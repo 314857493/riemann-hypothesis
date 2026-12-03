@@ -76,6 +76,8 @@ Explicit harmonic highest vectors in the polynomial (Fock) model: polynomials in
 `X (a, c)`, with rows `a : n`, all of sign `1`, and columns `c : r` of signs `s c`.
 -/
 
+namespace New
+
 section Staircase
 
 open Finset Function Fin Equiv Fintype
@@ -85,7 +87,7 @@ where `o c` is the place of `c` among the columns of its sign. The first term is
 the vacuum for the columns; it equals `γ + card n` if `s c = -1` and `γ` if `s c = 1`. The sum
 counts the minors of sign `s c` and size `j < card n` that contain the column `c`, those with
 `o c < j`. -/
-def New.staircaseWeight (n : Type) [Fintype n] {r : Type} (s : r → ℤˣ) (o : r → ℕ)
+def staircaseWeight (n : Type) [Fintype n] {r : Type} (s : r → ℤˣ) (o : r → ℕ)
     (k : ℤˣ → ℕ → ℕ) (γ : ℤ) (c : r) : ℤ :=
   (FockDualPair.std (R := n) 1 s 0 γ).swap.vacuumWeight (s c) -
     s c * ∑ j ∈ Ioo (o c) (Fintype.card n), k (s c) j
@@ -94,7 +96,7 @@ def New.staircaseWeight (n : Type) [Fintype n] {r : Type} (s : r → ℤˣ) (o :
 is the sum of the `X (a, c)` over the rows `a` at place `i` in the decreasing order of `η • l'` and
 the columns `c` of sign `η` with `o c = j`. There is at most one such pair `(a, c)` if `l'` is
 injective and `o` is injective on the columns of sign `η`. -/
-def New.staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r → ℕ) (l' : n → ℤ)
+def staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o : r → ℕ) (l' : n → ℤ)
     (η : ℤˣ) (p : ℕ) : Matrix (Fin p) (Fin p) (MvPolynomial (n × r) ℂ) :=
   Matrix.of fun i j : Fin p ↦ ∑ a : n, ∑ c : r,
     if decreasingPosition (η.val • l') a = i ∧ s c = η ∧ o c = j.val then .X (a, c) else 0
@@ -102,7 +104,7 @@ def New.staircaseBlock {r n : Type} [Fintype r] [Fintype n] (s : r → ℤˣ) (o
 /-- Counting layers. For each sign `η` and size `p < N` take `k η p` layers, with places
 `0, …, p - 1`. The layers of sign `η` that have the place `m η` are those of size `p > m η`. So the
 sum of a weight `w η` over all such layers is the sum of `w η` times their number. -/
-theorem New.sum_sigma_filter_eq_sum_mul_sum_Ioo (N : ℕ) (k : ℤˣ → ℕ → ℕ) (m : ℤˣ → ℕ) (w : ℤˣ → ℤ) :
+theorem sum_sigma_filter_eq_sum_mul_sum_Ioo (N : ℕ) (k : ℤˣ → ℕ → ℕ) (m : ℤˣ → ℕ) (w : ℤˣ → ℤ) :
     ∑ t : (Σ η : ℤˣ, Σ p : Fin N, Fin (k η p)), ∑ i : Fin t.2.1 with m t.1 = i.val, w t.1 =
       ∑ η : ℤˣ, w η * ∑ j ∈ Ioo (m η) N, k η j := by
   have h_card (a p : ℕ) : #{i : Fin p | a = i.val} = if a < p then 1 else 0 := by
@@ -114,7 +116,7 @@ theorem New.sum_sigma_filter_eq_sum_mul_sum_Ioo (N : ℕ) (k : ℤˣ → ℕ →
 
 /-- For injective `l`, number the columns `c` of sign `η` by decreasing `η * l c`: the number `o c`
 of columns of the same sign that come before `c` is a bijection onto an initial segment of `ℕ`. -/
-theorem New.exists_equiv_fin_eq_card_filter_lt {r : Type} [Fintype r] {s : r → ℤˣ}
+theorem exists_equiv_fin_eq_card_filter_lt {r : Type} [Fintype r] {s : r → ℤˣ}
     {l : r → ℤ} (hl : Injective l) {o : r → ℕ}
     (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) (η : ℤˣ) :
     ∃ f : {c : r // s c = η} ≃ Fin (card {c : r // s c = η}),
@@ -127,7 +129,7 @@ theorem New.exists_equiv_fin_eq_card_filter_lt {r : Type} [Fintype r] {s : r →
 
 /-- For injective `l` and a sign `η`, the position of a row in the decreasing order of `η • l` is a
 bijection onto `Fin (card n)`, and the position for `-η` is the reversed one. -/
-theorem New.exists_equiv_decreasingPosition_smul {n : Type} [Fintype n] {l : n → ℤ}
+theorem exists_equiv_decreasingPosition_smul {n : Type} [Fintype n] {l : n → ℤ}
     (hl : Injective l) (η : ℤˣ) :
     ∃ u : n ≃ Fin (Fintype.card n), ∀ a : n,
       decreasingPosition (η.val • l) a = u a ∧ decreasingPosition ((-η).val • l) a = (u a).rev := by
@@ -137,7 +139,7 @@ theorem New.exists_equiv_decreasingPosition_smul {n : Type} [Fintype n] {l : n �
 /-- Layers of opposite signs share no row. Let `x η` be the place of a row among `N` places in the
 order of sign `η`, the order for `-η` being the reverse. Assume that `k 1 i = 0` or `k (-1) j = 0`
 whenever `N < i + j`. If `k η p ≠ 0`, `k μ q ≠ 0`, `x η < p` and `x μ < q`, then `η = μ`. -/
-theorem New.sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
+theorem sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
     (hk_fit : ∀ i j : ℕ, N < i + j → k 1 i = 0 ∨ k (-1) j = 0) {x : ℤˣ → Fin N}
     (hx : ∀ η : ℤˣ, x (-η) = (x η).rev) {η μ : ℤˣ} {p q : ℕ} (hp : k η p ≠ 0) (hq : k μ q ≠ 0)
     (hxp : x η < p) (hxq : x μ < q) : η = μ := by
@@ -145,50 +147,30 @@ theorem New.sign_eq_of_ne_zero_of_lt {N : ℕ} {k : ℤˣ → ℕ → ℕ}
   rcases Int.units_eq_one_or η with rfl | rfl <;> rcases Int.units_eq_one_or μ with rfl | rfl <;>
     grind
 
-/-- Order the rows by decreasing `η • l'` and the columns of sign `η` by decreasing `η • l` (`l`,
-`l'` injective); `decreasingPosition (η • l') a` is the place of the row `a` and `o c` the place of
-the column `c`. Take the product over `η = ±1` and `p < card n` of the `k η p`-th power of the minor
-on the first `p` rows and columns for `η`. Assume that `k η p = 0` if there are fewer than `p`
-columns of sign `η` and `p < card n`, and that `k 1 i = 0` or `k (-1) j = 0` whenever
-`i + j > card n`. Let `ν a` be the weight of the vacuum at the rows plus the sum over `η` of `η`
-times the number of minors of sign `η` that contain the row `a`. `FockDualPair.std 1 s γ γ'` has
-rows `n`, columns `r` of signs `s`, and shifts `γ`, `γ' + card n`. `staircaseWeight` at `c` combines
-the column vacuum weight (`γ' + card n` if `s c = -1`, else `γ'`) with the count of minors of sign
-`s c` containing `c`. Then the product satisfies `New.FockDualPair.IsJointHighest`: it is nonzero,
-harmonic for both groups, highest of weight `ν` for the rows, ordered by `l'`, and highest of weight
-`New.staircaseWeight` for the columns, ordered by `-l`. -/
-theorem New.isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r] [DecidableEq r]
-    [Fintype n] [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l : r → ℤ} {l' : n → ℤ}
-    (hl : Injective l) (hl' : Injective l') {o : r → ℕ}
-    (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) (k : ℤˣ → ℕ → ℕ)
-    (hk_cols : ∀ (η : ℤˣ) (i : ℕ), card {c : r // s c = η} < i → i < card n → k η i = 0)
+/-- Rows and columns of the staircase layers. Let `o c` be the place of the column `c` among the
+columns of its sign, let `k η p` count the minors of size `p` and sign `η`, with no two of opposite
+sign that together exceed `card n` (`hk_fit`), and let `ν` be the vacuum weight plus their
+contribution (`hν`). Let `u η` number the rows in the order of `η • l'`, reversed for `-η`, and let
+the layer `t = (η, p, copy)` have at place `i` the row `ρ t i`, the one with `u η (ρ t i) = i`, and
+the column `κ t i`, the one of sign `η` with `o (κ t i) = i`. Then `ρ`, `κ` satisfy `New.IsLayering`
+for the rows with weight `ν`, and `κ`, `ρ` for the columns with weight `New.staircaseWeight`. -/
+private theorem isLayering_staircase {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+    [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l : r → ℤ} {l' : n → ℤ} {o : r → ℕ}
+    (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) {k : ℤˣ → ℕ → ℕ}
     (hk_fit : ∀ i j : ℕ, card n < i + j → k 1 i = 0 ∨ k (-1) j = 0)
     (hν : ∀ a : n, ν a = (FockDualPair.std (R := n) 1 s γ γ').vacuumWeight 1 +
-      ∑ η : ℤˣ, η.val * ∑ j ∈ Ioo (decreasingPosition (η.val • l') a) (card n), k η j) :
-    (FockDualPair.std 1 s γ γ').IsJointHighest l' (-l)
-      (∏ η : ℤˣ, ∏ p : Fin (card n), (staircaseBlock s o l' η p).det ^ k η p)
-      ν (staircaseWeight n s o k γ') := by
-  -- The product runs over layers `t = (η, p, copy)`; `IsLayering.isJointHighest_of_eq_prod_det`
-  -- applies once the rows and the columns both satisfy `IsLayering`.
-  -- `u η` numbers the rows in the order of `η • l'`, and `f η` the columns of sign `η` by `o`.
-  have h_number_rows (η : ℤˣ) : ∃ u : n ≃ Fin (card n), ∀ a : n,
-      decreasingPosition (η.val • l') a = u a ∧ decreasingPosition ((-η).val • l') a = (u a).rev :=
-    exists_equiv_decreasingPosition_smul hl' η
-  have h_number_cols (η : ℤˣ) : ∃ f : {c : r // s c = η} ≃ Fin (card {c : r // s c = η}),
-      ∀ c : {c : r // s c = η}, f c = o c := exists_equiv_fin_eq_card_filter_lt hl ho η
-  choose u hu hu_neg using h_number_rows
-  choose f hf using h_number_cols
-  have hu_rev (a : n) (η : ℤˣ) : u (-η) a = (u η a).rev := Fin.ext (by rw [← hu, hu_neg])
-  -- Row `i` and column `i` of a layer of sign `η` are those at place `i` in the two orders. Place
-  -- `i < p` exists among the columns of sign `η` by `hk_cols`, as `k η p ≠ 0` for a layer.
-  have h_place (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) : ∃ (a : n) (c : r),
-      (∀ b : n, a = b ↔ u t.1 b = i.val) ∧ ∀ d : r, c = d ↔ s d = t.1 ∧ o d = i := by
-    obtain ⟨η, p, copy⟩ := t
-    have hp : p ≤ card {c : r // s c = η} := not_lt.1 fun h ↦ copy.pos.ne' (hk_cols η p h p.is_lt)
-    refine ⟨(u η).symm ⟨i, i.is_lt.trans p.is_lt⟩, (f η).symm ⟨i, i.is_lt.trans_le hp⟩,
-      fun b ↦ by rw [symm_apply_eq, Fin.ext_iff, eq_comm], fun d ↦ ?_⟩
-    simp only [Subtype.coe_eq_iff, symm_apply_eq, Fin.ext_iff, hf, exists_prop, eq_comm (a := o d)]
-  choose ρ κ hρ hκ using h_place
+      ∑ η : ℤˣ, η.val * ∑ j ∈ Ioo (decreasingPosition (η.val • l') a) (card n), k η j)
+    {u : ℤˣ → n ≃ Fin (card n)}
+    (hu : ∀ (η : ℤˣ) (a : n), decreasingPosition (η.val • l') a = u η a)
+    (hu_rev : ∀ (a : n) (η : ℤˣ), u (-η) a = (u η a).rev)
+    {ρ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → n}
+    {κ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → r}
+    (hρ : ∀ (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) (b : n),
+      ρ t i = b ↔ u t.1 b = i.val)
+    (hκ : ∀ (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) (d : r),
+      κ t i = d ↔ s d = t.1 ∧ o d = i) :
+    IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ ∧
+      IsLayering (FockDualPair.std 1 s γ γ').swap (-l) (staircaseWeight n s o k γ') κ ρ := by
   have h_at (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) :
       u t.1 (ρ t i) = i.val ∧ s (κ t i) = t.1 ∧ o (κ t i) = i := by simp [← hρ, ← hκ]
   have h_rows : IsLayering (FockDualPair.std 1 s γ γ') l' ν ρ κ := by
@@ -229,14 +211,59 @@ theorem New.isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r]
         ← sum_sigma_filter_eq_sum_mul_sum_Ioo _ k fun _ ↦ o c]
       refine congrArg _ (sum_congr rfl fun t _ ↦ ?_)
       by_cases h_sign : s c = t.1 <;> simp [hκ, h_sign, pairSign]
+  exact ⟨h_rows, h_cols⟩
+
+/-- Order the rows by decreasing `η • l'` and the columns of sign `η` by decreasing `η • l` (`l`,
+`l'` injective); `decreasingPosition (η • l') a` is the place of the row `a` and `o c` the place of
+the column `c`. Take the product over `η = ±1` and `p < card n` of the `k η p`-th power of the minor
+on the first `p` rows and columns for `η`. Assume that `k η p = 0` if there are fewer than `p`
+columns of sign `η` and `p < card n`, and that `k 1 i = 0` or `k (-1) j = 0` whenever
+`i + j > card n`. Let `ν a` be the weight of the vacuum at the rows plus the sum over `η` of `η`
+times the number of minors of sign `η` that contain the row `a`. `FockDualPair.std 1 s γ γ'` has
+rows `n`, columns `r` of signs `s`, and shifts `γ`, `γ' + card n`. `staircaseWeight` at `c` combines
+the column vacuum weight (`γ' + card n` if `s c = -1`, else `γ'`) with the count of minors of sign
+`s c` containing `c`. Then the product satisfies `New.FockDualPair.IsJointHighest`: it is nonzero,
+harmonic for both groups, highest of weight `ν` for the rows, ordered by `l'`, and highest of weight
+`New.staircaseWeight` for the columns, ordered by `-l`. -/
+theorem isJointHighest_prod_det_pow_staircaseWeight {r n : Type} [Fintype r] [DecidableEq r]
+    [Fintype n] [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l : r → ℤ} {l' : n → ℤ}
+    (hl : Injective l) (hl' : Injective l') {o : r → ℕ}
+    (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) (k : ℤˣ → ℕ → ℕ)
+    (hk_cols : ∀ (η : ℤˣ) (i : ℕ), card {c : r // s c = η} < i → i < card n → k η i = 0)
+    (hk_fit : ∀ i j : ℕ, card n < i + j → k 1 i = 0 ∨ k (-1) j = 0)
+    (hν : ∀ a : n, ν a = (FockDualPair.std (R := n) 1 s γ γ').vacuumWeight 1 +
+      ∑ η : ℤˣ, η.val * ∑ j ∈ Ioo (decreasingPosition (η.val • l') a) (card n), k η j) :
+    (FockDualPair.std 1 s γ γ').IsJointHighest l' (-l)
+      (∏ η : ℤˣ, ∏ p : Fin (card n), (staircaseBlock s o l' η p).det ^ k η p)
+      ν (staircaseWeight n s o k γ') := by
+  -- The product runs over layers `t = (η, p, copy)`; `IsLayering.isJointHighest_of_eq_prod_det`
+  -- applies once the rows and the columns both satisfy `IsLayering`.
+  -- `u η` numbers the rows in the order of `η • l'`, and `f η` the columns of sign `η` by `o`.
+  have h_number_rows (η : ℤˣ) : ∃ u : n ≃ Fin (card n), ∀ a : n,
+      decreasingPosition (η.val • l') a = u a ∧ decreasingPosition ((-η).val • l') a = (u a).rev :=
+    exists_equiv_decreasingPosition_smul hl' η
+  have h_number_cols (η : ℤˣ) : ∃ f : {c : r // s c = η} ≃ Fin (card {c : r // s c = η}),
+      ∀ c : {c : r // s c = η}, f c = o c := exists_equiv_fin_eq_card_filter_lt hl ho η
+  choose u hu hu_neg using h_number_rows
+  choose f hf using h_number_cols
+  have hu_rev (a : n) (η : ℤˣ) : u (-η) a = (u η a).rev := Fin.ext (by rw [← hu, hu_neg])
+  -- Row `i` and column `i` of a layer of sign `η` are those at place `i` in the two orders. Place
+  -- `i < p` exists among the columns of sign `η` by `hk_cols`, as `k η p ≠ 0` for a layer.
+  have h_place (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) (i : Fin t.2.1) : ∃ (a : n) (c : r),
+      (∀ b : n, a = b ↔ u t.1 b = i.val) ∧ ∀ d : r, c = d ↔ s d = t.1 ∧ o d = i := by
+    obtain ⟨η, p, copy⟩ := t
+    have hp : p ≤ card {c : r // s c = η} := not_lt.1 fun h ↦ copy.pos.ne' (hk_cols η p h p.is_lt)
+    refine ⟨(u η).symm ⟨i, i.is_lt.trans p.is_lt⟩, (f η).symm ⟨i, i.is_lt.trans_le hp⟩,
+      fun b ↦ by rw [symm_apply_eq, Fin.ext_iff, eq_comm], fun d ↦ ?_⟩
+    simp only [Subtype.coe_eq_iff, symm_apply_eq, Fin.ext_iff, hf, exists_prop, eq_comm (a := o d)]
+  choose ρ κ hρ hκ using h_place
+  obtain ⟨h_rows, h_cols⟩ := isLayering_staircase ho hk_fit hν hu hu_rev hρ hκ
   refine h_rows.isJointHighest_of_eq_prod_det h_cols ?_
   -- The `(i, j)` entry of the block of `t` is the variable at row `ρ t i` and column `κ t j`.
   simp_rw [staircaseBlock, ← Fin.prod_const, ← Fintype.prod_sigma', hu, ← hρ, ← hκ]
   simp only [ite_and, sum_ite_irrel, sum_const_zero, Fintype.sum_ite_eq, refl_apply]
 
 end Staircase
-
-namespace New
 
 /-!
 ## Edges: archimedean data for theta lifts
@@ -258,6 +285,8 @@ variable {E n n' ι : Type} [Field E] [CMType E] [WeilData E]
   (e : GInf E s → ℂ) (e' : GInf E t → ℂ) (Φ : fockSpace (realSigns E η))
 
 omit [WeilData E] in
+/-- The conjugate `star (typeKernel μ σ)` equals `typeKernel (-μ) σ` when each
+`μ w` satisfies `(μ w).HasGap (h w)`. -/
 private lemma star_typeKernel_of_hasGap {a : Type} [Fintype a] [DecidableEq a]
     {σ : a → ℤˣ} {μ : InfinitePlace E → HCParam σ} {h : InfinitePlace E → ℕ}
     (hg : ∀ w, (μ w).HasGap (h w)) :
@@ -473,18 +502,21 @@ theorem isCuspKernel_typeKernel_neg_of_isJointHarmonic {T : InfinitePlace E → 
 
 end
 
+variable {T : InfinitePlace E → FockDualPair s t ι}
+  (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
+  (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
+  (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
+    Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
+include hp hΦ hΩ_left
+
 /-- The lift of a form of type `-l` sees only the part of type `l` of the real vector. Here
 `Ω (x, 1)` acts on pure tensors through the oscillator pairs `π w`, `π' w`, joint harmonics for
 `l w`, `l' w` exist, and the real points act through `Ω` on the theta kernel: the lift with a pure
 tensor is unchanged when each factor is replaced by its projection `π w (dsKernel (l w))`. -/
-theorem lift_piTensor_integratedRep {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
-    {V : Space E ι η} {S : Space E n s} {S' : Space E n' t} {y : G E s → ℂ}
-    (Θ : ThetaKernel (𝒮 V) S S') (hΘ : Θ.HasRealPart Ω) (hy : S.IsForm (typeKernel (-l) s) y)
-    (v : InfinitePlace E → fockSpace η) (f : 𝒮 V) (g : G E t) :
+theorem lift_piTensor_integratedRep {V : Space E ι η} {S : Space E n s} {S' : Space E n' t}
+    {y : G E s → ℂ} (Θ : ThetaKernel (𝒮 V) S S') (hΘ : Θ.HasRealPart Ω)
+    (hy : S.IsForm (typeKernel (-l) s) y) (v : InfinitePlace E → fockSpace η) (f : 𝒮 V)
+    (g : G E t) :
     S.lift Θ (V.integrated (piTensor
       fun w : InfinitePlace E ↦ integratedRep (π w) (dsKernel (l w)) (v w)) f) y g =
       S.lift Θ (V.integrated (piTensor v) f) y g := by
@@ -543,11 +575,7 @@ through its real points, let `y` be a form of type `-l`, and write `p w = π w (
 `V.integrated Φ₀ f`, where `Φ₀` is the tensor of the Fock vectors of the joint harmonics `Φ w`, then
 `x ↦ (∏ w, k w (x w)) * F (g * (x, 1))` is integrable, and its integral is the lift of `y` with the
 tensor of the `v w`, at `g`. -/
-theorem integral_mul_lift_eq_lift_piTensor {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
+theorem integral_mul_lift_eq_lift_piTensor
     (hΩ_right : ∀ (v : InfinitePlace E → fockSpace η) (y : GInf E t),
       Ω (1, y) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π' w (y w) (v w))
     {V : Space E ι η} {S : Space E n s} {S' : Space E n' t} {y : G E s → ℂ} {f : 𝒮 V}
@@ -594,11 +622,7 @@ the rows and columns of the dual pair data `T w`, and let `Φ w` be a joint harm
 parameters `l w`, `l' w`. If `Ω (x, 1)` maps each pure tensor `⊗ v w` to `⊗ π w (x w) (v w)`, then
 for `Φ₀ = ⊗ polyVector η (Φ w)` the integral over `GInf E s` of `⟨Φ₀, Ω (x, 1) Φ₀⟩ * conj
 (typeKernel (-l) s x) / typeKernel (-l) s 1` is not zero. -/
-theorem integral_fockInner_mul_typeKernel_ne_zero {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w)) :
+theorem integral_fockInner_mul_typeKernel_ne_zero :
     let Φ₀ : fockSpace (realSigns E η) := piTensor fun w : InfinitePlace E ↦ polyVector η (Φ w)
     ∫ x : GInf E s, fockInner Φ₀ (Ω (x, 1) Φ₀) *
       (conj (typeKernel (-l) s x) / typeKernel (-l) s 1) ≠ 0 := by
@@ -622,11 +646,7 @@ theorem integral_fockInner_mul_typeKernel_ne_zero {T : InfinitePlace E → FockD
 representations of the two groups), the tensor product of the Fock vectors of joint harmonics `Φ w`
 for the parameters `l w`, `l' w` (nonzero polynomials, harmonic and highest for both groups) is a
 half edge from the kernel of type `-l` to the kernel of type `l'`. -/
-theorem isHalfEdge_of_oscillatorPair {T : InfinitePlace E → FockDualPair s t ι}
-    (hp : ∀ w : InfinitePlace E, OscillatorPair (T w) (π w) (π' w))
-    (hΦ : ∀ w : InfinitePlace E, IsJointHarmonic (T w) (l w) (l' w) (Φ w))
-    (hΩ_left : ∀ (v : InfinitePlace E → fockSpace η) (x : GInf E s),
-      Ω (x, 1) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π w (x w) (v w))
+theorem isHalfEdge_of_oscillatorPair
     (hΩ_right : ∀ (v : InfinitePlace E → fockSpace η) (y : GInf E t),
       Ω (1, y) (piTensor v) = piTensor fun w : InfinitePlace E ↦ π' w (y w) (v w)) :
     IsHalfEdge Ω (typeKernel (-l) s) (typeKernel l' t)
@@ -785,6 +805,18 @@ def conjForm {e' : GInf E s → ℂ} (h : e' = star e) : S.Form e →ₗ⋆[ℂ]
 lemma coe_conjForm {e' : GInf E s → ℂ} (he' : e' = star e) (y : S.Form e) :
     (conjForm he' y : S.Form e') = fun g : G E s ↦ conj (y g) := rfl
 
+/-- Right translation by a finite adelic point commutes with complex conjugation of forms. -/
+lemma formRep_conjForm {e' : GInf E s → ℂ} (h : e' = star e) (k : Gf E n) (y : S.Form e) :
+    S.formRep e' k (conjForm h y) = conjForm h (S.formRep e k y) := rfl
+
+/-- Complex conjugation preserves membership in the forms of a given level `K`. -/
+lemma conjForm_mem_levelSpace_iff {e' : GInf E s → ℂ} (h : e' = star e) {K : Subgroup (Gf E n)}
+    {y : S.Form e} :
+    conjForm h y ∈ levelSpace (S.formRep e') K ↔ y ∈ levelSpace (S.formRep e) K := by
+  have h_inj : Function.Injective (conjForm (S := S) h) := fun x y hxy ↦
+    Subtype.ext <| funext fun g ↦ star_injective (congrFun (congrArg Subtype.val hxy) g)
+  simp [formRep_conjForm, h_inj.eq_iff]
+
 /-- Let Φ be an edge e → e' for the real Weil representation `realPairWeil γ γ'`. This means Φ is a
 half edge from e to e', and also, with the two groups exchanged, from ē' to ē. A half edge requires
 that e is a cusp kernel of order 0, that ∫⟨Φ, Ω(x,1)Φ⟩·conj e(x)/e(1) dx ≠ 0, and that lifts with Φ
@@ -867,13 +899,8 @@ lemma IsEdge.exists_petersson_lift_eq_mul [WeilData E] {γ γ' : InfinitePlace E
   -- function `α m` of compact support. As `y'` and that form have type `e'`, this scales their
   -- product by a number `c m`. Extend these numbers linearly.
   have he' : IsCuspKernel 0 e' := by simpa using hΦ.swapped.isCuspKernel_source.star
-  have h_conv (m : InfinitePlace E × n' × n →₀ ℕ) : ∃ α : C_c(GInf E t, ℂ),
-      ∀ {V : Space E (n' × n) (homSigns s t)} {S : Space E n s} {T : Space E n' t} {y : G E s → ℂ}
-        {f : 𝒮 V} (Θ : ThetaKernel (𝒮 V) S T), Θ.HasRealPart (realPairWeil γ γ') → S.IsForm e y →
-        lift Θ (integrated V (Fock.polyVector (realSigns E (homSigns s t)) (monomial m 1)) f) y =
-          realConv α (lift Θ (integrated V Φ f) y) :=
+  choose α hα using fun m : InfinitePlace E × n' × n →₀ ℕ ↦
     hΦ.exists_lift_eq_realConv _ ⟨monomial m 1, rfl⟩
-  choose α hα using h_conv
   let c (m : InfinitePlace E × n' × n →₀ ℕ) : ℂ := ∫ x : GInf E t, α m x * (conj (e' x) / e' 1)
   let κ : MvPolynomial (InfinitePlace E × n' × n) ℂ →ₗ[ℂ] ℂ := (basisMonomials _ ℂ).constr ℂ c
   refine ⟨κ, fun {S T ψ ψ'} a b _ _ f hf P y y' ↦ ?_⟩

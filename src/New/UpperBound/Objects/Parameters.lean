@@ -263,15 +263,19 @@ local grind_pattern liftWeight_add_gap_le => D.liftWeight a τ, D.liftWeight b �
 lemma gridSigns_eq_one (hj : D.m ≤ j) : D.gridSigns z 0 i j = 1 := by
   funext x
   rw [gridSigns]
-  rcases D.gridBlockEquiv x with (⟨n, hn⟩ | y) | y
+  rcases D.gridBlockEquiv x with (⟨n, _⟩ | y) | y
   · -- here `n + 1 - k ≤ m ≤ j`, so the exponent of `-1` is `2 (n + 1 - k)`
     have h_le : n + 1 - D.k ≤ j := by grind [Bool]
     simp [entrySign_eq_neg_one_pow, h_le, ← two_mul]
   all_goals rfl
 
+section BlockAboveCount
+
+variable (x A : ℤ) (n : ℕ)
+
 /-- The number of entries above `x` of the falling block `A, A - 2, …` of length `n` is
 `⌊(A + 1 - x) / 2⌋`, clamped to the interval `[0, n]`. -/
-lemma sum_ite_lt_sub_two_mul (x A : ℤ) (n : ℕ) :
+lemma sum_ite_lt_sub_two_mul :
     ∑ b : Fin n, (if x < A - 2 * b then 1 else 0 : ℤ) = max 0 (min (n : ℤ) ((A + 1 - x) / 2)) := by
   induction n with
   | zero => simp
@@ -279,12 +283,14 @@ lemma sum_ite_lt_sub_two_mul (x A : ℤ) (n : ℕ) :
 
 /-- The number of entries above `x` of the rising block `A, A + 2, …` of length `n` is
 `⌊(A + 2 n - 1 - x) / 2⌋`, clamped to the interval `[0, n]`. -/
-lemma sum_ite_lt_add_two_mul (x A : ℤ) (n : ℕ) :
+lemma sum_ite_lt_add_two_mul :
     ∑ b : Fin n, (if x < A + 2 * b then 1 else 0 : ℤ) =
       max 0 (min (n : ℤ) ((A + 2 * n - 1 - x) / 2)) := by
   induction n with
   | zero => simp
   | succ n ih => grind [Fin.sum_univ_castSucc]
+
+end BlockAboveCount
 
 /-- Two blocks with step `2` and the same centre `c`, of lengths `n + 1` and `n`, interlace. The
 left side is the number of entries above `x` of the longer block, less that of the shorter one. It
@@ -445,8 +451,6 @@ lemma halfGap_le_targetParameter_add_liftWeight {p : ℕ} (hp : p < D.posRank j)
   rw [posRank] at hp
   rw [targetParameter_eq]
   have h_large : D.gap ≤ D.liftWeight j τ := D.nat_le_of_hasLogBound
-  have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
-  have h_gap := D.gap_eq_two_mul_halfGap
   grind
 
 /-- For `D.posRank j = D.k + j - 1 ≤ p`, the entry `p` of the target parameter lies at least
@@ -551,7 +555,6 @@ private lemma isSeparated_gridCentres_on {P : Parameters} (D : Data P) (τ : D.�
     all_goals
       obtain ⟨b, hb, rfl⟩ := mem_centeredBlock.1 hy
       have h_centre : D.gap ≤ D.liftWeight (l + 1) τ := D.gap_le_liftWeight_succ τ l
-      have h_centre' : D.gap ≤ D.liftWeight (l' + 1) τ := D.gap_le_liftWeight_succ τ l'
       have h_lt : l < l' → D.liftWeight (l + 1) τ + D.gap ≤ D.liftWeight (l' + 1) τ :=
         D.liftWeight_succ_add_gap_le τ
       have h_gt : l' < l → D.liftWeight (l' + 1) τ + D.gap ≤ D.liftWeight (l + 1) τ :=
@@ -627,7 +630,6 @@ lemma gap_le_abs_targetParameter_sub {n n' : ℕ} (hne : n + 1 - D.k ≠ n' + 1 
   -- The later entry is `halfGap - w_(a+1)` with `a = n' + 1 - k` positive.
   have h_step : D.liftWeight (n + 1 - D.k + 1) τ + D.gap ≤ D.liftWeight (n' + 1 - D.k + 1) τ :=
     D.liftWeight_succ_add_gap_le τ h_lt
-  have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   grind [targetParameter_eq]
 
 /-- For `l < j`, if the base entry with number `n` at the node `(i, j)` with offset `o` has sign
@@ -670,7 +672,7 @@ private lemma isParam_compactForm_gridParam {j : ℕ} {P : Parameters} (D : Data
         (D.gridCentres τ z).lowering (gridBlocks o i j)) = (D.gridCentres τ z).entries (gridBlocks o i j)
     have h_shift (p : ℕ → Prop) :
         (∃ l : ℕ, (o ≤ l ∧ l < o + j) ∧ p l) ↔ ∃ l < j, p (o + l) :=
-      ⟨fun ⟨l, hl, hp⟩ ↦ ⟨l - o, by grind⟩, fun ⟨l, h_lt, hp⟩ ↦ ⟨o + l, by omega, hp⟩⟩
+      ⟨fun ⟨l, _, hp⟩ ↦ ⟨l - o, by grind⟩, fun ⟨l, _, hp⟩ ↦ ⟨o + l, by omega, hp⟩⟩
     ext y
     simp only [gridParam_add_lowering, mem_image, mem_univ, true_and]
     rw [D.gridBlockEquiv.exists_congr_left]
@@ -749,7 +751,7 @@ lemma gridSigns_eq_mul_sign (hj : o + j ≤ D.m) (h_zero : o = 0 ∨ i = 0) (x :
   have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   have h_gap := D.gap_eq_two_mul_halfGap
   rw [gridParam_add_lowering, gridSigns]
-  rcases D.gridBlockEquiv x with (⟨n, hn⟩ | ⟨⟨l, hl⟩, b, hb⟩) | ⟨⟨l, hl⟩, b, hb⟩
+  rcases D.gridBlockEquiv x with (⟨n, _⟩ | ⟨⟨l, hl⟩, b, hb⟩) | ⟨⟨l, hl⟩, b, hb⟩
   all_goals simp only [Sum.elim_inl, Sum.elim_inr, Pi.one_apply]
   · -- A base entry with number `n` lies below the down centres `l' < n + 1 - k`.
     have h_rank : D.r + 1 = D.k + D.m := D.r_add_one

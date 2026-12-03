@@ -5,6 +5,8 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Dvd
+import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import Lib.General.Algebra.IntegralPowerSeries
 import Lib.General.Algebra.SeriesBounds
 import Lib.General.Algebra.SeriesCongruences
@@ -87,11 +89,8 @@ lemma rescale_coupling (α : valRingCp p) (e : ℕ) :
 /-- The coupling `Γ_e` has order at least `p ^ e + 1`. -/
 lemma le_order_coupling (e : ℕ) :
     ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).order := by
-  refine le_order fun d hd ↦ ?_
-  rw [coupling, map_sum]
-  refine Finset.sum_eq_zero fun x _ ↦ coeff_of_lt_order (hd.trans_le ?_)
-  grw [← le_order_mul, ← le_order_pow_of_constantCoeff_eq_zero _ (constantCoeff_X x),
-    ← one_le_order_iff_constCoeff_eq_zero.2 (constantCoeff_X _), Nat.cast_succ]
+  refine le_order_sum fun x _ ↦ ?_
+  simp [order_mul, order_pow]
 
 /-- The sum `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j` that defines `couplingSum S pr l` converges, as the
 orders of its terms tend to infinity. -/
@@ -145,11 +144,13 @@ lemma norm_coeff_expSubst_smul_le_one {τ : Type} {a : ℂ_[p]} {π : valRingCp 
     _ ≤ p ^ (-(1 / (p - 1)) : ℝ) := by
       grw [← hπ, norm_mul, norm_mul, valRingCp.dvd_iff_norm_le.1 (h_dvd d hd)]
 
+namespace HasNormalForm
+
 /-- To prove that `F` has the normal form `F(ϖ z) = W exp (c_ϖ Ξ₀)`, where `W` is integral,
 `c_ϖ = ϖ ^ (p + 1) / p` and `Ξ₀ = couplingSum S pr l`, it is enough to know the exponent modulo a
 `π` with `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`: it suffices that `F(ϖ z) = W exp (c_ϖ Ξ)` with `W`, `Ξ`
 integral, `Ξ(0) = 0` and `Ξ ≡ Ξ₀` modulo `π`. -/
-lemma HasNormalForm.of_dvd_sub {π : valRingCp p}
+lemma of_dvd_sub {π : valRingCp p}
     (hπ : ‖ϖ ^ (p + 1) / p * π‖ ≤ p ^ (-(1 / (p - 1)) : ℝ))
     {W Ξ : MvPowerSeries (Φ × c) (valRingCp p)} (hΞ : constantCoeff Ξ = 0)
     (h_dvd : C π ∣ Ξ - couplingSum S pr l)
@@ -174,7 +175,7 @@ lemma HasNormalForm.of_dvd_sub {π : valRingCp p}
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. If the series `Z_x` are integral without constant term, then `F(ϖ Z)` is an integral
 series times `exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e(Z) ^ p ^ j)`. -/
-lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F) {τ : Type}
+lemma exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F) {τ : Type}
     {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) :
     ∃ W : MvPowerSeries τ (valRingCp p),
       F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
@@ -183,21 +184,17 @@ lemma HasNormalForm.exists_subst_eq_mul_expSubst (hF : HasNormalForm S pr ϖ l F
   obtain ⟨W, hW⟩ := hF
   have hZ_subst : HasSubst Z := hasSubst_of_constantCoeff_zero hZ
   have h_subst : HasSubst fun x : Φ × c ↦ seriesToCp (Z x) := hZ_subst.map _
-  have h_rescale : F.subst (fun x : Φ × c ↦ ϖ • seriesToCp (Z x)) =
-      (F.rescale fun _ ↦ ϖ).subst fun x : Φ × c ↦ seriesToCp (Z x) := by
-    rw [rescale_eq_subst, subst_comp_subst_apply (HasSubst.smul_X _) h_subst]
-    simp only [Pi.smul_apply', subst_smul h_subst, subst_X h_subst]
-  refine ⟨W.subst Z, ?_⟩
-  rw [h_rescale, hW, subst_mul h_subst, subst_expSubst (by simp [constantCoeff_couplingSum])
-    h_subst, subst_smul h_subst, map_subst hZ_subst, map_subst hZ_subst]
+  refine ⟨W.subst Z, (subst_rescale (fun _ ↦ ϖ) F h_subst).symm.trans ?_⟩
+  rw [hW, subst_mul h_subst, subst_expSubst (by simp [constantCoeff_couplingSum]) h_subst,
+    subst_smul h_subst, map_subst hZ_subst, map_subst hZ_subst]
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W`
 integral. Then, for integral `α`, the series `F(α z)` has the normal form with the same `ϖ` and with
 `λ_{e j}` multiplied by `α ^ ((p ^ e + 1) p ^ j)`. -/
-lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
+lemma rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
     HasNormalForm S pr ϖ (fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j)
       (F.rescale fun _ : Φ × c ↦ (α : ℂ_[p])) := by
-  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := (fun _ : Φ × c ↦ α) • X
+  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := fun x ↦ α • X x
   have h_subst : (F.rescale fun _ ↦ (α : ℂ_[p])).rescale (fun _ ↦ ϖ) =
       F.subst fun x : Φ × c ↦ ϖ • seriesToCp (Z x) := by
     rw [rescale_rescale, rescale_eq_subst]
@@ -206,6 +203,8 @@ lemma HasNormalForm.rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) 
   unfold HasNormalForm
   rw [h_subst, ← rescale_couplingSum, rescale_eq_subst _ (couplingSum S pr l)]
   exact hF.exists_subst_eq_mul_expSubst fun x ↦ by simp [Z]
+
+end HasNormalForm
 
 /-- Let `Γ_e = coupling pr e` be the coupling `∑ z_(τ,i) ^ p ^ e * z_(pr e τ, i)`, homogeneous of
 degree `p ^ e + 1`. A substitution of series `Z_x` without constant term does not lower orders, so
@@ -282,9 +281,9 @@ noncomputable def partnerPowerSum (pr : ℕ → Φ → Φ) (e : ℕ) (y : Φ × 
     MvPowerSeries (Φ × c) (valRingCp p) :=
   ∑ x : Φ × c with (pr e x.1, x.2) = y, X x ^ p ^ e
 
-/-- The derivatives of a `p ^ e`-th power vanish modulo `p`, for `e > 0`. -/
-lemma dvd_pderiv_pow_pow {σ : Type} (G : MvPowerSeries σ (valRingCp p)) {e : ℕ} (he : e ≠ 0)
-    (y : σ) : C (p : valRingCp p) ∣ pderiv y (G ^ p ^ e) := by
+/-- The derivatives of an `n ^ e`-th power vanish modulo `n`, for `e > 0`. -/
+lemma dvd_pderiv_pow_pow {R σ : Type*} [CommSemiring R] (G : MvPowerSeries σ R) {n e : ℕ}
+    (he : e ≠ 0) (y : σ) : C (n : R) ∣ pderiv y (G ^ n ^ e) := by
   rw [Derivation.leibniz_pow, nsmul_eq_mul, Nat.cast_pow, map_natCast]
   exact (dvd_pow_self _ he).mul_right _
 
@@ -321,9 +320,8 @@ lemma exists_single_of_coeff_partnerPowerSum_ne_zero {e : ℕ} {y : Φ × c} {d 
 /-- The series `partnerPowerSum pr e y` has order at least `p ^ e`. -/
 lemma le_order_partnerPowerSum (e : ℕ) (y : Φ × c) :
     ((p ^ e : ℕ) : ℕ∞) ≤ (partnerPowerSum (p := p) pr e y).order := by
-  refine le_order fun d hd ↦ by_contra fun h_ne ↦ ?_
-  obtain ⟨x, -, rfl⟩ := exists_single_of_coeff_partnerPowerSum_ne_zero h_ne
-  simp at hd
+  refine le_order_sum fun x _ ↦ ?_
+  simp [order_pow]
 
 /-- The sum `∑_{e ∈ S} λ_{e 0} * partnerPowerSum pr e y`, where `λ_{e 0} = l e 0` and
 `partnerPowerSum pr e y` is the sum of the `z_x ^ p ^ e` over the `x = (τ, i)` with partner
@@ -336,16 +334,21 @@ lemma summable_smul_partnerPowerSum (y : Φ × c) :
     ((le_order_partnerPowerSum e y).trans le_order_smul).trans he
   exact (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le.trans (Nat.cast_le.1 h_le)
 
+section NonZeroExponents
+
+variable (hS : 0 ∉ S)
+include hS
+
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
 modulo `p` only the linear factors in the terms `j = 0` count in the derivatives:
 `∂Ξ / ∂z_y ≡ ∑_{e ∈ S} λ_{e 0} * partnerPowerSum pr e y`. -/
-lemma dvd_pderiv_couplingSum_sub (hS : 0 ∉ S) (y : Φ × c) :
+lemma dvd_pderiv_couplingSum_sub (y : Φ × c) :
     C (p : valRingCp p) ∣
       pderiv y (couplingSum S pr l) - ∑' e : S, l e 0 • partnerPowerSum pr e y := by
   have h_deriv :
       HasSum (fun x : S × ℕ ↦ pderiv y (l x.1 x.2 • coupling pr x.1 ^ p ^ x.2))
         (pderiv y (couplingSum S pr l)) :=
-    hasSum_couplingSum.map (pderiv y).toLinearMap (continuous_pderiv y)
+    hasSum_couplingSum.map (pderiv y).toLinearMap.toAddMonoidHom (continuous_pderiv y)
   -- The second sum, written over the pairs `(e, j)` with zero terms for `j > 0`.
   have h_main : HasSum (fun x : S × ℕ ↦ if x.2 = 0 then l x.1 0 • partnerPowerSum pr x.1 y else 0)
       (∑' e : S, l e 0 • partnerPowerSum (p := p) pr e y) := by
@@ -362,7 +365,7 @@ lemma dvd_pderiv_couplingSum_sub (hS : 0 ∉ S) (y : Φ × c) :
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
 modulo the maximal ideal of `valRingCp p` the coefficients of `∂Ξ / ∂z_y` are those of
 `∑_{e ∈ S} λ_{e 0} * partnerPowerSum pr e y`. -/
-lemma residue_coeff_pderiv_couplingSum_eq (hS : 0 ∉ S) (y : Φ × c) (d : Φ × c →₀ ℕ) :
+lemma residue_coeff_pderiv_couplingSum_eq (y : Φ × c) (d : Φ × c →₀ ℕ) :
     residue (valRingCp p) (coeff d (pderiv y (couplingSum S pr l))) =
       residue (valRingCp p) (∑' e : S, l e 0 * coeff d (partnerPowerSum pr e y)) := by
   have h_sum : ∑' e : S, l e 0 * coeff d (partnerPowerSum pr e y) =
@@ -378,7 +381,7 @@ lemma residue_coeff_pderiv_couplingSum_eq (hS : 0 ∉ S) (y : Φ × c) (d : Φ �
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. Let `0 ∉ S` and
 `e ∈ S`, and let `y = (pr e τ, i)` be the partner of `x = (τ, i)` for `e`. Modulo the maximal ideal
 of `valRingCp p`, the coefficient of the one monomial `z_x ^ p ^ e` in `∂Ξ / ∂z_y` is `λ_{e 0}`. -/
-lemma residue_coeff_pderiv_couplingSum (hS : 0 ∉ S) {e : ℕ} (he : e ∈ S) (x : Φ × c) :
+lemma residue_coeff_pderiv_couplingSum {e : ℕ} (he : e ∈ S) (x : Φ × c) :
     residue (valRingCp p)
         (coeff (.single x (p ^ e)) (pderiv (pr e x.1, x.2) (couplingSum S pr l))) =
       residue (valRingCp p) (l e 0) := by
@@ -395,12 +398,14 @@ lemma residue_coeff_pderiv_couplingSum (hS : 0 ∉ S) {e : ℕ} (he : e ∈ S) (
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
 modulo the maximal ideal of `𝒪 = valRingCp p` the series `∂Ξ / ∂z_y` has only monomials
 `z_x ^ p ^ e` with `e ∈ S` and `y = (pr e τ, i)` the partner of `x = (τ, i)` for `e`. -/
-lemma exists_eq_single_of_residue_coeff_pderiv_ne_zero (hS : 0 ∉ S) {y : Φ × c} {d : Φ × c →₀ ℕ}
+lemma exists_eq_single_of_residue_coeff_pderiv_ne_zero {y : Φ × c} {d : Φ × c →₀ ℕ}
     (h_ne : residue (valRingCp p) (coeff d (pderiv y (couplingSum S pr l))) ≠ 0) :
     ∃ e ∈ S, ∃ x : Φ × c, (pr e x.1, x.2) = y ∧ d = .single x (p ^ e) := by
   by_contra h_none
   have h_zero (e : S) : coeff d (partnerPowerSum (p := p) pr e y) = 0 :=
     by_contra fun he ↦ h_none ⟨e, e.property, exists_single_of_coeff_partnerPowerSum_ne_zero he⟩
   simp [residue_coeff_pderiv_couplingSum_eq hS, h_zero] at h_ne
+
+end NonZeroExponents
 
 end New

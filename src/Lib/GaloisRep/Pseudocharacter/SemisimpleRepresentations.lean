@@ -211,14 +211,18 @@ lemma exists_rep_of_trace [CharZero k]
 
 /-! ### Intertwiners between algebra maps -/
 
+section Intertwiner
+
+variable (U : Fin m → Matrix N n k)
+
 /-- Given algebra maps f, f' from the product of the M_{d_i}(k) to matrix algebras and matrices U_i,
 this is the matrix Σ_i Σ_a f(E^i_{a0}) U_i f'(E^i_{0a}). -/
-def intertwiner (U : Fin m → Matrix N n k) : Matrix N n k :=
+def intertwiner : Matrix N n k :=
   ∑ i : Fin m, ∑ a : Fin (d i), f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 a)
 
 /-- Multiplying `intertwiner f f' U` on the right by the image under `f'` of the matrix unit
 E^i_{ab} gives f(E^i_{a0}) U_i f'(E^i_{0b}). -/
-lemma intertwiner_mul_map_piMatrixUnit (U : Fin m → Matrix N n k) (i : Fin m) (a b : Fin (d i)) :
+lemma intertwiner_mul_map_piMatrixUnit (i : Fin m) (a b : Fin (d i)) :
     intertwiner f f' U * f' (piMatrixUnit i a b) =
       f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) := by
   -- Products of matrix units vanish unless block and index match, so one term of the sum is left.
@@ -227,7 +231,7 @@ lemma intertwiner_mul_map_piMatrixUnit (U : Fin m → Matrix N n k) (i : Fin m) 
 
 /-- Multiplying `intertwiner f f' U` on the left by the image under `f` of the matrix unit
 E^i_{ab} gives the same matrix f(E^i_{a0}) U_i f'(E^i_{0b}). -/
-lemma map_piMatrixUnit_mul_intertwiner (U : Fin m → Matrix N n k) (i : Fin m) (a b : Fin (d i)) :
+lemma map_piMatrixUnit_mul_intertwiner (i : Fin m) (a b : Fin (d i)) :
     f (piMatrixUnit i a b) * intertwiner f f' U =
       f (piMatrixUnit i a) * U i * f' (piMatrixUnit i 0 b) := by
   -- Products of matrix units vanish unless block and index match, so one term of the sum is left.
@@ -235,12 +239,14 @@ lemma map_piMatrixUnit_mul_intertwiner (U : Fin m → Matrix N n k) (i : Fin m) 
     sum_eq_single b, Matrix.mul_assoc, ← single_mul_left, Matrix.mul_sum]
 
 /-- `intertwiner f f' U` intertwines the two actions of the product of matrix algebras. -/
-lemma mul_intertwiner (U : Fin m → Matrix N n k) (z : PiMatrix k d) :
+lemma mul_intertwiner (z : PiMatrix k d) :
     f z * intertwiner f f' U = intertwiner f f' U * f' z := by
   -- Both sides are linear in `z`: expand `z` in the matrix units.
   rw [← (Pi.basis fun i ↦ stdBasis k (Fin (d i)) (Fin (d i))).sum_repr z]
   simp [sum_prod_type, stdBasis_eq_single, intertwiner_mul_map_piMatrixUnit,
     map_piMatrixUnit_mul_intertwiner, sum_sigma, Matrix.sum_mul, Matrix.mul_sum]
+
+end Intertwiner
 
 /-- Let `f` and `f'` be matrix representations of a product of matrix algebras. The rank of
 `f (piMatrixUnit i)` is the multiplicity of the block `i` in `f`. If each block occurs in `f'` at
@@ -269,12 +275,21 @@ variable (k) in
 /-- The span of ρ(G) in B is semiprime: any x in it with x ρ(g) x = 0 for all g is zero. -/
 def HasSemiprimeSpan : Prop := ∀ x ∈ span k (Set.range ρ), (∀ g : G, x * ρ g * x = 0) → x = 0
 
+omit [Module.Finite k B] in
+/-- In a semiprime component, the sandwich condition forces the projected element to vanish. -/
+private lemma component_eq_zero {A : Type} [Ring A] [Algebra k A] {σ : G →* B} {x : B}
+    (hx : x ∈ span k (Set.range σ)) (hz : ∀ g, x * σ g * x = 0)
+    (f : B →ₐ[k] A) (h : HasSemiprimeSpan k (f.toMonoidHom.comp σ)) : f x = 0 := by
+  apply h _ ?_ fun g ↦ by simpa [MonoidHom.comp_apply] using congrArg f (hz g)
+  change f.toLinearMap x ∈ span k (range (f.toLinearMap ∘ σ))
+  simpa only [range_comp] using apply_mem_span_image_of_mem_span f.toLinearMap hx
+
 /-! ### The Wedderburn decomposition and its consequences -/
 
 /-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
 let `f : H →* G` have normal range. Then `ρ ∘ f = F ∘ s`, where the image of `s` spans a product of
 matrix algebras and the algebra map `F` kills no block of that product. -/
-lemma exists_wedderburn [IsAlgClosed k] [CharZero k] (f : H →* G)
+lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
     (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal) :
     ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
       (s : H →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] B),
@@ -346,7 +361,7 @@ lemma IsTraceNondeg.comp [CharZero k]
     (h : IsTraceNondeg r) (f : H →* G) (h_normal : f.range.Normal) :
     IsTraceNondeg (r.comp f) := by
   -- the span of `r (f H)` is the image of a product of matrix algebras
-  obtain ⟨b, d, hd, s, F, -, s_span, hF⟩ := exists_wedderburn _ f h.hasSemiprimeSpan h_normal
+  obtain ⟨b, d, _, s, F, -, s_span, hF⟩ := exists_wedderburn _ f h.hasSemiprimeSpan h_normal
   exact of_span_piMatrix F s_span hF
 
 /-- Brauer–Nesbitt in the form used here: over an algebraically closed field `k` of characteristic
@@ -361,12 +376,9 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
   -- algebra maps `F₁`, `F₂` of equal trace, and `exists_piMatrix_retract` intertwines these.
   let pair : G →* Matrix n n k × B := ((coeHom (Matrix n n k)).comp r).prod ρ
   have pair_semiprime : HasSemiprimeSpan k pair := by
-    rintro ⟨x, y⟩ h_mem h_zero
-    obtain ⟨x_mem, y_mem⟩ :
-        x ∈ span k (range ((coeHom (Matrix n n k)).comp r)) ∧ y ∈ span k (range ρ) :=
-      span_prod_le _ _ (span_mono (range_pair_subset ..) h_mem)
-    exact Prod.ext (hr.hasSemiprimeSpan x x_mem fun g ↦ congrArg Prod.fst (h_zero g))
-      (hρ y y_mem fun g ↦ congrArg Prod.snd (h_zero g))
+    intro x hx hz
+    exact Prod.ext (component_eq_zero hx hz (AlgHom.fst k _ _) hr.hasSemiprimeSpan)
+      (component_eq_zero hx hz (AlgHom.snd k _ _) hρ)
   obtain ⟨b, d, _, s, F, -, s_span, hF⟩ :=
     exists_wedderburn pair (.id G) pair_semiprime ⟨by simp⟩
   let F₁ : PiMatrix k d →ₐ[k] Matrix n n k := (AlgHom.fst k (Matrix n n k) B).comp F
@@ -475,20 +487,13 @@ lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k] [IsAlgC
   have hsemi : HasSemiprimeSpan k ρ := by
     intro x hx h_zero
     funext i
-    -- the matrix component of `x i` lies in the span of `r i G`
-    have hspan : (x i).fst ∈ span k (Set.range ((Units.coeHom (Matrix m m k)).comp (r i))) := by
-      refine span_mono ?_ (apply_mem_span_image_of_mem_span (LinearMap.fst k _ _ ∘ₗ .proj i) hx)
-      rintro _ ⟨_, ⟨g, rfl⟩, rfl⟩
-      exact ⟨g, rfl⟩
-    have h_mat : (x i).fst = 0 := (h_nondeg i).hasSemiprimeSpan (x i).fst hspan fun g ↦ by
-      simpa [ρ] using congrArg (fun y ↦ (y i).fst) (h_zero g)
+    refine Prod.ext (component_eq_zero hx h_zero
+      ((AlgHom.fst k _ _).comp (Pi.evalAlgHom k _ i)) (h_nondeg i).hasSemiprimeSpan) ?_
     -- at `g = 1` the character components give `(x i).snd j ^ 2 = 0`
-    have h_chars : (x i).snd = 0 :=
-      funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
-    exact Prod.ext h_mat h_chars
+    exact funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
   -- Wedderburn: `ρ = F ∘ s`, where `s G` spans a product `PiMatrix k d` of matrix algebras and `F`
   -- is an algebra map on it.
-  obtain ⟨b, d, hd, s, F, -, hs, hF⟩ : ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
+  obtain ⟨b, d, _, s, F, -, hs, hF⟩ : ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
       (s : G →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] Fin 2 → Matrix m m k × (t → k)),
       (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧ span k (Set.range s) = ⊤ ∧
       ∀ g : G, F (s g) = ρ g :=
@@ -564,15 +569,16 @@ lemma Selmer.IsLatticeIn.charpoly_eq_map (h_lattice : IsLatticeIn r u) (g : G) :
   rw [← h_conj, hP g]
   simpa using charpoly_map (u g) (O.val.val : O.val →+* PadicAlgCl ℓ)
 
-/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
-every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
-there is a representation `u` with entries in `O` that is a lattice in `r`
-(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
-lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
-    (hr : Continuous r) :
-    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
-  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
-  -- entries lie in fixed rings `O _` on a nonempty open set; finitely many translates cover `G`.
+/-- Conjugate a continuous representation `r : G →* GL n (PadicAlgCl ℓ)` on a compact
+group `G` via Auerbach's lemma to an equivalent continuous representation `s` whose matrix
+entries all have norm at most `1`. -/
+private lemma exists_conj_continuous_norm_le_one {ℓ : ℕ} [Fact ℓ.Prime] {G n : Type*}
+    [Group G] [TopologicalSpace G] [CompactSpace G]
+    [Fintype n] [DecidableEq n] (r : G →* GL n (PadicAlgCl ℓ)) (hr : Continuous r) :
+    ∃ (s : G →* GL n (PadicAlgCl ℓ)) (P : GL n (PadicAlgCl ℓ)),
+      (∀ g : G, (P⁻¹).val * (r g).val * P.val = (s g).val) ∧
+      (∀ (g : G) (p : n × n), ‖s g p.fst p.snd‖ ≤ 1) ∧
+      (∀ p : n × n, Continuous fun g : G ↦ s g p.fst p.snd) := by
   -- The family of linear forms `v ↦ (r g v) i`, for `⟨i, g⟩` in the compact space `Σ _ : n, G`.
   let forms (x : Σ _ : n, G) : Module.Dual (PadicAlgCl ℓ) (n → PadicAlgCl ℓ) :=
     .proj x.fst ∘ₗ (r x.snd).val.toLin'
@@ -602,53 +608,82 @@ lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] 
     suffices Continuous fun g : G ↦ (P.val * (r g).val * (P⁻¹).val) p.fst p.snd by
       simpa [s] using this
     fun_prop
-  -- The values of an entry lie in the closure of a countable set `D p`, hence in the field that
+  refine ⟨s, P⁻¹, fun g ↦ by simp [s, MulAut.conj_apply, mul_assoc], hs_norm, hs_cont⟩
+
+/-- For a finite family of continuous functions `f : ι → X → PadicAlgCl ℓ` on a nonempty compact
+Baire space `X` whose values have norm at most `1`, there is a coefficient ring `O₀ : CoeffRing ℓ`
+such that `{x : X | ∀ p, f p x ∈ O₀.val}` has nonempty interior. -/
+private lemma exists_nonempty_interior_mem_coeffRing {X ι : Type*} [TopologicalSpace X]
+    [Nonempty X] [CompactSpace X] [BaireSpace X] [Fintype ι] (f : ι → X → PadicAlgCl ℓ)
+    (hf_norm : ∀ (x : X) (p : ι), ‖f p x‖ ≤ 1) (hf_cont : ∀ p : ι, Continuous (f p)) :
+    ∃ O₀ : CoeffRing ℓ, (interior {x : X | ∀ p : ι, f p x ∈ O₀.val}).Nonempty := by
+  -- The values of each `f p` lie in the closure of a countable set `D p`, hence in the field that
   -- `D p` generates, as what fixes `D p` fixes its closure; finitely many generators suffice.
-  choose D hD_count hD_dense using fun p : n × n ↦ (isCompact_range (hs_cont p)).isSeparable
-  have h_gen (g : G) (p : n × n) : ∃ S : Finset (PadicAlgCl ℓ),
-      ↑S ⊆ D p ∧ s g p.fst p.snd ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
+  choose D hD_count hD_dense using fun p : ι ↦ (isCompact_range (hf_cont p)).isSeparable
+  have h_gen (x : X) (p : ι) : ∃ S : Finset (PadicAlgCl ℓ),
+      ↑S ⊆ D p ∧ f p x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)) := by
     refine exists_finset_of_mem_adjoin
       ((InfiniteGalois.fixedField_fixingSubgroup _).le fun σ ↦ ?_)
-    -- `σ` fixes `D p`, hence its closure, which contains `s g p.fst p.snd`
-    exact EqOn.closure (fun x hx ↦ σ.prop ⟨x, subset_adjoin ℚ_[ℓ] _ hx⟩) (by fun_prop) continuous_id
-      (hD_dense p ⟨g, rfl⟩)
-  have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ O : CoeffRing ℓ,
-      ∀ x ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖x‖ ≤ 1 → x ∈ O.val :=
+    -- `σ` fixes `D p`, hence its closure, which contains `f p x`.
+    exact EqOn.closure (fun y hy ↦ σ.prop ⟨y, subset_adjoin ℚ_[ℓ] _ hy⟩) (by fun_prop) continuous_id
+      (hD_dense p ⟨x, rfl⟩)
+  have h_coeff (S : Finset (PadicAlgCl ℓ)) : ∃ R : CoeffRing ℓ,
+      ∀ y ∈ adjoin ℚ_[ℓ] (S : Set (PadicAlgCl ℓ)), ‖y‖ ≤ 1 → y ∈ R.val :=
     CoeffRing.exists_mem_of_mem_adjoin S
-  choose O hO using h_coeff
-  -- Baire: `G` is the union of countably many closed sets `Z m`, one for each choice `m` of finite
+  choose R hR using h_coeff
+  -- Baire: `X` is the union of countably many closed sets `Z m`, one for each choice `m` of finite
   -- subsets of the `D p`.
-  let I (p : n × n) : Set (Finset (PadicAlgCl ℓ)) := {S : Finset (PadicAlgCl ℓ) | ↑S ⊆ D p}
-  have h_count (p : n × n) : Countable (I p) := by
+  let I (p : ι) : Set (Finset (PadicAlgCl ℓ)) := {S : Finset (PadicAlgCl ℓ) | ↑S ⊆ D p}
+  have h_count (p : ι) : Countable (I p) := by
     simpa using (countable_ofPred_finite_subset (hD_count p)).preimage Finset.coe_injective
-  let Z (m : ∀ p, I p) : Set G := ⋂ p : n × n, {g | s g p.fst p.snd ∈ (O (m p)).val}
+  let Z (m : ∀ p, I p) : Set X := ⋂ p : ι, {x | f p x ∈ (R (m p)).val}
   have hZ_closed (m : ∀ p, I p) : IsClosed (Z m) := isClosed_iInter fun p ↦
-    -- `O (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it
-    .preimage (hs_cont p) <| by
-      simpa using (isCompact_range (X := O (m p)) continuous_subtypeVal).isClosed
+    -- `R (m p)` is compact, hence closed; `Z m` is an intersection of preimages of it.
+    .preimage (hf_cont p) <| by
+      simpa using (isCompact_range (X := R (m p)) continuous_subtypeVal).isClosed
   have hZ_cover : ⋃ m, Z m = univ := by
-    refine eq_univ_of_forall fun g ↦ ?_
-    choose m hm hg using h_gen g
-    exact mem_iUnion.mpr ⟨fun p ↦ ⟨m p, hm p⟩, mem_iInter.mpr fun p ↦ hO _ _ (hg p) (hs_norm g p)⟩
+    refine eq_univ_of_forall fun x ↦ ?_
+    choose m hm hx using h_gen x
+    exact mem_iUnion.mpr ⟨fun p ↦ ⟨m p, hm p⟩, mem_iInter.mpr fun p ↦ hR _ _ (hx p) (hf_norm x p)⟩
   obtain ⟨m, hm⟩ := nonempty_interior_of_iUnion_of_closed hZ_closed hZ_cover
-  obtain ⟨t, ht⟩ : ∃ t : Finset G, ∀ x, ∃ g ∈ t, g * x ∈ Z m := by
-    simpa [subset_def] using compact_covered_by_mul_left_translates isCompact_univ hm
-  -- Take `O'` above the `O (m p)` and containing the entries of `s g⁻¹`, `g ∈ t`;
+  obtain ⟨O₀, hO₀⟩ : ∃ O₀ : CoeffRing ℓ, ∀ p : ι, R (m p) ≤ O₀ :=
+    (eventually_all.mpr fun p ↦ mem_atTop (R (m p))).exists
+  exact ⟨O₀, hm.mono (interior_mono fun x hx p ↦ hO₀ p (mem_iInter.mp hx p))⟩
+
+/-- A continuous representation `r : G →* GL n ℚ̄_ℓ` of a compact group `G` has a lattice over
+every large enough coefficient ring: for all `O` in `CoeffRing ℓ` that contain some fixed one,
+there is a representation `u` with entries in `O` that is a lattice in `r`
+(`Selmer.IsLatticeIn r u`, that is, `u` is conjugate to `r` in `GL n ℚ̄_ℓ`). -/
+lemma eventually_exists_isLatticeIn [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G]
+    (hr : Continuous r) :
+    ∀ᶠ O : CoeffRing ℓ in atTop, ∃ u : G →* Matrix n n O, Selmer.IsLatticeIn r u := by
+  -- Auerbach's lemma conjugates `r` to `s` with entries of norm at most 1. By Baire's theorem the
+  -- entries lie in a fixed ring `O₀` on a nonempty open set; finitely many translates cover `G`.
+  obtain ⟨s, P, h_conj_s, hs_norm, hs_cont⟩ := exists_conj_continuous_norm_le_one r hr
+  -- Apply the Baire step to the matrix entries `(p, g) ↦ s g p.fst p.snd` on `G`.
+  obtain ⟨O₀, hO₀⟩ :=
+    exists_nonempty_interior_mem_coeffRing (fun (p : n × n) (g : G) ↦ s g p.fst p.snd)
+      hs_norm hs_cont
+  let U : Set G := {g | ∀ p : n × n, s g p.fst p.snd ∈ O₀.val}
+  have hU : (interior U).Nonempty := hO₀
+  obtain ⟨t, ht⟩ : ∃ t : Finset G, ∀ x, ∃ g ∈ t, g * x ∈ U := by
+    simpa [subset_def] using compact_covered_by_mul_left_translates isCompact_univ hU
+  -- Take `O'` above `O₀` and containing the entries of `s g⁻¹`, `g ∈ t`;
   -- then `s x = s g⁻¹ * s (g * x)` has its entries in `O'`.
-  filter_upwards [eventually_all.mpr fun p ↦ mem_atTop (O (m p)),
+  filter_upwards [mem_atTop O₀,
     t.eventually_all.mpr fun g _ ↦
       eventually_all.mpr fun p ↦ CoeffRing.eventually_mem (hs_norm g⁻¹ p)] with O' h_le h_inv
   have h_mem (x : G) (i j : n) : s x i j ∈ O'.val := by
     obtain ⟨g, hg, hgx⟩ := ht x
     simpa using O'.val.matrix.mul_mem (fun i j ↦ h_inv g hg (i, j))
-      (fun i j ↦ h_le _ (mem_iInter.mp hgx (i, j))) i j
+      (fun i j ↦ h_le (hgx (i, j))) i j
   -- The entries of `s` as a representation with values in matrices over `O'`.
   let u : G →* Matrix n n O' :=
     { toFun := fun x ↦ of fun i j ↦ ⟨s x i j, h_mem x i j⟩
       map_one' := by simp [← ext_iff, Subtype.ext_iff, Matrix.one_apply, apply_ite]
       map_mul' x y := by simp [← ext_iff, Subtype.ext_iff, Matrix.mul_apply] }
-  -- `(P⁻¹)⁻¹ * r g * P⁻¹ = s g`, whose entries are those of `u g`
-  exact ⟨u, P⁻¹, fun g ↦ by ext i j; simp [u, s]⟩
+  -- `P⁻¹ * r g * P = s g` (`h_conj_s`), whose entries are those of `u g`
+  exact ⟨u, P, fun g ↦ by ext i j; simp [u, ← h_conj_s g]⟩
 
 end New
 

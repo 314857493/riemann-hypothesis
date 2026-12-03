@@ -189,13 +189,6 @@ lemma mem_vectorFixer_true {i : Fin 2} {w : S.chosenPlaces i}
   change (J⁻¹ * invTransposeGL (s i w) * J⁻¹⁻¹) • x = x ↔ invTransposeGL (s i w) • J • x = J • x
   rw [inv_inv, mul_smul, mul_smul, inv_smul_eq_iff]
 
-/-- The matrix `g` applied to the combination of the frame vectors with coordinates `x` is the
-combination of their images with the same coordinates. -/
-lemma mulVec_frameImage_one_mulVec {R : Type*} [CommRing R]
-    (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex R) (x : Fin (𝔰.ϱ + 1) → R) :
-    g *ᵥ frameImage 1 *ᵥ x = frameImage g *ᵥ x := by
-  rw [mulVec_mulVec]
-  exact congrArg (fun N ↦ N *ᵥ x) (mul_inclMatrix g 𝔰.besselFrame)
 
 /-- The element `s` meets at the place `p` of `E` above `M`: modulo `p`, the span of the frame and
 its image under `s` share a nonzero vector. -/
@@ -212,7 +205,7 @@ def meetNorm (s : S.ResidueGL) : ℕ :=
 /-- An element that fixes a nonzero vector of the span of the frame modulo a place meets there. -/
 lemma meetsAt_of_mem_vectorFixer {i : Fin 2} {w : S.chosenPlaces i} {d : S.FrameVector w}
     {s : S.ResidueGL} (hs : s ∈ S.vectorFixer w d) : S.MeetsAt s (⟨i, w⟩, d.1) := by
-  rw [mem_vectorFixer, mulVec_frameImage_one_mulVec] at hs
+  rw [mem_vectorFixer, ← frameImage_mulVec] at hs
   exact ⟨d.2.val, d.2.val, d.2.property, hs.symm⟩
 
 open scoped Classical in
@@ -287,6 +280,31 @@ namespace New.Filling
 open NumberField Matrix Valued
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
 
+/-- The diagonal matrix with `a ∈ O` at `o` and `1` elsewhere has entries in the subring `O`. -/
+lemma isIntMatrix_scaleAt {A κ : Type*} [CommRing A] [DecidableEq κ] {O : Subring A} {a : A}
+    (ha : a ∈ O) (o : κ) : IsIntMatrix O (scaleAt a o) := by
+  simp [ha, IsIntMatrix, diagonal, ite_mem]
+
+/-- Multiplication by the middle inclusion matrix gives an integral matrix if and only if dividing
+row `k₀` by `S.piN` gives an integral matrix. -/
+lemma isIntMatrix_middleInclusionMatrix_mul_iff_scaleAt {m : Type*} {l : Matrix 𝔰.κ m (𝔸f E)} :
+    IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
+      IsIntMatrix (Ô E) (scaleAt S.piN⁻¹.val 𝔰.k₀ * l) := by
+  -- The product has the rows of `l` outside `k₀`, row `k₀` times `star piN`, and row `k₀` times
+  -- `-piN⁻¹`. As `piN` and `star piN` are integral, the last row decides for row `k₀`.
+  have h_rows : IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
+      IsIntMatrix (Ô E) (scaleAt (star S.piN.val) 𝔰.k₀ * l) ∧
+        ∀ j : m, S.piN⁻¹.val * l 𝔰.k₀ j ∈ Ô E := by
+    simp [middleInclusionMatrix, IsIntMatrix, Matrix.mul_apply]
+  rw [h_rows]
+  constructor
+  · rintro ⟨h_top, h_div⟩
+    exact isIntMatrix_scaleAt_mul_iff.2 ⟨h_div, (isIntMatrix_scaleAt_mul_iff.1 h_top).2⟩
+  · intro h
+    obtain ⟨h_int, h_row⟩ := (isIntMatrix_scaleAt_inv_mul_iff S.piN_mem).1 h
+    exact ⟨(isIntMatrix_scaleAt (star_mem_Ô S.piN_mem) 𝔰.k₀).mul h_int,
+      fun j ↦ mem_span_unit_iff.1 (h_row j)⟩
+
 /-- Let `S.piN` be the integral idele of the filling data `S`, and let `l` be a matrix over the
 finite adeles with rows indexed by `𝔰.κ`; a matrix is integral (`IsIntMatrix (Ô E)`) if its entries
 are integral finite adeles. The columns of `middleInclusionMatrix 𝔰 S.piN` are the orthonormal basis
@@ -294,39 +312,9 @@ vectors of `X₀` in the lattice basis of `X₀ ⊕ ⟨z⟩`. Its product with `
 integral and every entry of row `k₀` of `l` is `S.piN` times an integral adele. -/
 lemma isIntMatrix_middleInclusionMatrix_mul_iff {m : Type*} {l : Matrix 𝔰.κ m (𝔸f E)} :
     IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
-      IsIntMatrix (Ô E) l ∧ ∀ j : m, l 𝔰.k₀ j ∈ Ô E ∙ S.piN.val := by
-  -- The product has the rows of `l` outside `k₀`, row `k₀` times `star piN`, and row `k₀` times
-  -- `-piN⁻¹`. As `piN` and `star piN` are integral, the last row decides for row `k₀`.
-  have h_rows : IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) ↔
-      IsIntMatrix (Ô E) (scaleAt (star S.piN.val) 𝔰.k₀ * l) ∧
-        ∀ j : m, S.piN⁻¹.val * l 𝔰.k₀ j ∈ Ô E := by
-    simp [middleInclusionMatrix, IsIntMatrix, Matrix.mul_apply]
-  rw [h_rows, isIntMatrix_scaleAt_mul_iff]
-  constructor
-  · rintro ⟨⟨-, h_other⟩, h_div⟩
-    have h_row (j : m) : l 𝔰.k₀ j ∈ Ô E := by
-      simpa using mul_mem S.piN_mem (h_div j)
-    have h_int : IsIntMatrix (Ô E) l := by
-      intro i j
-      grind
-    exact ⟨h_int, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
-  · rintro ⟨h_int, h_span⟩
-    have h_star (j : m) : star S.piN.val * l 𝔰.k₀ j ∈ Ô E :=
-      mul_mem (star_mem_Ô S.piN_mem) (h_int 𝔰.k₀ j)
-    have h_div (j : m) : S.piN⁻¹.val * l 𝔰.k₀ j ∈ Ô E := mem_span_unit_iff.1 (h_span j)
-    exact ⟨⟨h_star, fun i _ j ↦ h_int i j⟩, h_div⟩
-
-/-- If `l` stays integral after dividing its row `k₀` by `S.piN`, then the product of
-`middleInclusionMatrix 𝔰 S.piN` with `l` is integral. -/
-lemma isIntMatrix_middleInclusionMatrix_mul_of_scaleAt {m : Type*} {l : Matrix 𝔰.κ m (𝔸f E)}
-    (hl : IsIntMatrix (Ô E) (scaleAt S.piN⁻¹.val 𝔰.k₀ * l)) :
-    IsIntMatrix (Ô E) (middleInclusionMatrix 𝔰 S.piN * l) := by
-  obtain ⟨h_div, h_other⟩ := isIntMatrix_scaleAt_mul_iff.1 hl
-  refine S.isIntMatrix_middleInclusionMatrix_mul_iff.2
-    ⟨fun i j ↦ ?_, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
-  obtain rfl | hi := eq_or_ne i 𝔰.k₀
-  · simpa using mul_mem S.piN_mem (h_div j)
-  · exact h_other i hi j
+      IsIntMatrix (Ô E) l ∧ ∀ j : m, l 𝔰.k₀ j ∈ Ô E ∙ S.piN.val :=
+  S.isIntMatrix_middleInclusionMatrix_mul_iff_scaleAt.trans
+    (isIntMatrix_scaleAt_inv_mul_iff S.piN_mem)
 
 /-- The blocks follow `𝔰.BesselIndex = Fin ϱ ⊕ (𝔰.κ ⊕ Unit) ⊕ Fin ϱ`. The image of `k` in the large
 unitary group, in the lattice basis, differs from `1` only in the block with rows `𝔰.κ ⊕ Unit` and
@@ -358,11 +346,6 @@ lemma forall_inclHFin_sub_one_iff {k : U (1 : Matrix 𝔰.κ 𝔰.κ (𝔸f E))}
   rw [inclHFin_sub_one_eq]
   simp [hP]
 
-/-- The diagonal matrix with `a ∈ O` at `o` and `1` elsewhere has entries in the subring `O`. -/
-lemma isIntMatrix_scaleAt {A κ : Type*} [CommRing A] [DecidableEq κ] {O : Subring A} {a : A}
-    (ha : a ∈ O) (o : κ) : IsIntMatrix O (scaleAt a o) := by
-  simp [ha, IsIntMatrix, diagonal, ite_mem]
-
 /-- Let `p` be an integral idele such that at each place `p` or its conjugate is a unit. Let `L` be
 the lattice of integral vectors whose coordinate `o` is divisible by `p`; its dual `L^∨` consists of
 the vectors that are integral except for a denominator `p̄` in that coordinate. A finite adelic
@@ -378,11 +361,10 @@ lemma mem_congruenceGL_iff_isIntMatrix_scaleAt {κ : Type*} [Fintype κ] [Decida
   have h_row : IsIntMatrix (Ô E) (scaleAt p⁻¹.val o * (k.val.val - 1)) := by
     simpa +contextual [Matrix.mul_assoc, ← star_mul] using
       hM.mul (isIntMatrix_scaleAt (star_mem_Ô hp_int) o)
-  have h_sub : IsIntMatrix (Ô E) (k.val.val - 1) := by
-    simpa +contextual [← Matrix.mul_assoc] using (isIntMatrix_scaleAt hp_int o).mul h_row
-  refine ⟨mem_stdLevel.2 ?_, fun _ j ↦ mem_span_unit_iff.2 ?_⟩
-  · simpa [IsIntMatrix] using h_sub.add .one
-  · simpa using h_row o j
+  obtain ⟨h_sub, h_congr⟩ : IsIntMatrix (Ô E) (k.val.val - 1) ∧
+      ∀ j, (k.val.val - 1) o j ∈ Ô E ∙ p.val :=
+    (isIntMatrix_scaleAt_inv_mul_iff hp_int).1 h_row
+  exact ⟨mem_stdLevel.2 (by simpa [IsIntMatrix] using h_sub.add .one), fun _ ↦ h_congr⟩
 
 /-- An element `x` of the large unitary group lies in the stabilizer of the lattice iff `x - 1` is
 integral: an isometry of a unimodular form with `x - 1` integral has an integral inverse. -/
@@ -408,10 +390,7 @@ lemma inclHFin_mem_latticeStabilizer_iff {k : U (1 : Matrix 𝔰.κ 𝔰.κ (�
     (S.N_split w).imp_right And.right
   rw [mem_latticeStabilizer_iff_isIntMatrix_sub_one, h_mid,
     mem_congruenceGL_iff_isIntMatrix_scaleAt S.piN 𝔰.k₀ S.piN_mem h_unit]
-  refine ⟨fun hM ↦ ?_, S.isIntMatrix_middleInclusionMatrix_mul_of_scaleAt⟩
-  obtain ⟨h_int, h_row⟩ := S.isIntMatrix_middleInclusionMatrix_mul_iff.1 hM
-  exact isIntMatrix_scaleAt_mul_iff.2
-    ⟨fun j ↦ mem_span_unit_iff.1 (h_row j), fun i _ j ↦ h_int i j⟩
+  exact S.isIntMatrix_middleInclusionMatrix_mul_iff_scaleAt
 
 /-- Let `k` be a unitary matrix for the standard form on `X₀`, with basis indexed by `𝔰.κ`, over the
 finite adeles. The embedding `S.inclHFin` sends it to the finite adelic unitary group of the whole
@@ -462,7 +441,6 @@ end New.Filling
 
 namespace New.Filling
 open MulAction Matrix Fin Set MeasureTheory
-open scoped Classical
 open NumberField (InfinitePlace)
 
 /-- Let `a x • x` be a chosen representative of the orbit of `x` under the group `H`. A sum over
@@ -472,6 +450,7 @@ lemma tsum_indicator_smul_eq_tsum_stabilizer {H X : Type*} [Group H] [MulAction 
     (ha : ∀ x : X, a x • x = (Quotient.mk (orbitRel H X) x).out) (f : X → H → ENNReal) (x : X) :
     ∑' u : H, {z : X | z = a z • z}.indicator 1 (u • x) * f (u • x) u =
       ∑' u : stabilizer H (a x • x), f (a x • x) (u * a x) := by
+  classical
   have h_mem (u : H) : u • a x • x = a (u • a x • x) • u • a x • x ↔ u • a x • x = a x • x := by
     rw [ha (u • a x • x), ← mul_smul, Quotient.sound (s := orbitRel H X) (mem_orbit x _), ← ha]
   calc _ = ∑' u : H, {z : X | z = a z • z}.indicator 1 ((u * a x) • x) *
@@ -502,7 +481,9 @@ lemma integral_besselKernel_eq_zero_of_not_charsAgree {γ : S.G E} (side : FullO
   -- `u` twists the kernel by a scalar `≠ 1`.
   obtain ⟨u, hu, u', hu', h_comm, h_ne⟩ : ∃ u ∈ besselU, ∃ u' ∈ besselU, u * γ = γ * u' ∧
       S.unipotentChar (S.ratToFin u) ≠ S.unipotentChar (S.ratToFin u') := by
-    simpa [CharsAgree] using hγ
+    simp only [CharsAgree] at hγ
+    push Not at hγ
+    exact hγ
   have h_inv (g : Γ) (y : InfinitePlace E → 𝔰.G₁) :
       S.besselKernel side γ (g • y) = S.besselKernel side γ y := by
     subst hΓ
@@ -510,12 +491,15 @@ lemma integral_besselKernel_eq_zero_of_not_charsAgree {γ : S.G E} (side : FullO
     have h_conj : γ⁻¹ * (k * γ) ∈ S.classUnipotent c' := QuotientGroup.eq.1 hk.symm
     have h_shift : S.besselFn side ((S.ratToInf γ)⁻¹ * (S.ratToInf k * y)) =
         S.besselFn side ((S.ratToInf γ)⁻¹ * y) := by
-      simpa [mul_assoc] using besselFn_mul_of_mem_classUnipotent ⟨_, h_conj⟩ ((S.ratToInf γ)⁻¹ * y)
+      simpa only [S.ratToInf.map_inv, S.ratToInf.map_mul, mul_assoc, mul_inv_cancel_left] using
+        besselFn_mul_of_mem_classUnipotent ⟨_, h_conj⟩ ((S.ratToInf γ)⁻¹ * y)
     simp [besselKernel, besselFn_mul_of_mem_classUnipotent k, h_shift]
   have h_twist (y : InfinitePlace E → 𝔰.G₁) : S.besselKernel side γ (S.ratToInf u * y) =
       ((S.unipotentChar (S.ratToFin u))⁻¹ * S.unipotentChar (S.ratToFin u')) •
         S.besselKernel side γ y := by
     rw [← besselKernel_besselU_mul hu hu', mul_inv_eq_of_eq_mul h_comm]
+  let : SMulInvariantMeasure Γ (InfinitePlace E → 𝔰.G₁) volume :=
+    ⟨fun γ s _ ↦ measure_preimage_mul _ γ.val s⟩
   rw [← hβ.integral_orbitMeasure h_inv]
   exact integral_quotMeasure_eq_zero_of_twist volume (fun g hg ↦ h_inv ⟨g, hg⟩)
     continuous_besselKernel (by simp [unipotentChar]) (mt eq_of_inv_mul_eq_one h_ne) h_twist
@@ -535,6 +519,13 @@ lemma amplitudeSum_eq_zero_of_not_charsAgree [HasPrimitiveRoot5040 E]
   -- `S.classUnipotent c × S.classUnipotent c'`. Take one adapted to the stabilizers of the cosets
   -- `γ · S.classUnipotent c'`; then the term of each `γ` is a multiple of an integral that
   -- vanishes. `φ x` is a cutoff for the stabilizer of the coset `x` acting at the infinite places.
+  let : MulAction (S.G E) (S.G E ⧸ S.classUnipotent c') :=
+    @MulAction.quotient _ (S.G E) _ _ (Monoid.toMulAction _) (S.classUnipotent c') _
+  let instMA : MulAction (S.classUnipotent c) (S.G E ⧸ S.classUnipotent c') :=
+    Subgroup.instMulActionSubtypeMem
+  let : SMul (S.classUnipotent c) (S.G E ⧸ S.classUnipotent c') := instMA.toSMul
+  let : HSMul (S.classUnipotent c) (S.G E ⧸ S.classUnipotent c')
+      (S.G E ⧸ S.classUnipotent c') := instHSMul
   let Γ (x : S.G E ⧸ S.classUnipotent c') : Subgroup (InfinitePlace E → 𝔰.G₁) :=
     (stabilizer (S.classUnipotent c) x).map (S.ratToInf.domRestrict (S.classUnipotent c))
   have h_cutoff (x : S.G E ⧸ S.classUnipotent c') : ∃ β : (InfinitePlace E → 𝔰.G₁) → ENNReal,
@@ -557,12 +548,13 @@ lemma amplitudeSum_eq_zero_of_not_charsAgree [HasPrimitiveRoot5040 E]
     have coe_mul (u : S.classUnipotent c) : (↑(u * γ) : S.G E ⧸ S.classUnipotent c') = u • x := rfl
     calc _ = ∑' u : S.classUnipotent c, reps.indicator 1 (u • x) * φ (u • x)
            (S.ratToInf u * y) := by
-          simp [wt, tsum_classCutoff_eq_one, coe_mul, tsum_prod', ENNReal.tsum_mul_right]
+          simp [wt, S.ratToInf.map_mul, S.ratToInf.map_inv, tsum_classCutoff_eq_one, coe_mul,
+            tsum_prod', ENNReal.tsum_mul_right]
       _ = ∑' u : stabilizer (S.classUnipotent c) (a x • x),
             φ (a x • x) (S.ratToInf (u * a x : S.classUnipotent c) * y) :=
           tsum_indicator_smul_eq_tsum_stabilizer ha (fun z u ↦ φ z (S.ratToInf u * y)) x
       _ = 1 := by
-          simpa only [Subgroup.coe_mul, map_mul, mul_assoc]
+          simpa only [Subgroup.coe_mul, S.ratToInf.map_mul, mul_assoc]
             using hφ_sum (a x • x) (S.ratToInf (a x) * y)
   have h_wt_meas (γ : S.G E) : Measurable (wt γ) := (hφ_meas γ).const_smul _
   obtain ⟨h_hasSum, -⟩ :=
@@ -643,7 +635,8 @@ lemma pairOccursInColumnsAt_of_forall_mul_vecMul_eq [Fintype ι]
 
 /-- Let `w` vanish up to the index `i` and `x` above it. The vector `cons 0 (init x)` is `x` shifted
 up by one index, so only one term remains in the sum of the products `w (b + 1) * x b`. -/
-lemma dotProduct_cons_zero_init {R : Type*} [CommRing R] {w x : Fin (n + 1) → R} {i : Fin n}
+lemma dotProduct_cons_zero_init {R : Type*} [NonUnitalCommSemiring R] {w x : Fin (n + 1) → R}
+    {i : Fin n}
     (hw : ∀ b < i.succ, w b = 0) (hx : ∀ b > i.castSucc, x b = 0) :
     w ⬝ᵥ cons 0 (init x) = x i.castSucc * w i.succ := by
   rw [dotProduct, sum_univ_succ, cons_zero, mul_zero, zero_add,
@@ -677,7 +670,6 @@ matrices.
 
 namespace New.Filling
 open Matrix Fin Set
-open scoped Classical
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} {γ : S.G E}
 
@@ -841,8 +833,27 @@ lemma exists_eichler_mem_latticeStabilizer (a : Fin (𝔰.ϱ + 1)) (r : Ô E) (x
     fun w hw ↦ ?_⟩
   change u.val.val.map (S.reduceAboveM w) = _
   -- The last term of `eichlerMap` carries the factor `star x`, so it vanishes modulo `w`.
-  simp [hu_eq, eichlerMap, hv, hw, vecMulVec_apply, apply_ite, ← ext_iff, dotProduct, mulVec,
-    vecMul, Matrix.one_apply]
+  have h_x (k) : S.reduceAboveM w (star (r • frameImage 1 *ᵥ x) k) = 0 := by
+    simp only [Pi.star_apply, Pi.smul_apply, smul_eq_mul, frameImage_one_mulVec]
+    rcases k with k | ((k | k) | k) <;> simp [Fin.init, hw]
+  have h_mul : S.reduceAboveM w ∘
+      (star (r • frameImage 1 *ᵥ x) ᵥ* (S.latticeMiddle (Ô E)).splitGram) = 0 := by
+    ext j
+    simp only [Function.comp_apply, Pi.zero_apply, vecMul, dotProduct, map_sum,
+      (S.reduceAboveM w).map_mul, h_x, zero_mul, Finset.sum_const_zero]
+  have h_frame : S.reduceAboveM w ∘ (r • frameImage 1 *ᵥ x) =
+      S.reduceAboveM w r • (frameImage 1 *ᵥ S.reduceAboveM w ∘ x) := by
+    ext i
+    simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, frameImage_one_mulVec]
+    rcases i with i | ((i | i) | i) <;> simp [Fin.init]
+  have map_vmv (a b : 𝔰.BesselIndex → Ô E) :
+      (vecMulVec a b).map (S.reduceAboveM w) =
+        vecMulVec (S.reduceAboveM w ∘ a) (S.reduceAboveM w ∘ b) := by
+    ext i j; exact (S.reduceAboveM w).map_mul _ _
+  rw [hu_eq, eichlerMap, hv, Matrix.map_sub _ (S.reduceAboveM w).map_sub,
+    Matrix.map_add _ (S.reduceAboveM w).map_add,
+    Matrix.map_one _ (S.reduceAboveM w).map_zero (S.reduceAboveM w).map_one,
+    map_vmv, map_vmv, h_mul, Matrix.vecMulVec_zero, sub_zero, h_frame, Matrix.smul_vecMulVec]
 
 /-- Work modulo a place `w` above `M`. Let `k` stabilize the lattice, let its reduction agree, and
 write `γ` for `S.actionAt (S.reduction k) w`, the matrix of `k` modulo `w`. Suppose that
@@ -905,7 +916,7 @@ lemma vecMul_frameImage_dotProduct_cons_init_eq_of_agrees {k : S.latticeStabiliz
     obtain rfl | hq := eq_or_ne q p
     · -- Both sides are `γ + r (f x) (m γ)`.
       have h_vec : γ *ᵥ frameImage 1 *ᵥ y = frameImage 1 *ᵥ x := by
-        rw [hxy, mulVec_frameImage_one_mulVec]
+        rw [hxy, ← frameImage_mulVec]
       simp [actionAt_mul, hu_at, hu'_at, ← hγ, add_mul, mul_add, vecMulVec_mul, mul_vecMulVec,
         h_vec]
     · simp [actionAt_mul, hu_ne q hq, hu'_ne q hq]
@@ -1095,7 +1106,6 @@ end New.Filling
 
 namespace New.Filling
 open Matrix Fin Set
-open scoped Classical
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} {γ : S.G E}
 
@@ -1168,6 +1178,7 @@ index from `j` on; the leading minor of order `j` of the matrix `S.frameProducts
 products `h(f_a, γ f_b)` is nonzero; and `j ≤ ϱ`. -/
 lemma CharsAgree.exists_hasCellRank (h_agree : S.CharsAgree γ) (h_disc : S.termDisc γ = 0) :
     ∃ j : Fin (𝔰.ϱ + 2), S.HasCellRank j γ := by
+  classical
   -- Take the least index `j` from which a norm-one pair occurs; the condition from `ϱ + 1` on is
   -- empty, as no index reaches it.
   have h_empty : NormOnePairOccursFrom (𝔰.ϱ + 1) γ :=

@@ -118,9 +118,14 @@ lemma _root_.New.AutChar.HasWeight.isUnramifiedOn {γ : InfinitePlace E → ℤ}
     (hψ : ∀ w ∈ A.conjClosure, ψ w = 1) : IsUnramifiedOn b n A :=
   fun _k hk ↦ hb.apply_det_eq_one_of_supportedOn hψ hk
 
+section UnramifiedVacuum
+
+variable (hb : IsUnramifiedOn b n A) (M : ℕ)
+include hb
+
 /-- Let `b ∘ det` be trivial on the integral points supported on `A` and its conjugate. The
 coefficient of the vacuum is invariant on both sides under these points. -/
-lemma vacuumCoeff_mul_mul_of_mem (hb : IsUnramifiedOn b n A) (M : ℕ) {k k' : Gf E n}
+lemma vacuumCoeff_mul_mul_of_mem {k k' : Gf E n}
     (hk : k ∈ stdLevel E n ⊓ supportedOn n A) (hk' : k' ∈ stdLevel E n ⊓ supportedOn n A)
     (g : Gf E n) :
     vacuumCoeff M b (k * g * k') = vacuumCoeff M b g := by
@@ -131,9 +136,11 @@ lemma vacuumCoeff_mul_mul_of_mem (hb : IsUnramifiedOn b n A) (M : ℕ) {k k' : G
 /-- Let `b ∘ det` be trivial on the integral finite points whose component is `1` outside `A` and
 its conjugate (`IsUnramifiedOn`). Then for every `M : ℕ`, the coefficient of the vacuum `vacuumCoeff
 M b k = (b(det k) · finMultiplier k ^ M)⁻¹` equals `1` at each such point `k`. -/
-lemma vacuumCoeff_eq_one_of_mem (hb : IsUnramifiedOn b n A) (M : ℕ) {k : Gf E n}
+lemma vacuumCoeff_eq_one_of_mem {k : Gf E n}
     (hk : k ∈ stdLevel E n ⊓ supportedOn n A) : vacuumCoeff M b k = 1 := by
   simp [vacuumCoeff, hb _ hk, finMultiplier_eq_one_of_mem hk.1]
+
+end UnramifiedVacuum
 
 /-- The coefficient of the vacuum is multiplicative on two finite points of which, at each place,
 one has component `1`. -/
@@ -217,18 +224,15 @@ omit [WeilData E] in
 /-- If `A₂` is disjoint from `A₁` and its conjugate, the points supported on `A₁` and its conjugate
 are trivial at `A₂`. -/
 lemma supportedOn_le_trivialOn_right (h_disj : Disjoint A₁.conjClosure A₂) :
-    supportedOn n A₁ ≤ trivialOn n A₂ := fun _ hg ↦
-  mem_trivialOn.2 fun w hw ↦ mem_supportedOn.1 hg w
-    (fun hw₁ ↦ h_disj.notMem_of_mem_left (.inl hw₁) hw)
-    (fun hw₁ ↦ h_disj.notMem_of_mem_left (.inr hw₁) hw)
+    supportedOn n A₁ ≤ trivialOn n A₂ :=
+  Gf.supportedOn_le_trivialOn_of_disjoint h_disj.conjClosure_right
 
 omit [WeilData E] in
 /-- If `A₂` is disjoint from `A₁` and its conjugate, the points supported on `A₂` and its conjugate
 are trivial at `A₁`. -/
 lemma supportedOn_le_trivialOn_left (h_disj : Disjoint A₁.conjClosure A₂) :
-    supportedOn n A₂ ≤ trivialOn n A₁ := fun g hg ↦
-  mem_trivialOn.2 fun w hw ↦ mem_supportedOn.1 hg w (h_disj.notMem_of_mem_left (.inl hw))
-    (h_disj.notMem_of_mem_left (.inr (by simpa)))
+    supportedOn n A₂ ≤ trivialOn n A₁ :=
+  Gf.supportedOn_le_trivialOn_of_disjoint h_disj.conjClosure_right.symm
 
 omit [WeilData E] in
 /-- Let `A₂` be disjoint from `A₁` and its conjugate, and let `u₁`, `u₂` be supported on `A₁`, `A₂`
@@ -251,19 +255,25 @@ lemma mk_mul_eq_mk_iff (h_disj : Disjoint A₁.conjClosure A₂) {u₁ u₂ : Gf
 
 omit [WeilData E] in
 /-- Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a
-coset at `A₁` and a coset at `A₂`. -/
-lemma bijective_mk_cosetRep_mul (h_disj : Disjoint A₁.conjClosure A₂) :
-    Function.Bijective fun p : (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ↦
-      (((cosetRep p.1).val * (cosetRep p.2).val : Gf E n) : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) := by
-  -- The product represents the coset of `g` exactly when `p` is the pair of cosets of `g`.
-  have h_iff (p : (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂)) (g : Gf E n) :
-      (((cosetRep p.1).val * (cosetRep p.2).val : Gf E n) : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) = g ↔
-        p = ((g : Gf E n ⧸ localLevel n A₁), (g : Gf E n ⧸ localLevel n A₂)) := by
-    simp [mk_mul_eq_mk_iff h_disj (cosetRep _).property (cosetRep _).property, mk_cosetRep,
-      Prod.ext_iff]
-  refine ⟨fun p p' h_eq ↦ ((h_iff p _).1 h_eq).trans ((h_iff p' _).1 rfl).symm, fun q ↦ ?_⟩
-  induction q using QuotientGroup.induction_on with
-  | H g => exact ⟨_, (h_iff _ g).2 rfl⟩
+coset at `A₁` and a coset at `A₂`. The inverse is the pair of natural quotient maps. -/
+@[simps]
+def localLevelUnionEquiv (h_disj : Disjoint A₁.conjClosure A₂) :
+    (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ≃
+      Gf E n ⧸ localLevel n (A₁ ∪ A₂) where
+  toFun p := ↑((cosetRep p.1).val * (cosetRep p.2).val)
+  invFun q :=
+    (Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inl hw)) q,
+      Subgroup.quotientMapOfLE (s := localLevel n (A₁ ∪ A₂)) (fun _ h w hw ↦ h w (Or.inr hw)) q)
+  left_inv p := by
+    have h_pair := (mk_mul_eq_mk_iff h_disj (cosetRep p.1).property (cosetRep p.2).property
+      ((cosetRep p.1).val * (cosetRep p.2).val)).1 rfl
+    exact Prod.ext (h_pair.1.symm.trans (mk_cosetRep p.1))
+      (h_pair.2.symm.trans (mk_cosetRep p.2))
+  right_inv q := by
+    induction q using QuotientGroup.induction_on with
+    | H g =>
+      exact (mk_mul_eq_mk_iff h_disj (cosetRep _).property (cosetRep _).property g).2
+        ⟨mk_cosetRep _, mk_cosetRep _⟩
 
 /-- For `M : ℕ` and a character `b`, `vacuumCoeff M b g = (b(det g) · finMultiplier g ^ M)⁻¹` is the
 factor by which a finite point `g` changes the matrix coefficient of a vacuum when `M` is the rank

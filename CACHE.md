@@ -4,7 +4,7 @@ This branch is the readable edition (`grh/`) of https://github.com/lsernau/grh-l
 72fead102f663d5c7a407964a13dc0cf9d977207, moved to the repository root, plus configuration and
 scripts for a shared build cache. No file under `src`, and no `Challenge.lean`, `comparator.json`,
 `lake-manifest.json` or `lean-toolchain`, is changed. The additions are `CACHE.md`, a note at the
-top of `README.md`, the marked lines in `lakefile.toml`, `Cache.lean`, `lake-cache-get.sh`,
+top of `README.md`, the marked lines in `lakefile.toml`, `Cache.lean`, `lake-cache-get.py`,
 `ci-cache-get.py`, `ci-cache-stage.py`, `publish-ci-cache.py`, `ci-github.py`,
 `fetch-artifacts.py`, `tauceti-cache-get.py`, `cache-baseline.json`, `runner/` and `tests/` in
 `scripts`, and the workflows `.github/workflows/build.yml` and
@@ -75,6 +75,12 @@ the record is computed from the commit's Git objects, the map and manifest must 
 `ci-cache-get.py`'s checks for those inputs, the modules must be exactly the source files under
 `src`, and every artifact (staged, or else downloaded from the public cache) must have the
 manifest's SHA-256, be named by its stock Lake content hash, and extract with stock leantar.
+
+Staging reads `git ls-tree -r -z --name-only HEAD:src`. The publisher reads `src` at the commit
+being checked. Each path ends in a NUL byte (`0x00`, U+0000). Staging selects the `.lean` paths.
+The publisher requires a nonempty listing consisting entirely of Lean files. It drops `.lean`,
+replaces `/` with `.`, and checks the resulting module names.
+
 Only then does the job, in the environment `ci-cache-publish` (deployable from `main` only),
 read `R2_ACCOUNT_TOKEN` and write the new artifacts, the map, the manifest and the record, each
 with `If-None-Match`, so nothing is overwritten. A second fresh runner then runs

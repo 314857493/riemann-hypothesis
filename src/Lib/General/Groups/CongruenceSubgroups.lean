@@ -2,9 +2,11 @@ module
 
 public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.LinearAlgebra.Matrix.ElementaryRowOperations
 public import TauCeti.Data.Matrix.Countable
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
+public import TauCeti.MeasureTheory.Measure.Lebesgue.Matrix
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -26,9 +28,10 @@ integrability.
   bound on the entries of a unitary matrix, the complex unitary group of the identity matrix is
   compact.
 
-The file also supplies the measure space structure on matrices with its additive Haar measure, the
-Polish instance on unitary groups and the Borel instance on complex ones, and local compactness of
-unitary groups. The Polish, countability, local compactness and Borel instances on matrices and
+The volume on matrices is Tau Ceti's `Matrix.instMeasureSpace`. The file shows that it is the
+product volume on the entries (`New.volume_matrix_eq_pi`) and an additive Haar measure, and supplies
+the Polish instance on unitary groups and the Borel instance on complex ones, and local compactness
+of unitary groups. The Polish, countability, local compactness and Borel instances on matrices and
 units come from Mathlib and Tau Ceti.
 -/
 
@@ -110,13 +113,24 @@ lemma New.DiscreteSeries.integrable_of_compactSpace [CompactSpace X]
 
 namespace New
 
+/-- A unit lifts along an injective monoid map if its value and inverse both lift. -/
+lemma exists_units_map_eq {M N : Type*} [Monoid M] [Monoid N] (f : M →* N)
+    (hf : Function.Injective f) {u : Nˣ} (hu : ↑u ∈ Set.range f)
+    (hv : ↑u⁻¹ ∈ Set.range f) : ∃ v : Mˣ, Units.map f v = u := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hv
+  exact ⟨⟨a, b, hf (by simp [ha, hb]), hf (by simp [ha, hb])⟩, Units.ext ha⟩
+
 section Matrices
 
 variable {m n R S : Type*} [DecidableEq n]
 
-/-- The product measure on matrices, over Mathlib's `σ`-algebra `Matrix.instMeasurableSpace`. -/
-instance [Fintype m] [Fintype n] [MeasureSpace R] : MeasureSpace (Matrix m n R) where
-  volume := (volume : Measure (m → n → R))
+omit [DecidableEq n] in
+/-- Tau Ceti's volume on matrices is the product volume on their entries, since
+`Matrix.ofMeasurableEquiv` is the identity. -/
+lemma volume_matrix_eq_pi [Fintype m] [Fintype n] [MeasureSpace R] :
+    (volume : Measure (Matrix m n R)) = (volume : Measure (m → n → R)) :=
+  Measure.map_id
 
 /-! ### Special matrices -/
 
@@ -135,6 +149,15 @@ lemma signMatrix_one : signMatrix (n := n) 1 = 1 := by simp [signMatrix]
 lemma conjTranspose_signMatrix {ε : n → ℤˣ} : (signMatrix ε)ᴴ = signMatrix ε := by
   simp [signMatrix]
 
+/-- Pairing two one-column matrices under a form gives a one-by-one matrix whose entry
+is the pairing of the corresponding vectors. -/
+lemma gram_replicateCol {ι A : Type*} [Fintype ι] [Semiring A] [Star A]
+    (J : Matrix ι ι A) (x y : ι → A) :
+    (replicateCol Unit x)ᴴ * J * replicateCol Unit y =
+      Matrix.scalar Unit (star x ⬝ᵥ J *ᵥ y) := by
+  ext ⟨⟩ ⟨⟩
+  exact (dotProduct_mulVec (star x) J y).symm
+
 variable [Fintype n] [CommRing R] [CommRing S] {O : Subring R}
 
 /-- Multiplying M on the right by the inclusion matrix of u selects the columns u(j) of M. -/
@@ -146,6 +169,13 @@ lemma conjTranspose_inclMatrix_mul [StarRing R] {l : Type*} (u : l → n) (M : M
     (inclMatrix R u)ᴴ * M = M.submatrix u id := by
   rw [inclMatrix, conjTranspose_submatrix, conjTranspose_one]
   exact one_submatrix_mul u (Equiv.refl n) M
+
+/-- The basis columns selected by an injective map are orthonormal. -/
+lemma inclMatrix_gram_eq_one [StarRing R] [DecidableEq m] {e : m → n}
+    (he : ∀ i j, e i = e j → i = j) :
+    (inclMatrix R e)ᴴ * inclMatrix R e = 1 := by
+  rw [conjTranspose_inclMatrix_mul]
+  exact Matrix.submatrix_one e he
 
 /-- Multiplying by inclusion matrices on both sides selects a submatrix. -/
 lemma conjTranspose_inclMatrix_mul_mul_inclMatrix [StarRing R] {l p : Type*} [Fintype m]
@@ -182,12 +212,9 @@ attribute [simp] val_transposeGL
 
 /-- For distinct indices i, j and a in R, the element 1 + aE_{ij} of GL_n(R), with inverse
 1 − aE_{ij}. -/
-@[simps -isSimp]
-def transvectionGL {i j : n} (h : i ≠ j) (a : R) : GL n R where
-  val := transvection i j a
-  inv := transvection i j (-a)
-  val_inv := by simp [transvection_mul_transvection_same, h]
-  inv_val := by simp [transvection_mul_transvection_same, h]
+@[simps! -isSimp]
+def transvectionGL {i j : n} (h : i ≠ j) (a : R) : GL n R :=
+  Matrix.GeneralLinearGroup.transvection i j h a
 
 attribute [simp] val_transvectionGL
 
@@ -202,27 +229,25 @@ def intGL (n : Type*) [Fintype n] [DecidableEq n] (O : Subring R) : Subgroup (GL
 lemma mem_intGL {g : GL n R} :
     g ∈ intGL n O ↔ (∀ i j : n, g i j ∈ O) ∧ ∀ i j : n, g⁻¹ i j ∈ O := by
   refine ⟨fun ⟨k, hk⟩ ↦ by simp [← hk, ← map_inv], fun ⟨h_val, h_inv⟩ ↦ ?_⟩
-  -- Lift `g` and its inverse to matrices over `O`; they are still inverse to each other.
-  let A : Matrix n n O := of fun i j ↦ ⟨g i j, h_val i j⟩
-  let B : Matrix n n O := of fun i j ↦ ⟨g⁻¹ i j, h_inv i j⟩
-  have hAB : (A * B).map O.subtype = (1 : Matrix n n O).map O.subtype := by
-    rw [Matrix.map_mul, one_map_ringHom]
-    exact g.mul_inv
-  exact ⟨.mkOfMulEqOne A B (map_injective O.subtype_injective hAB), Units.ext rfl⟩
+  exact exists_units_map_eq (u := g) O.subtype.mapMatrix.toMonoidHom
+    (Matrix.map_injective O.subtype_injective)
+    ⟨of fun i j ↦ (⟨g i j, h_val i j⟩ : O), rfl⟩ ⟨of fun i j ↦ (⟨g⁻¹ i j, h_inv i j⟩ : O), rfl⟩
+
+namespace intGL
 
 /-- The matrix over `O` with the entries of an element `k` of GL_n(O). -/
-def intGL.toMatrix (k : intGL n O) : Matrix n n O :=
+def toMatrix (k : intGL n O) : Matrix n n O :=
   of fun i j ↦ ⟨((k : GL n R) : Matrix n n R) i j, (mem_intGL.mp k.prop).left i j⟩
 
 /-- The entry of `toMatrix k`, the matrix over `O` of an integral matrix `k`, at `(i, j)` is the
 entry of `k`, read in `O`. -/
 @[simp]
-lemma intGL.toMatrix_apply (k : intGL n O) (i j : n) :
+lemma toMatrix_apply (k : intGL n O) (i j : n) :
     toMatrix k i j = ⟨((k : GL n R) : Matrix n n R) i j, (mem_intGL.mp k.prop).left i j⟩ := rfl
 
 /-- For a ring homomorphism f: O → S, the homomorphism GL_n(O) → GL_n(S) applying f to each
 entry. -/
-def intGL.map (f : O →+* S) : intGL n O →* GL n S :=
+def map (f : O →+* S) : intGL n O →* GL n S :=
   (GeneralLinearGroup.map f).comp <| MonoidHom.toHomUnits
     { toFun := toMatrix
       map_one' := by aesop (add simp Matrix.one_apply)
@@ -233,13 +258,15 @@ variable {f : O →+* S} {k : intGL n O}
 /-- The entries of the image of an integral matrix k are the images under f of its entries, read
 in `O`. -/
 @[simp]
-lemma intGL.map_apply (i j : n) : map f k i j = f (toMatrix k i j) := rfl
+lemma map_apply (i j : n) : map f k i j = f (toMatrix k i j) := rfl
 
 /-- An integral matrix `k` maps to `1` under `f` if and only if `f` kills every entry of
 `k - 1`, read in `O`. -/
-lemma intGL.map_eq_one :
+lemma map_eq_one :
     map f k = 1 ↔ ∀ i j : n, f (toMatrix k i j - toMatrix (1 : intGL n O) i j) = 0 := by
   simp only [← map_one (map f), GeneralLinearGroup.ext_iff, map_apply, map_sub, sub_eq_zero]
+
+end intGL
 
 /-- For a subring O of R, the O-submodule of R spanned by a consists of the a y with y in O. -/
 @[simp]
@@ -268,14 +295,31 @@ section Unitary
 
 variable {m n R S : Type*} [Fintype n] [CommRing R] [CommRing S] [StarRing R] [StarRing S]
 
-/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z). -/
+/-- For a hermitian form, orthogonality is symmetric, also for frames of different widths. -/
+lemma gram_eq_zero_symm {p : Type*} {J : Matrix n n R} (hJ : J.IsHermitian)
+    {v : Matrix n m R} {w : Matrix n p R} (hvw : vᴴ * (J * w) = 0) : wᴴ * (J * v) = 0 := by
+  simpa [hJ.eq, Matrix.mul_assoc] using congrArg conjTranspose hvw
+
+/-- Orthogonality for a hermitian form `J` is symmetric. -/
+lemma orthogonal_symm {J : Matrix n n R} (hJ : Jᴴ = J) {ρ ρ' : Type} {x : Matrix n ρ R}
+    {y : Matrix n ρ' R} (h : xᴴ * J * y = 0) : yᴴ * J * x = 0 := by
+  rw [Matrix.mul_assoc] at h ⊢
+  exact gram_eq_zero_symm hJ h
+
+/-- A ring map f that commutes with the involutions carries zᴴ B z to (f z)ᴴ (f B) (f z),
+including for a rectangular matrix z. -/
 lemma map_conjTranspose_mul_mul (f : R →+* S) (hf : ∀ x : R, f (star x) = star (f x))
-    (z B : Matrix n n R) : (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
+    (z : Matrix n m R) (B : Matrix n n R) :
+    (zᴴ * B * z).map f = (z.map f)ᴴ * B.map f * z.map f := by
   simp [conjTranspose_map _ hf]
 
 /-- The Gram matrix of XY for the form J is Yᴴ (Xᴴ J X) Y. -/
 lemma gram_mul {c : Type*} [Fintype m] (X : Matrix n m R) (J : Matrix n n R) (Y : Matrix m c R) :
     (X * Y)ᴴ * J * (X * Y) = Yᴴ * (Xᴴ * J * X) * Y := by simp [Matrix.mul_assoc]
+
+/-- The Gram matrix of a product for the standard hermitian form. -/
+lemma gram_mul_standard {c : Type*} [Fintype m] (X : Matrix n m R) (Y : Matrix m c R) :
+    (X * Y)ᴴ * (X * Y) = Yᴴ * (Xᴴ * X) * Y := by simp [Matrix.mul_assoc]
 
 variable [DecidableEq n]
 
@@ -347,7 +391,7 @@ invertible n × n matrix `J` over `R` to `J'`. An element `g` of the unitary gro
 matrix is the image under `f` of a matrix `M` over `R` is the image of an element of `U J` with
 matrix `M`. -/
 lemma mem_range_map {f : R →+* S} (hf_star : ∀ x : R, f (star x) = star (f x))
-    (hf_inj : Injective f) {J : Matrix n n R} (hJ : IsUnit J) {J' : Matrix n n S}
+    (hf_inj : Injective f) (hJ : IsUnit J) {J' : Matrix n n S}
     (hJ_map : J.map f = J') {g : U J'} {M : Matrix n n R}
     (hM_map : M.map f = (g : Matrix n n S)) :
     ∃ k : U J, (k : Matrix n n R) = M ∧ map f hf_star hJ_map k = g := by
@@ -356,6 +400,15 @@ lemma mem_range_map {f : R →+* S} (hf_star : ∀ x : R, f (star x) = star (f x
     rw [map_conjTranspose_mul_mul f hf_star, hM_map, hJ_map, ← star_eq_conjTranspose,
       mem_unitaryGroupOf_iff.mp g.prop]
   exact ⟨of hJ M (map_injective hf_inj h_form), rfl, Subtype.ext (Units.ext hM_map)⟩
+
+/-- A unitary matrix descends along an injective star-preserving map when each entry descends. -/
+lemma exists_map_eq_of_entries {f : R →+* S} (hf : ∀ x : R, f (star x) = star (f x))
+    (hinj : Injective f) (hJ : IsUnit J) {J' : Matrix n n S}
+    (hJJ : J.map f = J') (g : U J') (h : ∀ i j, (g : Matrix n n S) i j ∈ f.range) :
+    ∃ k : U J, map f hf hJJ k = g := by
+  choose M hM using h
+  obtain ⟨k, -, hk⟩ := mem_range_map hf hinj hJ hJJ (M := .of M) (ext hM)
+  exact ⟨k, hk⟩
 
 /-- For x in GL_n(R) with xᴴJx = J', the isomorphism U(J') ≅ U(J), g ↦ x g x⁻¹. -/
 @[simps! apply_coe symm_apply_coe]
@@ -420,14 +473,10 @@ lemma U_one_mem_unitaryGroup (g : U (1 : Matrix n n ℂ)) :
   simpa [mem_unitaryGroup_iff', star_eq_conjTranspose] using mem_unitaryGroupOf_iff.mp g.prop
 
 instance : CompactSpace (U (1 : Matrix n n ℂ)) := by
-  -- The entries of a unitary matrix lie in the closed unit disc, so the group is the preimage of
-  -- a compact set of matrices under a closed embedding.
-  have h_compact : IsCompact
-      {g : U (1 : Matrix n n ℂ) | (g : Matrix n n ℂ) ∈ (Metric.closedBall 0 1).matrix} :=
+  -- Pull back Tau Ceti's compact set of unitary matrices along the closed embedding.
+  simpa [← isCompact_univ_iff, Set.preimage, U_one_mem_unitaryGroup] using
     (Matrix.unitaryGroupOf.isClosedEmbedding_val isUnit_one).isCompact_preimage
-        (isCompact_closedBall 0 1).matrix
-  simpa [← isCompact_univ_iff, mem_matrix, entry_norm_bound_of_unitary, U_one_mem_unitaryGroup]
-    using h_compact
+      (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
 
 instance : CompactSpace (U (signMatrix (n := n) 1)) := signMatrix_one.substr inferInstance
 
@@ -437,12 +486,12 @@ instance U.borelSpace {J : Matrix n n ℂ} : BorelSpace (U J) := inferInstance
 variable {A : Type*} [Fintype m] [AddGroup A] [TopologicalSpace A] [MeasureSpace A]
   [(volume (α := A)).IsAddHaarMeasure] [SigmaFinite (volume (α := A))] [MeasurableAdd A]
 
-instance : SigmaFinite (volume (α := Matrix m n A)) := Measure.pi.sigmaFinite _
-
 /-- The product measure on functions from `n` to `A` is an additive Haar measure. -/
 instance isAddHaarMeasure_pi : (volume (α := n → A)).IsAddHaarMeasure where
 
-instance : (volume (α := Matrix m n A)).IsAddHaarMeasure := isAddHaarMeasure_pi
+instance : (volume (α := Matrix m n A)).IsAddHaarMeasure := by
+  rw [volume_matrix_eq_pi]
+  exact isAddHaarMeasure_pi
 
 end Topology
 

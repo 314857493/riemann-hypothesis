@@ -37,7 +37,7 @@ noncomputable section
 namespace New.Exchange
 
 open Matrix NumberField MeasureTheory Measure Fock Fintype Finset Real ENNReal Space
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r r' : Type} [Fintype n] [DecidableEq n]
+variable {E : Type} [Field E] [CMType E] {n n' r r' : Type} [Fintype n] [DecidableEq n]
   [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r']
   {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ} {t' : r' → ℤˣ} {W : Space E n s} {W' : Space E n' s'}
   {V : Space E r t} {V' : Space E r' t'} (A : W'.Splitting W Unit) (X : V'.Splitting V Unit)
@@ -47,17 +47,17 @@ variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r r' : Type} [Fintyp
 abbrev realIdele (a : (InfinitePlace E → ℂ)ˣ) : (𝔸 E)ˣ :=
   a.map (MonoidHom.inl (InfinitePlace E → ℂ) (𝔸f E))
 
-omit [WeilData E] in
 /-- The idele norm of the idele with archimedean component `a` and finite component `1` is
 `∏ w, ‖a w‖ ^ 2`. -/
 lemma ideleAbs_realIdele_eq_prod (a : (InfinitePlace E → ℂ)ˣ) :
     ideleAbs (realIdele a) = ∏ w : InfinitePlace E, ‖a.val w‖ ^ 2 := by
   simp [ideleAbs]
 
-omit [WeilData E] in
 lemma continuous_ideleAbs_realIdele :
     Continuous fun a : (InfinitePlace E → ℂ)ˣ ↦ ideleAbs (realIdele a) :=
   continuous_ideleAbs.comp ((Continuous.prodMk_left (Y := 𝔸f E) 1).units_map _)
+
+variable [WeilData E]
 
 /-- The integrand of the cone integral at `p = (k, a)`, with `k` in the maximal compact subgroup of
 `U(V')`: the line term `lineTermReal A X β a` of `k v`, times the character
@@ -110,20 +110,21 @@ lemma exists_sq_rpow_mul_one_add_log_sq_le {z : ℝ} (hz : 0 < z) :
         exacts [one_le_pow₀ h_one, by linarith]
     _ = (1 + z⁻¹ ^ 2) * (1 + y) ^ (k + 2) := by ring
 
-omit [WeilData E] in
-/-- For `z > 0` the power `(∏ w, ‖a w‖ ^ 2) ^ z` is at most a power of `1 + ‖a‖` times a constant
-multiple of `∏ w, (1 + log² ‖a w‖)⁻¹`, for `a` with nonzero coordinates. -/
-lemma exists_prod_norm_sq_rpow_le {z : ℝ} (hz : 0 < z) :
-    ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (InfinitePlace E → ℂ)ˣ,
-      (∏ w : InfinitePlace E, ‖a.val w‖ ^ 2) ^ z ≤
-        (1 + ‖a.val‖) ^ M * (c * ∏ w : InfinitePlace E, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
-  obtain ⟨c, m, hc, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
-  let d : ℕ := Fintype.card (InfinitePlace E)
+/-- For `z > 0`, a finite index type `ι` and a normed division ring `K`, the power
+`(∏ w, ‖a w‖ ^ 2) ^ z` is at most a power of `1 + ‖a‖` times a constant multiple of
+`∏ w, (1 + log² ‖a w‖)⁻¹`, for `a` with invertible coordinates. -/
+lemma exists_prod_norm_sq_rpow_le {ι K : Type*} [Fintype ι] [NormedDivisionRing K]
+    {z : ℝ} (hz : 0 < z) :
+    ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (ι → K)ˣ,
+      (∏ w : ι, ‖a.val w‖ ^ 2) ^ z ≤
+        (1 + ‖a.val‖) ^ M * (c * ∏ w : ι, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
+  obtain ⟨c, m, _, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
+  let d : ℕ := Fintype.card ι
   refine ⟨c ^ d, m * d, by positivity, fun a ↦ ?_⟩
-  have h_place (w : InfinitePlace E) :
+  have h_place (w : ι) :
       (‖a.val w‖ ^ 2) ^ z ≤ (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
     rw [le_mul_inv_iff₀ (by positivity)]
-    grw [h_log _ (norm_pos_iff.2 (piUnits_val_apply_ne_zero a w)), norm_le_pi_norm, mul_comm]
+    grw [h_log _ (norm_pos_iff.2 (a.isUnit.apply w).ne_zero), norm_le_pi_norm, mul_comm]
   rw [← finsetProd_rpow _ _ (by simp) z]
   calc ∏ w, (‖a.val w‖ ^ 2) ^ z ≤ ∏ w, (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
         gcongr with w
@@ -186,7 +187,7 @@ lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 
   -- The moment at `(k, a)` is at most a continuous function of `k`, which runs over a compact
   -- group, times `∏ w, (1 + log² ‖a w‖)⁻¹`: the scalar factor grows polynomially in `a` and the
   -- vector decays rapidly.
-  obtain ⟨c, M, hc, h_scalar⟩ := exists_prod_norm_sq_rpow_le (E := E) hz
+  obtain ⟨c, M, _, h_scalar⟩ := exists_prod_norm_sq_rpow_le (ι := InfinitePlace E) (K := ℂ) hz
   obtain ⟨C, hC, h_decay⟩ := exists_fockMoment_lineTermReal_le A X β N M
   let L (a : (InfinitePlace E → ℂ)ˣ) : ℝ := c * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹
   have hL : Integrable L haar := integrable_prod_inv_one_add_log_sq.const_mul c

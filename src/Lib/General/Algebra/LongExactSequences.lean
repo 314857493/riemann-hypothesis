@@ -75,9 +75,11 @@ structure LongExactSeq.{u} where
   /-- Exactness at A (n + 1). -/
   exact_delta_f (n : ℕ) : Exact (δ n) (f (n + 1))
 
+namespace LongExactSeq
+
 /-- Given additive maps a n, b n, c n on the terms of long exact sequences L and L', the statement
 that they form a morphism L → L', that is commute with the maps f, g and the connecting maps δ. -/
-structure LongExactSeq.Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'.A n)
+structure Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'.A n)
     (b : ∀ n : ℕ, L.B n →+ L'.B n) (c : ∀ n : ℕ, L.C n →+ L'.C n) where
   /-- The square formed by a n, b n and the maps A n → B n commutes. -/
   comm_f (n : ℕ) (x : L.A n) : b n (L.f n x) = L'.f n (a n x)
@@ -88,7 +90,7 @@ structure LongExactSeq.Hom (L L' : LongExactSeq) (a : ∀ n : ℕ, L.A n →+ L'
 
 /-- The sequence L moved by one place, 0 → 0 → A⁰ → B⁰ → C⁰ → ⋯: its terms in degree n are
 C^(n-1), Aⁿ, Bⁿ, with C^(-1) = 0. -/
-abbrev LongExactSeq.rotate (L : LongExactSeq) : LongExactSeq where
+abbrev rotate (L : LongExactSeq) : LongExactSeq where
   A
     | 0 => AddCommGrpCat.of PUnit
     | n + 1 => L.C n
@@ -109,14 +111,14 @@ abbrev LongExactSeq.rotate (L : LongExactSeq) : LongExactSeq where
 
 /-- Maps cₙ : Cⁿ → C'ⁿ between the third terms of L and L' give maps between the first terms of the
 rotated sequences: the zero map in degree 0 and cₙ in degree n + 1. -/
-def LongExactSeq.rotateMap {L L' : LongExactSeq} (c : (n : ℕ) → L.C n →+ L'.C n) :
+def rotateMap {L L' : LongExactSeq} (c : (n : ℕ) → L.C n →+ L'.C n) :
     (n : ℕ) → L.rotate.A n →+ L'.rotate.A n
   | 0 => 0
   | n + 1 => c n
 
 /-- A morphism (a, b, c) of long exact sequences L → L' gives one between the rotated sequences,
 whose components are `rotateMap c` = (0, c₀, c₁, …), a and b. -/
-lemma LongExactSeq.Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →+ L'.A n}
+lemma Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →+ L'.A n}
     {b : (n : ℕ) → L.B n →+ L'.B n} {c : (n : ℕ) → L.C n →+ L'.C n} (h : Hom L L' a b c) :
     L.rotate.Hom L'.rotate (rotateMap c) a b where
   comm_f
@@ -124,6 +126,8 @@ lemma LongExactSeq.Hom.rotate {L L' : LongExactSeq} {a : (n : ℕ) → L.A n →
     | n + 1, x => h.comm_delta n x
   comm_g := h.comm_f
   comm_delta := h.comm_g
+
+end LongExactSeq
 
 end New.Variety
 
@@ -152,12 +156,15 @@ def BijectiveUpTo (r : ℕ) : Prop :=
 
 variable {f}
 
+/-- A sequence bijective up to `r` is injective at degree `n` when `2 * n < r`. -/
 lemma BijectiveUpTo.injective (h : BijectiveUpTo f r) (hn : 2 * n < r) : Function.Injective (f n) :=
   (h n).1 hn
 
+/-- A sequence bijective up to `r` is surjective at degree `n` when `2 * n + 1 < r`. -/
 lemma BijectiveUpTo.surjective (h : BijectiveUpTo f r) (hn : 2 * n + 1 < r) : Surjective (f n) :=
   (h n).2 hn
 
+/-- Global bijectivity is equivalent to bijectivity up to all stages `r`. -/
 lemma allBijective_iff_forall_bijectiveUpTo : AllBijective f ↔ ∀ r : ℕ, BijectiveUpTo f r :=
   -- for the converse, the first 2n + 2 conditions contain both conditions on f n
   ⟨fun h r n ↦ ⟨fun _ ↦ (h n).injective, fun _ ↦ (h n).surjective⟩,
@@ -355,8 +362,7 @@ lemma LongExactSeq.f_injective_of_g_surjective (L : LongExactSeq)
 /-- The comparison map of c = (φ, β), with φ = c.functor : C' ⥤ C and β = c.coeffHom : φ ⋙ F → F',
 along α: N' → N∘φ sends a class x to α · (x∘φ) · β, where · is the composition of Ext classes and
 x∘φ is the restriction of x along φ. -/
-lemma Comparison.pull_apply {F : AbFunctor C} {F' : AbFunctor C'} (c : Comparison F F')
-    (α : N' ⟶ c.functor ⋙ N) (x : H N F n) :
+lemma Comparison.pull_apply (c : Comparison F F') (α : N' ⟶ c.functor ⋙ N) (x : H N F n) :
     c.pull α n x = (mk₀ α).comp
       ((x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor)).comp
         (mk₀ c.coeffHom) (add_zero n))

@@ -1,5 +1,6 @@
 module
 
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 public import Mathlib.AlgebraicGeometry.Sites.Fpqc
@@ -28,7 +29,7 @@ change to `k`, it also has an étale atlas.
   of `X` with values in `S`, one ideal `I` of `S` describes the ring maps `γ : S →+* B` along which
   `a` lands in `Z`, namely those that kill `I`. It is finitely generated if `i` is of finite
   presentation.
-* `New.Variety.exists_locallyOfFiniteType_forall_factors`: a proper scheme `X` over `Spec R`
+* `New.Variety.exists_locallyOfFiniteType_forall_factors`: a quasi-compact scheme `X`
   receives a morphism `Spec T ⟶ X` from one affine scheme, locally of finite type, through which
   every point with values in a comparable ring (`New.Variety.IsComparableRing`) factors.
 * `New.Variety.isProperOver_pointsToBase`: the functor of points of `X` over `R` satisfies
@@ -160,11 +161,11 @@ open CategoryTheory Limits AlgebraicGeometry CommRingCat Scheme Spec terminal Id
 
 variable {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R)
 
-/-- If X is proper over Spec R, there is a morphism a: Spec T → X, locally of finite type, through
+/-- If X is quasi-compact, there is a morphism a: Spec T → X, locally of finite type, through
 which every morphism Spec O → X factors, for all rings O whose identity map satisfies
 `New.Variety.IsComparableRing`: any two elements are comparable for divisibility after a partition
 by an idempotent. -/
-lemma New.Variety.exists_locallyOfFiniteType_forall_factors [IsProper s] :
+lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [CompactSpace X] :
     ∃ (T : CommRingCat) (a : Spec T ⟶ X),
       LocallyOfFiniteType a ∧
       ∀ O : CommRingCat,
@@ -172,7 +173,6 @@ lemma New.Variety.exists_locallyOfFiniteType_forall_factors [IsProper s] :
           ∀ z : Spec O ⟶ X, ∃ u : T ⟶ O, Spec.map u ≫ a = z := by
   -- Take the disjoint union of a finite affine open cover `𝒰` of `X`. Partition `Spec O` into
   -- finitely many clopen pieces, each sent by the `O`-valued point `z` into one member of `𝒰`.
-  have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace s
   let 𝒰 : X.OpenCover := X.affineCover.finiteSubcover
   have : LocallyOfFiniteType (Sigma.desc 𝒰.f) :=
     HasRingHomProperty.instIsZariskiLocalAtSource.sigmaDesc inferInstance
@@ -192,8 +192,8 @@ lemma New.Variety.exists_locallyOfFiniteType_forall_factors [IsProper s] :
     exact hg_sub fun hgy ↦ hy (mem_of_dvd _ hge hgy)
   choose C i mem_C hC using h_local
   -- Finitely many pieces cover; shrink them to be disjoint, so that `Spec O` is their coproduct.
-  obtain ⟨t, ht⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
-  obtain ⟨D, hD_le, hD_sup, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
+  obtain ⟨t, _⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
+  obtain ⟨D, hD_le, _, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
   have hD_cover : ⨆ x : t, Scheme.Hom.opensRange (Opens.ι (D x).toOpens) = ⊤ := by
     simp_all [Clopens.ext_iff, iUnion_subtype]
   obtain ⟨c⟩ : Nonempty (IsColimit (Cofan.mk (Spec O) fun x ↦ Opens.ι (D x).toOpens)) :=
@@ -230,7 +230,8 @@ lemma New.Variety.isProperOver_pointsToBase [IsProper s] : IsProperOver (pointsT
   · -- A geometric point `z` whose ring map on `R` lands in the valuation ring `O` extends to
     -- an `O`-point by the valuative criterion, and `O`-points factor through the atlas `a`,
     -- as a valuation ring is a comparable ring.
-    obtain ⟨T, a, -, ha⟩ := exists_locallyOfFiniteType_forall_factors s
+    have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace s
+    obtain ⟨T, a, -, ha⟩ := exists_locallyOfFiniteType_forall_factors X
     refine ⟨T, ⟨a⟩, fun {K} _ _ O z hz ↦ ?_⟩
     let ρ₀ : R →+* O := (baseRingMap (pointsToBase s) z).hom.codRestrict O hz
     obtain ⟨⟨⟨l, hl, -⟩⟩⟩ := (UniversallyClosed.eq_valuativeCriterion.le X (Spec R) s
@@ -298,26 +299,32 @@ lemma isOpenSubfunctor_of_landsIn {Z : Scheme}
     _ ↔ I.map (φ.hom : A →+* B) = ⊤ := hI B φ.hom
     _ ↔ I.map φ.hom = ⊤ := by rw [Ideal.map_coe]
 
+section AlgebraPoints
+
+variable {A B : CommAlg k}
+
 /-- A point of `W` with values in a `k`-algebra `A` lies over the composite
 `Spec A ⟶ Spec k ⟶ Spec R`, so it is also a point of the base change of `W` to `k`. -/
-lemma left_comp_hom {A : CommAlg k} (x : PointsIn W A) :
+lemma left_comp_hom (x : PointsIn W A) :
     x.down.left ≫ W.hom = specMap (algebraMap k A) ≫ specMap (algebraMap R k) :=
   x.down.w.trans (Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _))
 
-lemma PointsIn.eq_of_left_eq {A : CommAlg k} {x y : PointsIn W A}
+lemma PointsIn.eq_of_left_eq {x y : PointsIn W A}
     (h_left : x.down.left = y.down.left) : x = y :=
   ULift.down_injective (OverMorphism.ext h_left)
 
 /-- The image of a point `x` under `φ : A → B` has underlying morphism `Spec φ ≫ x`. -/
-lemma PointsIn.map_left {A B : CommAlg k} (φ : A ⟶ B) (x : PointsIn W A) :
+lemma PointsIn.map_left (φ : A ⟶ B) (x : PointsIn W A) :
     (x.map φ).down.left = specMap φ.hom ≫ x.down.left := rfl
 
 /-- A ring map `u : A → B` of `k`-algebras whose spectrum commutes with the structure maps to
 `Spec k` induces the same morphism of spectra as some map of `k`-algebras `A → B`. -/
-lemma exists_hom_specMap_eq {A B : CommAlg k} (u : CommRingCat.of A ⟶ CommRingCat.of B)
+lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
     (hu : Spec.map u ≫ specMap (algebraMap k A) = specMap (algebraMap k B)) :
     ∃ φ : A ⟶ B, specMap (φ.hom : A →+* B) = Spec.map u := by
   exact ⟨ofHom ⟨u.hom, ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp ..).trans hu))⟩, rfl⟩
+
+end AlgebraPoints
 
 /-- If `W` is separated over `Spec R`, its functor of points on `k`-algebras is separated: the locus
 where two points of `W` with values in `A` agree is cut out by an ideal of `A`. -/
@@ -352,9 +359,7 @@ lemma exists_etale_coordinates_of_smooth (d : ℕ) {Y : Scheme} (f : Y ⟶ Spec 
       (Scheme.ΓSpecIso (.of k)).symm.commRingCatIsoToRingEquiv h_smooth
   obtain ⟨g, hg⟩ : ∃ g : MvPolynomial (Fin d) k →ₐ[k] Γ(Y, V), g.Etale :=
     hσ_smooth.toAlgebra.exists_etale_mvPolynomial
-  have h_struct : hV.fromSpec ≫ f = Spec.map σ := by
-    rw [Spec.map_comp, ← Scheme.isoSpec_Spec_inv, ← IsAffineOpen.fromSpec_top,
-      (isAffineOpen_top _).SpecMap_appLE_fromSpec f hV le_top]
+  have h_struct : hV.fromSpec ≫ f = Spec.map σ := hV.fromSpec_comp_eq_SpecMap f
   refine ⟨.of k Γ(Y, V), hV.fromSpec, inferInstance, fun i ↦ g (MvPolynomial.X i),
     by rwa [hV.opensRange_fromSpec], h_struct, ?_⟩
   rwa [MvPolynomial.aeval_unique g] at hg
@@ -437,7 +442,7 @@ lemma hasAtlas_algPointsOf (d : ℕ) [IsProper W.hom]
   refine ⟨T.card, fun i ↦ a (T.equivFin.symm i), fun K hK x ↦ ?_⟩
   -- A point with values in a field lies in an open set as soon as its closed point does.
   let : Field K := hK.toField
-  obtain ⟨z, hzT, hz⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
+  obtain ⟨z, hzT, _⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
     simpa using Set.eq_univ_iff_forall.1 hT (t x (IsLocalRing.closedPoint K))
   have h_mem : x ∈ (a z).locus.obj K := by rwa [ha, landsIn_iff_mem]
   exact ⟨T.equivFin ⟨z, hzT⟩, by simpa using h_mem⟩
@@ -454,7 +459,9 @@ lemma isAffinelyCovered_algPointsOf {C : Type 1} [Category C] {ι : C ⥤ CommAl
   -- Take the affine scheme `Spec T` of `exists_locallyOfFiniteType_forall_factors` for the base
   -- change of `W` to `k`: every point with values in a comparable ring factors through `t`.
   let b : Spec (.of k) ⟶ Spec R := specMap (algebraMap R k)
-  obtain ⟨T, t, -, h_lift⟩ := exists_locallyOfFiniteType_forall_factors (snd W.hom b)
+  have : CompactSpace (Limits.pullback W.hom b : Scheme) :=
+    QuasiCompact.compactSpace_of_compactSpace (snd W.hom b)
+  obtain ⟨T, t, -, h_lift⟩ := exists_locallyOfFiniteType_forall_factors (Limits.pullback W.hom b)
   obtain ⟨ρ, hρ⟩ : ∃ ρ : CommRingCat.of k ⟶ T, Spec.map ρ = t ≫ snd W.hom b := map_surjective _
   let : Algebra k T := ρ.hom.toAlgebra
   -- `t` followed by the first projection is a `T`-point of `W` over `Spec R`.
@@ -488,20 +495,53 @@ end ProperAtlas
 
 section RelationDescent
 
+namespace New.Variety
+
 open CategoryTheory GrothendieckTopology Sheaf Precoverage CartesianMonoidalCategory AddGrpObj
+
+variable {S : AlgebraicGeometry.Scheme} {A B W : Over S} [AddObj A] [AddObj B] [AddObj W]
+  (f : W ⟶ B) [IsAdditive f] (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
+  (h_nat : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T),
+    R x y → R (T := T') (a ≫ x) (a ≫ y))
+  (h_sub : ∀ {T : Over S} {x : T ⟶ W} {y : T ⟶ A} {x' : T ⟶ W} {y' : T ⟶ A},
+    R x y → R x' y' → R (x - x') (y - y'))
+  (h_ker : ∀ {T : Over S} (x : T ⟶ W), R x 0 → x ≫ f = 0)
+
+include h_nat h_sub h_ker
+
+/-- Let `R` relate points of `W` and of `A`, stable under pull-back and subtraction, with
+`x ≫ f = 0` whenever `x` is related to `0`. If the points of `A` related to some point of `W`
+form a sieve `D` covering `A` for the canonical topology, then there is `F : A ⟶ B` with
+`y ≫ F = x ≫ f` whenever `x` is related to `y`. -/
+private lemma exists_comp_eq_of_rel (D : Sieve A) (hD : D ∈ canonicalTopology (Over S) A)
+    (hDR : ∀ {T : Over S} (y : T ⟶ A), D.arrows y ↔ ∃ x, R x y) :
+    ∃ F : A ⟶ B, ∀ (T : Over S) (x : T ⟶ W) (y : T ⟶ A), R x y → y ≫ F = x ≫ f := by
+  -- Two points related to the same `y` differ by a point related to `0`.
+  have same_value {T : Over S} (x x' : T ⟶ W) (y : T ⟶ A) (hx : R x y) (hx' : R x' y) :
+      x ≫ f = x' ≫ f := by
+    have h_zero : R (x - x') 0 := by simpa using h_sub hx hx'
+    rw [← sub_eq_zero, ← sub_comp, h_ker _ h_zero]
+  -- The values `x ≫ f`, for a chosen `x` related to `y`, form a compatible family on `D`.
+  let values : Presieve.FamilyOfElements (yoneda.obj B) D.arrows :=
+    fun _ y hy ↦ ((hDR y).1 hy).choose ≫ f
+  have h_compatible : values.Compatible := fun T₁ T₂ U a₁ a₂ y₁ y₂ hy₁ hy₂ h_eq ↦ by
+    have h_rel : R (a₂ ≫ ((hDR y₂).1 hy₂).choose) (a₁ ≫ y₁) := by
+      simpa only [h_eq] using h_nat a₂ ((hDR y₂).1 hy₂).choose_spec
+    simpa [values, ← Category.assoc] using
+      same_value _ _ _ (h_nat a₁ ((hDR y₁).1 hy₁).choose_spec) h_rel
+  obtain ⟨F, hF⟩ : ∃ F : A ⟶ B, ∀ (T : Over S) (y : T ⟶ A) (hy : D.arrows y),
+      y ≫ F = ((hDR y).1 hy).choose ≫ f :=
+    (isSheaf_yoneda_obj B D hD values h_compatible).exists
+  refine ⟨F, fun T x y hxy ↦ ?_⟩
+  have hy : D.arrows y := (hDR y).2 ⟨x, hxy⟩
+  exact (hF T y hy).trans (same_value _ x y ((hDR y).1 hy).choose_spec hxy)
 
 /-- fpqc descent: let f : W → B be a homomorphism of commutative group objects over S and R a
 relation between T-points of W and of A. Suppose R is stable under pull-back and under subtraction,
 and x ≫ f = 0 whenever x is related to 0. If every member of an fpqc cover P of A is related to
 some point of W, then there is a homomorphism F : A → B with y ≫ F = x ≫ f whenever x is related
 to y. -/
-lemma New.Variety.exists_hom_of_rel {S : AlgebraicGeometry.Scheme} {A B W : Over S} [AddObj A]
-    [AddObj B] [AddObj W] (f : W ⟶ B) [IsAdditive f] (R : ∀ {T : Over S}, (T ⟶ W) → (T ⟶ A) → Prop)
-    (h_nat : ∀ {T' T : Over S} {x : T ⟶ W} {y : T ⟶ A} (a : T' ⟶ T),
-      R x y → R (T := T') (a ≫ x) (a ≫ y))
-    (h_sub : ∀ {T : Over S} {x : T ⟶ W} {y : T ⟶ A} {x' : T ⟶ W} {y' : T ⟶ A},
-      R x y → R x' y' → R (x - x') (y - y'))
-    (h_ker : ∀ {T : Over S} (x : T ⟶ W), R x 0 → x ≫ f = 0) (P : Presieve A.left)
+lemma exists_hom_of_rel (P : Presieve A.left)
     (hP : P ∈ AlgebraicGeometry.Scheme.fpqcPrecoverage A.left)
     (h_total : ∀ (Z : AlgebraicGeometry.Scheme) (g : Z ⟶ A.left),
       @P Z g → ∃ x : Over.mk (g ≫ A.hom) ⟶ W, R x ((Over.mk (g ≫ A.hom)).homMk g)) :
@@ -515,23 +555,8 @@ lemma New.Variety.exists_hom_of_rel {S : AlgebraicGeometry.Scheme} {A B W : Over
     mem_toGrothendieck_iff_of_isStableUnderComposition.2
       ⟨P, hP, fun Z g hg ↦ ⟨_, _, 𝟙 _, h_total Z g hg, rfl⟩⟩
   have hD : D ∈ canonicalTopology (Over S) A := le_canonical _ _ ((mem_over_iff _ D).2 hD_fpqc)
-  -- Two points related to the same `y` differ by a point related to `0`.
-  have same_value {T : Over S} (x x' : T ⟶ W) (y : T ⟶ A) (hx : R x y) (hx' : R x' y) :
-      x ≫ f = x' ≫ f := by
-    have h_zero : R (x - x') 0 := by simpa using h_sub hx hx'
-    rw [← sub_eq_zero, ← sub_comp, h_ker _ h_zero]
-  -- The values `hy.choose ≫ f` form a compatible family on `D`.
-  let values : Presieve.FamilyOfElements (yoneda.obj B) D.arrows := fun _ _ hy ↦ hy.choose ≫ f
-  have h_compatible : values.Compatible := fun T₁ T₂ U a₁ a₂ y₁ y₂ hy₁ hy₂ h_eq ↦ by
-    have h_rel : R (a₂ ≫ hy₂.choose) (a₁ ≫ y₁) := by
-      simpa only [h_eq] using h_nat a₂ hy₂.choose_spec
-    simpa [values, ← Category.assoc] using same_value _ _ _ (h_nat a₁ hy₁.choose_spec) h_rel
-  obtain ⟨F, hF⟩ :
-      ∃ F : A ⟶ B, ∀ (T : Over S) (y : T ⟶ A) (hy : ∃ x, R x y), y ≫ F = hy.choose ≫ f :=
-    (isSheaf_yoneda_obj B D hD values h_compatible).exists
-  have hF_spec (T : Over S) (x : T ⟶ W) (y : T ⟶ A) (hxy : R x y) : y ≫ F = x ≫ f := by
-    have hy : ∃ x, R x y := ⟨x, hxy⟩
-    exact (hF T y hy).trans (same_value _ x y hy.choose_spec hxy)
+  -- Points related to the same `y` have the same image under `f`, so these values glue to `F`.
+  obtain ⟨F, hF_spec⟩ := exists_comp_eq_of_rel f R h_nat h_sub h_ker D hD fun _ ↦ Iff.rfl
   refine ⟨F, isAdditive_of_universal ?_, hF_spec⟩
   -- Additivity on the projections `p`, `q` is local on `A × A`: test it on the points at which
   -- `p + q` is related to some `x` and `q` to some `x'`; there `p` is related to `x - x'`.
@@ -545,5 +570,7 @@ lemma New.Variety.exists_hom_of_rel {S : AlgebraicGeometry.Scheme} {A B W : Over
     _ = (x - x') ≫ f + x' ≫ f := by simp [sub_comp]
     _ = a ≫ (fst A A ≫ F + snd A A ≫ F) := by
       simp [← hF_spec T _ _ h_diff, ← hF_spec T _ _ hx', comp_add]
+
+end New.Variety
 
 end RelationDescent

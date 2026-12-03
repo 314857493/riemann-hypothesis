@@ -137,7 +137,7 @@ lemma projOn_schrodingerOp_vacElem {T : Set (FinPlace E)} (hT : Disjoint S.conjC
       V.projOn T (V.ϱ (finVec (idem S.conjClosure • y)) f) =
         V.ϱ (finVec (idem S.conjClosure • y)) (V.projOn T f) :=
     V.projOn_rho (fun i w hw ↦ by
-      have hw_not : w ∉ S.conjClosure := by grind [star_star]
+      have hw_not := Set.disjoint_right.1 hT.conjClosure_right hw
       simp [finVec, idem_of_notMem hw_not]) f
   simp [schrodingerOp, h_comm, heisenbergCombination, Finsupp.sum]
 
@@ -476,8 +476,9 @@ lemma schrodingerOp_union {Ψ' : (n → 𝔸f E) → ℂ} {T : Set (FinPlace E)}
       grind [star_star]
     have h_idem (U : Set (FinPlace E)) (hU : U ⊆ S ∪ T) :
         idem (S ∪ T).conjClosure * idem U.conjClosure = idem U.conjClosure := by
-      simp [DFunLike.ext_iff, idem_apply]
-      grind
+      have h_subset : U.conjClosure ⊆ (S ∪ T).conjClosure :=
+        Set.union_subset_union hU (Set.preimage_mono hU)
+      rw [idem_mul_idem, Set.inter_eq_right.2 h_subset]
     rw [h_prod, ← rho_schrodingerOp h_half, schrodingerOp_schrodingerAct_boxIndicator h_half,
       schrodingerOp_schrodingerAct_boxIndicator hT, schrodingerOp_schrodingerAct_boxIndicator hS]
     simp [projOn_union, projOn_rho _ h_off, smul_smul, h_idem]

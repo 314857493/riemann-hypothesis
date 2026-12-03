@@ -113,8 +113,10 @@ lemma semichar_eq_one_of_smul_eq (hπ : IsSplitSquarefree P (N : E) π) {ι : Ty
 
 section Commute
 
-variable [Fact N.Prime] {s : PairIndex X X'' × X' → ℤˣ} (Z : Space E (PairIndex X X'' × X') s)
-  {x : PairIndex X X'' × X' → 𝔸f E}
+variable {s : PairIndex X X'' × X' → ℤˣ} (Z : Space E (PairIndex X X'' × X') s)
+  {x : PairIndex X X'' × X' → 𝔸f E} (hπ : IsSplitSquarefree P (N : E) π) (y : X' → P → ZMod N)
+  (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P)
+include hπ hx
 
 omit [DecidableEq X] [DecidableEq X'] [DecidableEq X''] in
 /-- Let `N = π π̄` with `π` a uniformiser at the places of `P`, none conjugate to another, and a
@@ -122,8 +124,7 @@ unit elsewhere (`hπ`). The matrix `neighbourTranslation X X'' y`, whose only no
 multiples of `ȳ / N` at the two last basis vectors and which is supported at the places conjugate
 to `P`, is orthogonal to every matrix `x` that vanishes at the places of `P` and their
 conjugates. -/
-lemma star_neighbourTranslation_dotProduct_eq_zero (hπ : IsSplitSquarefree P (N : E) π)
-    (y : X' → P → ZMod N) (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) :
+lemma star_neighbourTranslation_dotProduct_eq_zero :
     star (neighbourTranslation X X'' y) ⬝ᵥ x = 0 := by
   rw [← idem_conjClosure_smul_neighbourTranslation hπ, star_smul, star_idem_conjClosure,
     smul_dotProduct,
@@ -134,8 +135,7 @@ unit elsewhere (`hπ`). The matrix `neighbourTranslation X X'' y`, made from res
 `N`, is supported at the conjugates of these places. So if `x` vanishes at the places of `P` and
 their conjugates, the translation of `f ∈ 𝒮 Z` by `neighbourTranslation X X'' y + x` is the
 product of the translations by the two summands. -/
-lemma finHeisenbergOp_neighbourTranslation_add (hπ : IsSplitSquarefree P (N : E) π)
-    (y : X' → P → ZMod N) (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) (f : 𝒮 Z) :
+lemma finHeisenbergOp_neighbourTranslation_add (f : 𝒮 Z) :
     Z.finHeisenbergOp (neighbourTranslation X X'' y + x) f =
       Z.finHeisenbergOp (neighbourTranslation X X'' y) (Z.finHeisenbergOp x f) := by
   rw [finHeisenbergOp_finHeisenbergOp, star_dotProduct,
@@ -146,8 +146,7 @@ lemma finHeisenbergOp_neighbourTranslation_add (hπ : IsSplitSquarefree P (N : E
 unit elsewhere (`hπ`). The matrix `neighbourTranslation X X'' y`, made from residues `y` modulo
 `N`, is supported at the conjugates of these places. So the translation of `𝒮 Z` by it commutes
 with the translation by any `x` that vanishes at the places of `P` and their conjugates. -/
-lemma finHeisenbergOp_comm_neighbourTranslation (hπ : IsSplitSquarefree P (N : E) π)
-    (y : X' → P → ZMod N) (hx : x ∈ vanishingAbove (PairIndex X X'' × X') P) (f : 𝒮 Z) :
+lemma finHeisenbergOp_comm_neighbourTranslation (f : 𝒮 Z) :
     Z.finHeisenbergOp x (Z.finHeisenbergOp (neighbourTranslation X X'' y) f) =
       Z.finHeisenbergOp (neighbourTranslation X X'' y) (Z.finHeisenbergOp x f) := by
   rw [finHeisenbergOp_comm, star_neighbourTranslation_dotProduct_eq_zero hπ y hx,
@@ -356,15 +355,10 @@ theorem isAdmissibleCombination_finHeisenbergOp_sum_neighbourCosetRep
       ∑ q : AwayLatticeQuotient X' hπ hκ,
         (1 / K : ℂ) • (K : ℂ) • arrowTensor.leftInverse (classTerm q) := by
     simp [K, smul_smul]
-  have h_int : (Nat.card (PairIndex X X'' × X' → Ô E ⧸ Ideal.span {β}) : ℂ) * (1 / K) ∈
-      integralAway n := by
-    simpa [K, div_eq_mul_inv] using
-      div_mem_integralAway ((card_awayLatticeQuotient_dvd (X' := X') hπ hκ).mul_right (n ^ 0))
-  have h_size (σ : ℂ ≃+* ℂ) : ∑ _q : AwayLatticeQuotient X' hπ hκ, ‖σ (1 / K)‖ ≤ 1 := by
-    simp [K]
-  rw [h_terms, h_mean]
-  refine (IsAdmissibleCombination.of_sum (fun _ _ ↦ h_int)
-    fun _ ↦ h_size).of_eq_isOfFinOrder_smul fun q _ ↦ ?_
+  rw [h_terms, h_mean, one_div]
+  refine (IsAdmissibleCombination.of_mean _
+    ((card_awayLatticeQuotient_dvd (X' := X') hπ hκ).mul_right (n ^ 0))).of_eq_isOfFinOrder_smul
+    fun q _ ↦ ?_
   -- Translations by `x` and by the representative of `q` compose to the translation by their sum
   -- up to the value `ξ` of the standard additive character `selfDualAddChar`, a root of unity.
   let ξ : ℂ := selfDualAddChar E (star traceOneAdele * star q.out.val ⬝ᵥ x)

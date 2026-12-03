@@ -56,6 +56,8 @@ See `Lib.DiscreteSeries.Bruhat.FloorGroups` for sources.
 
 noncomputable section
 
+open Matrix New.Floors
+
 /-!
 ## Bessel groups at rational, finite adelic and archimedean points
 
@@ -67,7 +69,7 @@ noncomputable section
 
 namespace New.Filling
 
-open NumberField Matrix Complex Circle Finset Real Prod Floors.FloorGroups
+open NumberField Complex Circle Finset Real Prod FloorGroups
 
 variable {E : Type} [Field E] [CMType E]
   {𝔰 : Shape} {S : Filling E 𝔰} {R R' : Type} [CommRing R] [CommRing R']
@@ -93,9 +95,6 @@ lemma _root_.Membership.mem.map_mem_agreeWithOneOn (f : R →+* R')
     {γ : H} (hγ : γ ∈ (agreeWithOneOn r R hr).subgroupOf H) :
     GeneralLinearGroup.map f γ.val ∈ agreeWithOneOn r R' hr := by
   aesop (add simp [Subgroup.mem_subgroupOf, Matrix.one_apply])
-
-variable (S) in
-lemma isUnit_natCast_N : IsUnit (S.N : E) := (Nat.cast_ne_zero.2 S.N_prime.ne_zero).isUnit
 
 /-- The rational Gram matrix `S.ratMiddle E` of the middle space is hermitian and invertible. -/
 instance : Floors.IsHermitianUnit (S.ratMiddle E) where
@@ -164,6 +163,8 @@ Its columns form a basis of hΛ₀, where Λ₀ is the lattice spanned by the co
 noncomputable def classBasis (c : S.Classes) : GL 𝔰.BesselIndex (𝔸f E) :=
   (toBesselH 𝔰 (S.N : 𝔸f E) c.out).val * S.latticeBasis
 
+/-- The class basis is the lattice basis times the class representative:
+`classBasis c = S.latticeBasis * S.classRep c`. -/
 lemma classBasis_eq_latticeBasis_mul_classRep (c : S.Classes) :
     classBasis c = S.latticeBasis * (S.classRep c).val := by
   simp [classBasis, classRep, inclHFin, toLatticeBasis, mul_assoc]
@@ -228,6 +229,7 @@ lemma simpleRootSum_ratToAdelic (u : S.G E) :
     simpleRootSum (S.ratToAdelic u) = ↑(simpleRootSum u) :=
   (map_sum (toAdele (E := E)) _ _).symm
 
+/-- The self-dual character on finite adeles has complex norm identically equal to 1. -/
 @[simp]
 lemma norm_selfDualChar {x : 𝔸f E} : ‖S.selfDualChar x‖ = 1 := norm_coe _
 
@@ -363,7 +365,7 @@ noncomputable def finHeadWeight {A : Type*} [SemilocalField A] (K i : ℕ) (p : 
     let D : A := ∏ a ∈ Finset.range (l + 1), (p a).val
     if D ∈ SemilocalField.O then √(genIndex D) ^ K else 0
 
-open Matrix Fin Sum Floors Finset
+open Fin Sum Finset
 
 -- `Type _`: the universe is `0` in the statements about `simpleRootSum`, arbitrary in the others.
 variable {A : Type _} [CommRing A]
@@ -479,7 +481,7 @@ The global data `S` are translated into the terms of the abstract local theory o
 
 namespace New.Filling
 
-open Matrix Circle intGL Floors IsHermitianUnit
+open Circle intGL IsHermitianUnit
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰) {F : Type} [CommRing F]
 
@@ -627,7 +629,7 @@ lemma reduction_eq_one_iff (k : S.latticeStabilizer) :
       simp only [intGL.map_eq_one, forall_comm (α := (Σ i : Fin 2, S.chosenPlaces i) × Bool)]
     _ ↔ _ := forall₂_congr fun a b ↦ by
       rw [← inv_ideleM_smul_mem_iff]
-      by_cases hab : a = b <;> simp [k', toMatrix, Units.smul_def]
+      by_cases a = b <;> simp [k', toMatrix, Units.smul_def]
 
 /-- The image `S.principalLevel` of the kernel of the reduction at the chosen places equals
 `unitaryLevel`: the isometries of the Gram matrix `(S.latticeMiddle (𝔸f E)).splitGram` that are
@@ -651,8 +653,7 @@ end New.Filling
 
 section UnipotentApproximation
 
-open NumberField Matrix Subgroup Fintype Set New Floors TraceOne Fact IsHermitianUnit FloorGroups
-  Function RingHom
+open NumberField Subgroup Fintype Set New TraceOne Fact IsHermitianUnit FloorGroups Function RingHom
 
 section Density
 
@@ -662,15 +663,6 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {𝔰 : Shape}
 noncomputable instance : TraceOne (𝔸f E) where
   element := (2⁻¹ : E)
   element_add_star := by norm_num [← map_add]
-
-/-- The Heisenberg element `heisenbergElem a p` of floor `a` over the finite adeles is a continuous
-function of its parameter `p`, a pair of a vector and a skew element. -/
-lemma New.continuous_heisenbergElem_finAdele {T : 𝔰.Form (𝔸f E)} [IsHermitianUnit T.splitGram]
-    (a : Fin 𝔰.ϱ) : Continuous (heisenbergElem (T := T) a) := by
-  rw [(Matrix.unitaryGroupOf.isClosedEmbedding_val isUnit).continuous_iff]
-  simp only [comp_def, heisenbergElem, eichlerMap, star_neg, mulVec_mulVec, Pi.star_single,
-    star_one, single_vecMul, one_smul, U.val_of_coe]
-  fun_prop
 
 /-- The skew elements `t - t̄` with `t ∈ E` are dense in the skew finite adeles. -/
 lemma New.denseRange_skewPart_algebraMap :
@@ -716,7 +708,7 @@ lemma New.besselU_dense {T : 𝔰.Form E} [IsHermitianUnit T] {T' : 𝔰.Form (�
   -- For `l < ϱ`, `x` is a Heisenberg element, and rational parameters are dense.
   let a : Fin 𝔰.ϱ := ⟨l, hl⟩
   obtain ⟨p, rfl⟩ : ∃ p, x = heisenbergElem a p := exists_eq_heisenbergElem_of_mem hx
-  refine map_mem_closure (continuous_heisenbergElem_finAdele a)
+  refine map_mem_closure (continuous_heisenbergElem (a := a))
     (((DenseRange.piMap fun _ ↦ denseRange_algebraMap_finAdele).prodMap
       denseRange_skewPart_algebraMap) p) ?_
   rintro _ ⟨⟨v, t⟩, rfl⟩
@@ -816,7 +808,7 @@ lemma eq_and_mem_classUnipotent_of_besselS [hS : S.IsAdmissible] {c d : S.Classe
     c = d ∧ γ ∈ S.classUnipotent c := by
   obtain ⟨u, hu, η, rfl⟩ : ∃ u ∈ besselU, ∃ η : U (1 : Matrix 𝔰.κ 𝔰.κ E),
       γ = u * toBesselH 𝔰 (S.N : E) η :=
-    exists_besselU_mul_toBesselH hγ_bes S.isUnit_natCast_N
+    exists_besselU_mul_toBesselH hγ_bes
   -- `h_c⁻¹ γ h_d` splits into a part in `besselU` and a part in `besselH`. The second part lies in
   -- `K(M)` too, and relates the representatives of `c` and `d` modulo `S.sourceLevel`.
   have h_split : S.translateByClassReps c d (u * toBesselH 𝔰 (S.N : E) η) =

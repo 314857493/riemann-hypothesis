@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.GaloisRep.Main.AllRanks
@@ -160,8 +161,8 @@ lemma norm_coeff_lt_one_of_mul_monic {Q R : (PadicAlgCl ℓ)[X]} (hR : R.Monic)
     _ = ‖(Q * R).coeff j‖ := hj
     _ < 1 := h_lt j
 
-lemma norm_eval_one_lt_one {Q : (PadicAlgCl ℓ)[X]} (h_lt : ∀ i : ℕ, ‖Q.coeff i‖ < 1) :
-    ‖Q.eval 1‖ < 1 := by
+lemma norm_eval_one_lt_one {K : Type*} [SeminormedRing K] [IsUltrametricDist K] {Q : K[X]}
+    (h_lt : ∀ i : ℕ, ‖Q.coeff i‖ < 1) : ‖Q.eval 1‖ < 1 := by
   obtain ⟨j, -, hj⟩ := exists_norm_finsetSum_le (Finset.range (Q.natDegree + 1)) Q.coeff
   simpa only [eval_eq_sum_range, one_pow, mul_one] using hj.trans_lt (h_lt j)
 
@@ -193,23 +194,20 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
     rw [← eval_add, add_sub_cancel] at h
     exact h ▸ le_max_of_le_left hA'_one
   have hA_ne : A.eval 1 ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hA_one)
-  obtain ⟨e, he⟩ : ∃ e : (intQpBar ℓ)[X],
-      e.map (intQpBar ℓ).subtype = A * Polynomial.C (A.eval 1)⁻¹ := by
-    rw [← mem_lifts, lifts_iff_coeff_lifts]
-    intro i
-    have h_int : ‖A.coeff i * (A.eval 1)⁻¹‖ ≤ 1 := by
-      rw [norm_mul, norm_inv, mul_inv_le_iff₀ (norm_pos_iff.2 hA_ne), one_mul]
-      exact (hA_int i).trans hA_one
-    exact ⟨⟨_, h_int⟩, (coeff_mul_C ..).symm⟩
-  have he_one : (intQpBar ℓ).subtype (e.eval 1) = 1 := by
-    rw [← eval_one_map, he, eval_mul, eval_C, mul_inv_cancel₀ hA_ne]
-  exact ⟨e, ⟨_, he⟩, Subtype.ext he_one⟩
+  obtain ⟨a, ha⟩ : ∃ a : (intQpBar ℓ)[X], a.map (intQpBar ℓ).subtype = A :=
+    (mem_lifts _).mp <| (lifts_iff_coeff_lifts _).mpr fun i ↦ ⟨⟨_, hA_int i⟩, rfl⟩
+  let u : intQpBar ℓ := ⟨(A.eval 1)⁻¹, (norm_inv _).trans_le (inv_le_one_of_one_le₀ hA_one)⟩
+  refine ⟨a * Polynomial.C u, ⟨_, by rw [Polynomial.map_mul, ha]⟩, Subtype.ext ?_⟩
+  change (intQpBar ℓ).subtype ((a * Polynomial.C u).eval 1) = 1
+  rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
+  exact mul_inv_cancel₀ hA_ne
 
-/-- Let p be a nonzero polynomial over ℚ̄_ℓ, and let y^j − 1 have norm one for 1 ≤ j ≤ deg p. Then
-for some i every root μ of p has ‖1 − y^i μ‖ ≥ 1, that is, y^i μ is not congruent to one modulo the
-maximal ideal. -/
-lemma exists_one_le_nnnorm_one_sub_pow_mul_root {p : (PadicAlgCl ℓ)[X]} (hp : p ≠ 0)
-    {y : PadicAlgCl ℓ} (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
+/-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
+one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
+`y^i μ` is not congruent to one modulo the maximal ideal. -/
+lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsUltrametricDist K]
+    {p : K[X]} (hp : p ≠ 0) {y : K}
+    (hy : ∀ j ∈ Set.Icc 1 p.natDegree, ‖y ^ j - 1‖ = 1) :
     ∃ i : ℕ, ∀ μ ∈ p.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ := by
   -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
   by_contra! h_all
@@ -232,16 +230,15 @@ lemma exists_one_le_nnnorm_one_sub_pow_mul_root {p : (PadicAlgCl ℓ)[X]} (hp : 
   exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (Function.Injective.of_lt_imp_ne h_ne)
     (fun i ↦ isRoot_of_mem_roots (h_root i)) (by simp)
 
-/-- Let `P` be fixed parameters and `D` data for them, which determine a CM field E = `D.E`. Let
-`AbsGal D` = Gal(Ω/E) be its absolute Galois group, with Ω an algebraic closure of E. Let T be a
-continuous function from this group to n × n matrices over ℚ̄_ℓ. Let δ_i be a sequence of elements
-of the group with T(δ_i) = y^i A, and let y^j − 1 have norm one for 1 ≤ j ≤ 4n + 2. Then for some i,
-‖det(1 − T(φ))‖ ≥ 1 for all φ near δ_i. -/
-lemma exists_eventually_one_le_norm_eval_charpoly {P : Parameters} {D : Data P} {n : Type*}
-    [Fintype n] [DecidableEq n] {T : AbsGal D → Matrix n n (PadicAlgCl ℓ)} (hT : Continuous T)
-    (δ : ℕ → AbsGal D) {y : PadicAlgCl ℓ} {A : Matrix n n (PadicAlgCl ℓ)}
+/-- Let `T` be a continuous map from a topological space `X` to `n × n` matrices over an
+algebraically closed ultrametric normed field `K`. Let `δ_i` be a sequence in `X` with
+`T(δ_i) = y^i A`, and let `y^j − 1` have norm one for `1 ≤ j ≤ 4n + 2`. Then for some `i`,
+`‖det(1 − T(φ))‖ ≥ 1` for all `φ` near `δ_i`. -/
+lemma exists_eventually_one_le_norm_eval_charpoly {X K n : Type*} [TopologicalSpace X]
+    [NormedField K] [IsAlgClosed K] [IsUltrametricDist K] [Fintype n] [DecidableEq n]
+    {T : X → Matrix n n K} (hT : Continuous T) (δ : ℕ → X) {y : K} {A : Matrix n n K}
     (hTδ : ∀ i : ℕ, T (δ i) = y ^ i • A) (hy : ∀ j ∈ Set.Icc 1 (4 * card n + 2), ‖y ^ j - 1‖ = 1) :
-    ∃ i : ℕ, ∀ᶠ φ : AbsGal D in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
+    ∃ i : ℕ, ∀ᶠ φ : X in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
   -- Choose i with 1 ≢ y^i μ for the eigenvalues μ of A. The bound on det(1 − T(φ)) is open.
   obtain ⟨i, hi⟩ : ∃ i : ℕ, ∀ μ ∈ A.charpoly.roots, 1 ≤ ‖1 - y ^ i * μ‖₊ :=
     exists_one_le_nnnorm_one_sub_pow_mul_root (charpoly_monic A).ne_zero fun j hj ↦
@@ -250,33 +247,30 @@ lemma exists_eventually_one_le_norm_eval_charpoly {P : Parameters} {D : Data P} 
     rw [hTδ, det_one_sub_smul_eq_prod_roots_of_isAlgClosed, Multiset.nnNorm_prod_map]
     exact Multiset.one_le_prod_map hi
   -- The open unit ball is closed, so its complement pulls back to a neighbourhood of δ i.
-  have h_closed : IsClosed ((fun φ : AbsGal D ↦ (1 - T φ).det) ⁻¹' Metric.ball 0 1) :=
+  have h_closed : IsClosed ((fun φ : X ↦ (1 - T φ).det) ⁻¹' Metric.ball 0 1) :=
     (isClosed_ball 0 1).preimage ((continuous_const.sub hT).matrix_det)
-  have h_mem : δ i ∈ ((fun φ : AbsGal D ↦ (1 - T φ).det) ⁻¹' Metric.ball 0 1)ᶜ := by
+  have h_mem : δ i ∈ ((fun φ : X ↦ (1 - T φ).det) ⁻¹' Metric.ball 0 1)ᶜ := by
     simpa using NNReal.coe_mono h_one_le
   use i
   filter_upwards [h_closed.compl_mem_nhds h_mem] with φ hφ
   simpa [eval_charpoly] using hφ
 
-/-- Let M be an n × n matrix over ℚ̄_ℓ and u a number of norm one. Call two numbers congruent if
-their difference has norm less than one, that is, lies in the maximal ideal. If the i-th
-coefficients of H and of char M are congruent, then so are those of u^n·H(u⁻¹X) and char (uM). -/
-lemma norm_coeff_comp_sub_charpoly_smul_lt_one {n : Type*} [Fintype n] [DecidableEq n]
-    {M : Matrix n n (PadicAlgCl ℓ)} {H : (PadicAlgCl ℓ)[X]} {u : PadicAlgCl ℓ} (hu : ‖u‖ = 1)
+/-- Let `M` be an `n × n` matrix over a normed field and `u` a scalar of norm one. Call two numbers
+congruent if their difference has norm less than one. If the `i`-th coefficients of `H` and of
+`char M` are congruent, then so are those of `u^n · H(u⁻¹X)` and `char (uM)`. -/
+lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fintype n]
+    [DecidableEq n] {M : Matrix n n K} {H : K[X]} {u : K} (hu : ‖u‖ = 1)
     {i : ℕ} (h_lt : ‖(M.charpoly - H).coeff i‖ < 1) :
     ‖(C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i‖ < 1 := by
   have hu_ne : u ≠ 0 := norm_pos_iff.1 (one_pos.trans_eq hu.symm)
-  have h_smul : (u • M).charpoly.coeff i = u ^ card n * u⁻¹ ^ i * M.charpoly.coeff i := by
-    rw [charpoly_smul_coeff]
-    rcases le_or_gt i (card n) with hi | hi
-    · rw [pow_sub₀ u hu_ne hi, inv_pow]
-    · rw [coeff_eq_zero_of_natDegree_lt ((charpoly_natDegree_eq_dim M).trans_lt hi), mul_zero,
-        mul_zero]
-  have h_coeff : (C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i =
-      -(u ^ card n * u⁻¹ ^ i) * (M.charpoly - H).coeff i := by
-    rw [coeff_sub, coeff_sub, coeff_C_mul, comp_C_mul_X_coeff, h_smul]
-    ring
-  simpa only [h_coeff, norm_mul, norm_neg, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul]
+  have h_smul : (u • M).charpoly = C (u ^ card n) * M.charpoly.comp (C u⁻¹ * X) := by
+    have h := congrArg (fun p : K[X] ↦ p.comp (C u⁻¹ * X))
+      (Matrix.charpoly_smul_comp_C_mul_X M u)
+    simpa only [comp_assoc, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul,
+      mul_inv_cancel₀ hu_ne, C_1, one_mul, comp_X] using h
+  rw [h_smul, ← mul_sub, ← sub_comp, ← neg_sub M.charpoly H, neg_comp, mul_neg, coeff_neg,
+    coeff_C_mul, comp_C_mul_X_coeff]
+  simpa only [norm_neg, norm_mul, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul, mul_one]
 
 /-- If s⁻¹ is an arithmetic Frobenius at a place `A` of `Ω` over w ∤ ℓ, that is, s is a geometric
 one, then χ(s) = ι(X₀⁻¹), where X₀ = `O.charW.frobValue r w` and ι = `ιℓ` is the fixed isomorphism
@@ -289,7 +283,14 @@ lemma normalizingAvatar_eq_of_isFrob [PadicIso ℓ] {P : Parameters} {D : Data P
   simpa using normalizingAvatar_eq_of_isFrob_inv (O := O) hA hℓ 1 (s := s) (by rwa [pow_one])
 
 variable {P : Parameters} {D : Data P} {r n : Type} [Fintype n] [DecidableEq n] [PadicIso ℓ]
-  [Fintype r] [DecidableEq r] [Nonempty n]
+  [Fintype r] [DecidableEq r]
+
+section RootChain
+
+variable {O : DescentPair D.E r n} {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
+  {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
+  (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
+include hf hf_ne h_one
 
 /-- Let `f` be a nonzero form on the definite space V of highest weight `(O.columnCount, O.detExp)`:
 column numbers and a power of the determinant at each infinite place. Let `f` lie in the isotypic
@@ -299,18 +300,16 @@ Assume every g in Gal(Ω/E) has eigenvalue 1 on `normalizedRep O x.galRep`, the 
 by χ. Let w ∤ ℓ be a split place of norm q where `f` has Hecke polynomial S. Then each X₀q^i with
 i < n − r is a root of S. Here X₀ = `O.charW.frobValue r w` is the inverse of χ at a geometric
 Frobenius, read in ℂ. -/
-lemma isRoot_hecke_chain {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
-    {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i : ℕ} (hℓ : ↑ℓ ∉ w.asIdeal)
+lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i : ℕ}
+    (hℓ : ↑ℓ ∉ w.asIdeal)
     (hS : HasHeckePolyAt f.val w hw S) (hi : i < O.rankDiff) :
     S.IsRoot (O.charW.frobValue r w * w.q ^ i) := by
+  have : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
   -- A geometric Frobenius `s⁻¹` at `w` has eigenvalue one on the normalised representation, which
   -- makes `frobValue` a root of `S`; as `‖frobValue‖ ^ 2 = w.q ^ card r`, unitarity gives the whole
   -- chain (`Patching.isRoot_chain_of_norm`).
   have hA : IsPlaceOver (placeOver w) w := w.isPlaceOver_placeOver
-  obtain ⟨s, hs⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
+  obtain ⟨s, _⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
   have hs_inv : IsFrob (placeOver w) w.q s⁻¹⁻¹ := by rwa [inv_inv]
   -- Local-global compatibility: the Hecke polynomial kills geometric Frobenius.
   have h_compat : IsCompatibleAt f.val (card n) w x.galRep (placeOver w) :=
@@ -341,11 +340,8 @@ algebraic closure of ℚ, have the eigenvalue 1 on the twist of `x.galRep` by th
 χ = `normalizingAvatar O`. Let σ = `y.frob` be a geometric Frobenius at a split place w = `y.place`,
 w ∤ ℓ, of norm q, where `f` has Hecke polynomial H, and ι = `ιℓ` the fixed isomorphism from ℂ to
 ℚ̄_ℓ. Then ∏_{i<n−r}(X − q^i) divides H(ι⁻¹(χ(σ))⁻¹·X). -/
-lemma prod_X_sub_C_dvd_comp_of_hasHeckePolyAt {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
-    (y : FrobeniusDatum D.E) {hw : star y.place ≠ y.place} {H : ℂ[X]} (hℓ : ↑ℓ ∉ y.place.asIdeal)
+lemma prod_X_sub_C_dvd_comp_of_hasHeckePolyAt (y : FrobeniusDatum D.E)
+    {hw : star y.place ≠ y.place} {H : ℂ[X]} (hℓ : ↑ℓ ∉ y.place.asIdeal)
     (hH : HasHeckePolyAt f.val y.place hw H) :
     ∏ i ∈ Finset.range O.rankDiff, (X - C (y.place.q ^ i : ℂ)) ∣
       H.comp (C (ιℓ.symm (normalizingAvatar O y.frob).val)⁻¹ * X) := by
@@ -368,10 +364,7 @@ holds for almost all w. If det (X − u(φ)) is congruent, coefficientwise modul
 S · ∏_{i<t} (X − c(φ)^i) with ‖S(1)‖ ≥ 1, then the rescaled Hecke polynomial H_w(X₀X) of `x`,
 X₀ = ι⁻¹(χ(φ))⁻¹, is the chain ∏_{i<t} (X − q_w^i) times a divisor of an ℓ-adically integral
 polynomial e with e(1) = 1 (`HasRootChain`). -/
-lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
+lemma eventually_exists_hasRootChain
     (h_charpoly_int : ∀ (g : Gal(Ω/D.E)) (i : ℕ),
       ‖(normalizedRep O x.galRep g).val.charpoly.coeff i‖ ≤ 1) :
     ∀ᶠ y : FrobeniusDatum D.E in mostFrobenii D.E, ∀ S : (PadicAlgCl ℓ)[X], 1 ≤ ‖eval 1 S‖ →
@@ -384,6 +377,7 @@ lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
         HasRootChain (x.heckePolyAt y.place) (e.map (algebraMap EllAdicIntegers ℂ)) y.place.q
           (ιℓ.symm (normalizingAvatar O y.frob).val)⁻¹ O.rankDiff ∧
         e.eval 1 = 1 := by
+  have : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
   -- The product of the X − q^i, with image B under ι, divides the rescaled Hecke polynomial, with
   -- a quotient T. As `x.galRep` is attached to the Hecke polynomials,
   -- χ^n · ιT · B ≡ char (χ · `x.galRep`) ≡ S · B, where χ is the value of `normalizingAvatar`, and
@@ -392,7 +386,7 @@ lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
     tendsto_place_mostFrobenii.eventually (x.isEigenform hf hf_ne).2,
     tendsto_place_mostFrobenii.eventually (eventually_notMem_star_notMem ℓ ∅)]
     with y h_att h_eig ⟨_hw_star, _hw_not_mem, hℓ⟩ S hS h_cong
-  obtain ⟨hw, h_hecke⟩ := h_eig y.prime_q
+  obtain ⟨_, h_hecke⟩ := h_eig y.prime_q
   obtain ⟨T, hT⟩ := prod_X_sub_C_dvd_comp_of_hasHeckePolyAt hf hf_ne h_one y hℓ h_hecke
   set B : (PadicAlgCl ℓ)[X] :=
     ∏ j ∈ Finset.range O.rankDiff, (X - C (cyclotomicInv ℓ D.E (PadicAlgCl ℓ) y.frob ^ j))
@@ -424,6 +418,8 @@ lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
     Polynomial.map_map] at h_back
   -- `EllAdicIntegers` is `intQpBar ℓ`, mapped to ℂ through the inverse of ι, by definition.
   exact ⟨e, ⟨T, hT, h_back⟩, he_one⟩
+
+end RootChain
 
 end HeckeString
 
@@ -459,20 +455,20 @@ lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P
     rwa [Set.mem_union, Set.mem_preimage, star_star, or_comm]
   have h_adj : inner ℂ (O.heckePolyOnForms hw hS X y) z =
       inner ℂ y (O.heckePolyOnForms (star_injective.ne hw) hS' (star X) z) :=
-    innerAt_heckePolyOnForms (.refl ℂ) y z hw hS hS' X
+    innerAt_heckePolyOnForms (.refl ℂ) y z hw hS X
   rw [inner_eq_zero_symm, h_adj, inner_eq_zero_symm]
   exact (mem_orthogonal Z y).1 hy _ (hZ_stable (star w) (star_injective.ne hw) hS' (star X) hz)
 
 /-- Let `O` be a descent pair over the CM field E = `D.E` of admissible data `D`, and `Z`, `N`
 subspaces of `O.FormV`, the forms of the level and weight of `O` on its definite space
 V = `stdSpace D.E n`. Let `Z` be stable under the Hecke polynomial operators `O.heckePolyOnForms`,
-evaluated at any complex X, at all split places off the places of `O` and their conjugates. If every
-form of `Z` that, viewed as a smooth form on V, is nonzero and lies in an isotypic space lies in
-`N`, then `Z ≤ N`. -/
+evaluated at the integers from zero to the rank, at all split places off the places of `O` and
+their conjugates. If every form of `Z` that, viewed as a smooth form on V, is nonzero and lies in
+an isotypic space lies in `N`, then `Z ≤ N`. -/
 lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] [DecidableEq r]
     [Fintype n] [DecidableEq n] {O : DescentPair D.E r n} {Z N : Submodule ℂ O.FormV}
-    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
-      Z ∈ (O.heckePolyOnForms (w := w) hw hS X).invtSubmodule)
+    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure)
+      (j : Fin (Fintype.card n + 1)), Z ∈ (O.heckePolyOnForms (w := w) hw hS (j : ℕ)).invtSubmodule)
     (h_iso : ∀ x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp), ∀ v : O.FormV, v ∈ Z →
       v.toSmoothForm ∈ x.val ∧ v.toSmoothForm ≠ 0 → v ∈ N) : Z ≤ N := by
   classical
@@ -498,10 +494,10 @@ lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] 
       (i : ℕ) : ∀ f ∈ Z', heckeSplit τ (w := w) hw i f ∈ Z' := by
     rintro _ ⟨y, hy, rfl⟩
     have h_off : w ∉ O.places.conjClosure := hS ▸ fun h ↦ h.elim h_out h_out'
-    have h_poly (X : ℂ) : heckePolyOp τ hw X (toSmoothForm y) ∈ Z' :=
-      ⟨O.heckePolyOnForms hw h_off X y, hZ_stable w hw h_off X hy, rfl⟩
-    -- The operators sending `toSmoothForm y` into `Z'` form a subspace with all the Hecke
-    -- polynomial operators in it, hence with every `heckeSplit` in it.
+    have h_poly (j : Fin (Fintype.card n + 1)) : heckePolyOp τ hw (j : ℕ) (toSmoothForm y) ∈ Z' :=
+      ⟨O.heckePolyOnForms hw h_off (j : ℕ) y, hZ_stable w hw h_off j hy, rfl⟩
+    -- The operators sending `toSmoothForm y` into `Z'` form a subspace containing the sampled
+    -- Hecke polynomial operators, hence also every `heckeSplit`.
     exact heckeSplit_mem_of_heckePolyOp (Z'.comap (.applyₗ (toSmoothForm y))) h_poly i
   rw [← map_le_map_iff_of_injective (f := toSmoothForm) Subtype.val_injective]
   refine (le_span_isSphericalOff Z' h_sph h_stable).trans (span_le.2 ?_)
