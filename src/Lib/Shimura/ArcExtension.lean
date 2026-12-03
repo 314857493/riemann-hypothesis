@@ -76,9 +76,6 @@ open CategoryTheory AlgebraicGeometry
 variable {X : Scheme.{0}} {ι : Type} {L : LineBundle X ι} {R : Type} [CommRing R]
   [X.Over (Spec ⟨R⟩)]
 
-private lemma _root_.New.LineBundle.H0.isSection_val (r : L.H0 R) : L.IsSection r.val :=
-  r.prop.left
-
 /-- A component `r.val i` of a global section vanishes at the points outside the chart `i`. -/
 private lemma _root_.New.LineBundle.H0.val_eq_zero_of_not_landsIn (r : L.H0 R) (i : ι)
     (A : CommRingCat) (t : Spec A ⟶ X) (h_out : ¬LandsIn t (L.opens i)) : r.val i A t = 0 :=
@@ -116,7 +113,7 @@ lemma isSeparatingFamily_atGeneric_of_surjective [Smooth A.hom] [IsProper A.hom]
     -- `convert`: the two sides differ only in the point of the one-point space `Spec ℂ`
     convert (ValuativeArc.genericPt (O := O)).denseRange
     exact congrArg _ (by subsingleton)
-  refine h_dense.of_fibres A.hom fun _ y hy ↦ ?_
+  refine h_dense.of_fibres A.hom A.hom.isOpenMap fun _ y hy ↦ ?_
   -- by the valuative criterion every complex point over `genericPt` comes from a section
   obtain ⟨z, hz⟩ := bijective_restrict_genericPt.surjective.comp hs_surj (homMk y hy)
   exact ⟨z, congrArg (fun g ↦ g.left) hz⟩
@@ -398,7 +395,7 @@ variable {V ι κ O : Type} [FinComplexSpace V] [CommRing O] [ValuativeArc O]
   (hs' : ∀ l ∈ u.lattice, s' l = 0) {n : ℕ} (hn : IsUnit (n : O))
   (h_tors_lift : ∀ a ∈ B.dualLattice,
     n • a ∈ u.lattice ∧ ∃ Φ : Module.End O ↥(N.H0 O), IsTranslationLift N (u.expMap a) Φ)
-  [IsProper A'.hom] {M : LineBundle A'.left κ} (hM : M.IsProjEmbedding A'.hom)
+  {M : LineBundle A'.left κ} (hM : M.IsProjEmbedding A'.hom)
 
 include h hs' hn h_tors_lift hM
 
@@ -412,8 +409,9 @@ private lemma exists_isTranslationLift_top_of_dualLattice :
   fun a ha ↦ (h_tors_lift a ha).right.imp fun _ hΦ ↦ ⟨hΦ, le_top⟩
 
 /-- Assume the standing hypotheses from the section head (`h`, `IsPosRiemann B`, unit `n` with
-`h_tors_lift`, `s'` killing `u.lattice`, `A'` proper, `hM`). Let `π : A' ⟶ A` be a homomorphism that
-sends `s' z` to `u.expMap z`. Let the theta coordinates `f` of `M` along `s'` have the same type
+`h_tors_lift`, `s'` killing `u.lattice`, and the projective embedding `hM`). Let `π : A' ⟶ A` be a
+homomorphism sending `s' z` to `u.expMap z`. Let the theta coordinates `f` of `M` along `s'` have
+the same type
 `(B, χ)` as those of `N`. Let `ν^* π^* N ⊗ M ^ m` and `ν^* M ⊗ (π^* N) ^ m` have the same class,
 where `ν` is multiplication by `n` on `A'` and `m = n ^ 2`. Then `π` has a section `e` that sends
 `u.expMap z` to `s' z` and satisfies `[e^* M] = [N]`. -/
@@ -430,6 +428,7 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
       (M.pull e.left).picClass = N.picClass ∧
       -- (c) `e` is a section of `π`
       e ≫ π = 𝟙 A := by
+  have : IsProper A'.hom := hM.isProper
   -- The coordinates `f` of `M`, scaled by `γ`, are sections `r j` of `N`. If they have no common
   -- zero, they define a linear system on `A` that agrees with `M` on the points of the
   -- uniformisation, hence a map `e`. Common zeros are excluded on the closure `Γ` of the `s' z`.
@@ -539,7 +538,7 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
 with theta coordinates of type `(B, χ)` along `u`, where `B` is positive. Let `n` be a unit of `O`
 such that each `a` in `B.dualLattice` has `n • a ∈ u.lattice` and translation by `u.expMap a` lifts
 to sections of `N`. Let `s'` be a homomorphism from `V` to the sections of a commutative group `A'`
-proper over `O` that kills `u.lattice`, and let `M` be a projective embedding of `A'` with theta
+that kills `u.lattice`, and let `M` be a projective embedding of `A'` with theta
 coordinates of type `(μ • B, χ ^ μ)` along `s'`. If the classes of `N` and `M` obey the
 parallelogram law (`ParallelogramLaw`; through `pull_nsmul_eq_sq_smul`, pulling back along
 multiplication by `d` then multiplies the class by `d ^ 2`), then there is a homomorphism
@@ -554,6 +553,7 @@ lemma exists_hom_of_hasThetaCoords (hN : N.IsProjEmbedding A.hom)
       (∀ z : V, u.expMap z ≫ ψ = s' z) ∧
       -- (b)
       M.picClass.pull ψ.left = μ • N.picClass := by
+  have : IsProper A'.hom := hM.isProper
   -- Apply `exists_section_of_hasThetaCoords` to the projection `A × A' → A`, the points
   -- `S z = (u.expMap z, s' z)`, the bundle `N ^ (μ + k)` on `A` and the embedding `M ⊠ N ^ k`, both
   -- of type `(μ + k) • B`. The section it gives is the graph of `ψ`.

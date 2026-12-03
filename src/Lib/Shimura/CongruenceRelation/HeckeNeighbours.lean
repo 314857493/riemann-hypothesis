@@ -278,7 +278,7 @@ namespace New.Variety
 
 /-- For a homomorphism `Φ` from a finite group `G`, `n` times the number of elements of the fibre
 of `Φ` over `a` is `n * |G| / |Φ.range|` if `a` is in the range of `Φ`, and `0` otherwise. -/
-lemma mul_card_preimage_singleton {G H : Type} [AddCommGroup G] [AddCommGroup H] [Finite G]
+lemma mul_card_preimage_singleton {G H : Type} [AddGroup G] [AddGroup H] [Finite G]
     (Φ : G →+ H) (n : ℕ) (a : H) [Decidable (a ∈ Φ.range)] :
     n * Nat.card (Φ ⁻¹' {a}) = if a ∈ Φ.range then n * Nat.card G / Nat.card Φ.range else 0 := by
   split_ifs with ha
@@ -332,7 +332,7 @@ lemma iterateFrobenius_comp_eq_of_ker_eq {w : FinPlace E} {ρ : 𝓞 E →+* k}
     (h_ker : w.asIdeal = RingHom.ker ρ) {l f r : ℕ} [Fact l.Prime] [CharP k l]
     (h_pow : l ^ f = w.q ^ r) : (iterateFrobenius k l f).comp ρ = ρ := by
   ext c
-  have := Fintype.ofFinite (ResField w)
+  let := Fintype.ofFinite (ResField w)
   have h_mem : c ^ w.q ^ r - c ∈ w.asIdeal := by
     simp [← card_ResField, ← algebraMap_ResField_eq_zero, pow_card_pow]
   simpa [h_ker, iterateFrobenius, h_pow, sub_eq_zero] using h_mem
@@ -359,23 +359,22 @@ variable {d₀ : ℕ} [HasQuadSubfield d₀ E] {V : Type} [CommRing V]
   {y y' : ThetaObject X (Spec (CommRingCat.of V))} {e : y.FullLevelStructure}
   {e' : y'.FullLevelStructure} {ψ : y.groupScheme ⟶ y'.groupScheme} {w : SplitFinPlace E}
   {C : Submodule (ResField w.val) (D.Index → ResField w.val)}
+  (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
+    e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
+include hψ
 
 /-- If `ψ` acts on torsion sections by `(invHeckeIsogeny w C)⁻¹` and `w` is safe for the level,
 then `ψ` respects the level points. -/
-lemma torsionPoint_comp_eq_of_mem_levelTorsion
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
-    (h_safe : IsSafe D.level w.val) {s : AdelicTorsion E D.Index} (hs : s ∈ D.levelTorsion) :
+lemma torsionPoint_comp_eq_of_mem_levelTorsion (h_safe : IsSafe D.level w.val)
+    {s : AdelicTorsion E D.Index} (hs : s ∈ D.levelTorsion) :
     e.torsionPoint s ≫ ψ = e'.torsionPoint s := by
   induction s using torsionClass_induction with | _ v => ?_
   rw [hψ, torsionClass_inv_mulVec_eq_of_mem_levelTorsion C v h_safe hs]
 
 /-- If `ψ` acts on torsion sections by `(invHeckeIsogeny w C)⁻¹`, then `q ^ dim C` kills each
 torsion class whose section `ψ` kills, where `q` is the norm of `w`. -/
-lemma nsmul_eq_zero_of_torsionPoint_comp_eq_zero
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
-    {s : AdelicTorsion E D.Index} (hs : e.torsionPoint s ≫ ψ = 0) :
+lemma nsmul_eq_zero_of_torsionPoint_comp_eq_zero {s : AdelicTorsion E D.Index}
+    (hs : e.torsionPoint s ≫ ψ = 0) :
     w.val.q ^ finrank (ResField w.val) C • s = 0 := by
   induction s using torsionClass_induction with | _ v => ?_
   have h_inv_zero : torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v) = 0 := by
@@ -386,8 +385,6 @@ lemma nsmul_eq_zero_of_torsionPoint_comp_eq_zero
 `D.β - b ∈ w` coprime to its conjugate. A torsion class killed by a power of `D.β - b` whose
 section `ψ` kills is `w`-torsion. -/
 lemma mem_torsionBySet_of_pow_smul_eq_zero_of_torsionPoint_comp_eq_zero
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
     (hβ : D.β = algebraMap (𝓞 (QuadField d₀)) (𝓞 E) (betaK d₀)) (h_safe : IsSafe D.level w.val)
     {b : ℤ} (h_cop : IsCoprime (D.β - b) (star D.β - b)) (hb : D.β - b ∈ w.val.asIdeal)
     {s : AdelicTorsion E D.Index} {N : ℕ} (hN : (D.β - b) ^ N • s = 0)
@@ -403,12 +400,7 @@ lemma mem_torsionBySet_of_pow_smul_eq_zero_of_torsionPoint_comp_eq_zero
 `D.β - b ∈ w` coprime to its conjugate. Then `ψ` respects the level points, `q ^ dim C` kills the
 torsion of its kernel, and the part of that torsion killed by a power of `D.β - b` is
 `w`-torsion. -/
-lemma torsionPoint_comp_of_heckeIsogeny {d₀ : ℕ} [HasQuadSubfield d₀ E] {V : Type} [CommRing V]
-    {y y' : ThetaObject X (Spec (CommRingCat.of V))} {e : y.FullLevelStructure}
-    {e' : y'.FullLevelStructure} {ψ : y.groupScheme ⟶ y'.groupScheme} {w : SplitFinPlace E}
-    {C : Submodule (ResField w.val) (D.Index → ResField w.val)}
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
+lemma torsionPoint_comp_of_heckeIsogeny
     (hβ : D.β = algebraMap (𝓞 (QuadField d₀)) (𝓞 E) (betaK d₀)) (h_safe : IsSafe D.level w.val)
     {b : ℤ} (h_cop : IsCoprime (D.β - b) (star D.β - b)) (hb : D.β - b ∈ w.val.asIdeal)
     (s : AdelicTorsion E D.Index) :
@@ -425,13 +417,8 @@ lemma torsionPoint_comp_of_heckeIsogeny {d₀ : ℕ} [HasQuadSubfield d₀ E] {V
 `rep v`, such that an integral matrix kills `σ v` exactly when its reduction at `w` kills `v`. If
 `ψ` acts on torsion sections by `(invHeckeIsogeny w C)⁻¹` and `w` is safe, then `ψ` kills the
 torsion section of `σ v` exactly when `v ∈ C`. -/
-lemma torsionPoint_comp_eq_zero_iff_mem {d₀ : ℕ} [HasQuadSubfield d₀ E] {V : Type} [CommRing V]
-    {y y' : ThetaObject X (Spec (CommRingCat.of V))} {e : y.FullLevelStructure}
-    {e' : y'.FullLevelStructure} {ψ : y.groupScheme ⟶ y'.groupScheme} {w : SplitFinPlace E}
-    {C : Submodule (ResField w.val) (D.Index → ResField w.val)}
-    (hψ : ∀ v : D.Index → 𝔸f E, e.torsionPoint (torsionClass v) ≫ ψ =
-      e'.torsionPoint (torsionClass ((invHeckeIsogeny w C)⁻¹.val *ᵥ v)))
-    (h_safe : IsSafe D.level w.val) {σ : (D.Index → ResField w.val) →ₗ[𝓞 E] AdelicTorsion E D.Index}
+lemma torsionPoint_comp_eq_zero_iff_mem (h_safe : IsSafe D.level w.val)
+    {σ : (D.Index → ResField w.val) →ₗ[𝓞 E] AdelicTorsion E D.Index}
     {rep : (D.Index → ResField w.val) → D.Index → 𝔸f E}
     (hσ_rep : ∀ v : D.Index → ResField w.val, σ v = torsionClass (rep v))
     (hσ_ker : ∀ (v : D.Index → ResField w.val) (g : Matrix D.Index D.Index (Ô E)),
@@ -750,7 +737,7 @@ lemma IsTwistedReduction.exists_comp_eq_smul [IsAlgClosed k] {V : ValuationSubri
   simpa [ha, ← hg'.pointEquiv_comp, ← map_smul, ← ModuleObj.comp_smul] using h_frob
 
 /-- Rigidity for two twisted reductions `g₁ : x₀ ⟶ x₁` and `g₂ : x₀ ⟶ x₂` of maps from `y` that
-respect the level points: if they are linear isogenies with multiplier `l ^ n`, `l ^ n` kills the
+respect the level points: if they are isogenies with multiplier `l ^ n`, `l ^ n` kills the
 kernel of `g₂`, `x₁`, `x₂` are rigid with the same map `𝓞 E → k`, `D.β - b` is coprime to its
 conjugate (`h_cop`), and `(star D.β - b) ^ n` times each of `g₁`, `g₂` factors through the other,
 then `x₂ = x₁`, and some `j : x₂ ⟶ x₁` with `g₂ ≫ j = g₁` respects the maps to the family. -/
@@ -762,7 +749,7 @@ lemma IsTwistedReduction.eq_of_conj_pow_smul_factors [IsAlgClosed k] {V : Valuat
     {hx₂ : x₂.IsPullbackAlong (specMap ((iterateFrobenius k l f₂).comp π)) y₂}
     {ψ₁ : y.groupScheme ⟶ y₁.groupScheme} {ψ₂ : y.groupScheme ⟶ y₂.groupScheme}
     {g₁ : x₀.groupScheme ⟶ x₁.groupScheme} {g₂ : x₀.groupScheme ⟶ x₂.groupScheme}
-    [IsIsogeny g₁] [IsIsogeny g₂] [IsLinear g₁] [IsLinear g₂]
+    [IsIsogeny g₁] [IsIsogeny g₂]
     (hg₁ : IsTwistedReduction hx₀ hx₁ ψ₁ g₁) (hg₂ : IsTwistedReduction hx₀ hx₂ ψ₂ g₂)
     (e : y.FullLevelStructure) (e₁ : y₁.FullLevelStructure) (e₂ : y₂.FullLevelStructure)
     (h_level₁ : ∀ s ∈ D.levelTorsion, e.torsionPoint s ≫ ψ₁ = e₁.torsionPoint s)
@@ -778,6 +765,8 @@ lemma IsTwistedReduction.eq_of_conj_pow_smul_factors [IsAlgClosed k] {V : Valuat
     (hν' : g₂ ≫ ν' = (star D.β - b) ^ n • g₁) :
     ∃ j : x₂.groupScheme ⟶ x₁.groupScheme,
       g₂ ≫ j = g₁ ∧ x₂ = x₁ ∧ j.left ≫ x₁.toFamily.left = x₂.toFamily.left := by
+  have : IsLinear g₁ := hg₁.isLinear
+  have : IsLinear g₂ := hg₂.isLinear
   obtain ⟨j, hj_add, hj⟩ :=
     exists_factor_of_conj_pow_smul_factors h_cop h_rigid₁ hg₁_cls hg₂_cls h_killed₂ hν hν'
   -- `j` respects the level points, so rigidity applies
@@ -896,7 +885,6 @@ private lemma exists_comp_eq_and_eq_of_sectionCount_eq [IsAlgClosed k] {d₀ : �
     {g : ∀ B : Submodule (ResField w.val) (D.Index → ResField w.val),
       x₀.groupScheme ⟶ (x B).groupScheme}
     [∀ B : Submodule (ResField w.val) (D.Index → ResField w.val), IsIsogeny (g B)]
-    [∀ B : Submodule (ResField w.val) (D.Index → ResField w.val), IsLinear (g B)]
     (hg : ∀ B : Submodule (ResField w.val) (D.Index → ResField w.val),
       IsTwistedReduction hx₀ (hx B) (ψ B) (g B))
     (hg_cls : ∀ B : Submodule (ResField w.val) (D.Index → ResField w.val),
@@ -983,7 +971,6 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
         (fun A : Submodule (ResField w.val) (D.Index → ResField w.val) ↦
           specMap ((iterateFrobenius k l (m A)).comp π) ≫ α A)
         (fun A : Submodule (ResField w.val) (D.Index → ResField w.val) ↦ A ⊔ W) := by
-  classical
   -- Let `y` and `y' B` be the objects over `V` behind the points `s` and `α B`; `x₀` and `x B` are
   -- their reductions to `k`, the latter twisted by Frobenius. The isogeny `ψ B` from `y` to `y' B`
   -- reduces to an isogeny `g B` from `x₀` to `x B`. Its kernel depends only on the reduction of the
@@ -1020,8 +1007,6 @@ lemma New.Variety.UniversalFamily.exists_ne_bot_factorsThrough_sup {E k : Type} 
     simpa [h_exp] using pow_sub_mul_pow _ B.finrank_le
   choose x hx g hg hg_cls hg_isog using fun B ↦
     exists_isTwistedReduction_isIsogeny hπ hx₀ (ψ B) (hψ_cls B) (h_split B)
-  have hg_lin (B : Submodule (ResField w.val) (D.Index → ResField w.val)) : IsLinear (g B) :=
-    (hg B).isLinear
   -- The torsion sections in the kernel of `ψ C`: the `w`-part is `C`, and `l ^ m ⊥` kills them all.
   have h_ker_res (C : Submodule (ResField w.val) (D.Index → ResField w.val))
       (v : D.Index → ResField w.val) : e.fullStructure.torsionPoint (σ v) ≫ ψ C = 0 ↔ v ∈ C :=

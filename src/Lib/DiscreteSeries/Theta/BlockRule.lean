@@ -85,7 +85,7 @@ lemma mem_doubledBlock {d : ℕ} {x : ℤ} :
     x ∈ doubledBlock d ↔ |x| < d ∧ Even (x + d - 1) := by
   simp only [doubledBlock, Finset.mem_image, Finset.mem_range, abs_lt, Int.even_iff]
   refine ⟨?_, fun hx ↦ ⟨(((d : ℤ) - 1 - x) / 2).toNat, by omega, by omega⟩⟩
-  rintro ⟨b, hb, rfl⟩
+  rintro ⟨b, _, rfl⟩
   omega
 
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
@@ -93,6 +93,18 @@ lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
   simp only [centeredBlock, doubledBlock, Finset.image_image, Finset.mem_image, Finset.mem_range,
     Function.comp_apply]
   exact exists_congr fun b ↦ and_congr_right fun _ ↦ by omega
+
+/-- An integer `y` is an entry of the doubled block `e + [d]` of length `d` and centre `e` if and
+only if its distance from `2 * e` is less than `d` and `y + d` is odd. -/
+lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
+    y ∈ centeredBlock e d ↔ |y - 2 * e| < d ∧ Odd (y + d) := by
+  simp only [centeredBlock, mem_image, mem_doubledBlock, Int.even_iff, Int.odd_iff]
+  constructor
+  · rintro ⟨x, ⟨hx, _⟩, rfl⟩
+    rw [add_sub_cancel_left]
+    exact ⟨hx, by omega⟩
+  · rintro ⟨hy, _⟩
+    exact ⟨y - 2 * e, ⟨hy, by omega⟩, by omega⟩
 
 lemma card_doubledBlock (d : ℕ) : (doubledBlock d).card = d := by
   rw [doubledBlock, card_image_of_injective _ fun a b hab ↦ by simpa using hab, card_range]
@@ -104,12 +116,9 @@ lemma card_centeredBlock (e : ℤ) (d : ℕ) : (centeredBlock e d).card = d := b
 lemma image_neg_centeredBlock (e : ℤ) (d : ℕ) :
     (centeredBlock e d).image Neg.neg = centeredBlock (-e) d := by
   ext y
-  simp only [Finset.mem_image, mem_centeredBlock]
-  constructor
-  · rintro ⟨x, ⟨b, hb, rfl⟩, rfl⟩
-    exact ⟨d - 1 - b, by omega, by omega⟩
-  · rintro ⟨b, hb, rfl⟩
-    exact ⟨2 * e + d - 1 - 2 * (d - 1 - b : ℕ), ⟨d - 1 - b, by omega, rfl⟩, by omega⟩
+  simp only [Finset.mem_image, neg_eq_iff_eq_neg, exists_eq_right,
+    mem_centeredBlock_iff_abs_lt_and_odd, abs_lt, Int.odd_iff]
+  omega
 
 /-- For a natural number d, signs u, v and an integer y: u v y > d says that |y| > d and that
 u v is the sign of y. -/
@@ -237,7 +246,8 @@ lemma isMatch_std_iff :
     exact ⟨by simpa [neg_neg, add_comm] using h.hasGap_column.neg,
       by simpa [add_comm] using h.hasGap_row,
       fun r ↦ by simpa only [isMatchedPair_std_iff, hrow] using h.left r,
-      fun c ↦ by simpa only [isMatchedPair_std_iff, centeredParam_swap_std, abs_neg] using h.right c⟩
+      fun c ↦ by simpa only [isMatchedPair_std_iff, centeredParam_swap_std, abs_neg]
+          using h.right c⟩
   · intro ⟨hgap, hgap', hrows, hcols⟩
     exact ⟨by simpa [add_comm] using hgap', by simpa [add_comm] using hgap.neg,
       fun r ↦ by simpa only [isMatchedPair_std_iff, hrow] using hrows r,
@@ -249,9 +259,9 @@ lemma IsMatch.std_symm (h : IsMatch (.std t s γ (-γ')) l' (-l)) :
   obtain ⟨hgap, hgap', hrows, hcols⟩ := isMatch_std_iff.1 h
   refine isMatch_std_iff.2 ⟨by simpa [add_comm] using hgap', by simpa [add_comm] using hgap,
     fun c ↦ (hcols c).imp_left ?_, fun r ↦ (hrows r).imp_left ?_⟩
-  · rintro ⟨r, heq, hlt⟩
+  · rintro ⟨r, heq, _⟩
     exact ⟨r, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
-  · rintro ⟨c, heq, hlt⟩
+  · rintro ⟨c, heq, _⟩
     exact ⟨c, heq.symm, by rwa [abs_sub_comm, mul_comm (s c), ← heq]⟩
 
 /-- The block rule is symmetric: for spaces S, T of ranks n, n' with signs s, t, parameters l = 2λ,
@@ -307,13 +317,18 @@ theorem isBlockRule_iff_isMatch :
   · exact ⟨fun h ↦ ((isBlockRule_iff_isMatch_of_le hge).1 h.symm).std_symm,
       fun h ↦ ((isBlockRule_iff_isMatch_of_le hge).2 h.std_symm).symm⟩
 
+namespace IsBlockRule
+
+variable (h : IsBlockRule γ γ' l l')
+include h
+
 /-- The block rule `IsBlockRule γ γ' l l'` is stated for spaces S, T of ranks n, n' with signs s, t,
 doubled parameters l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the
 entries of λ shifted by −wt χ_T with those of λ' shifted by −wt χ_S. If it holds, then −λ, −λ'
 satisfy it on (S⁻, T) for n − γ, n' − γ', that is, for the inverse characters: shifted entries and
 the signs of S are negated. Here S⁻ is S with all signs negated, and `toHCParam s l` is l read as a
 parameter for the signs s. -/
-theorem IsBlockRule.neg (h : IsBlockRule γ γ' l l') :
+theorem neg :
     IsBlockRule (card n - γ) (card n' - γ') (toHCParam (-s) (-l)) (toHCParam t (-l')) := by
   have hneg {ι : Type} (δ : ℤ) (m : ℕ) (f : ι → ℤ) :
       shiftedEntry ((m : ℤ) - δ) m (-f) = Neg.neg ∘ shiftedEntry δ m f := by
@@ -337,7 +352,7 @@ theorem IsBlockRule.neg (h : IsBlockRule γ γ' l l') :
 
 /-- If γ and γ' are raised by integers u and u', then λ + u' and λ' + u still satisfy the block
 rule: the shifted entries do not change. -/
-theorem IsBlockRule.shift (h : IsBlockRule γ γ' l l') (u u' : ℤ) :
+theorem shift (u u' : ℤ) :
     IsBlockRule (γ + u) (γ' + u') (toHCParam s fun c : n ↦ l c + 2 * u')
       (toHCParam t fun r : n' ↦ l' r + 2 * u) := by
   have hshift {ι : Type} (δ v : ℤ) (m : ℕ) (f : ι → ℤ) :
@@ -355,12 +370,14 @@ theorem IsBlockRule.shift (h : IsBlockRule γ γ' l l') (u u' : ℤ) :
 
 /-- If the block rule holds with n ≤ n', no shifted entry of λ is zero: it is matched with one of
 λ', and a matched entry is nonzero. -/
-lemma IsBlockRule.shiftedEntry_ne_zero (h : IsBlockRule γ γ' l l') (hle : card n ≤ card n')
+lemma shiftedEntry_ne_zero (hle : card n ≤ card n')
     (c : n) : shiftedEntry γ' (card n') l c ≠ 0 := by
   intro hzero
   obtain ⟨r, hr, hlt⟩ := (isBlockRule_iff_isMatch.1 h).exists_row_of_le hle c
   rw [hr, hzero, mul_zero] at hlt
   exact (abs_nonneg _).not_gt hlt
+
+end IsBlockRule
 
 /-- The block rule for n ≤ n', recentred at an integer e, with offsets p = n − 2γ + 2e and
 p' = n' − 2γ' + 2e: both parameters have gap 500(n+n')³, the entries l' + p are the l + p'
@@ -417,8 +434,8 @@ theorem isBlockRule_iff_of_character {e : ℤ} (hle : card n ≤ card n')
 /-- The block rule for n ≤ n' when γ = e + ⌈n/2⌉ and γ' = e + ⌈n'/2⌉, as for characters whose
 weights for spaces of ranks n, n' are e plus the fractional parts of n/2, n'/2. It holds iff three
 conditions hold. First, both parameters have gap 500(n+n')³. Second, the entries of l' − (n mod 2)
-are those of l − (n' mod 2) together with those of `centeredBlock e (n'−n)` = {2e + d−1, 2e + d−3, …,
-2e + 1−d} for d = n'−n (the block e + [d], doubled). Third, whenever l_c − (n' mod 2) = l'_r − (n
+are those of l − (n' mod 2) together with those of `centeredBlock e (n'−n)` = {2e + d−1, 2e + d−3,
+…, 2e + 1−d} for d = n'−n (the block e + [d], doubled). Third, whenever l_c − (n' mod 2) = l'_r − (n
 mod 2), s_c ≠ t_r exactly if this common entry is below 2e. -/
 theorem isBlockRule_iff_of_character_conj {e : ℤ} (hle : card n ≤ card n')
     (hγ : γ = e + ((card n : ℤ) + 1) / 2) (hγ' : γ' = e + ((card n' : ℤ) + 1) / 2) :

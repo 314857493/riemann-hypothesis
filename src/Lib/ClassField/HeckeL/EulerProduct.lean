@@ -162,6 +162,20 @@ private lemma norm_neg_mul_cpow_le_inv_of_norm_le_one (ha : ∀ v : FinPlace K, 
     (hs : 1 ≤ s) (v : FinPlace K) : ‖-(a v * v.q ^ (-s : ℂ))‖ ≤ (v.q : ℝ)⁻¹ := by
   simpa [Real.rpow_neg] using norm_neg_mul_cpow_le_rpow_of_norm_le_one ha hs v
 
+/-- For `‖a v‖ ≤ 1` and real `1 ≤ σ ≤ s`, the logarithm of the Euler factor `1 - a v * q ^ (-s)` has
+norm at most `2 * q ^ (-σ)`. -/
+lemma norm_log_one_add_neg_mul_cpow_le_of_norm_le_one (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1)
+    {σ : ℝ} (hσ : 1 ≤ σ) (hσs : σ ≤ s) (v : FinPlace K) :
+    ‖Complex.log (1 + -(a v * v.q ^ (-s : ℂ)))‖ ≤ 2 * v.q ^ (-σ) := by
+  set w : ℂ := -(a v * v.q ^ (-s : ℂ))
+  have h_inv : ‖w‖ ≤ (v.q : ℝ)⁻¹ := norm_neg_mul_cpow_le_inv_of_norm_le_one ha (hσ.trans hσs) v
+  have h_half : ‖w‖ ≤ 1 / 2 := by
+    rw [one_div]
+    exact h_inv.trans (inv_anti₀ two_pos (mod_cast v.one_lt_q))
+  exact (norm_log_one_add_half_le_self h_half).trans
+    (mul_le_mul (by norm_num) (norm_neg_mul_cpow_le_rpow_of_norm_le_one ha hσs v)
+      (norm_nonneg w) zero_le_two)
+
 /-- For `‖a v‖ ≤ 1` and real `s ≥ 1`, the logarithm of the Euler factor `1 - a v * q ^ (-s)`
 differs from `-(a v * q ^ (-s))` (if `q` is prime) or from `0` (if not) by at most `2 / p ^ 2`, with
 `p` the least prime factor of `q`. -/
@@ -170,20 +184,24 @@ lemma norm_log_one_add_neg_mul_cpow_sub_ite_le_of_norm_le_one (ha : ∀ v : FinP
     ‖Complex.log (1 + -(a v * v.q ^ (-s : ℂ))) -
         (if v.q.Prime then -(a v * v.q ^ (-s : ℂ)) else 0)‖ ≤ 2 / v.q.minFac ^ 2 := by
   set w : ℂ := -(a v * v.q ^ (-s : ℂ))
-  have h_inv : ‖w‖ ≤ (v.q : ℝ)⁻¹ := norm_neg_mul_cpow_le_inv_of_norm_le_one ha hs v
-  have h_half : ‖w‖ ≤ 2⁻¹ := h_inv.trans (inv_anti₀ two_pos (mod_cast v.one_lt_q))
   split_ifs with hq
   · -- `q` is its own least factor, and `‖log (1 + w) - w‖ ≤ ‖w‖ ^ 2 / (1 - ‖w‖) / 2 ≤ 1 / q ^ 2`.
+    have h_inv : ‖w‖ ≤ (v.q : ℝ)⁻¹ := norm_neg_mul_cpow_le_inv_of_norm_le_one ha hs v
+    have h_half : ‖w‖ ≤ 2⁻¹ := h_inv.trans (inv_anti₀ two_pos (mod_cast v.one_lt_q))
     grw [norm_log_one_add_sub_self_le (h_half.trans_lt (by norm_num)),
       ← sub_le_sub_left h_half, h_inv, hq.minFac_eq]
     ring_nf
     linarith [sq_nonneg (v.q : ℝ)⁻¹]
   · -- Nothing is subtracted, `‖log (1 + w)‖ ≤ 2 / q` and `minFac q ^ 2 ≤ q`.
-    have h_log : ‖log (1 + w)‖ ≤ 2 * ‖w‖ := by grind [norm_log_one_add_half_le_self, norm_nonneg]
     have h_sq : ((v.q.minFac : ℝ) ^ 2) ≤ v.q :=
       mod_cast Nat.minFac_sq_le_self (zero_lt_one.trans v.one_lt_q) hq
-    rw [sub_zero, div_eq_mul_inv]
-    grw [h_log, h_inv, inv_anti₀ (pow_pos (mod_cast v.q.minFac_pos) 2) h_sq]
+    rw [sub_zero]
+    calc
+      ‖log (1 + w)‖ ≤ 2 / v.q := by
+        simpa only [Real.rpow_neg_one, div_eq_mul_inv] using
+          norm_log_one_add_neg_mul_cpow_le_of_norm_le_one ha (le_refl 1) hs v
+      _ ≤ 2 / v.q.minFac ^ 2 := div_le_div_of_nonneg_left zero_le_two
+        (pow_pos (mod_cast v.q.minFac_pos) 2) h_sq
 
 /-- For `‖a v‖ ≤ 1` and real `s ≥ 1`, the Euler factor `1 - a v * q ^ (-s)` lies in the slit plane,
 where the logarithm is continuous. -/
@@ -191,17 +209,6 @@ lemma one_add_neg_mul_cpow_mem_slitPlane_of_norm_le_one (ha : ∀ v : FinPlace K
     (hs : 1 ≤ s) (v : FinPlace K) : 1 + -(a v * v.q ^ (-s : ℂ)) ∈ slitPlane :=
   mem_slitPlane_of_norm_lt_one ((norm_neg_mul_cpow_le_inv_of_norm_le_one ha hs v).trans_lt
     (inv_lt_one_of_one_lt₀ (mod_cast v.one_lt_q)))
-
-/-- For `‖a v‖ ≤ 1` and real `1 ≤ σ ≤ s`, the logarithm of the Euler factor `1 - a v * q ^ (-s)` has
-norm at most `2 * q ^ (-σ)`. -/
-lemma norm_log_one_add_neg_mul_cpow_le_of_norm_le_one (ha : ∀ v : FinPlace K, ‖a v‖ ≤ 1)
-    {σ : ℝ} (hσ : 1 ≤ σ) (hσs : σ ≤ s) (v : FinPlace K) :
-    ‖Complex.log (1 + -(a v * v.q ^ (-s : ℂ)))‖ ≤ 2 * v.q ^ (-σ) := by
-  set w : ℂ := -(a v * v.q ^ (-s : ℂ))
-  have h_inv : ‖w‖ ≤ (v.q : ℝ)⁻¹ := norm_neg_mul_cpow_le_inv_of_norm_le_one ha (hσ.trans hσs) v
-  have h_half : ‖w‖ ≤ 2⁻¹ := h_inv.trans (inv_anti₀ two_pos (mod_cast v.one_lt_q))
-  have h_log : ‖log (1 + w)‖ ≤ 2 * ‖w‖ := by grind [norm_log_one_add_half_le_self, norm_nonneg]
-  grw [h_log, norm_neg_mul_cpow_le_rpow_of_norm_le_one ha hσs v]
 
 /-- If `‖a v‖ ≤ 1` and `s > 1`, the series `∑ v, log (1 - a v * q ^ (-s))` converges, its sum is
 continuous at `s`, and `New.eulerProd a s` is the exponential of minus this sum. -/
@@ -380,6 +387,45 @@ lemma eulerProd_ne_zero_and_abs_log_norm_le (ha : ∀ v : FinPlace K, ‖a v‖ 
     _ ≤ ‖z‖ := abs_re_le_norm z
     _ ≤ 2 * finrank ℚ K * 2 ^ (2 - σ) := h_sum
 
+open scoped Classical in
+/-- For a number field `K`, a summable function `t` on the ideals of `𝓞 K` with
+`t (v * I) = t v * t I` for every nonzero prime `v` and ideal `I`, and a finite set `T` of nonzero
+primes of `𝓞 K`, summing `t I` over the ideals not divisible by any prime in `T` gives
+`(∑' I, t I) * ∏ v ∈ T, (1 - t v)`. -/
+private lemma hasSum_sieved_ideal {t : Ideal (𝓞 K) → ℂ} (h_summable : Summable t)
+    (h_t_mul : ∀ (v : FinPlace K) (I : Ideal (𝓞 K)), t (v.asIdeal * I) = t v.asIdeal * t I)
+    (T : Finset (FinPlace K)) :
+    HasSum (fun I : Ideal (𝓞 K) ↦ if ∀ v ∈ T, ¬v.asIdeal ∣ I then t I else 0)
+      ((∑' I, t I) * ∏ v ∈ T, (1 - t v.asIdeal)) := by
+  let sieved (T : Finset (FinPlace K)) (I : Ideal (𝓞 K)) : ℂ :=
+    if ∀ v ∈ T, ¬v.asIdeal ∣ I then t I else 0
+  change HasSum (sieved T) ((∑' I, t I) * ∏ v ∈ T, (1 - t v.asIdeal))
+  induction T using Finset.cons_induction with
+  | empty => simpa [sieved] using h_summable.hasSum
+  | cons v T hv ih =>
+    -- The terms removed at `v` are those of the ideals `v * I`: they are `t v` times the old
+    -- terms at `I`.
+    let removed (I : Ideal (𝓞 K)) : ℂ := sieved T I - sieved (cons v T hv) I
+    have h_mul (I : Ideal (𝓞 K)) : removed (v.asIdeal * I) = t v.asIdeal * sieved T I := by
+      -- `t` is multiplicative; `v ∣ v * I`, and a prime `w ∈ T` (so `w ≠ v`) divides `v * I`
+      -- if and only if it divides `I`.
+      have h_cons_zero : sieved (cons v T hv) (v.asIdeal * I) = 0 :=
+        ite_eq_right fun h ↦ h v (mem_cons_self v T) (dvd_mul_right v.asIdeal I)
+      have h_iff : (∀ w ∈ T, ¬w.asIdeal ∣ v.asIdeal * I) ↔ ∀ w ∈ T, ¬w.asIdeal ∣ I := by
+        refine forall₂_congr fun w hw ↦ ?_
+        simp [(prime w).dvd_mul, prime_dvd_prime_iff_eq (prime w) (prime v),
+          asIdeal_injective.ne (ne_of_mem_of_not_mem hw hv)]
+      simp only [removed, h_cons_zero, sub_zero]
+      simp only [sieved, h_iff, h_t_mul v I, mul_ite, mul_zero]
+    have h_off : ∀ I ∉ Set.range fun J : Ideal (𝓞 K) ↦ v.asIdeal * J, removed I = 0 := by
+      grind [dvd_def]
+    have h_removed :
+        HasSum removed (t v.asIdeal * ((∑' I, t I) * ∏ w ∈ T, (1 - t w.asIdeal))) :=
+      ((mul_right_injective₀ v.ne_bot).hasSum_iff h_off).mp
+        ((ih.mul_left (t v.asIdeal)).congr_fun h_mul)
+    rw [prod_cons, mul_left_comm, one_sub_mul]
+    exact (ih.sub h_removed).congr_fun fun I ↦ (sub_sub_self _ _).symm
+
 /-- Euler product: for `χ` multiplicative on the ideals of `𝓞 K` with `‖χ I‖ ≤ 1` and real `s > 1`,
 the series `∑ I, χ I * N(I) ^ (-s)` converges to the Euler product with coefficients `χ v`. -/
 lemma hasSum_eulerProd (χ : Ideal (𝓞 K) →* ℂ) (hχ : ∀ I : Ideal (𝓞 K), ‖χ I‖ ≤ 1) (hs : 1 < s) :
@@ -396,36 +442,12 @@ lemma hasSum_eulerProd (χ : Ideal (𝓞 K) →* ℂ) (hχ : ∀ I : Ideal (𝓞
     grw [norm_mul_le, hχ, norm_cpow_le]
     simp
   have h_summable : Summable t := (summable_absNorm_rpow hs).of_norm_bounded h_norm_le
+  have h_t_mul (v : FinPlace K) (I : Ideal (𝓞 K)) : t (v.asIdeal * I) = t v.asIdeal * t I := by
+    simp only [t, map_mul, Nat.cast_mul, natCast_mul_cpow]
+    ring
   have h_sieve (T : Finset (FinPlace K)) :
-      HasSum (sieved T) ((∑' I, t I) * ∏ v ∈ T, (1 - t v.asIdeal)) := by
-    induction T using Finset.cons_induction with
-    | empty => simpa [sieved] using h_summable.hasSum
-    | cons v T hv ih =>
-      -- The terms removed at `v` are those of the ideals `v * I`: they are `t v` times the old
-      -- terms at `I`.
-      let removed (I : Ideal (𝓞 K)) : ℂ := sieved T I - sieved (cons v T hv) I
-      have h_mul (I : Ideal (𝓞 K)) : removed (v.asIdeal * I) = t v.asIdeal * sieved T I := by
-        -- `t` is multiplicative; `v ∣ v * I`, and a prime `w ∈ T` (so `w ≠ v`) divides `v * I`
-        -- if and only if it divides `I`.
-        have h_t_mul : t (v.asIdeal * I) = t v.asIdeal * t I := by
-          simp only [t, map_mul, Nat.cast_mul, natCast_mul_cpow]
-          ring
-        have h_cons_zero : sieved (cons v T hv) (v.asIdeal * I) = 0 :=
-          ite_eq_right fun h ↦ h v (mem_cons_self v T) (dvd_mul_right v.asIdeal I)
-        have h_iff : (∀ w ∈ T, ¬w.asIdeal ∣ v.asIdeal * I) ↔ ∀ w ∈ T, ¬w.asIdeal ∣ I := by
-          refine forall₂_congr fun w hw ↦ ?_
-          simp [(prime w).dvd_mul, prime_dvd_prime_iff_eq (prime w) (prime v),
-            asIdeal_injective.ne (ne_of_mem_of_not_mem hw hv)]
-        simp only [removed, h_cons_zero, sub_zero]
-        simp only [sieved, h_iff, h_t_mul, mul_ite, mul_zero]
-      have h_off : ∀ I ∉ Set.range fun J : Ideal (𝓞 K) ↦ v.asIdeal * J, removed I = 0 := by
-        grind [dvd_def]
-      have h_removed :
-          HasSum removed (t v.asIdeal * ((∑' I, t I) * ∏ w ∈ T, (1 - t w.asIdeal))) :=
-        ((mul_right_injective₀ v.ne_bot).hasSum_iff h_off).mp
-          ((ih.mul_left (t v.asIdeal)).congr_fun h_mul)
-      rw [prod_cons, mul_left_comm, one_sub_mul]
-      exact (ih.sub h_removed).congr_fun fun I ↦ (sub_sub_self _ _).symm
+      HasSum (sieved T) ((∑' I, t I) * ∏ v ∈ T, (1 - t v.asIdeal)) :=
+    hasSum_sieved_ideal h_summable h_t_mul T
   -- Termwise limit: a proper ideal lies in some prime, and is removed once `T` contains it.
   have h_term (I : Ideal (𝓞 K)) :
       Tendsto (fun T ↦ sieved T I) atTop (𝓝 (if I = ⊤ then 1 else 0)) := by

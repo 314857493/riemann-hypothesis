@@ -43,6 +43,8 @@ Known; see `Lib.GaloisRep.Hilbert90.TameActions` for sources.
 
 @[expose] public section
 
+open IsDedekindDomain (FiniteAdeleRing)
+
 /-!
 ## Hilbert 90 for unitary groups over profinite rings
 -/
@@ -325,7 +327,8 @@ lemma unitary_hilbert90_at_level (hO : IsProfiniteRing O) {m c : O}
   have h_lev : k.valᴴ * k.val - 1 = m • (W + Wᴴ * k.val) := by
     simp [hk, hm_star, mul_add, add_mul, smul_add, smul_smul, add_left_comm, add_assoc,
       sub_eq_iff_eq_add']
-  refine ⟨of isUnit_one (k.val * g) (by simpa [conjTranspose_mul, Matrix.mul_assoc] using hg_frame),
+  refine ⟨U.of isUnit_one (k.val * g)
+      (by simpa [conjTranspose_mul, Matrix.mul_assoc] using hg_frame),
     W + k.val * V * (W + Wᴴ * k.val), ?_, ?_⟩
   · -- on matrices, `s * τ (k g) = (s * τ k) * τ g = k * g`
     simp [Units.ext_iff, U.map, ← mul_assoc, hk_cob, hg_fix, Subtype.ext_iff]
@@ -356,15 +359,8 @@ variable {K L : Type*} [Field K] [Field L] [NumberField L] [Algebra K L] {σ : G
 
 /-- The `i`-th iterate of the action of `σ` on finite adeles is the action of `σ ^ i`. -/
 lemma adeleMap_gal_pow (i : ℕ) :
-    adeleMap (σ : L →+* L) ^ i = adeleMap (↑(σ ^ i) : L →+* L) := by
-  induction i with
-  | zero =>
-    ext1 x
-    simp [aut_one]
-  | succ i ih =>
-    ext1 x
-    rw [pow_succ, RingHom.coe_mul, Function.comp_apply, ih, adeleMap_adeleMap, pow_succ]
-    rfl
+    adeleMap (σ : L →+* L) ^ i = adeleMap (↑(σ ^ i) : L →+* L) :=
+  (map_pow galAdeleHom σ i).symm
 
 /-- Let `a` and `b` be finite adeles of `L` that solve `u * σ x = x`, where `σ` acts through
 `New.adeleMap`. Then some solution `c` divides both: at each place take whichever of `a`, `b` has
@@ -381,8 +377,8 @@ lemma exists_dvd_dvd_mul_adeleMap_eq {a b : 𝔸f L} (ha : u * adeleMap (σ : L 
   have ha_le (w : FinPlace L) : v (a w) ≤ v (c w) := by grind
   have hb_le (w : FinPlace L) : v (b w) ≤ v (c w) := by simp [c_apply, apply_ite]
   refine ⟨c, dvd_of_le ha_le, dvd_of_le hb_le, DFunLike.ext _ _ fun w ↦ ?_⟩
-  have haw : u w * adeleMap (σ : L →+* L) a w = a w := by rw [← finAdele_mul_apply, ha]
-  have hbw : u w * adeleMap (σ : L →+* L) b w = b w := by rw [← finAdele_mul_apply, hb]
+  have haw : u w * adeleMap (σ : L →+* L) a w = a w := by rw [← FiniteAdeleRing.mul_apply, ha]
+  have hbw : u w * adeleMap (σ : L →+* L) b w = b w := by rw [← FiniteAdeleRing.mul_apply, hb]
   change u w * adeleMap (σ : L →+* L) c w = c w
   by_cases hw : u w = 0
   · -- both `a` and `b`, hence `c`, vanish at a zero of `u`

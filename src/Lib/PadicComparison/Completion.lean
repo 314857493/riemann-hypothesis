@@ -92,6 +92,7 @@ lemma IsDerivedComplete.exists_apply_eq_of_approx (hX : IsDerivedComplete π X)
   mem_range_of_approx (s := ⟨hE.surjective⟩) (i := ⟨hX.injective⟩) f (fun e ↦ map_smul f π e) g
     h_approx x
 
+/-- Products of derived complete modules over an index type are derived complete. -/
 lemma IsDerivedComplete.pi {ι : Type*} (h : IsDerivedComplete π X) :
     IsDerivedComplete π (ι → X) :=
   -- `shiftDiff` acts on sequences in `ι → X` coordinate by coordinate
@@ -119,6 +120,7 @@ lemma IsDerivedComplete.of_retract (hE : IsDerivedComplete π E) (m : ℕ) (a : 
         funext_iff]
     exact ⟨sol y u, by rw [h_comm, hu, sol_shiftDiff]⟩
 
+/-- Linear isomorphisms preserve derived completeness across modules. -/
 lemma IsDerivedComplete.congr (e : E ≃ₗ[W] X) (hE : IsDerivedComplete π E) :
     IsDerivedComplete π X :=
   hE.of_retract 0 e e.symm (by simp)
@@ -128,6 +130,33 @@ may depend on the partial sum before it. -/
 private def partialSums (π : W) (y : ℕ → X → X) : ℕ → X
   | 0 => 0
   | j + 1 => partialSums π y j + π ^ j • y j (partialSums π y j)
+
+/-- Let `W` be a discrete valuation ring with uniformiser `π`, let `X` be a derived `π`-complete
+`W`-module, and let `M` be a `W`-submodule of `X` whose quotient `X / M` is torsion (every element
+of `X` has a nonzero `W`-multiple in `M`). Then there exist `m : ℕ` and `r : X` such that every
+`y : X` admits `z : X` with `π ^ m • (r + π ^ m • (y + π • z)) ∈ M`. -/
+private lemma IsDerivedComplete.exists_pow_smul_add_mem [IsDomain W] [IsDiscreteValuationRing W]
+    (hπ : Irreducible π) (hX : IsDerivedComplete π X) (M : Submodule W X)
+    (hM : ∀ x : X, ∃ b : W, b ≠ 0 ∧ b • x ∈ M) :
+    ∃ (m : ℕ) (r : X), ∀ y : X, ∃ z : X, π ^ m • (r + π ^ m • (y + π • z)) ∈ M := by
+  -- A Baire-type argument. Otherwise choose a bad `y j` for the partial sum `t j` in turn and sum
+  -- the series `u 0 = ∑ π ^ j • y j`. Since `X / M` is torsion, some `π ^ n • u 0` is in `M`, and
+  -- `u 0 = t n + π ^ n • (y n + π • u (n + 1))` contradicts the choice of `y n`.
+  by_contra! bad
+  choose y hy using bad
+  let t : ℕ → X := partialSums π y
+  obtain ⟨u, hu⟩ : ∃ u : ℕ → X, shiftDiff X π u = fun j ↦ y j (t j) := hX.surjective _
+  have u_succ (j : ℕ) : y j (t j) + π • u (j + 1) = u j := by simp [← congrFun hu, shiftDiff]
+  have partial_sum (j : ℕ) : t j + π ^ j • u j = u 0 := by
+    induction j with
+    | zero => simp [t, partialSums]
+    | succ j ih => simp [← ih, ← u_succ j, t, partialSums, pow_succ, mul_smul, add_assoc]
+  obtain ⟨b, hb_ne, hb⟩ : ∃ b : W, b ≠ 0 ∧ b • u 0 ∈ M := hM (u 0)
+  obtain ⟨n, c, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hb_ne hπ
+  -- `π ^ n • u 0` is in `M`, and `u 0 = t n + π ^ n • (y n (t n) + π • u (n + 1))`
+  have h_mem : π ^ n • (t n + π ^ n • (y n (t n) + π • u (n + 1))) ∈ M := by
+    simpa [u_succ, partial_sum, mul_smul] using hb
+  exact hy n (t n) (u (n + 1)) h_mem
 
 /-- Let `W` be a discrete valuation ring with uniformiser `π` and `S` a `W`-algebra. Assume that
 `W`, `S` and the `W`-module `X` are derived π-complete and that `X` has finite rank. Then
@@ -146,38 +175,17 @@ lemma IsDerivedComplete.baseChange [IsDomain W] [IsDiscreteValuationRing W] (hπ
   obtain ⟨(fintype_s : Fintype s)⟩ :=
     Cardinal.lt_aleph0_iff_fintype.mp (hs.cardinal_le_rank.trans_lt h_rank)
   let τ : (s → W) →ₗ[W] X := Fintype.linearCombination W Subtype.val
-  -- A Baire-type argument. Otherwise choose a bad `y j` for the partial sum `t j` in turn and sum
-  -- the series `u 0 = ∑ π ^ j • y j`. By maximality some `π ^ n • u 0` is in the range of `τ`, and
-  -- `u 0 = t n + π ^ n • (y n + π • u (n + 1))` contradicts the choice of `y n`.
+  -- By maximality of `s`, the quotient `X / τ.range` is torsion, so a Baire-type argument applies.
   obtain ⟨m, r, h_bound⟩ : ∃ (m : ℕ) (r : X), ∀ y : X, ∃ z : X,
       π ^ m • (r + π ^ m • (y + π • z)) ∈ τ.range := by
-    by_contra! bad
-    have h_bad : ∀ (m : ℕ) (r : X), ∃ y : X, ∀ z : X,
-        π ^ m • (r + π ^ m • (y + π • z)) ∉ τ.range := bad
-    choose y hy using h_bad
-    let t : ℕ → X := partialSums π y
-    obtain ⟨u, hu⟩ : ∃ u : ℕ → X, shiftDiff X π u = fun j ↦ y j (t j) := hX.surjective _
-    have u_succ (j : ℕ) : y j (t j) + π • u (j + 1) = u j := by simp [← congrFun hu, shiftDiff]
-    have partial_sum (j : ℕ) : t j + π ^ j • u j = u 0 := by
-      induction j with
-      | zero => simp [t, partialSums]
-      | succ j ih => simp [← ih, ← u_succ j, t, partialSums, pow_succ, mul_smul, add_assoc]
-    obtain ⟨b, hb_ne, hb⟩ : ∃ b : W, b ≠ 0 ∧ b • u 0 ∈ Submodule.span W (id '' s) := by
-      by_cases hu_mem : u 0 ∈ s
-      · exact ⟨1, one_ne_zero, Submodule.smul_mem _ 1 (Submodule.subset_span ⟨u 0, hu_mem, rfl⟩)⟩
-      · exact hs_max (u 0) hu_mem
-    obtain ⟨n, c, rfl⟩ : ∃ (n : ℕ) (c : Wˣ), b = c * π ^ n :=
-      IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hb_ne hπ
-    -- `π ^ n • u 0` is in the range of `τ`, and `u 0 = t n + π ^ n • (y n (t n) + π • u (n + 1))`
-    have h_mem : π ^ n • (t n + π ^ n • (y n (t n) + π • u (n + 1))) ∈ τ.range := by
-      simpa [u_succ, partial_sum, τ, mul_smul] using hb
-    exact hy n (t n) (u (n + 1)) h_mem
+    refine hX.exists_pow_smul_add_mem hπ τ.range fun x ↦ ?_
+    by_cases hx : x ∈ s
+    · exact ⟨1, one_ne_zero, by simpa [τ] using Submodule.subset_span (Set.mem_image_of_mem id hx)⟩
+    · simpa [τ] using hs_max x hx
   -- Subtracting the claim for `0` from that for `y` gives
   -- `π ^ (2 * m) • X ⊆ range τ + π • π ^ (2 * m) • X`; approximate.
   have step (y : X) : ∃ (u : s → W) (z : X), π ^ (m + m) • y = τ u + π • π ^ (m + m) • z := by
-    have h_bound' : ∀ y : X, ∃ (z : X) (u : s → W), τ u = π ^ m • (r + π ^ m • (y + π • z)) :=
-      h_bound
-    choose z u hu using h_bound'
+    choose z u hu using h_bound
     exact ⟨u y - u 0, z 0 - z y,
       by linear_combination (norm := module) hu 0 - hu y - τ.map_sub (u y) (u 0)⟩
   have mem_range (y : X) : (π ^ (m + m) • 1 : X →ₗ[W] X) y ∈ τ.range :=
@@ -341,6 +349,7 @@ lemma IsCompleteTorsionFree.isDerivedComplete [ThePrime p] (hB : IsCompleteTorsi
     IsDerivedComplete (p : S) B :=
   .of_isAdicComplete (isAdicComplete_over_base hB.complete)
 
+/-- The prime `p` acts regularly by scalar multiplication on complete torsion-free algebras. -/
 lemma IsCompleteTorsionFree.isSMulRegular_natCast [ThePrime p] (hB : IsCompleteTorsionFree B) :
     IsSMulRegular B (p : S) :=
   fun _ _ hxy ↦ hB.regular (mod_cast hxy)
@@ -358,7 +367,7 @@ lemma IsCompletionBijective.of_dvd_sub_of_pow_dvd {B' : Type*} [CommRing B'] [Al
     (h_dvd : ∀ (n : ℕ) (x : B), (p : B') ^ n ∣ κ x → (p : B) ^ n ∣ x) :
     IsCompletionBijective p κ.toLinearMap := by
   -- modulo each `p ^ n`, `κ` is injective
-  have h_inj (n : ℕ) : Injective (κ.toLinearMap.reduceModIdeal (span {(p : S)} ^ n)) := by
+  have h_inj (n : ℕ) : Function.Injective (κ.toLinearMap.reduceModIdeal (span {(p : S)} ^ n)) := by
     refine (injective_iff_map_eq_zero _).mpr ?_
     rintro ⟨b⟩
     simpa [quot_mk_eq_mk, span_singleton_pow, mem_span_singleton, Ideal.map_span] using h_dvd n b
@@ -381,7 +390,7 @@ private lemma exists_dvd_sub_algebraMap (y : PrincipalCompletion B p) :
 `p`-adic completions. -/
 lemma isCompletionBijective_completion :
     IsCompletionBijective p (toAlgHom S B (PrincipalCompletion B p)).toLinearMap :=
-  .of_dvd_sub_of_pow_dvd _ (fun y ↦ exists_dvd_sub_algebraMap y) fun _ _ ↦ pow_dvd_iff.mp
+  .of_dvd_sub_of_pow_dvd _ exists_dvd_sub_algebraMap fun _ _ ↦ pow_dvd_iff.mp
 
 /-- If `j : X → E` is bijective on the `p`-adic completions, every linear map from `X` to a
 `p`-adically complete module extends uniquely along `j`. -/
@@ -408,9 +417,7 @@ lemma IsReductionMod.comp_algebraMap {q : PrincipalCompletion B p →+ X}
   obtain ⟨h_surj, h_exact⟩ : Surjective q ∧ Exact (fun x ↦ p • x) q := h_red
   refine ⟨h_surj.forall.mpr fun y ↦ ?_, fun x ↦ ?_⟩
   · -- `y` is an element of `B` plus a multiple of `p`, which `q` kills
-    obtain ⟨x, z, hz⟩ : ∃ (x : B) (z : PrincipalCompletion B p),
-        y - algebraMap B (PrincipalCompletion B p) x = p * z :=
-      exists_dvd_sub_algebraMap y
+    obtain ⟨x, z, hz⟩ := exists_dvd_sub_algebraMap y
     have hq : q (p * z) = 0 := (h_exact _).mpr ⟨z, nsmul_eq_mul p z⟩
     exact ⟨x, by simp [eq_add_of_sub_eq hz, hq]⟩
   · -- `p` divides `x` in the completion exactly when it does in `B`
