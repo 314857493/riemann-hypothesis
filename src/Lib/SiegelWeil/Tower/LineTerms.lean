@@ -1,7 +1,7 @@
 module
 
 public import Lib.Weil.MixedModel.AdaptedSplitting
-import Lib.ClassField.HeckeCharacter.SplitTameCharacters
+import Lib.ClassField.HeckeCharacter.SplittingCharacters
 public import Lib.Weil.DualPair.WeilAction -- shake: keep (needed public by an exposed definition)
 
 /-!
@@ -107,8 +107,7 @@ omit [WeilData E]
 is `g`. -/
 lemma iCoord_levi_iAdelic (m : GL Unit (𝔸 E)) (g : G E s) :
     A.iCoord * ((A.levi (m, g)).adeleMatrix * A.iAdelic) = g.adeleMatrix := by
-  simp [Splitting.levi, Matrix.mul_assoc, G.adeleMatrix_ofMatrix, Matrix.add_mul, coord_mul_frame,
-    coord_mul_frame_mul]
+  simp [levi_mul_iAdelic, coord_mul_frame_mul]
 
 private lemma lineLevi_inv (c : (𝔸 E)ˣ) (h : G E t) :
     (lineLevi X (c, h))⁻¹ = X.levi (GeneralLinearGroup.scalar Unit c, h⁻¹) := by
@@ -123,11 +122,8 @@ lemma lineLevi_inv_mul_kAdelic_mul_levi (u c : (𝔸 E)ˣ) (g : G E s) (h : G E 
         (X.kAdelic * (A.kCoord * (A.levi (GeneralLinearGroup.scalar Unit u, g)).adeleMatrix)) =
       (↑(c * u) : 𝔸 E) • (X.kAdelic * A.kCoord) := by
   rw [lineLevi_inv, ← Matrix.mul_assoc, X.actsOnFrame_levi _ _]
-  simp only [GeneralLinearGroup.coe_scalar, scalar_apply, Splitting.levi, Matrix.mul_assoc,
-    coe_units_inv, inv_subsingleton, diagonal_conjTranspose, MonoidHom.mk'_apply,
-    ← smul_eq_diagonal_mul, Matrix.mul_smul, diagonal_apply_eq, Ring.inverse_invertible,
-    invOf_units, G.adeleMatrix_ofMatrix, Matrix.mul_add, coord_mul_frame_mul, add_zero, smul_smul,
-    mul_comm, Units.val_mul]
+  simp [A.adeleMatrix_levi, Matrix.mul_add, ← Matrix.mul_assoc A.kCoord, ← smul_eq_diagonal_mul,
+    Matrix.mul_assoc, smul_smul, mul_comm]
 
 /-- The Levi element of `A` acting by the scalar `u` on its line, on the right, and the inverse of
 `lineLevi X (c, h)`, on the left, scale the rank-one map `X.lAdelic * A.lCoord` by the conjugate of
@@ -138,12 +134,68 @@ lemma lineLevi_inv_mul_lAdelic_mul_levi (u c : (𝔸 E)ˣ) (g : G E s) (h : G E 
       star (↑(c * u)⁻¹ : 𝔸 E) • (X.lAdelic * A.lCoord) := by
   rw [lineLevi_inv, ← Matrix.mul_assoc, X.levi_mul_lAdelic _ _,
     A.lCoord_mul_adeleMatrix (A.actsOnFrame_levi _ _)]
-  simp only [coe_units_inv, GeneralLinearGroup.coe_scalar, scalar_apply, inv_subsingleton,
-    diagonal_apply_eq, Ring.inverse_invertible, invOf_units, diagonal_conjTranspose, Pi.star_def,
-    ← smul_eq_diagonal_mul, Matrix.mul_smul, Matrix.mul_assoc, smul_smul, mul_comm,
-    _root_.mul_inv_rev, Units.val_mul, star_mul']
+  simp [Pi.star_def, ← smul_eq_diagonal_mul, Matrix.mul_assoc, smul_smul, mul_comm]
 
 end
+
+section ZeroTermLevi
+
+variable {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ) (b b' : AutChar E)
+
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, elements `k ∈ G(T)`, an idele
+`c`, `h ∈ G(V)` and a Schwartz function `φ` on `Hom(T, V')`, taking the zero term along the line of
+`X` intertwines `pairWeil` at `(k, lineLevi X (c, h))` with characters `(b, b' * upsilonU1)` with
+`pairWeil` at `(k, h)` with characters `(b, b')`, scaled by
+`(b.spaceChar (card m) c)⁻¹ * (√|c| ^ card m)⁻¹`. -/
+private lemma homTarget_zeroTerm_pairWeil_lineLevi (k : G E σ) (c : (𝔸 E)ˣ) (h : G E t)
+    (φ : 𝒮 (T.hom V')) :
+    (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
+      (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
+        pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) := by
+  simpa [lineLevi] using X.homTarget_zeroTerm_pairWeil T b b' _ h _
+    (X.actsOnFrame_levi (.scalar _ c⁻¹) h) (iCoord_levi_iAdelic X _ h) k φ
+
+/-- For a partner space `T` of rank `card m`, characters `b`, `b'`, an idele `u`, elements
+`g ∈ G(W)`, `k ∈ G(T)` and a Schwartz function `φ` on `Hom(W', T)`, taking the zero term along the
+line of `A` intertwines `pairWeil` at `(A.levi (scalar u, g), k)` with characters
+`(b * upsilonU1, b')` with `pairWeil` at `(g, k)` with characters `(b, b')`, scaled by
+`(b'.spaceChar (card m) u)⁻¹ * √|u| ^ card m`. -/
+private lemma homSource_zeroTerm_pairWeil_levi (u : (𝔸 E)ˣ) (g : G E s) (k : G E σ)
+    (φ : 𝒮 (W'.hom T)) :
+    (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
+      (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
+        pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) := by
+  simpa using A.homSource_zeroTerm_pairWeil T b b' _ g _
+    (A.actsOnFrame_levi (.scalar _ u) g) (iCoord_levi_iAdelic A _ g) k φ
+
+end ZeroTermLevi
+
+/-- Combining the Levi equivariance scalars from the source and target zero terms in
+`lineTerm_pairWeil_levi`: adding a hyperbolic plane leaves `spaceChar` unchanged
+(`spaceChar_add_two_mul`), and when `u = 1` or `d = m` the powers of the character and of the
+idele norm combine into a single factor in `u` and `x = c * u`. -/
+private lemma lineTerm_pairWeil_levi_scalars {d m : ℕ} {u : (𝔸 E)ˣ} (hu : u = 1 ∨ d = m)
+    (a : AutChar E) (c : (𝔸 E)ˣ) :
+    let x : (𝔸 E)ˣ := c * u
+    (((a * upsilonU1).spaceChar (d + 2)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ (d + 2) *
+      (((a.spaceChar m).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ m : ℂ)⁻¹) =
+    √(ideleAbs u) ^ (2 * d + 2) / ((a.spaceChar m).val x * √(ideleAbs x) ^ m) ∧
+    (((a * upsilonU1).spaceChar (m + 2)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ (m + 2) : ℂ)⁻¹ *
+      (((a.spaceChar d).val u : ℂ)⁻¹ * √(ideleAbs u) ^ d) =
+    √(ideleAbs u) ^ (2 * d + 2) / ((a.spaceChar m).val x * √(ideleAbs x) ^ (m + 2)) := by
+  intro x
+  have h_abs (y : (𝔸 E)ˣ) : (√(ideleAbs y) : ℂ) ≠ 0 :=
+    Complex.ofReal_ne_zero.mpr
+      ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
+  have h_char (k : ℕ) : (a * upsilonU1).spaceChar (k + 2) = a.spaceChar k := by
+    simpa using a.spaceChar_add_two_mul (k := k) (l := 1)
+  obtain rfl | rfl := hu
+  · simp only [x, h_char, mul_one, map_one, Circle.coe_one, Real.sqrt_one, Complex.ofReal_one,
+      pow_add, inv_one, one_pow, one_mul, one_div]
+    exact ⟨by ring, by field_simp [Circle.coe_ne_zero, h_abs]⟩
+  · simp only [x, h_char, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
+      Complex.ofReal_mul, pow_add, pow_mul', mul_pow]
+    exact ⟨by field_simp [Circle.coe_ne_zero, h_abs], by field_simp [Circle.coe_ne_zero, h_abs]⟩
 
 /-- Equivariance of `lineTerm` under Levi elements. `lineTerm A X β ξ` is the term at the adele `ξ`
 from data on `Hom(W', V')` to data on `Hom(W, V)`, in one of two models chosen by `β`. Let the idele
@@ -169,54 +221,28 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
       (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (T.hom V')) :
       (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
         (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
-          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) := by
-    simpa [lineLevi] using X.homTarget_zeroTerm_pairWeil T b b' _ h _
-      (X.actsOnFrame_levi (.scalar _ c⁻¹) h) (iCoord_levi_iAdelic X _ h) k φ
+          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) :=
+    homTarget_zeroTerm_pairWeil_lineLevi X T b b' k c h φ
   have h_source {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ)
       (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (W'.hom T)) :
       (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
         (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
-          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) := by
-    simpa using A.homSource_zeroTerm_pairWeil T b b' _ g _
-      (A.actsOnFrame_levi (.scalar _ u) g) (iCoord_levi_iAdelic A _ g) k φ
-  -- The scalars given by the two laws agree with the stated one: if `u = 1` or the ranks are equal,
-  -- the powers of the splitting character and of the norm at `u` match, by field arithmetic.
-  obtain ⟨h_scalar_k, h_scalar_l⟩ :
-      (((a * upsilonU1).spaceChar (card r')).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card r' *
-        (((a.spaceChar (card n)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card n : ℂ)⁻¹) =
-      √(ideleAbs u) ^ (2 * card r + 2) / ((a.spaceChar (card n)).val x * √(ideleAbs x) ^ card n) ∧
-      (((a * upsilonU1).spaceChar (card n')).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card n' : ℂ)⁻¹ *
-        (((a.spaceChar (card r)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card r) =
-      √(ideleAbs u) ^ (2 * card r + 2) /
-        ((a.spaceChar (card n)).val x * √(ideleAbs x) ^ (card n + 2)) := by
-    have h_abs (y : (𝔸 E)ˣ) : (√(ideleAbs y) : ℂ) ≠ 0 :=
-      Complex.ofReal_ne_zero.mpr
-        ((Real.sqrt_ne_zero ideleAbs_nonneg_and_ne_zero.1).mpr ideleAbs_nonneg_and_ne_zero.2)
-    obtain hu | hu := hu
-    · simp only [AutChar.spaceChar, map_mul, baseChange_upsilonU1, X.card_eq, card_unique, mul_one,
-        pow_add, inv_pow, Subgroup.coe_mul, SubmonoidClass.coe_pow, InvMemClass.coe_inv, hu,
-        ContinuousMonoidHom.mul_apply, map_one, ContinuousMonoidHom.pow_apply, one_pow,
-        circleChar_inv_apply, inv_one, Circle.coe_one, Real.sqrt_one, Complex.ofReal_one,
-        Circle.coe_mul, Circle.coe_inv, Circle.coe_pow, _root_.mul_inv_rev, inv_inv, one_mul,
-        one_div, A.card_eq, x]
-      exact ⟨by ring, by field_simp [Circle.coe_ne_zero, h_abs]⟩
-    · simp only [AutChar.spaceChar, map_mul, baseChange_upsilonU1, X.card_eq, hu, card_unique,
-        mul_one, pow_add, inv_pow, Subgroup.coe_mul, SubmonoidClass.coe_pow, InvMemClass.coe_inv,
-        ContinuousMonoidHom.mul_apply, ContinuousMonoidHom.pow_apply, circleChar_inv_apply,
-        Circle.coe_mul, Circle.coe_pow, Circle.coe_inv, _root_.mul_inv_rev, inv_inv, pow_mul',
-        mul_pow, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, A.card_eq, x]
-      exact ⟨by field_simp [Circle.coe_ne_zero, h_abs], by field_simp [Circle.coe_ne_zero, h_abs]⟩
+          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
+    homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
+  obtain ⟨h_scalar_k, h_scalar_l⟩ := lineTerm_pairWeil_levi_scalars hu a c
+  have hr' : card r' = card r + 2 := by simpa using X.card_eq
+  have hn' : card n' = card n + 2 := by simpa using A.card_eq
   -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two laws.
   cases β
   · simp only [lineTerm, Bool.false_eq_true, ↓reduceIte, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
     lineLevi_inv_mul_lAdelic_mul_levi, _root_.mul_inv_rev, Units.val_mul, star_mul', smul_smul,
-    h_target, map_smul, h_source, h_scalar_l, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero,
-    Real.sqrt_mul, Complex.ofReal_mul, x]
+    h_target, map_smul, h_source, hn', h_scalar_l, map_mul, Circle.coe_mul,
+    ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, x]
   · simp only [lineTerm, ↓reduceIte, homSlice, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
     lineLevi_inv_mul_kAdelic_mul_levi, Units.val_mul, smul_smul, h_source, map_smul, h_target,
-    h_scalar_k, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
+    hr', h_scalar_k, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
     Complex.ofReal_mul, add_zero, x]
 
 /-- The index set of the isotropic frames that split `W'.hom V'` over `W.hom V`. The right summand
@@ -335,9 +361,9 @@ lemma lineTerm_eq_slice (β : Bool) (a : 𝔸 E) :
   have h_point (v : Unit × Unit → 𝔸 E) :
       ((lineTermSplitting A X β).lAdelic * (lineTermBasis W V)⁻¹.valᴴ) *ᵥ (0 ⊕ᵥ v) =
         ((planeSplitting A X).iAdelic * (planeModel W V β).lAdelic) *ᵥ v := by
-    simp [lineTermSplitting, lineTermBasis, Splitting.comp, lAdelic, iAdelic, ← map_inv,
-      ratMap_mul_toAdele, fromCols_map, fromBlocks_conjTranspose, fromCols_mul_fromBlocks,
-      Matrix.mul_assoc, -coe_units_inv]
+    rw [lineTermSplitting, comp_lAdelic]
+    simp [lineTermBasis, ← map_inv, fromBlocks_conjTranspose, fromCols_mul_fromBlocks,
+      -coe_units_inv]
   ext1 f
   simp [lineTerm_eq_comp_zeroTerm, slice, ← h_point, lineTermSplitting, ← zeroTerm_rho_iAdelic,
     ← zeroTerm_comp, -coe_units_inv]
@@ -363,18 +389,20 @@ lemma frameAt_lineTermSplitting (β : Bool) :
       mul_inv_cancel_left_of_invertible, planeModel, removePlanes, Splitting.symm, cond_eq_ite,
       Bool.false_eq_true, ↓reduceIte, fromCols_mul_fromRows, Matrix.mul_one, Matrix.mul_zero,
       add_zero, zero_add, fromCols_map, mul_fromCols, hom_point_inv_mul_kronecker, fromRows_map,
-      Matrix.map_mul, map_J_inv, Space.map_J, fromRows_mul, Units.inv_mul_cancel_right, lineTermBasis,
+      Matrix.map_mul, map_J_inv, Space.map_J, fromRows_mul, Units.inv_mul_cancel_right,
+      lineTermBasis,
       Matrix.GeneralLinearGroup.kronecker, Units.val_one, transposeGL, star, val_blockGL_apply,
       ← map_inv, Prod.inv_mk,
       Units.inv_mk, inv_one, adaptedHomBasis, inv_inv, fromBlocks_conjTranspose,
-      conjTranspose_kronecker, conjTranspose_one, conjTranspose_transpose_eq_transpose_conjTranspose,
+      conjTranspose_kronecker, conjTranspose_one,
+      conjTranspose_transpose_eq_transpose_conjTranspose,
       conjTranspose_conjTranspose, conjTranspose_zero, fromCols_mul_fromBlocks, ← mul_kronecker_mul,
-      ← transpose_mul, iCoord, iAdelic, ratMap, conjTranspose_mul, conjTranspose_map_toAdele, kCoord,
-      kAdelic, lCoord]
-    <;> simp only [coe_units_inv, conjTranspose_nonsing_inv, fromBlocks_mul_fromRows, isUnits_det_units,
-        nonsing_inv_mul_cancel_left, Matrix.zero_mul, add_zero, Matrix.one_mul, zero_add,
-        transpose_fromRows, det_conjTranspose, isUnit_star, mul_nonsing_inv, mul_one, and_self, hom,
-        ← mul_kronecker_mul, Matrix.mul_assoc, ← transpose_mul]
+      ← transpose_mul, iCoord, iAdelic, ratMap, conjTranspose_mul, conjTranspose_map_toAdele,
+      kCoord, kAdelic, lCoord]
+    <;> simp only [coe_units_inv, conjTranspose_nonsing_inv, fromBlocks_mul_fromRows,
+        isUnits_det_units, nonsing_inv_mul_cancel_left, Matrix.zero_mul, add_zero, Matrix.one_mul,
+        zero_add, transpose_fromRows, det_conjTranspose, isUnit_star, mul_nonsing_inv, mul_one,
+        and_self, hom, ← mul_kronecker_mul, Matrix.mul_assoc, ← transpose_mul]
 
 /-- If the frames of `A` and `X` are orthonormal at the infinite places and integral at the finite
 ones, so is the frame of `lineTermSplitting` in the basis `lineTermBasis`. -/
@@ -422,8 +450,8 @@ lemma isAdapted_lineTermSplitting [hA : IsBaseAdapted A] [hX : IsBaseAdapted X] 
       mul_diagonal, submatrix_apply, id_eq, diagonal_mul, kroneckerMap_apply, transpose_apply,
       Sum.forall, fromCols_apply_inl, Sum.elim_inl, Prod.forall, conjTranspose_apply,
       fromRows_apply_inr, fromCols_apply_inr, fromRows_apply_inl, Sum.elim_inr, Pi.one_apply,
-      Units.val_one, Int.cast_one, Subsingleton.forall₂_iff, Prod.map_fst, Prod.map_snd, cols, colMap,
-      signs]
+      Units.val_one, Int.cast_one, Subsingleton.forall₂_iff, Prod.map_fst, Prod.map_snd, cols,
+      colMap, signs]
     <;> ac_nf
     <;> simp only [eq_self, and_self, implies_true]
 
