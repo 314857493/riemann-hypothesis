@@ -331,8 +331,7 @@ lemma isTightFrame_pow {z : P.E s} (hz : IsPrimitiveRoot z (P.q₁ s)) :
   let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := ⟨Φ v, P.phi_algebraMap s v⟩
   have h_lift (v : P.Φ s) (x : P.E s) : lift v x = Φ v x := rfl
   have h_eq : lift τ = lift σ ↔ σ = τ :=
-    ⟨fun h ↦ (Function.LeftInverse.injective mk_Φ (congrArg AlgHom.toRingHom h)).symm,
-      fun h ↦ h ▸ rfl⟩
+    ⟨fun h ↦ eq_of_phi_eq_of_isPrimitiveRoot hz (congrArg (· z) h.symm), fun h ↦ h ▸ rfl⟩
   simpa [h_lift, h_eq, mul_comm] using
     (hz.powerBasis P.K).sum_conj_mul_apply_gen_pow hz.pow_eq_one (lift τ) (lift σ)
 
