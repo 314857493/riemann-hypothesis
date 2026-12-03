@@ -856,7 +856,7 @@ variable {P : Parameters} {D : Data P} (ϑ : D.TameChar) (j : ℕ)
 (`IsLiftWeight`) from `X_j = D.X j` to `X_{j+1}` along the exponent ⌊n_{j+1} / 2⌋ - κ_{j+1}. That
 is, n_j < n_{j+1}, and no column has a height strictly between n_j and n_{j+1}. Also,
 `D.lastEntry j τ` is this exponent plus the number of columns of height n_j at `τ`. -/
-lemma isLiftWeight_columnCount (j : ℕ) : IsLiftWeight (D.X j) (D.X (j + 1)) D.columnCount
+lemma isLiftWeight_columnCount : IsLiftWeight (D.X j) (D.X (j + 1)) D.columnCount
     (fun τ : D.Φ ↦ (Fintype.card (D.X (j + 1)) / 2 : ℕ) - D.liftWeight (j + 1) τ)
       (D.lastEntry j) := by
   have h_rank : Fintype.card (D.X j) < Fintype.card (D.X (j + 1)) := by grind [card_X, n_succ]
