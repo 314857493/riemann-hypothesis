@@ -247,6 +247,36 @@ lemma not_isUnit_natCast_embValRing : ¬IsUnit (p : embValRing) := by
   change ‖ιₚ (p : ℂ)‖ < 1
   simpa using PadicComplex.norm_p_lt_one p
 
+/-- Let `p` be inert in the imaginary quadratic field, `l` a split place and `e` odd. Let `σ'`
+be the product of `σ` and the place named by `-p ^ e`, both inducing `l` or its conjugate. Then
+for every integer `a` of `D.E`, `letterEmbedding σ'` at `star a` equals `letterEmbedding σ` at
+the image of `a` under the automorphism `galOfPlaceInt` of the place named by `-p ^ e`. -/
+private lemma letterEmbedding_algebraMap_star (h_inert : chiK P.d p = -1)
+    (hl : l.IsSplit) {e : ℕ} (he : Odd e) {σ σ' : D.Φ}
+    (h_next : σ' = D.placeOfInt (-p ^ e) * σ)
+    (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
+    (hσ' : inducedPlace σ' = l ∨ inducedPlace σ' = star l) (a : 𝓞 D.E) :
+    letterEmbedding σ' hσ' (algebraMap (𝓞 D.E) (l.valuationSubringAtPrime D.E) (star a)) =
+      letterEmbedding σ hσ (algebraMap (𝓞 D.E) (l.valuationSubringAtPrime D.E)
+        (galOfPlaceInt (P.placeOfInt D.towerExp (-p ^ e)) a)) := by
+  let g : 𝓞 D.E →+* 𝓞 D.E := galOfPlaceInt (P.placeOfInt D.towerExp (-p ^ e))
+  have hl_ne : star l ≠ l := hl
+  have h_conj : inducedPlace σ' = star (inducedPlace σ) := by
+    rw [h_next, D.inducedPlace_neg_pow_mul_of_odd h_inert he]
+  have h_emb : Φ σ (g a : D.E) = Φ σ' a := by
+    rw [h_next, mul_comm _ σ, phi_mul]
+    rfl
+  ext
+  rw [coe_letterEmbedding, coe_letterEmbedding, embeddingToward, embeddingToward, h_conj]
+  -- Exactly one of `σ` and `σ'` induces `l`, so exactly one embedding is conjugated.
+  obtain h | h := hσ
+  · rw [h, ite_eq_right hl_ne, ite_eq_left rfl]
+    change Φ σ' (star (star (a : D.E))) = Φ σ (g a : D.E)
+    rw [star_star, h_emb]
+  · rw [h, star_star, ite_eq_left rfl, ite_eq_right hl_ne]
+    change Φ σ' (star (a : D.E)) = Φ σ (star (g a : D.E))
+    rw [map_star_complex, map_star_complex, h_emb]
+
 /-- Let `D` be data for the parameters `P`, let `p` be inert in the imaginary quadratic field, let
 `l` be a split finite place of `D.E` and let `e` be odd. The infinite places form a group `(ℤ/q₁)ˣ`,
 in which an integer prime to `q₁` names its class; let `σ'` be the product of `σ` and the place
@@ -273,30 +303,12 @@ lemma dvd_letterEmbedding_sub_pow {P : Parameters} {D : Data P} {p : ℕ} [Fact 
       map_dvd ψ (natCast_dvd_pow_sub_galOfPlaceInt_star h_inert he (star a))
     have hp_zero : ψ p = 0 := (map_natCast ψ p).trans (CharP.cast_eq_zero _ p)
     rwa [hp_zero, zero_dvd_iff, map_sub, map_pow, star_star, sub_eq_zero, eq_comm] at h_dvd
-  -- Exactly one of `σ` and `σ'` induces `l`, so exactly one embedding is conjugated.
-  have h_shift (a : 𝓞 D.E) :
-      letterEmbedding σ' hσ' (j (star a)) = letterEmbedding σ hσ (j (g a)) := by
-    have hl_ne : star l ≠ l := hl
-    have h_conj : inducedPlace σ' = star (inducedPlace σ) := by
-      rw [h_next, D.inducedPlace_neg_pow_mul_of_odd h_inert he]
-    have h_emb : Φ σ (g a : D.E) = Φ σ' a := by
-      rw [h_next, mul_comm _ σ, phi_mul]
-      rfl
-    ext
-    rw [coe_letterEmbedding, coe_letterEmbedding, embeddingToward, embeddingToward, h_conj]
-    obtain h | h := hσ
-    · rw [h, ite_eq_right hl_ne, ite_eq_left rfl]
-      change Φ σ' (star (star (a : D.E))) = Φ σ (g a : D.E)
-      rw [star_star, h_emb]
-    · rw [h, star_star, ite_eq_left rfl, ite_eq_right hl_ne]
-      change Φ σ' (star (a : D.E)) = Φ σ (star (g a : D.E))
-      rw [map_star_complex, map_star_complex, h_emb]
   have h_hom : red.comp (letterEmbedding σ' hσ') =
       (iterateFrobenius _ p e).comp (red.comp (letterEmbedding σ hσ)) := by
     refine ringHom_ext l.asIdeal.primeCompl (RingHom.ext fun a ↦ ?_)
     obtain ⟨b, rfl⟩ : ∃ b : 𝓞 D.E, star b = a := star_involutive.surjective a
     change red (letterEmbedding σ' hσ' (j (star b))) = ψ (star b) ^ p ^ e
-    rw [h_shift, ← h_frob b]
+    rw [letterEmbedding_algebraMap_star h_inert hl he h_next hσ hσ' b, ← h_frob b]
     rfl
   exact Ideal.mk_span_eq_iff_dvd_sub.1 (RingHom.congr_fun h_hom x)
 
