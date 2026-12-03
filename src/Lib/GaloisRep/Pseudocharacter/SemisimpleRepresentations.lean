@@ -4,6 +4,7 @@ import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.RepresentationTheory.Semisimple
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
@@ -14,6 +15,11 @@ import Mathlib.Topology.Baire.LocallyCompactRegular
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.RepresentationTheory.Character.OfGL
+public import TauCeti.RepresentationTheory.OfGL
+import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
+import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
+import TauCeti.RepresentationTheory.Semisimple.TraceForm
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.ClassField.Places.DecompositionCompletion
@@ -23,9 +29,9 @@ import Lib.PadicComparison.Descent.TestCategory
 /-!
 # Semisimple representations: conjugacy, continuity, cancellation and stable lattices
 
-This file studies representations `r : G →* GL n k` over an algebraically closed field `k` of
-characteristic zero, with semisimplicity expressed by `New.IsTraceNondeg r`. It proves the
-Wedderburn–Artin decomposition for maps with semiprime span and Clifford's theorem for
+This file studies matrix representations `r : G →* GL n k`. In characteristic zero their
+semisimplicity is equivalent to `New.IsTraceNondeg r`. Over algebraically closed fields it proves
+the Wedderburn–Artin decomposition for maps with semiprime span and Clifford's theorem for
 restriction to a normal subgroup. It then shows that equal traces give conjugate
 representations, and that continuity follows from the trace. It treats twists by characters
 and the cancellation of characters. For continuous ℓ-adic representations of compact groups it
@@ -33,6 +39,8 @@ constructs stable lattices over rings of integers `O`.
 
 ## Main definitions and results
 
+* `New.isTraceNondeg_iff_isSemisimpleRepresentation`: in characteristic zero, matrix trace
+  nondegeneracy is equivalent to semisimplicity.
 * `New.IsTraceNondeg.exists_conj_of_trace_eq`: equal traces give conjugate representations.
 * `New.IsTraceNondeg.continuous_of_trace`: continuity from the trace.
 * `New.IsTraceNondeg.exists_cancel_chars`: if two representations have the same trace after
@@ -269,15 +277,6 @@ variable (k) in
 /-- The span of ρ(G) in B is semiprime: any x in it with x ρ(g) x = 0 for all g is zero. -/
 def HasSemiprimeSpan : Prop := ∀ x ∈ span k (Set.range ρ), (∀ g : G, x * ρ g * x = 0) → x = 0
 
-omit [Module.Finite k B] in
-/-- In a semiprime component, the sandwich condition forces the projected element to vanish. -/
-private lemma component_eq_zero {A : Type} [Ring A] [Algebra k A] {σ : G →* B} {x : B}
-    (hx : x ∈ span k (Set.range σ)) (hz : ∀ g, x * σ g * x = 0)
-    (f : B →ₐ[k] A) (h : HasSemiprimeSpan k (f.toMonoidHom.comp σ)) : f x = 0 := by
-  apply h _ ?_ fun g ↦ by simpa [MonoidHom.comp_apply] using congrArg f (hz g)
-  change f.toLinearMap x ∈ span k (range (f.toLinearMap ∘ σ))
-  simpa only [range_comp] using apply_mem_span_image_of_mem_span f.toLinearMap hx
-
 /-! ### The Wedderburn decomposition and its consequences -/
 
 /-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
@@ -346,8 +345,33 @@ lemma IsTraceNondeg.hasSemiprimeSpan (h : IsTraceNondeg r) :
   have h_nilpotent : IsNilpotent (x * (r g).val) := ⟨2, h_square_zero⟩
   exact (Matrix.isNilpotent_trace_of_isNilpotent h_nilpotent).eq_zero
 
-variable [IsAlgClosed k]
+/-- Over a field of characteristic zero, the trace pairing on the span of a matrix
+representation is nondegenerate exactly when the associated linear representation is semisimple. -/
+lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k) :
+    IsTraceNondeg r ↔ (Representation.ofGL r).IsSemisimpleRepresentation := by
+  let a := (coeHom (Matrix n n k)).comp r
+  let e := Matrix.toLinAlgEquiv' (R := k) (n := n)
+  have ofGL_eq : Representation.ofGL r = e.toMonoidHom.comp a :=
+    MonoidHom.ext fun g ↦ by rw [Representation.ofGL_apply]; rfl
+  constructor
+  · intro hr
+    rw [ofGL_eq]
+    exact a.isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_zero
+      hr.hasSemiprimeSpan e.toAlgHom
+  · intro hσ x hx htr
+    apply e.injective
+    rw [map_zero]
+    apply (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
+    · rw [ofGL_eq]
+      change e.toLinearMap x ∈ span k (range (e.toLinearMap ∘ fun g : G ↦ (r g).val))
+      simpa only [range_comp] using apply_mem_span_image_of_mem_span e.toLinearMap hx
+    · intro g
+      rw [ofGL_eq]
+      change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
+      rw [← map_mul]
+      exact (Matrix.trace_toLin'_eq _).trans (htr g)
 
+variable [IsAlgClosed k] in
 /-- Clifford's theorem for the trace form. Let `k` be algebraically closed of characteristic zero.
 If the trace form of `r : G →* GL n k` is non-degenerate and `f : H →* G` has normal range, then
 the trace form of `r ∘ f` is non-degenerate. -/
@@ -358,7 +382,7 @@ lemma IsTraceNondeg.comp [CharZero k]
   obtain ⟨b, d, _, s, F, -, s_span, hF⟩ := exists_wedderburn _ f h.hasSemiprimeSpan h_normal
   exact of_span_piMatrix F s_span hF
 
-/-- Brauer–Nesbitt in the form used here: over an algebraically closed field `k` of characteristic
+/-- Brauer–Nesbitt in the form used here: over a field `k` of characteristic
 `0`, let `r` have non-degenerate trace form, `ρ : G →* B` into a finite-dimensional algebra have
 semiprime span, and `φ : B →ₐ[k] Matrix n n k`. If `r` and `φ ∘ ρ` have equal traces, then
 `r g * P = P * φ (ρ g)` for one invertible `P`. -/
@@ -366,37 +390,11 @@ lemma IsTraceNondeg.exists_conj_of_trace_eq [CharZero k]
     (hr : IsTraceNondeg r) (φ : B →ₐ[k] Matrix n n k)
     (hρ : HasSemiprimeSpan k ρ) (h_trace : ∀ g : G, (r g).val.trace = (φ (ρ g)).trace) :
     ∃ P : GL n k, ∀ g : G, (r g).val * P = P * φ (ρ g) := by
-  -- Apply `exists_wedderburn` to the pair `(r, ρ)`. It writes `r = F₁ ∘ s` and `φ ∘ ρ = F₂ ∘ s` for
-  -- algebra maps `F₁`, `F₂` of equal trace, and `exists_piMatrix_retract` intertwines these.
-  let pair : G →* Matrix n n k × B := ((coeHom (Matrix n n k)).comp r).prod ρ
-  have pair_semiprime : HasSemiprimeSpan k pair := by
-    intro x hx hz
-    exact Prod.ext (component_eq_zero hx hz (AlgHom.fst k _ _) hr.hasSemiprimeSpan)
-      (component_eq_zero hx hz (AlgHom.snd k _ _) hρ)
-  obtain ⟨b, d, _, s, F, -, s_span, hF⟩ :=
-    exists_wedderburn pair (.id G) pair_semiprime ⟨by simp⟩
-  let F₁ : PiMatrix k d →ₐ[k] Matrix n n k := (AlgHom.fst k (Matrix n n k) B).comp F
-  let F₂ : PiMatrix k d →ₐ[k] Matrix n n k := φ.comp ((AlgHom.snd k (Matrix n n k) B).comp F)
-  have F₁_s (g : G) : F₁ (s g) = r g := congrArg Prod.fst (hF g)
-  have F₂_s (g : G) : F₂ (s g) = φ (ρ g) := congrArg (fun z ↦ φ z.2) (hF g)
-  -- Equal traces on the spanning family give equal traces on each matrix factor's
-  -- matrix-unit idempotent. In characteristic zero these traces recover the ranks,
-  -- which are the multiplicities used to construct the intertwiner.
-  have trace_eq (y : PiMatrix k d) : (F₁ y).trace = (F₂ y).trace := by
-    have h_lin :
-        traceLinearMap n k k ∘ₗ F₁.toLinearMap = traceLinearMap n k k ∘ₗ F₂.toLinearMap :=
-      LinearMap.ext_on_range s_span fun g ↦ by simp [F₁_s, F₂_s, h_trace]
-    simpa using LinearMap.congr_fun h_lin y
-  have rank_eq (i : Fin b) : (F₂ (piMatrixUnit i)).rank = (F₁ (piMatrixUnit i)).rank := by
-    refine Nat.cast_injective (R := k) ?_
-    rw [← IsIdempotentElem.trace_eq_rank (isIdempotentElem_map_piMatrixUnit F₁ i),
-      ← IsIdempotentElem.trace_eq_rank (isIdempotentElem_map_piMatrixUnit F₂ i), trace_eq]
-  obtain ⟨P, Q, QP, hP⟩ := exists_piMatrix_retract F₁ F₂ fun i ↦ (rank_eq i).le
-  exact ⟨⟨P, Q, mul_eq_one_comm.1 QP, QP⟩, fun g ↦ by rw [← F₁_s, ← F₂_s, hP]⟩
+  have := (isTraceNondeg_iff_isSemisimpleRepresentation r).1 hr
+  exact r.exists_mul_eq_mul_of_trace_eq_of_forall_eq_zero_of_forall_mul_mul_eq_zero ρ hρ φ h_trace
 
 /-! ### Continuity -/
 
-omit [IsAlgClosed k] in
 /-- Let k be a field with a ring topology. Let r be a representation of a topological group into
 GL_n(k) whose trace form is non-degenerate on the span of its image. If the trace of r is
 continuous, then r is continuous. -/
@@ -431,9 +429,8 @@ end SemisimpleReps
 
 * `New.twistByChar`, `New.IsTraceNondeg.twist`: the twist by a character, which keeps nondegeneracy.
 
-The proof of `New.IsTraceNondeg.exists_cancel_chars` decomposes both sides at once through a product
-of matrix algebras (`New.exists_wedderburn`). It then shows that the common virtual character has
-multiplicities in `ℕ`.
+`New.IsTraceNondeg.exists_cancel_chars` obtains a subrepresentation with the common character from
+Tau Ceti's cancellation theorem, then chooses coordinates of the specified dimension.
 -/
 
 section CharacterCancellation
@@ -460,69 +457,38 @@ lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G 
   refine h x (span_le_span hx) fun g ↦ ?_
   simpa [twist_apply, smul_eq_zero_iff_eq] using h_trace g
 
-/-- Cancellation of characters over an algebraically closed field of characteristic `0`. Let `r 0`,
+/-- Cancellation of characters over a field of characteristic `0`. Let `r 0`,
 `r 1` of dimension `card n + card t` have nondegenerate trace form, and let no character `ψ 0 i`
 equal a `ψ 1 j`. If `tr (r i) - ∑ j, ψ i j` is the same function `T` for `i = 0, 1`, then `T` is
 the trace of some `s` of dimension `card n` with nondegenerate trace form. -/
-lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k] [IsAlgClosed k]
+lemma New.IsTraceNondeg.exists_cancel_chars [DecidableEq n] [CharZero k]
     (h_card : card m = card n + card t) {r : Fin 2 → G →* GL m k}
     (h_nondeg : ∀ i : Fin 2, IsTraceNondeg (r i))
     {ψ : Fin 2 → t → G →* kˣ} (h_ne : ∀ i j : t, ψ 0 i ≠ ψ 1 j) {T : G → k}
     (h_trace : ∀ (i : Fin 2) (g : G), (r i g).val.trace = T g + ∑ j : t, (ψ i j g).val) :
     ∃ s : G →* GL n k, IsTraceNondeg s ∧ ∀ g : G, T g = (s g).val.trace := by
-  -- Decompose `ρ = (r i, ψ i)_i` through a product of matrix algebras. The virtual character
-  -- `τ = tr (r i) - ∑ ψ i j` is `T` for both `i`; it is the trace of a representation as soon as it
-  -- takes natural values on the primitive idempotents `piMatrixUnit c`.
-  let ρ : G →* Fin 2 → Matrix m m k × (t → k) :=
-    { toFun := fun g i ↦ ((r i g : Matrix m m k), fun j ↦ (ψ i j g : k))
-      map_one' := by aesop
-      map_mul' := by aesop }
-  -- The span of `ρ` has no `x ≠ 0` with all `x * ρ g * x = 0`: test each component.
-  have hsemi : HasSemiprimeSpan k ρ := by
-    intro x hx h_zero
-    funext i
-    refine Prod.ext (component_eq_zero hx h_zero
-      ((AlgHom.fst k _ _).comp (Pi.evalAlgHom k _ i)) (h_nondeg i).hasSemiprimeSpan) ?_
-    -- at `g = 1` the character components give `(x i).snd j ^ 2 = 0`
-    exact funext fun j ↦ by simpa [ρ] using congrArg (fun y ↦ (y i).snd j) (h_zero 1)
-  -- Wedderburn: `ρ = F ∘ s`, where `s G` spans a product `PiMatrix k d` of matrix algebras and `F`
-  -- is an algebra map on it.
-  obtain ⟨b, d, _, s, F, -, hs, hF⟩ : ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
-      (s : G →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] Fin 2 → Matrix m m k × (t → k)),
-      (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧ span k (Set.range s) = ⊤ ∧
-      ∀ g : G, F (s g) = ρ g :=
-    exists_wedderburn ρ (.id G) hsemi ⟨by simp⟩
-  replace hF (g : G) (i : Fin 2) :
-      F (s g) i = ((r i g : Matrix m m k), fun j ↦ (ψ i j g : k)) := congrFun (hF g) i
-  let τ (i : Fin 2) : PiMatrix k d →ₗ[k] k :=
-    (traceLinearMap m k k).coprod (-∑ j, .proj j) ∘ₗ .proj i ∘ₗ F.toLinearMap
-  have hτ (i : Fin 2) (x : PiMatrix k d) : τ i x = (F x i).fst.trace - ∑ j, (F x i).snd j := by
-    simp [τ, sub_eq_add_neg]
-  have hτ_eq (i : Fin 2) : τ 0 = τ i :=
-    LinearMap.ext_on_range hs fun g ↦ by simp [hτ, hF, h_trace]
-  have hcomm (x y : PiMatrix k d) : τ 0 (x * y) = τ 0 (y * x) := by
-    simp [hτ, trace_mul_comm (F x 0).fst, mul_comm ((F x 0).snd _)]
-  have hnat (c : Fin b) : ∃ N : ℕ, τ 0 (piMatrixUnit c) = N := by
-    by_contra hc
-    -- If the characters `ψ i` did not see `piMatrixUnit c`, then `τ i (piMatrixUnit c)` would be
-    -- the trace of an idempotent, a natural number.
-    have hsee (i : Fin 2) : ∃ j : t, (F (piMatrixUnit c) i).snd j ≠ 0 := by
-      refine ne_iff.mp fun hzero : (F (piMatrixUnit c) i).snd = 0 ↦ hc ?_
-      have h_idem : IsIdempotentElem (F (piMatrixUnit c) i).fst :=
-        ((isIdempotentElem_map_piMatrixUnit F c).map (evalAlgHom k _ i)).map (AlgHom.fst k _ _)
-      simp [hτ_eq i, hτ, hzero, trace_of_idempotent h_idem]
-    choose j hj using hsee
-    -- Since `piMatrixUnit c * s g * piMatrixUnit c = s g c 0 0 • piMatrixUnit c`, both `ψ i (j i)`
-    -- equal `g ↦ s g c 0 0`.
-    have hcorner (g : G) : piMatrixUnit c * (s g - s g c 0 0 • 1) * piMatrixUnit c = 0 := by
-      simp [← single_mul_left]
-    have hψ (g : G) (i : Fin 2) : (ψ i (j i) g : k) = s g c 0 0 := by
-      simpa [hF, hj i, sub_eq_zero] using congrArg (fun y ↦ (F y i).snd (j i)) (hcorner g)
-    exact h_ne (j 0) (j 1) (MonoidHom.ext fun g ↦ Units.ext (by simp [hψ]))
-  -- A trace form with natural values on the `piMatrixUnit c` is the character of a representation.
-  have h_one : τ 0 1 = card n := by simp [hτ, h_card]
-  obtain ⟨σ, hσ, htr⟩ := exists_rep_of_trace hs (τ 0) hcomm hnat h_one
-  exact ⟨σ, hσ, fun g ↦ by simp [htr, hτ, hF, h_trace]⟩
+  have := (isTraceNondeg_iff_isSemisimpleRepresentation (r 0)).1 (h_nondeg 0)
+  obtain ⟨σ, hσ, hdim, hχ⟩ := Representation.exists_subrepresentation_character_eq_sub_sum
+    (ρ₀ := Representation.ofGL (r 0)) (ρ₁ := Representation.ofGL (r 1)) h_ne
+    (fun g ↦ by simp [h_trace])
+  -- Put the subrepresentation with character `T` in coordinates indexed by `n`.
+  let e : σ.toSubmodule ≃ₗ[k] (n → k) := LinearEquiv.ofFinrankEq _ _ (by
+    simp only [Module.finrank_fintype_fun_eq_card] at hdim ⊢
+    omega)
+  let action : Representation k G (n → k) := (e.conjAlgEquiv k).toMonoidHom.comp σ.toRepresentation
+  have equiv : σ.toRepresentation.Equiv action := .mk e fun g ↦ by
+    ext v
+    simp [action, LinearEquiv.conjAlgEquiv_apply]
+  let s : G →* GL n k := Matrix.GeneralLinearGroup.toLin.symm.toMonoidHom.comp action.asGroupHom
+  have hs : Representation.ofGL s = action := action.ofGL_mapEquiv_toMatrix_asGroupHom
+  refine ⟨s, (isTraceNondeg_iff_isSemisimpleRepresentation s).2 ?_, fun g ↦ ?_⟩
+  · rw [hs]
+    exact equiv.toIntertwiningMap.isSemisimpleRepresentation_of_surjective
+      equiv.toLinearEquiv.surjective
+  · calc T g = (Representation.ofGL (r 0)).character g - ∑ j : t, (ψ 0 j g).val := by simp [h_trace]
+         _ = σ.toRepresentation.character g := (hχ g).symm
+         _ = action.character g := congrFun (Representation.char_iso equiv) g
+         _ = (s g).val.trace := by rw [← hs, Representation.character_ofGL_apply]
 
 end CharacterCancellation
 
