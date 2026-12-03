@@ -4,6 +4,8 @@ public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
+import all TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -204,25 +206,17 @@ instance {S : Subgroup H} : MeasurableSMul₂ S X := ⟨.smul (by fun_prop) meas
 
 /-! ### Unfolding with a given cutoff -/
 
+attribute [to_additive New.measurePreserving_vadd_sum]
+  MeasureTheory.measurePreserving_smul_prod_withDensity
+
 /-- Let a group H act measurably on X, ν an s-finite measure on H, μ an s-finite H-invariant
 measure on X, β : X → [0,∞] measurable. Then (x,h) ↦ hx pushes (βμ) × ν forward to the measure
 with density x ↦ ∫ β(h⁻¹x) dν(h) with respect to μ. -/
-@[to_additive]
+@[to_additive existing]
 lemma measurePreserving_smul_prod (hβ : Measurable β) :
     MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((μ.withDensity β).prod ν)
-      (μ.withDensity fun x : X ↦ ∫⁻ h : H, β (h • x) ∂ν.inv) := by
-  have h_smul : Measurable fun p : X × H ↦ p.2 • p.1 := by fun_prop
-  refine ⟨h_smul, ext fun s hs ↦ ?_⟩
-  -- Both sides are integrals over `h`; for fixed `h` substitute `x ↦ h • x`, which preserves `μ`.
-  have h_slice (h : H) : μ.withDensity β ((h • ·) ⁻¹' s) = ∫⁻ x in s, β (h⁻¹ • x) ∂μ := by
-    rw [← (measurePreserving_smul h μ).setLIntegral_comp_preimage hs (by fun_prop)]
-    simp (disch := measurability)
-  rw [map_apply h_smul hs, prod_apply_symm (h_smul hs), withDensity_apply _ hs]
-  calc
-    _ = ∫⁻ h, ∫⁻ x in s, β (h⁻¹ • x) ∂μ ∂ν := lintegral_congr h_slice
-    _ = ∫⁻ x in s, ∫⁻ h, β (h⁻¹ • x) ∂ν ∂μ := lintegral_lintegral_swap (by fun_prop)
-    _ = ∫⁻ x in s, ∫⁻ h, β (h • x) ∂ν.inv ∂μ := by
-      simp (disch := fun_prop) [Measure.inv, lintegral_map]
+      (μ.withDensity fun x : X ↦ ∫⁻ h : H, β (h • x) ∂ν.inv) :=
+  MeasureTheory.measurePreserving_smul_prod_withDensity hβ
 
 /-- Unfolding: for an inversion invariant s-finite measure `ν` on `H`, an s-finite invariant measure
 `μ` on `X` and a cutoff `β`, the map `(x, h) ↦ h • x` carries `(β μ) × ν` to `μ`. -/
