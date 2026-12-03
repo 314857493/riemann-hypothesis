@@ -618,8 +618,8 @@ private def New.GaloisRep.seeds {ℓ : ℕ} {E : Type} {a : ℕ} [ThePrime ℓ] 
 `b y hy j * ιℓ (X.coeff j)` when `f` has the Hecke polynomial `X` at `y`, where `b ≠ 0`, and
 `b = -1` at the places `y` prime to `ℓ`. If the model of `f` is a uniform limit of combinations of
 seeds (`New.GaloisRep.seeds`), and `u` and its conjugate are off `U` when `f` is spherical at `u`,
-then `f` has an attached representation, and every attached representation satisfies the local
-conditions `IsCompatibleAt` at every place of `Ω` over `u`. -/
+then `f` has an attached representation, and, if `f` is spherical at `u`, every attached
+representation satisfies the local conditions `IsCompatibleAt` at every place of `Ω` over `u`. -/
 private lemma New.GaloisRep.exists_attached_and_isCompatibleAt_of_mem_uniformClosure {ℓ : ℕ}
     {E : Type} {a : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E]
     [NeZero a] {P : FinPlace E → ℂ[X]} {κ : Weight E}
