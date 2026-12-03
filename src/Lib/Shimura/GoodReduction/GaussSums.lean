@@ -60,8 +60,7 @@ open Complex ComplexConjugate QuotientAddGroup LinearMap LinearEquiv NeZero Alge
 namespace New.ThetaTori
 
 variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
-  (L : Submodule ℤ V) (B : LatticeForm L) (F : R →+* V →L[ℂ] V)
-  (β : R) [IsDomain R] [Module.Finite ℤ R]
+  (L : Submodule ℤ V) (B : LatticeForm L) (F : R →+* V →L[ℂ] V) (β : R)
 
 /-! ### Hermitian data and invertibility of multiplications -/
 
@@ -87,14 +86,14 @@ variable {L B F β} {x y : V} {f : V → ℂ} (h : IsHermitianAction L B F β) (
 /-- `star a` is nonzero when `a` is. -/
 instance : NeZero (star a) := ⟨by simp [NeZero.ne a]⟩
 
-omit [StarRing R] [IsDomain R] [Module.Finite ℤ R] in
+omit [StarRing R] in
 /-- The multiplications `F r` and `F s` commute, as `R` is commutative. -/
 lemma action_comm (r s : R) (x : V) : F r (F s x) = F s (F r x) := by
   simpa using DFunLike.congr_fun (congrArg F (mul_comm r s)) x
 
 omit [StarRing R] in
-/-- A nonzero element of the domain `R`, finite over `ℤ`, acts injectively on `V`. -/
-lemma action_injective : (⇑(F a)).Injective := by
+/-- A nonzero element of the domain `R`, algebraic over `ℤ`, acts injectively on `V`. -/
+lemma action_injective [IsDomain R] [Algebra.IsAlgebraic ℤ R] : (⇑(F a)).Injective := by
   -- `a` divides a nonzero integer `r`, and `F r` is multiplication by `r` on a complex space.
   obtain ⟨b, r, hr, hab⟩ := exists_smul_eq_mul ℤ 1 (NeZero.ne a)
   intro x y hxy
@@ -105,9 +104,10 @@ lemma action_injective : (⇑(F a)).Injective := by
   exact sub_eq_zero.mp ((smul_eq_zero.mp h_smul).resolve_left (Int.cast_ne_zero.mpr hr))
 
 omit [StarRing R] in
-/-- A nonzero element of `R` acts invertibly on the finite-dimensional space `V`. -/
+/-- A nonzero element of the domain `R`, algebraic over `ℤ`, acts invertibly on the
+finite-dimensional complex space `V`. -/
 @[simp]
-lemma action_isInvertible : (F a).IsInvertible :=
+lemma action_isInvertible [IsDomain R] [Algebra.IsAlgebraic ℤ R] : (F a).IsInvertible :=
   ⟨(ofInjectiveEndo _ (action_injective a)).toContinuousLinearEquiv, rfl⟩
 
 namespace IsHermitianAction
@@ -134,21 +134,18 @@ def divLattice (a : R) : AddSubgroup V :=
 
 /-- The kernel a⁻¹L / L of multiplication by a on the torus V/L. The hermitian action
 provides the finite quotient instance. -/
-abbrev MulKernel (_ : IsHermitianAction L B F β) : Type := divLattice L F a ⧸ L.toAddSubgroup.addSubgroupOf (divLattice L F a)
+abbrev MulKernel (_ : IsHermitianAction L B F β) : Type :=
+    divLattice L F a ⧸ L.toAddSubgroup.addSubgroupOf (divLattice L F a)
 
-omit [StarRing R] [IsDomain R] [Module.Finite ℤ R] [NeZero a] in
+omit [StarRing R] [NeZero a] in
 @[simp]
 lemma map_divLattice_mem (z : divLattice L F a) : F a z ∈ L := z.prop
 
-omit [IsDomain R] [Module.Finite ℤ R] [NeZero a] in
-/-- The chosen representative of a class in a⁻¹L / L lies in L only for the zero class. -/
+omit [NeZero a] in
+/-- The chosen representative of a class in a⁻¹L / L lies in L exactly for the zero class. -/
 lemma out_mem_iff_eq_zero (z : h.MulKernel a) : z.out.val ∈ L ↔ z = 0 := by
   conv_rhs => rw [← out_eq' z, eq_zero_iff]
   rfl
-
-section
-
-omit [IsDomain R] [Module.Finite ℤ R]
 
 /-- For hermitian data `h` and the Riemann form `E` of `B`: `E(β u, w) = E(u, w) - E(u, β w)`, so
 that `F β` behaves as one half of the identity. -/
@@ -160,9 +157,10 @@ lemma riemannForm_apply_beta_eq_sub (h : IsHermitianAction L B F β) (u w : V) :
 
 /-- For hermitian data `h`, the canonical multiplier of `F β` (`h.multiplier`) and `B` are
 Appell–Humbert data (`New.IsAppellHumbert`). -/
-lemma isAppellHumbert (h : IsHermitianAction L B F β) : IsAppellHumbert B h.multiplier := by
-  grind [isAppellHumbert_canonicalMultiplier, riemannForm_apply_beta_eq_sub, IsHermitianAction,
-    conj_re]
+lemma isAppellHumbert : IsAppellHumbert B h.multiplier :=
+  isAppellHumbert_canonicalMultiplier h.riemannForm_apply_beta_eq_sub
+    (fun x y ↦ by rw [h.conj_symm x y, conj_re])
+    (fun u hu w hw ↦ h.riemannForm_integral _ (h.map_mem β u hu) _ hw)
 
 /-- Let `x` lie in the dual lattice of `B` (`E(x, l)` is an integer for `l ∈ L`, `E` the Riemann
 form) and let `F (star a) y ∈ L`. Then the phase `exp (2πi E(F a x, y))` is `1`. -/
@@ -170,21 +168,20 @@ lemma riemannPhase_eq_one (h : IsHermitianAction L B F β) {a : R} (hx : x ∈ B
     (hy : F (star a) y ∈ L) :
     B.riemannPhase (F a x) y = 1 := by
   -- By adjointness the exponent is `2πi` times the integer `B.riemannForm x (F (star a) y)`.
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, B.riemannForm x (F (star a) y) = n := hx _ hy
+  obtain ⟨n, _⟩ : ∃ n : ℤ, B.riemannForm x (F (star a) y) = n := hx _ hy
   have h_adj : B.riemannForm (F a x) y = n := by grind [riemannForm_def, h.adjoint, star_star]
   simp [h_adj, mul_comm _ (n : ℂ)]
 
 /-- For `u, w ∈ L` the normalised translations by `u` and `w` compose to that by `u + w`: on `L`
 the phase in their composition law is `1`. -/
-lemma normShift_normShift_of_mem (h : IsHermitianAction L B F β) {u w : V} (hu : u ∈ L)
-    (hw : w ∈ L) (g : V → ℂ) : h.normShift u (h.normShift w g) = h.normShift (u + w) g := by
+lemma normShift_normShift_of_mem {u w : V} (hu : u ∈ L) (hw : w ∈ L) (g : V → ℂ) :
+    h.normShift u (h.normShift w g) = h.normShift (u + w) g := by
   rw [h.isAppellHumbert.normalizedShift_normalizedShift h.riemannForm_apply_beta_eq_sub,
     h.riemannPhase_eq_one (h.riemannForm_integral u hu) (h.map_mem _ w hw), one_smul]
 
 /-- Let `f` be fixed by the normalised translations by `a l`, `l ∈ L`. For `z ∈ a⁻¹ L`, the chosen
 representative of the class of `z` in `a⁻¹ L / L` gives the same translate of `f` as `z`. -/
-lemma normShift_map_out (h : IsHermitianAction L B F β) {a : R}
-    (hf : ∀ l ∈ L, h.normShift (F a l) f = f) (z : divLattice L F a) :
+lemma normShift_map_out {a : R} (hf : ∀ l ∈ L, h.normShift (F a l) f = f) (z : divLattice L F a) :
     h.normShift (F a ((z : h.MulKernel a).out : V)) f = h.normShift (F a (z : V)) f := by
   -- the representative is `z + l` with `l ∈ L`, and the translation by `a l` fixes `f`
   obtain ⟨l, hl⟩ : ∃ l : L.toAddSubgroup.addSubgroupOf (divLattice L F a),
@@ -196,8 +193,7 @@ lemma normShift_map_out (h : IsHermitianAction L B F β) {a : R}
 
 /-- The canonical multiplier written with `B` and `F (star β)`, without the Riemann form: it equals
 `exp (B x (F (star β) x) - B x x / 2)`. -/
-lemma multiplier_eq_exp (h : IsHermitianAction L B F β) :
-    h.multiplier x = exp (B x (F (star β) x) - B x x / 2) := by
+lemma multiplier_eq_exp : h.multiplier x = exp (B x (F (star β) x) - B x x / 2) := by
   grind [canonicalMultiplier, h.isAppellHumbert.sub_eq_riemannForm, h.star_eq_one_sub, h.adjoint]
 
 /-- Hermitian data stay hermitian data when `B` is multiplied by a positive integer `m`. -/
@@ -212,9 +208,7 @@ lemma nsmul (h : IsHermitianAction L B F β) {m : ℕ} (hm : m ≠ 0) :
   · -- `F (star a)` is adjoint to `F a` for `m • B`
     simp [h.adjoint]
 
-end
-
-variable [IsFullRankLattice L]
+variable [IsFullRankLattice L] [IsDomain R] [Module.Finite ℤ R]
 
 include h
 
@@ -247,7 +241,8 @@ lemma normShift_sum_eq_char_smul (hf : ∀ l ∈ L, h.normShift (F a l) f = f)
   have h_term : h.normShift (F a ((y : h.MulKernel a) + k).out) f =
       h.normShift (F a y) (h.normShift (F a k.out) f) := by
     rw [← h_class, normShift_map_out h hf, AddSubgroup.coe_add, map_add,
-      normShift_normShift_of_mem h (map_divLattice_mem (L := L) (F := F) a y) (map_divLattice_mem (L := L) (F := F) a k.out)]
+      normShift_normShift_of_mem h (map_divLattice_mem (L := L) (F := F) a y)
+          (map_divLattice_mem (L := L) (F := F) a k.out)]
   change h.normShift (F a y) (ξ (-k) • h.normShift (F a k.out) f) =
     ξ y • ξ (-(y + k)) • h.normShift (F a ((y : h.MulKernel a) + k).out) f
   rw [h_term, _root_.map_smul, smul_smul, ← ξ.map_add_eq_mul, neg_add, add_neg_cancel_left]
@@ -336,7 +331,8 @@ lemma poincareSeries_add (l : V) (hl : l ∈ L) :
     _ = ∑' m : L,
         (h.multiplier l)⁻¹ * exp (-(B l x + B l l / 2)) * B.poincareTerm h.multiplier x y m := by
       refine tsum_congr fun m ↦ ?_
-      simp [ThetaTori.LatticeForm.poincareTerm, h.isAppellHumbert.semicharacter, hl, ← exp_add, field]
+      simp [ThetaTori.LatticeForm.poincareTerm, h.isAppellHumbert.semicharacter, hl, ← exp_add,
+        field]
       -- what remains is an identity of exponents, with `B u v - B v u` written by the Riemann form
       grind [h.isAppellHumbert.sub_eq_riemannForm]
     _ = _ := tsum_mul_left
@@ -346,7 +342,7 @@ lemma poincareSeries_add (l : V) (hl : l ∈ L) :
 lemma isContPeriodic_poincareSeries [IsFullRankLattice L] (a : R) (w : V) :
     IsContPeriodic L.toAddSubgroup fun x : V ↦
       B.poincareSeries h.multiplier (F (star a) (x + w)) (F a (x + w)) := by
-  obtain ⟨-, h_cont, h_theta, -⟩ := h.isAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
+  obtain ⟨-, _, h_theta, -⟩ := h.isAppellHumbert.poincareSeries_mem_thetaSpace_and_quotMean
     h.pos
   refine ⟨by fun_prop, fun l hl x ↦ ?_⟩
   -- Both arguments move by lattice vectors: use `poincareSeries_add` in the first, the theta
@@ -368,8 +364,6 @@ private lemma exp_mul_sub_eq_of_sub_mem {c κ : R} (hκ : κ = c - star c) (x : 
 
 variable [IsFullRankLattice L] [IsDomain R] [Module.Finite ℤ R]
 
--- `seal Finset.sum` keeps definitional checks from unfolding the finite sums.
-seal Finset.sum in
 /-- For hermitian data `h` and `κ = c - star c ≠ 0`, with `α = star β * κ - c`: the Poincaré
 kernel `K(c̄ x, c x)` is the sum over `l ∈ L` of the Gauss sums
 `∑ z, exp (B z (F (κ α) z)) * exp (B w (F (κ c) w))`, `w = l + x + z`, over representatives `z` of
@@ -394,7 +388,8 @@ private lemma hasSum_poincareSeries_mulKernel {c κ : R} [NeZero κ] (hκ : κ =
   have h_reindexed : HasSum (fun p : L × h.MulKernel κ ↦
       B.poincareTerm h.multiplier (F (star c) x) (F c x) (e_mul (e_rep p)))
       (B.poincareSeries h.multiplier (F (star c) x) (F c x)) :=
-    (e_rep.trans e_mul).hasSum_iff.mpr (h_summable _ _).hasSum
+    -- elaborated without the expected type, which `?f ∘ e` would only match by unfolding `HasSum`
+    ((e_rep.trans e_mul).hasSum_iff.mpr (h_summable _ _).hasSum :)
   refine h_reindexed.prod_fiberwise fun l ↦ (hasSum_fintype _).congr_fun fun z ↦ ?_
   -- The term of index `κ w`, `w = z.out + l`, is `exp (B w (F (κ α) w)) * exp (B v (F (κ c) v))`,
   -- `v = w + x`: compare the exponents.
@@ -419,12 +414,12 @@ lemma isSelfAdjoint_quotMean_pow (c : R) {κ : R} [NeZero κ] (hκ : κ = c - st
   -- sum over `h.MulKernel κ` times a Gaussian integral over `V`, divided by the covolume of `L`.
   -- The integral is `1 / conj (det (M κ) * det c̄)`, with `M κ` the matrix of `B x (κ y)`; the
   -- Gauss sum and `det (M κ)` have real fourth powers.
+  have : DiscreteTopology L.toAddSubgroup := (inferInstance : DiscreteTopology L)
   borelize V
   -- `μ` is Lebesgue measure on `V` in the coordinates `e` of a basis `b`, divided by `π ^ dim V`.
   let b : Basis (Fin (finrank ℂ V)) ℂ V := finBasis ℂ V
   let e : (Fin (finrank ℂ V) → ℂ) ≃L[ℂ] V := b.equivFun.symm.toContinuousLinearEquiv
   let μ : Measure V := (normalizedVolume _).map e
-  have : DiscreteTopology L.toAddSubgroup := inferInstanceAs (DiscreteTopology L)
   have : IsFiniteMeasure (L.toAddSubgroup.quotMeasure μ) :=
     isFiniteMeasure_addOrbitMeasure μ isCocompact_of_isFullRankLattice
   -- `M a` is the matrix of the form `(x, y) ↦ B x (a y)` in the basis `b`.
