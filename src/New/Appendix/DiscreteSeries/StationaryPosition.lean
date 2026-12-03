@@ -698,8 +698,7 @@ the other `L'` coordinates, where the signs are `+, -, …`. Let `B' ≥ 0` and 
 there is a stationary position `(v, i₀)` with `j₀ = d + 1` vectors. Moreover `v_{j₀}` has the norm
 `(-1) ^ L'`, and the entries of the `v_j`, of `i₀` and of `μ ^ a v₁` for `a ≤ 2 d` have modulus at
 most `(3 B + B') ^ L`. -/
-theorem IsSteep.exists_isStationary {l : HCParam ε} {k : HCParam η} {L L' d : ℕ}
-    {e : X ⊕ Fin L ≃ n} {e' : X ⊕ Fin L' ≃ m} {B B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ B)
+theorem IsSteep.exists_isStationary {B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ B)
     (hL : L = L' + 2 * d + 1) (hX_sign : ∀ x : X, η (e' (Sum.inl x)) = 1)
     (hX_zero : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
     (h_alt : ∀ j : Fin L', η (e' (Sum.inr j)) = (-1) ^ j.val)
