@@ -243,7 +243,7 @@ lemma IsLinearSystem.ext_of_transition_eq_mul (hL : L.IsLinearSystem) (hM : M.Is
 
 /-- For a linear system L with transition functions g_ij and a fixed j, the family (g_ij)_i is a
 global section of L: each g_ij is regular on U_i, and g_ij = g_ik g_kj on U_i ∩ U_k. -/
-lemma IsLinearSystem.isSection (j : ι) {L : LineBundle X ι} (hL : L.IsLinearSystem) :
+lemma IsLinearSystem.isSection (j : ι) (hL : L.IsLinearSystem) :
     L.IsSection fun i : ι ↦ L.transition i j := by
   refine ⟨fun i ↦ hL.isRegularOn_transition i j, fun i k A t hi hk ↦ ?_⟩
   change L.transition i j A t = L.transition i k A t * L.transition k j A t
@@ -382,7 +382,7 @@ lemma IsProjEmbedding.eq_of_isHomogeneousCoords {a : Spec A ⟶ X} (hL : L.IsPro
 /-- Base change: if L embeds X over S and Y is the fibre product of s : X ⟶ S and
 b : T ⟶ S, with projections p : Y ⟶ X and t : Y ⟶ T, then the pull-back of L along p
 embeds Y over T. -/
-protected lemma IsProjEmbedding.of_isPullback {T : Scheme} {p : Y ⟶ X} {t : Y ⟶ T} {b : T ⟶ S}
+protected lemma IsProjEmbedding.of_isPullback {T : Scheme} {t : Y ⟶ T} {b : T ⟶ S}
     (hL : L.IsProjEmbedding s) (h_sq : IsPullback p t s b) : (L.pull p).IsProjEmbedding t where
   isLinearSystem := hL.isLinearSystem.pull p
   isProper := of_isPullback h_sq hL.isProper
@@ -425,7 +425,7 @@ lemma _root_.New.ProjSpace.isProper_specZIsTerminal_from [Finite κ] :
 
 /-- For a finite index set κ and a scheme S, the pull-back of O(1) to ℙ^κ × S is a projective
 embedding over S for the second projection. -/
-lemma _root_.New.isProjEmbedding_projSpace {κ : Type} [Finite κ] {S : Scheme} :
+lemma _root_.New.isProjEmbedding_projSpace [Finite κ] :
     IsProjEmbedding (S := S) ((hyperplaneBundle κ).pull fst) snd := by
   -- It is the base change of projective space over `Spec ℤ`, the terminal scheme.
   suffices h : (hyperplaneBundle κ).IsProjEmbedding (specZIsTerminal.from (ProjSpace κ)) from
@@ -510,7 +510,7 @@ lemma exists_landsIn_opens_iff_isUnit (p : Y ⟶ X) [hp : Surjective p] {s : κ 
 /-- Let `s j` (`j : κ`) be sections of the line bundle `L` on `X` such that, at each point `t` of
 `L.opens i`, the values `s j i (t)` are homogeneous coordinates of `t` for the line bundle `N`. Then
 `L` and `N` have the same class in the Picard group. -/
-lemma picClass_eq_of_isHomogeneousCoords {N : LineBundle X κ} {s : κ → ι → PointFn X}
+lemma picClass_eq_of_isHomogeneousCoords {s : κ → ι → PointFn X}
     (hs : ∀ j : κ, L.IsSection (s j))
     (h_coords : ∀ (i : ι) (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t (L.opens i) →
       N.IsHomogeneousCoords t fun j : κ ↦ s j i A t) :
