@@ -106,7 +106,7 @@ lemma coverMultiplicity_eq_index_stabilizer {C : Set (H ⧸ J)} (hC : InjOn (orb
     refine Subset.antisymm ?_ ?_
     · -- If `p⁻¹ • r⁻¹ • t ∈ C` then it is `t`, the only point of `C` in its orbit.
       rintro _ ⟨r, hr, rfl⟩
-      obtain ⟨p, hp, hpt⟩ : ∃ p : S, ↑p ∈ A ∧ p⁻¹ • r⁻¹ • t ∈ C := (hT _).1 hr
+      obtain ⟨p, hp, _⟩ : ∃ p : S, ↑p ∈ A ∧ p⁻¹ • r⁻¹ • t ∈ C := (hT _).1 hr
       have h_mem : (p⁻¹ * r⁻¹) • t ∈ C := by rwa [mul_smul]
       have h_fix : p⁻¹ * r⁻¹ ∈ Z := hC h_mem ht (orbit_smul (p⁻¹ * r⁻¹) t)
       have h_coset : (((p⁻¹ * r⁻¹)⁻¹ * 1 : S) : S ⧸ A.subgroupOf S) = r :=
