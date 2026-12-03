@@ -661,7 +661,7 @@ lemma apply_liftFn_indicator_eq_zero (H : LiftLaw π π' L γ) (hφ : φ ∈ ram
     {y : ι → P → ZMod N} {w : P} (hy : ∀ a : ι, y a w = 0) :
     L (liftFn fun T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) ↦ if r T = y then 1 else 0) φ =
       0 := by
-  refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc hc_one T ↦ ?_
+  refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc _ T ↦ ?_
   have h_fix : c • y = y := funext₂ fun a w' ↦ by
     by_cases w' = w <;> simp [*]
   have h_iff : c • r T = y ↔ r T = y := by rw [← hc.smul_left_cancel (x := r T), h_fix]
