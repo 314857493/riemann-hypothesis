@@ -57,6 +57,7 @@ theorem sum_eval_div_eval_derivative_nodal (hF : F.Monic)
   · rw [← h_top, Nat.add_sub_cancel, hF.coeff_natDegree]
   · exact coeff_eq_zero_of_natDegree_lt (by lia)
 
+omit [DecidableEq ι] in
 /-- Let `p = nodal univ x` have the distinct roots `x i`, let `deg F < deg p` and let `c` not be a
 root. The residues of `F / ((t - c) p)` at the roots of `p` add up to minus the residue
 `F (c) / p (c)` at the only other pole. -/
