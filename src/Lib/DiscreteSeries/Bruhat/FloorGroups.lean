@@ -753,9 +753,10 @@ lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).val * weylE
   simp only [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, weylElem, floorWeyl,
     weylOn_mulVec_apply, floorOf_oppositeIndex, Units.isUnit, and_true, Nat.lt_succ_iff]
   rcases lt_trichotomy (floorOf i) l with h | h | h
-  · simp [h, h.le, h.ne]
-  · simp [h]
-  · simp [h.not_gt, h.not_ge, h.ne']
+  · simp only [h.le, true_and, ↓inverse_star_unit, ite_mul, h.ne, false_and, ↓reduceIte, h]
+  · simp only [h, Std.le_refl, true_and, ↓inverse_star_unit, ite_mul, lt_self_iff_false,
+      false_and, ↓reduceIte]
+  · simp only [h.not_ge, false_and, ↓reduceIte, h.ne', h.not_gt]
 
 /-- A Weyl element depends only on the parameters of the pairs it exchanges. -/
 lemma weylElem_eq_of_agree {q : ℕ → Aˣ} (h : ∀ a < l, p a = q a) :
