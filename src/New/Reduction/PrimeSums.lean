@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
 public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.LevelAndTwists
 import New.Reduction.Data.Sizes
@@ -190,40 +191,26 @@ lemma totalRemainder_eq :
   rw [totalRemainder, sum_sub_distrib, sum_const, nsmul_eq_mul, sum_aPlaces_primeSum,
     card_aPlaces_mul_mainPrimeSum, add_sub_cancel_right]
 
-/-- For `0 ≤ y ≤ a = D.a` and a place `σ` (an element of `D.Φ`) of weight
-`κ(σ) = D.weight σ`, the term `Λ_K(n) (y / n - κ(σ))₊` is at most `2 y Λ(n) / n` for `n` up to the
-integer cut-off `x₁ = D.natX₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
-lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (σ : D.Φ)
-    {n : ℕ} :
-    lambdaKResidueClass P.d 1 n * (y / n - D.weight σ : ℝ)⁺ ≤
-      if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
-  obtain rfl | hn := Nat.eq_zero_or_pos n
-  · simp [lambdaKResidueClass, ArithmeticFunction.vonMangoldt.residueClass]
-  split_ifs with h_mem
-  · have h_part : (y / n - D.weight σ : ℝ)⁺ ≤ y / n :=
-      sup_le (sub_le_self _ (Nat.cast_nonneg _)) (by positivity)
-    calc _ ≤ 2 * ArithmeticFunction.vonMangoldt n * (y / n) :=
-          mul_le_mul (lambdaKResidueClass_le_two_mul_vonMangoldt n) h_part (posPart_nonneg _)
-            (by positivity)
-      _ = 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by ring
-  · have h_cutoff : D.natX₁ < n := lt_of_not_ge fun h ↦ h_mem (mem_Ioc.2 ⟨hn, h⟩)
-    have hxn : D.x₁ ≤ n := D.exp_logX₁.trans_le (by exact_mod_cast h_cutoff.le)
-    rw [D.posPart_div_sub_weight_eq_zero hya hxn σ, mul_zero]
+/-- Between orders `z ≤ y ≤ a`, the finite prime sum increases by at most `4 (y - z) log x₁`.
+The lower bound on each translated weight cuts off contributions above `x₁` at both orders. -/
+lemma primeSum_sub_primeSum_mem_Icc {z y : ℝ} (hzy : z ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
+    D.primeSum y τ - D.primeSum z τ ∈ Set.Icc 0 (4 * (y - z) * D.logX₁) := by
+  let w (n : ℕ) : ℝ := D.weight (D.placeOfInt (-(n : ℤ)) * τ)
+  have hcap (n : ℕ) : y ≤ D.x₁ * w n := by
+    rw [mul_comm]
+    exact hya.trans ((div_le_iff₀ (exp_pos _)).mp (D.weight_mem_Icc _).1)
+  have h_sum := TauCeti.sum_prime_weight_mul_max_sub_mem_Icc (a := lambdaKResidueClass P.d 1)
+    (N := D.a) (w := w) hzy (show 1 ≤ D.x₁ from D.le_of_hasLogBound)
+    (fun n _ ↦ ⟨lambdaKResidueClass_nonneg P.d 1 n, lambdaKResidueClass_le_two_mul_vonMangoldt n⟩)
+    (fun n _ ↦ Nat.cast_nonneg _) (fun n _ ↦ hcap n)
+  simpa only [primeSum, w, posPart_def, ← Icc_add_one_left_eq_Ioc, zero_add, log_exp] using h_sum
 
 /-- For `0 ≤ y ≤ a = D.a` and every place `τ` (an element of `D.Φ`) the prime sum `s_fin(y,
 τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊` is at most `4 y log x₁`, as only `n ≤ x₁` count. -/
 lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
     D.primeSum y τ ≤ 4 * y * D.logX₁ := by
-  have h_log : log D.natX₁ = D.logX₁ := by rw [← D.exp_logX₁, log_exp]
-  calc D.primeSum y τ
-      ≤ ∑ n ∈ Icc 1 D.a,
-          if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
-        sum_le_sum fun _ _ ↦ D.lambdaKResidueClass_mul_posPart_le_ite hy hya _
-    _ ≤ ∑ n ∈ Ioc 0 D.natX₁, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
-        rw [sum_ite_mem]
-        exact sum_le_sum_of_subset_of_nonneg inter_subset_right fun n _ _ ↦ by positivity
-    _ ≤ 2 * y * (2 * D.logX₁) := by grw [← mul_sum, sum_vonMangoldt_div_le, h_log]
-    _ = 4 * y * D.logX₁ := by ring
+  have h₀ : D.primeSum 0 τ = 0 := by simp [primeSum]
+  simpa only [h₀, sub_zero] using (D.primeSum_sub_primeSum_mem_Icc hy hya τ).2
 
 /-- For `0 ≤ y ≤ a` and every place `τ` the prime sum `D.primeSum y τ = ∑_{1 ≤ n ≤ a} Λ_K(n)
 (y / n - κ(-n τ))₊` lies between `0` and `y log b`. -/
