@@ -229,25 +229,22 @@ end Algebraic
 section LocalOperators
 
 variable (hw : w.IsSplit) {K : Subgroup (Gf E n)} {M : Type} [AddCommGroup M] [Module ℂ M]
-  (ρ : Representation ℂ (Gf E n) M) [IsLevel K]
+  (ρ : Representation ℂ (Gf E n) M) [IsLevel K] (hK : maxCompactAt n w ≤ K) (i : n)
 
 /-- The operator `T⁺` at `w` on the vectors whose level is the stabiliser of the `i`-th coordinate
 line at `w` and `K` elsewhere. -/
-def raiseAt (hK : maxCompactAt n w ≤ K) (i : n) :
-    End ℂ (levelSpace ρ (cutLevel K w (lineStabilizer w i))) :=
+def raiseAt : End ℂ (levelSpace ρ (cutLevel K w (lineStabilizer w i))) :=
   localAction hw ρ hK (lineStabilizer_le_localIntGL w i) ⟨lineHecke w i, fun y hy ↦ by
     simpa only [asAlgebraHom_lineHecke] using lineRaise_mem hy⟩
 
 /-- The operator `T⁻` at `w` on the vectors whose level is the stabiliser of the `i`-th coordinate
 line at `w` and `K` elsewhere. -/
-def lowerAt (hK : maxCompactAt n w ≤ K) (i : n) :
-    End ℂ (levelSpace ρ (cutLevel K w (lineStabilizer w i))) :=
+def lowerAt : End ℂ (levelSpace ρ (cutLevel K w (lineStabilizer w i))) :=
   localAction hw ρ hK (lineStabilizer_le_localIntGL w i) ⟨lineHeckeLower w i, fun y hy ↦ by
     simpa only [asAlgebraHom_lineHeckeLower] using lineLower_mem hy⟩
 
 /-- The mean over `GL_n(𝒪_w)`, from the level that is cut at `w` to the level `K`. -/
-def meanAt (hK : maxCompactAt n w ≤ K) (i : n) :
-    levelSpace ρ (cutLevel K w (lineStabilizer w i)) →ₗ[ℂ] levelSpace ρ K :=
+def meanAt : levelSpace ρ (cutLevel K w (lineStabilizer w i)) →ₗ[ℂ] levelSpace ρ K :=
   (sphericalMean (localRep hw ρ)).restrict fun y hy ↦ by
     obtain ⟨h_off, h_local⟩ := (mem_levelSpace_cutLevel_iff hw ρ hK
       (lineStabilizer_le_localIntGL w i)).1 hy
@@ -257,31 +254,27 @@ def meanAt (hK : maxCompactAt n w ≤ K) (i : n) :
       (sphericalMeanElement n w)
 
 /-- `raiseAt` is the restriction of the operator `T⁺ = lineRaise` of the representation at `w`. -/
-lemma coe_raiseAt_apply (hK : maxCompactAt n w ≤ K) (i : n)
-    (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) :
+lemma coe_raiseAt_apply (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) :
     (raiseAt hw ρ hK i y : M) = lineRaise i (localRep hw ρ) y := by
   rw [raiseAt, coe_localAction_apply, asAlgebraHom_lineHecke]
 
 /-- `lowerAt` is the restriction of the operator `T⁻ = lineLower` of the representation at `w`. -/
-lemma coe_lowerAt_apply (hK : maxCompactAt n w ≤ K) (i : n)
-    (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) :
+lemma coe_lowerAt_apply (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) :
     (lowerAt hw ρ hK i y : M) = lineLower i (localRep hw ρ) y := by
   rw [lowerAt, coe_localAction_apply, asAlgebraHom_lineHeckeLower]
 
 omit [IsLevel K] in
-lemma coe_cutInclusion_apply (i : n) (y : levelSpace ρ K) : (cutInclusion w K ρ i y : M) = y := rfl
+lemma coe_cutInclusion_apply (y : levelSpace ρ K) : (cutInclusion w K ρ i y : M) = y := rfl
 
 /-- `meanAt`, followed by the inclusion of the vectors of level `K`, is `sphericalMean`, the mean
 over `GL_n(𝒪_w)`. -/
-lemma coe_cutInclusion_meanAt_apply (hK : maxCompactAt n w ≤ K) (i : n)
-    (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) :
+lemma coe_cutInclusion_meanAt_apply (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) :
     ((cutInclusion w K ρ i ∘ₗ meanAt hw ρ hK i) y : M) = sphericalMean (localRep hw ρ) y := rfl
 
 /-- If `K` contains the maximal compact subgroup at the split place `w`, the mean over `GL_n(𝒪_w)`
 fixes the vectors of level `K`: `meanAt` is a left inverse of the inclusion `cutInclusion` of these
 vectors in those of the level cut by the stabiliser of the `i`-th coordinate line at `w`. -/
-lemma meanAt_comp_cutInclusion (hK : maxCompactAt n w ≤ K) (i : n) :
-    meanAt hw ρ hK i ∘ₗ cutInclusion w K ρ i = .id := by
+lemma meanAt_comp_cutInclusion : meanAt hw ρ hK i ∘ₗ cutInclusion w K ρ i = .id := by
   ext ⟨y, hy⟩
   exact sphericalMean_eq_self ((mem_levelSpace_iff_offRep_localRep hw ρ hK).1 hy).right
 
@@ -290,7 +283,7 @@ level cut by the stabiliser of a line at `w` form a finite-dimensional space. Le
 of vectors fixed by the part of `K` off `w` to itself, let `A` and `T` be its actions through the
 parts off `w` at the cut level and at level `K`, and let `e` be the mean over `GL_n(𝒪_w)`
 (`meanAt` followed by the inclusion `cutInclusion`). Then `A * e` and `T` have the same trace. -/
-lemma trace_offAction_mul_mean (hK : maxCompactAt n w ≤ K) (i : n)
+lemma trace_offAction_mul_mean
     [Module.Finite ℂ (levelSpace ρ (cutLevel K w (lineStabilizer w i)))]
     (a : levelAlgebra (offRep hw ρ) K) {T : End ℂ (levelSpace ρ K)}
     (hT : ∀ y : levelSpace ρ K, (T y : M) = (offRep hw ρ).asAlgebraHom a y) :
@@ -312,8 +305,7 @@ vectors fixed by the part of `K` off `w` to itself. On the level cut by the stab
 coordinate line at `w`, the `l`-th power of the operator of `a` times `(T⁺) ^ m` (`T⁺ = raiseAt`)
 is the action of the group algebra element obtained from `lineHecke w i ^ m` by `ofSplitPlace`
 (placing it at `w`), times the one obtained from `a ^ l` by `offPlace` (taking the part off `w`). -/
-lemma coe_offAction_pow_mul_raiseAt_pow_apply (hK : maxCompactAt n w ≤ K) (i : n)
-    (a : levelAlgebra (offRep hw ρ) K) (l m : ℕ)
+lemma coe_offAction_pow_mul_raiseAt_pow_apply (a : levelAlgebra (offRep hw ρ) K) (l m : ℕ)
     (y : levelSpace ρ (cutLevel K w (lineStabilizer w i))) :
     ((offAction hw ρ hK (lineStabilizer_le_localIntGL w i) a ^ l * raiseAt hw ρ hK i ^ m) y : M) =
       ρ.asAlgebraHom (mapDomain (ofSplitPlace hw) (lineHecke w i ^ m) *
