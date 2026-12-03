@@ -931,7 +931,7 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
   -- be the places of `E'` above the good places and their conjugates, and `m` the integral adele
   -- that is `1` on `A` and a sufficiently divisible integer `N * C` off `A`. Take for `K u` the
   -- principal congruence subgroup of level `m`.
-  obtain ⟨C, hC, h_tame⟩ := exists_isTameAtLevel_intAdeleMap hσ
+  obtain ⟨C, _, h_tame⟩ := exists_isTameAtLevel_intAdeleMap hσ
   -- `S₀` avoids the places at which `H` is maximal (`hS₀_good`), and `H` contains the integral
   -- points that are trivial on `S₀` (`hS₀_le`).
   obtain ⟨S₀, hS₀_good, hS₀_le⟩ := exists_inf_trivialOn_le hH
@@ -943,7 +943,7 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
     · exact fun hS₀ ↦ h_notMem (.inl hS₀)
     · exact fun hS₀ ↦ h_notMem (.inr (by simpa using hS₀))
   -- Both congruence conditions hold at `x = N * C` for a suitable `N ≠ 0`.
-  obtain ⟨N, hN, h_small⟩ := mem_nhds_zero_finAdele_iff.1
+  obtain ⟨N, _, h_small⟩ := mem_nhds_zero_finAdele_iff.1
     ((eventually_mem_kerCompNorm hA_unram).and
       (eventually_mem_of_baseChangeGf_congr hH hS₀_le hA_off))
   obtain ⟨h_idele, h_group⟩ := h_small C (by simp)

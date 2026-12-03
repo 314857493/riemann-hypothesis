@@ -148,7 +148,7 @@ private lemma New.Space.compLeft_comp_funLeft_mem_forms (σ : Gf E n ≃* Gf E n
     (hs : ∀ γ : U V.J, s * V.weightRep κ.fst κ.snd γ = V.weightRep κ.fst κ.snd (τ γ) * s)
     {ψ : Gf E n → WeylIndex n κ.fst → ℂ} (hψ : ψ ∈ V.forms κ) :
     (s.compLeft (Gf E n) ∘ₗ funLeft ℂ (WeylIndex n κ.fst → ℂ) σ.symm) ψ ∈ V.forms κ := by
-  obtain ⟨hψ_smooth, hψ_equivariant⟩ := hψ
+  obtain ⟨hψ_smooth, _⟩ := hψ
   refine ⟨?_, ?_⟩
   · -- the twist is fixed by the preimage under `σ⁻¹` of the right stabiliser of `ψ`, which is open
     have h_stab : (rightStabilizer ψ).comap σ.symm.toMonoidHom ≤
@@ -218,7 +218,7 @@ private lemma New.Space.range_domRestrict_levelSpace_eq_coindV_inf {L : Subgroup
       (V.weightRep κ.fst κ.snd).coindV V.embFin ⊓ Submodule.pi (∅ : Set (Gf E n)) ⊥ ⊓
         levelSpace (rightRegular ℂ (Gf E n) (WeylIndex n κ.fst → ℂ)) L := by
   refine le_antisymm ?_ fun F hF ↦ ?_
-  · rintro _ ⟨⟨⟨ψ, hψ_smooth, hψ_equivariant⟩, hψ_fixed⟩, rfl⟩
+  · rintro _ ⟨⟨⟨ψ, _, hψ_equivariant⟩, hψ_fixed⟩, rfl⟩
     exact ⟨⟨hψ_equivariant, by simp⟩, fun k ↦ congrArg Subtype.val (hψ_fixed k)⟩
   · obtain ⟨⟨hF_equivariant, _⟩, hF_fixed⟩ := hF
     exact ⟨⟨⟨F, mem_smoothFunctions_of_eigen _ hL_open hF_fixed, hF_equivariant⟩,
