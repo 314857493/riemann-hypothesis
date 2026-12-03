@@ -45,7 +45,7 @@ The citations of 120 other files were not part of this check, nor were further c
 | Borel, Automorphic forms on reductive groups (Park City) | work found, no place given | `Lib/Adelic/AutomorphicForms/Cuspidality` |
 | Bosch, Güntzer, Remmert, Non-Archimedean Analysis | work found, no place given | `Lib/General/Algebra/SeriesBounds`, `Lib/General/NumberTheory/GaussValuation` |
 | Bosch, Lütkebohmert, Raynaud, Néron Models (1990) | compared, place confirmed | `Lib/Shimura/AbelianScheme/IsogenyFlatness` |
-| Bost, Algebraic leaves of algebraic foliations over number fields, 2001 | work found, no place given | `New/Reduction/Lattices/TwistedLattice` |
+| Bost, Algebraic leaves of algebraic foliations over number fields, Publ. Math. IHÉS 93 (2001) 161–221, §4.1.4, Proposition 4.5 (p. 199) | compared, place confirmed | `New/Reduction/Lattices/TwistedLattice` |
 | Bourbaki, Algebra, Chapter IV | work found, no place given | `Lib/General/Algebra/SeriesCongruences` |
 | Bourbaki, Intégration VII, 1963 | compared, place confirmed | `Lib/Adelic/QuotientMeasure/Basic` |
 | Böcherer, Über die Fourier-Jacobi-Entwicklung Siegelscher Eisensteinreihen, Math. Z. 183 (1983) | work found, no place given | `Lib/SiegelWeil/Reproduction` |
