@@ -6,6 +6,7 @@ public import Lib.Adelic.AutomorphicForms.PAdicGauge
 public import Lib.ClassField.HeckeCharacter.TameModulus
 public import Lib.General.LinearAlgebra.MatrixPolynomials
 public import Lib.Weil.Unramified.HeckeTransfer
+import Lib.General.Algebra.LevelModulus
 import Lib.ClassField.Avatar.HeckeBaseChange
 import Lib.PadicComparison.Descent.TestCategory
 import New.UpperBound.Kernels.DefiniteKernelSize
@@ -128,7 +129,7 @@ lemma residueDatum_singleton_mul {𝔪 𝔪' : Modulus E}
   have h_int : (∀ (w : 𝔪'.places) (p : n × n), x p w ∈ LocInt w.val) ↔
       (Unit → ∀ p : n × n, x p v ∈ LocInt v) ∧
         ∀ (w : 𝔪.places) (p : n × n), x p w ∈ LocInt w.val := by
-    simp only [Subtype.forall, h_places, mem_insert_iff, forall_const]
+    simp only [Subtype.forall, h_places, forall_const]
     grind
   let ψDetAt (w : FinPlace E) : ℂ :=
     ψ w ((vecToMatrix x : Matrix n n (𝔸f E)).map (residueOrZero ∘ evalAt w)).det
@@ -139,11 +140,16 @@ lemma residueDatum_singleton_mul {𝔪 𝔪' : Modulus E}
 
 end
 
+section DetPeriod
+
+variable [h : α.HasWeight (fun τ : NumberField.InfinitePlace E ↦ -c τ) ψ]
+include h
+
 /-- Let α have weight −c and tame part ψ. Then `detKernel n α c 𝔪 Ψ`, the theta kernel of the pair
 (I_n, I_n) with datum Ψ modulo 𝔪 and polynomial ∏_τ det ^ c_τ, is, as a function on the finite
 adelic points of U(I_n), invariant under left multiplication by rational points. -/
-lemma detKernel_stdEmbFin_mul [hα : α.HasWeight (fun τ : NumberField.InfinitePlace E ↦ -c τ) ψ]
-    (Ψ : Matrix n n 𝔪.ResidueRing → ℂ) (γ : U (stdSpace E n).J) (g : Gf E n) :
+lemma detKernel_stdEmbFin_mul (Ψ : Matrix n n 𝔪.ResidueRing → ℂ) (γ : U (stdSpace E n).J)
+    (g : Gf E n) :
     detKernel n α c 𝔪 Ψ (stdEmbFin γ * g) = detKernel n α c 𝔪 Ψ g := by
   set Q := ∏ τ : NumberField.InfinitePlace E, variableMinor (n := n) (n' := n) τ id id ^ c τ with hQ
   -- Substituting `γ⁻¹` multiplies `Q = ∏ det ^ c` by `∏ (det γ ^ c)⁻¹`: this is
@@ -157,13 +163,16 @@ lemma detKernel_stdEmbFin_mul [hα : α.HasWeight (fun τ : NumberField.Infinite
   -- Translating the kernel by `γ` gives the factor `∏ det γ ^ c`, which cancels it.
   have h_transl : modKernelStdSpace (stdSpace E n) α α 𝔪 Ψ Q 1 (stdEmbFin γ * g) =
       (∏ τ, Φ τ γ.val.val.det ^ c τ) *
-        modKernelStdSpace (stdSpace E n) α α 𝔪 Ψ (twoSidedSubst (fun τ ↦ γ⁻¹.1.1.map (Φ τ)) 1 Q) 1
+        modKernelStdSpace (stdSpace E n) α α 𝔪 Ψ (twoSidedSubst (fun τ ↦ γ⁻¹.1.val.map (Φ τ)) 1 Q) 1
           g := by
-    simpa [Prod.mk_one_one, ← Pi.one_def] using! modKernelStdSpace_embFin_mul hα hα 𝔪 Ψ Q 1 γ 1 g
+    simpa [Prod.mk_one_one, ← Pi.one_def] using! modKernelStdSpace_embFin_mul h h 𝔪 Ψ Q 1 γ 1 g
   simp only [detKernel, ← hQ]
   rw [h_transl, h_subst]
   simp only [modKernelStdSpace, ← modKernelBilin_apply, map_smul, smul_eq_mul, prod_inv_distrib]
   exact mul_inv_cancel_left₀ (by simp [prod_ne_zero_iff, γ.val.det_ne_zero]) _
+
+variable (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1)
+include hψ
 
 /-- Let `α` have weight `-c` and tame part `ψ` trivial outside the primes of `𝔪`. Write
 `detKernel n α c 𝔪 Ψ` for the theta kernel of the pair `(I_n, I_n)` with characters `α`, datum `Ψ`
@@ -173,9 +182,7 @@ datum `χ ∘ det`, with `χ` the character modulo `𝔪` made of `ψ`. It equal
 function sending `g` to the sum, over `y` in `GL_n(O/𝔪)`, of the values at `g * liftMod y` of the
 kernel for the indicator of the unit matrix; `liftMod y` is a lift of `y` to the stabiliser of the
 standard lattice. -/
-lemma detPeriod_eq_stdClassSum_sum
-    [hα : α.HasWeight (fun τ : NumberField.InfinitePlace E ↦ -c τ) ψ]
-    (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) :
+lemma detPeriod_eq_stdClassSum_sum :
     detPeriod n α c 𝔪 ψ =
       stdClassSum (stdLevel E n) fun g : Gf E n ↦
         ∑ y : GL n 𝔪.ResidueRing, detKernel n α c 𝔪 (Pi.single 1 1) (g * liftMod y) := by
@@ -189,10 +196,10 @@ lemma detPeriod_eq_stdClassSum_sum
   -- Translation by `liftMod y` turns the indicator of `1` into that of `y`, times the character.
   have h_move (g : Gf E n) (y : GL n 𝔪.ResidueRing) :
       detKernel n α c 𝔪 (Pi.single 1 1) (g * liftMod y) =
-        𝔪.charOfTamePart ψ y.1.det * detKernel n α c 𝔪 (fun x ↦ if y.1 = x then 1 else 0) g := by
+        𝔪.charOfTamePart ψ y.1.det * detKernel n α c 𝔪 (fun x ↦ if y.val = x then 1 else 0) g := by
     -- `↓`: the translation has to move to the datum before the kernel becomes bilinear in it
     simp +unfoldPartialApp [detKernel, ← modKernelBilin_apply, ↓modKernel_mul_stdLevel_right,
-      hα.apply_det_eq_charOfTamePart hψ, -coe_units_inv, Pi.single_apply]
+      h.apply_det_eq_charOfTamePart hψ, -coe_units_inv, Pi.single_apply]
   -- The kernel is linear in the datum.
   simp only [detPeriod, h_expand, h_move]
   simp +unfoldPartialApp [detKernel, ← modKernelBilin_apply]
@@ -203,9 +210,7 @@ with characters `α`, datum `Ψ` modulo `𝔪` and polynomial `∏ τ, det ^ c �
 adelic points of `U(I_n)`. For the datum `x ↦ χ (det x)`, with `χ` the character modulo `𝔪` made
 of `ψ`, it is invariant under right translation by the stabiliser `stdLevel E n` of the standard
 lattice. -/
-lemma stdLevel_le_rightStabilizer_detKernel
-    [hα : α.HasWeight (fun τ : NumberField.InfinitePlace E ↦ -c τ) ψ]
-    (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) :
+lemma stdLevel_le_rightStabilizer_detKernel :
     stdLevel E n ≤ rightStabilizer
       (detKernel n α c 𝔪 fun x : Matrix n n 𝔪.ResidueRing ↦ 𝔪.charOfTamePart ψ x.det) := by
   intro k hk g
@@ -214,7 +219,7 @@ lemma stdLevel_le_rightStabilizer_detKernel
       𝔪.charOfTamePart ψ ((𝔪.reductionGL ⟨k, hk⟩)⁻¹.val * y).det) =
       fun y : Matrix n n 𝔪.ResidueRing ↦ 𝔪.charOfTamePart ψ y.det := by
     ext y
-    simp [hα.apply_det_eq_charOfTamePart hψ ⟨k, hk⟩, ← map_mul, ← det_mul]
+    simp [h.apply_det_eq_charOfTamePart hψ ⟨k, hk⟩, ← map_mul, ← det_mul]
   simp only [detKernel, modKernelStdSpace]
   rw [modKernel_mul_stdLevel_right (k := ⟨k, hk⟩), h_datum]
 
@@ -225,9 +230,7 @@ coset representative of a subspace `U` of `(O/v)^n`, placed at `v` in the unitar
 `ofSplitPlace`. The sum over `U` of these translates, with coefficients
 `heckePolyCoeff X U = (-X) ^ i * q ^ (i choose 2)` for `i = dim U`, `q` the norm of `v` and `X` the
 inverse of `α.frobValue n v`, is the datum of `χ ∘ det` modulo `𝔪'`. -/
-lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum
-    [hα : α.HasWeight (fun τ : NumberField.InfinitePlace E ↦ -c τ) ψ]
-    (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) {v : FinPlace E} (hv : v ∉ 𝔪.places)
+lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum {v : FinPlace E} (hv : v ∉ 𝔪.places)
     (h_places : 𝔪'.places = insert v 𝔪.places) (h_split : v.IsSplit)
     (P : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns 1 1)))) :
     ∑ U : Submodule (ResField v) (n → ResField v),
@@ -238,7 +241,7 @@ lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum
   have h_conjDisjoint : (insert v 𝔪.places).IsConjDisjoint := by
     simpa [h_places] using 𝔪'.isConjDisjoint_places
   have h_unr : CharUnramifiedAt α.baseChange.finPart v :=
-    hα.charUnramifiedAt (hψ v hv) (by simp_all)
+    h.charUnramifiedAt (hψ v hv) (by simp_all)
   -- The datum for `𝔪` is the vacuum at `v`, which lies outside `𝔪.places` and its conjugate.
   set f := modDatum (stdSpace E n) (stdSpace E n) 𝔪 (𝔪.charOfTamePart ψ ·.det) P with hf
   have h_vac : ((stdSpace E n).hom (stdSpace E n)).projOn {v} f = f := by
@@ -247,12 +250,12 @@ lemma sum_heckePolyCoeff_smul_modDatum_eq_modDatum
   -- Hence the sum puts in, at `v`, the product of `1 - q ^ l` over `l < corank`. This is the
   -- indicator of the invertible matrices, that is `ψ v ∘ det`, as `ψ v` is trivial.
   rw [(sum_heckePolyCoeff_smul_pairWeil h_unr h_unr h_split h_vac (α.frobValue n v)⁻¹).1]
-  have hX : α.frobValue n v ≠ 0 := by simp [AutChar.frobValue, HeckeChar.atUniformizer, v.ne_bot]
   have h_local (x : Matrix n n (ResField v)) :
       ∏ l ∈ .range (card n - x.rank), (1 - v.q ^ l : ℂ) = ψ v x.det := by
     rw [hψ v hv, prod_range_corank_one_sub_q_pow]
-  simp only [hf, modDatum, integrated_schrodingerOp, qPochhammer, inv_mul_cancel₀ hX, mul_one,
-    h_local, liftFn_charOfTamePart_det_eq_residueDatum]
+  simp only [hf, modDatum, integrated_schrodingerOp, qPochhammer,
+    inv_mul_cancel₀ (α.frobValue_ne_zero n v), mul_one, h_local,
+    liftFn_charOfTamePart_det_eq_residueDatum]
   -- The functions put in by `schrodingerOp` at `v` and at `𝔪.places` join to one function at
   -- `𝔪'.places = {v} ∪ 𝔪.places`.
   rw [← residueDatum_singleton_mul hv h_places, h_places, ← Set.singleton_union]
@@ -273,8 +276,7 @@ is `qPochhammer q N X`, times the period for `𝔪`.
 
 The factor is the sum, over the subspaces `U` of `(O/v)^n`, of the coefficients
 `heckePolyCoeff X U`, evaluated by the q-binomial theorem. -/
-lemma detPeriod_insert [h : α.HasWeight (fun τ : NumberField.InfinitePlace E ↦ -c τ) ψ]
-    (hψ : ∀ w : FinPlace E, w ∉ 𝔪.places → ψ w = 1) (v : FinPlace E) (hv : v ∉ 𝔪.places)
+lemma detPeriod_insert (v : FinPlace E) (hv : v ∉ 𝔪.places)
     (h_places : 𝔪'.places = insert v 𝔪.places) :
     detPeriod n α c 𝔪' ψ =
       qPochhammer v.q (Fintype.card n) (α.frobValue n v)⁻¹ * detPeriod n α c 𝔪 ψ := by
@@ -308,5 +310,7 @@ lemma detPeriod_insert [h : α.HasWeight (fun τ : NumberField.InfinitePlace E �
       qPochhammer v.q (card n) X := by
     simpa [← card_ResField] using q_binomial_submodule n (ResField v) ⊤ X
   simp [detPeriod, ← sum_mul, classIntegral_eq_classSum h_level, h_coeff, X]
+
+end DetPeriod
 
 end New.Rows

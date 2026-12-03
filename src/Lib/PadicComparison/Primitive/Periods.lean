@@ -1,6 +1,7 @@
 module
 
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
+import TauCeti.NumberTheory.Padics.PadicIntegers
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.PadicComparison.Primitive.PeriodCoefficients
 import Lib.PadicComparison.Descent.TestCovers
@@ -53,7 +54,7 @@ open CategoryTheory TensorProduct Functor Period PadicTest AlgebraTensorModule W
 
 variable {p : ℕ} [ThePrime p] {S : Type} [CommRing S] [Algebra Ainf S] [Algebra ℤ_[p] S]
   [IsScalarTower ℤ_[p] Ainf S] (b : Type*) [CommRing b] [Algebra (ZMod p) b]
-  (K : Type) [CommRing K] [Algebra S K] [Module.Flat S K] [Algebra ℤ_[p] K]
+  (K : Type) [CommRing K] [Algebra S K] [Algebra ℤ_[p] K]
   [IsScalarTower ℤ_[p] S K] {Ψ : PadicTest ⥤ ModuleCat K}
   (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ)
 
@@ -64,8 +65,8 @@ local instance : IsScalarTower ℤ_[p] (ZMod p) b := .of_compHom ..
 
 /-- Let `q` and `π` be additive maps on `X` with kernel the multiples of `m`, and `q` onto. If
 `π ∘ j` is a reduction modulo `m` (onto, with kernel the multiples of `m`), then so is `q ∘ j`. -/
-lemma IsReductionMod.comp_of_exact_of_comp {W X Y Z : Type*} [SMul ℕ W] [AddCommGroup X]
-    [AddCommGroup Y] [AddCommGroup Z] {m : ℕ} {q : X →+ Y} {π : X →+ Z} {j : W → X}
+lemma IsReductionMod.comp_of_exact_of_comp {W X Y Z : Type*} [SMul ℕ W] [AddGroup X]
+    [AddGroup Y] [AddGroup Z] {m : ℕ} {q : X →+ Y} {π : X →+ Z} {j : W → X}
     (hq : IsReductionMod m q) (hπ : Function.Exact (fun x : X ↦ m • x) π)
     (hj : IsReductionMod m (π ∘ j)) :
     IsReductionMod m (q ∘ j) := by
@@ -150,7 +151,6 @@ noncomputable def primitivePeriodMap :
         whiskerRight (wittLocConstToPeriodAlg S) (tensorWith K K)) ≫
     whiskerRight primitiveMap (asModules (periodAlg S) ⋙ tensorWith K K) ≫ θ.hom
 
-omit [Module.Flat S K] in
 /-- `primitivePeriodMap K θ` sends `a ⊗ x` to `θ (a ⊗ 1 ⊗ x')`, where `x'` is the image of `x`
 under the map of Witt vectors induced by `locConstToTilt`, and `1 ⊗ x'` is taken in the completion
 (`wittToPeriodAlg`). -/
@@ -176,9 +176,7 @@ lemma isPerfectTorsionFree_oFlatLocConst (A : TestRing) :
 `Spec A → 𝔽_p`. The map `S ⊗ W(L) → S ⊗ W(O♭ ⊗ L)` (`wittLocConstBaseChange`) is bijective
 modulo `p`: followed by a reduction `q` modulo `p` of the target (`IsReductionMod p q`: `q` onto,
 with kernel the multiples of `p`), it is a reduction modulo `p` of the source. -/
-lemma IsReductionMod.comp_wittLocConstBaseChange {p : ℕ} [ThePrime p] {S : Type} [CommRing S]
-    [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (A : TestRing)
-    {Y : Type} [AddCommGroup Y]
+lemma IsReductionMod.comp_wittLocConstBaseChange (A : TestRing) {Y : Type} [AddCommGroup Y]
     {q : (oFlatLocConst ⋙ wittFunctor ⋙ algBaseChange S).obj A →+ Y} (hq : IsReductionMod p q) :
     IsReductionMod p (q ∘ (wittLocConstBaseChange S).app A) := by
   -- The zeroth Witt coordinates reduce the source to `S ⊗ B` and the target to `S ⊗ (O♭ ⊗ B)`,
@@ -232,9 +230,7 @@ lemma IsReductionMod.comp_wittLocConstBaseChange {p : ℕ} [ThePrime p] {S : Typ
 /-- `ℤ_[p]` is `p`-torsion-free and `p`-adically complete. -/
 private lemma isCompleteTorsionFree_padicInt : IsCompleteTorsionFree ℤ_[p] where
   regular := .of_ne_zero NeZero.out
-  complete := by
-    rw [← maximalIdeal_eq_span_p]
-    infer_instance
+  complete := isAdicComplete_span_p
 
 omit [Algebra Ainf S] [IsScalarTower ℤ_[p] Ainf S] in
 /-- A `p`-torsion-free `ℤ_[p]`-algebra is torsion-free over `ℤ_[p]`, since every nonzero element
@@ -270,6 +266,12 @@ private lemma wittLocConstToPeriodAlg_isBijective (hS : IsCompleteTorsionFree S)
     h_witt irreducible_p (X := oFlatLocConst ⋙ periodAlg S) (wittLocConstToPeriodAlg S)
     (fun n _ ↦ h_rank n) h_period h_mod
 
+section PeriodComparison
+
+variable [Module.Flat S K] (hS : IsPeriodRingPair p S K)
+
+include hS
+
 /-- The primitive comparison with period coefficients. Let `p` be a prime, `(S, K)` a period ring
 pair (`S` an `A_inf`-algebra, `K` a flat `S`-algebra), `θ` an isomorphism from
 `c ↦ K ⊗ (S ⊗ W(R♭))^` to `Ψ : PadicTest ⥤ ModuleCat K`, and `α : N' ⟶ genericTest ⋙ N` the map that
@@ -279,12 +281,8 @@ coefficients `ℤ_p`) is finite over `ℤ_[p]`, and that `primitiveMap` is bijec
 `α` for the coefficients `almostCoeff (O♭ ⊗ S)` (`CoeffCompBijective`). Then
 `primitivePeriodMap K θ`, viewed by `ofModuleHom genericTest` as a map of coefficients, is bijective
 on cohomology along `α`, in every degree. -/
-lemma primitivePeriodMap_isBijective {p : ℕ} [ThePrime p] {S : Type} [CommRing S] [Algebra Ainf S]
-    [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K : Type) [CommRing K] [Algebra S K]
-    [Module.Flat S K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] S K] {Ψ : PadicTest ⥤ ModuleCat K}
-    (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) (hS : IsPeriodRingPair p S K)
-    {N : AbFunctor TestRing} {N' : AbFunctor PadicTest} {α : N' ⟶ genericTest ⋙ N}
-    (hN : HasFlatBaseChange N) (hN' : HasFlatBaseChange N')
+lemma primitivePeriodMap_isBijective {N : AbFunctor TestRing} {N' : AbFunctor PadicTest}
+    {α : N' ⟶ genericTest ⋙ N} (hN : HasFlatBaseChange N) (hN' : HasFlatBaseChange N')
     (h_finite : ∀ n : ℕ, Module.Finite ℤ_[p] (H N ellAdicCoeff n))
     (h_primitive : CoeffCompBijective primitiveMap α (almostCoeff (OFlat ⊗[Ainf] S))) :
     (ofModuleHom genericTest (primitivePeriodMap K θ)).IsBijective α := by
@@ -320,11 +318,7 @@ lemma primitivePeriodMap_isBijective {p : ℕ} [ThePrime p] {S : Type} [CommRing
 there is a natural map `γ : K ⊗ W(L) → Ψ` (`L`: locally constant `Spec R[1/p] → 𝔽_p`) with
 `γ (a ⊗ x) = θ (a ⊗ (1 ⊗ x'))`, `x'` the image of `x` under the Witt vector map of `locConstToTilt`;
 `γ` is bijective on cohomology under the conditions of `primitivePeriodMap_isBijective`. -/
-lemma exists_primitive_period_comparison {p : ℕ} [ThePrime p] {S : Type} [CommRing S]
-    [Algebra Ainf S] [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] (K : Type) [CommRing K]
-    [Algebra S K] [Module.Flat S K] [Algebra ℤ_[p] K] [IsScalarTower ℤ_[p] S K]
-    {Ψ : PadicTest ⥤ ModuleCat K} (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ)
-    (hS : IsPeriodRingPair p S K) :
+lemma exists_primitive_period_comparison :
     ∃ γ : genericTest ⋙ asModules (wittLocConst p) ⋙ tensorWith K K ⟶ Ψ,
       (∀ (c : PadicTest) (a : K) (x : (wittLocConst p).obj (genericTest.obj c)),
         γ.app c (a ⊗ₜ x) =
@@ -336,5 +330,7 @@ lemma exists_primitive_period_comparison {p : ℕ} [ThePrime p] {S : Type} [Comm
         CoeffCompBijective primitiveMap α (almostCoeff (OFlat ⊗[Ainf] S)) →
         (ofModuleHom genericTest γ).IsBijective α :=
   ⟨primitivePeriodMap K θ, primitivePeriodMap_app_tmul K θ, primitivePeriodMap_isBijective K θ hS⟩
+
+end PeriodComparison
 
 end New.Variety

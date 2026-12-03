@@ -1,9 +1,12 @@
 module
 
+import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 import Lib.General.Groups.CongruenceSubgroups
@@ -61,9 +64,11 @@ for the sigma function used here and for sources.
 
 @[expose] public section
 
+open Complex ComplexConjugate
+
 section CurveTheta
 
-open Complex PeriodPair ComplexConjugate Set
+open PeriodPair Set
 
 namespace New.CMLattice
 
@@ -85,9 +90,11 @@ lemma theta_mem : C.θ ∈ C.sections 1 := by
     IsAppellHumbert.thetaShift_mem sigma_mem_thetaSpace _
   exact ⟨by fun_prop [θ], fun l hl z ↦ by simp [θ, twistedTranslate, h_shift.2 l hl, field]⟩
 
+/-- `C.θ` is differentiable. -/
 @[fun_prop]
 lemma differentiable_theta : Differentiable ℂ C.θ := C.theta_mem.1
 
+/-- `C.θ 0 = 1`. -/
 @[simp]
 lemma theta_zero : C.θ 0 = 1 := by simp [θ, thetaShift_apply, t_notMem]
 
@@ -286,10 +293,12 @@ lemma theta_add_mul_theta_sub (hz : z + C.t ∉ C.Λ) (w : ℂ) :
   rw [add_right_comm z, sub_add_eq_add_sub, translatedX]
   linear_combination sigma_add_mul_sigma_sub hz hw
 
+/-- `C.translatedX` is analytic at `0`. -/
 @[fun_prop]
 lemma analyticAt_translatedX_zero : AnalyticAt ℂ C.translatedX 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedX]
 
+/-- `C.translatedY` is analytic at `0`. -/
 @[fun_prop]
 lemma analyticAt_translatedY_zero : AnalyticAt ℂ C.translatedY 0 := by
   fun_prop (disch := simp [t_notMem]) [translatedY]
@@ -567,7 +576,7 @@ t + Λ.
 
 namespace New.CMLattice
 
-open Submodule Complex ComplexConjugate Function IsAppellHumbert
+open Submodule Function IsAppellHumbert
 
 variable {d : ℕ} (C : CMLattice d)
 
@@ -613,6 +622,7 @@ entire function equal to yθ³ off t + Λ. The factors θ, σ², G are sections 
 noncomputable def monomialSection (x : ℕ × ℕ × ℕ) : ℂ → ℂ :=
   C.θ ^ x.1 * ((C.σ ^ 2) ^ x.2.1 * C.translatedYThetaCube ^ x.2.2)
 
+/-- `C.monomialSection e` is differentiable. -/
 @[fun_prop]
 lemma differentiable_monomialSection (e : ℕ × ℕ × ℕ) : Differentiable ℂ (C.monomialSection e) := by
   fun_prop [monomialSection, translatedYThetaCube]
@@ -657,6 +667,18 @@ lemma sections_zero_le_const : C.sections 0 ≤ 1 := by
   intro f hf
   exact ⟨f 0, funext fun t ↦ by simpa using (apply_smul_of_nonpos hf 1 (by simp) t).symm⟩
 
+/-- A section `f` of degree one is its value at the origin times `C.θ`, the theta function
+normalized to have value one there. -/
+lemma eq_smul_theta_of_mem_sections_one {f : ℂ → ℂ} (hf : f ∈ C.sections 1) :
+    f = f 0 • C.θ := by
+  have hθ_ne : C.θ ≠ 0 := Function.ne_iff.2 ⟨0, by simp⟩
+  have h_rank : Module.finrank ℂ (C.sections 1) = 1 := IsAppellHumbert.finrank_thetaSpace_nsmul
+  have h_span : C.sections 1 = ℂ ∙ C.θ :=
+    eq_span_singleton_of_mem_of_finrank_eq_one h_rank C.theta_mem hθ_ne
+  obtain ⟨c, hc⟩ : ∃ c : ℂ, c • C.θ = f := mem_span_singleton.1 (h_span.le hf)
+  have hc_eval : c = f 0 := by simpa using congrFun hc 0
+  simpa only [← hc_eval] using hc.symm
+
 /-- For a ≠ 0, the zeros of z ↦ (T_uθ)(az) are simple, where T_u = `C.twistedTranslate 1 u` is the
 twisted translation by u. -/
 lemma deriv_twistedTranslate_theta_comp_mul_ne_zero (u : ℂ) {a z : ℂ} (ha : a ≠ 0)
@@ -679,19 +701,12 @@ lemma differentiable_ite_deriv_div_deriv {f g : ℂ → ℂ} (hf : Differentiabl
     Differentiable ℂ fun z : ℂ ↦ if g z = 0 then deriv f z / deriv g z else f z / g z := by
   intro z
   by_cases hz : g z = 0
-  · -- Divide both functions by `· - z` before taking the quotient.
-    have h_dslope {F : ℂ → ℂ} (hF : Differentiable ℂ F) : DifferentiableAt ℂ (dslope F z) z :=
-      differentiableOn_univ.1 ((differentiableOn_dslope Filter.univ_mem).2 hF.differentiableOn) z
-    have h_ne : dslope g z z ≠ 0 := by simpa using h_simple z hz
-    refine ((h_dslope hf).div (h_dslope hg) h_ne).congr_of_eventuallyEq ?_
-    filter_upwards [(h_dslope hg).continuousAt.eventually_ne h_ne] with w hw
-    obtain rfl | hwz := eq_or_ne w z
-    · simp [hz]
-    · have h_slope {F : ℂ → ℂ} (hF : F z = 0) : dslope F z w = F w / (w - z) := by
-        rw [dslope_of_ne _ hwz, slope_def_field, hF, sub_zero]
-      have hgw : g w ≠ 0 := fun h ↦ hw (by rw [h_slope hz, h, zero_div])
-      rw [ite_eq_right hgw, Pi.div_apply, h_slope hz, h_slope (h_zero z hz),
-        div_div_div_cancel_right₀ (sub_ne_zero.2 hwz)]
+  · -- Remove the simple zero at `z` via `differentiableAt_of_eventuallyEq_div`.
+    refine TauCeti.differentiableAt_of_eventuallyEq_div (c := deriv f z / deriv g z)
+      (hf.analyticAt z) (hg.analyticAt z) (h_zero z hz) hz ?_ (hg z).hasDerivAt (h_simple z hz)
+      (ite_eq_left hz)
+      (((hg z).hasDerivAt.eventually_ne (h_simple z hz)).mono fun _ hw ↦ ite_eq_right hw)
+    simpa [div_mul_cancel₀ _ (h_simple z hz)] using (hf z).hasDerivAt
   · refine ((hf z).div (hg z) hz).congr_of_eventuallyEq ?_
     filter_upwards [(hg z).continuousAt.eventually_ne hz] with w hw using ite_eq_right hw
 
@@ -777,9 +792,9 @@ lemma sections_le_span_monomialSection (m : ℕ) :
   | zero =>
     exact C.sections_zero_le_const.trans (one_le.2 (subset_span ⟨(0, 0, 0), by simp, by simp⟩))
   | one =>
-    rw [eq_span_singleton_of_mem_of_finrank_eq_one (S := C.sections 1) finrank_thetaSpace_nsmul
-      C.theta_mem (ne_iff.2 ⟨0, by simp⟩), span_singleton_le_iff_mem]
-    exact subset_span ⟨(1, 0, 0), by simp, by simp⟩
+    intro f hf
+    rw [C.eq_smul_theta_of_mem_sections_one hf]
+    exact smul_mem _ _ (subset_span ⟨(1, 0, 0), by simp, by simp⟩)
   | more m _ ih =>
     intro f hf
     -- The monomial `e₀` of degree `m + 2` without a factor `θ` does not vanish at `-t`.
@@ -859,6 +874,7 @@ namespace New.CMLattice
 
 variable {d : ℕ} (C : CMLattice d) {K : Type*} [Field K] (ι : ℂ →+* K)
 
+/-- `constantCoeff (taylorVia ι f) = ι (f 0)`. -/
 @[simp↓]
 lemma constantCoeff_taylorVia (f : ℂ → ℂ) : constantCoeff (taylorVia ι f) = ι (f 0) := by
   simp [taylorVia, ← coeff_zero_eq_constantCoeff_apply, taylorAtZero]
@@ -903,7 +919,8 @@ variable [CharZero K]
 lemma derivative_taylorVia_translatedX :
     d⁄dX (taylorVia ι C.translatedX) =
       2 * taylorVia ι C.translatedY + PowerSeries.C (ι C.a₁) * taylorVia ι C.translatedX := by
-  simp (disch := fun_prop) [funext C.deriv_translatedX, taylorVia, derivative_taylorVia, map_ofNat]
+  rw [derivative_taylorVia, funext C.deriv_translatedX]
+  simp (disch := fun_prop) [taylorVia, map_ofNat]
 
 /-- The Taylor series at `0` of `x = C.translatedX` and `y = C.translatedY`, moved to `K` along
 `ι`, satisfy `y' = 1 + 3 x² - a₁ y`. -/

@@ -148,7 +148,7 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
   -- The infimum gives `s` in `besselS` with `‖s * y‖ + 1 < T + 1`. Write `s⁻¹ = u * embedH w` with
   -- `u` in `besselU`; then `embedH w * s = u⁻¹`, and `embedH w` does not change the norm.
   obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
-  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property isUnit_one
+  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property
   have h_inv : embedH w * s.val = u⁻¹ := by simp_all [inv_eq_iff_eq_inv]
   refine ⟨u⁻¹, inv_mem hu, ?_⟩
   rw [← h_inv, mul_assoc, norm_embedH_mul]
@@ -217,6 +217,27 @@ lemma norm_sum_rankOne_col {n : Type} [Fintype n] [DecidableEq n] (Z : Matrix n 
   ext
   simp [mulVec_eq_sum, inner]
 
+/-- For a shape `𝔰` with hyperbolic rank `𝔰.ϱ` and Gram matrix `𝔰.J₁`, a real bound `M`, and a
+complex matrix `A` indexed by `𝔰.BesselIndex`, if the columns of `A` at the basis vectors
+`.inl j`, `eStar j` (for `j : Fin 𝔰.ϱ`) and `𝔰.z` all have Euclidean norm at most `M`, then the
+operator norm of `A * (1 - 𝔰.J₁)` is at most `(4 * 𝔰.ϱ + 2) * M`. -/
+private lemma norm_mul_one_sub_J₁_le (A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)
+    (h_frame : ∀ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl j))‖ ≤ M)
+    (h_dual : ∀ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (eStar j))‖ ≤ M)
+    (h_last : ‖toLp 2 (A · 𝔰.z)‖ ≤ M) :
+    ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M := by
+  -- The columns of `1 - J` are `0`, `2 z` and `± (e_j - e*_j)`.
+  grw [mul_sub, mul_one, ← norm_sum_rankOne_col, norm_sum_le]
+  suffices ∑ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl j)) - toLp 2 (A · (eStar j))‖ +
+      (‖toLp 2 (A · 𝔰.z) + toLp 2 (A · 𝔰.z)‖ +
+        ∑ j : Fin 𝔰.ϱ, ‖toLp 2 (A · (eStar j)) - toLp 2 (A · (.inl j))‖) ≤
+      (4 * 𝔰.ϱ + 2) * M by
+    simpa [↓norm_rankOne, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, ← Pi.sub_def,
+      ← Pi.neg_def]
+  grw [norm_sub_le, norm_sub_le, norm_add_le, h_frame, h_frame, h_dual, h_dual, h_last]
+  simp
+  linarith
+
 /-- Let `1 ≤ M` and let `y` in `𝔰.G₁` be such that (a) `y` lies in `frameBox M`, that is, the
 vectors y⁻¹ e_a and y⁻¹ z have length at most `M`, and (b) the vectors y⁻¹ e*_a, the columns of y⁻¹
 at the indices `eStar a`, have length at most `M`. Then `‖y‖ + 1 ≤ 8 (ϱ + 1) M`. -/
@@ -233,21 +254,11 @@ theorem norm_add_one_le_of_mem_frameBox (h_box : y ∈ frameBox M) (hM_one : 1 �
     _ = A * y.val.val * 𝔰.J₁ := by simp [h_inv, mul_assoc, IsHermitianInvolution.mul_self]
     _ = 𝔰.J₁ := by simp [A]
   have h_one : 1 ≤ ‖A‖ := U.one_le_norm _
-  -- The columns of `1 - J` are `0`, `2 z` and `± (e_a - e*_a)`.
-  have h_cols : ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M := by
-    obtain ⟨h_frame, h_last⟩ :
-        (∀ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a))‖ ≤ M) ∧ ‖toLp 2 (A · 𝔰.z)‖ ≤ M := by
-      simpa [A, frameBox, frameVector, Fin.forall_fin_succ'] using h_box
-    grw [mul_sub, mul_one, ← norm_sum_rankOne_col, norm_sum_le]
-    suffices ∑ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a)) - toLp 2 (A · (eStar a))‖ +
-        (‖toLp 2 (A · 𝔰.z) + toLp 2 (A · 𝔰.z)‖ +
-          ∑ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (eStar a)) - toLp 2 (A · (.inl a))‖) ≤
-        (4 * 𝔰.ϱ + 2) * M by
-      simpa [↓norm_rankOne, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, ← Pi.sub_def,
-        ← Pi.neg_def]
-    grw [norm_sub_le, norm_sub_le, norm_add_le, h_frame, h_frame, h_dual, h_dual, h_last]
-    simp
-    linarith
+  obtain ⟨h_frame, h_last⟩ :
+      (∀ a : Fin 𝔰.ϱ, ‖toLp 2 (A · (.inl a))‖ ≤ M) ∧ ‖toLp 2 (A · 𝔰.z)‖ ≤ M := by
+    simpa [A, frameBox, frameVector, Fin.forall_fin_succ'] using h_box
+  have h_cols : ‖A * (1 - 𝔰.J₁)‖ ≤ (4 * 𝔰.ϱ + 2) * M :=
+    norm_mul_one_sub_J₁_le A h_frame h_dual h_last
   have h_sq : ‖A‖ * ‖A‖ ≤ (1 + (4 * 𝔰.ϱ + 2) * M) * ‖A‖ := calc
     _ = ‖𝔰.J₁ + A * (1 - 𝔰.J₁) * star A‖ := by
       simp [← norm_self_mul_star, mul_sub, sub_mul, mul_assoc, h_form]
@@ -315,7 +326,7 @@ lemma norm_realFrameGram_le_mul :
 /-- Gram–Schmidt gives the same vectors for `v` and `w` if each `v a - w a` is a combination of the
 `w b` with `b < a`. -/
 lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
-    [WellFoundedLT ι] [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
+    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
     (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
     gramSchmidt ℂ v = gramSchmidt ℂ w := by
   funext a
@@ -363,7 +374,7 @@ rows and columns of the frame is `gramSchmidtMatrix y`, and for which `frameVect
 lemma exists_frameVector_mul_eq_orthoFrame (y : 𝔰.G₁) :
     ∃ u ∈ besselU, frameMatrix u = gramSchmidtMatrix y ∧ frameVector (u * y) = orthoFrame y := by
   obtain ⟨u, hu, h_matrix⟩ : ∃ u ∈ besselU, frameMatrix u = gramSchmidtMatrix y :=
-    exists_mem_besselU_frameMatrix_eq isUnit_one fun a b hba ↦ by
+    exists_mem_besselU_frameMatrix_eq (N := 1) fun a b hba ↦ by
       simp [gramSchmidtMatrix, unitriangularMatrix, hba.not_gt, Matrix.one_apply]
   refine ⟨u, hu, h_matrix, funext fun b ↦ ?_⟩
   -- compare the two expansions of `frameVector y b`, by induction on `b`
@@ -938,8 +949,6 @@ structure IsCutPair (b : ℝ) (f : ℕ) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
     (W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)) : Prop where
   /-- W and W♭ are Bessel functions. -/
   isBesselFunction (t : FullOrCut) : IsBesselFunction rep (W t)
-  /-- W is integrable on 𝖴∖G₁. -/
-  integrable : Integrable (W .full) besselQuotMeasure
   /-- The squared L²(𝖴∖G₁) norm of W is the dimension of the value space. -/
   lintegral_sq_full_eq : ∫⁻ y : 𝔰.G₁, ‖W .full y‖ₑ ^ 2 ∂besselQuotMeasure = card I
   /-- The squared L²(𝖴∖G₁) norm of W♭ is at most that dimension. -/
@@ -955,6 +964,27 @@ structure IsCutPair (b : ℝ) (f : ℕ) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
     W .cut y ≠ W .full y → b ^ (6 * 𝔰.n + 2) / 2 < besselLength y
   /-- W and W♭ decay in the length, below a common integrable majorant. -/
   exists_majorant : ∃ (A : 𝔰.G₁ → ENNReal) (a : ENNReal), IsDecayMajorant b f W A a
+
+/-- Both the full Bessel function and its cut are integrable on 𝖴∖G₁, since their norms
+are bounded by the same integrable decay majorant. -/
+lemma IsCutPair.integrable {b : ℝ} {f : ℕ} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+    {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W) (t : FullOrCut) :
+    Integrable (W t) besselQuotMeasure := by
+  -- The function lies below the decay majorant `A`, whose integral is finite.
+  obtain ⟨A, a, hA⟩ : ∃ (A : 𝔰.G₁ → ENNReal) (a : ENNReal), IsDecayMajorant b f W A a :=
+    hW.exists_majorant
+  have h_le (y : 𝔰.G₁) : ‖W t y‖ₑ ≤ A y := by
+    have h_one_le_weight : 1 ≤ ENNReal.ofReal (scaledBesselLength y b ^ (3 * 𝔰.r ^ 3 * f)) :=
+      ENNReal.one_le_ofReal.2 (one_le_pow₀ (one_le_scaledBesselLength y b))
+    exact (le_mul_of_one_le_left' h_one_le_weight).trans (hA.pow_mul_enorm_le t y)
+  have h_fin : ∫⁻ y, A y ∂besselQuotMeasure < ⊤ := by
+    obtain rfl | ha := eq_or_ne a 0
+    · have h_zero (y : 𝔰.G₁) : A y = 0 := nonpos_iff_eq_zero.1 (hA.le_bound y)
+      simp [h_zero]
+    · have h_mul : a * ∫⁻ y, A y ∂besselQuotMeasure < ⊤ :=
+        hA.bound_mul_lintegral_le.trans_lt (by finiteness)
+      exact ENNReal.lt_top_of_mul_ne_top_right h_mul.ne ha
+  exact ⟨(W t).continuous.aestronglyMeasurable, (lintegral_mono h_le).trans_lt h_fin⟩
 
 variable (𝔰)
 

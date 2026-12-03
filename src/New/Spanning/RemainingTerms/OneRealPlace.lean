@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 import Mathlib.Algebra.Order.Star.Real
 public import New.Spanning.RemainingTerms.BorderedDeterminant
@@ -98,10 +99,8 @@ lemma frameVolume_mul_left (hγ : γ ∈ besselU0) (y : 𝔰.G₁) :
     frameVolume (γ * y) = frameVolume y := by
   -- `γ⁻¹` fixes every frame vector, so it drops out of
   -- `(γ y)⁻¹ frameCols = y⁻¹ γ⁻¹ frameCols`.
-  have h_fix : γ⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols := by
-    obtain ⟨q, hq⟩ := mem_besselU0_iff_unipotentOf.1 (inv_mem hγ)
-    simp [val_unipotentOf_coe, hq, Matrix.sub_mul, Matrix.mul_assoc, Matrix.add_mul,
-      forall_fin_succ', inclMatrix_gram_eq_zero]
+  have h_fix : γ⁻¹.val.val * 𝔰.frameCols = 𝔰.frameCols :=
+    mul_frameCols_of_mem_besselU0 (inv_mem hγ)
   simp only [frameVolume, _root_.mul_inv_rev, Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc,
     h_fix]
 
@@ -708,6 +707,31 @@ lemma RealPlace.differenceX₀_eq_add (hδ : (subframeBlock hi Z).det ≠ 0) {γ
   rw [differenceX₀, differenceX₀, Matrix.mul_sub, Matrix.mul_sub, h_part, h_part, h_shift,
     Matrix.add_mul, Matrix.mul_assoc Aᴴ, h_rows, add_sub_right_comm]
 
+/-- Let `i ≤ ϱ`, let `c` be a vector on the `i + 1` indices of the subframe at level `i`, and let
+`x'` be its image under the inclusion of the subframe. If `γ` takes the combination `x'` of the
+frame to the combination `x`, then the block of `Z = realFrameGram γ` at the indices of the subframe
+takes `c` to `(0, …, 0, -x 𝔰.top)`. -/
+private lemma RealPlace.subframeBlock_mulVec_eq_single (hi_le : i ≤ 𝔰.ϱ)
+    (hZ : realFrameGram γ = Z) {x x' : Fin 𝔰.n → ℂ} {c : Fin (i + 1) → ℂ}
+    (h_frames : γ.val.val *ᵥ 𝔰.frameCols *ᵥ x' = 𝔰.frameCols *ᵥ x)
+    (hc : inclMatrix ℂ (subframeIndex hi_le) *ᵥ c = x') :
+    subframeBlock hi_le Z *ᵥ c = Pi.single (last i) (-x 𝔰.top) := by
+  have hZx' : Z *ᵥ x' = Pi.single 𝔰.top (-x 𝔰.top) := by
+    have h_inverse : γ⁻¹.val.val *ᵥ 𝔰.frameCols *ᵥ x = 𝔰.frameCols *ᵥ x' := by
+      simpa [mulVec_mulVec, ← Units.val_mul, ← Subgroup.coe_mul] using
+        congrArg (γ⁻¹.val.val *ᵥ ·) h_frames.symm
+    simpa only [← hZ, realFrameGram, Filling.frameGram_inv, conjTranspose_conjTranspose] using
+      (conjTranspose_realFrameGram_mulVec h_inverse).1
+  rw [← hc, mulVec_mulVec, mul_inclMatrix] at hZx'
+  ext l
+  -- The block is made of the rows of the subframe in `Z.submatrix id (subframeIndex hi_le)`.
+  change (Z.submatrix id (subframeIndex hi_le) *ᵥ c) (subframeIndex hi_le l) = _
+  rw [hZx']
+  cases l using lastCases
+  · simp
+  · rw [subframeIndex_castSucc, Pi.single_eq_of_ne (castSucc_ne_last _),
+      Pi.single_eq_of_ne (castSucc_ne_last _)]
+
 /-- Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, with matrix `Z` of products of the two
 frames. The spans of the two frames share a vector `f x` that is a combination `c` of the image of
 the subframe, with coefficient `1` at `γ z`. The coefficient `x z` of `z` has modulus `1`, and the
@@ -741,22 +765,8 @@ lemma RealPlace.exists_common_vector_of_normOnePairOccursFrom (hi_le : i ≤ �
         (subframeIndex_injective hi_le).eq_iff]
     · obtain ⟨h_le, h_ne⟩ : i ≤ b ∧ b ≠ 𝔰.top := le_and_ne_top_of_notMem_range hi_le hb
       simp_all [inclMatrix, mulVec, dotProduct, eq_comm]
-  have h_block_mulVec : subframeBlock hi_le Z *ᵥ c = Pi.single (last i) (-x 𝔰.top) := by
-    have hZx' : Z *ᵥ x' = Pi.single 𝔰.top (-x 𝔰.top) := by
-      have h_inverse : γ⁻¹.val.val *ᵥ 𝔰.frameCols *ᵥ x = 𝔰.frameCols *ᵥ x' := by
-        simpa [mulVec_mulVec, ← Units.val_mul, ← Subgroup.coe_mul] using
-          congrArg (γ⁻¹.val.val *ᵥ ·) h_frames.symm
-      simpa only [← hZ, realFrameGram, Filling.frameGram_inv, conjTranspose_conjTranspose] using
-        (conjTranspose_realFrameGram_mulVec h_inverse).1
-    rw [← hc, mulVec_mulVec, mul_inclMatrix] at hZx'
-    ext l
-    -- The block is made of the rows of the subframe in `Z.submatrix id (subframeIndex hi_le)`.
-    change (Z.submatrix id (subframeIndex hi_le) *ᵥ c) (subframeIndex hi_le l) = _
-    rw [hZx']
-    cases l using lastCases
-    · simp
-    · rw [subframeIndex_castSucc, Pi.single_eq_of_ne (castSucc_ne_last _),
-        Pi.single_eq_of_ne (castSucc_ne_last _)]
+  have h_block_mulVec : subframeBlock hi_le Z *ᵥ c = Pi.single (last i) (-x 𝔰.top) :=
+    RealPlace.subframeBlock_mulVec_eq_single hi_le hZ h_frames hc
   refine ⟨x, c, hx, by simpa [c] using hx'_top, ?_, h_block_mulVec⟩
   rw [← mulVec_mulVec, ← mulVec_mulVec, hc, h_frames]
 
@@ -832,21 +842,17 @@ lemma norm_last_le (h : IsTriangularBasis hi y Z ω L)
     _ ≤ ‖(u * y).val.val‖ := norm_frameVector_le _
     _ ≤ θ := hu_le
 
-/-- **The last column, lower levels.** Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, so
-that the flags of `f` and `γ f` share a vector at `z`, and let `Z` be the products of the two
-frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)` be a triangular basis at
-`y`: the vectors `ω` lie in `y V₋`, have Gram matrix `-1` and lower triangular products `L` with the
-subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
-let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
-`|L_zz|² = 1 + |v_z|²`. -/
-lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis hi y Z ω L)
-    (hZ : realFrameGram γ = Z)
-    (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0) :
-    (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
-      (differenceX₀ hi γ Z ω L).col (last i) := by
-  -- The last vector `ω'_z` is a multiple of the shared vector `f x`, so it is orthogonal to
-  -- `ω'_z - ω_z`. Hence
-  -- `-1 = ⟨ω_z, ω_z⟩ = ⟨ω'_z, ω'_z⟩ + |v_z|² = -|L_zz|² + |v_z|²`.
+/-- Let norm-one pairs occur for `γ` from level `i`, let `Z` be the products of the frames with
+invertible subframe block, and let `(ω, L)` be a triangular basis at `y`. For the basis
+`ω' = imageBasis hi γ Z L`, the last vector `ω'_z` is `J₁`-orthogonal to `ω'_z - ω_z` and has
+`J₁`-square `-|L_zz|²`. -/
+private lemma imageBasis_last_J₁_entries (h : IsTriangularBasis hi y Z ω L)
+    (hZ : realFrameGram γ = Z) (hγ : NormOnePairOccursFrom i γ)
+    (hδ : (subframeBlock hi Z).det ≠ 0) :
+    ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * (imageBasis hi γ Z L - ω)) (last i) (last i) = 0 ∧
+      ((imageBasis hi γ Z L)ᴴ * 𝔰.J₁ * imageBasis hi γ Z L) (last i) (last i) =
+        -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
+  -- The last vector `ω'_z` is a multiple of the shared vector `f x`.
   obtain ⟨x, c, hx, -, h_shared, h_block_mulVec⟩ :=
     exists_common_vector_of_normOnePairOccursFrom hi hZ hγ
   have hx_ne : x 𝔰.top ≠ 0 := fun h_zero ↦ by simp [h_zero] at hx
@@ -869,11 +875,26 @@ lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis h
         dotProduct_zero]
   have h_self : (ω'ᴴ * 𝔰.J₁ * ω') (last i) (last i) = -(‖L (last i) (last i)‖ ^ 2 : ℝ) := by
     change star (ω'.col (last i)) ᵥ* 𝔰.J₁ ⬝ᵥ ω'.col (last i) = _
-    rw [h_last, star_mulVec, vecMul_vecMul, dotProduct_mulVec, vecMul_vecMul, frameCols_J₁_gram,
-      ← dotProduct_mulVec]
-    have ht : ‖t * x 𝔰.top‖ = ‖L (last i) (last i)‖ := by simp [t, hx_ne]
-    rw [← ht, Complex.ofReal_pow, ← Complex.conj_mul']
-    simp [dotProduct, mulVec_diagonal, Pi.single_apply]
+    rw [← dotProduct_mulVec, h_last, form_frameCols_mulVec]
+    simp [t, hx_ne]
+  exact ⟨h_orth, h_self⟩
+
+/-- **The last column, lower levels.** Let norm-one pairs occur for `γ ∈ G₁` from level `i ≤ ϱ`, so
+that the flags of `f` and `γ f` share a vector at `z`, and let `Z` be the products of the two
+frames, with invertible block of the subframe `e₁, …, e_i, z`. Let `(ω, L)` be a triangular basis at
+`y`: the vectors `ω` lie in `y V₋`, have Gram matrix `-1` and lower triangular products `L` with the
+subframe. Let `ω'` be the basis of the span of `γ e₁, …, γ e_i, γ z` with the same products `L`, and
+let `v_z`, the last column of `differenceX₀`, be the part in `X₀` of `ω'_z - ω_z`. Then
+`|L_zz|² = 1 + |v_z|²`. -/
+lemma norm_last_sq_eq_one_add_dotProduct_differenceX₀ (h : IsTriangularBasis hi y Z ω L)
+    (hZ : realFrameGram γ = Z)
+    (hγ : NormOnePairOccursFrom i γ) (hδ : (subframeBlock hi Z).det ≠ 0) :
+    (‖L (last i) (last i)‖ ^ 2 : ℝ) = 1 + star ((differenceX₀ hi γ Z ω L).col (last i)) ⬝ᵥ
+      (differenceX₀ hi γ Z ω L).col (last i) := by
+  -- The last vector `ω'_z` is orthogonal to `ω'_z - ω_z`. Hence
+  -- `-1 = ⟨ω_z, ω_z⟩ = ⟨ω'_z, ω'_z⟩ + |v_z|² = -|L_zz|² + |v_z|²`.
+  obtain ⟨h_orth, h_self⟩ := imageBasis_last_J₁_entries h hZ hγ hδ
+  set ω' : Matrix 𝔰.BesselIndex (Fin (i + 1)) ℂ := imageBasis hi γ Z L
   have h_expand : ωᴴ * 𝔰.J₁ * ω = (ω' - ω)ᴴ * 𝔰.J₁ * (ω' - ω) + ω'ᴴ * 𝔰.J₁ * ω' -
       (ω'ᴴ * 𝔰.J₁ * (ω' - ω) + (ω'ᴴ * 𝔰.J₁ * (ω' - ω))ᴴ) := by
     simp only [conjTranspose_mul, conjTranspose_sub, conjTranspose_conjTranspose, isHermitian.eq,
@@ -903,16 +924,16 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
       ‖(1 + vecMulVec ((differenceX₀ hi γ Z ω L).col (last i))
         (star ((differenceX₀ hi γ Z ω L).col (last i)))).det‖ := by
   set w : 𝔰.κ → ℂ := (differenceX₀ hi γ Z ω L).col (last i)
+  -- In both cases the determinant of the rank-one update is one plus the squared length of w.
+  rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
   obtain h_low | h_top := le_or_gt j 𝔰.ϱ
   · obtain rfl : i = j := hij.trans (min_eq_right h_low)
-    rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow,
-      ← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
+    rw [← h.norm_last_sq_eq_one_add_dotProduct_differenceX₀ hZ hγ hδ]
     simp
-  · have h_one_le : 1 ≤ ‖(1 + vecMulVec w (star w)).det‖ := by
-      rw [vecMulVec_eq Unit, det_one_add_replicateCol_mul_replicateRow]
+  · have h_one_le : 1 ≤ ‖1 + star w ⬝ᵥ w‖ := by
       have h_nonneg : 0 ≤ (star w ⬝ᵥ w).re :=
         (Complex.nonneg_iff.1 (dotProduct_star_self_nonneg w)).1
-      grw [← Complex.re_le_norm, Complex.add_re, Complex.one_re, ← h_nonneg, add_zero]
+      exact Complex.one_le_norm_one_add h_nonneg
     have h_sub : j - i = 1 := by lia
     rw [h_sub, mul_one]
     grw [h.norm_last_le hδ (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]
@@ -960,7 +981,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
       _).ennreal_ofReal
   · -- The integral is Hua's; it remains to bound `det L` and the last column.
     have h_det : ‖L.det‖ = ‖L₁.det‖ * ‖L (last i) (last i)‖ := h.norm_det_eq_mul_norm_last
-    obtain ⟨hL₁, hL_last⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
+    obtain ⟨hL₁, -⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
       simpa [h_det] using norm_ne_zero_iff.2 h.det_ne_zero
     have h_last_ratio : ‖L (last i) (last i)‖ ^ 2 / ‖G.det‖ ≤ θ ^ (2 * (j - i)) :=
       div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ)
@@ -969,7 +990,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
         ENNReal.ofReal (C * (‖L₁.det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
       have hC : 0 ≤ C := by positivity
       have hL₁_star : L₁ᴴ.det ≠ 0 := by simpa using hL₁
-      simpa [φ] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC (by simpa using hk)
+      simpa [φ] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC hk
     refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
     calc
       _ = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *

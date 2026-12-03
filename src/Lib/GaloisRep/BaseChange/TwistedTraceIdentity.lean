@@ -10,7 +10,7 @@ import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.GaloisRep.BaseChange.GlobalRoot
 import Lib.General.LinearAlgebra.MatrixPolynomials
-import Lib.General.LinearAlgebra.PartnerAlgebra
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Lib.Shimura.TraceFormula.DefiniteTrace
 
 /-!
@@ -416,7 +416,7 @@ lemma New.exists_trace_mul_weightRep_eq_of_twistedNorm_eq [DecidableEq n] (hσ :
   have h_G_succ (l : ℕ) (δ : U (1 : Matrix n n E')) : G l (ω δ) = G (l + 1) δ := rfl
   have h_tensor (δ : U (1 : Matrix n n E')) :
       ρ δ = toLin' (of fun a b ↦ ∏ l : Fin (k + 1), G l δ (A a l) (A b l)) := by
-    refine (LinearMap.ext (stdSpace_weightRep_apply δ)).trans (congrArg _ (ext ?_))
+    refine (LinearMap.ext (stdSpace_weightRep_apply δ)).trans (congrArg _ (Matrix.ext ?_))
     -- Schur matrices and determinants are products over the places, reindexed by `e`; the two
     -- sides then agree entrywise by the definitions of `e`, `A` and `κ.baseChange`.
     simp only [weylRep, ← hi, GeneralLinearGroup.map_comp, GeneralLinearGroup.map_comp_apply,
@@ -577,8 +577,8 @@ lemma New.exists_isRootQuotient_of_isNormRoot {E E' n : Type} [Field E] [CMType 
     simpa using (hb hν_C).left
   have h_unit_rat {ν : U 1} (hν_C : C (q ν)) : IsUnit (aeval (ν : Matrix n n E') (z₀ (q ν))) := by
     -- `e ν` is `ν` with `algebraMap E' (𝔸f E')` applied to the entries.
-    refine isUnit_of_mapMatrix (algebraMap E' (𝔸f E')) ?_
-    rw [RingHom.mapMatrix_apply, map_aeval_matrix]
+    refine (Matrix.isUnit_map_iff (algebraMap E' (𝔸f E')) _).1 ?_
+    rw [map_aeval_matrix]
     simpa [e, U.map] using (h_unit hν_C).left
   -- `A ν` and `B ν` are the unique roots for `z₀` at `ν` and for `x` at `e ν`.
   choose! A hA hA_uniq using fun ν (hν_C : C (q ν)) ↦ existsUnique_isRootQuotient (h_unit_rat hν_C)
@@ -622,8 +622,8 @@ private structure New.IsBaseChangeMaps (σ : Gal(E'/E))
     (j : U (1 : Matrix n n E) →* U (1 : Matrix n n E'))
     (ω : U (1 : Matrix n n E') →* U (1 : Matrix n n E')) (e : U (1 : Matrix n n E') →* Gf E' n) :
     Prop where
-  j_injective : Injective j
-  e_injective : Injective e
+  j_injective : Function.Injective j
+  e_injective : Function.Injective e
   map_apply_eq_galoisGf (δ : U (1 : Matrix n n E')) : e (ω δ) = galoisGf σ (e δ)
   map_apply_eq_baseChangeGf (γ : U (1 : Matrix n n E)) :
     e (j γ) = baseChangeGf ((stdSpace E n).embFin γ)

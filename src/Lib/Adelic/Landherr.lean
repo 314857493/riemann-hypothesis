@@ -392,6 +392,64 @@ private lemma Core.exists_gram_eq_gram_compl_add_single {J : Matrix n n E} (hJ :
 
 variable [HasPrimitiveRoot5040 E]
 
+/-- Let `J` be hermitian over `E` and let `Xᴴ J X` be the diagonal matrix with the signs `s i` at
+`i ∈ insert j t`, for an adelic matrix `X` and `j ∉ t`. Then some rational vector `w` has norm
+`s j` for `J`, and some adelic matrix `X'` has Gram matrix the diagonal of the signs at `i ∈ t` for
+`J` projected to the orthogonal complement of `w`. -/
+private lemma Core.exists_adelic_frame_compl {j : n} {t : Finset n} (hj : j ∉ t)
+    {J : Matrix n n E} {X : Matrix n n (𝔸 E)} (hJ : Jᴴ = J)
+    (hX : Xᴴ * J.map toAdele * X = ∑ i ∈ insert j t, Matrix.single i i (s i : 𝔸 E)) :
+    ∃ w : Matrix n Unit E, wᴴ * ((s j : E) • J) * w = 1 ∧ ∃ X' : Matrix n n (𝔸 E),
+      X'ᴴ * (J - (s j : E) • J * w * wᴴ * J).map toAdele * X' =
+        ∑ i ∈ t, Matrix.single i i (s i : 𝔸 E) := by
+  -- `X * u`, column `j` of `X` times the sign `c`, has norm `1` for `c • J`; so has some
+  -- rational `w`.
+  let c : E := s j
+  let u : Matrix n Unit (𝔸 E) := Matrix.single j () (toAdele c)
+  set D : Matrix n n (𝔸 E) := ∑ i ∈ insert j t, Matrix.single i i (s i : 𝔸 E)
+  have h_column : D * u = toAdele c • u := by
+    simp +contextual [D, Matrix.sum_mul, Finset.sum_eq_single j, u, c]
+  have hu : uᴴ * u = 1 := by simp [u, c, ← ext_iff, ← Int.cast_mul]
+  have h_Xu_norm : (X * u)ᴴ * (c • J).map toAdele * (X * u) = 1 :=
+    calc _ = toAdele c • (uᴴ * (Xᴴ * J.map toAdele * X * u)) := by
+          simp [map_smul', Matrix.mul_assoc]
+      _ = 1 := by simp [hX, h_column, hu, smul_smul, c, ← Int.cast_mul]
+  obtain ⟨w, hw⟩ : ∃ w : Matrix n Unit E, wᴴ * (c • J) * w = 1 :=
+    exists_form_eq_one (c • J) (by simp [c, hJ]) (X * u) h_Xu_norm
+  -- Shear `X` to `X'`: column `j` becomes `0`, and `a * r i` times `X * u` is added to column
+  -- `i ≠ j`. Here `r i` is the product of `w` with that column, and `a` has the same norm as
+  -- `b = 1 + wᴴ J X u a`.
+  let v : Matrix Unit n (𝔸 E) := (wᴴ * J).map toAdele
+  let r : Matrix Unit n (𝔸 E) := v * X * (1 + -u * uᴴ)
+  obtain ⟨a, b, hb, h_norm⟩ := exists_norm_eq_norm_one_add_mul (v * X * u)
+  let ρ : Matrix Unit n (𝔸 E) := a * r + -uᴴ
+  let X' : Matrix n n (𝔸 E) := X + X * u * ρ
+  have h_pair : v * X' = b * r := by
+    simp [← hb, X', ρ, r, Matrix.mul_add, Matrix.mul_assoc, Matrix.add_mul]
+    abel
+  have h_row : uᴴ * D = toAdele c • uᴴ := by
+    simpa [D, conjTranspose_sum, c] using congrArg Matrix.conjTranspose h_column
+  have hD : D = (∑ i ∈ t, Matrix.single i i (s i : 𝔸 E)) + toAdele c • (u * uᴴ) := by
+    simp [D, u, c, hj, add_comm, ← Int.cast_mul]
+  have h_shear : X'ᴴ * J.map toAdele * X' =
+      (∑ i ∈ t, Matrix.single i i (s i : 𝔸 E)) + toAdele c • (rᴴ * (aᴴ * a) * r) :=
+    calc _ = (1 + u * ρ)ᴴ * D * (1 + u * ρ) := by
+          simp [← hX, X', Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
+      _ = D + toAdele c • (u * ρ + (u * ρ)ᴴ + ρᴴ * ρ) :=
+          conjTranspose_one_add_mul_mul_self hu h_column h_row ρ
+      _ = _ := by
+          simp [hD, ρ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
+          abel
+  -- Let `J'` be `J` projected to the orthogonal complement of `w`. The shear adds `c rᴴ aᴴ a r`
+  -- to the Gram matrix for `t`, and the projection subtracts `c rᴴ bᴴ b r`, which is the same.
+  let J' : Matrix n n E := J - c • J * w * wᴴ * J
+  have h_frame : X'ᴴ * J'.map toAdele * X' = ∑ i ∈ t, Matrix.single i i (s i : 𝔸 E) :=
+    calc _ = X'ᴴ * J.map toAdele * X' - toAdele c • ((v * X')ᴴ * (v * X')) := by
+          simp [J', v, hJ, Matrix.map_sub, map_smul', Matrix.mul_sub, Matrix.sub_mul,
+            Matrix.mul_assoc]
+      _ = _ := by simp [h_shear, h_pair, h_norm, Matrix.mul_assoc]
+  exact ⟨w, hw, X', h_frame⟩
+
 /-- Hasse principle for partial frames: let `E` satisfy `New.HasPrimitiveRoot5040`, let `J` be
 hermitian over `E`, possibly degenerate, let `s` be a family of signs indexed by `n`, and let `D` be
 the diagonal matrix with the sign `s i` at `i ∈ t` and `0` elsewhere. If `Xᴴ J X = D` for a square
@@ -404,56 +462,13 @@ lemma Core.exists_rat_frame_of_adelic (t : Finset n) {J : Matrix n n E} {X : Mat
   induction t using Finset.induction generalizing J X with
   | empty => exact ⟨0, by simp⟩
   | insert j t hj ih =>
-    -- `X * u`, column `j` of `X` times the sign `c`, has norm `1` for `c • J`; so has some
-    -- rational `w`.
-    let c : E := s j
-    let u : Matrix n Unit (𝔸 E) := Matrix.single j () (toAdele c)
-    set D : Matrix n n (𝔸 E) := ∑ i ∈ insert j t, Matrix.single i i (s i : 𝔸 E)
-    have h_column : D * u = toAdele c • u := by
-      simp +contextual [D, Matrix.sum_mul, Finset.sum_eq_single j, u, c]
-    have hu : uᴴ * u = 1 := by simp [u, c, ← ext_iff, ← Int.cast_mul]
-    have h_Xu_norm : (X * u)ᴴ * (c • J).map toAdele * (X * u) = 1 :=
-      calc _ = toAdele c • (uᴴ * (Xᴴ * J.map toAdele * X * u)) := by
-            simp [map_smul', Matrix.mul_assoc]
-        _ = 1 := by simp [hX, h_column, hu, smul_smul, c, ← Int.cast_mul]
-    obtain ⟨w, hw⟩ : ∃ w : Matrix n Unit E, wᴴ * (c • J) * w = 1 :=
-      exists_form_eq_one (c • J) (by simp [c, hJ]) (X * u) h_Xu_norm
-    -- Shear `X` to `X'`: column `j` becomes `0`, and `a * r i` times `X * u` is added to column
-    -- `i ≠ j`. Here `r i` is the product of `w` with that column, and `a` has the same norm as
-    -- `b = 1 + wᴴ J X u a`.
-    let v : Matrix Unit n (𝔸 E) := (wᴴ * J).map toAdele
-    let r : Matrix Unit n (𝔸 E) := v * X * (1 + -u * uᴴ)
-    obtain ⟨a, b, hb, h_norm⟩ := exists_norm_eq_norm_one_add_mul (v * X * u)
-    let ρ : Matrix Unit n (𝔸 E) := a * r + -uᴴ
-    let X' : Matrix n n (𝔸 E) := X + X * u * ρ
-    have h_pair : v * X' = b * r := by
-      simp [← hb, X', ρ, r, Matrix.mul_add, Matrix.mul_assoc, Matrix.add_mul]
-      abel
-    have h_row : uᴴ * D = toAdele c • uᴴ := by
-      simpa [D, conjTranspose_sum, c] using congrArg Matrix.conjTranspose h_column
-    have hD : D = (∑ i ∈ t, Matrix.single i i (s i : 𝔸 E)) + toAdele c • (u * uᴴ) := by
-      simp [D, u, c, hj, add_comm, ← Int.cast_mul]
-    have h_shear : X'ᴴ * J.map toAdele * X' =
-        (∑ i ∈ t, Matrix.single i i (s i : 𝔸 E)) + toAdele c • (rᴴ * (aᴴ * a) * r) :=
-      calc _ = (1 + u * ρ)ᴴ * D * (1 + u * ρ) := by
-            simp [← hX, X', Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-        _ = D + toAdele c • (u * ρ + (u * ρ)ᴴ + ρᴴ * ρ) :=
-            conjTranspose_one_add_mul_mul_self hu h_column h_row ρ
-        _ = _ := by
-            simp [hD, ρ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_assoc]
-            abel
-    -- Let `J'` be `J` projected to the orthogonal complement of `w`. The shear adds `c rᴴ aᴴ a r`
-    -- to the Gram matrix for `t`, and the projection subtracts `c rᴴ bᴴ b r`, which is the same.
-    let J' : Matrix n n E := J - c • J * w * wᴴ * J
-    have h_frame : X'ᴴ * J'.map toAdele * X' = ∑ i ∈ t, Matrix.single i i (s i : 𝔸 E) :=
-      calc _ = X'ᴴ * J.map toAdele * X' - toAdele c • ((v * X')ᴴ * (v * X')) := by
-            simp [J', v, hJ, Matrix.map_sub, map_smul', Matrix.mul_sub, Matrix.sub_mul,
-              Matrix.mul_assoc]
-        _ = _ := by simp [h_shear, h_pair, h_norm, Matrix.mul_assoc]
-    obtain ⟨A, hA⟩ := ih (by simp [J', c, hJ, Matrix.mul_assoc]) h_frame
+    -- Split off a rational vector `w` of norm `s j`; a shear of `X` is then a frame for `J`
+    -- projected to the orthogonal complement of `w`.
+    obtain ⟨w, hw, X', h_frame⟩ := exists_adelic_frame_compl hj hJ hX
+    obtain ⟨A, hA⟩ := ih (by simp [hJ, Matrix.mul_assoc]) h_frame
     -- Project the columns of `A` to the orthogonal complement of `w` and add `w` to column `j`.
     rw [Finset.sum_insert hj, add_comm, ← hA]
-    exact exists_gram_eq_gram_compl_add_single hJ (by simp [c]) (by simp [c, ← Int.cast_mul]) hw A j
+    exact exists_gram_eq_gram_compl_add_single hJ (by simp) (by simp [← Int.cast_mul]) hw A j
 
 /-- A case of Landherr's theorem. Let `E` be a CM field containing a primitive root of unity of
 order `5040`, and let a `Space E n s` be a Hermitian matrix `J` over `E` together with an adelic

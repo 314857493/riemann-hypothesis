@@ -209,20 +209,25 @@ lemma residueOrZero_eq_zero_iff_lt {x : LocField w} (hx_le : v x ≤ 1) :
     residueOrZero x = 0 ↔ v x < 1 :=
   residueOrZero_eq_zero.trans hx_le.lt_iff_ne.symm
 
+/-- Including a matrix over the local integers in the local field and applying `residueOrZero`
+entrywise gives the matrix of residues of its entries. -/
+lemma map_subtype_residueOrZero {ι κ : Type*} (M : Matrix ι κ (LocInt w)) :
+    (M.map (LocInt w).subtype).map residueOrZero = M.map (residue (LocInt w)) :=
+  Matrix.ext fun i j ↦ residueOrZero_coe (M i j)
+
 omit [DecidableEq n] in
 /-- For matrices z and y with integral entries, the entrywise reduction `New.residueOrZero` of
 z * y is the product of the reductions of z and of y. -/
 lemma map_residueOrZero_mul {y : Matrix n n (LocField w)} (hz : ∀ (i : m) (j : n), v (z i j) ≤ 1)
     (hy : ∀ i j : n, v (y i j) ≤ 1) :
     (z * y).map residueOrZero = z.map residueOrZero * y.map residueOrZero := by
-  ext a b
-  -- The entry of `z * y` comes from a sum of products in the local integers.
-  let s : LocInt w := ∑ k, ⟨z a k, hz a k⟩ * ⟨y k b, hy k b⟩
-  have h_val : s.val = (z * y) a b := by simp [s, Matrix.mul_apply]
-  rw [Matrix.map_apply, ← h_val, residueOrZero_coe, map_sum, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_mul, Matrix.map_apply, Matrix.map_apply, ← residueOrZero_coe ⟨z a k, hz a k⟩,
-    ← residueOrZero_coe ⟨y k b, hy k b⟩]
+  -- Each entry of the product is a sum of products in the local integers, where reduction is
+  -- a ring homomorphism.
+  obtain ⟨Z, rfl⟩ : ∃ Z : Matrix m n (LocInt w), Z.map (LocInt w).subtype = z :=
+    IsIntMatrix.exists_integral_lift (R := (LocInt w).toSubring) hz
+  obtain ⟨Y, rfl⟩ : ∃ Y : Matrix n n (LocInt w), Y.map (LocInt w).subtype = y :=
+    IsIntMatrix.exists_integral_lift (R := (LocInt w).toSubring) hy
+  simp only [← Matrix.map_mul, map_subtype_residueOrZero]
 
 /-! ### The double cosets and their parametrisation by subspaces -/
 
@@ -230,7 +235,6 @@ lemma map_residueOrZero_mul {y : Matrix n n (LocField w)} (hz : ∀ (i : m) (j :
 elsewhere lies in the double coset `New.basicDoubleCoset` n w #s. -/
 lemma diagGL_ite_mem_basicDoubleCoset (hϖ : v ϖ.val = exp (-1)) (s : Finset n) :
     diagGL (fun i : n ↦ if i ∈ s then ϖ else 1) ∈ basicDoubleCoset n w #s := by
-  classical
   -- Each condition is read off the diagonal entries. `coe_units_inv` is left out so that the
   -- inverse stays the image of a unit under `diagGL`.
   simp +decide [basicDoubleCoset, -coe_units_inv, ← map_inv, diagonal_apply, apply_ite, hϖ,
@@ -315,7 +319,7 @@ lemma exists_residueKer_eq_and_inv_mul_mem_localIntGL (hg : g ∈ basicDoubleCos
   obtain ⟨s, hs⟩ := GeneralLinearGroup.exists_smul_eq_of_finrank_eq h_finrank.symm
   obtain ⟨l, rfl⟩ : ∃ l : localIntGL n w, reduceGL l = s := reduceGL_surjective s
   have h_red : l.val.val.map residueOrZero = (reduceGL l).val :=
-    Matrix.ext fun i j ↦ residueOrZero_coe ⟨l.val i j, l.property.isIntMatrix i j⟩
+    map_subtype_residueOrZero (intGL.toMatrix l)
   refine ⟨g * l, by simpa using mul_mul_mem_basicDoubleCoset hg (one_mem _) l.property, ?_, by simp⟩
   rw [residueKer, Units.val_mul, map_residueOrZero_mul hg.1 l.property.isIntMatrix, h_red,
     mulVecLin_mul, LinearMap.ker_comp]
@@ -419,6 +423,13 @@ lemma isHeckeFunction_basicDoubleCoset (j : ℕ) :
   · rw [basicDoubleCoset_eq hg]
     exact isHeckeFunction_doubleCoset (isOpen_localIntGL w) g
 
+/-- The indicator of `basicDoubleCoset n w j` is invariant under right multiplication by
+`GL_n(O_w)`. -/
+lemma indicator_basicDoubleCoset_mul (j : ℕ) (g : GL n (LocField w)) (k : localIntGL n w) :
+    (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k) =
+      (basicDoubleCoset n w j).indicator 1 g :=
+  ((isHeckeFunction_basicDoubleCoset (A := A) j).2 g k k.property).1
+
 /-- The function g ↦ 1_D(g⁻¹), D = `New.basicDoubleCoset` n w j, is invariant under right
 multiplication by GL_n(O_w). -/
 lemma indicator_basicDoubleCoset_mul_inv (j : ℕ) (g : GL n (LocField w)) (k : localIntGL n w) :
@@ -519,10 +530,7 @@ lemma heckeGL_dual {x : W} (hx : x ∈ levelSpace (A := A) π (localIntGL n w))
   classical
   -- Acting by `ϖ⁻¹` on `T_j x` translates the indicator function of `New.basicDoubleCoset` n w j
   -- by `ϖ`, which turns it into `g ↦ 1_D(g⁻¹)`, D = `New.basicDoubleCoset` n w i.
-  have h_right_inv (g : GL n (LocField w)) (k : localIntGL n w) :
-      (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) (g * k) =
-        (basicDoubleCoset n w j).indicator 1 g := by
-    simp
+  have h_right_inv := indicator_basicDoubleCoset_mul (A := A) (n := n) (w := w) j
   have h_indicator :
       (fun g : GL n (LocField w) ↦
         (basicDoubleCoset n w j).indicator (1 : GL n (LocField w) → A) ((.scalar n ϖ)⁻¹⁻¹ * g)) =

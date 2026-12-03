@@ -33,9 +33,9 @@ structure IsNormalizedAdelicFrame (X : Matrix n k (𝔸 E)) : Prop where
   primitive : IsPrimitiveMatrix (Ô E) (X.map (RingHom.snd (InfinitePlace E → ℂ) (𝔸f E)))
 
 /-- The columns of an adelic frame can be normalised by a block upper triangular change of basis
-for any natural-number weights on the columns. -/
-theorem exists_blockTriangular_normalizedFrame [DecidableEq n] {X : Matrix n k (𝔸 E)}
-    (hX : HasLeftInv X) (wt : k → ℕ) :
+for any weights on the columns in a linear order. -/
+theorem exists_blockTriangular_normalizedFrame {α : Type*} [LinearOrder α] [DecidableEq n]
+    {X : Matrix n k (𝔸 E)} (hX : HasLeftInv X) (wt : k → α) :
     ∃ b : GL k (𝔸 E), b.val.BlockTriangular wt ∧ IsNormalizedAdelicFrame (X * b.val) := by
   let fin := RingHom.snd (InfinitePlace E → ℂ) (𝔸f E)
   choose a ha horth using fun w : InfinitePlace E ↦ exists_orthonormal_mul wt (hX.map (evalInf w))

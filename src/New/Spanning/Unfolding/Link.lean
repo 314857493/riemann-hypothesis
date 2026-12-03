@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.LinearAlgebra.Matrix.Rank
 public import New.Spanning.Unfolding.Terms
+import Lib.Adelic.Unitary.GramMatrix
 import Lib.DiscreteSeries.Bruhat.BigCell
 
 /-!
@@ -37,8 +38,7 @@ vanishes if and only if the spans of the frame and of its image under `γ` share
   `σ`.
 * `New.Filling.linkIsometry`, `New.Filling.mem_link_iff_linkIsometry`: the isometry `Υ_γ`, and the
   link as its graph.
-* `New.Filling.linkIsometry_frameImage_mulVec`, `New.Filling.mul_dotProduct_comp_indexX₀_eq_sub`:
-  the link on combinations of the second frame, and the norm identity that follows.
+* `New.Filling.linkIsometry_frameImage_mulVec`: the link on combinations of the second frame.
 * `New.Filling.termDisc_eq_zero_of_inf_ne_bot`: the sufficient condition for the vanishing of
   `termDisc γ`.
 
@@ -588,7 +588,7 @@ lemma rank_isotropicFramePair_add_finrank_commonIsotropic (γ : S.G E) :
 
 /-- The column rank of a matrix and the dimension of its orthogonal complement for
 the nonsingular form `S.ratGram` add up to the ambient dimension. -/
-lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Fintype ι]
+lemma rank_add_finrank_ker_perp (S : Filling E 𝔰) {ι : Type} [Finite ι]
     (M : Matrix 𝔰.BesselIndex ι E) :
     M.rank + finrank E (Mᴴ * S.ratGram).mulVecLin.ker = 𝔰.r := by
   have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
@@ -632,7 +632,7 @@ injective on the link of `γ` is a bijection from the link onto the middle coord
 lemma bijective_domRestrict_link {γ : S.G E}
     {f : (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E) →ₗ[E] (𝔰.MiddleIndex → E)}
     (h_inj : ∀ p ∈ link γ, f p = 0 → p = 0) : Bijective (f.domRestrict (link γ)) := by
-  have h_injective : Injective (f.domRestrict (link γ)) :=
+  have h_injective : Function.Injective (f.domRestrict (link γ)) :=
     (injective_iff_map_eq_zero _).2 fun ⟨p, hp⟩ h ↦ Subtype.ext (h_inj p hp h)
   exact ⟨h_injective, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
     (by simp [finrank_link])).1 h_injective⟩
@@ -806,29 +806,6 @@ theorem linkIsometry_frameImage_mulVec {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E
   have h_image := linkIsometry_linkSource (linkMatrix_mulVec_mem_link h_perp)
   rwa [linkSource_linkMatrix_mulVec, linkTarget_linkMatrix_mulVec, h_inv, h_coord] at h_image
 
-/-- Let `S` be a filling over the CM field `E`, with the prime `N = S.N`, and let `γ ∈ S.G E`. Let
-`y = frameImage γ *ᵥ c` be a combination of the image `γ f` of the frame `f = (e_1, …, e_ϱ, z)`
-whose products with `f`, the vector `S.frameProducts γ *ᵥ c`, are `(0, …, 0, c')`. Let
-`y₀ = y ∘ 𝔰.indexX₀` be the part of `y` in the definite summand `X₀`, and `c_z = c 𝔰.top` the
-coefficient at `z`. Then `N ⟨y₀, y₀⟩ = c' c̄' - N² c_z c̄_z`. -/
-theorem mul_dotProduct_comp_indexX₀_eq_sub {γ : S.G E} {c : Fin (𝔰.ϱ + 1) → E} {c' : E}
-    (h_products : S.frameProducts γ *ᵥ c = Pi.single 𝔰.top c') :
-    S.N * (star ((frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) ⬝ᵥ (frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) =
-      c' * star c' - S.N ^ 2 * (c 𝔰.top * star (c 𝔰.top)) := by
-  set y₀ : 𝔰.κ → E := (frameImage γ *ᵥ c) ∘ 𝔰.indexX₀
-  have hN : (S.N : E) ≠ 0 := Nat.cast_ne_zero.2 S.N_prime.ne_zero
-  have h_norm : S.N * (star (c' / S.N) * (c' / S.N)) =
-      star y₀ ⬝ᵥ y₀ + S.N * (star (c 𝔰.top) * c 𝔰.top) := by
-    let a : 𝔰.MiddleIndex → E := y₀ ⊕ᵥ fun _ : Unit ↦ c 𝔰.top
-    have h_form : star (linkIsometry γ a) ⬝ᵥ S.positiveGram *ᵥ linkIsometry γ a =
-        star a ⬝ᵥ S.positiveGram *ᵥ a := dotProduct_positiveGram_mulVec_linkIsometry γ a a
-    rw [linkIsometry_frameImage_mulVec h_products, dotProduct_positiveGram_mulVec_eq_sum_add,
-      dotProduct_positiveGram_mulVec_eq_sum_add] at h_form
-    simpa [a, dotProduct] using h_form
-  rw [star_div₀, star_natCast] at h_norm
-  field_simp at h_norm
-  linear_combination -h_norm
-
 /-- Let `f = (e_1, …, e_ϱ, z)` be the frame and let `y = γ f · c` have the products
 `S.frameProducts γ *ᵥ c = (0, …, 0, c')` with `f`. Then `y` is a combination of `f` if and only if
 its `X₀`-part vanishes. -/
@@ -870,20 +847,15 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
   · -- Here `termDisc γ = 0`, and a nonzero vector of the kernel is shared.
     obtain ⟨y, hy, h_ker⟩ := exists_mulVec_eq_zero_iff.2 h_det
     obtain ⟨x, hxy⟩ := exists_frameImage_eq_of_frameProducts_mulVec_eq_zero h_ker
-    exact iff_of_true ((termDisc_pos_or_eq_zero γ).resolve_left fun h ↦ h.2 h_det) ⟨x, y, hy, hxy⟩
+    exact iff_of_true (termDisc_eq_zero_of_det_eq_zero h_det) ⟨x, y, hy, hxy⟩
   -- The last column `c` of the adjugate has the products `(0, …, 0, δ)` and the last entry `δ'`,
   -- so `termDisc γ` is `N ⟨y₀, y₀⟩` for the `X₀`-part `y₀` of `γ f · c`.
   obtain ⟨c, h_products, hc_top⟩ := exists_mulVec_eq_single_det (S.frameProducts γ)
   have h_disc : S.termDisc γ = 0 ↔ (frameImage γ *ᵥ c) ∘ 𝔰.indexX₀ = 0 := by
     rw [termDisc, frameDisc, ← hc_top, ← mul_dotProduct_comp_indexX₀_eq_sub h_products,
       mul_eq_zero_iff_left (Nat.cast_ne_zero.2 S.N_prime.ne_zero)]
-    refine ⟨fun h_norm ↦ funext fun i ↦ ?_, fun h ↦ by rw [h, dotProduct_zero]⟩
-    -- The space `X₀` is positive.
-    have h_zero : (((frameImage γ *ᵥ c) ∘ 𝔰.indexX₀) ⊕ᵥ 0 : 𝔰.MiddleIndex → E) = 0 := by
-      refine eq_zero_of_positiveGram_form_eq_zero (S := S) ?_
-      rw [dotProduct_positiveGram_mulVec_eq_sum_add]
-      simpa [dotProduct] using h_norm
-    exact congrFun h_zero (inl i)
+    -- The standard hermitian form on the middle coordinates is anisotropic.
+    exact ⟨eq_zero_of_star_dotProduct_self, fun h ↦ by rw [h, dotProduct_zero]⟩
   rw [h_disc]
   constructor
   · intro h_zero

@@ -621,7 +621,7 @@ lemma finite_classUnipotent_inter_compact (c : S.Classes) {m : Type*} [Finite m]
   -- Hence every entry of a point of the intersection takes one of finitely many values.
   refine (Finite.pi' fun v ↦ Finite.pi' fun i ↦ Finite.pi' fun j ↦
     (h_fin i j).image fun x : E ↦ Φ v x * (S.basisScale v (f j) / S.basisScale v (f i))).subset ?_
-  rintro _ ⟨hu, ⟨u, hu_unip, k, hk_ker, hk⟩, rfl⟩ v i j
+  rintro _ ⟨hu, ⟨u, _, k, _, hk⟩, rfl⟩ v i j
   let z : InfinitePlace E → Matrix m m ℂ := fun w ↦ (S.ratToInf u w).val.val.submatrix f f
   -- The element `k` of K(M) is `h_c⁻¹ u h_c`, so `(z, k)` gives the adele of the entry.
   have hk_eq : k.val = (S.classRep c)⁻¹ * S.ratToFin u * S.classRep c := hk
@@ -629,9 +629,13 @@ lemma finite_classUnipotent_inter_compact (c : S.Classes) {m : Type*} [Finite m]
     simp [entry, z, hk_eq, coe_ratToFin, mul_assoc, Prod.ext_iff, funext_iff]
   exact ⟨u.val (f i) (f j), ⟨(z, k.val.val), ⟨hu, k.property⟩, h_entry⟩, by simp⟩
 
+section ClassUnipotentSubgroup
+
+variable {c : S.Classes} (K : Subgroup (S.classUnipotent c))
+
 /-- Let 𝖴_c(M) = `classUnipotent c` be the group of rational unipotent elements of level M at the
 class c. The image of any subgroup `K` of 𝖴_c(M) at the infinite places (`ratToInf`) is discrete. -/
-lemma discreteTopology_map_ratToInf {c : S.Classes} (K : Subgroup (S.classUnipotent c)) :
+lemma discreteTopology_map_ratToInf :
     DiscreteTopology (Subgroup.map (S.ratToInf.domRestrict (S.classUnipotent c)) K) := by
   -- A compact set of matrices meets the image in a finite set.
   let Γ : Subgroup (InfinitePlace E → 𝔰.G₁) :=
@@ -646,7 +650,7 @@ lemma discreteTopology_map_ratToInf {c : S.Classes} (K : Subgroup (S.classUnipot
     (tendsto_cofinite_cocompact_iff.2 fun C hC ↦ ?_)
   -- The matrices of `Γ` are among those of 𝖴_c(M), of which only finitely many lie in `C`.
   refine (S.finite_classUnipotent_inter_compact c id hC).of_injOn (f := toMatrices) ?_ h_inj.injOn
-  rintro ⟨_, u, hu, rfl⟩ hγ
+  rintro ⟨_, u, _, rfl⟩ hγ
   exact ⟨hγ, u, rfl⟩
 
 /-- Take a class `c` in `S.Classes` and a subgroup `K` of 𝖴_c(M) = `S.classUnipotent c`: the
@@ -655,7 +659,7 @@ rational unipotent u with h_c⁻¹ u h_c in the principal level K(M). Let Γ be 
 unitary groups `𝔰.G₁` and is discrete. There is a measurable β with values in [0, ∞] such that
 ∑_{u∈K} β(`S.ratToInf u` · y) = 1 for all y. Also β is a cutoff (`New.IsCutoff`) for Γ with counting
 measure: its sum over Γ-translates is 1. -/
-lemma exists_cutoff_classUnipotent {c : S.Classes} (K : Subgroup (S.classUnipotent c)) :
+lemma exists_cutoff_classUnipotent :
     let Γ := Subgroup.map (S.ratToInf.domRestrict (S.classUnipotent c)) K
     ∃ β : (InfinitePlace E → 𝔰.G₁) → ENNReal,
       Measurable β ∧
@@ -676,6 +680,8 @@ lemma exists_cutoff_classUnipotent {c : S.Classes} (K : Subgroup (S.classUnipote
       (K.equivMapOfInjective _ h_inj).tsum_eq fun γ ↦ β (γ • y)
     _ = ∫⁻ γ : Γ, β (γ • y) ∂Measure.count := (lintegral_count _).symm
     _ = 1 := hβ_int y
+
+end ClassUnipotentSubgroup
 
 /-- The function β_c at the infinite places: a chosen cutoff for 𝖴⁰_c(M) times the indicator
 `New.Filling.reducedIndicator` of the reduced points. The properties of the first factor are

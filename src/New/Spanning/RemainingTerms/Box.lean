@@ -83,24 +83,20 @@ lemma encard_le_of_isIntegral_norm_le {α ι E : Type*} [Fintype ι] {A : Set α
     (hf : ∀ a ∈ A, ∀ i : ι, IsIntegral ℤ (f a i) ∧ ∀ v : InfinitePlace E, ‖Φ v (f a i)‖ ≤ r)
     (h_inj : InjOn f A) :
     A.encard ≤ ENNReal.ofReal ((1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2)) := by
-  classical
-  let S : Set (ι → 𝓞 E) := {v | ∀ i (w : InfinitePlace E), w (v i) ≤ r}
-  have hS : ∀ v ∈ S, ∀ i (w : InfinitePlace E), w (v i) ≤ r := fun _ hv ↦ hv
-  let g : α → ι → 𝓞 E := fun a i ↦ if ha : a ∈ A then ⟨f a i, (hf a ha i).1⟩ else 0
-  have h_maps : MapsTo g A S := fun a ha i w ↦ by
-    simp only [g, ha, ↓reduceDIte]
+  let g : A → ι → 𝓞 E := fun a i ↦ ⟨f a i, (hf a a.property i).1⟩
+  have hg : Function.Injective g := fun a b h ↦ Subtype.ext <| h_inj a.property b.property
+    (congrArg (fun v : ι → 𝓞 E ↦ fun i ↦ (v i : E)) h)
+  have h_bound : ∀ v ∈ range g, ∀ i (w : InfinitePlace E), w (v i) ≤ r := by
+    rintro _ ⟨a, rfl⟩ i w
     rw [← PlaceEmbedding.norm_apply]
-    exact (hf a ha i).2 w
-  have h_inj_g : InjOn g A := fun a ha b hb h_eq ↦ h_inj ha hb <| funext fun i ↦ by
-    simpa [g, ha, hb] using congrArg Subtype.val (congrFun h_eq i)
-  have hfin : S.Finite := NumberField.RingOfIntegers.finite_of_forall_infinitePlace_le hS
-  have h_enc : A.encard ≤ S.ncard :=
-    (Set.encard_le_encard_of_injOn h_maps h_inj_g).trans_eq hfin.cast_ncard_eq.symm
-  have h_real : (S.ncard : ℝ) ≤ (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
+    exact (hf a a.property i).2 w
+  have h_real : ((range g).ncard : ℝ) ≤
+      (1 + 2 * r) ^ (Fintype.card ι * Core.numInfPlaces E * 2) := by
     simpa only [Nat.card_eq_fintype_card, Core.numInfPlaces, mul_comm, mul_left_comm, mul_assoc]
-      using NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow hS
-  exact (ENat.toENNReal_le.mpr h_enc).trans <| by
-    simpa [ENat.toENNReal_coe, ENNReal.ofReal_natCast] using ENNReal.ofReal_le_ofReal h_real
+      using NumberField.RingOfIntegers.ncard_le_one_add_two_mul_pow h_bound
+  rw [encard_congr (Equiv.ofInjective g hg),
+    ← (NumberField.RingOfIntegers.finite_of_forall_infinitePlace_le h_bound).cast_ncard_eq]
+  simpa [ENat.toENNReal_coe, ENNReal.ofReal_natCast] using ENNReal.ofReal_le_ofReal h_real
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
   {D : Set (InfinitePlace E → ℂ)}
@@ -127,6 +123,30 @@ lemma finite_setOf_levelMultiples_add_le {r : ℝ} (w : InfinitePlace E → ℂ)
     congrFun hx (InfinitePlace.mk φ), ← add_sub_cancel_right (l.val _) (w _)]
   exact norm_sub_le_of_le (hl _) (norm_le_pi_norm w _)
 
+/-- For an admissible filling datum `S` of shape `𝔰` over a CM field `E` and any tuple `w` of
+complex numbers over the infinite places of `E`, some `l` in `S.levelMultiples` makes every
+coordinate of `l + w` have modulus at most `S.b ^ 26`. -/
+private lemma exists_levelMultiples_add_norm_le [S.IsAdmissible] (w : InfinitePlace E → ℂ) :
+    ∃ l : S.levelMultiples, ∀ v : InfinitePlace E, ‖(l.val + w) v‖ ≤ S.b ^ 26 := by
+  -- Every tuple is within `M (2 f) ^ 2 |ϖ| ≤ b ^ 26` of a tuple in `S.levelMultiples`, where
+  -- `M = S.M` is the level, `ϖ = S.deltaE` and `f = numInfPlaces E`.
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_ne : S.deltaE ≠ 0 := mod_cast S.deltaE_ne_zero
+  have h_different : S.deltaE ∈ differentIdeal ℤ (𝓞 E) := by simp [S.span_deltaE]
+  obtain ⟨a, ha_int, ha_near⟩ :=
+    exists_principal_near_of_mem_differentIdeal h_ne h_different (fun v ↦ -w v / S.M) 0
+  rw [zero_sub, neg_mem_iff, algebraMap_mem_Ô] at ha_int
+  refine ⟨⟨fun v ↦ Φ v (S.M * a), mem_levelMultiples.2 ⟨⟨a, ha_int⟩, rfl⟩⟩, fun v ↦ ?_⟩
+  have hM_ne : (S.M : ℂ) ≠ 0 := by simp [Nat.Prime.ne_zero]
+  have h_places : 2 * (numInfPlaces E : ℝ) ≤ S.b := by linarith [S.numInfPlaces_le_div]
+  calc ‖Φ v (S.M * a) + w v‖ = ‖(S.M : ℂ)‖ * ‖-w v / S.M - Φ v a‖ := by
+        rw [← norm_mul, ← norm_neg, map_mul, map_natCast]
+        congr 1
+        field
+    _ ≤ S.b ^ 23 * (S.b ^ 2 * S.b) := by
+        grw [ha_near, RCLike.norm_natCast, M_le_b_pow, IsAdmissible.norm_deltaE_le, h_places]
+    _ = S.b ^ 26 := by ring
+
 variable (S) in
 /-- Let `S : Filling E 𝔰`, the data of the filling theorem over `E`, satisfy the standing hypotheses
 `S.IsAdmissible`, which bound the data by powers of `b = S.b`. Then there is a set `D` with
@@ -134,28 +154,12 @@ variable (S) in
 for each infinite place, modulo `M 𝓞_E`. -/
 lemma exists_isResidueDomain [S.IsAdmissible] :
     ∃ D : Set (InfinitePlace E → ℂ), S.IsResidueDomain D := by
-  have hb : 1000 ≤ S.b := S.thousand_le_b
   have : Countable (𝓞 E) := RingOfIntegers.coe_injective.countable
   have : Countable S.levelMultiples := (countable_range _).to_subtype
   let B : Set (InfinitePlace E → ℂ) := {w | ∀ v, ‖w v‖ ≤ S.b ^ 26}
-  -- Every tuple is within `M (2 f) ^ 2 |ϖ| ≤ b ^ 26` of a tuple in `S.levelMultiples`, where
-  -- `M = S.M` is the level, `ϖ = S.deltaE` and `f = numInfPlaces E`.
-  have h_nonempty (w : InfinitePlace E → ℂ) : ∃ l : S.levelMultiples, l.val + w ∈ B := by
-    have h_ne : S.deltaE ≠ 0 := mod_cast S.deltaE_ne_zero
-    have h_different : S.deltaE ∈ differentIdeal ℤ (𝓞 E) := by simp [S.span_deltaE]
-    obtain ⟨a, ha_int, ha_near⟩ :=
-      exists_principal_near_of_mem_differentIdeal h_ne h_different (fun v ↦ -w v / S.M) 0
-    rw [zero_sub, neg_mem_iff, algebraMap_mem_Ô] at ha_int
-    refine ⟨⟨fun v ↦ Φ v (S.M * a), mem_levelMultiples.2 ⟨⟨a, ha_int⟩, rfl⟩⟩, fun v ↦ ?_⟩
-    have hM_ne : (S.M : ℂ) ≠ 0 := by simp [Nat.Prime.ne_zero]
-    have h_places : 2 * (numInfPlaces E : ℝ) ≤ S.b := by linarith [S.numInfPlaces_le_div]
-    calc ‖Φ v (S.M * a) + w v‖ = ‖(S.M : ℂ)‖ * ‖-w v / S.M - Φ v a‖ := by
-          rw [← norm_mul, ← norm_neg, map_mul, map_natCast]
-          congr 1
-          field
-      _ ≤ S.b ^ 23 * (S.b ^ 2 * S.b) := by
-          grw [ha_near, RCLike.norm_natCast, M_le_b_pow, IsAdmissible.norm_deltaE_le, h_places]
-      _ = S.b ^ 26 := by ring
+  -- Every tuple lies within `S.b ^ 26` of some element of `S.levelMultiples`.
+  have h_nonempty (w : InfinitePlace E → ℂ) : ∃ l : S.levelMultiples, l.val + w ∈ B :=
+    exists_levelMultiples_add_norm_le w
   -- Only finitely many integers have bounded conjugates.
   have h_finite (w : InfinitePlace E → ℂ) : {l : S.levelMultiples | l.val + w ∈ B}.Finite :=
     finite_setOf_levelMultiples_add_le w

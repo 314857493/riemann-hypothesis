@@ -215,23 +215,23 @@ section AdaptedStages
 
 open Matrix Space Splitting Fintype Equiv
 
-variable {E : Type} [Field E] [CMType E] [WeilData E]
+variable {E : Type} [Field E] [CMType E]
   {n m p q n₁ : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype p]
   [DecidableEq p] [Fintype q] [DecidableEq q] [Fintype n₁] [DecidableEq n₁]
   {s : n → ℤˣ} {t : m → ℤˣ} {V' : Space E m t} {V : Space E n s} (D : V'.Splitting V p)
+  [hD : IsBaseAdapted D]
 
 /-- If `D` is adapted, so is `D.symm`, the splitting with the frames `k` and `l` exchanged. -/
-instance [hD : IsBaseAdapted D] : IsBaseAdapted D.symm where
+instance : IsBaseAdapted D.symm where
   isOrthoIntegral := by
     -- Exchanging `k` and `l` permutes the columns of the adelic frame.
     convert hD.isOrthoIntegral.submatrix_cols (Sum.map Sum.swap id) using 1
     aesop
 
-omit [WeilData E] in
 /-- For an adapted splitting `D`, the adelic matrices `D.kAdelic` (the frame `k` in standard
 coordinates) and `D.lCoord` have integral entries: they lie in the ring `O` of adeles whose finite
 part lies in `Ô E`, the integral finite adeles. -/
-lemma isIntMatrix_kAdelic_and_lCoord [hD : IsBaseAdapted D] :
+lemma isIntMatrix_kAdelic_and_lCoord :
     let O := (Ô E).comap (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
     IsIntMatrix O D.kAdelic ∧ IsIntMatrix O D.lCoord := by
   intro O
@@ -242,10 +242,12 @@ lemma isIntMatrix_kAdelic_and_lCoord [hD : IsBaseAdapted D] :
   exact ⟨fun i j ↦ by simpa [O] using h_k i j,
     fun i j ↦ by simpa [O, lCoord, stdForm] using star_mem_Ô (h_k j i)⟩
 
+variable [WeilData E]
+
 /-- Let `D` be an adapted splitting of `V'` over `V` with a single hyperbolic plane, given by
 `e : Unit ≃ p`. Then there is an adapted splitting indexed by `Unit` with the same embedding `i`,
 whose frame `k` is that of `D` reindexed by `e`. -/
-lemma exists_isBaseAdapted_reindex [hD : IsBaseAdapted D] (e : Unit ≃ p) :
+lemma exists_isBaseAdapted_reindex (e : Unit ≃ p) :
     ∃ A' : V'.Splitting V Unit, IsBaseAdapted A' ∧ A'.k = D.k.submatrix id e ∧ A'.i = D.i := by
   -- Reindex the columns of the frame `(l, k, i)` of `D` along `e`.
   let ε : (Unit ⊕ Unit) ⊕ n ≃ (p ⊕ p) ⊕ n := (e.sumCongr e).sumCongr (.refl n)
@@ -267,7 +269,7 @@ splitting `A₁` of `V'` over `hyperbolicSum q V` with `card n₁` planes such t
 `A₁.comp (removePlanes q V)` has frame `k` equal to `D.k` reindexed by `e` and embedding `i` equal
 to `D.i`, where `removePlanes q V` is the tautological splitting of `hyperbolicSum q V` over `V`
 with `card q` planes. -/
-lemma exists_isBaseAdapted_comp_removePlanes [hD : IsBaseAdapted D] (e : n₁ ⊕ q ≃ p) :
+lemma exists_isBaseAdapted_comp_removePlanes (e : n₁ ⊕ q ≃ p) :
     ∃ A₁ : V'.Splitting (hyperbolicSum q V) n₁,
       IsBaseAdapted A₁ ∧
       (A₁.comp (removePlanes q V)).k = D.k.submatrix id e ∧
@@ -303,7 +305,7 @@ lemma exists_isBaseAdapted_comp_removePlanes [hD : IsBaseAdapted D] (e : n₁ �
 
 /-- If `D` (a splitting of `V'` over `V`) and `A` (a splitting of `V` over `W`) are adapted, so
 is their composite `D.comp A`, a splitting of `V'` over `W`. -/
-instance [hD : IsBaseAdapted D] {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V.Splitting W q}
+instance {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V.Splitting W q}
     [hA : IsBaseAdapted A] : IsBaseAdapted (D.comp A) where
   isOrthoIntegral := by
     -- Up to the order of the columns, the frame of the composite is the frame of `D` times the
@@ -312,8 +314,8 @@ instance [hD : IsBaseAdapted D] {r : n₁ → ℤˣ} {W : Space E n₁ r} {A : V
       hA.isOrthoIntegral)).submatrix_cols
       (sumAssoc (p ⊕ p) (q ⊕ q) n₁ ∘ Sum.map (sumSumSumComm p q p q) id) using 1
     -- The frames `k`, `l` of the composite are `(k, i k')`, `(l, i l')`, its embedding is `i i'`.
-    aesop (add simp [lAdelic, Splitting.comp, fromCols_map, kAdelic, iAdelic, ratMap,
-      Matrix.mul_assoc, fromCols_mul_fromBlocks])
+    aesop (add simp [comp_lAdelic, comp_kAdelic, comp_iAdelic, Matrix.mul_assoc,
+      fromCols_mul_fromBlocks])
 
 end AdaptedStages
 

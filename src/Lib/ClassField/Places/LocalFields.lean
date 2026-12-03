@@ -19,6 +19,7 @@ import Lib.ClassField.Places.DecompositionCyclotomic
 import Lib.ClassField.Places.ProfiniteGalois
 import Lib.ClassField.Places.ValuationSubrings
 import Lib.General.Groups.ProfiniteCharacters
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Local fields: Frobenius, uniformisers, normalised valuation, extensions, unramified characters
@@ -107,15 +108,19 @@ private lemma New.isFrob_iff_forall_smul_residue_eq_pow {Γ Ω : Type*} [Group �
   rw [h_smul_residue, ← map_pow, h_residue_eq_iff]
   rfl
 
+namespace New.IsLocalGalois
+
+variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
+  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω} [L : IsLocalGalois Γ K A]
+include L
+
 /-- Let `Γ` be the absolute Galois group of a henselian local field `K`, `A` the valuation ring of
 the algebraic closure `Ω`, and `q` the order of the residue field of `A ∩ K`.
 (a) There is an arithmetic Frobenius: `φ ∈ Γ` with `φ • x ≡ x ^ q` modulo the maximal ideal.
 (b) For every such `φ`, the products `φ ^ n * i` (`n ≥ 0`, `i` in inertia) are dense in `Γ`.
 (c) Every element of `A` (here `New.valRingBelow Ω A`) is integral over `A ∩ K`
 (`New.valRingBelow K A`). -/
-lemma New.IsLocalGalois.frobenius_spec {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K]
-    [Field Ω] [Algebra K Ω] [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-    [L : IsLocalGalois Γ K A] :
+lemma frobenius_spec :
     -- (a) an arithmetic Frobenius exists
     (∃ φ : Γ, IsFrob A (residueCard K A) φ) ∧
     -- (b) the products of a power of a Frobenius and an inertia element are dense
@@ -165,10 +170,8 @@ lemma New.IsLocalGalois.frobenius_spec {Γ K Ω : Type*} [Group Γ] [Topological
   · open scoped Pointwise in
     have hmul := Ideal.topologicalClosure_zpowers_mul_inertia_eq_stabilizer_of_isArithFrobAt
       (R := valRingBelow K A) (G := Γ) Q (h_arith_iff.mp hφ)
-    have hg_stab : g ∈ MulAction.stabilizer Γ Q := Ideal.ext fun x ↦ by
-      rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, IsLocalRing.mem_maximalIdeal,
-        IsLocalRing.mem_maximalIdeal]
-      exact not_congr (isUnit_map_iff (MulSemiringAction.toRingAut Γ B g⁻¹) x)
+    have hg_stab : g ∈ MulAction.stabilizer Γ Q :=
+      IsLocalRing.map_ringEquiv_maximalIdeal (MulSemiringAction.toRingAut Γ B g)
     open scoped Pointwise in
     obtain ⟨s, hs, i, hi, rfl⟩ :
         g ∈ ((Subgroup.zpowers φ).topologicalClosure : Set Γ) * (Q.inertia Γ : Set Γ) :=
@@ -180,26 +183,25 @@ lemma New.IsLocalGalois.frobenius_spec {Γ K Ω : Type*} [Group Γ] [Topological
     simpa using map_mem_closure (continuous_mul_const i) ((closure_range_zpow_eq_pow φ).le hs)
       (Set.forall_mem_range.mpr fun n ↦ Set.mem_range_self (n, i'))
 
-variable {Γ K Ω : Type*} [Group Γ] [TopologicalSpace Γ] [Field K] [Field Ω] [Algebra K Ω]
-  [MulSemiringAction Γ Ω] {A : ValuationSubring Ω}
-
-lemma New.IsLocalGalois.exists_isFrob [L : IsLocalGalois Γ K A] :
+lemma exists_isFrob :
     ∃ φ : Γ, IsFrob A (residueCard K A) φ :=
   L.frobenius_spec.left
 
 /-- For an arithmetic Frobenius `φ`, the products `φ ^ n * i` (`n : ℕ`, `i` in the inertia group
 of `A`) are dense in `Γ`. -/
-lemma New.IsLocalGalois.denseRange_frob_pow_mul_inertia [L : IsLocalGalois Γ K A] {φ : Γ}
+lemma denseRange_frob_pow_mul_inertia {φ : Γ}
     (hφ : IsFrob A (residueCard K A) φ) :
     DenseRange fun p : ℕ × inertiaGroup Γ A ↦ φ ^ p.1 * (p.2 : Γ) := by
   obtain ⟨-, h_dense, -⟩ := L.frobenius_spec
   exact h_dense hφ
 
 /-- Every element of `A` (as `New.valRingBelow Ω A`) is integral over `New.valRingBelow K A`. -/
-lemma New.IsLocalGalois.isIntegral_valRingBelow [L : IsLocalGalois Γ K A] (x : valRingBelow Ω A) :
+lemma isIntegral_valRingBelow (x : valRingBelow Ω A) :
     IsIntegral (valRingBelow K A) (x : Ω) := by
   obtain ⟨-, -, h_int⟩ := L.frobenius_spec
   exact h_int x
+
+end New.IsLocalGalois
 
 end LocalFrobenius
 
@@ -231,6 +233,12 @@ lemma IsUniformizer.valuationVia_eq {π π' : k} (hπ : IsUniformizer A π)
 lemma dvd_iff_valuationVia_le {x y : valRingBelow k A} :
     x ∣ y ↔ valuationVia k A y ≤ valuationVia k A x :=
   (integer.integers _).dvd_iff_le
+
+/-- Two elements of the valuation subring `A ∩ k` are associated exactly when their valuations
+at `A` are equal. -/
+lemma associated_iff_valuationVia_eq {x y : valRingBelow k A} :
+    Associated x y ↔ valuationVia k A x = valuationVia k A y := by
+  simp only [← dvd_dvd_iff_associated, ← ge_antisymm_iff, dvd_iff_valuationVia_le]
 
 /-- If A ∩ k is a discrete valuation ring, then π ∈ k is a uniformiser for A if and only if π
 lies in A ∩ k and is irreducible there. -/
@@ -270,30 +278,30 @@ lemma Cohomology.exists_val_eq_pow_index [h_galois : IsProGalois Γ k Ω]
   calc valuationVia k A c = ∏ y : orbit Γ x, A y := by simp [valuationVia, hc]
     _ = A x ^ (stabilizer Γ x).index := by simp [h_val, index_stabilizer]
 
+namespace IsUniformizer
+
+variable (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsUniformizer A π.val)
+include L h
+
 /-- If π is a uniformiser of k for A and x in the valuation ring 𝒪 of k has the valuation of
 π^a, then #(𝒪/x) = q^a, with q the order of the residue field. -/
-lemma IsUniformizer.card_quotient_span_eq_pow (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) {x : valRingBelow k A} (a : ℕ)
+lemma card_quotient_span_eq_pow {x : valRingBelow k A} (a : ℕ)
     (hx : valuationVia k A x = valuationVia k A π ^ a) :
     Nat.card (valRingBelow k A ⧸ span {x}) = residueCard k A ^ a := by
   -- `x` generates the `a`-th power of the maximal ideal, which `π` generates.
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
   obtain ⟨hπ_mem, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
   have h_span : span {x} = IsLocalRing.maximalIdeal (valRingBelow k A) ^ a := by
-    rw [hπ_irr.maximalIdeal_eq, span_singleton_pow]
-    -- `x` and `π ^ a` have the same valuation, so each divides the other
-    refine le_antisymm ?_ ?_
-    · rw [span_singleton_le_span_singleton, dvd_iff_valuationVia_le]
-      simp [hx, valuationVia]
-    · rw [span_singleton_le_span_singleton, dvd_iff_valuationVia_le]
-      simp [hx, valuationVia]
+    -- `x` and `π ^ a` are associated because they have the same valuation.
+    rw [hπ_irr.maximalIdeal_eq, span_singleton_pow, span_singleton_eq_span_singleton,
+      associated_iff_valuationVia_eq]
+    simp [hx, valuationVia]
   rw [h_span]
   exact TauCeti.IsDiscreteValuationRing.natCard_quotient_maximalIdeal_pow a
 
 /-- A non-zero element of the local field k has the valuation of an integral power of the
 uniformiser π. -/
-lemma IsUniformizer.exists_valuationVia_eq_zpow (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) (x : k) (hx : x ≠ 0) :
+lemma exists_valuationVia_eq_zpow (x : k) (hx : x ≠ 0) :
     ∃ a : ℤ, valuationVia k A x = valuationVia k A π ^ a := by
   -- In the discrete valuation ring, `x = u • π ^ a` with a unit `u`, of valuation `1`.
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
@@ -310,8 +318,7 @@ from `Ωˣ` (written additively as `DiscreteUnits Ω`) to `ℚ` with the followi
 defines `New.ordRat`: for every uniformiser `p` of `k`, every `x`, every `n : ℕ` and every `a : ℤ`,
 the `A`-valuation of `x` raised to the power `n` equals `valuationVia k A p ^ a` exactly when
 `n * f x = a`. -/
-lemma IsUniformizer.exists_addMonoidHom_valuation_pow_eq_iff (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) :
+lemma exists_addMonoidHom_valuation_pow_eq_iff :
     ∃ f : DiscreteUnits Ω →+ ℚ, ∀ p : kˣ, IsUniformizer A p.val →
       ∀ (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ),
         A.valuation x.toMul ^ n = valuationVia k A p ^ a ↔ n * f x = a := by
@@ -359,19 +366,27 @@ lemma IsUniformizer.exists_addMonoidHom_valuation_pow_eq_iff (L : IsLocalGalois 
 
 /-- Let k be a henselian local field with uniformiser π. For x ∈ Ω^×, n ∈ ℕ and a ∈ ℤ, x^n and π^a
 have equal A-valuation if and only if n·ord(x) = a, where ord is the order normalised on k. -/
-lemma IsUniformizer.valuation_pow_eq_zpow_iff_mul_ordRat_eq (L : IsLocalGalois Γ k A) {π : kˣ}
-    (h : IsUniformizer A π.val) {x : DiscreteUnits Ω} (n : ℕ) (a : ℤ) :
+lemma valuation_pow_eq_zpow_iff_mul_ordRat_eq {x : DiscreteUnits Ω} (n : ℕ) (a : ℤ) :
     A.valuation x.toMul ^ n = valuationVia k A π ^ a ↔ n * ordRat k A x = a :=
   valuation_pow_eq_iff_mul_ordRat_eq_of_exists k A (h.exists_addMonoidHom_valuation_pow_eq_iff L) π
     h x n a
 
+/-- Let `k` be a henselian local field with uniformiser `π`. For `x ∈ Ωˣ` and `d ∈ ℤ`, `x` and
+`π ^ d` have equal `A`-valuation if and only if `ordRat k A x = d`. -/
+lemma valuation_eq_zpow_iff_ordRat_eq {x : DiscreteUnits Ω} (d : ℤ) :
+    A.valuation x.toMul = valuationVia k A π ^ d ↔ ordRat k A x = d := by
+  simpa only [pow_one, Nat.cast_one, one_mul] using
+    h.valuation_pow_eq_zpow_iff_mul_ordRat_eq L (x := x) 1 d
+
 /-- A uniformiser `π` of `k` has order `1` for the order `New.ordRat k A` normalised on `k`. -/
-lemma IsUniformizer.ordRat_eq_one (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsUniformizer A π.val) :
+lemma ordRat_eq_one :
     ordRat k A (DiscreteUnits.ofBase Γ Ω (Additive.ofMul π)) = 1 := by
   -- `ofBase` sends `π` to its image in `Ω`
   have h_val : A ((DiscreteUnits.ofBase Γ Ω (Additive.ofMul π) : DiscreteUnits Ω).toMul : Ω) =
       valuationVia k A π := rfl
-  simpa using (h.valuation_pow_eq_zpow_iff_mul_ordRat_eq L 1 1).mp (by simpa using h_val)
+  exact (h.valuation_eq_zpow_iff_ordRat_eq L 1).mp (by simpa using h_val)
+
+end IsUniformizer
 
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by
@@ -382,8 +397,7 @@ lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
 
 lemma IsLocalGalois.ordRat_eq_zero (L : IsLocalGalois Γ k A) {x : DiscreteUnits Ω} :
     ordRat k A x = 0 ↔ A x.toMul = 1 := by
-  simpa using (L.exists_isUniformizer.choose_spec.valuation_pow_eq_zpow_iff_mul_ordRat_eq L 1
-    0).symm
+  simpa using (L.exists_isUniformizer.choose_spec.valuation_eq_zpow_iff_ordRat_eq L 0).symm
 
 end LocalValuation
 
@@ -586,8 +600,7 @@ lemma IsLocalGalois.exists_ordRat_eq_intCast {x : DiscreteUnits Ω}
   -- In that field `x` has the valuation of an integral power `π ^ n`.
   obtain ⟨n, hn⟩ := hπ.exists_valuationVia_eq_zpow h_ext.isLocalGalois
     ⟨x.toMul, fun g ↦ g.property⟩ (fun h ↦ x.toMul.ne_zero (congrArg Subtype.val h))
-  have h_eq := (hπ.valuation_pow_eq_zpow_iff_mul_ordRat_eq h_ext.isLocalGalois 1 n).mp
-    ((pow_one _).trans hn)
+  have h_eq := (hπ.valuation_eq_zpow_iff_ordRat_eq h_ext.isLocalGalois (x := x) n).mp hn
   exact ⟨n, by simpa [h_data.ordRat_eq] using h_eq⟩
 
 end LocalExtension
@@ -646,8 +659,9 @@ lemma existsUnique_unramified_char {φ : Γ} (hφ : IsFrob A (residueCard k A) �
   obtain ⟨e, he⟩ :
       ∃ e : Additive (ZMod N)ˣ →+ QZ, ∀ i : ℤ, e (i • .ofMul (cyclotomicCharMod Ω N φ)) = i • r :=
     QZ.exists_extend _ _ h_ker
+  have h_cont := (cyclotomicCharMod Ω N : Γ →* (ZMod N)ˣ).continuous_of_isOpen_ker Fact.out
   let χ : QZChar Γ :=
-    ⟨(e ∘ .ofMul) ∘ cyclotomicCharMod Ω N, .comp (by fun_prop) (.of_isOpen_ker _ Fact.out), by simp⟩
+    ⟨(e ∘ .ofMul) ∘ cyclotomicCharMod Ω N, .comp (by fun_prop) h_cont, by simp⟩
   refine existsUnique_of_exists_of_unique ⟨χ, fun g hg ↦ ?_, ?_⟩ fun a b ha hb ↦
     qzChar_eq_of_agree_on_frobenius_and_inertia hφ (ha.2.trans hb.2.symm) fun g hg ↦
       (ha.1 g hg).trans (hb.1 g hg).symm

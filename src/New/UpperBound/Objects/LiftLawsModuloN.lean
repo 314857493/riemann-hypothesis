@@ -73,6 +73,7 @@ omit [Fact N.Prime] in
 @[simp] lemma residueOverN_apply (y : P → ZMod N) (w : FinPlace E) :
     residueOverN y w = if h : w ∈ P then ((y ⟨w, h⟩).val / N : LocField w) else 0 := rfl
 
+omit [Fact N.Prime] in
 /-- The adele `residueOverN y` is supported on `P`, so the idempotent `idem P` (which is `1` at the
 places of `P` and `0` elsewhere) fixes it. -/
 lemma idem_mul_residueOverN (y : P → ZMod N) : idem P * residueOverN y = residueOverN y := by
@@ -125,6 +126,7 @@ lemma reduction_eq_iff {x : O (F := LocProd P)} {c : P → ZMod N} :
 
 instance : IsLocalHom Λ.reduction := ⟨by simp [reduction, Pi.isUnit_iff]⟩
 
+/-- The reduction homomorphism `Λ.reduction` modulo `N` is surjective. -/
 lemma reduction_surjective : Surjective Λ.reduction := by
   intro y
   have h_int : (fun w : P ↦ ((y w).val : LocField w.val)) ∈ O (F := LocProd P) :=
@@ -133,15 +135,19 @@ lemma reduction_surjective : Surjective Λ.reduction := by
 
 /-- The inclusion of the integral invertible matrices into all invertible matrices at `P`. -/
 abbrev inclGL {E : Type} [Field E] [NumberField E] {P : Finset (FinPlace E)} :
-    GL n (O (F := LocProd P)) →* GL n (LocProd P) := map (O (F := LocProd P)).subtype
+    GL n (O (F := LocProd P)) →* GL n (LocProd P) :=
+  GeneralLinearGroup.map (O (F := LocProd P)).subtype
 
 /-- Reduction modulo `N` of integral invertible matrices. -/
-abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) := map Λ.reduction
+abbrev reductionGL : GL n (O (F := LocProd P)) →* GL n (P → ZMod N) :=
+  GeneralLinearGroup.map Λ.reduction
 
 /-- A section of `reductionGL`. -/
 abbrev liftGL : GL n (P → ZMod N) → GL n (O (F := LocProd P)) :=
   surjInv (Matrix.GeneralLinearGroup.map_surjective Λ.reduction reduction_surjective)
 
+/-- The matrix reduction `reductionGL` retracts the section `Λ.liftGL`:
+`reductionGL (Λ.liftGL k) = k`. -/
 lemma reductionGL_liftGL (k : GL n (P → ZMod N)) : reductionGL (Λ.liftGL k) = k := surjInv_eq _ k
 
 end
@@ -356,7 +362,6 @@ lemma liftFn_indicator_apply {p : Matrix n' n (P → ZMod N) → Prop} [Decidabl
       p (of fun (i : n') (j : n) ↦ Λ.reduction ⟨T i j, hT i j⟩) ↔ Q) :
     Λ.liftFn (fun T' : Matrix n' n (P → ZMod N) ↦ if p T' then 1 else 0) T =
       if (∀ (i : n') (j : n) (w : P), v (T i j w) ≤ 1) ∧ Q then 1 else 0 := by
-  classical
   simp only [liftFn_apply]
   by_cases h_int : ∀ (i : n') (j : n), T i j ∈ O (F := LocProd P)
   · simp [h_int, hQ h_int, fun i j ↦ mem_O_locProd.1 (h_int i j)]
@@ -658,7 +663,7 @@ lemma apply_liftFn_indicator_eq_zero (H : LiftLaw π π' L γ) (hφ : φ ∈ ram
       0 := by
   refine H.apply_liftFn_eq_zero_of_smul_invariant hφ w fun c hc hc_one T ↦ ?_
   have h_fix : c • y = y := funext₂ fun a w' ↦ by
-    by_cases hw : w' = w <;> simp [*]
+    by_cases w' = w <;> simp [*]
   have h_iff : c • r T = y ↔ r T = y := by rw [← hc.smul_left_cancel (x := r T), h_fix]
   simp only [hr, h_iff]
 

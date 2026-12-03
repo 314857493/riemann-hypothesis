@@ -91,6 +91,12 @@ frame `𝔰.besselFrame`. -/
 def orbitPoint (b : Fin (𝔰.ϱ + 1)) (g : T.G) : 𝔰.BesselIndex → A :=
   g⁻¹.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1
 
+/-- Right multiplication by `h` acts on the orbit point by the inverse of `h`. -/
+lemma orbitPoint_mul (b : Fin (𝔰.ϱ + 1)) (g h : T.G) :
+    orbitPoint b (g * h) = h⁻¹.val.val *ᵥ orbitPoint b g := by
+  rw [orbitPoint, orbitPoint, mulVec_mulVec, _root_.mul_inv_rev]
+  rfl
+
 /-- Floor against level: an index is either in a hyperbolic pair (floor below `ϱ`, and level equal
 to the floor or to `2ϱ` minus it) or in the middle block (level `ϱ`, floor `ϱ` or `ϱ + 1`). -/
 @[grind .]
@@ -364,18 +370,10 @@ lemma inv_mul_mem_of_orbitPoint_eq (hσ : σ ∈ floorGroup b) (hτ : τ ∈ flo
     (h_orbit : orbitPoint b σ⁻¹ = orbitPoint b τ⁻¹) :
     σ⁻¹ * τ ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b := by
   have h_mem : σ⁻¹ * τ ∈ floorGroup b := mul_mem (inv_mem hσ) hτ
-  have h_image : τ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 =
-      σ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 := by
-    simpa only [mulVec_single, MulOpposite.op_one, one_smul, orbitPoint, inv_inv] using
-      h_orbit.symm
-  refine mem_inf.2 ⟨(mem_partialUnitriangularGroup_succ_iff h_mem).2 (orbitPoint_eq_iff.2 ?_),
-    h_mem⟩
-  calc (σ⁻¹ * τ).val.val *ᵥ Pi.single (𝔰.besselFrame b) 1
-      = σ⁻¹.val.val *ᵥ τ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 := (mulVec_mulVec _ _ _).symm
-    _ = σ⁻¹.val.val *ᵥ σ.val.val *ᵥ Pi.single (𝔰.besselFrame b) 1 := by rw [h_image]
-    _ = Pi.single (𝔰.besselFrame b) 1 := by
-        simp only [InvMemClass.coe_inv, coe_units_inv, mulVec_mulVec, isUnits_det_units,
-          nonsing_inv_mul, one_mulVec]
+  refine mem_inf.2 ⟨(mem_partialUnitriangularGroup_succ_iff h_mem).2 ?_, h_mem⟩
+  rw [orbitPoint_mul, h_orbit, ← orbitPoint_mul, inv_mul_cancel]
+  ext i
+  simp [orbitPoint, Matrix.one_apply, Pi.single_apply]
 
 /-- The unitriangular group `𝖴 = besselU` lies in every `Q_l = partialUnitriangularGroup l`. -/
 @[simp] lemma _root_.New.mem_partialUnitriangularGroup_of_mem_besselU (hg : g ∈ besselU) :
@@ -457,7 +455,6 @@ lemma partialUnitriangularGroup_inf_floorGroup_last :
     obtain hlt | heq := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
     · exact hf i j hlt
     · have h_top : 𝔰.top = 𝔰.ϱ := rfl
-      have h_n : 𝔰.n = 𝔰.ϱ + 1 := rfl
       have hjj := floorOf_level_cases j
       by_cases hi : floorOf i < 𝔰.top
       · exact floorGroup_apply_row hf i j hi (by lia)
@@ -571,7 +568,6 @@ lemma splitGram_col (i : 𝔰.BesselIndex) (hi : floorOf i < 𝔰.ϱ) :
     implies_true, add_lt_iff_neg_left, not_lt_zero, or_true, inr.injEq, lt_self_iff_false,
     and_self, inl.injEq, IsEmpty.forall_iff, and_true, true_and]
 
-omit [StarRing A] in
 /-- Multiplying by the split Gram matrix reads the opposite row at a hyperbolic basis index. -/
 lemma splitGram_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
     (j : 𝔰.BesselIndex) : (T.splitGram * M) (inl a) j = M (eStar a) j :=
@@ -802,7 +798,7 @@ lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).val * weylE
 lemma weylElem_eq_of_agree {q : ℕ → Aˣ} (h : ∀ a < l, p a = q a) :
     (weylElem l p : T.G) = weylElem l q := by
   ext i k
-  by_cases hk : floorOf k < l <;> simp [weylElem, weylOn, *]
+  by_cases floorOf k < l <;> simp [weylElem, weylOn, *]
 
 /-- The Weyl element of length `l` does not depend on the parameter `p l`. -/
 @[simp]
@@ -946,7 +942,7 @@ lemma leadingMinor_frameGram_weylElem {l : ℕ} (hl : l ≤ 𝔰.ϱ) (p : ℕ �
       ⟨show b.val < l by lia, k.is_lt, (p _).isUnit⟩]
     simp only [oppositeIndex, level, floorOf, elim_inl, Fin.is_lt, ↓reduceIte, diagonal_apply,
       inr.injEq, Fin.ext_iff]
-    by_cases h : a = b <;> simp_all [k, Fin.ext_iff]
+    by_cases a = b <;> simp_all [k, Fin.ext_iff]
   rw [leadingMinor, h_block, det_diagonal, Units.coe_prod, Finset.prod_range]
 
 /-! ### Action on coordinates of vectors -/

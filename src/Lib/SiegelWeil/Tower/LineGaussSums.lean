@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.SiegelWeil.SingularForms.UnimodularCoefficients
@@ -26,7 +27,7 @@ along a splitting `H` of a hermitian space `X` of an equivariant lift `𝒟`
 * `New.areMatched_stdRowDatum_stdColDatum`: these two are partners (`New.AreMatched`): they are
   carried by the blocks of rows of `k⁻¹` and of columns of `k`, for `k ∈ GL_n(O)`, and their values
   there differ by the factor `χ (det k)`.
-* `New.Exchange.map_shear_stdColDatum_eq`: if a linear form is invariant, on a space `M` of
+* `New.Exchange.map_shear_stdColDatum_eq`: if a `ℂ`-linear map is invariant, on a space `M` of
   Schwartz–Bruhat functions, under the shears `y ↦ y + u z s y`, then it takes the same value on the
   standard datum `New.stdColDatum χ s` and on its composite with `y ↦ y + u r y`, when both lie in
   `M`, `s` is integral, `s u = 0` and `r u = 0`.
@@ -132,7 +133,6 @@ vanish off the last rows `a` of `k⁻¹`, resp. the first columns `b` of `k`, fo
 the first at `invLastRows e k` is `χ (det k)` times the second at `firstCols e k`. -/
 lemma areMatched_stdRowDatum_stdColDatum [Fintype a] (hs : IsIntMatrix O s) :
     AreMatched O e χ (stdRowDatum e χ s) (stdColDatum χ s) := by
-  classical
   refine ⟨fun x (hx : stdColDatum χ 1 ((s.fromRows x).submatrix e.symm id) ≠ 0) ↦ ?_,
     fun y hy ↦ ?_, fun k hk ↦ ?_⟩
   · -- The matrix with rows `s` and `x` is some `g` in `intGL n O`; take `k = g⁻¹`.
@@ -193,7 +193,7 @@ lemma stdRowDatum_mem [DecidableEq a] :
 
 end New
 
-/-! ## Shear invariance of linear forms on the standard datum -/
+/-! ## Shear invariance of linear maps on the standard datum -/
 
 section ShearInvariance
 
@@ -202,21 +202,20 @@ open MeasureTheory New SemilocalField
 /-- Let `F` be a semilocal field with integer ring `O`, and `χ` a multiplicative character of `F`.
 Let `s` be a `b × n` matrix over `O`, and `u` a column and `r` a row with `s u = 0` and `r u = 0`.
 `stdColDatum χ s` sends an integral `y` with `det (s y)` a unit of `O` to `χ⁻¹ (det (s y))`, and
-every other `y` to `0`. Suppose the linear form `Λ` is invariant under all shears `y ↦ y + u z s y`
-on a space `M` of locally constant, compactly supported functions vanishing outside `U`. Then `Λ`
-takes the same value on `stdColDatum χ s` and on its composite with `y ↦ y + u r y`, when both lie
-in `M`. -/
+every other `y` to `0`. Suppose a `ℂ`-linear map `Λ` to a `ℂ`-module `N` is invariant under all
+shears `y ↦ y + u z s y` on a space `M` of locally constant, compactly supported functions
+vanishing outside `U`. Then `Λ` takes the same value on `stdColDatum χ s` and on its composite with
+`y ↦ y + u r y`, when both lie in `M`. -/
 lemma New.Exchange.map_shear_stdColDatum_eq {F b n : Type} [V : SemilocalField F] [Fintype b]
-    [DecidableEq b]
-    [Fintype n] {χ : MulChar F ℂ} {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
+    [DecidableEq b] [Fintype n] {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {χ : MulChar F ℂ} {M : Submodule ℂ (Matrix n b F → ℂ)} {U : Set (Matrix n b F)}
     {s : Matrix b n F} (hs : IsIntMatrix O s) {u : Matrix n Unit F} {r : Matrix Unit n F}
-    (hsu : s * u = 0) (hru : r * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] ℂ} (hM : M ≤ schwartzBruhat U)
+    (hsu : s * u = 0) (hru : r * u = 0) {Λ : (Matrix n b F → ℂ) →ₗ[ℂ] N} (hM : M ≤ schwartzBruhat U)
     (hΛ : ∀ Ψ ∈ M, ∀ z : Matrix Unit b F,
       Λ (fun y : Matrix n b F ↦ Ψ (y + u * (z * (s * y)))) = Λ Ψ)
     (h_std : stdColDatum χ s ∈ M)
     (h_shear : (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) ∈ M) :
     Λ (fun y : Matrix n b F ↦ stdColDatum χ s (y + u * (r * y))) = Λ (stdColDatum χ s) := by
-  classical
   -- Average over the shears `τ t`, for `t` an integral matrix. This does not change `Λ`, and the
   -- two functions have the same average.
   let Ψ (y : Matrix n b F) : ℂ := stdColDatum χ s (y + u * (r * y))
@@ -538,12 +537,16 @@ lemma components_of_mat_eq_one_add (g : G E r) (C C' : Matrix m m (𝔸 E))
     aesop (add simp [atPlaces, 𝔠.star_notMem, funext_iff, star_idem, Matrix.one_apply, ext_iff.symm,
       Prod.ext_iff])
 
+variable (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟)
+
+include h𝒟
+
 /-- Let `𝒟` be an equivariant lift on `M` and let `ν` in the unitary group have matrix
 `1 + e c k - ē B` (`e` the idempotent of `S`), so that it is `1 + c k` at `S`, with `k c = 0`.
 Shearing a datum in `M` by the components at `S` (`componentsAt`) of `x⁻¹ ν x` keeps it in `M`, and
 the lift of the sheared datum at `y x` is the lift of the datum at `y ν⁻¹ x`. -/
-lemma apply_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ}
-    (hΨ : Ψ ∈ M) {ν : G E r} {c : Matrix m a (𝔸 E)} {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
+lemma apply_shear {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r}
+    {c : Matrix m a (𝔸 E)} {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
     (hν : adeleMatrix ν = 1 + ((idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • (c * k) - star
       (idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • B))
     (hkc : k * c = 0) (x : G E r) :
@@ -571,15 +574,18 @@ lemma apply_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) {Ψ : Matrix m b (Lo
   simp only [h_shear, h_det, h_fin] at h_mem h_law
   exact ⟨h_mem, fun y ↦ by simpa [g, mul_assoc] using h_law (y * (ν⁻¹ * x))⟩
 
+section CentreCoeff
+
+variable [Fintype p] [DecidableEq p] [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ}
+  {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p) (T : Matrix p p E)
+
 /-- Let `𝒟` be an equivariant lift on `M` and let `ν` in the unitary group have matrix
 `1 + e c k - ē B` (`e` the idempotent of `S`), so that it is `1 + c k` at `S`, with `k c = 0`.
 Shearing a datum in `M` by the components at `S` (`componentsAt`) of `x⁻¹ ν x` keeps it in `M` and
 moves the point at which the Fourier coefficient `H.centerCoeff T` of its lift is taken from
 `ν⁻¹ x` to `x`. -/
-lemma centreCoeff_shear (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Fintype p] [DecidableEq p] [Fintype n₀]
-    [DecidableEq n₀] {s₀ : n₀ → ℤˣ} {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p) (T : Matrix p p E)
-    {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r} {c : Matrix m a (𝔸 E)}
-    {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
+lemma centreCoeff_shear {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r}
+    {c : Matrix m a (𝔸 E)} {k : Matrix a m (𝔸 E)} {B : Matrix m m (𝔸 E)}
     (hν : adeleMatrix ν = 1 + ((idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • (c * k) - star
       (idemAdele 𝔠.ramifiedPlaces : 𝔸 E) • B))
     (hkc : k * c = 0) (x : G E r) :
@@ -597,9 +603,7 @@ a linear functional `L`. Here `H.kAdelic` is the adelic frame of the isotropic s
 `z` along this frame at `x` stays in `M` and multiplies `L Ψ` by `ψ_S (tr (T_S z))`, with `ψ_S` the
 additive character at `S` and `T_S` the matrix of components at `S` of `δ⁻¹ T`, where `δ` is the
 idele `invDifferentIdele E`. -/
-lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Fintype p] [DecidableEq p]
-    [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ} {X₀ : Space E n₀ s₀} (H : X.Splitting X₀ p)
-    (T : Matrix p p E) (x : G E r) :
+lemma exists_linear_centreCoeff (x : G E r) :
     ∃ L : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] ℂ, ∀ Ψ ∈ M,
       -- (a)
       L Ψ = H.centerCoeff T (𝒟 Ψ) x ∧
@@ -621,8 +625,7 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
   refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun z ↦ ?_⟩⟩
   -- Lift z to an adelic matrix N. The shear by z is the one of `centreCoeff_shear` for the central
   -- element `ν = H.radicalCenter (idemAdele S • N)`.
-  obtain ⟨N, rfl⟩ : ∃ N : Matrix p p (𝔸 E), N.map (componentsAt 𝔠) = z :=
-    ⟨z.map (0, adeleOfLocal _ ·), ext fun i j ↦ evalPlaces_adeleOfLocal _ (z i j)⟩
+  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) z
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
   have h_mat : (H.radicalCenter (e • N)).adeleMatrix = 1 +
       (e • (H.kAdelic * N * H.lCoord) - star e • (H.kAdelic * Nᴴ * H.lCoord)) := by
@@ -643,10 +646,12 @@ lemma exists_linear_centreCoeff (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) [Finty
   simp only [← Matrix.map_mul, Matrix.mul_assoc x⁻¹.adeleMatrix]
   exact ⟨h_mem, by rw [hL _ h_mem, hL _ hΨ, h_cf, h_char, smul_eq_mul]⟩
 
+end CentreCoeff
+
 /-- If `𝒟` is an equivariant lift on `M` (automorphic values, equivariant for translations at `S`),
 the data in `M` that `𝒟` kills are stable under translation by invertible matrices over the
 completions at `S`. -/
-lemma comp_mul_mem_ker (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟) (g : GL m (LocProd 𝔠.ramifiedPlaces))
+lemma comp_mul_mem_ker (g : GL m (LocProd 𝔠.ramifiedPlaces))
     (Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) (hΨ : Ψ ∈ M ⊓ 𝒟.ker) :
     (fun y : Matrix m b (LocProd 𝔠.ramifiedPlaces) ↦ Ψ (g.val * y)) ∈ M ⊓ 𝒟.ker := by
   -- g is the component at S of some k supported on S ∪ S̄; by `map_translate` the image of the

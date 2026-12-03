@@ -138,17 +138,13 @@ contains the `5040`-th roots of unity. The value of the `ℓ`-adic cyclotomic ch
 lemma four_dvd_cyclotomicChar_sub_one {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E]
     [CMFieldWithRoot5040 E] (a : Gal(Ω/E)) :
     (2 ^ 2 : ℤ_[ℓ]) ∣ (cyclotomicChar Ω ℓ a).val - 1 := by
-  obtain rfl | h_odd := (Fact.out : ℓ.Prime).eq_two_or_odd'
-  · -- `E` contains a primitive `5040`-th root of unity, which `a` fixes, and `4 ∣ 5040`.
-    obtain ⟨ζ, hζ⟩ := HasPrimitiveRoot5040.exists_primitive_root (E := E)
-    have h_fix : (cyclotomicCharMod Ω 5040 a).val = (1 : ℕ) :=
-      cyclotomicCharMod_eq_of_isPrimitiveRoot (hζ.map_of_injective (algebraMap E Ω).injective)
-        (by simp)
-    exact (pow_dvd_cyclotomicChar_sub_iff 2).2 (cyclotomicCharMod_eq_of_dvd (by norm_num) h_fix)
-  · -- For odd `ℓ`, `2` is a unit of `ℤ_[ℓ]`.
-    have h_unit : IsUnit ((2 : ℕ) : ℤ_[ℓ]) :=
-      isUnit_iff.2 (norm_natCast_eq_one_iff.2 (Nat.coprime_two_right.2 h_odd))
-    exact (h_unit.pow 2).dvd
+  -- `E` contains a primitive `5040`-th root of unity, which `a` fixes, and `4 ∣ 5040`.
+  obtain ⟨ζ, hζ⟩ := HasPrimitiveRoot5040.exists_primitive_root (E := E)
+  have h_fix : (cyclotomicCharMod Ω 5040 a).val = (1 : ℕ) :=
+    cyclotomicCharMod_eq_of_isPrimitiveRoot (hζ.map_of_injective (algebraMap E Ω).injective)
+      (by simp)
+  simpa only [Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one] using
+    dvd_cyclotomicChar_sub_of_mod_eq (l := ℓ) (by decide : 2 ^ 2 ∣ 5040) h_fix
 
 /-- The Tate twist `cyc^(-e)` with values in a `ℤ_[ℓ]`-algebra `Λ` is trivial on the kernel of the
 `ℓ`-adic cyclotomic character `cyc`. -/

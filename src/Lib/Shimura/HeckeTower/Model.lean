@@ -63,6 +63,8 @@ See also `Lib.Shimura.IntegralModel.TowerExistence`, `Lib.Shimura.Uniformisation
 
 noncomputable section
 
+open NumberField CategoryTheory Module
+
 /-!
 ## The tower of varieties and its required properties
 
@@ -75,7 +77,7 @@ vectors), with isomorphisms `New.Variety.ModuliPoint.IsLevelIso` and the action 
 
 section Model
 
-open NumberField CategoryTheory AlgebraicGeometry Fintype Module
+open AlgebraicGeometry Fintype
 
 /-- The tower of Kuga–Sato varieties over `R`, given by a list of properties. A level `i` is a
 finite set of pairs (non-zero integer of `E`, element of `New.Variety.GUPlus`), ordered by
@@ -176,7 +178,7 @@ end Model
 
 section LocalHecke
 
-open NumberField Matrix CategoryTheory Set Module WithZero Valued
+open Matrix Set WithZero Valued
 
 namespace New.Variety
 
@@ -450,7 +452,7 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
       (hg : ∀ i j : n, v (a w * g i j) ≤ 1) (i j : n) :
       a * singleGL _ g i j ∈ Ô E := by
     rw [mem_Ô, ← and_forall_ne w.val]
-    by_cases h_ij : i = j <;> simp_all [singleGL, mem_Ô]
+    by_cases i = j <;> simp_all [singleGL, mem_Ô]
   -- `q` is integral, and its image in the adeles of `E` is not a unit at `w`.
   have h_loc_mem : ((locIdele w.val (uniformizer w.val) : (𝔸f E)ˣ) : 𝔸f E) ∈ Ô E := by
     simp +decide +contextual [mem_Ô, ← and_forall_ne w.val]
@@ -751,8 +753,8 @@ the group of its sections. `New.AdelicTorsion E n` is the module `(𝔸f E / Ô 
 
 namespace New
 
-open CategoryTheory AlgebraicGeometry AddSubgroup NumberField Submodule Variety FractionalIdeal
-  Module LinearMap Ideal Nat MonoidalCategory
+open AlgebraicGeometry AddSubgroup Submodule Variety FractionalIdeal LinearMap Ideal Nat
+  MonoidalCategory
 
 section
 
@@ -842,7 +844,7 @@ end New
 
 section TowerLevels
 
-open NumberField Subgroup Submodule nonZeroDivisors
+open Subgroup Submodule nonZeroDivisors
 
 namespace New.Variety
 

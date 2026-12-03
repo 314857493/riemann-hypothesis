@@ -167,9 +167,8 @@ lemma HasAbsUpToNormPower.prod {A : Type} {s : Finset A} {γ : A → D.MFoldTwis
 norm power, that is `‖c ϑ‖² = C N(Q)ᵏ (f ϑ)²` with `C` and `k` independent of `ϑ`, and that `f ≥ 0`,
 `f 1 = 1` and `c 1 ≠ 0` at the trivial twist `1`. Then there is an integer `e` with
 `‖c ϑ / c 1‖ = N(Q) ^ (e / 2) * f ϑ` for all `ϑ`. -/
-lemma HasAbsUpToNormPower.exists_norm_div_eq {c : D.MFoldTwist → ℂ} {f : D.MFoldTwist → ℝ}
-    (h_abs : D.HasAbsUpToNormPower c f) (hf_one : f 1 = 1) (hf : ∀ ϑ : D.MFoldTwist, 0 ≤ f ϑ)
-    (hc : c 1 ≠ 0) :
+lemma HasAbsUpToNormPower.exists_norm_div_eq (h_abs : D.HasAbsUpToNormPower c f)
+    (hf_one : f 1 = 1) (hf : ∀ ϑ : D.MFoldTwist, 0 ≤ f ϑ) (hc : c 1 ≠ 0) :
     ∃ e : ℤ, ∀ ϑ : D.MFoldTwist, ‖c ϑ / c 1‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * f ϑ := by
   obtain ⟨C, k, h_norm⟩ := h_abs
   have hC : ‖c 1‖ ^ 2 = C := by simp [h_norm, hf_one, toAutChar_one_and_toTwist_one_and_Q_one]
@@ -187,8 +186,8 @@ lemma HasAbsUpToNormPower.exists_norm_div_eq {c : D.MFoldTwist → ℂ} {f : D.M
 Suppose `‖c ϑ‖²` is a constant `C` times `lValueProd` up to `z` for `(ν ϑⁿ)⁻¹` and the places of
 `𝔪`. Then `‖c ϑ‖² = C' N(Q)ᵏ (f ϑ)²` with `C'` and `k` independent of `ϑ`, where `f ϑ` is the
 product `lRatioProd` of the ratios of Hecke values at `ϑⁿ`. -/
-lemma CriticalPair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd {c : D.MFoldTwist → ℂ}
-    (p : D.CriticalPair) (e : ℕ) [NeZero e] (n : ℕ) {C : ℝ}
+lemma CriticalPair.hasAbsUpToNormPower_of_norm_sq_eq_lValueProd (p : D.CriticalPair) (e : ℕ)
+    [NeZero e] (n : ℕ) {C : ℝ}
     (hc : ∀ ϑ : D.MFoldTwist, ‖c ϑ‖ ^ 2 =
       C * lValueProd (D.twistModulus ϑ e).places (p.character * ϑ.toAutChar ^ n)⁻¹ p.z) :
     D.HasAbsUpToNormPower c fun ϑ : D.MFoldTwist ↦ D.lRatioProd p.character p.z (ϑ.pow n) := by
@@ -342,12 +341,16 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
     simp [h_other v hv]
   exact ⟨c, by simp [h_apply, apply_eq_zero_iff], by rwa [h_apply]⟩
 
+namespace CriticalPair
+
+variable (p : D.CriticalPair) (hp : p.IsRamified)
+include hp
+
 /-- For a ramified critical pair with character `ν` of weight `-negWeight`, a twist `ξ` of modulus
 `Q` and `e ≠ 0`, the character `ν ξ` is tame for `𝔪 = ϖᵉ Q` with weight `-negWeight`: its tame part
 `ψ = p.tamePart * ξ.tamePart` is non-trivial exactly at the places of `𝔪`, and its character on
 `O_E / 𝔪` is `charOfTamePart 𝔪 ψ = ∏_{w ∣ 𝔪} ψ_w`. -/
-lemma CriticalPair.isTameFor_mul (p : D.CriticalPair) (hp : p.IsRamified) (ξ : D.Twist) (e : ℕ)
-    [NeZero e] :
+lemma isTameFor_mul (ξ : D.Twist) (e : ℕ) [NeZero e] :
     IsTameFor (D.twistModulus ξ.toTameChar e) (p.character * ξ.toAutChar)
       (fun τ : NumberField.InfinitePlace D.E ↦ -p.negWeight τ)
       (charOfTamePart (D.twistModulus ξ.toTameChar e) (p.tamePart * ξ.tamePart)) := by
@@ -355,8 +358,7 @@ lemma CriticalPair.isTameFor_mul (p : D.CriticalPair) (hp : p.IsRamified) (ξ : 
 
 /-- For a ramified critical pair with character `ν` of weight `-negWeight`, a twist `ξ` of modulus
 `Q` and `e ≠ 0`, the character `(ν ξ)⁻¹` is tame for `𝔪 = ϖᵉ Q` with weight `negWeight`. -/
-lemma CriticalPair.isTameFor_mul_inv (p : D.CriticalPair) (hp : p.IsRamified) (ξ : D.Twist) (e : ℕ)
-    [NeZero e] :
+lemma isTameFor_mul_inv (ξ : D.Twist) (e : ℕ) [NeZero e] :
     IsTameFor (D.twistModulus ξ.toTameChar e) (p.character * ξ.toAutChar)⁻¹
       (fun τ : NumberField.InfinitePlace D.E ↦ p.negWeight τ)
       (charOfTamePart (D.twistModulus ξ.toTameChar e) (p.tamePart * ξ.tamePart))⁻¹ := by
@@ -365,12 +367,13 @@ lemma CriticalPair.isTameFor_mul_inv (p : D.CriticalPair) (hp : p.IsRamified) (�
 /-- For a ramified critical pair `(ν, z)`, `1 ≤ n ≤ m` and `e ≠ 0`, the character `(ν ϑⁿ)⁻¹` is tame
 for the modulus `twistModulus ϑ e = ϖᵉ Q` ((ϖ) the product of the chosen places, Q the modulus of
 ϑ), with weight `negWeight`. -/
-lemma CriticalPair.isTameFor_inv_mul_pow (p : D.CriticalPair) (hp : p.IsRamified) (e : ℕ) [NeZero e]
-    (n : D.LiftIndex) (ϑ : D.MFoldTwist) :
+lemma isTameFor_inv_mul_pow (e : ℕ) [NeZero e] (n : D.LiftIndex) (ϑ : D.MFoldTwist) :
     IsTameFor (D.twistModulus ϑ e) (p.character * ϑ.toAutChar ^ n.val)⁻¹
       (fun τ : NumberField.InfinitePlace D.E ↦ p.negWeight τ)
       (charOfTamePart (D.twistModulus ϑ e) (p.tamePart * ϑ.tamePart ^ n.val))⁻¹ :=
   p.isTameFor_mul_inv hp (ϑ.powTwist n) e
+
+end CriticalPair
 
 end New.Data
 

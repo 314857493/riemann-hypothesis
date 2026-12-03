@@ -70,12 +70,10 @@ theorem IsGramSection.continuousOn_mul_inv {V : Set (Matrix ι ι ℝ)}
     {σ : Matrix ι ι ℝ → Matrix ι ι ℂ} (hσ : IsGramSection J V σ) :
     ContinuousOn (fun Y : Matrix ι ι ℂ ↦ Y * (σ (gramCoords J Y))⁻¹) (gramCoords J ⁻¹' V) := by
   intro Y hY
-  have h_inv : ContinuousAt (fun Z : Matrix ι ι ℂ ↦ Z⁻¹) (σ (gramCoords J Y)) :=
-    continuousAt_matrix_inv _
-      (NormedRing.inverse_continuousAt ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).unit)
   have h_section :=
     (hσ.differentiableAt hY).continuousAt.comp (continuous_gramCoords J).continuousAt
-  exact (continuousAt_id.mul (h_inv.comp_of_eq h_section rfl)).continuousWithinAt
+  have h_inv := h_section.matrix_inv ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).ne_zero
+  exact (continuousAt_id.mul h_inv).continuousWithinAt
 
 /-- A measure `m` on `U(J)` that is at most the fibre measure `dY / dT` of the Gram map on the bases
 with Gram matrix `J` is at most `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is
@@ -318,8 +316,7 @@ theorem LeGramFiber.append_vector {E : Matrix ι n₁ ℂ} {v : ι → ℂ} (e :
     have h_real : (star y ⬝ᵥ J *ᵥ y).im = 0 :=
       IsHermitianInvolution.isHermitian.im_star_dotProduct_mulVec_self y
     have h_norm : ((toCol ι ℂ y)ᴴ * J * toCol ι ℂ y) () () = star y ⬝ᵥ J *ᵥ y := by
-      rw [Matrix.mul_assoc, h_col]
-      simp [Matrix.mul_apply, dotProduct]
+      exact congrArg (fun A : Matrix Unit Unit ℂ ↦ A () ()) (gram_replicateCol J y y)
     rw [toCorner_apply, mulVec_mulVec]
     refine Prod.ext rfl (Matrix.ext fun _ _ ↦ ?_)
     simp [gramCoords, skewCoords, h_norm, h_real]

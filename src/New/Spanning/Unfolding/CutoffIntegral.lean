@@ -48,6 +48,8 @@ Notions from other files:
 
 @[expose] public section
 
+open Fintype NumberField
+
 /-!
 ## Continuity of the Bessel kernel and the bound of an amplitude
 
@@ -58,8 +60,6 @@ against the cutoffs `New.Filling.classCutoff`, is bounded by the integral of the
 -/
 
 section AmplitudeBounds
-
-open Fintype NumberField
 
 namespace New.Filling
 
@@ -90,6 +90,25 @@ lemma enorm_besselKernel (y : InfinitePlace E → 𝔰.G₁) :
   rw [← sq_eq_sq₀ zero_le zero_le]
   simp [EuclideanSpace.nnNorm_eq, besselKernel, besselFn, mul_pow, ← Finset.prod_pow, sum_prod_type,
     prod_sum, sum_mul_sum]
+
+/-- Let `S` be data of the filling theorem over the CM field `E`, let `γ` be a rational element of
+the unitary group and `y` a point at the infinite places. If the cut Bessel kernel of `γ`, the
+tensor of the cut Bessel functions at `y` and at `γ⁻¹ y`, is nonzero, then at every infinite place
+`v` both components lie in the cut. By definition `InCut g b` says exactly that
+`besselLength g ≤ b ^ (6 * 𝔰.n + 2)`. -/
+lemma inCut_of_besselKernel_ne_zero {y : NumberField.InfinitePlace E → 𝔰.G₁}
+    (h_kernel : S.besselKernel .cut γ y ≠ 0) (v : NumberField.InfinitePlace E) :
+    InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b := by
+  -- All local factors at `y` and at `γ⁻¹ y` are nonzero, and each vanishes outside the cut.
+  rw [← eNorm_ne_zero, enorm_besselKernel, mul_ne_zero_iff, Finset.prod_ne_zero_iff,
+    Finset.prod_ne_zero_iff] at h_kernel
+  obtain ⟨h_at_y, h_at_γy⟩ := h_kernel
+  have h_factors : (S.besselSystem v).besselFn .cut (y v) ≠ 0 ∧
+      (S.besselSystem v).besselFn .cut (((S.ratToInf γ)⁻¹ * y) v) ≠ 0 :=
+    ⟨eNorm_ne_zero.1 (h_at_y v (Finset.mem_univ v)),
+      eNorm_ne_zero.1 (h_at_γy v (Finset.mem_univ v))⟩
+  exact h_factors.imp ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
+    ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
 
 /-- The norm of the amplitude `∫ β_c(y) β_c'(γ⁻¹ y) W(y) ⊗ W(γ⁻¹ y)^* dy` is at most the integral of
 the norm of its integrand. -/
@@ -122,7 +141,7 @@ section UnipotentCovolume
 
 namespace New.Filling
 
-open NumberField MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function Fintype
+open MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function
 
 /-- Additivity of an entry in the row of e_a, for x and u in the Bessel unipotent group of G₁. Let
 the column j be e*_a or free for the row (`IsFreeEntry`: e_b or e*_b with b > a, or a column of the
@@ -177,7 +196,6 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   · -- For c ≠ d one of the two entries is free, hence zero; for c = d the entry is real.
     have h_skew : starRingEnd ℂ (U' (inl c) (eStar d)) + U' (inl d) (eStar c) = 0 := by
       simpa [h_col] using h_unitary
-    have had : a < d := by simpa [BesselIndex.level] using hk
     suffices U' (inl d) (eStar c) = 0 by simpa
     grind [conj_eq_iff_im, IsFreeEntry]
   · simpa [h_col] using h_unitary
@@ -731,7 +749,7 @@ lemma exists_box_existsUnique_rowCoords_mem [HasPrimitiveRoot5040 E]
     rintro (a | a) l hl
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_fst_eq c a hl
       refine ⟨⟨_, γ, rfl⟩, hγ, ?_⟩
-      rintro (d | d) h_ne h_deg
+      rintro (d | d) h_ne _
       · exact (h_free d (by grind)).trans (h_coord_one_inl d).symm
       · exact (h_im d (by grind)).trans (h_coord_one_inr d).symm
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_snd_eq c a hl

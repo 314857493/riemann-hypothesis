@@ -114,9 +114,7 @@ lemma ellVal_det_sub_one_le_card_mul {i : Fin 2} {μ : Multiset (PadicAlgCl ℓ)
       eval_one] using (det_aeval_neg_eq_prod_roots Z (-X - 1) :)
   rw [h_det]
   calc _ ≤ ((Z.charpoly.roots.map (· - 1)).map ellVal).sum :=
-        apply_prod_le_sum_map _ ellVal (by
-          simp only [ellVal, norm_one, one_ne_zero, ↓reduceIte, Real.logb_one, neg_zero,
-            ENNReal.ofReal_zero, Std.le_refl]) fun _ _ ↦ ellVal_mul_le
+        apply_prod_le_sum_map _ ellVal (ellVal_eq_zero_iff.2 norm_one.ge).le fun _ _ ↦ ellVal_mul_le
     _ ≤ _ := sum_le_card_nsmul _ _ (by simpa only [forall_mem_map_iff] using h_root)
     _ = card r * padicValNat ℓ D.chosenGroupOrder := by
       simp only [Multiset.map_map, Function.comp_apply, card_map, card_roots_eq_natDegree,
@@ -753,14 +751,19 @@ private lemma hasProductLabel_of_hasTwistParahoricType [DecidableEq n] (hc : IsL
         ne_eq, one_eq_inv, hw, ϑ.tamePart_ne_one, not_false_eq_true]) (by simp)
   exact ⟨_, by simpa only [scaleRoots_one, map_one, Units.val_one, h_tamePart] using h_lab⟩
 
+section QuadraticOnInertia
+
+variable [DecidableEq n] [Nonempty n] (hc : IsLiftSetting O c ϑ)
+  (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q)
+  {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
+  {R : Gal(Ω/D.E) →* GL n (PadicAlgCl ℓ)} (he : IsEigenform f.val H) (hR : Attached H R)
+  (h_type : ∀ i : O.TwistIndex, HasTwistParahoricType O f.val i)
+include hc hQ he hR h_type
+
 /-- The `w ∈ ϑ.Q` case of `isFiniteTypeAt_and_polyKillsAt_of_mem_conjClosure`: at a place `A`
 above `w ∈ ϑ.Q`, `R` has finite type and `(X - ϑ.invAvatar s) * (X - 1)` kills each `s` in the
 inertia group of `A`. -/
-private lemma isFiniteTypeAt_and_polyKillsAt_of_mem_Q [DecidableEq n] [Nonempty n]
-    (hc : IsLiftSetting O c ϑ) (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q)
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
-    {R : Gal(Ω/D.E) →* GL n (PadicAlgCl ℓ)} (he : IsEigenform f.val H) (hR : Attached H R)
-    (h_type : ∀ i : O.TwistIndex, HasTwistParahoricType O f.val i) {w : FinPlace D.E}
+private lemma isFiniteTypeAt_and_polyKillsAt_of_mem_Q {w : FinPlace D.E}
     (hw : w ∈ ϑ.Q) {A : ClosurePlace} (hA : IsPlaceOver A w) :
     IsFiniteTypeAt R A ∧
       ∀ s ∈ inertiaGroup (AbsGal D) A, PolyKillsAt R A s ((X - C (ϑ.invAvatar s)) * (X - 1)) := by
@@ -781,14 +784,8 @@ private lemma isFiniteTypeAt_and_polyKillsAt_of_mem_Q [DecidableEq n] [Nonempty 
   · -- the roots of the label are `1` and the name of `(ϑ.tamePart)⁻¹`, whose images are the roots
     -- of the quadratic
     rw [invAvatar_eq_of_isTameExponent hw h_split h_val ha]
-    simp +contextual only [Nat.succ_eq_add_one, Nat.reduceAdd, Fin.prod_univ_two, Fin.isValue,
-      cons_val_zero, map_one, Units.val_one, cons_val_one, cons_val_fin_one, map_inv,
-      Units.val_inv_eq_inv_val, one_mul, IsRoot.def, eval_multiset_prod, Multiset.map_map,
-      Function.comp_apply, eval_sub, eval_X, eval_C, prod_eq_zero_iff, mem_map, mem_roots',
-      Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, map_X, Polynomial.map_one, map_C,
-      map_inv₀, ne_eq, mul_eq_zero, pow_eq_zero_iff', sub_eq_zero, not_or, not_and,
-      Decidable.not_not, eval_mul, eval_pow, eval_one, forall_exists_index,
-      EmbeddingLike.apply_eq_iff_eq, and_imp, or_imp, or_true, implies_true, true_or, and_self]
+    simp only [one_mul, Polynomial.prod_map_aroots_prod_X_sub_C_pow]
+    simp +contextual [Fin.prod_univ_two, IsRoot.def, pow_eq_zero_iff', or_imp]
   · -- `A` is not above `ℓ`, so no embedding in `ℚ̄_ℓ` induces it
     obtain ⟨⟨h_comap, -⟩, -⟩ := L.inducesPlace
     rw [← h_comap] at h_val
@@ -803,11 +800,7 @@ the form `f` has the parahoric type of `O`: block triangular integral matrices a
 `O.tamePart⁻¹` of the determinant of the block indexed by `r`. Let `A` lie over a place `w` in
 `Set.conjClosure ϑ.Q`. Then `R` has finite type at `A`. Also `(X - a s) (X - 1)` kills each `s` in
 the inertia group of `A`, where `a = ϑ.invAvatar` is the `ℓ`-adic avatar of `ϑ⁻¹`. -/
-lemma isFiniteTypeAt_and_polyKillsAt_of_mem_conjClosure [DecidableEq n] [Nonempty n]
-    (hc : IsLiftSetting O c ϑ) (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q)
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} {H : FinPlace D.E → ℂ[X]}
-    {R : Gal(Ω/D.E) →* GL n (PadicAlgCl ℓ)} (he : IsEigenform f.val H) (hR : Attached H R)
-    (h_type : ∀ i : O.TwistIndex, HasTwistParahoricType O f.val i) {w : FinPlace D.E}
+lemma isFiniteTypeAt_and_polyKillsAt_of_mem_conjClosure {w : FinPlace D.E}
     (hwQ : w ∈ Set.conjClosure ϑ.Q) {A : ClosurePlace} (hA : IsPlaceOver A w) :
     IsFiniteTypeAt R A ∧
       ∀ s ∈ inertiaGroup (AbsGal D) A, PolyKillsAt R A s ((X - C (ϑ.invAvatar s)) * (X - 1)) := by
@@ -843,10 +836,7 @@ within `η` of those of `ιℓ (H w)`. Let `u = normalizedRep O R` be the twist 
 `normalizingAvatar O`, the avatar of a Hecke character made from the inverse of the character
 `O.charW` of the hermitian space of `O`. Then `(u g - a g) (u g - 1) = 0` for `g` in inertia above
 `ϑ.Q` and its conjugates, where `a = ϑ.invAvatar` is the `ℓ`-adic avatar of `ϑ⁻¹`. -/
-lemma normalizedRep_quadratic_on_inertia [DecidableEq n] [Nonempty n] (hc : IsLiftSetting O c ϑ)
-    (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)}
-    {H : FinPlace D.E → ℂ[X]} {R : Gal(Ω/D.E) →* GL n (PadicAlgCl ℓ)} (he : IsEigenform f.val H)
-    (hR : Attached H R) (h_type : ∀ i : O.TwistIndex, HasTwistParahoricType O f.val i) :
+lemma normalizedRep_quadratic_on_inertia :
     ∀ g ∈ inertiaAbove (Set.conjClosure ϑ.Q),
       ((normalizedRep O R g).val - ϑ.invAvatar g • 1) * ((normalizedRep O R g).val - 1) = 0 := by
   -- On inertia away from `ℓ` the normalising character is trivial, so it is enough that
@@ -859,5 +849,7 @@ lemma normalizedRep_quadratic_on_inertia [DecidableEq n] [Nonempty n] (hc : IsLi
   simpa only [MonoidHom.mk'_apply, Units.val_smul, Units.smul_def,
     normalizingAvatar_eq_of_isFrob_inv hA hℓ 0 (inv_mem hs), map_inv₀, pow_zero, Algebra.smul_def,
     map_one, one_mul, mul_one, map_mul, aeval_sub, aeval_X, aeval_C] using h_aeval
+
+end QuadraticOnInertia
 
 end New.Selmer

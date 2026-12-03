@@ -108,10 +108,8 @@ sends a morphism to its class in Ext^0. -/
 lemma push_homReprEquiv_symm (γ : K ⟶ N) (A : C) (x : (K.obj A)) :
     push (freeAb (reprBy A)) γ 0 (mk₀ ((homReprEquiv A K).symm x)) =
       mk₀ ((homReprEquiv A N).symm (γ A x)) := by
-  have h_natural (f : freeAb.obj (reprBy A) ⟶ K) :
-      homReprEquiv A N (f ≫ γ) = γ.app A (homReprEquiv A K f) := rfl
   have h_comp : (homReprEquiv A K).symm x ≫ γ = (homReprEquiv A N).symm (γ A x) := by
-    simp [AddEquiv.eq_symm_apply, h_natural]
+    simp [AddEquiv.eq_symm_apply, homReprEquiv_comp]
   exact (mk₀_comp_mk₀ _ _).trans (congrArg mk₀ h_comp)
 
 /-- The Yoneda isomorphism Φ(A) ≅ H^0(ℤ[h_A], Φ), as an S-linear map. -/
@@ -319,7 +317,7 @@ induces a map of localisations `A[1/p] → B[1/p]`.
 
 /-- Every ring map f : A → B maps the powers of a natural number p in A into the powers of p
 in B. -/
-lemma New.Variety.powers_le_comap_powers (p : ℕ) {A B : Type*} [CommRing A] [CommRing B]
+lemma New.Variety.powers_le_comap_powers (p : ℕ) {A B : Type*} [Semiring A] [Semiring B]
     (f : A →+* B) :
     Submonoid.powers (p : A) ≤ (Submonoid.powers (p : B)).comap f := by
   simp [Submonoid.powers_le]
