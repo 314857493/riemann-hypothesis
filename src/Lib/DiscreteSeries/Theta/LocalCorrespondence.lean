@@ -520,7 +520,7 @@ theorem New.IsJointHarmonic.howe_argument [DecidableEq C] [DecidableEq R] {Φ : 
   -- and `Q = 0`.
   suffices h_deg : ∀ j : ℤ, polyDegreeLE j ≤ G by
     exact eq_top_iff'.2 fun P ↦ h_deg P.totalDegree fun d hd ↦ ofNat_le.2 (le_totalDegree hd)
-  refine Int.strongRec (m := 0) (fun j hj_neg ↦ ?_) fun j _ ih ↦ ?_
+  refine Int.strongRec (m := 0) (fun j _ ↦ ?_) fun j _ ih ↦ ?_
   · have h_empty : {d : ι →₀ ℕ | (d.degree : ℤ) ≤ j} = ∅ := by ext; simp; lia
     simp [polyDegreeLE, restrictSupport_eq_span, h_empty]
   by_contra hj
