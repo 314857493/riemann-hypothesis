@@ -105,7 +105,7 @@ lemma IsBorelMatrix.mul_mul_inv_apply (ho : o.Injective) (hb : IsBorelMatrix o b
     {y : Matrix n n ℂ} {i j : n} (hy : ∀ k l : n, o i - o j < o k - o l → y k l = 0) :
     (b * y * b⁻¹) i j = b i i * y i j * b⁻¹ j j := by
   simp_rw [Matrix.mul_apply, sum_mul, ← sum_product']
-  refine sum_eq_single_of_mem (j, i) (by simp) fun ⟨l, k⟩ _ h_ne ↦ ?_
+  refine sum_eq_single_of_mem (j, i) (by simp) fun ⟨l, k⟩ _ _ ↦ ?_
   -- An outer factor vanishes unless `o i ≤ o k` and `o l ≤ o j`; in that case `y k l` vanishes.
   have b_tri : o k < o i → b i k = 0 := fun h ↦ hb.left h
   have inv_tri : o j < o l → b⁻¹ l j = 0 := fun h ↦ hb.inv.left h
@@ -197,7 +197,7 @@ lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMa
   -- by `b` multiplies an entry by `b i i / b j j` and adds only entries further below the diagonal,
   -- so the matrix `T` of the map is triangular, and we multiply its diagonal entries.
   let key (p : n × n) : ℤ ×ₗ ℤ ×ₗ ℤ := toLex (|o p.1 - o p.2|, toLex (o p.1, o p.2))
-  have key_inj : key.Injective := fun p q h_key ↦ by simp_all [key, ho.eq_iff, Prod.ext_iff]
+  have key_inj : key.Injective := fun p q _ ↦ by simp_all [key, ho.eq_iff, Prod.ext_iff]
   let pairOrder : LinearOrder (n × n) := .lift' key key_inj
   have h_real (i : n) : ∃ d : ℝ, 0 < d ∧ (d : ℂ) = b i i := RCLike.pos_iff_exists_ofReal.1 (h_pos i)
   choose d hd_pos hd using h_real
@@ -629,7 +629,7 @@ end
 /-- The matrix `signBlocks ε a b` lies in `blockDiagAlg ε`: its entries vanish at indices of
 different sign. -/
 theorem signBlocks_mem_blockDiagAlg : signBlocks ε a b ∈ blockDiagAlg ε :=
-  mem_blockDiagAlg.2 fun i j h_ne ↦ by
+  mem_blockDiagAlg.2 fun i j _ ↦ by
     grind [signBlocks_apply, Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
 
 omit [Fintype n] in

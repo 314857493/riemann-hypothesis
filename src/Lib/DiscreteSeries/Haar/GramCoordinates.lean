@@ -193,20 +193,6 @@ theorem lintegral_eq_abs_det_mul_comp {V : Type*} [NormedAddCommGroup V] [Normed
   rw [lintegral_comp_linearMap μ hT, ← mul_assoc, ← ENNReal.ofReal_mul (abs_nonneg _), ← abs_mul,
     mul_inv_cancel₀ hT, abs_one, ENNReal.ofReal_one, one_mul]
 
-/-- Substitution `y ↦ P y Q` in an integral over complex matrices, for invertible `P` and `Q`: the
-Jacobian is `|det P| ^ (2 |n|) |det Q| ^ (2 |ι|)`. -/
-theorem lintegral_eq_det_mul_comp_mul_mul [Fintype n]
-    [DecidableEq ι] {P : Matrix ι ι ℂ} {Q : Matrix n n ℂ}
-    (hP : P.det ≠ 0) (hQ : Q.det ≠ 0) {K : Matrix ι n ℂ → ℝ≥0∞} :
-    ∫⁻ y : Matrix ι n ℂ, K y =
-      ‖P.det‖ₑ ^ (2 * card n) * ‖Q.det‖ₑ ^ (2 * card ι) * ∫⁻ y : Matrix ι n ℂ, K (P * y * Q) := by
-  let L : Matrix ι n ℂ →ₗ[ℝ] Matrix ι n ℂ := mulRightLinearMap ι ℝ Q ∘ₗ mulLeftLinearMap n ℝ P
-  have h_det : L.det = ‖P.det‖ ^ (2 * card n) * ‖Q.det‖ ^ (2 * card ι) :=
-    det_mulLeft_mulRight_real P Q
-  have h_ne : L.det ≠ 0 := h_det.trans_ne (by positivity)
-  simp [lintegral_eq_abs_det_mul_comp volume h_ne K, h_det, L, ENNReal.ofReal_mul,
-    ENNReal.ofReal_pow]
-
 /-! ### Hermitian coordinates -/
 
 /-- The hermitian matrix with real coordinates `t`: it is `-i` times the skew-hermitian matrix
@@ -257,12 +243,10 @@ theorem lintegral_eq_det_mul_comp_congruence [Fintype n] {C : Matrix n n ℂ} (h
       ‖C.det‖ₑ ^ (2 * card n) * ∫⁻ t : Matrix n n ℝ, G (Cᴴ * hermOfReal t * C) := by
   let L : Matrix n n ℝ →ₗ[ℝ] Matrix n n ℝ :=
     skewCoords ∘ₗ LinearMap.mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
-  -- `abs_det_skew_congruence` allows coordinate changes on both sides; here both are trivial.
-  have h_det : |L.det| = ‖C.det‖ ^ (2 * card n) := by
-    simpa using abs_det_skew_congruence (LinearEquiv.refl ℝ (Matrix n n ℝ)) C LinearMap.id
+  have h_det : L.det = ‖C.det‖ ^ (2 * card n) := det_skew_congruence C
   have h_herm (t : Matrix n n ℝ) : hermOfReal (L t) = Cᴴ * hermOfReal t * C := by
     simp [L, hermOfReal, skewOfReal_skewCoords, Matrix.mul_assoc]
-  have h_ne : L.det ≠ 0 := abs_ne_zero.1 (h_det.trans_ne (by positivity))
+  have h_ne : L.det ≠ 0 := h_det.trans_ne (by positivity)
   simp [lintegral_eq_abs_det_mul_comp volume h_ne fun t ↦ G (hermOfReal t), h_det, h_herm,
     ENNReal.ofReal_pow]
 
@@ -276,14 +260,6 @@ theorem hasFDerivAt_gramCoords {V : Type*} [NormedAddCommGroup V] [NormedSpace �
   -- the product rule, followed by the linear map `skewCoords`
   ⟨_, skewCoords.toContinuousLinearMap.hasFDerivAt.comp t
     (((hσ.star.mul_const' J).mul' hσ).const_smul I), fun _ ↦ rfl⟩
-
-/-- The Gram map `Y ↦ Yᴴ J Y` on square matrices, read in the real coordinates of
-`gramCoords`, is continuously differentiable. -/
-theorem contDiff_gramCoords [DecidableEq ι] (J : Matrix ι ι ℂ) :
-    ContDiff ℝ 1 (gramCoords J : Matrix ι ι ℂ → Matrix ι ι ℝ) := by
-  have h_star : ContDiff ℝ 1 fun Y : Matrix ι ι ℂ ↦ Yᴴ := (starL' ℝ).contDiff
-  exact skewCoords.toContinuousLinearMap.contDiff.comp
-    (((h_star.mul contDiff_const).mul contDiff_id).const_smul I)
 
 /-- The isomorphism `(t, s) ↦ S + T / 2` onto the complex matrices, where `S` is the skew-hermitian
 matrix with coordinates `s` and `T` the hermitian matrix with coordinates `t`. The inverse reads

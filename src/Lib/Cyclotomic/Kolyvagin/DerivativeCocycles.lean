@@ -129,7 +129,7 @@ lemma exists_inertia_cyclotomicChar_eq (hB : B l < 1) (ha : l.Coprime a) :
     exists_galois_restrict _ _ e fun g x ↦ by simp
   -- the local statement: `ℚ_l(μ_{l^∞})` is totally ramified
   have h_prime : ThePrime l := ThePrime.mk
-  obtain ⟨g, hg_ine, hg_val⟩ := exists_inertia_cyclotomicGp_eq a ha
+  obtain ⟨g, hg_ine, _⟩ := exists_inertia_cyclotomicGp_eq a ha
   exact ⟨res g, .map h_res hg_ine, by rwa [cyclotomicChar_eq_of_equivariant l (h_res g)]⟩
 
 /-- If `g` raises the `(N m)`-th roots of unity to the power `a`, then on an element `x` of an
@@ -858,7 +858,7 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
   obtain ⟨v, hv⟩ := hL
   have hq_cop : (q : ℕ).Coprime M := by
     rw [← hM_eq]
-    refine hq_one.of_mul_left.coprime_of_modEq_one.mul_right (Nat.Coprime.prod_right fun r hr ↦
+    refine hq_one.of_mul_left.coprime_of_modEq_one.mul_right (Nat.Coprime.prod_right fun r _ ↦
       (Nat.coprime_primes q.prop r.prop).mpr fun h_eq ↦ hqI ?_)
     rwa [Subtype.ext h_eq]
   have hpqM : (p : ℕ) ≡ 1 [MOD q * M] := (Nat.modEq_and_modEq_iff_modEq_mul hq_cop).mp ⟨hpq, hpM⟩

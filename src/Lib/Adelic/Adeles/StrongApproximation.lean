@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Compactness.Paracompact
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Unitary.Defs
@@ -223,7 +224,7 @@ lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
     _ ↔ ∀ u : 𝓞 E, ψf E (algebraMap E (𝔸f E) u * x) = 1 :=
       ⟨fun h u ↦ h _ (h_mem u), fun h ↦ Subtype.forall'.2 (denseRange_algebraMap_Ô.eq h)⟩
     _ ↔ ∀ u : 𝓞 E, ∃ n : ℤ, trace ℚ E (u * a) = n := by
-      simp only [h_trace, fourierChar_eq_one_iff, ← Rat.cast_intCast (α := ℝ), Rat.cast_inj]
+      simp only [h_trace, Real.fourierChar_eq_one_iff, ← Rat.cast_intCast (α := ℝ), Rat.cast_inj]
     _ ↔ a ∈ dual ℤ ℚ (1 : FractionalIdeal (nonZeroDivisors (𝓞 E)) E) := by
       simp [mem_dual, mul_comm a, eq_comm]
     -- the different is the inverse of the trace dual
@@ -342,7 +343,7 @@ lemma mem_ratAdeles_of_stdAddChar_eq_one {x : 𝔸 E}
   have h_rat (b : E) : ∃ q : ℚ, T b = q := by
     obtain ⟨q, hq⟩ : ∃ q : ℚ, ψf E (b * x.2) = Real.fourierChar q := exists_ψf_eq_fourierChar _
     obtain ⟨n, hn⟩ : ∃ n : ℤ, -T b + q = n :=
-      fourierChar_eq_one_iff.1 (by rw [map_add_eq_mul, ← hq, h_prod])
+      Real.fourierChar_eq_one_iff.1 (by rw [map_add_eq_mul, ← hq, h_prod])
     exact ⟨q - n, by simp [← hn]⟩
   obtain ⟨a, h_inf⟩ : ∃ a : E, x.1 = fun w ↦ Φ w a := exists_eq_Φ_of_forall_sum_re_rat h_rat
   -- The finite parts need only have the same pairing with every `b` in `E`, which is dense.

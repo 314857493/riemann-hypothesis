@@ -115,7 +115,7 @@ lemma finsum_orbits_eq_zero_of_free_of_blocks {F : orbitRel.Quotient Γ X → �
   · exact finsum_of_infinite_support hF
   rw [finsum_eq_sum F hF]
   refine Finset.sum_cancels_of_partition_cancels
-    ((orbitRel Γ (Set X)).comap fun c ↦ π c.out) fun c hc ↦ ?_
+    ((orbitRel Γ (Set X)).comap fun c ↦ π c.out) fun c _ ↦ ?_
   have hc_ne : F ⟦c.out⟧ ≠ 0 := by rwa [Quotient.out_eq, ← mem_support, ← hF.mem_toFinset]
   set T : Set X := π c.out ∩ {p : X | F ⟦p⟧ ≠ 0}
   -- The action is free on `T`, so all fibres of the map from `T` to the orbits have one size.
@@ -497,7 +497,7 @@ lemma stabilizer_markedTriple (hN : IsNeat n 𝔑)
     stabilizer (GL n E) (markedTriple (levelGU n 𝔑) x y μ) = ⊥ := by
   refine eq_bot_iff.2 fun z hz ↦ ?_
   rw [mem_stabilizer_iff, smul_markedTriple, eq_comm, markedTriple_eq_iff] at hz
-  obtain ⟨h_level, h_comm : y = z * y * z⁻¹⟩ := hz
+  obtain ⟨_, h_comm : y = z * y * z⁻¹⟩ := hz
   have h_mem : x⁻¹ * toFinGL z * x ∈ levelGU n 𝔑 := by rwa [mul_assoc]
   have h_fix : ratConj z (eigenReflection ε y μ) = eigenReflection ε y μ := by
     rw [ratConj_eigenReflection, ← h_comm]

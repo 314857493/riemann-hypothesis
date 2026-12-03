@@ -257,7 +257,7 @@ lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.d
   refine finsum_eq_zero_of_forall_eq_zero fun W ↦ ?_
   have h_dims : finrank k ((Fin c.out.1 → k) ⧸ W.val) + finrank k W.val = c.dim := by
     rw [W.val.finrank_quotient_add_finrank, Module.finrank_fin_fun]
-  rcases lt_or_ge (finrank k W.val) m with h_lt | h_ge
+  rcases lt_or_ge (finrank k W.val) m with h_lt | _
   · rw [hf _ (dim_simClassOf.trans_lt h_lt), zero_mul]
   · have h_quot_lt : finrank k ((Fin c.out.1 → k) ⧸ W.val) < n := by omega
     rw [hh _ (dim_simClassOf.trans_lt h_quot_lt), mul_zero]
@@ -960,7 +960,7 @@ lemma rankInner_mul_eq_rankInner_skew (hf : ∀ c : SimClass k, c.dim ≠ d → 
   -- In the expansion `rankInner_mul_eq_sum_skew` over the sizes (p, q) of the two diagonal blocks
   -- only (p, q) = (n, d) survives, as `f` vanishes off dimension `d`.
   rw [mul_comm, rankInner_mul_eq_sum_skew, sum_eq_single_of_mem (n, d) (by simp [add_comm])]
-  intro p hp hne
+  intro p _ _
   have h_size : p.2 ≠ d := by grind [HasAntidiagonal.mem_antidiagonal]
   simp [hf, h_size, rankInner, skew]
 
@@ -992,7 +992,7 @@ lemma rankInner_mul_of_isCuspidal :
   -- sizes (d, 0) and (0, d) contribute.
   have h_sum : rankInner d (F * H) c = rankInner d F (skew 0 H c) + rankInner 0 F (skew d H c) := by
     rw [rankInner_mul_eq_sum_skew, sum_eq_add (d, 0) (0, d) (by simp [hd]) _ (by simp) (by simp)]
-    rintro ⟨p, q⟩ h_mem ⟨h_ne_d0, h_ne_0d⟩
+    rintro ⟨p, q⟩ h_mem ⟨_, _⟩
     -- any other pair of sizes has both positive, and there `blockAverage` of `c` vanishes
     have h_add : p + q = d := HasAntidiagonal.mem_antidiagonal.1 h_mem
     have hp : p ≠ 0 := by grind
@@ -1082,7 +1082,7 @@ lemma exists_eq_evalGL {Y : GL n k → ℂ} (h_conj : IsClassFunction Y) :
     ∃ X : Hall k, Y = Hall.evalGL X := by
   -- Matrices in the same similarity class are conjugate, by the matrix of the intertwiner `e`.
   refine (factorsThrough_iff Y).1 fun g l h_cls ↦ ?_
-  obtain ⟨e, he⟩ := simClassOf_eq_iff.1 h_cls.symm
+  obtain ⟨e, _⟩ := simClassOf_eq_iff.1 h_cls.symm
   have h_g : g = toLin.symm (.ofLinearEquiv e) * l * (toLin.symm (.ofLinearEquiv e))⁻¹ := by
     simp_all [← toLin.injective.eq_iff, eq_mul_inv_iff_mul_eq, Units.ext_iff, DFunLike.ext_iff]
   rw [h_g, h_conj l]
@@ -1102,7 +1102,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   -- Induction on the set of levels, removing the largest level `m`.
   induction s using induction_on_max generalizing n X with
   | empty => simp_all [← isEmpty_iff, classInner, Hall.evalGL, eq_simClassOf_zero_of_dim_eq_zero]
-  | insert m s hm ih => ?_
+  | insert m s _ ih => ?_
   -- With the indices of level `m` put first by `e`, the matrix `M g` of an element of `parabolic b`
   -- has a zero upper right block and invertible diagonal blocks.
   let e := sumCompl (b · = m)

@@ -583,7 +583,7 @@ lemma leadingMinor_eq_zero_of_mulVec_eq_zero {j : Fin (𝔰.ϱ + 2)}
   have h_padded : paddedLeading j Z *ᵥ x = 0 := by
     funext b
     have hb_row : (Z *ᵥ x) b = 0 := congrFun hZx b
-    by_cases hb : b.val < j.val <;> simp_all [paddedLeading, mulVec, dotProduct]
+    by_cases b.val < j.val <;> simp_all [paddedLeading, mulVec, dotProduct]
   rw [← det_paddedLeading]
   exact exists_mulVec_eq_zero_iff.1 ⟨x, hx_ne, h_padded⟩
 

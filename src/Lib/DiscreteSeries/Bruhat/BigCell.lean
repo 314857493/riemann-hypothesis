@@ -340,14 +340,18 @@ lemma exists_pivot_mul_eq_one {R : Subring A} (hT : IsIntMatrix R T.splitGram) {
     · intro h; exact absurd (Finset.mem_univ _) h
   exact ⟨D * d, mul_mem hD hd, by rwa [← mul_assoc, ← h_det]⟩
 
+section IntegralDecomp
+
+variable [IsHermitianUnit T.splitGram] [TraceOne A] {R : Subring A} [IsStarStable R]
+  (hT : IsUnimodular R T.splitGram)
+include hT
+
 /-- One step of the normal form. Let the form be unimodular over `R`, let `σ` lie in `GL(R)` and
 fix the first `j` hyperbolic pairs, and let its pivot `x`, the entry at `(e*_j, e_j)`, be a unit
 of `R`. Then `σ = a w_j(x) σ' b⁻¹`, where `w_j(x) = floorWeyl j x` exchanges `e_j` and `e*_j` up to
 the scalar `x`, `σ'` fixes one pair more, `a` and `b` are in the unipotent group `𝖴`, `a` fixes
 the first `j` pairs, and `a`, `b`, `σ'` lie in `GL(R)`. -/
-lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL [IsHermitianUnit T.splitGram]
-    [TraceOne A] {R : Subring A} [IsStarStable R]
-    (hT : IsUnimodular R T.splitGram) {j : Fin 𝔰.ϱ} (hσ : σ ∈ floorGroup j)
+lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ floorGroup j)
     (σ_int : σ.val ∈ intGL 𝔰.BesselIndex R) (x : Aˣ) (hx : σ.val (eStar j) (inl j) = x.val)
     (x_int : x.val ∈ R ∧ (x⁻¹ : Aˣ).val ∈ R) :
     ∃ a ∈ T.besselU, a ∈ T.floorGroup j ∧ ∃ b ∈ T.besselU, ∃ σ' ∈ T.floorGroup (j + 1),
@@ -407,9 +411,7 @@ products of the frame with its image, have inverses in `R` (here `n = ϱ + 1`). 
 `j ≤ ϱ` we have `γ = u⁻¹ w_p σ u'`, where `u` and `u'` are in the unipotent group `𝖴`, `w_p`
 exchanges `e_a` and `e*_a` up to the scalars `p a` for `a < j` and `σ` fixes these pairs; `u`,
 `u'` and `σ` lie in `GL(R)` and the first `j` entries of `p` are units of `R`. -/
-theorem exists_integral_big_cell_decomp [IsHermitianUnit T.splitGram]
-    [TraceOne A] {R : Subring A} [IsStarStable R]
-    (hT : IsUnimodular R T.splitGram) (hγ : γ.val ∈ intGL 𝔰.BesselIndex R)
+theorem exists_integral_big_cell_decomp (hγ : γ.val ∈ intGL 𝔰.BesselIndex R)
     (h_minor : ∀ l : Fin 𝔰.ϱ, ∃ d ∈ R, leadingMinor (T.frameGram γ) l.succ.castSucc * d = 1)
     (j : Fin 𝔰.n) :
     ∃ u ∈ T.besselU, ∃ u' ∈ T.besselU, ∃ p : ℕ → Aˣ, ∃ σ ∈ T.floorGroup j,
@@ -455,6 +457,8 @@ theorem exists_integral_big_cell_decomp [IsHermitianUnit T.splitGram]
       · have h_lt : c < (j.castSucc : ℕ) := lt_of_le_of_ne (Nat.le_of_lt_succ hc) h_ne
         rw [update_of_ne h_ne]
         exact p_int c h_lt
+
+end IntegralDecomp
 
 /-- The normal form on the big cell over a field with an element `τ` such that `τ + star τ = 1`: if
 the leading minors `δ_1, …, δ_{n-1}` of the matrix `Z(γ)` of products of the frame with its image

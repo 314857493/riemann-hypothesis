@@ -134,7 +134,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Size of the composite lift; short source forms**
 
-- `New/UpperBound/Size/ShortColumns` (626): Prime-by-prime divisibility measures; short forms span the ramified source forms
+- `New/UpperBound/Size/PrimeMeasures` (31): Prime-by-prime divisibility measures
+- `New/UpperBound/Size/ShortColumns` (608): Short forms span the ramified source forms
 - `New/UpperBound/Size/ClassCount` (127): Explicit bound for the number of classes in the genus
 - `New/UpperBound/Size/Estimates` (244): Numerical inequalities between the parameters of the data
 - `New/UpperBound/Size/ArchimedeanSize` (321): Archimedean size of the composite lift, and passage to target forms by the good projection
@@ -147,7 +148,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/ElementaryDivisors/Edges` (492): Edges, halfway lattices and duality
 - `New/UpperBound/ElementaryDivisors/Depth` (502): Few forms have only deep translates
 - `New/UpperBound/ElementaryDivisors/FrobeniusFactors` (516): The substitution by Frobenius powers of generic matrices; weight and defect
-- `New/UpperBound/ElementaryDivisors/AveragingMap` (365): Averaging: removing the terms of large defect in all Levi translates at once
+- `New/UpperBound/ElementaryDivisors/AveragingMap` (356): Averaging: removing the terms of large defect in all Levi translates at once
 - `New/UpperBound/ElementaryDivisors/DefectCount` (635): The dimension of the forms of bounded defect
 - `New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem` (818): Elementary divisors of the edge Hecke operator
 
@@ -751,7 +752,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Haar**: Haar measure on unitary groups
 
 - `Lib/DiscreteSeries/Haar/CayleyChart` (508): Cayley chart and an explicit Haar measure on the unitary group U(J)
-- `Lib/DiscreteSeries/Haar/GramCoordinates` (300): Coordinates for the Gram map
+- `Lib/DiscreteSeries/Haar/GramCoordinates` (289): Coordinates for the Gram map
 - `Lib/DiscreteSeries/Haar/GramPolar` (302): The polar formula for the Gram map on bases
 - `Lib/DiscreteSeries/Haar/TotalMass` (323): Haar measure on U(J): U(n) has mass one, covering bounds for norm balls
 - `Lib/DiscreteSeries/Haar/GramFibre` (261): The fibre measure of the Gram map
@@ -889,14 +890,13 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Groups**: Matrix groups, characters and group algebras
 
 - `Lib/General/Groups/CongruenceSubgroups` (254): Integral, congruence and unitary matrix groups over a ring, with their topology
-- `Lib/General/Groups/IndexOfProduct` (9): The index of a product of subgroups is the product of the indices
 - `Lib/General/Groups/BesselGroups` (143): Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
 - `Lib/General/Groups/ProfiniteCharacters` (234): ℚ/ℤ, characters of profinite groups, and extension of homomorphisms
 - `Lib/General/Groups/CharacterTheory` (495): Characters of finite groups: averages, virtual characters and central projections
 
 **LinearAlgebra**: Linear algebra and matrix analysis
 
-- `Lib/General/LinearAlgebra/TensorChains` (173): Chains of linear maps, tensor products of their data, and separation by forms
+- `Lib/General/LinearAlgebra/TensorChains` (166): Chains of linear maps, tensor products of their data, and separation by forms
 - `Lib/General/LinearAlgebra/Eigenvalues` (507): Eigenvalues: traces of powers, common eigenvectors, Amitsur's theorem, Sylvester's law
 - `Lib/General/LinearAlgebra/HermitianMatrices` (216): Determinants of positive semidefinite matrices, principal minors and hermitian involutions
 - `Lib/General/LinearAlgebra/IntegralLattices` (455): Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices

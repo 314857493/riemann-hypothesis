@@ -463,7 +463,7 @@ private lemma IsExponent.eventually_apply_diagGL_pow_eq_zero (hl : IsExponent ρ
     -- Write `g = u t σ k` with `u` unitriangular and `k ∈ proIwahori`. For large `n`, `s ^ n`
     -- conjugates `u` into `proIwahori` and `s ^ n * t` is dominant.
     obtain ⟨g, rfl⟩ := hz_mem
-    obtain ⟨u, hu, ⟨t, σ, hk⟩, -⟩ := exists_iwasawa_bruhat g
+    obtain ⟨u, _, ⟨t, σ, hk⟩, -⟩ := exists_iwasawa_bruhat g
     have iwasawa : ρ g x = ρ u (ρ (diagGL t) (ρ (permGL σ) x)) := by
       simpa [Representation.inv_apply_eq_iff] using hx ⟨_, hk⟩
     filter_upwards [eventually_v_mul_pow_le_one hs u,
@@ -578,7 +578,7 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
         (iwahoriHeckeHom ρ t).dualMap ((iwahoriHeckeHom ρ s).dualMap φ) :=
     -- `(… :)` elaborates the quotation before matching it with the goal, which is much faster
     (congr($(iwahoriHeckeHom_commute t s |>.eq).dualMap φ) :)
-  obtain ⟨_, ⟨w, hw, rfl⟩, hw₀, hw_eig⟩ :=
+  obtain ⟨_, ⟨w, hw, rfl⟩, _, hw_eig⟩ :=
     exists_eigenvector_of_functional _ h_stable h_comm ev ev_ne ev_eig
   have hw_ne : (w : ρ) ≠ 0 := fun h ↦ by simp_all
   refine ⟨w, hw, (hB_pos w hw_ne).ne', fun t ht z ↦ ?_⟩

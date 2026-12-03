@@ -347,7 +347,7 @@ lemma eventually_tendsto_cayleyMap (g : G E s) (e : 𝔸 E) {K : Type*} [NormedF
   have Ψ_cont : ContinuousAt Ψ C := by fun_prop (disch := assumption)
   have h_near : ∀ᶠ x in 𝓝 C, (1 + x).det ≠ 0 := ContinuousAt.eventually_ne (by fun_prop) h_back
   rw [← value]
-  refine (Ψ_cont.tendsto.comp u_tendsto).congr' ((u_tendsto.eventually h_near).mono fun p hp ↦ ?_)
+  refine (Ψ_cont.tendsto.comp u_tendsto).congr' ((u_tendsto.eventually h_near).mono fun p _ ↦ ?_)
   have h_rat : (1 + v p.1).det ≠ 0 := by rwa [← map_ne_zero φ, φ.map_det, map_add, map_one]
   have h_map : (φ c)⁻¹ • cayleyTransform ((v p.1).map φ) =
       (c.val⁻¹ • cayleyTransform (v p.1)).map φ := by simp [cayleyTransform_map, map_smul']
@@ -429,7 +429,7 @@ lemma weak_approximation {S : Set (FinPlace E)} (hS : S.Finite) :
   have at_finite : ∀ᶠ c : unitary E in cofinite, ∀ w ∈ S.conjClosure,
       Tendsto (fun p ↦ (V.cayleyMap c p.1).adeleMatrix.map fun a ↦ evalAt w a.2) l
         (𝓝 (g.adeleMatrix.map fun a ↦ evalAt w a.2)) :=
-    (eventually_all_finite hS.conjClosure).2 fun w hw ↦ V.eventually_tendsto_cayleyMap g e
+    (eventually_all_finite hS.conjClosure).2 fun w _ ↦ V.eventually_tendsto_cayleyMap g e
       ((evalAt w).comp (snd _ _)) (continuous_evalAt w).snd' (by aesop (add norm simp e))
   obtain ⟨c, h_inf, h_fin⟩ := (at_infinite.and at_finite).exists
   -- `π` keeps the components at infinity and on `S.conjClosure` and replaces the others by `1`.

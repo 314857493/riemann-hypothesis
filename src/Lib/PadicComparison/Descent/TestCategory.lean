@@ -204,7 +204,7 @@ def baseChangeMap (n : ℕ) :
         rfl
   map_smul' t x := by
     induction x with
-    | add x y hx hy => simp_all
+    | add x y _ _ => simp_all
     | tmul m x =>
       -- By `push_comp`, as `tensorWith.mk T (t • m) Φ` is `tensorWith.mk T m Φ` followed by `t`.
       exact .symm (push_comp ..).symm
@@ -232,6 +232,14 @@ abbrev Comparison.ofModuleHom {Φ' : C' ⥤ ModuleCat S} (β : φ ⋙ Φ ⟶ Φ'
 /-- The cohomological comparison datum along a functor φ: C' → C from an abelian-group-valued
 functor N to N∘φ, with identity coefficient map. -/
 abbrev Comparison.restrict : Comparison N (φ ⋙ N) := of φ (𝟙 (φ ⋙ N))
+
+/-- Restricting along `φ` commutes with push-forward along a map `γ : N ⟶ G` of coefficients, which
+after restriction is `φ.whiskerLeft γ`. -/
+lemma Comparison.restrict_pull_push {G L : AbFunctor C} {L' : AbFunctor C'} (γ : N ⟶ G)
+    (α : L' ⟶ φ ⋙ L) {n : ℕ} (x : H L N n) :
+    (restrict φ G).pull α n (H.push L γ n x) =
+      H.push L' (φ.whiskerLeft γ) n ((restrict φ N).pull α n x) :=
+  (restrict φ N).pull_push (𝟙 _) γ _ rfl α x
 
 /-- Base change along S → T: the functor B ↦ T ⊗_S B from commutative S-algebras to commutative
 T-algebras. -/
@@ -443,7 +451,7 @@ pull-back of locally constant Λ-valued functions from Spec S to Spec S' is onto
 lemma comapAddMonoidHom_surjective_of_isComparableRing (h_comparable : IsComparableRing f) :
     Surjective (comapAddMonoidHom (Z := Λ) ⟨PrimeSpectrum.comap f, continuous_comap f⟩) := by
   -- It suffices to hit the function equal to `a` on the locus of an idempotent `y`.
-  refine locallyConstant_mem_of_indicator (S := AddMonoidHom.range _) fun a y hy ↦ ?_
+  refine locallyConstant_mem_of_indicator (S := AddMonoidHom.range _) fun a y _ ↦ ?_
   obtain ⟨e, he, h₁, h₂⟩ : ∃ e : S, IsIdempotentElem e ∧
       y ∣ f e * (1 - y) ∧ 1 - y ∣ (1 - f e) * y := h_comparable y (1 - y)
   -- Multiply `h₁` by `1 - y` and `h₂` by `y`: both `f e (1 - y)` and `(1 - f e) y` vanish.

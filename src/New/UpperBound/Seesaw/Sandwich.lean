@@ -215,9 +215,7 @@ lemma latticeSplitsAt_of_generates {Y : Grading V N X s} {q : (𝔸f E)ˣ} {k : 
 
 /-- A vector of `Λ'⁻` whose `q ^ k` multiple is not in `Λ⁻` forces `s` odd and a
 place `w ∈ P` where the lattice of `x` splits. -/
-private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {E X ι : Type}
-    [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
-    {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} {Y : Grading V N (X ⊕ Unit) s}
+private lemma odd_and_exists_mem_latticeSplitsAt_of_notMem {Y : Grading V N (X ⊕ Unit) s}
     {a π q : (𝔸f E)ˣ} {u : unitary (𝔸f E)} {P : Finset (FinPlace E)} {k : ℕ}
     {x : Gf E ι} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
     (hq : ∀ w : FinPlace E, w ∈ P ∨ star w ∈ P → v (q.val w) = 1)

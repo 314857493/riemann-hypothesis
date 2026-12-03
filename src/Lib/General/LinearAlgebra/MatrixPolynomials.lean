@@ -7,9 +7,8 @@ public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
-import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.LinearAlgebra.PiTensorProduct.Generators
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
@@ -29,8 +28,6 @@ condition on a trace form and a freeness condition on a family of integers.
 * `New.HasNoSmallRelations e`: here `e : Fin n → ℤ`, with `n` a natural number. A sum of at most
   `(n + 1) ^ 2` of the integers `e i`, together with the number of terms, determines how often each
   `e i` occurs.
-* `New.det_eval_eq_zero_iff_not_linearIndependent`: over a field, finitely many functions
-  `v j : X → k` are linearly dependent if and only if all the determinants `det (v j (x i))` vanish.
 * `New.charpoly_dvd_charpoly_aeval_comp`, `New.isUnit_aeval_iff_isCoprime`: the characteristic
   polynomial of `Y` divides that of `q(Y)` composed with `q`, and `z(Y)` is invertible iff `z` is
   coprime to the characteristic polynomial of `Y`.
@@ -94,24 +91,6 @@ def New.IsTraceNondeg (r : G →* GL n k) : Prop :=
 def New.HasNoSmallRelations {n : ℕ} (e : Fin n → ℤ) : Prop :=
   ∀ d : ℕ, d ≤ (n + 1) ^ 2 → {α : Fin n →₀ ℕ | Finsupp.degree α = d}.InjOn (Finsupp.weight e)
 
-/-- Functions `v j : X → k` to a field, indexed by the finite type `n`, are linearly dependent if
-and only if, for every family of points `x : n → X`, the determinant of the square evaluation
-matrix `of (flip v ∘ x)`, with entries `v j (x i)`, is zero. -/
-lemma New.det_eval_eq_zero_iff_not_linearIndependent {X : Type*} {v : n → X → k} :
-    (∀ x : n → X, det (of (flip v ∘ x)) = 0) ↔ ¬LinearIndependent k v := by
-  refine ⟨fun h_det h_indep ↦ ?_, fun h_dep x ↦ ?_⟩
-  · -- If `v` is independent, the vectors `(v i x)_i` span `n → k`, so the determinant, which is
-    -- multilinear in the rows and vanishes on all families of them, would be zero.
-    have h_span : Submodule.span k (Set.range (flip v)) = ⊤ :=
-      span_flip_eq_top_iff_linearIndependent.2 h_indep
-    have h_zero : (detRowAlternating (n := n) (R := k)).toMultilinearMap = 0 :=
-      MultilinearMap.ext_of_span_eq_top (fun _ ↦ h_span) h_det
-    have h_one : det (1 : Matrix n n k) = 0 := DFunLike.congr_fun h_zero (1 : Matrix n n k)
-    simp at h_one
-  · -- A relation among the `v i` is a relation among the columns.
-    exact det_eq_zero_of_not_linearIndependent_cols fun h_cols ↦
-      h_dep (.of_comp (LinearMap.funLeft k k x) h_cols)
-
 end TraceFormDefs
 
 /-!
@@ -165,17 +144,8 @@ lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
 
 /-- The characteristic polynomial of `Y` divides `χ(q(X))`, where `χ` is the characteristic
 polynomial of `q(Y)`. -/
-lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q := by
-  -- In `R[X][X]` the polynomial `C X - X` divides `C q - q.map C`. Evaluate the outer variable at
-  -- `Y`, so that `X - Y` divides `q(X) - q(Y)` as matrices over `R[X]`, and take determinants.
-  have h_poly : (C X - X : R[X][X]) ∣ C q - q.map C := by
-    simpa [eval_map] using ((q.map C).map C).sub_dvd_eval_sub (C X) X
-  have h_mat : charmatrix Y ∣ scalar n q - (aeval Y q).map C := by
-    simpa [charmatrix, algebraMap_eq_diagonal, Pi.algebraMap_def] using
-      aeval_dvd (Y.map C) h_poly
-  have h_det : det (scalar n q - (aeval Y q).map C) = (aeval Y q).charpoly.comp q := by
-    rw [← eval_charpoly, charpoly_map, eval_map, Polynomial.comp]
-  simpa only [coe_detMonoidHom, h_det, ← charpoly.eq_def] using map_dvd detMonoidHom h_mat
+lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q :=
+  Matrix.charpoly_dvd_charpoly_aeval_comp Y q
 
 /-- The matrix `z(Y)` is invertible if and only if the polynomial `z` is coprime to the
 characteristic polynomial of `Y`. -/

@@ -312,15 +312,15 @@ lemma New.Data.exists_log_norm_inner_trivialLift_eq (S : LevelPlaces D.E)
   let d : ℕ := card (WeylIndex n Y.descentPair.columnCount)
   have h_unitsCard_pos : 0 < unitsCard := by simp [unitsCard]
   have hd_pos : 0 < d := NeZero.pos _
-  obtain ⟨hC_ne, h_inner⟩ : C ≠ 0 ∧ inner ℂ Y.trivialLift Y.trivialLift =
+  obtain ⟨_, h_inner⟩ : C ≠ 0 ∧ inner ℂ Y.trivialLift Y.trivialLift =
       C * unitsCard * hookNumber Y.descentPair.columnCount (rankAt fun _ ↦ n) * d * ℓ *
         (∏ i : Y.TwistIndex, (Y.twistPlace i).q : ℕ) ^ (card n - 1) :=
     Y.inner_trivialLift_self_eq_L h_card.symm hk
   -- The `L`-value is taken at `k ≥ 2`, where the Euler product is bounded.
-  obtain ⟨hℓ_ne : ℓ ≠ 0, h_log⟩ :=
+  obtain ⟨_ : ℓ ≠ 0, h_log⟩ :=
     eulerProd_ne_zero_and_abs_log_norm_le Y.hasWeight.inv.isHeckeOfType.norm_heckeCoeff_le le_rfl
       (mod_cast hk : (2 : ℝ) ≤ k)
-  obtain ⟨h_log_ge, h_log_le⟩ : -(4 * D.f) ≤ log ‖ℓ‖ ∧ log ‖ℓ‖ ≤ 4 * D.f :=
+  obtain ⟨_, h_log_le⟩ : -(4 * D.f) ≤ log ‖ℓ‖ ∧ log ‖ℓ‖ ≤ 4 * D.f :=
     abs_le.1 <| h_log.trans_eq <| by
       norm_num [finrank_eq_two_mul_card_infinitePlace, ← mul_assoc]
   have h_norm : ‖inner ℂ Y.trivialLift Y.trivialLift‖ =
@@ -354,7 +354,7 @@ lemma New.Data.CriticalPair.exists_log_norm_map_norm_sq_trivialLift_eq_add_sum_j
         D.jetSize (p.negWeight τ - p.z) := by
   -- `‖φ‖²` is an explicit multiple of `⟪A, A⟫`, whose conjugate is a multiple of the squared norm
   -- of the lift for conjugate data `Y`.
-  obtain ⟨a, ha_pos : 0 < a, h_conj⟩ := exists_norm_map_inner_trivialLift_eq_mul D n σ
+  obtain ⟨a, _ : 0 < a, h_conj⟩ := exists_norm_map_inner_trivialLift_eq_mul D n σ
   obtain ⟨c, h_size⟩ := D.exists_log_norm_inner_trivialLift_eq n (D.levelPlaces .one) ⟨nofun⟩
   let vacuumFactor : ℝ := ‖σ (‖P.vacuumScale D.towerExp ^ card n‖ ^ 2 : ℝ)‖
   have h_vacuumFactor_pos : 0 < vacuumFactor := by simp [vacuumFactor]
@@ -364,7 +364,7 @@ lemma New.Data.CriticalPair.exists_log_norm_map_norm_sq_trivialLift_eq_add_sum_j
     h_inner⟩ :=
     h_conj p H
   let N : ℝ := ‖inner ℂ Y.trivialLift Y.trivialLift‖
-  obtain ⟨h_ne, r, hr_ge, hr_le : (∀ τ : D.Φ, Y.rowLength τ = 0) → r ≤ 4 * D.f,
+  obtain ⟨_, r, hr_ge, hr_le : (∀ τ : D.Φ, Y.rowLength τ = 0) → r ≤ 4 * D.f,
     h_log : log N = c + r + ∑ τ : D.Φ, log (Y.rowLength τ).factorial⟩ :=
     h_size Y p.z h_places H.1 H.2
   refine ⟨r, hr_ge, fun ⟨h_flat, _⟩ ↦ hr_le fun τ ↦ ?_, ?_⟩
@@ -483,7 +483,7 @@ private lemma log_norm_map_integralAlgebraicPart_div_le {j : ℕ} {p q : D.Criti
     (RankOneIndex p.z) σ
   obtain ⟨r₀, -, hr₀_le : q.HasEmptyRow (RankOneIndex p.z) → r₀ ≤ 4 * D.f,
     h_log_q : log ‖σ normSqQ‖ = c + r₀ + ∑ τ, D.jetSize (q.negWeight τ - q.z)⟩ := hc q h_flat.2
-  obtain ⟨r, hr_ge : -(4 * D.f) ≤ r, -,
+  obtain ⟨r, _ : -(4 * D.f) ≤ r, -,
     h_log_p : log ‖σ normSqP‖ = c + r + ∑ τ, D.jetSize (p.negWeight τ - p.z)⟩ :=
       hc p hp.hasLiftRank
   have h_size_q : ∑ τ, D.jetSize (q.negWeight τ - q.z) = 0 := by simp [h_flat, jetSize]

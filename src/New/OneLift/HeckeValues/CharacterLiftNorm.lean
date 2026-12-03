@@ -1,11 +1,11 @@
 module
 
+import TauCeti.GroupTheory.Index.Pi
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Determinant.Norms.AdjointThetaLift
 public import New.OneLift.HeckeValues.CharacterLift
 import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.General.Groups.IndexOfProduct
 
 /-!
 # The lift of a character and its squared norm as a Hecke L-value
@@ -311,7 +311,7 @@ lemma relIndex_descentResidueLevel :
         (stdLevel E n) : ℂ) =
       (∏ i : X.ChosenIndex, (((X.chosenPlace i).q : ℂ) ^ card n - 1)) *
         ∏ i : X.TwistIndex, ∑ j ∈ range (card n), ((X.twistPlace i).q : ℂ) ^ j := by
-  simp +instances [descentResidueLevel, ↓relIndex_levelOf, Seesaw.index_pi_univ,
+  simp +instances [descentResidueLevel, ↓relIndex_levelOf, TauCeti.subgroup_index_pi_univ,
     X.index_rangeParabolic_incl,
     X.index_stabilizer_inclMatrix_col, card_ResField]
 

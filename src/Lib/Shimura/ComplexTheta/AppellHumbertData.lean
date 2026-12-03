@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.General.Analysis.FourierTransforms
 import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Topology
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Algebra.Module.ZLattice.Quotient
 
 /-!
@@ -18,7 +19,7 @@ tagged with `L` and imposes no condition. `B` is real linear in the first argume
 linear in the second, and is not assumed hermitian. The file also defines the Riemann form
 `E = New.RealComplexForm.riemannForm B`, Appell–Humbert data, twisted translations and the dual
 lattice, and proves their first properties. Under the assumption that `L` is a full lattice, it
-treats factors of automorphy, positive Riemann forms and theta functions without zeros. Below,
+treats positive Riemann forms and theta functions without zeros. Below,
 `𝐞 t` is `exp (2πi t)` (`New.coe_fourierChar_eq_exp`).
 
 ## Main definitions and results
@@ -455,14 +456,11 @@ end New
 end ThetaSpace
 
 /-!
-## Factors of automorphy, positive Riemann forms and theta functions without zeros
+## Positive Riemann forms and theta functions without zeros
 
 `L` is a full lattice in a finite-dimensional complex space `V`, and the form `B` is real-linear in
 the first variable and complex-linear in the second.
 
-* `New.exists_factor_of_automorphy`: if `f` has no zero and each quotient `w ↦ f (l + w) / f w` has
-  constant logarithmic derivative, then for some `B` with symmetric real part
-  `f (z + l) = f z * exp (B l z) * f l / f 0`.
 * `New.IsPosRiemann.isDualFamily`: for a positive Riemann form `E` the characters
   `x ↦ exp (2πi E(x, a))`, `a` in the dual lattice, separate the points of `V ⧸ L`.
 * `New.IsAppellHumbert.eq_exp_of_ne_zero`: a theta function without zeros is
@@ -477,51 +475,6 @@ open FourierTransform Complex Module MeasureTheory QuotientAddGroup Fintype Quot
 variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
   {χ f : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B] (hf : f ∈ B.thetaSpace χ)
-
-/-- Let f : V → ℂ have no zero, and for each l in the lattice L let the quotient w ↦ f(l + w)/f(w)
-have as logarithmic derivative a constant complex-linear form. Then there is a form B, real-linear
-in the first variable and complex-linear in the second, such that (a) f(z + l) =
-f(z)·exp(B(l, z))·f(l)/f(0) for l in L and z in V, and (b) the real part of B is symmetric. -/
-lemma exists_factor_of_automorphy (hf_ne : ∀ z : V, f z ≠ 0)
-    (h_logDeriv : ∀ l : L, ∃ a : V →L[ℂ] ℂ, ∀ z : V,
-      HasFDerivAt (fun w ↦ f (l + w) / f w) ((f (l + z) / f z) • a) z) :
-    ∃ B : RealComplexForm V,
-      -- (a)
-      (∀ l ∈ L, ∀ z : V, f (z + l) = f z * exp (B l z) * f l / f 0) ∧
-      -- (b)
-      ∀ u v : V, (B u v).re = (B v u).re := by
-  choose a ha using h_logDeriv
-  have a_add (l m : L) : a (l + m) = a l + a m := by
-    have h_quot : (fun w : V ↦ f (↑(l + m) + w) / f w) =
-        (fun w : V ↦ f (↑m + w) / f w) * fun w : V ↦ f (↑l + (↑m + w)) / f (↑m + w) := by
-      ext w
-      simp [add_assoc, field, hf_ne]
-    have h_prod := (ha m 0).mul ((hasFDerivAt_comp_add_left (m : V)).mpr (ha l ((m : V) + 0)))
-    rw [← h_quot] at h_prod
-    refine (smul_right_inj (div_ne_zero (hf_ne _) (hf_ne 0))).mp
-      ((ha (l + m) 0).unique (h_prod.congr_fderiv ?_))
-    match_scalars <;> simp [field, hf_ne]
-  obtain ⟨B, rfl⟩ : ∃ B : V →L[ℝ] V →L[ℂ] ℂ, (fun l : L ↦ B l) = a := by
-    let F : L →+ V →L[ℂ] ℂ := AddMonoidHom.mk' a a_add
-    refine ⟨((finBasis ℤ L).ofZLatticeBasis ℝ L).constrL (F ∘ finBasis ℤ L), ?_⟩
-    have h_F : ∀ l : L, F l = a l := fun _ ↦ rfl
-    simpa [Int.cast_smul_eq_zsmul, ← map_sum, ← map_zsmul, funext_iff] using h_F
-  have factor (l : V) (hl : l ∈ L) (z : V) : f (z + l) = f z * (B l z).exp * f l / f 0 := by
-    have h_deriv (w : V) : HasFDerivAt (fun w : V ↦ f (l + w) / f w * exp (-B l w)) 0 w :=
-      ((ha ⟨l, hl⟩ w).mul (-B l).hasFDerivAt.cexp).congr_fderiv (by module)
-    have const := is_const_of_fderiv_eq_zero (fun w ↦ (h_deriv w).differentiableAt)
-      (fun w ↦ (h_deriv w).fderiv) z 0
-    simpa [exp_neg, add_comm, field, hf_ne] using const
-  refine ⟨B, factor, fun u v ↦ ?_⟩
-  have span_top : ∀ x : V, x ∈ span ℝ (L : Set V) := eq_top_iff'.mp IsZLattice.span_top
-  induction span_top u, span_top v using span_induction₂ with
-  | mem_mem x y hx hy =>
-    have h_two : f y * exp (B x y) * f x / f 0 = f x * exp (B y x) * f y / f 0 := by
-      rw [← factor x hx y, ← factor y hy x, add_comm]
-    have exp_eq : exp (B x y) = exp (B y x) := by
-      simpa [mul_comm, mul_left_comm, field, hf_ne] using h_two
-    simpa [norm_exp] using congrArg (‖·‖) exp_eq
-  | _ => simp [*]
 
 /-! ### Positive Riemann forms and the dual lattice -/
 
@@ -577,7 +530,8 @@ lemma IsPosRiemann.isDualFamily :
     intro a ha
     have ha_dual : a ∈ B.dualLattice := by rwa [RealComplexForm.dualLattice, copy_eq]
     have h_one : (𝐞 (B.riemannForm x a) : ℂ) = 1 := hx ⟨a, ha_dual⟩
-    simpa [↓Circle.coe_eq_one, ↓fourierChar_eq_one_iff, riemannForm_swap x, eq_comm] using h_one
+    simpa [↓Circle.coe_eq_one, ↓Real.fourierChar_eq_one_iff, riemannForm_swap x, eq_comm] using
+      h_one
   eq_zero_of_forall_eq_one a ha := by
     have h_form_zero : B.riemannForm.flip (a : V) = 0 := eq_zero_of_forall_fourierChar_eq_one _ ha
     simpa using LinearMap.ker_eq_bot'.mp hp.nondegenerate.flip.ker_eq_bot _ h_form_zero

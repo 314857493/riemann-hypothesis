@@ -597,7 +597,7 @@ lemma lintegral_formMajorant_ne_top [Nonempty I] (hj : j ≤ 𝔰.ϱ) :
     ∫⁻ x : (𝔰.middleGram (1 : ℂ)).G,
       hF.complexData.formMajorant j p q F x ∂hF.complexData.groupMeasure ≠ ∞ := by
   -- `formConst_mul_lintegral_le` with `t = 1` gives a finite bound for a nonzero multiple of it.
-  obtain ⟨L, hL, hp, hq, -⟩ := hF.exists_gauge_isHead j p q 0
+  obtain ⟨L, _, hp, hq, -⟩ := hF.exists_gauge_isHead j p q 0
   have h_finite : card I * (‖(hF.formConst : ℂ)‖ₑ * (hF.complexData.headDensity j p q *
       ∫⁻ x, hF.complexData.formMajorant j p q F x ∂hF.complexData.groupMeasure)) ≠ ∞ :=
     ne_top_of_le_ne_top ofReal_ne_top

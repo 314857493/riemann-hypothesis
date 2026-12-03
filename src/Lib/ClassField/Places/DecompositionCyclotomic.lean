@@ -293,7 +293,7 @@ lemma dvd_cyclotomicChar_sub_of_mod_eq {m : ℕ} (hm : m ∣ N)
 valuation subring) and `f : A → B` additive with image killed by `l ^ r` (`h_kill`). Then
 `f (χ_l(σ) • x) = χ_{l^r}(σ) • f x`, where `χ_l` is the `l`-adic and `χ_{l^r}` the mod `l ^ r`
 cyclotomic character. -/
-lemma map_cyclotomicChar_smul {A B : Type*} [AddCommGroup A] [Module ℤ_[l] A] [AddCommGroup B]
+lemma map_cyclotomicChar_smul {A B : Type*} [AddCommMonoid A] [Module ℤ_[l] A] [AddMonoid B]
     (f : A →+ B) (r : ℕ) (h_kill : ∀ x : A, l ^ r • f x = 0) (x : A) :
     f ((cyclotomicChar Ω l σ).val • x) =
       (cyclotomicCharMod Ω (l ^ r) σ : ZMod (l ^ r)).val • f x := by

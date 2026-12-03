@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Star.Real
@@ -147,8 +148,8 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
     ∃ u ∈ besselU, ‖(u * y).val.val‖ ≤ T := by
   -- The infimum gives `s` in `besselS` with `‖s * y‖ + 1 < T + 1`. Write `s⁻¹ = u * embedH w` with
   -- `u` in `besselU`; then `embedH w * s = u⁻¹`, and `embedH w` does not change the norm.
-  obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
-  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property
+  obtain ⟨s, _⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
+  obtain ⟨u, hu, w, _⟩ := exists_besselU_mul_toBesselH s⁻¹.property
   have h_inv : embedH w * s.val = u⁻¹ := by simp_all [inv_eq_iff_eq_inv]
   refine ⟨u⁻¹, inv_mem hu, ?_⟩
   rw [← h_inv, mul_assoc, norm_embedH_mul]
@@ -328,23 +329,8 @@ lemma norm_realFrameGram_le_mul :
 lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
     (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
-    gramSchmidt ℂ v = gramSchmidt ℂ w := by
-  funext a
-  induction a using WellFoundedLT.induction with | ind a ih
-  let line (i : Iio a) : Submodule ℂ V := ℂ ∙ gramSchmidt ℂ w i
-  have h_orth : Pairwise fun i j ↦ line i ⟂ line j := fun i j hij ↦ by
-    simpa [line] using gramSchmidt_orthogonal ℂ w (Subtype.coe_injective.ne hij)
-  have h_mem : v a - w a ∈ ⨆ i, line i := by
-    apply (Submodule.span_le.mpr ?_) ((span_gramSchmidt_Iio ℂ w a).ge (h_sub a))
-    rintro _ ⟨i, hi, rfl⟩
-    exact (le_iSup line ⟨i, mem_Iio.mpr hi⟩) (Submodule.mem_span_singleton_self _)
-  -- Subtracting the projections onto the earlier lines removes the entire difference.
-  have h_proj := (OrthogonalFamily.of_pairwise h_orth).sum_projection_of_mem_iSup _ h_mem
-  simp only [map_sub, sum_sub_distrib] at h_proj
-  have h_prev (i : Iio a) : gramSchmidt ℂ v i = gramSchmidt ℂ w i := ih i (mem_Iio.1 i.2)
-  rw [gramSchmidt, gramSchmidt]
-  simp_rw [h_prev]
-  exact sub_eq_sub_iff_sub_eq_sub.mpr h_proj.symm
+    gramSchmidt ℂ v = gramSchmidt ℂ w :=
+  gramSchmidt_eq_iff_sub_mem_span_Iio.mpr h_sub
 
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
@@ -585,7 +571,7 @@ theorem besselLength_le_of_dual (hM : 1 ≤ M) (V : ℕ → EuclideanSpace ℂ �
         sum_eq_single a]
       · simp (disch := omega) [frameMatrix_unitriangular (inv_mem hu) a a le_rfl, hV_frame, h_dual]
       · intro b _ hb
-        obtain hba | hab := hb.lt_or_gt
+        obtain _ | hab := hb.lt_or_gt
         · simp (disch := omega) [inner_smul_right, hV_frame, h_dual, ite_eq_right]
         · simp [frameMatrix_unitriangular (inv_mem hu) b a hab.le, hab.ne']
       · simp

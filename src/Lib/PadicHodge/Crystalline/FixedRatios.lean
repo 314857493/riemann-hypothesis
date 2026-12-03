@@ -149,7 +149,7 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
   | succ n ih =>
     obtain ⟨s, hs⟩ := ih
     -- by Taylor's formula `F s - x` is a multiple of `(s - x) ^ 2`
-    obtain ⟨r, hr⟩ := (F.map (algebraMap K R)).binomExpansion x (algebraMap T R s - x)
+    obtain ⟨r, _⟩ := (F.map (algebraMap K R)).binomExpansion x (algebraMap T R s - x)
     have h_taylor : algebraMap T R (aeval s F) - x = r * (algebraMap T R s - x) ^ 2 := by
       simp_all [aeval_algebraMap_apply, F]
     refine ⟨aeval s F, ?_⟩
@@ -177,7 +177,7 @@ lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChart
       simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
         h_fix ⟨_, c.S.algebraMap_mem b⟩
     exact ha ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
-  obtain ⟨t, ht, h_theta⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus := c.mem_of_fixed_thetaPhiInvS ha_fixed
+  obtain ⟨t, ht, _⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus := c.mem_of_fixed_thetaPhiInvS ha_fixed
   -- so `ξ ∣ t - a`, which Newton's iteration improves to `ξ ^ m`
   have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a := by
     simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]

@@ -202,7 +202,7 @@ instance : CoeSort (CrysTest S) Type := ⟨(·.obj)⟩
 instance : HasUniqueDiv E where
   nsmul_right_injective n hn x y hxy := by
     -- `n ∣ n ! ∣ p ^ n`, and `p ^ n` can be cancelled.
-    obtain ⟨c, hc⟩ : (n ! : E) ∣ p ^ n := E.property.p_mem_pdIdeal n
+    obtain ⟨c, _⟩ : (n ! : E) ∣ p ^ n := E.property.p_mem_pdIdeal n
     have h_fact : ((n * (n - 1) ! : ℕ) : E) = (n ! : E) :=
       congrArg (Nat.cast : ℕ → E) (mul_factorial_pred hn)
     refine E.property.regular.pow n ?_

@@ -2,10 +2,10 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.Derivatives.Divisibility.Count
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Objects.Weights
+public import New.UpperBound.Size.PrimeMeasures
 import New.Derivatives.Sharpness.NearPairs
 
 /-!
@@ -189,7 +189,7 @@ lemma mul_collisionSum_le_loss (hp : D.IsSmallNonsplit p)
   · -- Otherwise a collision has `e` an odd multiple of `o₀`. So either there is none, or `o₀` is
     -- odd and exceeds `ceilLogLifts p`, as `p` is not exceptional; and `m ≤ p ^ ceilLogLifts p`.
     have h_far {τ : D.Φ} {e : ℕ} (hc : D.IsCollision p ∅ τ e) : D.ceilLogLifts p + 1 ≤ e := by
-      obtain ⟨h_ne, h_odd, h_dvd⟩ := hc.ne_and_odd_and_dvd
+      obtain ⟨_, h_odd, h_dvd⟩ := hc.ne_and_odd_and_dvd
       grind [IsExceptional, chiK_cases, Odd.of_dvd_nat, Nat.le_of_dvd h_odd.pos h_dvd]
     grw [collisionSum_le h_far, le_pow_clog q.out.one_lt D.m, ← ceilLogLifts]
     have hp_ne : p ≠ 0 := q.out.ne_zero

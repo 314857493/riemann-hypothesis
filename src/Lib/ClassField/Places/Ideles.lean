@@ -145,15 +145,19 @@ lemma ideleAt_locIdele_of_ne : ideleAt w (locIdele v x) = 1 :=
 
 end LocIdeleOffPlace
 
-/-- The library construction of a local idele has the same components as `locIdele`. -/
-private lemma unitsOfAdicCompletion_eq_locIdele (v : FinPlace K) (x : (LocField v)ˣ) :
-    unitsOfAdicCompletion K v x = locIdele v x := by
-  apply Units.ext
+/-- The multiplicative local embedding gives the finite adele underlying a local idele. -/
+lemma ofAdicCompletion_eq_locIdele_val (v : FinPlace K) (x : (LocField v)ˣ) :
+    ofAdicCompletion K v (x : LocField v) = (locIdele v x).val := by
   ext w
   by_cases hw : w = v
   · subst w
     simp
   · simp [hw]
+
+/-- The library construction of a local idele has the same components as `locIdele`. -/
+private lemma unitsOfAdicCompletion_eq_locIdele (v : FinPlace K) (x : (LocField v)ˣ) :
+    unitsOfAdicCompletion K v x = locIdele v x :=
+  Units.ext ((coe_unitsOfAdicCompletion_apply v x).trans (ofAdicCompletion_eq_locIdele_val v x))
 
 /-- The product of ideles supported at individual places has the prescribed component on the
 finite set of places, and component one outside it. -/

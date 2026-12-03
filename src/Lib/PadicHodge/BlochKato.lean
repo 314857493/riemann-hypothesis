@@ -564,7 +564,7 @@ lemma IsPotentiallyCrystalline.holdsCorestrictions
   -- Let `y = q ∘ z` on `U`, with `1 ⊗ z g = g Y - Y`. With `u x g = (s x)⁻¹ g s (g⁻¹ x) ∈ U`, the
   -- Shapiro lift of `y` is `g ↦ (x ↦ s x • y (u x g))`, and its sum over `x` is the reduction of
   -- `g ↦ ∑ x, s x • z (u x g)`, whose period is `∑ x, s x • Y`.
-  rintro ⟨y, y_cont, y_coc⟩ ⟨⟨z, Y, hY⟩, hz⟩
+  rintro ⟨y, _, y_coc⟩ ⟨⟨z, Y, hY⟩, hz⟩
   let := Fintype.ofFinite (Γ ⧸ (U : Subgroup Γ))
   let u (x : Γ ⧸ (U : Subgroup Γ)) (g : Γ) : (U : Subgroup Γ) :=
     ⟨(s x)⁻¹ * g * s (g⁻¹ • x), s_mem x g⟩

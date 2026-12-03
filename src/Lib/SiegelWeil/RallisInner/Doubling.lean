@@ -434,7 +434,7 @@ lemma exists_doubling_bound : ∃ C : ENNReal, C ≠ ⊤ ∧
         C * (‖pairWeil S T 1 b (g', 1) f'‖ₑ * ‖pairWeil S T 1 b (g, 1) f‖ₑ) := by
   -- The theta kernel of `S ⊕ S⁻, T` at a datum `d` is at most `N x * ‖d‖` with `N` integrable, and
   -- the sum `Z` of the norms of the terms of the graphs is finite by the Siegel–Weil theorem.
-  obtain ⟨N, hN_meas, hN_int, hN⟩ := theta_normalisedTorus_le T (graphSplitting S 1) h_rank
+  obtain ⟨N, hN_meas, _, hN⟩ := theta_normalisedTorus_le T (graphSplitting S 1) h_rank
   have h_kernel (x : G E t) (d : 𝒮 ((S.sum S.neg).hom T)) :
       ‖θ ((S.sum S.neg).hom T) (splitWeil (S.sum S.neg) T (1, x) d)‖ₑ ≤ N x * ‖d‖ₑ := by
     simpa [-theta_apply] using hN x 0 d
@@ -473,7 +473,7 @@ lemma exists_doubling_le_height (a b : AutChar E) (f f' : 𝒮 (S.hom T)) :
         C * (.ofReal (S.height g' ^ l) * .ofReal (S.height g ^ l)) := by
   -- Both sides are invariant under rational points, so `g` may be replaced by a point `η g * g` at
   -- which `ω` grows at most like a power of the height.
-  obtain ⟨C, hC, h_bound⟩ := exists_doubling_bound (S := S) (T := T) h_rank
+  obtain ⟨C, _, h_bound⟩ := exists_doubling_bound (S := S) (T := T) h_rank
   obtain ⟨l, hl⟩ : ∃ l : ℕ, ∀ g : G E s, ∃ γ ∈ S.Γ,
       ‖pairWeil S T 1 b (γ * g, 1)‖ ≤ 2 ^ l * S.height g ^ l :=
     ((pairThetaKer S T 1 b).swap.eventually_exists_norm_omega_le_mul_height_pow 1).exists
@@ -548,7 +548,7 @@ theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
   have hy_cont : Continuous y := hy_aut.continuous
   have hy'_cont : Continuous y' := hy'_aut.continuous
   -- Convergence: the decay of `y` and `y'` beats the powers of the heights.
-  obtain ⟨l, C, hC, h_bound⟩ := exists_doubling_le_height h_rank a b f f'
+  obtain ⟨l, C, _, h_bound⟩ := exists_doubling_le_height h_rank a b f f'
   obtain ⟨B, hB⟩ : ∃ B : ℝ, ∀ g : G E s, ‖y g‖ * S.height g ^ l ≤ B := hy_rapid l
   obtain ⟨B', hB'⟩ : ∃ B' : ℝ, ∀ g : G E s, ‖y' g‖ * S.height g ^ l ≤ B' := hy'_rapid l
   have h_finite : ∫⁻ _ : G E s × G E s, C * (.ofReal B' * .ofReal B)

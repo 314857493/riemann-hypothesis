@@ -8,6 +8,7 @@ public import Lib.CM.Sigma.Basic
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # CM lattices as multiples of fractional ideals, and good reduction of CM curves
@@ -510,17 +511,6 @@ lemma norm_sub_le_one (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) : ‖x - y‖ �
   simpa [sub_eq_add_neg] using
     (IsUltrametricDist.norm_add_le_max x (-y)).trans (max_le hx (by rwa [norm_neg]))
 
-/-- If two elements `x, y` of an ultrametric normed field have an integral sum and a product of
-norm `> 1`, then the norm of that product is `‖x‖²` (the two norms are equal). -/
-lemma norm_sq_eq_of_norm_add_le_one (h_add : ‖x + y‖ ≤ 1) (h_mul : 1 < ‖x * y‖) :
-    ‖x‖ ^ 2 = ‖x * y‖ := by
-  have h_eq : ‖x‖ = ‖y‖ := by
-    by_contra h_ne
-    rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_ne, max_le_iff] at h_add
-    rw [norm_mul] at h_mul
-    exact h_mul.not_ge ((mul_le_of_le_one_left (norm_nonneg y) h_add.1).trans h_add.2)
-  simp [h_eq, sq]
-
 /-- Suppose the sums `s c + s' c + s₀ c` and products `s c * s' (next c)` have norm at most one
 and `s (next c) * s₀ (next c) = -s c` for every `c` in a finite type. Then every `s c` has norm
 at most one. Otherwise the successor of a point of least norm above one would have smaller norm
@@ -534,7 +524,7 @@ lemma norm_le_one_of_finite_descent {ι : Type*} [Finite ι] (next : ι → ι) 
     have h_add : ‖s (next c) + s₀ (next c)‖ ≤ 1 := by
       simpa [add_right_comm _ (s' _)] using norm_sub_le_one (h_sum (next c)) hs'
     have h_mul : 1 < ‖s (next c) * s₀ (next c)‖ := by rwa [h_step, norm_neg]
-    rw [norm_sq_eq_of_norm_add_le_one h_add h_mul, h_step, norm_neg]
+    rw [IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one h_add h_mul, h_step, norm_neg]
   by_contra! hc
   obtain ⟨i, hi, hmin⟩ := Set.exists_min_image {j | 1 < ‖s j‖} (fun j ↦ ‖s j‖)
     (Set.toFinite _) ⟨c, hc⟩
