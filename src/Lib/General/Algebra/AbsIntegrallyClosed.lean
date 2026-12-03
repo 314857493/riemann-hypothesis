@@ -88,7 +88,7 @@ lemma exists_root_of_coeffs_subset_range [hA : IsAbsIntegrallyClosed A] {f : A �
     (h_coeffs : (P.coeffs : Set B) ⊆ Set.range f) (hP : P.Monic) (h_deg : 0 < P.natDegree) :
     ∃ x : B, P.IsRoot x := by
   -- `P` is the image of a monic `Q` of the same degree, and `f` maps a root of `Q` to one of `P`.
-  obtain ⟨Q, rfl, hQ_deg, hQ⟩ :=
+  obtain ⟨Q, rfl, _, hQ⟩ :=
     lifts_and_natDegree_eq_and_monic ((lifts_iff_coeffs_subset_range P).2 h_coeffs) hP
   obtain ⟨x, hx⟩ := hA.exists_root Q hQ (by lia)
   exact ⟨f x, hx.map f⟩

@@ -6,6 +6,7 @@ import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
 public import Lib.CM.Sigma.Basic
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 import Lib.General.Groups.CongruenceSubgroups
@@ -918,7 +919,8 @@ variable [CharZero K]
 lemma derivative_taylorVia_translatedX :
     d⁄dX (taylorVia ι C.translatedX) =
       2 * taylorVia ι C.translatedY + PowerSeries.C (ι C.a₁) * taylorVia ι C.translatedX := by
-  simp (disch := fun_prop) [funext C.deriv_translatedX, taylorVia, derivative_taylorVia, map_ofNat]
+  rw [derivative_taylorVia, funext C.deriv_translatedX]
+  simp (disch := fun_prop) [taylorVia, map_ofNat]
 
 /-- The Taylor series at `0` of `x = C.translatedX` and `y = C.translatedY`, moved to `K` along
 `ι`, satisfy `y' = 1 + 3 x² - a₁ y`. -/

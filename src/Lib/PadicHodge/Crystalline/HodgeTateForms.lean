@@ -162,16 +162,26 @@ lemma hodgeTateMaps.mem_span_same_weight {k : ι → ℤ} {f : ι → T →ₛ�
     simp [tate_eq_zero_of_cyclotomicGp_twist (neg_add_eq_zero.not.mpr hu)
       (by simpa using h_coeff i)]
 
+/-- If a family of Hodge–Tate forms spans every form of weight `u` over `ℂ_[p]`, then its
+members of weight `u` span the weight space over `PadicAlgCl p`. -/
+lemma hodgeTateMaps.eq_span_same_weight {k : ι → ℤ} {f : ι → T →ₛₗ[toRingHom γ] ℂ_[p]}
+    (hf : ∀ i, f i ∈ hodgeTateMaps ρ γ (k i)) {u : ℤ}
+    (hs : ∀ φ ∈ hodgeTateMaps ρ γ u, φ ∈ span ℂ_[p] (Set.range f)) :
+    hodgeTateMaps ρ γ u = span (PadicAlgCl p) (f '' {i | k i = u}) := by
+  refine le_antisymm (fun φ hφ ↦ mem_span_same_weight hf hφ (hs φ hφ)) (span_le.mpr ?_)
+  rintro _ ⟨i, hi, rfl⟩
+  exact hi ▸ hf i
+
 /-- If `toGp` has open image (as the instance `OverGp Γ p` gives) and T is finite over R, the
 ℚ̄_p-space `New.Period.hodgeTateMaps` for γ and u is finite-dimensional, for every integer u. -/
 instance finite_hodgeTateMaps (u : ℤ) : Module.Finite (PadicAlgCl p) (hodgeTateMaps ρ γ u) := by
   -- Finitely many `f i` in the space have the same span over `ℂ_[p]` as the space itself; by
-  -- `hodgeTateMaps.mem_span_same_weight` they span it over `PadicAlgCl p`.
+  -- the same-weight span formula they span it over `PadicAlgCl p`.
   obtain ⟨f, hf, h_span, -⟩ := exists_fun_fin_finrank_span_eq ℂ_[p]
     (hodgeTateMaps ρ γ u : Set (T →ₛₗ[toRingHom γ] ℂ_[p]))
-  have h_le : hodgeTateMaps ρ γ u ≤ span (PadicAlgCl p) (f '' {i | u = u}) := fun φ hφ ↦
-    hodgeTateMaps.mem_span_same_weight hf hφ (h_span.ge (subset_span hφ))
-  exact .of_fg ((fg_span (toFinite _)).of_le h_le)
+  rw [hodgeTateMaps.eq_span_same_weight (k := fun _ ↦ u) hf
+    (fun φ hφ ↦ h_span.ge (subset_span hφ))]
+  exact .of_fg (fg_span (toFinite _))
 
 /-- Let `toGp` have open image (as the instance `OverGp Γ p` gives) and T be finite over R. If
 a ℂ_p-basis b of the γ-semilinear maps has each `b i` in `New.Period.hodgeTateMaps` for `u i`, then
@@ -181,11 +191,8 @@ lemma hasJumps_of_basis [Fintype ι] {u : ι → ℤ} {b : Basis ι ℂ_[p] (T �
     HasJumps ρ γ (univ.val.map u) := by
   intro v
   -- The space of weight `v` is spanned over `PadicAlgCl p` by the basis vectors with `u i = v`.
-  have h_span : hodgeTateMaps ρ γ v = span (PadicAlgCl p) (b '' {i : ι | u i = v}) := by
-    refine le_antisymm (fun φ hφ ↦ hodgeTateMaps.mem_span_same_weight hb_mem hφ (b.mem_span φ))
-      (span_le.mpr ?_)
-    rintro _ ⟨i, rfl, rfl⟩
-    exact hb_mem i
+  have h_span : hodgeTateMaps ρ γ v = span (PadicAlgCl p) (b '' {i : ι | u i = v}) :=
+    hodgeTateMaps.eq_span_same_weight hb_mem fun φ _ ↦ b.mem_span φ
   -- These vectors are independent, so the dimension is their number.
   have h_indep : LinearIndependent (PadicAlgCl p) fun i : {i : ι | u i = v} ↦ b i :=
     (b.linearIndependent.restrict_scalars' _).comp _ Subtype.val_injective

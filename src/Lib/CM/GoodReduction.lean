@@ -138,26 +138,6 @@ lemma QuadField.not_lattice_le_comap_half (L : PeriodPair) {a : ℂ} (ha : a.re 
   norm_cast at h_parity
   lia
 
-/-- If `L' = c L` for lattices `L`, `L'`, then `℘_{L'}(c z) = c⁻² ℘_L(z)`. -/
-lemma weierstrassP_mul_eq_of_mul_mem_iff {L L' : PeriodPair} {c : ℂ}
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x ∈ L.lattice) (z : ℂ) :
-    ℘[L'] (c * z) = ℘[L] z * (c ^ 2)⁻¹ := by
-  have hc : c ≠ 0 := by
-    intro hc
-    exact L.ω₁_div_two_notMem_lattice ((hL' _).1 (by simp [hc]))
-  let e : L.lattice ≃ L'.lattice := (Equiv.mulLeft₀ c hc).subtypeEquiv fun x ↦ (hL' x).symm
-  have he (l : L.lattice) : (e l : ℂ) = c * l := rfl
-  rw [weierstrassP, weierstrassP, ← e.tsum_eq, ← tsum_mul_right]
-  exact tsum_congr fun l ↦ by simp [he, ← mul_sub, mul_pow, field]
-
-/-- If `L' = c L` for lattices `L`, `L'` and `c ≠ 0`, then `g₂(L') = c⁻⁴ g₂(L)`. -/
-lemma g₂_eq_of_mul_mem_iff {L L' : PeriodPair} {c : ℂ} (hc : c ≠ 0)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x ∈ L.lattice) : L'.g₂ = L.g₂ * (c ^ 4)⁻¹ := by
-  let e : L.lattice ≃ L'.lattice := (Equiv.mulLeft₀ c hc).subtypeEquiv fun x ↦ (hL' x).symm
-  have he (l : L.lattice) : (e l : ℂ) = c * l := rfl
-  rw [g₂, g₂, PeriodPair.G, PeriodPair.G, ← e.tsum_eq, mul_assoc, ← tsum_mul_right]
-  simp [he, mul_pow, mul_comm]
-
 /-- Every lattice `L` has a point `l` such that neither `ω l / 2` nor `ω̄ l / 2` lies in `L`, where
 `ω = (1 + √-d) / 2` is `quadGen d`. -/
 lemma exists_mem_lattice_quadGen_mul_half_notMem (L : PeriodPair) :
@@ -191,7 +171,7 @@ lemma QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal [PrimeSevenModEigh
     · simp [mem_scaledIdeal]
   have h_smul (c : ℂˣ) (y : 𝓞 (QuadField d)) (z : ℂ) (hz : z ∈ (L c).lattice) :
       y • z ∈ (L c).lattice := (mem_iff c _).2 (smul_mem _ y ((mem_iff c z).1 hz))
-  obtain ⟨l, hl, h_om, h_conj⟩ := exists_mem_lattice_quadGen_mul_half_notMem (d := d) (L 1)
+  obtain ⟨l, _, h_om, h_conj⟩ := exists_mem_lattice_quadGen_mul_half_notMem (d := d) (L 1)
   -- `ω` is the image of the integer `betaK d`, so with `t` also `ω t` would be in the lattice.
   have ht : l / 2 ∉ (L 1).lattice := fun h ↦ h_om (h_smul 1 (betaK d) _ h)
   -- `℘''(t) / 2 = 3 ℘(t)² - g₂ / 4 ≠ 0`, as `℘(t)` is a simple root of the cubic `4x³ - g₂x - g₃`.
@@ -210,7 +190,7 @@ lemma QuadField.exists_cmLattice_latticeModule_eq_scaledIdeal [PrimeSevenModEigh
   have h_mem (z : ℂ) : c * z ∈ (L c).lattice ↔ z ∈ (L 1).lattice := by
     simp [mem_iff, mem_scaledIdeal]
   have h_g₂_eq : (L c).g₂ = 12 * ℘[L c] (c * (l / 2)) ^ 2 - 4 := by
-    rw [g₂_eq_of_mul_mem_iff c.ne_zero h_mem, weierstrassP_mul_eq_of_mul_mem_iff h_mem]
+    rw [show L c = c • L 1 by ext <;> simp [L], g₂_smul, weierstrassP_smul]
     grind [c.ne_zero]
   let C : CMLattice d :=
     { periodPair := L c
@@ -247,7 +227,7 @@ lemma CMLattice.exists_latticeModule_eq_scaledIdeal (C : CMLattice d) :
       latticeModule C = scaledIdeal d x := by
   -- Write `ω ω₂ = m ω₁ + n ω₂`. Then `ω₂ = ω₁ * (m / (ω - n))`, so the lattice is `ω₁` times the
   -- fractional ideal spanned by `1` and `m / (ω - n)`.
-  obtain ⟨m, n, hmn⟩ : ∃ m n : ℤ, m * C.ω₁ + n * C.ω₂ = quadGen d * C.ω₂ :=
+  obtain ⟨m, n, _⟩ : ∃ m n : ℤ, m * C.ω₁ + n * C.ω₂ = quadGen d * C.ω₂ :=
     mem_lattice.1 (C.mul_mem_of_quadInt quadGen_mem_quadInt C.ω₂_mem_lattice)
   have hn : quadGen d ≠ n := by simp [quadGen, Complex.ext_iff, NeZero.ne]
   have hω₂ : C.ω₁ * (m / (quadGen d - n)) = C.ω₂ := by grind
@@ -346,7 +326,7 @@ lemma weierstrassP_congr (h_sub : u₁ - u₂ ∈ L.lattice) : ℘[L] u₁ = ℘
 lemma scaledDisc_congr (hu₁ : u₁ ∉ L.lattice) (h_sub : u₁ - u₂ ∈ L.lattice) :
     L.scaledDisc u₁ = L.scaledDisc u₂ := by
   have hu₂ : u₂ ∉ L.lattice := fun h ↦ hu₁ (by simpa using add_mem h_sub h)
-  simp [scaledDisc, deriv_derivWeierstrassP, hu₁, hu₂, weierstrassP_congr h_sub]
+  simp [scaledDisc, hu₁, hu₂, weierstrassP_congr h_sub]
 
 lemma IsOrderTwo.weierstrassP_cubic_eq_zero (hu : L.IsOrderTwo u) :
     4 * ℘[L] u ^ 3 - L.g₂ * ℘[L] u - L.g₃ = 0 := by
@@ -354,9 +334,17 @@ lemma IsOrderTwo.weierstrassP_cubic_eq_zero (hu : L.IsOrderTwo u) :
     (L.derivWeierstrassP_eq_zero_iff u).2 (by simpa [two_mul] using hu.add_self_mem),
     zero_pow two_ne_zero]
 
+namespace IsOrderTwo
+
+section Triple
+
+variable (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃)
+  (h_sum : u₁ + u₂ + u₃ ∈ L.lattice)
+
+include h₁ h₂ h₃ h_sum
+
 /-- If `u₁`, `u₂`, `u₃` are points of order two whose sum is a period, then `℘(u₁) ≠ ℘(u₂)`. -/
-lemma IsOrderTwo.weierstrassP_ne (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂)
-    (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) : ℘[L] u₁ ≠ ℘[L] u₂ := by
+lemma weierstrassP_ne : ℘[L] u₁ ≠ ℘[L] u₂ := by
   intro h_eq
   have h_add : u₁ + u₂ ∉ L.lattice := fun h ↦ h₃.notMem (by simpa using sub_mem h_sum h)
   have h_sub : u₁ - u₂ ∉ L.lattice := fun h ↦ h_add (by simpa using add_mem h h₂.add_self_mem)
@@ -367,8 +355,7 @@ lemma IsOrderTwo.weierstrassP_ne (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo
 /-- Let `u₁`, `u₂`, `u₃` be points of order two of `ℂ / L` whose sum is a period, with
 `eᵢ = ℘(uᵢ)`. The `eᵢ` are the three roots of the cubic `4 X³ - g₂ X - g₃`, so their sum is `0`
 and `℘''(u₁) = 2 (e₁ - e₂) (e₁ - e₃)`. -/
-lemma IsOrderTwo.sum_eq_zero_and_deriv_derivWeierstrassP_eq (h₁ : L.IsOrderTwo u₁)
-    (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) :
+lemma sum_eq_zero_and_deriv_derivWeierstrassP_eq :
     ℘[L] u₁ + ℘[L] u₂ + ℘[L] u₃ = 0 ∧
     deriv ℘'[L] u₁ = 2 * (℘[L] u₁ - ℘[L] u₂) * (℘[L] u₁ - ℘[L] u₃) := by
   have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
@@ -387,11 +374,10 @@ lemma IsOrderTwo.sum_eq_zero_and_deriv_derivWeierstrassP_eq (h₁ : L.IsOrderTwo
 /-- Let `u₁`, `u₂`, `u₃` be points of order two whose sum is a period, with `eᵢ = ℘(uᵢ)`. With
 `δ₁ = e₂ - e₃`, `δ₂ = e₃ - e₁`, `δ₃ = e₁ - e₂` we have `s(u₁) = -16 δ₁² / (δ₂ δ₃)`, where `s` is
 `scaledDisc`. -/
-lemma IsOrderTwo.scaledDisc_eq (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂)
-    (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) :
+lemma scaledDisc_eq :
     L.scaledDisc u₁ =
       -16 * (℘[L] u₂ - ℘[L] u₃) ^ 2 / ((℘[L] u₃ - ℘[L] u₁) * (℘[L] u₁ - ℘[L] u₂)) := by
-  obtain ⟨h_zero, h_deriv⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
+  obtain ⟨_, h_deriv⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
   have h₃₁ : ℘[L] u₃ ≠ ℘[L] u₁ := h₃.weierstrassP_ne h₁ h₂ (by rwa [add_rotate])
   have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
   rw [scaledDisc, h_deriv]
@@ -399,8 +385,7 @@ lemma IsOrderTwo.scaledDisc_eq (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u
 
 /-- For three points `uᵢ` of order two of `ℂ / L` whose sum is a period, the numbers `s(uᵢ)` (see
 `scaledDisc`) have the sum `-48` and the product `-2¹²`. -/
-lemma IsOrderTwo.scaledDisc_sum_prod (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂)
-    (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) :
+lemma scaledDisc_sum_prod :
     L.scaledDisc u₁ + L.scaledDisc u₂ + L.scaledDisc u₃ = -48 ∧
     L.scaledDisc u₁ * L.scaledDisc u₂ * L.scaledDisc u₃ = -2 ^ 12 := by
   have h_sum₂ : u₂ + u₃ + u₁ ∈ L.lattice := by rwa [add_rotate] at h_sum
@@ -411,6 +396,10 @@ lemma IsOrderTwo.scaledDisc_sum_prod (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrde
   rw [h₁.scaledDisc_eq h₂ h₃ h_sum, h₂.scaledDisc_eq h₃ h₁ h_sum₂, h₃.scaledDisc_eq h₁ h₂ h_sum₃]
   -- The sum is `-48` as the differences `δᵢ` of the `℘(uⱼ)` satisfy `δ₁³ + δ₂³ + δ₃³ = 3 δ₁ δ₂ δ₃`.
   exact ⟨by field, by field⟩
+
+end Triple
+
+end IsOrderTwo
 
 /-- If `c⁻¹ L'` is the union of the cosets `L - u` and `L`, with `u ∉ L`, then the sum
 `L'.sumInvPow (c y) 4` of `(l - c y)⁻⁴` over `l ∈ L'` is `c⁻⁴` times the total of the sums of
@@ -621,7 +610,7 @@ lemma mul_mem_iff_of_halfIdeal (hb : b = quadGen d ∨ b = conj (quadGen d)) {e 
     simpa [scaledIdeal, halfIdeal, map_span, one_eq_span, Submodule.sup_mul, mul_assoc,
       mem_span_singleton_mul, he, -map_div₀] using! h_mem
   constructor
-  · rintro ⟨l, hl, m, hm, rfl⟩
+  · rintro ⟨l, hl, m, _, rfl⟩
     -- Modulo `Λ`, multiplication by `b` sends the point `m / 2` to `0` or to `b t`.
     obtain h | h := C.mul_mem_or_mul_sub_t_mem hb (m / 2) (by rwa [add_halves])
     · exact .inr (by simpa [div_mul_eq_mul_div, mul_div_assoc] using add_mem hl h)

@@ -85,17 +85,22 @@ private lemma New.GaloisRep.exists_forall_mk_eq_mk_mul_conjAtSplit {E : Type} [F
   rw [h_elt]
   exact mul_mem (inv_mem h_loc) h_mem
 
+namespace New.GaloisRep
+
+section FrameExtension
+
+variable {E : Type} [Field E] [CMBase E] {n W : Type} [Fintype n] [DecidableEq n] [Nonempty n]
+  [AddCommGroup W] [Module ℂ W] (ξ : Representation ℂ (GL n E) W) {f : Gf E n → W} {𝔑 : 𝓞 E}
+  (h_rat : ∀ y ∈ U (1 : Matrix n n E), ∃ c : Gf E n,
+    (∀ u : Gf E n, f (c * u) = ξ y (f u)) ∧ invTransposeGL c.val = toFinGL y)
+  (h_level : ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ rightStabilizer f)
+include h_rat h_level
+
 /-- Let rational unitary matrices act on the function `f` on `Gf E n` through `ξ` (`h_rat`), and
 let `f` be invariant at level `𝔑` (`h_level`). If the cosets modulo `levelGU n 𝔑` of
 `toFinGL z * invTransposeGL t` and of `toFinGL z' * invTransposeGL u` agree, then
 `ξ z (f t) = ξ z' (f u)`. -/
-private lemma New.GaloisRep.apply_eq_apply_of_mk_eq_mk {E : Type} [Field E] [CMBase E] {n W : Type}
-    [Fintype n] [DecidableEq n] [Nonempty n] [AddCommGroup W] [Module ℂ W]
-    (ξ : Representation ℂ (GL n E) W) {f : Gf E n → W} {𝔑 : 𝓞 E}
-    (h_rat : ∀ y ∈ U (1 : Matrix n n E), ∃ c : Gf E n,
-      (∀ u : Gf E n, f (c * u) = ξ y (f u)) ∧ invTransposeGL c.val = toFinGL y)
-    (h_level : ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ rightStabilizer f)
-    {z z' : GL n E} {t u : Gf E n}
+private lemma apply_eq_apply_of_mk_eq_mk {z z' : GL n E} {t u : Gf E n}
     (h_eq : (⟦toFinGL z * invTransposeGL t.val⟧ : GL n (𝔸f E) ⧸ levelGU n 𝔑) =
       ⟦toFinGL z' * invTransposeGL u.val⟧) :
     ξ z (f t) = ξ z' (f u) := by
@@ -125,12 +130,7 @@ and vanishes off the definite frames (`IsSignedFrame x 1`: frames of totally pos
 rational forms). At each split place `w` with `𝔑 ∉ star w` and each `x`,
 `φ (y * x * conjAtSplit w g)` is `ξ y` of one linear map `L` applied to the translate of `f` by
 `ofSplitPlace w g`. -/
-lemma New.GaloisRep.exists_frame_extension {E : Type} [Field E] [CMBase E] {n W : Type} [Fintype n]
-    [DecidableEq n] [Nonempty n] [AddCommGroup W] [Module ℂ W] (ξ : Representation ℂ (GL n E) W)
-    {f : Gf E n → W} {𝔑 : 𝓞 E}
-    (h_rat : ∀ y ∈ U (1 : Matrix n n E), ∃ c : Gf E n,
-      (∀ u : Gf E n, f (c * u) = ξ y (f u)) ∧ invTransposeGL c.val = toFinGL y)
-    (h_level : ∀ u : Gf E n, invTransposeGL u.val ∈ levelGU n 𝔑 → u ∈ rightStabilizer f) :
+lemma exists_frame_extension :
     ∃ φ : GL n (𝔸f E) → W,
       (∀ g : Gf E n, φ (invTransposeGL g.val) = f g) ∧
       (∀ x : GL n (𝔸f E), ∀ k ∈ levelGU n 𝔑, φ (x * k) = φ x) ∧
@@ -179,6 +179,10 @@ lemma New.GaloisRep.exists_frame_extension {E : Type} [Field E] [CMBase E] {n W 
         obtain ⟨c, hc⟩ := h_move hp hw
         exact hx ⟨_, (hc y⁻¹ g⁻¹).trans (by simp [mul_assoc])⟩
       simp [hφ_zero h_none]
+
+end FrameExtension
+
+end New.GaloisRep
 
 /-- Let `f ≠ 0` on `Gf E n` take values in a finite-dimensional `W`, let rational unitary matrices
 act on `f` through `ξ`, let `f` be invariant at the neat level `𝔑`, and let some split place `w₀`

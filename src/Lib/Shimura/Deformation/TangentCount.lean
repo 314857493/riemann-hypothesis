@@ -211,8 +211,22 @@ structure IsLocalParameter (L : k →+ (specOver k (DualNumber k) ⟶ x.groupSch
   pow_eq_zero : τ ^ N = 0
   /-- `τ` divides every element of `B` that `s` sends to a multiple of `ε`. -/
   dvd_of_fst_eq_zero : ∀ b : B, (s b).fst = 0 → τ ∣ b
-  /-- Every tangent vector `L a` is the image under `s` of a point over `B`. -/
-  exists_lift : ∀ a : k, ∃ y : placeTorsion x B, (placeTorsionMap s y).val = L a
+
+/-- Scaling the parameter lifts every tangent vector `L a` to a point over `B`. -/
+lemma IsLocalParameter.exists_lift
+    {L : k →+ (specOver k (DualNumber k) ⟶ x.groupScheme)} {N : ℕ} {B : Type}
+    [CommRing B] [Algebra k B] {u : placeTorsion x B} {s : B →ₐ[k] TrivSqZeroExt k k} {τ : B}
+    (self : IsLocalParameter L N u s τ) (a : k) :
+    ∃ y : placeTorsion x B, (placeTorsionMap s y).val = L a := by
+  obtain ⟨h_top, h_scale⟩ := adjoin_eq_top_and_exists_algHom_eq_smul ((fstHom k k k).comp s)
+    self.pow_eq_zero self.dvd_of_fst_eq_zero
+  obtain ⟨σ, hσ⟩ := h_scale a
+  have h_gen : ∀ b ∈ ({τ} : Set B), s.comp σ b = (TrivSqZeroExt.map (a • .id)).comp s b := by
+    simp [TrivSqZeroExt.ext_iff, hσ, self.fst_eq_zero]
+  have h_eq : s.comp σ = (TrivSqZeroExt.map (a • .id)).comp s :=
+    AlgHom.ext_of_adjoin_eq_top h_top h_gen
+  refine ⟨placeTorsionMap σ u, ?_⟩
+  rw [← placeTorsionMap_comp, h_eq, placeTorsionMap_comp, self.val_map_eq]
 
 /-- Let `ker x.baseHom` contain `p ≠ 0`, and let `L` be a line of tangent vectors of `x.groupScheme`
 at `0` (`L 1 ≠ 0`, each `L m` reduces to `0`) on which `𝓞 E` acts through `x.baseHom`, scaled by
@@ -260,23 +274,13 @@ lemma exists_isLocalParameter {p : NumberField.RingOfIntegers E} (hp : x.baseHom
       simp [hz, hτ_zero]
     have h_eq : mkₐ k (.span {τ}) = .comp (ofId k (B ⧸ Ideal.span {τ})) z := h_inj h_pts
     simpa [z, hb, eq_zero_iff_dvd] using AlgHom.congr_fun h_eq b
-  obtain ⟨h_top, h_scale⟩ := adjoin_eq_top_and_exists_algHom_eq_smul z hN h_dvd
   have hτ_snd : (s τ).snd ≠ 0 := fun h_snd ↦
     -- otherwise `s τ = 0`, so `s` kills `u` and `L 1 = 0`
     hL_ne (by simp [← hs, hτ_zero _ s (ext hτ_fst h_snd)])
-  -- Scaling `τ` lifts every tangent vector `L a` to a point over `B`.
-  have h_lift (a : k) : ∃ y : placeTorsion x B, (placeTorsionMap s y).val = L a := by
-    obtain ⟨σ, hσ⟩ := h_scale a
-    have h_gen : ∀ b ∈ ({τ} : Set B), s.comp σ b = (TrivSqZeroExt.map (a • .id)).comp s b := by
-      simp [TrivSqZeroExt.ext_iff, hσ, hτ_fst]
-    have h_eq : s.comp σ = (TrivSqZeroExt.map (a • .id)).comp s :=
-      AlgHom.ext_of_adjoin_eq_top h_top h_gen
-    refine ⟨placeTorsionMap σ u, ?_⟩
-    rw [← placeTorsionMap_comp, h_eq, placeTorsionMap_comp, hs_map]
   exact ⟨B, inferInstance, inferInstance, inferInstance, u, s, τ,
     { injective := fun h_eq ↦ h_inj h_eq, exists_map_eq := h_fac, val_eq := hs,
       val_map_eq := hs_map, fst_eq_zero := hτ_fst, snd_ne_zero := hτ_snd, pow_eq_zero := hN,
-      dvd_of_fst_eq_zero := h_dvd, exists_lift := h_lift }⟩
+      dvd_of_fst_eq_zero := h_dvd }⟩
 
 /-- For `u`, `s`, `τ` satisfying `IsLocalParameter` relative to a tangent line `L`, a function
 `f₀ : placeTorsion x B → B` natural under endomorphisms of `B` at `u` with `f₀ u = τ ^ i * g`, and

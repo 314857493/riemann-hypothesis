@@ -39,6 +39,8 @@ Notions from other files:
 
 noncomputable section
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Data
 
 section DivisibilityBound
@@ -418,6 +420,11 @@ lemma summable_isCollision (S : Finset D.Φ) (τ : D.Φ) :
   · rw [ite_eq_right h_collision]
     positivity
 
+section SmallNonsplit
+
+variable (hj : j < D.m) (hp : D.IsSmallNonsplit p)
+include hj hp
+
 /-- The comparison of the `e`-th terms behind `localPrimeSum_add_le_mul_tsum_partnerTerm_add`,
 after division by `v = piPrimeValuation P.d p`. Let `τ' = (-p ^ e) τ`, `w = D.weight` and
 `I_p = positivePartnerExponents P.d p`. On the left are the gains `(a / p ^ e - w τ')₊` (only for an
@@ -425,8 +432,7 @@ a-place `τ`) and `k (w τ / p ^ e - w τ')₊`, both for `e ∈ I_p`, and `a / 
 an a-place in `S`. On the right are `partnerTerm p j S τ e`, then for `e ∈ I_p` the term
 `(lowColumns j τ + a) / p ^ e` (with `a` only for an a-place in `S`), then `a / p ^ e` if `e` is a
 collision, and `2 x ^ 60` if `e < clog p ⌈x₁⌉₊`. -/
-lemma gain_term_le_partnerTerm_add (hj : j < D.m) (hp : D.IsSmallNonsplit p) (S : Finset D.Φ)
-    (τ : D.Φ) (e : ℕ) :
+lemma gain_term_le_partnerTerm_add (S : Finset D.Φ) (τ : D.Φ) (e : ℕ) :
     (if τ ∈ D.aPlaces then 1 else 0) * (if e ∈ positivePartnerExponents P.d p then
         ((D.a : ℝ) / p ^ e - D.weight (D.placeOfInt (-p ^ e) * τ))⁺ else 0) +
       D.k * (if e ∈ positivePartnerExponents P.d p then
@@ -471,8 +477,7 @@ times the number `lowColumns j τ` of columns of height below `n_{j+1}` other th
 if `τ` is an a-place in `S`. The three terms are the series of `partnerTerm p j S τ e`, the series
 of `a / p ^ e` over the `e ∈ I_p` such that `τ` and `(-p ^ e) τ` are a-places outside `S`
 (collisions), and `2 x ^ 60` for each of the `clog p ⌈x₁⌉₊` exponents `e` with `p ^ e < x₁`. -/
-lemma localPrimeSum_add_le_mul_tsum_partnerTerm_add (hj : j < D.m) (hp : D.IsSmallNonsplit p)
-    (S : Finset D.Φ) (τ : D.Φ) :
+lemma localPrimeSum_add_le_mul_tsum_partnerTerm_add (S : Finset D.Φ) (τ : D.Φ) :
     (if τ ∈ D.aPlaces then D.localPrimeSum p D.a τ else 0) +
         D.k * D.localPrimeSum p (D.weight τ) τ +
         piPrimeValuation P.d p * (if τ ∈ D.aPlaces ∩ S then D.a / D.x₁ else 0) ≤
@@ -528,8 +533,7 @@ and that `v` times the error term `clog p ⌈x₁⌉₊ * (2 x ^ 60)` is at most
 over the places, the local prime sums at `a` and `k` times those at the weights, plus `v a / x₁`
 for each a-place in `S`, are at most `v` times the sum of the `partnerTerm`s, plus `γ_p a` for each
 a-place in `S`, plus `collisionSum p S`, plus `2 f a / (p m)`. -/
-private lemma sum_localPrimeSum_add_le (hj : j < D.m) (hp : D.IsSmallNonsplit p)
-    (hv_le : piPrimeValuation P.d p ≤ 1)
+private lemma sum_localPrimeSum_add_le (hv_le : piPrimeValuation P.d p ≤ 1)
     (h_err : piPrimeValuation P.d p * (clog p ⌈D.x₁⌉₊ * (2 * D.x ^ 60)) ≤ D.a / p / D.m)
     (S : Finset D.Φ) :
     ∑ τ ∈ D.aPlaces, D.localPrimeSum p D.a τ + D.k * D.localPrimeSumTotal p +
@@ -568,7 +572,7 @@ of `a / p ^ e` over the pairs `(τ, e)` with `e ∈ I_p` and both `τ` and `(-p 
 `S`, plus `v(π_p) a / x₁` for each a-place in `S`, less `f a (log b)² / (m p)`. Here
 `v(π_p) = piPrimeValuation P.d p`, `a = x b` is the length of a long row, `log b = D.logB`, and `f`
 is the number of infinite places of `E`. -/
-lemma le_divisibilityBound (hj : j < D.m) (hp : D.IsSmallNonsplit p) (S : Finset D.Φ) :
+lemma le_divisibilityBound (S : Finset D.Φ) :
     D.gain p / D.m - D.collisionSum p S +
         piPrimeValuation P.d p * #(D.aPlaces ∩ S) * (D.a / D.x₁) -
         D.f * D.logB ^ 2 * (D.a / p) / D.m ≤
@@ -604,6 +608,8 @@ lemma le_divisibilityBound (hj : j < D.m) (hp : D.IsSmallNonsplit p) (S : Finset
         (D.n (j + 1)) :=
     sub_le_predictedDivisibility (p := p) hj S
   linarith [mul_le_mul_of_nonneg_left h_count (D.f.cast_nonneg (α := ℝ))]
+
+end SmallNonsplit
 
 end DivisibilityBound
 

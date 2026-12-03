@@ -506,14 +506,16 @@ structure IsPeak {X : Type} (F : X → ℂ) (x : X) : Prop where
 
 namespace IsPeak
 
-lemma norm_le {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x) (y : X) : ‖F y‖ ≤ 2 * ‖F x‖ := by
+variable {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x)
+include hx
+
+lemma norm_le (y : X) : ‖F y‖ ≤ 2 * ‖F x‖ := by
   linarith [le_ciSup hx.bddAbove y, hx.half_lt]
 
-lemma ne_zero {X : Type} {F : X → ℂ} {x : X} (hx : IsPeak F x) : F x ≠ 0 :=
+lemma ne_zero : F x ≠ 0 :=
   norm_pos_iff.1 (by linarith [le_ciSup hx.bddAbove x, hx.half_lt])
 
-lemma of_norm_le {X : Type} {F : X → ℂ} {x y : X} (hx : IsPeak F x) (hxy : ‖F x‖ ≤ ‖F y‖) :
-    IsPeak F y :=
+lemma of_norm_le {y : X} (hxy : ‖F x‖ ≤ ‖F y‖) : IsPeak F y :=
   ⟨hx.bddAbove, hx.half_lt.trans_le hxy⟩
 
 end IsPeak
@@ -529,10 +531,11 @@ lemma exists_isPeak {X : Type} {F : X → ℂ} {C : ℝ} (hF : ∀ x : X, ‖F x
     exists_lt_of_lt_ciSup (half_lt_self sup_pos)
   exact ⟨x, bdd, hx⟩
 
+variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
+
 /-- A nonzero member of `rapidOfLevel V a` (a rapidly decreasing form on the space `V` of level
 `a`) has a peak. -/
-lemma exists_isPeak_of_mem_rapidOfLevel {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {a : 𝓞 E} {F : G E s → ℂ}
+lemma exists_isPeak_of_mem_rapidOfLevel {V : Space E n s} {a : 𝓞 E} {F : G E s → ℂ}
     (hF : F ∈ rapidOfLevel V a) (hF₀ : F ≠ 0) : ∃ g : G E s, IsPeak F g := by
   obtain ⟨h_rapid, _⟩ := Submodule.mem_inf.1 hF
   obtain ⟨C, hC⟩ := h_rapid.2.bounded
@@ -552,8 +555,7 @@ lemma tendsto_prod_div_sqrt_atImInfty {ι : Type} [Fintype ι] [Nonempty ι] {η
 /-- Along the complexified one-parameter transvection `x ζ = 1 - a (ζ - i) y y^* J`, a
 weight-`u` holomorphic function `F` invariant under the real transvection `t = x (1 + i)` extends
 to a `1`-periodic holomorphic function `φ ∘ x` on the upper half plane. -/
-private lemma periodic_and_mdifferentiable_transvection {E n : Type} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {u : InfinitePlace E → n → ℤ}
+private lemma periodic_and_mdifferentiable_transvection {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {φ : (InfinitePlace E → Matrix n n ℂ) → ℂ}
     {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ} {t : GInf E s}
     (iso : ∀ w : InfinitePlace E, star (y w) ⬝ᵥ signMatrix s *ᵥ y w = 0)
@@ -606,8 +608,7 @@ transvection `1 - a y y^* J` along an isotropic vector `y`, with `a` purely imag
 The bound is that of Schwarz's lemma for the extension of `F` along the complexified transvections
 `1 - a (z - i) y y^* J`, `im z > 0`. As a function of `q = exp (2 π i z)` on the unit disc it is
 bounded by `C exp 2`, vanishes at `0` and takes the value `F 1` at `q = exp (-2 π)`. -/
-lemma norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
+lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E → n → ℤ}
     {F : GInf E s → ℂ} {A C : ℝ} {a : InfinitePlace E → ℂ} {y : InfinitePlace E → n → ℂ}
     {t : GInf E s} (ho : IsPosFirstOrder s o)
     (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
@@ -671,8 +672,7 @@ lemma norm_le_of_transvection_invariant {E n : Type} [Field E] [CMType E] [Finty
 /-- Let `m = 1 - p Y Y^* S`, with `Y` the adelic coordinates of a rational vector `y` and
 `S = stdForm E s` the diagonal form of signs, preserve `S`. Then the element `ofMatrix m hm` of the
 adelic unitary group is a rational point of the space `V` (a member of `V.Γ`). -/
-lemma ofMatrix_transvection_mem_Gamma {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) (y : n → E) (p : E)
+lemma ofMatrix_transvection_mem_Gamma (V : Space E n s) (y : n → E) (p : E)
     {m : Matrix n n (𝔸 E)} (hm : mᴴ * stdForm E s * m = stdForm E s)
     (m_eq : m = 1 - toAdele p • vecMulVec (V.vecAtPoint y) (star (V.vecAtPoint y)) * stdForm E s) :
     ofMatrix m hm ∈ V.Γ := by
@@ -689,9 +689,8 @@ lemma ofMatrix_transvection_mem_Gamma {E n : Type} [Field E] [CMType E] [Fintype
 /-- Let `m = 1 - p Y Y^* S`, with `S = stdForm E s`, preserve `S`. If the finite components of `Y`
 are integral (in `Ô E`), the finite part of `ofMatrix m hm` lies in the principal level `p`
 (integral and congruent to `1` modulo `p`). -/
-lemma ofMatrix_transvection_snd_mem_principalLevel {E n : Type} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {Y : n → 𝔸 E} {p : 𝓞 E} (hY : ∀ i : n, (Y i).2 ∈ Ô E)
-    {m : Matrix n n (𝔸 E)} (hm : mᴴ * stdForm E s * m = stdForm E s)
+lemma ofMatrix_transvection_snd_mem_principalLevel {Y : n → 𝔸 E} {p : 𝓞 E}
+    (hY : ∀ i : n, (Y i).2 ∈ Ô E) {m : Matrix n n (𝔸 E)} (hm : mᴴ * stdForm E s * m = stdForm E s)
     (m_eq : m = 1 - toAdele p.val • vecMulVec Y (star Y) * stdForm E s) :
     (ofMatrix m hm).2 ∈ principalLevel n p := by
   have h_int (i j : n) : (Y i).2 * star (Y j).2 ∈ Ô E := mul_mem (hY i) (star_mem_Ô (hY j))
@@ -712,8 +711,7 @@ lemma ofMatrix_transvection_snd_mem_principalLevel {E n : Type} [Field E] [CMTyp
 integral finite components, and let `star p = -p`. Then some `t` in `G E s` has rational conjugate
 `g * t * g⁻¹`, finite part of principal level `p`, and at each infinite place `w` the transvection
 `1 - Φ w p Y_w Y_w^* signMatrix s`. -/
-private lemma exists_transvection_of_isotropic {E n : Type} [Field E] [CMType E]
-    [Fintype n] [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {g : G E s} {y : n → E}
+private lemma exists_transvection_of_isotropic {V : Space E n s} {g : G E s} {y : n → E}
     {Y : n → 𝔸 E} {p : 𝓞 E} (hY : (V.move g).vecAtPoint y = Y) (hp : star p = -p)
     (hy : ∀ i : n, (Y i).2 ∈ Ô E) (iso : star Y ⬝ᵥ stdForm E s *ᵥ Y = 0) :
     ∃ t : G E s, g * t * g⁻¹ ∈ V.Γ ∧ t.2 ∈ principalLevel n p ∧

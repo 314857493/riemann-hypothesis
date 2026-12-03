@@ -165,6 +165,7 @@ lemma constantCoeff_taylorVia_translatedX : constantCoeff (taylorVia ιₚ C.tra
 lemma constantCoeff_negLogTheta : constantCoeff C.negLogTheta = 0 := by
   rw [negLogTheta, map_neg, constantCoeff_logOf C.constantCoeff_taylorVia_theta, neg_zero]
 
+/-- The Taylor expansion of `θ` is the formal exponential of `-C.negLogTheta`. -/
 lemma taylorVia_theta_eq_expSubst : taylorVia ιₚ C.θ = expSubst (-C.negLogTheta) := by
   rw [negLogTheta, neg_neg]
   exact (subst_exp_logOf C.constantCoeff_taylorVia_theta).symm
@@ -223,6 +224,17 @@ lemma derivative_derivative_negLogTheta : d⁄dX (d⁄dX C.negLogTheta) =
     simpa [coeff_derivative, translatedX, one_add_one_eq_two, mul_comm] using
       congrArg (coeff 0) h_eq
   rw [h_const, h_eq]
+
+/-- If `g = -log θ` and `x` is the Taylor series of `translatedX`, then
+`x_{k+1} = (k+3)(k+2) g_{k+3}`, since the constant in `g'' = g''(0) + x` drops out. -/
+lemma coeff_succ_taylorVia_translatedX (k : ℕ) :
+    coeff (k + 1) (taylorVia ιₚ C.translatedX) =
+      ((k + 3 : ℕ) : ℂ_[p]) * (k + 2 : ℕ) * coeff (k + 3) C.negLogTheta := by
+  have h := congrArg (coeff (k + 1)) C.derivative_derivative_negLogTheta
+  rw [map_add, coeff_succ_C, zero_add, coeff_derivative, coeff_derivative] at h
+  rw [← h]
+  push_cast
+  ring
 
 /-- The identity `exp (s g(z) - g(δ z)) = exp (s g(z)) θ(δ z)` for `g = -log θ`, where
 `exp f = expSubst f` is the exponential series evaluated at `f`. -/
@@ -422,6 +434,8 @@ substituted into a power series. -/
 lemma hasSubst_linearSeries (c : X → R) : PowerSeries.HasSubst (linearSeries c) :=
   .of_constantCoeff_zero (constantCoeff_linearSeries c)
 
+/-- The partial derivative of the linear series `linearSeries c` in the variable `x` is the
+constant `C (c x)`. -/
 lemma pderiv_linearSeries (c : X → R) (x : X) : pderiv x (linearSeries c) = C (c x) := by
   classical
   simp [linearSeries, pderiv_X, Pi.single_apply, smul_eq_C_mul]
@@ -522,6 +536,7 @@ lemma mem_multiSeriesRing_iff : H ∈ C.multiSeriesRing μ ↔ ∃ G : MvPowerSe
   simp only [multiSeriesRing, RingHom.mem_range, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
     RingHom.coe_coe, coe_substAlgHom, Function.comp_def]
 
+/-- Constant series `C c` with `‖c‖ ≤ 1` belong to `C.multiSeriesRing μ`. -/
 lemma C_mem_multiSeriesRing {c : ℂ_[p]} (hc : ‖c‖ ≤ 1) : MvPowerSeries.C c ∈ C.multiSeriesRing μ :=
   C.mem_multiSeriesRing_iff.2 ⟨MvPowerSeries.C ⟨c, hc⟩, by
     rw [map_C, subst_C, Subring.subtype_apply]⟩

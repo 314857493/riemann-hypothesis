@@ -123,13 +123,21 @@ lemma Exchange.lift_modDatum_apply (α β : AutChar E) {𝔪 : Modulus E}
       ∫ g : G E s, modKernel S T α β 𝔪 Ψ Φ g h * y g ∂S.quotMeasure :=
   rfl
 
+namespace Exchange.IsEdgeFamily
+
+section ModTransposedLift
+
+variable {α : I → ∀ (M : Type) [Fintype M], AutChar E}
+  {k : Bool → GInf E s → ℂ} {k' : Bool → GInf E s' → ℂ} {d : Bool}
+  {Φ : MvPolynomial (NumberField.InfinitePlace E × N' × N) ℂ} (h_edge : IsEdgeFamily α k k' d Φ)
+  (j : I) {𝔪 : Modulus E} (Ψ : Matrix N' N 𝔪.ResidueRing → ℂ)
+
+include h_edge
+
 /-- Let `Φ` make an edge (`IsEdgeFamily`) with types `k` on `S`, `k'` on `T` and flag `d`. The
 transposed lift to `S` of a form `x` on `T` of the conjugate type `k' !d` is the integral of `x`
 over the quotient of `T` against the theta kernel `modKernel`. -/
-lemma Exchange.IsEdgeFamily.modTransposedLift_apply {α : I → ∀ (M : Type) [Fintype M], AutChar E}
-    {k : Bool → GInf E s → ℂ} {k' : Bool → GInf E s' → ℂ} {d : Bool}
-    {Φ : MvPolynomial (NumberField.InfinitePlace E × N' × N) ℂ} (h_edge : IsEdgeFamily α k k' d Φ)
-    (j : I) {𝔪 : Modulus E} (Ψ : Matrix N' N 𝔪.ResidueRing → ℂ) (x : T.Form (k' !d)) (g : G E s) :
+lemma modTransposedLift_apply (x : T.Form (k' !d)) (g : G E s) :
     (modTransposedLift S T (α j) Φ Ψ (k' !d) (k !d) x).val g =
       ∫ h : G E s', modKernel S T (α j N) (α j N') 𝔪 Ψ Φ g h * x.val h ∂T.quotMeasure :=
   congrFun ((h_edge.isArrow_swap S T Ψ j).coe_formLift x) g
@@ -141,12 +149,7 @@ the real Weil representation. Fix `j`, a function `Ψ` on matrices modulo `𝔪`
 right translate (`formRep`) of `x` by `u⁻¹` is the integral of `x` over the automorphic quotient of
 `T` against the right translate by `u` of `modKernel`, the theta kernel with characters `α j N`,
 `α j N'` of the Schwartz function that is `Φ` at infinity, `Ψ` at `𝔪` and the vacuum elsewhere. -/
-lemma Exchange.IsEdgeFamily.modTransposedLift_formRep_inv_apply
-    {α : I → ∀ (M : Type) [Fintype M], AutChar E}
-    {k : Bool → GInf E s → ℂ} {k' : Bool → GInf E s' → ℂ} {d : Bool}
-    {Φ : MvPolynomial (NumberField.InfinitePlace E × N' × N) ℂ} (h_edge : IsEdgeFamily α k k' d Φ)
-    (j : I) {𝔪 : Modulus E} (Ψ : Matrix N' N 𝔪.ResidueRing → ℂ) (u : Gf E N') (x : T.Form (k' !d))
-    (g : G E s) :
+lemma modTransposedLift_formRep_inv_apply (u : Gf E N') (x : T.Form (k' !d)) (g : G E s) :
     (modTransposedLift S T (α j) Φ Ψ (k' !d) (k !d) (T.formRep (k' !d) u⁻¹ x)).val g =
       ∫ h : G E s', modKernel S T (α j N) (α j N') 𝔪 Ψ Φ g (h * (1, u)) * x.val h
         ∂T.quotMeasure := by
@@ -155,6 +158,10 @@ lemma Exchange.IsEdgeFamily.modTransposedLift_formRep_inv_apply
       funext fun h ↦ by simp [formRep_apply],
     ← ThetaKernel.lift_omega_left _ x.prop.toIsAutomorphic (1, u)]
   simp [Space.lift, modKernel, pairTheta, rep_apply_apply]
+
+end ModTransposedLift
+
+end Exchange.IsEdgeFamily
 
 /-- The pair of central elements `𝔪.flipScalar` of the unitary groups of `S` and `T` acts on a datum
 `φ`, in the Weil representation `pairWeil`, by the value of the character `pairChar`. -/

@@ -197,6 +197,7 @@ lemma norm_integrated_flip_le (R : H.Rep (Model H)) : ‖R.integrated.flip v‖ 
   · rw [one_mul]
   · exact zero_le_one
 
+/-- The Weil representation operator associated to the identity element is the identity. -/
 lemma weilOp_one : weilOp B 1 = 1 := by
   refine hom_ext fun y ↦ ?_
   simp [weilOp, he.apply_zero, MultiplierAction.Δ_one]
@@ -850,6 +851,7 @@ noncomputable def transport (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β
         ← h_pres.integral_comp φ.measurableEmbedding]
       exact integral_congr_ae (.of_forall fun _ ↦ RingHomIsometric.norm_map)
 
+/-- The transport of `v` along `φ` takes the value `σ (v (φ x))` at `x`. -/
 @[simp]
 lemma transport_apply (hβ : ∀ x y : W', σ (H.β (φ x) (φ y)) = H'.β x y)
     (hφ : ∀ x : W', e (φ x) = e' x) (v : Model H) (x : W') :

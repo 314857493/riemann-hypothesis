@@ -133,6 +133,7 @@ lemma mem_valRingCp {x : ℂ_[p]} : x ∈ valRingCp p ↔ ‖x‖ ≤ 1 := Iff.r
 @[simp]
 lemma valRingCp.algebraMap_apply (x : valRingCp p) : algebraMap (valRingCp p) ℂ_[p] x = x := rfl
 
+/-- Divisibility `x ∣ y` in `valRingCp p` is equivalent to the norm inequality `‖y‖ ≤ ‖x‖`. -/
 lemma valRingCp.dvd_iff_norm_le {x y : valRingCp p} : x ∣ y ↔ ‖(y : ℂ_[p])‖ ≤ ‖(x : ℂ_[p])‖ :=
   (Valuation.integer.integers (NormedField.valuation (K := ℂ_[p]))).dvd_iff_le
 
@@ -203,6 +204,7 @@ lemma isAdicComplete_over_base [Algebra S R] (h_complete : IsAdicComplete (span 
 /-- The operator `(x_j) ↦ (x_j - π x_{j+1})` on sequences in an `R`-module `N`. -/
 def shiftDiff (π : R) (x : ℕ → N) (j : ℕ) : N := x j - π • x (j + 1)
 
+/-- Applying the shift difference operator yields `u j - π • u (j + 1)`. -/
 lemma shiftDiff_apply (π : R) (u : ℕ → N) (j : ℕ) : shiftDiff N π u j = u j - π • u (j + 1) := rfl
 
 /-- Let R be a commutative ring with elements x and y. Write `shiftDiff R π` for the operator
@@ -321,6 +323,7 @@ abbrev actionOfHoms (h_one : f 1 = 1) (h_mul : ∀ a b : M, f (a * b) = f a * f 
   { MulSemiringAction.compHom B { toFun := f, map_one' := h_one, map_mul' := h_mul } with
     smul := fun m ↦ f m }
 
+/-- Each `m` fixes the image of a natural number: `m • (n : R) = n`. -/
 @[simp]
 lemma smul_natCast' (n : ℕ) : m • (n : R) = n := smul_algebraMap m n
 
@@ -400,6 +403,8 @@ lemma pow_dvd_iff {n : ℕ} {y : R} :
     (π : PrincipalCompletion R π) ^ n ∣ (y : PrincipalCompletion R π) ↔ π ^ n ∣ y := by
   simp [Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton]
 
+/-- An element `x` of the `π`-adic completion of `R` that is divisible by every power
+`π ^ n` is zero. -/
 lemma eq_zero_of_forall_pow_dvd (h_dvd : ∀ n : ℕ, (π : AdicCompletion (span {π}) R) ^ n ∣ x) :
     x = 0 :=
   ext_evalₐ fun n ↦ by simpa using (pow_dvd_iff_evalₐ_eq_zero x n).1 (h_dvd n)
@@ -445,16 +450,6 @@ open Quot Ideal Submodule Finsupp AdicCompletion SModEq Function Module
 variable {S F M : Type*} [CommRing S] [AddCommGroup F] [Module S F] [AddCommGroup M] [Module S M]
   {C : Type*} [AddCommGroup C] [Module S C] (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S] M)
 instance [IsPrecomplete I S] [Module.Finite S M] : IsPrecomplete I M := IsPrecomplete.of_finite I M
-
-/-- A module that embeds linearly in a product of copies of an `I`-adically separated module is
-`I`-adically separated. -/
-lemma isHausdorff_of_injective_pi [IsHausdorff I F] {ι : Type*} (f : M →ₗ[S] ι → F)
-    (hf : Function.Injective f) : IsHausdorff I M := by
-  -- If `x` and `y` agree in the completion of `M`, so do the coordinates of `f x` and `f y`.
-  refine of_injective_iff.mp fun x y hxy ↦ hf (funext fun i ↦ ?_)
-  have h_coord : of I F ((LinearMap.proj i ∘ₗ f) x) = of I F ((LinearMap.proj i ∘ₗ f) y) := by
-    rw [← map_of, ← map_of, hxy]
-  exact of_inj.mp h_coord
 
 /-- Let C be I-adically complete, β: F → M have I-adically dense image, and g: F → C satisfy
 g(f) ∈ I^n C whenever β(f) ∈ I^{2n} M. Then g = G ∘ β for some S-linear G: M → C. -/

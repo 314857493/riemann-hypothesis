@@ -341,6 +341,10 @@ private lemma exists_star_eq_scale {g β γ : Aˣ} (hg : g.val ∈ integers)
     simp only [α, Units.val_mul, Units.coe_star, map_mul, modulus_star, sq, mul_assoc]
   exact ⟨α, hα_mem, hα_star, h_dvd_left, h_dvd_right, h_dvd_g, h_modulus⟩
 
+section FloorMajorant
+
+variable {j : ℕ}
+
 /-- Let `F` be a large lattice datum with level unit `g = F.levelUnit`, let `Z` be a group between
 the congruence subgroup of level `g` and the group of integral points, let `j ≤ 𝔰.ϱ`, and let `p`,
 `q` be sequences of units of `A`. Suppose that the majorant `F.formMajorant` of their form of floor
@@ -350,7 +354,7 @@ in `integers` and fixed by the involution, with the following properties in the 
 (`Γ.IsHead`); so have `g⁻¹` if `j ≠ 0` and `1 / p i - 1 / q i` for `i < j`; and if `4 E ≤ K`, then
 `Γ.loss ^ E` is at most `(2 / modulus g) ^ K` times the weights `New.finHeadWeight K j` of `p` and
 `q`. -/
-theorem exists_gauge_of_formMajorant_ne_zero {j : ℕ} (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q : ℕ → Aˣ)
+theorem exists_gauge_of_formMajorant_ne_zero (hj : j ≤ 𝔰.ϱ) (K : ℕ) (p q : ℕ → Aˣ)
     (h_ne : ∃ x : T.G, F.formMajorant j p q Z.besselVector x ≠ 0) :
     ∃ (α : Aˣ) (hα_mem : α.val ∈ integers) (hα_star : star α.val = α.val),
       let Γ : Gauge F := h.gauge α hα_mem hα_star
@@ -402,7 +406,7 @@ subgroup K(g) = `F.congruenceSubgroup` and the group of integral points, and let
 sequences of units. A point `x` at which the majorant `F.formMajorant` of their form of floor `j`,
 for the Bessel vector of `Z`, does not vanish lies in `F.positions`, the set of products of a
 conjugate of an element of the Bessel unipotent group `besselU` and an element of K(g). -/
-theorem mem_positions_of_formMajorant_ne_zero {j : ℕ} {p q : ℕ → Aˣ}
+theorem mem_positions_of_formMajorant_ne_zero {p q : ℕ → Aˣ}
     (hx : F.formMajorant j p q Z.besselVector x ≠ 0) :
     x ∈ F.positions := by
   -- Some frames `σ * y` and `σ * y * x` pair; by
@@ -433,7 +437,7 @@ theorem mem_positions_of_formMajorant_ne_zero {j : ℕ} {p q : ℕ → Aˣ}
 /-- Let `d i`, `i < ϱ`, be units of `A` lying in `integers`, and let `σ ≤ 1` satisfy `σ ^ 2 ≤ |d i|`
 for `j ≤ i`. Then the `d i` with `j ≤ i` have a common multiple `C` in `integers`, a unit of `A`
 fixed by the involution, of modulus at least `σ ^ (4 n)`. -/
-theorem exists_star_eq_common_multiple {j : ℕ} {d : Fin 𝔰.ϱ → Aˣ}
+theorem exists_star_eq_common_multiple {d : Fin 𝔰.ϱ → Aˣ}
     (hd_int : ∀ i : Fin 𝔰.ϱ, (d i).val ∈ P.integers) {σ : ℝ≥0∞} (hσ_le : σ ≤ 1)
     (hd_modulus : ∀ i : Fin 𝔰.ϱ, j ≤ i → σ ^ 2 ≤ P.modulus (d i)) :
     ∃ C : Aˣ, C.val ∈ P.integers ∧ star C.val = C.val ∧
@@ -457,6 +461,8 @@ theorem exists_star_eq_common_multiple {j : ℕ} {d : Fin 𝔰.ϱ → Aˣ}
     _ ≤ ∏ i : Fin 𝔰.ϱ with j ≤ i.val, P.modulus (d i) ^ 2 :=
       prod_le_prod fun i hi ↦ pow_le_pow_left' (hd_modulus i (by simpa using hi)) 2
     _ = P.modulus C := by simp [C, sq]
+
+end FloorMajorant
 
 /-- The moduli of units `c`, `C` can not satisfy all of `σ ^ (4 n) ≤ modulus C`,
 `modulus (c⁻¹ C ^ (99 n)) ≤ L ^ (10 n · 99 n)` and `modulus c * L ^ (10 n · 99 n) ≤ σ ^ (400 n²)`

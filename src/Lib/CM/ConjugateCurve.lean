@@ -269,14 +269,14 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     simp [monomialSection, hθ, hσ, hG, pow_add, mul_pow, pow_mul', field]
   | zero => exact ⟨by fun_prop, 0, by simp, by simp [Pi.zero_def]⟩
   | add f₁ f₂ _ _ ih₁ ih₂ =>
-    obtain ⟨hf₁_diff, g₁, hg₁, hg₁_ser, hg₁_val⟩ := ih₁
-    obtain ⟨hf₂_diff, g₂, hg₂, hg₂_ser, hg₂_val⟩ := ih₂
+    obtain ⟨_, g₁, hg₁, hg₁_ser, hg₁_val⟩ := ih₁
+    obtain ⟨_, g₂, hg₂, hg₂_ser, hg₂_val⟩ := ih₂
     have hg₁_diff : Differentiable ℂ g₁ := hg₁.1
     have hg₂_diff : Differentiable ℂ g₂ := hg₂.1
     refine ⟨by fun_prop, g₁ + g₂, add_mem hg₁ hg₂, ?_, by simp [mul_add, hg₁_val, hg₂_val]⟩
     simp (disch := fun_prop) [Pi.add_def, taylorVia, mul_add, hg₁_ser, hg₂_ser]
   | smul c f _ ih =>
-    obtain ⟨hf_diff, g, hg, hg_ser, hg_val⟩ := ih
+    obtain ⟨_, g, hg, hg_ser, hg_val⟩ := ih
     have hg_diff : Differentiable ℂ g := hg.1
     refine ⟨by fun_prop, σ c • g, smul_mem _ _ hg, ?_, by simp [mul_left_comm, hg_val]⟩
     simp (disch := fun_prop) [Pi.smul_def, taylorVia, mul_left_comm, hg_ser]

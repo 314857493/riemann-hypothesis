@@ -34,7 +34,8 @@ Notions from other files:
   odd numbers if `p` is inert, all numbers if `p = d`); `I_p` consists of its positive elements.
 * `D.weight τ`, `P.partner D.towerExp p e τ`: the weight `κ(τ)` and the partner `-p ^ e * τ` of a
   place `τ`.
-* `l₀ = New.l₀ D.towerExp`: the range of exponents in which the `b`-places are sparse.
+* `l₀ = TauCeti.OneSidedBound.l₀ D.towerExp`: the range of exponents in which the `b`-places are
+  sparse.
 * `D.localPrimeSumTotal p`, `D.lossProduct l_τ`: the predicted valuation
   `S_p = ∑ D.localPrimeSum p κ(τ) τ`, and the product `B_τ` of the `n♯ = D.lossFactorCount` integers
   after `(l_τ - n♯)₊`.
@@ -48,6 +49,8 @@ Notions from other files:
 
 A prime that does not split in `K` does not divide `q₁ M`, where `q₁ = D.q₁`.
 -/
+
+open TauCeti.OneSidedBound (l₀)
 
 section SharpnessFrame
 
@@ -69,26 +72,26 @@ noncomputable def Parameters.resolutionForms (P : Parameters) (s : ℕ) (w : J �
 
 namespace Data
 
-variable {P : Parameters}
+variable {P : Parameters} (D : Data P)
 
 /-- The vectors `u = w / π̄_M` of `E¹`, where the integer `π̄_M = D.piMBar` of `K` has norm
 `M = D.M`. -/
-noncomputable def resolutionVectors (D : Data P) (w : J → D.E) (i : J) (_ : Unit) : D.E :=
+noncomputable def resolutionVectors (w : J → D.E) (i : J) (_ : Unit) : D.E :=
   w i / algebraMap P.K (P.E D.towerExp) D.piMBar
 
 /-- The scale `𝔰 = periodFactor * π_M` of the Taylor series, read in `ℂ_p`, where `π_M` is the
 conjugate of `D.piMBar`. -/
-noncomputable def taylorScale (D : Data P) : ℂ_[p] :=
+noncomputable def taylorScale : ℂ_[p] :=
   ιₚ (P.periodFactor D.towerExp * conj (D.piMBar : ℂ))
 
-lemma piMBar_mul_conj (D : Data P) : D.piMBar * conj (D.piMBar : ℂ) = D.M := by
+lemma piMBar_mul_conj : D.piMBar * conj (D.piMBar : ℂ) = D.M := by
   simpa [M] using congrArg (fun z : 𝓞 P.K ↦ (z : ℂ)) D.piMBar_mul_star
 
-lemma coe_piMBar_ne_zero (D : Data P) : (D.piMBar : ℂ) ≠ 0 :=
+lemma coe_piMBar_ne_zero : (D.piMBar : ℂ) ≠ 0 :=
   left_ne_zero_of_mul (D.piMBar_mul_conj.trans_ne (cast_ne_zero.2 (NeZero.ne D.M)))
 
 omit [Fintype J] in
-lemma phi_resolutionVectors (D : Data P) {w : J → D.E} (τ : D.Φ) (i : J) :
+lemma phi_resolutionVectors {w : J → D.E} (τ : D.Φ) (i : J) :
     New.Φ τ (D.resolutionVectors w i ()) = New.Φ τ (w i) / D.piMBar := by
   rw [resolutionVectors, map_div₀, P.phi_algebraMap]
 
@@ -99,7 +102,7 @@ the lattice `𝔞₀` of `E`, and `∑ c_i σ(w_i) conj (τ(w_i)) = M δ_(σ τ)
 the vectors `u_i = w_i / π̄_M`, where the integer `π̄_M = D.piMBar` of `K` has norm `M`, are a
 resolution of the identity: `z = ∑ c_i (u_i† z) u_i` for all complex vectors `z` indexed by the
 places, where `u_i† z = ∑ conj (τ u_i) z_τ` is a sum over the places `τ`. -/
-lemma isResolution_resolutionVectors (D : Data P) {w : J → D.E} {c : J → ℕ}
+lemma isResolution_resolutionVectors {w : J → D.E} {c : J → ℕ}
     (hw : IsTightFrame w c D.M) : IsResolution (D.resolutionVectors w) c := by
   rintro ⟨σ, ⟨⟩⟩ ⟨τ, ⟨⟩⟩
   have h_gram : ∑ i : J, c i * (New.Φ σ (w i) * conj (New.Φ τ (w i))) =
@@ -114,7 +117,7 @@ lemma isResolution_resolutionVectors (D : Data P) {w : J → D.E} {c : J → ℕ
 omit [Fintype J] in
 /-- The forms of `w` are the scale `𝔰 = D.taylorScale` times the forms `z ↦ u† z` of the vectors
 `u_i = w_i / π̄_M`. -/
-lemma resolutionForms_eq_smul (D : Data P) {w : J → D.E} :
+lemma resolutionForms_eq_smul {w : J → D.E} :
     P.resolutionForms D.towerExp w = (D.taylorScale : ℂ_[p]) • daggerForms
       (D.resolutionVectors w) := by
   ext i ⟨τ, ⟨⟩⟩
@@ -126,7 +129,7 @@ lemma resolutionForms_eq_smul (D : Data P) {w : J → D.E} :
 /-- A prime `p` that does not split in `K` (`χ_K(p) ≠ 1`) does not divide `q₁ M`, where `q₁ = D.q₁`
 is the order of the root of unity that generates `E` over `K` and the level `M = D.M` is the
 product of the two primes `D.levelPrime i`. -/
-lemma not_dvd_q₁_mul_M (D : Data P) (h_nonsplit : chiK P.d p ≠ 1) : ¬p ∣ D.q₁ * D.M := by
+lemma not_dvd_q₁_mul_M (h_nonsplit : chiK P.d p ≠ 1) : ¬p ∣ D.q₁ * D.M := by
   have hp : p.Prime := Fact.out
   have h_level (i : Fin 2) : ¬p ∣ D.levelPrime i := fun h_dvd ↦ by
     obtain rfl : p = D.levelPrime i := (prime_dvd_prime_iff_eq hp (D.levelPrime_prime i)).1 h_dvd
@@ -141,7 +144,7 @@ with multiplicities `c`: the `w_i` lie in the lattice `𝔞₀` of `E`, and
 that does not split in `K` (`χ_K(p) ≠ 1`). Then `u_i = w_i / π̄_M`, where `π̄_M = D.piMBar` has norm
 `M`, is integral at every finite place `v` of `E` above `p`, that is, its `v`-adic absolute value is
 at most `1`. -/
-lemma isIntegralAbove_resolutionVectors (D : Data P) {w : J → D.E} {c : J → ℕ}
+lemma isIntegralAbove_resolutionVectors {w : J → D.E} {c : J → ℕ}
     (hw : IsTightFrame w c D.M) (h_nonsplit : chiK P.d p ≠ 1) (i : J) (x : Unit) :
     IsIntegralAbove p (D.resolutionVectors w i x) := by
   cases x
@@ -168,7 +171,7 @@ lemma isIntegralAbove_resolutionVectors (D : Data P) {w : J → D.E} {c : J → 
 two primes `D.levelPrime i`. For every prime `p` that does not divide `q₁ M` the scale
 `𝔰 = D.taylorScale` is a `p`-adic unit. The scale is the complex number `periodFactor * π_M`, read
 in `ℂ_p` by the homomorphism `ιₚ : ℂ → ℂ_p` of `PadicPlace p`. -/
-lemma norm_taylorScale_eq_one_of_not_dvd (D : Data P) (h_not_dvd : ¬p ∣ D.q₁ * D.M) :
+lemma norm_taylorScale_eq_one_of_not_dvd (h_not_dvd : ¬p ∣ D.q₁ * D.M) :
     ‖(D.taylorScale : ℂ_[p])‖ = 1 := by
   have hp : p.Prime := Fact.out
   obtain ⟨hN₁, hM⟩ : ¬p ∣ D.q₁ ∧ ¬p ∣ D.M := not_or.1 (mt hp.dvd_mul.2 h_not_dvd)
@@ -184,14 +187,14 @@ lemma norm_taylorScale_eq_one_of_not_dvd (D : Data P) (h_not_dvd : ¬p ∣ D.q�
 
 /-- The scale `𝔰 = D.taylorScale` is a `p`-adic unit for every prime `p` that does not split in `K`
 (`χ_K(p) ≠ 1`). -/
-lemma norm_taylorScale (D : Data P) (h_nonsplit : chiK P.d p ≠ 1) :
+lemma norm_taylorScale (h_nonsplit : chiK P.d p ≠ 1) :
     ‖(D.taylorScale : ℂ_[p])‖ = 1 :=
   D.norm_taylorScale_eq_one_of_not_dvd (D.not_dvd_q₁_mul_M h_nonsplit)
 
 /-- Let `D` be admissible data for the parameters `P`, `p` a prime that is inert in `K = ℚ(√-d)`,
 and `w` a tight frame of length `M = D.M` with multiplicities `c`. Then `val₆(ν) ≤ 0` for every
 degree `ν`, a multi-index over the places `τ ∈ D.Φ`. -/
-lemma leastValLE_six_zero_of_inert (D : Data P) {w : J → D.E} {c : J → ℕ}
+lemma leastValLE_six_zero_of_inert {w : J → D.E} {c : J → ℕ}
     (hw : IsTightFrame w c D.M) (h_inert : chiK P.d p = -1) (ν : D.Φ × Unit →₀ ℕ) :
     P.cmCurve.LeastValLE (p := p) (P.resolutionForms D.towerExp w) c 6 ν 0 := by
   have h_nonsplit : chiK P.d p ≠ 1 := by norm_num [h_inert]
@@ -216,7 +219,7 @@ the series `W` in the variables `z_τ` and the numbers `λ_(e j) = lam e j` are 
 `c_ϖ = ϖ ^ (p + 1) / p`, and `Γ_e` is the coupling `∑ z_τ ^ p ^ e * z_(-p ^ e * τ)` of the places
 `τ` with their partners, for `e` in `partnerExponents P.d p`, the set of odd numbers. Moreover `ϖ`
 has valuation `ρ_p = varpiValuation P.d p = 1 / (p² - 1)`, and `λ_(e 0)` is a unit for odd `e`. -/
-lemma exists_hasNormalForm_resolutionForms (D : Data P) {w : J → D.E} {c : J → ℕ}
+lemma exists_hasNormalForm_resolutionForms {w : J → D.E} {c : J → ℕ}
     (hw : IsTightFrame w c D.M) (h_inert : chiK P.d p = -1) :
     ∃ (ϖ : ℂ_[p]) (lam : ℕ → ℕ → valRingCp p),
       ‖ϖ‖ = p ^ (-varpiValuation P.d p) ∧
@@ -241,7 +244,7 @@ lemma exists_hasNormalForm_resolutionForms (D : Data P) {w : J → D.E} {c : J �
 /-- If `w`, taken `c i` times, is a tight frame with frame bound `M = D.M` (`IsTightFrame w c D.M`),
 then every coefficient of the forms `P.resolutionForms D.towerExp w` has `p`-adic norm at most `1`,
 for every prime `p`. -/
-lemma norm_resolutionForms_le_one (D : Data P) {w : J → D.E} {c : J → ℕ}
+lemma norm_resolutionForms_le_one {w : J → D.E} {c : J → ℕ}
     (hw : IsTightFrame w c D.M) (i : J) (x : D.Φ × Unit) :
     ‖(P.resolutionForms D.towerExp w i x : ℂ_[p])‖ ≤ 1 :=
   Parameters.norm_periodFactor_mul_conj_le_one (hw.finiteImage_mem i) x.1

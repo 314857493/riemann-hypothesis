@@ -1,6 +1,7 @@
 module
 
 import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import Mathlib.RepresentationTheory.Coinduced
 import Mathlib.Algebra.FiniteSupport.Basic
@@ -93,6 +94,7 @@ abbrev DoubleCosets : Type _ := DoubleCoset.Quotient (Γ : Set G) K
 
 variable {π Γ K H} {Δ : Type*} [Group Δ]
 
+/-- A vector `v` lies in the level space of `(K, χ)` iff `π k v = χ k • v` for all `k ∈ K`. -/
 @[simp]
 lemma mem_levelSpace {χ : K →* A} {v : W} : v ∈ levelSpace π K χ ↔ ∀ k : K, π k v = χ k • v :=
   .rfl
@@ -105,6 +107,8 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
   intro k
   rw [show π k (a v) = a (π k v) from LinearMap.congr_fun (h_comm k).eq v, hv k, map_smul]
 
+/-- `γ` lies in the subgroup `classAut Γ K g` (that is, Γ ∩ gKg⁻¹) iff `γ ∈ Γ` and
+`g⁻¹ * γ * g ∈ K`. -/
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
 
@@ -164,13 +168,6 @@ lemma isLocallyConstant_of_eventually_mul {X : Type*} {f : G → X}
   (iff_eventually_eq f).2 fun x ↦ by
     rw [← map_mul_left_nhds_one x, Filter.eventually_map]
     filter_upwards [h_fix] with k hk using hk x
-
-/-- For an open subgroup `H` of a topological group `G`, a compact subset `C` of `G` meets only
-finitely many cosets `g H`. -/
-lemma finite_quotient_image_of_isCompact (hH : IsOpen (H : Set G)) {C : Set G} (hC : IsCompact C) :
-    ((↑) '' C : Set (G ⧸ H)).Finite := by
-  have : DiscreteTopology (G ⧸ H) := QuotientGroup.discreteTopology hH
-  exact (hC.image continuous_quotient_mk').finite_of_discrete
 
 /-- For a compact subgroup `K` and an open subgroup `H` of a topological group, the index
 `[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
@@ -269,7 +266,7 @@ lemma isHeckeFunction_doubleCoset [TopologicalSpace G] [IsTopologicalGroup G]
   have hK_compact : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 inferInstance
   have h_compact : IsCompact (doubleCoset g K K) :=
     (hK_compact.mul isCompact_singleton).mul hK_compact
-  refine ⟨(finite_quotient_image_of_isCompact hK h_compact).subset fun q hq ↦ ?_,
+  refine ⟨(h_compact.finite_image_mk ⟨K, hK⟩).subset fun q hq ↦ ?_,
     fun x k hk ↦ ⟨?_, ?_⟩⟩
   · exact ⟨q.out, support_indicator_subset hq, q.out_eq⟩
   · -- `x * k` and `x` lie in the double coset together: absorb `k` in the right factor

@@ -880,9 +880,14 @@ private lemma exists_hasDerivAt_curve {A : Matrix n n ℂ} (hA : ‖A‖ < 1)
     nlinarith [norm_nonneg A]
   exact ⟨γ', hγ', norm_γ, norm_γ'⟩
 
+section DsCoeffBounds
+
+variable [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
+include hg hL
+
 /-- For l = 2λ a parameter of gap 500n³+B with all |l_a| ≤ L, and x, g in U(diag ε):
 |c_λ(xg) − c_λ(x)| ≤ 100(n+L+1)⁵‖g−1‖, in the operator norm. -/
-theorem norm_dsCoeff_sub_le [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L) (x g : USign ε) :
+theorem norm_dsCoeff_sub_le (x g : USign ε) :
     ‖l.dsCoeff (x * g :) - l.dsCoeff x‖ ≤ 100 * (card n + L + 1) ^ 5 * ‖g.val.val - 1‖ := by
   -- Join `1` to `g = 1 + A` by a curve `γ` in the group and bound the derivative along `x * γ t`.
   let A : Matrix n n ℂ := g.val.val - 1
@@ -920,8 +925,8 @@ theorem norm_dsCoeff_sub_le [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
 
 /-- Let `l` have gap 500n³+B, all |l_a| ≤ L, and β ≥ n + L + 1, where n = card n. If g in
 `New.USign ε` satisfies ‖g − 1‖ ≤ (200 β⁵)⁻¹ in the operator norm, then ‖c_λ(g)‖ ≥ 1/2. -/
-theorem half_le_norm_dsCoeff [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L) {β : ℝ}
-    (hβ : card n + L + 1 ≤ β) {g : USign ε} (hg_near : ‖g.val.val - 1‖ ≤ (200 * β ^ 5)⁻¹) :
+theorem half_le_norm_dsCoeff {β : ℝ} (hβ : card n + L + 1 ≤ β) {g : USign ε}
+    (hg_near : ‖g.val.val - 1‖ ≤ (200 * β ^ 5)⁻¹) :
     2⁻¹ ≤ ‖l.dsCoeff g‖ := by
   have β_pos : 0 < β := lt_of_lt_of_le (by positivity) hβ
   -- `l.dsCoeff g` is within `1 / 2` of `l.dsCoeff 1 = 1`.
@@ -936,9 +941,8 @@ to `USign ε` and `ν` a right invariant measure on `S` for which `l.dsCoeff ∘
 integrable. For `r ≥ 1` the set of `s` with `‖j s‖ ≤ r` has measure at most
 `(2000 * ℓ ^ 6 * r ^ 2) ^ (2 * card n ^ 2)` times `∫ 4 * ‖l.dsCoeff (j s)‖ ^ 2`, where
 `ℓ = card n + L + 1`. -/
-theorem measure_ball_le_integral_dsCoeff [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
-    {S : Type} [Group S] [MeasurableSpace S] [MeasurableMul S] (ν : Measure S)
-    [ν.IsMulRightInvariant] (j : S →* USign ε)
+theorem measure_ball_le_integral_dsCoeff {S : Type} [Group S] [MeasurableSpace S]
+    [MeasurableMul S] (ν : Measure S) [ν.IsMulRightInvariant] (j : S →* USign ε)
     (h_int : Integrable (fun s : S ↦ ‖l.dsCoeff (j s)‖ ^ 2) ν) (r : ℝ) (hr : r ≥ 1) :
     ν {s : S | ‖(j s).val.val‖ ≤ r} ≤
       ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * r ^ 2) ^ (2 * card n ^ 2)) *
@@ -957,6 +961,8 @@ theorem measure_ball_le_integral_dsCoeff [hg : l.HasLargeGap B] (hL : ∀ a : n,
     gcongr <;> norm_num [add_nonneg, le_add_iff_nonneg_left]
   grw [← small_ball]
   simpa [δ] using measure_ball_le_covering ν j 1 (by bound) hr const_le
+
+end DsCoeffBounds
 
 /-- For a parameter `l` and a natural number `c > 8 n²`, the function
 `g ↦ deg_λ * (2 / ‖g‖) ^ c` is integrable on `U(diag ε)`, where `deg_λ = l.formalDegree`. -/

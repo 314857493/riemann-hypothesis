@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 import TauCeti.MeasureTheory.Integral.Pi
+import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
@@ -208,7 +209,7 @@ lemma tsum_mul_inv_pow_le_of_layers {α : Type*} {w : α → ℝ≥0∞} {u : α
         lintegral_count]
       simp only [Pi.mul_apply, Real.rpow_neg (zero_le_one.trans (hu _)), Real.rpow_natCast, inv_pow]
     _ ≤ .ofReal (K ^ d * 2) * 1 :=
-      lintegral_rpow_neg_le_of_measure_sublevel_le measurable_from_top hu h_vol (by linarith)
+      lintegral_rpow_neg_le_of_measure_sublevel_le hu h_vol (by linarith)
         (by linarith)
     _ = .ofReal (2 * K ^ d) := by rw [mul_one, mul_comm]
 
@@ -746,7 +747,7 @@ lemma hasSum_amplitudeSum_of_cutoff (hT : S.IsStable T) (c : S.Classes) (s : S.R
   let : SMul Δ Y := action.toSMul
   let ρ : Measure (X × Y) := Measure.count.prod volume
   have preserving (u : Δ) : MeasurePreserving (u • ·) ρ ρ :=
-    (measurePreserving_count (MulAction.toPerm u)).prod (measurePreserving_mul_left ..)
+    ((MulAction.toPerm u).measurePreserving_count).prod (measurePreserving_mul_left ..)
   have : MeasurableSMul₂ Δ (X × Y) :=
     ⟨measurable_from_prod_countable_right fun u ↦ (preserving u).measurable⟩
   have : SMulInvariantMeasure Δ (X × Y) ρ :=

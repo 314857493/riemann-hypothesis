@@ -206,21 +206,27 @@ lemma pow_pred_eq_one_iff {x : K} {Q : ℕ} (hQ : 2 ≤ Q) : x ^ (Q - 1) = 1 ↔
 lemma algebraMap_pow_card_pred_eq_one (a : kˣ) : algebraMap k K a ^ (Nat.card k - 1) = 1 := by
   simp [← map_pow, pow_card_sub_one_eq_one]
 
+section RootPeriod
+
+variable {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
+
+include hP hx
+
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Then
 `x^(q^n) = x` iff the degree of `P` divides `n`. -/
-lemma root_pow_card_pow_eq_self_iff {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
-    {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n := by
+lemma root_pow_card_pow_eq_self_iff {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n := by
   simp [hP.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X, ← hP.dvd_iff_aeval_eq_zero hx, sub_eq_zero]
 
 /-- The Frobenius orbit of a root of an irreducible polynomial has minimal period equal to
 the degree of the polynomial. -/
-private lemma minimalPeriod_frobenius_of_root {P : k[X]} (hP : Irreducible P) {x : K}
-    (hx : aeval x P = 0) :
+private lemma minimalPeriod_frobenius_of_root :
     Function.minimalPeriod (fun y : K ↦ y ^ Nat.card k) x = P.natDegree := by
   rw [← Nat.dvd_right_iff_eq]
   intro n
   simpa only [← Function.isPeriodicPt_iff_minimalPeriod_dvd, Function.IsPeriodicPt,
     Function.IsFixedPt, pow_iterate] using root_pow_card_pow_eq_self_iff hP hx (n := n)
+
+end RootPeriod
 
 /-- If `P` over `k` and `Q` over a finite extension `k'` are irreducible with a common root,
 the degree of `Q` is the degree of `P` divided by its gcd with `[k' : k]`. -/

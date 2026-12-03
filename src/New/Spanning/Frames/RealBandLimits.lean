@@ -513,20 +513,24 @@ lemma sq_error_mul_ballBound_le {n r : ℕ} (hb : 2 ≤ b) (hn : 1 ≤ n) (hr : 
     _ ≤ b ^ E / b ^ (E + 24) := by gcongr
     _ = (b⁻¹ ^ 12) ^ 2 := by field
 
+variable {deg : ℝ} (deg_pos : 0 < deg)
+  (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
+  (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2))
+  (h_ball : ∀ T : ℝ, T ≥ 1 →
+    .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
+      ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
+  (h_degree : 4000 * 𝔰.n ≤ f)
+
 namespace IsCutBessel
 
 include hF
 
+include deg_pos h_ball h_degree in
 /-- Let `F` be a cut Bessel function, `deg > 0` and `f ≥ 4000 n`, and suppose that the ball of
 radius `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then the integral of the
 constant `(2 b⁻¹ ^ (r³ f) card I) ^ 2` over the position ball at the scale
 `b ^ (6 r) * ρ ^ (11 n)` is at most `(b⁻¹ ^ 12 card I) ^ 2 / deg`. -/
-private lemma setLIntegral_positionBall_error_sq_le
-    {deg : ℝ} (deg_pos : 0 < deg)
-    (h_ball : ∀ T : ℝ, T ≥ 1 →
-      .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
-        ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
-    (h_degree : 4000 * 𝔰.n ≤ f) :
+private lemma setLIntegral_positionBall_error_sq_le :
     ∫⁻ _ : 𝔰.G₁ in positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)),
         (2 * (ENNReal.ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f)) * card I)) ^ 2 ≤
       ENNReal.ofReal (b⁻¹ ^ 12) ^ 2 * (ENNReal.ofReal deg⁻¹ * card I ^ 2) := by
@@ -549,18 +553,13 @@ private lemma setLIntegral_positionBall_error_sq_le
     _ = (2 * ε) ^ 2 * .ofReal V * (.ofReal deg⁻¹ * card I ^ 2) := by ring
     _ ≤ .ofReal (b⁻¹ ^ 12) ^ 2 * (.ofReal deg⁻¹ * card I ^ 2) := by grw [h_small]
 
+include deg_pos h_coeff h_ball h_degree in
 /-- Let `F` be the cut of `W` in degree `f ≥ 4000 n`, and `deg > 0`. Suppose that the matrix
 coefficient `quotientPairing W W` has squared `L²` norm at most `(card I) ^ 2 / deg`, and that the
 ball of radius `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then on the position
 ball at the scale `b ^ (6 r) * ρ ^ (11 n)` the matrix coefficient of `F` has squared `L²` norm at
 most `(1 + b⁻¹ ^ 12) ^ 2 (card I) ^ 2 / deg`. -/
-lemma setLIntegral_quotientPairing_sq_le {deg : ℝ}
-    (deg_pos : 0 < deg)
-    (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
-    (h_ball : ∀ T : ℝ, T ≥ 1 →
-      .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
-        ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
-    (h_degree : 4000 * 𝔰.n ≤ f) :
+lemma setLIntegral_quotientPairing_sq_le :
     ∫⁻ x : 𝔰.G₁ in positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)),
         ‖quotientPairing F F x‖ₑ ^ 2 ≤
       .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) * card I ^ 2 := by
@@ -588,12 +587,12 @@ lemma setLIntegral_quotientPairing_sq_le {deg : ℝ}
       rw [div_eq_mul_inv, ofReal_mul (sq_nonneg _), ofReal_pow (by positivity) 2,
         ofReal_add zero_le_one (by positivity), ofReal_one, mul_assoc]
 
+include deg_pos deg_le in
 /-- Let `ρ`, `s`, `b` be the sizes of a cut Bessel function, Θ = `scaledVolumeRatio` the constant of
 the local bounds, `deg * Θ ≤ b ^ (4 r²)` and `t = b ^ (6 r)`. Then
 `Θ ρ ^ (10⁹ n⁴) ρ ^ (24 k) t ^ (10⁸ n⁴) / t ^ s`, which bounds the contribution of the remote
 positions, is at most `b⁻¹ ^ 12 / deg`. -/
-lemma scaledVolumeRatio_mul_pow_div_pow_le {deg : ℝ}
-    (deg_pos : 0 < deg) (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2)) :
+lemma scaledVolumeRatio_mul_pow_div_pow_le :
     𝔰.scaledVolumeRatio * ρ ^ (10 ^ 9 * 𝔰.n ^ 4) * ρ ^ (24 * 𝔰.k) *
       (b ^ (6 * 𝔰.r)) ^ (10 ^ 8 * 𝔰.n ^ 4) / (b ^ (6 * 𝔰.r)) ^ s ≤ b⁻¹ ^ 12 / deg := by
   have hb : 1 ≤ b := one_le_two.trans hF.two_le_b
@@ -636,17 +635,13 @@ lemma enorm_formConst_mul_le_one :
   obtain ⟨-, -, -, ratio_le⟩ := hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
   simpa only [mul_right_comm _ hF.haarRatio _, hF.enorm_formConst_mul_sq] using ratio_le
 
+include deg_pos h_coeff h_ball h_degree in
 /-- Suppose the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
 `(card I) ^ 2 / deg`, and that, for `T ≥ 1`, `deg` times the volume of the ball `‖g‖ ≤ T` in `G₁`
 is at most `T ^ (9 r²) b ^ (99 r²)`. Then `‖formConst‖ₑ` times the integral of
 `formIntegrandL1Norm 0 p q F · 1` over `positionBall` at the scale `b ^ (6 r) * ρ ^ (11 n)` is at
 most `(1 + b⁻¹ ^ 12) ^ 2 / deg`. -/
-private lemma formConst_mul_setLIntegral_positionBall_le {deg : ℝ} (deg_pos : 0 < deg)
-    (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
-    (h_ball : ∀ T : ℝ, T ≥ 1 →
-      .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
-        ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
-    (h_degree : 4000 * 𝔰.n ≤ f) (p q : ℕ → ℂˣ) :
+private lemma formConst_mul_setLIntegral_positionBall_le (p q : ℕ → ℂˣ) :
     ‖(hF.formConst : ℂ)‖ₑ * ∫⁻ x in positionBall 𝔰 (b ^ (6 * 𝔰.r) * ρ ^ (11 * 𝔰.n)),
         hF.complexData.formIntegrandL1Norm 0 p q F x 1 ∂hF.complexData.groupMeasure ≤
       .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by
@@ -669,19 +664,14 @@ private lemma formConst_mul_setLIntegral_positionBall_le {deg : ℝ} (deg_pos : 
           .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by ring
     _ ≤ .ofReal ((1 + b⁻¹ ^ 12) ^ 2 / deg) := by grw [hF.enorm_formConst_mul_le_one, one_mul]
 
+include deg_pos h_coeff deg_le h_ball h_degree in
 /-- The mass at a real place. Let `F` be the cut of `W` in degree `f ≥ 4000 n`, and `deg > 0`.
 Suppose that the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
 `(card I) ^ 2 / deg`, that `deg * scaledVolumeRatio ≤ b ^ (4 r²)`, and that the ball of radius
 `T ≥ 1` in G₁ has volume at most `T ^ (9 r²) b ^ (99 r²) / deg`. Then the form `floorForm 0` of
 floor `0` with weight `1`, times the normalising constant `formConst`, has modulus at most
 `(1 + b⁻¹ ^ 10) / deg` for all lists `p`, `q`. -/
-lemma norm_floorForm_zero_le {deg : ℝ} (deg_pos : 0 < deg)
-    (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
-    (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2))
-    (h_ball : ∀ T : ℝ, T ≥ 1 →
-      .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
-        ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
-    (h_degree : 4000 * 𝔰.n ≤ f) (p q : ℕ → ℂˣ) :
+lemma norm_floorForm_zero_le (p q : ℕ → ℂˣ) :
     ‖hF.formConst * hF.complexData.floorForm 0 p q F 1‖ ≤ (1 + b⁻¹ ^ 10) / deg := by
   -- Split the positions at the scale `b ^ (6 r) * ρ ^ (11 n)` into those in the position ball and
   -- remote ones.
@@ -764,7 +754,7 @@ lemma integrable_and_integral_wave_mul_floorForm_succ {i : ℕ} (hi : i < 𝔰.�
 
 end IsCutBessel
 
-include hF in
+include hF deg_pos h_coeff deg_le h_ball h_degree in
 /-- Let `F` be the cut of `W` in degree `f ≥ 4000 n`, and let `deg > 0` play the part of a formal
 degree: the matrix coefficient `quotientPairing W W` has squared `L²` norm at most
 `(card I) ^ 2 / deg`. Suppose also that `deg * scaledVolumeRatio ≤ b ^ (4 r²)` and that the ball of
@@ -773,13 +763,7 @@ on pairs of lists with the local bounds `HasLocalBounds`: each form below the to
 the next, whose `wave` transform in the entry `i` decays in the frequency; `J (i + 1) p q` decays in
 `(p i)⁻¹ - (q i)⁻¹` for `i < ϱ`; the bottom form has modulus at most `(1 + b⁻¹ ^ 10) / deg`; and the
 top form `J (ϱ + 1)` is continuous, and positive semidefinite on lists with a common last entry. -/
-lemma exists_hasLocalBounds_of_isCutBessel {deg : ℝ} (deg_pos : 0 < deg)
-    (h_coeff : ∫⁻ x : 𝔰.G₁, ‖quotientPairing W W x‖ₑ ^ 2 ≤ .ofReal deg⁻¹ * card I ^ 2)
-    (deg_le : deg * 𝔰.scaledVolumeRatio ≤ b ^ (4 * 𝔰.r ^ 2))
-    (h_ball : ∀ T : ℝ, T ≥ 1 →
-      .ofReal deg * volume {g : 𝔰.G₁ | ‖(g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ T} ≤
-        ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)))
-    (h_degree : 4000 * 𝔰.n ≤ f) :
+lemma exists_hasLocalBounds_of_isCutBessel :
     ∃ J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ, HasLocalBounds b F deg J := by
   -- The forms are the normalised forms of the floors `i ≤ ϱ` and the Gram form of
   -- `normalizedCellIntegral` on top.

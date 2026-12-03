@@ -158,22 +158,27 @@ def MonoidHom.IsGeneratorModKer {A : Type*} [Group A] (κ : Γ →* A) (γ : Γ)
 
 namespace MonoidHom.IsGeneratorModKer
 
+section GroupTarget
+
+variable {A : Type*} [Group A] {κ : Γ →* A} {γ : Γ} (hγ : κ.IsGeneratorModKer γ)
+include hγ
+
 /-- If γ generates Γ modulo the kernel of κ, then so does γ⁻¹. -/
-lemma inv {A : Type*} [Group A] {κ : Γ →* A} {γ : Γ} (hγ : κ.IsGeneratorModKer γ) :
-    κ.IsGeneratorModKer γ⁻¹ :=
+lemma inv : κ.IsGeneratorModKer γ⁻¹ :=
   fun S S_closed S_ker h_mem ↦ hγ S S_closed S_ker (inv_mem_iff.1 h_mem)
 
 /-- Let γ generate the compact group Γ modulo the closed kernel of κ. Then every g is a product
 h q with h in ker κ and q in the closure of the powers of γ. -/
-lemma exists_mul_eq {A : Type*} [IsTopologicalGroup Γ] [CompactSpace Γ] [Group A]
-    {κ : Γ →* A} {γ : Γ}
-    (hγ : κ.IsGeneratorModKer γ) (h_ker : IsClosed (κ.ker : Set Γ)) (g : Γ) :
+lemma exists_mul_eq [IsTopologicalGroup Γ] [CompactSpace Γ] (h_ker : IsClosed (κ.ker : Set Γ))
+    (g : Γ) :
     ∃ h ∈ κ.ker, ∃ q ∈ (zpowers γ).topologicalClosure, h * q = g := by
   have h_closed : IsClosed (↑(κ.ker ⊔ (zpowers γ).topologicalClosure) : Set Γ) := by
     simpa [normal_mul] using h_ker.mul_right_of_isCompact (isClosed_topologicalClosure _).isCompact
   have h_top : κ.ker ⊔ (zpowers γ).topologicalClosure = ⊤ :=
     hγ _ h_closed le_sup_left (mem_sup_right (le_topologicalClosure _ (mem_zpowers γ)))
   exact mem_sup_of_normal_left.1 (h_top.ge (mem_top g))
+
+end GroupTarget
 
 /-- If γ generates Γ modulo the kernel of a continuous character κ with values in ℤ_ℓ^×, then
 κ(γ)^a − 1 divides κ(g)^a − 1 for every g. -/

@@ -67,13 +67,17 @@ norm. -/
 lemma norm_frameEquiv (g : 𝔰.G₁) : ‖(DiscreteSeries.frameEquiv g).val.val‖ = ‖g.val.val‖ := by
   exact p.norm_conj g.val.val
 
+section DecayBounds
+
+variable (h_gap : l.HasLargeGap A) (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ}
+  (hb_large : 2000 ≤ b) (hL_le : 𝔰.r + L + 1 ≤ b ^ 4)
+include h_gap hL hb_large hL_le
+
 /-- Let `G₁` be the unitary group of `r × r` matrices of the shape `𝔰`, and `l` a discrete series
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. For a natural
 number `M > 8 r ^ 2`, `b ≥ 2000` and `r + L + 1 ≤ b ^ 4`, the integral of `deg * (2 / ‖g‖) ^ M`
 (operator norm) over `g` in `G₁` is at most `b ^ (50 r ^ 2 + 1) * 2 ^ M`. -/
-lemma lintegral_formalDegree_mul_decay_le (h_gap : l.HasLargeGap A)
-    (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ} (hb_large : 2000 ≤ b)
-    (hL_le : 𝔰.r + L + 1 ≤ b ^ 4) {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
+lemma lintegral_formalDegree_mul_decay_le {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
     ∫⁻ g : 𝔰.G₁, ENNReal.ofReal (l.formalDegree * (2 / ‖g.val.val‖) ^ M) ≤
       ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) := by
   -- Transport `integral_tail_le` to G₁ by the frame; then `8` and `2000` are at most `b`.
@@ -111,9 +115,7 @@ lemma lintegral_formalDegree_mul_decay_le (h_gap : l.HasLargeGap A)
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. For
 `M = 9 r ^ 2`, `b ≥ 2000` and `r + L + 1 ≤ b ^ 4`, the product of `deg`, the integral of
 `(2 / ‖g‖) ^ M` (operator norm) over `g` in `G₁`, and `16 ^ M` is at most `b ^ (99 r ^ 2)`. -/
-lemma formalDegree_mul_lintegral_decay_le (h_gap : l.HasLargeGap A)
-    (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ} (hb_large : 2000 ≤ b)
-    (hL_le : 𝔰.r + L + 1 ≤ b ^ 4) {M : ℕ} (hM : M = 9 * 𝔰.r ^ 2) :
+lemma formalDegree_mul_lintegral_decay_le {M : ℕ} (hM : M = 9 * 𝔰.r ^ 2) :
     ENNReal.ofReal l.formalDegree * (∫⁻ g : 𝔰.G₁, ENNReal.ofReal ((2 / ‖g.val.val‖) ^ M)) *
         ENNReal.ofReal (16 ^ M) ≤
       ENNReal.ofReal (b ^ (99 * 𝔰.r ^ 2)) := by
@@ -146,9 +148,7 @@ lemma formalDegree_mul_lintegral_decay_le (h_gap : l.HasLargeGap A)
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. If
 `b ≥ 2000`, `r + L + 1 ≤ b ^ 4` and `T ≥ 1`, the set of `g` in `G₁` of operator norm at most `T` has
 volume at most `T ^ (9 r ^ 2) * b ^ (99 r ^ 2) / deg`. -/
-lemma formalDegree_mul_volume_ball_le (h_gap : l.HasLargeGap A)
-    (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ}
-    (hb_large : 2000 ≤ b) (hL_le : 𝔰.r + L + 1 ≤ b ^ 4) {T : ℝ} (hT : 1 ≤ T) :
+lemma formalDegree_mul_volume_ball_le {T : ℝ} (hT : 1 ≤ T) :
     ENNReal.ofReal l.formalDegree * volume {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T} ≤
       ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)) := by
   -- Chebyshev's inequality with `M = 9 r ^ 2`: on the ball `deg ≤ (T / 2) ^ M * φ g` for
@@ -183,6 +183,8 @@ lemma formalDegree_mul_volume_ball_le (h_gap : l.HasLargeGap A)
     _ = ENNReal.ofReal (T ^ M * b ^ (99 * 𝔰.r ^ 2)) := by
         rw [← ofReal_mul hT2, mul_left_comm, ← mul_pow,
           div_mul_cancel₀ _ two_ne_zero, mul_comm]
+
+end DecayBounds
 
 /-- Let `s` be in the Bessel subgroup 𝖴H of `G₁` (the first component of a pair in `besselGraph`).
 If `b ≥ 2` and the length `besselLength x` is at most `b ^ (5 n)`, with `n = ϱ + 1`, then the length

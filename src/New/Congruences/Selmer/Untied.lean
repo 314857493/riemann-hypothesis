@@ -345,6 +345,16 @@ lemma IsTiedPrimes.frob_sub_one_smul_eq [ThePrime ℓ] (hp : IsTiedPrimes ℓ S�
     sub_one_smul_eq_of_isAuxPrimeDataAt hc hz_lc h_open h_pow (hp.isAuxPrimeDataAt v v.property)
       hv_off hv_star_off b
 
+namespace IsTiedPrimes
+
+section SelmerOnLine
+
+variable [ThePrime ℓ] (hp : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 0) (i : ι)
+  (h_unr : ∀ g ∈ inertiaAbove S₀ᶜ, reduceModPow ℓ M ρ g = 1)
+  (h_triv_of_V : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M ρ g = 1) {O' : Type} [CommRing O']
+
+include hp hN h_unr h_triv_of_V
+
 /-- Let `J` be a finite set of primes of the CM field `E` that lie, with their conjugates, outside
 `S₀`. Let `d` attach to each `v ∈ J` a Frobenius element `φ_v`, a tame generator `γ_v` of inertia, a
 character `λ_v` to `ℤ / ℓ ^ N` and a slope `s_v = (d v).2 i` in `O` for the index `i : ι`. The
@@ -359,11 +369,7 @@ unramified outside `S` and obeying the linear relations `L` (`selmerOnLine`). Th
 `(1 + y) e(ρ(φ_w)) - 1` kills `z(γ_w) - e(s_v) z(φ_w)`. Here `w` is a prime `v` of `J` (`b = true`)
 or its conjugate (`b = false`), where `φ_w`, `γ_w` are `φ_v`, `γ_v` or their conjugate inverses
 (`idOrConjInv`), and `v` may be `P₀` only if `y = 0`. -/
-lemma IsTiedPrimes.frob_sub_one_smul_tie_eq_zero_of_selmerOnLine [ThePrime ℓ]
-    (hp : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 0) (i : ι)
-    (h_unr : ∀ g ∈ inertiaAbove S₀ᶜ, reduceModPow ℓ M ρ g = 1)
-    (h_triv_of_V : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M ρ g = 1) {O' : Type} [CommRing O']
-    (e : O →+* O') {y : O'}
+lemma frob_sub_one_smul_tie_eq_zero_of_selmerOnLine (e : O →+* O') {y : O'}
     (h_geom_sum : ∀ α : O', y ∣ α - 1 → (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j)
     {S : Set (FinPlace E)} {L : Set (Gal(Ω/E) →₀ Matrix n n O)}
     {z : Gal(Ω/E) → n → QuotSpan (ℓ ^ M : O')}
@@ -428,11 +434,7 @@ unramified outside `S` and obeying the linear relations `L` (`selmerOnLine`). Le
 `γ_w` are `φ_v`, `γ_v` or conjugate inverses (`idOrConjInv`). The quotient by the cocycles with
 `z(γ_w) = e(s_v) z(φ_w)` for all `w` (`tieRelations`) has length (`relLength`) at most the sum of
 the lengths of the kernels of the `(1 + y) e(ρ(φ_w)) - 1` on `(O' / ℓ ^ M) ^ n`. -/
-lemma IsTiedPrimes.relLength_tied_le_sum_ker [ThePrime ℓ]
-    (hp : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 0)
-    (i : ι) (h_unr : ∀ g ∈ inertiaAbove S₀ᶜ, reduceModPow ℓ M ρ g = 1)
-    (h_triv_of_V : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M ρ g = 1) {O' : Type} [CommRing O']
-    (e : O →+* O') {y : O'}
+lemma relLength_tied_le_sum_ker (e : O →+* O') {y : O'}
     (h_geom_sum : ∀ α : O', y ∣ α - 1 → (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j)
     (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O))
     {I : Finset (FinPlace E)} (hI : I ⊆ J) (hy_zero_of_first_mem : P₀ ∈ I → y = 0) :
@@ -486,11 +488,7 @@ unramified outside `S` and obeying the linear relations `L` (`selmerOnLine`). Ad
 `z(γ_w) = e(s_v) z(φ_w)` for `w` a prime `v ≠ P₀` of `J` or its conjugate (`tieRelations`) lowers
 the length by at most the normalised valuation `addVal` of `tiePolynomial ρ (J.erase P₀) d`, with
 coefficients mapped by `e`, evaluated at `y`. -/
-lemma IsTiedPrimes.relLength_tied_le [ThePrime ℓ]
-    (hp : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 0) (i : ι)
-    (h_unr : ∀ g ∈ inertiaAbove S₀ᶜ, reduceModPow ℓ M ρ g = 1)
-    (h_triv_of_V : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M ρ g = 1) {O' : Type} [CommRing O']
-    [DVR O'] (e : O →+* O') {y : O'}
+lemma relLength_tied_le [DVR O'] (e : O →+* O') {y : O'}
     (h_geom_sum : ∀ α : O', y ∣ α - 1 → (ℓ ^ M : O') ∣ ∑ j ∈ range (ℓ ^ N), α ^ j)
     (S : Set (FinPlace E)) (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
     relLength (selmerOnLine ℓ M ρ P₀ J d i e y S L)
@@ -507,6 +505,10 @@ lemma IsTiedPrimes.relLength_tied_le [ThePrime ℓ]
     _ = addVal O' ((tiePolynomial ρ (J.erase P₀) d).eval₂ e y) := by
       simp only [tiePolynomial, eval₂_finsetProd, eval₂_shiftedDet, addVal_prod,
         Fintype.sum_prod_type, Φ]
+
+end SelmerOnLine
+
+end IsTiedPrimes
 
 /-- Release of the first prime. Let `J` be a finite set of primes of the CM field `E` that lie, with
 their conjugates, outside `S₀`. Let `d` attach to each `v ∈ J` a Frobenius element, a tame generator

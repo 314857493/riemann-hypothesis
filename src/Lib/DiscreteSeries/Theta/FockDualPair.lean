@@ -313,6 +313,20 @@ matrix unit `E a b` of `New.FockDualPair.oscRows` that lowers the degree. -/
 def fockLaplacian (a b : R) : Module.End ℂ (MvPolynomial ι ℂ) :=
   ∑ c : C with T.varSign (a, c) = -1, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c))
 
+omit [Fintype R] [DecidableEq R] [DecidableEq C] in
+/-- For rows `a` and `b` of opposite signs, the Laplacian is the negative sum of their mixed
+partial derivatives over the columns where `(a, c)` has negative sign. -/
+theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
+    (P : MvPolynomial ι ℂ) :
+    T.fockLaplacian a b P = -∑ c with T.varSign (a, c) = -1,
+      pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (b, c)) P) := by
+  rw [fockLaplacian, LinearMap.sum_apply, ← sum_neg_distrib]
+  refine sum_congr rfl fun c hc ↦ ?_
+  have ha : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
+  have hb : T.varSign (b, c) = 1 := by
+    simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
+  simp [glOp, raiseOp, lowerOp, ha, hb]
+
 /-- The polarisation `∑ c, X_{a c} * ∂Φ/∂X_{b c}` of the polynomial `Φ`, summed over the columns `c`
 where the variable `(b, c)` has sign `s`. -/
 def polarization (a b : R) (s : ℤˣ) : MvPolynomial ι ℂ :=

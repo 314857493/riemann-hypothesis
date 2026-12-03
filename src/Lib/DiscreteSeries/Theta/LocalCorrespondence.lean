@@ -443,16 +443,13 @@ theorem New.Fischer.fockLaplacian_eq_zero_of_pderiv_eq_zero {Q : MvPolynomial ι
     (h_pure : (∀ c : C, T.varSign (b, c) = 1 → pderiv (T.varEquiv (b, c)) Q = 0) ∨
       ∀ c : C, T.varSign (a, c) = -1 → pderiv (T.varEquiv (a, c)) Q = 0) :
     T.fockLaplacian a b Q = 0 := by
-  rw [FockDualPair.fockLaplacian, LinearMap.sum_apply]
+  rw [T.fockLaplacian_apply_eq_neg_sum_pderiv hab, neg_eq_zero]
   refine Finset.sum_eq_zero fun c hc ↦ ?_
   have ha : T.varSign (a, c) = -1 := (Finset.mem_filter.1 hc).2
-  have hb : T.varSign (b, c) = 1 := by
-    rw [← neg_neg (1 : ℤˣ), ← ha]
-    simp [units_ne_iff_eq_neg.1 hab, pairSign]
-  suffices pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (b, c)) Q) = 0 by
-    simpa [glOp, ha, hb, raiseOp, lowerOp]
   rcases h_pure with h_row_b | h_row_a
-  · rw [h_row_b c hb, map_zero]
+  · have hb : T.varSign (b, c) = 1 := by
+      simpa [pairSign, units_ne_iff_eq_neg.1 hab] using ha
+    rw [h_row_b c hb, map_zero]
   · rw [pderiv_comm, h_row_a c ha, map_zero]
 
 /-- For matched parameters (each row is matched with a column or has a small centred parameter) and

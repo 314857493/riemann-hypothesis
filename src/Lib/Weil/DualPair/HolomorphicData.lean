@@ -266,10 +266,16 @@ lemma star_mem_rapidOfLevel (hF : F ∈ rapidOfLevel V a) : star F ∈ rapidOfLe
   exact mem_rapidOfLevel_iff.mpr
     ⟨⟨aut.conj, by simpa [IsRapid] using rapid⟩, fun k hk g ↦ by simp [invariant k hk]⟩
 
+section LinearComb
+
+variable {ι : Type*} [Fintype ι] {f : ι → G E s → ℂ} {c : ι → ℂ}
+  (h_mul : ∀ i : ι, F * f i ∈ rapidOfLevel V a)
+
+include h_mul
+
 /-- If each F · fᵢ is a rapidly decreasing automorphic function of level a, then so is the product
 of F with the linear combination ∑ cᵢ fᵢ. -/
-lemma mul_sum_mem_rapidOfLevel {ι : Type*} [Fintype ι] {f : ι → G E s → ℂ} {c : ι → ℂ}
-    (h_mul : ∀ i : ι, F * f i ∈ rapidOfLevel V a) :
+lemma mul_sum_mem_rapidOfLevel :
     (F * fun x : G E s ↦ ∑ i : ι, c i * f i x) ∈ rapidOfLevel V a := by
   have h_eq : (F * fun x : G E s ↦ ∑ i : ι, c i * f i x) = ∑ i : ι, c i • (F * f i) :=
     funext fun x ↦ by simp [mul_sum, mul_left_comm]
@@ -277,8 +283,7 @@ lemma mul_sum_mem_rapidOfLevel {ι : Type*} [Fintype ι] {f : ι → G E s → �
 
 /-- If each F · fᵢ is a rapidly decreasing automorphic function of level a, then the integral of
 F · ∑ cᵢ fᵢ over the automorphic quotient is ∑ cᵢ ∫ F · fᵢ. -/
-lemma integral_mul_sum_const_mul {ι : Type*} [Fintype ι] {f : ι → G E s → ℂ} {c : ι → ℂ}
-    (h_mul : ∀ i : ι, F * f i ∈ rapidOfLevel V a) :
+lemma integral_mul_sum_const_mul :
     ∫ x : G E s, F x * ∑ i : ι, c i * f i x ∂V.quotMeasure =
       ∑ i : ι, c i * ∫ x : G E s, F x * f i x ∂V.quotMeasure := by
   have integrable (i : ι) : Integrable (fun x ↦ c i * (F * f i) x) V.quotMeasure :=
@@ -286,6 +291,8 @@ lemma integral_mul_sum_const_mul {ι : Type*} [Fintype ι] {f : ι → G E s →
     (rapid.integrable aut.continuous).const_mul _
   simpa [mul_sum, mul_left_comm, ← integral_const_mul] using
     integral_finsetSum univ fun i _ ↦ integrable i
+
+end LinearComb
 
 end New.Rows
 

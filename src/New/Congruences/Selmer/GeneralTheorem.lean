@@ -88,22 +88,25 @@ lemma IsSmallTwist.mono {ε ε' : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(�
     sum_le_of_isTameGenerator A hA γ hγ :=
       (hψ.sum_le_of_isTameGenerator A hA γ hγ).trans (by gcongr) }
 
-variable {T Y} in
+namespace IsSmallTwist
+
+variable {T Y} {ε : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(Ω/E) →* PadicAlgCl ℓ}
+  (hψ : IsSmallTwist T Y ε Q ψ)
+
+include hψ
+
 open scoped Classical in
 /-- If `ψ` is a small twist (`IsSmallTwist T Y ε Q ψ`), then the sum of `ellVal (ψ γ_w - 1)` over
 `w ∈ Q ∪ Q.image star` is at most `ε`. Here `γ_w` is the chosen tame generator
 (`(hA w).tameGenerator`) at the place `A w` above `w`. -/
-lemma IsSmallTwist.sum_ellVal_tameGenerator_sub_one_le {ε : ℝ≥0} {Q : Finset (FinPlace E)}
-    {ψ : Gal(Ω/E) →* PadicAlgCl ℓ} (hψ : IsSmallTwist T Y ε Q ψ) (A : FinPlace E → ClosurePlace)
+lemma sum_ellVal_tameGenerator_sub_one_le (A : FinPlace E → ClosurePlace)
     (hA : ∀ w : FinPlace E, IsPlaceOver (A w) w) :
     ∑ w ∈ Q ∪ Q.image star, ellVal (ψ (hA w).tameGenerator - 1) ≤ ε :=
   hψ.sum_le_of_isTameGenerator A hA _ fun w ↦ (hA w).isTameGenerator_tameGenerator
 
-variable {T Y} in
 /-- At a place `v ∈ Q` the chosen tame generator has nontrivial image under a small twist `ψ`.
 If its image were one, the summand `ellVal (ψ γ - 1)` would be infinite. -/
-lemma IsSmallTwist.ramified {ε : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(Ω/E) →* PadicAlgCl ℓ}
-    (hψ : IsSmallTwist T Y ε Q ψ) (v : FinPlace E) (hv : v ∈ Q) :
+lemma ramified (v : FinPlace E) (hv : v ∈ Q) :
     ∃ g ∈ inertiaAbove {v}, ψ g ≠ 1 := by
   classical
   let hA (w : FinPlace E) := FinPlace.isPlaceOver_placeOver w
@@ -112,6 +115,8 @@ lemma IsSmallTwist.ramified {ε : ℝ≥0} {Q : Finset (FinPlace E)} {ψ : Gal(�
     v (mem_union_left _ hv)
   refine ⟨(hA v).tameGenerator, ⟨v, rfl, placeOver v, hA v, (hA v).tameGenerator.property⟩, ?_⟩
   simpa [ellVal_eq_top_iff, sub_eq_zero] using h_finite
+
+end IsSmallTwist
 
 open Pointwise in
 omit [NumberField.IsCMField E] in

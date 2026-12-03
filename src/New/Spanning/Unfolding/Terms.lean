@@ -251,19 +251,24 @@ lemma eq_zero_of_ratMiddle_form_eq_zero (w : 𝔰.MiddleIndex → E) (hw : w (Su
       using congrArg (Φ v₀) h_norm
   simpa [hw, funext_iff, sum_eq_zero_iff_of_nonneg] using h_sum
 
+section FrameProducts
+
+variable {D : E} (h_prod : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D)
+include h_prod
+
 /-- If `γ f · y` is orthogonal to `e₁, …, e_ϱ` and has product `D` with `z`, then it has no
 `e*`-part. -/
-lemma frameImage_mulVec_eStar_eq_zero {D : E}
-    (h_prod : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) (a : Fin 𝔰.ϱ) :
+lemma frameImage_mulVec_eStar_eq_zero (a : Fin 𝔰.ϱ) :
     (frameImage γ.val.val *ᵥ y) (eStar a) = 0 := by
   simpa [frameProducts_mulVec, castSucc_ne_last] using congrFun h_prod a.castSucc
 
 /-- If `γ f · y` is orthogonal to `e₁, …, e_ϱ` and has product `D` with `z`, then `-N` times
 its `z`-coordinate is `D`. -/
-lemma neg_mul_frameImage_mulVec_z_eq {D : E}
-    (h_prod : S.frameProducts γ *ᵥ y = Pi.single 𝔰.top D) :
+lemma neg_mul_frameImage_mulVec_z_eq :
     -(S.N * (frameImage γ.val.val *ᵥ y) 𝔰.z) = D := by
   simpa [frameProducts_mulVec] using congrFun h_prod 𝔰.top
+
+end FrameProducts
 
 /-- Let `S` be a filling over the CM field `E`, with the prime `N = S.N`, and let `γ ∈ S.G E`. Let
 `y = frameImage γ *ᵥ c` be a combination of the image `γ f` of the frame `f = (e_1, …, e_ϱ, z)`

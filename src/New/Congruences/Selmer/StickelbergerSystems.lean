@@ -3,7 +3,6 @@ module
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 public import New.Congruences.Selmer.AuxiliaryPrimes
-import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.NumberTheory.GaussValuation
 
 /-!
@@ -125,18 +124,8 @@ def divStarClass : (𝔸f E)ˣ →* U1ClassGroup Q := (QuotientGroup.mk' _).comp
 of `E`. The map `divStarClass Q`, which sends a finite idele `y` to the class of `y / ȳ` in `Cl_Q`,
 is surjective, by Hilbert's Theorem 90 for finite ideles. -/
 lemma divStarClass_surjective (Q : Finset (FinPlace E)) :
-    Function.Surjective (divStarClass Q : (𝔸f E)ˣ → U1ClassGroup Q) := by
-  refine QuotientGroup.mk_surjective.forall.2 fun u ↦ ?_
-  let σ : Gal(E/NumberField.maximalRealSubfield E) := NumberField.IsCMField.complexConj E
-  -- The adele map of complex conjugation is, by definition, the involution `star`.
-  have h_star_mul : adeleMap σ u.val * u.val = 1 := Unitary.coe_star_mul_self u
-  have h_norm : ∏ i ∈ range (orderOf σ), adeleMap (↑(σ ^ i) : E →+* E) u.val = 1 := by
-    simpa [σ, NumberField.IsCMField.orderOf_complexConj, range, AlgEquiv.aut_one] using h_star_mul
-  obtain ⟨_, ⟨y, rfl⟩, hy⟩ := hilbert90_finite_idele h_norm
-  have h_eq : u.val * star y.val = y.val := hy
-  have h_divStar : y.val * star y⁻¹.val = u.val := by
-    nth_rw 1 [← h_eq, mul_assoc, ← star_mul', Units.mul_inv, star_one, mul_one]
-  exact ⟨y, congrArg QuotientGroup.mk (Subtype.ext h_divStar)⟩
+    Function.Surjective (divStarClass Q : (𝔸f E)ˣ → U1ClassGroup Q) :=
+  QuotientGroup.mk_surjective.comp finIdele_divStar_surjective
 
 variable {Q}
 
@@ -208,8 +197,11 @@ signs. -/
 def eulerFactor : K :=
   (exps.map fun e ↦ ∏ ε : ℤˣ, (1 - a ^ (ε : ℤ) * (q : K) ^ (-e))).prod
 
+/-- The Euler factor associated with an empty list of exponents is `1`. -/
 lemma eulerFactor_nil : eulerFactor [] a q = 1 := rfl
 
+/-- Prepending an exponent `e` multiplies the Euler factor by
+`(1 - a * q ^ (-e)) * (1 - a⁻¹ * q ^ (-e))`. -/
 lemma eulerFactor_cons (e : ℤ) : eulerFactor (e :: exps) a q =
     (1 - a * (q : K) ^ (-e)) * (1 - a⁻¹ * (q : K) ^ (-e)) * eulerFactor exps a q := by
   simp [eulerFactor]
