@@ -286,7 +286,7 @@ lemma norm_sectionMatrix_le_pow {Z W : 𝔰.FrameMatrix} {P : ℝ} (hP : 8 ≤ P
         linarith
     _ ≤ P ^ 12 := by
       -- In `t = P - 8 ≥ 0` the difference has nonnegative coefficients.
-      obtain ⟨t, ht, rfl⟩ : ∃ t : ℝ, 0 ≤ t ∧ 8 + t = P := exists_nonneg_add_of_le hP
+      obtain ⟨t, _, rfl⟩ : ∃ t : ℝ, 0 ≤ t ∧ 8 + t = P := exists_nonneg_add_of_le hP
       rw [← sub_nonneg]
       ring_nf
       positivity
