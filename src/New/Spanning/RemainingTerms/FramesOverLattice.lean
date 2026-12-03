@@ -52,10 +52,10 @@ lemma encard_le_of_encard_range_le {α β : Type} {A : Set α} {R : α → α �
   rw [ENNReal.tsum_set_one]
   exact h_class B hB a ha h_pairs
 
-/-- Let `E` be a CM field with a primitive 5040-th root of unity. Let `K` and `K'` be modules of
-vectors of finite adeles over the ring `Ô E` of integral finite adeles, with `K ∩ K'` of finite
-index in `K'`. Attach to each element of `A` a family `f a`, indexed by `ι`, of vectors of `K'`. If
-every nonempty subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
+/-- Let `E` be a CM field and let `K` and `K'` be submodules of vectors of finite adeles over
+`Ô E`. Assume `K ∩ K'` has finite index in `K'`. For each `a` in the set `A`, let `f a` be a family
+of vectors in `K'` indexed by the finite type `ι`. Fix a bound `x : ℝ≥0∞`. If every nonempty
+subset of `A` whose families are congruent modulo `K` has at most `x` elements, then
 `A` has at most `[K' : K ∩ K'] ^ card ι * x` elements. -/
 lemma encard_le_of_colouring {E : Type} [Field E] [CMType E]
     {α ι σ : Type} [Fintype ι] {A : Set α} (f : α → ι → σ → 𝔸f E)
@@ -149,8 +149,7 @@ lemma IsFrameSet.encard_range_frameProducts_le (hB : S.IsFrameSet c B) :
   have hb : 1000 ≤ S.b := S.thousand_le_b
   have h_packing : (Set.range fun p : B ↦ S.frameProducts p.val.2).encard ≤ ENNReal.ofReal
       ((1 + 2 * S.b ^ (134 * 𝔰.n)) ^ (card (Fin 𝔰.n × Fin 𝔰.n) * numInfPlaces E * 2)) := by
-    refine encard_le_of_isIntegral_norm_le Function.uncurry (by positivity) ?_
-      Function.uncurry_injective.injOn
+    refine encard_le_of_isIntegral_norm_le Function.uncurry ?_ Function.uncurry_injective.injOn
     rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨a, b⟩
     exact ⟨hB.isIntegral_frameProducts hp a b,
       fun v ↦ (hB.near p hp).norm_frameProducts_le v a b⟩
@@ -213,8 +212,7 @@ lemma IsFrameSet.encard_range_sharedVectors_le (hB : S.IsFrameSet c B)
       ENNReal.ofReal (S.b ^ (366 * 𝔰.n ^ 4 * numInfPlaces E)) := by
   -- The entries are integral and bounded at every infinite place.
   have hb : 1000 ≤ S.b := S.thousand_le_b
-  refine (encard_le_of_isIntegral_norm_le Function.uncurry
-    (by positivity : 0 ≤ S.b ^ (182 * 𝔰.n ^ 2)) ?_
+  refine (encard_le_of_isIntegral_norm_le (r := S.b ^ (182 * 𝔰.n ^ 2)) Function.uncurry ?_
     Function.uncurry_injective.injOn).trans (ofReal_le_ofReal ?_)
   · rintro _ ⟨⟨p, hp⟩, rfl⟩ ⟨a, k⟩
     obtain ⟨s, h_over⟩ := hB.mem_termsOver p hp
@@ -252,17 +250,10 @@ private lemma exists_frameImage_mul_eq_of_sub_mem {γ γ' : S.G E} {c' c'' : S.C
   have hξ : IsIntMatrix ((Ô E).comap (algebraMap E (𝔸f E)))
       ((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) := by
     intro i a
-    obtain ⟨v, hv, h_row⟩ : ∃ v ∈ intVectors (Ô E) (Fin 𝔰.n), d.val • v = finAdeleMatrix ξ i := by
+    have h_row : finAdeleMatrix ξ i ∈ d • intVectors (Ô E) (Fin 𝔰.n) := by
       rw [← h_diff]
-      exact (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 (h_congr i)
-    have h_entry : (S.frameModulus j (S.frameProducts γ) : 𝔸f E) * v a = ξ i a := by
-      simpa [← hd] using congrFun h_row a
-    have h_quotient : algebraMap E (𝔸f E)
-        (((S.frameModulus j (S.frameProducts γ))⁻¹ • ξ) i a) = v a := by
-      rw [Matrix.smul_apply, smul_eq_mul, map_mul, ← h_entry, ← mul_assoc, ← map_mul,
-        inv_mul_cancel₀ hd_ne, map_one, one_mul]
-    rw [Subring.mem_comap, h_quotient]
-    exact hv a
+      exact h_congr i
+    exact (inv_smul_mem_of_finAdele_mem_smul (v := ξ i) hd_ne hd h_row) a
   exact exists_mem_classUnipotent₀_frameImage_mul_eq c hγ' hZ_int h_minor h_shared
     (apply_inr_besselFrame_eq hγ' h_part) hξ (smul_inv_smul₀ hd_ne ξ).symm
 

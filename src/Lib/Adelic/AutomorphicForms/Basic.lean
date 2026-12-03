@@ -169,7 +169,7 @@ lemma IsAutomorphic.conj (hF : V.IsAutomorphic F) : V.IsAutomorphic (star F) :=
 /-- A right translate g ↦ F(ga) of an automorphic function F by a point a of G is automorphic. -/
 lemma IsAutomorphic.comp_mul_right (hF : V.IsAutomorphic F) (a : G E s) :
     V.IsAutomorphic fun g : G E s ↦ F (g * a) := by
-  obtain ⟨h_cont, h_rat, K, hK⟩ := hF
+  obtain ⟨_, h_rat, K, hK⟩ := hF
   -- the translate by `a` has the level `K` conjugated by `a.2`
   let conjLevel : OpenSubgroup (Gf E n) :=
     K.comap (MulAut.conj a.2).symm (.mul_const (by fun_prop) _)
@@ -356,12 +356,17 @@ theorem exists_mul_height_pow_le (hK : IsCompact K) (C : ℝ) :
 
 /-! ### Rapidly decaying functions -/
 
-theorem IsRapid.bounded (hF : V.IsRapid F) : ∃ C : ℝ, ∀ g : G E s, ‖F g‖ ≤ C := by
+namespace IsRapid
+
+variable (hF : V.IsRapid F)
+include hF
+
+theorem bounded : ∃ C : ℝ, ∀ g : G E s, ‖F g‖ ≤ C := by
   simpa using hF 0
 
 /-- The product of a function M of moderate growth (|M| ≤ C·ht^b for some C and b) and a function F
 of rapid decay (|F|·ht^B bounded for every B) has rapid decay. Here ht is the height of V. -/
-lemma IsRapid.mul (hF : V.IsRapid F) (hM : V.IsModerate M) : V.IsRapid (M * F) := by
+lemma mul (hM : V.IsModerate M) : V.IsRapid (M * F) := by
   intro B
   obtain ⟨C, b, hC⟩ := hM
   obtain ⟨D, hD⟩ := hF (b + B)
@@ -375,11 +380,11 @@ lemma IsRapid.mul (hF : V.IsRapid F) (hM : V.IsModerate M) : V.IsRapid (M * F) :
 
 /-- If F has rapid decay (|F|·ht^B is bounded for every B), then so has its right translate
 g ↦ F(gx) by any point x of G. -/
-theorem IsRapid.comp_mul_right (hF : V.IsRapid F) {x : G E s} :
+theorem comp_mul_right {x : G E s} :
     V.IsRapid fun g : G E s ↦ F (g * x) := by
   intro B
   obtain ⟨D, hD⟩ := hF B
-  obtain ⟨C, hC_one, hC⟩ := V.exists_height_le_mul (isCompact_singleton (x := x⁻¹))
+  obtain ⟨C, _, hC⟩ := V.exists_height_le_mul (isCompact_singleton (x := x⁻¹))
   refine ⟨C ^ B * D, fun g ↦ ?_⟩
   -- `(g * x)⁻¹ * g = x⁻¹`, so the heights of `g` and `g * x` are comparable.
   have h_ht : V.height g ≤ C * V.height (g * x) := hC 1 (g * x) g (by simp)
@@ -391,13 +396,13 @@ theorem IsRapid.comp_mul_right (hF : V.IsRapid F) {x : G E s} :
 
 /-- A continuous function of rapid decay is integrable for the measure `New.Space.quotMeasure` of
 Γ\G. -/
-theorem IsRapid.integrable (hF : V.IsRapid F) (h_cont : Continuous F) :
+theorem integrable (h_cont : Continuous F) :
     MeasureTheory.Integrable F V.quotMeasure :=
   (IsBoundedMeasurable.of_continuous hF.bounded h_cont).memLp_top.integrable le_top
 
 /-- A linear combination aF + bF' of two functions of rapid decay (|F|·ht^B bounded for every B,
 with ht the height of V) has rapid decay. -/
-theorem IsRapid.smul_add_smul {F' : G E s → ℂ} (hF : V.IsRapid F) (hF' : V.IsRapid F')
+theorem smul_add_smul {F' : G E s → ℂ} (hF' : V.IsRapid F')
     (a b : ℂ) : V.IsRapid (a • F + b • F') := by
   intro B
   obtain ⟨C, hC⟩ := hF B
@@ -409,6 +414,8 @@ theorem IsRapid.smul_add_smul {F' : G E s → ℂ} (hF : V.IsRapid F) (hF' : V.I
         ≤ ‖a‖ * (‖F g‖ * V.height g ^ B) + ‖b‖ * (‖F' g‖ * V.height g ^ B) := by
       grw [norm_add_le, norm_smul, norm_smul, add_mul, mul_assoc, mul_assoc]
     _ ≤ ‖a‖ * C + ‖b‖ * C' := by grw [hC, hC']
+
+end IsRapid
 
 /-- The automorphic functions of rapid decay for `V`, as a subrepresentation of the functions on G
 under right translation by G_f. -/

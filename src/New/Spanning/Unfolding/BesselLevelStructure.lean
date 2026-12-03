@@ -56,6 +56,8 @@ See `Lib.DiscreteSeries.Bruhat.FloorGroups` for sources.
 
 noncomputable section
 
+open Matrix New.Floors
+
 /-!
 ## Bessel groups at rational, finite adelic and archimedean points
 
@@ -67,7 +69,7 @@ noncomputable section
 
 namespace New.Filling
 
-open NumberField Matrix Complex Circle Finset Real Prod Floors.FloorGroups
+open NumberField Complex Circle Finset Real Prod FloorGroups
 
 variable {E : Type} [Field E] [CMType E]
   {𝔰 : Shape} {S : Filling E 𝔰} {R R' : Type} [CommRing R] [CommRing R']
@@ -93,10 +95,6 @@ lemma _root_.Membership.mem.map_mem_agreeWithOneOn (f : R →+* R')
     {γ : H} (hγ : γ ∈ (agreeWithOneOn r R hr).subgroupOf H) :
     GeneralLinearGroup.map f γ.val ∈ agreeWithOneOn r R' hr := by
   aesop (add simp [Subgroup.mem_subgroupOf, Matrix.one_apply])
-
-variable (S) in
-/-- The level integer `S.N` is invertible in the field `E` since `N` is prime and nonzero. -/
-lemma isUnit_natCast_N : IsUnit (S.N : E) := (Nat.cast_ne_zero.2 S.N_prime.ne_zero).isUnit
 
 /-- The rational Gram matrix `S.ratMiddle E` of the middle space is hermitian and invertible. -/
 instance : Floors.IsHermitianUnit (S.ratMiddle E) where
@@ -367,7 +365,7 @@ noncomputable def finHeadWeight {A : Type*} [SemilocalField A] (K i : ℕ) (p : 
     let D : A := ∏ a ∈ Finset.range (l + 1), (p a).val
     if D ∈ SemilocalField.O then √(genIndex D) ^ K else 0
 
-open Matrix Fin Sum Floors Finset
+open Fin Sum Finset
 
 -- `Type _`: the universe is `0` in the statements about `simpleRootSum`, arbitrary in the others.
 variable {A : Type _} [CommRing A]
@@ -483,7 +481,7 @@ The global data `S` are translated into the terms of the abstract local theory o
 
 namespace New.Filling
 
-open Matrix Circle intGL Floors IsHermitianUnit
+open Circle intGL IsHermitianUnit
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰) {F : Type} [CommRing F]
 
@@ -631,7 +629,7 @@ lemma reduction_eq_one_iff (k : S.latticeStabilizer) :
       simp only [intGL.map_eq_one, forall_comm (α := (Σ i : Fin 2, S.chosenPlaces i) × Bool)]
     _ ↔ _ := forall₂_congr fun a b ↦ by
       rw [← inv_ideleM_smul_mem_iff]
-      by_cases hab : a = b <;> simp [k', toMatrix, Units.smul_def]
+      by_cases a = b <;> simp [k', toMatrix, Units.smul_def]
 
 /-- The image `S.principalLevel` of the kernel of the reduction at the chosen places equals
 `unitaryLevel`: the isometries of the Gram matrix `(S.latticeMiddle (𝔸f E)).splitGram` that are
@@ -655,8 +653,7 @@ end New.Filling
 
 section UnipotentApproximation
 
-open NumberField Matrix Subgroup Fintype Set New Floors TraceOne Fact IsHermitianUnit FloorGroups
-  Function RingHom
+open NumberField Subgroup Fintype Set New TraceOne Fact IsHermitianUnit FloorGroups Function RingHom
 
 section Density
 
@@ -811,7 +808,7 @@ lemma eq_and_mem_classUnipotent_of_besselS [hS : S.IsAdmissible] {c d : S.Classe
     c = d ∧ γ ∈ S.classUnipotent c := by
   obtain ⟨u, hu, η, rfl⟩ : ∃ u ∈ besselU, ∃ η : U (1 : Matrix 𝔰.κ 𝔰.κ E),
       γ = u * toBesselH 𝔰 (S.N : E) η :=
-    exists_besselU_mul_toBesselH hγ_bes S.isUnit_natCast_N
+    exists_besselU_mul_toBesselH hγ_bes
   -- `h_c⁻¹ γ h_d` splits into a part in `besselU` and a part in `besselH`. The second part lies in
   -- `K(M)` too, and relates the representatives of `c` and `d` modulo `S.sourceLevel`.
   have h_split : S.translateByClassReps c d (u * toBesselH 𝔰 (S.N : E) η) =

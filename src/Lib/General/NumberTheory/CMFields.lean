@@ -5,6 +5,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.IsAdjoinRoot
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.IdeleModulus
@@ -39,9 +40,10 @@ extends to its finite adeles.
 
 @[expose] public section
 
+open NumberField
+
 /-! ## Intermediate fields of CM extensions -/
 
-open NumberField in
 /-- Every intermediate field between a totally complex field and a CM number field is CM. -/
 lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
     [Field L] [NumberField L] [IsCMField L] [Algebra E L] (K : IntermediateField E L) :
@@ -56,10 +58,6 @@ lemma New.isCMField_intermediateField {E L : Type*} [Field E] [NumberField E] [I
 
 /-! ## A CM criterion via a conjugation on the field -/
 
-section CMCriterion
-
-open NumberField InfinitePlace Module Fintype
-
 /-- Let L be a number field extending a totally complex field E. If every x ∈ L has a y ∈ L with
 φ(y) equal to the complex conjugate of φ(x) for all embeddings φ : L → ℂ, then L is a CM
 field. -/
@@ -68,23 +66,13 @@ lemma New.isCMField_of_forall_exists_conj (E : Type*) {L : Type*} [Field E] [IsT
     (h_conj : ∀ x : L, ∃ y : L, ∀ φ : L →+* ℂ, φ y = star (φ x)) :
     IsCMField L := by
   have : IsTotallyComplex L := isTotallyComplex_of_algebra E L
-  -- Places of `L` are determined by their restriction to `maximalRealSubfield L`.
-  have h_card : card (InfinitePlace L) = card (InfinitePlace (maximalRealSubfield L)) :=
-    card_of_bijective ⟨fun v w hvw ↦ ext v w fun x ↦ by
-      obtain ⟨y, hy⟩ := h_conj x
-      have h_eq : v (x * y) = w (x * y) :=
-        DFunLike.congr_fun hvw ⟨x * y, fun φ ↦ by simp [hy φ, mul_comm]⟩
-      simpa [← norm_embedding_eq, hy, ← sq] using h_eq, comap_surjective⟩
-  exact { is_quadratic := ⟨by
-    simpa [← sum_mult_eq, h_card] using finrank_mul_finrank ℚ (maximalRealSubfield L) L⟩ }
-
-end CMCriterion
+  exact TauCeti.NumberField.isCMField_of_forall_exists_conj h_conj
 
 /-! ## CM fields obtained by adjoining a root, and their finite adeles -/
 
 section CMAdjoinRoot
 
-open NumberField Polynomial AdjoinRoot Algebra ComplexConjugate
+open Polynomial AdjoinRoot Algebra ComplexConjugate
 
 namespace New
 
@@ -95,20 +83,35 @@ instance : NumberField (AdjoinRoot P) :=
   have : Module.Finite E (AdjoinRoot P) := (powerBasis (Fact.out : Irreducible P).ne_zero).finite
   of_module_finite E (AdjoinRoot P)
 
+section RootMulStar
+
+variable {ν : ℚ} (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ))
+include hν
+
 omit [NumberField E] in
 /-- If all complex roots of the irreducible polynomial `P`, under all embeddings of `E`, satisfy
 `r * star r = ν`, then so does the image of the root of `P` under every embedding of
 `E[X]/(P)`. -/
-lemma adjoinRoot_embedding_root_mul_star {ν : ℚ}
-    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ))
-    (φ : AdjoinRoot P →+* ℂ) : φ (root P) * star (φ (root P)) = ν :=
+lemma adjoinRoot_embedding_root_mul_star (φ : AdjoinRoot P →+* ℂ) :
+    φ (root P) * star (φ (root P)) = ν :=
   hν (φ.comp (of P)) (φ (root P))
     (by simp [← map_map, (Fact.out : Irreducible P).ne_zero, eval_map])
 
+omit [NumberField E] in
+/-- If every complex root `r` of `P` under every embedding of `E` has
+`r * star r = ν`, then `ν / φ (root P) = conj (φ (root P))` for every
+embedding `φ` of `E[X]/(P)`. -/
+private lemma div_embedding_root_eq_conj (φ : AdjoinRoot P →+* ℂ) :
+    (ν : ℂ) / φ (root P) = conj (φ (root P)) := by
+  have h_mul : φ (root P) * conj (φ (root P)) = ν :=
+    adjoinRoot_embedding_root_mul_star hν φ
+  rcases eq_or_ne (φ (root P)) 0 with h_zero | h_ne
+  · simp [h_zero]
+  · rw [← h_mul, mul_div_cancel_left₀ _ h_ne]
+
 /-- If all complex roots of the irreducible polynomial `P` over the CM field `E` have the same
-rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
-lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
-    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ)) :
+ rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
+lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] :
     IsCMField (AdjoinRoot P) := by
   -- The conjugate of `q (root P)` under every embedding is the image of `q̄ (ν / root P)`.
   refine isCMField_of_forall_exists_conj E fun x ↦ ?_
@@ -116,21 +119,18 @@ lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] {ν : ℚ}
   refine ⟨(q.map conj).aeval (ν / root P), fun φ ↦ ?_⟩
   have h_coeff (a : E) : φ (of P (conj a)) = conj (φ (of P a)) :=
     map_star_complex (φ.comp (of P)) a
-  have h_mul : φ (root P) * conj (φ (root P)) = ν := adjoinRoot_embedding_root_mul_star hν φ
-  have h_root : ν / φ (root P) = conj (φ (root P)) := by
-    rcases eq_or_ne (φ (root P)) 0 with h_zero | h_ne
-    · simp [h_zero]
-    · rw [← h_mul, mul_div_cancel_left₀ _ h_ne]
   -- Both sides are sums over the coefficients of `q` times powers of the root.
-  simp [← aeval_eq, aeval_eq_sum_range, smul_def, h_coeff, h_root]
+  simp [← aeval_eq, aeval_eq_sum_range, smul_def, h_coeff,
+    div_embedding_root_eq_conj hν φ]
 
 /-- If all complex roots of the irreducible polynomial `P` have the rational square absolute value
 `ν`, then the root of `P` in the CM field `E[X]/(P)` times its conjugate is `ν`. -/
-lemma adjoinRoot_root_mul_star [IsCMField (AdjoinRoot P)] {ν : ℚ}
-    (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ)) :
+lemma adjoinRoot_root_mul_star [IsCMField (AdjoinRoot P)] :
     root P * star (root P) = ν := by
   refine canonicalEmbedding_injective (AdjoinRoot P) (funext fun φ ↦ ?_)
   simpa [map_star_complex] using adjoinRoot_embedding_root_mul_star hν φ
+
+end RootMulStar
 
 /-- At the root of `P`, a polynomial over `E` takes the same value whether it is evaluated in
 `E[X]/(P)` or in the finite adeles of this field. -/
@@ -139,9 +139,14 @@ lemma aeval_root_finAdele_map (q : E[X]) :
       (AdjoinRoot.mk P q : 𝔸f (AdjoinRoot P)) := by
   simp [← aeval_eq, aeval_eq_sum_range, smul_def, algebraMap_eq_finAdeleIncl]
 
+section MonicAdjoinRoot
+
+variable (hP : P.Monic)
+include hP
+
 /-- For a monic irreducible `P`, the powers of its root below the degree of `P` are a basis of the
 finite adeles of `E[X]/(P)` over those of `E`. -/
-noncomputable def adjoinRootAdelePowerBasis (hP : P.Monic) :
+noncomputable def adjoinRootAdelePowerBasis :
     PowerBasis (𝔸f E) (𝔸f (AdjoinRoot P)) where
   gen := (root P : 𝔸f (AdjoinRoot P))
   dim := (powerBasis' hP).dim
@@ -150,14 +155,14 @@ noncomputable def adjoinRootAdelePowerBasis (hP : P.Monic) :
 
 /-- For a monic irreducible `P`, every finite adele of `E[X]/(P)` is the value at the root of `P` of
 a polynomial over the finite adeles of `E`. -/
-lemma aeval_root_finAdele_surjective (hP : P.Monic) :
+lemma aeval_root_finAdele_surjective :
     Function.Surjective (aeval (R := 𝔸f E) (root P : 𝔸f (AdjoinRoot P))) := by
   rw [← AlgHom.range_eq_top, ← adjoin_singleton_eq_range_aeval]
   exact (adjoinRootAdelePowerBasis hP).adjoin_gen_eq_top
 
 /-- A polynomial over the finite adeles of `E` vanishes at the root of a monic irreducible `P` in
 the finite adeles of `E[X]/(P)` exactly when `P` divides it. -/
-lemma aeval_root_finAdele_eq_zero_iff (hP : P.Monic) (q : (𝔸f E)[X]) :
+lemma aeval_root_finAdele_eq_zero_iff (q : (𝔸f E)[X]) :
     aeval (root P : 𝔸f (AdjoinRoot P)) q = 0 ↔ P.map (algebraMap E (𝔸f E)) ∣ q := by
   -- Both the minimal polynomial of the root and the image of `P` are monic of the same degree, and
   -- the first divides the second.
@@ -174,6 +179,8 @@ lemma aeval_root_finAdele_eq_zero_iff (hP : P.Monic) (q : (𝔸f E)[X]) :
   -- The evaluation map of `A` is `aeval B.gen` by definition.
   exact (A.mem_ker_map : A.map q = 0 ↔ minpoly (𝔸f E) B.gen ∣ q)
 
+end MonicAdjoinRoot
+
 variable [IsCMField E]
 
 /-- Let `star` and `conj` be complex conjugation, extended to finite adeles. If `c` represents the
@@ -187,9 +194,9 @@ lemma aeval_root_finAdele_map_conj_comp [IsCMField (AdjoinRoot P)] {c : E[X]}
   have h_star : aeval (root P : 𝔸f (AdjoinRoot P)) (c.map (algebraMap E (𝔸f E))) =
       star (root P : 𝔸f (AdjoinRoot P)) := by
     rw [aeval_root_finAdele_map, hc, star_algebraMap_finAdele]
-  rw [aeval_comp, h_star, aeval_def, aeval_def, eval₂_map]
-  simp only [← starRingEnd_apply, hom_eval₂]
-  exact congrArg (fun f ↦ q.eval₂ f _) <| RingHom.ext fun a ↦ adeleMap_star (of P) a
+  rw [aeval_comp, h_star]
+  exact (map_aeval_eq_aeval_map (ψ := starRingEnd _) (φ := conj)
+    (RingHom.ext fun a ↦ adeleMap_star (of P) a) q _).symm
 
 /-- Let `L = E[X]/(P)` be a CM field. An algebra map `ε` from the polynomials over the finite adeles
 `𝔸f E` to `𝔸f L` presents `𝔸f L` as `(𝔸f E)[X]/(P)`, compatibly with `E[X] → L` and with complex

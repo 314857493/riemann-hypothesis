@@ -104,6 +104,34 @@ lemma measurableSet_coordinateBox (κ : Type) [Finite κ] (u : Aˣ) :
   rw [h_eq]
   exact .iInter fun i ↦ isCompact_O.measurableSet.preimage (by fun_prop)
 
+/-- The displacement `star (τ * δ⁻¹ * x * c⁻¹) • star r`, where `τ = P.element` and
+`δ = P.skewUnit`. -/
+private def quadricShift (c : Aˣ) (r : σ → A) (x : skewAdjoint A) : σ → A :=
+  star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r
+
+omit [DecidableEq σ] in
+/-- If `r ⬝ᵥ v = c`, then
+`star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x = δ⁻¹ * x`,
+where `δ = P.skewUnit`. -/
+private lemma quadricShift_hermitian_pair (c : Aˣ) (v r : σ → A) (hrv : r ⬝ᵥ v = c.val)
+    (x : skewAdjoint A) :
+    star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x =
+      P.skewUnit⁻¹.val * x.val := by
+  let y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
+  have h_star : star (quadricShift c r x) = y • r := by
+    ext j
+    simp [quadricShift, y]
+  have hx : star x.val = -x.val := skewAdjoint.star_val_eq
+  have hy : y * c = P.element * P.skewUnit⁻¹.val * x.val := by
+    simp only [y]
+    linear_combination (P.element * P.skewUnit⁻¹.val * x.val) * c.inv_mul
+  have h_conj : star v ⬝ᵥ quadricShift c r x = star (y * c) := by
+    rw [quadricShift, dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
+    exact (star_mul' _ _).symm
+  rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul,
+    P.star_skewUnit_inv, hx]
+  linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
+
 omit [DecidableEq ν] in
 /-- Moving the first hyperbolic block `w₁` along `e = star (τ δ⁻¹ x c⁻¹) • star r`, where `r` is
 integral with `r ⬝ᵥ v = c` (the content of the paired block `v` of `w'`), shifts the quadric from
@@ -119,29 +147,14 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
     flatChart (hyperbolicGram σ T) b ((t, w₁ ⊕ᵥ w'), a) ∈
         coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {z : A | u.val * z ∈ P.integers} ↔
       flatChart (hyperbolicGram σ T) (b + x)
-          ((t, (w₁ + star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r) ⊕ᵥ w'), a) ∈
+          ((t, (w₁ + quadricShift c r x) ⊕ᵥ w'), a) ∈
         coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {z : A | u.val * z ∈ P.integers} := by
+  unfold quadricShift
   let v : σ → A := fun j ↦ w' (inr j)
   set y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
   set e : σ → A := star y • star r
-  have hδ : star P.skewUnit⁻¹.val = -P.skewUnit⁻¹.val := by
-    have h1 : P.skewUnit.val * P.skewUnit⁻¹.val = 1 := Units.mul_inv _
-    have h2 := congrArg star h1
-    rw [star_mul, P.star_skewUnit, star_one] at h2
-    linear_combination (-P.skewUnit⁻¹.val) * h2 + (-star P.skewUnit⁻¹.val) * h1
-  have h_e : star e ⬝ᵥ v + star v ⬝ᵥ e = P.skewUnit⁻¹.val * x.val := by
-    have h_star : star e = y • r := by
-      ext j
-      simp [e]
-    have hx_star : star x.val = -x.val := skewAdjoint.star_val_eq
-    have hy : y * c = P.element * P.skewUnit⁻¹.val * x.val := by
-      simp only [y]
-      linear_combination (P.element * P.skewUnit⁻¹.val * x.val) * c.inv_mul
-    have h_conj : star v ⬝ᵥ e = star (y * c) := by
-      rw [dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
-      exact (star_mul' _ _).symm
-    rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul, hδ, hx_star]
-    linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
+  have h_e : star e ⬝ᵥ v + star v ⬝ᵥ e = P.skewUnit⁻¹.val * x.val :=
+    quadricShift_hermitian_pair c v r hrv x
   have h_value : P.skewUnit⁻¹.val * (b + x : skewAdjoint A).val -
         star ((w₁ + e) ⊕ᵥ w') ⬝ᵥ hyperbolicGram σ T *ᵥ ((w₁ + e) ⊕ᵥ w') =
       P.skewUnit⁻¹.val * b.val -
@@ -196,9 +209,7 @@ private lemma lintegral_quadricFibre_coordinateBox_le
           (![s, ↑t] ⊕ᵥ (w₁ ⊕ᵥ w')) * contentIndex i₀ (fun j : σ ↦ w' (inr j)) := by
   classical
   have hH : (hyperbolicGram σ T)ᴴ = hyperbolicGram σ T := by
-    simp [hyperbolicGram, fromBlocks_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose, hT]
+    rw [conjTranspose_hyperbolicGram, hT]
   set H : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A := hyperbolicGram σ T
   let S : Set (Fin 2 ⊕ σ ⊕ ν ⊕ σ → A) := coordinateBox _ {x : A | u.val * x ∈ P.integers}
   have hS : MeasurableSet S := measurableSet_coordinateBox _ u
@@ -229,7 +240,7 @@ private lemma lintegral_quadricFibre_coordinateBox_le
     simp [modulus_inv, ← sq, ← rpow_natCast_mul]
   have h_shift : ∀ x ∈ K, ∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w') =
       ∫⁻ w₁ : σ → A, F (b + x) (↑t, w₁ ⊕ᵥ w') := fun x hx ↦ by
-    let e : σ → A := star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r
+    let e : σ → A := quadricShift c r x
     calc ∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w')
         = ∫⁻ w₁ : σ → A, F (b + x) (↑t, (w₁ + e) ⊕ᵥ w') := by
           refine lintegral_congr fun w₁ ↦ lintegral_congr fun a ↦ ?_
@@ -355,6 +366,27 @@ variable {A κ : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A] [Fi
 lemma card_eq_card_pair_sum (h : 2 ≤ card κ) : card κ = card (Fin 2 ⊕ Fin (card κ - 2)) := by
   rw [card_sum, card_fin, card_fin, Nat.add_sub_cancel' h]
 
+/-- An orthonormal block splits integrally into hyperbolic pairs indexed by `σ` and
+orthonormal vectors indexed by `ν`. -/
+lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] [DecidableEq σ]
+    [Fintype ν] [DecidableEq ν] :
+    ∃ C : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A,
+      Cᴴ * C = hyperbolicGram σ 1 ∧ IsIntMatrix P.integers C := by
+  obtain ⟨c, hc_mem, _⟩ := P.isAdelic.exists_norm_neg_one
+  -- For each index in `σ`, replace the orthonormal vectors `x`, `y` by
+  -- `x + c y`, `τ̄ x - τ c y`, where `τ = P.element` has trace one.
+  let C' : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A :=
+    fromBlocks 1 (fromCols 0 (star P.element • 1)) (fromRows 0 (c • 1))
+      (fromBlocks 1 0 0 (-(P.element * c) • 1))
+  have hC' : C'ᴴ * C' = hyperbolicGram σ 1 := by
+    ext (i | i | i) (j | j | j) <;>
+      simp [C', hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    all_goals obtain rfl | _ := eq_or_ne j i <;> simp_all <;> grind
+  refine ⟨C', hC', ?_⟩
+  rintro (i | i | i) (j | j | j) <;>
+    simp [C', Matrix.one_apply, ite_mem, mul_mem, hc_mem, P.element_mem,
+      IsStarStable.star_mem]
+
 /-- At a finite place, the standard hermitian form has an integral basis that consists of one
 hyperbolic pair, the hyperbolic pairs indexed by `σ`, and orthonormal vectors indexed by `ν`: its
 Gram matrix is `planeSumGram (hyperbolicGram σ 1)`. -/
@@ -362,50 +394,20 @@ lemma IntegralPlace.exists_split_basis {σ ν : Type} [Fintype σ] [DecidableEq 
     [DecidableEq ν] (h : card κ = card (Fin 2 ⊕ σ ⊕ ν ⊕ σ)) :
     ∃ B : Matrix κ (Fin 2 ⊕ σ ⊕ ν ⊕ σ) A,
       Bᴴ * B = planeSumGram (hyperbolicGram σ (1 : Matrix ν ν A)) ∧ IsIntMatrix P.integers B := by
-  -- With `c̄ c = -1` and `τ + τ̄ = 1`, two orthonormal vectors `x`, `y` give the hyperbolic pair
-  -- `x + c y`, `τ̄ x - τ c y`.
-  obtain ⟨c, hc_mem, hc⟩ : ∃ c : A, c ∈ P.integers ∧ star c * c = -1 :=
-    P.isAdelic.exists_norm_neg_one
-  have hτ : P.element + star P.element = 1 := P.element_add_star
-  have hτ_mem : star P.element ∈ P.integers := P.isAdelic.toIsStarStable.star_mem P.element_mem
-  let e : κ ≃ Fin 2 ⊕ σ ⊕ ν ⊕ σ := equivOfCardEq h
-  let C : Matrix (Fin 2) (Fin 2) A := !![1, star P.element; c, -(P.element * c)]
-  have hC : Cᴴ * C = !![0, 1; 1, 0] :=
-    calc
-      Cᴴ * C = !![1 + star c * c, star P.element - P.element * (star c * c);
-          P.element - star P.element * (star c * c),
-            P.element * star P.element + P.element * star P.element * (star c * c)] := by
-        simp [C, ← ext_iff, Matrix.mul_apply, sub_eq_add_neg, mul_comm, mul_left_comm, mul_assoc]
-      _ = !![0, 1; 1, 0] := by simp [hc, hτ, add_comm (star P.element)]
-  -- The same pairs, indexed by `σ`: the first and last blocks of the index set are paired.
-  let C' : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A :=
-    fromBlocks 1 (fromCols 0 (star P.element • 1)) (fromRows 0 (c • 1))
-      (fromBlocks 1 0 0 (-(P.element * c) • 1))
-  have hC' : C'ᴴ * C' = hyperbolicGram σ 1 := by
-    have hc' : c * star c = -1 := by rw [mul_comm, hc]
-    ext (i | i | i) (j | j | j) <;>
-      simp [C', hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-    all_goals
-      obtain rfl | hij := eq_or_ne j i
-      · first
-          | (simp; done)
-          | (simp; linear_combination hc')
-          | (simp; linear_combination hτ - P.element * hc')
-          | (simp; linear_combination hτ - star P.element * hc')
-          | (simp; linear_combination (P.element * star P.element) * hc')
-      · simp [hij, hij.symm]
-  let D : Matrix (Fin 2 ⊕ σ ⊕ ν ⊕ σ) (Fin 2 ⊕ σ ⊕ ν ⊕ σ) A := fromBlocks C 0 0 C'
-  have hD : Dᴴ * D = planeSumGram (hyperbolicGram σ 1) := by
-    simp [D, fromBlocks_conjTranspose, fromBlocks_multiply, hC, hC']
-  have hD_int : IsIntMatrix P.integers D := by
-    have h_mul : P.element * c ∈ P.integers := mul_mem P.element_mem hc_mem
-    rintro (i | i | i | i) (j | j | j | j) <;> try fin_cases i <;> try fin_cases j
-    all_goals
-      simp [D, C, C', Matrix.one_apply]
-      try split_ifs
-      all_goals simp [hc_mem, hτ_mem, h_mul]
-  refine ⟨D.submatrix e id, ?_, fun i j ↦ hD_int (e i) j⟩
-  rw [conjTranspose_submatrix, submatrix_mul_equiv, hD, submatrix_id_id]
+  -- Give the first hyperbolic pair the extra index `none`.
+  obtain ⟨C, hC, h_int⟩ := P.exists_integral_hyperbolicBlock (Option σ) ν
+  let row : κ ≃ Option σ ⊕ ν ⊕ Option σ := equivOfCardEq (by simp_all +arith)
+  let col : Fin 2 ⊕ σ ⊕ ν ⊕ σ → Option σ ⊕ ν ⊕ Option σ
+    | .inl i => if i = 0 then .inl none else .inr (.inr none)
+    | .inr (.inl i) => .inl (some i)
+    | .inr (.inr (.inl i)) => .inr (.inl i)
+    | .inr (.inr (.inr i)) => .inr (.inr (some i))
+  refine ⟨C.submatrix row col, ?_, fun i j ↦ h_int (row i) (col j)⟩
+  rw [conjTranspose_submatrix, submatrix_mul_equiv, hC]
+  ext (i | i | i | i) (j | j | j | j)
+  all_goals try fin_cases i
+  all_goals try fin_cases j
+  all_goals simp [col, planeSumGram, hyperbolicGram, Matrix.one_apply]
 
 /-- At a finite place, the standard hermitian form of rank at least two has a basis that begins
 with a hyperbolic pair and ends with orthonormal vectors: its Gram matrix is `planeSumGram 1`. -/
@@ -458,12 +460,8 @@ theorem IntegralPlace.exists_kernel_isDisintegration_le {μ r : ℕ}
   let S : Matrix (Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1))
       (Fin (μ + 1) ⊕ Fin (r - (2 * μ + 3)) ⊕ Fin (μ + 1)) A := hyperbolicGram (Fin (μ + 1)) 1
   have hS : Sᴴ = S := by
-    simp [S, hyperbolicGram, fromBlocks_conjTranspose,
-      conjTranspose_fromCols_eq_fromRows_conjTranspose,
-      conjTranspose_fromRows_eq_fromCols_conjTranspose]
-  have hS_sq : S * S = 1 := by
-    ext (i | i | i) (j | j | j) <;>
-      simp [S, hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
+    simp [S, conjTranspose_hyperbolicGram]
+  have hS_sq : S * S = 1 := by simp [S, hyperbolicGram_mul]
   have h_plane : planeSumGram S * planeSumGram S = 1 := by
     simp [fromBlocks_multiply, hS_sq, ← one_fin_two]
   -- The kernel is the image of the measure of the parameters under the flat chart, followed by B.

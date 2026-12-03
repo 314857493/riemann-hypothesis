@@ -1,7 +1,10 @@
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle
-public import New.UpperBound.Objects.RowChain
+public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
+public import Lib.General.Groups.BesselGroups
+public import Lib.General.LinearAlgebra.TensorChains
+
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block
 
 /-!
 # Orders of block triangular groups and commutation along chains
@@ -26,8 +29,6 @@ and `d` stands for the adjoint of the map that adds the least element.
 
 * `New.exists_card_parabolic_blockNumber_eq`: the order of the group of block triangular matrices
   `New.parabolic (New.blockNumber j)`.
-* `New.Exchange.exists_modulus_chainCommutes`: square moduli and nonzero weights suffice for
-  commutation along a chain, without the remaining triangle axioms.
 
 The triangle, weighted chain and Gram form theorems are in
 `TauCeti.Analysis.InnerProductSpace.ArrowTriangle`.
@@ -49,54 +50,27 @@ open Matrix Fintype
 
 variable {N T : Type}
 
-/-- A matrix indexed by `BlockIndex N T (j + 1) = BlockIndex N T j ⊕ T`, the union of `N` and
-`j + 1` copies of `T`, is block upper triangular for the numbering `blockNumber` of the blocks
-exactly when its upper left corner is block upper triangular and its lower left corner vanishes. -/
-lemma blockTriangular_fromBlocks_blockNumber_succ_iff {R : Type*} [Zero R] {j : ℕ}
-    {A : Matrix (BlockIndex N T j) (BlockIndex N T j) R} {B : Matrix (BlockIndex N T j) T R}
-    {C : Matrix T (BlockIndex N T j) R} {D : Matrix T T R} :
-    (fromBlocks A B C D).BlockTriangular (blockNumber (R := N) (T := T) (j + 1)) ↔
-      A.BlockTriangular (blockNumber (R := N) (T := T) j) ∧ C = 0 := by
-  refine ⟨fun h ↦ ⟨fun a b hlt ↦ h (i := .inl a) (j := .inl b) (by simpa [blockNumber] using hlt),
-    Matrix.ext fun a b ↦ h (i := .inr a) (j := .inl b) (by simp [blockNumber])⟩, ?_⟩
-  rintro ⟨hA, rfl⟩ (a | a) (b | b) hlt
-  · exact hA (by simpa [blockNumber] using hlt)
-  · simp [blockNumber, ← Fin.top_eq_last] at hlt
-  · simp
-  · simp [blockNumber] at hlt
+/-- Adding the last block leaves each earlier block unchanged as a type. -/
+private def blockFiberCastSucc {j : ℕ} (k : Fin (j + 1)) :
+    {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = k.castSucc} ≃
+      {a : BlockIndex N T j // blockNumber j a = k} := by
+  letI : IsEmpty {t : T // blockNumber (R := N) (j + 1) (Sum.inr t) = k.castSucc} :=
+    ⟨fun t ↦ Fin.ne_of_lt k.castSucc_lt_last (by simpa [blockNumber] using t.property.symm)⟩
+  exact (Equiv.subtypeSum.trans (Equiv.sumEmpty _ _)).trans
+    (Equiv.subtypeEquivRight fun _ ↦ by simp [blockNumber])
+
+/-- The last block is a copy of `T`. -/
+private def blockFiberLast (j : ℕ) :
+    {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = Fin.last (j + 1)} ≃ T := by
+  letI : IsEmpty {a : BlockIndex N T j //
+      blockNumber (T := T) (j + 1) (Sum.inl a) = Fin.last (j + 1)} :=
+    ⟨fun a ↦ by
+      have ha := a.property
+      simp [blockNumber] at ha⟩
+  exact (Equiv.subtypeSum.trans (Equiv.emptySum _ _)).trans
+    (Equiv.subtypeUnivEquiv fun _ ↦ by simp [blockNumber])
 
 variable (N T) [Fintype N] [Fintype T] [DecidableEq T] [DecidableEq N]
-
-/-- An invertible block upper triangular matrix with blocks `N` and `j + 1` copies of `T` is a
-triple: such a matrix with `j` copies of `T`, an arbitrary upper right block and an invertible last
-diagonal block. Hence the orders multiply. -/
-lemma card_parabolic_blockNumber_succ (R : Type*) [CommRing R] (j : ℕ) :
-    Nat.card (parabolic (R := R) (blockNumber (R := N) (T := T) (j + 1))) =
-      Nat.card (parabolic (R := R) (blockNumber (R := N) (T := T) j)) *
-        (Nat.card (Matrix (BlockIndex N T j) T R) * Nat.card (GL T R)) := by
-  let P (k : ℕ) : Subgroup (GL (BlockIndex N T k) R) := parabolic (blockNumber k)
-  let mat (u : P (j + 1)) : Matrix (BlockIndex N T j ⊕ T) (BlockIndex N T j ⊕ T) R :=
-    (u : GL (BlockIndex N T (j + 1)) R).val
-  have h_corners (u : P (j + 1)) :
-      (mat u).toBlocks₁₁.BlockTriangular (blockNumber j) ∧ (mat u).toBlocks₂₁ = 0 := by
-    rw [← blockTriangular_fromBlocks_blockNumber_succ_iff, fromBlocks_toBlocks]
-    exact u.property
-  have h_blocks (u : P (j + 1)) :
-      fromBlocks (mat u).toBlocks₁₁ (mat u).toBlocks₁₂ 0 (mat u).toBlocks₂₂ = mat u := by
-    rw [← (h_corners u).right, fromBlocks_toBlocks]
-  have h_unit (u : P (j + 1)) : IsUnit (mat u).toBlocks₁₁ ∧ IsUnit (mat u).toBlocks₂₂ := by
-    rw [← isUnit_fromBlocks_zero₂₁, h_blocks]
-    exact Units.isUnit _
-  let e : P (j + 1) ≃ P j × Matrix (BlockIndex N T j) T R × GL T R :=
-    { toFun u :=
-        (⟨(h_unit u).left.unit, (h_corners u).left⟩, (mat u).toBlocks₁₂, (h_unit u).right.unit)
-      invFun := fun (x, y, z) ↦
-        ⟨(isUnit_fromBlocks_zero₂₁ (B := y).mpr ⟨x.val.isUnit, z.isUnit⟩).unit,
-          blockTriangular_fromBlocks_blockNumber_succ_iff.mpr ⟨x.property, rfl⟩⟩
-      left_inv u := Subtype.ext (Units.ext (h_blocks u))
-      right_inv := fun (x, y, z) ↦
-        Prod.ext (Subtype.ext (Units.ext rfl)) (Prod.ext rfl (Units.ext rfl)) }
-  rw [Nat.card_congr e, Nat.card_prod, Nat.card_prod]
 
 /-- The group `parabolic (blockNumber j)` of invertible block upper triangular matrices with one
 diagonal block indexed by `N` and `j` diagonal blocks indexed by `T` has order
@@ -105,21 +79,32 @@ lemma exists_card_parabolic_blockNumber_eq.{u} (j : ℕ) :
     ∃ k : ℕ, ∀ (R : Type u) [CommRing R],
       Nat.card (parabolic (R := R) (blockNumber (R := N) (T := T) j)) =
         Nat.card (GL N R) * Nat.card (GL T R) ^ j * Nat.card R ^ k := by
+  suffices h_blocks : ∀ (R : Type u) [CommRing R],
+      (∏ a : Fin (j + 1), Nat.card (GL {i : BlockIndex N T j // blockNumber j i = a} R)) =
+        Nat.card (GL N R) * Nat.card (GL T R) ^ j by
+    let b := blockNumber (R := N) (T := T) j
+    refine ⟨Nat.card {p : BlockIndex N T j × BlockIndex N T j // b p.1 < b p.2}, fun R _ ↦ ?_⟩
+    have h_group : parabolic (R := R) b = TauCeti.blockTriangularGroup R b := by
+      ext g
+      exact TauCeti.mem_blockTriangularGroup_iff.symm
+    rw [h_group, TauCeti.natCard_blockTriangularGroup, h_blocks R]
+  intro R _
   induction j with
   | zero =>
-    refine ⟨0, fun R _ ↦ ?_⟩
-    have h_top : parabolic (R := R) (blockNumber (R := N) (T := T) 0) = (⊤ : Subgroup (GL N R)) :=
-      eq_top_iff.mpr fun g _ a b hlt ↦ by simp [blockNumber] at hlt
-    rw [h_top, pow_zero, pow_zero, mul_one, mul_one]
-    exact Subgroup.card_top
+    rw [Fin.prod_univ_one, pow_zero, mul_one]
+    exact Nat.card_congr
+      (GeneralLinearGroup.reindex (R := R) (Equiv.subtypeUnivEquiv fun _ ↦ rfl)).toEquiv
   | succ j ih =>
-    obtain ⟨k, hk⟩ := ih
-    refine ⟨k + card (BlockIndex N T j) * card T, fun R _ ↦ ?_⟩
-    have h_matrix : Nat.card (Matrix (BlockIndex N T j) T R) =
-        Nat.card R ^ (card (BlockIndex N T j) * card T) := by
-      simp [Matrix, Nat.card_fun, ← pow_mul, mul_comm]
-    rw [card_parabolic_blockNumber_succ, hk, h_matrix]
-    ring
+    rw [Fin.prod_univ_castSucc]
+    have h_prev (k : Fin (j + 1)) :
+        Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = k.castSucc} R) =
+          Nat.card (GL {a : BlockIndex N T j // blockNumber j a = k} R) :=
+      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberCastSucc k)).toEquiv
+    have h_last :
+        Nat.card (GL {a : BlockIndex N T (j + 1) // blockNumber (j + 1) a = Fin.last (j + 1)} R) =
+          Nat.card (GL T R) :=
+      Nat.card_congr (GeneralLinearGroup.reindex (R := R) (blockFiberLast (N := N) j)).toEquiv
+    simp only [h_prev, h_last, ih, pow_succ, mul_assoc]
 
 end New
 
@@ -142,26 +127,5 @@ lemma weightedChain_eq_compUpTo (t : I) (i n : ℕ) :
   induction n with
   | zero => ext y; simp [compUpTo_zero_apply]
   | succ n ih => ext y; simp [compUpTo_succ_apply, ih]
-
-/-- Take weights `w t n ≠ 0`, arrows `a t i n : F i n → F i (n + 1)` and maps
-`d t i n : F i (n + 1) → F (i + 1) n`, with a parameter `t : I`. Suppose that the relation `M c f`,
-read "`c` has modulus `f`", is unital and multiplicative and that for `i + n + 2 ≤ m` the square
-`w n • a ∘ d = (w (n + 2) / conj β') • d ∘ a` on `F i (n + 1)` holds with some `β'` of modulus
-`L (i + 1) (i + n + 2)` (part of `HasSquareModuli`). Let `X i n` be the weighted composite of the
-first `n` arrows of row `i`. For `i + n < m` some `β` whose modulus is the product of the
-`L (i + 1) k` over `i + 1 < k ≤ i + 1 + n` satisfies
-`X (i + 1) n ∘ d ∘ a = (w (n + 1) / (w 1 * w 0 * conj β)) • d ∘ X i (n + 1)` (`ChainCommutes`). -/
-lemma exists_modulus_chainCommutes (hw : ∀ t n, w t n ≠ 0)
-    (h_moduli : HasSquareModuli m w M L a d) (i n : ℕ) (hi : i + n < m) :
-    ∃ β : I → ℂ, M β (∏ k ∈ Ioc (i + 1) (i + 1 + n), L (i + 1) k) ∧ ChainCommutes w a d i n β := by
-  induction n with
-  | zero => exact ⟨1, by simpa [Ioc_self] using h_moduli.modulus_one, chainCommutes_zero hw i⟩
-  | succ n ih =>
-    obtain ⟨β, hβ, h_chain⟩ := ih (by lia)
-    obtain ⟨β', hβ', h_square⟩ := h_moduli.exists_modulus_commutes i n hi
-    refine ⟨β * β', ?_, h_chain.succ h_square⟩
-    -- The product of the moduli gains the factor of the new square.
-    rw [← add_assoc, prod_Ioc_succ_top (by lia)]
-    exact h_moduli.modulus_mul hβ hβ'
 
 end New.Exchange

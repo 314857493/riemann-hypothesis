@@ -6,6 +6,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Tactic.Linter.Style
+import TauCeti.AlgebraicGeometry.IdealSheaf.Section
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
 public import Lib.General.Geometry.LineBundles
 
@@ -128,15 +129,15 @@ universal pair of points, the two projections `fst A A` and `snd A A` of `A ⊗ 
 lemma isAdditive_of_universal (h_univ : (fst A A + snd A A) ≫ f = fst A A ≫ f + snd A A ≫ f) :
     IsAdditive f := by
   constructor
-  · -- At the point `(0, 0)` of `A ⊗ A`, `h_univ` reads `f 0 = f 0 + f 0`, so `f 0 = 0`.
-    have h_at_zero : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 ≫ f + 0 ≫ f := by
-      have h0 := lift (0 : 𝟙_ (Over S) ⟶ A) 0 ≫= h_univ
-      rw [comp_add_assoc, comp_add, lift_fst, lift_snd, _root_.add_zero, ← Category.assoc, lift_fst,
-        ← Category.assoc, lift_snd] at h0
-      exact h0
-    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 :=
-      add_left_cancel (a := (0 : 𝟙_ (Over S) ⟶ A) ≫ f)
-        (by rw [_root_.add_zero]; exact h_at_zero.symm)
+  · -- The universal pair shows that composition with `f` is additive on sections,
+    -- so the induced additive homomorphism preserves zero.
+    let onSections : (𝟙_ (Over S) ⟶ A) →+ (𝟙_ (Over S) ⟶ B) :=
+      AddMonoidHom.mk' (fun z ↦ z ≫ f) fun x y ↦ by
+        have h := lift x y ≫= h_univ
+        rw [comp_add_assoc, comp_add, lift_fst, lift_snd, ← Category.assoc, lift_fst,
+          ← Category.assoc, lift_snd] at h
+        exact h
+    have h0 : (0 : 𝟙_ (Over S) ⟶ A) ≫ f = 0 := onSections.map_zero
     have h_toUnit : toUnit (𝟙_ (Over S)) = 𝟙 (𝟙_ (Over S)) := toUnit_unique _ _
     rw [Hom.zero_def, Hom.zero_def, h_toUnit, Category.id_comp, Category.id_comp] at h0
     exact h0
@@ -188,13 +189,6 @@ instance [IsProper X.hom] [IsSeparated Y.hom] : IsProper f.1 := by
   have h_comp : IsProper (f.left ≫ Y.hom) := by rw [f.w]; infer_instance
   exact IsProper.of_comp f.left Y.hom
 
-/-- Smoothness of relative dimension `d` is stable under base change: if `f : X ⟶ S` is smooth of
-relative dimension `d`, so is the projection `X ×_S Y ⟶ Y` for any `g : Y ⟶ S`. -/
-instance {X Y S : Scheme} {d : ℕ} (f : X ⟶ S) (g : Y ⟶ S) [SmoothOfRelativeDimension d f] :
-    SmoothOfRelativeDimension d (Limits.pullback.snd f g) :=
-  (smoothOfRelativeDimension_isStableUnderBaseChange d).of_isPullback (.of_hasPullback f g)
-    inferInstance
-
 /-- The spectrum of an R-algebra B, as a scheme over Spec R. -/
 abbrev specOver (R B : Type) [CommRing.{0} R] [CommRing B] [Algebra R B] :
     Over (Spec (CommRingCat.of R)) :=
@@ -206,15 +200,20 @@ abbrev specOver (R B : Type) [CommRing.{0} R] [CommRing B] [Algebra R B] :
 @[simp]
 abbrev translation : A ⟶ A := 𝟙 A + toUnit A ≫ z
 
+/-- Translating a point adds the pullback of the translating section. -/
+lemma comp_translation (u : T ⟶ A) : u ≫ translation z = u + toUnit T ≫ z := by
+  rw [translation, comp_add, Category.comp_id, ← Category.assoc, comp_toUnit]
+
+/-- Successive translations add their translating sections. -/
+lemma translation_add (w : 𝟙_ (Over S) ⟶ A) :
+    translation z ≫ translation w = translation (z + w) := by
+  rw [comp_translation, translation, translation, comp_add, _root_.add_assoc]
+
 /-- Translation by `z` is an isomorphism, with inverse the translation by `-z`. -/
 instance : IsIso (translation z) where
   out := ⟨translation (-z),
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ z) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        add_neg_cancel, _root_.add_zero],
-    by rw [translation, translation, comp_add, Category.comp_id, ← Category.assoc,
-        toUnit_unique ((𝟙 A + toUnit A ≫ (-z)) ≫ toUnit A) (toUnit A), comp_neg, _root_.add_assoc,
-        neg_add_cancel, _root_.add_zero]⟩
+    by rw [translation_add, add_neg_cancel, translation, comp_zero, _root_.add_zero],
+    by rw [translation_add, neg_add_cancel, translation, comp_zero, _root_.add_zero]⟩
 
 namespace Pic
 
@@ -301,11 +300,15 @@ def pullSection : (𝟙_ (Over S) ⟶ A) →ₗ[O] 𝟙_ (Over S') ⟶ A' :=
 
 @[reassoc]
 lemma pullSection_comp (z : 𝟙_ (Over S) ⟶ A) : (h.pullSection z).left ≫ p.left = b ≫ z.left := by
-  have h_u : (toUnit ((Over.map b).obj (𝟙_ (Over S')))).left = b :=
-    ((toUnit ((Over.map b).obj (𝟙_ (Over S')))).w.symm.trans (Category.comp_id _)).symm
   refine (h.isPullback.lift_fst _ _ _).trans ?_
   dsimp only [LinearMap.coe_mk, AddHom.coe_mk]
-  rw [Over.comp_left, h_u]
+  rw [Over.comp_left, Over.toUnit_left, Over.map_obj_hom, Over.tensorUnit_hom]
+  exact congrArg (fun g : S' ⟶ S ↦ g ≫ z.left) (Category.id_comp b)
+
+/-- The equivalence of points under base change commutes with precomposition. -/
+lemma pointEquiv_precomp {T U : Over S'} (t : T ⟶ U) (u : U ⟶ A') :
+    h.pointEquiv (t ≫ u) = (Over.map b).map t ≫ h.pointEquiv u := by
+  rw [h.pointEquiv_apply, h.pointEquiv_apply, CategoryTheory.Functor.map_comp, Category.assoc]
 
 /-- For a base change p : A' → A, a line bundle N on A and a T-point x of A', the pull-back of
 the class of p*N along x equals the pull-back of the class of N along the point p∘x of A. -/
@@ -315,8 +318,10 @@ lemma atPoint_picClass_pull {T : Over S'} {ι : Type} {N : LineBundle A.left ι}
   rw [Pic.atPoint, Pic.atPoint, h.pointEquiv_apply, ← Pic.pull_picClass, ← Pic.pull_comp]
   rfl
 
+include h
+
 /-- `p` commutes with multiplication by `m` in `O` on `A'` and on `A`. -/
-lemma smul_id_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (m : O) :
+lemma smul_id_comp (m : O) :
     (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left := by
   -- the map `u ↦ (map b).map u ≫ p` is linear; apply this to `m • 𝟙 A'`
   have h_comm : (map b).map (m • 𝟙 A') ≫ p = p ≫ (m • 𝟙 A) := by
@@ -325,22 +330,22 @@ lemma smul_id_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (m : O) :
   exact Over.left_comp_left_eq_of_map_comp_eq h_comm
 
 /-- `p` commutes with multiplication by a natural number `m` on `A'` and on `A`. -/
-lemma nsmul_id_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (m : ℕ) :
+lemma nsmul_id_comp (m : ℕ) :
     (m • 𝟙 A').left ≫ p.left = p.left ≫ (m • 𝟙 A).left :=
   mod_cast h.smul_id_comp m
 
 /-- `p` carries translation by the pulled-back section `New.IsGroupBaseChange.pullSection` of `z` to
 translation by `z`. -/
-lemma translation_comp (h : IsGroupBaseChange (A := A) (B := A') b p) (z : 𝟙_ (Over S) ⟶ A) :
+lemma translation_comp (z : 𝟙_ (Over S) ⟶ A) :
     (translation (h.pullSection z)).left ≫ p.left = p.left ≫ (translation z).left := by
   -- `translation` adds a constant section to `𝟙`, and the map `u ↦ (map b).map u ≫ p` is additive
   have h_sec : h.pointEquiv (h.pullSection z) =
       toUnit ((Over.map b).obj (𝟙_ (Over S'))) ≫ z :=
     h.pointEquiv.apply_symm_apply _
   have h_comm : (map b).map (New.translation (h.pullSection z)) ≫ p = p ≫ New.translation z := by
-    rw [New.translation, New.translation, comp_add, Category.comp_id, h.linear.map_add,
-      CategoryTheory.Functor.map_id, Category.id_comp, CategoryTheory.Functor.map_comp,
-      Category.assoc, ← h.pointEquiv_apply, h_sec, ← Category.assoc,
+    rw [← h.pointEquiv_apply, New.translation, New.translation, comp_add, Category.comp_id,
+      h.pointEquiv.map_add, h.pointEquiv_precomp, h_sec, h.pointEquiv_apply,
+      CategoryTheory.Functor.map_id, Category.id_comp, ← Category.assoc,
       toUnit_unique ((map b).map (toUnit A') ≫ toUnit _) (p ≫ toUnit A), Category.assoc]
   exact Over.left_comp_left_eq_of_map_comp_eq h_comm
 
@@ -349,9 +354,8 @@ and let `F : map c ⟶ map b` be a natural map. An `O`-linear homomorphism `χ :
 `ψ : A' ⟶ B'` such that (a) read through `pointEquiv`, the `T`-point `u ≫ ψ` is `F`, then `u`,
 then `χ`; (b) `ψ` is additive and `O`-linear; (c) `ψ` sends the pull-back of a section `z` to the
 pull-back of `z ≫ χ`. -/
-lemma exists_hom_baseChange (h : IsGroupBaseChange (A := A) (B := A') b p) {c : S' ⟶ S}
-    {B' : Over S'} {B : Over S} [AddObj B'] [AddObj B] [ModuleObj O B'] [ModuleObj O B]
-    {q : (Over.map c).obj B' ⟶ B} (hB : IsGroupBaseChange c q)
+lemma exists_hom_baseChange {c : S' ⟶ S} {B' : Over S'} {B : Over S} [AddObj B'] [AddObj B]
+    [ModuleObj O B'] [ModuleObj O B] {q : (Over.map c).obj B' ⟶ B} (hB : IsGroupBaseChange c q)
     (F : Over.map c ⟶ Over.map b) (χ : A ⟶ B) [IsLinear χ] :
     ∃ ψ : A' ⟶ B',
       (∀ {T : Over S'} (u : T ⟶ A'), hB.pointEquiv (u ≫ ψ) = F.app T ≫ h.pointEquiv u ≫ χ) ∧
@@ -363,8 +367,7 @@ lemma exists_hom_baseChange (h : IsGroupBaseChange (A := A) (B := A') b p) {c : 
   -- (a), by naturality of `F`
   have hψ {T : Over S'} (u : T ⟶ A') :
       hB.pointEquiv (u ≫ ψ) = F.app T ≫ h.pointEquiv u ≫ χ := by
-    rw [hB.pointEquiv_apply, CategoryTheory.Functor.map_comp, Category.assoc,
-      ← hB.pointEquiv_apply, h_def, NatTrans.naturality_assoc, h.pointEquiv_apply, Category.assoc]
+    rw [hB.pointEquiv_precomp, h_def, NatTrans.naturality_assoc, h.pointEquiv_apply, Category.assoc]
   have h_universal : (fst A' A' + snd A' A') ≫ ψ = fst A' A' ≫ ψ + snd A' A' ≫ ψ := by
     apply hB.pointEquiv.injective
     rw [LinearEquiv.map_add, hψ, hψ, hψ, LinearEquiv.map_add, add_comp, comp_add]
@@ -421,17 +424,15 @@ open MonoidalCategory in
 through the zero section `ζ[B]` of `B`. -/
 lemma eq_zero_iff_factors_zero_section :
     f = 0 ↔ ∃ l : A.left ⟶ (𝟙_ (Over (Spec (CommRingCat.of R)))).left, l ≫ ζ[B].left = f.left := by
-  have h_u : (CartesianMonoidalCategory.toUnit A).left = A.hom :=
-    (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit A).w
   constructor
   · -- `0 : A ⟶ B` is the structure morphism of `A` followed by the zero section
     intro hf
     refine ⟨A.hom, ?_⟩
-    rw [hf, Hom.zero_def, Over.comp_left, h_u]
+    rw [hf, Hom.zero_def, Over.comp_left, Over.toUnit_left]
   · -- `l` is the structure morphism of `A`, since `ζ[B]` is a section of `B`
     rintro ⟨l, hl⟩
     apply OverMorphism.ext
-    rw [Hom.zero_def, Over.comp_left, h_u, ← hl]
+    rw [Hom.zero_def, Over.comp_left, Over.toUnit_left, ← hl]
     have hl_eq : l = A.hom := by
       rw [← Category.comp_id l]
       change l ≫ (𝟙_ (Over (Spec (CommRingCat.of R)))).hom = A.hom
@@ -457,13 +458,8 @@ structure IsFiniteKernelRing (f : A ⟶ B) (S : CommAlgCat R) (ι : specOver R S
 variable [IsSeparated B.hom]
 
 /-- The zero section of a separated commutative group scheme is a closed immersion. -/
-instance : IsClosedImmersion ζ[B].left := by
-  -- The zero section is a section of the separated morphism `B.hom`.
-  have h_id : IsClosedImmersion (ζ[B].left ≫ B.hom) := by
-    rw [Over.w ζ[B]]
-    exact (inferInstance : IsClosedImmersion (𝟙 (Spec (CommRingCat.of R))))
-  -- `MorphismProperty.of_postcomp` takes the property `@IsClosedImmersion` as its first argument
-  exact of_postcomp @IsClosedImmersion ζ[B].left B.hom (inferInstance : IsSeparated B.hom) h_id
+instance : IsClosedImmersion ζ[B].left :=
+  ζ[B].left.isClosedImmersion_of_comp_eq_id (Over.w ζ[B])
 
 /-- Let `B` be a separated commutative group scheme over `R` and `f : A ⟶ B` a finite morphism over
 `R`. The fibre of `f` over the zero section is affine: it is `Spec S` for a finite `R`-algebra `S`,
@@ -488,11 +484,8 @@ lemma exists_finite_kernel_ring (hf : IsFinite f.left) :
   refine ⟨.of R P, ι, h_finite, h_flat, h_closed, h_zero, fun T y hy ↦ ?_⟩
   -- a point `y` killed by `f` and the structure morphism of `T` map to the pull-back square
   have hy_left : y.left ≫ f.left = T.hom ≫ ζ[B].left := by
-    have hyl : (y ≫ f).left = (0 : T ⟶ B).left := congrArg CommaMorphism.left hy
-    rw [Over.comp_left, Hom.zero_def, Over.comp_left] at hyl
-    have h_u : (CartesianMonoidalCategory.toUnit T).left = T.hom :=
-      (Category.comp_id _).symm.trans (CartesianMonoidalCategory.toUnit T).w
-    rwa [h_u] at hyl
+    simpa only [Over.comp_left, Hom.zero_def, Over.toUnit_left] using
+      congrArg CommaMorphism.left hy
   exact ⟨homMk (h_pb.lift y.left T.hom hy_left) (h_pb.lift_snd y.left T.hom hy_left),
     OverMorphism.ext (h_pb.lift_fst y.left T.hom hy_left)⟩
 

@@ -3,6 +3,7 @@ module
 public import Mathlib.GroupTheory.Transfer
 import Mathlib.Algebra.GroupWithZero.Action.Regular
 import Mathlib.RingTheory.PiTensorProduct
+import Lib.General.Groups.ProfiniteCharacters
 public import Lib.Weil.Unramified.HeckeGL
 public import Lib.LocalGL.Iwahori.ParahoricStructure
 
@@ -65,6 +66,8 @@ the converse holds. -/
 def IsReductionMod (σ : R →+* S) (m k : ℕ) : Prop :=
   ∀ x y : R, k • x = m • y → σ x = 0
 
+/-- If `σ` is a reduction modulo `m / k` (`IsReductionMod σ m k`), then `σ` kills `m`:
+`(m : S) = 0`. -/
 lemma IsReductionMod.natCast_eq_zero (hσ : IsReductionMod σ m k) : (m : S) = 0 := by
   rw [← map_natCast σ]
   exact hσ m k (by rw [nsmul_eq_mul, nsmul_eq_mul, Nat.cast_comm])
@@ -606,12 +609,8 @@ units to `ℤ/m` that sends `z` to `1`. -/
 lemma exists_residue_log {m : ℕ} (hm : m ∣ w.q - 1) {z : (ResField w)ˣ}
     (hz : ∀ x : (ResField w)ˣ, x ∈ Subgroup.zpowers z) :
     ∃ ind : (ResField w)ˣ →* Multiplicative (ZMod m), ind z = .ofAdd 1 := by
-  have order_z : orderOf z = w.q - 1 := by
-    rw [orderOf_eq_card_of_forall_mem_zpowers hz, Nat.card_units, card_ResField]
-  have order_dvd : orderOf (Multiplicative.ofAdd (1 : ZMod m)) ∣ orderOf z := by
-    rwa [order_z, orderOf_ofAdd_eq_addOrderOf, ZMod.addOrderOf_one]
-  exact ⟨monoidHomOfForallMemZpowers hz order_dvd,
-    monoidHomOfForallMemZpowers_apply_gen hz order_dvd⟩
+  apply exists_zmod_log_of_dvd_orderOf hz
+  rwa [orderOf_eq_card_of_forall_mem_zpowers hz, Nat.card_units, card_ResField]
 
 end Residue
 
@@ -655,6 +654,7 @@ the weight `f : ℤ/m → ℤ`. The weight `1` gives the norm; the weight `valMi
 def weightedSum (c : Γ →* Multiplicative (ZMod m)) : (ZMod m → ℤ) →+ R :=
   .mk' (fun f ↦ ∑ g : Γ, f (c g).toAdd • ρ g) (by simp [add_smul, sum_add_distrib])
 
+/-- The weighted sum operator evaluates to `∑ g : Γ, f (c g).toAdd • ρ g`. -/
 lemma weightedSum_apply (c : Γ →* Multiplicative (ZMod m)) (f : ZMod m → ℤ) :
     weightedSum ρ c f = ∑ g : Γ, f (c g).toAdd • ρ g := rfl
 
@@ -719,6 +719,7 @@ lemma cosetNorm_mul_sum_mul (f : H → ℤ) (x : Γ) :
   rintro ⟨η, p⟩ -
   simp only [component_eq, map_mul, mul_smul_comm, smul_mul_assoc]
 
+/-- `cosetNorm ρ H` times the sum of `ρ` over `H` is the sum of `ρ` over `Γ`. -/
 lemma cosetNorm_mul_norm : cosetNorm ρ H * ∑ p : H, ρ p = ∑ g : Γ, ρ g := by
   simpa using cosetNorm_mul_sum_mul ρ (H := H) 1 1
 

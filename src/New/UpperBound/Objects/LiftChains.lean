@@ -157,7 +157,7 @@ def doubleLiftChain (Φ : (j : ℕ) → S (2 * j) ⊗[ℂ] S (2 * j + 1)) :
 S_{2i} ⊗ S_{2i+1}. -/
 def twoKernelAction (a : ∀ j : ℕ, Gf E (n j)) (i : ℕ) :
     S (2 * i) ⊗[ℂ] S (2 * i + 1) →ₗ[ℂ] S (2 * i) ⊗[ℂ] S (2 * i + 1) :=
-  map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
+  TensorProduct.map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
     ((k (2 * i + 1)).ω (a (2 * i + 1), a (2 * i + 1 + 1)))
 
 /-- Fix `φ` and `g`. The value at `g` of the chain applied to `φ` is a linear function
@@ -289,7 +289,7 @@ lemma kernelProduct_induction (P : ∀ j : ℕ, Gf E (n j) → (WeylIndex (n j) 
     P m (g m) (kernelProduct k Φ φ g m) := by
   induction m with
   | zero => exact h_base (g 0)
-  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i hi ↦ h_step i (by omega))
+  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i _ ↦ h_step i (by omega))
 
 omit [∀ j, IsLevel (K j)] in
 /-- Let `size j g v` be a size of a vector `v` of the Weyl module of stage `j` at a point `g`, and

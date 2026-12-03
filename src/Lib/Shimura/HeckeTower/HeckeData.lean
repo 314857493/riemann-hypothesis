@@ -110,7 +110,7 @@ def fixedToEigen {H : Type*} [Group H] (ι : H →* G) (J : Subgroup H := K.coma
     rw [map_add, LinearMap.add_apply]
     exact add_mem (ha hv) (hb hv)
   zero_mem' := by
-    intro W _ _ π v hv
+    intro W _ _ π v _
     rw [map_zero, LinearMap.zero_apply]
     exact zero_mem _
   smul_mem' c a ha := by
@@ -144,7 +144,7 @@ lemma spanOn.exists_mem_of_cosetFn_ne_zero (ha : a ∈ spanOn k D) {q : G ⧸ K}
     obtain ⟨d, hd, rfl⟩ := hx
     simp [hq d hd]
   | zero => simp
-  | add x y hx_mem hy_mem hx hy => simp_all
+  | add x y hx_mem _ hx _ => simp_all
   | smul r x hx_mem hx => simp_all
 
 /-- If `a` is supported on `D`, `b` on `D'`, and `D * D' ⊆ D''`, then `a * b` is supported on
@@ -438,7 +438,8 @@ cosets of the principal level subgroup K. -/
 abbrev heckeCosetFn {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 : 𝓞 E}
     (f : heckeAlgebra n ℂ 𝔑) : GL n (𝔸f E) ⧸ levelGU n 𝔑 →₀ ℂ := cosetFn (levelGU n 𝔑) f.val
 
-open scoped Classical in
+open scoped Classical
+
 /-- The term of a `GL n E`-orbit of triples, read at a chosen representative `(q, y, μ)` of the
 orbit and a chosen representative `x` of the coset `q`. It is `f(x⁻¹ y⁻¹ x K) * ω(charpoly y, μ)`
 if `x` is a signed frame for `eigenReflection ε y μ`, and `0` otherwise. So `ε = True` gives
@@ -458,7 +459,6 @@ def IsRegularHecke {E : Type} [Field.{0} E] [NumberField E] [IsCMField E] {𝔑 
   ∀ ⦃y : GL n E⦄ ⦃x : GL n (𝔸f E)⦄,
     heckeCosetFn f (invAutInFrame y x) ≠ 0 → y.val.charpoly.Separable
 
-open scoped Classical in
 /-- For μ : ℂ, the eigenline of the root r at the embedding t : E →+* ℂ lies in the Lie algebra: if
 t = Φ v₀, then r = μ; if t is the other embedding above v₀, then r ≠ μ̄; if t lies above a place
 v ≠ v₀, then t = Φ v. -/
@@ -470,7 +470,6 @@ def IsLieRoot (r : ℂ) : Prop :=
 
 /-! ### The local term -/
 
-open scoped Classical in
 /-- For an embedding `σ : E →+* ℂ`, the roots `r` of σ(P), as polynomials: `r X` if the eigenline of
 `r` lies in the Lie algebra, the constant `r` otherwise. It is `r X` exactly in these cases:
 * σ = Φ v₀: only `r = μ`;
@@ -556,7 +555,7 @@ norm `finIdeleAbs a`, then `x` is a frame for the positive scalar form `c • 1`
 lemma isScalarFrame_of_gram_eq (a : (𝔸f ℚ)ˣ) (h_gram : xᴴ * x.val = finAdeleIncl ℚ E a • 1)
     {c : ℚ} (hc : (c : ℝ) = finIdeleAbs a) :
     IsScalarFrame x c := by
-  obtain ⟨c', hc', h_frame⟩ := exists_isScalarFrame_of_gram_eq a h_gram
+  obtain ⟨c', hc', _⟩ := exists_isScalarFrame_of_gram_eq a h_gram
   rwa [show c = c' by exact_mod_cast hc.trans hc'.symm]
 
 /-! ### Frames and their multipliers -/
@@ -631,6 +630,27 @@ lemma levelGU.isScalarFrame_inv_one (h : x ∈ levelGU n 𝔑) : IsScalarFrame x
 
 /-! ### Uniqueness of the form, and automorphisms -/
 
+/-- For a CM field `E` with a chosen base place (`CMBase E`), if a finite adele `u` of `ℚ`
+satisfies `finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a = algebraMap E (𝔸f E) a'` for elements `a`
+and `a'` of `E` with `a ≠ 0`, then `u` is rational (`u = algebraMap ℚ (𝔸f ℚ) s` for some
+`s : ℚ`). -/
+private lemma exists_eq_algebraMap_of_finAdeleIncl_mul_eq {u : 𝔸f ℚ} {a a' : E} (ha : a ≠ 0)
+    (h : finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a = algebraMap E (𝔸f E) a') :
+    ∃ s : ℚ, u = algebraMap ℚ (𝔸f ℚ) s := by
+  -- One coordinate of `a` in a basis of `E / ℚ` is not zero; comparing that coordinate of both
+  -- sides gives `u` as a quotient of two rationals.
+  let b : Basis (Free.ChooseBasisIndex ℤ (𝓞 E)) ℚ E := integralBasis E
+  obtain ⟨k, hk⟩ : ∃ k : Free.ChooseBasisIndex ℤ (𝓞 E), b.repr a k ≠ 0 := by
+    simpa [b.ext_elem_iff] using ha
+  have h_coord :
+      (adeleBasis b).repr (finAdeleIncl ℚ E u * algebraMap E (𝔸f E) a) k =
+        (adeleBasis b).repr (algebraMap E (𝔸f E) a') k := by
+    rw [h]
+  -- In coordinates over `ℚ` this says `u * b.repr a k = b.repr a' k`.
+  simp [← smul_toAlgebra, adeleBasis_repr_algebraMap] at h_coord
+  use (b.repr a k)⁻¹ • b.repr a' k
+  simpa [algebraMap_eq_smul_one, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+
 /-- A frame determines its form: let `x` in GL_n of the finite adeles of the CM field `E` be a frame
 for both `β` and `β'` (`IsFrameFor`: xᴴβx = ε • 1 and xᴴβ'x = δ • 1 for units ε and δ of Ẑ). If
 both forms are positive definite at the infinite place `w` (mapped to `ℂ` by the chosen embedding
@@ -646,20 +666,11 @@ lemma IsFrameFor.unique (w : InfinitePlace E) (h : IsFrameFor β x) (h' : IsFram
   have h_adelic :
       finAdeleIncl ℚ E u • β.map (algebraMap E (𝔸f E)) = β'.map (algebraMap E (𝔸f E)) := by
     simp [← gram_inv_of_gram_eq hβ, ← gram_inv_of_gram_eq hβ', mul_smul]
-  -- The trace of `β` is not zero, so one of its coordinates in a basis of `E / ℚ` is not zero;
-  -- comparing that coordinate of the traces gives `u` as a quotient of two rationals.
-  obtain ⟨s, hs⟩ : ∃ s : ℚ, ((u : Ô ℚ) : 𝔸f ℚ) = algebraMap ℚ (𝔸f ℚ) s := by
-    let b : Basis (Free.ChooseBasisIndex ℤ (𝓞 E)) ℚ E := integralBasis E
-    obtain ⟨k, hk⟩ : ∃ k : Free.ChooseBasisIndex ℤ (𝓞 E), b.repr β.trace k ≠ 0 := by
-      simpa [← map_trace, b.ext_elem_iff] using hpos.trace_pos.ne'
-    have h_coord :
-        (adeleBasis b).repr (trace (finAdeleIncl ℚ E u • β.map (algebraMap E (𝔸f E)))) k =
-          (adeleBasis b).repr (trace (β'.map (algebraMap E (𝔸f E)))) k := by
-      rw [h_adelic]
-    -- In coordinates over `ℚ` this says `u * b.repr β.trace k = b.repr β'.trace k`.
-    use (b.repr β.trace k)⁻¹ • b.repr β'.trace k
-    simpa [← adeleCombination_repr b, adeleBasis, algebraMap_eq_smul_one, ← map_trace,
-      ← smul_toAlgebra, ← eq_inv_smul_iff₀ hk, mul_smul] using h_coord
+  -- The trace of `β` is not zero, so comparing traces gives `u` as a rational `s`.
+  obtain ⟨s, hs⟩ : ∃ s : ℚ, ((u : Ô ℚ) : 𝔸f ℚ) = algebraMap ℚ (𝔸f ℚ) s :=
+    exists_eq_algebraMap_of_finAdeleIncl_mul_eq (a := β.trace) (a' := β'.trace)
+      (by simpa [← map_trace] using hpos.trace_pos.ne')
+      (by simpa [← map_trace] using congrArg trace h_adelic)
   -- So multiplying by `u` over the adeles is multiplying by `s` over `E`, and `β' = s • β`.
   have h_smul (A : Matrix n n E) :
       ((s : E) • A).map (algebraMap E (𝔸f E)) =
@@ -718,9 +729,9 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
   have h_comm : y.val.map (Φ w) * J = J * y.val.map (Φ w) :=
     (y.map (Φ w)).mul_inv_eq_iff_eq_mul.1 hJ_fixed
   obtain ⟨u, hu_ne, hu⟩ : ∃ u : n → ℂ, u ≠ 0 ∧ r • u = y.val.map (Φ w) *ᵥ u := by
-    simpa [← charpoly_map, eval_charpoly, ← exists_mulVec_eq_zero_iff, sub_mulVec,
-      sub_eq_zero] using
-      Polynomial.isRoot_of_mem_roots hr
+    have hroot : (y.val.charpoly.map (Φ w)).IsRoot r := Polynomial.isRoot_of_mem_roots hr
+    rw [← charpoly_map, ← charpoly_toLin', ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
+    exact hroot.exists_hasEigenvector.imp fun u hu ↦ ⟨hu.2, hu.apply_eq_smul.symm⟩
   -- Pair `h_form` with `u` and `J u`: the left side is `r * star r` times the positive number
   -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `hu`, and the right side is `c * q`.
   have hq_ne : star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u ≠ 0 := (h_pos.dotProduct_mulVec_pos hu_ne).ne'
@@ -790,8 +801,7 @@ private lemma trace_eq_card_of_mem_congruenceGL {E : Type} [Field.{0} E] [CMType
     rify at h_large ⊢
     rw [← ht_eq] at h_conj_le
     refine (NumberField.RingOfIntegers.abs_norm_le_pow t (fun σ ↦ ?_)).trans_lt h_large
-    rw [← InfinitePlace.apply σ (t : E), ← PlaceEmbedding.mk_Φ (.mk σ), InfinitePlace.apply]
-    exact h_conj_le (.mk σ)
+    simpa only [PlaceEmbedding.norm_mk_eq] using h_conj_le (.mk σ)
   -- The norm of `t` is a multiple of `absNorm I` and smaller in absolute value, hence `0`.
   have h_zero : t = 0 := Algebra.norm_eq_zero_iff.1
     (Int.eq_zero_of_abs_lt_dvd (absNorm_dvd_norm_of_mem ht_mem) h_norm_lt)

@@ -53,7 +53,7 @@ namespace New
 /-- For an injection `e`, a vector `v` is a combination of the columns of `P` with indices in the
 range of `e` if and only if it is a combination of all columns of `P` whose coefficients vanish
 outside that range. -/
-lemma mem_colSpan_submatrix {F m n n' : Type} [Field F] [Fintype n] [Fintype n']
+lemma mem_colSpan_submatrix {F m n n' : Type} [CommRing F] [Fintype n] [Fintype n']
     {P : Matrix m n F} {e : n' → n} (he : Injective e) {v : m → F} :
     v ∈ colSpan (P.submatrix id e) ↔
       ∃ x : n → F, (∀ a : n, a ∉ Set.range e → x a = 0) ∧ P *ᵥ x = v := by
@@ -393,12 +393,8 @@ lemma finrank_colSpan_frameImage (γ : S.G E) :
 `γ`) and of its orthogonal complement `framePerp γ` add up to `𝔰.r`, the rank of the whole space. -/
 lemma finrank_frameSum_add_finrank_framePerp (γ : S.G E) :
     finrank E (frameSum γ) + finrank E (framePerp γ) = 𝔰.r := by
-  have h_unit : IsUnit S.ratGram.det := (isUnit_iff_isUnit_det _).1 Floors.IsHermitianUnit.isUnit
-  have h_rank : ((framePair γ)ᴴ * S.ratGram).rank = finrank E (frameSum γ) := by
-    rw [rank_mul_eq_left_of_isUnit_det _ _ h_unit, rank_conjTranspose_of_field, ← colSpan_framePair,
-      ← finrank_range_mulVecLin]
-  rw [← h_rank, Shape.r, ← finrank_fintype_fun_eq_card E, framePerp, ← finrank_range_mulVecLin]
-  exact ((framePair γ)ᴴ * S.ratGram).mulVecLin.finrank_range_add_finrank_ker
+  rw [← colSpan_framePair, colSpan, finrank_range_mulVecLin]
+  exact S.rank_add_finrank_ker_perp (framePair γ)
 
 /-- The space `X₀^γ` of the vectors of `X₀` that the link of `γ` maps into `X₀` has the rank of
 `(A⁺_γ)^⊥ / I_γ`, where `A⁺_γ = A⁺ + γ A⁺` and `I_γ = A ∩ γ A`. -/
@@ -564,11 +560,15 @@ theorem HasCellRank.flagSpan_coe_sup_commonIsotropic {j : Fin (𝔰.ϱ + 2)}
   h_rank.normOnePairOccursFrom.flagSpan_coe_sup_commonIsotropic
     (h_rank.le_of_termDisc_eq_zero h_disc)
 
+namespace CharsAgree
+
+variable {j : Fin (𝔰.ϱ + 2)} (h_agree : S.CharsAgree γ) (h_disc : S.termDisc γ = 0)
+include h_agree h_disc
+
 /-- Let `γ` agree, let `gr(γ) = S.termDisc γ` vanish and let `γ` have the cell rank `j`. Then
 `γ A_{≤j} = ⟨γ e_1, …, γ e_j⟩` meets `I_γ = A ∩ γ A` only in `0`. -/
-theorem CharsAgree.disjoint_flagSpan_coe_commonIsotropic {j : Fin (𝔰.ϱ + 2)}
-    (h_agree : S.CharsAgree γ) (h_disc : S.termDisc γ = 0)
-    (h_rank : S.HasCellRank j γ) : Disjoint (flagSpan γ j) (commonIsotropic γ) :=
+theorem disjoint_flagSpan_coe_commonIsotropic (h_rank : S.HasCellRank j γ) :
+    Disjoint (flagSpan γ j) (commonIsotropic γ) :=
   (h_agree.disjoint_flagSpan_coe (h_rank.isLeast_normOnePairOccursFrom h_disc)).mono_right
     (commonIsotropic_le_colSpan_frameImage_one γ)
 
@@ -577,8 +577,7 @@ theorem CharsAgree.disjoint_flagSpan_coe_commonIsotropic {j : Fin (𝔰.ϱ + 2)}
 Let `S.termDisc γ = |δ_{ϱ+1}|² - N² |δ_ϱ|²` vanish. Let `γ` have the cell rank `j`:
 `NormOnePairOccursFrom j γ` holds, `δ_j ≠ 0`, and `j = ϱ + 1` exactly when `S.termDisc γ ≠ 0`. Then
 `j + finrank E (commonIsotropic γ) = ϱ`. -/
-theorem CharsAgree.add_finrank_commonIsotropic_eq {j : Fin (𝔰.ϱ + 2)}
-    (h_agree : S.CharsAgree γ) (h_disc : S.termDisc γ = 0) (h_rank : S.HasCellRank j γ) :
+theorem add_finrank_commonIsotropic_eq (h_rank : S.HasCellRank j γ) :
     j.val + finrank E (commonIsotropic γ) = 𝔰.ϱ := by
   have h_sup : flagSpan γ j ⊔ commonIsotropic γ = isotropicSpan γ :=
     h_rank.flagSpan_coe_sup_commonIsotropic h_disc
@@ -591,13 +590,14 @@ theorem CharsAgree.add_finrank_commonIsotropic_eq {j : Fin (𝔰.ϱ + 2)}
 `gr(γ) = S.termDisc γ` vanish, and let `j + rk I_γ = ϱ` for `I_γ = A ∩ γ A` and `A = ⟨e_1, …, e_ϱ⟩`.
 Then `γ` has the cell rank `j`: a norm-one pair occurs for it from the index `j` on, and the leading
 minor `δ_j` of the products of the frame with its image is not zero. -/
-theorem CharsAgree.hasCellRank_of_add_finrank_eq {j : Fin (𝔰.ϱ + 2)}
-    (h_agree : S.CharsAgree γ) (h_disc : S.termDisc γ = 0)
-    (hj : j.val + finrank E (commonIsotropic γ) = 𝔰.ϱ) : S.HasCellRank j γ := by
+theorem hasCellRank_of_add_finrank_eq (hj : j.val + finrank E (commonIsotropic γ) = 𝔰.ϱ) :
+    S.HasCellRank j γ := by
   obtain ⟨i, h_rank⟩ := h_agree.exists_hasCellRank h_disc
   have hi : i.val + finrank E (commonIsotropic γ) = 𝔰.ϱ :=
     h_agree.add_finrank_commonIsotropic_eq h_disc h_rank
   rwa [show j = i by omega]
+
+end CharsAgree
 
 /-! ### The action of the unipotent group -/
 

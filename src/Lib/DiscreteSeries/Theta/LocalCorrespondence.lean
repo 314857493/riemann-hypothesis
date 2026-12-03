@@ -88,7 +88,7 @@ open Matrix MvPolynomial Finset Units DiscreteSeries Function Fischer
 
 variable {L : Type*} [Fintype L] {I : L → Type} [∀ t : L, Fintype (I t)]
   [∀ t : L, DecidableEq (I t)] {R C : Type} [Fintype C] [DecidableEq C]
-  {ε : R → ℤˣ} {ε' : C → ℤˣ} {ι : Type} [Fintype ι] {T : FockDualPair ε ε' ι} {l ν : HCParam ε}
+  {ε : R → ℤˣ} {ε' : C → ℤˣ} {ι : Type} {T : FockDualPair ε ε' ι} {l ν : HCParam ε}
   {l' ν' : HCParam ε'} {ρ : (t : L) → I t → R} {κ : (t : L) → I t → C}
 
 /-- If a derivation `D` acts on the columns of each matrix `M t` over a commutative algebra
@@ -131,7 +131,6 @@ structure IsLayering (T : FockDualPair ε ε' ι) (l ν : HCParam ε) (ρ : (t :
   weight_eq (r : R) :
       ν r = T.vacuumWeight (ε r) + ∑ t : L, ∑ i : I t with ρ t i = r, (T.varSign (r, κ t i)).val
 
-omit [Fintype ι] in
 /-- Let `(ρ, κ)` be layers and let `P` be the product of their minors, with the matrices transposed.
 If `a = b`, or `a` has the sign of `b` and lies further out than `b` in the direction `s`, then the
 polarisation `∑ X (a, c) * ∂P/∂X (b, c)`, over the columns `c` where the variable `(b, c)` has sign
@@ -166,7 +165,6 @@ theorem IsLayering.polarization_prod_det (H : IsLayering T l ν ρ κ) {P : MvPo
 
 variable [Fintype R]
 
-omit [Fintype ι] in
 /-- Let `(ρ, κ)` be a layering of weight `ν` for `l`: finitely many layers `t`, each pairing
 distinct rows `ρ t` with columns `κ t`, such that layers sharing a row have columns of one sign,
 each layer contains with each of its rows all rows of the same sign lying further out in `l` in the
@@ -211,7 +209,6 @@ theorem IsLayering.isKHighest_and_isTermwiseHarmonic (H : IsLayering T l ν ρ �
         map_zero]
     · rw [h_absent (c, b) fun t i j h_eq ↦ h_occurs ⟨t, i, j, h_eq⟩, map_zero]
 
-omit [Fintype ι] in
 /-- Let `(ρ, κ)` be layers of weight `ν` for the rows and `(κ, ρ)` layers of weight `ν'` for the
 columns. Then the product over `t` of the minors of the variables with rows `ρ t` and columns `κ t`
 is nonzero, highest of weight `ν` for the rows and `ν'` for the columns, and harmonic both ways. -/
@@ -236,7 +233,6 @@ theorem IsLayering.isJointHighest_prod_det (H : IsLayering T l ν ρ κ)
     H.isKHighest_and_isTermwiseHarmonic (P := P) (by simp only [hP, det_transpose])
   exact ⟨h_ne, h_col_highest, h_col_harmonic, h_row_highest, h_row_harmonic⟩
 
-omit [Fintype ι] in
 /-- Version of `IsLayering.isJointHighest_prod_det` for a polynomial `P` that is given as the
 product of the minors: `P` is nonzero, highest of weight `ν` for the rows and `ν'` for the columns,
 and harmonic both ways. -/
@@ -247,7 +243,7 @@ theorem IsLayering.isJointHighest_of_eq_prod_det (H : IsLayering T l ν ρ κ)
   subst hP
   exact H.isJointHighest_prod_det h_swap
 
-omit [DecidableEq R] [DecidableEq C] [Fintype ι] in
+omit [DecidableEq R] [DecidableEq C] in
 /-- Let the parameters `l` and `l'` match: each row and each column is either matched, that is, its
 centred parameter (`l r - 2 γ + card C` for a row) is large and opposite to that of its partner, or
 has a small one. Then a row `r` of nonzero weight `T.relWeight l r` (the lowest `K`-type relative to
@@ -266,7 +262,7 @@ theorem IsMatch.exists_isMatchedPair_of_relWeight_ne_zero (hm : IsMatch T l l') 
     have h2 := hm.sign_mul_relWeight_nonneg r (-1) (by grind [Units.val_neg, val_one])
     grind [Units.val_neg, val_one]
 
-omit [DecidableEq R] [DecidableEq C] [Fintype ι] in
+omit [DecidableEq R] [DecidableEq C] in
 /-- Let the row `r` be matched with the column `c` and have nonzero weight `T.relWeight l r`. A row
 `r'` of the same sign that lies further out in `l`, in the direction of the sign of the variable
 `(r, c)`, is matched with a column of the sign of `c`, and its weight is at least as large in
@@ -290,6 +286,8 @@ theorem IsMatch.exists_isMatchedPair_of_outer (hm : IsMatch T l l') {r r' : R} {
   have h_var : T.varSign (r', c') = T.varSign (r, c₀) :=
     Units.ext (h_sign'.trans (h_same_sign.trans h_sign.symm))
   exact ⟨c', h_pair', by simpa [pairSign, h_row] using h_var, by grind⟩
+
+variable [Fintype ι]
 
 namespace FockDualPair
 
@@ -443,16 +441,13 @@ theorem New.Fischer.fockLaplacian_eq_zero_of_pderiv_eq_zero {Q : MvPolynomial ι
     (h_pure : (∀ c : C, T.varSign (b, c) = 1 → pderiv (T.varEquiv (b, c)) Q = 0) ∨
       ∀ c : C, T.varSign (a, c) = -1 → pderiv (T.varEquiv (a, c)) Q = 0) :
     T.fockLaplacian a b Q = 0 := by
-  rw [FockDualPair.fockLaplacian, LinearMap.sum_apply]
+  rw [T.fockLaplacian_apply_eq_neg_sum_pderiv hab, neg_eq_zero]
   refine Finset.sum_eq_zero fun c hc ↦ ?_
   have ha : T.varSign (a, c) = -1 := (Finset.mem_filter.1 hc).2
-  have hb : T.varSign (b, c) = 1 := by
-    rw [← neg_neg (1 : ℤˣ), ← ha]
-    simp [units_ne_iff_eq_neg.1 hab, pairSign]
-  suffices pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (b, c)) Q) = 0 by
-    simpa [glOp, ha, hb, raiseOp, lowerOp]
   rcases h_pure with h_row_b | h_row_a
-  · rw [h_row_b c hb, map_zero]
+  · have hb : T.varSign (b, c) = 1 := by
+      simpa [pairSign, units_ne_iff_eq_neg.1 hab] using ha
+    rw [h_row_b c hb, map_zero]
   · rw [pderiv_comm, h_row_a c ha, map_zero]
 
 /-- For matched parameters (each row is matched with a column or has a small centred parameter) and
@@ -523,7 +518,7 @@ theorem New.IsJointHarmonic.howe_argument [DecidableEq C] [DecidableEq R] {Φ : 
   -- and `Q = 0`.
   suffices h_deg : ∀ j : ℤ, polyDegreeLE j ≤ G by
     exact eq_top_iff'.2 fun P ↦ h_deg P.totalDegree fun d hd ↦ ofNat_le.2 (le_totalDegree hd)
-  refine Int.strongRec (m := 0) (fun j hj_neg ↦ ?_) fun j _ ih ↦ ?_
+  refine Int.strongRec (m := 0) (fun j _ ↦ ?_) fun j _ ih ↦ ?_
   · have h_empty : {d : ι →₀ ℕ | (d.degree : ℤ) ≤ j} = ∅ := by ext; simp; lia
     simp [polyDegreeLE, restrictSupport_eq_span, h_empty]
   by_contra hj
@@ -695,6 +690,46 @@ theorem integratedRep_oscRows_eq_zero (hp : OscillatorPair T π π') [Nonempty R
   rw [eq_unitaryLiePart_add_I_smul ε Y]
   simp [h_unitary]
 
+/-- Let `π`, `π'` be an oscillator pair for dual-pair data `T` on nonempty finite index sets `R`
+and `C` with variables `I` and signs `η : I → ℤˣ`, `ε : R → ℤˣ`, `ε' : C → ℤˣ`: commuting
+representations of `U(ε)` and `U(ε')` on `fockSpace η`, acting on the rows and columns. Let
+`Φ : MvPolynomial I ℂ` be a joint harmonic for `l : HCParam ε` and `l' : HCParam ε'`, and let
+`v : fockSpace η`. Write `smear_v α` for `smear (fun g ↦ π' g v) _ α 1`, the smearing of the orbit
+of `v` by `α : Bumps ε'` evaluated at `1`, and `proj y` for
+`integratedRep π l.dsKernel (polyVector η y)`. If a polynomial `y : MvPolynomial I ℂ` and a bump
+function `β : Bumps ε'` satisfy `smear_v β = proj y` and
+`integratedRep π' (fun g ↦ β.val.val g⁻¹) v = smear_v β`, then for every `Y : Matrix C C ℂ`,
+`smear_v (bumpDeriv Y β) = proj (T.swap.oscRows Y y)`. -/
+private lemma smear_bumpDeriv_eq_integratedRep_oscRows_swap (hp : OscillatorPair T π π')
+    [Nonempty R] [Nonempty C] (hΦ : IsJointHarmonic T l l' Φ) (v : fockSpace η)
+    (Y : Matrix C C ℂ) (y : MvPolynomial I ℂ) (β : Bumps ε')
+    (hβ : smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1 =
+      integratedRep π l.dsKernel (polyVector η y))
+    (h_smear : integratedRep π' (fun g : USign ε' ↦ β.val.val g⁻¹) v =
+      smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1) :
+    smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) (bumpDeriv Y β) 1 =
+      integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Y y)) := by
+  -- Differentiate `π'(exp tZ) (π(e_λ) y)` at `t = 0` in two ways using `hβ` and `h_smear`; the
+  -- derivative moves onto `β` (`hasDerivAt_smear`). A general `Y` is `Z₁ + i Z₂` by
+  -- `eq_unitaryLiePart_add_I_smul`.
+  have hZ (Z : unitaryLie (signMatrix ε')) :
+      integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Z y)) =
+        smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v)
+          (bumpDeriv (Z : Matrix C C ℂ) β) 1 := by
+    have h_orbit (g : USign ε') : π' g (integratedRep π l.dsKernel (polyVector η y)) =
+        smear (fun x : USign ε' ↦ π' x v) (hp.column_rep.unitary_rep.continuous v) β g := by
+      simp [← hβ, ← h_smear,
+        map_integratedRep hp.column_rep.unitary_rep (integrable_bump_inv_smul ..) (π' g)]
+    have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z))
+        (integratedRep π l.dsKernel (polyVector η y)))
+        (smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v)
+          (bumpDeriv Z.val β) 1) 0 := by
+      simpa [h_orbit] using
+        hasDerivAt_smear _ β (hp.column_rep.unitary_rep.continuous v) (hasDerivAt_expU Z 1 0)
+    exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
+  rw [eq_unitaryLiePart_add_I_smul ε' Y]
+  simp [map_add, hZ, -smear_apply]
+
 /-- Let `π`, `π'` be an oscillator pair for `T`: commuting representations of `U(ε)` and `U(ε')` on
 one Fock space, acting on the rows and columns. Let `R`, `C` be nonempty. Let `Φ` be a joint
 harmonic: `l`, `l'` match, and `Φ ≠ 0` is `K`-highest of the lowest `K`-type weights and termwise
@@ -736,23 +771,10 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
     obtain ⟨α, hα⟩ := h_top.ge (x := P) trivial
     exact ⟨α, hα.symm.trans (h_smear α).symm⟩
   refine hΦ.howe_argument _ ?_ ?_ ?_ ?_ ?_
-  · -- Stable under the columns: if `proj y = smearΦ β`, differentiate `π'(exp tZ) (proj y)` at
-    -- `t = 0` in two ways; the derivative moves onto `β` (`hasDerivAt_smear`). A general `Y` is
-    -- `Z₁ + i Z₂` by `eq_unitaryLiePart_add_I_smul`.
+  · -- Stable under the columns, by `smear_bumpDeriv_eq_integratedRep_oscRows_swap`.
     rintro Y y ⟨β, hβ⟩
-    have hZ (Z : unitaryLie (signMatrix ε')) :
-        proj (T.swap.oscRows Z y) = smearΦ (bumpDeriv (Z : Matrix C C ℂ) β) := by
-      have h_orbit (g : USign ε') : π' g (proj y) =
-          smear (fun x : USign ε' ↦ π' x (proj Φ)) (hrep.continuous (proj Φ)) β g := by
-        simp [← hβ, ← h_smear β, map_integratedRep hrep (integrable_bump_inv_smul ..) (π' g)]
-      have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z)) (proj y))
-          (smearΦ (bumpDeriv Z.val β)) 0 := by
-        simpa [smearΦ, h_orbit] using
-          hasDerivAt_smear _ β (hrep.continuous (proj Φ)) (hasDerivAt_expU Z 1 0)
-      exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
-    refine ⟨bumpDeriv Y β, ?_⟩
-    rw [eq_unitaryLiePart_add_I_smul ε' Y]
-    simp [map_add, hZ]
+    exact ⟨bumpDeriv Y β,
+      hp.smear_bumpDeriv_eq_integratedRep_oscRows_swap hΦ (proj Φ) Y y β hβ (h_smear β)⟩
   · -- Contains `Φ`: a bump function that reproduces `e_{λ'}` fixes `proj Φ`.
     obtain ⟨α, hα⟩ : ∃ α : Bumps ε', ∀ g : USign ε',
         ∫ x : USign ε', α.val.val x⁻¹ * l'.dsKernel (x⁻¹ * g) = l'.dsKernel g :=

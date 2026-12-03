@@ -1,9 +1,8 @@
 module
 
 import TauCeti.Analysis.Matrix.Accretive
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Accretive.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Algebra.Field
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -21,8 +20,8 @@ import Lib.Base
 /-!
 # Matrix norm estimates and the complex Gaussian integral
 
-This file proves estimates for complex matrices and computes the complex Gaussian integral on
-`ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For accretive `A`, the integral of
+This file proves estimates for real or complex matrices and computes the complex Gaussian integral
+on `ι → ℂ`. Here `‖A‖` is the `ℓ²` operator norm. For accretive `A`, the integral of
 `exp (-x* A (x - a))` against normalised Lebesgue measure is `(det A)⁻¹`.
 The accretive matrix results and change of variables follow from Tau Ceti. Its Gaussian
 integral against Lebesgue measure gives the normalised formula by rescaling.
@@ -36,8 +35,6 @@ integral against Lebesgue measure gives the normalised formula by rescaling.
   (`Matrix.IsAccretive.det_ne_zero`).
 * `New.Fock.normalizedVolume`: Lebesgue measure divided by `π ^ card ι`, so that `exp (-|x|²)` has
   integral `1`.
-* `New.Fock.map_mulVec_addHaar_eq_smul`, `New.lintegral_eq_norm_det_sq_mul_lintegral_mulVec`: the
-  change of variables by an invertible complex matrix `u`, whose real Jacobian is `‖det u‖ ^ 2`.
 * `New.Fock.integral_gauss`: if `A` is accretive, the integral of `exp (-x* A (x - a))` is
   `(det A)⁻¹`.
 
@@ -54,18 +51,15 @@ namespace New
 
 open Matrix Norms.L2Operator ComplexOrder Fintype
 
-variable {m n : Type _} [Fintype m] [Fintype n] [DecidableEq n] {A : Matrix m n ℂ}
+variable {m n 𝕜 : Type*} [Fintype m] [Fintype n] [DecidableEq n] [RCLike 𝕜] {A : Matrix m n 𝕜}
 
-lemma l2_opNorm_single [DecidableEq m] {i : m} {j : n} {c : ℂ} : ‖single i j c‖ = ‖c‖ := by
-  simp [← mul_self_inj, ← l2_opNorm_conjTranspose_mul_self, ← diagonal_single, Pi.norm_single]
-
-/-- If all entries of an `m × n` complex matrix `A` have norm at most `M`, then the `ℓ²` operator
-norm of `A` is at most `|m| |n| M`. -/
+/-- If all entries of an `m × n` real or complex matrix `A` have norm at most `M`, then the `ℓ²`
+operator norm of `A` is at most `|m| |n| M`. -/
 lemma l2_opNorm_le_of_apply {M : ℝ} (h_apply : ∀ (i : m) (j : n), ‖A i j‖ ≤ M) :
     ‖A‖ ≤ card m * card n * M := by
   classical
   -- `A` is the sum of `card m * card n` matrices with one entry each.
-  grw [A.matrix_eq_sum_single, norm_sum_le, norm_sum_le, l2_opNorm_single.le, h_apply]
+  grw [A.matrix_eq_sum_single, norm_sum_le, norm_sum_le, (l2_opNorm_single _ _ _).le, h_apply]
   simp [field]
 
 end New
@@ -95,20 +89,6 @@ noncomputable def normalizedVolume (ι : Type*) [Fintype ι] : Measure (ι → �
   NNReal.pi⁻¹ ^ Fintype.card ι • volume
 
 instance : (normalizedVolume ι).IsAddHaarMeasure := .nnreal_smul _ (by simp [pi_ne_zero])
-
-/-- The image of an additive Haar measure `μ` on `ι → ℂ` under an invertible complex matrix `u` is
-`|det u|⁻² μ`. -/
-lemma map_mulVec_addHaar_eq_smul [DecidableEq ι]
-    {μ : Measure (ι → ℂ)} [μ.IsAddHaarMeasure] {u : Matrix ι ι ℂ} (hu : det u ≠ 0) :
-    μ.map (fun x : ι → ℂ ↦ u *ᵥ x) = (ENNReal.ofReal (‖u.det‖ ^ 2))⁻¹ • μ :=
-  TauCeti.map_mulVec_addHaar_eq_smul hu
-
-/-- Change of variables on `ι → ℂ`: for a complex square matrix `u` with `det u ≠ 0` and any
-`g : (ι → ℂ) → [0, ∞]`, one has `∫ g(y) dy = |det u|² ∫ g(u y) dy` (lower Lebesgue integrals). -/
-lemma _root_.New.lintegral_eq_norm_det_sq_mul_lintegral_mulVec [DecidableEq ι]
-    (u : Matrix ι ι ℂ) (hu : u.det ≠ 0) (g : (ι → ℂ) → ENNReal) :
-    ∫⁻ y : ι → ℂ, g y = ENNReal.ofReal (‖u.det‖ ^ 2) * ∫⁻ y : ι → ℂ, g (u *ᵥ y) :=
-  TauCeti.lintegral_eq_norm_det_sq_mul_lintegral_mulVec hu g
 
 lemma star_dotProduct_self_eq_sum : star x ⬝ᵥ x = (∑ i : ι, ‖x i‖ ^ 2 : ℝ) := by
   simp [dotProduct, conj_mul']

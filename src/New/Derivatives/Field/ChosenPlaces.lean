@@ -57,6 +57,8 @@ noncomputable section
 
 /-! ## Chosen places and characters of given weight -/
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Data
 
 open Ideal NumberField Finset MulChar Parameters NeZero AutChar Nat
@@ -195,8 +197,7 @@ lemma chiMLocal_zpow_mul_pow_eq_one {ψ : (w : FinPlace D.E) → MulChar (ResFie
 Then γ is a power of ζ = `P.ζ D.towerExp`, the primitive root of unity of order q₁. -/
 lemma exists_zeta_pow_eq_of_isIntegral {γ : unitary D.E} (hγ : IsIntegral ℤ (γ : D.E)) :
     ∃ k : ℕ, P.ζ D.towerExp ^ k = γ :=
-  (exists_zeta_pow_eq <| isOfFinOrder_iff_pow_eq_one.2
-    ⟨_, NeZero.pos _, pow_torsionOrder_eq_one γ hγ⟩).imp fun _ hk ↦ hk.right
+  (exists_zeta_pow_eq (isOfFinOrder_of_isIntegral_unitary γ hγ)).imp fun _ hk ↦ hk.right
 
 /-- For every k, the product ∏_v γ_v^{w₀(v)} over the infinite places v of E is 1 at γ = ζ^k. Here
 γ_v = `New.Φ v γ` is the image of γ under the complex embedding chosen at v, and
@@ -320,8 +321,8 @@ instance New.Data.finite_criticalPair {P : Parameters} {D : Data P} : Finite D.C
     obtain ⟨hc, -, hψ⟩ := h_data hq
     exact hc ▸ hψ ▸ q.hasWeight
   · -- Two pairs with the same data and the same character agree; the other fields are proofs.
-    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ hν
-    obtain ⟨hc, hz, hψ⟩ := h_data (hq.trans hq'.symm)
+    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ _
+    obtain ⟨hc, _, hψ⟩ := h_data (hq.trans hq'.symm)
     cases q
     cases q'
     congr
@@ -383,7 +384,7 @@ instance hasLogBound_deltaE (v : D.Φ) (u : Bool) :
   -- Instance search bounds the product `exp (log A) * towerDeg s * √d` factor by factor. The
   -- sum of the exponents is compared with `10 log x` and `12 log x` by `h_log` and
   -- `D.scale_inequalities`.
-  obtain ⟨h_log_ge, h_log_le⟩ := abs_le.mp h_log
+  obtain ⟨_, _⟩ := abs_le.mp h_log
   exact .of_lower_of_upper (by cases u <;> scale_arith D)
 
 /-- The root discriminant `rd_E = D.rootDisc` of the field `E = D.E` lies in `[x ^ 10, x ^ 12]`. -/

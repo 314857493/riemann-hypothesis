@@ -5,6 +5,8 @@ public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.General.NumberTheory.CoefficientRings
+import TauCeti.Algebra.Module.CharacterModule.MulOpposite
+import TauCeti.RepresentationTheory.Homological.GroupCohomology.Sah
 
 /-!
 # Selmer data, tied Selmer groups and classes as functions
@@ -214,6 +216,8 @@ def β : ℕ∞ := T.globalTerm + T.localTerms
 
 lemma β_ne_top : T.β ≠ ⊤ := WithTop.add_ne_top.2 ⟨T.congruenceTerm_ne_top, T.localTerms_ne_top⟩
 
+/-- Invertibility of `T.ζ - 1` in the coefficient ring: since `T.ζ^2 - 1` is a unit,
+`T.ζ - 1` is invertible. -/
 lemma isUnit_ζ_sub_one : IsUnit (T.ζ - 1) :=
   isUnit_of_mul_isUnit_right (x := T.ζ + 1)
     (by simpa [sq, mul_self_sub_one] using T.isUnit_sq_sub_one)
@@ -298,7 +302,7 @@ section Values
 open Matrix.Module
 
 variable {E n O B : Type} [Field E] [EmbeddedNumberField E] [NumberField.IsCMField E]
-  [CommRing O] [CommRing B] [Algebra O B]
+  [Semiring O] [AddCommMonoid B] [Module O B]
 
 /-- The values of a function at `g` (coordinates `(true, i)`) and at `g^{-c} = (conjGal g)⁻¹`
 (coordinates `(false, i)`). -/
@@ -307,6 +311,7 @@ def evalConjPair (g : Gal(Ω/E)) : (Gal(Ω/E) → n → B) →ₗ[O] Bool × n �
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+/-- The coordinate `p = (b, i)` of `evalConjPair g z` is `z (idOrConjInv b g) i`. -/
 lemma evalConjPair_apply (g : Gal(Ω/E)) (z : Gal(Ω/E) → n → B) (p : Bool × n) :
     evalConjPair (O := O) g z p = z (idOrConjInv p.1 g) p.2 := rfl
 
@@ -316,7 +321,7 @@ for the following conditions: unramified outside `P ∪ Q`, and for each `v ∈ 
 the decomposition group at the chosen place `A v` is that of a cocycle obeying `K`
 (`localCocycles`). -/
 lemma mem_selmerZ1_of_mem_selmerModule {E n O B : Type} [Field E] [EmbeddedNumberField E]
-    [NumberField.IsCMField E] [Fintype n] [CommRing O] [CommRing B] [Algebra O B] [DecidableEq n]
+    [NumberField.IsCMField E] [Fintype n] [CommRing O] [AddCommGroup B] [Module O B] [DecidableEq n]
     [TopologicalSpace B] [DiscreteTopology B] {ρ : Gal(Ω/E) →* Matrix n n O}
     {S P Q : Set (FinPlace E)} {K L : Set (Gal(Ω/E) →₀ Matrix n n O)} {z : Gal(Ω/E) → n → B}
     {A : FinPlace E → ClosurePlace} {hρ : Continuous (Function.uncurry
@@ -341,7 +346,7 @@ section Eligible
 open Matrix Module Set
 
 variable {ℓ : ℕ} {E ι O : Type} [Field E]
-  [EmbeddedNumberField E] [NumberField.IsCMField E] [CommRing O]
+  [EmbeddedNumberField E] [NumberField.IsCMField E]
   {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {S₀ J : Finset (FinPlace E)} {N : ℕ}
   {P₀ : FinPlace E} {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
 
@@ -377,6 +382,8 @@ structure IsNewAuxiliaryPrime (i : ι) (P : FinPlace E) (l : AuxPrimeData E (ℓ
     (x v).1.character l.frob = if v = P₀ then Multiplicative.ofAdd 1 else 1
   /-- `V i` holds at the Frobenius element `φ` and at `φ^{-c}`. -/
   apply_idOrConjInv_frob (b : Bool) : V i (idOrConjInv b l.frob)
+
+variable [CommRing O]
 
 open scoped Classical in
 /-- Let `J` be a set of tied primes (`IsTiedPrimes`): primes of `E` outside `S₀`, no one of them
@@ -493,8 +500,10 @@ lemma cyclotomicChar_γ : cyclotomicChar Ω ℓ T.γ = 1 := by
 def sahGroup : Subgroup Gal(Ω/E) :=
   closure (Set.range (fun g : Gal(Ω/E) ↦ ⁅g, T.γ⁆) ∪ Set.range fun g : Gal(Ω/E) ↦ ⁅g, conjGal T.γ⁆)
 
+/-- Containment of Galois commutators `⁅g, T.γ⁆` in the Sah subgroup `T.sahGroup`. -/
 lemma commutator_γ_mem (g : Gal(Ω/E)) : ⁅g, T.γ⁆ ∈ T.sahGroup := subset_closure (.inl ⟨g, rfl⟩)
 
+/-- Containment of conjugate Galois commutators `⁅g, conjGal T.γ⁆` in the Sah subgroup. -/
 lemma commutator_conjGal_γ_mem (g : Gal(Ω/E)) : ⁅g, conjGal T.γ⁆ ∈ T.sahGroup :=
   subset_closure (.inr ⟨g, rfl⟩)
 
@@ -564,40 +573,42 @@ variable {B : Type} [AddCommGroup B] [Module O B]
 
 /-- The map `b ↦ T.ρ T.γ • b - b` is bijective on `n → B`, since `γ_* = T.γ` acts by the scalar
 `ζ_* = T.ζ` and `ζ_* - 1` is a unit. -/
-lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) {B : Type} [AddCommGroup B]
-    [Module O B] : Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
+lemma bijective_γ_smul_sub (T : SelmerDatum ℓ S₀ g₀ O n) :
+    Function.Bijective fun b : n → B ↦ T.ρ T.γ • b - b := by
   simpa [T.ρ_γ, sub_smul] using T.isUnit_ζ_sub_one.smul_bijective (β := n → B)
-
-/-- Sah's identity `z [g, γ_*] = (1 - ζ_*) z(g)` for a cocycle `z` that vanishes at `γ_* = T.γ`,
-which acts by the scalar `ζ_* = T.ζ`. -/
-lemma cocycle_commutator_γ {z : Gal(Ω/E) → n → B}
-    (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0) (g : Gal(Ω/E)) :
-    z ⁅g, T.γ⁆ = (1 - T.ζ) • z g := by
-  have h_mul : ⁅g, T.γ⁆ * (T.γ * g) = g * T.γ := by simp [commutatorElement_def, mul_assoc]
-  have h_val : z ⁅g, T.γ⁆ + T.ζ • z g = z g := by
-    simpa [hz, ρ_eq_one_of_mem_sahGroup (T.commutator_γ_mem g), hγ, T.ρ_γ] using congrArg z h_mul
-  simp [sub_smul, eq_sub_iff_add_eq, h_val]
 
 /-- A cocycle `z` with values in `B ^ n` that vanishes at `γ_* = T.γ` and on the group
 `H = T.sahGroup` is zero, by Sah's identity. -/
 lemma cocycle_eq_zero_of_sahGroup {z : Gal(Ω/E) → n → B}
     (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0)
     (hH : ∀ h ∈ T.sahGroup, z h = 0) : z = 0 := by
+  -- Use the Galois action through `T.ρ` to view `z` as a cocycle in TauCeti.
+  let := DistribMulAction.compHom (n → B) T.ρ
+  have h_cocycle : groupCohomology.IsCocycle₁ z :=
+    fun g h ↦ (hz g h).trans (add_comm _ _)
   funext g
-  have h_smul : (1 - T.ζ) • z g = 0 := by
-    rw [← cocycle_commutator_γ hz hγ, hH _ (T.commutator_γ_mem g)]
-  rwa [← neg_sub T.ζ 1, T.isUnit_ζ_sub_one.neg.smul_eq_zero] at h_smul
+  -- The commutator in TauCeti’s identity is conjugate to `[g, γ_*]`.
+  have h_mem : (T.γ * g)⁻¹ * (g * T.γ) ∈ T.sahGroup := by
+    convert Normal.conj_mem _ (T.commutator_γ_mem g) (T.γ * g)⁻¹ using 1
+    simp [commutatorElement_def, mul_assoc]
+  apply (T.bijective_γ_smul_sub (B := B)).injective
+  change T.γ • z g - z g = T.γ • (0 : n → B) - 0
+  simpa [hγ] using h_cocycle.smul_apply_sub_apply_eq (hH _ h_mem)
 
 end Cocycles
+
+section SahQuot
+
+variable {a : O} {z : Gal(Ω/E) → n → QuotSpan a}
+  (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0)
+  (hz_unit : ∃ (g : Gal(Ω/E)) (j : n), IsUnit (z g j))
+include hz hγ hz_unit
 
 /-- Let `O` be the integer ring of a finite extension of `ℚ_ℓ`, and let `O / a` be nonzero. Let `z`
 be a cocycle for `T.ρ` with values in `(O / a) ^ n` that vanishes at `γ_*`. If some value of `z` has
 a unit coordinate, then so does some value on `H = T.sahGroup`, the group generated by the
 commutators with `γ_*` and with its conjugate `conjGal T.γ`. -/
-lemma exists_mem_sahGroup_isUnit_apply {T : SelmerDatum ℓ S₀ g₀ O n} {a : O}
-    [Nontrivial (QuotSpan a)] {z : Gal(Ω/E) → n → QuotSpan a}
-    (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0)
-    (hz_unit : ∃ (g : Gal(Ω/E)) (j : n), IsUnit (z g j)) :
+lemma exists_mem_sahGroup_isUnit_apply [Nontrivial (QuotSpan a)] :
     ∃ h ∈ T.sahGroup, ∃ j : n, IsUnit (z h j) := by
   have : IsLocalRing (QuotSpan a) :=
     .of_surjective' (Ideal.Quotient.mk _) Ideal.Quotient.mk_surjective
@@ -617,11 +628,7 @@ lemma exists_mem_sahGroup_isUnit_apply {T : SelmerDatum ℓ S₀ g₀ O n} {a : 
 /-- Let `z` be a cocycle for `T.ρ` with values in `W = (O / a) ^ n` that vanishes at `γ_*`. Suppose
 some value of `z` has a unit coordinate. Then `z(H)` spans `W`, where `H = T.sahGroup` is the group
 generated by the commutators with `γ_*` and with its conjugate `γ_*^c = conjGal T.γ`. -/
-lemma span_image_sahGroup_eq_top {T : SelmerDatum ℓ S₀ g₀ O n} {a : O}
-    {z : Gal(Ω/E) → n → QuotSpan a}
-    (hz : ∀ g h : Gal(Ω/E), z (g * h) = z g + T.ρ g • z h) (hγ : z T.γ = 0)
-    (hz_unit : ∃ (g : Gal(Ω/E)) (j : n), IsUnit (z g j)) :
-    Submodule.span O (z '' T.sahGroup) = ⊤ := by
+lemma span_image_sahGroup_eq_top : Submodule.span O (z '' T.sahGroup) = ⊤ := by
   nontriviality QuotSpan a
   set X : Submodule O (n → QuotSpan a) := Submodule.span O (z '' T.sahGroup)
   have h_mem {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) : z h ∈ X :=
@@ -636,6 +643,8 @@ lemma span_image_sahGroup_eq_top {T : SelmerDatum ℓ S₀ g₀ O n} {a : O}
   obtain ⟨h, hh, j, h_unit⟩ := exists_mem_sahGroup_isUnit_apply hz hγ hz_unit
   exact eq_top_of_stable_of_isUnit T.span_range_eq_top (Set.forall_mem_range.2 h_stable)
     (h_mem hh) h_unit
+
+end SahQuot
 
 end SelmerDatum
 
@@ -676,28 +685,23 @@ lemma length_torsionBy_characterModule_eq {ℓ : ℕ} [ThePrime ℓ] [PadicInteg
     [AddCommGroup X] [Module O X] [Finite X] (ε : O) :
     length O (torsionBy O (CharacterModule X) ε) = length O (torsionBy O X ε) := by
   let δ : X →ₗ[O] X := LinearMap.lsmul O X ε
-  let pullback := CharacterModule.dual δ.range.mkQ
+  let pullback := CharacterModule.opDual δ.range.mkQ
   -- Pullback identifies the characters of `X / ε X` with those that vanish on `ε X`.
-  have h_range : torsionBy O (CharacterModule X) ε = LinearMap.range pullback := by
-    ext χ
-    constructor
-    · intro hχ
-      have h_vanish : δ.range.toAddSubgroup ≤ AddMonoidHom.ker χ := by
-        rintro _ ⟨m, rfl⟩
-        exact (DFunLike.congr_fun ((mem_torsionBy_iff ε χ).1 hχ) m : χ (ε • m) = 0)
-      exact ⟨QuotientAddGroup.lift δ.range.toAddSubgroup χ h_vanish, by ext; rfl⟩
-    · rintro ⟨χ, rfl⟩
-      refine (mem_torsionBy_iff ε _).2 (DFunLike.ext _ _ fun x ↦ ?_)
-      change χ ((δ.range.mkQ.comp δ) x) = 0
-      rw [LinearMap.range_mkQ_comp, LinearMap.zero_apply, map_zero]
+  have descends (χ : CharacterModule X) :
+      χ ∈ torsionBy O (CharacterModule X) ε ↔ χ ∈ Set.range pullback := by
+    have dual_lsmul : CharacterModule.opDual δ χ = ε • χ :=
+      DFunLike.ext _ _ (CharacterModule.opDual_apply δ χ)
+    simpa only [mem_torsionBy_iff, dual_lsmul] using
+      CharacterModule.exact_opDual δ.exact_map_mkQ_range χ
   have h_injective : Function.Injective pullback :=
-    CharacterModule.dual_injective_of_surjective _ δ.range.mkQ_surjective
+    CharacterModule.opDual_injective_of_surjective _ δ.range.mkQ_surjective
   -- The dual has the same cardinality as the quotient, which has the cardinality of `X[ε]`.
   have : Finite (X ⧸ δ.range) := .of_surjective _ δ.range.mkQ_surjective
-  have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := by
-    rw [h_range, ← Nat.card_congr (LinearEquiv.ofInjective pullback h_injective).toEquiv]
-    exact (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
-  exact le_antisymm (length_le_of_card_dvd ℓ h_card.dvd) (length_le_of_card_dvd ℓ h_card.symm.dvd)
+  have h_card : Nat.card (torsionBy O (CharacterModule X) ε) = Nat.card (torsionBy O X ε) := calc
+    _ = Nat.card (CharacterModule (X ⧸ δ.range)) := Nat.card_congr
+      ((Equiv.subtypeEquivRight descends).trans (Equiv.ofInjective pullback h_injective).symm)
+    _ = _ := (card_hom_QZ _).trans (AddSubgroup.index_range (f := δ.toAddMonoidHom))
+  exact le_antisymm (length_le_of_card_dvd h_card.dvd) (length_le_of_card_dvd h_card.symm.dvd)
 
 variable {ℓ : ℕ} [ThePrime ℓ] [PadicIntegerRing O ℓ] {E : Type} [Field E]
   [EmbeddedNumberField E] [NumberField.IsCMField E] {ρ : Gal(Ω/E) →* Matrix n n O}
@@ -733,14 +737,13 @@ lemma congruenceTerm_le [Nonempty n] (hρ : span O (Set.range ρ) = ⊤) {g : Ga
   have h_maps : ∀ η ∈ conjDualHom ℓ ρ a, ev η ∈ torsionBy O _ Δ := fun η hη ↦
     (mem_torsionBy_iff Δ (ev η)).2 (smul_apply_eq_zero_of_mem_conjDualHom hα hα' hη e)
   -- A `G`-map that vanishes at `e` vanishes on the translates of `e`, which span `n → QuotSpan a`.
-  have h_inj : ∀ η ∈ conjDualHom ℓ ρ a, ev η = 0 → η = 0 := by
-    intro η hη (h_e : η e = 0)
+  have h_inj : Function.Injective (ev.restrict h_maps) := by
+    refine (injective_iff_map_eq_zero _).mpr fun ⟨η, hη⟩ h_e ↦ Subtype.ext ?_
     refine LinearMap.ext_on_range (span_range_smul_single_eq_top hρ a i) fun k ↦ ?_
     ext m
-    exact (hη k e m).trans (by rw [h_e]; rfl)
-  calc _ ≤ length O (torsionBy O (CharacterModule (n → QuotSpan a)) Δ) := by
-        rw [← relLength_bot, ← relLength_bot]
-        exact relLength_le_of_mapsTo ev h_maps h_inj
+    exact (hη k e m).trans (by rw [show η e = 0 from congrArg Subtype.val h_e]; rfl)
+  calc _ ≤ length O (torsionBy O (CharacterModule (n → QuotSpan a)) Δ) :=
+        length_le_of_injective (ev.restrict h_maps) h_inj
     _ = length O (torsionBy O (n → QuotSpan a) Δ) := length_torsionBy_characterModule_eq (ℓ := ℓ) Δ
     _ ≤ Fintype.card n * addVal O Δ := length_torsionBy_pi_quot_le a Δ
 

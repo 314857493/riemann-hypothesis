@@ -112,10 +112,12 @@ theorem lValueProd_pos (e : ℕ) : 0 < lValueProd 𝔠.ramifiedPlaces 𝔠.chara
 theorem lValueProdInt_pos (e : ℤ) : 0 < lValueProdInt 𝔠 e :=
   div_pos (lValueProd_pos 𝔠 _) (lValueProd_pos 𝔠 _)
 
+/-- On a natural number `z`, `lValueProdInt 𝔠` is the product `L_*(z)` of `L`-values. -/
 theorem lValueProdInt_natCast (z : ℕ) : lValueProdInt 𝔠 z = lValueProd 𝔠.ramifiedPlaces 𝔠.character
   z := by
   simp [lValueProdInt, lValueProd]
 
+/-- At `-z` for a natural number `z`, `lValueProdInt 𝔠` is the inverse of the product `L_*(z)`. -/
 theorem lValueProdInt_neg_natCast (z : ℕ) :
     lValueProdInt 𝔠 (-z) = (lValueProd 𝔠.ramifiedPlaces 𝔠.character z)⁻¹ := by
   simp [lValueProdInt, lValueProd]
@@ -151,6 +153,7 @@ def lineFinFactor (p : LocProd 𝔠.ramifiedPlaces) (a : 𝔸f E) : ℂ :=
       (evalPlaces 𝔠.ramifiedPlaces (star a) * p)
   else 0
 
+/-- The finite factor `lineFinFactor 𝔠 p` vanishes at the finite adele `0`. -/
 lemma lineFinFactor_zero (p : LocProd 𝔠.ramifiedPlaces) : lineFinFactor 𝔠 p 0 = 0 := by
   simp [lineFinFactor, invOnUnits, IsIntegralUnit]
 
@@ -218,7 +221,13 @@ of `𝔠.character` times the `x`-th power of the module. -/
 def finTateIntegrand (x : ℝ) (a : (𝔸f E)ˣ) : ℂ :=
   lineFinFactor 𝔠 1 a * 𝔠.character.baseChange.finPart a * (finIdeleAbs a ^ x : ℝ)
 
-lemma measureReal_idelesUnitOff_empty_pos (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] :
+section FinTateHaar
+
+variable (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ]
+
+/-- A Haar measure `ρ` of the finite ideles gives positive real measure to the group of ideles
+whose components at all places are units. -/
+lemma measureReal_idelesUnitOff_empty_pos :
     0 < ρ.real (idelesUnitOff (K := E) ∅) :=
   ENNReal.toReal_pos ((isOpen_idelesUnitOff ∅).measure_ne_zero ρ ⟨1, one_mem _⟩)
     isCompact_idelesUnitOff_empty.measure_ne_top
@@ -227,7 +236,7 @@ lemma measureReal_idelesUnitOff_empty_pos (ρ : Measure (𝔸f E)ˣ) [IsHaarMeas
 ideles is integrable. It is the finite factor times the base change of `ν = 𝔠.character` times the
 `x`-th power of the module. Its integral is the partial `L`-value `L^S(x, ν)`, for
 `S = 𝔠.ramifiedPlaces`, times the `ρ`-volume of the unit ideles `idelesUnitOff ∅`. -/
-lemma integral_finTateIntegrand (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] {x : ℝ} (hx : 1 < x) :
+lemma integral_finTateIntegrand {x : ℝ} (hx : 1 < x) :
     Integrable (finTateIntegrand 𝔠 x) ρ ∧
       ∫ a : (𝔸f E)ˣ, finTateIntegrand 𝔠 x a ∂ρ = 𝔠.character.L 𝔠.ramifiedPlaces x * ρ.real
         (idelesUnitOff (K := E) ∅) := by
@@ -239,6 +248,8 @@ lemma integral_finTateIntegrand (ρ : Measure (𝔸f E)ˣ) [IsHaarMeasure ρ] {x
     (h_local := fun a a' ↦ lineFinFactor_congr 𝔠)
   unfold finTateIntegrand AutChar.L
   simpa only [inter_univ] using h_tate x hx
+
+end FinTateHaar
 
 /-- The partial `L`-function of a split tame character is continuous on `[1, ∞)`, as a character of
 nonzero weight is not trivial. -/
@@ -263,12 +274,9 @@ lemma poissonVariable_false (a : (𝔸 E)ˣ) : poissonVariable E false a = (star
 the Poisson variable `poissonVariable E β a`, which is `a` or `ā⁻¹`. -/
 lemma baseChange_poissonVariable (ν : AutChar E) (β : Bool) (a : (𝔸 E)ˣ) :
     ν.baseChange.val (poissonVariable E β a) = ν.baseChange.val a := by
-  cases β
-  · have h_div : divStar (star a)⁻¹ = divStar a :=
-      Subtype.ext (by simp [coe_divStar, mul_comm, ← star_inv])
-    exact congrArg ν.val h_div
-  · rw [poissonVariable_true]
+  cases β <;> simp [poissonVariable_false, poissonVariable_true, ν.baseChange_star]
 
+/-- The module of the Poisson variable `ā⁻¹` of `a` is the inverse of the module of `a`. -/
 lemma ideleAbs_poissonVariable_false (a : (𝔸 E)ˣ) :
     ideleAbs (poissonVariable E false a) = (ideleAbs a)⁻¹ := by
   rw [poissonVariable_false, map_inv, ideleAbs_star]
@@ -278,24 +286,34 @@ variable (E) in
 def ideleParts : (𝔸 E)ˣ ≃ₜ* (InfinitePlace E → ℂ)ˣ × (𝔸f E)ˣ :=
   { MulEquiv.prodUnits, Homeomorph.prodUnits with }
 
+/-- An idele is the product of its archimedean part, included by `realIdele`, and its finite
+part, included by `finIdeleIncl`. -/
 lemma realIdele_mul_finIdeleIncl_ideleParts (a : (𝔸 E)ˣ) :
     realIdele (ideleParts E a).1 * finIdeleIncl (ideleParts E a).2 = a :=
   Units.ext (Prod.fst_mul_snd _)
 
-variable (E) in
-/-- The Poisson change of variable preserves Haar measure: it is an involution, so its positive
-Haar scaling factor has square one. -/
-lemma measurePreserving_poissonVariable (β : Bool) :
-    MeasurePreserving (poissonVariable E β) haar haar := by
-  let e := poissonVariable E β
-  have h_square : e.trans e = .refl (𝔸 E)ˣ := by
-    ext1 a
-    cases β <;> simp [e, ContinuousMulEquiv.trans_apply, poissonVariable_false,
-      poissonVariable_true, ← star_inv]
-  have h_one : mulEquivHaarChar e = 1 := by
-    apply (pow_eq_one_iff_of_nonneg (zero_le : 0 ≤ mulEquivHaarChar e) (by decide : (2 : ℕ) ≠ 0)).1
+/-- An involutive continuous multiplicative automorphism preserves regular Haar measure:
+its positive scaling factor has square one. -/
+lemma _root_.New.measurePreserving_of_involutive_mulEquiv {G : Type*} [Group G]
+    [TopologicalSpace G] [MeasurableSpace G] [BorelSpace G] [IsTopologicalGroup G]
+    [LocallyCompactSpace G] (μ : Measure G) [IsHaarMeasure μ] [Regular μ]
+    (e : G ≃ₜ* G) (he : Function.Involutive e) : MeasurePreserving e μ μ := by
+  have h_square : e.trans e = .refl G := ContinuousMulEquiv.ext he
+  have h_factor : mulEquivHaarChar e ^ 2 = 1 := by
     rw [pow_two, ← mulEquivHaarChar_trans, h_square, mulEquivHaarChar_refl]
-  exact ⟨by fun_prop, by simpa [h_one] using mulEquivHaarChar_smul_map haar e⟩
+  have h_one : mulEquivHaarChar e = 1 :=
+    (pow_eq_one_iff_of_nonneg (zero_le : 0 ≤ mulEquivHaarChar e) (by decide : (2 : ℕ) ≠ 0)).1
+      h_factor
+  exact ⟨by fun_prop, by simpa [h_one] using mulEquivHaarChar_smul_map μ e⟩
+
+variable (E) in
+/-- The Poisson change of variable preserves any regular Haar measure because it is an
+involution. -/
+lemma measurePreserving_poissonVariable (β : Bool) {ν : Measure (𝔸 E)ˣ} [IsHaarMeasure ν]
+    [Regular ν] : MeasurePreserving (poissonVariable E β) ν ν := by
+  refine New.measurePreserving_of_involutive_mulEquiv ν (poissonVariable E β) ?_
+  intro a
+  cases β <;> simp [poissonVariable_false, poissonVariable_true, ← star_inv]
 
 variable (E) in
 /-- In either Poisson variable, splitting the ideles carries Haar measure to the product of

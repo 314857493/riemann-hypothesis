@@ -65,11 +65,12 @@ section LieExponential
 
 open Filter Topology Submodule AddSubgroup tangentConeAt Ultrafilter
 
-/-- Let `φ : G → V` be a chart at `0` of a commutative group `G` with inverse `ψ`: `ψ 0 = 0` and
-`φ ∘ ψ = id` near `0`. If addition read in the chart, `(v, w) ↦ φ (ψ v + ψ w)`, is analytic at `0`,
-then its strict derivative at `0` is `(v, w) ↦ v + w`: on each axis the map is `φ ∘ ψ`. -/
-lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddCommGroup G] [FinComplexSpace V] {φ : G → V}
-    {ψ : V → G} (ψ_zero : ψ 0 = 0) (h_right : φ ∘ ψ =ᶠ[𝓝 0] id)
+/-- Let `φ : G → V` be a chart at `0` of a type `G` with addition and `0`, with inverse `ψ`:
+`ψ 0 = 0` and `φ ∘ ψ = id` near `0`. If addition read in the chart, `(v, w) ↦ φ (ψ v + ψ w)`, is
+analytic at `0`, then its strict derivative at `0` is `(v, w) ↦ v + w`: on each axis the map is
+`φ ∘ ψ`. -/
+lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddZeroClass G] [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {φ : G → V} {ψ : V → G} (ψ_zero : ψ 0 = 0) (h_right : φ ∘ ψ =ᶠ[𝓝 0] id)
     (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) :
     HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) (ContinuousLinearMap.coprod 1 1)
       0 := by
@@ -89,10 +90,10 @@ lemma New.hasStrictFDerivAt_chart_add {G V : Type*} [AddCommGroup G] [FinComplex
   · simpa [ContinuousLinearMap.one_def] using on_axis (.inr ℂ V V) (by simp [ψ_zero])
 
 /-- Multiples in a chart: as long as `n • b` is small, `n • ψ b` stays in the set `C` on which `ψ`
-inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`, `ψ 0 = 0`,
+inverts `φ`, and its coordinate is `n • b` up to a relative error `ε`. Here `φ 0 = 0`,
 addition read in the chart stays in `C` near `0`, and its strict derivative at `0` is addition. -/
-lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSpace V] {φ : G → V}
-    {ψ : V → G} (h0 : φ 0 = 0) (ψ_zero : ψ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
+lemma New.exists_chart_nsmul_approx {G V : Type*} [AddMonoid G] [NormedAddCommGroup V]
+    [NormedSpace ℂ V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0) {C : Set G} (zero_mem : 0 ∈ C)
     (hC : ∀ x ∈ C, ψ (φ x) = x) (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -101,6 +102,7 @@ lemma New.exists_chart_nsmul_approx {G V : Type*} [AddCommGroup G] [FinComplexSp
     ∃ r > (0 : ℝ), ∀ (b : V) (n : ℕ),
       (1 + ε) * ‖(n : ℝ) • b‖ < r →
       ‖φ (n • ψ b) - (n : ℝ) • b‖ ≤ ε * ‖(n : ℝ) • b‖ ∧ n • ψ b ∈ C := by
+  have ψ_zero : ψ 0 = 0 := by simpa only [h0] using hC 0 zero_mem
   -- Strict differentiability of addition in the chart, between `(φ x, b)` and `(φ x, 0)`.
   obtain ⟨r, r_pos, hr⟩ := Metric.eventually_nhds_iff.mp ((add_deriv.isLittleO.def hε).and
     (continuousAt_fst add_mem_C))
@@ -169,19 +171,25 @@ private lemma eventually_natCast_smul_inv_smul {V : Type*} [MulAction ℝ V] (v 
   filter_upwards [(eventually_ne_atTop 0).filter_mono Nat.hyperfilter_le_atTop] with n hn
   exact smul_inv_smul₀ (Nat.cast_ne_zero.mpr hn) v
 
+namespace New
+
+section ExpLimit
+
+variable {G V : Type*} [AddCommGroup G] [TopologicalSpace G] [FinComplexSpace V]
+
 /-- For a map `ψ : V → G`, `x` is an exponential limit of `v` when some sequence `b` has
 `n • b n → v` and `n • ψ (b n) → x`, both along the hyperfilter of `ℕ`. -/
-private def New.IsExpLimit {G V : Type*} [AddCommGroup G] [TopologicalSpace G] [FinComplexSpace V]
-    (ψ : V → G) (v : V) (x : G) : Prop :=
+private def IsExpLimit (ψ : V → G) (v : V) (x : G) : Prop :=
   ∃ b : ℕ → V, Tendsto (fun n : ℕ ↦ (n : ℝ) • b n) (hyperfilter ℕ) (𝓝 v) ∧
     Tendsto (fun n : ℕ ↦ n • ψ (b n)) (hyperfilter ℕ) (𝓝 x)
+
+variable {φ : G → V} {ψ : V → G}
 
 /-- Exponential limits add. Let `ψ` invert `φ` on `C`, with `φ 0 = 0`, `ψ 0 = 0`, addition read in
 the chart staying in `C` near `0` and having strict derivative `(v, w) ↦ v + w` at `0`. If `x` is an
 exponential limit of `v` and `y` one of `w`, then `x + y` is one of `v + w`. -/
-private lemma New.isExpLimit_add {G V : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
-    (ψ_zero : ψ 0 = 0) {C : Set G} (hC_inv : ∀ x ∈ C, ψ (φ x) = x)
+private lemma isExpLimit_add [IsTopologicalAddGroup G] (h0 : φ 0 = 0) (ψ_zero : ψ 0 = 0)
+    {C : Set G} (hC_inv : ∀ x ∈ C, ψ (φ x) = x)
     (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -204,14 +212,12 @@ private lemma New.isExpLimit_add {G V : Type*} [AddCommGroup G] [TopologicalSpac
     rw [hC_inv _ hn, smul_add]
 
 /-- The main estimate. Let `C` be a closed set containing `0` on which `ψ` inverts `φ` and `φ` is
-continuous, with `φ 0 = 0`, `ψ 0 = 0`, addition read in the chart staying in `C` near `0` and having
+continuous, with `φ 0 = 0`, addition read in the chart staying in `C` near `0` and having
 strict derivative `(v, w) ↦ v + w` at `0`. If `x` is an exponential limit of a small `v`, then `x`
 lies in the chart and `φ x = v` up to a relative error `ε`. -/
-private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGroup G]
-    [TopologicalSpace G]
-    [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
-    (ψ_zero : ψ 0 = 0) {C : Set G} (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C)
-    (hC_inv : ∀ x ∈ C, ψ (φ x) = x) (hC_cont : ∀ x ∈ C, ContinuousAt φ x)
+private lemma eventually_norm_sub_le_of_isExpLimit (h0 : φ 0 = 0) {C : Set G}
+    (zero_mem : (0 : G) ∈ C) (C_closed : IsClosed C) (hC_inv : ∀ x ∈ C, ψ (φ x) = x)
+    (hC_cont : ∀ x ∈ C, ContinuousAt φ x)
     (add_mem_C : ∀ᶠ p : V × V in 𝓝 0, ψ p.1 + ψ p.2 ∈ C)
     (add_deriv :
       HasStrictFDerivAt (𝕜 := ℂ) (fun p : V × V ↦ φ (ψ p.1 + ψ p.2))
@@ -219,7 +225,7 @@ private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGro
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ v : V in 𝓝 0, ∀ {x : G}, IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ ε * ‖v‖ := by
   obtain ⟨r, r_pos, multiples⟩ :=
-    exists_chart_nsmul_approx h0 ψ_zero zero_mem hC_inv add_mem_C add_deriv hε
+    exists_chart_nsmul_approx h0 zero_mem hC_inv add_mem_C add_deriv hε
   -- Pass to the limit along the ultrafilter: `C` is closed and `φ` is continuous on it.
   have small : ∀ᶠ v : V in 𝓝 0, (1 + ε) * ‖v‖ < r :=
     (tendsto_norm_zero.const_mul _).eventually_lt_const (by simpa using r_pos)
@@ -234,11 +240,11 @@ private lemma New.eventually_norm_sub_le_of_isExpLimit {G V : Type*} [AddCommGro
       (near.mono fun n hn ↦ (multiples _ n hn).left)
   exact ⟨hC_inv x x_mem, h_est⟩
 
+omit [TopologicalSpace G] in
 /-- A homomorphism `e : V →+ G` read in the chart is analytic at `0`. Here addition read in the
 chart is analytic at `0`, `φ 0 = 0`, `e` stays in the chart near `0` (`ψ (φ (e v)) = e v`), and
 `φ ∘ e` has derivative the identity at `0`. -/
-private lemma New.analyticAt_chart_comp_of_hasFDerivAt {G V : Type*} [AddCommGroup G]
-    [FinComplexSpace V] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
+private lemma analyticAt_chart_comp_of_hasFDerivAt (h0 : φ 0 = 0)
     (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) (e : V →+ G)
     (e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v)
     (e_deriv : HasFDerivAt (φ ∘ e) (ContinuousLinearMap.id ℂ V) 0) :
@@ -264,8 +270,7 @@ private lemma New.analyticAt_chart_comp_of_hasFDerivAt {G V : Type*} [AddCommGro
 /-- The universal property of exponential limits. Let `ψ` invert `φ` near `0`, with `φ 0 = 0`. For a
 homomorphism `γ : P →+ G`, continuous at `0` and with `φ ∘ γ` differentiable at `0`, `γ z` is an
 exponential limit of `F z`, where `F` is the derivative of `φ ∘ γ` at `0`. -/
-private lemma New.isExpLimit_fderiv_apply {G V P : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [FinComplexSpace V] [FinComplexSpace P] {φ : G → V} {ψ : V → G} (h0 : φ 0 = 0)
+private lemma isExpLimit_fderiv_apply {P : Type*} [FinComplexSpace P] (h0 : φ 0 = 0)
     (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (γ : P →+ G) (γ_cont : ContinuousAt γ 0)
     (γ_diff : DifferentiableAt ℂ (φ ∘ γ) 0) (z : P) :
     IsExpLimit ψ (fderiv ℂ (φ ∘ γ) 0 z) (γ z) := by
@@ -279,6 +284,32 @@ private lemma New.isExpLimit_fderiv_apply {G V P : Type*} [AddCommGroup G] [Topo
   simp only [Real.norm_natCast] at ψφγ
   simpa [← map_nsmul, ← Nat.cast_smul_eq_nsmul ℝ, ψφγ, h0] using congrArg γ hscale
 
+/-- Let `G` be compact, let the relation `IsExpLimit ψ` be additive, and for `v` near `0` let
+`IsExpLimit ψ v x` imply `ψ (φ x) = x` and `‖φ x - v‖ ≤ ‖v‖`, with `ψ 0 = 0`. Then
+`IsExpLimit ψ` is the graph of an additive map `e : V →+ G`. -/
+private lemma exists_addMonoidHom_isExpLimit [CompactSpace G] (ψ_zero : ψ 0 = 0)
+    (isExp_add : ∀ {v w : V} {x y : G},
+      IsExpLimit ψ v x → IsExpLimit ψ w y → IsExpLimit ψ (v + w) (x + y))
+    (isExp_approx : ∀ᶠ v : V in 𝓝 0, ∀ {x : G},
+      IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ 1 * ‖v‖) :
+    ∃ e : V →+ G, (∀ v : V, IsExpLimit ψ v (e v)) ∧
+      ∀ {v : V} {x : G}, IsExpLimit ψ v x → e v = x := by
+  -- Compactness gives the limit of the sequence `n • ψ (n⁻¹ • v)` along the hyperfilter.
+  let f (v : V) : G := (Ultrafilter.map (fun n : ℕ ↦ n • ψ ((n : ℝ)⁻¹ • v)) (hyperfilter ℕ)).lim
+  have hf (v : V) : IsExpLimit ψ v (f v) :=
+    ⟨fun n ↦ (n : ℝ)⁻¹ • v, (eventually_natCast_smul_inv_smul v).tendsto,
+      Ultrafilter.le_nhds_lim _⟩
+  -- Uniqueness: `IsExpLimit ψ 0 y` forces `y = 0`; apply this to `y = x + f (-v)`.
+  have isExp_unique {v : V} {x : G} (h : IsExpLimit ψ v x) : x = -f (-v) := by
+    have h_sum : IsExpLimit ψ 0 (x + f (-v)) := by simpa using isExp_add h (hf (-v))
+    obtain ⟨h_inv, h_est⟩ := isExp_approx.self_of_nhds h_sum
+    have h_φ_zero : φ (x + f (-v)) = 0 := by simpa using h_est
+    rw [h_φ_zero, ψ_zero] at h_inv
+    exact eq_neg_of_add_eq_zero_left h_inv.symm
+  have isExp_eq {v : V} {x : G} (h : IsExpLimit ψ v x) : f v = x :=
+    (isExp_unique (hf v)).trans (isExp_unique h).symm
+  exact ⟨.mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w)), hf, isExp_eq⟩
+
 /-- The exponential map. Let `G` be a compact commutative topological group and `φ : G → V` a chart
 at `0`: `φ 0 = 0`, and `φ`, `ψ` are inverse to each other near `0`, with `φ` continuous near `0` and
 `ψ` at `0`. Let addition be analytic in the chart. Then some homomorphism `e : V → G` has (a) a
@@ -286,11 +317,10 @@ lattice as kernel; (b) `ψ ∘ φ ∘ e = e` near `0`, and `φ ∘ e` analytic a
 identity; (c) image of finite index; (d) every homomorphism `γ` from a finite-dimensional complex
 normed space, continuous at `0` and differentiable at `0` in the chart, is `e ∘ F` for a continuous
 linear `F`. -/
-lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpace G]
-    [IsTopologicalAddGroup G] [CompactSpace G] [FinComplexSpace V] {φ : G → V} {ψ : V → G}
-    (h0 : φ 0 = 0) (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x)
-    (hφ_cont : ∀ᶠ x : G in 𝓝 0, ContinuousAt φ x) (h_right : φ ∘ ψ =ᶠ[𝓝 0] id)
-    (hψ : ContinuousAt ψ 0) (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) :
+lemma exists_lie_exponential [IsTopologicalAddGroup G] [CompactSpace G] (h0 : φ 0 = 0)
+    (h_left : ∀ᶠ x : G in 𝓝 0, ψ (φ x) = x) (hφ_cont : ∀ᶠ x : G in 𝓝 0, ContinuousAt φ x)
+    (h_right : φ ∘ ψ =ᶠ[𝓝 0] id) (hψ : ContinuousAt ψ 0)
+    (h_add : AnalyticAt ℂ (fun p : V × V ↦ φ (ψ p.1 + ψ p.2)) 0) :
     ∃ e : V →+ G,
       -- (a) the kernel is a lattice
       IsFullRankLattice e.ker.toIntSubmodule ∧
@@ -323,23 +353,11 @@ lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpac
     isExpLimit_add h0 ψ_zero hC_inv add_mem_C add_deriv hx hy
   have isExp_approx {ε : ℝ} (hε : 0 < ε) :
       ∀ᶠ v : V in 𝓝 0, ∀ {x : G}, IsExpLimit ψ v x → ψ (φ x) = x ∧ ‖φ x - v‖ ≤ ε * ‖v‖ :=
-    eventually_norm_sub_le_of_isExpLimit h0 ψ_zero (mem_of_mem_nhds C_nhds) C_closed hC_inv
+    eventually_norm_sub_le_of_isExpLimit h0 (mem_of_mem_nhds C_nhds) C_closed hC_inv
       (fun x hx ↦ (hC hx).right) add_mem_C add_deriv hε
-  -- Compactness gives the limit of the sequence `n • ψ (n⁻¹ • v)` along the hyperfilter.
-  let f (v : V) : G := (Ultrafilter.map (fun n : ℕ ↦ n • ψ ((n : ℝ)⁻¹ • v)) (hyperfilter ℕ)).lim
-  have hf (v : V) : IsExpLimit ψ v (f v) :=
-    ⟨fun n ↦ (n : ℝ)⁻¹ • v, (eventually_natCast_smul_inv_smul v).tendsto,
-      Ultrafilter.le_nhds_lim _⟩
-  -- Uniqueness: `IsExpLimit ψ 0 y` forces `y = 0`; apply this to `y = x + f (-v)`.
-  have isExp_unique {v : V} {x : G} (h : IsExpLimit ψ v x) : x = -f (-v) := by
-    have h_sum : IsExpLimit ψ 0 (x + f (-v)) := by simpa using isExp_add h (hf (-v))
-    obtain ⟨h_inv, h_est⟩ := (isExp_approx one_pos).self_of_nhds h_sum
-    have h_φ_zero : φ (x + f (-v)) = 0 := by simpa using h_est
-    rw [h_φ_zero, ψ_zero] at h_inv
-    exact eq_neg_of_add_eq_zero_left h_inv.symm
-  have isExp_eq {v : V} {x : G} (h : IsExpLimit ψ v x) : f v = x :=
-    (isExp_unique (hf v)).trans (isExp_unique h).symm
-  let e : V →+ G := .mk' f fun v w ↦ isExp_eq (isExp_add (hf v) (hf w))
+  -- Compactness gives the homomorphism `e` whose graph is the relation `IsExpLimit ψ`.
+  obtain ⟨e, hf, isExp_eq⟩ :=
+    exists_addMonoidHom_isExpLimit (φ := φ) ψ_zero isExp_add (isExp_approx one_pos)
   have e_chart : ∀ᶠ v : V in 𝓝 0, ψ (φ (e v)) = e v :=
     (isExp_approx one_pos).mono fun v h ↦ (h (hf v)).left
   have e_deriv : HasFDerivAt (φ ∘ e) (.id ℂ V) 0 := by
@@ -369,6 +387,10 @@ lemma New.exists_lie_exponential {G V : Type*} [AddCommGroup G] [TopologicalSpac
   -- The universal property holds with `F` the derivative of `φ ∘ γ` at `0`.
   exact ⟨e, h_lattice, e_chart, e_analytic, e_deriv, finite_index, fun γ γ_cont γ_diff ↦
     ⟨fderiv ℂ (φ ∘ γ) 0, fun z ↦ isExp_eq (isExpLimit_fderiv_apply h0 h_left γ γ_cont γ_diff z)⟩⟩
+
+end ExpLimit
+
+end New
 
 end LieExponential
 
@@ -550,7 +572,6 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
         HolomorphicAt (fun z : P ↦ (γ z).1) w →
         AnalyticAt ℂ (φ ∘ γ) w ∧
         ∀ v : P, IsFirstOrderConst (fun z : P ↦ (γ z).1) w v → fderiv ℂ (φ ∘ γ) w v = 0 := by
-  classical
   -- Near x the scheme is cut out of affine space ℂ^ι by equations F with onto derivative. The
   -- chart of the scheme is the chart c of the zeros of F (`exists_zero_set_chart`), applied to
   -- the coordinates of a point.
@@ -776,11 +797,11 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
     rw [← hxy]
     simpa [comp_nsmul] using e.range.nsmul_index_mem _
   · -- Holomorphic at `z`: `e w` is the translate of `e (-z + w)` by `e z`.
-    simpa [← comp_left, comp_add] using (h_shift z).comp_hom (translation (e z)).left
+    simpa [← comp_left, comp_translation] using (h_shift z).comp_hom (translation (e z)).left
   · -- Immersive at `z`: the translate `w ↦ e (-z + w)` by `-e z` is still constant to first order
     -- in the direction `v`, and in the chart it has derivative `1` at `z`.
     have h_still : IsFirstOrderConst (fun w ↦ (e (-z + w)).left) z v := by
-      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_add] using
+      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_translation] using
         hv.comp_hom (translation (-e z)).left
     have he_deriv_at : HasFDerivAt (φ ∘ e) (.id ℂ _) (-z + z) := by simpa using he_deriv
     have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=

@@ -1,12 +1,13 @@
 module
 
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.Deriv
 import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Algebra.Ring.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.NumberTheory.LocalField.PowerSubgroup.Open
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 public import Lib.Adelic.Adeles.IdeleModulus
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.Places.DecompositionCompletion
@@ -15,6 +16,7 @@ import Lib.ClassField.Local.InvariantMap
 import Lib.ClassField.LocalDuality.DualityInequality
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Local and global Artin maps, algebraic Hecke characters and tame inertia
@@ -183,7 +185,7 @@ lemma New.IsLocalArtin.exists_frob_of_isUniformizer {Γ k Ω : Type} [Group Γ] 
     [L : IsLocalGalois Γ k A] {π : kˣ} {F : kˣ →* TopologicalAbelianization Γ}
     (hF : IsLocalArtin Γ k A F) (h : IsUniformizer A π.val) :
     ∃ φ : Γ, IsFrob A (residueCard k A) φ ∧ F π = φ⁻¹ := by
-  obtain ⟨⟨φ, hφ⟩, -, -⟩ := L.frobenius_spec
+  obtain ⟨φ, hφ⟩ := L.exists_isFrob
   obtain ⟨h_inj, h_unram⟩ := L.isClassOfInvariant_classOfInvariant
   -- An unramified character takes the same value at `φ⁻¹` and at `F π`, so `φ⁻¹ / F π` lies in the
   -- closed image of inertia (characters separate a closed subgroup from a point outside it).
@@ -231,15 +233,11 @@ contains all `n`-th powers is open. -/
 lemma isOpen_of_forall_pow_mem {n : ℕ} (hn : n ≠ 0) {T : Subgroup (LocField w)ˣ}
     (h_pow : ∀ y : (LocField w)ˣ, y ^ n ∈ T) :
     T.IsOpen := by
-  -- The map `y ↦ y ^ n` has derivative `n ≠ 0` at `1`, so its range is a neighbourhood of `1`.
-  let : NontriviallyNormedField (LocField w) := toNontriviallyNormedField (LocField w) _
-  have range_mem : Set.range (fun y : LocField w ↦ y ^ n) ∈ nhds (1 ^ n) :=
-    ((hasStrictDerivAt_pow n 1).map_nhds_eq (by simpa using hn)).ge range_mem_map
-  -- An `n`-th root `y` of a unit `x` is itself a unit.
-  refine T.isOpen_of_mem_nhds <| mem_of_superset (continuous_val.tendsto (1 ^ n) range_mem) ?_
-  rintro x ⟨y, hy⟩
-  have root : x.ofPow y hn hy ^ n = x := ext hy
-  simpa [root] using h_pow (x.ofPow y hn hy)
+  -- The open subgroup of `n`-th powers is contained in `T`.
+  refine Subgroup.isOpen_mono ?_
+    (TauCeti.isOpen_range_powMonoidHom (K := LocField w) (Nat.cast_ne_zero.mpr hn))
+  rintro _ ⟨y, rfl⟩
+  exact h_pow y
 
 /-- Every homomorphism from `K_w^×` to the topological abelianisation of a profinite group `Γ`
 (compact, totally disconnected) is continuous. -/
@@ -355,52 +353,6 @@ lemma isLocalArtin_localArtin {p : ℕ} [Fact p.Prime] [Algebra (LocField w) (Pa
     exact abelianization_ext fun χ ↦ h_inj ((spec χ _).trans (hf_fix χ _).symm)
   rw [← agree] at hf
   exact ⟨hf, spec⟩
-
-omit h [Algebra K Ω] in
-/-- Let `k` be a number field below `K` and `u` the place of `k` below `w`. The completion `K_w` is
-finite over `k_u`, along `New.locMap`, the map of completions induced by `k → K`, and the local norm
-`New.localNorm k w` is the norm of this extension. -/
-lemma finite_and_localNorm_eq_norm (k : Type) [Field k] [NumberField k] [Algebra k K]
-    (w : FinPlace K) :
-    letI : Algebra (LocField (w.below k)) (LocField w) := (locMap (algebraMap k K) rfl).toAlgebra
-    Module.Finite (LocField (w.below k)) (LocField w) ∧
-    ∀ y : (LocField w)ˣ, localNorm k w y = y.map (Algebra.norm (LocField (w.below k))) := by
-  set u : FinPlace k := w.below k
-  let V := LocField u
-  let W := LocField w
-  -- `K_w` is the quotient of `k_u ⊗[𝔸f k] 𝔸f K` by the kernel of `π`.
-  algebraize [locMap _ (refl u), evalAt u, (locMap _ rfl).comp (evalAt u)]
-  let evalAlg : 𝔸f K →ₐ[𝔸f k] LocField w := ⟨evalAt w, by aesop⟩
-  let π : TensorProduct (𝔸f k) V (𝔸f K) →ₗ[V] LocField w := evalAlg.toLinearMap.liftBaseChange V
-  have π_single (x : LocField w) : π ((1 : V) ⊗ₜ[𝔸f k] singleAdele w x) = x := by aesop
-  let ε : (TensorProduct (𝔸f k) V (𝔸f K) ⧸ π.ker) ≃ₗ[V] LocField w :=
-    π.quotKerEquivOfSurjective fun x ↦ ⟨_, π_single x⟩
-  refine ⟨Finite.equiv ε, fun y ↦ ?_⟩
-  -- Multiplication `M` by `locIdele w y` is the identity on `ker π` (the places other than `w`)
-  -- and is multiplication by `y` on the quotient, so `det M` is the local norm.
-  let M : TensorProduct (𝔸f k) V (𝔸f K) →ₗ[V] TensorProduct (𝔸f k) V (𝔸f K) :=
-    (mulLeft (𝔸f k) (locIdele w y).val).baseChange V
-  have one_tmul_surj : Function.Surjective (TensorProduct.mk (𝔸f k) V (𝔸f K) 1) :=
-    TensorProduct.mk_surjective (R := 𝔸f k) (S := V) (M := 𝔸f K) fun x ↦
-      ⟨singleAdele u x, dite_eq_left rfl⟩
-  have fixes_ker : ∀ x ∈ π.ker, M x = x := by
-    refine one_tmul_surj.forall.mpr fun z hz ↦ ?_
-    -- `z` has component `0` at `w`, and `locIdele w y` has component `1` at the other places
-    have h_fix : (locIdele w y).val * z = z := ext_iff.mpr ((and_forall_ne w).mp (by aesop))
-    exact congrArg (TensorProduct.mk (𝔸f k) V (𝔸f K) 1) h_fix
-  have stable : ∀ x ∈ π.ker, M x ∈ π.ker := by grind
-  have on_ker : M.restrict stable = 1 :=
-    LinearMap.ext fun x ↦ Subtype.ext (fixes_ker x x.property)
-  have on_quot : π.ker.mapQ π.ker M stable = ε.symm ∘ₗ Algebra.lmul V W y ∘ₗ ε.symm.symm := by
-    ext z
-    have h_mul : π ((1 : V) ⊗ₜ[𝔸f k] ((locIdele w y).val * z)) =
-        (y : LocField w) * π ((1 : V) ⊗ₜ[𝔸f k] z) := by aesop
-    exact ε.eq_symm_apply.mpr h_mul
-  -- `det M` is the determinant of multiplication by `y`, and it is the `u`-component of the adelic
-  -- norm of `locIdele w y`.
-  have h_det : M.det = (Algebra.lmul V W y).det := by
-    rw [M.det_eq_det_mul_det π.ker stable, on_ker, on_quot, map_one, one_mul, det_conj]
-  exact ext ((det_baseChange _).symm.trans h_det)
 
 omit h in
 /-- Let `j : Ω → Ω` extend `k → K`. An embedding of `K_w` in `ℚ̄_p` that induces `A` along `i`
@@ -632,6 +584,19 @@ lemma denseRange_localArtin : DenseRange (localArtin Γ A w) := by
     char_eq_zero_of_cyclicClass_eq_zero (k := LocField w) (A := intQpBar p) h_cyc g
   simp [abelianLift_mk, h_zero]
 
+/-- If `f` is locally constant on `Γ`, each of its values on the decomposition group at `A` is
+attained by a representative of a local Artin symbol. The local Artin map has dense range in the
+abelianisation of the decomposition group, and the quotient map sends each fibre to an open set. -/
+lemma exists_localArtin_eq_of_isLocallyConstant {C : Type*} {f : Γ → C}
+    (hf : IsLocallyConstant f) {g : Γ} (hg : g ∈ decompGroup Γ A) :
+    ∃ (x : (LocField w)ˣ) (s : decompGroup Γ A),
+      localArtin Γ A w x = s ∧ f s = f g := by
+  have hd : Dense ((↑) ⁻¹' Set.range (localArtin Γ A w) : Set (decompGroup Γ A)) :=
+    QuotientGroup.dense_preimage_mk.2 h.denseRange_localArtin
+  obtain ⟨s, ⟨x, hx⟩, hs⟩ :=
+    hd.exists_mem_open (hf.isOpen_fiber (f g)).preimage_val ⟨⟨g, hg⟩, rfl⟩
+  exact ⟨x, s, hx, hs⟩
+
 /-- The local Artin symbol of a uniformiser of `K_w` is the class of the inverse of a Frobenius
 element at `A`. This is the clause on uniformisers of the local reciprocity law, for completions of
 number fields. -/
@@ -738,6 +703,65 @@ lemma exists_localArtin_eq {q : ℕ} {g : Γ} (hg : IsFrob A q g⁻¹) (n : ℕ)
     ∃ x : (LocField w)ˣ, v x.val = exp (-(n : ℤ)) ∧
       localArtin Γ A w x = (⟨g, inv_mem_iff.mp hg.left⟩ : decompGroup Γ A) :=
   h.exists_localArtin_eq_of_isFrob_pow (by rwa [← hq])
+
+/-- An unramified character on the local decomposition group reads the logarithmic
+valuation times its value on arithmetic Frobenius.
+In particular a uniformiser, whose valuation has logarithm `-1`, maps to `-χ φ`. -/
+lemma abelianLift_localArtin_of_unramified (χ : QZChar (decompGroup Γ A))
+    (hχ : ∀ g : decompGroup Γ A, g.val ∈ inertiaGroup Γ A → χ.val g = 0)
+    {φ : decompGroup Γ A} (hφ : IsFrob A w.q φ.val) (x : (LocField w)ˣ) :
+    abelianLift χ (localArtin Γ A w x) = Multiplicative.ofAdd ((v x.val).log • χ.val φ) := by
+  -- Choose a uniformiser whose local symbol is the class of inverse Frobenius.
+  obtain ⟨π, hπ, symbol⟩ := h.exists_localArtin_eq_of_isFrob (g := φ.val⁻¹) (by simpa using hφ)
+  have symb : localArtin Γ A w π = (φ⁻¹ : TopologicalAbelianization (decompGroup Γ A)) := symbol
+  -- The power of π cancels the valuation of x. The resulting unit has inertial
+  -- symbol, which an unramified character kills.
+  obtain ⟨t, ht, unit⟩ := h.exists_mem_inertiaGroup_localArtin_eq (Γ := Γ)
+    (v_mul_uniformizer_zpow_log_eq_one x hπ)
+  have killed : abelianLift χ (localArtin Γ A w (x * π ^ (v x.val).log)) = 1 := by
+    rw [unit, abelianLift_mk, hχ t ht]
+    -- The additive zero in ℚ/ℤ is one in its multiplicative notation.
+    rfl
+  change _ = (Multiplicative.ofAdd (χ.val φ)) ^ (v x.val).log
+  simpa [symb, _root_.mul_inv_eq_one] using killed
+
+/-- The full local symbol determines the signed valuation: unramified characters
+can take every finite-order value at Frobenius and distinguish every pair of integers. -/
+lemma valuation_eq_of_localArtin_eq {x y : (LocField w)ˣ}
+    (eq : localArtin Γ A w x = localArtin Γ A w y) : v x.val = v y.val := by
+  obtain ⟨localGalois, q_eq, -⟩ := h.isLocalGalois_and_residueCard_eq_and_isUniformizer Γ
+  obtain ⟨φ, hφ⟩ := localGalois.exists_isFrob
+  have same : (v x.val).log - (v y.val).log = 0 := by
+    apply QZ.eq_zero_of_forall_hom_eq_zero
+    intro f
+    let χ := unramifiedCharOfFrobValue hφ (f 1)
+    obtain ⟨unramified, frob⟩ := unramifiedCharOfFrobValue_spec hφ (f 1)
+    have read := h.abelianLift_localArtin_of_unramified χ unramified (q_eq ▸ hφ)
+    have equal := (read x).symm.trans ((congrArg (abelianLift χ) eq).trans (read y))
+    have e := Multiplicative.ofAdd.injective equal
+    rw [show χ.val φ = f 1 from frob, ← map_zsmul, ← map_zsmul] at e
+    simpa [zsmul_eq_mul] using sub_eq_zero.mpr e
+  rw [← exp_log (v.ne_zero_iff.2 (Units.ne_zero x)), ← exp_log (v.ne_zero_iff.2 (Units.ne_zero y)),
+    sub_eq_zero.mp same]
+
+section LocalArtinValuation
+
+variable {x : (LocField w)ˣ} {g : decompGroup Γ A}
+
+/-- If the local symbol of `x` is the class of `g` and `g⁻¹` acts by the `q ^ m` power map on
+residues, then `x` has order `m`. -/
+lemma valuation_eq_of_localArtin_frob_pow {m : ℕ}
+    (hg : IsFrob A (w.q ^ m) g.val⁻¹) (hx : localArtin Γ A w x = g) :
+    v x.val = exp (-(m : ℤ)) := by
+  obtain ⟨y, hy, art_y⟩ := h.exists_localArtin_eq_of_isFrob_pow hg
+  exact (h.valuation_eq_of_localArtin_eq (hx.trans art_y.symm)).trans hy
+
+/-- An element whose local Artin symbol is the class of an inertial element is a unit. -/
+lemma valuation_eq_one_of_localArtin_inertia
+    (hg : g.val ∈ inertiaGroup Γ A) (hx : localArtin Γ A w x = g) : v x.val = 1 := by
+  simpa using h.valuation_eq_of_localArtin_frob_pow (m := 0) (inv_mem hg) hx
+
+end LocalArtinValuation
 
 /-! ### The map to the abelianised global group -/
 
@@ -898,8 +922,8 @@ lemma valuation_smul_div_sub_lt_one {G k E : Type} [Group G] [TopologicalSpace G
   -- `k` contains the `n`-th roots of unity: `cyclotomicCharMod` is trivial on inertia and at `φ`,
   -- and the products `φ ^ m * i` with `i` in inertia are dense.
   have h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1 := by
-    obtain ⟨-, h_dense, -⟩ := L.frobenius_spec
-    refine (h_dense hφ).eq ?_ (.of_isOpen_ker _ isOpen_ker_cyclotomicCharMod.out)
+    refine (L.denseRange_frob_pow_mul_inertia hφ).eq ?_
+      ((cyclotomicCharMod E n).continuous_of_isOpen_ker isOpen_ker_cyclotomicCharMod.out)
     simp [cyclotomicCharMod_eq_one_of_mem_inertiaGroup _ hn_unit, hφ.cyclotomicCharMod_eq hn_unit,
       hq, ← val_inj, ZMod.natCast_self]
   -- Choose an `n`-th root of `u` and compare its Frobenius action with the Kummer ratio at `y`.
@@ -973,7 +997,7 @@ open Valuation
 
 variable {K : Type} [Field K] [NumberField K] {w : FinPlace K}
 variable [Algebra K Ω] {A : ClosurePlace}
-variable (h : IsPlaceOver A w) [IsGalois K Ω]
+variable (h : IsPlaceOver A w)
 
 include h
 
@@ -1093,8 +1117,12 @@ structure IsTameUnit (u : (LocField w)ˣ) : Prop where
   /-- Every unit of the residue field is a power of the residue of `u`. -/
   mem_zpowers_residue (z : (ResField w)ˣ) :
     z ∈ zpowers ((LocInt w).unitGroupToResidueFieldUnits ⟨u, mem_unitGroup⟩)
-  /-- `u` has valuation `1`. -/
-  valuation_eq_one : Valued.v u.val = 1
+
+variable {h} in
+/-- A tame unit has valuation one because it is a unit of the valuation ring. -/
+lemma IsTameUnit.valuation_eq_one {u : (LocField w)ˣ} (hu : h.IsTameUnit u) :
+    Valued.v u.val = 1 :=
+  (mem_unitGroup_iff ..).mp hu.mem_unitGroup
 
 /-- Let the valuation subring `A` of `Ω` lie over the finite place `w` of the number field `K`, with
 `Ω / K` Galois. Then some unit `u` of `K_w` lies in the valuation ring, has local Artin symbol equal
@@ -1131,7 +1159,7 @@ lemma exists_isTameUnit : ∃ u : (LocField w)ˣ, h.IsTameUnit u := by
   have card_le : Nat.card (ResField w)ˣ ≤ Nat.card (zpowers r) := by
     rw [Nat.card_zpowers, Nat.card_units, card_ResField]
     exact Nat.le_of_dvd (orderOf_pos r) (h_prim.dvd_of_pow_eq_one d root_eq)
-  exact ⟨u, hu_mem, hu_art, (eq_top_iff' _).mp (eq_top_of_le_card _ card_le), hu⟩
+  exact ⟨u, hu_mem, hu_art, (eq_top_iff' _).mp (eq_top_of_le_card _ card_le)⟩
 
 end IsPlaceOver
 
