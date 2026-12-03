@@ -123,7 +123,7 @@ private lemma mem_fixedToEigen_and_heckeAlgebra_cosetSum
       simpa [r, ← mul_apply_eq_comp, ← map_mul, mul_assoc, (hz _).left_comm] using
         congrArg (ρ (r 1)) h_fix_k
     have h_right (j : J) (k : U) : f (j * k) = f j := by
-      obtain ⟨hk_J, hχ_k⟩ := hχ _ (hU_self k)
+      obtain ⟨_, hχ_k⟩ := hχ _ (hU_self k)
       simp [f, show χ k = 1 from hχ_k]
     have h_left (j : J) (k : (⊤ : Subgroup J)) : χ.domRestrict ⊤ k * f (k * j) = f j := by
       have hk_ne : χ k ≠ 0 := (χ.toHomUnits k).ne_zero
