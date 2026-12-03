@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.Algebra.Order.Archimedean.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RingTheory.Henselian
@@ -104,8 +105,10 @@ variable {i j : n} (hij : i ≠ j) {F : Type*} [Field F] [Valued F ℤᵐ⁰]
 
 lemma permGL_mul_transvectionGL (hij : i ≠ j) (a : R) :
     permGL σ * transvectionGL hij a = transvectionGL (σ.injective.ne hij) a * permGL σ := by
-  aesop (add simp [Perm.inv_def, transvection, Matrix.single, toMatrix_mul_apply, Matrix.one_apply,
-    mul_toMatrix_toPEquiv])
+  have h_conj := TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL
+    σ (σ.injective.ne hij) a
+  rw [mul_assoc, _root_.inv_mul_eq_iff_eq_mul] at h_conj
+  exact Units.ext (by simpa [permGL] using congrArg Units.val h_conj.symm)
 
 /-- In `𝒪[F]`, `residue 𝒪[F] a = 0` if and only if `v a.val < 1`. -/
 @[simp high]
