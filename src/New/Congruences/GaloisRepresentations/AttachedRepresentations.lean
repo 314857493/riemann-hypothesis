@@ -265,7 +265,7 @@ lemma card_le_of_subset_placesAboveM {T : Finset (FinPlace D.E)} (hT : ↑T ⊆ 
 a prime. Some finite place `w` of `D.E` is chosen (`New.Data.IsChosen`: it divides the integer
 `D.piM`), lies above `p₀` or `p₁` (`placesAboveM D`) but not above `ℓ`, and has a residue field of
 order `w.q` equal to `p₀` or `p₁`. -/
-lemma exists_chosen_notMem_placesDividing {P : Parameters} (D : Data P) (ℓ : ℕ) [ThePrime ℓ] :
+lemma exists_chosen_notMem_placesDividing :
     ∃ (w : FinPlace D.E) (i : Fin 2),
       D.IsChosen w ∧ w ∈ placesAboveM D \ placesDividing D.E ℓ ∧ w.q = D.levelPrime i := by
   -- Take a chosen place above a prime `D.levelPrime i` other than `ℓ`.
