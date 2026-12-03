@@ -162,7 +162,7 @@ lemma exists_eq_one_add_mul_mul_and_map_trace_ne_zero (N : ℕ) {a : LocField w}
   have h_transv_mem : transvectionGL h_ne (d i * t) ∈ localCongruence (Fin N) w 0 := by
     refine ⟨transvectionGL_mem_intGL h_ne h_dt_int, fun i' j' ↦ ?_⟩
     aesop (add simp [transvection, single_apply])
-  obtain ⟨h_int', h_red⟩ := mem_localCongruence_zero.mp h_transv_mem
+  obtain ⟨_, h_red⟩ := mem_localCongruence_zero.mp h_transv_mem
   have h_conj : K * transvectionGL h_ne (d i * t) * K⁻¹ ∈ localCongruence (Fin N) w 0 :=
     mem_localCongruence_zero.mpr ⟨_, reduceGL.normal_ker.conj_mem _ h_red ⟨K, k, hk⟩⟩
   let s : Matrix (Fin N) (Fin N) (LocField w) := Matrix.single i j t
@@ -249,7 +249,7 @@ lemma exists_stdLevel_localCongruence_le [IsCMField E] {H : Subgroup (Gf E n)} (
     refine hg_not (hS ⟨hg_int, ?_⟩)
     suffices hg_S : ∀ w ∈ S, g.atPlace w = 1 by simpa [trivialOn] using hg_S
     intro w hw
-    rcases hB w hw with hw_B | hw_star
+    rcases hB w hw with hw_B | _
     · exact hg_B w hw_B
     · grind [atPlace_star_eq_one_iff]
   obtain ⟨t, ht, h_box⟩ : ∃ t : (w : B) → Set (GL n (LocField w.val)),
@@ -497,7 +497,7 @@ private lemma isSphericalAbove_of_trace_eq_sum_retract
       tendstoUniformly_trace := by simp [σ_trace, tendstoUniformly_iff] }
   obtain ⟨σ_good, (σ_jump : JumpsRelAt σ A OccursIn J), σ_poly⟩ :=
     local_clauses_of_trace_limit σ_limit (R := OccursIn) (J := J) (fun _ τ ↦ hρ_jumps τ)
-    fun τ u x n h_occ h_tendsto hu_count hn_zero ↦ by
+    fun τ u x n h_occ _ hu_count _ ↦ by
       have h_count_ne : (Set.indicator {τ} J τ).count u ≠ 0 := by simpa using hu_count
       -- the limit `n = 0` is the sum of the natural numbers `x () τ'`, so each of them is `0`
       have hx_zero : x () τ = 0 := by simp_all [Tendsto, ← Nat.cast_sum]
@@ -545,7 +545,7 @@ lemma exists_rep_span_diagonal [PadicIso ℓ] {E : Type} [Field E]
   obtain ⟨σ, σ_cont, σ_ss, σ_trace⟩ := exists_continuous_isTraceNondeg_trace_eq_sum ρ ρ_cont
   -- By Wedderburn, `σ = f ∘ s`, where the image of `s` spans a product of matrix algebras and `f`
   -- kills no block unit `piMatrixUnit i`.
-  obtain ⟨b, d, d_ne_zero, s, f, f_ne, s_span, hf : ∀ g : Gal(Ω/E), f (s g) = (σ g).val⟩ :=
+  obtain ⟨b, d, _, s, f, f_ne, s_span, hf : ∀ g : Gal(Ω/E), f (s g) = (σ g).val⟩ :=
     exists_wedderburn _ (MonoidHom.id Gal(Ω/E)) σ_ss.hasSemiprimeSpan ⟨by simp⟩
   -- `f'` is the block diagonal embedding of the product.
   let f' : PiMatrix (PadicAlgCl ℓ) d →ₐ[PadicAlgCl ℓ]
