@@ -5,7 +5,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
-import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.Matrix.Charpoly.InvariantSubmodule
 
 /-!
 # The stabiliser of an isotropic subspace
@@ -218,27 +218,7 @@ end
 
 section
 
-variable {E : Type*} [Field E]
-
-/-- An invertible matrix `γ` with `γ * X = X * r`, where `X ≠ 0` and `r` is singular, has a
-reducible characteristic polynomial. -/
-lemma not_irreducible_charpoly_of_mul_eq_mul {γ X r : Matrix n n E} (hγ : γ.det ≠ 0) (hX : X ≠ 0)
-    (h_keeps : γ * X = X * r) (hr : r.det = 0) : ¬Irreducible γ.charpoly := by
-  intro h_irred
-  -- The polynomial of `r`, taken at `γ`, kills `X`. So it has a common factor with the
-  -- polynomial of `γ`, hence equals it, and then `γ` is singular.
-  have h_kills : aeval γ r.charpoly * X = 0 := by
-    rw [← aeval_semiconj h_keeps.symm, aeval_self_charpoly, mul_zero]
-  have h_dvd : γ.charpoly ∣ r.charpoly := by
-    by_contra h_not_dvd
-    have h_unit : IsUnit (aeval γ r.charpoly) :=
-      isUnit_aeval_iff_isCoprime.2 (h_irred.coprime_iff_not_dvd.2 h_not_dvd)
-    exact hX (h_unit.mul_right_eq_zero.1 h_kills)
-  have h_eq : r.charpoly = γ.charpoly :=
-    eq_of_monic_of_dvd_of_natDegree_le γ.charpoly_monic r.charpoly_monic h_dvd (by simp)
-  exact hγ (by rw [det_eq_sign_charpoly_coeff, ← h_eq, ← det_eq_sign_charpoly_coeff, hr])
-
-variable [StarRing E] {J X Y : Matrix n n E}
+variable {E : Type*} [Field E] [StarRing E] {J X Y : Matrix n n E}
 
 namespace IsIsotropicFrame
 
@@ -246,23 +226,19 @@ variable (h : IsIsotropicFrame J X Y) (hX : X ≠ 0)
 
 include h hX
 
-/-- In an isotropic frame `(J, X, Y)`, the matrix `X ≠ 0` is singular, since its columns span an
-isotropic subspace for the nondegenerate form `J`. -/
-lemma det_eq_zero : X.det = 0 := by
-  by_contra h_ne
-  have h_unit : IsUnit Xᴴ := ((isUnit_iff_isUnit_det X).2 (Ne.isUnit h_ne)).star
-  have h_zero : J * X = 0 := h_unit.mul_right_eq_zero.1 h.isotropic
-  exact hX (h.isUnit.mul_right_eq_zero.1 h_zero)
-
 /-- In an isotropic frame `(J, X, Y)` with `X ≠ 0`, an isometry that keeps the isotropic subspace
 spanned by the columns of `X` has a reducible characteristic polynomial. -/
 lemma not_irreducible_charpoly {γ : U J} (hγ : γ ∈ spanStabilizer J X) :
     ¬Irreducible (γ : Matrix n n E).charpoly := by
-  obtain ⟨c, hc⟩ := h.exists_mul_mul_eq_of_orthogonal_right
-  have h_keeps : γ * X = X * (c * (γ * X)) := (hc _ (h.mem_spanStabilizer_iff.1 hγ)).symm
-  have h_singular : (c * (γ * X)).det = 0 := by simp [h.det_eq_zero hX]
-  exact not_irreducible_charpoly_of_mul_eq_mul (GeneralLinearGroup.det_ne_zero (γ : GL n E))
-    hX h_keeps h_singular
+  have : Nontrivial (Matrix n n E) := ⟨X, 0, hX⟩
+  obtain ⟨r, hr⟩ := hγ
+  refine Matrix.not_irreducible_charpoly_of_isotropic h.isUnit.ne_zero
+    (W := LinearMap.range X.mulVecLin)
+    (fun h0 ↦ hX (Matrix.toLin'.injective ((LinearMap.range_eq_bot.mp h0).trans (map_zero _).symm)))
+    (by
+      rintro _ ⟨x, rfl⟩ _ ⟨y, rfl⟩
+      simp [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, h.isotropic])
+    (by rintro _ ⟨x, rfl⟩; exact ⟨r *ᵥ x, by simp [mulVec_mulVec, hr]⟩)
 
 end IsIsotropicFrame
 
