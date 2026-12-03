@@ -988,7 +988,6 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
     (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
   let B : Submodule ℤ_[p] (ι → Bmax) := (D.ker.prod (P.mkQ ∘ₗ w).range).comap Φ
-  -- `A ≤ B` with torsion quotient, by bounded denominators, so `A` and `B` have the same rank.
   have h_rank_AB : Module.rank ℤ_[p] A = Module.rank ℤ_[p] B :=
     rank_comap_coboundary_eq_rank_comap_frob_sub_prod hN hP
   -- `A` contains `D.ker`, and its image under `D` is `crysCocycles ρ` in coordinates.
