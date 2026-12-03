@@ -485,22 +485,10 @@ lemma star_algebraMap_betaK {d : ℕ} {E : Type} [Field E] [NumberField E] [IsCM
     [HasQuadSubfield d E] :
     star (algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)) =
       1 - algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d) := by
-  let incl : QuadField d →+* E := algebraMap (QuadField d) E
-  set β : 𝓞 E := algebraMap (𝓞 (QuadField d)) (𝓞 E) (betaK d)
-  have hβ : (β : E) = incl ((1 + sqrtNegD d) / 2) := rfl
-  refine eq_sub_iff_add_eq.mpr (RingOfIntegers.ext ?_)
-  have hq : star ((1 + sqrtNegD d) / 2) + (1 + sqrtNegD d) / 2 = 1 := by
-    rw [star_div₀, star_add, star_one, star_sqrtNegD, star_ofNat]
-    ring
-  have haddO (x y : 𝓞 E) :
-      algebraMap (𝓞 E) E (x + y) = algebraMap (𝓞 E) E x + algebraMap (𝓞 E) E y :=
-    (algebraMap (𝓞 E) E).map_add' x y
-  have hadd (x y : QuadField d) : incl (x + y) = incl x + incl y := incl.map_add' x y
-  have hone : incl 1 = 1 := incl.map_one'
-  rw [RingOfIntegers.coe_eq_algebraMap (star β + β), haddO,
-    ← RingOfIntegers.coe_eq_algebraMap (star β), ← RingOfIntegers.coe_eq_algebraMap β,
-    coe_star_ringOfIntegers, hβ, ← map_star_CM, ← hadd, hq, hone]
-  exact ((RingOfIntegers.coe_eq_algebraMap 1).trans (algebraMap (𝓞 E) E).map_one').symm
+  apply RingOfIntegers.ext
+  change star (algebraMap (QuadField d) E (betaK d)) = 1 - algebraMap (QuadField d) E (betaK d)
+  rw [← map_star_CM, ← coe_star_ringOfIntegers, star_betaK]
+  simp
 
 /-- The image `β` in `E` of `(1 + √-d) / 2` is not real: `star β ≠ β`. -/
 lemma star_coe_algebraMap_betaK_ne_self {d : ℕ} {E : Type} [Field E] [NumberField E]
