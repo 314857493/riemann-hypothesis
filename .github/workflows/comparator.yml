@@ -1,8 +1,8 @@
 name: comparator
 
 # Compiles the files of the two Comparator setups, which `lake build` does not: Challenge.lean,
-# and the four Lean files in comparator/ (see comparator/README.md), the solution side against a
-# placeholder for src/Main.lean. It does not run Comparator and is not a verdict on the proof.
+# and the four Lean files in comparator/, the solution side against a placeholder for
+# src/Main.lean. It does not run Comparator and is not a verdict on the proof.
 # Whether a pull request changes a Comparator challenge file is checked in challenge-files.yml.
 #
 # The job reads only the files listed under `paths`, so it runs when one of those changes. Keep

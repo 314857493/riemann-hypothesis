@@ -61,7 +61,7 @@ jobs:
             # src/Statements.lean is among them: Challenge.lean repeats its definitions, and
             # Comparator requires the two to agree.
             case "$path" in
-              Challenge.lean | comparator.json | export-targets.txt | src/Statements.lean | \
+              Challenge.lean | comparator.json | src/Statements.lean | \
               comparator/FormalConjecturesChallenge.lean | comparator/formal-conjectures.json | \
               comparator/formal-conjectures-export-targets.txt)
                 challenge+="  $shown"$'\n' ;;

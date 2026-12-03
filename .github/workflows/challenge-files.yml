@@ -1,10 +1,10 @@
 name: challenge files
 
 # The Comparator challenge files say what the proof is judged against, so a pull request may not
-# change them. The first setup is `Challenge.lean`, `comparator.json` and `export-targets.txt`; the
-# second, with formal-conjectures' statements, is in `comparator/`. `Challenge.lean` imports only
-# Mathlib and repeats the definitions of `src/Statements.lean`, which `src/Main.lean` imports.
-# Comparator requires the two to agree, so that file is on the list as well.
+# change them. The first setup is `Challenge.lean` and `comparator.json`; the second, with
+# formal-conjectures' statements, is in `comparator/`. `Challenge.lean` imports only Mathlib and
+# repeats the definitions of `src/Statements.lean`, which `src/Main.lean` imports. Comparator
+# requires the two to agree, so that file is on the list as well.
 #
 # Comparator builds `Challenge` and `Main` with Lake, so the build configuration decides which files
 # those names stand for and which Mathlib they import. Leaving these files as they are, a pull
@@ -82,7 +82,7 @@ jobs:
                 comparator/FormalConjecturesChallenge.lean comparator/formal-conjectures.json
                 comparator/formal-conjectures-export-targets.txt" ;;
             *)
-              frozen="Challenge.lean comparator.json export-targets.txt src/Statements.lean
+              frozen="Challenge.lean comparator.json src/Statements.lean
                 comparator/FormalConjecturesChallenge.lean comparator/formal-conjectures.json
                 comparator/formal-conjectures-export-targets.txt" ;;
           esac

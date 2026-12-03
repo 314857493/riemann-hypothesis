@@ -49,7 +49,6 @@ Comparator checks that `Main.lean` proves exactly those statements, with the def
 A second Comparator setup, in [`comparator/`](comparator/), takes as its challenge the Riemann
 Hypothesis and the Generalized Riemann Hypothesis as
 [formal-conjectures](https://github.com/google-deepmind/formal-conjectures) states them.
-[`comparator/README.md`](comparator/README.md) describes it.
 
 ## Cache
 
