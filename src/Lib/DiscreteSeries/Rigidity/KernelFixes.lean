@@ -386,20 +386,41 @@ theorem integratedRep_eq_zero_of_notMem_rootCone {ν : n → ℤ} (hv : l.IsKHig
     simp only [h_integrand, integral_const_mul, h_zero, mul_zero]
   simpa [h_self] using hu.pos w h_ne
 
-omit [CompleteSpace X] in
-/-- Pointwise `K × K`-average positivity for `re_integratedRep_dsKernel_pos`:
-at every `g ∈ U(diag ε)`, the biaverage of
-`k ↦ B x (e_λ(k₁⁻¹ g k₂) • π (k₁⁻¹ g k₂) x)` over `K × K` has positive real part. -/
-private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
-    (h_pos : ∀ z : USign ε, z.val.val.PosDef → 0 < B (ι v) (π z (ι v))) (g : USign ε) :
-    0 < (∫ k : maxCompactU ε × maxCompactU ε,
-      B (ι v) (l.dsKernel (↑k.1⁻¹ * (g * k.2)) • π (↑k.1⁻¹ * (g * k.2)) (ι v))
-      ∂((haarK ε).prod (haarK ε))).re := by
-  -- At `g = κ z` the average is, by `dsCoeff_polar`, `h_left` and `h_right`, a mean over `K`
-  -- of positive numbers.
+omit [CompleteSpace X] [Nonempty n] hg hu hd in
+variable (l π B) in
+/-- For a finite index type `n`, signs `ε : n → ℤˣ`, a parameter `l : HCParam ε`, a representation
+`π` of `U(diag ε)` on a complex normed space `X` with continuous sesquilinear form `B`, a vector
+`x : X`, `κ : maxCompactU ε`, and `z : USign ε`, the polar-expansion integrand sending
+`k : maxCompactU ε × maxCompactU ε` and `u : maxCompactU ε` to
+`l.formalDegree * (weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *`
+`weightMinors Λ (k.2.val.val.valᴴ * u) / weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) /`
+`Λ.kTypeNormSq) * B x (π (k.1⁻¹ * κ * z * k.2) x)`, where `Λ = l.lowestKType`. -/
+private noncomputable def dsKernelPolarIntegrand (x : X) (κ : maxCompactU ε) (z : USign ε)
+    (k : maxCompactU ε × maxCompactU ε) (u : maxCompactU ε) : ℂ :=
+  l.formalDegree * (weightMinors l.lowestKType (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
+    weightMinors l.lowestKType (k.2.val.val.valᴴ * u) /
+      weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) / l.lowestKType.kTypeNormSq) *
+    B x (π (k.1⁻¹ * κ * z * k.2) x)
+
+omit [CompleteSpace X] [Nonempty n] in
+/-- For a finite index type `n` and signs `ε : n → ℤˣ`, let `l : HCParam ε` have large gap `A`
+(`New.HCParam.HasLargeGap`), let `π` be a representation of `U(diag ε)` on a complex normed space
+`X` with form `B` and growth exponent `A` (`New.IsUnitaryRep`), let `ρ` be the `gl n`-module on a
+complex vector space `M` that is its derivative along `ι : M →ₗ[ℂ] X` (`New.IsDerivedAction`), and
+let `v : M` be `K`-highest of weight `Λ = l.lowestKType` (where `K = maxCompactU ε`). Then for all
+`κ, u : maxCompactU ε` and `z : USign ε`, the integral of
+`k ↦ dsKernelPolarIntegrand l π B (ι v) κ z k u` over `K × K` with respect to
+`(haarK ε).prod (haarK ε)` equals `Λ.kTypeNormSq * l.formalDegree *`
+`(weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u))⁻¹ * B (ι v) (π (u⁻¹ * z * u) (ι v))`. -/
+private lemma integral_dsKernelPolarIntegrand_left (hv : l.IsKHighest ρ l.lowestKType v)
+    (κ : maxCompactU ε) (z : USign ε) (u : maxCompactU ε) :
+    ∫ k : maxCompactU ε × maxCompactU ε,
+      dsKernelPolarIntegrand l π B (ι v) κ z k u ∂((haarK ε).prod (haarK ε)) =
+      l.lowestKType.kTypeNormSq * l.formalDegree *
+        (weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u))⁻¹ *
+        B (ι v) (π (u⁻¹ * z * u) (ι v)) := by
   set Λ : HCParam ε := l.lowestKType
   set x : X := ι v
-  let μ : Measure (maxCompactU ε × maxCompactU ε) := (haarK ε).prod (haarK ε)
   -- Averaging over `K` against `conj (weightMinors Λ)` in the second argument of `B`, or against
   -- `weightMinors Λ` in the first, multiplies `x` by `Λ.kTypeNormSq`.
   have h_right (w : X) (g : USign ε) :
@@ -412,15 +433,41 @@ private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
         Λ.kTypeNormSq * B x w := by
     simpa [← integral_conj, hu.conj_symm, hu.form_apply_eq_form_inv_apply _ w, -map_mul,
       RingHom.map_mul, conj_weightMinors] using congrArg conj (h_right w 1)
+  -- For fixed `u`, substitute `(κ u k₁, u k₂)` for `(k₁, k₂)` and use `h_left`, `h_right`.
+  let c : ℂ := l.formalDegree / weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) /
+    Λ.kTypeNormSq
+  have h_subst (k₁ k₂ : maxCompactU ε) :
+      dsKernelPolarIntegrand l π B x κ z ((κ * u, u) * (k₁, k₂)) u = c *
+        (weightMinors Λ k₂.val.val.valᴴ *
+          (weightMinors Λ k₁ * B x (π k₁.val⁻¹ (π (u⁻¹ * z * u * k₂) x)))) := by
+    simp [dsKernelPolarIntegrand, Λ, c, rep_apply_apply, -map_mul, ← maxCompactU.coe_inv,
+      mul_assoc, div_eq_inv_mul]
+    ring
+  rw [← integral_mul_left_eq_self _ (κ * u, u), integral_prod_symm _
+    (integrable_of_compactSpace (by
+      fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]) [dsKernelPolarIntegrand]))]
+  simp only [h_subst, integral_const_mul, h_left, mul_left_comm _ (ofReal Λ.kTypeNormSq), h_right]
+  simp [c, field]
+
+omit [CompleteSpace X] in
+/-- Pointwise `K × K`-average positivity for `re_integratedRep_dsKernel_pos`:
+at every `g ∈ U(diag ε)`, the biaverage of
+`k ↦ B x (e_λ(k₁⁻¹ g k₂) • π (k₁⁻¹ g k₂) x)` over `K × K` has positive real part. -/
+private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
+    (h_pos : ∀ z : USign ε, z.val.val.PosDef → 0 < B (ι v) (π z (ι v))) (g : USign ε) :
+    0 < (∫ k : maxCompactU ε × maxCompactU ε,
+      B (ι v) (l.dsKernel (↑k.1⁻¹ * (g * k.2)) • π (↑k.1⁻¹ * (g * k.2)) (ι v))
+      ∂((haarK ε).prod (haarK ε))).re := by
+  -- At `g = κ z` the average is, by `dsCoeff_polar` and `integral_dsKernelPolarIntegrand_left`,
+  -- a mean over `K` of positive numbers.
+  set Λ : HCParam ε := l.lowestKType
+  set x : X := ι v
+  let μ : Measure (maxCompactU ε × maxCompactU ε) := (haarK ε).prod (haarK ε)
   obtain ⟨κ, z, hz, rfl, -⟩ := exists_polar g
   have conj_pos (u : USign ε) : (u.val.valᴴ * z.val.val * u.val.val).PosDef :=
     hz.conjTranspose_mul_mul_same (Matrix.mulVec_injective_iff_isUnit.2 u.val.isUnit)
   -- `dsCoeff_polar` writes the integrand as a mean over `u ∈ K` of `Ψ k u`.
-  let Ψ (k : maxCompactU ε × maxCompactU ε) (u : maxCompactU ε) : ℂ :=
-    l.formalDegree * (weightMinors Λ (u.val.val.valᴴ * κ.val.val.valᴴ * k.1) *
-      weightMinors Λ (k.2.val.val.valᴴ * u) /
-        weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) / Λ.kTypeNormSq) *
-      B x (π (k.1⁻¹ * κ * z * k.2) x)
+  let Ψ := dsKernelPolarIntegrand l π B x κ z
   have h_polar (k : maxCompactU ε × maxCompactU ε) :
       ∫ u, Ψ k u ∂haarK ε =
         B x (l.dsKernel (↑k.1⁻¹ * (κ * z * k.2)) • π (↑k.1⁻¹ * (κ * z * k.2)) x) := by
@@ -430,28 +477,17 @@ private lemma re_biaverage_dsKernel_pos (hv : l.IsKHighest ρ l.lowestKType v)
             weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) ∂haarK ε) / Λ.kTypeNormSq := by
       simpa [mul_assoc, maxCompactU.coe_inv, conj_weightMinors, ← integral_conj, hz.1.eq,
         RingHom.map_mul] using congrArg conj (dsCoeff_polar hg (k.1⁻¹ * κ) k.2⁻¹ hz)
-    simp only [Ψ, dsKernel, h_coeff, map_smul, smul_eq_mul]
+    simp only [Ψ, dsKernelPolarIntegrand, dsKernel, h_coeff, map_smul, smul_eq_mul, Λ]
     simp only [integral_mul_const, integral_const_mul, integral_div, mul_assoc]
   have Ψ_int : Integrable Ψ.uncurry (μ.prod (haarK ε)) :=
-    integrable_of_compactSpace (by fun_prop (disch :=
-      simp [conj_pos, GeneralLinearGroup.det_ne_zero, weightMinors_pos, ne_of_gt]))
-  -- For fixed `u`, substitute `(κ u k₁, u k₂)` for `(k₁, k₂)` and use `h_left`, `h_right`.
+    integrable_of_compactSpace (by
+      fun_prop (disch := simp [conj_pos, GeneralLinearGroup.det_ne_zero, weightMinors_pos,
+        ne_of_gt]) [dsKernelPolarIntegrand])
   have h_inner (u : maxCompactU ε) :
       ∫ k, Ψ k u ∂μ = Λ.kTypeNormSq * l.formalDegree *
         (weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u))⁻¹ *
-          B x (π (u⁻¹ * z * u) x) := by
-    let c : ℂ := l.formalDegree / weightMinors (-paramAddRho l) (u.val.val.valᴴ * z * u) /
-      Λ.kTypeNormSq
-    have h_subst (k₁ k₂ : maxCompactU ε) : Ψ ((κ * u, u) * (k₁, k₂)) u = c *
-        (weightMinors Λ k₂.val.val.valᴴ *
-          (weightMinors Λ k₁ * B x (π k₁.val⁻¹ (π (u⁻¹ * z * u * k₂) x)))) := by
-      simp [Ψ, c, rep_apply_apply, -map_mul, ← maxCompactU.coe_inv, mul_assoc, div_eq_inv_mul,
-        Matrix.mul_inv_rev]
-      ring
-    rw [← integral_mul_left_eq_self _ (κ * u, u), integral_prod_symm _
-      (integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero])))]
-    simp only [h_subst, integral_const_mul, h_left, mul_left_comm _ (ofReal Λ.kTypeNormSq), h_right]
-    simp [c, field]
+          B x (π (u⁻¹ * z * u) x) :=
+    integral_dsKernelPolarIntegrand_left hg hu hd hv κ z u
   -- Each factor on the right of `h_inner` is positive, `u⁻¹ z u` being positive definite.
   have h_inner_pos (u : maxCompactU ε) : 0 < ∫ k, Ψ k u ∂μ := by
     simp [h_inner, h_pos, conj_pos, -map_mul, maxCompactU.coe_inv, weightMinors_pos]
