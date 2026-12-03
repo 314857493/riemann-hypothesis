@@ -687,8 +687,9 @@ chosen places. Then at `(x, X.classPoint c)` for any infinite-place point `x`, t
 the Poincaré series `X.poincareMap` of the basis vector at `(c', i')` equals the sum over rational
 `γ` in `S.termsOver c s c'` of the cutoff `S.classCutoff c'` times the full Bessel function
 `S.besselFn .full` at `(S.ratToInf γ)⁻¹ * X.realHomeomorph x` and `i'`. -/
-private lemma formRep_poincareMap_classPoint {S : Filling E 𝔰} {V : Space E 𝔰.BesselIndex ε}
-    {l : NumberField.InfinitePlace E → HCParam ε} {kw : NumberField.InfinitePlace E → ℕ → ℕ}
+private lemma formRep_poincareMap_classPoint [HasPrimitiveRoot5040 E] {S : Filling E 𝔰}
+    {V : Space E 𝔰.BesselIndex ε} {l : NumberField.InfinitePlace E → HCParam ε}
+    {kw : NumberField.InfinitePlace E → ℕ → ℕ}
     {Y : Grading V S.N 𝔰.κ (2 * 𝔰.ϱ + 1)} {η : Gf E 𝔰.κ} {X : S.Fits V l kw Y η} [S.IsAdmissible]
     (c c' : S.Classes) (i' : S.BesselCoord) {k : stdLevel E 𝔰.BesselIndex} {s : S.ResidueGL}
     (hs : stdLevel.reduceFamily (fun w : Σ j : Fin 2, S.chosenPlaces j ↦ (w.snd : FinPlace E)) k =

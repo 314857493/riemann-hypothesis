@@ -428,6 +428,8 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   rw [image_eq_range, ← h_image, h_inj.encard_image]
   grw [encard_le_of_separated (inv_pos.2 hNρ) h_sep h_ball, h_ratio]
 
+variable [HasPrimitiveRoot5040 E]
+
 /-- Let `k p` be classes and `γ p` rational elements with `p ↦ (k p, γ p)` injective, and let `B`
 be a nonempty set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for
 all `a`, `b` in `B`. If each weight `w q` with `q ∈ B` is at most `x` times `S.classCutoff (k q)`
@@ -456,8 +458,6 @@ private lemma tsum_le_of_forall_mem_classUnipotent₀ {α : Type*}
     _ ≤ (∑' u : S.classUnipotent (k p), β u) * x := by
       grw [← tsum_comp_le_tsum_of_injective hι, ENNReal.tsum_mul_right]
     _ = x := by rw [tsum_classCutoff_eq_one, one_mul]
-
-variable [HasPrimitiveRoot5040 E]
 
 /-- **Packing of weights.** Let `E` be a CM field with a primitive 5040-th root of unity and `S`
 admissible filling data over `E` (`IsAdmissible`). Let `k p` be classes and `γ p` rational elements
