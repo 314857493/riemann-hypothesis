@@ -222,7 +222,7 @@ lemma span_norm_le_eq_top_of_covering [Module.Finite ℝ E] {S : Set E} {r : ℝ
   by_contra hy_ne
   let u : E := (2 * r / ‖y‖) • y
   have hu_norm : ‖u‖ = 2 * r := by simp [u, norm_smul, abs_of_pos hr, hy_ne]
-  obtain ⟨x, hx_mem, hx_near⟩ := h_cover u
+  obtain ⟨x, hx_mem, _⟩ := h_cover u
   have hx_norm : ‖x‖ ≤ 3 * r := by linarith [norm_sub_norm_le x u, norm_sub_rev x u]
   have hx_span : x ∈ span ℝ {x ∈ S | ‖x‖ ≤ 3 * r} := subset_span ⟨hx_mem, hx_norm⟩
   have h_orth : inner ℝ u x = 0 := inner_left_of_mem_orthogonal hx_span (smul_mem _ _ hy)

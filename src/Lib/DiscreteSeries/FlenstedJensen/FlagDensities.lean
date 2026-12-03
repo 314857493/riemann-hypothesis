@@ -742,6 +742,28 @@ theorem twoRho_subtype (l : n → ℤ) {p : n → Prop} [DecidablePred p]
       (by simp +contextual [h_class])
   simp [twoRho, ← h_card]
 
+/-- Let `F` scale under right multiplication by `b` in `blockDiagAlg ε`, triangular for `-l`, by
+`|∏ i, b i i ^ (-2 ρ_c) i| ^ 2`. On block diagonal matrices `signBlocks ε y z` this is the rule
+for each block, with `-2 ρ_c` replaced by the `2 ρ` of the block for the order `-l`. -/
+private lemma apply_signBlocks_mul_of_isBorelMatrix {l : n → ℤ} {F : Matrix n n ℂ → ℂ}
+    (hF_borel : ∀ y ∈ blockDiagAlg ε, y.det ≠ 0 → ∀ b ∈ blockDiagAlg ε, IsBorelMatrix (-l) b →
+      F (y * b) = ‖diagChar (-twoRho l fun i j : n ↦ ε i = ε j) b‖ ^ 2 * F y)
+    (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ)
+    (hdet : (signBlocks ε y z).det ≠ 0)
+    {s : Matrix (PosIndex ε) (PosIndex ε) ℂ} {t : Matrix (NegIndex ε) (NegIndex ε) ℂ}
+    (hs : IsBorelMatrix (fun i : PosIndex ε ↦ (-l) i) s)
+    (ht : IsBorelMatrix (fun i : NegIndex ε ↦ (-l) i) t) :
+    F (signBlocks ε (y * s) (z * t)) =
+      ‖diagChar (twoRho (fun i : PosIndex ε ↦ (-l) i) ⊤) s *
+        diagChar (twoRho (fun i : NegIndex ε ↦ (-l) i) ⊤) t‖ ^ 2 * F (signBlocks ε y z) := by
+  have sign_pos (i j : n) (hi : ε i = 1) : ε j = 1 ↔ ε i = ε j := by grind
+  have sign_neg (i j : n) (hi : ¬ε i = 1) : ¬ε j = 1 ↔ ε i = ε j := by
+    grind [Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
+  rw [twoRho_subtype l sign_pos, twoRho_subtype l sign_neg, ← signBlocks_mul,
+    ← diagChar_signBlocks]
+  exact hF_borel _ signBlocks_mem_blockDiagAlg hdet _ signBlocks_mem_blockDiagAlg
+    (isBorelMatrix_signBlocks hs ht)
+
 /-- Let `K_ℂ` be the group of invertible matrices in `blockDiagAlg ε` (entries vanish at indices of
 different sign), let `K = maxCompactU ε` be its unitary subgroup with Haar measure `haarK ε`, and
 let `l` have distinct entries. Let `B_K` be the subgroup of `K_ℂ` of matrices upper triangular in
@@ -771,30 +793,21 @@ theorem integral_haarK_mul_left_of_density {l : n → ℤ} (hl : l.Injective) {F
     simp [det_signBlocks, GeneralLinearGroup.det_ne_zero]
   have hf_cont : Continuous f.uncurry :=
     hF_cont.comp_continuous (by fun_prop) fun (y, z) ↦ ⟨signBlocks_mem_blockDiagAlg, h_det y z⟩
-  have sign_pos (i j : n) (hi : ε i = 1) : ε j = 1 ↔ ε i = ε j := by grind
-  have sign_neg (i j : n) (hi : ¬ε i = 1) : ¬ε j = 1 ↔ ε i = ε j := by
-    grind [Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
   have h_inj : (-l).Injective := neg_injective.comp hl
-  -- The rule for `F` on block matrices; on each block `-2 ρ_c` is the `2 ρ` of the block.
-  have h_rule (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ)
-      {s : Matrix (PosIndex ε) (PosIndex ε) ℂ} {t : Matrix (NegIndex ε) (NegIndex ε) ℂ}
-      (hs : IsBorelMatrix op s) (ht : IsBorelMatrix oq t) :
-      F (signBlocks ε (y * s) (z * t)) =
-        ‖diagChar (twoRho op ⊤) s * diagChar (twoRho oq ⊤) t‖ ^ 2 * f y z := by
-    rw [twoRho_subtype l sign_pos, twoRho_subtype l sign_neg, ← signBlocks_mul,
-      ← diagChar_signBlocks]
-    exact hF_borel _ signBlocks_mem_blockDiagAlg (h_det y z) _ signBlocks_mem_blockDiagAlg
-      (isBorelMatrix_signBlocks hs ht)
   have h_pos (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
       ∫ u : Up, f (y * u) z = ∫ u : Up, f u z := by
     have density : IsFlagDensity op fun s ↦ F (signBlocks ε s z) := fun y' s hs ↦ by
-      simpa [diagChar] using h_rule y' z hs ⟨blockTriangular_one, by simp⟩
+      simpa [diagChar, op] using
+        apply_signBlocks_mul_of_isBorelMatrix hF_borel y' z (h_det y' z) hs
+          ⟨blockTriangular_one, by simp⟩
     exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
       (hf_cont.uncurry_right z) y
   have h_neg (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
       ∫ v : Uq, f y (z * v) = ∫ v : Uq, f y v := by
     have density : IsFlagDensity oq fun t ↦ F (signBlocks ε y t) := fun z' t ht ↦ by
-      simpa [diagChar] using h_rule y z' ⟨blockTriangular_one, by simp⟩ ht
+      simpa [diagChar, oq] using
+        apply_signBlocks_mul_of_isBorelMatrix hF_borel y z' (h_det y z')
+          ⟨blockTriangular_one, by simp⟩ ht
     exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
       (hf_cont.uncurry_left y) z
   have h_fubini (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :

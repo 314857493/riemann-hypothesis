@@ -89,20 +89,22 @@ theorem inv_two_pow_le_groupMeasure {B : ℝ≥0∞}
   grw [h_units, ← h.boxSet_eq]
   exact h.le_partialGroupMeasure_boxSet 𝔰.ϱ 0 (zero_add _)
 
-/-- For a large lattice datum, the set 𝔡_a = `F.stableProducts a x y` (the coordinates at the dual
-of e_a of the vectors that are stable, `F.IsStable a`, at the points x and x y) is c R for some unit
-c of A, where R = `integers`. -/
-theorem exists_stableProducts_eq_unit_mul_integers (a : Fin 𝔰.ϱ) (x y : T.G) :
-    ∃ c : Aˣ, F.stableProducts a x y = {t : A | c⁻¹.val * t ∈ integers} := by
-  -- A stable vector `w` with second lift `w + d` is a point `(w, d)` of the lattice on which `X`
-  -- is integral. The weight `wt` makes the coordinate of `w` at `e*_a` the leading one: larger
-  -- weights belong to the `e*_b`, `b < a`, and to the coordinates of `d` off the `e_b`, `b < a`.
+variable (F x y) in
+/-- For a semilocal field `A` with integral place `P`, a form `T` of shape `𝔰` over `A`, a large
+lattice datum `F` with close-pair set `F.closePairs`, and elements `x, y : T.G`, there is a
+left-invertible matrix `X` (`HasLeftInv X`) over `A` indexed by `𝔰.BesselIndex ⊕ 𝔰.BesselIndex`
+such that for all `w, d : 𝔰.BesselIndex → A`, the vector `X *ᵥ (w ⊕ᵥ d)` lies in
+`intVectors P.integers _` (all entries belong to `P.integers`) if and only if
+`(x⁻¹.val.val *ᵥ w, (x * y)⁻¹.val.val *ᵥ (w + d))` lies in `F.closePairs`. -/
+private lemma exists_hasLeftInv_closePairs_iff :
+    ∃ X : Matrix (𝔰.BesselIndex ⊕ 𝔰.BesselIndex) (𝔰.BesselIndex ⊕ 𝔰.BesselIndex) A,
+      HasLeftInv X ∧ ∀ w d : 𝔰.BesselIndex → A,
+        X *ᵥ (w ⊕ᵥ d) ∈ intVectors P.integers _ ↔
+          (x⁻¹.val.val *ᵥ w, (x * y)⁻¹.val.val *ᵥ (w + d)) ∈ F.closePairs := by
   let M (z : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := z
   let X : Matrix (𝔰.BesselIndex ⊕ 𝔰.BesselIndex) (𝔰.BesselIndex ⊕ 𝔰.BesselIndex) A :=
     fromBlocks (M x⁻¹) 0 (F.levelUnit⁻¹.val • (M x⁻¹ - M (x * y)⁻¹))
       (-F.levelUnit⁻¹.val • M (x * y)⁻¹)
-  let wt : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex → ℕ :=
-    BesselIndex.level ⊕ᵥ fun k ↦ if BesselIndex.level k < a then 0 else 2 * 𝔰.ϱ + 1
   have hX : HasLeftInv X := by
     refine ⟨fromBlocks (M x) 0 (M (x * y) - M x) (-F.levelUnit.val • M (x * y)), ?_⟩
     simp [X, M, fromBlocks_multiply, smul_smul, mul_sub, sub_mul, mul_assoc]
@@ -110,6 +112,26 @@ theorem exists_stableProducts_eq_unit_mul_integers (a : Fin 𝔰.ϱ) (x y : T.G)
       (M x⁻¹ *ᵥ w, M (x * y)⁻¹ *ᵥ (w + d)) ∈ F.closePairs := by
     simp [closePairs_eq, X, fromBlocks_mulVec, smul_mulVec, sub_mulVec, neg_mulVec, mulVec_add,
       intVectors, mul_sub, sub_add_eq_sub_sub, ← sub_eq_add_neg]
+  exact ⟨X, hX, h_close⟩
+
+omit [StarRing A] P in
+/-- For a semilocal field `A`, a shape `𝔰` with Bessel index type `𝔰.BesselIndex`, and an index
+`a : Fin 𝔰.ϱ` with dual basis index `eStar a`, there is a weight function
+`wt : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex → ℕ` such that `.inl (eStar a)` is the unique index with
+weight `wt (.inl (eStar a))`, and for all `w, d : 𝔰.BesselIndex → A`, the block vector `w ⊕ᵥ d`
+vanishes at every index `l` with `wt (.inl (eStar a)) < wt l` if and only if
+`IsOrthogonalBelow a w` and `CongrBelow a w (w + d)` hold. -/
+private lemma exists_weight_isOrthogonalBelow_and_congrBelow_iff (a : Fin 𝔰.ϱ) :
+    ∃ wt : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex → ℕ,
+      (∀ w d : 𝔰.BesselIndex → A,
+        (∀ l : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex, wt (.inl (eStar a)) < wt l → (w ⊕ᵥ d) l = 0) ↔
+          IsOrthogonalBelow a w ∧ CongrBelow a w (w + d)) ∧
+      ∀ l : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex,
+        wt l = wt (.inl (eStar a)) → l = .inl (eStar a) := by
+  -- The weight `wt` makes the coordinate of `w` at `e*_a` the leading one: larger weights belong
+  -- to the `e*_b`, `b < a`, and to the coordinates of `d` off the `e_b`, `b < a`.
+  let wt : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex → ℕ :=
+    BesselIndex.level ⊕ᵥ fun k ↦ if BesselIndex.level k < a then 0 else 2 * 𝔰.ϱ + 1
   have h_zero (w d : 𝔰.BesselIndex → A) :
       (∀ l : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex, wt (.inl (eStar a)) < wt l → (w ⊕ᵥ d) l = 0) ↔
         IsOrthogonalBelow a w ∧ CongrBelow a w (w + d) := by
@@ -120,6 +142,18 @@ theorem exists_stableProducts_eq_unit_mul_integers (a : Fin 𝔰.ϱ) (x y : T.G)
       wt l = wt (.inl (eStar a)) → l = .inl (eStar a) := by
     simp only [wt, BesselIndex.level, Sum.forall, Sum.elim_inl, Sum.elim_inr, Sum.inl.injEq]
     grind
+  exact ⟨wt, h_zero, h_alone⟩
+
+/-- For a large lattice datum, the set 𝔡_a = `F.stableProducts a x y` (the coordinates at the dual
+of e_a of the vectors that are stable, `F.IsStable a`, at the points x and x y) is c R for some unit
+c of A, where R = `integers`. -/
+theorem exists_stableProducts_eq_unit_mul_integers (a : Fin 𝔰.ϱ) (x y : T.G) :
+    ∃ c : Aˣ, F.stableProducts a x y = {t : A | c⁻¹.val * t ∈ integers} := by
+  -- A stable vector `w` with second lift `w + d` is a point `w ⊕ᵥ d` of the lattice on which the
+  -- matrix `X` from `exists_hasLeftInv_closePairs_iff` is integral, with leading coordinate at
+  -- `e*_a` for the weight `wt` from `exists_weight_isOrthogonalBelow_and_congrBelow_iff`.
+  obtain ⟨X, hX, h_close⟩ := exists_hasLeftInv_closePairs_iff F x y
+  obtain ⟨wt, h_zero, h_alone⟩ := exists_weight_isOrthogonalBelow_and_congrBelow_iff (A := A) a
   obtain ⟨c, hc⟩ : ∃ c : Aˣ, ∀ t : A,
       (∃ v : 𝔰.BesselIndex ⊕ 𝔰.BesselIndex → A, X *ᵥ v ∈ intVectors P.integers _ ∧
         (∀ l, wt (.inl (eStar a)) < wt l → v l = 0) ∧

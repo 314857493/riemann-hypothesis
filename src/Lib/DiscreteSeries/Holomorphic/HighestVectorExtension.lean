@@ -494,14 +494,21 @@ private lemma exists_expU_eq_of_eq_diagonal_exp {t : USign ε} {θ : n → ℝ}
     change NormedSpace.exp (diagonal fun a ↦ (θ a : ℂ) * I) = (t : Matrix n n ℂ)
     rw [hθ, exp_diagonal, Pi.exp_def, exp_eq_exp_ℂ]
 
+namespace HCParam.IsKHighest
+
+section CoeffMap
+
+variable (ho : o.Injective) {ρ : GlModule n M} {u : n → ℤ} {x : M} {c : USign ε → M →ₗ[ℂ] X}
+  (hx : (toHCParam ε' (-o)).IsKHighest ρ u x) (hc : ρ.IsCoeffMap c)
+
+include ho hx hc
+
 /-- Let `x` be a highest vector of weight `u` for the order `-o` and the blocks of `ε'` (see
 `New.HCParam.IsKHighest.apply_triangular`), with `o` injective, and let `c` be a coefficient map for
 `ρ` (`s ↦ c (h * expU (s • Y)) v` has derivative `c (h * expU (s • Y)) (ρ Y v)` for `Y` in the Lie
 algebra). Right multiplication by an element `t` of `U(diag ε)` that is triangular for `o`
 multiplies `c h x` by `diagChar u t = ∏ i, t i i ^ u i`. -/
-theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule n M} {u : n → ℤ}
-    {x : M} {c : USign ε → M →ₗ[ℂ] X} (hx : (toHCParam ε' (-o)).IsKHighest ρ u x)
-    (hc : ρ.IsCoeffMap c) (h t : USign ε) (ht : IsBorelMatrix o t) :
+theorem coef_mul_triangular (h t : USign ε) (ht : IsBorelMatrix o t) :
     c (h * t) x = diagChar u t • c h x := by
   -- `t` is diagonal with entries `exp (θ i * I)`, so `t = exp Y` with `Y` diagonal.
   obtain ⟨θ, hθ⟩ := ht.exists_eq_diagonal_exp ho
@@ -538,9 +545,7 @@ theorem HCParam.IsKHighest.coef_mul_triangular (ho : o.Injective) {ρ : GlModule
 /-- Under the hypotheses of `New.HCParam.IsKHighest.coef_mul_triangular` (`x` highest of weight
 `u`, `c` a coefficient map), the vector `diagChar u b • c h x` depends only on the product `h * b`
 of `h` in `U(diag ε)` and an invertible triangular matrix `b`. -/
-theorem HCParam.IsKHighest.diagChar_smul_coeffMap_eq (ho : o.Injective) {ρ : GlModule n M}
-    {u : n → ℤ} {x : M} {c : USign ε → M →ₗ[ℂ] X} (hx : (toHCParam ε' (-o)).IsKHighest ρ u x)
-    (hc : ρ.IsCoeffMap c) {h h' : USign ε} {b b' : Matrix n n ℂ} (hb : IsBorelMatrix o b)
+theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb : IsBorelMatrix o b)
     (hb' : IsBorelMatrix o b') (h_eq : (h' : Matrix n n ℂ) * b' = h * b) :
     diagChar u b' • c h' x = diagChar u b • c h x := by
   -- write `h' = h * t`; then `t = b * b'⁻¹` is triangular
@@ -556,6 +561,10 @@ theorem HCParam.IsKHighest.diagChar_smul_coeffMap_eq (ho : o.Injective) {ρ : Gl
     exact (Finset.prod_congr rfl fun i _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
       prod_mul_distrib
   rw [hx.coef_mul_triangular ho hc h t ht, smul_smul, char_mul]
+
+end CoeffMap
+
+end HCParam.IsKHighest
 
 variable [CompleteSpace X]
 

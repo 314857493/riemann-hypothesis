@@ -133,8 +133,8 @@ lemma _root_.IsPrimitiveRoot.map_of_neZero_natCast {R S : Type*} [CommRing R] [I
 private lemma root_eq_one_of_val_sub_lt {x : Ω} (hx : x ^ N = 1)
     (h_val_lt : A.valuation (x - 1) < A.valuation N) : x = 1 := by
   -- The binomial expansion of x ^ (N + 1) gives N * (x - 1) = -(x - 1)^2 * b.
-  obtain ⟨a, ha⟩ := (A.valuation_le_iff _ _).mp h_val_lt.le
-  obtain ⟨b, hb⟩ := sq_dvd_add_pow_sub_sub (a * N) (1 : A) (N + 1)
+  obtain ⟨a, _⟩ := (A.valuation_le_iff _ _).mp h_val_lt.le
+  obtain ⟨b, _⟩ := sq_dvd_add_pow_sub_sub (a * N) (1 : A) (N + 1)
   contrapose! h_val_lt
   refine (A.valuation_le_iff _ _).mpr ⟨-b, ?_⟩
   simp_all [Subtype.ext_iff]

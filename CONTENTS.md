@@ -95,7 +95,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/Objects/LiftChains` (361): Chains of theta lifts, jointly invariant combinations, and free levels
 - `New/UpperBound/Objects/Parameters` (669): Index sets, signs and parameters of the grids; the parameters of every step correspond
 - `New/UpperBound/Objects/Columns` (566): Levels of the chain, chain data, and the composite lift
-- `New/UpperBound/Objects/Rows` (549): Spaces Y_j and W_j, the forms on them, and the target parameter
+- `New/UpperBound/Objects/Rows` (564): Spaces Y_j and W_j, the forms on them, and the target parameter
 - `New/UpperBound/Objects/RowChain` (290): The chain of theta lifts ι_μ along the spaces Y_j: level, character and 𝖦-equivariance
 - `New/UpperBound/Objects/PoincareMap` (157): The Poincaré map
 - `New/UpperBound/Objects/CharactersAtLevel` (102): Characters of the lifts of the chain above the level N
@@ -138,7 +138,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/Size/ShortColumns` (608): Short forms span the ramified source forms
 - `New/UpperBound/Size/ClassCount` (127): Explicit bound for the number of classes in the genus
 - `New/UpperBound/Size/Estimates` (244): Numerical inequalities between the parameters of the data
-- `New/UpperBound/Size/ArchimedeanSize` (321): Archimedean size of the composite lift, and passage to target forms by the good projection
+- `New/UpperBound/Size/ArchimedeanSize` (328): Archimedean size of the composite lift, and passage to target forms by the good projection
 
 **Elementary divisors of a Hecke operator**
 
@@ -199,7 +199,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/PoincareSeries` (620): Poincaré series of fitting spaces, unfolding, Petersson products and source form coordinates
 - `New/Spanning/Unfolding/BesselFormula` (236): The Bessel function as an integral over `R(F_∞)`
 - `New/Spanning/Unfolding/FrameMass` (239): Masses of spheres and of frames
-- `New/Spanning/Unfolding/FillingAdmissible` (529): Filling data for admissible data: fit to Y₀, Bessel bounds, standing hypotheses
+- `New/Spanning/Unfolding/FillingAdmissible` (493): Filling data for admissible data: fit to Y₀, Bessel bounds, standing hypotheses
 - `New/Spanning/Unfolding/SeriesPeriod` (503): The Poincaré map as a Poincaré series of the Bessel function
 
 **The remaining terms**
@@ -360,7 +360,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Congruences and Galois representations**
 
-- `New/Congruences/GaloisRepresentations/SelmerHypotheses` (372): Bad places, ℓ-adic avatars and hypotheses on conjugate self-dual representations
+- `New/Congruences/GaloisRepresentations/LocalData` (74): Galois data and local conditions for Selmer bounds
+- `New/Congruences/GaloisRepresentations/SelmerHypotheses` (307): ℓ-adic avatars and hypotheses on conjugate self-dual representations
 - `New/Congruences/GaloisRepresentations/AttachedRepresentations` (440): Lift settings and conjugate self-duality of attached Galois representations
 - `New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels` (490): Main summands and conjugate self-dual representations from type polynomials
 - `New/Congruences/GaloisRepresentations/BaseLevelOfLabel` (415): Base data whose forms contain those with given labels in a lift setting
@@ -861,7 +862,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/FittingIdealsAndLengths` (424): Relations, relative lengths and Fitting ideals for Selmer group estimates
 - `Lib/General/Algebra/BlockFittingBound` (115): A matrix of relations with small block determinant valuation
 - `Lib/General/Algebra/SeriesBounds` (271): Integrality of exponentials, logarithms and roots of power series
-- `Lib/General/Algebra/SharpMinors` (181): Maximal minors and lengths
 - `Lib/General/Algebra/LevelModulus` (229): Level moduli, residue data as Schwartz–Bruhat functions, and descent in positive degree
 - `Lib/General/Algebra/ValuativeIntegrality` (18): The valuative criterion for integrality
 - `Lib/General/Algebra/IntegerPowerProducts` (20): Products of integer powers of a nonzero field element
@@ -890,7 +890,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Groups**: Matrix groups, characters and group algebras
 
 - `Lib/General/Groups/CongruenceSubgroups` (254): Integral, congruence and unitary matrix groups over a ring, with their topology
-- `Lib/General/Groups/BesselGroups` (143): Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
+- `Lib/General/Groups/BesselGroups` (222): Block indices, block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
 - `Lib/General/Groups/ProfiniteCharacters` (234): ℚ/ℤ, characters of profinite groups, and extension of homomorphisms
 - `Lib/General/Groups/CharacterTheory` (495): Characters of finite groups: averages, virtual characters and central projections
 

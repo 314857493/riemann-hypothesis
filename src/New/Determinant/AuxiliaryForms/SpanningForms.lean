@@ -394,12 +394,16 @@ private lemma norm_map_lastPathPairing_le (σ : ℂ ≃+* ℂ)
     _ ≤ _ := D.norm_dotProduct_lastPathBranching_mulVec_le
       (boxes_lastPathColumns_le_natB_mul true le_rfl) _ _
 
+section TrivialTwistCount
+
+variable {L : ℕ}
+  (hL : L ≤ lastPathBound (1 : D.MFoldTwist) * edgeMatrixCountBound (1 : D.MFoldTwist) ^ (2 * D.m))
+include hL
+
 /-- For the trivial twist, a number `L` of terms at most
 `lastPathBound 1 * edgeMatrixCountBound 1 ^ (2 * D.m)` times the branching factor
 `((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3` is at most `exp (D.x ^ 199 * D.b ^ 2)`. -/
-private lemma natCast_mul_natB_pow_le_exp {L : ℕ}
-    (hL : L ≤ lastPathBound (1 : D.MFoldTwist) *
-      edgeMatrixCountBound (1 : D.MFoldTwist) ^ (2 * D.m)) :
+private lemma natCast_mul_natB_pow_le_exp :
     (L : ℝ) * (((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3 : ℕ) ≤
       exp (D.x ^ 199 * D.b ^ 2) := by
   have h_normQ : (1 : D.MFoldTwist).normQ = 1 := by
@@ -417,9 +421,7 @@ private lemma natCast_mul_natB_pow_le_exp {L : ℕ}
 
 /-- For the trivial twist, the number of terms in `exists_lastPathPeriod_mem_smul_norm_le` times
 the branching and lift growth factors is at most `exp (D.x ^ 200 * D.b ^ 2)`. -/
-private lemma lastPathPeriod_const_le {L : ℕ}
-    (hL : L ≤ lastPathBound (1 : D.MFoldTwist) *
-      edgeMatrixCountBound (1 : D.MFoldTwist) ^ (2 * D.m)) :
+private lemma lastPathPeriod_const_le :
     ((L * ∏ z : Bool, ∏ j ∈ range (D.m + (!z).toNat),
         Nat.card (StdClasses (lastPathLevel (1 : D.MFoldTwist) z j)) : ℕ) : ℝ) *
       ((((D.natB * D.r ^ 4) ^ (D.natB * D.r ^ 4)) ^ 3 : ℕ) *
@@ -453,6 +455,8 @@ private lemma lastPathPeriod_const_le {L : ℕ}
     _ = exp (D.x ^ 199 * D.b ^ 2 +
           (D.m + (D.m + 1) + D.m + D.m : ℕ) * (D.x ^ 99 * D.b ^ 2)) := (exp_add _ _).symm
     _ ≤ exp (D.x ^ 200 * D.b ^ 2) := exp_le_exp.2 <| D.le_of_hasLogBound (by scale_grind D)
+
+end TrivialTwistCount
 
 /-- Conjugates of `Ξ = lastPathPeriod Ψ y` for the trivial twist. Let `Ψ` be a path datum on the
 last path and `y` a pair of forms fixed by the levels at the outer ends of the two halves, whose

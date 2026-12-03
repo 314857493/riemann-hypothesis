@@ -493,20 +493,23 @@ lemma exists_detecting_tangent_vectors {R S : Type} [CommRing R] [IsLocalRing R]
   exact hL.exists_detects_tangent h_pow h_coprime.pow_left ι (by simpa using ι_ker)
     (fun W w hw ↦ ι_lift w (by simp [hw])) o
 
+section VanishesAlong
+
+variable {R B B' : Type} [CommRing R] [CommRing B] [CommRing B']
+  {A : Over (Spec (.of R))} [AddObj A] {s : Spec (.of B) ⟶ Spec (.of R)}
+
 /-- A point `p` of a group scheme `A` over `R`, with values in a ring `B`, vanishes along the ring
 map `G : B →+* B'`: the point of `A` with values in `B'` induced by `G` is zero. -/
-def VanishesAlong {R B B' : Type} [CommRing R] [CommRing B] [CommRing B']
-    {A : Over (Spec (.of R))} [AddObj A] {s : Spec (.of B) ⟶ Spec (.of R)} (p : Over.mk s ⟶ A)
-    (G : B →+* B') : Prop :=
+def VanishesAlong (p : Over.mk s ⟶ A) (G : B →+* B') : Prop :=
   (homMk (specMap G) : Over.mk (specMap G ≫ s) ⟶ Over.mk s) ≫ p = 0
 
 /-- Vanishing along `G` may be tested on any morphism `a` over `R` given by `G`. -/
-lemma vanishesAlong_iff {R B B' : Type} [CommRing R] [CommRing B] [CommRing B']
-    {A : Over (Spec (.of R))} [AddObj A] {s : Spec (.of B) ⟶ Spec (.of R)}
-    {s' : Spec (.of B') ⟶ Spec (.of R)} {p : Over.mk s ⟶ A} {G : B →+* B'}
+lemma vanishesAlong_iff {s' : Spec (.of B') ⟶ Spec (.of R)} {p : Over.mk s ⟶ A} {G : B →+* B'}
     (a : Over.mk s' ⟶ Over.mk s) (ha : a.left = specMap G) :
     VanishesAlong p G ↔ a ≫ p = 0 := by
   simp [VanishesAlong, eq_zero_iff_factors_zero_section, ha]
+
+end VanishesAlong
 
 /-- For a full structure `e` on the object `y` over `V`, a family `c` of torsion vectors and a
 point `p` of `y.groupScheme`, the number of indices `i` for which the torsion section

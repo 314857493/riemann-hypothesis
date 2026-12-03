@@ -267,7 +267,7 @@ lemma card_quotient_span_eq_pow {x : valRingBelow k A} (a : ℕ)
     Nat.card (valRingBelow k A ⧸ span {x}) = residueCard k A ^ a := by
   -- `x` generates the `a`-th power of the maximal ideal, which `π` generates.
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
-  obtain ⟨hπ_mem, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
+  obtain ⟨_, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
   have h_span : span {x} = IsLocalRing.maximalIdeal (valRingBelow k A) ^ a := by
     -- `x` and `π ^ a` are associated because they have the same valuation.
     rw [hπ_irr.maximalIdeal_eq, span_singleton_pow, span_singleton_eq_span_singleton,
@@ -282,7 +282,7 @@ lemma exists_valuationVia_eq_zpow (x : k) (hx : x ≠ 0) :
     ∃ a : ℤ, valuationVia k A x = valuationVia k A π ^ a := by
   -- In the discrete valuation ring, `x = u • π ^ a` with a unit `u`, of valuation `1`.
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
-  obtain ⟨hπ_mem, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
+  obtain ⟨_, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
   obtain ⟨a, u, rfl⟩ := exists_units_eq_smul_zpow_of_irreducible hπ_irr hx
   have hu : valuationVia k A (u : valRingBelow k A) = 1 :=
     (valuationSubring.integers _).valuation_unit u
@@ -393,10 +393,9 @@ variable {Γ k : Type*} {Ω : Type w} [Group Γ] [TopologicalSpace Γ] [Field k]
 of `A`: its valuation `A q` is less than `1`. -/
 lemma valuation_residueCard_lt_one : A (residueCard k A) < 1 := by
   -- The order of the residue field is the index of the maximal ideal, and kills `1` modulo it.
-  -- `residueCard k A` is the order of `O ⧸ maximalIdeal O`, which is this index by definition.
-  have h_index : (maximalIdeal (valRingBelow k A)).toAddSubgroup.index = residueCard k A := rfl
   have h_mem : (residueCard k A : valRingBelow k A) ∈ maximalIdeal (valRingBelow k A) := by
-    simpa [h_index] using (maximalIdeal (valRingBelow k A)).toAddSubgroup.nsmul_index_mem 1
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast]
+    exact Ideal.Quotient.index_eq_zero _
   simpa using (Valuation.mem_maximalIdeal_iff k (A.valuation.comap (algebraMap k Ω))).mp h_mem
 
 variable (k A) in

@@ -27,6 +27,9 @@ Harish-Chandra parameters on the descent pairs (W_j, V_j).
 * `New.Data.spaceY`: the spaces Y_j with their lattices; `New.Data.spaceW`: the diagonal spaces W_j.
 * `New.Data.goodForms`: the image of the idempotent e₀ on forms of principal level at the chosen
   places.
+* `New.Data.goodProjTranslate`: the map from forms of level `M` on `Y₀` to the image of the good
+  idempotent `New.Data.e₀`. It is a translation followed by this idempotent, scaled by the order of
+  the finite group `𝖦`.
 * `New.Data.isCuspKernel_typeKernel_paramW`: for signs such that entries of ς at indices of opposite
   sign differ by at least h, the kernel of this parameter (`New.Data.paramW` = 2ς) is a cusp kernel
   of order h₂.
@@ -111,7 +114,10 @@ lemma nonempty_modulus_places {D : Data P} {ϑ : D.TameChar} {c : ℕ} {b : Bool
   let x : Σ i : Fin 2, D.ChosenPlace i := ⟨0, chosenEquiv 0 1⟩
   refine ⟨D.chosenPlace x, ?_⟩
   calc
-    (D.twistModulus ϑ c b).ideal ≤ (∏ i, (D.chosenPlace i).asIdeal) ^ c := mul_le_left
+    (D.twistModulus ϑ c b).ideal ≤ (∏ i, (D.chosenPlace i).asIdeal) ^ c := by
+      cases b
+      · exact le_rfl
+      · exact mul_le_left
     _ ≤ ∏ i, (D.chosenPlace i).asIdeal := pow_le_self NeZero.out
     _ ≤ (D.chosenPlace x).asIdeal := Rows.prod_places_le_iff.2 ⟨x, rfl⟩
 
@@ -294,6 +300,14 @@ abbrev targetForms : Submodule ℂ (D.principalForms (D.spaceY 0)) := D.goodForm
 /-- The complex dimension of the space of target forms (`New.Data.targetForms`), the good forms on
 Y₀. -/
 abbrev targetDim : ℕ := Module.finrank ℂ D.targetForms
+
+/-- For s in 𝖦, the linear map from forms of parameter ς and level M on Y₀ to the image of the good
+idempotent e₀. It is the translation by s, followed by |𝖦| times the action of e₀. -/
+abbrev goodProjTranslate (s : D.chosenGL) :
+    ↥(D.principalForms (D.spaceY 0)) →ₗ[ℂ]
+      LinearMap.range ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀) :=
+  (Nat.card D.chosenGL : ℂ) •
+    ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀).rangeRestrict ∘ₗ D.principalRep (D.spaceY 0) s
 
 /-- The j-th descent pair (`New.DescentPair`) for ϑ: W = W_j of rank r, V = I_{r+t}, the character
 μ_j⁰ϑ of weight −w_j, and the places `New.Data.levelPlaces`. The basis vectors of sign + are

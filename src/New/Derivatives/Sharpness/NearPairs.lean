@@ -83,9 +83,9 @@ lemma ne_d_of_placeClass_eq (D : Data P) {p e : ℕ} {σ : D.Φ}
   exact d_pow_ne_neg_one e (by simpa [neg_eq_iff_eq_neg] using h_eq_one)
 
 /-- The series of `(y / p ^ e - κ(-p ^ e σ))⁺` over `e ∈ I_p = positivePartnerExponents P.d p` (the
-odd numbers if `p` is inert, all `e ≥ 1` if `p = d`, none if `p` splits) converges; `κ = D.weight`
-is the weight of a place. -/
-lemma summable_posPart_sub_weight (D : Data P) (p : ℕ) [Fact p.Prime] (y : ℝ) (σ : D.Φ) :
+odd numbers if `chiK P.d p = -1`, all `e ≥ 1` if `p = P.d`, none otherwise) converges;
+`κ = D.weight` is the weight of a place. -/
+lemma summable_posPart_sub_weight (D : Data P) (p : ℕ) (y : ℝ) (σ : D.Φ) :
     Summable fun e : ℕ ↦ if e ∈ positivePartnerExponents P.d p then
       (y / p ^ e - D.weight (D.placeOfInt (-p ^ e) * σ))⁺ else 0 := by
   -- Compare with the series of the norms of `y / p ^ e` over the same `e`.
@@ -350,7 +350,7 @@ lemma partnerMinSum_nonneg {p : ℕ} (τ : D.Φ) : 0 ≤ D.partnerMinSum p τ :=
 The weights are `κ = D.weight`, with sum `|κ|`. Then `S_p = D.localPrimeSumTotal p`, the predicted
 valuation, is the sum over `τ` of `v(π_p) ∑ (κ(τ) / p ^ e - κ(-p ^ e τ))⁺` over `e ∈ I_p`, and
 `R_τ = D.partnerMinSum p τ` is the sum of `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` over the same `e`. -/
-lemma mul_sum_weight_sub_localPrimeSumTotal (p : ℕ) [Fact p.Prime] :
+lemma mul_sum_weight_sub_localPrimeSumTotal (p : ℕ) :
     gammaPrime P.d p * ∑ τ : D.Φ, (D.weight τ : ℝ) - D.localPrimeSumTotal p =
       piPrimeValuation P.d p * ∑ τ : D.Φ, D.partnerMinSum p τ := by
   -- At each place use `γ_p = v(π_p) ∑ p ^ (-e)`, the sum over `e ∈ I_p`, and

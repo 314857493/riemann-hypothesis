@@ -619,7 +619,7 @@ lemma exists_forall_apply_mul_eq_pow_mul {u u' μ : ℂ} (ha : a ∈ quadInt d)
     ∃ N : ℕ, ∀ {m : ℕ} {f g : ℂ → ℂ}, f ∈ D.sections m → taylorAtZero g = taylorVia σ f →
       Differentiable ℂ g → g (a * u) = μ ^ (m * N) * σ (f (a * u')) := by
   obtain ⟨N, hN⟩ := exists_isIsogeny_of_mul_mem_lattice (D.mul_mem_of_quadInt ha)
-  refine ⟨N, fun {m f g} hf hfg hg ↦ ?_⟩
+  refine ⟨N, fun {m f g} hf hfg _ ↦ ?_⟩
   -- Transport `f (a z)`; by uniqueness of Taylor series the result is `g (a z)`.
   obtain ⟨G, hG, hG_ser, hG_val⟩ := transport (D.comp_mul_mem_sections hN hf)
   obtain rfl : G = fun z : ℂ ↦ g (a * z) := by

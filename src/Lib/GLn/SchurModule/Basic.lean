@@ -651,7 +651,7 @@ private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) 
     aesop (add simp ite_and)
 
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
-lemma fockPairing_rowSubst [∀ τ : Φ, DecidableEq (n τ)] (p : MatrixPoly ((τ : Φ) × n' τ) R) :
+lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     ∀ q : MvPolynomial (((τ : Φ) × n τ) × ℕ) R,
       fockPairing R (rowSubst z p) q = fockPairing R p (rowSubst (fun τ : Φ ↦ (z τ)ᵀ) q) := by
   classical

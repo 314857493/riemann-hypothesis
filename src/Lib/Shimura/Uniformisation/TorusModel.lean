@@ -328,6 +328,33 @@ noncomputable def π (w : RealVectors E D.Index) :
     MonoidalCategoryStruct.tensorUnit (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme :=
   m.uniformisation.expMap (Y.realEquiv w)
 
+/-- A ring homomorphism `φ : O → ℂ` acts on the `N`-th roots of unity of `O` as a power map
+that another power map undoes. Let `ζ` lift the roots of unity of `ℂ` to `O` (`hζ`) and let
+`algebraMap O ℂ` be injective (`h_inj`). For `N ≠ 0` there are `k` and `l` such that every `c` in
+`O` with `c ^ N = 1` has `φ c = algebraMap O ℂ c ^ k` and `(c ^ k) ^ l = c` in `ℂ`. -/
+private lemma exists_pow_eq_map_of_pow_eq_one (φ : O →+* ℂ) {ζ : ℂ → O}
+    (hζ : ∀ z : ℂ, IsOfFinOrder z → algebraMap O ℂ (ζ z) = z)
+    (h_inj : Function.Injective (algebraMap O ℂ)) {N : ℕ} (hN : N ≠ 0) :
+    ∃ k l : ℕ, ∀ c : O, c ^ N = 1 →
+      φ c = algebraMap O ℂ c ^ k ∧ (algebraMap O ℂ c ^ k) ^ l = algebraMap O ℂ c := by
+  have hN_ne : NeZero N := ⟨hN⟩
+  obtain ⟨ω, hω⟩ : ∃ ω : ℂ, IsPrimitiveRoot ω N := ⟨_, isPrimitiveRoot_exp N hN⟩
+  have hω_alg : algebraMap O ℂ (ζ ω) = ω := hζ ω (hω.isOfFinOrder hN)
+  have hζω : IsPrimitiveRoot (ζ ω) N := .of_map_of_injective (by rwa [hω_alg]) h_inj
+  -- `φ (ζ ω)` is a root of the cyclotomic polynomial, so it and `ω` are powers of each other.
+  have hφω : IsPrimitiveRoot (φ (ζ ω)) N := by
+    rw [← isRoot_cyclotomic_iff, ← map_cyclotomic N φ]
+    exact (hζω.isRoot_cyclotomic hN.pos).map φ
+  obtain ⟨k, -, hk⟩ := hω.eq_pow_of_pow_eq_one hφω.pow_eq_one
+  obtain ⟨l, -, hl⟩ := hφω.eq_pow_of_pow_eq_one hω.pow_eq_one
+  refine ⟨k, l, fun c hc ↦ ?_⟩
+  -- `c` is a power of `ζ ω`.
+  obtain ⟨a, -, ha⟩ := hζω.eq_pow_of_pow_eq_one hc
+  have h_pow : ω ^ a = algebraMap O ℂ c := by rw [← hω_alg, ← map_pow, ha]
+  constructor
+  · rw [← h_pow, ← ha, map_pow, ← hk, pow_right_comm]
+  · rw [← h_pow, pow_right_comm ω a k, hk, pow_right_comm, hl]
+
 /-- A ring homomorphism `φ : O → ℂ` acts on roots of unity through a unit of Ẑ. Here `ψf E` is the
 standard additive character of the finite adeles of `E`, whose values are roots of unity. There is
 a unit `ε` of Ẑ such that each value `ψf E t` is the image of some `c ∈ O` with
@@ -353,29 +380,16 @@ lemma exists_unit_on_roots_of_unity (φ : O →+* ℂ) :
   have h_fin (U : Finset (𝔸f E)) : ((Ô ℚ : Set _) ×ˢ (Ô ℚ : Set _) ∩ ⋂ t ∈ U, C t).Nonempty := by
     -- All `ψf E t`, `t ∈ U`, are `N`-th roots of unity.
     obtain ⟨N, hN, hU⟩ := exists_forall_mul_mem_Ô fun t : U ↦ (t : 𝔸f E)
-    have hN_ne : NeZero N := ⟨hN⟩
     have h_inj : Function.Injective (algebraMap O ℂ) := IsFractionRing.injective O ℂ
-    obtain ⟨ω, hω⟩ : ∃ ω : ℂ, IsPrimitiveRoot ω N := ⟨_, isPrimitiveRoot_exp N hN⟩
-    have hω_alg : algebraMap O ℂ (ζ ω) = ω := hζ ω (hω.isOfFinOrder hN)
-    have hζω : IsPrimitiveRoot (ζ ω) N := .of_map_of_injective (by rwa [hω_alg]) h_inj
-    -- `φ (ζ ω)` is a root of the cyclotomic polynomial, so it and `ω` are powers of each other.
-    have hφω : IsPrimitiveRoot (φ (ζ ω)) N := by
-      rw [← isRoot_cyclotomic_iff, ← map_cyclotomic N φ]
-      exact (hζω.isRoot_cyclotomic hN.pos).map φ
-    obtain ⟨k, -, hk⟩ := hω.eq_pow_of_pow_eq_one hφω.pow_eq_one
-    obtain ⟨l, -, hl⟩ := hφω.eq_pow_of_pow_eq_one hω.pow_eq_one
+    -- `φ` acts on the `N`-th roots of unity of `O` as the `k`-th power, undone by `l`.
+    obtain ⟨k, l, h_kl⟩ := exists_pow_eq_map_of_pow_eq_one φ hζ h_inj hN
     refine ⟨(k, l), by simp, Set.mem_biInter fun t ht ↦ ?_⟩
     have ht_alg : algebraMap O ℂ (ζ (ψf E t)) = ψf E t := hζ _ (isOfFinOrder_ψf t)
     have ht_pow : ζ (ψf E t) ^ N = 1 := by
       apply h_inj
       simp [ht_alg, ← Circle.coe_pow, ← map_nsmul_eq_pow, ψf_eq_one_of_mem (hU ⟨t, ht⟩)]
-    -- So `ζ (ψf E t)` is a power of `ζ ω`: `φ` acts on it as the `k`-th power, undone by `l`.
-    obtain ⟨a, -, ha⟩ := hζω.eq_pow_of_pow_eq_one ht_pow
-    have h_pow : ω ^ a = ψf E t := by rw [← hω_alg, ← map_pow, ha, ht_alg]
-    have h_act : φ (ζ (ψf E t)) = ψf E t ^ k := by
-      rw [← ha, map_pow, ← hk, pow_right_comm, h_pow]
-    have h_undo : ((ψf E t : ℂ) ^ k) ^ l = ψf E t := by
-      rw [← h_pow, pow_right_comm ω a k, hk, pow_right_comm, hl]
+    obtain ⟨h_act, h_undo⟩ := h_kl _ ht_pow
+    rw [ht_alg] at h_act h_undo
     refine ⟨?_, Circle.ext ?_⟩
     · change φ (ζ (ψf E t)) = ψf E (t * ι (k : 𝔸f ℚ))
       rw [map_natCast, ← nsmul_eq_mul', map_nsmul_eq_pow, Circle.coe_pow, h_act]

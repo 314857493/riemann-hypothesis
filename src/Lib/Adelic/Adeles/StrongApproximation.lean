@@ -486,7 +486,7 @@ lemma strong_approximation {S : Set (FinPlace E)} (hS : S.Nonempty) :
   let B : AddSubgroup (𝔸 E) := σ.range.topologicalClosure
   have hB_closed : IsClosed (B : Set (𝔸 E)) := AddSubgroup.isClosed_topologicalClosure σ.range
   refine fun x ↦ by_contra fun hx : x ∉ B ↦ ?_
-  obtain ⟨f, hf_cont, hf_ne⟩ : ∃ f : 𝔸 E ⧸ B → ℝ, Continuous f ∧ f x ≠ f 0 :=
+  obtain ⟨f, _, hf_ne⟩ : ∃ f : 𝔸 E ⧸ B → ℝ, Continuous f ∧ f x ≠ f 0 :=
     separatesPoints_continuous_of_t35Space (mt (eq_zero_iff x).1 hx)
   have h_per (r : E) (u y : 𝔸 E) : f (y + (toAdele r + Exchange.idemAdele S * u) : 𝔸 E) = f y :=
     congrArg f (mk_add_of_mem y (subset_closure ⟨(r, u), rfl⟩))
@@ -643,7 +643,7 @@ private lemma mul_le_integral_count_mul_add {c : ℝ} {F : 𝔸 E → ℝ} (hF_n
   obtain h_zero | h_pos : η x = 0 ∨ 0 < η x := (hη_nonneg x).eq_or_lt'
   · simp [h_zero]
   -- Keep the terms `g` with `g + x = t + u` for `t ∈ T`.
-  obtain ⟨u, hux, hu⟩ := hη_supp x h_pos.ne'
+  obtain ⟨u, hux, _⟩ := hη_supp x h_pos.ne'
   calc η x * c ≤ η x * ∑ t ∈ T, F (t + u) := by gcongr
     _ = ∑ g ∈ T.map (addRightEmbedding (-⟨x - u, hux⟩)), η x * F (g + x) := by
       simp [add_assoc, mul_sum]

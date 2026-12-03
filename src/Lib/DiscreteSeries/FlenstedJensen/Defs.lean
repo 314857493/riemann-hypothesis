@@ -8,6 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 public import Mathlib.Topology.Algebra.Group.Units -- shake: keep (needed public by an exposed definition)
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Data.Finset.Basic
+import TauCeti.RepresentationTheory.DiscreteSeries.LowestKType
 public import Lib.DiscreteSeries.Haar.CayleyChart
 
 /-!
@@ -301,13 +302,13 @@ variable {n : Type} [Fintype n] {ε : n → ℤˣ} {l : HCParam ε} {h h' : ℕ}
 most the number of all indices. -/
 theorem abs_twoRho_le (r : n → n → Prop) [DecidableRel r] (i : n) (l : n → ℤ) :
     |twoRho l r i| ≤ Fintype.card n := by
-  grind [twoRho, card_le_univ]
+  simpa only [twoRho, TauCeti.twoRhoOn_def] using TauCeti.abs_twoRhoOn_le l r i
 
 /-- The vector `New.twoRho l r`, whose `i`-th entry counts the `j` related to `i` by `r` with
 `l j < l i` minus those with `l i < l j`, changes sign with `l`. -/
 theorem twoRho_neg (r : n → n → Prop) [DecidableRel r] (i : n) (l : n → ℤ) :
     twoRho (-l) r i = -twoRho l r i := by
-  simp [twoRho]
+  simpa only [twoRho, TauCeti.twoRhoOn_def] using TauCeti.twoRhoOn_neg l r i
 
 /-- For injective `l`, the number of indices `j` with `l j < l i`, plus the number of those with
 `l i < l j`, plus one for `i` itself, is the number of all indices. -/
@@ -324,11 +325,8 @@ parameter `l = 2λ` of some gap (distinct entries congruent to `n - 1` mod 2) th
 `New.paramAddRho l` is exact. -/
 theorem two_mul_paramAddRho (i : n) :
     2 * paramAddRho l i = l i + twoRho l ⊤ i := by
-  -- The counts below and above `i` add up to `n - 1`, which has the parity of `l i`.
-  have h_even : Even (l i + twoRho l ⊤ i) := by
-    simp only [twoRho, Pi.top_apply, Prop.top_eq_true, true_and]
-    grind [card_lt_add_card_gt_add_one hg.injective i, hg.parity i]
-  rw [paramAddRho, Int.mul_ediv_cancel' h_even.two_dvd]
+  simpa only [paramAddRho, TauCeti.paramAddRho_def, twoRho, TauCeti.twoRhoOn_def, Pi.top_apply,
+    Prop.top_eq_true] using TauCeti.two_mul_paramAddRho hg.injective i (hg.parity i)
 
 /-- For a parameter `l = 2λ` of some gap `h` (distinct entries congruent to `n - 1` mod 2, those at
 indices with different signs `ε` at least `2h` apart), twice
@@ -339,16 +337,11 @@ the roots `e_i - e_j` with `l j < l i` and with `ε i ≠ ε j`, respectively `�
 theorem two_mul_lowestKType (i : n) :
     2 * l.lowestKType i =
       l i + twoRho l (fun a b : n ↦ ε a ≠ ε b) i - twoRho l (fun a b : n ↦ ε a = ε b) i := by
-  -- `twoRho` of all roots is the sum of its parts with different and with equal signs.
-  have h_count (p : n → Prop) [DecidablePred p] :
-      #{j : n | p j} = #{j : n | ε i ≠ ε j ∧ p j} + #{j : n | ε i = ε j ∧ p j} := by
-    rw [← card_filter_add_card_filter_not (s := {j | p j}) (fun j ↦ ε i ≠ ε j)]
-    simp [filter_filter, and_comm]
+  -- `twoRho` of all roots is the sum of its parts with equal and with different signs.
   have h_split : twoRho l ⊤ i =
-      twoRho l (fun a b : n ↦ ε a ≠ ε b) i + twoRho l (fun a b : n ↦ ε a = ε b) i := by
-    -- Apply `h_count` to the indices below and to those above `i`.
-    simp only [twoRho, Pi.top_apply, Prop.top_eq_true, true_and]
-    grind
+      twoRho l (fun a b : n ↦ ε a = ε b) i + twoRho l (fun a b : n ↦ ε a ≠ ε b) i := by
+    simpa only [twoRho, TauCeti.twoRhoOn_def, Pi.top_apply, Prop.top_eq_true] using
+      TauCeti.twoRhoOn_top_eq_add l ε i
   rw [lowestKType, mul_sub, two_mul_paramAddRho hg, h_split]
   ring
 

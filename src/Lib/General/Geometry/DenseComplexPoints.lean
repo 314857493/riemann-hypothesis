@@ -362,7 +362,7 @@ lemma exists_valuationSubring_comap_maximalIdeal_eq {R K : Type*} [CommRing R] [
 localization `U.ofPrime q` has rank at most one: every prime containing a non-zero-divisor contains
 its maximal ideal. -/
 private lemma maximalIdeal_le_of_ofPrime_minimal {A K : Type*} [CommRing A] [IsDomain A]
-    [IsNoetherianRing A] [Field K] [Algebra A K] [FaithfulSMul A K] {x : A} {p : Ideal A}
+    [IsNoetherianRing A] [Field K] [Algebra A K] {x : A} {p : Ideal A}
     (hp : p ∈ (span {x} : Ideal A).minimalPrimes) {t : Set K}
     (ht : IsTranscendenceBasis A (Subtype.val : t → K))
     {U : ValuationSubring K} {f : MvPolynomial t A →+* U}

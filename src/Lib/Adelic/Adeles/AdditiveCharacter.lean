@@ -163,7 +163,7 @@ def ψf : AddChar (𝔸f E) Circle :=
       (((mk' (Ô E).toAddSubgroup).comp (algebraMap E (𝔸f E))).liftOfSurjective
         (mk_algebraMap_surjective E)
         ⟨AddMonoidHom.mk' (fun a : E ↦ 𝐞 (trace ℚ E a)) (by aesop (add simp map_add_eq_mul)),
-          fun a ha ↦ fourierChar_trace_eq_one E (algebraMap_mem_Ô.1 (by aesop))⟩)
+          fun a _ ↦ fourierChar_trace_eq_one E (algebraMap_mem_Ô.1 (by aesop))⟩)
       (mk' (Ô E).toAddSubgroup)
 
 /-- The standard additive character of `New.𝔸 E` (the adele ring when E is totally complex): the
@@ -363,7 +363,7 @@ lemma HasFundDomain.isCovolOneLattice [BorelSpace B]
       volume.sub_mem_nhds_zero_of_addHaar_pos D hD_meas (by simp [hD_vol])
     refine discreteTopology_of_isOpen_singleton_zero ((⊥ : AddSubgroup f.range).isOpen_of_mem_nhds
       ((mem_nhds_induced ((↑) : f.range → B) 0 _).2 ⟨D - D, h_nhds, ?_⟩))
-    rintro ⟨_, a, rfl⟩ ⟨x, hx, y, hy, hxy : x - y = f a⟩
+    rintro ⟨_, a, rfl⟩ ⟨x, _, y, _, hxy : x - y = f a⟩
     have ha_mem : f a + y ∈ D := by rwa [← hxy, sub_add_cancel]
     simp [(h_uniq y).unique ha_mem (show f 0 + y ∈ D by simpa)]
   -- Every point is moved into `C` by the image; hence the quotient is the image of `C`.
