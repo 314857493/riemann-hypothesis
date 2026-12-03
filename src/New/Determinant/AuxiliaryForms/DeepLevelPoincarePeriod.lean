@@ -156,7 +156,7 @@ lemma New.Data.exists_isSteep {P : Parameters} (D : Data P) (z : Bool) :
     D.abs_targetParameter_sub_lowestKType_le_and_eq h_entry y
   -- The signs come from `h_entry`. Then `h_count` gives `lowestKType = 0` on the near entries, and
   -- on the far entries `lowestKType` strictly decreasing and within `[-3 * B, -B]`.
-  refine ⟨fun x ↦ ?_, fun i ↦ ?_, fun x ↦ ?_, fun i i' h_lt ↦ ?_, fun i ↦ ?_⟩
+  refine ⟨fun x ↦ ?_, fun i ↦ ?_, fun x ↦ ?_, fun i i' _ ↦ ?_, fun i ↦ ?_⟩
   · grind [entrySign_eq_ite]
   · rw [neg_one_pow_eq_ite]
     grind [entrySign_eq_ite]
