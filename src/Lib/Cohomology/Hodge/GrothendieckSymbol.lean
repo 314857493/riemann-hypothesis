@@ -583,7 +583,7 @@ lemma exists_snocRel (c : HodgeTest k) :
 /-- Let V be a functor from tests to sets, G a subfunctor, x a point of V over the test c, and [x]
 its class in ℤ[V]/ℤ[G]. For a and b in an abelian group B, a ⊗ [x] = b ⊗ [x] as soon as x ∉ G
 implies a = b, since [x] = 0 when x ∈ G. -/
-lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {c : HodgeTest k} {G : Subfunctor V}
+lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {G : Subfunctor V}
     {B : Ab.{1}} {x : V.obj c} {a b : B} (h_eq : x ∉ G.obj c → a = b) :
     a ⊗ₜ[ℤ] relFreeAb.mk G x = b ⊗ₜ[ℤ] relFreeAb.mk G x := by
   by_cases hx_mem : x ∈ G.obj c
@@ -1014,8 +1014,8 @@ lemma IsPointSum.map_eq_smul_pointClass {n : X.obj (CommAlgCat.of k k) → k}
 
 /-- On a separated `X`, every class with support `z` and multiplicity `1` at `z` maps to
 `pointClass d z`. So `pointClass d z` does not depend on the choice made in its definition. -/
-lemma IsPointSum.map_eq_pointClass {d : ℕ} {z : X (CommAlgCat.of k k)}
-    {ξ₀ : HodgeH (relFreeAb (offPoints {z})) d} (h_mult : IsPointSum {z} 1 ξ₀) :
+lemma IsPointSum.map_eq_pointClass {ξ₀ : HodgeH (relFreeAb (offPoints {z})) d}
+    (h_mult : IsPointSum {z} 1 ξ₀) :
     HodgeH.map (π (offPoints {z})) ξ₀ = pointClass d z := by
   rw [h_mult.map_eq_smul_pointClass, Pi.one_apply, one_smul]
 
