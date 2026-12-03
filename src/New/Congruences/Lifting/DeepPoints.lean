@@ -371,6 +371,36 @@ lemma isScaledCupCoboundary_of_jumps_nonpos {a κ η H W n : ℕ}
       (h_window i) h_nonpos (hx i) (hx' i) (hx (i.stepBack 1)) (hx'_no_pole (i.stepBack 1)))
     (by omega)
 
+/-- Given a gap radius `n ≥ a + max a η + max η W` with `NoMultipleNear p n β` for every `β`,
+there is a finite step set `steps β σ` (depending on the sign `σ = ±1` of the far window) that
+covers `[-u - a, a + η - u)` for every jump `u` in any set satisfying `FitsWindows η σ β W` and
+has total level-zero cost at most `(4 * a + 4 * η + W) * k.differentBound`. -/
+private lemma exists_steps_fitsWindows_cost_le {a η W n : ℕ} (hn : a + max a η + max η W ≤ n) :
+    ∃ steps : ℕ → ℤˣ → Finset ℤ,
+      (∀ {σ : ℤˣ} {β : ℕ} {U : Finset ℤ}, FitsWindows η σ β W U →
+        ∀ u ∈ U, Ico (-u - a) (a + η - u) ⊆ steps β σ) ∧
+      ∀ {β : ℕ} (σ : ℤˣ), NoMultipleNear p n β →
+        ∑ y ∈ steps β σ, k.cost 0 y ≤ (4 * a + 4 * η + W) * k.differentBound := by
+  -- Each side has the low interval and only one of the two far intervals.
+  let far (β : ℤ) (σ : ℤˣ) := if (σ : ℤ) = 1 then -β - W else β
+  let steps (β : ℕ) (σ : ℤˣ) := Ico (-(a : ℤ) - η) (a + 2 * (η : ℤ)) ∪
+    Ico (far β σ - a) (far β σ + W + a + η)
+  refine ⟨steps, fun {σ β U} hU u hu y hy ↦ ?_, fun {β} σ hβ_gap ↦ ?_⟩
+  · have h := hU u hu
+    simp only [steps, mem_union, mem_Ico] at hy ⊢
+    by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] <;> omega
+  · rw [sum_cost_eq_card_mul hβ_gap (by
+      intro y hy
+      rw [mem_twoWindows_union_iff]
+      simp only [steps, mem_union, mem_Ico] at hy
+      by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] at hy <;>
+        omega : steps β σ ⊆ _)]
+    apply Nat.mul_le_mul_right
+    dsimp only [steps]
+    grw [card_union_le]
+    simp only [Int.card_Ico]
+    omega
+
 /-- For a prime `p`, let `P` be a pairing of the lattices of the sides `S` and `S'`, and
 `P.tateDualSide` the side on the Tate dual of their tensor product that carries the pairing. At
 every letter `i` of the chart `k` let `p ^ κ * E ^ a`, with `E` the distinguished element of `k`,
@@ -393,33 +423,11 @@ private lemma isScaledCupCoboundary_of_no_gap_jump
     (hH : 3 * κ + 2 * ((4 * a + 4 * η + W) * k.differentBound) ≤ H)
     (c : S.paramLattice.Carrier) (c' : S'.paramLattice.Carrier) :
     P.IsScaledCupCoboundary H c c' := by
-  -- Each side has the low interval and only one of the two far intervals.
-  let far (β : ℤ) (σ : ℤˣ) := if (σ : ℤ) = 1 then -β - W else β
-  let steps (β : ℤ) (σ : ℤˣ) := Ico (-(a : ℤ) - η) (a + 2 * (η : ℤ)) ∪
-    Ico (far β σ - a) (far β σ + W + a + η)
-  have h_steps {σ : ℤˣ} {β : ℕ} {U : Finset ℤ} (hU : FitsWindows η σ β W U) :
-      ∀ u ∈ U, Ico (-u - a) (a + η - u) ⊆ steps β σ := by
-    intro u hu y hy
-    have h := hU u hu
-    simp only [steps, mem_union, mem_Ico] at hy ⊢
-    by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] <;> omega
-  have h_cost (i : k.Letter) (σ : ℤˣ) : ∑ y ∈ steps (b i) σ, k.cost 0 y ≤
-      (4 * a + 4 * η + W) * k.differentBound := by
-    rw [sum_cost_eq_card_mul (hb_gap i) (by
-      intro y hy
-      rw [mem_twoWindows_union_iff]
-      simp only [steps, mem_union, mem_Ico] at hy
-      by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] at hy <;>
-        omega : steps (b i) σ ⊆ _)]
-    apply Nat.mul_le_mul_right
-    dsimp only [steps]
-    grw [card_union_le]
-    simp only [Int.card_Ico]
-    omega
+  obtain ⟨steps, h_steps, h_cost⟩ := exists_steps_fitsWindows_cost_le (k := k) (W := W) hn
   exact P.isScaledCupCoboundary_of_gap h_kill_tateDual h_kill h_kill' h_window h_window'
     (fun i u hu ↦ h_gap i u (.inl hu)) (fun i u hu ↦ h_gap i u (.inr hu))
     (fun i ↦ steps (b i)) (fun i ↦ h_steps (h_window i)) (fun i ↦ h_steps (h_window' i))
-    h_cost hH c c'
+    (fun i σ ↦ h_cost σ (hb_gap i)) hH c c'
 
 /-- Let `P` be a pairing of the lattices of the sides `S` and `S'`, and `P.tateDualSide` the side on
 the Tate dual of their tensor product that carries the pairing. At every letter `i` let
