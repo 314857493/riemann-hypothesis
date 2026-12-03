@@ -181,7 +181,7 @@ omit [DecidableEq n] [DecidableEq n'] in
 `w i` on matrices integral there, `0` elsewhere) is the lift `New.Modulus.liftFn` to adelic vectors
 of the function that sends a matrix `T` modulo `𝔪` to `f` of the reductions `modulusResidue` of `T`
 at the `w i`; `vecToMatrix` reads a vector indexed by `n' × n` as a matrix. -/
-lemma Rows.liftFn_eq_residueDatum {𝔪 : Modulus E} (h_places : places 𝔪 = range w)
+lemma Rows.liftFn_eq_residueDatum (h_places : places 𝔪 = range w)
     (f : ((i : ι) → Matrix n' n (ResField (w i))) → ℂ) :
     𝔪.liftFn
         ((fun T : Matrix n' n 𝔪.ResidueRing ↦
