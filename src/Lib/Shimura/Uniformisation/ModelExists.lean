@@ -224,7 +224,7 @@ lemma exists_torusModel_of_isPeriodMap
     suffices h_iff : u.expMap w = 0 ↔
         ∃ y : D.Index → E, u.expMap (Q (toRealVectors y)) = 0 ∧ Q (toRealVectors y) = w by
       simpa [mem_classLattice, ← e.injective.eq_iff, h_ev] using h_iff
-    refine ⟨fun hw ↦ ?_, fun ⟨y, hy, hyw⟩ ↦ by rwa [← hyw]⟩
+    refine ⟨fun hw ↦ ?_, fun ⟨y, _, hyw⟩ ↦ by rwa [← hyw]⟩
     obtain ⟨y, rfl⟩ := h_lat w ((u.eq_zero_iff w).mpr hw)
     exact ⟨y, hw, rfl⟩
   · ext
@@ -246,7 +246,7 @@ lemma lattice_subset_range_of_expMap_eq_torsionPoint {V : Type} [FinComplexSpace
   -- `N` is stable under `½`: half of a lattice vector maps to a `2`-torsion point
   -- `e.torsionPoint (frameTorsionClass 1 y)`
   have h_half : ∀ w ∈ N, (2⁻¹ : ℚ) • w ∈ N := by
-    rintro _ ⟨z, hz, rfl⟩
+    rintro _ ⟨z, _, rfl⟩
     obtain ⟨a, rfl⟩ : ∃ a : V, (2 : ℚ) • a = z := MulAction.surjective₀ (two_ne_zero' ℚ) z
     have h_tors : 2 • u.expMap a = 0 := by
       rwa [two_smul, ← map_add, ← two_smul ℚ a, ← u.eq_zero_iff]

@@ -217,7 +217,7 @@ lemma IsSignedFrame.mul {x : GL n (𝔸f E)} {J : Matrix n n ℂ} (h : IsSignedF
   -- at `v₀` the `z⁻¹` of the form cancels `z` in `z J z⁻¹`.
   have h_eq : ((c : E) • ((z⁻¹).valᴴ * β * (z⁻¹).val)).map (Φ w) * ite (w = v₀) (ratConj z J) 1 =
       star (z⁻¹.map (Φ w)).val * c • (β.map (Φ w) * ite (w = v₀) J 1) * (z⁻¹.map (Φ w)).val := by
-    obtain rfl | hw := eq_or_ne w v₀ <;>
+    obtain rfl | _ := eq_or_ne w v₀ <;>
       simp [*, ratConj, units_smul_def, mul_assoc, ↓map_smul', ↓map_conjTranspose_mul_mul,
         ↓← val_map_apply, Rat.cast_smul_eq_qsmul, star_eq_conjTranspose]
   rw [h_eq]
