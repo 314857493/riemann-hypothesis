@@ -170,7 +170,7 @@ lemma gluingTuple_two_mul (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i) = poleColumn (D.InitIndex (2 * i)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
   · simp
-  · intro i' hi'
+  · intro i' _
     simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) ≠ 2 * i' + 1 by lia]
 
 variable {D} in
@@ -178,7 +178,7 @@ lemma gluingTuple_two_mul_add_one (y : D.GluingClasses) (i : Fin (D.ϱ + 1)) :
     gluingTuple y (2 * i + 1) = poleRow (D.InitIndex (2 * i + 1 + 1)) (y i) := by
   rw [gluingTuple, Finset.sum_apply, Fintype.sum_eq_single i]
   · simp
-  · intro i' hi'
+  · intro i' _
     simp [show (i : ℕ) ≠ i' by lia, show 2 * (i : ℕ) + 1 ≠ 2 * i' by lia]
 
 variable {D} in
@@ -192,7 +192,7 @@ lemma gluingTuple_mem_supportedTranslations (y : D.GluingClasses) :
   have h_single (l : ℕ) (z : D.X (l + 1) × D.X l → 𝔸f D.E)
       (hz : ∀ k' : D.X (l + 1) × D.X l, z k' w = 0) :
       (Pi.single l z : D.Translations) j k w = 0 := by
-    obtain rfl | h_ne := eq_or_ne j l <;> simp [*]
+    obtain rfl | _ := eq_or_ne j l <;> simp [*]
   refine Finset.sum_induction _ (fun z : D.Translations ↦ z j k w = 0)
     (by simp +contextual) (by simp) fun i _ ↦ ?_
   simp [h_single _ _ fun k' ↦ poleColumn_apply_eq_zero (y i) k' w hw_notMem,
