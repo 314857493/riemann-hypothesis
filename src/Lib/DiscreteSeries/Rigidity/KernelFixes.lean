@@ -251,9 +251,6 @@ theorem exists_integration_by_parts :
   have h_real (Y : unitaryLie (signMatrix ε)) (f : (-l).DsModule) (v : M) :
       ∫ g : USign ε, f.val.val g • π g (ι (ρ Y v)) =
         -∫ g : USign ε, ((-l).dsAction Y f).val.val g • π g (ι v) := by
-    let F (g : USign ε) : X := f.val.val g • π g (ι v)
-    let F' (g : USign ε) : X :=
-      f.val.val g • π g (ι (ρ Y v)) + ((-l).dsAction Y f).val.val g • π g (ι v)
     rw [← add_eq_zero_iff_eq_neg, ← integral_add (h_int f _) (h_int _ _)]
     exact integral_eq_zero_of_hasDerivAt_expU Y (h_int f (ι v)) ((h_int f _).add (h_int _ _))
       (fun g t ↦ (hasDerivAt_rightDeriv_expU f.val g Y t).smul (hd.isCoeffMap 1 g Y v t))
