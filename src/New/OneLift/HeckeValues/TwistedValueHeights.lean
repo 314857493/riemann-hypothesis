@@ -92,7 +92,7 @@ lemma _root_.New.rationalU1_sup_integralU1_le_comap {E κ : Type} [Field E] [CMT
   · rintro u ⟨γ, hγ⟩
     refine Γ.mem_sup_left (hΓ (mem_stdRatPoints_iff.2 fun i j ↦ ⟨γ, ?_⟩))
     exact (congrArg Prod.snd hγ).trans (h_entry u i j).symm
-  · rintro u ⟨h_int, h_one⟩
+  · rintro u ⟨_, h_one⟩
     have h_mem : fin u ∈ stdLevel E Unit := mem_stdLevel.2 fun i j ↦ by rwa [h_entry]
     refine Γ.mem_sup_right (hK (mem_levelOf.2 ⟨h_mem, ?_⟩))
     have h_red (i : κ) : reduceAt (w i) ⟨(fin u).val () (), mem_stdLevel.1 h_mem () ()⟩ = 1 := by
@@ -1128,7 +1128,7 @@ lemma isMainPair_lowerPoint_exchangePair_none (j : D.LiftIndex) {z : ℕ}
 `exchangePair j i`, is ramified: its tame part is non-trivial exactly at the chosen places. -/
 lemma isRamified_lowerPoint_exchangePair (j : D.LiftIndex) (i : Option ℤˣ) (z : ℕ) :
     ((exchangePair j i).lowerPoint z).IsRamified := by
-  obtain ⟨hj_pos : 1 ≤ j.val, hj_le : j.val ≤ D.m⟩ := j.property
+  obtain ⟨_ : 1 ≤ j.val, hj_le : j.val ≤ D.m⟩ := j.property
   cases i with
   | none => exact chiMLocal_zpow_ne_one_iff_isChosen j (by omega) (by omega)
   | some s =>
@@ -1181,7 +1181,7 @@ lemma exists_heckeValueProd_eq_mul_prod_ratio (j : D.LiftIndex) :
     fun ⟨i, z⟩ ↦ isRamified_lowerPoint_exchangePair j i z, fun ϑ ↦ ?_⟩
   · simp [mainPairPoint, Nat.mul_div_cancel' D.k_even.two_dvd]
   · have h_card : #B = 7 * (D.m / 2) + (D.m + D.m / 2) := by simp [B, signPoint]
-    obtain ⟨m', hm' : D.m = m' + m'⟩ := D.m_even
+    obtain ⟨m', _ : D.m = m' + m'⟩ := D.m_even
     omega
   · -- The two products together run over `1 ≤ z ≤ (exchangePair j i).z` for the three `i`.
     have range_eq (i : Option ℤˣ) :
