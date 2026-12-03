@@ -8,6 +8,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Complex.Schwarz
 import Mathlib.NumberTheory.ModularForms.QExpansion
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.Weil.DualPair.HolomorphicData
 import Lib.Adelic.Unitary.RationalPoints
@@ -327,14 +328,6 @@ lemma sum_log_sub_log_eq {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
     have h_below : univ.filter (o · < o a) = S := by grind
     rw [sum_insert haS, sum_insert haS, ih (by grind), hp, hp, sum_filter_lt_add_one o_inj,
       h_below, sub_add_cancel, add_comm (x a)]
-
-/-- If `c (b - a)` is nonnegative for positive `a` and `b`, then so is `c (log b - log a)`. -/
-lemma mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (h_mul_sub : 0 ≤ c * (b - a)) : 0 ≤ c * (b.log - a.log) := by
-  obtain hc | rfl | hc := lt_trichotomy c 0
-  · exact mul_nonneg_of_nonpos_of_nonpos hc.le (sub_nonpos.2 (log_le_log hb (by nlinarith)))
-  · simp
-  · exact mul_nonneg hc.le (sub_nonneg.2 (log_le_log ha (by nlinarith)))
 
 /-- Let `u` have gap `1` for the signs `s` and size at most `B` with `2 ≤ B`, and let `L` sum to
 `0`, with its sum over the signs `1` equal to `log (y - η)` for `1 < y` and `0 < η ≤ 1 / 2`. If all

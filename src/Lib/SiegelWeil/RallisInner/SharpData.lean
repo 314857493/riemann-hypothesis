@@ -595,9 +595,8 @@ lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ)
   refine isPrimitiveMatrix_of_liftFn_ne_zero (of Prod.mk) (fun y hy ↦ ?_) hw hx
   -- The matrix `A y` is invertible, so `y` has a left inverse modulo `𝔪`.
   obtain ⟨k, -, hk⟩ := hA (vecToMatrix y) hy
-  have h_inv : (𝔪.reductionGL k)⁻¹.val * A * vecToMatrix y = (1 : Matrix n n 𝔪.ResidueRing) := by
-    rw [Matrix.mul_assoc, ← hk, Units.inv_mul]
-  exact ⟨_, h_inv⟩
+  have h_inv : HasLeftInv (A * vecToMatrix y) := hk ▸ ⟨_, (𝔪.reductionGL k).inv_mul⟩
+  exact h_inv.of_mul
 
 /-- Let `Ψ` be sharp for `J` and let the integral point `g` lie outside `J`. Then `x` and `x ḡ`,
 where `ḡ` is `g` modulo `𝔪`, are not both in the support of `Ψ`. -/
@@ -698,7 +697,7 @@ lemma SiegelWeil.IsSharpFn.isSharp (hΨ : IsSharpFn S T b 𝔪 J Ψ)
   · -- cleanness: if `𝔪` has a place `w`, primitive matrices have a left inverse there
     refine ⟨𝔪.places, 𝔪.liftFn (Ψ ∘ vecToMatrix), w.val, _, 𝔪.isConjDisjoint_places,
       inferInstance, fun y hy ↦ ?_, integrated_schrodingerOp ..⟩
-    exact (hΨ.isPrimitiveMatrix w.property hy).2.imp fun L h ↦ h.2
+    exact (hΨ.isPrimitiveMatrix w.property hy).hasLeftInv
 
 end IsSharpFn
 

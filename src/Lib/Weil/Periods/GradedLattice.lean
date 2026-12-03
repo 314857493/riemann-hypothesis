@@ -64,7 +64,7 @@ lemma degreeZeroPart_apply (i : ι') (k : ι) :
 
 lemma hasDegreeGe_degreeZeroPart :
     HasDegreeGe w' w 0 (degreeZeroPart w' w A) :=
-  fun i k h_lt ↦ by rw [degreeZeroPart_apply, ite_eq_right (by lia)]
+  fun i k _ ↦ by rw [degreeZeroPart_apply, ite_eq_right (by lia)]
 
 end DegreeZeroApply
 

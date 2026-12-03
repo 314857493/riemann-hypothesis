@@ -1,7 +1,8 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
+public import Lib.Adelic.AutomorphicForms.PAdicGauge
 public import New.UpperBound.Divisibility.JetExponent
+public import New.UpperBound.Objects.Columns
 import New.Reduction.Data.Sizes
 
 /-!

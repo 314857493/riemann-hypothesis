@@ -791,7 +791,7 @@ lemma hasDegreeGe_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.AgreesWithStr
     HasDegreeGe Y'.gradeOf Y.gradeOf 0 (w - Y.stringMap Y') := by
   -- Every entry `(b, a)` of negative degree of `w - stringMap` vanishes, by induction on the weight
   -- of `b`.
-  refine int_weight_induction Y'.gradeOf fun b ih a hab ↦ ?_
+  refine int_weight_induction Y'.gradeOf fun b ih a _ ↦ ?_
   rw [Matrix.sub_apply, sub_eq_zero]
   -- Suppose that the entry `(b, a)` of `w` differs from that of `stringMap`.
   by_cases h_eq : w b a = Y.stringMap Y' b a
