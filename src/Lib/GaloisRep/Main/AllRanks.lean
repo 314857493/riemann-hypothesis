@@ -147,7 +147,7 @@ lemma New.AutChar.exists_pair_heckeCoeff_ne {E : Type} [Field E] [CMType E] [Wei
     -torsionOrder E * ((-e v).toNat + (if v = Classical.ofNonempty then i.val else 0))
   -- An integral `u` with `u ū = 1` is a root of unity, so `u ^ torsionOrder E = 1`.
   have h_exists (i : Fin 2) : ∃ μ : AutChar E, μ.HasWeight (c i) fun _ : FinPlace E ↦ 1 := by
-    refine exists_hasWeight_of_prod_eq_one (S := ∅) (fun _ _ ↦ rfl) fun u hu ↦ ?_
+    refine exists_hasWeight_of_prod_eq_one (S := ∅) (fun _ _ ↦ rfl) fun u _ ↦ ?_
     have hu_root : (u : E) ^ torsionOrder E = 1 := by simp_all [pow_torsionOrder_eq_one]
     simp [c, _root_.zpow_mul, ← map_pow, hu_root]
   choose μ hμ using h_exists
@@ -708,7 +708,7 @@ lemma Isotypic.map_mem (ha : a ∈ localGroupAlgebra v) (hf : f ∈ x.val) : a f
     exact (LinearMap.congr_fun (commute_of_mem_localGroupAlgebra ha hg_off).eq f).symm
   -- hence it keeps the vectors fixed by `maxCompactAt n w` and the eigenspaces of the `T_{w,j}`
   refine mem_eigenformsAt_iff.mpr fun hw_split ↦ ?_
-  obtain ⟨hf_sph, hf_eig⟩ := mem_eigenformsAt_iff.mp hfw hw_split
+  obtain ⟨_, hf_eig⟩ := mem_eigenformsAt_iff.mp hfw hw_split
   refine ⟨?_, fun j ↦ ?_⟩
   · -- `maxCompactAt n w` is supported at `w`, so its elements commute with `a` on `f`
     simp_all [← h_comm]
