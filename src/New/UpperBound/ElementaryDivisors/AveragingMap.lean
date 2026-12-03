@@ -119,19 +119,13 @@ lemma tensorDual_prod_rename (f : ι → MvPolynomial σ R) :
 
 /-- On the monomial of exponent `ν`, the tensor product of the forms `l j` is the product of the
 values of `l j` at the monomials of exponent `ν.curry j`, the parts of `ν` in the blocks. -/
-lemma tensorDual_monomial [Fintype σ] (ν : ι × σ →₀ ℕ) :
+lemma tensorDual_monomial (ν : ι × σ →₀ ℕ) :
     tensorDual l (monomial ν 1) = ∏ j : ι, l j (monomial (ν.curry j) 1) := by
-  rw [← tensorDual_prod_rename]
-  refine congrArg (tensorDual l) ?_
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, prod_prod_type]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, map_prod]
-  refine Finset.prod_congr rfl fun v _ ↦ ?_
-  rw [map_pow, rename_X, Finsupp.curry_apply]
+  rw [monomial_eq_prod_rename_curry, tensorDual_prod_rename]
 
 /-- The value of the tensor product of the forms `l j` at `f` is the sum over the monomials of `f`
 of the coefficient times the product of the values of the `l j` at the parts of the monomial. -/
-lemma tensorDual_eq_sum [Fintype σ] (f : MvPolynomial (ι × σ) R) :
+lemma tensorDual_eq_sum (f : MvPolynomial (ι × σ) R) :
     tensorDual l f = ∑ ν ∈ f.support, f.coeff ν * ∏ j : ι, l j (monomial (ν.curry j) 1) := by
   rw [map_eq_sum_coeff_mul (tensorDual l) f]
   exact sum_congr rfl fun ν _ ↦ congrArg (f.coeff ν * ·) (tensorDual_monomial l ν)
@@ -165,7 +159,7 @@ def tensorDualExcept (l : ι → Dual R (MvPolynomial σ R)) (j : ι) (f : MvPol
 /-- Applying a form `m` to `tensorDualExcept l j f`, the polynomial left in the block `j` after the
 forms `l i` are applied in the other blocks, gives `tensorDual (update l j m) f`: the tensor product
 of the forms with `l j` replaced by `m`. -/
-lemma map_tensorDualExcept [Fintype σ] (l : ι → Dual R (MvPolynomial σ R)) (j : ι)
+lemma map_tensorDualExcept (l : ι → Dual R (MvPolynomial σ R)) (j : ι)
     (m : Dual R (MvPolynomial σ R)) (f : MvPolynomial (ι × σ) R) :
     m (tensorDualExcept l j f) = tensorDual (update l j m) f := by
   rw [tensorDual_eq_sum, tensorDualExcept, map_sum]
@@ -185,20 +179,16 @@ lemma exists_of_not_dvd_coeff_tensorDualExcept {l : ι → Dual R (MvPolynomial 
     ∃ ν : ι × σ →₀ ℕ, ν.curry j = α ∧ ¬z ∣ f.coeff ν ∧
       ∀ i ≠ j, l i (monomial (ν.curry i) 1) ≠ 0 := by
   classical
+  change ¬z ∣ lcoeff R α (tensorDualExcept l j f) at h_coeff
+  rw [map_tensorDualExcept] at h_coeff
   contrapose! h_coeff with h_all
-  rw [tensorDualExcept, coeff_sum]
-  refine dvd_sum fun ν _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, coeff_monomial]
-  -- Each summand has `z` as a factor of its coefficient, or a factor `0`.
+  refine f.dvd_dual_apply_of_forall_monomial fun ν hν ↦ ?_
+  rw [tensorDual_monomial]
+  -- A monomial either misses the specified exponent in block j or is killed in another block.
   by_cases h_part : ν.curry j = α
-  · rw [ite_eq_left h_part, mul_one]
-    by_cases h_dvd : z ∣ f.coeff ν
-    · exact h_dvd.mul_right _
-    · obtain ⟨i, hi, h_zero⟩ := h_all ν h_part h_dvd
-      rw [prod_eq_zero (mem_erase.2 ⟨hi, mem_univ i⟩) h_zero, mul_zero]
-      exact dvd_zero z
-  · rw [ite_eq_right h_part, mul_zero]
-    exact dvd_zero z
+  · obtain ⟨i, hi, h_zero⟩ := h_all ν h_part hν
+    exact prod_eq_zero (mem_univ i) (by simpa [update_of_ne hi] using h_zero)
+  · exact prod_eq_zero (mem_univ j) (by simp [lcoeff_apply, coeff_monomial, h_part])
 
 /-- The polynomial in the block `j` that remains of `f` after the forms `l i` are applied in the
 blocks `i ≠ j` has at most the degree of `f` in the block `j`. -/
