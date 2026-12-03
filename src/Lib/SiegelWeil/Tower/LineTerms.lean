@@ -404,23 +404,28 @@ lemma frameAt_lineTermSplitting (β : Bool) :
         zero_add, transpose_fromRows, det_conjTranspose, isUnit_star, mul_nonsing_inv, mul_one,
         and_self, hom, ← mul_kronecker_mul, Matrix.mul_assoc, ← transpose_mul]
 
-/-- If the frames of `A` and `X` are orthonormal at the infinite places and integral at the finite
-ones, so is the frame of `lineTermSplitting` in the basis `lineTermBasis`. -/
-lemma isAdapted_lineTermSplitting [hA : IsBaseAdapted A] [hX : IsBaseAdapted X] (β : Bool) :
-    (lineTermSplitting A X β).IsAdapted 1 (lineTermBasis W V) := by
-  -- Up to signs `stdForm` on both sides, the frame is a choice of columns, listed by `cols`, of the
-  -- Kronecker product of the adapted frame of `X` and the entrywise conjugate of that of `A`. Here
+section
+
+omit [Fintype n] [DecidableEq n] [Fintype r] [DecidableEq r]
+variable (n r)
+
+/-- The column selection mapping `(LineIndex n r ⊕ LineIndex n r) ⊕ r × n` into
+`((Unit ⊕ Unit) ⊕ r) × ((Unit ⊕ Unit) ⊕ n)` for index types `n`, `r` and model `β`: its left and
+middle summands index the columns of the frames `l` and `k` in the Kronecker product of the two
+base frames, and its right summand indexes the `r × n` block. -/
+private def lineTermCols (β : Bool) :
+    (LineIndex n r ⊕ LineIndex n r) ⊕ r × n → ((Unit ⊕ Unit) ⊕ r) × ((Unit ⊕ Unit) ⊕ n) :=
   -- `colMap .inl` lists the columns of the frame `l` and `colMap .inr` those of `k`.
   let colMap (x : Unit → Unit ⊕ Unit) : LineIndex n r → ((Unit ⊕ Unit) ⊕ r) × ((Unit ⊕ Unit) ⊕ n)
     | .inl (.inl (b, .inl i)) => (.inl (x b), .inr i)
     | .inl (.inl (b, .inr a)) => (.inl (x b), .inl (x a))
     | .inl (.inr (j, a)) => (.inr j, .inl (x a))
     | .inr (b, a) => (.inl (cond β (x b).swap (x b)), .inl (cond β (x a) (x a).swap))
-  let signs : (LineIndex n r ⊕ LineIndex n r) ⊕ r × n → ℤˣ :=
-    (fun p : Unit × (n ⊕ Unit) ↦ (s ⊕ᵥ 1) p.2) ⊕ᵥ 1 ⊕ᵥ 1 ⊕ᵥ
-      (1 ⊕ᵥ (fun p : r × Unit ↦ t p.1) ⊕ᵥ 1) ⊕ᵥ fun p : r × n ↦ s p.2
-  let cols : (LineIndex n r ⊕ LineIndex n r) ⊕ r × n → ((Unit ⊕ Unit) ⊕ r) × ((Unit ⊕ Unit) ⊕ n) :=
-    colMap .inl ⊕ᵥ colMap .inr ⊕ᵥ Prod.map .inr .inr
+  colMap .inl ⊕ᵥ colMap .inr ⊕ᵥ Prod.map .inr .inr
+
+/-- For index types `n`, `r` and model `β`, the column selection `lineTermCols n r β` is
+injective. -/
+private lemma injective_lineTermCols (β : Bool) : Injective (lineTermCols n r β) := by
   let inv : ((Unit ⊕ Unit) ⊕ r) × ((Unit ⊕ Unit) ⊕ n) →
       (LineIndex n r ⊕ LineIndex n r) ⊕ r × n
     | (.inl (.inl ()), .inr i) => .inl (.inl (.inl (.inl ((), .inl i))))
@@ -434,15 +439,28 @@ lemma isAdapted_lineTermSplitting [hA : IsBaseAdapted A] [hX : IsBaseAdapted X] 
         cond β (.inl (.inr (.inr ((), ()))) ) (.inl (.inl (.inr ((), ()))))
     | (.inl (.inr ()), .inl (.inl ())) =>
         cond β (.inl (.inl (.inr ((), ()))) ) (.inl (.inr (.inr ((), ()))))
-  have h_cols : Injective cols := by
-    refine LeftInverse.injective (g := inv) fun a ↦ ?_
-    cases β <;>
-      rcases a with (⟨⟨⟨_, _ | _⟩ | _⟩ | _⟩ | ⟨⟨⟨_, _ | _⟩ | _⟩ | _⟩) | ⟨_, _⟩ <;> rfl
+  refine LeftInverse.injective (g := inv) fun a ↦ ?_
+  cases β <;>
+    rcases a with (⟨⟨⟨_, _ | _⟩ | _⟩ | _⟩ | ⟨⟨⟨_, _ | _⟩ | _⟩ | _⟩) | ⟨_, _⟩ <;> rfl
+
+end
+
+/-- If the frames of `A` and `X` are orthonormal at the infinite places and integral at the finite
+ones, so is the frame of `lineTermSplitting` in the basis `lineTermBasis`. -/
+lemma isAdapted_lineTermSplitting [hA : IsBaseAdapted A] [hX : IsBaseAdapted X] (β : Bool) :
+    (lineTermSplitting A X β).IsAdapted 1 (lineTermBasis W V) := by
+  -- Up to signs `stdForm` on both sides, the frame is a choice of columns, listed by
+  -- `lineTermCols`, of the Kronecker product of the adapted frame of `X` and the entrywise
+  -- conjugate of that of `A`.
+  let signs : (LineIndex n r ⊕ LineIndex n r) ⊕ r × n → ℤˣ :=
+    (fun p : Unit × (n ⊕ Unit) ↦ (s ⊕ᵥ 1) p.2) ⊕ᵥ 1 ⊕ᵥ 1 ⊕ᵥ
+      (1 ⊕ᵥ (fun p : r × Unit ↦ t p.1) ⊕ᵥ 1) ⊕ᵥ fun p : r × n ↦ s p.2
   refine .of_eq_submatrix_mul (.mul (.of_stdForm fun p ↦ s' p.2)
-    (hX.isOrthoIntegral.kronecker hA.isOrthoIntegral)) cols (.of_stdForm signs) ?_ h_cols
+    (hX.isOrthoIntegral.kronecker hA.isOrthoIntegral)) (lineTermCols n r β) (.of_stdForm signs) ?_
+    (injective_lineTermCols n r β)
   rw [frameAt_lineTermSplitting]
   -- The matrix identity, block by block: every entry is a signed product of entries of the frames.
-  clear hA hX h_cols inv
+  clear hA hX
   cases β <;>
     simp only [iCoord, stdForm, iAdelic, Matrix.mul_assoc, transpose_mul, diagonal_transpose,
       kCoord, lCoord, cond_eq_ite, Bool.false_eq_true, ↓reduceIte,
@@ -450,8 +468,8 @@ lemma isAdapted_lineTermSplitting [hA : IsBaseAdapted A] [hX : IsBaseAdapted X] 
       mul_diagonal, submatrix_apply, id_eq, diagonal_mul, kroneckerMap_apply, transpose_apply,
       Sum.forall, fromCols_apply_inl, Sum.elim_inl, Prod.forall, conjTranspose_apply,
       fromRows_apply_inr, fromCols_apply_inr, fromRows_apply_inl, Sum.elim_inr, Pi.one_apply,
-      Units.val_one, Int.cast_one, Subsingleton.forall₂_iff, Prod.map_fst, Prod.map_snd, cols,
-      colMap, signs]
+      Units.val_one, Int.cast_one, Subsingleton.forall₂_iff, Prod.map_fst, Prod.map_snd,
+      lineTermCols, signs]
     <;> ac_nf
     <;> simp only [eq_self, and_self, implies_true]
 
