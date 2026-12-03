@@ -67,6 +67,8 @@ namespace PairingSide
 
 variable {S S' : PairingSide O} {c : S.paramLattice} {i : k.Letter}
 
+variable {σ : ℤˣ}
+
 section Points
 
 variable {c' : S'.paramLattice} {l κ s e e' : ℕ} {o o' o₁ o₂ o₃ : ℕ → ℤ → ℤ}
@@ -848,14 +850,14 @@ lemma SidePairing.exists_mem_stopPoints_isSafeMoveFst {c' : S'.paramLattice} {P 
 
 /-- A jump `u` of `U` in the windows (`FitsWindows η σ β V`: the low window `[-η, η]` or the far
 window `σ [β, β + V]`) is low, or `u` lies in `[β, β + V]`, or `-u` does. -/
-lemma low_or_far_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} {U : Finset ℤ} {u : ℤ}
+lemma low_or_far_of_fitsWindows {η β V : ℕ} {U : Finset ℤ} {u : ℤ}
     (hU : FitsWindows η σ β V U) (hu : u ∈ U) :
     -η ≤ u ∧ u ≤ η ∨ β ≤ u ∧ u ≤ β + V ∨ β ≤ -u ∧ -u ≤ β + V :=
   (hU u hu).imp_right (Or.imp And.right And.right)
 
 /-- A point with pole bound `t` improved by its depth has pole bound `η` at a plain cut if its
 depth suffices there and either `t = 0` or the far window starts beyond `t`. -/
-lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {σ : ℤˣ} {d : ℕ → ℤ → ℤ}
+lemma mem_pointsOver_plainDepth_of_fitsWindows {t η β V l h₀ e : ℕ} {d : ℕ → ℤ → ℤ}
     {x : S.extensionLattice.Ambient} (hU : FitsWindows η σ β V (S.jumpSet i)) (ht : t = 0 ∨ t < β)
     (hx : x ∈ S.pointsOver c i e (improvedOrders (raisedOrdersAtZero (-t)) d) d)
     (hd : ∀ a u, plainDepth t η l h₀ a u ≤ d a u) :
@@ -882,7 +884,7 @@ lemma _root_.New.Lift.FitsWindows.abs_add_of_opposite {η b W : ℕ} {ε : ℤˣ
 /-- Let the jumps of `T` and `S` at a letter `i` lie in `[-η, η]` or in far windows `∓σ [β, β + W]`
 of opposite signs. Then each jump `u` of the Tate dual side of a pairing of `T` and `S` lies near
 `0`, `β` or `-β`: such a jump is `0` or `-(v + w) - 1` for jumps `v` of `T` and `w` of `S`. -/
-lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {σ : ℤˣ} {β : ℕ}
+lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T S) {β : ℕ}
     (hT_window : FitsWindows η (-σ) β W (T.jumpSet i))
     (hS_window : FitsWindows η σ β W (S.jumpSet i)) {u : ℤ}
     (hu : u ∈ P.tateDualSide.jumpSet i) :
@@ -896,7 +898,7 @@ lemma tateDualSide_jump_near {η W : ℕ} {T : PairingSide O} (P : SidePairing T
 
 /-- A side is down, that is, its jumps are at most `η`, at a letter where they lie in the windows
 `[-η, η]` and `σ [β, β + V]` and the far window is negative or ends at or below `η`. -/
-lemma jump_le_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} (hU : FitsWindows η σ β V (S.jumpSet i))
+lemma jump_le_of_fitsWindows {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
     (h_sign : σ = -1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, u ≤ η := by
   intro u hu
   obtain h_low | ⟨h_pos, h_far⟩ | ⟨-, h_far⟩ := hU u hu
@@ -908,7 +910,7 @@ lemma jump_le_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} (hU : FitsWindows η �
 
 /-- A side is up, that is, its jumps are at least `-η`, at a letter where they lie in the windows
 `[-η, η]` and `σ [β, β + V]` and the far window is positive or ends at or below `η` in modulus. -/
-lemma neg_le_jump_of_fitsWindows {η β V : ℕ} {σ : ℤˣ} (hU : FitsWindows η σ β V (S.jumpSet i))
+lemma neg_le_jump_of_fitsWindows {η β V : ℕ} (hU : FitsWindows η σ β V (S.jumpSet i))
     (h_sign : σ = 1 ∨ β + V ≤ η) : ∀ u ∈ S.jumpSet i, -η ≤ u := by
   intro u hu
   obtain h_low | ⟨-, h_far⟩ | ⟨h_neg, h_far⟩ := hU u hu
