@@ -120,11 +120,11 @@ private lemma IsTameAtLevel.adjoinRoot {Q : O[X]} {θ : AdjoinRoot Q →+* Adjoi
   obtain ⟨q, rfl⟩ := mk_surjective z
   simp [iterate_mk_eq_mk_map_pow hθ, ht.pow_eq_one, RingHom.one_def]
 
-/-- Let `Q` be the characteristic polynomial of `Y`, where `Yᴴ * (1 + m • Y) ^ k = (-1) ^ k * Y`
-with `k ≤ 1` and `star m = m`, let `w` invert `1 + m X` modulo `Q`, and let `θ` apply `τ` to the
-coefficients of `O[X]/Q`, where `τ` commutes with `star` and fixes `m`. Then
+/-- Let `Q` be the characteristic polynomial of `Y`, with `Y` hermitian (`k = 0`) or with
+`Yᴴ (1 + m Y) = -Y` (`k = 1`) and `star m = m`, let `w` invert `1 + m X` modulo `Q`, and let `θ`
+apply `τ` to the coefficients of `O[X]/Q`, where `τ` commutes with `star` and fixes `m`. Then
 `q ↦ (q.map star).comp (X * (-w) ^ k)` passes to an involution `ρ` of `O[X]/Q` that commutes with
-`θ`; at a root `B` of `Q` obeying the relation of `Y`, it becomes `star`. -/
+`θ`. -/
 private lemma exists_adjoinRoot_involution_commute {m : O}
     (hτ : ∀ x : O, τ (star x) = star (τ x)) (hm_star : star m = m) (hm : τ m = m)
     {Y : Matrix n n O} {Q : O[X]} (hQ : Y.charpoly = Q) {k : ℕ} (hk : k ≤ 1)
@@ -203,7 +203,6 @@ private lemma exists_mk_one_add_smul_mul_eq_pow {Q : O[X]}
     rw [← mk_C, hρ, Polynomial.map_C, C_comp, starRingEnd_apply, mk_C]
   have hρ_root : ρ (root Q) = root Q * (-mk Q w) ^ k := by
     rw [← mk_X, hρ, Polynomial.map_X, X_comp, map_mul, map_pow, map_neg, mk_X]
-  -- Work in the `θ`-fixed subring `F`, on which `ρ` restricts to `r`.
   let F : Subring (AdjoinRoot Q) := θ.eqLocus 1
   have hρ_mem (x : AdjoinRoot Q) (hx : x ∈ F) : ρ x ∈ F :=
     (RingHom.congr_fun h_comm.eq x).trans (congrArg ρ hx)
