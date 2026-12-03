@@ -150,7 +150,7 @@ invertible hermitian J and a subgroup H of the unitary group U(J) containing all
 x ↦ x − v σ⁻¹ vᴴJx, left invertible X, Y with XᴴJX = YᴴJY satisfy gX = Y for some g in H.
 
 A variant of Witt's extension theorem for nondegenerate hermitian forms. -/
-lemma witt_of_quasiReflection_mem (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
+lemma witt_of_quasiReflection_mem (hz : ∃ z : R, IsUnit (z - star z))
     (hJ : Jᴴ = J) (hJ' : IsUnit J) (hX : HasLeftInv X) (hY : HasLeftInv Y)
     (h_gram : Xᴴ * J * X = Yᴴ * J * Y) (H : Subgroup (U J))
     (hH : ∀ (v : n → R) (σ : Rˣ) (hσ : (σ : R) + star (σ : R) = star v ⬝ᵥ J *ᵥ v),
@@ -195,7 +195,7 @@ be an invertible hermitian matrix. Left invertible `X`, `Y` with `Xᴴ * J * X =
 `g * X = Y` for some `g` in the unitary group `U J` of the `g` with `gᴴ * J * g = J`.
 
 Known result: Witt's extension theorem for hermitian forms. -/
-lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ = J) (hJ' : IsUnit J)
+lemma witt (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J)
     (hX : HasLeftInv X) (hY : HasLeftInv Y) (h_gram : Xᴴ * J * X = Yᴴ * J * Y) :
     ∃ g : U J, (g : Matrix n n R) * X = Y :=
   let ⟨g, _, hg⟩ := witt_of_quasiReflection_mem hz hJ hJ' hX hY h_gram ⊤ (by simp)
@@ -203,9 +203,8 @@ lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ =
 
 /-- Witt's theorem for vectors: nonzero vectors with the same self-pairing are in the same
 unitary orbit. -/
-lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
-    (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R} (hx : x ≠ 0) (hy : y ≠ 0)
-    (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
+lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R}
+    (hx : x ≠ 0) (hy : y ≠ 0) (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
     ∃ g : U J, (g : Matrix n n R) *ᵥ x = y := by
   obtain ⟨g, hg⟩ := witt hz hJ hJ' (.of_ne_zero hx) (.of_ne_zero hy)
     (by rw [gram_replicateCol, gram_replicateCol, h_pair])
