@@ -2,10 +2,10 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Tactic.Monotonicity.Lemmas
 public import New.Derivatives.Divisibility.Count
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Objects.Weights
+public import New.UpperBound.Size.PrimeMeasures
 import New.Derivatives.Sharpness.NearPairs
 
 /-!
