@@ -197,6 +197,30 @@ theorem exists_bump_conv_dsKernel :
 
 end HCParam.HasLargeGap
 
+omit [Nonempty n] in
+/-- For `Y` in the real Lie algebra `unitaryLie (signMatrix ε)` and integrable `F`, `F'` such that
+`t ↦ F (g * expU (t • Y))` has derivative `F' (g * expU (t • Y))` and `t ↦ F' (g * expU (t • Y))`
+is continuous, the integral of `F'` over `USign ε` vanishes. -/
+private lemma integral_eq_zero_of_hasDerivAt_expU {F F' : USign ε → X}
+    (Y : unitaryLie (signMatrix ε)) (hF : Integrable F) (hF' : Integrable F')
+    (h_deriv : ∀ (g : USign ε) (t : ℝ),
+      HasDerivAt (fun s : ℝ ↦ F (g * expU (s • Y))) (F' (g * expU (t • Y))) t)
+    (h_cont : ∀ g : USign ε, Continuous fun t : ℝ ↦ F' (g * expU (t • Y))) :
+    ∫ g : USign ε, F' g = 0 := by
+  -- `∫ t in 0..1, F' (g * expU (t • Y)) = F (g * expU Y) - F g`, and the measure is
+  -- right invariant.
+  have h_ftc (g : USign ε) :
+      ∫ t in Set.Ioc (0 : ℝ) 1, F' (g * expU (t • Y)) = F (g * expU Y) - F g := by
+    simpa [intervalIntegral.integral_of_le] using intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun t _ ↦ h_deriv g t) ((h_cont g).intervalIntegrable 0 1)
+  calc ∫ g : USign ε, F' g = ∫ t in Set.Ioc (0 : ℝ) 1, ∫ g : USign ε, F' g := by
+        simp [Set.univ_inter]
+    _ = ∫ g : USign ε, ∫ t in Set.Ioc (0 : ℝ) 1, F' (g * expU (t • Y)) :=
+      (integral_skew_product (fun t ↦ map_mul_right_eq_self volume (expU (t • Y)))
+        (hF'.comp_snd _)).2.symm
+    _ = ∫ g : USign ε, (F (g * expU Y) - F g) := by simp only [h_ftc]
+    _ = 0 := by simp [integral_sub (hF.comp_mul_right _) hF, integral_mul_right_eq_self F]
+
 section
 include hg hu hd
 
@@ -214,8 +238,7 @@ theorem exists_integration_by_parts :
       ∀ (Y : Matrix n n ℂ) (f : (-l).DsModule) (v : M),
         P f (ι (ρ Y v)) = -P ((-l).dsAction Y f) (ι v) := by
   -- Take `l.formalDegree` times `P f = integratedRep π f`. For `Y` in the real Lie algebra put
-  -- `F g = f g • π g (ι v)` and let `F'` be its derivative along `Y`. Then `∫ F' = 0`, because
-  -- `∫ t in 0..1, F' (g * expU (t • Y)) = F (g * expU Y) - F g` and the measure is right invariant.
+  -- `F g = f g • π g (ι v)` and apply `integral_eq_zero_of_hasDerivAt_expU` to its derivative.
   have h_int (f : (-l).DsModule) (x : X) : Integrable fun g : USign ε ↦ f.val.val g • π g x :=
     integrable_smul_rep hu (HasLargeGap.integrable_mul_norm_pow hg.neg f A A.le_succ) x
   -- `P f = π(f)`, linear in `f` since all these integrands are integrable
@@ -231,24 +254,10 @@ theorem exists_integration_by_parts :
     let F (g : USign ε) : X := f.val.val g • π g (ι v)
     let F' (g : USign ε) : X :=
       f.val.val g • π g (ι (ρ Y v)) + ((-l).dsAction Y f).val.val g • π g (ι v)
-    have hF : Integrable F := h_int f (ι v)
-    have hF' : Integrable F' := (h_int f _).add (h_int _ _)
-    have h_deriv (g : USign ε) (t : ℝ) :
-        HasDerivAt (fun s : ℝ ↦ F (g * expU (s • Y))) (F' (g * expU (t • Y))) t :=
-      (hasDerivAt_rightDeriv_expU f.val g Y t).smul (hd.isCoeffMap 1 g Y v t)
-    have h_cont (g : USign ε) : Continuous fun t : ℝ ↦ F' (g * expU (t • Y)) := by fun_prop
-    have h_ftc (g : USign ε) :
-        ∫ t in Set.Ioc (0 : ℝ) 1, F' (g * expU (t • Y)) = F (g * expU Y) - F g := by
-      simpa [intervalIntegral.integral_of_le] using intervalIntegral.integral_eq_sub_of_hasDerivAt
-        (fun t _ ↦ h_deriv g t) ((h_cont g).intervalIntegrable 0 1)
     rw [← add_eq_zero_iff_eq_neg, ← integral_add (h_int f _) (h_int _ _)]
-    calc ∫ g : USign ε, F' g = ∫ t in Set.Ioc (0 : ℝ) 1, ∫ g : USign ε, F' g := by
-          simp [Set.univ_inter]
-      _ = ∫ g : USign ε, ∫ t in Set.Ioc (0 : ℝ) 1, F' (g * expU (t • Y)) :=
-        (integral_skew_product (fun t ↦ map_mul_right_eq_self volume (expU (t • Y)))
-          (hF'.comp_snd _)).2.symm
-      _ = ∫ g : USign ε, (F (g * expU Y) - F g) := by simp only [h_ftc]
-      _ = 0 := by simp [integral_sub (hF.comp_mul_right _) hF, integral_mul_right_eq_self F]
+    exact integral_eq_zero_of_hasDerivAt_expU Y (h_int f (ι v)) ((h_int f _).add (h_int _ _))
+      (fun g t ↦ (hasDerivAt_rightDeriv_expU f.val g Y t).smul (hd.isCoeffMap 1 g Y v t))
+      (fun g ↦ by fun_prop)
   refine ⟨l.formalDegree • P, ?_, fun Y f v ↦ ?_⟩
   · -- the generator `(-l).dsGenerator` is the conjugate of `l.dsCoeff`
     have h_kernel :
