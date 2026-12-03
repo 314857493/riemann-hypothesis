@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
 
@@ -231,12 +232,44 @@ structure IsIdempotentKernel (e : G → ℂ) where
   /-- With `δ_x` the point mass at `x`, the convolution `e * δ_x * e` is `e x⁻¹ / e 1` times `e`. -/
   convolution_eq (x y : G) : ∫ z : G, e z * e ((z * x)⁻¹ * y) = e x⁻¹ / e 1 * e y
 
+/-- The idempotent-kernel identities for `volume`, in the measure-parametrized form. -/
+lemma IsIdempotentKernel.toTauCeti (he : IsIdempotentKernel e) :
+    TauCeti.IsIdempotentKernel e volume :=
+  ⟨he.continuous, he.integrable, he.apply_inv, he.apply_one_ne_zero, he.convolution_eq⟩
+
 /-- Let `e : G → ℂ` be an idempotent kernel on the group `G` (`IsIdempotentKernel`): it is
 continuous and integrable for `volume`, `e g⁻¹` is the conjugate of `e g`, `e 1 ≠ 0`, and
 `∫ e z * e ((z * x)⁻¹ * y) dz = e x⁻¹ * e y / e 1` for all `x`, `y`. Then for every `y`,
 `∫ e z * e (z⁻¹ * y) dz = e y`, that is `e * e = e`; this is the defining identity at `x = 1`. -/
 lemma IsIdempotentKernel.convolution_self (h : IsIdempotentKernel e) (y : G) :
-    ∫ z : G, e z * e (z⁻¹ * y) = e y := by
-  simpa [h.apply_one_ne_zero] using h.convolution_eq 1 y
+    ∫ z : G, e z * e (z⁻¹ * y) = e y :=
+  h.toTauCeti.integral_mul_inv_mul y
+
+variable [MeasurableMul G] [(volume : Measure G).IsMulLeftInvariant]
+
+/-- An idempotent kernel attains its maximum norm at the identity. -/
+lemma IsIdempotentKernel.norm_le_norm_apply_one (he : IsIdempotentKernel e) (g : G) :
+    ‖e g‖ ≤ ‖e 1‖ := by
+  let f (z : G) : ℝ := ‖e z‖ ^ 2
+  have he' := he.toTauCeti
+  have hi : Integrable f := Integrable.of_integral_ne_zero he'.integral_norm_sq_pos.ne'
+  have hi' := hi.comp_mul_left g⁻¹
+  -- Bound the reproducing integral by the average of the two squared norms.
+  calc ‖e g‖ = ‖∫ z : G, e z * e (z⁻¹ * g)‖ := congrArg norm (he.convolution_self g).symm
+    _ ≤ ∫ z : G, (f z + f (g⁻¹ * z)) / 2 := by
+      refine norm_integral_le_of_norm_le ((hi.add hi').div_const 2) (.of_forall fun z ↦ ?_)
+      rw [norm_mul, ← inv_inv (z⁻¹ * g), he.apply_inv, Complex.norm_conj, mul_inv_rev, inv_inv]
+      apply (le_div_iff₀ (by norm_num)).2
+      simpa only [mul_comm _ (2 : ℝ), ← mul_assoc] using two_mul_le_add_sq ‖e z‖ ‖e (g⁻¹ * z)‖
+    _ = ‖e 1‖ := by
+      rw [integral_div, integral_add hi hi', integral_mul_left_eq_self,
+        he'.apply_one_eq_integral_norm_sq, Complex.norm_real,
+        Real.norm_of_nonneg he'.integral_norm_sq_pos.le]
+      ring
+
+/-- Every idempotent kernel is bounded by its value at the identity and is strongly measurable. -/
+lemma IsIdempotentKernel.isBoundedMeasurable [OpensMeasurableSpace G] (he : IsIdempotentKernel e) :
+    IsBoundedMeasurable e :=
+  ⟨he.continuous.stronglyMeasurable, ‖e 1‖, he.norm_le_norm_apply_one⟩
 
 end New
