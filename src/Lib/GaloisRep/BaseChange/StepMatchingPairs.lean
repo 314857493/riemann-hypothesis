@@ -563,7 +563,8 @@ lemma isHeckeStableAt_biInvariantPairs
     simp [heckeSplit, heckeGL, heckeFun_eq_sum_toFinset, leftTranslation, funext_iff]
   · -- translations at `u` are trivial at the other conjugates, so they fix the indicator
     have h_away : supportedOn n {u} ≤ trivialOn n (otherConjugates E V) := by
-      -- The places below V contain no conjugate pair, so the other places avoid its conjugate closure.
+      -- The places below V contain no conjugate pair, so the other places avoid its
+      -- conjugate closure.
       have h_disj : Disjoint V.conjClosure (otherConjugates E V) := by
         rw [Set.disjoint_left]
         rintro v (hv | hv) ⟨h_below, h_not⟩
