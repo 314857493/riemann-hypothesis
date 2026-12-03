@@ -339,6 +339,41 @@ lemma integral_theta_mul_algFormCoeff_add [DecidableEq n'] [DecidableEq n] (a b 
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
   simp only [algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.add_apply, mul_add]
 
+omit [WeilData E] in
+/-- For a continuous function `α` on `GInf E (1 : n → ℤˣ)` and a scalar `r : ℂ`, there is a
+linear form `t` on `WeylIndex n κ → ℂ` such that, for every algebraic form `φ : AlgForm n κ e`
+and every `h : G E (1 : n → ℤˣ)`, the right convolution `realConv α (r • ofAlgForm l 1 φ) h`
+equals the coefficient `algFormCoeff 1 t φ h`. Here `E` is a CM field, `n` is a finite index
+type with signature `1 : n → ℤˣ`, `(κ, e)` is a weight, and `l` assigns an integer tuple to each
+infinite place of `E`. -/
+private lemma exists_realConv_smul_ofAlgForm_eq_algFormCoeff [DecidableEq n]
+    (l : NumberField.InfinitePlace E → n → ℤ) {α : GInf E (1 : n → ℤˣ) → ℂ}
+    (hα : Continuous α) (r : ℂ) :
+    ∃ t : (WeylIndex n κ → ℂ) →ₗ[ℂ] ℂ,
+      ∀ (φ : AlgForm n κ e) (h : G E (1 : n → ℤˣ)),
+        realConv α (r • ofAlgForm l 1 φ) h = algFormCoeff 1 t φ h := by
+  -- The linear form asked for is the integral of `T`, where `T u` is the multiple by `α u * r` of
+  -- the highest coefficient moved by `u⁻¹`.
+  let T (u : GInf E (1 : n → ℤˣ)) : (WeylIndex n κ → ℂ) →L[ℂ] ℂ :=
+    .mk ((α u * r) • gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e (s := 1) u⁻¹)
+      (LinearMap.continuous_of_finiteDimensional _)
+  have T_int (v : WeylIndex n κ → ℂ) : Integrable fun u : GInf E (1 : n → ℤˣ) ↦ T u v := by
+    refine DiscreteSeries.integrable_of_compactSpace (f := fun u ↦ T u v) ?_
+    change Continuous fun u : GInf E (1 : n → ℤˣ) ↦
+      (α u * r) * gramForm (highestVector κ l) (conjWeylRep κ e (s := 1) u⁻¹ v)
+    exact (hα.mul continuous_const).mul
+      ((LinearMap.continuous_of_finiteDimensional (gramForm (highestVector κ l))).comp
+        ((continuous_conjWeylRep (s := 1) (κ := κ) (e := e) v).comp continuous_inv))
+  refine ⟨(strongIntegral volume T).toLinearMap, fun φ h ↦ ?_⟩
+  rw [realConv, algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    LinearMap.domRestrict_apply, LinearMap.proj_apply, ContinuousLinearMap.coe_coe,
+    strongIntegral_apply volume T T_int]
+  refine integral_congr_ae (.of_forall fun u ↦ ?_)
+  simp only [T, algFormCoeff, ContinuousLinearMap.coe_mk', LinearMap.smul_apply,
+    LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.domRestrict_apply, LinearMap.proj_apply,
+    Pi.smul_apply, smul_eq_mul, Prod.fst_mul, Prod.snd_mul, mul_one, mul_inv_rev,
+    MonoidHom.map_mul, mul_apply_eq_comp, mul_assoc]
+
 /-- For a translate `gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e x` of the highest-vector
 linear form by `x ∈ GInf E 1` and any Fock polynomial `P`, there is a linear form `t'` such that
 for every index `o`, finite datum `Φ`, algebraic form `φ` and `h ∈ G E 1`, the theta integral
@@ -371,18 +406,16 @@ private lemma isThetaLift_thetaKernel_translate [Nonempty n] [Nonempty n'] [Deci
     ((hl.paramsCorrespond_iff hκ).2 hl').isEdge_jointHarmonic
   obtain ⟨β, hβ⟩ := exists_lift_ofAlgForm_eq_smul hl hl' hκ hc
   -- The translate of `P` by the compact group element `x` is a Fock polynomial, so its lift is a
-  -- convolution with some `α`. The linear form asked for is the integral of `T`, where `T u` is
-  -- the multiple by `α u * (β / stdLevelIndex K)` of the highest coefficient moved by `u⁻¹`.
+  -- convolution with some `α`.
   obtain ⟨α, hα⟩ := h_edge.exists_lift_eq_realConv
     (realPairWeil ea eb (x, 1) (Fock.polyVector _ P))
     ⟨_, by
       rw [realPairWeil_polyVector (hx := fun _ ↦ mem_blockDiagAlg_one)
         (hy := fun _ ↦ mem_blockDiagAlg_one), ← LinearMap.map_smul]⟩
-  let T (u : GInf E (1 : n' → ℤˣ)) : (WeylIndex n' κ → ℂ) →L[ℂ] ℂ :=
-    .mk ((α u * (β / stdLevelIndex K)) •
-      gramForm (highestVector κ l') ∘ₗ conjWeylRep κ ea (s := 1) u⁻¹)
-      (LinearMap.continuous_of_finiteDimensional _)
-  refine ⟨(strongIntegral volume T).toLinearMap, fun o Φ φ h ↦ ?_⟩
+  -- Absorb `realConv α` and the scalar `β / stdLevelIndex K` into one linear form `t'`.
+  obtain ⟨t', ht'⟩ :=
+    exists_realConv_smul_ofAlgForm_eq_algFormCoeff l' α.continuous (β / stdLevelIndex K)
+  refine ⟨t', fun o Φ φ h ↦ ?_⟩
   have h_realPart : HasRealPart (pairThetaKer (stdSpace E n) (stdSpace E n') (a o n) (a o n'))
       (realPairWeil ea eb) := pairWeil_integrated _ _ (a o n) (a o n')
   -- The lift with the real datum `P` translated by `x` is the convolution `realConv α` of the
@@ -395,14 +428,6 @@ private lemma isThetaLift_thetaKernel_translate [Nonempty n] [Nonempty n'] [Deci
   -- On the left, move `x` onto the form; on the right, use `hβ`.
   rw [← h_realPart, Prod.mk_one_one, lift_omega_left _ (isAutomorphic_algFormCoeff φ),
     hβ (ha o) (hb o) K] at h_mean
-  have T_int (v : WeylIndex n' κ → ℂ) : Integrable fun u : GInf E (1 : n' → ℤˣ) ↦ T u v := by
-    refine DiscreteSeries.integrable_of_compactSpace (f := fun u ↦ T u v) ?_
-    change Continuous fun u : GInf E (1 : n' → ℤˣ) ↦
-      (α u * (β / stdLevelIndex K)) *
-        gramForm (highestVector κ l') (conjWeylRep κ ea (s := 1) u⁻¹ v)
-    exact (α.continuous.mul continuous_const).mul
-      ((LinearMap.continuous_of_finiteDimensional (gramForm (highestVector κ l'))).comp
-        ((continuous_conjWeylRep (s := 1) (κ := κ) (e := ea) v).comp continuous_inv))
   have h_fn : (fun g : G E 1 ↦ ofAlgForm l 1 φ (g * (x, 1)⁻¹)) =
       algFormCoeff 1 (gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e x) φ := by
     ext g
@@ -411,15 +436,7 @@ private lemma isThetaLift_thetaKernel_translate [Nonempty n] [Nonempty n'] [Deci
       Prod.fst_inv, Prod.snd_inv, inv_one, mul_one, mul_inv_rev, inv_inv, MonoidHom.map_mul,
       mul_apply_eq_comp]
   rw [h_fn] at h_mean
-  refine (congrFun h_mean h).trans ?_
-  rw [realConv, algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.domRestrict_apply, LinearMap.proj_apply, ContinuousLinearMap.coe_coe,
-    strongIntegral_apply volume T T_int]
-  refine integral_congr_ae (.of_forall fun u ↦ ?_)
-  simp only [T, algFormCoeff, ContinuousLinearMap.coe_mk', LinearMap.smul_apply,
-    LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.domRestrict_apply, LinearMap.proj_apply,
-    Pi.smul_apply, smul_eq_mul, Prod.fst_mul, Prod.snd_mul, mul_one, mul_inv_rev,
-    MonoidHom.map_mul, mul_apply_eq_comp, mul_assoc]
+  exact (congrFun h_mean h).trans (ht' _ h)
 
 /-- Let `(κ, e)` go up from rank `n > 0` to rank `n' > 0` along `eb`, let `a o n` and `a o n'` be
 characters at the ranks `n` and `n'` of weights `ea` and `eb` (with residue-field characters `ψ o`,
