@@ -1,7 +1,8 @@
 module
 
 import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
-public import Mathlib.GroupTheory.DoubleCoset
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import Mathlib.RepresentationTheory.Coinduced
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.CategoryTheory.Shift.Basic
@@ -93,6 +94,7 @@ abbrev DoubleCosets : Type _ := DoubleCoset.Quotient (Γ : Set G) K
 
 variable {π Γ K H} {Δ : Type*} [Group Δ]
 
+/-- A vector `v` lies in the level space of `(K, χ)` iff `π k v = χ k • v` for all `k ∈ K`. -/
 @[simp]
 lemma mem_levelSpace {χ : K →* A} {v : W} : v ∈ levelSpace π K χ ↔ ∀ k : K, π k v = χ k • v :=
   .rfl
@@ -105,6 +107,8 @@ lemma map_mem_levelSpace_of_commute {χ : K →* A} {v : W} {a : W →ₗ[A] W}
   intro k
   rw [show π k (a v) = a (π k v) from LinearMap.congr_fun (h_comm k).eq v, hv k, map_smul]
 
+/-- `γ` lies in the subgroup `classAut Γ K g` (that is, Γ ∩ gKg⁻¹) iff `γ ∈ Γ` and
+`g⁻¹ * γ * g ∈ K`. -/
 @[simp]
 lemma mem_classAut {g γ : G} : γ ∈ classAut Γ K g ↔ γ ∈ Γ ∧ g⁻¹ * γ * g ∈ K := by simp [classAut]
 
@@ -164,13 +168,6 @@ lemma isLocallyConstant_of_eventually_mul {X : Type*} {f : G → X}
   (iff_eventually_eq f).2 fun x ↦ by
     rw [← map_mul_left_nhds_one x, Filter.eventually_map]
     filter_upwards [h_fix] with k hk using hk x
-
-/-- For an open subgroup `H` of a topological group `G`, a compact subset `C` of `G` meets only
-finitely many cosets `g H`. -/
-lemma finite_quotient_image_of_isCompact (hH : IsOpen (H : Set G)) {C : Set G} (hC : IsCompact C) :
-    ((↑) '' C : Set (G ⧸ H)).Finite := by
-  have : DiscreteTopology (G ⧸ H) := QuotientGroup.discreteTopology hH
-  exact (hC.image continuous_quotient_mk').finite_of_discrete
 
 /-- For a compact subgroup `K` and an open subgroup `H` of a topological group, the index
 `[K : H ∩ K]` is finite, so it is nonzero as a natural number. -/
@@ -254,6 +251,12 @@ lemma map_heckeFun (L : W →ₗ[A] W') (h : HasFiniteCosets K f)
 lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
   fun v hv k ↦ by simpa using hv ⟨k, hK k.property⟩
 
+/-- Membership in `J t J` is unchanged by right multiplication with an element of `J`. -/
+lemma mul_mem_doubleCoset_iff_of_mem {J : Subgroup G} {t g k : G} (hk : k ∈ J) :
+    g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J := by
+  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem_doubleCoset_of_mem_right h hk⟩
+  simpa only [mul_inv_cancel_right] using mul_mem_doubleCoset_of_mem_right h (inv_mem hk)
+
 /-- For a compact open subgroup K of a topological group G and g in G, the indicator function of KgK
 is K-invariant on both sides and supported on finitely many left cosets of K. -/
 lemma isHeckeFunction_doubleCoset [TopologicalSpace G] [IsTopologicalGroup G]
@@ -263,13 +266,13 @@ lemma isHeckeFunction_doubleCoset [TopologicalSpace G] [IsTopologicalGroup G]
   have hK_compact : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 inferInstance
   have h_compact : IsCompact (doubleCoset g K K) :=
     (hK_compact.mul isCompact_singleton).mul hK_compact
-  refine ⟨(finite_quotient_image_of_isCompact hK h_compact).subset fun q hq ↦ ?_,
+  refine ⟨(h_compact.finite_image_mk ⟨K, hK⟩).subset fun q hq ↦ ?_,
     fun x k hk ↦ ⟨?_, ?_⟩⟩
   · exact ⟨q.out, support_indicator_subset hq, q.out_eq⟩
   · -- `x * k` and `x` lie in the double coset together: absorb `k` in the right factor
-    simp [← inv_mul_eq_iff_eq_mul, mul_mem_cancel_right hk, indicator, mem_doubleCoset, ← mul_assoc]
+    simp [indicator, mul_mem_doubleCoset_iff_of_mem hk]
   · -- likewise with the left factor
-    simp [← mul_inv_eq_iff_eq_mul, mul_assoc, mul_mem_cancel_left hk, indicator, mem_doubleCoset]
+    simp [indicator, DoubleCoset.mul_mem_doubleCoset_iff hk]
 
 /-- Any representatives serve. Let `f (g * k) = f g` for `k ∈ K`, and let `v` be fixed by `K`.
 Suppose the cosets `r i • K`, `i ∈ s`, are distinct and cover the support of `f`. Then (a) `f` lives
@@ -291,6 +294,28 @@ lemma heckeFun_eq_sum (hf : ∀ (g : G) (k : K), f (g * k) = f g)
       s.image fun i ↦ (r i : G ⧸ K) :=
     fun q hq ↦ support_subset q (left_ne_zero_of_smul hq)
   simp [heckeFun, finsum_eq_sum_of_support_subset _ h_support, sum_image hr, term]
+
+/-- On a vector fixed by `J`, the operator of `J t J` is the sum over any family `r` in `J t J` that
+meets each coset `j t J` exactly once. -/
+lemma heckeCoset_eq_sum {R ι : Type*} [CommSemiring R] [Module R W]
+    {J : Subgroup G} {t : G} {ρ : Representation R G W} {y : W} (hy : y ∈ levelSpace ρ J)
+    {s : Finset ι} {r : ι → G}
+    (h_mem : ∀ a ∈ s, r a ∈ doubleCoset t J J)
+    (h_inj : ∀ a ∈ s, ∀ b ∈ s, (r a)⁻¹ * r b ∈ J → a = b)
+    (h_cover : ∀ j ∈ J, ∃ a ∈ s, (r a)⁻¹ * (j * t) ∈ J) :
+    heckeCoset ρ J t y = ∑ a ∈ s, ρ (r a) y := by
+  -- The indicator of `J t J` is right `J`-invariant, and the cosets `r a J` cover its support.
+  have h_right (g : G) (k : J) : (doubleCoset t J J).indicator (1 : G → R) (g * k) =
+      (doubleCoset t J J).indicator 1 g := by
+    classical simp [Set.indicator_apply, mul_mem_doubleCoset_iff_of_mem k.property]
+  have h_all (g : G) (hg : (doubleCoset t J J).indicator (1 : G → R) g ≠ 0) :
+      ∃ a ∈ s, (r a : G ⧸ J) = g := by
+    obtain ⟨j, hj, l, hl, rfl⟩ := mem_doubleCoset.1 (Set.mem_of_indicator_ne_zero hg)
+    obtain ⟨a, ha, h_coset⟩ := h_cover j hj
+    exact ⟨a, ha, QuotientGroup.eq.2 (by simpa only [mul_assoc] using mul_mem h_coset hl)⟩
+  rw [heckeCoset, (heckeFun_eq_sum h_right hy
+    (fun a ha b hb h_eq ↦ h_inj a ha b hb (QuotientGroup.eq.1 h_eq)) h_all).2]
+  exact sum_congr rfl fun a ha ↦ by simp [Set.indicator_of_mem (h_mem a ha)]
 
 /-- Let f(gk) = f(g) for k ∈ K, let v be fixed by K, and let θ : G' → G induce an injection
 G'/J → G/K covering the support of f. Suppose f(θ x) = 0 for the chosen representative x of every

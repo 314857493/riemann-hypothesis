@@ -4,7 +4,6 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap -- shake: keep (its `CS
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 import Mathlib.Analysis.CStarAlgebra.GelfandDuality
 import Mathlib.Dynamics.Ergodic.Action.Regular
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
@@ -59,28 +58,31 @@ open MeasureTheory Complex BoundedContinuousFunction
 
 namespace New.DiscreteSeries
 
-/-- An element `X` of a normed algebra that anticommutes with an element `U` within `1 / 2` of
-`1` is zero. -/
-lemma eq_zero_of_anticommute {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] {U X : A}
+/-- An element `X` of a normed ring over `ℝ` that anticommutes with an element `U` within `1 / 2`
+of `1` is zero. -/
+lemma eq_zero_of_anticommute {A : Type*} [NormedRing A] [NormedSpace ℝ A] {U X : A}
     (hU : ‖1 - U‖ ≤ 1 / 2) (h_anti : U * X = -(X * U)) : X = 0 := by
-  have h_two : (2 : ℂ) • X = (1 - U) * X + X * (1 - U) := by
+  have h_two : (2 : ℝ) • X = (1 - U) * X + X * (1 - U) := by
     simp [mul_sub, h_anti, two_smul, sub_mul]
-  have h_le : ‖(2 : ℂ) • X‖ ≤ 1 / 2 * ‖X‖ + ‖X‖ * (1 / 2) := by
+  have h_le : ‖(2 : ℝ) • X‖ ≤ 1 / 2 * ‖X‖ + ‖X‖ * (1 / 2) := by
     grw [h_two, norm_add_le, norm_mul_le, norm_mul_le, hU]
-  rw [norm_smul, norm_ofNat] at h_le
+  rw [norm_smul, Real.norm_ofNat] at h_le
   exact norm_le_zero_iff.mp (by linarith)
+
+section KernelOperators
+
+variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
 
 /-- The product of an integrable function `k` with a translate of a bounded continuous function
 `φ` is integrable. -/
-lemma integrable_mul_translate {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G] {k : G → ℂ} (hk : Integrable k)
-    (φ : G →ᵇ ℂ) (y : G) : Integrable fun g : G ↦ k g * φ (y * g) :=
+lemma integrable_mul_translate [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G]
+    {k : G → ℂ} (hk : Integrable k) (φ : G →ᵇ ℂ) (y : G) :
+    Integrable fun g : G ↦ k g * φ (y * g) :=
   hk.mul_bdd (c := ‖φ‖) (by fun_prop) (by simp [norm_coe_le_norm])
 
 /-- The integral of an integrable function `k` against a translate of a bounded continuous
 function `φ` is at most the `L¹` norm of `k` times the supremum norm of `φ`. -/
-lemma norm_integral_mul_translate_le {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
-    {k : G → ℂ} (hk : Integrable k) (φ : G →ᵇ ℂ) (y : G) :
+lemma norm_integral_mul_translate_le {k : G → ℂ} (hk : Integrable k) (φ : G →ᵇ ℂ) (y : G) :
     ‖∫ g : G, k g * φ (y * g)‖ ≤ ‖hk.toL1‖ * ‖φ‖ := by
   rw [L1.norm_of_fun_eq_integral_norm, ← integral_mul_const]
   refine norm_integral_le_of_norm_le (hk.norm.mul_const ‖φ‖) (.of_forall fun g ↦ ?_)
@@ -88,9 +90,9 @@ lemma norm_integral_mul_translate_le {G : Type*} [Group G] [TopologicalSpace G] 
 
 /-- The integrals of an integrable function `e` against the translates of `φ` by `y` and by `y * b`
 differ by at most the `L¹` distance of `e` and its translate by `b`, times the norm of `φ`. -/
-lemma norm_integral_mul_translate_sub_le {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G]
-    [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ} (he : Integrable e) (φ : G →ᵇ ℂ) (y b : G) :
+lemma norm_integral_mul_translate_sub_le [IsTopologicalGroup G] [SecondCountableTopology G]
+    [BorelSpace G] [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ} (he : Integrable e)
+    (φ : G →ᵇ ℂ) (y b : G) :
     ‖(∫ g : G, e g * φ (y * g)) - ∫ g : G, e g * φ (y * b * g)‖ ≤
       ‖(he.sub (he.comp_mul_left b⁻¹)).toL1‖ * ‖φ‖ := by
   have h_subst : ∫ g : G, e g * φ (y * b * g) = ∫ g : G, e (b⁻¹ * g) * φ (y * g) := by
@@ -102,9 +104,9 @@ lemma norm_integral_mul_translate_sub_le {G : Type*} [Group G] [TopologicalSpace
 /-- If `H (y * g)` differs from `H y` by at most `ℓ g`, then the integral of `e` against
 `φ (y * g)` times the variation of the phase `circleMap 0 1 (H * θ)`, that is `exp (i H θ)`, is at
 most `|θ|` times the integral of `‖e‖ * ℓ` times the norm of `φ`. -/
-lemma norm_integral_mul_phase_sub_le {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
-    {e : G → ℂ} {H ℓ : G → ℝ} (hℓ : Integrable fun g : G ↦ ‖e g‖ * ℓ g)
-    (hH_lip : ∀ y g : G, |H (y * g) - H y| ≤ ℓ g) (θ : ℝ) (φ : G →ᵇ ℂ) (y : G) :
+lemma norm_integral_mul_phase_sub_le {e : G → ℂ} {H ℓ : G → ℝ}
+    (hℓ : Integrable fun g : G ↦ ‖e g‖ * ℓ g) (hH_lip : ∀ y g : G, |H (y * g) - H y| ≤ ℓ g)
+    (θ : ℝ) (φ : G →ᵇ ℂ) (y : G) :
     ‖∫ g : G, e g * ((circleMap 0 1 (H (y * g) * θ) - circleMap 0 1 (H y * θ)) * φ (y * g))‖ ≤
       |θ| * (∫ g : G, ‖e g‖ * ℓ g) * ‖φ‖ := by
   rw [← integral_const_mul, ← integral_mul_const]
@@ -117,8 +119,8 @@ lemma norm_integral_mul_phase_sub_le {G : Type*} [Group G] [TopologicalSpace G] 
 
 /-- Integrating the right translates of `φ` against an integrable function `e` is a bounded
 operator on the bounded continuous functions. -/
-lemma exists_kernel_operator {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G] {e : G → ℂ} (he : Integrable e) :
+lemma exists_kernel_operator [IsTopologicalGroup G] [SecondCountableTopology G] [BorelSpace G]
+    {e : G → ℂ} (he : Integrable e) :
     ∃ T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ, ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g) := by
   have h_cont (φ : G →ᵇ ℂ) : Continuous fun y : G ↦ ∫ g : G, e g * φ (y * g) :=
     continuous_of_dominated (by fun_prop) (by simp [norm_coe_le_norm, mul_le_mul_of_nonneg_left])
@@ -133,10 +135,9 @@ lemma exists_kernel_operator {G : Type*} [Group G] [TopologicalSpace G] [IsTopol
 
 /-- Integration against a minimal idempotent kernel `e` (continuous, integrable, self-adjoint, with
 `e * δ_x * e` a multiple of `e`) is an idempotent operator. -/
-lemma kernel_operator_idempotent {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [SecondCountableTopology G] [LocallyCompactSpace G] [MeasureSpace G] [BorelSpace G]
-    [(volume (α := G)).IsHaarMeasure] {e : G → ℂ} (h_ker : IsIdempotentKernel e)
-    {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma kernel_operator_idempotent [IsTopologicalGroup G] [SecondCountableTopology G]
+    [LocallyCompactSpace G] [BorelSpace G] [(volume (α := G)).IsHaarMeasure] {e : G → ℂ}
+    (h_ker : IsIdempotentKernel e) {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g)) (φ : G →ᵇ ℂ) :
     T (T φ) = T φ := by
   ext y
@@ -151,8 +152,8 @@ lemma kernel_operator_idempotent {G : Type*} [Group G] [TopologicalSpace G] [IsT
 
 /-- Left translation by `a`, where `(a, z) ∈ D`, preserves the space `V` of the functions fixed by
 the kernel operator `T` and left invariant under the elements `r` with `(r, 1) ∈ D`. -/
-lemma exists_left_translation_operator {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [MeasureSpace G] {e : G → ℂ} {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma exists_left_translation_operator [IsTopologicalGroup G] {e : G → ℂ}
+    {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g))
     {D : Subgroup (G × ℂˣ)} {V : Submodule ℂ (G →ᵇ ℂ)}
     (hV : ∀ φ : G →ᵇ ℂ, φ ∈ V ↔ T φ = φ ∧ ∀ r : G, (r, 1) ∈ D → ∀ g : G, φ (r * g) = φ g)
@@ -169,10 +170,9 @@ lemma exists_left_translation_operator {G : Type*} [Group G] [TopologicalSpace G
 `T` and invariant under the radical, the `r` with `(r, 1) ∈ D`. If `(a, z) ∈ D` and for every `y`
 some `b y` with `(y * b y * y⁻¹, z) ∈ D` translates `e` by less than `1 / 2` in `L¹`, then the
 translation `U` of `V` by `a` is within `1 / 2` of the identity. -/
-lemma norm_one_sub_left_translation_le {G : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [SecondCountableTopology G] [MeasureSpace G] [BorelSpace G]
-    [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ}
-    (he : Integrable e) {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma norm_one_sub_left_translation_le [IsTopologicalGroup G] [SecondCountableTopology G]
+    [BorelSpace G] [(volume (α := G)).IsMulLeftInvariant] {e : G → ℂ} (he : Integrable e)
+    {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g))
     {D : Subgroup (G × ℂˣ)} {V : Submodule ℂ (G →ᵇ ℂ)}
     (hV : ∀ φ : G →ᵇ ℂ, φ ∈ V ↔ T φ = φ ∧ ∀ r : G, (r, 1) ∈ D → ∀ g : G, φ (r * g) = φ g)
@@ -190,8 +190,7 @@ lemma norm_one_sub_left_translation_le {G : Type*} [Group G] [TopologicalSpace G
 
 /-- Let `T φ y = ∫ g, e g * φ (y * g)` and `χ = exp (i H θ)`, where `|H (y * g) - H y| ≤ ℓ g` and
 `|θ| * ∫ g, ‖e g‖ * ℓ g < 1`. If `T` fixes `φ` and kills `χ * φ`, then `φ = 0`. -/
-lemma eq_zero_of_map_phase_mul_eq_zero {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G]
-    {e : G → ℂ} {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
+lemma eq_zero_of_map_phase_mul_eq_zero {e : G → ℂ} {T : (G →ᵇ ℂ) →L[ℂ] G →ᵇ ℂ}
     (hT : ∀ (φ : G →ᵇ ℂ) (y : G), T φ y = ∫ g : G, e g * φ (y * g)) {H ℓ : G → ℝ}
     (hℓ : Integrable fun g : G ↦ ‖e g‖ * ℓ g) (hH_lip : ∀ y g : G, |H (y * g) - H y| ≤ ℓ g) {θ : ℝ}
     (hθ : |θ| * ∫ g : G, ‖e g‖ * ℓ g < 1) {χ φ : G →ᵇ ℂ}
@@ -205,6 +204,8 @@ lemma eq_zero_of_map_phase_mul_eq_zero {G : Type*} [Group G] [TopologicalSpace G
         simpa [hχ] using norm_integral_mul_phase_sub_le hℓ hH_lip θ φ y
   by_contra hφ
   exact (mul_lt_of_lt_one_left (norm_pos_iff.2 hφ) hθ).not_ge h_norm
+
+end KernelOperators
 
 /-- Let `G` be a second countable topological group with a left-invariant Borel measure. Let `e` be
 integrable and `T` the operator on bounded continuous functions with `T φ y = ∫ e g * φ (y * g)`,
@@ -299,14 +300,15 @@ theorem integral_idempotentKernel_mul_eq_zero {G : Type*} [Group G] [Topological
     simp [V, DFunLike.ext_iff]
   have hTV (φ : G →ᵇ ℂ) (hφ : ∀ r : G, (r, 1) ∈ D → ∀ g : G, φ (r * g) = φ g) : T φ ∈ V :=
     (hV _).2 ⟨kernel_operator_idempotent h_ker hT φ, fun r hr g ↦ by simp [hT, hφ r hr, mul_assoc]⟩
-  have h_move : ContinuousAt (fun g : G ↦ DomMulAct.mk g⁻¹ • he.toL1) 1 := by fun_prop
+  have h_move : ∀ᶠ u : G in nhds 1, (∫ g : G, ‖e (u⁻¹ * g) - e g‖) < 1 / 2 :=
+    he.tendsto_integral_norm_mul_left_sub.eventually_lt_const one_half_pos
   -- Choose a factor `z` with `log ‖z‖ ≠ 0`, and for each `y` an element `b y` with
   -- `(y * b y * y⁻¹, z) ∈ D` that moves `e` by less than `1 / 2` in `L¹`.
-  obtain ⟨z, hz_log, h_conj⟩ := hD_near _ (h_move (Metric.ball_mem_nhds _ one_half_pos))
+  obtain ⟨z, hz_log, h_conj⟩ := hD_near _ h_move
   choose b hb_move hb using h_conj
   have hb_dist (y : G) : ‖(he.sub (he.comp_mul_left (b y)⁻¹)).toL1‖ < 1 / 2 := by
-    -- The action on `L¹` is translation by definition, hence `using!`.
-    simpa [dist_eq_norm'] using! hb_move y
+    simpa only [L1.norm_of_fun_eq_integral_norm, Pi.sub_apply, norm_sub_rev, Set.mem_ofPred_eq]
+      using hb_move y
   have h_V_zero : ∀ ψ : V, ψ = 0 :=
     eq_zero_of_mem_fixed_invariant he hℓ hH hH_lip hD_shift hT hV hTV (hb 1) hz_log hb hb_dist
   have h_Tf : T f = 0 := congrArg Subtype.val (h_V_zero ⟨T f, hTV f hf⟩)
@@ -338,6 +340,43 @@ lemma New.DiscreteSeries.exists_isStarProjection_mul_eq_zero_iff {n m : Type} [F
   simp_rw [Matrix.ext_col_iff]
   -- The columns of `p * v` are the images under `p` of the columns of `v`.
   exact forall_congr' fun j ↦ h_vec (v.col j)
+
+/-- Given a hermitian involution `J`, an orthogonal projection `p` whose range is `J`-isotropic
+(`p * (J * p) = 0`), and `c > 0`, the matrix `y = 1 + c • (p - (1 + c)⁻¹ • (J * p * J))` preserves
+`J` and lies within operator-norm distance `c` of `1`. -/
+private lemma New.DiscreteSeries.isUnitary_and_dist_one_le_of_isotropic_projection {n : Type}
+    [Fintype n] [DecidableEq n] {J p : Matrix n n ℂ} [hJ : IsHermitianInvolution J]
+    (hp : IsStarProjection p) (hp_herm : pᴴ = p) (hJ_herm : Jᴴ = J)
+    (hJ_cancel : ∀ v : Matrix n n ℂ, J * (J * v) = v)
+    (h_isotropic : p * (J * p) = 0) {c : ℝ} (hc : 0 < c) :
+    let y : Matrix n n ℂ := 1 + c • (p - (1 + c)⁻¹ • (J * p * J))
+    yᴴ * J * y = J ∧ dist y 1 ≤ c := by
+  intro y
+  let q : Matrix n n ℂ := J * p * J
+  have h_isotropic_mul (z : Matrix n n ℂ) : p * (J * (p * z)) = 0 := by
+    rw [← Matrix.mul_assoc, ← Matrix.mul_assoc, Matrix.mul_assoc p J p, h_isotropic, zero_mul]
+  -- `y` preserves `J`: expand, using `p * p = p`, `J * J = 1` and `p * J * p = 0`.
+  have h_expand : yᴴ * J * y =
+      J + (c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹)) • (p * J + J * p) := by
+    simp [y, hJ_herm, hp_herm, mul_assoc, mul_add, add_mul, mul_sub, sub_mul, hJ_cancel,
+      h_isotropic, h_isotropic_mul, hJ.mul_self, hp.isIdempotentElem.eq,
+      hp.isIdempotentElem.mul_self_mul, star]
+    module
+  have hy : yᴴ * J * y = J := by
+    simp [h_expand, show c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹) = 0 by field]
+  refine ⟨hy, ?_⟩
+  -- `p` and `q` are orthogonal projections with `p * q = 0`, so `‖p - s • q‖ ≤ 1` for `|s| ≤ 1`.
+  have hq : IsStarProjection q := by
+    simp [q, isStarProjection_iff', star, hJ_herm, mul_assoc, hJ_cancel, hp_herm,
+      hp.isIdempotentElem.mul_self_mul]
+  have h_norm : ‖p - (1 + c)⁻¹ • q‖ ≤ 1 := by
+    have h_ortho : IsStarOrtho p ((1 + c)⁻¹ • q) := by
+      refine (hp.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero ?_).mpr ?_
+      · exact (IsSelfAdjoint.all (1 + c)⁻¹).smul hq.isSelfAdjoint
+      · simp [q, mul_assoc, h_isotropic_mul]
+    grw [h_ortho.norm_sub, norm_smul, hq.norm_le, hp.norm_le]
+    simp [abs_of_pos, inv_le_one₀, add_pos, hc, hc.le]
+  simpa [y, q, norm_smul, hc, abs_of_pos] using h_norm
 
 /-- Dilations near `1`. Let `J` be a hermitian involution, let the columns of `A` be isotropic for
 `J`, and let `c > 0` and `x ∈ U J`, the group of `g` with `gᴴ * J * g = J`. Then some `y ∈ U J` is
@@ -378,32 +417,12 @@ theorem New.DiscreteSeries.exists_conj_mem_dilationGroup {n m : Type} [Fintype n
     have hpw_adjoint : (p * (Xᴴ * J * w))ᴴ * z = 0 := by simp [hX_adjoint, J.mul_assoc, h_kill w hw]
     simpa [hJ_herm, hp_herm, Matrix.mul_assoc] using hpw_adjoint
   -- As `A` is isotropic, so is the range of `p`.
-  have h_isotropic_mul (z : Matrix n n ℂ) : p * (J * (p * z)) = 0 := by
-    simpa [h_ker, B, Matrix.mul_assoc, hJ_cancel] using h_kill_adjoint A hA z
-  have h_isotropic : p * (J * p) = 0 := by simpa using h_isotropic_mul 1
-  -- `y` preserves `J`: expand, using `p * p = p`, `J * J = 1` and `p * J * p = 0`.
+  have h_isotropic : p * (J * p) = 0 := by
+    simpa [h_ker, B, Matrix.mul_assoc, hJ_cancel] using h_kill_adjoint A hA 1
   let y : Matrix n n ℂ := 1 + c • (p - (1 + c)⁻¹ • q)
-  have h_expand : yᴴ * J * y =
-      J + (c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹)) • (p * J + J * p) := by
-    simp [y, q, hJ_herm, hp_herm, mul_assoc, mul_add, add_mul, mul_sub, sub_mul, hJ_cancel,
-      h_isotropic, h_isotropic_mul, hJ.mul_self, hp.isIdempotentElem.eq,
-      hp.isIdempotentElem.mul_self_mul, star]
-    module
-  have hy : yᴴ * J * y = J := by
-    simp [h_expand, show c - c * (1 + c)⁻¹ - c * (c * (1 + c)⁻¹) = 0 by field]
-  refine ⟨of hJ.isUnit y hy, ?_, ?_, fun v w hv hw ↦ ?_⟩
-  · -- `p` and `q` are orthogonal projections with `p * q = 0`, so `‖p - s • q‖ ≤ 1` for `|s| ≤ 1`.
-    have hq : IsStarProjection q := by
-      simp [q, isStarProjection_iff', star, hJ_herm, mul_assoc, hJ_cancel, hp_herm,
-        hp.isIdempotentElem.mul_self_mul]
-    have h_norm : ‖p - (1 + c)⁻¹ • q‖ ≤ 1 := by
-      have h_ortho : IsStarOrtho p ((1 + c)⁻¹ • q) := by
-        refine (hp.isSelfAdjoint.isStarOrtho_iff_mul_eq_zero ?_).mpr ?_
-        · exact (IsSelfAdjoint.all (1 + c)⁻¹).smul hq.isSelfAdjoint
-        · simp [q, mul_assoc, h_isotropic_mul]
-      grw [h_ortho.norm_sub, norm_smul, hq.norm_le, hp.norm_le]
-      simp [abs_of_pos, inv_le_one₀, add_pos, hc, hc.le]
-    simpa [y, norm_smul, hc, abs_of_pos] using h_norm
+  obtain ⟨hy, h_dist⟩ := isUnitary_and_dist_one_le_of_isotropic_projection hp hp_herm hJ_herm
+    hJ_cancel h_isotropic hc
+  refine ⟨of hJ.isUnit y hy, h_dist, ?_, fun v w hv hw ↦ ?_⟩
   · -- On `x⁻¹ * A` the projection `p` is the identity and `q` vanishes.
     simp [y, q, X, Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul, Matrix.mul_add, h_fix,
       h_kill A hA, add_smul]
