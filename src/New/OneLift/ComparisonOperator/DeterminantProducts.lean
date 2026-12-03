@@ -1,7 +1,8 @@
 module
 
 import Mathlib.Algebra.AffineMonoid.UniqueSums
-public import New.OneLift.ComparisonOperator.ExchangeData
+public import Lib.General.LinearAlgebra.MatrixPolynomials
+public import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.LinearAlgebra.HermiteForm
 
 /-!
@@ -39,64 +40,77 @@ open Matrix MvPolynomial Finset Fintype
 variable {Φ a L N : Type} [Fintype a] [DecidableEq a] [Fintype N] [DecidableEq N] [Fintype L]
   [DecidableEq L]
 
-/-- Let `Z` be a complex matrix with rows indexed by `L` and columns by `N`, and let `e` identify
-`L` with `a ⊕ N`. There are a matrix `Y` and a constant `γ` such that for all `X` the determinant
-of the square matrix `(X | Z)`, with columns ordered by `e`, is `γ * det (Y X)ᵀ`. -/
-lemma New.exists_det_fromCols_eq_mul_det (e : L ≃ a ⊕ N) (Z : Matrix L N ℂ) :
-    ∃ (Y : Matrix a L ℂ) (γ : ℂ), ∀ X : Matrix L a ℂ,
+/-- If the first row block of `U` annihilates `Z`, then `U * (X | Z)` is block triangular
+after reindexing. Thus `det U * det (X | Z)` is the product of the diagonal block determinants. -/
+lemma New.det_mul_det_fromCols {R : Type*} [CommRing R] (e : L ≃ a ⊕ N)
+    (U : Matrix L L R) (X : Matrix L a R) (Z : Matrix L N R)
+    (h : (U.submatrix e.symm id).toRows₁ * Z = 0) :
+    U.det * ((fromCols X Z).submatrix id e).det =
+      ((U.submatrix e.symm id).toRows₁ * X).det * ((U.submatrix e.symm id).toRows₂ * Z).det := by
+  let Q := U.submatrix e.symm id
+  have h_blocks : U * (fromCols X Z).submatrix id e =
+      (fromBlocks (Q.toRows₁ * X) 0 (Q.toRows₂ * X) (Q.toRows₂ * Z)).submatrix e e := by
+    rw [← h, ← fromRows_mul_fromCols, fromRows_toRows, ← submatrix_mul_equiv Q _ e (.refl L) e]
+    simp [Q]
+  rw [← det_mul, h_blocks, det_submatrix_equiv_self, det_fromBlocks_zero₁₂]
+
+/-- Let `Z` be a matrix over a field with rows indexed by `L` and columns by `N`, and let `e`
+identify `L` with `a ⊕ N`. There are a matrix `Y` and a constant `γ` such that for all `X` the
+determinant of the square matrix `(X | Z)`, with columns ordered by `e`, is `γ * det (Y X)ᵀ`. -/
+lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
+    (e : L ≃ a ⊕ N) (Z : Matrix L N K) :
+    ∃ (Y : Matrix a L K) (γ : K), ∀ X : Matrix L a K,
       ((fromCols X Z).submatrix id e).det = γ * (Y * X)ᵀ.det := by
-  -- Choose an invertible `(U₁ | U₂)` with `U₁ᴴ Z = 0` and put `Y = U₁ᴴ`. Then `(U₁ | U₂)ᴴ (X | Z)`
-  -- is block triangular; compare determinants.
+  -- Clear the first columns of `Zᵀ * V`, so the first row block of `Vᵀ` annihilates `Z`.
   let colsZ : N ↪ L := Function.Embedding.inr.trans e.symm.toEmbedding
-  obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring ℂ),
-      ∀ i : N, ∀ j ∉ Set.range colsZ, (Zᴴ * (V : Matrix L L ℂ)) i j = 0 :=
-    isValuationPair_top.exists_mul_clear_cols Zᴴ colsZ
-  let U₁ : Matrix L a ℂ := ((V : Matrix L L ℂ).submatrix id e.symm).toCols₁
-  let U₂ : Matrix L N ℂ := ((V : Matrix L L ℂ).submatrix id e.symm).toCols₂
-  have hV_eq : (fromCols U₁ U₂).submatrix id e = V := by simp [U₁, U₂]
-  have hZU : Zᴴ * U₁ = 0 := Matrix.ext fun i j ↦ hV i (e.symm (.inl j)) (by simp [colsZ])
-  have hUZ : U₁ᴴ * Z = 0 := conjTranspose_injective (by simpa using hZU)
-  refine ⟨U₁ᴴ, (U₂ᴴ * Z).det / star (V : Matrix L L ℂ).det, fun X ↦ ?_⟩
-  have h_block : (V : Matrix L L ℂ)ᴴ * (fromCols X Z).submatrix id e =
-      (fromBlocks (U₁ᴴ * X) 0 (U₂ᴴ * X) (U₂ᴴ * Z)).submatrix e e := by
-    rw [← hV_eq, ← hUZ, ← fromRows_mul_fromCols, ← conjTranspose_fromCols_eq_fromRows_conjTranspose]
-    rfl
-  have h_det : star (V : Matrix L L ℂ).det * ((fromCols X Z).submatrix id e).det =
-      (U₁ᴴ * X).det * (U₂ᴴ * Z).det := by
-    simp [← det_conjTranspose, ← det_mul, h_block]
-  rw [det_transpose, div_mul_eq_mul_div, eq_div_iff (star_ne_zero.2 V.det_ne_zero)]
+  obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring K),
+      ∀ i : N, ∀ j ∉ Set.range colsZ, (Zᵀ * (V : Matrix L L K)) i j = 0 :=
+    isValuationPair_top.exists_mul_clear_cols Zᵀ colsZ
+  let Q := (V : Matrix L L K)ᵀ.submatrix e.symm id
+  have hQ : Q.toRows₁ * Z = 0 := by
+    apply transpose_injective
+    rw [transpose_mul, transpose_zero]
+    exact Matrix.ext fun i j ↦ hV i (e.symm (.inl j)) (by simp [colsZ])
+  refine ⟨Q.toRows₁, (Q.toRows₂ * Z).det / (V : Matrix L L K).det, fun X ↦ ?_⟩
+  have h_det : (V : Matrix L L K).det * ((fromCols X Z).submatrix id e).det =
+      (Q.toRows₁ * X).det * (Q.toRows₂ * Z).det := by
+    simpa only [det_transpose] using det_mul_det_fromCols e (V : Matrix L L K)ᵀ X Z hQ
+  rw [det_transpose, div_mul_eq_mul_div, eq_div_iff V.det_ne_zero]
   linear_combination h_det
 
 namespace New.Rows
 
-/-- The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on complex polynomials in the entries of `N × L`
-matrices `x_τ`. -/
-abbrev twoSidedSubst (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) :
-    MvPolynomial (Φ × N × L) ℂ →ₐ[ℂ] MvPolynomial (Φ × N × L) ℂ :=
-  aeval (R := ℂ) fun ((τ, a, b) : Φ × N × L) ↦
-    ∑ i : N, ∑ j : L, (c τ i a * g τ b j) • X (R := ℂ) (τ, i, j)
+/-- The substitution `x_τ ↦ c_τᵀ x_τ g_τᵀ` on polynomials, with coefficients in a commutative
+semiring `A`, in the entries of `N × L` matrices `x_τ`. -/
+abbrev twoSidedSubst {A : Type*} [CommSemiring A] (c : Φ → Matrix N N A) (g : Φ → Matrix L L A) :
+    MvPolynomial (Φ × N × L) A →ₐ[A] MvPolynomial (Φ × N × L) A :=
+  aeval (R := A) fun ((τ, a, b) : Φ × N × L) ↦
+    ∑ i : N, ∑ j : L, (c τ i a * g τ b j) • X (R := A) (τ, i, j)
 
-/-- Rewrites a polynomial in matrix entries `x_{τ,i,j}` as a polynomial in the first `p` columns,
-with coefficients polynomials in the entries of the columns indexed by `L`. -/
-def inFirstCols {p : ℕ} :
-    MvPolynomial (Φ × N × (Fin p ⊕ L)) ℂ →ₐ[ℂ]
-      MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) ℂ) :=
-  aeval (R := ℂ) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
+/-- Rewrites a polynomial in matrix entries `x_{τ,i,j}` over a commutative ring `A` as a polynomial
+in the first `p` columns, with coefficients polynomials in the entries of the columns indexed by
+`L`. -/
+def inFirstCols {A : Type} [CommRing A] {p : ℕ} :
+    MvPolynomial (Φ × N × (Fin p ⊕ L)) A →ₐ[A]
+      MatrixPoly ((_ : Φ) × N) (MvPolynomial (Φ × N × L) A) :=
+  aeval (R := A) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
+
+section StackedDetProd
+
+variable (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
+  (M : (τ : Φ) → ι τ → Matrix a L ℂ)
 
 /-- The product over `τ` and `k` of the determinants of `M τ k` stacked over the variable matrix
 `x_τ` (`New.Rows.stackedDet`), columns ordered by `e`. -/
-def stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)]
-    (M : (τ : Φ) → ι τ → Matrix a L ℂ) : MvPolynomial (Φ × N × L) ℂ :=
+def stackedDetProd : MvPolynomial (Φ × N × L) ℂ :=
   ∏ τ : Φ, ∏ k : ι τ, stackedDet τ (M τ k) e
 
 /-- Write `det (A; x_τ)` for the determinant of a constant matrix `A` stacked over the variable
 matrix `x_τ`; `stackedDetProd` is a product of these. Substituting `x_τ ↦ c_τᵀ x_τ g_τᵀ` in the
 product of the `det (M τ k * g_τᵀ; x_τ)` gives the product of the `det (M τ k; x_τ)`, each factor
 at `τ` multiplied by `det c_τ * det g_τ`. -/
-lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ → Type}
-    [∀ τ : Φ, Fintype (ι τ)] (M : (τ : Φ) → ι τ → Matrix a L ℂ) (c : Φ → Matrix N N ℂ)
-    (g : Φ → Matrix L L ℂ) :
+lemma twoSidedSubst_stackedDetProd (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) :
     twoSidedSubst c g (stackedDetProd e fun (τ : Φ) (k : ι τ) ↦ M τ k * (g τ)ᵀ) =
       (∏ τ : Φ, ((c τ).det * (g τ).det) ^ Fintype.card (ι τ)) • stackedDetProd e M := by
   -- It suffices to treat one factor. If `A` is its matrix on the right, the matrix on the left is
@@ -117,6 +131,8 @@ lemma twoSidedSubst_stackedDetProd (e : a ⊕ N ≃ L) [Fintype Φ] {ι : Φ →
     simp only [h_left, det_mul, ← RingHom.map_det]
     simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
   simp only [stackedDetProd, map_prod, h_factor, prod_smul, prod_const, card_univ]
+
+end StackedDetProd
 
 /-- The coordinate `l` of `F` in the first `p` columns: regard `F` as a polynomial in these
 columns (`New.Rows.inFirstCols`), pair it with the basis polynomial `l` of weight `κ` (a product of
@@ -163,7 +179,7 @@ lemma twoSidedSubst_firstColsCoord {p : ℕ} [Fintype Φ] (c : Φ → Matrix N N
       twoSidedSubst c g (fockPairing R G (v l')) = fockPairing R (map φ G) (v l') := by
     simpa [φ, v] using map_fockPairing φ G (v l')
   have h_schur : rowSubst (fun τ ↦ (c τ).map C) (v l) = ∑ l', (C (schur κ c l l') : R) • v l' := by
-    simp [R, v, ← sum_schur_smul_nablaBasis, detPow, schur_map]
+    simp [R, v, ← sum_schur_smul_nablaBasis, schur_map]
   have h_adjoint : fockPairing R (inFirstCols (s • F)) (v l) =
       ∑ l', schur κ c l l' • fockPairing R (map φ (inFirstCols F')) (v l') := by
     rw [← h_subst, ← inFirstCols.comp_apply, h_split]
