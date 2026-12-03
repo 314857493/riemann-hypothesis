@@ -59,10 +59,8 @@ lemma pow_smul_mem_range_BPlus (y : Bmax) (a : ℕ) {ν : Ainf} (hν : mu ∣ ν
     ∃ c : BPlus, c = ν ^ a • y := by
   -- Write `ν = μ s` and `μ ^ N ν ^ a y = c` with `c` in `BPlus`. As long as `N > 0`, `μ` divides
   -- `c` and can be cancelled, so `N` goes down to `0`.
-  obtain ⟨s, hs⟩ : ∃ s : Ainf, ν = mu * s := hν
-  obtain ⟨N, c, hc⟩ : ∃ (N : ℕ) (c : BPlus),
-      ν ^ a • y * algebraMap BPlus Bmax (mu : BPlus) ^ N = algebraMap BPlus Bmax c :=
-    surj (mu : BPlus) (ν ^ a • y)
+  obtain ⟨s, hs⟩ := hν
+  obtain ⟨N, c, hc⟩ := surj (mu : BPlus) (ν ^ a • y)
   induction N generalizing c with
   | zero => exact ⟨c, by simpa using hc.symm⟩
   | succ N ih =>
@@ -75,12 +73,9 @@ lemma pow_smul_mem_range_BPlus (y : Bmax) (a : ℕ) {ν : Ainf} (hν : mu ∣ ν
       -- apply `φ^n` to `hc` and map it to `BdR`
       have h_eq :
           (((frobEnd^[n] c : BPlus) : BdRPlus) : BdR) = ↑((⟨.ofAdd n, 1⟩ : FrobGal) • y) * ↑w := by
-        have hc_frob : (((⟨.ofAdd n, 1⟩ : FrobGal) • algebraMap BPlus Bmax c : Bmax) : BdR) =
-            (((⟨.ofAdd n, 1⟩ : FrobGal) •
-              (ν ^ a • y * algebraMap BPlus Bmax (mu : BPlus) ^ (N + 1)) : Bmax) : BdR) := by
-          rw [hc]
         simpa [hs, hw, smul_def, ← algebraMap_apply, FrobGal.smul_def, pow_add, mul_pow,
-          mul_comm, mul_assoc] using hc_frob
+          mul_comm, mul_assoc] using
+          congrArg (fun z : Bmax ↦ (((⟨.ofAdd n, 1⟩ : FrobGal) • z : Bmax) : BdR)) hc.symm
       -- `ξ` divides `φ^n μ`, so `w ∈ hodgeFil (a + N + 1)`, while `φ^n y ∈ hodgeFil (-a)`
       have h_xi : xi ∣ frobEnd^[n] mu := theta_eq_zero_iff_xi_dvd.mp (theta_iterate_frobEnd_mu n)
       have hw_mem : (w : BdR) ∈ hodgeFil (a + (N + 1) : ℕ) :=
@@ -100,20 +95,13 @@ lemma Bmax.exists_padic_eq_of_frobEnd_fixed {y : Bmax} (hy : frobEnd y = y) {x :
   -- All `φ^n y = y` lie in `hodgeFil 0`, so `y` comes from a `φ`-fixed `c` in `BPlus`. A multiple
   -- `p ^ m c` comes from `Amax`, so by contraction `p ^ (m + 1) c` comes from `Ainf`, where the
   -- fixed points of `φ` lie in `ℤ_[p]`.
-  have h_mem (n : ℕ) :
-      ↑((⟨Multiplicative.ofAdd n, 1⟩ : FrobGal) • y) ∈ hodgeFil (-((0 : ℕ) : ℤ)) := by
-    simp [FrobGal.smul_def, iterate_fixed hy, hx]
   obtain ⟨c, rfl⟩ : ∃ c : BPlus, c = y := by
-    simpa using pow_smul_mem_range_BPlus y 0 dvd_rfl h_mem
+    simpa using pow_smul_mem_range_BPlus y 0 dvd_rfl fun n ↦ by
+      simp [FrobGal.smul_def, iterate_fixed hy, hx]
   have hc : frobEnd c = c := by simpa [injective_BPlus_Bmax.eq_iff] using hy
-  obtain ⟨m, w, hw⟩ : ∃ (m : ℕ) (w : Amax), p ^ m * c = w := c.exists_p_pow_mul_eq_amax
-  have h_amax : ∀ v ∈ ({p ^ m * c} : Set BPlus), v ∈ amaxImage :=
-    fun v hv ↦ ⟨w, hw.symm.trans hv.symm⟩
-  have h_frob : ∀ v ∈ ({p ^ m * c} : Set BPlus),
-      ∃ w ∈ ({p ^ m * c} : Set BPlus), xi ^ 0 • v = (1 : Ainf) • frobEnd w := by
-    simp [hc]
-  obtain ⟨a, ha⟩ : ∃ a : Ainf, a = p ^ 1 * (p ^ m * c) :=
-    exists_Ainf_eq_of_contraction {p ^ m * c} 0 1 h_amax h_frob _ rfl
+  obtain ⟨m, w, hw⟩ := c.exists_p_pow_mul_eq_amax
+  obtain ⟨a, ha⟩ := exists_Ainf_eq_of_contraction {p ^ m * c} 0 1
+    (fun _ hv ↦ ⟨w, hw.symm.trans hv.symm⟩) (by simp [hc]) _ rfl
   have ha_fixed : frobEnd a = a := (coe_inj _ BPlus).mp (by simp [← frobEnd_algebraMap, ha, hc])
   obtain ⟨b, rfl⟩ : ∃ b : ℤ_[p], algebraMap ℤ_[p] Ainf b = a :=
     exists_algebraMap_eq_of_frobenius_eq a (by rwa [← frobEnd_eq_frobenius])
@@ -168,6 +156,35 @@ lemma exists_pow_dvd_sub_of_separable {K T R : Type*} [Field K] [CommRing T] [Co
     rw [h_taylor, pow_succ, pow_mul]
     exact (pow_dvd_pow_of_dvd hs 2).mul_left r
 
+/-- Let `c` be a chart for `toGp` (`hc`) and let `a` lie in the field fixed by `toGp Γ`. Then for
+every `m` some `t` in `c.bicommutant` is congruent to `a` modulo `ξ ^ m` in `B_dR⁺`. -/
+lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChartOf 𝒥.toGp)
+    {a : PadicAlgCl p} (ha : a ∈ localFieldOf Γ) (m : ℕ) :
+    ∃ t ∈ c.bicommutant, (xi : BdRPlus) ^ m ∣ t - a := by
+  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
+  -- `ℚ_[p]`-linear).
+  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
+    LinearMap.ext
+      ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
+  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
+  -- by Galois theory `a = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
+  have ha_fixed (g : Gp p)
+      (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
+      g a = a := by
+    have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
+      hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
+    have h_const : FixesLambda c.f g := fun b ↦ by
+      simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
+        h_fix ⟨_, c.S.algebraMap_mem b⟩
+    exact ha ⟨g, hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩⟩
+  obtain ⟨t, ht, h_theta⟩ : (a : ℂ_[p]) ∈ T.map thetaBPlus := c.mem_of_fixed_thetaPhiInvS ha_fixed
+  -- so `ξ ∣ t - a`, which Newton's iteration improves to `ξ ^ m`
+  have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a := by
+    simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]
+  obtain ⟨s, hs⟩ := exists_pow_dvd_sub_of_separable (isSeparable ℚ_[p] a)
+    (by simp [aeval_algebraMap_apply]) h_xi_dvd m
+  exact ⟨s, s.prop, hs⟩
+
 /-- Let `c` be a chart for `toGp` (`hc`): `c` is a Λ-algebra map Λ[[X]] → A_inf sending X to a
 Teichmüller lift z, and every g in G_p fixing Λ pointwise and fixing θ(z) lies in the image of
 `toGp`. Let `a l` be finitely many elements of the field fixed by `toGp Γ`, `y l ∈ B⁺`, and `f` a
@@ -182,32 +199,7 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
   -- Approximate each `a l` modulo `ξ ^ m` by an element of `c.bicommutant`, over which
   -- `c.extendToBPlus f` is linear: every `ξ ^ m` that divides the first sum then divides the
   -- second, and `BdRPlus` is a DVR with uniformiser `ξ`.
-  -- `T` is `c.bicommutant` as a `ℚ_[p]`-subalgebra (`ℤ_[p]`-linear maps on `BPlus` are
-  -- `ℚ_[p]`-linear).
-  have h_scalar (r : ℚ_[p]) : algebraMap ℚ_[p] BPlus r ∈ c.bicommutant := fun G _ ↦
-    LinearMap.ext
-      ((linearMap_compatibleSMul (nonZeroDivisors ℤ_[p]) ..).map_smul (G.restrictScalars ℤ_[p]) r)
-  let T : Subalgebra ℚ_[p] BPlus := ⟨c.bicommutant.toSubsemiring, h_scalar⟩
-  have h_approx (m : ℕ) (l : ι) : ∃ t : T, (xi : BdRPlus) ^ m ∣ t - a l := by
-    -- by Galois theory `a l = θ t` with `t` in `T`: what fixes `θ` of `c.S` lies in `toGp Γ`
-    have ha_fixed (g : Gp p)
-        (hg : ∀ n : ℕ, ∀ x ∈ (c.thetaPhiInvS n).range, x ∈ T.map thetaBPlus → g • x = x) :
-        g (a l) = a l := by
-      have h_fix (s : c.S) : g • c.thetaPhiInvS 0 s = c.thetaPhiInvS 0 s :=
-        hg 0 _ ⟨s, rfl⟩ ⟨_, Chart.ainfToBPlus_mem_bicommutant _, thetaBPlus_ainf _⟩
-      have h_const : FixesLambda c.f g := fun b ↦ by
-        simpa [smul_algebraMap_wittFq_eq_iff, thetaPhiInv, ← coe_wittToQpBar] using
-          h_fix ⟨_, c.S.algebraMap_mem b⟩
-      have h_range : g ∈ 𝒥.toGp.range := hc g ⟨h_const, Subtype.ext (h_fix c.z)⟩
-      exact ha l ⟨g, h_range⟩
-    obtain ⟨t, ht, h_theta⟩ : (a l : ℂ_[p]) ∈ T.map thetaBPlus :=
-      c.mem_of_fixed_thetaPhiInvS ha_fixed
-    -- so `ξ ∣ t - a l`, which Newton's iteration improves to `ξ ^ m`
-    have h_xi_dvd : (xi : BdRPlus) ∣ algebraMap T BdRPlus ⟨t, ht⟩ - a l := by
-      simpa [← thetaBdR_eq_zero_iff, sub_eq_zero]
-    exact exists_pow_dvd_sub_of_separable (isSeparable ℚ_[p] (a l))
-      (by simp [aeval_algebraMap_apply]) h_xi_dvd m
-  choose t ht using h_approx
+  choose t ht_mem ht using fun m l ↦ hc.exists_mem_bicommutant_xi_pow_dvd_sub (ha l) m
   -- divisibility of `∑ a l * y l` by `ξ ^ m` can be read off in `BPlus`, with `t m l` for `a l`
   -- and `c.E`, an associate of `ξ` that lies in `c.S`, for `ξ`
   have h_iff (m : ℕ) (y : ι → BPlus) :
@@ -229,7 +221,7 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
     rw [← h_iff m y, ← h_iff m fun l ↦ c.extendToBPlus f (y l)]
     rintro ⟨u, hu⟩
     refine ⟨c.extendToBPlus f u, ?_⟩
-    simpa [c.extendToBPlus_mul, pow_mem] using congrArg (c.extendToBPlus f) hu
+    simpa [c.extendToBPlus_mul, pow_mem, ht_mem] using congrArg (c.extendToBPlus f) hu
   -- in a DVR, divisibility is a comparison of valuations, tested on the powers of `ξ`
   simpa [← IsDiscreteValuationRing.addVal_le_iff_dvd, prime_xi.irreducible,
     ENat.forall_natCast_le_iff_le] using h_pow
@@ -283,11 +275,49 @@ lemma Period.exists_pow_mul_eq_wittFq_mul_of_mul_eq {f : ℕ+} {b b' : Bmax} {α
   simpa [← IsScalarTower.algebraMap_apply, hab, ← mul_assoc] using
     congrArg (fun x : BdR ↦ x * algebraMap Bmax BdR b') hα
 
+namespace Lift.Chart
+
+variable {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+
+/-- Let `c` be a chart over the prime `p`, let `m : ℕ` and `γ, u : Fin 2 → B⁺`, and let
+`w : Fin 2 → W(𝔽_{p^f})`, where `f = c.f` and `z = c.z`, be such that
+`p ^ m * γ l = w l + z * u l` in `B⁺` for `l = 0, 1`. If `γ 0 = a γ 1` in `B_dR` for some
+`a ∈ Q̄_p`, and `γ 0`, `γ 1` are not both divisible by `z`, then `a w 1 = w 0` in `B_dR`. -/
+private lemma mul_wittFq_eq_of_pow_mul_eq
+    (h_not_dvd : ¬(fun _ : Fin 2 ↦ Chart.ainfToBPlus c.z : Fin 2 → BPlus) ∣ γ)
+    (hγa : algebraMap BPlus BdR (γ 0) =
+      algebraMap (PadicAlgCl p) BdR a * algebraMap BPlus BdR (γ 1))
+    {m : ℕ} {w : Fin 2 → WittFq c.f} {u : Fin 2 → BPlus}
+    (h_dec : ∀ l : Fin 2, p ^ m * γ l =
+      Chart.ainfToBPlus (algebraMap (WittFq c.f) Ainf (w l)) + Chart.ainfToBPlus c.z * u l) :
+    (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) := by
+  have hw_int (v : WittFq c.f) : IsIntegral ℚ_[p] ((v : Ainf) : BdR) :=
+    (IsIntegral.of_finite ℤ_[p] _).algebraMap.algebraMap.tower_top
+  have ha_int : IsIntegral ℚ_[p] (a : BdR) := (isIntegral ℚ_[p] a).algebraMap
+  -- `a w 1 - w 0` is algebraic over `ℚ_[p]` and, by `hγa` and `h_dec`, a multiple of `z`;
+  -- if it were not zero, `z` would be a unit of `BPlus` and would divide `γ`
+  by_contra h_ne
+  -- `w 0 + z u 0 = p ^ m γ 0 = a p ^ m γ 1 = a (w 1 + z u 1)`
+  have h_dec_BdR (l : Fin 2) : (p : BdR) ^ m * (γ l : BdR) =
+      ((w l : Ainf) : BdR) + ((c.z : Ainf) : BdR) * (u l : BdR) := by
+    simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap BPlus BdR) (h_dec l)
+  have h_eq : (a : BdR) * ((w 1 : Ainf) : BdR) - ((w 0 : Ainf) : BdR) =
+      ((c.z : Ainf) : BdR) * ((u 0 : BdR) - (u 1 : BdR) * (a : BdR)) := by
+    linear_combination h_dec_BdR 0 - (a : BdR) * h_dec_BdR 1 - (p : BdR) ^ m * hγa
+  have h_alg : IsIntegral ℚ_[p] ((a : BdR) * (w 1 : Ainf) - (w 0 : Ainf)) :=
+    (ha_int.mul (hw_int _)).sub (hw_int _)
+  have h_int : IsIntegral BPlus ((u 0 : BdR) - u 1 • (a : BdR)) :=
+    isIntegral_algebraMap.sub (ha_int.tower_top.smul (u 1))
+  have hz_unit : IsUnit (Chart.ainfToBPlus c.z : BPlus) :=
+    isUnit_of_isIntegral_eq_mul h_alg (sub_ne_zero.mpr h_ne) h_int
+      (by simpa [smul_def, ← IsScalarTower.algebraMap_apply] using h_eq)
+  exact h_not_dvd (Pi.isUnit_iff.mpr fun _ ↦ hz_unit).dvd
+
 /-- Let `γ 0, γ 1` lie in `c.bicommutant`, not both divisible by `z = c.z`, with `γ 0 = a γ 1` in
 `B_dR` for some `a ∈ Q̄_p`. Here `c.bicommutant` is the ring S_B of elements of `B⁺` commuting with
 every `c.S`-linear map of `B⁺` that keeps the image of A_max, and `z` is the image of `X` under the
 chart. Then `a w₁ = w₀` in `B_dR` for some `w₀, w₁ ∈ W(𝔽_{p^f})`, `f = c.f`, with `w₁ ≠ 0`. -/
-lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 → BPlus}
+lemma exists_wittFq_mul_eq_of_eq_mul
     (hγ_mem : ∀ l : Fin 2, γ l ∈ c.bicommutant)
     (h_not_dvd : ¬(fun _ : Fin 2 ↦ Chart.ainfToBPlus c.z : Fin 2 → BPlus) ∣ γ)
     (hγa : algebraMap BPlus BdR (γ 0) =
@@ -301,28 +331,9 @@ lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 �
         Chart.ainfToBPlus (algebraMap (WittFq c.f) Ainf w) + Chart.ainfToBPlus c.z * u :=
     (Filter.eventually_all.mpr fun l ↦ c.eventually_exists_pow_mul_eq_add_z_mul (hγ_mem l)).exists
   choose w u hu_mem h_dec using hm
-  have hw_int (v : WittFq c.f) : IsIntegral ℚ_[p] ((v : Ainf) : BdR) :=
-    (IsIntegral.of_finite ℤ_[p] _).algebraMap.algebraMap.tower_top
-  have ha_int : IsIntegral ℚ_[p] (a : BdR) := (isIntegral ℚ_[p] a).algebraMap
-  -- `a w 1 - w 0` is algebraic over `ℚ_[p]` and, by `hγa` and `h_dec`, a multiple of `z`;
-  -- if it were not zero, `z` would be a unit of `BPlus` and would divide `γ`
-  have h_aw : (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) := by
-    by_contra h_ne
-    -- `w 0 + z u 0 = p ^ m γ 0 = a p ^ m γ 1 = a (w 1 + z u 1)`
-    have h_dec_BdR (l : Fin 2) : (p : BdR) ^ m * (γ l : BdR) =
-        ((w l : Ainf) : BdR) + ((c.z : Ainf) : BdR) * (u l : BdR) := by
-      simpa [← IsScalarTower.algebraMap_apply] using congrArg (algebraMap BPlus BdR) (h_dec l)
-    have h_eq : (a : BdR) * ((w 1 : Ainf) : BdR) - ((w 0 : Ainf) : BdR) =
-        ((c.z : Ainf) : BdR) * ((u 0 : BdR) - (u 1 : BdR) * (a : BdR)) := by
-      linear_combination h_dec_BdR 0 - (a : BdR) * h_dec_BdR 1 - (p : BdR) ^ m * hγa
-    have h_alg : IsIntegral ℚ_[p] ((a : BdR) * (w 1 : Ainf) - (w 0 : Ainf)) :=
-      (ha_int.mul (hw_int _)).sub (hw_int _)
-    have h_int : IsIntegral BPlus ((u 0 : BdR) - u 1 • (a : BdR)) :=
-      isIntegral_algebraMap.sub (ha_int.tower_top.smul (u 1))
-    have hz_unit : IsUnit (Chart.ainfToBPlus c.z : BPlus) :=
-      isUnit_of_isIntegral_eq_mul h_alg (sub_ne_zero.mpr h_ne) h_int
-        (by simpa [smul_def, ← IsScalarTower.algebraMap_apply] using h_eq)
-    exact h_not_dvd (Pi.isUnit_iff.mpr fun _ ↦ hz_unit).dvd
+  -- `a w 1 = w 0`: the difference is algebraic over `ℚ_[p]` and a multiple of `z`
+  have h_aw : (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) :=
+    mul_wittFq_eq_of_pow_mul_eq h_not_dvd hγa h_dec
   -- `w 1 ≠ 0`: otherwise `w 0 = 0` too, and `z` would divide `p ^ m * γ l`, hence `γ`
   refine ⟨w 0, w 1, fun hw₁_zero ↦ h_not_dvd ?_, h_aw⟩
   have hw₀_zero : algebraMap (WittFq c.f) Ainf (w 0) = 0 := by simpa [hw₁_zero] using h_aw.symm
@@ -330,6 +341,8 @@ lemma Lift.Chart.exists_wittFq_mul_eq_of_eq_mul {a : PadicAlgCl p} {γ : Fin 2 �
     simp [funext_iff, h_dec, hw₀_zero, hw₁_zero]
   have h_unit : IsUnit fun _ : Fin 2 ↦ (p : BPlus) ^ m := Pi.isUnit_iff.mpr fun _ ↦ isUnit_p.pow m
   exact h_unit.dvd_mul_left.mp ⟨u, h_pγ⟩
+
+end Lift.Chart
 
 /-- Let `j = 𝒥.toGp : Γ → G_p` have open image, and let `c` be a chart for j (`c.IsChartOf`: every g
 that fixes θ(S) pointwise lies in j Γ), S the ring of the chart over W(F_{p^f}), f = `c.f`. If b,
@@ -346,12 +359,10 @@ lemma Period.exists_pow_mul_eq_wittFq_mul_of_isChartOf (hc : c.IsChartOf 𝒥.to
   -- `b = a b'` into a relation in `c.bicommutant`, which is then reduced modulo `z = c.z`.
   obtain ⟨a, ha, hab⟩ : ∃ a ∈ localFieldOf Γ,
       algebraMap Bmax BdR b = algebraMap (PadicAlgCl p) BdR a * algebraMap Bmax BdR b' := by
-    have h_fixed (g : Γ) :
-        𝒥.toGp g • ((b : BdR) / b') - (b : BdR) / b' ∈ (⊥ : Submodule BdRPlus BdR) := by
-      have h_ne : toGp g • b' ≠ 0 := by simpa [smul_eq_zero_iff_eq] using hb'
-      simp_all [smul_div₀', ← map_mul, field, mul_comm]
-    obtain ⟨⟨a, ha⟩, h_eq⟩ := BdR.exists_sub_mem_of_smul_sub_mem Γ ⊥ h_fixed
-    exact ⟨a, ha, by simpa [sub_eq_zero, div_eq_iff, hb'] using h_eq⟩
+    simpa [Subtype.exists, div_eq_iff, hb'] using
+      BdR.exists_eq_of_forall_smul_eq Γ (x := (b : BdR) / (b' : BdR)) fun g ↦ by
+        have h_ne : toGp g • b' ≠ 0 := by simpa [smul_eq_zero_iff_eq] using hb'
+        simp_all [smul_div₀', ← map_mul, field, mul_comm]
   -- clear denominators: `B = b d` and `C = b' d` lie in `BPlus` for a power `d` of `μ`
   obtain ⟨B, C, d, hB, hC⟩ : ∃ B C : BPlus, ∃ d : Submonoid.powers (mu : BPlus),
       b * algebraMap BPlus Bmax d = algebraMap BPlus Bmax B ∧
@@ -402,8 +413,7 @@ lemma Period.Bmax.exists_witt_ratio {a b : Bmax} (hb : b ≠ 0)
     ∃ (f : ℕ+) (n : ℕ), ∃ w : WittFq f, p ^ n * a = (w : Ainf) * b := by
   -- The relation holds on an open subgroup `U`; apply `exists_pow_mul_eq_wittFq_mul_of_isChartOf`
   -- to a chart for `U`.
-  obtain ⟨U, hU⟩ : ∃ U : OpenSubgroup (Gp p), (U : Set (Gp p)) ⊆ {g | b * g • a = g • b * a} :=
-    NonarchimedeanGroup.is_nonarchimedean _ h_ratio
+  obtain ⟨U, hU⟩ := NonarchimedeanGroup.is_nonarchimedean _ h_ratio
   let instU : OverGp U.toSubgroup p := ⟨U.toSubgroup.subtype, ⟨by simpa using U.isOpen⟩⟩
   obtain ⟨k, -⟩ := exists_kummerChart U.toSubgroup
   exact ⟨_, exists_pow_mul_eq_wittFq_mul_of_isChartOf k.chart_isChartOf hb fun g ↦ hU g.property⟩

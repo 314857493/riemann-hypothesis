@@ -343,14 +343,18 @@ theorem Gauge.pivotL1Norm_sq_le_of_deep {k : T.G → T.G → ℂ} {d g : T.G} {�
         ring
     _ ≤ _ := by grw [h_const]
 
+section FormMajorant
+
+variable (hk : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p) (hx : x ∈ F.positions)
+  [F.groupMeasure.IsHaarMeasure]
+include hk hj hp hx
+
 /-- One position, no gain. Let `W` be a cut Bessel function, `p` a head of length j ≤ ϱ, `q` any
 sequence of units, `x` a position and `F.groupMeasure` a Haar measure. Let `V` bound the mass of
 floor `j`: for every g, the τ with τ g near at j + 1 have `F.floorMeasure j`-measure at most `V`.
 Then Cauchy–Schwarz on floor `j` for each of the two factors `F.pivotL1Norm` gives `F.formMajorant
 j p q W x ^ 2 ≤ V ^ 2 * Γ.weightedSquareProduct j p q W x`. -/
-theorem Gauge.formMajorant_sq_le_of_floorMassLe (hk : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
-    (hp : Γ.IsHead j p) (hx : x ∈ F.positions) [F.groupMeasure.IsHaarMeasure] {V : ℝ≥0∞}
-    (h_vol : F.FloorMassLe j V 1) :
+theorem Gauge.formMajorant_sq_le_of_floorMassLe {V : ℝ≥0∞} (h_vol : F.FloorMassLe j V 1) :
     F.formMajorant j p q W x ^ 2 ≤ V ^ 2 * Γ.weightedSquareProduct j p q W x := by
   -- Each pivot costs a factor `V`; the constant `Γ.floorsConst ≥ 1` is not needed.
   refine Γ.sq_lintegral_le_weightedSquareProduct hk hj hp hx fun y _ ↦ ?_
@@ -368,9 +372,8 @@ every active point g has a floor a ≥ j with `σ⁻¹ ≤ F.depth a g x`. Then 
 `F.formMajorant j p q W x` of the form at `x` is at most `σ ^ F.volumeExponent * V ^ 2` times
 `Γ.weightedSquareProduct`, the product of the second moments of the two correlations with its
 constants. -/
-theorem Gauge.formMajorant_sq_le_of_hasDeepVector (hk : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
-    (hp : Γ.IsHead j p) (hx : x ∈ F.positions) [F.groupMeasure.IsHaarMeasure] {σ V : ℝ≥0∞}
-    (h_vol : F.FloorMassLe j V 1) (hV : 1 ≤ V) (h_deep : F.HasDeepVector j p q W x σ⁻¹) :
+theorem Gauge.formMajorant_sq_le_of_hasDeepVector {σ V : ℝ≥0∞} (h_vol : F.FloorMassLe j V 1)
+    (hV : 1 ≤ V) (h_deep : F.HasDeepVector j p q W x σ⁻¹) :
     F.formMajorant j p q W x ^ 2 ≤
       σ ^ F.volumeExponent * V ^ 2 * Γ.weightedSquareProduct j p q W x := by
   -- The second pivot is bounded by the mass `V`, the first by the lemma on a deep vector.
@@ -386,7 +389,7 @@ theorem Gauge.formMajorant_sq_le_of_hasDeepVector (hk : F.IsCut W) (hj : j ≤ �
       ∃ a : Fin 𝔰.ϱ, j ≤ a ∧ σ⁻¹ ≤ F.depth a (ρ * y) x := by
     have h_inner : ⟪W (ρ * y), W (ρ * y * x)⟫_ℂ ≠ 0 := by simpa [mul_assoc] using h_pair
     obtain ⟨near_p, near_q⟩ := hk.isNear_pair_of_pivot_ne_zero
-      (by intro τ hτ; simp [weylRatio, mul_assoc, weylElem_mul_left_comm hτ])
+      (fun τ hτ ↦ (commute_weylRatio hτ).left_comm _)
       (right_ne_zero_of_mul h_ne) hρ
     apply h_deep (ρ * y)
     exact ⟨h_inner, by simpa only [weylElem_mul_left_comm hρ] using near_p,
@@ -401,15 +404,15 @@ w_q = `weylElem j q`. Suppose that, if `σ < 1`, every active point g has a floo
 Then the square of the majorant of the form at `x` is at most `σ ^ F.volumeExponent * V ^ 2` times
 `Γ.weightedSquareProduct`, the product of the second moments of the two correlations with its
 constants. -/
-theorem Gauge.formMajorant_sq_le (hk : F.IsCut W) (hj : j ≤ 𝔰.ϱ) (hp : Γ.IsHead j p)
-    (hx : x ∈ F.positions) [F.groupMeasure.IsHaarMeasure] {σ V : ℝ≥0∞}
-    (h_vol : F.FloorMassLe j V 1) (hV : 1 ≤ V)
+theorem Gauge.formMajorant_sq_le {σ V : ℝ≥0∞} (h_vol : F.FloorMassLe j V 1) (hV : 1 ≤ V)
     (h_deep : σ < 1 → F.HasDeepVector j p q W x σ⁻¹) :
     F.formMajorant j p q W x ^ 2 ≤
       σ ^ F.volumeExponent * V ^ 2 * Γ.weightedSquareProduct j p q W x := by
   rcases lt_or_ge σ 1 with hσ | hσ
   · exact Γ.formMajorant_sq_le_of_hasDeepVector hk hj hp hx h_vol hV (h_deep hσ)
   · grw [Γ.formMajorant_sq_le_of_floorMassLe hk hj hp hx h_vol, ← hσ, one_pow, one_mul]
+
+end FormMajorant
 
 /-- With no head, both pivots give the same integral: the majorant of floor `0` for the heads `1`,
 `1` is the square of the integral `F.pivotL1Norm` over the pivot of the kernel ⟨W y, W y'⟩ at
@@ -752,6 +755,46 @@ lemma Gauge.lintegral_indicator_le_of_section (hx : x ∈ F.positions)
         grw [lintegral_mono h_heisenberg, lintegral_const_mul _ (by fun_prop)]
     _ ≤ _ := by grw [Γ.lintegral_mul_invDepthWeight_le (by lia) hp_short hx i.le_succ hB hB_meas]
 
+/-- Let `wgt_i φ₁²` and `φ₂` vanish off the points near at `i + 1`, where
+`wgt_l = F.depthWeight l · x`, and let `w = weylElem (i + 1) p`. Then `(φ₁ g * φ₂ (w⁻¹ g))²` is at
+most `wgt_i(g) φ₁(g)²` times the inverse weight of length `i + 1` at `w⁻¹ g` times the value at
+`w⁻¹ g` of `wgt_(i+1) φ₂²` times the inverse weight of length `i` at `weylElem i p ·`, cut off to
+the points `h` with `w h` near at `i + 1`. -/
+private lemma PlaceData.sq_mul_comp_weylElem_inv_le {i : ℕ} {φ₁ φ₂ : T.G → ℝ≥0∞}
+    (hφ₁ : ∀ g : T.G, ¬F.IsNear (i + 1) g → F.depthWeight i g x * φ₁ g ^ 2 = 0)
+    (hφ₂ : ∀ g : T.G, ¬F.IsNear (i + 1) g → φ₂ g = 0) (g : T.G) :
+    (φ₁ g * φ₂ ((weylElem (i + 1) p)⁻¹ * g)) ^ 2 ≤
+      F.depthWeight i g x * φ₁ g ^ 2 *
+          F.invDepthWeight (i + 1) x ((weylElem (i + 1) p)⁻¹ * g) *
+        {h : T.G | F.IsNear (i + 1) (weylElem (i + 1) p * h)}.indicator
+          (fun h ↦ F.depthWeight (i + 1) h x * F.invDepthWeight i x (weylElem i p * h) *
+            φ₂ h ^ 2)
+          ((weylElem (i + 1) p)⁻¹ * g) := by
+  let w : T.G := weylElem (i + 1) p
+  let r (g : T.G) : ℝ≥0∞ := F.depthWeight (i + 1) g x * F.invDepthWeight i x (weylElem i p * g)
+  let u : T.G → ℝ≥0∞ := {g | F.IsNear (i + 1) (w * g)}.indicator fun g ↦ r g * φ₂ g ^ 2
+  change (φ₁ g * φ₂ (w⁻¹ * g)) ^ 2 ≤
+    F.depthWeight i g x * φ₁ g ^ 2 * F.invDepthWeight (i + 1) x (w⁻¹ * g) * u (w⁻¹ * g)
+  -- Where the left side is not zero, both points are near and the weights cancel.
+  rcases em' (F.IsNear (i + 1) g) with h_far | h_near
+  · have h_zero : φ₁ g = 0 := by simpa using hφ₁ g h_far
+    simp [h_zero]
+  rcases em' (F.IsNear (i + 1) (w⁻¹ * g)) with h_far' | h_near'
+  · simp [hφ₂ _ h_far']
+  have h_short : F.invDepthWeight i x (weylElem i p * (w⁻¹ * g)) = (F.depthWeight i g x)⁻¹ :=
+    invDepthWeight_weylElem_of_isNear_succ h_near
+  have h_long : F.invDepthWeight (i + 1) x (w⁻¹ * g) = (F.depthWeight (i + 1) (w⁻¹ * g) x)⁻¹ := by
+    simp [invDepthWeight, h_near']
+  have h_u : u (w⁻¹ * g) = r (w⁻¹ * g) * φ₂ (w⁻¹ * g) ^ 2 :=
+    Set.indicator_of_mem (by simpa using h_near) _
+  calc (φ₁ g * φ₂ (w⁻¹ * g)) ^ 2
+      = F.depthWeight i g x * (F.depthWeight i g x)⁻¹ *
+          (F.depthWeight (i + 1) (w⁻¹ * g) x * (F.depthWeight (i + 1) (w⁻¹ * g) x)⁻¹) *
+          (φ₁ g * φ₂ (w⁻¹ * g)) ^ 2 := by simp [ENNReal.mul_inv_cancel]
+    _ ≤ _ := by
+        simp only [h_long, h_u, r, h_short]
+        exact le_of_eq (by ring)
+
 /-- **Separating the frames when one pivot runs over a section.** Let `p` be a head of length
 i + 1 ≤ ϱ with Weyl element w_p = `weylElem (i + 1) p`, let `x` be a position and `F.groupMeasure`
 a Haar measure. Let `wgt_i φ₁²` and `B` be left invariant under `partialUnitriangularGroup (i + 1)`
@@ -790,26 +833,8 @@ theorem Gauge.sq_lintegral_mul_comp_weylElem_inv_le_of_section (hx : x ∈ F.pos
   have hu_meas : Measurable u :=
     .indicator (by fun_prop) (measurable_const_mul w measurableSet_isNear)
   have h_cross (g : T.G) : (φ₁ g * φ₂ (w⁻¹ * g)) ^ 2 ≤
-      F.depthWeight i g x * φ₁ g ^ 2 * F.invDepthWeight (i + 1) x (w⁻¹ * g) * u (w⁻¹ * g) := by
-    -- Where the left side is not zero, both points are near and the weights cancel.
-    rcases em' (F.IsNear (i + 1) g) with h_far | h_near
-    · have h_zero : φ₁ g = 0 := by simpa using hφ₁.2 g h_far
-      simp [h_zero]
-    rcases em' (F.IsNear (i + 1) (w⁻¹ * g)) with h_far' | h_near'
-    · simp [hφ₂_zero _ h_far']
-    have h_short : F.invDepthWeight i x (weylElem i p * (w⁻¹ * g)) = (F.depthWeight i g x)⁻¹ :=
-      invDepthWeight_weylElem_of_isNear_succ h_near
-    have h_long : F.invDepthWeight (i + 1) x (w⁻¹ * g) = (F.depthWeight (i + 1) (w⁻¹ * g) x)⁻¹ := by
-      simp [invDepthWeight, h_near']
-    have h_u : u (w⁻¹ * g) = r (w⁻¹ * g) * φ₂ (w⁻¹ * g) ^ 2 :=
-      Set.indicator_of_mem (by simpa using h_near) _
-    calc (φ₁ g * φ₂ (w⁻¹ * g)) ^ 2
-        = F.depthWeight i g x * (F.depthWeight i g x)⁻¹ *
-            (F.depthWeight (i + 1) (w⁻¹ * g) x * (F.depthWeight (i + 1) (w⁻¹ * g) x)⁻¹) *
-            (φ₁ g * φ₂ (w⁻¹ * g)) ^ 2 := by simp [ENNReal.mul_inv_cancel]
-      _ ≤ _ := by
-          simp only [h_long, h_u, r, h_short]
-          exact le_of_eq (by ring)
+      F.depthWeight i g x * φ₁ g ^ 2 * F.invDepthWeight (i + 1) x (w⁻¹ * g) * u (w⁻¹ * g) :=
+    PlaceData.sq_mul_comp_weylElem_inv_le hφ₁.2 hφ₂_zero g
   -- In the first integral, `w⁻¹` is the Weyl element of the head `star p`.
   have h_first : ∫⁻ g, F.depthWeight i g x * φ₁ g ^ 2 * F.invDepthWeight (i + 1) x (w⁻¹ * g)
         ∂F.partialGroupMeasure 0 (i + 1) ≤
@@ -873,11 +898,8 @@ lemma Gauge.partialCorrelation_mul_eq_integral_sectionPoint (Γ : Gauge F) (hk :
     rw [← U.form_mulVec_mulVec σ, h_fix, orbitPoint_eq_iff.1 rfl]
   have h_floor : floorOf (𝔰.besselFrame i.succ) = i + 1 := floorOf_besselFrame
   have h_e : star (Pi.single (Sum.inl i) (1 : A)) ⬝ᵥ T.splitGram *ᵥ orbitPoint i.succ σ = 0 := by
-    have h_ne : eStar i ≠ 𝔰.besselFrame i.succ := fun h ↦ by
-      rw [← h] at h_floor
-      exact i.val.succ_ne_self h_floor.symm
     rw [h_orth _ (by simp)]
-    simp [h_ne]
+    simp
   have h_dual : star (Pi.single (eStar i) (1 : A)) ⬝ᵥ T.splitGram *ᵥ orbitPoint i.succ σ = 0 := by
     have h_ne : Sum.inl i ≠ 𝔰.besselFrame i.succ := fun h ↦ by simp [← h] at h_floor
     rw [h_orth _ (by simp)]

@@ -52,8 +52,13 @@ Notions from other files:
 
 ## Relation to the literature
 
-Known result: algebraic modular forms on definite unitary groups, their invariant pairing and
-Harish-Chandra parameters. Source: B. Gross, Algebraic modular forms, Israel J. Math. 113 (1999).
+Known result: algebraic modular forms on definite unitary groups and their invariant pairing.
+Source: B. Gross, Algebraic modular forms, Israel J. Math. 113 (1999) 61–93, (4.1) and Prop. 4.5
+(pp. 68–69) for the forms, (6.2) (p. 71) for the pairing; there for a reductive group over ℚ with
+finite arithmetic subgroups, with a positive definite rational inner product given by a weighted
+sum over classes, whereas `New.smoothPairing` takes any invariant B that is sesquilinear for a ring
+map σ : ℂ → ℂ, and normalises vol K₀ = 1 for the standard level K₀ = `New.stdLevel E n`.
+Gross does not treat the Harish-Chandra parameters, formal degrees or discrete-series coefficients.
 -/
 
 @[expose] public section
@@ -107,13 +112,6 @@ open NumberField Matrix Space
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) {s : n → ℤˣ}
   {p : ℕ} [Fact p.Prime] [ι : PadicPlace p]
-
-/-- The representation of the rational unitary group U(J)(E) on coordinate vectors of weight
-(κ, e), through its components at the infinite places and `New.conjWeylRep`. A component acts
-through its entrywise conjugate, which for signs all 1 is its inverse transpose. -/
-@[simps! -isSimp apply]
-def Space.weightRep (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
-  (conjWeylRep κ e).comp ((MonoidHom.fst (InfinitePlace E → USign s) (Gf E n)).comp V.ratEmbed)
 
 variable (n) in
 /-- Smooth algebraic forms of weight (κ, e) on the standard space `New.stdSpace E n`: functions φ on
@@ -173,6 +171,7 @@ the entries of l (a unit vector for ⟨·,·⟩ = `New.gramForm` when each l w i
 noncomputable abbrev ofAlgForm (s : n → ℤˣ) : ↥(AlgForm n κ e) →ₗ[ℂ] G E s → ℂ :=
   algFormCoeff (E := E) (e := e) s (gramForm (n := n) (highestVector κ l))
 
+/-- Shows that any standard space `V` of sign `1` equals `stdSpace E n`. -/
 lemma Space.IsStd.eq_stdSpace (V : Space E n 1) [IsStd V] : V = stdSpace E n := ext point_eq_one
 
 /-- Induction principle for standard spaces (all signs `1`, point the identity matrix). To prove a
@@ -220,16 +219,16 @@ def Space.formTranslation : Representation ℂ (Gf E n) (V.forms κ) :=
     (smoothFormRep V.embFin (weightRep κ.1 κ.2 V) a ⟨φ, hφ⟩).property
 
 variable {V κ} {σ : ℂ →+* ℂ} {B : (WeylIndex n κ.1 → ℂ) →ₛₗ[σ] (WeylIndex n κ.1 → ℂ) →ₗ[ℂ] ℂ}
+  (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
+    B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
+include hB
 
 /-- For forms φ and ψ of weight κ = (κ.1, κ.2) (column counts and determinant powers) on the
 definite space V, and B invariant under `New.Space.weightRep`, the function g ↦ B(φ(g), ψ(g)) is
 left invariant under the group `V.Γf` of rational points and fixed by an open subgroup under right
 translation, so that `New.classIntegral` applies to it. -/
 @[local simp]
-lemma pairing_mem_smoothInvariants
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
-    (φ ψ : V.forms κ) :
+lemma pairing_mem_smoothInvariants (φ ψ : V.forms κ) :
     (fun g : Gf E n ↦ B (φ.val g) (ψ.val g)) ∈ smoothInvariants V.Γf := by
   obtain ⟨φ, hφ_smooth, hφ_equivariant⟩ := φ
   obtain ⟨ψ, hψ_smooth, hψ_equivariant⟩ := ψ
@@ -244,9 +243,7 @@ lemma pairing_mem_smoothInvariants
 variable (B) in
 /-- For a σ-sesquilinear B invariant under the weight κ action of U(J)(E), this is the pairing (φ,
 φ') ↦ ∫ B(φ(g), φ'(g)) dg of forms on the definite space V, over Γ\G_f with vol K₀ = 1. -/
-def smoothPairing
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v') :
+def smoothPairing :
     V.forms κ →ₛₗ[σ] V.forms κ →ₗ[ℂ] ℂ :=
   LinearMap.mk₂'ₛₗ σ (RingHom.id ℂ)
     (fun φ φ' ↦ classIntegral V.Γf (stdLevel E n) fun g ↦ B (φ.val g) (φ'.val g))
@@ -257,10 +254,7 @@ def smoothPairing
     (fun c φ ψ ↦ by simp)
 
 /-- The value of `New.smoothPairing` at two forms is the integral of their pointwise pairing. -/
-lemma smoothPairing_apply
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
-    (φ φ' : V.forms κ) :
+lemma smoothPairing_apply (φ φ' : V.forms κ) :
     smoothPairing B hB φ φ' =
       classIntegral V.Γf (stdLevel E n) fun g : Gf E n ↦ B (φ.val g) (φ'.val g) :=
   rfl
@@ -268,10 +262,7 @@ lemma smoothPairing_apply
 /-- The pairing `New.smoothPairing` of forms of weight κ on the definite space V, by a form `B`
 invariant under `New.Space.weightRep`, is unchanged when both forms are translated on the right by
 the same finite adelic point `a`. -/
-lemma smoothPairing_formTranslation
-    (hB : ∀ (γ : U V.J) (v v' : WeylIndex n κ.1 → ℂ),
-      B (V.weightRep κ.1 κ.2 γ v) (V.weightRep κ.1 κ.2 γ v') = B v v')
-    (a : Gf E n) (φ φ' : V.forms κ) :
+lemma smoothPairing_formTranslation (a : Gf E n) (φ φ' : V.forms κ) :
     smoothPairing B hB (V.formTranslation κ a φ) (V.formTranslation κ a φ') =
       smoothPairing B hB φ φ' := by
   -- The integral over Γ\G_f does not change under right translation of the integrand.
@@ -430,17 +421,22 @@ lemma decreasingPosition_lt_card_of_lt {a : n → ℤ} {i : n} {x : ℤ} (hx : x
 
 /-! ### Consequences of `New.IsHCParam` -/
 
-section
+namespace IsHCParam
 
 omit [DecidableEq Φ]
 
-lemma IsHCParam.injective (h : IsHCParam κ e l) (w : Φ) : (l w).Injective := (h w).1
+variable (h : IsHCParam κ e l) (w : Φ)
+include h
+
+/-- Shows that for `h : IsHCParam κ e l` and any place `w`, the family `l w` is
+injective. -/
+lemma injective : (l w).Injective := (h w).1
 
 /-- Here `hcParameter κ e N w p` = 2μ_p + N − 1 − 2p is entry p of twice μ + ρ in rank N, for the
 highest weight μ_p = e_w + Σ_{p<h<N} κ_w(h) at the place `w`. If `l` lists twice the Harish-Chandra
 parameter of `(κ, e)` in some order, then `l w i` is the entry of `hcParameter` at the position of
 `i` in the decreasing order of `l w`, that is, the number of `j` with `l w i < l w j`. -/
-lemma IsHCParam.eq_hcParameter (h : IsHCParam κ e l) (w : Φ) (i : n) :
+lemma eq_hcParameter (i : n) :
     l w i = hcParameter κ e (Fintype.card n) w (decreasingPosition (l w) i) := by
   -- Write `l w j` as entry `v j` of the strictly decreasing sequence `hcParameter`. Then `v` is a
   -- bijection onto `Fin (card n)` that reverses the order, so `v i` is the position
@@ -449,16 +445,14 @@ lemma IsHCParam.eq_hcParameter (h : IsHCParam κ e l) (w : Φ) (i : n) :
     simpa [Fin.exists_iff] using (h w).2
   have hv_inj : v.Injective := fun j k hjk ↦ h.injective w (by rw [hv j, hv k, hjk])
   have hv_bij : v.Bijective := (bijective_iff_injective_and_card v).2 ⟨hv_inj, by simp⟩
-  have h_position : decreasingPosition (l w) i = v i := by
-    rw [decreasingPosition, ← Fin.card_Iio (v i)]
-    exact card_bijective v hv_bij (by simp [hv, hcParameter_strictAnti.lt_iff_gt])
+  have h_position := decreasingPosition_eq_of_bijective (l := l w) hv_bij
+    (fun j k ↦ by simp [hv, hcParameter_strictAnti.lt_iff_gt]) i
   rw [h_position, hv]
 
 /-- For a parameter `l` of `(κ, e)`, every position q < |n| is taken: some index i is at position q
 in the decreasing order of `l w`, its entry is entry q of the parameter, and for each x below that
 entry more than q entries of `l w` exceed x. -/
-lemma IsHCParam.exists_decreasingPosition_eq (h : IsHCParam κ e l) (w : Φ) {q : ℕ}
-    (hq : q < Fintype.card n) :
+lemma exists_decreasingPosition_eq {q : ℕ} (hq : q < Fintype.card n) :
     ∃ i : n,
       decreasingPosition (l w) i = q ∧
       l w i = hcParameter κ e (Fintype.card n) w q ∧
@@ -467,7 +461,7 @@ lemma IsHCParam.exists_decreasingPosition_eq (h : IsHCParam κ e l) (w : Φ) {q 
   exact ⟨i, rfl, h.eq_hcParameter w i, fun x hx ↦ decreasingPosition_lt_card_of_lt hx⟩
 
 /-- The entries of `l w` are the first `card n` entries of the decreasing parameter. -/
-lemma IsHCParam.image_eq (h : IsHCParam κ e l) (w : Φ) :
+lemma image_eq :
     univ.image (l w) = (range (Fintype.card n)).image (hcParameter κ e (Fintype.card n) w) := by
   ext y
   simp only [mem_image, mem_univ, true_and, mem_range]
@@ -478,7 +472,7 @@ lemma IsHCParam.image_eq (h : IsHCParam κ e l) (w : Φ) :
 /-- For a parameter `l` of `(κ, e)` and every natural number `c`, the vector `l w` satisfies
 `New.HCParam.HasGap c`: its entries are distinct and of the parity of `card n - 1`, and the gap
 condition is empty as all signs are `1`. -/
-lemma IsHCParam.hasGap (h : IsHCParam κ e l) (w : Φ) (c : ℕ) : (l w).HasGap c where
+lemma hasGap (c : ℕ) : (l w).HasGap c where
   injective := h.injective w
   parity i := by grind [h.eq_hcParameter, hcParameter]
   gap _ _ := nofun
@@ -489,7 +483,7 @@ Then for signs all 1, the entry at i of `New.HCParam.lowestKType` of l_w equals 
 κ_w(h), where p is the number of j with l_w(j) > l_w(i). Here `New.HCParam.lowestKType` is the
 highest weight of the lowest K-type, with K = U(n). The sum is `New.diagramWeight` at (w, p), with
 `rankAt` giving the rank |n| at every place. -/
-lemma IsHCParam.lowestKType_eq (h : IsHCParam κ e l) (w : Φ) (i : n) :
+lemma lowestKType_eq (i : n) :
     (l w).lowestKType i =
       e w + diagramWeight (rankAt fun _ : Φ ↦ n) κ (w, decreasingPosition (l w) i) := by
   -- With `p = decreasingPosition (l w) i` we have `2ρ_i = card n - 1 - 2 * p` and
@@ -501,7 +495,7 @@ lemma IsHCParam.lowestKType_eq (h : IsHCParam κ e l) (w : Φ) (i : n) :
     card_lt_add_card_gt_add_one (h.injective w) i
   grind [h.eq_hcParameter w i, hcParameter, decreasingPosition]
 
-end
+end IsHCParam
 
 variable [DecidableEq n]
 
