@@ -171,13 +171,14 @@ open NumberField Matrix Finset MeasureTheory Ideal.Quotient Exchange Subgroup Is
 
 variable {E n b : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype b]
   [DecidableEq b] {s : n → ℤˣ} {𝔪 : Modulus E}
+variable {t : b → ℤˣ}
 
 /-- Let `S` and `V` be hermitian spaces with signs `s` and `t` at the infinite places. If some place
 divides the modulus `𝔪` and the function `Ψ` on matrices modulo `𝔪` is supported on matrices with a
 left inverse, the theta kernel `modKernel` of `(S, V)` for `Ψ`, the polynomial `P` and the twisting
 characters `a`, `β` has rapid decay in the adelic point `g` of `U(S)`: its product with any power of
 the height is bounded. -/
-lemma isRapid_modKernel {t : b → ℤˣ} (S : Space E n s)
+lemma isRapid_modKernel (S : Space E n s)
     (V : Space E b t) (a β : AutChar E) (h𝔪 : Nonempty 𝔪.places)
     {Ψ : Matrix b n 𝔪.ResidueRing → ℂ}
     (hΨ : ∀ y : Matrix b n 𝔪.ResidueRing, Ψ y ≠ 0 → HasLeftInv y)
@@ -232,7 +233,7 @@ datum `Ψ` and the polynomial `P` in the variables of `W'`. Let `Ψ'` be invaria
 multiplication by `GL_b (𝒪 / 𝔪)`. Then the product of the kernel of `(V', E^b)` at `h'` and the
 kernel of `(V', W')` at `g` is integrable, and its integral is `c` times the class sum of `K Φ` for
 `Φ (x' x'') = χ (det x'') Ψ' (x''⁻¹ x')`. -/
-lemma integrable_and_mul_stdClassSum_eq_integral_mul {t : b → ℤˣ} (V' : Space E b t)
+lemma integrable_and_mul_stdClassSum_eq_integral_mul (V' : Space E b t)
     (W' : Space E n s) {a β β' : AutChar E}
     (h𝔪 : Nonempty 𝔪.places) (χ : MulChar 𝔪.ResidueRing ℂ) {Ψ' : Matrix n b 𝔪.ResidueRing → ℂ}
     (hΨ' : ∀ (y : Matrix n b 𝔪.ResidueRing) (γ : GL b 𝔪.ResidueRing), Ψ' (y * γ.val) = Ψ' y)
@@ -277,7 +278,7 @@ variables of `W'`, at the point `.sum ((1, h'), g)` with blocks `h'` (real part 
 `Ψ'` be invariant under right multiplication by `GL_b (𝒪 / 𝔪)`. Then `c c₀` times the class sum over
 `h'` of `coef h'` times the class sum of `K Φ h'`, for `Φ (x' x'') = χ (det x'') Ψ' (x''⁻¹ x')`, is
 the integral of `F` times the kernel of `(V', W')` at `g` with datum `Ψ'` and polynomial `P`. -/
-lemma mul_stdClassSum_eq_integral_mul_modKernel {t : b → ℤˣ} (V' : Space E b t)
+lemma mul_stdClassSum_eq_integral_mul_modKernel (V' : Space E b t)
     (W' : Space E n s) {a β β' : AutChar E}
     (h𝔪 : Nonempty 𝔪.places) {χ : MulChar 𝔪.ResidueRing ℂ} {coef : Gf E b → ℂ} {F : G E t → ℂ}
     {c₀ : ℂ} (hF : ∀ x : G E t, c₀ * stdClassSum (stdLevel E b) (fun h' : Gf E b ↦ coef h' *
@@ -319,7 +320,7 @@ lemma mul_stdClassSum_eq_integral_mul_modKernel {t : b → ℤˣ} (V' : Space E 
 /-- Right translating the finite modulus datum `ψ` by `γ ∈ GL_b (𝒪 / 𝔪)` leaves the quotient
 integral of `F * modKernel V' W' a β' 𝔪 ψ P · g` unchanged and preserves integrability, when `F`
 is rapidly decreasing of full level `stdLevel` and `β'` has trivial tame part. -/
-private lemma integral_mul_modKernel_translate_right {t : b → ℤˣ} (V' : Space E b t)
+private lemma integral_mul_modKernel_translate_right (V' : Space E b t)
     (W' : Space E n s) (a : AutChar E) {β' : AutChar E} {wt : InfinitePlace E → ℤ}
     (hβ' : β'.HasWeight wt 1) {F : G E t → ℂ} (hF : F ∈ V'.rapidFunctions)
     (hF_level : HasLevel F (stdLevel E b)) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
@@ -355,7 +356,7 @@ the integral of `F` against the kernel over the quotient by rational points (`qu
 right translates `ψ (· γ)` of a datum `ψ` modulo `𝔪` by `γ` in `GL (𝒪 / 𝔪)` give the same value. So
 their sum, read modulo a multiple `𝔪'` of `𝔪`, gives the number of the `γ` times the integral for
 `ψ`. -/
-lemma integral_mul_modKernel_sum_translates {t : b → ℤˣ} (V' : Space E b t) (W' : Space E n s)
+lemma integral_mul_modKernel_sum_translates (V' : Space E b t) (W' : Space E n s)
     {a β' : AutChar E} {wt : InfinitePlace E → ℤ} (hβ' : β'.HasWeight wt 1) {F : G E t → ℂ}
     (hF : F ∈ V'.rapidFunctions) (hF_level : HasLevel F (stdLevel E b)) {𝔪' : Modulus E}
     (h_le : 𝔪'.ideal ≤ 𝔪.ideal) (ψ : Matrix n b 𝔪.ResidueRing → ℂ)
