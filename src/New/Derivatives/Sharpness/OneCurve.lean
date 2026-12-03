@@ -35,7 +35,7 @@ least valuations become greatest norms and sums become products.
 
 At inert primes the rate `γ_p` is that of N. M. Katz, Divisibilities, congruences, and Cartier
 duality, J. Fac. Sci. Univ. Tokyo Sect. IA Math. 28 (1981) 667–678, Main Theorem 3.11 I (p. 672),
-applied in §IV (pp. 675–677), as checked on the scan on the author's homepage. There `p` is a prime, `q = p²`, and `f` is a
+applied in §IV (pp. 675–677). There `p` is a prime, `q = p²`, and `f` is a
 function on a Lubin–Tate formal group of height two over the integers of a finite extension of ℚ_p,
 with `[p](X) = pX + αX^q`, such that the sum of the translates `f(X + λ)` over the `q` roots `λ` of
 `[p]` vanishes; then the expansion coefficients `c(n) = Dⁿ f(0)`, `D` the invariant derivation,
