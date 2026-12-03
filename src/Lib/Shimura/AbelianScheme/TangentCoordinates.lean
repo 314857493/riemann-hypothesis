@@ -585,6 +585,15 @@ section TorsionUnramified
 open CategoryTheory AlgebraicGeometry CartesianMonoidalCategory IsLocalRing Ideal Ideal.Quotient
   Spec AddMonObj
 
+/-- For any ideal `I` of a commutative ring `R`, the canonical quotient map `R ⧸ I² → R ⧸ I` is
+a square-zero extension: it is surjective and its kernel `I / I²` has square zero. -/
+private lemma New.Variety.isSqZeroExt_factor_mul_self {R : Type} [CommRing R] (I : Ideal R) :
+    IsSqZeroExt (CommRingCat.ofHom (factor (mul_le_right : I * I ≤ I))) := by
+  refine ⟨factor_surjective mul_le_right, fun {a b} ↦ ?_⟩
+  obtain ⟨a, rfl⟩ := mk_surjective a
+  obtain ⟨b, rfl⟩ := mk_surjective b
+  simpa [eq_zero_iff_mem, ← map_mul] using mul_mem_mul
+
 /-- Let B be an abelian scheme of relative dimension g over a local ring R and m a natural number
 invertible in R. A section x with mx = 0 that vanishes at some point of Spec R with values in a
 nonzero ring K is zero. -/
@@ -605,11 +614,8 @@ lemma New.Variety.eq_zero_of_nsmul_eq_zero_of_comp_eq_zero {R K : Type} {g : ℕ
     exact inferInstanceAs (LocallyOfFinitePresentation (𝟙 (Spec ⟨R⟩)))
   have h_fg : I.FG := hI_fg (locallyOfFinitePresentation_of_comp ζ[B].left B.hom)
   -- `R ⧸ I² → R ⧸ I` is onto, and its kernel `I / I²` has square zero.
-  have h_sq : IsSqZeroExt (CommRingCat.ofHom (factor (mul_le_right : I * I ≤ I))) := by
-    refine ⟨factor_surjective mul_le_right, fun {a b} ↦ ?_⟩
-    obtain ⟨a, rfl⟩ := mk_surjective a
-    obtain ⟨b, rfl⟩ := mk_surjective b
-    simpa [eq_zero_iff_mem, ← map_mul] using mul_mem_mul
+  have h_sq : IsSqZeroExt (CommRingCat.ofHom (factor (mul_le_right : I * I ≤ I))) :=
+    isSqZeroExt_factor_mul_self I
   have h_inf : IsInfinitesimal (CommRingCat.ofHom (factor (mul_le_right : I * I ≤ I)))
       (toUnit (specOver R (R ⧸ I * I)) ≫ x) := by
     -- `using!`: the composite of the two quotient maps is `mk I` only up to unfolding.
