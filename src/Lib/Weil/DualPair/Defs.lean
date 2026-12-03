@@ -364,7 +364,7 @@ lemma isValuationPair_residueRing : IsValuationPair (⊤ : Subring 𝔪.ResidueR
   refine 𝔪.reduction_surjective.forall₂.2 fun (a b : Ô E) ↦ ?_
   -- lift the pair to `Ô E` and reduce the idempotent `e` that patches it there; the spans in the
   -- conclusion become divisibility by `(1 - e) a + e b`
-  obtain ⟨⟨e, he_mem⟩, he_idem, he_le⟩ := isValuationPair_Ô.top _ a b
+  obtain ⟨⟨e, _⟩, he_idem, he_le⟩ := isValuationPair_Ô.top _ a b
   obtain ⟨ha, hb⟩ : a - e * (a - b) ∣ a ∧ a - e * (a - b) ∣ b := by simpa [dvd_def] using he_le
   refine ⟨⟨𝔪.reduction e, Subring.mem_top _⟩, by rw [← map_mul, he_idem], sup_le ?_ ?_⟩
   · simpa [dvd_def] using map_dvd 𝔪.reduction ha
