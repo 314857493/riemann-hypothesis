@@ -216,17 +216,21 @@ private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [De
   simp only [conjTranspose_apply, New.inclMatrix, submatrix_apply, id_eq, Matrix.one_apply,
     apply_ite star, star_one, star_zero, mul_ite, mul_one, mul_zero]
 
-private lemma mul_frameCols_conjTranspose_eStar {l : Type*}
-    (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
+section EStarCols
+
+variable {l : Type*} (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ)
+
+private lemma mul_frameCols_conjTranspose_eStar :
     (M * 𝔰.frameColsᴴ) x (New.eStar a) = 0 := by
   simp [mul_conjTranspose_inclMatrix_apply]
 
-private lemma mul_dualFrameCols_conjTranspose_eStar {l : Type*}
-    (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
+private lemma mul_dualFrameCols_conjTranspose_eStar :
     (M * 𝔰.dualFrameColsᴴ) x (New.eStar a) = M x a.castSucc := by
   rw [mul_conjTranspose_inclMatrix_apply, sum_univ_castSucc]
   simp only [snoc_castSucc, snoc_last, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, add_zero,
     Finset.sum_ite_eq, mem_univ]
+
+end EStarCols
 
 variable (Z) in
 /-- In the columns before the last, the ordinary rows of `sectionCoeff Zᴴ Z` have coefficient
