@@ -76,7 +76,7 @@ lemma exists_congruencePart_eq_smul_X_pow_add {p : ℕ} [Fact p.Prime] {m i : �
       congruencePart m i (seriesToCp G) = (l : ℂ_[p]) • X ^ i + X ^ (i + m) * seriesToCp H := by
   refine ⟨coeff i G, mk fun k ↦ if i + m + k ≡ i [MOD m] then coeff (i + m + k) G else 0, ?_⟩
   ext n
-  simp only [congruencePart, coeff_mk, map_add, coeff_smul, coeff_X_pow, coeff_X_pow_mul',
+  simp only [coeff_congruencePart, coeff_mk, map_add, coeff_smul, coeff_X_pow, coeff_X_pow_mul',
     coeff_seriesToCp, smul_eq_mul, mul_ite, mul_one, mul_zero]
   by_cases h_large : i + m ≤ n
   · -- From the degree `i + m` on the part agrees with the shifted series.
@@ -210,7 +210,7 @@ noncomputable def exponentSeries (ϖ : ℂ_[p]) : ℂ_[p]⟦X⟧ :=
   -(ϖ ^ (p + 1) / p)⁻¹ • rescale ϖ C.negLogThetaPart
 
 lemma constantCoeff_negLogThetaPart : constantCoeff C.negLogThetaPart = (0 : ℂ_[p]) := by
-  rw [← coeff_zero_eq_constantCoeff_apply, negLogThetaPart, congruencePart, coeff_mk,
+  rw [← coeff_zero_eq_constantCoeff_apply, negLogThetaPart, coeff_congruencePart,
     coeff_zero_eq_constantCoeff_apply, constantCoeff_negLogTheta, ite_self]
 
 /-- Let `g = -log θ` and let `g^♭` be its part in the degrees `≡ p + 1` mod `q_p - 1`. The series
@@ -299,7 +299,7 @@ private lemma exists_negLogThetaPart_frobenius_congruence (hp : chiK d p ≠ 1) 
   have h_c : q * coeff n C.negLogTheta - π ^ n * coeff n C.negLogTheta =
       π * coeff n (subst C.formalParam (seriesToCp G₀)) := by
     simpa only [map_sub, coeff_smul, coeff_rescale, smul_eq_mul] using congrArg (coeff n) h_frob
-  simp only [negLogThetaPart, congruencePart, map_sub, coeff_smul, coeff_rescale, coeff_mk,
+  simp only [negLogThetaPart, coeff_congruencePart, map_sub, coeff_smul, coeff_rescale,
     smul_eq_mul, mul_ite, mul_zero, h_mod]
   split_ifs
   · exact h_c
@@ -372,7 +372,7 @@ lemma coeff_exponentSeries_eq_zero_of_lt {ϖ : ℂ_[p]} (hp : chiK d p ≠ 1) {n
     have h_modEq : n ≡ leastFlatDegree d p [MOD primeNorm d p - 1] :=
       h.trans (add_one_modEq_leastFlatDegree hp)
     exact hn.ne (h_modEq.eq_of_lt_of_lt (hn.trans h_degree_lt) h_degree_lt)
-  simp [exponentSeries, negLogThetaPart, congruencePart, h_not]
+  simp [exponentSeries, negLogThetaPart, coeff_congruencePart, h_not]
 
 /-- Let `p` be non-split (`chiK d p ≠ 1`), `π_p = piPrime d p`, `q_p = primeNorm d p`, and let
 `a ∈ valRingCp p` satisfy `(1 - π_p ^ n / q_p) [z ^ n] Ξ₁ ≡ a` modulo `π_p` (through `ιₚ`) for the
@@ -527,7 +527,7 @@ lemma CMLattice.norm_coeff_exponentSeries_eq_one {p : ℕ} [Fact p.Prime] {d : �
     (h_inert : chiK d p = -1) (hϖ0 : ϖ ≠ 0) :
     ‖coeff (p + 1) (C.exponentSeries ϖ)‖ = 1 := by
   have h_exponent : coeff (p + 1) (C.exponentSeries ϖ) = -(p * coeff (p + 1) C.negLogTheta) := by
-    rw [exponentSeries, coeff_smul, coeff_rescale, negLogThetaPart, congruencePart, coeff_mk,
+    rw [exponentSeries, coeff_smul, coeff_rescale, negLogThetaPart, coeff_congruencePart,
       ite_eq_left (Nat.ModEq.refl _), smul_eq_mul]
     field
   -- Up to its constant term, `x` is the second derivative of `g`.
