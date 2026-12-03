@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.NumberTheory.Padics.Coupling.Scale
 import TauCeti.RingTheory.PowerSeries.Rescale
 public import New.Derivatives.Divisibility.NormalForm
 public import New.Derivatives.FormalGroup.Resolution
@@ -123,20 +124,14 @@ variable (P) in
 lemma norm_pow_succ_div_mul_piPrimeInt (hp : chiK P.d p ≠ 1) {ϖ : ℂ_[p]}
     (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p)) :
     ‖ϖ ^ (p + 1) / p * (piPrimeInt P.d : valRingCp p)‖ = p ^ (-(1 / (p - 1)) : ℝ) := by
-  -- The valuations of `ϖ ^ (p + 1)`, `1 / p` and `π_p` add up to `1 / (p - 1)`.
-  have hp_gt : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-  have h_exponent :
-      -varpiValuation P.d p * (p + 1) + 1 + -piPrimeValuation P.d p = -(1 / (p - 1)) := by
-    have hp_sub : (p : ℝ) - 1 ≠ 0 := by linarith
-    obtain ⟨rfl, -⟩ | ⟨h_ne, h_split | h_inert⟩ := chiK_cases P.d p
-    · grind [varpiValuation_self, piPrimeValuation_self]
-    · exact absurd h_split hp
-    · have hp_sq : (p : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-      rw [varpiValuation_of_inert h_inert, piPrimeValuation_of_ne h_ne]
-      field
-  rw [norm_mul, norm_div, norm_pow, hϖ, norm_p_eq_inv, norm_piPrimeInt, ← h_exponent,
-    Real.rpow_add (by positivity), Real.rpow_add (by positivity), Real.rpow_one, div_inv_eq_mul,
-    ← Real.rpow_mul_natCast (by positivity), Nat.cast_add, Nat.cast_one]
+  rw [one_div]
+  obtain ⟨rfl, -⟩ | ⟨h_ne, h_split | h_inert⟩ := chiK_cases P.d p
+  · exact TauCeti.norm_pow_succ_div_mul_eq_rpow_of_norm_eq_rpow_neg_half
+      (by rw [hϖ, varpiValuation_self]; congr 2; ring)
+      (by simpa [piPrimeValuation_self] using norm_piPrimeInt P.d)
+  · exact absurd h_split hp
+  · rw [varpiValuation_of_inert h_inert] at hϖ
+    simpa [piPrimeInt, piPrime, h_ne] using TauCeti.norm_pow_succ_div_mul_prime_eq_rpow hϖ
 
 /-- Let `E = P.E s` be `K = ℚ(√-d)` (`d = P.d`) with a root of unity of order `q₁ = P.q₁ s`
 adjoined, `s` being the level in the tower of these fields. Let `e` be in
