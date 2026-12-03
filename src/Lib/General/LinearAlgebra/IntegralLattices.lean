@@ -852,6 +852,42 @@ lemma exists_isIntMatrix_mul_eq {l : Type*} [Fintype l] {B : Matrix m n A} {C : 
   obtain ⟨U, hU⟩ := Matrix.exists_mul_map_eq_of_span_le h_le
   exact ⟨U.map R.subtype, fun i j ↦ (U i j).property, hU⟩
 
+/-- If `i` is the only index of its weight in a block upper triangular basis `b`, its diagonal
+entry `c = b i i` is a unit. The `i`-th coordinates of column lattice vectors which vanish in
+higher weights are exactly the multiples of `c` by elements of the subring `R`. -/
+lemma exists_unit_leadingCoord_colLattice {α : Type*} [LinearOrder α] {wt : n → α}
+    {b : GL n A} (hb : b.val.BlockTriangular wt) (i : n) (hi : ∀ j, wt j = wt i → j = i) :
+    ∃ c : Aˣ, c.val = b.val i i ∧ ∀ t : A,
+      (∃ v ∈ colLattice R b.val, (∀ j, wt i < wt j → v j = 0) ∧ v i = t) ↔
+        c⁻¹.val * t ∈ R := by
+  have h_col (j : n) (hj : wt i < wt j) : b.val j i = 0 := hb hj
+  -- On the filtered lattice the inverse basis reads this coordinate from its diagonal.
+  have h_row (v : n → A) (hv : ∀ j, wt i < wt j → v j = 0) :
+      (b⁻¹.val *ᵥ v) i = b⁻¹.val i i * v i := by
+    have h_inv : b⁻¹.val.BlockTriangular wt := by
+      simpa using blockTriangular_inv_of_blockTriangular hb
+    refine Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)
+    obtain h_lt | h_gt := lt_or_gt_of_ne (mt (hi j) hj)
+    · exact mul_eq_zero_of_left (h_inv h_lt) _
+    · exact mul_eq_zero_of_right _ (hv j h_gt)
+  have h_unit : b.val i i * b⁻¹.val i i = 1 := by
+    have h_one : (b⁻¹.val * b.val) i i = b⁻¹.val i i * b.val i i := h_row (b.val.col i) h_col
+    rw [mul_comm, ← h_one, Units.inv_mul, one_apply_eq]
+  let c : Aˣ := .mkOfMulEqOne (b.val i i) (b⁻¹.val i i) h_unit
+  refine ⟨c, rfl, fun t ↦ ⟨?_, ?_⟩⟩
+  · rintro ⟨v, ⟨w, hw, heq⟩, hv, rfl⟩
+    change b.val *ᵥ w = v at heq
+    have h_coeff : b⁻¹.val *ᵥ v = w := by simp [← heq, mulVec_mulVec]
+    change b⁻¹.val i i * v i ∈ R
+    rw [← h_row v hv, h_coeff]
+    exact hw i
+  · intro ht
+    -- A multiple of the i-th basis column realizes every allowed coordinate.
+    refine ⟨(c⁻¹.val * t) • b.val.col i, ?_, fun j hj ↦ by simp [h_col j hj], ?_⟩
+    · exact (colLattice R b.val).smul_mem (⟨c⁻¹.val * t, ht⟩ : R) (col_mem_colLattice i)
+    · change c⁻¹.val * t * c.val = t
+      rw [mul_right_comm, Units.inv_mul, one_mul]
+
 end ColumnLattices
 
 end New
