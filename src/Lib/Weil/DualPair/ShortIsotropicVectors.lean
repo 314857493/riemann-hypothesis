@@ -206,7 +206,7 @@ lemma map_schrodingerOp_eq_zero_of_invariant {P : Set (FinPlace E)} (hP : Set.Is
   refine map_eq_zero_of_support_not_orthogonal hP (LinearMap.range (shiftMatrix s X Y).mulVecLin)
     (Set.forall_mem_range.2 hℓ) (fun y hy ↦ ?_) f
   let K (i : p) (j : q) (x : n' × n) : 𝔸f E := (X x.1 i * star (Y x.2 j)).2
-  obtain ⟨i, j, h_ne⟩ : ∃ (i : p) (j : q), star (K i j) ⬝ᵥ y ≠ 0 := by
+  obtain ⟨i, j, _⟩ : ∃ (i : p) (j : q), star (K i j) ⬝ᵥ y ≠ 0 := by
     simpa [← ext_iff, K, dotProduct, Fintype.sum_prod_type, Matrix.mul_apply, vecToMatrix,
       Finset.mul_sum, mul_assoc, mul_comm, mul_left_comm] using h_supp y hy
   have h_col : (fun x : n' × n ↦ ((shiftMatrix s X Y *ᵥ Pi.single (i, j) 1) x).2) = K i j :=
@@ -419,9 +419,9 @@ lemma Space.exists_rho_eq_realHeisenbergOp {V : Space E n s} {f₀ : 𝒮 V} (hf
           V.ϱ (g⁻¹.adeleMatrix *ᵥ (V.vecAtPoint γ + x)) (V.integrated v f₀) =
             V.integrated (realHeisenbergOp y v) f₀ := by
   obtain ⟨M, hM, h_fix⟩ := exists_rho_nsmul_eq_self hf₀
-  obtain ⟨R, hR, h_reduce⟩ := exists_toAdele_add_eq_nsmul E
+  obtain ⟨R, _, h_reduce⟩ := exists_toAdele_add_eq_nsmul E
   let σ : NumberField.InfinitePlace E → ℂ := fst (scaleIdele E).val
-  refine ⟨M * Fintype.card ι * R * ‖σ⁻¹‖, by positivity, fun g δ z hδ hz x hx ↦ ?_⟩
+  refine ⟨M * Fintype.card ι * R * ‖σ⁻¹‖, by positivity, fun g δ z _ hz x hx ↦ ?_⟩
   -- Write `x = ∑ c i • z i` and reduce the coefficients modulo `E` to `M • w i`.
   obtain ⟨c, rfl⟩ := (V.mem_adelicPoints_span_range_iff z x).1 hx
   choose a w h_eq hw_le hw_int using fun i ↦ h_reduce M hM (c i)
@@ -479,7 +479,7 @@ lemma Space.exists_norm_le_of_differences {V : Space E n s} {f₀ : 𝒮 V} (hf�
   -- Modulo `Z`, the shifts `ϱ (g⁻¹ x)` act on `v ⊗ f₀` by real translations of size at most `C₀ δ`.
   -- On Fock space each derivative along them gains this factor and costs one moment of `v`.
   obtain ⟨C, h_fock⟩ := exists_enorm_le_mul_fockMoment_of_norm_sub_le (ε := realSigns E s) l
-  obtain ⟨C₀, hC₀, h_real⟩ := exists_rho_eq_realHeisenbergOp hf₀ ι
+  obtain ⟨C₀, _, h_real⟩ := exists_rho_eq_realHeisenbergOp hf₀ ι
   let J : fockSpace (realSigns E s) →L[ℂ] 𝒮 V := V.integrated.flip f₀
   refine ⟨C * ‖J‖ * C₀ ^ l, by positivity, ?_⟩
   rintro g δ z _ Λ hδ hz rfl h_iso h_inv h_shifts v hv
@@ -529,7 +529,7 @@ theorem Space.exists_norm_sub_subspaceMean_le {V : Space E n s} {f₀ : 𝒮 V}
         C * ‖Λ ∘L V.ω g‖ * δ ^ l * (fockMoment l v).toReal := by
   -- The functional `Λ - Λ₀` has mean zero, so it is the mean of its differences, and
   -- `‖(Λ - Λ₀) ∘ ω g‖ ≤ 2 ‖Λ ∘ ω g‖` because the operators `ϱ` preserve norms.
-  obtain ⟨C, hC, h_differences⟩ := exists_norm_le_of_differences hf₀ l ι
+  obtain ⟨C, _, h_differences⟩ := exists_norm_le_of_differences hf₀ l ι
   refine ⟨2 * C, by positivity, fun g δ z Z Λ Λ₀ hδ hz hZ h_iso h_inv h_mean v hv ↦ ?_⟩
   have := V.compactSpace_adelicPoints_quotient Z
   have h_norm_mean : ‖Λ₀ ∘L V.ω g‖ ≤ ‖Λ ∘L V.ω g‖ := by

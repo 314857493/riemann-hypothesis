@@ -389,7 +389,7 @@ lemma hasJumps_of_rows {γ : R →ₐ[ℤ_[p]] ℂ_[p]} (Q : GL ι ℂ_[p]) (k :
       simp only [LinearMap.toMatrix_apply, e.sum_repr]
     rw [h_expand]
     simpa [h_val, Matrix.mul_apply, mul_comm] using hg i l
-  exact ⟨hasJumps_of_basis (F := .of_basis e) h_mem, b, h_mem, h_val⟩
+  exact ⟨hasJumps_of_basis h_mem, b, h_mem, h_val⟩
 
 variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T]
 

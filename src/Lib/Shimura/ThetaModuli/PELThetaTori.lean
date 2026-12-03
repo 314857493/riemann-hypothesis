@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Shimura.ThetaModuli.FlatClosure
 public import Lib.Shimura.ThetaNormality.NormalGeneration
 public import Lib.Shimura.Uniformisation.AdelicFrames
@@ -460,7 +461,7 @@ lemma dualLattice_inf_latticeOver_top
   have h_riem (a b : D.Index → E) :
       (∃ n : ℤ, x.automorphyForm.riemannForm (x.periodPoint a) (x.periodPoint b) = n) ↔
         ψf E (xiForm D.ξ (frameCoords g a) (frameCoords g b)) = 1 := by
-    rw [← fourierChar_eq_one_iff, x.riemannForm_eq,
+    rw [← Real.fourierChar_eq_one_iff, x.riemannForm_eq,
       fourierChar_polarisationForm x.isFrameFor.choose_spec, ψf_unit_mul_eq_one_iff]
   have h_dual (a : D.Index → E) :
       x.periodPoint a ∈ x.automorphyForm.dualLattice (L := x.latticeOver S) ↔
@@ -639,11 +640,11 @@ lemma riemannPhase_rescaledBeta_eq (hu : u ∈ x.latticeOver D.dualTorsion)
   -- of `x.periodLattice`.
   have h_beta : Real.fourierChar (x.automorphyForm.riemannForm (x.periodPoint y)
       (x.intAction D.β (Nat.card D.dualTorsion • u))) = 1 :=
-    fourierChar_eq_one_iff.mpr <| x.dualLattice_periodLattice.ge hy _
+    Real.fourierChar_eq_one_iff.mpr <| x.dualLattice_periodLattice.ge hy _
       (x.intAction_mem_periodLattice D.β _ (x.card_nsmul_mem_periodLattice hu))
   have h_zy : Real.fourierChar
       (x.automorphyForm.riemannForm u (x.periodPoint z - x.periodPoint y)) = 1 :=
-    fourierChar_eq_one_iff.mpr <|
+    Real.fourierChar_eq_one_iff.mpr <|
       x.dualLattice_periodLattice.ge hu _ (x.sub_mem_periodLattice_iff.mpr hzy)
   have h_rescaled : x.intAction D.rescaledBeta u =
       x.intAction D.β (Nat.card D.dualTorsion • u) - (Nat.card D.dualTorsion / 2) • u := by
@@ -716,7 +717,7 @@ lemma mem_lagrangian_of_bicharacter_sq
     rw [← h_phase]
     exact h_sq ⟨⟨frameTorsionClass g y, hyT⟩, hyL⟩
   obtain ⟨n, hn⟩ : ∃ n : ℤ, 2 * τ * x.automorphyForm.riemannForm l (x.torsionLift s) = n := by
-    refine fourierChar_eq_one_iff.mp (Circle.coe_eq_one.mp ?_)
+    refine Real.fourierChar_eq_one_iff.mp (Circle.coe_eq_one.mp ?_)
     calc (Real.fourierChar (2 * τ * x.automorphyForm.riemannForm l (x.torsionLift s)) : ℂ)
         = x.automorphyForm.riemannPhase l (τ • x.torsionLift s) ^ 2 := by
           simp [RealComplexForm.riemannPhase, ← Complex.exp_natCast_mul, mul_assoc, mul_left_comm]
@@ -833,7 +834,7 @@ lemma thetaCoord_eq_normalizedShift (y : D.Index → E) (hy : frameTorsionClass 
     (x.intAction_rescaledBeta_mem_latticeOver bot_le hl)
   have h_cocycle :
       x.automorphyForm.riemannPhase (x.intAction D.rescaledBeta l) (x.torsionLift t) = 1 :=
-    Circle.coe_eq_one.mpr (fourierChar_eq_one_iff.mpr
+    Circle.coe_eq_one.mpr (Real.fourierChar_eq_one_iff.mpr
       ⟨-m, by rw [riemannForm_swap, hm, Int.cast_neg]⟩)
   rw [← (mem_thetaSpace_iff_normalizedShift.mp (x.thetaCoord_mem_thetaSpace t)).2 l hl,
     thetaCoord, x.isAppellHumbert_periodLattice.normalizedShift_normalizedShift

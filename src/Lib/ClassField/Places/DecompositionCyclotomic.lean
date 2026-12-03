@@ -133,8 +133,8 @@ lemma _root_.IsPrimitiveRoot.map_of_neZero_natCast {R S : Type*} [CommRing R] [I
 private lemma root_eq_one_of_val_sub_lt {x : Ω} (hx : x ^ N = 1)
     (h_val_lt : A.valuation (x - 1) < A.valuation N) : x = 1 := by
   -- The binomial expansion of x ^ (N + 1) gives N * (x - 1) = -(x - 1)^2 * b.
-  obtain ⟨a, ha⟩ := (A.valuation_le_iff _ _).mp h_val_lt.le
-  obtain ⟨b, hb⟩ := sq_dvd_add_pow_sub_sub (a * N) (1 : A) (N + 1)
+  obtain ⟨a, _⟩ := (A.valuation_le_iff _ _).mp h_val_lt.le
+  obtain ⟨b, _⟩ := sq_dvd_add_pow_sub_sub (a * N) (1 : A) (N + 1)
   contrapose! h_val_lt
   refine (A.valuation_le_iff _ _).mpr ⟨-b, ?_⟩
   simp_all [Subtype.ext_iff]
@@ -293,7 +293,7 @@ lemma dvd_cyclotomicChar_sub_of_mod_eq {m : ℕ} (hm : m ∣ N)
 valuation subring) and `f : A → B` additive with image killed by `l ^ r` (`h_kill`). Then
 `f (χ_l(σ) • x) = χ_{l^r}(σ) • f x`, where `χ_l` is the `l`-adic and `χ_{l^r}` the mod `l ^ r`
 cyclotomic character. -/
-lemma map_cyclotomicChar_smul {A B : Type*} [AddCommGroup A] [Module ℤ_[l] A] [AddCommGroup B]
+lemma map_cyclotomicChar_smul {A B : Type*} [AddCommMonoid A] [Module ℤ_[l] A] [AddMonoid B]
     (f : A →+ B) (r : ℕ) (h_kill : ∀ x : A, l ^ r • f x = 0) (x : A) :
     f ((cyclotomicChar Ω l σ).val • x) =
       (cyclotomicCharMod Ω (l ^ r) σ : ZMod (l ^ r)).val • f x := by

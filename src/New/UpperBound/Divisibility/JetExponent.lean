@@ -87,7 +87,7 @@ noncomputable def partnerTerm (p j : ℕ) (ev : Finset D.Φ) (τ : D.Φ) (e : �
         p ^ e
   else 0
 
-variable {p : ℕ} [q : Fact p.Prime]
+variable {p : ℕ}
 
 /-- The terms `partnerTerm p j S τ e = (L τ / p ^ e - L τ' - c τ')₊ + (l τ / p ^ e - l τ')₊ - c
 τ / p ^ e`, where `τ' = (-p ^ e) τ`, `L = longRow S`, `c = lowColumns j` and `l = lowBoxes j` (zero
@@ -104,6 +104,21 @@ lemma summable_partnerTerm (j : ℕ) (S : Finset D.Φ) (τ : D.Φ) :
   · unfold longRow
     apply h_abs <;> positivity
   · simp
+
+open scoped Classical in
+/-- At a place `τ`, the series of `a / p ^ e` over the collisions `e` outside `S`
+(`New.Data.IsCollision`) is summable: its terms are among those of `∑_{e ∈ I_p} a / p ^ e`, where
+`I_p = positivePartnerExponents P.d p`. -/
+lemma summable_isCollision (S : Finset D.Φ) (τ : D.Φ) :
+    Summable fun e : ℕ ↦ if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0 := by
+  refine (hasSum_div_pow_positivePartnerExponents P.d p D.a).summable.of_nonneg_of_le
+    (fun e ↦ by positivity) fun e ↦ ?_
+  by_cases h_collision : D.IsCollision p S τ e
+  · rw [ite_eq_left h_collision, ite_eq_left h_collision.1]
+  · rw [ite_eq_right h_collision]
+    positivity
+
+variable [q : Fact p.Prime]
 
 /-- After removing the long rows at the places of `S`, the number of columns of height one at `τ`
 below `n_{j+1}` is `longRow S τ`. -/
@@ -189,7 +204,7 @@ lemma mul_collisionSum_le_loss (hp : D.IsSmallNonsplit p)
   · -- Otherwise a collision has `e` an odd multiple of `o₀`. So either there is none, or `o₀` is
     -- odd and exceeds `ceilLogLifts p`, as `p` is not exceptional; and `m ≤ p ^ ceilLogLifts p`.
     have h_far {τ : D.Φ} {e : ℕ} (hc : D.IsCollision p ∅ τ e) : D.ceilLogLifts p + 1 ≤ e := by
-      obtain ⟨h_ne, h_odd, h_dvd⟩ := hc.ne_and_odd_and_dvd
+      obtain ⟨_, h_odd, h_dvd⟩ := hc.ne_and_odd_and_dvd
       grind [IsExceptional, chiK_cases, Odd.of_dvd_nat, Nat.le_of_dvd h_odd.pos h_dvd]
     grw [collisionSum_le h_far, le_pow_clog q.out.one_lt D.m, ← ceilLogLifts]
     have hp_ne : p ≠ 0 := q.out.ne_zero
@@ -407,18 +422,6 @@ lemma gammaPrime_mul_lowColumns_le (hj : j < D.m) (τ : D.Φ) :
         exact div_le_div_of_nonneg_right D.le_of_hasLogBound p.cast_nonneg
 
 open scoped Classical
-
-/-- At a place `τ`, the series of `a / p ^ e` over the collisions `e` outside `S`
-(`New.Data.IsCollision`) is summable: its terms are among those of `∑_{e ∈ I_p} a / p ^ e`, where
-`I_p = positivePartnerExponents P.d p`. -/
-lemma summable_isCollision (S : Finset D.Φ) (τ : D.Φ) :
-    Summable fun e : ℕ ↦ if D.IsCollision p S τ e then (D.a / p ^ e : ℝ) else 0 := by
-  refine (hasSum_div_pow_positivePartnerExponents P.d p D.a).summable.of_nonneg_of_le
-    (fun e ↦ by positivity) fun e ↦ ?_
-  by_cases h_collision : D.IsCollision p S τ e
-  · rw [ite_eq_left h_collision, ite_eq_left h_collision.1]
-  · rw [ite_eq_right h_collision]
-    positivity
 
 section SmallNonsplit
 

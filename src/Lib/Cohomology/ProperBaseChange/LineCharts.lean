@@ -6,6 +6,7 @@ import Mathlib.Data.Finset.Functor
 import Mathlib.Order.Filter.AtTopBot.Interval
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Algebra.AdicCompletion
 import Lib.General.Algebra.MultivariatePolynomials
@@ -382,28 +383,14 @@ private lemma isPrimitiveRoot_map_of_isRoot_cyclotomic {ℓ : ℕ} (hℓ : IsUni
 /-- Logarithms of roots of unity on a spectrum. Let `ℓ` be a unit of `A` and `ζ ∈ A` a root of the
 `ℓ`-th cyclotomic polynomial. If `y ^ ℓ = 1` in an `A`-algebra `S`, then there is a locally constant
 `e : Spec S → ℕ` such that `y - ζ ^ e p` lies in each prime `p` of `S`. -/
-private lemma exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [NeZero ℓ]
+private lemma exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ}
     (hℓ : IsUnit (ℓ : A)) {ζ : A} (hζ : (cyclotomic ℓ A).IsRoot ζ) {S : Type} [CommRing S]
     [Algebra A S] {y : S} (hy : y ^ ℓ = 1) :
     ∃ e : LocallyConstant (PrimeSpectrum S) ℕ, ∀ p : PrimeSpectrum S,
       y - algebraMap A S ζ ^ e p ∈ p.asIdeal := by
-  -- In the domain `S / p`, the root of unity `y` is a power `ζ ^ i` with `i < ℓ`.
-  have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap A (S ⧸ p.asIdeal) ζ) ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ _
-  have h_exists (p : PrimeSpectrum S) :
-      ∃ i < ℓ, algebraMap A (S ⧸ p.asIdeal) ζ ^ i = Ideal.Quotient.mk p.asIdeal y :=
-    (h_prim p).eq_pow_of_pow_eq_one (by rw [← map_pow, hy, map_one])
-  choose e h_lt he using h_exists
-  refine ⟨⟨e, fun s ↦ ?_⟩, fun p ↦ Ideal.Quotient.eq.mp (he p).symm⟩
-  -- The set of `p` with `e p ∈ s` is open: `y - ζ ^ i ∉ p` for all `i < ℓ` outside `s`.
-  have h_eq : e ⁻¹' s = ⋂ i ∈ sᶜ ∩ Iio ℓ, (basicOpen (y - algebraMap A S ζ ^ i)).carrier := by
-    ext p
-    simp only [mem_preimage, mem_iInter, mem_inter_iff, mem_compl_iff, mem_Iio,
-      TopologicalSpace.Opens.carrier_eq_coe, SetLike.mem_coe, mem_basicOpen,
-      ← mk_eq_mk_iff_sub_mem, ← he, map_pow, Ideal.Quotient.mk_algebraMap]
-    grind [(h_prim p).pow_inj (h_lt p)]
-  rw [h_eq]
-  exact (toFinite _).isOpen_biInter fun i _ ↦ isOpen_basicOpen
+  have hℓS : IsUnit (ℓ : S) := by simpa using hℓ.map (algebraMap A S)
+  obtain ⟨e, -, he⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓS hζ hy
+  exact ⟨e, he⟩
 
 /-- Kummer theory. Let `A`, `D` be domains, `A`, `B`, `C` absolutely integrally closed, `ℓ` a prime
 invertible in `A`, and `J`, `L`, `K` ideals of `B`, `C`, `D` with `J`, `L` mapping into `K`. If

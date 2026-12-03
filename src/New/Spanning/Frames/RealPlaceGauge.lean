@@ -239,7 +239,7 @@ the inclusion, is the convolution η₀ ∗ ⋯ ∗ η_{ϱ−1} of the measures
 lemma ascConv_heisenbergMeasure_eq_besselHaar :
     ascConv complexPlace.heisenbergMeasure 𝔰.ϱ = 𝔰.besselHaar.map .val := by
   -- Both measures are invariant under translation by `𝖴` and give a Gaussian the integral `1`.
-  refine ext_of_lintegral _ fun f hf ↦ ?_
+  refine ext_of_lintegral _ fun f _ ↦ ?_
   set η : Measure 𝔰.G₁ := ascConv complexPlace.heisenbergMeasure 𝔰.ϱ
   have h_gauss_η : ∫⁻ x : 𝔰.G₁, dualColumnGaussian 𝔰.ϱ x ∂η = 1 :=
     lintegral_dualColumnGaussian_ascConv le_rfl

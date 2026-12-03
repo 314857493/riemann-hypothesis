@@ -306,7 +306,7 @@ theorem enorm_integral_pairKernel_cut_le {γ y' : ι → 𝔰.G₁} {ρ : ι →
     (φ := fun y ↦ conj (φ y)) (fun v ↦ by simpa only [h_disc_inv] using h_disc v) hγy_box
     (fun v ↦ by simpa using hy_box v) h_radius (Complex.continuous_conj.measurable.comp hφ_meas)
     (by simpa using hφ_le) (fun s y hs ↦ by rw [hφ_inv s y hs])
-    fun y hy ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
+    fun y _ ↦ hφ_box y (by rwa [h_adjoint, _root_.map_ne_zero_iff T T.injective])
   simp only [h_adjoint]
   refine ⟨h_support.comp_left (map_zero T), ?_⟩
   rw [T.integral_comp_comm, T.eNorm_map]

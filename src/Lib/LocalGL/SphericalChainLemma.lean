@@ -535,11 +535,18 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
   rw [factor, ← adjoint_aeval_map_starRingEnd _ hecke_adj _ x y hy]
   simp [killed]
 
+namespace New.Patching
+
+section SphericalEigenvector
+
+variable (hB : IsUnitary ρ.ρ B) (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w))
+
+include hB hx
+
 /-- The top root of a chain is large. Let x ≠ 0 be a spherical Hecke eigenvector in a smooth unitary
 representation of GL_N(E_w), with Hecke polynomial P. If P(c) = 0 and P(qc) ≠ 0, then
 |c|² ≥ q^(N−2), written q^N / q² to avoid subtraction. -/
-lemma New.Patching.le_norm_sq_of_isRoot_of_not_isRoot_mul (hB : IsUnitary ρ.ρ B)
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
+lemma le_norm_sq_of_isRoot_of_not_isRoot_mul (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {c : ℂ} (hc : P.IsRoot c)
     (hqc : ¬P.IsRoot (w.q * c)) :
     (w.q : ℝ) ^ N / w.q ^ 2 ≤ ‖c‖ ^ 2 := by
@@ -551,8 +558,7 @@ omit [NeZero N] [IsSmoothRep ρ.ρ] in
 GL_N(E_w) with invariant scalar product B. Up to the centre, the adjoint of the d-th Hecke operator
 is the (N − d)-th: if N = d + b, then t̄_d B(x, x) = t_b B(ϖx, x), where the uniformiser
 ϖ = `uniformizer w` acts through the scalar matrix ϖ · 1. -/
-lemma New.Patching.star_heckeEigenvalue_mul_eq (hB : IsUnitary ρ.ρ B)
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x)
+lemma star_heckeEigenvalue_mul_eq (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x)
     {d b : ℕ} (hN : N = d + b) :
     star (t d) * B x x = t b * B (ρ (.scalar _ (uniformizer w)) x) x := by
   set z : ℂ := B (ρ (.scalar _ (uniformizer w)) x) x
@@ -572,8 +578,7 @@ omit [NeZero N] [IsSmoothRep ρ.ρ] in
 `GL_N(E_w)` with invariant scalar product `B`. Let `P` be its Hecke polynomial, `q = w.q`, and let
 the uniformiser `ϖ = uniformizer w` act through the scalar matrix `ϖ · 1`. For complex `y`, `y'`
 with `ȳ y' q = q ^ N`, we have `conj(P(y)) B(x, x) q ^ (N(N − 1)/2) = (−ȳ) ^ N B(ϖx, x) P(y')`. -/
-private lemma New.Patching.star_eval_mul_eq_pow_mul_eval (hB : IsUnitary ρ.ρ B)
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hP_eq : P = heckePoly w.q N t)
+private lemma star_eval_mul_eq_pow_mul_eval (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {y y' : ℂ} (hy : star y * y' * w.q = w.q ^ N)
     (hq0 : (w.q : ℂ) ≠ 0) :
     star (P.eval y) * (B x x * w.q ^ N.choose 2) =
@@ -607,8 +612,7 @@ omit [NeZero N] [IsSmoothRep ρ.ρ] in
 /-- Let x ≠ 0 be a spherical Hecke eigenvector in a unitary representation of GL_N(E_w), with Hecke
 polynomial P. The roots of P are symmetric under y ↦ q^(N−1)/ȳ: if ȳ y' q = q^N and P(y') = 0,
 then P(y) = 0. -/
-lemma New.Patching.isRoot_of_star_mul_mul_eq (hB : IsUnitary ρ.ρ B)
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
+lemma isRoot_of_star_mul_mul_eq (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {y y' : ℂ} (hy : star y * y' * w.q = w.q ^ N)
     (hy' : P.IsRoot y') : P.IsRoot y := by
   have hq0 : (w.q : ℂ) ≠ 0 := by simp [w.q_bounds]
@@ -624,8 +628,7 @@ Hecke polynomial P. If P(c) = 0 and |c|² q^k = q^N, then c, cq, …, cq^(k−1)
 This also follows from Tadić's classification of the unitary spherical representations of GL_N; the
 proof here is direct, from `le_norm_sq_of_isRoot_of_not_isRoot_mul` and the symmetry y ↦ q^(N−1)/ȳ
 of the roots of P (`isRoot_of_star_mul_mul_eq`). -/
-lemma New.Patching.isRoot_chain_of_norm (hB : IsUnitary ρ.ρ B)
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
+lemma isRoot_chain_of_norm (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {c : ℂ} {k : ℕ} (hc : P.IsRoot c)
     (h_norm : ‖c‖ ^ 2 * w.q ^ k = w.q ^ N) {i : ℕ} (hi : i < k) :
     P.IsRoot (c * w.q ^ i) := by
@@ -665,8 +668,7 @@ lemma New.Patching.isRoot_chain_of_norm (hB : IsUnitary ρ.ρ B)
 smooth unitary representation of GL_N(E_w), with Hecke polynomial P, and let U be the Hecke operator
 of diag(ϖ, 1, …, 1) for the group `proIwahori`. If d ≠ 0 and P(X/d) = ∏_{i ≤ k} (X − q^i) · S with S
 dividing R, then x is orthogonal to ((dX − q^k) · R(dX))(U) y for every y fixed by `proIwahori`. -/
-lemma New.Patching.pairing_aeval_heckeCoset_eq_zero (hB : IsUnitary ρ.ρ B)
-    (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w)) (hP_eq : P = heckePoly w.q N t)
+lemma pairing_aeval_heckeCoset_eq_zero (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {ϖ : (LocField w)ˣ}
     (hϖ : v ϖ.val = WithZero.exp (-1)) {d : ℂ} (hd : d ≠ 0) {k : ℕ} {R : ℂ[X]}
     (h_chain : HasRootChain P R w.q d⁻¹ (k + 1)) {y : ρ} (hy : y ∈ levelSpace ρ.ρ proIwahori) :
@@ -676,3 +678,7 @@ lemma New.Patching.pairing_aeval_heckeCoset_eq_zero (hB : IsUnitary ρ.ρ B)
   · simp
   obtain ⟨-, orthogonal⟩ := chain_lemma hB hx hx_ne hP_eq ht hϖ
   exact orthogonal d hd k R h_chain y hy
+
+end SphericalEigenvector
+
+end New.Patching

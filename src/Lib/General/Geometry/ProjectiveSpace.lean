@@ -553,7 +553,7 @@ lemma exists_picClass_eq_pull_hyperplane (p : Y ⟶ X) [Finite κ] [hp : Surject
   -- checks on the cover.
   have h_le (i : ι) (j : κ) : L.opens i ⊓ H.opens j ≤ C.opens (i, j) := by
     refine le_of_cover C.isOpenCover fun b A t hb ht ↦ ?_
-    obtain ⟨hi, hj⟩ := landsIn_inf.1 ht
+    obtain ⟨_, hj⟩ := landsIn_inf.1 ht
     -- `s j i = L.transition i b.1 * s j b.1` is a product of two units.
     have h_unit : IsUnit (s j b.1 A t) := ((hf b A t hb).landsIn_iff_isUnit j).1 hj
     grind [IsSection, isUnit_transition, IsUnit.mul]
@@ -645,7 +645,7 @@ lemma mul {N : LineBundle S κ} {b : S ⟶ Y} (hL : L.IsProjEmbedding s) (hN : N
     (L.mul (N.pull s)).IsProjEmbedding (s ≫ b) := by
   refine ⟨hL.isLinearSystem.mul (hN.isLinearSystem.pull s),
     comp_mem _ s b hL.isProper hN.isProper, ?_⟩
-  rintro ⟨i, k⟩ A x y hx hy h_coord h_over
+  rintro ⟨i, k⟩ A x y hx hy h_coord _
   obtain ⟨hxL, hxN⟩ : LandsIn x (L.opens i) ∧ LandsIn (x ≫ s) (N.opens k) := by simpa using hx
   obtain ⟨hyL, hyN⟩ : LandsIn y (L.opens i) ∧ LandsIn (y ≫ s) (N.opens k) := by simpa using hy
   -- A Segre coordinate with one index on the diagonal is a coordinate of the other factor.

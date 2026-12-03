@@ -216,7 +216,7 @@ def pairMapH2 (h : ∀ (g : H) (m : M), u (ρ (φ g) m) = ρ' g (u m) := by boun
       map_add' f f' := Subtype.ext (funext (by simp))
       map_smul' a f := Subtype.ext (funext (by simp)) }
     -- The coboundary of `c` goes to the coboundary of `u ∘ c ∘ φ`.
-    fun f ⟨c, hc, hf⟩ ↦ ⟨u ∘ c ∘ φ, by fun_prop, by simp_all⟩
+    fun f ⟨c, _, _⟩ ↦ ⟨u ∘ c ∘ φ, by fun_prop, by simp_all⟩
 
 /-! ### Representations given by a homomorphism -/
 
@@ -338,7 +338,7 @@ def cyclicClass : QZChar G →+ ρ.invariants →+ H2 ρ :=
     (fun χ ↦
       AddMonoidHom.mk' (fun w ↦ ⟦⟨fun p ↦ (χ.1 p.1).carry (χ.1 p.2) • w, carry_smul_mem_Z2 ρ χ w⟩⟧)
         (fun w w' ↦ by aesop))
-    (fun ⟨χ, hχ_cont, hχ⟩ ⟨ψ, hψ_cont, hψ⟩ ↦ by
+    (fun ⟨χ, _, hχ⟩ ⟨ψ, _, hψ⟩ ↦ by
       -- the cocycle of `χ + ψ` minus those of `χ` and `ψ` is the coboundary of
       -- `g ↦ -carry (χ g) (ψ g) • w`
       refine AddMonoidHom.ext fun w ↦ (Submodule.Quotient.eq _).mpr
@@ -677,8 +677,7 @@ abbrev quotient : DiscreteModule R Γ :=
 
 /-- For a `Γ`-stable submodule `W` of `A`, the inclusion and the quotient map form a short exact
 sequence `0 → W → A → A ⧸ W → 0` of discrete `Γ`-modules. -/
-lemma isShortExact_submodule (W : Submodule R A.V)
-    (hW_stable : ∀ g : Γ, W ≤ Submodule.comap (A.ρ g) W) :
+lemma isShortExact_submodule (hW_stable : ∀ g : Γ, W ≤ Submodule.comap (A.ρ g) W) :
     (A.submodule W hW_stable).IsShortExact (P := A.quotient W hW_stable)
       ⟨W.subtype, fun _ : Γ ↦ rfl⟩ ⟨W.mkQ, fun _ : Γ ↦ rfl⟩ :=
   ⟨W.injective_subtype, LinearMap.exact_subtype_mkQ W, W.mkQ_surjective⟩

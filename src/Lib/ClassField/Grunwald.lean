@@ -551,7 +551,7 @@ lemma New.prod_Φ_eq_Φ_norm {E L : Type} [Field E] [CMType E] [Field L] [Algebr
     rw [eq_comm, h.eq_chosen_iff]
     simp [algebraMap_toAlgebra]
   -- the bijection sends `u` to `Φ u` as an `E`-embedding, and an `E`-embedding `σ` to its place
-  refine prod_bij' (fun u hu ↦ ⟨Φ u, fun r ↦ ?_⟩) (fun σ _ ↦ .mk σ) ?_ ?_ ?_
+  refine prod_bij' (fun u _ ↦ ⟨Φ u, fun r ↦ ?_⟩) (fun σ _ ↦ .mk σ) ?_ ?_ ?_
     (fun σ _ ↦ AlgHom.toRingHom_injective (h_chosen σ)) ?_
   · simp_all [algebraMap_toAlgebra, Φ_algebraMap_eq_Φ_comap] -- `Φ u` extends `Φ w`
   · simp
@@ -578,7 +578,7 @@ lemma New.nonempty_splittingChar_of_cmTypeOver {E L : Type} [Field E] [CMType E]
       OneHom.coe_mk]
     fun_prop
   refine ⟨{ υ := ⟨υ.val.comp ⟨Units.map Nm, hNm.units_map _⟩, fun y ⟨x, hx⟩ ↦ ?_⟩
-            υ_unit := fun y hy ↦ ?_
+            υ_unit := fun y _ ↦ ?_
             υ_star := fun y ↦ ?_ }⟩
   · -- trivial on `Lˣ`, as the norm of a principal idele is principal
     refine υ.prop _ ⟨Algebra.norm E x, .symm ?_⟩

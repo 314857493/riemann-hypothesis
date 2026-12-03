@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.NNRat.BigOperators
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Data.Nat.Totient
 public import Lib.General.NumberTheory.GaussValuation
 import Lib.General.NumberTheory.PadicLimitsValuation
 
@@ -70,20 +71,14 @@ lemma ellVal_sub_one_eq_rootRadius {h : ℕ} (hh : 1 ≤ h) {ζ : intQpBar ℓ}
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, h = k + 1 := Nat.exists_eq_add_of_le' hh
   rw [ellVal_sub_one_of_isPrimitiveRoot hζ, coe_rootRadius]
 
-/-- For prime `ℓ`, the sequence `k ↦ φ(ℓ ^ (k + 1))`, with `φ` Euler's totient,
-is strictly increasing. -/
-lemma strictMono_totient_pow_succ : StrictMono fun k : ℕ ↦ Nat.totient (ℓ ^ (k + 1)) := by
-  have hℓ : ℓ.Prime := Fact.out
-  simp only [Nat.totient_prime_pow_succ hℓ]
-  exact (pow_right_strictMono₀ hℓ.one_lt).mul_const (Nat.sub_pos_of_lt hℓ.one_lt)
-
 /-- The radii `rootRadius ℓ h` with `h ≥ 1` are distinct. -/
 lemma rootRadius_injOn : Set.InjOn (rootRadius ℓ) (Set.Ici 1) := by
   intro h hh h' hh' h_eq
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hh
   obtain ⟨k', rfl⟩ := Nat.exists_eq_add_of_le' hh'
   exact congrArg (· + 1)
-    (strictMono_totient_pow_succ.injective (by simpa [rootRadius] using h_eq))
+    ((Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).injective
+      (by simpa [rootRadius] using h_eq))
 
 /-- For `ρ > 0`, all large `h` have `rootRadius ℓ h = 1 / φ(ℓ ^ h) ≤ ρ`. -/
 lemma eventually_rootRadius_le {ρ : ℚ≥0} (hρ : 0 < ρ) :
@@ -91,7 +86,8 @@ lemma eventually_rootRadius_le {ρ : ℚ≥0} (hρ : 0 < ρ) :
   filter_upwards [eventually_ge_atTop (⌈ρ⁻¹⌉₊ + 1)] with h hh
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hh)
   have h_totient : ⌈ρ⁻¹⌉₊ ≤ Nat.totient (ℓ ^ (k + 1)) :=
-    (Nat.le_of_succ_le_succ hh).trans strictMono_totient_pow_succ.le_apply
+    (Nat.le_of_succ_le_succ hh).trans
+      (Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).le_apply
   exact inv_le_of_inv_le₀ hρ ((Nat.le_ceil _).trans (Nat.cast_le.2 h_totient))
 
 variable (ℓ) in
@@ -421,11 +417,14 @@ lemma exists_ellVal_eval_update_le_add [DecidableEq σ] [Fintype ι] {ρ : ℚ�
   · exact (h_each i).trans (add_le_add_left (h_compare i) _)
   · exact h_sum.trans (add_le_add_left h_compare_sum _)
 
+section Piecewise
+
+variable [DecidableEq σ] [Fintype σ] [Fintype ι] {ρ : ℚ≥0} {h₀ : ℕ} {δ β : ℝ≥0}
+
 /-- Move the coordinates in `t` in turn by a common one-coordinate replacement. At each step the
 rule chooses a root of unity and bounds both the increase of every valuation and the increase of
 their sum by `δ`. Starting with total at most `β`, the increases over `t` are at most `#t * δ`. -/
-lemma exists_ellVal_eval_piecewise_of_update [DecidableEq σ] [Fintype σ] [Fintype ι]
-    {ρ : ℚ≥0} {h₀ : ℕ} {δ β : ℝ≥0} (P : ι → MvPolynomial σ (intQpBar ℓ))
+lemma exists_ellVal_eval_piecewise_of_update (P : ι → MvPolynomial σ (intQpBar ℓ))
     (step : ∀ (y : ι → σ → intQpBar ℓ) (j : σ),
       (∀ i, (ρ : ℝ≥0) ≤ ellVal (y i j).val) →
       (∑ i, ellVal (MvPolynomial.eval (y i) (P i)).val) ≤ (β + Fintype.card σ * δ : ℝ≥0) →
@@ -479,8 +478,7 @@ times the sum of `1 / (h + 1)` over the exponents `1 ≤ h ≤ h₀` with `1 / �
 with `j ∈ t` can be replaced by numbers `ζ j - 1`, the same for all `i`, with `ζ j ^ ℓ ^ h₀ = 1` and
 `v(ζ j - 1) ≤ ρ`, so that each `v(P i (x i))` grows by at most `#t δ` and their sum stays at most
 `β + #t δ`. -/
-lemma exists_ellVal_eval_piecewise_le_add [DecidableEq σ] [Fintype σ] [Fintype ι] {ρ : ℚ≥0} {h₀ : ℕ}
-    {δ β : ℝ≥0} (hδ : δ < 1)
+lemma exists_ellVal_eval_piecewise_le_add (hδ : δ < 1)
     (h_harmonic : β + 1 < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
     (hσ_card : Fintype.card σ * δ ≤ 1) (P : ι → MvPolynomial σ (intQpBar ℓ))
     {x : ι → σ → intQpBar ℓ} (hx : ∀ (i : ι) (j : σ), (ρ : ℝ≥0) ≤ ellVal (x i j).val)
@@ -495,6 +493,8 @@ lemma exists_ellVal_eval_piecewise_le_add [DecidableEq σ] [Fintype σ] [Fintype
   exact exists_ellVal_eval_piecewise_of_update P (fun y j hy total ↦
     exists_ellVal_eval_update_le_add (j := j) hδ h_harmonic P hy
       (total.trans (mod_cast add_le_add_right hσ_card β))) hx hP t
+
+end Piecewise
 
 /-- Let a natural number `s₀`, a rational `ρ > 0`, `β ≥ 0` and `ε > 0` be given. There is an `h₀`
 with the following property. Let `P i` be finitely many polynomials over `ℤ̄_ℓ = intQpBar ℓ` in one

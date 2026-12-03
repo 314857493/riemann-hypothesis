@@ -269,7 +269,7 @@ lemma X_sq_dvd_taylorVia_translatedX : X ^ 2 ∣ taylorVia ιₚ C.translatedX :
       coeff_zero_eq_constantCoeff_apply, C.constantCoeff_taylorVia_translatedX,
       C.isSeriesGenerator_translatedY.constantCoeff_eq_zero] using
       congrArg (coeff 0) (C.derivative_taylorVia_translatedX ιₚ)
-  refine X_pow_dvd_iff.2 fun n hn ↦ ?_
+  refine X_pow_dvd_iff.2 fun n _ ↦ ?_
   interval_cases n <;> simp [h1, translatedX]
 
 /-- The coefficient of `z²` in the series of `x = translatedX` in `ℂ_p` is `1`. -/
@@ -291,7 +291,7 @@ lemma expSubst_sub_rescale_mem_of_mem_quadInt [PrimeSevenModEight d] {a : ℂ} (
       C.integralSeriesRing := by
   obtain ⟨N, hN⟩ : ∃ N : ℕ, C.IsIsogeny C.periodPair a N :=
     exists_isIsogeny_of_mul_mem_lattice (C.mul_mem_of_quadInt ha)
-  obtain ⟨v, hv, h_eq⟩ : ∃ v ∈ C.integralSeriesRing,
+  obtain ⟨v, _, h_eq⟩ : ∃ v ∈ C.integralSeriesRing,
       rescale (ιₚ a) (taylorVia ιₚ C.θ) = taylorVia ιₚ C.θ ^ N * v :=
     C.exists_rescale_theta_eq_theta_pow_mul hN
   rwa [hN.mul_conj_eq, map_natCast, C.expSubst_smul_negLogTheta_sub_rescale_eq h_eq]
@@ -681,7 +681,7 @@ lemma translatedY_add_mem_multiSeriesRing [PrimeSevenModEight d] :
     subst_mem_multiSeriesRing μ C.isSeriesGenerator_translatedY.generator_mem i
   have hx_zero := C.constantCoeff_taylorVia_translatedX (p := p)
   -- `1 - x₀ x₁` has constant term `1`, so it has an inverse `u` in the ring.
-  obtain ⟨u, hu, h_inv⟩ : ∃ u ∈ C.multiSeriesRing μ, (1 - x 0 * x 1) * u = 1 := by
+  obtain ⟨u, hu, _⟩ : ∃ u ∈ C.multiSeriesRing μ, (1 - x 0 * x 1) * u = 1 := by
     refine C.exists_mul_eq_one_of_mem_multiSeriesRing (sub_mem (one_mem _) (mul_mem (hx 0) (hx 1)))
       ?_
     simp [x, PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_linearSeries (μ 0)) _ hx_zero]

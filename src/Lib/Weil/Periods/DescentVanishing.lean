@@ -879,8 +879,7 @@ continuous `χ` on the product of circles indexed by the adelic `n × n₁` fram
 `α₀ = scaleIdele E`. Here `ψ_u(x) = ψ(δ ∑ u_{ij} x_{ij})`, with `ψ` the standard additive character,
 `δ = invDifferentIdele E`, and the components at the places of `T` and their conjugates set to
 zero. -/
-lemma exists_continuousMap_eq_conj_blockPeriod (o : n₁ ⊕ n₂ ≃ n)
-    {T : Set (FinPlace E)} {Y : G E (1 : n → ℤˣ) → ℂ}
+lemma exists_continuousMap_eq_conj_blockPeriod {T : Set (FinPlace E)} {Y : G E (1 : n → ℤˣ) → ℂ}
     (hY_cont : Continuous Y) (hY_inv : (stdSpace E n).Γ.FixesLeft Y) (h₁ : G E (1 : n₁ → ℤˣ))
     (hY_level : HasLevel Y (stdLevel E n ⊓ supportedOn n T)) :
     ∃ χ : C((n × n₁ → 𝔸 E) → Circle, ℂ), ∀ h : G E (1 : n → ℤˣ),

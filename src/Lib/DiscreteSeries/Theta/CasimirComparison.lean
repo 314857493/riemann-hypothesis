@@ -54,11 +54,11 @@ theorem three_mul_sum_sq_of_injOn {α : Type*} (s : Finset α) (f : α → ℤ) 
     (h_parity : ∀ i ∈ s, Even (f i + #s - 1)) (h_bound : ∀ i ∈ s, |f i| < #s) :
     3 * ∑ i ∈ s, f i ^ 2 = #s * (#s ^ 2 - 1) := by
   let g (k : Fin #s) : ℤ := (#s - 1) - 2 * k
-  have hg_inj : Function.Injective g := fun j k hjk ↦ Fin.ext (by lia)
+  have hg_inj : Function.Injective g := fun j k _ ↦ Fin.ext (by lia)
   have h_subset : s.image f ⊆ univ.image g := by
     intro z hz
     obtain ⟨i, hi, rfl⟩ := mem_image.1 hz
-    obtain ⟨k, hk⟩ := h_parity i hi
+    obtain ⟨k, _⟩ := h_parity i hi
     have hi_bound := abs_lt.1 (h_bound i hi)
     exact mem_image.2 ⟨⟨(#s - 1 - k).toNat, by lia⟩, mem_univ _, by grind⟩
   have h_image : s.image f = univ.image g := eq_of_subset_of_card_le h_subset <| by
@@ -160,7 +160,7 @@ theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCP
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
   -- Every index of the smaller group is matched, with one row `m c`.
   have h_matched (c : C) : ∃ r : R, T.centeredParam l r = -T.swap.centeredParam l' c := by
-    obtain ⟨r, h_eq, -⟩ | h_lt := hm.right c
+    obtain ⟨r, h_eq, -⟩ | _ := hm.right c
     · exact ⟨r, h_eq⟩
     · grind [abs_nonneg]
   choose m h_opposite using h_matched
@@ -186,7 +186,7 @@ theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCP
     have h_eq : m c = r := h_row_inj ((h_opposite c).trans hr_eq.symm)
     exact mem_compl.1 hr (mem_image.2 ⟨c, mem_univ c, h_eq⟩)
   have h_parity (r : R) (_ : r ∈ free) : Even (T.centeredParam l r + #free - 1) := by
-    obtain ⟨k, hk⟩ : Even (l r + card R - 1) := hm.hasGap_row.parity r
+    obtain ⟨k, _⟩ : Even (l r + card R - 1) := hm.hasGap_row.parity r
     refine ⟨k - T.rowShift, ?_⟩
     rw [h_card, FockDualPair.centeredParam]
     lia

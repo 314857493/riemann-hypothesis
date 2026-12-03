@@ -294,7 +294,7 @@ lemma isTestCohomEquiv_baseChangeTransition [ThePrime ℓ]
       (∀ n, Subsingleton (H N (locConstAlong (𝟭 _)) n)) ↔ D.IsFiniteLerayHirsch N := by
     constructor
     · -- The total cohomology is then trivial, so the empty direct sum maps bijectively onto it.
-      intro h_sub
+      intro _
       exact ⟨Unique.bijective (B := TotalH N (locConstAlong _)), .of_subsingleton⟩
     · -- The empty direct sum maps onto the total cohomology, so it and each degree are trivial.
       rintro ⟨h_bij, -⟩ n

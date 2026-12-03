@@ -324,6 +324,50 @@ lemma mean_coefficient_eq_sum_norm_sq [Nonempty n] [hg : l.HasLargeGap A]
   rw [φ_u, h_sum] at h_rep
   simpa [← inv_mul_eq_iff_eq_mul₀, ne_of_gt] using h_rep
 
+variable (l ν) in
+/-- The normalised `K`-mean `(ν.kTypeNormSq : ℂ)⁻¹ * ∫_K conj (weightMinors ν k) *
+l.dsCoeff (x * k * x⁻¹) ∂haarK ε` at `x : USign ε`, for a finite type `n` with signs `ε : n → ℤˣ`
+and Harish-Chandra parameters `l` and `ν` on `USign ε`. Here `K = maxCompactU ε` carries the Haar
+probability measure `haarK ε`, `weightMinors ν` is the product of principal minors of weight `ν`,
+`ν.kTypeNormSq` is `∫_K |weightMinors ν k|²`, and `l.dsCoeff` is the discrete series
+coefficient. -/
+private noncomputable def meanCoeff (x : USign ε) : ℂ :=
+  (ν.kTypeNormSq : ℂ)⁻¹ *
+    ∫ k : maxCompactU ε, conj (weightMinors ν k) * l.dsCoeff (x * k.val * x⁻¹ :) ∂haarK ε
+
+/-- For a nonempty finite type `n` with signs `ε : n → ℤˣ`, a Harish-Chandra parameter `l` on
+`USign ε` with a large gap (`hg : l.HasLargeGap A` for `A : ℕ`), and a parameter `ν` that is
+`K`-dominant in the order of `-l` (where `K = maxCompactU ε`), the function `meanCoeff l ν` is
+integrable on `USign ε` and `(m : ℂ) = l.formalDegree * ∫ g, meanCoeff l ν g` for some natural
+number `m`, where `l.formalDegree` is the formal degree of `l`. -/
+private lemma exists_meanCoeff_integral_eq_nat [Nonempty n] [hg : l.HasLargeGap A]
+    (hν : IsKDominant ε (-l) ν) :
+    Integrable (meanCoeff l ν) ∧
+      ∃ m : ℕ, (m : ℂ) = l.formalDegree * ∫ g : USign ε, meanCoeff l ν g := by
+  -- The multiplicity is the dimension of the space `V` of `K`-highest vectors of weight `ν` in a
+  -- large step `s` of the filtration: integrate `key` over the group.
+  obtain ⟨s, hs⟩ := exists_nat_ge (l.casimirKValue ν - l.casimirKValue l.lowestKType : ℝ)
+  have h_fin := (isKHighest_dsGenerator hg).finite_filtration hg.isUnitaryCasimirGe s
+  let V : Submodule ℂ l.DsModule :=
+    (⨅ a : n, (l.dsAction.E a a).eigenspace (ν a : ℂ)) ⊓
+      (⨅ a, ⨅ b, ⨅ (_ : ε a = ε b), ⨅ (_ : l b < l a), LinearMap.ker (l.dsAction.E a b)) ⊓
+      l.dsAction.filtration ε l.dsGenerator s
+  let b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V := stdOrthonormalBasis ℂ V
+  let S (g : USign ε) : ℂ := ∑ i, (b i).val.val.val g * conj ((b i).val.val.val g)
+  have key (x : USign ε) : meanCoeff l ν x = S x :=
+    mean_coefficient_eq_sum_norm_sq hν hs (by simp [V, IsKHighest]) b x
+  have h_int (y : l.DsModule) : Integrable fun g : USign ε ↦ y.val.val g * conj (y.val.val g) := by
+    simpa [Pi.mul_def] using (hg.memLp y).integrable_mul (hg.memLp y).star
+  have b_norm (i : Fin (Module.finrank ℂ V)) : ‖hg.toL2 (b i)‖ = 1 := b.norm_eq_one i
+  have b_int (i : Fin (Module.finrank ℂ V)) :
+      l.formalDegree * ∫ g : USign ε, (b i).val.val.val g * conj ((b i).val.val.val g) = 1 := by
+    simpa [b_norm] using (hg.inner_toL2_rightRegularL2 (b i) (b i) 1).symm
+  have h_dim : (Module.finrank ℂ V : ℂ) = l.formalDegree * ∫ g : USign ε, S g := by
+    simp [S, integral_finsetSum, h_int, mul_sum, b_int]
+  have S_int : Integrable S := integrable_finsetSum univ fun i _ ↦ h_int (b i)
+  have h_eq : meanCoeff l ν = S := funext key
+  exact ⟨h_eq ▸ S_int, Module.finrank ℂ V, h_eq ▸ h_dim⟩
+
 /-- Let `n` be nonempty, let `l = 2λ` have a large gap (`New.HCParam.HasLargeGap` with constant `A`)
 and let `ν` be `K`-dominant in the order of `-l`. Put `R g = ∫_K ψ(g⁻¹ k g) conj (kTypeChar ν k) dk`
 with `ψ = New.HCParam.dsCoeff l` the discrete series coefficient and `kTypeChar ν` the character of
@@ -337,51 +381,32 @@ lemma exists_kType_multiplicity [Nonempty n] [hg : l.HasLargeGap A] (hν : IsKDo
       ∫ k : maxCompactU ε, l.dsCoeff (g⁻¹ * k * g :) * conj (ν.kTypeChar k) ∂haarK ε
     Integrable R ∧ ∃ m : ℕ, l.formalDegree * ∫ g : USign ε, R g = m ∧
       (ν = l.lowestKType → m = 1) ∧ (m ≠ 0 → ν - l.lowestKType ∈ l.rootCone) := by
-  -- The multiplicity is the dimension of the space `V` of `K`-highest vectors of weight `ν` in a
-  -- large step `s` of the filtration: integrate `key` over the group.
-  obtain ⟨s, hs⟩ := exists_nat_ge (l.casimirKValue ν - l.casimirKValue l.lowestKType : ℝ)
-  have h_fin := (isKHighest_dsGenerator hg).finite_filtration hg.isUnitaryCasimirGe s
-  let V : Submodule ℂ l.DsModule :=
-    (⨅ a : n, (l.dsAction.E a a).eigenspace (ν a : ℂ)) ⊓
-      (⨅ a, ⨅ b, ⨅ (_ : ε a = ε b), ⨅ (_ : l b < l a), LinearMap.ker (l.dsAction.E a b)) ⊓
-      l.dsAction.filtration ε l.dsGenerator s
-  let b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V := stdOrthonormalBasis ℂ V
-  let S (g : USign ε) : ℂ := ∑ i, (b i).val.val.val g * conj ((b i).val.val.val g)
-  have key (x : USign ε) : (ν.kTypeNormSq : ℂ)⁻¹ * ∫ k : maxCompactU ε,
-      conj (weightMinors ν k) * l.dsCoeff (x * k.val * x⁻¹ :) ∂haarK ε = S x :=
-    mean_coefficient_eq_sum_norm_sq hν hs (by simp [V, IsKHighest]) b x
-  have h_int (y : l.DsModule) : Integrable fun g : USign ε ↦ y.val.val g * conj (y.val.val g) := by
-    simpa [Pi.mul_def] using (hg.memLp y).integrable_mul (hg.memLp y).star
-  have b_norm (i : Fin (Module.finrank ℂ V)) : ‖hg.toL2 (b i)‖ = 1 := b.norm_eq_one i
-  have b_int (i : Fin (Module.finrank ℂ V)) :
-      l.formalDegree * ∫ g : USign ε, (b i).val.val.val g * conj ((b i).val.val.val g) = 1 := by
-    simpa [b_norm] using (hg.inner_toL2_rightRegularL2 (b i) (b i) 1).symm
-  have h_dim : (Module.finrank ℂ V : ℂ) = l.formalDegree * ∫ g : USign ε, S g := by
-    simp [S, integral_finsetSum, h_int, mul_sum, b_int]
+  -- Average `meanCoeff l ν` over `K` using the integrability and natural-number integral `m` from
+  -- `exists_meanCoeff_integral_eq_nat`.
+  obtain ⟨S_int, m, h_dim⟩ := exists_meanCoeff_integral_eq_nat hν
   intro R
   -- `ν.kTypeChar` is the mean of `weightMinors ν / ν.kTypeNormSq` under conjugation by `y ∈ K`;
   -- this mean is absorbed by the invariance of the measure under `g ↦ g⁻¹ * y`.
   -- (`hf` is passed explicitly: filling in the default argument makes the elaborator wait for all
   -- earlier proofs of this file.)
-  have hR : R = fun g ↦ ∫ y : maxCompactU ε, S (g⁻¹ * y) ∂haarK ε :=
+  have hR : R = fun g ↦ ∫ y : maxCompactU ε, meanCoeff l ν (g⁻¹ * y) ∂haarK ε :=
     funext fun g ↦ .trans (integral_mul_conj_kTypeChar (hf := by fun_prop))
-      (by simp [← key, div_eq_inv_mul, mul_assoc])
-  have S_int : Integrable S := integrable_finsetSum univ fun i _ ↦ h_int (b i)
+      (by simp [meanCoeff, div_eq_inv_mul, mul_assoc])
   obtain ⟨R_int, R_eq⟩ := integral_skew_product
     (fun y : maxCompactU ε ↦ ((Measure.measurePreserving_inv _).mul_right _ y.val).map_eq)
     (S_int.comp_snd (haarK ε))
-  refine ⟨by rwa [hR], Module.finrank ℂ V, by simp [hR, h_dim, R_eq], ?_, fun hm ↦ ?_⟩
-  · -- For `ν = l.lowestKType` the left side of `key` is `|dsCoeff x|²`, of integral
+  refine ⟨by rwa [hR], m, by simp [hR, h_dim, R_eq], ?_, fun hm ↦ ?_⟩
+  · -- For `ν = l.lowestKType`, `meanCoeff l ν x` is `|dsCoeff x|²`, of integral
     -- `1 / l.formalDegree`.
     rintro rfl
-    have hS (x : USign ε) : S x = l.dsCoeff x * conj (l.dsCoeff x) := by
-      rw [← key, integral_conj_weightMinors_lowestKType_mul_dsCoeff hg x x⁻¹]
+    have hS (x : USign ε) : meanCoeff l l.lowestKType x = l.dsCoeff x * conj (l.dsCoeff x) := by
+      rw [meanCoeff, integral_conj_weightMinors_lowestKType_mul_dsCoeff hg x x⁻¹]
       simp [↓dsCoeff_inv, ne_of_gt]
     exact Nat.cast_eq_one.1 (h_dim.trans (by simpa [hS] using dsCoeff_schur_orthogonality hg 1 1))
-  · -- Off the cone the left side of `key` vanishes.
+  · -- Off the cone `meanCoeff l ν` vanishes.
     by_contra h_cone
-    have hS (x : USign ε) : S x = 0 := by
-      rw [← key, integral_conj_weightMinors_mul_dsCoeff_eq_zero hg x x⁻¹ hν h_cone, mul_zero]
+    have hS (x : USign ε) : meanCoeff l ν x = 0 := by
+      rw [meanCoeff, integral_conj_weightMinors_mul_dsCoeff_eq_zero hg x x⁻¹ hν h_cone, mul_zero]
     exact hm (by simpa [hS] using h_dim)
 
 end New.Orbital
@@ -445,7 +470,7 @@ lemma New.Orbital.sq_norm_mul_norm_prod_sub_le [Nonempty n] (u : USign ε) (t : 
         simp [principalMinor_eq_det (x := diagonal _), oppositePairs, prod_product,
           ← diagonal_one, sub_ite, sq, mul_right_comm, prod_ite]
       · -- T is diagonal
-        exact fun _ j k _ hj hk ↦ .inr (diagonal_apply_ne _ (by grind))
+        exact fun _ j k _ hj _ ↦ .inr (diagonal_apply_ne _ (by grind))
       · -- the columns of u⁻¹ T of sign - vanish
         exact fun _ j _ _ hj ↦ by simp [prod_eq_zero (i := j), hj]
     _ ≤ (2 * ‖g.val.val‖) ^ #(oppositePairs ε) := by

@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Separation.Connected
 import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.Adelic.Adeles.StrongApproximation
@@ -221,7 +222,7 @@ lemma span_norm_le_eq_top_of_covering [Module.Finite ℝ E] {S : Set E} {r : ℝ
   by_contra hy_ne
   let u : E := (2 * r / ‖y‖) • y
   have hu_norm : ‖u‖ = 2 * r := by simp [u, norm_smul, abs_of_pos hr, hy_ne]
-  obtain ⟨x, hx_mem, hx_near⟩ := h_cover u
+  obtain ⟨x, hx_mem, _⟩ := h_cover u
   have hx_norm : ‖x‖ ≤ 3 * r := by linarith [norm_sub_norm_le x u, norm_sub_rev x u]
   have hx_span : x ∈ span ℝ {x ∈ S | ‖x‖ ≤ 3 * r} := subset_span ⟨hx_mem, hx_norm⟩
   have h_orth : inner ℝ u x = 0 := inner_left_of_mem_orthogonal hx_span (smul_mem _ _ hy)
@@ -726,7 +727,7 @@ lemma smul_mem_baseLattice_of_trace_int {d : 𝓞 E} (h_diff : d ∈ differentId
           algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) := by
         rw [← toAdele_apply_snd, ← stdForm_vecAtPoint]
         simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
-      simpa [h_pair, ψf_coe, fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
+      simpa [h_pair, ψf_coe, Real.fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
   -- So the finite part of each coordinate of `V.vecAtPoint a` lies in the inverse different.
   intro i
   refine (by simpa [↓map_smulₛₗ] using forall_ψf_mul_eq_one_iff.1 · d h_diff) fun u hu ↦ by

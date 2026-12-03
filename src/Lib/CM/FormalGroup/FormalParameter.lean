@@ -310,7 +310,7 @@ lemma norm_coeff_le_one_of_lt {g : ℂ_[p]⟦X⟧} (hg : g ∈ C.integralSeriesR
   -- `g` is an integral series in the formal parameter `T = z + O(z ^ q)`.
   obtain ⟨f, rfl⟩ := C.mem_integralSeriesRing_iff_exists_subst_formalParam.1 hg
   have h_mem : C.formalParam ∈ integralBelow p (primeNorm d p) := by
-    refine mem_integralBelow.2 fun k hk ↦ ?_
+    refine mem_integralBelow.2 fun k _ ↦ ?_
     rcases k with _ | _ | k
     · simp [constantCoeff_formalParam]
     · simp [coeff_one_formalParam]

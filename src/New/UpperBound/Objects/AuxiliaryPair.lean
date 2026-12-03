@@ -910,7 +910,7 @@ lemma FitsParams.isJointHighest_productOfMinors {O : DescentPair E r n}
     have h_signs : card {c // O.signs c = 1} + negCount O.signs = card r := by
       simpa [Fintype.card_subtype, negCount] using card_congr (.sigmaFiberEquiv O.signs)
     have h_rank : card r < card n := O.rank_lt
-    intro i j hij
+    intro i j _
     by_cases hi : card {c // O.signs c = 1} < i
     · exact Or.inl (h_fits.colsPlus_eq_zero w i hi)
     · exact Or.inr (h_fits.colsMinus_eq_zero w j (by omega))

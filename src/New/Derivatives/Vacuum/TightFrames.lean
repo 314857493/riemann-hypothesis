@@ -504,7 +504,7 @@ lemma _root_.New.taylorAtZero_prod_comp_mul {I : Type*} {G : I → ℂ → ℂ}
       ∏ i ∈ t, (taylorAtZero (G i)).subst (c i • (PowerSeries.X : PowerSeries ℂ)) := by
   induction t using cons_induction with
   | empty => simp
-  | cons j t hj ih =>
+  | cons j t _ ih =>
     simp (disch := fun_prop) [ih, taylorAtZero_comp_mul, PowerSeries.rescale_eq_subst]
 
 /-- Two power series over `ℂ` in finitely many variables are equal if their restrictions
@@ -824,6 +824,42 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
         Pi.star_apply, RCLike.star_def]
 
 omit [DecidableEq n] in
+/-- Let the linear forms `A i` take `u` to periods of `C`. Then the product of the multipliers
+`C.multiplier (A i u) ^ m i.1` is the canonical multiplier at `u` of the sum of the pull-backs
+(`pullForm`) of the forms `m i.1 • C.hermitianForm` along the `A i`. -/
+private lemma prod_multiplier_pow_eq_canonicalMultiplier
+    (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ)
+    {u : InfinitePlace (P.E s) × n → ℂ} (hu : ∀ i : I × n, A i u ∈ C.Λ) :
+    ∏ i : I × n, C.multiplier (A i u) ^ m i.1 =
+      ThetaTori.canonicalMultiplier (∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm))
+        (conj (quadGen P.d) • 1) u := by
+  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
+    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
+  have h_term (i : I × n) : C.multiplier (A i u) ^ m i.1 =
+      Complex.exp ((m i.1 : ℂ) * (Real.pi * Complex.I *
+        C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u))) := by
+    rw [C.multiplier_eq_canonicalMultiplier (hu i), ThetaTori.canonicalMultiplier,
+      ← Complex.exp_natCast_mul]
+    rfl
+  have h_riem : B.riemannForm ((conj (quadGen P.d) • (1 : _ →L[ℂ] _)) u) u =
+      ∑ i, (m i.1 : ℝ) *
+        C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u) := by
+    dsimp only [B]
+    rw [map_sum, LinearMap.sum_apply, LinearMap.sum_apply]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [riemannForm_pullForm, RealComplexForm.riemannForm.map_nsmul,
+      LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul,
+      _root_.smul_apply, one_apply_eq_self, map_smul]
+  rw [prod_congr rfl fun i _ ↦ h_term i, ← Complex.exp_sum]
+  change _ = ThetaTori.canonicalMultiplier B (conj (quadGen P.d) • 1) u
+  dsimp only [ThetaTori.canonicalMultiplier]
+  rw [h_riem]
+  congr 1
+  push_cast
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ ↦ by ring
+
+omit [DecidableEq n] in
 /-- Let each `f i` be a section of degree `m i.1` of `C`: twisted translation
 `C.twistedTranslate (m i.1) l` by a period `l` multiplies it by `C.multiplier l ^ m i.1`. Suppose
 that the linear forms `A i` take `u` to periods, and let `B` be the sum of the pull-backs
@@ -840,29 +876,8 @@ lemma normalizedShift_prod_comp_of_mem_lattice
     ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
   let χ : ℂ := ThetaTori.canonicalMultiplier B (conj (quadGen P.d) • 1) u
   -- The multipliers of the factors multiply to the canonical multiplier of `B`.
-  have hχ : ∏ i, C.multiplier (A i u) ^ m i.1 = χ := by
-    have h_term (i : I × n) : C.multiplier (A i u) ^ m i.1 =
-        Complex.exp ((m i.1 : ℂ) * (Real.pi * Complex.I *
-          C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u))) := by
-      rw [C.multiplier_eq_canonicalMultiplier (hu i), ThetaTori.canonicalMultiplier,
-        ← Complex.exp_natCast_mul]
-      rfl
-    have h_riem : B.riemannForm ((conj (quadGen P.d) • (1 : _ →L[ℂ] _)) u) u =
-        ∑ i, (m i.1 : ℝ) *
-          C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u) := by
-      dsimp only [B]
-      rw [map_sum, LinearMap.sum_apply, LinearMap.sum_apply]
-      refine sum_congr rfl fun i _ ↦ ?_
-      rw [riemannForm_pullForm, RealComplexForm.riemannForm.map_nsmul,
-        LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul,
-        _root_.smul_apply, one_apply_eq_self, map_smul]
-    rw [prod_congr rfl fun i _ ↦ h_term i, ← Complex.exp_sum]
-    dsimp only [χ, ThetaTori.canonicalMultiplier]
-    rw [h_riem]
-    congr 1
-    push_cast
-    rw [mul_sum]
-    refine sum_congr rfl fun i _ ↦ by ring
+  have hχ : ∏ i, C.multiplier (A i u) ^ m i.1 = χ :=
+    prod_multiplier_pow_eq_canonicalMultiplier A hu
   have h_shift : B.thetaShift u (∏ i, f i ∘ A i) = χ • ∏ i, f i ∘ A i := by
     ext z
     rw [thetaShift_prod, Finset.prod_apply, Pi.smul_apply, smul_eq_mul, Finset.prod_apply, ← hχ,

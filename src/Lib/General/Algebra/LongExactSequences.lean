@@ -362,8 +362,7 @@ lemma LongExactSeq.f_injective_of_g_surjective (L : LongExactSeq)
 /-- The comparison map of c = (φ, β), with φ = c.functor : C' ⥤ C and β = c.coeffHom : φ ⋙ F → F',
 along α: N' → N∘φ sends a class x to α · (x∘φ) · β, where · is the composition of Ext classes and
 x∘φ is the restriction of x along φ. -/
-lemma Comparison.pull_apply {F : AbFunctor C} {F' : AbFunctor C'} (c : Comparison F F')
-    (α : N' ⟶ c.functor ⋙ N) (x : H N F n) :
+lemma Comparison.pull_apply (c : Comparison F F') (α : N' ⟶ c.functor ⋙ N) (x : H N F n) :
     c.pull α n x = (mk₀ α).comp
       ((x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor)).comp
         (mk₀ c.coeffHom) (add_zero n))

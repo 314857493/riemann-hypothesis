@@ -7,8 +7,6 @@ import Mathlib.Analysis.Complex.Cardinality
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Classification
 import Mathlib.RingTheory.Localization.Cardinality
-import Mathlib.Tactic.Algebraize
-import TauCeti.Analysis.Complex.FieldEmbedding
 import TauCeti.FieldTheory.IsAlgClosed.Embedding
 public import Lib.Speed
 
@@ -69,16 +67,8 @@ lemma New.exists_ringHom_complex_extend {D : Type*} {K : Type} [CommRing D] [Cou
     {f : D →+* K} {φ : D →+* ℂ} (hf : Function.Injective f) (hφ : Function.Injective φ)
     (h_le : #K ≤ #ℂ) :
     ∃ ψ : K →+* ℂ, ψ.comp f = φ := by
-  -- Use the two embeddings to regard the ambient fields as faithful `D`-algebras.
-  algebraize [f, φ]
-  have : FaithfulSMul D K := (faithfulSMul_iff_algebraMap_injective D K).2 hf
-  have : FaithfulSMul D ℂ := (faithfulSMul_iff_algebraMap_injective D ℂ).2 hφ
-  have := IsDomain.of_faithfulSMul D K
-  have : Countable (FractionRing D) := mk_le_aleph0_iff.mp (by simp)
-  let := FractionRing.liftAlgebra D K
-  let := FractionRing.liftAlgebra D ℂ
-  obtain ⟨ψ, -⟩ := TauCeti.Complex.exists_algHom_injective (k := FractionRing D) (E := K)
-    (h_le.trans_eq mk_complex)
-  exact ⟨ψ.toRingHom, RingHom.ext (ψ.restrictScalars D).commutes⟩
+  obtain ⟨ψ, -, hψ⟩ := TauCeti.IsAlgClosed.exists_ringHom_extend_of_cardinal_le
+    (E := ℂ) (by simp [aleph0_lt_continuum]) hf hφ (by simpa using h_le)
+  exact ⟨ψ, hψ⟩
 
 end ComplexExtension

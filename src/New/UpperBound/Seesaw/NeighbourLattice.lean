@@ -440,7 +440,7 @@ lemma isNeighbourVector_col_neighbourMatrix [DecidableEq X] [DecidableEq X'']
     neg_mem (add_mem (idem_mem_Ô _) hπ.one_sub_idem_mul_inv_mem)
   refine
     { mul_coeff := mul_neighbourCoeff hP hκ m
-      mem_of_ne := fun i hi₁ hi₂ ↦ by
+      mem_of_ne := fun i _ _ ↦ by
         rcases i with (i | ⟨⟩) | (i | ⟨⟩) <;>
           simp_all [neighbourMatrix_apply, neighbourAxis]
       star_mul_mem := fun i ↦ by
@@ -973,15 +973,15 @@ lemma neighbourCosetRep_mem_neighbourLattice [Fact N.Prime] (hP : IsSplitLevel P
       neighbourCosetRep a ∈ neighbourLattice X' hπ hκ :=
   add_mem (neighbourTranslation_mem_neighbourLattice hP hπ hκ a.1) a.2.out.property.1
 
-/-- For a prime `N` and a finite set `P` of places with `N = π π̄` split and squarefree
-(`IsSplitSquarefree`), let `z` be a matrix indexed by `PairIndex X X'' × X'`, let `y` be residues
+/-- For a finite set `P` of places with `N = π π̄` split and squarefree (`IsSplitSquarefree`),
+let `z` be a matrix indexed by `PairIndex X X'' × X'`, let `y` be residues
 modulo `N` at `P` and `q` a class in `AwayLatticeQuotient`, with `κ` the factors scaling the rows
 at the places dividing `β` and `β̄`, each `1` or an adele `δ` of norm one that is `1` above `N`
 (`IsScalingAtM`), and let `e` be the idempotent of `P` and its conjugate places. Then
 `z - neighbourCosetRep (y, q)` is integral (`stdLattice`) if and only if the part above `N` of
 `neighbourTranslation X X'' y - z` is integral and `z - e • z` differs from a representative of
 `q` by an integral matrix. -/
-private lemma sub_neighbourCosetRep_mem_stdLattice_iff [Fact N.Prime]
+private lemma sub_neighbourCosetRep_mem_stdLattice_iff
     (hπ : IsSplitSquarefree P (N : E) π) {hκ : IsScalingAtM N β δ κ}
     (z : PairIndex X X'' × X' → 𝔸f E) (y : X' → P → ZMod N)
     (q : AwayLatticeQuotient X' hπ hκ) :

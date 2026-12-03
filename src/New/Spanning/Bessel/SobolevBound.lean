@@ -109,7 +109,7 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
   -- Outside the box the integrand vanishes, by `hR` at `u₀ * y`.
   have h_zero (x : UpperEntries 𝔰.n) (hx : x ∉ box) (u : (𝔰.middleGram (1 : ℂ)).besselU0) :
       φ (u * (liftUnitriangular x * (u₀ * y))) = 0 := by
-    refine by_contra fun hu ↦ hx fun ⟨(a, b), hab⟩ _ ↦ ?_
+    refine by_contra fun _ ↦ hx fun ⟨(a, b), hab⟩ _ ↦ ?_
     obtain ⟨hu_mem, hu_frame⟩ := mem_besselU0_iff.1 u.prop
     have h_entry : ‖frameMatrix (u * liftUnitriangular x : 𝔰.G₁) a b‖ ≤ R :=
       hR _ hu₀ _ (mul_mem hu_mem (liftUnitriangular_mem_besselU x)) (by rwa [mul_assoc]) a b

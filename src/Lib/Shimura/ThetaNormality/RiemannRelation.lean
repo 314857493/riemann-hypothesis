@@ -736,6 +736,55 @@ private lemma finrank_imageMod_eq_thetaRanks (c : D.dualTorsion) (j : ℕ)
     x.relIndex_latticeOver]
   simp [thetaRanks]
 
+/-- Under good reduction of a theta torus `x` over a PEL datum `D` at a valuation `v` (`h_good`)
+with a surjective ring map `φ : v.valuationSubring →+* k` onto a field `k` (`hφ`), a homogeneous
+form `f₀` of degree `r ^ j` over `k` (`hf₀`) lies in `J : Ideal (MvPolynomial D.dualTorsion k)`
+iff it vanishes at `fun s ↦ (N b).transition (chart b) s (CommRingCat.of k) s₀` for every
+`b : D.levelTorsion`, where `r = D.paddedNorm`. Here `j ≤ D.exponentBound` (`hj`), `h_dual`
+identifies `(r ^ j • x.automorphyForm).dualLattice` with
+`x.latticeOver (D.dualTorsion.comap (nsmulAddMonoidHom (r ^ j)))`, the degree-`r ^ j` forms over
+`v.valuationSubring` whose reductions along `φ` lie in `J` are the small forms at chart `c`
+(`h_ideal`), each `pₗ l` gives integral coordinates of the theta vector at `x.torsionLift l`
+(`hp_coords`), each line bundle `N l` on a scheme `S` has homogeneous coordinates `φ ∘ pₗ l` at
+`s₀ : AlgebraicGeometry.Spec (CommRingCat.of k) ⟶ S` (`hN_coords`), and `s₀` lands in
+`(N l).opens (chart l)` (`h_chart`). -/
+private lemma mem_iff_forall_eval_transition_eq_zero (c : D.dualTorsion) (j : ℕ)
+    (hj : j ≤ D.exponentBound) (J : Ideal (MvPolynomial D.dualTorsion k))
+    (h_dual : (D.paddedNorm ^ j • x.automorphyForm).dualLattice =
+      x.latticeOver (D.dualTorsion.comap (nsmulAddMonoidHom (D.paddedNorm ^ j))))
+    (h_ideal : ∀ f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j),
+      f.val.map φ ∈ J ↔ x.IsSmallForm c j f)
+    {pₗ : D.levelTorsion → D.dualTorsion → v.valuationSubring}
+    (hp_coords : ∀ l : D.levelTorsion,
+      IsIntegralCoords (fun s : D.dualTorsion ↦ x.thetaCoord s (x.torsionLift l)) (pₗ l))
+    {S : AlgebraicGeometry.Scheme} {s₀ : AlgebraicGeometry.Spec (CommRingCat.of k) ⟶ S}
+    {N : D.levelTorsion → LineBundle S D.dualTorsion}
+    (hN_coords : ∀ l : D.levelTorsion, (N l).IsHomogeneousCoords s₀ fun s ↦ φ (pₗ l s))
+    {chart : D.levelTorsion → D.dualTorsion}
+    (h_chart : ∀ l : D.levelTorsion, LandsIn s₀ ((N l).opens (chart l)))
+    (f₀ : MvPolynomial D.dualTorsion k)
+    (hf₀ : f₀ ∈ homogeneousSubmodule D.dualTorsion k (D.paddedNorm ^ j)) :
+    f₀ ∈ J ↔ ∀ b : D.levelTorsion,
+      eval (fun s ↦ (N b).transition (chart b) s (CommRingCat.of k) s₀) f₀ = 0 := by
+  -- For `j ≤ D.exponentBound` the level points represent the dual lattice in degree `r ^ j`
+  -- modulo `x.periodLattice`: its classes are killed by the level (`D.mem_torsionBy_level`).
+  have h_repr : ∀ u : (D.paddedNorm ^ j • x.automorphyForm).dualLattice, ∃ l : D.levelTorsion,
+      x.torsionLift l - u ∈ x.periodLattice := by
+    rw [h_dual]
+    rintro ⟨_, y, hy_class, rfl⟩
+    use ⟨_, D.mem_torsionBy_level _ hj _ hy_class⟩
+    simp [torsionLift, sub_mem_periodLattice_iff]
+  -- `f₀` is the reduction of a form `f` over the valuation ring.
+  obtain ⟨f, hf⟩ := surjective_map_homogeneous hφ (D.paddedNorm ^ j) ⟨f₀, hf₀⟩
+  obtain rfl : f.val.map φ = f₀ := congrArg Subtype.val hf
+  refine (h_ideal f).trans
+    ((x.isSmallForm_iff_forall_eval_map_eq_zero hφ h_good c j h_repr hp_coords f).trans ?_)
+  -- The coordinates at `s₀` are those of `φ ∘ pₗ b` divided by a nonzero one, the coordinate of
+  -- the chart `chart b`.
+  have h_unit (b : D.levelTorsion) : φ (pₗ b (chart b)) ≠ 0 :=
+    ((hN_coords b (chart b)).left.mp (h_chart b)).ne_zero
+  simp [hN_coords _ _, h_unit, f.property.eval₂_const_mul, comp_def, mul_comm (φ _)]
+
 /-- Under good reduction at `v` (`h_good`), with `φ` onto a field `k`, `q z` integral coordinates of
 the theta vector `(θ_s(z))_s` at every `z ∈ V` and `p l` those at the lift of each level point `l`:
 if each `N l` has the coordinates `φ ∘ p l` at `t`, then `N` cuts out at `t` the reduced vectors
@@ -774,30 +823,10 @@ lemma isCutOutAt_reduction {q : V → D.dualTorsion → v.valuationSubring}
       f.val.map φ ∈ J ↔ x.IsSmallForm c j f := by
     simp +contextual [J, x.isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero hφ h_good hq_coords,
       f.property.eval₂_const_mul, div_eq_inv_mul]
-  have h_lift (d : ℕ) : Surjective fun f : homogeneousSubmodule D.dualTorsion v.valuationSubring d ↦
-      (⟨f.val.map φ, f.property.map φ⟩ : homogeneousSubmodule D.dualTorsion k d) :=
-    surjective_map_homogeneous hφ d
   refine ⟨by simp +contextual, fun j ↦ ?_, fun j hj ↦ ?_⟩
   · exact x.finrank_imageMod_eq_thetaRanks hφ h_good c j J (h_dual j) (h_ideal j)
-  · -- For `j ≤ D.exponentBound` the level points represent the dual lattice in degree `r ^ j`
-    -- modulo `x.periodLattice`: its classes are killed by the level (`D.mem_torsionBy_level`).
-    have h_repr : ∀ u : (D.paddedNorm ^ j • x.automorphyForm).dualLattice, ∃ l : D.levelTorsion,
-        x.torsionLift l - u ∈ x.periodLattice := by
-      rw [h_dual]
-      rintro ⟨_, y, hy_class, rfl⟩
-      use ⟨_, D.mem_torsionBy_level _ hj _ hy_class⟩
-      simp [torsionLift, sub_mem_periodLattice_iff]
-    intro f₀ hf₀
-    -- `f₀` is the reduction of a form `f` over the valuation ring.
-    obtain ⟨f, hf⟩ := h_lift (D.paddedNorm ^ j) ⟨f₀, hf₀⟩
-    obtain rfl : f.val.map φ = f₀ := congrArg Subtype.val hf
-    refine (h_ideal j f).trans
-      ((x.isSmallForm_iff_forall_eval_map_eq_zero hφ h_good c j h_repr hp_coords f).trans ?_)
-    -- The coordinates at `t` are those of `φ ∘ p b` divided by a nonzero one, the coordinate of the
-    -- chart `chart b`.
-    have h_unit (b : D.levelTorsion) : φ (p b (chart b)) ≠ 0 :=
-      ((hN_coords b (chart b)).left.mp (h_chart b)).ne_zero
-    simp [hN_coords _ _, h_unit, f.property.eval₂_const_mul, comp_def, mul_comm (φ _)]
+  · exact x.mem_iff_forall_eval_transition_eq_zero hφ h_good c j hj J (h_dual j) (h_ideal j)
+      hp_coords hN_coords h_chart
 
 end GoodReduction
 
