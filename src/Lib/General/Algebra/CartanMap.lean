@@ -54,15 +54,21 @@ variable {R G : Type} [CommRing R] [Group G] [TopologicalSpace G]
 
 /-! ### Finite modules, Higman's criterion and function modules -/
 
+section SubgroupAction
+
+variable (Q : Subgroup G)
+
 /-- Higman's criterion for the discrete `G`-module `A` relative to a subgroup `Q` of finite index:
 some additive `τ : A → A` has `∑ g τ g⁻¹ = 1`, summed over the chosen representatives `g.out` of the
 cosets in `G ⧸ Q`. The map `τ` is not asked to commute with `Q`. If `Q` acts trivially on `A`, the
 choice of representatives does not matter. -/
-def IsHigmanProjective (Q : Subgroup G) [Finite (G ⧸ Q)] (A : DiscreteModule R G) : Prop :=
+def IsHigmanProjective [Finite (G ⧸ Q)] (A : DiscreteModule R G) : Prop :=
   ∃ τ : A →+ A, ∀ a : A.V, ∑ g : G ⧸ Q, A.ρ g.out (τ (A.ρ g.out⁻¹ a)) = a
 
 /-- The subgroup `Q` of `G` acts trivially on the discrete `G`-module `A`. -/
-abbrev TrivialOn (Q : Subgroup G) (A : DiscreteModule R G) : Prop := ∀ g ∈ Q, ∀ m : A.V, A.ρ g m = m
+abbrev TrivialOn (A : DiscreteModule R G) : Prop := ∀ g ∈ Q, ∀ m : A.V, A.ρ g m = m
+
+end SubgroupAction
 
 /-- For a discrete `G`-module `A` and a finite set `Y` with an action of a discrete group `Δ`, the
 `G × Δ`-module of functions `f : Y → A`, with `((g, δ) f) x = g (f (δ⁻¹ x))`. -/
@@ -401,13 +407,13 @@ lemma exists_isShortExact_permModule (A : DiscreteModule R G) {Γ Δ Y : Type} [
   · -- `π` is equivariant: check at the coset of `d`
     simp [π_apply, compHom_smul_def, mul_smul]
 
-/-- A permutation of an abelian group killed by `n` that preserves differences is a translation, so
-its `n`-th power is trivial. -/
-lemma perm_pow_eq_one_of_map_sub {V : Type*} [AddCommGroup V] {n : ℕ}
+/-- A permutation of an additive group killed by `n` that preserves differences is a translation,
+so its `n`-th power is trivial. -/
+lemma perm_pow_eq_one_of_map_sub {V : Type*} [AddGroup V] {n : ℕ}
     (h_killed : ∀ x : V, n • x = 0) {σ : Perm V} (hσ : ∀ x y : V, σ x - σ y = x - y) :
     σ ^ n = 1 := by
-  have h_transl : σ = .addLeft (σ 0) :=
-    Equiv.ext fun x ↦ by simpa [sub_eq_iff_eq_add'] using hσ x 0
+  have h_transl : σ = .addRight (σ 0) :=
+    Equiv.ext fun x ↦ by simpa [sub_eq_iff_eq_add] using hσ x 0
   rw [h_transl]
   simp [h_killed]
 
@@ -619,7 +625,7 @@ lemma IsMultiplicative.eq_one_of_eq_one_on_isHigmanProjective (l : ℕ) [Fact l.
   -- `A` is the module of functions on the point `Δ ⧸ ⊤`
   have h_point : φ A hA = f (Δ ⧸ (⊤ : Subgroup Δ)) := by
     have : Subsingleton (Δ ⧸ (⊤ : Subgroup Δ)) := subsingleton_quotient_top
-    have : Unique (Δ ⧸ (⊤ : Subgroup Δ)) := uniqueOfSubsingleton ⟦1⟧
+    let : Unique (Δ ⧸ (⊤ : Subgroup Δ)) := uniqueOfSubsingleton ⟦1⟧
     exact apply_eq_of_equiv h_mul h_higman (.mk (LinearEquiv.funUnique _ R A).symm fun _ ↦ rfl)
   have h_zero : (0 : V) ∈ MulAction.fixedPoints Δ V := fun g ↦
     Subtype.ext <| funext fun d ↦ (hyperplaneAction_toPerm_apply 0 g 0 d).trans (by simp)

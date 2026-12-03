@@ -430,6 +430,15 @@ lemma apply_smul_wittPairing_mem_hodgeFil {n : ℤ} {x : L.Ambient}
     exact hodgeFil_anti (by omega) (h_fil (β (A.letterProj j (.mk 1 t))) (-u) hβ)
   exact h_terms κ ν hν σ hσ hσ_type
 
+/-- The extension `wittPairing b` of a bilinear map `b` of lattices maps
+`A.ainfLattice × L.ainfLattice` into `C.ainfLattice`. -/
+lemma wittPairing_mem_ainfLattice {x : L.Ambient}
+    {b : A.Carrier →ₗ[O] L.Carrier →ₗ[O] C.Carrier} {y : A.Ambient}
+    (hy : y ∈ A.ainfLattice) (hx : x ∈ L.ainfLattice) :
+    wittPairing b y x ∈ C.ainfLattice :=
+  LinearMap.BilinMap.apply_apply_mem_of_mem_span C.ainfLattice _ _
+    ((wittPairing b).restrictScalars₁₂ Ainf Ainf) (by simp [mk_one_mem_ainfLattice]) y x hy hx
+
 /-- The extension of an equivariant bilinear map `b` of lattices maps `A.kisinAinf × L.kisinAinf`
 into `C.kisinAinf`. -/
 lemma wittPairing_mem_kisinAinf {x : L.Ambient}
@@ -440,9 +449,7 @@ lemma wittPairing_mem_kisinAinf {x : L.Ambient}
   obtain ⟨hy_sat, hy_int⟩ := hy
   obtain ⟨hx_sat, hx_int⟩ := hx
   have h_sat : wittPairing b y x ∈ saturateBy (Submonoid.powers tau) C.ainfLattice :=
-    wittPairing_mem_saturateBy hy_sat hx_sat fun hy hx ↦
-      LinearMap.BilinMap.apply_apply_mem_of_mem_span C.ainfLattice _ _
-        ((wittPairing b).restrictScalars₁₂ Ainf Ainf) (by simp [mk_one_mem_ainfLattice]) _ _ hy hx
+    wittPairing_mem_saturateBy hy_sat hx_sat wittPairing_mem_ainfLattice
   refine ⟨h_sat, fun n μ hμ ↦ ?_⟩
   show μ (φ ^ (n + 1) • wittPairing b y x) ∈ hodgeFil 0
   -- Products of values of forms are integral; letter and type play no role, any choice will do.
@@ -481,7 +488,7 @@ lemma wittPairing_mem_withOrders {i : k.Letter} {c : ℕ → ℤ → ℤ} {x : L
   have h_right (w : ℤ) (hw : w ∈ A.jumpSet (i.stepBack a)) (hw_le : w ≤ u - κ) (z : BdR)
       (hz : z ∈ hodgeFil (c' a w)) : z * valueAt a ν x ∈ hodgeFil (c'' a u) := by
     refine valueAt_mem_of_hodgeFil_le ((hodgeFil (c'' a u)).comap (.mulLeft BdRPlus z)) hx hν
-      fun v hv hv_le z' hz' ↦ ?_
+      fun v hv _ z' hz' ↦ ?_
     have h_exp : c'' a u ≤ c a v + c' a w := h_exps a w hw v hv u hu (by omega)
     exact hodgeFil_anti (by omega) (mul_mem_hodgeFil hz hz')
   exact valueAt_mem_of_hodgeFil_le
@@ -500,8 +507,7 @@ section OneStepGain
 
 open Period Submodule FrobGroup Module Finset IsDiscreteValuationRing Algebra
 
-variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
-  {k : KummerChart Γ} {O : Coeffs} {L : JumpLattice O}
+variable {p : ℕ} [ThePrime p]
 
 /-- The system of exponents obtained from `o` by raising the single value `o a u` by 1. -/
 @[grind]
@@ -513,7 +519,6 @@ def raiseOrder (o : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) (b : ℕ) (v : ℤ)
 def raiseOrdersAt (o : ℕ → ℤ → ℤ) (a : ℕ) (b : ℕ) (v : ℤ) : ℤ :=
   o b v + if b = a then 1 else 0
 
-omit [GroupOverGp p] in
 /-- Let `t` be an `N × r` matrix over `B_dR⁺`. There are `d ≤ r` rows `s i` such that, modulo the
 kernel of `θ : B_dR⁺ → ℂ_p`, every row of `t` is an `A_inf`-combination of the rows `s i`. -/
 lemma exists_thetaBdR_sub_sum_smul_eq_zero {N r : ℕ} (t : Fin N → Fin r → BdRPlus) :
@@ -529,7 +534,7 @@ lemma exists_thetaBdR_sub_sum_smul_eq_zero {N r : ℕ} (t : Fin N → Fin r → 
     exists_auerbach (finBasis ℂ_[p] U) entry (fun _ hv ↦ Subtype.ext (funext hv)) (RingHom.id ℂ_[p])
       fun _ ↦ continuous_of_discreteTopology
   have h_lift (j : Fin N) (i : Fin d) : ∃ a : Ainf, (theta a : ℂ_[p]) = (z i).val j :=
-    (theta_surjective ⟨(z i).val j, by simpa using h_int j i⟩).imp fun a ha ↦ by rw [ha]
+    (theta_surjective ⟨(z i).val j, h_int j i⟩).imp fun a ha ↦ by rw [ha]
   choose A hA using h_lift
   have h_rank : finrank ℂ_[p] U ≤ r := by grw [LinearMap.finrank_range_le, finrank_fin_fun]
   refine ⟨d, h_rank, s, A, fun j m ↦ ?_⟩
@@ -537,6 +542,8 @@ lemma exists_thetaBdR_sub_sum_smul_eq_zero {N r : ℕ} (t : Fin N → Fin r → 
   let col : U := ⟨fun i ↦ thetaBdR (t i m), Pi.single m 1, by ext; simp⟩
   have h_expand : col.val j = (∑ i, z.repr col i • z i : U).val j := by rw [z.sum_repr]
   simpa [smul_def', ← z.coord_apply, mul_comm, h_coord, entry, hA, sub_eq_zero, col] using h_expand
+
+variable [Γ : GroupOverGp p] {k : KummerChart Γ} {O : Coeffs} {L : JumpLattice O}
 
 /-- Let `o` be a system of exponents. Let `i = l.stepBack b` and assume `o b u < o b v` for all
 `v < u` in `L.jumpSet i`. Among points `x j` with exponents `o` at `l` there are `d` points

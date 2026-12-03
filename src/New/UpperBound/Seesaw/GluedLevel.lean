@@ -42,6 +42,11 @@ variable {E X ι : Type _} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [F
   [DecidableEq X] {ε : ι → ℤˣ} {s : ℕ} {N : E} {V : Space E ι ε} (Y : Grading V N (X ⊕ Unit) s)
   {a π : (𝔸f E)ˣ}
 
+namespace Grading
+
+variable {u : unitary (𝔸f E)} (hL : Y.SpansLattice a π u)
+include hL
+
 /-- Let the grading `Y` split the index set `ι` of a basis of the hermitian space `V` over `E` into
 `X ⊕ Unit` and a string of `s` vectors with a fixed Gram matrix depending on `N`. It gives the map
 `Y.inclXFin` from the finite adelic unitary group `Gf E (X ⊕ Unit)` to `Gf E ι`, that of `V` in the
@@ -53,7 +58,7 @@ Then there is an integral matrix `R` such that the image of every `h` is the mat
 Here `M = h - 1` if `s` is even; if `s` is odd, the last row (index `Sum.inr ()`) of `h - 1` is
 divided by `π` and its last column by `star π` (`scaleAt p o` is the diagonal matrix with `p` at
 `o` and `1` elsewhere). -/
-lemma Grading.exists_inclXFin_sub_one_eq {u : unitary (𝔸f E)} (hL : Y.SpansLattice a π u) :
+lemma exists_inclXFin_sub_one_eq :
     ∃ R : Matrix (X ⊕ Unit) ι (𝔸f E), IsIntMatrix (Ô E) R ∧ ∀ h : Gf E (X ⊕ Unit),
       (Y.inclXFin h).val.val - 1 = Rᴴ * ((if Odd s then
         scaleAt π⁻¹.val (Sum.inr ()) * ((h.val.val - 1) * scaleAt (star π⁻¹.val) (Sum.inr ()))
@@ -100,9 +105,8 @@ elsewhere (`IsSplitSquarefree`).
 If a unitary `h` on `X ⊕ Unit` is integral and its last row (index `Sum.inr ()`) is that of `1`
 modulo `π` (`congruenceGL`), then its image `Y.inclXFin h` in `Gf E ι` stabilizes the glued lattice:
 in the coordinates of `V.xFin` this is `Ô^ι`, with stabilizer `stdLevel E ι`. -/
-lemma Grading.inclXFin_mem_stdLevel {P : Finset (FinPlace E)} {u : unitary (𝔸f E)}
-    {h : Gf E (X ⊕ Unit)} (hL : Y.SpansLattice a π u) (hπ : IsSplitSquarefree P N π)
-    (h_cong : h.val ∈ congruenceGL (Ô E ∙ π.val) Sum.inr) :
+lemma inclXFin_mem_stdLevel {P : Finset (FinPlace E)} {h : Gf E (X ⊕ Unit)}
+    (hπ : IsSplitSquarefree P N π) (h_cong : h.val ∈ congruenceGL (Ô E ∙ π.val) Sum.inr) :
     Y.inclXFin h ∈ stdLevel E ι := by
   obtain ⟨R, R_int, h_eq⟩ := Y.exists_inclXFin_sub_one_eq hL
   rw [mem_stdLevel, sub_eq_iff_eq_add.mp (h_eq h)]
@@ -118,6 +122,8 @@ lemma Grading.inclXFin_mem_stdLevel {P : Finset (FinPlace E)} {u : unitary (𝔸
   · exact isIntMatrix_scaleAt_mul_sub_one_mul_scaleAt π (Sum.inr ()) h_unit h_cong
   · exact h_cong.1.isIntMatrix.sub .one
 
+end Grading
+
 omit [CMType E] in
 /-- An element of the finite adelic unitary group lies in `levelOf w ⊥`, the integral elements whose
 reduction modulo every place `w i` is trivial, if and only if it is integral (`stdLevel`) and each
@@ -128,7 +134,7 @@ lemma mem_levelOf_bot [NumberField E] [NumberField.IsCMField E] {I : Type} {w : 
     g ∈ levelOf w ⊥ ↔ g ∈ stdLevel E ι ∧
       ∀ (i : I) (b c : ι), Valued.v (evalAt (w i) ((g.val.val - 1) b c)) < 1 := by
   simp only [mem_levelOf, ← exists_prop, Subgroup.mem_bot, funext_iff]
-  exact exists_congr fun hg ↦ forall_congr' fun i ↦
+  exact exists_congr fun _ ↦ forall_congr' fun i ↦
     (stdLevel.map_eq_one ι).trans (forall₂_congr fun b c ↦ reduceAt_eq_zero)
 
 /-- Suppose that the frame `V.xFin` of `V` spans the glued lattice, the `Ô`-span of the explicit

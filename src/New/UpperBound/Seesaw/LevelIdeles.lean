@@ -48,9 +48,13 @@ variable {P : Parameters} (D : Data P)
 lemma absNorm_piM : absNorm (span {D.piM}) = D.M ^ D.f := by
   simp [span_piM, prod_q_chosenPlace]
 
+section IdeleValuations
+
+variable (w : FinPlace D.E)
+
 /-- At each finite place `w` of `E`, the finite idele `D.chosenIdele` has the same valuation `v` as
 `D.piM`, an integer of `K` of norm `p₀ p₁` viewed in `E`, whose ideal the idele generates. -/
-lemma v_chosenIdele (w : FinPlace D.E) :
+lemma v_chosenIdele :
     v (D.chosenIdele.val w) = v ((algebraMap (𝓞 D.E) (Ô D.E) D.piM).val w) :=
   calc v (D.chosenIdele.val w) = .exp (-multiplicity w.asIdeal (span {D.piM})) :=
         D.valued_chosenIdele w
@@ -63,7 +67,7 @@ At each finite place `w` of `E`, with `v` the valuation of the completion of `E`
 `α ᾱ` of the finite idele `α = WeilData.α` in the Weil data of `E` has the valuation of `a ā M`.
 Here `a = D.ideleA = α / star D.chosenIdele`, and `D.chosenIdele` generates an ideal whose product
 with its conjugate is `(M)`. -/
-lemma v_alpha_mul_star_eq_ideleA_norm_mul_M (w : FinPlace D.E) :
+lemma v_alpha_mul_star_eq_ideleA_norm_mul_M :
     v (((WeilData.α (E := D.E)).val * star (WeilData.α (E := D.E)).val) w) =
       v ((D.ideleA.val * star D.ideleA.val) w) * w.valuation D.E (D.M : D.E) := by
   have h_α : D.ideleA.val * (star D.chosenIdele).val = (WeilData.α (E := D.E)).val := by
@@ -77,6 +81,8 @@ lemma v_alpha_mul_star_eq_ideleA_norm_mul_M (w : FinPlace D.E) :
     simp [← h_piM_mul_star, v_chosenIdele]
   rw [← h_α, ← h_norm]
   simp [mul_assoc, mul_comm, mul_left_comm]
+
+end IdeleValuations
 
 /-- Let `D` be admissible data, with field `E = P.E D.towerExp`, level `M = D.M = p₀ p₁` and
 `D.m = 2 ϱ + 2` lifts (`ϱ = D.ϱ`), and let `k ≤ 2 ϱ + 1`, that is `k < D.m`. The grading

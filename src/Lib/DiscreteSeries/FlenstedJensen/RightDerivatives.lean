@@ -75,6 +75,7 @@ def smoothMatrixFunctions : Submodule ℂ (Matrix n n ℂ → E) where
   zero_mem' := contDiff_const (n := ∞)
   smul_mem' c _ := ContDiff.const_smul (n := ∞) c
 
+/-- Coercion of a smooth matrix function `f` is differentiable over `ℝ`. -/
 theorem smoothMatrixFunctions.differentiable_coe (f : smoothMatrixFunctions n E) :
     Differentiable ℝ f.val :=
   ContDiff.differentiable (n := ∞) f.property nofun
@@ -86,9 +87,11 @@ open smoothMatrixFunctions IsHermitianInvolution ContinuousLinearMap
 section Exponential
 
 variable {n : Type} [Fintype n] [DecidableEq n] {J : Matrix n n ℂ}
+/-- The unitary Lie group exponential of zero is the identity matrix `1`. -/
 @[simp]
 theorem expU_zero : expU (0 : unitaryLie J) = (1 : U J) := by ext; simp
 
+/-- The matrix coercion map on the unitary group `U J` is continuous. -/
 @[fun_prop]
 theorem U.continuous_mat : Continuous fun g : U J ↦ (g.val.val : Matrix n n ℂ) := by fun_prop
 
@@ -119,7 +122,7 @@ abbrev smoothMatrixFunctions.restrictU : smoothMatrixFunctions n E →ₗ[ℂ] U
 
 /-- Smooth functions on `U(diag ε)`: the restrictions to the group of the smooth functions on all
 matrices. -/
-abbrev SmoothU : Submodule ℂ (USign ε → E) := LinearMap.range (restrictU ε E)
+def SmoothU : Submodule ℂ (USign ε → E) := LinearMap.range (restrictU ε E)
 
 /-! ### The action induced on the range of a linear map -/
 
@@ -235,11 +238,14 @@ def rightDerivMatrix : GlModule n (smoothMatrixFunctions n E) where
       add_mul, det_ne_zero]
     module
 
+section MatrixDeriv
+
+variable (X : Matrix n n ℂ) (f : smoothMatrixFunctions n E)
+
 /-- The right derivative on matrices of a smooth function `f` along `X = Y₁ + i Y₂`, with
 `Y₁ = unitaryLiePart ε X` and `Y₂ = unitaryLiePart ε (-i X)`, is `df_x(x Y₁) + i df_x(x Y₂)`
 at `x`. -/
-theorem rightDerivMatrix_apply_apply (X : Matrix n n ℂ) (f : smoothMatrixFunctions n E)
-    (x : Matrix n n ℂ) :
+theorem rightDerivMatrix_apply_apply (x : Matrix n n ℂ) :
     (rightDerivMatrix ε E X f).val x =
       fderiv ℝ f.val x (x * unitaryLiePart ε X) +
         I • fderiv ℝ f.val x (x * unitaryLiePart ε (-I • X)) :=
@@ -247,8 +253,8 @@ theorem rightDerivMatrix_apply_apply (X : Matrix n n ℂ) (f : smoothMatrixFunct
 
 /-- If a smooth function on matrices vanishes on the group `U(diag ε)`, then so does its right
 derivative along every complex matrix `X`. -/
-theorem restrictU_rightDerivMatrix_eq_zero (X : Matrix n n ℂ) (f : smoothMatrixFunctions n E)
-    (hf : restrictU ε E f = 0) : restrictU ε E (rightDerivMatrix ε E X f) = 0 := by
+theorem restrictU_rightDerivMatrix_eq_zero (hf : restrictU ε E f = 0) :
+    restrictU ε E (rightDerivMatrix ε E X f) = 0 := by
   funext g
   -- For `Y` in the real form, differentiate the zero function `t ↦ f (g * expU (t • Y))` at `0`.
   have h_real (Y : unitaryLie (signMatrix ε)) : fderiv ℝ f.val g.val.val (g.val.val * Y) = 0 := by
@@ -260,6 +266,8 @@ theorem restrictU_rightDerivMatrix_eq_zero (X : Matrix n n ℂ) (f : smoothMatri
     exact h_chain.unique <|
       (hasDerivAt_const 0 0).congr_of_eventuallyEq (.of_forall fun _ ↦ congrFun hf _)
   simp [rightDerivMatrix_apply_apply, h_real]
+
+end MatrixDeriv
 
 /-- The `gl_n(ℂ)`-module of smooth functions on `U(diag ε)` under complexified right derivatives:
 the action that `rightDerivMatrix` induces on restrictions to the group, well defined by
@@ -388,12 +396,14 @@ def bumpDeriv : GlModule n ↥(Bumps ε) :=
     HasCompactSupport.intro hf fun _ hg ↦
       (rightDeriv_comp_clm (f := f) 0 (notMem_tsupport_iff_eventuallyEq.1 hg)).eq_of_nhds
 
+variable (F : USign ε → E)
+
 open scoped Pointwise NNReal in
 /-- Let `A` be a smooth extension of a bump function `α` to all matrices, let `N` be a set in
 `U(diag ε)` and let `K = tsupport α * N⁻¹`. If `A` is `L`-Lipschitz on the matrices of `K * N`,
 then, for `g` and `g₀` in `N`, the function `y ↦ α (y⁻¹ * g) • F y - α (y⁻¹ * g₀) • F y` is
 bounded by `‖F y‖ * L * ‖y⁻¹‖ * ‖g - g₀‖` on `K⁻¹` and vanishes elsewhere. -/
-theorem norm_bump_smul_sub_le_indicator (F : USign ε → E) (α : Bumps ε)
+theorem norm_bump_smul_sub_le_indicator (α : Bumps ε)
     {A : smoothMatrixFunctions n ℂ}
     (hA : smoothMatrixFunctions.restrictU ε ℂ A = α.val.val) {N : Set (USign ε)} {L : ℝ≥0}
     (hL : LipschitzOnWith L A.val
@@ -423,7 +433,7 @@ theorem norm_bump_smul_sub_le_indicator (F : USign ε → E) (α : Bumps ε)
 
 /-- For continuous `F` and a smooth compactly supported `α`, the function `y ↦ α y⁻¹ • F y` on
 `U(diag ε)` is integrable for the invariant measure. -/
-theorem integrable_bump_inv_smul (F : USign ε → E) (α : Bumps ε)
+theorem integrable_bump_inv_smul (α : Bumps ε)
     (hF : Continuous F := by fun_prop) :
     Integrable fun y : USign ε ↦ α.val.val y⁻¹ • F y :=
   (α.prop.comp_homeomorph (.inv _)).smul_right.integrable
@@ -431,7 +441,7 @@ theorem integrable_bump_inv_smul (F : USign ε → E) (α : Bumps ε)
 /-- Convolution with the continuous function `F`: the linear map that sends `α` to the function
 `g ↦ ∫ y, α y⁻¹ • F (g * y)`. -/
 @[simps]
-def smear (F : USign ε → E) (hF : Continuous F := by fun_prop) : Bumps ε →ₗ[ℂ] USign ε → E where
+def smear (hF : Continuous F := by fun_prop) : Bumps ε →ₗ[ℂ] USign ε → E where
   toFun α g := ∫ y : USign ε, α.val.val y⁻¹ • F (g * y)
   map_add' := by
     simp [add_smul, integral_add, funext_iff,
@@ -440,7 +450,7 @@ def smear (F : USign ε → E) (hF : Continuous F := by fun_prop) : Bumps ε →
 
 /-- By invariance of the measure, the convolution `smear F` of a bump function `β` at `g` is
 `∫ y, β (y⁻¹ * g) • F y`, in which the variable `g` sits in `β`. -/
-theorem smear_apply_eq_integral_inv_mul (F : USign ε → E) (hF : Continuous F) (β : Bumps ε)
+theorem smear_apply_eq_integral_inv_mul (hF : Continuous F) (β : Bumps ε)
     (g : USign ε) :
     smear F hF β g = ∫ y : USign ε, β.val.val (y⁻¹ * g) • F y := by
   rw [smear_apply F hF, ← integral_mul_left_eq_self (fun y ↦ β.val.val (y⁻¹ * g) • F y) g]
@@ -450,7 +460,7 @@ open scoped Pointwise NNReal Topology in
 /-- If a curve `γ` in `U(diag ε)` has `γ'(t) = γ(t) X`, then, for continuous `F` and a smooth
 compactly supported `α`, the convolution `smear F α : g ↦ ∫ y, α y⁻¹ • F (g * y)` along `γ` has at
 `t` the derivative `smear F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
-theorem hasDerivAt_smear (F : USign ε → E) (α : Bumps ε) (hF : Continuous F)
+theorem hasDerivAt_smear (α : Bumps ε) (hF : Continuous F)
     {γ : ℝ → USign ε} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
     HasDerivAt (fun s : ℝ ↦ smear F hF α (γ s)) (smear F hF (bumpDeriv X α) (γ t)) t := by
@@ -499,7 +509,7 @@ theorem hasDerivAt_smear (F : USign ε → E) (α : Bumps ε) (hF : Continuous F
 /-- Suppose the convolution `smear F α` of a continuous function `F` with a bump function `α` is
 the smooth function `f`. Then for every matrix `X`, the convolution with the right derivative
 `bumpDeriv X α` is the right derivative of `f` along `X`. -/
-theorem rightDeriv_smear (F : USign ε → E) (hF : Continuous F) {α : Bumps ε} {f : SmoothU ε E}
+theorem rightDeriv_smear (hF : Continuous F) {α : Bumps ε} {f : SmoothU ε E}
     (hf : smear F hF α = f.val) (X : Matrix n n ℂ) :
     smear F hF (bumpDeriv X α) = (rightDeriv ε E X f).val := by
   -- For `Y` in the Lie algebra of the group, both sides at `g` are the derivative at `0` of the
