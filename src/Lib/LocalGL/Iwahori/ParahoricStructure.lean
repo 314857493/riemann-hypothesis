@@ -1,11 +1,25 @@
 module
 
-public import Mathlib.Algebra.Order.Star.Int
-public import Mathlib.Topology.Algebra.Ring.Compact
-public import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
+import TauCeti.Algebra.Order.Archimedean.Basic
+public import Mathlib.LinearAlgebra.Matrix.Permutation
+public import Mathlib.RingTheory.Henselian
+public import Mathlib.RingTheory.RegularLocalRing.Defs
+public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.Topology.Algebra.Group.Units
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.LinearAlgebra.Matrix.IsDiag
+import Mathlib.RingTheory.PiTensorProduct
+import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Algebra.Ring.Compact
+import Mathlib.Topology.Algebra.Valued.LocallyCompact
+import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
+import Mathlib.Topology.UniformSpace.Uniformizable
 public import Lib.Adelic.Hecke.ClassSums
-public import Lib.Adelic.Unitary.Defs
-public import Lib.General.LinearAlgebra.HermiteForm
+public import Lib.General.Groups.BesselGroups
+public import Lib.General.Topology
+import Lib.Adelic.Unitary.Defs
+import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.RepresentationTheory.Subrepresentation
 
 /-!
 # Parahoric and pro-p Iwahori subgroups of GL_n over a local field and U_t operators
@@ -93,13 +107,12 @@ lemma permGL_mul_transvectionGL (hij : i ≠ j) (a : R) :
   aesop (add simp [Perm.inv_def, transvection, Matrix.single, toMatrix_mul_apply, Matrix.one_apply,
     mul_toMatrix_toPEquiv])
 
-open scoped Classical in
-instance : IsLocalRing 𝒪[F] := inferInstance
-
+/-- In `𝒪[F]`, `residue 𝒪[F] a = 0` if and only if `v a.val < 1`. -/
 @[simp high]
 lemma residue_eq_zero_iff_valuation_lt_one {a : 𝒪[F]} : residue 𝒪[F] a = 0 ↔ v a.val < 1 :=
   residue_eq_iff_valuation_sub_lt_one.trans (by simp)
 
+/-- In `𝒪[F]`, `residue 𝒪[F] a = 1` if and only if `v (a.val - 1) < 1`. -/
 @[local simp]
 lemma residue_eq_one_iff_valuation_sub_one_lt_one {a : 𝒪[F]} :
     residue 𝒪[F] a = 1 ↔ v (a.val - 1) < 1 :=
@@ -353,7 +366,8 @@ lemma exists_row_reduction (g : GL n F) (s : Finset n) :
       grind
     have he_mul (r l : n) :
         (e * m) r l = if r < a then m r l - m r j / m a j * m a l else m r l := by
-      simp [e, col, updateCol_apply, Matrix.mul_apply, Finset.sum_ite, Finset.filter_eq', Matrix.one_apply]
+      simp [e, col, updateCol_apply, Matrix.mul_apply, Finset.sum_ite, Finset.filter_eq',
+        Matrix.one_apply]
       grind
     have he_mem (hg : g ∈ proIwahori) : e ∈ proIwahori := by
       obtain ⟨hm_int, -, -⟩ := mem_proIwahori.mp (hm_K hg)
@@ -552,11 +566,8 @@ variable {ρ} {y : V} {K : Subgroup G}
 
 lemma self_mem_cyclicSpan : y ∈ cyclicSpan ρ y := subset_span ⟨1, by simp⟩
 
-lemma apply_mem_cyclicSpan (g : G) : ∀ x ∈ cyclicSpan ρ y, ρ g x ∈ cyclicSpan ρ y := by
-  -- `ρ g` sends the generator `ρ a y` to the generator `ρ (g * a) y`
-  refine mapsTo_span ?_
-  rintro _ ⟨a, rfl⟩
-  exact ⟨g * a, by simp⟩
+lemma apply_mem_cyclicSpan (g : G) : ∀ x ∈ cyclicSpan ρ y, ρ g x ∈ cyclicSpan ρ y :=
+  fun _ hx ↦ Representation.apply_mem_span_range_apply y g hx
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
@@ -570,12 +581,7 @@ lemma compactMean_mem_cyclicSpan [IsSmoothRep ρ] [CompactSpace K] (g : G) {x : 
       simpa using apply_mem_cyclicSpan k _ (apply_mem_cyclicSpan g x hx)
   simpa using h_zero
 
-end New
-
-namespace New
-
-variable {G V : Type*} [Group G] [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ G V)
-  [TopologicalSpace G] [IsTopologicalGroup G]
+variable (ρ)
 
 /-- The smooth vectors of `ρ`: the `x` fixed by all `g` in some neighbourhood of `1`. -/
 def smoothVectors : Submodule ℂ V where
@@ -696,6 +702,43 @@ private lemma map_mem_conjProIwahori_iff {σ : F →+* F} (hσ : ∀ x : F, v (�
   simp [← map_inv, ← hσ (x _ _ - 1), mul_left_comm (_ ^ j), hσ, ← map_zpow, mul_assoc,
     mem_proIwahori, zpow_ne_zero]
 
+/-- Let `F` be a valued field, let `N : ℕ`, let `t : Fin N → Fˣ` have strictly increasing valuations
+`v (t i)`, let `σ : F →+* F` preserve `v` and act surjectively on `GL (Fin N) F`, and let
+`g : GL (Fin N) F`. For `b : ℕ` and `k` in the pro-`p` Iwahori subgroup `I₁`, if the twisted
+conjugate `diag(t)⁻¹ * (k⁻¹ * g * σ(k))` lies in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every integer `j` with
+`0 ≤ j ≤ b`, then some `k'` in `I₁` puts its twisted conjugate in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every
+integer `j` with `0 ≤ j ≤ b + 1`. -/
+private lemma exists_twistedConj_mem_conjProIwahori_succ
+    (ht : StrictMono fun i : Fin N ↦ v (t i : F)) {σ : F →+* F} (hσ : ∀ x : F, v (σ x) = v x)
+    (hσ_surj : Function.Surjective (GeneralLinearGroup.map (n := Fin N) σ)) (b : ℕ)
+    (k : proIwahori)
+    (hk : ∀ j : ℤ, 0 ≤ j → j ≤ b → twistedConj t g σ k ∈ conjProIwahori t j) :
+    ∃ k' : proIwahori, ∀ j : ℤ, 0 ≤ j → j ≤ b + 1 →
+      twistedConj t g σ k' ∈ conjProIwahori t j := by
+  -- Write `twistedConj t g σ k = u σ(z)` with `u` upper unitriangular in `I₁` and `σ(z)` in
+  -- `diag(t) I₁ diag(t)⁻¹`.
+  obtain ⟨u, hu, hu_conj⟩ : ∃ u ∈ unitriangular id F ⊓ proIwahori,
+      (diagGL t)⁻¹ * (u⁻¹ * twistedConj t g σ k) * diagGL t ∈ proIwahori :=
+    exists_unipotent_conj_mem_proIwahori ht.monotone (hk 0 le_rfl (by lia))
+  obtain ⟨z, hz⟩ : ∃ z : GL (Fin N) F, GeneralLinearGroup.map σ z = u⁻¹ * twistedConj t g σ k :=
+    hσ_surj _
+  have hu_mem (j : ℕ) : u ∈ conjProIwahori t j := by
+    simpa [← map_pow] using conj_unitriangular_mem_proIwahori (pow_mem ht.monotone j) hu
+  have hz_mem (j : ℕ) (hj : j ≤ b + 1) : z ∈ conjProIwahori t (j + -1) := by
+    rw [← map_mem_conjProIwahori_iff hσ, hz]
+    cases j with
+    | zero =>
+      -- for the index `-1`, membership is conjugation by `diag(t)⁻¹`, which is `hu_conj`
+      simpa [_root_.zpow_neg_one] using hu_conj
+    | succ j =>
+      -- `σ(z) = u⁻¹ * twistedConj t g σ k` and both factors lie in `diag(t)⁻ʲ I₁ diag(t)ʲ`
+      rw [Nat.cast_succ, add_neg_cancel_right]
+      exact mul_mem (inv_mem (hu_mem j)) (hk j (by lia) (by lia))
+  -- For `k' = k z⁻¹` one has `twistedConj t g σ k' = (t⁻¹ z t) u`.
+  refine ⟨k * ⟨z, hz_mem 1 (by lia)⟩⁻¹, fun j hj₀ hj ↦ ?_⟩
+  lift j to ℕ using hj₀
+  simpa [hz, mul_assoc, _root_.zpow_add] using proIwahori.mul_mem (hz_mem j (by lia)) (hu_mem j)
+
 /-- Let `v (t i)` increase strictly, let `σ` keep the valuation and act surjectively on
 `GL (Fin N) F`, and let `g` lie in `I₁ diag(t) I₁`. Then for all `a b : ℕ` some `k` in `I₁` has
 `diag(t)⁻¹ * (k⁻¹ * g * σ(k))` in `diag(t)⁻ʲ I₁ diag(t)ʲ` for every integer `j` with
@@ -716,30 +759,8 @@ private lemma exists_twistedConj_mem_conjProIwahori (ht : StrictMono fun i : Fin
   have h_widen (b : ℕ) (k : proIwahori)
       (hk : ∀ j : ℤ, 0 ≤ j → j ≤ b → twistedConj t g σ k ∈ conjProIwahori t j) :
       ∃ k' : proIwahori, ∀ j : ℤ, 0 ≤ j → j ≤ b + 1 →
-        twistedConj t g σ k' ∈ conjProIwahori t j := by
-    -- Write `twistedConj t g σ k = u σ(z)` with `u` upper unitriangular in `I₁` and `σ(z)` in
-    -- `diag(t) I₁ diag(t)⁻¹`.
-    obtain ⟨u, hu, hu_conj⟩ : ∃ u ∈ unitriangular id F ⊓ proIwahori,
-        (diagGL t)⁻¹ * (u⁻¹ * twistedConj t g σ k) * diagGL t ∈ proIwahori :=
-      exists_unipotent_conj_mem_proIwahori ht.monotone (hk 0 le_rfl (by lia))
-    obtain ⟨z, hz⟩ : ∃ z : GL (Fin N) F, GeneralLinearGroup.map σ z = u⁻¹ * twistedConj t g σ k :=
-      hσ_surj _
-    have hu_mem (j : ℕ) : u ∈ conjProIwahori t j := by
-      simpa [← map_pow] using conj_unitriangular_mem_proIwahori (pow_mem ht.monotone j) hu
-    have hz_mem (j : ℕ) (hj : j ≤ b + 1) : z ∈ conjProIwahori t (j + -1) := by
-      rw [← map_mem_conjProIwahori_iff hσ, hz]
-      cases j with
-      | zero =>
-        -- for the index `-1`, membership is conjugation by `diag(t)⁻¹`, which is `hu_conj`
-        simpa [_root_.zpow_neg_one] using hu_conj
-      | succ j =>
-        -- `σ(z) = u⁻¹ * twistedConj t g σ k` and both factors lie in `diag(t)⁻ʲ I₁ diag(t)ʲ`
-        rw [Nat.cast_succ, add_neg_cancel_right]
-        exact mul_mem (inv_mem (hu_mem j)) (hk j (by lia) (by lia))
-    -- For `k' = k z⁻¹` one has `twistedConj t g σ k' = (t⁻¹ z t) u`.
-    refine ⟨k * ⟨z, hz_mem 1 (by lia)⟩⁻¹, fun j hj₀ hj ↦ ?_⟩
-    lift j to ℕ using hj₀
-    simpa [hz, mul_assoc, _root_.zpow_add] using proIwahori.mul_mem (hz_mem j (by lia)) (hu_mem j)
+        twistedConj t g σ k' ∈ conjProIwahori t j :=
+    exists_twistedConj_mem_conjProIwahori_succ ht hσ hσ_surj b k hk
   -- Shifting, from `[-a, b + 1]` to `[-a - 1, b]`: `y = t (twistedConj t g σ k) t⁻¹` lies in `I₁`,
   -- and `twistedConj t g σ (k y) = σ(y)`.
   have h_shift (a b : ℕ) (k : proIwahori)
@@ -766,16 +787,15 @@ private lemma isDiag_of_forall_mem_conjProIwahori (ht : StrictMono fun i : Fin N
     (x : Matrix (Fin N) (Fin N) F).IsDiag := by
   intro i j hij
   by_contra h_ne
-  -- Membership for the power `m` says `v (x i j) * (v (t i) / v (t j)) ^ m ≤ 1`; in logarithms:
-  have h_log (m : ℤ) : (v (x i j)).log + m * ((v (t i : F)).log - (v (t j : F)).log) ≤ 0 := by
+  -- Every integer multiple of the difference of the two log valuations is bounded above.
+  have h_bound (m : ℤ) : m • ((v (t i : F)).log - (v (t j : F)).log) ≤ -(v (x i j)).log := by
     obtain ⟨h_int, -, -⟩ := mem_proIwahori.mp (hx m)
-    simpa [← map_inv, ← log_le_log, h_ne, mul_add, sub_eq_add_neg, add_left_comm, ← map_zpow,
-      mul_assoc, zpow_ne_zero] using h_int i j
-  have h_log_ne : (v (t i : F)).log ≠ (v (t j : F)).log := fun h_log_eq ↦
-    hij (ht.injective (by simpa using congrArg exp h_log_eq))
-  -- The bound fails for `m = 1 - log v (x i j)` or for its negative.
-  rcases h_log_ne.lt_or_gt with h_lt | h_lt <;>
-    nlinarith only [h_lt, h_log (1 - (v (x i j)).log), h_log (-(1 - (v (x i j)).log))]
+    simpa [zsmul_eq_mul, le_neg_iff_add_nonpos_left, ← map_inv, ← log_le_log, h_ne, mul_add,
+      sub_eq_add_neg, add_left_comm, ← map_zpow, mul_assoc, zpow_ne_zero] using h_int i j
+  have hne : (v (t i : F)).log ≠ (v (t j : F)).log := fun h ↦
+    hij (ht.injective (by simpa using congrArg exp h))
+  obtain ⟨m, hm⟩ := TauCeti.exists_lt_zsmul (sub_ne_zero.mpr hne) (-(v (x i j)).log)
+  exact hm.not_ge (h_bound m)
 
 /-- Let `σ` be a continuous endomorphism of the local field `F` that keeps the valuation and whose
 entrywise action on `GL_n(F)` is surjective, and let `t` be diagonal with `v (t i)` strictly
@@ -800,7 +820,7 @@ lemma exists_inv_mul_mul_map_eq_diagGL_mul [CompactSpace 𝒪[F]]
     have h_cont :
         Continuous fun k : proIwahori ↦ (MulAut.conj (diagGL t) ^ j) (twistedConj t g σ k) := by
       -- `simp` writes the conjugation by `diagGL t ^ j` as a product, which `fun_prop` handles
-      simp [← map_zpow]
+      simp only [← map_zpow, MulAut.conj_apply]
       fun_prop
     have h_closed : IsClosed (twistedConj t g σ ⁻¹' conjProIwahori t j) :=
       (proIwahori.isClosed_of_isOpen isOpen_proIwahori).preimage h_cont

@@ -1,7 +1,8 @@
 module
 
-public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 public import Lib.Weil.Periods.Grading
+public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
+import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 
 /-!
 # The character `ψ_U` and the function `𝒲_φ`
@@ -37,7 +38,7 @@ Known; see `Lib.Weil.Periods.Unfolding` for sources.
 
 @[expose] public section
 
-open MeasureTheory Matrix
+open Matrix
 noncomputable section
 namespace New.Grading
 variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype X] [DecidableEq X]
@@ -45,37 +46,30 @@ variable {E ι X : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fin
 
 /-! ### The factor in `H` of an element of `R = U ⋊ H` -/
 
-/-- The factor `h ∈ H` of an element `u h` of `R = U ⋊ H`: the continuous homomorphism `R → H`
-given by `New.Grading.exists_besselGroup_proj`, a retraction of `New.Grading.inclX` with kernel
-`U`. -/
-def leviPart : Y.besselGroup →* G E (1 : X → ℤˣ) := Y.exists_besselGroup_proj.choose
+/-- The factor `h ∈ H` of an element `u h` of `R = U ⋊ H`: the continuous homomorphism
+`New.Grading.besselProj : R → H`, a retraction of `New.Grading.inclX` with kernel `U`. -/
+def leviPart : Y.besselGroup →* G E (1 : X → ℤˣ) := Y.besselProj
 
 @[fun_prop]
-lemma continuous_leviPart : Continuous Y.leviPart := by
-  obtain ⟨h_cont, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_cont
+lemma continuous_leviPart : Continuous Y.leviPart := Y.continuous_besselProj
 
 lemma mul_inv_inclX_leviPart_mem (r : Y.besselGroup) :
-    r * (Y.inclX (Y.leviPart r))⁻¹ ∈ Y.unipotent := by
-  obtain ⟨-, h_mem, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_mem r
+    r * (Y.inclX (Y.leviPart r))⁻¹ ∈ Y.unipotent :=
+  Y.mul_inv_inclX_besselProj_mem_unipotent r
 
 /-- The projection `R → H` is a retraction of the inclusion of `H`. -/
 lemma leviPart_inclX (a : G E (1 : X → ℤˣ)) :
-    Y.leviPart ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a := by
-  obtain ⟨-, -, h_inclX, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_inclX a
+    Y.leviPart ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩ = a :=
+  Y.besselProj_inclX a
 
 /-- The kernel of the projection `R → H` is `U`. -/
-lemma leviPart_eq_one_iff {r : Y.besselGroup} : Y.leviPart r = 1 ↔ (r : G E ε) ∈ Y.unipotent := by
-  obtain ⟨-, -, -, h_ker, -⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact (h_ker r).symm
+lemma leviPart_eq_one_iff {r : Y.besselGroup} : Y.leviPart r = 1 ↔ (r : G E ε) ∈ Y.unipotent :=
+  (Y.mem_unipotent_iff_besselProj_eq_one r).symm
 
 /-- The projection `R → H` sends rational points to rational points. -/
 lemma leviPart_mem_Gamma {r : Y.besselGroup} (hr : (r : G E ε) ∈ V.Γ) :
-    Y.leviPart r ∈ (stdSpace E X).Γ := by
-  obtain ⟨-, -, -, -, h_rat⟩ := Y.exists_besselGroup_proj.choose_spec
-  exact h_rat r ⟨hr, r.property⟩
+    Y.leviPart r ∈ (stdSpace E X).Γ :=
+  Y.besselProj_mem_Gamma hr
 
 /-- For `u ∈ U` and `a ∈ H`, the factor in `H` of `u a` is `a`. -/
 lemma leviPart_mul_inclX {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X → ℤˣ)) :
@@ -90,12 +84,9 @@ lemma leviPart_mul_inclX {u : G E ε} (hu : u ∈ Y.unipotent) (a : G E (1 : X �
 omit [Fintype X] in
 /-- If `u` lies in `U`, so does its finite part `(1, u_fin)`. -/
 lemma mk_one_snd_mem_unipotent {u : G E ε} (hu : u ∈ Y.unipotent) : (1, u.2) ∈ Y.unipotent := by
-  refine Y.mem_unipotent.mpr fun i j hij ↦ ?_
-  have h_entry : V.ratCoordMatrix u i j = (1 : Matrix ι ι (𝔸 E)) i j :=
-    sub_eq_zero.mp (Y.mem_unipotent.mp hu i j hij)
-  rw [Matrix.sub_apply, sub_eq_zero, V.ratCoordMatrix_inr, V.ratCoordMatrixFin_snd, map_apply,
-    h_entry]
-  by_cases h_eq : i = j <;> simp [h_eq, Matrix.one_apply]
+  apply Y.mem_unipotent_one_snd_iff.2
+  simpa [V.ratCoordMatrixFin_snd, Matrix.map_sub, Matrix.map_one] using
+    (Y.mem_unipotent.1 hu).map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))
 
 /-- The inclusion of `H` sends the finite part `(1, a_fin)` of `a` to the finite part of the
 inclusion of `a`. -/
@@ -124,50 +115,6 @@ lemma leviPart_snd_eq_one {r : Y.besselGroup} (hr : (r : G E ε).2 = 1) :
   exact congrArg Prod.snd ((Y.leviPart_inclX _).symm.trans h_one)
 
 /-! ### The character `ψ_U` -/
-
-/-- The part of degree `d` of a matrix on the basis of `V`: it keeps the entries `(b, a)` with
-`gradeOf b = gradeOf a + d` and replaces the others by `0`. -/
-def degreePart (d : ℤ) : Matrix ι ι (𝔸 E) →+ Matrix ι ι (𝔸 E) where
-  toFun A := of fun b a ↦ if Y.gradeOf b = Y.gradeOf a + d then A b a else 0
-  map_zero' := Matrix.ext fun b a ↦ by simp
-  map_add' A B := Matrix.ext fun b a ↦ by
-    by_cases h : Y.gradeOf b = Y.gradeOf a + d <;> simp [h]
-
-omit [Fintype X] in
-lemma degreePart_apply (d : ℤ) (A : Matrix ι ι (𝔸 E)) (b a : ι) :
-    Y.degreePart d A b a = if Y.gradeOf b = Y.gradeOf a + d then A b a else 0 := rfl
-
-omit [Fintype X] in
-/-- A matrix that raises grades by at least `d'` has no part of degree `d < d'`. -/
-lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
-    (hA : HasDegreeGe Y.gradeOf Y.gradeOf d' A) (hd : d < d') : Y.degreePart d A = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ hA b a (by omega)
-
-omit [Fintype X] in
-lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
-  refine Matrix.ext fun b a ↦ ?_
-  rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ one_apply_ne (by rintro rfl; omega)
-
-omit [Fintype X] in
-/-- On `U^{≥2}` the part of degree `2` of the matrix in rational coordinates is additive:
-`(u u')₂ = u₂ + u'₂`, because `(u - 1) (u' - 1)` raises grades by at least `4`. -/
-lemma degreePart_two_ratCoordMatrix_mul {u u' : G E ε}
-    (hu : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u - 1))
-    (hu' : HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix u' - 1)) :
-    Y.degreePart 2 (V.ratCoordMatrix (u * u')) =
-      Y.degreePart 2 (V.ratCoordMatrix u) + Y.degreePart 2 (V.ratCoordMatrix u') := by
-  have h_high : HasDegreeGe Y.gradeOf Y.gradeOf 4
-      ((V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1)) := hu.mul hu' le_rfl
-  have h_expand : V.ratCoordMatrix (u * u') =
-      (V.ratCoordMatrix u - 1) * (V.ratCoordMatrix u' - 1) +
-        (V.ratCoordMatrix u + V.ratCoordMatrix u') - 1 := by
-    rw [map_mul]
-    noncomm_ring
-  rw [h_expand, map_sub, map_add, map_add, Y.degreePart_eq_zero h_high (by norm_num),
-    Y.degreePart_one two_ne_zero, zero_add, sub_zero]
 
 omit [Fintype X] in
 /-- The shift `𝔢` lowers grades by `2`: its entry `(a, b)` vanishes unless
@@ -242,7 +189,7 @@ lemma unipotentChar_mul {u u' : G E ε}
     Y.unipotentChar (u * u') = Y.unipotentChar u * Y.unipotentChar u' := by
   have h_trace : (Y.shift * V.ratCoordMatrix (u * u')).trace =
       (Y.shift * V.ratCoordMatrix u).trace + (Y.shift * V.ratCoordMatrix u').trace := by
-    rw [trace_shift_mul, Y.degreePart_two_ratCoordMatrix_mul hu hu', mul_add, trace_add,
+    rw [trace_shift_mul, Y.degreePart_ratCoordMatrix_mul (by decide) hu hu', mul_add, trace_add,
       ← trace_shift_mul,
       ← trace_shift_mul]
   rw [unipotentChar, h_trace, mul_add, AddChar.map_add_eq_mul, Circle.coe_mul, unipotentChar,
@@ -266,11 +213,11 @@ lemma unipotentChar_conj (a : G E (1 : X → ℤˣ)) (u : G E ε) :
       (Y.shift * V.ratCoordMatrix u).trace :=
     calc (Y.shift * V.ratCoordMatrix (Y.inclX a * u * (Y.inclX a)⁻¹)).trace
         = (V.ratCoordMatrix (Y.inclX a) *
-            (Y.shift * V.ratCoordMatrix u * V.ratCoordMatrix (Y.inclX a)⁻¹)).trace := by
+            (Y.shift * V.ratCoordMatrix u) * V.ratCoordMatrix (Y.inclX a)⁻¹).trace := by
           rw [map_mul, map_mul, ← mul_assoc, ← mul_assoc,
-            (Y.commute_shift_ratCoordMatrix_inclX a).eq, mul_assoc, mul_assoc, mul_assoc]
-      _ = (Y.shift * V.ratCoordMatrix u).trace := by
-          rw [trace_mul_comm, mul_assoc, ← map_mul, inv_mul_cancel, map_one, mul_one]
+            (Y.commute_shift_ratCoordMatrix_inclX a).eq, mul_assoc (V.ratCoordMatrix (Y.inclX a))]
+      _ = (Y.shift * V.ratCoordMatrix u).trace :=
+          Matrix.trace_units_conj (V.ratCoordMatrix.toHomUnits (Y.inclX a)) _
   rw [unipotentChar, h_trace, unipotentChar]
 
 /-! ### Equivariant functions and the function `𝒲_φ` -/
@@ -320,9 +267,7 @@ lemma sourceFn_mul_inclX (r : Y.besselGroup) (a : Gf E X) :
     Y.sourceFn t φ (r * ⟨Y.inclX (1, a), Y.inclX_mem_besselGroup (1, a)⟩) =
       Y.sourceFn t (algFormRep κ e a φ) r := by
   rw [sourceFn, sourceFn, map_mul, leviPart_inclX, map_mul, Subgroup.coe_mul, _root_.mul_inv_rev,
-    mul_assoc, mul_inv_cancel_left, algFormCoeff_apply, algFormCoeff_apply, Prod.fst_mul, mul_one,
-    Prod.snd_mul]
-  rfl
+    mul_assoc, mul_inv_cancel_left, Space.algFormCoeff_algFormRep]
 
 lemma sourceFn_add (ψ : AlgForm (E := E) X κ e) (r : Y.besselGroup) :
     Y.sourceFn t (φ + ψ) r = Y.sourceFn t φ r + Y.sourceFn t ψ r := by

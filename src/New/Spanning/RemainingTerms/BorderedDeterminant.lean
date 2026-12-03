@@ -1,6 +1,9 @@
 module
 
+import Mathlib.Algebra.Ring.IsFormallyReal
 public import New.Spanning.Unfolding.Link
+import Lib.Adelic.Adeles.StrongApproximation
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 
 /-!
 # Links, lifts and gauges of a term
@@ -26,8 +29,7 @@ says that `γ` has cell rank `j`. `New.Filling.minorNorm j γ` is the absolute n
 * `New.Filling.latticeDisc`, `New.Filling.isotropicRowsIndex`, `New.Filling.torsionIndex`: a
   discriminant and two lattice indices. `New.submoduleIndex M M'` is the index of `M ⊓ M'` in `M'`,
   `New.colLattice` a column span.
-* `New.Filling.subframeMinor`: the minor `δ_*(γ)`, nonzero for a term with a cell rank
-  (`New.Filling.HasCellRank.subframeMinor_ne_zero`).
+* `New.Filling.subframeMinor`: the minor `δ_*(γ)`.
 * `New.Filling.minorGauge`, `New.Filling.maxGauge`: the gauges of a term.
   `New.Filling.IsNearRepresentative` marks the kept terms, and `New.Filling.IsNearTermAt` selects
   the terms that are counted.
@@ -92,9 +94,8 @@ lemma liouville_gram [Fintype σ] [Fintype τ]
   -- the product of the ‖Φ w z‖².
   have h_place (w : NumberField.InfinitePlace E) :
       ‖Φ w (aᴴ * Q * b).det‖ ^ 2 ≤ ‖Φ w (aᴴ * Q * a).det‖ * ‖Φ w (bᴴ * Q * b).det‖ := by
-    have h_gram := (hQ w).posSemidef.conjTranspose_mul_mul_same ((a.fromCols b).map (Φ w))
-    rw [← fromBlocks_toBlocks (_ * _)] at h_gram
-    simpa [map_conjTranspose, map_det] using! norm_det_sq_le_of_posSemidef h_gram
+    simpa [map_conjTranspose, map_det] using
+      (hQ w).posSemidef.norm_det_conjTranspose_mul_mul_sq_le (a.map (Φ w)) (b.map (Φ w))
   have h_norm : |↑(norm ℚ (aᴴ * Q * b).det)| ^ 2 ≤
       |(norm ℚ (aᴴ * Q * a).det : ℝ)| * |↑(norm ℚ (bᴴ * Q * b).det)| := by
     simp only [abs_norm_eq_prod_norm_sq, ← prod_pow, ← prod_mul_distrib, ← mul_pow]
@@ -212,12 +213,40 @@ def HasIntegralLifts (m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ (�
 
 /-! ### Products in the coordinates of the lattice -/
 
+/-- The middle part of the class coordinate matrix carries the rational middle form to the
+middle form in lattice coordinates. -/
+lemma gram_classCoordMiddle :
+    ((S.classCoordX₀ c).fromCols (fromRows 0 (1 : Matrix Unit Unit (𝔸f E))))ᴴ *
+        S.latticeMiddle (𝔸f E) * ((S.classCoordX₀ c).fromCols (fromRows 0 1)) =
+      S.ratMiddle (𝔸f E) := by
+  simpa [classCoord_eq_fromBlocks, splitGram, fromBlocks_conjTranspose, fromBlocks_multiply] using!
+    congrArg (fun A : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) ↦ A.toBlocks₂₂.toBlocks₁₁)
+      (classCoord_conj_splitGram c)
+
 /-- The basis `x_i` of `X₀`, written in the lattice coordinates of `c` (the columns of
 `S.classCoordX₀ c`), is orthonormal for the middle Gram matrix `S.latticeMiddle` of the lattice. -/
 lemma gram_classCoordX₀ : (S.classCoordX₀ c)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c = 1 := by
-  -- the block of `classCoord_conj_splitGram` with rows and columns `𝔰.indexX₀`
-  simpa [classCoord_eq_fromBlocks, splitGram, fromBlocks_conjTranspose, fromBlocks_multiply] using!
-    congrArg (submatrix · 𝔰.indexX₀ 𝔰.indexX₀) (classCoord_conj_splitGram c)
+  have h := congrArg Matrix.toBlocks₁₁ (gram_classCoordMiddle c)
+  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols] at h
+  simpa only [middleGram, toBlocks_fromBlocks₁₁] using h
+
+variable {c} in
+/-- Vectors of `Λ ∩ X₀`, for the lattice `Λ` of the class `c` in the definite space `X₀`, have
+integral products. Here `S.classCoordX₀ c` changes from an orthonormal basis of `X₀` to the
+coordinates of `Λ`, and integral means with entries in the ring `Ô E` of integral elements of the
+finite adeles `𝔸f E`. -/
+lemma isIntMatrix_conjTranspose_mul_of_classCoordX₀ {σ τ : Type} {m : Matrix 𝔰.κ σ (𝔸f E)}
+    {m' : Matrix 𝔰.κ τ (𝔸f E)} (hm : IsIntMatrix (Ô E) (S.classCoordX₀ c * m))
+    (hm' : IsIntMatrix (Ô E) (S.classCoordX₀ c * m')) : IsIntMatrix (Ô E) (mᴴ * m') := by
+  -- The basis is orthonormal for the integral Gram matrix of the lattice.
+  have h_gram : mᴴ * m' =
+      (S.classCoordX₀ c * m)ᴴ * S.latticeMiddle (𝔸f E) * (S.classCoordX₀ c * m') :=
+    calc mᴴ * m'
+      _ = mᴴ * ((S.classCoordX₀ c)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) * m' := by
+        rw [gram_classCoordX₀, Matrix.mul_one]
+      _ = _ := by simp only [conjTranspose_mul, Matrix.mul_assoc]
+  rw [h_gram]
+  exact (hm.conjTranspose.mul S.isUnimodular_latticeMiddle.isIntMatrix).mul hm'
 
 omit [Fintype τ] [DecidableEq τ] in
 /-- The products of rational vectors `t`, `t'` for the form `S.ratGram` can be computed in the
@@ -283,19 +312,10 @@ theorem linkMetric_form_of_mem_link {p q : 𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex
 lemma det_gram_linkMetric_ne_zero (h : HasLeftInv v) : (vᴴ * S.linkMetric * v).det ≠ 0 := by
   -- At a complex embedding `Φ w` the form `S.linkMetric` is positive definite and `v` stays
   -- injective.
-  obtain ⟨l, hl⟩ := h
   let w : NumberField.InfinitePlace E := Classical.ofNonempty
-  have h_inj : (v.map (Φ w)).mulVec.Injective :=
-    HasLeftInv.injective_mulVec ⟨l.map (Φ w), by simp [← Matrix.map_mul, hl]⟩
   apply_fun Φ w
   simpa [map_det, map_conjTranspose] using
-    ((linkMetric_posDef w).conjTranspose_mul_mul_same h_inj).det_pos.ne'
-
-omit [CMType E] in
-/-- If `v` has a left inverse, the number of its columns is the dimension of their span. -/
-lemma card_eq_finrank_colSpan {v : Matrix σ τ E} (h : HasLeftInv v) :
-    Fintype.card τ = Module.finrank E (colSpan v) := by
-  simp [v.mulVecLin.finrank_range_of_inj h.injective_mulVec]
+    ((linkMetric_posDef w).conjTranspose_mul_mul_same (h.map (Φ w)).injective_mulVec).det_pos.ne'
 
 /-- In the lattice coordinates `S.classCoord c`, the frame pair `framePair γ` (entries embedded in
 the finite adeles) is `framePair` of `S.translateByClassReps c c' γ`, namely h_c⁻¹ γ h_c'. -/
@@ -329,7 +349,6 @@ lemma framePair_translateByClassReps_mul_classCoord {S : Filling E 𝔰} {ι ρ 
       (S.latticeMiddle (𝔸f E)).splitGram *
         (S.classCoord c * finAdeleMatrix t) =
       finAdeleMatrix (((framePair γ).submatrix id g)ᴴ * S.ratGram * t) := by
-  classical
   -- selecting columns commutes with the change of coordinates
   have h_select : (framePair (S.translateByClassReps c c' γ)).submatrix id g =
       S.classCoord c * finAdeleMatrix ((framePair γ).submatrix id g) :=
@@ -374,7 +393,7 @@ abbrev IndexBelow : Type := {a : Fin 𝔰.ϱ // a.val < j}
 abbrev isotropicRows : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) R := Z.submatrix (castSucc (n := 𝔰.ϱ)) id
 
 /-- The first `j` rows of `Z`, completed by rows of the identity matrix. -/
-def paddedLeading [CommRing R] : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
+def paddedLeading [Zero R] [One R] : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R :=
   of fun a b ↦ if a.val < ↑j then Z a b else if a = b then 1 else 0
 
 /-- The matrix `paddedLeading j Z` keeps the first `j` rows of `Z` and completes them by the
@@ -482,18 +501,21 @@ section
 
 omit [HasPrimitiveRoot5040 E]
 
+namespace HasCellRank
+
+variable {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} (h : S.HasCellRank j γ)
+include h
+
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), then `S.minorNorm j γ`, the absolute norm of the
 leading minor of order `j` of `S.frameProducts γ` (divided by a power of `N` when `j = ϱ + 1`), is
 positive. -/
-lemma HasCellRank.minorNorm_pos {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) : 0 < S.minorNorm j γ := by
+lemma minorNorm_pos : 0 < S.minorNorm j γ := by
   simp [minorNorm, h.leadingMinor_ne_zero, _root_.pos_iff_ne_zero, Nat.Prime.ne_zero]
 
 /-- If `γ` has cell rank `j` for `S`, then so does `γ⁻¹`. That is, `New.NormOnePairOccursFrom j`
 holds, the leading minor `D_j` of `S.frameProducts` is nonzero, and `S.termDisc` is nonzero exactly
 when `j = ϱ+1`, for `γ⁻¹` as for `γ`. -/
-lemma HasCellRank.inv {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) : S.HasCellRank j γ⁻¹ := by
+lemma inv : S.HasCellRank j γ⁻¹ := by
   -- `S.frameProducts γ⁻¹` is the conjugate transpose of `S.frameProducts γ`, so its leading minors
   -- are the conjugates, and `frameDisc`, made of the products of minors with their conjugates, does
   -- not change.
@@ -505,8 +527,7 @@ lemma HasCellRank.inv {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), then `paddedLeading j (S.frameProducts γ)`, the
 first `j` rows of `S.frameProducts γ` completed by identity rows, is invertible: its product with
 its inverse is `1`. -/
-lemma HasCellRank.paddedLeading_mul_inv {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) :
+lemma paddedLeading_mul_inv :
     paddedLeading j (S.frameProducts γ) * (paddedLeading j (S.frameProducts γ))⁻¹ = 1 := by
   simp [h.leadingMinor_ne_zero]
 
@@ -516,8 +537,7 @@ with `γ f` is nonzero. The matrix `paddedLeading j Z` keeps the rows `a < j` of
 the identity elsewhere; its determinant is `D_j`, so it is invertible. For `b ≥ j`, the combination
 of the columns `frameImage γ` of `γ f` whose coefficients form column `b` of its inverse is
 `frameImage 1 *ᵥ w` for some `w`, so it lies in the span of `f`. -/
-lemma HasCellRank.exists_shared_frame_vector {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    (h : S.HasCellRank j γ) {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val) :
+lemma exists_shared_frame_vector {b : Fin (𝔰.ϱ + 1)} (hjb : j.val ≤ b.val) :
     ∃ w : Fin (𝔰.ϱ + 1) → E, frameImage 1 *ᵥ w =
       frameImage γ.val.val *ᵥ col (paddedLeading j (S.frameProducts γ))⁻¹ b := by
   -- The norm-one pairs occurring from `j` on give `x` equal to the `b`-th basis vector from index
@@ -546,12 +566,12 @@ lemma HasCellRank.exists_shared_frame_vector {S : Filling E 𝔰} {j : Fin (𝔰
     simp [← mulVec_single_one, ← h_col, h.leadingMinor_ne_zero]
   exact ⟨w, by rw [hx_col, hwx]⟩
 
-variable {S : Filling E 𝔰} {γ : S.G E} in
 /-- If `γ` has cell rank `j` (`S.HasCellRank j γ`), which includes that `j = ϱ + 1` exactly when
 `gr(γ) = S.termDisc γ ≠ 0`, and `S.termDisc γ = 0`, then `j ≤ ϱ`. -/
-lemma HasCellRank.le_of_termDisc_eq_zero {j : Fin (𝔰.ϱ + 2)} (h_rank : S.HasCellRank j γ)
-    (h_disc : S.termDisc γ = 0) : j.val ≤ 𝔰.ϱ :=
-  not_lt.1 fun h_lt ↦ h_rank.lt_iff_termDisc_ne_zero.1 h_lt h_disc
+lemma le_of_termDisc_eq_zero (h_disc : S.termDisc γ = 0) : j.val ≤ 𝔰.ϱ :=
+  not_lt.1 fun h_lt ↦ h.lt_iff_termDisc_ne_zero.1 h_lt h_disc
+
+end HasCellRank
 
 omit [CMType E] in
 /-- If a square matrix `Z` kills a nonzero vector `x` whose coefficients vanish from the index `j`

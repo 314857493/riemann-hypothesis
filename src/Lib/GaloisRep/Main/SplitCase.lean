@@ -1,8 +1,17 @@
 module
 
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Topology.Connected.Separation
+import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import Lib.GaloisRep.Main.AttachedRepresentations
-public import Lib.GaloisRep.Main.SeedRepresentation
 public import Lib.GaloisRep.WeightCongruence
+public import Lib.Adelic.AutomorphicForms.HeckeEigenforms
+public import Lib.Shimura.HeckeTower.HeckeData
+import Lib.GaloisRep.Main.CuspidalTypes
+import Lib.GaloisRep.Main.SeedRepresentation
+import Lib.General.LinearAlgebra.Eigenvalues
+import Lib.PadicComparison.ToricTower
+import Lib.PadicHodge.Limit.TraceLimit
 
 /-!
 # Attached Galois representations in odd rank: the split case
@@ -577,7 +586,6 @@ lemma New.GaloisRep.sphericalCompat_of_split {ℓ : ℕ} {E : Type} {a D : ℕ} 
     (hsp : ∀ v : FinPlace E,
       ↑ℓ ∈ v.asIdeal ∨ v = u → IsSplitPrimeToDisc (v.below (QuadField D))) :
     SphericalCompat (ℓ := ℓ) E (Fin a) a u := by
-  classical
   -- Approximate the `ℓ`-adic model of `f` by eigenforms that are wildly ramified at a place `v`
   -- above `ℓ` and whose weights equal `κ` at the infinite places that induce `u` or its conjugate
   -- and are free at the others; these have representations by `exists_rep_of_free_weight`.

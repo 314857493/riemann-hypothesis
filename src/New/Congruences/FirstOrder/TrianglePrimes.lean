@@ -1,8 +1,14 @@
 module
 
-public import Lib.Cyclotomic.OddSha
-public import Lib.GaloisRep.TaylorWiles
+import Mathlib.Algebra.Azumaya.Basic
+import TauCeti.Order.WellFounded.Basic
+public import Lib.GaloisRep.Main.Defs
 public import New.Congruences.FirstOrder.KummerMaps
+import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
+import Lib.Cyclotomic.OddSha
+import Lib.GaloisRep.Main.QuadraticStep
+import Lib.General.NumberTheory.FrobeniusOrbits
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Taylor–Wiles places in a triangle for the even classes, with prescribed Frobenii
@@ -81,10 +87,7 @@ lemma New.Selmer.mul_prod_pow_sub_pow_dvd {ℓ : ℕ} [ThePrime ℓ] {t y h : �
     (hn : n ∣ ℓ ^ (3 * h)) :
     n * ∏ k ∈ {a}ᶜ, ((u ^ a.val).val - (u ^ k.val).val) ∣ ℓ ^ (y * h) := by
   have h_lt (b k : Fin t) (hkb : k < b) : (u ^ b.val).val - (u ^ k.val).val ∣ ℓ ^ h := by
-    have h_eq : (u ^ b.val).val - (u ^ k.val).val =
-        ((u ^ (b.val - k.val)).val - 1) * (u ^ k.val).val := by
-      rw [sub_one_mul, ← Units.val_mul, ← pow_add, Nat.sub_add_cancel hkb.le]
-    rw [h_eq, Units.mul_right_dvd]
+    rw [← Nat.sub_add_cancel hkb.le, pow_add, Units.val_mul, ← sub_one_mul, Units.mul_right_dvd]
     exact hu _ ⟨Nat.sub_pos_of_lt hkb, by omega⟩
   have h_ne (k : Fin t) (hk : k ∈ ({a}ᶜ : Finset (Fin t))) :
       (u ^ a.val).val - (u ^ k.val).val ∣ ℓ ^ h := by
@@ -100,8 +103,8 @@ lemma New.Selmer.mul_prod_pow_sub_pow_dvd {ℓ : ℕ} [ThePrime ℓ] {t y h : �
 
 /-- A family of vectors, none of which lies in the span of the earlier ones, is linearly
 independent. -/
-lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [Field F] [AddCommGroup V]
-    [Module F V] [LinearOrder J] {v : J → V}
+lemma New.Selmer.linearIndependent_of_notMem_span_Iio {F V J : Type} [DivisionRing F]
+    [AddCommGroup V] [Module F V] [LinearOrder J] {v : J → V}
     (hv : ∀ j : J, v j ∉ Submodule.span F (v '' Set.Iio j)) : LinearIndependent F v := by
   refine linearIndependent_iff_finset_linearIndependent.2 fun s ↦ (?_ : LinearIndepOn F v s)
   induction s using Finset.induction_on_max with
@@ -140,14 +143,16 @@ lemma New.Selmer.surjective_of_linearIndependent_cast {ℓ ν : ℕ} [Fact ℓ.P
     rw [show v = Ψ a + (ℓ : ZMod (ℓ ^ ν)) • t from funext fun i ↦ by simp [← ht i]]
     exact Submodule.add_mem_sup ⟨a, rfl⟩
       (Submodule.smul_mem_smul (Ideal.mem_span_singleton_self _) Submodule.mem_top)
-  have h_jacobson : 𝔪 ≤ Ring.jacobson (ZMod (ℓ ^ ν)) := by
-    rw [← Ideal.jacobson_bot]
-    exact (Ideal.span_singleton_le_iff_mem _).2
-      (Ideal.radical_le_jacobson ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
+  have h_jacobson : 𝔪 ≤ Ring.jacobson (ZMod (ℓ ^ ν)) := (Ideal.span_singleton_le_iff_mem _).2
+    (nilradical_le_jacobson _ ⟨ν, (Nat.cast_pow ℓ ν).symm.trans (ZMod.natCast_self _)⟩)
   intro v
   obtain ⟨a, ha⟩ : v ∈ N := Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top
     h_jacobson h_sup Submodule.mem_top
   exact ⟨a.toMul, ha⟩
+
+namespace New.Selmer
+
+variable {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E] [CMFieldWithRoot5040 E]
 
 /-- Let `ℓ` be a prime, `Ω` the algebraic closure of `ℚ`, and `E ⊆ Ω` a CM field with a primitive
 `5040`-th root of unity and at least four infinite places. Let `ν > 0`, and let `G_ν ≤ Gal(Ω/E)` be
@@ -156,8 +161,8 @@ above distinct primes of the real subfield `F`, and let `v i : G_ν → ℤ/ℓ`
 indices. Then for some finite set `T` of primes of `F` that contains `familyPrimes ℓ x` (the primes
 above `ℓ` or below the `x i`), some Kummer map `ψ` of exponent `e` for `x` off `T` has its reduction
 `G_ν → ℤ/ℓ` outside the span of the `v i`. -/
-lemma New.Selmer.exists_isKummerMap_notMem_span {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E]
-    [CMFieldWithRoot5040 E] {ν : ℕ} (hν : 0 < ν) (e : ℕ) (h_inf_places : 4 ≤ Core.numInfPlaces E)
+lemma exists_isKummerMap_notMem_span {ν : ℕ} (hν : 0 < ν) (e : ℕ)
+    (h_inf_places : 4 ≤ Core.numInfPlaces E)
     {I : Type} [Fintype I] {x : I → FrobeniusDatum E} (hx : ∀ i : I, IsNuSplitPlace ν (x i))
     (primeBelow_inj : Injective fun i : I ↦ primeBelowPlus (x i).place)
     (v : I → (cyclotomicCharMod (Γ := Gal(Ω/E)) Ω (ℓ ^ ν)).ker → ZMod ℓ) :
@@ -179,8 +184,7 @@ lemma New.Selmer.exists_isKummerMap_notMem_span {ℓ : ℕ} {E : Type} [ThePrime
 algebraic closure of `ℚ`, and let `G_ν` be its kernel. For a finite set `s` of exponents below `t`
 and `g ∈ G_ν` there is `g' ∈ G_ν` at which every map `ψ` of exponent `d` takes the value
 `∏_{a ∈ s} (cyc γ ^ d - cyc γ ^ a) · ψ g`. -/
-lemma New.Selmer.exists_apply_eq_prod_mul {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E]
-    [CMFieldWithRoot5040 E] {ν t : ℕ} (γ : Gal(Ω/E)) {g : Gal(Ω/E)}
+lemma exists_apply_eq_prod_mul {ν t : ℕ} (γ : Gal(Ω/E)) {g : Gal(Ω/E)}
     (hg : cyclotomicCharMod Ω (ℓ ^ ν) g = 1) (s : Finset (Fin t)) :
     ∃ g' : Gal(Ω/E), cyclotomicCharMod Ω (ℓ ^ ν) g' = 1 ∧
       ∀ {d : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)}, HasKummerType ν d ψ → ψ g' =
@@ -209,9 +213,8 @@ lemma New.Selmer.exists_apply_eq_prod_mul {ℓ : ℕ} {E : Type} [ThePrime ℓ] 
 some `u` with `cyclotomicCharMod Ω (ℓ ^ ν) u = 1` has `ψ i u = 0` for all `i` and
 `ψ₀ u = ∏_{k ≠ e} (cyc γ ^ e - cyc γ ^ k)` over the `k < t`. Here `cyc` is
 `cyclotomicCharMod Ω (ℓ ^ ν)` and `Ω` is the algebraic closure of `ℚ`. -/
-lemma New.Selmer.exists_separating_element {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E]
-    [CMFieldWithRoot5040 E] {ν t : ℕ} (hν : 0 < ν) (γ : Gal(Ω/E)) (e : Fin t) {I : Type} [Fintype I]
-    (ty : I → Fin t) {ψ : I → Gal(Ω/E) → ZMod (ℓ ^ ν)}
+lemma exists_separating_element {ν t : ℕ} (hν : 0 < ν) (γ : Gal(Ω/E)) (e : Fin t) {I : Type}
+    [Fintype I] (ty : I → Fin t) {ψ : I → Gal(Ω/E) → ZMod (ℓ ^ ν)}
     (hψ : ∀ i : I, HasKummerType ν (ty i) (ψ i))
     (h_indep : LinearIndependent (ZMod ℓ) fun i : {i : I | ty i = e} ↦ reductionModL (ψ i))
     {ψ₀ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ₀ : HasKummerType ν e ψ₀)
@@ -228,11 +231,9 @@ lemma New.Selmer.exists_separating_element {ℓ : ℕ} {E : Type} [ThePrime ℓ]
     refine surjective_of_linearIndependent_cast hν ?_ ?_
     · rintro (_ | i) a b
       exacts [hψ₀.map_mul a.property b.property, (hψ i).map_mul a.property b.property]
-    · have h_eq : (fun o g ↦ ((Ψ o g).cast : ZMod ℓ)) =
-          fun o ↦ o.casesOn' (reductionModL ψ₀) fun i ↦ reductionModL (ψ i) := by
-        funext o
-        cases o <;> rfl
-      simpa only [h_eq] using h_indep.option h_notMem
+    · convert h_indep.option h_notMem using 1
+      funext o
+      cases o <;> rfl
   obtain ⟨g, hg⟩ := h_onto fun o ↦ o.elim 1 fun _ ↦ 0
   have hg₀ : ψ₀ g = 1 := congrFun hg none
   have hg_zero (i : I) (hi : ty i = e) : ψ i g = 0 := congrFun hg (some ⟨i, hi⟩)
@@ -250,8 +251,7 @@ lemma New.Selmer.exists_separating_element {ℓ : ℕ} {E : Type} [ThePrime ℓ]
 `μ_{ℓ^ν}`. In its value at `δ ^ ℓ ^ ν * (g * conjGal g * (u / conjGal u))` the first factor
 contributes `ℓ ^ ν • f δ = 0`, which leaves a signed sum of the values at
 `g, conjGal g, u, conjGal u`. -/
-lemma New.Selmer.additive_apply_pow_mul_conj {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E]
-    [CMFieldWithRoot5040 E] {ν : ℕ} {δ g u : Gal(Ω/E)} (hδ : cyclotomicChar Ω ℓ δ = 1)
+lemma additive_apply_pow_mul_conj {ν : ℕ} {δ g u : Gal(Ω/E)} (hδ : cyclotomicChar Ω ℓ δ = 1)
     (hg : cyclotomicChar Ω ℓ g = 1) (hu : cyclotomicCharMod Ω (ℓ ^ ν) u = 1)
     {f : Gal(Ω/E) → ZMod (ℓ ^ ν)}
     (hf : ∀ a b : Gal(Ω/E), cyclotomicChar Ω ℓ a = 1 →
@@ -277,26 +277,24 @@ lemma New.Selmer.additive_apply_pow_mul_conj {ℓ : ℕ} {E : Type} [ThePrime �
 character `cyc`, and let `u` lie in the group `G_ν` that fixes `μ_{ℓ^ν}`. Near
 `δ ^ ℓ ^ ν * (g * conjGal g * (u / conjGal u))`, where `conjGal` is conjugation by complex
 conjugation, a map `ψ` of exponent `e` takes the value `2 * ψ u`. -/
-lemma New.Selmer.HasKummerType.eventually_eq_two_mul {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E]
-    [CMFieldWithRoot5040 E] {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ)
-    {δ g u : Gal(Ω/E)} (hδ : cyclotomicChar Ω ℓ δ = 1) (hg : cyclotomicChar Ω ℓ g = 1)
-    (hu : cyclotomicCharMod Ω (ℓ ^ ν) u = 1) :
+lemma HasKummerType.eventually_eq_two_mul {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)}
+    (hψ : HasKummerType ν e ψ) {δ g u : Gal(Ω/E)} (hδ : cyclotomicChar Ω ℓ δ = 1)
+    (hg : cyclotomicChar Ω ℓ g = 1) (hu : cyclotomicCharMod Ω (ℓ ^ ν) u = 1) :
     ∀ᶠ s in nhds (δ ^ ℓ ^ ν * (g * conjGal g * (u / conjGal u))), ψ s = 2 * ψ u := by
   have h_val : ψ (δ ^ ℓ ^ ν * (g * conjGal g * (u / conjGal u))) = 2 * ψ u := by
     rw [additive_apply_pow_mul_conj hδ hg hu fun a b ha hb ↦
         hψ.map_mul (by simp [cyclotomicCharMod_prime_pow_eq, ha]) hb,
       hψ.map_conjGal hu, hψ.map_conjGal (a := g) (by simp [cyclotomicCharMod_prime_pow_eq, hg])]
     ring
-  rw [← h_val]
-  exact hψ.isLocallyConstant.eventually_eq _
+  exact h_val ▸ hψ.isLocallyConstant.eventually_eq _
 
 /-- Let `Ω` be the algebraic closure of `ℚ`, let `δ, g : Gal(Ω/E)` have trivial cyclotomic character
 and let `u` fix `μ_{ℓ^ν}`; let `conjGal` be conjugation by complex conjugation. Near
 `δ ^ ℓ ^ ν * (g * conjGal g * (u / conjGal u))` all even classes `c` of exponent `e` unramified off
 `ℓ`, for all coefficient rings `O`, take the value `2 • c g`. -/
-lemma New.Selmer.evenClasses_eventually_eq_two_nsmul {ℓ : ℕ} {E : Type} [ThePrime ℓ] [Field E]
-    [CMFieldWithRoot5040 E] {ν : ℕ} (e : ℕ) {δ g u : Gal(Ω/E)} (hδ : cyclotomicChar Ω ℓ δ = 1)
-    (hg : cyclotomicChar Ω ℓ g = 1) (hu : cyclotomicCharMod Ω (ℓ ^ ν) u = 1) :
+lemma evenClasses_eventually_eq_two_nsmul {ν : ℕ} (e : ℕ) {δ g u : Gal(Ω/E)}
+    (hδ : cyclotomicChar Ω ℓ δ = 1) (hg : cyclotomicChar Ω ℓ g = 1)
+    (hu : cyclotomicCharMod Ω (ℓ ^ ν) u = 1) :
     ∀ᶠ s in nhds (δ ^ ℓ ^ ν * (g * conjGal g * (u / conjGal u))),
       ∀ O : CoeffRing ℓ, ∀ c ∈ evenClasses O ∅ ν e, c s = 2 • c g := by
   set σ : Gal(Ω/E) := δ ^ ℓ ^ ν * (g * conjGal g * (u / conjGal u))
@@ -304,7 +302,7 @@ lemma New.Selmer.evenClasses_eventually_eq_two_nsmul {ℓ : ℕ} {E : Type} [The
   let χ : Gal(Ω/E) →* (ZMod (ℓ ^ ν))ˣ := cyclotomicCharMod Ω (ℓ ^ ν)
   let V : DiscreteModule (ZMod (ℓ ^ ν)) Gal(Ω/E) :=
     .of (charRep (ZMod (ℓ ^ ν)) (χ ^ e)⁻¹)
-      ((((Continuous.of_isOpen_ker χ Fact.out).pow e).inv).fst'.smul continuous_snd)
+      (((χ.continuous_of_isOpen_ker Fact.out).pow e).inv.fst'.smul continuous_snd)
   have h_const : ∀ᶠ s in nhds σ,
       ∀ c ∈ Z1 V.ρ ⊓ .pi (inertiaAbove (placesDividing E ℓ)ᶜ) ⊥, c s = c σ :=
     (selmerZ1.finite_unramified_cocycles V (placesDividing E ℓ).toFinite).eventually_all.mpr
@@ -327,6 +325,8 @@ lemma New.Selmer.evenClasses_eventually_eq_two_nsmul {ℓ : ℕ} {E : Type} [The
   have h_two : φ (c s) = φ (c g) + φ (c g) := by simpa [hc_even] using h_val
   rw [map_sub, h_two, map_nsmul, two_nsmul, sub_self]
 
+end New.Selmer
+
 /-- Choice along a well-founded order: if, for every `f` whose values before `j` satisfy `P` with
 their predecessors, some value satisfies `P j` with the values of `f` before `j`, then some function
 satisfies `P` at every index with its values at the earlier ones. -/
@@ -335,13 +335,10 @@ lemma New.Selmer.exists_forall_of_wellFoundedLT {J X : Type} [Preorder J] [WellF
     (h_step : ∀ (f : J → X) (j : J),
       (∀ i : J, i < j → P i (fun k : Set.Iio i ↦ f k) (f i)) →
         ∃ x : X, P j (fun k : Set.Iio j ↦ f k) x) :
-    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) := by
-  let f : J → X := fix fun j g ↦ Classical.epsilon (P j fun i ↦ g i i.prop)
-  refine ⟨f, fun j ↦ ?_⟩
-  induction j using WellFoundedLT.induction with
-  | ind j ih =>
-    rw [show f j = Classical.epsilon (P j fun i : Set.Iio j ↦ f i) from fix_eq _ j]
-    exact Classical.epsilon_spec (h_step f j ih)
+    ∃ f : J → X, ∀ j : J, P j (fun i : Set.Iio j ↦ f i) (f j) :=
+  wellFounded_lt.exists_forall_of_forall_exists (fun f j ↦ P j fun i ↦ f i)
+    (fun j v _ _ h ↦ (congrArg (P j · v) (funext fun i ↦ h i.1 i.2)).mp)
+    fun j f ↦ h_step f j
 
 /-- What is chosen at one index of the triangle: a split place of `E`, a map from `Gal(Ω/E)` to
 `ℤ/ℓ^ν` (`Ω` is the algebraic closure of `ℚ`), and a finite set of primes of the real subfield that
@@ -460,12 +457,10 @@ lemma New.Selmer.TriangleEntry.exists_mayFollow {ℓ : ℕ} {E : Type} [ThePrime
   obtain ⟨x₀, hW₀, ⟨h_off, hT'⟩, hψ₀x, hψx, h_even, h_cyc⟩ :=
     nonempty_of_mem (inter_mem hσW (inter_mem_inf h_most (preimage_mem_comap h_near)))
   have h_dvd : 2 * ψ₀ x₀.frob ∣ ↑(ℓ ^ (y * h)) := by
-    have h_int : (4 : ℤ_[ℓ]) * ∏ k ∈ {e}ᶜ,
-        ((cyclotomicChar Ω ℓ γ ^ e.val).val - (cyclotomicChar Ω ℓ γ ^ k.val).val) ∣ ℓ ^ (y * h) :=
-      mul_prod_pow_sub_pow_dvd hty hγ_dvd e h_four
     rw [hψ₀x, hψ₀u, ← mul_assoc, show (2 * 2 : ZMod (ℓ ^ ν)) = 4 by norm_num]
-    -- This is the divisibility `h_int` reduced modulo `ℓ ^ ν`.
-    simpa [cyclotomicCharMod_prime_pow_eq, map_ofNat] using map_dvd (toZModPow ν) h_int
+    -- This is `mul_prod_pow_sub_pow_dvd` reduced modulo `ℓ ^ ν`.
+    simpa [cyclotomicCharMod_prime_pow_eq, map_ofNat] using
+      map_dvd (toZModPow ν) (mul_prod_pow_sub_pow_dvd hty hγ_dvd e h_four)
   obtain ⟨h_notMem₀, h_avoid⟩ : primeBelowPlus x₀.place ∉ T₀ ∧ ∀ i : I,
       primeBelowPlus (f i).frobeniusDatum.place ≠ primeBelowPlus x₀.place ∧
         primeBelowPlus x₀.place ∉ (f i).avoidedPrimes := by simpa [T', eq_comm] using hT'
@@ -546,6 +541,22 @@ lemma New.Selmer.TriangleEntry.isTameGeneratorFamily {ℓ : ℕ} {E : Type} [The
       fun j : J ↦ (f j).frobeniusDatum.frob := fun j ↦
   ⟨(f j).isNuSplitPlace.1, (f j).isNuSplitPlace.2, _, (f j).frobeniusDatum.isPlaceOver, rfl⟩
 
+/-- Let `E` be a CM field containing a primitive `5040`-th root of unity, let `P i` be finite
+places of `E` indexed by a linear order `J`, and let `j : J`. The union of a set `A` of places with
+the closure under conjugation of all the `P i` lies in the union of `A` with the closures of the
+`P i` for `j ≤ i` and of the `P i` for `i < j`. -/
+private lemma New.Selmer.union_conjClosure_range_subset {E : Type} [Field E]
+    [CMFieldWithRoot5040 E] {J : Type} [LinearOrder J] (A : Set (FinPlace E))
+    (P : J → FinPlace E) (j : J) :
+    A ∪ Set.conjClosure (.range P) ⊆
+      A ∪ Set.conjClosure (.range fun i : Set.Ici j ↦ P i) ∪
+        Set.conjClosure (.range fun i : Set.Iio j ↦ P i) := by
+  have h_range : Set.range P =
+      (Set.range fun i : Set.Ici j ↦ P i) ∪ .range fun i : Set.Iio j ↦ P i := by
+    simp [← Set.image_eq_range P, ← Set.image_union, Set.union_comm (.Ici j)]
+  simp only [h_range, Set.conjClosure, Set.preimage_union, Set.subset_def, Set.mem_union]
+  tauto
+
 /-- Let the entries `f j`, of exponents `ty j`, be indexed by a finite linear order `J`, and suppose
 that each may follow the earlier ones with test element `g j`, loss `n` and Frobenius data in `W`.
 Let `z` be an even class of exponent `ty j`: a cocycle on `Gal(Ω/E)` in `(O/ℓ^ν)(-ty j)`, written as
@@ -566,17 +577,11 @@ lemma New.Selmer.TriangleEntry.nsmul_tameGenerator_eq_zero_of_mayFollow {ℓ : �
     n • z (f j).frobeniusDatum.isPlaceOver.tameGenerator = 0 := by
   -- As `z` kills the earlier tame generators, it is unramified at the earlier places, so the
   -- reciprocity law of the `j`-th Kummer map applies at the places from `j` on.
-  have h_range : (Set.range fun i : J ↦ (f i).frobeniusDatum.place) =
-      (Set.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ∪ .range fun i : Set.Iio j ↦
-        (f i).frobeniusDatum.place := by
-    simp [← Set.image_eq_range fun i : J ↦ (f i).frobeniusDatum.place, ← Set.image_union,
-      Set.union_comm (.Ici j)]
   have h_subset : placesDividing E ℓ ∪ Set.conjClosure
     (.range fun i : J ↦ (f i).frobeniusDatum.place) ⊆
       placesDividing E ℓ ∪ Set.conjClosure (.range fun i : Set.Ici j ↦ (f i).frobeniusDatum.place) ∪
-        Set.conjClosure (.range fun i : Set.Iio j ↦ (f i).frobeniusDatum.place) := by
-    simp only [h_range, Set.conjClosure, Set.preimage_union, Set.subset_def, Set.mem_union]
-    tauto
+        Set.conjClosure (.range fun i : Set.Iio j ↦ (f i).frobeniusDatum.place) :=
+    union_conjClosure_range_subset _ _ j
   obtain ⟨hz_mem, hz_even⟩ := hz
   have h_tame : ∀ i : Set.Iio j × Bool,
       z (withConjInv (fun i : Set.Iio j ↦ (f i).frobeniusDatum.isPlaceOver.tameGenerator.val) i) =
@@ -707,6 +712,5 @@ lemma New.Selmer.exists_isPrimeTriangle {ℓ : ℕ} {E : Type} [ThePrime ℓ] [F
   · -- At the place of index `(e, i)` the even classes take twice their value at `i`.
     exact ⟨toLex (e, ⟨i, hi⟩), rfl, (hf (toLex (e, ⟨i, hi⟩))).even_apply⟩
   · simpa using mul_prod_pow_sub_pow_dvd hty hγ_dvd e (one_dvd _)
-  · have h_int : (4 * ((cyclotomicChar Ω ℓ γ ^ (e : ℕ)).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (y * h) :=
-      dvd_of_mul_right_dvd (mul_prod_pow_sub_pow_dvd hty hγ_dvd e.val (h_four e))
-    simpa [cyclotomicInv, map_ofNat] using map_dvd (algebraMap _ O) h_int
+  · simpa [cyclotomicInv, map_ofNat] using map_dvd (algebraMap _ O)
+      (dvd_of_mul_right_dvd (mul_prod_pow_sub_pow_dvd hty hγ_dvd e.val (h_four e)))

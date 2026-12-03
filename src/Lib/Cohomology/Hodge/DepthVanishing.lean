@@ -1,10 +1,16 @@
 module
 
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
-public import Mathlib.RingTheory.Regular.Category
-public import Mathlib.RingTheory.Regular.Flat
+public import Mathlib.RingTheory.Regular.RegularSequence
+import Mathlib.RingTheory.Etale.Weakly
+import Mathlib.RingTheory.Regular.Category
+import Mathlib.RingTheory.Regular.Flat
+import Mathlib.RingTheory.TotallySplit
 public import Lib.Cohomology.Hodge.Site
-public import Lib.PadicComparison.Descent.AlmostDescent
+import Lib.Cohomology.Etale.DenseSubfunctors
+import Lib.Cohomology.Etale.RelativeChains
+import Lib.PadicComparison.Descent.AlmostDescent
+import Lib.PadicComparison.Descent.TestCovers
 
 /-!
 # Vanishing of Hodge cohomology with supports below the depth, and Zariski descent
@@ -39,8 +45,8 @@ open CategoryTheory Function TensorProduct Ideal RingTheory.Sequence MvPolynomia
 
 /-- Let `N` be an `R`-module, `B` an `R`-algebra and `a ∈ R`. The map `N ⊗ B → N ⊗ B[1/a]`, induced
 by the localization of `B` at the image of `a`, becomes bijective after tensoring with `R[1/a]`. -/
-lemma bijective_lTensor_lTensor_toAlgHom_away {R B : Type} [CommRing R] [CommRing B] [Algebra R B]
-    (N : Type*) [AddCommGroup N] [Module R N] (a : R) :
+lemma bijective_lTensor_lTensor_toAlgHom_away {R B : Type*} [CommSemiring R] [CommSemiring B]
+    [Algebra R B] (N : Type*) [AddCommMonoid N] [Module R N] (a : R) :
     Bijective
       (((IsScalarTower.toAlgHom R B (Away (algebraMap R B a))).toLinearMap.lTensor N).lTensor
         (Away a)) := by

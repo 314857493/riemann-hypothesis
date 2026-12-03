@@ -1,7 +1,9 @@
 module
 
-public import New.UpperBound.Objects.Rows
 public import New.UpperBound.Size.ShortColumns
+import Lib.ClassField.Avatar.HeckeBaseChange
+import Lib.ClassField.HeckeCharacter.TameModulus
+import New.UpperBound.Objects.Rows
 
 /-!
 # Characters of the lifts of the chain above the level N
@@ -60,7 +62,7 @@ to X_i with the twist ϑ. Applying `New.rankTwist` for X_j and then `New.AutChar
 lemma spaceChar_rankTwist (i : ℕ) :
     (rankTwist (D.chainChar ϑ i) (D.X j)).spaceChar (Fintype.card (D.X j)) =
       (D.chainChar ϑ i).baseChange := by
-  have h_even : Even (Fintype.card (D.X j)) := by grind [card_X, n]
+  have h_even : Even (Fintype.card (D.X j)) := by simpa only [card_X] using D.n_even j
   exact Exchange.spaceChar_rankTwist h_even.two_dvd
 
 section Scalings
@@ -87,37 +89,39 @@ lemma liftKernel_omega_scaling {z : unitary (𝔸f D.E)} (hz : D.IsScalingAt w z
       (D.scalarFin_mem_maxCompactAt_of_isScalingAt w m hz)
   simp [liftKernel_ω, Seesaw.pairWeilFinite_scalarFin, Prod.mk_one_one, h_det]
 
+section TensorChainScaling
+
+variable {m l : ℕ} (hl : l < m) (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m)
+include hl
+
 /-- Let `t` be a tensor of data of the first `m` lifts, so that `TensorChain.lift` is the composite
 of these lifts, extended linearly in `t`. Let `z` be a scaling at a prime `w` dividing `π = D.piN`,
-the integer of `E` with `π π̄ = N` for the level `N = D.N`, and let `j < m`. If `ω(1, z)`, acting on
-factor `j` alone, fixes `t`, then the chain with data `t` sends `ψ - z ψ` to `0` for every algebraic
+the integer of `E` with `π π̄ = N` for the level `N = D.N`, and let `l < m`. If `ω(1, z)`, acting on
+factor `l` alone, fixes `t`, then the chain with data `t` sends `ψ - z ψ` to `0` for every algebraic
 form `ψ` on `X_0`. -/
-theorem tensorChainLift_sub_scaling_eq_zero {m j : ℕ} (hj : j < m)
-    (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m) {z : unitary (𝔸f D.E)}
-    (hz : D.IsScalingAt w z)
+theorem tensorChainLift_sub_scaling_eq_zero {z : unitary (𝔸f D.E)} (hz : D.IsScalingAt w z)
     (h_fix : TensorChain.map (fun i : ℕ ↦
-      if i = j then (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) z) else 1) m t = t)
+      if i = l then (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) z) else 1) m t = t)
     (ψ : D.FormX 0) :
     TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift)
       (ψ - algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) ψ) m t = 0 := by
-  -- `ω(1, z)` on factor `j` inserts `z` after lift `j`; move it to the source.
+  -- `ω(1, z)` on factor `l` inserts `z` after lift `l`; move it to the source.
   have h_moved : TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift)
         (algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) z) ψ) m t =
       TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift) ψ m t :=
     TensorChain.lift_algFormRep_of_map_eq (D.liftKernel ϑ)
-      (z := fun i : ℕ ↦ scalarFin (D.X i) z) (fun i ↦ D.liftKernel_omega_scaling ϑ i w hz) hj h_fix
+      (z := fun i : ℕ ↦ scalarFin (D.X i) z) (fun i ↦ D.liftKernel_omega_scaling ϑ i w hz) hl h_fix
         ψ
   rw [TensorChain.lift_sub, h_moved, sub_self]
 
 /-- Let `w` be a prime dividing `π = D.piN`, the integer of `E` with `π π̄ = N` for the level
-`N = D.N`, let `t` be a tensor of data of the first `m` lifts, and let `j < m`. If `ω(1, z_w)`,
-acting on factor `j` alone, fixes `t`, then the chain of lifts with data `t` annihilates the
+`N = D.N`, let `t` be a tensor of data of the first `m` lifts, and let `l < m`. If `ω(1, z_w)`,
+acting on factor `l` alone, fixes `t`, then the chain of lifts with data `t` annihilates the
 ramified source forms: the forms on `X_0` of level `D.levelX 0` whose translates by `z_v ^ k`,
 `0 ≤ k < N - 1`, have sum `0` for each prime `v` dividing `π`, where `z_v = D.scalingGenerator v` is
 the chosen scaling at `v` (integral, `1` off `v` and `v̄`, of order `N - 1` modulo `v`). -/
-theorem tensorChainLift_eq_zero_of_ramified {m j : ℕ} (hj : j < m)
-    (t : TensorChain (fun i : ℕ ↦ (D.homX i).finitePart) m)
-    (h_fix : TensorChain.map (fun i : ℕ ↦ if i = j then
+theorem tensorChainLift_eq_zero_of_ramified
+    (h_fix : TensorChain.map (fun i : ℕ ↦ if i = l then
       (D.liftKernel ϑ i).ω (1, scalarFin (D.X (i + 1)) (D.scalingGenerator w)) else 1) m t = t)
     {φ : D.SourceForm} (hφ : φ ∈ D.ramifiedSourceForms) :
     TensorChain.lift (fun i : ℕ ↦ (D.liftKernel ϑ i).lift) φ.val m t = 0 := by
@@ -126,7 +130,9 @@ theorem tensorChainLift_eq_zero_of_ramified {m j : ℕ} (hj : j < m)
         ψ.val :=
     D.exists_eq_sub_scalingGenerator w hφ
   rw [hψ]
-  exact D.tensorChainLift_sub_scaling_eq_zero ϑ w hj t (D.isScalingAt_scalingGenerator w) h_fix ψ
+  exact D.tensorChainLift_sub_scaling_eq_zero ϑ w hl t (D.isScalingAt_scalingGenerator w) h_fix ψ
+
+end TensorChainScaling
 
 /-- For each `l`, the finite adelic unitary groups of the definite spaces `X_l` and `X_{l+1}` act
 by the twisted Weil action `ω` on the data (Schwartz functions in `(D.homX l).finitePart`) of the
@@ -158,7 +164,8 @@ theorem doubleLiftChain_eq_zero_of_ramified
       exact h_fix
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), TensorProduct.map_one,
         one_apply_eq_self]
-  rw [doubleLiftChain, ← TensorChain.lift_ofPairs]
+  dsimp only [doubleLiftChain]
+  rw [← TensorChain.lift_ofPairs]
   exact D.tensorChainLift_eq_zero_of_ramified ϑ w (by omega) _ h_regrouped hφ
 
 end Scalings

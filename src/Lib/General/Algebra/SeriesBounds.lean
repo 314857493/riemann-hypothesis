@@ -1,11 +1,15 @@
 module
 
-public import TauCeti.RingTheory.PowerSeries.Log
-public import Mathlib.NumberTheory.Padics.MahlerBasis
-public import Mathlib.RingTheory.Valuation.Extension
-public import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.RingTheory.PowerSeries.Exp.Padic.Subst
+import TauCeti.NumberTheory.Padics.Distribution.Amice.Norm
+public import Mathlib.RingTheory.PowerSeries.Log
+import Mathlib.NumberTheory.Padics.MahlerBasis
+import Mathlib.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Substitution
 public import Lib.CM.FormalGroup.IntegralParameter
-public import Lib.General.Algebra.AbsIntegrallyClosed
+import TauCeti.RingTheory.MvPolynomial.Evaluation.SimultaneousMaximum
+import TauCeti.RingTheory.Valuation.AbsoluteValue
 
 /-!
 # Integrality of exponentials, logarithms and roots of power series
@@ -53,24 +57,13 @@ valuation, and of the binomial series with exponent in `ℤ_p`.
 /-!
 ## A general integral point
 
-Over a local ring with infinite residue field, a polynomial with nonzero reduction takes a unit
-value. Scaling each polynomial and applying this fact to their product gives a single integral
-point for the finite family.
+An `ℝ≥0`-valued valuation gives an ultrametric norm on the coefficient field. Apply simultaneous
+attainment of the polynomial Gauss norms for this norm.
 -/
 
 section IntegralityPrinciple
 
-open Finset IsLocalRing MvPolynomial New.Variety.IsAbsIntegrallyClosed
-
-/-- A polynomial with nonzero reduction over a local ring with infinite residue field
-takes a unit value. -/
-lemma New.exists_isUnit_eval_of_map_ne_zero {R σ : Type*} [CommRing R] [IsLocalRing R]
-    [Infinite (ResidueField R)] (f : MvPolynomial σ R)
-    (hf : map (residue R) f ≠ 0) : ∃ y : σ → R, IsUnit (eval y f) := by
-  obtain ⟨x, hx⟩ : ∃ x : σ → ResidueField R, eval x (map (residue R) f) ≠ eval x 0 :=
-    not_forall.mp fun h ↦ hf (MvPolynomial.funext h)
-  obtain ⟨y, rfl⟩ := residue_surjective.comp_left x
-  exact ⟨y, (residue_ne_zero_iff_isUnit _).1 (by simpa only [map_eval, map_zero] using hx)⟩
+open Finset MvPolynomial
 
 /-- Over an algebraically closed valued field there is an integral point at which each of finitely
 many polynomials takes a value at least as large as all its coefficients. -/
@@ -79,44 +72,16 @@ lemma New.exists_val_coeff_le_val_eval {K σ : Type*} {n : ℕ} [Field K] [IsAlg
     ∃ y : σ → v.valuationSubring,
       ∀ (i : Fin n) (m : σ →₀ ℕ),
         v ((f i).coeff m) ≤ v (eval (algebraMap v.valuationSubring K ∘ y) (f i)) := by
-  classical
-  -- Write `f i = c i • g i` with `g i` over `V` of nonzero reduction. The residue field is
-  -- algebraically closed, hence infinite, so at some `y` no reduction vanishes: each `g i` takes
-  -- a unit value at `y`.
-  set V : ValuationSubring K := v.valuationSubring
-  have h_scale (q : MvPolynomial σ K) :
-      ∃ (c : K) (g : MvPolynomial σ V), map (residue V) g ≠ 0 ∧ q = c • g.map (algebraMap V K) := by
-    -- A coefficient `q.coeff k` of largest valuation divides the others, with quotients `w m`.
-    obtain ⟨k, hk⟩ : ∃ k : σ →₀ ℕ, ∀ m ∈ q.support,
-        V.valuation (q.coeff m) ≤ V.valuation (q.coeff k) :=
-      Set.exists_upper_bound_image q.support (V.valuation ∘ q.coeff) (Set.toFinite _)
-    have h_dvd : ∀ m ∈ q.support, ∃ w : V, (w : K) * q.coeff k = q.coeff m :=
-      fun m hm ↦ (V.valuation_le_iff _ _).1 (hk m hm)
-    choose! w hw using h_dvd
-    let g : MvPolynomial σ V := monomial k 1 + ∑ d ∈ q.support.erase k, monomial d (w d)
-    have h_coeff (d : σ →₀ ℕ) :
-        g.coeff d = if k = d then 1 else if d ∈ q.support then w d else 0 := by
-      obtain rfl | hkd := eq_or_ne k d <;> simp [g, coeff_monomial, eq_comm, *]
-    refine ⟨q.coeff k, g, ne_of_apply_ne (·.coeff k) (by simp [coeff_map, h_coeff]), ?_⟩
-    ext d
-    rw [AddMonoidAlgebra.coeff_smul_apply, coeff_map, h_coeff]
-    split_ifs with hkd hd
-    · simp [hkd]
-    · simp [← hw d hd, mul_comm]
-    · simpa using hd
-  -- Now `f i = c i • g i`, and the reduction of each `g i` is not zero.
-  choose c g hg hfg using fun i : Fin n ↦ h_scale (f i)
-  have : IsAlgClosed (ResidueField V) :=
-    ((of_isIntegrallyClosedIn K).of_surjective residue_surjective).isAlgClosed
-  obtain ⟨y, h_unit⟩ := New.exists_isUnit_eval_of_map_ne_zero (∏ i, g i)
-    (by simpa only [map_prod] using prod_ne_zero_iff.mpr (fun i _ ↦ hg i))
-  simp only [map_prod, IsUnit.prod_iff] at h_unit
-  refine ⟨y, fun i m ↦ ?_⟩
-  -- The factor `c i` is common, and the unit `eval y (g i)` divides every coefficient of `g i`.
-  have h_le : v (algebraMap V K ((g i).coeff m)) ≤ v (algebraMap V K (eval y (g i))) :=
-    (Valuation.integer.integers v).le_of_dvd (h_unit i (mem_univ i)).dvd
-  grw [hfg i, AddMonoidAlgebra.coeff_smul_apply, coeff_map, smul_eval, eval_map, ← eval₂_comp,
-    smul_eq_mul, map_mul, map_mul, h_le]
+  let _ : NormedField K := (v.toAbsoluteValue NNReal.toRealHom.toMonoidWithZeroHom
+    (fun _ _ h ↦ h) (fun _ ↦ NNReal.coe_eq_zero) (fun _ ↦ map_eq_zero v)).toNormedField
+  have hnorm (x : K) : ‖x‖ = (v x : ℝ) := v.toAbsoluteValue_apply ..
+  let _ : IsUltrametricDist K := IsUltrametricDist.isUltrametricDist_of_isNonarchimedean_norm
+    fun x y ↦ by simpa only [hnorm, ← NNReal.coe_max, NNReal.coe_le_coe] using v.map_add x y
+  obtain ⟨x, hx, h⟩ := univ.exists_forall_norm_coeff_le_norm_eval f
+  have h_int (j : σ) : v (x j) ≤ 1 := by exact_mod_cast (hnorm _ ▸ hx j)
+  refine ⟨fun j ↦ ⟨x j, h_int j⟩, fun i m ↦ ?_⟩
+  change v ((f i).coeff m) ≤ v (eval x (f i))
+  simpa only [hnorm, NNReal.coe_le_coe] using h i (mem_univ i) m
 
 end IntegralityPrinciple
 
@@ -146,74 +111,81 @@ lemma mul_derivative_logOf {f : ℂ_[p]⟦X⟧} (hf : constantCoeff f = 1) :
 
 section Bounds
 
-/-- Let `g` be a series in any variables and `r ≥ 0`. If the coefficients of `g` in degrees `≤ l`
+/-- Let `g` be a series in any variables. If the coefficients of `g` in degrees `≤ l`
 have norm at most `r`, those of `g ^ j` in these degrees have norm at most `r ^ j`. -/
-lemma norm_coeff_pow_le {σ : Type} {g : MvPowerSeries σ ℂ_[p]} {l : ℕ} {r : ℝ} (hr : 0 ≤ r)
+lemma norm_coeff_pow_le {σ : Type} {g : MvPowerSeries σ ℂ_[p]} {l : ℕ} {r : ℝ}
     (hg : ∀ m : σ →₀ ℕ, m.degree ≤ l → ‖g.coeff m‖ ≤ r) (j : ℕ)
     {m : σ →₀ ℕ} (hm : m.degree ≤ l) : ‖(g ^ j).coeff m‖ ≤ r ^ j := by
-  classical
-  induction j generalizing m with
-  | zero => by_cases hm_zero : m = 0 <;> simp [MvPowerSeries.coeff_one, hm_zero]
-  | succ j ih =>
-    rw [pow_succ, pow_succ, MvPowerSeries.coeff_mul]
-    refine norm_sum_le_of_forall_le_of_nonneg (by positivity) fun x hx ↦ ?_
-    have h_deg : x.1.degree + x.2.degree ≤ l := by
-      rwa [← map_add, Finset.HasAntidiagonal.mem_antidiagonal.1 hx]
-    grw [norm_mul, ih (m := x.1) (by omega), hg x.2 (by omega)]
+  simpa using MvPowerSeries.norm_coeff_pow_mul_prod_le (c := fun _ ↦ 1)
+    (fun _ ↦ zero_le_one) (fun k hk ↦ by simpa using hg k ((Finsupp.degree_mono hk).trans hm)) j
 
 /-- Let `g` be a series in any variables with `g(0) = 0`, with coefficients in degrees `≤ l` of
-norm at most `r`, where `r ≥ 0`, and let `f = ∑ f_j X ^ j` satisfy `‖f_j‖ r ^ j ≤ s` for all `j`.
+norm at most `r`, and let `f = ∑ f_j X ^ j` satisfy `‖f_j‖ r ^ j ≤ s` for all `j`.
 Then the coefficients of `f(g)` in degrees `≤ l` have norm at most `s`. -/
 lemma norm_coeff_subst_le {σ : Type} {g : MvPowerSeries σ ℂ_[p]} {l : ℕ} {r s : ℝ}
-    {f : ℂ_[p]⟦X⟧} (hg_zero : g.constantCoeff = 0) (hr : 0 ≤ r)
+    {f : ℂ_[p]⟦X⟧} (hg_zero : g.constantCoeff = 0)
     (hg : ∀ m : σ →₀ ℕ, m.degree ≤ l → ‖g.coeff m‖ ≤ r) (hf : ∀ j : ℕ, ‖coeff j f‖ * r ^ j ≤ s)
     {m : σ →₀ ℕ} (hm : m.degree ≤ l) : ‖(f.subst g).coeff m‖ ≤ s := by
-  have hs : 0 ≤ s := le_trans (by positivity) (hf 0)
-  rw [coeff_subst (.of_constantCoeff_zero hg_zero)]
-  -- The norm is ultrametric, so it suffices to bound each term `f_j (g ^ j)_m`.
-  refine finsum_induction (‖·‖ ≤ s) (by rwa [norm_zero])
-    (fun x y hx hy ↦ (norm_add_le_max x y).trans (max_le hx hy)) fun j ↦ ?_
-  rw [smul_eq_mul, norm_mul]
-  calc ‖coeff j f‖ * ‖(g ^ j).coeff m‖ ≤ ‖coeff j f‖ * r ^ j := by
-        grw [norm_coeff_pow_le hr hg j hm]
-    _ ≤ s := hf j
+  simpa using PowerSeries.norm_coeff_subst_mul_prod_le (c := fun _ ↦ 1)
+    (fun _ ↦ zero_le_one) (.of_constantCoeff_zero hg_zero)
+    (fun k hk ↦ by simpa using hg k ((Finsupp.degree_mono hk).trans hm)) hf
 
 /-- Let `g(0) = 0`. If the coefficients of `g` in degrees `≤ l` have norm at most
 `p ^ (-1 / (p - 1))`, that is, valuation at least `1 / (p - 1)`, then `exp g`, written `expSubst g`,
 is integral in these degrees.
 
 A consequence of the upper bound `v(j!) ≤ j / (p - 1)` given by Legendre's formula, applied to the
-terms `g ^ j / j!` of the exponential series. -/
+terms `g ^ j / j!` of the exponential series: the case of radius `1` of Tau Ceti's weighted bound.
+-/
 lemma norm_coeff_expSubst_le_one {σ : Type} {g : MvPowerSeries σ ℂ_[p]}
     (hg_zero : g.constantCoeff = 0) {l : ℕ}
     (hg : ∀ m : σ →₀ ℕ, m.degree ≤ l → ‖g.coeff m‖ ≤ p ^ (-(1 / (p - 1)) : ℝ))
     {m : σ →₀ ℕ} (hm : m.degree ≤ l) : ‖(expSubst g).coeff m‖ ≤ 1 := by
-  refine norm_coeff_subst_le hg_zero (by positivity) hg (fun j ↦ ?_) hm
-  -- The coefficients of `g ^ j` have valuation at least `j / (p - 1) ≥ v(j!)`.
-  have h_fac : ((p : ℝ) ^ (-(1 / (p - 1)) : ℝ)) ^ j ≤ ‖(j.factorial : ℂ_[p])‖ := by
-    rw [← Real.rpow_mul_natCast p.cast_nonneg, neg_mul, one_div_mul_eq_div]
-    exact rpow_le_norm_factorial
-  simpa [coeff_exp, inv_mul_eq_div] using div_le_one_of_le₀ h_fac (norm_nonneg _)
+  simpa using PowerSeries.norm_coeff_subst_exp_mul_prod_le_one (p := p) (c := fun _ ↦ 1)
+    (fun _ ↦ zero_le_one) hg_zero
+    (fun k hk ↦ by simpa using hg k ((Finsupp.degree_mono hk).trans hm))
 
 end Bounds
 
 /-- If the coefficients of the series `g` in one variable below the degree `l` have norm at most
-`r`, where `r ≥ 0`, those of `g ^ j` below the degree `l` have norm at most `r ^ j`. -/
-lemma norm_coeff_pow_le_of_lt {g : ℂ_[p]⟦X⟧} {l : ℕ} {r : ℝ} (hr : 0 ≤ r)
+`r`, those of `g ^ j` below the degree `l` have norm at most `r ^ j`. -/
+lemma norm_coeff_pow_le_of_lt {g : ℂ_[p]⟦X⟧} {l : ℕ} {r : ℝ}
     (hg : ∀ n < l, ‖coeff n g‖ ≤ r) (j : ℕ) {n : ℕ} (hn : n < l) : ‖coeff n (g ^ j)‖ ≤ r ^ j := by
-  refine norm_coeff_pow_le (l := n) hr (fun m hm ↦ ?_) j (Finsupp.degree_single () n).le
+  refine norm_coeff_pow_le (l := n) (fun m hm ↦ ?_) j (Finsupp.degree_single () n).le
   rw [Finsupp.unique_single m] at hm ⊢
   exact hg _ (by simpa using hm.trans_lt hn)
 
 /-- Let `g` be a series in one variable with `g(0) = 0`, with coefficients below the degree `l`
-of norm at most `r`, where `r ≥ 0`, and let `f = ∑ f_j X ^ j` satisfy `‖f_j‖ r ^ j ≤ s` for all
+of norm at most `r`, and let `f = ∑ f_j X ^ j` satisfy `‖f_j‖ r ^ j ≤ s` for all
 `j`. Then the coefficients of `f(g)` below the degree `l` have norm at most `s`. -/
 lemma norm_coeff_subst_le_of_lt {f g : ℂ_[p]⟦X⟧} {l : ℕ} {r s : ℝ}
-    (hg_zero : constantCoeff g = 0) (hr : 0 ≤ r) (hg : ∀ n < l, ‖coeff n g‖ ≤ r)
+    (hg_zero : constantCoeff g = 0) (hg : ∀ n < l, ‖coeff n g‖ ≤ r)
     (hf : ∀ j : ℕ, ‖coeff j f‖ * r ^ j ≤ s) {n : ℕ} (hn : n < l) : ‖coeff n (f.subst g)‖ ≤ s := by
-  refine norm_coeff_subst_le (l := n) hg_zero hr (fun m hm ↦ ?_) hf (Finsupp.degree_single () n).le
+  refine norm_coeff_subst_le (l := n) hg_zero (fun m hm ↦ ?_) hf (Finsupp.degree_single () n).le
   rw [Finsupp.unique_single m] at hm ⊢
   exact hg _ (by simpa using hm.trans_lt hn)
+
+/-- If `x` starts with `X ^ 2`, the coefficient of degree `2 * i` in `R(x)` is `R.coeff i`
+plus the contributions from the lower powers of `x`. -/
+private lemma coeff_two_mul_aeval {A : Type*} [CommRing A] {x : A⟦X⟧} (h_dvd : X ^ 2 ∣ x)
+    (h_two : coeff 2 x = 1) (R : Polynomial A) (i : ℕ) :
+    coeff (2 * i) (R.aeval x) =
+      ∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) (x ^ j) + R.coeff i := by
+  obtain ⟨u, rfl⟩ := h_dvd
+  have hu : constantCoeff u = 1 := by simpa [coeff_X_pow_mul'] using h_two
+  have hs : HasSubst (X ^ 2 * u) := .of_constantCoeff_zero' (by simp)
+  have h_pow (j n : ℕ) :
+      coeff n ((X ^ 2 * u) ^ j) = if 2 * j ≤ n then coeff (n - 2 * j) (u ^ j) else 0 := by
+    rw [mul_pow, ← pow_mul, coeff_X_pow_mul']
+  have h_lead : coeff (2 * i) ((X ^ 2 * u) ^ i) = 1 := by simp [h_pow i, hu]
+  have h_zero (j : ℕ) (hj : i < j) : coeff (2 * i) ((X ^ 2 * u) ^ j) = 0 := by
+    rw [h_pow, ite_eq_right (by omega)]
+  rw [← subst_coe hs, coeff_subst' hs,
+    finsum_eq_sum_of_support_subset (s := Finset.range (i + 1)) _ fun j hj ↦ ?_,
+    Finset.sum_range_succ, h_lead]
+  · simp
+  · by_contra h_not
+    exact hj (by simp [h_zero j (by simpa using h_not)])
 
 /-- A triangular system: let `x = X ^ 2 + ⋯` be integral below the degree `l` and `R` a polynomial.
 If the coefficients of `R(x)` below the degree `l` have norm at most `s`, then so do the
@@ -221,61 +193,31 @@ coefficients `R_i` of `R` with `2 i < l`. -/
 lemma norm_coeff_le_of_aeval {x : ℂ_[p]⟦X⟧} {l : ℕ} {s : ℝ} (h_dvd : X ^ 2 ∣ x)
     (h_two : coeff 2 x = 1) (hx : ∀ n < l, ‖coeff n x‖ ≤ 1) {R : Polynomial ℂ_[p]}
     (hR : ∀ n < l, ‖coeff n (R.aeval x)‖ ≤ s) {i : ℕ} (hi : 2 * i < l) : ‖R.coeff i‖ ≤ s := by
-  -- Induction on `i`: in degree `2 i` only the powers `x ^ j` with `j ≤ i` contribute to `R(x)`,
-  -- and `x ^ i` has the coefficient `1` there.
-  obtain ⟨u, rfl⟩ := h_dvd
-  have hu : constantCoeff u = 1 := by simpa [coeff_X_pow_mul'] using h_two
-  have hs : HasSubst (X ^ 2 * u) := .of_constantCoeff_zero' (by simp)
-  have h_pow (j n : ℕ) :
-      coeff n ((X ^ 2 * u) ^ j) = if 2 * j ≤ n then coeff (n - 2 * j) (u ^ j) else 0 := by
-    rw [mul_pow, ← pow_mul, coeff_X_pow_mul']
   induction i using Nat.strong_induction_on with | _ i ih => ?_
-  have h_lead : coeff (2 * i) ((X ^ 2 * u) ^ i) = 1 := by simp [h_pow i, hu]
-  have h_zero (j : ℕ) (hj : i < j) : coeff (2 * i) ((X ^ 2 * u) ^ j) = 0 := by
-    rw [h_pow, ite_eq_right (by omega)]
-  have h_sum : coeff (2 * i) (R.aeval (X ^ 2 * u)) =
-      ∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) ((X ^ 2 * u) ^ j) + R.coeff i := by
-    rw [← subst_coe hs, coeff_subst' hs,
-      finsum_eq_sum_of_support_subset (s := Finset.range (i + 1)) _ fun j hj ↦ ?_,
-      Finset.sum_range_succ, h_lead]
-    · simp
-    · by_contra h_not
-      exact hj (by simp [h_zero j (by simpa using h_not)])
-  have h_lower : ‖∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) ((X ^ 2 * u) ^ j)‖ ≤ s := by
+  have h_lower : ‖∑ j ∈ Finset.range i, R.coeff j * coeff (2 * i) (x ^ j)‖ ≤ s := by
     refine norm_sum_le_of_forall_le_of_nonneg ((norm_nonneg _).trans (hR _ hi)) fun j hj ↦ ?_
     have hj_lt : j < i := Finset.mem_range.1 hj
-    have h_int : ‖coeff (2 * i) ((X ^ 2 * u) ^ j)‖ ≤ 1 :=
-      (norm_coeff_pow_le_of_lt zero_le_one hx j hi).trans_eq (one_pow j)
+    have h_int : ‖coeff (2 * i) (x ^ j)‖ ≤ 1 :=
+      (norm_coeff_pow_le_of_lt hx j hi).trans_eq (one_pow j)
     grw [norm_mul, h_int, mul_one, ih j hj_lt (by omega)]
-  rw [eq_sub_of_add_eq' h_sum.symm, sub_eq_add_neg]
+  rw [eq_sub_of_add_eq' (coeff_two_mul_aeval h_dvd h_two R i).symm, sub_eq_add_neg]
   exact (norm_add_le_max _ _).trans (max_le (hR _ hi) (by rwa [norm_neg]))
-
-/-- Legendre's bound `v((n + 1)!) ≤ n / (p - 1)`, for the norm of `ℂ_p`. -/
-lemma rpow_pow_le_norm_factorial_succ (n : ℕ) :
-    ((p : ℝ) ^ (-(1 / (p - 1)) : ℝ)) ^ n ≤ ‖((n + 1).factorial : ℂ_[p])‖ := by
-  have hp : (1 : ℝ) < p := Nat.one_lt_cast.2 (Fact.out : p.Prime).one_lt
-  have h : ((p : ℝ) - 1) * (multiplicity p (n + 1).factorial : ℝ) ≤ n := by
-    rw [← Nat.cast_pred (Fact.out : p.Prime).pos]
-    exact_mod_cast Nat.le_of_lt_succ
-      (sub_one_mul_multiplicity_factorial_lt_of_ne_zero p n.succ_ne_zero)
-  rw [← Real.rpow_mul_natCast p.cast_nonneg, neg_mul, one_div_mul_eq_div,
-    norm_natCast_eq_inv_pow_padicValNat (n + 1).factorial_ne_zero, Nat.padicValNat_def]
-  simpa [Real.rpow_neg] using Real.rpow_le_rpow_of_exponent_le hp.le
-    (neg_le_neg ((le_div_iff₀' (sub_pos.2 hp)).2 h))
 
 /-- If `v(c) ≥ 1 / (p - 1)`, that is, `‖c‖ ≤ p ^ (-1 / (p - 1))`, then `c ^ j / (j + 1)!` is
 integral, as `v((j + 1)!) ≤ j / (p - 1)`. -/
 lemma norm_pow_le_norm_factorial_succ {c : ℂ_[p]} (hc : ‖c‖ ≤ p ^ (-(1 / (p - 1)) : ℝ)) (j : ℕ) :
     ‖c‖ ^ j ≤ ‖((j + 1).factorial : ℂ_[p])‖ := by
   exact (pow_le_pow_left₀ (norm_nonneg c) hc j).trans
-    (rpow_pow_le_norm_factorial_succ j)
+    (by simpa [TauCeti.amiceRadius_def] using
+      TauCeti.amiceRadius_zero_pow_sub_one_le_norm_factorial (L := ℂ_[p]) j.succ_ne_zero)
 
 /-- If `v(c) ≥ 1 / (p - 1)`, that is, `‖c‖ ≤ p ^ (-1 / (p - 1))`, then `c ^ j / (j + 1)` is
 integral. -/
 lemma norm_pow_le_norm_succ {c : ℂ_[p]} (hc : ‖c‖ ≤ p ^ (-(1 / (p - 1)) : ℝ)) (j : ℕ) :
     ‖c‖ ^ j ≤ ‖((j + 1 : ℕ) : ℂ_[p])‖ := by
-  grw [norm_pow_le_norm_factorial_succ hc j, Nat.factorial_succ, Nat.cast_mul, norm_mul,
-    norm_natCast_le_one ℂ_[p] j.factorial, mul_one]
+  exact (pow_le_pow_left₀ (norm_nonneg c) hc j).trans
+    (by simpa [TauCeti.amiceRadius_def] using
+      TauCeti.amiceRadius_zero_pow_sub_one_le_norm_natCast (L := ℂ_[p]) j.succ_ne_zero)
 
 /-- Let `v(c) ≥ 1 / (p - 1)`, that is, `‖c‖ ≤ p ^ (-1 / (p - 1))`, and `g(0) = 0`. If `c` divides
 the coefficients of `g` below the degree `l`, that is, they have norm at most `‖c‖`, then it also
@@ -287,7 +229,7 @@ lemma norm_coeff_expSubst_sub_one_le {c : ℂ_[p]} (hc : ‖c‖ ≤ p ^ (-(1 / 
   have h_subst : expSubst g - 1 = (exp ℂ_[p] - 1).subst g := by
     rw [subst_sub hs, ← coe_substAlgHom hs, map_one, coe_substAlgHom]
   rw [h_subst]
-  refine norm_coeff_subst_le_of_lt hg_zero (norm_nonneg c) hg ?_ hn
+  refine norm_coeff_subst_le_of_lt hg_zero hg ?_ hn
   rintro (_ | j)
   · simp
   calc ‖coeff (j + 1) (exp ℂ_[p] - 1)‖ * ‖c‖ ^ (j + 1)
@@ -319,38 +261,20 @@ lemma exists_pow_eq_one_add_X {m : ℕ} (hm : p.Coprime m) :
   obtain ⟨r, hr⟩ : ∃ r : ℤ_[p], m * r = 1 :=
     (PadicInt.isUnit_iff.2 (PadicInt.norm_natCast_eq_one_iff.2 hm)).exists_right_inv
   let φ : ℤ_[p] →+* ℂ_[p] := (algebraMap ℚ_[p] ℂ_[p]).comp PadicInt.Coe.ringHom
-  have h_pow (k : ℕ) : binomialSeries ℤ_[p] r ^ k = binomialSeries ℤ_[p] (k * r) := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, ih, Nat.cast_succ, add_one_mul, binomialSeries_add]
   have h_norm (x : ℤ_[p]) : ‖φ x‖ ≤ 1 :=
     (norm_algebraMap' ℂ_[p] (x : ℚ_[p])).trans_le x.norm_le_one
   refine ⟨(binomialSeries ℤ_[p] r).map φ, mem_range_seriesToCp.2 fun n ↦ h_norm _, ?_, ?_⟩
   · simp [← coeff_zero_eq_constantCoeff_apply]
-  · simpa [← map_pow, h_pow, hr] using congrArg (map φ) (binomialSeries_nat (A := ℤ_[p]) 1)
+  · rw [← map_pow, ← binomialPow_one_add_X, pow_binomialPow (by simp), nsmul_eq_mul, hr,
+      binomialPow_one (by simp), map_add, map_one, map_X]
 
 /-- Two series with constant term `1` and the same `m`-th power, `m ≠ 0`, are equal. -/
 lemma eq_of_pow_eq_pow_of_constantCoeff_eq_one {f g : ℂ_[p]⟦X⟧} {m : ℕ} (hm : m ≠ 0)
     (hf : constantCoeff f = 1) (hg : constantCoeff g = 1) (h_pow : f ^ m = g ^ m) : f = g := by
-  set S : ℂ_[p]⟦X⟧ := ∑ i ∈ Finset.range m, f ^ i * g ^ (m - 1 - i) with hS
-  have h_geom : S * (f - g) = 0 := by rw [hS, (Commute.all f g).geom_sum₂_mul, h_pow, sub_self]
-  have h_const : constantCoeff S = m := by simp [hS, hf, hg]
-  have h_sum_ne : S ≠ 0 := fun h ↦ hm (by simpa [h, eq_comm] using h_const)
-  simpa [h_sum_ne, sub_eq_zero] using h_geom
+  apply (binomialPow_left_inj hf hg (Units.mk0 (m : ℚ) (Nat.cast_ne_zero.mpr hm))).mp
+  simpa [hf, hg] using h_pow
 
 namespace IsSeriesGenerator
-
-/-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`: `T = X + ⋯` and `B` is the ring of all integral
-series in `T`), let `f` be a series with integral coefficients (an element of the range of
-`seriesToCp`) and `h ∈ B` without constant term. Then `f(h) ∈ B`. -/
-lemma subst_mem {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧} (hB : IsSeriesGenerator B T)
-    {f h : ℂ_[p]⟦X⟧} (hf : f ∈ seriesToCp.range) (hh : h ∈ B) (hh_zero : constantCoeff h = 0) :
-    f.subst h ∈ B := by
-  obtain ⟨G, rfl⟩ : ∃ G : (valRingCp p)⟦X⟧, seriesToCp G = f := hf
-  obtain ⟨F, rfl⟩ := (hB.mem_iff h).1 hh
-  have hF : constantCoeff F = 0 := by
-    simpa [hB.constantCoeff_eq_zero, constantCoeff_seriesToCp] using hh_zero
-  exact (hB.mem_iff _).2 ⟨G.subst F, (subst_seriesToCp_subst hB.constantCoeff_eq_zero hF G).symm⟩
 
 /-- Let `B = 𝒪[[T]]` (`IsSeriesGenerator B T`), `c ≠ 0`, `v(c) ≥ 1 / (p - 1)`, that is,
 `‖c‖ ≤ p ^ (-1 / (p - 1))`, and `g(0) = 0`. If `exp (c g) = 1 + c H` with `H ∈ B`, where `exp` is
@@ -384,7 +308,7 @@ lemma expSubst_mem_of_pow_mem {B : Subring ℂ_[p]⟦X⟧} {T : ℂ_[p]⟦X⟧}
   have hs : HasSubst u := .of_constantCoeff_zero' hu_zero
   have h_root : b.subst u = expSubst g := by
     refine eq_of_pow_eq_pow_of_constantCoeff_eq_one hm_ne
-      ((constantCoeff_subst_eq hu_zero).trans hb_one)
+      ((constantCoeff_subst_of_constantCoeff_zero' hu_zero _).trans hb_one)
       (constantCoeff_subst_exp hg_zero) ?_
     rw [← subst_pow hs, hb_pow, ← coe_substAlgHom hs, map_add, map_one, substAlgHom_X, hu]
     ring

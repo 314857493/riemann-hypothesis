@@ -1,7 +1,10 @@
 module
 
-public import Lib.ClassField.HeckeCharacter.SplitTameCharacters
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Data.Rat.Cast.OfScientific
+public import Lib.Weil.DualPair.Defs
 public import New.Derivatives.Field.ChosenPlaces
+import Lib.ClassField.HeckeCharacter.SplitTameCharacters
 
 /-!
 # Weight bounds, the level N, and twists and m-fold twists for chains of lifts
@@ -46,15 +49,17 @@ Notions from other files:
 
 noncomputable section
 
+namespace New.Data
+
+variable {P : Parameters} (D : Data P)
+
 /-! ## Bounds for the weights κ and κ_j -/
 
 section Weights
 
 open Real Set
 
-namespace New.Data
-
-variable {P : Parameters} (D : Data P) {j : ℕ} (σ : D.Φ)
+variable {j : ℕ} (σ : D.Φ)
 
 /-- The weight `κ = D.weight σ` of an infinite place `σ : D.Φ` of the field `E = D.E` satisfies
 `a / x₁ ≤ κ ≤ a / x`, where `x ≤ x₁ ≤ b` are the scales of the data and `a = x b`. -/
@@ -64,10 +69,20 @@ lemma weight_mem_Icc : (D.weight σ : ℝ) ∈ Icc (D.a / D.x₁) (D.a / D.x) :=
   split_ifs
   exacts [⟨h_le, le_rfl⟩, ⟨le_rfl, h_le⟩]
 
+/-- For `y ≤ a` and `x₁ ≤ t` we have `(y / t - κ(τ))₊ = 0`, since the weight `κ(τ)` of every
+infinite place `τ` is at least `a / x₁`. -/
+lemma posPart_div_sub_weight_eq_zero {y t : ℝ} (hy : y ≤ D.a) (ht : D.x₁ ≤ t) (τ : D.Φ) :
+    (y / t - D.weight τ)⁺ = 0 := by
+  have ht_pos : 0 < t := (exp_pos _).trans_le ht
+  refine posPart_eq_zero.2 (sub_nonpos.2 ?_)
+  calc y / t ≤ D.a / t := by gcongr
+    _ ≤ D.a / D.x₁ := by gcongr
+    _ ≤ D.weight τ := (D.weight_mem_Icc τ).1
+
 /-- The size of the weight: `b / x₁ ≤ κ ≤ b` (upper bound for `u` true, lower for `u` false). -/
 instance {u : Bool} : D.HasLogBound u (D.weight σ) (D.logB + if u then 0 else -D.logX₁) :=
   .of_mem_Icc (D.a / D.x₁) (D.a / D.x) (D.weight_mem_Icc σ)
-    (by cases u <;> grind [D.scale_inequalities])
+    (by cases u <;> scale_arith D)
 
 /-- The weight `κ = D.weight σ` of an infinite place is at most the scale `b`. -/
 lemma weight_le_b : (D.weight σ : ℝ) ≤ D.b :=
@@ -136,11 +151,7 @@ lemma log_liftWeight_le {j : ℕ} (hj : j ≤ 2 * D.m) (σ : D.Φ) :
     log (D.liftWeight j σ) ≤ log (D.weight σ) + D.x⁻¹ :=
   D.log_shiftedWeight_le (by omega) σ
 
-end New.Data
-
 end Weights
-
-namespace New.Data
 
 /-!
 ## The row parameter, the level N, twists and the characters of the lifts
@@ -152,8 +163,6 @@ sizes are recorded here as instances.
 section Level
 
 open NumberField Set Nat WeilData Parameters
-
-variable {P : Parameters} (D : Data P)
 
 /-- The row parameter `(k/2 - 1, k/2 - 2, …; -κ_{1/2}, -κ_{3/2}, …)` at the infinite place `v` of
 `E`, the sequence from which the Harish-Chandra parameters at `v` of the unitary groups in the chain
@@ -194,7 +203,13 @@ instance {u : Bool} : D.HasLogBound u (P.bigOmega D.towerExp) (if u then 0 else 
   -- instance search finds `1 ≤ 2 π ≤ exp 6` and `x ^ 10 ≤ rd_E ≤ x ^ 12`; it remains to
   -- compare exponents, and the constants are small against `log x`
   have h_small : |chowlaSelbergConst P.d| + 6 ≤ D.logX := by
-    grind [constantBound, Finset.sum_nonneg, D.scale_inequalities]
+    have h_sum : 0 ≤ ∑ w ∈ primitiveRoots P.q₀ ℂ,
+        |Real.log ‖(Polynomial.cyclotomic P.q₀ ℂ).derivative.eval w‖| :=
+      Finset.sum_nonneg fun w _ ↦ abs_nonneg _
+    have h_le : |chowlaSelbergConst P.d| + 6 ≤ P.constantBound := by
+      rw [constantBound]
+      linarith
+    scale_arith D
   unfold bigOmega
   exact .of_lower_of_upper (by grind)
 
@@ -353,8 +368,6 @@ end Level
 /-! ## Powers of tame characters and m-fold twists -/
 
 section MFoldTwists
-
-variable {P : Parameters} (D : Data P)
 
 /-- For a tame character ϑ and a natural number n, the tame character ϑⁿ, with the same set Q and
 tame part `ϑ.tamePart ^ n`. -/

@@ -1,7 +1,13 @@
 module
 
-public import New.Spanning.RemainingTerms.FramesOverLattice
-public import New.Spanning.Unfolding.Climbing
+import Mathlib.CategoryTheory.Shift.Basic
+import Mathlib.RingTheory.PicardGroup
+public import Lib.General.LinearAlgebra.PartnerAlgebra
+public import New.Spanning.RemainingTerms.Data
+import Lib.Adelic.Reduction.DefiniteClassSums
+import New.Spanning.RemainingTerms.FramesOverLattice
+import New.Spanning.Unfolding.Climbing
+import New.Spanning.Unfolding.ReducedPoints
 
 /-!
 # Sums over lattices of given corank and small discriminant
@@ -36,6 +42,43 @@ open Matrix ENNReal Finset Fintype DoubleCoset Subgroup
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
+/-- Let `A` be finite and nonempty with elements mapped by `a` into `Gf E κ`, let `f` be a real
+function on `S.Classes` and `b` a real number. If for every `u` the sum of `f` over the classes of
+the translates `u * a φ`, `φ ∈ A`, is at most `card A * b`, then the sum of `f` over all classes is
+at most `card S.Classes * b`. -/
+private lemma sum_classes_le_of_sum_translates_le_real {A : Type} [Fintype A] [Nonempty A]
+    (a : A → Gf E 𝔰.κ) (f : S.Classes → ℝ) {b : ℝ}
+    (h_translates : ∀ u : Gf E 𝔰.κ, ∑ φ : A, f ⟦u * a φ⟧ ≤ card A * b) :
+    ∑ c : S.Classes, f c ≤ card S.Classes * b := by
+  -- The defect `δ = b - f` is a function on the double cosets.
+  let δ (g : Gf E 𝔰.κ) : ℝ := b - f ⟦g⟧
+  have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g := by
+    intro γ hγ k hk g
+    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ :=
+      Quotient.sound (DoubleCoset.rel_iff.mpr ⟨γ, hγ, k, hk, rfl⟩)
+    simp only [δ, same_class]
+  have δ_fixed : S.sourceLevel ≤ rightStabilizer δ := fun k hk g ↦ by
+    simpa using δ_inv 1 (one_mem _) k hk g
+  have δ_smooth : δ ∈ smoothInvariants stdRatPoints :=
+    ⟨fun γ hγ g ↦ by simpa using δ_inv γ hγ 1 (one_mem _) g,
+      isOpen_mono δ_fixed S.isLevel_sourceLevel.isOpen⟩
+  -- The sum of the translates of `δ` is nonnegative, and the integral is translation invariant.
+  have translates_nonneg (g : Gf E 𝔰.κ) : 0 ≤ ∑ φ : A, δ (g * a φ) := by
+    simpa [δ] using h_translates g
+  have integral_nonneg : 0 ≤ ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
+    calc 0 ≤ classIntegral stdRatPoints S.sourceLevel fun g ↦ ∑ φ : A, δ (g * a φ) := by
+          -- The integral is a weighted sum of values with nonnegative weights.
+          refine mul_nonneg (by simp) (finsum_nonneg fun q ↦ mul_nonneg (by simp) ?_)
+          exact translates_nonneg q.out
+      _ = ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
+          classIntegral_sum univ (fun _ ↦ AddMonoidHom.id ℝ) a (fun _ ↦ δ_smooth) fun _ ↦ rfl
+  -- As `S.sourceLevel` fixes `δ`, its integral is the sum of `b - f c` over the classes `c`.
+  have integral_eq :
+      classIntegral stdRatPoints S.sourceLevel δ = ∑ c : S.Classes, (b - f c) := by
+    rw [classIntegral_eq_classSum δ_fixed, classSum_sourceLevel_eq_sum]
+    exact sum_congr rfl fun c _ ↦ congrArg (fun d : S.Classes ↦ b - f d) c.out_eq
+  simpa [integral_eq, Fintype.card_pos] using integral_nonneg
+
 /-- Let `A` be finite and nonempty with elements mapped by `a` into the finite adelic unitary group
 `Gf E κ`, and let `f` be a function on `S.Classes`, the double cosets of this group under the
 rational points and the level. If for every `u` the sum of `f` over the classes of the translates
@@ -51,38 +94,13 @@ lemma sum_classes_le_of_sum_translates_le {A : Type} [Fintype A] [Nonempty A] (a
     simpa using
       sum_ne_top.mp (ne_top_of_le_ne_top ofReal_ne_top (h_translates (g / a φ))) φ (mem_univ φ)
   lift f to S.Classes → NNReal using f_ne_top
-  -- The defect `δ = b - f` is a function on the double cosets.
-  let δ (g : Gf E 𝔰.κ) : ℝ := b - f ⟦g⟧
-  have δ_inv : ∀ γ ∈ stdRatPoints, ∀ k ∈ S.sourceLevel, ∀ g : Gf E 𝔰.κ, δ (γ * g * k) = δ g := by
-    intro γ hγ k hk g
-    have same_class : (⟦g⟧ : S.Classes) = ⟦γ * g * k⟧ :=
-      Quotient.sound (DoubleCoset.rel_iff.mpr ⟨γ, hγ, k, hk, rfl⟩)
-    simp only [δ, same_class]
-  have δ_fixed : S.sourceLevel ≤ rightStabilizer δ := fun k hk g ↦ by
-    simpa using δ_inv 1 (one_mem _) k hk g
-  have δ_smooth : δ ∈ smoothInvariants stdRatPoints :=
-    ⟨fun γ hγ g ↦ by simpa using δ_inv γ hγ 1 (one_mem _) g,
-      isOpen_mono δ_fixed S.isLevel_sourceLevel.isOpen⟩
-  -- The sum of the translates of `δ` is nonnegative, and the integral is translation invariant.
-  have translates_nonneg (g : Gf E 𝔰.κ) : 0 ≤ ∑ φ : A, δ (g * a φ) := by
+  have h_real : ((∑ c : S.Classes, f c : NNReal) : ℝ) ≤ card S.Classes * b := by
+    rw [NNReal.coe_sum]
+    refine sum_classes_le_of_sum_translates_le_real a (fun c ↦ (f c : ℝ)) fun g ↦ ?_
     have h_real : ((∑ φ : A, f ⟦g * a φ⟧ : NNReal) : ℝ) ≤ card A * b :=
       (le_ofReal_iff_toReal_le coe_ne_top (by positivity)).mp
         ((ofNNReal_finsetSum _ _).trans_le (h_translates g))
-    simpa [δ] using h_real
-  have integral_nonneg : 0 ≤ ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
-    calc 0 ≤ classIntegral stdRatPoints S.sourceLevel fun g ↦ ∑ φ : A, δ (g * a φ) := by
-          -- The integral is a weighted sum of values with nonnegative weights.
-          refine mul_nonneg (by simp) (finsum_nonneg fun q ↦ mul_nonneg (by simp) ?_)
-          exact translates_nonneg q.out
-      _ = ∑ _φ : A, classIntegral stdRatPoints S.sourceLevel δ :=
-          classIntegral_sum univ (fun _ ↦ AddMonoidHom.id ℝ) a (fun _ ↦ δ_smooth) fun _ ↦ rfl
-  -- As `S.sourceLevel` fixes `δ`, its integral is the sum of `b - f c` over the classes `c`.
-  have integral_eq :
-      classIntegral stdRatPoints S.sourceLevel δ = ∑ c : S.Classes, (b - f c : ℝ) := by
-    rw [classIntegral_eq_classSum δ_fixed, classSum_sourceLevel_eq_sum]
-    exact sum_congr rfl fun c _ ↦ congrArg (fun d : S.Classes ↦ b - (f d : ℝ)) c.out_eq
-  have h_real : ((∑ c : S.Classes, f c : NNReal) : ℝ) ≤ card S.Classes * b := by
-    simpa [integral_eq, Fintype.card_pos] using integral_nonneg
+    simpa using h_real
   rw [← ofNNReal_finsetSum]
   exact (le_ofReal_iff_toReal_le coe_ne_top (by positivity)).mpr h_real
 
@@ -224,11 +242,12 @@ lemma tsum_discriminant_inv_le_of_out_eq {c : S.Classes} {η : U (stdSpace E �
     star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 η⁻¹.property
   have h_inv : finAdeleMatrix Hᴴ * finAdeleMatrix H = 1 := by
     simpa only [Matrix.map_mul, Matrix.map_one, map_zero, map_one] using congrArg finAdeleMatrix hH
-  have hP : Function.Injective P := injective_restrictScalars_mulVecLin h_inv
+  have hP : Function.Injective P :=
+    HasLeftInv.injective_mulVec (X := finAdeleMatrix H) ⟨_, h_inv⟩
   have h_map (L : S.BoundedDiscSublattice r (S.classLatticeX₀ c)) :
       (IsLatticeOfRank r (L.val.map P) ∧ L.val.map P ≤ unimodularLattice u ∧
         discriminant r (L.val.map P) ≤ S.discriminantBound) ∧
-      S.RowVanishesModPiN u y (L.1.map P) ∧ discriminant r (L.1.map P) = discriminant r L.1 := by
+      S.RowVanishesModPiN u y (L.1.map P) ∧ discriminant r (L.1.map P) = discriminant r L.val := by
     obtain ⟨L, hL, h_le, h_small⟩ := L
     obtain ⟨h_rank, h_disc⟩ := hL.map_of_unitary hH
     obtain ⟨h_map_le, h_kills⟩ := map_le_and_rowVanishesModPiN_of_out_eq hc h_le
@@ -311,9 +330,7 @@ lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π
       exact hs_int i
     · simpa only [z, smul_vecMul, sub_vecMul, Pi.smul_apply, Pi.sub_apply] using
         mem_smul_intVectors_iff.1 h_rest i
-  refine mem_smul_intVectors_iff.2 ?_
-  simpa only [mulVec_transpose, vecMul_vecMul, U.mul_inv, vecMul_one] using
-    hU.isIntMatrix_inv.transpose.mulVec h_values
+  exact mem_smul_intVectors_iff.2 ((vecMul_mem_intVectors_iff hU).1 h_values)
 
 /-- **Few forms vanish on a sublattice.** Let the CM field `E` contain a primitive 5040th root of
 unity. Let `m` be a basis of a primitive sublattice of rank `r` and corank `l` in `Ô ^ π`, and let
@@ -337,8 +354,8 @@ lemma encard_le_of_vecMul_mem_smul {α π : Type} [Fintype π] {r l : ℕ} {B : 
     (isValuationPair_Ô.exists_firstCols_iff e).2 hm
   let W (a : α) : Fin r → 𝔸f E := d⁻¹ • Y a ᵥ* (firstCols e U * A.val)
   let rest (a : α) (i : Fin l) : 𝔸f E := (Y a ᵥ* U.val) (e (.inr i))
-  have h_rest_int (a : α) (ha : a ∈ B) : rest a ∈ intVectors (Ô E) (Fin l) := fun i ↦ by
-    simpa only [mulVec_transpose] using hU.isIntMatrix.transpose.mulVec (hY a ha) (e (.inr i))
+  have h_rest_int (a : α) (ha : a ∈ B) : rest a ∈ intVectors (Ô E) (Fin l) :=
+    fun i ↦ hU.isIntMatrix.vecMul (hY a ha) (e (.inr i))
   have hW_int (a : α) (ha : a ∈ B) : W a ∈ intVectors (Ô E) (Fin r) :=
     mem_smul_intVectors_iff.1 (h_kills a ha)
   have hA_pos : 0 < genIndex A.val.det := genIndex_pos A.det
@@ -474,11 +491,8 @@ lemma one_le_sublatticeDiscriminant_unimodular (u : Gf E 𝔰.κ) (V : Submodule
     1 ≤ sublatticeDiscriminant u.val.val_inv V := by
   refine one_le_sublatticeDiscriminant u.val.val_inv V fun m hm ↦ ?_
   -- As `u⁻¹` is unitary, the Gram matrix of `m` is that of the integral matrix `u⁻¹ m`.
-  have h_unitary : (u.val.inv)ᴴ * u.val.inv = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 u⁻¹.property
   have h_gram : (u.val.inv * m)ᴴ * (u.val.inv * m) = mᴴ * m := by
-    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ u.val.inv, h_unitary,
-      Matrix.one_mul]
+    simpa using U.gram_invariant u⁻¹ m m
   rw [← h_gram]
   exact hm.conjTranspose.mul hm
 
@@ -505,8 +519,6 @@ lemma sum_discWeightIfRowVanishes_eq_encard_mul [Fintype S.LatticeStabilizerCose
   refine Finset.sum_congr rfl fun φ _ ↦ ?_
   by_cases h_kills : S.RowVanishesModPiN u (y φ) L <;> simp [discWeightIfRowVanishes, h_kills]
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 /-- Let `S` be filling data over `E` with shape `𝔰`, and let `u` be in `Gf E 𝔰.κ`. The set
 `S.LatticeStabilizerCoset` is the quotient of `stdLevel`, the group of integral unitary matrices on
 `κ`, by its subgroup of matrices whose row `k₀` is congruent to that of `1` modulo `S.piN`. Let
@@ -566,6 +578,7 @@ lemma exists_sum_discWeightIfRowVanishes_le [Fintype S.LatticeStabilizerCoset] (
       rw [subspaceDiscWeight, ite_eq_left h_rank, ENNReal.ofReal_inv_of_pos hi_pos,
         ENNReal.ofReal_natCast]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `u` be in the finite adelic unitary group `Gf E 𝔰.κ`, let `V` be a subspace of `E ^ 𝔰.κ`,
 and let `Λ = saturatedLattice u.1.val_inv V` be the lattice of adelic points of `V` in `u Ô ^ 𝔰.κ`.
 Here `𝔰.k = #𝔰.κ` is the size of the index set of the shape `𝔰`, and `𝔰.ϱ` is its number of
@@ -616,7 +629,7 @@ lemma sum_tsum_discWeightIfRowVanishes_le [Fintype S.LatticeStabilizerCoset] (u 
     {M : Submodule (Ô E) (𝔰.κ → 𝔸f E) // M ≤ saturatedLattice u.val.val_inv V ∧
       submoduleIndex M (saturatedLattice u.val.val_inv V) ≠ 0}
   let w (V : Submodule E (𝔰.κ → E)) (M : Sub V) : ℝ≥0∞ :=
-    (submoduleIndex M.1 (saturatedLattice u.1.val_inv V) : ℝ≥0∞)⁻¹ ^ (finrank E V + (2 * 𝔰.ϱ + 4))
+    (submoduleIndex M.1 (saturatedLattice u.val.val_inv V) : ℝ≥0∞)⁻¹ ^ (finrank E V + (2 * 𝔰.ϱ + 4))
   have h_span (L : S.BoundedDiscSublattice r (unimodularLattice u)) :
       ∃ (V : Submodule E (𝔰.κ → E)) (M : Sub V), M.val = L.val ∧
         ∑ φ : S.LatticeStabilizerCoset, S.discWeightIfRowVanishes u (y φ) r L.val ≤ C *
@@ -788,7 +801,7 @@ theorem sum_discriminant_inv_le {S : Filling E 𝔰} [S.IsAdmissible] {r l : ℕ
   have h_card : (S.N ^ 𝔰.k / S.b) ^ numInfPlaces E ≤ (Nat.card S.LatticeStabilizerCoset : ℝ) :=
     IsAdmissible.le_relIndex
   have h_card_pos : (0 : ℝ) < Nat.card S.LatticeStabilizerCoset := h_card.trans_lt' (by positivity)
-  have : Fintype S.LatticeStabilizerCoset :=
+  let : Fintype S.LatticeStabilizerCoset :=
     Subgroup.fintypeOfIndexNeZero (Nat.cast_pos.1 h_card_pos).ne'
   rw [mul_comm_div]
   refine sum_classes_le_of_sum_translates_le (fun φ : S.LatticeStabilizerCoset ↦ φ.out.val) _

@@ -1,8 +1,13 @@
 module
 
+import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import Mathlib.Data.Rat.Cast.OfScientific
+import Mathlib.Tactic.Linter.Style
 public import Lib.Weil.DualPair.HolomorphicData
 public import New.OneLift.HeckeValues.CharacterLift
 public import New.UpperBound.Objects.Rows
+public import Lib.ClassField.HeckeCharacter.TameModulus
+public import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
 # Data of the three exchanges: the carrier, the choices and the functions 𝖥_i
@@ -95,18 +100,13 @@ lemma New.Rows.span_piM {P : Parameters} (D : Data P) :
   -- The image of `x` reduces to `0` at a place exactly if the place contains `x`.
   exact forall_congr' fun i ↦ by simp
 
-/-! ## Stacked determinants, the trivial modulus, the carrier φ° and the coefficients 𝖺 -/
+/-! ## The trivial modulus, the carrier φ° and the coefficients 𝖺 -/
 
 namespace New.Rows
 
 open Matrix MvPolynomial WeilData NumberField
 
-variable {Φ l n n' : Type} [Fintype l] [DecidableEq l] [Fintype n'] [DecidableEq n']
-
-/-- The determinant of the square matrix formed by the columns `j` of the constant matrix `η` (rows
-`l`) stacked over the matrix of variables `X (τ, a, b)` (rows `n'`), both with columns `n`. -/
-def stackedDet (τ : Φ) (η : Matrix l n ℂ) (j : l ⊕ n' → n) : MvPolynomial (Φ × n' × n) ℂ :=
-  (((η.map C).fromRows (of fun (a : n') (b : n) ↦ X (τ, a, b))).submatrix id j).det
+variable {n' : Type} [Fintype n'] [DecidableEq n']
 
 variable (E : Type) [Field E] [CMType E] [WeilData E] (m : ℕ)
 
@@ -376,6 +376,7 @@ lemma two_mul_r_le_b : 2 * D.r ≤ D.b := D.le_of_hasLogBound
 /-- The number `300 n_* + t`, with `n_* = nStar D = 2 f t ^ 3`, is at most `D.halfGap = r ^ 8`. -/
 lemma mul_nStar_add_t_le_halfGap : 300 * nStar D + D.t ≤ D.halfGap := D.nat_le_of_hasLogBound
 
+/-- The number `n_* = nStar D = 2 f t ^ 3` is positive. -/
 lemma nStar_pos : 0 < nStar D := D.nat_le_of_hasLogBound
 
 /-- The staircase weight at a column `c` of sign `s c = 1`. The staircase has `k η i` minors of
@@ -657,10 +658,12 @@ variable {P : Parameters} {D : Data P}
 /-- The powers of `ϖ = D.piM` are not zero. -/
 instance fact_piM_pow_ne_zero (c : ℕ) : Fact (D.piM ^ c ≠ 0) := ⟨by simp⟩
 
+variable {c : ℕ} [NeZero c]
+
 /-- For c ≠ 0 and a tame character ϑ, the finite places of E dividing the modulus
 `D.twistModulus ϑ c` are exactly the chosen places (`New.Data.IsChosen`) together with the places in
 the set Q of ϑ. -/
-lemma places_twistModulus {c : ℕ} [NeZero c] (ϑ : D.TameChar) :
+lemma places_twistModulus (ϑ : D.TameChar) :
     (D.twistModulus ϑ c).places = {w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q := by
   simp [Rows.places_levelModulus, levelPlaces, range_chosenPlace]
 
@@ -671,7 +674,7 @@ characters of the residue fields, is non-trivial exactly on the finite set of pl
 on rational points, of weight `γ` and tame part `ψ * ϑ.tamePart`, where `ψ` is non-trivial exactly
 at the chosen places. Then `ν` is tame for this modulus: its tame part is non-trivial exactly at the
 places dividing it. -/
-lemma isTameFor_of_hasWeight {c : ℕ} [NeZero c] {ν : AutChar D.E}
+lemma isTameFor_of_hasWeight {ν : AutChar D.E}
     {γ : NumberField.InfinitePlace D.E → ℤ} {ψ : (w : FinPlace D.E) → MulChar (ResField w) ℂ}
     (ϑ : D.Twist) (hν : AutChar.HasWeight ν γ (ψ * ϑ.tamePart))
     (hψ : ∀ w : FinPlace D.E, ψ w ≠ 1 ↔ D.IsChosen w) :
@@ -690,7 +693,7 @@ on the set of places `ϑ.Q`. The modulus `D.twistModulus ϑ c` is the `c`-th pow
 the chosen places times the product of the places in `ϑ.Q`. The character `twistedChiMPow ϑ j` =
 χ^j·ϑ, with χ = `D.chiM` of tame part ω = `D.chiMLocal`, has weight 0 and ramifies exactly at the
 places dividing this modulus, with the character ∏_w ω_w^j ϑ_w of the residue ring. -/
-lemma isTameFor_twistedChiMPow {c : ℕ} [NeZero c] (j : D.LiftIndex) (ϑ : D.Twist) :
+lemma isTameFor_twistedChiMPow (j : D.LiftIndex) (ϑ : D.Twist) :
     Exchange.IsTameFor (D.twistModulus ϑ c) (twistedChiMPow ϑ j) 0
       (Modulus.charOfTamePart (D.twistModulus ϑ c) (D.liftTamePart ϑ j)) := by
   -- the tame part is `D.chiMLocal ^ j * ϑ.tamePart`, and `D.chiMLocal ^ j` is non-trivial exactly
@@ -801,7 +804,7 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
           ← Finsupp.prod_finsetSum_index, prod_prod_type, ← prod_pow_eq_pow_sum, Pi.single_apply,
           ↓ pow_add]
       rw [weight_eq, aeval_monomial, aeval_monomial, prod_δ, prod_δ]
-      simp [borelMul, mul_pow, mul_comm]
+      simpa [borelMul, mul_pow] using mul_comm _ _
     have star_eq (v : WeylIndex n κ → ℤ) : star (Int.cast ∘ v) = (Int.cast ∘ v : _ → ℂ) := by
       ext; simp
     -- `fockPoly` is determined by `toPoly` through the injective renaming `ι`

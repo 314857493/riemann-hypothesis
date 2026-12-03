@@ -2,12 +2,16 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 public import Mathlib.Analysis.SpecialFunctions.Elliptic.Weierstrass
-public import Mathlib.GroupTheory.IndexNSmul
 public import Mathlib.NumberTheory.ModularForms.Discriminant
-import TauCeti.Analysis.SpecialFunctions.Elliptic.AdditionTheorem
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
+import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import Mathlib.GroupTheory.IndexNSmul
 public import Lib.General.Analysis.MeanValueAndTaylor
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
-public import Lib.Shimura.ComplexTheta.DimensionFormula
+public import Lib.Shimura.ComplexTheta.AppellHumbertData
+import Lib.Shimura.ComplexTheta.DimensionFormula
 
 /-!
 # Sigma and Weierstrass functions, lattice invariants and lattices with complex multiplication
@@ -22,8 +26,7 @@ of σ and the classical facts on ℘.
 
 * `New.IsAppellHumbert.theta_eq_zero_iff_mem_lattice`, `New.IsAppellHumbert.deriv_theta_ne_zero`,
   `New.IsAppellHumbert.thetaSpace_two_eq_span_pair`: a theta function f ≠ 0 for (H, χ) with
-  f(0) = 0 has simple zeros exactly on Λ, and ℘f² and f² span the theta functions for (2H, χ²);
-  `New.IsAppellHumbert.thetaSpace_two_eq_span` collects the three.
+  f(0) = 0 has simple zeros exactly on Λ, and ℘f² and f² span the theta functions for (2H, χ²).
 * `PeriodPair.σ`, `New.sigma_add_mul_sigma_sub`: for u and v outside Λ,
   σ(u + v)σ(u − v) = (℘(v) − ℘(u))σ(u)²σ(v)².
 * `PeriodPair.exists_weierstrassP_eq_of_cubic`: every point of `y² = 4x³ - g₂x - g₃` is
@@ -68,9 +71,11 @@ open Complex ComplexConjugate Module Basis PeriodPair Submodule New AddSubgroup 
 
 variable (L : PeriodPair) {m : ℕ} {χ f g : ℂ → ℂ}
 
+namespace PeriodPair
+
 /-- Two entire functions `f` and `g` that agree off the translate `-t + L.lattice` of the lattice
 of `L` agree everywhere. -/
-lemma PeriodPair.eq_of_eq_off_lattice (t : ℂ) (hf_diff : Differentiable ℂ f)
+lemma eq_of_eq_off_lattice (t : ℂ) (hf_diff : Differentiable ℂ f)
     (hg_diff : Differentiable ℂ g) (h_eq : ∀ z : ℂ, z + t ∉ L.lattice → f z = g z) :
     ∀ z : ℂ, f z = g z := by
   -- The exceptional set is countable, so its complement is dense; the set where `f = g` is closed.
@@ -80,29 +85,38 @@ lemma PeriodPair.eq_of_eq_off_lattice (t : ℂ) (hf_diff : Differentiable ℂ f)
     h_eq z fun h_mem ↦ hz ⟨⟨z + t, h_mem⟩, add_sub_cancel_right z t⟩
 
 /-- The area of the period parallelogram spanned by `ω₁` and `ω₂`. -/
-def PeriodPair.area : ℝ := |(conj L.ω₁ * L.ω₂).im|
+def area : ℝ := |(conj L.ω₁ * L.ω₂).im|
 
 /-- The hermitian form (l, z) ↦ (π/A)·l̄·z on ℂ, A the area of the lattice of L, as a map
 real-linear in l and complex-linear in z. -/
-def PeriodPair.hermitianForm : ThetaTori.LatticeForm L.lattice :=
+def hermitianForm : ThetaTori.LatticeForm L.lattice :=
   (Real.pi / L.area) • (ContinuousLinearMap.mul ℂ ℂ).restrictScalars ℝ ∘L conjCLE
 
 /-- Multiplication by a maps the lattice of L into that of M, and a·ā·area(L) = N·area(M). For a ≠ 0
 this says that multiplication by a is an isogeny of degree N from L to M. -/
-@[simp] def PeriodPair.IsIsogeny (M : PeriodPair) (a : ℂ) (N : ℕ) : Prop :=
+@[simp] def IsIsogeny (M : PeriodPair) (a : ℂ) (N : ℕ) : Prop :=
   (∀ x ∈ L.lattice, a * x ∈ M.lattice) ∧ a * conj a * L.area = N * M.area
+
+end PeriodPair
 
 namespace New
 
+/-- The fundamental period parallelogram area `L.area` of a lattice is strictly positive. -/
 @[simp]
 lemma area_pos : 0 < L.area := by
   -- The area is the absolute value of the determinant of the basis `ω₁, ω₂` against `1, I`.
   simpa [area, det, toMatrix, Matrix.det_succ_column_zero] using basisOneI.isUnit_det L.basis
 
+/-- The degree of a lattice endomorphism is the squared absolute value of its multiplier. -/
+lemma _root_.PeriodPair.IsIsogeny.mul_conj_eq {L : PeriodPair} {a : ℂ} {N : ℕ}
+    (h : L.IsIsogeny L a N) : a * conj a = N :=
+  mul_right_cancel₀ (Complex.ofReal_ne_zero.2 (area_pos L).ne') h.2
+
 open scoped Classical in
 /-- The multiplier of the sigma function: `1` on twice the lattice, `-1` elsewhere. -/
 def sigmaSign (w : ℂ) : ℂ := if w / 2 ∈ L.lattice then 1 else -1
 
+/-- The sigma multiplier sign is an even function: `sigmaSign L (-w) = sigmaSign L w`. -/
 lemma sigmaSign_neg (w : ℂ) : sigmaSign L (-w) = sigmaSign L w := by
   classical
   simp [sigmaSign, neg_div]
@@ -111,6 +125,7 @@ lemma sigmaSign_neg (w : ℂ) : sigmaSign L (-w) = sigmaSign L w := by
     L.hermitianForm l z = Real.pi / L.area * (z * conj l) := by
   simp [hermitianForm, field]
 
+/-- Scalar scaling by 2 on the lattice hermitian form evaluates to twice its value. -/
 lemma two_nsmul_hermitianForm_apply (l z : ℂ) :
     (2 • L.hermitianForm) l z = 2 * L.hermitianForm l z := by
   simp [-hermitianForm_apply]
@@ -132,12 +147,11 @@ lemma exists_riemannForm_periods_eq_sign :
   have abs_im : |(conj L.ω₁ * L.ω₂).im| = L.area := rfl
   simpa [riemannForm_hermitianForm, div_eq_iff (area_pos L).ne'] using eq_or_eq_neg_of_abs_eq abs_im
 
+/-- A half-lattice vector `(m ω₁ + n ω₂)/2` lies in `L.lattice` iff both `m` and `n` are even. -/
 lemma half_mem_lattice_iff_even (m n : ℤ) :
     (m * L.ω₁ + n * L.ω₂) / 2 ∈ L.lattice ↔ Even m ∧ Even n := by
-  have split : (m * L.ω₁ + n * L.ω₂) / 2 = (m / 2 : ℚ) * L.ω₁ + (n / 2 : ℚ) * L.ω₂ := by
-    simp [field]
-  rw [split, L.mul_ω₁_add_mul_ω₂_mem_lattice]
-  simp [even_iff_two_dvd, ← Rat.den_div_intCast_eq_one_iff]
+  simpa [even_iff_two_dvd, ZMod.intCast_zmod_eq_zero_iff_dvd] using
+    L.div_mem_lattice_iff_intCast_eq_zero (N := 2) (m := m) (n := n)
 
 variable {L}
 
@@ -163,7 +177,6 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
       rw [← half_mem_lattice_iff_even]
       push_cast
       ring_nf
-    have hk_odd : ¬ Even k := by fin_cases hk <;> simp
     have h_parity : ((if Even (a + c) ∧ Even (b + d) then 1 else -1) : ℂ) =
         (if Even a ∧ Even b then 1 else -1) * (if Even c ∧ Even d then 1 else -1) *
           (if Even ((c * b - d * a) * k) then 1 else -1) := by
@@ -197,6 +210,38 @@ lemma riemannForm_periods_mul_eq_sub (L : PeriodPair) (w : ℂ) :
       L.hermitianForm.riemannForm w L.ω₂ * L.ω₁ - L.hermitianForm.riemannForm w L.ω₁ * L.ω₂ := by
   apply Complex.ext <;> simp [riemannForm_hermitianForm] <;> ring
 
+/-- The Riemann form normalized by the area makes a period lattice its own dual. -/
+lemma dualLattice_hermitianForm_eq (L : PeriodPair) :
+    L.hermitianForm.dualLattice = L.lattice := by
+  apply le_antisymm
+  · intro x hx
+    obtain ⟨a, ha⟩ : ∃ a : ℤ, L.hermitianForm.riemannForm x L.ω₁ = a := hx _ L.ω₁_mem_lattice
+    obtain ⟨b, hb⟩ : ∃ b : ℤ, L.hermitianForm.riemannForm x L.ω₂ = b := hx _ L.ω₂_mem_lattice
+    obtain ⟨k, hk, h_riem⟩ := exists_riemannForm_periods_eq_sign L
+    -- If E(x,ω₁) = a, E(x,ω₂) = b and E(ω₁,ω₂) = k = ±1, then x = k b ω₁ - k a ω₂.
+    have h_expand : (k : ℂ) * x = b * L.ω₁ - a * L.ω₂ := by
+      have h_periods : (k : ℂ) * x = L.hermitianForm.riemannForm x L.ω₂ * L.ω₁ -
+          L.hermitianForm.riemannForm x L.ω₁ * L.ω₂ := by
+        simpa [h_riem] using riemannForm_periods_mul_eq_sub L x
+      rw [ha, hb] at h_periods
+      exact_mod_cast h_periods
+    have hk_sq : (k : ℂ) * k = 1 := by fin_cases hk <;> simp
+    refine mem_lattice.2 ⟨k * b, -k * a, ?_⟩
+    push_cast
+    linear_combination x * hk_sq - (k : ℂ) * h_expand
+  · exact isAppellHumbert_hermitianForm.le_dualLattice
+
+/-- Conjugating the multiplier of a lattice endomorphism preserves its degree. -/
+lemma _root_.PeriodPair.IsIsogeny.conj_self {L : PeriodPair} {a : ℂ} {N : ℕ}
+    (h : L.IsIsogeny L a N) : L.IsIsogeny L (conj a) N := by
+  refine ⟨fun u hu ↦ ?_, ?_⟩
+  · rw [← dualLattice_hermitianForm_eq L]
+    intro v hv
+    have h_pair := isAppellHumbert_hermitianForm.le_dualLattice hu (a * v) (h.1 v hv)
+    simpa only [riemannForm_hermitianForm, map_mul, conj_conj, mul_left_comm, mul_assoc] using
+      h_pair
+  · simpa only [conj_conj, mul_comm (conj a) a] using h.2
+
 /-- Let `Λ` be the lattice of the period pair `L`, with covolume `A`, and let `H = L.hermitianForm`
 be the hermitian form `(l, z) ↦ (π / A) · l̄ · z`. For `m ≠ 0`, `Λ` is `m` times the dual lattice of
 `m H`, that is, of the points `v` at which the Riemann form of `m H` is integral against every
@@ -213,27 +258,8 @@ lemma addSubgroupOf_dualLattice_nsmul_eq_range (L : PeriodPair) (m : ℕ) [NeZer
       isAppellHumbert_hermitianForm.le_dualLattice ha
     exact ⟨⟨a / m, ThetaTori.mem_dualLattice_nsmul.2 (by rwa [h_mul])⟩, Subtype.ext h_mul⟩
   · rintro _ ⟨⟨x, hx⟩, rfl⟩
-    obtain ⟨a, ha⟩ : ∃ a : ℤ, (m • L.hermitianForm).riemannForm x L.ω₁ = a :=
-      hx _ L.ω₁_mem_lattice
-    obtain ⟨b, hb⟩ : ∃ b : ℤ, (m • L.hermitianForm).riemannForm x L.ω₂ = b :=
-      hx _ L.ω₂_mem_lattice
-    obtain ⟨k, hk, h_riem⟩ := exists_riemannForm_periods_eq_sign L
-    -- For the Riemann form `E`: `E (m x, ω₁) = a`, `E (m x, ω₂) = b` and `E (ω₁, ω₂) = k = ±1`
-    -- give `m x = k b ω₁ - k a ω₂`.
-    have h_expand : (k : ℂ) * (m • x) = b * L.ω₁ - a * L.ω₂ := by
-      have ha' : L.hermitianForm.riemannForm (m • x) L.ω₁ = a := by simpa [-nsmul_eq_mul] using ha
-      have hb' : L.hermitianForm.riemannForm (m • x) L.ω₂ = b := by simpa [-nsmul_eq_mul] using hb
-      have h_periods : (k : ℂ) * (m • x) = L.hermitianForm.riemannForm (m • x) L.ω₂ * L.ω₁ -
-          L.hermitianForm.riemannForm (m • x) L.ω₁ * L.ω₂ := by
-        simpa [h_riem] using riemannForm_periods_mul_eq_sub L (m • x)
-      rw [ha', hb'] at h_periods
-      exact_mod_cast h_periods
-    have hk_sq : (k : ℂ) * k = 1 := by fin_cases hk <;> simp
-    refine mem_lattice.2 ⟨k * b, -k * a, ?_⟩
-    have hk_sq : (k : ℂ) * k = 1 := by fin_cases hk <;> simp
-    change ((k * b : ℤ) : ℂ) * L.ω₁ + ((-k * a : ℤ) : ℂ) * L.ω₂ = m • x
-    push_cast
-    linear_combination (m • x) * hk_sq - (k : ℂ) * h_expand
+    change m • x ∈ L.lattice
+    simpa only [dualLattice_hermitianForm_eq] using (ThetaTori.mem_dualLattice_nsmul.1 hx)
 
 /-- For Appell–Humbert data `(H, χ)` with `H = L.hermitianForm` and `m ≠ 0`, the theta functions
 for `(m H, χ ^ m)` form a space of dimension `m`.
@@ -553,7 +579,10 @@ end SigmaFunction
 /-!
 ## Points of the Weierstrass cubic and derivatives of ℘
 
-* `New.deriv_derivWeierstrassP`: `℘'' = 6 ℘² - g₂/2` off the lattice.
+* `PeriodPair.exists_weierstrassP_eq_of_cubic`: every point of `y² = 4x³ - g₂x - g₃` is
+  `(℘ z, ℘' z)`.
+* `New.sigma_two_mul`: `σ(2z) = -℘'(z) σ(z)⁴`, so off the lattice `℘'(z) = 0` exactly when `2z`
+  lies in it (Tau Ceti's `PeriodPair.derivWeierstrassP_eq_zero_iff`).
 -/
 
 section WeierstrassP
@@ -595,16 +624,8 @@ lemma New.sigma_two_mul (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
   rw [two_mul]
   linear_combination -key
 
-lemma New.derivWeierstrassP_eq_zero_iff (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
-    ℘'[L] z = 0 ↔ z + z ∈ L.lattice := by
-  rw [← sigma_eq_zero_iff (L := L), ← two_mul, sigma_two_mul L hz]
-  simp [hz]
-
-/-- The second derivative of the Weierstrass function ℘ of L: for z outside the lattice,
-℘′′(z) = 6℘(z)² − g₂/2. -/
-lemma New.deriv_derivWeierstrassP (L : PeriodPair) {z : ℂ} (hz : z ∉ L.lattice) :
-    deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 :=
-  L.deriv_derivWeierstrassP hz
+/-! The zeros of the Weierstrass derivative are the points whose double lies in the lattice,
+by `PeriodPair.derivWeierstrassP_eq_zero_iff`. -/
 
 end WeierstrassP
 
@@ -690,13 +711,15 @@ def translatedY (z : ℂ) : ℂ := (℘'[C.periodPair] (z + C.t) - C.a₁ * C.tr
 equals yθ³ off t + Λ, with y = `C.translatedY`. -/
 def translatedYThetaCube : ℂ → ℂ := C.σ * (deriv C.σ * C.θ - C.σ * (deriv C.θ + (C.a₁ / 2) • C.θ))
 
+/-- The Weierstrass derivative vanishes at the distinguished point of order two. -/
+lemma derivWeierstrassP_t_eq_zero : ℘'[C.periodPair] C.t = 0 :=
+  (C.periodPair.derivWeierstrassP_eq_zero_iff C.t).2 (by simpa [two_mul] using C.two_t_mem)
+
 /-- The function `y = C.translatedY`, given by `y(z) = ½(℘′(z + t) − a₁(℘(z + t) − ℘(t)))`, vanishes
 at `0`, since `℘'` vanishes at the point `t` of order two. -/
 @[simp]
 lemma translatedY_zero : C.translatedY 0 = 0 := by
-  have h_two : ℘'[C.periodPair] C.t = 0 :=
-    (derivWeierstrassP_eq_zero_iff C.periodPair C.t_notMem).2 C.two_t_mem
-  simp [translatedY, translatedX, h_two]
+  simp [translatedY, translatedX, C.derivWeierstrassP_t_eq_zero]
 
 end CMLattice
 

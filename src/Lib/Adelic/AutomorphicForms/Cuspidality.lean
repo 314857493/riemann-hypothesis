@@ -1,8 +1,23 @@
 module
 
-public import Lib.Adelic.Adeles.SemilocalProducts
+import Mathlib.Algebra.Order.Star.Int
+import Mathlib.Algebra.Order.Star.Real
+import Mathlib.MeasureTheory.Integral.CompactlySupported
+import Mathlib.RingTheory.PicardGroup
+import TauCeti.LinearAlgebra.Matrix.Rank
+import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.AutomorphicForms.UnipotentRadical
-public import Lib.Weil.Unramified.HeckeGL
+public import Lib.Adelic.Unitary.CongruenceLevels
+public import Lib.Adelic.Unitary.GramMatrix
+public import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.Adelic.Adeles.SemilocalProducts
+import Lib.Adelic.Reduction.DefiniteClassSums
+import Lib.Adelic.Unitary.RationalPoints
+import Lib.Adelic.Unitary.WeakApproximation
+import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
+import Lib.General.Analysis.GaussianIntegral
+import Lib.General.Analysis.MeanValueAndTaylor
 
 /-!
 # Cuspidality bounds, unipotent reduction, rapid decay and finite dimension of forms
@@ -85,14 +100,17 @@ noncomputable def cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : �
   8 * (Core.numInfPlaces E * Fintype.card n) * rootDiscr E +
     (48 * Fintype.card n ^ 6 * Core.numInfPlaces E ^ 2 * N + 1)
 
+/-- The cuspidality constant `cuspConst E n N` is at least `1`. -/
 lemma one_le_cuspConst (E n : Type) [Field E] [CMType E] [Fintype n] (N : ℕ) :
     1 ≤ cuspConst E n N := by
-  rw [cuspConst, rootDiscr_def, ← add_assoc]
-  bound
+  rw [cuspConst, ← add_assoc]
+  exact le_add_of_nonneg_left (by positivity [rootDiscr_pos E])
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
   {V : Space E n s} {F : G E s → ℂ} {B : ℕ} {e : GInf E s → ℂ}
 
+/-- If `a` is integrally bounded by `r` (integral at finite places, norm at most
+`r` at infinite places) and `r ≤ t`, then `a` is integrally bounded by `t`. -/
 lemma Reduction.IsIntBounded.mono {r t : ℝ} {a : Matrix n n (𝔸 E)} (ha : IsIntBounded r a)
     (h_le : r ≤ t) : IsIntBounded t a :=
   ⟨ha.1, fun w ↦ (ha.2 w).trans h_le⟩
@@ -154,13 +172,17 @@ lemma adelicCoords_gram (W : Space E n s) (X Y : Matrix n n E) :
     (W.adelicCoords X)ᴴ * (stdForm E s * W.adelicCoords Y) = (Xᴴ * (W.J * Y)).map toAdele := by
   simp [adelicCoords, W.map_J, mul_assoc]
 
+/-- If `Xᴴ J Y = 0`, where `J` is the Gram matrix of `W`, then the adelic
+coordinates of `X` and `Y` are orthogonal for `stdForm`. -/
 lemma adelicCoords_gram_eq_zero (h_gram : Xᴴ * (W.J * Y) = 0) :
     (W.adelicCoords X)ᴴ * (stdForm E s * W.adelicCoords Y) = 0 := by
   rw [adelicCoords_gram, h_gram, Matrix.map_zero _ (map_zero _)]
 
+/-- The adelic coordinate map `W.adelicCoords` is injective. -/
 lemma adelicCoords_injective (W : Space E n s) : Function.Injective W.adelicCoords :=
   fun _ _ h_eq ↦ map_injective (toAdele (E := E)).injective (W.x⁻¹.isUnit.mul_left_cancel h_eq)
 
+/-- If `X ≠ 0`, then evaluating `W.adelicCoords X` at any infinite place `w` is nonzero. -/
 lemma adelicCoords_evalInf_ne_zero (hX : X ≠ 0) (w : InfinitePlace E) :
     (W.adelicCoords X).map (evalInf w) ≠ 0 := fun h_zero ↦
   hX (ext_col fun j ↦ W.eq_zero_of_vecAtPoint_fst_eq_zero (w := w)
@@ -330,7 +352,7 @@ lemma Space.nonempty_cuspFrame (W : Space E n s) {θ κ : ℝ}
         (rank_of_apply_min e star_indep i.castSucc)
     have rank_right : (X i.rev).rank = i.rev + 1 :=
       (rank_transpose _).trans (rank_of_apply_min e hy_indep i.rev.castSucc)
-    rw [← card_sub_rank_eq_finrank_ker, rank_left, finrank_range_mulVecLin, rank_right, hk,
+    rw [finrank_ker_mulVecLin, rank_left, finrank_range_mulVecLin, rank_right, hk,
       Fin.val_rev]
     omega
   exact ⟨{
@@ -386,10 +408,14 @@ lemma exists_isIntBounded_sub_map {N : ℕ} [NeZero N]
   exact ⟨f, fun c ↦ ⟨fun i j ↦ f_int (c i j),
     fun w ↦ l2_opNorm_le_of_apply fun i j ↦ by simpa using f_near (c i j) w⟩⟩
 
+namespace Space
+
+variable (W : Space E n s)
+
 /-- If `Y e + 2 M b Xᴴ J = 1` over `E`, so that the orthogonal of the columns of
 `X` lies in the span of those of `Y`, the same relation holds for their images in the adelic frame
 of `W`, in which the form is `stdForm E s`. -/
-lemma Space.adelicCoords_mul_add_mul_eq_one (W : Space E n s) {X Y e b : Matrix n n E} {M : ℕ}
+lemma adelicCoords_mul_add_mul_eq_one {X Y e b : Matrix n n E} {M : ℕ}
     (h_one : Y * e + algebraMap E (Matrix n n E) (2 * M) * b * (Xᴴ * W.J) = 1) :
     W.adelicCoords Y * (e.map toAdele * W.x.val) +
       2 * W.adelicCoords b * M * (W.adelicCoords X)ᴴ * stdForm E s = 1 := by
@@ -400,7 +426,7 @@ lemma Space.adelicCoords_mul_add_mul_eq_one (W : Space E n s) {X Y e b : Matrix 
 
 /-- The rational matrix `radicalElem W.J (P Xᴴ)`, read in the adelic frame of `W`, is the element
 `radicalElem` for the standard form with the adelic coordinates of `P` and `X` as parameters. -/
-lemma Space.map_radicalElem (W : Space E n s) (P X : Matrix n n E) :
+lemma map_radicalElem (P X : Matrix n n E) :
     (radicalElem W.J (P * Xᴴ)).map toAdele =
       W.x.val * radicalElem (stdForm E s) (W.adelicCoords P * (W.adelicCoords X)ᴴ) * W.x⁻¹.val := by
   simp [Space.adelicCoords, radicalElem, W.map_J, Matrix.map_add, Matrix.map_sub, two_mul, mul_sub,
@@ -408,11 +434,12 @@ lemma Space.map_radicalElem (W : Space E n s) (P X : Matrix n n E) :
 
 /-- Let `p` and `a` be the adelic coordinates of rational matrices `P` and `X`. A point `x` with
 matrix `radicalElem (stdForm E s) (p aᴴ)` is a rational point of `W`. -/
-lemma Space.mem_Gamma_of_adeleMatrix_eq_radicalElem (W : Space E n s) (P X : Matrix n n E)
-    {x : G E s}
+lemma mem_Gamma_of_adeleMatrix_eq_radicalElem (P X : Matrix n n E) {x : G E s}
     (hx : x.adeleMatrix = radicalElem (stdForm E s) (W.adelicCoords P * (W.adelicCoords X)ᴴ)) :
     x ∈ W.Γ :=
   W.mem_Gamma_iff_range.2 (mem_ratMatrices.1 ⟨_, (W.map_radicalElem P X).trans (by rw [hx])⟩)
+
+end Space
 
 /-- Reduction by a rational point. Let `Xᴴ J X = Xᴴ J Y = 0` and `Y e + 2 M b Xᴴ J = 1` over `E`,
 so that the columns of `X` span an isotropic subspace `A` and those of `Y` span `A^⊥`, and let `a`,
@@ -469,11 +496,10 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
   let y : Matrix n n (𝔸 E) := W.adelicCoords Y
   have a_iso : aᴴ * (stdForm E s * a) = 0 := Space.adelicCoords_gram_eq_zero hX
   have y_orth : aᴴ * (stdForm E s * y) = 0 := Space.adelicCoords_gram_eq_zero hb
-  obtain ⟨C, hC, h_cover⟩ : ∃ C : Set (Matrix n n (𝔸 E)), IsCompact C ∧
-      ∀ c : Matrix n n (𝔸 E), ∃ γ ∈ ratMatrices E n n, γ + c ∈ C :=
-    IsCovolOneLattice.exists_compact_cover (ratMatrices E n n)
+  obtain ⟨C, hC, h_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E n n) rfl
   have h_near (c : Matrix n n (𝔸 E)) : ∃ r : Matrix n n E, c - r.map toAdele ∈ C := by
-    obtain ⟨_, ⟨r, rfl⟩, hr⟩ := h_cover c
+    obtain ⟨r, hr⟩ := h_cover c
     exact ⟨-r, by simpa [Matrix.map_neg, add_comm] using hr⟩
   choose r hr using h_near
   -- The compact set is cut out by the image of `C × C` under the parametrisation `φ`.
@@ -481,7 +507,8 @@ theorem Space.isCocompact_radical (W : Space E n s) {X : Matrix n n E} (hX : X�
     simp [mul_sub, ← mul_assoc (stdForm E s), ← mul_assoc aᴴ _ c, ← mul_assoc aᴴ _ d, y_orth, a_iso]
   let φ (p : Matrix n n (𝔸 E) × Matrix n n (𝔸 E)) : G E s :=
     ofMatrix (radicalElem (stdForm E s) ((y * p.fst - a * p.snd) * aᴴ))
-      (Reduction.gram_radicalElem conjTranspose_stdForm a_iso (h_orth p.fst p.snd))
+      (Reduction.gram_radicalElem (J := stdForm E s) conjTranspose_stdForm a_iso
+        (h_orth p.fst p.snd))
   have hφ : Continuous φ := by
     simp only [G.continuous_iff, φ, adeleMatrix_ofMatrix, radicalElem]
     fun_prop
@@ -572,7 +599,7 @@ compact open subgroup of `Gf E n` inside the standard level, called a level, and
 about `1`. A bounded continuous function `F` that is fixed by a cusp kernel `e` and by `J`, and left
 invariant under the rational points of the radical `N_A`, is bounded at `g y`, for `y` real, by its
 oscillation `D` on `g Z_δ y`. -/
-theorem Space.norm_le_of_oscillation [Nonempty n] (he : IsCuspKernel B e) {X : Matrix n n E}
+theorem Space.norm_le_of_oscillation (he : IsCuspKernel B e) {X : Matrix n n E}
     (hX_ne : X ≠ 0) (hX : Xᴴ * (V.J * X) = 0) {J : Subgroup (Gf E n)} [hJ : IsLevel J] {δ : ℝ}
     {g : G E s} (h_cover : (V.move g).RadicalCovered X δ J) (h_cont : Continuous F) {T : ℝ}
     (hT : ∀ x : G E s, ‖F x‖ ≤ T) (h_fix : realConv e F = F) (h_level : HasLevel F J)
@@ -623,7 +650,6 @@ a form of type `e` for `V`, that is, a bounded automorphic function fixed by rig
 isotropic subspaces vanish. -/
 theorem Space.IsForm.isCuspidal (hF : V.IsForm e F) (he : IsCuspKernel B e) : V.IsCuspidal F := by
   refine ⟨hF.continuous, hF.rat_mul, fun g X hX_ne hX ↦ ?_⟩
-  have : Nonempty n := (Function.ne_iff.1 hX_ne).nonempty
   obtain ⟨T, hT⟩ := hF.bounded
   have h_inv : ((V.move g).Γ ⊓ (V.move g).radical X).FixesLeft fun x : G E s ↦ F (g * x) :=
     fun γ hγ ↦ Space.fixesLeft_move hF.rat_mul g γ hγ.1
@@ -731,7 +757,7 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
   obtain ⟨r, hr_pos, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
     Metric.nhds_basis_closedBall.eventually_iff.1
-      ((tendsto_integral_norm_translate_sub α.integrable).eventually_lt_const (by positivity))
+      (α.integrable.tendsto_integral_norm_mul_left_sub.eventually_lt_const (by positivity))
   refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix hC h_growth h_near ↦ ?_⟩
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)
@@ -746,8 +772,6 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
     _ ≤ (c ^ j)⁻¹ / 2 * (C * c ^ j) := by grw [h_translate (h_near.trans inf_le_left)]
     _ = C / 2 := by field_simp
 
--- Keeps definitional checks from unfolding the finite sums.
-seal Finset.univ in
 /-- Rapid decay in a cusp. For a cusp kernel `e` and `j ≥ 0` there is `δ₀ > 0` with the following
 property. Let `J` be a level, `W` a space, and let `A ≠ 0` be a rational isotropic subspace of it,
 spanned by the columns of `X`, with `N_A g ⊆ (Γ ∩ N_A) g Z_δ J` (`New.Space.RadicalCovered`; `N_A`
@@ -757,7 +781,7 @@ is the unipotent radical, `Γ` the group of rational points, `Z_δ` the real bal
 theorem exists_norm_le_of_radicalCovered (he : IsCuspKernel B e) [Nonempty n] (j : ℕ) :
     ∃ δ₀ : ℝ, 0 < δ₀ ∧
     ∀ (J : Subgroup (Gf E n)) [IsLevel J] (W : Space E n s) (g : G E s) (δ : ℝ) (X : Matrix n n E)
-      (_hδ : 0 ≤ δ) (_hX_ne : X ≠ 0) (_hX_iso : Xᴴ * (W.J * X) = 0)
+      (_hX_ne : X ≠ 0) (_hX_iso : Xᴴ * (W.J * X) = 0)
       (_h_cover : (W.move g).RadicalCovered X δ J) (f : G E s → ℂ) (T : ℝ) (_h_cont : Continuous f)
       (_h_bound : ∀ x : G E s, ‖f x‖ ≤ T) (_h_fix : realConv e f = f) (_h_level : HasLevel f J)
       (_h_inv : ∀ ν : U W.J, (ν, 1) ∈ dilationGroup (m := n) X →
@@ -771,7 +795,9 @@ theorem exists_norm_le_of_radicalCovered (he : IsCuspKernel B e) [Nonempty n] (j
   have size_mul_le (z v : GInf E s) : size (z * v) ≤ size z * size v := prod_opNorm_mul_le z v
   have weight_pos (z : GInf E s) : 0 < size z ^ (2 * j) := by positivity [one_le_size z]
   obtain ⟨δ₀, hδ₀, h_osc⟩ := exists_norm_sub_le_half he (2 * j)
-  refine ⟨δ₀, hδ₀, fun J _ W g δ X hδ hX_ne hX h_cover f T h_cont h_bound h_fix h_level h_inv ↦ ?_⟩
+  refine ⟨δ₀, hδ₀, fun J _ W g δ X hX_ne hX h_cover f T h_cont h_bound h_fix h_level h_inv ↦ ?_⟩
+  obtain ⟨γ, -, hγ, -⟩ := h_cover 1 ((W.move g).radical X).one_mem
+  have hδ : 0 ≤ δ := dist_nonneg.trans hγ
   have hT_nonneg : 0 ≤ T := (norm_nonneg _).trans (h_bound 1)
   suffices h_weighted : ∀ z : GInf E s, ‖f (g * (z, 1))‖ / size z ^ (2 * j) ≤ (δ / δ₀) ^ j * T by
     simpa [Prod.mk_one_one, size] using h_weighted 1
@@ -823,6 +849,19 @@ theorem exists_cuspFrame_of_height [Nonempty n] (J : OpenSubgroup (Gf E n)) :
   obtain ⟨A, h_cover⟩ := (V.move g).exists_cuspFrame (absNorm_mem _) hM hδ_pos hδ_le h_short
   exact ⟨A, fun u hu ↦ (h_cover u hu).imp fun γ ⟨hγ, h_inf, h_fin⟩ ↦ ⟨hγ, h_inf, hMJ h_fin⟩⟩
 
+/-- For a fixed open subgroup, either the height is at most a uniform threshold `κ`, or there is
+a cusp frame of size `0 < δ ≤ 1` with covered radical and `δ ^ card n * height = κ`. -/
+theorem exists_height_le_or_cuspFrame [Nonempty n] (J : OpenSubgroup (Gf E n)) :
+    ∃ κ : ℝ, 0 < κ ∧ ∀ (V : Space E n s) (g : G E s), V.height g ≤ κ ∨
+      ∃ δ ∈ Set.Ioc (0 : ℝ) 1, δ ^ Fintype.card n * V.height g = κ ∧
+        ∃ A : (V.move g).CuspFrame δ, (V.move g).RadicalCovered A.isotropicCols δ J := by
+  obtain ⟨κ, hκ, h_cusp⟩ := exists_cuspFrame_of_height (s := s) J
+  refine ⟨κ, hκ, fun V g ↦ ?_⟩
+  obtain ⟨δ, hδ, h_scale, h_frame⟩ := h_cusp V g
+  rcases le_total 1 δ with h_large | h_small
+  · exact .inl (h_scale ▸ le_mul_of_one_le_left (V.height_pos g).le (one_le_pow₀ h_large))
+  · exact .inr ⟨δ, ⟨hδ, h_small⟩, h_scale, h_frame h_small⟩
+
 /-- Forms of a fixed level decay uniformly against every power of the height. Let `e` be a cusp
 kernel of order `B` (a minimal idempotent on `G_∞` with ‖x‖^(B+1) e(x) integrable, ‖x‖^B e(x)
 bounded, and α ∗ e = e for some continuous compactly supported α), `K` an open subgroup of `G_f`,
@@ -833,32 +872,25 @@ minimum, cut off at 1, of `V.move g`. -/
 theorem exists_norm_mul_height_pow_le (he : IsCuspKernel B e) (K : OpenSubgroup (Gf E n)) (A : ℕ) :
     ∃ R : ℝ, ∀ {F : G E s → ℂ} {c : ℝ} (_h_form : V.IsForm e F) (_h_level : HasLevel F K)
       (_h_bound : ∀ g : G E s, ‖F g‖ ≤ c) (g : G E s), ‖F g‖ * V.height g ^ A ≤ c * R := by
-  -- High in the cusp use rapid decay with `δ ^ n = κ / V.height g`; elsewhere the height is at most
-  -- `κ`.
+  -- High in the cusp use rapid decay with `δ ^ n = κ / V.height g`; elsewhere height is ≤ `κ`.
   cases isEmpty_or_nonempty n
-  · -- If `n` is empty the lattice has no nonzero vector, so the height is `1`.
-    exact ⟨1, by simp +contextual [height, firstMinimum, funext_iff]⟩
+  · exact ⟨1, by simp +contextual [height, firstMinimum, funext_iff]⟩
   let J : OpenSubgroup (Gf E n) := K ⊓ ⟨stdLevel E n, isOpen_stdLevel⟩
   have : IsLevel J.toSubgroup := ⟨inf_le_right, J.isOpen⟩
   obtain ⟨δ₀, hδ₀, h_decay⟩ := exists_norm_le_of_radicalCovered he (Fintype.card n * A)
   obtain ⟨κ, hκ, h_cusp⟩ := exists_cuspFrame_of_height (s := s) J
   refine ⟨(κ / (δ₀ ⊓ 1) ^ Fintype.card n) ^ A, fun {F c} hF h_level hc g ↦ ?_⟩
-  obtain ⟨δ, hδ_pos, hδ, h_frame⟩ := h_cusp V g
+  obtain ⟨δ, hδ_pos, rfl, h_frame⟩ := h_cusp V g
   have hc₀ : 0 ≤ c := (norm_nonneg _).trans (hc 1)
-  have h_bound : ‖F g‖ ≤ (δ / (δ₀ ⊓ 1)) ^ (Fintype.card n * A) * c := by
-    rcases le_total δ 1 with hδ_le | hδ_ge
-    · obtain ⟨cusp, h_cover⟩ := h_frame hδ_le
-      have h_cusp_bound : ‖F g‖ ≤ (δ / δ₀) ^ (Fintype.card n * A) * c :=
-        h_decay J V g δ cusp.isotropicCols hδ_pos.le cusp.ne_zero cusp.isotropic h_cover F c
-          hF.continuous hc
-          (hF.realConv_eq he.integrable) (fun k hk ↦ h_level k hk.1) fun ν _ ↦ hF.rat_mul _ ⟨ν, rfl⟩
-      grw [h_cusp_bound, (inf_le_left : δ₀ ⊓ 1 ≤ δ₀)]
-    · refine (hc g).trans (le_mul_of_one_le_left hc₀ (one_le_pow₀ ?_))
-      exact (one_le_div (by positivity)).2 (inf_le_right.trans hδ_ge)
-  calc ‖F g‖ * V.height g ^ A ≤ (δ / (δ₀ ⊓ 1)) ^ (Fintype.card n * A) * c * V.height g ^ A :=
-        mul_le_mul_of_nonneg_right h_bound (pow_nonneg (V.height_pos g).le A)
-    _ = c * ((δ ^ Fintype.card n * V.height g) / (δ₀ ⊓ 1) ^ Fintype.card n) ^ A := by ring
-    _ = c * (κ / (δ₀ ⊓ 1) ^ Fintype.card n) ^ A := by rw [hδ]
+  suffices ‖F g‖ ≤ (δ / (δ₀ ⊓ 1)) ^ (Fintype.card n * A) * c from
+    (mul_le_mul_of_nonneg_right this (pow_nonneg (V.height_pos g).le A)).trans_eq (by ring)
+  rcases le_total δ 1 with hδ_le | hδ_ge
+  · obtain ⟨cusp, h_cover⟩ := h_frame hδ_le
+    grw [h_decay J V g δ cusp.isotropicCols cusp.ne_zero cusp.isotropic h_cover F c
+      hF.continuous hc (hF.realConv_eq he.integrable) (fun k hk ↦ h_level k hk.1)
+      (fun ν _ ↦ hF.rat_mul _ ⟨ν, rfl⟩), (inf_le_left : δ₀ ⊓ 1 ≤ δ₀)]
+  · exact (hc g).trans (le_mul_of_one_le_left hc₀ (one_le_pow₀
+      ((one_le_div (by positivity)).2 (inf_le_right.trans hδ_ge))))
 
 /-- Let `V` be a hermitian space over the CM field `E`, and let `e` be a cusp kernel of order `B` on
 `G_∞`. Such a kernel is a minimal idempotent `e` such that (a) `‖x‖^(B+1) e(x)` is integrable, (b)
