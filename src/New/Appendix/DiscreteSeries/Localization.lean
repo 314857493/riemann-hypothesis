@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import TauCeti.Analysis.Matrix.Spectrum
+import New.Appendix.DiscreteSeries.Positions
 public import New.Appendix.DiscreteSeries.SteepParameters
 import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
@@ -150,8 +151,7 @@ lemma norm_signMatrix_mul (A : Matrix n n ℂ) : ‖signMatrix ε * A‖ = ‖A�
 /-- Conjugating `Aᴴ` by `signMatrix ε` preserves the Frobenius norm of `A`. -/
 lemma norm_signMatrix_mul_conjTranspose_mul_signMatrix (A : Matrix n n ℂ) :
     ‖signMatrix ε * Aᴴ * signMatrix ε‖ = ‖A‖ := by
-  rw [mul_assoc, norm_signMatrix_mul, ← conjTranspose_signMatrix (ε := ε), ← conjTranspose_mul,
-    frobenius_norm_conjTranspose, norm_signMatrix_mul]
+  rw [norm_signMatrix_conj, frobenius_norm_conjTranspose]
 
 /-- For `g` in `U(ε)`, the noncompact parts of `g⁻¹` and of `g` have the same Frobenius norm. -/
 lemma norm_noncompactPart_inv (g : USign ε) :
@@ -403,8 +403,9 @@ lemma weightMinors_mul_eq_of_zero_weight_block {w : n → ℤ} {x : Matrix n n �
 omit [Fintype n] [DecidableEq X] in
 /-- A matrix `u` on `X`, placed by `inclMatrix` in the rows and columns in the image of `σ`,
 vanishes in the other rows and in the other columns. -/
-lemma inclMatrix_mul_mul_conjTranspose_apply_eq_zero {σ : X → n} (u : Matrix X X ℂ) {i j : n}
-    (hij : i ∉ range σ ∨ j ∉ range σ) : (inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) i j = 0 := by
+lemma inclMatrix_mul_mul_conjTranspose_apply_eq_zero {R : Type*} [Semiring R] [StarRing R]
+    {σ : X → n} (u : Matrix X X R) {i j : n} (hij : i ∉ range σ ∨ j ∉ range σ) :
+    (inclMatrix R σ * (u * (inclMatrix R σ)ᴴ)) i j = 0 := by
   simp only [Set.mem_range, not_exists] at hij
   rcases hij with hi | hj
   · simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply, fun x ↦ Ne.symm (hi x)]
@@ -413,9 +414,9 @@ lemma inclMatrix_mul_mul_conjTranspose_apply_eq_zero {σ : X → n} (u : Matrix 
 omit [Fintype n] [DecidableEq X] in
 /-- Let `A - 1` be a matrix `u` on `X` placed, by `inclMatrix`, in the rows and columns in the image
 of `σ`. If a function `f` is constant on the image of `σ`, then `A i j = 0` for `f i ≠ f j`. -/
-lemma apply_eq_zero_of_sub_one_eq_inclMatrix {α : Type*} {f : n → α} {c : α} {σ : X → n}
-    (hσ : ∀ x : X, f (σ x) = c) {u : Matrix X X ℂ} {A : Matrix n n ℂ}
-    (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) {i j : n} (hij : f i ≠ f j) :
+lemma apply_eq_zero_of_sub_one_eq_inclMatrix {R α : Type*} [Ring R] [StarRing R] {f : n → α}
+    {c : α} {σ : X → n} (hσ : ∀ x : X, f (σ x) = c) {u : Matrix X X R} {A : Matrix n n R}
+    (hA : A - 1 = inclMatrix R σ * (u * (inclMatrix R σ)ᴴ)) {i j : n} (hij : f i ≠ f j) :
     A i j = 0 := by
   have h_outside : i ∉ range σ ∨ j ∉ range σ := by grind
   calc A i j = (A - 1) i j := by simp [show i ≠ j by grind]
@@ -424,14 +425,14 @@ lemma apply_eq_zero_of_sub_one_eq_inclMatrix {α : Type*} {f : n → α} {c : α
 /-- Let `A - 1` be a matrix `u` on `ι` placed, by `inclMatrix`, in the rows and columns in the image
 of `σ`. If `f` takes the constant value `c` on the image of `σ`, then `diagonal f` acts by `c` on
 the left of `A - 1` and commutes with `A`. -/
-lemma diagonal_mul_sub_one_and_commute {ι : Type*} [Fintype ι] {f : n → ℂ} {c : ℂ} {σ : ι → n}
-    (hσ : ∀ x : ι, f (σ x) = c) {u : Matrix ι ι ℂ} {A : Matrix n n ℂ}
-    (hA : A - 1 = inclMatrix ℂ σ * (u * (inclMatrix ℂ σ)ᴴ)) :
+lemma diagonal_mul_sub_one_and_commute {R ι : Type*} [CommRing R] [StarRing R] [Fintype ι]
+    {f : n → R} {c : R} {σ : ι → n} (hσ : ∀ x : ι, f (σ x) = c) {u : Matrix ι ι R}
+    {A : Matrix n n R} (hA : A - 1 = inclMatrix R σ * (u * (inclMatrix R σ)ᴴ)) :
     diagonal f * (A - 1) = c • (A - 1) ∧ Commute (diagonal f) A := by
-  have h_left : diagonal f * inclMatrix ℂ σ = c • inclMatrix ℂ σ := by
+  have h_left : diagonal f * inclMatrix R σ = c • inclMatrix R σ := by
     ext i x
     by_cases h : i = σ x <;> simp [inclMatrix, Matrix.one_apply, diagonal_mul, h, hσ]
-  have h_right : (inclMatrix ℂ σ)ᴴ * diagonal f = c • (inclMatrix ℂ σ)ᴴ := by
+  have h_right : (inclMatrix R σ)ᴴ * diagonal f = c • (inclMatrix R σ)ᴴ := by
     ext x j
     by_cases h : j = σ x <;> simp [inclMatrix, Matrix.one_apply, mul_diagonal, h, hσ, eq_comm]
   have h_mul_left : diagonal f * (A - 1) = c • (A - 1) := by
@@ -565,6 +566,11 @@ lemma norm_dsCoeff_pow_four_le {h : ℕ} [hg : l.HasLargeGap h] (g : USign ε) :
     _ = (‖(blockDiagPart ε g).det‖ ^ 2)⁻¹ ^ h := by simp [sq, mul_pow]
     _ ≤ (1 + ‖y‖ ^ 2)⁻¹ ^ h := by gcongr
 
+namespace IsLaplaceDatum
+
+variable (hj : IsLaplaceDatum l k j τ B e φ) (hB : 1 ≤ B) (s : S)
+include hj hB
+
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
 `j : S →* U(ε) × U(η)` (`U(ε) = USign ε`) satisfy `IsLaplaceDatum` for the splitting
 `e : X ⊕ Fin M ≃ n` and the map `τ : X → m`. Then the weights `μ`, `μ'` of the lowest `K`-types of
@@ -574,8 +580,7 @@ is nonnegative, and at most `3 B` if `η` takes both signs. For `(g, g') = j s` 
 `g - 1 = (subOnePair j s).1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. Here
 `y = noncompactPart ε g` and `y' = noncompactPart η g'` keep the entries at indices of opposite
 signs. -/
-lemma IsLaplaceDatum.norm_intDiagonal_mul_subOnePair_sq_le (hj : IsLaplaceDatum l k j τ B e φ)
-    (hB : 1 ≤ B) (s : S) :
+lemma norm_intDiagonal_mul_subOnePair_sq_le :
     ‖intDiagonal (offBlockIndicator e) * (subOnePair j s).1‖ ^ 2 ≤
       6 * (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) := by
   -- Sum the row relations of `g` with the weights `-l.lowestKType`, those of `g'` with the weights
@@ -601,18 +606,15 @@ lemma IsLaplaceDatum.norm_intDiagonal_mul_subOnePair_sq_le (hj : IsLaplaceDatum 
 /-- In the setting of `IsLaplaceDatum.norm_intDiagonal_mul_subOnePair_sq_le`, let `(g, g') = j s`.
 The columns of `g - 1 = (subOnePair j s).1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`,
 for the noncompact parts `y = noncompactPart ε g` and `y' = noncompactPart η g'`. -/
-lemma IsLaplaceDatum.norm_subOnePair_mul_intDiagonal_sq_le (hj : IsLaplaceDatum l k j τ B e φ)
-    (hB : 1 ≤ B) (s : S) :
+lemma norm_subOnePair_mul_intDiagonal_sq_le :
     ‖(subOnePair j s).1 * intDiagonal (offBlockIndicator e)‖ ^ 2 ≤
       6 * (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) := by
   -- Apply the bound for the rows to `g⁻¹ = ε gᴴ ε`.
   have h_inv : intDiagonal (offBlockIndicator e) * (subOnePair j s⁻¹).1 =
       signMatrix ε * ((subOnePair j s).1 * intDiagonal (offBlockIndicator e))ᴴ * signMatrix ε := by
-    simp only [map_inv, Prod.fst_inv, U.coe_inv (signMatrix_mul_self ε) (j s).1]
-    ext a b
-    rcases eq_or_ne a b with rfl | hab
-    · rcases units_eq_one_or (ε a) with ha | ha <;> simp [signMatrix, ha]
-    · simp [signMatrix, hab, mul_comm, mul_left_comm]
+    change _ = formAdjoint ε ε _
+    rw [formAdjoint_mul (η := ε), formAdjoint_intDiagonal, formAdjoint_sub_one]
+    simp only [map_inv, Prod.fst_inv]
   calc ‖(subOnePair j s).1 * intDiagonal (offBlockIndicator e)‖ ^ 2
       = ‖intDiagonal (offBlockIndicator e) * (subOnePair j s⁻¹).1‖ ^ 2 := by
         rw [h_inv, norm_signMatrix_mul_conjTranspose_mul_signMatrix]
@@ -621,6 +623,8 @@ lemma IsLaplaceDatum.norm_subOnePair_mul_intDiagonal_sq_le (hj : IsLaplaceDatum 
     _ = 6 * (‖noncompactPart ε (j s).1‖ ^ 2 + ‖noncompactPart η (j s).2‖ ^ 2) := by
         rw [map_inv, Prod.fst_inv, Prod.snd_inv, norm_noncompactPart_inv,
           norm_noncompactPart_inv]
+
+end IsLaplaceDatum
 
 /-- Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, and let
 `j : S →* U(ε) × U(η)` satisfy `IsLaplaceDatum`. Its image then contains `U(X)`, placed by

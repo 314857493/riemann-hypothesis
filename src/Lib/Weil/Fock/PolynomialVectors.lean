@@ -41,19 +41,19 @@ Known; see `Lib.Weil.Fock.OscillatorPair` for sources.
 
 @[expose] public section
 
-/-- A sesquilinear form B on complex polynomials vanishes if B(1, 1) = 0 and multiplication by each
-variable X_j on either side moves to the derivative ∂_j on the other side:
-B(Q, P X_j) = B(∂_j Q, P) and B(Q X_j, P) = B(Q, ∂_j P). -/
-private lemma MvPolynomial.sesqForm_apply_eq_zero_of_mul_X_eq_pderiv {σ : Type*}
-    (B : MvPolynomial σ ℂ →ₗ⋆[ℂ] MvPolynomial σ ℂ →ₗ[ℂ] ℂ) (h_one : B 1 1 = 0)
-    (h_right : ∀ (j : σ) (P Q : MvPolynomial σ ℂ),
+/-- A sesquilinear form B on polynomials over a commutative star semiring `S` vanishes if
+B(1, 1) = 0 and multiplication by each variable X_j on either side moves to the derivative ∂_j on
+the other side: B(Q, P X_j) = B(∂_j Q, P) and B(Q X_j, P) = B(Q, ∂_j P). -/
+private lemma MvPolynomial.sesqForm_apply_eq_zero_of_mul_X_eq_pderiv {S σ : Type*} [CommSemiring S]
+    [StarRing S] (B : MvPolynomial σ S →ₗ⋆[S] MvPolynomial σ S →ₗ[S] S) (h_one : B 1 1 = 0)
+    (h_right : ∀ (j : σ) (P Q : MvPolynomial σ S),
       B Q (P * MvPolynomial.X j) = B (MvPolynomial.pderiv j Q) P)
-    (h_left : ∀ (j : σ) (P Q : MvPolynomial σ ℂ),
+    (h_left : ∀ (j : σ) (P Q : MvPolynomial σ S),
       B (Q * MvPolynomial.X j) P = B Q (MvPolynomial.pderiv j P))
-    (Q P : MvPolynomial σ ℂ) :
+    (Q P : MvPolynomial σ S) :
     B Q P = 0 := by
   -- First `B Q 1 = 0` by induction on `Q`; then induction on `P`.
-  have h_left_one (Q : MvPolynomial σ ℂ) : B Q 1 = 0 := by
+  have h_left_one (Q : MvPolynomial σ S) : B Q 1 = 0 := by
     induction Q using MvPolynomial.induction_on with
     | C a => simp [MvPolynomial.C_eq_smul_one, h_one]
     | add Q R hQ hR => simp [hQ, hR]
@@ -213,13 +213,13 @@ section FockDerivative
 
 open Matrix Int MvPolynomial Finset Heisenberg.IsVacuum Norms.L2Operator
 
-variable {ι : Type} [Fintype ι] {ε : ι → ℤˣ}
+variable {ι : Type} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ}
 
 /-- For a curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0, the determinant
 det(P₊ + P₋γ(t)) has derivative tr(P₋Y) at 0. Here P₊ = `New.Fock.posProj` ε is the projection
 on the coordinates of sign 1 and P₋ = 1 − P₊; the determinant is the minor of γ(t) on the
 coordinates of sign −1 (`New.Fock.principalMinor_sign_eq_det`). -/
-private lemma hasDerivAt_det_posProj_add_mul [DecidableEq ι] {γ : ℝ → USign ε}
+private lemma hasDerivAt_det_posProj_add_mul {γ : ℝ → USign ε}
     {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
     (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0) :
     HasDerivAt (fun t : ℝ ↦ (posProj ε + (1 - posProj ε) * ((γ t : GL ι ℂ) : Matrix ι ι ℂ)).det)
@@ -228,8 +228,8 @@ private lemma hasDerivAt_det_posProj_add_mul [DecidableEq ι] {γ : ℝ → USig
 
 /-- For a curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0, the matrix Y is
 skew-adjoint for the signs: conj(Y_ji) ε_j = −ε_i Y_ij for all indices i, j. -/
-private lemma star_mul_sign_eq_neg_sign_mul_of_hasDerivAt [DecidableEq ι]
-    {γ : ℝ → USign ε} {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
+private lemma star_mul_sign_eq_neg_sign_mul_of_hasDerivAt {γ : ℝ → USign ε}
+    {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
     (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0) (i j : ι) :
     star (Y j i) * ε j = -(ε i * Y i j) := by
   -- Differentiate the equation γ(t)* J γ(t) = J of the unitary group, J = diag(ε), at 0.
@@ -246,7 +246,7 @@ private lemma star_mul_sign_eq_neg_sign_mul_of_hasDerivAt [DecidableEq ι]
 
 /-- For a curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0, and a polynomial P,
 the curve t ↦ `New.Fock.realWeil`(γ(t))v_P in the Fock space is differentiable at 0. -/
-private lemma differentiableAt_realWeil_polyVector [DecidableEq ι] {γ : ℝ → USign ε}
+private lemma differentiableAt_realWeil_polyVector {γ : ℝ → USign ε}
     {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
     (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0) (P : MvPolynomial ι ℂ) :
     DifferentiableAt ℝ (fun t : ℝ ↦ realWeil (γ t) (polyVector ε P)) 0 := by
@@ -271,7 +271,7 @@ private lemma differentiableAt_realWeil_polyVector [DecidableEq ι] {γ : ℝ �
 /-- The polynomial vector of A_a B_b 1 = `New.Fock.glOp` ε a b 1 (A_a = X_a or −∂_a, B_b = ∂_b or
 X_b by the signs) takes at 0 the value −1 if a = b has sign −1, and 0 otherwise: minus the (b, a)
 entry of 1 − `New.Fock.posProj` ε. -/
-private lemma valueAt_zero_polyVector_glOp_one [DecidableEq ι] (a b : ι) :
+private lemma valueAt_zero_polyVector_glOp_one (a b : ι) :
     valueAt 0 (polyVector ε (glOp ε a b 1)) = -(1 - posProj ε) b a := by
   aesop (add simp [glOp, raiseOp, lowerOp, realVac, posProj, Matrix.one_apply, diagonal])
 
@@ -280,7 +280,7 @@ curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0. Here `hD` s
 is the derivative at 0 of the matrix coefficient ⟨v_Q, ω₀(γ(t))v_P⟩ for all polynomials Q, P. Then
 ⟨v_Q, D(A_j P)⟩ = Σ_i Y_ij ε_i ⟨v_{B_i Q}, v_P⟩ + ε_j ⟨v_{B_j Q}, D P⟩, with
 A_a = `New.Fock.raiseOp` ε a and B_a = `New.Fock.lowerOp` ε a. -/
-private lemma fockInner_raiseOp_eq_of_hasDerivAt [DecidableEq ι] {γ : ℝ → USign ε}
+private lemma fockInner_raiseOp_eq_of_hasDerivAt {γ : ℝ → USign ε}
     {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
     (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0)
     {D : MvPolynomial ι ℂ → fockSpace ε}
@@ -309,7 +309,7 @@ private lemma fockInner_raiseOp_eq_of_hasDerivAt [DecidableEq ι] {γ : ℝ → 
 curve γ in U(ε) with γ(0) = 1 whose matrix has derivative Y at 0, with `hD` as in
 `fockInner_raiseOp_eq_of_hasDerivAt`: ε_j ⟨v_Q, D(B_j P)⟩ = Σ_i conj(Y_ij) ⟨v_{A_i Q}, v_P⟩ +
 ⟨v_{A_j Q}, D P⟩. -/
-private lemma fockInner_lowerOp_eq_of_hasDerivAt [DecidableEq ι] {γ : ℝ → USign ε}
+private lemma fockInner_lowerOp_eq_of_hasDerivAt {γ : ℝ → USign ε}
     {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
     (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0)
     {D : MvPolynomial ι ℂ → fockSpace ε}
@@ -342,7 +342,7 @@ space as v_Q, and A_a B_b is the ε-dependent quadratic operator in the X_i and 
 
 A special case of the standard infinitesimal action of the oscillator representation in the
 Bargmann–Fock model by quadratic operators in X_i and ∂_i. -/
-theorem hasDerivAt_realWeil [DecidableEq ι] {γ : ℝ → USign ε} {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
+theorem hasDerivAt_realWeil {γ : ℝ → USign ε} {Y : Matrix ι ι ℂ} (hγ_zero : γ 0 = 1)
     (hγ : HasDerivAt (fun t : ℝ ↦ ((γ t : GL ι ℂ) : Matrix ι ι ℂ)) Y 0) (P : MvPolynomial ι ℂ) :
     HasDerivAt (fun t : ℝ ↦ realWeil (γ t) (polyVector ε P)) (weilDeriv ε Y P) 0 := by
   -- Let `D P` be the derivative of `realWeil (γ t) (polyVector ε P)` at `0`. The form

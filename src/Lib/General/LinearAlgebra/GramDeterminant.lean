@@ -39,7 +39,7 @@ namespace New
 
 section Basis
 
-variable {F V : Type*} [Field F] [AddCommGroup V] [Module F V] [Module.Finite F V]
+variable {F V : Type*} [DivisionRing F] [AddCommGroup V] [Module F V] [Module.Finite F V]
 
 /-- A linearly independent family `y` in a finite-dimensional space is completed to a basis by
 finitely many members `z` of a given spanning set `S`. -/
@@ -106,14 +106,16 @@ end Gram
 
 section FormGram
 
-variable {I S : Type} [Fintype I] {G : Matrix I I ℂ}
+variable {I S : Type*} [Fintype I]
 
 /-- The matrix of the products `star (v i) ⬝ᵥ G *ᵥ v k` of a family `v` for the form `G`. -/
-noncomputable def formGram (G : Matrix I I ℂ) (v : S → I → ℂ) : Matrix S S ℂ :=
+def formGram {R : Type*} [NonUnitalNonAssocSemiring R] [Star R] (G : Matrix I I R)
+    (v : S → I → R) : Matrix S S R :=
   of fun i k ↦ star (v i) ⬝ᵥ G *ᵥ v k
 
 /-- The matrix `formGram G v` of a positive semidefinite form is positive semidefinite. -/
-lemma posSemidef_formGram (hG : G.PosSemidef) (v : S → I → ℂ) :
+lemma posSemidef_formGram {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
+    {G : Matrix I I R} (hG : G.PosSemidef) (v : S → I → R) :
     (formGram G v).PosSemidef := by
   have h_eq : formGram G v = (of v)ᵀᴴ * G * (of v)ᵀ := by
     exact Matrix.ext fun i k ↦ (Matrix.mul_mul_apply (of v)ᵀᴴ G (of v)ᵀ i k).symm
@@ -123,7 +125,8 @@ lemma posSemidef_formGram (hG : G.PosSemidef) (v : S → I → ℂ) :
 /-- For a positive semidefinite form `G`, if each diagonal product `star (v i) ⬝ᵥ G *ᵥ v i` of a
 family `v` of `n` vectors is at most `exp h`, then `‖det (formGram G v)‖ ≤ exp (n * h)`
 (Hadamard's inequality). -/
-lemma norm_det_formGram_le (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ} {h : ℝ}
+lemma norm_det_formGram_le {G : Matrix I I ℂ} (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ}
+    {h : ℝ}
     (hv : ∀ i : Fin n, (star (v i) ⬝ᵥ G *ᵥ v i).re ≤ exp h) :
     ‖(formGram G v).det‖ ≤ exp (n * h) := by
   calc ‖(formGram G v).det‖ ≤ ∏ i : Fin n, ‖formGram G v i i‖ :=

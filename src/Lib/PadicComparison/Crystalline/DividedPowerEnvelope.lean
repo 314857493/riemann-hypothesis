@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.RingTheory.Ideal.Quotient.Coprime
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.ToricTower
 
@@ -78,18 +79,16 @@ private lemma factor_frobModPd [Fact ¬IsUnit (p : S)]
 lemma IsCompleteTorsionFree.p_mem_pdIdeal (h : IsCompleteTorsionFree S) : ↑p ∈ pdIdeal S := by
   -- Write `n! = p ^ v * m` with `m` prime to `p`. Then `m` is a unit, since `p` lies in the
   -- Jacobson radical of the `p`-complete ring `S`, and `v ≤ n`.
+  have h_local : IsLocalHom (Ideal.Quotient.mk (span {(p : S)})) :=
+    isLocalHom_of_le_jacobson h.complete.le_jacobson
   intro n
-  obtain ⟨a, b, hab⟩ := (coprime_ordCompl hp.out n.factorial_ne_zero).cast (R := S)
-  have h_unit : IsUnit ((p : S) * -a + 1) :=
-    Ring.mem_jacobson_iff.mp (h.complete.le_jacobson _ (subset_span rfl)) (-a)
-  have h_fact : (n ! : S) ∣ p ^ multiplicity p n ! := by
-    refine h_unit.dvd_mul_right.mp ⟨b, ?_⟩
-    -- multiply `a * p + b * m = 1` by `p ^ v` and use `p ^ v * m = n !`
-    have h_split : ((p ^ (n !).factorization p * (n ! / p ^ (n !).factorization p) : ℕ) : S) =
-        (n ! : S) :=
-      congrArg (Nat.cast : ℕ → S) (ordProj_mul_ordCompl_eq_self n ! p)
-    grind [factorization_def, hp.out]
-  exact h_fact.trans (pow_dvd_pow _ (multiplicity_factorial_le p n))
+  have h_unit : IsUnit ((ordCompl[p] n ! : ℕ) : S) :=
+    h_local.map_nonunit _ (Quotient.isUnit_mk_span_singleton_iff.mpr
+      (coprime_ordCompl hp.out n.factorial_ne_zero).cast)
+  change (n ! : S) ∣ (p : S) ^ n
+  rw [← ordProj_mul_ordCompl_eq_self n ! p, Nat.cast_mul, Nat.cast_pow, h_unit.mul_right_dvd]
+  exact pow_dvd_pow _ (by simpa only [factorization_def _ hp.out] using
+    multiplicity_factorial_le p n)
 
 /-- If `S` is `p`-torsion-free and `p`-complete, the quotient map `S → S ⧸ pdIdeal S` is a local
 homomorphism: an element whose class is a unit is a unit. -/
@@ -299,6 +298,25 @@ namespace New.Variety
 variable {p : ℕ} [ThePrime p] {A : Type} [CommRing A] (B : CrysTest A)
   {T I : Type*} [CommRing T] [Algebra B T]
 
+/-- Let `b` be a `B`-basis of `T` with `b (a, n) = u a * v ^ n`, and let `z = t - v` with `t` in
+`B`. Then the `u a * z ^ n` form a `B`-basis `b'` of `T`: the substitution `v ↦ t - v` is an
+involution. -/
+private lemma exists_basis_mul_pow_of_sub_eq (z : T) (b : Basis (I × ℕ) B T) (u : I → T) {v : T}
+    {t : B} (hb : ∀ (a : I) (n : ℕ), b (a, n) = u a * v ^ n) (hz : t - v = z) :
+    ∃ b' : Basis (I × ℕ) B T, ∀ j : I × ℕ, u j.fst * z ^ j.snd = b' j := by
+  classical
+  let F : T →ₗ[B] T := b.constr B fun j ↦ u j.fst * z ^ j.snd
+  have hF : F * F = 1 := by
+    refine b.ext fun (a, n) ↦ ?_
+    -- `u a * (t - w) ^ n` expanded by the binomial formula
+    have h_expand (w : T) : u a * (algebraMap B T t - w) ^ n =
+        ∑ i ∈ .range (((C t - X) ^ n).natDegree + 1), ((C t - X) ^ n).coeff i • (u a * w ^ i) := by
+      -- `(… :)`: with the polynomial ring written out, `simp` leaves `aeval` unsimplified.
+      simpa using congrArg (mulLeft B (u a)) (((C t - X) ^ n :).aeval_eq_sum_range w)
+    simp [F, h_expand, ← hb, ← h_expand, ← hz]
+  let b' : Basis (I × ℕ) B T := b.map (.ofInvolutive F fun x ↦ LinearMap.congr_fun hF x)
+  exact ⟨b', fun j ↦ (b.constr_basis B (fun j ↦ u j.fst * z ^ j.snd) j).symm⟩
+
 /-- Let B be a p-torsion-free, p-adically complete A-algebra (`New.Variety.CrysTest`), T a
 B-algebra with a B-basis b indexed by I × ℕ with b(a, n) = u a * v ^ n, and z = t − v with t in B.
 Then the subalgebra `New.Variety.preEnvelope {z}` of T ⊗ ℚ, generated over T by the z ^ n / n!,
@@ -311,20 +329,8 @@ lemma exists_preEnvelope_basis (z : T) (b : Basis (I × ℕ) B T) (u : I → T) 
       -- (b) the `y n` are the divided powers of `z`
       ∀ n : ℕ, z ^ n = n ! * y n := by
   classical
-  -- First pass from the basis `u a * v ^ n` of `T` to the basis `b'` of the `u a * z ^ n`: the
-  -- substitution `F : v ↦ t - v` is an involution.
-  let F : T →ₗ[B] T := b.constr B fun j ↦ u j.fst * z ^ j.snd
-  have hF : F * F = 1 := by
-    refine b.ext fun (a, n) ↦ ?_
-    -- `u a * (t - w) ^ n` expanded by the binomial formula
-    have h_expand (w : T) : u a * (algebraMap B T t - w) ^ n =
-        ∑ i ∈ .range (((C t - X) ^ n).natDegree + 1), ((C t - X) ^ n).coeff i • (u a * w ^ i) := by
-      -- `(… :)`: with the polynomial ring written out, `simp` leaves `aeval` unsimplified.
-      simpa using congrArg (mulLeft B (u a)) (((C t - X) ^ n :).aeval_eq_sum_range w)
-    simp [F, h_expand, ← hb, ← h_expand, ← hz]
-  let b' : Basis (I × ℕ) B T := b.map (.ofInvolutive F fun x ↦ LinearMap.congr_fun hF x)
-  have hb' (j : I × ℕ) : u j.fst * z ^ j.snd = b' j :=
-    (b.constr_basis B (fun j ↦ u j.fst * z ^ j.snd) j).symm
+  -- First pass from the basis `u a * v ^ n` of `T` to the basis `b'` of the `u a * z ^ n`.
+  obtain ⟨b', hb'⟩ := exists_basis_mul_pow_of_sub_eq B z b u hb hz
   -- The divided powers `y n = z ^ n / n !`.
   let y (n : ℕ) : preEnvelope {z} := ⟨(z ^ n) ⊗ₜ (n ! : ℚ)⁻¹, subset_adjoin ⟨z, rfl, n, rfl⟩⟩
   have hy (n : ℕ) : algebraMap T _ z ^ n = n ! * y n :=

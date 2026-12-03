@@ -207,6 +207,11 @@ variable {E : Type} [Field E] [CMType E] [WeilData E]
 noncomputable def componentsAt : (InfinitePlace E → ℂ) × 𝔸f E →+* LocProd 𝔠.ramifiedPlaces :=
   (evalPlaces 𝔠.ramifiedPlaces).comp (RingHom.snd (InfinitePlace E → ℂ) (𝔸f E) : 𝔸 E →+* 𝔸f E)
 
+omit [WeilData E] in
+/-- Every tuple at the ramified places of `𝔠` is the image of an adele. -/
+lemma componentsAt_surjective : Function.Surjective (componentsAt 𝔠) :=
+  fun x ↦ ⟨(0, adeleOfLocal _ x), evalPlaces_adeleOfLocal _ x⟩
+
 /-- The homomorphism G_f → GL_n(∏_{w∈P} E_w) sending an element to its components at P. -/
 noncomputable def _root_.New.atPlaces {E : Type} [Field E] [NumberField E] [IsCMField E]
     (P : Finset (FinPlace E)) : Gf E n →* GL n (LocProd P) :=
@@ -259,11 +264,8 @@ matrix x_vᴴ diag(s) x_v is the component at v of xᴴ ε x, where ε = `stdFor
 form with signs s. -/
 lemma gram_atRealPlace (v : InfinitePlace E) :
     (atRealPlace x v)ᴴ * signMatrix s * atRealPlace x v = atRealPlace (xᴴ * stdForm E s * x) v := by
-  have h_form : (stdForm E s).map (evalInf v) = signMatrix s := by
-    simp [stdForm, signMatrix]
-  have h_eval := map_conjTranspose_mul_mul (evalInf v) (fun _ ↦ rfl) x (stdForm E s)
-  rw [h_form] at h_eval
-  exact h_eval.symm
+  simp only [Matrix.mul_assoc]
+  exact conjTranspose_map_evalInf_mul_signMatrix_mul (s := s) v x x
 
 end New.Exchange
 
@@ -287,15 +289,19 @@ variable {E n n₂ p : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {W : Space E n s} {W₂ : Space E n₂ s₂} {W₀ : Space E ((p ⊕ p) ⊕ n₂) (hyperbolicSigns p ⊕ᵥ s₂)}
   (A : W.Splitting W₀ Unit) (B : W₀.Splitting W₂ p)
 
+/-- The adelic `k`-frame of `H.symm` is the adelic `l`-frame of `H`. -/
 @[simp]
 lemma symm_kAdelic (H : W.Splitting W₂ p) : H.symm.kAdelic = H.lAdelic := rfl
 
+/-- Exchanging the frames leaves the adelic `i`-frame unchanged. -/
 @[simp]
 lemma symm_iAdelic (H : W.Splitting W₂ p) : H.symm.iAdelic = H.iAdelic := rfl
 
+/-- The `l`-coordinate of `H.symm` is the `k`-coordinate of `H`. -/
 @[simp]
 lemma symm_lCoord (H : W.Splitting W₂ p) : H.symm.lCoord = H.kCoord := rfl
 
+/-- Exchanging the frames leaves the `i`-coordinate unchanged. -/
 @[simp]
 lemma symm_iCoord (H : W.Splitting W₂ p) : H.symm.iCoord = H.iCoord := rfl
 
@@ -411,20 +417,26 @@ private lemma adeleMatrix_lineShift (a : Matrix Unit p (𝔸 E)) :
   simp only [Matrix.mul_zero, zero_add, add_zero]
   rw [fromCols_mul_fromRows, Matrix.mul_neg, Matrix.neg_mul, neg_add_eq_sub, Matrix.mul_assoc]
 
+/-- The shift `n₊(a)` fixes the image of the frame of `B` in `W`. -/
+private lemma lineShift_mul_embeddedFrame (a : Matrix Unit p (𝔸 E)) :
+    (A.lineShift B a).adeleMatrix * (A.iAdelic * B.kAdelic) = A.iAdelic * B.kAdelic := by
+  rw [adeleMatrix_lineShift]
+  simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
+    A.iCoord_mul_iAdelic_mul, B.lCoord_mul_kAdelic, A.kCoord_mul_iAdelic_mul,
+    Matrix.mul_zero, sub_zero, add_zero]
+
 /-- The shift n₊(a) carries the frame (u, k) of the composite of A and B, k the image in W of the
 frame of B, to (u − k aᴴ, k). -/
 lemma actsOnFrame_lineShift (a : Matrix Unit p (𝔸 E)) :
     (A.comp B).ActsOnFrame (A.lineShift B a) (fromBlocks 1 0 (-aᴴ) 1) := by
   -- compare the two sides on the column of `u` and on those of the frame of B
-  rw [ActsOnFrame, comp_kAdelic, Matrix.mul_fromCols, fromCols_mul_fromBlocks,
-    adeleMatrix_lineShift]
+  rw [ActsOnFrame, comp_kAdelic, Matrix.mul_fromCols, fromCols_mul_fromBlocks]
   congr 1
-  · simp only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc,
+  · rw [adeleMatrix_lineShift]
+    simp only [Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc,
       A.iCoord_mul_kAdelic, A.kCoord_mul_kAdelic, Matrix.mul_zero, Matrix.mul_one,
       Matrix.mul_neg, Matrix.neg_mul, zero_add, sub_eq_add_neg]
-  · simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
-      A.iCoord_mul_iAdelic_mul, B.lCoord_mul_kAdelic, A.kCoord_mul_iAdelic_mul,
-      Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero, zero_add]
+  · simp only [lineShift_mul_embeddedFrame, Matrix.mul_zero, Matrix.mul_one, zero_add]
 
 variable (D : W.Splitting W₁ p) (T : Matrix p p E) (f : G E s → ℂ)
 
@@ -464,10 +476,7 @@ lemma lCoord_eq_lCoord_mul_iCoord (hD : D.kAdelic = A.iAdelic * B.kAdelic) :
 /-- If the frame of D is the image of the frame of B, the shifts n₊(a) fix it. -/
 lemma actsOnFrame_lineShift_one (hD : D.kAdelic = A.iAdelic * B.kAdelic)
     (a : Matrix Unit p (𝔸 E)) : D.ActsOnFrame (A.lineShift B a) 1 := by
-  rw [ActsOnFrame, hD, adeleMatrix_lineShift]
-  simp only [Matrix.add_mul, Matrix.one_mul, Matrix.sub_mul, Matrix.mul_assoc,
-    A.iCoord_mul_iAdelic_mul, B.lCoord_mul_kAdelic, A.kCoord_mul_iAdelic_mul,
-    Matrix.mul_zero, Matrix.mul_one, sub_zero, add_zero]
+  rw [ActsOnFrame, hD, lineShift_mul_embeddedFrame, Matrix.mul_one]
 
 omit [WeilData E] in
 /-- The product of the terms of n₊(a) and n₋(b) is `-(k aᴴ b l)`, where k is the image in W of
@@ -510,9 +519,11 @@ lemma lineShift_mul_lineShift_symm (hD : D.kAdelic = A.iAdelic * B.kAdelic)
   have h_prod (P Q : Matrix n n (𝔸 E)) : (1 + P) * (1 + Q) = 1 + (P + Q + P * Q) := by
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one]
     abel
-  have hXY := lineShiftTerm_mul_symm (A := A) (B := B) a b
-  have hYX := lineShiftTerm_mul_symm (A := A.symm) (B := B) b a
-  simp only [symm_symm, symm_iAdelic, symm_iCoord] at hYX
+  have hXY : X * Y = -(A.iAdelic * B.kAdelic * (aᴴ * b) * (B.lCoord * A.iCoord)) :=
+    lineShiftTerm_mul_symm (A := A) (B := B) a b
+  have hYX : Y * X = -(A.iAdelic * B.kAdelic * (bᴴ * a) * (B.lCoord * A.iCoord)) := by
+    simpa only [symm_symm, symm_iAdelic, symm_iCoord] using
+      lineShiftTerm_mul_symm (A := A.symm) (B := B) b a
   have hZX : Z * X = 0 := radicalTerm_mul_lineShiftTerm hD _ a
   have hZY : Z * Y = 0 := radicalTerm_mul_lineShiftTerm (A := A.symm) hD _ b
   have hZ : Z = A.iAdelic * B.kAdelic * (bᴴ * a) * (B.lCoord * A.iCoord) -
@@ -739,11 +750,10 @@ lemma radicalCentre_comp_fromBlocks (hD : D.kAdelic = A.iAdelic * B.kAdelic)
   refine G.ext_adeleMatrix ?_
   have hDl : D.lCoord = B.lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hD
   set U : Matrix n n (𝔸 E) := D.kAdelic * (N - Nᴴ) * D.lCoord
-  set V : Matrix n n (𝔸 E) :=
-    A.kAdelic * (b - cᴴ) * (B.lCoord * A.iCoord) - A.iAdelic * B.kAdelic * (b - cᴴ)ᴴ * A.lCoord
+  set V : Matrix n n (𝔸 E) := A.symm.lineShiftTerm B (b - cᴴ)
   set Z : Matrix n n (𝔸 E) := A.kAdelic * (z - zᴴ) * A.lCoord
   have hVZ : V * Z = 0 := by
-    dsimp only [V, Z]
+    dsimp only [V, Z, lineShiftTerm, symm_lAdelic, symm_iAdelic, symm_kCoord, symm_iCoord]
     rw [Matrix.sub_mul]
     simp only [Matrix.mul_assoc, A.iCoord_mul_kAdelic_mul, A.lCoord_mul_kAdelic_mul,
       Matrix.mul_zero, sub_self]
@@ -756,14 +766,13 @@ lemma radicalCentre_comp_fromBlocks (hD : D.kAdelic = A.iAdelic * B.kAdelic)
     simp only [Matrix.add_mul, Matrix.mul_add, Matrix.one_mul, Matrix.mul_one, hVZ, hUV, hUZ,
       add_zero]
   rw [G.adeleMatrix_mul, G.adeleMatrix_mul, adeleMatrix_radicalCenter, adeleMatrix_radicalCenter,
-    adeleMatrix_radicalCenter, adeleMatrix_lineShift, symm_lAdelic, symm_iAdelic, symm_kCoord,
-    symm_iCoord]
+    adeleMatrix_radicalCenter, adeleMatrix_lineShift]
   change 1 + (A.comp B).kAdelic * (fromBlocks z b c N - (fromBlocks z b c N)ᴴ) *
       (A.comp B).lCoord = (1 + U) * ((1 + V) * (1 + Z))
   rw [h_rhs, comp_kAdelic, comp_lCoord, fromBlocks_conjTranspose,
     sub_eq_add_neg (fromBlocks z b c N), fromBlocks_neg, fromBlocks_add,
     fromCols_mul_fromBlocks, fromCols_mul_fromRows]
-  dsimp only [U, V, Z]
+  dsimp only [U, V, Z, lineShiftTerm, symm_lAdelic, symm_iAdelic, symm_kCoord, symm_iCoord]
   rw [hD, hDl]
   simp only [Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub, conjTranspose_sub,
     conjTranspose_conjTranspose, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
@@ -797,11 +806,11 @@ lemma borderedCentreCoeff_eq_quotMean (hD : D.kAdelic = A.iAdelic * B.kAdelic) {
   let φ₁ : Matrix Unit Unit (𝔸 E) × Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+
       Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
     .mk' (fun (z, M) ↦ fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂)
-      fun _ _ ↦ by rw [fromBlocks_add]; rfl
+      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
   let φ₂ : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) × Matrix p p (𝔸 E) →+
       Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
     .mk' (fun (M, N) ↦ fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N)
-      fun _ _ ↦ by rw [fromBlocks_add]; rfl
+      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
   let π : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+ Matrix Unit p (𝔸 E) :=
     .mk' (fun M ↦ M.toBlocks₁₂ - M.toBlocks₂₁ᴴ)
       fun _ _ ↦ by ext1; simp [toBlocks₁₂, toBlocks₂₁, add_sub_add_comm]
@@ -811,15 +820,11 @@ lemma borderedCentreCoeff_eq_quotMean (hD : D.kAdelic = A.iAdelic * B.kAdelic) {
   have hφ₁_rat : ∀ z ∈ ratMatrices E Unit Unit, ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p),
       φ₁ (z, M) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
     rintro _ ⟨z, rfl⟩ _ ⟨M, rfl⟩
-    refine ⟨fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂, ?_⟩
-    refine Matrix.ext fun i j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j <;> rfl
+    exact ⟨fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂, fromBlocks_map _ _ _ _ _⟩
   have hφ₂_rat : ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p), ∀ N ∈ ratMatrices E p p,
       φ₂ (M, N) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
     rintro _ ⟨M, rfl⟩ _ ⟨N, rfl⟩
-    refine ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, ?_⟩
-    refine Matrix.ext fun i j ↦ ?_
-    rcases i with i | i <;> rcases j with j | j <;> rfl
+    exact ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, fromBlocks_map _ _ _ _ _⟩
   have h_inner (z : Matrix Unit Unit (𝔸 E)) :
       (quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦ Φ (φ₁ (z, M))) =
         A.partialMean B D T f (A.radicalCenter z * g) := by
@@ -913,24 +918,15 @@ lemma ShearInvariant.borderedCentreCoeff_eq (hD : D.kAdelic = A.iAdelic * B.kAde
     A.borderedCentreCoeff B T f g = A.partialMean B D T f g := by
   simp [borderedCentreCoeff_eq_quotMean hD hf, h_shear.partialMean_radicalCentre_mul hD hf hU]
 
-/-- Let the frame of D be the image of the frame of B, let f be automorphic, T a p×p matrix over E
-and U a nonempty set of finite places. Let f⁺(g) be the mean over adelic rows b, modulo rational
-ones, of the coefficient of f along D at T at n₋(b) g. Suppose f⁺ is invariant at all points z g,
-for z in the adelic centre of the radical for A, under the shears for U: the ν with matrix
-1 + ē·uc − e·a, where e is the idempotent of U, u the isotropic vector of A and cu = 0. Then the
-coefficient of f along the composite of A and B at 0 ⊕ T is invariant at g under the elements
-`A.radicalElement c z` of the adelic radical for A. -/
-lemma borderedCentreCoeff_radicalElement_mul (hD : D.kAdelic = A.iAdelic * B.kAdelic)
-  {f : G E s → ℂ}
-    (hf : IsAutFunction W f) {T : Matrix p p E} {U : Set (FinPlace E)} (hU : U.Nonempty)
-    {g : G E s} (h_shear : ∀ z : Matrix Unit Unit (𝔸 E),
-      A.ShearInvariant B D T f (idemAdele U) (A.radicalCenter z * g))
-    (z : Matrix Unit Unit (𝔸 E)) :
-    ∀ c : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E),
-      A.borderedCentreCoeff B T f (A.radicalElement c z * g) = A.borderedCentreCoeff B T f g := by
-  let e : 𝔸 E := idemAdele U
-  -- By strong approximation it suffices to take `c = W₀.x⁻¹ Y + e • y` with `Y` rational.
-  refine (denseRange_rat_matrix_add hU W₀.x).eq fun ⟨Y, y⟩ ↦ ?_
+/-- Let `W` be a Hermitian space over `E` of signature `s`, let `A` split `W` as a line plus `W₀`,
+let `B` split `W₀` over `W₂` of isotropic rank `p`, let `f` be automorphic on `W`, and let `T` be
+a `p × p` matrix over `E`. For any rational column vector `Y` on `W₀` and any `g' : G E s`, the
+rational radical element `A.radicalElement (W₀.x⁻¹ Y) 0` leaves `A.borderedCentreCoeff B T f`
+invariant on the left at `g'`. -/
+private lemma borderedCentreCoeff_radicalElement_rat_mul {f : G E s → ℂ} (hf : IsAutFunction W f)
+    (T : Matrix p p E) (Y : Matrix ((p ⊕ p) ⊕ n₂) Unit E) (g' : G E s) :
+    A.borderedCentreCoeff B T f (A.radicalElement (W₀.x⁻¹.val * Y.map toAdele) 0 * g') =
+      A.borderedCentreCoeff B T f g' := by
   -- The rational point `A.radicalElement (W₀.x⁻¹ Y) 0` acts on the frame of `A.comp B` by a
   -- unipotent matrix `u` with `uᴴ (0 ⊕ T) u = 0 ⊕ T`.
   let Y₀ : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E) := W₀.x⁻¹.val * Y.map toAdele
@@ -951,14 +947,35 @@ lemma borderedCentreCoeff_radicalElement_mul (hD : D.kAdelic = A.iAdelic * B.kAd
       rw [hB, Matrix.map_mul, Matrix.map_mul, ← conjTranspose_map_toAdele, W₀.map_J,
         conjTranspose_mul]
       simp only [Matrix.mul_assoc]
+  rw [borderedCentreCoeff,
+    centreCoeff_rat_mul _ hf _ (A.radicalElement_mem_Gamma Y (by simp)) u h_frame]
+  simp only [u, fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_zero,
+    fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
+    add_zero, zero_add]
+
+/-- Let the frame of D be the image of the frame of B, let f be automorphic, T a p×p matrix over E
+and U a nonempty set of finite places. Let f⁺(g) be the mean over adelic rows b, modulo rational
+ones, of the coefficient of f along D at T at n₋(b) g. Suppose f⁺ is invariant at all points z g,
+for z in the adelic centre of the radical for A, under the shears for U: the ν with matrix
+1 + ē·uc − e·a, where e is the idempotent of U, u the isotropic vector of A and cu = 0. Then the
+coefficient of f along the composite of A and B at 0 ⊕ T is invariant at g under the elements
+`A.radicalElement c z` of the adelic radical for A. -/
+lemma borderedCentreCoeff_radicalElement_mul (hD : D.kAdelic = A.iAdelic * B.kAdelic)
+  {f : G E s → ℂ}
+    (hf : IsAutFunction W f) {T : Matrix p p E} {U : Set (FinPlace E)} (hU : U.Nonempty)
+    {g : G E s} (h_shear : ∀ z : Matrix Unit Unit (𝔸 E),
+      A.ShearInvariant B D T f (idemAdele U) (A.radicalCenter z * g))
+    (z : Matrix Unit Unit (𝔸 E)) :
+    ∀ c : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E),
+      A.borderedCentreCoeff B T f (A.radicalElement c z * g) = A.borderedCentreCoeff B T f g := by
+  let e : 𝔸 E := idemAdele U
+  -- By strong approximation it suffices to take `c = W₀.x⁻¹ Y + e • y` with `Y` rational.
+  refine (denseRange_rat_matrix_add hU W₀.x).eq fun ⟨Y, y⟩ ↦ ?_
+  let Y₀ : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E) := W₀.x⁻¹.val * Y.map toAdele
   have h_rat (g' : G E s) :
       A.borderedCentreCoeff B T f (A.radicalElement Y₀ 0 * g') =
-        A.borderedCentreCoeff B T f g' := by
-    rw [borderedCentreCoeff,
-      centreCoeff_rat_mul _ hf _ (A.radicalElement_mem_Gamma Y (by simp)) u h_frame]
-    simp only [u, fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_zero,
-      fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
-      add_zero, zero_add]
+        A.borderedCentreCoeff B T f g' :=
+    borderedCentreCoeff_radicalElement_rat_mul hf T Y g'
   -- The centre of the radical for `A` pairs trivially with `0 ⊕ T`.
   have h_centre (M : Matrix Unit Unit (𝔸 E)) (g' : G E s) :
       A.borderedCentreCoeff B T f (A.radicalCenter M * g') = A.borderedCentreCoeff B T f g' := by

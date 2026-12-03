@@ -36,8 +36,7 @@ namespace New.SiegelWeil
 
 open WeilData Fintype Space Prod G Gf stdLattice Valued
 
-variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype m]
-  [DecidableEq m] {s : n → ℤˣ} {t : m → ℤˣ} {S : Space E n s} {T : Space E m t}
+variable {E n m : Type} [Field E] [CMType E] [Fintype n] [Fintype m] [DecidableEq m]
 
 omit [CMType E] in
 /-- For a place `w` and `μ ≠ 0` in `E_w`, a finite adele `y` times the adele with component `μ⁻¹`
@@ -50,7 +49,7 @@ lemma mul_singleAdele_inv_mem_Ô [NumberField E] {w : FinPlace E} {μ : LocField
 /-- Let `A` be a finite set of places. There is a finite adele `z` with `z̄ = -z`, zero outside `A`
 and its conjugate, and with `v (z w) > 1` at every place `w` of `A` and its conjugate: `j / N`
 there for a suitable natural number `N`, with `j` the imaginary element of the Weil data. -/
-lemma exists_skew_adele {A : Set (FinPlace E)} (hA : A.Finite) :
+lemma exists_skew_adele [WeilData E] {A : Set (FinPlace E)} (hA : A.Finite) :
     ∃ z : 𝔸f E, star z = -z ∧ idem A.conjClosure * z = z ∧
       ∀ w ∈ A.conjClosure, 1 < v (z w) := by
   classical
@@ -76,11 +75,15 @@ lemma exists_skew_adele {A : Set (FinPlace E)} (hA : A.Finite) :
     rw [map_div₀, lt_div_iff₀ (pos_iff_ne_zero.2 hN'), one_mul]
     exact h_w.trans_lt (mul_lt_of_lt_one_left (pos_iff_ne_zero.2 hJ) (by decide))
 
-omit [WeilData E] [DecidableEq n] in
+section IsotropicShear
+
+variable {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)} (hx : xᴴ * x = 0)
+include hz hx
+
 /-- If `z̄ = -z` and `xᴴ x = 0`, the matrix `1 + z x xᴴ` is unitary: `x xᴴ` is hermitian with
 square `x (xᴴ x) xᴴ = 0`. -/
-lemma conjTranspose_mul_isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)}
-    (hx : xᴴ * x = 0) : (1 + z • (x * xᴴ))ᴴ * 1 * (1 + z • (x * xᴴ)) = 1 := by
+lemma conjTranspose_mul_isotropicShear :
+    (1 + z • (x * xᴴ))ᴴ * 1 * (1 + z • (x * xᴴ)) = 1 := by
   have h_sq : x * xᴴ * (x * xᴴ) = 0 := by
     rw [Matrix.mul_assoc, ← Matrix.mul_assoc xᴴ, hx, Matrix.zero_mul, Matrix.mul_zero]
   have h_adj : (1 + z • (x * xᴴ))ᴴ = 1 - z • (x * xᴴ) := by
@@ -95,16 +98,15 @@ lemma conjTranspose_mul_isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Mat
 
 /-- The shear `1 + z x xᴴ` as an element of the finite unitary group, for `z̄ = -z` and an
 isotropic frame `x` (`xᴴ x = 0`). -/
-def isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)} (hx : xᴴ * x = 0) :
-    Gf E m :=
+def isotropicShear : Gf E m :=
   U.of isUnit_one (1 + z • (x * xᴴ)) (conjTranspose_mul_isotropicShear hz hx)
 
-omit [WeilData E] [DecidableEq n] in
 /-- The matrix of `isotropicShear hz hx` is `1 + z x xᴴ`. -/
-lemma coe_isotropicShear {z : 𝔸f E} (hz : star z = -z) {x : Matrix m n (𝔸f E)} (hx : xᴴ * x = 0) :
+lemma coe_isotropicShear :
     ((isotropicShear hz hx : Gf E m) : Matrix m m (𝔸f E)) = 1 + z • (x * xᴴ) := rfl
 
-omit [WeilData E] [DecidableEq n] in
+end IsotropicShear
+
 /-- If `z` is zero outside `A` and its conjugate, the shear `1 + z x xᴴ` is supported there. -/
 lemma isotropicShear_mem_supportedOn {A : Set (FinPlace E)} {z : 𝔸f E} (hz : star z = -z)
     (hz_supp : idem A.conjClosure * z = z) {x : Matrix m n (𝔸f E)} (hx : xᴴ * x = 0) :
@@ -118,28 +120,31 @@ lemma isotropicShear_mem_supportedOn {A : Set (FinPlace E)} {z : 𝔸f E} (hz : 
   refine Units.ext (Matrix.ext fun i k ↦ ?_)
   simp [Gf.atPlace, coe_isotropicShear, hzw, Matrix.one_apply, apply_ite (fun y : 𝔸f E ↦ y w)]
 
-omit [CMType E] [WeilData E] in
-/-- For matrices over a commutative ring, the entry `(p, k)` of `M * E_{r i}(a) * N`, with
-`E_{r i}(a)` the matrix with the single entry `a` at `(r, i)`, is `M p r * a * N i k`. -/
-lemma mul_single_mul_apply {R : Type*} [CommRing R] (M : Matrix m m R) (r : m) (i : n) (a : R)
-    (N : Matrix n n R) (p : m) (k : n) : (M * single r i a * N) p k = M p r * a * N i k := by
+variable [DecidableEq n] {s : n → ℤˣ} {t : m → ℤˣ} {S : Space E n s} {T : Space E m t}
+
+omit [CMType E] in
+/-- For square matrices `M` and `N` over a non-unital non-associative semiring `R` and `a : R`,
+the entry `(p, k)` of `M * E_{r i}(a) * N`, with `E_{r i}(a)` the matrix with the single entry `a`
+at `(r, i)`, is `M p r * a * N i k`. -/
+lemma mul_single_mul_apply {R : Type*} [NonUnitalNonAssocSemiring R] (M : Matrix m m R) (r : m)
+    (i : n) (a : R) (N : Matrix n n R) (p : m) (k : n) :
+    (M * single r i a * N) p k = M p r * a * N i k := by
   rw [Matrix.mul_apply, Finset.sum_eq_single i]
   · rw [mul_single_apply_same]
   · intro c _ hc
     rw [mul_single_apply_of_ne (hbj := hc), zero_mul]
   · simp
 
-omit [DecidableEq n] [CMType E] [WeilData E] in
+omit [DecidableEq n] [CMType E] in
 /-- Let `u` embed `n` into `m`, and let `F` be the matrix with entry `1` at the places `(u k, k)`
 and `0` elsewhere. The pairing of `F` with a matrix `M`, read as vectors, is `∑ k, M (u k) k`. -/
-lemma star_frame_dotProduct {R : Type*} [CommRing R] [StarRing R] (u : n ↪ m)
+lemma star_frame_dotProduct {R : Type*} [NonAssocSemiring R] [StarRing R] (u : n ↪ m)
     (M : Matrix m n R) :
     star (matrixToVec (of fun r k ↦ if r = u k then (1 : R) else 0)) ⬝ᵥ matrixToVec M =
       ∑ k, M (u k) k := by
   rw [dotProduct, Fintype.sum_prod_type, Finset.sum_comm]
   simp [matrixToVec, apply_ite star]
 
-omit [WeilData E] in
 /-- The points of `G_f` whose inverse has integral entries at every place of `A` and its conjugate
 are integral at `A`: by unitarity `g` is the conjugate transpose of `g⁻¹`, and conjugation
 exchanges a place with its conjugate. -/
@@ -156,13 +161,14 @@ lemma mem_localLevel_of_inv {A : Set (FinPlace E)} {g : Gf E n}
   · rw [← map_inv]
     exact h w (Or.inl hw) i k
 
-omit [WeilData E] in
 /-- In `Hom(S, T)`, read as `m × n` matrices, the finite part of `onHom (g, h)` acts by
 `X ↦ h X g⁻¹`. -/
 lemma onHom_snd_mulVec_matrixToVec (p : G E s × G E t) (X : Matrix m n (𝔸f E)) :
     ((onHom p).2 : Matrix (m × n) (m × n) (𝔸f E)) *ᵥ matrixToVec X =
       matrixToVec ((p.2.2 : Matrix m m (𝔸f E)) * X * ((p.1.2⁻¹ : Gf E n) : Matrix n n (𝔸f E))) := by
   rw [onHom_snd, kronecker_mulVec_eq_matrixToVec, vecToMatrix_matrixToVec]
+
+variable [WeilData E]
 
 /-- Let `f` be a vacuum above `A` (fixed by `projOn A`) and `p` a point of the unitary group. Then
 `ω(p) f` is fixed by the finite Heisenberg operator of `idem (A ∪ Ā) • p y` for every integral

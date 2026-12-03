@@ -116,9 +116,16 @@ section SplittingExists
 
 open Matrix ComplexOrder New Exchange Fintype
 
+section IsotropicRank
+
+namespace New
+
+variable {n p : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {X : Matrix n p ℂ}
+  (h_iso : Xᴴ * signMatrix s * X = 0) (ε : ℤˣ)
+include h_iso
+
 /-- Each sign contributes half of the ordinary Gram matrix of an isotropic frame. -/
-private lemma New.twice_gram_signRows {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
-    {s : n → ℤˣ} {X : Matrix n p ℂ} (h_iso : Xᴴ * signMatrix s * X = 0) (ε : ℤˣ) :
+private lemma twice_gram_signRows :
     let Y := X.submatrix (fun i : {i // s i = ε} ↦ i.val) id
     (2 : ℂ) • Yᴴ * Y = Xᴴ * X := by
   calc
@@ -138,13 +145,16 @@ private lemma New.twice_gram_signRows {n p : Type*} [Fintype n] [DecidableEq n] 
 open scoped Classical in
 /-- If a complex matrix `X` is isotropic for the form diag(s), then its rank is at most the number
 of coordinates `i` with `s i = ε`, for either sign `ε`. -/
-lemma New.rank_le_card_preimage_of_isotropic {n p : Type*} [Fintype n] [DecidableEq n] [Fintype p]
-    {s : n → ℤˣ} {X : Matrix n p ℂ} (h_iso : Xᴴ * signMatrix s * X = 0) (ε : ℤˣ) :
+lemma rank_le_card_preimage_of_isotropic [Finite p] :
     X.rank ≤ card (s ⁻¹' {ε}) := by
   rw [← rank_conjTranspose_mul_self X, ← twice_gram_signRows h_iso ε]
   calc
     _ ≤ card {i // s i = ε} := (rank_mul_le_right _ _).trans (rank_le_card_height _)
     _ = card (s ⁻¹' {ε}) := Fintype.card_congr (Equiv.refl _)
+
+end New
+
+end IsotropicRank
 
 open scoped Classical in
 /-- If each sign occurs at least `card p` times in `s`, then the coordinates can be numbered by
@@ -384,8 +394,7 @@ lemma exists_mem_maxCompact_mul_eq_of_isotropic {X Y : Matrix n p (𝔸 E)}
   have inf_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0)
       (w : NumberField.InfinitePlace E) :
       (Z.map (evalInf w))ᴴ * signMatrix s * Z.map (evalInf w) = 0 := by
-    have hs : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
-    rw [← hs, ← conjTranspose_map (evalInf w) (fun _ ↦ rfl), ← Matrix.map_mul, ← Matrix.map_mul, hZ]
+    rw [Matrix.mul_assoc, conjTranspose_map_evalInf_mul_signMatrix_mul, ← Matrix.mul_assoc, hZ]
     simp
   have fin_iso {Z : Matrix n p (𝔸 E)} (hZ : Zᴴ * stdForm E s * Z = 0) :
       (Z.map fin)ᴴ * Z.map fin = 0 := by

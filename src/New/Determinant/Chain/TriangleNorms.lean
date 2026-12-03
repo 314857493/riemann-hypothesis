@@ -1,6 +1,6 @@
 module
 
-public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle
+public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.LinearAlgebra.TensorChains
 

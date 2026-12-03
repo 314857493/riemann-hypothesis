@@ -551,7 +551,7 @@ lemma New.Orbital.mem_closure_of_conj_eq {h : C(maxCompactU ε, ℂ)} {S : Set C
     h ∈ closure S := by
   refine Metric.mem_closure_iff.mpr fun r hr ↦ ?_
   -- Approximate `h` on the torus by a Laurent polynomial (Weierstrass), then average over W.
-  obtain ⟨p, hp⟩ := denseRange_torusEval.exists_dist_lt (h.comp (mk diagTorusK)) hr
+  obtain ⟨p, hp⟩ := denseRange_torusEval.exists_dist_lt (h.comp (ContinuousMap.mk diagTorusK)) hr
   obtain ⟨f, hfS, hf⟩ := hS p
   refine ⟨f, hfS, (dist_lt_iff hr).mpr fun k ↦ ?_⟩
   obtain ⟨y, x, rfl⟩ := exists_conj_diagTorusK k
@@ -744,10 +744,12 @@ noncomputable def New.Orbital.virtualChar (ε : n → ℤˣ) (s : (n → ℤ) �
 namespace New.Orbital.IsStraightening
 
 variable {l : New.HCParam ε} {s : (n → ℤ) → ℤ} {ν : (n → ℤ) → n → ℤ}
+  (hs : IsStraightening l s ν) (hl : l.Injective)
+include hs hl
 
 /-- For a straightening `s`, `ν`, injective `l` and dominant μ, the coefficient of `x ^ γ` in
 the alternant of μ + δ, where δ = `l.lowerCount Eq`, is `s γ` if `ν γ = μ` and `0` otherwise. -/
-lemma coeff_alternant (hs : IsStraightening l s ν) (hl : l.Injective) {μ : n → ℤ}
+lemma coeff_alternant {μ : n → ℤ}
     (hμ : IsKDominant ε (-l) μ) (γ : n → ℤ) :
     (alternant ε (μ + l.lowerCount Eq)).coeff γ = s γ * if ν γ = μ then 1 else 0 := by
   rw [hs.apply_eq γ _ isWeylAntisymm_alternant,
@@ -755,14 +757,14 @@ lemma coeff_alternant (hs : IsStraightening l s ν) (hl : l.Injective) {μ : n �
 
 /-- For a straightening `s`, `ν` and injective `l`, an exponent `μ + δ` with μ dominant is
 already straight: its weight is μ and its sign is `1`. Here δ = `l.lowerCount Eq`. -/
-lemma apply_add_lowerCount (hs : IsStraightening l s ν) (hl : l.Injective) {μ : n → ℤ}
+lemma apply_add_lowerCount {μ : n → ℤ}
     (hμ : IsKDominant ε (-l) μ) : ν (μ + l.lowerCount Eq) = μ ∧ s (μ + l.lowerCount Eq) = 1 := by
   simpa [hs.coeff_alternant hl hμ, ite_eq_iff] using
     alternant_coeff_of_isKDominant hl hμ hμ
 
 /-- For a straightening `s`, `ν` of exponents and injective `l`, the virtual characters
 `s γ • kTypeChar (ν γ)` satisfy Weyl's formula for suitable Laurent polynomials `Y γ`. -/
-lemma exists_isWeylFamily (hs : IsStraightening l s ν) (hl : l.Injective) :
+lemma exists_isWeylFamily :
     ∃ Y : (n → ℤ) → ℂ[n → ℤ], IsWeylFamily l (virtualChar ε s ν) Y := by
   choose Y hY alt_eq using fun γ ↦ exists_alternant_eq_rootProd_mul l hl (hs.isKDominant γ)
     (hs.apply_eq γ)
@@ -770,7 +772,7 @@ lemma exists_isWeylFamily (hs : IsStraightening l s ν) (hl : l.Injective) :
 
 /-- For a straightening `s`, `ν` of exponents and injective `l`, the inner product in L²(K) of
 the virtual characters of γ and μ is the coefficient of `x ^ γ` in the alternant of μ. -/
-lemma inner_virtualChar (hs : IsStraightening l s ν) (hl : l.Injective) (γ μ : n → ℤ) :
+lemma inner_virtualChar (γ μ : n → ℤ) :
     ⟪toLp (E := ℂ) 2 (haarK ε) ℂ (virtualChar ε s ν γ),
       toLp (E := ℂ) 2 (haarK ε) ℂ (virtualChar ε s ν μ)⟫_ℂ = (alternant ε μ).coeff γ := by
   -- Brauer's rule with d the virtual character of μ and f = 1; by orthogonality to the trivial
@@ -792,7 +794,7 @@ lemma inner_virtualChar (hs : IsStraightening l s ν) (hl : l.Injective) (γ μ 
 /-- For a straightening `s`, `ν` of exponents and injective `l`, the virtual characters of the
 exponents μ + δ with μ dominant, that is, the characters of the K-types, are orthonormal
 in L²(K). Here δ = `l.lowerCount Eq`. -/
-lemma orthonormal_virtualChar (hs : IsStraightening l s ν) (hl : l.Injective) :
+lemma orthonormal_virtualChar :
     Orthonormal ℂ (toLp (E := ℂ) 2 (haarK ε) ℂ ∘
       fun μ : {μ : n → ℤ // IsKDominant ε (-l) μ} ↦ virtualChar ε s ν (μ + l.lowerCount Eq)) := by
   refine orthonormal_iff_ite.2 fun i j ↦ ?_
@@ -801,7 +803,7 @@ lemma orthonormal_virtualChar (hs : IsStraightening l s ν) (hl : l.Injective) :
 
 /-- For a straightening `s`, `ν` of exponents and injective `l`, every virtual character is in
 the span of the characters of the K-types. -/
-lemma virtualChar_mem_span (hs : IsStraightening l s ν) (hl : l.Injective) (γ : n → ℤ) :
+lemma virtualChar_mem_span (γ : n → ℤ) :
     virtualChar ε s ν γ ∈ Submodule.span ℂ (Set.range fun μ : {μ : n → ℤ // IsKDominant ε (-l) μ} ↦
       virtualChar ε s ν (μ + l.lowerCount Eq)) := by
   rw [show virtualChar ε s ν γ = (s γ : ℂ) • virtualChar ε s ν (ν γ + l.lowerCount Eq) by
@@ -909,7 +911,8 @@ lemma New.Orbital.exists_classFun_orbital_integral [Nonempty n]
       ∀ γ : n → ℤ, m γ ≠ 0 → ν γ - l.lowestKType ∈ l.rootCone := by
   intro D
   let ψ : C(USign ε, C(maxCompactU ε, ℂ)) :=
-    (mk fun p : USign ε × maxCompactU ε ↦ l.dsCoeffSmooth.val (p.1⁻¹ * p.2 * p.1)).curry
+    (ContinuousMap.mk fun p : USign ε × maxCompactU ε ↦
+      l.dsCoeffSmooth.val (p.1⁻¹ * p.2 * p.1)).curry
   have hψ (g : USign ε) (k : maxCompactU ε) : ψ g k = l.dsCoeff (g⁻¹ * k * g :) := rfl
   -- `D` is symmetric under the Weyl group, so it extends to a continuous class function d on K.
   obtain ⟨d, hd⟩ := hXY.exists_apply_conj_eq (D := D) hg.injective fun w hw x ↦ by

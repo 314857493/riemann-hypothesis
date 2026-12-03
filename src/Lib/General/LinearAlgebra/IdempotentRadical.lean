@@ -20,7 +20,9 @@ open Matrix Polynomial Multiplicative
 
 namespace New
 
-variable {n k : Type*} [Fintype n] [DecidableEq n] [CommRing k] {ε : Matrix n n k}
+section UpperBlocks
+
+variable {n k : Type*} [Fintype n] [CommSemiring k] {ε : Matrix n n k}
 
 variable (ε) in
 /-- The upper right blocks with respect to `ε`: the matrices `Z` with `ε Z = Z` and `Z ε = 0`. For
@@ -33,11 +35,6 @@ def upperBlocks : Submodule k (Matrix n n k) :=
 lemma mem_upperBlocks_iff {Z : Matrix n n k} :
     Z ∈ upperBlocks ε ↔ ε * Z = Z ∧ Z * ε = 0 :=
   Iff.rfl
-
-lemma mul_mul_one_sub_mem_upperBlocks (hε : IsIdempotentElem ε) (Y : Matrix n n k) :
-    ε * Y * (1 - ε) ∈ upperBlocks ε :=
-  mem_upperBlocks_iff.mpr ⟨by rw [← mul_assoc, ← mul_assoc, hε.eq],
-    by rw [mul_assoc, hε.one_sub_mul_self, mul_zero]⟩
 
 /-- An upper right block `Y` (that is, `ε Y = Y` and `Y ε = 0`) satisfies `Y Z = 0` for every matrix
 `Z` with `ε Z = Z`. -/
@@ -62,10 +59,24 @@ lemma mul_mem_upperBlocks_right {g Z : Matrix n n k} (hg : ε * (g * ε) = g * �
   exact mem_upperBlocks_iff.mpr
     ⟨by rw [← mul_assoc, hεZ], by rw [mul_assoc, mul_eq_zero_of_mem_upperBlocks hZ hg]⟩
 
+end UpperBlocks
+
+variable {n k : Type*} [Fintype n] [DecidableEq n] [CommRing k] {ε : Matrix n n k}
+
+section RadicalHom
+
+variable (hε : IsIdempotentElem ε)
+include hε
+
+lemma mul_mul_one_sub_mem_upperBlocks (Y : Matrix n n k) :
+    ε * Y * (1 - ε) ∈ upperBlocks ε :=
+  mem_upperBlocks_iff.mpr ⟨by rw [← mul_assoc, ← mul_assoc, hε.eq],
+    by rw [mul_assoc, hε.one_sub_mul_self, mul_zero]⟩
+
 /-- The homomorphism `Y ↦ 1 + ε Y (1 - ε)` from the additive group of matrices to `GL n k`. Its
 image is the unipotent radical of the parabolic subgroup that keeps the image of the idempotent
 `ε`. -/
-noncomputable def radicalHom (hε : IsIdempotentElem ε) :
+noncomputable def radicalHom :
     Multiplicative (Matrix n n k) →* GL n k :=
   MonoidHom.toHomUnits
     { toFun Y := 1 + ε * Y.toAdd * (1 - ε)
@@ -77,21 +88,23 @@ noncomputable def radicalHom (hε : IsIdempotentElem ε) :
         rw [toAdd_mul]
         linear_combination (norm := noncomm_ring) -h_zero }
 
-lemma coe_radicalHom (hε : IsIdempotentElem ε) (Y : Multiplicative (Matrix n n k)) :
+lemma coe_radicalHom (Y : Multiplicative (Matrix n n k)) :
     (radicalHom hε Y : Matrix n n k) = 1 + ε * Y.toAdd * (1 - ε) := rfl
 
 /-- If `ε Z = Z` and `Z ε = 0`, that is, if `Z` is an upper right block, then the matrix
 `1 + ε Z (1 - ε)` of `radicalHom` is `1 + Z`. -/
-lemma coe_radicalHom_of_mem (hε : IsIdempotentElem ε) {Z : Matrix n n k}
+lemma coe_radicalHom_of_mem {Z : Matrix n n k}
     (hZ : Z ∈ upperBlocks ε) : (radicalHom hε (ofAdd Z) : Matrix n n k) = 1 + Z := by
   obtain ⟨hεZ, hZε⟩ := mem_upperBlocks_iff.mp hZ
   rw [coe_radicalHom, toAdd_ofAdd, hεZ, mul_sub, mul_one, hZε, sub_zero]
 
 /-- The elements `1 + ε Y (1 - ε)` of the radical fix the image of `ε` pointwise. -/
-lemma coe_radicalHom_mul_idempotent (hε : IsIdempotentElem ε) (Y : Multiplicative (Matrix n n k)) :
+lemma coe_radicalHom_mul_idempotent (Y : Multiplicative (Matrix n n k)) :
     (radicalHom hε Y : Matrix n n k) * ε = ε := by
   rw [coe_radicalHom, add_mul, one_mul, mul_assoc (ε * Y.toAdd), hε.one_sub_mul_self, mul_zero,
     add_zero]
+
+end RadicalHom
 
 /-- Over a topological ring, the map `Y ↦ 1 + ε Y (1 - ε)` into `GL n k` is continuous. -/
 lemma continuous_radicalHom [TopologicalSpace k] [IsTopologicalRing k] (hε : IsIdempotentElem ε) :

@@ -70,6 +70,8 @@ namespace New.RealPlace
 
 open Real Matrix Complex Fintype Metric Norms.L2Operator
 
+variable {𝔰 : Shape} {Z : 𝔰.FrameMatrix}
+
 /-- A complex matrix of size `l ≤ M` with entries of norm at most `M ^ 2` has operator norm at most
 `M ^ 4`. -/
 lemma l2_opNorm_le_pow_four {l : ℕ} {M : ℝ} (hl : l ≤ M) {A : Matrix (Fin l) (Fin l) ℂ}
@@ -87,13 +89,33 @@ private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A :
   rw [card_fin]
   exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
 
-lemma oneSubNormSqInvCorner_le_one {𝔰 : Shape} (Z : 𝔰.FrameMatrix) : oneSubNormSqInvCorner Z ≤ 1 :=
+/-- The adjugate of a complex matrix of size `l + 1 ≤ M` with entries of norm at most `M ^ 2` has
+operator norm at most `M ^ 2 * (M ^ 4) ^ l`: its entries are minors of size `l`, up to sign. -/
+private lemma l2_opNorm_adjugate_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : ((l + 1 : ℕ) : ℝ) ≤ M)
+    {A : Matrix (Fin (l + 1)) (Fin (l + 1)) ℂ} (hA : ∀ a b, ‖A a b‖ ≤ M ^ 2) :
+    ‖A.adjugate‖ ≤ M ^ 2 * (M ^ 4) ^ l := by
+  have hM_pos : 0 < M := lt_of_lt_of_le (by positivity) hl
+  have h_adj (a b : Fin (l + 1)) : ‖A.adjugate a b‖ ≤ (M ^ 4) ^ l := by
+    rw [adjugate_fin_succ_eq_det_submatrix, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
+      one_mul]
+    exact norm_det_le_of_entry_bound (A := A.submatrix b.succAbove a.succAbove)
+      ((Nat.cast_le.2 l.le_succ).trans hl) fun i j ↦ hA _ _
+  calc ‖A.adjugate‖ ≤ (card (Fin (l + 1)) : ℝ) * card (Fin (l + 1)) * (M ^ 4) ^ l :=
+        l2_opNorm_le_of_apply h_adj
+    _ = ((l + 1 : ℕ) : ℝ) * ((l + 1 : ℕ) : ℝ) * (M ^ 4) ^ l := by rw [card_fin]
+    _ ≤ M * M * (M ^ 4) ^ l :=
+        mul_le_mul_of_nonneg_right (mul_le_mul hl hl (Nat.cast_nonneg _) hM_pos.le)
+          (pow_nonneg (pow_nonneg hM_pos.le 4) _)
+    _ = M ^ 2 * (M ^ 4) ^ l := by rw [← sq]
+
+variable (Z) in
+lemma oneSubNormSqInvCorner_le_one : oneSubNormSqInvCorner Z ≤ 1 :=
   sub_le_self 1 (sq_nonneg _)
 
 /-- Sizes at a point of Ω. Let `Z` be a complex matrix of size `n = ϱ + 1 ≤ M` with entries of norm
 at most `M ^ 2` and with `M⁻¹ ≤ 𝗀(Z)`. Then `Z` lies in Ω, and every `T ≥ M ^ (8 n)` bounds `‖Z⁻¹‖`,
 `‖Z‖` and `1 / ν(Z)` (`IsBoundedInCell`). -/
-lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : 𝔰.FrameMatrix}
+lemma isBoundedInCell_of_inv_le_gramDiscReal {M T : ℝ}
     (h_disc : M⁻¹ ≤ gramDiscReal Z) (hM : 𝔰.n ≤ M) (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2)
     (hT : M ^ (8 * 𝔰.n) ≤ T) : IsBoundedInCell Z T := by
   -- In `M⁻¹ ≤ 𝗀(Z) = |det Z|² ν(Z)²` each factor is bounded above, so each is bounded below.
@@ -119,24 +141,11 @@ lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : �
         mul_le_of_le_one_right h_det_pos.le
           ((Real.sqrt_le_sqrt (oneSubNormSqInvCorner_le_one Z)).trans_eq Real.sqrt_one)
       exact (inv_anti₀ (mul_pos h_det_pos (Real.sqrt_pos.2 h_defect_pos)) h_le).trans h_inv
-    have h_adj (a b : Fin (𝔰.ϱ + 1)) : ‖Z.adjugate a b‖ ≤ (M ^ 4) ^ 𝔰.ϱ := by
-      rw [adjugate_fin_succ_eq_det_submatrix, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
-        one_mul]
-      exact norm_det_le_of_entry_bound (A := Z.submatrix b.succAbove a.succAbove)
-        ((Nat.cast_le.2 𝔰.ϱ.le_succ).trans hM) fun i j ↦ hZ _ _
-    have h_adj_norm : ‖Z.adjugate‖ ≤ M ^ 2 * (M ^ 4) ^ 𝔰.ϱ := by
-      calc ‖Z.adjugate‖ ≤ (card (Fin (𝔰.ϱ + 1)) : ℝ) * card (Fin (𝔰.ϱ + 1)) * (M ^ 4) ^ 𝔰.ϱ :=
-            l2_opNorm_le_of_apply h_adj
-        _ = (𝔰.n : ℝ) * 𝔰.n * (M ^ 4) ^ 𝔰.ϱ := by rw [card_fin]
-        _ ≤ M * M * (M ^ 4) ^ 𝔰.ϱ :=
-            mul_le_mul_of_nonneg_right
-              (mul_le_mul hM hM (Nat.cast_nonneg _) hM_pos.le)
-              (pow_nonneg (pow_nonneg hM_pos.le 4) _)
-        _ = M ^ 2 * (M ^ 4) ^ 𝔰.ϱ := by rw [← sq]
     calc ‖Z⁻¹‖ = ‖Z.det‖⁻¹ * ‖Z.adjugate‖ := by
           rw [Z.inv_def, Ring.inverse_eq_inv', norm_smul, norm_inv]
       _ ≤ M * (M ^ 2 * (M ^ 4) ^ 𝔰.ϱ) :=
-          mul_le_mul h_det_inv h_adj_norm (norm_nonneg _) hM_pos.le
+          mul_le_mul h_det_inv (l2_opNorm_adjugate_le_of_entry_bound hM hZ) (norm_nonneg _)
+            hM_pos.le
       _ = M ^ (3 + 4 * 𝔰.ϱ) := by rw [← pow_mul, ← mul_assoc, ← pow_succ', ← pow_add]
       _ ≤ T := h_pow _ (by dsimp only [Shape.n]; omega)
   · calc (√(oneSubNormSqInvCorner Z))⁻¹ ≤ ‖Z.det‖ * M := by
@@ -150,7 +159,7 @@ lemma isBoundedInCell_of_inv_le_gramDiscReal {𝔰 : Shape} {M T : ℝ} {Z : �
 `M⁻¹ ≤ 𝗀(Z)` and entries of `Z` of norm at most `M ^ 2`; let `P ≥ M ^ (9 n)`. Every `Z'` at operator
 distance less than `(P ^ 6)⁻¹` from `Z` has `𝗀(Z) / 2 ≤ 𝗀(Z')` and satisfies `IsBoundedInCell Z' P`:
 it lies in Ω, and `‖Z'⁻¹‖`, `‖Z'‖`, `1 / ν(Z')` are at most `P`. -/
-lemma gramDiscReal_div_two_le_and_isBoundedInCell {𝔰 : Shape} {M P : ℝ} {Z Z' : 𝔰.FrameMatrix}
+lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMatrix}
     (h_disc : M⁻¹ ≤ gramDiscReal Z) (hM : 8 * (𝔰.ϱ + 1) ≤ M)
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2) (hP : M ^ (9 * 𝔰.n) ≤ P)
     (hZ' : Z' ∈ ball Z (P ^ 6)⁻¹) :
@@ -197,6 +206,8 @@ section OpenCellBound
 open Finset Fintype Subgroup Matrix New.RealPlace MeasureTheory Norms.L2Operator ProbabilityTheory
   ENNReal Metric IdemSemiring Measure ComplexConjugate Fin
 
+variable {𝔰 : New.Shape} {Z : 𝔰.FrameMatrix} {B : ℝ} {f : ℕ} (X : New.BesselSystem 𝔰 B f)
+
 private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [DecidableEq n]
     (M : Matrix l m ℂ) (u : m → n) (x : l) (j : n) :
     (M * (New.inclMatrix ℂ u)ᴴ) x j = ∑ k : m, if j = u k then M x k else 0 := by
@@ -205,25 +216,22 @@ private lemma mul_conjTranspose_inclMatrix_apply {l m n : Type*} [Fintype m] [De
   simp only [conjTranspose_apply, New.inclMatrix, submatrix_apply, id_eq, Matrix.one_apply,
     apply_ite star, star_one, star_zero, mul_ite, mul_one, mul_zero]
 
-private lemma mul_frameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
+private lemma mul_frameCols_conjTranspose_eStar {l : Type*}
     (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
     (M * 𝔰.frameColsᴴ) x (New.eStar a) = 0 := by
-  rw [mul_conjTranspose_inclMatrix_apply]
-  refine sum_eq_zero fun k _ ↦ ?_
-  have h_ne : New.eStar a ≠ 𝔰.besselFrame k :=
-    Fin.lastCases (by simp [New.Shape.besselFrame]) (fun _ ↦ by simp [New.Shape.besselFrame]) k
-  simp only [h_ne, ↓reduceIte]
+  simp [mul_conjTranspose_inclMatrix_apply]
 
-private lemma mul_dualFrameCols_conjTranspose_eStar {𝔰 : New.Shape} {l : Type*}
+private lemma mul_dualFrameCols_conjTranspose_eStar {l : Type*}
     (M : Matrix l (Fin (𝔰.ϱ + 1)) ℂ) (x : l) (a : Fin 𝔰.ϱ) :
     (M * 𝔰.dualFrameColsᴴ) x (New.eStar a) = M x a.castSucc := by
   rw [mul_conjTranspose_inclMatrix_apply, sum_univ_castSucc]
   simp only [snoc_castSucc, snoc_last, Sum.inr.injEq, reduceCtorEq, ↓reduceIte, add_zero,
     Finset.sum_ite_eq, mem_univ]
 
+variable (Z) in
 /-- In the columns before the last, the ordinary rows of `sectionCoeff Zᴴ Z` have coefficient
 `-1/2` and its last row vanishes. -/
-private lemma sectionCoeff_apply_castSucc {𝔰 : New.Shape} (Z : 𝔰.FrameMatrix)
+private lemma sectionCoeff_apply_castSucc
     (i : Fin (𝔰.ϱ + 1)) (a : Fin 𝔰.ϱ) :
     sectionCoeff Zᴴ Z i a.castSucc =
       -(snoc (α := fun _ ↦ ℂ) 1 0 i * (2⁻¹ * Z⁻¹ i 𝔰.top * Zᴴ⁻¹ 𝔰.top a.castSucc)) := by
@@ -246,7 +254,7 @@ in `G₁`, the column of `z⁻¹` at the basis vector `e*_a` (dual to `f_a = e_a
 the moved frames at `w γ_Z z` and at `z`, with coefficients built from the entries of `Z'ᴴ⁻¹`, `Z⁻¹`
 and `Zᴴ⁻¹`. Here `BesselIndex` indexes the basis `e_a`, `x_j` (`j` in `κ`), `z₀`, `e*_a`, the frame
 is `(f_i) = (e₁, …, e_ϱ, z₀)`, and `frameVector y i = y⁻¹ f_i`. -/
-lemma New.inv_apply_eStar_eq_sum_frameVector {𝔰 : Shape} {Z : 𝔰.FrameMatrix}
+lemma New.inv_apply_eStar_eq_sum_frameVector
     (hZ_mem : Z ∈ 𝔰.openCell) {w : 𝔰.G₁} (hw : w ∈ besselU) (z : 𝔰.G₁) (a : Fin 𝔰.ϱ) :
     (WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)) =
       ∑ i : Fin (𝔰.ϱ + 1), (realFrameGram (w * gramSection Z))ᴴ⁻¹ i a.castSucc •
@@ -312,6 +320,73 @@ lemma New.inv_apply_eStar_eq_sum_frameVector {𝔰 : Shape} {Z : 𝔰.FrameMatri
     rw [submatrix_apply, id_eq, Shape.besselFrame, snoc_castSucc, sectionCoeff_apply_castSucc,
       snoc_castSucc, Pi.one_apply, one_mul, mul_neg, neg_neg, mul_comm]
 
+/-- Let `w ∈ besselU`, let `Z` lie in the open cell with `M⁻¹ ≤ gramDiscReal Z`, and let
+`𝔰.n ≤ M` and `M ^ (9 * 𝔰.n) ≤ R`. If the frame vectors at `z` and at `w * (gramSection Z * z)`
+have norm at most `M`, then `Z' = realFrameGram (w * gramSection Z)` satisfies `‖Z'⁻¹‖ ≤ R`. -/
+private lemma New.norm_inv_realFrameGram_mul_gramSection_le {M R : ℝ}
+    {w z : 𝔰.G₁} (hZ_mem : Z ∈ 𝔰.openCell) (hw : w ∈ besselU)
+    (h_disc : M⁻¹ ≤ gramDiscReal Z) (hnM : 𝔰.n ≤ M) (h_pow_le : M ^ (9 * 𝔰.n) ≤ R)
+    (hz : z ∈ frameBox M)
+    (hy : ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector (w * (gramSection Z * z)) a‖ ≤ M) :
+    ‖(realFrameGram (w * gramSection Z))⁻¹‖ ≤ R := by
+  -- `Z'` has entries at most `M ^ 2` and the same `gramDiscReal` as `Z`; this bounds its inverse.
+  have hM : 1 ≤ M := (Nat.one_le_cast.2 𝔰.ϱ.succ_pos).trans hnM
+  set y : 𝔰.G₁ := w * (gramSection Z * z) with hy_def
+  set Z' : 𝔰.FrameMatrix := realFrameGram (w * gramSection Z)
+  have h_disc_eq : gramDiscReal Z' = gramDiscReal Z := by
+    have h1 := Filling.frameDisc_frameGram_inv_mul_mul_of_mem_besselU
+      (γ := w * gramSection Z) hw (one_mem _) 1
+    rw [inv_mul_cancel_left, mul_one] at h1
+    change frameDisc 1 (realFrameGram (gramSection Z)) = frameDisc 1 Z' at h1
+    rw [realFrameGram_gramSection hZ_mem] at h1
+    exact congrArg Complex.re h1.symm
+  have h_entry (a b : Fin (𝔰.ϱ + 1)) : ‖Z' a b‖ ≤ M ^ 2 := by
+    have hz_eq : (w * gramSection Z)⁻¹ * y = z := by
+      rw [hy_def, ← mul_assoc w, inv_mul_cancel_left]
+    refine (norm_realFrameGram_le_mul (w * gramSection Z) y a b).trans ?_
+    rw [hz_eq, sq]
+    exact mul_le_mul (hy a) (hz b) (norm_nonneg _) (zero_le_one.trans hM)
+  exact (isBoundedInCell_of_inv_le_gramDiscReal (h_disc.trans_eq h_disc_eq.symm) hnM h_entry
+    ((pow_le_pow_right₀ hM (by dsimp only [Shape.n]; omega)).trans h_pow_le)).norm_inv_le
+
+/-- Let `Z` lie in the open cell, `w ∈ besselU` and `8 * (ϱ + 1) ≤ R`, and let `Z⁻¹` and
+`(realFrameGram (w * gramSection Z))⁻¹` have norm at most `R`. If the frame vectors at `z` and at
+`w * (gramSection Z * z)` have norm at most `R`, then each column of `z⁻¹` at a dual vector
+`eStar a` has norm at most `R ^ 4`. -/
+private lemma New.norm_inv_apply_eStar_le {R : ℝ}
+    {w z : 𝔰.G₁} (hZ_mem : Z ∈ 𝔰.openCell) (hw : w ∈ besselU)
+    (hϱR : 8 * (𝔰.ϱ + 1) ≤ R) (hZ_inv : ‖Z⁻¹‖ ≤ R)
+    (hZ'_norm : ‖(realFrameGram (w * gramSection Z))⁻¹‖ ≤ R)
+    (hy : ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector (w * (gramSection Z * z)) a‖ ≤ R)
+    (hz : ∀ a : Fin (𝔰.ϱ + 1), ‖frameVector z a‖ ≤ R) (a : Fin 𝔰.ϱ) :
+    ‖WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)‖ ≤ R ^ 4 := by
+  -- A column has norm at most `(ϱ + 1) R ^ 2 + ϱ R ^ 3 / 2 ≤ R ^ 4`.
+  have hR : 1 ≤ R := by linarith [Nat.cast_nonneg (α := ℝ) 𝔰.ϱ]
+  have hR0 : 0 ≤ R := zero_le_one.trans hR
+  have h_count : 𝔰.ϱ + 1 + 𝔰.ϱ * R / 2 ≤ R ^ 2 := by nlinarith only [hϱR, hR]
+  rw [inv_apply_eStar_eq_sum_frameVector hZ_mem hw]
+  refine (norm_add_le _ _).trans ?_
+  refine (add_le_add (norm_sum_le _ _) (norm_sum_le _ _)).trans ?_
+  calc _ ≤ ∑ i : Fin (𝔰.ϱ + 1), R * R + ∑ i : Fin 𝔰.ϱ, ‖(2⁻¹ : ℂ)‖ * R * R * R := by
+        refine add_le_add (sum_le_sum fun i _ ↦ ?_) (sum_le_sum fun i _ ↦ ?_)
+        · rw [norm_smul, ← conjTranspose_nonsing_inv, conjTranspose_apply, norm_star]
+          exact mul_le_mul ((norm_apply_le_l2_opNorm _ _ _).trans hZ'_norm)
+            (hy i) (norm_nonneg _) hR0
+        · rw [norm_smul, norm_mul, norm_mul, ← conjTranspose_nonsing_inv, conjTranspose_apply,
+            norm_star]
+          refine mul_le_mul ?_ (hz i.castSucc) (norm_nonneg _)
+            (mul_nonneg (mul_nonneg (norm_nonneg _) hR0) hR0)
+          exact mul_le_mul
+            (mul_le_mul_of_nonneg_left ((norm_apply_le_l2_opNorm _ _ _).trans hZ_inv)
+              (norm_nonneg _))
+            ((norm_apply_le_l2_opNorm _ _ _).trans hZ_inv) (norm_nonneg _)
+            (mul_nonneg (norm_nonneg _) hR0)
+    _ = R ^ 2 * (𝔰.ϱ + 1 + 𝔰.ϱ * R / 2) := by
+        rw [Fin.sum_const, Fin.sum_const, nsmul_eq_mul, nsmul_eq_mul, norm_inv,
+          Complex.norm_ofNat, Nat.cast_succ]
+        ring
+    _ ≤ R ^ 4 := (mul_le_mul_of_nonneg_left h_count (sq_nonneg R)).trans_eq (by rw [← pow_add])
+
 /-- A bound for `‖z‖` from the length of `γ_Z z`. Let `n = 𝔰.n = ϱ + 1`, `8 n ≤ M` and
 `M ^ (9 n) ≤ R`. Let `M⁻¹ ≤ gramDiscReal Z`, the number |det Z|² − |D_ϱ|² with D_ϱ the leading
 principal minor of order ϱ, so that `Z` lies in the open cell, and let `‖Z⁻¹‖ ≤ R`. Suppose that the
@@ -319,7 +394,7 @@ vectors `z⁻¹ f_a` of the moved frame have norm at most `M` (`frameBox`), wher
 `(f_a) = (e₁, …, e_ϱ, z₀)` consists of ϱ + 1 fixed basis vectors of the space on which `G₁` acts,
 and that `besselLength (γ_Z z)`, the infimum of `‖s γ_Z z‖ + 1` over `s` in the Bessel subgroup, is
 at most `M`. Then the operator norm of `z` is at most `R ^ 5`. -/
-lemma New.norm_le_of_besselLength_gramSection_mul_le {𝔰 : Shape} {M R : ℝ} {Z : 𝔰.FrameMatrix}
+lemma New.norm_le_of_besselLength_gramSection_mul_le {M R : ℝ}
     {z : 𝔰.G₁} (h_size_le : 8 * (𝔰.ϱ + 1) ≤ M) (h_pow_le : M ^ (9 * 𝔰.n) ≤ R)
     (h_disc : M⁻¹ ≤ gramDiscReal Z) (hZ_inv : ‖Z⁻¹‖ ≤ R) (hz : z ∈ frameBox M)
     (h_length : besselLength (gramSection Z * z) ≤ M) :
@@ -336,53 +411,17 @@ lemma New.norm_le_of_besselLength_gramSection_mul_le {𝔰 : Shape} {M R : ℝ} 
   have hR0 : 0 ≤ R := zero_le_one.trans hR
   have hϱR : 8 * (𝔰.ϱ + 1) ≤ R := h_size_le.trans hMR
   obtain ⟨w, hw, hw_le⟩ := exists_norm_le_of_besselLength_le h_length
-  set y : 𝔰.G₁ := w * (gramSection Z * z) with hy_def
-  set Z' : 𝔰.FrameMatrix := realFrameGram (w * gramSection Z) with hZ'_def
-  have hy_frame (a : Fin (𝔰.ϱ + 1)) : ‖frameVector y a‖ ≤ M := (norm_frameVector_le a).trans hw_le
-  have hz_frame (a : Fin (𝔰.ϱ + 1)) : ‖frameVector z a‖ ≤ M := hz a
+  set Z' : 𝔰.FrameMatrix := realFrameGram (w * gramSection Z)
+  have hy_frame (a : Fin (𝔰.ϱ + 1)) : ‖frameVector (w * (gramSection Z * z)) a‖ ≤ M :=
+    (norm_frameVector_le a).trans hw_le
   -- `Z'` has entries at most `M ^ 2` and the same `gramDiscReal` as `Z`; this bounds its inverse.
-  have hZ'_norm : ‖Z'⁻¹‖ ≤ R := by
-    have h_disc_eq : gramDiscReal Z' = gramDiscReal Z := by
-      have h1 := Filling.frameDisc_frameGram_inv_mul_mul_of_mem_besselU
-        (γ := w * gramSection Z) hw (one_mem _) 1
-      rw [inv_mul_cancel_left, mul_one] at h1
-      change frameDisc 1 (realFrameGram (gramSection Z)) = frameDisc 1 Z' at h1
-      rw [realFrameGram_gramSection hZ_mem] at h1
-      exact congrArg Complex.re h1.symm
-    have h_entry (a b : Fin (𝔰.ϱ + 1)) : ‖Z' a b‖ ≤ M ^ 2 := by
-      have hz_eq : (w * gramSection Z)⁻¹ * y = z := by
-        rw [hy_def, ← mul_assoc w, inv_mul_cancel_left]
-      refine (norm_realFrameGram_le_mul (w * gramSection Z) y a b).trans ?_
-      rw [hz_eq, sq]
-      exact mul_le_mul (hy_frame a) (hz_frame b) (norm_nonneg _) (zero_le_one.trans hM)
-    exact (isBoundedInCell_of_inv_le_gramDiscReal (h_disc.trans_eq h_disc_eq.symm) hnM h_entry
-      ((pow_le_pow_right₀ hM (by dsimp only [Shape.n]; omega)).trans h_pow_le)).norm_inv_le
-  -- A column has norm at most `(ϱ + 1) R ^ 2 + ϱ R ^ 3 / 2 ≤ R ^ 4`.
+  have hZ'_norm : ‖Z'⁻¹‖ ≤ R :=
+    norm_inv_realFrameGram_mul_gramSection_le hZ_mem hw h_disc hnM h_pow_le hz hy_frame
+  -- hence each column of `z⁻¹` at a dual vector has norm at most `R ^ 4`
   have h_col (a : Fin 𝔰.ϱ) :
-      ‖WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)‖ ≤ R ^ 4 := by
-    have h_count : 𝔰.ϱ + 1 + 𝔰.ϱ * R / 2 ≤ R ^ 2 := by nlinarith only [hϱR, hR]
-    rw [inv_apply_eStar_eq_sum_frameVector hZ_mem hw, ← hy_def, ← hZ'_def]
-    refine (norm_add_le _ _).trans ?_
-    refine (add_le_add (norm_sum_le _ _) (norm_sum_le _ _)).trans ?_
-    calc _ ≤ ∑ i : Fin (𝔰.ϱ + 1), R * R + ∑ i : Fin 𝔰.ϱ, ‖(2⁻¹ : ℂ)‖ * R * R * R := by
-          refine add_le_add (sum_le_sum fun i _ ↦ ?_) (sum_le_sum fun i _ ↦ ?_)
-          · rw [norm_smul, ← conjTranspose_nonsing_inv, conjTranspose_apply, norm_star]
-            exact mul_le_mul ((norm_apply_le_l2_opNorm _ _ _).trans hZ'_norm)
-              ((hy_frame i).trans hMR) (norm_nonneg _) hR0
-          · rw [norm_smul, norm_mul, norm_mul, ← conjTranspose_nonsing_inv, conjTranspose_apply,
-              norm_star]
-            refine mul_le_mul ?_ ((hz_frame i.castSucc).trans hMR) (norm_nonneg _)
-              (mul_nonneg (mul_nonneg (norm_nonneg _) hR0) hR0)
-            exact mul_le_mul
-              (mul_le_mul_of_nonneg_left ((norm_apply_le_l2_opNorm _ _ _).trans hZ_inv)
-                (norm_nonneg _))
-              ((norm_apply_le_l2_opNorm _ _ _).trans hZ_inv) (norm_nonneg _)
-              (mul_nonneg (norm_nonneg _) hR0)
-      _ = R ^ 2 * (𝔰.ϱ + 1 + 𝔰.ϱ * R / 2) := by
-          rw [Fin.sum_const, Fin.sum_const, nsmul_eq_mul, nsmul_eq_mul, norm_inv,
-            Complex.norm_ofNat, Nat.cast_succ]
-          ring
-      _ ≤ R ^ 4 := (mul_le_mul_of_nonneg_left h_count (sq_nonneg R)).trans_eq (by rw [← pow_add])
+      ‖WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)‖ ≤ R ^ 4 :=
+    norm_inv_apply_eStar_le hZ_mem hw hϱR hZ_inv hZ'_norm
+      (fun i ↦ (hy_frame i).trans hMR) (fun i ↦ (hz i).trans hMR) a
   have hz_box : z ∈ frameBox (R ^ 4) :=
     fun a ↦ (hz a).trans (hMR.trans (le_self_pow₀ hR four_ne_zero))
   calc _ ≤ ‖(z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ + 1 := (lt_add_one _).le
@@ -397,7 +436,7 @@ representation `rep` of the unitary group `U(κ)` of the positive definite middl
 integrable and let `s, t` lie in the Bessel subgroup `besselS`, which these two groups generate. The
 squared Hilbert–Schmidt norm of the integral of `ψ y * W (s * g * y) ⊗ conj (W (t * y))` does not
 depend on `s` and `t`. It equals the sum of the squared norms of the columns at `s = t = 1`. -/
-lemma New.sum_enorm_sq_integral_mul_star {𝔰 : Shape} {I : Type*} [Fintype I] [DecidableEq I]
+lemma New.sum_enorm_sq_integral_mul_star {I : Type*} [Fintype I] [DecidableEq I]
     {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {W : 𝔰.G₁ → EuclideanSpace ℂ I}
     (hW : IsBesselFunction rep W) {ψ : 𝔰.G₁ → ℂ} (hψ : Integrable ψ) {s t : 𝔰.G₁}
     (hs : s ∈ besselS) (ht : t ∈ besselS) (g : 𝔰.G₁) :
@@ -419,20 +458,12 @@ lemma New.sum_enorm_sq_integral_mul_star {𝔰 : Shape} {I : Type*} [Fintype I] 
     have h_conj : ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)‖ₑ ^ 2 =
         ∑ j, ‖∫ y, conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)‖ₑ ^ 2 := by
       simp only [integral_conj, RCLike.eNorm_conj, h_invariant h_int ht 1]
-    have h_lhs (j : I) :
-        (fun y : 𝔰.G₁ ↦ ψ y * (W (s * g * y) i * star (W (t * y) j))) =
-        (fun y : 𝔰.G₁ ↦ conj (star (ψ y * W (s * g * y) i) * W (t * 1 * y) j)) := by
-      funext y
-      rw [mul_one, map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        mul_assoc (ψ y)]
-    have h_rhs (j : I) :
-        (fun y : 𝔰.G₁ ↦ conj (star (ψ y * W (s * g * y) i) * W (1 * y) j)) =
-        (fun y : 𝔰.G₁ ↦ ψ y * star (W y j) * W (s * g * y) i) := by
-      funext y
-      rw [one_mul, map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        mul_assoc (ψ y), mul_comm (W (s * g * y) i), ← mul_assoc (ψ y)]
-    simp_rw [h_lhs, ← h_rhs]
-    exact h_conj
+    have row_mul (a b c : ℂ) : conj (star (a * b) * c) = a * (b * star c) := by
+      rw [map_mul, Complex.star_def, RingHomCompTriple.comp_apply, RingHom.id_apply, mul_assoc]
+    have row_swap (y : 𝔰.G₁) (j : I) :
+        ψ y * star (W y j) * W (s * g * y) i = ψ y * (W (s * g * y) i * star (W y j)) := by
+      rw [mul_right_comm, mul_assoc]
+    simpa only [mul_one, one_mul, row_mul, row_swap] using h_conj
   -- each column: remove `s`
   have h_int (j : I) : Integrable fun y ↦ ψ y * star (W y j) :=
     hψ.mul_of_top_left (hW.memLp_top.eval_piLp j).star
@@ -442,7 +473,7 @@ lemma New.sum_enorm_sq_integral_mul_star {𝔰 : Shape} {I : Type*} [Fintype I] 
 /-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
 minor of order ϱ. If the entries of `Z` have norm at most `ρ ^ 2` and `n ≤ ρ`, where `n = ϱ + 1` is
 the size of `Z`, then `𝗀(Z) ≤ ρ ^ (8 n)`. -/
-lemma New.gramDiscReal_le_pow {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix} (hZ : 0 < gramDiscReal Z)
+lemma New.gramDiscReal_le_pow {ρ : ℝ} (hZ : 0 < gramDiscReal Z)
     (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     gramDiscReal Z ≤ ρ ^ (8 * 𝔰.n) := by
   calc gramDiscReal Z = ‖Z.det‖ ^ 2 * oneSubNormSqInvCorner Z :=
@@ -456,17 +487,18 @@ lemma New.gramDiscReal_le_pow {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix} (
 
 /-- If `0 < 𝗀(Z)` and `1 ≤ ρ`, then `(ρ ^ N / 𝗀(Z))⁻¹ ≤ 𝗀(Z)`; here 𝗀(Z) is `gramDiscReal Z`, the
 number |det Z|² − |D_ϱ|² with D_ϱ the leading principal minor of order ϱ. -/
-lemma New.inv_pow_div_gramDiscReal_le {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix}
+lemma New.inv_pow_div_gramDiscReal_le {ρ : ℝ}
     (hZ : 0 < gramDiscReal Z) (hρ_one : 1 ≤ ρ) (N : ℕ) :
     (ρ ^ N / gramDiscReal Z)⁻¹ ≤ gramDiscReal Z :=
   (inv_div _ _).trans_le (div_le_self hZ.le (one_le_pow₀ hρ_one))
 
 /-- Let `0 < 𝗀(Z)`, where 𝗀(Z) = |det Z|² − |D_ϱ|² is `gramDiscReal`, D_ϱ the leading principal
-minor of order ϱ. Let `n ≤ ρ` and `1 ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
+minor of order ϱ. Let `n ≤ ρ` with `n = ϱ + 1`, and let the entries of `Z` have norm at
 most `ρ ^ 2`. Then `ρ ≤ ρ ^ (9 n) / 𝗀(Z)`. -/
-lemma New.le_pow_div_gramDiscReal {𝔰 : Shape} {ρ : ℝ} {Z : 𝔰.FrameMatrix} (hZ : 0 < gramDiscReal Z)
-    (hρ_n : 𝔰.n ≤ ρ) (hρ_one : 1 ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
+lemma New.le_pow_div_gramDiscReal {ρ : ℝ} (hZ : 0 < gramDiscReal Z)
+    (hρ_n : 𝔰.n ≤ ρ) (hZρ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ ρ ^ 2) :
     ρ ≤ ρ ^ (9 * 𝔰.n) / gramDiscReal Z := by
+  have hρ_one : 1 ≤ ρ := le_trans (by exact_mod_cast Nat.succ_pos 𝔰.ϱ) hρ_n
   rw [le_div_iff₀ hZ]
   calc ρ * gramDiscReal Z ≤ ρ * ρ ^ (8 * 𝔰.n) :=
         mul_le_mul_of_nonneg_left (gramDiscReal_le_pow hZ hρ_n hZρ) (zero_le_one.trans hρ_one)
@@ -480,8 +512,8 @@ unitary group of the form with middle block `middleGram 1 = diag(1, …, 1, -1)`
 every `y` the set of `u` in the frame-fixing unipotent subgroup `besselU0` with `u y ∈ A` has Haar
 measure (`besselHaar₀`) at most `K`. Then `∫_A ‖W‖ ^ 2 ≤ K (2 R²) ^ (2 n²) |I|`, where
 `n = 𝔰.n = ϱ + 1`. -/
-lemma New.BesselSystem.lintegral_indicator_mul_enorm_sq_le {𝔰 : Shape} {B : ℝ} {f : ℕ}
-    (X : BesselSystem 𝔰 B f) {A : Set 𝔰.G₁} {R : ℝ} {K : ℝ≥0∞} (hA : MeasurableSet A) (hR : 1 ≤ R)
+lemma New.BesselSystem.lintegral_indicator_mul_enorm_sq_le
+    {A : Set 𝔰.G₁} {R : ℝ} {K : ℝ≥0∞} (hA : MeasurableSet A) (hR : 1 ≤ R)
     (hA_norm : ∀ y ∈ A, ‖(y : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ R)
     (h_fibre : ∀ y : 𝔰.G₁, ∫⁻ u : besselU0 (T := 𝔰.middleGram (1 : ℂ)),
       A.indicator 1 (u * y) ∂𝔰.besselHaar₀ ≤ K) :
@@ -508,7 +540,7 @@ measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
 off `A`. Then the kernel `W (s * g x * y) ⊗ conj (W (t x * y))`, integrated against volume on `A`,
 has operator norm at most one (`IsL2Contraction`) from `L²` of `(μ S)⁻¹ K` times the measure of
 density `‖W‖²` on `A` to `L²` of `μ` conditioned on `S`. -/
-lemma New.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I] [DecidableEq I]
+lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
     {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {W : C(𝔰.G₁, EuclideanSpace ℂ I)}
     (hW : IsBesselFunction rep W) {A : Set 𝔰.G₁} (hA : IsCompact A)
     {T : Type*} [MeasurableSpace T] {μ : Measure T} {S : Set T} {s : 𝔰.G₁} {g t : T → 𝔰.G₁}
@@ -531,11 +563,8 @@ lemma New.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I] [Dec
   have h_columns (x : T) :
       ∑ i : I × I, ‖∫ y in A, φ y * (W (s * g x * y) i.1 * star (W (t x * y) i.2))‖ₑ ^ 2 =
         ∑ j, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 := by
-    rw [← sum_enorm_sq_integral_mul_star hW hψ hs (ht x)]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← integral_indicator hA_meas]
-    congr 2
-    exact integral_congr_ae (.of_forall fun y ↦ Set.indicator_mul_left A φ _)
+    simp only [← integral_indicator hA_meas, Set.indicator_mul_left]
+    exact sum_enorm_sq_integral_mul_star hW hψ hs (ht x) (g x)
   have h_column (j : I) :
       ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β j y‖ₑ ^ 2 :=
     h_bound (β j) (hβ_meas j) (hβ j) fun y hy ↦
@@ -548,17 +577,13 @@ lemma New.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I] [Dec
     rw [← lintegral_finsetSum' _ fun j _ ↦ (hβ j).aestronglyMeasurable.eNorm.pow_const 2,
       lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
     refine lintegral_congr fun y ↦ ?_
-    rw [Pi.mul_apply]
+    -- Pull out the scalar weight before summing the squared coordinates of W.
+    simp only [β, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
+      ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
     by_cases hy : y ∈ A
-    · rw [Set.indicator_of_mem hy, Pi.one_apply, one_mul, mul_comm (‖W y‖ₑ ^ 2),
-        euclidean_enorm_sq_eq_sum, mul_sum]
-      refine sum_congr rfl fun j _ ↦ ?_
-      dsimp only [β]
-      rw [Set.indicator_of_mem hy, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj]
-    · rw [Set.indicator_of_notMem hy, zero_mul, zero_mul]
-      refine sum_eq_zero fun j _ ↦ ?_
-      dsimp only [β]
-      rw [Set.indicator_of_notMem hy, zero_mul, eNorm_zero, zero_pow two_ne_zero]
+    · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
+      exact mul_comm _ _
+    · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|
@@ -575,9 +600,10 @@ lemma New.isL2Contraction_of_columns {𝔰 : Shape} {I : Type*} [Fintype I] [Dec
           volume.withDensity fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2) := by
         rw [← mul_sum, h_weight, lintegral_smul_measure, smul_eq_mul, ← mul_assoc]
 
+variable (𝔰) in
 /-- The pairs `(h, v)` with `h` in the unitary group `U(κ)` of the positive definite middle part and
 `v` in the frame-fixing unipotent subgroup `besselU0` of `G₁`. -/
-abbrev New.Shape.FixerFactors (𝔰 : Shape) : Type :=
+abbrev New.Shape.FixerFactors : Type :=
   U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0
 
 /-- Schur's bound at the section `γ_Z = gramSection Z`, in operator form, for the uncut function
@@ -598,8 +624,8 @@ For `x` drawn from `m`, which is `μ` conditioned on `v ∈ Ω`, put `k_(i,j)(x,
 y) · conj (W_j (t x * y))`. Then `IsL2Contraction` says that, for bounded measurable `φ`, the mean
 over `m` of `∑_(i,j) |∫_A φ(y) k_(i,j)(x, y) dy|²` is at most `∫ |φ|²` with respect to
 `(μ (U(κ) × Ω))⁻¹ K` times the measure of density `‖W‖²` on `A`. -/
-lemma New.BesselSystem.isL2Contraction_gramSection {𝔰 : Shape} {B P c : ℝ} {f : ℕ}
-    (X : BesselSystem 𝔰 B f) {Z : 𝔰.FrameMatrix} (hP : 8 * 𝔰.r ≤ P) (hBP : B ^ 5 ≤ P) (hc : 0 < c)
+lemma New.BesselSystem.isL2Contraction_gramSection {P c : ℝ}
+    (hP : 8 * 𝔰.r ≤ P) (hBP : B ^ 5 ≤ P) (hc : 0 < c)
     (h_ball : ∀ {Y : 𝔰.FrameMatrix},
       Y ∈ ball Z (P ^ 6)⁻¹ → c ≤ gramDiscReal Y ∧ IsBoundedInCell Y P)
     {A : Set 𝔰.G₁} (hA : IsCompact A)
@@ -670,7 +696,7 @@ frame Gram matrix `Z`. Let `s` lie in the Bessel subgroup `besselS`, `v` in the 
 unipotent group `besselU0` and `h` in `U(κ)`, embedded in `G₁` by `embedH`. Suppose that the moved
 frame vectors `z⁻¹ f_a` have norm at most `M` (`frameBox`). If also
 `besselLength (s γ_Z (v h)⁻¹ z) ≤ M`, then the operator norm of `v⁻¹ z` is at most `R ^ 5`. -/
-lemma New.norm_inv_mul_le_of_besselLength_le {𝔰 : Shape} {M R : ℝ} {Z : 𝔰.FrameMatrix}
+lemma New.norm_inv_mul_le_of_besselLength_le {M R : ℝ}
     {s v z : 𝔰.G₁} {h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)} (h_size_le : 8 * (𝔰.ϱ + 1) ≤ M)
     (h_pow_le : M ^ (9 * 𝔰.n) ≤ R) (h_disc : M⁻¹ ≤ gramDiscReal Z) (hZ_inv : ‖Z⁻¹‖ ≤ R)
     (hs : s ∈ besselS) (hv : v ∈ besselU0) (hz : z ∈ frameBox M)
@@ -692,7 +718,7 @@ it is invertible and its inverse has last diagonal entry of absolute value less 
 `besselS` and a measurable map `t`. The map `t` goes from `FixerFactors` (pairs `(h, v)` in
 `U(κ) × besselU0`) into the fixer `besselFixer`, the elements fixing each frame vector. They satisfy
 `γ t(h, v) = s γ_Z (v h)⁻¹` for all `h` and `v`. -/
-lemma New.exists_mul_eq_mul_gramSection_mul {𝔰 : Shape} {γ : 𝔰.G₁}
+lemma New.exists_mul_eq_mul_gramSection_mul {γ : 𝔰.G₁}
     (hγ : realFrameGram γ ∈ 𝔰.openCell) :
     ∃ s ∈ besselS, ∃ t : 𝔰.FixerFactors → 𝔰.G₁,
       Measurable t ∧
@@ -726,7 +752,7 @@ frame, and the kernels `W (γ t z) ⊗ conj (W (t z))` on the set `A` are bounde
 measure `ν`. Its mass is at most `pairingBoundSq`, the number
 `(ρ ^ (9 n) / 𝗀) ^ (10⁵ n⁴) |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))` with
 `𝗀 = gramDiscReal (realFrameGram γ)`, `n = ϱ + 1`, `k = |κ|` and `I = X.Index`. -/
-structure New.BesselSystem.IsOpenCellBound {𝔰 : Shape} {B : ℝ} {f : ℕ} (X : BesselSystem 𝔰 B f)
+structure New.BesselSystem.IsOpenCellBound
     (γ : 𝔰.G₁) (ρ : ℝ) {T : Type*} [MeasurableSpace T] (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁)
     (m : Measure T) (t : T → 𝔰.G₁) : Prop where
   /-- The domain `A` is compact. -/
@@ -755,7 +781,7 @@ structure New.BesselSystem.IsOpenCellBound {𝔰 : Shape} {B : ℝ} {f : ℕ} (X
 `W = X.besselFn .full` is the uncut function of a Bessel system `X`, `x` is drawn from `m` and `z`
 ranges over `A`. The bounding measure `ν` has mass at most `C`, and `A` captures the points of
 Bessel length at most `M`. -/
-structure New.BesselSystem.IsKernelBound {𝔰 : Shape} {B : ℝ} {f : ℕ} (X : BesselSystem 𝔰 B f)
+structure New.BesselSystem.IsKernelBound
     {T : Type*} [MeasurableSpace T] (g t : T → 𝔰.G₁) (M C : ℝ) (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁)
     (m : Measure T) : Prop where
   /-- The domain `A` is compact. -/
@@ -777,7 +803,7 @@ structure New.BesselSystem.IsKernelBound {𝔰 : Shape} {B : ℝ} {f : ℕ} (X :
   ae_mem_of_besselLength_le :
     ∀ᵐ x : T ∂m, ∀ z ∈ frameBox M, besselLength (g x * z) ≤ M → z ∈ A
 
-private lemma cast_frameRank_le_rank {𝔰 : New.Shape} : (𝔰.n : ℝ) ≤ 𝔰.r :=
+private lemma cast_frameRank_le_rank : (𝔰.n : ℝ) ≤ 𝔰.r :=
   Nat.cast_le.2 (by simpa only [Fintype.card_fin] using
     Fintype.card_le_of_injective 𝔰.besselFrame New.besselFrame_injective)
 
@@ -793,8 +819,8 @@ volume on `A`, has norm at most one from `L²(ν)` to `L²(m)` (`IsL2Contraction
 at most `M ^ (10⁵ n⁴) |I|² / (X.deg · openCellConst · (gramDiscReal Z / 2) ^ (k - 1))`, where
 `k = |κ|` and `openCellConst` is vol U(k) · (2π^k/(k−1)!) / vol U(r), `r` the rank of `G₁`. Almost
 surely `A` contains every `z` with all `‖z⁻¹ f_a‖ ≤ M` and `besselLength (g x * z) ≤ M`. -/
-lemma New.BesselSystem.exists_isKernelBound_gramSection {𝔰 : Shape} {B M : ℝ} {f : ℕ}
-    (X : BesselSystem 𝔰 B f) {Z : 𝔰.FrameMatrix} (hBM : B ≤ M) (h_disc : M⁻¹ ≤ gramDiscReal Z)
+lemma New.BesselSystem.exists_isKernelBound_gramSection {M : ℝ}
+    (hBM : B ≤ M) (h_disc : M⁻¹ ≤ gramDiscReal Z)
     (hZ : ∀ a c : Fin (𝔰.ϱ + 1), ‖Z a c‖ ≤ M ^ 2) {s : 𝔰.G₁} (hs : s ∈ besselS)
     {g t : 𝔰.FixerFactors → 𝔰.G₁} (ht : ∀ x : 𝔰.FixerFactors, t x ∈ besselS)
     (hg_eq : ∀ x : 𝔰.FixerFactors, g x = s * (gramSection Z * (x.2 * embedH x.1)⁻¹)) :
@@ -907,8 +933,8 @@ most `∫ ‖φ‖ ^ 2 dν` for all bounded measurable `φ`. Almost surely `A` c
 `z ∈ frameBox ρ` with `besselLength (γ t z) ≤ ρ`. With `𝗀 = gramDiscReal Z`, `n = ϱ + 1`, `k = |κ|`
 and `I = X.Index`, the number `pairingBoundSq` is `(ρ ^ (9 n) / 𝗀) ^ (10⁵ n⁴)
 |I|² / (X.deg · openCellConst · (𝗀 / 2) ^ (k - 1))`. -/
-lemma New.BesselSystem.exists_isOpenCellBound {𝔰 : Shape} {B : ℝ} {f : ℕ} {ρ : ℝ} {γ y : 𝔰.G₁}
-    (X : BesselSystem 𝔰 B f) (hγ : 0 < gramDiscReal (realFrameGram γ))
+lemma New.BesselSystem.exists_isOpenCellBound {ρ : ℝ} {γ y : 𝔰.G₁}
+    (hγ : 0 < gramDiscReal (realFrameGram γ))
     (hy : y ∈ frameBox ρ) (hγy : γ⁻¹ * y ∈ frameBox ρ) (hρ : B ≤ ρ) :
     ∃ (A : Set 𝔰.G₁) (ν : Measure 𝔰.G₁) (m : Measure 𝔰.FixerFactors) (t : 𝔰.FixerFactors → 𝔰.G₁),
       X.IsOpenCellBound γ ρ A ν m t := by
@@ -922,7 +948,7 @@ lemma New.BesselSystem.exists_isOpenCellBound {𝔰 : Shape} {B : ℝ} {f : ℕ}
       ((mul_le_mul (hy a) (hγy c) (norm_nonneg _) (zero_le_one.trans hρ_one)).trans_eq (sq ρ).symm)
   set Z : 𝔰.FrameMatrix := realFrameGram γ
   let M : ℝ := ρ ^ (9 * 𝔰.n) / gramDiscReal Z
-  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hρ_one hZρ
+  have hρM : ρ ≤ M := le_pow_div_gramDiscReal hγ hρ_n hZρ
   have hZM (a c : Fin (𝔰.ϱ + 1)) : ‖Z a c‖ ≤ M ^ 2 :=
     (hZρ a c).trans (pow_le_pow_left₀ (zero_le_one.trans hρ_one) hρM 2)
   obtain ⟨s, hs, t, h_meas, h_fixer, h_shift⟩ : ∃ s ∈ besselS, ∃ t : 𝔰.FixerFactors → 𝔰.G₁,

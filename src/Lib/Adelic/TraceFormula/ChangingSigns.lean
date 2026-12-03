@@ -74,6 +74,12 @@ def HasSignType (ε : InfinitePlace E → n → ℤˣ) (ν : ℚ) (y : GL n E) (
       (β.map (Φ w) * (interpolate univ (numberedRoots (Φ w) y.val.charpoly)
         fun i : n ↦ (ε w i : ℂ)).aeval (y.val.map (Φ w))).PosDef
 
+section EllipticSimilitude
+
+variable {ν : ℚ} {β : Matrix n n E} (h : IsEllipticSimilitude ν y β)
+
+include h
+
 /-- Let `y` be an elliptic similitude of `β` with multiplier `ν`: its characteristic polynomial is
 irreducible, `ν ≠ 0`, `yᴴβy = νβ`, and under each embedding of the CM type every root `r` satisfies
 `r r̄ = ν`. Let `w` be an infinite place and `σ` a permutation of the index set. Write `g` and `B`
@@ -82,8 +88,7 @@ numbered `σ(i)` by `New.Variety.numberedRoots`. There are an invertible `k` and
 three properties. (a) `kᴴBk = diag(d)`. (b) For every polynomial `q`, `B·q(g)` is positive definite
 iff all `d_i q(x_i) > 0`. (c) For signs `t` with all `d_i t_i > 0`, some invertible `k` has
 `kᴴBk = diag(t)` and `k⁻¹gk = diag(x)`. -/
-lemma exists_eigenbasis_diag_form {ν : ℚ} {β : Matrix n n E} (h : IsEllipticSimilitude ν y β)
-    (w : InfinitePlace E) (σ : Perm n) :
+lemma exists_eigenbasis_diag_form (w : InfinitePlace E) (σ : Perm n) :
     let x (i : n) := numberedRoots (Φ w) y.val.charpoly (σ i)
     let g := y.val.map (Φ w)
     let B := β.map (Φ w)
@@ -145,8 +150,7 @@ lemma exists_eigenbasis_diag_form {ν : ℚ} {β : Matrix n n E} (h : IsElliptic
 
 /-- Let y be an elliptic similitude of β with multiplier ν and let c be a polynomial with
 y c(y) = ν. Then c(y) is the adjoint of y for β, that is, β c(y) = yᴴ β. -/
-lemma mul_aeval_eq_conjTranspose_mul {ν : ℚ} {β : Matrix n n E}
-    (h : IsEllipticSimilitude ν y β) {c : E[X]}
+lemma mul_aeval_eq_conjTranspose_mul {c : E[X]}
     (h_mul : y.val * aeval y.val c = (ν : E) • (1 : Matrix n n E)) :
     β * aeval y.val c = y.valᴴ * β := by
   refine smul_right_injective (Matrix n n E) (Rat.cast_ne_zero.2 h.ne_zero : (ν : E) ≠ 0) ?_
@@ -159,8 +163,7 @@ numbered roots of its characteristic polynomial at w. If η_i δ(r_i) > 0 for a 
 signs η_i, then β has signs ε at w iff β δ(y) has signs εη there. That is, at w the matrix β p(y)
 is positive definite iff β δ(y) q(y) is, where p interpolates ε and q interpolates εη at the
 roots. -/
-lemma posDef_mul_interpolate_iff {ν : ℚ} {β : Matrix n n E} (h : IsEllipticSimilitude ν y β)
-    (w : InfinitePlace E) {δ : E[X]} {η : n → ℤˣ}
+lemma posDef_mul_interpolate_iff (w : InfinitePlace E) {δ : E[X]} {η : n → ℤˣ}
     (h_sign : ∀ i : n,
       0 < (η i : ℂ) * (δ.map (Φ w)).eval (numberedRoots (Φ w) y.val.charpoly i))
     (ε : n → ℤˣ) :
@@ -182,14 +185,15 @@ lemma posDef_mul_interpolate_iff {ν : ℚ} {β : Matrix n n E} (h : IsEllipticS
 /-- Let y be an elliptic similitude of a form with multiplier ν
 (`New.Variety.IsEllipticSimilitude`). Then every complex root r of the characteristic polynomial
 satisfies r r̄ = ν, under every embedding of E into ℂ. -/
-lemma IsEllipticSimilitude.root_mul_star {ν : ℚ} {β : Matrix n n E}
-    (h : IsEllipticSimilitude ν y β) (σ : E →+* ℂ) (r : ℂ)
+lemma IsEllipticSimilitude.root_mul_star (σ : E →+* ℂ) (r : ℂ)
     (hr : r ∈ (y.val.charpoly.map σ).roots) : r * star r = ν := by
   rcases Φ_mk_eq_or_star_eq σ with hσ | hσ
   · exact h.root_mul_star_Φ (.mk σ) r (by rwa [hσ])
   · rw [← hσ, roots_map_conjugate, Multiset.mem_map] at hr
     obtain ⟨s, hs, rfl⟩ := hr
     rw [star_star, mul_comm, h.root_mul_star_Φ (.mk σ) s hs]
+
+end EllipticSimilitude
 
 /-- Let δ be a polynomial with δ(y) invertible. Then y is an elliptic similitude of β δ(y) with
 multiplier ν if and only if it is one of β, because δ(y) commutes with y. -/

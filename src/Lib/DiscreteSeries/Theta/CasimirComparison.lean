@@ -99,10 +99,14 @@ theorem sum_twoRho_eq_zero (l : n → ℤ) (r : n → n → Prop) [DecidableRel 
   refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
   simp only [Iff.intro (hr j i) (hr i j)]
 
+namespace HCParam.HasGap
+
+variable {ε : n → ℤˣ} {l : HCParam ε} {h : ℕ} (hg : l.HasGap h)
+include hg
+
 /-- For a parameter `l = 2λ` with a gap (distinct entries of the parity of `n - 1`, those of
 different signs `ε` far apart), the lowest K-type and `λ` have the same sum of entries. -/
-theorem HCParam.HasGap.two_mul_sum_lowestKType {ε : n → ℤˣ} {l : HCParam ε} {h : ℕ}
-    (hg : l.HasGap h) : 2 * ∑ i : n, l.lowestKType i = ∑ i : n, l i := by
+theorem two_mul_sum_lowestKType : 2 * ∑ i : n, l.lowestKType i = ∑ i : n, l i := by
   have h_noncompact : ∑ i, twoRho l (fun i j ↦ ε i ≠ ε j) i = 0 :=
     sum_twoRho_eq_zero l _ fun i j ↦ Ne.symm
   have h_compact : ∑ i, twoRho l (fun i j ↦ ε i = ε j) i = 0 :=
@@ -113,8 +117,7 @@ theorem HCParam.HasGap.two_mul_sum_lowestKType {ε : n → ℤˣ} {l : HCParam �
 different signs far apart), with Casimir value `κ = |λ|² - |ρ|²` and lowest K-type `μ`. For any
 scalar `w`, the value with the centre `w` removed, `κ - 2w ∑ μ_a + n w²`, is
 `∑ (λ_a - w)² - n (n² - 1) / 12`, where `n` is the number of entries. -/
-theorem HCParam.HasGap.casimirValue_sub_center {ε : n → ℤˣ} {l : HCParam ε} {h : ℕ}
-    (hg : l.HasGap h) (w : ℂ) :
+theorem casimirValue_sub_center (w : ℂ) :
     l.casimirValue - 2 * w * ∑ a : n, (l.lowestKType a : ℂ) + card n * w ^ 2 =
       ∑ a : n, (l a / 2 - w) ^ 2 - (card n * (card n ^ 2 - 1) / 12 : ℂ) := by
   have h_rho : 3 * ∑ a, (twoRho l ⊤ a : ℂ) ^ 2 = card n * (card n ^ 2 - 1) :=
@@ -130,6 +133,8 @@ theorem HCParam.HasGap.casimirValue_sub_center {ε : n → ℤˣ} {l : HCParam �
     simp [h_term, sum_add_distrib, ← sum_div, ← mul_sum]
   rw [h_value, h_square]
   linear_combination -w * h_sum - h_rho / 12
+
+end HCParam.HasGap
 
 end SumsOfSquares
 
@@ -210,13 +215,13 @@ noncomputable def GlModule.centeredCasimir {M : Type*} [AddCommGroup M] [Module 
     (ρ : GlModule R M) (w : ℂ) : Module.End ℂ M :=
   ∑ a : R, ∑ b : R, (ρ.E a b - if a = b then w • 1 else 0) * (ρ.E b a - if b = a then w • 1 else 0)
 
-/-- On a vector of weight `ν`, the Casimir element with the centre `w` removed is
+/-- On a vector of complex weight `ν : R → ℂ`, the Casimir element with the centre `w` removed is
 `Ω - 2w ∑ ν_a + n w²`, where `n = card R`. Here `Ω = ρ.casimirK 1` is the full Casimir element
 `∑ E_ab E_ba`: all signs are `1`, so every pair of indices counts. -/
 theorem GlModule.centeredCasimir_apply {M : Type*} [AddCommGroup M] [Module ℂ M]
-    (ρ : GlModule R M) (w : ℂ) {ν : R → ℤ} {v : M} (hv : ∀ a : R, ρ.E a a v = (ν a : ℂ) • v) :
+    (ρ : GlModule R M) (w : ℂ) {ν : R → ℂ} {v : M} (hv : ∀ a : R, ρ.E a a v = ν a • v) :
     ρ.centeredCasimir w v =
-      ρ.casimirK 1 v - (2 * w * ∑ a : R, (ν a : ℂ)) • v + (card R * w ^ 2) • v := by
+      ρ.casimirK 1 v - (2 * w * ∑ a : R, ν a) • v + (card R * w ^ 2) • v := by
   have h_expand : ρ.centeredCasimir w =
       ρ.casimirK 1 + (2 * -w) • ∑ a, ρ.E a a + (card R * (-w) ^ 2) • 1 := by
     have h_casimir : ρ.casimirK 1 = ∑ a, ∑ b, ρ.E a b * ρ.E b a := by

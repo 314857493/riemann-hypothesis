@@ -58,9 +58,9 @@ section InertResidue
 
 open Nat NumberField New HasPrimitiveRoot5040 FiniteField Ideal Quotient selfAdjoint
 
-/-- Given a square root `i` of `-1` in a finite field `k` with `star i ≠ i`, pairs of
+/-- Given a square root `i` of `-1` in a field `k` with `star i ≠ i`, pairs of
 elements of `selfAdjoint k` are in bijection with `k` via `(x, y) ↦ (x - i * y) / 2`. -/
-private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k] [Finite k]
+private lemma card_pairs_selfAdjoint_eq {k : Type*} [Field k] [StarRing k]
     {i : k} (hi_sq : i * i = -1) (hi_moved : star i ≠ i) :
     Nat.card (selfAdjoint k × selfAdjoint k) = Nat.card k := by
   -- `star i` is a square root of `-1` other than `i`, so it is `-i`, and `-i ≠ i` gives `2 ≠ 0`.
@@ -133,11 +133,11 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
   -- integer, and `y - ȳ ≠ 0` for some `y`.
   obtain ⟨y, hy⟩ : ∃ y : 𝓞 E, y - star y ≠ 0 := by
     by_contra! h_fixed
-    refine IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ ?_)
-    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := 𝓞 E) x
     have h_int (z : 𝓞 E) : IsCMField.complexConj E z = z :=
       congrArg (algebraMap (𝓞 E) E) (sub_eq_zero.1 (h_fixed z)).symm
-    simp [h_int]
+    have h_conj : starRingEnd E = RingHom.id E :=
+      IsFractionRing.ringHom_ext (A := 𝓞 E) h_int
+    exact IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ RingHom.congr_fun h_conj x)
   have h_divisors : {w : FinPlace E | y - star y ∈ w.asIdeal}.Finite := by
     simp [← dvd_span_singleton, finite_factors, hy]
   refine h_divisors.subset fun w ⟨hq_prime, hw⟩ ↦ ?_
@@ -176,6 +176,17 @@ lemma New.isSplit_of_q_prime (hq_prime : w.q.Prime) : w.IsSplit := by
 
 end InertResidue
 
+/-! ## The Frobenius automorphism of a finite field extension -/
+
+/-- The `n`-th power of Frobenius over a finite field fixes every element exactly when the
+extension degree divides `n`. -/
+lemma FiniteField.finrank_dvd_iff_forall_pow_card_eq (k L : Type*) [Field k] [Finite k]
+    [Field L] [Finite L] [Algebra k L] (n : ℕ) :
+    Module.finrank k L ∣ n ↔ ∀ x : L, x ^ Nat.card k ^ n = x := by
+  let : Fintype k := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card, ← orderOf_frobeniusAlgHom k L, orderOf_dvd_iff_pow_eq_one]
+  simp [AlgHom.ext_iff, AlgHom.coe_pow, coe_frobeniusAlgHom, pow_iterate]
+
 /-! ## Frobenius on the roots of polynomials over a finite field -/
 
 namespace New
@@ -195,21 +206,27 @@ lemma pow_pred_eq_one_iff {x : K} {Q : ℕ} (hQ : 2 ≤ Q) : x ^ (Q - 1) = 1 ↔
 lemma algebraMap_pow_card_pred_eq_one (a : kˣ) : algebraMap k K a ^ (Nat.card k - 1) = 1 := by
   simp [← map_pow, pow_card_sub_one_eq_one]
 
+section RootPeriod
+
+variable {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
+
+include hP hx
+
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Then
 `x^(q^n) = x` iff the degree of `P` divides `n`. -/
-lemma root_pow_card_pow_eq_self_iff {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
-    {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n := by
+lemma root_pow_card_pow_eq_self_iff {n : ℕ} : x ^ Nat.card k ^ n = x ↔ P.natDegree ∣ n := by
   simp [hP.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X, ← hP.dvd_iff_aeval_eq_zero hx, sub_eq_zero]
 
 /-- The Frobenius orbit of a root of an irreducible polynomial has minimal period equal to
 the degree of the polynomial. -/
-private lemma minimalPeriod_frobenius_of_root {P : k[X]} (hP : Irreducible P) {x : K}
-    (hx : aeval x P = 0) :
+private lemma minimalPeriod_frobenius_of_root :
     Function.minimalPeriod (fun y : K ↦ y ^ Nat.card k) x = P.natDegree := by
   rw [← Nat.dvd_right_iff_eq]
   intro n
   simpa only [← Function.isPeriodicPt_iff_minimalPeriod_dvd, Function.IsPeriodicPt,
     Function.IsFixedPt, pow_iterate] using root_pow_card_pow_eq_self_iff hP hx (n := n)
+
+end RootPeriod
 
 /-- If `P` over `k` and `Q` over a finite extension `k'` are irreducible with a common root,
 the degree of `Q` is the degree of `P` divided by its gcd with `[k' : k]`. -/
@@ -225,10 +242,15 @@ lemma natDegree_eq_div_gcd_of_common_root (k' : Type*) [Field k'] [Finite k'] [A
     Function.minimalPeriod_iterate_eq_div_gcd Module.finrank_pos.ne',
     minimalPeriod_frobenius_of_root hP hxP]
 
+section IrreducibleRoot
+
+variable {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
+include hP hx
+
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Then
 `x^(q^a) = x^(q^b)` iff `a ≡ b` modulo the degree of `P`. -/
-lemma root_pow_card_pow_eq_iff_modEq {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
-    {a b : ℕ} : x ^ Nat.card k ^ a = x ^ Nat.card k ^ b ↔ a ≡ b [MOD P.natDegree] := by
+lemma root_pow_card_pow_eq_iff_modEq {a b : ℕ} :
+    x ^ Nat.card k ^ a = x ^ Nat.card k ^ b ↔ a ≡ b [MOD P.natDegree] := by
   let frobenius : K → K := fun y ↦ y ^ Nat.card k
   have h_period : Function.minimalPeriod frobenius x = P.natDegree :=
     minimalPeriod_frobenius_of_root hP hx
@@ -243,7 +265,7 @@ lemma root_pow_card_pow_eq_iff_modEq {P : k[X]} (hP : Irreducible P) {x : K} (hx
 
 /-- Let `P` be irreducible of degree `d` over a finite field with `q` elements and `x` a root of `P`
 in `K`. The roots of `P` in `K`, with multiplicity, are `x, x^q, …, x^(q^(d-1))`. -/
-lemma aroots_eq_frobenius_orbit {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0) :
+lemma aroots_eq_frobenius_orbit :
     P.aroots K = Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range P.natDegree) := by
   -- The `x^(q^i)` are roots, being images of `x` under powers of Frobenius; those with `i < d` are
   -- distinct by `root_pow_card_pow_eq_iff_modEq`. So they are all the roots.
@@ -259,8 +281,7 @@ lemma aroots_eq_frobenius_orbit {P : k[X]} (hP : Irreducible P) {x : K} (hx : ae
 
 /-- With `q = |k|` and `x` a root in `K` of the irreducible `P`, the roots of `P ^ j` with
 multiplicity are the `x ^ q ^ i` for `i < deg (P ^ j)`, and `x ^ q ^ deg (P ^ j) = x`. -/
-lemma aroots_pow_eq_frobenius_orbit {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
-    {j : ℕ} :
+lemma aroots_pow_eq_frobenius_orbit {j : ℕ} :
     (P ^ j).aroots K = Multiset.map (fun i : ℕ ↦ x ^ Nat.card k ^ i) (range (P ^ j).natDegree) ∧
       x ^ Nat.card k ^ (P ^ j).natDegree = x := by
   -- The roots of `P` form one Frobenius orbit, which each further factor `P` repeats.
@@ -277,9 +298,11 @@ lemma aroots_pow_eq_frobenius_orbit {P : k[X]} (hP : Irreducible P) {x : K} (hx 
 
 /-- Let `P` be irreducible over a finite field with `q` elements and `x` a root of `P` in `K`. Every
 root of `P` in `K` is `x^(q^i)` for some `i < deg P`. -/
-lemma exists_pow_card_pow_eq_of_root {P : k[X]} (hP : Irreducible P) {x : K} (hx : aeval x P = 0)
-    {y : K} (hy : aeval y P = 0) : ∃ i < P.natDegree, x ^ Nat.card k ^ i = y := by
+lemma exists_pow_card_pow_eq_of_root {y : K} (hy : aeval y P = 0) :
+    ∃ i < P.natDegree, x ^ Nat.card k ^ i = y := by
   simpa [aroots_eq_frobenius_orbit hP hx] using mem_aroots.2 ⟨hP.ne_zero, hy⟩
+
+end IrreducibleRoot
 
 end New
 

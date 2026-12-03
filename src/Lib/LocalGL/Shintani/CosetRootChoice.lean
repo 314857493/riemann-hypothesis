@@ -113,7 +113,7 @@ lemma conjCount_conj {u y : E} (h_eq : π u = π y) (s t : E) :
 function on `E'`, and `χ` a class function on `E`. Then the inner product of `χ` with the induction
 of `h` equals the inner product of `χ ∘ ρ` with `h`. Here `induceClassFn π ρ h` at `s` is the index
 of ker(π∘ρ) times the mean over t ∈ E' of h(t)·#{x ∈ ker π : xρ(t)x⁻¹ = s}. -/
-lemma classInner_induceClassFn_of_surjective [Finite Γ] (h_surj : Surjective (π.comp ρ)) {χ : E → ℂ}
+lemma classInner_induceClassFn_of_surjective (h_surj : Surjective (π.comp ρ)) {χ : E → ℂ}
     (hχ : IsClassFunction χ) : classInner χ (induceClassFn π ρ h) = classInner (χ ∘ ρ) h := by
   classical
   -- The sum over `s` of `conj (χ s) * conjCount π s t` is `#π.ker * conj (χ t)`, and both `π.ker`
@@ -152,10 +152,9 @@ lemma classInner_induceClassFn_of_surjective [Finite Γ] (h_surj : Surjective (�
 
 /-- Let `π ∘ ρ` be onto. If `h` is a `Z`-linear combination of characters of `E'`, then so is its
 induction `induceClassFn π ρ h` to `E`. -/
-lemma induceClassFn_mem_virtualChars [Finite Γ] {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
+lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ]
     (h_surj : Surjective (π.comp ρ)) (h_virtual : h ∈ virtualChars Z E') :
     induceClassFn π ρ h ∈ virtualChars Z E := by
-  classical
   -- `induceClassFn π ρ h` is a class function: conjugation by `y` is matched by conjugation by an
   -- element `u` of `E'` with the same image in `Γ`.
   have h_class (s y : E) : induceClassFn π ρ h (y * s * y⁻¹) = induceClassFn π ρ h s := by
@@ -286,6 +285,43 @@ lemma finMean_ite [Finite Γ] (u w : G ⋊[α] Γ → ℂ) :
   rfl
 
 open scoped Classical in
+/-- Let `G` and `Γ` be finite groups with an action `α : Γ →* MulAut G`, let `Y : G → ℂ` be an
+irreducible character of `G` (`IsIrreducibleChar Y`, hence a character `IsChar Y`), and let
+`χ : G ⋊[α] Γ → ℂ` be a character of the semidirect product (`IsChar χ`). Let `I : G ⋊[α] Γ → ℂ` be
+the function equal to `Y x.left` when `x.right = 1` and `0` otherwise. If `classInner χ I ≠ 0` and
+`y : G` satisfies `χ 1 * classInner χ (fun x ↦ I (x * inl y)) = classInner χ I * χ (inl y)`, then
+`χ (inl y) = χ 1 / Y 1 * Y y`. -/
+private lemma apply_inl_eq_div_mul_of_convolution [Finite Γ] (hY : IsIrreducibleChar Y)
+    (hY_char : IsChar Y) {χ : G ⋊[α] Γ → ℂ} (hχ : IsChar χ)
+    (h_ne : classInner χ (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0) ≠ 0) {y : G}
+    (h_conv :
+      χ 1 * classInner χ
+          (fun x : G ⋊[α] Γ ↦ if (x * inl y).right = 1 then Y (x * inl y).left else 0) =
+        classInner χ (fun x : G ⋊[α] Γ ↦ if x.right = 1 then Y x.left else 0) * χ (inl y)) :
+    χ (inl y) = χ 1 / Y 1 * Y y := by
+  -- `IsIrreducibleChar.mul_classInner_translate` for χ|G at y⁻¹, translated by y and conjugated
+  have h_convY : conj (Y 1 * finMean fun t ↦ conj (Y (t * y)) * χ (inl (t * y * y⁻¹))) =
+      conj (classInner Y (χ ∘ inl) * Y y⁻¹) := by
+    rw [← hY.mul_classInner_translate (hχ.comp inl).isClassFunction]
+    congr 2
+    exact (finMean_equiv (.mulRight y) (by simp)).symm
+  have h_conv_g : χ 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * y)) =
+      (finMean fun t : G ↦ conj (χ (inl t)) * Y t) * χ (inl y) := by
+    simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_conv
+  have h_convY_g : Y 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * y)) =
+      (finMean fun t : G ↦ conj (χ (inl t)) * Y t) * Y y := by
+    simp only [mul_comm (conj (χ _))]
+    simpa [← finMean_conj, ← hY_char.apply_inv, classInner] using h_convY
+  have h_pair_ne : (finMean fun t : G ↦ conj (χ (inl t)) * Y t) ≠ 0 := by
+    simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_ne
+  have hY_one_ne : Y 1 ≠ 0 := fun h_zero ↦ by
+    simpa [h_zero] using hY.re_apply_one_pos
+  -- the two identities share the left mean: eliminate it and cancel the pairing
+  field_simp
+  refine mul_left_cancel₀ h_pair_ne ?_
+  linear_combination χ 1 * h_convY_g - Y 1 * h_conv_g
+
+open scoped Classical in
 /-- Let Y be a Γ-invariant irreducible character of G, Φ a virtual character of G⋊Γ with
 |Γ|⟨Φ,Φ⟩ = ⟨Φ|G,Φ|G⟩+|Γ|−1 and ⟨Y,Φ|G⟩ = 1+|Γ|m, m ∈ ℤ. Then the function equal to Y on G
 and Φ off G is an irreducible character of G⋊Γ. -/
@@ -335,29 +371,9 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
     field_simp
     linear_combination h_self
   · simpa using hY.re_apply_one_pos.le
-  -- χ meets I, so its restriction to G is a multiple of Y: compare the two convolution identities
-  have h_res (g : G) : χ (inl g) = χ 1 / Y 1 * Y g := by
-    -- `IsIrreducibleChar.mul_classInner_translate` for χ|G at g⁻¹, translated by g and conjugated
-    have h_convY : conj (Y 1 * finMean fun t ↦ conj (Y (t * g)) * χ (inl (t * g * g⁻¹))) =
-        conj (classInner Y (χ ∘ inl) * Y g⁻¹) := by
-      rw [← hY.mul_classInner_translate (hχ.comp inl).isClassFunction]
-      congr 2
-      exact (finMean_equiv (.mulRight g) (by simp)).symm
-    have h_conv_g : χ 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * g)) =
-        (finMean fun t : G ↦ conj (χ (inl t)) * Y t) * χ (inl g) := by
-      simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_conv (inl g)
-    have h_convY_g : Y 1 * (finMean fun t : G ↦ conj (χ (inl t)) * Y (t * g)) =
-        (finMean fun t : G ↦ conj (χ (inl t)) * Y t) * Y g := by
-      simp only [mul_comm (conj (χ _))]
-      simpa [← finMean_conj, ← hY_char.apply_inv, classInner] using h_convY
-    have h_pair_ne : (finMean fun t : G ↦ conj (χ (inl t)) * Y t) ≠ 0 := by
-      simpa [← finMean_conj, ← hY_char.apply_inv, field, classInner] using h_ne
-    have hY_one_ne : Y 1 ≠ 0 := fun h_zero ↦ by
-      simpa [h_zero] using hY.re_apply_one_pos
-    -- the two identities share the left mean: eliminate it and cancel the pairing
-    field_simp
-    refine mul_left_cancel₀ h_pair_ne ?_
-    linear_combination χ 1 * h_convY_g - Y 1 * h_conv_g
+  -- χ meets I, so its restriction to G is a multiple of Y (`apply_inl_eq_div_mul_of_convolution`)
+  have h_res (g : G) : χ (inl g) = χ 1 / Y 1 * Y g :=
+    apply_inl_eq_div_mul_of_convolution hY hY_char hχ h_ne (h_conv (inl g))
   -- with N = ⟨χ|G, Y⟩ and M = ⟨χ, Φ⟩, the pairing is M + N (1 - ⟨Y, Φ|G⟩) / |Γ| = M - N m
   obtain ⟨N, hN⟩ : ∃ N : ℤ, classInner (χ ∘ inl) Y = algebraMap ℤ ℂ N :=
     (hχ.comp inl).exists_classInner_eq hY_char.mem_virtualChars
@@ -377,32 +393,36 @@ lemma IsIrreducibleChar.extend_semidirect [Finite Γ] (hY : IsIrreducibleChar Y)
   push_cast
   ring
 
+namespace IsRootChoice
+
+variable (R : IsRootChoice π σ j r)
+
+include R
+
 omit [Finite E] [Finite G] in
-lemma IsRootChoice.apply_emb_eq_one (R : IsRootChoice π σ j r) (γ : G) : π (j γ) = 1 := by
+lemma apply_emb_eq_one (γ : G) : π (j γ) = 1 := by
   rw [← R.pow_orderOf γ, map_pow, R.map_apply, pow_orderOf_eq_one]
 
 /-- For a choice of roots `r`, the image of `j` in the kernel of `π`. -/
-private abbrev IsRootChoice.rangeInKer (R : IsRootChoice π σ j r) : Subgroup π.ker :=
+private abbrev rangeInKer : Subgroup π.ker :=
   (j.codRestrict π.ker R.apply_emb_eq_one).range
 
 /-- For a choice of roots `r`, the map `(x, γ) ↦ x r(γ) x⁻¹` from `(ker π ⧸ j(G)) × G` to the coset
 of `σ`, with `x` the chosen representative of its class. -/
-private noncomputable def IsRootChoice.conjRoot (R : IsRootChoice π σ j r)
-    (z : (π.ker ⧸ R.rangeInKer) × G) : π ⁻¹' {σ} :=
+private noncomputable def conjRoot (z : (π.ker ⧸ R.rangeInKer) × G) : π ⁻¹' {σ} :=
   ⟨(z.fst.out : E) * r z.snd * (z.fst.out : E)⁻¹, by
     simp [π.mem_ker.mp z.fst.out.property, R.map_apply]⟩
 
 omit [Finite E] [Finite G] in
 /-- For a choice of roots, the coset of `σ` has as many elements as the kernel of `π`. -/
-private lemma IsRootChoice.card_preimage_eq (R : IsRootChoice π σ j r) :
+private lemma card_preimage_eq :
     Nat.card (π ⁻¹' {σ}) = Nat.card π.ker := by
   rw [← R.map_apply 1]
   exact Nat.card_congr (π.fiberEquivKer _)
 
 /-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
 injective by `IsRootChoice.mem_range_of_conj`, and both sides have `|ker π|` elements. -/
-private lemma IsRootChoice.bijective_conjRoot (R : IsRootChoice π σ j r) :
-    Bijective R.conjRoot := by
+private lemma bijective_conjRoot : Bijective R.conjRoot := by
   have h_ker (x : π.ker) : π x = 1 := π.mem_ker.mp x.property
   have h_inj : Injective R.conjRoot := by
     rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
@@ -425,8 +445,8 @@ private lemma IsRootChoice.bijective_conjRoot (R : IsRootChoice π σ j r) :
 
 /-- For a choice of roots `r`, every element `s` of `E` over `σ` is conjugate to some `r γ` by an
 element of the kernel of `π`. -/
-lemma IsRootChoice.exists_conj_eq_of_map_eq (R : IsRootChoice π σ j r) {s : E}
-    (hs : π s = σ) : ∃ (x : E) (γ : G), π x = 1 ∧ x * r γ * x⁻¹ = s := by
+lemma exists_conj_eq_of_map_eq {s : E} (hs : π s = σ) :
+    ∃ (x : E) (γ : G), π x = 1 ∧ x * r γ * x⁻¹ = s := by
   obtain ⟨⟨x, γ⟩, hc⟩ := R.bijective_conjRoot.surjective ⟨s, hs⟩
   exact ⟨x.out, γ, π.mem_ker.mp x.out.property, congrArg Subtype.val hc⟩
 
@@ -434,9 +454,8 @@ open scoped Classical in
 /-- For a choice of roots `r`, let `h` and `g` descend on the coset of `σ` to `f` and `f'` and be
 invariant under conjugation by the kernel of `π`. Then the index of the kernel times the mean of
 `conj h * g` over `E`, taken as zero off the coset of `σ`, is the inner product of `f` and `f'`. -/
-lemma IsRootChoice.index_mul_finMean_eq_classInner [Finite Γ]
-    (R : IsRootChoice π σ j r) {h g : E → ℂ}
-    {f f' : G → ℂ} (hh : DescendsOnCoset π σ j h f) (hg : DescendsOnCoset π σ j g f')
+lemma index_mul_finMean_eq_classInner {h g : E → ℂ} {f f' : G → ℂ}
+    (hh : DescendsOnCoset π σ j h f) (hg : DescendsOnCoset π σ j g f')
     (hh_conj : ∀ s x : E, π x = 1 → h (x * s * x⁻¹) = h s)
     (hg_conj : ∀ s x : E, π x = 1 → g (x * s * x⁻¹) = g s) :
     π.ker.index * finMean (fun s : E ↦ if π s = σ then conj (h s) * g s else 0) =
@@ -465,7 +484,7 @@ lemma IsRootChoice.index_mul_finMean_eq_classInner [Finite Γ]
 omit [Finite E] [Finite G] in
 /-- A choice of roots restricts to a subgroup `H` of `E` and its preimage `H₀` in `G`, if the
 roots of the elements of `H₀` lie in `H`. -/
-lemma IsRootChoice.restrict_subgroup (R : IsRootChoice π σ j r) (H : Subgroup E) {H₀ : Subgroup G}
+lemma restrict_subgroup (H : Subgroup E) {H₀ : Subgroup G}
     (h_comap : comap j H = H₀) (h_mem : ∀ γ ∈ H₀, r γ ∈ H) :
     IsRootChoice (G := H₀) (π.comp H.subtype) σ (j.restrict h_comap.ge)
       fun γ : H₀ ↦ ⟨r γ, h_mem γ γ.property⟩ := by
@@ -478,8 +497,7 @@ lemma IsRootChoice.restrict_subgroup (R : IsRootChoice π σ j r) (H : Subgroup 
 
 /-- Given a choice of roots `r`, a function `g` on `E` that is invariant under conjugation by the
 kernel of `π` descends on the coset over `σ` to `g ∘ r`. -/
-lemma IsRootChoice.descendsOnCoset_comp (R : IsRootChoice π σ j r)
-    (h_inv : ∀ s x : E, π x = 1 → g (x * s * x⁻¹) = g s) :
+lemma descendsOnCoset_comp (h_inv : ∀ s x : E, π x = 1 → g (x * s * x⁻¹) = g s) :
     DescendsOnCoset π σ j g (g ∘ r) := by
   intro s γ hs h_pow
   -- Restrict the roots to the centraliser of `j γ`, which holds `s` as `s ^ orderOf σ = j γ`.
@@ -504,10 +522,8 @@ lemma IsRootChoice.descendsOnCoset_comp (R : IsRootChoice π σ j r)
 omit [Finite G] in
 /-- For a choice of roots `r`, the number of elements of the kernel of `π` that conjugate `r δ` to
 `r γ` is the number of `v : G` with `δ = v⁻¹ * γ * v`. -/
-private lemma IsRootChoice.conjCount_root (R : IsRootChoice π σ j r) [Fintype G] [DecidableEq G]
-    (γ δ : G) :
+private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
     conjCount π (r γ) (r δ) = ∑ v : G, if δ = (MulAut.conj v)⁻¹ • γ then 1 else 0 := by
-  classical
   have h_r_inj : Injective r :=
     fun a b h_eq ↦ R.injective (by rw [← R.pow_orderOf a, ← R.pow_orderOf b, h_eq])
   -- only the elements of `j G` contribute, by `IsRootChoice.mem_range_of_conj`
@@ -517,6 +533,8 @@ private lemma IsRootChoice.conjCount_root (R : IsRootChoice π σ j r) [Fintype 
   · -- `↓`: `eq_inv_smul_iff` must act before the action is unfolded to `v⁻¹ * γ * v`
     simp [R.apply_emb_eq_one, ← R.map_conj, ↓eq_inv_smul_iff, h_r_inj.eq_iff]
 
+end IsRootChoice
+
 private lemma conj_classInner {X : Type*} [Finite X] (u v : X → ℂ) :
     conj (classInner u v) = classInner v u := by
   simp [classInner, ← finMean_conj, mul_comm]
@@ -525,7 +543,7 @@ choices of roots on both sides. If the class function `h` descends to `f`, and t
 `F` is induced from `f` along `ρ₀` in the sense of Frobenius reciprocity (`hF`), then
 `induceClassFn π ρ h` (the index of ker(π∘ρ) times the mean over t of h(t)·#{x ∈ ker π :
 xρ(t)x⁻¹ = s}) descends to `F`. -/
-lemma DescendsOnCoset.induce [Finite Γ]
+lemma DescendsOnCoset.induce
     (R : IsRootChoice π σ j r) (h_class : IsClassFunction h) (ρ₀ : G' → G)
     {j' : G' →* E'} (h_comm : ∀ γ : G', ρ (j' γ) = j (ρ₀ γ)) {f : G' → ℂ} {r' : G' → E'}
     (R' : IsRootChoice (π.comp ρ) σ j' r') (h_lift : DescendsOnCoset (π.comp ρ) σ j' h f)

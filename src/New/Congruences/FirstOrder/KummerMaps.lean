@@ -6,6 +6,7 @@ public import Lib.GaloisRep.Main.Defs
 public import New.Congruences.FirstOrder.EvenClasses
 import Lib.ClassField.GaloisCohomology.TameSelmerCocycles
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Kummer maps
@@ -300,8 +301,9 @@ variable (ℓ E) in
 /-- The module `ℤ/ℓ^ν` with `G_F` acting by `(cyc⁺) ^ (-e)`. -/
 abbrev tateTwistPlus (ν e : ℕ) : DiscreteModule (ZMod (ℓ ^ ν)) Gal(Ω/maximalRealSubfield E) :=
   .of (charRep (ZMod (ℓ ^ ν)) (cyclotomicPlusMod ℓ E ν ^ e)⁻¹)
-    (((Continuous.of_isOpen_ker _ (isOpen_ker_cyclotomicPlusMod ν)).pow e).inv.fst'.smul
-      continuous_snd)
+    (by
+      exact ((((cyclotomicPlusMod ℓ E ν).continuous_of_isOpen_ker
+        (isOpen_ker_cyclotomicPlusMod ν)).pow e).inv.fst'.smul continuous_snd))
 
 lemma tateTwistPlus_ρ (ν e : ℕ) (g : Gal(Ω/maximalRealSubfield E)) (a : ZMod (ℓ ^ ν)) :
     (tateTwistPlus ℓ E ν e).ρ g a = ((cyclotomicPlusMod ℓ E ν g ^ e)⁻¹).val * a := rfl
@@ -459,20 +461,22 @@ structure HasKummerType (ν e : ℕ) (ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)) : Prop
 
 namespace HasKummerType
 
+variable {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ)
+include hψ
+
 /-- A function of Kummer type sends `1` to `0`. -/
-lemma map_one {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) : ψ 1 = 0 := by
+lemma map_one : ψ 1 = 0 := by
   simpa using hψ.map_mul (a := 1) (b := 1) (_root_.map_one _) (_root_.map_one _)
 
 /-- A function of Kummer type takes inverses to negatives on the elements that fix the
 `ℓ ^ ν`-th roots of unity. -/
-lemma map_inv {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) {a : Gal(Ω/E)}
-    (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) : ψ a⁻¹ = -ψ a := by
+lemma map_inv {a : Gal(Ω/E)} (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) : ψ a⁻¹ = -ψ a := by
   rw [eq_neg_iff_add_eq_zero, ← hψ.map_mul (by simp [ha]) ha, inv_mul_cancel, hψ.map_one]
 
 /-- A function of Kummer type takes powers to multiples on the elements that fix the `ℓ ^ ν`-th
 roots of unity. -/
-lemma map_pow {ν e : ℕ} {ψ : Gal(Ω/E) → ZMod (ℓ ^ ν)} (hψ : HasKummerType ν e ψ) {a : Gal(Ω/E)}
-    (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) (n : ℕ) : ψ (a ^ n) = n * ψ a := by
+lemma map_pow {a : Gal(Ω/E)} (ha : cyclotomicCharMod Ω (ℓ ^ ν) a = 1) (n : ℕ) :
+    ψ (a ^ n) = n * ψ a := by
   induction n with
   | zero => simp [hψ.map_one]
   | succ n ih => rw [pow_succ, hψ.map_mul (by simp [ha]) ha, ih, Nat.cast_succ, add_one_mul]
@@ -527,6 +531,40 @@ lemma comp_ofGalPlus_mem_Z1 {ν e : ℕ} {z : Gal(Ω/E) → ZMod (ℓ ^ ν)}
   obtain h_mul | h_mul := ofGalPlus_mul_eq_or g h <;>
     simp [h_mul, hz.2, h_even, charRep, cyclotomicPlusMod_apply]
 
+/-- Let `Ω` be the algebraic closure of `ℚ`, `ℓ` the fixed prime, `F` the maximal real subfield of
+the CM field `E`, `ν` and `e` natural numbers and `cyc⁺ = cyclotomicPlus ℓ E`. Let `X` be a cocycle
+of `Gal(Ω/F)` for `(cyc⁺) ^ (-e)` modulo `ℓ ^ ν`. For `g` in the kernel of `cyc⁺` we have
+`2 X(g) = X(g ^ 2)`. -/
+private lemma two_nsmul_apply_of_cyclotomicPlus_eq_one {ν e : ℕ}
+    (X : Z1 (tateTwistPlus ℓ E ν e).ρ) {g : Gal(Ω/maximalRealSubfield E)}
+    (hg : cyclotomicPlus ℓ E g = 1) : (2 • X).val g = X.val (g * g) := by
+  obtain ⟨-, h_coc⟩ := X.property
+  rw [h_coc g g, tateTwistPlus_ρ_eq_one e (cyclotomicPlusMod_eq_one ν hg)]
+  exact two_nsmul _
+
+/-- Let `Ω` be the algebraic closure of `ℚ`, `ℓ` the fixed prime, `F` the maximal real subfield of
+the CM field `E`, `ν` and `e` natural numbers, `cyc⁺ = cyclotomicPlus ℓ E` and
+`x : I → FrobeniusDatum E` a family of Frobenius data. Let `X` be a cocycle of `Gal(Ω/F)` for
+`(cyc⁺) ^ (-e)` modulo `ℓ ^ ν` that vanishes on the image in `Gal(Ω/F)` of `shaLocalSet ℓ E 1`,
+and let `u` be a prime of `F` above `ℓ`. Then `2 X` vanishes at every `g` in the kernel of `cyc⁺`
+that lies in the decomposition group of `familyPlace x u`. -/
+private lemma two_nsmul_eq_zero_of_mem_decompGroup {ν e : ℕ} {I : Type}
+    {x : I → FrobeniusDatum E} (X : Z1 (tateTwistPlus ℓ E ν e).ρ)
+    (h_loc : ∀ s ∈ shaLocalSet ℓ E 1, X.val (toGalPlus E s) = 0)
+    {u : FinPlace (maximalRealSubfield E)} (hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∈ u.asIdeal)
+    {g : Gal(Ω/maximalRealSubfield E)}
+    (hg : g ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u))
+    (hg_cyc : cyclotomicPlus ℓ E g = 1) : (2 • X).val g = 0 := by
+  -- The square of `g` is the image of an element of `shaLocalSet ℓ E 1`:
+  -- `g ^ 2` lies in `G`, in the decomposition group and in the kernel of `cyc`.
+  obtain ⟨s, hs⟩ := mul_self_mem_of_index_two index_range_toGalPlus g
+  have hs_dec : toGalPlus E s ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u) := by
+    simpa only [hs] using mul_mem hg hg
+  have hs_cyc : cyclotomicChar Ω ℓ s = 1 := by
+    rw [← ofGalPlus_toGalPlus s, ← cyclotomicPlus_apply, hs, map_mul, hg_cyc, one_mul]
+  rw [two_nsmul_apply_of_cyclotomicPlus_eq_one X hg_cyc, ← hs]
+  exact h_loc s ⟨_, (isPlaceOver_familyPlace u).valuation_natCast_lt_one_iff.2 hℓ, hs_dec, hs_cyc⟩
+
 /-- Let `Ω` be the algebraic closure of `ℚ`, `F` the maximal real subfield of the CM field `E`, `x`
 a finite family of `ν`-split places, `S₀` the set of primes of `F` above `ℓ` or below `x`, and `P` a
 set of primes of `F` disjoint from `S₀`. Let `z : Gal(Ω/E) → ℤ/ℓ^ν` be a cocycle for `cyc ^ (-e)`
@@ -552,28 +590,10 @@ lemma two_nsmul_comp_ofGalPlus_mem_cocycles {ν e : ℕ} {I : Type} [Finite I]
   have h_ine (g : Gal(Ω/maximalRealSubfield E))
       (hg : g ∈ inertiaAbove (placesDividing _ ℓ ∪ P)ᶜ) : (2 • X).val g = 0 := by
     simp [X, h_unr _ (ofGalPlus_mem_inertiaAbove hg)]
-  -- For `g ∈ ker cyc⁺` we have `2 z⁺ g = z⁺ (g ^ 2)`.
-  have h_sq (g : Gal(Ω/maximalRealSubfield E)) (hg : cyclotomicPlus ℓ E g = 1) :
-      (2 • X).val g = X.val (g * g) := by
-    rw [h_coc g g, tateTwistPlus_ρ_eq_one e (cyclotomicPlusMod_eq_one ν hg)]
-    exact two_nsmul _
   have h_complex (c : Gal(Ω/maximalRealSubfield E)) (hc : IsComplexConj c) : (2 • X).val c = 0 := by
-    rw [h_sq c (cyclotomicPlus_eq_one_of_isComplexConj hc), hc.mul_self]
+    rw [two_nsmul_apply_of_cyclotomicPlus_eq_one X
+      (cyclotomicPlus_eq_one_of_isComplexConj hc), hc.mul_self]
     simpa using h_coc 1 1
-  -- Above `ℓ`: `g ^ 2` lies in `G`, in the decomposition group and in the kernel of `cyc`.
-  have h_above {u : FinPlace (maximalRealSubfield E)}
-      (hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∈ u.asIdeal) {g : Gal(Ω/maximalRealSubfield E)}
-      (hg : g ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u))
-      (hg_cyc : cyclotomicPlus ℓ E g = 1) : (2 • X).val g = 0 := by
-    obtain ⟨s, hs⟩ := mul_self_mem_of_index_two index_range_toGalPlus g
-    have hs_dec : toGalPlus E s ∈ decompGroup Gal(Ω/maximalRealSubfield E) (familyPlace x u) := by
-      simpa only [hs] using mul_mem hg hg
-    have hs_cyc : cyclotomicChar Ω ℓ s = 1 := by
-      rw [← ofGalPlus_toGalPlus s, ← cyclotomicPlus_apply, hs, map_mul, hg_cyc, one_mul]
-    have hs_zero : z s = 0 :=
-      h_loc s ⟨_, (isPlaceOver_familyPlace u).valuation_natCast_lt_one_iff.2 hℓ, hs_dec, hs_cyc⟩
-    rw [h_sq g hg_cyc, ← hs]
-    simpa [X] using hs_zero
   -- Below `x`: inertia and a Frobenius element topologically generate the decomposition group.
   have h_below {u : FinPlace (maximalRealSubfield E)} (hu : u ∈ familyPrimes ℓ x)
       (hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∉ u.asIdeal) {g : Gal(Ω/maximalRealSubfield E)}
@@ -591,7 +611,10 @@ lemma two_nsmul_comp_ofGalPlus_mem_cocycles {ν e : ℕ} {I : Type} [Finite I]
     exact h_ine g ⟨u, fun h ↦ hu (h.imp_left fun hℓ ↦ mem_familyPrimes.2 (.inl hℓ)), hg⟩
   rintro u hu ⟨g, hg⟩ hg_cyc
   by_cases hℓ : (ℓ : 𝓞 (maximalRealSubfield E)) ∈ u.asIdeal
-  exacts [h_above hℓ hg (hg_cyc hℓ), h_below hu hℓ hg]
+  · -- Above `ℓ`: `z⁺` vanishes on the image of `shaLocalSet ℓ E 1`.
+    exact two_nsmul_eq_zero_of_mem_decompGroup X (fun s hs ↦ by simpa [X] using h_loc s hs)
+      hℓ hg (hg_cyc hℓ)
+  · exact h_below hu hℓ hg
 
 omit [ThePrime ℓ] in
 /-- Let `F` be the maximal real subfield of `E`. If a prime `t` of `E` lies above `ℓ`, or is the
@@ -761,14 +784,17 @@ lemma natCast_dvd_sub_of_cast_eq {ν : ℕ} {a b : ZMod (ℓ ^ ν)}
   rw [← ZMod.natCast_val, ← ZMod.natCast_val, ZMod.natCast_eq_natCast_iff] at h
   simpa using map_dvd (Int.castRingHom (ZMod (ℓ ^ ν))) h.symm.dvd
 
+section KummerReductions
+
+variable {ν : ℕ} (e : ℕ) {I : Type} [Finite I] {x : I → FrobeniusDatum E}
+  (hx : ∀ i : I, IsNuSplitPlace ν (x i)) (T : Finset (FinPlace (maximalRealSubfield E)))
+
 /-- Let `x` be a finite family of `ν`-split places, and let `y` be a relation off the finite set `T`
 of primes of the maximal real subfield `F`: an equivariant homomorphism from `G_ν` to the characters
 `ℤ/ℓ^ν → ℚ/ℤ`, extended by zero to `G_F = Gal(Ω/F)`, unramified outside `T` and subject to a
 reciprocity law. There is a function `ψ : G → ℤ/ℓ^ν` such that the value of `y` at each `g ∈ G` is
 the character `a ↦ a ψ(g) / ℓ ^ ν`. -/
-lemma exists_apply_toGalPlus_eq_ofZMod {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
-    {x : I → FrobeniusDatum E} (hx : ∀ i : I, IsNuSplitPlace ν (x i))
-    (T : Finset (FinPlace (maximalRealSubfield E))) (y : (kummerSetting e hx).relations T) :
+lemma exists_apply_toGalPlus_eq_ofZMod (y : (kummerSetting e hx).relations T) :
     ∃ ψ : Gal(Ω/E) → ZMod (ℓ ^ ν), ∀ (g : Gal(Ω/E)) (a : ZMod (ℓ ^ ν)),
       y.val (toGalPlus E g) a = ofZMod (ℓ ^ ν) (a * ψ g) := by
   have h_tors (g : Gal(Ω/E)) : ℓ ^ ν • y.val (toGalPlus E g) 1 = 0 := by
@@ -787,9 +813,7 @@ places and `T` a finite set of primes of the maximal real subfield `F`. The Kumm
 the Cartier dual of a twist of `ℤ/ℓ^ν` over `F` that are unramified outside `T` and satisfy a
 reciprocity law. Then `kummerReductions e hx T`, the span over `𝔽_ℓ` of the functions
 `ψ mod ℓ : G_ν → 𝔽_ℓ`, is finite. -/
-lemma finite_kummerReductions {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
-    {x : I → FrobeniusDatum E} (hx : ∀ i : I, IsNuSplitPlace ν (x i))
-    (T : Finset (FinPlace (maximalRealSubfield E))) : Finite (kummerReductions e hx T) := by
+lemma finite_kummerReductions : Finite (kummerReductions e hx T) := by
   -- A relation determines its Kummer map, and there are finitely many relations.
   choose ψ hψ using exists_apply_toGalPlus_eq_ofZMod e hx T
   have h_fin : {ψ' | IsKummerMap e hx T ψ'}.Finite := by
@@ -808,9 +832,7 @@ Let `M*` be the group of characters `ℤ/ℓ^ν → ℚ/ℤ`. A relation off `T`
 law; its Kummer map `ψ : G → ℤ/ℓ^ν` is given by `y g a = a ψ(g) / ℓ ^ ν`. There are no more
 reductions `Gal(Ω/F) → M* / ℓ M*` of relations than elements in the `𝔽_ℓ`-span of the reductions
 `G_ν → 𝔽_ℓ` of Kummer maps, because the reduction of `y` is determined by that of `ψ`. -/
-lemma card_reductions_le {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
-    {x : I → FrobeniusDatum E} (hx : ∀ i : I, IsNuSplitPlace ν (x i))
-    (T : Finset (FinPlace (maximalRealSubfield E))) :
+lemma card_reductions_le :
     Nat.card ((kummerSetting e hx).reductions ℓ T) ≤ Nat.card (kummerReductions e hx T) := by
   have : Finite (kummerReductions e hx T) := finite_kummerReductions e hx T
   choose ψ hψ using exists_apply_toGalPlus_eq_ofZMod e hx T
@@ -838,6 +860,8 @@ lemma card_reductions_le {ν : ℕ} (e : ℕ) {I : Type} [Finite I]
     rw [hψ (y f), hψ (y f'), mul_comm _ a, mul_assoc, ← ht, mul_sub, map_sub]
     rfl
   · simp [(y f).property.eq_zero_of_notMem σ hσ, (y f').property.eq_zero_of_notMem σ hσ]
+
+end KummerReductions
 
 /-- Let `ℓ` be a prime, `ν > 0`, `E` a CM field in the algebraic closure `Ω` of `ℚ` that contains a
 primitive `5040`-th root of unity, `F` its maximal real subfield and `G_ν` the subgroup of

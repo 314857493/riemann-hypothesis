@@ -2,6 +2,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.CategoryTheory.Sites.LocalSite
+import TauCeti.Algebra.Homology.Ext.Basic
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.Cohomology.Etale.RelativeChains
@@ -118,12 +119,13 @@ private lemma TestCohomology.prod_map_homOfLe_eq_comp (hUW : U ≤ W) (hVW : V �
 functors `ℤ[−]` restricted to test rings (`testIncl`), with coefficients `locConstCoeff Λ`
 (A ↦ locally constant functions Spec A → Λ). Assume `U ⊔ V` is dense in `W` for these coefficients
 (`IsCohomDense`: for every point h_A → W on test rings, the inclusion of the preimage of `U ⊔ V`
-into h_A induces bijections on all `Ext^n(−, locConstCoeff Λ)`). If in each degree `m < n` every
-class on `U ⊓ V` is a difference of restrictions of classes on `U` and on `V`, then the restriction
-`Hⁿ(W) → Hⁿ(U) × Hⁿ(V)` is injective. -/
+into h_A induces bijections on all `Ext^n(−, locConstCoeff Λ)`). The restriction
+`Hⁿ(W) → Hⁿ(U) × Hⁿ(V)` is injective in degree zero. In degree `n = m + 1`, it is injective if
+every degree-`m` class on `U ⊓ V` is a difference of restrictions from `U` and `V`. -/
 lemma TestCohomology.mayer_vietoris_injective_of_sub_surjective (hUW : U ≤ W) (hVW : V ≤ W)
     (h_dense : IsCohomDense (locConstCoeff Λ) (((U ⊔ V).preimage W.ι).whisker testIncl)) (n : ℕ)
-    (h_surj : ∀ m < n, ∀ z : H (freeAb.obj (testIncl ⋙ (U ⊓ V).toFunctor)) (locConstCoeff Λ) m,
+    (h_surj : ∀ m, m + 1 = n →
+      ∀ z : H (freeAb.obj (testIncl ⋙ (U ⊓ V).toFunctor)) (locConstCoeff Λ) m,
       ∃ (x : H (freeAb.obj (testIncl ⋙ U.toFunctor)) (locConstCoeff Λ) m)
         (y : H (freeAb.obj (testIncl ⋙ V.toFunctor)) (locConstCoeff Λ) m),
         map Λ (homOfLe inf_le_left) m x - map Λ (homOfLe inf_le_right) m y = z) :
@@ -134,9 +136,9 @@ lemma TestCohomology.mayer_vietoris_injective_of_sub_surjective (hUW : U ≤ W) 
     sup_le (fun A ↦ hUW (testIncl.obj A)) fun A ↦ hVW (testIncl.obj A)
   obtain ⟨w, h_exact⟩ :=
     mayer_vietoris_shortExact (U := U.whisker testIncl) (V := V.whisker testIncl)
-  -- `Hⁿ(U ⊔ V) → Hⁿ(U) × Hⁿ(V)` is injective, as the next map is onto in lower degrees
+  -- Surjectivity in the preceding degree makes the connecting map into degree `n` vanish.
   have h_inj : Injective ((contravariant h_exact (locConstCoeff Λ)).f n) := by
-    refine (contravariant h_exact _).f_injective_of_g_surjective fun m hm z ↦ ?_
+    refine h_exact.precomp_mk₀_g_injective (locConstCoeff Λ) fun m hm z ↦ ?_
     obtain ⟨x, y, hxy⟩ := h_surj m hm z
     exact ⟨biprodAddEquiv.symm (x, y), (map_biprod_lift_neg_biprodAddEquiv_symm ..).trans hxy⟩
   rw [prod_map_homOfLe_eq_comp hUW hVW h_le]
@@ -165,14 +167,12 @@ lemma TestCohomology.mayer_vietoris_bijective (hUW : U ≤ W) (hVW : V ≤ W)
     (isCohomEquiv_sup_of_isCohomDense h_dense h_le n))
 
 /-- Mayer–Vietoris for `U, V ≤ W` with `U ⊔ V` dense in `W`, on test rings with coefficients `Λ`,
-with `U ⊓ V` given as `T` and `hT`: `Hⁿ(W) → Hⁿ(U) × Hⁿ(V)` is injective if in each degree `m < n`
-every class on `T` is a difference of restrictions from `U` and `V`, and bijective if `T` has
-points only over the zero ring. The two halves are `mayer_vietoris_injective_of_sub_surjective`
-and `mayer_vietoris_bijective`. -/
+with `T = U ⊓ V`. Restriction is injective in degree zero. For `n = m + 1`, it is injective
+if every degree-`m` class on `T` is a difference of restrictions from `U` and `V`. -/
 lemma TestCohomology.mayer_vietoris_injective (hUW : U ≤ W) (hVW : V ≤ W)
     (h_dense : IsCohomDense (locConstCoeff Λ) (((U ⊔ V).preimage W.ι).whisker testIncl)) (n : ℕ)
     {T : Subfunctor Y} (hT : T = U ⊓ V) :
-    (∀ m < n, ∀ z : H (freeAb.obj (testIncl ⋙ T.toFunctor)) (locConstCoeff Λ) m,
+    (∀ m, m + 1 = n → ∀ z : H (freeAb.obj (testIncl ⋙ T.toFunctor)) (locConstCoeff Λ) m,
         ∃ (x : H (freeAb.obj (testIncl ⋙ U.toFunctor)) (locConstCoeff Λ) m)
           (y : H (freeAb.obj (testIncl ⋙ V.toFunctor)) (locConstCoeff Λ) m),
           map Λ (homOfLe (hT.le.trans inf_le_left)) m x -
@@ -437,7 +437,7 @@ lemma IsTestCohomEquiv.of_connected (hX : IsCohomContinuous Λ X)
   have h_colim : ∀ {c : Set (Ideal R)} [IsDirectedOrder c] [Nonempty c],
       ∃ t : Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor,
         IsFilteredColimit (G.mapCocone t) ∧ IsFilteredColimit (K.mapCocone t) := by
-    intro c hc_directed hc_nonempty
+    intro c _ _
     have h_inter {A : CommRingCat} {y : Y.obj A} (hy : ∀ j : c, y ∈ (U j).obj A) :
         y ∈ (U (sSup c)).obj A := by
       simpa [hU.mem_sSup_iff] using hy
@@ -724,6 +724,17 @@ lemma baseChange (h : IsProperOver s) (φ : D ⟶ T) : IsProperOver (fiberProd.s
   -- `reprBy T` is proper over itself; apply `of_isPullback` to the fibre product.
   exact isProperOver_id_reprBy.of_isPullback isProperOver_id_reprBy isPullback_fiberProd h φ rfl
 
+/-- A point map to a proper functor has cohomologically dense image if each valuative point
+admits a lift that agrees with it over the fraction field. Separatedness gives agreement over
+the valuation ring itself. -/
+private lemma hasCohomDenseImage_pointMap_of_generic_lifts (h : IsProperOver s) (a : Z.obj T)
+    (h_lift : ∀ {K : Type} [Field K] [IsAlgClosed K] (O : ValuationSubring K) (y : Z.obj (of O)),
+      ∃ u : T ⟶ of O, Z.map (ofHom O.subtype) (Z.map u a) = Z.map (ofHom O.subtype) y) :
+    HasCohomDenseImage Λ (pointMap a) := by
+  refine (h.isRelAffine_pointMap a).hasCohomDenseImage_of_lifts fun O y ↦ ?_
+  obtain ⟨u, hu⟩ := h_lift O y
+  exact ⟨⟨u⟩, h.injective_map_valuationSubring O hu⟩
+
 /-- Let `c : Y ⟶ Z` be a map over `D`, with `Y` and `Z` proper over `D`, that is onto on points in
 every algebraically closed field. Then `c` has dense image, for locally constant `Λ`-valued
 coefficients. -/
@@ -735,7 +746,7 @@ lemma hasCohomDenseImage_of_surjective (h : IsProperOver s) (hY : IsProperOver (
   -- `Z` is separated. The atlas has dense image and factors through `c`.
   obtain ⟨T, a, ha⟩ := hY.valuative_cover
   have h_dense : HasCohomDenseImage Λ (pointMap (c.app T a)) := by
-    refine (h.isRelAffine_pointMap _).hasCohomDenseImage_of_lifts fun {K} _ _ O y ↦ ?_
+    refine h.hasCohomDenseImage_pointMap_of_generic_lifts _ fun {K} _ _ O y ↦ ?_
     obtain ⟨x, hx⟩ := h_surj K (Z.map (ofHom O.subtype) y)
     have hx_mem (d : D) : baseRingMap (c ≫ s) x d ∈ O := by
       have h_base : baseRingMap (c ≫ s) x = baseRingMap s y ≫ ofHom O.subtype :=
@@ -745,9 +756,7 @@ lemma hasCohomDenseImage_of_surjective (h : IsProperOver s) (hY : IsProperOver (
           _ = baseRingMap s y ≫ ofHom O.subtype := baseRingMap_map ..
       simp [h_base]
     obtain ⟨u, hu⟩ := ha O x hx_mem
-    have h_generic : Z.map (ofHom O.subtype) (Z.map u (c.app T a)) = Z.map (ofHom O.subtype) y := by
-      rw [← hx, ← hu, NatTrans.naturality_apply, map_comp_apply]
-    exact ⟨⟨u⟩, h.injective_map_valuationSubring O h_generic⟩
+    exact ⟨u, by rw [← hx, ← hu, NatTrans.naturality_apply, map_comp_apply]⟩
   exact h_dense.mono fun A _ ⟨u, hu⟩ ↦ ⟨_, (c.naturality_apply _ a).trans hu⟩
 
 /-- Let `Z` be proper over `D` via `s`. Then there are a ring `P`, a point `ξ ∈ Z(P)` and a
@@ -827,11 +836,9 @@ lemma isCohomContinuous (h : IsProperOver s) : IsCohomContinuous Λ Z := by
   -- valuation ring comes from `a` generically, hence integrally since `Z` is separated.
   obtain ⟨T, a, ha⟩ := h.valuative_cover
   have h_dense : HasCohomDenseImage Λ (pointMap a) := by
-    refine (h.isRelAffine_pointMap a).hasCohomDenseImage_of_lifts fun O y ↦ ?_
+    refine h.hasCohomDenseImage_pointMap_of_generic_lifts a fun O y ↦ ?_
     obtain ⟨u, hu⟩ := ha O (Z.map (ofHom O.subtype) y) (by simp)
-    have h_generic : Z.map (ofHom O.subtype) (Z.map u a) = Z.map (ofHom O.subtype) y := by
-      rwa [← map_comp_apply]
-    exact ⟨⟨u⟩, h.injective_map_valuationSubring O h_generic⟩
+    exact ⟨u, by rwa [← map_comp_apply]⟩
   exact .of_hasCohomDenseImage (h.isRelAffine_pointMap a) h_dense
 
 end New.Variety.IsProperOver

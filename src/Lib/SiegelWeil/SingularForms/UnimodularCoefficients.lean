@@ -78,21 +78,21 @@ variable {E : Type*} [Field E] [CMType E] [WeilData E]
 
 instance : CompactSpace (maxCompact E t) := isCompact_iff_compactSpace.1 isCompact_maxCompact
 
-/-- Let `μ` be a Haar measure on the hermitian `1 × 1` matrices over the adeles, and let `a` be
-invertible. The push-forward of `μ` under `x ↦ a x a*` is `μ` scaled by the inverse of the idelic
-absolute value of `det a`. -/
-lemma map_conjugate_selfAdjoint {a : GL Unit (𝔸 E)}
-    (μ : Measure (selfAdjoint (Matrix Unit Unit (𝔸 E)))) [IsAddHaarMeasure μ] :
-    μ.map (β := selfAdjoint (Matrix Unit Unit (𝔸 E)))
-        (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
-          ⟨a.val * b.val * star a.val, IsSelfAdjoint.conjugate b.property a.val⟩) =
-      ENNReal.ofReal (ideleAbs a.det)⁻¹ • μ := by
-  -- A 1×1 matrix `z` is a pair of hermitian ones, `z + z*` and `j z + (j z)*`, and `z ↦ a z a*`
-  -- acts on both by the given map. It scales the measure on matrices by `|a a*|⁻¹ = |a|⁻²`, so
-  -- `μ × μ` is scaled by `|a|⁻²`; on squares `s ×ˢ s` take the square root.
-  have : IsAddHaarMeasure (μ.prod μ) := prod.instIsAddHaarMeasure μ μ
-  let conj (b : selfAdjoint (Matrix Unit Unit (𝔸 E))) : selfAdjoint (Matrix Unit Unit (𝔸 E)) :=
-    ⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩
+/-- For invertible `a`, there is an additive homeomorphism `e` from pairs of hermitian `1 × 1`
+adelic matrices onto all `1 × 1` adelic matrices such that `e` carries `x ↦ a x a*` on both
+factors to `z ↦ a z a*`. -/
+private lemma exists_continuousAddEquiv_selfAdjoint_prod (a : GL Unit (𝔸 E)) :
+    ∃ e : selfAdjoint (Matrix Unit Unit (𝔸 E)) × selfAdjoint (Matrix Unit Unit (𝔸 E)) ≃ₜ+
+        Matrix Unit Unit (𝔸 E),
+      ∀ x, e (Prod.map
+          (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
+            (⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩ :
+              selfAdjoint (Matrix Unit Unit (𝔸 E))))
+          (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
+            (⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩ :
+              selfAdjoint (Matrix Unit Unit (𝔸 E)))) x) =
+        a.val * e x * (star a).val := by
+  -- the explicit map is `(p, q) ↦ 2⁻¹ (j⁻¹ q + p)`
   let e : selfAdjoint (Matrix Unit Unit (𝔸 E)) × selfAdjoint (Matrix Unit Unit (𝔸 E)) ≃ₜ+
       Matrix Unit Unit (𝔸 E) :=
     { toFun := fun (p, q) ↦ toAdele (2⁻¹ : E) • (toAdele (j⁻¹ : E) • q + p)
@@ -123,10 +123,25 @@ lemma map_conjugate_selfAdjoint {a : GL Unit (𝔸 E)}
         obtain ⟨⟨p₂, hp₂⟩, ⟨q₂, hq₂⟩⟩ := x₂
         simp only [AddSubgroup.coe_add, smul_add]
         abel }
-  have h_semiconj (x : selfAdjoint (Matrix Unit Unit (𝔸 E)) ×
-      selfAdjoint (Matrix Unit Unit (𝔸 E))) :
-      e (Prod.map conj conj x) = a.val * e x * (star a).val := by
-    simp [e, conj, Matrix.mul_add, Matrix.add_mul]
+  refine ⟨e, fun x ↦ ?_⟩
+  simp [e, Matrix.mul_add, Matrix.add_mul]
+
+/-- Let `μ` be a Haar measure on the hermitian `1 × 1` matrices over the adeles, and let `a` be
+invertible. The push-forward of `μ` under `x ↦ a x a*` is `μ` scaled by the inverse of the idelic
+absolute value of `det a`. -/
+lemma map_conjugate_selfAdjoint {a : GL Unit (𝔸 E)}
+    (μ : Measure (selfAdjoint (Matrix Unit Unit (𝔸 E)))) [IsAddHaarMeasure μ] :
+    μ.map (β := selfAdjoint (Matrix Unit Unit (𝔸 E)))
+        (fun b : selfAdjoint (Matrix Unit Unit (𝔸 E)) ↦
+          ⟨a.val * b.val * star a.val, IsSelfAdjoint.conjugate b.property a.val⟩) =
+      ENNReal.ofReal (ideleAbs a.det)⁻¹ • μ := by
+  -- A 1×1 matrix `z` is a pair of hermitian ones, `z + z*` and `j z + (j z)*`, and `z ↦ a z a*`
+  -- acts on both by the given map. It scales the measure on matrices by `|a a*|⁻¹ = |a|⁻²`, so
+  -- `μ × μ` is scaled by `|a|⁻²`; on squares `s ×ˢ s` take the square root.
+  have : IsAddHaarMeasure (μ.prod μ) := prod.instIsAddHaarMeasure μ μ
+  let conj (b : selfAdjoint (Matrix Unit Unit (𝔸 E))) : selfAdjoint (Matrix Unit Unit (𝔸 E)) :=
+    ⟨a.val * b.val * star a.val, b.property.conjugate a.val⟩
+  obtain ⟨e, h_semiconj⟩ := exists_continuousAddEquiv_selfAdjoint_prod a
   have h_prod : (μ.prod μ).map (Prod.map conj conj) =
       ENNReal.ofReal (ideleAbs ((star a).det ^ Fintype.card Unit * a.det))⁻¹ • μ.prod μ :=
     map_addHaar_eq_smul_of_semiconj _ e h_semiconj (by fun_prop)
@@ -159,38 +174,23 @@ variable {T : Matrix p p E} {s₂ : n₂ → ℤˣ} {W₀ : Space E ((p ⊕ p) �
 
 /-- The ring of adeles that are integral at the places of S ∪ S̄. -/
 def closureIntegers {E : Type} [Field E] [NumberField E] [IsCMField E] (S : Set (FinPlace E)) :
-    Subring (𝔸 E) := by
+    Subring (𝔸 E) where
   -- the set is closed under the ring operations, as one sees place by place
-  refine
-    { carrier := {x | (idemAdele S.conjClosure * x).2 ∈ Ô E}
-      mul_mem' := fun {a b} ha hb ↦ ?_
-      one_mem' := ?_
-      add_mem' := fun ha hb ↦ ?_
-      zero_mem' := ?_
-      neg_mem' := fun ha ↦ ?_ }
-  · have h : (idemAdele S.conjClosure * (a * b)).2 =
+  carrier := {x | (idemAdele S.conjClosure * x).2 ∈ Ô E}
+  mul_mem' {a b} ha hb := by
+    have h : (idemAdele S.conjClosure * (a * b)).2 =
         (idemAdele S.conjClosure * a).2 * (idemAdele S.conjClosure * b).2 := by
       rw [← snd_mul, mul_mul_mul_comm]
       simp [idem_mul_self]
     change (idemAdele S.conjClosure * (a * b)).2 ∈ Ô E
     rw [h]
     exact (Ô E).mul_mem ha hb
-  · change (idemAdele S.conjClosure * 1).2 ∈ Ô E
-    rw [mul_one]
-    simp only [Ô, Subring.mem_mk, Subalgebra.mem_toSubsemiring,
-      IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles, idem_apply, Set.mem_union,
-      Set.star_preimage, Set.mem_star]
-    intro i
-    split_ifs <;> simp only [one_mem, zero_mem]
-  · change (idemAdele S.conjClosure * (_ + _)).2 ∈ Ô E
-    rw [mul_add, snd_add]
-    exact (Ô E).add_mem ha hb
-  · change (idemAdele S.conjClosure * 0).2 ∈ Ô E
-    rw [mul_zero, snd_zero]
-    exact (Ô E).zero_mem
-  · change (idemAdele S.conjClosure * -_).2 ∈ Ô E
-    rw [mul_neg, snd_neg]
-    exact (Ô E).neg_mem ha
+  one_mem' := by
+    change (idemAdele S.conjClosure * 1).2 ∈ Ô E
+    simpa only [mul_one] using idem_mem_Ô S.conjClosure
+  add_mem' ha hb := by simpa [mul_add] using (Ô E).add_mem ha hb
+  zero_mem' := by simp
+  neg_mem' ha := by simpa using (Ô E).neg_mem ha
 
 /-- The endomorphism of the adelic unitary group that keeps the components on S ∪ S̄ and
 replaces all others by 1. -/

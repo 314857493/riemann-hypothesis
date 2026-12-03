@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import New.UpperBound.Seesaw.IntegralAsCosetSum
 public import New.UpperBound.Seesaw.UnfoldingStages
 import Lib.Weil.Periods.LatticeBounds
@@ -63,7 +64,7 @@ lemma exists_conj_pow_mem_stdLevel {j : ℕ} {x : Gf D.E (D.Y j)}
   refine (mem_stdLevel_iff_of_integral_off h_off).2 fun w hw ↦ ?_
   have := pow_pow_mem_localCongruence (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl hw)).1
     (mem_localCongruence_zero.2 ⟨hu_int w, congrFun (mem_levelOf.1 hu).2 (.inr ⟨w, hw⟩)⟩) n
-  simpa using hn w hw (by simpa using this)
+  simpa using hn w hw this
 
 /-- A cut for the `j`-th outer variable: a finite set `T` of classes of `G_j = Gf D.E (D.Y j)`
 modulo the level `levelY ϑ j`, used to write integrals over `R_j \ G_j` as finite sums. Here `R_j`
@@ -136,8 +137,8 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
 classes of the elements of `D.chosenLevel` (integral points that reduce to `1` at the chosen places)
 for `j = 0`, and a chosen cut (`IsStageCut`) for `j > 0`. -/
 def cutPoints : ∀ j : ℕ, j ≤ 2 * D.ϱ + 1 → Finset (Gf D.E (D.Y j) ⧸ levelY ϑ j)
-  | 0, _ => (finite_quotient_image_of_isCompact (IsLevel.isOpen (K := levelY ϑ 0))
-      (IsLevel.isCompact (K := D.chosenLevel))).toFinset
+  | 0, _ => (IsCompact.finite_image_mk (IsLevel.isCompact (K := D.chosenLevel))
+      ⟨levelY ϑ 0, IsLevel.isOpen⟩).toFinset
   | k + 1, hk => (exists_isStageCut ϑ (k + 1) hk).choose
 
 /-- For `k + 1 ≤ 2 ϱ + 1` the set `cutPoints ϑ (k + 1)` is a cut (`IsStageCut`). -/
@@ -266,8 +267,8 @@ def cutSum : ∀ k : ℕ, k ≤ 2 * D.ϱ + 2 → ((∀ i : ℕ, Gf D.E (D.Y i) �
 
 /-- A ℂ-linear map `L : M → M'` commutes with `cutSum ϑ k`: the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,
 `Ω_i = cutPoints ϑ i`, with each term divided by the multiplicities of its coordinates. -/
-lemma map_cutSum (L : M →ₗ[ℂ] M') (k : ℕ) (hk : k ≤ 2 * D.ϱ + 2)
-    (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
+lemma map_cutSum {F : Type*} [FunLike F M M'] [LinearMapClass F ℂ M M'] (L : F) (k : ℕ)
+    (hk : k ≤ 2 * D.ϱ + 2) (S : (∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) → M) :
     L (cutSum ϑ k hk S) =
       cutSum ϑ k hk fun c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i ↦ L (S c) := by
   induction k generalizing S with

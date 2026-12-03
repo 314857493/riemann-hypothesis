@@ -6,6 +6,7 @@ public import Lib.Weil.Construction.FiniteMultiplier
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.Cohomology.Etale.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 
 /-!
 # Values of algebraic Hecke characters
@@ -43,7 +44,10 @@ Notions from other files:
 ## Relation to the literature
 
 Known result: the values of characters of type A₀. Source: A. Weil, On a certain type of characters
-of the idèle-class group of an algebraic number-field (1956).
+of the idèle-class group of an algebraic number-field, Proceedings of the International Symposium
+on Algebraic Number Theory, Tokyo–Nikko 1955 (Science Council of Japan, 1956), pp. 1–7: p. 4, the
+statement in italics; the power by the index `N` of the image of the principal ideals, used in
+`New.AlgHeckeChar.exists_pow_eq_prod`, is on p. 5. Page numbers refer to these proceedings.
 -/
 
 @[expose] public section
@@ -112,8 +116,7 @@ theorem norm_map_eq_sqrt_finIdeleAbs_zpow [IsCMField K] {j : ℤ}
       (θ.val.fst y : ℂ) ^ N = ∏ τ : K →+* ℂ, τ γ ^ (-θ.val.snd.toAdd τ) :=
     θ.exists_pow_eq_prod y
   have h_conj (τ : K →+* ℂ) : ‖σ (star τ γ)‖ = ‖σ (τ γ)‖ := by
-    rw [show star τ γ = τ (star γ.val) from (map_star_complex τ γ).symm, ← σ.comp_apply,
-      map_star_complex, norm_star, σ.comp_apply]
+    simpa using congrArg (fun φ : K →+* ℂ ↦ ‖φ γ‖) (RingHom.star_comp σ τ).symm
   have h_norm : ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ = (finIdeleAbs y ^ N)⁻¹ :=
     prod_norm_map_embeddings_eq_inv_finIdeleAbs_pow y h_unit σ
   have h_value : ‖σ (θ.val.fst y)‖ ^ N = ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-θ.val.snd.toAdd τ) := by
@@ -359,14 +362,8 @@ lemma norm_padic_eq_prod {p : ℕ} [Fact p.Prime] (h : μ.HasWeight e ψ) (ι : 
   rw [← h_val, AlgHeckeChar.norm_padic_eq_prod, prod_embeddings_eq_prod_pairs, h_snd]
   refine prod_congr rfl fun w _ ↦ ?_
   obtain ⟨h_pos, h_neg⟩ := h.baseChangeAlgebraic_exponent w
-  -- The conjugate embedding reads `y` at the conjugate prime.
-  have h_emb : ι.comp (star (Φ w)) = (ι.comp (Φ w)).comp (starRingEnd E) := by
-    ext x
-    simp [starRingEnd_apply (R := E)]
-  have h_star : adeleExtension (ι.comp (Φ w)) (star (y⁻¹).val) =
-      (adeleExtension (ι.comp (star (Φ w))) y.val)⁻¹ := by
-    rw [adeleExtension_star, h_emb, map_units_inv]
-  rw [map_mul, h_star, norm_mul, norm_inv, mul_zpow, inv_zpow', h_pos, h_neg]
+  rw [adeleExtension_mul_star_inv, comp_star_Φ_eq_weightEmbedding, norm_div, div_eq_mul_inv,
+    mul_zpow, inv_zpow', h_pos, h_neg]
 
 open scoped Classical in
 /-- On a local idele with the valuation of `p`, the norm of the base change is `p` to the
@@ -399,8 +396,8 @@ theorem norm_baseChange_locIdele_of_valuation_eq_p {p : ℕ} [hp : Fact p.Prime]
   -- The denominator of base change supplies the conjugate contribution with the opposite sign.
   refine prod_congr rfl fun τ _ ↦ ?_
   change ‖adeleExtension (ι.comp (Φ τ)) ((a : 𝔸f E) * star ((a⁻¹ : (𝔸f E)ˣ) : 𝔸f E))‖ ^ _ = _
-  rw [Real.rpow_intCast, map_mul, adeleExtension_star, map_units_inv, norm_mul, norm_inv,
-    local_norm, local_norm, placeOfEmb_comp_star]
+  rw [Real.rpow_intCast, adeleExtension_mul_star_inv, norm_div, local_norm, local_norm,
+    placeOfEmb_comp_star]
   split_ifs <;> simp_all [norm_p_eq_inv, zpow_neg, hp0.ne']
 
 
@@ -465,10 +462,7 @@ lemma norm_map_chiFin {p : ℕ} [Fact p.Prime] (ι : ℂ →+* ℂ_[p]) (x : (�
   rw [← chiFinAlgebraic_apply, chiFinAlgebraic.norm_padic_eq_prod, prod_embeddings_eq_prod_pairs]
   refine prod_congr rfl fun v _ ↦ ?_
   -- The exponents are `0` on the CM type and `-1` on its conjugate.
-  have h_emb : ι.comp (star (Φ v)) = weightEmbedding ι v := by
-    ext y
-    simp [starRingEnd_apply (R := E), map_star_complex]
-  simp [chiFinAlgebraic_exponent v, h_emb]
+  simp [chiFinAlgebraic_exponent v, comp_star_Φ_eq_weightEmbedding]
 
 end WeilData
 

@@ -1,6 +1,8 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
+import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
 
 /-!
@@ -9,14 +11,15 @@ public import Lib.Speed
 General lemmas of measure and integration, and the notion of an idempotent kernel on a group.
 
 * `New.IsBoundedMeasurable`: a strongly measurable function whose norm is bounded by a constant.
-* `MeasureTheory.MeasurePreserving.integral_integral_comp`: Fubini's theorem along a
-  measure-preserving map from a product; `MeasureTheory.MeasurePreserving.fubini` adds the
-  integrability on the product.
+* `MeasureTheory.MeasurePreserving.fubini`: integrability on a product together with Tau Ceti's
+  Fubini identity `MeasureTheory.MeasurePreserving.integral_integral_comp`.
 * `New.integral_skew_product`: integrability and Fubini's theorem after a substitution that
   preserves the measure on the space where it acts.
 * `New.integral_smul_integral_swap`, `New.integral_smul_integral_eq_integral_conv_smul`: the
   integral `∫ x, k x • ∫ g, α g • F (j x * g)`, for `g` in a group, in the opposite order and as a
   pairing with a convolution; `New.integral_conv` is the conjunction of the two.
+* `MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub`: left translations converge to the
+  original integrable function in `L¹` as the translation tends to the identity.
 * `New.IsIdempotentKernel`: a continuous integrable function `e` on a group with
   `e g⁻¹ = conj (e g)`, `e 1 ≠ 0` and `∫ e z * e ((z * x)⁻¹ * y) dz = e x⁻¹ / e 1 * e y`; in
   particular `e * e = e` (`New.IsIdempotentKernel.convolution_self`).
@@ -57,17 +60,24 @@ lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]
     (h_bound : ∃ C : ℝ, ∀ y : Z, ‖F y‖ ≤ C) (h_cont : Continuous F := by fun_prop) :
     IsBoundedMeasurable F := ⟨h_cont.stronglyMeasurable, h_bound⟩
 
+namespace IsBoundedMeasurable
+
+variable (hF : IsBoundedMeasurable F)
+include hF
+
 /-- The composition of a bounded strongly measurable function with a measurable map is bounded and
 strongly measurable. -/
-lemma IsBoundedMeasurable.comp (hF : IsBoundedMeasurable F) {j : W → Z} (hj : Measurable j) :
+lemma comp {j : W → Z} (hj : Measurable j) :
     IsBoundedMeasurable fun w : W ↦ F (j w) where
   stronglyMeasurable := hF.stronglyMeasurable.comp_measurable hj
   bounded := hF.bounded.imp fun _C hC w ↦ hC (j w)
 
 /-- A bounded strongly measurable function lies in `L^∞` for every measure. -/
-lemma IsBoundedMeasurable.memLp_top (hF : IsBoundedMeasurable F) : MemLp F ∞ μ :=
+lemma memLp_top : MemLp F ∞ μ :=
   let ⟨C, hC⟩ := hF.bounded
   memLp_top_of_bound hF.stronglyMeasurable.aestronglyMeasurable C (.of_forall hC)
+
+end IsBoundedMeasurable
 
 /-- If `F` is strongly measurable and bounded, `c` is `ν`-integrable and `j` is measurable, then
 `a ↦ c a * F (j a)` is `ν`-integrable. -/
@@ -92,18 +102,6 @@ lemma sq_lintegral_le {f g h : Z → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : 
       lintegral_mul_norm_pow_le hf hg (by simp) (by simp) (by norm_num)
 
 variable [SFinite μ] [SFinite ν]
-
-/-- Fubini's theorem along a map `T` carrying `ν × μ` (both s-finite) to `ρ`: for a `ρ`-integrable
-`f`, one has `∫∫ f (T (k, g)) dμ(g) dν(k) = ∫ f dρ`. -/
-lemma _root_.MeasureTheory.MeasurePreserving.integral_integral_comp {Y : Type*}
-    [MeasurableSpace Y] [NormedSpace ℝ X] {ρ : Measure Y} {T : W × Z → Y} {f : Y → X}
-    (hT : MeasurePreserving T (ν.prod μ) ρ) (hf : Integrable f ρ) :
-    ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν = ∫ y : Y, f y ∂ρ :=
-  calc ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν = ∫ z : W × Z, f (T z) ∂(ν.prod μ) :=
-        (integral_prod (f ∘ T) (hT.integrable_comp_of_integrable hf)).symm
-    _ = ∫ y : Y, f y ∂ρ := by
-      rw [← hT.map_eq, integral_map hT.measurable.aemeasurable]
-      simpa only [hT.map_eq] using hf.aestronglyMeasurable
 
 /-- Fubini's theorem along a map `T` carrying `ν × μ` (both s-finite) to `ρ`: for a `ρ`-integrable
 `f`, the function `f ∘ T` is integrable and `∫∫ f (T (k, g)) dμ(g) dν(k) = ∫ f dρ`. -/
@@ -155,7 +153,7 @@ lemma integrable_mul_smul_comp_mul {𝕜 : Type*} [NormedRing 𝕜] [Mul Z] [Mea
 type with measurable multiplication, the iterated integral of `k x • α g • F (j x * g)` does not
 depend on the order of integration. The scalar field can be `ℝ` or `ℂ`. -/
 lemma integral_smul_integral_swap {𝕜 : Type*} [RCLike 𝕜] [Mul Z] [MeasurableMul₂ Z]
-    [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X]
+    [NormedSpace ℝ X] [NormedSpace 𝕜 X]
     (j : W → Z) {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν)
     (hα : Integrable α μ) (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -172,7 +170,7 @@ lemma integral_smul_integral_swap {𝕜 : Type*} [RCLike 𝕜] [Mul Z] [Measurab
 along `j`, and `α`. -/
 lemma integral_smul_integral_eq_integral_conv_smul {𝕜 : Type*} [RCLike 𝕜] [Group Z]
     [MeasurableMul₂ Z] [MeasurableInv Z] [μ.IsMulLeftInvariant] [NormedSpace ℝ X]
-    [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X] [CompleteSpace X] (j : W → Z)
+    [NormedSpace 𝕜 X] [CompleteSpace X] (j : W → Z)
     {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν) (hα : Integrable α μ)
     (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -189,7 +187,7 @@ lemma integral_smul_integral_eq_integral_conv_smul {𝕜 : Type*} [RCLike 𝕜] 
 the integral in the opposite order and the integral of `F` against the convolution of `k`, carried
 along `j`, and `α`. -/
 lemma integral_conv {𝕜 : Type*} [RCLike 𝕜] [Group Z] [MeasurableMul₂ Z] [MeasurableInv Z]
-    [μ.IsMulLeftInvariant] [NormedSpace ℝ X] [NormedSpace 𝕜 X] [IsScalarTower ℝ 𝕜 X]
+    [μ.IsMulLeftInvariant] [NormedSpace ℝ X] [NormedSpace 𝕜 X]
     [CompleteSpace X] (j : W → Z) {k : W → 𝕜} {α : Z → 𝕜} (hk : Integrable k ν)
     (hα : Integrable α μ) (hF : IsBoundedMeasurable F) (hj : Measurable j := by fun_prop) :
     ∫ x : W, k x • ∫ g : Z, α g • F (j x * g) ∂μ ∂ν =
@@ -198,6 +196,23 @@ lemma integral_conv {𝕜 : Type*} [RCLike 𝕜] [Group Z] [MeasurableMul₂ Z] 
       ∫ g : Z, (∫ x : W, k x * α ((j x)⁻¹ * g) ∂ν) • F g ∂μ :=
   ⟨integral_smul_integral_swap j hk hα hF hj,
     integral_smul_integral_eq_integral_conv_smul j hk hα hF hj⟩
+
+open scoped Topology in
+/-- Left translates of an integrable function converge in L¹ as the translating element tends to
+the identity. -/
+lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
+    {G V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MeasurableSpace G]
+    [BorelSpace G] [NormedAddCommGroup V] {μ : Measure G}
+    [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
+    {f : G → V} (hf : Integrable f μ) :
+    Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by
+  have : SMulInvariantMeasure G G μ := Measure.IsMulLeftInvariant.smulInvariantMeasure
+  let T (u : G) : Lp V 1 μ := DomMulAct.mk u⁻¹ • hf.toL1
+  have h_cont : Continuous T :=
+    (DomMulAct.continuous_mk.comp continuous_inv).smul continuous_const
+  have h_norm (u : G) : ‖T u - T 1‖ = ∫ x : G, ‖f (u⁻¹ * x) - f (1⁻¹ * x)‖ ∂μ :=
+    L1.norm_of_fun_eq_integral_norm ((hf.comp_mul_left u⁻¹).sub (hf.comp_mul_left 1⁻¹))
+  simpa only [h_norm, inv_one, one_mul] using tendsto_iff_norm_sub_tendsto_zero.1 (h_cont.tendsto 1)
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G] {e : G → ℂ}
 

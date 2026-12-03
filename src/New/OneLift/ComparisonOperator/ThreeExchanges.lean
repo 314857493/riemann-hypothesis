@@ -135,8 +135,6 @@ the weight `D.liftWeight j v` of the `j`-th lift is at least `n + D.mainPairPoin
 lemma exponent_add_mainPairPoint_le_liftWeight (v : D.Φ) :
     j + (D.t - 11 * D.m - 1) / 2 + D.mainPairPoint ≤ D.liftWeight j v := by
   obtain ⟨j, -, hj_le⟩ := j
-  have hm_le : 100 * D.m ≤ D.k := D.hundred_mul_m_le_k
-  have h_w : D.k + D.t + 1 ≤ D.liftWeight j v := D.k_add_t_add_one_le_liftWeight j v
   grind [mainPairPoint]
 
 /-- If `w` is not a chosen place, raising `D.chiMLocal` to any integer power `n`
@@ -423,6 +421,45 @@ open NumberField (InfinitePlace RingOfIntegers)
 
 variable {E : Type} [Field.{0} E] [CMType E] [WeilData E]
 
+/-- Let `c` be tame for `(𝔪, χ)`, and let `V = signedSpace E (1 ⊕ᵥ -1)`. For every point `g` of
+`Gf E` and every integer `N` of `E`, the theta kernel `modKernelStdSpace` with polynomial `1` at
+`g` lies in `rapidOfLevel V N`: it has level `stdLevel`, is rapidly decreasing, continuous and
+invariant under the rational points of `U(V)`. -/
+private lemma modKernelStdSpace_mem_rapidOfLevel {m : ℕ} {𝔪 : Modulus E} {c : AutChar E}
+    {χ : MulChar 𝔪.ResidueRing ℂ} (h_tame : IsTameFor 𝔪 c 0 χ) (N : RingOfIntegers E)
+    (g : Gf E (Fin (2 * m) ⊕ Fin m)) :
+    (fun x ↦ modKernelStdSpace
+      (signedSpace E (1 ⊕ᵥ -1) : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1))
+      (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x g) ∈
+      rapidOfLevel (signedSpace E (1 ⊕ᵥ -1)) N := by
+  let V : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) := signedSpace E (1 ⊕ᵥ -1)
+  let θ (h : Gf E (Fin (2 * m) ⊕ Fin m)) (x : G E (1 ⊕ᵥ -1)) : ℂ :=
+    modKernelStdSpace V (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h
+  change θ g ∈ rapidOfLevel V N
+  -- Destructure a copy, so that `h_tame` is still available for `apply_det` below.
+  obtain ⟨h𝔪, _⟩ := id h_tame
+  -- Level one: on `stdLevel` the factor `c (det k)⁻¹` cancels against `χ (det k)`.
+  have h_level : HasLevel (θ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
+    intro k hk x
+    change modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1
+        (x * (1, k)) (1, g) =
+      modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x (1, g)
+    rw [modKernel_mul_stdLevel_left (k := ⟨k, hk⟩)]
+    congr 1
+    ext y
+    simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul]
+    have hne : ((c.val (detFin (1 ⊕ᵥ -1) k) : Circle) : ℂ) ≠ 0 := Circle.coe_ne_zero _
+    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩] at hne
+    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩, mul_comm (χ y.det), ← mul_assoc,
+      inv_mul_cancel₀ hne, one_mul]
+  -- Rapid decay: `χ (det y) ≠ 0` makes `y` invertible.
+  have h_rapid : V.IsRapid (θ g) := isRapid_modKernel _ _ _ _ h𝔪
+    (fun y hy ↦ ⟨y⁻¹, y.nonsing_inv_mul (χ.apply_ne_zero_iff.1 hy)⟩) _ _
+  -- A theta kernel is continuous and invariant under the rational points.
+  have h_aut : V.IsAutomorphic (θ g) :=
+    ⟨by fun_prop [modKernel], (pairThetaKer ..).theta_rat_mul, _, h_level⟩
+  exact ⟨⟨h_aut, h_rapid⟩, fun ⟨k, hk⟩ ↦ funext (h_level k hk.1)⟩
+
 /-- Let `E` be a CM field and `m` a nonzero even natural number, and let `E` have a character `c` of
 `U(1)(𝔸)` of weight 0 that is tame for some `(𝔪, χ)`: its tame part is non-trivial exactly at the
 places of `𝔪 ≠ 1` and induces `χ`. The carrier `carrierForm E m` is the theta lift of the constant 1
@@ -455,29 +492,9 @@ lemma carrierForm_mem_rapidOfLevel_and_isAdelicHol {m : ℕ} [NeZero m] (hm_even
     -- the class sum is now a finite sum: read off the index type, the coefficients and the points
     exact ⟨_, _, _, _, h_class_sum⟩
   -- `hψ` is the weight instance that `isAdelicHol_pairTheta` needs.
-  let ⟨h𝔪, ψ, hψ, _⟩ := h_tame
-  have h_mem (N : RingOfIntegers E) (g : Gf E (Fin (2 * m) ⊕ Fin m)) : θ g ∈ rapidOfLevel V N := by
-    -- Level one: on `stdLevel` the factor `c (det k)⁻¹` cancels against `χ (det k)`.
-    have h_level : HasLevel (θ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
-      intro k hk x
-      change modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1
-          (x * (1, k)) (1, g) =
-        modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x (1, g)
-      rw [modKernel_mul_stdLevel_left (k := ⟨k, hk⟩)]
-      congr 1
-      ext y
-      simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul]
-      have hne : ((c.val (detFin (1 ⊕ᵥ -1) k) : Circle) : ℂ) ≠ 0 := Circle.coe_ne_zero _
-      rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩] at hne
-      rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩, mul_comm (χ y.det), ← mul_assoc,
-        inv_mul_cancel₀ hne, one_mul]
-    -- Rapid decay: `χ (det y) ≠ 0` makes `y` invertible.
-    have h_rapid : V.IsRapid (θ g) := isRapid_modKernel _ _ _ _ h𝔪
-      (fun y hy ↦ ⟨y⁻¹, y.nonsing_inv_mul (χ.apply_ne_zero_iff.1 hy)⟩) _ _
-    -- A theta kernel is continuous and invariant under the rational points.
-    have h_aut : V.IsAutomorphic (θ g) :=
-      ⟨by fun_prop [modKernel], (pairThetaKer ..).theta_rat_mul, _, h_level⟩
-    exact ⟨⟨h_aut, h_rapid⟩, fun ⟨k, hk⟩ ↦ funext (h_level k hk.1)⟩
+  let ⟨_, ψ, hψ, _⟩ := h_tame
+  have h_mem (N : RingOfIntegers E) (g : Gf E (Fin (2 * m) ⊕ Fin m)) : θ g ∈ rapidOfLevel V N :=
+    modKernelStdSpace_mem_rapidOfLevel h_tame N g
   let o : Fin (2 * m) ⊕ Fin m → ℤ := (fun i ↦ -1 - (i : ℤ)) ⊕ᵥ fun i ↦ (i : ℤ)
   have h_first : IsPosFirstOrder (1 ⊕ᵥ -1) o := by
     simp [o, IsPosFirstOrder, Injective]
@@ -658,24 +675,26 @@ lemma signs_eq_blockSigns_signOrder :
     simp [signOrder, signsW, rowIndexOfNumber, negIndex, apply_dite (padSigns j)]
     grind
 
+section InvariantTraceChar
+
+variable (Λ : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
+  (x : Matrix (FirstFactorIndex j) D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing)
+
 /-- The invariant trace character `ψ^inv_Λ`: the sum over `γ` in `GL_{3m}` modulo `ϖ²` of the
 additive character `traceChar Λ` at `x γ`, for `x` reduced modulo `ϖ²`. -/
-def invariantTraceChar (Λ : Matrix D.CarrierIndex (FirstFactorIndex j)
-  (D.untwistedModulus 2).ResidueRing)
-    (x : Matrix (FirstFactorIndex j) D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing) : ℂ :=
+def invariantTraceChar : ℂ :=
   ∑ γ : GL D.CarrierIndex (D.untwistedModulus 2).ResidueRing,
     traceChar Λ (x.map (forgetTwist ϑ.toTameChar) * γ.val)
 
 /-- The invariant trace character `ψ^inv_Λ = invariantTraceChar ϑ j Λ` is invariant under right
 multiplication of its argument `x` by an invertible matrix `γ` over the residue ring of
 `D.twistModulus ϑ 2`. -/
-lemma invariantTraceChar_mul
-    (Λ : Matrix D.CarrierIndex (FirstFactorIndex j) (D.untwistedModulus 2).ResidueRing)
-    (x : Matrix (FirstFactorIndex j) D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing)
-    (γ : GL D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing) :
+lemma invariantTraceChar_mul (γ : GL D.CarrierIndex (D.twistModulus ϑ 2).ResidueRing) :
     invariantTraceChar ϑ j Λ (x * γ.val) = invariantTraceChar ϑ j Λ x :=
   Finset.sum_equiv (.mulLeft (γ.map (forgetTwist ϑ.toTameChar))) (by simp)
     (by simp [Matrix.mul_assoc])
+
+end InvariantTraceChar
 
 /-- The character of the residue ring modulo `D.twistModulus ϑ 2 = ϖ² Q`, with `ϖ` the product of
 the chosen places and `Q` the product of the places of `ϑ`, that comes from the tame part of

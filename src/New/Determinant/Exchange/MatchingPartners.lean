@@ -75,6 +75,45 @@ def New.Rows.blockColDatum {n a b R : Type} [Fintype b] [DecidableEq b] [CommRin
   χ⁻¹ (y.submatrix e id).toRows₁.det *
     f (-((y.submatrix e id).toRows₂ * (y.submatrix e id).toRows₁⁻¹))
 
+/-- For finite index types `a` and `b`, a commutative ring `R`, a multiplicative character `χ` of
+`R`, a function `f` on `a × b` matrices over `R`, and an invertible block matrix `k` indexed by
+`b ⊕ a`, split the last `a` rows `x = (x₁ x₂)` of `k⁻¹` by columns and the first `b` columns
+`y = (y₁; y₂)` of `k` by rows. Then
+`χ⁻¹(det x₂) f(x₂⁻¹ x₁) = χ(det k) χ⁻¹(det y₁) f(-(y₂ y₁⁻¹))`. -/
+private lemma New.Rows.blockRowDatum_eq_mul_blockColDatum_refl {a b R : Type} [Fintype a]
+    [DecidableEq a] [Fintype b] [DecidableEq b] [CommRing R] (χ : MulChar R ℂ)
+    (f : Matrix a b R → ℂ) (k : GL (b ⊕ a) R) :
+    χ⁻¹ (invLastRows (.refl _) k).toCols₂.det *
+        f ((invLastRows (.refl _) k).toCols₂⁻¹ * (invLastRows (.refl _) k).toCols₁) =
+      χ k.val.det * (χ⁻¹ (firstCols (.refl _) k).toRows₁.det *
+        f (-((firstCols (.refl _) k).toRows₂ * (firstCols (.refl _) k).toRows₁⁻¹))) := by
+  -- Split `x = (x₁ x₂)` into columns and `y = (y₁; y₂)` into rows: then
+  -- `det y₁ = det x₂ * det k` and `x₁ y₁ + x₂ y₂ = 0`.
+  set x : Matrix a (b ⊕ a) R := invLastRows (.refl _) k
+  set y : Matrix (b ⊕ a) b R := firstCols (.refl _) k
+  -- Jacobi's identity: `det (s; x) * det k = det (s y)`, here for the rows `s = (1 0)`
+  have h_det : y.toRows₁.det = x.toCols₂.det * k.val.det := by
+    set s : Matrix b (b ⊕ a) R := fromCols 1 0 with hs
+    have jacobi : (fromRows s x).det * k.val.det = (s * y).det :=
+      det_fromRows_invLastRows (.refl _) k s
+    rwa [hs, ← x.fromCols_toCols, fromRows_fromCols_eq_fromBlocks, det_fromBlocks_zero₁₂, det_one,
+      one_mul, ← y.fromRows_toRows, fromCols_mul_fromRows, Matrix.one_mul, Matrix.zero_mul,
+      add_zero, eq_comm] at jacobi
+  -- the relation `x y = 0` in blocks
+  have h_ker : x.toCols₁ * y.toRows₁ + x.toCols₂ * y.toRows₂ = 0 := by
+    simpa [← fromCols_mul_fromRows] using invLastRows_mul_firstCols (.refl _) k
+  by_cases hx₂ : IsUnit x.toCols₂.det
+  · -- then `y₁` is invertible and `y₂ = -x₂⁻¹ x₁ y₁`
+    have hy₁ : IsUnit y.toRows₁.det := by simp [h_det, hx₂]
+    have hy₂ : y.toRows₂ = -(x.toCols₂⁻¹ * x.toCols₁ * y.toRows₁) := by
+      simp [add_eq_zero_iff_eq_neg.1 h_ker, Matrix.mul_assoc, hx₂]
+    have h_arg : x.toCols₂⁻¹ * x.toCols₁ = -(y.toRows₂ * y.toRows₁⁻¹) := by simp [hy₂, hy₁]
+    have h_cancel : χ k.val.det * χ⁻¹ k.val.det = 1 := by
+      simp [inv_apply_eq_inv', apply_eq_zero_iff]
+    rw [h_arg, h_det, map_mul, ← mul_assoc, mul_left_comm (χ k.val.det), h_cancel, mul_one]
+  · -- both sides vanish
+    simp [h_det, χ⁻¹.map_nonunit hx₂]
+
 /-- The block determinant functions `Φ (x₁ x₂) = χ⁻¹(det x₂) f(x₂⁻¹ x₁)` (`blockRowDatum`) and
 `Ψ (y₁; y₂) = χ⁻¹(det y₁) f(-(y₂ y₁⁻¹))` (`blockColDatum`) are matched functions for `χ` over the
 whole ring `R` (`AreMatched ⊤`): `Φ` vanishes off the matrices `x_k` formed by the rows `a` of
@@ -85,9 +124,7 @@ lemma New.Rows.areMatched_block {n a b R : Type} [Fintype n] [DecidableEq n] [Fi
     (f : Matrix a b R → ℂ) :
     AreMatched ⊤ e χ (blockRowDatum e χ f) (blockColDatum e χ f) := by
   -- The support conditions hold because a datum with invertible square block completes to an
-  -- invertible block triangular matrix. For the equation of matched functions at `k`, split
-  -- `invLastRows e k = (x₁ x₂)` into columns and `firstCols e k = (y₁; y₂)` into rows: then
-  -- `det y₁ = det x₂ * det k` and `x₁ y₁ + x₂ y₂ = 0`.
+  -- invertible block triangular matrix.
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, (reindexGL e).surjective.forall.2 fun k _ ↦ ?_⟩
   · -- `x = (x₁ x₂)` forms the last rows of `k⁻¹` for `k = (1 0; x₁ x₂)⁻¹`
     have h_unit :
@@ -106,28 +143,7 @@ lemma New.Rows.areMatched_block {n a b R : Type} [Fintype n] [DecidableEq n] [Fi
         χ k.val.det * (χ⁻¹ y.toRows₁.det * f (-(y.toRows₂ * y.toRows₁⁻¹))) by
       simpa [blockRowDatum, blockColDatum, hx, hy, invLastRows, firstCols, ← Function.comp_assoc]
         using h_blocks
-    -- Jacobi's identity: `det (s; x) * det k = det (s y)`, here for the rows `s = (1 0)`
-    have h_det : y.toRows₁.det = x.toCols₂.det * k.val.det := by
-      set s : Matrix b (b ⊕ a) R := fromCols 1 0 with hs
-      have jacobi : (fromRows s x).det * k.val.det = (s * y).det :=
-        det_fromRows_invLastRows (.refl _) k s
-      rwa [hs, ← x.fromCols_toCols, fromRows_fromCols_eq_fromBlocks, det_fromBlocks_zero₁₂, det_one,
-        one_mul, ← y.fromRows_toRows, fromCols_mul_fromRows, Matrix.one_mul, Matrix.zero_mul,
-        add_zero, eq_comm] at jacobi
-    -- the relation `x y = 0` in blocks
-    have h_ker : x.toCols₁ * y.toRows₁ + x.toCols₂ * y.toRows₂ = 0 := by
-      simpa [← fromCols_mul_fromRows] using invLastRows_mul_firstCols (.refl _) k
-    by_cases hx₂ : IsUnit x.toCols₂.det
-    · -- then `y₁` is invertible and `y₂ = -x₂⁻¹ x₁ y₁`
-      have hy₁ : IsUnit y.toRows₁.det := by simp [h_det, hx₂]
-      have hy₂ : y.toRows₂ = -(x.toCols₂⁻¹ * x.toCols₁ * y.toRows₁) := by
-        simp [add_eq_zero_iff_eq_neg.1 h_ker, Matrix.mul_assoc, hx₂]
-      have h_arg : x.toCols₂⁻¹ * x.toCols₁ = -(y.toRows₂ * y.toRows₁⁻¹) := by simp [hy₂, hy₁]
-      have h_cancel : χ k.val.det * χ⁻¹ k.val.det = 1 := by
-        simp [inv_apply_eq_inv', apply_eq_zero_iff]
-      rw [h_arg, h_det, map_mul, ← mul_assoc, mul_left_comm (χ k.val.det), h_cancel, mul_one]
-    · -- both sides vanish
-      simp [h_det, χ⁻¹.map_nonunit hx₂]
+    exact blockRowDatum_eq_mul_blockColDatum_refl χ f k
 
 end BlockPartners
 
@@ -343,25 +359,20 @@ lemma exists_isPrimitiveMatrix_localSection_eq (χ : MulChar F ℂ) (y : Matrix 
 unit of `O` for every `t` in `O`. -/
 lemma isIntegralUnit_one_sub_uniformizer_mul {t : F} (ht : t ∈ O) :
     IsIntegralUnit (1 - (ϖ : Fˣ) * t) := by
-  -- With `x = ϖ t`, the multiples of `1 - x` by `O` form a compact set. It contains the
-  -- `1 - x ^ k`, and so their limit `1`.
-  set x : F := (ϖ : Fˣ) * t with hx
-  have hx_mem : x ∈ O := mul_mem ϖ_mem ht
+  let x : F := (ϖ : Fˣ) * t
+  have hx : x ∈ O := mul_mem ϖ_mem ht
+  -- The multiples of 1 - x by elements of O form a closed set.
   have h_closed : IsClosed ((fun s : F ↦ s * (1 - x)) '' (O : Subring F)) :=
     (isCompact_O.image (continuous_mul_const (1 - x))).isClosed
+  -- The finite geometric sum exhibits 1 - x ^ k as such a multiple.
   have h_geom (k : ℕ) : 1 - x ^ k ∈ (fun s : F ↦ s * (1 - x)) '' (O : Subring F) :=
-    ⟨∑ i ∈ Finset.range k, x ^ i, sum_mem fun i _ ↦ pow_mem hx_mem i, geom_sum_mul_neg x k⟩
-  -- The powers `x ^ k = ϖ ^ k * t ^ k` tend to zero, because `t ^ k` stays in the compact `O`.
-  have h_pow : Filter.Tendsto (fun k : ℕ ↦ x ^ k) Filter.atTop (nhds 0) := by
-    refine Filter.tendsto_def.2 fun U hU ↦ ?_
-    have h_tube : ∀ᶠ c : F in nhds 0, ∀ u ∈ (O : Subring F), c * u ∈ U :=
-      isCompact_O.eventually_forall_of_forall_eventually fun u _ ↦
-        (continuous_mul.tendsto' (0, u) 0 (zero_mul u)).eventually_mem hU
-    filter_upwards [isTopologicallyNilpotent_ϖ.eventually h_tube] with k hk
-    simpa [hx, mul_pow] using hk (t ^ k) (pow_mem ht k)
-  have h_lim : Filter.Tendsto (fun k : ℕ ↦ 1 - x ^ k) Filter.atTop (nhds 1) := by
-    simpa using h_pow.const_sub 1
-  exact ⟨sub_mem (one_mem O) hx_mem, h_closed.mem_of_tendsto h_lim (.of_forall h_geom)⟩
+    ⟨∑ i ∈ Finset.range k, x ^ i, sum_mem fun i _ ↦ pow_mem hx i, geom_sum_mul_neg x k⟩
+  -- Along a convergent subsequence of the powers of t, the powers of x tend to zero.
+  obtain ⟨b, -, φ, hφ, hb⟩ := isCompact_O.tendsto_subseq (fun n : ℕ ↦ pow_mem ht n)
+  have h_lim : Filter.Tendsto (fun n ↦ 1 - x ^ φ n) Filter.atTop (nhds 1) := by
+    simpa [x, Function.comp_def, mul_pow] using
+      ((isTopologicallyNilpotent_ϖ.comp hφ.tendsto_atTop).mul hb).const_sub 1
+  exact ⟨sub_mem (one_mem _) hx, h_closed.mem_of_tendsto h_lim (.of_forall fun n ↦ h_geom (φ n))⟩
 
 /-- The units of the ring of integers `O` of a semilocal field `F` form an open subset of `F`. -/
 lemma isOpen_setOf_isIntegralUnit : IsOpen {x : F | IsIntegralUnit x} := by

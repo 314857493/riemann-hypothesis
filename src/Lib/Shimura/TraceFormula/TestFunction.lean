@@ -76,6 +76,76 @@ structure IsTestVector (𝔑 : 𝓞 E) (π : Representation ℂ (GL (Fin a) (�
   /-- The maximal compact subgroup at `w₁` fixes `v`. -/
   fixed : v ∈ levelSpace (π.comp (conjAtSplit w₁)) (localIntGL (Fin a) w₁.val)
 
+/-- For a CM field `E`, a natural number `a`, an integer `𝔑 : 𝓞 E`, a split finite place `w` of
+`E` whose conjugate does not contain `𝔑`, a subgroup `J ≤ localIntGL (Fin a) w.val`, a character
+`χ : J →* ℂ` that is defined and equal to `1` on every `g : GL (Fin a) (LocField w.val)` with
+`conjAtSplit w g ∈ levelGU (Fin a) 𝔑`, an element `t : GL (Fin a) (LocField w.val)`, and a central
+element `z : GL (Fin a) (𝔸f E)` (`Commute g z` for all `g`) with
+`z * conjAtSplit w t ∈ GUPlus E (Fin a)`, let `U : Subgroup J` have finite index in `J` such that
+both `conjAtSplit w k` and `conjAtSplit w (MulAut.conj t⁻¹ k)` lie in `levelGU (Fin a) 𝔑` for all
+`k : U`. Then the coset average `b` of `(χ q.out * Fintype.card (J ⧸ U))⁻¹ • .single (r q.out) 1`
+over `q : J ⧸ U`, where `r j = conjAtSplit w j * (z * conjAtSplit w t)`, lies in
+`spanOn ℂ (range r)`, in `fixedToEigen (levelGU (Fin a) 𝔑) (conjAtSplit w) J χ`, and in
+`heckeAlgebra (Fin a) ℂ 𝔑`. -/
+private lemma mem_fixedToEigen_and_heckeAlgebra_cosetSum
+    {w : SplitFinPlace E} {J : Subgroup (GL (Fin a) (LocField w.val))} {z : GL (Fin a) (𝔸f E)}
+    (hJ : J ≤ localIntGL (Fin a) w.val) (χ : J →* ℂ)
+    (hχ : ∀ g : GL (Fin a) (LocField w.val), conjAtSplit w g ∈ levelGU (Fin a) 𝔑 →
+      ∃ hg : g ∈ J, χ ⟨g, hg⟩ = 1)
+    (hw : 𝔑 ∉ (star w.val).asIdeal) (t : GL (Fin a) (LocField w.val))
+    (hz : ∀ g : GL (Fin a) (𝔸f E), Commute g z) (hzt : z * conjAtSplit w t ∈ GUPlus E (Fin a))
+    (U : Subgroup J) [Fintype (J ⧸ U)]
+    (hU_self : ∀ k : U, conjAtSplit w (k : GL (Fin a) (LocField w.val)) ∈ levelGU (Fin a) 𝔑)
+    (hU_conj : ∀ k : U,
+      conjAtSplit w (MulAut.conj t⁻¹ ((k : J) : GL (Fin a) (LocField w.val))) ∈
+        levelGU (Fin a) 𝔑) :
+    let r (j : J) : GL (Fin a) (𝔸f E) := conjAtSplit w j * (z * conjAtSplit w t)
+    let b : MonoidAlgebra ℂ (GL (Fin a) (𝔸f E)) :=
+      ∑ q : J ⧸ U, (χ q.out * Fintype.card (J ⧸ U))⁻¹ • .single (r q.out) 1
+    b ∈ spanOn ℂ (range r) ∧
+      b ∈ fixedToEigen (levelGU (Fin a) 𝔑) (conjAtSplit w) J χ ∧
+      b ∈ heckeAlgebra (Fin a) ℂ 𝔑 := by
+  intro r b
+  let f (j : J) : ℂ := (χ j * Fintype.card (J ⧸ U))⁻¹
+  have h_supp : b ∈ spanOn ℂ (range r) :=
+    sum_smul_mem _ _ fun q _ ↦ subset_span ⟨r q.out, mem_range_self q.out, rfl⟩
+  -- On a vector `x` of level `𝔑` of any representation `ρ`, `b` acts as the operator `heckeFun`
+  -- of `f` on `J` applied to `ρ (r 1) x`, which `U` fixes because `z` is central and `t⁻¹ U t`
+  -- has level `𝔑`.
+  have h_eigen : b ∈ fixedToEigen (levelGU (Fin a) 𝔑) (conjAtSplit w) J χ := by
+    intro V _ _ ρ x hx
+    have h_fix : ρ (r 1) x ∈ levelSpace (ρ.comp ((conjAtSplit w).domRestrict J)) U := by
+      refine mem_levelSpace.mpr fun k ↦ ?_
+      -- `t⁻¹ k t` has level `𝔑`, so it fixes `x`
+      have h_fix_k :
+          ρ (conjAtSplit w (MulAut.conj t⁻¹ ((k : J) : GL (Fin a) (LocField w.val)))) x = x := by
+        simpa using mem_levelSpace.mp hx ⟨_, hU_conj k⟩
+      simpa [r, ← mul_apply_eq_comp, ← map_mul, mul_assoc, (hz _).left_comm] using
+        congrArg (ρ (r 1)) h_fix_k
+    have h_right (j : J) (k : U) : f (j * k) = f j := by
+      obtain ⟨hk_J, hχ_k⟩ := hχ _ (hU_self k)
+      simp [f, show χ k = 1 from hχ_k]
+    have h_left (j : J) (k : (⊤ : Subgroup J)) : χ.domRestrict ⊤ k * f (k * j) = f j := by
+      have hk_ne : χ k ≠ 0 := (χ.toHomUnits k).ne_zero
+      simp [f, field]
+    simpa [b, f, r, heckeFun, finsum_eq_sum_of_fintype] using
+      heckeFun_mem_levelSpace (toFinite _) h_right h_left h_fix
+  -- `b` is in the Hecke algebra by `mem_heckeAlgebra_of_mem_fixedToEigen`. Each `r j` lies in
+  -- `GUPlus` (from `hJ` and `hzt`) and commutes with every `d` that commutes with the image of
+  -- `conjAtSplit w` (from `hz`). Invariance under the level at `w` is `h_eigen`, since `χ` is
+  -- trivial on that level.
+  have h_terms : ∀ g ∈ range r, g ∈ GUPlus E (Fin a) ∧
+      ∀ d : GL (Fin a) (𝔸f E), (∀ m : GL (Fin a) (LocField w.val), Commute d (conjAtSplit w m)) →
+        Commute d g := by
+    rintro _ ⟨j, rfl⟩
+    refine ⟨mul_mem ⟨by simp, ?_⟩ hzt, fun d hd ↦ by simp [r, hd _, hz]⟩
+    exact (conjAtSplit_mem_intGL_iff.mpr (hJ j.property)).isIntMatrix_inv
+  have h_hecke : b ∈ heckeAlgebra (Fin a) ℂ 𝔑 := by
+    refine mem_heckeAlgebra_of_mem_fixedToEigen hw h_supp h_terms fun V _ _ ρ x hx l ↦ ?_
+    obtain ⟨hl, hχl⟩ := hχ _ l.property
+    simpa [hχl] using h_eigen hx ⟨l, hl⟩
+  exact ⟨h_supp, h_eigen, h_hecke⟩
+
 /-- Averaging at one split place `w` of the CM field `E` whose conjugate does not contain `𝔑`, for a
 representation `π` of `GL_a(𝔸f E)` on `W`, with the local group `GL_a(E_w)` acting through
 `conjAtSplit w`. Let `J ≤ GL_a(O_w)` contain the local level, let `χ` be a character of `J` trivial
@@ -112,43 +182,12 @@ lemma exists_local_hecke_element (π : Representation ℂ (GL (Fin a) (𝔸f E))
     (isCompact_localIntGL _).relIndex_ne_zero L'.isOpen' (relIndex_eq_zero_of_le_right hJ h_index)
   let f (j : J) : ℂ := (χ j * Fintype.card (J ⧸ U))⁻¹
   let b : MonoidAlgebra ℂ (GL (Fin a) (𝔸f E)) := ∑ q : J ⧸ U, f q.out • .single (r q.out) 1
-  have h_supp : b ∈ spanOn ℂ (range r) :=
-    sum_smul_mem _ _ fun q _ ↦ subset_span ⟨r q.out, mem_range_self q.out, rfl⟩
-  -- On a vector `x` of level `𝔑` of any representation `ρ`, `b` acts as the operator `heckeFun`
-  -- of `f` on `J` applied to `ρ (r 1) x`, which `U` fixes because `z` is central and `t⁻¹ U t`
-  -- has level `𝔑`.
-  have h_eigen : b ∈ fixedToEigen (levelGU (Fin a) 𝔑) (conjAtSplit w) J χ := by
-    intro V _ _ ρ x hx
-    have h_fix : ρ (r 1) x ∈ levelSpace (ρ.comp ((conjAtSplit w).domRestrict J)) U := by
-      refine mem_levelSpace.mpr fun k ↦ ?_
-      -- `t⁻¹ k t` has level `𝔑`, so it fixes `x`
-      have h_fix_k :
-          ρ (conjAtSplit w (MulAut.conj t⁻¹ ((k : J) : GL (Fin a) (LocField w.val)))) x = x := by
-        simpa using mem_levelSpace.mp hx ⟨_, k.property.right⟩
-      simpa [r, ← mul_apply_eq_comp, ← map_mul, mul_assoc, (hz _).left_comm] using
-        congrArg (ρ (r 1)) h_fix_k
-    have h_right (j : J) (k : U) : f (j * k) = f j := by
-      obtain ⟨hk_J, hχ_k⟩ := hχ _ k.property.left
-      simp [f, show χ k = 1 from hχ_k]
-    have h_left (j : J) (k : (⊤ : Subgroup J)) : χ.domRestrict ⊤ k * f (k * j) = f j := by
-      have hk_ne : χ k ≠ 0 := hχ_ne k
-      simp [f, field]
-    simpa [b, r, heckeFun, finsum_eq_sum_of_fintype] using
-      heckeFun_mem_levelSpace (toFinite _) h_right h_left h_fix
-  -- `b` is in the Hecke algebra by `mem_heckeAlgebra_of_mem_fixedToEigen`. Each `r j` lies in
-  -- `GUPlus` (from `hJ` and `hzt`) and commutes with every `d` that commutes with the image of
-  -- `conjAtSplit w` (from `hz`). Invariance under the level at `w` is `h_eigen`, since `χ` is
-  -- trivial on that level.
-  have h_terms : ∀ g ∈ range r, g ∈ GUPlus E (Fin a) ∧
-      ∀ d : GL (Fin a) (𝔸f E), (∀ m : GL (Fin a) (LocField w.val), Commute d (conjAtSplit w m)) →
-        Commute d g := by
-    rintro _ ⟨j, rfl⟩
-    refine ⟨mul_mem ⟨by simp, ?_⟩ hzt, fun d hd ↦ by simp [r, hd _, hz]⟩
-    exact (conjAtSplit_mem_intGL_iff.mpr (hJ j.property)).isIntMatrix_inv
-  have h_hecke : b ∈ heckeAlgebra (Fin a) ℂ 𝔑 := by
-    refine mem_heckeAlgebra_of_mem_fixedToEigen hw h_supp h_terms fun V _ _ ρ x hx l ↦ ?_
-    obtain ⟨hl, hχl⟩ := hχ _ l.property
-    simpa [hχl] using h_eigen hx ⟨l, hl⟩
+  obtain ⟨h_supp, h_eigen, h_hecke⟩ :
+      b ∈ spanOn ℂ (Set.range r) ∧
+      b ∈ fixedToEigen (levelGU (Fin a) 𝔑) (conjAtSplit w) J χ ∧
+      b ∈ heckeAlgebra (Fin a) ℂ 𝔑 :=
+    mem_fixedToEigen_and_heckeAlgebra_cosetSum hJ χ hχ hw t hz hzt U
+      (fun k ↦ k.property.left) (fun k ↦ k.property.right)
   refine ⟨⟨b, h_hecke⟩, h_supp, h_eigen, fun {x} T y hT ↦ ?_⟩
   -- The central `z` cancels, and each term of the average contributes `y / #(J ⧸ U)`.
   have h_card : (Fintype.card (J ⧸ U) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Fintype.card_ne_zero

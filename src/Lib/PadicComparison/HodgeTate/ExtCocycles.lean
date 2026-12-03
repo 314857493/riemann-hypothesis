@@ -164,17 +164,20 @@ lemma TotalH.extClass_sign_comm {Ψ Ξ Φ : (C ⥤ Ab) ⥤ AbFunctor C} [IsExact
       AddMonoidHom.map_zsmul, AddMonoidHom.zsmul_apply, ← neg_smul, ← neg_one_mul, ← pow_succ',
       comp_assoc]
 
+section AbTensorExact
+
+variable {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
+
 /-- If `f ≫ g = 0`, the maps `f` and `g` tensored pointwise with `K` also compose to zero. -/
-lemma abTensor_flip_map_app_comp_eq_zero {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
-    (hfg : f ≫ g = 0) (K : AbFunctor C) :
+lemma abTensor_flip_map_app_comp_eq_zero (hfg : f ≫ g = 0) (K : AbFunctor C) :
     (abTensor.flip.map f).app K ≫ (abTensor.flip.map g).app K = 0 :=
   -- `(abTensor.flip.map f).app K` is `(abTensor.obj K).map f` by definition.
   (ShortComplex.map ⟨f, g, hfg⟩ (abTensor.obj K)).zero
 
 /-- A short exact sequence 0 → G' → E → G → 0 of functors to abelian groups, G with flat values,
 stays short exact after pointwise tensor product with any K. -/
-lemma abTensor_shortExact [HasFlatValues G] {E : AbFunctor C} {f : G' ⟶ E} {g : E ⟶ G}
-    {hfg : f ≫ g = 0} (hS : ShortExact (ShortComplex.mk f g hfg)) (K : AbFunctor C) :
+lemma abTensor_shortExact [HasFlatValues G] {hfg : f ≫ g = 0}
+    (hS : ShortExact (ShortComplex.mk f g hfg)) (K : AbFunctor C) :
     ShortExact (ShortComplex.mk ((abTensor.flip.map f).app K) ((abTensor.flip.map g).app K)
       (abTensor_flip_map_app_comp_eq_zero hfg K)) := by
   -- At each object `c` the sequence is a short exact sequence of abelian groups. Tensoring is right
@@ -192,6 +195,8 @@ lemma abTensor_shortExact [HasFlatValues G] {E : AbFunctor C} {f : G' ⟶ E} {g 
     exact lTensor_injective_of_exact_of_flat _ (h_surj c) _ (h_at c).ab_injective_f (h_exact c) _
   · exact lTensor_exact (K.obj c) (h_exact c) (h_surj c)
   · exact lTensor_surjective (K.obj c) (h_surj c)
+
+end AbTensorExact
 
 /-- The multiplicative group: the functor sending a commutative ring R to its unit group R^×,
 written additively. `liftCoeff` wraps each value in `ULift`, so for `u : Gm A` the underlying unit

@@ -244,16 +244,18 @@ open NumberField Polynomial ComplexEmbedding InfinitePlace Finset IsTotallyCompl
 
 namespace New.Variety
 
+variable {E : Type*} [Field E]
+
 @[simp, grind .]
-lemma conjugate_ne_self {E : Type*} [Field E] [IsTotallyComplex E] (σ : E →+* ℂ) :
+lemma conjugate_ne_self [IsTotallyComplex E] (σ : E →+* ℂ) :
     conjugate σ ≠ σ :=
   complexEmbedding_not_isReal _
 
 /-- For a totally complex number field `E`, a product over all complex embeddings is a product over
 the infinite places `v` of the factors at the embedding `Φ v` chosen at `v` and at its conjugate. -/
 @[to_additive]
-lemma prod_embeddings_eq_prod_pairs {E : Type*} [Field E] [IsTotallyComplex E] [NumberField E]
-    [PlaceEmbedding E] {M : Type*} [CommMonoid M] (F : (E →+* ℂ) → M) :
+lemma prod_embeddings_eq_prod_pairs [IsTotallyComplex E] [NumberField E] [PlaceEmbedding E]
+    {M : Type*} [CommMonoid M] (F : (E →+* ℂ) → M) :
     ∏ σ : E →+* ℂ, F σ = ∏ v : InfinitePlace E, F (Φ v) * F (conjugate (Φ v)) := by
   -- Group the embeddings by places: above `v` lie exactly `Φ v` and its conjugate, which differ.
   rw [← prod_fiberwise _ mk F]
@@ -262,7 +264,7 @@ lemma prod_embeddings_eq_prod_pairs {E : Type*} [Field E] [IsTotallyComplex E] [
 
 /-- For a polynomial `P` over a totally complex field, the roots of `P` under the conjugate of an
 embedding `σ` are the complex conjugates of its roots under `σ`, with multiplicity. -/
-lemma roots_map_conjugate {E : Type*} [Field E] (P : E[X]) (σ : E →+* ℂ) :
+lemma roots_map_conjugate (P : E[X]) (σ : E →+* ℂ) :
     (P.map (conjugate σ)).roots = (P.map σ).roots.map star := by
   -- Conjugating the coefficients of a split polynomial conjugates its roots.
   have h_conj : conjugate σ = (starRingEnd ℂ).comp σ := RingHom.ext (conjugate_coe_eq σ)

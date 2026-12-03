@@ -101,13 +101,16 @@ lemma mem_bicommutant_iff {y : BPlus} :
       ∀ x : BPlus, G (y * x) = y * G x :=
   forall₂_congr fun _ _ ↦ LinearMap.ext_iff
 
+variable {c} in
 @[simp]
-lemma ainfToBPlus_mem_bicommutant {c : Chart} (s : c.S) : ainfToBPlus s ∈ c.bicommutant :=
+lemma ainfToBPlus_mem_bicommutant (s : c.S) : ainfToBPlus s ∈ c.bicommutant :=
   c.bicommutant.algebraMap_mem' s
+
+variable (f : Ainf →ₗ[c.S] Ainf)
 
 /-- A `c.S`-linear endomorphism `f` of `Ainf` preserves divisibility by `p ^ n` in `Amax`, since
 it preserves the ideal `(p, E) ^ n = (p, ξ) ^ n`. -/
-private lemma p_pow_dvd_map_of_dvd (f : Ainf →ₗ[c.S] Ainf) {n : ℕ} {a : Ainf}
+private lemma p_pow_dvd_map_of_dvd {n : ℕ} {a : Ainf}
     (ha : (p : Amax) ^ n ∣ algebraMap Ainf Amax a) :
     (p : Amax) ^ n ∣ algebraMap Ainf Amax (f a) := by
   have h_mem_pow : a ∈ span {↑p, xi} ^ n → f a ∈ span {↑p, xi} ^ n := by
@@ -118,7 +121,7 @@ private lemma p_pow_dvd_map_of_dvd (f : Ainf →ₗ[c.S] Ainf) {n : ℕ} {a : Ai
 /-- Every `y ∈ Amax` is congruent modulo `p` to some `x ∈ Amax` for which `(x, z)` lies in the
 `p`-saturation of the graph of `f` (meaning `p ^ d * (x, z) = (a, f a)` for some `d` and
 `a ∈ Ainf`). -/
-private lemma exists_graph_approx_mod_p (f : Ainf →ₗ[c.S] Ainf) (y : Amax) :
+private lemma exists_graph_approx_mod_p (y : Amax) :
     ∃ x : Amax, (∃ (z : Amax) (d : ℕ) (a : Ainf), algebraMap Ainf Amax a = p ^ d * x ∧
       algebraMap Ainf Amax (f a) = p ^ d * z) ∧ (p : Amax) ∣ x - y := by
   obtain ⟨d, a, w, hw⟩ : ∃ (d : ℕ) (a : Ainf) (w : Amax),
@@ -130,7 +133,7 @@ private lemma exists_graph_approx_mod_p (f : Ainf →ₗ[c.S] Ainf) (y : Amax) :
 
 /-- `p`-adic continuity on the `p`-saturation of the graph of `f`: if
 `p ^ d * (x, z) = (a, f a)` and `p ^ n ∣ x`, then `p ^ n ∣ z`. -/
-private lemma p_pow_dvd_of_graph_p_pow_dvd (f : Ainf →ₗ[c.S] Ainf) {n d : ℕ} {x z : Amax}
+private lemma p_pow_dvd_of_graph_p_pow_dvd {n d : ℕ} {x z : Amax}
     {a : Ainf} (hx : algebraMap Ainf Amax a = p ^ d * x)
     (hz : algebraMap Ainf Amax (f a) = p ^ d * z) (h_dvd_x : (p : Amax) ^ n ∣ x) :
     (p : Amax) ^ n ∣ z := by
@@ -145,7 +148,7 @@ private lemma p_pow_dvd_of_graph_p_pow_dvd (f : Ainf →ₗ[c.S] Ainf) {n d : �
 /-- Every `c.S`-linear endomorphism `f` of `Ainf` extends to a `c.S`-linear endomorphism `G₀` of
 `Amax` agreeing with `f` on `Ainf`, constructed by `p`-adic continuity on the `p`-saturation of
 the graph of `f`. -/
-private lemma exists_extendToAmax (f : Ainf →ₗ[c.S] Ainf) :
+private lemma exists_extendToAmax :
     ∃ G₀ : Amax →ₗ[c.S] Amax, ∀ a : Ainf,
       G₀ (algebraMap Ainf Amax a) = algebraMap Ainf Amax (f a) := by
   let i : Ainf →ₗ[c.S] Amax := (toAlgHom c.S Ainf Amax).toLinearMap
@@ -178,7 +181,7 @@ private lemma exists_extendToAmax (f : Ainf →ₗ[c.S] Ainf) :
 map from B^+ to itself that keeps `amaxImage`, the image of A_max in B^+. Here `c.S` is the subring
 of A_inf that is the image of the chart's map Λ⟦X⟧ → A_inf, and `BPlus` is B^+ = A_max[1/p], with
 A_max the period ring `Amax`. -/
-lemma exists_extendToBPlus (f : Ainf →ₗ[c.S] Ainf) :
+lemma exists_extendToBPlus :
     ∃ G : BPlus →ₗ[c.S] BPlus,
       (∀ a : Ainf, G (ainfToBPlus a) = ainfToBPlus (f a)) ∧ ∀ y ∈ amaxImage, G y ∈ amaxImage := by
   -- Extend `f` to `G₀ : Amax →ₗ[c.S] Amax` by `p`-adic continuity, then invert `p` to `BPlus`.
@@ -199,14 +202,14 @@ lemma exists_extendToBPlus (f : Ainf →ₗ[c.S] Ainf) :
 /-- For a `c.S`-linear map `f` of A_inf, a chosen `c.S`-linear extension of `f` to B^+ that
 keeps `amaxImage`; it is even linear over S_B = `c.bicommutant`
 (`New.Lift.Chart.extendToBPlus_mul`). -/
-def extendToBPlus (f : Ainf →ₗ[c.S] Ainf) : BPlus →ₗ[c.S] BPlus := (c.exists_extendToBPlus f).choose
+def extendToBPlus : BPlus →ₗ[c.S] BPlus := (c.exists_extendToBPlus f).choose
 
 /-- On the image of A_inf the extension of `f` is `f`. -/
-lemma extendToBPlus_ainfToBPlus (f : Ainf →ₗ[c.S] Ainf) (a : Ainf) :
+lemma extendToBPlus_ainfToBPlus (a : Ainf) :
     c.extendToBPlus f (ainfToBPlus a) = ainfToBPlus (f a) :=
   (c.exists_extendToBPlus f).choose_spec.left a
 
-lemma extendToBPlus_mem_amaxImage (f : Ainf →ₗ[c.S] Ainf) :
+lemma extendToBPlus_mem_amaxImage :
     ∀ y ∈ amaxImage, c.extendToBPlus f y ∈ amaxImage :=
   (c.exists_extendToBPlus f).choose_spec.right
 
@@ -214,7 +217,7 @@ lemma extendToBPlus_mem_amaxImage (f : Ainf →ₗ[c.S] Ainf) :
 `c.S`-linear extension to B^+ = A_max[1/p] that preserves the image of A_max. This extension is
 linear over S_B = `c.bicommutant` (the elements of B^+ whose multiplication commutes with all such
 maps): it commutes with multiplication by every `y` in S_B. -/
-lemma extendToBPlus_mul {y : BPlus} (f : Ainf →ₗ[c.S] Ainf) (hy : y ∈ c.bicommutant) (x : BPlus) :
+lemma extendToBPlus_mul {y : BPlus} (hy : y ∈ c.bicommutant) (x : BPlus) :
     c.extendToBPlus f (y * x) = y * c.extendToBPlus f x :=
   -- Multiplication by `y` commutes with every map that keeps `amaxImage`, such as the extension.
   c.mem_bicommutant_iff.mp hy (c.extendToBPlus f) (c.extendToBPlus_mem_amaxImage f) x
@@ -229,7 +232,8 @@ abbrev extendedCoord (i : c.adicBasis.Index) : BPlus →ₗ[c.S] BPlus :=
 
 /-- Density: an additive map `G` from B^+ to itself that keeps `amaxImage` (the image of A_max)
 and vanishes on the image of A_inf is zero at every `y`. -/
-lemma eq_zero_of_map_ainfToBPlus_eq_zero {y : BPlus} (G : BPlus →+ BPlus)
+lemma eq_zero_of_map_ainfToBPlus_eq_zero {F : Type*} [FunLike F BPlus BPlus]
+    [AddMonoidHomClass F BPlus BPlus] {y : BPlus} (G : F)
     (hG_amax : ∀ y ∈ amaxImage, G y ∈ amaxImage) (hG_ainf : ∀ a : Ainf, G (ainfToBPlus a) = 0) :
     G y = 0 := by
   -- From `p ^ m * y = ainfToBPlus a + p ^ (m + n) * w` we get `G y = p ^ n * G w` for every `n`.
@@ -244,9 +248,10 @@ lemma eq_zero_of_map_ainfToBPlus_eq_zero {y : BPlus} (G : BPlus →+ BPlus)
       mul_assoc]
   exact mul_left_cancel₀ (pow_ne_zero m isUnit_p.ne_zero) hG_eq
 
+variable {f} in
 /-- Let `m = (n, g)` in `FrobGal` act as `φ ^ n g`. If `m • f a` lies in `c.S` for every `a` in
 A_inf, then `m • c.extendToBPlus f y` lies in S_B = `c.bicommutant` for every `y` in B^+. -/
-lemma smul_extendToBPlus_mem_bicommutant {m : FrobGal} {y : BPlus} {f : Ainf →ₗ[c.S] Ainf}
+lemma smul_extendToBPlus_mem_bicommutant {m : FrobGal} {y : BPlus}
     (hf : ∀ a : Ainf, m • f a ∈ c.S) :
     m • c.extendToBPlus f y ∈ c.bicommutant := by
   -- Show multiplication by `m • c.extendToBPlus f y` commutes with `G` on `p ^ n * x ∈ amaxImage`,
