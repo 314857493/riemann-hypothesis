@@ -828,12 +828,12 @@ private lemma dual_partialCosets_det_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
   rw [h_det, Nat.cast_add, neg_add, exp_add, mul_assoc, mul_eq_left₀ exp_pos.ne',
     ← div_eq_mul_inv, div_eq_one_iff_eq h_ne, eq_comm]
 
-/-- Duality on `partialCosets`: for a uniformiser `ϖ`, `m + (i + j) = N`, and the diagonal matrix
-`c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` with `m` entries equal to `1`, the involution
-`g ↦ c⁻¹ * (gᵀ)⁻¹` maps `partialCosets m j` into `partialCosets m i` and back. -/
-lemma mem_partialCosets_invTransposeGL_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
+/-- For a uniformiser `ϖ` and `m + (i + j) = N`, the duality involution `g ↦ c⁻¹ * (gᵀ)⁻¹`,
+where `c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` has `m` entries `1`, sends `partialCosets m j` into
+`partialCosets m i`. -/
+private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
     (h_sum : m + (i + j) = N) :
-    g ∈ partialCosets m j ↔
+    g ∈ partialCosets m j →
       (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
         partialCosets m i := by
   set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) with hc
@@ -854,27 +854,42 @@ lemma mem_partialCosets_invTransposeGL_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
     dsimp only [transposeGL]
     rw [transpose_apply]
     split_ifs <;> simp
-  -- The bounds on rows of the dual lattice are the bounds on columns of the original inverse.
-  have h_row (a b : Fin N) : v ((c⁻¹ * invTransposeGL g).val a b) ≤ 1 ↔
-      v (g⁻¹.val b a) ≤ if a.val < m then 1 else exp 1 := by
+  intro hg
+  obtain ⟨h_entries, h_inv, h_det⟩ := mem_partialCosets_iff_entry_bounds.mp hg
+  refine mem_partialCosets_iff_entry_bounds.mpr
+    ⟨fun a b ↦ ?_, fun a b ↦ ?_, (dual_partialCosets_det_iff hϖ h_sum).2 h_det⟩
+  · -- Each row of the dual lattice comes from a column of the original inverse.
     rw [h_mul, map_mul]
     by_cases ha : a.val < m
-    · simp [ha]
-    · simp only [ha, ↓reduceIte, hϖ, WithZero.exp_neg,
-        inv_mul_le_iff₀ (exp_pos (a := (1 : ℤ))), mul_one]
-  have h_col (a b : Fin N) : v (((c⁻¹ * invTransposeGL g)⁻¹).val a b) ≤
-      (if b.val < m then 1 else exp 1) ↔ v (g.val b a) ≤ 1 := by
-    rw [h_im, map_mul]
+    · simpa [ha] using h_inv b a
+    · simpa only [ha, ↓reduceIte, hϖ, WithZero.exp_neg,
+        inv_mul_le_iff₀ (exp_pos (a := (1 : ℤ))), mul_one] using h_inv b a
+  · rw [h_im, map_mul]
     by_cases hb : b.val < m
-    · simp [hb]
+    · simpa [hb] using h_entries b a
     · simp only [hb, ↓reduceIte, h_inv_val]
       simpa only [one_mul] using
-        (mul_le_mul_iff_left₀ (exp_pos (a := (1 : ℤ))) (b := v (g.val b a)) (c := 1))
-  rw [mem_partialCosets_iff_entry_bounds, mem_partialCosets_iff_entry_bounds,
-    dual_partialCosets_det_iff hϖ h_sum]
-  simp only [h_row, h_col]
-  constructor <;> rintro ⟨h₁, h₂, hd⟩ <;>
-    exact ⟨fun a b ↦ h₂ b a, fun a b ↦ h₁ b a, hd⟩
+        (mul_le_mul_iff_left₀ (exp_pos (a := (1 : ℤ))) (b := v (g.val b a)) (c := 1)).2
+          (h_entries b a)
+
+/-- Duality on `partialCosets`: for a uniformiser `ϖ`, `m + (i + j) = N`, and the diagonal matrix
+`c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` with `m` entries equal to `1`, the involution
+`g ↦ c⁻¹ * (gᵀ)⁻¹` maps `partialCosets m j` into `partialCosets m i` and back. -/
+lemma mem_partialCosets_invTransposeGL_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
+    (h_sum : m + (i + j) = N) :
+    g ∈ partialCosets m j ↔
+      (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
+        partialCosets m i := by
+  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)
+  -- `g ↦ c⁻¹ * invTransposeGL g` matches the cosets of `partialCosets m j` with those of
+  -- `partialCosets m i`: both conditions unfold to the same bounds on the entries of `g`, `g⁻¹` and
+  -- the same valuation of `det g`.
+  -- Dualizing twice recovers the original lattice. For the converse, exchange the two indices.
+  refine ⟨inv_mul_invTransposeGL_mem_partialCosets hϖ h_sum, fun h ↦ ?_⟩
+  have hc_inv : invTransposeGL c = c⁻¹ := Units.ext (Matrix.diagonal_transpose _)
+  have h_back := inv_mul_invTransposeGL_mem_partialCosets hϖ (i := j) (by rwa [Nat.add_comm j i]) h
+  rwa [map_mul, map_inv, hc_inv, inv_inv, ← mul_assoc, inv_mul_cancel, one_mul,
+    show invTransposeGL (invTransposeGL g) = g from invTransposeGL.symm_apply_apply g] at h_back
 
 /-- Duality of lattices. Let `ϖ` be a uniformiser, `x` a vector fixed by `GL N (𝒪)`, and
 `m + i + j = N`. The operator `partialHecke _ m j` of the representation `g ↦ ρ (gᵀ)⁻¹` sends `x`
