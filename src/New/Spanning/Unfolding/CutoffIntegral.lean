@@ -7,6 +7,7 @@ public import New.Spanning.RemainingTerms.SiegelLemma
 public import New.Spanning.Unfolding.BesselLevelStructure
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
+import Lib.Weil.Construction.FiniteMultiplier
 import New.Spanning.Unfolding.Packing
 import New.Spanning.Unfolding.ReducedPoints
 
@@ -201,9 +202,9 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   · simpa [h_col] using h_unitary
   · simpa [h_col, Matrix.one_apply] using h_unitary
 
-/-- Let `E` contain a primitive 5040th root of unity and let `S` be admissible. The basis matrix
-`classBasis c` of the lattice of the class `c` differs from the identity only in its middle block
-`M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is `N ^ (-f)`.
+/-- Let `S` be a filling over a CM field `E` containing a primitive 5040th root of unity. The basis
+matrix `classBasis c` of the lattice of the class `c` differs from the identity only in its middle
+block `M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is `N ^ (-f)`.
 Here `N = S.N` is the prime `π π̄` of `S` and `f` is the number of infinite places of `E`. -/
 lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E]
     {𝔰 : Shape} {S : Filling E 𝔰} (c : S.Classes) :
@@ -215,14 +216,10 @@ lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimit
     simp [Matrix.fromBlocks_multiply, classBasis, toBesselH, besselLatticeBasis]
     rfl
   -- det M is the determinant of the unitary representative of c over the conjugate of `S.piN`.
-  -- Apply `genIndex` to the unitarity relation and to `piN_mul_star`, and take positive square
-  -- roots.
   have h_unitary : genIndex c.out.val.val.det = 1 := by
-    have h_sq : genIndex c.out.val.val.det ^ 2 = 1 := by
-      simpa [← sq] using congrArg (fun A ↦ genIndex (det A))
-          (show c.out.val.valᴴ * 1 * c.out.val.val = 1 from
-        mem_unitaryGroupOf_iff.1 c.out.property)
-    exact (pow_eq_one_iff_of_nonneg (genIndex_pos c.out.val.det).le two_ne_zero).1 h_sq
+    simpa only [GeneralLinearGroup.val_det_apply, Gf.finIdeleAbs_det c.out, inv_one] using
+      genIndex_eq_inv_finIdeleAbs c.out.val.det
+  -- Apply the index to π π̄ = N and take the positive square root.
   have h_norm : genIndex (S.piN : 𝔸f E) = S.N ^ numInfPlaces E := by
     have h_sq : genIndex (S.piN * star S.piN.val : 𝔸f E) = genIndex (S.N : 𝔸f E) :=
       congrArg genIndex S.piN_mul_star
