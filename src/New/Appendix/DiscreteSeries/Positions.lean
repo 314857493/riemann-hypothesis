@@ -7,6 +7,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
 public import New.Appendix.DiscreteSeries.SteepParameters
 public import Lib.General.LinearAlgebra.IntegralLattices
 
@@ -231,28 +232,14 @@ the columns of `i₀` and of `v`. -/
 lemma exists_eq_of_orthogonal {p : Type} {M : Matrix n p ℂ}
     (hM : (initCols v)ᴴ * signMatrix ε * M = 0) :
     ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T := by
-  -- The span of the columns lies in the kernel of the pairing with `A`, and the dimensions agree.
-  obtain ⟨Z, -, hZ⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
-  set combination := (fromCols i₀ v).mulVecLin
-  set pairing := ((initCols v)ᴴ * signMatrix ε).mulVecLin
-  have h_inj : Function.Injective combination := hP.hasLeftInv.injective_mulVec
-  have h_surj : Function.Surjective pairing :=
-    Function.RightInverse.surjective (g := (signMatrix ε * Zᴴ).mulVec) fun x ↦ by
-      rw [mulVecLin_apply, mulVec_mulVec, Matrix.mul_assoc, ← Matrix.mul_assoc (signMatrix ε),
-        signMatrix_mul_self, Matrix.one_mul, ← conjTranspose_mul, hZ, conjTranspose_one,
-        one_mulVec]
-  have h_eq : LinearMap.range combination = LinearMap.ker pairing := by
-    refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-    · rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, mul_fromCols, hP.initCols_orthogonal,
-        hP.initCols_isotropic, fromCols_zero, mulVecLin_zero]
-    · have h_rk := pairing.finrank_range_add_finrank_ker
-      rw [LinearMap.range_eq_top.2 h_surj, finrank_top, Module.finrank_fin_fun] at h_rk
-      simp [LinearMap.finrank_range_of_inj h_inj, hP.card_eq] at h_rk ⊢
-      omega
-  choose T hT using fun j : p ↦ show ∃ x, combination x = Mᵀ j by
-    rw [← LinearMap.mem_range, h_eq, LinearMap.mem_ker]
-    exact funext fun a ↦ congrFun₂ hM a j
-  exact ⟨(of T)ᵀ, Matrix.ext fun i j ↦ (congrFun (hT j) i).symm⟩
+  have hPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
+    ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
+      hP.isometry, hP.orthogonal⟩
+  -- Tau Ceti shows that the span of the columns lies in the kernel of the pairing with `A`
+  -- and that their dimensions agree.
+  exact hPosition.exists_eq_mul_of_orthogonal IsHermitianInvolution.isHermitian
+    (isUnit_det_of_left_inverse (signMatrix_mul_self ε))
+    (isUnit_det_of_left_inverse (signMatrix_mul_self η)) hM
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`, except that of
