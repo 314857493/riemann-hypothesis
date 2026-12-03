@@ -212,30 +212,6 @@ lemma ColengthDvd.of_det_dvd [PreValuationRing O] [Fintype ι] [DecidableEq ι]
   have h_prod : ∏ j, d j ∣ z := .trans (by simp) h_dvd
   exact ((h_chain univ).of_dvd h_prod).mono_right (h_image.trans h_le)
 
-/-- If divisibility in `O` is total, the submodule `a • O ^ ι` of `O ^ ι` has colength dividing
-`a ^ #ι` in the sense of `ColengthDvd`: every finite family in `O ^ ι` is carried into `a • O ^ ι`
-by a square matrix whose determinant divides `a ^ #ι`. -/
-lemma colengthDvd_top_smul_top [PreValuationRing O] [Fintype ι] [DecidableEq ι] (a : O) :
-    ColengthDvd (⊤ : Submodule O (ι → O)) (a • ⊤) (a ^ Fintype.card ι) := by
-  refine .of_det_dvd (A := a • (1 : Matrix ι ι O)) (by simp) ?_
-  rintro _ ⟨v, rfl⟩
-  simpa [smul_mulVec] using smul_mem_pointwise_smul v a ⊤ mem_top
-
-/-- Suppose divisibility in `O` is total. For a submodule `N` and a finite set `s` of vectors,
-the colength of `N + z • V` in `N + span s` divides `z ^ #s`, in the sense of `ColengthDvd`: every
-finite family in `N + span s` is carried into `N + z • V` by a square matrix whose determinant
-divides `z ^ #s`. -/
-lemma colengthDvd_sup_span [PreValuationRing O] (N : Submodule O V) (s : Finset V)
-    (z : O) : ColengthDvd (N ⊔ span O (s : Set V)) (N ⊔ z • ⊤) (z ^ #s) := by
-  -- Push the bound for `z • O ^ s` in `O ^ s` forward along the map to linear combinations of `s`.
-  classical
-  let comb : (s → O) →ₗ[O] V := Fintype.linearCombination O fun v : s ↦ (v : V)
-  have h_range : Submodule.map comb ⊤ = span O s := by simp [comb, Fintype.range_linearCombination]
-  have h_free : ColengthDvd (⊤ : Submodule O (s → O)) (z • ⊤) (z ^ #s) := by
-    simpa using colengthDvd_top_smul_top (ι := s) z
-  refine h_free.map comb (by order) ?_
-  grw [map_pointwise_smul, le_top (a := Submodule.map comb ⊤), ← le_sup_right]
-
 /-! ### Comparison with lengths -/
 
 end New
