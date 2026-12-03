@@ -7,6 +7,7 @@ import Mathlib.Topology.Algebra.Valued.LocallyCompact
 import TauCeti.Algebra.Ring.GeomSum
 import TauCeti.Topology.Algebra.Valued.ResidueField
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
+import TauCeti.RingTheory.LocalRing.ResidueField.Polynomial
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.General.NumberTheory.PadicLimitsValuation
 
@@ -245,12 +246,9 @@ hence infinite. -/
 lemma exists_forall_isUnit_eval [Finite ι] {q : ι → (intQpBar ℓ)[X]}
     (hq : ∀ i : ι, (q i).map (residue (intQpBar ℓ)) ≠ 0) :
     ∃ y : intQpBar ℓ, ∀ i : ι, IsUnit ((q i).eval y) := by
-  have h_finite : (⋃ i, {z | ((q i).map (residue (intQpBar ℓ))).IsRoot z}).Finite :=
-    Set.finite_iUnion fun i ↦ finite_setOfPred_isRoot (hq i)
-  obtain ⟨y, hy⟩ := residue_surjective.exists.1 h_finite.exists_notMem
-  refine ⟨y, fun i ↦ ?_⟩
-  rw [← residue_ne_zero_iff_isUnit, ← eval_map_apply]
-  exact fun h_root ↦ hy (Set.mem_iUnion.2 ⟨i, h_root⟩)
+  let := Fintype.ofFinite ι
+  obtain ⟨y, hy⟩ := Polynomial.exists_forall_isUnit_eval Finset.univ q (fun i _ ↦ hq i)
+  exact ⟨y, fun i ↦ hy i (Finset.mem_univ i)⟩
 
 /-- Generic points: for finitely many polynomials over `ℤ̄_ℓ = intQpBar ℓ` there is one point `y`
 with `v(y) ≥ ρ` at which `v(g(y)) = v_ρ(g)` for all of them; here `v = ellVal`, and
