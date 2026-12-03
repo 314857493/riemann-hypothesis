@@ -2,6 +2,10 @@ module
 
 public import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Adeles.SemilocalProducts
+import TauCeti.Analysis.Matrix.Normed
+import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.NumberTheory.NumberField.CMField.GramData
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
 import New.Spanning.RemainingTerms.Box
 
 /-!
@@ -42,18 +46,17 @@ open NumberField Matrix Fintype DoubleCoset Units
 
 namespace New.Space
 
+attribute [local instance 2000] New.instStarRing𝔸f
+
 /-- If `M` is an `m × n` matrix and `M'` is an `n × l` matrix over a semiring `E` whose entries
 have norms at most `a` and `b` under a ring homomorphism `φ : E →+* K` into a seminormed ring
 with multiplicative norm, then each entry of `M * M'` has norm at most `#n · a b`. -/
 lemma norm_map_mul_apply_le {E K m n l : Type*} [Semiring E] [SeminormedRing K]
     [NormMulClass K] [Fintype n] (φ : E →+* K) {M : Matrix m n E} {M' : Matrix n l E} {a b : ℝ}
     (hM : ∀ i k, ‖φ (M i k)‖ ≤ a) (hM' : ∀ k j, ‖φ (M' k j)‖ ≤ b) (i : m) (j : l) :
-    ‖φ ((M * M') i j)‖ ≤ card n * (a * b) := calc
-  ‖φ ((M * M') i j)‖ ≤ ∑ k, ‖φ (M i k)‖ * ‖φ (M' k j)‖ := by
-    simpa [Matrix.mul_apply] using norm_sum_le _ fun k ↦ φ (M i k) * φ (M' k j)
-  _ ≤ ∑ _k : n, a * b := Finset.sum_le_sum fun k _ ↦
-    mul_le_mul (hM i k) (hM' k j) (norm_nonneg _) ((norm_nonneg _).trans (hM i k))
-  _ = card n * (a * b) := by simp
+    ‖φ ((M * M') i j)‖ ≤ card n * (a * b) := by
+  simpa only [← Matrix.map_mul, Matrix.map_apply] using
+    Matrix.norm_mul_apply_le_of_le (M.map φ) (M'.map φ) i j (hM i) (fun k ↦ hM' k j)
 
 section GramBounds
 
@@ -68,29 +71,32 @@ lemma norm_gram_apply_le_cube {N : ℕ}
     (hX : ∀ i j : n, ‖Φ w (X i j)‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N) (i j : n) :
     ‖Φ w ((Yᴴ * Y) i j)‖ ≤ shortBasisConst E n N ^ 3 ∧
       ‖Φ w ((Yᴴ * Y * X) i j)‖ ≤ shortBasisConst E n N ^ 3 := by
-  set c : ℕ := shortBasisConst E n N with hc
-  have h_gram (i j : n) : ‖Φ w ((Yᴴ * Y) i j)‖ ≤ card n * (c * c) :=
-    norm_map_mul_apply_le (Φ w) (fun i j ↦ by simpa using hY j i) hY i j
-  have h_card : card n ≤ c := calc
-    card n ≤ (Core.numInfPlaces E * card n) ^ 2 :=
-      (Nat.le_mul_of_pos_left _ NeZero.one_le).trans (Nat.le_self_pow two_ne_zero _)
-    _ ≤ c := Nat.le_mul_of_pos_left _ (by simp [NeZero.pos])
-  constructor
-  · calc ‖Φ w ((Yᴴ * Y) i j)‖
-      _ ≤ c * (c * c) := (h_gram i j).trans (by gcongr)
-      _ = c ^ 3 := by ring
-  · calc ‖Φ w ((Yᴴ * Y * X) i j)‖
-      _ ≤ card n * (card n * (c * c) * ((2 * Core.numInfPlaces E) ^ 2 * N)) :=
-        norm_map_mul_apply_le (Φ w) h_gram hX i j
-      -- Here `card n ^ 2 * (2 f) ^ 2 * N = 4 N (f * card n) ^ 2`, which is at most `c`.
-      _ = (4 * N * (Core.numInfPlaces E * card n) ^ 2 : ℕ) * (c * c) := by
-        push_cast
-        ring
-      _ ≤ c * (c * c) := by
-        rw [hc, shortBasisConst]
-        gcongr
-        norm_num
-      _ = c ^ 3 := by ring
+  rw [shortBasisConst] at hY ⊢
+  simpa only [Core.numInfPlaces, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, max_le_iff] using
+    Matrix.max_norm_conjTranspose_mul_self_apply_norm_conjTranspose_mul_self_mul_apply_le
+      Y X (Φ w) (N := N) i j (by simpa [Core.numInfPlaces] using hY)
+      (by simpa [Core.numInfPlaces] using fun k ↦ hX k j)
+
+/-- Both definitions extend field conjugation continuously to the finite adeles. -/
+private lemma finiteAdeleConj_eq (E : Type) [Field E] [CMType E] :
+    ⇑(adeleMap (starRingEnd E)) = ⇑(IsCMField.finiteAdeleConj E) := by
+  funext a
+  refine denseRange_algebraMap_finAdele.eq (fun x : E ↦ ?_) (continuous_adeleMap _) ?_ a
+  · exact (adeleMap_algebraMap (starRingEnd E) x).trans
+      (IsCMField.finiteAdeleConj_algebraMap x).symm
+  · rw [IsCMField.finiteAdeleConj_def]
+    exact TauCeti.GlobalNumberFields.continuous_finiteAdeleEquiv E E
+      (IsCMField.complexConj E).toRingEquiv
+
+/-- The same conjugation gives the same unitary group of the identity form. -/
+private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
+    U (1 : Matrix n n (𝔸f E)) = TauCeti.finiteAdelicUnitaryGroup E n := by
+  ext g
+  rw [mem_unitaryGroupOf_iff, Matrix.mul_one, Matrix.star_eq_conjTranspose, Matrix.conjTranspose]
+  change g.val.transpose.map (adeleMap (starRingEnd E)) * g.val = 1 ↔ _
+  rw [finiteAdeleConj_eq]
+  let : StarRing (𝔸f E) := IsCMField.instStarRingFiniteAdeleRing
+  exact mem_unitaryGroup_iff'.symm.trans TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.symm
 
 /-- Let `g` be a finite adelic unitary matrix and `Y`, `Z` matrices over `E` such that `g Y` and
 `g Z` have entries in the integral finite adeles `Ô E`. Then the entries of `Yᴴ Z` are algebraic
@@ -99,13 +105,13 @@ lemma isIntegral_conjTranspose_mul_apply [DecidableEq n] (g : Gf E n) {Y Z : Mat
     (hY : IsIntMatrix (Ô E) ((g : Matrix n n (𝔸f E)) * Y.map (algebraMap E (𝔸f E))))
     (hZ : IsIntMatrix (Ô E) ((g : Matrix n n (𝔸f E)) * Z.map (algebraMap E (𝔸f E)))) (i j : n) :
     IsIntegral ℤ ((Yᴴ * Z) i j) := by
-  -- As `g` is unitary for the form `1`, we have `Yᴴ Z = (g Y)ᴴ (g Z)`.
-  have h_int : IsIntMatrix (Ô E) ((Y.map (algebraMap E (𝔸f E)))ᴴ * (1 : Matrix n n (𝔸f E)) *
-      Z.map (algebraMap E (𝔸f E))) := by
-    rw [← U.gram_invariant g]
-    exact (hY.conjTranspose.mul .one).mul hZ
-  rw [← algebraMap_mem_Ô]
-  simpa [Matrix.mul_apply] using h_int i j
+  let : StarRing (𝔸f E) := IsCMField.instStarRingFiniteAdeleRing
+  have hg : g.val ∈ TauCeti.finiteAdelicUnitaryGroup E n := (stdFiniteGroup_eq E n).le g.property
+  have hgram : (g.val.val)ᴴ * g.val.val = 1 :=
+    mem_unitaryGroup_iff'.mp
+      ((TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup (g := g.val)).mp hg)
+  exact Matrix.isIntegral_conjTranspose_mul_apply_of_adelic (E := E) (Y := Y) (Z := Z) g.val.val
+    hgram i j (hY · i) (hZ · j)
 
 /-- Let `g`, `g'` be double cosets in `StdClasses K₀ = Γ \ G_f / K₀`, with representatives `g.out`,
 `g'.out`, and let `Y`, `Y'` in `GL n E` have the same Gram matrix. Put `A = g.out⁻¹ Y` and
@@ -130,6 +136,32 @@ lemma stdClasses_eq_of_gram_eq [DecidableEq n] {g g' : StdClasses (stdLevel E n)
 
 end GramBounds
 
+/-- The genus of the standard Hermitian space has the same double cosets in both descriptions:
+the identification preserves its rational points and its integral level. -/
+private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
+    StdClasses (stdLevel E n) ≃ DoubleCoset.Quotient
+      ((TauCeti.FramedHermitianSpace.standard E n).finiteRationalPoints :
+        Set (TauCeti.finiteAdelicUnitaryGroup E n)) (TauCeti.integralAdelicUnitaryGroup E n) := by
+  let e : Gf E n ≃* TauCeti.finiteAdelicUnitaryGroup E n :=
+    MulEquiv.subgroupCongr (stdFiniteGroup_eq E n)
+  apply DoubleCoset.quotientCongr _ _ e
+  · ext g
+    apply (Subgroup.mem_map_equiv (f := e)).trans
+    rw [TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_iff]
+    simp only [TauCeti.FramedHermitianSpace.frame_standard, Prod.snd_one, inv_one, one_mul, mul_one,
+      Space.Γf, MonoidHom.mem_range]
+    let r : U (stdSpace E n).J ≃*
+        unitaryGroupOf (TauCeti.FramedHermitianSpace.standard E n).gram :=
+      MulEquiv.subgroupCongr (by rw [TauCeti.FramedHermitianSpace.gram_standard]; rfl)
+    apply r.toEquiv.exists_congr
+    intro x
+    change (stdSpace E n).embFin x = e.symm g ↔ (GeneralLinearGroup.map _ x.val) = g.val
+    rw [← stdSpace_embFin]
+    exact ⟨congrArg (fun t : Gf E n ↦ t.val), fun h ↦ Gf.val_ext E n (k := e.symm g) h⟩
+  · ext g
+    exact (Subgroup.mem_map_equiv (f := e)).trans
+      (mem_stdLevel.trans TauCeti.mem_integralAdelicUnitaryGroup_iff.symm)
+
 /-- Let `E` be a CM field with `f` infinite places, `N ≠ 0` a natural number in the different of
 `E`, and `r = #n`. Then the set `StdClasses K₀` of double cosets `Γ \ G_f / K₀` has at most
 `(1 + 2 c³) ^ (4 f r²)` elements, where `c = shortBasisConst E n N = 6 N (f r)²`. -/
@@ -137,67 +169,25 @@ lemma card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
     (hN_different : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {n : Type} [Fintype n] [DecidableEq n] :
     Nat.card (StdClasses (stdLevel E n)) ≤
       (1 + 2 * shortBasisConst E n N ^ 3) ^ (4 * Core.numInfPlaces E * card n ^ 2) := by
-  -- To a class `g` attach a short basis `Y` of its lattice, the Gram matrix `G = Yᴴ Y` and a
-  -- bounded rational matrix `X ≡ (g⁻¹ Y)⁻¹` modulo `Ô`. The pair `(G, G X)` has integral entries
-  -- with conjugates of size at most `c ^ 3`, and it determines the class.
-  let ι : E →+* 𝔸f E := algebraMap E (𝔸f E)
-  have h_basis (g : StdClasses (stdLevel E n)) : ∃ Y : GL n E,
-      IsIntMatrix (Ô E) (((g.out⁻¹ : Gf E n) : Matrix n n (𝔸f E)) * Y.val.map ι) ∧
-        ∀ (φ : E →+* ℂ) (i j : n), ‖φ (Y i j)‖ ≤ shortBasisConst E n N :=
-    exists_short_basis_stdSpace hN_different g.out
-  choose Y hY_int hY_le using h_basis
-  have h_near (y : 𝔸f E) : ∃ a : E, y - ι a ∈ Ô E ∧
+  -- Approximate each entry of the inverse change of basis by a small rational element.
+  have h_near (y : 𝔸f E) : ∃ a : E, y - algebraMap E (𝔸f E) a ∈ Ô E ∧
       ∀ w : InfinitePlace E, ‖Φ w a‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N := by
     simpa using exists_principal_near_of_mem_differentIdeal NeZero.out hN_different 0 y
-  choose approx h_approx_int h_approx_le using h_near
-  let A (g : StdClasses (stdLevel E n)) : GL n (𝔸f E) := (g.out⁻¹ : Gf E n) * (Y g).map ι
-  let G (g : StdClasses (stdLevel E n)) : GL n E := star (Y g) * Y g
-  let X (g : StdClasses (stdLevel E n)) : Matrix n n E := (A g)⁻¹.val.map approx
-  -- Both `A g'` and `(A g)⁻¹ - X g` are integral.
-  have hA_diff_int (g g' : StdClasses (stdLevel E n)) :
-      IsIntMatrix (Ô E) ((A g' * (A g)⁻¹).val - (A g').val * (X g).map ι) := by
-    rw [val_mul, ← mul_sub]
-    exact (hY_int g').mul fun i j ↦ h_approx_int _
-  have hAX (g : StdClasses (stdLevel E n)) : IsIntMatrix (Ô E) ((A g).val * (X g).map ι) := by
-    simpa using IsIntMatrix.one.sub (hA_diff_int g g)
-  have hYX (g : StdClasses (stdLevel E n)) : IsIntMatrix (Ô E)
-      (((g.out⁻¹ : Gf E n) : Matrix n n (𝔸f E)) * (Y g * X g).map ι) := by
-    simpa [Matrix.map_mul, ← mul_assoc, A] using hAX g
-  -- The invariant of the class `g`: the entries of `G` (for `false`) and of `G X` (for `true`).
-  let invariant (g : StdClasses (stdLevel E n)) : Bool × n × n → E :=
-    fun (k, i, j) ↦ (bif k then G g * X g else G g : Matrix n n E) i j
-  have h_invariant_int (g : StdClasses (stdLevel E n)) (k : Bool) (i j : n) :
-      IsIntegral ℤ (invariant g (k, i, j)) := by
-    cases k
-    · exact isIntegral_conjTranspose_mul_apply _ (hY_int g) (hY_int g) i j
-    · simpa [invariant, G, mul_assoc, star_eq_conjTranspose] using
-        isIntegral_conjTranspose_mul_apply _ (hY_int g) (hYX g) i j
-  have h_invariant_le (g : StdClasses (stdLevel E n)) (k : Bool) (i j : n) (w : InfinitePlace E) :
-      ‖Φ w (invariant g (k, i, j))‖ ≤ shortBasisConst E n N ^ 3 := by
-    obtain ⟨hG_le, hGX_le⟩ : ‖Φ w (G g i j)‖ ≤ shortBasisConst E n N ^ 3 ∧
-        ‖Φ w ((G g * X g) i j)‖ ≤ shortBasisConst E n N ^ 3 :=
-      norm_gram_apply_le_cube (hY_le g (Φ w)) (fun i j ↦ h_approx_le _ w) i j
-    cases k
-    exacts [hG_le, hGX_le]
-  have h_invariant_inj : Function.Injective invariant := by
-    intro g' g h_eq
-    have hG : (G g').val = G g := Matrix.ext fun i j ↦ congrFun h_eq (false, i, j)
-    have hGX : G g' * X g' = G g * X g := Matrix.ext fun i j ↦ congrFun h_eq (true, i, j)
-    have hX : X g' = X g := (G g).mul_right_inj.1 (by rw [← hGX, hG])
-    -- `A g' (A g)⁻¹` is the sum of the integral `A g' (A g)⁻¹ - A g' X g` and `A g' X g'`.
-    have h_int : IsIntMatrix (Ô E) (A g' * (A g)⁻¹).val := by
-      simpa only [hX, sub_add_cancel] using (hA_diff_int g g').add (hAX g')
-    exact stdClasses_eq_of_gram_eq rfl rfl hG h_int
-  -- Count the integral vectors with `2 (card n)²` entries whose conjugates are at most `c ^ 3`.
-  have h_card : (Set.univ : Set (StdClasses (stdLevel E n))).encard ≤
-      ENNReal.ofReal ((1 + 2 * shortBasisConst E n N ^ 3) ^
-        (card (Bool × n × n) * Core.numInfPlaces E * 2)) :=
-    Filling.encard_le_of_isIntegral_norm_le invariant
-      (fun g _ ⟨k, i, j⟩ ↦ ⟨h_invariant_int g k i j, h_invariant_le g k i j⟩)
-      h_invariant_inj.injOn
-  rw [← Set.ncard_univ, show 4 * Core.numInfPlaces E * card n ^ 2 =
-    card (Bool × n × n) * Core.numInfPlaces E * 2 by simp [sq, mul_comm, mul_left_comm]]
-  exact ENat.toNat_le_of_le_natCast (mod_cast h_card)
+  choose approx h_int h_le using h_near
+  -- Tau Ceti counts the genus classes from the bounds on the two Gram matrices.
+  have h_count := TauCeti.FramedHermitianSpace.finite_and_natCard_doubleCosetQuotient_standard_le
+    E n (R := (shortBasisConst E n N : ℝ) ^ 3) (fun g ↦ by
+      let g' : Gf E n := ⟨g.val, (stdFiniteGroup_eq E n).ge g.property⟩
+      obtain ⟨Y, hY, hY_le⟩ := exists_short_basis_stdSpace hN_different g'
+      let A : GL n (𝔸f E) := g.val⁻¹ * Y.map (algebraMap E (𝔸f E))
+      let X := A⁻¹.val.map approx
+      refine ⟨Y, X, hY, fun i j ↦ h_int _, fun w i j ↦ ?_⟩
+      rw [max_le_iff]
+      simpa only [PlaceEmbedding.norm_apply] using
+        norm_gram_apply_le_cube (Y := (Y : Matrix n n E)) (X := X)
+          (hY_le (Φ w)) (fun i j ↦ h_le _ w) i j)
+  rw [Nat.card_congr (stdClassesEquivGenus E n)]
+  exact_mod_cast h_count.2
 
 end New.Space
 
