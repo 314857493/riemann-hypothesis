@@ -2,6 +2,7 @@ module
 
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
+import TauCeti.LinearAlgebra.Matrix.SignatureCondition
 public import Aesop.BuiltinRules
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
@@ -221,25 +222,16 @@ lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f)
 @[simp]
 lemma tangentCoords_zero : tangentCoords z (0 : mk t ⟶ A) = 0 := sub_self _
 
-/-- Let `q` be a square matrix over `B` with `q + ρ(b')·1 = m(b)`, whose columns are eigenvectors
-of every `m(a)` with eigenvalue `ρ(a)` and whose 2 × 2 minors vanish. If `φ : B → C` maps the
-trace of `q` to a unit of the local ring `C`, then `New.HasSignature` holds after applying `φ`. -/
-private lemma HasSignature.of_isUnit_map_trace [Fintype ι] [DecidableEq ι] {ρ : O →+* B} {b b' : O}
-    {m : O → Matrix ι ι B} {q : Matrix ι ι B} (hq : q + ρ b' • 1 = m b)
-    (h_col : ∀ (a : O) (i l : ι), ∑ j : ι, m a i j * q j l - ρ a * q i l = 0)
-    (h_minor : ∀ i j l : ι, q l l * q i j - q i l * q l j = 0) (φ : B ⟶ C) [IsLocalRing C]
-    (h_unit : IsUnit (∑ i, φ (q i i))) :
-    HasSignature (φ.hom.comp ρ) b b' fun a : O ↦ (m a).map φ := by
-  obtain ⟨l, -, c, hc⟩ := exists_of_isUnit_sum h_unit
-  -- The eigenvector is the `l`-th column of `q`, and `ξ` is the `l`-th row divided by `q l l`.
-  refine ⟨fun i ↦ φ (q i l), fun j ↦ ↑c⁻¹ * φ (q l j), l, ⟨c, hc⟩, fun a ↦ funext fun i ↦ ?_, ?_⟩
-  · simpa [mulVec, dotProduct, sub_eq_zero] using congrArg φ (h_col a i l)
-  · have h_entry (i j : ι) : φ (q i j) = φ (q i l) * (↑c⁻¹ * φ (q l j)) := by
-      have h_minor_φ : c * φ (q i j) = φ (q i l) * φ (q l j) := by
-        rw [hc, ← map_mul, ← map_mul, ← sub_eq_zero, ← map_sub, h_minor i j l, map_zero]
-      rw [← one_mul (φ (q i j)), ← c.inv_mul, mul_assoc, h_minor_φ]
-      ring
-    simpa [← hq, Matrix.map_add, map_smul', ← ext_iff, vecMulVec] using h_entry
+/-- The two signature conditions differ only in the placement of the unit-coordinate witness. -/
+private lemma hasSignature_iff_tauCeti [Fintype ι] [DecidableEq ι]
+    {ρ : O →+* B} {b b' : O} {m : O → Matrix ι ι B} :
+    HasSignature ρ b b' m ↔ TauCeti.HasSignature ρ m b b' := by
+  rw [TauCeti.hasSignature_iff]
+  constructor
+  · rintro ⟨X, ξ, k, h_unit, h_eigen, h_rank⟩
+    exact ⟨X, ξ, ⟨k, h_unit⟩, h_eigen, h_rank⟩
+  · rintro ⟨X, ξ, ⟨k, h_unit⟩, h_eigen, h_rank⟩
+    exact ⟨X, ξ, k, h_unit, h_eigen, h_rank⟩
 
 /-- Let `ρ : O → B` be a ring map, `b, b'` elements of `O`, and `m(a)` square matrices over `B`
 indexed by `ι`. `New.HasSignature` means that some vector `X` with a unit coordinate has
@@ -252,40 +244,12 @@ lemma HasSignature.of_points [Fintype ι] [DecidableEq ι]
     (h_points : ∀ n : N, HasSignature ((σ n).hom.comp ρ) b b' fun a : O ↦ (m a).map (σ n))
     (φ : B ⟶ C) [IsLocalRing C] (h_unit : IsUnit (φ (ρ b - ρ b'))) :
     HasSignature (φ.hom.comp ρ) b b' fun a : O ↦ (m a).map φ := by
-  -- Put `q = m b - ρ b'`. Three identities hold after every `σ n`, where `q = X ξᵀ` and `X` is an
-  -- eigenvector, so they hold in `B`, as the `σ n` are jointly injective: the trace of `q` is
-  -- `ρ b - ρ b'`, its columns are eigenvectors and its 2 × 2 minors vanish. In the local ring `C`
-  -- some diagonal entry of `q` is then a unit.
-  have h_points_exists : ∀ n : N, ∃ (X ξ : ι → D) (k : ι), IsUnit (X k) ∧
-      (∀ a : O, (m a).map (σ n) *ᵥ X = σ n (ρ a) • X) ∧
-      (m b).map (σ n) - σ n (ρ b') • 1 = vecMulVec X ξ := h_points
-  choose X ξ k hX_unit hX_eigen hX_rank using h_points_exists
-  obtain ⟨q, hq⟩ : ∃ q : Matrix ι ι B, q + ρ b' • 1 = m b := add_right_surjective _ _
-  have h_eigen (n : N) (a : O) (i : ι) : ∑ j : ι, σ n (m a i j) * X n j = σ n (ρ a) * X n i :=
-    congrFun (hX_eigen n a) i
-  have h_rank (n : N) (i j : ι) : σ n (q i j) = X n i * ξ n j := by
-    simpa [← hq, Matrix.map_add, map_smul', vecMulVec] using congr_fun₂ (hX_rank n) i j
-  have h_eigen_b (n : N) (i : ι) :
-      ∑ j : ι, σ n (q i j) * X n j + σ n (ρ b') * X n i = σ n (ρ b) * X n i := by
-    simpa [← hq, Matrix.one_apply, add_mul, Finset.sum_add_distrib, apply_ite (σ n)] using
-      h_eigen n b i
-  have h_trace : ρ b - ρ b' - ∑ i, q i i = 0 := by
-    -- `q X = (ξ ⬝ X) X` is the trace times `X`; compare with `q X = (ρ b - ρ b') X` at a unit
-    -- entry of `X`.
-    refine h_inj _ fun n ↦ (hX_unit n).mul_left_eq_zero.1 ?_
-    have h_comm : ∑ j : ι, σ n (q (k n) j) * X n j = ∑ j : ι, σ n (q j j) * X n (k n) := by
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [h_rank n (k n) j, h_rank n j j]
-      ring
-    simp [sub_mul, Finset.sum_mul, ← h_eigen_b n (k n), h_comm]
-  -- The columns of `q` are eigenvectors of every `m a`, and the 2 × 2 minors of `q` vanish; with
-  -- the unit trace this gives the signature in `C`.
-  have h_col (a : O) (i l : ι) : ∑ j : ι, m a i j * q j l - ρ a * q i l = 0 :=
-    h_inj _ fun n ↦ by simp [← mul_assoc, ← Finset.sum_mul, h_rank, h_eigen]
-  have h_minor (i j l : ι) : q l l * q i j - q i l * q l j = 0 :=
-    h_inj _ fun n ↦ by simp only [map_sub, map_mul, h_rank]; ring
-  rw [sub_eq_zero.1 h_trace, map_sum] at h_unit
-  exact HasSignature.of_isUnit_map_trace hq h_col h_minor φ h_unit
+  -- Lift the indexing sort to a type for the family of ring homomorphisms.
+  apply hasSignature_iff_tauCeti.mpr
+  exact TauCeti.HasSignature.of_forall_map (D := fun _ : PLift N ↦ D) (ρ := ρ)
+    (fun n ↦ (σ n.down).hom) (fun r hr ↦ h_inj r fun n ↦ hr ⟨n⟩)
+    (fun n ↦ (hasSignature_iff_tauCeti (ρ := (σ n.down).hom.comp ρ)).mp (h_points n.down))
+    φ.hom h_unit
 
 /-- If a `C`-point `y` of `A` is infinitesimal for `ψ`, then so is `c • y` for every `c : O`. -/
 lemma IsInfinitesimal.smul (hy : IsInfinitesimal ψ y) (c : O) : IsInfinitesimal ψ (c • y) := by
