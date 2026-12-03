@@ -129,6 +129,15 @@ def baseChange : AutChar E →* HeckeChar E :=
   MonoidHom.mk' (fun μ ↦ ⟨μ.val.comp divStar, comp_divStar_mem_charsTrivialOnPrincipal μ⟩) fun _ _ ↦
     rfl
 
+/-- Conjugating an idele inverts the value of the base change of a character of `U(1)`,
+since conjugation interchanges the numerator and denominator of `x / x̄`. -/
+lemma baseChange_star (ν : AutChar E) (x : (𝔸 E)ˣ) :
+    ν.baseChange.val (star x) = (ν.baseChange.val x)⁻¹ := by
+  have h : divStar (star x) = (divStar x)⁻¹ :=
+    Subtype.ext (by change _ = star (divStar x).val; simp [coe_divStar, mul_comm, ← star_inv])
+  change ν.val (divStar (star x)) = (ν.val (divStar x))⁻¹
+  rw [h, map_inv]
+
 /-- On a unitary adele `w`, where `w / w̄ = w * w`, the base change of `ν` is `ν (w * w)`. -/
 lemma baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
     ν.baseChange.val (Unitary.toUnits w) = ν.val (w * w) := by
