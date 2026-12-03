@@ -394,7 +394,7 @@ lemma unipotentBelow_eq_besselU (hl : 𝔰.ϱ ≤ l) : unipotentBelow l = T.bess
 lemma unipotentBelow_le_besselU : unipotentBelow l ≤ T.besselU := by
   intro g hg
   rw [mem_besselU]
-  intro i j hij
+  intro i j _
   refine mem_unipotentBelow.1 hg i j ?_
   have := floorOf_level_cases i; have := floorOf_level_cases j; split_ifs <;> lia
 
@@ -452,7 +452,7 @@ lemma partialUnitriangularGroup_inf_floorGroup_last :
   refine ⟨?_, fun hf ↦ ⟨fun i j _ hj ↦ hf i j ?_, fun i j hj ↦ hf i j (hj.trans
     (Nat.lt_succ_self _))⟩⟩
   · rintro ⟨hp, hf⟩ i j hj
-    obtain hlt | heq := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
+    obtain hlt | _ := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
     · exact hf i j hlt
     · have h_top : 𝔰.top = 𝔰.ϱ := rfl
       have hjj := floorOf_level_cases j
@@ -467,7 +467,7 @@ lemma partialUnitriangularGroup_inf_floorGroup_last :
     g ∈ partialUnitriangularGroup l :=
   mem_partialUnitriangularGroup.2 fun i j _ hj ↦ mem_floorGroup.1 hg i j <| by
     have := floorOf_level_cases j
-    rcases hj with ⟨h1, h2⟩ | hn <;> lia
+    rcases hj with ⟨_, _⟩ | _ <;> lia
 
 /-- The fixer `H_l` of the floors below `l` meets the unitriangular group `𝒩_{<j}` of the floors
 below `j` trivially when `j ≤ l` or `ϱ ≤ l`. -/
@@ -487,7 +487,7 @@ lemma floorUnipotent_superdiag_eq_zero (a : Fin 𝔰.ϱ) (hs : s ∈ floorUnipot
     s.val (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) = 0 := by
   obtain ⟨h_floor, h_unipotent⟩ := mem_inf.1 hs
   rw [← one_apply_ne (α := A) (besselFrame_injective.ne a.castSucc_lt_succ.ne)]
-  obtain h_lt | h_gt := hl.symm.lt_or_gt
+  obtain h_lt | _ := hl.symm.lt_or_gt
   · -- The row `a` has floor below `l`.
     exact apply_eq_one_apply_of_mem_floorGroup h_floor _ _
       (.inl (by simp only [besselFrame_castSucc, floorOf, h_lt, Fin.is_lt, and_self]))
@@ -962,9 +962,9 @@ lemma unipotentBelow_mulVec_apply (hg : g ∈ unipotentBelow j)
   -- Compare with `1 *ᵥ v`. Where row `i` of `g` may differ from `1`, `v` vanishes.
   conv_rhs => rw [← one_mulVec v]
   apply dotProduct_eq_on_support
-  intro k hk
+  intro k _
   apply mem_unipotentBelow.1 hg
-  obtain hk_le | ⟨b, rfl, hkb⟩ := level_le_or_exists_eq_eStar k <;> split_ifs <;> grind
+  obtain _ | ⟨b, rfl, _⟩ := level_le_or_exists_eq_eStar k <;> split_ifs <;> grind
 
 /-- Let `s` lie in `Q_j`, the group of isometries that are unitriangular in the columns of floor
 and level below `j`. For `a < j`, the row `e*_a` of `s` is that of `1` outside the columns `e*_b`
@@ -1084,7 +1084,7 @@ lemma Filling.mem_besselS_iff_frameImage :
         a.val ≤ BesselIndex.level i → frameImage s.val.val i a = frameImage 1 i a := by
   rw [mem_partialUnitriangularGroup]
   constructor
-  · intro h i a ha
+  · intro h i a _
     exact h i (𝔰.besselFrame a) (by rwa [level_besselFrame])
       (Or.inl (by simp only [floorOf_besselFrame, a.isLt, level_besselFrame, and_self]))
   · intro h i j hji hj
