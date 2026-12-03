@@ -75,7 +75,7 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
         (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)) := by
   -- It suffices to treat zero, sums, and multiples of one monomial.
   refine Submodule.closure_induction ⟨0, 0, by simp⟩ ?_ ?_ (C.sections_le_span_monomialSection m hf)
-  · rintro F G - - ⟨P₀, P₁, hP₀, hP₁, hF⟩ ⟨Q₀, Q₁, hQ₀, hQ₁, hG⟩
+  · rintro F G - - ⟨P₀, P₁, _, _, hF⟩ ⟨Q₀, Q₁, _, _, hG⟩
     refine ⟨P₀ + Q₀, P₁ + Q₁, by grind [Polynomial.coeff_add], by grind [Polynomial.coeff_add],
       fun z hz ↦ ?_⟩
     rw [Pi.add_apply, hF z hz, hG z hz, Polynomial.eval_add, Polynomial.eval_add]
@@ -157,7 +157,7 @@ lemma theta_pow_mul_eval_eq_sum_range (hP : 2 * P.natDegree ≤ m) {z : ℂ}
     C.θ z ^ m * P.eval (C.translatedX z) =
       ∑ i ∈ Finset.range (m / 2 + 1), P.coeff i * C.monomialSection (m - 2 * i, i, 0) z := by
   rw [Polynomial.eval_eq_sum_range' (n := m / 2 + 1) (by omega), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [C.monomialSection_eq _ z hz, show monomialDeg (m - 2 * i, i, 0) = m by grind]
   ring
 
