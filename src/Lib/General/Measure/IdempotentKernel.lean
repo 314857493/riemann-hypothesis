@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
 
@@ -27,8 +28,8 @@ General lemmas of measure and integration, and the notion of an idempotent kerne
 ## Relation to the literature
 
 The results of this file are standard. The lemmas on iterated integrals and on convolution on a
-group are forms of Fubini's theorem, and `New.sq_lintegral_le` is the Cauchy–Schwarz inequality for
-lower integrals, deduced from Hölder's inequality.
+group are forms of Fubini's theorem. `New.sq_lintegral_le` specializes Tau Ceti's Cauchy–Schwarz
+inequality for lower integrals to a pointwise bound.
 -/
 
 @[expose] public section
@@ -91,15 +92,8 @@ lemma IsBoundedMeasurable.integrable_mul_comp {𝕜 : Type*} [NormedRing 𝕜]
 `g` are almost everywhere measurable and `h² ≤ f g` pointwise, then `(∫ h)² ≤ ∫ f * ∫ g`. -/
 lemma sq_lintegral_le {f g h : Z → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (h_sq : ∀ x : Z, h x ^ 2 ≤ f x * g x) :
-    lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g := by
-  -- Hölder's inequality with exponents `1/2 + 1/2 = 1`, applied to `h ≤ f ^ (1/2) * g ^ (1/2)`.
-  have h_sq_iff (a b c : ℝ≥0∞) : a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
-    simp [← mul_rpow_of_nonneg, le_rpow_inv_iff]
-  rw [h_sq_iff]
-  calc lintegral μ h ≤ ∫⁻ x : Z, f x ^ (2 : ℝ)⁻¹ * g x ^ (2 : ℝ)⁻¹ ∂μ :=
-        lintegral_mono fun x : Z ↦ (h_sq_iff (h x) (f x) (g x)).mp (h_sq x)
-    _ ≤ lintegral μ f ^ (2 : ℝ)⁻¹ * lintegral μ g ^ (2 : ℝ)⁻¹ :=
-      lintegral_mul_norm_pow_le hf hg (by simp) (by simp) (by norm_num)
+    lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g :=
+  MeasureTheory.sq_lintegral_le hf hg (.of_forall h_sq)
 
 variable [SFinite μ] [SFinite ν]
 
