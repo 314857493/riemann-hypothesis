@@ -1,11 +1,11 @@
 module
 
+import TauCeti.GroupTheory.Index.Pi
 public import Lib.SiegelWeil.RallisInner.SharpData
 public import New.Spanning.Multiplicities.HeckeEigensystems
 public import Lib.Adelic.AutomorphicForms.AutomorphicAsAlgebraic
 public import New.Determinant.Norms.VectorKernel
 import Lib.GLn.SchurModule.SchurNorm
-import Lib.General.Groups.IndexOfProduct
 import New.OneLift.HeckeValues.CharacterLift
 
 /-!
@@ -546,8 +546,8 @@ lemma DescentPair.stdLevelIndex_levelGroup_mul_card :
       ∏ i : O.ChosenIndex ⊕ O.TwistIndex, (MulAction.stabilizer (GL n (ResField (O.placeAt i)))
         (inclMatrix (ResField (O.placeAt i)) O.incl).col).index := by
   -- The component of the level is this group at a place of `M` and a parabolic at a place of `Q`.
-  rw [stdLevelIndex, relIndex_levelOf, descentResidueLevel, Seesaw.index_pi_univ, Nat.card_pi,
-    prod_sum_type,
+  rw [stdLevelIndex, relIndex_levelOf, descentResidueLevel, TauCeti.subgroup_index_pi_univ,
+    Nat.card_pi, prod_sum_type,
     prod_sum_type, mul_assoc, ← prod_mul_distrib]
   exact congrArg _ (Finset.prod_congr rfl fun w _ ↦ index_rangeParabolic_mul_card_GL O.incl)
 

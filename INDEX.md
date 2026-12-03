@@ -260,7 +260,6 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Line bundles and faithfully flat descent via ring-valued points | `Lib/General/Geometry/LineBundles` |  |  |
 | A case of the surjectivity half of Serre's theorem on sections of powers of a projective embedding | `Lib/General/Geometry/SerreTheorem` |  |  |
 | Zariski generic members and Galois/étale covering criteria | `Lib/General/Geometry/GaloisCovers` |  | Chase–Harrison–Rosenberg |
-| The index of a product of subgroups in a finite product of groups is the product of the indices | `Lib/General/Groups/IndexOfProduct` |  |  |
 | Amitsur's theorem that integral characteristic polynomials on a spanning set give them on the whole algebra | `Lib/General/LinearAlgebra/Eigenvalues` |  | S. A. Amitsur, On the characteristic polynomial of a sum of matrices, Linear and Multilinear Algebra 8 (1980), no. 3, 177-182; G. Chenevier, The p-adic analytic space of pseudocharacters of a profinite group and pseudorepresentations over arbitrary rings, LMS Lecture Note Ser. 414 (2014), (1.5) |
 | Commutativity of the spherical Hecke algebra of GL_n | `Lib/General/LinearAlgebra/IntegralLattices` | `Lib/Weil/Unramified/SplitHecke` | J. Tits, Reductive groups over local fields, Corvallis 1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963) |
 | Auerbach's lemma, here for a compact family of linear forms | `Lib/General/LinearAlgebra/MatrixNormBounds` |  |  |
