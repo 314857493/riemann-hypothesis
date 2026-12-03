@@ -1,6 +1,8 @@
 module
 
 import Mathlib.LinearAlgebra.Lagrange
+import TauCeti.RingTheory.FittingIdeal.Determinant
+import TauCeti.RingTheory.FittingIdeal.TriangleCost
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.Algebra.MvPolynomial.Comap -- shake: keep (`open ... hiding comap`)
 public import Mathlib.RingTheory.MvPolynomial.Basic -- shake: keep
@@ -41,7 +43,7 @@ namespace New.Selmer
 
 open Submodule Finset IsDiscreteValuationRing fittingIdeal MvPolynomial
 
-variable {O G J n : Type} [CommRing O] [DVR O] [LinearOrder J] [Fintype n]
+variable {O G J n : Type} [CommRing O] [DVR O] [LinearOrder J]
   {s : Finset G} {Φ : (n → O) →ₗ[O] s → MvPolynomial J O}
 
 /-- There is a set `L ⊆ G` with two properties, where `Z₀` denotes the functions of `Z` that vanish
@@ -62,112 +64,94 @@ def HasTriangleCost {B : Type*} [AddCommGroup B] [Module O B] (Z : Submodule O (
       (∀ c ∈ S, (∀ j : J, c (τ j) = 0 ∧ c (τ' j) = 0) ∧ ∀ j ∈ I, c (φ j) = c (φ' j)) →
       relLength Z (Submodule.pi L ⊥) + relLength S (torsionBy O (G → B) C) ≤ b
 
-omit [LinearOrder J] in
-/-- Let `R` be the polynomial ring over `O` in the variables `X j` and `Φ : O^n → R^s`. Suppose
-`p ≠ 0`, `Φ (p • O^n) ⊆ T`, and that modulo `T` the basis vector of `R^s` at each `g ∈ s` is
-`Φ (z g)`. Let `T₀` be `T` plus all vectors of polynomials without constant term. Then the Fitting
-ideal of `R^s / T` contains an element whose constant coefficient has valuation at most
-`#s * addVal O C` plus the length, modulo `C`-torsion, of the module `formsMod Φ z T₀ p` of the
-functions `Ψ ∘ z` for linear `Ψ : O^n → O / p` vanishing on `Φ⁻¹ T₀`. -/
-lemma exists_mem_fittingIdeal_addVal_constantCoeff_le [DecidableEq G] [Finite J] {z : G → n → O}
-    {T : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} (C : O) (hp : p ≠ 0)
-    (hT_smul_p : ∀ v : n → O, Φ (p • v) ∈ T)
-    (h_basis : ∀ g : s, Φ (z g) - Pi.single g (1 : MvPolynomial J O) ∈ T) :
-    ∃ d ∈ fittingIdeal T, addVal O (constantCoeff d) ≤
-      relLength (formsMod Φ z (T ⊔ RingHom.ker (constantCoeff : MvPolynomial J O →+* O) • ⊤) p)
-        (torsionBy O (G → Unit → QuotSpan p) C) + #s * addVal O C := by
-  -- `K` adds to `T₀` the relations that make the forms `C`-torsion, at the cost `f`; it holds the
-  -- rows of `C • 1`. So `f * C ^ #s` lies in `fittingIdeal T` up to a polynomial `r` without
-  -- constant term.
-  set T₀ : Submodule (MvPolynomial J O) (s → MvPolynomial J O) :=
-    T ⊔ RingHom.ker (constantCoeff : MvPolynomial J O →+* O) • ⊤
-  have hTT₀ : T ≤ T₀ := le_sup_left
-  obtain ⟨f, K, hT₀K, hf, hC, hFittK⟩ : ∃ f : O, ∃ K ≥ T₀,
-      addVal O f ≤ relLength (formsMod Φ z T₀ p) (torsionBy O (G → Unit → QuotSpan p) C) ∧
-      (∀ ⦃w : n → O⦄, (∀ Ψ : (n → O) →ₗ[O] Unit → QuotSpan p,
-        Ψ ∘ z ∈ torsionBy O (G → Unit → QuotSpan p) C → Ψ w = 0) → Φ w ∈ K) ∧
-      ∀ d ∈ fittingIdeal K, f • d ∈ fittingIdeal T₀ :=
-    fittingIdeal.exists_addVal_le_relLength z hp (fun w ↦ hTT₀ (hT_smul_p w)) _
-  have h_rows (g : s) : (C • (1 : Matrix s s (MvPolynomial J O))) g ∈ K := by
-    have hCg : Φ (C • z g) ∈ K := hC fun Ψ hΨ ↦ by simpa using congrFun hΨ g
-    have h_row : (C • (1 : Matrix s s (MvPolynomial J O))) g =
-        Φ (C • z g) - C • (Φ (z g) - Pi.single g 1) := by
-      ext1 g'
-      simp [smul_sub, Matrix.one_apply, Pi.single_apply, eq_comm]
-    rw [h_row]
-    exact sub_mem hCg (smul_of_tower_mem K C (hT₀K (hTT₀ (h_basis g))))
-  have h_det : Matrix.det (C • (1 : Matrix s s (MvPolynomial J O))) ∈ fittingIdeal K :=
-    subset_span ⟨C • 1, h_rows, rfl⟩
-  obtain ⟨d, hd, r, hr, hdr⟩ :
-      ∃ d ∈ fittingIdeal T, ∃ r : MvPolynomial J O, constantCoeff r = 0 ∧
-        d + r = f • Matrix.det (C • (1 : Matrix s s (MvPolynomial J O))) :=
-    mem_sup.1 (fittingIdeal.sup_smul_top_le (hFittK _ h_det))
-  have hd_coeff : constantCoeff d = f * C ^ #s := by simp [eq_sub_of_add_eq hdr, hr]
-  refine ⟨d, hd, ?_⟩
-  grw [hd_coeff, addVal_mul, addVal_pow, hf, nsmul_eq_mul]
+/-- For a submodule of a finite free coordinate module, its maximal minors generate the
+ideal of square row determinants. -/
+private lemma fittingIdeal_eq_minorsIdeal {R ι : Type} [CommRing R] [Fintype ι] [DecidableEq ι]
+    (N : Submodule R (ι → R)) : fittingIdeal N = N.minorsIdeal (Fintype.card ι) := by
+  let e := Fintype.equivFin ι
+  rw [Submodule.minorsIdeal_eq_span_det ((Pi.basisFun R ι).reindex e), fittingIdeal]
+  congr 1
+  ext a
+  constructor
+  · rintro ⟨M, hM, rfl⟩
+    refine ⟨M ∘ e.symm, fun j ↦ hM _, ?_⟩
+    rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]
+    congr 1
+    ext i j
+    change M (e.symm (e i)) j = M i j
+    rw [e.symm_apply_apply]
+  · rintro ⟨v, hv, rfl⟩
+    exact ⟨Matrix.of (v ∘ e), fun i ↦ hv (e i), by
+      rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]⟩
 
-/-- Let `Φ : O^n → R^s` with `R = O[X j]`, `p ≠ 0`, `Φ (p • O^n) ⊆ T`, and put `y g = Φ (z g)`.
-Suppose that `y (τ i) - y (τ' i) = X i • (y (φ i) - y (φ' i))` modulo `T` for all `i`, and that
-`X i • (y (φ i) - y (φ' i))` lies in `T` for `i < j`. Suppose that every linear `Ψ : O^n → O / p`
-that vanishes on `Φ⁻¹ T` and has `Ψ (z (τ i)) = Ψ (z (τ' i))` for `i < j` has
-`C • Ψ (z (τ j)) = C • Ψ (z (τ' j))`. Then `C X j • (y (φ j) - y (φ' j))` lies in `T`. -/
-lemma smul_X_smul_mem_of_forall_form {z : G → n → O}
-    {T : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p C : O} {τ τ' φ φ' : J → G} {j : J}
-    (hp : p ≠ 0) (hT_smul_p : ∀ v : n → O, Φ (p • v) ∈ T)
-    (h_tie : ∀ i : J, Φ (z (τ i) - z (τ' i)) - X (R := O) i • Φ (z (φ i) - z (φ' i)) ∈ T)
-    (h_lt : ∀ i < j, X (R := O) i • Φ (z (φ i) - z (φ' i)) ∈ T)
-    (h_form : ∀ Ψ : (n → O) →ₗ[O] Unit → QuotSpan p, (∀ ⦃v : n → O⦄, Φ v ∈ T → Ψ v = 0) →
-      (∀ i < j, Ψ (z (τ i)) = Ψ (z (τ' i))) → C • Ψ (z (τ j)) = C • Ψ (z (τ' j))) :
-    (C • X (R := O) j) • Φ (z (φ j) - z (φ' j)) ∈ T := by
-  have h_rel : Φ (C • (z (τ j) - z (τ' j))) ∈ T := by
-    -- By duality it is enough that every form `Ψ` kills the vector.
-    refine mem_of_forall_form_eq_zero hp hT_smul_p fun Ψ hΨ ↦ ?_
-    have hΨ_τ (i : J) (hij : i < j) : Ψ (z (τ i)) = Ψ (z (τ' i)) := by
-      rw [← sub_eq_zero, ← map_sub]
-      exact hΨ ((sub_mem_iff_left T (h_lt i hij)).1 (h_tie i))
-    rw [map_smul, map_sub, smul_sub, h_form Ψ hΨ hΨ_τ, sub_self]
-  simpa [smul_sub] using sub_mem h_rel (smul_of_tower_mem T C (h_tie j))
+/-- Writing a scalar as a function on the singleton index identifies Tau Ceti's module
+of functions with the row-valued forms in Ribet's construction. -/
+private lemma map_functionModule_eq_formsMod {O R G n ι : Type} [CommRing O] [CommRing R]
+    [Algebra O R] {N : Submodule R (ι → R)} {Φ : (n → O) →ₗ[O] ι → R}
+    {z : G → n → O} {p : O} :
+    (N.functionModule Φ z p).map
+      ((LinearEquiv.funUnique Unit O (QuotSpan p)).symm.toLinearMap.compLeft G) = formsMod Φ z N p := by
+  let e := LinearEquiv.funUnique Unit O (QuotSpan p)
+  ext c
+  constructor
+  · rintro ⟨d, hd, rfl⟩
+    obtain ⟨Ψ, hΨ, heval⟩ := Submodule.mem_functionModule.mp hd
+    refine mem_formsMod.mpr ⟨e.symm.toLinearMap.comp Ψ, fun v hv ↦ ?_, ?_⟩
+    · simp [hΨ v hv]
+    · exact funext fun g ↦ funext fun _ ↦ heval g
+  · intro h
+    obtain ⟨Ψ, hΨ, rfl⟩ := mem_formsMod.mp h
+    refine ⟨fun g ↦ Ψ (z g) (), Submodule.mem_functionModule.mpr
+      ⟨(LinearMap.proj ()).comp Ψ, fun v hv ↦ congrFun (hΨ hv) (), fun _ ↦ rfl⟩, ?_⟩
+    ext g u
+    cases u
+    rfl
 
-/-- Let `O` be a discrete valuation ring, `R = MvPolynomial J O` the polynomial ring in variables
-`X j`, `Φ : O^n → R^s`, and put `y g = Φ (z g)` and `v j = Φ (z (φ j) - z (φ' j))`. Let `N ≤ K`
-be submodules of `R^s` and `p ≠ 0` in `O` with `Φ (p • O^n) ⊆ N`. Suppose that modulo `N`,
-`y (τ j) = X j • y (φ j)` and `y (τ' j) = X j • y (φ' j)` for every `j`, and every `i` below a
-member of `I` lies in `I` or has `X i • R^s ⊆ N`. Let `Z = formsMod Φ z N p` be the module of the
-functions `Ψ ∘ z` on `G` for linear `Ψ : O^n → O / p` vanishing on `Φ⁻¹ N`, and let `Z₀` be its
-part vanishing on `A ⊆ G`. Suppose every enlargement `K' ≥ K` has its forms `formsMod Φ z K' p`
-in `Z₀`, and `Z₀` satisfies the triangle condition for `I` with `C : O`: for `j ∈ I` and `c ∈ Z₀`,
-if `c (τ i) = c (τ' i)` for all `i < j` and `c (φ i) = c (φ' i)` for those `i < j` in `I`, then
-`C • c (τ j) = C • c (τ' j)`. Then adding the vectors `v j`, `j ∈ I`, to `K` gives a submodule
-`T ≥ K` whose Fitting ideal times `∏ j ∈ I, C • X j` lies in that of `K`. -/
-private lemma exists_ge_mul_prod_X_mem_fittingIdeal [DecidableEq G] {z : G → n → O}
-    {N K : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
-    {C : O} {I : Finset J} {A : Set G} (hp : p ≠ 0) (hNK : N ≤ K)
-    (h_tri : ∀ j ∈ I, ∀ c ∈ formsMod Φ z N p ⊓ .pi A ⊥,
-      (∀ i < j, c (τ i) = c (τ' i) ∧ (i ∈ I → c (φ i) = c (φ' i))) →
-      C • c (τ j) = C • c (τ' j))
-    (hN_smul_p : ∀ w : n → O, Φ (p • w) ∈ N)
-    (hτ : ∀ j : J, Φ (z (τ j)) - X (R := O) j • Φ (z (φ j)) ∈ N)
-    (hτ' : ∀ j : J, Φ (z (τ' j)) - X (R := O) j • Φ (z (φ' j)) ∈ N)
-    (hI : ∀ j ∈ I, ∀ i < j, i ∈ I ∨ ∀ u : s → MvPolynomial J O, X (R := O) i • u ∈ N)
-    (sol_le : ∀ {K' : Submodule (MvPolynomial J O) (s → MvPolynomial J O)},
-      K ≤ K' → formsMod Φ z K' p ≤ formsMod Φ z N p ⊓ .pi A ⊥) :
-    ∃ T ≥ K, ↑I ⊆ (fun j ↦ Φ (z (φ j) - z (φ' j))) ⁻¹' T ∧
-      ∀ d ∈ fittingIdeal T, d * ∏ j ∈ I, C • X j ∈ fittingIdeal K := by
-  let v : J → s → MvPolynomial J O := fun j ↦ Φ (z (φ j) - z (φ' j))
-  have h_diff (i : J) : Φ (z (τ i) - z (τ' i)) - X (R := O) i • v i ∈ K := by
-    simpa [v, smul_sub, sub_sub_sub_comm] using hNK (sub_mem (hτ i) (hτ' i))
-  have h_step (j : J) (hj : j ∈ I) (T : Submodule (MvPolynomial J O) (s → MvPolynomial J O))
-      (hKT : K ≤ T) (hvT : ↑I ∩ Set.Iio j ⊆ v ⁻¹' T) : (C • X (R := O) j) • v j ∈ T := by
-    have h_lt (i : J) (hij : i < j) : X (R := O) i • v i ∈ T := by
-      rcases hI j hj i hij with hi | hX
-      · exact T.smul_mem (X i) (hvT ⟨hi, hij⟩)
-      · exact hKT (hNK (hX (v i)))
-    refine smul_X_smul_mem_of_forall_form hp (fun w ↦ hKT (hNK (hN_smul_p w)))
-      (fun i ↦ hKT (h_diff i))
-      h_lt fun Ψ hΨ hΨ_τ ↦ ?_
-    exact h_tri j hj (Ψ ∘ z) (sol_le hKT (mem_formsMod.2 ⟨Ψ, hΨ, rfl⟩)) fun i hij ↦
-      ⟨hΨ_τ i hij, fun hi ↦ Ψ.sub_mem_ker_iff.1 (hΨ (hvT ⟨hi, hij⟩))⟩
-  exact fittingIdeal.exists_ge_mul_prod_mem (fun j ↦ C • X j) h_step
+/-- A change of coefficient coordinates preserves the triangle inequalities and their two
+quotient lengths. -/
+private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing O] [LinearOrder J]
+    [AddCommGroup B] [Module O B] [AddCommGroup B'] [Module O B'] (e : B ≃ₗ[O] B')
+    {Z : Submodule O (G → B)} {τ τ' φ φ' : J → G} {I : Finset J} {C : O} {b : ℕ∞}
+    (h : New.Selmer.HasTriangleCost (Z.map (e.toLinearMap.compLeft G)) τ τ' φ φ' I C b) :
+    Submodule.HasTriangleCost Z τ τ' φ φ' I C b := by
+  let f := e.toLinearMap.compLeft G
+  obtain ⟨A, htri, hlen⟩ := h
+  have hvan : (pi A (⊥ : G → Submodule O B')).comap f = pi A (fun _ ↦ ⊥) := by
+    ext c
+    simp [Submodule.mem_pi, f, LinearMap.compLeft]
+  have htor : (torsionBy O (G → B') C).comap f = torsionBy O (G → B) C := by
+    ext c
+    change C • f c = 0 ↔ C • c = 0
+    rw [← map_smul]
+    constructor
+    · intro hc
+      exact funext fun g ↦ e.map_eq_zero_iff.mp (congrFun hc g)
+    · rintro hc
+      rw [hc, map_zero]
+  refine Submodule.hasTriangleCost_iff.mpr ⟨A, ?_, ?_⟩
+  · intro j hj c hc hτ hφ
+    apply e.injective
+    rw [map_smul, map_smul]
+    have hv : c ∈ (pi A (⊥ : G → Submodule O B')).comap f := hvan.symm ▸ hc.2
+    exact htri j hj (f c) ⟨mem_map_of_mem (f := f) hc.1, hv⟩
+      fun i hi ↦ ⟨congrArg e (hτ i hi), fun hI ↦ congrArg e (hφ i hI hi)⟩
+  · intro S hS hτ hφ
+    have hSf : S.map f ≤ Z.map f ⊓ pi A ⊥ :=
+      le_inf (map_mono (hS.trans inf_le_left))
+        (map_le_iff_le_comap.mpr (hvan ▸ hS.trans inf_le_right))
+    have bound := hlen (S.map f) hSf fun c hc ↦ by
+      obtain ⟨d, hd, rfl⟩ := hc
+      exact ⟨fun j ↦ ⟨e.map_eq_zero_iff.mpr (hτ d hd j).1,
+        e.map_eq_zero_iff.mpr (hτ d hd j).2⟩,
+        fun j hj ↦ congrArg e (hφ d hd j hj)⟩
+    rw [← relLength_comap Z f, ← relLength_comap S f, hvan, htor] at bound
+    have sub_torsion : (torsionBy O (G → B) C).submoduleOf S = torsionBy O S C := by
+      ext c
+      change C • (c : G → B) = 0 ↔ C • c = 0
+      exact ⟨fun h ↦ Subtype.ext h, fun h ↦ congrArg Subtype.val h⟩
+    unfold relLength at bound
+    rw [sub_torsion] at bound
+    exact bound
 
 /-- Let `O` be a discrete valuation ring, `R` the polynomial ring over `O` in the variables `X j`,
 let `Φ : O^n → R^s` and put `y g = Φ (z g)`. Suppose `p ≠ 0` and `Φ (p • O^n) ⊆ N`. Suppose that
@@ -182,7 +166,7 @@ its `C`-torsion is at most `b`, for every submodule `Z₁ ≤ Z₀` whose member
 `τ' j` and have `c (φ j) = c (φ' j)` for `j ∈ I`. Then the Fitting ideal of `R^s / N` contains
 `F * ∏ j ∈ I, X j` for some polynomial `F` whose constant coefficient has valuation at most
 `b + (#I + #s) * addVal O C`. -/
-lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] [Finite J] {z : G → n → O}
+lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] {z : G → n → O}
     {N : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} {p : O} {τ τ' φ φ' : J → G}
     {C : O} {I : Finset J} {b : ℕ∞} (hp : p ≠ 0)
     (h_cost : HasTriangleCost (formsMod Φ z N p) τ τ' φ φ' I C b)
@@ -194,55 +178,15 @@ lemma exists_mul_prod_X_mem_fittingIdeal [DecidableEq G] [Finite J] {z : G → n
     ∃ F : MvPolynomial J O,
       addVal O (constantCoeff F) ≤ b + (#I + #s) * addVal O C ∧
       F * ∏ j ∈ I, X j ∈ fittingIdeal N := by
-  -- Enlarge `N` in three stages and follow the Fitting ideal back. The first, to `K`, costs a
-  -- length (`fittingIdeal.exists_addVal_le_relLength`). The second, to `T`, is a triangle
-  -- (`fittingIdeal.exists_ge_mul_prod_mem`). In the third, what remains is read at `X j = 0`
-  -- (`exists_mem_fittingIdeal_addVal_constantCoeff_le`).
-  obtain ⟨A, h_tri, h_len⟩ := h_cost
-  -- First stage: `K` adds the relations that make the forms vanish on `A`, at the cost `e`.
-  obtain ⟨e, K, hNK, he, hA, hFittK⟩ : ∃ e : O, ∃ K ≥ N,
-      addVal O e ≤ relLength (formsMod Φ z N p) (.pi A ⊥) ∧
-      (∀ ⦃w : n → O⦄, (∀ Ψ : (n → O) →ₗ[O] Unit → QuotSpan p, Ψ ∘ z ∈ Submodule.pi A ⊥ → Ψ w = 0) →
-        Φ w ∈ K) ∧
-      ∀ d ∈ fittingIdeal K, e • d ∈ fittingIdeal N :=
-    fittingIdeal.exists_addVal_le_relLength z hp hN_smul_p (.pi A ⊥)
-  have sol_le {K' : Submodule (MvPolynomial J O) (s → MvPolynomial J O)} (hK' : K ≤ K') :
-      formsMod Φ z K' p ≤ formsMod Φ z N p ⊓ .pi A ⊥ := by
-    refine le_inf (formsMod_anti z (hNK.trans hK')) fun f hf g hg ↦ ?_
-    obtain ⟨Ψ, hΨ, rfl⟩ := mem_formsMod.1 hf
-    exact hΨ (hK' (hA fun _ h ↦ h g hg))
-  -- Second stage: `T` adds the vectors `v j`, for `j ∈ I` in increasing order.
-  let v : J → s → MvPolynomial J O := fun j ↦ Φ (z (φ j) - z (φ' j))
-  obtain ⟨T, hKT, hvT, hFittT⟩ :
-      ∃ T ≥ K, ↑I ⊆ v ⁻¹' T ∧ ∀ d ∈ fittingIdeal T, d * ∏ j ∈ I, C • X j ∈ fittingIdeal K :=
-    exists_ge_mul_prod_X_mem_fittingIdeal hp hNK h_tri hN_smul_p hτ hτ' hI sol_le
-  -- Third stage: `T₀` adds the vectors of polynomials without constant term.
-  let T₀ : Submodule (MvPolynomial J O) (s → MvPolynomial J O) :=
-    T ⊔ RingHom.ker (constantCoeff : MvPolynomial J O →+* O) • ⊤
-  obtain ⟨d, hd, hd_val⟩ : ∃ d ∈ fittingIdeal T, addVal O (constantCoeff d) ≤
-      relLength (formsMod Φ z T₀ p) (torsionBy O (G → Unit → QuotSpan p) C) + #s * addVal O C :=
-    exists_mem_fittingIdeal_addVal_constantCoeff_le C hp (fun w ↦ hKT (hNK (hN_smul_p w)))
-      fun g ↦ hKT (hNK (h_basis g))
-  have h_lengths : relLength (formsMod Φ z N p) (.pi A ⊥) +
-      relLength (formsMod Φ z T₀ p) (torsionBy O (G → Unit → QuotSpan p) C) ≤ b := by
-    refine h_len _ (sol_le (le_sup_of_le_left hKT)) fun c hc ↦ ?_
-    obtain ⟨Ψ, hΨ, rfl⟩ := mem_formsMod.1 hc
-    -- A vector that is `X j • y'` modulo `N` lies in `T₀`.
-    have h_mem {j : J} {y y' : s → MvPolynomial J O} (hy : y - X (R := O) j • y' ∈ N) :
-        y ∈ T₀ := by
-      rw [← sub_add_cancel y (X (R := O) j • y')]
-      exact add_mem_sup (hKT (hNK hy)) (smul_mem_smul (by simp) mem_top)
-    exact ⟨fun j ↦ ⟨hΨ (h_mem (hτ j)), hΨ (h_mem (hτ' j))⟩,
-      fun j hj ↦ Ψ.sub_mem_ker_iff.1 (hΨ (mem_sup_left (hvT hj)))⟩
-  refine ⟨(e * C ^ #I) • d, ?_, ?_⟩
-  · calc addVal O (constantCoeff ((e * C ^ #I) • d))
-      _ = addVal O e + addVal O (constantCoeff d) + #I * addVal O C := by
-        simp [add_right_comm]
-      _ ≤ b + (#I + #s) * addVal O C := by
-        grw [he, hd_val, ← add_assoc, h_lengths, add_assoc, add_mul, add_comm (#s * addVal O C)]
-  · -- From `fittingIdeal T` back to `fittingIdeal K` costs `∏ j ∈ I, C • X j`, and back to
-    -- `fittingIdeal N` costs `e`.
-    simpa [prod_smul, mul_smul] using hFittK _ (hFittT d hd)
+  have cost : (N.functionModule Φ z p).HasTriangleCost τ τ' φ φ' I C b :=
+    triangleCost_of_map_equiv (LinearEquiv.funUnique Unit O (QuotSpan p)).symm
+      (by rwa [map_functionModule_eq_formsMod])
+  -- The library takes maximal minors in the coordinate basis and counts only the indices in I.
+  obtain ⟨F, hval, hF⟩ := Submodule.exists_mul_prod_X_mem_minorsIdeal_of_hasTriangleCost
+    N (gen := (Subtype.val : s → G)) hp cost hN_smul_p h_basis hτ hτ'
+    fun j hj i hij hi ↦ (hI j hj i hij).resolve_left hi
+  refine ⟨F, ?_, (fittingIdeal_eq_minorsIdeal N).symm ▸ hF⟩
+  simpa only [Fintype.card_coe, nsmul_eq_mul, Nat.cast_add] using hval
 
 end New.Selmer
 
