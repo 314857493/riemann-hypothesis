@@ -2,6 +2,8 @@ module
 
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import Mathlib.NumberTheory.Cyclotomic.Gal
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
@@ -325,10 +327,7 @@ variable (s) in
 3^c 2^s φ(q₀), where 3^c 2^s = `TauCeti.OneSidedBound.towerDeg` s and φ is Euler's totient
 function. -/
 lemma numInfPlaces_E : Core.numInfPlaces (P.E s) = towerDeg s * P.q₀.totient := by
-  -- The places correspond to `(ZMod q₁)ˣ`; compare degrees in `expand_towerDeg_cyclotomic`.
-  have h_deg : (P.q₁ s).totient = P.q₀.totient * towerDeg s := by
-    simp [← natDegree_cyclotomic _ ℂ, ← expand_towerDeg_cyclotomic, natDegree_expand]
-  simp [card_congr (P.placeMulEquiv s).toEquiv, h_deg, mul_comm]
+  simp [card_congr (P.placeMulEquiv s).toEquiv, ← P.toTauCeti_q₁ s, toTauCeti]
 
 /-- Given that `P.q₀` divides `P.q₁ s` (`h_dvd`), exactly `towerDeg s = P.q₁ s / P.q₀` elements `v`
 of `P.Φ s`, the infinite places of `P.E s`, have class `1` modulo `P.q₀`
@@ -379,12 +378,9 @@ lemma placeOfInt_pow {ν : ℤ} (i : ℕ) : P.placeOfInt s ν ^ i = P.placeOfInt
 residue of `ν` under the isomorphism of the group of places with `(ℤ/q₁)ˣ`. -/
 lemma placeMulEquiv_placeOfInt {ν : ℤ} (h_cop : IsCoprime ν P.q₀) :
     (P.placeMulEquiv s (P.placeOfInt s ν) : ZMod (P.q₁ s)) = ν := by
-  -- `ν` is prime to `2` and `3`, which divide `q₀`, hence to `q₁ = q₀ 3 ^ c 2 ^ s`.
-  have h_two : IsCoprime 2 ν := h_cop.symm.mono (mod_cast P.two_dvd_q₀) dvd_rfl
-  have h_three : IsCoprime 3 ν := h_cop.symm.mono (mod_cast P.three_dvd_q₀) dvd_rfl
   have h_unit : IsUnit (ν : ZMod (P.q₁ s)) := by
-    simp [TauCeti.OneSidedBound.towerDeg_eq, isUnit_intCast_iff_isCoprime, IsCoprime.mul_left_iff,
-      IsCoprime.pow_left, h_cop.symm, h_two, h_three]
+    rw [← P.toTauCeti_q₁ s, P.toTauCeti.isUnit_intCast_q₁_iff]
+    exact (isUnit_intCast_iff_isCoprime ν P.q₀).2 h_cop.symm
   simp [placeOfInt, h_unit]
 
 /-- For `ν` prime to `q₀`, the place named by `ν` (`New.Parameters.placeOfInt`) has class `ν` modulo
