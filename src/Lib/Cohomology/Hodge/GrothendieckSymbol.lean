@@ -209,20 +209,15 @@ def detCochain : freeAb.obj (witnessed R d) ⟶ hodgeCoeff :=
 
 /-- If every row of t has dot product 1 with f, then the signed sum over j of the minors of t
 without row j and column i is f i · det t. -/
-lemma sum_minor_eq_mul_det (t : Matrix (Fin (d + 1)) (Fin (d + 1)) c.baseAlg)
-    (f : Fin (d + 1) → c.baseAlg) (i : Fin (d + 1)) (h : ∀ j : Fin (d + 1), t j ⬝ᵥ f = 1) :
+lemma sum_minor_eq_mul_det {A : Type*} [CommRing A] (t : Matrix (Fin (d + 1)) (Fin (d + 1)) A)
+    (f : Fin (d + 1) → A) (i : Fin (d + 1)) (h : ∀ j : Fin (d + 1), t j ⬝ᵥ f = 1) :
     ∑ j : Fin d.succ, (-1) ^ (j.val + i.val) • (t.submatrix j.succAbove i.succAbove).det =
       f i * t.det := by
-  -- Replacing column `i` of `t` by `t *ᵥ f`, the column of ones, multiplies the determinant by
-  -- `f i`; the left side is the Laplace expansion of the new determinant along column `i`.
-  have h_col : (fun j ↦ ∑ l, f l • t j l) = fun _ ↦ (1 : c.baseAlg) := by
-    ext j
-    simpa [dotProduct, mul_comm] using h j
-  have h_scale : (t.updateCol i fun _ ↦ 1).det = f i * t.det := by
-    rw [← h_col, t.det_updateCol_sum i f, smul_eq_mul]
-  rw [← h_scale, Matrix.det_succ_column _ i]
-  refine sum_congr rfl fun j _ ↦ ?_
-  simp [submatrix_updateCol_succAbove]
+  -- Apply the adjugate to the column of ones and take its `i`th coordinate.
+  have h_adj := congrArg (t.adjugate *ᵥ ·) (show t *ᵥ f = 1 from funext h)
+  rw [mulVec_mulVec, adjugate_mul, smul_mulVec, one_mulVec] at h_adj
+  simpa [mulVec, dotProduct, adjugate_fin_succ_eq_det_submatrix, mul_comm, add_comm] using
+    (congrFun h_adj i).symm
 
 /-- The map (v, l_1, …, l_d) ↦ det(l_1, …, l_d)·ω(v), on points with d witnesses for
 `New.Variety.jouanolouRel` f, kills boundaries. This is the induced map on the cokernel. -/
@@ -356,8 +351,14 @@ lemma smul_grothendieckSymbol_eq_fractionClass (hf : U ≤ unimodularLocus f)
   -- Read `a • H.map _ _ d` as a pull-back along the comparison given by the action of `a`.
   -- `pull_cocycleClass` reduces the claim to the witnesses, the cocycles and the points.
   unfold grothendieckSymbol
-  -- (`erw`: the scalar action matches `smul_eq_push` only after unfolding instances)
-  erw [smul_eq_push, ← pull_id_eq_push, ← map_pull_eq_pull_map rfl, H.map_id]
+  let actHom : hodgeCoeff (k := k) ⟶ hodgeCoeff := (CoeffAction.act a).asHom
+  let actC : Comparison (hodgeCoeff (k := k)) hodgeCoeff := { functor := 𝟭 _, coeffHom := actHom }
+  rw [smul_eq_push, ← pull_id_eq_push]
+  refine (map_pull_eq_pull_map (c := actC) (a' := 𝟙 _)
+    (a := relFreeAb.map (U := unimodular.whisker sqZeroExt) (pointMap ⟨g⟩) hg)
+    (α := relFreeAb.map (U := unimodular.whisker sqZeroExt) (pointMap ⟨g⟩) hg)
+    (b := 𝟙 _) rfl d symbolClass).symm.trans ?_
+  rw [H.map_id]
   refine pull_cocycleClass exists_jouanolouRel_of_unimodular
     (exists_jouanolouRel_of_le_unimodularLocus hf) _ (pointMap ⟨g⟩) w hw
     (fun C t ↦ ?_) fun _ _ ↦ rfl
@@ -582,31 +583,34 @@ lemma exists_snocRel (c : HodgeTest k) :
 /-- Let V be a functor from tests to sets, G a subfunctor, x a point of V over the test c, and [x]
 its class in ℤ[V]/ℤ[G]. For a and b in an abelian group B, a ⊗ [x] = b ⊗ [x] as soon as x ∉ G
 implies a = b, since [x] = 0 when x ∈ G. -/
-lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {c : HodgeTest k} {G : Subfunctor V}
+lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {G : Subfunctor V}
     {B : Ab.{1}} {x : V.obj c} {a b : B} (h_eq : x ∉ G.obj c → a = b) :
     a ⊗ₜ[ℤ] relFreeAb.mk G x = b ⊗ₜ[ℤ] relFreeAb.mk G x := by
   by_cases hx_mem : x ∈ G.obj c
   · simp [relFreeAb.mk_eq_zero hx_mem]
   · rw [h_eq hx_mem]
 
+namespace snocRel
+
+variable {m : ℕ} (t : (witnessed (snocRel k d) m).obj c)
+
 /-- The first d coordinates v of a point (v, x) ∈ 𝔸^d × 𝔸^1 with m witnesses for `snocRel`. -/
-abbrev snocRel.firstPoint {m : ℕ} (t : (witnessed (snocRel k d) m).obj c) :
-    (sqZeroExt ⋙ affineSpace k d).obj c :=
+abbrev firstPoint : (sqZeroExt ⋙ affineSpace k d).obj c :=
   t.val.fst.fst
 
 /-- The last coordinate x of a point (v, x) ∈ 𝔸^d × 𝔸^1 with m witnesses for `snocRel`. -/
-abbrev snocRel.lastPoint {m : ℕ} (t : (witnessed (snocRel k d) m).obj c) :
-    (sqZeroExt ⋙ affineSpace k 1).obj c :=
+abbrev lastPoint : (sqZeroExt ⋙ affineSpace k 1).obj c :=
   t.val.fst.snd
 
 /-- Let t be a point (v, x) with m witnesses for `snocRel`. If x is not unimodular, the last entry
 of each witness is 0, and dropping it gives m witnesses for v. -/
-def snocRel.dropLast {m : ℕ} (t : (witnessed (snocRel k d) m).obj c)
-    (hx : lastPoint t ∉ (unimodular.whisker sqZeroExt).obj c) :
+def dropLast (hx : lastPoint t ∉ (unimodular.whisker sqZeroExt).obj c) :
     (witnessed (jouanolouRel (𝟙 (sqZeroExt ⋙ affineSpace k d))) m).obj c :=
   ⟨(firstPoint t, fun i ↦ ⟨init (t.val.snd i).down⟩), fun i ↦ by
     have h_last : (t.val.snd i).down (last d) = 0 := (t.property i).right.resolve_left hx
     simpa [h_last] using! (sum_univ_castSucc _).symm.trans (t.property i).left⟩
+
+end snocRel
 
 end
 
@@ -696,7 +700,11 @@ lemma snocRel.exists_detTensor_boundary_eq
         ((a * A.det) • volumeForm.app c (.of v)) ⊗ₜ[ℤ] FreeAddCommGroup.of x := by
     have h_sum := congrArg (fun r ↦ (r • volumeForm.app c (.of v)) ⊗ₜ[ℤ] FreeAddCommGroup.of x)
       h_laplace
-    conv in (boundary ..).app _ _ => erw [sum_app_apply]
+    have h_bd : (boundary (snocRel k d) d).app c (.of ⟨((v, x), l), hl⟩) =
+        ∑ j : Fin (d + 1), ((-1) ^ (j : ℕ) •
+          freeAb.map (reindexWitness (snocRel k d) j.succAbove)).app c (.of ⟨((v, x), l), hl⟩) :=
+      sum_app_apply
+    rw [h_bd]
     -- (`using!` sees through the match in `detTensor` on the reindexed points.)
     simpa [detTensor, A, sum_smul, sum_tmul, pow_add, mul_zsmul, -zsmul_eq_mul] using! h_sum
   rw [h_boundary]
@@ -870,11 +878,11 @@ lemma EtaleChart.symbolClass_eq_of_cutsOutLocus {f g : Fin d → a.coordRing}
     simp [funext_iff, ← hM, Matrix.mulVec, dotProduct, μ_fst _]
   -- The pull-back is injective, so compare there. The two composite maps of relative chains are
   -- induced by the tuples `μ ∘ f` and `μ ∘ g`.
-  obtain ⟨h_le, h_bij⟩ := h_eqv hf.preimage_fieldLocus_not
+  obtain ⟨_, h_bij⟩ := h_eqv hf.preimage_fieldLocus_not
   apply (h_bij d).injective
-  erw [← H.map_comp, ← H.map_comp]
-  refine (symbolClass_transformation (f := μ ∘ f) (g := μ ∘ g) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-    (by simp [comp_def, μ_fst _]) M M 1 hf_eq h_leibniz (by simp)).trans (one_smul ..)
+  refine (H.map_comp ..).symm.trans ((symbolClass_transformation (f := μ ∘ f) (g := μ ∘ g)
+    (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (by simp [comp_def, μ_fst _]) M M 1 hf_eq h_leibniz
+    (by simp)).trans ((one_smul ..).trans (H.map_comp ..)))
 
 /-- Excision. Let `u : X' ⟶ X` be injective on points with open image, and let every point in a
 field outside the image lie in an open subfunctor contained in `U`. Then pull-back along `u`
@@ -925,7 +933,7 @@ lemma IsLocalSymbol.map {y : X.obj R} {P : (K : CommAlg k) → X.obj K → Prop}
     (h_symbol : IsLocalSymbol ξ y P g m) (φ : R ⟶ R') :
     IsLocalSymbol ξ (X.map φ y) P (φ ∘ g) m := by
   -- Pull the equation back along the map `Spec R' ⟶ Spec R` induced by `φ`.
-  obtain ⟨h_cut, h_le, h_eq⟩ := h_symbol
+  obtain ⟨h_cut, _, h_eq⟩ := h_symbol
   have cut : CutsOutLocus X P (X.map φ y) (φ ∘ g) := fun A ψ ↦ by
     simpa [span_le, Set.range_subset_iff] using h_cut A (φ ≫ ψ)
   use cut
@@ -1006,10 +1014,40 @@ lemma IsPointSum.map_eq_smul_pointClass {n : X.obj (CommAlgCat.of k k) → k}
 
 /-- On a separated `X`, every class with support `z` and multiplicity `1` at `z` maps to
 `pointClass d z`. So `pointClass d z` does not depend on the choice made in its definition. -/
-lemma IsPointSum.map_eq_pointClass {d : ℕ} {z : X (CommAlgCat.of k k)}
-    {ξ₀ : HodgeH (relFreeAb (offPoints {z})) d} (h_mult : IsPointSum {z} 1 ξ₀) :
+lemma IsPointSum.map_eq_pointClass {ξ₀ : HodgeH (relFreeAb (offPoints {z})) d}
+    (h_mult : IsPointSum {z} 1 ξ₀) :
     HodgeH.map (π (offPoints {z})) ξ₀ = pointClass d z := by
   rw [h_mult.map_eq_smul_pointClass, Pi.one_apply, one_smul]
+
+/-- Over a field `k`, on a separated `X`, let `ξ` be a relative class on `(X, U)` with
+multiplicities `n` at a set `s` of `k`-points (`IsPointSum s n ξ`). Suppose `ξ` is the sum of the
+pull-backs of classes `x` on `(X, A)` and `y` on `(X, B)`, where `B` is the complement
+`offPoints t'` of a set `t'` of `k`-points. Then `x` has the same multiplicities `n` on
+`t = s \ t'`. -/
+private lemma IsPointSum.of_eq_add {s t : Set (X (CommAlgCat.of k k))}
+    {n : X.obj (CommAlgCat.of k k) → k} (h_mult : IsPointSum s n ξ)
+    {A B : Subfunctor X} {l : U ≤ A.preimage (𝟙 X)} {l' : U ≤ B.preimage (𝟙 X)}
+    {x : HodgeH (relFreeAb A) d} {y : HodgeH (relFreeAb B) d}
+    (t' : Set (X (CommAlgCat.of k k)))
+    (h_sum : ξ = .map (map (𝟙 X) (U := A) l) x + .map (map (𝟙 X) (U := B) l') y)
+    (hB : B = offPoints t') (ht : t = s \ t') : IsPointSum t n x := by
+  -- In such a sum, a class with support `t'` vanishes on the chart at a point `w ∉ t'`, as that
+  -- chart misses `t'`; so the other summand has the multiplicity of `ξ` at `w`.
+  subst hB ht
+  rintro w ⟨hw, hw'⟩
+  obtain ⟨a, g, ha, cut, h_le_chart, local_eq⟩ := h_mult w hw
+  have h_vanish : map _ h_le_chart ≫ map _ l' = 0 := by
+    refine hom_ext fun C σ ↦ mk_eq_zero fun K φ hK ↦ (mem_offPoints_iff hK).mp ?_
+    -- a point of the chart in `t'` is not `w`, so by `h_le_chart` and `l'` it lies in
+    -- `offPoints t'`
+    change X.map φ (X.map σ.down a.point) ∈ (offPoints t').obj K
+    rw [← X.map_comp_apply]
+    by_contra h_notMem
+    have hw_mem : w ∈ (offPoints t').obj (CommAlgCat.of k k) := by
+      aesop (add simp [mem_offPoints_iff, ComesFromPoints, toIsField])
+    obtain ⟨O, -, _, _⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
+    tauto
+  exact ⟨a, g, ha, cut, _, by simpa [h_sum, h_vanish] using local_eq⟩
 
 /-- On a separated `X`, a class with support in a finite set `s` of `k`-points and
 multiplicities `n` maps to `∑ z ∈ s, n z • pointClass d z` in the Hodge cohomology of `X`. -/
@@ -1043,36 +1081,15 @@ lemma IsPointSum.map_eq_sum_pointClass {s : Finset (X (CommAlgCat.of k k))}
   obtain ⟨y : HodgeH .., hy : y.map (relFreeAb.map _ (by simp)) = _⟩ :=
     ((LongExactSeq.contravariant ((shortExact_triple ..).2.map_of_exact (restrictAlong _))
       _).exact_f_g d _).1 h_diff
-  -- In such a sum, a class with support `t'` vanishes on the chart at a point `w ∉ t'`, as that
-  -- chart misses `t'`; so the other summand has the multiplicity of `ξ` at `w`.
-  have h_isPointSum_of_eq_add {t : Set (X (CommAlgCat.of k k))} {A B : Subfunctor X}
-      {l : offPoints {z} ⊓ V ≤ A.preimage (𝟙 X)} {l' : offPoints {z} ⊓ V ≤ B.preimage (𝟙 X)}
-      {x : HodgeH (relFreeAb A) d} {y : HodgeH (relFreeAb B) d} (t' : Set (X (CommAlgCat.of k k)))
-      (h_sum : ξ = .map (map (𝟙 X) (U := A) l) x + .map (map (𝟙 X) (U := B) l') y)
-      (hB : B = offPoints t') (ht : t = ↑(insert z s) \ t') : IsPointSum t n x := by
-    subst hB ht
-    rintro w ⟨hw, hw'⟩
-    obtain ⟨a, g, ha, cut, h_le_chart, local_eq⟩ := h_mult w hw
-    have h_vanish : map _ h_le_chart ≫ map _ l' = 0 := by
-      refine hom_ext fun C σ ↦ mk_eq_zero fun K φ hK ↦ (mem_offPoints_iff hK).mp ?_
-      -- a point of the chart in `t'` is not `w`, so by `h_le_chart` and `l'` it lies in
-      -- `offPoints t'`
-      change X.map φ (X.map σ.down a.point) ∈ (offPoints t').obj K
-      rw [← X.map_comp_apply]
-      by_contra h_notMem
-      have hw_mem : w ∈ (offPoints t').obj (CommAlgCat.of k k) := by
-        aesop (add simp [mem_offPoints_iff, ComesFromPoints, toIsField])
-      obtain ⟨O, -, h_mem_O, hO_le⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
-      tauto
-    exact ⟨a, g, ha, cut, _, by simpa [h_sum, h_vanish] using local_eq⟩
   obtain rfl := add_eq_of_eq_sub' hy
   -- The case of one point applies to `x`, the induction hypothesis to `y`.
-  have hx_sum : IsPointSum {z} n x := h_isPointSum_of_eq_add s rfl (by simp [V]) (by
+  have hx_sum : IsPointSum {z} n x := h_mult.of_eq_add s rfl (by simp [V]) (by
     ext w
     simp only [Set.mem_singleton_iff, Set.mem_sdiff, Finset.mem_coe, Finset.mem_insert]
     exact ⟨fun hw ↦ ⟨Or.inl hw, hw ▸ hz⟩, fun ⟨h, hns⟩ ↦ h.resolve_right hns⟩)
-  have hy_sum : IsPointSum s n y := h_isPointSum_of_eq_add {z} (add_comm ..) rfl (by
-    rw [Finset.coe_insert, Set.insert_sdiff_self_of_notMem (by simpa only [Finset.mem_coe] using hz)])
+  have hy_sum : IsPointSum s n y := h_mult.of_eq_add {z} (add_comm ..) rfl (by
+    rw [Finset.coe_insert,
+      Set.insert_sdiff_self_of_notMem (by simpa only [Finset.mem_coe] using hz)])
   simp [V, hz, ← ih hy_sum, ← hx_sum.map_eq_smul_pointClass, π_map]
 
 end PointClass

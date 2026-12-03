@@ -1,5 +1,7 @@
 module
 
+import TauCeti.RingTheory.Depth.Vanishing
+import TauCeti.RingTheory.Localization.TensorBaseChange
 import TauCeti.RingTheory.MvPolynomial.RegularSequence
 public import Mathlib.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Etale.Weakly
@@ -45,23 +47,12 @@ open CategoryTheory Function TensorProduct Ideal RingTheory.Sequence MvPolynomia
 
 /-- Let `N` be an `R`-module, `B` an `R`-algebra and `a ∈ R`. The map `N ⊗ B → N ⊗ B[1/a]`, induced
 by the localization of `B` at the image of `a`, becomes bijective after tensoring with `R[1/a]`. -/
-lemma bijective_lTensor_lTensor_toAlgHom_away {R B : Type} [CommRing R] [CommRing B] [Algebra R B]
-    (N : Type*) [AddCommGroup N] [Module R N] (a : R) :
+lemma bijective_lTensor_lTensor_toAlgHom_away {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] (N : Type*) [AddCommGroup N] [Module R N] (a : R) :
     Bijective
       (((IsScalarTower.toAlgHom R B (Away (algebraMap R B a))).toLinearMap.lTensor N).lTensor
-        (Away a)) := by
-  -- `F : N ⊗ B → R[1/a] ⊗ (N ⊗ B[1/a])` is a localization at `a`, and the map in question is
-  -- its extension to `R[1/a] ⊗ (N ⊗ B)`.
-  let g : B →ₗ[R] Away (algebraMap R B a) := (IsScalarTower.toAlgHom R B _).toLinearMap
-  let F : N ⊗[R] B →ₗ[R] Away a ⊗[R] (N ⊗[R] Away (algebraMap R B a)) :=
-    (TensorProduct.assoc R (Away a) N _).toLinearMap ∘ₗ
-      TensorProduct.map (TensorProduct.mk R (Away a) N 1) g
-  have h_F_eq :
-      (F.liftBaseChange (Away a)).restrictScalars R = (g.lTensor N).lTensor (Away a) := by
-    ext
-    simp [F, smul_tmul']
-  rw [← h_F_eq, LinearMap.coe_restrictScalars]
-  exact isBaseChange (.powers a) _ F
+        (Away a)) :=
+  TauCeti.IsLocalization.Away.bijective_lTensor_lTensor_toAlgHom N a
 
 namespace New.Variety
 
@@ -82,19 +73,9 @@ lemma depth_vanishing (H : ℕ → ModuleCat A → ModuleCat A) {I : Ideal A} {l
     (h_regular : ∀ (n : ℕ) (M : ModuleCat A) (r : A), IsSMulRegular M r →
       (∀ m < n, Subsingleton (H m (ModuleCat.of A (QuotSMulTop r M)))) → IsSMulRegular (H n M) r)
     (h_le : ofList l ≤ I) (hn : n < l.length) (M : ModuleCat A) (h_weak : IsWeaklyRegular M l) :
-    Subsingleton (H n M) := by
-  induction l generalizing M n with
-  | nil => simp at hn
-  | cons r l ih =>
-    -- By induction `H m (M / r)` vanishes for `m < n`, so `r` is regular on `H n M`;
-    -- but `r ∈ I`, so a power of `r` kills each class.
-    obtain ⟨hr_mem, hl_le⟩ : r ∈ I ∧ ofList l ≤ I := by simpa [span_singleton_le_iff_mem] using h_le
-    obtain ⟨hr_reg, hl_reg⟩ := (isWeaklyRegular_cons_iff M r l).1 h_weak
-    have h_quot : ∀ m < n, Subsingleton (H m (ModuleCat.of A (QuotSMulTop r M))) :=
-      fun m hm ↦ ih hl_le (by grind) _ hl_reg
-    refine subsingleton_of_forall_eq 0 fun x ↦ ?_
-    obtain ⟨j, hj⟩ : ∃ j : ℕ, r ^ j ∈ torsionOf A (H n M) x := h_torsion n M x hr_mem
-    exact ((h_regular n M r hr_reg h_quot).pow j).right_eq_zero_of_smul hj
+    Subsingleton (H n M) :=
+  I.subsingleton_of_isWeaklyRegular H (fun _ hr n M x ↦ h_torsion n M x hr)
+    (fun r _ n M ↦ h_regular n M r) (fun _ hr ↦ h_le (Ideal.subset_span hr)) h_weak hn
 
 /-- The flat algebras over a commutative ring `R`, as a property of commutative `R`-algebras. -/
 private abbrev flatAlgebras (R : Type) [CommRing R] : ObjectProperty (CommAlg R) :=
@@ -273,6 +254,14 @@ lemma isCohomEquiv_someUnitLocus_of_span_eq_top {f : ι → c.baseAlg}
   exact DepthVanishing.subsingleton_of_isWeaklyRegular (List.replicate (n + 1) 1) (by aesop)
     (by simp) ⟨by simp⟩
 
+/-- The first `d` variables of a polynomial ring in `d + e` variables form a weakly regular
+sequence. -/
+lemma isWeaklyRegular_X_castAdd (e : ℕ) :
+    IsWeaklyRegular (MvPolynomial (Fin (d + e)) k)
+      (List.ofFn (X (R := k) ∘ castAdd (n := d) e)) := by
+  rw [← List.map_ofFn]
+  exact isWeaklyRegular_map_X _ (List.nodup_ofFn.2 (castAdd_injective d e))
+
 /-- Let `c = (A, M)` be a pair over `k` and `x_1, …, x_{2d}` étale coordinates on `A`, that is,
 the `k`-algebra map `polyEval x : k[X_1, …, X_{2d}] → A` sending `X_i` to `x_i` is étale. Then
 the cohomology of h_c with coefficients `⋀ M` and supports in the common zeros of the
@@ -296,8 +285,7 @@ lemma hodge_vanishing_along_diagonal {x : Fin (d + d) → c.baseAlg} (hx_etale :
   have h_flat : Module.Flat (MvPolynomial (Fin (d + d)) k) c.baseAlg :=
     Flat.comp (.of_bijective hσ.bijective) (Etale.iff_flat_and_formallyUnramified.1 hx_etale).1
   refine DepthVanishing.subsingleton_of_isWeaklyRegular _ ?_ (by simpa)
-    (by rw [← List.map_ofFn]; exact isWeaklyRegular_map_X _ (List.nodup_ofFn.2 (castAdd_injective d d)) :
-      IsWeaklyRegular (MvPolynomial (Fin (d + d)) k) (List.ofFn (X (R := k) ∘ castAdd (n := d) d))).of_flat
+    (isWeaklyRegular_X_castAdd (k := k) d).of_flat
   simp [ofList, Set.range, algebraMap_toAlgebra, σ]
 
 /-- Zariski descent for Hodge cohomology (`New.Variety.HasZariskiDescent`), with the pair `(A, M)`

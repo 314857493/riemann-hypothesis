@@ -84,9 +84,8 @@ lemma _root_.New.CoordChange.exists_theta_omega_map [RingHomInvPair σ σ] (V : 
     -- each term of the mean of `θ_{V₁}` is `c c̄` times the term of the mean of `F`
     simpa only [hc, _root_.smul_apply, smul_eq_mul, map_mul, mul_mul_mul_comm c,
       quotMean_const_mul, h_mean, mul_one] using h_mean₁
-  have h_sq_real : ‖c‖ ^ 2 = 1 := by exact_mod_cast (Complex.mul_conj' c).symm.trans h_sq
   simp only [theta_eq_rawTheta]
-  exact ⟨c, (pow_eq_one_iff_of_nonneg (norm_nonneg c) two_ne_zero).mp h_sq_real,
+  exact ⟨c, CStarRing.norm_of_mem_unitary (Unitary.mem_iff_self_mul_star.mpr h_sq),
     fun f ↦ DFunLike.congr_fun hc f⟩
 
 /-- Let `V` and `W` be two hermitian spaces with a point (a matrix `J` over `E` and a point `x` in
@@ -101,12 +100,16 @@ lemma exists_mapsTo_ratVectors : ∃ g : G E s, ∀ γ ∈ V.ratVectors, g • �
   rintro γ ⟨y, rfl⟩
   exact ⟨a *ᵥ y, by simp [hx, adeleMatrix, RingHom.map_mulVec, vecAtPoint, comp_def]⟩
 
+section MapsToRatVectors
+
+variable {g : G E s} (h_maps : ∀ γ ∈ (signedSpace E s).ratVectors, g • γ ∈ V.ratVectors)
+include h_maps
+
 /-- The functional `θ_V` does not depend on the group element chosen in its definition: for every
 `g` in the adelic unitary group `G E s` that carries the rational vectors of the sum of lines with
 signs `s` into the rational vectors of `V`, the functional `θ_V ∘ ω(g)` is the fixed theta
 functional of the sum of lines. -/
-lemma theta_omega_eq_of_mapsTo_ratVectors {g : G E s}
-    (h_maps : ∀ γ ∈ (signedSpace E s).ratVectors, g • γ ∈ V.ratVectors) (f : 𝒮 V) :
+lemma theta_omega_eq_of_mapsTo_ratVectors (f : 𝒮 V) :
     V.θ (V.ω g f) = (exists_isThetaFunctional_signedSpace (E := E) (s := s)).choose f := by
   -- By definition θ_V is the fixed functional after ω(g₀), for a chosen g₀ that carries the
   -- rational vectors of V to those of the sum of lines. Then g g₀ keeps the rational vectors
@@ -132,11 +135,12 @@ lemma theta_omega_eq_of_mapsTo_ratVectors {g : G E s}
 /-- The law that fixes the phase of `θ`: for every `g` that carries the rational vectors of the
 sum of lines into those of `V`, the value of `θ_V ∘ ω(g)` on the translate of the vacuum by `x`
 is the product of the rank-one theta values at the coordinates of `x`. -/
-lemma theta_omega_rho_vacElem_eq_prod_lineTheta {g : G E s}
-    (h_maps : ∀ γ ∈ (signedSpace E s).ratVectors, g • γ ∈ V.ratVectors) (x : n → 𝔸 E) :
+lemma theta_omega_rho_vacElem_eq_prod_lineTheta (x : n → 𝔸 E) :
     V.θ (V.ω g (V.ϱ x V.vacElem)) = ∏ i : n, lineTheta (s i) (x i) := by
   rw [theta_omega_eq_of_mapsTo_ratVectors h_maps]
   exact (exists_isThetaFunctional_signedSpace (E := E) (s := s)).choose_spec.2 x
+
+end MapsToRatVectors
 
 /-- Let `W` and `V` be hermitian spaces with a point over the CM number field `E` with Weil data.
 Both have the same signs `s`, and `g` is an element of the adelic unitary group `G E s`. If `g`
@@ -148,8 +152,7 @@ lemma theta_eq_theta_omega {W V : Space E n s} {g : G E s}
     (h_rat : ∀ y ∈ W.ratVectors, g • y ∈ V.ratVectors) (f : 𝒮 V) : W.θ f = V.θ (V.ω g f) := by
   -- Let `p` carry the sum of lines to `W`; then `g p` carries it to `V`, and both sides are the
   -- theta functional of the sum of lines at `ω(p⁻¹) f`.
-  obtain ⟨p, hp⟩ : ∃ p : G E s, ∀ y ∈ (signedSpace E s).ratVectors, p • y ∈ W.ratVectors :=
-    exists_mapsTo_ratVectors
+  obtain ⟨p, hp⟩ := exists_mapsTo_ratVectors (V := signedSpace E s) (W := W)
   have hgp (y : n → 𝔸 E) (hy : y ∈ (signedSpace E s).ratVectors) :
       (g * p) • y ∈ V.ratVectors := by
     simpa only [mul_smul] using h_rat _ (hp y hy)
@@ -181,31 +184,47 @@ lemma vacElem_apply_eq_prod_lineTheta
     exact ⟨y, (h y).trans (one_smul (G E s) _).symm⟩
   simpa using V.theta_omega_rho_vacElem_eq_prod_lineTheta h_one x
 
+section BlockSum
+
+variable [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂)
+
+/-- Let the point of `V` be the block sum of the points of `V₁` and `V₂` along `e`, and let `g₁`,
+`g₂` carry the rational vectors of the standard spaces of signs `s₁`, `s₂` into those of `V₁`,
+`V₂`. Then the block element `blockEmb hs (g₁, g₂)` carries the rational vectors of the standard
+space of signs `s` into those of `V`. -/
+private lemma blockEmb_smul_mem_ratVectors {V₂ : Space E n₂ s₂}
+    (h_blocks : V.x.val.submatrix e e = fromBlocks V₁.x 0 0 V₂.x) {g₁ : G E s₁} {g₂ : G E s₂}
+    (hg₁ : ∀ γ ∈ (signedSpace E s₁).ratVectors, g₁ • γ ∈ V₁.ratVectors)
+    (hg₂ : ∀ γ ∈ (signedSpace E s₂).ratVectors, g₂ • γ ∈ V₂.ratVectors) :
+    ∀ γ ∈ (signedSpace E s).ratVectors, blockEmb hs (g₁, g₂) • γ ∈ V.ratVectors := by
+  -- Each half of `γ` is rational for its sum of lines, so `gᵢ` moves it to a rational vector
+  -- of `Vᵢ`; the point of `V` acts block by block.
+  intro γ hγ
+  have h_sign : ∀ i : n₁ ⊕ n₂, s (e i) = (s₁ ⊕ᵥ s₂) i := congrFun hs
+  have h_coord (i : n₁ ⊕ n₂) : ((signedSpace E s).x.val *ᵥ γ) (e i) ∈ ratAdeles E :=
+    mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (e i)
+  have h_left : g₁ • (γ ∘ e ∘ .inl) ∈ V₁.ratVectors :=
+    hg₁ _ ((signedSpace E s₁).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
+      simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inl i)))
+  have h_right : g₂ • (γ ∘ e ∘ .inr) ∈ V₂.ratVectors :=
+    hg₂ _ ((signedSpace E s₂).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
+      simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inr i)))
+  have h_apply : ∀ i j, V.x.val (e i) (e j) = fromBlocks V₁.x.val 0 0 V₂.x.val i j :=
+    congr_fun₂ h_blocks
+  simpa [mem_ratVectors_iff, reindex_equiv e, h_apply, Matrix.mul_apply, mulVec, dotProduct,
+    blockEmb, mem_ratVectors] using And.intro h_left h_right
+
 /-- The functional `θ` is multiplicative: if the point of `V` is the block sum of the points of
 `V₁` and `V₂` along `e`, then `θ_V (f₁ ⊠ f₂) = θ_{V₁} f₁ * θ_{V₂} f₂`. -/
-lemma theta_boxProd [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e = s₁ ⊕ᵥ s₂) {V₁ : Space E n₁ s₁}
-    {V₂ : Space E n₂ s₂} (h_blocks : V.x.val.submatrix e e = fromBlocks V₁.x 0 0 V₂.x)
+lemma theta_boxProd {V₁ : Space E n₁ s₁} {V₂ : Space E n₂ s₂}
+    (h_blocks : V.x.val.submatrix e e = fromBlocks V₁.x 0 0 V₂.x)
     (f₁ : 𝒮 V₁) (f₂ : 𝒮 V₂) : V.θ (V.boxProd hs f₁ f₂) = V₁.θ f₁ * V₂.θ f₂ := by
   -- Move the standard spaces to V₁, V₂ by g₁, g₂; the block matrix does the same for V.
   obtain ⟨g₁, hg₁⟩ := exists_mapsTo_ratVectors (V := signedSpace E s₁) (W := V₁)
   obtain ⟨g₂, hg₂⟩ := exists_mapsTo_ratVectors (V := signedSpace E s₂) (W := V₂)
   have h_sign : ∀ i : n₁ ⊕ n₂, s (e i) = (s₁ ⊕ᵥ s₂) i := congrFun hs
-  have h_blk : ∀ γ ∈ (signedSpace E s).ratVectors, blockEmb hs (g₁, g₂) • γ ∈ V.ratVectors := by
-    -- Each half of `γ` is rational for its sum of lines, so `gᵢ` moves it to a rational vector
-    -- of `Vᵢ`; the point of `V` acts block by block.
-    intro γ hγ
-    have h_coord (i : n₁ ⊕ n₂) : ((signedSpace E s).x.val *ᵥ γ) (e i) ∈ ratAdeles E :=
-      mem_ratVectors.mp ((signedSpace E s).mem_ratVectors_iff.mp hγ) (e i)
-    have h_left : g₁ • (γ ∘ e ∘ .inl) ∈ V₁.ratVectors :=
-      hg₁ _ ((signedSpace E s₁).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-        simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inl i)))
-    have h_right : g₂ • (γ ∘ e ∘ .inr) ∈ V₂.ratVectors :=
-      hg₂ _ ((signedSpace E s₂).mem_ratVectors_iff.mpr (mem_ratVectors.mpr fun i ↦ by
-        simpa [signedSpace, h_sign, mulVec_diagonal] using h_coord (.inr i)))
-    have h_apply : ∀ i j, V.x.val (e i) (e j) = fromBlocks V₁.x.val 0 0 V₂.x.val i j :=
-      congr_fun₂ h_blocks
-    simpa [mem_ratVectors_iff, reindex_equiv e, h_apply, Matrix.mul_apply, mulVec, dotProduct,
-      blockEmb, mem_ratVectors] using And.intro h_left h_right
+  have h_blk : ∀ γ ∈ (signedSpace E s).ratVectors, blockEmb hs (g₁, g₂) • γ ∈ V.ratVectors :=
+    blockEmb_smul_mem_ratVectors V₁ hs h_blocks hg₁ hg₂
   have h_mat : (blockEmb hs (g₁, g₂)).adeleMatrix.submatrix e e =
       fromBlocks g₁.adeleMatrix 0 0 g₂.adeleMatrix := by simp [blockEmb]
   -- Both sides are bounded bilinear forms, so it is enough to compare them on the vectors
@@ -221,5 +240,7 @@ lemma theta_boxProd [DecidableEq n₂] {e : n₁ ⊕ n₂ ≃ n} (hs : s ∘ e =
   have h_forms : .postcomp (𝒮 V₂) V.θ ∘L V.boxProd hs = .smulRight V₁.θ V₂.θ :=
     V₁.ext_of_vacElem g₁ fun y₁ ↦ V₂.ext_of_vacElem g₂ (h_vac y₁)
   simpa using DFunLike.congr_fun (DFunLike.congr_fun h_forms f₁) f₂
+
+end BlockSum
 
 end New.Space
