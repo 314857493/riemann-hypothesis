@@ -1013,7 +1013,7 @@ private lemma IsChartOf.exists_frob_of_hasInvariantColumns (hc : IsChartOf c �
   let incl : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax := (ofId BPlus Bmax).mapMatrix
   have incl_inj : Injective incl := h_inj
   replace hU : incl U = (c.E * tau) ^ a • M.val := hU
-  obtain ⟨w, hw_mem, hw⟩ : ∃ w ∈ c.bicommutant, w * Chart.ainfToBPlus (c.φ c.E) = 1 :=
+  obtain ⟨w, _, hw⟩ : ∃ w ∈ c.bicommutant, w * Chart.ainfToBPlus (c.φ c.E) = 1 :=
     c.exists_bicommutant_mul_phi_E_eq_one
   -- The Frobenius matrix of `U` is `φ E ^ a • X`, with `X = M⁻¹ φ M` and left inverse
   -- `w ^ a • X'`.
