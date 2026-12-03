@@ -485,7 +485,11 @@ lemma ext_of_vacElem {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [Com
   -- After composing with ω(g), equality on the vacuum translates determines the two maps.
   have h_comp : T ∘L V.ω g = T' ∘L V.ω g := hom_ext h_eq
   ext f
-  simpa [← mul_apply_eq_comp, ← map_mul] using DFunLike.congr_fun h_comp (V.ω g⁻¹ f)
+  have h_inverse : V.ω g (V.ω g⁻¹ f) = f := by
+    simp [← mul_apply_eq_comp, ← map_mul]
+  have h_apply : T (V.ω g (V.ω g⁻¹ f)) = T' (V.ω g (V.ω g⁻¹ f)) :=
+    DFunLike.congr_fun h_comp (V.ω g⁻¹ f)
+  rwa [h_inverse] at h_apply
 
 end New.Space
 
