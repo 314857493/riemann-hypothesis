@@ -325,8 +325,8 @@ lemma sum_log_div_card_mem_Icc {ι : Type*} [Fintype ι] [Nonempty ι] {κ : ι 
 `M R / 2π` lies in `[b ^ 19, b ^ 23]`; the bounds are stated for the logarithm. -/
 lemma log_mul_div_two_pi_mem_Icc {M R L : ℝ} (hL : 7 ≤ L) (hM : M ∈ Icc (exp L ^ 20) (exp L ^ 22))
     (hR : R ∈ Icc 1 (exp L)) : log (M * R / (2 * π)) ∈ Icc (19 * L) (23 * L) := by
-  obtain ⟨hM_lower, hM_upper⟩ := hM
-  obtain ⟨hR_lower, hR_upper⟩ := hR
+  obtain ⟨hM_lower, _⟩ := hM
+  obtain ⟨_, _⟩ := hR
   have hM_pos : 0 < M := hM_lower.trans_lt' (by positivity)
   have h_pi_upper : 2 * π ≤ exp L := by linarith [pi_le_four, add_one_le_exp L]
   constructor
@@ -359,8 +359,8 @@ lemma Parameters.logLevelMin_mem_Icc (P : Parameters) {s m M : ℕ} {κ : P.Φ s
     rootDiscr_mem_Icc (mul_ne_zero (NeZero.ne _) P.d_prime.ne_zero) P.conductor_mem_differentIdeal
   set logMean : ℝ := (∑ τ : P.Φ s, log (κ τ)) / Fintype.card (P.Φ s)
   set logScaled : ℝ := log (M * rootDiscr (P.E s) / (2 * π))
-  obtain ⟨h_mean_lower, h_mean_upper⟩ : logMean ∈ Icc 0 L := sum_log_div_card_mem_Icc hκ
-  obtain ⟨h_scaled_lower, h_scaled_upper⟩ : logScaled ∈ Icc (19 * L) (23 * L) :=
+  obtain ⟨_, _⟩ : logMean ∈ Icc 0 L := sum_log_div_card_mem_Icc hκ
+  obtain ⟨_, _⟩ : logScaled ∈ Icc (19 * L) (23 * L) :=
     log_mul_div_two_pi_mem_Icc hL hM (Icc_subset_Icc_right h_conductor_le h_rootDiscr)
   change m * logMean + (m - 1) * logScaled - 15 / 2 * L ∈ Icc (m * L) (24 * m * L)
   constructor

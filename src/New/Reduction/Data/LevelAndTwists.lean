@@ -184,7 +184,7 @@ lemma targetParameter_eq (v : D.Φ) (i : ℕ) :
     D.targetParameter v i =
       if i + 1 < D.k then (D.k / 2 - 1 - i : ℤ) else D.halfGap - D.liftWeight (i + 2 - D.k) v := by
   rw [targetParameter]
-  split_ifs with hi
+  split_ifs
   · rfl
   · rw [liftWeight, shiftedWeight, shiftedWeight, show i + 2 - D.k = i + 1 - D.k + 1 by omega]
     push_cast
@@ -248,8 +248,8 @@ lemma log_N_mem_Icc_logLevelTarget :
 /-- The level `N` satisfies `m log b ≤ log N ≤ 30 m log b`. -/
 lemma log_N_mem_Icc : Real.log D.N ∈ Icc (D.m * D.logB) (30 * D.m * D.logB) := by
   have h_sqrt : √D.logB ≤ 6 * D.m * D.logB := D.le_of_hasLogBound
-  obtain ⟨h_min_ge, h_min_le⟩ := D.logLevelTarget_mem_Icc
-  obtain ⟨h_log_ge, h_log_le⟩ := D.log_N_mem_Icc_logLevelTarget
+  obtain ⟨_, _⟩ := D.logLevelTarget_mem_Icc
+  obtain ⟨_, _⟩ := D.log_N_mem_Icc_logLevelTarget
   constructor <;> linarith
 
 /-- The size of `log N`: `√x log b ≤ log N ≤ e³² √x log b` (upper bound for `u` true, lower for `u`
