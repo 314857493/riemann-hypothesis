@@ -53,9 +53,9 @@ the tent of height `r / 3` at distance `D`. -/
 lemma abs_max_sub_max_le_mul_max {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
     {r ε D D' : R} (hr : 0 < r) (hε : 0 < ε) (hD : |D' - D| ≤ ε * r / 3) :
     |max ((r - ε * r) / 3 - D') 0 - max (r / 3 - D) 0| ≤ ε * max (r - D) 0 := by
-  obtain ⟨hD_lower, hD_upper⟩ := abs_le.mp hD
+  obtain ⟨_, _⟩ := abs_le.mp hD
   have h_εr : 0 < ε * r := mul_pos hε hr
-  rcases le_or_gt (r / 3) D with hD_ge | hD_lt
+  rcases le_or_gt (r / 3) D with _ | hD_lt
   · -- Both tents vanish.
     have h_max_low : max ((r - ε * r) / 3 - D') 0 = 0 := max_eq_right (by linarith)
     have h_max_mid : max (r / 3 - D) 0 = 0 := max_eq_right (by linarith)
@@ -381,7 +381,7 @@ private lemma exists_principal_mul_small {F : Set (mixedSpace K × 𝔸f K)} {n 
     field_simp
   have h_vol : volume F < volume ((b.map val val * ·) ⁻¹' adelicBox d (t * (r / 6))) := by
     rwa [hF_vol, volume_preimage_idele_mul_adelicBox d ht b, h_scale, ENNReal.ofReal_natCast]
-  obtain ⟨γ, hγ_inf, hγ_fin⟩ := exists_principal_mul_mem_box d b hF h_vol
+  obtain ⟨γ, _, hγ_fin⟩ := exists_principal_mul_mem_box d b hF h_vol
   exact ⟨γ, by linarith, hγ_fin⟩
 
 open scoped Pointwise in
@@ -458,7 +458,7 @@ lemma exists_abs_sub_thetaSum_le (hr_pos : 0 < r) (hr : r < 1) :
   -- `n` copies of the box of radius `r / 6` have volume above `1 = volume F`.
   have h_box_ne_zero : volume (adelicBox d (r / 6)) ≠ 0 :=
     (isOpen_adelicBox d _).measure_ne_zero volume ⟨0, by simpa [adelicBox] using hr_pos⟩
-  obtain ⟨n, hn, hn_vol⟩ : ∃ n : ℕ, 0 < n ∧ 1 < (n : ℝ≥0∞) * volume (adelicBox d (r / 6)) :=
+  obtain ⟨n, _, hn_vol⟩ : ∃ n : ℕ, 0 < n ∧ 1 < (n : ℝ≥0∞) * volume (adelicBox d (r / 6)) :=
     exists_nat_pos_mul_gt h_box_ne_zero one_ne_top
   refine ⟨discreteTopology_principalIdeles h_disc, (finrank ℚ K : ℝ)⁻¹, by simp [finrank_pos],
     R * (n : ℝ) ^ (finrank ℚ K : ℝ)⁻¹, fun l hl ↦ ?_⟩
