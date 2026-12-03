@@ -233,6 +233,14 @@ abbrev Comparison.ofModuleHom {Φ' : C' ⥤ ModuleCat S} (β : φ ⋙ Φ ⟶ Φ'
 functor N to N∘φ, with identity coefficient map. -/
 abbrev Comparison.restrict : Comparison N (φ ⋙ N) := of φ (𝟙 (φ ⋙ N))
 
+/-- Restricting along `φ` commutes with push-forward along a map `γ : N ⟶ G` of coefficients, which
+after restriction is `φ.whiskerLeft γ`. -/
+lemma Comparison.restrict_pull_push {G L : AbFunctor C} {L' : AbFunctor C'} (γ : N ⟶ G)
+    (α : L' ⟶ φ ⋙ L) {n : ℕ} (x : H L N n) :
+    (restrict φ G).pull α n (H.push L γ n x) =
+      H.push L' (φ.whiskerLeft γ) n ((restrict φ N).pull α n x) :=
+  (restrict φ N).pull_push (𝟙 _) γ _ rfl α x
+
 /-- Base change along S → T: the functor B ↦ T ⊗_S B from commutative S-algebras to commutative
 T-algebras. -/
 def algBaseChange : CommAlg S ⥤ CommAlg T where
