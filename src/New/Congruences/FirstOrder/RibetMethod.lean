@@ -1,15 +1,14 @@
 module
 
-import Mathlib.LinearAlgebra.Matrix.Module
-import Mathlib.RingTheory.TwoSidedIdeal.Instances
 public import Lib.Speed
 import Lib.General.LinearAlgebra.Eigenvalues
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Ribet
 
 /-!
 # Amitsur's formula and Ribet's method for matrices over an algebra
 
-This file proves Amitsur's formula for block matrices and derives Ribet's method from the
-Cayley–Hamilton theorem. Here `u x` (`x : Y`) is a family of matrix representations of `G`. The
+We apply Amitsur's formula and Tau Ceti's Ribet polynomial to a matrix of tied rows.
+Here `u x` (`x : Y`) is a family of matrix representations of `G`. The
 coefficients of their characteristic polynomials, as functions of `x`, lie in an algebra `S` of
 functions `Y → L`. 'In the image of `R`' is written `∈ (algebraMap R L).range`. The file ends with
 Ribet's element for a square matrix of tied rows, a matrix whose rows give relations modulo a left
@@ -17,13 +16,11 @@ ideal whose traces are controlled.
 
 ## Main definitions and results
 
-* `New.Selmer.exists_ribet_polynomial`: Ribet's method. Let `ρ` represent an `R`-algebra `Λ` with
-  characteristic polynomials over `R`, let `𝔞` be a two-sided ideal containing its kernel, and let
-  `I` be the left ideal spanned by a vector `y`. If `B y` has entries in `𝔞 + I ρ₀`, then some
-  polynomial `P` has constant term `det B`, read through `ρ`, and `I P(ρ₀) ⊆ 𝔞`.
-* `New.amitsur_charpoly_comp_coeff_mem_range`: Amitsur's formula for block matrices. If all
-  characteristic polynomials of the `ρ w` have their coefficients in the image of `R`, the same
-  holds for every square matrix `P` over `Λ`, read as the block matrix with blocks `ρ (P i j)`.
+* `New.exists_family_algHom_charpoly_mem`: the group representations assemble into a single
+  algebra map whose characteristic polynomials have coefficients in the specified algebra.
+* `AlgHom.exists_ribet_polynomial` (Tau Ceti) supplies a polynomial whose constant term is the
+  block determinant, whose value annihilates the spanning rows modulo the ideal, and whose
+  traces satisfy the two conditions used below.
 * `New.Selmer.exists_ribet_element_of_tied_rows`: Ribet's element for a matrix of tied rows, for
   representations `u x` (`x : Y`) of `O[G]` and an algebra `S` of functions `Y → L` that contains
   the constants from `O` and, as functions of `x`, the coefficients of the characteristic
@@ -39,246 +36,6 @@ open Matrix Algebra Submodule Polynomial MonoidAlgebra Finset
 variable {O Y σ G L R N Λ : Type*} [CommRing O] [Fintype σ] [DecidableEq σ] [Group G] [CommRing L]
   [Algebra O L] [CommRing R] [Algebra R L]
   {S : Subalgebra R (Y → L)} [Fintype N] [DecidableEq N] [Ring Λ] [Algebra R Λ]
-
-/-- Amitsur's formula for block matrices. Let `ρ` be an `R`-algebra map from `Λ` to square matrices
-over `L` such that all characteristic polynomials of the `ρ w` have their coefficients in the image
-of `R`. The same then holds for every square matrix `P` over `Λ`, read as the block matrix with
-blocks `ρ (P i j)`.
-
-Known result: the integrality consequence of Amitsur's formula for the characteristic polynomial of
-a sum of matrices. -/
-lemma amitsur_charpoly_comp_coeff_mem_range (ρ : Λ →ₐ[R] Matrix σ σ L)
-    (hρ : ∀ (w : Λ) (k : ℕ), (ρ w).charpoly.coeff k ∈ (algebraMap R L).range) (P : Matrix N N Λ)
-    (k : ℕ) :
-    (Matrix.comp N N σ σ L (P.map ρ)).charpoly.coeff k ∈ (algebraMap R L).range := by
-  -- The matrices with a single nonzero row span. Under `φ`, the one with row `q` of `Q` is (block
-  -- column `q` of `1`) times (block row `q` of `Q`); the product in the other order is `ρ (Q q q)`.
-  let φ : Matrix N N Λ →ₐ[R] Matrix (N × σ) (N × σ) L :=
-    (compAlgEquiv N σ L R).toAlgHom.comp ρ.mapMatrix
-  suffices h_row : ∀ (Q : Matrix N N Λ) (q : N) (m : ℕ),
-      (φ (∑ j, single q j (Q q j))).charpoly.coeff m ∈ (algebraMap R L).range by
-    refine amitsur_charpoly_mem_of_span φ (top_unique fun Q _ ↦ ?_) P k
-    rw [matrix_eq_sum_single Q]
-    exact sum_mem fun q _ ↦ subset_span (h_row Q q)
-  intro Q q m
-  have hφ (M : Matrix N N Λ) (i j : N) (a b : σ) : φ M (i, a) (j, b) = ρ (M i j) a b := rfl
-  let col : Matrix (N × σ) σ L := (1 : Matrix (N × σ) (N × σ) L).submatrix id fun x ↦ (q, x)
-  let row : Matrix σ (N × σ) L := (φ Q).submatrix (fun x ↦ (q, x)) id
-  have h_factor : φ (∑ j, single q j (Q q j)) = col * row := by
-    ext ⟨i, a⟩ ⟨j, b⟩
-    rw [hφ]
-    obtain rfl | hi := eq_or_ne q i
-    · simp only [col, row, Matrix.mul_apply, submatrix_apply, id_eq, Matrix.one_apply,
-        Prod.mk.injEq, true_and, hφ, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq,
-        Finset.mem_univ, ↓reduceIte, Matrix.sum_apply, Matrix.single_apply, Finset.sum_ite_eq']
-    · simp only [col, Matrix.mul_apply, submatrix_apply, id_eq, Matrix.one_apply, Prod.mk.injEq,
-        hi.symm, false_and, ↓reduceIte, zero_mul, Finset.sum_const_zero, Matrix.sum_apply,
-        Matrix.single_apply, hi, Matrix.zero_apply, map_zero]
-  have h_swap : row * col = ρ (Q q q) := by
-    ext a b
-    simp only [col, row, Matrix.mul_apply, submatrix_apply, id_eq, Matrix.one_apply, hφ,
-      mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
-  -- The two characteristic polynomials agree up to powers of `X`.
-  have h_charpoly : X ^ Fintype.card σ * (col * row).charpoly =
-      X ^ Fintype.card (N × σ) * (ρ (Q q q)).charpoly := by
-    rw [charpoly_mul_comm', h_swap]
-  rw [h_factor, ← coeff_X_pow_mul _ (Fintype.card σ), h_charpoly, coeff_X_pow_mul']
-  split_ifs
-  exacts [hρ _ _, zero_mem _]
-
-/-- Cramer's rule over `Λ[X]`, from the Cayley–Hamilton theorem, read through `ρ` coefficient by
-coefficient. Let `ρ` be an `R`-algebra map from `Λ` to square matrices over `L` whose characteristic
-polynomials all have their coefficients in the image of `R`. For a square matrix `B` over `Λ[X]`
-there are a polynomial `P` over `R` and a matrix `B'` such that `P(0)` is the determinant of the
-block matrix with blocks `ρ (B i j (0))`, and `B' B` is the scalar matrix `P` once `ρ` is applied to
-the coefficients of the entries. -/
-lemma Selmer.exists_adjugate_polynomial (ρ : Λ →ₐ[R] Matrix σ σ L)
-    (h_coeff : ∀ (w : Λ) (k : ℕ), (ρ w).charpoly.coeff k ∈ (algebraMap R L).range)
-    (B : Matrix N N Λ[X]) :
-    ∃ (P : R[X]) (B' : Matrix N N Λ[X]),
-      algebraMap R L (P.eval 0) = (comp N N σ σ L (B.map fun p : Λ[X] ↦ ρ (p.coeff 0))).det ∧
-      ∀ (i j : N) (m : ℕ), ρ (((B' * B) i j).coeff m) =
-        ρ (((diagonal fun _ : N ↦ P.map (algebraMap R Λ)) i j).coeff m) := by
-  -- Extend `ρ` to `ρX` on `Λ[X]`, coefficient by coefficient. As `Λ` spans `Λ[X]` over `R[X]`,
-  -- Amitsur's formula puts the characteristic polynomials of `ρX` over `R[X]`.
-  let _ : Algebra R[X] Λ[X] := Polynomial.algebra R Λ
-  let _ : Algebra R[X] L[X] := Polynomial.algebra R L
-  let ρX : Λ[X] →ₐ[R[X]] Matrix σ σ L[X] :=
-    { matPolyEquiv.symm.toRingEquiv.toRingHom.comp (mapRingHom ρ.toRingHom) with
-      commutes' p := by
-        change matPolyEquiv.symm ((p.map (algebraMap R Λ)).map ρ.toRingHom) =
-          algebraMap L[X] _ (p.map (algebraMap R L))
-        apply matPolyEquiv.injective
-        rw [AlgEquiv.apply_symm_apply, Algebra.algebraMap_eq_smul_one, matPolyEquiv_smul_one,
-          Polynomial.map_map, Polynomial.map_map]
-        exact congrArg (fun f ↦ p.map f) (RingHom.ext fun r ↦ ρ.commutes r) }
-  have hρX (p : Λ[X]) (i j : σ) (m : ℕ) : (ρX p i j).coeff m = ρ (p.coeff m) i j := by
-    change (matPolyEquiv.symm (p.map ρ.toRingHom) i j).coeff m = ρ (p.coeff m) i j
-    rw [matPolyEquiv_symm_apply_coeff, Polynomial.coeff_map]
-    rfl
-  have hρX_C (w : Λ) : ρX (C w) = (ρ w).map C := by
-    change matPolyEquiv.symm ((C w).map ρ.toRingHom) = (ρ w).map C
-    rw [map_C, matPolyEquiv_symm_C]
-    rfl
-  have h_coeffX : ∀ (p : Λ[X]) (k : ℕ), (ρX p).charpoly.coeff k ∈ (algebraMap R[X] L[X]).range := by
-    refine amitsur_charpoly_mem_of_span ρX (top_unique fun p _ ↦ ?_)
-    rw [p.as_sum_support]
-    refine sum_mem fun i _ ↦ ?_
-    have h_monomial : monomial i (p.coeff i) = (X ^ i : R[X]) • C (p.coeff i) := by
-      rw [← C_mul_X_pow_eq_monomial, Algebra.smul_def]
-      change C (p.coeff i) * X ^ i = (X ^ i : R[X]).map (algebraMap R Λ) * C (p.coeff i)
-      rw [Polynomial.map_pow, map_X, X_pow_mul]
-    rw [h_monomial]
-    refine smul_mem _ _ (subset_span fun k ↦ ?_)
-    obtain ⟨c, hc⟩ : ∃ c : R, algebraMap R L c = (ρ (p.coeff i)).charpoly.coeff k :=
-      h_coeff (p.coeff i) k
-    refine ⟨C c, ?_⟩
-    rw [hρX_C, charpoly_map, Polynomial.coeff_map, ← hc]
-    exact map_C (algebraMap R L)
-  -- Cayley–Hamilton for the block matrix `φX B` gives `B'` and the determinant `P`.
-  let φX : Matrix N N Λ[X] →ₐ[R[X]] Matrix (N × σ) (N × σ) L[X] :=
-    (compAlgEquiv N σ L[X] R[X]).toAlgHom.comp ρX.mapMatrix
-  obtain ⟨B', P, hP, hB', -⟩ :=
-    exists_adjugate_of_charpoly_mem φX (amitsur_charpoly_comp_coeff_mem_range ρX h_coeffX) B
-  have h_mul : φX (B' * B) = φX (diagonal fun _ : N ↦ P.map (algebraMap R Λ)) := by
-    change φX (B' * B) = φX (algebraMap R[X] _ P)
-    rw [map_mul, hB', AlgHom.commutes, Algebra.algebraMap_eq_smul_one]
-  refine ⟨P, B', ?_, fun i j m ↦ ?_⟩
-  · -- The constant terms: `P(0)` and the determinant of `φX B` at `X = 0`.
-    have h_map : (φX B).map constantCoeff = comp N N σ σ L (B.map fun p ↦ ρ (p.coeff 0)) := by
-      ext ⟨i, a⟩ ⟨j, b⟩
-      exact hρX (B i j) a b 0
-    calc algebraMap R L (P.eval 0) = constantCoeff (algebraMap R[X] L[X] P) := by
-          rw [← coeff_zero_eq_eval_zero, constantCoeff_apply]
-          exact (Polynomial.coeff_map (algebraMap R L) 0).symm
-      _ = constantCoeff (φX B).det := by rw [hP]
-      _ = (comp N N σ σ L (B.map fun p ↦ ρ (p.coeff 0))).det := by
-          rw [RingHom.map_det, RingHom.mapMatrix_apply, h_map]
-  · ext a b
-    rw [← hρX, ← hρX]
-    exact congrArg (fun M ↦ (M (i, a) (j, b)).coeff m) h_mul
-
-open scoped Matrix.Module in
-/-- Let `Λ[X]` act on `Q` through a ring homomorphism `π : Λ → Q`, with `Λ` acting by left
-multiplication and `X` by right multiplication with `π ρ₀`. Suppose that `B - X B₁` kills the image
-of the vector `y`, that is, `B y` and `(B₁ y) ρ₀` have the same image, and that `B' (B - X B₁)` is
-the scalar matrix `P`, with `P` a polynomial over `R`, once `π` is applied to the coefficients of
-the entries. Then `π (y i P(ρ₀)) = 0`. -/
-lemma Selmer.mul_aeval_eq_zero_of_adjugate {Q : Type*} [Ring Q] (π : Λ →+* Q) (y : N → Λ)
-    (ρ₀ : Λ) (B B₁ : Matrix N N Λ) (h_kill : ∀ i : N, π ((B *ᵥ y) i) = π ((B₁ *ᵥ y) i * ρ₀))
-    (P : R[X]) (B' : Matrix N N Λ[X])
-    (h_adj : ∀ (i j : N) (m : ℕ), π (((B' * (B.map C - (X : Λ[X]) • B₁.map C)) i j).coeff m) =
-      π (((diagonal fun _ : N ↦ P.map (algebraMap R Λ)) i j).coeff m))
-    (i : N) :
-    π (y i * aeval ρ₀ P) = 0 := by
-  let left : Λ →+* AddMonoid.End Q := (Module.toAddMonoidEnd Q Q).comp π
-  let right : AddMonoid.End Q := AddMonoid.End.mulRight (π ρ₀)
-  have h_comm (r : Λ) : Commute (left r) right :=
-    AddMonoidHom.ext fun q ↦ (mul_assoc (π r) q (π ρ₀)).symm
-  let ev : Λ[X] →+* AddMonoid.End Q := eval₂RingHom' left right h_comm
-  let _ : Module Λ[X] Q := .compHom Q ev
-  have h_smul (c : Λ[X]) (q : Q) : c • q = eval₂ left right c q := rfl
-  have hC (r : Λ) (q : Q) : (C r : Λ[X]) • q = π r * q := by
-    rw [h_smul, eval₂_C]
-    rfl
-  have hX (q : Q) : (X : Λ[X]) • q = q * π ρ₀ := by
-    rw [h_smul, eval₂_X]
-    rfl
-  -- The action sees the coefficients only through `π`.
-  have h_act (c c' : Λ[X]) (h : ∀ m : ℕ, π (c.coeff m) = π (c'.coeff m)) (q : Q) :
-      c • q = c' • q := by
-    have h_zero : eval₂ left right (c - c') = 0 := by
-      rw [eval₂_eq_sum, Polynomial.sum_def]
-      exact Finset.sum_eq_zero fun m _ ↦ by
-        dsimp only [left]
-        rw [Polynomial.coeff_sub, RingHom.comp_apply, map_sub π, h m, sub_self,
-          map_zero, zero_mul]
-    rw [← sub_eq_zero, ← sub_smul, h_smul, h_zero]
-    rfl
-  have h_poly (p : R[X]) (r : Λ) : p.map (algebraMap R Λ) • π r = π (r * aeval ρ₀ p) := by
-    induction p using Polynomial.induction_on with
-    | C a => rw [map_C, hC, aeval_C, ← map_mul π, Algebra.commutes]
-    | add p q hp hq =>
-      rw [Polynomial.map_add, add_smul, hp, hq, map_add (aeval ρ₀), mul_add,
-        map_add π]
-    | monomial j a ih =>
-      rw [pow_succ, ← mul_assoc, Polynomial.map_mul, map_X, ← X_mul, mul_smul, ih, hX,
-        ← map_mul π, map_mul (aeval ρ₀) (C a * X ^ j) X, aeval_X, mul_assoc]
-  let A := B.map C - (X : Λ[X]) • B₁.map C
-  let v : N → Q := fun j ↦ π (y j)
-  have hAv : A • v = 0 := by
-    funext l
-    calc (A • v) l = ∑ j, (π (B l j * y j) - π (B₁ l j * y j * ρ₀)) :=
-          Finset.sum_congr rfl fun j _ ↦ by
-            simp only [A, v, Matrix.sub_apply, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul,
-              sub_smul, mul_smul, hC, hX, map_mul π, mul_assoc]
-      _ = π ((B *ᵥ y) l) - π ((B₁ *ᵥ y) l * ρ₀) := by
-          rw [Finset.sum_sub_distrib, mulVec, mulVec, dotProduct, dotProduct, Finset.sum_mul,
-            map_sum, map_sum]
-      _ = 0 := sub_eq_zero.2 (h_kill l)
-  calc π (y i * aeval ρ₀ P) = ((diagonal fun _ : N ↦ P.map (algebraMap R Λ)) • v) i := by
-        rw [Matrix.Module.diagonal_const_smul]
-        exact (h_poly P (y i)).symm
-    _ = ((B' * A) • v) i := Finset.sum_congr rfl fun j _ ↦ (h_act _ _ (h_adj i j) _).symm
-    _ = 0 := by rw [mul_smul, hAv, smul_zero, Pi.zero_apply]
-
-/-- Ribet's method. Let `ρ` represent the `R`-algebra `Λ` by matrices over `L` such that the
-characteristic polynomials of a spanning set have coefficients in the image of `R`, and let `𝔞` be
-a two-sided ideal of `Λ` that contains the kernel of `ρ`. Let `I` be the left ideal spanned by `y`,
-and `B` a square matrix over `Λ` such that the entries of `B y` lie in `𝔞 + I ρ₀`. Then some
-polynomial `P` over `R` has constant term `det B`, read through `ρ` as a block matrix, and
-`I P(ρ₀) ⊆ 𝔞`. Moreover the traces of the `ρ (ρ₁ P(ρ₀))` lie in the image of `R`, and for `δ : R`
-such that some `z ∈ I` has `ρ z = δ` (the scalar matrix), `δ` times such a trace is the trace of
-`ρ a` for some `a ∈ 𝔞`. -/
-lemma Selmer.exists_ribet_polynomial [Nonempty σ] (ρ : Λ →ₐ[R] Matrix σ σ L)
-    (hρ_span : span R {w : Λ | ∀ k : ℕ, (ρ w).charpoly.coeff k ∈ (algebraMap R L).range} = ⊤)
-    (𝔞 : TwoSidedIdeal Λ) (hρ_ker : ∀ w : Λ, ρ w = 0 → w ∈ 𝔞) (y : N → Λ) (ρ₀ : Λ)
-    (B : Matrix N N Λ)
-    (hB : ∀ i : N, ∃ a ∈ 𝔞, ∃ z ∈ span Λ (Set.range y), (B *ᵥ y) i = a + z * ρ₀) :
-    ∃ P : R[X],
-      algebraMap R L (P.eval 0) = (comp N N σ σ L (B.map ρ)).det ∧
-      (∀ z ∈ span Λ (Set.range y), z * aeval ρ₀ P ∈ 𝔞) ∧
-      (∀ ρ₁ : Λ, (ρ (ρ₁ * aeval ρ₀ P)).trace ∈ (algebraMap R L).range) ∧
-      ∀ (ρ₁ : Λ) (δ : R), (∃ z ∈ span Λ (Set.range y), ρ z = algebraMap R (Matrix σ σ L) δ) →
-        ∃ a ∈ 𝔞, algebraMap R L δ * (ρ (ρ₁ * aeval ρ₀ P)).trace = (ρ a).trace := by
-  -- Write `B y = B₁ y ρ₀` modulo `𝔞`. Then `B_X = B - X B₁` kills `y` in `Λ / 𝔞`, where `X` acts as
-  -- right multiplication with `ρ₀`. As `B' B_X = P` after applying `ρ`, `P` kills `y` too.
-  have h_coeff : ∀ (w : Λ) (k : ℕ), (ρ w).charpoly.coeff k ∈ (algebraMap R L).range :=
-    amitsur_charpoly_mem_of_span ρ hρ_span
-  choose a ha z hz h_split using hB
-  choose B₁ hB₁ using fun i ↦ (mem_span_range_iff_exists_fun Λ).1 (hz i)
-  let B_X : Matrix N N Λ[X] := B.map C - (X : Λ[X]) • (of B₁).map C
-  obtain ⟨P, B', hP, hB'⟩ := Selmer.exists_adjugate_polynomial ρ h_coeff B_X
-  let π : Λ →+* 𝔞.ringCon.Quotient := 𝔞.ringCon.mk'
-  have hπ (w w' : Λ) : π w = π w' ↔ w - w' ∈ 𝔞 := (RingCon.eq _).trans (𝔞.rel_iff w w')
-  have hπρ (w w' : Λ) (h : ρ w = ρ w') : π w = π w' :=
-    (hπ w w').2 (hρ_ker _ (by rw [map_sub, h, sub_self]))
-  have h_kill (i : N) : π ((B *ᵥ y) i) = π ((of B₁ *ᵥ y) i * ρ₀) := by
-    change π ((B *ᵥ y) i) = π ((∑ j, B₁ i j • y j) * ρ₀)
-    rw [hπ, h_split, hB₁, add_sub_cancel_right]
-    exact ha i
-  have hy (i : N) : y i * aeval ρ₀ P ∈ 𝔞 := by
-    rw [← sub_zero (y i * aeval ρ₀ P), ← hπ, map_zero]
-    exact Selmer.mul_aeval_eq_zero_of_adjugate π y ρ₀ B (of B₁) h_kill P B'
-      (fun i j m ↦ hπρ _ _ (hB' i j m)) i
-  -- Right multiplication by P(ρ₀) is left-linear, so it suffices to check the generators.
-  have h_mem (w : Λ) (hw : w ∈ span Λ (Set.range y)) : w * aeval ρ₀ P ∈ 𝔞 := by
-    change w ∈ Submodule.comap (LinearMap.mulRight Λ (aeval ρ₀ P)) (TwoSidedIdeal.asIdeal 𝔞)
-    exact span_le.2 (Set.range_subset_iff.2 hy) hw
-  refine ⟨P, ?_, h_mem, fun ρ₁ ↦ ?_, fun ρ₁ δ ⟨z₀, hz₀, hz₀_eq⟩ ↦ ?_⟩
-  · have h_const : (B_X.map fun p ↦ ρ (p.coeff 0)) = B.map ρ := by
-      ext i j : 2
-      simp only [B_X, Matrix.map_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul,
-        Polynomial.coeff_sub, coeff_C_zero, coeff_X_mul_zero, sub_zero]
-    rw [hP, h_const]
-  · rw [trace_eq_neg_charpoly_coeff]
-    exact neg_mem (h_coeff _ _)
-  · -- With `ρ z₀ = δ` and `z₀ ∈ I`, the element `ρ₁ (z₀ P(ρ₀))` of `𝔞` has trace `δ tr (ρ₁ P(ρ₀))`.
-    refine ⟨ρ₁ * (z₀ * aeval ρ₀ P), 𝔞.mul_mem_left _ _ (h_mem _ hz₀), ?_⟩
-    have h_prod : ρ (ρ₁ * (z₀ * aeval ρ₀ P)) = δ • ρ (ρ₁ * aeval ρ₀ P) := by
-      rw [map_mul ρ, map_mul ρ, hz₀_eq, Algebra.algebraMap_eq_smul_one,
-        smul_mul_assoc, one_mul, mul_smul_comm, ← map_mul ρ]
-    rw [h_prod, trace_smul, Algebra.smul_def]
 
 /-- Let `u x` (`x : Y`) be representations of `O[G]` such that the coefficients of the
 characteristic polynomials of the group elements, as functions `Y → L` of `x`, lie in the image of
@@ -633,7 +390,6 @@ private lemma Selmer.exists_ribet_element_of_tied_rows_aux {A r : Type*} [CommRi
         algebraMap A (Y → L) f * (fun x : Y ↦ algebraMap O L (u x w).det) ∈ 𝒥) ∧
       ∀ x : 𝓧, algebraMap A (Y → L) f x = algebraMap O L
         (μ₀ * (comp N N r r O (B.map (ψ x))).det * ∏ e : Fin t, (B.map (η e)).det) := by
-  have : Nonempty σ := blockEquiv.symm.nonempty
   let ι : O[G] →+* A[G] := mapRingHom G κ
   obtain ⟨ρ, hρι, h_charpoly⟩ := exists_family_algHom_charpoly_mem u κ hκ h_coeff
   let 𝔞 : TwoSidedIdeal A[G] := Selmer.traceIdeal ρ 𝒥
@@ -649,7 +405,7 @@ private lemma Selmer.exists_ribet_element_of_tied_rows_aux {A r : Type*} [CommRi
     rw [map_mul ρ, hw, zero_mul, trace_zero]
     exact zero_mem 𝒥
   obtain ⟨P, hP, -, h_tr, h_δ⟩ :=
-    Selmer.exists_ribet_polynomial ρ h_top 𝔞 h_ker (ι ∘ y) (ι ρ₀) (B.map ι) h_rows
+    ρ.exists_ribet_polynomial h_top 𝔞 h_ker (ι ∘ y) (ι ρ₀) (B.map ι) h_rows
   obtain ⟨f, hf⟩ := h_tr (ι ρ₁)
   refine ⟨f, fun w hw ↦ ?_, fun x ↦ ?_⟩
   · obtain ⟨D, hD, v, hv⟩ :=
