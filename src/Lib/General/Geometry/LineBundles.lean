@@ -548,23 +548,26 @@ namespace IsRegularOn
 
 /-! ### Regular functions -/
 
+variable (hf : f.IsRegularOn U)
+include hf
+
 /-- A function that is regular on `U` agrees, at the points of `U`, with the function of a section
 over `U`. -/
-lemma exists_ofSection (hf : f.IsRegularOn U) :
+lemma exists_ofSection :
     ∃ s : Γ(X, U), ∀ (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t U → ofSection s A t = f A t := by
   -- this is descent along the identity of `X`, with the cover of `X` by one open
   simpa using exists_ofSection_glue (𝟙 X) isOpenCover_top (fun _ ↦ f)
     (fun _ ↦ by simpa [IsRegularOn] using hf) (by simp +contextual)
 
 /-- If `f` is regular on `U`, its pull-back along `p : Y ⟶ X` is regular on the preimage of `U`. -/
-lemma pull (hf : f.IsRegularOn U) : (f.pull p).IsRegularOn (p ⁻¹ᵁ U) := by aesop_cat
+lemma pull : (f.pull p).IsRegularOn (p ⁻¹ᵁ U) := by aesop_cat
 
 /-- A function that is regular on `U` is regular on every smaller open `V ≤ U`. -/
-lemma mono (hf : f.IsRegularOn U) {V : X.Opens} (h_le : V ≤ U) : f.IsRegularOn V :=
+lemma mono {V : X.Opens} (h_le : V ≤ U) : f.IsRegularOn V :=
   fun _ _ φ t ht ↦ hf φ t (ht.mono h_le)
 
 /-- The product of a function regular on `U` and one regular on `V` is regular on `U ⊓ V`. -/
-lemma mul (hf : f.IsRegularOn U) {V : X.Opens} (hg : g.IsRegularOn V) :
+lemma mul {V : X.Opens} (hg : g.IsRegularOn V) :
     (f * g).IsRegularOn (U ⊓ V) := by
   intro A B φ t ht
   obtain ⟨htU, htV⟩ : LandsIn t U ∧ LandsIn t V := landsIn_inf.1 ht
@@ -574,7 +577,7 @@ lemma mul (hf : f.IsRegularOn U) {V : X.Opens} (hg : g.IsRegularOn V) :
 cover of `Y`. Functions `f`, `g` regular on `U` agree at the points of `U` if their pull-backs
 agree at the points of each `p ⁻¹ᵁ U ⊓ V a`. -/
 lemma ext_of_dominant_of_isOpenCover [IsSchemeTheoreticallyDominant p]
-    [QuasiCompact p] (hf : f.IsRegularOn U) (hg : g.IsRegularOn U)
+    [QuasiCompact p] (hg : g.IsRegularOn U)
     {V : κ → Y.Opens} (hV : IsOpenCover V)
     (h : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Y), LandsIn (t ≫ p) U → LandsIn t (V a) →
       f A (t ≫ p) = g A (t ≫ p))
@@ -598,7 +601,7 @@ lemma ext_of_dominant_of_isOpenCover [IsSchemeTheoreticallyDominant p]
 /-- Let `p : Y ⟶ X` be quasi-compact and scheme-theoretically dominant, and let `M` be a line
 bundle on `Y`. Functions `f`, `g` regular on `U` agree at the points of `U` if their pull-backs
 agree at the points of each `p ⁻¹ᵁ U ⊓ M.opens a`. -/
-lemma ext_of_dominant (hf : f.IsRegularOn U) (hg : g.IsRegularOn U)
+lemma ext_of_dominant (hg : g.IsRegularOn U)
     (M : LineBundle Y κ) [IsSchemeTheoreticallyDominant p] [QuasiCompact p]
     (h : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Y), LandsIn (t ≫ p) U → LandsIn t (M.opens a) →
       f A (t ≫ p) = g A (t ≫ p))
