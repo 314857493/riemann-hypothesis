@@ -280,7 +280,7 @@ private lemma mul_mul_mem_partialCosets {l : GL (Fin N) (LocField w)}
     (hg : g ∈ partialCosets m j) : k * g * l ∈ partialCosets m j := by
   obtain ⟨hg_basic, hg_cols⟩ := hg
   obtain ⟨hk_int, -⟩ := mem_blockParahoric.mp hk
-  refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a hb ↦ ?_⟩
+  refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a _ ↦ ?_⟩
   -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
   have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
     by_cases hc : c.val < m
