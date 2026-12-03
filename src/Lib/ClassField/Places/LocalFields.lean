@@ -267,7 +267,7 @@ lemma card_quotient_span_eq_pow {x : valRingBelow k A} (a : ℕ)
     Nat.card (valRingBelow k A ⧸ span {x}) = residueCard k A ^ a := by
   -- `x` generates the `a`-th power of the maximal ideal, which `π` generates.
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
-  obtain ⟨hπ_mem, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
+  obtain ⟨_, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
   have h_span : span {x} = IsLocalRing.maximalIdeal (valRingBelow k A) ^ a := by
     -- `x` and `π ^ a` are associated because they have the same valuation.
     rw [hπ_irr.maximalIdeal_eq, span_singleton_pow, span_singleton_eq_span_singleton,
@@ -282,7 +282,7 @@ lemma exists_valuationVia_eq_zpow (x : k) (hx : x ≠ 0) :
     ∃ a : ℤ, valuationVia k A x = valuationVia k A π ^ a := by
   -- In the discrete valuation ring, `x = u • π ^ a` with a unit `u`, of valuation `1`.
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
-  obtain ⟨hπ_mem, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
+  obtain ⟨_, hπ_irr⟩ := isUniformizer_iff_irreducible.mp h
   obtain ⟨a, u, rfl⟩ := exists_units_eq_smul_zpow_of_irreducible hπ_irr hx
   have hu : valuationVia k A (u : valRingBelow k A) = 1 :=
     (valuationSubring.integers _).valuation_unit u
