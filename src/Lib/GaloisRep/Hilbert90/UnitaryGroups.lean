@@ -365,7 +365,7 @@ lemma adeleMap_gal_pow (i : ℕ) :
 /-- Hilbert's Theorem 90 for finite ideles. Let `σ ∈ Gal(L/K)` have order `n`, and let the finite
 adele `u` of `L` have norm `∏_{i < n} σ ^ i u = 1`. Then `u * σ c = c` for some invertible finite
 adele `c`. -/
-lemma hilbert90_finite_idele
+lemma hilbert90_finite_idele [NumberField K]
     (hu : ∏ i ∈ Finset.range (orderOf σ), adeleMap (↑(σ ^ i) : L →+* L) u = 1) :
     ∃ c : 𝔸f L, IsUnit c ∧ u * adeleMap (σ : L →+* L) c = c := by
   have h_eq (τ : Gal(L/K)) (y : 𝔸f L) :
