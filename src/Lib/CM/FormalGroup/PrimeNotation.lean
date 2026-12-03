@@ -222,13 +222,13 @@ noncomputable instance (d p : ℕ) [Fact d.Prime] :
 `chiK d p ≠ 1`. -/
 lemma chiK_ne_one_of_mem_partnerExponents {d p e : ℕ} [Fact d.Prime]
     (he : e ∈ partnerExponents d p) : chiK d p ≠ 1 := by
-  obtain rfl | ⟨h_inert, -⟩ := he <;> simp [↓chiK_self, *]
+  obtain rfl | ⟨_, -⟩ := he <;> simp [↓chiK_self, *]
 
 /-- If `p` does not split, that is, `chiK d p ≠ 1`, then `1` lies in
 `I_p = positivePartnerExponents d p`. -/
 lemma one_mem_positivePartnerExponents {d p : ℕ} [Fact d.Prime] [Fact p.Prime]
     (hp : chiK d p ≠ 1) : 1 ∈ positivePartnerExponents d p := by
-  obtain ⟨hd, -⟩ | ⟨-, h_split | h_inert⟩ := chiK_cases d p <;>
+  obtain ⟨_, -⟩ | ⟨-, _ | _⟩ := chiK_cases d p <;>
     simp_all [mem_positivePartnerExponents, mem_partnerExponents]
 
 /-- If `p` is inert, that is, `chiK d p = -1`, then `I_p° = partnerExponents d p` is the set of
