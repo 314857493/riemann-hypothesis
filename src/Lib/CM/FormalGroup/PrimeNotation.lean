@@ -158,17 +158,6 @@ lemma gammaPrime_of_split {d p : ℕ} [Fact d.Prime] (h_split : chiK d p = 1) :
     gammaPrime d p = 0 := by
   rw [gammaPrime, varpiValuation_of_split h_split, sub_self]
 
-/-- If the prime `p` is inert, that is, `chiK d p = (p / d) = -1`, then `γ_p = p / (p² - 1)`. -/
-lemma gammaPrime_of_inert {d p : ℕ} [Fact d.Prime] [Fact p.Prime] (h_inert : chiK d p = -1) :
-    gammaPrime d p = p / (p ^ 2 - 1) := by
-  have hp : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-  have h_sq : (p : ℝ) ^ 2 - 1 ≠ 0 := by nlinarith
-  grind [gammaPrime, varpiValuation_of_inert h_inert]
-
-/-- At the ramified prime `d`, the number `γ_d = gammaPrime d d` is `1 / (2 d - 2)`. -/
-lemma gammaPrime_self (d : ℕ) [Fact d.Prime] : gammaPrime d d = 1 / (2 * d - 2) := by
-  grind [gammaPrime, varpiValuation_self d]
-
 section GammaPrimeBounds
 
 variable (d p : ℕ) [Fact d.Prime] [Fact p.Prime]
