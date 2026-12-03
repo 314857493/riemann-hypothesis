@@ -1,17 +1,19 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
+import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
 import Mathlib.Analysis.Real.Pi.Bounds
+import TauCeti.Analysis.Complex.HalfPlaneIdentity
 import Mathlib.NumberTheory.LSeries.Nonvanishing
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
-public import TauCeti.NumberTheory.LSeries.GaussianTheta
+public import TauCeti.NumberTheory.LSeries.GaussianTheta.Basic
 
 /-!
 # Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
@@ -50,11 +52,16 @@ lemma gaussianMonomial_eq (j : Fin 2) (z : ℝ) :
     gaussianMonomial j z = z ^ j.val * rexp (-π * z ^ 2) := by
   fin_cases j <;> simp
 
+section ExponentialDecayMellin
+
+variable {D : ℝ} {f : ℝ → ℂ} (h_bound : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ D * rexp (-t))
+  (h_meas : Measurable f)
+include h_bound h_meas
+
 /-- If a measurable function `f` satisfies `‖f(t)‖ ≤ D e^(-t)` for `t > 0`, then at every `s` with
 `re s > 0` the Mellin integral of `f` converges absolutely and `mellin f` is differentiable at
 `s`. -/
-lemma mellinConvergent_and_differentiableAt {D : ℝ} {f : ℝ → ℂ}
-    (h_bound : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ D * rexp (-t)) (h_meas : Measurable f) (hs : 0 < s.re) :
+lemma mellinConvergent_and_differentiableAt (hs : 0 < s.re) :
     MellinConvergent f s ∧ DifferentiableAt ℂ (mellin f) s := by
   -- `f` decays exponentially at `∞` and is bounded on `(0, ∞)`.
   have h_bdd (x : ℝ) : ∀ᶠ t in nhdsWithin x (Ioi 0), ‖f t‖ ≤ |D| :=
@@ -71,8 +78,7 @@ lemma mellinConvergent_and_differentiableAt {D : ℝ} {f : ℝ → ℂ}
 
 /-- If a measurable function `f` satisfies `‖f(t)‖ ≤ D e^(-t)` for `t > 0`, then its Mellin
 transform is holomorphic in `re s > 0` and bounded on `1/2 ≤ re s ≤ 2`. -/
-lemma mellin_differentiableOn_and_bounded {D : ℝ} {f : ℝ → ℂ}
-    (h_bound : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ D * rexp (-t)) (h_meas : Measurable f) :
+lemma mellin_differentiableOn_and_bounded :
     DifferentiableOn ℂ (mellin f) {z : ℂ | 0 < z.re} ∧
     ∃ G : ℝ, ∀ z : ℂ, z.re ∈ Icc 2⁻¹ 2 → ‖mellin f z‖ ≤ G := by
   -- In the strip the integrand is at most the sum of those at `z = 1/2` (which serves for
@@ -82,18 +88,15 @@ lemma mellin_differentiableOn_and_bounded {D : ℝ} {f : ℝ → ℂ}
   have h_integrand (z : ℂ) (hz : z.re ∈ Icc (2⁻¹ : ℝ) 2) (t : ℝ) (ht : 0 < t) :
       ‖(t : ℂ) ^ (z - 1) • f t‖ ≤
         ‖(t : ℂ) ^ ((2⁻¹ : ℂ) - 1) • f t‖ + ‖(t : ℂ) ^ ((2 : ℂ) - 1) • f t‖ := by
-    have h_pow : t ^ (z.re - 1) ≤ t ^ ((2⁻¹ : ℝ) - 1) + t ^ ((2 : ℝ) - 1) := by
-      obtain h | h := le_total t 1
-      · exact le_add_of_le_of_nonneg
-          (rpow_le_rpow_of_exponent_ge ht h (by linarith [hz.1])) (by positivity)
-      · exact le_add_of_nonneg_of_le (by positivity)
-          (rpow_le_rpow_of_exponent_le h (by linarith [hz.2]))
-    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using
-      mul_le_mul_of_nonneg_right h_pow (norm_nonneg (f t))
+    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using mul_le_mul_of_nonneg_right
+      (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht ⟨sub_le_sub_right hz.1 1, sub_le_sub_right hz.2 1⟩)
+      (norm_nonneg (f t))
   exact ⟨fun z hz ↦
       (mellinConvergent_and_differentiableAt h_bound h_meas hz).2.differentiableWithinAt,
     _, fun z hz ↦ norm_integral_le_of_norm_le (h_half.norm.add h_two.norm)
       (ae_restrict_of_forall_mem measurableSet_Ioi (h_integrand z hz))⟩
+
+end ExponentialDecayMellin
 
 /-- For `t ≥ 0` the weight `w(t) = t ^ j e^(-π t²)` satisfies `|w(t)| ≤ 3 e^(-2t)`. -/
 lemma norm_gaussianMonomial_le (ht : 0 ≤ t) : ‖gaussianMonomial j t‖ ≤ 3 * rexp (-t) ^ 2 := by
@@ -191,18 +194,6 @@ lemma mellin_gaussianThetaSeries (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s
 lemma norm_mul_moebius_le_one (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (n : ℕ) : ‖c n * μ n‖ ≤ 1 := by
   grw [norm_mul, hc, one_mul, Complex.norm_intCast, ← Int.cast_abs, abs_moebius_le_one,
     Int.cast_one]
-
-/-- Riemann's formula for `1 / L`: if `re s > 1`, then the theta series `θ` with coefficients
-`χ(n) μ(n)` satisfies `∫_0^∞ θ(u) u ^ (s - 1/2) du / u = Γ_j(s) / L(s, χ)`, where `Γ_j` is the
-Mellin transform of the weight `w(z) = z ^ j e^(-π z²)`. -/
-lemma mellin_gaussianThetaSeries_moebius (χ : DirichletCharacter ℂ q) (hs : 1 < s.re) :
-    mellin (gaussianThetaSeries j fun n : ℕ ↦ χ n * μ n) (s - 2⁻¹) =
-      gaussianMellin j s / χ.LFunction s := by
-  have h_inv : χ.LFunction s * LSeries (fun n : ℕ ↦ χ n * μ n) s = 1 := by
-    rw [χ.LFunction_eq_LSeries hs]
-    exact DirichletCharacter.LSeries.mul_mu_eq_one χ hs
-  rw [mellin_gaussianThetaSeries (norm_mul_moebius_le_one fun n ↦ χ.norm_le_one n) hs,
-    eq_inv_of_mul_eq_one_right h_inv, div_eq_mul_inv]
 
 omit [NeZero q] in
 /-- If `Φ : ZMod q → ℂ` has parity `j` and vanishes at `0`, then the sum of `Φ(n) w(n t)` over `ℤ`,
@@ -411,11 +402,9 @@ lemma mellin_gaussianTheta_char (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1)
       (fun _ ↦ norm_gaussianTheta_char_le hχ_ne hχ_parity) TauCeti.measurable_gaussianTheta).1
   have hg : DifferentiableOn ℂ g {z : ℂ | 0 < z.re} :=
     gaussianMellin_differentiableOn_and_bdd.1.mul (by fun_prop)
-  have h_near_two : f =ᶠ[nhds 2] g := .mono ((isOpen_re_gt 1).mem_nhds (by simp)) fun z hz ↦ by
+  have h_agree : EqOn f g {z : ℂ | 1 < z.re} := fun z hz ↦ by
     simp only [f, g, mellin_gaussianTheta (fun n ↦ χ.norm_le_one n) hz, χ.LFunction_eq_LSeries hz]
-  exact (hf.analyticOnNhd (isOpen_re_gt 0)).eqOn_of_preconnected_of_eventuallyEq
-    (hg.analyticOnNhd (isOpen_re_gt 0)) (convex_halfSpace_re_gt 0).isPreconnected
-    (by simp) h_near_two hs
+  exact hf.eqOn_of_eqOn_re_gt hg h_agree hs
 
 /-- **Riemann's formula.** For `χ ≠ 1` with `χ(-1) = (-1) ^ j` and `re s > 0` the
 identity `∫_0^∞ θ_χ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, χ)` holds with absolute convergence

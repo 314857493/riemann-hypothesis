@@ -1,8 +1,10 @@
 module
 
+import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Data.ZMod.IntUnitsPower
+import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
 import Lib.ClassField.Global.CMSplittingCharacters
@@ -61,6 +63,39 @@ lemma eventually_notMem_star_notMem (ℓ : ℕ) [NeZero ℓ] (S : Finset (FinPla
     (finite_natCast_mem (K := E) ℓ).eventually_cofinite_notMem] with w h h_star h_ℓ
   exact ⟨h, by simpa using h_star, h_ℓ⟩
 
+omit [IsCMField E] [HasQuadSubfield d E] in
+/-- Let `E` be a number field containing a primitive `m`-th root of unity `ζ`,
+let `p` be a prime, and let `S` be a finite set of finite places of `E` containing every place
+whose prime ideal contains `p`. If `#S * λ(m) < φ(m)`, where `λ = ArithmeticFunction.carmichael`
+and `φ = Nat.totient`, then `p ∣ m`. -/
+private lemma dvd_of_card_mul_carmichael_lt_totient {m p : ℕ} [Fact p.Prime] {ζ : E}
+    (hζ : IsPrimitiveRoot ζ m) {S : Finset (FinPlace E)}
+    (hS : ∀ v : FinPlace E, (p : 𝓞 E) ∈ v.asIdeal → v ∈ S)
+    (hk : #S * ArithmeticFunction.carmichael m < m.totient) : p ∣ m := by
+  have : NeZero m := ⟨by rintro rfl; simp at hk⟩
+  classical
+  -- If `p` does not divide `m`, each prime of `ℚ(ζ_m)` above `p` has residue degree at most the
+  -- Carmichael exponent `λ(m)`, giving `φ(m) ≤ #S * λ(m)`.
+  by_contra h_not
+  have hp : p.Prime := Fact.out
+  obtain ⟨K, _⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
+    ⟨_, hζ.intermediateField_adjoin_isCyclotomicExtension _⟩
+  obtain ⟨x, hx⟩ := ZMod.isUnit_prime_of_not_dvd hp h_not
+  have h_order : orderOf (p : ZMod m) ≤ ArithmeticFunction.carmichael m := by
+    rw [← hx, orderOf_units, ArithmeticFunction.carmichael_eq_exponent']
+    exact Monoid.orderOf_le_exponent Monoid.ExponentExists.of_finite x
+  have h_sum : m.totient =
+      ((span {(p : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (p : ZMod m) :=
+    (TauCeti.NumberField.ncard_primesOver_mul_orderOf_eq_totient (K := K) p h_not).symm
+  grw [h_sum, h_order,
+    ncard_le_ncard (t := ↑(S.image fun v ↦ (v.below K).asIdeal)) ?_,
+    ncard_coe_finset, card_image_le] at hk
+  · exact hk.false
+  · rintro P hP
+    obtain ⟨v, ⟨⟩⟩ := FinPlace.comap_surjective (algebraMap K E)
+      ⟨P, hP.1, ne_bot_of_mem_primesOver (by simpa using hp.ne_zero) hP⟩
+    exact mem_image_of_mem _ (hS v (by simpa using hP.2.over.le))
+
 /-- Let `E` contain a primitive 5040th root of unity and contain `K = ℚ(√−d)`, let `u` be a split
 place of `K` prime to `d` (`New.GaloisRep.IsSplitPrimeToDisc`), and let `a`, `b` be places of `E`.
 Then some place `v` of `E` lies above `u` such that neither `v` nor its conjugate equals `a` or
@@ -69,63 +104,30 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
     {u : FinPlace (QuadField d)} (hu : IsSplitPrimeToDisc u) (a b : FinPlace E) :
     ∃ v : FinPlace E, v.below (QuadField d) = u ∧ v ≠ a ∧ star v ≠ a ∧ v ≠ b ∧ star v ≠ b := by
   classical
-  -- Otherwise only `a`, `b` and their conjugates lie over `p = u.q`. For `m = 80 = 16 * 5` and
-  -- `m = 63 = 9 * 7`, if `p ∤ m` then `ℚ(ζ_m)` has at most four primes over `p`, unramified of
-  -- degree dividing the exponent of `(ℤ/m)ˣ`, too small to sum to `φ(m)`; so `p` divides both.
-  by_contra h_none
+  -- At most four primes of `E` lie above `u.q`, so `u.q` divides any divisor `m` of `5040` with
+  -- `4 λ(m) < φ(m)`. Both `80` and `63` violate `φ(m) ≤ 4 λ(m)` and they are coprime.
+  by_contra
   obtain ⟨ζ, hζ⟩ := U.exists_primitive_root
   obtain ⟨-, hp, h_over⟩ := hu.isSplit_and_prime_q
   have : Fact u.q.Prime := ⟨hp⟩
-  have h_dvd (m₁ m₂ e : ℕ) (k : ℕ+) [NeZero (m₁ * m₂)] (hcop : m₁.Coprime m₂)
-      (hm : 5040 = e * (m₁ * m₂)) (hk : 4 * (k : ℕ) < m₁.totient * m₂.totient)
-      (h_exp₁ : ∀ x : ZMod m₁, IsUnit x → x ^ (k : ℕ) = 1)
-      (h_exp₂ : ∀ x : ZMod m₂, IsUnit x → x ^ (k : ℕ) = 1) : u.q ∣ m₁ * m₂ := by
-    by_contra h_not
-    obtain ⟨K, hK⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m₁ * m₂} ℚ K :=
-      ⟨_, (hζ.pow (by lia) hm).intermediateField_adjoin_isCyclotomicExtension _⟩
-    have h_pow : (u.q : ZMod (m₁ * m₂)) ^ (k : ℕ) = 1 := by
-      apply (ZMod.chineseRemainder hcop).injective
-      have ⟨hu₁, hu₂⟩ := Prod.isUnit_iff.mp
-        ((ZMod.isUnit_prime_of_not_dvd hp h_not).map (ZMod.chineseRemainder hcop).toRingHom)
-      rw [map_pow, map_one]
-      exact Prod.ext (h_exp₁ _ hu₁) (h_exp₂ _ hu₂)
-    have h_sum : (m₁ * m₂).totient =
-        ((span {(u.q : ℤ)}).primesOver (𝓞 K)).ncard * orderOf (u.q : ZMod (m₁ * m₂)) := by
-      rw [← finrank (m₁ * m₂) K, ← RingOfIntegers.rank,
-        ← sum_ramification_inertia_eq_finrank (span {(u.q : ℤ)})]
-      simp [ramificationIdx_eq_of_not_dvd _ K _ h_not, inertiaDeg_eq_of_not_dvd _ K _ h_not]
-    rw [← Nat.totient_mul hcop] at hk
-    grw [h_sum, orderOf_le_of_pow_eq_one k.pos h_pow,
-      ncard_le_ncard (t := ↑(({a, b, star a, star b} : Finset (FinPlace E)).image
-        fun v ↦ (v.below K).asIdeal)) ?_, ncard_coe_finset, card_image_le, card_le_four] at hk
-    · exact hk.false
-    · rintro P hP
-      obtain ⟨v, ⟨⟩⟩ := FinPlace.comap_surjective (algebraMap K E)
-        ⟨P, hP.1, ne_bot_of_mem_primesOver (by simpa using hp.ne_zero) hP⟩
-      exact mem_image_of_mem _ (by
-        grind [=_ below_star, star_star, (h_over (v.below _)).mpr (by simpa using hP.2.over.le)])
-  have h_euler {m k : ℕ} (hm : m.totient = k) (x : ZMod m) (hx : IsUnit x) : x ^ k = 1 := by
-    simpa [hm] using congrArg Units.val (ZMod.pow_totient hx.unit)
-  have h_exp_sixteen (x : ZMod 16) (hx : IsUnit x) : x ^ 4 = 1 := by
-    obtain ⟨t, ht⟩ := Nat.coprime_two_right.mp
-      (((ZMod.isUnit_iff_coprime x.val 16).mp (by simpa using hx)).coprime_dvd_right (by norm_num))
-    obtain ⟨s, hs⟩ := even_iff_two_dvd.mp (Nat.even_mul_succ_self t)
-    have h_eq : (2 * t + 1) ^ 4 = 16 * (t ^ 4 + 2 * t ^ 3 + t ^ 2 + s) + 1 := by
-      zify at hs ⊢; linear_combination 8 * hs
-    rw [← ZMod.natCast_zmod_val x, ht, ← Nat.cast_pow, h_eq]
-    simp [show (16 : ZMod 16) = 0 from rfl]
-  have hφ_sixteen : (16 : ℕ).totient = 8 := by
-    rw [show (16 : ℕ) = 2 ^ 4 from rfl, Nat.totient_prime_pow Nat.prime_two (by norm_num)]; norm_num
-  have hφ_five : (5 : ℕ).totient = 4 := Nat.totient_prime (by norm_num)
-  have hφ_nine : (9 : ℕ).totient = 6 := by
-    rw [show (9 : ℕ) = 3 ^ 2 from rfl, Nat.totient_prime_pow (by norm_num : Nat.Prime 3) two_pos]
-    norm_num
-  have hφ_seven : (7 : ℕ).totient = 6 := Nat.totient_prime (by norm_num)
-  exact hp.not_dvd_one (Nat.dvd_gcd
-    (h_dvd 16 5 63 4 (by norm_num) rfl (by simp [hφ_sixteen, hφ_five])
-      h_exp_sixteen (h_euler hφ_five))
-    (h_dvd 9 7 80 6 (by norm_num) rfl (by simp [hφ_nine, hφ_seven])
-      (h_euler hφ_nine) (h_euler hφ_seven)))
+  have hS : ∀ v : FinPlace E, (u.q : 𝓞 E) ∈ v.asIdeal →
+      v ∈ ({a, b, star a, star b} : Finset (FinPlace E)) := fun v hv ↦ by
+    grind [=_ below_star, star_star, (h_over (v.below _)).mpr (by simpa using hv)]
+  have h_dvd (m e : ℕ) (hm : 5040 = e * m)
+      (hk : 4 * ArithmeticFunction.carmichael m < m.totient) : u.q ∣ m :=
+    dvd_of_card_mul_carmichael_lt_totient (hζ.pow (by lia) hm) hS
+      (lt_of_le_of_lt (Nat.mul_le_mul_right _ card_le_four) hk)
+  have h80 : 4 * ArithmeticFunction.carmichael 80 < Nat.totient 80 := by
+    rw [show 80 = 2 ^ 4 * 5 by decide, ArithmeticFunction.carmichael_mul (by decide),
+      ArithmeticFunction.carmichael_two_pow_of_ne_two (by decide),
+      ArithmeticFunction.carmichael_of_prime (by decide : Nat.Prime 5)]
+    decide
+  have h63 : 4 * ArithmeticFunction.carmichael 63 < Nat.totient 63 := by
+    rw [show 63 = 3 ^ 2 * 7 by decide, ArithmeticFunction.carmichael_mul (by decide),
+      ArithmeticFunction.carmichael_pow_of_prime_ne_two 2 (by decide : Nat.Prime 3) (by decide),
+      ArithmeticFunction.carmichael_of_prime (by decide : Nat.Prime 7)]
+    decide
+  exact hp.not_dvd_one (Nat.dvd_gcd (h_dvd 80 63 rfl h80) (h_dvd 63 80 rfl h63))
 
 end SplitPlaceCount
 
@@ -143,9 +145,8 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
       P.valuation E ↑(-D : 𝓞 E) = WithZero.exp (-1) := by
   obtain ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩ :=
     HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
-  obtain ⟨j, b, hb_odd, hRb⟩ := exists_eq_two_pow_mul_odd hR
+  obtain ⟨j, b, _, hRb⟩ := exists_eq_two_pow_mul_odd hR
   let C : ℕ := 1 + b * (2 + 8 * b)
-  have hC_mod_four : C % 4 = 3 := by obtain ⟨t, rfl⟩ := hb_odd; dsimp [C]; ring_nf; omega
   have hC : C.Coprime R := by cases j <;> simp [hRb, C, coprime_mul_iff_right, parity_simps]
   have : NeZero R := ⟨hR⟩
   obtain ⟨q, hq_large, hq, hq_mod⟩ : ∃ q > C * n * absNorm (differentIdeal ℤ (𝓞 E)),
@@ -221,17 +222,12 @@ private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
       _ = _ := by simp
 
 private noncomputable def signToQZ : ℤˣ →* Multiplicative QZ :=
-  (QZ.ofZMod 2).toMultiplicative.comp <|
-    MonoidHom.mk' (fun u : ℤˣ ↦ Multiplicative.ofAdd (if u = 1 then 0 else 1)) fun u v ↦ by
-      rcases Int.units_eq_one_or u with rfl | rfl
-      · simp
-      · rcases Int.units_eq_one_or v with rfl | rfl <;>
-          simp [← ofAdd_add, show (1 : ZMod 2) + 1 = 0 from rfl]
+  (QZ.ofZMod 2).toMultiplicative.comp
+    (AddEquiv.toMultiplicativeRight TauCeti.additiveIntUnitsAddEquiv).toMonoidHom
 
 private lemma signToQZ_eq_one_iff (u : ℤˣ) : signToQZ u = 1 ↔ u = 1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · simp
-  · simpa [signToQZ] using (QZ.ofZMod_injective (n := 2)).ne (by decide : (1 : ZMod 2) ≠ 0)
+  apply map_eq_one_iff signToQZ
+  exact QZ.ofZMod_injective.comp TauCeti.additiveIntUnitsAddEquiv.injective
 
 /-- The quadratic character `Gal(Ω/E) → ℚ/ℤ` of `E(b)`, composing `sqrtSign` with `ℤˣ ↪ ℚ/ℤ`. -/
 private noncomputable def sqrtChar (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) :

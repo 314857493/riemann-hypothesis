@@ -1,6 +1,7 @@
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Biproducts
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.Descent.TestCovers
 
@@ -17,7 +18,7 @@ coefficient `c ↦ K ⊗ (S ⊗ W(R♭))^` has partitions.
   passes from the rings of `p`-adic tests to their tilts.
 * `New.Variety.hasPartitions_periodAlg`: a functor `Ψ` with an isomorphism `θ` from the period
   coefficients `asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K` turns a product of two tests into a
-  product (`New.Variety.HasPartitions`).
+  product (`CategoryTheory.HasPartitions`).
 -/
 
 @[expose] public section
@@ -25,6 +26,8 @@ coefficient `c ↦ K ⊗ (S ⊗ W(R♭))^` has partitions.
 noncomputable section
 
 namespace New.Variety
+
+open CategoryTheory PadicTest Equiv
 
 /-!
 ## Products of p-adic tests under tilting and product-preserving functors
@@ -34,14 +37,14 @@ A product of two objects is recognised here by the map `x ↦ (f x, g x)` being 
 
 section TiltProducts
 
-open CategoryTheory Limits PadicTest Perfection Equiv Function
+open Limits Perfection Function
 
 /-- If `x ↦ (f x, g x)` is bijective for linear maps `f : X ⟶ Y` and `g : X ⟶ Z`, then so is
-`x ↦ (U.map f x, U.map g x)` for every functor `U` from modules to types that preserves finite
-products. -/
+`x ↦ (U.map f x, U.map g x)` for every functor `U` from modules to types that preserves the
+product of `Y` and `Z`. -/
 lemma _root_.Function.Bijective.map_prod {S : Type*} [Ring S] {X Y Z : ModuleCat S} {f : X ⟶ Y}
     {g : X ⟶ Z} (hfg : Bijective fun x : X ↦ (f x, g x)) (U : ModuleCat S ⥤ Type*)
-    [PreservesFiniteProducts U] :
+    [PreservesLimit (pair Y Z) U] :
     Bijective fun x : U.obj X ↦ (U.map f x, U.map g x) := by
   -- `X` with `f` and `g` is a product of `Y` and `Z`, so its image under `U` is a product of types.
   have h_iso : IsIso ((Y.binaryProductLimitCone Z).isLimit.lift (BinaryFan.mk f g)) :=
@@ -71,15 +74,34 @@ lemma bijective_prod_tilt {p : ℕ} [ThePrime p] {c d d' : PadicTest} (f : c ⟶
     simp [seqs, forall_and, ← hfg.injective.eq_iff]
   let perf : Perfection c.ProdRing p ≃ Perfection d.ProdRing p × Perfection d'.ProdRing p :=
     (seqs.subtypeEquiv compatible_iff).trans subtypeProdEquivProd
-  -- By definition of the tilt of a map, the map in question composed with `e` is `perf` followed
-  -- by `e × e`.
-  exact (e.bijective_comp _).mp (perf.trans (e.prodCongr e)).bijective
+  -- The map in question composed with `e` is `perf` followed by `e × e`: coordinatewise, the map of
+  -- tilts reduces the map of rings modulo `p` (`PreTilt.coeff_map`).
+  have h_eq : (fun x ↦ ((asModules tilt).map f x, (asModules tilt).map g x)) ∘ e =
+      perf.trans (e.prodCongr e) :=
+    funext fun x ↦ Prod.ext
+      (PreTilt.ext fun n ↦ (PreTilt.coeff_map _ _ n).trans (ModP.map_mk p _ _))
+      (PreTilt.ext fun n ↦ (PreTilt.coeff_map _ _ n).trans (ModP.map_mk p _ _))
+  exact (e.bijective_comp _).mp (h_eq ▸ (perf.trans (e.prodCongr e)).bijective)
+
+/-- Witt vectors of tilts keep the product of two `p`-adic tests: if maps `f : A ⟶ B₁` and
+`g : A ⟶ B₂` present `A.ProdRing` as the product of `B₁.ProdRing` and `B₂.ProdRing`, then the
+induced maps present `W(A♭)` as the product of `W(B₁♭)` and `W(B₂♭)`. -/
+private lemma bijective_prod_witt {p : ℕ} [ThePrime p] {A B₁ B₂ : PadicTest}
+    (f : A ⟶ B₁) (g : A ⟶ B₂)
+    (hfg : Bijective fun x : A.ProdRing ↦ (f.toRingHom x, g.toRingHom x)) :
+    Bijective fun x : (asModules (tilt ⋙ wittFunctor)).obj A ↦
+      ((asModules (tilt ⋙ wittFunctor)).map f x, (asModules (tilt ⋙ wittFunctor)).map g x) := by
+  -- Tilting keeps the product, and so do Witt vectors, which are sequences of coordinates.
+  let e {R : Type} : WittVector p R ≃ (ℕ → R) := mk WittVector.coeff (.mk p)
+  exact ((arrowProdEquivProdArrow ℕ (fun _ ↦ tilt.obj B₁) (fun _ ↦ tilt.obj B₂)).trans
+    (e.prodCongr e).symm).bijective.comp
+    ((bijective_prod_tilt f g hfg).comp_left.comp e.bijective)
 
 end TiltProducts
 
 section PeriodPairs
 
-open CategoryTheory Algebra TensorProduct Period PadicTest Equiv
+open Algebra TensorProduct Period
 
 variable (p : ℕ) (S : Type) [CommRing S]
   (K : Type _) [CommRing K] [Algebra S K] [ThePrime p] [Algebra Ainf S]
@@ -92,19 +114,13 @@ partitions: tests can be cut along idempotents, and `Ψ` sends a product of two 
 product of its values. -/
 lemma hasPartitions_periodAlg (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorWith K K ≅ Ψ) :
     HasPartitions ringFunctor (moduleCoeff Ψ) := by
-  refine ⟨exists_isQuotientByElem, fun {A B₁ B₂ : PadicTest} f g hfg ↦ ?_⟩
-  -- Tilting keeps the product, and so do Witt vectors, which are sequences of coordinates.
-  let e {R : Type} : WittVector p R ≃ (ℕ → R) := mk WittVector.coeff (.mk p)
-  let W : PadicTest ⥤ ModuleCat Ainf := asModules (tilt ⋙ wittFunctor)
-  have h_witt : Function.Bijective fun x : W.obj A ↦ (W.map f x, W.map g x) :=
-    ((arrowProdEquivProdArrow ℕ (fun _ ↦ tilt.obj B₁) (fun _ ↦ tilt.obj B₂)).trans
-      (e.prodCongr e).symm).bijective.comp
-      ((bijective_prod_tilt f g hfg).comp_left.comp e.bijective)
-  -- So do base change to `S`, completion of modules and base change to `K`.
+  refine ⟨exists_quotient, fun {A B₁ B₂ : PadicTest} f g hfg ↦ ?_⟩
+  -- Tilting and Witt vectors keep the product, as do base change to `S`, completion and base
+  -- change to `K`.
   let Φ : PadicTest ⥤ ModuleCat K :=
     asModules (tilt ⋙ wittFunctor ⋙ algBaseChange S) ⋙ moduleCompletion S p ⋙ tensorWith K K
   have h_ten : Function.Bijective fun x : Φ.obj A ↦ (Φ.map f x, Φ.map g x) :=
-    (h_witt.map_prod (tensorWith S S ⋙ forget _)).map_prod
+    ((bijective_prod_witt f g hfg).map_prod (tensorWith S S ⋙ forget _)).map_prod
       (moduleCompletion S p ⋙ tensorWith K K ⋙ forget _)
   -- The composite `Φ` is isomorphic to `Ψ`, by `moduleCompletionIso` and `θ`. The whiskering `κ`
   -- is stated for any functors `Q`, `Q'` in place of the two completions.
@@ -121,7 +137,7 @@ lemma hasPartitions_periodAlg (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorW
     simp
   have hθ' (A : PadicTest) : Function.Bijective (θ'.hom.app A) := (θ'.app A).toLinearEquiv.bijective
   exact ((Comparison.bijective_iff_of_comm_sq h_comm (hθ' A) ((hθ' B₁).prodMap (hθ' B₂))).mp
-    h_ten).map_prod (forget _ ⋙ uliftFunctor)
+    h_ten).map_prod (forget _ ⋙ uliftFunctor.{1})
 
 end PeriodPairs
 

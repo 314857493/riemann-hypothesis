@@ -176,7 +176,7 @@ lemma JumpLattice.mem_withOrders_of_expansion_mem (hl : 0 < l) {ξ : ℕ → L.A
       simpa only [zpow_neg_one, inv_smul_smul] using
         frobEUnit_zpow_smul_mem_withOrders_shiftedStdOrders (-1) h_exp
     have h_index : ∀ u : ℤ, (if o u ≤ (N + 1 : ℕ) then 0 else A : ℤ) ≤
-        (if o u + -1 ≤ N then 0 else A : ℤ) := by grind
+        (if o u + -1 ≤ N then 0 else A : ℤ) := by aesop
     exact mem_withOrders_shiftedStdOrders_of_le (ih (fun n ↦ hξ (n + 1)) (by grind) hy'_exp) h_index
 
 /-- The forms of `L` are the `A_inf`-linear maps `μ : W(C^♭) ⊗ L → B_dR` that are equivariant on
@@ -215,17 +215,14 @@ lemma exists_expansion_pow_E (hk : k.IsUnramified) (s : k.S) :
     ∃ w : ℕ → WittFq k.f, ∀ N : ℕ, ∃ t : k.S,
       s = ∑ n ∈ range N, k.E ^ n * (w n : k.S) + k.E ^ N * t := by
   -- As `e = 1`, division by `E` leaves a remainder in `W(𝔽_{p^f})`; divide repeatedly.
-  obtain ⟨-, he, -⟩ := hk
-  have h_rem (r : k.S) : ∃ (w : WittFq k.f) (t : k.S), r - w = k.E * t := by
-    obtain ⟨w, hw⟩ := k.exists_dvd_sub_sum_z_pow 0 (N := 1) (by simp [he]) r
-    exact ⟨w 0, by simpa [Algebra.smul_def, Chart.frobE, dvd_def] using hw⟩
-  choose w t h_div using h_rem
+  choose w t h_div using exists_sub_smul_one_eq_E_mul hk
   -- The remainders of the iterated quotients `t^[n] s` are the digits.
   refine ⟨fun n : ℕ ↦ w (t^[n] s), fun N ↦ ⟨t^[N] s, ?_⟩⟩
   induction N with
   | zero => simp
   | succ N ih =>
     rw [sum_range_succ, Function.iterate_succ_apply']
+    simp only [Algebra.smul_def, mul_one] at h_div
     linear_combination ih + k.E ^ N * h_div (t^[N] s)
 
 /-- Expansion in powers of `E` with nearly invariant coefficients, on an unramified chart (`e = 1`).
@@ -369,7 +366,7 @@ lemma PairingSide.exists_lift_pow_smul_of_killsCokernel_stepBack {l κ : ℕ} {i
 
 /-- The Taylor coefficient in the long gap lemma. Let `S` be a side, with lattices Y and
 `C = S.paramLattice`, cocycles, and a finite jump set `S.jumpSet` at each letter. Let the chart be
-unramified (`E = z + p` and `e = 1`). Let `0 < l`, `3 ≤ p ^ l` and `A ≤ p ^ l δ`. Let `E ^ s` kill
+unramified (`E = z + p` and `e = 1`). Let `3 ≤ p ^ l` and `A ≤ p ^ l δ`. Let `E ^ s` kill
 the cokernel at `i` (`KillsCokernel i 0 s`: it multiplies `A_inf ⊗ C` at `i` into the image of the
 extension of level `0`). Let the jumps at the `l` letters `i.stepBack a` (`a` Frobenius steps before
 `i`, `a < l`) be at most `g`, and let `N = s + g (1 + p + ⋯ + p ^ (l - 1)) < A`. Then for each `c`
@@ -378,7 +375,7 @@ It has the standard orders of level `l` (`0` below `l`, `-u` on the jump `u` fro
 `A` at `E` at the jumps `u < -N`. Moreover `projTrivial` sends `ξ` to `p ^ (4 δ) • S.constantAt i c`
 up to a vector of the trivial lattice with these orders raised by `A` at `E` at every jump. -/
 lemma PairingSide.exists_wittMap_sub_smul_constantAt_mem_of_long_gap {l A s g δ N : ℕ}
-    {i : k.Letter} {S : PairingSide O} (hl : 0 < l) (hk : k.IsUnramified) (h_three : 3 ≤ p ^ l)
+    {i : k.Letter} {S : PairingSide O} (hk : k.IsUnramified) (h_three : 3 ≤ p ^ l)
     (h_depth : A ≤ p ^ l * δ) (h_kill : S.KillsCokernel i 0 s)
     (h_jumps : ∀ a : ℕ, a < l → ∀ u ∈ S.jumpSet (i.stepBack a), u ≤ g)
     (hN : s + g * ∑ a ∈ range l, p ^ a = N) (h_long : N < A) (c : S.paramLattice) :
@@ -386,6 +383,7 @@ lemma PairingSide.exists_wittMap_sub_smul_constantAt_mem_of_long_gap {l A s g δ
       ξ ∈ S.extensionLattice.withOrders i (shiftedStdOrders l fun u : ℤ ↦ if u < -N then A else 0) ∧
       S.projTrivial.wittMap ξ - p ^ (4 * δ) • S.constantAt i c ∈
         S.trivialLattice.withOrders i (shiftedStdOrders l fun _ : ℤ ↦ A) := by
+  have hl : 0 < l := Nat.pos_of_ne_zero fun h_zero ↦ by simp [h_zero] at h_three
   -- Multiply a point `y` over `c` by `f(E)` with `f` monic of degree `N`, and take the `N`-th
   -- Taylor coefficient of `p^(4δ) f(E) y`.
   -- As the jumps are at most `g`, the exponents of `f(E) y` are at least these two systems.
@@ -437,14 +435,13 @@ lemma PairingSide.pointsOver_nonempty_of_long_gap {l A κ s g δ N : ℕ} {i : k
       (shiftedStdOrders l fun _ : ℤ ↦ A)).Nonempty := by
   -- Take the Taylor coefficient `ξ` over `p^(4δ) c` up to an error `w` divisible by `E^A`. The
   -- killer `p^κ` lifts the error, so it can be removed.
-  have hl : 0 < l := Nat.pos_of_ne_zero fun h_zero ↦ by simp [h_zero] at h_three
   obtain ⟨ξ, ⟨⟨hξ_loc, -⟩, hξ_inv⟩, hξ_order, hw_exp⟩ :
       ∃ ξ ∈ S.extensionLattice.constantsModE l A i,
         ξ ∈ S.extensionLattice.withOrders i (shiftedStdOrders l fun u : ℤ ↦ if u < -N then A else 0)
           ∧
         S.projTrivial.wittMap ξ - p ^ (4 * δ) • S.constantAt i c ∈
           S.trivialLattice.withOrders i (shiftedStdOrders l fun _ : ℤ ↦ A) :=
-    exists_wittMap_sub_smul_constantAt_mem_of_long_gap hl hk h_three h_depth h_kill h_jumps hN
+    exists_wittMap_sub_smul_constantAt_mem_of_long_gap hk h_three h_depth h_kill h_jumps hN
       h_long c
   set w : S.trivialLattice.Ambient := S.projTrivial.wittMap ξ - p ^ (4 * δ) • S.constantAt i c with
     hw

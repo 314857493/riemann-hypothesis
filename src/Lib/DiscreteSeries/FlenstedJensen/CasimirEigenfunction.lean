@@ -90,10 +90,10 @@ open Matrix MeasureTheory Finset ComplexConjugate ComplexOrder DiscreteSeries No
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε}
 
 @[fun_prop]
-theorem DiscreteSeries.analyticAt_matrix_inv {s : Matrix n n ℂ} (hs : s.det ≠ 0) :
-    AnalyticAt ℂ (·⁻¹) s := by
+theorem DiscreteSeries.analyticAt_matrix_inv {𝕜 : Type*} [RCLike 𝕜] {s : Matrix n n 𝕜}
+    (hs : s.det ≠ 0) : AnalyticAt 𝕜 (·⁻¹) s := by
   obtain ⟨u, rfl⟩ : IsUnit s := (isUnit_iff_isUnit_det s).2 hs.isUnit
-  simpa only [funext nonsing_inv_eq_ringInverse] using analyticAt_inverse (𝕜 := ℂ) u
+  simpa only [funext nonsing_inv_eq_ringInverse] using analyticAt_inverse (𝕜 := 𝕜) u
 
 /-- The derivative of an equivariant function in an elementary direction. Let `f` have derivative
 `D` at `s`. Suppose that `f (c b) = diagChar w b * f s`, with `diagChar w b = ∏ a, b a a ^ w a`,
@@ -177,24 +177,28 @@ section
 
 omit [DecidableEq n]
 
+variable {h : ℕ} (hl : l.HasGap h)
+
+include hl
+
 /-- For a parameter `l = 2λ` of gap `h`, the entries of `λ + ρ = paramAddRho l`, with ρ the half sum
 of the roots positive for `l`, are ordered as those of `l`. -/
-theorem HCParam.HasGap.paramAddRho_lt_iff {h : ℕ} (hl : l.HasGap h) {i j : n} :
+theorem HCParam.HasGap.paramAddRho_lt_iff {i j : n} :
     paramAddRho l i < paramAddRho l j ↔ l i < l j := by
   grind [paramAddRho, HasGap]
 
 /-- For a parameter `l = 2λ` of gap `h`, the weight `-(λ + ρ)` is dominant for the order `l` with
 all signs equal: its entries decrease as those of `l` increase. -/
-theorem HCParam.HasGap.isKDominant_neg_paramAddRho {h : ℕ} (hl : l.HasGap h) :
+theorem HCParam.HasGap.isKDominant_neg_paramAddRho :
     IsKDominant 1 l (-paramAddRho l) := by
   simp_all [IsKDominant, hl.paramAddRho_lt_iff, le_of_lt]
 
 /-- For a parameter l = 2λ of gap h, the weight Λ = λ+ρ−2ρ_c, with 2ρ_c the sum of the roots
 e_i − e_j with ε_i = ε_j that are positive for l, is K-dominant for the order −l: Λ_j ≤ Λ_i whenever
 ε_i = ε_j and l_j < l_i. -/
-theorem HCParam.HasGap.isKDominant_lowestKType {h : ℕ} (hl : l.HasGap h) :
+theorem HCParam.HasGap.isKDominant_lowestKType :
     IsKDominant ε (-l) l.lowestKType := by
-  intro i j h_sign (h_lt : -l i < -l j)
+  intro i j h_sign (_ : -l i < -l j)
   -- The entries of `l` are distinct and of one parity, so the numbers `l a` and `l a - 1` are all
   -- distinct, and at most `l i - l j` of them lie in `Ico (l j) (l i)`.
   let s : Finset (n × Fin 2) := {x | l x.1 - x.2 ∈ Ico (l j) (l i)}
@@ -298,9 +302,10 @@ theorem splittingIntegrand_mul_borel {h : ℕ} (hl : l.HasGap h) {g p r y b : Ma
   -- The characters combine because `Λ = (λ + ρ) - 2 ρ_c` with `λ + ρ = paramAddRho l`.
   have h_char : diagChar l.lowestKType b =
       diagChar (paramAddRho l) b * diagChar (-twoRho l fun i j ↦ ε i = ε j) b := by
-    simp [lowestKType, zpow_sub₀, hb.diag_ne_zero h_inj, div_eq_mul_inv, prod_mul_distrib, diagChar]
+    change diagChar (paramAddRho l - twoRho l _) b = _
+    rw [sub_eq_add_neg, diagChar_add _ _ (hb.diag_ne_zero h_inj)]
   have h_ne : diagChar (paramAddRho l) b ≠ 0 :=
-    prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ (hb.diag_ne_zero h_inj i)
+    diagChar_ne_zero _ (hb.diag_ne_zero h_inj)
   simp only [HCParam.splittingIntegrand, h_p_factor, h_r_factor, h_denom, h_char, map_mul,
     ← Complex.mul_conj']
   field_simp [h_ne, (map_ne_zero conj).2 h_ne]
@@ -541,15 +546,6 @@ theorem splitCoeff_mul_mul_conjTranspose {h : ℕ} (hl : l.HasGap h) {p q z : Ma
   rw [splitCoeff_eq_flenstedJensen hl ha ha_acc]
   exact flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl ha ha_acc hp hq hz rfl
 
-/-- Let `l = 2λ` be a parameter of gap `h`: its entries are distinct and congruent to `card n - 1`
-mod 2, and `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Then for every `g` in `U(diag ε)`,
-`l.splitCoeff g = l.dsCoeff g`. Here `splitCoeff` is Flensted-Jensen's integral at `(a, a⁻¹ g)` for
-a block diagonal `a` with `a⁻¹ g` accretive (and `0` if there is none), and `dsCoeff` is
-`c_λ(g) = Ξ(a, a⁻¹ g)` with `a` the block diagonal part of `g`. -/
-theorem splitCoeff_eq_dsCoeff {h : ℕ} (hl : l.HasGap h) (g : USign ε) :
-    l.splitCoeff g = l.dsCoeff g :=
-  splitCoeff_eq_flenstedJensen hl (blockDiagPart_mem _) (isAccretive_blockDiagPart_inv_mul g).2
-
 /-- The coefficient in any splitting. Let `l = 2λ` be a parameter of gap `m`: its entries are
 distinct and congruent to `card n - 1` mod 2, and `|λ i - λ j| ≥ m` whenever `ε i ≠ ε j`. Let `g` in
 `U(diag ε)` be a product `p z qᴴ` with `p`, `q` block diagonal (commuting with `diag ε`) and `z`
@@ -565,11 +561,9 @@ theorem dsCoeff_eq_integral_of_eq_mul_mul_conjTranspose {m : ℕ} (hl : l.HasGap
       (∫ k : maxCompactU ε, weightMinors l.lowestKType (p * k) *
           conj (weightMinors l.lowestKType (q * k)) /
           weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * z * k) ∂haarK ε) /
-        l.lowestKType.kTypeNormSq := by
-  obtain ⟨hp_det, hq_det⟩ : p.det ≠ 0 ∧ q.det ≠ 0 := by
-    simpa [h_split, hz.det_ne_zero] using GeneralLinearGroup.det_ne_zero (g : GL n ℂ)
-  rw [← splitCoeff_eq_dsCoeff hl, h_split]
-  exact splitCoeff_mul_mul_conjTranspose hl hp hq hp_det hq_det hz
+        l.lowestKType.kTypeNormSq :=
+  flenstedJensen_eq_integral_of_eq_mul_mul_conjTranspose hl (blockDiagPart_mem _) (by simp)
+    hp hq hz h_split
 
 end New
 
