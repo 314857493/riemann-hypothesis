@@ -3,13 +3,13 @@ module
 import Mathlib.Algebra.Polynomial.Eval.Irreducible
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import Lib.General.LinearAlgebra.IdempotentRadical
 public import Lib.Adelic.TraceFormula.ChangingSigns
 import Lib.General.Combinatorics
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import Lib.Shimura.HeckeTower.Model
 import Lib.Shimura.Transfer.MarkedPairs
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # For a function with a cuspidal type at one place, marked and definite orbit sums agree
@@ -115,7 +115,7 @@ lemma finsum_orbits_eq_zero_of_free_of_blocks {F : orbitRel.Quotient Γ X → �
   · exact finsum_of_infinite_support hF
   rw [finsum_eq_sum F hF]
   refine Finset.sum_cancels_of_partition_cancels
-    ((orbitRel Γ (Set X)).comap fun c ↦ π c.out) fun c hc ↦ ?_
+    ((orbitRel Γ (Set X)).comap fun c ↦ π c.out) fun c _ ↦ ?_
   have hc_ne : F ⟦c.out⟧ ≠ 0 := by rwa [Quotient.out_eq, ← mem_support, ← hF.mem_toFinset]
   set T : Set X := π c.out ∩ {p : X | F ⟦p⟧ ≠ 0}
   -- The action is free on `T`, so all fibres of the map from `T` to the orbits have one size.
@@ -184,7 +184,7 @@ lemma finite_range_inter_support [TopologicalSpace M] [IsTopologicalGroup M]
     (range r ∩ {p : X | F p ≠ 0}).Finite := by
   let r' : M ⧸ L → X :=
     Quotient.lift r fun m m' h ↦ (hr m m').2 (QuotientGroup.leftRel_apply.1 h)
-  refine ((finite_quotient_image_of_isCompact hL hC).image r').subset ?_
+  refine ((hC.finite_image_mk ⟨L, hL⟩).image r').subset ?_
   rintro _ ⟨⟨m, rfl⟩, hm⟩
   obtain ⟨m', hm', h_eq⟩ := h_supp m hm
   exact ⟨m', ⟨m', hm', rfl⟩, h_eq⟩
@@ -227,8 +227,8 @@ def splittingIdempotent (g : GL n F) : Matrix n n F := aeval g.val (splittingPol
 /-- The matrix `splittingIdempotent g = p(g)` is idempotent, by the Cayley-Hamilton theorem. -/
 lemma isIdempotentElem_splittingIdempotent (g : GL n F) :
     IsIdempotentElem (splittingIdempotent g) := by
-  have h_dvd := aeval_dvd g.val (exists_idempotent_mod g.val.charpoly).choose_spec.1
-  rwa [aeval_self_charpoly, zero_dvd_iff, map_sub, map_mul, sub_eq_zero] at h_dvd
+  have h_eval := aeval_eq_of_charpoly_dvd_sub (exists_idempotent_mod g.val.charpoly).choose_spec.1
+  rwa [map_mul] at h_eval
 
 /-- If the characteristic polynomial of `g` is separable and not irreducible, the idempotent
 `splittingIdempotent g` is neither `0` nor `1`. -/
@@ -243,6 +243,8 @@ lemma splittingIdempotent_ne_zero_and_ne_one [Nonempty n] {g : GL n F}
   exact ⟨fun h ↦ h_one_sub (isUnit_aeval_iff_isCoprime.1 (by simp [h])),
     fun h ↦ h_self (isUnit_aeval_iff_isCoprime.1 (by simp [h]))⟩
 
+/-- Polynomial evaluation commutes with conjugation by units:
+`aeval (b⁻¹ * g * b).val p = b⁻¹ * aeval g.val p * b`. -/
 lemma aeval_units_conj (b g : GL n F) (p : F[X]) :
     aeval (b⁻¹ * g * b).val p = b⁻¹.val * aeval g.val p * b.val := by
   have h_semiconj : b.val * (b⁻¹ * g * b).val = g.val * b.val := by simp [← mul_assoc]
@@ -272,18 +274,14 @@ lemma mem_range_splittingRadical_conj {b g a : GL n F} (ha : a ∈ (splittingRad
 can be taken to be `p(a⁻¹ g a)`, for the polynomial `p` that gives the idempotent of `g`. -/
 lemma splittingRadical_aeval_conj {g a : GL n F} (ha : a ∈ (splittingRadical g).range) :
     splittingRadical g (ofAdd (aeval (a⁻¹ * g * a).val (splittingPoly g.val.charpoly))) = a := by
-  obtain ⟨Y, hY⟩ := ha
-  have he : IsIdempotentElem (splittingIdempotent g) := isIdempotentElem_splittingIdempotent g
-  set e : Matrix n n F := splittingIdempotent g
-  have h_coe : a.val = 1 + e * Y.toAdd * (1 - e) := by rw [← hY, splittingRadical, coe_radicalHom]
-  have h_fix : a⁻¹.val * e = e := by rw [← hY, ← map_inv, splittingRadical,
+  -- Write a = 1 + e Y (1 - e). Its inverse fixes e, so the conjugate projector is e a.
+  obtain ⟨Y, rfl⟩ := ha
+  have he := isIdempotentElem_splittingIdempotent g
+  rw [aeval_units_conj, ← splittingIdempotent, ← map_inv, splittingRadical,
     coe_radicalHom_mul_idempotent]
-  have h_aeval : aeval (a⁻¹ * g * a).val (splittingPoly g.val.charpoly) = e * a.val := by
-    rw [aeval_units_conj, ← splittingIdempotent, h_fix]
-  -- As `a⁻¹ e = e`, the parameter of the left side is `e a`, and `e (e a) (1 - e) = e Y (1 - e)`.
-  have h_param : e * (e * a.val) * (1 - e) = e * Y.toAdd * (1 - e) := by
-    simp [h_coe, mul_add, add_mul, mul_assoc, he.mul_self_mul, he.one_sub.eq, he.mul_one_sub_self]
-  exact Units.ext (by rw [h_aeval, splittingRadical, coe_radicalHom, toAdd_ofAdd, h_param, h_coe])
+  apply Units.ext
+  simp [coe_radicalHom, toAdd_ofAdd, mul_add, mul_assoc, he.mul_self_mul,
+    he.one_sub.eq, he.mul_one_sub_self]
 
 /-- A translate `j g` of `g` by an element `j` of its radical is conjugate to `g` under the
 radical. -/
@@ -469,6 +467,7 @@ lemma blockOf_markedTriple (hK : K ≤ GU E n) (x : GL n (𝔸f E)) (y : GL n E)
   change tripleBlock K w₀ (x : GL n (𝔸f E) ⧸ K).out y μ = tripleBlock K w₀ x y μ
   rw [hk, tripleBlock_mul_of_mem w₀ hK x y μ k.property]
 
+/-- Every marked triple `p` belongs to its own block `blockOf w₀ p`. -/
 lemma mem_blockOf_self (p : MarkedTriple K n) : p ∈ blockOf w₀ p :=
   (mem_tripleBlock w₀).2 ⟨1, one_mem _, by rw [map_one, mul_one, markedTriple_out]⟩
 
@@ -498,7 +497,7 @@ lemma stabilizer_markedTriple (hN : IsNeat n 𝔑)
     stabilizer (GL n E) (markedTriple (levelGU n 𝔑) x y μ) = ⊥ := by
   refine eq_bot_iff.2 fun z hz ↦ ?_
   rw [mem_stabilizer_iff, smul_markedTriple, eq_comm, markedTriple_eq_iff] at hz
-  obtain ⟨h_level, h_comm : y = z * y * z⁻¹⟩ := hz
+  obtain ⟨_, h_comm : y = z * y * z⁻¹⟩ := hz
   have h_mem : x⁻¹ * toFinGL z * x ∈ levelGU n 𝔑 := by rwa [mul_assoc]
   have h_fix : ratConj z (eigenReflection ε y μ) = eigenReflection ε y μ := by
     rw [ratConj_eigenReflection, ← h_comm]
@@ -522,6 +521,12 @@ lemma heckeCosetFn_conjAtSplit_mul {J : Subgroup (GL n (LocField w₀.val))} {χ
     _ = (π (conjAtSplit w₀ j.val⁻¹) v).coeff t := (Representation.coeff_ofMulAction _ _ _).symm
     _ = χ j⁻¹ * v.coeff t := by
         rw [h_eigen, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+
+/-- If the Hecke function `f` is not zero on the coset of `t`, the inverse transpose of the
+component of `t` at `w₀` is an integral matrix. -/
+lemma dualComponent_mem_matrix {t : GL n (𝔸f E)} (ht : heckeCosetFn f t ≠ 0) :
+    (dualComponent w₀ t).val ∈ (LocInt w₀.val : Set (LocField w₀.val)).matrix :=
+  fun i j ↦ mem_Ô.1 ((heckeAlgebra.mem_GUPlus_of_ne_zero ht).2 j i) w₀.val
 
 /-- Moving a frame `x` that satisfies the sign condition by an element `a` at `w₀` keeps the sign
 condition and the weight, so the term of `(x a K, y, μ)` is the value of `f` times the weight. -/
@@ -588,7 +593,7 @@ lemma finite_tripleBlock_inter_support (h𝔑 : 𝔑 ≠ 0)
   have h_int : (a⁻¹ * g * a).val ∈ (LocInt w₀.val : Set (LocField w₀.val)).matrix := by
     rw [countTerm_mul_conjAtSplit h_sign] at hY
     rw [← localAut_mul_conjAtSplit]
-    exact fun i j ↦ mem_Ô.1 ((heckeAlgebra.mem_GUPlus_of_ne_zero (left_ne_zero_of_mul hY)).2 j i) w₀.val
+    exact dualComponent_mem_matrix (left_ne_zero_of_mul hY)
   -- This parameter gives the same element `a` of the radical, so the same point of the block.
   exact ⟨ofAdd (aeval (a⁻¹ * g * a).val p), mem_image_of_mem _ h_int,
     by rw [blockPoint, splittingRadical_aeval_conj ⟨Y, rfl⟩]⟩
@@ -794,6 +799,12 @@ end Irreducible
 section Comparison
 
 variable {E n : Type} [Field E] [CMBase E] [Fintype n] [DecidableEq n] {𝔑 : 𝓞 E}
+  (hN : IsNeat n 𝔑) (hn : Odd (Fintype.card n))
+  {f : heckeAlgebra n ℂ 𝔑} (h_regular : IsRegularHecke f) {w₀ : SplitFinPlace E}
+  {J : Subgroup (GL n (LocField w₀.val))} {χ : J →* ℂ} (hχ : IsCuspidalType J χ)
+  (hJ : f.val ∈ fixedToEigen (levelGU n 𝔑) (conjAtSplit w₀) J χ) (w : E[X] → n → ℂ)
+
+include hN hn h_regular hχ hJ
 
 /-- The marked and the definite orbit sums agree. Assume that `𝔑` is neat and the rank is odd; that
 `f` is a regular Hecke function of level `levelGU n 𝔑`; that in every representation `f` sends
@@ -802,10 +813,7 @@ vectors of that level to `χ`-eigenvectors of `J`, acting through `conjAtSplit` 
 radical); and that with weight `1` finitely many classes have a non-zero marked term and finitely
 many a non-zero definite term. Then for every weight `w` the sums over all classes of the marked and
 of the definite terms are equal. -/
-lemma finsum_markedTerm_eq_finsum_definiteTerm (hN : IsNeat n 𝔑) (hn : Odd (Fintype.card n))
-    {f : heckeAlgebra n ℂ 𝔑} (h_regular : IsRegularHecke f) {w₀ : SplitFinPlace E}
-    {J : Subgroup (GL n (LocField w₀.val))} {χ : J →* ℂ} (hχ : IsCuspidalType J χ)
-    (hJ : f.val ∈ fixedToEigen (levelGU n 𝔑) (conjAtSplit w₀) J χ) (w : E[X] → n → ℂ)
+lemma finsum_markedTerm_eq_finsum_definiteTerm
     (h_marked : (markedTerm f 1).support.Finite)
     (h_definite : (definiteTerm f 1).support.Finite) :
     ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), markedTerm f w c =
@@ -832,10 +840,7 @@ function (its terms vanish unless the characteristic polynomial is separable) of
 `(J, χ)` at the split place `w₀`, and with weight `1` finitely many classes have a non-zero term.
 
 Known result: the comparison of orbit sums in the simple trace formula on a definite group. -/
-lemma finsum_countTerm_marked_eq_definite (hN : IsNeat n 𝔑) (hn : Odd (Fintype.card n))
-    {f : heckeAlgebra n ℂ 𝔑} (h_regular : IsRegularHecke f) {w₀ : SplitFinPlace E}
-    {J : Subgroup (GL n (LocField w₀.val))} {χ : J →* ℂ} (hχ : IsCuspidalType J χ)
-    (hJ : f.val ∈ fixedToEigen (levelGU n 𝔑) (conjAtSplit w₀) J χ) (w : E[X] → n → ℂ)
+lemma finsum_countTerm_marked_eq_definite
     (h_finite : ∀ ε : Prop, (countTerm ε f 1).support.Finite) :
     ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), countTerm True f w c =
       ∑ᶠ c : orbitRel.Quotient (GL n E) (MarkedTriple (levelGU n 𝔑) n), countTerm False f w c :=
