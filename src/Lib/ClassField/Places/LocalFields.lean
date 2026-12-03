@@ -393,10 +393,9 @@ variable {Γ k : Type*} {Ω : Type w} [Group Γ] [TopologicalSpace Γ] [Field k]
 of `A`: its valuation `A q` is less than `1`. -/
 lemma valuation_residueCard_lt_one : A (residueCard k A) < 1 := by
   -- The order of the residue field is the index of the maximal ideal, and kills `1` modulo it.
-  -- `residueCard k A` is the order of `O ⧸ maximalIdeal O`, which is this index by definition.
-  have h_index : (maximalIdeal (valRingBelow k A)).toAddSubgroup.index = residueCard k A := rfl
   have h_mem : (residueCard k A : valRingBelow k A) ∈ maximalIdeal (valRingBelow k A) := by
-    simpa [h_index] using (maximalIdeal (valRingBelow k A)).toAddSubgroup.nsmul_index_mem 1
+    rw [← Ideal.Quotient.eq_zero_iff_mem, map_natCast]
+    exact Ideal.Quotient.index_eq_zero _
   simpa using (Valuation.mem_maximalIdeal_iff k (A.valuation.comap (algebraMap k Ω))).mp h_mem
 
 variable (k A) in

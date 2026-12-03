@@ -535,8 +535,7 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   let k₁ := 𝓞 L ⧸ u.asIdeal
   let : Field k₀ := Ideal.Quotient.field _
   let : Field k₁ := Ideal.Quotient.field _
-  have card : Nat.card k₀ = (u.below K).q := by
-    rw [FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  have card : Nat.card k₀ = (u.below K).q := (Ideal.absNorm_eq_natCard _).symm
   -- On the residue field of L the restricted element is the identity.
   have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective (I := u.asIdeal) x
