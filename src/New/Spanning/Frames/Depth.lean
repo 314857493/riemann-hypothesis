@@ -381,8 +381,12 @@ lemma lintegral_depth_pow_section_le :
   have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
       10 ^ 6 * (𝔰.n * 𝔰.n) := by nlinarith
   refine (lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point).trans ?_
-  have h_bound := Γ.lintegral_indicator_sectionPoint_le (a := a) (j := 20 * 𝔰.n) c
-    (hφ.lintegral_le (20 * 𝔰.n + 5)) (hφ_meas.pow_const _)
+  have h_bound : ∫⁻ n : T.G, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure a ≤
+      1 * (F.floorModulus a c⁻¹ *
+        (Γ.loss ^ (20 * 𝔰.n + 3) *
+          (Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 7)) * Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))))) :=
+    Γ.lintegral_indicator_sectionPoint_le (a := a) (j := 20 * 𝔰.n) c
+      (hφ.lintegral_le (20 * 𝔰.n + 5)) (hφ_meas.pow_const _)
   refine h_bound.trans ?_
   rw [one_mul, h_modulus, ← pow_add, ← pow_add]
   grw [pow_le_pow_right₀ Γ.one_le_loss h_exp]
