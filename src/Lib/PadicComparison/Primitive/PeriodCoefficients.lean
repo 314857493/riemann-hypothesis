@@ -355,8 +355,9 @@ private lemma exists_isReductionMod_moduleCompletion {p : ℕ} [ThePrime p] {S :
 
 /-- The adic step: let `F` have a map `r` to the almost coefficients `b ↦ b ⊗ (O♭ ⊗ S) ⊗ 𝔪` that,
 on values with `IsPerfectTorsionFree`, completes `p` to a short exact sequence, and let the
-cohomology with coefficients `F` be derived `p`-complete. If the comparison `β`, `α` is bijective
-for the almost coefficients, then it is bijective for `F`. -/
+cohomology with coefficients `F` be derived `p`-complete. If `ψ` and `ψ'` take values with
+`IsPerfectTorsionFree` and the comparison `β`, `α` is bijective for the almost coefficients, then it
+is bijective for `F`. -/
 private lemma CoeffCompBijective.of_almostCoeff_of_modShortExact {C C' : Type 1} [Category C]
     [Category C'] {p : ℕ} [ThePrime p] {N : AbFunctor C} {N' : AbFunctor C'} {φ : C' ⥤ C}
     {α : N' ⟶ φ ⋙ N} {S : Type} [CommRing S] [Algebra Ainf S] {ψ : C ⥤ CommAlg OFlat}
@@ -405,7 +406,6 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
   let Q : ModuleCat S ⥤ ModuleCat S := moduleCompletion S p
   obtain ⟨red, h_red_zero, h_red_nat, h_red_mod⟩ :=
     exists_isReductionMod_tensor_wittOfMaxIdeal (p := p) S
-  -- As `red b` kills `p P b`, it induces a natural map `redCompl` on the completion.
   obtain ⟨redCompl, h_compl_mod⟩ :=
     exists_isReductionMod_moduleCompletion red h_red_zero h_red_nat h_red_mod
   have h_fg : (Ideal.span {(p : S)}).FG := fg_span_singleton _
@@ -425,7 +425,6 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
   have h_dc {D : Type 1} [Category D] (χ : D ⥤ CommAlg OFlat) (L : AbFunctor D) (n : ℕ) :
       IsDerivedComplete (p : S) (H L (moduleCoeff (χ ⋙ P ⋙ Q)) n) :=
     .cohomology (fun _ ↦ .of_isAdicComplete (isAdicComplete h_fg)) L n
-  -- The adic step lifts `h_red` (`CoeffCompBijective.of_almostCoeff_of_modShortExact`).
   exact CoeffCompBijective.of_almostCoeff_of_modShortExact hψ hψ' h_red redCompl h_exact h_dc
 
 /-- After `p`-adic completion and `K ⊗ –`, the functors `b ↦ (S ⊗ W(𝔪)) ⊗ W(b)` and
