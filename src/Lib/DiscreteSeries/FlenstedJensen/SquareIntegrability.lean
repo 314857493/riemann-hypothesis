@@ -964,6 +964,18 @@ theorem measure_ball_le_integral_dsCoeff {S : Type} [Group S] [MeasurableSpace S
 
 end DsCoeffBounds
 
+/-- For a parameter of large gap with entries bounded by L, the volume of the operator-norm ball
+of radius R ≥ 1 is at most (2000 (n + L + 1)⁶ R²)^(2n²) times 4 divided by the formal degree. -/
+theorem volume_norm_ball_le_of_formalDegree [hg : l.HasLargeGap B] (hL : ∀ a : n, |l a| ≤ L)
+    (R : ℝ) (hR : 1 ≤ R) :
+    volume {g : USign ε | ‖(g : Matrix n n ℂ)‖ ≤ R} ≤
+      ENNReal.ofReal ((2000 * (card n + L + 1) ^ 6 * R ^ 2) ^ (2 * card n ^ 2)) *
+        ENNReal.ofReal (4 / l.formalDegree) := by
+  have h_mass : ∫ g : USign ε, 4 * ‖l.dsCoeff g‖ ^ 2 = 4 / l.formalDegree := by
+    simp [integral_const_mul, formalDegree, div_eq_mul_inv]
+  simpa only [MonoidHom.id_apply, h_mass] using measure_ball_le_integral_dsCoeff hL volume
+    (.id (USign ε)) (hg.memLp l.dsGenerator).norm.integrable_sq R hR
+
 /-- For a parameter `l` and a natural number `c > 8 n²`, the function
 `g ↦ deg_λ * (2 / ‖g‖) ^ c` is integrable on `U(diag ε)`, where `deg_λ = l.formalDegree`. -/
 theorem integrable_formalDegree_mul_two_div_norm_pow (l : HCParam ε) {c : ℕ}
@@ -985,19 +997,13 @@ theorem integral_formalDegree_mul_two_div_norm_pow_le [hg : l.HasLargeGap B]
   -- integrating by layers costs a factor `2`, because `c ≤ 2 * (c - 4 * card n ^ 2)`.
   have h_deg_pos : 0 < l.formalDegree := formalDegree_pos hg
   let K : ℝ := 2000 * (card n + L + 1) ^ 6
-  have h_mass : ∫ g : USign ε, 4 * ‖l.dsCoeff g‖ ^ 2 = 4 / l.formalDegree := by
-    simp [integral_const_mul, formalDegree, div_eq_mul_inv]
-  have h_ball (R : ℝ) (hR : R ≥ 1) : volume {g : USign ε | ‖(g : Matrix n n ℂ)‖ ≤ R} ≤
-      .ofReal ((K * R ^ 2) ^ (2 * card n ^ 2)) * .ofReal (4 / l.formalDegree) := by
-    simpa only [MonoidHom.id_apply, h_mass] using measure_ball_le_integral_dsCoeff hL volume
-      (.id (USign ε)) (hg.memLp l.dsGenerator).norm.integrable_sq R hR
   have h_factor : (c : ℝ) ≤ 2 * (c - (2 : ℕ) * (2 * card n ^ 2 : ℕ)) := by
     push_cast
     linarith [show 8 * (card n : ℝ) ^ 2 ≤ c from mod_cast hc.le]
   have h_layers : ∫ g : USign ε, ‖(g : Matrix n n ℂ)‖ ^ (-c : ℝ) ≤
       K ^ (2 * card n ^ 2) * 2 * (ENNReal.ofReal (4 / l.formalDegree)).toReal :=
     integral_rpow_neg_le_of_measure_sublevel_le (by fun_prop) (one_le_norm ·) (by positivity)
-      ENNReal.ofReal_ne_top h_ball (mod_cast by omega) h_factor
+      ENNReal.ofReal_ne_top (volume_norm_ball_le_of_formalDegree hL) (mod_cast by omega) h_factor
   calc ∫ g : USign ε, l.formalDegree * (2 / ‖(g : Matrix n n ℂ)‖) ^ c
       = l.formalDegree * 2 ^ c * ∫ g : USign ε, ‖(g : Matrix n n ℂ)‖ ^ (-c : ℝ) := by
         simp [div_eq_mul_inv, mul_pow, mul_assoc, integral_const_mul]

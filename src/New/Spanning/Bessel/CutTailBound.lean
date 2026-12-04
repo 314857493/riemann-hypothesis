@@ -67,6 +67,18 @@ norm. -/
 lemma norm_frameEquiv (g : 𝔰.G₁) : ‖(DiscreteSeries.frameEquiv g).val.val‖ = ‖g.val.val‖ := by
   exact p.norm_conj g.val.val
 
+/-- Absorb the coefficient of the ball-growth estimate into a power of b. -/
+private lemma ballGrowthFactor_le {𝔰 : Shape} {L : ℕ} {b c : ℝ}
+    (hb : 2000 ≤ b) (hL : 𝔰.r + L + 1 ≤ b ^ 4) (hc : c ≤ b) :
+    c * (2000 * (𝔰.r + L + 1) ^ 6) ^ (2 * 𝔰.r ^ 2) ≤ b ^ (50 * 𝔰.r ^ 2 + 1) := by
+  have hb0 : 0 ≤ b := by linarith
+  calc
+    _ ≤ b * (b * (b ^ 4) ^ 6) ^ (2 * 𝔰.r ^ 2) := by gcongr
+    _ = _ := by
+      rw [← pow_mul, ← pow_succ', ← pow_mul, ← pow_succ']
+      congr 1
+      omega
+
 section DecayBounds
 
 variable (h_gap : l.HasLargeGap A) (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ}
@@ -82,9 +94,6 @@ lemma lintegral_formalDegree_mul_decay_le {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
       ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) := by
   -- Transport `integral_tail_le` to G₁ by the frame; then `8` and `2000` are at most `b`.
   have h_deg : 0 < l.formalDegree := formalDegree_pos h_gap
-  have hb8 : 8 ≤ b := by linarith
-  have hb1 : 1 ≤ b := by linarith
-  have hb0 : 0 ≤ b := zero_le_one.trans hb1
   obtain ⟨h_int, h_le⟩ := integral_tail_le hL M hM
   have h_meas : Measurable fun g : USign ε ↦
       ENNReal.ofReal (l.formalDegree * (2 / ‖g.val.val‖) ^ M) :=
@@ -97,19 +106,8 @@ lemma lintegral_formalDegree_mul_decay_le {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
         (ofReal_integral_eq_lintegral_ofReal h_int
           (.of_forall fun _ ↦
             mul_nonneg h_deg.le (pow_nonneg (div_nonneg zero_le_two (norm_nonneg _)) M))).symm
-    _ ≤ ENNReal.ofReal (b * (b * (b ^ 4) ^ 6) ^ (2 * 𝔰.r ^ 2) * 2 ^ M) := by
-        refine ofReal_le_ofReal
-          (h_le.trans (mul_le_mul_of_nonneg_right ?_ (pow_nonneg zero_le_two _)))
-        have hL_nn : (0 : ℝ) ≤ 𝔰.r + L + 1 := by positivity
-        refine mul_le_mul hb8
-          (pow_le_pow_left₀ (mul_nonneg (by norm_num) (pow_nonneg hL_nn 6))
-            (mul_le_mul hb_large (pow_le_pow_left₀ hL_nn hL_le 6) (pow_nonneg hL_nn 6) hb0) _)
-          (pow_nonneg (mul_nonneg (by norm_num) (pow_nonneg hL_nn 6)) _) hb0
-    _ ≤ ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) := by
-        rw [← pow_mul, ← pow_succ', ← pow_mul, ← pow_succ']
-        exact ofReal_le_ofReal
-          (mul_le_mul_of_nonneg_right (pow_le_pow_right₀ hb1 (by omega))
-            (pow_nonneg zero_le_two _))
+    _ ≤ _ := ofReal_le_ofReal <| h_le.trans <| mul_le_mul_of_nonneg_right
+        (ballGrowthFactor_le hb_large hL_le (by linarith)) (by positivity)
 
 /-- Let `G₁` be the unitary group of `r × r` matrices of the shape `𝔰`, and `l` a discrete series
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. For
@@ -151,38 +149,29 @@ volume at most `T ^ (9 r ^ 2) * b ^ (99 r ^ 2) / deg`. -/
 lemma formalDegree_mul_volume_ball_le {T : ℝ} (hT : 1 ≤ T) :
     ENNReal.ofReal l.formalDegree * volume {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T} ≤
       ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)) := by
-  -- Chebyshev's inequality with `M = 9 r ^ 2`: on the ball `deg ≤ (T / 2) ^ M * φ g` for
-  -- `φ g = deg * (2 / ‖g‖) ^ M`.
-  have hb1 : 1 ≤ b := by linarith
-  have hr : 0 < 𝔰.r ^ 2 := pow_pos Fintype.card_pos 2
   have h_deg : 0 < l.formalDegree := formalDegree_pos h_gap
-  have hT2 : 0 ≤ (T / 2) ^ (9 * 𝔰.r ^ 2) :=
-    pow_nonneg (div_nonneg (zero_le_one.trans hT) zero_le_two) _
-  let M : ℕ := 9 * 𝔰.r ^ 2
-  let φ (g : 𝔰.G₁) : ℝ≥0∞ := .ofReal (l.formalDegree * (2 / ‖g.val.val‖) ^ M)
-  have h_meas : Measurable fun g : 𝔰.G₁ ↦ .ofReal ((T / 2) ^ M) * φ g :=
-    measurable_const.mul
-      (measurable_const.mul ((measurable_const.div measurable_norm_U).pow_const M)).ennreal_ofReal
-  have h_tail : ∫⁻ g : 𝔰.G₁, φ g ≤ .ofReal (b ^ (99 * 𝔰.r ^ 2) * 2 ^ M) :=
-    (lintegral_formalDegree_mul_decay_le h_gap hL hb_large hL_le (by omega)).trans
-      (ofReal_le_ofReal (mul_le_mul_of_nonneg_right
-        (pow_le_pow_right₀ hb1 (by omega)) (pow_nonneg zero_le_two M)))
-  have h_point (g : 𝔰.G₁) (hg_mem : g ∈ {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T}) :
-      .ofReal l.formalDegree ≤ .ofReal ((T / 2) ^ M) * φ g := by
-    rw [← ofReal_mul hT2]
-    refine ofReal_le_ofReal ?_
-    rw [mul_left_comm, ← mul_pow, div_mul_div_cancel₀ two_ne_zero]
-    exact le_mul_of_one_le_right h_deg.le
-      (one_le_pow₀ ((one_le_div (one_pos.trans_le (U.one_le_norm g))).2 hg_mem))
-  calc _ ≤ ∫⁻ g : 𝔰.G₁, .ofReal ((T / 2) ^ M) * φ g :=
-        (mul_le_mul_right (measure_mono fun g hg ↦ h_point g hg) _).trans
-          (mul_meas_ge_le_lintegral h_meas _)
-    _ ≤ .ofReal ((T / 2) ^ M) * .ofReal (b ^ (99 * 𝔰.r ^ 2) * 2 ^ M) := by
-        rw [lintegral_const_mul' _ _ ofReal_ne_top]
-        exact mul_le_mul' le_rfl h_tail
-    _ = ENNReal.ofReal (T ^ M * b ^ (99 * 𝔰.r ^ 2)) := by
-        rw [← ofReal_mul hT2, mul_left_comm, ← mul_pow,
-          div_mul_cancel₀ _ two_ne_zero, mul_comm]
+  have h_rank : 0 < 𝔰.r ^ 2 := pow_pos Fintype.card_pos 2
+  have hb : 1 ≤ b := by linarith
+  -- The frame preserves both operator norm and Haar measure.
+  have h_ball : volume {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T} =
+      volume {g : USign ε | ‖g.val.val‖ ≤ T} := by
+    have hm : MeasurableSet {g : USign ε | ‖g.val.val‖ ≤ T} :=
+      measurableSet_le measurable_norm_U measurable_const
+    simpa only [Set.preimage_ofPred_eq, norm_frameEquiv] using
+      (measurePreserving_frameEquiv (p := p.toSignFrame)).measure_preimage hm.nullMeasurableSet
+  rw [h_ball]
+  -- Cancel the formal degree and separate the growth in the ball radius.
+  refine (mul_le_mul' le_rfl (volume_norm_ball_le_of_formalDegree hL T hT)).trans ?_
+  rw [← ofReal_mul (by positivity), ← ofReal_mul h_deg.le]
+  apply ofReal_le_ofReal
+  calc
+    _ = T ^ (4 * 𝔰.r ^ 2) * (4 * (2000 * (𝔰.r + L + 1) ^ 6) ^ (2 * 𝔰.r ^ 2)) := by
+      rw [mul_pow, show 4 * 𝔰.r ^ 2 = 2 * (2 * 𝔰.r ^ 2) by omega, pow_mul]
+      field_simp
+      ring
+    _ ≤ _ := mul_le_mul (pow_le_pow_right₀ hT (by omega))
+      ((ballGrowthFactor_le hb_large hL_le (by linarith)).trans (pow_le_pow_right₀ hb (by omega)))
+      (by positivity) (by positivity)
 
 end DecayBounds
 
