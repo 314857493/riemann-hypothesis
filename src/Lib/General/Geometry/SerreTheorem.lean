@@ -188,8 +188,6 @@ lemma eventually_mem_formSpan_of_mul :
     rw [← hp_val, ← p.aeval_algebraMap_apply (Polynomial F)]
     exact hp_homog.eval₂_const_mul ..
   have hp_mem : p ∈ I (D + 1) := fun n ↦ by
-    change (∀ i, (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n * x i ∈ formSpan k x n) ∧
-      (D + 1 < n → (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n ∈ formSpan k x (n - 1))
     rw [hp]
     obtain rfl | hn := eq_or_ne n (D + 1) <;> simp [*]
   rw [← hc (D + 1) (by lia)] at hp_mem
