@@ -260,6 +260,19 @@ lemma weylOn_mem_intGL {R : Subring A} [IsStarStable R] (hT : IsUnimodular R T.s
     by rw [Ring.inverse_star]; exact IsStarStable.star_mem (hx _ h_swap.1).2,
     zero_mem R, one_mem R, zero_mem R]
 
+omit [StarRing A] in
+/-- If the last column of a `(j + 1) × (j + 1)` matrix `M` has entry `x` at the bottom corner
+and `0` elsewhere, then `M.det = x * (M.submatrix castSucc castSucc).det`. -/
+private lemma det_eq_mul_submatrix_of_last_col {j : ℕ} {M : Matrix (Fin (j + 1)) (Fin (j + 1)) A}
+    {x : A} (h_col : ∀ b : Fin (j + 1), M b (last j) = if b = last j then x else 0) :
+    M.det = x * (M.submatrix castSucc castSucc).det := by
+  rw [det_succ_column M (last j), Finset.sum_eq_single (last j)]
+  · rw [h_col, ite_eq_left rfl, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
+    simp only [succAbove_last]
+  · intro b _ hb
+    rw [h_col, ite_eq_right hb, mul_zero, zero_mul]
+  · intro h; exact absurd (Finset.mem_univ _) h
+
 /-- Let the form be integral over `R`, let `σ` fix the first `j` hyperbolic pairs and let `w_p`
 exchange `e_a` and `e*_a` on them up to the scalars `p a`. Let `w_p σ` be integral, and let the
 leading minor `δ_{j+1}` of `Z(w_p σ)`, the matrix of products of the frame
@@ -293,14 +306,7 @@ lemma exists_pivot_mul_eq_one {R : Subring A} (hT : IsIntMatrix R T.splitGram) {
     change Z (b.castLE j.is_lt).castSucc j.castSucc = _
     rw [h_col (b.castLE j.is_lt) b.is_le]
     simp only [Fin.ext_iff, Fin.val_castLE, val_last]
-  have h_det : M.det = x * D := by
-    rw [det_succ_column M (last j), Finset.sum_eq_single (last j)]
-    · rw [h_entry, ite_eq_left rfl, ← two_mul, pow_mul, neg_one_sq, one_pow, one_mul]
-      simp only [succAbove_last]
-      rfl
-    · intro b _ hb
-      rw [h_entry, ite_eq_right hb, mul_zero, zero_mul]
-    · intro h; exact absurd (Finset.mem_univ _) h
+  have h_det : M.det = x * D := det_eq_mul_submatrix_of_last_col h_entry
   exact ⟨D * d, mul_mem hD hd, by rwa [← mul_assoc, ← h_det]⟩
 
 section IntegralDecomp
