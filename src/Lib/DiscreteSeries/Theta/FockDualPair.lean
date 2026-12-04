@@ -341,7 +341,7 @@ theorem oscRowsUnit_fockLaplacian_commutator {x z : R} (h : ε x = ε z) (a b : 
   -- For `z = a` the variables `(x, c)` and `(a, c)` have the same sign.
   rw [h_central, fockLaplacian, Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_comm]
   simp only [← sum_sub_distrib, glOp_commutator]
-  obtain rfl | hza := eq_or_ne z a <;>
+  obtain rfl | _ := eq_or_ne z a <;>
     simp [ite_and, pairSign, fockLaplacian, eq_comm (a := x), *]
 
 /-- The polarisation `∑ c, X_{a c} * ∂Φ/∂X_{b c}` of the polynomial `Φ`, summed over the columns `c`
