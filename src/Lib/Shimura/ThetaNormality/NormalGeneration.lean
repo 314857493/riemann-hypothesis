@@ -808,17 +808,13 @@ lemma finrank_reduction_eq (G : HasGoodReduction B χ v r) (hf : f ∈ B.thetaSp
     (h_zero : ∀ w : W, reduction w = 0 ↔ B.thetaNorm v (ballMap w) < B.thetaNorm v f) :
     finrank k (span k (range reduction)) = finrank ℂ (B.thetaSpace χ) := by
   -- The ball is finite and torsion free over the valuation ring, hence free.
-  have h_flat : Flat v.valuationSubring ballMap.range := by
-    refine Flat.flat_iff_torsion_eq_bot_of_isBezout.mpr (eq_bot_iff.mpr fun x hx ↦ ?_)
-    obtain ⟨a, ha⟩ := hx
-    refine (Submodule.mem_bot _).mpr (Subtype.ext (funext fun z ↦ ?_))
-    have ha0 : (a : ℂ) ≠ 0 := fun h ↦ nonZeroDivisors.ne_zero a.property (Subtype.ext h)
-    have h_val : (a : ℂ) * x.val z = 0 := congrFun (congrArg Subtype.val ha) z
-    exact (mul_eq_zero.mp h_val).resolve_left ha0
-  have h_free : Free v.valuationSubring ballMap.range := free_of_flat_of_isLocalRing
-  have h_surj : RingHomSurjective φ := ⟨hφ⟩
   have h_flat_ℂ : Flat v.valuationSubring ℂ :=
     IsLocalization.flat ℂ (nonZeroDivisors v.valuationSubring)
+  have h_flat : Flat v.valuationSubring ballMap.range :=
+    Flat.flat_iff_torsion_eq_bot_of_isBezout.2
+      (Submodule.isTorsionFree_iff_torsion_eq_bot.1 inferInstance)
+  have h_free : Free v.valuationSubring ballMap.range := free_of_flat_of_isLocalRing
+  have h_surj : RingHomSurjective φ := ⟨hφ⟩
   have h_span : span ℂ (ballMap.range : Set (V → ℂ)) = B.thetaSpace χ := by
     refine span_eq_of_le _ (fun z hz ↦ (G.mem_normBall.mp (h_range.le hz)).left) fun g hg ↦ ?_
     -- Every theta function is a multiple of an element of the ball.
