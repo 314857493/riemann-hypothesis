@@ -101,22 +101,32 @@ lemma frameVector_mul_of_mem_besselFixer (hs : s ∈ besselFixer) :
   ext
   simp [frameVector, Matrix.mul_apply, h_fix, Matrix.one_apply]
 
-/-- For `s` in the Bessel subgroup, the frame at `y` is the frame at `s * y`
-times the matrix `frameMatrix s` of the action of `s` on the frame. -/
-lemma frameVector_eq_sum_of_mem_besselS (hs : s ∈ besselS) :
+/-- For `s` in the unipotent group `New.Shape.Form.besselU`, the frame at `y` is the frame at
+`s * y` times the matrix `frameMatrix s` of the action of `s` on the frame. -/
+lemma frameVector_eq_sum (hs : s ∈ besselU) :
     frameVector y a = ∑ b : Fin (𝔰.ϱ + 1), frameMatrix s b a • frameVector (s * y) b := by
-  -- `y⁻¹ = (s * y)⁻¹ * s`, and `s` maps the span of the frame to itself.
+  -- `y⁻¹ = (s * y)⁻¹ * s`, and `s` maps the span of the frame to itself by `frameMatrix s`.
   have h_cols : y⁻¹.val.val.submatrix id 𝔰.besselFrame =
       (s * y)⁻¹.val.val.submatrix id 𝔰.besselFrame * frameMatrix s := by
-    simpa using submatrix_mul_besselFrame_of_mem_besselS hs (y⁻¹ * s⁻¹).val.val id
+    simpa using submatrix_mul_besselFrame hs (y⁻¹ * s⁻¹).val.val id
   ext i
   simpa [frameVector] using (congrFun₂ h_cols i a).trans
     (Matrix.mul_apply.trans (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _))
 
-/-- The frame expansion for a member of the Bessel unipotent group. -/
-lemma frameVector_eq_sum (hs : s ∈ besselU) :
-    frameVector y a = ∑ b : Fin (𝔰.ϱ + 1), frameMatrix s b a • frameVector (s * y) b :=
-  frameVector_eq_sum_of_mem_besselS a (mem_partialUnitriangularGroup_of_mem_besselU hs)
+/-- A Bessel element acts on the frame through its unipotent factor. -/
+lemma frameVector_eq_sum_of_mem_besselS (hs : s ∈ besselS) :
+    frameVector y a = ∑ b : Fin (𝔰.ϱ + 1), frameMatrix s b a • frameVector (s * y) b := by
+  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
+  rw [frameMatrix_mul_besselH u hh, mul_assoc,
+    ← frameVector_mul_of_mem_besselFixer (y := y) (mem_besselFixer_of_mem_besselH hh)]
+  exact frameVector_eq_sum a hu
+
+/-- The frame matrix of a Bessel element is upper unitriangular. -/
+lemma frameMatrix_unitriangular_of_mem_besselS (hs : s ∈ besselS) (a b : Fin (𝔰.ϱ + 1))
+    (hba : b ≤ a) : frameMatrix s a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) _ ℂ) a b := by
+  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
+  rw [frameMatrix_mul_besselH u hh]
+  exact frameMatrix_unitriangular hu a b hba
 
 /-- The vector `frameVector y a` = y⁻¹ f_a, where f_a is the `a`-th vector of the frame (e₁, …, e_ϱ,
 z), is not longer than the operator norm of `y`. -/
