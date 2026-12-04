@@ -4,6 +4,7 @@ import Mathlib.Algebra.AffineMonoid.UniqueSums
 public import Lib.GaloisRep.Main.Defs
 public import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
+import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.RootChain
 
 /-!
 # Chains of roots of the Hecke polynomial of a spherical vector
@@ -529,6 +530,12 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
 
 namespace New.Patching
 
+/-- The local `heckePoly` coincides with `TauCeti.glnHeckePolynomial`. -/
+private lemma heckePoly_eq_glnHeckePolynomial (q n : ℕ) (f : ℕ → ℂ) :
+    heckePoly q n f = TauCeti.glnHeckePolynomial n (q : ℂ) (fun i ↦ f i) := by
+  rw [heckePoly, TauCeti.glnHeckePolynomial_def]
+  exact (Fin.sum_univ_eq_sum_range (fun j ↦ _) (n + 1)).symm
+
 section SphericalEigenvector
 
 variable (hB : IsUnitary ρ.ρ B) (hx : x ∈ levelSpace ρ.ρ (localIntGL (Fin N) w))
@@ -565,96 +572,25 @@ lemma star_heckeEigenvalue_mul_eq (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j •
       rw [← heckeGL_dual hx (v_uniformizer w) (by simpa using hN), hB.map_map_eq]
     _ = t b * z := by simp [ht, z]
 
-omit [NeZero N] [IsSmoothRep ρ.ρ] in
-/-- Let `x` be a spherical Hecke eigenvector, with eigenvalues `t_j`, in a unitary representation of
-`GL_N(E_w)` with invariant scalar product `B`. Let `P` be its Hecke polynomial, `q = w.q`, and let
-the uniformiser `ϖ = uniformizer w` act through the scalar matrix `ϖ · 1`. For complex `y`, `y'`
-with `ȳ y' q = q ^ N`, we have `conj(P(y)) B(x, x) q ^ (N(N − 1)/2) = (−ȳ) ^ N B(ϖx, x) P(y')`. -/
-private lemma star_eval_mul_eq_pow_mul_eval (hP_eq : P = heckePoly w.q N t)
-    (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {y y' : ℂ} (hy : star y * y' * w.q = w.q ^ N)
-    (hq0 : (w.q : ℂ) ≠ 0) :
-    star (P.eval y) * (B x x * w.q ^ N.choose 2) =
-      (-star y) ^ N * B (ρ (.scalar _ (uniformizer w)) x) x * P.eval y' := by
-  -- The symmetry of the roots: compare `star (P y)` with `P y'` term by term.
-  set z : ℂ := B (ρ (.scalar _ (uniformizer w)) x) x
-  simp only [hP_eq, heckePoly, eval_finsetSum, mul_sum, star_sum, sum_mul]
-  -- Term `d` on the left is term `b = N - d` on the right: multiply by `q ^ d`, use
-  -- `star_heckeEigenvalue_mul_eq`.
-  conv_rhs => rw [← sum_flip]
-  refine sum_congr rfl fun d hd ↦ mul_right_cancel₀ (pow_ne_zero d hq0) ?_
-  obtain ⟨b, hN⟩ : ∃ b : ℕ, N = d + b := exists_add_of_le (mem_range_succ_iff.mp hd)
-  have h_exp : N.choose 2 + d.choose 2 + d = b.choose 2 + N * d := by
-    qify [hN, Nat.cast_choose_two]
-    ring
-  simp only [show N - d = b by lia, show N - b = d by lia]
-  calc
-    _ = (-1) ^ d * star y ^ b * (star (t d) * B x x) * w.q ^ (N.choose 2 + d.choose 2 + d) := by
-      simp
-      ring
-    _ = (-1) ^ d * star y ^ b * (t b * z) * (w.q ^ b.choose 2 * (star y * y' * w.q) ^ d) := by
-      rw [star_heckeEigenvalue_mul_eq hB hx ht hN, h_exp, hy, pow_add, pow_mul]
-    _ = _ := by
-      -- the signs: `(-1) ^ (d + b) * (-1) ^ b = (-1) ^ d`
-      have h_sign : (-1 : ℂ) ^ b * (-1) ^ b = 1 := by simp [← mul_pow]
-      rw [hN, eval_mul, eval_C, eval_pow, eval_X, neg_pow (star y)]
-      linear_combination -((-1) ^ d * star y ^ (b + d) * t b * z * (w.q : ℂ) ^ b.choose 2 *
-        y' ^ d * (w.q : ℂ) ^ d) * h_sign
-
-omit [NeZero N] [IsSmoothRep ρ.ρ] in
-/-- Let x ≠ 0 be a spherical Hecke eigenvector in a unitary representation of GL_N(E_w), with Hecke
-polynomial P. The roots of P are symmetric under y ↦ q^(N−1)/ȳ: if ȳ y' q = q^N and P(y') = 0,
-then P(y) = 0. -/
-lemma isRoot_of_star_mul_mul_eq (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
-    (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {y y' : ℂ} (hy : star y * y' * w.q = w.q ^ N)
-    (hy' : P.IsRoot y') : P.IsRoot y := by
-  have hq0 : (w.q : ℂ) ≠ 0 := by simp [w.q_bounds]
-  set z : ℂ := B (ρ (.scalar _ (uniformizer w)) x) x
-  have h_star_eval :
-      star (P.eval y) * (B x x * w.q ^ N.choose 2) = (-star y) ^ N * z * P.eval y' :=
-    star_eval_mul_eq_pow_mul_eval hB hx hP_eq ht hy hq0
-  simpa [hy'.eq_zero, hq0, (hB.pos x hx_ne).ne'] using h_star_eval
-
 /-- Let x ≠ 0 be a spherical Hecke eigenvector in a smooth unitary representation of GL_N(E_w), with
 Hecke polynomial P. If P(c) = 0 and |c|² q^k = q^N, then c, cq, …, cq^(k−1) are all roots of P.
 
 This also follows from Tadić's classification of the unitary spherical representations of GL_N; the
 proof here is direct, from `le_norm_sq_of_isRoot_of_not_isRoot_mul` and the symmetry y ↦ q^(N−1)/ȳ
-of the roots of P (`isRoot_of_star_mul_mul_eq`). -/
+of the roots of P. -/
 lemma isRoot_chain_of_norm (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {c : ℂ} {k : ℕ} (hc : P.IsRoot c)
     (h_norm : ‖c‖ ^ 2 * w.q ^ k = w.q ^ N) {i : ℕ} (hi : i < k) :
     P.IsRoot (c * w.q ^ i) := by
-  -- The roots of `P` are symmetric under `y ↦ q ^ (N - 1) / star y`, which exchanges `c * q ^ i`
-  -- and `c * q ^ (k - 1 - i)`. The lower half of the chain comes from
-  -- `le_norm_sq_of_isRoot_of_not_isRoot_mul` by induction.
-  induction i using Nat.strongRec with | ind i ih => ?_
-  obtain ⟨j, rfl⟩ : ∃ j : ℕ, i + 1 + j = k := Nat.le.dest hi
-  -- If `j < i`, then `c * q ^ j` is a root by induction, and so is its mirror image `c * q ^ i`.
-  obtain hji | hij : j < i ∨ i ≤ j := lt_or_ge j i
-  · refine isRoot_of_star_mul_mul_eq hB hx hx_ne hP_eq ht ?_ (ih j hji (by lia))
-    have hC : (‖c‖ : ℂ) ^ 2 * w.q ^ (i + 1 + j) = w.q ^ N := mod_cast h_norm
-    simp [← hC, ← Complex.conj_mul']
-    ring
-  -- Let `0 < i ≤ j`. If `c * q ^ i` is not a root, while `c * q ^ (i - 1)` is,
-  -- `le_norm_sq_of_isRoot_of_not_isRoot_mul` bounds `‖c * q ^ (i - 1)‖ ^ 2` below by
-  -- `q ^ N / q ^ 2`; with `h_norm` this says `j < i`.
-  obtain _ | i := i
-  · simpa using hc
-  by_contra h_not
-  have h_not' : ¬P.IsRoot (w.q * (c * w.q ^ i)) := by grind
-  have h_prev : P.IsRoot (c * w.q ^ i) := ih i (Nat.lt_succ_self i) (by lia)
-  have h_big : (w.q : ℝ) ^ N / w.q ^ 2 ≤ ‖c * w.q ^ i‖ ^ 2 :=
-    le_norm_sq_of_isRoot_of_not_isRoot_mul hB hx hx_ne hP_eq ht h_prev h_not'
-  -- multiply by `q ^ k`, use `h_norm`, and compare exponents
-  have h_pow : (w.q : ℝ) ^ N * w.q ^ (i + 1 + 1 + j) ≤ w.q ^ N * w.q ^ (2 * i + 2) := by
-    rw [div_le_iff₀ (by simp [w.q_bounds]), norm_mul, norm_pow, Complex.norm_natCast] at h_big
-    grw [h_big, ← h_norm]
-    exact le_of_eq (by ring)
-  have hji : j < i + 1 := by
-    have h_exp : i + 1 + 1 + j ≤ 2 * i + 2 := (pow_le_pow_iff_right₀ (mod_cast w.one_lt_q)).mp
-      (le_of_mul_le_mul_left h_pow (by simp [pow_pos, w.q_bounds]))
-    lia
-  lia
+  subst hP_eq
+  rw [heckePoly_eq_glnHeckePolynomial] at hc ⊢
+  simpa using TauCeti.isRoot_glnHeckePolynomial_mul_pow_of_norm_sq_mul_pow_eq (q := (w.q : ℝ))
+    (mod_cast w.one_lt_q) (hB.pos x hx_ne).ne'
+    (fun d ↦ star_heckeEigenvalue_mul_eq hB hx ht (by rw [Fin.val_rev]; omega))
+    (fun r hr hqr ↦ le_norm_sq_of_isRoot_of_not_isRoot_mul hB hx hx_ne rfl ht
+      (by simpa [heckePoly_eq_glnHeckePolynomial] using hr)
+      (by simpa [heckePoly_eq_glnHeckePolynomial] using hqr))
+    (by simpa using hc) h_norm hi
 
 /-- Of a chain of roots, U sees only the top root. Let x be a spherical Hecke eigenvector in a
 smooth unitary representation of GL_N(E_w), with Hecke polynomial P, and let U be the Hecke operator

@@ -42,16 +42,8 @@ namespace New
 
 open Fintype Finset
 open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def doubledBlock_zero
-  mem_doubledBlock card_doubledBlock image_neg_doubledBlock)
-
-/-- The block e + [d] of length d and centre e, with its entries doubled. -/
-def centeredBlock (e : ℤ) (d : ℕ) : Finset ℤ :=
-  (doubledBlock d).image fun x : ℤ ↦ 2 * e + x
-
-/-- Twice the entries of a parameter λ, l = 2λ, shifted by minus the weight of the other space's
-character: for m the rank of the other space and γ = wt χ + m/2 this is l − 2γ + m. -/
-def shiftedEntry {ι : Type} (γ : ℤ) (m : ℕ) (l : ι → ℤ) (i : ι) : ℤ :=
-  l i - 2 * γ + m
+  mem_doubledBlock card_doubledBlock image_neg_doubledBlock centeredBlock centeredBlock_def
+  card_centeredBlock image_neg_centeredBlock shiftedEntry shiftedEntry_def)
 
 /-- The block rule at one place, for spaces S, T of ranks n, n' with signs s, t, parameters
 l = 2λ, l' = 2λ', and γ = wt χ_S + n/2, γ' = wt χ_T + n'/2. It compares the entries of λ shifted
@@ -81,7 +73,7 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
 
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
-  simp only [centeredBlock, doubledBlock_def, Finset.image_image, Finset.mem_image,
+  simp only [centeredBlock_def, doubledBlock_def, Finset.image_image, Finset.mem_image,
     Finset.mem_range, Function.comp_apply]
   exact exists_congr fun b ↦ and_congr_right fun _ ↦ by omega
 
@@ -89,22 +81,13 @@ lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
 only if its distance from `2 * e` is less than `d` and `y + d` is odd. -/
 lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ |y - 2 * e| < d ∧ Odd (y + d) := by
-  simp only [centeredBlock, mem_image, mem_doubledBlock, Int.even_iff, Int.odd_iff]
+  simp only [centeredBlock_def, mem_image, mem_doubledBlock, Int.even_iff, Int.odd_iff]
   constructor
   · rintro ⟨x, ⟨hx, _⟩, rfl⟩
     rw [add_sub_cancel_left]
     exact ⟨hx, by omega⟩
   · rintro ⟨hy, _⟩
     exact ⟨y - 2 * e, ⟨hy, by omega⟩, by omega⟩
-
-lemma card_centeredBlock (e : ℤ) (d : ℕ) : (centeredBlock e d).card = d := by
-  rw [centeredBlock, Finset.card_image_of_injective _ (add_right_injective _), card_doubledBlock]
-
-/-- Negation sends the block e + [d] to the block −e + [d]. -/
-lemma image_neg_centeredBlock (e : ℤ) (d : ℕ) :
-    (centeredBlock e d).image Neg.neg = centeredBlock (-e) d := by
-  rw [centeredBlock, Finset.image_comm (f' := Neg.neg) (g' := fun x ↦ 2 * (-e) + x)
-    (fun x ↦ by omega), image_neg_doubledBlock, centeredBlock]
 
 /-- From the block rule to matching, for vectors a on C and b on R, where R has d more elements
 than C and b has distinct entries. Suppose three things: the entries of b have the parity of d − 1;
@@ -146,7 +129,7 @@ variable {n n' : Type} [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
 lemma centeredParam_swap_std (c : n) :
     (FockDualPair.std t s γ (-γ')).swap.centeredParam (-l) c =
       -shiftedEntry γ' (card n') l c := by
-  simp only [shiftedEntry, FockDualPair.centeredParam, Pi.neg_apply]
+  simp only [shiftedEntry_def, FockDualPair.centeredParam, Pi.neg_apply]
   ring
 
 variable [Fintype n]
@@ -154,13 +137,13 @@ variable [Fintype n]
 /-- The shifted entries of a parameter with a gap are distinct. -/
 lemma shiftedEntry_injective {g : ℕ} (hl : l.HasGap g) (m : ℕ) :
     (shiftedEntry γ' m l).Injective :=
-  fun x y hxy ↦ hl.injective (by simpa [shiftedEntry] using hxy)
+  fun x y hxy ↦ hl.injective (by simpa [shiftedEntry_def] using hxy)
 
 /-- If the space of λ has rank n = m + d, then its entries shifted for a space of rank m lie in
 (d−1)/2 + ℤ, that is, the doubled entries have the parity of d − 1. -/
 lemma even_shiftedEntry_add_sub_one {g : ℕ} (hl : l.HasGap g) {m d : ℕ} (hd : card n = m + d)
     (c : n) : Even (shiftedEntry γ' m l c + d - 1) := by
-  grind [shiftedEntry, hl.parity c]
+  grind [shiftedEntry_def, hl.parity c]
 
 /-- For the oscillator pair with rows for T and columns for S, a row r of λ' and a column c of −λ
 are matched if and only if the doubled shifted entries agree and t_r s_c times them exceeds
@@ -170,7 +153,7 @@ lemma isMatchedPair_std_iff (r : n') (c : n) :
       shiftedEntry γ (card n) l' r = shiftedEntry γ' (card n') l c ∧
         |(card n' : ℤ) - card n| < (t r * s c : ℤˣ) * shiftedEntry γ (card n) l' r := by
   rw [IsMatchedPair, centeredParam_swap_std, neg_neg]
-  simp [FockDualPair.centeredParam, pairSign, shiftedEntry]
+  simp [FockDualPair.centeredParam, pairSign, shiftedEntry_def]
 
 /-- λ' and −λ match for the oscillator pair (`IsMatch`) if and only if both have gap 500(n+n')³,
 each doubled shifted entry of λ' is matched with one of λ or has modulus below n'−n, and each
@@ -186,7 +169,7 @@ lemma isMatch_std_iff :
           |(card n' : ℤ) - card n| < (t r * s c : ℤˣ) * shiftedEntry γ (card n) l' r) ∨
         |shiftedEntry γ' (card n') l c| < (card n : ℤ) - card n' := by
   have hrow (r : n') : FockDualPair.centeredParam (.std t s γ (-γ')) l' r =
-      shiftedEntry γ (card n) l' r := rfl
+      shiftedEntry γ (card n) l' r := by rw [shiftedEntry_def]
   constructor
   · intro h
     exact ⟨by simpa [neg_neg, add_comm] using h.hasGap_column.neg,
@@ -278,7 +261,7 @@ theorem neg :
   have hneg {ι : Type} (δ : ℤ) (m : ℕ) (f : ι → ℤ) :
       shiftedEntry ((m : ℤ) - δ) m (-f) = Neg.neg ∘ shiftedEntry δ m f := by
     funext i
-    grind [shiftedEntry, Pi.neg_apply]
+    grind [shiftedEntry_def, Pi.neg_apply]
   have hblock (d : ℕ) : (doubledBlock d).image Neg.neg = doubledBlock d := image_neg_doubledBlock d
   have hgap : (toHCParam (-s) (-l)).HasGap (500 * (card n + card n') ^ 3) :=
     { h.hasGap_left.neg with gap := fun i j hij ↦ h.hasGap_left.neg.gap i j fun hs ↦ hij (congrArg
@@ -302,7 +285,8 @@ theorem shift (u u' : ℤ) :
   have hshift {ι : Type} (δ v : ℤ) (m : ℕ) (f : ι → ℤ) :
       shiftedEntry (δ + v) m (fun i : ι ↦ f i + 2 * v) = shiftedEntry δ m f := by
     funext i
-    grind [shiftedEntry]
+    simp only [shiftedEntry_def]
+    ring
   have hgap {ι : Type} [Fintype ι] {ε : ι → ℤˣ} {f : HCParam ε} {g : ℕ} (hf : f.HasGap g) (v : ℤ) :
       (toHCParam ε fun i : ι ↦ f i + 2 * v).HasGap g :=
     { injective := fun i j hij ↦ hf.injective (by simpa using hij)
@@ -336,13 +320,15 @@ theorem isBlockRule_iff_of_offsets {e p p' : ℤ} (hle : card n ≤ card n')
         univ.image (fun c : n ↦ l c + p') ∪
           centeredBlock e (card n' - card n) ∧
       ∀ (c : n) (r : n'), l c + p' = l' r + p → (s c ≠ t r ↔ l c + p' < 2 * e) := by
-  have hrow (r : n') : l' r + p = 2 * e + shiftedEntry γ (card n) l' r := by grind [shiftedEntry]
-  have hcol (c : n) : l c + p' = 2 * e + shiftedEntry γ' (card n') l c := by grind [shiftedEntry]
+  have hrow (r : n') : l' r + p = 2 * e + shiftedEntry γ (card n) l' r := by
+    grind [shiftedEntry_def]
+  have hcol (c : n) : l c + p' = 2 * e + shiftedEntry γ' (card n') l c := by
+    grind [shiftedEntry_def]
   have himage {ι : Type} [Fintype ι] (f : ι → ℤ) :
       univ.image (fun i : ι ↦ 2 * e + f i) = (univ.image f).image (fun x : ℤ ↦ 2 * e + x) :=
     Finset.image_image.symm
   -- After a translation by 2e these are the conditions on the shifted entries.
-  simp only [hrow, hcol, himage, centeredBlock, ← Finset.image_union, add_right_inj,
+  simp only [hrow, hcol, himage, centeredBlock_def, ← Finset.image_union, add_right_inj,
     add_lt_iff_neg_left, (Finset.image_injective (add_right_injective (2 * e))).eq_iff]
   constructor
   · intro h

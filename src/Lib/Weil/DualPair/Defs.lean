@@ -403,6 +403,13 @@ lemma reduction_eq_zero_iff {z : Ô E} :
     𝔪.reduction z = 0 ↔ z ∈ 𝔪.ideal.map (algebraMap (𝓞 E) (Ô E)) :=
   (exists_reduction_and_idele_generator 𝔪.ne_bot).choose_spec.right.left
 
+/-- Extending the modulus ideal to the integral finite adeles gives the principal ideal of
+any idelic generator of the modulus. -/
+lemma IsGenerator.map_ideal_eq_span {𝔪 : Modulus E} {t : (𝔸f E)ˣ} (ht : 𝔪.IsGenerator t) :
+    𝔪.ideal.map (algebraMap (𝓞 E) (Ô E)) = span {(⟨t, ht.mem⟩ : Ô E)} := by
+  ext x
+  rw [← 𝔪.reduction_eq_zero_iff, ht.reduction_eq_zero_iff, mem_span_integralIdele_iff]
+
 /-- Two elements of `Ô E` with the same components at the primes dividing `𝔪` have the same
 reduction modulo `𝔪`. -/
 lemma reduction_congr {x y : Ô E} (hxy : ∀ w : FinPlace E, w ∈ 𝔪.places → x.val w = y.val w) :

@@ -287,11 +287,7 @@ variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddComm
 /-- The map `exteriorMap m` acts on the scalar (degree zero) part through the ring map `a`. -/
 lemma algebraMapInv_exteriorMap (m : M →ₛₗ[a] M') (x : ExteriorAlgebra T M) :
     algebraMapInv (exteriorMap m x) = a (algebraMapInv x) := by
-  have h : (algebraMapInv (R := T') (M := M')).toRingHom.comp (exteriorMap m) =
-      a.comp (algebraMapInv (R := T) (M := M)).toRingHom :=
-    exteriorRingHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one])
-      (fun _ ↦ by simp [algebraMapInv])
-  exact DFunLike.congr_fun h x
+  simpa only [exteriorMap] using ExteriorAlgebra.algebraMapInv_semilinearMap m x
 
 /-- Contraction with `φ₀` for a semilinear map `φ = (φ₀, φ₁) : M → T' × M'`. It is the map
 `⋀ M → ⋀ (T' × M')` induced by `φ`, followed by contraction with the first projection and then the

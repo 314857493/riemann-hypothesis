@@ -49,7 +49,7 @@ Notions from other files:
   `span_short_integralRamified_eq_top`.
 * The constant `c₁ = (logDerivMean d 1 1).re`, between the period and the expected value
   `a (log (a / κ̄) + c₁)` of the prime sums:
-  `jetSize_sub_mainPrimeSum_le`.
+  `TauCeti.OneSidedBound.jetSize_sub_mainPrimeSum_le`, used in the level estimate below.
 * The excesses `a log (κ̄ M rd_E / 2π)` of the `m` lifts, against `a log N`, up to `O(a log b)`.
   Here `κ̄` is the geometric mean of the weights `κ` over the `f` places and `rd_E` is the root
   discriminant of `E`:

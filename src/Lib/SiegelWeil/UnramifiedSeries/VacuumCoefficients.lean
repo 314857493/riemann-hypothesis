@@ -188,6 +188,14 @@ section
 
 variable [WeilData E]
 
+/-- Let `b ∘ det` be unramified on `A`. The coefficient of the vacuum at the chosen representative
+of the coset of a point `u` supported on `A` and its conjugate is the coefficient at `u`. -/
+lemma vacuumCoeff_cosetRep_mk (hb : IsUnramifiedOn b n A) (M : ℕ) {u : Gf E n}
+    (hu : u ∈ supportedOn n A) :
+    vacuumCoeff M b (cosetRep (u : Gf E n ⧸ localLevel n A)).val = vacuumCoeff M b u := by
+  simpa only [one_mul, mul_inv_cancel_left] using
+    vacuumCoeff_mul_mul_of_mem hb M (one_mem _) (inv_mul_cosetRep_mem hu) u
+
 /-- The terms of `rallisSeries` do not depend on the representatives. Let `b ∘ det` be trivial on
 the integral points supported on `A` and its conjugate, and let `y` be fixed by these points. The
 term of the coset of a point `u` supported on `A` and its conjugate may be computed at `u`. -/
@@ -199,13 +207,10 @@ lemma vacuumCoeff_mul_apply_cosetRep (hb : IsUnramifiedOn b n A) (M : ℕ)
       vacuumCoeff M b u * y (g * (1, u)) := by
   -- The representative is `u * j` with `j` integral and supported on `A` and its conjugate.
   let j : Gf E n := u⁻¹ * (cosetRep (u : Gf E n ⧸ localLevel n A)).val
-  have hj : j ∈ stdLevel E n ⊓ supportedOn n A := inv_mul_cosetRep_mem hu
-  have h_coeff : vacuumCoeff M b (u * j) = vacuumCoeff M b u := by
-    simpa only [one_mul] using vacuumCoeff_mul_mul_of_mem hb M (one_mem _) hj u
   have h_assoc : g * (1, u * j) = g * (1, u) * (1, j) := by simp [mul_assoc]
   have h_rep : (cosetRep (u : Gf E n ⧸ localLevel n A)).val = u * j :=
     (mul_inv_cancel_left u _).symm
-  rw [h_rep, h_coeff, h_assoc, hy j hj]
+  rw [vacuumCoeff_cosetRep_mk hb M hu, h_rep, h_assoc, hy j (inv_mul_cosetRep_mem hu)]
 
 /-- The modulus of the coefficient of the vacuum at `g` is `‖finMultiplier g‖ ^ (-M)`; it does not
 depend on the character. -/

@@ -1,5 +1,7 @@
 module
 
+import TauCeti.NumberTheory.Padics.Coupling.NormalForm
+
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
@@ -206,19 +208,6 @@ lemma rescale (hF : HasNormalForm S pr ϖ l F) (α : valRingCp p) :
 
 end HasNormalForm
 
-/-- Let `Γ_e = coupling pr e` be the coupling `∑ z_(τ,i) ^ p ^ e * z_(pr e τ, i)`, homogeneous of
-degree `p ^ e + 1`. A substitution of series `Z_x` without constant term does not lower orders, so
-`Γ_e(Z) ^ p ^ j` has order at least `p ^ e + 1`. -/
-lemma le_order_subst_coupling_pow {τ : Type} {Z : Φ × c → MvPowerSeries τ (valRingCp p)}
-    (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) (e j : ℕ) :
-    ((p ^ e + 1 : ℕ) : ℕ∞) ≤ ((coupling (p := p) pr e).subst Z ^ p ^ j).order := by
-  calc ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (coupling (p := p) (c := c) pr e).order := le_order_coupling e
-    _ ≤ ((coupling (p := p) pr e).subst Z).order := by
-      grw [← le_order_subst (hasSubst_of_constantCoeff_zero hZ),
-        ← le_iInf fun x ↦ one_le_order_iff_constCoeff_eq_zero.2 (hZ x), one_mul]
-    _ ≤ ((coupling (p := p) pr e).subst Z ^ p ^ j).order := by
-      grw [← le_order_pow, ← Nat.one_le_pow j p (Fact.out : p.Prime).pos, one_nsmul]
-
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If the series
 `Z_x` have no constant term and `π` divides `Γ_e(Z)` for all `e ∈ S` with `e ≤ log_p B`, then `π`
 divides the coefficients of `Ξ(Z)` in degrees at most `B`. -/
@@ -228,16 +217,19 @@ lemma dvd_coeff_subst_couplingSum {π : valRingCp p} {τ : Type}
       C π ∣ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).subst Z)
     {d : τ →₀ ℕ} (hd : d.degree ≤ B) : π ∣ coeff d ((couplingSum S pr l).subst Z) := by
   have hp : p.Prime := Fact.out
-  refine dvd_of_hasSum (hasSum_iff_hasSum_coeff.1 (hasSum_subst_couplingSum hZ) d) ?_
-  rintro ⟨⟨e, he⟩, j⟩
-  set G : MvPowerSeries τ (valRingCp p) := (coupling (p := p) pr e).subst Z ^ p ^ j
-  suffices h_dvd : π ∣ coeff d G by simpa only [coeff_smul] using h_dvd.mul_left (l e j)
-  obtain h_le | h_lt := le_or_gt e (p.log B)
-  · exact (C_dvd_iff_dvd_coeff _ _).1 ((hΓ e he h_le).pow (pow_ne_zero j hp.ne_zero)) d
-  · have h_deg : d.degree < p ^ e + 1 :=
-      (hd.trans_lt (Nat.lt_pow_of_log_lt hp.one_lt h_lt)).trans (Nat.lt_succ_self _)
-    rw [coeff_of_lt_order ((Nat.cast_lt.2 h_deg).trans_le (le_order_subst_coupling_pow hZ e j))]
-    exact dvd_zero π
+  have h_coupling (e : ℕ) :
+      MvPowerSeries.coupling p pr e = (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)) := by
+    rw [MvPowerSeries.coupling_def, coupling]
+  have h_sum :
+      MvPowerSeries.couplingSum (c := c) p S pr l = couplingSum S pr l := by
+    simp only [MvPowerSeries.couplingSum_def, couplingSum, h_coupling]
+  apply valRingCp.dvd_iff_norm_le.2
+  rw [← h_sum]
+  refine MvPowerSeries.norm_coeff_subst_couplingSum_le (R := valRingCp p)
+    hp.one_lt (norm_nonneg (π : valRingCp p)) π.property (fun e j ↦ (l e j).property) hZ ?_ hd
+  intro e he hle d _
+  rw [h_coupling]
+  exact valRingCp.dvd_iff_norm_le.1 ((C_dvd_iff_dvd_coeff _ _).1 (hΓ e he hle) d)
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)`. Let
 `‖c_ϖ π‖ ≤ p ^ (-1 / (p - 1))`, and let the series `Z_x` be integral without constant term, with `π`

@@ -8,6 +8,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.LinearAlgebra.End.CyclicNorm
 public import New.UpperBound.Objects.Columns
 public import Lib.Adelic.AutomorphicForms.PAdicGauge
 import Lib.GLn.Dual
@@ -370,32 +371,14 @@ lemma coe_algFormCentralRep_apply {J : Subgroup (Gf E n)} {χ : J →* ℂ} (z :
     (algFormCentralRep z φ).val = algFormRep κ e (scalarFin n z) φ.val :=
   rfl
 
-private lemma one_sub_dvd_natCast_sub_geom_sum {R : Type*} [Ring R] (x : R) (r : ℕ) :
-    1 - x ∣ (r : R) - ∑ i ∈ range r, x ^ i := by
-  rw [show (r : R) - ∑ i ∈ range r, x ^ i = ∑ i ∈ range r, (1 - x ^ i) by simp]
-  exact dvd_sum fun i _ ↦ one_sub_dvd_one_sub_pow x i
-
 /-- Let `T` be an endomorphism of a complex vector space with `T ^ r = 1`, where `r ≠ 0`. The
 vectors `T ^ i φ`, `0 ≤ i < r`, have sum `0` if and only if `φ = ψ - T ψ` for some vector `ψ`. -/
 lemma sum_pow_apply_eq_zero_iff_exists_eq_sub {V : Type*} [AddCommGroup V] [Module ℂ V]
     {T : Module.End ℂ V} {r : ℕ} (hr : (r : ℂ) ≠ 0) (hT : T ^ r = 1) (φ : V) :
     ∑ i ∈ range r, (T ^ i) φ = 0 ↔ ∃ ψ : V, φ = ψ - T ψ := by
-  rw [← LinearMap.sum_apply]
-  constructor
-  · intro h_sum
-    -- The operator `r - ∑ T ^ i` is the scalar `r` on `φ`, and `1 - T` divides it.
-    obtain ⟨S, hS⟩ := one_sub_dvd_natCast_sub_geom_sum T r
-    have h_scalar : (r : ℂ) • φ = S φ - T (S φ) :=
-      calc
-        (r : ℂ) • φ = ((r : Module.End ℂ V) - ∑ i ∈ range r, T ^ i) φ := by
-          simp [h_sum, Nat.cast_smul_eq_nsmul]
-        _ = S φ - T (S φ) := by simp [hS]
-    refine ⟨(r : ℂ)⁻¹ • S φ, ?_⟩
-    rw [map_smul, ← smul_sub, ← h_scalar, inv_smul_smul₀ hr]
-  · rintro ⟨ψ, rfl⟩
-    calc
-      (∑ i ∈ range r, T ^ i) (ψ - T ψ) = ((∑ i ∈ range r, T ^ i) * (1 - T)) ψ := by simp
-      _ = 0 := by rw [geom_sum_mul_neg, hT, sub_self, LinearMap.zero_apply]
+  rw [← LinearMap.sum_apply, ← LinearMap.mem_ker,
+    ← T.range_one_sub_eq_ker_geom_sum hr.isUnit hT, LinearMap.mem_range]
+  exact exists_congr fun _ ↦ by rw [LinearMap.sub_apply, one_apply_eq_self, eq_comm]
 
 /-- Let `π` be a complex representation of a commutative group and `z w` a finite family of
 elements with `π (z w) ^ r = 1`, where `r ≠ 0`. The vectors whose translates by `z w ^ i`,
@@ -405,39 +388,15 @@ lemma iInf_ker_sum_pow_eq_range {G V ι : Type*} [CommGroup G] [AddCommGroup V] 
     (hz : ∀ w : ι, π (z w) ^ r = 1) :
     ⨅ w : ι, LinearMap.ker (∑ i ∈ range r, π (z w) ^ i) =
       (π.asAlgebraHom (∏ w : ι, (1 - .of ℂ G (z w)))).range := by
-  classical
-  -- Compute in the commutative group algebra, with `σ w = ∑ i < r, z w ^ i`.
-  let ρ : MonoidAlgebra ℂ G →ₐ[ℂ] Module.End ℂ V := π.asAlgebraHom
-  let y (w : ι) : MonoidAlgebra ℂ G := .of ℂ G (z w)
-  let σ (w : ι) : MonoidAlgebra ℂ G := ∑ i ∈ range r, y w ^ i
-  have h_mem (φ : V) :
-      φ ∈ ⨅ w : ι, LinearMap.ker (∑ i ∈ range r, π (z w) ^ i) ↔ ∀ w, ρ (σ w) φ = 0 := by
-    simp only [Submodule.mem_iInf, LinearMap.mem_ker, ρ, σ, y, map_sum, map_pow,
-      Representation.asAlgebraHom_of]
-  change _ = (ρ (∏ w, (1 - y w))).range
-  refine le_antisymm (fun φ hφ ↦ ?_) ?_
-  · -- On a vector killed by `σ w` the element `r - σ w` is the scalar `r`; `1 - z w` divides it.
-    have h_scalar (s : Finset ι) : ρ (∏ w ∈ s, (↑r - σ w)) φ = (r : ℂ) ^ #s • φ := by
-      induction s using cons_induction with
-      | empty => simp
-      | cons w s _ ih =>
-        have h_factor : ρ (↑r - σ w) φ = (r : ℂ) • φ := by
-          simp [(h_mem φ).1 hφ w, Nat.cast_smul_eq_nsmul]
-        simp only [prod_cons, map_mul, mul_apply_eq_comp, ih, map_smul, h_factor, card_cons,
-          pow_succ, mul_smul]
-    have h_dvd : ∀ w ∈ (univ : Finset ι), 1 - y w ∣ ↑r - σ w :=
-      fun w _ ↦ one_sub_dvd_natCast_sub_geom_sum (y w) r
-    obtain ⟨q, hq⟩ := prod_dvd_prod_of_dvd _ _ h_dvd
-    rw [← smul_mem_iff _ (pow_ne_zero _ hr), ← h_scalar univ, hq, map_mul]
-    exact ⟨ρ q φ, (mul_apply_eq_comp _ _ φ).symm⟩
-  · -- `σ w * (1 - z w) = 1 - z w ^ r` acts as `0`.
-    rintro _ ⟨ψ, rfl⟩
-    refine (h_mem _).2 fun w ↦ ?_
-    have h_zero : ρ (σ w * (1 - y w)) = 0 := by
-      rw [geom_sum_mul_neg, map_sub, map_one, map_pow, Representation.asAlgebraHom_of, hz,
-        sub_self]
-    rw [← mul_apply_eq_comp, ← map_mul, prod_eq_mul_prod_compl w, ← mul_assoc, map_mul, h_zero,
-      zero_mul, LinearMap.zero_apply]
+  let s : List ι := (univ : Finset ι).toList
+  have h_prod : π.asAlgebraHom (∏ w : ι, (1 - .of ℂ G (z w))) =
+      (s.map fun w ↦ 1 - π (z w)).prod := by
+    rw [← prod_map_toList, map_list_prod, List.map_map]
+    simp [Function.comp_def, s]
+  rw [h_prod, List.range_map_prod_one_sub_eq_iInf_ker_geom_sum s (fun w ↦ π (z w)) (fun _ ↦ r)
+    ((nodup_toList _).imp fun _ ↦ (Commute.all _ _).map π) (fun _ _ ↦ hr.isUnit)
+    (fun w _ ↦ hz w)]
+  simp [s]
 
 /-- For levels `K' ≤ K` such that `classAut stdRatPoints K g` and `classAut stdRatPoints K' g` are
 trivial for every `g`, the dimension of `levelSpace (algFormRep κ e) K'` is `[K : K']` times the

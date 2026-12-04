@@ -55,6 +55,7 @@ namespace New.Floors
 
 open Matrix MeasureTheory Measure Set ENNReal SemilocalField FloorGroups InnerProductSpace
   ComplexOrder Function PlaceData Filter Finset
+open Units (unitOrOne unitOrOne_val)
 
 /-- For `k` in `besselH`, the fixer of the last frame vector `z`, the last diagonal entry of the
 frame Gram matrix at `(k * l)⁻¹` is the entry at `𝔰.z` of `T.splitGram *ᵥ orbitPoint 𝔰.top l`, that

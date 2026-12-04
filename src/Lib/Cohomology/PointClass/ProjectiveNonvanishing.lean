@@ -1018,21 +1018,15 @@ private def projSpace.torusMap :
 private lemma projSpace.torusMap_app_false (c : PadicTest)
     (t : (tilt ⋙ reprBy (CommAlgCat.of OFlat OFlat)).obj c) :
     ((torusMap A hA_inv).app c).hom
-      (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0 := by
-  change (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (((projFirst (B := pointOrTorus)).app c).hom (.of ⟨⟨false⟩, t⟩)) = 0
-  exact (congrArg (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (projFirst_false (B := pointOrTorus) c t)).trans (map_zero _)
+      (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0 :=
+  projFirst_comp_false (B := pointOrTorus) _ c t
 
 /-- `New.Variety.projSpace.torusMap` sends a point `u` of the torus to `torusPoint A hA_inv u`. -/
 private lemma projSpace.torusMap_app_true (c : PadicTest)
     (t : (tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
     ((torusMap A hA_inv).app c).hom (.of (⟨⟨true⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) =
-      .of (torusPoint A hA_inv c t) := by
-  change (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (((projFirst (B := pointOrTorus)).app c).hom (.of ⟨⟨true⟩, t⟩)) = _
-  exact (congrArg (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (projFirst_true (B := pointOrTorus) c t)).trans (FreeAddCommGroup.lift_apply_of ..)
+      .of (torusPoint A hA_inv c t) :=
+  (projFirst_comp_true (B := pointOrTorus) _ c t).trans (freeAb.desc_of ..)
 
 /-- Minus `New.Variety.projSpace.torusMap`, followed by the projection to `R[1/p]` and the
 inclusion of `unimodular` in the affine line, is the gluing followed by `projFirst` and the map
@@ -1147,13 +1141,9 @@ private lemma projSpace.exists_isTodaCancellation_unitsExtClass
   have h_κ (c : PadicTest) (b : Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c) :
       (κ.app c).hom (.of (⟨⟨b⟩, t⟩ : twoDiscs.obj c)) =
         if b then ⟨(1 : genericAlg c)⟩ else 0 := by
-    let u : twoDiscs.obj c := ⟨⟨b⟩, t⟩
-    change (one.app c).hom (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of u)) = _
     cases b
-    · exact (congrArg (one.app c).hom
-        (projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (map_zero _)
-    · exact (congrArg (one.app c).hom
-        (projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (freeAb.desc_of ..)
+    · exact projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) one c t
+    · exact (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) one c t).trans (freeAb.desc_of ..)
   -- `exists_isTodaCancellation` for the gluing, with `δ`, `δ'` one minus the twist, `origin` that
   -- of the disc `true`, `f = projFirst ≫ ℤ[a]` and `α` minus `torusMap` read in the units; the last
   -- of its four squares says that `Gm.ofCoord` commutes with `proj`.

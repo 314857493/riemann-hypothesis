@@ -35,6 +35,7 @@ See `New.Spanning.MainTerm.GlobalSieve` for related work.
 noncomputable section
 
 open MeasureTheory Finset Function Matrix ComplexOrder
+open Units (unitOrOne)
 
 namespace New
 

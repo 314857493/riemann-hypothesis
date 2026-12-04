@@ -10,7 +10,6 @@ public import Lib.ClassField.Places.Ideles
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.GramMatrix
-import Lib.Adelic.Witt.WittTheorem
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
 import Lib.ClassField.Global.CMSplittingCharacters
 import Lib.ClassField.Global.NormTheorems
