@@ -53,10 +53,12 @@ open Finset AddMonoidAlgebra Equiv Fintype Matrix HCParam
 
 variable {n : Type _} [Fintype n] [DecidableEq n]
 
+omit [DecidableEq n] in
 /-- Rearrangement with a gain: if `o` strictly reverses the order of `b`, then permuting `b` by `w`
 raises `o ⬝ᵥ b` by at least `|b i - b (w i)|`, for every `i`. -/
 theorem dotProduct_add_gain_le_comp_perm (o b : n → ℤ) (ho : ∀ i j : n, b j < b i → o i < o j)
     (w : Perm n) (i : n) : o ⬝ᵥ b + |b i - b (w i)| ≤ o ⬝ᵥ b ∘ w := by
+  classical
   -- Moving `o i` by `± 1` keeps `o` antivarying with `b`, so the rearrangement inequality applies
   -- to the moved vector; the extra terms give `± (b i - b (w i))`.
   have rearr (c : ℤ) (hc : c = 1 ∨ c = -1) :
