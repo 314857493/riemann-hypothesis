@@ -126,7 +126,8 @@ open Classical in
 with `v ℓ = 1`. At most one radius `ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)` with `h` in
 `primePowerRadiusExponents ℓ ρ h₀` equals `v(α)`, so their sum is at most `min (v(α)) ρ`. -/
 lemma sum_rootRadius_filter_le_min {ρ : ℚ≥0} {h₀ : ℕ} (α : intQpBar ℓ) :
-    ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀ with ellVal α.val = (primePowerRootRadius ℓ h : ℝ≥0),
+    ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀ with
+        ellVal α.val = (primePowerRootRadius ℓ h : ℝ≥0),
       ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞) ≤ min (ellVal α.val) (ρ : ℝ≥0) := by
   obtain h_empty | ⟨k, hk⟩ :=
     ({h ∈ primePowerRadiusExponents ℓ ρ h₀ |
@@ -146,14 +147,15 @@ lemma sum_rootRadius_filter_le_min {ρ : ℚ≥0} {h₀ : ℕ} (α : intQpBar �
 /-- Let `v = ellVal` be the valuation on `ℚ̄_ℓ` with `v ℓ = 1`, and let `g = ∑ y_i Y ^ i` be a
 polynomial over `ℤ̄_ℓ = intQpBar ℓ`. Let `ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)`, and let
 `R_h = rootsOfValuation g ρ_h` be the multiset of roots of `g` in `ℤ̄_ℓ` of valuation `ρ_h`, counted
-with multiplicity. The sum of `#R_h ρ_h` over `primePowerRadiusExponents ℓ ρ h₀` is at most the Gauss
-valuation `gaussVal ρ g = min_i (v(y_i) + ρ i)`. -/
+with multiplicity. The sum of `#R_h ρ_h` over `primePowerRadiusExponents ℓ ρ h₀` is at most the
+Gauss valuation `gaussVal ρ g = min_i (v(y_i) + ρ i)`. -/
 lemma sum_card_rootsOfValuation_mul_le {ρ : ℚ≥0} {h₀ : ℕ} (g : (intQpBar ℓ)[X]) :
     ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, (rootsOfValuation g (primePowerRootRadius ℓ h)).card *
       ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞) ≤ gaussVal ρ g := by
   -- A root lies in at most one `R_h`, and its summand `min (v(α)) ρ` in `v_ρ(g)` is then `ρ_h`.
   calc _ = (g.roots.map fun α ↦
-          ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀ with ellVal α.val = (primePowerRootRadius ℓ h : ℝ≥0),
+          ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀ with
+              ellVal α.val = (primePowerRootRadius ℓ h : ℝ≥0),
             ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞)).sum := by
         simp only [sum_filter, Multiset.sum_map_sum, card_rootsOfValuation_mul]
     _ ≤ (g.roots.map fun α ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum :=
@@ -174,7 +176,8 @@ lemma exists_card_rootsOfValuation_mul_le {ρ : ℚ≥0} {h₀ : ℕ} {B δ : �
         δ / (h + 1) := by
   by_contra! h_many
   have h_count : ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀,
-      (rootsOfValuation g (primePowerRootRadius ℓ h)).card * (primePowerRootRadius ℓ h : ℝ≥0) ≤ B :=
+      (rootsOfValuation g (primePowerRootRadius ℓ h)).card *
+        (primePowerRootRadius ℓ h : ℝ≥0) ≤ B :=
     mod_cast (sum_card_rootsOfValuation_mul_le g).trans hg
   refine h_harmonic.not_ge (le_trans ?_ h_count)
   simpa [mul_sum, div_eq_mul_inv] using sum_le_sum fun h hh ↦ (h_many h hh).le
@@ -216,8 +219,8 @@ private lemma exists_sum_ellVal_sub_le (h : ℕ) (R : Multiset (intQpBar ℓ)) {
 `v_r(g) = gaussVal r g = min_i (v(y_i) + r i)` for the Gauss valuation of a polynomial
 `g = ∑ y_i Y ^ i` over the ring `ℤ̄_ℓ = intQpBar ℓ` of integral elements. Let `δ < 1`, and let `δ`
 times the sum of `1 / (h + 1)` over the exponents `1 ≤ h ≤ h₀` with `ρ_h ≤ ρ` exceed `B`, where
-`ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)`. If `v_ρ(g) ≤ B`, then for one of these exponents `h`
-and some `ζ` of order `ℓ ^ h` we have `v(g(ζ - 1)) ≤ v_{ρ_h}(g) + δ`. -/
+`ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)`. If `v_ρ(g) ≤ B`, then for one of these exponents
+`h` and some `ζ` of order `ℓ ^ h` we have `v(g(ζ - 1)) ≤ v_{ρ_h}(g) + δ`. -/
 theorem exists_rootOfUnity_eval_le_gaussVal_add {ρ : ℚ≥0} {h₀ : ℕ} {B δ : ℝ≥0} (hδ : δ < 1)
     (h_harmonic : B < δ * ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
     {g : (intQpBar ℓ)[X]} (hg : gaussVal ρ g ≤ B) :
