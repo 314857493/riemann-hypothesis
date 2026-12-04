@@ -114,10 +114,6 @@ lemma formAdjoint_formAdjoint (A : Matrix n m ℂ) : formAdjoint η ε (formAdjo
   simp [formAdjoint, conjTranspose_mul, IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc,
     signMatrix_mul_self, ← Matrix.mul_assoc (signMatrix ε) (signMatrix ε)]
 
-lemma trace_formAdjoint (Y : Matrix n n ℂ) : (formAdjoint ε ε Y).trace = conj Y.trace := by
-  rw [formAdjoint, trace_mul_cycle, signMatrix_mul_self, Matrix.one_mul, trace_conjTranspose,
-    starRingEnd_apply]
-
 /-- An integer diagonal matrix `intDiagonal w` is fixed by
 `formAdjoint ε ε`. -/
 lemma formAdjoint_intDiagonal (w : n → ℤ) : formAdjoint ε ε (intDiagonal w) = intDiagonal w := by
@@ -186,12 +182,6 @@ for the form `ε`. -/
 lemma initCols_orthogonal : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
   show (vᴴ * signMatrix ε * i₀).submatrix Fin.castSucc id = 0 by simp [hP.vec_orthogonal]
 
-/-- In a position (`hP : IsPosition ε η d v i₀`), the span of all the columns of `v` is orthogonal,
-for the form `ε`, to the span of its first `d` columns `initCols v`:
-`vᴴ * signMatrix ε * initCols v = 0`. -/
-lemma orthogonal_initCols : vᴴ * signMatrix ε * initCols v = 0 :=
-  Matrix.ext fun a b ↦ hP.gram_eq_zero a b.castSucc (Or.inr b.castSucc_ne_last)
-
 private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
   ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
     hP.isometry, hP.orthogonal⟩
@@ -233,77 +223,6 @@ lemma exists_eq_of_orthogonal {p : Type} {M : Matrix n p ℂ}
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`, except that of
-`v_{j₀}` with itself, and `i₀` is an isometry into their orthogonal complement. Let `Y` map the
-span of the `v_j` into `A`, the span of the first `j₀ - 1` of them (the columns of `initCols v`),
-with matrix `N`, and let it act by `Y'` on the image of `i₀` modulo `A` (`InducesOn`). If `M`
-vanishes on `A` and has its image in the orthogonal complement of `A`, then
-`tr M Y = tr (i₀† M i₀) Y'`, with `i₀†` the adjoint for the two forms. -/
-lemma trace_mul_eq_of_mul_initCols_eq_zero {M Y : Matrix n n ℂ}
-    {Y' : Matrix m m ℂ} {N : Matrix (Fin d) (Fin (d + 1)) ℂ} (hN : Y * v = initCols v * N)
-    (hY' : InducesOn d v i₀ Y Y') (h_ker : M * initCols v = 0)
-    (h_range : (initCols v)ᴴ * signMatrix ε * M = 0) :
-    (M * Y).trace = (formAdjoint ε η i₀ * M * i₀ * Y').trace := by
-  obtain ⟨C, hC⟩ : ∃ C : Matrix (Fin d) m ℂ, Y * i₀ = i₀ * Y' + initCols v * C := hY'
-  obtain ⟨W, hW⟩ := hP.hasLeftInv
-  -- `T` gives the coordinates of the columns of `M` along `i₀` and `v₁, …, v_{j₀}`.
-  obtain ⟨T, rfl⟩ : ∃ T : Matrix (m ⊕ Fin (d + 1)) n ℂ, M = fromCols i₀ v * T :=
-    hP.exists_eq_of_orthogonal h_range
-  have hT_coord : T = W * (fromCols i₀ v * T) := by rw [← Matrix.mul_assoc, hW, Matrix.one_mul]
-  have hT_ker : T * initCols v = 0 := by
-    rw [hT_coord, Matrix.mul_assoc, h_ker, Matrix.mul_zero]
-  have hT_top : formAdjoint ε η i₀ * (fromCols i₀ v * T) = toRows₁ T := by
-    rw [← Matrix.mul_assoc, mul_fromCols, hP.formAdjoint_mul_self, hP.formAdjoint_mul_vec,
-      ← fromRows_toRows T, fromCols_mul_fromRows]
-    simp
-  have h_blocks : T * (Y * fromCols i₀ v) = fromCols (T * i₀ * Y') 0 := by
-    rw [mul_fromCols, hN, hC, mul_fromCols]
-    simp [Matrix.mul_add, ← Matrix.mul_assoc, hT_ker]
-  calc (fromCols i₀ v * T * Y).trace = (T * (Y * fromCols i₀ v)).trace := by
-        rw [Matrix.mul_assoc, trace_mul_comm, Matrix.mul_assoc]
-    _ = (toRows₁ T * i₀ * Y').trace := by
-        rw [h_blocks]
-        simp [trace, Fintype.sum_sum_type, Matrix.mul_apply]
-    _ = (formAdjoint ε η i₀ * (fromCols i₀ v * T) * i₀ * Y').trace := by rw [hT_top]
-
-/-- Let `(v, i₀)` be a position, let `μ` be self-adjoint for the form with signs `ε` and send each
-`v_j`, `j < d + 1`, to `v_{t j}`, and let `Y` map the span of the `v_j` into the span `A` of the
-first `d` of them by `N` and act by `Y'` on the image of `i₀` modulo `A`. Let `Z` vanish on the
-image of `i₀` with `Z * initCols v = 1`, put `μ₁ = μ * initCols v * Z`, and write `†` for
-`formAdjoint`. Then `tr ((μ - μ₁ - μ₁†) Y) = tr (i₀† μ i₀ Y')`. -/
-private lemma trace_rest_mul_eq {μ Y : Matrix n n ℂ}
-    {Y' : Matrix m m ℂ} {t : Fin d → Fin (d + 1)} {N : Matrix (Fin d) (Fin (d + 1)) ℂ}
-    {Z : Matrix (Fin d) n ℂ} (hμ : formAdjoint ε ε μ = μ)
-    (ht : μ * initCols v = v.submatrix id t) (hZ_zero : Z * i₀ = 0)
-    (hZ_one : Z * initCols v = 1) (hY' : InducesOn d v i₀ Y Y')
-    (hN : Y * v = initCols v * N) :
-    ((μ - μ * initCols v * Z - formAdjoint ε ε (μ * initCols v * Z)) * Y).trace =
-      (formAdjoint ε η i₀ * μ * i₀ * Y').trace := by
-  set μ₁ : Matrix n n ℂ := μ * initCols v * Z with hμ₁
-  have h_on_flag : μ₁ * initCols v = μ * initCols v := by simp [hμ₁, Matrix.mul_assoc, hZ_one]
-  have h_on_range : μ₁ * i₀ = 0 := by simp [hμ₁, Matrix.mul_assoc, hZ_zero]
-  -- The image of `μ₁` lies in `A_{≤ j₀}`, so `μ₁†` vanishes on `A` and on the image of `i₀`.
-  have h_adj_zero {p : Type} {A : Matrix n p ℂ} (hA : vᴴ * signMatrix ε * A = 0) :
-      formAdjoint ε ε μ₁ * A = 0 := by
-    have h_zero : (v.submatrix id t)ᴴ * signMatrix ε * A = 0 := congrArg (·.submatrix t id) hA
-    simp only [Matrix.mul_assoc] at h_zero
-    simp only [formAdjoint, hμ₁, ht, conjTranspose_mul, Matrix.mul_assoc, h_zero, Matrix.mul_zero]
-  have h_adj_flag : formAdjoint ε ε μ₁ * initCols v = 0 := h_adj_zero hP.orthogonal_initCols
-  have h_adj_range : formAdjoint ε ε μ₁ * i₀ = 0 := h_adj_zero hP.vec_orthogonal
-  -- The rest is self-adjoint and vanishes on `A`, so its image is orthogonal to `A`.
-  set M : Matrix n n ℂ := μ - μ₁ - formAdjoint ε ε μ₁ with hM
-  have hM_adj : formAdjoint ε ε M = M := by
-    rw [hM, formAdjoint_sub, formAdjoint_sub, formAdjoint_formAdjoint, hμ, sub_right_comm]
-  have hM_ker : M * initCols v = 0 := by simp [hM, Matrix.sub_mul, h_on_flag, h_adj_flag]
-  have hM_range : (initCols v)ᴴ * signMatrix ε * M = 0 := by
-    rw [← hM_adj, formAdjoint, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-      Matrix.mul_assoc _ (signMatrix ε) (signMatrix ε), signMatrix_mul_self]
-    simp [← conjTranspose_mul, hM_ker]
-  have hM_on_range : M * i₀ = μ * i₀ := by simp [hM, Matrix.sub_mul, h_on_range, h_adj_range]
-  rw [hP.trace_mul_eq_of_mul_initCols_eq_zero hN hY' hM_ker hM_range, Matrix.mul_assoc _ M,
-    hM_on_range, ← Matrix.mul_assoc]
-
-/-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
-`j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`, except that of
 `v_{j₀}` with itself, and `i₀` is an isometry into their orthogonal complement. Let `i₀†` be its
 adjoint for the two forms, and let `μ` be self-adjoint and send each `v_j`, for `j < j₀`, to
 `v_{t j}`, where `t` is any map of indices. Let `Y` and its adjoint `Y†` map the span of all the
@@ -319,30 +238,15 @@ lemma trace_mul_eq_trace_add_sum_of_inducesOn {μ Y : Matrix n n ℂ}
     (hN' : formAdjoint ε ε Y * v = initCols v * N') :
     (μ * Y).trace = (formAdjoint ε η i₀ * μ * i₀ * Y').trace + ∑ a : Fin d, N a (t a) +
       conj (∑ a : Fin d, N' a (t a)) := by
-  obtain ⟨Z, hZ_zero, hZ_one⟩ : ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 :=
-    hP.exists_mul_eq_zero_and_mul_initCols_eq_one
-  -- `μ₁` is `μ` on `A` and `0` on a complement of `A` that contains the image of `i₀`.
-  set μ₁ : Matrix n n ℂ := μ * initCols v * Z with hμ₁
-  -- The rest is self-adjoint and vanishes on `A`; its trace is that of `i₀† μ i₀`.
-  have h_middle : ((μ - μ₁ - formAdjoint ε ε μ₁) * Y).trace =
-      (formAdjoint ε η i₀ * μ * i₀ * Y').trace :=
-    hP.trace_rest_mul_eq hμ ht hZ_zero hZ_one hY' hN
-  -- `Y μ₁` sends `v_j` to `Y v_{t j}` and vanishes on the complement.
-  have h_trace_μ₁_mul {Y₀ : Matrix n n ℂ} {N₀ : Matrix (Fin d) (Fin (d + 1)) ℂ}
-      (hN₀ : Y₀ * v = initCols v * N₀) : (μ₁ * Y₀).trace = ∑ a : Fin d, N₀ a (t a) := by
-    have h_cols : Y₀ * v.submatrix id t = initCols v * N₀.submatrix id t :=
-      congrArg (·.submatrix id t) hN₀
-    calc (μ₁ * Y₀).trace = (initCols v * N₀.submatrix id t * Z).trace := by
-          rw [trace_mul_comm, hμ₁, ht, ← Matrix.mul_assoc, h_cols]
-      _ = (N₀.submatrix id t).trace := by rw [trace_mul_cycle, hZ_one, Matrix.one_mul]
-      _ = ∑ a : Fin d, N₀ a (t a) := rfl
-  have h_trace_adjoint_mul :
-      (formAdjoint ε ε μ₁ * Y).trace = conj (∑ a : Fin d, N' a (t a)) := by
-    rw [← h_trace_μ₁_mul hN', ← trace_formAdjoint (ε := ε), formAdjoint_mul (η := ε),
-      formAdjoint_formAdjoint, trace_mul_comm]
-  rw [← h_middle, ← h_trace_μ₁_mul hN, ← h_trace_adjoint_mul, Matrix.sub_mul, Matrix.sub_mul,
-    trace_sub, trace_sub]
-  ring
+  have adjoint_eq {p : Type} [Fintype p] [DecidableEq p] (δ : p → ℤˣ)
+      (A : Matrix n p ℂ) : Matrix.formAdjoint (signMatrix δ) (signMatrix ε) A =
+        formAdjoint ε δ A := by
+    rw [Matrix.formAdjoint_def, inv_eq_left_inv (signMatrix_mul_self δ), formAdjoint]
+  have h := hP.toUnitaryPosition.trace_mul_eq_trace_add_sum
+    IsHermitianInvolution.isHermitian (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η)
+    (by simpa only [adjoint_eq] using hμ) ht (TauCeti.inducesModFlag_iff.mpr hY') hN
+    (by simpa only [adjoint_eq, initCols] using hN')
+  simpa only [adjoint_eq, starRingEnd_apply] using h
 
 /-- Let `(v, i₀)` be a position (`IsPosition`); only the independence of the columns
 `v₁, …, v_{j₀}` of `v`, where `j₀ = d + 1`, matters here. Let `Y` lower their flag
