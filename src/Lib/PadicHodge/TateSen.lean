@@ -78,6 +78,42 @@ section Elimination
 
 open UniformSpace.Completion Submodule
 
+/-- If `y` is supported within `w` and `b w k ≠ 0`, eliminating the `k`-th coordinate strictly
+shrinks the support. -/
+private lemma support_elim_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+    (b : V ≃ₗ[A] ι →₀ A) {w y : V} {k : ι} (hy : ∀ i : ι, b w i = 0 → b y i = 0)
+    (hk : b w k ≠ 0) :
+    (b (b y k • w - b w k • y)).support < (b w).support := by
+  refine ⟨fun i ↦ not_imp_not.mp (by simp +contextual [hy]), fun h_sub ↦ ?_⟩
+  -- the `k`-th coordinate of the combination vanishes, but that of `w` does not
+  simpa [mul_comm] using h_sub (Finsupp.mem_support_iff.mpr hk)
+
+/-- If every nonzero `v ∈ W` to which all vectors of `W` supported within `v` are proportional has
+a vector `u ∈ W ⊓ W'` supported within `v` with a coordinate equal to `1`, then every nonzero
+`w ∈ W` has such a `u`. -/
+private lemma exists_pivot_of_proportional {A V ι : Type*} [CommRing A] [AddCommGroup V]
+    [Module A V] (b : V ≃ₗ[A] ι →₀ A) {W W' : Submodule A V}
+    (h_exists_pivot : ∀ v ∈ W, v ≠ 0 →
+      (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
+      ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0)
+    {w : V} (hw : w ∈ W) (hw₀ : w ≠ 0) :
+    ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b w i = 0 → b u i = 0 := by
+  have wf := InvImage.wf (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
+  induction w using wf.induction with | _ w ih =>
+    by_contra h_none
+    -- Every `y ∈ W` supported within `w` is proportional to `w`: otherwise eliminating a
+    -- coordinate gives a smaller nonzero vector of `W`, whose `u` would serve for `w`.
+    have h_prop : ∀ y ∈ W, (∀ i : ι, b w i = 0 → b y i = 0) →
+        ∀ k : ι, b w k • y = b y k • w := by
+      intro y hy h_supp k
+      by_contra h_ne
+      apply h_none
+      have hk : b w k ≠ 0 := fun hk_zero ↦ h_ne (by simp [hk_zero, h_supp k hk_zero])
+      obtain ⟨u, hu, h_one, hu_supp⟩ := ih _ (support_elim_lt b h_supp hk)
+        (sub_mem (W.smul_mem _ hw) (W.smul_mem _ hy)) (sub_ne_zero.mpr (Ne.symm h_ne))
+      exact ⟨u, hu, h_one, fun i hi ↦ hu_supp i (by simp [hi, h_supp i hi])⟩
+    exact h_none (h_exists_pivot w hw hw₀ h_prop)
+
 /-- Let `b` give coordinates on `V`. Suppose that for each nonzero `v ∈ W` to which all vectors of
 `W` supported within `v` are proportional, some `u ∈ W ⊓ W'` supported within `v` has a
 coordinate equal to `1`. Then `W ≤ W'`. -/
@@ -87,43 +123,19 @@ lemma le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
       (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
       ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0) :
     W ≤ W' := by
-  -- Both steps are inductions on the support. If `y` is supported within `w` and `b w k ≠ 0`,
-  -- eliminating the `k`-th coordinate makes the support strictly smaller.
-  have h_elim (w y : V) (k : ι) (hy : ∀ i : ι, b w i = 0 → b y i = 0) (hk : b w k ≠ 0) :
-      (b (b y k • w - b w k • y)).support < (b w).support := by
-    refine ⟨fun i ↦ not_imp_not.mp (by simp +contextual [hy]), fun h_sub ↦ ?_⟩
-    -- the `k`-th coordinate of the combination vanishes, but that of `w` does not
-    simpa [mul_comm] using h_sub (Finsupp.mem_support_iff.mpr hk)
   have wf := InvImage.wf (fun w : V ↦ (b w).support) (wellFounded_lt (α := Finset ι))
-  -- Every nonzero `w ∈ W` has a vector `u` as in `h_exists_pivot`, without the proportionality
-  -- assumption.
-  have h_pivot (w : V) (hw : w ∈ W) (hw₀ : w ≠ 0) :
-      ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b w i = 0 → b u i = 0 := by
-    induction w using wf.induction with | _ w ih =>
-      by_contra h_none
-      -- Every `y ∈ W` supported within `w` is proportional to `w`: otherwise eliminating a
-      -- coordinate gives a smaller nonzero vector of `W`, whose `u` would serve for `w`.
-      have h_prop : ∀ y ∈ W, (∀ i : ι, b w i = 0 → b y i = 0) →
-          ∀ k : ι, b w k • y = b y k • w := by
-        intro y hy h_supp k
-        by_contra h_ne
-        apply h_none
-        have hk : b w k ≠ 0 := fun hk_zero ↦ h_ne (by simp [hk_zero, h_supp k hk_zero])
-        obtain ⟨u, hu, h_one, hu_supp⟩ := ih _ (h_elim w y k h_supp hk)
-          (sub_mem (W.smul_mem _ hw) (W.smul_mem _ hy)) (sub_ne_zero.mpr (Ne.symm h_ne))
-        exact ⟨u, hu, h_one, fun i hi ↦ hu_supp i (by simp [hi, h_supp i hi])⟩
-      exact h_none (h_exists_pivot w hw hw₀ h_prop)
   -- Subtracting `b w k • u` from `w` gives an element of `W` of smaller support.
   intro w hw
   induction w using wf.induction with | _ w ih =>
     obtain rfl | hw₀ := eq_or_ne w 0
     · exact zero_mem _
-    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_supp⟩ := h_pivot w hw hw₀
+    obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_supp⟩ :=
+      exists_pivot_of_proportional b h_exists_pivot hw hw₀
     -- If `b w k = 0` then `1 = b u k = 0` in `A`, which would force `w = 0`.
     have hwk : b w k ≠ 0 := fun h_zero ↦
       hw₀ (by rw [← one_smul A w, ← hk, h_supp k h_zero, zero_smul])
     have h_diff : b u k • w - b w k • u ∈ W' :=
-      ih _ (h_elim w u k h_supp hwk) (sub_mem (W.smul_mem _ hw) (W.smul_mem _ huW))
+      ih _ (support_elim_lt b h_supp hwk) (sub_mem (W.smul_mem _ hw) (W.smul_mem _ huW))
     rwa [hk, one_smul, sub_mem_iff_left _ (smul_mem _ _ huW')] at h_diff
 
 variable {p : ℕ} [ThePrime p] {F : Filter (Gp p)}
