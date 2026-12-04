@@ -3,7 +3,7 @@ module
 public import Aesop.BuiltinRules
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Lib.General.Groups.CongruenceSubgroups
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
@@ -244,14 +244,24 @@ def blockHom (a : α) : parabolic (R := R) lev →* GL {i : n // lev i = a} R :=
         refine sum_congr_set {x : n | lev x = a} _ _ (fun _ _ ↦ rfl) fun x hx ↦ ?_
         grind [@g.property i x, @h.property x j, not_lt] }
 
+/-- If both matrices agree with the identity on the entries selected by `r`, so does
+their product with the inverse of the second matrix. -/
+theorem agreeWithOneOn_mul_inv {r : n → n → Prop} {R : Type*} [CommRing R]
+    (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) {x y : GL n R}
+    (hx : ∀ i j, r i j → x i j = (1 : Matrix n n R) i j)
+    (hy : ∀ i j, r i j → y i j = (1 : Matrix n n R) i j) :
+    ∀ i j, r i j → (x * y⁻¹ : GL n R) i j = (1 : Matrix n n R) i j :=
+  TauCeti.mem_agreeWithOneOn.mp <| (TauCeti.agreeWithOneOn r R h_split).mul_mem
+    (TauCeti.mem_agreeWithOneOn.mpr hx)
+    ((TauCeti.agreeWithOneOn r R h_split).inv_mem (TauCeti.mem_agreeWithOneOn.mpr hy))
+
 /-- Let r be a relation on the indices such that r i j implies r i k or r k j for every k. This is
 the group of invertible matrices over R that agree with the identity matrix at every entry (i, j)
 with r i j. -/
 def agreeWithOneOn (r : n → n → Prop) (R : Type*) [CommRing R]
     (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) : Subgroup (GL n R) :=
-  (TauCeti.agreeWithOneOn r R h_split).copy
-    {g : GL n R | ∀ i j : n, r i j → g i j = (1 : Matrix n n R) i j}
-    (Set.ext fun _ ↦ TauCeti.mem_agreeWithOneOn.symm)
+  Subgroup.ofDiv {g : GL n R | ∀ i j : n, r i j → g i j = (1 : Matrix n n R) i j}
+    ⟨1, by simp⟩ fun _ hx _ hy ↦ agreeWithOneOn_mul_inv h_split hx hy
 
 /-- The group of block upper triangular matrices all of whose diagonal blocks are the identity. -/
 abbrev unitriangular (R : Type*) [CommRing R] : Subgroup (GL n R) :=
