@@ -7,8 +7,8 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.TransvectionFactorization.Basic
 import TauCeti.Analysis.Normed.Group.Basic
-import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.Weil.DualPair.HolomorphicData
 import Lib.Adelic.Unitary.RationalPoints
@@ -70,22 +70,6 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
   Norms.L2Operator
 
 namespace New.Rows
-
-/-- An integer vector `u` with gap `1` for the signs `s` (`u i + 1 ≤ u j` whenever `s i = 1` and
-`s j = -1`) is separated by an integer `A`: its entries at the signs `+1` are less than `A`, those
-at the signs `-1` are at least `A`. -/
-lemma exists_int_separating {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
-    (hu : HasHolGap s u 1) :
-    ∃ A : ℤ, (∀ k : n, s k = 1 → u k + 1 ≤ A) ∧ ∀ k : n, s k = -1 → A ≤ u k := by
-  cases isEmpty_or_nonempty n
-  · exact ⟨0, fun k ↦ isEmptyElim k, fun k ↦ isEmptyElim k⟩
-  -- at a maximum `m` of `s * u`, take `u m + 1` if `s m = 1` and `u m` if `s m = -1`
-  obtain ⟨m, hm⟩ := Finite.exists_max fun k : n ↦ s k * u k
-  obtain h_sign | h_sign := Int.units_eq_one_or (s m)
-  · refine ⟨u m + 1, fun k hk ↦ ?_, fun k hk ↦ hu m k h_sign hk⟩
-    simpa [h_sign, hk] using hm k
-  · refine ⟨u m, fun k hk ↦ hu k m hk h_sign, fun k hk ↦ ?_⟩
-    simpa [h_sign, hk] using hm k
 
 /-- For an injective `o`, the sum of `x l` over `o l < o k + 1` is the sum over `o l < o k` plus
 `x k`. -/
@@ -247,168 +231,6 @@ lemma exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [DecidableEq n
     simp [c, transvectionBorelInv, transvectionBorelScale, (p_pos _).ne']
   rw [c_tri.inv_apply_diag o_inj, c_diag, ← Complex.ofReal_inv, ← Real.exp_neg, neg_div, neg_neg]
 
-/-- A zero-sum weighted sum bounded by `A - c` on the `+1` signs and `A` on the `-1` signs is at
-most `-c` times the sum of weights on the `+1` signs. -/
-private lemma sum_mul_le_of_split {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
-    {L : n → ℝ} {A c : ℝ} (sum_L : ∑ k : n, L k = 0)
-    (h_pos : ∀ k : n, s k = 1 → L k * u k ≤ L k * (A - c))
-    (h_neg : ∀ k : n, s k = -1 → L k * u k ≤ L k * A) :
-    ∑ k : n, L k * u k ≤ -(c * ∑ k : n with s k = 1, L k) := by
-  have term_le (k : n) : L k * u k ≤ L k * A - c * if s k = 1 then L k else 0 := by
-    obtain hk | hk := Int.units_eq_one_or (s k)
-    · simpa [hk, mul_sub, mul_comm c] using h_pos k hk
-    · simpa [hk] using h_neg k hk
-  refine (sum_le_sum fun k _ ↦ term_le k).trans_eq ?_
-  rw [sum_sub_distrib, ← sum_mul, sum_L, ← mul_sum, ← sum_filter, zero_mul, zero_sub]
-
-/-- If the real numbers `L k` sum to `0` and have the signs `s k`, and the integer vector `u` has
-gap `1` for `s`, then `∑ L k * u k` is at most minus the sum of `L k` over the signs `+1`. -/
-lemma sum_mul_le_of_sign_mul_nonneg {n : Type} [Fintype n] {s : n → ℤˣ}
-    {u : n → ℤ} {L : n → ℝ} (hu : HasHolGap s u 1) (sum_L : ∑ k : n, L k = 0)
-    (h_sign : ∀ k : n, 0 ≤ (s k : ℝ) * L k) :
-    ∑ k : n, L k * u k ≤ -∑ k : n with s k = 1, L k := by
-  obtain ⟨A, hA_pos, hA_neg⟩ := exists_int_separating hu
-  simpa using sum_mul_le_of_split (A := (A : ℝ)) (c := 1) sum_L
-    (fun k hk ↦ mul_le_mul_of_nonneg_left
-      (by linarith [show (u k : ℝ) + 1 ≤ A from mod_cast hA_pos k hk])
-      (by simpa [hk] using h_sign k))
-    (fun k hk ↦ mul_le_mul_of_nonpos_left
-      (mod_cast hA_neg k hk : (A : ℝ) ≤ u k)
-      (by simpa [hk] using h_sign k))
-
-/-- If the real numbers `L k` sum to `0` and have the signs `-s k`, and the entries of the integer
-vector `u` have absolute value at most `B`, then `∑ L k * u k` is at most `-2 B` times the sum of
-`L k` over the signs `+1`. -/
-lemma sum_mul_le_of_sign_mul_nonpos {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
-    {L : n → ℝ} {B : ℝ} (hB : ∀ k : n, |(u k : ℝ)| ≤ B) (sum_L : ∑ k : n, L k = 0)
-    (h_sign : ∀ k : n, (s k : ℝ) * L k ≤ 0) :
-    ∑ k : n, L k * u k ≤ -(2 * B * ∑ k : n with s k = 1, L k) :=
-  sum_mul_le_of_split (A := B) (c := 2 * B) sum_L
-    (fun k hk ↦ mul_le_mul_of_nonpos_left
-      (by linarith [(abs_le.1 (hB k)).1])
-      (by simpa [hk] using h_sign k))
-    (fun k hk ↦ mul_le_mul_of_nonneg_left
-      (abs_le.1 (hB k)).2
-      (by simpa [hk] using h_sign k))
-
-/-- Let `o` put the signs `1` first and let `x` have total `0` and the signs `s`. If
-`τ ∑ |x l| < 1`, then `1 - τ ∑ (x l, o l < a)` is positive for every `a`. -/
-lemma one_sub_mul_sum_filter_pos {n : Type} [Fintype n] {s : n → ℤˣ}
-    {o : n → ℤ} {x : n → ℝ} {τ : ℝ} (ho : IsPosFirstOrder s o)
-    (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
-    (hτ : τ * ∑ k : n, |x k| < 1) (a : ℤ) : 0 < 1 - τ * ∑ l : n with o l < a, x l := by
-  obtain ⟨o_inj, o_lt⟩ := ho
-  -- the positive `x l` come first and the total is `0`, so the partial sums are nonnegative
-  have h_nonneg : 0 ≤ ∑ l with o l < a, x l := by
-    by_cases! h : ∀ l : n, o l < a → 0 ≤ x l
-    · exact sum_nonneg fun l hl ↦ h l (mem_filter.1 hl).2
-    · obtain ⟨k, hk, hk_neg⟩ := h
-      have h_outside (l : n) (hl : ¬o l < a) : x l ≤ 0 := by
-        obtain h_sign | h_sign := Int.units_eq_one_or (s l)
-        · have hk' : s k = -1 := (Int.units_eq_one_or _).resolve_left fun hk' ↦
-            hk_neg.not_ge (by simpa [hk'] using hx k)
-          exact absurd ((o_lt l k h_sign hk').trans hk) hl
-        · simpa [h_sign] using hx l
-      rw [← sum_x, sum_filter]
-      exact sum_le_sum (by grind)
-  have h_le : ∑ l with o l < a, x l ≤ ∑ l : n, |x l| :=
-    (sum_le_sum fun l _ ↦ le_abs_self _).trans (sum_le_univ_sum_of_nonneg fun l ↦ abs_nonneg _)
-  obtain hτ₀ | hτ₀ := le_total τ 0 <;> nlinarith
-
-/-- For an injective `o` and numbers `p a = 1 - τ ∑ (x l, o l < a)`, the sum of
-`log (p (o k + 1)) - log (p (o k))` over an initial segment `T` of the order `o` is
-`log (1 - τ ∑ (x k, k ∈ T))`. -/
-lemma sum_log_sub_log_eq {n : Type} [Fintype n] {o : n → ℤ}
-    {x : n → ℝ} {τ : ℝ} {p : ℤ → ℝ} (o_inj : Injective o)
-    (hp : ∀ a : ℤ, p a = 1 - τ * ∑ l : n with o l < a, x l) (T : Finset n)
-    (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
-    ∑ k ∈ T, ((p (o k + 1)).log - (p (o k)).log) = Real.log (1 - τ * ∑ k ∈ T, x k) := by
-  classical
-  induction T using Finset.induction_on_max_value o with
-  | empty => simp
-  | insert a S haS h_max ih =>
-    have h_below : univ.filter (o · < o a) = S := by grind
-    rw [sum_insert haS, sum_insert haS, ih (by grind), hp, hp, sum_filter_lt_add_one o_inj,
-      h_below, sub_add_cancel, add_comm (x a)]
-
-/-- Let `u` have gap `1` for the signs `s` and size at most `B` with `2 ≤ B`, and let `L` sum to
-`0`, with its sum over the signs `1` equal to `log (y - η)` for `1 < y` and `0 < η ≤ 1 / 2`. If all
-`s k * L k` have the same sign, then `(∑ L k * u k) / 2 ≤ 2 B η - (log y) / 2`. -/
-private lemma sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n]
-    {s : n → ℤˣ} {u : n → ℤ} {L : n → ℝ} {B η y : ℝ} (hu : HasHolGap s u 1)
-    (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B) (sum_all : ∑ k : n, L k = 0)
-    (sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η))
-    (hy : 1 < y) (hη : 0 < η) (hη' : η ≤ 2⁻¹)
-    (h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0) :
-    (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
-  have log_le : Real.log y ≤ Real.log (y - η) + 2 * η := by
-    calc Real.log y ≤ Real.log ((y - η) * (2 * η + 1)) := log_le_log (by linarith) (by nlinarith)
-      _ = Real.log (y - η) + Real.log (2 * η + 1) := log_mul (by linarith) (by linarith)
-      _ ≤ _ := by linarith [log_le_sub_one_of_pos (show 0 < 2 * η + 1 by linarith)]
-  rcases h_sign with h_sign | h_sign
-  · nlinarith [sum_mul_le_of_sign_mul_nonneg hu sum_all h_sign, sum_pos]
-  · nlinarith [sum_mul_le_of_sign_mul_nonpos hB sum_all h_sign, sum_pos, log_pos hy]
-
-/-- If `s k ∈ {±1}` and `0 ≤ s k * x k` for all `k` with `∑ k, x k = 0`, then the positive entries
-make up half of `∑ k, |x k|`: `2 * ∑ k with s k = 1, x k = ∑ k, |x k|`. -/
-private lemma two_mul_sum_filter_eq_sum_abs {n : Type} [Fintype n] {s : n → ℤˣ} {x : n → ℝ}
-    (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0) :
-    2 * ∑ k : n with s k = 1, x k = ∑ k : n, |x k| := by
-  have abs_eq (k : n) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
-    obtain hk | hk := Int.units_eq_one_or (s k)
-    · simp [hk, abs_of_nonneg (by simpa [hk] using hx k), two_mul]
-    · simp [hk, abs_of_nonpos (by simpa [hk] using hx k)]
-  simp only [abs_eq, sum_sub_distrib, ← mul_sum, ← sum_filter, sum_x, sub_zero]
-
-/-- Let `o` put the signs `1` first (`IsPosFirstOrder s o`), let `u` have gap `1` for `s` and
-entries of absolute value at most `B` with `2 ≤ B`, and let `x` sum to `0` with `0 ≤ s k * x k`.
-Suppose `1 - τ * ∑ (x l, o l < a)` is positive for every `a`, `y - η = 1 - (τ / 2) * ∑ |x k|` with
-`1 < y` and `0 < η ≤ 1 / 2`, and each diagonal entry `b k k` equals
-`exp ((log (1 - τ * ∑ (x l, o l < o k + 1)) - log (1 - τ * ∑ (x l, o l < o k))) / 2)`. Then
-`‖diagChar u b‖ ≤ exp (2 * B * η) / √y`. -/
-private lemma norm_diagChar_le_of_log_ratio {n : Type} [Fintype n]
-    {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
-    (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B)
-    (hB₂ : 2 ≤ B) (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
-    (hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l : n with o l < a, x l)
-    (ht : y - η = 1 - τ / 2 * ∑ k : n, |x k|) (hy : 1 < y) (hη : 0 < η) (hη' : η ≤ 2⁻¹)
-    (b_diag : ∀ k : n, b k k = Real.exp (((1 - τ * ∑ l : n with o l < o k + 1, x l).log -
-      (1 - τ * ∑ l : n with o l < o k, x l).log) / 2)) :
-    ‖diagChar u b‖ ≤ Real.exp (2 * B * η) / √y := by
-  classical
-  have o_inj : Injective o := ho.1
-  let p (a : ℤ) : ℝ := 1 - τ * ∑ l : n with o l < a, x l
-  -- `L k` is the logarithm of `p (o k + 1) / p (o k)`, and `b k k = exp (L k / 2)`.
-  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
-  replace b_diag (k : n) : b k k = Real.exp (L k / 2) := b_diag k
-  -- `L` telescopes over every initial segment of the order.
-  have telescope (T : Finset n) (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
-      T.sum L = Real.log (1 - τ * T.sum x) := sum_log_sub_log_eq o_inj (fun _ ↦ rfl) T hT
-  have sum_all : ∑ k : n, L k = 0 := by simp [telescope, sum_x]
-  have sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η) := by
-    have h_first (l : n) (hl : s l ≠ 1) (k : n) (hk : s k = 1) : o k < o l :=
-      ho.2 k l hk ((Int.units_eq_one_or (s l)).resolve_left hl)
-    rw [telescope _ (by simpa using h_first), ht, ← two_mul_sum_filter_eq_sum_abs hx sum_x]
-    ring_nf
-  -- `L k` has the sign of `-τ * s k`.
-  have h_diff (k : n) : (s k : ℝ) * (p (o k + 1) - p (o k)) = -τ * ((s k : ℝ) * x k) := by
-    simp only [p, sum_filter_lt_add_one o_inj]
-    ring
-  have h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0 := by
-    obtain hτ | hτ := le_total τ 0
-    · exact .inl fun k ↦
-        mul_log_sub_log_nonneg (hpos _) (hpos _) (by nlinarith [h_diff k, hx k])
-    · exact .inr fun k ↦ by
-        linarith [mul_log_sub_log_nonneg (c := -(s k : ℝ)) (hpos (o k)) (hpos (o k + 1))
-          (by nlinarith [h_diff k, hx k])]
-  calc ‖diagChar u b‖ = Real.exp ((∑ k : n, L k * u k) / 2) := by
-        simp [diagChar, b_diag, Complex.norm_exp, ← rpow_intCast, ← exp_mul, div_mul_eq_mul_div,
-          ← exp_sum, ← sum_div]
-    _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) :=
-      exp_le_exp.2 (sum_mul_le_of_sum_pos_eq_log hu hB hB₂ sum_all sum_pos hy hη hη' h_sign)
-    _ = _ := by
-      rw [exp_sub, sqrt_eq_rpow, rpow_def_of_pos (one_pos.trans hy), one_div, mul_assoc]
-
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
 isotropic. If `y - η = 1 - re t |v|²` with `1 < y` and `0 < η ≤ 1 / 2`, then `1 - t v v^* J = h b`
@@ -426,25 +248,14 @@ lemma exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq n]
   -- Complete squares; then bound the product of the diagonal entries, raised to the weights.
   -- The leading minors of the Gram matrix, divided by those of `J`, move from `1` to `y - η`, the
   -- value at the last sign `+1`, and back to `1`.
-  have o_inj : Injective o := ho.1
-  let x (k : n) : ℝ := if s k = 1 then ‖v k‖ ^ 2 else -‖v k‖ ^ 2
-  have x_conj (k : n) : x k = conj (v k) * (s k * v k) := by
-    obtain hk | hk := Int.units_eq_one_or (s k) <;> simp [hk, x, RCLike.conj_mul]
-  have hx_nonneg (k : n) : 0 ≤ (s k : ℝ) * x k := by
-    obtain hk | hk := Int.units_eq_one_or (s k) <;> simp [hk, x]
-  have sum_x : ∑ k : n, x k = 0 := by
-    simpa [← Complex.ofReal_sum, ← x_conj, signMatrix, mulVec_diagonal, dotProduct] using hv
-  let τ : ℝ := 2 * t.re
-  -- Here `|x k| = ‖v k‖ ^ 2`, so `∑ |x k|` is `|v|²`.
-  have h_total : y - η = 1 - τ / 2 * ∑ k : n, |x k| := by
-    simp only [x, τ, apply_ite abs, abs_neg, abs_pow, abs_norm, ite_self]
-    linarith
-  have hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l with o l < a, x l :=
-    one_sub_mul_sum_filter_pos ho hx_nonneg sum_x (by linarith)
-  obtain ⟨h, b, b_tri, h_eq, b_diag⟩ :=
-    exists_unitary_mul_triangular_of_pos o_inj hv x_conj (fun _ ↦ rfl) hpos
-  exact ⟨h, b, b_tri, h_eq,
-    norm_diagChar_le_of_log_ratio ho hu hB hB₂ hx_nonneg sum_x hpos h_total hy hη hη' b_diag⟩
+  obtain ⟨h, b, hb_tri, hb_det, h_eq, h_norm⟩ :=
+    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_prod_zpow_le
+      ho.1 ho.2 (fun i j hi hj ↦ by simpa using hu i j hi hj) hB (by linarith) hv ht hy.le hη.le hη'
+  refine ⟨h, b, ⟨hb_tri, hb_det⟩, ?_, h_norm⟩
+  have h_star : starRingEnd ℂ ∘ v = star v :=
+    funext fun i ↦ (congrFun Complex.star_def (v i)).symm
+  simpa [signMatrix, unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg,
+    smul_mul_assoc] using h_eq
 
 /-- Two transvections `1 - a y y^* J`, `1 - c y y^* J` along one vector `y` isotropic for
 `J = diag s` (`signMatrix s`) multiply by adding their parameters. -/
