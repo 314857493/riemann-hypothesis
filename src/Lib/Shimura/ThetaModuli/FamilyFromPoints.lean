@@ -197,10 +197,10 @@ attribute [local instance low] Fintype.ofFinite
 variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
 open HasRingHomProperty MorphismProperty Hom in
-/-- If a flat locally finitely presented morphism `π : X ⟶ S` into a locally noetherian scheme
-has a smooth fibre over a field-valued point `t : Spec k ⟶ S`, then every point `x : X` lying over
-`t (closedPoint k)` belongs to the smooth locus of `π`. -/
-private lemma mem_smoothLocus_of_smooth_pullback [IsLocallyNoetherian S] {X : Scheme}
+/-- If a flat locally finitely presented morphism `π : X ⟶ S` has a smooth fibre over a
+field-valued point `t : Spec k ⟶ S`, then every point `x : X` lying over `t (closedPoint k)`
+belongs to the smooth locus of `π`. -/
+private lemma mem_smoothLocus_of_smooth_pullback {X : Scheme}
     (π : X ⟶ S) [Flat π] [LocallyOfFinitePresentation π] {x : X} {k : Type} [Field k]
     {t : Spec (CommRingCat.of k) ⟶ S} (hx : π x = t (closedPoint k))
     (h_geom : Smooth (pullback.snd π t)) :
