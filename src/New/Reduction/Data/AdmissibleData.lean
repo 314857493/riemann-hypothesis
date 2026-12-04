@@ -2,6 +2,9 @@ module
 
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.NumberTheory.ModularForms.ThetaLift.Level
+import TauCeti.NumberTheory.NumberField.Discriminant.Tower
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 public import New.Derivatives.Vacuum.IntegralVacuum
 public import New.Reduction.Zeros.PrimeError
 
@@ -296,17 +299,9 @@ open Real Module
 discriminant of `K` lies between `1` and `c`. -/
 lemma rootDiscr_mem_Icc {K : Type*} [Field K] [NumberField K] {c : ℕ} (hc : c ≠ 0)
     (h_mem : (c : 𝓞 K) ∈ differentIdeal ℤ (𝓞 K)) : rootDiscr K ∈ Icc (1 : ℝ) c := by
-  refine ⟨TauCeti.NumberField.one_le_rootDiscr K, ?_⟩
-  -- the norm of the different is `|discr K|`, and it divides the norm `c ^ [K : ℚ]` of `c`
-  have h_dvd : (discr K).natAbs ∣ c ^ finrank ℚ K := by
-    rw [← absNorm_differentIdeal K (𝓞 K), ← RingOfIntegers.rank, ← Ideal.absNorm_span_natCast]
-    exact Ideal.absNorm_dvd_absNorm_of_le ((Ideal.span_singleton_le_iff_mem _).2 h_mem)
-  have h_le : |(discr K : ℝ)| ≤ (c : ℝ) ^ (finrank ℚ K : ℝ) := by
-    rw [rpow_natCast, ← Int.cast_abs, ← Nat.cast_natAbs]
-    exact_mod_cast Nat.le_of_dvd (by positivity) h_dvd
-  rw [rootDiscr_def, Int.cast_abs, rpow_inv_le_iff_of_pos (by positivity) c.cast_nonneg
-    (mod_cast finrank_pos)]
-  exact h_le
+  have h := TauCeti.NumberField.rootDiscr_mem_Icc_of_natCast_mem_differentIdeal ℚ K
+    (Nat.pos_of_ne_zero hc) (by rwa [TauCeti.differentIdeal_ringOfIntegers_rat_eq_int])
+  rwa [rootDiscr_rat, one_mul] at h
 
 /-- If real numbers `κ i`, indexed by a nonempty finite type, lie in `[1, exp L]`, then the mean of
 their logarithms lies in `[0, L]`. -/
@@ -352,22 +347,15 @@ lemma Parameters.logLevelMin_mem_Icc (P : Parameters) {s m M : ℕ} {κ : P.Φ s
     (hM : (M : ℝ) ∈ Icc (exp L ^ 20) (exp L ^ 22))
     (h_conductor_le : (P.q₁ s * P.d : ℕ) ≤ exp L) :
     P.logLevelMin s m κ M L ∈ Icc (m * L) (24 * m * L) := by
-  have hm_real : (2 : ℝ) ≤ m := mod_cast hm
-  have hm_sub : (0 : ℝ) ≤ m - 1 := by linarith
-  have h_rootDiscr : rootDiscr (P.E s) ∈ Icc (1 : ℝ) (P.q₁ s * P.d : ℕ) :=
-    rootDiscr_mem_Icc (mul_ne_zero (NeZero.ne _) P.d_prime.ne_zero) P.conductor_mem_differentIdeal
-  set logMean : ℝ := (∑ τ : P.Φ s, log (κ τ)) / Fintype.card (P.Φ s)
-  set logScaled : ℝ := log (M * rootDiscr (P.E s) / (2 * π))
-  obtain ⟨_, _⟩ : logMean ∈ Icc 0 L := sum_log_div_card_mem_Icc hκ
-  obtain ⟨_, _⟩ : logScaled ∈ Icc (19 * L) (23 * L) :=
-    log_mul_div_two_pi_mem_Icc hL hM (Icc_subset_Icc_right h_conductor_le h_rootDiscr)
-  change m * logMean + (m - 1) * logScaled - 15 / 2 * L ∈ Icc (m * L) (24 * m * L)
-  constructor
-  · calc m * L ≤ m * 0 + (m - 1) * (19 * L) - 15 / 2 * L := by nlinarith
-      _ ≤ m * logMean + (m - 1) * logScaled - 15 / 2 * L := by gcongr
-  · calc m * logMean + (m - 1) * logScaled - 15 / 2 * L
-      _ ≤ m * L + (m - 1) * (23 * L) - 15 / 2 * L := by gcongr
-      _ ≤ 24 * m * L := by linarith
+  have h_rootDiscr : rootDiscr (P.E s) ∈ Icc (1 : ℝ) (exp L) :=
+    Icc_subset_Icc_right h_conductor_le <| rootDiscr_mem_Icc
+      (mul_ne_zero (NeZero.ne _) P.d_prime.ne_zero) P.conductor_mem_differentIdeal
+  have hM' : (M : ℝ) ∈ Icc (exp (20 * L)) (exp (22 * L)) := by
+    simpa only [← exp_natCast_mul, Nat.cast_ofNat] using hM
+  have h := TauCeti.ThetaLift.logLevelMin_mem_Icc hm
+    ((log_le_sub_one_of_pos (by positivity)).trans (by linarith [pi_le_four]))
+    (sum_log_div_card_mem_Icc hκ) hM' h_rootDiscr
+  rwa [TauCeti.ThetaLift.logLevelMin_def] at h
 
 end New
 
