@@ -210,12 +210,13 @@ omit [WeilData E] in
 to the columns of `c` at `g` is right invertible after a ring map `φ`, then the pairing (finite part
 of `T.coordMatrix k x`)ᴴ · y · (finite part of `S.coordMatrix g (d • c)`) is nonzero for every
 nonzero natural `d`. -/
-lemma _root_.New.Space.coordMatrix_mul_natCast_smul_ne_zero {q : Type} [Fintype q] [DecidableEq q]
+lemma _root_.New.Space.coordMatrix_mul_natCast_smul_ne_zero {q : Type} [Fintype q]
     {R : Type*} [CommRing R] [Nontrivial R] (φ : 𝔸f E →+* R) {x : Matrix n' Unit E} (hx : x ≠ 0)
     (k : G E s') {g : G E s} {c : Matrix n q E} {d : ℕ} (hd : d ≠ 0) {y : n' × n → 𝔸f E}
     (hy : HasLeftInv ((vecToMatrix y * (S.coordMatrix g c).map Prod.snd).map φ)ᵀ) :
     ((T.coordMatrix k x).map Prod.snd)ᴴ *
       (vecToMatrix y * (S.coordMatrix g ((d : E) • c)).map Prod.snd) ≠ 0 := by
+  classical
   have h_smul : (S.coordMatrix g ((d : E) • c)).map Prod.snd =
       (d : 𝔸f E) • (S.coordMatrix g c).map Prod.snd := by
     simp [coordMatrix, Nat.cast_smul_eq_nsmul, Matrix.map_smul]
