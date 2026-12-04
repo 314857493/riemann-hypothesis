@@ -79,8 +79,15 @@ lemma New.exists_analyticAt_double_eq {V : Type*} [NormedAddCommGroup V] [Normed
     (hasSum_single 2 fun n hn ↦ by
       have h_ne : (2 : ℂ) ^ n ≠ 4 := mod_cast (Nat.pow_right_injective le_rfl).ne hn
       simp [← two_smul ℂ, (P _).map_smul_univ, G, fieldEq])]
-  norm_num [G, add_comm,
-    (by simp [funext_iff, Fin.forall_fin_two] : Fin.snoc (Fin.snoc 0 z) z = fun _ : Fin 2 ↦ z)]
+  -- `G 2 = 0`, and `q` is `-P 2` on the constant vector `z`.
+  have hG2 : G 2 = 0 := by
+    simp only [G]
+    norm_num
+  have hsnoc : Fin.snoc (Fin.snoc (0 : Fin 0 → V) z) z = fun _ : Fin 2 ↦ z := by
+    simp [funext_iff, Fin.forall_fin_two]
+  simp only [hG2, zero_apply, zero_add, add_zero, mul_zero, zero_sub, add_comm,
+    ContinuousMultilinearMap.curryRight_apply, continuousMultilinearCurryFin1_apply, hsnoc,
+    neg_apply]
 
 /-- For `r > 0` and `‖z‖ ≥ r`, halving `z` lowers `⌊‖z‖ / r⌋₊`. -/
 lemma New.floor_norm_half_div_lt {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
