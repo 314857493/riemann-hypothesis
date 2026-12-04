@@ -204,8 +204,9 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
 
 /-- Let `S` be a filling over a CM field `E` containing a primitive 5040th root of unity. The basis
 matrix `classBasis c` of the lattice of the class `c` differs from the identity only in its middle
-block `M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is `N ^ (-f)`.
-Here `N = S.N` is the prime `π π̄` of `S` and `f` is the number of infinite places of `E`. -/
+block `M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is
+`N ^ (-f)`. Here `N = S.N` is the prime `π π̄` of `S` and `f` is the number
+of infinite places of `E`. -/
 lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E]
     {𝔰 : Shape} {S : Filling E 𝔰} (c : S.Classes) :
     ∃ M : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex (𝔸f E),
