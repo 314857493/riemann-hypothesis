@@ -582,25 +582,6 @@ private lemma ReadsAt.ite_integral_psi_mul_eq_ite {ι : Type*} [Fintype ι] (h :
     rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
   simp only [h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
 
-omit [WeilData E] in
-/-- Reading the `homSource` frame action on `(π x, z, w)` as a matrix gives the combination
-`π y * A.dualK + vecToMatrix z * A.dualL + w * A.dualI` in the dual frame of `A = adaptedFrame h D`,
-where `y` is the finite part of `x`. -/
-private lemma ReadsAt.vecToMatrix_frameAt_homSource_mulVec [Fintype a] [DecidableEq a]
-    (D : X.Splitting W₁ b) (V : Space E a t) (h : ReadsAt S π) [IsBaseAdapted D]
-    (x : Matrix a b (𝔸 E)) (w : Matrix a n F) (z : a × b → F) :
-    vecToMatrix
-        (((D.homSource V).frameAt 1 (adaptedHomBasis b V)).map (fun c : 𝔸 E ↦ π c.2) *ᵥ
-          ((fun c : 𝔸 E ↦ π c.2) ∘ matrixToVec x ⊕ᵥ z ⊕ᵥ matrixToVec w)) =
-      (x.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))).map π *
-          (adaptedFrame h D).dualK +
-        vecToMatrix z * (adaptedFrame h D).dualL + w * (adaptedFrame h D).dualI := by
-  ext i j
-  -- both sides are sums over the same blocks, up to the order of the terms
-  simp [frameAt_homSource, stdForm, dotProduct, mulVec, vecToMatrix, sum_prod_type, diagonal,
-    apply_ite, Matrix.one_apply]
-  ac_rfl
-
 /-- Let `Φ` be a Schwartz–Bruhat function, and write `y` for the finite part of `x`. Suppose that
 on the matrices `w` whose first block in the frame of `D` is `π y`, the function `Φ` is `G` of the
 first two blocks if `w` is integral and `0` otherwise (`stdDatum`). Then `D.homSlice` (translate
@@ -629,6 +610,17 @@ lemma ReadsAt.homSlice_localDatum [Fintype a] [DecidableEq a]
   set A : IntegralFrame F m n b := adaptedFrame h D
   let f : a × b → F → ℂ := fun i _ ↦ if π (matrixToVec y i) ∈ O then 1 else 0
   let Ψ : Matrix a n F → ℂ := fun z ↦ if IsIntMatrix O z then G (fromCols (y.map π) z) else 0
+  -- the point at which `slice_localDatum` reads `Φ`, in the dual basis of the frame
+  have h_point (w : Matrix a n F) (z : a × b → F) :
+      vecToMatrix
+          (((D.homSource V).frameAt 1 (adaptedHomBasis b V)).map (fun c : 𝔸 E ↦ π c.2) *ᵥ
+            ((fun c : 𝔸 E ↦ π c.2) ∘ matrixToVec x ⊕ᵥ z ⊕ᵥ matrixToVec w)) =
+        y.map π * A.dualK + vecToMatrix z * A.dualL + w * A.dualI := by
+    ext i j
+    -- both sides are sums over the same blocks, up to the order of the terms
+    simp [frameAt_homSource, stdForm, dotProduct, mulVec, vecToMatrix, sum_prod_type, diagonal,
+      apply_ite, Matrix.one_apply]
+    ac_rfl
   -- that point has blocks `π y`, `w`, `vecToMatrix z`, so `h_std` and `stdDatum_blocks` evaluate
   -- `Φ`
   have h_factor (w : Matrix a n F) (z : a × b → F) :
@@ -654,9 +646,7 @@ lemma ReadsAt.homSlice_localDatum [Fintype a] [DecidableEq a]
       (fun q : NumberField.InfinitePlace E × (a × b) ↦ (matrixToVec x q.2).1 q.1) v =
       realSlice D V x v := rfl
   rw [homSlice_eq_adapted_slice, h_scale, slice_localDatum h (isAdapted_homSource D V) hΦ
-    (matrixToVec x) v f fun w z ↦
-      (congrArg Φ (h.vecToMatrix_frameAt_homSource_mulVec D V x w z)).trans (h_factor w z),
-    h_scalar, h_real]
+    (matrixToVec x) v f fun w z ↦ (congrArg Φ (h_point w z)).trans (h_factor w z), h_scalar, h_real]
 
 end FiniteSlices
 
