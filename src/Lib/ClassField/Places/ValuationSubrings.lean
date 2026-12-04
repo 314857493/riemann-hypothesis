@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
+import TauCeti.NumberTheory.NumberField.FinitePlace.PadicEmbedding
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.Valuation.Extension
@@ -36,7 +37,7 @@ induces a prime of `E` above `p` and extends to the finite adeles of `E`. The fo
 * `New.placeOfEmb`: the prime induced by `σ`; it consists of the integers with `‖σ x‖ < 1`
   (`New.mem_placeOfEmb`) and contains `p` (`New.natCast_mem_placeOfEmb`).
 * `New.exists_placeOfEmb_extension`, `New.placeOfEmbExtension`: `σ` extends continuously to the
-  completion of `E` at that prime.
+  completion of `E` at that prime via Tau Ceti's `RingHom.adicCompletionExtension`.
 * `New.adeleExtension`: the resulting ring homomorphism on finite adeles; it is continuous, extends
   `σ` and sends integral adeles to elements of norm at most one (`New.norm_adeleExtension_le_one`).
 
@@ -427,9 +428,9 @@ open NumberField Valued NormedField Valuation ComplexConjugate IntermediateField
 namespace New
 
 variable {E : Type*} [Field E] [NumberField E] {p : ℕ} [Fact p.Prime]
-  {F : Type*} [NormedField F] [IsUltrametricDist F] [CharZero F] [PadicField F p] (σ : E →+* F)
+  {F : Type*} [NormedField F] [IsUltrametricDist F] [PadicField F p] (σ : E →+* F)
 
-omit [Fact p.Prime] [CharZero F] [PadicField F p] in
+omit [Fact p.Prime] [PadicField F p] in
 /-- The image under `ι : R →+* F` of an integral element `x : R` over `ℤ`
 has norm at most `1`. -/
 lemma norm_le_one_of_isIntegral {R : Type*} [CommRing R] (ι : R →+* F) {x : R}
@@ -437,7 +438,7 @@ lemma norm_le_one_of_isIntegral {R : Type*} [CommRing R] (ι : R →+* F) {x : R
   -- The valuation ring of `‖ι ·‖` is integrally closed in `R`.
   (integer.integers (valuation.comap ι)).mem_of_integral hx.tower_top
 
-omit [NumberField E] [CharZero F] in
+omit [NumberField E] in
 lemma norm_ringOfIntegers_le (x : 𝓞 E) : ‖σ x‖ ≤ 1 := norm_le_one_of_isIntegral σ x.prop
 
 /-! ### The prime induced by an embedding -/
@@ -457,13 +458,11 @@ def placeOfEmb : FinPlace E where
       (mem_maximalIdeal_iff E (valuation.comap σ)).mpr h_norm_p
     exact NeZero.ne (p : 𝓞 E) (h_bot.le h_mem)
 
-omit [CharZero F] in
 /-- The valuation `‖σ ·‖` on `E` is equivalent to the valuation of `E` at the prime
 `New.placeOfEmb σ`. -/
 lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuation E) :=
   (isEquiv_valuation_valuationSubring _).trans (IsPlaceOver.of_le_centerPrime le_rfl).isEquiv
 
-omit [CharZero F] in
 @[simp]
 lemma mem_placeOfEmb (x : 𝓞 E) : x ∈ (placeOfEmb σ).asIdeal ↔ ‖σ x‖ < 1 :=
   mem_maximalIdeal_iff E (valuation.comap σ)
@@ -479,12 +478,12 @@ abbrev complexToCp (ι : ℂ ≃+* PadicAlgCl p) : ℂ →+* ℂ_[p] :=
 `ιℓ` from `ℂ` to the algebraic closure of `ℚ_p` that `[PadicIso p]` fixes. -/
 abbrev inducedPrime [PadicIso p] (σ : E →+* ℂ) : FinPlace E := placeOfEmb (ιℓ.toRingHom.comp σ)
 
-omit [CharZero F] in
 /-- The prime `New.placeOfEmb σ` contains `p`, as `‖p‖ < 1` in `F`. -/
 @[simp high]
 lemma natCast_mem_placeOfEmb : (p : 𝓞 E) ∈ (placeOfEmb σ).asIdeal := by
   simpa [norm_p_eq_inv] using inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
 
+variable [CharZero F] in
 /-- The subfield `ℚ_p(σ E)` of `F` generated over `ℚ_p` by the image of `σ` is finite over `ℚ_p`. -/
 instance : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := by
   -- The degree of `ℚ_p(σ E)` over `ℚ_p` is at most that of `σ E` over `ℚ`, which is finite.
@@ -496,23 +495,9 @@ instance : FiniteDimensional ℚ_[p] (adjoin ℚ_[p] (Set.range σ)) := by
 
 /-! ### Extension to the completion and to finite adeles -/
 
-omit [CharZero F] in
-/-- On `E`, the norm pulled back by `σ` is a fixed positive power of the norm pulled back
-from the completion at `placeOfEmb σ`. -/
-private lemma exists_norm_eq_completion_norm_rpow :
-    ∃ c > (0 : ℝ), ∀ x : E, ‖σ x‖ =
-      ‖algebraMap E (LocField (placeOfEmb σ)) x‖ ^ c := by
-  have h_equiv : (place (algebraMap E (LocField (placeOfEmb σ)))).IsEquiv (place σ) := by
-    intro x y
-    simpa [Valued.toNormedField.norm_le_iff, v_algebraMap_eq_valuation, ← coe_le_coe]
-      using (isEquiv_placeOfEmb σ).symm x y
-  obtain ⟨c, hc, h_pow⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h_equiv
-  exact ⟨c, hc, fun x ↦ (congrFun h_pow x).symm⟩
-
-/-- Let `F` be an ultrametric normed field of characteristic 0 that is a normed `ℚ_p`-algebra, not
-necessarily complete. Let `σ` be an embedding of the number field `E` into `F`, and let
-`New.placeOfEmb σ` be the prime of `E` made of the integers `x` with `‖σ x‖ < 1`. Then `σ` extends
-to a continuous ring homomorphism `φ` on the completion of `E` at that prime. Its values lie in the
+/-- Let `F` be an ultrametric normed field over `ℚ_p`, possibly incomplete. An embedding `σ` of
+the number field `E` into `F` extends to a continuous ring homomorphism `φ` on the completion of
+`E` at `New.placeOfEmb σ`, the prime of integers `x` with `‖σ x‖ < 1`. Its values lie in the
 subfield `ℚ_p(σ E)` of `F`, and `‖φ x‖ ≤ ‖φ y‖` holds exactly when `v x ≤ v y` for the valuation
 `Valued.v` of the completion. The chosen extension is `New.placeOfEmbExtension σ`. -/
 lemma exists_placeOfEmb_extension :
@@ -521,36 +506,22 @@ lemma exists_placeOfEmb_extension :
       (∀ x : E, φ (algebraMap E (LocField (placeOfEmb σ)) x) = σ x) ∧
       (∀ x : LocField (placeOfEmb σ), φ x ∈ adjoin ℚ_[p] (Set.range σ)) ∧
       (valuation.comap φ).IsEquiv Valued.v := by
-  -- The field `L = ℚ_p(σ E)` is finite over `ℚ_p`, hence complete. The map `σ : E → L` is uniformly
-  -- continuous for the norm of the place `placeOfEmb σ`, so it extends from `E` to the completion.
-  set L : IntermediateField ℚ_[p] F := adjoin ℚ_[p] (Set.range σ)
-  have h_complete : CompleteSpace L := FiniteDimensional.completeSpace ℚ_[p] L
-  let σL : E →+* L := σ.codRestrict L fun x ↦ subset_adjoin _ _ ⟨x, rfl⟩
-  obtain ⟨c, hc_pos, h_pow⟩ := exists_norm_eq_completion_norm_rpow σ
-  -- Give `E` the norm of the completion. As `‖σ x‖ = ‖x‖ ^ c`, the map `σL` is uniformly
-  -- continuous.
-  let seminormed_E : SeminormedRing E :=
-    SeminormedRing.induced E (LocField (placeOfEmb σ)) (FinitePlace.embedding (placeOfEmb σ))
-  have h_unif : UniformContinuous σL := uniformContinuous_of_tendsto_zero
-    (squeeze_zero_norm (fun x ↦ (h_pow x).le)
-      (tendsto_norm_zero.rpow_const_nhds_zero hc_pos))
-  -- The uniform structure of `E` is induced from the completion.
-  have h_inducing : IsUniformInducing (algebraMap E (LocField (placeOfEmb σ))) := ⟨rfl⟩
-  have h_dense : DenseRange (algebraMap E (LocField (placeOfEmb σ))) :=
-    (placeOfEmb σ).denseRange_algebraMap E
-  let φ : LocField (placeOfEmb σ) →+* L := extendRingHom h_inducing h_dense h_unif
-  have hφ_cont : Continuous φ :=
-    (uniformContinuous_uniformly_extend h_inducing h_dense h_unif).continuous
-  have hφ_ext (x : E) : (φ (algebraMap E (LocField (placeOfEmb σ)) x) : F) = σ x := by
-    simp [φ, σL, extendRingHom, extend_eq, h_unif.continuous]
-  -- The relation `‖σ x‖ = ‖x‖ ^ c` passes to the completion by density.
-  have hφ_norm : ∀ y : LocField (placeOfEmb σ), ‖(φ y : F)‖ = ‖y‖ ^ c :=
-    h_dense.eq (fun x ↦ (congrArg norm (hφ_ext x)).trans (h_pow x)) hφ_cont.norm
-      (continuous_norm.rpow_const fun _ ↦ .inr hc_pos.le)
-  refine ⟨(algebraMap L F).comp φ, continuous_subtypeVal.comp hφ_cont, hφ_ext,
-    fun x ↦ (φ x).prop, fun x y ↦ ?_⟩
-  -- `‖φ x‖ ≤ ‖φ y‖` holds iff `‖x‖ ^ c ≤ ‖y‖ ^ c`, iff `‖x‖ ≤ ‖y‖`, iff `v x ≤ v y`.
-  simp [← coe_le_coe, hφ_norm, Real.rpow_le_rpow_iff, hc_pos, Valued.toNormedField.norm_le_iff]
+  -- Both constructions pick out the integers whose images have norm less than one.
+  have h_prime : placeOfEmb σ = σ.padicPrime p := by
+    ext x
+    rw [mem_placeOfEmb, RingHom.mem_padicPrime_iff]
+  rw [h_prime]
+  refine ⟨σ.adicCompletionExtension p, σ.continuous_adicCompletionExtension p,
+    σ.adicCompletionExtension_coe p, ?_, ?_⟩
+  · intro x
+    -- The algebra generated by the image lies in the corresponding intermediate field.
+    have h_adjoin : Algebra.adjoin ℚ_[p] (Set.range σ) ≤
+        (adjoin ℚ_[p] (Set.range σ)).toSubalgebra :=
+      Algebra.adjoin_le (subset_adjoin _ _)
+    exact h_adjoin (σ.adicCompletionExtension_mem_adjoin p x)
+  · intro x y
+    change ‖σ.adicCompletionExtension p x‖₊ ≤ ‖σ.adicCompletionExtension p y‖₊ ↔ v x ≤ v y
+    exact NNReal.coe_le_coe.symm.trans (σ.norm_adicCompletionExtension_le_iff p x y)
 
 /-- The extension of `σ` to the completion of `E` at the prime `New.placeOfEmb σ`, chosen by
 `New.exists_placeOfEmb_extension`: continuous, extending `σ`, with values in `ℚ_p(σ E)`. -/
@@ -597,7 +568,6 @@ variable [IsCMField E]
 
 /-! ### Compatibility with complex conjugation -/
 
-omit [CharZero F] in
 /-- For a CM field `E`, the prime induced by `σ` composed with complex conjugation is the complex
 conjugate of the prime induced by `σ`. -/
 lemma placeOfEmb_comp_star : placeOfEmb (σ.comp conj) = star (placeOfEmb σ) := by
