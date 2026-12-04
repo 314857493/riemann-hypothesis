@@ -3,6 +3,7 @@ module
 import Mathlib.Tactic.PNatToNat
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.NumberField.InfinitePlace.NormPreservingLift
+import TauCeti.RingTheory.MvPowerSeries.Rename
 public import New.Derivatives.Vacuum.TightFrames
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.CM.ChowlaSelberg
@@ -687,10 +688,8 @@ lemma IsThetaProduct.isJetConjugate_of_map_taylorAtZero_eq {V : Space (P.E s) n 
     hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries _
   rw [PowerSeries.subst, PowerSeries.subst, map_subst (h_subst _ _), h_series]
   -- The linear forms agree, up to the permutation of the places.
-  simp only [map_zetaLinearSeries σ Ω k j, rename_eq_subst]
-  rw [subst_comp_subst_apply (h_subst _ _)
-    (hasSubst_of_constantCoeff_zero (a := X ∘ Prod.map (placePerm s σ).symm id) fun _ ↦
-      constantCoeff_X _)]
+  simp only [map_zetaLinearSeries σ Ω k j]
+  exact (MvPowerSeries.rename_subst (Prod.map (placePerm s σ).symm id) _ (h_subst _ _)).symm
 
 end FixedSpace
 

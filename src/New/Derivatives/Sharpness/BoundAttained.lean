@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.MvPowerSeries.Rename
 public import Lib.Weil.DualPair.Defs
 public import New.Derivatives.Field.ChosenPlaces
 public import New.Derivatives.Sharpness.Cases
@@ -133,9 +134,8 @@ lemma map_subst_linearSeries_copy {p : ℕ} [Fact p.Prime] [PadicPlace p] {X : T
       univ_unique, PUnit.default_eq_unit, sum_singleton, rename_C, rename_X, copyEmbedding_apply]
   -- Both sides are the series of `f` substituted into the linear form in the copy `b`.
   rw [PowerSeries.map_subst (.of_constantCoeff_zero (constantCoeff_linearSeries _)), h_form]
-  simp only [rename_eq_subst, PowerSeries.subst]
-  rw [subst_comp_subst_apply (PowerSeries.HasSubst.of_constantCoeff_zero
-    (constantCoeff_linearSeries _)).const (.X_comp _)]
+  exact (MvPowerSeries.rename_subst (copyEmbedding b) _
+    (PowerSeries.HasSubst.of_constantCoeff_zero (constantCoeff_linearSeries _)).const).symm
 
 /-- The `p`-adic norm of a product of nonzero natural numbers is `p` to minus the sum of their
 valuations. -/
