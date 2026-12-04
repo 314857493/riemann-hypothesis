@@ -265,17 +265,15 @@ private lemma exists_max_weighted_shift_eval [IsDomain O] [ValuationRing O] [IsF
     have h_rhs : (Nat.card G : O) • (x.val z / 1) • (u k).val = 0 := by
       rw [hB.weighted_shift_expand he_mul x (u k) z 1]
       simp only [h_all_zero, zero_div, zero_smul, smul_zero, Finset.sum_const_zero]
-    have h_uk : (u k).val = 0 := by
-      rw [div_one] at h_rhs
-      have h_ne : (algebraMap O ℂ (Nat.card G : O)) ≠ 0 := by
-        rw [map_natCast]
-        exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
-      have h1 : x.val z • (u k).val = 0 := by
-        have h_smul : algebraMap O ℂ (Nat.card G : O) • (x.val z • (u k).val) = 0 := by
-          rwa [algebraMap_smul]
-        exact (smul_eq_zero.mp h_smul).resolve_left h_ne
-      exact (smul_eq_zero.mp h1).resolve_left hx
-    exact hu (Subtype.ext h_uk)
+    -- Flatness of the fraction field makes the function space torsion-free over `O`.
+    have : Flat O ℂ := IsLocalization.flat ℂ (nonZeroDivisors O)
+    have h_card : (Nat.card G : O) ≠ 0 := by
+      refine ne_zero_of_map (f := algebraMap O ℂ) ?_
+      rw [map_natCast]
+      exact Nat.cast_ne_zero.mpr Nat.card_pos.ne'
+    rw [div_one] at h_rhs
+    exact smul_ne_zero h_card (smul_ne_zero hx (show (u k).val ≠ 0 from
+      fun h ↦ hu (Subtype.ext h))) h_rhs
   obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
   exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
 
@@ -810,6 +808,7 @@ lemma finrank_reduction_eq (G : HasGoodReduction B χ v r) (hf : f ∈ B.thetaSp
   -- The ball is finite and torsion free over the valuation ring, hence free.
   have h_flat_ℂ : Flat v.valuationSubring ℂ :=
     IsLocalization.flat ℂ (nonZeroDivisors v.valuationSubring)
+  -- By `h_flat_ℂ`, functions into `ℂ` and hence the ball inherit torsion-freeness.
   have h_flat : Flat v.valuationSubring ballMap.range :=
     Flat.flat_iff_torsion_eq_bot_of_isBezout.2
       (Submodule.isTorsionFree_iff_torsion_eq_bot.1 inferInstance)
