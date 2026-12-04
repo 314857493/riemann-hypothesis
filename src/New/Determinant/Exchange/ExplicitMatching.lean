@@ -472,7 +472,8 @@ lemma exists_stackedDetProd_eq_sum_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ 
         (stackedDetProd e ζ).eval x =
           (∏ τ : InfinitePlace E, d τ ^ card (ι τ)) * pairedDetProd Y ζ := by
       simp [stackedDetProd, pairedDetProd, hY, prod_mul_distrib]
-    simp [h_eval, hc ℂ Y, Finsupp.sum, mul_sum, mul_left_comm]
+    simp only [h_eval, hc ℂ Y, Finsupp.sum, smul_eq_mul, mul_sum, map_sum, smul_eval]
+    exact sum_congr rfl fun _ _ ↦ mul_left_comm ..
   · -- `matchedPoly f j` is a fixed polynomial times the product for the matrices of variables.
     simp only [matchedPoly, hc, Finsupp.mul_sum, mul_smul_comm]
 

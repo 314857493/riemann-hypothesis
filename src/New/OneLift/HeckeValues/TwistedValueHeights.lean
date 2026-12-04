@@ -1216,7 +1216,9 @@ theorem heightLe_inv_heckeValueProd_div_of_mainPair {θ : PrimePadicIso → D.MF
   · have h_one : heckeValueProd j 1 ≠ 0 := fun h ↦ h_ne (by simp [h])
     rw [h_eq, mul_div_cancel_right₀ _ h_one,
       show ((θ ι).powTwist j).normQ = (θ ι).normQ from rfl]
-    simp [mul_pow, mul_comm, mul_left_comm]
+    simp only [Nat.cast_prod, mul_pow, _root_.mul_inv_rev, _root_.zpow_neg, zpow_natCast,
+      Pi.pow_apply, Pi.mul_apply, Finset.prod_apply, prod_inv_distrib, inv_pow]
+    ring
 
 end New.Data
 

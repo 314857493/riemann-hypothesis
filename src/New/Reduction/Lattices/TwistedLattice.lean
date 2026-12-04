@@ -429,7 +429,9 @@ lemma norm_pow_mul_det_gram_le {n n' : ℕ} {y : Fin n → V}
   have hu'_det : exp (-β) ≤ ‖ι.bar.iso (u'.det : ℂ)‖ := h_exp_loss.trans_le hu'.le_norm_det
   calc ‖ι.iso (((‖γ‖ : ℂ) ^ 2) ^ n' * Gram)‖
       = ‖ι.bar.iso γ‖ ^ n' * ‖ι.iso Gram‖ * ‖ι.iso γ‖ ^ n' := by
-        simp [← Complex.conj_mul', mul_pow, mul_right_comm]
+        rw [← Complex.conj_mul', mul_pow, map_mul, map_mul, map_pow, map_pow, norm_mul, norm_mul,
+          norm_pow, norm_pow]
+        exact mul_right_comm _ _ _
     _ = exp (2 * β) *
           (exp (-β) * ‖ι.bar.iso γ‖ ^ n' * ‖ι.iso Gram‖ * (exp (-β) * ‖ι.iso γ‖ ^ n')) := by
         rw [two_mul, Real.exp_add, Real.exp_neg]

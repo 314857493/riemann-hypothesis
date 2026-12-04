@@ -250,8 +250,10 @@ lemma one_add_fromRows_mul_fromCols_eq [DecidableEq ρ] {u : GL π A} {a : GL σ
     simp [P, C, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, sub_eq_neg_add]
   have h₂₂ : 1 + pᴴ * u.val * (1 - Q * P) * (c⁻¹ • p) =
       (C * (Fᴴ * u.val * p) + (pᴴ * u.val * p + c • 1)) * (c⁻¹ • (1 : Matrix ρ ρ A)) := by
-    simp [P, C, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, sub_eq_add_neg, add_assoc,
-      add_comm, add_left_comm]
+    simp only [conjTranspose_mul, Matrix.mul_assoc, sub_eq_add_neg, Matrix.mul_add, Matrix.mul_one,
+      Matrix.mul_neg, Matrix.mul_smul, Matrix.add_mul, Matrix.neg_mul, smul_add, smul_neg,
+      mul_smul_one, inv_smul_smul, P, C]
+    abel
   rw [hN_blocks, fromRows_mul_fromCols, ← fromBlocks_one, fromBlocks_add, fromBlocks_multiply,
     fromBlocks_multiply, h₁₁, h₂₂, h₂₁]
   simp [P, Matrix.mul_assoc]

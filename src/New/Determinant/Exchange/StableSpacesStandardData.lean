@@ -701,7 +701,10 @@ lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
     { toFun Ψ := A.partialMean B D T (𝒟 Ψ) x
       map_add' Ψ Φ := by
         simpa using partialMean_add hD (h_lift.isAutFunction Ψ.2) (h_lift.isAutFunction Φ.2) x
-      map_smul' := by simp [partialMean, centerCoeff, mul_left_comm] }
+      map_smul' c Ψ := by
+        simp only [partialMean, centerCoeff, SetLike.val_smul, map_smul, Pi.smul_apply,
+          smul_eq_mul, id_apply]
+        simp_rw [mul_left_comm _ c, quotMean_const_mul] }
   obtain ⟨L, hL₀ : L ∘ₗ M.subtype = L₀⟩ := L₀.exists_extend
   have hL (Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) (hΨ : Ψ ∈ M) :
       L Ψ = A.partialMean B D T (𝒟 Ψ) x := LinearMap.congr_fun hL₀ ⟨Ψ, hΨ⟩

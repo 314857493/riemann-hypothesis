@@ -355,7 +355,8 @@ lemma schur_orthogonality (e : Φ → ℤ) (f : (WeylIndex n κ → ℂ) →ₗ[
       using h_mean (traceLinearMap _ ℂ ℂ)
   calc
     _ = z * f b := by
-      simpa [← smul_one_eq_diagonal, mul_comm, conjWeylRep] using
+      simp_rw [mul_comm (f _)]
+      simpa [← smul_one_eq_diagonal, conjWeylRep] using
         h_mean (f ∘ₗ toLin'.toLinearMap.flip b)
     _ = _ := by simp [hz, inv_mul_eq_div, -Fintype.card_pi]
 

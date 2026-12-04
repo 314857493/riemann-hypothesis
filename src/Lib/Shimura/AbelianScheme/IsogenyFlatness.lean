@@ -183,8 +183,11 @@ lemma flat_left_of_isPullback_flat {A B : Over (Spec ⟨R⟩)}
   have m_surj : Surjective m.left := fst_comp_add_snd_comp_left_mem u hf_surj D_surj
   have m_flat : Flat m.left := by
     -- `↓`: `comp_left` must fire before simp unfolds the braiding
-    simpa [m, v, add_comm, ↓← comp_left, comp_add] using
-      comp (β_ A _).hom.left _ (hg := fst_comp_add_snd_comp_left_mem f u_flat inferInstance)
+    have h := comp (β_ A _).hom.left _
+      (hg := fst_comp_add_snd_comp_left_mem f u_flat inferInstance)
+    simp only [tensorObj_left, CategoryTheory.Over.mk_left, CategoryTheory.Over.mk_hom,
+      ↓← comp_left, comp_add, braiding_hom_fst_assoc, braiding_hom_snd_assoc, m, v] at h ⊢
+    simpa only [add_comm] using h
   have m_qc : QuasiCompact m.left :=
     fst_comp_add_snd_comp_left_mem u (inferInstance : QuasiCompact f.left)
       (quasiCompact_of_compactSpace (map _))

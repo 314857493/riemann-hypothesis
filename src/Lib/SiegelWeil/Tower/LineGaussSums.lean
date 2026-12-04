@@ -619,7 +619,10 @@ lemma exists_linear_centreCoeff (x : G E r) :
     { toFun Ψ := H.centerCoeff T (𝒟 Ψ) x
       map_add' Ψ Φ := by
         simpa using H.centreCoeff_add (h𝒟.isAutFunction Ψ.2) (h𝒟.isAutFunction Φ.2) T x
-      map_smul' := by simp [centerCoeff, mul_left_comm] }
+      map_smul' c Ψ := by
+        simp only [centerCoeff, SetLike.val_smul, map_smul, Pi.smul_apply, smul_eq_mul,
+          RingHom.id_apply]
+        simp_rw [mul_left_comm _ c, quotMean_const_mul] }
   obtain ⟨L, hL₀ : L ∘ₗ M.subtype = L₀⟩ := L₀.exists_extend
   have hL Φ (hΦ : Φ ∈ M) : L Φ = H.centerCoeff T (𝒟 Φ) x := LinearMap.congr_fun hL₀ ⟨Φ, hΦ⟩
   refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun z ↦ ?_⟩⟩

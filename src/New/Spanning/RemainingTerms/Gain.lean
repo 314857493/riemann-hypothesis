@@ -591,7 +591,8 @@ private lemma frameImage_mulVec_translateByClassReps_eq_zero {y : 𝔰.BesselInd
   have h_frame : frameImage g' = m * frameImage g := by
     have h_mul : S.translateByClassReps c c (γ' * γ⁻¹) * S.translateByClassReps c c' γ =
         S.translateByClassReps c c' γ' := by
-      simp [translateByClassReps, mul_assoc]
+      simp only [translateByClassReps, map_mul, map_inv, mul_assoc, mul_inv_cancel_left,
+        inv_mul_cancel_left]
     unfold g g' m
     rw [← frameImage_mul, h_mul]
   have hm_isometry : mᴴ * J * m = J :=

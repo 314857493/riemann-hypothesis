@@ -571,7 +571,10 @@ theorem neg_one_pow_mul_sum_integral_dsKernel [Nonempty n] {l : HCParam ε}
           integral_eq]
     _ = #{σ : Perm n | ε ∘ σ = ε} * torusEval x (alternant 1 κ) :=
         sum_sign_mul_eval_alternant ε κ x
-    _ = _ := by simp [κ, ← torusEval_rootProd_mul_kTypeChar hg, mul_left_comm]
+    _ = _ := by
+      simp only [← torusEval_rootProd_mul_kTypeChar hg, Complex.star_def, star_mul',
+        star_natCast, RingHomCompTriple.comp_apply, RingHom.id_apply, κ]
+      rw [mul_left_comm]
 
 /-- Let `l = 2λ` be a Harish-Chandra parameter for the signs `ε`, with `n` nonempty and gap
 `500 n³ + 10 n⁵`. Then (a) the formal degree, the reciprocal of `∫ |c_λ|²` over `USign ε`, equals

@@ -174,7 +174,8 @@ lemma New.Variety.sum_basis_comp_mul_prod_rootCoeffEval_eq {E : Type} [Field E] 
     rw [hc, prod_embeddings_eq_prod_pairs, prod_eq_mul_prod_subtype_ne _ v₀, mul_assoc]
   calc _ = X ^ N * C c * ∑ k : Fin a, (Lagrange.basis univ r k).comp (X * C (r k)) *
         rootCoeffEval (lieRoots P (r k) (Φ v₀)) (q (Φ v₀)) := by
-        simp only [h_prod, mul_sum, mul_left_comm]
+        simp only [h_prod, mul_sum]
+        exact sum_congr rfl fun _ _ ↦ mul_left_comm ..
     _ = C (∏ σ : E →+* ℂ, s σ) * ∑ k : Fin a, X ^ (N + l k) := by
         simp only [h_sum_marked, h_const, pow_add, ← mul_sum, map_mul]
         ring
