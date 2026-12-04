@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Range
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 public import Mathlib.RingTheory.SimpleRing.Principal
@@ -333,21 +334,6 @@ lemma exists_pow_sub_smul_mul_eq_zero_of_commute [IsAlgClosed K] {R : Type*} {κ
   rwa [show L a = Algebra.lmul K R (G a) from rfl, ← map_one (Algebra.lmul K R), ← map_smul,
     ← map_sub, ← map_pow] at hN
 
-/-- A commuting family `A'`, indexed by `I'`, of operators on a finite-dimensional space `V'` over
-an algebraically closed field has a common eigenvector in the range of any non-zero operator `f`
-that commutes with it. -/
-lemma exists_eigenvector_mem_range_of_commute [IsAlgClosed K] [FiniteDimensional K V']
-    {A' : I' → End K V'} (hA' : ∀ a b : I', Commute (A' a) (A' b)) {f : End K V'}
-    (hf : ∀ a : I', Commute f (A' a)) (hf_ne : f ≠ 0) :
-    ∃ (Θ : I' → K) (v : V'), f v ≠ 0 ∧ ∀ a : I', A' a (f v) = Θ a • f v := by
-  have : Nontrivial f.range := nontrivial_iff_ne_bot.2 (mt range_eq_bot.1 hf_ne)
-  have h_stable (a : I') : ∀ u ∈ f.range, A' a u ∈ f.range :=
-    Set.forall_mem_range.2 fun v ↦ ⟨A' a v, LinearMap.congr_fun (hf a).eq v⟩
-  -- The `A' a` commute on the range of `f`, so they have a common eigenvector in it.
-  obtain ⟨Θ, -, _, ⟨v, rfl⟩, hv, hΘ⟩ := exists_eigenvector_of_commute A' h_stable
-    (fun a b u _ ↦ LinearMap.congr_fun (hA' a b).eq u) (U := ⊥) bot_ne_top
-  exact ⟨Θ, v, hv, hΘ⟩
-
 /-- An operator `g` that commutes with every `f a` preserves the joint generalised eigenspace of
 the `f a` for any system of eigenvalues `θ`. -/
 lemma apply_mem_iInf_maxGenEigenspace_of_commute {f : I → End K V} {g : End K V}
@@ -463,7 +449,9 @@ lemma exists_eigenvector_and_forall_eigenvalue_eq [IsAlgClosed K] [FiniteDimensi
     (h_range : ∀ (a : κ) (v : V'), f v ∈ maxGenEigenspace (G a) (χ a)) :
     ∃ (Θ : I' → K) (v : V'), f v ≠ 0 ∧ (∀ a : I', A' a (f v) = Θ a • f v) ∧
       ∀ (a : κ) (z : K), G a (f v) = z • f v → χ a = z := by
-  obtain ⟨Θ, v, hv, hΘ⟩ := exists_eigenvector_mem_range_of_commute hA' hf hf_ne
+  obtain ⟨Θ, v, hv, hΘ⟩ :=
+    TauCeti.exists_jointEigenvector_mem_range_of_pairwise_commute_of_isAlgClosed
+      (fun a b _ ↦ hA' a b) hf hf_ne
   refine ⟨Θ, v, hv, hΘ, fun a z hz ↦ by_contra fun h_ne ↦ ?_⟩
   exact hv (disjoint_def.1 (disjoint_genEigenspace (G a) h_ne ⊤ ⊤) _ (h_range a v)
     (eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 hz)))
