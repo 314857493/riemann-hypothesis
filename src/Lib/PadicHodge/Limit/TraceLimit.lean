@@ -256,6 +256,24 @@ private lemma New.Period.sum_thetaBdR_mul_trace_eq_jump_of_isHodgeFrame {p : ℕ
   exact sum_thetaBdR_mul_apply_eq_ite_of_mem_span ε hz hβW (ψ := φ)
     (hodgeTateMaps.mem_span_same_weight hβ φ.prop (β.mem_span _))
 
+/-- If `U * Y = hodgeMatrix W k = W * diag (t ^ k)` over `BdR`, then `U * Y` (over `BdRPlus`)
+semiconjugates `jumpProjector w k` (mapped along `O`) to `W * jumpProjector w k * W⁻¹`, because
+diagonal matrices commute. -/
+private lemma New.Period.semiconjBy_jumpProjector_of_mul_eq_hodgeMatrix {p : ℕ} [ThePrime p]
+    {ι : Type} [Fintype ι] [DecidableEq ι] (w : ℤ) {R : CoeffRing p}
+    (O : TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus)
+    {U : Matrix ι ι Amax} {Y : Matrix ι ι (PadicAlgCl p)} {W : (Matrix ι ι BdRPlus)ˣ} {k : ι → ℤ}
+    (hUY : U.map (algebraMap BdRPlus BdR ∘ ((↑) : Amax → BdRPlus)) *
+      Y.map (algebraMap BdRPlus BdR ∘ algebraMap (PadicAlgCl p) BdRPlus) = hodgeMatrix W k) :
+    SemiconjBy (U.map (↑) * (algebraMap (PadicAlgCl p) BdRPlus).mapMatrix Y)
+      ((jumpProjector w k).map O)
+      ((W : Matrix ι ι BdRPlus) * jumpProjector w k * (↑W⁻¹ : Matrix ι ι BdRPlus)) := by
+  refine map_injective (IsFractionRing.injective _ BdR) ?_
+  -- `simp` distributes the map over the products, which leaves `U * Y` in the form of `hUY`.
+  simp only [mapMatrix_apply, Matrix.map_mul, map_map, coe_units_inv]
+  rw [hUY, hodgeMatrix, ← mul_assoc]
+  simp [jumpProjector, mul_assoc]
+
 /-- Integrality of the projection onto one jump. Let `U * Y = W · diag (t ^ k)` be a Hodge frame
 (`IsHodgeFrame`) with `det Y = 1` and `U * U' = e • 1`, and let `y` over `Amax ⊗ R` map to `Y`
 under `O`. Then `e` times the projection `W · P · W⁻¹ · x` onto the coordinates of weight `w`
@@ -275,18 +293,7 @@ private lemma New.Period.map_mulVec_apply_eq_smul_of_isHodgeFrame {p : ℕ} [The
   set M : Matrix ι ι (TensorProduct ℤ_[p] Amax R) :=
     U.map (↑) * y * jumpProjector w k * y.adjugate * U'.map (↑)
   -- Diagonal matrices commute, so `U * Y` conjugates the projector as `W` does.
-  have h_conj : SemiconjBy (U.map (↑) * (algebraMap (PadicAlgCl p) BdRPlus).mapMatrix Y)
-      ((jumpProjector w k).map O)
-      ((W : Matrix ι ι BdRPlus) * jumpProjector w k * (↑W⁻¹ : Matrix ι ι BdRPlus)) := by
-    refine map_injective (IsFractionRing.injective _ BdR) ?_
-    -- The frame equation `U * Y = W * diag (t ^ k)`, written with the maps that appear below.
-    have hUY : U.map (algebraMap BdRPlus BdR ∘ ((↑) : Amax → BdRPlus)) *
-        Y.map (algebraMap BdRPlus BdR ∘ algebraMap (PadicAlgCl p) BdRPlus) = hodgeMatrix W k :=
-      hF.mul_map_eq
-    -- `simp` distributes the map over the products, which leaves `U * Y` in the form of `hUY`.
-    simp only [mapMatrix_apply, Matrix.map_mul, map_map, coe_units_inv]
-    rw [hUY, hodgeMatrix, ← mul_assoc]
-    simp [jumpProjector, mul_assoc]
+  have h_conj := semiconjBy_jumpProjector_of_mul_eq_hodgeMatrix w O hF.mul_map_eq
   -- `O` commutes with the product `M *ᵥ x`.
   rw [show O _ = (O.mapMatrix M *ᵥ O ∘ (↑) ∘ ε.repr x) s from O.toRingHom.map_mulVec M _ s]
   -- Hence `O M = e • W P W⁻¹`, because `Y.det = 1` and `U * U' = e • 1`. The flags
