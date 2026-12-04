@@ -4,6 +4,8 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.HermiteForm
+import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
 # Quadratic relation and injectivity of U_t at pro-p Iwahori level
@@ -193,32 +195,6 @@ lemma v_mulSingle_neg_inv_mul_mulSingle_eq_one {u : Fˣ} (hu : v u.val = 1) (i :
     v ((Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u : Fin N → Fˣ) i).val = 1 := by
   aesop (add simp Pi.mulSingle_apply)
 
-/-- Let `b` cover `a`, let `φ` be invariant under `New.proIwahori`, let `x` be fixed by all
-`1 + r E_ba` with `r` integral, and let `φ (ρ(d) x) = c` for every diagonal `d` with `-u⁻¹` at `a`
-and `u` at `b`, where `v u = 1`. For integral `w`, `φ (ρ (s (1 + w E_ab)) x)` is `φ (ρ(s) x)` if
-`v w < 1` and `c` otherwise, where `s` is the matrix of the transposition of `a` and `b`. -/
-private lemma map_permGL_mul_transvectionGL_eq (hab : a ⋖ b) {c : W}
-    (hφ : ∀ k ∈ proIwahori, ∀ z : ρ, φ (ρ k z) = φ z)
-    (hx : ∀ r : F, v r ≤ 1 → ρ (transvectionGL hab.ne' r) x = x)
-    (hc : ∀ u : Fˣ, v u.val = 1 →
-      φ (ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c)
-    {w : F} (hw : v w ≤ 1) :
-    φ (ρ (permGL (swap a b) * transvectionGL hab.ne w) x) =
-      if v w < 1 then φ (ρ (permGL (swap a b)) x) else c := by
-  rcases hw.lt_or_eq with hw_lt | hw_eq
-  · -- Moved to the left of the transposition, `transvectionGL hab.ne w` lies in `proIwahori`.
-    rw [ite_eq_left hw_lt, permGL_mul_transvectionGL, map_mul ρ.ρ, mul_apply_eq_comp]
-    exact hφ _ (transvectionGL_mem_proIwahori _ (.inl hw_lt)) _
-  · -- Factor `s (1 + w E_ab) = (1 + w⁻¹ E_ab) d (1 + w⁻¹ E_ba)`: the left factor lies in
-    -- `proIwahori`, the right one fixes `x`, and `φ (ρ d x) = c`.
-    have hw_unit : IsUnit w := isUnit_iff_ne_zero.mpr fun hw_zero ↦ by simp [hw_zero] at hw_eq
-    lift w to Fˣ using hw_unit
-    have hw_inv : v w.val⁻¹ ≤ 1 := by simp [hw_eq]
-    rw [ite_eq_right hw_eq.not_lt, swap_mul_transvectionGL hab.ne w]
-    simp only [map_mul ρ.ρ, mul_apply_eq_comp, hx _ hw_inv,
-      hφ _ (transvectionGL_mem_proIwahori hab.ne (.inr ⟨hw_inv, hab.lt⟩))]
-    exact hc w hw_eq
-
 /-- The quadratic relation. Let `b = a + 1`, let `s` be the transposition of `a` and `b`, `q` the
 order of the residue field, and `φ` a linear map invariant under `New.proIwahori`. Let `x` be fixed
 by all `1 + r E_ba` with `r` integral. Let `φ (ρ(d) x) = c` for every diagonal `d` with `-u⁻¹` at
@@ -231,51 +207,31 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       φ (ρ (diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u)) x) = c) :
     Nat.card 𝓀[F] • φ (ρ (permGL (Equiv.swap a b)) (compactMean ρ.ρ proIwahori x)) =
       φ (ρ (permGL (Equiv.swap a b)) x) + (Nat.card 𝓀[F] - 1) • c := by
-  classical
-  -- Let `y = ∑ r, ρ (transvectionGL hab.ne (f r)) x`, with `f r` running over lifts of the residue
-  -- field, and `τ` the matrix of the transposition. The mean of `y` is `q` times that of `x`, and
-  -- `φ (ρ τ (ρ g y))` is the right side for every `g ∈ proIwahori`.
-  choose f hf using (residue_surjective : ∀ r : 𝓀[F], ∃ f : 𝒪[F], residue 𝒪[F] f = r)
-  set τ : GL (Fin N) F := permGL (swap a b)
-  have h_tv (p q : F) :
-      transvectionGL hab.ne p * transvectionGL hab.ne q = transvectionGL hab.ne (p + q) :=
-    Units.ext (transvection_mul_transvection_same _ _ hab.ne p q)
-  let y : ρ := ∑ r, ρ (transvectionGL hab.ne (f r)) x
-  -- Each summand of `y` has the mean of `x`, as the transvections lie in `proIwahori`.
-  have h_mean_term (r : 𝓀[F]) :
-      compactMean ρ.ρ proIwahori (ρ (transvectionGL hab.ne (f r)) x) =
-        compactMean ρ.ρ proIwahori x :=
-    compactMean_apply (transvectionGL_mem_proIwahori hab.ne (.inr ⟨(f r).prop, hab.lt⟩)) x
-  have h_mean : compactMean ρ.ρ proIwahori y = Nat.card 𝓀[F] • compactMean ρ.ρ proIwahori x := by
-    simp [y, h_mean_term]
-  have h_const (g : GL (Fin N) F) (hg : g ∈ proIwahori) :
-      φ (ρ τ (ρ g y)) = φ (ρ τ x) + (Nat.card 𝓀[F] - 1) • c := by
-    -- Modulo `proIwahori` on the left, `τ * g` is `τ * transvectionGL hab.ne (-z)`, which shifts
-    -- `f r` to `f r - z`.
-    obtain ⟨z, hk⟩ : ∃ z : 𝒪[F],
-        MulAut.conj (permGL (Equiv.swap a b)) (g * transvectionGL hab.ne z.val) ∈ proIwahori :=
-      exists_swap_conj_mem_proIwahori hab hg
-    have h_shift (r : 𝓀[F]) :
-        φ (ρ (τ * g * transvectionGL hab.ne (f r).val) x) =
-          φ (ρ (τ * transvectionGL hab.ne (f r - z).val) x) := by
-      have h_prod : τ * g * transvectionGL hab.ne (f r).val =
-          MulAut.conj (permGL (Equiv.swap a b)) (g * transvectionGL hab.ne z.val) *
-            (τ * transvectionGL hab.ne (f r - z).val) := by
-        simp [τ, MulAut.conj_apply, mul_assoc, h_tv]
-      rw [h_prod, map_mul ρ.ρ, mul_apply_eq_comp, hφ _ hk]
-    have h_lt_iff (r : 𝓀[F]) : v (f r - z).val < 1 ↔ r = residue 𝒪[F] z := by
-      rw [← residue_eq_zero_iff_valuation_lt_one, map_sub, hf, sub_eq_zero]
-    calc
-      _ = ∑ r, φ (ρ (τ * g * transvectionGL hab.ne (f r).val) x) := by simp [y]
-      _ = ∑ r, if v (f r - z).val < 1 then φ (ρ τ x) else c :=
-        sum_congr rfl fun r _ ↦
-          (h_shift r).trans (map_permGL_mul_transvectionGL_eq hab hφ hx hc
-            (f r - z).prop)
-      -- Exactly one `r`, the residue of `z`, has `v (f r - z) < 1`.
-      _ = ∑ r, if r = residue 𝒪[F] z then φ (ρ τ x) else c :=
-        sum_congr rfl fun r _ ↦ if_congr (h_lt_iff r) rfl rfl
-      _ = _ := by simp [sum_ite, filter_ne', card_filter]
-  simpa [h_mean] using map_compactMean_of_const (φ ∘ₗ ρ τ) h_const
+  let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
+    (GeneralLinearGroup.map (algebraMap _ F))
+  have hI₁ : (proIwahori : Subgroup (GL (Fin N) F)) = I₁ := Subgroup.ext fun _ ↦
+    mem_proIwahori.trans TauCeti.mem_map_iwahoriOne_iff_valued.symm
+  have : CompactSpace I₁ := hI₁ ▸ inferInstance
+  have h_avg : ∀ {H₁ H₂ : Subgroup (GL (Fin N) F)} [CompactSpace H₁] [CompactSpace H₂],
+      H₁ = H₂ → Representation.smoothAverage (σ := ρ.ρ.comp H₁.subtype)
+          (TauCeti.hasUnitProOrder_of_algebra ℂ) x =
+        Representation.smoothAverage (σ := ρ.ρ.comp H₂.subtype)
+          (TauCeti.hasUnitProOrder_of_algebra ℂ) x := by rintro H _ _ _ rfl; rfl
+  rw [compactMean_eq_smoothAverage, h_avg hI₁,
+    show permGL (R := F) (Equiv.swap a b) = TauCeti.permutationGL (Equiv.swap a b) from
+      Units.ext (by rw [TauCeti.permutationGL_coe]; rfl)]
+  exact Representation.card_residueField_nsmul_apply_permutationGL_swap_smoothAverage
+    ρ.ρ (TauCeti.hasUnitProOrder_of_algebra ℂ) hab φ c
+    (fun g hg z ↦ hφ g (hI₁.symm ▸ hg) z)
+    (fun r ↦ by
+      rw [show TauCeti.transvectionUnit hab.ne' (r : F) = transvectionGL hab.ne' r.val from
+        Units.ext (by rw [TauCeti.coe_transvectionUnit, val_transvectionGL])]
+      exact hx r.val r.prop)
+    (fun u hu ↦ by
+      rw [show TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) =
+          diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) from
+        Units.ext (by rw [TauCeti.diagGL_coe, coe_diagGL])]
+      exact hc u hu)
 
 end New
 
