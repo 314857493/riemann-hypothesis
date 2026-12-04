@@ -606,6 +606,30 @@ lemma ordRat_inv_smul {B : ValuationSubring Ω} (hB : B.valuation N < 1) (g : G)
   obtain ⟨v, hv⟩ := exists_isPlaceOver_of_val_ne_one K out hB.ne
   simp [← hv.ordRat_smul g]
 
+/-- For a discrete unit `y` of `Ω` and `n : ℤ`, assign to each place of `PlaceAboveLevel N` the
+normalised order `ordRat K B y` at a finite place `B` above `N`, and `log |y|_w + n` at an infinite
+place `w`. -/
+private noncomputable def placeLog (y : DiscreteUnits Ω) (n : ℤ) : PlaceAboveLevel N → ℝ :=
+  Sum.elim (fun B ↦ ordRat K B.val y) fun w ↦ (w y.toMul.val).log + n
+
+/-- Shifting `y` by `g⁻¹` moves `placeLog` to the `g`-translated place. -/
+private lemma placeLog_inv_smul (g : G) (y : DiscreteUnits Ω) (n : ℤ) :
+    ∀ z : PlaceAboveLevel N,
+      placeLog (K := K) N (unitsRep g⁻¹ y) n z = placeLog (K := K) N y n (g • z)
+  | .inl B => congrArg Rat.cast (ordRat_inv_smul G N B.property g y)
+  | .inr _ => rfl
+
+/-- The `Q`-orbit-descended logarithmic map from `fixedSUnits N Q × ℤ` to `ℝ`, for a `Q`-orbit `x`
+of `PlaceAboveLevel N`. -/
+private noncomputable def orbitLogHom (Q : OpenNormalSubgroup G)
+    (x : orbitRel.Quotient Q.toOpenSubgroup.toSubgroup (PlaceAboveLevel N)) :
+    IsLargeLevel.fixedSUnits N Q × ℤ →+ ℝ :=
+  .mk' (fun y ↦ x.liftOn (placeLog (K := K) N y.1 y.2) fun _ z' h ↦ by
+    rcases h with ⟨g, rfl⟩
+    have h_fix : unitsRep (g : G)⁻¹ (y.1 : DiscreteUnits Ω) = y.1 := y.1.property.2 g⁻¹
+    exact (placeLog_inv_smul G (K := K) N g y.1 y.2 z').symm.trans (by rw [h_fix])) <| by
+    obtain ⟨_ | _⟩ := x <;> simp [placeLog, Real.log_mul, add_add_add_comm]
+
 /-- Dirichlet's theorem for the group `E = fixedSUnits N Q` of `N`-units of the fixed field of `Q`,
 with the action of `G ⧸ Q` (`fixedSUnitsRep`). Let `X` be the set of `Q`-orbits of
 `PlaceAboveLevel N`, the places of `Ω` above `N` and infinity. Then `E` is finitely generated, and
@@ -639,22 +663,7 @@ lemma IsLargeLevel.dirichlet_fixedSUnits (Q : OpenNormalSubgroup G) :
     SUnit.dirichlet_unit_theorem S.toFinite
   obtain ⟨ε, ε_onto, hε⟩ := exists_surjective_sUnit_to_fixedSUnits G (K := K) N Q
   let ε' : S.unit F × ℤ → fixedSUnits N Q × ℤ := fun u ↦ (ε (.ofMul u.1), u.2)
-  -- The order of `y` at a finite place, `log |y|_w + n` at an infinite one; both are equivariant.
-  let lg (y : DiscreteUnits Ω) (n : ℤ) : PlaceAboveLevel N → ℝ :=
-    Sum.elim (fun B ↦ ordRat K B.val y) fun w ↦ (w y.toMul.val).log + n
-  have lg_smul (g : G) (y : DiscreteUnits Ω) (n : ℤ) :
-      ∀ z : PlaceAboveLevel N, lg (unitsRep g⁻¹ y) n z = lg y n (g • z)
-    | .inl B => congrArg Rat.cast (ordRat_inv_smul G N B.property g y)
-    | .inr _ => rfl
-  have lg_orbit (y : fixedSUnits N Q) (n : ℤ) (z z' : PlaceAboveLevel N) :
-      orbitRel Q.toOpenSubgroup.toSubgroup _ z z' → lg y n z = lg y n z' := by
-    rintro ⟨g, rfl⟩
-    have h_fix : unitsRep (g : G)⁻¹ (y : DiscreteUnits Ω) = y := y.property.2 g⁻¹
-    exact (lg_smul g y n z').symm.trans (by rw [h_fix])
-  let Λ (x : X) : fixedSUnits N Q × ℤ →+ ℝ :=
-    -- Both branches of `lg` are additive in `(y, n)`.
-    .mk' (fun y ↦ x.liftOn (lg y.1 y.2) (lg_orbit y.1 y.2)) <| by
-      obtain ⟨_ | _⟩ := x <;> simp [lg, Real.log_mul, add_add_add_comm]
+  let Λ (x : X) : fixedSUnits N Q × ℤ →+ ℝ := orbitLogHom G (K := K) N Q x
   -- Read through `e` and `ε'`, the `Λ x` are as in `linearIndependent_sUnit_log`.
   have Λ_fin (v : S) (u : S.unit F × ℤ) :
       Λ (e (.inl v)) (ε' u) = 0 ↔ v.val.valuation F u.1.val = 1 := by
@@ -671,7 +680,7 @@ lemma IsLargeLevel.dirichlet_fixedSUnits (Q : OpenNormalSubgroup G) :
     linearIndependent_sUnit_log Λ_fin Λ_inf
   refine ⟨.of_surjective ε.toIntLinearMap ε_onto, fun x ↦ (Λ x).toIntLinearMap, ?_, ?_, ?_⟩
   · rintro ⟨g⟩ ⟨z⟩ y
-    exact lg_smul g y.1 y.2 z
+    exact placeLog_inv_smul G (K := K) N g y.1 y.2 z
   · exact (linearIndependent_equiv e).1 (.of_comp (pi fun u ↦ applyₗ' ℝ (ε' u)) h_indep)
   · -- The summand `ℤ` makes up for the `- 1` in Dirichlet's rank.
     rw [← Nat.card_congr e]
