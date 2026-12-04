@@ -174,20 +174,15 @@ lemma sum_range_mul_eq_sum_sum {α : Type*} [AddCommMonoid α] (F : ℕ → α) 
   rw [Finset.sum_range_mul_eq_sum_sum, Finset.sum_comm]
   simp only [Nat.add_comm, Nat.mul_comm]
 
-/-- Voronoi's congruence for the Stickelberger sums, scaled by `P_{e+2} * (e + 2)`, where
-`P_{e+2} = primorial (e + 2)`. Let `χ` be a character mod `N` with values in a commutative ring
-without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`. Then
-`P_{e+2} (e + 2) (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) (e + 2) ∑ χ(a) β a`
-modulo `m`, where `β a = TauCeti.primorialBernoulli N (e + 1) a`. -/
-theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
-    (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
-    (m : O) ∣
-      primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
-          ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
-        (c ^ (e + 1) - 1) *
-          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
-  -- Multiply the congruence for power sums modulo `(N m)²` by `P_{e+2} (e + 2)`, replace
-  -- `P_{e+2} (e + 2) ∑ χ(t) t ^ (e + 1)` by `m (e + 2) ∑ χ(a) β a` modulo `m²`, and divide by `m`.
+/-- Power-sum congruence twisted by a Dirichlet character `χ` modulo `N`, scaled by
+`primorial (e + 2) * (e + 2)`: for any `m : ℕ` and commutative ring `O`,
+`P_{e+2} (e + 2) ∑_{t < N m} χ(t) t ^ (e + 1) ≡ m (e + 2) ∑_{a : ZMod N} χ(a) β(a)` modulo `m²`,
+where `β(a) = TauCeti.primorialBernoulli N (e + 1) a`. -/
+private lemma sq_dvd_primorial_mul_sum_char_pow_sub {O : Type*} [CommRing O]
+    (χ : DirichletCharacter O N) (m : ℕ) :
+    (m : O) ^ 2 ∣
+      primorial (e + 2) * (e + 2) * ∑ t ∈ range (N * m), χ t * (t : O) ^ (e + 1) -
+        m * ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
   have h_class (a : ZMod N) : (m : O) ^ 2 ∣
       χ a * (primorial (e + 2) * (e + 2) * ∑ i ∈ range m, ((a.val : O) + i * N) ^ (e + 1) -
         (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * m) := by
@@ -205,10 +200,23 @@ theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
     simp only [Nat.cast_add, Nat.cast_mul, natCast_self, mul_zero, add_zero, natCast_zmod_val,
       ← mul_sum]
     ring
-  obtain ⟨w, hw⟩ : (m : O) ^ 2 ∣
-      primorial (e + 2) * (e + 2) * ∑ t ∈ range (N * m), χ t * (t : O) ^ (e + 1) -
-        m * ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
-    simpa only [h_split] using dvd_sum fun a _ ↦ h_class a
+  simpa only [h_split] using dvd_sum fun a _ ↦ h_class a
+
+/-- Voronoi's congruence for the Stickelberger sums, scaled by `P_{e+2} * (e + 2)`, where
+`P_{e+2} = primorial (e + 2)`. Let `χ` be a character mod `N` with values in a commutative ring
+without additive torsion and let `c ≡ 1 mod N` be prime to `m ≥ 1`. Then
+`P_{e+2} (e + 2) (e + 1) N c ^ e ∑ ⌊c a / (N m)⌋ a ^ e χ(a) ≡ (c ^ (e + 1) - 1) (e + 2) ∑ χ(a) β a`
+modulo `m`, where `β a = TauCeti.primorialBernoulli N (e + 1) a`. -/
+theorem voronoi_congruence_bernoulli {O : Type*} [CommRing O] [HasUniqueDiv O]
+    (χ : DirichletCharacter O N) {m c : ℕ} [NeZero m] (hcm : m.Coprime c) (hcN : c ≡ 1 [MOD N]) :
+    (m : O) ∣
+      primorial (e + 2) * (e + 2) * (e + 1) * N * c ^ e *
+          ∑ a ∈ range (N * m), ↑(c * a / (N * m)) * (a ^ e * χ a) -
+        (c ^ (e + 1) - 1) *
+          ((e + 2) * ∑ a : ZMod N, χ a * TauCeti.primorialBernoulli N (e + 1) a) := by
+  -- Multiply the congruence for power sums modulo `(N m)²` by `P_{e+2} (e + 2)`, replace
+  -- `P_{e+2} (e + 2) ∑ χ(t) t ^ (e + 1)` by `m (e + 2) ∑ χ(a) β a` modulo `m²`, and divide by `m`.
+  obtain ⟨w, hw⟩ := sq_dvd_primorial_mul_sum_char_pow_sub N e χ m
   obtain ⟨v, hv⟩ : ((N * m : ℕ) : O) ^ 2 ∣
       (c ^ (e + 1) - 1) * ∑ t : ZMod (N * m), χ t.val * t.val ^ (e + 1) -
         (e + 1) * c ^ e * (N * m : ℕ) *

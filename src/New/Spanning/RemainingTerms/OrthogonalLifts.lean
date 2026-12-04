@@ -146,9 +146,10 @@ basis vector dual to `e_b`. If `γ` has cell rank `j` and the columns of `v` spa
 has an orthogonal lift `u`: its columns are orthogonal to `A` and `γ A`, their images in the link
 are the columns of `(0 | v)`, and their products with the `e*_b`, `b ≥ j`, form the matrix
 `(1 | 0)`. -/
-lemma exists_orthogonal_lift [Fintype τ] [DecidableEq τ] (hj : S.HasCellRank j γ)
+lemma exists_orthogonal_lift [Fintype τ] (hj : S.HasCellRank j γ)
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} (hL : colSpan v = link γ) :
     ∃ u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E, IsOrthogonalLift j γ v u := by
+  classical
   let m : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ ⊕ Fin 𝔰.ϱ) E := isotropicFramePair γ
   let s : Matrix 𝔰.BesselIndex (IndexNotBelow j) E := eStarCols E j
   -- The three conditions form one linear system, solved column by column.
