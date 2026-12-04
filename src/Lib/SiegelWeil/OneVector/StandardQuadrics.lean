@@ -372,7 +372,7 @@ lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] 
     [Fintype ν] [DecidableEq ν] :
     ∃ C : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A,
       Cᴴ * C = hyperbolicGram σ 1 ∧ IsIntMatrix P.integers C := by
-  obtain ⟨c, hc_mem, hc⟩ := P.isAdelic.exists_norm_neg_one
+  obtain ⟨c, hc_mem, _⟩ := P.isAdelic.exists_norm_neg_one
   -- For each index in `σ`, replace the orthonormal vectors `x`, `y` by
   -- `x + c y`, `τ̄ x - τ c y`, where `τ = P.element` has trace one.
   let C' : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A :=
@@ -381,7 +381,7 @@ lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] 
   have hC' : C'ᴴ * C' = hyperbolicGram σ 1 := by
     ext (i | i | i) (j | j | j) <;>
       simp [C', hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-    all_goals obtain rfl | hij := eq_or_ne j i <;> simp_all <;> grind
+    all_goals obtain rfl | _ := eq_or_ne j i <;> simp_all <;> grind
   refine ⟨C', hC', ?_⟩
   rintro (i | i | i) (j | j | j) <;>
     simp [C', Matrix.one_apply, ite_mem, mul_mem, hc_mem, P.element_mem,

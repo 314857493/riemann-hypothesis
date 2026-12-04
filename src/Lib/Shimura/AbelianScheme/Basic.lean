@@ -236,17 +236,22 @@ end Pic
 
 namespace Variety
 
+/-- The product over `S` of two proper schemes over `S` is proper over `S`. -/
+instance [IsProper A.hom] [IsProper B.hom] : IsProper (A ⊗ B).hom := by
+  simpa using (inferInstance : IsProper (Limits.pullback.fst A.hom B.hom ≫ A.hom))
+
 open Pic
 
-variable {R : CommRingCat} {A : Over (Spec R)} [IsLocalRing R] [AddObj A] {c : Pic A.left}
+variable {R : CommRingCat} {A : Over (Spec R)} [IsLocalRing R] {c : Pic A.left}
 
-omit [AddObj A] in
 /-- Over a local ring, a class pulls back to zero along a point that comes from a section. -/
 @[simp]
 lemma atPoint_toUnit_comp_eq_zero {T : Over (Spec R)} (z : 𝟙_ (Over (Spec R)) ⟶ A) :
     c.atPoint (toUnit T ≫ z) = 0 := by
   rw [Pic.atPoint, Over.comp_left, Pic.pull_comp, eq_zero_of_isLocalRing (c.pull z.left)]
   exact (Pic.pull (toUnit T).left).map_zero
+
+variable [AddObj A]
 
 @[simp]
 lemma atPoint_zero {T : Over (Spec R)} : c.atPoint (T := T) 0 = 0 := atPoint_toUnit_comp_eq_zero _

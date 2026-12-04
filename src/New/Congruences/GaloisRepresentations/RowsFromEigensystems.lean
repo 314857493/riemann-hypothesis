@@ -110,7 +110,7 @@ lemma le_natAbs_descentPair_jump_and_le {j : ℕ} (hj : j ∈ D.LiftIndex) (σ :
     D.gap ≤ 4 * u.natAbs ∧ u.natAbs ≤ 2 * D.m * D.gap := by
   -- With `i = q + 2 - k` in `[1, m]` we have `targetParameter q + w_j = (j - i + 1 / 2) Δ`, of
   -- modulus in `[Δ / 2, m Δ]`, and `t / 2 ≤ Δ / 4`.
-  obtain ⟨hj_pos, hj_le⟩ : 1 ≤ j ∧ j ≤ D.m := hj
+  obtain ⟨hj_pos, _⟩ : 1 ≤ j ∧ j ≤ D.m := hj
   obtain ⟨i, hi⟩ : ∃ i : ℕ, q + 2 - D.k = i := ⟨_, rfl⟩
   have h_rank : D.r + 1 = D.k + D.m := D.r_add_one
   have ht_le : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
@@ -212,7 +212,7 @@ lemma isMainSummandWeights_mainPair {p : D.CriticalPair} {j : ℕ} (hp : p.IsMai
     IsMainSummandWeights D 1 (2 * p.z - 1) fun σ : D.E →+* ℂ ↦
       {(p.z - 1 - cmSign σ * p.negWeight (InfinitePlace.mk σ) : ℤ)} := by
   have ht : D.t = 5 * D.r := rfl
-  obtain ⟨hz_gt, hz_le⟩ := hp.z_mem
+  obtain ⟨_, _⟩ := hp.z_mem
   refine
     { rank_mem := ⟨le_rfl, by omega⟩
       t_le := by omega
@@ -239,10 +239,8 @@ variable {P : Parameters} {D : Data P}
 
 section DescentPair
 
-variable {r n : Type} [Fintype r] [DecidableEq r] [Fintype n] {O : DescentPair D.E r n} {ℓ : ℕ}
-  [ThePrime ℓ]
+variable {r n : Type} [Fintype r] [Fintype n] {ℓ : ℕ} [ThePrime ℓ]
 
-omit [DecidableEq r] in
 /-- Let `r` and `n` be nonempty. Suppose that, for all `X`, the Hecke polynomial at `w` of rank `n`
 with eigenvalues `s` equals `qPochhammer q t (α X) = ∏_{l < t} (1 - q ^ l α X)` times the Hecke
 polynomial of rank `r` with eigenvalues `z` at `β X`, where `q` is the norm of `w`. Comparing the
@@ -256,6 +254,8 @@ lemma apply_one_eq_of_heckePolyEval_eq (r_pos : 0 < Fintype.card r) (n_pos : 0 <
   simp (disch := fun_prop) only [heckePolyEval, qPochhammer, smul_eq_mul, deriv_fun_mul,
     deriv_fun_finsetProd, deriv_fun_sum, deriv_fun_pow] at deriv_eq
   simpa [← sum_mul, zero_pow_eq, n_pos, r_pos, sum_range_succ'] using deriv_eq
+
+variable [DecidableEq r] {O : DescentPair D.E r n}
 
 /-- Let `O` be a descent pair over the CM field `D.E` of the data `D`: two spaces of dimensions
 `r < n`, a character `μ = O.u1Char` of `U(1)` of weight `O.weight`, and chosen places
@@ -280,7 +280,7 @@ lemma IsRepOfType.isMainSummandLike_twistByChar [PadicIso ℓ]
       (twistByChar (O.hasWeight.inv.toAlgebraic 0 a).avatar R) := by
   -- the tame part of `O.u1Char⁻¹` is trivial off the chosen places, as it is a power of `chiMLocal`
   have ψ_inv_eq_one : ∀ w : FinPlace D.E, ¬D.IsChosen w → O.tamePart⁻¹ w = 1 := by
-    obtain ⟨j, -, hψ : O.tamePart = D.chiMLocal ^ (j : ℤ) * (1 : D.Twist).tamePart⟩ :=
+    obtain ⟨j, -, _ : O.tamePart = D.chiMLocal ^ (j : ℤ) * (1 : D.Twist).tamePart⟩ :=
       hO.exists_tamePart_eq_chiMLocal_zpow_mul
     aesop
   have h_weight_eq : (O.rankDiff - 1 : ℕ) + (2 * a - 0) = (card r - 1 : ℕ) := by
@@ -352,7 +352,7 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
           ∑ e ∈ Finset.range V.rankDiff, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) x.frob ^ e := by
   classical
   have n_even : 2 ∣ card n := by
-    obtain ⟨⟨k, hk⟩, ⟨l, hl⟩⟩ := hO.odd
+    obtain ⟨⟨k, _⟩, ⟨l, hl⟩⟩ := hO.odd
     have := O.rank_lt
     simp only [DescentPair.rankDiff] at hl
     omega
@@ -442,7 +442,7 @@ lemma map_jumps_sub_eq_map_targetParameter {d : D.Φ → ℕ → ℕ} {κ : D.Φ
       (Multiset.range D.r).map fun q : ℕ ↦
         (D.t / 2 - cmSign σ * (D.targetParameter (NumberField.InfinitePlace.mk σ) q + w) : ℤ) := by
   rw [jumps, Multiset.map_map]
-  refine Multiset.map_congr rfl fun q hq ↦ ?_
+  refine Multiset.map_congr rfl fun q _ ↦ ?_
   set v : D.Φ := NumberField.InfinitePlace.mk σ
   have h_param : 2 * D.targetParameter v q =
       2 * (κ v + ∑ h ∈ Finset.Ioo q D.r, (d v h : ℤ)) + D.r - 1 - 2 * q := by
@@ -462,7 +462,7 @@ theorem _root_.New.Data.isEigenform_of_hasHeckePolyAt [DecidableEq n] (D : Data 
   classical
   -- Almost every `w` has `w` and `star w` off `chosenPlace`; if its norm is prime it is also split.
   refine ⟨hf, (eventually_notMem_star_notMem 1 (Finset.image D.chosenPlace ⊤)).mono ?_⟩
-  exact fun w h_off h_prime ↦ ⟨_, h_eig w ⟨isSplit_of_q_prime h_prime, by simp_all⟩⟩
+  exact fun w _ h_prime ↦ ⟨_, h_eig w ⟨isSplit_of_q_prime h_prime, by simp_all⟩⟩
 
 end DescentPair
 
@@ -520,7 +520,7 @@ theorem exists_isMainSummand_descentPair {ℓ : ℕ} [ThePrime ℓ] (ι : PadicI
   have h_type (i : O.ChosenIndex) : HasParahoricType (L z) (O.isConjApart_chosenPlace.star_ne i i)
       (.refl D.RowIndex) 0 1 (1 : Fin 0 → MulChar (ResField (O.chosenPlace i)) ℂ)
       fun x ↦ L (π (Pi.mulSingle i x) z) := by
-    refine ⟨by simp, fun k x hk hx ↦ ?_⟩
+    refine ⟨by simp, fun k x _ hx ↦ ?_⟩
     obtain rfl : reduceGL k = x := Units.ext hx
     -- on `z`, the lift of the reduction of `k` that defines `π` acts as `k` itself
     have h_lift := apply_liftResidue_eq z _ (reduceFamily_ofSplitPlace (w := D.chosenPlace) i k)

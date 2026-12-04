@@ -11,6 +11,7 @@ import Lib.Adelic.TraceFormula.CuspidalComparison
 import Lib.Adelic.TraceFormula.CuspidalType
 import Lib.PadicComparison.Descent.TestCategory
 import New.Reduction.Data.Sizes
+import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Realization
 
 /-!
 # Equality of multiplicities
@@ -177,43 +178,40 @@ lemma exists_heckeAlgebra_eq_mul_inner_of_hasSum_rallisTerm
     ∃ p : D.heckeAlgebra,
       (∀ z y : D.principalForms V, B z y = a * inner ℂ z (p.val V y)) ∧
       ∀ z y : D.principalForms V', B' z y = a' * inner ℂ z (p.val V' y) := by
-  -- The pairs `(a ⟪z, p y⟫, a' ⟪z, p y⟫)` of functions of `z`, `y` with one `p` in `D.heckeAlgebra`
-  -- make a finite-dimensional, hence closed, subspace `N`; it contains every pair of terms of the
-  -- two series, so it contains the pair of sums.
-  -- `matrixCoeff W` sends an operator `T` to its matrix coefficients `(z, y) ↦ ⟪z, T y⟫`.
-  let matrixCoeff {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) :
-      End ℂ (D.principalForms W) →ₗ[ℂ] D.principalForms W → D.principalForms W → ℂ :=
-    .pi fun z ↦ .pi fun y ↦ innerₛₗ ℂ z ∘ₗ applyₗ y
-  let ev {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) :
-      D.heckeAlgebra →ₗ[ℂ] End ℂ (D.principalForms W) :=
-    { toFun p := p.val W, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  let pairs := range ((ev V).prod (ev V'))
-  let N := pairs.map ((a • matrixCoeff V).prodMap (a' • matrixCoeff V'))
-  -- Finiteness is given explicitly, as instance search for it is too slow on these types.
-  have : Module.Finite ℂ (End ℂ (D.principalForms V)) := Module.Finite.linearMap ℂ ℂ _ _
-  have : Module.Finite ℂ (End ℂ (D.principalForms V')) := Module.Finite.linearMap ℂ ℂ _ _
-  have : Module.Finite ℂ pairs := FiniteDimensional.finiteDimensional_submodule pairs
-  have : Module.Finite ℂ N := Module.Finite.map pairs _
-  have h_term (i : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex
-    (D.twistModulus ϑ 1).places.conjClosureᶜ) :
-      (fun z y ↦ a * D.rallisTerm ϑ j V z y i, fun z y ↦ a' * D.rallisTerm ϑ j V' z y i) ∈ N := by
-    obtain ⟨p, hp⟩ := D.exists_rallisTerm_eq_inner ϑ j i
-    refine mem_map.2 ⟨(p.val V, p.val V'), mem_range.2 ⟨p, by simp [ev]⟩, ?_⟩
-    ext <;> simp [matrixCoeff, hp]
-  have h_sum : HasSum (fun i ↦ (fun z y ↦ a * D.rallisTerm ϑ j V z y i,
-      fun z y ↦ a' * D.rallisTerm ϑ j V' z y i)) (B, B') :=
-    (Pi.hasSum.2 fun z ↦ Pi.hasSum.2 (hB z)).prodMk (Pi.hasSum.2 fun z ↦ Pi.hasSum.2 (hB' z))
-  have h_mem : (B, B') ∈ N := N.isClosed_of_finiteDimensional.mem_of_tendsto h_sum
-    (.of_forall fun t ↦ sum_mem fun i _ ↦ h_term i)
-  obtain ⟨T, h_hecke, h_image⟩ := h_mem
-  obtain ⟨p, hp⟩ : ∃ p : D.heckeAlgebra, (ev V).prod (ev V') p = T := mem_range.1 h_hecke
-  obtain ⟨hB_eq, hB'_eq⟩ :
-      a • matrixCoeff V (p.val V) = B ∧ a' • matrixCoeff V' (p.val V') = B' := by
-    rw [← hp] at h_image
-    simpa [ev] using h_image
-  refine ⟨p, fun z y ↦ ?_, fun z y ↦ ?_⟩
-  · simp [← hB_eq, matrixCoeff]
-  · simp [← hB'_eq, matrixCoeff]
+  -- Apply `LinearMap.exists_of_hasSum_inner_apply` to the two-element family of spaces on `V` and
+  -- `V'`, with scalar factors `a` and `a'`.
+  choose q hq using D.exists_rallisTerm_eq_inner ϑ j
+  let W : Bool → Type := fun
+    | false => D.principalForms V'
+    | true => D.principalForms V
+  let : ∀ b, NormedAddCommGroup (W b) := fun
+    | false => inferInstanceAs (NormedAddCommGroup (D.principalForms V'))
+    | true => inferInstanceAs (NormedAddCommGroup (D.principalForms V))
+  let : ∀ b, InnerProductSpace ℂ (W b) := fun
+    | false => inferInstanceAs (InnerProductSpace ℂ (D.principalForms V'))
+    | true => inferInstanceAs (InnerProductSpace ℂ (D.principalForms V))
+  let : ∀ b, FiniteDimensional ℂ (W b) := fun
+    | false => inferInstanceAs (FiniteDimensional ℂ (D.principalForms V'))
+    | true => inferInstanceAs (FiniteDimensional ℂ (D.principalForms V))
+  let ev {s : D.RowIndex → ℤˣ} (U : Space D.E D.RowIndex s) :
+      D.heckeAlgebra →ₗ[ℂ] End ℂ (D.principalForms U) :=
+    { toFun p := p.val U, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  let ρ : D.heckeAlgebra →ₗ[ℂ] ∀ b, W b →ₗ[ℂ] W b :=
+    LinearMap.pi fun b ↦ match b with
+      | false => a' • ev V'
+      | true => a • ev V
+  let pairB : ∀ b, W b → W b → ℂ := fun b ↦ match b with
+    | false => fun x y ↦ B' y x
+    | true => fun x y ↦ B y x
+  have h_true (p : D.heckeAlgebra) (x y : D.principalForms V) :
+      inner ℂ y (ρ p true x) = a * inner ℂ y (p.val V x) := inner_smul_right _ _ _
+  have h_false (p : D.heckeAlgebra) (x y : D.principalForms V') :
+      inner ℂ y (ρ p false x) = a' * inner ℂ y (p.val V' x) := inner_smul_right _ _ _
+  obtain ⟨p, hp⟩ := LinearMap.exists_of_hasSum_inner_apply ρ (p := q) (B := pairB) fun b x y ↦ by
+    cases b
+    · simpa only [h_false, hq] using hB' y x
+    · simpa only [h_true, hq] using hB y x
+  exact ⟨p, fun z y ↦ by rw [← h_true, hp true y z], fun z y ↦ by rw [← h_false, hp false y z]⟩
 
 section HeckeOnGood
 

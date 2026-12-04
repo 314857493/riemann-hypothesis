@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
+import TauCeti.NumberTheory.Cyclotomic.TightFrame.Basic
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 public import New.Derivatives.Field.WeilData
@@ -327,17 +328,12 @@ frame of length `q₁` with all multiplicities `1`. -/
 lemma isTightFrame_pow {z : P.E s} (hz : IsPrimitiveRoot z (P.q₁ s)) :
     IsTightFrame (fun i : Fin (P.q₁ s) ↦ z ^ i.val) 1 (P.q₁ s) := by
   refine ⟨fun i ↦ finiteImage_coe_mem (hz.toInteger ^ i.val), fun σ τ ↦ ?_⟩
-  have h_prim (v : P.Φ s) : IsPrimitiveRoot (Φ v z) (P.q₁ s) := hz.map_of_injective (Φ v).injective
-  have h_ne : Φ τ z ≠ 0 := (h_prim τ).ne_zero (NeZero.ne _)
-  have h_conj : conj (Φ τ z) = (Φ τ z)⁻¹ :=
-    (Complex.inv_eq_conj ((h_prim τ).norm'_eq_one (NeZero.ne _))).symm
-  simp only [Pi.one_apply, Nat.cast_one, one_mul, map_pow, h_conj, ← mul_pow, ← sum_range]
-  split_ifs with h_eq
-  · simp [h_eq, h_ne]
-  · have h_ne_one : Φ σ z * (Φ τ z)⁻¹ ≠ 1 := fun h_one ↦
-      h_eq (eq_of_phi_eq_of_isPrimitiveRoot hz ((mul_inv_eq_one₀ h_ne).1 h_one))
-    rw [geom_sum_eq h_ne_one]
-    simp [mul_pow, (h_prim σ).pow_eq_one, (h_prim τ).pow_eq_one]
+  let lift (v : P.Φ s) : P.E s →ₐ[P.K] ℂ := ⟨Φ v, P.phi_algebraMap s v⟩
+  have h_lift (v : P.Φ s) (x : P.E s) : lift v x = Φ v x := rfl
+  have h_eq : lift τ = lift σ ↔ σ = τ :=
+    ⟨fun h ↦ eq_of_phi_eq_of_isPrimitiveRoot hz (congrArg (· z) h.symm), fun h ↦ h ▸ rfl⟩
+  simpa [h_lift, h_eq, mul_comm] using
+    (hz.powerBasis P.K).sum_conj_mul_apply_gen_pow hz.pow_eq_one (lift τ) (lift σ)
 
 variable (P s) in
 /-- The powers `ζ ^ i`, `0 ≤ i < q₁`, each taken `k` times, form a tight frame (`IsTightFrame`) with
@@ -504,7 +500,7 @@ lemma _root_.New.taylorAtZero_prod_comp_mul {I : Type*} {G : I → ℂ → ℂ}
       ∏ i ∈ t, (taylorAtZero (G i)).subst (c i • (PowerSeries.X : PowerSeries ℂ)) := by
   induction t using cons_induction with
   | empty => simp
-  | cons j t hj ih =>
+  | cons j t _ ih =>
     simp (disch := fun_prop) [ih, taylorAtZero_comp_mul, PowerSeries.rescale_eq_subst]
 
 /-- Two power series over `ℂ` in finitely many variables are equal if their restrictions
@@ -773,6 +769,29 @@ private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
   have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
   field_simp
 
+omit [DecidableEq n] [Fintype I] in
+/-- For a single frame index `(j, k)` and lattice `C` of area `|b|² M √d / 2` (`M ≠ 0`), pulling
+back `m j • C.hermitianForm` along `resolutionLinearForm (b / P.areaScale) w (j, k)` expands as a
+double sum over infinite places weighted by `1 / M`. -/
+private lemma pullForm_resolutionLinearForm_apply {M : ℕ} (hM : M ≠ 0)
+    (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (j : I) (k : n)
+    (u v : InfinitePlace (P.E s) × n → ℂ) :
+    pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
+      ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
+  have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
+      resolutionLinearForm (b / P.areaScale) w (j, k) z =
+        ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
+    simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
+      ContinuousLinearMap.proj_apply, smul_eq_mul]
+  rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
+    hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  rw [mul_sum, mul_sum, mul_sum]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  simp only [map_mul, starRingEnd_self_apply]
+  rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
+  ring
+
 omit [DecidableEq n] in
 /-- Let `w` be a tight frame of length `M` with multiplicities `m`: each `α⁻¹ * w j` is integral,
 where `α = P.α s` is the finite idele of the Weil data, and `∑ j, m j * Φ σ (w j) * conj (Φ τ (w
@@ -786,23 +805,6 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
       v =
       star u ⬝ᵥ v := by
   have hM : M ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
-  -- The area of `C` fixes the scale: the pull-back of `C.hermitianForm` carries the factor `1 / M`.
-  have h_term (j : I) (k : n) :
-      pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
-        ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
-    have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
-        resolutionLinearForm (b / P.areaScale) w (j, k) z =
-          ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
-      simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
-        ContinuousLinearMap.proj_apply, smul_eq_mul]
-    rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
-      hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
-    refine sum_congr rfl fun σ _ ↦ ?_
-    rw [mul_sum, mul_sum, mul_sum]
-    refine sum_congr rfl fun τ _ ↦ ?_
-    simp only [map_mul, starRingEnd_self_apply]
-    rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
-    ring
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
   calc (∑ i : I × n,
       pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u v
@@ -812,7 +814,7 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
     _ = ∑ k, ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M *
         ∑ j, m j * (Φ τ (w j) * conj (Φ σ (w j))) := by
       refine sum_congr rfl fun k _ ↦ ?_
-      simp_rw [h_term]
+      simp_rw [pullForm_resolutionLinearForm_apply hM h_area]
       rw [sum_comm]
       refine sum_congr rfl fun σ _ ↦ ?_
       rw [sum_comm]
@@ -822,6 +824,42 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
       simp only [hw.sum_mul_conj, mul_ite, mul_zero, Fintype.sum_ite_eq',
         div_mul_cancel₀ _ ((Nat.cast_ne_zero (R := ℂ)).2 hM), dotProduct, sum_prod_type_right,
         Pi.star_apply, RCLike.star_def]
+
+omit [DecidableEq n] in
+/-- Let the linear forms `A i` take `u` to periods of `C`. Then the product of the multipliers
+`C.multiplier (A i u) ^ m i.1` is the canonical multiplier at `u` of the sum of the pull-backs
+(`pullForm`) of the forms `m i.1 • C.hermitianForm` along the `A i`. -/
+private lemma prod_multiplier_pow_eq_canonicalMultiplier
+    (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ)
+    {u : InfinitePlace (P.E s) × n → ℂ} (hu : ∀ i : I × n, A i u ∈ C.Λ) :
+    ∏ i : I × n, C.multiplier (A i u) ^ m i.1 =
+      ThetaTori.canonicalMultiplier (∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm))
+        (conj (quadGen P.d) • 1) u := by
+  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
+    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
+  have h_term (i : I × n) : C.multiplier (A i u) ^ m i.1 =
+      Complex.exp ((m i.1 : ℂ) * (Real.pi * Complex.I *
+        C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u))) := by
+    rw [C.multiplier_eq_canonicalMultiplier (hu i), ThetaTori.canonicalMultiplier,
+      ← Complex.exp_natCast_mul]
+    rfl
+  have h_riem : B.riemannForm ((conj (quadGen P.d) • (1 : _ →L[ℂ] _)) u) u =
+      ∑ i, (m i.1 : ℝ) *
+        C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u) := by
+    dsimp only [B]
+    rw [map_sum, LinearMap.sum_apply, LinearMap.sum_apply]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [riemannForm_pullForm, RealComplexForm.riemannForm.map_nsmul,
+      LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul,
+      _root_.smul_apply, one_apply_eq_self, map_smul]
+  rw [prod_congr rfl fun i _ ↦ h_term i, ← Complex.exp_sum]
+  change _ = ThetaTori.canonicalMultiplier B (conj (quadGen P.d) • 1) u
+  dsimp only [ThetaTori.canonicalMultiplier]
+  rw [h_riem]
+  congr 1
+  push_cast
+  rw [mul_sum]
+  refine sum_congr rfl fun i _ ↦ by ring
 
 omit [DecidableEq n] in
 /-- Let each `f i` be a section of degree `m i.1` of `C`: twisted translation
@@ -840,29 +878,8 @@ lemma normalizedShift_prod_comp_of_mem_lattice
     ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
   let χ : ℂ := ThetaTori.canonicalMultiplier B (conj (quadGen P.d) • 1) u
   -- The multipliers of the factors multiply to the canonical multiplier of `B`.
-  have hχ : ∏ i, C.multiplier (A i u) ^ m i.1 = χ := by
-    have h_term (i : I × n) : C.multiplier (A i u) ^ m i.1 =
-        Complex.exp ((m i.1 : ℂ) * (Real.pi * Complex.I *
-          C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u))) := by
-      rw [C.multiplier_eq_canonicalMultiplier (hu i), ThetaTori.canonicalMultiplier,
-        ← Complex.exp_natCast_mul]
-      rfl
-    have h_riem : B.riemannForm ((conj (quadGen P.d) • (1 : _ →L[ℂ] _)) u) u =
-        ∑ i, (m i.1 : ℝ) *
-          C.hermitianForm.riemannForm (conj (quadGen P.d) • A i u) (A i u) := by
-      dsimp only [B]
-      rw [map_sum, LinearMap.sum_apply, LinearMap.sum_apply]
-      refine sum_congr rfl fun i _ ↦ ?_
-      rw [riemannForm_pullForm, RealComplexForm.riemannForm.map_nsmul,
-        LinearMap.smul_apply, LinearMap.smul_apply, nsmul_eq_mul,
-        _root_.smul_apply, one_apply_eq_self, map_smul]
-    rw [prod_congr rfl fun i _ ↦ h_term i, ← Complex.exp_sum]
-    dsimp only [χ, ThetaTori.canonicalMultiplier]
-    rw [h_riem]
-    congr 1
-    push_cast
-    rw [mul_sum]
-    refine sum_congr rfl fun i _ ↦ by ring
+  have hχ : ∏ i, C.multiplier (A i u) ^ m i.1 = χ :=
+    prod_multiplier_pow_eq_canonicalMultiplier A hu
   have h_shift : B.thetaShift u (∏ i, f i ∘ A i) = χ • ∏ i, f i ∘ A i := by
     ext z
     rw [thetaShift_prod, Finset.prod_apply, Pi.smul_apply, smul_eq_mul, Finset.prod_apply, ← hχ,

@@ -2,7 +2,9 @@ module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
 import TauCeti.LinearAlgebra.Pi
-public import New.Congruences.GaloisRepresentations.SelmerHypotheses
+import TauCeti.NumberTheory.Padics.CupOrthogonality.Roots
+public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
+public import New.Congruences.GaloisRepresentations.LocalData
 public import New.Congruences.LocalLoss.CrystallineCocycles
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.Regularity
@@ -48,28 +50,12 @@ See `New.Congruences.FirstOrder.RibetElement` for related work.
 
 namespace New.Selmer
 
-open Period Lift Polynomial GaloisRep Multiset minpoly Pi Filter Function
+open Period Lift Polynomial GaloisRep Multiset Pi Filter Function
 
 variable {P : Parameters} {D : Data P} {ℓ : ℕ} [ThePrime ℓ] {O : CoeffRing ℓ}
   {n : Type} [Fintype n] [DecidableEq n]
 
-/-- Let y in ℚ̄_ℓ be a root of X^(ℓ^a − 1) − 1 for some 1 ≤ a ≤ r. Then the minimal polynomial of y
-over ℤ_ℓ is monic of degree at most r, as y is a Teichmüller lift in the unramified ring of
-degree a. -/
-private lemma minpoly_monic_and_natDegree_le_of_pow_eq_one {r : ℕ} {y : PadicAlgCl ℓ}
-    (h_root : ∃ a ∈ Set.Icc 1 r, y ^ (ℓ ^ a - 1) = 1) :
-    (minpoly ℤ_[ℓ] y).Monic ∧ (minpoly ℤ_[ℓ] y).natDegree ≤ r := by
-  obtain ⟨a, ⟨ha_pos, ha_le⟩, hya⟩ := h_root
-  obtain ⟨x, rfl⟩ : ∃ x : flatFq (a.toPNat ha_pos),
-      wittToQpBar (WittVector.teichmuller ℓ x) = y :=
-    exists_flatFq_teichmuller_eq (f := a.toPNat ha_pos) wittToQpBar.toRingHom y fun _ ↦ hya
-  rw [minpoly.algHom_eq _ wittToQpBar_injective]
-  refine ⟨minpoly.monic (.of_finite ℤ_[ℓ] _), ?_⟩
-  calc
-    _ ≤ Module.finrank ℤ_[ℓ] (WittFq (a.toPNat ha_pos)) := minpoly.natDegree_le _
-    _ ≤ a := KummerChart.JumpLattice.finrank_wittFq.le
-    _ ≤ r := ha_le
-
+open TauCeti.Padics.CupOrthogonality in
 /-- Let M be a multiset of at most N elements of ℚ̄_ℓ, each a root of X^(ℓ^a − 1) − 1 for some
 1 ≤ a ≤ r, and K a property of polynomials over O that holds for all those vanishing on M. Then
 `IsTameType ℓ r (N * r) K` holds, that is, K holds for X^e − 1, with e the least common multiple of
@@ -79,23 +65,11 @@ lemma isTameType_of_roots {N r : ℕ} {K : O[X] → Prop} {M : Multiset (PadicAl
     (h_card : card M ≤ N) (h_root : ∀ y ∈ M, ∃ a ∈ Set.Icc 1 r, y ^ (ℓ ^ a - 1) = 1)
     (hK : ∀ Q : O[X], (∀ y ∈ M, Q.aeval y = 0) → K Q) :
     Lift.IsTameType ℓ r (N * r) K := by
-  -- A root of `y ^ (ℓ ^ a - 1) = 1` is a Teichmüller lift in the unramified ring of degree `a ≤ r`,
-  -- so its minimal polynomial over `ℤ_[ℓ]` is monic of degree at most `r`; take their product.
-  have h_minpoly (y : PadicAlgCl ℓ) (hy : y ∈ M) :
-      (minpoly ℤ_[ℓ] y).Monic ∧ (minpoly ℤ_[ℓ] y).natDegree ≤ r :=
-    minpoly_monic_and_natDegree_le_of_pow_eq_one (h_root y hy)
-  let q : ℤ_[ℓ][X] := (M.map (minpoly ℤ_[ℓ])).prod
-  have hq_monic : q.Monic := monic_multiset_prod_of_monic _ _ fun y hy ↦ (h_minpoly y hy).1
-  have hq_natDegree : q.natDegree ≤ N * r :=
-    (natDegree_multiset_prod_le _).trans <|
-      (sum_le_card_nsmul _ r (by simpa using fun y hy ↦ (h_minpoly y hy).2)).trans <| by
-        simpa using Nat.mul_le_mul_right r h_card
-  refine ⟨hK _ fun y hy ↦ ?_, q, hq_monic, hq_natDegree, hK _ fun y hy ↦ ?_⟩
-  · obtain ⟨a, ha, hya⟩ := h_root y hy
-    obtain ⟨c, hc⟩ : ℓ ^ a - 1 ∣ (Finset.Icc 1 r).lcm fun i : ℕ ↦ ℓ ^ i - 1 :=
-      Finset.dvd_lcm (by simpa)
-    simp [hc, pow_mul, hya]
-  · simpa [q, map_multiset_prod] using ⟨y, hy, minpoly.aeval ℤ_[ℓ] y⟩
+  classical
+  -- Vanishing only depends on the distinct roots, and discarding repetitions preserves the bound.
+  rw [Lift.IsTameType, ← lcmPowSubOne_def, ← isTameType_iff]
+  exact TauCeti.Padics.CupOrthogonality.isTameType_of_roots M.toFinset
+    (M.toFinset_card_le.trans h_card) (by simpa using h_root) (by simpa using hK)
 
 /-- The lattice of `ρ` restricted to the decomposition group at the place `v` above `ℓ`. -/
 noncomputable abbrev localLattice {m : Type} [Fintype m] [DecidableEq m]
@@ -253,7 +227,7 @@ lemma IsConjSelfDualOfLevel.inClass_localLattice {𝓡 : GalRep ℓ D.E n → Pr
     (h_selfDual : IsConjSelfDualOfLevel D t τ S R) (hR : 𝓡 R) (hu : IsLatticeIn R u)
     (w : placesDividing D.E ℓ) :
     InClass (crystallinityFilter w) (KillsAboveM 𝓡 w) (jumpSetAt τ w) (localLattice u w) := by
-  refine ⟨?_, fun γ i hi ↦ ?_, fun s Q ⟨_, h_kills⟩ hs ↦ ?_⟩
+  refine ⟨?_, fun γ i _ ↦ ?_, fun s Q ⟨_, h_kills⟩ hs ↦ ?_⟩
   · -- Instantiate the local conditions using `localChart`. At `w`, `R` is potentially
     -- crystalline, and crystalline if `w` is not in `placesAboveM D`.
     obtain ⟨⟨-, h_potCrys⟩, -, h_good⟩ :=

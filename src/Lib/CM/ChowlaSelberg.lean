@@ -298,7 +298,7 @@ lemma exists_finAdele_taylorVia_twistedTranslate_theta (C : CMLattice d)
   refine ⟨U, hU, fun x' hx' ↦ ?_⟩
   have h_freq : ∃ᶠ S in .atTop, ι (b S) * ι x ∈ U :=
     hβ.frequently ((continuous_mul_const (ι x)).continuousAt.preimage_mem_nhds hU)
-  obtain ⟨S, hS, hS_near⟩ := h_freq.forall_exists_of_atTop {x}
+  obtain ⟨S, hS, _⟩ := h_freq.forall_exists_of_atTop {x}
   have h_point : ((b S * x : QuadField d) : ℂ) * Ω = x * (Ω * b S) := by
     simp [mul_comm, mul_left_comm]
   have h_mem : ((m * x : QuadField d) : ℂ) * (Ω * b S) ∈ D.Λ :=

@@ -1,15 +1,12 @@
 module
 
-import Mathlib.RingTheory.PicardGroup
 public import Lib.Adelic.Reduction.FrameNormalization
 public import Lib.Weil.MixedModel.IsotropicSplitting
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 import Lib.Adelic.Landherr
 import Lib.Adelic.Unitary.RationalPoints
-import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
-import Lib.Cohomology.Etale.Basic
 
 /-!
 # Maximal compact subgroup, splittings of isotropic frames and the Iwasawa decomposition
@@ -348,8 +345,8 @@ lemma iwasawa_of_witt {wt : p → ℕ} {S : Type*} [CommRing S] [StarRing S] {A 
 
 /-- Witt's theorem in K = U(diag s) ∩ U(n): two frames that are orthonormal and isotropic for
 diag s differ by an element of K. -/
-lemma exists_unitary_mul_eq_of_isotropic {s : n → ℤˣ} {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1)
-    (hB : Bᴴ * B = 1) (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
+lemma exists_unitary_mul_eq_of_isotropic {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1)
+    (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
     (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) :
     ∃ κ ∈ (maxCompactU s : Set (USign s)), (κ : Matrix n n ℂ) * A = B := by
   -- An isotropic subspace is the graph of an isometry between the coordinates of sign 1 and those
@@ -364,25 +361,18 @@ lemma exists_unitary_mul_eq_of_isotropic {s : n → ℤˣ} {A B : Matrix n p ℂ
     simpa [rows, Matrix.smul_mul, smul_right_inj (two_ne_zero' ℂ)] using ha.trans hb.symm
   choose g hg using h_witt
   -- The two matrices are the diagonal blocks of κ.
-  let σ : n ≃ Σ ε : ℤˣ, {i : n // s i = ε} := (Equiv.sigmaFiberEquiv s).symm
-  let K : Matrix n n ℂ := (blockDiagonal' fun ε ↦ (g ε).val.val).submatrix σ σ
-  obtain ⟨κ, hκ, -⟩ := Orbital.exists_maxCompactU_of_blocks (ε := s) (fun ε ↦ (g ε).val.val)
+  obtain ⟨κ, -, h_blocks⟩ := Orbital.exists_maxCompactU_of_blocks (ε := s) (fun ε ↦ (g ε).val.val)
     fun ε ↦ by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 (g ε).prop
-  refine ⟨κ.val, κ.property, ?_⟩
-  rw [hκ]
-  change K * A = B
-  ext i j
-  -- Row i of κ A is the row i of the block of sign s i.
-  calc (K * A) i j
-      = ∑ k : Σ ε : ℤˣ, {i : n // s i = ε},
-          (blockDiagonal' fun ε ↦ (g ε).val.val) ⟨s i, i, rfl⟩ k * A k.2 j :=
-        Fintype.sum_equiv σ _ _ fun _ ↦ rfl
-    _ = ((g (s i)).val.val * rows (s i) A) ⟨i, rfl⟩ j := by
-        rw [Fintype.sum_sigma, Finset.sum_eq_single (s i)]
-        · simp [Matrix.mul_apply, rows]
-        · exact fun ε _ hε ↦ by simp [blockDiagonal'_apply_ne _ _ _ hε.symm]
-        · exact fun h ↦ absurd (Finset.mem_univ _) h
-    _ = B i j := congrFun (congrFun (hg (s i)) ⟨i, rfl⟩) j
+  -- On the rows of sign ε, multiplication by κ is multiplication by its block g ε.
+  have h_rows (ε : ℤˣ) : rows ε ((κ : Matrix n n ℂ) * A) = rows ε B := by
+    calc
+      _ = (κ : Matrix n n ℂ).toSquareBlock s ε * rows ε A := by
+        apply submatrix_mul_of_eq_zero_outside _ _ _ _ _ Subtype.val_injective
+        intro i j t ht
+        have h_ne : s i ≠ s t := by simpa [i.property, eq_comm] using ht
+        rw [mem_blockDiagAlg.1 (mem_maxCompactU.1 κ.property) _ _ h_ne, zero_mul]
+      _ = rows ε B := by rw [h_blocks, hg]
+  exact ⟨κ.val, κ.property, Matrix.ext fun i j ↦ congrFun₂ (h_rows (s i)) ⟨i, rfl⟩ j⟩
 
 /-- Two normalised adelic frames isotropic for the signed standard form are carried to one
 another by the maximal compact subgroup of the adelic unitary group. -/

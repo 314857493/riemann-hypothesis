@@ -313,6 +313,54 @@ lemma liftFn_datum_point_inv_mul (x : n × r → 𝔸f E) :
     · exact (h_inv_mul (idem_mul_inv_mul_mem_of_reducedInverse_mul_eq x hx h_cond)).elim
     all_goals rfl
 
+/-- Because `L.point` is `1` at the twist places, its determinant on the places of
+`O.levelModulus 2` equals its determinant on the chosen places. -/
+private lemma detOn_levelModulus_point (L : DividedLattice O) :
+    detOn (O.levelModulus 2).places L.point.val =
+      detOn (Set.range O.chosenPlace) L.point.val := by
+  ext w
+  · simp
+  · simp only [detOn_apply, places_levelModulus, Set.Sum.elim_range]
+    by_cases hw : w ∈ Set.range O.chosenPlace
+    · simp [hw]
+    · by_cases htw : w ∈ Set.range O.twistPlace
+      · rcases htw with ⟨i, rfl⟩
+        simp [hw, atPlace_twistPlace_eq_one L.mem_supportedOn i]
+      · simp [hw, htw]
+
+omit [DecidableEq N] in
+/-- The `liftFn` extension of `O.residueBlockDatum` at `γ⁻¹ x` (where `γ = L.point`) equals the
+`liftFn` extension of the datum supported on `(ϖ γ⁻¹) S ≡ ϖ ι` modulo `ϖ²`, whose value there is
+the product over the twist places of `O.tamePart` on the determinant of the `O.incl` rows of `S`. -/
+private lemma liftFn_residueBlockDatum_point_inv_mul :
+    (fun x : n × r → 𝔸f E ↦
+      (O.levelModulus 2).liftFn
+        ((fun T : Matrix n r (O.levelModulus 2).ResidueRing ↦
+          O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ T.map (levelResidueAt i)) ∘
+          vecToMatrix)
+        (matrixToVec (L.point⁻¹.val.val * vecToMatrix x * (1 : Gf E r).val.val))) =
+    (O.levelModulus 2).liftFn
+      ((fun S : Matrix n r (O.levelModulus 2).ResidueRing ↦
+        if L.reducedInverse * S.map reduceToChosenModulusSq =
+            V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl then
+          ∏ i : O.TwistIndex, O.tamePart ((O.chosenPlace ⊕ᵥ O.twistPlace) (inr i))
+            ((S.map (levelResidueAt (inr i))).submatrix O.incl id).det
+        else 0) ∘ vecToMatrix) := by
+  have h_fn :
+      (fun T : Matrix n r (O.levelModulus 2).ResidueRing ↦
+        O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ T.map (levelResidueAt i)) =
+      (fun T : Matrix n r (O.levelModulus 2).ResidueRing ↦
+        if V.genResidue • T.map reduceToChosenModulusSq =
+            V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl then
+          ∏ i : O.TwistIndex, O.tamePart (O.placeAt (inr i))
+            ((T.map (levelResidueAt (inr i))).submatrix O.incl id).det
+        else 0) := by
+    funext T
+    simp only [DescentPair.residueBlockDatum, ← V.genResidue_smul_eq_inclMatrix_iff]
+  funext x
+  rw [OneMemClass.coe_one, Units.val_one, Matrix.mul_one, h_fn]
+  exact V.liftFn_datum_point_inv_mul x
+
 omit [DecidableEq N] in
 /-- Let `v` be a vector of the weight whose columns are counted by `O.columnCount`, and let
 `γ = L.point`, so that `L.reducedInverse` is `ϖ γ⁻¹` modulo `ϖ²`, with `ϖ` generating the product of
@@ -339,22 +387,10 @@ lemma normalizedDescent_classForm_mul [WeilData E]
         (O.fockPoly (star v)) g h) := by
   -- Split off `L.point` from the point `(g, h γ)`. By `pairWeil_schrodingerOp_of_mem_supportedOn`
   -- it acts on the finite datum by the scalar `L.weilScalar` and the substitution `y ↦ γ⁻¹ y`, and
-  -- `liftFn_datum_point_inv_mul` compares the data.
+  -- `liftFn_residueBlockDatum_point_inv_mul` compares the data.
   have h_supp_level : L.point ∈ Gf.supportedOn n (O.levelModulus 2).places :=
     Gf.supportedOn_mono (places_levelModulus.ge.trans' (by
       rintro _ ⟨i, rfl⟩; exact ⟨inl i, rfl⟩)) L.mem_supportedOn
-  -- `γ` lies at the places of the level and is `1` at those of `Q`, which do not change `det γ`.
-  have h_det : detOn (O.levelModulus 2).places L.point.val =
-      detOn (Set.range O.chosenPlace) L.point.val := by
-    ext w
-    · simp
-    · simp only [detOn_apply, places_levelModulus, Set.Sum.elim_range]
-      by_cases hw : w ∈ Set.range O.chosenPlace
-      · simp [hw]
-      · by_cases htw : w ∈ Set.range O.twistPlace
-        · rcases htw with ⟨i, rfl⟩
-          simp [hw, atPlace_twistPlace_eq_one L.mem_supportedOn i]
-        · simp [hw, htw]
   rw [normalizedDescent_classForm]
   refine congrArg conj ?_
   -- Write the point as `(g, h) * (1, γ)`, so that `γ` acts on the datum.
@@ -368,38 +404,11 @@ lemma normalizedDescent_classForm_mul [WeilData E]
           √(ideleAbs (detOn (O.levelModulus 2).places (1 : Gf E r).val)) ^ Fintype.card n /
           √(ideleAbs (detOn (O.levelModulus 2).places L.point.val)) ^ Fintype.card r : ℂ) =
         L.weilScalar := by
-    simp [h_det, DividedLattice.weilScalar]
-  have h_fn :
-      (fun T : Matrix n r (O.levelModulus 2).ResidueRing ↦
-        O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ T.map (levelResidueAt i)) =
-      (fun T : Matrix n r (O.levelModulus 2).ResidueRing ↦
-        if V.genResidue • T.map reduceToChosenModulusSq =
-            V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl then
-          ∏ i : O.TwistIndex, O.tamePart (O.placeAt (inr i))
-            ((T.map (levelResidueAt (inr i))).submatrix O.incl id).det
-        else 0) := by
-    funext T
-    simp only [DescentPair.residueBlockDatum, ← V.genResidue_smul_eq_inclMatrix_iff]
-  have h_lift :
-      (fun x : n × r → 𝔸f E ↦
-        (O.levelModulus 2).liftFn
-          ((fun T : Matrix n r (O.levelModulus 2).ResidueRing ↦
-            O.residueBlockDatum fun i : O.ChosenIndex ⊕ O.TwistIndex ↦ T.map (levelResidueAt i)) ∘
-            vecToMatrix)
-          (matrixToVec (L.point⁻¹.val.val * vecToMatrix x * (1 : Gf E r).val.val))) =
-      (O.levelModulus 2).liftFn
-        ((fun S : Matrix n r (O.levelModulus 2).ResidueRing ↦
-          if L.reducedInverse * S.map reduceToChosenModulusSq =
-              V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing O.incl then
-            ∏ i : O.TwistIndex, O.tamePart ((O.chosenPlace ⊕ᵥ O.twistPlace) (inr i))
-              ((S.map (levelResidueAt (inr i))).submatrix O.incl id).det
-          else 0) ∘ vecToMatrix) := by
-    funext x
-    rw [OneMemClass.coe_one, Units.val_one, Matrix.mul_one, h_fn]
-    exact V.liftFn_datum_point_inv_mul x
+    simp [detOn_levelModulus_point L, DividedLattice.weilScalar]
   rw [modKernel, modDatum, h_pt, pairTheta_mul, pairWeil_integrated_fin,
     pairWeil_schrodingerOp_of_mem_supportedOn (isConjDisjoint_places _) (one_mem _) h_supp_level,
-    h_scalar, h_lift, map_smul, pairTheta, map_smul, map_smul, smul_eq_mul]
+    h_scalar, liftFn_residueBlockDatum_point_inv_mul V, map_smul, pairTheta, map_smul, map_smul,
+    smul_eq_mul]
   rfl
 
 omit [DecidableEq n] in
@@ -574,7 +583,7 @@ open Matrix ComplexConjugate Finset Fintype IsUltrametricDist Ideal Modulus
 variable {E r n N m a : Type} {l : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r]
   [Fintype n] [DecidableEq n] [Fintype N] [Fintype m] [Fintype a] [Fintype l]
   {O : DescentPair E r n} {z : r ↪ m} (V : DividedSplitting N m a O z)
-  {p : ℕ} [Fact p.Prime] [ι : PadicPlace p] {M : ℕ} [NeZero M]
+  {p : ℕ} [Fact p.Prime] {M : ℕ} [NeZero M]
 
 /-- The exponent of `M` in the denominator: at each infinite place `τ`, `card a` times the number of
 columns of `O.colsPlus` of height below `card N` (a column has distinct entries, so at most `card a`
@@ -586,7 +595,6 @@ noncomputable def denominatorExponent : ℕ :=
     (#(univ.map V.dividedEmb) * ∑ h ∈ range (Fintype.card N), O.colsPlus τ h +
       Fintype.card m * ∑ h ∈ range (Fintype.card m), O.colsMinus τ h)
 
-omit [PadicPlace p] in
 /-- For a prime `p`, a natural number `M ≠ 0` and a set `S` of indices, the Schur matrix of weight
 `κ` over `ℂ_[p]` of the diagonal matrix that is `M⁻¹` on `S` and `1` elsewhere has entries of p-adic
 norm at most `‖M‖⁻¹ ^ (Σ_τ #S · c_τ)`, with c_τ the number of columns of `κ τ` of height below
@@ -615,6 +623,8 @@ lemma norm_schur_diagonal_piecewise_inv_le [DecidableEq l] (S : Finset l)
       _ ≤ ∑ _k ∈ range #S, (range (Fintype.card l)).sum (κ τ) := sum_le_sum fun k _ ↦ by
         simpa only [diagramWeight_apply] using sum_le_sum_of_subset fun h hh ↦ by simp_all
       _ = _ := by simp
+
+variable [ι : PadicPlace p]
 
 omit [Fintype a] in
 /-- The bound for one block of columns `f : l → n`. Let `ι` be a p-adic place, with map

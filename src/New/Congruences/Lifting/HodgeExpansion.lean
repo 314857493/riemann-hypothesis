@@ -180,22 +180,13 @@ is the value at `coordRetract y`. -/
 lemma valueAt_coordRetract_sub_mem_hodgeFil (hμ : μ ∈ L.forms) (y : L.kisinLocAinf) {v : BdR}
     (hv : v ∈ valueField a) (hy : valueAt a μ y - v ∈ hodgeFil n) :
     valueAt a μ (coordRetract y) - v ∈ hodgeFil n := by
-  -- Write `y = ∑ rᵢ wᵢ` with `wᵢ` in `L.kisinLoc`; then `coordRetract y = ∑ k.coord₀ rᵢ • wᵢ`. Both
-  -- differences are sums over `Option` with the values `-v`, `valueAt a μ wᵢ` in `valueField a`:
-  -- the first has the coefficients `1`, `rᵢ`, the second their images under `k.coord₀`. So
-  -- `sum_phiInvToBdR_map_mul_mem_of_mem_valueField` applies.
+  -- Use a spanning family in `L.kisinLoc` and retract only its coefficients.
   obtain ⟨m, r, w, hw⟩ : ∃ (m : ℕ) (r : Fin m → Ainf) (w : Fin m → L.kisinLoc),
       ∑ s, r s • (w s : L.Ambient) = y := mem_span_set'.1 (span_kisinLoc.ge y.property)
-  let coeff : Option (Fin m) → Ainf := fun s ↦ s.elim 1 r
-  let value : Option (Fin m) → BdR := fun s ↦ s.elim (-v) fun s ↦ valueAt a μ (w s)
-  have h_value : ∀ s, value s ∈ valueField a :=
-    Option.forall.2 ⟨neg_mem hv, fun s ↦ valueAt_mem_valueField hμ (w s).property⟩
-  have h_sum : ∑ s, phiInvToBdR a (coeff s) * value s ∈ hodgeFil n := by
-    simpa [coeff, value, ← hw, sub_eq_neg_add] using hy
-  have h_sum_coord : ∑ s, phiInvToBdR a (k.coord₀ (coeff s)) * value s ∈ hodgeFil n :=
-    sum_phiInvToBdR_map_mul_mem_of_mem_valueField k.coord₀ value coeff h_value h_sum
   rw [coordRetract_sum (fun s ↦ (w s).property) hw]
-  simpa [coeff, value, smul_eq_val_smul, sub_eq_neg_add] using h_sum_coord
+  simpa [smul_eq_val_smul] using sum_phiInvToBdR_coord₀_mul_sub_mem_of_mem_valueField
+    (fun s ↦ valueAt a μ (w s)) r (fun s ↦ valueAt_mem_valueField hμ (w s).property)
+    hv (by simpa [← hw] using hy)
 
 /-- If `μ` is a form and the value `valueAt a μ y = μ (φ^(-a) y)` at an element `y` of
 `L.kisinLocAinf` lies in `hodgeFil n = tⁿ B_dR⁺`, so does the value at `coordRetract y`. -/
@@ -488,7 +479,7 @@ lemma wittPairing_mem_withOrders {i : k.Letter} {c : ℕ → ℤ → ℤ} {x : L
   have h_right (w : ℤ) (hw : w ∈ A.jumpSet (i.stepBack a)) (hw_le : w ≤ u - κ) (z : BdR)
       (hz : z ∈ hodgeFil (c' a w)) : z * valueAt a ν x ∈ hodgeFil (c'' a u) := by
     refine valueAt_mem_of_hodgeFil_le ((hodgeFil (c'' a u)).comap (.mulLeft BdRPlus z)) hx hν
-      fun v hv hv_le z' hz' ↦ ?_
+      fun v hv _ z' hz' ↦ ?_
     have h_exp : c'' a u ≤ c a v + c' a w := h_exps a w hw v hv u hu (by omega)
     exact hodgeFil_anti (by omega) (mul_mem_hodgeFil hz hz')
   exact valueAt_mem_of_hodgeFil_le
@@ -507,8 +498,7 @@ section OneStepGain
 
 open Period Submodule FrobGroup Module Finset IsDiscreteValuationRing Algebra
 
-variable {p : ℕ} [ThePrime p] [Γ : GroupOverGp p]
-  {k : KummerChart Γ} {O : Coeffs} {L : JumpLattice O}
+variable {p : ℕ} [ThePrime p]
 
 /-- The system of exponents obtained from `o` by raising the single value `o a u` by 1. -/
 @[grind]
@@ -520,7 +510,6 @@ def raiseOrder (o : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) (b : ℕ) (v : ℤ)
 def raiseOrdersAt (o : ℕ → ℤ → ℤ) (a : ℕ) (b : ℕ) (v : ℤ) : ℤ :=
   o b v + if b = a then 1 else 0
 
-omit [GroupOverGp p] in
 /-- Let `t` be an `N × r` matrix over `B_dR⁺`. There are `d ≤ r` rows `s i` such that, modulo the
 kernel of `θ : B_dR⁺ → ℂ_p`, every row of `t` is an `A_inf`-combination of the rows `s i`. -/
 lemma exists_thetaBdR_sub_sum_smul_eq_zero {N r : ℕ} (t : Fin N → Fin r → BdRPlus) :
@@ -544,6 +533,8 @@ lemma exists_thetaBdR_sub_sum_smul_eq_zero {N r : ℕ} (t : Fin N → Fin r → 
   let col : U := ⟨fun i ↦ thetaBdR (t i m), Pi.single m 1, by ext; simp⟩
   have h_expand : col.val j = (∑ i, z.repr col i • z i : U).val j := by rw [z.sum_repr]
   simpa [smul_def', ← z.coord_apply, mul_comm, h_coord, entry, hA, sub_eq_zero, col] using h_expand
+
+variable [Γ : GroupOverGp p] {k : KummerChart Γ} {O : Coeffs} {L : JumpLattice O}
 
 /-- Let `o` be a system of exponents. Let `i = l.stepBack b` and assume `o b u < o b v` for all
 `v < u` in `L.jumpSet i`. Among points `x j` with exponents `o` at `l` there are `d` points

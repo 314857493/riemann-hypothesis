@@ -138,33 +138,35 @@ lemma sign_eq_ite_sign_insert (hc : c ∈ X.centres) (hcB : c ∉ B) :
   · rw [card_insert_of_notMem (by simp), pow_succ, mul_neg_one]
   · rfl
 
-omit [DecidableEq ι] in
+namespace IsSeparated
+
+omit [DecidableEq ι]
+variable (hX : X.IsSeparated h) (hB : B ⊆ X.centres)
+include hX hB
+
 /-- In a system with separation h, a centre c outside B is at a distance of at least (h + l_c)/2
 from every entry y/2 of λ⁺_B (the stem and the blocks of the centres in B). -/
-lemma IsSeparated.add_length_le_abs_sub_two_mul_centre (hX : X.IsSeparated h) (hB : B ⊆ X.centres)
-    (hc : c ∈ X.centres) (hcB : c ∉ B) (hy : y ∈ X.entries B) :
+lemma add_length_le_abs_sub_two_mul_centre (hc : c ∈ X.centres) (hcB : c ∉ B)
+    (hy : y ∈ X.entries B) :
     (h + X.length c : ℤ) ≤ |y - 2 * X.center c| := by
   obtain hy_stem | hy_blocks := mem_union.1 hy
   · exact hX.stem_far c hc y hy_stem
   · obtain ⟨c', hc'B, hy_block⟩ := mem_biUnion.1 hy_blocks
     exact hX.block_far c hc c' (hB hc'B) (ne_of_mem_of_not_mem hc'B hcB) y hy_block
 
-omit [DecidableEq ι] in
 /-- In a separated system the block of a centre c outside B is disjoint from the entries of
 λ⁺_B. -/
-lemma IsSeparated.disjoint_entries_block (hX : X.IsSeparated h) (hB : B ⊆ X.centres)
-    (hc : c ∈ X.centres) (hcB : c ∉ B) : Disjoint (X.entries B) (X.block c) := by
+lemma disjoint_entries_block (hc : c ∈ X.centres) (hcB : c ∉ B) :
+    Disjoint (X.entries B) (X.block c) := by
   refine disjoint_left.2 fun y hy_entries hy_block ↦ ?_
   have h_far : (h + X.length c : ℤ) ≤ |y - 2 * X.center c| :=
     hX.add_length_le_abs_sub_two_mul_centre hB hc hcB hy_entries
   have h_near := (mem_centeredBlock_iff_abs_lt_and_odd.1 hy_block).1
   omega
 
-omit [DecidableEq ι] in
 /-- In a separated system the stem and the blocks of the centres in B are pairwise disjoint, so the
 number of entries of λ⁺_B is the rank n_B, the sum of the lengths of the stem and the blocks. -/
-lemma IsSeparated.card_entries (hX : X.IsSeparated h) (hB : B ⊆ X.centres) :
-    #(X.entries B) = X.rank B := by
+lemma card_entries : #(X.entries B) = X.rank B := by
   classical
   induction B using Finset.induction_on with
   | empty => simp [entries, rank]
@@ -173,11 +175,9 @@ lemma IsSeparated.card_entries (hX : X.IsSeparated h) (hB : B ⊆ X.centres) :
     rw [entries_insert, card_union_of_disjoint (hX.disjoint_entries_block hB hc hcB), ih hB,
       rank_insert hcB, block, card_centeredBlock]
 
-omit [DecidableEq ι] in
 /-- In a separated system every doubled entry y of λ⁺_B (the stem and the blocks of the centres
 in B) has the parity opposite to that of the length of the stem. -/
-lemma IsSeparated.odd_add_card_of_mem_entries (hX : X.IsSeparated h) (hB : B ⊆ X.centres)
-    (hy : y ∈ X.entries B) : Odd (y + #X.stem) := by
+lemma odd_add_card_of_mem_entries (hy : y ∈ X.entries B) : Odd (y + #X.stem) := by
   obtain hy_stem | hy_blocks : y ∈ X.stem ∨ y ∈ B.biUnion X.block := mem_union.1 hy
   · exact hX.odd_add_card y hy_stem
   · obtain ⟨c, hcB, hy_block⟩ : ∃ c ∈ B, y ∈ X.block c := mem_biUnion.1 hy_blocks
@@ -185,17 +185,17 @@ lemma IsSeparated.odd_add_card_of_mem_entries (hX : X.IsSeparated h) (hB : B ⊆
     have h_length : X.length c % 2 = #X.stem % 2 := hX.length_mod_two c (hB hcB)
     grind
 
-omit [DecidableEq ι] in
 /-- In a separated system the residue mod 2 of the rank n_B is that of the length of the stem minus
 the lowering (1 if the length of the stem and #B are odd, 0 otherwise). -/
-lemma IsSeparated.rank_mod_two (hX : X.IsSeparated h) (hB : B ⊆ X.centres) :
-    (X.rank B : ℤ) % 2 = #X.stem % 2 - X.lowering B := by
+lemma rank_mod_two : (X.rank B : ℤ) % 2 = #X.stem % 2 - X.lowering B := by
   -- In the sum of the block lengths, replace each length by the congruent stem length.
   have hsum : (∑ c ∈ B, X.length c) % 2 = (#B * #X.stem) % 2 := by
     simpa [Nat.ModEq] using Nat.ModEq.sum (s := B) (g := fun _ ↦ #X.stem)
       (fun c hc ↦ (hX.length_mod_two c (hB hc) : X.length c ≡ #X.stem [MOD 2]))
   rw [Nat.mul_mod] at hsum
   grind [rank, lowering]
+
+end IsSeparated
 
 variable {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
   {l : HCParam s} {l' : HCParam t} {σ : ℤˣ}

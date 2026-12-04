@@ -186,6 +186,61 @@ private lemma finMean_finMean_comm {α β : Type*} [Finite α] [Finite β] (F : 
   rw [← finMean_prod (fun p : α × β ↦ F p.1 p.2), ← finMean_prod (fun p : β × α ↦ F p.2 p.1)]
   exact finMean_equiv (Equiv.prodComm _ _) fun _ ↦ rfl
 
+omit [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
+/-- Weighted mean over `Fin b → k'⟮x⟯ˣ` of `B` at multiplication by `u` against `∏ j, conj` of
+`thetaChar T |k'(x)| (x ^ |k| ^ a j)` at `u j`. -/
+private noncomputable abbrev labelCharFinMean (x : K) [Finite k'⟮x⟯] {b : ℕ} (a : Fin b → ℕ)
+    (B : Hall k') : ℂ :=
+  finMean fun u : Fin b → k'⟮x⟯ˣ ↦
+    (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
+      B (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val))
+
+omit [Field k] [Algebra k k'] [Algebra k K] [IsScalarTower k k' K] in
+/-- Inductive step of `exists_rankInner_labelChar_eq_finMean`: peeling off a monic irreducible
+factor `S` of degree `[k'(x) : k']` with nonzero constant term and root `x ^ |k| ^ e` from
+`labelChar T (S * c)` extends the mean over `Fin b → k'⟮x⟯ˣ` to `Fin (b + 1) → k'⟮x⟯ˣ`. -/
+private lemma rankInner_labelChar_mul_eq_finMean [Finite k'⟮x⟯] [IsFaithfulMulChar K T]
+    {S c : k'[X]} {m b e : ℕ} {a : Fin b → ℕ} (hS_monic : S.Monic) (hS : Irreducible S)
+    (hS_zero : S.coeff 0 ≠ 0) (hzS : Polynomial.aeval (x ^ Nat.card k ^ e) S = 0)
+    (degree_eq : S.natDegree = finrank k' k'⟮x⟯)
+    (h_avg : ∀ B : Hall k',
+      (-1) ^ m * rankInner m (labelChar T c) (mulMoebius B) = labelCharFinMean (k := k) k' T x a B)
+    (B : Hall k') :
+    (-1) ^ (S.natDegree + m) * rankInner (S.natDegree + m) (labelChar T (S * c)) (mulMoebius B) =
+      labelCharFinMean (k := k) k' T x (cons e a) B := by
+  -- Removing the factor `greenTau T S` replaces `B` by `B'`: up to sign, `B' o` is the mean over
+  -- `z` in `k'(x)ˣ` of `conj (θ z)` times `B` at the direct sum of `o` and multiplication by `z`.
+  -- (`Nat.card` in the exponent and `LinearMap.mulLeft` are written in full here and below: `.card`
+  -- there and the overloaded `mulLeft` (also `Units.mulLeft`) are slow to elaborate.)
+  let θ : MulChar K ℂ := thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ e)
+  let B' : Hall k' := fun o ↦ (-1) ^ finrank k' k'⟮x⟯ * finMean fun z : k'⟮x⟯ˣ ↦
+    conj (θ (k'⟮x⟯.val z.val)) *
+      B (simClassOf ((simClassOf (LinearMap.mulLeft k' z.val)).out.2.prodMap o.out.2))
+  have h_skew : skew (finrank k' k'⟮x⟯) (greenTau T S) (mulMoebius B) = mulMoebius B' := by
+    -- `greenTau T S` is Green's function of `θ` up to sign, and
+    -- `rankInner_greenCuspidal_mulMoebius` computes its pairing.
+    funext o
+    simp only [mulMoebius, B']
+    rw [← rankInner_greenCuspidal_mulMoebius θ k'⟮x⟯.val fun o' ↦
+      B (simClassOf (o'.out.2.prodMap o.out.2))]
+    simp [θ, mul_comm (finMean _), greenTau_eq hS hS_zero hzS, degree_eq, skew, rankInner,
+      ← card_eq_pow_finrank, mulMoebius, ← finMean_const_mul]
+    ac_rfl
+  -- Split off the factor `greenTau T S` with its sign, and apply the case of `c` to `B'`.
+  trans (-1 : ℂ) ^ finrank k' k'⟮x⟯ * labelCharFinMean (k := k) k' T x a B'
+  · rw [pow_add, map_mul, labelChar_eq_greenTau T hS hS_monic,
+      rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
+      h_avg]
+  -- Compare the two double means over `z` and `u` term by term.
+  rw [labelCharFinMean, labelCharFinMean, finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
+  simp only [B', ← finMean_const_mul]
+  refine (finMean_finMean_comm _).trans ?_
+  congr! 4 with z u
+  simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
+  rw [simClassOf_prodMap_mulLeft z u]
+  -- The sign in `B'` cancels the one split off by `pow_add`.
+  simp [θ, field, ← pow_mul]
+
 /-- Let `P` be irreducible over `k` with root `x`, and let the label `c` (monic, squarefree, nonzero
 constant term) of degree `n` over `k'` divide `P`. For some `a j` (`j < b`): (a) each root of `c` is
 `k'`-conjugate to some `x ^ |k| ^ a j` with `a j < deg P`; (b) `b * [k'(x) : k'] = n`; (c) for each
@@ -227,51 +282,18 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
     exists_pow_card_pow_eq_of_root hP hx hzP
   -- the statement for `c`, by induction
   obtain ⟨b, a, roots, rfl, h_avg⟩ := ih (dvd_of_mul_left_dvd h_dvd)
-  refine ⟨b + 1, cons e a, ?_, by rw [degree_eq, Nat.add_one_mul, add_comm], fun B ↦ ?_⟩
-  · -- A root of `S * c` is a root of `S`, and then conjugate to `x ^ |k| ^ e`, or a root of `c`.
-    suffices h_roots : ∀ z : K, Polynomial.aeval z S = 0 ∨ Polynomial.aeval z c = 0 →
-        (∃ v < finrank k' k'⟮x⟯, e < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ e) ∨
-          ∃ i : Fin b, ∃ v < finrank k' k'⟮x⟯,
-            a i < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ a i by
-      simpa [exists_fin_succ] using h_roots
-    rintro z (hz | hz)
-    · obtain ⟨v, hv, h_conj⟩ := exists_pow_card_pow_eq_of_root hS hz hzS
-      exact .inl ⟨v, degree_eq ▸ hv, he, h_conj⟩
-    · exact .inr (roots z hz)
-  -- Removing the factor `greenTau T S` replaces `B` by `B'`: up to sign, `B' o` is the mean over
-  -- `z` in `k'(x)ˣ` of `conj (θ z)` times `B` at the direct sum of `o` and multiplication by `z`.
-  -- (`Nat.card` in the exponent and `LinearMap.mulLeft` are written in full here and below: `.card`
-  -- there and the overloaded `mulLeft` (also `Units.mulLeft`) are slow to elaborate.)
-  let θ : MulChar K ℂ := thetaChar T (.card k'⟮x⟯) (x ^ Nat.card k ^ e)
-  let B' : Hall k' := fun o ↦ (-1) ^ finrank k' k'⟮x⟯ * finMean fun z : k'⟮x⟯ˣ ↦
-    conj (θ (k'⟮x⟯.val z.val)) *
-      B (simClassOf ((simClassOf (LinearMap.mulLeft k' z.val)).out.2.prodMap o.out.2))
-  have h_skew : skew (finrank k' k'⟮x⟯) (greenTau T S) (mulMoebius B) = mulMoebius B' := by
-    -- `greenTau T S` is Green's function of `θ` up to sign, and
-    -- `rankInner_greenCuspidal_mulMoebius` computes its pairing.
-    funext o
-    simp only [mulMoebius, B']
-    rw [← rankInner_greenCuspidal_mulMoebius θ k'⟮x⟯.val fun o' ↦
-      B (simClassOf (o'.out.2.prodMap o.out.2))]
-    simp [θ, mul_comm (finMean _), greenTau_eq hS hS_zero hzS, degree_eq, skew, rankInner,
-      ← card_eq_pow_finrank, mulMoebius, ← finMean_const_mul]
-    ac_rfl
-  -- Split off the factor `greenTau T S` with its sign, and apply the case of `c` to `B'`.
-  trans (-1 : ℂ) ^ finrank k' k'⟮x⟯ * finMean fun u : Fin b → k'⟮x⟯ˣ ↦
-      (∏ j : Fin b, conj (thetaChar T (Nat.card k'⟮x⟯) (x ^ Nat.card k ^ a j) (u j))) *
-        B' (simClassOf (LinearMap.mulLeft k' fun j : Fin b ↦ (u j).val))
-  · rw [pow_add, map_mul, labelChar_eq_greenTau T hS hS_monic,
-      rankInner_mul_eq_rankInner_skew greenTau_eq_zero_of_dim_ne, degree_eq, h_skew, mul_assoc,
-      h_avg]
-  -- Compare the two double means over `z` and `u` term by term.
-  rw [finMean_equiv (consEquiv _) (fun _ ↦ rfl), finMean_prod]
-  simp only [B', ← finMean_const_mul]
-  refine (finMean_finMean_comm _).trans ?_
-  congr! 4 with z u
-  simp only [consEquiv_apply, prod_univ_succ, cons_zero, cons_succ]
-  rw [simClassOf_prodMap_mulLeft z u]
-  -- The sign in `B'` cancels the one split off by `pow_add`.
-  simp [θ, field, ← pow_mul]
+  refine ⟨b + 1, cons e a, ?_, by rw [degree_eq, Nat.add_one_mul, add_comm],
+    rankInner_labelChar_mul_eq_finMean k' T hS_monic hS hS_zero hzS degree_eq h_avg⟩
+  -- A root of `S * c` is a root of `S`, and then conjugate to `x ^ |k| ^ e`, or a root of `c`.
+  suffices h_roots : ∀ z : K, Polynomial.aeval z S = 0 ∨ Polynomial.aeval z c = 0 →
+      (∃ v < finrank k' k'⟮x⟯, e < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ e) ∨
+        ∃ i : Fin b, ∃ v < finrank k' k'⟮x⟯,
+          a i < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ a i by
+    simpa [exists_fin_succ] using h_roots
+  rintro z (hz | hz)
+  · obtain ⟨v, hv, h_conj⟩ := exists_pow_card_pow_eq_of_root hS hz hzS
+    exact .inl ⟨v, degree_eq ▸ hv, he, h_conj⟩
+  · exact .inr (roots z hz)
 
 /-- Let `x` be a root of the irreducible `P` over `k`, and let `a j < deg P` (`j < g`) be exponents
 such that every root of `P` over `k'` is conjugate over `k'` to some `x ^ |k| ^ a j`. If

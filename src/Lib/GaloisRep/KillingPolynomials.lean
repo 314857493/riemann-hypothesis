@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Free cocharacter weights force rank n and identify killing polynomials
@@ -96,7 +97,7 @@ lemma exists_factor_charpoly [IsDomain R] [IsIntegrallyClosed R]
       rw [← map_powMinor y a (ofId R F), h_minor a, map_zero]
     have h_pow : LinearIndependent F fun j : Fin m ↦ z ^ (j : ℕ) :=
       (linearIndependent_pow z).comp (castLE h_le) (castLE_injective h_le)
-    exact det_eval_eq_zero_iff_not_linearIndependent.mp hz_minor
+    exact TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp hz_minor
       (h_pow.of_comp (LinearEquiv.curry (R := F) (M := F) (V := N) (V₂ := N)).toLinearMap)
   -- By Gauss's lemma the minimal polynomial comes from a monic factor `p` of `y.charpoly`.
   have h_monic : (minpoly F z).Monic := minpoly.monic z.isIntegral
@@ -199,11 +200,11 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
   -- `∏ i, X i`; the coefficient of this monomial in `p(y) x⁻¹ = 0` gives the entries of `x⁻¹`.
   let y : Matrix N N (MvPolynomial (Fin n) k) :=
     diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C
-  obtain ⟨p, q, hq, hp_deg, hp_root⟩ :=
+  obtain ⟨p, q, hq, _, hp_root⟩ :=
     exists_factor_charpoly y (powMinor_diagonal_X_mul_eq_zero he hm_le h_vanish)
   -- As `det y ≠ 0`, the constant term of `p` contains a monomial `α`.
   have h_det : y.det ≠ 0 := by simpa [y, prod_eq_zero_iff] using (x.map _).det_ne_zero
-  obtain ⟨hp_const, hq_const⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
+  obtain ⟨hp_const, _⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
     simpa [det_eq_sign_charpoly_coeff, hq] using h_det
   obtain ⟨α, hα⟩ := ne_zero_iff.mp hp_const
   -- In its own variable and the `X i` together, `y.charpoly` has total degree at most `card N`,
@@ -309,7 +310,7 @@ private lemma powMinor_eq_zero_of_aeval_eq_zero (φ : Matrix N N K →ₐ[K] Mat
     refine not_linearIndependent_iff.mpr
       ⟨fun i ↦ p.coeff i, funext fun ⟨a, b⟩ ↦ ?_, ⟨p.natDegree, h_deg⟩, by simpa using hp⟩
     simpa [uncurry, Matrix.sum_apply] using congrFun₂ h_sum a b
-  exact funext (det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
+  exact funext (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
     h_dep (h_ind.restrict_scalars' K))
 
 /-- Let `N` have `n ≥ 1` elements and let a monic polynomial `P` of degree `n` kill the matrix `M`

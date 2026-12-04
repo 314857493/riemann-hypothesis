@@ -573,6 +573,39 @@ lemma periodicSeq.exists_eq_eval {ι : Sort*} [Finite ι] (ψ : periodicSeq R �
     simp [prod_eq_zero (mem_range.mpr (x.mod_lt pos')), (hN _).map_mod_nat]
   simpa [prod_eq_zero_iff, sub_eq_zero, hf] using congrArg ψ h_prod
 
+/-- For characters `ζ`, `r`, `u` of `ℚ≥0` into a domain `E` with `u 1 = r 1 ≠ 0` and `ζ a` a
+primitive root of unity of order the denominator of `a`, there exist exponents `a : ℕ → ℕ` such
+that `ζ (1 / n!) ^ (a n) * r (1 / n!) = u (1 / n!)`, uniquely modulo `n!`, and consequently
+`(ζ ^ a m * r) t = u t` for every `t` and all sufficiently large `m`. -/
+private lemma exists_kummerExp (ζ r u : Multiplicative ℚ≥0 →* E) (hr_ne : r (ofAdd 1) ≠ 0)
+    (hζ : ∀ a : Multiplicative ℚ≥0, IsPrimitiveRoot (ζ a) a.toAdd.den)
+    (hu : u (ofAdd 1) = r (ofAdd 1)) :
+    ∃ a : ℕ → ℕ,
+      (∀ n k : ℕ, ζ (ofAdd (n ! : ℚ≥0)⁻¹) ^ k * r (ofAdd (n ! : ℚ≥0)⁻¹) =
+          u (ofAdd (n ! : ℚ≥0)⁻¹) → a n = k % n !) ∧
+      ∀ t : Multiplicative ℚ≥0, ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
+  -- Write `q n = 1 / n !`. Both `u (q n)` and `r (q n)` are `n !`-th roots of `r 1`, so they differ
+  -- by a power `a n` of the primitive root `ζ (q n)`.
+  let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
+  have h_one (n : ℕ) : ofAdd 1 = q n ^ n ! := by simp [q, ← ofAdd_nsmul]
+  have h_prim {n : ℕ} : IsPrimitiveRoot (ζ (q n)) n ! := by
+    simpa [q, NeZero.ne, den_inv_of_ne_zero] using hζ (q n)
+  have h_root (n : ℕ) : ∃ k ∈ range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
+    have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
+    rwa [← Polynomial.mem_nthRoots pos', h_prim.nthRoots_eq rfl, Multiset.mem_map] at h_pow
+  choose a ha_lt ha using h_root
+  refine ⟨a, fun n k hk ↦ ?_, fun t ↦ ?_⟩
+  · -- the exponent `a n` is unique modulo `n !`
+    have hr : r (q n) ≠ 0 :=
+      ne_zero_pow (factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
+    refine h_prim.pow_inj (mem_range.mp (ha_lt n)) (mod_lt k pos') (mul_right_cancel₀ hr ?_)
+    rw [← pow_eq_pow_mod k h_prim.pow_eq_one, ha, hk]
+  · -- `a m` works at every `t` that is a multiple of `1 / m !`, so at a given `t` for large `m`
+    filter_upwards [mem_atTop t.toAdd.den] with m hm
+    have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t :=
+      toAdd.injective (by simp [q, field, dvd_factorial, hm])
+    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
+
 /-- The Kummer torsor. Let `ζ`, `r`, `u` be characters of `ℚ≥0` in a domain `E`, with `ζ a` a
 primitive root of unity of order the denominator of `a` and `u 1 = r 1 ≠ 0`. Let `D` be a ring
 without zero divisors, `f : R →+* D`, let `s : D → E` be any map, and let the periodic sequence
@@ -585,33 +618,14 @@ lemma periodicSeq.existsUnique_hom (f : R →+* D) (s : D → E) (ζ r u : Multi
     (hu : u (ofAdd 1) = r (ofAdd 1)) :
     ∃! ϕ : periodicSeq R →+* D,
       ϕ.comp (algebraMap R (periodicSeq R)) = f ∧ ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
-  -- Write `q n = 1 / n !`. Both `u (q n)` and `r (q n)` are `n !`-th roots of `r 1`, so they differ
-  -- by a power `a n` of the primitive root `ζ (q n)`. A periodic sequence `y` takes the same value
-  -- at `a n` for all large `n`, and `ϕ y` is `f` of that value.
+  -- A periodic sequence `y` takes the same value at the Kummer exponents `a n` for all large `n`,
+  -- and `ϕ y` is `f` of that value.
   let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
-  have h_one (n : ℕ) : ofAdd 1 = q n ^ n ! := by simp [q, ← ofAdd_nsmul]
-  have h_prim {n : ℕ} : IsPrimitiveRoot (ζ (q n)) n ! := by
-    simpa [q, NeZero.ne, den_inv_of_ne_zero] using hζ (q n)
-  have h_root (n : ℕ) : ∃ k ∈ range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
-    have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
-    rwa [← Polynomial.mem_nthRoots pos', h_prim.nthRoots_eq rfl, Multiset.mem_map] at h_pow
-  choose a ha_lt ha using h_root
-  -- the exponent `a n` is unique modulo `n !`
-  have h_mod (n k : ℕ) (hk : ζ (q n) ^ k * r (q n) = u (q n)) : a n = k % n ! := by
-    have hr : r (q n) ≠ 0 :=
-      ne_zero_pow (factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
-    refine h_prim.pow_inj (mem_range.mp (ha_lt n)) (mod_lt k pos') (mul_right_cancel₀ hr ?_)
-    rw [← pow_eq_pow_mod k h_prim.pow_eq_one, ha, hk]
-  -- so a sequence `y` of period `(N y) !` has the same value at every such exponent `k`
+  obtain ⟨a, h_mod, h_large⟩ := exists_kummerExp ζ r u hr_ne hζ hu
+  -- a sequence `y` of period `(N y) !` has the same value at every such exponent `k`
   choose N hN using fun y : periodicSeq R ↦ y.prop.exists
   have h_val (y : periodicSeq R) (k : ℕ) (hk : ζ (q (N y)) ^ k * r (q (N y)) = u (q (N y))) :
       y.val (a (N y)) = y.val k := by rw [h_mod (N y) k hk, (hN y).map_mod_nat]
-  -- `a m` works at every `t` that is a multiple of `1 / m !`, so at a given `t` for large `m`
-  have h_large (t : Multiplicative ℚ≥0) : ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
-    filter_upwards [mem_atTop t.toAdd.den] with m hm
-    have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t :=
-      toAdd.injective (by simp [q, field, dvd_factorial, hm])
-    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
   have h_lim (y : periodicSeq R) : (fun _ ↦ y.val (a (N y))) =ᶠ[atTop] fun m ↦ y.val (a m) :=
     (h_large (q (N y))).mono fun m h_m ↦ h_val y (a m) h_m
   -- the limit of `y (a m)` is a ring map in `y`

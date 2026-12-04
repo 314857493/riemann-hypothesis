@@ -43,10 +43,14 @@ Notions from other files:
 ## Relation to the literature
 
 Size-versus-divisibility bounds for a determinant are known in the literature. Related work: Bost,
-Algebraic leaves of algebraic foliations over number fields, 2001; Laurent, Linear forms in two
-logarithms and interpolation determinants, Acta Arith. 66 (1994) 181–199, §5, Lemma 5 (p. 189,
-proof to p. 191); there the bound is for a non-zero minor of an interpolation matrix, by Liouville's
-inequality, not for the covolume of a lattice as in `New.TwistedLattice.covolume_add_index_nonneg`.
+Algebraic leaves of algebraic foliations over number fields, Publ. Math. IHÉS 93 (2001) 161–221,
+§4.1.4, Proposition 4.5 (p. 199, proof to p. 200); there the Arakelov degree of a hermitian vector
+bundle `E` over `Spec 𝒪_K` is bounded by `rk E` times the sum of the maximal slope of `F` and the
+height of an injective map `E → F`, one map for all places rather than a twist for each prime;
+Laurent, Linear forms in two logarithms and interpolation determinants, Acta Arith. 66 (1994)
+181–199, §5, Lemma 5 (p. 189, proof to p. 191); there the bound is for a non-zero minor of an
+interpolation matrix, by Liouville's inequality, not for the covolume of a lattice as in
+`New.TwistedLattice.covolume_add_index_nonneg`.
 -/
 
 @[expose] public section

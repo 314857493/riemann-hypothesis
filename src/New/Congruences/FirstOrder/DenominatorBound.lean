@@ -732,8 +732,8 @@ lemma typeProjection_sub_starProjection_mem {r n : Type} [Fintype r] [DecidableE
     -- The operators at `u` and `w` commute.
     simp +contextual [O.heckePolyOnForms_comm hw]
   have h_inf_le : U ⊓ Kᗮ ≤ M := by
-    refine le_of_isotypic_mem (fun u hu hu_off ξ ↦ Sublattice.inf_mem (hU u hu hu_off ξ)
-      (orthogonal_mem_invtSubmodule_heckePolyOnForms hK u hu hu_off ξ)) ?_
+    refine le_of_isotypic_mem (fun u hu hu_off j ↦ Sublattice.inf_mem (hU u hu hu_off (j : ℕ))
+      (orthogonal_mem_invtSubmodule_heckePolyOnForms hK u hu hu_off (j : ℕ))) ?_
     rintro x v ⟨⟨hv_range, hv_orth⟩, hv_perp⟩ ⟨hx_mem, hx_ne⟩
     -- An isotypic `v` outside `M` would lie in `K`, so be orthogonal to itself.
     by_contra hM
@@ -829,7 +829,8 @@ lemma IsLiftGenerator.typeProjection_eq_zero_or_mem_range {ϑ : D.Twist} {r n : 
       rintro y rfl
       exact ⟨z, hz⟩
     have h_line : span ℂ {v} ≤ (typeProjection O c).ker := by
-      refine le_of_isotypic_mem (span_mem_invtSubmodule_heckePolyOnForms h_lifts) ?_
+      refine le_of_isotypic_mem (fun w hw hS j ↦
+        span_mem_invtSubmodule_heckePolyOnForms h_lifts w hw hS (j : ℕ)) ?_
       rintro x y hy ⟨hy_mem, hy_ne⟩
       obtain ⟨a, rfl⟩ : ∃ a : ℂ, a • v = y := mem_span_singleton.1 hy
       rw [map_smul] at hy_mem hy_ne

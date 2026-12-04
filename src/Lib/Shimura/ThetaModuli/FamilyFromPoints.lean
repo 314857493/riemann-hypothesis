@@ -197,6 +197,53 @@ attribute [local instance low] Fintype.ofFinite
 variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
 open HasRingHomProperty MorphismProperty Hom in
+/-- If a flat locally finitely presented morphism `π : X ⟶ S` into a locally noetherian scheme
+has a smooth fibre over a field-valued point `t : Spec k ⟶ S`, then every point `x : X` lying over
+`t (closedPoint k)` belongs to the smooth locus of `π`. -/
+private lemma mem_smoothLocus_of_smooth_pullback [IsLocallyNoetherian S] {X : Scheme}
+    (π : X ⟶ S) [Flat π] [LocallyOfFinitePresentation π] {x : X} {k : Type} [Field k]
+    {t : Spec (CommRingCat.of k) ⟶ S} (hx : π x = t (closedPoint k))
+    (h_geom : Smooth (pullback.snd π t)) :
+    x ∈ π.smoothLocus := by
+  obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
+  have hxU : π x ∈ U := by
+    simpa only [hx] using landsIn_iff_mem.mp htU
+  obtain ⟨W, hW, hxW, hWU⟩ : ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ π ⁻¹ᵁ U :=
+    exists_isAffineOpen_mem_and_subset (π.mem_preimage.mpr hxU)
+  -- Smoothness descends from `k` to the residue field of the image of `t`.
+  have h_fibre : Smooth ((hW.fromSpec ≫ π).fiberToSpecResidueField (t (closedPoint k))) := by
+    -- `id (closedPoint k)`: in this form the surjectivity instance below is found.
+    refine of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      (isPullback_fiberToSpecResidueField_of_isPullback
+        (.paste_vert (.of_hasPullback ..) (.of_hasPullback _ t)) (id (closedPoint k))).flip ?_ ?_
+    · and_intros <;> infer_instance
+    · exact of_isPullback (.of_hasPullback ..) (comp_mem _ _ _ inferInstance h_geom)
+  -- Fibre criterion: `Γ(U) → Γ(W)` is flat, finitely presented, and has a smooth fibre through `x`.
+  let : Algebra Γ(S, U) Γ(X, W) := (π.appLE U W hWU).hom'.toAlgebra
+  have : Module.Flat Γ(S, U) Γ(X, W) := π.flat_appLE hU hW hWU
+  have : Algebra.FinitePresentation Γ(S, U) Γ(X, W) := π.finitePresentation_appLE hU hW hWU
+  let 𝔮 : Ideal Γ(X, W) := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
+  let 𝔭 : Ideal Γ(S, U) := 𝔮.under Γ(S, U)
+  suffices Algebra.FormallySmooth 𝔭.ResidueField (𝔭.Fiber Γ(X, W)) from
+    (formallySmooth_stalkMap_iff U hU W hW hWU hxW).mpr (.of_formallySmooth_fiber 𝔭 𝔮)
+  -- Restate the fibre through `Spec Γ(W) → Spec Γ(U)`, at the prime under the prime of `x`.
+  have h_point :
+      hU.fromSpec (Spec.map (π.appLE U W hWU) (hW.primeIdealOf ⟨x, hxW⟩)) = t (closedPoint k) := by
+    -- `primeIdealOf` is a point of the prime spectrum, which is the carrier of `Spec Γ(X, W)`
+    -- only after unfolding, so `Hom.comp_apply` is used as an equation.
+    refine (Hom.comp_apply ..).symm.trans ?_
+    rw [hU.SpecMap_appLE_fromSpec _ hW]
+    refine (Hom.comp_apply ..).trans ?_
+    rw [hW.fromSpec_primeIdealOf, hx]
+  rw [← h_point, ← hU.SpecMap_appLE_fromSpec π hW hWU] at h_fibre
+  -- The ring-theoretic fibre at that prime is isomorphic to it, so it is smooth.
+  have h_alg_smooth : Algebra.Smooth 𝔭.ResidueField (𝔭.Fiber Γ(X, W)) :=
+    RingHom.smooth_algebraMap.mp (Spec_iff.mp (of_isPullback
+      (.paste_horiz (.of_horiz_isIso ⟨(fiberToSpecResidueFieldIso ..).inv.w⟩)
+        (isPullback_fiberToSpecResidueField_of_isPullback (.of_horiz_isIso_mono ⟨id_comp _⟩)
+          (Spec.map (π.appLE U W hWU) _))) h_fibre))
+  exact h_alg_smooth.formallySmooth
+
 /-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
 S specialises to the image of a point over an algebraically closed field along which the fibre of A
 is reduced. -/
@@ -204,9 +251,9 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     [Flat A.hom] [IsProper A.hom]
     (h_reduced : AllSpecializeTo S fun t ↦ AlgebraicGeometry.IsReduced (Limits.pullback A.hom t)) :
     Smooth A.hom := by
-  -- The smooth locus is open, so it suffices that every y specialises to a point x in it.
+  -- The smooth locus is open, so it suffices that every `y` specialises to a point `x` in it.
   let π : A.left ⟶ S := A.hom
-  refine smoothLocus_eq_top_iff.mp (top_unique fun y _ ↦ ?_)
+  refine Hom.smoothLocus_eq_top_iff.mp (top_unique fun y _ ↦ ?_)
   obtain ⟨k, _, _, t, h_spec : π y ⤳ t (closedPoint k), h_red⟩ : ∃ (k : Type) (_ : Field k)
     (_ : IsAlgClosed k) (t : Spec (CommRingCat.of k) ⟶ S), π y ⤳ t (closedPoint k) ∧
     AlgebraicGeometry.IsReduced (Limits.pullback A.hom t) := h_reduced (π y)
@@ -221,44 +268,7 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
       (yonedaAddGrpObjRepresentableBy G)
     exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
-  obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
-  have hxU : π x ∈ U := by
-    simpa only [hx] using landsIn_iff_mem.mp htU
-  obtain ⟨W, hW, hxW, hWU⟩ : ∃ W : A.left.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ π ⁻¹ᵁ U :=
-    exists_isAffineOpen_mem_and_subset (π.mem_preimage.mpr hxU)
-  -- Smoothness descends from k to the residue field of the image of t.
-  have h_fibre : Smooth ((hW.fromSpec ≫ π).fiberToSpecResidueField (t (closedPoint k))) := by
-    -- `id (closedPoint k)`: in this form the surjectivity instance below is found.
-    refine of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-      (isPullback_fiberToSpecResidueField_of_isPullback
-        (.paste_vert (.of_hasPullback ..) (.of_hasPullback _ t)) (id (closedPoint k))).flip ?_ ?_
-    · and_intros <;> infer_instance
-    · exact of_isPullback (.of_hasPullback ..) (comp_mem _ _ _ inferInstance h_geom)
-  -- Fibre criterion: Γ(U) → Γ(W) is flat, finitely presented, and has a smooth fibre through x.
-  let : Algebra Γ(S, U) Γ(A.left, W) := (π.appLE U W hWU).hom'.toAlgebra
-  have : Module.Flat Γ(S, U) Γ(A.left, W) := π.flat_appLE hU hW hWU
-  have : Algebra.FinitePresentation Γ(S, U) Γ(A.left, W) := π.finitePresentation_appLE hU hW hWU
-  let 𝔮 : Ideal Γ(A.left, W) := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
-  let 𝔭 : Ideal Γ(S, U) := 𝔮.under Γ(S, U)
-  suffices Algebra.FormallySmooth 𝔭.ResidueField (𝔭.Fiber Γ(A.left, W)) from
-    (formallySmooth_stalkMap_iff U hU W hW hWU hxW).mpr (.of_formallySmooth_fiber 𝔭 𝔮)
-  -- Restate the fibre through Spec Γ(W) → Spec Γ(U), at the prime under the prime of x.
-  have h_point :
-      hU.fromSpec (Spec.map (π.appLE U W hWU) (hW.primeIdealOf ⟨x, hxW⟩)) = t (closedPoint k) := by
-    -- `primeIdealOf` is a point of the prime spectrum, which is the carrier of `Spec Γ(A.left, W)`
-    -- only after unfolding, so `Hom.comp_apply` is used as an equation.
-    refine (Hom.comp_apply ..).symm.trans ?_
-    rw [hU.SpecMap_appLE_fromSpec _ hW]
-    refine (Hom.comp_apply ..).trans ?_
-    rw [hW.fromSpec_primeIdealOf, hx]
-  rw [← h_point, ← hU.SpecMap_appLE_fromSpec π hW hWU] at h_fibre
-  -- The ring-theoretic fibre at that prime is isomorphic to it, so it is smooth.
-  have h_alg_smooth : Algebra.Smooth 𝔭.ResidueField (𝔭.Fiber Γ(A.left, W)) :=
-    RingHom.smooth_algebraMap.mp (Spec_iff.mp (of_isPullback
-      (.paste_horiz (.of_horiz_isIso ⟨(fiberToSpecResidueFieldIso ..).inv.w⟩)
-        (isPullback_fiberToSpecResidueField_of_isPullback (.of_horiz_isIso_mono ⟨id_comp _⟩)
-          (Spec.map (π.appLE U W hWU) _))) h_fibre))
-  exact h_alg_smooth.formallySmooth
+  exact mem_smoothLocus_of_smooth_pullback π hx h_geom
 
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
 commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily

@@ -1,6 +1,8 @@
 module
 
+import TauCeti.LinearAlgebra.Charpoly.Invertible
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
@@ -21,7 +23,7 @@ eigenvalue they give the eigenvalues of `T⁺`, hence the dimension and
 
 The first section collects what traces determine on generalised eigenspaces; in particular the
 traces of all positive powers of an invertible operator determine its characteristic polynomial
-(`charpoly_eq_of_trace_pow_succ_eq`).
+(`LinearMap.charpoly_eq_of_trace_pow_eq_of_det_ne_zero`).
 -/
 
 @[expose] public section
@@ -54,26 +56,8 @@ variable [Module.Finite K B] [Module.Finite K B']
 lemma trace_restrictGenEigenspace_mul (h : Commute A T) (μ : K) :
     trace K (A.maxGenEigenspace μ)
         (restrictGenEigenspace (T := A * T) ((Commute.refl A).mul_right h) μ) =
-      μ * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  have h_comm : Commute (restrictGenEigenspace h μ) (restrictGenEigenspace (.refl A) μ) :=
-    restrict_commute h.symm _ _
-  rw [show restrictGenEigenspace ((Commute.refl A).mul_right h) μ =
-      restrictGenEigenspace (.refl A) μ * restrictGenEigenspace h μ from rfl, ← h_comm.eq]
-  exact trace_comp_eq_mul_of_commute_of_isNilpotent μ h_comm
-    (A.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ)
-
-/-- If `T` commutes with `A`, then on the generalised eigenspace of `A` for `μ` the trace of
-`A ^ l * T` is `μ ^ l` times the trace of `T`. -/
-lemma trace_restrictGenEigenspace_pow_mul (h : Commute A T) (μ : K) (l : ℕ) :
-    trace K (A.maxGenEigenspace μ)
-        (restrictGenEigenspace (T := A ^ l * T) ((Commute.self_pow A l).mul_right h) μ) =
-      μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  induction l with
-  | zero => simp only [restrictGenEigenspace, pow_zero, one_mul]
-  | succ l ih =>
-    have h_comm : Commute A (A ^ l * T) := (Commute.self_pow A l).mul_right h
-    rw [pow_succ' μ, mul_assoc, ← ih, ← trace_restrictGenEigenspace_mul h_comm]
-    simp only [restrictGenEigenspace, pow_succ', mul_assoc]
+      μ * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) :=
+  End.trace_restrict_mul_maxGenEigenspace h μ
 
 /-- Let `T` commute with `A` and let the finite set `S` contain all eigenvalues of `A`. Then the
 trace of `A ^ l * T` is the sum over `μ ∈ S` of `μ ^ l` times the trace of `T` on the generalised
@@ -82,23 +66,11 @@ lemma trace_pow_mul_eq_sum [IsAlgClosed K] (h : Commute A T) {S : Finset K}
     (hS : ∀ μ : K, μ ∉ S → A.maxGenEigenspace μ = ⊥) (l : ℕ) :
     trace K B (A ^ l * T) =
       ∑ μ ∈ S, μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  classical
-  have h_subset : {μ : K | A.maxGenEigenspace μ ≠ ⊥} ⊆ (S : Set K) :=
-    fun μ hμ ↦ by_contra fun hμS ↦ hμ (hS μ hμS)
-  have h_finite : {μ : K | A.maxGenEigenspace μ ≠ ⊥}.Finite := S.finite_toSet.subset h_subset
-  have h_internal := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    A.independent_maxGenEigenspace A.iSup_maxGenEigenspace_eq_top
-  have h_comm : Commute A (A ^ l * T) := (Commute.self_pow A l).mul_right h
-  calc _ = ∑ μ ∈ h_finite.toFinset,
-          trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h_comm μ) :=
-      trace_eq_sum_trace_restrict' h_internal h_finite (End.mapsTo_maxGenEigenspace_of_comm h_comm)
-    _ = ∑ μ ∈ S, trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h_comm μ) := by
-      refine Finset.sum_subset (h_finite.toFinset_subset.2 h_subset) fun μ _ hμ ↦ ?_
-      have : Subsingleton (A.maxGenEigenspace μ) :=
-        Submodule.subsingleton_iff_eq_bot.2 (by simpa using hμ)
-      rw [Subsingleton.eq_zero (restrictGenEigenspace h_comm μ), map_zero]
-    _ = ∑ μ ∈ S, μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) :=
-      Finset.sum_congr rfl fun μ _ ↦ trace_restrictGenEigenspace_pow_mul h μ l
+  have h_cover (μ : K) (hμ : A.HasEigenvalue μ) : μ ∈ S := by
+    by_contra hμS
+    apply hμ
+    exact bot_unique (End.eigenspace_le_maxGenEigenspace.trans (hS μ hμS).le)
+  exact End.trace_pow_mul_eq_sum h S h_cover l
 
 /-- The sequences `l ↦ μ ^ l`, `μ : K`, are linearly independent: two combinations of them that
 agree for all `l` have the same coefficients. -/
@@ -152,42 +124,6 @@ lemma trace_restrictGenEigenspace_eq_of_ne_zero [IsAlgClosed K] (h : Commute A T
   rw [← trace_restrictGenEigenspace_mul, ← trace_restrictGenEigenspace_mul]
   refine trace_restrictGenEigenspace_eq _ _ (fun l ↦ ?_) μ
   rw [← mul_assoc, ← mul_assoc, ← pow_succ, ← pow_succ, h_trace]
-
-/-- The trace of the identity on a generalised eigenspace is the dimension of that space. -/
-lemma trace_restrictGenEigenspace_one (A : End K B) (μ : K) :
-    trace K (A.maxGenEigenspace μ) (restrictGenEigenspace (Commute.one_right A) μ) =
-      finrank K (A.maxGenEigenspace μ) :=
-  trace_one K (A.maxGenEigenspace μ)
-
-/-- Operators whose generalised eigenspaces have the same dimensions for every `μ` have the same
-characteristic polynomial, as these dimensions are the multiplicities of its roots. -/
-lemma charpoly_eq_of_finrank_maxGenEigenspace_eq [IsAlgClosed K]
-    (h_finrank : ∀ μ : K, finrank K (A.maxGenEigenspace μ) = finrank K (A'.maxGenEigenspace μ)) :
-    A.charpoly = A'.charpoly := by
-  classical
-  have h_roots : A.charpoly.roots = A'.charpoly.roots := by
-    ext μ
-    simp_rw [count_roots, ← finrank_maxGenEigenspace_eq, h_finrank]
-  rw [(IsAlgClosed.splits A.charpoly).eq_prod_roots_of_monic A.charpoly_monic,
-    (IsAlgClosed.splits A'.charpoly).eq_prod_roots_of_monic A'.charpoly_monic, h_roots]
-
-lemma finrank_maxGenEigenspace_zero_of_det_ne_zero (h_det : T.det ≠ 0) :
-    finrank K (T.maxGenEigenspace 0) = 0 := by
-  have h_unit : IsUnit T := (isUnit_iff_isUnit_det T).2 h_det.isUnit
-  rw [T.maxGenEigenspace_eq_genEigenspace_finrank, End.genEigenspace_zero_nat,
-    (isUnit_iff_ker_eq_bot _).1 (h_unit.pow _), finrank_bot]
-
-/-- Two invertible operators with the same traces of all positive powers have the same
-characteristic polynomial. -/
-lemma charpoly_eq_of_trace_pow_succ_eq [IsAlgClosed K] [CharZero K] (h_det : T.det ≠ 0)
-    (h_det' : T'.det ≠ 0)
-    (h_trace : ∀ i : ℕ, trace K B (T ^ (i + 1)) = trace K B' (T' ^ (i + 1))) :
-    T.charpoly = T'.charpoly := by
-  refine charpoly_eq_of_finrank_maxGenEigenspace_eq fun μ ↦ Nat.cast_injective (R := K) ?_
-  obtain rfl | hμ := eq_or_ne μ 0
-  · simp [finrank_maxGenEigenspace_zero_of_det_ne_zero, h_det, h_det']
-  rw [← trace_restrictGenEigenspace_one, ← trace_restrictGenEigenspace_one]
-  exact trace_restrictGenEigenspace_eq_of_ne_zero _ _ (fun l ↦ by simp only [mul_one, h_trace]) hμ
 
 /-- For an idempotent `e`, the determinant of `1 + c e` is `(1 + c) ^ rank e`. -/
 lemma det_one_add_smul_of_isIdempotentElem {e : End K B} (he : IsIdempotentElem e) (c : K) :
@@ -340,8 +276,10 @@ lemma finrank_range_restrictGenEigenspace_eq {α : ℂ} (hα : α ≠ 0) :
   -- their positive powers determine their characteristic polynomials.
   have h_charpoly : (restrictGenEigenspace h.commute_plus α).charpoly =
       (restrictGenEigenspace h'.commute_plus α).charpoly := by
-    refine charpoly_eq_of_trace_pow_succ_eq (h.restrict_maxGenEigenspace α).det_ne_zero
-      (h'.restrict_maxGenEigenspace α).det_ne_zero fun i ↦ ?_
+    refine LinearMap.charpoly_eq_of_trace_pow_eq_of_det_ne_zero
+      (h.restrict_maxGenEigenspace α).det_ne_zero
+      (h'.restrict_maxGenEigenspace α).det_ne_zero fun j hj ↦ ?_
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
     rw [restrictGenEigenspace_pow, restrictGenEigenspace_pow]
     exact trace_restrictGenEigenspace_eq_of_ne_zero _ _ (fun l ↦ h_trace l i) hα
   exact (h.restrict_maxGenEigenspace α).finrank_range_eq_of_charpoly_eq

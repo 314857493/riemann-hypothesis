@@ -179,7 +179,7 @@ private lemma exists_divisor_part_eq_mul_indicator {M : Type*} [MonoidWithZero M
     · -- `↓` applies `map_one` before simp rewrites the ideal `1` as `⊤`.
       simp [h_div_one.mpr hx, h_units x hx, hx, indicator, ↓map_one]
     · simp [h_div_one, hx, indicator]
-  | h₃ J p hJ_ne hp ih =>
+  | h₃ J p _ hp ih =>
     obtain ⟨t, ht⟩ := ih
     obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
     -- Write a general idele as `u * x` with `u = locIdele w (uniformizer w)`.
@@ -293,7 +293,7 @@ lemma exists_monoidHom_asIdeal_eq_heckeCoeff (S : Set (FinPlace K)) :
   induction I using induction_on_prime with
   | h₁ => simp [χ]
   | h₂ u hu => rw [hu.eq_one, map_one, norm_one]
-  | h₃ J p hJ_ne hp hJ =>
+  | h₃ J p _ hp hJ =>
     obtain ⟨w, rfl⟩ : ∃ w : FinPlace K, w.asIdeal = p := ⟨ofPrime hp, rfl⟩
     grw [map_mul, norm_mul, hJ, mul_one, hχ_prime, hψ.norm_heckeCoeff_le]
 
@@ -327,7 +327,7 @@ lemma integral_mul_finIdeleAbs_rpow_eq_eulerProd_mul
     simp [ideleDivisor_uniformizer]
   have h_integral {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (ideleDivisor x).val = I) : x.val ∈ Ô K :=
     (ideleDivisor_le_one_iff x).mp (hx.le.trans FractionalIdeal.coeIdeal_le_one)
-  set W : Set (𝔸f K)ˣ := (idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V with hW
+  set W : Set (𝔸f K)ˣ := (idelesUnitOff ∅ : Subgroup (𝔸f K)ˣ) ∩ V
   have hW_vol : μ.real W ≠ 0 := measureReal_idelesUnitOff_empty_inter_ne_zero μ hV hV_one
   -- On an idele of integral divisor, a uniformiser at `w` multiplies the character part by `χ w`.
   have h_unif (w : FinPlace K) {x : (𝔸f K)ˣ} {I : Ideal (𝓞 K)} (hx : (ideleDivisor x).val = I) :
@@ -766,7 +766,7 @@ private lemma exists_analyticAt_one_thetaDiff
     exact ⟨(h_int_one.const_mul _).sub h_int_c, by ring⟩
   -- Thanks to the gain `ideleModule a ^ δ` in `h_diff`, the integral of `D σ` converges for some
   -- `σ < 1`.
-  obtain ⟨σ, hσ, hσ_one⟩ : ∃ σ : ℝ, 1 - δ < σ ∧ σ < 1 := exists_between (sub_lt_self 1 hδ)
+  obtain ⟨σ, _, hσ_one⟩ : ∃ σ : ℝ, 1 - δ < σ ∧ σ < 1 := exists_between (sub_lt_self 1 hδ)
   have hD_fin : HasFiniteIntegral (D σ) μ := by
     have hs : 1 < σ + δ := by linarith
     refine hasFiniteIntegral_mul_sub_mul_rpow_of_abs_sub_le (u := fun a ↦ X c * X a)

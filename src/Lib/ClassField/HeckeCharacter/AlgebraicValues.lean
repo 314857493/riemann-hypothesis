@@ -5,7 +5,6 @@ public import Lib.ClassField.Local.ArtinMap
 public import Lib.Weil.Construction.FiniteMultiplier
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.Adelic.Unitary.CongruenceLevels
-import Lib.Cohomology.Etale.Basic
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
 
 /-!
@@ -83,7 +82,7 @@ theorem exists_pow_eq_prod :
   have h_fin : H.FiniteIndex := finiteIndex_idele_subgroup_of_isOpen H
     (Subgroup.isOpen_mono le_sup_right (θ.property.1.inter (isOpen_idelesUnitOff ∅)))
     fun x _ ↦ Subgroup.mem_sup_left ⟨x, rfl⟩
-  obtain ⟨_, ⟨γ, rfl⟩, u, ⟨hu_ker, hu_unit⟩, h_eq⟩ := Subgroup.mem_sup.1 (H.pow_index_mem y)
+  obtain ⟨_, ⟨γ, rfl⟩, u, ⟨hu_ker, _⟩, h_eq⟩ := Subgroup.mem_sup.1 (H.pow_index_mem y)
   refine ⟨H.index, h_fin.index_ne_zero.pos, γ, by rwa [← h_eq, mul_div_cancel_left], ?_⟩
   simpa [← Units.val_pow_eq_pow_val, ← map_pow, ← h_eq, MonoidHom.mem_ker.1 hu_ker] using
     θ.property.2 γ

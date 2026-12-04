@@ -101,9 +101,8 @@ Then `Ψ` vanishes off the onto matrices, those whose transpose has a left inver
 lemma hasLeftInv_transpose_of_areMatched {𝔪 : Modulus E} {σ : n ⊕ n' ≃ n₁ ⊕ n₂}
     {χ : MulChar 𝔪.ResidueRing ℂ} {Ψ : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing → ℂ}
     {Ψ' : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing → ℂ} (h_part : AreMatched ⊤ σ χ Ψ Ψ')
-    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : Ψ x ≠ 0) : HasLeftInv xᵀ := by
-  obtain ⟨k, -, rfl⟩ := h_part.supp_left x hx
-  exact hasLeftInv_invLastRows_transpose σ k
+    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : Ψ x ≠ 0) : HasLeftInv xᵀ :=
+  (h_part.transpose.isPrimitiveMatrix_of_apply_ne_zero xᵀ hx).hasLeftInv
 
 omit [WeilData E] [Fintype n] [Fintype n'] [DecidableEq n'] in
 /-- Let `Ψ`, `Ψ'` be matched for the character `χ` over the whole residue ring (`⊤`), the indices
@@ -112,9 +111,8 @@ matrices. Then `Ψ'` vanishes off the left invertible matrices. -/
 lemma hasLeftInv_of_areMatched {𝔪 : Modulus E} {σ : n ⊕ n' ≃ n₁ ⊕ n₂}
     {χ : MulChar 𝔪.ResidueRing ℂ} {Ψ : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing → ℂ}
     {Ψ' : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing → ℂ} (h_part : AreMatched ⊤ σ χ Ψ Ψ')
-    {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} (hy : Ψ' y ≠ 0) : HasLeftInv y := by
-  obtain ⟨k, -, rfl⟩ := h_part.supp_right y hy
-  exact ⟨_, invFirstRows_mul_firstCols σ k⟩
+    {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} (hy : Ψ' y ≠ 0) : HasLeftInv y :=
+  (h_part.isPrimitiveMatrix_of_apply_ne_zero y hy).hasLeftInv
 
 /-- Let the character `ν` of `[U(1)]` be tame of weight `μ` for `(𝔪, χ)`: `𝔪 ≠ 1`, `ν` has weight
 `μ` at the infinite places, its tame part is nontrivial exactly at the places dividing `𝔪`, and `χ`
@@ -175,8 +173,8 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
   -- The kernel grows at most like `(height g₁ * height g₂) ^ B`, which the rapid decay of `φ₁` and
   -- `φ₂` absorbs; the character has modulus one. A bounded continuous function is integrable.
   obtain ⟨B, N, C, hK_le⟩ := hK_le
-  obtain ⟨⟨hφ₁_cont, -⟩, hφ₁_decay⟩ := hφ₁
-  obtain ⟨⟨hφ₂_cont, -⟩, hφ₂_decay⟩ := hφ₂
+  obtain ⟨⟨_, -⟩, hφ₁_decay⟩ := hφ₁
+  obtain ⟨⟨_, -⟩, hφ₂_decay⟩ := hφ₂
   obtain ⟨D, hD⟩ : ∃ D : ℝ, ∀ g : G E s₁, ‖φ₁ g‖ * U₁.height g ^ B ≤ D := hφ₁_decay B
   obtain ⟨D', hD'⟩ : ∃ D' : ℝ, ∀ g : G E s₂, ‖φ₂ g‖ * U₂.height g ^ B ≤ D' := hφ₂_decay B
   use N, |C| * |D| * D'
@@ -572,8 +570,7 @@ and `K₂ : M → T` by `c₁` and `c₂`, then the composition of their theta l
 lemma formLift_comp_eq_smul {X₁ X₂ : Type*} [NormedAddCommGroup X₁] [NormedSpace ℂ X₁]
     [CompleteSpace X₁] [NormedAddCommGroup X₂] [NormedSpace ℂ X₂] [CompleteSpace X₂]
     {S : Space E n₁ s₁} {M : Space E n s} {T : Space E n₂ s₂}
-    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T}
-    {e₁ : GInf E s₁ → ℂ} {e : GInf E s → ℂ} {e₂ : GInf E s₂ → ℂ}
+    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T} {e : GInf E s → ℂ}
     {φ₁ φ₁' : X₁} {φ₂ φ₂' : X₂} (h₁ : IsArrow K₁ e₁ e φ₁) (h₂ : IsArrow K₂ e e₂ φ₂)
     {u : Gf E n} {c c₁ c₂ : ℂ} (hω₁ : K₁.ω ((1, 1), 1, u) φ₁ = c₁ • φ₁')
     (hω₂ : K₂.ω ((1, u), 1, 1) φ₂ = c₂ • φ₂') (hc : c₂ * c₁ = c) :

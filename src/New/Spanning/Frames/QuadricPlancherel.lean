@@ -208,7 +208,7 @@ lemma correlation_plancherel (hq : t⁻¹ * q ∈ unipotentBelow b) (ξ : Aˣ) (
   have h_inv : (partialUnitriangularGroup (b + 1) ⊓ floorGroup b).FixesLeft
       fun σ ↦ F.partialCorrelation (b + 1) k (σ * x) (σ * y) := by
     simp +contextual [hk.partialCorrelation_mul_left, mul_assoc]
-  obtain ⟨f₀, hf₀_meas, hf₀⟩ := exists_factor_orbitPoint b (by fun_prop) h_inv
+  obtain ⟨f₀, _, hf₀⟩ := exists_factor_orbitPoint b (by fun_prop) h_inv
   let f : (𝔰.BesselIndex → A) → ℂ := (Γ.vecsOfSize (j + 6)).indicator fun w ↦ f₀ (t⁻¹ *ᵥ w)
   let φ (w : 𝔰.BesselIndex → A) : ℂ := ψ (ξ * star v₀ ⬝ᵥ T.splitGram *ᵥ w) * f w
   have hf_meas : Measurable f := .indicator (by fun_prop) measurableSet_vecsOfSize

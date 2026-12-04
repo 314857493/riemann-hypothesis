@@ -47,14 +47,15 @@ open Finset Matrix MeasureTheory ComplexConjugate Norms.L2Operator
 
 namespace New.DiscreteSeries
 
-variable {n m X : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] {ε : n → ℤˣ}
+variable {n m X : Type} [Fintype n] [Fintype m] [DecidableEq m] {ε : n → ℤˣ}
   {η : m → ℤˣ} {d : ℕ} {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
 
-omit [DecidableEq n] in
 /-- Multiplying on the left commutes with taking the first `d` columns. -/
 lemma mul_initCols {p : Type} (A : Matrix p n ℂ) (v : Matrix n (Fin (d + 1)) ℂ) :
     A * initCols v = (A * v).submatrix id Fin.castSucc :=
   rfl
+
+variable [DecidableEq n]
 
 /-- Let `initCols` take the first `d` of `d + 1` columns. If `g - 1` maps the columns of `v` into
 the span of the first `d` columns with the matrix `N`, then `g` maps this span into itself, with
@@ -560,13 +561,19 @@ private lemma mul_frame_blocks_iff
     Y * W = W * fromBlocks D 0 0 0 ↔ Y * A = A * D ∧ Y * b = 0 := by
   simp [hw, mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff]
 
+section ConjInl
+
+variable {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : Matrix (n ⊕ Unit) n ℂ}
+  {w : USign (Sum.elim ε (1 : Unit → ℤˣ))}
+  (hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)))
+  (g : USign ε)
+
+include hw
+
 /-- Let `w = (i₀, v₁)` lie in `U(ε ⊕ 1)`, where `v₁` is the only column of `v`. For `g` in `U(ε)`
 the element `w (g ⊕ 1) w⁻¹` fixes `v₁`: its difference with `1` lowers the flag of `v`, with sum of
 coefficients `0`. -/
-lemma lowersFlag_conj_inl_sub_one {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : Matrix (n ⊕ Unit) n ℂ}
-    {w : USign (Sum.elim ε (1 : Unit → ℤˣ))}
-    (hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)))
-    (g : USign ε) :
+lemma lowersFlag_conj_inl_sub_one :
     LowersFlag 0 v
       (((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1)
       0 := by
@@ -579,14 +586,13 @@ lemma lowersFlag_conj_inl_sub_one {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : 
 /-- Let `w = (i₀, v₁)` lie in `U(ε ⊕ 1)`, where `v₁` is the only column of `v`. For `g` in `U(ε)`,
 `InducesOn 0 v i₀` holds: `w (g ⊕ 1) w⁻¹ - 1` acts on the image of `i₀` as `g - 1`. So
 `(w (g ⊕ 1) w⁻¹ - 1) i₀ = i₀ (g - 1)`. -/
-lemma inducesOn_conj_inl_sub_one {v : Matrix (n ⊕ Unit) (Fin 1) ℂ} {i₀ : Matrix (n ⊕ Unit) n ℂ}
-    {w : USign (Sum.elim ε (1 : Unit → ℤˣ))}
-    (hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)))
-    (g : USign ε) :
+lemma inducesOn_conj_inl_sub_one :
     InducesOn 0 v i₀
       (((w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)) : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1)
       ((g : Matrix n n ℂ) - 1) := by
   exact ⟨0, by simpa using ((mul_frame_blocks_iff hw).mp (conj_inl_sub_one_mul w g)).1⟩
+
+end ConjInl
 
 /-- Let `(v, i₀)` be a position of `U(ε)` in `U(ε ⊕ 1)` with `d = 0`: `v` has a single column `v₁`,
 of norm `±1` for the form `ε ⊕ 1`, and `i₀` is an isometry of `(ℂ^n, ε)` into its orthogonal

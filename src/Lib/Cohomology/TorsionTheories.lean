@@ -157,6 +157,34 @@ private lemma comp_comp_mk₀_comm_of_sign_comm {D : Type 1} [Category.{0} D] {a
     h_zsmul, comp_assoc, comp_assoc_of_eq h₁, h_zsmul, comp_assoc, h₂, map_zsmul, smul_smul,
     ← mul_pow, neg_mul_neg, one_mul, one_pow, one_smul]
 
+/-- Restricting a short exact kernel complex with a flat target along `φ` and tensoring pointwise
+with any functor `S` preserves short exactness. -/
+private lemma shortExact_abTensor_restrictAlong {D : Type 1} [Category.{0} D] (φ : D ⥤ C)
+    {M E : AbFunctor C} [HasFlatValues M] {p : E ⟶ M} (hp : (kerComplex p).ShortExact)
+    (S : AbFunctor D) :
+    (ShortComplex.mk
+      ((abTensor.flip.map (φ.whiskerLeft (kerComplex p).f)).app S)
+      ((abTensor.flip.map (φ.whiskerLeft p)).app S)
+      (((kerComplex p).map (restrictAlong φ)).map (abTensor.obj S)).zero).ShortExact :=
+  abTensor_shortExact (G := φ ⋙ M) (G' := φ ⋙ (kerComplex p).X₁)
+    (hp.map_of_exact (restrictAlong φ)) S
+
+/-- An exact functor `Φ` sends the triple Yoneda product of two extension classes and a degree-zero
+morphism `u` to the triple product of the mapped extension classes and `Φ.map u`. -/
+private lemma map_extClass_comp_comp_mk₀ {D : Type 1} [Category.{0} D]
+    (Φ : AbFunctor C ⥤ AbFunctor D) [IsExactFunctor Φ]
+    {A₀ A₁ A₂ A₃ E₁ E₂ : AbFunctor C}
+    {f₁ : A₁ ⟶ E₁} {g₁ : E₁ ⟶ A₀} {z₁ : f₁ ≫ g₁ = 0}
+    {f₂ : A₂ ⟶ E₂} {g₂ : E₂ ⟶ A₁} {z₂ : f₂ ≫ g₂ = 0}
+    (h₁ : (ShortComplex.mk f₁ g₁ z₁).ShortExact) (h₂ : (ShortComplex.mk f₂ g₂ z₂).ShortExact)
+    (u : A₂ ⟶ A₃) :
+    map Φ (h₁.extClass.comp (h₂.extClass.comp (.mk₀ u) rfl) rfl).toTotalH =
+      ((h₁.map_of_exact Φ).extClass.comp
+        ((h₂.map_of_exact Φ).extClass.comp (.mk₀ (Φ.map u)) rfl) rfl).toTotalH := by
+  rw [TotalH.map_of]
+  congr 1
+  simp only [Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass, Ext.mapExactFunctor_mk₀]
+
 /-- Let `N` and `K` be functors with flat values and `ξ` a class in `Ext² (N, K)`. Then `ξ` can
 be tensored with every functor, flat or not, compatibly: there is a family of classes in
 `Ext² (S ⊗ φ^* N, S ⊗ φ^* K)`, for every functor `φ : D ⥤ C` and every `S` on `D`, that commutes
@@ -182,17 +210,8 @@ lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
   obtain ⟨u, rfl⟩ : ∃ u : (kerComplex g₁).X₁ ⟶ K,
       h_exact.extClass.comp (h_exact₁.extClass.comp (.mk₀ u) rfl) rfl = ξ :=
     (h_onto K 1).comp ((h_onto₁ K 0).comp (Ext.mk₀_bijective _ K).surjective) ξ
-  -- the cover `p` of a flat M, restricted along φ, stays exact after tensoring with any functor
-  have h_ses_tensor {D : Type 1} [Category.{0} D] (φ : D ⥤ C) {M E : AbFunctor C} [HasFlatValues M]
-      {p : E ⟶ M} (hp : (kerComplex p).ShortExact) (S : AbFunctor D) :
-      (ShortComplex.mk
-        ((abTensor.flip.map (φ.whiskerLeft (kerComplex p).f)).app S)
-        ((abTensor.flip.map (φ.whiskerLeft p)).app S)
-        (((kerComplex p).map (restrictAlong φ)).map (abTensor.obj S)).zero).ShortExact :=
-    abTensor_shortExact (G := φ ⋙ M) (G' := φ ⋙ (kerComplex p).X₁)
-      (hp.map_of_exact (restrictAlong φ)) S
-  refine ⟨fun D _ φ S ↦ (h_ses_tensor φ h_exact S).extClass.comp
-      ((h_ses_tensor φ h_exact₁ S).extClass.comp
+  refine ⟨fun D _ φ S ↦ (shortExact_abTensor_restrictAlong φ h_exact S).extClass.comp
+      ((shortExact_abTensor_restrictAlong φ h_exact₁ S).extClass.comp
         (.mk₀ ((abTensor.flip.map (φ.whiskerLeft u)).app S)) rfl) rfl,
     { comm := ?_, eq_of_flat := ?_, restrict := ?_ }⟩
   · intro D instD φ S S' y
@@ -201,36 +220,19 @@ lemma exists_isTensorClass [HasFlatValues N] [HasFlatValues K] (ξ : H N K 2) :
       -- y passes each extension class with the sign (-1) ^ a (`extClass_sign_comm`), and the two
       -- signs cancel (`comp_comp_mk₀_comm_of_sign_comm`); it passes the map induced by u by
       -- `naturality`.
-      exact comp_comp_mk₀_comm_of_sign_comm (extClass_sign_comm (h_ses_tensor φ h_exact) y)
-        (extClass_sign_comm (h_ses_tensor φ h_exact₁) y)
+      exact comp_comp_mk₀_comm_of_sign_comm
+        (extClass_sign_comm (shortExact_abTensor_restrictAlong φ h_exact) y)
+        (extClass_sign_comm (shortExact_abTensor_restrictAlong φ h_exact₁) y)
         (naturality (abTensor.flip.map (φ.whiskerLeft u)) (DirectSum.of _ a y))
     | zero => simp only [map_zero, AddMonoidHom.zero_apply]
     | add y y' hy hy' => simp only [map_add, AddMonoidHom.add_apply, hy, hy']
   · intro D instD φ S instS
-    -- exact functors respect Yoneda products, extension classes and `mk₀`; then both sides are the
-    -- same class, written with `abTensor.flip` or `abTensor`
-    let Φ : AbFunctor C ⥤ AbFunctor D := restrictAlong φ ⋙ abTensor.obj S
-    simp only [TotalH.map_map]
-    let α : H N N₁ 1 := h_exact.extClass
-    let β : H N₁ (kerComplex g₁).X₁ 1 := h_exact₁.extClass
-    let γ : H (kerComplex g₁).X₁ K 0 := Ext.mk₀ u
-    have h_map :
-        (α.comp (β.comp γ rfl) rfl).mapExactFunctor Φ =
-          (h_exact.map_of_exact Φ).extClass.comp
-            ((h_exact₁.map_of_exact Φ).extClass.comp (.mk₀ (Φ.map u)) rfl) rfl := by
-      simp only [Ext.mapExactFunctor_comp Φ α (β.comp γ rfl) rfl,
-        Ext.mapExactFunctor_comp Φ β γ rfl]
-      change (h_exact.extClass.mapExactFunctor Φ).comp
-        ((h_exact₁.extClass.mapExactFunctor Φ).comp ((Ext.mk₀ u).mapExactFunctor Φ) rfl) rfl = _
-      simp only [Ext.mapExactFunctor_extClass Φ h_exact,
-        Ext.mapExactFunctor_extClass Φ h_exact₁, Ext.mapExactFunctor_mk₀ Φ u]
-    refine Eq.trans ?_ (TotalH.map_of (Φ := Φ) (α.comp (β.comp γ rfl) rfl)).symm
-    exact (congrArg Ext.toTotalH h_map).symm
+    rw [TotalH.map_map]
+    exact (map_extClass_comp_comp_mk₀ (restrictAlong φ ⋙ abTensor.obj S) h_exact h_exact₁ u).symm
   · intro D instD φ S E instE ψ
-    -- likewise
-    simp only [map_of, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_extClass,
-      Ext.mapExactFunctor_mk₀]
-    rfl
+    exact map_extClass_comp_comp_mk₀ (restrictAlong ψ)
+      (shortExact_abTensor_restrictAlong φ h_exact S)
+      (shortExact_abTensor_restrictAlong φ h_exact₁ S) _
 
 end TensoringClasses
 

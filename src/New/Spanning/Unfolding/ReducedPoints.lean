@@ -513,7 +513,7 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
       (∀ q : {p : Fin n × Fin n // p.1 < p.2}, deg q < deg p → entry γ q = entry 1 q) →
         ∀ g : unitriangular (id : Fin n → Fin n) R, entry (g * γ) p = entry γ p + entry g p := by
     rintro γ ⟨⟨a, b⟩, hab⟩ h_low g
-    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l hal hlb ↦ by
+    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l _ hlb ↦ by
       have h_degree : b.val - l.val < b.val - a.val := by omega
       have h_entry : (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b :=
         h_low ⟨(l, b), hlb⟩ h_degree

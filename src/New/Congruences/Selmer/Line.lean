@@ -245,10 +245,13 @@ namespace SelmerDatum
 variable {ι n : Type} [Fintype n] [DecidableEq n] {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)}
   {J : Finset (FinPlace E)} {M N s₀ : ℕ} {P₀ : FinPlace E} {r : ℚ≥0}
 
+section GeneralRing
+
+variable {O : Type} [CommRing O] [PadicIntegerRing O ℓ] (T : SelmerDatum ℓ S₀ g₀ O n)
+
 /-- The action on the lattice of a Selmer datum `T`, reduced modulo `ℓ ^ M`, is trivial on the
 inertia groups above the places outside `S₀`. -/
-lemma reduceModPow_eq_one {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {g : Gal(Ω/E)} (hg : g ∈ inertiaAbove S₀ᶜ) :
+lemma reduceModPow_eq_one {g : Gal(Ω/E)} (hg : g ∈ inertiaAbove S₀ᶜ) :
     reduceModPow ℓ M T.ρ g = 1 := by
   obtain ⟨v, hv, hg_v⟩ := hg
   simp [reduceModPow, T.unramified g ⟨v, fun h_mem ↦ hv (T.subset h_mem), hg_v⟩]
@@ -261,8 +264,7 @@ generators `γ_w` and slopes given by `d`. Let `M < N`. Suppose that the element
 inverse act modulo `ℓ ^ M` as `g₀` and `g₀^{-c}` (`idOrConjInv`). If the Selmer group modulo `ℓ ^ M`
 tied at all primes of `J` has length at most `globalTerm + placesTerm`, then the group tied only at
 the primes other than `P₀` has length at most `β_T = globalTerm + placesTerm + firstPrimeTerm`. -/
-lemma length_tiedSelmer_erase_le {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+lemma length_tiedSelmer_erase_le {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
     (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hMN : M < N) (i : ι)
     (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1)
     (h_first : ∀ b : Bool, reduceModPow ℓ M T.ρ (idOrConjInv b (d P₀).1.frob) =
@@ -304,8 +306,7 @@ module of the characters `(d v).1.character` at all points (`BoundsSelmer`), and
 `P⁰(y) P¹(y)` in `ℤ̄_ℓ`. Here `P¹ = tiePolynomial` is the product of the `det ((1 + Y) ρ(g) - 1)`
 over the Frobenius elements `g = φ_v` of the primes `v` of `J` other than `P₀` and their conjugate
 inverses. -/
-lemma exists_boundsSelmer_and_eval_dvd {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+lemma exists_boundsSelmer_and_eval_dvd {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
     (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN₀ : N ≠ 0) (i : ι)
     (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1)
     (h_tied : length O (T.tiedSelmer J (J.erase P₀) d i (ℓ ^ M)) ≤ T.β) (hr : r ≤ 1)
@@ -367,8 +368,7 @@ discrete valuation ring `O'` of characteristic zero, with valuation `v = addVal 
 `Sel_J(T ψ)` modulo `ℓ ^ M` for `ψ = ∏ ζ_v ^ λ_v` (`pointChar`). So if `v(P(x)) < v(ℓ ^ M)`, where
 `P(x)` is `P` evaluated through `e`, then `v(P(x))` bounds the length of `Sel_J(T ψ)` with
 coefficients in `Frac(O') / O'` (`divisibleLength`). -/
-lemma divisibleLength_pointChar_le {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {σ O' : Type} [Fintype σ] [CommRing O'] [DVR O'] [CharZero O']
+lemma divisibleLength_pointChar_le {σ O' : Type} [Fintype σ] [CommRing O'] [DVR O'] [CharZero O']
     {q : ℕ} [NeZero q] {lam : σ → Gal(Ω/E) →* Multiplicative (ZMod q)} {P : MvPolynomial σ O}
     (hP : BoundsSelmer ℓ M lam T.ρ (unionWithConj T.places J) T.classRelations P) (e : O →+* O')
     {ζ : σ → O'} (hζ : ∀ v : σ, ζ v ^ q = 1)
@@ -382,6 +382,8 @@ lemma divisibleLength_pointChar_le {O : Type} [CommRing O] [PadicIntegerRing O �
   rw [twistedSelmer] at h_level
   exact (length_selmerModule_divisibleQuot_eq_of_lt _ _ _ (NeZero.ne _)
     (h_level.trans_lt h_lt)).trans_le h_level
+
+end GeneralRing
 
 open scoped Classical in
 /-- The choice of the polynomial `P` of a Selmer datum `T` over a coefficient ring `O`, the ring of

@@ -5,7 +5,7 @@ import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Connected.Separation
 import TauCeti.Algebra.Module.ZMod.Dual
-public import Lib.General.Algebra.SharpMinors
+public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import New.Congruences.Selmer.SelmerData
 
@@ -198,11 +198,11 @@ lemma sum_mapDomain_smul_eq_relEval (π : Γ → 𝒢) (ev : Λ →+* O) (w : �
 
 /-- A vector `w` solves the linear system `relationMatrix π R`, with entries mapped by `ev`, if and
 only if the function `g ↦ w (π g, ·)` obeys the relations of `R` mapped by `ev`. -/
-lemma mem_matrixKernel_relationMatrix (π : Γ → 𝒢) (R : Set (Γ →₀ Matrix n n Λ)) (ev : Λ →+* O)
+lemma mem_ker_relationMatrix (π : Γ → 𝒢) (R : Set (Γ →₀ Matrix n n Λ)) (ev : Λ →+* O)
     (w : 𝒢 × n → B) :
-    w ∈ matrixKernel ((relationMatrix π R).map ev) B ↔
+    w ∈ ((relationMatrix π R).map ev).ker B ↔
       (fun (g : Γ) (i : n) ↦ w (π g, i)) ∈ obeying (mapRel ev '' R) B := by
-  simp only [mem_matrixKernel, mem_obeying, Set.forall_mem_image, Prod.forall, Subtype.forall,
+  simp only [Matrix.mem_ker, mem_obeying, Set.forall_mem_image, Prod.forall, Subtype.forall,
     funext_iff, ← sum_mapDomain_smul_eq_relEval, Matrix.map_apply, relationMatrix_apply,
     Pi.zero_apply]
 
@@ -284,7 +284,7 @@ theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
         (∀ b : B, m • b = 0) →
         (∀ g ∈ G', ∀ b : n → B, (ρ g).map ev • b = b) →
         Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
-          matrixKernel (A.map ev) B) := by
+          (A.map ev).ker B) := by
   -- The cocycles factor through one finite quotient `𝒢` of `Gal(Ω/E)`, and `A` is the matrix of
   -- the equations that define the Selmer module among the functions on `𝒢`.
   obtain ⟨G'', h_zero⟩ := exists_openNormalSubgroup_forall_eq_zero G' m hS
@@ -297,7 +297,7 @@ theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
     cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
   refine ⟨R × n, 𝒢 × n, inferInstance, relationMatrix π R, fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
   let Sel := selmerModule (fun g ↦ (ρ g).map ev) S (mapRel ev '' L) B
-  let Ker : Submodule O' (𝒢 × n → B) := matrixKernel ((relationMatrix π R).map ev) B
+  let Ker : Submodule O' (𝒢 × n → B) := ((relationMatrix π R).map ev).ker B
   -- The members of `Sel` are additive on `G'`, so they vanish on `G''` and are functions on `𝒢`.
   have h_inv (z : Gal(Ω/E) → n → B) (hz : z ∈ Sel) (g : Gal(Ω/E)) (g'' : H) :
       z (g * g'') = z g := by
@@ -321,7 +321,7 @@ theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
       rw [h_rel]
       exact Submodule.mem_inf
     rw [h_Sel, and_iff_left h_const]
-    exact mem_matrixKernel_relationMatrix π R ev w
+    exact mem_ker_relationMatrix π R ev w
   have h_inj : Function.Injective pull := fun w w' h_eq ↦ funext fun (c, i) ↦ by
     obtain ⟨g, rfl⟩ : ∃ g : Gal(Ω/E), π g = c := QuotientGroup.mk_surjective c
     exact congr_fun₂ h_eq g i
@@ -381,7 +381,7 @@ theorem exists_matrix_selmerAtPoint_equiv (h_char_const : ∀ j : σ, IsLocallyC
     ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial σ O)),
       ∀ (O' : Type) [CommRing O'] (e : O →+* O') (x : σ → O'),
         Nonempty (selmerAtPoint ℓ M h ρ S L e x ≃ₗ[O']
-          matrixKernel (A.map (eval₂Hom e x)) (QuotSpan (ℓ ^ M : O'))) := by
+          (A.map (eval₂Hom e x)).ker (QuotSpan (ℓ ^ M : O'))) := by
   -- On the open subgroup `G'` the characters `h j` are trivial, and so is `ρ` modulo `ℓ ^ M`.
   let G' : OpenSubgroup Gal(Ω/E) := ⟨(⨅ j : σ, (h j).ker) ⊓ (reduceModPow ℓ M ρ).ker, by
     change IsOpen (((⨅ j : σ, (h j).ker : Subgroup Gal(Ω/E)) : Set Gal(Ω/E)) ∩ _)
@@ -416,10 +416,10 @@ theorem exists_isLeast_length_selmerAtPoint (h_char_const : ∀ j : σ, IsLocall
           (length O' (selmerAtPoint ℓ M h ρ S L e x)) := by
   classical
   obtain ⟨r, k, _, A, hA⟩ := exists_matrix_selmerAtPoint_equiv h_char_const hρ hS L
-  refine ⟨maximalMinors A (ℓ ^ M), fun O' _ _ _ e x ↦ ?_⟩
+  refine ⟨A.rowLatticeMinors (ℓ ^ M), fun O' _ _ _ e x ↦ ?_⟩
   obtain ⟨φ⟩ := hA O' e x
   rw [φ.length_eq, ← show eval₂Hom e x (ℓ ^ M : MvPolynomial σ O) = ℓ ^ M by simp]
-  exact isLeast_length_matrixKernel A (ℓ ^ M) (eval₂Hom e x) (by simp [NeZero.ne])
+  exact Matrix.isLeast_length_ker A (ℓ ^ M) (eval₂Hom e x) (by simp [NeZero.ne])
 
 /-- Let `ℓ ≠ 0`, let the homomorphisms `h j : Gal(Ω/E) → ℤ / q` and the representation `ρ` over `O`,
 taken modulo `ℓ ^ M`, be locally constant, let `S` be a finite set of primes of `E` and let `L` be

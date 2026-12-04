@@ -253,19 +253,23 @@ lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : Fin
     (isEquiv_iff_valuationSubring _ _).mpr (by simpa [SetLike.ext_iff] using hA)
   exact ⟨A, fun x ↦ h_equiv.lt_one_iff_lt_one.trans (v.valuation_lt_one_iff_mem x)⟩
 
+section RatPlace
+
+variable {p : ℕ} (hp : p.Prime)
+
 /-- The place of `ℚ` at a prime number `p`: the prime ideal `(p)` of `𝓞 ℚ`. -/
-def ratPlace {p : ℕ} (hp : p.Prime) : FinPlace ℚ :=
+def ratPlace : FinPlace ℚ :=
   ofPrime (p := span {(p : 𝓞 ℚ)}) (by
     apply (irreducible_of_irreducible_absNorm ?_).prime
     rwa [RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ)])
 
 /-- For a prime `p`, the residue cardinality of `ratPlace hp` equals `p`. -/
-lemma q_ratPlace {p : ℕ} (hp : p.Prime) : (ratPlace hp).q = p :=
+lemma q_ratPlace : (ratPlace hp).q = p :=
   RingOfIntegers.absNorm_span_natCast_of_finrank_eq_one (Module.finrank_self ℚ) p
 
 /-- `p` is a unit at every place of `ℚ` other than the place at `p`. -/
-lemma valuation_eq_one_of_ne_ratPlace {p : ℕ} (hp : p.Prime) {w : FinPlace ℚ}
-    (hw : w ≠ ratPlace hp) : w.valuation ℚ p = 1 := by
+lemma valuation_eq_one_of_ne_ratPlace {w : FinPlace ℚ} (hw : w ≠ ratPlace hp) :
+    w.valuation ℚ p = 1 := by
   -- A prime `w` containing `p` divides the prime `(p)`, so it is the place at `p`.
   refine (w.valuation_eq_one_iff_notMem (K := ℚ)).mpr fun hp_mem : (p : 𝓞 ℚ) ∈ w.asIdeal ↦ ?_
   apply hw
@@ -273,22 +277,23 @@ lemma valuation_eq_one_of_ne_ratPlace {p : ℕ} (hp : p.Prime) {w : FinPlace ℚ
   exact w.ext ((prime_dvd_prime_iff_eq w.prime (ratPlace hp).prime).mp h_dvd)
 
 /-- `p` is a uniformiser at the place of `ℚ` at `p`. -/
-lemma valuation_ratPlace {p : ℕ} (hp : p.Prime) : (ratPlace hp).valuation ℚ p = exp (-1) := by
+lemma valuation_ratPlace : (ratPlace hp).valuation ℚ p = exp (-1) := by
   exact ((ratPlace hp).valuation_of_algebraMap _).trans
     ((ratPlace hp).intValuation_singleton (Nat.cast_ne_zero.mpr hp.ne_zero) rfl)
 
 /-- Every `New.ClosurePlace` whose valuation at `p` is less than `1` lies over the place of `ℚ`
 at `p`. -/
-lemma isPlaceOver_ratPlace_of_valuation_lt_one {p : ℕ} (hp : p.Prime) {A : ClosurePlace}
-    (hA : A.valuation p < 1) : IsPlaceOver A (ratPlace hp) := by
+lemma isPlaceOver_ratPlace_of_valuation_lt_one {A : ClosurePlace} (hA : A.valuation p < 1) :
+    IsPlaceOver A (ratPlace hp) := by
   -- The place is the ideal `(p)`, so it is enough that `p` lies in the centre of `A`.
   refine .of_le_centerPrime ((span_singleton_le_iff_mem _).mpr ?_)
   simpa [mem_centerPrime, valuationVia] using hA
 
+include hp in
 /-- The place of `ℚ` attached to a prime number `p`: (a) it has norm `p`, and `p` is a unit at every
 other place; (b) `p` is a uniformiser there; (c) every `New.ClosurePlace` whose valuation at `p` is
 less than `1` lies over it. -/
-lemma exists_rat_place_of_prime {p : ℕ} (hp : p.Prime) :
+lemma exists_rat_place_of_prime :
     ∃ v : FinPlace ℚ,
       -- (a)
       (v.q = p ∧ ∀ w : FinPlace ℚ, w ≠ v → w.valuation ℚ p = 1) ∧
@@ -298,6 +303,8 @@ lemma exists_rat_place_of_prime {p : ℕ} (hp : p.Prime) :
       ∀ A : ClosurePlace, A.valuation p < 1 → IsPlaceOver A v :=
   ⟨ratPlace hp, ⟨q_ratPlace hp, fun _ hw ↦ valuation_eq_one_of_ne_ratPlace hp hw⟩,
     valuation_ratPlace hp, fun _ hA ↦ isPlaceOver_ratPlace_of_valuation_lt_one hp hA⟩
+
+end RatPlace
 
 variable [NumberField K] [NumberField L]
 

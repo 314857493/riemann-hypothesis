@@ -600,7 +600,7 @@ section EdgePair
 
 open Matrix Kronecker Space Fintype Function Exchange Grading Splitting
 
-variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [WeilData E] [Fintype ι]
+variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [Fintype ι]
   [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι''] [DecidableEq ι''] [Fintype X]
   [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X''] [Fintype X₀]
   [DecidableEq X₀] [Fintype q] [DecidableEq q] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ}
@@ -624,7 +624,6 @@ structure GradeZeroPart (wt : ι → ℤ) where
   /-- The Gram matrix of `V` pairs two basis vectors only if their grades add up to zero. -/
   grade_add_eq_zero (a b : ι) : V.J a b ≠ 0 → wt a + wt b = 0
 
-omit [WeilData E] in
 /-- In rational coordinates, a pair of unitary points acts on `V ⊕ V'` by a block diagonal
 matrix. -/
 lemma ratCoordMatrix_sum (g : G E ε × G E ε') :
@@ -633,10 +632,6 @@ lemma ratCoordMatrix_sum (g : G E ε × G E ε') :
   simp [ratCoordMatrix_eq, sum, blockGL, fromBlocks_multiply]
 
 variable {w : ι → ℤ} (X'' q)
-
-section
-
-omit [WeilData E]
 
 /-- The Gram matrix of `V` vanishes at two indices whose weights are not opposite. -/
 lemma GradeZeroPart.J_eq_zero_of_add_ne_zero (Z : GradeZeroPart V V'' w) {a b : ι}
@@ -669,8 +664,6 @@ lemma GradeZeroPart.card_weight_eq_card_neg_weight (Z : GradeZeroPart V V'' w) (
   have h := congrArg trace (Z.diagonal_eq_conj (fun t ↦ if p t then 1 else 0))
   simpa [Matrix.trace_conj V.isUnit_J, card_subtype] using h
 
-end
-
 /-- The splitting of `V` over its weight-zero part `V''` whose isotropic frame `k` consists of the
 basis vectors of positive weight; `inclMatrix E u` has the basis vectors `e_{u j}` as columns. -/
 def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
@@ -683,7 +676,7 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
     grind [→ Z.grade_add_eq_zero]
   gram_ll := by
     simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a ha b hb ↦
+      Matrix.one_apply] using fun a _ b _ ↦
         Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
   gram_lk := by
     simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
@@ -734,12 +727,12 @@ def GradeZeroPart.hom (Z : GradeZeroPart V V'' w) (hs' : Even s') (hw : ∀ i : 
 def stackedStringMap : Matrix (ι ⊕ ι'') ι' (𝔸 E) :=
   fromRows (V.formAdjoint V' (Y.stringMap Y')) (Y'.stringMap Y'')
 
+variable [WeilData E] in
 /-- The finite part of `New.Seesaw.stackedStringMap`, in the frame coordinates of Hom(V', V⁻ ⊕ V''),
 multiplied by α⁻¹. -/
 def stackedStringMapFin : (ι ⊕ ι'') × ι' → 𝔸f E :=
   finCoord (V'.homAtPoint (flipSum V V'') (stackedStringMap Y Y' Y''))
 
-omit [WeilData E] in
 /-- The map `Y.stringMap Y'` kills `X` and has image in the string, so the groups of `X`, `X'` fix
 it. -/
 lemma inclX_mul_stringMap_mul_inclX_inv (g : G E (1 : X → ℤˣ)) (g' : G E (1 : X' → ℤˣ)) :
@@ -760,6 +753,8 @@ structure HasConsecutiveStrings (Y : Grading V N X s) (Y' : Grading V' N X' s')
   length_last : s'' = s' - 1
   /-- The gradings `Y` and `Y'` have the same constant for the generic character. -/
   c_eq : Y'.genericConst = Y.genericConst
+
+variable [WeilData E]
 
 /-- Data for two consecutive lifts Y → Y' → Y'' with consecutive strings
 (`New.Seesaw.HasConsecutiveStrings`) and `card ι + card ι''` even. It identifies the grade-zero part
@@ -808,7 +803,7 @@ omit [Fintype X'] in
 length or is empty. -/
 lemma even_gradeOf (D : DoubleLiftData X'' q Y Y' Y'') (i : ι ⊕ ι'') :
     Even ((Y.gradeOf ⊕ᵥ Y''.gradeOf) i) := by
-  obtain ⟨h_odd, h_middle, h_last⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
+  obtain ⟨_, _, _⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
     ⟨D.odd_length, D.length_middle, D.length_last⟩
   revert i
   simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv]
@@ -943,7 +938,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     have h_rank : card (ι ⊕ ι'') = card ((q ⊕ q) ⊕ X ⊕ X'') +
         2 * card {i // 0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) i} := D.zeroPart.splitting.card_eq
     have h_rank' : card (X' ⊕ Fin s') = card ι' := card_congr Y'.indexEquiv
-    obtain ⟨h_odd, h_middle, -, -⟩ := D.toHasConsecutiveStrings
+    obtain ⟨h_odd, _, -, -⟩ := D.toHasConsecutiveStrings
     have h_par : Even (card ι + card ι'') := D.even_card_add
     simp [smul_smul, D.det_embX, rankTwist, Odd, Even, Fintype.card_subtype,
       det_inclX] at h_rank h_rank' h_odd h_par ⊢

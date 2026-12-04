@@ -1,10 +1,10 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Data.Rat.Cast.OfScientific
-import Mathlib.NumberTheory.Harmonic.Bounds
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Objects.Columns
+public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AllowedLoss
 
 /-!
 # Numerical inequalities between the parameters of the data
@@ -71,7 +71,7 @@ lemma localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (y : ℝ) (σ : D.Φ) :
   have : Fact p.Prime := ⟨hp⟩
   -- The term `e = 0` vanishes, so the sum can be shifted by one.
   have h_shift (g : ℕ → ℝ) (hg : g 0 = 0) : ∑' e, g e = ∑' e, g (e + 1) :=
-    (succ_injective.tsum_eq fun e he ↦ by cases e <;> simp_all).symm
+    (succ_injective.tsum_eq fun e _ ↦ by cases e <;> simp_all).symm
   rw [localPrimeSum, ← tsum_mul_left, h_shift _ (by simp [mem_positivePartnerExponents])]
   refine tsum_congr fun e ↦ ?_
   rw [map_pow, Int.cast_pow, one_sub_chiK_pow_div_two]
@@ -112,7 +112,7 @@ lemma primeSum_eq_sum_localPrimeSum {U : ℕ} (hU : ⌈D.x₁⌉₊ ≤ U) {y : 
     summable_of_ne_finset_zero (s := range ⌈D.x₁⌉₊) fun ν hν ↦ h_large ν (by simpa using hν)
   -- `G` vanishes outside `Icc 1 a`, as `Λ 0 = 0` and `⌈x₁⌉₊ ≤ a`.
   have h_outside (ν : ℕ) (hν : ν ∉ Finset.Icc 1 D.a) : G ν = 0 := by
-    obtain rfl | h_pos := ν.eq_zero_or_pos
+    obtain rfl | _ := ν.eq_zero_or_pos
     exacts [by simp [G], h_large ν (by grind [(D.nat_le_of_hasLogBound : ⌈D.x₁⌉₊ ≤ D.a)])]
   have h_support : Function.support G ⊆ {ν | IsPrimePow ν} := by simp +contextual [G, vonMangoldt]
   -- The powers of `p` contribute `2 s_p(y, σ) log p`, as `Λ (p ^ e) = log p`.
@@ -294,43 +294,22 @@ lemma allowedLoss_nonneg (p : ℕ) : 0 ≤ D.allowedLoss p := by
   unfold allowedLoss loss
   positivity
 
-/-- If `p ≥ 2` satisfies `D.IsPlusMinusOneModLifts p`, that is `p ≡ ±1` modulo the number `m = D.m`
-of lifts, then `p = m c ± 1` for some `c` with `1 ≤ c ≤ p` and `m ≤ 2 p / c`. -/
-lemma exists_mul_sub_one_eq_or_mul_add_one_eq {p : ℕ} (hp : 2 ≤ p)
-    (hp_mod : D.IsPlusMinusOneModLifts p) :
-    ∃ c : ℕ, 1 ≤ c ∧ c ≤ p ∧ D.m ≤ 2 * p / c ∧ (D.m * c - 1 = p ∨ D.m * c + 1 = p) := by
-  obtain ⟨c, hc⟩ : ∃ c : ℕ, D.m * c = p + 1 ∨ D.m * c + 1 = p := by
-    obtain ⟨c, hc⟩ | ⟨c, hc⟩ := hp_mod <;> exact ⟨c, by omega⟩
-  have hc_pos : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; omega)
-  have h_two : 2 * c ≤ D.m * c := Nat.mul_le_mul_right c
-    (le_trans (by norm_num) D.ten_thousand_le_m)
-  exact ⟨c, hc_pos, by omega, (Nat.le_div_iff_mul_le hc_pos).2 (by omega), by omega⟩
-
-/-- A prime `p < x₁` is one of the four numbers `N`, `m c - 1`, `c`, `m c + 1` for some
-`1 ≤ c ≤ ⌊x₁⌋₊`, and twice its loss times `log p` is at most `4 f a (log b)² log x₁ / c`. -/
-private lemma exists_loss_mul_log_le_div {p : ℕ} (hp_lt : (p : ℝ) < D.x₁)
-    (hp_prime : p.Prime) :
-    ∃ c r : ℕ, 1 ≤ c ∧ c ≤ ⌊D.x₁⌋₊ ∧ r < 4 ∧ [D.N, D.m * c - 1, c, D.m * c + 1][r]! = p ∧
-      2 * D.loss p * Real.log p ≤ 2 * D.f * D.a * D.logB ^ 2 * D.logX₁ * 2 / c := by
-  classical
-  -- Take `c = p`, or `c` with `p = m c ± 1` if `p ≡ ±1` mod `m`.
-  obtain ⟨c, r, hc_pos, hc_le, hr, h_served, h_factor⟩ : ∃ c r : ℕ, 1 ≤ c ∧ c ≤ p ∧ r < 4 ∧
-      [D.N, D.m * c - 1, c, D.m * c + 1][r]! = p ∧
-        (if D.IsPlusMinusOneModLifts p then D.m else 1) ≤ 2 * p / c := by
-    split_ifs with hp_mod
-    · obtain ⟨c, hc_pos, hc_le, h_factor, h_eq | h_eq⟩ :=
-        D.exists_mul_sub_one_eq_or_mul_add_one_eq hp_prime.two_le hp_mod
-      exacts [⟨c, 1, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩,
-        ⟨c, 3, hc_pos, hc_le, by norm_num, h_eq, h_factor⟩]
-    · exact ⟨p, 2, hp_prime.pos, le_rfl, by norm_num, rfl, by simp [hp_prime.pos]⟩
-  have hp_pos : (0 : ℝ) < p := cast_pos.2 hp_prime.pos
-  have h_logX₁_nonneg : 0 ≤ D.logX₁ := (HasLogBound.pos D).le
-  have h_log_p : Real.log p ≤ D.logX₁ := by grw [hp_lt, log_exp]
-  refine ⟨c, r, hc_pos, hc_le.trans (le_floor hp_lt.le), hr, h_served, ?_⟩
-  calc 2 * D.loss p * Real.log p
-    _ ≤ 2 * (D.f * D.logB ^ 2 * (D.a / p * (↑(2 * p) / c))) * D.logX₁ := by
-      grw [loss, h_factor, h_log_p, cast_div_le]
-    _ = 2 * D.f * D.a * D.logB ^ 2 * D.logX₁ * 2 / c := by simp [field]
+/-- The loss on the admissible data agrees with Tau Ceti's three-case formula. -/
+private lemma allowedLoss_eq_tauceti (p : ℕ) :
+    D.allowedLoss p = TauCeti.OneSidedBound.allowedLoss P.d D.natX₁ D.m D.N D.f D.a D.natB p := by
+  have h_small : p ∈ D.smallNonsplitPrimes ↔
+      p.Prime ∧ p < D.natX₁ ∧ legendreSym P.d p ≠ 1 := by
+    simp [smallNonsplitPrimes, x₁, D.exp_logX₁, chiK_eq_legendreSym, and_left_comm]
+  have h_level : (p = D.N ∧ p.Prime) ↔ p = D.N := by
+    constructor
+    · exact And.left
+    · rintro rfl
+      exact ⟨rfl, D.N_prime⟩
+  have h_loss : D.loss p = TauCeti.OneSidedBound.primeLoss D.m D.f D.a D.natB p := by
+    rw [loss, TauCeti.OneSidedBound.primeLoss_def, ← D.exp_logB, log_exp]
+    by_cases h : D.m ∣ p - 1 ∨ D.m ∣ p + 1 <;>
+      simp [IsPlusMinusOneModLifts, h] <;> ring
+  simp only [allowedLoss, TauCeti.OneSidedBound.allowedLoss_def, h_small, h_level, h_loss, D.cast_natB]
 
 /-- The admissible data `D` give a real number `x₁`, integers `x`, `b`, `a = x b`, `m`, a prime `N`
 and a field `D.E` with `f` infinite places that contains `K = ℚ(√-d)`, for the prime `d = P.d`. For
@@ -338,45 +317,29 @@ every finite set `U` of natural numbers, the sum over `p ∈ U` of the allowed l
 `log p` is at most `D.errorUnit = f a (log b)³`. -/
 lemma sum_allowedLoss_mul_log_le (U : Finset ℕ) :
     ∑ p ∈ U, D.allowedLoss p * Real.log p ≤ D.errorUnit := by
-  classical
-  -- Each term is at most `T / c` for some `1 ≤ c ≤ x₁`, and each `c` serves at most the four
-  -- numbers `N`, `m c - 1`, `c`, `m c + 1`. So the sum is at most `4 T` times a harmonic sum.
-  -- The last factor `2` of `T` comes from `m ≤ 2 p / c` for `p = m c ± 1`.
-  let T : ℝ := 2 * D.f * D.a * D.logB ^ 2 * D.logX₁ * 2
-  let J : Finset (ℕ × ℕ) := Icc 1 ⌊D.x₁⌋₊ ×ˢ range 4
-  -- `served (c, r)` is the `r`-th of the four numbers served by `c`.
-  let served : ℕ × ℕ → ℕ := fun (c, r) ↦ [D.N, D.m * c - 1, c, D.m * c + 1][r]!
-  have h_logX₁_nonneg : 0 ≤ D.logX₁ := (HasLogBound.pos D).le
-  have h_single {p c r : ℕ} (hc_pos : 1 ≤ c) (hc_le : c ≤ ⌊D.x₁⌋₊) (hr : r < 4)
-      (h_served : served (c, r) = p) : T / c ≤ ∑ u ∈ J with served u = p, T / u.1 :=
-    single_le_sum (f := fun u : ℕ × ℕ ↦ T / u.1) (a := (c, r)) (fun u _ ↦ by positivity)
-      (by simp [J, hc_pos, hc_le, hr, h_served])
-  have h_term (p : ℕ) : D.allowedLoss p * .log p ≤ ∑ u ∈ J with served u = p, T / u.1 := by
-    rw [allowedLoss]
-    split_ifs with hp hN
-    · -- A non-split prime `p < x₁` is served by some `c` (`exists_loss_mul_log_le_div`).
-      obtain ⟨hp_lt, hp_prime, -⟩ : p < D.x₁ ∧ p.Prime ∧ chiK P.d p ≠ 1 := by
-        simpa [lt_ceil] using hp
-      obtain ⟨c, r, hc_pos, hc_le, hr, h_served, h_le⟩ :=
-        D.exists_loss_mul_log_le_div hp_lt hp_prime
-      exact h_le.trans (h_single hc_pos hc_le hr h_served)
-    · -- The level `N` takes `c = 1`.
-      calc 2 * D.m * D.f * D.b * Real.log p
-        _ ≤ T / (1 : ℕ) := by
-          rw [hN]
-          have h_log : 0 ≤ Real.log D.logX₁ := Real.log_nonneg (by scale_arith D)
-          exact D.le_of_hasLogBound (by scale_arith D)
-        _ ≤ _ := h_single (r := 0) le_rfl (le_floor (by simpa)) (by norm_num) hN.symm
-    · exact (zero_mul _).trans_le (by positivity)
-  have h_harmonic : ∑ c ∈ Icc 1 ⌊D.x₁⌋₊, (c : ℝ)⁻¹ ≤ 1 + D.logX₁ := by
-    simpa [harmonic_eq_sum_Icc] using harmonic_floor_le_one_add_log D.x₁ D.le_of_hasLogBound
-  calc ∑ p ∈ U, D.allowedLoss p * .log p
-    _ ≤ ∑ u ∈ J, T / u.1 := by grw [sum_le_sum fun p _ ↦ h_term p,
-      sum_fiberwise_eq_sum_filter, filter_subset]
-    _ = T * (4 * ∑ c ∈ Icc 1 ⌊D.x₁⌋₊, (c : ℝ)⁻¹) := by
-      simp [J, sum_product, division_def, ← mul_sum]
-    _ ≤ T * (4 * (1 + D.logX₁)) := by gcongr
-    _ ≤ D.errorUnit := D.le_of_hasLogBound
+  have h_logB : Real.log D.natB = D.logB := by rw [← D.exp_logB, log_exp]
+  have h_logX₁ : Real.log D.natX₁ = D.logX₁ := by rw [← D.exp_logX₁, log_exp]
+  have h_logB_pos : 0 < D.logB := by scale_arith D
+  have h_logX₁_pos : 0 < D.logX₁ := by scale_arith D
+  have h_large : 64 ≤ Real.log D.natB := by
+    rw [h_logB]
+    have h_log := Real.log_le_sub_one_of_pos h_logB_pos
+    scale_arith D
+  have h_scale : Real.log D.natX₁ ^ 6 ≤ Real.log D.natB := by
+    rw [h_logX₁, h_logB, ← Real.exp_log h_logX₁_pos, ← Real.exp_natCast_mul, Nat.cast_ofNat]
+    exact (Real.exp_le_exp.mpr D.log_logX₁_le_log_logB).trans_eq (Real.exp_log h_logB_pos)
+  have h_m : D.m ^ 2 ≤ 4 * D.natX := by
+    have h_square := pow_le_pow_left₀ (show 0 ≤ (D.m : ℝ) by positivity) D.m_mem.2 2
+    rw [mul_pow, ← Real.exp_natCast_mul, Nat.cast_ofNat, show (2 : ℝ) * (D.logX / 2) = D.logX by ring,
+      D.exp_logX] at h_square
+    exact_mod_cast (show (D.m : ℝ) ^ 2 ≤ 4 * (D.natX : ℝ) by linarith)
+  have h_level : Real.log D.N ≤ 30 * D.m * Real.log D.natB := by
+    rw [h_logB]
+    exact D.log_N_mem_Icc.2
+  -- The harmonic estimates for the two residue classes and the level-prime term
+  -- are combined in Tau Ceti's bound.
+  simpa only [D.allowedLoss_eq_tauceti, h_logB, errorUnit, a] using
+    TauCeti.OneSidedBound.sum_allowedLoss_mul_log_le P.d U h_large h_scale h_m h_level
 
 end New.Data
 

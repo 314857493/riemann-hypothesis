@@ -226,6 +226,44 @@ end LocalLog
 
 variable {E : Type} [Field E] [EmbeddedNumberField E]
 
+/-- Given a continuous idele-class character `θ` to `ℤ/q` that agrees on `T`-ideles with a local
+character `lg` at `P ≠ P̄` sending a unit `u₀` to `1`, composing `θ` with `x ↦ x / x̄` yields a
+continuous Galois character `χ` sending the Artin symbol of `locIdele P u₀` to `1` and satisfying
+`χ (Art x) = θ (x / x̄)`. -/
+private lemma exists_anticyclotomicChar_of_ideleClassChar [NumberField.IsCMField E] {q : ℕ}
+    {T : Set (FinPlace E)} {P : FinPlace E} (hP_ne_star : star P ≠ P)
+    {u₀ : (LocField P)ˣ} (hu₀_unit : v u₀.val = 1) {g₀ : Gal(Ω/E)}
+    (h_art : artinMap Gal(Ω/E) (locIdele P u₀) = g₀)
+    {lg : (LocField P)ˣ →* Multiplicative (ZMod q)} (hlg_u₀ : lg u₀ = ofAdd 1)
+    {θ : (𝔸f E)ˣ →* Multiplicative (ZMod q)} (hθ_cont : Continuous θ)
+    (hθ_rat : ∀ x : Eˣ, θ (principalIdele x) = 1)
+    (hθ : ∀ a ∈ idelesUnitOff T, θ a = lg (ideleAt P a)) :
+    ∃ χ : Gal(Ω/E) →* Multiplicative (ZMod q),
+      Continuous χ ∧
+      χ g₀ = ofAdd 1 ∧
+      ∀ (x : (𝔸f E)ˣ) (g : Gal(Ω/E)), artinMap Gal(Ω/E) x = g → χ g = θ (x / star x) := by
+  let θ' : (𝔸f E)ˣ →* Multiplicative (ZMod q) := θ.comp (.id _ / starMulAut.toMonoidHom)
+  have hθ'_rat (x : Eˣ) : θ' (principalIdele x) = 1 := by
+    have h_conj : star (principalIdele x) = principalIdele (star x) := by
+      ext1
+      simp [principalIdele]
+    change θ (principalIdele x / star (principalIdele x)) = 1
+    rw [h_conj, ← map_div, hθ_rat]
+  obtain ⟨χ, hχ_cont, hχ⟩ := exists_comp_artinMap Gal(Ω/E) θ'
+    (hθ_cont.comp (continuous_id.div' continuous_star)) hθ'_rat
+  refine ⟨χ, hχ_cont, ?_, hχ⟩
+  -- the conjugate of `locIdele P u₀` is a `T`-idele with component `1` at `P`
+  have h_conj_mem : star (locIdele P u₀) ∈ idelesUnitOff T := by
+    rw [star_locIdele]
+    exact locIdele_mem_idelesUnitOff (by simpa using hu₀_unit)
+  have hθ_conj : θ (star (locIdele P u₀)) = 1 := by
+    rw [hθ _ h_conj_mem]
+    simp [star_locIdele, hP_ne_star.symm]
+  rw [hχ _ _ h_art]
+  change θ (locIdele P u₀ / star (locIdele P u₀)) = ofAdd 1
+  rw [map_div, hθ_conj, div_one, hθ _ (locIdele_mem_idelesUnitOff hu₀_unit)]
+  simpa using hlg_u₀
+
 /-- Let `E` be a CM field, `Ω` the algebraic closure of `ℚ` containing it, and `T` a set of finite
 places such that the ideles that are units off `T` (the `T`-ideles) and the principal ideles
 generate all finite ideles. Let `P ∉ T`, `P ≠ P̄`, have norm `1 + q * k`, and let a Frobenius
@@ -269,29 +307,12 @@ lemma exists_anticyclotomicChar_of_frob_fixes_roots [NumberField.IsCMField E] {q
   have hlg_open := isOpen_of_forall_pow_mem index_ne_zero_of_finite lg.ker.pow_index_mem
   have hlg_cont : Continuous lg := lg.continuous_of_isOpen_ker hlg_open
   obtain ⟨θ, hθ_cont, hθ_rat, hθ⟩ := exists_ideleClassChar_of_local h_gen hlg_cont hlg_unit
-  let θ' : (𝔸f E)ˣ →* Multiplicative (ZMod q) := θ.comp (.id _ / starMulAut.toMonoidHom)
-  have hθ'_rat (x : Eˣ) : θ' (principalIdele x) = 1 := by
-    have h_conj : star (principalIdele x) = principalIdele (star x) := by
-      ext1
-      simp [principalIdele]
-    change θ (principalIdele x / star (principalIdele x)) = 1
-    rw [h_conj, ← map_div, hθ_rat]
-  obtain ⟨χ, hχ_cont, hχ⟩ := exists_comp_artinMap Gal(Ω/E) θ'
-    (hθ_cont.comp (continuous_id.div' continuous_star)) hθ'_rat
-  refine ⟨χ, θ, hχ_cont, ?_, hθ_rat, fun a ha ha_one ↦ (hθ a ha).trans (hlg_one _ ha_one), hχ⟩
-  -- the tame generator is the Artin symbol of `u₀` at `P`; its conjugate has component `1` at `P`
+  -- the tame generator is the Artin symbol of `u₀` at `P`
   have h_art : artinMap Gal(Ω/E) (locIdele P u₀) = hA.tameGenerator.val := by
     rw [artinMap_locIdele, hA.artinAt_eq_of_localArtin_eq hu₀_art]
-  have h_conj_mem : star (locIdele P u₀) ∈ idelesUnitOff T := by
-    rw [star_locIdele]
-    exact locIdele_mem_idelesUnitOff (by simpa using hu₀_unit)
-  have hθ_conj : θ (star (locIdele P u₀)) = 1 := by
-    rw [hθ _ h_conj_mem]
-    simp [star_locIdele, hP_ne_star.symm]
-  rw [hχ _ _ h_art]
-  change θ (locIdele P u₀ / star (locIdele P u₀)) = ofAdd 1
-  rw [map_div, hθ_conj, div_one, hθ _ (locIdele_mem_idelesUnitOff hu₀_unit)]
-  simpa using hlg_u₀
+  obtain ⟨χ, hχ_cont, hχ_tame, hχ⟩ := exists_anticyclotomicChar_of_ideleClassChar hP_ne_star
+    hu₀_unit h_art hlg_u₀ hθ_cont hθ_rat hθ
+  exact ⟨χ, θ, hχ_cont, hχ_tame, hθ_rat, fun a ha ha_one ↦ (hθ a ha).trans (hlg_one _ ha_one), hχ⟩
 
 /-- Let `q` be a unit at all places off `T`, let the places of `R` lie off `T`, and let `y x` be a
 `q`-th root of `x`. Then an element of the normal closure of the inertia groups above `R` fixes the

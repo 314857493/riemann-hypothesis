@@ -843,14 +843,18 @@ private lemma ideleAt_locIdele_div_star_eq_one (a : (LocField v)ˣ)
     ideleAt w (locIdele v a / locIdele (star v) a') = 1 := by
   rw [map_div, ideleAt_locIdele_of_ne hw, ideleAt_locIdele_of_ne hw', div_one]
 
+namespace IsFromU1
+
+variable (h : IsFromU1 S I χ)
+include h
+
 /-- Let `S` and `I` be sets of finite places of the CM field `E`, and let `χ` be a character of
 `Gal(Ω/E)` with `IsFromU1 S I χ`. This means `χ(Art x) = η(x / x̄)` for an idele class character `η`
 of modulus `I` that is trivial on the local components at `S ∪ S̄`. Then `χ` kills the decomposition
 groups above `S`: if the place `A` of `Ω` lies over a place `v ∈ S` of `E` and `g` is in the
 decomposition group of `A`, then `χ g = 1`. -/
-lemma IsFromU1.eq_one_of_mem_decompGroup (h : IsFromU1 S I χ) (hv : v ∈ S)
-    (hA : IsPlaceOver A v) (hg : g ∈ decompGroup Gal(Ω/E) A) :
-    χ g = 1 := by
+lemma eq_one_of_mem_decompGroup (hv : v ∈ S) (hA : IsPlaceOver A v)
+    (hg : g ∈ decompGroup Gal(Ω/E) A) : χ g = 1 := by
   obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
   -- Match the character value at `g` by a local Artin symbol.
   obtain ⟨x, s, hx, hs⟩ := hA.exists_localArtin_eq_of_isLocallyConstant h.isLocallyConstant hg
@@ -872,8 +876,7 @@ lemma IsFromU1.eq_one_of_mem_decompGroup (h : IsFromU1 S I χ) (hv : v ∈ S)
 
 /-- If `IsFromU1 S I χ`, then `χ` is trivial on decomposition groups over `S`. A place at which
 `χ` is ramified therefore lies outside `S`. -/
-lemma IsFromU1.notMem_of_ramified (h : IsFromU1 S I χ)
-    (h_ram : ∃ g ∈ inertiaAbove {v}, χ g ≠ 1) : v ∉ S := by
+lemma notMem_of_ramified (h_ram : ∃ g ∈ inertiaAbove {v}, χ g ≠ 1) : v ∉ S := by
   intro hv
   obtain ⟨g, ⟨w, rfl, B, hB, hg⟩, h_ne⟩ := h_ram
   exact h_ne (h.eq_one_of_mem_decompGroup hv hB hg.1)
@@ -883,8 +886,8 @@ lemma IsFromU1.notMem_of_ramified (h : IsFromU1 S I χ)
 of modulus `I` that is trivial on the local components at `S ∪ S̄`. Then `χ` kills inertia outside
 `I` and its conjugates: `χ g = 1` for `g` in the inertia group of a place of `Ω` above a place of
 `E` not in `I ∪ Ī`. -/
-lemma IsFromU1.eq_one_of_mem_inertiaAbove (h : IsFromU1 S I χ) (g : Gal(Ω/E))
-    (hg_inertia : g ∈ inertiaAbove I.conjClosureᶜ) : χ g = 1 := by
+lemma eq_one_of_mem_inertiaAbove (g : Gal(Ω/E)) (hg_inertia : g ∈ inertiaAbove I.conjClosureᶜ) :
+    χ g = 1 := by
   obtain ⟨v, hv_not_mem, A, hA, hg⟩ := hg_inertia
   obtain ⟨η, -, hη_one, hχ⟩ := h.exists_ideleChar
   -- the class of an inertia element is the local Artin symbol of a unit `x`
@@ -901,5 +904,7 @@ lemma IsFromU1.eq_one_of_mem_inertiaAbove (h : IsFromU1 S I χ) (g : Gal(Ω/E))
     have hw_ne_v : w ≠ v := ne_of_mem_of_not_mem hw_I fun hv_I ↦ hv_not_mem (Or.inl hv_I)
     have hw_ne_star_v : w ≠ star v := ne_of_mem_of_not_mem hw_I fun hv_I ↦ hv_not_mem (Or.inr hv_I)
     simp [ideleAt_locIdele_div_star_eq_one _ _ hw_ne_v hw_ne_star_v]
+
+end IsFromU1
 
 end New

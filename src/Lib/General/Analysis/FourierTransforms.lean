@@ -101,6 +101,16 @@ lemma stone_weierstrass_span {K : Type*} [TopologicalSpace K] [CompactSpace K]
   grw [← h_closure, ← StarAlgebra.adjoin_eq_span]
   simp [← StarSubalgebra.topologicalClosure_coe, h_top]
 
+/-- If a periodic function has nonzero mean, an identity between a constant multiple of it
+and a constant multiple of a translate forces the two constants to agree. -/
+private lemma eq_of_quotMean_ne_zero {B₀ : AddSubgroup B} {F : B → ℂ}
+    [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] (hF : IsContPeriodic B₀ F)
+    (h_ne : quotMean B₀ F ≠ 0) (a : B) {c d : ℂ}
+    (h : ∀ x, c * F x = d * F (x + a)) : c = d := by
+  apply mul_right_cancel₀ h_ne
+  simpa only [quotMean_const_mul, quotMean_translate hF a] using
+    congrArg (quotMean B₀) (funext h)
+
 variable {I : Type*} [AddCommGroup I] {B₀ : AddSubgroup B} {F : B → ℂ} {χ : I → B → ℂ}
 
 namespace IsDualFamily
@@ -147,12 +157,10 @@ lemma quotMean_eq_ite [DecidableEq I] (i : I) :
     quotMean B₀ (χ i) = if i = 0 then 1 else 0 := by
   split_ifs with hi
   · simp [hi, quotMean, hχ.zero_apply]
-  · -- The mean `m` satisfies `m * χ i a = m` for all `a`, and `χ i` is not trivial.
-    have h_translate (a : B) : quotMean B₀ (χ i) * χ i a = quotMean B₀ (χ i) := by
-      simpa [hχ.add_right, quotMean, integral_mul_const] using
-        quotMean_translate (hχ.periodic i) a
-    by_contra h_ne
-    exact hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ (mul_eq_left₀ h_ne).1 (h_translate a))
+  · by_contra h_ne
+    refine hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ ?_)
+    exact eq_of_quotMean_ne_zero (hχ.periodic i) h_ne a fun x ↦ by
+      rw [one_mul, hχ.add_right, mul_comm (χ i a)]
 
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀` (characters `χ i` trivial on `B₀`,
 with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`). For a countable type `ι`, a map
@@ -251,18 +259,12 @@ lemma eq_zero_of_quotMean_mul_eq_zero (hF : IsContPeriodic B₀ F)
     (x : B) : F x = 0 := by
   -- Every Fourier coefficient of `F` vanishes, so `F = 0` by `fourier_inversion`.
   have h_coef (i : I) : 0 = quotMean B₀ fun y ↦ χ i y * F y := by
-    -- If the coefficient `m` is nonzero then `χ i` respects each quasi-period `(a, c)` of `F`,
-    -- since `χ i a * m = c * m`.
     by_contra h_ne
-    suffices h_respects : RespectsQuasiPeriods (χ i) F from h_ne (h_mean i h_respects).symm
+    refine h_ne (h_mean i ?_).symm
     intro a c h_period
-    apply mul_right_cancel₀ (Ne.symm h_ne)
-    calc χ i a * quotMean B₀ (fun y ↦ χ i y * F y)
-      _ = χ i a * quotMean B₀ (fun y ↦ c * (χ i y * F (y + a))) := by
-        simp only [mul_left_comm c, h_period]
-      _ = c * (χ i a * quotMean B₀ fun y ↦ χ i y * F (y + a)) := by
-        rw [quotMean_const_mul, mul_left_comm]
-      _ = c * quotMean B₀ fun y ↦ χ i y * F y := by rw [mul_quotMean_translate hF]
+    refine eq_of_quotMean_ne_zero (isContPeriodic_mul hF i) (Ne.symm h_ne) a fun y ↦ ?_
+    rw [hχ.add_right, ← h_period y]
+    ac_rfl
   -- So the inversion series of `F` at `x` is the zero series.
   simpa using (fourier_inversion hF summable_zero h_coef x).tsum_eq.symm
 

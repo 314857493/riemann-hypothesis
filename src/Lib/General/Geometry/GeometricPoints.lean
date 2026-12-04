@@ -73,7 +73,7 @@ morphism over `Spec k` from the unit object `𝟙_` (`Spec k` over itself) to `X
 lemma exists_point_mem {k : Type*} [Field k] [IsAlgClosed k] (X : Over (Spec (.of k)))
     [LocallyOfFiniteType X.hom] {S : Set X.left} (hS : IsLocallyClosed S) (hS_ne : S.Nonempty) :
     ∃ x : 𝟙_ (Over (Spec (.of k))) ⟶ X, x.left (default : Spec (.of k)) ∈ S := by
-  obtain ⟨x, hx_section, hx_mem⟩ := hS.exists_rationalPoint_mem X.hom hS_ne
+  obtain ⟨x, hx_section, _⟩ := hS.exists_rationalPoint_mem X.hom hS_ne
   have hx_default : x (default : Spec (.of k)) ∈ S := by
     rwa [Subsingleton.elim (default : Spec (.of k)) (IsLocalRing.closedPoint k)]
   exact ⟨homMk x hx_section, hx_default⟩
@@ -160,7 +160,7 @@ lemma AddObj.smoothOfRelativeDimension_of_fibres {S : Scheme} {κ : Type} {g : �
   obtain ⟨n, U, hU, V, hV, hxV, hVU, hn⟩ :=
     A.hom.exists_isStandardSmoothOfRelativeDimension_of_smooth x
   let c : Spec (.of ℂ) := IsLocalRing.closedPoint ℂ
-  obtain ⟨i, hi⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
+  obtain ⟨i, _⟩ : ∃ i : κ, (y i).left c ∈ V := hy.exists_mem_open V.isOpen ⟨x, hxV⟩
   suffices h_fibre : SmoothOfRelativeDimension n (snd A.hom (η i)) by
     obtain rfl : n = g := h_dim i n h_fibre
     exact ⟨U, hU, V, hV, hxV, hVU, hn⟩

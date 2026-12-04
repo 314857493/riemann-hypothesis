@@ -7,7 +7,6 @@ public import Mathlib.Analysis.Matrix.Order -- shake: keep (opened namespace `Ma
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.GLn.SchurModule.GramMatrix
 import Lib.Base
-import Lib.Cohomology.Etale.Basic
 import Lib.GLn.SchurModule.WeylKernel
 
 /-!
@@ -66,9 +65,40 @@ namespace New
 
 open Finset Matrix ComplexOrder MatrixOrder «GL» Complex
 
-variable {Φ : Type} [Fintype Φ] [DecidableEq Φ]
-  {n n' : Φ → Type} [∀ τ : Φ, Fintype (n τ)] [∀ τ : Φ, DecidableEq (n τ)]
-  [∀ τ : Φ, Fintype (n' τ)] [∀ τ : Φ, DecidableEq (n' τ)] {κ : Φ → ℕ → ℕ}
+variable {Φ : Type} {n n' : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
+
+/-- The rows in one column of a column filling are distinct. -/
+lemma fillingRows_injective (T : ColumnFilling n κ) (τ : Φ) (h : Fin (rankAt n τ))
+    (j : Fin (κ τ h)) : Function.Injective (fillingRows T τ h j) :=
+  (rowEquivFin n τ).symm.injective.comp (T τ h j).property.injective
+
+variable [Fintype Φ] [∀ τ : Φ, DecidableEq (n τ)]
+
+/-- Diagonal matrices act diagonally on tensors: `minorsMatrix` multiplies the basis tensor of a
+column filling `T` by the product of the diagonal entries at the rows that occur in `T`. -/
+lemma minorsMatrix_diagonal {R : Type} [CommRing R] (x : ∀ τ : Φ, n τ → R)
+    [DecidableEq (ColumnFilling n κ)] :
+    minorsMatrix κ (fun τ : Φ ↦ diagonal (x τ)) =
+      diagonal fun T : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
+        ∏ s : Fin h, x τ (fillingRows T τ h j s) := by
+  ext T T'
+  rw [minorsMatrix, of_apply, diagonal_apply]
+  split_ifs with h_eq
+  · subst h_eq
+    simp [submatrix_diagonal _ _ (fillingRows_injective T _ _ _)]
+  · -- Two different increasing sequences have different ranges, so that minor has a zero line.
+    obtain ⟨τ, h, j, h_ne⟩ : ∃ τ h j, T τ h j ≠ T' τ h j := by simpa [funext_iff] using h_eq
+    have h_range : Set.range (T τ h j).val ≠ Set.range (T' τ h j).val :=
+      mt ((T τ h j).2.range_inj_of_wellFoundedLT (T' τ h j).2).1 (Subtype.coe_ne_coe.2 h_ne)
+    refine prod_eq_zero (mem_univ τ) (prod_eq_zero (mem_univ h) (prod_eq_zero (mem_univ j) ?_))
+    simp only [Ne, Set.Subset.antisymm_iff, not_and_or, Set.range_subset_iff, not_forall] at h_range
+    obtain ⟨s, hs⟩ | ⟨t, ht⟩ := h_range
+    · exact det_eq_zero_of_row_eq_zero s fun t ↦
+        diagonal_apply_ne _ fun h_row ↦ hs ⟨t, ((Equiv.injective _) h_row).symm⟩
+    · exact det_eq_zero_of_column_eq_zero t fun s ↦
+        diagonal_apply_ne _ fun h_row ↦ ht ⟨s, (Equiv.injective _) h_row⟩
+
+variable [DecidableEq Φ] [∀ τ : Φ, Fintype (n' τ)] [∀ τ : Φ, DecidableEq (n' τ)]
 
 /-- The adjoint formula: let `w`, `z` be families of complex `n' τ × n τ` matrices, and assume
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`. Let
@@ -127,37 +157,6 @@ lemma exists_enum_prod_le {ι : Type*} [DecidableEq ι] (d : ι → NNReal) (S :
       rw [← prod_erase_mul A d hb, ← card_erase_add_one hb, prod_range_succ']
       exact mul_le_mul' (h_prod _ h_sub) h_le
 
-omit [Fintype Φ] [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] in
-/-- The rows in one column of a column filling are distinct. -/
-lemma fillingRows_injective (T : ColumnFilling n κ) (τ : Φ) (h : Fin (rankAt n τ))
-    (j : Fin (κ τ h)) : Function.Injective (fillingRows T τ h j) :=
-  (rowEquivFin n τ).symm.injective.comp (T τ h j).property.injective
-
-omit [DecidableEq Φ] in
-/-- Diagonal matrices act diagonally on tensors: `minorsMatrix` multiplies the basis tensor of a
-column filling `T` by the product of the diagonal entries at the rows that occur in `T`. -/
-lemma minorsMatrix_diagonal {R : Type} [CommRing R] (x : ∀ τ : Φ, n τ → R)
-    [DecidableEq (ColumnFilling n κ)] :
-    minorsMatrix κ (fun τ : Φ ↦ diagonal (x τ)) =
-      diagonal fun T : ColumnFilling n κ ↦ ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
-        ∏ s : Fin h, x τ (fillingRows T τ h j s) := by
-  ext T T'
-  rw [minorsMatrix, of_apply, diagonal_apply]
-  split_ifs with h_eq
-  · subst h_eq
-    simp [submatrix_diagonal _ _ (fillingRows_injective T _ _ _)]
-  · -- Two different increasing sequences have different ranges, so that minor has a zero line.
-    obtain ⟨τ, h, j, h_ne⟩ : ∃ τ h j, T τ h j ≠ T' τ h j := by simpa [funext_iff] using h_eq
-    have h_range : Set.range (T τ h j).val ≠ Set.range (T' τ h j).val :=
-      mt ((T τ h j).2.range_inj_of_wellFoundedLT (T' τ h j).2).1 (Subtype.coe_ne_coe.2 h_ne)
-    refine prod_eq_zero (mem_univ τ) (prod_eq_zero (mem_univ h) (prod_eq_zero (mem_univ j) ?_))
-    simp only [Ne, Set.Subset.antisymm_iff, not_and_or, Set.range_subset_iff, not_forall] at h_range
-    obtain ⟨s, hs⟩ | ⟨t, ht⟩ := h_range
-    · exact det_eq_zero_of_row_eq_zero s fun t ↦
-        diagonal_apply_ne _ fun h_row ↦ hs ⟨t, ((Equiv.injective _) h_row).symm⟩
-    · exact det_eq_zero_of_column_eq_zero t fun s ↦
-        diagonal_apply_ne _ fun h_row ↦ ht ⟨s, (Equiv.injective _) h_row⟩
-
 /-- Let `d τ a ≥ 0`, and let `ρ τ 0 ⋯ ρ τ (h - 1)` bound every product of `h` of the `d τ a`. For
 the diagonal matrices `D τ` with entries `d τ a`, the form `η* G S(D) η` is at most `η* G η` times
 the product of these bounds over the columns of the diagram of height `h < #(n τ)`, each taken at
@@ -213,43 +212,24 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
     ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) =
       (∏ τ : Φ, (∏ i ∈ range (rankAt n τ), ρ τ i) ^ schurDetExp n n' κ τ) *
         ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
-  let P (w : Φ × ℕ →₀ ℕ) : NNReal :=
-    ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ w (τ, i)
-  have hP_add (w₁ w₂) : P (w₁ + w₂) = P w₁ * P w₂ := by
-    simp only [P, Finsupp.add_apply, pow_add, prod_mul_distrib]
-  have hP_sum {α : Type} (s : Finset α) (g : α → Φ × ℕ →₀ ℕ) :
-      P (∑ a ∈ s, g a) = ∏ a ∈ s, P (g a) := by
-    -- Move the product over `s` through the place and row products, then combine the powers.
-    unfold P
-    rw [prod_comm (s := s)]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    rw [prod_comm (s := s)]
-    exact prod_congr rfl fun i _ ↦ by
-      rw [Finsupp.finsetSum_apply, prod_pow_eq_pow_sum]
-  have hP_smul (c : ℕ) (w) : P (c • w) = P w ^ c := by
-    simp only [P, Finsupp.smul_apply, smul_eq_mul, mul_comm c, pow_mul, prod_pow]
-  have hP_single (τ : Φ) {i : ℕ} (hi : i < rankAt n τ) :
-      P (Finsupp.single (τ, i) 1) = ρ τ i := by
-    simp only [P, Finsupp.single_apply, Prod.mk.injEq]
-    rw [prod_eq_single τ
-      (fun τ' _ hτ' ↦ prod_eq_one fun _ _ ↦ by rw [ite_eq_right (fun h ↦ hτ' h.1.symm), pow_zero])
-      (fun h ↦ absurd (mem_univ τ) h)]
-    rw [prod_eq_single i (fun j _ hj ↦ by rw [ite_eq_right (fun h ↦ hj h.2.symm), pow_zero])
-      (fun h ↦ absurd (mem_range.mpr hi) h)]
-    rw [ite_eq_left ⟨rfl, rfl⟩, pow_one]
-  change P (diagramWeight (rankAt n') κ) = _
-  rw [diagramWeight_eq_of_fitsRanks hF, hP_add, mul_comm, diagramWeight]
+  rw [← prod_mul_distrib]
+  refine prod_congr rfl fun τ _ ↦ ?_
+  -- Separate the columns of full height from those of smaller height.
+  have h_weight (i : ℕ) (hi : i ∈ range (rankAt n τ)) :
+      diagramWeight (rankAt n') κ (τ, i) =
+        schurDetExp n n' κ τ + ∑ h ∈ Ioo i (rankAt n τ), κ τ h := by
+    rw [diagramWeight_eq_of_fitsRanks hF, Finsupp.add_apply, diagramWeight_apply]
+    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, ite_and, mem_range.mp hi, add_comm]
+  rw [prod_congr rfl fun i hi ↦ congrArg (fun m ↦ ρ τ i ^ m) (h_weight i hi)]
+  simp only [pow_add, prod_mul_distrib, prod_pow]
   congr 1
-  · rw [hP_sum]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    rw [hP_smul, hP_sum]
-    exact congrArg (· ^ _) (prod_congr rfl fun i hi ↦ hP_single τ (mem_range.mp hi))
-  · rw [hP_sum]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    rw [hP_sum, ← Fin.prod_univ_eq_prod_range]
-    refine prod_congr rfl fun h _ ↦ ?_
-    rw [hP_smul, hP_sum]
-    exact congrArg (· ^ _) (prod_congr rfl fun i hi ↦ hP_single τ ((mem_range.mp hi).trans h.isLt))
+  -- Each column of height `h` contains exactly the rows `i < h`.
+  rw [Fin.prod_univ_eq_prod_range (fun h ↦ (∏ i ∈ range h, ρ τ i) ^ κ τ h)]
+  simp only [← prod_pow_eq_pow_sum, ← prod_pow]
+  apply prod_comm'
+  intro i h
+  simp only [mem_range, mem_Ioo]
+  omega
 
 /-- Let `Φ` be a finite type, `n` and `n'` families of finite index types, and `κ` a weight with
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`.

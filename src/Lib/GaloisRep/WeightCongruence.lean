@@ -240,7 +240,7 @@ lemma hasNoSmallRelations_of_rapid_decrease {N : ℕ} {κ : ℕ → ℕ}
     (hκ : ∀ h ≥ (2 : ℕ), κ h = (N + 1) ^ (4 * (N - h))) :
     HasNoSmallRelations fun j : Fin N ↦ -∑ h ∈ Ioo (j : ℕ) N, (κ h + 1) := by
   let y (j : Fin N) : ℕ := ∑ h ∈ Ioo j.val N, (κ h + 1)
-  refine hasNoSmallRelations_of_lacunary y fun i j hij ↦ ?_
+  refine hasNoSmallRelations_of_lacunary y fun i j _ ↦ ?_
   -- The sum `y j` has at most `N` terms, all small against the term `κ j` of `y i`.
   have term_le (a : ℕ) (ha : a ∈ Ioo j.val N) : κ a + 1 ≤ (N + 1) ^ (4 * (N - j) - 3) := by
     rw [hκ a (by grind), Nat.succ_le_iff]
@@ -484,7 +484,7 @@ lemma GaloisRep.exists_padicModel_hecke_contraction (j : ℕ) :
     ∑ U ∈ {U : Submodule (ResField w) (Fin N → ResField w) | Module.finrank (ResField w) U = N - j},
       .pi fun (g, i) ↦ ∑ b, Y (some (U, i, b)) • LinearMap.proj (g * γ U, b)
   let c : ℤ := if j ≤ N then (-1) ^ (N - j) * w.q ^ (N - j).choose 2 else 0
-  refine ⟨-(Y y)⁻¹, by simpa using h_pos, fun hl ↦ ?_, c • -(Y y)⁻¹ • T₀, fun φ r hφ z ↦ ?_, ?_⟩
+  refine ⟨-(Y y)⁻¹, by simpa using h_pos, fun _ ↦ ?_, c • -(Y y)⁻¹ • T₀, fun φ r hφ z ↦ ?_, ?_⟩
   · -- If `w ∤ l` the matrices are `1`, so the nonzero `Y y` is `1`.
     cases y with
     | none => simp [Y]
@@ -651,15 +651,15 @@ private lemma exists_padicModel_eq_transporterLinearMap_weylRep_coeff
         β ⬝ᵥ weylRep a b (fun τ : T ↦ padicComponents (c * k.val)⁻¹ τ) *ᵥ ξ := by
   let e {α} := Equiv.piEquivPiSubtypeProd (· ∈ T) α
   let ν : Weight E := (e.symm (a, (e κ.1).2), e.symm (b, (e κ.2).2))
-  obtain ⟨ρ, hρ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
+  obtain ⟨ρ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T ν.1
     (e.apply_symm_apply _)
-  obtain ⟨σ, hσ⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
+  obtain ⟨σ, _⟩ := exists_weylRep_eq_submatrix_kronecker (N := N) (l := l) T κ.1 rfl
   -- `M` contracts the `T`-factor with `β`; `φ` is the form on the class of `c` made from `ξ ⊗ e_y`.
   let M : Matrix (WeylIndex (Fin N) κ.1) (WeylIndexFamily (fun _ ↦ Fin N) ν.1) (PadicAlgCl l) :=
     (vecMulVec (col 1 (σ y).1) β ⊗ₖ 1).submatrix σ ρ
   let φ : levelSpace ((stdSpace E _).formTranslation ν) K θ := deltaForm (o := ⟨hθ⟩) _ _ _ c
     (ιℓ.symm ∘ ((replicateCol _ ξ ⊗ₖ 1).submatrix ρ σ *ᵥ Pi.single y 1))
-  refine ⟨ν, φ, M, by simp +contextual [ν, e], by simp +contextual [ν, e], fun x hx ↦ ?_, ?_⟩
+  refine ⟨ν, φ, M, by simp +contextual [ν, e], by simp +contextual [ν, e], fun x _ ↦ ?_, ?_⟩
   · simp [M, ν, e, *, ← Pi.one_def, ← map_mul, Pi.mul_def, ← mul_kronecker_mul]
   · -- Both sides are sums over `transporter K embFin c g` (the model of `φ` by the definition of
     -- `deltaForm`); compare term by term.
@@ -734,7 +734,7 @@ lemma padicModel_mem_uniformClosure {K : Subgroup (Gf E (Fin N))} (hK : IsLevel 
   -- is bounded by the ultrametric inequality.
   obtain ⟨B, hB, hR_le⟩ := (isCompact_range hR).isBounded.exists_pos_norm_le
   refine map_mem_uniformClosure_of_bound (transporterLinearMap κ θ T c y) hB
-    (fun φ δ hδ hφ x ↦ ?_) ?_
+    (fun φ δ _ hφ x ↦ ?_) ?_
     (mem_uniformClosure_weylRep_coeff z _
       (fun k τ i j ↦ padicComponents_apply_mem_iSup_adjoin T (c * k.val)⁻¹ τ i j)
       hΦ h_factor)

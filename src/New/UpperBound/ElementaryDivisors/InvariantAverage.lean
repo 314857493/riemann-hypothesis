@@ -10,6 +10,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.RingTheory.LocalRing.Multinomial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Homogeneous
 public import Lib.GLn.SchurModule.Basic
 public import Lib.General.Groups.BesselGroups
@@ -73,36 +74,6 @@ open MvPolynomial Matrix IsLocalRing Finsupp Module LinearMap Submodule Finset N
 
 /-! ### Multinomial coefficients and adjoint substitutions -/
 
-/-- Let the prime `p` be a non-unit of the valuation domain `O`. A binomial coefficient with upper
-index `< p ^ f` divides `p ^ f` in `O`. -/
-lemma cast_choose_dvd_pow {O : Type} [CommRing O] [IsDomain O] [ValuationRing O] {p : ℕ}
-    (hp_prime : p.Prime) (hp : ¬IsUnit (p : O)) {f n m : ℕ} (h_lt : n + m < p ^ f) :
-    ((n + m).choose n : O) ∣ p ^ f := by
-  -- The coefficient `c` is a unit times `p ^ v`, where `v ≤ f` is its `p`-adic valuation.
-  set c : ℕ := (n + m).choose n
-  have h_coprime : p.Coprime (ordCompl[p] c) :=
-    coprime_ordCompl hp_prime (choose_ne_zero le_self_add)
-  have h_unit : IsUnit ((ordCompl[p] c : ℕ) : O) :=
-    notMem_maximalIdeal.1 (Ideal.IsPrime.notMem_of_isCoprime_of_mem h_coprime.cast hp)
-  have h_le : c.factorization p ≤ f :=
-    calc c.factorization p ≤ log p (n + m) := factorization_choose_le_log
-      _ ≤ log p (p ^ f) := log_mono_right h_lt.le
-      _ = f := log_pow hp_prime.one_lt f
-  rw [← ordProj_mul_ordCompl_eq_self c p, cast_mul, cast_pow, h_unit.mul_right_dvd]
-  exact pow_dvd_pow (p : O) h_le
-
-/-- Let the prime `p` be a non-unit of the valuation domain `O`. A multinomial coefficient over `s`
-of total degree `< p ^ f` divides `p ^ (#s * f)` in `O`. -/
-lemma cast_multinomial_dvd_pow {O : Type} [CommRing O] [IsDomain O] [ValuationRing O] {p : ℕ}
-    (hp_prime : p.Prime) (hp : ¬IsUnit (p : O)) {κ : Type*} {f : ℕ} (s : Finset κ) (α : κ → ℕ)
-    (h_lt : ∑ i ∈ s, α i < p ^ f) : (multinomial s α : O) ∣ p ^ (#s * f) := by
-  -- The coefficient is a product of `#s` binomial coefficients.
-  induction s using cons_induction with
-  | empty => simp
-  | cons a s ha ih =>
-    rw [multinomial_cons, cast_mul, card_cons, Nat.add_one_mul, pow_add, mul_comm]
-    exact mul_dvd_mul (ih (by grind)) (cast_choose_dvd_pow hp_prime hp (by simpa using h_lt))
-
 /-- Give the polynomials in the variables `σ` the bilinear form for which monomials are orthogonal
 and `⟨x ^ α, x ^ α⟩ = η α`. The weights `η` are adjoint weights if, for every matrix `A`, the linear
 substitutions of the variables (`linSubst`) by `A` and by `Aᵀ` are adjoint for this form. -/
@@ -145,7 +116,13 @@ lemma exists_isAdjointWeight {O : Type} (σ : Type) [CommRing O] [Fintype σ] [I
   have h_quot (γ : σ → ℕ) : ∃ c : O,
       (if ∑ i, γ i < p ^ f then (p : O) ^ (card σ * f) else 0) = multinomial univ γ * c := by
     split_ifs with h_lt
-    exacts [cast_multinomial_dvd_pow hp_prime hp univ γ h_lt, dvd_zero _]
+    · refine (hp_prime.exists_multinomial_mul_eq_prime_pow hp univ γ ?_).imp fun _ ↦ Eq.symm
+      calc
+        (#(univ : Finset σ) - 1) * Nat.log p (∑ i, γ i)
+            ≤ card σ * Nat.log p (p ^ f) :=
+              Nat.mul_le_mul (Nat.sub_le _ _) (Nat.log_mono_right h_lt.le)
+        _ = card σ * f := by rw [Nat.log_pow hp_prime.one_lt]
+    · exact dvd_zero _
   choose (η : (σ → ℕ) → O) hη using h_quot
   refine ⟨fun γ ↦ η γ, fun γ hγ ↦ ?_, fun A α β ↦ ?_⟩
   · rw [multinomial_eq_of_support_subset (subset_univ _), ← hη γ, ← degree_eq_sum, ite_eq_left hγ]

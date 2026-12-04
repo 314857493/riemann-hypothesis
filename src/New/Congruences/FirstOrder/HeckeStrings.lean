@@ -202,6 +202,22 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
   exact mul_inv_cancel₀ hA_ne
 
+/-- In an ultrametric normed field, if `i < j` and `‖y ^ (j - i) - 1‖ = 1`, then a single `μ`
+cannot satisfy both `‖1 - y ^ i * μ‖₊ < 1` and `‖1 - y ^ j * μ‖₊ < 1`. -/
+private lemma one_le_nnnorm_one_sub_pow_mul_of_lt {K : Type*} [NormedField K]
+    [IsUltrametricDist K] {y μ : K} {i j : ℕ} (hij : i < j) (hy : ‖y ^ (j - i) - 1‖ = 1)
+    (hi : ‖1 - y ^ i * μ‖₊ < 1) : 1 ≤ ‖1 - y ^ j * μ‖₊ := by
+  by_contra! hj
+  -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
+  -- difference of two numbers of norm < 1.
+  have h_unit : valuation (y ^ i * μ) = 1 := by
+    simpa only [sub_sub_cancel] using valuation.map_one_sub_of_lt hi
+  have h_step : valuation (y ^ (j - i) - 1) = 1 := NNReal.eq hy
+  have h_factor : 1 - y ^ i * μ - (1 - y ^ j * μ) = y ^ i * μ * (y ^ (j - i) - 1) := by
+    rw [← pow_sub_mul_pow y hij.le]
+    ring
+  exact (valuation.map_sub_lt hi hj).ne (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
+
 /-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
 one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
 `y^i μ` is not congruent to one modulo the maximal ideal. -/
@@ -212,21 +228,9 @@ lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsU
   -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
   by_contra! h_all
   choose μ h_root h_lt using h_all
-  replace h_lt (i : ℕ) : valuation (1 - y ^ i * μ i) < 1 := h_lt i
-  have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := by
-    intro h_eq
-    -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
-    -- difference of two numbers of norm < 1.
-    have h_unit : valuation (y ^ (i : ℕ) * μ i) = 1 := by
-      simpa only [sub_sub_cancel] using valuation.map_one_sub_of_lt (h_lt i)
-    have h_step : valuation (y ^ (j - i : ℕ) - 1) = 1 :=
-      NNReal.eq (hy _ ⟨by omega, by omega⟩)
-    have h_factor : 1 - y ^ (i : ℕ) * μ i - (1 - y ^ (j : ℕ) * μ j) =
-        y ^ (i : ℕ) * μ i * (y ^ (j - i : ℕ) - 1) := by
-      rw [← h_eq, ← pow_sub_mul_pow y (show (i : ℕ) ≤ j from hij.le)]
-      ring
-    exact (valuation.map_sub_lt (h_lt i) (h_lt j)).ne
-      (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
+  have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := fun h_eq ↦
+    (one_le_nnnorm_one_sub_pow_mul_of_lt hij (hy _ ⟨by omega, by omega⟩) (h_lt i)).not_gt
+      (h_eq ▸ h_lt j)
   exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (Function.Injective.of_lt_imp_ne h_ne)
     (fun i ↦ isRoot_of_mem_roots (h_root i)) (by simp)
 
@@ -309,7 +313,7 @@ lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i 
   -- makes `frobValue` a root of `S`; as `‖frobValue‖ ^ 2 = w.q ^ card r`, unitarity gives the whole
   -- chain (`Patching.isRoot_chain_of_norm`).
   have hA : IsPlaceOver (placeOver w) w := w.isPlaceOver_placeOver
-  obtain ⟨s, hs⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
+  obtain ⟨s, _⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
   have hs_inv : IsFrob (placeOver w) w.q s⁻¹⁻¹ := by rwa [inv_inv]
   -- Local-global compatibility: the Hecke polynomial kills geometric Frobenius.
   have h_compat : IsCompatibleAt f.val (card n) w x.galRep (placeOver w) :=
@@ -386,7 +390,7 @@ lemma eventually_exists_hasRootChain
     tendsto_place_mostFrobenii.eventually (x.isEigenform hf hf_ne).2,
     tendsto_place_mostFrobenii.eventually (eventually_notMem_star_notMem ℓ ∅)]
     with y h_att h_eig ⟨_hw_star, _hw_not_mem, hℓ⟩ S hS h_cong
-  obtain ⟨hw, h_hecke⟩ := h_eig y.prime_q
+  obtain ⟨_, h_hecke⟩ := h_eig y.prime_q
   obtain ⟨T, hT⟩ := prod_X_sub_C_dvd_comp_of_hasHeckePolyAt hf hf_ne h_one y hℓ h_hecke
   set B : (PadicAlgCl ℓ)[X] :=
     ∏ j ∈ Finset.range O.rankDiff, (X - C (cyclotomicInv ℓ D.E (PadicAlgCl ℓ) y.frob ^ j))
@@ -462,13 +466,13 @@ lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P
 /-- Let `O` be a descent pair over the CM field E = `D.E` of admissible data `D`, and `Z`, `N`
 subspaces of `O.FormV`, the forms of the level and weight of `O` on its definite space
 V = `stdSpace D.E n`. Let `Z` be stable under the Hecke polynomial operators `O.heckePolyOnForms`,
-evaluated at any complex X, at all split places off the places of `O` and their conjugates. If every
-form of `Z` that, viewed as a smooth form on V, is nonzero and lies in an isotypic space lies in
-`N`, then `Z ≤ N`. -/
+evaluated at the integers from zero to the rank, at all split places off the places of `O` and
+their conjugates. If every form of `Z` that, viewed as a smooth form on V, is nonzero and lies in
+an isotypic space lies in `N`, then `Z ≤ N`. -/
 lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] [DecidableEq r]
     [Fintype n] [DecidableEq n] {O : DescentPair D.E r n} {Z N : Submodule ℂ O.FormV}
-    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
-      Z ∈ (O.heckePolyOnForms (w := w) hw hS X).invtSubmodule)
+    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure)
+      (j : Fin (Fintype.card n + 1)), Z ∈ (O.heckePolyOnForms (w := w) hw hS (j : ℕ)).invtSubmodule)
     (h_iso : ∀ x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp), ∀ v : O.FormV, v ∈ Z →
       v.toSmoothForm ∈ x.val ∧ v.toSmoothForm ≠ 0 → v ∈ N) : Z ≤ N := by
   classical
@@ -494,10 +498,10 @@ lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] 
       (i : ℕ) : ∀ f ∈ Z', heckeSplit τ (w := w) hw i f ∈ Z' := by
     rintro _ ⟨y, hy, rfl⟩
     have h_off : w ∉ O.places.conjClosure := hS ▸ fun h ↦ h.elim h_out h_out'
-    have h_poly (X : ℂ) : heckePolyOp τ hw X (toSmoothForm y) ∈ Z' :=
-      ⟨O.heckePolyOnForms hw h_off X y, hZ_stable w hw h_off X hy, rfl⟩
-    -- The operators sending `toSmoothForm y` into `Z'` form a subspace with all the Hecke
-    -- polynomial operators in it, hence with every `heckeSplit` in it.
+    have h_poly (j : Fin (Fintype.card n + 1)) : heckePolyOp τ hw (j : ℕ) (toSmoothForm y) ∈ Z' :=
+      ⟨O.heckePolyOnForms hw h_off (j : ℕ) y, hZ_stable w hw h_off j hy, rfl⟩
+    -- The operators sending `toSmoothForm y` into `Z'` form a subspace containing the sampled
+    -- Hecke polynomial operators, hence also every `heckeSplit`.
     exact heckeSplit_mem_of_heckePolyOp (Z'.comap (.applyₗ (toSmoothForm y))) h_poly i
   rw [← map_le_map_iff_of_injective (f := toSmoothForm) Subtype.val_injective]
   refine (le_span_isSphericalOff Z' h_sph h_stable).trans (span_le.2 ?_)

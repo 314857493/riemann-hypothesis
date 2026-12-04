@@ -359,7 +359,7 @@ lemma hasCrysComparison_of_witt (b : FullSubcategory IsPerfectTorsionFree)
     rw [E.p_eq_zero_mod_pdIdeal, span_singleton_zero]
     infer_instance
   · -- `Hom(b, S^♭) = Hom(OC ⊗ W b, S) = Hom(W b, S) = Hom(T, S)`.
-    exact ((map_bijective.mpr (hk.comp_bijective _ c.isAdicComplete_prodRing)).comp
+    exact ((map_bijective.mpr (hk.comp_bijective _ (IsAdicComplete.pi_span_natCast p))).comp
       (pointMap_algBaseChange_unit_bijective ..)).comp
       (homTiltIso.app _).toEquiv.bijective
   · -- Almost descent (`isAcyclicOnPerfect_almostCoeff`) gives the comparison for the coefficients
@@ -433,7 +433,7 @@ private lemma isCompletionBijective_witt_tensor (G : Type) [AddCommMonoid.{0} G]
   -- As `W(b)` is `p`-torsion-free, injectivity modulo `p` passes to all powers of `p`.
   have h_map_mul (t : T) : k.hom ((p : T) * t) = (p : wittFunctor.obj b) * k.hom t := by simp
   have h_p_mem : (p : WittVector p b) ∈ nonZeroDivisors (WittVector p b) :=
-    mem_nonZeroDivisors_iff_left.mpr fun x hx ↦
+    mem_nonZeroDivisors_iff_left.mpr fun x _ ↦
       h_ct.regular.right_eq_zero_of_smul (by rwa [nsmul_eq_mul])
   exact .of_dvd_sub_of_pow_dvd _ h_surj fun n t ↦ pow_dvd_of_map h_map_mul h_p_mem h_dvd
 
@@ -1206,7 +1206,7 @@ private lemma bijective_pullₗ_toCrysBaseChange [IsDomain S] [IsDiscreteValuati
       simpa using h_sum
     -- Applying `ω` to the relation gives the relation between the coordinates.
     simpa [ω, smul_tmul'] using hω ⟨_, h_sum_ker⟩
-  refine hN.isBijective_of_isReductionMod hS h.isCompleteTorsionFree (fun D ↦ D.property) hp toCompl
+  refine hN.isBijective_of_isReductionMod hS h.isCompleteTorsionFree (fun D ↦ D.property) toCompl
     (fun m h_div ↦ ?_) (fun D ↦ (crysBaseChange.obj D).property)
     (fun _ _ _ _ ↦ .comp_algebraMap) n
   -- An independent family of `H^m(N, D)` of the size of its rank stays independent in the finite
