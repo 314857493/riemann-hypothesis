@@ -677,7 +677,8 @@ private lemma isParam_compactForm_gridParam {j : ℕ} {P : Parameters} (D : Data
     simp only [gridParam_add_lowering, mem_image, mem_univ, true_and]
     rw [D.gridBlockEquiv.exists_congr_left]
     simp [CentreSystem.entries, CentreSystem.block, gridCentres, gridBlocks, mem_centeredBlock,
-      Fin.exists_iff, h_shift, or_assoc, eq_comm (a := y)]
+      -TauCeti.DiscreteSeries.mem_centeredBlock, Fin.exists_iff, h_shift, or_assoc,
+      eq_comm (a := y)]
 
 private lemma hasGap_compactForm_gridParam {j : ℕ} {P : Parameters} (D : Data P) {o i : ℕ}
     (τ : D.Φ) (z : Bool) :

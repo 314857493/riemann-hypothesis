@@ -38,6 +38,8 @@ Notions from other files:
 namespace New
 
 open Fintype Finset
+open TauCeti.DiscreteSeries (centeredBlock centeredBlock_def card_centeredBlock
+  image_neg_centeredBlock)
 
 /-- A stem and a finite set of centres at one place. Each centre has a value, a length and a kind,
 down or up. The entries of the stem are doubled; the values of the centres are not. -/
@@ -329,7 +331,7 @@ theorem IsParam.isBlockRule_neg_insert_of_up {B' : Finset ι} (hl : X.IsParam B 
           centeredBlock (-X.center c) (card n' - card n) := by
       rw [h_entries, image_union, image_neg_centeredBlock]
     simpa only [image_image, Function.comp_def, neg_add, sub_eq_add_neg, Pi.neg_apply,
-      centeredBlock] using h_neg
+      centeredBlock_def] using h_neg
   · change -l x - (card n' : ℤ) % 2 = -l' r - (card n : ℤ) % 2 at h_eq
     change s x ≠ t r ↔ -l x - (card n' : ℤ) % 2 < 2 * -X.center c
     -- For an up centre, c counts for the entries above it.
