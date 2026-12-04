@@ -286,12 +286,13 @@ string is multiplied by `u a⁻¹` and the second half by `u ā`. If `N = π π�
 is `gluedGram N 0`, reindexed by `e`. It agrees with `J` except that, for odd `s`, the vector of
 `Unit` has norm `0` and pairs to `-1` with the middle vector. -/
 lemma gram_gradedLatticeBasis_eq_gluedGram
-    [Finite X] (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*} [CommRing S]
+    (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*} [CommRing S]
     [StarRing R] {f : S →+* R} (a : Rˣ) {π : Rˣ} (u : unitary R)
     (hN : f (N : S) = π * star (π : R)) :
     (gradedLatticeBasis e a π u)ᴴ * (gradedGram e (N : S)).map f * gradedLatticeBasis e a π u =
       reindex e e (gluedGram (N : R) 0) := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (e ∘ Sum.inl ∘ Sum.inl)
+    ((e.injective.comp Sum.inl_injective).comp Sum.inl_injective)
   -- The blocks of the basis are `T`, `0`, `Z`, `D`; the form is `G` on the string.
   let T : Matrix (X ⊕ Unit) (X ⊕ Unit) R :=
     if Odd s then diagonal (1 ⊕ᵥ fun _ : Unit ↦ ((star π)⁻¹ : Rˣ).val) else 1
@@ -440,12 +441,13 @@ changed as follows. For odd `s`, the string vectors are multiplied by `u` and th
 half of the string is multiplied by `u a⁻¹` and the second half by `u ā`. If `N = π π̄` in `R`,
 then `Bᴴ J B` is unimodular over every subring `O` of `R`: it is hermitian and lies in `GL(O)`. -/
 lemma isUnimodular_gradedLatticeBasis_gram
-    [Finite X] {s N : ℕ} (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*}
+    {s N : ℕ} (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*}
     {O : Subring R} [CommRing S] [StarRing R] {f : S →+* R} {a π : Rˣ} {u : unitary R}
     (hN : f (N : S) = π * star (π : R)) :
     IsUnimodular O ((gradedLatticeBasis e a π u)ᴴ * (gradedGram e (N : S)).map f *
       gradedLatticeBasis e a π u) := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (e ∘ Sum.inl ∘ Sum.inl)
+    ((e.injective.comp Sum.inl_injective).comp Sum.inl_injective)
   -- The Gram matrix is `gluedGram N 0`, reindexed by `e`; it and its inverse `gluedGram 0 N` have
   -- entries in `O`.
   let B : Matrix ι ι R := gradedLatticeBasis e a π u
@@ -615,11 +617,12 @@ Let `J` be the image under `φ` of `New.gradedGram e N`, the form that is the id
 and pairs string vectors `b` and `s - 1 - b` to `1`, or to `-N` if they are equal. If exactly
 `⌊(s + 1) / 2⌋` of the signs `ε i` are `-1`, then `yᴴ J y = diag(ε)` (`New.signMatrix ε`) for some
 complex matrix `y`, which is unitary if `N = 1`. -/
-lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix [Finite X] (e : (X ⊕ Unit) ⊕ Fin s ≃ ι)
+lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix (e : (X ⊕ Unit) ⊕ Fin s ≃ ι)
     (φ : R →+* ℂ) (hN : 0 < N) {ε : ι → ℤˣ} (hε : negCount ε = (s + 1) / 2) :
     ∃ y : Matrix ι ι ℂ, yᴴ * (gradedGram e (N : R)).map φ * y = signMatrix ε ∧
       (N = 1 → yᴴ * y = 1) := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (e ∘ Sum.inl ∘ Sum.inl)
+    ((e.injective.comp Sum.inl_injective).comp Sum.inl_injective)
   -- Up to a bijection `f` of the indices the signs are `1` on `X ⊕ Unit` and `stringSign s` on
   -- the string. The frame is the identity on `X ⊕ Unit` and `stringFrame s N` on the string.
   let σ : (X ⊕ Unit) ⊕ Fin s → ℤˣ := 1 ⊕ᵥ stringSign s
