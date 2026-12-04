@@ -123,7 +123,7 @@ def divStarClass : (𝔸f E)ˣ →* U1ClassGroup Q := (QuotientGroup.mk' _).comp
 /-- Let `E` be a CM field, with complex conjugation `y ↦ ȳ`, and `Q` a finite set of finite places
 of `E`. The map `divStarClass Q`, which sends a finite idele `y` to the class of `y / ȳ` in `Cl_Q`,
 is surjective, by Hilbert's Theorem 90 for finite ideles. -/
-lemma divStarClass_surjective (Q : Finset (FinPlace E)) :
+lemma divStarClass_surjective :
     Function.Surjective (divStarClass Q : (𝔸f E)ˣ → U1ClassGroup Q) :=
   QuotientGroup.mk_surjective.comp finIdele_divStar_surjective
 
@@ -304,7 +304,7 @@ character of modulus `Q` trivial above `ℓ` (`IsFromU1`), and for `v` in `I`, o
 `φ v` be a Frobenius element at a place (valuation subring) `A v : ClosurePlace` of `Ω` over `v`.
 Then the value of `ψ` at `Θ_{Q ∪ I}` is its value at `Θ_Q` times the factors
 `1 - (ϑ ψ)(φ v) ^ (±1) (v.q) ^ (-e)` for `v` in `I`, `e` in the list and both signs. -/
-lemma groupRingEval_element_union (Y : StickelbergerSystem ℓ S₀ g₀)
+lemma groupRingEval_element_union
     {Q I : Finset (FinPlace E)} (h_disj : Disjoint Q I) (h_aux : IsAuxiliary S₀ (Q ∪ I))
     {ψ : Gal(Ω/E) →* PadicAlgCl ℓ} (hψ : IsFromU1 (placesDividing E ℓ) Q ψ)
     {A : FinPlace E → ClosurePlace} (hA : ∀ v ∈ I, IsPlaceOver (A v) v)
