@@ -79,8 +79,7 @@ of height `i + 1`, if `i + 1 < N`. -/
 lemma diagramWeight_eq_add_succ {N i : ℕ} (τ : Φ) (hi : i + 1 < N) :
     diagramWeight (fun _ : Φ ↦ N) κ (τ, i) =
       κ τ (i + 1) + diagramWeight (fun _ : Φ ↦ N) κ (τ, i + 1) := by
-  have h_Ioo : Ioo i N = insert (i + 1) (Ioo (i + 1) N) := by grind
-  rw [diagramWeight_apply, diagramWeight_apply, h_Ioo, sum_insert (by simp)]
+  rw [GL.diagramWeight_eq_succ_add, ite_eq_left hi, add_comm]
 
 /-- With the constant bound `N`, `diagramWeight` vanishes at `(τ, i)` whenever `N ≤ i + 1`. Only
 columns of height `h < N` count, and no such `h` has `i < h`. -/
@@ -293,8 +292,7 @@ lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
   · -- The first row of `γ` is at most the first row of `κ`, which is one term of `boxes`.
     have h_row : diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) ≤
         diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) := by
-      simp only [diagramWeight_apply, ← h_split]
-      exact sum_le_sum fun q _ ↦ Nat.le_add_right (γ τ q) (κ₁ τ q)
+      simp [← h_split, diagramWeight_add]
     have h_term : diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) ≤ boxes κ (card n') := by
       grw [← FitsRanks.refl.sum_diagramWeight_eq_boxes,
         ← single_le_sum (by simp) (mem_univ (τ, ⟨0, by omega⟩))]
