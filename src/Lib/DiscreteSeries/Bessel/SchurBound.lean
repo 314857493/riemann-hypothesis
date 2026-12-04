@@ -250,7 +250,7 @@ theorem IsBoundedMeasurable.integral_inner_convolve (hF_int : Integrable F ν) (
     {h : G → E} (hh : IsBoundedMeasurable h) :
     ∫ y : G, ⟪h y, convolve F x y⟫_ℂ ∂ν =
       ∫ a : G, x a⁻¹ * ∫ y : G, ⟪h y, F (y * a)⟫_ℂ ∂ν := by
-  obtain ⟨h_meas, C, hC⟩ := hh
+  obtain ⟨_, C, hC⟩ := hh
   have h_prod := hF.integrable_prod_translate hν hc hF_left hF_int hx
   have h_int : Integrable (fun p : G × G ↦ ⟪h p.2, x p.1⁻¹ • F (p.2 * p.1)⟫_ℂ) (volume.prod ν) :=
     (h_prod.norm.const_mul C).mono'
