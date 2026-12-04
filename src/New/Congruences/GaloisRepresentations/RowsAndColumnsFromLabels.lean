@@ -88,6 +88,28 @@ lemma norm_pow_sub_pow_eq_one {x : PadicAlgCl ℓ} (hx : IsOfFinOrder x) (a b : 
     _ ≤ ‖x ^ a - x ^ b‖ :=
       (Valuation.integer.integers _).le_of_dvd (sub_dvd_pow_sub_pow (z ^ a) (z ^ b) _)
 
+/-- If the product of linear factors with roots `μ` kills `Z`, and each root of `μ` is not `1`
+and has order dividing `D.levelPrime i ^ d - 1`, then every root `x` of `Z.charpoly` satisfies
+`ellVal (x - 1) ≤ padicValNat ℓ D.chosenGroupOrder`. -/
+private lemma ellVal_sub_one_le_of_mem_roots_charpoly {i : Fin 2}
+    {μ : Multiset (PadicAlgCl ℓ)}
+    (hμ : ∀ y ∈ μ, y ≠ 1 ∧ ∃ d ∈ Set.Icc 1 D.r,
+      y ^ (D.levelPrime i ^ d - 1) = 1)
+    {Z : Matrix r r (PadicAlgCl ℓ)}
+    (h_kill : aeval Z (μ.map (X - C ·)).prod = 0)
+    {x : PadicAlgCl ℓ} (hx : x ∈ Z.charpoly.roots) :
+    ellVal (x - 1) ≤ padicValNat ℓ D.chosenGroupOrder := by
+  have hxμ : x ∈ μ := by
+    simpa only [IsRoot.def, eval_multiset_prod, Multiset.map_map, Function.comp_apply, eval_sub,
+      eval_X, eval_C, prod_eq_zero_iff, mem_map, sub_eq_zero,
+      exists_eq_right'] using isRoot_of_isRoot_charpoly h_kill (isRoot_of_mem_roots hx)
+  obtain ⟨h_ne, d, ⟨hd_pos, hd_le⟩, hxd⟩ := hμ x hxμ
+  have h_norm : ‖(D.levelPrime i ^ d - 1 : PadicAlgCl ℓ)‖ ≤ ‖x - 1‖ := by
+    simpa only [NeZero.pos, Nat.cast_pred,
+      Nat.cast_pow] using norm_natCast_le_norm_sub_of_pow_eq_one hxd (one_pow _) h_ne
+  exact (ellVal_le_ellVal h_norm).trans
+    (ellVal_levelPrime_pow_sub_one_le D ℓ i ⟨hd_pos, hd_le.trans D.nat_le_of_hasLogBound⟩)
+
 /-- Let the matrix `Z` be killed by the polynomial with roots `μ`, where each member `y` of `μ` is
 different from `1` and satisfies `y ^ (D.levelPrime i ^ d - 1) = 1` for some `1 ≤ d ≤ D.r`. Then the
 `ℓ`-adic valuation of `det (Z - 1)` is at most `card r` times that of `D.chosenGroupOrder`. -/
@@ -97,18 +119,8 @@ lemma ellVal_det_sub_one_le_card_mul {i : Fin 2} {μ : Multiset (PadicAlgCl ℓ)
     ellVal (Z - 1).det ≤ card r * padicValNat ℓ D.chosenGroupOrder := by
   -- Each eigenvalue `x` is a root of unity `≠ 1` of order dividing some `D.levelPrime i ^ d - 1`,
   -- so the valuation of `x - 1` is at most that of `D.levelPrime i ^ d - 1`.
-  have h_root : ∀ x ∈ Z.charpoly.roots, ellVal (x - 1) ≤ padicValNat ℓ D.chosenGroupOrder := by
-    intro x hx
-    have hxμ : x ∈ μ := by
-      simpa only [IsRoot.def, eval_multiset_prod, Multiset.map_map, Function.comp_apply, eval_sub,
-        eval_X, eval_C, prod_eq_zero_iff, mem_map, sub_eq_zero,
-        exists_eq_right'] using isRoot_of_isRoot_charpoly h_kill (isRoot_of_mem_roots hx)
-    obtain ⟨h_ne, d, ⟨hd_pos, hd_le⟩, hxd⟩ := hμ x hxμ
-    have h_norm : ‖(D.levelPrime i ^ d - 1 : PadicAlgCl ℓ)‖ ≤ ‖x - 1‖ := by
-      simpa only [NeZero.pos, Nat.cast_pred,
-        Nat.cast_pow] using norm_natCast_le_norm_sub_of_pow_eq_one hxd (one_pow _) h_ne
-    exact (ellVal_le_ellVal h_norm).trans
-      (ellVal_levelPrime_pow_sub_one_le D ℓ i ⟨hd_pos, hd_le.trans D.nat_le_of_hasLogBound⟩)
+  have h_root : ∀ x ∈ Z.charpoly.roots, ellVal (x - 1) ≤ padicValNat ℓ D.chosenGroupOrder :=
+    fun x hx ↦ ellVal_sub_one_le_of_mem_roots_charpoly hμ h_kill hx
   have h_det : (Z - 1).det = (Z.charpoly.roots.map (· - 1)).prod := by
     simpa only [aeval_sub, aeval_neg, aeval_X, neg_neg, map_one, eval_sub, eval_neg, eval_X,
       eval_one] using (det_aeval_neg_eq_prod_roots Z (-X - 1) :)
