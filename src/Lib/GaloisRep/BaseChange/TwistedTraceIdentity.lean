@@ -544,7 +544,8 @@ lemma New.twistedNorm_inv_mul_mul_galoisGf {E E' n : Type*} [Field E] [CMType E]
 
 /-- The embedding of the rational unitary points of the standard space over `E'` in the finite
 adelic unitary group is entrywise, through `algebraMap E' (𝔸f E')`. -/
-private lemma New.stdSpace_embFin_eq {E' n : Type} [Field E'] [CMType E'] [Fintype n] [DecidableEq n] :
+private lemma New.stdSpace_embFin_eq {E' n : Type} [Field E'] [CMType E']
+    [Fintype n] [DecidableEq n] :
     (stdSpace E' n).embFin =
       U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
         (map_one (algebraMap E' (𝔸f E')).mapMatrix) :=
