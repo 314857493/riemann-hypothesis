@@ -303,9 +303,8 @@ lemma New.exists_lift_ofAlgForm_eq_smul {E : Type} [Field E] [CMType E]
   refine (integral_mul_eq_classIntegral hl K Θ_aut _ Θ_coef).trans ?_
   rw [classIntegral_map_mul_right L 1 (k.integrand_mem_smoothInvariants f φ z) (by simp)]
   change _ * L _ = _
-  simp only [L, algFormCoeff, Kernel.lift, LinearMap.smul_apply, LinearMap.comp_apply,
-    LinearMap.pi_apply, LinearMap.domRestrict_apply, LinearMap.proj_apply, Pi.smul_apply,
-    smul_eq_mul, LinearMap.mk₂_apply, div_eq_mul_inv, mul_inv]
+  simp only [L, algFormCoeff_apply, Kernel.lift, LinearMap.smul_apply, LinearMap.comp_apply,
+    Pi.smul_apply, smul_eq_mul, LinearMap.mk₂_apply, div_eq_mul_inv, mul_inv]
   ring
 
 end DefiniteLift
@@ -339,7 +338,7 @@ lemma integral_theta_mul_algFormCoeff_add [DecidableEq n'] [DecidableEq n] (a b 
   rw [← integral_add ((pairThetaKer _ _ a b).integrable_theta_mul (h_rapid s) v h)
     ((pairThetaKer _ _ a b).integrable_theta_mul (h_rapid t) v h)]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
-  simp only [algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.add_apply, mul_add]
+  simp only [algFormCoeff_apply, LinearMap.add_apply, mul_add]
 
 omit [WeilData E] in
 /-- For a continuous function `α` on `GInf E (1 : n → ℤˣ)` and a scalar `r : ℂ`, there is a
@@ -367,14 +366,12 @@ private lemma exists_realConv_smul_ofAlgForm_eq_algFormCoeff [DecidableEq n]
       ((LinearMap.continuous_of_finiteDimensional (gramForm (highestVector κ l))).comp
         ((continuous_conjWeylRep (s := 1) (κ := κ) (e := e) v).comp continuous_inv))
   refine ⟨(strongIntegral volume T).toLinearMap, fun φ h ↦ ?_⟩
-  rw [realConv, algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearMap.domRestrict_apply, LinearMap.proj_apply, ContinuousLinearMap.coe_coe,
+  rw [realConv, algFormCoeff_apply, ContinuousLinearMap.coe_coe,
     strongIntegral_apply volume T T_int]
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
-  simp only [T, algFormCoeff, ContinuousLinearMap.coe_mk', LinearMap.smul_apply,
-    LinearMap.comp_apply, LinearMap.pi_apply, LinearMap.domRestrict_apply, LinearMap.proj_apply,
-    Pi.smul_apply, smul_eq_mul, Prod.fst_mul, Prod.snd_mul, mul_one, mul_inv_rev,
-    MonoidHom.map_mul, mul_apply_eq_comp, mul_assoc]
+  simp only [T, ofAlgForm, algFormCoeff_apply, ContinuousLinearMap.coe_mk', LinearMap.smul_apply,
+    LinearMap.comp_apply, Pi.smul_apply, smul_eq_mul, Prod.fst_mul, Prod.snd_mul, mul_one,
+    mul_inv_rev, MonoidHom.map_mul, mul_apply_eq_comp, mul_assoc]
 
 /-- For a translate `gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e x` of the highest-vector
 linear form by `x ∈ GInf E 1` and any Fock polynomial `P`, there is a linear form `t'` such that
@@ -433,8 +430,7 @@ private lemma isThetaLift_thetaKernel_translate [Nonempty n] [Nonempty n'] [Deci
   have h_fn : (fun g : G E 1 ↦ ofAlgForm l 1 φ (g * (x, 1)⁻¹)) =
       algFormCoeff 1 (gramForm (highestVector κ l) ∘ₗ conjWeylRep κ e x) φ := by
     ext g
-    simp only [algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply,
-      LinearMap.domRestrict_apply, LinearMap.proj_apply, Prod.fst_mul, Prod.snd_mul,
+    simp only [ofAlgForm, algFormCoeff_apply, LinearMap.comp_apply, Prod.fst_mul, Prod.snd_mul,
       Prod.fst_inv, Prod.snd_inv, inv_one, mul_one, mul_inv_rev, inv_inv, MonoidHom.map_mul,
       mul_apply_eq_comp]
   rw [h_fn] at h_mean
@@ -476,19 +472,17 @@ lemma isThetaLift_thetaKernel [Nonempty n] [Nonempty n'] [DecidableEq n'] [Decid
     exact isThetaLift_thetaKernel_translate hl hl' hc P x
   | zero =>
     refine ⟨0, fun o Φ φ h ↦ ?_⟩
-    simp only [algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.zero_apply,
-      mul_zero, integral_zero]
+    simp only [algFormCoeff_apply, LinearMap.zero_apply, mul_zero, integral_zero]
   | add s t _ _ hs ht =>
     obtain ⟨⟨s', hs'⟩, ⟨t', ht'⟩⟩ := hs, ht
     refine ⟨s' + t', fun o Φ φ h ↦ ?_⟩
     rw [integral_theta_mul_algFormCoeff_add, hs' o Φ φ h, ht' o Φ φ h]
-    simp only [algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.add_apply]
+    simp only [algFormCoeff_apply, LinearMap.add_apply]
   | smul r t _ ht =>
     obtain ⟨t', ht'⟩ := ht
     -- The integral is linear in `t` and the coefficient of the lift is linear in `t'`.
     refine ⟨r • t', fun o Φ φ h ↦ .trans ?_ congr(r * $(ht' o Φ φ h))⟩
     rw [← integral_const_mul]
-    simp only [algFormCoeff, LinearMap.pi_apply, LinearMap.comp_apply, LinearMap.smul_apply,
-      smul_eq_mul, mul_left_comm _ r]
+    simp only [algFormCoeff_apply, LinearMap.smul_apply, smul_eq_mul, mul_left_comm _ r]
 
 end New
