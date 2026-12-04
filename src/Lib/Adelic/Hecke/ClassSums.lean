@@ -6,6 +6,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Setoid.Basic
+import TauCeti.GroupTheory.DoubleCoset.ClassSum
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.DoubleCoset.Mass
 public import Lib.Adelic.Hecke.Basic
@@ -458,36 +459,6 @@ namespace New
 open MulAction DoubleCoset Function Finset HasFiniteType
 
 open Classical in
-/-- Let `ι` embed `H` with image the stabiliser of `e`, let `Δ`, `L` be the preimages of `Γ`, `K`,
-with `(Δ, L)` of finite type (finitely many classes, finite stabilisers, `L` compact open), and let
-`ι h = a⁻¹ g k` with `a ∈ Γ`, `k ∈ K`. Among the `γ ∈ Γ` with `g⁻¹ γ (ι d) ∈ K`, those with
-`γ • e = a • e` are as many as the elements of `Δ ∩ h L h⁻¹` if `Δ h L = Δ d L`, and there are none
-otherwise. -/
-lemma card_filter_smul_eq_ite_card_classAut {G H X : Type*} [Group G] [Group H] [MulAction G X]
-    [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H} [HasFiniteType Δ L] {e : X}
-    {ι : H →* G} (hι : Injective ι) (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι)
-    (hL : L = K.comap ι) {g a k : G} {h d : H} (ha : a ∈ Γ) (hk : k ∈ K) (hh : ι h = a⁻¹ * g * k)
-    {T : Finset G} (mem_T : ∀ γ : G, γ ∈ T ↔ γ ∈ Γ ∧ g⁻¹ * γ * ι d ∈ K) :
-    #{γ ∈ T | a • e = γ • e} =
-      if DoubleCoset.mk Δ L h = DoubleCoset.mk Δ L d then Nat.card (classAut Δ L h) else 0 := by
-  -- These `γ` are the `a * ι δ` with `δ ∈ Δ` and `h⁻¹ * δ * d ∈ L`.
-  obtain ⟨s, mem_s, card_s⟩ := exists_transporter Δ injective_id (by simp) L h d
-  have mem_s_iff (δ : H) : δ ∈ s ↔ a * ι δ ∈ T := by
-    have h_eq : ι (h⁻¹ * δ * d) = k⁻¹ * (g⁻¹ * (a * ι δ) * ι d) := by simp [hh, mul_assoc]
-    simp only [mem_s, id_eq, mem_T, hΔ, hL, Subgroup.mem_comap, h_eq,
-      K.mul_mem_cancel_left (inv_mem hk), Γ.mul_mem_cancel_left ha]
-  have fibre_eq :
-      {γ ∈ T | a • e = γ • e} = s.map ⟨fun δ ↦ a * ι δ, (mul_right_injective a).comp hι⟩ := by
-    ext γ
-    obtain ⟨x, rfl⟩ : ∃ x : G, a * x = γ := mul_left_surjective a γ
-    have smul_eq_iff : a • e = (a * x) • e ↔ ∃ δ : H, ι δ = x := by
-      rw [mul_smul, smul_left_cancel_iff, eq_comm, ← mem_stabilizer_iff, he, MonoidHom.mem_range]
-    suffices (a * x ∈ T ∧ ∃ δ : H, ι δ = x) ↔ ∃ δ : H, a * ι δ ∈ T ∧ ι δ = x by
-      simpa [smul_eq_iff, mem_s_iff]
-    grind
-  rw [fibre_eq, card_map, card_s]
-
-open Classical in
 /-- The class sum of the function that is `#(Γ ∩ g K g⁻¹)` on the double coset `Γ g₀ K` and `0`
 elsewhere is `1`: only the class of `g₀` contributes, and its weight cancels. -/
 lemma classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
@@ -498,41 +469,13 @@ lemma classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] {Γ 
     out_eq', ite_eq_left rfl, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast,
     inv_mul_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
 
-open Classical in
-/-- Let `ι` embed `H` with image the stabiliser of `e`, let `Δ`, `L` be the preimages of `Γ`, `K`,
-with `(Δ, L)` of finite type (finitely many classes, finite stabilisers, `L` compact open), and let
-`S = Γ e ∩ g K e`. Let `T h` be the set of `γ ∈ Γ` with `g⁻¹ γ (ι h) ∈ K`. Then the indicator of
-`S` is the sum, over the classes `d` of `(Δ, L)` and the `γ ∈ T d`, of point masses
-`1 / #(Δ ∩ d L d⁻¹)` at `γ • e`. -/
-lemma indicator_orbit_eq_sum {G H X : Type*} [Group G] [Group H] [MulAction G X]
-    [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H} [HasFiniteType Δ L] {e : X}
-    {ι : H →* G} (hι : Injective ι) (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι)
-    (hL : L = K.comap ι) {g : G} {S : Set X}
-    (hS : ∀ y : X, y ∈ S ↔ y ∈ orbit Γ e ∧ g⁻¹ • y ∈ orbit K e) {T : H → Finset G}
-    (mem_T : ∀ (h : H) (γ : G), γ ∈ T h ↔ γ ∈ Γ ∧ g⁻¹ * γ * ι h ∈ K) (y : X) :
-    S.indicator 1 y = ∑ d : DoubleCosets Δ L, ∑ γ ∈ T d.out,
-      if y = γ • e then (Nat.card (classAut Δ L d.out) : ℝ)⁻¹ else 0 := by
-  have mem_S (z : X) : z ∈ S ↔ (∃ a ∈ Γ, a • e = z) ∧ ∃ k ∈ K, k • e = g⁻¹ • z := by
-    simp [hS, orbit]
-  rw [Set.indicator_apply]
-  split_ifs with hy
-  · obtain ⟨⟨a, ha, rfl⟩, k, hk, hka⟩ := (mem_S y).1 hy
-    obtain ⟨h, hh⟩ : a⁻¹ * g * k ∈ ι.range := by simp [← he, mul_smul, hka]
-    -- Only the class of `h` contributes, with `#(Δ ∩ h L h⁻¹)` terms of the inverse size.
-    have inner_eq (d : DoubleCosets Δ L) :
-        (∑ γ ∈ T d.out, if a • e = γ • e then (Nat.card (classAut Δ L d.out) : ℝ)⁻¹ else 0) =
-          if DoubleCoset.mk Δ L h = d then 1 else 0 := by
-      rw [← sum_filter, sum_const, nsmul_eq_mul,
-        card_filter_smul_eq_ite_card_classAut hι he hΔ hL ha hk hh (mem_T _), out_eq']
-      split_ifs with hd
-      · rw [card_classAut_out h, hd, mul_inv_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
-      · simp
-    simp only [inner_eq, sum_ite_eq, mem_univ, ite_true, Pi.one_apply]
-  · -- If `y = γ • e` with `γ ∈ T d`, then `y ∈ S`, so every term vanishes.
-    refine (sum_eq_zero fun d _ ↦ sum_eq_zero fun γ hγ ↦ ite_eq_right fun hyγ ↦ hy ?_).symm
-    obtain ⟨hγΓ, hγK⟩ := (mem_T _ γ).1 hγ
-    have h_fix : ι d.out • e = e := by simp [← mem_stabilizer_iff, he]
-    exact (mem_S y).2 ⟨⟨γ, hγΓ, hyγ.symm⟩, _, hγK, by rw [mul_smul, mul_smul, h_fix, hyγ]⟩
+private lemma classAut_eq_mackeySubgroup {G : Type*} [Group G] (Γ K : Subgroup G) (g : G) :
+    classAut Γ K g = TauCeti.mackeySubgroup g K Γ := Subgroup.ext (by simp)
+
+private lemma doubleCosetClassSum_eq_classSum {G W : Type*} [Group G] [AddCommGroup W]
+    [Module ℚ W] (Γ K : Subgroup G) (f : G → W) :
+    TauCeti.doubleCosetClassSum Γ K f = classSum Γ K f := by
+  simp only [TauCeti.doubleCosetClassSum_def, classSum, classAut_eq_mackeySubgroup]
 
 open Pointwise in
 /-- Let `G` act on `X`, let `ι` embed `H` with image the stabiliser of `e`, and let `Δ`, `L` be the
@@ -545,28 +488,19 @@ lemma classSum_card_orbit (G H : Type*) {X : Type*} [Group G] [Group H] [MulActi
     [HasFiniteType Γ K] [HasFiniteType Δ L] (e : X) (ι : H →* G) (hι : Injective ι)
     (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι) (hL : L = K.comap ι) :
     classSum Γ K (fun g : G ↦ ((orbit Γ e ∩ g • orbit K e).ncard : ℝ)) = classSum Δ L 1 := by
-  classical
-  -- By `indicator_orbit_eq_sum`, summing over all points counts `S g` as `∑ d, #(T g (ι d)) * w d`;
-  -- summing that over the classes of `g` leaves `∑ d, w d`, since each `ι d` lies in one class.
-  let S (g : G) : Set X := orbit Γ e ∩ g • orbit K e
-  let w (d : DoubleCosets Δ L) : ℝ := (Nat.card (classAut Δ L d.out) : ℝ)⁻¹
-  -- `T g h` is the set of `γ ∈ Γ` with `g⁻¹ * γ * h ∈ K`; it has `#(Γ ∩ g K g⁻¹)` elements if `g`
-  -- and `h` lie in one class and is empty otherwise.
-  choose T mem_T card_T using exists_transporter Γ injective_id (by simp) K
-  have card_S (g : G) : ((S g).ncard : ℝ) = ∑ d : DoubleCosets Δ L, #(T g (ι d.out)) * w d :=
-    calc ((S g).ncard : ℝ) = ∑' y : X, (S g).indicator 1 y := by simp [← _root_.tsum_subtype]
-      _ = ∑' y : X, ∑ d : DoubleCosets Δ L, ∑ γ ∈ T g (ι d.out), if y = γ • e then w d else 0 :=
-        tsum_congr <| indicator_orbit_eq_sum hι he hΔ hL
-          (by simp [S, Set.mem_smul_set_iff_inv_smul_mem]) fun h ↦ mem_T g (ι h)
-      _ = ∑ d : DoubleCosets Δ L, ∑ γ ∈ T g (ι d.out), w d :=
-        (hasSum_sum fun d _ ↦ hasSum_sum fun γ _ ↦ hasSum_ite_eq (γ • e) _).tsum_eq
-      _ = _ := by simp
-  calc classSum Γ K (fun g ↦ ((S g).ncard : ℝ))
-      = ∑ d : DoubleCosets Δ L, classSum Γ K (fun g ↦ (#(T g (ι d.out)) : ℝ)) * w d := by
-        simp only [classSum, finsum_eq_sum_of_fintype, card_S, smul_sum, sum_mul, smul_mul_assoc]
-        exact sum_comm
-    _ = ∑ d : DoubleCosets Δ L, w d := by simp only [card_T, classSum_ite_card_classAut, one_mul]
-    _ = classSum Δ L 1 := by simp [classSum, finsum_eq_sum_of_fintype, w, Rat.smul_def]
+  subst Δ
+  subst L
+  have finite_stabilizer (h : H) : Finite (TauCeti.mackeySubgroup (ι h) K Γ) := by
+    rw [← classAut_eq_mackeySubgroup]
+    infer_instance
+  -- Apply the rational-valued unfolding formula and then pass to real coefficients.
+  have h_sum := (TauCeti.doubleCosetClassSum_ncard_orbit_inter Γ K e ι hι he finite_stabilizer).trans
+    (TauCeti.doubleCosetClassSum_one (Γ := Γ.comap ι) (K := K.comap ι)).symm
+  have h_real := congrArg (Rat.castHom ℝ).toAddMonoidHom h_sum
+  rw [TauCeti.map_doubleCosetClassSum, TauCeti.map_doubleCosetClassSum] at h_real
+  have cast_rat (q : ℚ) : (Rat.castHom ℝ).toAddMonoidHom q = (q : ℝ) := rfl
+  simpa only [Function.comp_def, cast_rat, Rat.cast_natCast, Rat.cast_one,
+    doubleCosetClassSum_eq_classSum, Pi.one_def] using h_real
 
 end New
 
