@@ -5,6 +5,7 @@ import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 public import Lib.Weil.Fock.PolynomialVectors
 public import Lib.DiscreteSeries.Theta.FockDualPair
@@ -312,7 +313,7 @@ The dual pair U(ε) × U(ε′) acts on the Fock space `New.Fock.fockSpace` of R
 namespace New.Fock
 
 open MvPolynomial Matrix ComplexOrder Kronecker MatrixOrder Fintype Norms.L2Operator
-  Algebra.TensorProduct NonUnitalStarAlgHom Heisenberg.IsVacuum
+  Heisenberg.IsVacuum
 
 variable {R C : Type} [Fintype R] [DecidableEq R] [Fintype C] [DecidableEq C] (ε : R → ℤˣ)
   (ε' : C → ℤˣ)
@@ -337,21 +338,9 @@ lemma coe_pairHom (g : USign ε') (h : USign ε) :
 lemma norm_pairHom_le (g : USign ε') (h : USign ε) :
     ‖(pairHom ε ε' (g, h) : Matrix (R × C) (R × C) ℂ)‖ ≤
       ‖(g : Matrix C C ℂ)‖ * ‖(h : Matrix R R ℂ)‖ := by
-  -- The matrix is `(1 ⊗ₖ g⁻¹ᵀ) * (h ⊗ₖ 1)`. Both factors are values of star algebra homomorphisms
-  -- between C⋆-algebras, which do not increase the norm.
-  let k : TensorProduct ℂ (Matrix R R ℂ) (Matrix C C ℂ) →⋆ₐ[ℂ] Matrix (R × C) (R × C) ℂ :=
-    (kroneckerStarAlgEquiv R C ℂ).toStarAlgHom
-  let left : Matrix R R ℂ →⋆ₐ[ℂ] Matrix (R × C) (R × C) ℂ := k.comp ⟨includeLeft, by simp⟩
-  let right : (Matrix C C ℂ)ᵐᵒᵖ →⋆ₐ[ℂ] Matrix (R × C) (R × C) ℂ :=
-    k.comp ⟨includeRight.comp (transposeAlgEquiv C ℂ ℂ).symm.toAlgHom, fun x ↦ by
-      simp [star_eq_conjTranspose, conjTranspose, transpose_map, -transpose_map_starRingEnd]⟩
-  have h_prod : (pairHom ε ε' (g, h) : Matrix (R × C) (R × C) ℂ) =
-      right (.op (g⁻¹ : USign ε')) * left h := by
-    change _ = (1 ⊗ₖ ((g⁻¹ : USign ε') : Matrix C C ℂ)ᵀ) * ((h : Matrix R R ℂ) ⊗ₖ 1)
-    simp [← mul_kronecker_mul, coe_pairHom]
-  calc _ ≤ ‖right (.op (g⁻¹ : USign ε'))‖ * ‖left h‖ := by grw [h_prod, norm_mul_le]
-    _ ≤ ‖(g : Matrix C C ℂ)‖ * ‖(h : Matrix R R ℂ)‖ := by
-      grw [norm_apply_le right, norm_apply_le left, MulOpposite.norm_op, U.norm_inv]
+  rw [coe_pairHom]
+  refine (l2_opNorm_kronecker_le _ _).trans_eq ?_
+  rw [l2_opNorm_transpose, ← Matrix.coe_units_inv, ← Subgroup.coe_inv, U.norm_inv, mul_comm]
 
 variable {ε : R → ℤˣ} {ε' : C → ℤˣ} (f : USign ε →* USign ε') (γ : ℤ)
 
