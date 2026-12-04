@@ -614,11 +614,11 @@ private lemma range_aeval_thetaCoord_eq_normBall
 private lemma isSmallForm_mul_X_pow_iff
     (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
     (c : D.dualTorsion) (j : ℕ)
-    (f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j))
-    {e : ℕ} (he_pos : 0 < e) (h_deg : D.paddedNorm ^ (j + 1) = D.paddedNorm ^ j + e) :
-    x.IsSmallForm c (j + 1)
-        ⟨f.val * X c ^ e, by simpa [h_deg] using f.property.mul (isHomogeneous_X_pow c e)⟩ ↔
-      x.IsSmallForm c j f := by
+    {f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j)}
+    {f' : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ (j + 1))}
+    {e : ℕ} (he_pos : 0 < e) (h_deg : D.paddedNorm ^ (j + 1) = D.paddedNorm ^ j + e)
+    (hf' : f'.val = f.val * X c ^ e) :
+    x.IsSmallForm c (j + 1) f' ↔ x.IsSmallForm c j f := by
   have hρ : 0 < x.automorphyForm.thetaNorm v (x.thetaCoord c) :=
     h_good.thetaNorm_pos (x.thetaCoord_mem_thetaSpace c) (x.thetaCoord_ne_zero c)
   have h_mul : (D.paddedNorm ^ (j + 1) • x.automorphyForm).thetaNorm v
@@ -635,7 +635,7 @@ private lemma isSmallForm_mul_X_pow_iff
     exact h_good.hasMultiplicativeNorm
       (.of_mem_thetaSpace (h_good.pow j).toIsAmpleType (Submodule.mem_inf.mp h_mem_ball).left)
       (.of_mem_thetaSpace (h_good.nsmul he_pos.ne') (pow (x.thetaCoord_mem_thetaSpace c) e))
-  simp_rw [IsSmallForm, h_mul, h_deg, pow_add, mul_lt_mul_iff_left₀ (pow_pos hρ e)]
+  simp_rw [IsSmallForm, hf', h_mul, h_deg, pow_add, mul_lt_mul_iff_left₀ (pow_pos hρ e)]
 
 section GoodReduction
 
@@ -695,7 +695,7 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero
   obtain ⟨e, he_pos, h_deg⟩ := lt_iff_exists_add.mp (Nat.pow_lt_pow_succ (n := j) h_good.one_lt)
   let f' : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ (j + 1)) :=
     ⟨f.val * X c ^ e, by simpa [h_deg] using f.property.mul (isHomogeneous_X_pow c e)⟩
-  rw [← x.isSmallForm_mul_X_pow_iff h_good c j f he_pos h_deg,
+  rw [← x.isSmallForm_mul_X_pow_iff h_good c j (f' := f') he_pos h_deg rfl,
     x.isSmallForm_iff_forall_eval_map_eq_zero hφ h_good c (j + 1)
       (fun u ↦ ⟨(u : V), by simp⟩) hq f']
   simp [f', he_pos.ne', or_iff_not_imp_right]
