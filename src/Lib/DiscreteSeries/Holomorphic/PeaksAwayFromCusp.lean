@@ -708,36 +708,35 @@ private lemma exists_transvection_of_isotropic {V : Space E n s} {g : G E s} {y 
   simp [← ext_iff, m, stdForm, signMatrix, Matrix.one_apply, apply_ite, ite_apply,
     ← adeleMatrix_fst, vecMulVec_apply]
 
-end New.Rows
-
-/-- Peaks of a holomorphic form lie away from the cusp. The order `o` puts the signs `+1` first. Let
-`F` on the adelic unitary group `G E s` be left invariant under the rational points `V.Γ` of the
-space `V`. Let it be holomorphic at every translate (`IsAdelicHol`) of a weight `u` with gap `1`
-(`u w i + 1 ≤ u w j` when `s i = 1`, `s j = -1`) and entries in `[-A, A]`, `A ≥ 2`. Let it be right
-invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (0, A']` for the
-embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
-exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
-`(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
-nonzero vector of `baseLattice`, cut off at `1`. -/
-theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
-    {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)
-    {p : 𝓞 E} (ho : IsPosFirstOrder s o)
-    (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
-    (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A) (hA' : 1 ≤ A')
-    (hp : star p = -p) (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
+/-- For a CM field `E`, finite index type `n`, signs `s : n → ℤˣ`, hermitian space
+`V : Space E n s`, and `g : G E s`, a short nonzero vector `y` of `(V.move g).baseLattice` yields
+a real transvection fixing `h ↦ F (g * (h, 1))` when `F : G E s → ℂ` is left invariant under the
+rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` and `A'`
+are positive with `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
+`(Φ w p.val).im ∈ (0, A']` for the embedding `Φ w` at every infinite place `w` of `E`, and
+`‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`, purely imaginary
+scalars `a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n → ℂ` isotropic for
+`signMatrix s` such that `0 < (a w).im * ∑ i, ‖v w i‖ ^ 2` at each `w`,
+`A * ∑ w, (a w).im * ∑ i, ‖v w i‖ ^ 2 ≤ 1`, each `t w` equals
+`1 - a w • vecMulVec (v w) (star (v w)) * signMatrix s`, and `F (g * (t * h, 1)) = F (g * (h, 1))`
+for all `h : GInf E s`. -/
+private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G E s → ℂ}
+    {g : G E s} {A A' : ℝ} {p : 𝓞 E} {y : n → E} (hA : 0 < A) (hA' : 0 < A')
+    (le_one : (√(A * A'))⁻¹ ≤ 1) (hp : star p = -p)
+    (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
     (h_rat : ∀ γ ∈ V.Γ, ∀ x : G E s, F (γ * x) = F x)
     (h_level : ∀ k ∈ principalLevel n p, ∀ x : G E s, F (x * (1, k)) = F x)
-    (h_hol : IsAdelicHol o u F) : (√(A * A'))⁻¹ ≤ (V.move g).firstMinimum := by
-  -- If the first minimum at `g` is small, a short lattice vector is isotropic, and the transvection
-  -- along it fixes `F (g ·)`. The Schwarz lemma then makes `F g` too small for a peak.
-  let C : ℝ := ⨆ x, ‖F x‖
-  have le_sup (x : G E s) : ‖F x‖ ≤ C := le_ciSup hg.bddAbove x
-  have C_pos : 0 < C := (norm_pos_iff.2 hg.ne_zero).trans_le (le_sup g)
-  have le_one : (√(A * A'))⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
-  refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
-  by_contra! short
+    (hy : y ∈ (V.move g).baseLattice) (hy₀ : y ≠ 0)
+    (short : ‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹) :
+    ∃ (t : GInf E s) (a : InfinitePlace E → ℂ) (v : InfinitePlace E → n → ℂ),
+      (∀ w : InfinitePlace E, (a w).re = 0) ∧
+      (∀ w : InfinitePlace E, star (v w) ⬝ᵥ signMatrix s *ᵥ v w = 0) ∧
+      (∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖v w i‖ ^ 2) ∧
+      A * ∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖v w i‖ ^ 2 ≤ 1 ∧
+      (∀ w : InfinitePlace E,
+        ((t w : USign s) : Matrix n n ℂ) =
+          1 - a w • vecMulVec (v w) (star (v w)) * signMatrix s) ∧
+      ∀ h : GInf E s, F (g * (t * h, 1)) = F (g * (h, 1)) := by
   -- a lattice vector `y` of length less than `1` is isotropic; `Y` are its coordinates at `g`
   set Y : n → 𝔸 E := (V.move g).vecAtPoint y
   have iso : star Y ⬝ᵥ stdForm E s *ᵥ Y = 0 := by
@@ -766,6 +765,42 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
   have size_sum : A * ∑ w, (Φ w p.val).im * ∑ i, ‖(Y i).1 w‖ ^ 2 ≤ 1 := by
     grw [(hp_im _).2, ← mul_sum, short]
     simp [field]
+  exact ⟨t.1, fun w ↦ Φ w p.val, fun w i ↦ (Y i).1 w,
+    re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩
+
+end New.Rows
+
+/-- Peaks of a holomorphic form lie away from the cusp. The order `o` puts the signs `+1` first. Let
+`F` on the adelic unitary group `G E s` be left invariant under the rational points `V.Γ` of the
+space `V`. Let it be holomorphic at every translate (`IsAdelicHol`) of a weight `u` with gap `1`
+(`u w i + 1 ≤ u w j` when `s i = 1`, `s j = -1`) and entries in `[-A, A]`, `A ≥ 2`. Let it be right
+invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (0, A']` for the
+embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
+exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
+`(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
+nonzero vector of `baseLattice`, cut off at `1`. -/
+theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
+    {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)
+    {p : 𝓞 E} (ho : IsPosFirstOrder s o)
+    (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
+    (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A) (hA' : 1 ≤ A')
+    (hp : star p = -p) (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
+    (h_rat : ∀ γ ∈ V.Γ, ∀ x : G E s, F (γ * x) = F x)
+    (h_level : ∀ k ∈ principalLevel n p, ∀ x : G E s, F (x * (1, k)) = F x)
+    (h_hol : IsAdelicHol o u F) : (√(A * A'))⁻¹ ≤ (V.move g).firstMinimum := by
+  -- If the first minimum at `g` is small, `exists_transvection_of_short_baseLattice` gives a
+  -- transvection fixing `F (g ·)`. The Schwarz lemma then makes `F g` too small for a peak.
+  let C : ℝ := ⨆ x, ‖F x‖
+  have le_sup (x : G E s) : ‖F x‖ ≤ C := le_ciSup hg.bddAbove x
+  have C_pos : 0 < C := (norm_pos_iff.2 hg.ne_zero).trans_le (le_sup g)
+  have le_one : (√(A * A'))⁻¹ ≤ 1 :=
+    inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
+  refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
+  by_contra! short
+  obtain ⟨_, _, _, re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
+    exists_transvection_of_short_baseLattice (by linarith) (by linarith) le_one hp hp_im h_rat
+      h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
       (fun h ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
