@@ -100,20 +100,12 @@ lemma resH1_π₁_mem_classCondition_iff {D : Subgroup Gal(Ω/K)} {L : Submodule
     (hL : LinearMap.range (coboundaryMap (M.restrictTo D).ρ) ≤ L) (z : Z1 M.ρ) :
     M.resH1 (subgroupIncl D) (M.π₁ z) ∈ classCondition M L ↔
       (fun g : D ↦ (z : Gal(Ω/K) → M) g) ∈ L := by
-  rw [resH1_π₁]
-  constructor
-  · rintro ⟨y, hy, h_eq⟩
-    have h_sub : M.resZ1 (subgroupIncl D) z - y ∈ B1 (M.restrictTo D).ρ := by
-      rw [← ker_π₁, LinearMap.mem_ker, map_sub, ← h_eq, sub_self]
-    obtain ⟨m, hm⟩ := mem_B1_iff.1 h_sub
-    have h_cob : ((M.resZ1 (subgroupIncl D) z - y : Z1 (M.restrictTo D).ρ) : D → M) ∈ L :=
-      hL ⟨m, funext hm⟩
-    convert L.add_mem h_cob hy using 1
-    ext g
-    simp
-    rfl
-  · intro h
-    exact ⟨M.resZ1 (subgroupIncl D) z, h, rfl⟩
+  -- Pulling the local condition back from classes recovers it because it contains coboundaries.
+  have hker : LinearMap.ker (M.restrictTo D).π₁ ≤ L.comap (Z1 (M.restrictTo D).ρ).subtype := by
+    rw [ker_π₁, B1]
+    exact Submodule.comap_mono hL
+  rw [resH1_π₁, classCondition, ← Submodule.mem_comap, Submodule.comap_map_eq_self hker]
+  rfl
 
 variable {S : Set (FinPlace K)} {A : FinPlace K → ClosurePlace}
   {L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M)} {P : Set (FinPlace K)}
@@ -197,9 +189,7 @@ theorem card_localCocycles_eq {D : Subgroup Gal(Ω/K)} {L : Submodule R (D → M
     (hL : LinearMap.range (coboundaryMap (M.restrictTo D).ρ) ≤ L) :
     Nat.card ↥(L ⊓ Z1 (M.restrictTo D).ρ) =
       Nat.card (classCondition M L) * Nat.card (B1 (M.restrictTo D).ρ) :=
-  (M.restrictTo D).card_inf_Z1_eq fun z hz ↦ by
-    obtain ⟨b, hb⟩ := mem_B1_iff.1 hz
-    exact hL ⟨b, funext hb⟩
+  (M.restrictTo D).card_inf_Z1_eq (Submodule.comap_mono hL)
 
 /-- The arithmetic that turns a count of cocycles into a count of classes. Let `b · h = m` and
 `b_v · h_v = m` for `v ∈ S`, where `b`, `b_v` are numbers of coboundaries and `h`, `h_v` of
