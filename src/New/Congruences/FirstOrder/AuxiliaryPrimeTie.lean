@@ -522,6 +522,7 @@ private lemma map_smul_heckeAction_pow_mul_sum_eq {R : Type} [Ring R]
           rw [σ.map_mul, factor, ← σ.map_mul, mul_assoc]
   exact congr_ideal.trans congr_factor
 
+omit [DecidableEq J] in
 open Finset in
 /-- The top coefficient `𝒟_J` clears denominators. Assume that the places `Q.place j` are off the
 level of `D`, and `N x` is the twist of `x.galRep` by a character `a` that is trivial at the tame
@@ -557,6 +558,7 @@ theorem smul_top_coeff_mem_ellIntegralForms (hQ : ∀ j : J, D.IsOffLevel (ℓ :
       (heckeAction (𝒟.coeff (∑ j ∈ S, .single j 1))).val y = 0) :
     d • c • ((heckeAction (A ^ (Fintype.card J + 1) * 𝒟.coeff (∑ j : J, .single j 1))).val y :
       V.forms κ) ∈ ellIntegralForms := by
+  let : DecidableEq J := Classical.decEq J
   -- Put `δ = c² A δ₀`, `n₁ = n₀ c²` and `i₀ = i + 1`, and let `G` be the coefficient of `∏ α j` in
   -- `𝒩 𝒟`. Modulo `ℓ ^ ν / (2 n!)`, a multiple of `n₁ ^ i₀`, `map_smul_heckeAction_pow_mul_sum_eq`
   -- gives `n₁ ^ i₀ A ^ i₀ G ≡ G'`. Apply both sides to the integral form `u = Ψ (d l)`, whose norm
@@ -677,6 +679,7 @@ lemma exists_heckeAlgebra_ribetElement (hN : IsGalRepTwist N a) {ι : Type}
   choose β hβ hI using h_each
   exact ⟨β, f, hβ, hI, fun i x hx ↦ h_zero i ⟨x, hx⟩, fun x hx ↦ h_low ⟨x, hx⟩, h_top⟩
 
+omit [DecidableEq J] in
 open Finset Selmer in
 /-- Assume that the places `Q.place j` are off the level of `D`, and `N x` is the twist of
 `x.galRep` by a character `a` that is trivial at the tame generators. Let `c` be the common multiple
