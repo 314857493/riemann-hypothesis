@@ -1005,16 +1005,14 @@ include h
 to `A`, and a finite set `T` of such exponents, some element of the inertia group of `A` acts on
 every `y n` (`n ∈ T`) by a primitive `n`-th root of unity. -/
 private lemma exists_mem_inertiaGroup_isPrimitiveRoot {π : Kˣ} (hπ : IsUniformizer A π.val)
-    (h_pos : ∀ n : {n : ℕ // A.valuation n = 1}, 0 < n.val)
     {y : {n : ℕ // A.valuation n = 1} → Ω}
     (hy : ∀ n : {n : ℕ // A.valuation n = 1}, y n ^ n.val = algebraMap K Ω π)
     (T : Finset {n : ℕ // A.valuation n = 1}) :
     ∃ s ∈ inertiaGroup Gal(Ω/K) A, ∀ n ∈ T, IsPrimitiveRoot (s • y n / y n) n.val := by
   let N : {n : ℕ // A.valuation n = 1} := ⟨∏ n ∈ T, n.val, by
     rw [Nat.cast_prod, map_prod, T.prod_eq_one fun n _ ↦ n.property]⟩
-  have hN_pos : 0 < N.val := h_pos N
-  have hN_ne : NeZero N.val := ⟨hN_pos.ne'⟩
-  have hyN_ne : y N ≠ 0 := (ne_zero_of_tame_root N.property (hy N)).1
+  obtain ⟨hyN_ne, hN_ne⟩ := ne_zero_of_tame_root N.property (hy N)
+  have hN_pos : 0 < N.val := Nat.pos_of_ne_zero hN_ne.out
   obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ N.val := HasEnoughRootsOfUnity.prim
   -- Inertia permutes the `N`-th roots of `π` transitively.
   obtain ⟨s, hs, hs_root⟩ : ∃ s ∈ inertiaGroup (decompGroup Gal(Ω/K) A) A, s • y N = ζ * y N :=
@@ -1055,7 +1053,7 @@ lemma exists_tameGenerator :
   have h_closed (n : I) : IsClosed (good n) :=
     isClosed_setOf_smul (y n) fun z ↦ IsPrimitiveRoot (z / y n) n.val
   have h_finite (T : Finset I) : (↑(inertiaGroup Gal(Ω/K) A) ∩ ⋂ n ∈ T, good n).Nonempty := by
-    obtain ⟨s, hs, h_prim⟩ := h.exists_mem_inertiaGroup_isPrimitiveRoot hπ h_pos hy T
+    obtain ⟨s, hs, h_prim⟩ := h.exists_mem_inertiaGroup_isPrimitiveRoot hπ hy T
     exact ⟨s, hs, Set.mem_iInter₂.mpr h_prim⟩
   obtain ⟨g, hg, hgood⟩ :=
     isClosed_inertiaGroup.isCompact.inter_iInter_nonempty good h_closed h_finite
