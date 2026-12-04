@@ -370,6 +370,43 @@ private lemma conj_thetaChar_prod_eq_prod_conj_thetaChar (hP : Irreducible P)
   simp [prod_range, prod_pow, pow_add, pow_mul, coe_frobeniusAlgEquivOfAlgebraic,
     ← prod_pow_eq_pow_sum]
 
+/-- For an embedding `ψ : L →ₐ[k] k'(x)` and exponents `a : Fin g → ℕ` such that the powers
+`F ^ (a j + [L : k] * i)` of the Frobenius `F` of `k'` over `k` run once through `Gal(k'/k)`, the
+twisted `k'`-algebra maps `χ m : k' ⊗[k] L →ₐ[k'] k'(x)` intertwine the Galois action with the
+Frobenius `F_x` of `k'(x)` over `k`, and their product `t ↦ (χ (a j) t)_j` is injective. -/
+private lemma injective_algHom_pi_liftEquiv [Finite L] [Finite k'⟮x⟯]
+    {g s : ℕ} {a : Fin g → ℕ} (ψ : L →ₐ[k] k'⟮x⟯)
+    (frob_bij : Bijective fun i : Fin g × Fin s ↦
+      frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + finrank k L * i.2)) :
+    let F : k' ≃ₐ[k] k' := frobeniusAlgEquivOfAlgebraic k k'
+    let F_x : k'⟮x⟯ ≃ₐ[k] k'⟮x⟯ := frobeniusAlgEquivOfAlgebraic k k'⟮x⟯
+    let χ (m : ℕ) : k' ⊗[k] L →ₐ[k'] k'⟮x⟯ := AlgHom.liftEquiv k k' L _ (.comp ↑(F_x ^ m)⁻¹ ψ)
+    (∀ (i : Fin g × Fin s) (t : k' ⊗[k] L),
+      χ 0 (Algebra.TensorProduct.map (F ^ (a i.1 + finrank k L * i.2)).toAlgHom (.id k L) t) =
+        (F_x ^ (a i.1 + finrank k L * i.2)) (χ (a i.1) t)) ∧
+    Injective (AlgHom.pi fun j ↦ χ (a j)).toLinearMap := by
+  intro F F_x χ
+  let n (i : Fin g × Fin s) : ℕ := a i.1 + finrank k L * i.2
+  -- On `L` the map `z ↦ z ^ |k| ^ [L : k]` is the identity, so `n i` and `a i.1` act alike there.
+  have χ_frob (i : Fin g × Fin s) (t : k' ⊗[k] L) :
+      χ 0 (Algebra.TensorProduct.map (F ^ n i).toAlgHom (.id k L) t) =
+        (F_x ^ n i) (χ (a i.1) t) := by
+    induction t with
+    | add t u ht hu => simp [ht, hu]
+    | tmul c l =>
+      simp [χ, n, F, F_x, Algebra.smul_def, mul_pow, ← map_pow,
+        coe_frobeniusAlgEquivOfAlgebraic, pow_add, pow_mul, ← card_eq_pow_finrank, pow_card_pow,
+        AlgEquiv.eq_symm_apply]
+  -- The coordinates of `t` in the trace-dual basis are traces, which the `χ (a j) t` determine.
+  let e := equivFinsuppOfBasisLeft (N := L) (finBasis k k').traceDual
+  have coord (t : k' ⊗[k] L) (i : Fin (finrank k k')) :
+      ψ (e t i) = ∑ τ : Gal(k'/k), χ 0 (map τ.toAlgHom (.id k L) (t * finBasis k k' i ⊗ₜ 1)) := by
+    induction t with
+    | add t u ht hu => simp [ht, hu, e, add_mul, sum_add_distrib]
+    | tmul c l => simp [e, χ, ← sum_smul, -map_mul, ← trace_eq_sum_automorphisms]
+  refine ⟨χ_frob, fun t u htu ↦ e.injective (Finsupp.ext fun i ↦ ψ.injective ?_)⟩
+  simp_all [F, n, ← frob_bij.sum_comp, funext_iff]
+
 /-- Let `P` over `k` be irreducible and a label of degree `r` (`IsLabel r P`: monic, squarefree,
 nonzero constant term), with a root `x` in `K`, and let `[L : k] = r`. There is a character `Φ` of
 the semidirect product `GL_r(k') ⋊ Gal(k'/k)` that descends (`DescendsTo`) to `μ` times the
@@ -406,30 +443,12 @@ lemma exists_isChar_descendsTo_labelChar [Finite L] (hP : Irreducible P) (hP_lab
   let n (i : Fin g × Fin s) : ℕ := a i.1 + P.natDegree * i.2
   -- On `L`, `χ m` is `ψ` followed by the inverse of `z ↦ z ^ |k| ^ m`.
   let χ (m : ℕ) : k' ⊗[k] L →ₐ[k'] k'⟮x⟯ := AlgHom.liftEquiv k k' L _ (.comp ↑(F_x ^ m)⁻¹ ψ)
-  -- On `L` the map `z ↦ z ^ |k| ^ deg P` is the identity, so `n i` and `a i.1` act alike there.
-  have χ_frob (i : Fin g × Fin s) (t : k' ⊗[k] L) :
-      χ 0 (Algebra.TensorProduct.map (F ^ n i).toAlgHom (.id k L) t) =
-        (F_x ^ n i) (χ (a i.1) t) := by
-    induction t with
-    | add t u ht hu => simp [ht, hu]
-    | tmul c l =>
-      simp [χ, n, F, F_x, Algebra.smul_def, mul_pow, ← map_pow, ← hL_rank,
-        coe_frobeniusAlgEquivOfAlgebraic, pow_add, pow_mul, ← card_eq_pow_finrank, pow_card_pow,
-        AlgEquiv.eq_symm_apply]
   -- Every element of `Gal(k'/k)` is `F ^ n i` for exactly one `i`.
   have frob_bij : Bijective (F ^ n ·) :=
     bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots k' hP hx roots hg hs
-  -- The coordinates of `t` in the trace-dual basis are traces, which the `χ (a j) t` determine.
-  let e := equivFinsuppOfBasisLeft (N := L) (finBasis k k').traceDual
-  have coord (t : k' ⊗[k] L) (i : Fin (finrank k k')) :
-      ψ (e t i) = ∑ τ : Gal(k'/k), χ 0 (map τ.toAlgHom (.id k L) (t * finBasis k k' i ⊗ₜ 1)) := by
-    induction t with
-    | add t u ht hu => simp [ht, hu, e, add_mul, sum_add_distrib]
-    | tmul c l => simp [e, χ, ← sum_smul, -map_mul, ← trace_eq_sum_automorphisms]
+  obtain ⟨χ_frob, π_inj⟩ :=
+    injective_algHom_pi_liftEquiv k' ψ (by simpa only [hL_rank] using frob_bij)
   let π : k' ⊗[k] L →ₐ[k'] (Fin g → k'⟮x⟯) := AlgHom.pi fun j ↦ χ (a j)
-  have π_inj : Injective π.toLinearMap := by
-    refine fun t u htu ↦ e.injective (Finsupp.ext fun i ↦ ψ.injective ?_)
-    simp_all [π, ← frob_bij.sum_comp, funext_iff]
   let E : k' ⊗[k] L ≃ₗ[k'] (Fin g → k'⟮x⟯) :=
     linearEquivOfInjective _ π_inj (by simp [*, finrank_pi_fintype])
   obtain ⟨Ψ, hΨ_char, hΨ_down, hΨ_up⟩ :=
@@ -455,7 +474,8 @@ lemma exists_isChar_descendsTo_labelChar [Finite L] (hP : Irreducible P) (hP_lab
       -- Change variables by `E`: the weights agree by `conj_thetaChar_prod_eq_prod_conj_thetaChar`.
       refine finMean_equiv ((mapEquiv ⟨E.toEquiv, map_mul π⟩).trans .piUnits) fun t ↦ ?_
       simp only [h_cls t,
-        conj_thetaChar_prod_eq_prod_conj_thetaChar k' T hP hP_coeff hx hs χ frob_bij χ_frob t]
+        conj_thetaChar_prod_eq_prod_conj_thetaChar k' T hP hP_coeff hx hs χ frob_bij
+          (by simpa only [hL_rank] using χ_frob) t]
       rfl
 
 end New
