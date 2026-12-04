@@ -570,7 +570,7 @@ lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor
   have eq_iff_ker {S : CommAlg A} (φ : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ S) (i : Fin m) :
       p.app S ⟨e i.succ ≫ φ⟩ = p.app S ⟨e 0 ≫ φ⟩ ↔ J i ≤ RingHom.ker φ.hom := by
     have natural (j : Fin (m + 1)) : p.app S ⟨e j ≫ φ⟩ = X.map φ (p.app _ ⟨e j⟩) :=
-      NatTrans.naturality_apply p φ ⟨e j⟩
+      types_congr_hom (p.naturality φ) ⟨e j⟩
     simpa only [natural] using hJ i S φ
   -- The quotient kills all comparison ideals, so its universal tuple lies in the fibre power.
   let π : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ of A ((↑(∐ fun _ ↦ T) : Type) ⧸ iSup J) :=
