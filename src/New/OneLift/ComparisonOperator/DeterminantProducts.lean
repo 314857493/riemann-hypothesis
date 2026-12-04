@@ -96,6 +96,23 @@ def inFirstCols {A : Type} [CommRing A] {p : ℕ} :
   aeval (R := A) fun ((τ, a, b) : Φ × N × (Fin p ⊕ L)) ↦
     Sum.elim (fun i : Fin p ↦ X ⟨⟨τ, a⟩, i.val⟩) (fun l : L ↦ C (X (τ, a, l))) b
 
+omit [DecidableEq L] in
+/-- Under `twoSidedSubst c g`, the stacked matrix `(B * (g τ)ᵀ; x_τ)` (columns ordered by `e`)
+factors as `diag(1, c τ)ᵀ * A * ((g τ).submatrix e e)ᵀ`, where `A` is the stacked matrix `(B; x_τ)`
+with columns ordered by `e`. -/
+private lemma twoSidedSubst_stackedDet_eq_det_mul (e : a ⊕ N ≃ L) (c : Φ → Matrix N N ℂ)
+    (g : Φ → Matrix L L ℂ) (τ : Φ) (B : Matrix a L ℂ) :
+    let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
+      ((B.map C).fromRows (of fun i j ↦ X (τ, i, j))).submatrix id e
+    twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
+      (C.mapMatrix (fromBlocks 1 0 0 (c τ))ᵀ * (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
+  intro A
+  rw [stackedDet, AlgHom.map_det]
+  congr 1
+  ext (i | i) j : 2
+  · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
+  · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp, ← C_mul']
+
 /-- Substituting `x_τ ↦ c_τᵀ x_τ g_τᵀ` in a single stacked determinant `det (B * g_τᵀ; x_τ)`
 multiplies `det (B; x_τ)` by `det c_τ * det g_τ`. -/
 private lemma twoSidedSubst_stackedDet (e : a ⊕ N ≃ L) (c : Φ → Matrix N N ℂ)
@@ -103,18 +120,8 @@ private lemma twoSidedSubst_stackedDet (e : a ⊕ N ≃ L) (c : Φ → Matrix N 
     twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
       ((c τ).det * (g τ).det) • stackedDet τ B e := by
   -- If `A` is the matrix on the right, the matrix on the left is `diag(1, c)ᵀ · A · gᵀ`.
-  let A : Matrix (a ⊕ N) (a ⊕ N) (MvPolynomial (Φ × N × L) ℂ) :=
-    ((B.map C).fromRows (of fun i j ↦ X (τ, i, j))).submatrix id e
-  have h_left : twoSidedSubst c g (stackedDet τ (B * (g τ)ᵀ) e) =
-      (C.mapMatrix (fromBlocks 1 0 0 (c τ))ᵀ * (A * C.mapMatrix ((g τ).submatrix e e)ᵀ)).det := by
-    rw [stackedDet, AlgHom.map_det]
-    congr 1
-    ext (i | i) j : 2
-    · simp [A, Matrix.mul_apply, Matrix.one_apply, ← e.sum_comp]
-    · simp [A, Matrix.mul_apply, mul_sum, mul_add, mul_assoc, mul_comm (X _), ← e.sum_comp,
-        ← C_mul']
-  simp only [h_left, det_mul, ← RingHom.map_det]
-  simpa [stackedDet, A, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
+  simp only [twoSidedSubst_stackedDet_eq_det_mul, det_mul, ← RingHom.map_det]
+  simpa [stackedDet, ← C_mul', mul_assoc] using .inl (mul_comm _ _)
 
 section StackedDetProd
 

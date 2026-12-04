@@ -121,30 +121,13 @@ private lemma exists_eq_smul_of_dvd_theta {m : ℕ} {Q : (WittFq k.f)[X]}
   have h_right : p ^ m • rem x = rem (p ^ m * x) := h_uniq (p ^ m * x) _ h_mul
   exact ⟨(rem x).val, congrArg Subtype.val (h_left.trans h_right.symm)⟩
 
-/-- Bound for the different of a chart: write the Kummer chart as S = Λ⟦z⟧ ⊂ A_inf with
-Λ = `WittFq k.f` (Witt vectors of a finite field), let E = `k.E` ∈ S be the image of X^e A + p, and
-let e be the ramification index of the chart. Then there is a polynomial P over Λ with E ∣ P(z) in S
-such that θ(P'(z)) divides p^d in O_C, where θ : A_inf → O_C is Fontaine's map, where
-d = `differentBound` is 0 if e = 1 and v_p(e) + 1 otherwise. -/
-lemma exists_derivative_dvd_p_pow :
-    ∃ P : (WittFq k.f)[X],
-      k.E ∣ aeval k.z P ∧ theta (aeval k.z P.derivative).val ∣ p ^ k.differentBound := by
-  -- Take `P = X ^ e - R`, with `R` the remainder of `z ^ e` modulo `E`. If `θ (P'(z))` did not
-  -- divide `p ^ (v_p e + 1)`, this power would divide `P'`, whose top coefficient is `e`.
-  -- Divide the one element `z ^ e` by `E` and take its remainder of degree less than `e`.
-  obtain ⟨r, hR : k.frobE 0 ∣ k.z ^ k.e - r.val.aeval k.z⟩ :=
-    (k.weierstrass_division 0 (one_mul k.e) (k.z ^ k.e)).exists
-  let R := r.val
-  have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by simpa [R, degreeLT] using r.property
-  have hP_dvd : k.E ∣ aeval k.z (X ^ k.e - R) := by simpa [Chart.frobE] using hR
-  refine ⟨X ^ k.e - R, hP_dvd, ?_⟩
-  unfold differentBound
-  split_ifs with he_one
-  · -- for `e = 1` the remainder `R` is a constant, so `P' = 1`
-    have hR_derivative : R.derivative = 0 := by
-      ext i
-      simp [coeff_derivative, hR_deg (i + 1) (by omega)]
-    simp [he_one, hR_derivative]
+/-- For any polynomial `R` over `WittFq k.f` of degree less than `k.e`, the image of
+`(X ^ k.e - R)'(z)` under `θ` divides `p ^ (v_p(k.e) + 1)` in `O_C`. -/
+private lemma theta_derivative_sub_dvd_pow_padicValNat {R : (WittFq k.f)[X]}
+    (hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0) :
+    theta (aeval k.z (X ^ k.e - R).derivative).val ∣ p ^ (padicValNat p k.e + 1) := by
+  -- If `θ (P'(z))` did not divide `p ^ (v_p e + 1)`, this power would divide `P'`, whose top
+  -- coefficient is `e`.
   set m : ℕ := padicValNat p k.e + 1
   -- divisibility in `O_C` is total, so it suffices to exclude `p ^ m ∣ θ (P'(z))`
   refine (dvd_total _ _).resolve_right fun h_dvd ↦ ?_
@@ -168,6 +151,31 @@ lemma exists_derivative_dvd_p_pow :
   have h_norm : ‖((k.e : ℤ) : ℚ_[p])‖ ≤ (p : ℝ) ^ (-(m : ℤ)) := by
     simpa [← PadicComplex.norm_extends', valRingCp.dvd_iff_norm_le, norm_p_eq_inv] using h_coeff_OC
   exact_mod_cast (Padic.norm_int_le_pow_iff_dvd _ _).mp h_norm
+
+/-- Bound for the different of a chart: write the Kummer chart as S = Λ⟦z⟧ ⊂ A_inf with
+Λ = `WittFq k.f` (Witt vectors of a finite field), let E = `k.E` ∈ S be the image of X^e A + p, and
+let e be the ramification index of the chart. Then there is a polynomial P over Λ with E ∣ P(z) in S
+such that θ(P'(z)) divides p^d in O_C, where θ : A_inf → O_C is Fontaine's map, where
+d = `differentBound` is 0 if e = 1 and v_p(e) + 1 otherwise. -/
+lemma exists_derivative_dvd_p_pow :
+    ∃ P : (WittFq k.f)[X],
+      k.E ∣ aeval k.z P ∧ theta (aeval k.z P.derivative).val ∣ p ^ k.differentBound := by
+  -- Take `P = X ^ e - R`, with `R` the remainder of `z ^ e` modulo `E`.
+  -- Divide the one element `z ^ e` by `E` and take its remainder of degree less than `e`.
+  obtain ⟨r, hR : k.frobE 0 ∣ k.z ^ k.e - r.val.aeval k.z⟩ :=
+    (k.weierstrass_division 0 (one_mul k.e) (k.z ^ k.e)).exists
+  let R := r.val
+  have hR_deg : ∀ i, k.e ≤ i → R.coeff i = 0 := by simpa [R, degreeLT] using r.property
+  have hP_dvd : k.E ∣ aeval k.z (X ^ k.e - R) := by simpa [Chart.frobE] using hR
+  refine ⟨X ^ k.e - R, hP_dvd, ?_⟩
+  unfold differentBound
+  split_ifs with he_one
+  · -- for `e = 1` the remainder `R` is a constant, so `P' = 1`
+    have hR_derivative : R.derivative = 0 := by
+      ext i
+      simp [coeff_derivative, hR_deg (i + 1) (by omega)]
+    simp [he_one, hR_derivative]
+  exact theta_derivative_sub_dvd_pow_padicValNat hR_deg
 
 /-- The subgroup Γ', with the restriction of j, is a group over G_p: its image is open. -/
 @[simps]

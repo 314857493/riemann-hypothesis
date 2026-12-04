@@ -638,37 +638,6 @@ lemma fittingIdeal.mul_mem_of_smul_mem :
 
 end SmulMem
 
-/-- Let `I` be a finite ordered set of indices. Suppose that for each `j ∈ I`, every submodule
-`K ≥ N` that contains the `v i` with `i ∈ I`, `i < j` also contains `r j • v j`. Then there is
-`K ≥ N` containing all `v j`, `j ∈ I`, such that `∏ j ∈ I, r j` multiplies `fittingIdeal K` into
-`fittingIdeal N`.
-
-This is the submultiplicativity of Fitting ideals along exact sequences, in the form
-`fittingIdeal.mul_mem_of_smul_mem`, iterated along the filtration by the `v j`, whose steps are
-cyclic modules killed by the `r j`. -/
-lemma fittingIdeal.exists_ge_mul_prod_mem {J : Type*} [LinearOrder J] {I : Finset J} {v : J → ι → R}
-    (r : J → R)
-    (h_step : ∀ j ∈ I, ∀ K : Submodule R (ι → R), N ≤ K → ↑I ∩ Set.Iio j ⊆ v ⁻¹' K →
-      r j • v j ∈ K) :
-    ∃ K : Submodule R (ι → R), N ≤ K ∧ ↑I ⊆ v ⁻¹' K ∧
-      ∀ d ∈ fittingIdeal K, d * ∏ j ∈ I, r j ∈ fittingIdeal N := by
-  -- Induction on `I`, adding a largest index `e`: pass from `K` to `K ⊔ R ∙ v e` by
-  -- `fittingIdeal.mul_mem_of_smul_mem`.
-  induction I using Finset.induction_on_max with
-  | empty => exact ⟨N, le_rfl, by simp, by simp⟩
-  | insert e s h_max ih =>
-    obtain ⟨K, hNK, hsK, hK⟩ := ih fun j hj K hNK h_below ↦ by
-      refine h_step j (Finset.mem_insert_of_mem hj) K hNK fun i hi ↦ h_below ?_
-      -- The new index `e` is larger than `j`, so `i ≠ e`.
-      grind
-    have he : r e • v e ∈ K := h_step e (Finset.mem_insert_self e s) K hNK fun i ⟨hi, hie⟩ ↦
-      hsK ((Finset.mem_insert.1 hi).resolve_left (ne_of_lt hie))
-    refine ⟨K ⊔ R ∙ v e, le_sup_of_le_left hNK, ?_, fun d hd ↦ ?_⟩
-    · rw [Finset.coe_insert, Set.insert_subset_iff]
-      exact ⟨mem_sup_right (mem_span_singleton_self (v e)), fun i hi ↦ mem_sup_left (hsK hi)⟩
-    · rw [Finset.prod_insert fun he_mem ↦ (h_max e he_mem).false, ← mul_assoc, mul_comm d]
-      exact hK (r e * d) (mul_mem_of_smul_mem he d hd)
-
 end FittingIdeal
 
 /-!

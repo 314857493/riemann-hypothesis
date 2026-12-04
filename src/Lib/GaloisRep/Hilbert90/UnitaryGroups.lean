@@ -504,9 +504,7 @@ lemma hilbert90_finite_idele
     ∃ c : 𝔸f L, IsUnit c ∧ u * adeleMap (σ : L →+* L) c = c := by
   have h_eq (τ : Gal(L/K)) (y : 𝔸f L) :
       finiteAdeleEquiv L L τ.toRingEquiv y = adeleMap (τ : L →+* L) y :=
-    denseRange_algebraMap_finAdele.eq
-      (fun x ↦ by simp [finiteAdeleEquiv_algebraMap])
-      (continuous_finiteAdeleEquiv L L τ.toRingEquiv) (continuous_adeleMap _) y
+    congrFun (adeleMap_eq_of_continuous (τ : L →+* L) (finiteAdeleEquiv L L τ.toRingEquiv)).symm y
   have hu' : ∏ i ∈ Finset.range (orderOf (σ : L ≃+* L)),
       finiteAdeleEquiv L L ((σ : L ≃+* L) ^ i) u = 1 := by
     rw [orderOf_toRingEquiv]
