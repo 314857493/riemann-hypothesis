@@ -600,13 +600,13 @@ lemma eventually_pow_mul_mem_dominantTorus (ht : StrictMono fun i : Fin N ↦ v 
   filter_upwards [eventually_v_mul_pow_le_one ht fun i j ↦ s i / s j] with k hk
   simpa [dominantTorus, monotone_iff_forall_lt, field, pos_iff_ne_zero] using hk
 
-/-- Let `σ` be a continuous endomorphism of the local field `F` that keeps the valuation and whose
+/-- Let `σ` be an endomorphism of the local field `F` that keeps the valuation and whose
 entrywise action on `GL_n(F)` is surjective, and let `t` be diagonal with `v (t i)` strictly
 increasing in `i`. Let `K = proIwahori` be the pro-`p` Iwahori subgroup. Every `g` in `K t K`
 satisfies `k⁻¹ g σ(k) = t d` for some `k ∈ K` and some `d` diagonal in `K`. -/
 lemma exists_inv_mul_mul_map_eq_diagGL_mul [CompactSpace 𝒪[F]]
     (ht : StrictMono fun i : Fin N ↦ v (t i : F)) (σ : F →+* F)
-    (hσ : ∀ x : F, v (σ x) = v x) (_hσ_cont : Continuous σ)
+    (hσ : ∀ x : F, v (σ x) = v x)
     (hσ_surj : Function.Surjective (GeneralLinearGroup.map (n := Fin N) σ))
     (hg : g ∈ iwahoriDoubleCoset t) :
     ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ,
