@@ -769,6 +769,14 @@ lemma simClassOf_out_eq_one_iff :
   obtain ⟨e, he⟩ := exists_equiv_simClassOf_out a
   simp [e.surjective.forall, ← he, LinearMap.ext_iff]
 
+private lemma rankInner_eq_tauCeti [Fintype k] [DecidableEq k] (n : ℕ) (F H : Hall k) :
+    rankInner n F H = TauCeti.HallAlgebra.rankInner n (hallEquiv F) (hallEquiv H) := by
+  rw [rankInner, TauCeti.HallAlgebra.rankInner_def,
+    finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv (fun _ ↦ rfl), finMean_eq,
+    Fintype.expect_eq_sum_div_card]
+  exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
+    rw [hallEquiv_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd]; rfl
+
 variable [Finite k] (n : ℕ) (X A B : Hall k) [Fintype ι]
 
 omit [Finite k] in
@@ -802,14 +810,6 @@ private lemma hallEquiv_blockAverage [Fintype k] (F : Hall k) (a : SimClass k) :
       rw [hallEquiv_apply, simClassEquiv_symm_ofEnd]
       exact congrArg F <| simClassOf_eq_of_equiv (.prodComm k _ _) fun _ ↦ by
         simp [blockTriangularEnd, Module.End.blockTriangular_apply, add_comm]
-
-private lemma rankInner_eq_tauCeti [Fintype k] [DecidableEq k] (n : ℕ) (F H : Hall k) :
-    rankInner n F H = TauCeti.HallAlgebra.rankInner n (hallEquiv F) (hallEquiv H) := by
-  rw [rankInner, TauCeti.HallAlgebra.rankInner_def,
-    finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv (fun _ ↦ rfl), finMean_eq,
-    Fintype.expect_eq_sum_div_card]
-  exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
-    rw [hallEquiv_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd]; rfl
 
 private lemma hallEquiv_skew [Fintype k] [DecidableEq k] (d : ℕ) (F H : Hall k) :
     hallEquiv (skew d F H) = TauCeti.HallAlgebra.mulAdjoint d (hallEquiv F) (hallEquiv H) :=
