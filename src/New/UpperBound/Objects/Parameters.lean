@@ -263,7 +263,7 @@ local grind_pattern liftWeight_add_gap_le => D.liftWeight a τ, D.liftWeight b �
 lemma gridSigns_eq_one (hj : D.m ≤ j) : D.gridSigns z 0 i j = 1 := by
   funext x
   rw [gridSigns]
-  rcases D.gridBlockEquiv x with (⟨n, hn⟩ | y) | y
+  rcases D.gridBlockEquiv x with (⟨n, _⟩ | y) | y
   · -- here `n + 1 - k ≤ m ≤ j`, so the exponent of `-1` is `2 (n + 1 - k)`
     have h_le : n + 1 - D.k ≤ j := by grind [Bool]
     simp [entrySign_eq_neg_one_pow, h_le, ← two_mul]
@@ -672,7 +672,7 @@ private lemma isParam_compactForm_gridParam {j : ℕ} {P : Parameters} (D : Data
         (D.gridCentres τ z).lowering (gridBlocks o i j)) = (D.gridCentres τ z).entries (gridBlocks o i j)
     have h_shift (p : ℕ → Prop) :
         (∃ l : ℕ, (o ≤ l ∧ l < o + j) ∧ p l) ↔ ∃ l < j, p (o + l) :=
-      ⟨fun ⟨l, hl, hp⟩ ↦ ⟨l - o, by grind⟩, fun ⟨l, h_lt, hp⟩ ↦ ⟨o + l, by omega, hp⟩⟩
+      ⟨fun ⟨l, _, hp⟩ ↦ ⟨l - o, by grind⟩, fun ⟨l, _, hp⟩ ↦ ⟨o + l, by omega, hp⟩⟩
     ext y
     simp only [gridParam_add_lowering, mem_image, mem_univ, true_and]
     rw [D.gridBlockEquiv.exists_congr_left]
@@ -751,7 +751,7 @@ lemma gridSigns_eq_mul_sign (hj : o + j ≤ D.m) (h_zero : o = 0 ∨ i = 0) (x :
   have h_sizes : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   have h_gap := D.gap_eq_two_mul_halfGap
   rw [gridParam_add_lowering, gridSigns]
-  rcases D.gridBlockEquiv x with (⟨n, hn⟩ | ⟨⟨l, hl⟩, b, hb⟩) | ⟨⟨l, hl⟩, b, hb⟩
+  rcases D.gridBlockEquiv x with (⟨n, _⟩ | ⟨⟨l, hl⟩, b, hb⟩) | ⟨⟨l, hl⟩, b, hb⟩
   all_goals simp only [Sum.elim_inl, Sum.elim_inr, Pi.one_apply]
   · -- A base entry with number `n` lies below the down centres `l' < n + 1 - k`.
     have h_rank : D.r + 1 = D.k + D.m := D.r_add_one

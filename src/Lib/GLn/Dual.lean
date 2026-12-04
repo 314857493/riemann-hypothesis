@@ -1,6 +1,7 @@
 module
 
 import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.Data.Fin.ComplementaryProd
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 public import Lib.GLn.SchurModule.GramMatrix
@@ -82,15 +83,13 @@ section Duality
 
 open ComplexOrder Finset Matrix MvPolynomial «GL» SetLike Equiv
 
-variable {Φ : Type} {n : Φ → Type} [Fintype Φ] [∀ τ, Fintype (n τ)]
-  [∀ τ, DecidableEq (n τ)] {κ κ' : Φ → ℕ → ℕ}
+variable {Φ : Type} {n : Φ → Type} [∀ τ, Fintype (n τ)] {κ κ' : Φ → ℕ → ℕ}
 
-omit [Fintype Φ] in
 /-- For an enumeration `e` of the rows, every family `A` of square matrices is the square part
 `New.GL.squarePart e y` of some array `y`, the family whose matrix at `τ` has the entry
 `y ((τ, a), e_τ b)` at `(a, b)`. -/
-lemma GL.exists_squarePart_eq {R : Type} [CommRing R] (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
-    (A : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
+lemma GL.exists_squarePart_eq [∀ τ, DecidableEq (n τ)] {R : Type} [CommRing R]
+    (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)) (A : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
     ∃ y : (Σ τ : Φ, n τ) × ℕ → R, squarePart e y = A := by
   refine ⟨fun ⟨⟨τ, b⟩, t⟩ ↦ ∑ a with e τ a = t, A τ b a, ?_⟩
   ext τ b a
@@ -98,14 +97,12 @@ lemma GL.exists_squarePart_eq {R : Type} [CommRing R] (e : ∀ τ : Φ, n τ ≃
 
 /-- The value at `(τ, 0)` of the weight of the diagram `κ` counts the columns of height `h` with
 `0 < h < N τ`; the factor `min 1 h` drops the term `h = 0`. -/
-lemma GL.diagramWeight_zero_eq_sum_min_mul (N : Φ → ℕ) (κ : Φ → ℕ → ℕ) (τ : Φ) :
+lemma GL.diagramWeight_zero_eq_sum_min_mul [Fintype Φ] (N : Φ → ℕ) (κ : Φ → ℕ → ℕ) (τ : Φ) :
     diagramWeight N κ (τ, 0) = ∑ h : Fin (N τ), min 1 (h : ℕ) * κ τ h := by
   have h_Ioo : Ioo 0 (N τ) = {h ∈ range (N τ) | 0 < h} := by grind
   rw [diagramWeight_apply, h_Ioo, sum_filter, sum_range]
   refine sum_congr rfl ?_
   rintro ⟨_ | h, -⟩ - <;> simp
-
-variable [DecidableEq Φ]
 
 /-- If `c'` counts the columns of the diagram complementary to that of `c`, then `c` counts those
 of the diagram complementary to that of `c'`. -/
@@ -113,26 +110,6 @@ lemma GL.complementary_columns_symm {N : ℕ} {c c' : ℕ → ℕ}
     (hc : ∀ h ∈ Ico 1 N, c' h = c (N - h)) : ∀ h ∈ Ico 1 N, c h = c' (N - h) := by
   intro h hh
   rw [hc _ (by grind), Nat.sub_sub_self (mem_Ico.1 hh).2.le]
-
-/-- A product over the columns of a diagram with `c h` columns of height `h < N` may be taken over
-those of the complementary diagram, which has `c' h = c (N - h)` columns of height `h`: the factors
-of matching columns agree, and the factors of empty columns are `1`. -/
-lemma GL.prod_columns_eq_prod_complementary {M : Type*} [CommMonoid M] {N : ℕ} {c c' : ℕ → ℕ}
-    (hc : ∀ h ∈ Ico 1 N, c' h = c (N - h)) (f : ∀ h : Fin N, Fin (c h) → M)
-    (f' : ∀ h : Fin N, Fin (c' h) → M)
-    (h_match : ∀ (h h' : Fin N) (j : Fin (c h)) (j' : Fin (c' h')),
-      (h : ℕ) + h' = N → (j : ℕ) = j' → f h j = f' h' j')
-    (h_empty : ∀ (h : Fin N) (j : Fin (c h)), (h : ℕ) = 0 → f h j = 1)
-    (h_empty' : ∀ (h : Fin N) (j : Fin (c' h)), (h : ℕ) = 0 → f' h j = 1) :
-    ∏ h : Fin N, ∏ j : Fin (c h), f h j = ∏ h : Fin N, ∏ j : Fin (c' h), f' h j := by
-  -- Negation in `Fin N` fixes the height `0` and sends a positive height `h` to `N - h`.
-  refine prod_equiv (.neg _) (by simp) ?_
-  rintro ⟨_ | h, hh⟩ -
-  · simp [Fin.neg_def, h_empty, h_empty']
-  · let h' : Fin N := -⟨h + 1, hh⟩
-    have h_neg : (h' : ℕ) = N - (h + 1) := by simp [h', Fin.neg_def, Nat.mod_eq_of_lt, hh.pos]
-    have h_card : c (h + 1) = c' h' := by rw [h_neg, complementary_columns_symm hc _ (by grind)]
-    exact Fintype.prod_equiv (finCongr h_card) _ _ fun j ↦ h_match ⟨h + 1, hh⟩ h' j _ (by grind) rfl
 
 /-- The increasing sequence of the indices outside an increasing sequence. -/
 noncomputable def columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap N a) :
@@ -204,7 +181,6 @@ noncomputable def fillingComplement
     (T τ ⟨rankAt n τ - h', by omega⟩
       (Fin.cast (hκ τ h' (mem_Ico.2 ⟨Nat.pos_of_ne_zero h_zero, h'.isLt⟩)) j))
 
-omit [Fintype Φ] [DecidableEq Φ] [∀ τ, DecidableEq (n τ)] in
 /-- The column `j` of height `h'` of the complementary filling is the complement of the column `j`
 of height `h`, when `h + h' = |n_τ|`. -/
 lemma fillingComplement_apply
@@ -212,13 +188,14 @@ lemma fillingComplement_apply
     (T : ColumnFilling n κ) {τ : Φ} {h h' : Fin (rankAt n τ)} {j : Fin (κ τ h)}
     {j' : Fin (κ' τ h')} (hh : (h : ℕ) + h' = rankAt n τ) (hj : (j : ℕ) = j') :
     fillingComplement hκ T τ h' j' = columnComplement hh (T τ h j) := by
-  obtain ⟨h, h_lt⟩ := h
-  obtain ⟨j, j_lt⟩ := j
+  obtain ⟨h, _⟩ := h
+  obtain ⟨j, _⟩ := j
   obtain rfl : h = rankAt n τ - h' := Nat.eq_sub_of_add_eq hh
   obtain rfl : j = j' := hj
   exact dite_eq_right (by omega)
 
-omit [∀ τ, DecidableEq (n τ)] in
+variable [Fintype Φ] [DecidableEq Φ]
+
 /-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
 (`New.fillingComplement`) is a bijection from the fillings of `κ` to those of `κ'`. -/
 lemma fillingComplement_bijective
@@ -241,6 +218,8 @@ lemma fillingComplement_bijective
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨h_injective hκ, le_antisymm ?_ ?_⟩
   · exact Fintype.card_le_of_injective _ (h_injective hκ)
   · exact Fintype.card_le_of_injective _ (h_injective fun τ ↦ complementary_columns_symm (hκ τ))
+
+variable [∀ τ, DecidableEq (n τ)]
 
 /-- The product of the Hodge stars of all columns. Let `κ`, `κ'` be complementary diagrams and `e'`
 the enumeration `e` of the rows reversed. There is an integer matrix `P` from the basis tensors of
@@ -291,7 +270,7 @@ lemma GL.exists_star_matrix (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
       ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
           col y τ (columnComplement (Nat.add_sub_of_le h.is_le') (T τ h j)) ^ min 1 (h : ℕ) =
         ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ' τ h), col y τ (fillingComplement hκ T τ h j) := by
-    refine prod_columns_eq_prod_complementary (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
+    refine TauCeti.prod_fin_complementary_eq (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
     · intro ⟨h, h_lt⟩ ⟨h', h'_lt⟩ j j' (hh : h + h' = rankAt n τ) hj
       obtain rfl : h' = rankAt n τ - h := by omega
       have h_min : min 1 h = 1 := by omega
@@ -640,15 +619,35 @@ namespace New.Rows
 
 open Finset Matrix Fintype Kronecker Sum «GL»
 
-variable {Φ n N m R L : Type} [CommRing R] [Fintype Φ] [DecidableEq Φ] [Fintype n]
-  [Fintype N] [Fintype m] {kp km : Φ → ℕ → ℕ} [NormedField L] [IsUltrametricDist L]
+variable {Φ n N m R L : Type} [CommRing R] [Fintype N] [Fintype m]
 
-omit [Fintype n] in
 /-- Casting an integer matrix product entrywise to `R` and applying it to `v` is applying the
 casts of the two factors in turn. -/
 lemma _root_.New.map_intCast_mul_mulVec (A : Matrix n m ℤ) (B : Matrix m N ℤ) (v : N → R) :
     (A * B).map (↑) *ᵥ v = A.map (↑) *ᵥ B.map (↑) *ᵥ v := by
   simp [← Int.coe_castRingHom]
+
+variable [Fintype n] {kp km : Φ → ℕ → ℕ}
+
+/-- `New.FitsRanks` holds and `New.schurDetExp` vanishes: `card N ≤ card n`, and `kp τ h = 0` for
+every column height `h` with `card N ≤ h < card n`. -/
+abbrev HasColumnsBelow {Φ : Type} (n N : Type) [Fintype n] [Fintype N] (kp : Φ → ℕ → ℕ) : Prop :=
+  FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp ∧
+    schurDetExp (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp = 0
+
+/-- If `HasColumnsBelow n N kp`, then `kp` fits the ranks (`New.FitsRanks`): `card N ≤ card n`,
+and `kp` has no column of height strictly between the two. -/
+lemma HasColumnsBelow.fitsRanks (hkp : HasColumnsBelow n N kp) :
+    FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp :=
+  hkp.left
+
+/-- If `HasColumnsBelow n N kp`, then the determinant exponent `New.schurDetExp` of `kp` for
+`n × N` matrices is zero. -/
+lemma HasColumnsBelow.schurDetExp_eq_zero (hkp : HasColumnsBelow n N kp) :
+    schurDetExp (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp = 0 :=
+  hkp.right
+
+variable [Fintype Φ] [DecidableEq Φ] [NormedField L] [IsUltrametricDist L]
 
 /-- A chosen left inverse, with integer entries, of the matrix of `mixedCartan n kp km`. -/
 noncomputable def mixedCartanLeftInv {Φ : Type} (n : Type) [Fintype Φ] [DecidableEq Φ] [Fintype n]
@@ -703,26 +702,6 @@ lemma norm_schur_mulVec_le [DecidableEq N]
     exact (schur kp A₀ i j).prop
   exact (norm_mulVec_le h_entry v).trans_eq (one_mul ‖v‖)
 
-/-- `New.FitsRanks` holds and `New.schurDetExp` vanishes: `card N ≤ card n`, and `kp τ h = 0` for
-every column height `h` with `card N ≤ h < card n`. -/
-abbrev HasColumnsBelow {Φ : Type} (n N : Type) [Fintype n] [Fintype N] (kp : Φ → ℕ → ℕ) : Prop :=
-  FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp ∧
-    schurDetExp (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp = 0
-
-omit [Fintype Φ] [DecidableEq Φ] in
-/-- If `HasColumnsBelow n N kp`, then `kp` fits the ranks (`New.FitsRanks`): `card N ≤ card n`,
-and `kp` has no column of height strictly between the two. -/
-lemma HasColumnsBelow.fitsRanks (hkp : HasColumnsBelow n N kp) :
-    FitsRanks (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp :=
-  hkp.left
-
-omit [Fintype Φ] [DecidableEq Φ] in
-/-- If `HasColumnsBelow n N kp`, then the determinant exponent `New.schurDetExp` of `kp` for
-`n × N` matrices is zero. -/
-lemma HasColumnsBelow.schurDetExp_eq_zero (hkp : HasColumnsBelow n N kp) :
-    schurDetExp (fun _ : Φ ↦ N) (fun _ : Φ ↦ n) kp = 0 :=
-  hkp.right
-
 variable [DecidableEq n] [DecidableEq N] [DecidableEq m] (ε : N ⊕ m ≃ n)
 
 /-- The product of a vector of weight `kp` in the letters `N` and a vector of weight `km` in the
@@ -753,10 +732,10 @@ lemma HasColumnsBelow.schur_mul_schur (hkp : HasColumnsBelow n N kp) (A : Φ →
     (B : Φ → Matrix N N R) : schur kp A * schur kp B = schur kp fun τ : Φ ↦ A τ * B τ := by
   simp [schur_mul_right hkp.fitsRanks, hkp.schurDetExp_eq_zero]
 
-/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a field `K`, applied
-entrywise, commutes with the product at `g = 1`. -/
+/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a commutative ring
+`K`, applied entrywise, commutes with the product at `g = 1`. -/
 lemma map_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
-    (ε : N ⊕ m ≃ n) {K : Type} [Field K] (y : WeylIndex N kp → ℂ)
+    (ε : N ⊕ m ≃ n) {K : Type} [CommRing K] (y : WeylIndex N kp → ℂ)
     (η : WeylIndex m km → ℂ) (f : ℂ →+* K) :
     f ∘ cartanProduct ε 1 y η = cartanProduct ε 1 (f ∘ y) (f ∘ η) := by
   ext p
@@ -861,10 +840,10 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
     ext_schur_weylEval (rowEquivFin fun _ : Φ ↦ m) fun w ↦ ?_
   set y : WeylIndexFamily (fun _ : Φ ↦ N) kp → K := schur kp (fun τ : Φ ↦ (u τ).val) *ᵥ
     weylEval (fun _ : Φ ↦ N) kp
-      (permArray fun (τ : Φ) (i : N) ↦ (rowEquivFin (fun _ : Φ ↦ N) τ i : ℕ)) with hy
+      (permArray fun (τ : Φ) (i : N) ↦ (rowEquivFin (fun _ : Φ ↦ N) τ i : ℕ))
   set η : WeylIndexFamily (fun _ : Φ ↦ m) km → K := schur km (fun τ : Φ ↦ (w τ).val) *ᵥ
     weylEval (fun _ : Φ ↦ m) km
-      (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ)) with hη
+      (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ))
   obtain ⟨v, h_range⟩ : ∃ v : WeylIndex n (mixedWeight n kp km) → K,
       T y η = (mixedCartan n kp km).matrix.map (↑) *ᵥ v :=
     exists_mixedCartan_mulVec_eq_tensor_weylEval ε hkp hkm u w
@@ -994,7 +973,7 @@ lemma IsHCParam.hcParameter_rev (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' 
 `1 ≤ j < card n`, `κ` has as many columns of height `j` as `κ'` has of height `card n - j`. -/
 lemma IsHCParam.columns_eq_of_neg (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' e' (-l)) (w : Φ)
     {j : ℕ} (hj : j ∈ Ico 1 (card n)) : κ w j = κ' w (card n - j) := by
-  obtain ⟨hj_pos, hj_lt⟩ := mem_Ico.mp hj
+  obtain ⟨_, hj_lt⟩ := mem_Ico.mp hj
   obtain ⟨q, rfl⟩ : ∃ q : ℕ, j = q + 1 := ⟨j - 1, by omega⟩
   obtain ⟨p, hp⟩ : ∃ p : ℕ, card n - (q + 1) = p + 1 := ⟨card n - (q + 1) - 1, by omega⟩
   have h_step : hcParameter κ e (card n) w q - hcParameter κ e (card n) w (q + 1) =

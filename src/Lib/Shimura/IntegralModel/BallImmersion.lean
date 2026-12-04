@@ -68,7 +68,7 @@ lemma fderiv_apply_eq_neg_of_eventually_eq_zero {F G : Type*} [NormedAddCommGrou
   have hδ : HasDerivAt δ (D₂ a u + fderiv ℂ g w₀ c) 0 :=
     ((hD₂.hasLineDerivAt a).clm_apply ((hasFDerivAt_id u).hasLineDerivAt c)).congr_deriv (by simp)
   -- Otherwise `δ` has no zero in a punctured neighbourhood of `0`.
-  by_contra h_ne
+  by_contra
   have h_ne_seq : ∀ᶠ k : ℕ in atTop, δ (↑k)⁻¹ ≠ 0 :=
     tendsto_natCast_atTop_cobounded
       (tendsto_inv₀_cobounded' (hδ.eventually_ne (by rwa [Ne, add_eq_zero_iff_eq_neg'])))

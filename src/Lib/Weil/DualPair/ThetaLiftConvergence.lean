@@ -145,7 +145,7 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
       W.mem_and_norm_le_of_vecAtPoint ξ W' ξ (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
   have h_min : min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum := by
     refine le_firstMinimum_iff.mpr ⟨min_le_of_right_le (by norm_num), fun ξ hξ hξ_ne ↦ ?_⟩
-    obtain ⟨h_lattice, h_le⟩ := h_half ξ
+    obtain ⟨h_lattice, _⟩ := h_half ξ
     by_cases hξ_short : ‖W.archCoords ξ‖ < 1
     · -- A short vector has twice its length at `g y⁻¹`.
       have h_norm_eq : ‖W'.archCoords ξ‖ = 2 * ‖W.archCoords ξ‖ := by
@@ -381,7 +381,7 @@ lemma fixesLeft_lift : T.Γ.FixesLeft (lift K φ y) :=
 lift of y with datum φ, at hl, equals the lift of g ↦ y(gk) with datum ω(k, l)φ, at h. -/
 lemma lift_equivariant (hy : S.IsAutomorphic y) (φ : X) (k : G E s) (l h : G E t) :
     lift K φ y (h * l) = lift K (K.ω (k, l) φ) (fun g : G E s ↦ y (g * k)) h := by
-  obtain ⟨hy_cont, hy_rat, -⟩ := hy
+  obtain ⟨_, hy_rat, -⟩ := hy
   -- Translate the variable of integration by `k`; the integrand is left invariant under `S.Γ`.
   have h_rat : S.Γ.FixesLeft fun g : G E s ↦ K.θ (K.ω (g, h * l) φ) * y g :=
     fun γ hγ g ↦ by simp only [K.theta_rat_mul γ hγ g, hy_rat γ hγ g]
@@ -498,8 +498,8 @@ lemma integrable_prod_weightFn {m : Type} [Fintype m] [DecidableEq m]
   -- multiple of that of `v`, and the rapid decay of `w.weightFn * F` absorbs its power.
   obtain ⟨C, A, h_bound⟩ := K.exists_norm_theta_mul_le hy
   obtain ⟨B, h_ht⟩ := w.height_le
-  obtain ⟨⟨hF_cont, -⟩, hF_rapid⟩ : U.IsAutomorphic F ∧ U.IsRapid F := hF
-  obtain ⟨⟨hy_cont, -⟩, -⟩ : S.IsAutomorphic y ∧ S.IsRapid y := hy
+  obtain ⟨⟨_, -⟩, hF_rapid⟩ : U.IsAutomorphic F ∧ U.IsRapid F := hF
+  obtain ⟨⟨_, -⟩, -⟩ : S.IsAutomorphic y ∧ S.IsRapid y := hy
   obtain ⟨D, h_decay⟩ : ∃ D : ℝ, ∀ v : G E u, ‖(⇑w.weightFn * F) v‖ * U.height v ^ A ≤ D :=
     hF_rapid.mul w.isModerate A
   refine .of_bound (by fun_prop) (D * |B ^ A| * |C| * ‖φ‖) (.of_forall fun (v, g) ↦ ?_)

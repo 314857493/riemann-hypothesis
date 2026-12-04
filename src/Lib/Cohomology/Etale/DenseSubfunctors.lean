@@ -8,6 +8,7 @@ import Mathlib.CategoryTheory.Limits.Types.Multicoequalizer
 import Mathlib.RingTheory.LocalProperties.Reduced
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 public import Lib.Cohomology.Etale.BijectiveComparisons
+import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 
 /-!
 # Dense subfunctors, Mayer–Vietoris and partitions along idempotents
@@ -61,6 +62,8 @@ open CategoryTheory Limits Subfunctor IsCohomEquiv Comparison Types biprod Short
 
 variable {C : Type _} [Category C] {F} {Y E : C ⥤ Type 1} {U V : Subfunctor Y} {g : E ⟶ Y}
 
+/-- If each component map `g A` is injective, then the natural transformation `g` is a
+monomorphism. -/
 lemma mono_of_app_injective (h : ∀ A : C, Function.Injective (g A)) : Mono g := by
   simpa [g.mono_iff_mono_app, mono_iff_injective] using h
 
@@ -74,20 +77,8 @@ lemma mayer_vietoris_shortExact :
         ⟨biprod.lift (freeAb.map ((U ⊓ V).homOfLe inf_le_left))
             (-freeAb.map (homOfLe inf_le_right)),
           biprod.desc (freeAb.map (homOfLe le_sup_left)) (freeAb.map (homOfLe le_sup_right)),
-          w⟩ := by
-  -- The square of `U ⊓ V`, `U`, `V`, `U ⊔ V` is a pushout at each object, and stays one after
-  -- passing to free abelian groups.
-  have h_push :
-      IsPushout (freeAb.map ((U ⊓ V).homOfLe inf_le_left)) (freeAb.map (homOfLe inf_le_right))
-        (freeAb.map (homOfLe le_sup_left)) (freeAb.map (homOfLe le_sup_right)) :=
-    of_forall_isPushout_app fun _ ↦ (isPushout_of_bicartSq ⟨rfl, rfl⟩).map AddCommGrpCat.free
-  refine ⟨h_push.shortComplex.zero, .mk' h_push.exact_shortComplex ?_ (epi_shortComplex_g h_push)⟩
-  -- the first map is a monomorphism, because its first component is
-  have h_mono : Mono (freeAb.map ((U ⊓ V).homOfLe inf_le_left)) := by
-    -- free abelian groups preserve injections; the instance is found once `freeAb` is unfolded
-    delta freeAb
-    infer_instance
-  exact mono_of_mono_fac (biprod.lift_fst _ _)
+          w⟩ :=
+  ⟨(U.mayerVietorisShortComplex V).zero, U.shortExact_mayerVietorisShortComplex V⟩
 
 /-- A monomorphism g : E → Y with image U is an equivalence for F exactly when the inclusion
 U → Y is one. -/
@@ -161,6 +152,8 @@ lemma of_preimage_le (h : IsCohomDense F U) (p : E ⟶ Y) {W : Subfunctor E}
     (hW : U.preimage p ≤ W) : IsCohomDense F W :=
   (h.preimage p).mono hW
 
+/-- The intersection `U ⊓ V` of two cohomologically dense subfunctors is
+cohomologically dense. -/
 lemma inf (h : IsCohomDense F U) (hV : IsCohomDense F V) : IsCohomDense F (U ⊓ V) := by
   -- in `U`, the preimage of `U ⊓ V` contains the preimage of `V`, which is dense
   exact h.trans (hV.of_preimage_le U.ι fun A x hx ↦ ⟨x.prop, hx⟩)
@@ -200,26 +193,9 @@ lemma IsClosedClass.freeAb_iSup (hP : IsClosedClass P) (S : Set (Subfunctor Y))
     (hPS : ∀ V ∈ S, P (freeAb V.toFunctor)) (hS : ∀ V ∈ S, ∀ W ∈ S, V ⊓ W ∈ S) {ι : Type}
     [Finite ι] {U : ι → Subfunctor Y} (hU : ∀ i : ι, U i ∈ S) :
     P (freeAb (iSup U).toFunctor) := by
-  obtain ⟨h_zero, h_ses⟩ : (∀ N : AbFunctor C, 𝟙 N = 0 → P N) ∧
-      ∀ S : ShortComplex (AbFunctor C), ShortExact S → P S.X₁ → (P S.X₂ ↔ P S.X₃) := hP
-  induction ι using Finite.induction_empty_option with
-  | of_equiv e ih => simpa only [iSup_comp e] using ih fun i ↦ hU (e i)
-  | h_empty =>
-    -- the empty union has no points, so its free abelian functor is zero
-    exact h_zero _ (freeAb.hom_ext nofun)
-  | h_option ih =>
-    -- Write the union as V ∪ W with V the union of the `U (some i)` and W = `U none`.
-    -- By induction `P` holds for ℤ[V] and for ℤ[V ∩ W], as V ∩ W is the union of the Uᵢ ∩ W.
-    have h_union : P (freeAb.obj (⨆ i, U (some i)).toFunctor) := ih fun i ↦ hU (some i)
-    have h_inter : P (freeAb.obj ((⨆ i, U (some i)) ⊓ U none).toFunctor) := by
-      simpa only [iSup_min] using ih fun i ↦ hS _ (hU (some i)) _ (hU none)
-    -- the split sequence ℤ[V] → ℤ[V] ⊕ ℤ[W] → ℤ[W] gives `P` for the direct sum
-    have h_sum : P (freeAb.obj (⨆ i, U (some i)).toFunctor ⊞ freeAb.obj (U none).toFunctor) :=
-      (h_ses _ (ofHasBinaryBiproduct _ _).shortExact h_union).mpr (hPS (U none) (hU none))
-    -- Mayer–Vietoris: ℤ[V ∩ W] → ℤ[V] ⊕ ℤ[W] → ℤ[V ∪ W] is short exact
-    obtain ⟨h_mv_comp, h_mv⟩ := mayer_vietoris_shortExact (U := ⨆ i, U (some i)) (V := U none)
-    rw [iSup_option, sup_comm]
-    exact (h_ses _ h_mv h_inter).mp h_sum
+  have : ObjectProperty.IsClosedClass P :=
+    ⟨fun hZ ↦ hP.1 _ (hZ.eq_of_src _ _), fun hS h₁ ↦ hP.2 _ hS h₁⟩
+  exact ObjectProperty.IsClosedClass.prop_free_iSup hS hPS hU
 
 /-- If P is a closed class of functors C → Ab and Φ is an exact functor from functors D → Ab to
 functors C → Ab, then the class of all N with Φ(N) in P is closed. -/
@@ -437,7 +413,7 @@ lemma _root_.CategoryTheory.HasPartitions.isCohomDense_partition (hF : HasPartit
     bijective_map_prod_map_of_idempotent e he π_kill π_surj π_ker ρ_kill ρ_surj ρ_ker
   -- Mayer–Vietoris: `0 → freeAb[U ∩ V] → freeAb[U] ⊕ freeAb[V] → freeAb[U ∪ V] → 0` for the two
   -- pieces `U`, `V`.
-  obtain ⟨h_mv_comp, h_mv⟩ :=
+  obtain ⟨_, h_mv⟩ :=
     mayer_vietoris_shortExact (U := elemKillingMaps e) (V := elemKillingMaps (1 - e))
   -- Degree zero: test a section on the union by its values at `π` and `ρ`.
   let ev (w : freeAb.obj (elemKillingMaps e ⊔ elemKillingMaps (1 - e)).toFunctor ⟶ F) :
@@ -588,7 +564,7 @@ lemma hasPartitions_locConstCoeff {Λ : Ab} :
   · -- cut along `e` by the quotient `A ⧸ (e)`, a test ring because `(e)` is radical; it kills `e`,
     -- is onto, has kernel `(e)` and is universal (shown below)
     refine ⟨⟨_, A.property.quotient (A.property.isRadical_span_idempotent he)⟩,
-      ⟨ofHom (mk (span {e}))⟩, mk_singleton_self _, exists_rep, by simp, fun B f hf ↦ ?_⟩
+      ⟨ofHom (mk (span {e}))⟩, mk_singleton_self _, exists_rep, by simp, fun B f _ ↦ ?_⟩
     -- `f` kills `e`, hence the ideal `(e)`, so it factors through the quotient
     exact ⟨⟨ofHom (lift _ f.hom.hom (by simp_all [mem_span_singleton']))⟩, by aesop⟩
   · -- the spectrum of `A ≃ B₁ × B₂` is the disjoint union of the two spectra

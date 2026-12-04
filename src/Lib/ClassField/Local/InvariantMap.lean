@@ -286,9 +286,7 @@ unit `w` of `Ω` has normalised order `1` on `k`, its image under `j` has normal
 by `φ` and `j` sends the class of invariant `r` to the class of invariant `(e * f) • r`. This is the
 form of `pairMapH2_classOfInvariant_of_ordRat_eq` with the two conditions on the orders of `w` in
 one hypothesis `he`. -/
-lemma pairMapH2_classOfInvariant {Γ' k' Ω' : Type} [Group Γ'] [TopologicalSpace Γ'] [Field k']
-    [Field Ω'] [Algebra k' Ω'] [MulSemiringAction Γ' Ω'] {A' : ValuationSubring Ω'}
-    [L' : IsLocalGalois Γ' k' A'] (φ : Γ' →ₜ* Γ) (j : Ω →+* Ω') (hA : A'.comap j = A)
+lemma pairMapH2_classOfInvariant (φ : Γ' →ₜ* Γ) (j : Ω →+* Ω') (hA : A'.comap j = A)
     (hj : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x) {e f : ℕ} {w : (unitsModule Γ).H0}
     (he : ordRat k A w = 1 ∧ ordRat k' A' ((Units.map j).toAdditive w.val) = e)
     (hf : residueCard k' A' = residueCard k A ^ f) (r : QZ) :

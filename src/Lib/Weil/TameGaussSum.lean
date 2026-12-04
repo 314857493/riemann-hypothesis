@@ -135,12 +135,12 @@ structure IntegralFrame (F : Type*) [SemilocalField F] (m n p : Type) [Fintype m
 
 -- `Type _` lets each declaration fix the universe of `F`: some need `Type`, others stay general.
 variable {F : Type _} [SemilocalField F] {m n p a : Type} [Fintype m] [DecidableEq m] [Fintype n]
-  [DecidableEq n] [Fintype p] [DecidableEq p]
 
-omit [DecidableEq n] [Fintype p] [DecidableEq p] in
 /-- Selecting rows of `M` and then multiplying by `N` selects the same rows of `M * N`. -/
 @[simp] lemma submatrix_id_mul {c : Type*} (f : c → a) (M : Matrix a n F) (N : Matrix n p F) :
     M.submatrix f id * N = (M * N).submatrix f id := rfl
+
+variable [DecidableEq n] [Fintype p] [DecidableEq p]
 
 open scoped Classical in
 /-- Dividing by `invOnUnits χ x` multiplies by `χ x` if `x` is a unit of `O`; otherwise it is a
@@ -155,23 +155,8 @@ the original Gauss sum times `χ⁻¹ b`. For a nonunit `b`, the shifted sum van
 private lemma gaussSum_mulShift_of_isPrimitiveMulChar {R : Type*} [CommRing R] [Fintype R]
     {χ : MulChar R ℂ} (hχ : Exchange.IsPrimitiveMulChar χ) (ψ : AddChar R ℂ) (b : R) :
     gaussSum χ (ψ.mulShift b) = χ⁻¹ b * gaussSum χ ψ := by
-  by_cases hb : IsUnit b
-  · obtain ⟨u, rfl⟩ := hb
-    exact gaussSum_mulShift_eq χ ψ u
-  · -- A nonunit in a finite ring annihilates a nonzero element.
-    obtain ⟨x, hbx, hx⟩ : ∃ x : R, b * x = 0 ∧ x ≠ 0 := by
-      by_contra! h
-      exact hb (isLeftRegular_iff_right_eq_zero_of_mul.2 h).isUnit_of_finite
-    obtain ⟨c, hc_ne_zero, hc_ne_one⟩ := hχ x hx
-    have hc_unit : IsUnit (1 + c * x) := by
-      by_contra hc
-      exact hc_ne_zero (χ.map_nonunit hc)
-    let u : Rˣ := hc_unit.unit
-    have hu : (u : R) = 1 + c * x := hc_unit.unit_spec
-    have hbu : b * (u - 1) = 0 := by
-      rw [hu, add_sub_cancel_left, mul_left_comm b c, hbx, mul_zero]
-    rw [MulChar.gaussSum_mulShift_eq_zero_of_mul_sub_one_eq_zero χ ψ hbu
-      (by simpa [hu] using hc_ne_one), χ⁻¹.map_nonunit hb, zero_mul]
+  exact MulChar.gaussSum_mulShift_eq_inv_mul_gaussSum
+    (by simpa only [Exchange.IsPrimitiveMulChar, MulChar.apply_ne_zero_iff] using hχ) ψ b
 
 open scoped Classical in
 /-- For a tame character `χ` (`hχ`) and continuous additive character `ψ` (`hψ_cont`) on a semilocal

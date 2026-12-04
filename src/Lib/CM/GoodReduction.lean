@@ -7,7 +7,8 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.NumberTheory.SUnitsAndClassNumber
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # CM lattices as multiples of fractional ideals, and good reduction of CM curves
@@ -328,129 +329,36 @@ lemma scaledDisc_congr (hu₁ : u₁ ∉ L.lattice) (h_sub : u₁ - u₂ ∈ L.l
   have hu₂ : u₂ ∉ L.lattice := fun h ↦ hu₁ (by simpa using add_mem h_sub h)
   simp [scaledDisc, hu₁, hu₂, weierstrassP_congr h_sub]
 
-lemma IsOrderTwo.weierstrassP_cubic_eq_zero (hu : L.IsOrderTwo u) :
-    4 * ℘[L] u ^ 3 - L.g₂ * ℘[L] u - L.g₃ = 0 := by
-  rw [← L.derivWeierstrassP_sq u hu.notMem,
-    (L.derivWeierstrassP_eq_zero_iff u).2 (by simpa [two_mul] using hu.add_self_mem),
-    zero_pow two_ne_zero]
-
 namespace IsOrderTwo
 
-section Triple
+/-- Twice an order-two point belongs to the period lattice. -/
+private lemma two_mul_mem (hu : L.IsOrderTwo u) : 2 * u ∈ L.lattice := by
+  simpa only [two_mul] using hu.add_self_mem
 
-variable (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃)
-  (h_sum : u₁ + u₂ + u₃ ∈ L.lattice)
-
-include h₁ h₂ h₃ h_sum
-
-/-- If `u₁`, `u₂`, `u₃` are points of order two whose sum is a period, then `℘(u₁) ≠ ℘(u₂)`. -/
-lemma weierstrassP_ne : ℘[L] u₁ ≠ ℘[L] u₂ := by
-  intro h_eq
-  have h_add : u₁ + u₂ ∉ L.lattice := fun h ↦ h₃.notMem (by simpa using sub_mem h_sum h)
-  have h_sub : u₁ - u₂ ∉ L.lattice := fun h ↦ h_add (by simpa using add_mem h h₂.add_self_mem)
-  have h_sigma : L.σ (u₁ + u₂) * L.σ (u₁ - u₂) = 0 := by
-    simp [sigma_add_mul_sigma_sub h₁.notMem h₂.notMem, h_eq]
-  simp [sigma_eq_zero_iff, h_add, h_sub] at h_sigma
-
-/-- Let `u₁`, `u₂`, `u₃` be points of order two of `ℂ / L` whose sum is a period, with
-`eᵢ = ℘(uᵢ)`. The `eᵢ` are the three roots of the cubic `4 X³ - g₂ X - g₃`, so their sum is `0`
-and `℘''(u₁) = 2 (e₁ - e₂) (e₁ - e₃)`. -/
-lemma sum_eq_zero_and_deriv_derivWeierstrassP_eq :
-    ℘[L] u₁ + ℘[L] u₂ + ℘[L] u₃ = 0 ∧
-    deriv ℘'[L] u₁ = 2 * (℘[L] u₁ - ℘[L] u₂) * (℘[L] u₁ - ℘[L] u₃) := by
-  have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
-  have h₁₃ : ℘[L] u₁ ≠ ℘[L] u₃ := h₁.weierstrassP_ne h₃ h₂ (by rwa [add_right_comm])
-  have h₂₃ : ℘[L] u₂ ≠ ℘[L] u₃ := h₂.weierstrassP_ne h₃ h₁ (by rwa [add_rotate] at h_sum)
-  have hg₂ {v : ℂ} (hv : L.IsOrderTwo v) (h_ne : ℘[L] u₁ ≠ ℘[L] v) :
-      L.g₂ = 4 * (℘[L] u₁ ^ 2 + ℘[L] u₁ * ℘[L] v + ℘[L] v ^ 2) :=
-    mul_left_cancel₀ (sub_ne_zero.2 h_ne)
-      (by linear_combination hv.weierstrassP_cubic_eq_zero - h₁.weierstrassP_cubic_eq_zero)
-  have h_zero : ℘[L] u₁ + ℘[L] u₂ + ℘[L] u₃ = 0 :=
-    mul_left_cancel₀ (sub_ne_zero.2 h₂₃) (by linear_combination (hg₂ h₃ h₁₃ - hg₂ h₂ h₁₂) / 4)
-  refine ⟨h_zero, ?_⟩
-  rw [deriv_derivWeierstrassP _ h₁.notMem, hg₂ h₂ h₁₂]
-  linear_combination (2 * ℘[L] u₁ - 2 * ℘[L] u₂) * h_zero
-
-/-- Let `u₁`, `u₂`, `u₃` be points of order two whose sum is a period, with `eᵢ = ℘(uᵢ)`. With
-`δ₁ = e₂ - e₃`, `δ₂ = e₃ - e₁`, `δ₃ = e₁ - e₂` we have `s(u₁) = -16 δ₁² / (δ₂ δ₃)`, where `s` is
-`scaledDisc`. -/
-lemma scaledDisc_eq :
-    L.scaledDisc u₁ =
-      -16 * (℘[L] u₂ - ℘[L] u₃) ^ 2 / ((℘[L] u₃ - ℘[L] u₁) * (℘[L] u₁ - ℘[L] u₂)) := by
-  obtain ⟨_, h_deriv⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
-  have h₃₁ : ℘[L] u₃ ≠ ℘[L] u₁ := h₃.weierstrassP_ne h₁ h₂ (by rwa [add_rotate])
-  have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
-  rw [scaledDisc, h_deriv]
-  grind
+/-- If three half-periods sum to a period and the third is nonzero modulo the lattice,
+the first and second represent distinct points. -/
+private lemma sub_notMem_of_sum_mem (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃)
+    (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) : u₁ - u₂ ∉ L.lattice := by
+  intro h
+  have h_add : u₁ + u₂ ∈ L.lattice := by simpa using add_mem h h₂.add_self_mem
+  exact h₃.notMem (by simpa using sub_mem h_sum h_add)
 
 /-- For three points `uᵢ` of order two of `ℂ / L` whose sum is a period, the numbers `s(uᵢ)` (see
 `scaledDisc`) have the sum `-48` and the product `-2¹²`. -/
-lemma scaledDisc_sum_prod :
+lemma scaledDisc_sum_prod (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃)
+    (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) :
     L.scaledDisc u₁ + L.scaledDisc u₂ + L.scaledDisc u₃ = -48 ∧
     L.scaledDisc u₁ * L.scaledDisc u₂ * L.scaledDisc u₃ = -2 ^ 12 := by
-  have h_sum₂ : u₂ + u₃ + u₁ ∈ L.lattice := by rwa [add_rotate] at h_sum
-  have h_sum₃ : u₃ + u₁ + u₂ ∈ L.lattice := by rwa [add_rotate] at h_sum₂
-  have h₂₃ : ℘[L] u₂ ≠ ℘[L] u₃ := h₂.weierstrassP_ne h₃ h₁ h_sum₂
-  have h₃₁ : ℘[L] u₃ ≠ ℘[L] u₁ := h₃.weierstrassP_ne h₁ h₂ h_sum₃
-  have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
-  rw [h₁.scaledDisc_eq h₂ h₃ h_sum, h₂.scaledDisc_eq h₃ h₁ h_sum₂, h₃.scaledDisc_eq h₁ h₂ h_sum₃]
-  -- The sum is `-48` as the differences `δᵢ` of the `℘(uⱼ)` satisfy `δ₁³ + δ₂³ + δ₃³ = 3 δ₁ δ₂ δ₃`.
-  exact ⟨by field, by field⟩
-
-end Triple
+  have h₁₂ := h₂.sub_notMem_of_sum_mem h₃ h_sum
+  have h₁₃ : u₁ - u₃ ∉ L.lattice := h₃.sub_notMem_of_sum_mem h₂ (by rwa [add_right_comm])
+  have h₂₃ : u₂ - u₃ ∉ L.lattice := h₃.sub_notMem_of_sum_mem h₁ (by rwa [add_rotate] at h_sum)
+  simpa only [scaledDisc, scaledDiscr_def] using
+    And.intro (L.scaledDiscr_add_add_eq h₁.notMem h₂.notMem h₃.notMem
+      h₁.two_mul_mem h₂.two_mul_mem h₃.two_mul_mem h₁₂ h₁₃ h₂₃)
+    (L.scaledDiscr_mul_mul_eq h₁.notMem h₂.notMem h₃.notMem
+      h₁.two_mul_mem h₂.two_mul_mem h₃.two_mul_mem h₁₂ h₁₃ h₂₃)
 
 end IsOrderTwo
-
-/-- If `c⁻¹ L'` is the union of the cosets `L - u` and `L`, with `u ∉ L`, then the sum
-`L'.sumInvPow (c y) 4` of `(l - c y)⁻⁴` over `l ∈ L'` is `c⁻⁴` times the total of the sums of
-`(l - (u + y))⁻⁴` and of `(l - y)⁻⁴` over `l ∈ L`. -/
-lemma sumInvPow_four_of_two_cosets {c : ℂ} (hc : c ≠ 0) (hu : u ∉ L.lattice)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u ∈ L.lattice ∨ x ∈ L.lattice) (y : ℂ) :
-    L'.sumInvPow (c * y) 4 = (L.sumInvPow (u + y) 4 + L.sumInvPow y 4) / c ^ 4 := by
-  classical
-  let f (M : PeriodPair) (z : ℂ) : ℂ → ℂ := (M.lattice : Set ℂ).indicator fun l ↦ ((l - z) ^ 4)⁻¹
-  have h_sum (M : PeriodPair) (z : ℂ) : HasSum (f M z) (M.sumInvPow z 4) :=
-    hasSum_subtype_iff_indicator.1 (M.hasSum_sumInvPow z (by norm_num))
-  -- Pull the sum over `L'` back along `x ↦ c x`, and compare it term by term with the two sums
-  -- over `L`, the first of them shifted by `u`.
-  have h_left : HasSum (f L' (c * y) ∘ Equiv.mulLeft₀ c hc) (L'.sumInvPow (c * y) 4) :=
-    (Equiv.mulLeft₀ c hc).hasSum_iff.2 (h_sum L' (c * y))
-  have h_shift : HasSum (f L (u + y) ∘ Equiv.addRight u) (L.sumInvPow (u + y) 4) :=
-    (Equiv.addRight u).hasSum_iff.2 (h_sum L (u + y))
-  refine h_left.unique (((h_shift.add (h_sum L y)).div_const (c ^ 4)).congr_fun fun x ↦ ?_)
-  have h_not (h : x + u ∈ L.lattice) : x ∉ L.lattice := fun h' ↦ hu (by simpa using sub_mem h h')
-  have h_term : ((c * x - c * y) ^ 4)⁻¹ = ((x - y) ^ 4)⁻¹ / c ^ 4 := by
-    rw [← mul_sub, mul_pow, mul_inv, div_eq_inv_mul]
-  simp only [f, Function.comp_apply, Equiv.mulLeft₀_apply, Equiv.coe_addRight, Set.indicator,
-    SetLike.mem_coe, hL', add_comm u y, add_sub_add_right_eq_sub, h_term]
-  -- The point `x` lies in at most one of the two cosets.
-  grind
-
-/-- If `c⁻¹ L'` is the union of `L - u` and `L`, with `u ∉ L`, then, for `c y ∉ L'.lattice`,
-`℘''_{L'}(c y) = c⁻⁴ (℘''(u + y) + ℘''(y))`. -/
-lemma deriv_derivWeierstrassP_of_two_cosets {c : ℂ} (hu : u ∉ L.lattice)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u ∈ L.lattice ∨ x ∈ L.lattice) {y : ℂ}
-    (hcy : c * y ∉ L'.lattice) :
-    deriv ℘'[L'] (c * y) = (deriv ℘'[L] (u + y) + deriv ℘'[L] y) / c ^ 4 := by
-  have hc : c ≠ 0 := by
-    intro hc
-    exact hcy (by simp [hc])
-  have h_away := not_or.mp (mt (hL' y).2 hcy)
-  have huy : u + y ∉ L.lattice := by simpa only [add_comm u y] using h_away.1
-  rw [deriv_derivWeierstrassP_eq_sumInvPow hcy, sumInvPow_four_of_two_cosets hc hu hL',
-    deriv_derivWeierstrassP_eq_sumInvPow huy, deriv_derivWeierstrassP_eq_sumInvPow h_away.2]
-  ring
-
-/-- If `c⁻¹ L'` is the union of `L - u` and `L`, with `u ∉ L`, then
-`g₂(L') = c⁻⁴ (g₂(L) + 10 ℘''(u))`. -/
-lemma g₂_eq_of_two_cosets {c : ℂ} (hc : c ≠ 0) (hu : u ∉ L.lattice)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u ∈ L.lattice ∨ x ∈ L.lattice) :
-    L'.g₂ = (L.g₂ + 10 * deriv ℘'[L] u) / c ^ 4 := by
-  have h_split : L'.G 4 = (L.sumInvPow u 4 + L.G 4) / c ^ 4 := by
-    simpa only [mul_zero, add_zero, sumInvPow_zero] using
-      sumInvPow_four_of_two_cosets hc hu hL' 0
-  rw [g₂, g₂, h_split, deriv_derivWeierstrassP_eq_sumInvPow hu]
-  ring
 
 /-- Let `u₁, u₂, u₃` be points of order two modulo `L` whose sum is a period, and let `c ≠ 0` be
 such that `L' = c (L + ℤ u₁)`, that is, `c x ∈ L'` if and only if `x + u₁` or `x` lies in `L`. Write
@@ -460,43 +368,10 @@ lemma IsOrderTwo.scaledDisc_mul_of_isogeny (h₁ : L.IsOrderTwo u₁) (h₂ : L.
     (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) {c : ℂ} (hc : c ≠ 0)
     (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u₁ ∈ L.lattice ∨ x ∈ L.lattice) :
     L.scaledDisc u₁ * L'.scaledDisc (c * u₂) = 2 ^ 12 := by
-  have h_sum₂ : u₂ + u₃ + u₁ ∈ L.lattice := by rwa [add_rotate] at h_sum
-  have h_sum₃ : u₃ + u₁ + u₂ ∈ L.lattice := by rwa [add_rotate] at h_sum₂
-  have h₁₂ : u₁ + u₂ - u₃ ∈ L.lattice := by
-    simpa only [add_sub_add_right_eq_sub] using sub_mem h_sum h₃.add_self_mem
-  have h₁₂' : u₁ + u₂ ∉ L.lattice := fun h ↦
-    h₃.notMem (by simpa only [add_sub_cancel_left] using sub_mem h_sum h)
-  have h₂' : c * u₂ ∉ L'.lattice := by simp [hL', add_comm u₂, h₁₂', h₂.notMem]
-  obtain ⟨h_zero, h_deriv₁⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
-  have h_deriv₂ : deriv ℘'[L] u₂ = 2 * (℘[L] u₂ - ℘[L] u₃) * (℘[L] u₂ - ℘[L] u₁) :=
-    (h₂.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₃ h₁ h_sum₂).2
-  have h_deriv₃ : deriv ℘'[L] u₃ = 2 * (℘[L] u₃ - ℘[L] u₁) * (℘[L] u₃ - ℘[L] u₂) :=
-    (h₃.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₁ h₂ h_sum₃).2
-  have h_root₃ : ℘[L] u₃ = -(℘[L] u₁ + ℘[L] u₂) := eq_neg_of_add_eq_zero_right h_zero
-  have hδ₁ : ℘[L] u₂ - ℘[L] u₃ ≠ 0 := sub_ne_zero.2 (h₂.weierstrassP_ne h₃ h₁ h_sum₂)
-  have hδ₂ : ℘[L] u₃ - ℘[L] u₁ ≠ 0 := sub_ne_zero.2 (h₃.weierstrassP_ne h₁ h₂ h_sum₃)
-  have hδ₃ : ℘[L] u₁ - ℘[L] u₂ ≠ 0 := sub_ne_zero.2 (h₁.weierstrassP_ne h₂ h₃ h_sum)
-  -- For `L'` the second derivative of `℘` at `c u₂` is `c⁻⁴ (℘''(u₃) + ℘''(u₂))`.
-  have h_deriv' : deriv ℘'[L'] (c * u₂) = 2 * (℘[L] u₂ - ℘[L] u₃) ^ 2 / c ^ 4 := by
-    have h_deriv₁₂ : deriv ℘'[L] (u₁ + u₂) = deriv ℘'[L] u₃ := by
-      rw [deriv_derivWeierstrassP _ h₁₂', deriv_derivWeierstrassP _ h₃.notMem,
-        weierstrassP_congr h₁₂]
-    rw [deriv_derivWeierstrassP_of_two_cosets h₁.notMem hL' h₂', h_deriv₁₂,
-      h_deriv₂, h_deriv₃]
-    ring
-  -- With `g₂(L') = c⁻⁴ (g₂(L) + 10 ℘''(u₁))` and `℘'' = 6 ℘² - g₂ / 2` for both lattices, this
-  -- gives `℘_{L'}(c u₂)² = c⁻⁴ (2 ℘(u₁))²`.
-  have h_sq : ℘[L'] (c * u₂) ^ 2 = (2 * ℘[L] u₁) ^ 2 / c ^ 4 := by
-    have h_deriv_L : deriv ℘'[L] u₁ = 6 * ℘[L] u₁ ^ 2 - L.g₂ / 2 :=
-      deriv_derivWeierstrassP L h₁.notMem
-    have h_deriv_L' := deriv_derivWeierstrassP L' h₂'
-    rw [h_deriv', g₂_eq_of_two_cosets hc h₁.notMem hL', h_root₃] at h_deriv_L'
-    rw [h_root₃] at h_deriv₁
-    linear_combination -h_deriv_L' / 6 + (h_deriv_L / 6 + 2 / 3 * h_deriv₁) / c ^ 4
-  rw [h₁.scaledDisc_eq h₂ h₃ h_sum, scaledDisc, h_deriv', h_sq]
-  field_simp
-  rw [h_root₃]
-  ring
+  simpa only [scaledDisc, scaledDiscr_def, Units.val_mk0] using
+    scaledDiscr_mul_scaledDiscr_eq (Units.mk0 c hc) h₁.notMem h₂.notMem
+      h₂.two_mul_mem (h₂.sub_notMem_of_sum_mem h₃ h_sum)
+      (fun x ↦ (hL' x).trans or_comm)
 
 end PeriodPair
 
@@ -509,17 +384,6 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K] {x y : K}
 lemma norm_sub_le_one (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) : ‖x - y‖ ≤ 1 := by
   simpa [sub_eq_add_neg] using
     (IsUltrametricDist.norm_add_le_max x (-y)).trans (max_le hx (by rwa [norm_neg]))
-
-/-- If two elements `x, y` of an ultrametric normed field have an integral sum and a product of
-norm `> 1`, then the norm of that product is `‖x‖²` (the two norms are equal). -/
-lemma norm_sq_eq_of_norm_add_le_one (h_add : ‖x + y‖ ≤ 1) (h_mul : 1 < ‖x * y‖) :
-    ‖x‖ ^ 2 = ‖x * y‖ := by
-  have h_eq : ‖x‖ = ‖y‖ := by
-    by_contra h_ne
-    rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm h_ne, max_le_iff] at h_add
-    rw [norm_mul] at h_mul
-    exact h_mul.not_ge ((mul_le_of_le_one_left (norm_nonneg y) h_add.1).trans h_add.2)
-  simp [h_eq, sq]
 
 /-- Suppose the sums `s c + s' c + s₀ c` and products `s c * s' (next c)` have norm at most one
 and `s (next c) * s₀ (next c) = -s c` for every `c` in a finite type. Then every `s c` has norm
@@ -534,7 +398,7 @@ lemma norm_le_one_of_finite_descent {ι : Type*} [Finite ι] (next : ι → ι) 
     have h_add : ‖s (next c) + s₀ (next c)‖ ≤ 1 := by
       simpa [add_right_comm _ (s' _)] using norm_sub_le_one (h_sum (next c)) hs'
     have h_mul : 1 < ‖s (next c) * s₀ (next c)‖ := by rwa [h_step, norm_neg]
-    rw [norm_sq_eq_of_norm_add_le_one h_add h_mul, h_step, norm_neg]
+    rw [IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one h_add h_mul, h_step, norm_neg]
   by_contra! hc
   obtain ⟨i, hi, hmin⟩ := Set.exists_min_image {j | 1 < ‖s j‖} (fun j ↦ ‖s j‖)
     (Set.toFinite _) ⟨c, hc⟩

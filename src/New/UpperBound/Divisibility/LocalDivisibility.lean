@@ -6,6 +6,7 @@ public import New.UpperBound.Size.Estimates
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.Divisibility.MarkedPrimes
 public import New.UpperBound.Kernels.ThetaLiftGauge
+public import New.UpperBound.Size.ShortColumns
 import New.UpperBound.Divisibility.ChainDatumExpansion
 import New.UpperBound.Divisibility.ChainValuation
 import New.UpperBound.Divisibility.ColengthAtLevel

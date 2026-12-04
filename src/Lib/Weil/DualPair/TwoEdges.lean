@@ -216,7 +216,7 @@ lemma injective_arrowTensor :
   -- `theta_arrowProduct`, the value at `x'` of `t` contracted with the evaluation at the flip of
   -- `x`; the point evaluations separate, so contract with each.
   refine LinearMap.ker_eq_bot.mp (ker_eq_bot'.mpr fun t ht ↦ ?_)
-  obtain ⟨z, hz_ne, hz⟩ := theta_arrowProduct V V' V''
+  obtain ⟨z, _, _⟩ := theta_arrowProduct V V' V''
   refine tensor_eq_zero_of_separating
     (f := fun x ↦ ((V.hom V').θ ∘L (V.hom V').ϱ x).toLinearMap.domRestrict (V.hom V').finitePart)
     (fun h ↦ Subtype.ext ((V.hom V').data_ext fun x ↦ by simpa [theta_rho] using h x)) t

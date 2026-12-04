@@ -401,6 +401,7 @@ variable (B B' f) in
 noncomputable def periodTensorMap : B ⊗[ℤ_[p]] T →ₗ[B] B' ⊗[ℤ_[p]] T' :=
   AlgebraTensorModule.map (Algebra.linearMap B B') f
 
+/-- The base change `f.baseChange B` equals the period tensor map `periodTensorMap B B f`. -/
 lemma baseChange_eq_periodTensorMap : f.baseChange B = periodTensorMap B B f := rfl
 
 /-! ### The semilinear maps `tensorAction` -/
@@ -464,6 +465,7 @@ lemma fixedPeriods.periodTensorMap_mem (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (�
 /-- The prime `p` as a unit of `Bmax`: the image of `p`, which is a unit of `B⁺`. -/
 noncomputable def Bmax.pUnit : Bmaxˣ := (BPlus.isUnit_p.map (algebraMap BPlus Bmax)).unit
 
+/-- The canonical element `Bmax.pUnit` in `Bmax` coerces to the prime `p`. -/
 lemma Bmax.coe_pUnit : (Bmax.pUnit : Bmax) = p := by simp [Bmax.pUnit]
 
 /-- Let `ρ` and `σ` be representations on `T` of the group `Γ`, which maps to `Gp p` (`p` the
@@ -560,7 +562,7 @@ lemma mono (h_le : F' ≤ F) : IsAdmissible ρ F' := by
 `F` (hypothesis `hf`). Then the map `1 ⊗ f` sends `Bmax ⊗ T` into the span of the periods of `ρ'`
 fixed along `F`. -/
 lemma periodTensorMap_mem_span_fixedPeriods
-    {f : T →ₗ[ℤ_[p]] T'} (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (ρ g x) = ρ' g (f x))
+    (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (ρ g x) = ρ' g (f x))
     (x : Bmax ⊗[ℤ_[p]] T) :
     periodTensorMap Bmax Bmax f x ∈ span Bmax (fixedPeriods ρ' Bmax F) := by
   -- `x` is in the span of the periods of `ρ`, which `1 ⊗ f` maps to periods of `ρ'`

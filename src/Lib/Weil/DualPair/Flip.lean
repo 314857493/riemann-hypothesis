@@ -231,7 +231,7 @@ lemma exists_theta_flipCoords_map_eq_mul
   have h_ratVectors (x : a × n → 𝔸 E)
       (hx : (flipCoords (s := s) hc ht).φ x ∈ (V.hom W).ratVectors) :
       (1 : G E (homSigns s t')) • x ∈ (W.hom V').ratVectors := by
-    obtain ⟨ξ, hξ⟩ := V.mem_ratVectors_hom.1 hx
+    obtain ⟨ξ, _⟩ := V.mem_ratVectors_hom.1 hx
     refine W.mem_ratVectors_hom.2 ⟨V.J⁻¹ * ξᴴ * W.J, ?_⟩
     simp_all [← conjTranspose_map_toAdele, V.map_J_inv, W.map_J, flipCoords_apply,
       conjTranspose_nonsing_inv, Matrix.mul_assoc, -matrixToVec_smul]
@@ -374,7 +374,7 @@ private lemma Modulus.vacTranslate_eq_schrodingerOp_boxIndicator {ι : Type} [Fi
           boxIndicator ι 𝔪.places (x + -(↑𝔪.generator⁻¹ : 𝔸f E) • Subtype.val ∘ w))
         X.vacElem := by
   have h_idem : idem 𝔪.places.conjClosure * idem 𝔪.places = idem 𝔪.places := by
-    grind [idem_mul_self, idem_mul_star, idem_conjClosure_eq_add_star, 𝔪.isConjDisjoint_places]
+    rw [idem_mul_idem, Set.inter_eq_right.2 Set.subset_union_left]
   rw [vacTranslate, ← isSchwartzBruhat_boxIndicator.schrodingerAct_idem 𝔪.isConjDisjoint_places,
     schrodingerOp_schrodingerAct_boxIndicator 𝔪.isConjDisjoint_places, projOn_vacElem,
     smul_smul _ (idem _), h_idem]

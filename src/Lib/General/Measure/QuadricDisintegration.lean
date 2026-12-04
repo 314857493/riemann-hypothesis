@@ -4,12 +4,8 @@ public import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
 public import Aesop.BuiltinRules
 public import Mathlib.Order.CompletePartialOrder
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.Topology.Algebra.Group.Units
 public import Lib.General.Groups.CongruenceSubgroups
 import Lib.Adelic.QuotientMeasure.Basic
-import Lib.Adelic.Witt.WittTheorem
 import Lib.Base
 import Lib.General.Measure.HaarModulus
 
@@ -302,31 +298,35 @@ structure IsDisintegration (J : Matrix ι ι A) (l : skewAdjoint A → Measure (
 /-- The modulus `P.modulus` is invariant under conjugation `star`. -/
 lemma modulus_star (x : A) : P.modulus (star x) = P.modulus x := (modulus_star_and_neg x).left
 
+/-- An invertible change of coordinates preserves volume when its determinant has modulus one. -/
+lemma measurePreserving_mulVec_of_modulus_det_one
+    (h_unit : IsUnit T.det) (h_modulus : P.modulus T.det = 1) : MeasurePreserving (T *ᵥ ·) :=
+  ⟨by fun_prop, by rw [map_mulVec_volume ι T h_unit, h_modulus, inv_one, one_smul]⟩
+
 /-- A matrix T over a place A whose determinant d satisfies d̄d = 1 preserves the volume of A^ι. -/
-lemma measurePreserving_mulVec (T : Matrix ι ι A) (h_det_norm : star T.det * T.det = 1) :
+lemma measurePreserving_mulVec (h_det_norm : star T.det * T.det = 1) :
     MeasurePreserving (T *ᵥ ·) := by
   have h_sq : P.modulus T.det ^ 2 = 1 ^ 2 := by
     simpa [modulus_star, sq] using congrArg P.modulus h_det_norm
   have h_md : P.modulus T.det = 1 := (ENNReal.pow_right_strictMono two_ne_zero).injective h_sq
-  refine ⟨by fun_prop, ?_⟩
-  simp [map_mulVec_volume ι T (.of_mul_eq_one_right _ h_det_norm), h_md]
+  exact P.measurePreserving_mulVec_of_modulus_det_one T (.of_mul_eq_one_right _ h_det_norm) h_md
 
 variable {T b μ}
 
 @[simp]
-lemma modulus_inv (u : Aˣ) : P.modulus ↑u⁻¹ = (P.modulus u)⁻¹ :=
+lemma modulus_inv : P.modulus ↑u⁻¹ = (P.modulus u)⁻¹ :=
   ENNReal.eq_inv_of_mul_eq_one_left (by rw [← map_mul, Units.inv_mul, map_one])
 
 @[simp]
-lemma modulus_ne_zero_and_ne_top (u : Aˣ) : P.modulus u ≠ 0 ∧ P.modulus u ≠ ∞ :=
+lemma modulus_ne_zero_and_ne_top : P.modulus u ≠ 0 ∧ P.modulus u ≠ ∞ :=
   isUnit_iff.1 (u.isUnit.map P.modulus)
 
-lemma modulus_ne_zero (u : Aˣ) : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
+lemma modulus_ne_zero : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
 
-lemma modulus_ne_top (u : Aˣ) : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
+lemma modulus_ne_top : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
 
 /-- Multiplication by a unit u maps the volume of A to (`modulus` u)⁻¹ times itself. -/
-lemma map_mul_volume (u : Aˣ) : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
+lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
   -- The case of a `1 × 1` matrix in `map_mulVec_volume`, carried along `(Fin 1 → A) ≃ A`.
   let e : (Fin 1 → A) ≃ᵐ A := MeasurableEquiv.funUnique (Fin 1) A
   have h_eval : MeasurePreserving e := volume_preserving_funUnique (Fin 1) A

@@ -115,7 +115,6 @@ lemma IsNearPairOverAgreeingBlock.corank_le_and_pairDiscriminant_le {E : Type} [
   -- With `i` the corank of the links and `d` the discriminant, the gain and the bound for the
   -- gauges give `(M / 2) ^ (i f) * d ≤ b ^ (n³ f)`, where `d ≥ 1` and `M / 2 ≥ b ^ 18`.
   set j : Fin (𝔰.ϱ + 2) := S.cellRank γ
-  set j' : Fin (𝔰.ϱ + 2) := S.cellRank γ'
   set i : ℕ := S.linkCorank γ γ'
   set d : ℝ := S.pairDiscriminant c c' γ γ'
   have h_one_le_d : 1 ≤ d := hq.one_le_pairDiscriminant

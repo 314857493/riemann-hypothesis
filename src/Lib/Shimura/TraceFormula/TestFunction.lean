@@ -123,7 +123,7 @@ private lemma mem_fixedToEigen_and_heckeAlgebra_cosetSum
       simpa [r, ← mul_apply_eq_comp, ← map_mul, mul_assoc, (hz _).left_comm] using
         congrArg (ρ (r 1)) h_fix_k
     have h_right (j : J) (k : U) : f (j * k) = f j := by
-      obtain ⟨hk_J, hχ_k⟩ := hχ _ (hU_self k)
+      obtain ⟨_, hχ_k⟩ := hχ _ (hU_self k)
       simp [f, show χ k = 1 from hχ_k]
     have h_left (j : J) (k : (⊤ : Subgroup J)) : χ.domRestrict ⊤ k * f (k * j) = f j := by
       have hk_ne : χ k ≠ 0 := (χ.toHomUnits k).ne_zero
@@ -254,7 +254,7 @@ lemma isRegularHecke_of_strictlyDominantAt {w : SplitFinPlace E} (hw : 𝔑 ∉ 
       iwahoriDoubleCoset s :=
     mul_mem_mul (mul_mem_mul k.prop rfl) (mul_mem l.prop (h_lev h_loc))
   obtain ⟨c, -, d, hd, h_conj⟩ := exists_inv_mul_mul_map_eq_diagGL_mul hs (.id _) (by simp)
-    continuous_id (by simp [Function.surjective_id]) h_double
+    (by simp [Function.surjective_id]) h_double
   have h_diag :
       (dualComponent w x * c)⁻¹ * dualComponent w (toFinGL y⁻¹) * (dualComponent w x * c) =
         diagGL (s * d) := by

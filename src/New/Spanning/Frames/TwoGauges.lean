@@ -82,7 +82,7 @@ theorem leadingMinor_mem_ofSize {l : ℕ} {γ g ξ ξ' : T.G} (hξ : ξ ∈ part
     splitGram_mulVec_apply (e := fun m ↦ X m k) i hi
   have h_all : S.HasMatrixSize 9 (T.splitGram * X) := hasMatrixSize_splitGram.mul h_size
   rw [h_minor, leadingMinor]
-  obtain ⟨_ | j, hj_lt⟩ := j
+  obtain ⟨_ | j, _⟩ := j
   · rw [det_isEmpty]
     exact (S.zero_one_mem_ofSize _).right
   -- All rows of the minor but the last belong to vectors `e_a`, `a < ϱ`.
@@ -436,7 +436,7 @@ lemma hasMatrixSize_inv_of_mem_unipotentBelow {d : ℕ} (hj : j ≤ 𝔰.ϱ)
         s.val.val *ᵥ Pi.single (eStar a) 1 ∈ S.vecsOfSize c := by
       rw [one_mulVec, mulVec_single_one]
       exact sub_mem_vecsOfSize (single_mem_vecsOfSize (eStar a)) (h_col a ha)
-    exact ⟨Pi.single (eStar a) 1, fun b hb ↦ Pi.single_eq_of_ne (by aesop) 1, by simp,
+    exact ⟨Pi.single (eStar a) 1, fun b _ ↦ Pi.single_eq_of_ne (by aesop) 1, by simp,
       lengthLeAt_one_iff.2 (single_mem_vecsOfSize (eStar a)), Pi.single (eStar a) 1, .refl _ _,
       by simpa using h_diff⟩
   have h_differ : S.GaugesDifferLe 1 (1 : T.G) (1 * s⁻¹) 0 (0 + (4 * c + 12) * j) :=

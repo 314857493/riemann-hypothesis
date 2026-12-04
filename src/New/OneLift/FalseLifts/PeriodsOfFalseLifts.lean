@@ -241,6 +241,55 @@ lemma exists_projOn_eq_pairTheta_ne_zero {s : r → ℤˣ} {t : n → ℤˣ} (W 
   · rwa [pairTheta, ← rho_pairWeil, theta_rho]
 
 omit [Nonempty r] in
+/-- If `Φ` is fixed by `projOn` at `T`, `a` is trivial on determinants from
+`stdLevel E n ⊓ supportedOn n T`, and `y` has level `stdLevel E n ⊓ supportedOn n T`, then the
+product `h ↦ pairTheta W I_n a 1 Φ (g, h) * y h` keeps that level. -/
+private lemma hasLevel_pairTheta_mul {s : r → ℤˣ} (W : Space E r s) (a : AutChar E)
+    (T : Set (FinPlace E))
+    (ha : ∀ k ∈ stdLevel E n ⊓ supportedOn n T, a.val (G.det (s := (1 : n → ℤˣ)) (1, k)) = 1)
+    {y : G E (1 : n → ℤˣ) → ℂ} (hy_level : HasLevel y (stdLevel E n ⊓ supportedOn n T))
+    (g : G E s) {Φ : 𝒮 (W.hom (stdSpace E n))} (hΦ : projOn (W.hom (stdSpace E n)) T Φ = Φ) :
+    HasLevel (fun h : G E (1 : n → ℤˣ) ↦ pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h)
+      (stdLevel E n ⊓ supportedOn n T) := by
+  -- The level at `T` fixes `Φ`, as `a` is trivial on its determinants, and it fixes `y`.
+  intro k hk h
+  have h_datum : pairWeil W (stdSpace E n) a 1 ((1, 1), (1, k)) Φ = Φ := by
+    rw [pairWeil_eq_smul_of_projOn_eq _ hΦ (one_mem _) hk]
+    simp [ha k hk]
+  have h_kernel : pairTheta W (stdSpace E n) a 1 Φ (g, h * (1, k)) =
+      pairTheta W (stdSpace E n) a 1 Φ (g, h) := by
+    rw [← mul_one g, ← mk_mul_mk, pairTheta_mul, mul_one]
+    exact congrArg (pairTheta W (stdSpace E n) a 1 · (g, h)) h_datum
+  simp only [h_kernel, hy_level k hk h]
+
+omit [Nonempty r] in
+/-- Kernels multiply in the sum `W ⊕ ℍ^N`, so if the descents of `y` to `W ⊕ ℍ^N` vanish for all
+data fixed by `projOn` at `T`, then the descents of `h ↦ pairTheta W I_n a 1 Φ (g, h) * y h` to
+`ℍ^N` vanish for all such data. -/
+private lemma descentsVanish_pairTheta_mul {s : r → ℤˣ} (W : Space E r s) (a : AutChar E)
+    (T : Set (FinPlace E)) {y : G E (1 : n → ℤˣ) → ℂ}
+    (hy_desc : DescentsVanish (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) T y)
+    (g : G E s) {Φ : 𝒮 (W.hom (stdSpace E n))} (hΦ : projOn (W.hom (stdSpace E n)) T Φ = Φ) :
+    DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T
+      (fun h : G E (1 : n → ℤˣ) ↦ pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h) := by
+  refine fun φ' hφ' ↦ funext fun g' ↦ ?_
+  let Φ' : 𝒮 ((hyperbolicSum N W).hom (stdSpace E n)) := boxProd homSigns_sum_source φ' Φ
+  have hΦ' : projOn _ T Φ' = Φ' := (boxProd_projOn ..).symm.trans (by rw [hφ', hΦ])
+  have h_kernel (h : G E 1) :
+      pairTheta (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) 1 Φ'
+        (.sum (g', g), h) =
+        pairTheta (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) 1 φ' (g', h) *
+          pairTheta W (stdSpace E n) a 1 Φ (g, h) := by
+    rw [mul_comm a, one_mul]
+    exact (congrArg _ (pairWeil_boxProd_source ..)).trans (theta_boxProd_source ..)
+  refine (integral_congr_ae (.of_forall fun h ↦ ?_)).trans
+    (congrFun (hy_desc Φ' hΦ') (.sum (g', g)))
+  change pairTheta (hyperbolicSpace E N) _ _ 1 φ' (g', h) *
+      (pairTheta W (stdSpace E n) a 1 Φ (g, h) * y h) =
+    pairTheta (hyperbolicSum N W) _ _ 1 Φ' (.sum (g', g), h) * y h
+  rw [h_kernel, mul_assoc]
+
+omit [Nonempty r] in
 /-- Let `W` be a Hermitian space over the CM field `E` of signature `s` on `r`, let
 `ε : N ⊕ l ≃ n` split `I_n = I_N ⊕ I_l`, let `a` and `b` be characters of `U(1)`, and let `T` be a
 set of finite places of `E` such that `a` is trivial on `G.det (1, k)` for every
@@ -273,36 +322,11 @@ lemma integral_pairTheta_mul_eq_zero_of_descentsVanish {s : r → ℤˣ} (W : Sp
   have hy₂_rat : (stdSpace E n).Γ.FixesLeft y₂ := fun δ hδ h ↦
     congrArg₂ (· * ·) ((pairThetaKer W (stdSpace E n) a 1).swap.theta_rat_mul δ hδ h)
       (hy.rat_mul δ hδ h)
-  -- The level at `T` fixes `y₂`: it fixes `Φ`, as `a` is trivial on its determinants, and it fixes
-  -- `y`.
-  have hy₂_level : HasLevel y₂ (stdLevel E n ⊓ supportedOn n T) := by
-    intro k hk h
-    have h_datum : pairWeil W (stdSpace E n) a 1 ((1, 1), (1, k)) Φ = Φ := by
-      rw [pairWeil_eq_smul_of_projOn_eq _ hΦ (one_mem _) hk]
-      simp [ha k hk]
-    have h_kernel : ϑ (h * (1, k)) = ϑ h := by
-      simp only [ϑ]
-      rw [← mul_one g, ← mk_mul_mk, pairTheta_mul, mul_one]
-      exact congrArg (pairTheta W (stdSpace E n) a 1 · (g, h)) h_datum
-    simp only [y₂, h_kernel, hy_level k hk h]
-  -- Kernels multiply in the sum `W ⊕ ℍ^N`, so a descent of `y₂` to `ℍ^N` is a descent of `y`.
+  have hy₂_level : HasLevel y₂ (stdLevel E n ⊓ supportedOn n T) :=
+    hasLevel_pairTheta_mul W a T ha hy_level g hΦ
   have hy₂_desc :
-      DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T y₂ := by
-    refine fun φ' hφ' ↦ funext fun g' ↦ ?_
-    let Φ' : 𝒮 ((hyperbolicSum N W).hom (stdSpace E n)) := boxProd homSigns_sum_source φ' Φ
-    have hΦ' : projOn _ T Φ' = Φ' := (boxProd_projOn ..).symm.trans (by rw [hφ', hΦ])
-    have h_kernel (h : G E 1) :
-        pairTheta (hyperbolicSum N W) (stdSpace E n) (a * upsilonU1 ^ card N) 1 Φ'
-          (.sum (g', g), h) =
-          pairTheta (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) 1 φ' (g', h) * ϑ
-            h := by
-      rw [mul_comm a, one_mul]
-      exact (congrArg _ (pairWeil_boxProd_source ..)).trans (theta_boxProd_source ..)
-    refine (integral_congr_ae (.of_forall fun h ↦ ?_)).trans
-      (congrFun (hy_desc Φ' hΦ') (.sum (g', g)))
-    change pairTheta (hyperbolicSpace E N) _ _ 1 φ' (g', h) * y₂ h =
-      pairTheta (hyperbolicSum N W) _ _ 1 Φ' (.sum (g', g), h) * y h
-    rw [h_kernel, mul_assoc]
+      DescentsVanish (hyperbolicSpace E N) (stdSpace E n) (1 * upsilonU1 ^ card N) T y₂ :=
+    descentsVanish_pairTheta_mul W a T hy_desc g hΦ
   have h_period : ∫ h₂, y₂ (diag (h₁, h₂)) ∂(stdSpace E l).quotMeasure = 0 :=
     integral_definiteBlockEmb_eq_zero_of_descentsVanish (.mul (by fun_prop) hy.continuous) hy₂_rat
       hy₂_level ε hy₂_desc h₁

@@ -334,7 +334,7 @@ lemma mem_finiteValueSubring_iff {f : prodValuationRing (baseRingMap s ξ) ⟶ C
       IsUnit (f (denominator t)) := by
   refine ⟨?_, fun h_unit ↦ ?_⟩
   · -- some `u ≡ t` mod `q` has a value `c`; as the place kills `t - u`, `t` has the value `c` too
-    rintro ⟨⟨⟨u, c⟩, huc⟩, hu⟩
+    rintro ⟨⟨⟨u, c⟩, huc⟩, _⟩
     have h_diff : t - u ∈ q := by simp_all [← algebraMap_residueField_eq_zero]
     have h_sum : (u, c) + (t - u, 0) ∈ fractionGraph f := add_mem huc (h_kill _ h_diff)
     have h_mem : (t, c) ∈ fractionGraph f := by simpa using h_sum
@@ -366,7 +366,7 @@ maximal ideal `q` of `P`, are finite on `B` and whose structure map kills `J`
 affine. -/
 lemma isRelAffine_placesFiniteOn : IsRelAffine (placesFiniteOn z J B).ι := by
   refine isRelAffine_ι_of_forall_map_mem_iff ?_
-  rintro C ⟨⟨⟨f⟩⟩, hf⟩
+  rintro C ⟨⟨⟨f⟩⟩, _⟩
   -- the image of `J` must vanish, and `denominator t` must become a unit for each `t` over `B`
   -- (`mem_finiteValueSubring_iff`)
   refine ⟨baseRingMap s (Z.map f z.point) '' J,
@@ -491,7 +491,7 @@ lemma exists_isLocalHom_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : Comm
       (ConcreteCategory.congr_hom hl _).trans (ConcreteCategory.congr_hom hG r)
     simp [h_eq]
   refine ⟨⟨q, U.comap l.hom, h_finite⟩, ψ.hom.comp (l.hom.restrict _ U (by simp)),
-    ⟨fun a ↦ not_imp_not.mp fun ha ↦ ?_⟩, fun O hO h_le ↦ ?_⟩
+    ⟨fun a ↦ not_imp_not.mp fun _ ↦ ?_⟩, fun O hO h_le ↦ ?_⟩
   · -- `ψ` is local, and `l` sends nonunits to nonunits.
     have h_nonunit : (l.hom.restrict _ U (by simp)) a ∈ maximalIdeal U := by
       simp_all [Submonoid.isUnit_iff_and]

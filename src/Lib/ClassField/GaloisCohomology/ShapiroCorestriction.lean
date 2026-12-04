@@ -177,8 +177,8 @@ lemma shapiroH2_injective : Injective (M.shapiroH2 U) := by
   obtain ⟨s, -, hs_inv, hs_mem⟩ := exists_coset_section U
   let t (x : Γ ⧸ U.toSubgroup) (g : Γ) : U := ⟨(s x)⁻¹ * g * s (g⁻¹ • x), hs_mem x g⟩
   rw [injective_iff_map_eq_zero]
-  rintro ⟨F, hF_cont, h_cocycle⟩ h_zero
-  obtain ⟨c, hc_cont, hc : ∀ a b : U, F (a, b) ⟦1⟧ = M.ρ a (c b) - c (a * b) + c a⟩ :=
+  rintro ⟨F, _, h_cocycle⟩ h_zero
+  obtain ⟨c, _, hc : ∀ a b : U, F (a, b) ⟦1⟧ = M.ρ a (c b) - c (a * b) + c a⟩ :=
     (QuotientAddGroup.eq_zero_iff _).mp h_zero
   let b (g : Γ) (x : Γ ⧸ U.toSubgroup) : M :=
     M.ρ (s x) (c (t x g)) - F (s x, t x g) x + F (g, s (g⁻¹ • x)) x
@@ -268,7 +268,7 @@ on `U`. -/
 lemma resH2_cyclicClass_eq_zero_of_nsmul_eq {χ : ↥(QZChar Γ)} {k : ℕ} {r : M.V}
     {U : Subgroup Γ} {w : M.H0} (h_w : k • r = ↑w) (h_fix : ∀ g : U, M.ρ g r = r)
     (h_kχ : ∀ g : U, k • χ.val g = 0) : M.resH2 U (cyclicClass M.ρ χ w) = 0 := by
-  obtain ⟨w, hw_inv⟩ := w
+  obtain ⟨w, _⟩ := w
   obtain rfl : k • r = w := h_w
   -- On `U` the element `r` is itself invariant, and the restricted character is killed by `k`.
   let r' : (M.restrictTo U).H0 := ⟨r, h_fix⟩

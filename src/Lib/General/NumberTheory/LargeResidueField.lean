@@ -68,19 +68,11 @@ lemma addVal_ell_le_finrank (O : CoeffRing ℓ) (K : IntermediateField ℚ_[ℓ]
     _ = d := hϖ.addVal_pow _
     _ ≤ finrank ℚ_[ℓ] K := Nat.cast_le.2 h_deg
 
-/-- An element `ζ` of `ℚ̄_ℓ` with `ζ ^ (ℓ ^ k - 1) = 1`, where `k ≠ 0`, has degree at most `k` over
-`ℚ_ℓ`. -/
-lemma natDegree_minpoly_le_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : PadicAlgCl ℓ}
-    (hζ : ζ ^ (ℓ ^ k - 1) = 1) : (minpoly ℚ_[ℓ] ζ).natDegree ≤ k := by
-  -- The `(ℓ ^ k - 1)`-st roots of unity lie in the degree-`k` unramified extension.
-  let U := TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
-  have h_mem : ζ ∈ U := by
-    change ζ ∈ TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
-    rw [TauCeti.unramifiedExtension_eq_adjoin_setOf_pow_eq_one (NeZero.ne k)]
-    exact subset_adjoin _ _ (by simpa [Padic.natCard_residueField] using hζ)
-  have h_degree : finrank ℚ_[ℓ] U = k := TauCeti.finrank_unramifiedExtension (NeZero.ne k)
-  have : FiniteDimensional ℚ_[ℓ] U := .of_finrank_pos (h_degree.symm ▸ NeZero.pos k)
-  simpa only [U.minpoly_eq, h_degree] using minpoly.natDegree_le (A := ℚ_[ℓ]) (⟨ζ, h_mem⟩ : U)
+/-- The degree-`k` unramified extension contains every `(ℓ ^ k - 1)`-st root of unity. -/
+private lemma mem_unramifiedExtension_of_pow_eq_one {k : ℕ} [NeZero k] {ζ : PadicAlgCl ℓ}
+    (hζ : ζ ^ (ℓ ^ k - 1) = 1) : ζ ∈ TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k := by
+  rw [TauCeti.unramifiedExtension_eq_adjoin_setOf_pow_eq_one (NeZero.ne k)]
+  exact subset_adjoin _ _ (by simpa [Padic.natCard_residueField] using hζ)
 
 /-- If a coefficient ring `O`, the ring of integers of a finite Galois extension of `ℚ_ℓ`, holds a
 primitive `m`-th root of unity `ζ` of `ℚ̄_ℓ` and `m` is prime to `ℓ`, then the residue field of
@@ -101,10 +93,10 @@ lemma exists_mul_add_one_lt_pow_sub_one (a : ℕ) : ∃ k : ℕ, 0 < k ∧ a * k
     _ ≤ (ℓ ^ j) ^ 2 := Nat.pow_le_pow_left (Nat.lt_pow_self (Fact.out : ℓ.Prime).one_lt) 2
     _ = ℓ ^ (j * 2) := (pow_mul ℓ j 2).symm
 
-/-- Let `K₀` be a finite Galois extension of `ℚ_ℓ` and `k ≠ 0`. Adjoining to `K₀` a primitive root
-of unity of order `ℓ ^ k - 1` gives a coefficient ring containing the elements of `K₀` of norm at
-most `1`, with ramification index at most `k` times the degree of `K₀` and with at least
-`ℓ ^ k - 1` elements in its residue field. -/
+/-- Composing a finite Galois extension `K₀` of `ℚ_ℓ` with the degree-`k` unramified extension,
+for `k ≠ 0`, gives a coefficient ring containing the integral elements of `K₀`. Its ramification
+index is at most `k` times the degree of `K₀`, and the residue field has at least `ℓ ^ k - 1`
+elements. -/
 private lemma exists_coeffRing_pow_sub_one_le_card_residueField
     (K₀ : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ)) (k : ℕ) [NeZero k] :
     ∃ O : CoeffRing ℓ,
@@ -113,24 +105,20 @@ private lemma exists_coeffRing_pow_sub_one_le_card_residueField
       addVal O (ℓ : ↑O) ≤ (finrank ℚ_[ℓ] K₀ * k : ℕ) ∧ ℓ ^ k - 1 ≤ Nat.card (ResidueField O) := by
   obtain ⟨ζ, hζ, h_norm⟩ :=
     exists_isPrimitiveRoot_norm_eq_one (ℓ := ℓ) (ℓ ^ k - 1)
-  have hζ_int : IsIntegral ℚ_[ℓ] ζ := Algebra.IsIntegral.isIntegral ζ
-  have : IsCyclotomicExtension {ℓ ^ k - 1} ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ :=
-    hζ.intermediateField_adjoin_isCyclotomicExtension ℚ_[ℓ]
-  have : FiniteDimensional ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := adjoin.finiteDimensional hζ_int
-  have : IsGalois ℚ_[ℓ] ℚ_[ℓ]⟮ζ⟯ := IsCyclotomicExtension.isGalois {ℓ ^ k - 1} _ _
-  let K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) := ⟨K₀.toIntermediateField ⊔ ℚ_[ℓ]⟮ζ⟯⟩
-  obtain ⟨O, hO⟩ : ∃ O : CoeffRing ℓ, ∀ x : PadicAlgCl ℓ,
-      x ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) ↔ ‖x‖ ≤ 1 ∧ x ∈ K.toIntermediateField :=
-    ⟨⟨_, K, rfl⟩, fun x ↦ Iff.rfl⟩
-  have hζ_mem : ζ ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) := (hO ζ).2
+  -- Form the compositum with the degree-`k` unramified extension, which already contains `ζ`.
+  let U := TauCeti.unramifiedExtension ℚ_[ℓ] (PadicAlgCl ℓ) k
+  let K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ) := ⟨K₀.toIntermediateField ⊔ U⟩
+  let O : CoeffRing ℓ := ⟨_, K, rfl⟩
+  have hζ_mem : ζ ∈ (O : Subalgebra ℤ_[ℓ] (PadicAlgCl ℓ)) :=
     ⟨h_norm.le,
-      (le_sup_right : ℚ_[ℓ]⟮ζ⟯ ≤ K.toIntermediateField) (mem_adjoin_simple_self _ ζ)⟩
-  have h_deg : finrank ℚ_[ℓ] K ≤ finrank ℚ_[ℓ] K₀ * k :=
-    (finrank_sup_le _ _).trans <| Nat.mul_le_mul_left _ <|
-      (adjoin.finrank hζ_int).trans_le (natDegree_minpoly_le_of_pow_eq_one hζ.pow_eq_one)
-  refine ⟨O, fun x hx_norm hx_mem ↦ (hO x).2
+      (le_sup_right : U ≤ K.toIntermediateField)
+        (mem_unramifiedExtension_of_pow_eq_one hζ.pow_eq_one)⟩
+  have h_deg : finrank ℚ_[ℓ] K ≤ finrank ℚ_[ℓ] K₀ * k := by
+    simpa only [U, TauCeti.finrank_unramifiedExtension (NeZero.ne k)] using
+      (finrank_sup_le K₀.toIntermediateField U)
+  refine ⟨O, fun _ hx_norm hx_mem ↦
     ⟨hx_norm, (le_sup_left : K₀.toIntermediateField ≤ K.toIntermediateField) hx_mem⟩, ?_, ?_⟩
-  · exact (addVal_ell_le_finrank O K.1 fun x hx ↦ ((hO x).1 hx).2).trans (Nat.cast_le.2 h_deg)
+  · exact (addVal_ell_le_finrank O K.1 fun _ hx ↦ hx.2).trans (Nat.cast_le.2 h_deg)
   · exact le_card_residueField_of_isPrimitiveRoot not_dvd_pow_sub_one (ζ := ⟨ζ, hζ_mem⟩) hζ
 
 variable (ℓ) in
@@ -149,7 +137,7 @@ lemma frequently_lt_card_residueField (c : ℕ) :
   obtain ⟨k, hk_pos, hk⟩ : ∃ k : ℕ, 0 < k ∧ c * (d * k) + 1 < ℓ ^ k - 1 := by
     simpa only [← mul_assoc] using exists_mul_add_one_lt_pow_sub_one ℓ (c * d)
   have : NeZero k := ⟨hk_pos.ne'⟩
-  obtain ⟨O, hO, h_addVal, h_card⟩ := exists_coeffRing_pow_sub_one_le_card_residueField K₀ k
+  obtain ⟨O, hO, _, h_card⟩ := exists_coeffRing_pow_sub_one_le_card_residueField K₀ k
   refine ⟨O, ?_, ?_⟩
   · rintro x ⟨hx_norm, hx_mem⟩
     exact hO x hx_norm hx_mem

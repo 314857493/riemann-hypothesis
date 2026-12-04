@@ -550,6 +550,31 @@ lemma exists_coe_eq_of_pow_eq_p {e : ℕ} (he : e ≠ 0) {ϖ : PadicAlgCl p}
       (PadicAlgCl.norm_p_lt_one p).le
   exact ⟨⟨ϖ, by simpa using h_norm⟩, rfl, Subtype.ext (by simp [coe_eq, ← map_pow, hϖ])⟩
 
+/-- Given a chart `c` whose `ϖ^♭` untilts to an `e`-th root of `p`, and an open subgroup `U ≤ G_p`
+of index prime to `p` cutting out `c.FixesThetaZ`, pulling `U` back along a surjection `Γ → G_p`
+produces a `KummerChart Γ`. -/
+@[instance_reducible]
+private noncomputable def kummerChartOfFixer [Γ : GroupOverGp p]
+    (hsurj : Surjective Γ.overGp.toGp) (c : Chart)
+    (hc_untilt_pow : c.varpiFlat.untilt ^ c.e = p) (U : OpenSubgroup (Gp p))
+    (hU : ∀ g : Gp p, g ∈ U ↔ c.FixesThetaZ g) (hindex : U.index.Coprime p) :
+    KummerChart Γ where
+  chart := c
+  subgroup := .comap toGp U
+  index_coprime := by rwa [U.index_comap_of_surjective hsurj]
+  fixes g := (hU _).1 g.property
+  isChartOf := hsurj.forall.2 fun g hg ↦ ⟨⟨g, (hU _).2 hg⟩, rfl⟩
+  nearOne_le := by
+    rw [Filter.map_top, Filter.le_principal_iff, Subgroup.coe_subtype, Subtype.range_coe]
+    exact Filter.preimage_mem_comap U.mem_nhds_one
+  exists_smul_z l := by
+    obtain ⟨t, ht_in, ht⟩ := hsurj.exists.1 (exists_inertia_smul_z_eq_teichmuller c
+      hc_untilt_pow (x := epsTilt ^ l * c.varpiFlat) (by simp [hc_untilt_pow]))
+    have ht' : toGp t • c.z.val = teichmuller p epsTilt ^ l * c.z :=
+      ht.trans (by simp [c.z_eq_teichmuller])
+    exact ⟨⟨t, (hU _).2 ⟨fixesLambda_of_mem_inertiaGroup c.f ht_in,
+      by simp [← theta_smul, ht']⟩⟩, ht'⟩
+
 /-- Let the structure map `Γ → G_p = Gal(ℚ̄_p/ℚ_p)` be surjective and `f` a positive integer prime
 to `p`. Let `e` divide `p ^ f - 1`, so that `𝔽_{p^f}` contains a primitive `e`-th root of unity.
 Then there is a tame chart for `Γ` of exponent (ramification index) `e`. -/
@@ -571,29 +596,17 @@ lemma exists_tameChart {e : ℕ} [Γ : GroupOverGp p]
   obtain ⟨s, hs_inertia, hz⟩ := hsurj.exists.1
     (exists_inertia_smul_z_eq_teichmuller_mul c hc_untilt_pow ha.pow_eq_one)
   refine ⟨{
-    chart := c
-    subgroup := .comap toGp U
-    index_coprime := by rwa [U.index_comap_of_surjective hsurj]
-    fixes g := mem_U.1 g.property
-    isChartOf := hsurj.forall.2 fun g hg ↦ ⟨⟨g, mem_U.2 hg⟩, rfl⟩
-    nearOne_le := by
-      rw [Filter.map_top, Filter.le_principal_iff, Subgroup.coe_subtype, Subtype.range_coe]
-      exact Filter.preimage_mem_comap U.mem_nhds_one
-    exists_smul_z l := by
-      obtain ⟨t, ht_in, ht⟩ := hsurj.exists.1 (exists_inertia_smul_z_eq_teichmuller c
-        hc_untilt_pow (x := epsTilt ^ l * c.varpiFlat) (by simp [hc_untilt_pow]))
-      have ht' : toGp t • c.z.val = teichmuller p epsTilt ^ l * c.z :=
-        ht.trans (by simp [c.z_eq_teichmuller])
-      exact ⟨⟨t, mem_U.2 ⟨fixesLambda_of_mem_inertiaGroup c.f ht_in,
-        by simp [← theta_smul, ht']⟩⟩, ht'⟩
+    toKummerChart := kummerChartOfFixer hsurj c hc_untilt_pow U (fun _ ↦ mem_U) index_coprime
     tameMultiplier := teichmuller p a
     tameGen := s
     isPrimitiveRoot_tameMultiplier := ha
     tameGen_pow_smul_z n := by
-      simpa using pow_smul_z_eq_pow_mul (fixesLambda_of_mem_inertiaGroup c.f hs_inertia) hz n
+      rw [map_pow]
+      exact pow_smul_z_eq_pow_mul (fixesLambda_of_mem_inertiaGroup c.f hs_inertia) hz n
     isWeilPair_tameGen := isWeilPair_zero_iff.2 hs_inertia
     fixesLambda_tameGen_pow n := by
-      simpa using fixesLambda_of_mem_inertiaGroup c.f (pow_mem hs_inertia n)
+      rw [map_pow]
+      exact fixesLambda_of_mem_inertiaGroup c.f (pow_mem hs_inertia n)
     ϖ := ϖ
     apply_varpi g := ((hU (toGp g.val)).1 g.property).2
     varpi_pow_eq := hϖ

@@ -210,6 +210,7 @@ namespace PairingSide
 
 section Definitions
 
+/-- Stepping back by distance `0` leaves the letter `i` unchanged. -/
 lemma stepBack_zero (i : k.Letter) : i.stepBack 0 = i := rfl
 
 /-! ### The extension, its kernel, and deep elements -/
@@ -345,7 +346,6 @@ lemma isUnit_letterTeich_sub {i j : k.Letter} (h_ne : j ≠ i) :
 
 /-- Vectors of the two extensions that lie at distinct letters are orthogonal under `P`. -/
 lemma wittPairing_wittFst_eq_zero_of_ne {i j : k.Letter} (h_ne : j ≠ i)
-    {x : S.extensionLattice.Ambient} {y : S'.extensionLattice.Ambient}
     (hx : x ∈ S.extensionLattice.letterPart j) (hy : y ∈ S'.extensionLattice.letterPart i) :
       P.wittPairing (S.wittFst x) (S'.wittFst y) = 0 := by
   -- `ζ` acts at a letter by its Teichmüller lift, and the lifts of `j` and `i` differ by a unit.
@@ -610,6 +610,8 @@ def depthOperator (S : PairingSide O) (g : k.galMonoid) (υ : Ainf) :
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩))
     (by simp [← map_add, add_sub_add_comm])
 
+/-- The depth operator `S.depthOperator g υ x` evaluates via the coordinate retraction of
+`υ • zTauUnit⁻¹ • (g • x - x)`. -/
 lemma depthOperator_apply (g : k.galMonoid) (υ : Ainf) (x : S.extensionLattice.kisinLoc) :
     S.depthOperator g υ x = S.extensionLattice.coordRetract
       (υ • ⟨k.zTauUnit⁻¹ • (g • x.1 - x.1), zTauUnit_inv_smul_sub_mem_kisinLocAinf g x.2⟩) :=
@@ -740,9 +742,8 @@ fixed by `Γ'` modulo the vectors with orders `depth`. Let `x` be such a point. 
 steps `(a, n)` from `depth` to `depth'` at all jumps `u` at the letter `a` steps before `i`, and
 `e'` is at least `e` plus their costs `cost a n = v_p(n) + k.differentBound + 3 a`, then there is a
 point over `p ^ e' • c` with depth `depth'` and orders `improvedOrders orders depth'`. -/
-lemma pointsOver_nonempty_of_costs {e e' : ℕ} {depth depth' orders : ℕ → ℤ → ℤ}
-    {x : S.extensionLattice.Ambient} (hx : x ∈ S.pointsOver c i e orders depth)
-    (I : Finset ((_ : ℕ) × ℤ))
+lemma pointsOver_nonempty_of_costs {depth depth' orders : ℕ → ℤ → ℤ}
+    (hx : x ∈ S.pointsOver c i e orders depth) (I : Finset ((_ : ℕ) × ℤ))
     (cover : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ n : ℤ,
       depth a u ≤ n → n < depth' a u → ⟨a, n⟩ ∈ I)
     (h_cost : e + ∑ q ∈ I, cost q.1 q.2 ≤ e') :

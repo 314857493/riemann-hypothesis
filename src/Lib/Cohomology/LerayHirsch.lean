@@ -47,7 +47,7 @@ open CategoryTheory Function DirectSum TotalH Finsupp H
 
 variable {A C : Type 1} [Category A] [Category C]
   {Φ : (A ⥤ Ab) ⥤ AbFunctor C} [@IsExactFunctor A C _ _ Φ] {G : A ⥤ Ab} {S S' : AbFunctor A}
-  {n e : ℕ} {F N M : AbFunctor C} {I : Type _} [DecidableEq I] {d : I → ℕ}
+  {n e : ℕ} {F N M : AbFunctor C} {I : Type _} {d : I → ℕ}
   (θ : ∀ i : I, H (Φ G) F (d i)) {X : ShortComplex (AbFunctor A)} (h : X.ShortExact)
 
 /-! ### The map and its naturality -/
@@ -61,10 +61,8 @@ def lerayHirsch (S : AbFunctor A) : (I →₀ TotalH S G) →ₗ[ℤ] TotalH (Φ
 bijective. -/
 abbrev IsLerayHirschBasis (S : AbFunctor A) : Prop := Bijective (lerayHirsch θ S)
 
-section
-
-omit [DecidableEq I]
-
+/-- The Leray-Hirsch map on a single component `.single i x` evaluates to the composition
+`.comp (.map Φ x) (θ i).toTotalH`. -/
 lemma lerayHirsch_single (i : I) (x : TotalH S G) :
     lerayHirsch θ S (.single i x) = .comp (.map Φ x) (θ i).toTotalH := by
   simp [lerayHirsch, mapThenComp]
@@ -94,9 +92,11 @@ lemma lerayHirsch_mapRange_comp {ξ : TotalH S' S} {ζ : TotalH (Φ.obj S') (Φ.
     simp [map_comp_assoc, hξ, mapThenComp]
   lerayHirsch_naturality _ _ h_inter w
 
-end
-
 /-! ### Truncation by total degree -/
+
+section
+
+variable [DecidableEq I]
 
 open scoped Classical in
 /-- The truncation of finitely supported families (w_i) in total Ext(S, G) to total degree below
@@ -174,8 +174,7 @@ lemma isLerayHirschBasis_iff_allBijective_truncMap : IsLerayHirschBasis θ S ↔
 /-- If precomposition with ξ and with ζ is exact on total Ext groups, it is exact on the truncated
 families. Here `S`, `M`, `N`, `F` are functors `C ⥤ Ab`, and `ξ`, `ζ` are classes of degrees `e`
 and `n`. -/
-lemma truncMap.exact_of_exact {S : AbFunctor C} {n e : ℕ} {F N M : AbFunctor C} {I : Type _}
-    [DecidableEq I] {d : I → ℕ} {ξ : H M N e} {ζ : H S M n}
+lemma truncMap.exact_of_exact {S : AbFunctor C} {ξ : H M N e} {ζ : H S M n}
     (h_exact : Exact (TotalH.comp (F := F) (of (H M N) e ξ))
       (TotalH.comp (C := C) (of (H S M) n ζ))) (m : ℕ) :
     Exact (truncMap (degreeTrunc_comp_precomp (n := m) (F := F) (d := d) ξ))
@@ -258,7 +257,10 @@ lemma lerayHirsch.devissage :
   -- a map between groups with one element is bijective
   aesop
 
-omit [DecidableEq I] in
+end
+
+variable {θ}
+
 /-- The functors `S` at which `θ` is a Leray–Hirsch basis form a closed class
 (`New.Variety.IsClosedClass`): the class contains the zero functors, and along a short exact
 sequence whose subobject is in it, the middle term is in it exactly when the quotient is. -/
@@ -305,7 +307,6 @@ private lemma injective_pullbackAlong_sigma {D : Type 1} [Category D] {ι : Type
       pullbackAlong (freeAb.map (sigma.ι Y c)) x' m := DFunLike.congr_fun (congrFun h_eq c) m
   simpa [pullbackAlong_eq_map] using h_eq_m
 
-omit [DecidableEq I] in
 /-- Let θ be a finite family of classes in Ext(G∘φ, F), for a functor φ. If the Leray–Hirsch map
 `New.Variety.lerayHirsch` is bijective at ℤ[h_c], the free abelian functor on h_c = Hom(c, −), for
 every object c of the target of φ, it is bijective at every S. Here `S`, `G` are functors `A ⥤ Ab`,

@@ -129,7 +129,7 @@ lemma exists_inertia_cyclotomicChar_eq (hB : B l < 1) (ha : l.Coprime a) :
     exists_galois_restrict _ _ e fun g x ↦ by simp
   -- the local statement: `ℚ_l(μ_{l^∞})` is totally ramified
   have h_prime : ThePrime l := ThePrime.mk
-  obtain ⟨g, hg_ine, hg_val⟩ := exists_inertia_cyclotomicGp_eq a ha
+  obtain ⟨g, hg_ine, _⟩ := exists_inertia_cyclotomicGp_eq a ha
   exact ⟨res g, .map h_res hg_ine, by rwa [cyclotomicChar_eq_of_equivariant l (h_res g)]⟩
 
 /-- If `g` raises the `(N m)`-th roots of unity to the power `a`, then on an element `x` of an
@@ -486,8 +486,8 @@ end
 
 section Cocycles
 
-variable {O : Type} [CommRing O] {B : ClosurePlace} {M N l n e : ℕ} [NeZero N] [Fact l.Prime]
-  [Algebra ℤ_[l] O] {ψ : DirichletCharacter O N} [Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O))]
+variable {O : Type} [CommRing O] {B : ClosurePlace} {M N l n e : ℕ} [NeZero N]
+  {ψ : DirichletCharacter O N} [Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O))]
   {L : ∀ q : Nat.Primes, (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))}
   {p : Nat.Primes} {c : ℕ} {γ : Gal(Ω/ℚ)} {y : QZ → DiscreteUnits Ω} [NeZero M]
 
@@ -519,7 +519,6 @@ on `μ_M` by `a`; `J x` is a unit at places prime to `p` and has order `floorDif
 fixed primitive `lⁿ`-th root of unity `ζ`.
 -/
 
-omit [Fact l.Prime] in
 /-- Let `lⁿ • y` be a Jacobi family at level `M`. If `σ` raises the `M`-th roots of unity to the
 power `a`, then `σ (y x) / y (a x)` is an `lⁿ`-th root of unity, for every `x` killed by `M`. -/
 private lemma nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily
@@ -528,6 +527,8 @@ private lemma nsmul_galUnitsRep_sub_eq_zero_of_isJacobiFamily
     l ^ n • (galUnitsRep σ (y x) - y (a • x)) = 0 := by
   rw [smul_sub, ← map_nsmul, sub_eq_zero]
   exact hJ.galUnitsRep_apply hx σ a ha
+
+variable [Fact l.Prime] [Algebra ℤ_[l] O]
 
 /-- Let `lⁿ • y` be a Jacobi family at level `M` and let `x` be killed by `M`. Then `commutatorLog`
 names the root of unity `γ y(x) / (g γ g⁻¹) y(x)`: its image under `rootPowHom Ω (l ^ n)` is this
@@ -858,7 +859,7 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
   obtain ⟨v, hv⟩ := hL
   have hq_cop : (q : ℕ).Coprime M := by
     rw [← hM_eq]
-    refine hq_one.of_mul_left.coprime_of_modEq_one.mul_right (Nat.Coprime.prod_right fun r hr ↦
+    refine hq_one.of_mul_left.coprime_of_modEq_one.mul_right (Nat.Coprime.prod_right fun r _ ↦
       (Nat.coprime_primes q.prop r.prop).mpr fun h_eq ↦ hqI ?_)
     rwa [Subtype.ext h_eq]
   have hpqM : (p : ℕ) ≡ 1 [MOD q * M] := (Nat.modEq_and_modEq_iff_modEq_mul hq_cop).mp ⟨hpq, hpM⟩

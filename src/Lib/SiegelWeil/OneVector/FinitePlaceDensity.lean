@@ -158,9 +158,8 @@ lemma skewMeasure_setOf_mul_mem (u : Aˣ) (h : star u.val = u) :
   simpa only [preimage, mem_ofPred_eq, SetLike.mem_coe, h_part, smul_apply,
     skewMeasure_setOf_mem, smul_eq_mul, mul_one] using h_scale
 
-variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ]
+variable {ι κ : Type} [Fintype ι] [Fintype κ]
 
-omit [DecidableEq ι] in
 /-- The lattice of integral vectors is open and compact, of volume `1`. -/
 theorem isOpen_isCompact_volume_intVectors :
     let L : Set (ι → A) := intVectors P.integers ι
@@ -180,6 +179,8 @@ theorem modulus_le_volume {u : Aˣ} {S : Set A} (h_mul_mem : ∀ r ∈ P.integer
 /-- A unit of `A` that lies in `R` has modulus at most `1`. -/
 theorem modulus_le_one (u : Aˣ) (hu_mem : u.val ∈ integers) : P.modulus u ≤ 1 := by
   simp [modulus_eq_inv_genIndex, one_le_genIndex hu_mem]
+
+variable [DecidableEq ι]
 
 /-- The principal congruence subgroups `unitaryLevel integers g J` (the `k` with `k`, `k⁻¹` and
 `g⁻¹ (k - 1)` integral) of the unitary group `U J` of the matrix `J` are open for every unit `g`,
@@ -263,7 +264,7 @@ theorem lintegral_contentIndex_pow_le {s μ : ℕ} (hμ : idealZeta P.integers �
   -- volume of the box of `I`.
   obtain ⟨rfl, (hκ_card : card κ = s + k), (hμ_le : μ ≤ k)⟩ := hd
   have h_vol : MeasurePreserving V.valᴴ.mulVec :=
-    ⟨by fun_prop, by simp [P.map_mulVec_volume, modulus_det_eq_one, hV]⟩
+    P.measurePreserving_mulVec_of_modulus_det_one _ (by simp) (by simpa using modulus_det_eq_one hV)
   let box (I : Ideal P.integers) : Set (ι → A) :=
     univ.pi fun i ↦ (β.val * ·) ⁻¹' ite (σ.symm i).isLeft ↑P.integers (integers.subtype '' I)
   refine lintegral_le_idealZeta_mul hμ (fun I ↦ V.valᴴ.mulVec ⁻¹' box I) ?_
@@ -517,6 +518,31 @@ lemma IntegralPlace.psi_skew_eq_one_iff {u : Aˣ} (hu : star u.val = u) {y : A} 
     rw [h_split]
     exact (P.self_dual v).2 hv_int _ (mul_mem (mul_mem P.element_mem P.skewUnit_inv_mem) hb)
 
+open scoped Classical in
+/-- Orthogonality of characters on skew elements. For a hermitian unit `u`, hermitian `y`, and `ψ`
+trivial on traces, the integral of `ψ (e b y)` over the skew `b` with `u b` integral is the
+`P.skewMeasure`-measure of that set if `u⁻¹ δ y` is integral, and `0` otherwise. -/
+private lemma IntegralPlace.setIntegral_psi_skew {u : Aˣ} (hu : star u.val = u) {y : A}
+    (hy : star y = y) (hψ : ∀ x : A, P.ψ (x + star x) = 1) :
+    ∫ b : skewAdjoint A in {b : skewAdjoint A | u * b.val ∈ O},
+        P.ψ (P.element * b.val * y) ∂P.skewMeasure =
+      if u⁻¹.val * (P.skewUnit * y) ∈ O then
+        (P.skewMeasure.real {b : skewAdjoint A | u * b.val ∈ O} : ℂ)
+      else 0 := by
+  let M : AddSubgroup (skewAdjoint A) :=
+    P.integers.toAddSubgroup.comap ((AddMonoidHom.mulLeft u.val).comp (skewAdjoint A).subtype)
+  have M_open : IsOpen (M : Set (skewAdjoint A)) :=
+    isOpen_O.preimage (continuous_subtypeVal.const_mul _)
+  have h_char (b b' : skewAdjoint A) :
+      P.ψ (P.element * ↑(b + b') * y) =
+        P.ψ (P.element * b.val * y) * P.ψ (P.element * b'.val * y) := by
+    rw [AddSubgroup.coe_add, mul_add, add_mul, P.ψ.map_add_eq_mul]
+  rw [show {b : skewAdjoint A | u * b.val ∈ O} = (M : Set (skewAdjoint A)) from rfl,
+    setIntegral_char M_open h_char]
+  have h_triv : (∀ b ∈ M, P.ψ (P.element * b.val * y) = 1) ↔ u⁻¹.val * (P.skewUnit * y) ∈ O :=
+    psi_skew_eq_one_iff hu hy hψ
+  simp only [h_triv]
+
 /-- Orthogonality of characters. Integrate `∫ f(x) ψ(e b (x* J x − α)) dx` over the skew elements
 `b` with `u b` integral, with respect to `P.skewMeasure`. The result is the `P.skewMeasure`-measure
 of these `b` times the mass of `f` on the slab where `u⁻¹ δ (x* J x − α)` is integral. Here `f ≥ 0`
@@ -532,12 +558,8 @@ lemma IntegralPlace.setIntegral_eq_slab (hJ : Jᴴ = J) (hψ : ∀ x : A, P.ψ (
         ∫⁻ x : κ → A in {x : κ → A | u⁻¹.val * (P.skewUnit * (star x ⬝ᵥ J *ᵥ x - α)) ∈ O},
           f x).toReal := by
   classical
-  let M : AddSubgroup (skewAdjoint A) :=
-    P.integers.toAddSubgroup.comap ((AddMonoidHom.mulLeft u.val).comp (skewAdjoint A).subtype)
-  have M_open : IsOpen (M : Set (skewAdjoint A)) :=
-    isOpen_O.preimage (continuous_subtypeVal.const_mul _)
-  have coe_M : (M : Set (skewAdjoint A)) = {b : skewAdjoint A | u.val * b.val ∈ O} := rfl
-  have M_fin : P.skewMeasure M ≠ ∞ := by simp [coe_M, P.skewMeasure_setOf_mul_mem u hu]
+  let M : Set (skewAdjoint A) := {b : skewAdjoint A | u.val * b.val ∈ O}
+  have M_fin : P.skewMeasure M ≠ ∞ := by simp [M, P.skewMeasure_setOf_mul_mem u hu]
   have : IsFiniteMeasure (P.skewMeasure.restrict M) := isFiniteMeasure_restrict.2 M_fin
   let slab : Set (κ → A) := {x | u⁻¹.val * (P.skewUnit * (star x ⬝ᵥ J *ᵥ x - α)) ∈ O}
   have slab_meas : MeasurableSet slab := isOpen_O.measurableSet.preimage (by fun_prop)
@@ -547,21 +569,14 @@ lemma IntegralPlace.setIntegral_eq_slab (hJ : Jᴴ = J) (hψ : ∀ x : A, P.ψ (
       f x * P.ψ (P.element * b.val * (star x ⬝ᵥ J *ᵥ x - α)))
         ((P.skewMeasure.restrict M).prod volume) :=
     (f_int.comp_snd _).mono' (by fun_prop) (by simp [uncurry])
-  -- For fixed `x` the character of `M` is trivial exactly on the slab.
+  -- For fixed `x` the character integral over `M` selects the slab.
   have inner (x : κ → A) :
       ∫ b in M, f x * P.ψ (P.element * b.val * (star x ⬝ᵥ J *ᵥ x - α)) ∂P.skewMeasure =
       (P.skewMeasure.real M * slab.indicator (fun x ↦ (f x : ℝ)) x : ℝ) := by
     have hy : star (star x ⬝ᵥ J *ᵥ x - α) = star x ⬝ᵥ J *ᵥ x - α := by
       simp [IsHermitian.star_dotProduct_mulVec_comm hJ, hα]
-    have h_char (b b' : skewAdjoint A) :
-        P.ψ (P.element * ↑(b + b') * (star x ⬝ᵥ J *ᵥ x - α)) =
-          P.ψ (P.element * b.val * (star x ⬝ᵥ J *ᵥ x - α)) *
-            P.ψ (P.element * b'.val * (star x ⬝ᵥ J *ᵥ x - α)) := by
-      rw [AddSubgroup.coe_add, mul_add, add_mul, P.ψ.map_add_eq_mul]
-    rw [integral_const_mul, setIntegral_char M_open h_char]
-    have h_triv : (∀ b ∈ M, P.ψ (P.element * b.val * (star x ⬝ᵥ J *ᵥ x - α)) = 1) ↔ x ∈ slab :=
-      psi_skew_eq_one_iff hu hy hψ
-    simp only [h_triv]
+    rw [integral_const_mul, setIntegral_psi_skew hu hy hψ]
+    change (f x : ℂ) * (if x ∈ slab then (P.skewMeasure.real M : ℂ) else 0) = _
     by_cases hx : x ∈ slab <;> simp [hx, mul_comm (f x : ℂ)]
   calc
     _ = ∫ x, ∫ b in M, f x * P.ψ (P.element * b.val * (star x ⬝ᵥ J *ᵥ x - α)) ∂P.skewMeasure :=

@@ -243,6 +243,15 @@ lemma IsFiniteTypeAt.aeval_eq_zero_of_roots (hr : IsFiniteTypeAt r A) (hA : A.va
   refine map_eq_zero_of_roots _ ⟨n, hn, ?_⟩ (hP.1 hA) h_roots
   simpa [Units.ext_iff] using h_one (pow_mem hs n)
 
+/-- Away from `ℓ`, if all the killing roots have `N`-th power one, so does the inertia matrix. -/
+lemma IsFiniteTypeAt.pow_eq_one_of_roots (hr : IsFiniteTypeAt r A) (hA : A.valuation ℓ = 1)
+    {s : Gal(Ω/E)} (hs : s ∈ inertiaGroup Gal(Ω/E) A) {μ : Multiset (PadicAlgCl ℓ)} {N : ℕ}
+    (hμ : PolyKillsAt r A s (μ.map fun y ↦ X - C y).prod) (hN : ∀ y ∈ μ, y ^ N = 1) :
+    (r s).val ^ N = 1 := by
+  have h := hr.aeval_eq_zero_of_roots hA hs hμ (X ^ N - 1)
+    (by simpa [eval_multiset_prod, sub_eq_zero] using hN)
+  rwa [aeval_sub, map_pow, aeval_X, map_one, sub_eq_zero] at h
+
 /-- Above `ℓ`, inertia acts on the Weil–Deligne representation through a finite group. So if `P`
 kills an inertial element `s` there, then so does every `Q` that vanishes at the roots of `P`: `r`
 restricted to the decomposition group is potentially crystalline and `Q` kills `linearFrob` of
@@ -964,7 +973,7 @@ kills s for the representation r by the scalar matrices μ(s): it annihilates r(
 lemma polyKillsAt_X_sub_C_of_finite_image_inertia (hμ : Continuous μ)
     (hfin : (μ '' inertiaGroup Gal(Ω/E) A).Finite) (s : Gal(Ω/E)) :
     PolyKillsAt ((scalar m).comp μ) A s (X - C (μ s).val) := by
-  refine ⟨fun _ ↦ ?_, fun {L} hs k hk ↦ ?_⟩
+  refine ⟨fun _ ↦ ?_, fun {L} _ k hk ↦ ?_⟩
   · have h_scalar : ((scalar m).comp μ s).val =
         algebraMap (PadicAlgCl ℓ) (Matrix m m (PadicAlgCl ℓ)) (μ s).val := rfl
     rw [map_sub, aeval_X, aeval_C, h_scalar, sub_self]

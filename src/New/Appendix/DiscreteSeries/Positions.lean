@@ -7,6 +7,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position
 public import New.Appendix.DiscreteSeries.SteepParameters
 public import Lib.General.LinearAlgebra.IntegralLattices
 
@@ -156,6 +157,10 @@ lemma formAdjoint_inclMatrix [Fintype X] [DecidableEq X] {τ : X → n} (hτ : �
 
 end Adjoint
 
+private lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
+    IsUnit (signMatrix s).det :=
+  isUnit_det_of_left_inverse (signMatrix_mul_self s)
+
 namespace IsPosition
 
 variable (hP : IsPosition ε η d v i₀)
@@ -187,11 +192,9 @@ for the form `ε`, to the span of its first `d` columns `initCols v`:
 lemma orthogonal_initCols : vᴴ * signMatrix ε * initCols v = 0 :=
   Matrix.ext fun a b ↦ hP.gram_eq_zero a b.castSucc (Or.inr b.castSucc_ne_last)
 
-/-- In a position (`hP : IsPosition ε η d v i₀`), the span of the first `d` columns `initCols v` of
-`v` is orthogonal, for the form `ε`, to the span of all the columns of `v`:
-`(initCols v)ᴴ * signMatrix ε * v = 0`. -/
-lemma initCols_isotropic : (initCols v)ᴴ * signMatrix ε * v = 0 :=
-  Matrix.ext fun a b ↦ hP.gram_eq_zero a.castSucc b (Or.inl a.castSucc_ne_last)
+private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
+  ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
+    hP.isometry, hP.orthogonal⟩
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
@@ -199,28 +202,20 @@ forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along all
 vanishes on the image of `i₀`: it satisfies `Z i₀ = 0` and `Z v = 1`. -/
 lemma exists_mul_eq_zero_and_mul_eq_one :
     ∃ Z : Matrix (Fin (d + 1)) n ℂ, Z * i₀ = 0 ∧ Z * v = 1 := by
-  obtain ⟨T, hT⟩ := vecMul_surjective_iff_exists_left_inverse.mp hP.independent.vecMul_surjective
   -- Project away from the image of `i₀` first.
-  refine ⟨T * (1 - i₀ * formAdjoint ε η i₀), ?_, ?_⟩
-  · simp [Matrix.mul_assoc, Matrix.sub_mul, hP.formAdjoint_mul_self]
-  · simp [Matrix.mul_assoc, Matrix.sub_mul, hP.formAdjoint_mul_vec, hT]
+  exact hP.toUnitaryPosition.exists_mul_eq_zero_and_mul_eq_one (signMatrix_det_isUnit η)
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along the first `j₀ - 1` of
 these vectors, the columns of `initCols v`, and vanishes on the image of `i₀`. -/
 lemma exists_mul_eq_zero_and_mul_initCols_eq_one :
-    ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 := by
-  obtain ⟨Z, hZ_zero, hZ_one⟩ := hP.exists_mul_eq_zero_and_mul_eq_one
-  refine ⟨Z.submatrix Fin.castSucc id, congrArg (·.submatrix Fin.castSucc id) hZ_zero, ?_⟩
-  change (Z * v).submatrix Fin.castSucc Fin.castSucc = 1
-  rw [hZ_one, submatrix_one _ (Fin.castSucc_injective d)]
+    ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 :=
+  hP.toUnitaryPosition.exists_mul_eq_zero_and_mul_submatrix_eq_one (signMatrix_det_isUnit η)
 
 /-- The columns of `i₀` and the vectors `v₁, …, v_{j₀}` of a position are independent. -/
-lemma hasLeftInv : HasLeftInv (fromCols i₀ v) := by
-  obtain ⟨Z, hZ_zero, hZ_one⟩ := hP.exists_mul_eq_zero_and_mul_eq_one
-  exact ⟨fromRows (formAdjoint ε η i₀) Z, by
-    simp [hP.formAdjoint_mul_self, hP.formAdjoint_mul_vec, hZ_zero, hZ_one]⟩
+lemma hasLeftInv : HasLeftInv (fromCols i₀ v) :=
+  hP.toUnitaryPosition.exists_mul_fromCols_eq_one (signMatrix_det_isUnit η)
 
 /-- Let `(v, i₀)` be a position of `U(η)` in `U(ε)` (`IsPosition`): the columns `v₁, …, v_{j₀}` of
 `v`, where `j₀ = d + 1`, are independent, their pairings for the form with signs `ε` vanish except
@@ -231,28 +226,10 @@ the columns of `i₀` and of `v`. -/
 lemma exists_eq_of_orthogonal {p : Type} {M : Matrix n p ℂ}
     (hM : (initCols v)ᴴ * signMatrix ε * M = 0) :
     ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T := by
-  -- The span of the columns lies in the kernel of the pairing with `A`, and the dimensions agree.
-  obtain ⟨Z, -, hZ⟩ := hP.exists_mul_eq_zero_and_mul_initCols_eq_one
-  set combination := (fromCols i₀ v).mulVecLin
-  set pairing := ((initCols v)ᴴ * signMatrix ε).mulVecLin
-  have h_inj : Function.Injective combination := hP.hasLeftInv.injective_mulVec
-  have h_surj : Function.Surjective pairing :=
-    Function.RightInverse.surjective (g := (signMatrix ε * Zᴴ).mulVec) fun x ↦ by
-      rw [mulVecLin_apply, mulVec_mulVec, Matrix.mul_assoc, ← Matrix.mul_assoc (signMatrix ε),
-        signMatrix_mul_self, Matrix.one_mul, ← conjTranspose_mul, hZ, conjTranspose_one,
-        one_mulVec]
-  have h_eq : LinearMap.range combination = LinearMap.ker pairing := by
-    refine Submodule.eq_of_le_of_finrank_eq ?_ ?_
-    · rw [LinearMap.range_le_ker_iff, ← mulVecLin_mul, mul_fromCols, hP.initCols_orthogonal,
-        hP.initCols_isotropic, fromCols_zero, mulVecLin_zero]
-    · have h_rk := pairing.finrank_range_add_finrank_ker
-      rw [LinearMap.range_eq_top.2 h_surj, finrank_top, Module.finrank_fin_fun] at h_rk
-      simp [LinearMap.finrank_range_of_inj h_inj, hP.card_eq] at h_rk ⊢
-      omega
-  choose T hT using fun j : p ↦ show ∃ x, combination x = Mᵀ j by
-    rw [← LinearMap.mem_range, h_eq, LinearMap.mem_ker]
-    exact funext fun a ↦ congrFun₂ hM a j
-  exact ⟨(of T)ᵀ, Matrix.ext fun i j ↦ (congrFun (hT j) i).symm⟩
+  -- Tau Ceti shows that the span of the columns lies in the kernel of the pairing with `A`
+  -- and that their dimensions agree.
+  exact hP.toUnitaryPosition.exists_eq_mul_of_orthogonal IsHermitianInvolution.isHermitian
+    (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η) hM
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`, except that of
@@ -399,7 +376,7 @@ lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : Lo
       (N₁.submatrix id Fin.castSucc * N₂) a b = 0 := by
     rw [Matrix.mul_apply]
     refine sum_eq_zero fun (t : Fin d) _ ↦ mul_eq_zero.2 ?_
-    exact (le_or_gt t.val a.val).imp (hN₁_tri a t.castSucc) fun hat ↦ hN₂_tri t b (by omega)
+    exact (le_or_gt t.val a.val).imp (hN₁_tri a t.castSucc) fun _ ↦ hN₂_tri t b (by omega)
   have hN₁_init : Y₁ * initCols v = initCols v * N₁.submatrix id Fin.castSucc :=
     congrArg (·.submatrix id Fin.castSucc) hN₁
   refine ⟨N₁ + N₂ + N₁.submatrix id Fin.castSucc * N₂, fun a b hba ↦ ?_, ?_, ?_⟩
@@ -449,7 +426,7 @@ lemma IsStationary.gram_pow_mulVec (hP : IsStationary l k e e' d v i₀) {a b : 
     (congrFun₂ (Matrix.mul_assoc vᴴ (signMatrix ε) v) a' b').symm
   rw [h_gram_eq_pow_add, h_split, ← h_gram_eq_pow_add, hP.pow_mulVec_col_zero,
     hP.pow_mulVec_col_zero, h_gram]
-  split_ifs with h_eq
+  split_ifs
   · rw [Fin.eq_last_of_not_lt (i := a') (by omega), Fin.eq_last_of_not_lt (i := b') (by omega)]
   · exact hP.gram_eq_zero a' b' (by grind)
 

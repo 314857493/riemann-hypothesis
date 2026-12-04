@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.Analysis.Normed.Ring.Ultra
+public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -242,7 +243,7 @@ lemma coe_normAbsChar_locField (x : (LocField w)ˣ) : (normAbsChar x).val = ‖x
 /-- For `N ≥ 1` and a uniformiser `ϖ` (`hϖ`), write `t = (ϖ, 1, …, 1)` and `K0 = proIwahori`.
 Then (a) `t` is dominant; (b) on `K0`-fixed vectors the Hecke operator of `K0 t K0` is
 `q ^ (N - 1)` times the mean over `K0` of `ρ t`, where `q` is the order of the residue field. -/
-lemma heckeCoset_mulSingle_zero_eq (hϖ : v ϖ.val = exp (-1)) {x : V} [IsSmoothRep ρ] [NeZero N]
+lemma heckeCoset_mulSingle_zero_eq (hϖ : v ϖ.val = exp (-1)) [IsSmoothRep ρ] [NeZero N]
     (hx : x ∈ levelSpace ρ proIwahori) :
     let t : Fin N → (LocField w)ˣ := mulSingle 0 ϖ
     t ∈ dominantTorus ∧
@@ -280,7 +281,7 @@ private lemma mul_mul_mem_partialCosets {l : GL (Fin N) (LocField w)}
     (hg : g ∈ partialCosets m j) : k * g * l ∈ partialCosets m j := by
   obtain ⟨hg_basic, hg_cols⟩ := hg
   obtain ⟨hk_int, -⟩ := mem_blockParahoric.mp hk
-  refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a hb ↦ ?_⟩
+  refine ⟨mul_mul_mem_basicDoubleCoset hg_basic hk_int hl, fun b a _ ↦ ?_⟩
   -- Every term of the entry `(i, b)` of `g⁻¹ * k⁻¹` is integral, for a column `b < m`.
   have h_term (i c : Fin N) : v (g⁻¹ i c) * v (k⁻¹ c b) ≤ 1 := by
     by_cases hc : c.val < m
@@ -341,6 +342,24 @@ lemma partialHecke_top_eq_zero : partialHecke ρ N (j + 1) = 0 := by
     exact h_exp_ne (h_det.symm.trans (mem_intGL_iff_det.mp hg).2)
   simp [partialHecke, heckeFun, h_empty]
 
+/-- In the inverse matrix, the first `m` columns must be integral and every other
+column may have valuation up to `exp 1`. -/
+private lemma mem_partialCosets_iff_entry_bounds :
+    g ∈ partialCosets m j ↔ (∀ a b : Fin N, v (g.val a b) ≤ 1) ∧
+      (∀ a b : Fin N, v (g⁻¹.val a b) ≤ if b.val < m then 1 else exp 1) ∧
+      v g.val.det = exp (-↑j) := by
+  have h_one : (1 : ℤᵐ⁰) ≤ exp 1 := by rw [← exp_zero]; exact exp_le_exp.mpr (by decide)
+  constructor
+  · rintro ⟨⟨h_entries, h_inv, h_det⟩, h_first⟩
+    refine ⟨h_entries, fun a b ↦ ?_, h_det⟩
+    split_ifs with hb
+    · exact h_first b a hb
+    · exact h_inv a b
+  · rintro ⟨h_entries, h_inv, h_det⟩
+    refine ⟨⟨h_entries, fun a b ↦ (h_inv a b).trans ?_, h_det⟩, fun b a hb ↦ ?_⟩
+    · split_ifs <;> first | exact h_one | exact le_rfl
+    · simpa [hb] using h_inv a b
+
 /-- Dividing row `r` by the uniformiser `ϖ` (`hϖ`): the product lies in `partialCosets (r + 1) j`
 iff `g` lies in `partialCosets r (j + 1)` and row `r` of `g` vanishes modulo `ϖ`. -/
 lemma inv_mul_mem_partialCosets_iff (hϖ : v ϖ.val = exp (-1)) (r : Fin N)
@@ -364,69 +383,46 @@ lemma inv_mul_mem_partialCosets_iff (hϖ : v ϖ.val = exp (-1)) (r : Fin N)
     rw [Units.val_mul, Matrix.det_mul, map_mul, ← map_inv, coe_diagGL, Matrix.det_diagonal,
       map_prod, Finset.prod_eq_single r (fun i _ hi ↦ by simp [hi]) (by simp)]
     simp only [Pi.inv_apply, mulSingle_eq_same, h_inv_val]
-  have h_exp1 : (exp (-1) : ℤᵐ⁰) * exp 1 = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-  have h_le1 : (1 : ℤᵐ⁰) ≤ exp 1 := by rw [← exp_zero]; exact exp_le_exp.mpr (by decide)
   have h_mul_exp_le_one (x : ℤᵐ⁰) : exp 1 * x ≤ 1 ↔ x < 1 := by
     rw [mul_comm (exp 1), ← lt_mul_exp_iff_le one_ne_zero, mul_lt_mul_iff_left₀ exp_pos]
+  -- The divided row is integral exactly when its original entries reduce to zero.
+  have h_row (a b : Fin N) :
+      v (((diagGL (mulSingle r ϖ))⁻¹ * g).val a b) ≤ 1 ↔
+        v (g.val a b) ≤ 1 ∧ (a = r → residueOrZero (g.val a b) = 0) := by
+    rw [h_mul, map_mul]
+    by_cases h : a = r
+    · subst a
+      simp only [↓reduceIte, h_inv_val, h_mul_exp_le_one, forall_const]
+      exact ⟨fun h ↦ ⟨h.le, (residueOrZero_eq_zero_iff_lt h.le).mpr h⟩,
+        fun ⟨h, h_zero⟩ ↦ (residueOrZero_eq_zero_iff_lt h).mp h_zero⟩
+    · simp [h]
+  -- Multiplying inverse column r by the uniformiser changes its bound from exp 1 to 1.
+  have h_col (a b : Fin N) :
+      v ((((diagGL (mulSingle r ϖ))⁻¹ * g)⁻¹).val a b) ≤
+          (if b.val < r.val + 1 then 1 else exp 1) ↔
+        v (g⁻¹.val a b) ≤ if b.val < r.val then 1 else exp 1 := by
+    rw [h_im, map_mul]
+    by_cases h : b = r
+    · subst b
+      simp only [↓reduceIte, Nat.lt_succ_self, lt_self_iff_false, hϖ, WithZero.exp_neg,
+        mul_inv_le_iff₀ (exp_pos (a := (1 : ℤ))), one_mul]
+    · have h_lt : b.val < r.val + 1 ↔ b.val < r.val := by
+        have h_ne : b.val ≠ r.val := fun heq ↦ h (Fin.ext heq)
+        omega
+      simp [h, h_lt]
+  have h_degree : exp (-(j : ℤ)) = (exp 1 : ℤᵐ⁰) * exp (-(↑(j + 1) : ℤ)) := by
+    rw [← exp_add]
+    congr 1
+    push_cast
+    ring
+  rw [mem_partialCosets_iff_entry_bounds, mem_partialCosets_iff_entry_bounds, h_det, h_degree,
+    mul_right_inj' exp_pos.ne', funext_iff]
+  simp only [h_row, h_col, Matrix.map_apply, Pi.zero_apply]
   constructor
-  · rintro ⟨⟨h1, h2, h3⟩, h4⟩
-    have hg1 : ∀ a b : Fin N, v (g.val a b) ≤ 1 := fun a b ↦ by
-      have ha := h1 a b
-      rw [h_mul, map_mul] at ha
-      by_cases har : a = r
-      · subst har
-        simp only [↓reduceIte, h_inv_val] at ha
-        exact ((h_mul_exp_le_one _).mp ha).le
-      · simpa [har] using ha
-    have hg2 : ∀ a b : Fin N, v (g⁻¹.val a b) ≤ exp 1 := fun a b ↦ by
-      by_cases hbr : b = r
-      · subst hbr
-        have hb := h4 b a (Nat.lt_succ_self b.val)
-        simp only [h_im, ↓reduceIte, map_mul, hϖ] at hb
-        calc v (g⁻¹.val a b)
-            = v (g⁻¹.val a b) * exp (-1) * exp 1 := by rw [mul_assoc, h_exp1, mul_one]
-          _ ≤ 1 * exp 1 := mul_le_mul' hb le_rfl
-          _ = exp 1 := one_mul _
-      · simpa [h_im, hbr] using h2 a b
-    have hg3 : v g.val.det = exp (-(↑(j + 1) : ℤ)) := by
-      rw [h_det] at h3
-      calc v g.val.det
-          = exp (-1) * (exp 1 * v g.val.det) := by rw [← mul_assoc, h_exp1, one_mul]
-        _ = exp (-1) * exp (-↑j) := by rw [h3]
-        _ = exp (-(↑(j + 1) : ℤ)) := by rw [← exp_add]; congr 1; push_cast; ring
-    have hg4 : ∀ b a : Fin N, b.val < r.val → v (g⁻¹.val a b) ≤ 1 := fun b a hb ↦ by
-      have hne : b ≠ r := fun heq ↦ hb.ne (congrArg Fin.val heq)
-      simpa [h_im, hne] using h4 b a (hb.trans (Nat.lt_succ_self r.val))
-    refine ⟨⟨⟨hg1, hg2, hg3⟩, hg4⟩, funext fun b ↦ ?_⟩
-    rw [Matrix.map_apply, Pi.zero_apply, residueOrZero_eq_zero_iff_lt (hg1 r b)]
-    have hr := h1 r b
-    simp only [h_mul, ↓reduceIte, map_mul, h_inv_val] at hr
-    exact (h_mul_exp_le_one _).mp hr
-  · rintro ⟨⟨⟨hg1, hg2, hg3⟩, hg4⟩, hrow⟩
-    refine ⟨⟨fun a b ↦ ?_, fun a b ↦ ?_, ?_⟩, fun b a hb ↦ ?_⟩
-    · rw [h_mul, map_mul]
-      by_cases har : a = r
-      · subst har
-        simp only [↓reduceIte, h_inv_val]
-        exact (h_mul_exp_le_one _).mpr
-          ((residueOrZero_eq_zero_iff_lt (hg1 a b)).mp (congrFun hrow b))
-      · simpa [har] using hg1 a b
-    · rw [h_im, map_mul]
-      by_cases hbr : b = r
-      · subst hbr
-        simp only [↓reduceIte, hϖ]
-        exact ((mul_le_mul' (hg2 a b) le_rfl).trans_eq (by rw [mul_comm, h_exp1])).trans h_le1
-      · simpa [hbr] using hg2 a b
-    · rw [h_det, hg3, ← exp_add]
-      congr 1; push_cast; ring
-    · rw [h_im, map_mul]
-      by_cases hbr : b = r
-      · subst hbr
-        simp only [↓reduceIte, hϖ]
-        exact (mul_le_mul' (hg2 a b) le_rfl).trans_eq (by rw [mul_comm, h_exp1])
-      · have hlt : b.val < r.val :=
-          Nat.lt_of_le_of_ne (Nat.lt_succ_iff.mp hb) (fun h ↦ hbr (Fin.ext h))
-        simpa [hbr] using hg4 b a hlt
+  · rintro ⟨h_rows, h_inv, h_det⟩
+    exact ⟨⟨fun a b ↦ (h_rows a b).1, h_inv, h_det⟩, fun b ↦ (h_rows r b).2 rfl⟩
+  · rintro ⟨⟨h_rows, h_inv, h_det⟩, h_zero⟩
+    exact ⟨fun a b ↦ ⟨h_rows a b, fun h ↦ h.symm ▸ h_zero b⟩, h_inv, h_det⟩
 
 /-- Let `g` lie in `basicDoubleCoset (Fin N) w j`. The lattice of `g` contains the first `m` basis
 vectors iff the rows that kill `g` modulo the maximal ideal vanish at the indices below `m`. -/
@@ -490,26 +486,20 @@ lemma mem_partialCosets_iff_residueKer (hg : g ∈ basicDoubleCoset (Fin N) w j)
 
 /-- The rows `(0, …, 0, 1, *, …, *)` over the residue field, with the entry `1` at the index `r`. -/
 def echelonRows : Finset (Fin N → ResField w) :=
-  Fintype.piFinset fun i ↦
-    if r < i then @univ (ResField w) (.ofFinite (ResField w)) else {if r = i then 1 else 0}
+  @TauCeti.echelonRows (ResField w) (.ofFinite (ResField w)) _ _ N r
 
 /-- The rows of `echelonRows r` are those with entry `1` at `r` and `0` before it. -/
 lemma mem_echelonRows {u : Fin N → ResField w} :
     u ∈ echelonRows r ↔ u r = 1 ∧ ∀ i < r, u i = 0 := by
-  simp only [echelonRows, Fintype.mem_piFinset]
-  refine ⟨fun hu ↦ ⟨?_, fun i hi ↦ ?_⟩, fun ⟨h_one, h_zero⟩ i ↦ ?_⟩
-  · simpa using hu r
-  · simpa [hi.asymm, hi.ne'] using hu i
-  · obtain hi | rfl | hi := lt_trichotomy i r
-    · simp [hi.asymm, hi.ne', h_zero i hi]
-    · simp [h_one]
-    · simp [hi]
+  let : Fintype (ResField w) := .ofFinite (ResField w)
+  exact TauCeti.mem_echelonRows (ResField w) r
 
 /-- There are `q ^ (N - 1 - r)` rows `(0, …, 0, 1, *, …, *)` with the entry `1` at `r`, where `q` is
 the order of the residue field. -/
 lemma card_echelonRows : #(echelonRows (w := w) r) = w.q ^ r.rev.val := by
-  simp [echelonRows, apply_ite card, prod_ite, card_ResField, filter_lt_eq_Ioi,
-    tsub_add_eq_tsub_tsub_swap, Fintype.card_eq_nat_card]
+  let : Fintype (ResField w) := .ofFinite (ResField w)
+  simpa only [echelonRows, Fintype.card_eq_nat_card, card_ResField] using
+    TauCeti.card_echelonRows (ResField w) r
 
 open scoped Classical in
 /-- Let `g` lie in `partialCosets r (j + 1)`: it is in the basic double coset of colength `j + 1`
@@ -561,7 +551,7 @@ lemma card_echelonRows_mem_residueKer (hg : g ∈ partialCosets r (j + 1)) :
 
 /-- If `x` is fixed by `GL_N(𝒪)` (`hx`), then `partialHecke ρ m j x` is fixed by the parahoric
 subgroup whose blocks are given by the level function `i ↦ i + 1 - m` (truncated subtraction). -/
-lemma partialHecke_mem_levelSpace {x : V} (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
+lemma partialHecke_mem_levelSpace (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
     partialHecke ρ m j x ∈ levelSpace ρ (blockParahoric fun i : ℕ ↦ i + 1 - m) := by
   classical
   exact heckeFun_mem_levelSpace hasFiniteCosets_partialCosets
@@ -572,7 +562,7 @@ lemma partialHecke_mem_levelSpace {x : V} (hx : x ∈ levelSpace ρ (localIntGL 
 
 /-- Every lattice of colength `0` is `𝒪^N` and contains all basis vectors, so
 `partialHecke ρ m 0` fixes a vector `x` fixed by `GL_N(𝒪)`. -/
-lemma partialHecke_zero_right {x : V} (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
+lemma partialHecke_zero_right (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) :
     partialHecke ρ m 0 x = x := by
   -- Every `g ∈ basicDoubleCoset (Fin N) w 0` is integral with unit determinant, so `g⁻¹` is
   -- integral too.
@@ -657,7 +647,7 @@ cosets in `partialCosets r j`. Let `b` be diagonal with `ϖ` at the index `r` (c
 `1` elsewhere, and let the linear map `ψ` be invariant under `ρ k` for every `k` in the pro-`p`
 Iwahori subgroup `proIwahori` whose off-diagonal entries vanish outside row `r`. Then
 `q ^ (N - 1 - r) ψ (ρ b (T (r + 1) j x)) = ψ (q ^ j (T r (j + 1) x - T (r + 1) (j + 1) x))`. -/
-lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1)) {x : V}
+lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1))
     (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) (r : Fin N) {W : Type*} [AddCommGroup W]
     [Module ℂ W] {ψ : V →ₗ[ℂ] W}
     (hψ : ∀ k ∈ proIwahori, (∀ i ≠ r, ∀ l ≠ i, k.val i l = 0) → ∀ z : V, ψ (ρ k z) = ψ z) (j : ℕ) :
@@ -711,7 +701,7 @@ lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1)) {x 
 under `ρ k⁻¹` whenever `k⁻¹ ∈ proIwahori` and `k` has no off-diagonal entry outside row `r`. Write
 `T r j` for `partialHecke ρ r j` and `b` for the diagonal matrix with `ϖ` at `r` and `1` elsewhere:
 `q ^ (N - 1 - r) ψ (ρ b (T (r + 1) j x)) = ψ (q ^ j (T r (j + 1) x - T (r + 1) (j + 1) x))`. -/
-lemma partialHecke_hyperplane_count (hϖ : v ϖ.val = exp (-1)) {x : V}
+lemma partialHecke_hyperplane_count (hϖ : v ϖ.val = exp (-1))
     (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) (r : Fin N) {W : Type*} [AddCommGroup W]
     [Module ℂ W] {ψ : V →ₗ[ℂ] W}
     (hψ : ∀ k : GL (Fin N) (LocField w), (∀ i ≠ r, ∀ l ≠ i, k.val i l = 0) →
@@ -754,7 +744,7 @@ open Multiset in
 `partialCosets r j`) is `e_j (y r, …, y (N - 1)) / q ^ (j (j - 1) / 2)` times `l x`, with `e_j` the
 elementary symmetric function. The case `r = 0` is Satake's formula for the `j`-th Hecke operator of
 `GL_N`. -/
-lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1)) {x : V}
+lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1))
     (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) [IsSmoothRep ρ] {θ : Fin N → (LocField w)ˣ →* ℂˣ}
     {l : Rep.of ρ →ₗ[ℂ] ℂ} (hl : IsExponent (Rep.of ρ) (torusChar θ) l) {r : ℕ} (hr_le : r ≤ N) :
     ∀ j : ℕ, l (partialHecke ρ r j x) =
@@ -797,6 +787,34 @@ lemma IsExponent.apply_partialHecke (hϖ : v ϖ.val = exp (-1)) {x : V}
     simp [esymm, sum_map_mul_left, Nat.choose, ← cons_coe, pow_add, div_eq_mul_inv]
     ring
 
+/-- The diagonal in lattice duality has valuation `exp (-(i + j))`, so it exchanges the two
+determinant conditions. -/
+private lemma dual_partialCosets_det_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
+    (h_sum : m + (i + j) = N) :
+    v ((diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g).val.det =
+      exp (-(i : ℤ)) ↔ v g.val.det = exp (-(j : ℤ)) := by
+  set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹) with hc
+  have h_prod_c :
+      ∏ a : Fin N, v (if a.val < m then (1 : (LocField w)ˣ) else ϖ⁻¹)⁻¹.val =
+        exp (-((i + j : ℕ) : ℤ)) := by
+    subst h_sum
+    -- The first m diagonal factors are 1; each of the remaining i + j has valuation exp (-1).
+    have tail (a : Fin (i + j)) : ¬ m + a.val < m := by omega
+    simp [Fin.prod_univ_add, tail, hϖ, ← WithZero.exp_nsmul]
+  have h_det_inv : g⁻¹.val.det = (g.val.det)⁻¹ := by
+    simpa only [Matrix.GeneralLinearGroup.val_det_apply, Units.val_inv_eq_inv_val] using
+      congrArg Units.val (map_inv Matrix.GeneralLinearGroup.det g)
+  have h_det :
+      v (c⁻¹ * invTransposeGL g).val.det = exp (-((i + j : ℕ) : ℤ)) * (v g.val.det)⁻¹ := by
+    rw [Units.val_mul, Matrix.det_mul, map_mul, hc, ← map_inv, coe_diagGL, Matrix.det_diagonal,
+      map_prod, invTransposeGL_apply]
+    dsimp only [transposeGL]
+    rw [Matrix.det_transpose, h_det_inv, map_inv₀]
+    simp only [Pi.inv_apply, h_prod_c]
+  have h_ne : v g.val.det ≠ 0 := by simp [-det_unique, GeneralLinearGroup.det_ne_zero]
+  rw [h_det, Nat.cast_add, neg_add, exp_add, mul_assoc, mul_eq_left₀ exp_pos.ne',
+    ← div_eq_mul_inv, div_eq_one_iff_eq h_ne, eq_comm]
+
 /-- For a uniformiser `ϖ` and `m + (i + j) = N`, the duality involution `g ↦ c⁻¹ * (gᵀ)⁻¹`,
 where `c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` has `m` entries `1`, sends `partialCosets m j` into
 `partialCosets m i`. -/
@@ -823,42 +841,23 @@ private lemma inv_mul_invTransposeGL_mem_partialCosets (hϖ : v ϖ.val = exp (-1
     dsimp only [transposeGL]
     rw [transpose_apply]
     split_ifs <;> simp
-  have h_prod_c :
-      ∏ a : Fin N, v (if a.val < m then (1 : (LocField w)ˣ) else ϖ⁻¹)⁻¹.val =
-        exp (-((i + j : ℕ) : ℤ)) := by
-    subst h_sum
-    -- The first m diagonal factors are 1; each of the remaining i + j has valuation exp (-1).
-    have tail (a : Fin (i + j)) : ¬ m + a.val < m := by omega
-    simp [Fin.prod_univ_add, tail, hϖ, ← WithZero.exp_nsmul]
-  have h_det_inv : g⁻¹.val.det = (g.val.det)⁻¹ := by
-    simpa only [Matrix.GeneralLinearGroup.val_det_apply, Units.val_inv_eq_inv_val] using
-      congrArg Units.val (map_inv Matrix.GeneralLinearGroup.det g)
-  have h_det :
-      v (c⁻¹ * invTransposeGL g).val.det = exp (-((i + j : ℕ) : ℤ)) * (v g.val.det)⁻¹ := by
-    rw [Units.val_mul, Matrix.det_mul, map_mul, hc, ← map_inv, coe_diagGL, Matrix.det_diagonal,
-      map_prod, invTransposeGL_apply]
-    dsimp only [transposeGL]
-    rw [Matrix.det_transpose, h_det_inv, map_inv₀]
-    simp only [Pi.inv_apply, h_prod_c]
-  have h_exp1 : (exp (-1) : ℤᵐ⁰) * exp 1 = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
-  have h_le1 : (1 : ℤᵐ⁰) ≤ exp 1 := by rw [← exp_zero]; exact exp_le_exp.mpr (by decide)
-  have h_inv_exp (n : ℤ) : (exp (-n) : ℤᵐ⁰)⁻¹ = exp n := by rw [WithZero.exp_neg, inv_inv]
-  rintro ⟨⟨hg1, hg2, hg3⟩, hg4⟩
-  refine ⟨⟨fun a b ↦ ?_, fun a b ↦ ?_, ?_⟩, fun b a hb ↦ ?_⟩
-  · rw [h_mul, map_mul]
+  intro hg
+  obtain ⟨h_entries, h_inv, h_det⟩ := mem_partialCosets_iff_entry_bounds.mp hg
+  refine mem_partialCosets_iff_entry_bounds.mpr
+    ⟨fun a b ↦ ?_, fun a b ↦ ?_, (dual_partialCosets_det_iff hϖ h_sum).2 h_det⟩
+  · -- Each row of the dual lattice comes from a column of the original inverse.
+    rw [h_mul, map_mul]
     by_cases ha : a.val < m
-    · simpa [ha] using hg4 a b ha
-    · simp only [ha, ↓reduceIte, hϖ]
-      exact (mul_le_mul' le_rfl (hg2 b a)).trans_eq h_exp1
+    · simpa [ha] using h_inv b a
+    · simpa only [ha, ↓reduceIte, hϖ, WithZero.exp_neg,
+        inv_mul_le_iff₀ (exp_pos (a := (1 : ℤ))), mul_one] using h_inv b a
   · rw [h_im, map_mul]
     by_cases hb : b.val < m
-    · simp only [hb, ↓reduceIte, map_one, mul_one]
-      exact (hg1 b a).trans h_le1
+    · simpa [hb] using h_entries b a
     · simp only [hb, ↓reduceIte, h_inv_val]
-      exact (mul_le_mul' (hg1 b a) le_rfl).trans_eq (one_mul _)
-  · rw [h_det, hg3, h_inv_exp, ← exp_add]
-    congr 1; push_cast; ring
-  · simp only [h_im, hb, ↓reduceIte, mul_one]; exact hg1 b a
+      simpa only [one_mul] using
+        (mul_le_mul_iff_left₀ (exp_pos (a := (1 : ℤ))) (b := v (g.val b a)) (c := 1)).2
+          (h_entries b a)
 
 /-- Duality on `partialCosets`: for a uniformiser `ϖ`, `m + (i + j) = N`, and the diagonal matrix
 `c = diag (1, …, 1, ϖ⁻¹, …, ϖ⁻¹)` with `m` entries equal to `1`, the involution
@@ -869,9 +868,6 @@ lemma mem_partialCosets_invTransposeGL_iff (hϖ : v ϖ.val = exp (-1)) {i : ℕ}
       (diagGL fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)⁻¹ * invTransposeGL g ∈
         partialCosets m i := by
   set c := diagGL (fun a : Fin N ↦ if a.val < m then 1 else ϖ⁻¹)
-  -- `g ↦ c⁻¹ * invTransposeGL g` matches the cosets of `partialCosets m j` with those of
-  -- `partialCosets m i`: both conditions unfold to the same bounds on the entries of `g`, `g⁻¹` and
-  -- the same valuation of `det g`.
   -- Dualizing twice recovers the original lattice. For the converse, exchange the two indices.
   refine ⟨inv_mul_invTransposeGL_mem_partialCosets hϖ h_sum, fun h ↦ ?_⟩
   have hc_inv : invTransposeGL c = c⁻¹ := Units.ext (Matrix.diagonal_transpose _)

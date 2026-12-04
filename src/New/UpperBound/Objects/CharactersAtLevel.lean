@@ -159,7 +159,7 @@ theorem doubleLiftChain_eq_zero_of_ramified
       (TensorChain.ofPairs τ p) = TensorChain.ofPairs τ p := by
     rw [TensorChain.map_ofPairs]
     congr! with l
-    obtain rfl | h_ne := eq_or_ne l i
+    obtain rfl | _ := eq_or_ne l i
     · rw [ite_eq_right (by omega), ite_eq_left rfl]
       exact h_fix
     · rw [ite_eq_right (by omega), ite_eq_right (by omega), TensorProduct.map_one,

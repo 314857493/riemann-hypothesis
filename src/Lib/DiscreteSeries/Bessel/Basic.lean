@@ -439,8 +439,8 @@ theorem inclMatrix_gram_mul_eq_self (h_inj : ∀ i j : m, e i = e j → i = j) :
   classical rw [← Matrix.mul_assoc, inclMatrix_gram_eq_one h_inj, Matrix.one_mul]
 
 /-- The inclusion matrix of an injective map of indices has operator norm at most one. -/
-theorem norm_inclMatrix_le_one {m n : Type} [Fintype m] [DecidableEq m] [Fintype n]
-    [DecidableEq n] {e : n → m} (h_inj : e.Injective) : ‖inclMatrix ℂ e‖ ≤ 1 := by
+theorem norm_inclMatrix_le_one [DecidableEq m] {e : n → m} (h_inj : e.Injective) :
+    ‖inclMatrix ℂ e‖ ≤ 1 := by
   -- `‖inclMatrix ℂ e‖ ^ 2` is the norm of `(inclMatrix ℂ e)ᴴ * inclMatrix ℂ e = 1`.
   refine le_of_sq_le_sq ?_ zero_le_one
   simp [sq, ← l2_opNorm_conjTranspose_mul_self, inclMatrix_gram_eq_one h_inj,

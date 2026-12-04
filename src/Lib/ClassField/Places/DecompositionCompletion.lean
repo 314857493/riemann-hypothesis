@@ -500,65 +500,11 @@ end CompletionEmbedding
 /-!
 ## The decomposition group as a local Galois group; orders and towers
 
-For a map `x : G → M` with `x(gk) = x(g) + a(g)x(k)`, the zero set of `x` is a subgroup when `a` is
-a monoid homomorphism (`New.cocycleKer`).
-
 For a place `A` of `Ω` over the prime `v` of `K`, the field fixed by `decompGroup Γ A` is a local
 field with the residue field of `v`.
 -/
 
 section DecompositionLocal
-
-/-! ### Maps with the cocycle relation -/
-
-variable {G : Type*} {R : Type*} {M : Type*} [Group G] [AddCommGroup M] {a : G → R} {x : G → M}
-
-/-- For x : G → M with the cocycle relation c : x(gk) = x(g) + a(g)x(k), where a : G → R is a
-monoid homomorphism, the subgroup of the g with x(g) = 0. -/
-def cocycleKer [Monoid R] [DistribMulAction R M] (a : G →* R)
-    (c : ∀ g k : G, x (g * k) = x g + a g • x k) : Subgroup G :=
-  Subgroup.ofDiv (x ⁻¹' {0})
-    -- `x 1 = x 1 + x 1` gives `x 1 = 0`
-    ⟨1, by
-      change x 1 = 0
-      have h1 := c 1 1
-      rwa [mul_one, map_one, one_smul, left_eq_add] at h1⟩
-    -- `x g = x (g * k⁻¹) + a (g * k⁻¹) • x k`, with `x g = 0` and `x k = 0`
-    (fun g (hg : x g = 0) k (hk : x k = 0) ↦ by
-      change x (g * k⁻¹) = 0
-      have h := c (g * k⁻¹) k
-      rw [inv_mul_cancel_right, hg, hk, smul_zero, add_zero] at h
-      exact h.symm)
-
-variable [Ring R] [Module R M]
-
-/-- Sah's lemma. Let x : G → M satisfy the cocycle relation c : x(gk) = x(g) + a(g)x(k), with
-scalars a(g) in the ring R. If x vanishes at (γg)⁻¹(gγ), then (a(γ) − 1)x(g) = (a(g) − 1)x(γ). -/
-lemma sah (c : ∀ g k : G, x (g * k) = x g + a g • x k) (γ g : G)
-    (h_zero : x ((γ * g)⁻¹ * (g * γ)) = 0) : (a γ - 1) • x g = (a g - 1) • x γ := by
-  -- The hypothesis gives `x (g * γ) = x (γ * g)`; expand both sides by the cocycle rule.
-  have h_comm : x (g * γ) = x (γ * g) := by
-    rw [← mul_inv_cancel_left (γ * g) (g * γ), c, h_zero, smul_zero, add_zero]
-  have h_expand : x g + a g • x γ = x γ + a γ • x g := by
-    rw [← c g γ, ← c γ g, h_comm]
-  rw [sub_smul, sub_smul, one_smul, one_smul, sub_eq_sub_iff_add_eq_add]
-  simpa only [add_comm] using h_expand.symm
-
-/-- If `a g` fixes the single value `x γ⁻¹` of a cocycle, then `x (γ * g * γ⁻¹) = a γ • x g`.
-The scalar maps only need to distribute over addition. -/
-lemma cocycle_conj_eq_smul {G R M : Type*} [Group G] [AddCancelCommMonoid M] [DistribSMul R M]
-    {a : G → R} {x : G → M} (c : ∀ g k : G, x (g * k) = x g + a g • x k) {g γ : G}
-    (h_fix : a g • x γ⁻¹ = x γ⁻¹) : x (γ * g * γ⁻¹) = a γ • x g := by
-  have h_sum : x (g * γ⁻¹) = x g + x γ⁻¹ := by rw [c, h_fix]
-  -- The affine map y ↦ x 1 + a 1 • y fixes each reading. Here it also fixes their sum.
-  have at_one (k : G) : x 1 + a 1 • x k = x k := by simpa only [one_mul] using (c 1 k).symm
-  have h_pair := at_one (g * γ⁻¹)
-  rw [h_sum, smul_add, ← add_assoc, at_one g] at h_pair
-  have fixed : a 1 • x γ⁻¹ = x γ⁻¹ := add_left_cancel h_pair
-  have base : x 1 = 0 := by simpa only [fixed, add_eq_right] using at_one γ⁻¹
-  -- Expanding the inverse pair now gives zero.
-  have cancel : x γ + a γ • x γ⁻¹ = 0 := (c γ γ⁻¹).symm.trans (by simpa using base)
-  rw [mul_assoc, c γ _, h_sum, smul_add, add_left_comm, cancel, add_zero]
 
 namespace IsPlaceOver
 
@@ -589,8 +535,7 @@ lemma exists_isFrob_pow_above {K L Γ F : Type*} [Field K] [Field L] [Algebra K 
   let k₁ := 𝓞 L ⧸ u.asIdeal
   let : Field k₀ := Ideal.Quotient.field _
   let : Field k₁ := Ideal.Quotient.field _
-  have card : Nat.card k₀ = (u.below K).q := by
-    rw [FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
+  have card : Nat.card k₀ = (u.below K).q := (Ideal.absNorm_eq_natCard _).symm
   -- On the residue field of L the restricted element is the identity.
   have fixed (x : k₁) : x ^ Nat.card k₀ ^ k = x := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective (I := u.asIdeal) x
@@ -826,6 +771,29 @@ lemma exists_ordRat_eq_intCast (h : IsPlaceOver A v) {x : DiscreteUnits Ω}
 
 /-! ### Towers and generation of the decomposition group -/
 
+/-- If `A` lies over `v` in `K` and over `w` in `L` (with `w` lying over `v`), and
+`ordRat L A = e • ordRat K A`, then `e = w.asIdeal.ramificationIdx (𝓞 K)`. -/
+private lemma eq_ramificationIdx_of_ordRat_eq_nsmul (h : IsPlaceOver A v) (U : Subgroup Γ)
+    {L : Type*} [Field L] [EmbeddedNumberField L] [IsProGalois U L Ω] [Algebra K L]
+    [IsScalarTower K L Ω] {w : FinPlace L} [w.asIdeal.LiesOver v.asIdeal] (hw : IsPlaceOver A w)
+    {e : ℕ} (h_ord_L : ordRat L A = e • ordRat K A) :
+    e = w.asIdeal.ramificationIdx (𝓞 K) := by
+  obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
+  -- The order in `L` of the uniformiser `π` of `K` is `e`, and is the ramification index.
+  have hπ_image : (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) =
+      ofBase U Ω (.ofMul (π.map (algebraMap K L).toMonoidHom)) :=
+    ext (IsScalarTower.algebraMap_apply K L Ω π)
+  have hπL : ordRat L A (ofBase Γ Ω (.ofMul π)) = -(w.valuation L (algebraMap K L π)).log := by
+    rw [hπ_image]
+    exact hw.ordRat_ofBase (π.map (algebraMap K L).toMonoidHom)
+  have h_ord_π_L : ordRat L A (ofBase Γ Ω (.ofMul π)) = e := by
+    rw [h_ord_L, AddMonoidHom.smul_apply, h.ordRat_ofBase, hπ, WithZero.log_exp, Int.cast_neg,
+      Int.cast_one, neg_neg, nsmul_eq_mul, mul_one]
+  have h_log :
+      -((w.valuation L (algebraMap K L π)).log : ℚ) = w.asIdeal.ramificationIdx (𝓞 K) := by
+    simp [← v.valuation_liesOver L, hπ]
+  exact_mod_cast h_ord_π_L.symm.trans (hπL.trans h_log)
+
 /-- Let `L / K` be number fields embedded in `Ω` (`EmbeddedNumberField`), with `U`, open in `Γ`, the
 Galois group of `Ω / L`; let `A` lie over `v` in `K` and over `w` in `L`; `e` and `f = inertiaDeg`
 are the ramification index and residue degree of `w` over `K`. If the decomposition group lies in
@@ -849,7 +817,6 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
   have h_lies : w.asIdeal.LiesOver v.asIdeal := by
     rw [h_below]
     exact ⟨rfl⟩
-  obtain ⟨π, hπ, -⟩ := h.exists_uniformizer Γ
   -- `id` keeps `V` folded, so that instance search finds the Galois structure over its fixed field.
   let V : OpenSubgroup (decompGroup Γ A) := id ⟨U.subgroupOf _, hU_open.out.preimage_val⟩
   obtain ⟨-, ⟨e, f, ⟨h_ef, hq, h_ord⟩, h_unram⟩, -⟩ :=
@@ -876,21 +843,8 @@ lemma ramification_in_tower (h : IsPlaceOver A v) (U : Subgroup Γ) [hU_open : F
     absNorm_pow_inertiaDeg v.asIdeal w.asIdeal
   obtain rfl : w.asIdeal.inertiaDeg (𝓞 K) = f :=
     Nat.pow_right_injective v.one_lt_q (h_norm.trans h_q)
-  -- The order in `L` of the uniformiser `π` of `K` is `e`, and is the ramification index.
-  have hπ_image : (ofBase Γ Ω (.ofMul π) : DiscreteUnits Ω) =
-      ofBase U Ω (.ofMul (π.map (algebraMap K L).toMonoidHom)) :=
-    ext (IsScalarTower.algebraMap_apply K L Ω π)
-  have hπL : ordRat L A (ofBase Γ Ω (.ofMul π)) = -(w.valuation L (algebraMap K L π)).log := by
-    rw [hπ_image]
-    exact hw.ordRat_ofBase (π.map (algebraMap K L).toMonoidHom)
-  have h_ord_π_L : ordRat L A (ofBase Γ Ω (.ofMul π)) = e := by
-    rw [h_ord_L, AddMonoidHom.smul_apply, h.ordRat_ofBase, hπ, WithZero.log_exp, Int.cast_neg,
-      Int.cast_one, neg_neg, nsmul_eq_mul, mul_one]
-  have h_log :
-      -((w.valuation L (algebraMap K L π)).log : ℚ) = w.asIdeal.ramificationIdx (𝓞 K) := by
-    simp [← v.valuation_liesOver L, hπ]
-  obtain rfl : e = w.asIdeal.ramificationIdx (𝓞 K) := by
-    exact_mod_cast h_ord_π_L.symm.trans (hπL.trans h_log)
+  obtain rfl : e = w.asIdeal.ramificationIdx (𝓞 K) :=
+    h.eq_ramificationIdx_of_ordRat_eq_nsmul U hw h_ord_L
   -- If `U` contains inertia, so does `V`, and then `e = 1`.
   refine ⟨fun hU ↦ ?_, fun hI ↦ h_unram fun g hg ↦ hI hg, h_ef.symm⟩
   -- If `decompGroup Γ A ≤ U`, the index `e * f` is `1`, so `e = f = 1`.

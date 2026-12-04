@@ -176,6 +176,32 @@ def weylOn (P : ℕ → Prop) (p : ℕ → A) : T.G :=
       grind [splitGram_eq_ite_oppositeIndex, oppositeIndex_involutive_and_floorOf_level,
         inverse_mul_cancel] }
 
+open scoped Classical in
+/-- On a vector, the Weyl element exchanges the two coordinates of each selected hyperbolic pair
+and scales them by the corresponding unit and its inverse conjugate. Every other row is fixed. -/
+lemma weylOn_mulVec_apply (P : ℕ → Prop) (p : ℕ → A) (v : 𝔰.BesselIndex → A)
+    (i : 𝔰.BesselIndex) :
+    ((weylOn P p : T.G).val.val *ᵥ v) i =
+      if P (floorOf i) ∧ floorOf i < 𝔰.ϱ ∧ IsUnit (p (floorOf i)) then
+        (if level (oppositeIndex i) < 𝔰.ϱ then p (floorOf i) else (star (p (floorOf i)))⁻¹ʳ) *
+          v (oppositeIndex i)
+      else v i := by
+  let swap (j : 𝔰.BesselIndex) := P (floorOf j) ∧ floorOf j < 𝔰.ϱ ∧ IsUnit (p (floorOf j))
+  let row (j : 𝔰.BesselIndex) := if swap j then oppositeIndex j else j
+  have swap_opp (j : 𝔰.BesselIndex) : swap (oppositeIndex j) ↔ swap j := by
+    simp only [swap, floorOf_oppositeIndex]
+  have invol (j : 𝔰.BesselIndex) : row (row j) = j := by
+    by_cases h : swap j <;> simp [row, h, swap_opp, oppositeIndex_oppositeIndex]
+  have support (j : 𝔰.BesselIndex) : i = row j ↔ row i = j :=
+    ⟨fun h ↦ h ▸ invol j, fun h ↦ h ▸ (invol i).symm⟩
+  rw [mulVec_apply_eq_sum]
+  change (∑ j, (if i = row j then (if swap j then
+      (if level j < 𝔰.ϱ then p (floorOf j) else (star (p (floorOf j)))⁻¹ʳ) else 1)
+        else 0) * v j) = _
+  simp only [support, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  change _ = if swap i then _ else _
+  by_cases h : swap i <;> simp [row, h, swap_opp, floorOf_oppositeIndex]
+
 /-- The Weyl element `w_p` of the first `l` hyperbolic pairs: `e_a ↦ p_a e*_a` and
 `e*_a ↦ e_a / p̄_a` on the pairs `a < l`, fixing the other basis vectors. -/
 def weylElem (p : ℕ → Aˣ) : T.G := weylOn (· < l) (p ·)
@@ -348,7 +374,7 @@ lemma mem_partialUnitriangularGroup_succ_iff (hs : s ∈ floorGroup b) :
     simp only [mulVec_single, MulOpposite.op_one, one_smul, funext_iff, col_apply,
       Pi.single_apply, ← Matrix.one_apply, Sum.forall]
   rw [h_column, mem_partialUnitriangularGroup]
-  refine ⟨fun h_unitri i ↦ ?_, fun h_frame i j _ hj ↦ ?_⟩
+  refine ⟨fun h_unitri i ↦ ?_, fun h_frame i j _ _ ↦ ?_⟩
   · by_cases hi : level (𝔰.besselFrame b) ≤ level i
     · exact h_unitri i _ hi (.inl (by simp only [floorOf_besselFrame,
         lt_add_iff_pos_right, Order.lt_one_iff, level_besselFrame, and_self]))
@@ -394,7 +420,7 @@ lemma unipotentBelow_eq_besselU (hl : 𝔰.ϱ ≤ l) : unipotentBelow l = T.bess
 lemma unipotentBelow_le_besselU : unipotentBelow l ≤ T.besselU := by
   intro g hg
   rw [mem_besselU]
-  intro i j hij
+  intro i j _
   refine mem_unipotentBelow.1 hg i j ?_
   have := floorOf_level_cases i; have := floorOf_level_cases j; split_ifs <;> lia
 
@@ -449,10 +475,10 @@ lemma partialUnitriangularGroup_inf_floorGroup_last :
     partialUnitriangularGroup (𝔰.top + 1) ⊓ floorGroup 𝔰.top = T.floorGroup 𝔰.n := by
   ext g
   rw [mem_inf, mem_partialUnitriangularGroup, mem_floorGroup, mem_floorGroup]
-  refine ⟨?_, fun hf ↦ ⟨fun i j hij hj ↦ hf i j ?_, fun i j hj ↦ hf i j (hj.trans
+  refine ⟨?_, fun hf ↦ ⟨fun i j _ hj ↦ hf i j ?_, fun i j hj ↦ hf i j (hj.trans
     (Nat.lt_succ_self _))⟩⟩
   · rintro ⟨hp, hf⟩ i j hj
-    obtain hlt | heq := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
+    obtain hlt | _ := Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hj)
     · exact hf i j hlt
     · have h_top : 𝔰.top = 𝔰.ϱ := rfl
       have hjj := floorOf_level_cases j
@@ -467,7 +493,7 @@ lemma partialUnitriangularGroup_inf_floorGroup_last :
     g ∈ partialUnitriangularGroup l :=
   mem_partialUnitriangularGroup.2 fun i j _ hj ↦ mem_floorGroup.1 hg i j <| by
     have := floorOf_level_cases j
-    rcases hj with ⟨h1, h2⟩ | hn <;> lia
+    rcases hj with ⟨_, _⟩ | _ <;> lia
 
 /-- The fixer `H_l` of the floors below `l` meets the unitriangular group `𝒩_{<j}` of the floors
 below `j` trivially when `j ≤ l` or `ϱ ≤ l`. -/
@@ -487,7 +513,7 @@ lemma floorUnipotent_superdiag_eq_zero (a : Fin 𝔰.ϱ) (hs : s ∈ floorUnipot
     s.val (𝔰.besselFrame a.castSucc) (𝔰.besselFrame a.succ) = 0 := by
   obtain ⟨h_floor, h_unipotent⟩ := mem_inf.1 hs
   rw [← one_apply_ne (α := A) (besselFrame_injective.ne a.castSucc_lt_succ.ne)]
-  obtain h_lt | h_gt := hl.symm.lt_or_gt
+  obtain h_lt | _ := hl.symm.lt_or_gt
   · -- The row `a` has floor below `l`.
     exact apply_eq_one_apply_of_mem_floorGroup h_floor _ _
       (.inl (by simp only [besselFrame_castSucc, floorOf, h_lt, Fin.is_lt, and_self]))
@@ -684,75 +710,31 @@ lemma floorWeyl_mem_floorGroup {c : A} : floorWeyl l c ∈ T.floorGroup l :=
 lemma commute_weylOn {p : ℕ → A} (hP : ∀ a : ℕ, P a → a < l) (hs : s ∈ floorGroup l) :
     Commute (weylOn P p) s := by
   classical
-  ext i k
-  let sw (x : 𝔰.BesselIndex) : Prop := P (floorOf x) ∧ floorOf x < 𝔰.ϱ ∧ IsUnit (p (floorOf x))
-  have h_entry (x y : 𝔰.BesselIndex) (hxy : floorOf x < l ∧ floorOf x < 𝔰.ϱ ∨ floorOf y < l) :
-      s.val x y = if x = y then 1 else 0 := apply_eq_one_apply_of_mem_floorGroup hs x y hxy
-  have h_weyl (x y : 𝔰.BesselIndex) : (weylOn P p : T.G).val x y =
-      if sw y then if x = oppositeIndex y then
-        if level y < 𝔰.ϱ then p (floorOf y) else (star (p (floorOf y)))⁻¹ʳ else 0
-      else if x = y then 1 else 0 := by
-    by_cases hy : sw y
-    · rw [ite_eq_left hy, weylOn_apply_of_swapped x hy]
-    · rw [ite_eq_right hy, weylOn_apply_of_not_swapped x hy, Matrix.one_apply]
-  let i' : 𝔰.BesselIndex := if sw i then oppositeIndex i else i
-  let k' : 𝔰.BesselIndex := if sw k then oppositeIndex k else k
-  have h_left : (weylOn P p * s).val i k = (weylOn P p : T.G).val i i' * s.val i' k :=
-    sum_eq_single i' fun j hj_ne ↦ by
-      dsimp only
-      rw [h_weyl i j]
-      by_cases hj : sw j
-      · rw [ite_eq_left hj, ite_eq_right (fun h_opp ↦ hj_ne ?_), zero_mul]
-        have h_swi : sw i := by rw [h_opp]; simp only [sw, floorOf_oppositeIndex]; exact hj
-        simp only [i', ite_eq_left h_swi, h_opp, oppositeIndex_oppositeIndex]
-      · rw [ite_eq_right hj, ite_eq_right (fun h_eq ↦ hj_ne ?_), zero_mul]
-        subst h_eq; exact (ite_eq_right hj).symm
-  have h_right : (s * weylOn P p).val i k = s.val i k' * (weylOn P p : T.G).val k' k :=
-    sum_eq_single k' fun j hj_ne ↦ by
-      dsimp only
-      rw [h_weyl j k]
-      by_cases hk : sw k
-      · rw [ite_eq_left hk, ite_eq_right (fun h_opp ↦ hj_ne ?_), mul_zero]
-        simp only [k', ite_eq_left hk, h_opp]
-      · rw [ite_eq_right hk, ite_eq_right (fun h_eq ↦ hj_ne ?_), mul_zero]
-        simp only [k', ite_eq_right hk, h_eq]
-  rw [h_left, h_right]
-  by_cases hi : sw i <;> by_cases hk : sw k
-  · have hsi : floorOf i' < l ∧ floorOf i' < 𝔰.ϱ := by
-      simp only [i', ite_eq_left hi, floorOf_oppositeIndex]
-      exact ⟨hP _ hi.1, hi.2.1⟩
-    have hsk : floorOf k < l := hP _ hk.1
-    have hi' : i' = oppositeIndex i := ite_eq_left hi
-    have hk' : k' = oppositeIndex k := ite_eq_left hk
-    rw [h_entry i' k (.inl hsi), h_entry i k' (.inl ⟨hP _ hi.1, hi.2.1⟩)]
-    simp only [hi', hk']
-    by_cases heq : oppositeIndex i = k
-    · subst heq; simp only [oppositeIndex_oppositeIndex, ↓reduceIte, mul_one, one_mul]
-    · have heq' : i ≠ oppositeIndex k := fun h ↦ heq (by rw [h, oppositeIndex_oppositeIndex])
-      simp only [ite_eq_right heq, ite_eq_right heq', mul_zero, zero_mul]
-  · have hsi : floorOf i' < l ∧ floorOf i' < 𝔰.ϱ := by
-      simp only [i', ite_eq_left hi, floorOf_oppositeIndex]
-      exact ⟨hP _ hi.1, hi.2.1⟩
-    have hswi' : sw i' := by
-      simp only [sw, i', ite_eq_left hi, floorOf_oppositeIndex]; exact hi
-    have hne1 : i' ≠ k := fun h ↦ hk (h ▸ hswi')
-    have hne2 : i ≠ k' := fun h ↦ hk (by simp only [k', ite_eq_right hk] at h; exact h ▸ hi)
-    rw [h_entry i' k (.inl hsi), h_entry i k' (.inl ⟨hP _ hi.1, hi.2.1⟩),
-      ite_eq_right hne1, ite_eq_right hne2, mul_zero, zero_mul]
-  · have hsk : floorOf k < l := hP _ hk.1
-    have hsi : floorOf k' < l ∧ floorOf k' < 𝔰.ϱ := by
-      simp only [k', ite_eq_left hk, floorOf_oppositeIndex]
-      exact ⟨hsk, hk.2.1⟩
-    have hne1 : i' ≠ k := fun h ↦ hi
-      (by simp only [i', ite_eq_right hi] at h; exact h.symm ▸ hk)
-    have hswk' : sw k' := by
-      simp only [sw, k', ite_eq_left hk, floorOf_oppositeIndex]; exact hk
-    have hne2 : i ≠ k' := fun h ↦ hi (h.symm ▸ hswk')
-    rw [h_entry i' k (.inr hsk), h_entry i k' (.inr hsi.1),
-      ite_eq_right hne1, ite_eq_right hne2, mul_zero, zero_mul]
-  · rw [show i' = i from ite_eq_right hi, show k' = k from ite_eq_right hk,
-      h_weyl i i, h_weyl k k, ite_eq_right hi, ite_eq_right hk,
-      ite_eq_left rfl, ite_eq_left rfl, one_mul, mul_one]
+  let W := (weylOn P p : T.G).val.val
+  let S := s.val.val
+  let active (k : 𝔰.BesselIndex) := P (floorOf k) ∧ floorOf k < 𝔰.ϱ ∧ IsUnit (p (floorOf k))
+  have col (i k : 𝔰.BesselIndex) (hk : ¬active k) : W i k = (1 : Matrix _ _ A) i k :=
+    weylOn_apply_of_not_swapped i hk
+  have row (k j : 𝔰.BesselIndex) (hk : ¬active k) : W k j = (1 : Matrix _ _ A) k j := by
+    have h := weylOn_mulVec_apply (T := T) P p (Pi.single j 1) k
+    rw [ite_eq_right hk] at h
+    simpa only [Matrix.one_apply, eq_comm, mulVec_single, MulOpposite.op_one, Pi.smul_apply,
+      col_apply, one_smul, Pi.single_apply] using h
+  -- The differences from the identity act on complementary coordinates.
+  have h : (W - 1) * (S - 1) = (S - 1) * (W - 1) := by
+    ext i j
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    change (W i k - (1 : Matrix _ _ A) i k) * (s.val k j - (1 : Matrix _ _ A) k j) =
+      (s.val i k - (1 : Matrix _ _ A) i k) * (W k j - (1 : Matrix _ _ A) k j)
+    by_cases hk : active k
+    · simp only [floorGroup_apply_row hs k j (hP _ hk.1) hk.2.1, sub_self, mul_zero,
+        mem_floorGroup.1 hs i k (hP _ hk.1), zero_mul]
+    · simp only [col i k hk, sub_self, zero_mul, row k j hk, mul_zero]
+  have comm : W * S = S * W := by
+    simp only [sub_mul, mul_sub, one_mul, mul_one] at h
+    linear_combination (norm := abel) h
+  ext i j
+  exact congrFun₂ comm i j
 
 @[simp]
 lemma weylElem_zero : (weylElem 0 p : T.G) = 1 := by
@@ -763,36 +745,14 @@ lemma weylElem_zero : (weylElem 0 p : T.G) = 1 := by
 /-- The Weyl element of length `l + 1` is the Weyl element of floor `l` with parameter `p l` times
 the Weyl element of length `l`. -/
 lemma weylElem_succ : (weylElem (l + 1) p : T.G) = floorWeyl l (p l).val * weylElem l p := by
-  ext i k
-  by_cases hk : floorOf k < l ∧ floorOf k < 𝔰.ϱ
-  · -- The right factor moves `k` to the opposite index, which the left factor fixes.
-    have h_floor : floorOf (oppositeIndex k) ≠ l := by
-      rw [floorOf_oppositeIndex]; exact hk.left.ne
-    by_cases hi : i = oppositeIndex k
-    · simp only [weylElem, weylOn, Order.lt_add_one_iff, Units.isUnit, and_true,
-        ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, inverse_invertible,
-        invOf_units, hi, of_apply, hk.left.le, hk, and_self, ↓reduceIte, floorWeyl,
-        MulMemClass.mk_mul_mk, Units.val_mul, Matrix.mul_apply, mul_ite, ite_mul, one_mul,
-        zero_mul, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, h_floor, false_and]
-    · simp only [weylElem, weylOn, Order.lt_add_one_iff, Units.isUnit, and_true,
-        ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, inverse_invertible,
-        invOf_units, of_apply, hk.left.le, hk, and_self, ↓reduceIte, hi, floorWeyl,
-        MulMemClass.mk_mul_mk, Units.val_mul, Matrix.mul_apply, mul_ite, ite_mul, one_mul,
-        zero_mul, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, h_floor, false_and,
-        ite_self]
-  · -- The right factor fixes `k`; both sides move it exactly when its floor is `l < ϱ`.
-    have h_iff : floorOf k ≤ l ∧ floorOf k < 𝔰.ϱ ↔ floorOf k = l ∧ floorOf k < 𝔰.ϱ := by lia
-    by_cases hl : floorOf k = l ∧ floorOf k < 𝔰.ϱ
-    · simp only [weylElem, weylOn, ← hl.left, Order.lt_add_one_iff, Units.isUnit, and_true,
-        ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, inverse_invertible,
-        invOf_units, of_apply, Std.le_refl, hl.right, and_self, ↓reduceIte, floorWeyl,
-        MulMemClass.mk_mul_mk, Units.val_mul, Matrix.mul_apply, lt_self_iff_false, mul_ite,
-        mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ]
-    · simp only [weylElem, weylOn, Order.lt_add_one_iff, Units.isUnit, and_true,
-        ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, inverse_invertible,
-        invOf_units, of_apply, h_iff, hl, ↓reduceIte, floorWeyl, MulMemClass.mk_mul_mk,
-        Units.val_mul, Matrix.mul_apply, hk, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq',
-        Finset.mem_univ]
+  refine Subtype.ext (Units.ext (ext_iff_mulVec.2 fun v ↦ funext fun i ↦ ?_))
+  simp only [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, weylElem, floorWeyl,
+    weylOn_mulVec_apply, floorOf_oppositeIndex, Units.isUnit, and_true, Nat.lt_succ_iff]
+  rcases lt_trichotomy (floorOf i) l with h | h | h
+  · simp only [h.le, true_and, ↓inverse_star_unit, ite_mul, h.ne, false_and, ↓reduceIte, h]
+  · simp only [h, Std.le_refl, true_and, ↓inverse_star_unit, ite_mul, lt_self_iff_false,
+      false_and, ↓reduceIte]
+  · simp only [h.not_ge, false_and, ↓reduceIte, h.ne', h.not_gt]
 
 /-- A Weyl element depends only on the parameters of the pairs it exchanges. -/
 lemma weylElem_eq_of_agree {q : ℕ → Aˣ} (h : ∀ a < l, p a = q a) :
@@ -962,9 +922,9 @@ lemma unipotentBelow_mulVec_apply (hg : g ∈ unipotentBelow j)
   -- Compare with `1 *ᵥ v`. Where row `i` of `g` may differ from `1`, `v` vanishes.
   conv_rhs => rw [← one_mulVec v]
   apply dotProduct_eq_on_support
-  intro k hk
+  intro k _
   apply mem_unipotentBelow.1 hg
-  obtain hk_le | ⟨b, rfl, hkb⟩ := level_le_or_exists_eq_eStar k <;> split_ifs <;> grind
+  obtain _ | ⟨b, rfl, _⟩ := level_le_or_exists_eq_eStar k <;> split_ifs <;> grind
 
 /-- Let `s` lie in `Q_j`, the group of isometries that are unitriangular in the columns of floor
 and level below `j`. For `a < j`, the row `e*_a` of `s` is that of `1` outside the columns `e*_b`
@@ -1084,7 +1044,7 @@ lemma Filling.mem_besselS_iff_frameImage :
         a.val ≤ BesselIndex.level i → frameImage s.val.val i a = frameImage 1 i a := by
   rw [mem_partialUnitriangularGroup]
   constructor
-  · intro h i a ha
+  · intro h i a _
     exact h i (𝔰.besselFrame a) (by rwa [level_besselFrame])
       (Or.inl (by simp only [floorOf_besselFrame, a.isLt, level_besselFrame, and_self]))
   · intro h i j hji hj
@@ -1108,8 +1068,8 @@ lemma besselS_le_normalizer_besselU : T.besselS ≤ normalizer T.besselU := by
     · exact mem_partialUnitriangularGroup.1 hs i j hij.le (.inl hj)
     · -- Here `j` has level at least `ϱ`, so `i` is some `e*_a`.
       have h_cases := floorOf_level_cases j
-      obtain ⟨a, rfl, -⟩ := (level_le_or_exists_eq_eStar i).resolve_left (fun hle ↦ by lia)
-      refine partialUnitriangularGroup_apply_eStar hs (by lia) j fun b hb h_eq ↦ ?_
+      obtain ⟨a, rfl, -⟩ := (level_le_or_exists_eq_eStar i).resolve_left (fun _ ↦ by lia)
+      refine partialUnitriangularGroup_apply_eStar hs (by lia) j fun b _ h_eq ↦ ?_
       simp only [h_eq, BesselIndex.level, Sum.elim_inr] at hij
       lia
   -- So is `s⁻¹`, and conjugation by such a matrix keeps the unitriangular group.

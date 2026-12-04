@@ -473,10 +473,9 @@ omit [DecidableEq n] in
 vanishes off the matrices with a left inverse. -/
 lemma schwartzBruhat.mem_of_support_isPrimitiveMatrix (h : IsLocallyConstant Ψ)
     (hs : ∀ y : Matrix n b F, Ψ y ≠ 0 → IsPrimitiveMatrix O y) :
-    Ψ ∈ schwartzBruhat {y | HasLeftInv y} := by
-  refine ⟨h, isCompact_O.matrix.closure_of_subset fun y hy ↦ (hs y hy).1, fun y hy ↦ ?_⟩
-  obtain ⟨-, L, -, hL⟩ := hs y hy
-  exact ⟨L, hL⟩
+    Ψ ∈ schwartzBruhat {y | HasLeftInv y} :=
+  ⟨h, isCompact_O.matrix.closure_of_subset fun y hy ↦ (hs y hy).1,
+    fun y hy ↦ (hs y hy).hasLeftInv⟩
 
 end New
 

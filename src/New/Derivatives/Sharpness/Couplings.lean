@@ -145,7 +145,7 @@ lemma exists_pderiv_mul_expSubst {W Ξ : MvPowerSeries X (valRingCp p)} (hW : Is
   -- the chain rule for the exponential series
   have h_exp : pderiv x (expSubst (κ • seriesToCp Ξ)) =
       expSubst (κ • seriesToCp Ξ) * κ • seriesToCp (pderiv x Ξ) := by
-    simp [hΞ, PowerSeries.subst, pderiv_subst, hasSubst_of_constantCoeff_zero, ← map_pderiv,
+    simp [hΞ, PowerSeries.subst, pderiv_subst, hasSubst_of_constantCoeff_zero,
       ← PowerSeries.derivative.eq_def, PowerSeries.derivative_exp, smul_eq_C_mul]
   refine ⟨B, ?_⟩
   rw [Derivation.leibniz, h_exp, ← map_pderiv, hB, map_mul, smul_eq_mul, smul_eq_mul]
@@ -187,7 +187,7 @@ lemma exists_jet_mul_prod_X {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPowerSeri
         jetPairing (f * ∏ i ∈ T, .X (t i)) G = κ ^ #T * jetPairing f (seriesToCp g * G) := by
   induction T using cons_induction with
   | empty => exact ⟨1, by simp, by simp⟩
-  | cons i T hi ih =>
+  | cons i T _ ih =>
     obtain ⟨g, hg_res, hg_jet⟩ := ih
     obtain ⟨B, hB⟩ := hG i
     obtain ⟨g', hg'_deriv, hg'_res⟩ := exists_pderiv_mul_eq_smul hκ hB g

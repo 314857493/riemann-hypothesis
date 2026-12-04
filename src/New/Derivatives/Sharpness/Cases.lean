@@ -1,9 +1,9 @@
 module
 
 import Mathlib.Data.Finsupp.Pointwise
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.Derivatives.Sharpness.Couplings
 public import New.Derivatives.Sharpness.NearPairs
+import New.Reduction.Data.LevelAndTwists
 
 /-!
 # The valuation bound `v(l!) + val₁₂(l) ≤ S_p + 2 ∑ v(B_τ)` for every prime

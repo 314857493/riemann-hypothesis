@@ -837,7 +837,7 @@ lemma isCohomContinuous (h : IsProperOver s) : IsCohomContinuous Λ Z := by
   obtain ⟨T, a, ha⟩ := h.valuative_cover
   have h_dense : HasCohomDenseImage Λ (pointMap a) := by
     refine h.hasCohomDenseImage_pointMap_of_generic_lifts a fun O y ↦ ?_
-    obtain ⟨u, hu⟩ := ha O (Z.map (ofHom O.subtype) y) (by simp)
+    obtain ⟨u, _⟩ := ha O (Z.map (ofHom O.subtype) y) (by simp)
     exact ⟨u, by rwa [← map_comp_apply]⟩
   exact .of_hasCohomDenseImage (h.isRelAffine_pointMap a) h_dense
 

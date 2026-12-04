@@ -8,6 +8,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.LinearAlgebra.Pi
 public import Lib.Shimura.Uniformisation.TorusModel
 import Lib.Adelic.Adeles.StrongApproximation
@@ -129,7 +130,7 @@ lemma exists_map_eq_and_eq_polarisationForm_of_fourierChar_eq
   -- rational value of `R y z`.
   have h_rat (z y : D.Index → E) : ∃ q : ℚ, q = R (toRealVectors y) (toRealVectors z) := by
     obtain ⟨a, j, hj⟩ : ∃ (a : ℚ) (j : ℤ), R (toRealVectors y) (toRealVectors z) - a = j := by
-      simp only [← fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
+      simp only [← Real.fourierChar_eq_one_iff, AddChar.map_sub_eq_div, div_eq_one]
       exact ⟨_, h_weil y z⟩
     exact ⟨j + a, mod_cast (eq_add_of_sub_eq hj).symm⟩
   choose r hr using h_rat
@@ -223,7 +224,7 @@ lemma exists_torusModel_of_isPeriodMap
     suffices h_iff : u.expMap w = 0 ↔
         ∃ y : D.Index → E, u.expMap (Q (toRealVectors y)) = 0 ∧ Q (toRealVectors y) = w by
       simpa [mem_classLattice, ← e.injective.eq_iff, h_ev] using h_iff
-    refine ⟨fun hw ↦ ?_, fun ⟨y, hy, hyw⟩ ↦ by rwa [← hyw]⟩
+    refine ⟨fun hw ↦ ?_, fun ⟨y, _, hyw⟩ ↦ by rwa [← hyw]⟩
     obtain ⟨y, rfl⟩ := h_lat w ((u.eq_zero_iff w).mpr hw)
     exact ⟨y, hw, rfl⟩
   · ext
@@ -245,7 +246,7 @@ lemma lattice_subset_range_of_expMap_eq_torsionPoint {V : Type} [FinComplexSpace
   -- `N` is stable under `½`: half of a lattice vector maps to a `2`-torsion point
   -- `e.torsionPoint (frameTorsionClass 1 y)`
   have h_half : ∀ w ∈ N, (2⁻¹ : ℚ) • w ∈ N := by
-    rintro _ ⟨z, hz, rfl⟩
+    rintro _ ⟨z, _, rfl⟩
     obtain ⟨a, rfl⟩ : ∃ a : V, (2 : ℚ) • a = z := MulAction.surjective₀ (two_ne_zero' ℚ) z
     have h_tors : 2 • u.expMap a = 0 := by
       rwa [two_smul, ← map_add, ← two_smul ℚ a, ← u.eq_zero_iff]

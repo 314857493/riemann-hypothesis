@@ -75,43 +75,51 @@ theorem IsGramSection.continuousOn_mul_inv {V : Set (Matrix ι ι ℝ)}
   have h_inv := h_section.matrix_inv ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).ne_zero
   exact (continuousAt_id.mul h_inv).continuousWithinAt
 
+/-- On every open set `O` of `U(J)`, a measure `m` that is at most the fibre measure `dY / dT` of
+the Gram map at `1` is at most `vol U(r) / 2 ^ r` times the Haar measure of `O`. -/
+private lemma LeGramFiber.apply_le_of_isOpen {m : Measure (U J)}
+    (h_fibre : LeGramFiber J (1 : Matrix ι ι ℂ) m) {O : Set (U J)} (hO : IsOpen O) :
+    m O ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * volume O := by
+  -- Test against the indicator function of the open set `W` of the `γ σ(T)` with `γ` in `O` and
+  -- `T` in `V`.
+  obtain ⟨V, σ, hσ, h_base, hσ_base⟩ := exists_isGramSection J
+  obtain ⟨O', hO', hO_eq⟩ := isClosedEmbedding_U.isInducing.isOpen_iff.1 hO
+  let W : Set (Matrix ι ι ℂ) :=
+    gramCoords J ⁻¹' V ∩ (fun Y ↦ Y * (σ (gramCoords J Y))⁻¹) ⁻¹' O'
+  have hW : IsOpen W := hσ.continuousOn_mul_inv.isOpen_inter_preimage
+    (hσ.isOpen.preimage (continuous_gramCoords J)) hO'
+  let K : Matrix ι ι ℂ → ℝ≥0∞ := W.indicator fun _ ↦ 1
+  have hK : Measurable K := measurable_const.indicator hW.measurableSet
+  have h_slice (μ : Measure (U J)) (t : Matrix ι ι ℝ) (ht : t ∈ V) :
+      ∫⁻ g : U J, K (g.val.val * σ t) ∂μ = μ O := by
+    have h_pre : (fun g : U J ↦ g.val.val * σ t) ⁻¹' W = O := Set.ext fun g ↦ by
+      simp [W, ← hO_eq, gramCoords_U_mul, hσ.gramCoords_eq ht, ht,
+        mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 (hσ.isUnit ht))]
+    rw [← lintegral_indicator_one hO.measurableSet, ← h_pre]
+    exact lintegral_congr fun g ↦ (Set.indicator_comp_right _).symm
+  calc m O = ∫⁻ g : U J, K (g.val.val * 1) ∂m := by rw [← h_slice m _ h_base, hσ_base]
+    _ = ∫⁻ Y, K Y ∂m.map (fun g : U J ↦ g.val.val * 1) := (lintegral_map hK (by fun_prop)).symm
+    _ ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * volume O := by
+      refine h_fibre _ (hW.lowerSemicontinuous_indicator zero_le_one) _ ?_
+      filter_upwards [eventually_smallSets_subset.2 (hσ.isOpen.mem_nhds h_base)]
+        with S hS hS_open
+      rw [(hσ.mono hS_open hS).lintegral_eq hK,
+        setLIntegral_congr_fun hS_open.measurableSet fun t ht ↦ h_slice volume t (hS ht),
+        setLIntegral_const, mul_assoc]
+
 /-- A measure `m` on `U(J)` that is at most the fibre measure `dY / dT` of the Gram map on the bases
 with Gram matrix `J` is at most `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is
 the `volume` of `U(J)`. Here `r` is the size of `J` and `vol U(r) = volU r`. -/
 theorem LeGramFiber.le_haar {m : Measure (U J)} (h_fibre : LeGramFiber J (1 : Matrix ι ι ℂ) m) :
     m ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) • volume := by
-  -- Test against the indicator function of the open set `W` of the `γ σ(T)` with `γ` in an open
-  -- set `O` and `T` in `V`; then use the outer regularity of Haar measure.
-  obtain ⟨V, σ, hσ, h_base, hσ_base⟩ := exists_isGramSection J
+  -- Pass from open sets (`apply_le_of_isOpen`) to arbitrary sets by outer regularity of Haar
+  -- measure.
   set c : ℝ≥0∞ := ENNReal.ofReal (volU (card ι) / 2 ^ card ι)
-  have h_open (O : Set (U J)) (hO : IsOpen O) : m O ≤ c * volume O := by
-    obtain ⟨O', hO', hO_eq⟩ := isClosedEmbedding_U.isInducing.isOpen_iff.1 hO
-    let W : Set (Matrix ι ι ℂ) :=
-      gramCoords J ⁻¹' V ∩ (fun Y ↦ Y * (σ (gramCoords J Y))⁻¹) ⁻¹' O'
-    have hW : IsOpen W := hσ.continuousOn_mul_inv.isOpen_inter_preimage
-      (hσ.isOpen.preimage (continuous_gramCoords J)) hO'
-    let K : Matrix ι ι ℂ → ℝ≥0∞ := W.indicator fun _ ↦ 1
-    have hK : Measurable K := measurable_const.indicator hW.measurableSet
-    have h_slice (μ : Measure (U J)) (t : Matrix ι ι ℝ) (ht : t ∈ V) :
-        ∫⁻ g : U J, K (g.val.val * σ t) ∂μ = μ O := by
-      have h_pre : (fun g : U J ↦ g.val.val * σ t) ⁻¹' W = O := Set.ext fun g ↦ by
-        simp [W, ← hO_eq, gramCoords_U_mul, hσ.gramCoords_eq ht, ht,
-          mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 (hσ.isUnit ht))]
-      rw [← lintegral_indicator_one hO.measurableSet, ← h_pre]
-      exact lintegral_congr fun g ↦ (Set.indicator_comp_right _).symm
-    calc m O = ∫⁻ g : U J, K (g.val.val * 1) ∂m := by rw [← h_slice m _ h_base, hσ_base]
-      _ = ∫⁻ Y, K Y ∂m.map (fun g : U J ↦ g.val.val * 1) := (lintegral_map hK (by fun_prop)).symm
-      _ ≤ c * volume O := by
-          refine h_fibre _ (hW.lowerSemicontinuous_indicator zero_le_one) _ ?_
-          filter_upwards [eventually_smallSets_subset.2 (hσ.isOpen.mem_nhds h_base)]
-            with S hS hS_open
-          rw [(hσ.mono hS_open hS).lintegral_eq hK,
-            setLIntegral_congr_fun hS_open.measurableSet fun t ht ↦ h_slice volume t (hS ht),
-            setLIntegral_const, mul_assoc]
   have h_regular : (c • (volume : Measure (U J))).OuterRegular := .smul _ ofReal_ne_top
   refine Measure.le_iff.2 fun A _ ↦ ?_
   rw [A.measure_eq_iInf_isOpen (c • volume)]
-  exact le_iInf₂ fun O hAO ↦ le_iInf fun hO ↦ (measure_mono hAO).trans (h_open O hO)
+  exact le_iInf₂ fun O hAO ↦ le_iInf fun hO ↦
+    (measure_mono hAO).trans (h_fibre.apply_le_of_isOpen hO)
 
 /-- The measure `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is the `volume` of
 `U(J)`, is at most the fibre measure `dY / dT` of the Gram map on the bases with Gram matrix `J`
