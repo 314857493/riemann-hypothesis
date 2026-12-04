@@ -201,6 +201,32 @@ private lemma exists_agreeModEps_of_range_subset {C : CommRingCat}
   ext
   simp [pointEquiv, ← hl, hy_red]
 
+/-- The relation `AgreeModEps hq' hq` is locally total on `x.groupScheme`: there is an `fpqc`
+cover `R` of `x.groupScheme.left` such that every arrow `f` in `R` has a point of `x'.groupScheme`
+over `f ≫ x.groupScheme.hom` agreeing with `f` modulo `ε`. -/
+private lemma exists_fpqcCover_agreeModEps :
+    ∃ R : Presieve x.groupScheme.left,
+      R ∈ Scheme.fpqcPrecoverage x.groupScheme.left ∧
+      ∀ ⦃U : Scheme⦄ (f : U ⟶ x.groupScheme.left), R f →
+        ∃ y' : mk (f ≫ x.groupScheme.hom) ⟶ x'.groupScheme,
+          AgreeModEps hq' hq _ y' ((mk (f ≫ x.groupScheme.hom)).homMk f) := by
+  -- Cover `x.groupScheme` by affine opens `j a`, each mapping into an étale chart of the family.
+  have h_chart : ∀ a : Y.total.left, ∃ (V : Y.total.left.Opens)
+      (z : Fin (abelianDim E D.Index) → Γ(Y.total.left, V)), a ∈ V ∧ IsEtaleChart Y.total.hom V z :=
+    fun a ↦ exists_isEtaleChart a Y.relative_dim
+  choose V z hV_mem hV using h_chart
+  have h_affine : ∀ a : ((Over.map x).obj x.groupScheme).left, ∃ (C : CommRingCat)
+      (j : Spec C ⟶ ((Over.map x).obj x.groupScheme).left), IsOpenImmersion j ∧
+        a ∈ Set.range j ∧ Set.range j ⊆ ↑(x.toFamily.left ⁻¹ᵁ V (x.toFamily.left a)) :=
+    fun a ↦ exists_affine_mem_range_and_range_subset (x := a)
+      (U := x.toFamily.left ⁻¹ᵁ V _) (hV_mem _)
+  choose C j hj_open hj_mem hj_sub using h_affine
+  refine ⟨.ofArrows (fun a ↦ Spec (C a)) j, ?_, fun _ _ ⟨a⟩ ↦
+    exists_agreeModEps_of_range_subset hq hq' (j a) (hV _) (hj_sub a)⟩
+  -- each `j a` is an open immersion (`hj_open`) and `a` lies in its range (`hj_mem`)
+  exact zariskiPrecoverage_le_fpqcPrecoverage _
+    ((Scheme.ofArrows_mem_precoverage_iff _).mpr ⟨fun a ↦ ⟨a, hj_mem a⟩, hj_open⟩)
+
 /-- Drinfeld's lifting lemma. Let `x`, `x'` deform `x₀` over `k[ε]`, and let `c` in `𝓞 E` kill all
 points of `x'.groupScheme` that vanish modulo `ε`. Then some homomorphism
 `F : x.groupScheme ⟶ x'.groupScheme` reduces to multiplication by `c`: composed with the inclusion
@@ -216,19 +242,9 @@ lemma drinfeld_lift {c : 𝓞 E}
         (y : T ⟶ x.groupScheme),
         AgreeModEps hq' hq T y' y → y ≫ F = c • y' := by
   -- Descend multiplication by `c` along the relation `AgreeModEps`. The relation is additive, `c`
-  -- kills the points related to `0`, and it is locally total because points of a smooth scheme lift
-  -- along `ε`. Cover `x.groupScheme` by affine opens `j a`, each mapping into an étale chart of the
-  -- family.
-  have h_chart : ∀ a : Y.total.left, ∃ (V : Y.total.left.Opens)
-      (z : Fin (abelianDim E D.Index) → Γ(Y.total.left, V)), a ∈ V ∧ IsEtaleChart Y.total.hom V z :=
-    fun a ↦ exists_isEtaleChart a Y.relative_dim
-  choose V z hV_mem hV using h_chart
-  have h_affine : ∀ a : ((Over.map x).obj x.groupScheme).left, ∃ (C : CommRingCat)
-      (j : Spec C ⟶ ((Over.map x).obj x.groupScheme).left), IsOpenImmersion j ∧
-        a ∈ Set.range j ∧ Set.range j ⊆ ↑(x.toFamily.left ⁻¹ᵁ V (x.toFamily.left a)) :=
-    fun a ↦ exists_affine_mem_range_and_range_subset (x := a)
-      (U := x.toFamily.left ⁻¹ᵁ V _) (hV_mem _)
-  choose C j hj_open hj_mem hj_sub using h_affine
+  -- kills the points related to `0`, and it is locally total on an `fpqc` cover
+  -- (`exists_fpqcCover_agreeModEps`).
+  obtain ⟨R, h_cover, h_lift⟩ := exists_fpqcCover_agreeModEps hq hq'
   have h_sub {T : Over (Spec (of (TrivSqZeroExt k k)))} {y₁' : T ⟶ x'.groupScheme}
       {y₁ : T ⟶ x.groupScheme} {y₂' : T ⟶ x'.groupScheme} {y₂ : T ⟶ x.groupScheme}
       (h₁ : AgreeModEps hq' hq T y₁' y₁) (h₂ : AgreeModEps hq' hq T y₂' y₂) :
@@ -238,19 +254,13 @@ lemma drinfeld_lift {c : 𝓞 E}
   have h_ker {T : Over (Spec (of (TrivSqZeroExt k k)))} (y' : T ⟶ x'.groupScheme)
       (h_agree : AgreeModEps hq' hq T y' 0) : y' ≫ (c • 𝟙 x'.groupScheme) = 0 := by
     simpa [comp_nsmul] using hc T y' (by simpa using h_agree)
-  -- `AgreeModEps` is stable under pull-back, and the affine opens `j a` cover `x.groupScheme`.
+  -- `AgreeModEps` is stable under pull-back.
   have h_nat {T' T : Over (Spec (of (TrivSqZeroExt k k)))} {y' : T ⟶ x'.groupScheme}
       {y : T ⟶ x.groupScheme} (g : T' ⟶ T) (h_agree : AgreeModEps hq' hq T y' y) :
       AgreeModEps hq' hq T' (g ≫ y') (g ≫ y) :=
     fun B b t ↦ h_agree B b (t ≫ g)
-  have h_cover : Presieve.ofArrows (fun a ↦ Spec (C a)) j ∈
-      Scheme.fpqcPrecoverage x.groupScheme.left :=
-    -- each `j a` is an open immersion (`hj_open`) and `a` lies in its range (`hj_mem`)
-    zariskiPrecoverage_le_fpqcPrecoverage _
-      ((Scheme.ofArrows_mem_precoverage_iff _).mpr ⟨fun a ↦ ⟨a, hj_mem a⟩, hj_open⟩)
-  obtain ⟨F, hF_add, hF⟩ := exists_hom_of_rel (c • 𝟙 _) (AgreeModEps hq' hq _) h_nat h_sub h_ker
-    (.ofArrows _ j) h_cover fun _ _ ⟨a⟩ ↦
-      exists_agreeModEps_of_range_subset hq hq' (j a) (hV _) (hj_sub a)
+  obtain ⟨F, hF_add, hF⟩ :=
+    exists_hom_of_rel (c • 𝟙 _) (AgreeModEps hq' hq _) h_nat h_sub h_ker R h_cover h_lift
   have h_val (T : Over (Spec (of (TrivSqZeroExt k k)))) (y' : T ⟶ x'.groupScheme)
       (y : T ⟶ x.groupScheme) (h_agree : AgreeModEps hq' hq T y' y) : y ≫ F = c • y' := by
     simpa using hF T y' y h_agree
