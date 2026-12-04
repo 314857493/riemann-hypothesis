@@ -9,6 +9,7 @@ import Lib.Adelic.Adeles.AdditiveCharacter
 import Lib.General.Topology
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Algebra.Module.ZLattice.Quotient
+import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # Theta functions on complex tori: Appell–Humbert data and factors of automorphy
@@ -164,14 +165,6 @@ def RealComplexForm.dualLattice (B : ThetaTori.LatticeForm L) : Submodule ℤ V 
 
 export RealComplexForm (pullForm pullForm_apply_apply riemannForm thetaShift thetaShift_apply
   thetaSpace)
-
-/-- A form B with B(u, v) = B(v, u) is complex linear in both arguments, hence holomorphic. -/
-@[fun_prop]
-lemma differentiable_of_symm (h_symm : ∀ u v : V, B u v = B v u) : Differentiable ℂ B :=
-  have h_smul (c : ℂ) (u : V) : B (c • u) = c • B u := by
-    ext v
-    rw [h_symm (c • u) v, map_smul, h_symm v u, _root_.smul_apply]
-  ({ B with map_smul' := h_smul } : V →L[ℂ] V →L[ℂ] ℂ).differentiable
 
 @[fun_prop, local simp]
 lemma differentiable_thetaShift {f : V → ℂ} (hf : Differentiable ℂ f) :
@@ -357,7 +350,7 @@ lemma exp_mul_mem_thetaSpace (hB' : IsAppellHumbert B' χ')
     rw [h_riem] at h_sub
     linear_combination hB'.sub_eq_riemannForm u v - h_sub
   have h_diff : Differentiable ℂ fun z ↦ (B' - B) z z :=
-    (differentiable_of_symm (B' - B) h_symm).clm_apply differentiable_id
+    (B' - B).differentiable_apply_self_of_symm h_symm
   refine ⟨(h_diff.mul_const _).cexp.mul (differentiable_of_mem_thetaSpace hf), fun l hl z ↦ ?_⟩
   dsimp only
   rw [apply_add_of_mem_thetaSpace hf hl z, hχ l hl]
