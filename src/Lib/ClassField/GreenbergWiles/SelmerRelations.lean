@@ -90,7 +90,7 @@ then `y` agrees with the coboundary of `a` on the decomposition group of `A v`. 
 private lemma eq_coboundary_on_decompGroup_of_notMem
     (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
     {L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M)}
-    {m N : ℕ} [NeZero m] [NeZero N] {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
+    {m N : ℕ} [NeZero m] {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
     {ι : Type} (s : SplitPlaces m N I U ι) {y : Gal(Ω/K) → M}
     (hy : y ∈ selmerZ1 M S A L (range s.v))
     {v : FinPlace K} (hA : IsPlaceOver (A v) v) (hv : ↑N ∈ v.asIdeal) (hS : v ∉ S)
