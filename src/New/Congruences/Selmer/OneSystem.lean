@@ -270,43 +270,26 @@ lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m 
   obtain ⟨_, h_const⟩ : ∃ hg : g ∈ H, ∀ y ∈ Y, y ⟨g, hg⟩ = y 1 := hG'' g hg
   simpa only [Subgroup.coe_one, hz_one, map_zero] using h_const _ h_mem
 
-/-- Let `ρ` be a function from `Gal(Ω/E)` to matrices over a ring `Λ`, let `L` be a set of relations
-`∑ γ, f γ • c γ = 0` with matrix coefficients over `Λ`, let `G'` be an open subgroup, let `m ≠ 0`
-and let `S` be a finite set of primes of `E`. There is one matrix `A` over `Λ`, with columns indexed
-by a finite type `k`, such that for every `ev : Λ → O'` and every `O'`-module `B` killed by `m`, if
-`G'` acts trivially on `B ^ n` through `ev ρ`, the Selmer module of `ev ρ` in `B ^ n` is isomorphic
-to the kernel of `ev A` on `B ^ k`. -/
-theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
-    (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m] (hS : S.Finite)
-    (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) :
-    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k Λ),
-      ∀ (O' : Type) [CommRing O'] (ev : Λ →+* O') (B : Type) [AddCommGroup B] [Module O' B],
-        (∀ b : B, m • b = 0) →
-        (∀ g ∈ G', ∀ b : n → B, (ρ g).map ev • b = b) →
-        Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
-          (A.map ev).ker B) := by
-  -- The cocycles factor through one finite quotient `𝒢` of `Gal(Ω/E)`, and `A` is the matrix of
-  -- the equations that define the Selmer module among the functions on `𝒢`.
-  obtain ⟨G'', h_zero⟩ := exists_openNormalSubgroup_forall_eq_zero G' m hS
-  let H : Subgroup Gal(Ω/E) := G''.toSubgroup
-  let 𝒢 : Type := Gal(Ω/E) ⧸ H
-  let : Fintype 𝒢 := .ofFinite 𝒢
+/-- If every element of the Selmer module of `ev ∘ ρ` with relations `mapRel ev '' L` is right
+invariant under an open normal subgroup `G''` of `Gal(Ω/E)`, then the Selmer module is isomorphic
+to the kernel of `(relationMatrix π R).map ev` on functions on the finite quotient
+`Gal(Ω/E) ⧸ G''`, where `R` consists of the cocycle, unramifiedness, and `L` relations. -/
+private lemma selmerModule_equiv_ker_relationMatrix (ρ : Gal(Ω/E) → Matrix n n Λ)
+    (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) (G'' : OpenNormalSubgroup Gal(Ω/E))
+    [Fintype (Gal(Ω/E) ⧸ G''.toSubgroup)] (ev : Λ →+* O')
+    (B : Type) [AddCommGroup B] [Module O' B]
+    (h_inv : ∀ z ∈ selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B,
+      ∀ (g : Gal(Ω/E)) (g'' : G''.toSubgroup), z (g * g'') = z g) :
+    Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
+      ((relationMatrix (QuotientGroup.mk (s := G''.toSubgroup))
+        (cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L)).map ev).ker
+        B) := by
+  let 𝒢 : Type := Gal(Ω/E) ⧸ G''.toSubgroup
   let π : Gal(Ω/E) → 𝒢 := QuotientGroup.mk
-  -- The equations: the cocycle rule, vanishing on inertia outside `S`, and the relations `L`.
   let R : Set (Gal(Ω/E) →₀ Matrix n n Λ) :=
     cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
-  refine ⟨R × n, 𝒢 × n, inferInstance, relationMatrix π R, fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
   let Sel := selmerModule (fun g ↦ (ρ g).map ev) S (mapRel ev '' L) B
   let Ker : Submodule O' (𝒢 × n → B) := ((relationMatrix π R).map ev).ker B
-  -- The members of `Sel` are additive on `G'`, so they vanish on `G''` and are functions on `𝒢`.
-  have h_inv (z : Gal(Ω/E) → n → B) (hz : z ∈ Sel) (g : Gal(Ω/E)) (g'' : H) :
-      z (g * g'') = z g := by
-    obtain ⟨h_cocycle, h_unr, -, h_const⟩ := mem_selmerModule_iff.1 hz
-    have h_add : ∀ u ∈ G', ∀ u' ∈ G', z (u * u') = z u + z u' :=
-      fun u hu u' _ ↦ by rw [h_cocycle, h_triv u hu]
-    have h_vanish : z g'' = 0 :=
-      h_zero (n → B) (fun b ↦ funext fun i ↦ hm (b i)) z h_const h_add h_unr g'' g''.property
-    rw [h_cocycle, h_vanish, smul_zero, add_zero]
   -- A function on `𝒢` is a vector `w` with coordinates in `B`; it gives a member of `Sel` if and
   -- only if it satisfies the equations.
   let pull : (𝒢 × n → B) →ₗ[O'] Gal(Ω/E) → n → B := .pi fun g ↦ .pi fun i ↦ .proj (π g, i)
@@ -332,6 +315,39 @@ theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
       simpa using (h_inv z hz g ⟨g⁻¹ * h, QuotientGroup.leftRel_apply.1 hrel⟩).symm
     exact ⟨Function.uncurry w, (h_mem _).2 hz, rfl⟩
   exact ⟨((Submodule.equivMapOfInjective pull h_inj Ker).trans (.ofEq _ Sel h_map)).symm⟩
+
+/-- Let `ρ` be a function from `Gal(Ω/E)` to matrices over a ring `Λ`, let `L` be a set of relations
+`∑ γ, f γ • c γ = 0` with matrix coefficients over `Λ`, let `G'` be an open subgroup, let `m ≠ 0`
+and let `S` be a finite set of primes of `E`. There is one matrix `A` over `Λ`, with columns indexed
+by a finite type `k`, such that for every `ev : Λ → O'` and every `O'`-module `B` killed by `m`, if
+`G'` acts trivially on `B ^ n` through `ev ρ`, the Selmer module of `ev ρ` in `B ^ n` is isomorphic
+to the kernel of `ev A` on `B ^ k`. -/
+theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
+    (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m] (hS : S.Finite)
+    (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) :
+    ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k Λ),
+      ∀ (O' : Type) [CommRing O'] (ev : Λ →+* O') (B : Type) [AddCommGroup B] [Module O' B],
+        (∀ b : B, m • b = 0) →
+        (∀ g ∈ G', ∀ b : n → B, (ρ g).map ev • b = b) →
+        Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
+          (A.map ev).ker B) := by
+  -- The cocycles factor through one finite quotient `𝒢` of `Gal(Ω/E)`, and `A` is the matrix of
+  -- the equations that define the Selmer module among the functions on `𝒢`.
+  obtain ⟨G'', h_zero⟩ := exists_openNormalSubgroup_forall_eq_zero G' m hS
+  let : Fintype (Gal(Ω/E) ⧸ G''.toSubgroup) := .ofFinite _
+  -- The equations: the cocycle rule, vanishing on inertia outside `S`, and the relations `L`.
+  let R : Set (Gal(Ω/E) →₀ Matrix n n Λ) :=
+    cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
+  refine ⟨R × n, (Gal(Ω/E) ⧸ G''.toSubgroup) × n, inferInstance,
+    relationMatrix (QuotientGroup.mk (s := G''.toSubgroup)) R, fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
+  -- The members of `Sel` are additive on `G'`, so they vanish on `G''` and are functions on `𝒢`.
+  refine selmerModule_equiv_ker_relationMatrix ρ L G'' ev B fun z hz g g'' ↦ ?_
+  obtain ⟨h_cocycle, h_unr, -, h_const⟩ := mem_selmerModule_iff.1 hz
+  have h_add : ∀ u ∈ G', ∀ u' ∈ G', z (u * u') = z u + z u' :=
+    fun u hu u' _ ↦ by rw [h_cocycle, h_triv u hu]
+  have h_vanish : z g'' = 0 :=
+    h_zero (n → B) (fun b ↦ funext fun i ↦ hm (b i)) z h_const h_add h_unr g'' g''.property
+  rw [h_cocycle, h_vanish, smul_zero, add_zero]
 
 /-- The matrices `ψ_x(g) ρ(g)` over `O'`, where `ψ_x(g)` is the value of
 `ψ_X(g) = universalChar h g` at the point `x` and `ρ(g)` is mapped by `e`. The function `ψ_x` need

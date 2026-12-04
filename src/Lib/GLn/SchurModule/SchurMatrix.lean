@@ -184,7 +184,8 @@ a family `i` of chosen standard fillings, `nablaBasis R n κ i` is the product o
 minor product of `i τ` in the rows of block `τ`.
 
 Part of the standard basis theorem for Schur (dual Weyl) modules over any ring. -/
-lemma linearIndependent_nablaBasis [DecidableEq Φ] : LinearIndependent R (nablaBasis R n κ) := by
+lemma linearIndependent_nablaBasis : LinearIndependent R (nablaBasis R n κ) := by
+  classical
   -- Induction on the number of places. Single out a place `τ` and view polynomials in all rows as
   -- polynomials in the rows of the other places, over the polynomials in the rows of `τ`; then a
   -- basis product is a scalar (its factor at `τ`) times a basis product for the other places.
@@ -384,6 +385,7 @@ lemma sum_coords_nablaBasis {f : MatrixPoly (Sigma n) R} (hf : f ∈ nablaFamily
     ∑ i : WeylIndexFamily n κ, invFun (nablaCombination κ) f i • nablaBasis R n κ i = f :=
   invFun_eq (range_nablaCombination.ge hf)
 
+omit [DecidableEq Φ] in
 /-- Over any commutative ring R and for any exponents e_τ, the polynomials b_i · ∏_τ
 det(y_τ)^{e_τ}, with b_i the basis minor products for κ, are linearly independent over R. -/
 lemma GL.linearIndependent_nablaBasis_mul_detPow :
@@ -722,13 +724,14 @@ place τ. Write λ = `New.diagramWeight`, so λ(τ,k) = Σ_{k<h<|n_τ|} κ_τ(h)
 (a) The number of entries of i_τ lying in A (counted by `New.tableauWeight`) is at most
 Σ_{k<|A|} λ(τ,k).
 (b) If equality holds, every entry of a column of height h ≤ |A| lies in A. -/
-lemma sum_tableauWeight_le [DecidableEq Φ] (i : WeylIndexFamily n κ) (τ : Φ) (A : Finset (n τ)) :
+lemma sum_tableauWeight_le (i : WeylIndexFamily n κ) (τ : Φ) (A : Finset (n τ)) :
     -- (a)
     ∑ a ∈ A, tableauWeight i τ a ≤ ∑ k ∈ range #A, diagramWeight (rankAt n) κ ⟨τ, k⟩ ∧
     -- (b)
     (∑ k ∈ range #A, diagramWeight (rankAt n) κ ⟨τ, k⟩ ≤ ∑ a ∈ A, tableauWeight i τ a →
      ∀ (h : Fin (rankAt n τ)) (j : Fin (κ τ h)) (s : Fin h),
        (h : ℕ) ≤ #A → (i τ).val h j s ∈ A) := by
+  classical
   -- Count column by column: a column of height `h` has distinct entries, so at most `min #A h` of
   -- them lie in `A`. Summed over the columns, the two sides are the two sides of the claim.
   let count (p : Σ h : Fin (rankAt n τ), Fin (κ τ h)) : ℕ := #{s | (i τ).val p.fst p.snd s ∈ A}
