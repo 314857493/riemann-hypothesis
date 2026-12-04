@@ -544,6 +544,46 @@ private lemma norm_det_pow_mul_abs_pow_eq_cayleyDensity {b : GL n ℂ} {ε : ℝ
     ring
   rw [pow_mul, pow_mul, ← mul_pow, h_base, inv_pow]
 
+/-- If `bᴴ (ε J) b = J'` and `Φ : V → U J'` equals `a · cayleyChart J (y q) · b` near `p`, where
+`y` has derivative `L` at `p` and `det (cayleyDenom J (y p)) ≠ 0`, then `Φ` is differentiable at
+`p` and `logDerivU Φ p` is the congruence `S ↦ Cᴴ S C`, for `C = (cayleyDenom J (y p))⁻¹ * b`,
+applied to `skewOfReal ∘ (ε • L)`. -/
+private lemma logDerivU_eq_congruence_of_near_cayleyChart {a b : GL n ℂ} {ε : ℝˣ}
+    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') {y : V → Matrix n n ℝ} {p : V}
+    {L : V →L[ℝ] Matrix n n ℝ} (hy : HasFDerivAt y L p) {Φ : V → U J'}
+    (h_det : (cayleyDenom J (y p)).det ≠ 0)
+    (h_near : ∀ᶠ q : V in nhds p, (Φ q : Matrix n n ℂ) = a * cayleyChart J (y q) * b) :
+    DifferentiableAtU Φ p ∧
+      logDerivU Φ p =
+        LinearMap.mulLeftRight ℝ
+            (((cayleyDenom J (y p))⁻¹ * (b : Matrix n n ℂ))ᴴ,
+              (cayleyDenom J (y p))⁻¹ * (b : Matrix n n ℂ)) ∘ₗ
+          skewOfReal ∘ₗ (ε • L).toLinearMap := by
+  obtain ⟨h_diff, h_log⟩ := logDerivU_cayleyChart h_det
+  have h_deriv : HasFDerivAt (fun q : V ↦ (Φ q : Matrix n n ℂ)) _ p :=
+    (((h_diff.hasFDerivAt.comp p hy).const_mul (a : Matrix n n ℂ)).mul_const'
+      (b : Matrix n n ℂ)).congr_of_eventuallyEq h_near
+  have h_fderiv (v : V) : fderiv ℝ (fun q : V ↦ (Φ q : Matrix n n ℂ)) p v =
+      a * fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
+    simp [h_deriv.fderiv]
+  -- The left factor `a` cancels in `J' Φ⁻¹ dΦ`; what remains is `h_log` conjugated by `b`.
+  have h_cancel : (Φ p : Matrix n n ℂ)ᴴ * J' * a =
+      ε • (b : Matrix n n ℂ)ᴴ * ((cayleyChart J (y p) : Matrix n n ℂ)ᴴ * J) := by
+    subst hb
+    rw [← U.form_mul_inv_eq, ← U.form_mul_inv_eq]
+    simp [h_near.self_of_nhds, Matrix.mul_inv_rev, Matrix.mul_assoc]
+  let C : Matrix n n ℂ := (cayleyDenom J (y p))⁻¹ * b
+  refine ⟨h_deriv.differentiableAt, ?_⟩
+  ext1 v
+  calc logDerivU Φ p v
+      = (Φ p : Matrix n n ℂ)ᴴ * J' * a *
+          fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
+        simp [logDerivU, h_fderiv, Matrix.mul_assoc]
+    _ = ε • (b : Matrix n n ℂ)ᴴ * logDerivU (cayleyChart J) (y p) (L v) * b := by
+        simp [h_cancel, logDerivU, Matrix.mul_assoc]
+    _ = Cᴴ * skewOfReal (ε • L v) * C := by simp [h_log, C, ε.smul_def, Matrix.mul_assoc]
+    _ = _ := by simp [C]
+
 /-- Let `J`, `J'` be hermitian involutions, `V` a finite-dimensional real normed space with
 coordinates `e : V ≃ Matrix n n ℝ`, and `y : V → Matrix n n ℝ` with derivative `L` at `p`. Write `S`
 for the skew-hermitian matrix with coordinates `y p` and `X = ½ J⁻¹ S`, and assume `det(1 − X) ≠ 0`.
@@ -563,36 +603,12 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
   -- `logDerivU Φ p v` is the congruence `S ↦ Cᴴ S C`, `C = (cayleyDenom J (y p))⁻¹ * b`, applied
   -- to `skewOfReal (ε • L v)`. By `abs_det_skew_congruence` such a congruence multiplies the
   -- absolute determinant by `|det C| ^ (2 n)`.
-  obtain ⟨h_diff, h_log⟩ := logDerivU_cayleyChart h_det
-  have h_deriv : HasFDerivAt (fun q : V ↦ (Φ q : Matrix n n ℂ)) _ p :=
-    (((h_diff.hasFDerivAt.comp p hy).const_mul (a : Matrix n n ℂ)).mul_const'
-      (b : Matrix n n ℂ)).congr_of_eventuallyEq h_near
-  have h_fderiv (v : V) : fderiv ℝ (fun q : V ↦ (Φ q : Matrix n n ℂ)) p v =
-      a * fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
-    simp [h_deriv.fderiv]
-  -- The left factor `a` cancels in `J' Φ⁻¹ dΦ`; what remains is `h_log` conjugated by `b`.
-  have h_cancel : (Φ p : Matrix n n ℂ)ᴴ * J' * a =
-      ε • (b : Matrix n n ℂ)ᴴ * ((cayleyChart J (y p) : Matrix n n ℂ)ᴴ * J) := by
-    subst hb
-    rw [← U.form_mul_inv_eq, ← U.form_mul_inv_eq]
-    simp [h_near.self_of_nhds, Matrix.mul_inv_rev, Matrix.mul_assoc]
-  let C : Matrix n n ℂ := (cayleyDenom J (y p))⁻¹ * b
-  have h_congr :
-      logDerivU Φ p = LinearMap.mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ (ε • L).toLinearMap := by
-    ext1 v
-    calc logDerivU Φ p v
-        = (Φ p : Matrix n n ℂ)ᴴ * J' * a *
-            fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
-          simp [logDerivU, h_fderiv, Matrix.mul_assoc]
-      _ = ε • (b : Matrix n n ℂ)ᴴ * logDerivU (cayleyChart J) (y p) (L v) * b := by
-          simp [h_cancel, logDerivU, Matrix.mul_assoc]
-      _ = Cᴴ * skewOfReal (ε • L v) * C := by simp [h_log, C, ε.smul_def, Matrix.mul_assoc]
-      _ = _ := by simp
+  obtain ⟨h_diff, h_congr⟩ := logDerivU_eq_congruence_of_near_cayleyChart hb hy h_det h_near
   -- The scalar `ε` contributes `|ε| ^ (n * n)`, since `V` has dimension `n * n`.
   have h_smul : |(e.symm ∘ₗ (ε • L).toLinearMap).det| =
       |(ε : ℝ)| ^ (card n * card n) * |(e.symm ∘ₗ L.toLinearMap).det| := by
     simp [LinearMap.comp_smul, e.finrank_eq, Module.finrank_matrix, ε.smul_def]
-  refine ⟨h_deriv.differentiableAt, ?_⟩
+  refine ⟨h_diff, ?_⟩
   rw [h_congr, abs_det_skew_congruence, h_smul,
     ← norm_det_pow_mul_abs_pow_eq_cayleyDensity (y := y p) hb]
   ring

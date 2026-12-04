@@ -301,7 +301,7 @@ lemma selmerModule_inf_ker_le (ha : a ∣ ℓ ^ M) (R : Finset (FinPlace E))
         ker (pi fun v : ↥(J \ R) ↦ evalConjPair (x v).1.tameGenerator) ≤
       selmerModule T.ρ (unionWithConj T.places R) K (QuotSpan a) := by
   rintro c ⟨hc, hc_zero⟩
-  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hc .rfl fun v hv ↦ ?_
+  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hc .rfl fun v _ ↦ ?_
   obtain ⟨hvS, w, hw, hvw⟩ : v ∉ T.places ∧ ∃ w ∈ J \ R, v = w ∨ v = star w := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_sdiff, = Set.mem_sdiff, = mem_coe]
   have h_zero (b : Bool) : c (idOrConjInv b (x w).1.tameGenerator) = 0 :=

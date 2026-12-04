@@ -516,7 +516,7 @@ are at most `x`. Then there are matrices `Q` and `R` with `R * Q = 1`, such that
 divides `w ^ l`. Here `l` is `|X|` times the sum over `1 ≤ δ ≤ x` of the dimensions of the spaces
 `deepForms`. These are the forms over the residue field of `O` all of whose translates have only
 monomials of depth at least `δ`. -/
-lemma exists_originFunctions_factorization_det_dvd [Fintype E] [DecidableEq E]
+lemma exists_originFunctions_factorization_det_dvd [Fintype E]
     [IsDomain O] [ValuationRing O]
     (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
     {x : ℕ} (h_depth : ∀ β : Exponents N k n, T.depth k n r β ≤ x) :
