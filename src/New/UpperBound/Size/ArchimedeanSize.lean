@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
-import TauCeti.Analysis.SpecialFunctions.Log.Factorial
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetExcess
 public import New.Reduction.PrimeSums
 public import New.UpperBound.Objects.RowChain
 public import New.UpperBound.Size.Estimates
@@ -76,28 +76,13 @@ variable {P : Parameters} (D : Data P)
 
 /-! ### The level compensates the excess -/
 
-/-- The excess of one lift: `s_∞(a) - s_main ≤ a log (κ̄ M rd_E / 2π) + 1 + (log a) / 2`. Here
-`a = D.a` is the product `x b` of the integer scales `x` and `b` of the data `D`, `M = D.M` is the
-product of the two primes of the principal level, `rd_E` is the root discriminant of the CM field
-`E = D.E`, and `log κ̄` is the mean of `log κ(τ)`, with `κ = D.weight`, over the set `D.Φ` of the
-`f = D.f` infinite places of `E`. Further `s_∞(a) = D.jetSize a = log a! + a log (M / Ω)`, with the
-period `Ω = P.bigOmega D.towerExp`, and `s_main = D.mainPrimeSum = a (log (a / κ̄) + c₁)`, with `c₁`
-the real part of `logDerivMean P.d 1 1`. -/
-lemma jetSize_sub_mainPrimeSum_le :
-    D.jetSize D.a - D.mainPrimeSum ≤
-      D.a * ((∑ τ : D.Φ, log (D.weight τ)) / D.f + log (D.M * D.rootDisc / (2 * Real.pi))) +
-        (1 + log D.a / 2) := by
-  have stirling := Real.log_factorial_le D.a
-  -- We have `log Ω = -1 - c₁ + log (2π / rd_E)`, with `c₁` the real part of `logDerivMean P.d 1 1`.
-  have period : log (D.M / P.bigOmega D.towerExp) =
-      1 + (logDerivMean P.d 1 1).re + log (D.M * D.rootDisc / (2 * Real.pi)) := by
-    rw [re_logDerivMean_one, bigOmega]
-    -- Expand both logarithms; the terms in `c₁`, `M`, `π` and `rd_E` agree.
-    simp [log_div, log_mul, (HasLogBound.pos D).ne']
-    ring
-  -- The constant `c₁` cancels.
-  rw [jetSize, mainPrimeSum, period]
-  linarith
+/-- Express the logarithmic period factor using the constant term of the modulus-one prime sum. -/
+private lemma log_M_div_bigOmega_eq :
+    log (D.M / P.bigOmega D.towerExp) =
+      log (D.M * D.rootDisc / (2 * Real.pi)) + 1 + (logDerivMean P.d 1 1).re := by
+  rw [re_logDerivMean_one, bigOmega]
+  simp [log_div, log_mul, (HasLogBound.pos D).ne']
+  ring
 
 /-- The level compensates the excess of the `m` lifts:
 `m (s_∞(a) - s_main) - a log N ≤ 32 a log b`. Here `m = D.m` is the number of theta lifts in the
@@ -109,24 +94,22 @@ principal level and `Ω` the period `New.Parameters.bigOmega` of the field `D.E`
 places `τ ∈ D.aPlaces`. -/
 lemma mul_jetSize_sub_mainPrimeSum_sub_le :
     D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N ≤ 32 * (D.a * D.logB) := by
-  set w : ℝ := (∑ τ : D.Φ, log (D.weight τ)) / D.f
-  set G : ℝ := log (D.M * D.rootDisc / (2 * Real.pi))
+  let w : ℝ := (∑ τ : D.Φ, log (D.weight τ)) / D.f
+  let G : ℝ := log (D.M * D.rootDisc / (2 * Real.pi))
   -- The lower end of the window for `log N`.
-  have level : D.m * (w + G) - (G + 15 / 2 * D.logB) ≤ log D.N := by
-    grw [← D.log_N_mem_Icc_logLevelTarget.1, logLevelTarget, New.Parameters.logLevelMin]
-    linarith
-  have h_stirling : D.m * (1 + log D.a / 2) ≤ D.a * D.logB := D.le_of_hasLogBound
-  have h_size : G ≤ 23 * D.logB := D.log_M_mul_rootDisc_mem_Icc.2
-  have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
-  calc D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N
-      ≤ D.m * (D.a * (w + G) + (1 + log D.a / 2)) -
-          D.a * (D.m * (w + G) - (G + 15 / 2 * D.logB)) := by
-        grw [D.jetSize_sub_mainPrimeSum_le, ← level]
-    -- The terms `m a (w + G)` cancel.
-    _ = D.m * (1 + log D.a / 2) + D.a * (G + 15 / 2 * D.logB) := by ring
-    _ ≤ D.a * D.logB + D.a * (23 * D.logB + 8 * D.logB) := by
-        grw [h_stirling, h_size, show (15 / 2 : ℝ) ≤ 8 by norm_num]
-    _ = 32 * (D.a * D.logB) := by ring
+  have level : D.m * w + ((D.m : ℝ) - 1) * G - 15 / 2 * D.logB ≤ log D.N :=
+    D.log_N_mem_Icc_logLevelTarget.1
+  have hm : D.m ≤ D.a := D.nat_le_of_hasLogBound
+  have hlogB : 2 ≤ D.logB := D.le_of_hasLogBound
+  have hlogA : log D.a ≤ 2 * D.logB := by
+    have ha : (D.a : ℝ) ≤ D.b ^ 2 := D.le_of_hasLogBound
+    calc log D.a ≤ log (D.b ^ 2) := log_le_log (HasLogBound.pos D) ha
+      _ = 2 * D.logB := by simp
+  have hsize : G ≤ 23 * D.logB := D.log_M_mul_rootDisc_mem_Icc.2
+  -- The library bound cancels the shared prime-sum constant and pays the excess with the level.
+  rw [jetSize, mainPrimeSum, D.log_M_div_bigOmega_eq]
+  simpa only [mul_assoc] using
+    TauCeti.OneSidedBound.mul_jetSize_sub_mainPrimeSum_sub_le hm hlogB hlogA hsize level
 
 /-- The level compensates the excess at all `a`-places together:
 `#Φ_a (m (s_∞(a) - s_main) - a log N) ≤ 32 f a log b`. Here `Φ_a = D.aPlaces` is a set of infinite
