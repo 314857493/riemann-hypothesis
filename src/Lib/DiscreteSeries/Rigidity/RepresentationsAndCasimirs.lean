@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 
@@ -371,6 +372,7 @@ theorem HCParam.IsKHighest.of_E_eq_smul {x : M}
   ⟨fun a ↦ by simp [h_act a a], fun a b h_sign h_lt ↦ by
     simp [h_act a b h_sign h_lt.le, ne_of_apply_ne l h_lt.ne']⟩
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- For a gl_n-module σ, a symmetric relation r on the indices and an integer vector l with distinct
 entries, the Casimir sum `σ.casimir r` = Σ_{r(a,b)} E_ab E_ba equals Σ_{r(a,a)} E_aa² + Σ_a (2ρ_r)_a
 E_aa + 2 Σ_{r(a,b), l_a < l_b} E_ab E_ba. Here 2ρ_r = `twoRho l r` has a-th entry #{b : r(a,b),
@@ -380,31 +382,13 @@ theorem GlModule.casimir_eq_diag_add_twoRho_add (σ : GlModule n M) {l : n → �
     σ.casimir r =
       ∑ a : n with r a a, σ.E a a * σ.E a a + ∑ a : n, (twoRho l r a : ℂ) • σ.E a a +
         2 * σ.casimir fun a b : n ↦ r a b ∧ l a < l b := by
-  -- Split the pairs into `a = b`, `l b < l a` and `l a < l b`. For `l b < l a` commute the two
-  -- factors: the products give the third part again, and the commutators add up to 2ρ_r.
-  have h_split : σ.casimir r =
-      ∑ a : n with r a a, σ.E a a * σ.E a a + σ.casimir (fun a b : n ↦ r a b ∧ l b < l a) +
-        σ.casimir fun a b : n ↦ r a b ∧ l a < l b := by
-    have h_diag :
-        ∑ a : n with r a a, σ.E a a * σ.E a a = σ.casimir fun a b ↦ r a b ∧ l a = l b := by
-      simp [casimir, sum_filter, hl.eq_iff, and_comm (a := r _ _), ite_and]
-    simp only [h_diag, casimir, sum_filter, ← sum_add_distrib]
-    exact sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ by grind
-  have h_comm (a b : n) : σ.E a b * σ.E b a - σ.E b a * σ.E a b = σ.E a a - σ.E b b := by
-    simp [← σ.map_bracket]
-  have h_swap (f : n → n → Module.End ℂ M) : ∑ a : n, ∑ b : n with r a b ∧ l b < l a, f b a =
-      ∑ a : n, ∑ b : n with r a b ∧ l a < l b, f a b :=
-    sum_comm' fun a b ↦ by simp [comm_of r]
-  have h_commuted : σ.casimir (fun a b : n ↦ r a b ∧ l b < l a) -
-      σ.casimir (fun a b : n ↦ r a b ∧ l a < l b) = ∑ a : n, (twoRho l r a : ℂ) • σ.E a a :=
-    calc _ = ∑ a : n, ∑ b : n with r a b ∧ l b < l a, (σ.E a a - σ.E b b) := by
-          rw [casimir, casimir, ← h_swap fun a b ↦ σ.E a b * σ.E b a]
-          simp only [← sum_sub_distrib, h_comm]
-      _ = ∑ a : n, (twoRho l r a : ℂ) • σ.E a a := by
-          simp only [sum_sub_distrib, h_swap fun a _ ↦ σ.E a a]
-          simp [twoRho, sub_smul, Nat.cast_smul_eq_nsmul]
-  rw [h_split, ← h_commuted, two_mul]
-  abel
+  -- Regard the action as a Lie algebra homomorphism and order the Casimir sum in matrix units.
+  let ρ : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ M := { σ.ρ with map_lie' := σ.map_bracket _ _ }
+  have hE (a b : n) : ρ (Matrix.single a b 1) = σ.E a b := rfl
+  simpa only [TauCeti.glRelationCasimir_def, TauCeti.twoRhoOn_def, casimir, twoRho,
+    Int.cast_smul_eq_zsmul, two_nsmul, two_mul, hE] using
+    TauCeti.glRelationCasimir_eq_sum_diag_sq_add_sum_twoRhoOn_smul_add_two_nsmul ρ
+      (l := l) (r := r) (fun _ _ _ h ↦ hl h) hr.symm
 
 /-- If `l.HasGap g` (the entries of l are distinct, of the parity of n − 1, and at least 2g apart
 where the signs differ; only distinctness is used here), the Casimir operator of 𝔨 acts on a
