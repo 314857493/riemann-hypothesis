@@ -553,8 +553,9 @@ omit [ι.Full] [ι.Faithful] [HasCoveringPoints ι] in
 /-- Let `ι` be any functor from `C` to `A`-algebras, and let `X` be a separated functor on
 `A`-algebras, meaning that for any two points of X(B) there is an ideal J of B such that a map φ :
 B → B' makes them equal exactly when φ kills J. For a map `p : h_T ⟶ X`, its `(m + 1)`-fold fibre
-power is affinely covered relative to `ι`. Quotient the tensor power of `T` by the ideals equating
-each later image with the first to obtain a single tuple covering the fibre power. -/
+power is affinely covered relative to `ι`: it is separated and has a point over an `A`-algebra
+from which every point over every `ι c` is obtained by a map. The quotient of the tensor power
+that equates each later image with the first supplies this covering point. -/
 lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor X) {T : CommAlg A}
     (p : reprBy T ⟶ X) (m : ℕ) : IsAffinelyCovered ι (cech p m) := by
   constructor
@@ -563,12 +564,15 @@ lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor
     simp +instances [cech, funext_iff, reprBy, reprFunctor, ConcreteCategory.hom_ext_iff,
       sub_eq_zero]
   let e : Fin (m + 1) → (T ⟶ ∐ fun _ ↦ T) := Sigma.ι fun _ ↦ T
+  -- By separatedness and naturality, a later image agrees with the first exactly when its
+  -- comparison ideal is killed.
   choose J hJ using fun i : Fin m ↦ hX.exists_ideal _ (p.app _ ⟨e i.succ⟩) (p.app _ ⟨e 0⟩)
   have eq_iff_ker {S : CommAlg A} (φ : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ S) (i : Fin m) :
       p.app S ⟨e i.succ ≫ φ⟩ = p.app S ⟨e 0 ≫ φ⟩ ↔ J i ≤ RingHom.ker φ.hom := by
     have natural (j : Fin (m + 1)) : p.app S ⟨e j ≫ φ⟩ = X.map φ (p.app _ ⟨e j⟩) :=
       NatTrans.naturality_apply p φ ⟨e j⟩
     simpa only [natural] using hJ i S φ
+  -- The quotient kills all comparison ideals, so its universal tuple lies in the fibre power.
   let π : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ of A ((↑(∐ fun _ ↦ T) : Type) ⧸ iSup J) :=
     ofHom (mkₐ A (iSup J))
   have eq_first (i : Fin (m + 1)) : p.app _ ⟨e i ≫ π⟩ = p.app _ ⟨e 0 ≫ π⟩ :=
@@ -577,6 +581,7 @@ lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor
   -- A compatible tuple kills every defining ideal and factors through the quotient.
   let σ : (∐ fun _ ↦ T) ⟶ ι.obj d := Limits.Sigma.desc fun i : Fin (m + 1) ↦ (x.val i).down
   have h_kill : iSup J ≤ RingHom.ker σ.hom := iSup_le fun i ↦ (eq_iff_ker σ i).1 (by
+    -- `using!` unfolds the represented coordinates to the components of the compatible tuple.
     simpa [e, σ] using! x.prop i.succ 0)
   -- coordinate `i` of the factored tuple is `Sigma.ι i ≫ σ`, which is `x.val i`
   exact ⟨⟨ofHom (liftₐ _ _ h_kill)⟩, Subtype.ext <| funext fun i ↦
