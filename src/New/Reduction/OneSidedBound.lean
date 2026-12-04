@@ -79,7 +79,7 @@ lemma eventually_exists_data_scales (P : Parameters) {ε : ℝ} (hε : 0 < ε) (
   have h_two : ∀ᶠ x : ℕ in atTop, (2 : ℝ) ≤ (x : ℝ) ^ (ε / 12) :=
     ((tendsto_rpow_atTop (by positivity)).comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 2
   filter_upwards [eventually_exists_data P hε hε_lt, h_two, eventually_ge_atTop 1]
-    with x ⟨D, hx, _, _, _, _, hx₁_ge, _, hb_le⟩ hx_two hx_one
+    with x ⟨D, hx, _, _, _, _, _, _, _⟩ _ hx_one
   have hx_ge : (1 : ℝ) ≤ x := mod_cast hx_one
   have hx_eq : D.x = x := by rw [← hx, ← D.exp_logX]
   refine ⟨D, hx_eq, by linarith [one_le_rpow hx_ge hε.le], ?_, ?_⟩
@@ -201,7 +201,7 @@ theorem eventually_primeRemainder_le_mul_rpow {q₀ : ℕ} [NeZero q₀] (hq₀ 
       d_prime := hd_prime.out
       q₀_dvd_and_not_dvd := dvd_two_mul_succ_and_not_dvd_succ (NeZero.pos q₀) (by omega) hd }
   -- It suffices to prove the bound with `6 δ` in place of `ε`, for `0 < δ < 1/100`.
-  obtain ⟨δ, hδ, hδ_lt, h_exponent_slack⟩ : ∃ δ > (0 : ℝ), δ < 1 / 100 ∧ 6 * δ ≤ ε := by
+  obtain ⟨δ, hδ, hδ_lt, _⟩ : ∃ δ > (0 : ℝ), δ < 1 / 100 ∧ 6 * δ ≤ ε := by
     refine ⟨min (1 / 200) (ε / 6), by positivity, ?_, ?_⟩
     · linarith [min_le_left (1 / 200) (ε / 6)]
     · linarith [min_le_right (1 / 200) (ε / 6)]
