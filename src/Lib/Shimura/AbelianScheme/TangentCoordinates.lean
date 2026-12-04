@@ -450,8 +450,8 @@ private lemma IsEtaleChart.tangentCoords_smul_add_eq_dotProduct
     {Y : (Fin g → Fin g ⊕ Fin g) → (mk (map (ofHom (inlHom B (Fin g ⊕ Fin g → B))) ≫ s) ⟶ A)}
     (hY : ∀ c, IsInfinitesimal (ofHom (fstHom B B (Fin g ⊕ Fin g → B)).toRingHom) (Y c))
     (hY_coords : ∀ c, tangentCoords zg (Y c) = inr ∘ (Pi.single · 1) ∘ c)
-    (c : O) {C C' : CommRingCat} {φ : B ⟶ C} {ψ : C ⟶ C'} [hψ : IsSqZeroExt ψ]
-    {y y' : mk (map φ ≫ s) ⟶ A} (hy : IsInfinitesimal ψ y) (hy' : IsInfinitesimal ψ y') :
+    (c : O) {φ : B ⟶ C} [hψ : IsSqZeroExt ψ] {y y' : mk (map φ ≫ s) ⟶ A}
+    (hy : IsInfinitesimal ψ y) (hy' : IsInfinitesimal ψ y') :
     tangentCoords zg (c • (y + y')) = fun k ↦
       φ ∘ (snd ∘ tangentCoords zg (c • (Y .inl + Y .inr))) k ⬝ᵥ
         (tangentCoords zg y ⊕ᵥ tangentCoords zg y') := by
@@ -482,7 +482,7 @@ private lemma IsLieChart.of_tangentCoords_smul_add {b : O → Fin g → Fin g �
       [IsSqZeroExt ψ] {y y' : mk (map φ ≫ s) ⟶ A}, IsInfinitesimal ψ y → IsInfinitesimal ψ y' →
         tangentCoords zg (c • (y + y')) =
           fun k ↦ φ ∘ b c k ⬝ᵥ (tangentCoords zg y ⊕ᵥ tangentCoords zg y'))
-    {C : CommRingCat} {t : Spec C ⟶ S} {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) :
+    {φ : B ⟶ C} (ht : Spec.map φ ≫ s = t) :
     IsLieChart A t V zg fun a : O ↦ (toCols₁ (b a)).map φ := by
   refine IsLieChart.of_isEtaleChart hz ?_ ?_ ?_
   · intro C₁ φ₁ t₁ ht₁
