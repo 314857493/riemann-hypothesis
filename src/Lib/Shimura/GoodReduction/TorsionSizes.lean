@@ -322,23 +322,9 @@ points of `V/L`, where `f` is a theta function of type (`B`, χ) for some χ wit
 Every such φ is bounded above. -/
 lemma bddAbove_of_mem_sizes : BddAbove (range φ) := by
   obtain @⟨χ, g, h_ample, hg⟩ := hφ
-  let D : TauCeti.AppellHumbertData L :=
-    { form := B
-      re_form_comm := h_ample.re_symm
-      semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h_ample.norm_eq_one l l.property)⟩
-      semichar_add_eq_circleExp_mul_mul l m := by
-        ext
-        simp only [Submodule.coe_add, h_ample.semicharacter l l.property m m.property,
-          riemannForm_def]
-        rw [mul_comm (χ l * χ m), ← mul_assoc]
-        congr 2
-        push_cast
-        field_simp [Real.pi_ne_zero] }
+  let D := h_ample.isAppellHumbert.toAppellHumbertData
   have hD : D.IsAmpleType :=
-    { isPositive := TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
-        (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
-          simpa [D, ContinuousLinearMap.riemannForm_apply, riemannForm_def] using
-            h_ample.isPosRiemann.riemannForm_pos u hu)
+    { isPositive := h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann
       isOfFinOrder_semichar := by
         obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
         exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦ by
@@ -346,8 +332,7 @@ lemma bddAbove_of_mem_sizes : BddAbove (range φ) := by
           exact Subtype.ext (by rw [Circle.coe_pow, Circle.coe_one]; exact hχ l l.property)⟩ }
   have hbdd := TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes (v := v) (B := B)
     (TauCeti.AppellHumbertData.mem_thetaSizes_iff.mpr ⟨D, rfl, hD, g,
-      (D.mem_thetaSpace_iff).mpr ⟨hg.1, fun l z ↦ by
-        simpa [D, TauCeti.AppellHumbertData.factor_def] using hg.2 l l.property z⟩, rfl⟩)
+      h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mpr hg, rfl⟩)
   refine hbdd.mono ?_
   rintro _ ⟨x, rfl⟩
   refine ⟨⟨x.1, Submodule.mem_torsionPoints_iff.mpr x.2⟩, ?_⟩
