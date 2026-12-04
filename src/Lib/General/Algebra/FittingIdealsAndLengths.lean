@@ -268,18 +268,21 @@ variable [DVR O]
 
 /-! ### Length bounds over a discrete valuation ring -/
 
-/-- Let `O` be a discrete valuation ring, `n` a nonempty finite type, `B` an `O`-module and `Z` a
+/-- Let `O` be a discrete valuation ring, `n` a finite type, `B` an `O`-module and `Z` a
 finitely generated `O`-module of functions `Γ → Oⁿ`. A relation on `Z` is a finitely supported
 family `f` of `n × n` matrices over `O` with `∑ γ, f γ * z γ = 0` for all `z ∈ Z`. The functions
 `c : Γ → Bⁿ` with `∑ γ, f γ • c γ = 0` for every such relation form a submodule of length at most
 `finrank O Z * length O B`. -/
-lemma length_obeying_relationsOn_le [Nonempty n] [Module.Finite O Z] :
+lemma length_obeying_relationsOn_le [Module.Finite O Z] :
     length O (obeying (relationsOn Z) B) ≤ finrank O Z * length O B := by
+  obtain h_empty | h_nonempty := isEmpty_or_nonempty n
+  · have : Subsingleton (Γ → n → B) := inferInstance
+    simp [Module.length_eq_zero]
   -- Fix an index `i`, and let `φ f` be the linear form `z ↦ relEval O f z i` on `Z`. A function
   -- `c` killed by the relations of `Z` gives the map `f ↦ relEval B f c i`, which factors through
   -- the quotient by `φ.ker` and determines `c`. That quotient embeds in the dual of `Z`, so it is
   -- free of rank at most that of `Z`.
-  obtain ⟨i⟩ : Nonempty n := inferInstance
+  obtain ⟨i⟩ := h_nonempty
   let φ : (Γ →₀ Matrix n n O) →ₗ[O] Z →ₗ[O] O :=
     (((relEval (Γ := Γ) (O := O) (n := n) O).restrictScalars O).compr₂ (proj i)).compl₂ Z.subtype
   let ev : (((Γ →₀ Matrix n n O) ⧸ φ.ker) →ₗ[O] B) →ₗ[O] Γ → n → B :=

@@ -262,7 +262,6 @@ lemma length_localCocycles_le_finrank_mul (a : O) (w : placesDividing E ℓ) :
     length O (localCocycles T.ρ T.localRelations (placeOver w.val) (QuotSpan a)) ≤
       finrank O (T.Z w) * length O (QuotSpan a) := by
   have : Module.Finite O (T.Z w) := T.finite_Z w
-  have : Nonempty n := T.nonempty
   refine (length_mono ?_).trans (length_obeying_relationsOn_le (Z := T.Z w))
   -- A local cocycle that obeys `T.localRelations` obeys the relations that hold on `Z_w`.
   rintro _ ⟨z, hz, rfl⟩
