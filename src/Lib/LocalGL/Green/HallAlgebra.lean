@@ -246,21 +246,6 @@ lemma Hall.mul_apply (c : SimClass k) :
       ∑ᶠ W : StableSubspace c.out.2, f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot) :=
   rfl
 
-/-- If `f` vanishes in dimensions below `m` and `h` in dimensions below `n`, then the induction
-product `f * h` vanishes in dimensions below `m + n`. -/
-lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.dim < m → f c = 0)
-    (hh : ∀ c : SimClass k, c.dim < n → h c = 0) (c : SimClass k) (hc : c.dim < m + n) :
-    (f * h) c = 0 := by
-  -- The dimensions of `W` and of the quotient add up to `c.dim < m + n`, so one factor vanishes.
-  rw [Hall.mul_apply]
-  refine finsum_eq_zero_of_forall_eq_zero fun W ↦ ?_
-  have h_dims : finrank k ((Fin c.out.1 → k) ⧸ W.val) + finrank k W.val = c.dim := by
-    rw [W.val.finrank_quotient_add_finrank, Module.finrank_fin_fun]
-  rcases lt_or_ge (finrank k W.val) m with h_lt | _
-  · rw [hf _ (dim_simClassOf.trans_lt h_lt), zero_mul]
-  · have h_quot_lt : finrank k ((Fin c.out.1 → k) ⧸ W.val) < n := by omega
-    rw [hh _ (dim_simClassOf.trans_lt h_quot_lt), mul_zero]
-
 @[simp]
 lemma Hall.add_apply (c : SimClass k) : (f + h) c = f c + h c := rfl
 
@@ -417,6 +402,41 @@ def hallEquiv : Hall k ≃ TauCeti.HallAlgebra k :=
   ext c; simp [Hall.rankPart, ← dim_simClassEquiv]
 @[simp] lemma hallEquiv_one : hallEquiv (1 : Hall k) = 1 := by ext c; simp [← dim_simClassEquiv]
 
+@[simp]
+lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
+  ext c
+  obtain ⟨c, rfl⟩ := simClassEquiv.surjective c
+  have h_class : simClassEquiv c = TauCeti.SimilarityClass.ofEnd c.out.2 := by
+    rw [← simClassEquiv_simClassOf, simClassOf_out]
+  rw [hallEquiv_apply, Equiv.symm_apply_apply, Hall.mul_apply, h_class,
+    TauCeti.HallAlgebra.mul_ofEnd]
+  let e : StableSubspace c.out.2 ≃ c.out.2.invtSubmodule :=
+    { toFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem c.out.2).2 W.2⟩
+      invFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem c.out.2).1 W.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  rw [← finsum_comp_equiv e.symm]
+  refine finsum_congr fun W ↦ ?_
+  simp [e, StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
+    Module.End.invtQuot_def]
+
+/-- If `f` vanishes in dimensions below `m` and `h` in dimensions below `n`, then the induction
+product `f * h` vanishes in dimensions below `m + n`. -/
+lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.dim < m → f c = 0)
+    (hh : ∀ c : SimClass k, c.dim < n → h c = 0) (c : SimClass k) (hc : c.dim < m + n) :
+    (f * h) c = 0 := by
+  have dim_symm (d : TauCeti.SimilarityClass k) : (simClassEquiv.symm d).dim = d.dim := by
+    simpa only [Equiv.apply_symm_apply] using (dim_simClassEquiv (simClassEquiv.symm d)).symm
+  have hf' (d : TauCeti.SimilarityClass k) (hd : d.dim < m) : hallEquiv f d = 0 :=
+    hf _ (by rwa [dim_symm])
+  have hh' (d : TauCeti.SimilarityClass k) (hd : d.dim < n) : hallEquiv h d = 0 :=
+    hh _ (by rwa [dim_symm])
+  -- Through `hallEquiv`, apply the bound: a subspace and its quotient have dimensions
+  -- adding up to `c.dim < m + n`, so one factor vanishes.
+  have h_zero := TauCeti.HallAlgebra.mul_apply_eq_zero_of_dim_lt hf' hh' (simClassEquiv c)
+    (by simpa only [dim_simClassEquiv] using hc)
+  simpa only [← hallEquiv_mul, hallEquiv_apply, Equiv.symm_apply_apply] using h_zero
+
 variable [Finite k]
 
 /-- The product f * h at the class of an endomorphism g is the sum, over the g-stable subspaces
@@ -431,21 +451,6 @@ lemma Hall.mul_simClassOf :
   rw [Hall.mul_apply, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
   simpa using
     sum_comap e.toLinearMap he fun W ↦ f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot)
-
-@[simp]
-lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
-  refine TauCeti.HallAlgebra.ext_ofEnd fun _ g ↦ ?_
-  rw [hallEquiv_apply, simClassEquiv_symm_ofEnd, Hall.mul_simClassOf,
-    TauCeti.HallAlgebra.mul_ofEnd]
-  let e : StableSubspace g ≃ g.invtSubmodule :=
-    { toFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).2 W.2⟩
-      invFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).1 W.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [← finsum_comp_equiv e.symm]
-  refine finsum_congr fun W ↦ ?_
-  simp [e, StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
-    Module.End.invtQuot_def]
 
 /-- For finite `k`, the induction product makes the class functions a commutative ring. -/
 instance : CommRing (Hall k) where
