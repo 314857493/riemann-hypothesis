@@ -171,7 +171,7 @@ private lemma mollifier_eq_gaussianMollifier (hT : 0 < T) :
   congr 1
   rw [TauCeti.gaussianTheta_def, TauCeti.gaussianDirichletTheta_def,
     ← Equiv.pnatEquivNat.symm.tsum_eq]
-  simp [gaussianMonomial_eq, Nat.succPNat]
+  simp [TauCeti.gaussianMonomial_def, Nat.succPNat]
 
 variable [NeZero q]
 

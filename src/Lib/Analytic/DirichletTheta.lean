@@ -47,11 +47,6 @@ namespace New
 
 variable {j : Fin 2} {c : ℕ → ℂ} {q : ℕ} {t : ℝ} {s : ℂ} [NeZero q] {χ : DirichletCharacter ℂ q}
 
-/-- The weight `gaussianMonomial j` of parity `j ∈ {0, 1}` is `w(z) = z ^ j e^(-π z²)`. -/
-lemma gaussianMonomial_eq (j : Fin 2) (z : ℝ) :
-    gaussianMonomial j z = z ^ j.val * rexp (-π * z ^ 2) := by
-  fin_cases j <;> simp
-
 section ExponentialDecayMellin
 
 variable {D : ℝ} {f : ℝ → ℂ} (h_bound : ∀ t : ℝ, 0 < t → ‖f t‖ ≤ D * rexp (-t))
@@ -107,17 +102,11 @@ lemma norm_gaussianMonomial_le (ht : 0 ≤ t) : ‖gaussianMonomial j t‖ ≤ 3
   have h_exp : t + -π * t ^ 2 ≤ 1 + (-t + -t) := by
     nlinarith only [pi_gt_three, sq_nonneg (t - 2⁻¹), sq_nonneg t]
   calc ‖gaussianMonomial j t‖ = t ^ j.val * rexp (-π * t ^ 2) := by
-        simp [gaussianMonomial_eq, abs_of_nonneg ht]
+        simp [TauCeti.gaussianMonomial_def, abs_of_nonneg ht]
     _ ≤ rexp t * rexp (-π * t ^ 2) := by gcongr
     _ ≤ rexp (1 + (-t + -t)) := by grw [← Real.exp_add, h_exp]
     _ = rexp 1 * rexp (-t) ^ 2 := by rw [Real.exp_add, Real.exp_add, sq]
     _ ≤ 3 * rexp (-t) ^ 2 := by grw [exp_one_lt_three]
-
-/-- The absolute value of `θ(u) = u ^ (1/2) ∑_{n ≥ 1} c(n) w(n u)` is `u ^ (1/2)` times that of
-the sum. -/
-lemma norm_gaussianThetaSeries (u : ℝ) :
-    ‖gaussianThetaSeries j c u‖ = √u * ‖gaussianTheta j c u‖ := by
-  rw [TauCeti.gaussianThetaSeries_def, norm_mul, norm_real, norm_of_nonneg (sqrt_nonneg u)]
 
 /-- For `t > 0` we have `t ^ (s - 1/2 - 1) θ(t) = t ^ (s - 1) ∑_{n ≥ 1} c(n) w(n t)`: the
 integrands of the Mellin transforms of `θ` at `s - 1/2` and of the series at `s` agree. -/
@@ -159,13 +148,13 @@ lemma mellin_gaussianTheta (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s.re) :
   let a (n : ℕ+) : ℂ := c n * n ^ j.val
   let F (u : ℝ) : ℂ := ∑' n : ℕ+, a n * rexp (-π * n ^ 2 * u)
   have h_theta : gaussianTheta j c = fun t : ℝ ↦ t ^ j.val * F (t ^ 2) := funext fun t ↦ by
-    simp [TauCeti.gaussianTheta_def, gaussianMonomial_eq, F, a, ← tsum_mul_left, mul_pow, mul_assoc,
-      mul_left_comm]
+    simp [TauCeti.gaussianTheta_def, TauCeti.gaussianMonomial_def, F, a, ← tsum_mul_left, mul_pow,
+      mul_assoc, mul_left_comm]
   have h_series (u : ℝ) (hu : 0 < u) : Summable fun n : ℕ+ ↦ a n * rexp (-π * n ^ 2 * u) :=
     ((TauCeti.summable_gaussianTheta (j := j) (fun n ↦ hc n) (sqrt_pos.2 hu)).div_const
       (√u ^ j.val)).congr fun n ↦ by
         have h_sqrt : (√u : ℂ) ≠ 0 := ofReal_ne_zero.2 (sqrt_pos.2 hu).ne'
-        simp [a, gaussianMonomial_eq, mul_pow, mul_assoc, hu.le, field]
+        simp [a, TauCeti.gaussianMonomial_def, mul_pow, mul_assoc, hu.le, field]
   have h_coeff : Summable fun n : ℕ+ ↦ ‖a n‖ / |(n : ℝ)| ^ (s + j.val).re :=
     (summable_pnat_iff_summable_nat.2 (summable_nat_rpow_inv.2 hs)).of_nonneg_of_le
       (fun _ ↦ by positivity) fun n ↦ by simp [a, rpow_add, field, hc]
@@ -204,7 +193,7 @@ lemma two_mul_gaussianTheta (t : ℝ) {Φ : ZMod q → ℂ} {S : ℂ}
     2 * gaussianTheta j (fun n : ℕ ↦ Φ n) t = S := by
   -- The terms are even in `n` and the one at `n = 0` vanishes.
   have h_even : Function.Even fun n : ℤ ↦ Φ n * gaussianMonomial j (n * t) := by
-    fin_cases j <;> simp [Function.Even, gaussianMonomial_eq, h_parity]
+    fin_cases j <;> simp [Function.Even, TauCeti.gaussianMonomial_def, h_parity]
   rw [← h_sum.tsum_eq, tsum_int_eq_zero_add_two_mul_tsum_pnat h_even h_sum.summable]
   simp [TauCeti.gaussianTheta_def, h_zero]
 
@@ -221,14 +210,14 @@ lemma poisson_summation_gaussianMonomial (a : ℝ) (ht : 0 < t) : ∃ S : ℝ,
   · have h_fe : (cosKernel a (t ^ 2)⁻¹ : ℂ) = t * evenKernel a (t ^ 2) := by
       simp [evenKernel_functional_equation, ← rpow_natCast_mul ht.le, ht.ne']
     refine ⟨evenKernel a (t ^ 2), (hasSum_int_evenKernel a h_sq).congr_fun fun n ↦ ?_, ?_⟩
-    · simp [gaussianMonomial_eq, mul_pow, mul_assoc]
-    · simpa [gaussianMonomial_eq, mul_pow, mul_assoc, h_fe] using
+    · simp [TauCeti.gaussianMonomial_def, mul_pow, mul_assoc]
+    · simpa [TauCeti.gaussianMonomial_def, mul_pow, mul_assoc, h_fe] using
         hasSum_int_cosKernel a (inv_pos.2 h_sq)
   · have h_fe : I / t * sinKernel a (t ^ 2)⁻¹ = I * t * (t * oddKernel a (t ^ 2)) := by
       simp [oddKernel_functional_equation, ← rpow_natCast_mul ht.le, field, mul_div_cancel₀]
     refine ⟨t * oddKernel a (t ^ 2),
       ((hasSum_int_oddKernel a h_sq).mul_left t).congr_fun fun n ↦ ?_, ?_⟩
-    · simp [gaussianMonomial_eq, mul_pow, field]
+    · simp [TauCeti.gaussianMonomial_def, mul_pow, field]
     · -- Termwise `(I / t) (-I n) = n / t`, the factor in front of the Gaussian in `w(n / t)`.
       have h_dual := (hasSum_int_sinKernel a (inv_pos.2 h_sq)).mul_left (I / t)
       rw [h_fe] at h_dual
@@ -243,7 +232,8 @@ lemma gaussianMellin_differentiableOn_and_bdd :
     grw [norm_real, norm_gaussianMonomial_le ht.le,
       pow_le_of_le_one (exp_nonneg _) (exp_le_one_iff.2 (neg_nonpos.2 ht.le)) two_ne_zero]
   rw [TauCeti.gaussianMellin_def]
-  exact mellin_differentiableOn_and_bounded h_bound (by simp only [gaussianMonomial_eq]; fun_prop)
+  exact mellin_differentiableOn_and_bounded h_bound
+    (by simp only [TauCeti.gaussianMonomial_def]; fun_prop)
 
 /-- On a compact subset `K` of the half plane `re s > 0` the Mellin transform `Γ_j` of
 `w(z) = z ^ j e^(-π z²)` is bounded away from zero in absolute value. -/
@@ -359,7 +349,7 @@ theorem norm_gaussianThetaSeries_inv (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) =
         (q : ℂ)⁻¹ * gaussSum χ stdAddChar * star (gaussianTheta j (fun n : ℕ ↦ χ n) u) := by
       simp [TauCeti.gaussianTheta_def, tsum_star, h_coeff, mul_assoc, ← tsum_mul_left]
     simp [h_theta, DirichletCharacter.norm_gaussSum_stdAddChar hχ, field]
-  rw [norm_gaussianThetaSeries, norm_gaussianThetaSeries, ← h_dual,
+  rw [TauCeti.norm_gaussianThetaSeries, TauCeti.norm_gaussianThetaSeries, ← h_dual,
     ← gaussianTheta_poisson_summation hχ_ne hχ_parity ht, sqrt_inv, sqrt_mul hq.le]
   simp [field, sq_sqrt ht.le]
 
