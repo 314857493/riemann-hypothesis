@@ -344,16 +344,12 @@ lemma Space.nonempty_cuspFrame (W : Space E n s) {θ κ : ℝ}
   -- columns of `X i`, which has dimension `k - i`; so they span it.
   have h_range : (X i.rev).mulVecLin.range = ((X i)ᴴ * W.J).mulVecLin.ker := by
     refine eq_of_le_of_finrank_le (by simp [h_orth i.rev le_rfl, IsConcreteLE.le_iff, mul_assoc]) ?_
-    have star_indep : LinearIndependent E fun j : Fin (k + 1) ↦ star (y j) :=
-      hy_indep.map_of_injective_injective star (starAddEquiv : (n → E) ≃+ (n → E)).toAddMonoidHom
-        (by simp) (by simp) (by simp)
-    have rank_left : ((X i)ᴴ * W.J).rank = i + 1 :=
-      (rank_mul_eq_left_of_isUnit_det _ _ ((isUnit_iff_isUnit_det _).1 W.isUnit_J)).trans
-        (rank_of_apply_min e star_indep i.castSucc)
-    have rank_right : (X i.rev).rank = i.rev + 1 :=
-      (rank_transpose _).trans (rank_of_apply_min e hy_indep i.rev.castSucc)
-    rw [finrank_ker_mulVecLin, rank_left, finrank_range_mulVecLin, rank_right, hk,
-      Fin.val_rev]
+    have h_rank (j : Fin k) : (X j).rank = j + 1 :=
+      (rank_transpose _).trans (rank_of_apply_min e hy_indep j.castSucc)
+    have rank_left : ((X i)ᴴ * W.J).rank = i + 1 := by
+      rw [rank_mul_eq_left_of_isUnit_det _ _ ((isUnit_iff_isUnit_det _).1 W.isUnit_J),
+        rank_conjTranspose_of_field, h_rank]
+    rw [finrank_ker_mulVecLin, rank_left, finrank_range_mulVecLin, h_rank, hk, Fin.val_rev]
     omega
   exact ⟨{
     isotropicCols := X i, perpCols := X i.rev, lengthX := α i.castSucc, lengthY := α i.rev.castSucc
