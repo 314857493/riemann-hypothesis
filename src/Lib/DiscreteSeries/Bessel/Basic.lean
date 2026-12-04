@@ -195,6 +195,28 @@ lemma exists_mem_besselU_frameMatrix_eq_one_add_row {A : Type} [CommRing A] [Sta
   congr! with c
   simpa [h_incl] using h_row c
 
+/-- The matrix `M` with its rows of index below `k` replaced by those of the identity matrix. -/
+private abbrev truncatedRows {A : Type} [CommRing A] {r : ℕ}
+    (M : Matrix (Fin (r + 1)) (Fin (r + 1)) A) (k : ℕ) :
+    Matrix (Fin (r + 1)) (Fin (r + 1)) A :=
+  of fun i c ↦ if k ≤ (i : ℕ) then M i c else (1 : Matrix _ _ A) i c
+
+/-- For an upper unitriangular matrix `M` of size `r + 1`, `truncatedRows M a` equals
+`truncatedRows M (a + 1)` multiplied on the right by the rank-one row update
+`1 + vecMulVec (Pi.single a.castSucc 1) (M a.castSucc - Pi.single a.castSucc 1)`. -/
+private lemma truncatedRows_eq_mul_one_add_row {A : Type} [CommRing A] {r : ℕ}
+    {M : Matrix (Fin (r + 1)) (Fin (r + 1)) A}
+    (hM_unitri : ∀ a b : Fin (r + 1), b ≤ a →
+      M a b = (1 : Matrix (Fin (r + 1)) (Fin (r + 1)) A) a b) (a : Fin r) :
+    truncatedRows M a = truncatedRows M (a + 1) *
+      (1 + vecMulVec (Pi.single a.castSucc 1) (M a.castSucc - Pi.single a.castSucc 1)) := by
+  have h_col : (truncatedRows M (a + 1)).col a.castSucc = Pi.single a.castSucc 1 := by
+    funext i
+    grind [col_apply, of_apply, Matrix.one_apply, Fin.le_def, Fin.val_castSucc]
+  rw [Matrix.mul_add, Matrix.mul_one, mul_vecMulVec, mulVec_single_one, h_col]
+  ext i c
+  grind [Matrix.add_apply, of_apply, vecMulVec_apply, Matrix.one_apply, Pi.sub_apply]
+
 /-- Let `A` be a commutative ring with involution and a chosen `τ` with `τ + τ̄ = 1`. Assume the
 form `(𝔰.middleGram N).splitGram` is hermitian and invertible. It consists of ϱ hyperbolic planes,
 the identity form on X₀ = A^κ and a line of norm −N. Then every upper unitriangular matrix `M` of
@@ -209,24 +231,14 @@ lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [Tr
     (hM_unitri : ∀ a b : Fin (𝔰.ϱ + 1), b ≤ a →
       M a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A) a b) :
     ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = M := by
-  -- Let `truncated k` be `M` with its rows of index below `k` replaced by those of `1`. Going from
-  -- `k + 1` down to `k` multiplies on the right by a matrix that differs from `1` in row `k` only.
-  let truncated (k : ℕ) : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) A :=
-    of fun i c ↦ if k ≤ (i : ℕ) then M i c else (1 : Matrix _ _ A) i c
-  have h_split (a : Fin 𝔰.ϱ) : truncated a = truncated (a + 1) *
-      (1 + vecMulVec (Pi.single a.castSucc 1) (M a.castSucc - Pi.single a.castSucc 1)) := by
-    have h_col : (truncated (a + 1)).col a.castSucc = Pi.single a.castSucc 1 := by
-      funext i
-      grind [col_apply, of_apply, Matrix.one_apply, Fin.le_def, Fin.val_castSucc]
-    rw [Matrix.mul_add, Matrix.mul_one, mul_vecMulVec, mulVec_single_one, h_col]
-    ext i c
-    grind [Matrix.add_apply, of_apply, vecMulVec_apply, Matrix.one_apply, Pi.sub_apply]
+  -- Going from `k + 1` down to `k` multiplies `truncatedRows M (k + 1)` on the right by a matrix
+  -- that differs from `1` in row `k` only.
   have h_all (k : ℕ) (hk : k ≤ 𝔰.ϱ) :
-      ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = truncated k := by
+      ∃ u ∈ (𝔰.middleGram N).besselU, frameMatrix u = truncatedRows M k := by
     induction hk using Nat.decreasingInduction with
     | self =>
-      -- The last row of `M` is that of `1`, so `truncated ϱ = 1`.
-      have h_top : truncated 𝔰.ϱ = 1 := by
+      -- The last row of `M` is that of `1`, so `truncatedRows M ϱ = 1`.
+      have h_top : truncatedRows M 𝔰.ϱ = 1 := by
         ext i c
         grind [of_apply, Fin.le_def]
       exact ⟨1, one_mem _, by
@@ -237,8 +249,9 @@ lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [Tr
       obtain ⟨x, hx, hx_frame⟩ := exists_mem_besselU_frameMatrix_eq_one_add_row (N := N) a
         (M a.castSucc - Pi.single a.castSucc 1) fun c hc ↦ by
           simp [hM_unitri _ c hc, Matrix.one_apply, Pi.single_apply, eq_comm]
-      exact ⟨u * x, mul_mem hu hx, by rw [frameMatrix_mul hx, hu_frame, hx_frame, ← h_split a]⟩
-  simpa [truncated, ← Matrix.ext_iff] using h_all 0 (Nat.zero_le _)
+      exact ⟨u * x, mul_mem hu hx, by
+        rw [frameMatrix_mul hx, hu_frame, hx_frame, ← truncatedRows_eq_mul_one_add_row hM_unitri a]⟩
+  simpa [truncatedRows, ← Matrix.ext_iff] using h_all 0 (Nat.zero_le _)
 
 end New
 
