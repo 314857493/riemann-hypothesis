@@ -4,8 +4,8 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import TauCeti.NumberTheory.NumberField.Countable
+import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 public import TauCeti.NumberTheory.NumberField.FrequencySum
 public import New.Spanning.Unfolding.BesselLevelStructure
 public import Lib.Adelic.Adeles.SemilocalProducts
@@ -795,14 +795,8 @@ discriminant of `E`, and `f` is the number of infinite places. -/
 lemma prod_abs_realM : ∏ v : InfinitePlace E, |S.realM v| =
     (S.M * rootDiscr E / (2 * π)) ^ numInfPlaces E := by
   -- The square of `∏ ‖Φ v ϖ‖` is the norm of the different, that is `|discr E| = rd ^ (2 f)`.
-  have h_absNorm : Ideal.absNorm (Ideal.span {S.deltaE}) = (discr E).natAbs := by
-    rw [← S.span_deltaE, absNorm_differentIdeal E]
-  have h_norm : |(Algebra.norm ℚ S.deltaE.val : ℝ)| = |(discr E : ℝ)| := by
-    simpa [← Algebra.coe_norm_int] using congrArg (Nat.cast : ℕ → ℝ) h_absNorm
-  have h_varpi : ∏ v : InfinitePlace E, v S.deltaE.val = rootDiscr E ^ numInfPlaces E := by
-    rw [← sq_eq_sq₀ (by positivity) (pow_pos (rootDiscr_pos E) _).le,
-      ← abs_discr_eq_rootDiscr_pow, ← h_norm]
-    simpa [prod_pow] using InfinitePlace.prod_eq_abs_norm S.deltaE.val
+  have h_varpi : ∏ v : InfinitePlace E, v S.deltaE.val = rootDiscr E ^ numInfPlaces E :=
+    TauCeti.NumberField.prod_different_generator_eq_rootDiscr_pow S.span_deltaE
   simp only [abs_realM_eq, ← InfinitePlace.apply, mk_Φ, Finset.prod_div_distrib,
     prod_mul_distrib, prod_const, card_univ, h_varpi, div_pow, mul_pow]
 
