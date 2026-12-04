@@ -142,8 +142,6 @@ structure LValueData extends LevelPlaces E where
 
 namespace LValueData
 
-section Definitions
-
 variable (X : LValueData E n)
 
 /-- The descent datum (`New.DescentPair`) attached to `X`: the source `W` is the standard definite
@@ -264,14 +262,12 @@ abbrev chosenLevel : Subgroup (Gf E Unit) := levelOf (n := Unit) X.chosenPlace �
 constant function `1`. -/
 def trivialLift : X.descentPair.FormV := stdClassSum X.chosenLevel X.kernelForm
 
-end Definitions
-
 /-- Let `X` be data for a lift from `U(1)`. The theta kernel `X.kernelForm` is a function from the
 finite adelic points `g` of `U(1)` to algebraic forms on the definite space of rank `card n`. It is
 invariant under rational points on the left and, on the right, under `X.chosenLevel`, the integral
 points that reduce to `1` at the places `X.chosenPlace`, one of the two finite families of places
 in `X`. -/
-lemma kernelForm_invariant (X : LValueData E n) :
+lemma kernelForm_invariant :
     stdRatPoints.FixesLeft X.kernelForm ∧ X.chosenLevel ≤ rightStabilizer X.kernelForm := by
   constructor
   · -- Left invariance is the equivariance of the theta kernel; `U(1)` acts trivially on the weight.
@@ -300,7 +296,7 @@ lemma kernelForm_invariant (X : LValueData E n) :
 the double cosets of the rational points and `X.chosenLevel`, the group of integral points that
 reduce to `1` at the chosen places. It is also the weighted sum of the translated kernel
 `g ↦ X.kernelForm (g * z)` over the same double cosets. -/
-lemma trivialLift_eq_stdClassSum_translate (X : LValueData E n) (z : Gf E Unit) :
+lemma trivialLift_eq_stdClassSum_translate (z : Gf E Unit) :
     X.trivialLift = stdClassSum X.chosenLevel fun g : Gf E Unit ↦ X.kernelForm (g * z) := by
   -- The group is commutative, so conjugation by `z` fixes the level, and translation by `z` only
   -- permutes the classes.
@@ -321,7 +317,7 @@ each infinite place `τ`. The polynomial `toPoly (fun _ ↦ n) _ η`, with rows 
 place, is `∑ i, (G η) i • b i`, for the Gram matrix `G` and the basis `b` of products of minors. It
 is obtained from the Fock polynomial `X.descentPair.fockPoly η` by renaming the variable at the
 place `τ`, row `a` and the one column `u` to the variable with row index `⟨τ, a⟩` and column `0`. -/
-lemma toPoly_eq_rename_fockPoly (X : LValueData E n)
+lemma toPoly_eq_rename_fockPoly
     (η : WeylIndex n (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) → ℂ) :
     toPoly (fun _ : NumberField.InfinitePlace E ↦ n)
         (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) η =
@@ -346,7 +342,7 @@ omit [WeilData E] in
 /-- The Fock polynomial of a coordinate vector `η` for the weight `κ` of `X.descentPair` is the
 matrix coefficient `z ↦ (ηᵀ G) S_κ(z) 1` (`New.schurCoeffPoly`) of the Schur matrix `S_κ`, where
 `G = weylGramOver` is the Gram matrix of the weight. -/
-lemma fockPoly_eq_schurCoeffPoly (X : LValueData E n)
+lemma fockPoly_eq_schurCoeffPoly
     (η : WeylIndex n (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) → ℂ) :
     X.descentPair.fockPoly η = schurCoeffPoly (η ᵥ* weylGramOver) 1 := by
   -- Compare values at `z`. By `toPoly_eq_rename_fockPoly` the left side is the value of
@@ -383,7 +379,7 @@ places, tensored with the finite datum `blockDatum`: the function `residueBlockD
 residues at the places of `X`, and the vacuum at the other finite places. The theta value of its
 image under `ω((x, g), (y, h))` is the bilinear pairing, by the Gram matrix, of `η` with the vector
 `X.kernelForm g h` moved by `y⁻¹`. The value does not depend on the real point `x` of `U(1)`. -/
-lemma theta_pairThetaKernel_omega_fockDatum (X : LValueData E n) (x : GInf E X.descentPair.signs)
+lemma theta_pairThetaKernel_omega_fockDatum (x : GInf E X.descentPair.signs)
     (η : WeylIndex n (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) → ℂ)
     (y : GInf E (1 : n → ℤˣ)) (g : Gf E Unit) (h : Gf E n) :
     Space.θ (X.descentPair.W.hom (stdSpace E n))
@@ -415,7 +411,7 @@ places of the twist. The function `Ψ` reduces a matrix at each of these places 
 and applies `residueBlockDatum`: this is `0` unless the reductions at the chosen places are the
 basis vector `incl ()`, and then the product, over the places of the twist, of the tame characters
 at the entry in the row `incl ()`. -/
-lemma kernelForm_of_rowLength_eq_zero (X : LValueData E n) (g : Gf E Unit) (h : Gf E n)
+lemma kernelForm_of_rowLength_eq_zero (g : Gf E Unit) (h : Gf E n)
     (h_rowLength : X.rowLength = 0) (i : WeylIndex n X.descentPair.columnCount) :
     X.kernelForm g h i = modKernel (stdSpace E Unit) (stdSpace E n) 1
       X.descentPair.charV (X.levelModulus 2) (fun Y : Matrix n Unit (X.levelModulus 2).ResidueRing ↦
@@ -442,8 +438,7 @@ lemma kernelForm_of_rowLength_eq_zero (X : LValueData E n) (g : Gf E Unit) (h : 
 
 /-- The form `X.kernelForm g` is the kernel `New.DescentPair.vectorKernelForm` of the pair
 `X.descentPair` at the point `(x, g)` of `U(1)`, for every real component `x`. -/
-lemma kernelForm_eq_vectorKernelForm (X : LValueData E n) (x : GInf E X.descentPair.signs)
-    (g : Gf E Unit) :
+lemma kernelForm_eq_vectorKernelForm (x : GInf E X.descentPair.signs) (g : Gf E Unit) :
     X.kernelForm g = X.descentPair.vectorKernelForm (x, g) := by
   refine Subtype.ext (Subtype.ext (funext fun h ↦ ext_gramForm_left fun ζ ↦ ?_))
   change gramForm ζ (X.kernelForm g h) = gramForm ζ (X.descentPair.vectorKernel (x, g) h)
@@ -454,7 +449,7 @@ lemma kernelForm_eq_vectorKernelForm (X : LValueData E n) (x : GInf E X.descentP
 
 /-- The descent `New.DescentPair.normalizedDescent` of a form `y` on `V`, at the point `(x, g)` of
 `U(1)`, is the inner product of the kernel `X.kernelForm g` with `y`. -/
-lemma normalizedDescent_eq_inner_kernelForm (X : LValueData E n) (x : GInf E X.descentPair.signs)
+lemma normalizedDescent_eq_inner_kernelForm (x : GInf E X.descentPair.signs)
     (y : X.descentPair.FormV) (g : Gf E Unit) :
     X.descentPair.normalizedDescent y (x, g) = inner ℂ (X.kernelForm g) y := by
   rw [X.kernelForm_eq_vectorKernelForm x, normalizedDescent_eq_inner_vectorKernelForm]
@@ -462,7 +457,7 @@ lemma normalizedDescent_eq_inner_kernelForm (X : LValueData E n) (x : GInf E X.d
 /-- For a form `y` on `V` and a finite point `z` of `U(1)`, the inner product of the lift
 `X.trivialLift` with `y` is the class sum over `U(1)`, at the principal level at the chosen places,
 of `g ↦ θ y (g z)`, where `θ` is the descent `New.DescentPair.normalizedDescent`. -/
-lemma inner_trivialLift (X : LValueData E n) (z : Gf E Unit) (y : X.descentPair.FormV) :
+lemma inner_trivialLift (z : Gf E Unit) (y : X.descentPair.FormV) :
     inner ℂ X.trivialLift y =
       stdClassSum X.chosenLevel fun g : Gf E Unit ↦
         X.descentPair.normalizedDescent y (1, g * z) := by
@@ -475,7 +470,7 @@ lemma inner_trivialLift (X : LValueData E n) (z : Gf E Unit) (y : X.descentPair.
 omit [DecidableEq n] [WeilData E] in
 /-- The hook number (the Fock pairing of the highest weight polynomial with itself) of the weight
 `κ` of `X.descentPair`, in rank `card n` at every place, is the product of the `(rowLength τ)!`. -/
-lemma hookNumber_eq_prod_factorial (X : LValueData E n) :
+lemma hookNumber_eq_prod_factorial :
     hookNumber X.descentPair.columnCount (rankAt fun _ ↦ n) =
       ∏ τ : NumberField.InfinitePlace E, (X.rowLength τ).factorial := by
   -- The weight has one row at each place, of length `rowLength`.
@@ -492,7 +487,7 @@ series `jetSeries _ c f` is the Taylor series `F` of the theta function of `f` i
 multiplied by `c`, and `schurJet κ F` is the matrix of the `P(∂) F` at `0`, for `P` the entries of
 the Schur matrix of the weight `κ`. For `f = ω(g, h) blockDatum` its row sums are
 `c ^ ∑ τ, X.rowLength τ` times the coordinates of `X.kernelForm g h`, the row sums at `c = 1`. -/
-lemma schurJet_jetSeries_eq_kernelForm (X : LValueData E n) (c : ℂ) (g : Gf E Unit) (h : Gf E n)
+lemma schurJet_jetSeries_eq_kernelForm (c : ℂ) (g : Gf E Unit) (h : Gf E n)
     (i : WeylIndex n X.descentPair.columnCount) :
     (schurJet X.descentPair.columnCount (jetSeries ((stdSpace E Unit).hom (stdSpace E n)) c
         (pairWeil (stdSpace E Unit) (stdSpace E n) X.descentPair.charW X.descentPair.charV
