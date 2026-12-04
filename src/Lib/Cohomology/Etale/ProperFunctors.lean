@@ -759,6 +759,42 @@ lemma hasCohomDenseImage_of_surjective (h : IsProperOver s) (hY : IsProperOver (
     exact ⟨u, by rw [← hx, ← hu, NatTrans.naturality_apply, map_comp_apply]⟩
   exact h_dense.mono fun A _ ⟨u, hu⟩ ↦ ⟨_, (c.naturality_apply _ a).trans hu⟩
 
+/-- For the product `P` of the algebraic closures of the residue fields of `T`, if `a ∈ Z(T)` lifts
+every point of `Z` in a valuation ring of an algebraically closed field (a valuative cover), then
+for any valuative lift `z` of the image of `a` in `Z(P)`, `placeSpaceMap z` is surjective on
+points in every algebraically closed field `L`. -/
+private lemma surjective_placeSpaceMap_of_valuative_cover {T : CommRingCat} {a : Z.obj T}
+    (ha : ∀ {K : Type} [Field K] [IsAlgClosed K] (O : ValuationSubring K) (y : Z.obj (of K)),
+      (∀ d : D, baseRingMap s y d ∈ O) →
+      ∃ u : T ⟶ of O, Z.map (u ≫ ofHom O.subtype) a = y)
+    (z : ValuativeLift s (Z.map (ofHom (algebraMap T
+      (of (∀ j : PrimeSpectrum T, AlgebraicClosure j.asIdeal.ResidueField)))) a))
+    (L : Type) [Field L] [IsAlgClosed L] :
+    Function.Surjective ((placeSpaceMap z).app (of L)) := by
+  let K (j : PrimeSpectrum T) : Type := AlgebraicClosure j.asIdeal.ResidueField
+  let P : CommRingCat := of (∀ j, K j)
+  let ξ : Z.obj P := Z.map (ofHom (algebraMap T P)) a
+  intro y
+  choose v hv using ha ⊤ y (by simp)
+  choose q l hl using exists_algebraMap_residueField_comp_eq
+    (v ≫ ofHom (ValuationSubring.subtype _))
+  algebraize [l.hom]
+  -- `k` extends the map `l` from the residue field at `q` to its algebraic closure `K q`
+  let k : K q →ₐ[_] L := IsAlgClosed.lift (R := q.asIdeal.ResidueField)
+  choose p m hm using
+    exists_algebraMap_residueField_comp_eq (P := P) (ofHom (k.toRingHom.comp (evalRingHom K q)))
+  -- The place is the kernel `p` of that extension, with the trivial valuation ring.
+  let j : ResiduePlace (baseRingMap s ξ) := ⟨p, ⊤, by simp⟩
+  let π : of (∀ i : ResiduePlace (baseRingMap s ξ), i.PlaceField) ⟶ of L :=
+    ofHom (evalRingHom PlaceField j) ≫ m
+  refine ⟨⟨⟦toFieldProd ≫ π⟧⟩, ?_⟩
+  calc Z.map (toFieldProd ≫ π) z.point
+    _ = Z.map π (Z.map (ofHom (algebraMap P _)) ξ) := by rw [map_comp_apply, z.map_point_eq]
+    _ = y := by
+      simp_rw [ξ, ← hv, ← map_comp_apply, ← hl]
+      congr 3 with x
+      exact congr($hm _).trans (k.commutes _)
+
 /-- Let `Z` be proper over `D` via `s`. Then there are a ring `P`, a point `ξ ∈ Z(P)` and a
 valuative lift `z` of `ξ`, meaning a point of `Z` over the product of the valuation rings of all
 places of `P` (a place is a prime of `P` with a valuation ring of its residue field containing the
@@ -804,30 +840,9 @@ lemma exists_valuativeLift_hasCohomDenseImage (h : IsProperOver s) :
       _ = Z.map (ofHom (evalRingHom _ j)) (Z.map (ofHom (algebraMap P _)) ξ) := by
         simp only [ξ, ← map_comp_apply]
         rfl
-  -- By `hasCohomDenseImage_of_surjective` it is enough that every point `y` of `Z` in an
-  -- algebraically closed field `L` comes from a place. It comes from a map `T → L`, which extends
-  -- to `P` through the factor `K q`, where `q` is its kernel.
-  refine ⟨P, ξ, ⟨z, hz, h, h_flat, h_closed⟩,
-    h.hasCohomDenseImage_of_surjective isProperOver_placeSpace fun L _ _ y ↦ ?_⟩
-  choose v hv using ha ⊤ y (by simp)
-  choose q l hl using exists_algebraMap_residueField_comp_eq
-    (v ≫ ofHom (ValuationSubring.subtype _))
-  algebraize [l.hom]
-  -- `k` extends the map `l` from the residue field at `q` to its algebraic closure `K q`
-  let k : K q →ₐ[_] L := IsAlgClosed.lift (R := q.asIdeal.ResidueField)
-  choose p m hm using
-    exists_algebraMap_residueField_comp_eq (P := P) (ofHom (k.toRingHom.comp (evalRingHom K q)))
-  -- The place is the kernel `p` of that extension, with the trivial valuation ring.
-  let j : ResiduePlace (baseRingMap s ξ) := ⟨p, ⊤, by simp⟩
-  let π : of (∀ i : ResiduePlace (baseRingMap s ξ), i.PlaceField) ⟶ of L :=
-    ofHom (evalRingHom PlaceField j) ≫ m
-  refine ⟨⟨⟦toFieldProd ≫ π⟧⟩, ?_⟩
-  calc Z.map (toFieldProd ≫ π) z
-    _ = Z.map π (Z.map (ofHom (algebraMap P _)) ξ) := by rw [map_comp_apply, hz]
-    _ = y := by
-      simp_rw [ξ, ← hv, ← map_comp_apply, ← hl]
-      congr 3 with x
-      exact congr($hm _).trans (k.commutes _)
+  let zl : ValuativeLift s ξ := ⟨z, hz, h, h_flat, h_closed⟩
+  exact ⟨P, ξ, zl, h.hasCohomDenseImage_of_surjective isProperOver_placeSpace
+    (surjective_placeSpaceMap_of_valuative_cover ha zl)⟩
 
 /-- A functor of points that is proper over `D` has the continuity property `IsCohomContinuous`
 for filtered limits, with locally constant `Λ`-valued coefficients. -/
