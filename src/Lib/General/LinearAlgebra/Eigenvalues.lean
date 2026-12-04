@@ -21,9 +21,9 @@ public import Lib.General.Groups.CongruenceSubgroups
 /-!
 # Eigenvalues: traces of powers, common eigenvectors, Amitsur's theorem, Sylvester's law
 
-This file collects linear algebra on eigenvalues and characteristic polynomials. It compares characteristic
-polynomials using traces of powers and expresses determinants such as `det (1 - c N)` through
-the roots of the characteristic polynomial.
+This file collects linear algebra on eigenvalues and characteristic polynomials. It compares
+characteristic polynomials using traces of powers and expresses determinants such as
+`det (1 - c N)` through the roots of the characteristic polynomial.
 
 ## Main definitions and results
 
