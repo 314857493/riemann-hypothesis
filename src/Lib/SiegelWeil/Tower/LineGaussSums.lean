@@ -131,7 +131,7 @@ partners for `χ` over `O`. The row datum sends `x` to `χ⁻¹ (det (s; x))` (r
 `det (s y)` a unit to `χ⁻¹ (det (s y))`, and every other `y` to `0`. Being partners means: they
 vanish off the last rows `a` of `k⁻¹`, resp. the first columns `b` of `k`, for `k ∈ GL_n(O)`, and
 the first at `invLastRows e k` is `χ (det k)` times the second at `firstCols e k`. -/
-lemma areMatched_stdRowDatum_stdColDatum (hs : IsIntMatrix O s) :
+lemma areMatched_stdRowDatum_stdColDatum [Fintype a] (hs : IsIntMatrix O s) :
     AreMatched O e χ (stdRowDatum e χ s) (stdColDatum χ s) := by
   refine ⟨fun x (hx : stdColDatum χ 1 ((s.fromRows x).submatrix e.symm id) ≠ 0) ↦ ?_,
     fun y hy ↦ ?_, fun k hk ↦ ?_⟩
