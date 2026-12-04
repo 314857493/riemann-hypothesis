@@ -561,6 +561,46 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
   · exact hw.elim (h_on w) (h_conj w)
   · exact h_off w hw
 
+/-- Multiplying the indicator of integrality off `S ∪ S̄` by the product of Fourier integrals of
+`h.ψ (π (star (y i)) * t)` over `O` (cut off to `π (y i) ∈ O`) collapses to the indicator of
+integrality of `y` everywhere. -/
+private lemma ReadsAt.ite_integral_psi_mul_eq_ite {ι : Type*} [Fintype ι] (h : ReadsAt S π)
+    (y : ι → 𝔸f E) (c : ℂ) :
+    (if ∀ i : ι, idem S.conjClosureᶜ * y i ∈ Ô E then c else 0) *
+        ∏ i : ι, ∫ t : F in (O : Subring F),
+          h.ψ (π (Star.star (y i)) * t) * (if π (y i) ∈ O then 1 else 0) =
+      if ∀ i : ι, y i ∈ Ô E then c else 0 := by
+  -- integrality off `S` and its conjugate, on the conjugate and on `S` is integrality everywhere
+  have h_int : (∀ i : ι, y i ∈ Ô E) ↔
+      (∀ i : ι, idem S.conjClosureᶜ * y i ∈ Ô E) ∧
+        ∀ i : ι, π (Star.star (y i)) ∈ O ∧ π (y i) ∈ O := by
+    simp [h.mem_Ô_iff (y _), forall_and]
+  have h_integral (i : ι) :
+      ∫ t : F in (O : Subring F),
+          h.ψ (π (Star.star (y i)) * t) * (if π (y i) ∈ O then 1 else 0) =
+        if π (Star.star (y i)) ∈ O ∧ π (y i) ∈ O then 1 else 0 := by
+    rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
+  simp only [h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
+
+omit [WeilData E] in
+/-- Reading the `homSource` frame action on `(π x, z, w)` as a matrix gives the combination
+`π y * A.dualK + vecToMatrix z * A.dualL + w * A.dualI` in the dual frame of `A = adaptedFrame h D`,
+where `y` is the finite part of `x`. -/
+private lemma ReadsAt.vecToMatrix_frameAt_homSource_mulVec [Fintype a] [DecidableEq a]
+    (D : X.Splitting W₁ b) (V : Space E a t) (h : ReadsAt S π) [IsBaseAdapted D]
+    (x : Matrix a b (𝔸 E)) (w : Matrix a n F) (z : a × b → F) :
+    vecToMatrix
+        (((D.homSource V).frameAt 1 (adaptedHomBasis b V)).map (fun c : 𝔸 E ↦ π c.2) *ᵥ
+          ((fun c : 𝔸 E ↦ π c.2) ∘ matrixToVec x ⊕ᵥ z ⊕ᵥ matrixToVec w)) =
+      (x.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E))).map π *
+          (adaptedFrame h D).dualK +
+        vecToMatrix z * (adaptedFrame h D).dualL + w * (adaptedFrame h D).dualI := by
+  ext i j
+  -- both sides are sums over the same blocks, up to the order of the terms
+  simp [frameAt_homSource, stdForm, dotProduct, mulVec, vecToMatrix, sum_prod_type, diagonal,
+    apply_ite, Matrix.one_apply]
+  ac_rfl
+
 /-- Let `Φ` be a Schwartz–Bruhat function, and write `y` for the finite part of `x`. Suppose that
 on the matrices `w` whose first block in the frame of `D` is `π y`, the function `Φ` is `G` of the
 first two blocks if `w` is integral and `0` otherwise (`stdDatum`). Then `D.homSlice` (translate
@@ -589,17 +629,6 @@ lemma ReadsAt.homSlice_localDatum [Fintype a] [DecidableEq a]
   set A : IntegralFrame F m n b := adaptedFrame h D
   let f : a × b → F → ℂ := fun i _ ↦ if π (matrixToVec y i) ∈ O then 1 else 0
   let Ψ : Matrix a n F → ℂ := fun z ↦ if IsIntMatrix O z then G (fromCols (y.map π) z) else 0
-  -- the point at which `slice_localDatum` reads `Φ`, in the dual basis of the frame
-  have h_point (w : Matrix a n F) (z : a × b → F) :
-      vecToMatrix
-          (((D.homSource V).frameAt 1 (adaptedHomBasis b V)).map (fun c : 𝔸 E ↦ π c.2) *ᵥ
-            ((fun c : 𝔸 E ↦ π c.2) ∘ matrixToVec x ⊕ᵥ z ⊕ᵥ matrixToVec w)) =
-        y.map π * A.dualK + vecToMatrix z * A.dualL + w * A.dualI := by
-    ext i j
-    -- both sides are sums over the same blocks, up to the order of the terms
-    simp [frameAt_homSource, stdForm, dotProduct, mulVec, vecToMatrix, sum_prod_type, diagonal,
-      apply_ite, Matrix.one_apply]
-    ac_rfl
   -- that point has blocks `π y`, `w`, `vecToMatrix z`, so `h_std` and `stdDatum_blocks` evaluate
   -- `Φ`
   have h_factor (w : Matrix a n F) (z : a × b → F) :
@@ -611,28 +640,23 @@ lemma ReadsAt.homSlice_localDatum [Fintype a] [DecidableEq a]
       simp [IsIntMatrix, forall_and, matrixToVec, vecToMatrix, and_comm]
     rw [h_std _ (A.blocks_mul_K (y.map π) (vecToMatrix z) w), A.stdDatum_blocks, h_prod]
     simp [Ψ, ← ite_and, and_assoc, and_comm]
-  -- integrality off `S` and its conjugate, on the conjugate and on `S` is integrality everywhere
   have h_scalar (c : ℂ) :
       (if ∀ i : a × b, idem S.conjClosureᶜ * (matrixToVec x i).2 ∈ Ô E then c else 0) *
           ∏ i : a × b,
             ∫ t : F in (O : Subring F), h.ψ (π (Star.star (matrixToVec x i).2) * t) * f i t =
         if IsIntMatrix (Ô E) y then c else 0 := by
     have h_coord (i : a × b) : (matrixToVec x i).2 = matrixToVec y i := rfl
-    have h_int : IsIntMatrix (Ô E) y ↔
-        (∀ i : a × b, idem S.conjClosureᶜ * matrixToVec y i ∈ Ô E) ∧
-          ∀ i : a × b, π (Star.star (matrixToVec y i)) ∈ O ∧ π (matrixToVec y i) ∈ O := by
-      simp [IsIntMatrix, h.mem_Ô_iff (y _ _), forall_and, matrixToVec]
-    have h_integral (i : a × b) :
-        ∫ t : F in (O : Subring F), h.ψ (π (Star.star (matrixToVec y i)) * t) * f i t =
-          if π (Star.star (matrixToVec y i)) ∈ O ∧ π (matrixToVec y i) ∈ O then 1 else 0 := by
-      rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
-    simp only [h_coord, h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
+    have h_mat : (∀ i : a × b, matrixToVec y i ∈ Ô E) ↔ IsIntMatrix (Ô E) y := by
+      simp [IsIntMatrix, matrixToVec]
+    simpa only [h_coord, f, h_mat] using h.ite_integral_psi_mul_eq_ite (matrixToVec y) c
   have h_scale : matrixToVec (scaleIdele E • x) = scaleIdele E • matrixToVec x := rfl
   have h_real : (isAdapted_homSource D V).mixedModel.slice
       (fun q : NumberField.InfinitePlace E × (a × b) ↦ (matrixToVec x q.2).1 q.1) v =
       realSlice D V x v := rfl
   rw [homSlice_eq_adapted_slice, h_scale, slice_localDatum h (isAdapted_homSource D V) hΦ
-    (matrixToVec x) v f fun w z ↦ (congrArg Φ (h_point w z)).trans (h_factor w z), h_scalar, h_real]
+    (matrixToVec x) v f fun w z ↦
+      (congrArg Φ (h.vecToMatrix_frameAt_homSource_mulVec D V x w z)).trans (h_factor w z),
+    h_scalar, h_real]
 
 end FiniteSlices
 
