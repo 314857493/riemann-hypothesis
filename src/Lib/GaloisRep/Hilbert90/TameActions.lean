@@ -365,7 +365,8 @@ lemma IsTameAtLevel.exists_smul_mem_span_fixedPoints (h_tame : IsTameAtLevel σ 
     have h_succ (z : ℕ) : (σ ^ (z + 1)) a • τ^[z + 1] v = τ ((σ ^ z) a • τ^[z] v) := by
       simp only [map_smulₛₗ, RingHom.coe_pow, iterate_succ_apply']
     simp only [L, LinearMap.sum_apply]
-    exact Finset.map_sum_range_eq_self_of_periodic (τ : V →+ V) (fun z ↦ (σ ^ z) a • τ^[z] v) h_period h_succ
+    exact Finset.map_sum_range_eq_self_of_periodic (τ : V →+ V) (fun z ↦ (σ ^ z) a • τ^[z] v)
+      h_period h_succ
   have hL_w : L w = w 0 • v := by
     rw [LinearMap.sum_apply, sum_eq_single_of_mem 0 (mem_range.mpr h_tame.pos)]
     · simp
