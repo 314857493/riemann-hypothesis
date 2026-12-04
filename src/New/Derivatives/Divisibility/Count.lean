@@ -571,7 +571,7 @@ end Predicted
 
 namespace Parameters
 variable (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p] {n n' : Type} [Fintype n]
-  [Fintype n'] [DecidableEq n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
+  [Fintype n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
   {F : MvPowerSeries (P.Φ s × n' × n) ℂ_[p]} (hp : chiK P.d p ≠ 1)
   (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
   (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
