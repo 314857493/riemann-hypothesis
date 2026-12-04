@@ -232,7 +232,7 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
     nlinarith only [S.ten_pow_five_le_varrho, (rfl : 𝔰.n = 𝔰.ϱ + 1)]
   calc ‖x a‖ ≤ ∑ i, ‖T.adjugate a i‖ * ‖(T *ᵥ x) i‖ := by
         rw [h_cramer]
-        exact norm_sum_le_of_le _ fun i _ ↦ norm_mul_le _ _
+        exact norm_sum_le_of_le _ fun _ _ ↦ norm_mul_le _ _
     _ ≤ ∑ _ : Fin (𝔰.ϱ + 1), S.b ^ ((2 + (7 * 𝔰.n + 37 * 𝔰.n)) * 𝔰.ϱ) *
           (S.b ^ (7 * 𝔰.n) * ‖∑ l, x l • frameVector y l‖) := by
       gcongr with i

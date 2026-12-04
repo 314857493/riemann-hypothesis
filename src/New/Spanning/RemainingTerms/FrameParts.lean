@@ -186,7 +186,7 @@ lemma coe_mem_saturatedLattice (h_inv : H' * H = 1) {V : Submodule E (κ → E)}
     (sublatticeBasis h_inv V).property
   obtain ⟨t, rfl⟩ : ∃ t : Fin (finrank E V) → E, y *ᵥ t = v := hy.ge hv
   obtain ⟨s, hs⟩ : ∃ s : Fin (finrank E V) → 𝔸f E, m *ᵥ s = ((↑) : E → 𝔸f E) ∘ (y *ᵥ t) :=
-    ⟨a⁻¹.val *ᵥ (((↑) : E → 𝔸f E) ∘ t), funext fun i ↦ by
+    ⟨a⁻¹.val *ᵥ (((↑) : E → 𝔸f E) ∘ t), funext fun _ ↦ by
       simp [hm, Matrix.mul_assoc, (algebraMap E (𝔸f E)).map_mulVec]⟩
   have hs_int : p *ᵥ H *ᵥ m *ᵥ s ∈ intVectors (Ô E) (Fin (finrank E V)) := by
     rw [hs]
@@ -300,7 +300,7 @@ lemma frameMiddle_translateByClassReps (c c' : S.Classes) (γ : S.G E) :
     frameMiddle (S.translateByClassReps c c' γ).val.val =
       (S.classCoordX₀ c).fromCols (fromRows 0 (1 : Matrix Unit Unit (𝔸f E))) *
         finAdeleMatrix (frameMiddle γ.val.val) := by
-  refine Matrix.ext fun i b ↦ ?_
+  refine Matrix.ext fun _ _ ↦ ?_
   simp [frameMiddle, frameImage_translateByClassReps, classCoord_eq_fromBlocks, Matrix.mul_apply]
 
 /-- The `frameMiddle` of the translate gives the coordinates in `X₀ ⊕ Ez` of the image of the frame
@@ -319,7 +319,7 @@ lemma frameMiddle_translateByClassReps_mul_classCoordX₀ (c c' : S.Classes) (γ
       congrArg Matrix.toCols₁ (gram_classCoordMiddle c)
   rw [frameMiddle_translateByClassReps, conjTranspose_mul,
     Matrix.mul_assoc _ _ (S.latticeMiddle (𝔸f E)), Matrix.mul_assoc, h_gram]
-  exact Matrix.ext fun b k ↦ by simp [framePartX₀, middleGram, Matrix.mul_apply, Matrix.one_apply]
+  exact Matrix.ext fun _ _ ↦ by simp [framePartX₀, middleGram, Matrix.mul_apply, Matrix.one_apply]
 
 /-- Let `Λ` be the lattice of the class `c`. The parts in `X₀` of two frames of terms over `c` with
 the same matrix of products differ by vectors of `Λ ∩ X₀`. -/
