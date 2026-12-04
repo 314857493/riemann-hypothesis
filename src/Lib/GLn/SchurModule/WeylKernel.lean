@@ -691,6 +691,29 @@ lemma GL.ext_schur_weylEval (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
   rw [← schur_squarePart_mulVec e y]
   exact h_agree fun τ ↦ (h_unit τ).unit
 
+/-- If a complex matrix `T` commutes with `schur κ g` on the frame vector `v` for every tuple `g`,
+then every nonzero coordinate `i` of `T *ᵥ v` has the highest weight `diagramWeight (rankAt n) κ`
+at every `(τ, a)`. -/
+private lemma tableauWeight_eq_diagramWeight_of_commute_schur
+    {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
+    (h_comm : ∀ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
+      schur κ g *ᵥ T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) =
+        T *ᵥ schur κ g *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)))
+    {i : WeylIndexFamily n κ}
+    (hi : (T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))) i ≠ 0)
+    (τ : Φ) (a : n τ) :
+    tableauWeight i τ a = diagramWeight (rankAt n) κ (τ, rowEquivFin n τ a) := by
+  classical
+  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))
+  -- The diagonal tuple `D` with `2` at `(τ, a)` and `1` elsewhere scales coordinate `i` by
+  -- `2 ^ tableauWeight i τ a`, and `v`, hence `T v`, by `2` to the highest weight.
+  let D (σ : Φ) : Matrix (n σ) (n σ) ℂ := diagonal fun b ↦ if σ = τ ∧ b ≍ a then 2 else 1
+  let m : ℕ := diagramWeight (rankAt n) κ (τ, rowEquivFin n τ a)
+  have hD : schur κ D *ᵥ v = (2 : ℂ) ^ m • v := toPoly_injective (by
+    simp [v, D, m, rowSubst_weylKernel_permArray, ite_and, blockTriangular_diagonal])
+  have h_norm : ‖(schur κ D *ᵥ T *ᵥ v) i‖ = ‖(T *ᵥ (2 : ℂ) ^ m • v) i‖ := by rw [h_comm, hD]
+  simp_all [v, D, m, schur_diagonal, ite_and, mulVec_diagonal, mulVec_smul]
+
 /-- A complex matrix `T` that commutes with `schur κ g` on the frame vector `v` for every tuple `g`
 preserves the highest-weight line, so `T *ᵥ v = c • v` for some `c : ℂ`. -/
 private lemma exists_mulVec_frame_eq_smul
@@ -700,18 +723,7 @@ private lemma exists_mulVec_frame_eq_smul
         T *ᵥ schur κ g *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))) :
     ∃ c : ℂ, T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) =
       c • weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) := by
-  classical
   let v : WeylIndexFamily n κ → ℂ := weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))
-  -- The diagonal tuple `D` with `2` at `(τ, a)` and `1` elsewhere scales coordinate `i` by
-  -- `2 ^ tableauWeight i τ a`, and `v`, hence `T v`, by `2` to the highest weight.
-  have h_weight (i : WeylIndexFamily n κ) (hi : (T *ᵥ v) i ≠ 0) (τ : Φ) (a : n τ) :
-      tableauWeight i τ a = diagramWeight (rankAt n) κ (τ, rowEquivFin n τ a) := by
-    let D (σ : Φ) : Matrix (n σ) (n σ) ℂ := diagonal fun b ↦ if σ = τ ∧ b ≍ a then 2 else 1
-    let m : ℕ := diagramWeight (rankAt n) κ (τ, rowEquivFin n τ a)
-    have hD : schur κ D *ᵥ v = (2 : ℂ) ^ m • v := toPoly_injective (by
-      simp [v, D, m, rowSubst_weylKernel_permArray, ite_and, blockTriangular_diagonal])
-    have h_norm : ‖(schur κ D *ᵥ T *ᵥ v) i‖ = ‖(T *ᵥ (2 : ℂ) ^ m • v) i‖ := by rw [h_comm, hD]
-    simp_all [D, m, schur_diagonal, ite_and, mulVec_diagonal, mulVec_smul]
   -- As the `b_i` are independent, a linear form `φ` on polynomials has the values `(T v)_i` on
   -- them. It sees only the highest weight, so on the `b_i` it is `c` times evaluation at the frame.
   obtain ⟨L, hL⟩ : ∃ L : MatrixPoly (Σ τ : Φ, n τ) ℂ →ₗ[ℂ] WeylIndexFamily n κ → ℂ,
@@ -724,7 +736,7 @@ private lemma exists_mulVec_frame_eq_smul
   ext i
   rw [← hφ]
   exact map_nablaBasis_eq_map_weylKernel_mul_weylEval (rowEquivFin n) i φ fun hi τ a ↦
-    (h_weight i (by rwa [← hφ]) τ a).ge
+    (tableauWeight_eq_diagramWeight_of_commute_schur h_comm (by rwa [← hφ]) τ a).ge
 
 /-- Schur's lemma for the unitary group: a complex matrix `T` that commutes with `schur κ g` for
 every tuple `g` of unitary matrices is a scalar matrix.
