@@ -384,7 +384,7 @@ lemma exists_isAuxPrimeDataAt [NumberField.IsCMField E] {ℓ : ℕ} [ThePrime �
   -- the inertia groups in question sit at places off `T`, so `z` lies in `U`
   have hz : z ∈ U := by
     refine mem_ker_inf_stabilizer_of_mem_normalClosure ?_ (fun _ _ ↦ hℓ) hy s hz_mem
-    rintro w ⟨hwR, hw⟩ hwT
+    rintro w ⟨hwR, _⟩ hwT
     have hw_conj : w ∈ (↑S ∪ placesDividing E ℓ).conjClosure := hRT w hwR hwT
     simp_all
   -- Chebotarev: `P ≠ P̄` off `T ∪ R ∪ R̄` of prime norm, `A` over `P` and a Frobenius `σ` at `A`;
