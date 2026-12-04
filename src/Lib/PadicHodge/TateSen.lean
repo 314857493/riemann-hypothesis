@@ -78,6 +78,12 @@ section Elimination
 
 open UniformSpace.Completion Submodule
 
+/-- Ordering vectors by inclusion of their coordinate supports is well-founded. -/
+private lemma wellFounded_support_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
+    (b : V ≃ₗ[A] ι →₀ A) :
+    WellFounded (InvImage (· < ·) fun v : V ↦ (b v).support) :=
+  InvImage.wf (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
+
 /-- If `y` is supported within `w` and `b w k ≠ 0`, eliminating the `k`-th coordinate strictly
 shrinks the support. -/
 private lemma support_elim_lt {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
@@ -98,8 +104,7 @@ private lemma exists_pivot_of_proportional {A V ι : Type*} [CommRing A] [AddCom
       ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0)
     {w : V} (hw : w ∈ W) (hw₀ : w ≠ 0) :
     ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b w i = 0 → b u i = 0 := by
-  have wf := InvImage.wf (fun v : V ↦ (b v).support) (wellFounded_lt (α := Finset ι))
-  induction w using wf.induction with | _ w ih =>
+  induction w using (wellFounded_support_lt b).induction with | _ w ih =>
     by_contra h_none
     -- Every `y ∈ W` supported within `w` is proportional to `w`: otherwise eliminating a
     -- coordinate gives a smaller nonzero vector of `W`, whose `u` would serve for `w`.
@@ -123,10 +128,9 @@ lemma le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
       (∀ y ∈ W, (∀ i : ι, b v i = 0 → b y i = 0) → ∀ k : ι, b v k • y = b y k • v) →
       ∃ u ∈ W ⊓ W', (∃ k : ι, b u k = 1) ∧ ∀ i : ι, b v i = 0 → b u i = 0) :
     W ≤ W' := by
-  have wf := InvImage.wf (fun w : V ↦ (b w).support) (wellFounded_lt (α := Finset ι))
   -- Subtracting `b w k • u` from `w` gives an element of `W` of smaller support.
   intro w hw
-  induction w using wf.induction with | _ w ih =>
+  induction w using (wellFounded_support_lt b).induction with | _ w ih =>
     obtain rfl | hw₀ := eq_or_ne w 0
     · exact zero_mem _
     obtain ⟨u, ⟨huW, huW'⟩, ⟨k, hk⟩, h_supp⟩ :=
