@@ -6,6 +6,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Algebra.Ring.Int.Units
 public import Lib.SiegelWeil.Tower.RealConeIntegral
+import Lib.DiscreteSeries.FlenstedJensen.SquareIntegrability
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.SiegelWeil.Tower.PrincipalIdeles
 
@@ -438,21 +439,15 @@ lemma realPairWeil_detVector {k : ℕ} (hn : card n = 2 * (k + negCount s))
     have h_sum := negCount_neg_add (a := s)
     have h_eq : negCount (-s) = card {i : n // s i = 1} := by simp [negCount]
     omega
+  have h_half : card n / 2 = k + negCount s := by omega
   have h_exp_pos (w : InfinitePlace E) :
       targetWeight n μ w - Nat.card {i : n // s i = -1} = -(m w : ℤ) := by
-    have h_half : card n / 2 = k + negCount s := by omega
     simp [targetWeight, h_half, hμ w, negCount]
     ring
   have h_exp_neg (w : InfinitePlace E) :
       targetWeight n μ w - Nat.card {i : n // s i = - -1} = -((m w + 2 * k : ℕ) : ℤ) := by
-    have h_half : card n / 2 = k + negCount s := by omega
     simp [targetWeight, h_half, hμ w, h_card_pos]
     ring
-  have h_ne (w : InfinitePlace E) (σ : ℤˣ) : principalMinor (g w) (t · = σ) ≠ 0 := by
-    intro h_zero
-    have h_det := det_eq_prod_principalMinor (hg w)
-    rw [Finset.prod_eq_zero (Finset.mem_univ σ) h_zero] at h_det
-    exact (g w : GL r ℂ).det_ne_zero h_det
   have h_poly (sub : InfinitePlace E × r × n → MvPolynomial (InfinitePlace E × r × n) ℂ)
       (h_sub : ∀ (w : InfinitePlace E) (a : r) (b : n), t a = s b →
         sub (w, a, b) = ∑ i : r, (g w : Matrix r r ℂ) i a • X (w, i, b)) :
@@ -471,16 +466,8 @@ lemma realPairWeil_detVector {k : ℕ} (hn : card n = 2 * (k + negCount s))
   have h_one : ((1 : ℤˣ) : ℤˣ) ≠ -1 := by decide
   simp only [Pi.one_apply, OneMemClass.coe_one, Units.val_one, principalMinor_one, _root_.one_zpow,
     mul_one, Finset.prod_pair h_one, h_exp_pos, h_exp_neg, _root_.zpow_neg, zpow_natCast]
-  rw [← Finset.prod_mul_distrib]
-  have h_factor (w : InfinitePlace E) :
-      (principalMinor (g w) (t · = 1) ^ m w)⁻¹ *
-        (principalMinor (g w) (t · = -1) ^ (m w + 2 * k))⁻¹ *
-        (principalMinor (g w) (t · = 1) ^ m w *
-          principalMinor (g w) (t · = -1) ^ (m w + 2 * k)) = 1 := by
-    have h₁ := pow_ne_zero (m w) (h_ne w 1)
-    have h₂ := pow_ne_zero (m w + 2 * k) (h_ne w (-1))
-    field_simp
-  simp [h_factor]
+  simp only [← mul_inv, Finset.prod_inv_distrib]
+  rw [inv_mul_cancel₀ (by simp [Finset.prod_ne_zero_iff, U.principalMinor_sign_ne_zero]), one_smul]
 
 end DetVector
 
