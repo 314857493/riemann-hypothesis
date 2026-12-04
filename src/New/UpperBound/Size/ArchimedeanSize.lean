@@ -3,7 +3,6 @@ module
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Analysis.SpecialFunctions.Log.Factorial
 public import New.Reduction.PrimeSums
-public import New.Spanning.Unfolding.FillingAdmissible
 public import New.UpperBound.Objects.RowChain
 public import New.UpperBound.Size.Estimates
 import Lib.General.LinearAlgebra.MatrixNormBounds

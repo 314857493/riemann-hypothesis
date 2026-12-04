@@ -165,7 +165,7 @@ lemma exists_rescale_theta_eq_pow_mul_aeval (hp : chiK d p ≠ 1) :
       C.exists_polynomial_of_even_comp_mul h_isog C.theta_mem
         (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight (p := p) w) C.theta_neg
   refine ⟨R.map ιₚ, ?_, ?_⟩
-  · obtain ⟨k, hk⟩ : Odd (primeNorm d p) := odd_primeNorm hp
+  · obtain ⟨k, _⟩ : Odd (primeNorm d p) := odd_primeNorm hp
     have h_deg : 2 * R.natDegree ≤ primeNorm d p := hR.two_mul_natDegree_le
     grind [Polynomial.natDegree_map]
   · rw [← hR.taylorVia_eq, taylorVia, taylorVia, taylorAtZero_comp_mul, rescale_map]
@@ -382,6 +382,42 @@ lemma coeff_two_mul_taylorVia_translatedX_pow (m : ℕ) :
     simpa [hu, coeff_X_pow_mul'] using C.coeff_two_taylorVia_translatedX (p := p)
   simp [hu, mul_pow, ← pow_mul, coeff_X_pow_mul', hu_one]
 
+/-- The induction step of `norm_coeff_pow_taylorVia_translatedX_lt_one`: for an inert prime
+`p = 2 m + 1` and `n + 2 ≤ m`, if the `[z ^ (p - 1)]` coefficients of `x ^ n` and `x ^ (n + 1)`
+have norm less than `1`, then so does that of `x ^ (n + 2)`. -/
+private lemma norm_coeff_pow_taylorVia_translatedX_step_lt_one (hp : chiK d p = -1) {m n : ℕ}
+    (hp_eq : p = 2 * m + 1) (hn : n + 2 ≤ m)
+    (h₀ : ‖coeff (p - 1) (taylorVia ιₚ C.translatedX ^ n)‖ < 1)
+    (h₁ : ‖coeff (p - 1) (taylorVia ιₚ C.translatedX ^ (n + 1))‖ < 1) :
+    ‖coeff (p - 1) (taylorVia ιₚ C.translatedX ^ (n + 2))‖ < 1 := by
+  have hp_prime : p.Prime := Fact.out
+  set c₀ : ℂ_[p] := coeff (p - 1) (taylorVia ιₚ C.translatedX ^ n)
+  set c₁ : ℂ_[p] := coeff (p - 1) (taylorVia ιₚ C.translatedX ^ (n + 1))
+  set c₂ : ℂ_[p] := coeff (p - 1) (taylorVia ιₚ C.translatedX ^ (n + 2))
+  have h_recursion_small :
+      ‖(4 * n + 6) * c₂ + (n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀‖ < 1 :=
+    C.norm_coeff_pow_taylorVia_translatedX_recursion_lt_one hp n
+  -- `4 n + 6 = 2 (2 n + 3)` with `p` odd and `2 n + 3 < p`.
+  have h_coprime : p.Coprime (2 * (2 * n + 3)) :=
+    .mul_right (Nat.coprime_two_right.2 ⟨m, hp_eq⟩)
+      (Nat.coprime_of_lt_prime (Nat.succ_ne_zero _) (by omega) hp_prime)
+  have h_leading_unit : ‖(4 * n + 6 : ℂ_[p])‖ = 1 := by
+    rw [← h_coprime.norm_natCast_eq_one ℂ_[p]]
+    norm_num [mul_add, ← mul_assoc]
+  have h_factor₁ : ‖(n + 1) * ιₚ C.a₁ ^ 2‖ ≤ 1 := by
+    rw [norm_mul, norm_pow]
+    refine (mul_le_of_le_one_left (by positivity) ?_).trans
+      (pow_le_one₀ (norm_nonneg _) C.norm_a₁_le_one)
+    exact_mod_cast norm_natCast_le_one ℂ_[p] (n + 1)
+  have h_previous_terms_small : ‖(n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀‖ < 1 :=
+    norm_lt_one_of_eq_mul_add_mul h_factor₁ (mod_cast norm_natCast_le_one ℂ_[p] (4 * n + 2))
+      rfl h₁ h₀
+  -- The leading coefficient is a unit, so the recursion propagates strict smallness to `c₂`.
+  calc ‖c₂‖ = ‖(4 * n + 6) * c₂‖ := by rw [norm_mul, h_leading_unit, one_mul]
+    _ = ‖((4 * n + 6) * c₂ + (n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀) +
+          -((n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀)‖ := by ring_nf
+    _ < 1 := (norm_add_le_max _ _).trans_lt (max_lt h_recursion_small (by rwa [norm_neg]))
+
 /-- Let `d ≡ 7` modulo `8` be a prime and `p = 2 m + 1` a prime that is inert in `ℚ(√-d)`. If the
 coefficient of `z ^ (p - 1)` in `x` has norm less than `1`, then so does that in `x ^ n` for every
 `n ≤ m`, by the recursion for these coefficients. -/
@@ -394,32 +430,8 @@ lemma norm_coeff_pow_taylorVia_translatedX_lt_one (hp : chiK d p = -1) {m : ℕ}
   | zero => simp [coeff_one, Nat.sub_ne_zero_of_lt hp_prime.one_lt]
   | one => simpa only [pow_one] using h_lt
   | more n ih₀ ih₁ =>
-    set c₀ : ℂ_[p] := coeff (p - 1) (taylorVia ιₚ C.translatedX ^ n)
-    set c₁ : ℂ_[p] := coeff (p - 1) (taylorVia ιₚ C.translatedX ^ (n + 1))
-    set c₂ : ℂ_[p] := coeff (p - 1) (taylorVia ιₚ C.translatedX ^ (n + 2))
-    have h_recursion_small :
-        ‖(4 * n + 6) * c₂ + (n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀‖ < 1 :=
-      C.norm_coeff_pow_taylorVia_translatedX_recursion_lt_one hp n
-    -- `4 n + 6 = 2 (2 n + 3)` with `p` odd and `2 n + 3 < p`.
-    have h_coprime : p.Coprime (2 * (2 * n + 3)) :=
-      .mul_right (Nat.coprime_two_right.2 ⟨m, hp_eq⟩)
-        (Nat.coprime_of_lt_prime (Nat.succ_ne_zero _) (by omega) hp_prime)
-    have h_leading_unit : ‖(4 * n + 6 : ℂ_[p])‖ = 1 := by
-      rw [← h_coprime.norm_natCast_eq_one ℂ_[p]]
-      norm_num [mul_add, ← mul_assoc]
-    have h_factor₁ : ‖(n + 1) * ιₚ C.a₁ ^ 2‖ ≤ 1 := by
-      rw [norm_mul, norm_pow]
-      refine (mul_le_of_le_one_left (by positivity) ?_).trans
-        (pow_le_one₀ (norm_nonneg _) C.norm_a₁_le_one)
-      exact_mod_cast norm_natCast_le_one ℂ_[p] (n + 1)
-    have h_previous_terms_small : ‖(n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀‖ < 1 :=
-      norm_lt_one_of_eq_mul_add_mul h_factor₁ (mod_cast norm_natCast_le_one ℂ_[p] (4 * n + 2))
-        rfl (ih₁ (by omega)) (ih₀ (by omega))
-    -- The leading coefficient is a unit, so the recursion propagates strict smallness to `c₂`.
-    calc ‖c₂‖ = ‖(4 * n + 6) * c₂‖ := by rw [norm_mul, h_leading_unit, one_mul]
-      _ = ‖((4 * n + 6) * c₂ + (n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀) +
-            -((n + 1) * ιₚ C.a₁ ^ 2 * c₁ + (4 * n + 2) * c₀)‖ := by ring_nf
-      _ < 1 := (norm_add_le_max _ _).trans_lt (max_lt h_recursion_small (by rwa [norm_neg]))
+    exact C.norm_coeff_pow_taylorVia_translatedX_step_lt_one hp hp_eq hn
+      (ih₀ (by omega)) (ih₁ (by omega))
 
 /-- Let `d ≡ 7` modulo `8` be a prime and `p` a prime that is inert in `ℚ(√-d)`. The coefficient of
 `z ^ (p - 1)` in the Taylor series `x` of `℘(z + t) - ℘(t)`, mapped by `ιₚ : ℂ →+* ℂ_[p]`, has norm

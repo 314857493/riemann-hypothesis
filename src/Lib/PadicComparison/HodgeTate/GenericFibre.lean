@@ -304,7 +304,7 @@ lemma exists_periodAlg_iso_genericAlg :
   -- inverse of `ProdRing ≅ ProdRing^`, and `ℂ_p ⊗ ProdRing ≅ ProdRing[1/p]`.
   let toCpl : algFunctor ≅ algFunctor ⋙ algCompletion OC p :=
     isoOfAppBijective (algFunctor.whiskerLeft (algCompletion.of OC p)) fun c ↦
-      AdicCompletion.of_bijective_iff.mpr c.isAdicComplete_prodRing
+      AdicCompletion.of_bijective_iff.mpr (IsAdicComplete.pi_span_natCast p)
   let θ : tilt ⋙ periodAlg OC ≅ algFunctor :=
     isoWhiskerRight thetaIso (algCompletion OC p) ≪≫ toCpl.symm
   have hθ (c : PadicTest) (w : (wittFunctor (WittVector p OFlat)).obj (tilt.obj c)) :

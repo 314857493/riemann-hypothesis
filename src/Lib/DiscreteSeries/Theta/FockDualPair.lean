@@ -5,7 +5,6 @@ import Mathlib.Algebra.Order.Star.Int
 public import Lib.DiscreteSeries.Rigidity.RepresentationsAndCasimirs
 public import Lib.GLn.SchurModule.Basic
 public import Lib.Weil.Fock.Basic
-import Lib.Cohomology.Etale.Basic
 
 /-!
 # Fock space oscillator actions, joint harmonics and Fischer decomposition
@@ -327,6 +326,27 @@ theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
     simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
   simp [glOp, raiseOp, lowerOp, ha, hb]
 
+omit [Fintype R] in
+/-- For rows `x` and `z` of the same sign, the matrix unit `E x z` of the row action and the
+Laplacian `fockLaplacian a b` satisfy the commutation rule of the matrix units:
+`[E x z, fockLaplacian a b] = δ_za fockLaplacian x b - δ_bx fockLaplacian a z`. -/
+theorem oscRowsUnit_fockLaplacian_commutator {x z : R} (h : ε x = ε z) (a b : R) :
+    T.oscRowsUnit x z * T.fockLaplacian a b - T.fockLaplacian a b * T.oscRowsUnit x z =
+      (if z = a then T.fockLaplacian x b else 0) - if b = x then T.fockLaplacian a z else 0 := by
+  classical
+  -- The scalar part of `E x z` is central.
+  have h_central :
+      T.oscRowsUnit x z * T.fockLaplacian a b - T.fockLaplacian a b * T.oscRowsUnit x z =
+        (∑ c, glOp T.indexSign (T.varEquiv (x, c)) (T.varEquiv (z, c))) * T.fockLaplacian a b -
+          T.fockLaplacian a b * ∑ c, glOp T.indexSign (T.varEquiv (x, c)) (T.varEquiv (z, c)) := by
+    by_cases hxz : x = z <;> simp [oscRowsUnit, h, hxz, add_mul, mul_add, Int.cast_comm]
+  -- The terms satisfy the rule of the matrix units, and only pairs of equal columns contribute.
+  -- For `z = a` the variables `(x, c)` and `(a, c)` have the same sign.
+  rw [h_central, fockLaplacian, Finset.sum_mul_sum, Finset.sum_mul_sum, Finset.sum_comm]
+  simp only [← sum_sub_distrib, glOp_commutator]
+  obtain rfl | hza := eq_or_ne z a <;>
+    simp [ite_and, pairSign, fockLaplacian, eq_comm (a := x), *]
+
 /-- The polarisation `∑ c, X_{a c} * ∂Φ/∂X_{b c}` of the polynomial `Φ`, summed over the columns `c`
 where the variable `(b, c)` has sign `s`. -/
 def polarization (a b : R) (s : ℤˣ) : MvPolynomial ι ℂ :=
@@ -471,7 +491,7 @@ variable {R C : Type} {ι : Type _} [Fintype R] [Fintype C]
 data with rows and columns exchanged and the sign `σ` negated. -/
 theorem FockDualPair.IsMatchedPair.swap {l' : HCParam ε'} {l : HCParam ε} {r : R} {c : C}
     (hrc : T.IsMatchedPair l l' r c) : T.swap.IsMatchedPair l' l c r := by
-  obtain ⟨h_param, h_large⟩ := hrc
+  obtain ⟨h_param, _⟩ := hrc
   -- Both the sign of the variable and the centred parameter change sign.
   have h_sign : (T.swap.varSign (c, r) : ℤ) = -T.varSign (r, c) := by
     simp [pairSign, mul_right_comm]
@@ -528,7 +548,7 @@ theorem oscRows_E_eq_polarization_sub {a b : R} {P : MvPolynomial ι ℂ} (hab :
   have h_term (c : C) : glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) P =
       if T.varSign (b, c) = 1 then X (T.varEquiv (a, c)) * pderiv (T.varEquiv (b, c)) P
       else -(X (T.varEquiv (b, c)) * pderiv (T.varEquiv (a, c)) P) - if a = b then P else 0 := by
-    split_ifs with h h_eq <;>
+    split_ifs <;>
       simp [glOp, raiseOp, lowerOp, *]; ring
   simp [oscRows_E, oscRowsUnit, hab, h_term, h_sign, sum_ite, polarization, vacuumWeight,
     pairSign, units_ne_iff_eq_neg, sum_sub_distrib, DFunLike.ite_apply]
@@ -672,16 +692,17 @@ theorem isLaplaceHarmonic_of_isKHighest {ν : R → ℤ} {l : HCParam ε} {P : M
       T.fockLaplacian a b P = 0) :
     T.IsLaplaceHarmonic P := by
   classical
-  -- The compact `E x z` act on the family `T.fockLaplacian a b` as on matrix units, by the
-  -- canonical commutation relations.
+  -- The compact `E x z` act on the family `T.fockLaplacian a b` as on matrix units
+  -- (`oscRowsUnit_fockLaplacian_commutator`).
   have h_comm (x z a b : R) (h : ε x = ε z) :
       T.oscRows.E x z (T.fockLaplacian a b P) = T.fockLaplacian a b (T.oscRows.E x z P) +
         (if z = a then T.fockLaplacian x b P else 0) -
           if b = x then T.fockLaplacian a z P else 0 := by
-    simp +contextual [oscRows_E, oscRowsUnit, fockLaplacian, pairSign, h, glOp, raiseOp_comm,
-      lowerOp_comm, lowerOp_raiseOp, -zsmul_eq_mul, apply_ite (raiseOp ..),
-      apply_ite (lowerOp ..), sum_comm (t := univ), ite_and, sum_add_distrib, DFunLike.ite_apply]
-    abel
+    have h_op := LinearMap.congr_fun (T.oscRowsUnit_fockLaplacian_commutator h a b) P
+    simp only [LinearMap.sub_apply, mul_apply_eq_comp, DFunLike.ite_apply,
+      LinearMap.zero_apply] at h_op
+    rw [oscRows_E]
+    linear_combination h_op
   -- Induction on `l b - l a`.
   suffices h_all : ∀ p : R × R, ε p.1 ≠ ε p.2 → T.fockLaplacian p.1 p.2 P = 0 from
     fun a b ↦ h_all (a, b)
@@ -696,7 +717,7 @@ theorem isLaplaceHarmonic_of_isKHighest {ν : R → ℤ} {l : HCParam ε} {P : M
   refine h_zero a b hab ⟨fun x ↦ ?_, fun x z hxz h_lt ↦ ?_⟩
   · rw [h_comm x x a b rfl, h_weight]
     simp only [map_smul, Pi.add_apply, Pi.sub_apply, single_apply, eq_comm (a := b)]
-    split_ifs <;> simp_all [add_smul, sub_smul]
+    split_ifs <;> subst_vars <;> simp [add_smul, sub_smul] at hab ⊢
   · rw [h_comm x z a b hxz, h_raise x z hxz h_lt, map_zero, zero_add]
     split_ifs <;> grind
 
@@ -715,7 +736,7 @@ theorem mapsTo_perpInDegree {a : R} {N G : Submodule ℂ (MvPolynomial ι ℂ)} 
       -FockDualPair.indexSign]
     grind [smul_mem, add_mem]
   have h_adj (y z : MvPolynomial ι ℂ) : ⟪z, T.oscRows.E a b y⟫_ℂ = ⟪T.oscRows.E b a z, y⟫_ℂ := by
-    obtain rfl | h_ne := eq_or_ne a b <;>
+    obtain rfl | _ := eq_or_ne a b <;>
       simp [oscRows_E_eq_polarization_sub, polarization, *, Ne.symm, mul_comm, pairSign]
   intro y ⟨hy_perp, hy_deg⟩
   refine ⟨fun z ⟨hz_deg, hz_mem⟩ ↦ ?_, h_deg hab hy_deg⟩

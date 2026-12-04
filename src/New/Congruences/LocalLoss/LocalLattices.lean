@@ -2,7 +2,8 @@ module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
 import TauCeti.LinearAlgebra.Pi
-public import New.Congruences.GaloisRepresentations.SelmerHypotheses
+public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
+public import New.Congruences.GaloisRepresentations.LocalData
 public import New.Congruences.LocalLoss.CrystallineCocycles
 import Lib.PadicHodge.Crystalline.HodgeTateForms
 import Lib.PadicHodge.Crystalline.Regularity
@@ -91,7 +92,7 @@ lemma isTameType_of_roots {N r : ℕ} {K : O[X] → Prop} {M : Multiset (PadicAl
       (sum_le_card_nsmul _ r (by simpa using fun y hy ↦ (h_minpoly y hy).2)).trans <| by
         simpa using Nat.mul_le_mul_right r h_card
   refine ⟨hK _ fun y hy ↦ ?_, q, hq_monic, hq_natDegree, hK _ fun y hy ↦ ?_⟩
-  · obtain ⟨a, ha, hya⟩ := h_root y hy
+  · obtain ⟨a, _, hya⟩ := h_root y hy
     obtain ⟨c, hc⟩ : ℓ ^ a - 1 ∣ (Finset.Icc 1 r).lcm fun i : ℕ ↦ ℓ ^ i - 1 :=
       Finset.dvd_lcm (by simpa)
     simp [hc, pow_mul, hya]
@@ -253,7 +254,7 @@ lemma IsConjSelfDualOfLevel.inClass_localLattice {𝓡 : GalRep ℓ D.E n → Pr
     (h_selfDual : IsConjSelfDualOfLevel D t τ S R) (hR : 𝓡 R) (hu : IsLatticeIn R u)
     (w : placesDividing D.E ℓ) :
     InClass (crystallinityFilter w) (KillsAboveM 𝓡 w) (jumpSetAt τ w) (localLattice u w) := by
-  refine ⟨?_, fun γ i hi ↦ ?_, fun s Q ⟨_, h_kills⟩ hs ↦ ?_⟩
+  refine ⟨?_, fun γ i _ ↦ ?_, fun s Q ⟨_, h_kills⟩ hs ↦ ?_⟩
   · -- Instantiate the local conditions using `localChart`. At `w`, `R` is potentially
     -- crystalline, and crystalline if `w` is not in `placesAboveM D`.
     obtain ⟨⟨-, h_potCrys⟩, -, h_good⟩ :=

@@ -1,9 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.OneLift.ComparisonOperator.ThetaKernelEstimates
-import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.DiscreteSeries.Holomorphic.ModelFunction
 import Lib.DiscreteSeries.Rigidity.HighestVectorsAndFiltration
@@ -477,7 +475,8 @@ lemma exists_sum_choiceFn_eq_integral {o : D.CarrierIndex → ℤ} (ho : IsPosFi
       (Function.Embedding.inl.trans e) D.reducedHalfGap fun _ ↦ D.m
     have h_unit (r : D.RowChoice) : IsUnit (D.shortRows r) := by simp [shortRows]
     exact reproducing_formula_modKernel ho D.ideal_untwistedModulus_eq_span
-      nonempty_modulus_places S (hasWeight_upsilonU1_pow D.m) .one (by simp [IsKDominant]) h_int
+      (nonempty_modulus_places (ϑ := TameChar.one) (b := false)) S (hasWeight_upsilonU1_pow D.m)
+      .one (by simp [IsKDominant]) h_int
       h_card e minor_ne minor_hol (fun p rows ↦ Q (p, rows))
       (fun p ↦ realPairWeil_mem_span_pairedDetProd _ (h_unit (p, 0)) _ _) g₁
   -- The product of `Ψ` with the datum `δ` is a combination of additive characters.
@@ -848,7 +847,7 @@ lemma isAdelicHol_star_goodForms (F : D.goodForms (D.spaceW j)) :
     rw [← lift, D.coe_adjoint_singleLift]
   -- The polynomial of the highest vector is a product of joint harmonics, hence holomorphic; by
   -- equivariance so is the polynomial of every vector.
-  obtain ⟨⟨harm, joint, pol_top⟩, -⟩ := (D.fitsParams_descentPair .one j).exists_isJointHarmonic
+  obtain ⟨⟨_, joint, pol_top⟩, -⟩ := (D.fitsParams_descentPair .one j).exists_isJointHarmonic
   let pol := polyVector (realSigns D.E (homSigns (D.signsW j) 1)) ∘ₗ
     (untwistedDescentPair j).fockPoly
   have hol ξ : pol ξ ∈ holomorphicData (D.signsW j) 1 (orderW j) (conjHolomorphicWeight j)
@@ -905,7 +904,8 @@ lemma integral_mul_sum_choiceFn_eq_zero (F : D.goodForms (D.spaceW j))
     (paramW_lt_of_orderW_lt 1) (fit.paramsCorrespond 1).hasGap_left.injective (fit.numbering_eq 1) _
     fit.colsMinus_eq_zero
   obtain ⟨a, repro⟩ := reproducing_formula_modKernel isPosFirstOrder_orderW
-    (D.ideal_untwistedModulus_eq_span (c := 2)) nonempty_modulus_places (D.spaceW j)
+    (D.ideal_untwistedModulus_eq_span (c := 2))
+    (nonempty_modulus_places (ϑ := TameChar.one) (b := false)) (D.spaceW j)
     (hasWeight_upsilonU1_pow _) (hasWeight_upsilonU1_zpow (D.m / 2 - j))
     (isKDominant_kernelWeight j) h_int rank_lt .inl top_ne top_hol (fun _ ↦ Q)
     (fun _ _ ↦ by

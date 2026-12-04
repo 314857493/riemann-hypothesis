@@ -205,12 +205,17 @@ lemma gradedLatticeBasis_mulVec_apply_inr (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) (c
 
 namespace Grading.SpansLattice
 
+section LatticeMembership
+
+variable (hL : Y.SpansLattice a π u)
+include hL
+
 omit [Fintype X] in
 /-- Suppose `hL : Y.SpansLattice a π u`, that is, the lattice `V.lattice 1` is spanned over `Ô E` by
 the columns of `gradedLatticeBasis Y.indexEquiv a π u`. Then every vector `y : ι → 𝔸f E` has
 coordinates `c` in this basis. Moreover, `y` lies in `V.lattice 1` if and only if every `c i` lies
 in `Ô E`. -/
-lemma exists_gradedLatticeBasis_mulVec_eq (hL : Y.SpansLattice a π u) (y : ι → 𝔸f E) :
+lemma exists_gradedLatticeBasis_mulVec_eq (y : ι → 𝔸f E) :
     ∃ c : ι → 𝔸f E, gradedLatticeBasis Y.indexEquiv a π u *ᵥ c = y ∧
       (y ∈ V.lattice 1 ↔ ∀ i : ι, c i ∈ Ô E) := by
   obtain ⟨k, hk, h_frame⟩ : ∃ k ∈ intGL ι (Ô E),
@@ -229,7 +234,7 @@ attached to the ideles `a`, `π` and the unitary scale `u`: the vectors of `X`, 
 if three conditions hold, on its coordinates at `X`, at the last index, and on the string. The only
 condition that links two coordinates glues the last index to the middle, the `b` with
 `b = b.rev`. -/
-lemma mem_lattice_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
+lemma mem_lattice_iff {y : ι → 𝔸f E} :
     y ∈ V.lattice 1 ↔
       (∀ i : X, y (Y.indexEquiv (.inl (.inl i))) ∈ Ô E) ∧
       (if Odd s then star π.val else 1) * y (Y.indexEquiv (.inl (.inr ()))) ∈ Ô E ∧
@@ -269,7 +274,7 @@ lemma mem_lattice_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
 `V.lattice 1` has the standard basis for `a`, `π`, `u` (the basis vectors rescaled, except that for
 odd `s` the last vector of `X ⊕ Unit` is combined with the middle string vector), then it contains
 the part in each grade of each of its vectors, since both combined vectors have grade `0`. -/
-lemma isGraded (hL : Y.SpansLattice a π u) : Y.IsGraded (V.lattice 1) := by
+lemma isGraded : Y.IsGraded (V.lattice 1) := by
   intro d y hy
   have h_proj (i : ι) : Y.gradeProj d y i = if Y.gradeOf i = d then y i else 0 := by
     simp [gradeProj, mulVec_diagonal]
@@ -293,7 +298,7 @@ lemma isGraded (hL : Y.SpansLattice a π u) : Y.IsGraded (V.lattice 1) := by
 `Λ⁻ = Y.latticeMinus 1` with the span of the string, onto which `Y.stringProj` projects, is the sum
 of its lines: the multiples of the string vector `b` by the fractional ideal of
 `lineIdele a u b`. -/
-lemma mem_latticeMinus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
+lemma mem_latticeMinus_iff {y : ι → 𝔸f E} :
     y ∈ Y.latticeMinus 1 ↔ Y.stringProj y = y ∧
       ∀ b : Fin s, (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b)) ∈ Ô E := by
   rw [mem_latticeMinus, and_comm, hL.mem_lattice_iff]
@@ -304,7 +309,7 @@ lemma mem_latticeMinus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u) :
 and let `N = π π̄` be split and squarefree. If `y` lies in the span of the string and each
 coordinate `(lineIdele a u b)⁻¹ y_b` on the string is integral, times `N` at the middle vector,
 then `y` lies in `Λ⁺ = Y.latticePlus 1`. -/
-private lemma mem_latticePlus_of_forall_mul_mem {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
+private lemma mem_latticePlus_of_forall_mul_mem {y : ι → 𝔸f E}
     (hπ : IsSplitSquarefree P N π) (hy : Y.stringProj y = y)
     (h_line : ∀ b : Fin s, (if b = b.rev then algebraMap E (𝔸f E) N else 1) *
       ((lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))) ∈ Ô E) :
@@ -341,8 +346,7 @@ of `X ⊕ Unit` is combined with the middle one. Let `N = π π̄` be split and 
 places of `π`. Then the projection `Λ⁺ = Y.latticePlus 1` of `Λ` by `Y.stringProj` to the span of
 the string is the sum of its lines: the multiples of the string vector `b` by the fractional ideal
 of `lineIdele a u b`, times `N⁻¹` at the middle vector, the `b` with `b = b.rev`. -/
-lemma mem_latticePlus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
-    (hπ : IsSplitSquarefree P N π) :
+lemma mem_latticePlus_iff {y : ι → 𝔸f E} (hπ : IsSplitSquarefree P N π) :
     y ∈ Y.latticePlus 1 ↔ Y.stringProj y = y ∧ ∀ b : Fin s,
       (if b = b.rev then algebraMap E (𝔸f E) N else 1) *
         ((lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b))) ∈ Ô E := by
@@ -364,6 +368,8 @@ lemma mem_latticePlus_iff {y : ι → 𝔸f E} (hL : Y.SpansLattice a π u)
     · simpa [hb] using h_line
   · rintro ⟨hy, h_line⟩
     exact hL.mem_latticePlus_of_forall_mul_mem hπ hy h_line
+
+end LatticeMembership
 
 /-- The grading `Y` of the hermitian space `V` has a string of `s` basis vectors; `𝔢 ^ i` is a
 multiple of the string vector `i` by an element of `E` and has grade `s - 1 - 2 i`, and `N` is the

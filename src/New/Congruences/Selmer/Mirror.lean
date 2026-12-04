@@ -345,6 +345,44 @@ lemma eq_zero_of_mem_dualSelmer_of_forall_sahGroup (hH : ∀ h ∈ T.sahGroup, y
 /-! ### First step: `Ψ(h, h) = 0` -/
 
 open scoped Classical in
+/-- For a new auxiliary prime `P ∉ R` with `star P ∉ R`, Frobenius `l.frob, conjGal l.frob ∈ U`,
+and normalised tame generator `δ`, dual-Selmer reciprocity at the conjugate pair `(P, star P)`
+gives `y l.frob (z δ) + y (conjGal l.frob) (z (conjGal δ)⁻¹) = 0` for every cocycle `z` in
+`T.tiedSelmer (insert P J) J x i a`. -/
+private lemma dualSelmer_frob_add_conj_frob_tameGenerator_eq_zero {P : FinPlace E}
+    {l : AuxPrimeData E (ℓ ^ N)} (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (hPR : P ∉ R)
+    (hPR' : star P ∉ R) (hφ : l.frob ∈ T.reductionKer M N)
+    (hφ_conj : conjGal l.frob ∈ T.reductionKer M N) {δ : Gal(Ω/E)}
+    (hδ : IsTameGeneratorFor (K := E) (ℓ ^ N) l.place δ) {z : Gal(Ω/E) → n → QuotSpan a}
+    (hz : z ∈ T.tiedSelmer (insert P J) J x i a) :
+    y l.frob (z δ) + y (conjGal l.frob) (z (conjGal δ)⁻¹) = 0 := by
+  have hP_data : IsAuxPrimeDataAt (↑(J.erase P₀) ∪ placesDividing E ℓ) P l :=
+    hl.anticyclotomic _ subset_rfl
+  let p : SplitPrime (ℓ ^ N) (T.reductionKer M N) :=
+    { prime := P, place := l.place, isPlaceOver := hP_data.isPlaceOver, frob := l.frob
+      isFrob := hP_data.isFrob, frob_mem := hφ, tameGenerator := δ, isTameGeneratorFor := hδ }
+  let p' : SplitPrime (ℓ ^ N) (T.reductionKer M N) :=
+    { prime := star P, place := conjPlace l.place, isPlaceOver := hP_data.isPlaceOver.conjPlace_star
+      frob := conjGal l.frob, isFrob := by simpa using hP_data.isFrob.conjPlace_conjGal
+      frob_mem := hφ_conj, tameGenerator := (conjGal δ)⁻¹
+      isTameGeneratorFor := isTameGeneratorFor_conjGal_inv hP_data.isPlaceOver hδ }
+  have h_ram : (unionWithConj T.places ((insert P J).erase P₀) : Set (FinPlace E)) ⊆
+      unionWithConj T.places (J.erase P₀) ∪ Set.range fun j : Fin 2 ↦ (![p, p'] j).prime := by
+    intro v _
+    have hv_cases : v ∈ unionWithConj T.places (J.erase P₀) ∨ v = P ∨ v = star P := by grind
+    simpa [p, p', Matrix.range_cons, eq_comm] using hv_cases
+  have h_mem : z ∈ (T.tiedSetting hp hV hN ha A).cocycles
+      (Set.range fun j : Fin 2 ↦ (![p, p'] j).prime) :=
+    T.mem_cocycles_tiedSetting hp hV hN ha A (T.mem_selmerModule_erase hp ha hz)
+      (Set.union_subset_union_left _ Set.subset_union_left) h_ram
+  have h_zero : ∑ j : Fin 2, y (![p, p'] j).frob (z (![p, p'] j).tameGenerator) = 0 :=
+    hy.sum_eq_zero ![p, p']
+      (by simp [Function.Injective, Fin.forall_fin_two, p, p', hP_data.star_ne,
+        hP_data.star_ne.symm])
+      (by simp [p, p', hPR, hPR']) _ h_mem
+  simpa [p, p'] using h_zero
+
+open scoped Classical in
 /-- Let `y` lie in the dual Selmer group. Let `P` be a new auxiliary prime for datum `i`, with
 `P, P̄ ∉ R`: it has prime norm, lies with `P̄` outside `J ∪ S₀`, and its data `l` (tame generator
 `γ`, Frobenius element `φ`, character) meet the conditions `IsNewAuxiliaryPrime` for being added to
@@ -366,30 +404,8 @@ lemma dualSelmer_frob_add_conj_frob_eq_zero {P : FinPlace E} {l : AuxPrimeData E
   obtain ⟨k, hk, hk'⟩ := T.exists_apply_pair_eq_nsmul (ha.trans (pow_dvd_pow _ hN.le))
     (fun h ↦ hl.notMem_bad (T.subset h)) (fun h ↦ hl.star_notMem_bad (T.subset h))
     hP_data.isPlaceOver hP_data.tame_gen.1 hδ hz_coc hz_lc
-  let p : SplitPrime (ℓ ^ N) (T.reductionKer M N) :=
-    { prime := P, place := l.place, isPlaceOver := hP_data.isPlaceOver, frob := l.frob
-      isFrob := hP_data.isFrob, frob_mem := hφ, tameGenerator := δ, isTameGeneratorFor := hδ }
-  let p' : SplitPrime (ℓ ^ N) (T.reductionKer M N) :=
-    { prime := star P, place := conjPlace l.place, isPlaceOver := hP_data.isPlaceOver.conjPlace_star
-      frob := conjGal l.frob, isFrob := by simpa using hP_data.isFrob.conjPlace_conjGal
-      frob_mem := hφ_conj, tameGenerator := (conjGal δ)⁻¹
-      isTameGeneratorFor := isTameGeneratorFor_conjGal_inv hP_data.isPlaceOver hδ }
-  have h_ram : (unionWithConj T.places ((insert P J).erase P₀) : Set (FinPlace E)) ⊆
-      unionWithConj T.places (J.erase P₀) ∪ Set.range fun j : Fin 2 ↦ (![p, p'] j).prime := by
-    intro v _
-    have hv_cases : v ∈ unionWithConj T.places (J.erase P₀) ∨ v = P ∨ v = star P := by grind
-    simpa [p, p', Matrix.range_cons, eq_comm] using hv_cases
-  have h_mem : t • k • z ∈ (T.tiedSetting hp hV hN ha A).cocycles
-      (Set.range fun j : Fin 2 ↦ (![p, p'] j).prime) :=
-    T.mem_cocycles_tiedSetting hp hV hN ha A
-      (T.mem_selmerModule_erase hp ha (Submodule.smul_mem _ t (nsmul_mem hz k)))
-      (Set.union_subset_union_left _ Set.subset_union_left) h_ram
-  have h_zero : ∑ j : Fin 2, y (![p, p'] j).frob ((t • k • z) (![p, p'] j).tameGenerator) = 0 :=
-    hy.sum_eq_zero ![p, p']
-      (by simp [Function.Injective, Fin.forall_fin_two, p, p', hP_data.star_ne,
-        hP_data.star_ne.symm])
-      (by simp [p, p', hPR, hPR']) _ h_mem
-  simpa [p, p', hk, hk'] using h_zero
+  simpa [hk, hk'] using dualSelmer_frob_add_conj_frob_tameGenerator_eq_zero hy hl hPR hPR' hφ
+    hφ_conj hδ (Submodule.smul_mem _ t (nsmul_mem hz k))
 
 section
 
@@ -594,7 +610,7 @@ lemma exists_linearMap_apply_eq_dualSelmer_conj
       θ α (t • z (conjGal h')) = y h' (t • π α) := by
     induction α using Finsupp.induction_linear with
     | zero => simp
-    | add α β hα hβ => simp [characterModule_add_apply, hα, hβ]
+    | add α β hα hβ => simp [hα, hβ]
     | single h s =>
       have h_form := mirrorForm_eq_zero hy hz hz_frobInTameImage (t * s) h.property hh'
       rw [mirrorForm, sub_eq_zero] at h_form
@@ -631,7 +647,7 @@ lemma mem_conjDualHom_of_apply_eq (hz_coc : ∀ g g' : Gal(Ω/E), z (g * g') = z
           (T.mem_reductionKer_of_mem_sahGroup (conjGal_mem_sahGroup hh)),
           hη h hh]
   | zero => simp
-  | add u u' _ _ hu hu' => simp [characterModule_add_apply, hu, hu']
+  | add u u' _ _ hu hu' => simp [hu, hu']
   | smul t u _ hu => simp [smul_comm _ t, hu]
 
 end

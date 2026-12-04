@@ -154,12 +154,16 @@ theorem integrable_convolve (hx : Integrable x) (hz : Integrable z) :
     Integrable (convolve x z) :=
   (integral_skew_product (map_mul_right_eq_self _) (hz.comp_inv.mul_prod hx)).1
 
+namespace IsBoundedMeasurable
+
+variable (hF : IsBoundedMeasurable F) (hx : Integrable x)
+include hF hx
+
 omit [CompleteSpace E] in
 /-- On a second countable locally compact group `G` with two-sided Haar measure, let `E` be a
 complex inner product space. If `F : G → E` is bounded and strongly measurable and `x` is
 integrable, then `y ↦ ∫ x(a⁻¹) F(ya) da` is continuous. -/
-theorem IsBoundedMeasurable.continuous_convolve (hF : IsBoundedMeasurable F)
-    (hx : Integrable x) : Continuous (convolve F x) := by
+theorem continuous_convolve : Continuous (convolve F x) := by
   -- Invert both arguments of the convolution and then the evaluation point.
   have h_inv : MemLp (fun a : G ↦ F a⁻¹) ∞ volume := (hF.comp measurable_inv).memLp_top
   unfold convolve
@@ -169,8 +173,7 @@ theorem IsBoundedMeasurable.continuous_convolve (hF : IsBoundedMeasurable F)
 omit [CompleteSpace E] in
 /-- The convolution of a bounded strongly measurable function with an integrable function is
 bounded and strongly measurable. -/
-theorem IsBoundedMeasurable.convolve_right (hF : IsBoundedMeasurable F) (hx : Integrable x) :
-    IsBoundedMeasurable (convolve F x) := by
+theorem convolve_right : IsBoundedMeasurable (convolve F x) := by
   obtain ⟨C, hC⟩ := hF.bounded
   refine ⟨(hF.continuous_convolve hx).stronglyMeasurable, ∫ a : G, ‖x a⁻¹‖ * C, fun y ↦
     norm_integral_le_of_norm_le (hx.comp_inv.norm.mul_const C) (.of_forall fun a ↦ ?_)⟩
@@ -180,14 +183,13 @@ omit [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishS
   [(volume : Measure G).IsHaarMeasure] [CompleteSpace E] in
 /-- For bounded strongly measurable `F` and integrable `x`, the function `a ↦ x a • F (y * a)` is
 integrable. -/
-theorem IsBoundedMeasurable.integrable_smul (hF : IsBoundedMeasurable F) (hx : Integrable x)
-    (y : G) : Integrable fun a : G ↦ x a • F (y * a) :=
+theorem integrable_smul (y : G) : Integrable fun a : G ↦ x a • F (y * a) :=
   hx.smul_of_top_left (hF.comp (measurable_const_mul y)).memLp_top
 
 /-- Convolution is associative, `(F * x) * z = F * (x * z)`, for bounded strongly measurable `F`
 and integrable `x` and `z`. -/
-theorem IsBoundedMeasurable.convolve_assoc (hF : IsBoundedMeasurable F) (hx : Integrable x)
-    (hz : Integrable z) : convolve (convolve F x) z = convolve F (convolve x z) := by
+theorem convolve_assoc (hz : Integrable z) :
+    convolve (convolve F x) z = convolve F (convolve x z) := by
   ext y
   -- Second part of `integral_conv`: two successive averages of the bounded function `F (y * ·)`
   -- are one average, against the convolution of the two weights.
@@ -195,6 +197,8 @@ theorem IsBoundedMeasurable.convolve_assoc (hF : IsBoundedMeasurable F) (hx : In
       ∫ a : G, (∫ b : G, z b⁻¹ * x (b⁻¹ * a)⁻¹) • F (y * a) :=
     (integral_conv id hz.comp_inv hx.comp_inv (hF.comp (measurable_const_mul y))).2
   simpa [convolve, mul_assoc] using h
+
+end IsBoundedMeasurable
 
 section Translates
 

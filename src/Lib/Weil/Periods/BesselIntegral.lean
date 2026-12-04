@@ -417,50 +417,42 @@ private lemma integral_add_sub_quotMean_eq_zero {q : Type*} [Fintype q] {F : (q 
   rw [← quotMean_translate hF, ← average_quotMeasure_eq_quotMean _ volume periodic,
     integral_sub_average]
 
-/-- Integration over `B = Y.besselGroup` modulo its rational points reduces to `U(X)`. Let `v`
-embed `q` into the basis indices of grade `1` (there is at most one, so `q` has at most one
-element), and let `row n` be the adelic vector with entry `Y.genericConst` times `(n - 1) (v j, x)`
-at `(j, x)`, for `n` in rational coordinates and `x` a basis vector of `X`. There is one constant
-`κ` such that `∫ φ = κ * ∫ M` for all `φ`, `f`, `M` with
-(a) `φ : B → ℂ` continuous and left invariant under the rational points `Y.ratBessel` of `B`;
-(b) `φ (n * a) = f a (row n)` for `n` unipotent and `a` in `U(X)`;
-(c) each `f a` continuous and periodic under the rational vectors, with mean `M a` over the
-adelic vectors modulo the rational ones;
-(d) `M` continuous and left invariant under the rational points of `U(X)`. -/
-lemma integral_besselMeasure_eq_of_mean {q : Type*} [Fintype q]
-    (v : q ↪ {l : ι // Y.gradeOf l = 1}) :
-    let row (n : G E ε) (p : q × X) : 𝔸 E :=
-      ↑Y.genericConst * (V.ratCoordMatrix n - 1) (v p.fst) (Y.indexEquiv (.inl p.snd))
-    ∃ κ : ℂ, ∀ {φ : Y.besselGroup → ℂ} {f : G E (1 : X → ℤˣ) → (q × X → 𝔸 E) → ℂ}
-      {M : G E (1 : X → ℤˣ) → ℂ},
-      (φ_inv : (Y.ratBessel.subgroupOf Y.besselGroup).FixesLeft φ) → (φ_cont : Continuous φ) →
-      (φ_eq : ∀ (n : G E ε) (hn : n ∈ Y.unipotent) (a : G E (1 : X → ℤˣ)),
-        φ (⟨n, Y.unipotent_le_besselGroup hn⟩ * ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩) =
-          f a (row n)) →
-      (f_mean : ∀ a : G E (1 : X → ℤˣ), IsContPeriodic (ratVectors E (q × X)) (f a) ∧
-        quotMean (ratVectors E (q × X)) (f a) = M a) →
-      (M_cont : Continuous M) → (M_inv : (stdSpace E X).Γ.FixesLeft M) →
-      ∫ r : Y.besselGroup, φ r ∂Y.besselMeasure =
-        κ * ∫ a : G E (1 : X → ℤˣ), M a ∂(stdSpace E X).quotMeasure := by
-  -- Let `pr : Y.besselGroup → U(X)` be the projection. Averaging `φ - M ∘ pr` over the Eichler maps
-  -- `u b` gives 0, so its integral for `Y.besselMeasure` vanishes; and `M ∘ pr` integrates to a
-  -- multiple of `∫ M`.
-  intro row
-  obtain ⟨pr, pr_cont, unip_part, pr_section, mem_unip, pr_rat⟩ :=
-    Y.exists_besselGroup_proj
+/-- A continuous left-`Y.ratBessel`-invariant function `φ` on `Y.besselGroup` has the same
+`Y.besselMeasure`-integral as `M ∘ pr` when `M` gives its unipotent-row means. Here `E` is a CM
+field, `ι` and `X` are finite index types, `V : Space E ι ε` is a hermitian space with signature
+`ε : ι → ℤˣ` graded by `Y : Grading V N X s` with scalar `N : E` and string length `s : ℕ`, and `v`
+embeds a finite type `q` into the grade-`1` indices of `ι`. The homomorphism
+`pr : Y.besselGroup →* G E (1 : X → ℤˣ)` is continuous, satisfies
+`r * (Y.inclX (pr r))⁻¹ ∈ Y.unipotent` for all `r : Y.besselGroup`, sends `r` to `1` if and only if
+`r ∈ Y.unipotent`, and maps `Y.ratBessel` into `(stdSpace E X).Γ`. For all `n ∈ Y.unipotent` and
+`a : G E (1 : X → ℤˣ)`, `φ (n * Y.inclX a) = f a (Y.besselRow v n)`, each `f a` is continuous and
+periodic under `ratVectors E (q × X)` with quotient mean `M a`, and `M` is continuous and left
+invariant under `(stdSpace E X).Γ`. -/
+private lemma integral_besselMeasure_eq_integral_comp {q : Type*} [Fintype q]
+    (v : q ↪ {l : ι // Y.gradeOf l = 1}) {pr : Y.besselGroup →* G E (1 : X → ℤˣ)}
+    (pr_cont : Continuous pr)
+    (unip_part : ∀ r : Y.besselGroup, (r : G E ε) * (Y.inclX (pr r))⁻¹ ∈ Y.unipotent)
+    (mem_unip : ∀ r : Y.besselGroup, (r : G E ε) ∈ Y.unipotent ↔ pr r = 1)
+    (pr_rat : ∀ r : Y.besselGroup, (r : G E ε) ∈ Y.ratBessel → pr r ∈ (stdSpace E X).Γ)
+    {φ : Y.besselGroup → ℂ} {f : G E (1 : X → ℤˣ) → (q × X → 𝔸 E) → ℂ}
+    {M : G E (1 : X → ℤˣ) → ℂ}
+    (φ_inv : (Y.ratBessel.subgroupOf Y.besselGroup).FixesLeft φ) (φ_cont : Continuous φ)
+    (φ_eq : ∀ (n : G E ε) (hn : n ∈ Y.unipotent) (a : G E (1 : X → ℤˣ)),
+      φ (⟨n, Y.unipotent_le_besselGroup hn⟩ * ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩) =
+        f a (Y.besselRow v n))
+    (f_mean : ∀ a : G E (1 : X → ℤˣ), IsContPeriodic (ratVectors E (q × X)) (f a) ∧
+      quotMean (ratVectors E (q × X)) (f a) = M a)
+    (M_cont : Continuous M) (M_inv : (stdSpace E X).Γ.FixesLeft M) :
+    ∫ r : Y.besselGroup, φ r ∂Y.besselMeasure =
+      ∫ r : Y.besselGroup, M (pr r) ∂Y.besselMeasure := by
+  -- Averaging `φ - M ∘ pr` over the Eichler maps `u b` gives 0, so its integral for
+  -- `Y.besselMeasure` vanishes.
   obtain ⟨u, u_cont, u_mem, row_mul⟩ :=
     Y.exists_continuous_unipotent_besselRow_mul v
   let S : Subgroup Y.besselGroup := (stdSpace E X).Γ.comap pr
   have S_closed : IsClosed S.carrier := isClosed_of_discreteTopology.preimage pr_cont
   have unimodular : (haar : Measure S).IsMulRightInvariant :=
     Y.isMulRightInvariant_haar_comap_Gamma pr_rat
-  -- `∫ M ∘ pr = κ • ∫ M`, so it remains to see `∫ φ = ∫ M ∘ pr`.
-  obtain ⟨κ, push⟩ :=
-    exists_integral_comp_quotMeasure_eq_smul (V := ℂ) (Γ := (stdSpace E X).Γ)
-      (Y.ratBessel.subgroupOf Y.besselGroup) volume haar
-      pr_cont (fun a ↦ ⟨⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩, pr_section a⟩) pr_rat
-  refine ⟨κ, fun {φ f M} φ_inv φ_cont φ_eq f_mean M_cont M_inv ↦
-    .trans ?_ (push M M_cont.measurable M_inv)⟩
   have M_comp_pr_inv : (Y.ratBessel.subgroupOf Y.besselGroup).FixesLeft (fun r ↦ M (pr r)) := by
     intro γ hγ r
     change M (pr (γ * r)) = M (pr r)
@@ -494,7 +486,7 @@ lemma integral_besselMeasure_eq_of_mean {q : Type*} [Fintype q]
   let n : G E ε := (Y.inclX (pr g))⁻¹ * g
   have n_mem : n ∈ Y.unipotent := by simpa [n] using inv_mem (unip_part g⁻¹)
   -- Here `g * (j r b * r) = Y.inclX (pr g) * (n * u b * Y.inclX (pr r))`.
-  have value (b : q × X → 𝔸 E) : φ (g * (j r b * r)) = f (pr r) (b + row n) := by
+  have value (b : q × X → 𝔸 E) : φ (g * (j r b * r)) = f (pr r) (b + Y.besselRow v n) := by
     have h_factor : (g : Y.besselGroup) * (j r b * r) =
         ⟨Y.inclX (pr g), Y.inclX_mem_besselGroup (pr g)⟩ *
           (⟨n * u b, Y.unipotent_le_besselGroup (mul_mem n_mem (u_mem b))⟩ *
@@ -507,11 +499,52 @@ lemma integral_besselMeasure_eq_of_mean {q : Type*} [Fintype q]
     exact congrArg (f (pr r)) (row_mul n n_mem b)
   have pr_value (b : q × X → 𝔸 E) : M (pr (g * (j r b * r))) = M (pr r) := by
     simp only [map_mul, j, pr_j₀, one_mul, M_inv _ g.property]
-  suffices ∫ b, f (pr r) (b + row n) - M (pr r) ∂(ratVectors E (q × X)).quotMeasure = 0 by
+  suffices ∫ b, f (pr r) (b + Y.besselRow v n) - M (pr r)
+      ∂(ratVectors E (q × X)).quotMeasure = 0 by
     simpa only [coe_mul, mul_assoc, value, pr_value, zero_smul, zero_mul]
   obtain ⟨f_periodic, f_quotMean⟩ := f_mean (pr r)
   rw [← f_quotMean]
-  exact integral_add_sub_quotMean_eq_zero f_periodic (row n)
+  exact integral_add_sub_quotMean_eq_zero f_periodic (Y.besselRow v n)
+
+/-- Integration over `B = Y.besselGroup` modulo its rational points reduces to `U(X)`. Let `v`
+embed `q` into the basis indices of grade `1` (there is at most one, so `q` has at most one
+element), and let `row n` be the adelic vector with entry `Y.genericConst` times `(n - 1) (v j, x)`
+at `(j, x)`, for `n` in rational coordinates and `x` a basis vector of `X`. There is one constant
+`κ` such that `∫ φ = κ * ∫ M` for all `φ`, `f`, `M` with
+(a) `φ : B → ℂ` continuous and left invariant under the rational points `Y.ratBessel` of `B`;
+(b) `φ (n * a) = f a (row n)` for `n` unipotent and `a` in `U(X)`;
+(c) each `f a` continuous and periodic under the rational vectors, with mean `M a` over the
+adelic vectors modulo the rational ones;
+(d) `M` continuous and left invariant under the rational points of `U(X)`. -/
+lemma integral_besselMeasure_eq_of_mean {q : Type*} [Fintype q]
+    (v : q ↪ {l : ι // Y.gradeOf l = 1}) :
+    let row (n : G E ε) (p : q × X) : 𝔸 E :=
+      ↑Y.genericConst * (V.ratCoordMatrix n - 1) (v p.fst) (Y.indexEquiv (.inl p.snd))
+    ∃ κ : ℂ, ∀ {φ : Y.besselGroup → ℂ} {f : G E (1 : X → ℤˣ) → (q × X → 𝔸 E) → ℂ}
+      {M : G E (1 : X → ℤˣ) → ℂ},
+      (φ_inv : (Y.ratBessel.subgroupOf Y.besselGroup).FixesLeft φ) → (φ_cont : Continuous φ) →
+      (φ_eq : ∀ (n : G E ε) (hn : n ∈ Y.unipotent) (a : G E (1 : X → ℤˣ)),
+        φ (⟨n, Y.unipotent_le_besselGroup hn⟩ * ⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩) =
+          f a (row n)) →
+      (f_mean : ∀ a : G E (1 : X → ℤˣ), IsContPeriodic (ratVectors E (q × X)) (f a) ∧
+        quotMean (ratVectors E (q × X)) (f a) = M a) →
+      (M_cont : Continuous M) → (M_inv : (stdSpace E X).Γ.FixesLeft M) →
+      ∫ r : Y.besselGroup, φ r ∂Y.besselMeasure =
+        κ * ∫ a : G E (1 : X → ℤˣ), M a ∂(stdSpace E X).quotMeasure := by
+  -- Let `pr : Y.besselGroup → U(X)` be the projection. The helper
+  -- `integral_besselMeasure_eq_integral_comp` shows `∫ φ = ∫ M ∘ pr` for `Y.besselMeasure`, and
+  -- `M ∘ pr` integrates to a multiple of `∫ M`.
+  obtain ⟨pr, pr_cont, unip_part, pr_section, mem_unip, pr_rat⟩ :=
+    Y.exists_besselGroup_proj
+  -- `∫ M ∘ pr = κ • ∫ M`, so it remains to see `∫ φ = ∫ M ∘ pr`.
+  obtain ⟨κ, push⟩ :=
+    exists_integral_comp_quotMeasure_eq_smul (V := ℂ) (Γ := (stdSpace E X).Γ)
+      (Y.ratBessel.subgroupOf Y.besselGroup) volume haar
+      pr_cont (fun a ↦ ⟨⟨Y.inclX a, Y.inclX_mem_besselGroup a⟩, pr_section a⟩) pr_rat
+  refine ⟨κ, fun {φ f M} φ_inv φ_cont φ_eq f_mean M_cont M_inv ↦
+    .trans ?_ (push M M_cont.measurable M_inv)⟩
+  exact Y.integral_besselMeasure_eq_integral_comp v pr_cont unip_part mem_unip pr_rat
+    φ_inv φ_cont φ_eq f_mean M_cont M_inv
 
 end New.Grading
 
@@ -722,7 +755,7 @@ lemma agreesWithStringMap_mul_iff {w : Matrix ι' ι (𝔸 E)} {γ : G E ε} (h�
   refine ⟨fun hδ ↦ Y'.mem_besselGroup_iff_sub_one.mpr fun b ↦ ?_, of_mem⟩
   -- Show that the entry `(b, k)` of `δ - 1` vanishes, by downward induction on the weight of `k`.
   refine int_weight_induction (fun l : ι' ↦ -Y'.gradeOf l) fun k ih hk hbk ↦ ?_
-  obtain ⟨a, ha, unit, col⟩ := Y.exists_gradeOf_succ_isUnit_stringMap Y' k hk
+  obtain ⟨a, _, unit, col⟩ := Y.exists_gradeOf_succ_isUnit_stringMap Y' k hk
   have hk0 : 0 ≤ Y'.gradeOf k := by split at hk <;> omega
   -- By `ih`, row `b` of `δ - 1` vanishes in the weights above that of `k`.
   have h_row : ∀ l : ι', Y'.gradeOf l ≤ Y'.gradeOf k ∨ (V'.ratCoordMatrix δ - 1) b l = 0 := by
@@ -791,7 +824,7 @@ lemma hasDegreeGe_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.AgreesWithStr
     HasDegreeGe Y'.gradeOf Y.gradeOf 0 (w - Y.stringMap Y') := by
   -- Every entry `(b, a)` of negative degree of `w - stringMap` vanishes, by induction on the weight
   -- of `b`.
-  refine int_weight_induction Y'.gradeOf fun b ih a hab ↦ ?_
+  refine int_weight_induction Y'.gradeOf fun b ih a _ ↦ ?_
   rw [Matrix.sub_apply, sub_eq_zero]
   -- Suppose that the entry `(b, a)` of `w` differs from that of `stringMap`.
   by_cases h_eq : w b a = Y.stringMap Y' b a
@@ -842,7 +875,7 @@ inverse. -/
 private lemma hasLeftInv_submatrix_of_survives {x : Matrix ι' ι E}
     (hx : Y.Survives Y' 0 (x.map toAdele)) :
     HasLeftInv (k := univ.filter fun a : ι ↦ 0 < Y.gradeOf a) (x.submatrix id (↑)) := by
-  set A : Finset ι := univ.filter fun a : ι ↦ 0 < Y.gradeOf a with hA
+  set A : Finset ι := univ.filter fun a : ι ↦ 0 < Y.gradeOf a
   -- A kernel vector `u` vanishes, by induction on the weight of the coordinate.
   refine .of_ker_le_bot fun u hu ↦ funext (int_weight_induction (fun a : A ↦ Y.gradeOf a) ?_)
   -- Indices of positive weight lie on the string; let `a` be the last one there with `u a ≠ 0`.

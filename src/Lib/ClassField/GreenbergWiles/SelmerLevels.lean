@@ -128,8 +128,7 @@ instance (Q : Subgroup G) [Q.Normal] : MulAction (G ⧸ Q) (MulAction.orbitRel.Q
 /-- A continuous 1-cocycle that vanishes on the inertia group and at a Frobenius element of a
 place `B` above the prime `v`, whose residue field has `v.q` elements, vanishes on the
 decomposition group of `B`. -/
-lemma DiscreteModule.Z1.eq_zero_on_decompGroup {M : DiscreteModule R G} (x : Z1 M.ρ)
-    {v : FinPlace K} {B : ClosurePlace} {φ : G} (h : IsPlaceOver B v) (hφ : IsFrob B v.q φ)
+lemma DiscreteModule.Z1.eq_zero_on_decompGroup {φ : G} (h : IsPlaceOver B v) (hφ : IsFrob B v.q φ)
     (h_ine : ∀ g ∈ inertiaGroup G B, x.val g = 0) (h_frob : x.val φ = 0) :
     ∀ g ∈ decompGroup G B, x.val g = 0 := by
   obtain ⟨hx_cont, hx_mul⟩ := x.property
@@ -139,15 +138,18 @@ lemma DiscreteModule.Z1.eq_zero_on_decompGroup {M : DiscreteModule R G} (x : Z1 
 
 /-! ### Selmer cocycles, `N`-units and split places -/
 
+section SelmerZ1
+
+variable (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
+  (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V))
+
 /-- The Selmer cocycles: the submodule of continuous 1-cocycles `x : Gal(Ω/K) → V` that satisfy
 three conditions. (a) `x g = 0` for every `g` in the inertia group of a place over a prime outside
 `S ∪ P`. (b) For every prime `v ∈ S`, the restriction of `x` to the decomposition group of the
 chosen valuation subring `A v` lies in the given submodule `L v` of functions on that group.
 (c) `x c = 0` for every complex conjugation `c`. The conditions are put on cocycles, not on
 cohomology classes. -/
-def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) (P : Set (FinPlace K)) :
-    Submodule R (Gal(Ω/K) → V) :=
+def selmerZ1 (P : Set (FinPlace K)) : Submodule R (Gal(Ω/K) → V) :=
   Z1 V.ρ ⊓
     -- (a) the values on the inertia groups above the primes outside `S ∪ P` are zero
     Submodule.pi (inertiaAbove (S ∪ P)ᶜ) ⊥ ⊓
@@ -159,14 +161,14 @@ def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
       Submodule.pi {c : Gal(Ω/K) | IsComplexConj c} ⊥)
 
 /-- Selmer cocycles remain Selmer cocycles when additional primes are allowed to ramify. -/
-lemma selmerZ1.mono (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) :
-    Monotone (selmerZ1 V S A L) := by
+lemma selmerZ1.mono : Monotone (selmerZ1 V S A L) := by
   rintro P Q hPQ x ⟨⟨hz, hunr⟩, hlocal⟩
   refine ⟨⟨hz, ?_⟩, hlocal⟩
   rintro g ⟨v, hv, hg⟩
   have hv' : v ∉ S ∪ P := Set.notMem_subset (Set.union_subset_union_right S hPQ) hv
   exact hunr g ⟨v, hv', hg⟩
+
+end SelmerZ1
 
 /-- Let `G` be a Galois group of `Ω` over a number field `K`, for instance an open subgroup of
 another such group, and `S` a finite set of primes of `K`. For a finite discrete `G`-module, only
@@ -243,7 +245,7 @@ outside `S`. This is the case `G = Gal(Ω/K)` of `finite_cocycles_unramified_out
 Compare the finiteness of Galois cohomology with restricted ramification in Milne's Arithmetic
 Duality Theorems. Here only degree one is treated, for cocycles rather than classes, and `V` itself
 need not be unramified outside `S`. -/
-lemma selmerZ1.finite_unramified_cocycles (V : DiscreteModule R Gal(Ω/K)) [Finite V]
+lemma selmerZ1.finite_unramified_cocycles [Finite V]
     {S : Set (FinPlace K)} (hS : S.Finite) :
     (Z1 V.ρ ⊓ Submodule.pi (inertiaAbove Sᶜ) ⊥).carrier.Finite :=
   (finite_cocycles_unramified_outside V hS).subset fun _ ⟨hz, h_ine⟩ ↦
@@ -531,9 +533,7 @@ place of `Ω` over it. The lifts lie in `PlaceAboveLevel N`: the valuation subri
 `N` has valuation below one, together with the infinite places of `Ω`. Then sending a place of `K`
 above `N` or infinity to the orbit of its lift is a bijection onto the `G`-orbits of
 `PlaceAboveLevel N`. -/
-lemma PlaceAboveLevel.bijective_orbits (G : Type) {K : Type} [Group G] [TopologicalSpace G]
-    [Field K] [NumberField K] (N : ℕ) [NeZero N] [Algebra K Ω] [MulSemiringAction G Ω]
-    [IsProGalois G K Ω] {A : FinPlace K → ClosurePlace}
+lemma PlaceAboveLevel.bijective_orbits {A : FinPlace K → ClosurePlace}
     (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v) :
     let liftFinite (v : {v : FinPlace K | (N : 𝓞 K) ∈ v.asIdeal}) :
         {B : ClosurePlace // B.valuation N < 1} :=

@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.GroupTheory.Nilpotent
+import TauCeti.Algebra.Exact.Hom
 public import Lib.General.Algebra.CartanMap
 public import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
 public import Lib.ClassField.Places.ProfiniteGalois
@@ -265,18 +266,12 @@ private lemma cartierDual_injective_and_exact {M' M M'' : DiscreteModule R Γ}
     [Finite M'] [Finite M] [Finite M''] {ι : M'.Hom M} {π : M.Hom M''} (s : IsShortExact ι π) :
     Injective (π.cartierDual (Ω := Ω)) ∧
       Exact (π.cartierDual (Ω := Ω)) (ι.cartierDual (Ω := Ω)) := by
-  refine ⟨fun f f' h_eq ↦ ext f f' (s.2.2.forall.mpr (DFunLike.congr_fun h_eq)),
-    fun f ↦ ⟨fun hf ↦ ?_, ?_⟩⟩
-  · -- A map on `M` that kills `M'` extends from `M''`.
-    have h_kills (m : M') : f (ι m) = 0 := DFunLike.congr_fun hf m
-    obtain ⟨f', hf'⟩ : ∃ f' : M'' →+ DiscreteUnits Ω, ∀ m : M, f' (π m) = f m :=
-      exists_extend π.toAddMonoidHom f fun m hm ↦ by
-        obtain ⟨m', rfl⟩ := (s.2.1 m).mp hm
-        exact h_kills m'
-    exact ⟨f', ext _ _ hf'⟩
-  · rintro ⟨f', rfl⟩
-    -- `π ∘ ι = 0`.
-    exact ext _ _ fun m ↦ by simp [Hom.cartierDual, s.2.1.apply_apply_eq_zero]
+  refine ⟨fun f f' h_eq ↦ ext f f' (s.2.2.forall.mpr (DFunLike.congr_fun h_eq)), ?_⟩
+  -- Since π is onto, a character of M ⧸ ker π transports to M′′.
+  have h : Exact ι.toAddMonoidHom π.toAddMonoidHom := s.2.1
+  let e := QuotientAddGroup.quotientKerEquivOfSurjective π.toAddMonoidHom s.2.2
+  exact h.exact_compHom'_iff_forall_exists_comp_eq.mpr fun χ ↦
+    ⟨χ.comp e.symm.toAddMonoidHom, AddMonoidHom.ext fun x ↦ congrArg χ (e.symm_apply_apply x)⟩
 
 /-- Multiplicativity of the cocycle-duality bound in extensions: for a short exact sequence
 `M' → M → M''` of finite discrete `Γ`-modules, if `#X · #W ≤ #M' ^ e` on `M'` and

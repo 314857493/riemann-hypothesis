@@ -3,16 +3,10 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
-import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
-import TauCeti.Topology.Algebra.Group.Units
-import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Frames.RealShells
-import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Bessel.SchurBound
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
-import Lib.DiscreteSeries.Haar.TotalMass
-import Lib.General.Analysis.GaussianIntegral
 import New.Spanning.Frames.Gains
 
 /-!
@@ -154,7 +148,7 @@ lemma inner_normalizedCellIntegral_eq_of_last_entry [Nonempty I]
   by_cases! norm_p : ‖(p 𝔰.ϱ).val‖ ≤ 1
   · -- The normalising factor √(‖p ϱ‖ ^ 2 - 1) vanishes on both sides.
     simp [normalizedCellIntegral, norm_p, hF.k_eq, normalizedOrbitalIntegral, sqrt_eq_zero']
-  obtain ⟨L, hL, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
+  obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   obtain ⟨k, k', rfl⟩ : ∃ k k' : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
       σ = embedH k * cellChart 𝔰 𝔰.ϱ (p 𝔰.ϱ) * embedH k' :=
     cartan_decomposition hσ hp norm_p
@@ -216,7 +210,7 @@ private lemma mul_inner_normalizedCellIntegral_eq [Nonempty I]
   obtain ⟨⟨ratio_ne_zero : hF.haarRatio ≠ 0, ratio_ne_top : hF.haarRatio ≠ ∞⟩,
     measure_eq : hF.complexData.groupMeasure = hF.haarRatio • volume, -⟩ :=
       hF.haarRatio_ne_zero_and_groupMeasure_eq_smul
-  obtain ⟨L, hL, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
+  obtain ⟨L, _, head_p, head_q, -⟩ := hF.exists_gauge_isHead 𝔰.ϱ p q 0
   by_cases! norm_z : ‖z.val‖ ≤ 1
   · -- Both the normalising factor and the density vanish.
     simp [normalizedCellIntegral, norm_z, hF.k_eq, normalizedOrbitalIntegral, cellDensity,

@@ -163,9 +163,9 @@ theorem relWeight_eq_neg {r : R} {c : C} (hrc : T.IsMatchedPair l l' r c) :
   let G (d : C) : ℤ := ε' c * ε' d * (l' d - l' c).sign - T.varSign (r, d)
   have hle (s : ℤ) : ∑ d : C, s * G d ≤ ∑ j : R, s * F j :=
     hm.sum_cols_le_sum_rows (fun j ↦ s * F j) (fun d ↦ s * G d)
-      (fun j d hjd ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun j hj ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun d hd ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun j d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun j _ ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
   have h1 := hle 1
   have h2 := hle (-1)
   have param : l r - 2 * T.rowShift + card C = -(l' c - 2 * T.columnShift + card R) := hrc.1
@@ -285,7 +285,7 @@ private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (
   -- `X` is adjoint to `pderiv`; no commutator term arises, as the two columns have opposite signs.
   have sign_eq (c : C) : T.varSign (b, c) = T.varSign (a, c) := by simp only [pairSign, hab]
   simp only [polarization, sum_inner, sign_eq, polarizationInnerSum]
-  refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
+  refine sum_congr rfl fun d _ ↦ (inner_sum ..).trans (sum_congr rfl fun c _ ↦ ?_)
   have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
     grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
   rw [inner_X_mul.1, pderiv_X_mul_of_ne hcd, inner_X_mul.2,
@@ -303,7 +303,7 @@ private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [Deci
   · rw [← inner_polarization_eq 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
     exact CStarModule.inner_self_nonneg
   · obtain rfl : b = a := hl h_eq
-    exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg
+    exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ CStarModule.inner_self_nonneg
   · rw [← polarizationInnerSum_neg, ← inner_polarization_eq (-1) hab, neg_neg,
       polarization_one_eq_of_lt h_prim hab.symm h_gt]
     exact CStarModule.inner_self_nonneg
@@ -472,7 +472,7 @@ private theorem DiscreteSeries.exists_coeff_pderiv_ne_zero_of_coeff_zero {H : Mv
   obtain ⟨i, hi⟩ : ∃ i : ι, n i ≠ 0 := Finsupp.ne_iff.1 n_ne
   obtain ⟨t, rfl⟩ : ∃ t : ι →₀ ℕ, n = t + Finsupp.single i 1 :=
     le_iff_exists_add'.1 (Finsupp.single_le_iff.2 hi.pos)
-  refine ⟨i, t, ?_, fun m h_le ↦ ?_⟩
+  refine ⟨i, t, ?_, fun m _ ↦ ?_⟩
   · simpa [coeff_pderiv, Nat.cast_add_one_ne_zero] using mem_support_iff.1 n_mem
   · by_contra h_ne
     grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
@@ -527,7 +527,7 @@ theorem lt_or_exists_isMatchedPair (r : R) (c : C) {s : ℤˣ} (hs : T.varSign (
       (card C - card R < (s : ℤ) * T.centeredParam l r ∧ T.IsMatchedPair l l' r c) ∨
       (∃ d : C, ε' d = ε' c ∧ s * l' d < s * l' c ∧ T.IsMatchedPair l l' r d) ∨
       ∃ a : R, ε a = ε r ∧ s * l r < s * l a ∧ T.IsMatchedPair l l' a c := by
-  refine or_iff_not_imp_left.2 fun h_small ↦ ?_
+  refine or_iff_not_imp_left.2 fun _ ↦ ?_
   -- Row `r` is matched with a column `d`, and the variable `(r, d)` has the sign `s`.
   have r_not_free : ¬|T.centeredParam l r| < card R - card C := by grind [Units.val_neg]
   obtain ⟨d, hrd⟩ : ∃ d : C, T.IsMatchedPair l l' r d := (hm.left r).resolve_right r_not_free
@@ -535,7 +535,7 @@ theorem lt_or_exists_isMatchedPair (r : R) (c : C) {s : ℤˣ} (hs : T.varSign (
   have block_d : ε' d = ε' c := mul_left_cancel (sign_rd.trans hs.symm)
   have r_large : |(card R - card C : ℤ)| < s * T.centeredParam l r := by
     simpa only [sign_rd] using hrd.2
-  obtain h_lt | h_eq | h_gt := lt_trichotomy (s * l' d) (s * l' c)
+  obtain h_lt | h_eq | _ := lt_trichotomy (s * l' d) (s * l' c)
   · exact .inr (.inl ⟨d, block_d, h_lt, hrd⟩)
   · obtain rfl : d = c := hm.hasGap_column.injective (mul_left_cancel₀ s.ne_zero h_eq)
     exact .inl ⟨((le_abs_self _).trans_eq (abs_sub_comm _ _)).trans_lt r_large, hrd⟩

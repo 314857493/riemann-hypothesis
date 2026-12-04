@@ -191,7 +191,7 @@ theorem integrable_theta_cone [IsBaseAdapted A] [IsBaseAdapted X]
   -- The kernel is bounded on `[U(V)]` by a moment of the real datum.
   let kernel (h : G E t) (w : PairFock E s t) : ℂ :=
     pairTheta W V ψ ψ (localDatum W V w (stdRowDatum σ 𝔠.semilocalChar y) 𝔠.readsAt) (g, h)
-  obtain ⟨Q, D, hD, h_decay⟩ : ∃ (Q : ℕ) (D : ℝ), 0 ≤ D ∧ ∀ (h : G E t) (w : PairFock E s t),
+  obtain ⟨Q, D, _, h_decay⟩ : ∃ (Q : ℕ) (D : ℝ), 0 ≤ D ∧ ∀ (h : G E t) (w : PairFock E s t),
       Fock.fockMoment Q w ≠ ⊤ → ‖kernel h w‖ ≤ D * (Fock.fockMoment Q w).toReal := by
     have h_std : stdRowDatum σ 𝔠.semilocalChar y ∈ schwartzBruhat {x | HasLeftInv x.transpose} :=
       stdRowDatum_mem σ 𝔠.semilocalChar (s := y)

@@ -175,8 +175,8 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
   -- The kernel grows at most like `(height g₁ * height g₂) ^ B`, which the rapid decay of `φ₁` and
   -- `φ₂` absorbs; the character has modulus one. A bounded continuous function is integrable.
   obtain ⟨B, N, C, hK_le⟩ := hK_le
-  obtain ⟨⟨hφ₁_cont, -⟩, hφ₁_decay⟩ := hφ₁
-  obtain ⟨⟨hφ₂_cont, -⟩, hφ₂_decay⟩ := hφ₂
+  obtain ⟨⟨_, -⟩, hφ₁_decay⟩ := hφ₁
+  obtain ⟨⟨_, -⟩, hφ₂_decay⟩ := hφ₂
   obtain ⟨D, hD⟩ : ∃ D : ℝ, ∀ g : G E s₁, ‖φ₁ g‖ * U₁.height g ^ B ≤ D := hφ₁_decay B
   obtain ⟨D', hD'⟩ : ∃ D' : ℝ, ∀ g : G E s₂, ‖φ₂ g‖ * U₂.height g ^ B ≤ D' := hφ₂_decay B
   use N, |C| * |D| * D'
@@ -572,8 +572,7 @@ and `K₂ : M → T` by `c₁` and `c₂`, then the composition of their theta l
 lemma formLift_comp_eq_smul {X₁ X₂ : Type*} [NormedAddCommGroup X₁] [NormedSpace ℂ X₁]
     [CompleteSpace X₁] [NormedAddCommGroup X₂] [NormedSpace ℂ X₂] [CompleteSpace X₂]
     {S : Space E n₁ s₁} {M : Space E n s} {T : Space E n₂ s₂}
-    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T}
-    {e₁ : GInf E s₁ → ℂ} {e : GInf E s → ℂ} {e₂ : GInf E s₂ → ℂ}
+    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T} {e : GInf E s → ℂ}
     {φ₁ φ₁' : X₁} {φ₂ φ₂' : X₂} (h₁ : IsArrow K₁ e₁ e φ₁) (h₂ : IsArrow K₂ e e₂ φ₂)
     {u : Gf E n} {c c₁ c₂ : ℂ} (hω₁ : K₁.ω ((1, 1), 1, u) φ₁ = c₁ • φ₁')
     (hω₂ : K₂.ω ((1, u), 1, 1) φ₂ = c₂ • φ₂') (hc : c₂ * c₁ = c) :

@@ -88,50 +88,6 @@ private lemma splitGram_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.Bess
     fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromRows_apply_inl, Matrix.zero_apply, zero_mul,
     Finset.sum_const_zero, zero_add, add_zero]
 
-/-- Multiplication by the Weyl element on all hyperbolic pairs reads just the opposite row.
-For a middle index, `oppositeIndex` fixes the index. -/
-private lemma weylElem_mul_apply_opposite (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)
-    (i j : 𝔰.BesselIndex) :
-    ((weylElem 𝔰.ϱ p : T.G).val.val * M) i j =
-      (weylElem 𝔰.ϱ p : T.G).val i (oppositeIndex i) * M (oppositeIndex i) j := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single (oppositeIndex i)]
-  · intro k _ hk
-    change (weylElem 𝔰.ϱ p : T.G).val i k * M k j = 0
-    by_cases h_floor : floorOf k < 𝔰.ϱ
-    · have h_row : i ≠ oppositeIndex k := fun h ↦ hk (by rw [h, oppositeIndex_oppositeIndex])
-      rw [weylElem, weylOn_apply_of_swapped i ⟨h_floor, h_floor, (p _).isUnit⟩, ite_eq_right h_row,
-        zero_mul]
-    · have h_fixed : oppositeIndex k = k := by
-        rcases k with a | m | a
-        · exact (h_floor a.is_lt).elim
-        · rfl
-        · exact (h_floor a.is_lt).elim
-      have h_row : i ≠ k := fun h ↦ hk (by rw [h, h_fixed])
-      rw [weylElem, weylOn_apply_of_not_swapped i (fun hs ↦ h_floor hs.1),
-        Matrix.one_apply, ite_eq_right h_row, zero_mul]
-  · simp
-
-private lemma weylElem_mul_apply_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
-    (j : 𝔰.BesselIndex) :
-    ((weylElem 𝔰.ϱ p : T.G).val.val * M) (inl a) j = star ((p a)⁻¹ : Aˣ).val * M (eStar a) j := by
-  have h_level : ¬2 * 𝔰.ϱ - a.val < 𝔰.ϱ := by omega
-  rw [weylElem_mul_apply_opposite]
-  simp [weylElem, weylOn_apply_of_swapped, h_level, BesselIndex.level, inverse_star_unit]
-
-private lemma weylElem_mul_apply_inr_inl (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A)
-    (m : 𝔰.MiddleIndex) (j : 𝔰.BesselIndex) :
-    ((weylElem 𝔰.ϱ p : T.G).val.val * M) (inr (inl m)) j = M (inr (inl m)) j := by
-  have h_floor : ¬floorOf (inr (inl m) : 𝔰.BesselIndex) < 𝔰.ϱ := by
-    cases m <;> simp [floorOf, Shape.n]
-  rw [weylElem_mul_apply_opposite]
-  simp [weylElem, weylOn_apply_of_not_swapped, h_floor]
-
-private lemma weylElem_mul_apply_eStar (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (a : Fin 𝔰.ϱ)
-    (j : 𝔰.BesselIndex) :
-    ((weylElem 𝔰.ϱ p : T.G).val.val * M) (eStar a) j = (p a).val * M (inl a) j := by
-  rw [weylElem_mul_apply_opposite]
-  simp [weylElem, weylOn_apply_of_swapped, BesselIndex.level, eStar]
-
 /-- Let `σ` fix all hyperbolic pairs (`σ ∈ floorGroup ϱ`), and let `w_p` send `e_a` to `p a • e*_a`
 and `e*_a` to `(star (p a))⁻¹ • e_a`. In the blocks `(e, (middle, e*))` the matrix of `w_p σ`
 consists of the diagonal matrices of `w_p` in the places `(e, e*)` and `(e*, e)` and of the middle
@@ -141,10 +97,14 @@ theorem coe_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
       fromBlocks 0 (fromCols 0 (diagonal fun a : Fin 𝔰.ϱ ↦ star ((p a)⁻¹ : Aˣ).val))
         (fromRows 0 (diagonal fun a : Fin 𝔰.ϱ ↦ (p a).val))
         (fromBlocks (σ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A).toBlocks₂₂.toBlocks₁₁ 0 0 0) := by
-  refine Matrix.ext fun i j ↦ ?_
+  ext i j
   rw [Subgroup.coe_mul, Units.val_mul]
+  change ((weylOn (· < 𝔰.ϱ) (fun k ↦ (p k : A)) : T.G).val.val *ᵥ (fun k ↦ σ.val.val k j)) i = _
+  rw [weylOn_mulVec_apply]
   rcases i with a | m | a
-  · rw [weylElem_mul_apply_inl]
+  · have ha : ¬2 * 𝔰.ϱ - (a : ℕ) < 𝔰.ϱ := by omega
+    simp only [floorOf.eq_1, is_lt, Units.isUnit, and_self, ↓reduceIte, BesselIndex.level,
+      oppositeIndex.eq_1, eStar, elim_inr, ha, ↓inverse_star_unit]
     rcases j with b | n | b
     · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (inl b) (.inr b.is_lt)]
       simp only [fromBlocks_apply₁₁, Matrix.zero_apply, Matrix.one_apply, eStar, reduceCtorEq,
@@ -156,7 +116,9 @@ theorem coe_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
     · rw [apply_eq_one_apply_of_mem_floorGroup hσ (eStar a) (eStar b) (.inr b.is_lt)]
       simp only [fromBlocks_apply₁₂, fromCols_apply_inr, diagonal_apply, Matrix.one_apply,
         eStar, Sum.inr.injEq, mul_ite, mul_one, mul_zero]
-  · rw [weylElem_mul_apply_inr_inl]
+  · have hm : ¬floorOf (inr (inl m) : 𝔰.BesselIndex) < 𝔰.ϱ := by
+      cases m <;> simp [Shape.n]
+    simp only [hm, Units.isUnit, and_true, and_self, ↓reduceIte]
     rcases j with b | n | b
     · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inr (inl m)) (inl b) (.inr b.is_lt)]
       simp only [fromBlocks_apply₂₁, fromRows_apply_inl, Matrix.zero_apply, Matrix.one_apply,
@@ -165,7 +127,8 @@ theorem coe_weylElem_mul (hσ : σ ∈ floorGroup 𝔰.ϱ) :
     · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inr (inl m)) (eStar b) (.inr b.is_lt)]
       simp only [fromBlocks_apply₂₂, fromBlocks_apply₁₂, Matrix.zero_apply, Matrix.one_apply,
         Sum.inr.injEq, reduceCtorEq, ↓reduceIte]
-  · rw [weylElem_mul_apply_eStar]
+  · simp only [floorOf.eq_2, is_lt, Units.isUnit, and_self, ↓reduceIte, BesselIndex.level,
+      oppositeIndex.eq_2, elim_inl]
     rcases j with b | n | b
     · rw [apply_eq_one_apply_of_mem_floorGroup hσ (inl a) (inl b) (.inr b.is_lt)]
       simp only [fromBlocks_apply₂₁, fromRows_apply_inr, diagonal_apply, Matrix.one_apply,
@@ -340,14 +303,18 @@ lemma exists_pivot_mul_eq_one {R : Subring A} (hT : IsIntMatrix R T.splitGram) {
     · intro h; exact absurd (Finset.mem_univ _) h
   exact ⟨D * d, mul_mem hD hd, by rwa [← mul_assoc, ← h_det]⟩
 
+section IntegralDecomp
+
+variable [IsHermitianUnit T.splitGram] [TraceOne A] {R : Subring A} [IsStarStable R]
+  (hT : IsUnimodular R T.splitGram)
+include hT
+
 /-- One step of the normal form. Let the form be unimodular over `R`, let `σ` lie in `GL(R)` and
 fix the first `j` hyperbolic pairs, and let its pivot `x`, the entry at `(e*_j, e_j)`, be a unit
 of `R`. Then `σ = a w_j(x) σ' b⁻¹`, where `w_j(x) = floorWeyl j x` exchanges `e_j` and `e*_j` up to
 the scalar `x`, `σ'` fixes one pair more, `a` and `b` are in the unipotent group `𝖴`, `a` fixes
 the first `j` pairs, and `a`, `b`, `σ'` lie in `GL(R)`. -/
-lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL [IsHermitianUnit T.splitGram]
-    [TraceOne A] {R : Subring A} [IsStarStable R]
-    (hT : IsUnimodular R T.splitGram) {j : Fin 𝔰.ϱ} (hσ : σ ∈ floorGroup j)
+lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ floorGroup j)
     (σ_int : σ.val ∈ intGL 𝔰.BesselIndex R) (x : Aˣ) (hx : σ.val (eStar j) (inl j) = x.val)
     (x_int : x.val ∈ R ∧ (x⁻¹ : Aˣ).val ∈ R) :
     ∃ a ∈ T.besselU, a ∈ T.floorGroup j ∧ ∃ b ∈ T.besselU, ∃ σ' ∈ T.floorGroup (j + 1),
@@ -407,9 +374,7 @@ products of the frame with its image, have inverses in `R` (here `n = ϱ + 1`). 
 `j ≤ ϱ` we have `γ = u⁻¹ w_p σ u'`, where `u` and `u'` are in the unipotent group `𝖴`, `w_p`
 exchanges `e_a` and `e*_a` up to the scalars `p a` for `a < j` and `σ` fixes these pairs; `u`,
 `u'` and `σ` lie in `GL(R)` and the first `j` entries of `p` are units of `R`. -/
-theorem exists_integral_big_cell_decomp [IsHermitianUnit T.splitGram]
-    [TraceOne A] {R : Subring A} [IsStarStable R]
-    (hT : IsUnimodular R T.splitGram) (hγ : γ.val ∈ intGL 𝔰.BesselIndex R)
+theorem exists_integral_big_cell_decomp (hγ : γ.val ∈ intGL 𝔰.BesselIndex R)
     (h_minor : ∀ l : Fin 𝔰.ϱ, ∃ d ∈ R, leadingMinor (T.frameGram γ) l.succ.castSucc * d = 1)
     (j : Fin 𝔰.n) :
     ∃ u ∈ T.besselU, ∃ u' ∈ T.besselU, ∃ p : ℕ → Aˣ, ∃ σ ∈ T.floorGroup j,
@@ -455,6 +420,8 @@ theorem exists_integral_big_cell_decomp [IsHermitianUnit T.splitGram]
       · have h_lt : c < (j.castSucc : ℕ) := lt_of_le_of_ne (Nat.le_of_lt_succ hc) h_ne
         rw [update_of_ne h_ne]
         exact p_int c h_lt
+
+end IntegralDecomp
 
 /-- The normal form on the big cell over a field with an element `τ` such that `τ + star τ = 1`: if
 the leading minors `δ_1, …, δ_{n-1}` of the matrix `Z(γ)` of products of the frame with its image

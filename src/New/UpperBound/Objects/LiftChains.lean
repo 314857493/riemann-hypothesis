@@ -289,7 +289,7 @@ lemma kernelProduct_induction (P : ∀ j : ℕ, Gf E (n j) → (WeylIndex (n j) 
     P m (g m) (kernelProduct k Φ φ g m) := by
   induction m with
   | zero => exact h_base (g 0)
-  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i hi ↦ h_step i (by omega))
+  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i _ ↦ h_step i (by omega))
 
 omit [∀ j, IsLevel (K j)] in
 /-- Let `size j g v` be a size of a vector `v` of the Weyl module of stage `j` at a point `g`, and
@@ -373,7 +373,7 @@ variable {P : Parameters} {D : Data P} (i : Fin 2) {w : FinPlace D.E} {n : Type}
 
 /-- The infinite places `D.Φ` of E are in bijection with the chosen places above the prime
 p_i = `D.levelPrime i`. -/
-lemma nonempty_infinitePlace_equiv_chosenPlace (i : Fin 2) : Nonempty (D.Φ ≃ D.ChosenPlace i) := by
+lemma nonempty_infinitePlace_equiv_chosenPlace : Nonempty (D.Φ ≃ D.ChosenPlace i) := by
   obtain ⟨c, h_norm, h_coprime⟩ := D.exists_piM_mul_star_eq_levelPrime_mul_coprime (i := i)
   exact nonempty_infinitePlace_equiv_finPlace (levelPrime_modEq_one D i) h_norm h_coprime
 
@@ -466,7 +466,7 @@ abbrev chosenLevel : Subgroup (Gf D.E n) := levelOf (n := n) D.chosenPlace ⊥
 variable {K : Subgroup (Gf D.E n)}
 
 /-- Of a place `w` above the prime `D.levelPrime i` and its conjugate, exactly one is chosen. -/
-lemma isChosen_star_iff {i : Fin 2} {w : FinPlace D.E} (hw : ↑(D.levelPrime i) ∈ w.asIdeal) :
+lemma isChosen_star_iff {i : Fin 2} (hw : ↑(D.levelPrime i) ∈ w.asIdeal) :
     D.IsChosen (star w) ↔ ¬D.IsChosen w := by
   obtain ⟨c, h_norm, h_coprime⟩ := D.exists_piM_mul_star_eq_levelPrime_mul_coprime (i := i)
   exact star_mem_iff_notMem (levelPrime_modEq_one D i) hw h_norm h_coprime

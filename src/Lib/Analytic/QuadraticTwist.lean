@@ -4,9 +4,6 @@ import TauCeti.NumberTheory.DirichletCharacter.LFunction.Mollifier
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.Hadamard
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.Tactic.PNatToNat
-import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.MeasureTheory.Integral.Bochner.PowerTail
 import TauCeti.Analysis.PSeries.Square
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
@@ -15,7 +12,6 @@ import TauCeti.NumberTheory.LSeries.PrimesInAP
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
 public import Lib.Analytic.DirichletTheta
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
-import Lib.Analytic.EntireLFunction
 import Lib.Analytic.PolyaVinogradov
 import Lib.Analytic.ZeroSymmetry
 import TauCeti.NumberTheory.LegendreSymbol.JacobiSymbol.OddPart

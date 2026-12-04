@@ -4,6 +4,7 @@ import Mathlib.Algebra.Category.Grp.Ulift
 import Mathlib.RingTheory.Regular.Category
 import Mathlib.RingTheory.Regular.IsSMulRegular
 import Mathlib.RingTheory.RegularLocalRing.Defs
+import TauCeti.RingTheory.AdicCompletion.DerivedComplete.BaseChange
 public import Lib.General.Algebra.CohomologyBaseChange
 
 /-!
@@ -27,7 +28,7 @@ multiplication by `a` on it, `push N q n` is the map on `Hⁿ` induced by `q`, a
   bijective on p-adic completions, and the p-adic completion of an algebra, as a module.
 * `New.Variety.HasFlatBaseChange.isBijective_of_isReductionMod`: `Hⁿ(N, S ⊗ Θ) → Hⁿ(N, X)` is
   bijective if `S ⊗ Θ → X` is so modulo p. The cohomology of `N` must commute with flat base change.
-  `W` must be a discrete valuation ring with uniformiser p, and `S` must be flat over `W`. The lemma
+  `W` must be a discrete valuation ring, p a prime number, and `S` flat over `W`. The lemma
   also needs completeness and no p-torsion of `W`, `S` and every value of `Θ` and `X`, and finite
   rank of `Hⁿ(N, Θ)` for each n where the kernel of the map on `Hⁿ` is p-divisible.
 
@@ -98,108 +99,68 @@ lemma IsDerivedComplete.pi {ι : Type*} (h : IsDerivedComplete π X) :
   -- `shiftDiff` acts on sequences in `ι → X` coordinate by coordinate
   (swap_bijective.comp h.comp_left).comp swap_bijective
 
+/-- Derived `π`-completeness in the sense of `New.shiftDiff` implies Tau Ceti's
+`TauCeti.IsDerivedComplete` for the principal ideal `(π)`. -/
+private lemma IsDerivedComplete.toTauCeti (h : IsDerivedComplete π X) :
+    TauCeti.IsDerivedComplete (span {π}) X := by
+  rw [TauCeti.isDerivedComplete_iff]
+  intro f hf
+  obtain ⟨r, rfl⟩ := mem_span_singleton'.1 hf
+  refine ⟨(injective_iff_map_eq_zero _).2 fun x hx ↦ funext fun k ↦ ?_, fun y ↦ ?_⟩
+  · -- For each `k`, the sequence `j ↦ r ^ j • x (k + j)` is killed by `shiftDiff X π`.
+    have hz : shiftDiff X π (fun j ↦ r ^ j • x (k + j)) = shiftDiff X π 0 := by
+      funext j
+      have hjk := congrFun hx (k + j)
+      simp only [TauCeti.telescope_apply, Pi.zero_apply] at hjk
+      simp only [shiftDiff, Pi.zero_apply, smul_zero, sub_zero, pow_succ, mul_smul, ← add_assoc]
+      rw [smul_comm π (r ^ j), smul_comm π r, ← mul_smul r π, ← smul_sub, hjk, smul_zero]
+    simpa using congrFun (h.injective hz) 0
+  · -- Solve `shiftDiff X π (z k) j = r ^ j • y (k + j)` for each `k`;
+    -- then `z k 1 = r • z (k + 1) 0`.
+    choose z hz using fun k ↦ h.surjective fun j ↦ r ^ j • y (k + j)
+    have hshift (k : ℕ) : (fun j ↦ z k (j + 1)) = fun j ↦ r • z (k + 1) j := by
+      refine h.injective (funext fun j ↦ ?_)
+      have h1 := congrFun (hz k) (j + 1)
+      have h2 := congrFun (hz (k + 1)) j
+      simp only [shiftDiff] at h1 h2 ⊢
+      rw [h1, smul_comm π r, ← smul_sub, h2, ← mul_smul, ← pow_succ',
+        show k + 1 + j = k + (j + 1) by omega]
+    refine ⟨fun k ↦ z k 0, funext fun k ↦ ?_⟩
+    have h0 := congrFun (hz k) 0
+    have h1 := congrFun (hshift k) 0
+    simp only [TauCeti.telescope_apply, shiftDiff, pow_zero, one_smul, add_zero] at h0 ⊢
+    rw [mul_comm, mul_smul, ← h1, h0]
+
+/-- Tau Ceti's `TauCeti.IsDerivedComplete` for `(π)` implies derived `π`-completeness in the sense
+of `New.shiftDiff`. -/
+private lemma IsDerivedComplete.ofTauCeti (h : TauCeti.IsDerivedComplete (span {π}) X) :
+    IsDerivedComplete π X := by
+  have h_eq : ⇑(TauCeti.telescope X π) = shiftDiff X π :=
+    funext fun x ↦ funext fun j ↦ TauCeti.telescope_apply π x j
+  rw [IsDerivedComplete, ← h_eq]
+  exact h.bijective (mem_span_singleton_self π)
+
 /-- A retract, up to a power of `π`, of a derived π-complete module is derived π-complete. -/
 lemma IsDerivedComplete.of_retract (hE : IsDerivedComplete π E) (m : ℕ) (a : E →ₗ[W] X)
     (b : X →ₗ[W] E) (hab : ∀ x : X, a (b x) = π ^ m • x) :
-    IsDerivedComplete π X := by
-  -- If `u` solves `u j - π • u (j + 1) = b (y j)`, then `sol y u` is the one solution of
-  -- `x j - π • x (j + 1) = y j`.
-  let sol (y : ℕ → X) (u : ℕ → E) (j : ℕ) : X := ∑ i ∈ range m, π ^ i • y (j + i) + a (u (j + m))
-  -- The sum telescopes to `x j - π ^ m • x (j + m)`, and `a (b (x (j + m))) = π ^ m • x (j + m)`.
-  have sol_shiftDiff (x : ℕ → X) : sol (shiftDiff X π x) (b ∘ x) = x := by
-    simp [sol, hab, smul_smul, ← pow_succ, add_assoc, sum_range_sub' _, shiftDiff, smul_sub]
-  refine ⟨fun x y hxy ↦ ?_, fun y ↦ ?_⟩
-  · -- `b` is linear, so `b ∘ x` and `b ∘ y` have the same image under `shiftDiff`
-    have hb : b ∘ x = b ∘ y := hE.injective <| funext fun j ↦ by
-      simpa [shiftDiff] using congrArg b (congrFun hxy j)
-    rw [← sol_shiftDiff x, hxy, hb, sol_shiftDiff]
-  · obtain ⟨u, hu⟩ := hE.surjective (b ∘ y)
-    -- `sol` is linear and commutes with the shift, so with `shiftDiff`.
-    have h_comm : shiftDiff X π (sol y u) = sol (shiftDiff X π y) (shiftDiff E π u) := by
-      simp [sol, smul_sum, smul_comm π, sub_add_sub_comm, add_right_comm _ 1, shiftDiff, smul_sub,
-        funext_iff]
-    exact ⟨sol y u, by rw [h_comm, hu, sol_shiftDiff]⟩
+    IsDerivedComplete π X :=
+  IsDerivedComplete.ofTauCeti <| hE.toTauCeti.of_comp_eq_smul a b hab <|
+    span_le.2 <| Set.singleton_subset_iff.2 ⟨m, mem_span_singleton_self _⟩
 
 /-- Linear isomorphisms preserve derived completeness across modules. -/
 lemma IsDerivedComplete.congr (e : E ≃ₗ[W] X) (hE : IsDerivedComplete π E) :
     IsDerivedComplete π X :=
   hE.of_retract 0 e e.symm (by simp)
 
-/-- The partial sums `t 0 = 0`, `t (j + 1) = t j + π ^ j • y j (t j)` of a series whose `j`-th term
-may depend on the partial sum before it. -/
-private def partialSums (π : W) (y : ℕ → X → X) : ℕ → X
-  | 0 => 0
-  | j + 1 => partialSums π y j + π ^ j • y j (partialSums π y j)
-
-/-- Let `W` be a discrete valuation ring with uniformiser `π`, let `X` be a derived `π`-complete
-`W`-module, and let `M` be a `W`-submodule of `X` whose quotient `X / M` is torsion (every element
-of `X` has a nonzero `W`-multiple in `M`). Then there exist `m : ℕ` and `r : X` such that every
-`y : X` admits `z : X` with `π ^ m • (r + π ^ m • (y + π • z)) ∈ M`. -/
-private lemma IsDerivedComplete.exists_pow_smul_add_mem [IsDomain W] [IsDiscreteValuationRing W]
-    (hπ : Irreducible π) (hX : IsDerivedComplete π X) (M : Submodule W X)
-    (hM : ∀ x : X, ∃ b : W, b ≠ 0 ∧ b • x ∈ M) :
-    ∃ (m : ℕ) (r : X), ∀ y : X, ∃ z : X, π ^ m • (r + π ^ m • (y + π • z)) ∈ M := by
-  -- A Baire-type argument. Otherwise choose a bad `y j` for the partial sum `t j` in turn and sum
-  -- the series `u 0 = ∑ π ^ j • y j`. Since `X / M` is torsion, some `π ^ n • u 0` is in `M`, and
-  -- `u 0 = t n + π ^ n • (y n + π • u (n + 1))` contradicts the choice of `y n`.
-  by_contra! bad
-  choose y hy using bad
-  let t : ℕ → X := partialSums π y
-  obtain ⟨u, hu⟩ : ∃ u : ℕ → X, shiftDiff X π u = fun j ↦ y j (t j) := hX.surjective _
-  have u_succ (j : ℕ) : y j (t j) + π • u (j + 1) = u j := by simp [← congrFun hu, shiftDiff]
-  have partial_sum (j : ℕ) : t j + π ^ j • u j = u 0 := by
-    induction j with
-    | zero => simp [t, partialSums]
-    | succ j ih => simp [← ih, ← u_succ j, t, partialSums, pow_succ, mul_smul, add_assoc]
-  obtain ⟨b, hb_ne, hb⟩ : ∃ b : W, b ≠ 0 ∧ b • u 0 ∈ M := hM (u 0)
-  obtain ⟨n, c, rfl⟩ := IsDiscreteValuationRing.eq_unit_mul_pow_irreducible hb_ne hπ
-  -- `π ^ n • u 0` is in `M`, and `u 0 = t n + π ^ n • (y n (t n) + π • u (n + 1))`
-  have h_mem : π ^ n • (t n + π ^ n • (y n (t n) + π • u (n + 1))) ∈ M := by
-    simpa [u_succ, partial_sum, mul_smul] using hb
-  exact hy n (t n) (u (n + 1)) h_mem
-
-/-- Let `W` be a discrete valuation ring with uniformiser `π` and `S` a `W`-algebra. Assume that
+/-- Let `W` be a discrete valuation ring, `π : W`, and `S` a `W`-algebra. Assume that
 `W`, `S` and the `W`-module `X` are derived π-complete and that `X` has finite rank. Then
 `S ⊗[W] X` is derived π-complete. On `S`-modules `π` acts through its image in `S`. -/
-lemma IsDerivedComplete.baseChange [IsDomain W] [IsDiscreteValuationRing W] (hπ : Irreducible π)
+lemma IsDerivedComplete.baseChange [IsDomain W] [IsDiscreteValuationRing W]
     (hX : IsDerivedComplete π X) (hW : IsDerivedComplete π W)
     (hS : IsDerivedComplete (algebraMap W S π) S)
     (h_rank : Module.rank W X < Cardinal.aleph0) :
-    IsDerivedComplete (algebraMap W S π) (S ⊗[W] X) := by
-  classical
-  -- A maximal independent family gives `τ : W ^ s → X` whose range contains `π ^ (2 * m) • X`
-  -- for some `m`. So `S ⊗ X` is a retract of `S ^ s` up to `π ^ (2 * m)`.
-  obtain ⟨s, hs, hs_max⟩ : ∃ s : Set X, LinearIndepOn W id s ∧
-      ∀ x ∉ s, ∃ b : W, b ≠ 0 ∧ b • x ∈ Submodule.span W (id '' s) :=
-    exists_maximal_linearIndepOn W (id : X → X)
-  obtain ⟨(fintype_s : Fintype s)⟩ :=
-    Cardinal.lt_aleph0_iff_fintype.mp (hs.cardinal_le_rank.trans_lt h_rank)
-  let τ : (s → W) →ₗ[W] X := Fintype.linearCombination W Subtype.val
-  -- By maximality of `s`, the quotient `X / τ.range` is torsion, so a Baire-type argument applies.
-  obtain ⟨m, r, h_bound⟩ : ∃ (m : ℕ) (r : X), ∀ y : X, ∃ z : X,
-      π ^ m • (r + π ^ m • (y + π • z)) ∈ τ.range := by
-    refine hX.exists_pow_smul_add_mem hπ τ.range fun x ↦ ?_
-    by_cases hx : x ∈ s
-    · exact ⟨1, one_ne_zero, by simpa [τ] using Submodule.subset_span (Set.mem_image_of_mem id hx)⟩
-    · simpa [τ] using hs_max x hx
-  -- Subtracting the claim for `0` from that for `y` gives
-  -- `π ^ (2 * m) • X ⊆ range τ + π • π ^ (2 * m) • X`; approximate.
-  have step (y : X) : ∃ (u : s → W) (z : X), π ^ (m + m) • y = τ u + π • π ^ (m + m) • z := by
-    choose z u hu using h_bound
-    exact ⟨u y - u 0, z 0 - z y,
-      by linear_combination (norm := module) hu 0 - hu y - τ.map_sub (u y) (u 0)⟩
-  have mem_range (y : X) : (π ^ (m + m) • 1 : X →ₗ[W] X) y ∈ τ.range :=
-    hX.exists_apply_eq_of_approx hW.pi τ (fun y ↦ π ^ (m + m) • y) step y
-  -- `σ` is defined by `τ (σ y) = π ^ (m + m) • y`
-  let σ : X →ₗ[W] (s → W) :=
-    .codRestrictOfInjective _ τ hs.fintypeLinearCombination_injective mem_range
-  have τ_σ (y : X) : τ (σ y) = π ^ (m + m) • y := by simp [σ]
-  have h_free : IsDerivedComplete (algebraMap W S π) (S ⊗[W] (s → W)) :=
-    hS.pi.congr (piScalarRight W S S s).symm
-  refine h_free.of_retract (m + m) (τ.baseChange S) (σ.baseChange S) fun x ↦ ?_
-  induction x with
-  | tmul c y => simp [τ_σ, ← map_pow]
-  | add x y hx hy => rw [LinearMap.map_add, LinearMap.map_add, hx, hy, smul_add]
+    IsDerivedComplete (algebraMap W S π) (S ⊗[W] X) :=
+  IsDerivedComplete.ofTauCeti <| hW.toTauCeti.baseChange hX.toTauCeti h_rank S hS.toTauCeti
 
 /-- If every value of `Φ` is derived `a`-complete, so is the cohomology `Hⁿ(N, Φ)`. -/
 lemma IsDerivedComplete.cohomology (h_complete : ∀ A : C, IsDerivedComplete a (Φ.obj A))
@@ -423,7 +384,7 @@ lemma IsReductionMod.comp_algebraMap {q : PrincipalCompletion B p →+ X}
   · -- `p` divides `x` in the completion exactly when it does in `B`
     simpa [h_exact _, dvd_def, eq_comm] using pow_dvd_iff (π := (p : B)) (n := 1) (y := x)
 
-/-- Completed base change. Let `W` be a discrete valuation ring with uniformiser `p`, `S` a flat
+/-- Completed base change. Let `W` be a discrete valuation ring, `p` a prime number, `S` a flat
 `W`-algebra, `Θ` a functor to `W`-algebras and `X` a functor to `S`-algebras. Assume that `W`,
 `S`, every `Θ A` and every `X A` are `p`-torsion-free and `p`-complete, and that the cohomology
 of `N` commutes with flat base change. Let `j : S ⊗ Θ ⟶ X` be bijective modulo `p`, and let
@@ -433,7 +394,7 @@ lemma HasFlatBaseChange.isBijective_of_isReductionMod [ThePrime p]
     [IsDomain W] [IsDiscreteValuationRing W]
     [Module.Flat W S] {Θ : C ⥤ CommAlg W} {X : C ⥤ CommAlg S} (hN : HasFlatBaseChange N)
     (hW : IsCompleteTorsionFree W) (hS : IsCompleteTorsionFree S)
-    (hΘ : ∀ A : C, IsCompleteTorsionFree (Θ.obj A)) (hp : Irreducible (p : W))
+    (hΘ : ∀ A : C, IsCompleteTorsionFree (Θ.obj A))
     (j : 𝟭 C ⋙ asModules Θ ⋙ tensorWith S S ⟶ asModules X)
     (h_rank : ∀ n : ℕ, IsSMulDivisible (pullₗ j (𝟙 N) n).ker (p : S) →
       Module.rank W (H N (moduleCoeff (asModules Θ)) n) < Cardinal.aleph0)
@@ -467,7 +428,7 @@ lemma HasFlatBaseChange.isBijective_of_isReductionMod [ThePrime p]
     (IsCohomEquiv.of_isIso (𝟙 N)).bij
   -- The source is `S ⊗ Hⁿ(N, Θ)` by flat base change, and `Hⁿ(N, Θ)` is complete of finite rank.
   have h_ten : IsDerivedComplete (p : S) (S ⊗[W] H N (moduleCoeff (asModules Θ)) n) := by
-    simpa using IsDerivedComplete.baseChange hp
+    simpa using IsDerivedComplete.baseChange
       (.cohomology (fun A ↦ (hΘ A).isDerivedComplete) N n) hW.isDerivedComplete
       (mod_cast hS.isDerivedComplete) (h_rank n h_div)
   exact h_ten.congr (.ofBijective _ (hN W S S (asModules Θ) n))

@@ -1,17 +1,17 @@
 module
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.OneLift.ComparisonOperator.ThreeExchanges
 public import New.OneLift.HeckeValues.AlgebraicPartSize
 public import Lib.DiscreteSeries.Bruhat.ComplexPlace
 public import New.OneLift.HeckeValues.TwistedRatio
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Size.PrimeMeasures
 import Lib.SiegelWeil.Mass
 import New.Congruences.GaloisRepresentations.SelmerHypotheses
 import New.Derivatives.Sharpness.BoundAttained
 import New.OneLift.FalseLifts.PeriodsOfFalseLifts
 import New.OneLift.HeckeValues.CentralAction
+import New.Reduction.Lattices.Heights
 import New.UpperBound.Size.Estimates
 
 /-!
@@ -92,7 +92,7 @@ lemma _root_.New.rationalU1_sup_integralU1_le_comap {E κ : Type} [Field E] [CMT
   · rintro u ⟨γ, hγ⟩
     refine Γ.mem_sup_left (hΓ (mem_stdRatPoints_iff.2 fun i j ↦ ⟨γ, ?_⟩))
     exact (congrArg Prod.snd hγ).trans (h_entry u i j).symm
-  · rintro u ⟨h_int, h_one⟩
+  · rintro u ⟨_, h_one⟩
     have h_mem : fin u ∈ stdLevel E Unit := mem_stdLevel.2 fun i j ↦ by rwa [h_entry]
     refine Γ.mem_sup_right (hK (mem_levelOf.2 ⟨h_mem, ?_⟩))
     have h_red (i : κ) : reduceAt (w i) ⟨(fin u).val () (), mem_stdLevel.1 h_mem () ()⟩ = 1 := by
@@ -424,7 +424,7 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
   -- Read the data of the four blocks modulo the same `𝔪`.
   let 𝔪 : Modulus D.E := X.descentPair.levelModulus 2
   have h_first : 𝔪.ideal ≤ (X.levelModulus 1 false).ideal := by
-    simp [𝔪, New.LevelPlaces.levelModulus, sq, Ideal.mul_le_left.trans]
+    simp [𝔪, New.LevelPlaces.levelModulus, placesPowModulus, sq, Ideal.mul_le_left.trans]
   have h_untwisted : 𝔪.ideal ≤ ((D.levelPlaces u).levelModulus 2).ideal := by
     simp +instances [𝔪, New.LevelPlaces.levelModulus, levelPlaces, X, ↓prod_of_isEmpty,
       Ideal.mul_le_left.trans]
@@ -869,10 +869,8 @@ theorem exists_isTestForm_le_norm_inner_trivialLift {j : D.LiftIndex} {p q₂ : 
   let χ₀ : AutChar D.E :=
     (lValueData hp.hasLiftRank ϑ).descentPair.charV / (lValueData hq₂.2 ϑ).descentPair.charV
   obtain ⟨α, x₀, hα, h_coeff⟩ :=
-    h_depth (D.twistModulus ϑ 1 false) (by
-      have h := D.ideal_untwistedModulus_eq_span (c := 1)
-      rw [LevelPlaces.ideal_levelModulus_one_false, pow_one] at h
-      rwa [LevelPlaces.ideal_levelModulus_one_false]) l
+    h_depth (D.twistModulus ϑ 1 false)
+      (pow_one D.piM ▸ D.ideal_untwistedModulus_eq_span (c := 1)) l
   let s (g : Gf D.E Unit) : ℂ :=
     modKernel (stdSpace ..) (stdSpace ..) 1 χ₀ _ (Pi.single x₀ 1) (.monomial α 1) (1, g) 1
   -- Averaging: a character `ψ` whose twisted mean of `s` is as large as `s 1`, and a
@@ -1128,7 +1126,7 @@ lemma isMainPair_lowerPoint_exchangePair_none (j : D.LiftIndex) {z : ℕ}
 `exchangePair j i`, is ramified: its tame part is non-trivial exactly at the chosen places. -/
 lemma isRamified_lowerPoint_exchangePair (j : D.LiftIndex) (i : Option ℤˣ) (z : ℕ) :
     ((exchangePair j i).lowerPoint z).IsRamified := by
-  obtain ⟨hj_pos : 1 ≤ j.val, hj_le : j.val ≤ D.m⟩ := j.property
+  obtain ⟨_ : 1 ≤ j.val, hj_le : j.val ≤ D.m⟩ := j.property
   cases i with
   | none => exact chiMLocal_zpow_ne_one_iff_isChosen j (by omega) (by omega)
   | some s =>
@@ -1181,7 +1179,7 @@ lemma exists_heckeValueProd_eq_mul_prod_ratio (j : D.LiftIndex) :
     fun ⟨i, z⟩ ↦ isRamified_lowerPoint_exchangePair j i z, fun ϑ ↦ ?_⟩
   · simp [mainPairPoint, Nat.mul_div_cancel' D.k_even.two_dvd]
   · have h_card : #B = 7 * (D.m / 2) + (D.m + D.m / 2) := by simp [B, signPoint]
-    obtain ⟨m', hm' : D.m = m' + m'⟩ := D.m_even
+    obtain ⟨m', _ : D.m = m' + m'⟩ := D.m_even
     omega
   · -- The two products together run over `1 ≤ z ≤ (exchangePair j i).z` for the three `i`.
     have range_eq (i : Option ℤˣ) :

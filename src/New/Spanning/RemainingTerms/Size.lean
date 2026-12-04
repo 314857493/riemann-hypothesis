@@ -254,7 +254,7 @@ lemma eq_one_of_mul_eq_mul_of_termDisc_ne_zero {c c' : S.Classes} {γ w p : S.G 
     rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, ← h_eq, mul_inv_cancel_right]
   have h_det : (S.frameProducts γ⁻¹).det ≠ 0 := by
     rw [frameProducts, frameGram_inv, det_conjTranspose, star_ne_zero]
-    exact ((termDisc_pos_or_eq_zero γ).resolve_right hγ).2
+    exact mt termDisc_eq_zero_of_det_eq_zero hγ
   generalize γ⁻¹ = δ at h_conj h_det
   let toMatrix (g : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := g.val.val
   have h_fix : toMatrix w * frameImage (toMatrix δ) = frameImage (toMatrix δ) := by

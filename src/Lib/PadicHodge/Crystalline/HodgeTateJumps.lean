@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.PadicHodge.TateSen
 import Lib.ClassField.Places.DecompositionCompletion
@@ -389,7 +390,7 @@ lemma hasJumps_of_rows {γ : R →ₐ[ℤ_[p]] ℂ_[p]} (Q : GL ι ℂ_[p]) (k :
       simp only [LinearMap.toMatrix_apply, e.sum_repr]
     rw [h_expand]
     simpa [h_val, Matrix.mul_apply, mul_comm] using hg i l
-  exact ⟨hasJumps_of_basis (F := .of_basis e) h_mem, b, h_mem, h_val⟩
+  exact ⟨hasJumps_of_basis h_mem, b, h_mem, h_val⟩
 
 variable [Module ℤ_[p] T] [IsScalarTower ℤ_[p] R T]
 
@@ -562,34 +563,27 @@ lemma jump_baseChange {φ : R →ₐ[ℤ_[p]] R'} (f : T →ₛₗ[toRingHom φ]
     { pull f hf, (Equiv.ofBijective _ h_bij).subtypeEquiv h_iff with }
   exact finrank_eq e_forms
 
+/-- The `p`-adic cyclotomic twist in Tau Ceti agrees with scalar multiplication by `χ g ^ k`. -/
+private lemma twist_eq_algebraMap_chi (k : ℤ) (g : Γ) :
+    PadicComplex.twist k (toGp g).toRingEquiv = algebraMap ℤ_[p] ℂ_[p] (χ g ^ k).val := by
+  simp [PadicComplex.twist_def, IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] ℂ_[p], χ, cyclotomicGp,
+    cyclotomicChar]
+
+/-- The local Hodge–Tate jump multiplicity agrees with `PadicComplex.hodgeTateJump`. -/
+private lemma jump_eq_padicComplex :
+    jump ρ γ u = PadicComplex.hodgeTateJump toGp ρ (toRingHom γ) u := by
+  rw [jump, PadicComplex.hodgeTateJump_def, hodgeTateMaps_eq_tauceti]
+
 /-- If ρ'(g) = a(g)ρ(g) with scalars a(g) in R, and some nonzero y in C_p has γ(a(g))y = χ(g)^(−v)·g
 y near 1, then the multiplicity of the jump u+v of ρ' at γ equals that of u for ρ. -/
 lemma jump_twist_of_period (a : Γ → R) {v : ℤ} {y : ℂ_[p]} (hy : y ≠ 0)
     (h_period : ∀ᶠ g : Γ in nearOne Γ, γ (a g) * y = (χ g ^ (-v)).val • toGp g • y)
     (h_twist : ∀ (g : Γ) (x : T), ρ' g x = a g • ρ g x) :
     jump ρ' γ (u + v) = jump ρ γ u := by
-  -- `F ↦ y • F` maps the forms of weight `u` for `ρ` onto those of weight `u + v` for `ρ'`.
-  let mul_y : (T →ₛₗ[toRingHom γ] ℂ_[p]) ≃ₗ[PadicAlgCl p] (T →ₛₗ[toRingHom γ] ℂ_[p]) :=
-    (smulOfNeZero ℂ_[p] (T →ₛₗ[toRingHom γ] ℂ_[p]) y hy).restrictScalars (PadicAlgCl p)
-  have h_iff (F : T →ₛₗ[toRingHom γ] ℂ_[p]) :
-      y • F ∈ hodgeTateMaps ρ' γ (u + v) ↔ F ∈ hodgeTateMaps ρ γ u := by
-    refine forall_congr' fun x ↦ eventually_congr (h_period.mono fun g hg ↦ ?_)
-    change (y • F) (ρ' g x) = (χ g ^ (-(u + v))).val • toGp g • (y • F) x ↔
-      F (ρ g x) = (χ g ^ (-u)).val • toGp g • F x
-    -- With `c = χ(g) ^ (-v) • g • y ≠ 0`, the condition for `y • F` is `c` times the one for `F`.
-    set c : ℂ_[p] := (χ g ^ (-v)).val • toGp g • y with hc
-    have hc_ne : c ≠ 0 := by simp [hc, hy, smul_eq_zero_iff_eq]
-    have h_lhs : (y • F) (ρ' g x) = c * F (ρ g x) := by
-      simp [← hg, h_twist, mul_comm, mul_left_comm, mul_assoc]
-    have h_rhs : (χ g ^ (-(u + v))).val • toGp g • (y • F) x =
-        c * ((χ g ^ (-u)).val • toGp g • F x) :=
-      calc _ = ((χ g ^ (-v)).val * (χ g ^ (-u)).val) • (toGp g • y * toGp g • F x) := by
-            simp [_root_.zpow_add, smul_mul']
-        _ = _ := (smul_mul_smul_comm _ _ _ _).symm
-    rw [h_lhs, h_rhs, mul_right_inj' hc_ne]
-  have h_comap : (hodgeTateMaps ρ' γ (u + v)).comap mul_y.toLinearMap = hodgeTateMaps ρ γ u :=
-    ext h_iff
-  exact finrank_eq ((mul_y.ofSubmodule' _).symm ≪≫ₗ ofEq _ _ h_comap)
+  rw [jump_eq_padicComplex, jump_eq_padicComplex]
+  exact PadicComplex.hodgeTateJump_twist_of_period a hy
+    (h_period.mono fun g hg ↦ by simpa [twist_eq_algebraMap_chi, Algebra.smul_def] using hg)
+    (fun x ↦ .of_forall fun g ↦ h_twist g x) u
 
 variable [Module.Finite R T]
 

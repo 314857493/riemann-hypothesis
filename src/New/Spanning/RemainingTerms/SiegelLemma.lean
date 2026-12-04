@@ -680,43 +680,23 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
 omit [HasPrimitiveRoot5040 E] in
-/-- Let `u : Gf E κ`, and for a nonzero vector `x` of the lattice `E^κ ∩ u Ô^κ` let `‖x‖` be the
-norm of its archimedean coordinates. With `f` the number of infinite places, `k = #κ`,
-`n = f (k + 1)` and `rd` the root discriminant of `E`, the sum of the weights
-`‖x‖⁻¹ ^ (2 n) * (8 f k rd) ^ n` over the nonzero vectors `x` of this lattice is at most
-`(200 f k rd) ^ n`. -/
-private lemma tsum_inv_norm_archCoords_pow_mul_le (u : Gf E κ) :
-    ∑' x : {x ∈ ((stdSpace E κ).move (1, u)).baseLattice | x ≠ 0},
-        ENNReal.ofReal (‖((stdSpace E κ).move (1, u)).archCoords x.val‖⁻¹ ^
-            (2 * (numInfPlaces E * (Fintype.card κ + 1))) *
-          (8 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
-            (numInfPlaces E * (Fintype.card κ + 1))) ≤
-    ENNReal.ofReal ((200 * (numInfPlaces E * Fintype.card κ) * rootDiscr E) ^
-      (numInfPlaces E * (Fintype.card κ + 1))) := by
-  let V : Space E κ 1 := (stdSpace E κ).move (1, u)
-  let L : Set (κ → E) := {x ∈ V.baseLattice | x ≠ 0}
-  let n : ℕ := numInfPlaces E * (card κ + 1)
-  let C : ℝ := (8 * (numInfPlaces E * card κ) * rootDiscr E) ^ n
-  let wt (x : L) : ℝ := ‖V.archCoords x.val‖⁻¹ ^ (2 * n) * C
-  have h_rootDiscr_nonneg : 0 ≤ rootDiscr E := (rootDiscr_pos E).le
-  have h_wt (x : L) : 0 ≤ wt x := by positivity
-  -- Nonzero lattice vectors have length at least `1`, so they are `1`-separated and the packing
-  -- bound `∑ ‖x‖⁻¹ ^ (2 n) ≤ 5 ^ (2 n)` holds, as `2 n` exceeds the real dimension
-  -- `2 * numInfPlaces E * card κ` by at least `2`.
+/-- The nonzero vectors of the moved lattice have norms and mutual distances at least one.
+For `f` infinite places, `k = #κ` and `n = f (k + 1)`, the exponent `2 n` exceeds the real dimension
+`2 f k` by at least two. Their inverse norm powers are summable with sum at most `5 ^ (2 n)`. -/
+private lemma summable_and_tsum_inv_norm_archCoords_le (u : Gf E κ) :
+    let V := (stdSpace E κ).move (1, u)
+    let L : Set (κ → E) := {x ∈ V.baseLattice | x ≠ 0}
+    let n := numInfPlaces E * (card κ + 1)
+    let w (x : L) := ‖V.archCoords x.val‖⁻¹ ^ (2 * n)
+    Summable w ∧ ∑' x, w x ≤ 5 ^ (2 * n) := by
+  intro V L n w
   have h_long (x : L) : 1 ≤ ‖V.archCoords x.val‖ :=
     one_le_norm_archCoords u x.property.left x.property.right
   have h_sep (x y : L) (hxy : x ≠ y) : 1 ≤ ‖V.archCoords x.val - V.archCoords y.val‖ := by
     simpa using h_long ⟨x - y,
       sub_mem x.property.left y.property.left, sub_ne_zero.2 (Subtype.coe_injective.ne hxy)⟩
-  obtain ⟨h_summable, h_packing⟩ := tsum_inv_pow_le_of_separated one_pos h_sep h_long
-    (n := 2 * n) (by simp [n, finrank_real_of_complex, mul_add, NeZero.one_le])
-  -- Multiply by `C`, using `200 = 5 ^ 2 * 8`.
-  have h_sum : ∑' x, ENNReal.ofReal (wt x) ≤
-      .ofReal ((200 * (numInfPlaces E * card κ) * rootDiscr E) ^ n) := by
-    rw [← ofReal_tsum_of_nonneg h_wt (h_summable.mul_right C), tsum_mul_right]
-    grw [h_packing, pow_mul, ← mul_pow]
-    exact le_of_eq (by ring_nf)
-  exact h_sum
+  simpa only [w, div_one] using tsum_inv_pow_le_of_separated one_pos h_sep h_long (n := 2 * n)
+    (by simp [n, finrank_real_of_complex, mul_add, NeZero.one_le])
 
 /-- The height zeta function of the subspaces of codimension `s` converges at `k + 1`, `k = #κ`.
 Then `∑ (d T)⁻¹ ^ (k + 1) ≤ (200 f k rd) ^ (f (k + 1) s)`, the sum over all subspaces `T` of `E^κ`
@@ -738,10 +718,14 @@ lemma tsum_sublatticeDiscriminant_inv_le (u : Gf E κ) (s : ℕ) :
   let wt (x : L) : ℝ := ‖V.archCoords x.val‖⁻¹ ^ (2 * n) * C
   have h_rootDiscr_nonneg : 0 ≤ rootDiscr E := (rootDiscr_pos E).le
   have h_wt (x : L) : 0 ≤ wt x := by positivity
-  -- The packing bound for the weights of the nonzero lattice vectors.
+  -- Multiplying the lattice packing bound by the discriminant factor gives 200 = 5² · 8.
+  obtain ⟨h_summable, h_packing⟩ := summable_and_tsum_inv_norm_archCoords_le u
+  change _ ≤ 5 ^ (2 * n) at h_packing
   have h_sum : ∑' x, ENNReal.ofReal (wt x) ≤
-      .ofReal ((200 * (numInfPlaces E * card κ) * rootDiscr E) ^ n) :=
-    tsum_inv_norm_archCoords_pow_mul_le u
+      .ofReal ((200 * (numInfPlaces E * card κ) * rootDiscr E) ^ n) := by
+    rw [← ofReal_tsum_of_nonneg h_wt (h_summable.mul_right C), tsum_mul_right]
+    grw [h_packing, pow_mul, ← mul_pow]
+    exact le_of_eq (by ring_nf)
   have h_term (T : {T : Submodule E (κ → E) // finrank E T + s = card κ}) :
       ∃ X : Fin s → L, (of fun i ↦ (X i).val)ᵀᴴ.mulVecLin.ker = T.val ∧
         (sublatticeDiscriminant u.val.val_inv T.val ^ (card κ + 1))⁻¹ ≤ ∏ i, wt (X i) := by

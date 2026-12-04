@@ -242,7 +242,7 @@ lemma measurableSet_isNear : MeasurableSet {g : T.G | F.IsNear j g} := by
   have h_eq : (T.partialUnitriangularGroup j : Set T.G) * F.boxSet = {g : T.G | F.IsNear j g} := by
     ext g
     constructor
-    · rintro ⟨ξ, hξ, x, hx, rfl⟩
+    · rintro ⟨ξ, hξ, x, _, rfl⟩
       refine ⟨ξ⁻¹, inv_mem hξ, ?_⟩
       rwa [inv_mul_cancel_left]
     · rintro ⟨ξ, hξ, hξ_box⟩
@@ -324,7 +324,7 @@ omit [StarRing A] [TopologicalSpace A] [MeasureSpace A] [Place A] in
 /-- The vector e*_a is orthogonal to the e_b with b < a. -/
 lemma isOrthogonalBelow_single_eStar (a : Fin 𝔰.ϱ) :
     IsOrthogonalBelow a (Pi.single (eStar a) (1 : A) : 𝔰.BesselIndex → A) :=
-  fun b hb ↦ Pi.single_eq_of_ne (by grind) 1
+  fun b _ ↦ Pi.single_eq_of_ne (by grind) 1
 
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
 /-- For n in G^(a) = `floorGroup a` and ν in U_(<a) = `unipotentBelow a`, the vector (ν n - 1) e*_a
@@ -352,7 +352,7 @@ lemma Size.mem_vecsOfSize_and_mem_ofSize_of_heisenbergElem {S : Size T} {u : Aˣ
     u⁻¹.val • inclMatrix A Subtype.val *ᵥ t.1 ∈ S.vecsOfSize i ∧
     u⁻¹ * (t.2.val - element * star (inclMatrix A Subtype.val *ᵥ t.1) ⬝ᵥ
       T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ t.1) ∈ S.ofSize i := by
-  obtain ⟨ν, hν, h_short⟩ := h_column
+  obtain ⟨ν, hν, _⟩ := h_column
   have h_floor : heisenbergElem (T := T) a t ∈ floorGroup a :=
     (heisenbergElem_mem_floorUnipotent a t).1
   refine mem_vecsOfSize_of_congrBelow_heisenbergElem (congrBelow_sub_one_mulVec h_floor hν) ?_

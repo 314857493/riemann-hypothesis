@@ -7,7 +7,6 @@ public import Mathlib.Analysis.Matrix.Order -- shake: keep (opened namespace `Ma
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.GLn.SchurModule.GramMatrix
 import Lib.Base
-import Lib.Cohomology.Etale.Basic
 import Lib.GLn.SchurModule.WeylKernel
 
 /-!
@@ -213,43 +212,24 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
     ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) =
       (∏ τ : Φ, (∏ i ∈ range (rankAt n τ), ρ τ i) ^ schurDetExp n n' κ τ) *
         ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
-  let P (w : Φ × ℕ →₀ ℕ) : NNReal :=
-    ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ w (τ, i)
-  have hP_add (w₁ w₂) : P (w₁ + w₂) = P w₁ * P w₂ := by
-    simp only [P, Finsupp.add_apply, pow_add, prod_mul_distrib]
-  have hP_sum {α : Type} (s : Finset α) (g : α → Φ × ℕ →₀ ℕ) :
-      P (∑ a ∈ s, g a) = ∏ a ∈ s, P (g a) := by
-    -- Move the product over `s` through the place and row products, then combine the powers.
-    unfold P
-    rw [prod_comm (s := s)]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    rw [prod_comm (s := s)]
-    exact prod_congr rfl fun i _ ↦ by
-      rw [Finsupp.finsetSum_apply, prod_pow_eq_pow_sum]
-  have hP_smul (c : ℕ) (w) : P (c • w) = P w ^ c := by
-    simp only [P, Finsupp.smul_apply, smul_eq_mul, mul_comm c, pow_mul, prod_pow]
-  have hP_single (τ : Φ) {i : ℕ} (hi : i < rankAt n τ) :
-      P (Finsupp.single (τ, i) 1) = ρ τ i := by
-    simp only [P, Finsupp.single_apply, Prod.mk.injEq]
-    rw [prod_eq_single τ
-      (fun τ' _ hτ' ↦ prod_eq_one fun _ _ ↦ by rw [ite_eq_right (fun h ↦ hτ' h.1.symm), pow_zero])
-      (fun h ↦ absurd (mem_univ τ) h)]
-    rw [prod_eq_single i (fun j _ hj ↦ by rw [ite_eq_right (fun h ↦ hj h.2.symm), pow_zero])
-      (fun h ↦ absurd (mem_range.mpr hi) h)]
-    rw [ite_eq_left ⟨rfl, rfl⟩, pow_one]
-  change P (diagramWeight (rankAt n') κ) = _
-  rw [diagramWeight_eq_of_fitsRanks hF, hP_add, mul_comm, diagramWeight]
+  rw [← prod_mul_distrib]
+  refine prod_congr rfl fun τ _ ↦ ?_
+  -- Separate the columns of full height from those of smaller height.
+  have h_weight (i : ℕ) (hi : i ∈ range (rankAt n τ)) :
+      diagramWeight (rankAt n') κ (τ, i) =
+        schurDetExp n n' κ τ + ∑ h ∈ Ioo i (rankAt n τ), κ τ h := by
+    rw [diagramWeight_eq_of_fitsRanks hF, Finsupp.add_apply, diagramWeight_apply]
+    simp [Finsupp.finsetSum_apply, Finsupp.single_apply, ite_and, mem_range.mp hi, add_comm]
+  rw [prod_congr rfl fun i hi ↦ congrArg (fun m ↦ ρ τ i ^ m) (h_weight i hi)]
+  simp only [pow_add, prod_mul_distrib, prod_pow]
   congr 1
-  · rw [hP_sum]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    rw [hP_smul, hP_sum]
-    exact congrArg (· ^ _) (prod_congr rfl fun i hi ↦ hP_single τ (mem_range.mp hi))
-  · rw [hP_sum]
-    refine prod_congr rfl fun τ _ ↦ ?_
-    rw [hP_sum, ← Fin.prod_univ_eq_prod_range]
-    refine prod_congr rfl fun h _ ↦ ?_
-    rw [hP_smul, hP_sum]
-    exact congrArg (· ^ _) (prod_congr rfl fun i hi ↦ hP_single τ ((mem_range.mp hi).trans h.isLt))
+  -- Each column of height `h` contains exactly the rows `i < h`.
+  rw [Fin.prod_univ_eq_prod_range (fun h ↦ (∏ i ∈ range h, ρ τ i) ^ κ τ h)]
+  simp only [← prod_pow_eq_pow_sum, ← prod_pow]
+  apply prod_comm'
+  intro i h
+  simp only [mem_range, mem_Ioo]
+  omega
 
 /-- Let `Φ` be a finite type, `n` and `n'` families of finite index types, and `κ` a weight with
 `FitsRanks n n' κ`: at each `τ`, `#(n τ) ≤ #(n' τ)` and `κ τ h = 0` for `#(n τ) < h < #(n' τ)`.

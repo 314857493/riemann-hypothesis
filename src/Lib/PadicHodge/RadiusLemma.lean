@@ -319,6 +319,52 @@ lemma exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul
   simpa [extendToBPlus_ainfToBPlus, map_p_pow_mul, hW, extendedCoord_oneIndex_eq_self,
     extendToBPlus_mul] using h_proj
 
+/-- Inductive approximation step of `exists_ev_eq_frobEnd_pow`: given a row `W_row` over `S_B` with
+`q • Y i - z ^ (n + 1) * W_row` coming from `A_inf`, produces a constant series `f : S⟦X⟧` and a
+row `W'` over `S_B` at order `n + 1` satisfying the same relation, writing
+`p ^ (n - v_p n! + 2) * φ ^ l (W_row j)` as `ev f` plus `ev X` times the next term. -/
+private lemma exists_frobEnd_pow_approx_step {l : ℕ} {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
+    (hX : ainfToBPlus c.z ^ p ^ l = p ^ 2 * ev X) {G : Matrix d d Ainf} {Y : Matrix d d BPlus}
+    (hY : t • Y = Y * G.map ainfToBPlus) (hG : ∀ i j : d, tau * c.z ∣ (G - 1) i j)
+    {i j : d} {n q : ℕ} {A : d → Ainf} {W_row : d → BPlus}
+    (hW_row : ∀ k : d, W_row k ∈ c.bicommutant)
+    (hA : ∀ k : d, ainfToBPlus (A k) = q • Y i k - ainfToBPlus c.z ^ (n + 1) * W_row k) :
+    ∃ (f : c.S⟦X⟧) (W' : d → BPlus) (q' : ℕ) (A' : d → Ainf),
+      (∀ k : d, W' k ∈ c.bicommutant) ∧
+      (∀ k : d, ainfToBPlus (A' k) = q' • Y i k - ainfToBPlus c.z ^ (n + 1 + 1) * W' k) ∧
+      p ^ (n - padicValNat p n ! + 2) * (frobEnd ^ l) (W_row j) =
+        ev f + ev X * (p ^ (n + 1 - padicValNat p (n + 1)! + 2) * (frobEnd ^ l) (W' j)) := by
+  choose s W' hW' hs using exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul ht_fixes ht_z hY hG hW_row hA
+  set v : ℕ := padicValNat p (n + 1)
+  set a : ℕ := n + 1 - padicValNat p (n + 1)!
+  -- The exponents match because `v_p (n + 1)! = v + v_p n! ≤ n + 1`.
+  have h_exp : n - padicValNat p n ! + 2 = a + v + 1 := by
+    simp only [a, v, Nat.padicValNat_def]
+    have h1 : multiplicity p (n + 1)! = multiplicity p (n + 1) + multiplicity p n ! := by
+      rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
+    have h2 : multiplicity p (n + 1)! ≤ n + 1 := multiplicity_factorial_le (p := p) (n + 1)
+    have h3 : multiplicity p n ! ≤ n := multiplicity_factorial_le (p := p) n
+    omega
+  refine ⟨C (p ^ a * (c.φ ^ l) (s j)), W', p ^ (v + 1) * q,
+    p ^ (v + 1) • A + fun k ↦ c.z.val ^ (n + 1) * s k, hW', fun k ↦ ?_, ?_⟩
+  · -- The new row is `p ^ (v + 1) • A + z ^ (n + 1) * s`, and `p ^ (v + 1) * W_row - s = z * W'`.
+    suffices h_ring :
+        (p : BPlus) ^ (v + 1) * ((q : BPlus) * Y i k - ainfToBPlus c.z ^ (n + 1) * W_row k) +
+            ainfToBPlus c.z ^ (n + 1) * ((p : BPlus) ^ (v + 1) * W_row k - ainfToBPlus c.z * W' k) =
+          (p : BPlus) ^ (v + 1) * q * Y i k - ainfToBPlus c.z ^ (n + 1 + 1) * W' k by
+      simpa [hA, hs] using h_ring
+    ring
+  · -- Apply `φ ^ l` to `hs j`; the factor `p ^ 2` turns `ev X` into `φ ^ l z`.
+    suffices h_ring :
+        (p : BPlus) ^ (a + v + 1) * (frobEnd ^ l) (W_row j) =
+          (p : BPlus) ^ a *
+              ((p : BPlus) ^ (v + 1) * (frobEnd ^ l) (W_row j) -
+                (p : BPlus) ^ 2 * ev X * (frobEnd ^ l) (W' j)) +
+            ev X * ((p : BPlus) ^ (a + 2) * (frobEnd ^ l) (W' j)) by
+      simpa [h_exp, ← frobEnd_pow_ainfToBPlus, hX, hs, C_eq_algebraMap,
+        Subalgebra.algebraMap_def, -RingHom.coe_pow] using h_ring
+    ring
+
 /-- Let `c` be a chart with z = `c.z`, S = `c.S` and S_B = `c.bicommutant`, and let t ∈ G_p fix Λ
 and θ(z) (`c.FixesThetaZ t`) with t•z = [ε]z. Let `ev` : S⟦X⟧ → B⁺ be an S-algebra map with
 z^{p^l} = p²·ev(X) and z ∣ ev(X). Let Y, W be matrices over B⁺ and G a matrix over A_inf with
@@ -354,37 +400,9 @@ lemma exists_ev_eq_frobEnd_pow {l : ℕ}
       h_ev_smul g step ⟨(0, W i), hW i, 1, row 1 i, h_start⟩
   -- Each member is a value of `ev` plus `ev X` times a member with `n + 1` in place of `n`.
   rintro ⟨⟨n, W_row⟩, hW_row, q, A, hA⟩
-  choose s W' hW' hs using exists_ainfToBPlus_eq_p_pow_mul_sub_z_mul ht_fixes ht_z hY hG hW_row hA
-  set v : ℕ := padicValNat p (n + 1)
-  let a : ℕ := n + 1 - padicValNat p (n + 1)!
-  -- The exponents match because `v_p (n + 1)! = v + v_p n! ≤ n + 1`.
-  have h_exp : n - padicValNat p n ! + 2 = a + v + 1 := by
-    dsimp only [a, v]
-    simp only [Nat.padicValNat_def]
-    have h1 : multiplicity p (n + 1)! = multiplicity p (n + 1) + multiplicity p n ! := by
-      rw [Nat.factorial_succ, Nat.multiplicity_mul n.succ_ne_zero n.factorial_ne_zero]
-    have h2 : multiplicity p (n + 1)! ≤ n + 1 := multiplicity_factorial_le (p := p) (n + 1)
-    have h3 : multiplicity p n ! ≤ n := multiplicity_factorial_le (p := p) n
-    omega
-  refine ⟨C (p ^ a * (c.φ ^ l) (s j)), ⟨(n + 1, W'), hW', p ^ (v + 1) * q,
-    p ^ (v + 1) • A + fun j ↦ c.z.val ^ (n + 1) * s j, fun j ↦ ?_⟩, ?_⟩
-  · -- The new row is `p ^ (v + 1) • A + z ^ (n + 1) * s`, and `p ^ (v + 1) * W_row - s = z * W'`.
-    suffices h_ring :
-        (p : BPlus) ^ (v + 1) * ((q : BPlus) * Y i j - ainfToBPlus c.z ^ (n + 1) * W_row j) +
-            ainfToBPlus c.z ^ (n + 1) * ((p : BPlus) ^ (v + 1) * W_row j - ainfToBPlus c.z * W' j) =
-          (p : BPlus) ^ (v + 1) * q * Y i j - ainfToBPlus c.z ^ (n + 1 + 1) * W' j by
-      simpa [hA, hs] using h_ring
-    ring
-  · -- Apply `φ ^ l` to `hs j`; the factor `p ^ 2` turns `ev X` into `φ ^ l z`.
-    suffices h_ring :
-        (p : BPlus) ^ (a + v + 1) * (frobEnd ^ l) (W_row j) =
-          (p : BPlus) ^ a *
-              ((p : BPlus) ^ (v + 1) * (frobEnd ^ l) (W_row j) -
-                (p : BPlus) ^ 2 * ev X * (frobEnd ^ l) (W' j)) +
-            ev X * ((p : BPlus) ^ (n + 1 - padicValNat p (n + 1)! + 2) * (frobEnd ^ l) (W' j)) by
-      simpa [g, h_exp, ← frobEnd_pow_ainfToBPlus, hX, hs, C_eq_algebraMap,
-        Subalgebra.algebraMap_def, -RingHom.coe_pow] using h_ring
-    ring
+  obtain ⟨f, W', q', A', hW', hA', h_eq⟩ :=
+    exists_frobEnd_pow_approx_step ht_fixes ht_z hX hY hG (j := j) hW_row hA
+  exact ⟨f, ⟨(n + 1, W'), hW', q', A', hA'⟩, h_eq⟩
 
 end RadiusStep
 

@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+public import TauCeti.RepresentationTheory.DiscreteSeries.BlockRule
 public import Lib.DiscreteSeries.Theta.FockDualPair
 
 /-!
@@ -40,10 +41,8 @@ noncomputable section
 namespace New
 
 open Fintype Finset
-
-/-- The block [d] = ((d−1)/2, (d−3)/2, …, (1−d)/2), with its entries doubled. -/
-def doubledBlock (d : ℕ) : Finset ℤ :=
-  (range d).image fun b : ℕ ↦ (d : ℤ) - 1 - 2 * b
+open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def doubledBlock_zero
+  mem_doubledBlock card_doubledBlock image_neg_doubledBlock)
 
 /-- The block e + [d] of length d and centre e, with its entries doubled. -/
 def centeredBlock (e : ℤ) (d : ℕ) : Finset ℤ :=
@@ -80,18 +79,10 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
   sign_of_neg : ∀ (c : n) (r : n'), shiftedEntry γ' (card n') l c = shiftedEntry γ (card n) l' r →
     shiftedEntry γ' (card n') l c < 0 → s c = -t r
 
-/-- The points of (d−1)/2 + ℤ of modulus below d/2 form [d]; here all is doubled. -/
-lemma mem_doubledBlock {d : ℕ} {x : ℤ} :
-    x ∈ doubledBlock d ↔ |x| < d ∧ Even (x + d - 1) := by
-  simp only [doubledBlock, Finset.mem_image, Finset.mem_range, abs_lt, Int.even_iff]
-  refine ⟨?_, fun hx ↦ ⟨(((d : ℤ) - 1 - x) / 2).toNat, by omega, by omega⟩⟩
-  rintro ⟨b, _, rfl⟩
-  omega
-
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
-  simp only [centeredBlock, doubledBlock, Finset.image_image, Finset.mem_image, Finset.mem_range,
-    Function.comp_apply]
+  simp only [centeredBlock, doubledBlock_def, Finset.image_image, Finset.mem_image,
+    Finset.mem_range, Function.comp_apply]
   exact exists_congr fun b ↦ and_congr_right fun _ ↦ by omega
 
 /-- An integer `y` is an entry of the doubled block `e + [d]` of length `d` and centre `e` if and
@@ -106,92 +97,46 @@ lemma mem_centeredBlock_iff_abs_lt_and_odd {e y : ℤ} {d : ℕ} :
   · rintro ⟨hy, _⟩
     exact ⟨y - 2 * e, ⟨hy, by omega⟩, by omega⟩
 
-lemma card_doubledBlock (d : ℕ) : (doubledBlock d).card = d := by
-  rw [doubledBlock, card_image_of_injective _ fun a b hab ↦ by simpa using hab, card_range]
-
 lemma card_centeredBlock (e : ℤ) (d : ℕ) : (centeredBlock e d).card = d := by
   rw [centeredBlock, Finset.card_image_of_injective _ (add_right_injective _), card_doubledBlock]
 
 /-- Negation sends the block e + [d] to the block −e + [d]. -/
 lemma image_neg_centeredBlock (e : ℤ) (d : ℕ) :
     (centeredBlock e d).image Neg.neg = centeredBlock (-e) d := by
-  ext y
-  simp only [Finset.mem_image, neg_eq_iff_eq_neg, exists_eq_right,
-    mem_centeredBlock_iff_abs_lt_and_odd, abs_lt, Int.odd_iff]
-  omega
+  rw [centeredBlock, Finset.image_comm (f' := Neg.neg) (g' := fun x ↦ 2 * (-e) + x)
+    (fun x ↦ by omega), image_neg_doubledBlock, centeredBlock]
 
-/-- For a natural number d, signs u, v and an integer y: u v y > d says that |y| > d and that
-u v is the sign of y. -/
-lemma lt_sign_mul_iff {d : ℕ} {u v : ℤˣ} {y : ℤ} :
-    (d : ℤ) < (u * v : ℤˣ) * y ↔
-      (d : ℤ) < |y| ∧ (0 < y → v = u) ∧ (y < 0 → v = -u) := by
-  -- In each of the four cases u v y is y or −y.
-  rcases Int.units_eq_one_or u with rfl | rfl <;> rcases Int.units_eq_one_or v with rfl | rfl <;>
-    simp [lt_abs] <;> omega
-
-/-- From the block rule to matching, for vectors a on C and b on R with distinct entries, where R
-has d more elements than C. Suppose three things: the entries of b have the parity of d − 1; they
-are those of a together with those of `doubledBlock d` = {d−1, d−3, …, 1−d} (the block [d],
+/-- From the block rule to matching, for vectors a on C and b on R, where R has d more elements
+than C and b has distinct entries. Suppose three things: the entries of b have the parity of d − 1;
+they are those of a together with those of `doubledBlock d` = {d−1, d−3, …, 1−d} (the block [d],
 doubled); and whenever a_c = b_r, s_c = t_r if this entry is positive and s_c = −t_r if it is
 negative. Then each b_r either equals some a_c with t_r s_c b_r > d or has |b_r| < d, and each a_c
 equals some b_r with t_r s_c b_r > d. -/
 lemma exists_matched_of_entries_eq {C R : Type} [Fintype C] [Fintype R] {s : C → ℤˣ}
     {t : R → ℤˣ} {a : C → ℤ} {b : R → ℤ} {d : ℕ} (hcard : card R = card C + d)
-    (ha : a.Injective) (hb : b.Injective) (hparity : ∀ r : R, Even (b r + d - 1))
+    (hb : b.Injective) (hparity : ∀ r : R, Even (b r + d - 1))
     (hentries : univ.image b = univ.image a ∪ doubledBlock d)
     (hpos : ∀ (c : C) (r : R), a c = b r → 0 < a c → s c = t r)
     (hneg : ∀ (c : C) (r : R), a c = b r → a c < 0 → s c = -t r) :
     (∀ r : R, (∃ c : C, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r) ∨ |b r| < d) ∧
-      ∀ c : C, ∃ r : R, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r := by
-  have hdisjoint : Disjoint (univ.image a) (doubledBlock d) := by
-    rw [← card_union_eq_card_add_card, ← hentries]
-    simp [card_image_of_injective, ha, hb, card_doubledBlock, hcard]
-  have hmatched (c : C) (r : R) (heq : a c = b r) :
-      b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r := by
-    have hnot : b r ∉ doubledBlock d := by
-      rw [← heq]
-      exact Finset.disjoint_left.1 hdisjoint (Finset.mem_image_of_mem a (mem_univ c))
-    -- The modulus has the parity of d − 1 and is not below d, so it exceeds d.
-    have houtside : (d : ℤ) < |b r| := by
-      grind [mem_doubledBlock, hparity r, lt_abs, abs_lt]
-    exact ⟨heq.symm, lt_sign_mul_iff.2 ⟨houtside, fun h ↦ hpos c r heq (h.trans_eq heq.symm),
-      fun h ↦ hneg c r heq (heq.trans_lt h)⟩⟩
-  refine ⟨fun r ↦ ?_, fun c ↦ ?_⟩
-  · have hr : b r ∈ univ.image a ∪ doubledBlock d :=
-      hentries.subset (Finset.mem_image_of_mem b (mem_univ r))
-    simp only [mem_union, Finset.mem_image, mem_univ, true_and, mem_doubledBlock] at hr
-    exact hr.imp (fun ⟨c, hc⟩ ↦ ⟨c, hmatched c r hc⟩) And.left
-  · obtain ⟨r, -, hr⟩ := Finset.mem_image.1
-      (hentries.superset (Finset.mem_union_left _ (Finset.mem_image_of_mem a (mem_univ c))))
-    exact ⟨r, hmatched c r hr.symm⟩
+      ∀ c : C, ∃ r : R, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r :=
+  TauCeti.DiscreteSeries.right_matched_or_central_and_left_matched_of_image_eq_union
+    hcard.ge hb hparity hentries hpos hneg
 
 /-- From matching to the block rule, for vectors a on C and b on R, where R has d more elements
 than C and b has distinct entries of the parity of d − 1. Suppose that each entry of b is equal to
-one of a with t s b > d or has modulus below d, and each entry of a is equal to one of b with
-t s b > d. Then the entries of b are those of a together with the block [d], and a common entry
-has equal signs if it is positive, opposite ones if it is negative. -/
+one of a with t s b > d or has modulus below d. Then the entries of b are those of a together
+with the block [d], and a common entry has equal signs if it is positive, opposite ones if it is
+negative. -/
 lemma entries_eq_of_exists_matched {C R : Type} [Fintype C] [Fintype R] {s : C → ℤˣ}
     {t : R → ℤˣ} {a : C → ℤ} {b : R → ℤ} {d : ℕ} (hcard : card R = card C + d)
     (hb : b.Injective) (hparity : ∀ r : R, Even (b r + d - 1))
-    (hrows : ∀ r : R, (∃ c : C, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r) ∨ |b r| < d)
-    (hcols : ∀ c : C, ∃ r : R, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r) :
+    (hrows : ∀ r : R, (∃ c : C, b r = a c ∧ (d : ℤ) < (t r * s c : ℤˣ) * b r) ∨ |b r| < d) :
     univ.image b = univ.image a ∪ doubledBlock d ∧
       (∀ (c : C) (r : R), a c = b r → 0 < a c → s c = t r) ∧
-      ∀ (c : C) (r : R), a c = b r → a c < 0 → s c = -t r := by
-  have hsub : univ.image b ⊆ univ.image a ∪ doubledBlock d := fun x hx ↦ by
-    obtain ⟨r, -, rfl⟩ := Finset.mem_image.1 hx
-    grind [mem_doubledBlock, hparity r, hrows r]
-  have hcount : (univ.image a ∪ doubledBlock d).card ≤ (univ.image b).card := by
-    grw [card_union_le, card_image_le]
-    simp [card_image_of_injective, hb, card_doubledBlock, hcard]
-  have hsign (c : C) (r : R) (heq : a c = b r) :
-      (0 < b r → s c = t r) ∧ (b r < 0 → s c = -t r) := by
-    obtain ⟨r', hr', hlt⟩ := hcols c
-    obtain rfl : r' = r := hb (hr'.trans heq)
-    exact (lt_sign_mul_iff.1 hlt).2
-  exact ⟨Finset.eq_of_subset_of_card_le hsub hcount,
-    fun c r heq h ↦ (hsign c r heq).1 (h.trans_eq heq),
-    fun c r heq h ↦ (hsign c r heq).2 (heq.symm.trans_lt h)⟩
+      ∀ (c : C) (r : R), a c = b r → a c < 0 → s c = -t r :=
+  TauCeti.DiscreteSeries.image_eq_union_and_signs_of_right_matched_or_central
+    hcard.ge hb (fun r _ ↦ hparity r) hrows
 
 section BlockRule
 variable {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {t : n' → ℤˣ}
@@ -293,7 +238,7 @@ lemma isBlockRule_iff_isMatch_of_le (hle : card n ≤ card n') :
   have hdiff : (card n' : ℤ) - card n = d := by omega
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · obtain ⟨hrows, hcols⟩ := exists_matched_of_entries_eq hd
-      (shiftedEntry_injective h.hasGap_left _) (shiftedEntry_injective h.hasGap_right _)
+      (shiftedEntry_injective h.hasGap_right _)
       (even_shiftedEntry_add_sub_one h.hasGap_right hd) (by simpa [hd] using h.entries_of_le hle)
       h.sign_of_pos h.sign_of_neg
     exact isMatch_std_iff.2 ⟨h.hasGap_left, h.hasGap_right,
@@ -302,10 +247,9 @@ lemma isBlockRule_iff_isMatch_of_le (hle : card n ≤ card n') :
     obtain ⟨hentries, hpos, hneg⟩ := entries_eq_of_exists_matched hd
       (shiftedEntry_injective hgap' _) (even_shiftedEntry_add_sub_one hgap' hd)
       (fun r ↦ by simpa [hdiff] using hrows r)
-      (fun c ↦ by simpa [hdiff] using h.exists_row_of_le hle c)
-    refine ⟨hgap, hgap', fun _ ↦ by simpa [hd] using hentries, fun hge ↦ ?_, hpos, hneg⟩
+    refine ⟨hgap, hgap', fun _ ↦ by simpa [hd] using hentries, fun _ ↦ ?_, hpos, hneg⟩
     -- For equal ranks the block is empty.
-    simpa [show d = 0 by omega, Nat.sub_eq_zero_of_le hle, doubledBlock] using hentries.symm
+    simpa [show d = 0 by omega, Nat.sub_eq_zero_of_le hle, doubledBlock_zero] using hentries.symm
 
 /-- Parameters λ, λ' on (S, T) satisfy the block rule for γ, γ' if and only if λ', −λ match for the
 oscillator pair with rows for T and columns for S. -/
@@ -334,8 +278,7 @@ theorem neg :
       shiftedEntry ((m : ℤ) - δ) m (-f) = Neg.neg ∘ shiftedEntry δ m f := by
     funext i
     grind [shiftedEntry, Pi.neg_apply]
-  have hblock (d : ℕ) : (doubledBlock d).image Neg.neg = doubledBlock d := by
-    simpa [centeredBlock] using image_neg_centeredBlock 0 d
+  have hblock (d : ℕ) : (doubledBlock d).image Neg.neg = doubledBlock d := image_neg_doubledBlock d
   have hgap : (toHCParam (-s) (-l)).HasGap (500 * (card n + card n') ^ 3) :=
     { h.hasGap_left.neg with gap := fun i j hij ↦ h.hasGap_left.neg.gap i j fun hs ↦ hij (congrArg
       Neg.neg hs) }
@@ -410,7 +353,7 @@ theorem isBlockRule_iff_of_offsets {e p p' : ℤ} (hle : card n ≤ card n')
     refine ⟨hgap, hgap', fun _ ↦ hentries, fun hge ↦ ?_,
       fun c r heq hc ↦ not_not.1 fun hne ↦ hc.not_gt ((hsign c r heq).1 hne),
       fun c r heq hc ↦ Int.units_ne_iff_eq_neg.1 ((hsign c r heq).2 hc)⟩
-    simpa [le_antisymm hle hge, doubledBlock] using hentries.symm
+    simpa [le_antisymm hle hge, doubledBlock_zero] using hentries.symm
 
 /-- The block rule (`IsBlockRule`) for n ≤ n' when γ = e + ⌊n/2⌋ and γ' = e + ⌊n'/2⌋, as for
 characters whose weights for spaces of ranks n, n' are e less the fractional parts of n/2, n'/2. It

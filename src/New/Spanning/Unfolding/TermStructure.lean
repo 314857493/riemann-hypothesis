@@ -601,8 +601,13 @@ end CharsAgree
 
 /-! ### The action of the unipotent group -/
 
+section UnipotentAction
+
+variable {u u' : S.G E} (hu : u ∈ besselU)
+include hu
+
 /-- An element `u` of the unipotent group `U₀` maps `A = ⟨e_1, …, e_ϱ⟩` into itself. -/
-lemma mulVec_mem_isotropicSpan_one {u : S.G E} (hu : u ∈ besselU) (hy : y ∈ isotropicSpan 1) :
+lemma mulVec_mem_isotropicSpan_one (hy : y ∈ isotropicSpan 1) :
     (u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y ∈ isotropicSpan 1 := by
   rw [mem_isotropicSpan_one] at hy ⊢
   refine fun i ↦ Finset.sum_eq_zero ?_
@@ -610,14 +615,17 @@ lemma mulVec_mem_isotropicSpan_one {u : S.G E} (hu : u ∈ besselU) (hy : y ∈ 
 
 /-- An element `u` of the unipotent group `U₀` preserves `A = ⟨e_1, …, e_ϱ⟩`: the vector `u y` lies
 in `A` if and only if `y` does. -/
-lemma mulVec_mem_isotropicSpan_one_iff {u : S.G E} (hu : u ∈ besselU) :
+lemma mulVec_mem_isotropicSpan_one_iff :
     (u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y ∈ isotropicSpan 1 ↔ y ∈ isotropicSpan 1 :=
   ⟨fun h ↦ by simpa using mulVec_mem_isotropicSpan_one (inv_mem hu) h,
     mulVec_mem_isotropicSpan_one hu⟩
 
+variable (hu' : u' ∈ besselU)
+include hu'
+
 /-- For `u`, `u'` in the Bessel unipotent group `besselU` we have `I_{u γ u'} = u I_γ`, where
 `I_γ = commonIsotropic γ = A ∩ γ A` and `A = ⟨e_1, …, e_ϱ⟩`. -/
-theorem commonIsotropic_besselU_mul {u u' : S.G E} (hu : u ∈ besselU) (hu' : u' ∈ besselU) :
+theorem commonIsotropic_besselU_mul :
     commonIsotropic (u * γ * u') =
       (commonIsotropic γ).map (u : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E).mulVecLin := by
   let mat (g : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := g
@@ -634,7 +642,7 @@ theorem commonIsotropic_besselU_mul {u u' : S.G E} (hu : u ∈ besselU) (hu' : u
 
 /-- The rank of `I_γ = A ∩ γ A`, where `A = ⟨e_1, …, e_ϱ⟩`, does not change when `γ` is multiplied
 on either side by elements of the unipotent group `U₀`. -/
-theorem finrank_commonIsotropic_besselU_mul {u u' : S.G E} (hu : u ∈ besselU) (hu' : u' ∈ besselU) :
+theorem finrank_commonIsotropic_besselU_mul :
     finrank E (commonIsotropic (u * γ * u')) = finrank E (commonIsotropic γ) := by
   rw [commonIsotropic_besselU_mul hu hu']
   exact (Submodule.equivMapOfInjective _
@@ -642,7 +650,7 @@ theorem finrank_commonIsotropic_besselU_mul {u u' : S.G E} (hu : u ∈ besselU) 
 
 /-- The function `ψ_U = S.unipotentChar` on the finite adelic group is multiplicative on the images
 under `S.ratToFin` of the rational points of the unipotent group `U₀ = besselU`. -/
-lemma unipotentChar_ratToFin_mul {u u' : S.G E} (hu : u ∈ besselU) (hu' : u' ∈ besselU) :
+lemma unipotentChar_ratToFin_mul :
     S.unipotentChar (S.ratToFin (u * u')) =
       S.unipotentChar (S.ratToFin u) * S.unipotentChar (S.ratToFin u') := by
   have h_sum : simpleRootSum (S.ratToFin u * S.ratToFin u') =
@@ -654,7 +662,7 @@ lemma unipotentChar_ratToFin_mul {u u' : S.G E} (hu : u ∈ besselU) (hu' : u' �
 
 /-- The function `ψ_U = S.unipotentChar` is invariant under conjugation in the rational points of
 the unipotent group `U₀`. -/
-lemma unipotentChar_ratToFin_conj {u u' : S.G E} (hu : u ∈ besselU) (hu' : u' ∈ besselU) :
+lemma unipotentChar_ratToFin_conj :
     S.unipotentChar (S.ratToFin (u⁻¹ * u' * u)) = S.unipotentChar (S.ratToFin u') := by
   have h_ne : S.unipotentChar (S.ratToFin u) ≠ 0 := (S.selfDualChar.val_isUnit _).ne_zero
   apply mul_left_cancel₀ h_ne
@@ -662,8 +670,7 @@ lemma unipotentChar_ratToFin_conj {u u' : S.G E} (hu : u ∈ besselU) (hu' : u' 
     mul_inv_cancel_left, unipotentChar_ratToFin_mul hu' hu, mul_comm]
 
 /-- For `u`, `u'` in `besselU`, the element `u γ u'` agrees if and only if `γ` does. -/
-theorem charsAgree_mul_mul_iff_of_mem_besselU {u u' : S.G E} (hu : u ∈ besselU)
-    (hu' : u' ∈ besselU) :
+theorem charsAgree_mul_mul_iff_of_mem_besselU :
     S.CharsAgree (u * γ * u') ↔ S.CharsAgree γ := by
   have h_map {a a' δ : S.G E} (ha : a ∈ besselU) (ha' : a' ∈ besselU) (hδ : S.CharsAgree δ) :
       S.CharsAgree (a * δ * a'⁻¹) := by
@@ -677,6 +684,8 @@ theorem charsAgree_mul_mul_iff_of_mem_besselU {u u' : S.G E} (hu : u ∈ besselU
       h_conj
   exact ⟨fun h ↦ by simpa [mul_assoc] using h_map (inv_mem hu) hu' h,
     fun h ↦ by simpa using h_map hu (inv_mem hu') h⟩
+
+end UnipotentAction
 
 /-! ### The terms that remain -/
 
