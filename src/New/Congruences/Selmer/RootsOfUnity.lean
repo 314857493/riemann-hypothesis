@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.NNRat.BigOperators
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Data.Nat.Totient
+import TauCeti.RingTheory.RootsOfUnity.ValuationAverage
 public import Lib.General.NumberTheory.GaussValuation
 import Lib.General.NumberTheory.PadicLimitsValuation
 
@@ -225,37 +226,6 @@ lemma exists_card_rootsOfValuation_mul_le {ρ : ℚ≥0} {h₀ : ℕ} {B δ : �
   refine h_harmonic.not_ge (le_trans ?_ h_count)
   simpa [mul_sum, div_eq_mul_inv] using sum_le_sum fun h hh ↦ (h_many h hh).le
 
-/-- An integral `α` is close to few `ζ - 1`: if `1 + α` is a unit of `ℤ̄_ℓ`, then the sum of
-`min (v(ζ - 1 - α)) 1` over the primitive `ℓ ^ h`-th roots of unity `ζ` is at most `h + 1`, where
-`v = ellVal` is the valuation with `v ℓ = 1`. -/
-lemma sum_min_ellVal_sub_le {α : intQpBar ℓ} (hα : IsUnit (1 + α)) (h : ℕ) :
-    ∑ ζ ∈ primitiveRoots (ℓ ^ h) (intQpBar ℓ), min (ellVal (ζ - 1 - α).val) 1 ≤ h + 1 := by
-  -- The numbers `ζ - 1 - α` are roots of `f = (1 + α + Y) ^ ℓ ^ h - 1`, whose coefficient of `Y` is
-  -- `ℓ ^ h` times a unit. Both sides are compared with `v₁(f)`.
-  set f : (intQpBar ℓ)[X] := (X + C (1 + α)) ^ ℓ ^ h - 1 with hf
-  have h_coeff : f.coeff 1 = (1 + α) ^ (ℓ ^ h - 1) * ℓ ^ h := by
-    rw [hf, coeff_sub, coeff_X_add_C_pow, coeff_one, ite_eq_right one_ne_zero, sub_zero,
-      Nat.choose_one_right, Nat.cast_pow]
-  have h_val : ellVal (f.coeff 1).val = h := by
-    rw [h_coeff, ellVal_val_mul, ellVal_eq_zero_iff_isUnit.2 (hα.pow _), zero_add]
-    simp [ellVal_pow, ellVal_ell]
-  have hf_ne : f ≠ 0 := fun h_zero ↦ ENNReal.natCast_ne_top h
-    (h_val.symm.trans (ellVal_eq_top_iff.2 (by simp [h_zero])))
-  have h_roots :
-      (primitiveRoots (ℓ ^ h) (intQpBar ℓ)).val.map (fun ζ ↦ ζ - 1 - α) ≤ f.roots := by
-    have h_inj : Function.Injective fun ζ : intQpBar ℓ ↦ ζ - 1 - α :=
-      sub_left_injective.comp sub_left_injective
-    refine (Multiset.le_iff_subset ((primitiveRoots _ _).nodup.map h_inj)).2 fun y hy ↦ ?_
-    obtain ⟨ζ, hζ, rfl⟩ := Multiset.mem_map.1 hy
-    have h_point : ζ - 1 - α + (1 + α) = ζ := by ring
-    rw [mem_roots hf_ne, IsRoot.def, hf, eval_sub, eval_pow, eval_add, eval_X, eval_C, eval_one,
-      h_point, (isPrimitiveRoot_of_mem_primitiveRoots hζ).pow_eq_one, sub_self]
-  calc _ ≤ (f.roots.map fun y ↦ min (ellVal y.val) 1).sum := by
-        obtain ⟨rest, h_rest⟩ := Multiset.le_iff_exists_add.1 h_roots
-        simp [h_rest]
-    _ ≤ gaussVal 1 f := by simp [gaussVal_eq_add_sum_roots (ρ := 1)]
-    _ ≤ h + 1 := by simpa [h_val] using gaussVal_le_coeff (ρ := 1) f 1
-
 /-- The valuation ring `ℤ̄_ℓ = intQpBar ℓ` of `ℚ̄_ℓ` contains a primitive `ℓ ^ h`-th root of
 unity. -/
 lemma exists_isPrimitiveRoot_pow (h : ℕ) : ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) := by
@@ -265,40 +235,28 @@ lemma exists_isPrimitiveRoot_pow (h : ℕ) : ∃ ζ : intQpBar ℓ, IsPrimitiveR
   have h_int : ζ ∈ intQpBar ℓ := h_norm.le
   exact ⟨⟨ζ, h_int⟩, IsPrimitiveRoot.coe_submonoidClass_iff.1 hζ⟩
 
-/-- Averaging over the roots of unity of order `ℓ ^ h`. Let `v = ellVal` be the valuation on `ℚ̄_ℓ`
-with `v ℓ = 1` and `ρ_h = rootRadius ℓ h = 1 / φ(ℓ ^ h)`, so that there are `1 / ρ_h` such roots in
-`ℤ̄_ℓ = intQpBar ℓ`. Let `R` be a multiset in `ℤ̄_ℓ` with `1 + α` a unit for all `α ∈ R`. Then for
-one such root of unity `ζ` the numbers `min (v(ζ - 1 - α)) 1`, `α ∈ R`, add up to at most
-`#R ρ_h (h + 1)`. -/
-lemma exists_sum_min_ellVal_sub_le (h : ℕ) {R : Multiset (intQpBar ℓ)}
-    (hR : ∀ α ∈ R, IsUnit (1 + α)) :
+/-- Apply the additive-valuation root average to the integral valuation `ellVal`. -/
+private lemma exists_sum_ellVal_sub_le (h : ℕ) (R : Multiset (intQpBar ℓ)) {δ : ℝ≥0}
+    (hδ : δ < 1) (hcost : R.card * (rootRadius ℓ h : ℝ≥0) * (h + 1) ≤ δ) :
     ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) ∧
-      (R.map fun α : intQpBar ℓ ↦ min (ellVal (ζ - 1 - α).val) 1).sum ≤
-        R.card * ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) * (h + 1) := by
-  obtain ⟨ζ₀, hζ₀⟩ := exists_isPrimitiveRoot_pow (ℓ := ℓ) h
-  set μ : Finset (intQpBar ℓ) := primitiveRoots (ℓ ^ h) (intQpBar ℓ)
-  set c : ℝ≥0∞ := ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) with hc
-  have h_card : #μ * c = 1 := by
-    simp [μ, hζ₀.card_primitiveRoots, hc, coe_rootRadius, ENNReal.mul_inv_cancel,
-      (totient_pow_pos h).ne']
-  have h_total : ∑ ζ ∈ μ, (R.map fun α ↦ min (ellVal (ζ - 1 - α).val) 1).sum ≤
-      ∑ _ζ ∈ μ, R.card * c * (h + 1) :=
-    calc _ = (R.map fun α ↦ ∑ ζ ∈ μ, min (ellVal (ζ - 1 - α).val) 1).sum :=
-          Multiset.sum_map_sum.symm
-      _ ≤ (R.map fun _ ↦ (h + 1 : ℝ≥0∞)).sum :=
-          Multiset.sum_map_le_sum_map _ _ fun α hα ↦ sum_min_ellVal_sub_le (hR α hα) h
-      _ = R.card * (#μ * c) * (h + 1) := by simp [h_card, mul_add]
-      _ = ∑ _ζ ∈ μ, R.card * c * (h + 1) := by rw [sum_const, nsmul_eq_mul]; ring
-  obtain ⟨ζ, hζ, h_average⟩ := ENNReal.exists_le_of_sum_le
-    ⟨ζ₀, (mem_primitiveRoots (pow_pos (Fact.out : ℓ.Prime).pos h)).2 hζ₀⟩ h_total
-  exact ⟨ζ, isPrimitiveRoot_of_mem_primitiveRoots hζ, h_average⟩
-
-/-- An element `1 + α` of `ℤ̄_ℓ = intQpBar ℓ` is a unit if the valuation `ellVal` of `α` is
-positive. -/
-lemma isUnit_one_add_of_ellVal_pos {α : intQpBar ℓ} (hα : 0 < ellVal α.val) : IsUnit (1 + α) := by
-  have h_one : ellVal (1 : intQpBar ℓ).val = 0 := ellVal_eq_zero_iff_isUnit.2 isUnit_one
-  rw [← ellVal_eq_zero_iff_isUnit, ellVal_add_eq_min_of_ne (h_one.trans_ne hα.ne), h_one,
-    min_eq_left hα.le]
+      (R.map fun α ↦ ellVal (ζ - 1 - α).val).sum ≤ δ := by
+  let e : ℝ≥0∞ →+o WithTop ℝ :=
+    { NNReal.toRealHom.toAddMonoidHom.withTopMap with monotone' := NNReal.coe_mono.withTop_map }
+  let v := AddValuation.map e rfl (ellAddVal (ℓ := ℓ))
+  have hp : v ℓ = 1 := by
+    change e (ellVal (ℓ : PadicAlgCl ℓ)) = 1
+    rw [ellVal_ell]
+    rfl
+  have : NeZero (ℓ ^ h) := ⟨pow_ne_zero h (Fact.out : ℓ.Prime).ne_zero⟩
+  have : HasEnoughRootsOfUnity (intQpBar ℓ) (ℓ ^ h) :=
+    ⟨exists_isPrimitiveRoot_pow h, inferInstance⟩
+  obtain ⟨ζ, hζ, hsum⟩ := v.exists_isPrimitiveRoot_sum_sub_le hp h (R := R)
+    (NNReal.coe_lt_coe.mpr hδ) (by simpa [rootRadius] using NNReal.coe_le_coe.mpr hcost)
+  refine ⟨ζ, hζ, ?_⟩
+  have hle {a b : ℝ≥0∞} : e a ≤ e b ↔ a ≤ b := WithTop.map_le_iff _ NNReal.coe_le_coe
+  apply hle.mp
+  rw [map_multiset_sum, Multiset.map_map]
+  exact hsum
 
 /-- Write `v = ellVal` for the valuation on `ℚ̄_ℓ` with `v ℓ = 1`, and
 `v_r(g) = gaussVal r g = min_i (v(y_i) + r i)` for the Gauss valuation of a polynomial
@@ -315,27 +273,14 @@ theorem exists_rootOfUnity_eval_le_gaussVal_add {ρ : ℚ≥0} {h₀ : ℕ} {B �
   obtain ⟨h, hh, h_few⟩ := exists_card_rootsOfValuation_mul_le h_harmonic hg
   obtain ⟨h_one, -, -⟩ := mem_radiusExponents.1 hh
   set R : Multiset (intQpBar ℓ) := rootsOfValuation g (rootRadius ℓ h)
-  have h_unit : ∀ α ∈ R, IsUnit (1 + α) := fun α hα ↦ isUnit_one_add_of_ellVal_pos <| by
-    simp [ellVal_of_mem_rootsOfValuation hα, coe_rootRadius]
-  obtain ⟨ζ, hζ, h_average⟩ := exists_sum_min_ellVal_sub_le h h_unit
-  have h_min : (R.map fun α ↦ min (ellVal (ζ - 1 - α).val) 1).sum ≤ δ :=
-    h_average.trans (mod_cast (le_div_iff₀ (by positivity)).1 h_few)
-  -- As `δ < 1`, no minimum is `1`.
-  have h_not_one : ∀ α ∈ R, ellVal (ζ - 1 - α).val = min (ellVal (ζ - 1 - α).val) 1 := by
-    intro α hα
-    have h_le : min (ellVal (ζ - 1 - α).val) 1 ≤ δ :=
-      (Multiset.le_sum_of_mem (Multiset.mem_map_of_mem _ hα)).trans h_min
-    have h_lt : ellVal (ζ - 1 - α).val < 1 := by
-      simpa using h_le.trans_lt (ENNReal.coe_lt_one_iff.2 hδ)
-    exact (min_eq_left h_lt.le).symm
+  obtain ⟨ζ, hζ, h_sum⟩ := exists_sum_ellVal_sub_le h R hδ
+    ((le_div_iff₀ (by positivity)).1 h_few)
   refine ⟨h, hh, ζ, hζ, ?_⟩
   calc ellVal (g.eval (ζ - 1)).val
       ≤ ellVal (g.eval (ζ - 1)).val + R.card * ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) := le_self_add
     _ = gaussVal (rootRadius ℓ h) g + (R.map fun α ↦ ellVal (ζ - 1 - α).val).sum :=
         ellVal_eval_add_card_mul g (ellVal_sub_one_eq_rootRadius h_one hζ)
-    _ = gaussVal (rootRadius ℓ h) g + (R.map fun α ↦ min (ellVal (ζ - 1 - α).val) 1).sum := by
-        rw [Multiset.map_congr rfl h_not_one]
-    _ ≤ gaussVal (rootRadius ℓ h) g + δ := add_le_add_right h_min _
+    _ ≤ gaussVal (rootRadius ℓ h) g + δ := add_le_add_right h_sum _
 
 /-! ### Several variables -/
 
