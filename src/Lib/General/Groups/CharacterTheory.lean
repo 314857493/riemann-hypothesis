@@ -117,10 +117,11 @@ omit [Finite α] in
 lemma finMean_eq [Fintype α] : finMean f = (∑ x : α, f x) / Fintype.card α := by
   rw [finMean, finsum_eq_sum_of_fintype, Nat.card_eq_fintype_card]
 
-/-- Factoring out a scalar constant `c` from the finite average `finMean`. -/
+omit [Finite α] in
+/-- Factoring out a scalar constant `c` from the average `finMean`. -/
 @[simp]
 lemma finMean_const_mul (c : ℂ) : finMean (fun x : α ↦ c * f x) = c * finMean f := by
-  simp [finMean_eq, mul_div, mul_sum]
+  rw [finMean, finMean, ← mul_finsum, mul_div_assoc]
 
 /-- The finite average distributes over finite sums of functions. -/
 lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
@@ -132,13 +133,19 @@ lemma finMean_sum (s : Finset ι) (f : ι → α → ℂ) :
 lemma finMean_const [Nonempty α] (c : ℂ) : finMean (fun _ : α ↦ c) = c := by
   simp [finMean_eq]
 
+omit [Finite α] in
 /-- Complex conjugation commutes with `finMean`. -/
 lemma finMean_conj : finMean (fun x : α ↦ conj (f x)) = conj (finMean f) := by
-  simp [finMean_eq]
+  unfold finMean
+  rw [map_div₀, map_natCast]
+  congr 1
+  exact (Complex.conjAe.toAddEquiv.map_finsum f).symm
 
+omit [Finite α] [Finite β] in
 /-- A bijection `e : β ≃ α` preserving values identifies `finMean f` with `finMean g`. -/
 lemma finMean_equiv (e : β ≃ α) (hfg : ∀ x : β, f (e x) = g x) : finMean f = finMean g := by
-  simp [finMean_eq, ← hfg, card_congr e, Equiv.sum_comp]
+  unfold finMean
+  rw [Nat.card_congr e, finsum_eq_of_bijective e e.bijective (fun x ↦ (hfg x).symm)]
 
 /-- Fubini: the average over a product is the iterated average. -/
 lemma finMean_prod (f : α × β → ℂ) :
