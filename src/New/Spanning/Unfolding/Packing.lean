@@ -338,6 +338,37 @@ lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.R
     _ ≤ S.N * (S.frameBoxRadius * R) * δ v b := by
         grw [h_exp, ← S.N_prime.one_le, Nat.cast_one, one_mul]
 
+/-- For `R ≥ 1` and `ρ = S.frameBoxRadius * R`, the packing ratio
+`1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹` is at most `S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2`. -/
+private lemma one_add_packing_ratio_le {R : ℝ} (hR : 1 ≤ R) :
+    let ρ : ℝ := S.frameBoxRadius * R
+    1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 := by
+  intro ρ
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_one : 1 ≤ S.b ^ (60 * 𝔰.n) * ρ ^ 2 := by
+    have hb_one : 1 ≤ S.b := S.one_le_b
+    dsimp only [ρ]
+    rw [frameBoxRadius]
+    bound
+  calc 1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ = 1 + 4 * (S.N * ρ ^ 2) := by
+        rw [div_inv_eq_mul]
+        ring
+    _ ≤ 5 * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
+        grw [IsAdmissible.N_le]
+        linarith
+    _ ≤ S.b * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
+        gcongr
+        linarith
+    _ = S.b ^ (74 * 𝔰.n + 60 * 𝔰.n + 1) * R ^ 2 := by
+        dsimp only [ρ]
+        rw [frameBoxRadius]
+        ring
+    _ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 := by
+        gcongr
+        · exact S.one_le_b
+        · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
+          nlinarith
+
 /-- **Packing of frames.** Let `E` be a CM field, `𝔰` a shape (`𝔰.ϱ` hyperbolic planes), and `S`
 admissible data of the filling theorem over `E` (`IsAdmissible`), with parameter `b = S.b`. Let
 `n = 𝔰.n`, `R ≥ 1` and `frameBoxRadius = b ^ (37 n)`. The frame is `f = (e₁, …, e_ϱ, z)`, and the
@@ -368,10 +399,12 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   -- `encard_le_of_separated` compares volumes.
   rcases A.eq_empty_or_nonempty with rfl | ⟨γ₀, hγ₀⟩
   · simp
-  have hb : 1000 ≤ S.b := S.thousand_le_b
-  set ρ : ℝ := S.frameBoxRadius * R with hρ_eq
+  have h_ratio := one_add_packing_ratio_le (S := S) hR
+  extract_lets ρ at h_ratio
   have hρ : 0 < ρ := by
-    rw [hρ_eq, frameBoxRadius]
+    have : 1 ≤ S.b := S.one_le_b
+    dsimp only [ρ]
+    rw [frameBoxRadius]
     positivity
   have hNρ : 0 < S.N * ρ := mul_pos (mod_cast S.N_prime.pos) hρ
   let frame (p : A) : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) E :=
@@ -403,28 +436,6 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
     (pi_norm_le_iff_of_nonneg hρ.le).2 fun v ↦ (pi_norm_le_iff_of_nonneg hρ.le).2 (h_box γ hγ v)
   have h_ball (p : A) (_ : p ∈ u) : ‖f p‖ ≤ ρ + ρ :=
     (norm_sub_le_of_le (h_norm γ₀ hγ₀) (h_norm p p.property) : ‖F γ₀ - F p‖ ≤ ρ + ρ)
-  have h_one : 1 ≤ S.b ^ (60 * 𝔰.n) * ρ ^ 2 := by
-    have hb_one : 1 ≤ S.b := S.one_le_b
-    rw [hρ_eq, frameBoxRadius]
-    bound
-  have h_ratio : 1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 :=
-    calc 1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ = 1 + 4 * (S.N * ρ ^ 2) := by
-          rw [div_inv_eq_mul]
-          ring
-      _ ≤ 5 * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
-          grw [IsAdmissible.N_le]
-          linarith
-      _ ≤ S.b * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
-          gcongr
-          linarith
-      _ = S.b ^ (74 * 𝔰.n + 60 * 𝔰.n + 1) * R ^ 2 := by
-          rw [hρ_eq, frameBoxRadius]
-          ring
-      _ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 := by
-          gcongr
-          · exact S.one_le_b
-          · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
-            nlinarith
   rw [image_eq_range, ← h_image, h_inj.encard_image]
   grw [encard_le_of_separated (inv_pos.2 hNρ) h_sep h_ball, h_ratio]
 
