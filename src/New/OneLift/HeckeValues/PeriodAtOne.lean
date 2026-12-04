@@ -99,8 +99,7 @@ lemma prod_range_corank_one_sub_q_pow (v : FinPlace E) (x : Matrix n n (ResField
 be the character modulo a modulus `𝔫` with local components `ψ w`. The lift to finite adelic
 matrices of `x ↦ χ (det x)` sends a matrix integral at all primes `w` of `𝔫` to the product of the
 `ψ w (det (S w))`, with `S w` its reduction at `w`, and every other matrix to `0`. -/
-lemma liftFn_charOfTamePart_det_eq_residueDatum {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
-    (𝔫 : Modulus E) :
+lemma liftFn_charOfTamePart_det_eq_residueDatum (𝔫 : Modulus E) :
     𝔫.liftFn ((fun x : Matrix n n 𝔫.ResidueRing ↦ 𝔫.charOfTamePart ψ x.det) ∘ vecToMatrix) =
       residueDatum Subtype.val fun S : (w : 𝔫.places) → Matrix n n (ResField w.val) ↦
         ∏ᶠ w : 𝔫.places, ψ w (S w).det := by
@@ -113,8 +112,7 @@ datum (`New.residueDatum`) of a function at some places is that function of the 
 adelic matrix integral at these places, and `0` elsewhere. If the primes of `𝔪'` are those of `𝔪`
 and one new prime `v`, the datum of `S ↦ ∏ ψ w (det (S w))` over the primes `w` of `𝔪'` is the
 product of the datum of `ψ v ∘ det` at `v` and of the same datum over the primes of `𝔪`. -/
-lemma residueDatum_singleton_mul {𝔪 𝔪' : Modulus E}
-    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ} {v : FinPlace E} (hv : v ∉ 𝔪.places)
+lemma residueDatum_singleton_mul {v : FinPlace E} (hv : v ∉ 𝔪.places)
     (h_places : 𝔪'.places = insert v 𝔪.places) :
     (residueDatum (fun _ : Unit ↦ v) (fun S : Unit → Matrix n n (ResField v) ↦ ψ v (S ()).det) *
         residueDatum Subtype.val fun S : (w : 𝔪.places) → Matrix n n (ResField w.val) ↦
