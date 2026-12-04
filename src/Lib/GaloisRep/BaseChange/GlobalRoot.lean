@@ -964,7 +964,7 @@ lemma New.exists_global_root {E E' n : Type} [Field E] [CMType E] [Field E'] [Nu
   -- `γ'` is invertible, so `v' * P + v * X = 1` for some `v'` and `v`
   obtain ⟨v', v, hv⟩ : IsCoprime P X := by
     rw [← hγ']
-    exact isUnit_aeval_iff_isCoprime.mp (by simp)
+    exact Matrix.isUnit_aeval_iff_isCoprime_charpoly.mp (by simp)
   have P_ne : P ≠ 0 := by
     rw [← hγ']
     exact (charpoly_monic _).ne_zero

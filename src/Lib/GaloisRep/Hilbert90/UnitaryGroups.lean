@@ -296,7 +296,7 @@ lemma exists_isTwistedRoot_of_charpoly_eq (hO : IsProfiniteRing O) {m c : O}
   -- in the `θ`-fixed ring by tame descent along `ρ`, write it as a norm by tame descent along `θ`,
   -- and evaluate at `B`.
   have h_coprime : IsCoprime Q (1 + m • X) := by
-    rw [← hQ, ← isUnit_aeval_iff_isCoprime]
+    rw [← hQ, ← Matrix.isUnit_aeval_iff_isCoprime_charpoly]
     simpa using hY_unit
   obtain ⟨a, w, hw₀⟩ : ∃ a w : O[X], a * Q + w * (1 + m • X) = 1 := h_coprime
   have hQ_monic : Q.Monic := hQ ▸ Y.charpoly_monic

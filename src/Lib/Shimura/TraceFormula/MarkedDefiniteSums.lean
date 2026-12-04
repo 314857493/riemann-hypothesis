@@ -240,8 +240,8 @@ lemma splittingIdempotent_ne_zero_and_ne_one [Nonempty n] {g : GL n F}
       ¬IsCoprime g.val.charpoly (splittingPoly g.val.charpoly) :=
     (exists_idempotent_mod g.val.charpoly).choose_spec.2 h_sep h_red h_unit
   rw [splittingIdempotent]
-  exact ⟨fun h ↦ h_one_sub (isUnit_aeval_iff_isCoprime.1 (by simp [h])),
-    fun h ↦ h_self (isUnit_aeval_iff_isCoprime.1 (by simp [h]))⟩
+  exact ⟨fun h ↦ h_one_sub (Matrix.isUnit_aeval_iff_isCoprime_charpoly.1 (by simp [h])),
+    fun h ↦ h_self (Matrix.isUnit_aeval_iff_isCoprime_charpoly.1 (by simp [h]))⟩
 
 /-- Polynomial evaluation commutes with conjugation by units:
 `aeval (b⁻¹ * g * b).val p = b⁻¹ * aeval g.val p * b`. -/

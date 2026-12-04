@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
-import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
+public import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.LinearAlgebra.Matrix.Polynomial
 import Lib.General.Groups.CongruenceSubgroups
 
@@ -28,9 +28,8 @@ condition on a trace form and a freeness condition on a family of integers.
 * `New.HasNoSmallRelations e`: here `e : Fin n → ℤ`, with `n` a natural number. A sum of at most
   `(n + 1) ^ 2` of the integers `e i`, together with the number of terms, determines how often each
   `e i` occurs.
-* `New.charpoly_dvd_charpoly_aeval_comp`, `New.isUnit_aeval_iff_isCoprime`: the characteristic
-  polynomial of `Y` divides that of `q(Y)` composed with `q`, and `z(Y)` is invertible iff `z` is
-  coprime to the characteristic polynomial of `Y`.
+* `New.charpoly_dvd_charpoly_aeval_comp`: the characteristic polynomial of `Y` divides that of
+  `q(Y)` composed with `q`.
 * `New.exists_gl_map_eq_of_fixed`: an invertible matrix fixed by `σ` lifts along any injective
   ring map whose image contains the fixed points of `σ`.
 -/
@@ -146,11 +145,6 @@ lemma aeval_eq_of_charpoly_dvd_sub {p q : R[X]} (h : Y.charpoly ∣ p - q) :
 polynomial of `q(Y)`. -/
 lemma charpoly_dvd_charpoly_aeval_comp (q : R[X]) : Y.charpoly ∣ (aeval Y q).charpoly.comp q :=
   Matrix.charpoly_dvd_charpoly_aeval_comp Y q
-
-/-- The matrix `z(Y)` is invertible if and only if the polynomial `z` is coprime to the
-characteristic polynomial of `Y`. -/
-lemma isUnit_aeval_iff_isCoprime {z : R[X]} : IsUnit (aeval Y z) ↔ IsCoprime Y.charpoly z :=
-  Matrix.isUnit_aeval_iff_isCoprime_charpoly
 
 /-- Let `σ` be a ring endomorphism of `S` and `ψ : R →+* S` an injective ring homomorphism whose
 image contains every element fixed by `σ`. If applying `σ` to the entries of `g : GL n S` leaves
