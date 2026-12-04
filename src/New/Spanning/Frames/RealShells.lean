@@ -407,29 +407,16 @@ lemma two_mul_div_pow_le_of_pow_le {n : ℕ} (hn : n ≠ 0) {L τ H : ℝ} (two_
     _ ≤ L ^ (2400 * n ^ 2) := pow_le_pow_right₀ one_le_L (by lia)
     _ ≤ τ ^ (400 * n ^ 2) * H := h_le
 
-/-- Let `F` be a cut Bessel function and `p`, `q` heads of length `j` for the gauge of size `L`,
-whose `loss` is L². The dyadic shell of index `i` is a shell of height H = `2 ^ i` for this gauge.
-It is covered by the positions `x` with `x - 1` of size 1 for at most 2 H ^ (9 n) gauges of loss at
-most L² H². If σ < 1 and L ^ (2400 n²) ≤ σ ^ (400 n²) H, then at each of its positions every active
-point has a vector e_a, `a ≥ j`, of depth at least σ⁻². -/
-lemma isShell_dyadicShell {hL : ρ ≤ L}
-    (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q) (i : ℕ) :
-    (hF.gauge hL).IsShell j p q F (dyadicShell 𝔰 i) (2 ^ i) := by
-  have two_le_L : 2 ≤ L := by linarith [hF.four_le]
+/-- For a position `x` in the `i`-th dyadic shell and `σ < 1` with
+`(hF.gauge hL).loss ^ (1200 n²) ≤ σ ^ (400 n²) * 2 ^ i`, every active point at `x` has a vector
+`e_a`, `a ≥ j`, of depth at least `σ⁻²`. -/
+private lemma hasDeepVector_of_mem_dyadicShell {hL : ρ ≤ L}
+    (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q) {i : ℕ}
+    {x : 𝔰.G₁} (hx : x ∈ dyadicShell 𝔰 i) {σ : ℝ≥0∞} (hσ_lt : σ < 1)
+    (hσ : (hF.gauge hL).loss ^ (1200 * 𝔰.n ^ 2) ≤ σ ^ (400 * 𝔰.n ^ 2) * 2 ^ i) :
+    hF.complexData.HasDeepVector j p q F x (σ ^ 2)⁻¹ := by
+  have two_le_L : 2 ≤ L := le_trans (by norm_num) (hF.four_le.trans hL)
   have one_le_L : 1 ≤ L := one_le_two.trans two_le_L
-  refine ⟨one_le_pow₀ one_le_two, by finiteness, ?_, fun x hx σ hσ_lt hσ ↦ ?_⟩
-  · -- One gauge, of size `L * 2 ^ i`, covers the shell.
-    have ρ_le : ρ ≤ L * 2 ^ i :=
-      hL.trans (le_mul_of_one_le_right (by positivity) (one_le_pow₀ one_le_two))
-    have h_cover : dyadicShell 𝔰 i ⊆ (hF.gauge ρ_le).positionsOfSize := by
-      rintro x ⟨h_bound, -⟩
-      refine ⟨Set.mem_univ x, fun a c ↦ ?_⟩
-      simpa [hF.mem_ofSize_gauge] using
-        (h_bound a c).trans (le_mul_of_one_le_left (by positivity) one_le_L)
-    have h_scale : (hF.gauge ρ_le).loss ≤ (hF.gauge hL).loss * (2 ^ i) ^ 2 := by
-      simp [RealPlaceSizes.gauge, ofReal_mul (zero_le_one.trans one_le_L), mul_pow]
-    refine ⟨{hF.gauge ρ_le}, ?_, by simpa using h_cover, by simpa using h_scale⟩
-    simpa using one_le_mul one_le_two (one_le_pow₀ (one_le_pow₀ one_le_two))
   -- Pass to real numbers: `L ^ (2400 n²) ≤ τ ^ (400 n²) 2 ^ i` with `0 < τ < 1`.
   lift σ to NNReal using hσ_lt.ne_top with τ
   have τ_lt : (τ : ℝ) < 1 := by exact_mod_cast hσ_lt
@@ -453,6 +440,30 @@ lemma isShell_dyadicShell {hL : ρ ≤ L}
     exact two_le_L.trans (le_self_pow₀ one_le_L (by lia))
   have pow_le : L ^ (11 * 𝔰.n) ≤ T := (pow_le_pow_right₀ one_le_L (by lia)).trans h_scale
   simpa only [ofReal_coe_nnreal] using hF.hasDeepVector_of_notMem hp hq pow_le h_radius h_far
+
+/-- Let `F` be a cut Bessel function and `p`, `q` heads of length `j` for the gauge of size `L`,
+whose `loss` is L². The dyadic shell of index `i` is a shell of height H = `2 ^ i` for this gauge.
+It is covered by the positions `x` with `x - 1` of size 1 for at most 2 H ^ (9 n) gauges of loss at
+most L² H². If σ < 1 and L ^ (2400 n²) ≤ σ ^ (400 n²) H, then at each of its positions every active
+point has a vector e_a, `a ≥ j`, of depth at least σ⁻². -/
+lemma isShell_dyadicShell {hL : ρ ≤ L}
+    (hp : (hF.gauge hL).IsHead j p) (hq : (hF.gauge hL).IsHead j q) (i : ℕ) :
+    (hF.gauge hL).IsShell j p q F (dyadicShell 𝔰 i) (2 ^ i) := by
+  have one_le_L : 1 ≤ L := le_trans (by norm_num) (hF.four_le.trans hL)
+  refine ⟨one_le_pow₀ one_le_two, by finiteness, ?_,
+    fun x hx σ hσ_lt hσ ↦ hF.hasDeepVector_of_mem_dyadicShell hp hq hx hσ_lt hσ⟩
+  -- One gauge, of size `L * 2 ^ i`, covers the shell.
+  have ρ_le : ρ ≤ L * 2 ^ i :=
+    hL.trans (le_mul_of_one_le_right (by positivity) (one_le_pow₀ one_le_two))
+  have h_cover : dyadicShell 𝔰 i ⊆ (hF.gauge ρ_le).positionsOfSize := by
+    rintro x ⟨h_bound, -⟩
+    refine ⟨Set.mem_univ x, fun a c ↦ ?_⟩
+    simpa [hF.mem_ofSize_gauge] using
+      (h_bound a c).trans (le_mul_of_one_le_left (by positivity) one_le_L)
+  have h_scale : (hF.gauge ρ_le).loss ≤ (hF.gauge hL).loss * (2 ^ i) ^ 2 := by
+    simp [RealPlaceSizes.gauge, ofReal_mul (zero_le_one.trans one_le_L), mul_pow]
+  refine ⟨{hF.gauge ρ_le}, ?_, by simpa using h_cover, by simpa using h_scale⟩
+  simpa using one_le_mul one_le_two (one_le_pow₀ (one_le_pow₀ one_le_two))
 
 /-! ### Summation over the shells -/
 
