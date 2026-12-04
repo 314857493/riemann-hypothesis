@@ -535,6 +535,36 @@ lemma exists_isSchwartzVector_realSlice_bump (D : X.Splitting W₁ b) [IsBaseAda
     rw [realSlice_eq_slice_placeMatrices_symm, hΛ_slice, Function.comp_apply, C.apply_symm_apply,
       map_one, one_apply_eq_self]⟩
 
+omit [WeilData E] in
+/-- If `g : Y → GInf E t` is smooth on a real normed space `Y` at every infinite place, then
+`x ↦ (pairHomInf (1, g x) : USign (realSigns E (homSigns s t))).val.val` is smooth. -/
+private lemma contDiff_pairHomInf_one_left {Y a : Type} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [Fintype a] [DecidableEq a] {t : a → ℤˣ} {g : Y → GInf E t}
+    (hg : ∀ w : InfinitePlace E, ContDiff ℝ ∞ fun x : Y ↦ (g x w : Matrix a a ℂ)) :
+    ContDiff ℝ ∞ fun x : Y ↦
+      (pairHomInf (1, g x) : USign (realSigns E (homSigns s t))).val.val := by
+  refine contDiff_pi' fun p ↦ contDiff_pi' fun q ↦ ?_
+  have h_eq : (fun x : Y ↦ (pairHomInf (1, g x) :
+        USign (realSigns E (homSigns s t))).val.val p q) = fun x : Y ↦
+      if p.1 = q.1 then
+        if p.2.2 = q.2.2 then (g x p.1 : Matrix a a ℂ) p.2.1 q.2.1 else 0
+      else 0 := by
+    funext x
+    change blockDiagonal (fun w ↦ (pairHom t s (1, g x w) :
+      Matrix (a × n) (a × n) ℂ)) (p.2, p.1) (q.2, q.1) = _
+    rw [blockDiagonal_apply]
+    by_cases h1 : p.1 = q.1
+    · rw [ite_eq_left h1, ite_eq_left h1, coe_pairHom, kroneckerMap_apply]
+      have h_one : (1 : Matrix n n ℂ)⁻¹ = 1 := Matrix.inv_eq_left_inv (Matrix.one_mul 1)
+      simp only [Subgroup.coe_one, Units.val_one, h_one, transpose_one,
+        Matrix.one_apply, mul_ite, mul_one, mul_zero]
+    · rw [ite_eq_right h1, ite_eq_right h1]
+  rw [h_eq]
+  split_ifs
+  · exact contDiff_pi.1 (contDiff_pi.1 (hg p.1) p.2.1) q.2.1
+  · exact contDiff_const
+  · exact contDiff_const
+
 /-- Let `σ` be smooth with compact support, `z` and `k` smooth maps on frames, and `v`, `v₁`
 Schwartz vectors (all moments finite) in the Fock spaces `PairFock` of `(W₁, V')` and `(W₁, W₁)`.
 Then some Schwartz vector `Φ` in the Fock space of `(X, V' ⊕ W₁)` has slice
@@ -604,27 +634,8 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
       ← Subgroup.coe_mul, mul_inv_cancel, Subgroup.coe_one, Units.val_one, Matrix.one_mul]
   -- The entries of the unitary matrix are entries of `k (z x)` or `0`.
   have u_smooth : ContDiff ℝ ∞ fun x ↦ (pairHomInf (1, k ∘ z ∘ C x) : USign
-      (realSigns E (homSigns s (t' ⊕ᵥ s)))).val.val := by
-    refine contDiff_pi' fun p ↦ contDiff_pi' fun q ↦ ?_
-    have h_eq : (fun x ↦ (pairHomInf (1, k ∘ z ∘ C x) : USign
-        (realSigns E (homSigns s (t' ⊕ᵥ s)))).val.val p q) = fun x ↦
-        if p.1 = q.1 then if p.2.2 = q.2.2 then S (z (C x p.1)) p.2.1 q.2.1 else 0 else 0 := by
-      funext x
-      change blockDiagonal (fun w ↦ (pairHom (t' ⊕ᵥ s) s (1, k (z (C x w))) :
-        Matrix ((b ⊕ n) × n) ((b ⊕ n) × n) ℂ)) (p.2, p.1) (q.2, q.1) = _
-      rw [blockDiagonal_apply]
-      by_cases h1 : p.1 = q.1
-      · rw [ite_eq_left h1, ite_eq_left h1, coe_pairHom, kroneckerMap_apply]
-        have h_one : (1 : Matrix n n ℂ)⁻¹ = 1 := Matrix.inv_eq_left_inv (Matrix.one_mul 1)
-        simp only [S, Subgroup.coe_one, Units.val_one, h_one, transpose_one,
-          Matrix.one_apply, mul_ite, mul_one, mul_zero]
-      · rw [ite_eq_right h1, ite_eq_right h1]
-    rw [h_eq]
-    split_ifs
-    · exact contDiff_pi.1 (contDiff_pi.1
-        (hk.comp (hz.comp (contDiff_pi.1 C.contDiff p.1))) p.2.1) q.2.1
-    · exact contDiff_const
-    · exact contDiff_const
+      (realSigns E (homSigns s (t' ⊕ᵥ s)))).val.val :=
+    contDiff_pairHomInf_one_left fun w ↦ hk.comp (hz.comp (contDiff_pi.1 C.contDiff w))
   obtain ⟨Φ, hΦ, hΦ_slice⟩ := exists_isSchwartzVector_slice_eq
     (isAdapted_homSource D (V'.sum W₁)).mixedModel
     τ_smooth τ_cpt u_smooth (isSchwartzVector_realBoxProd _ hv hv₁)
