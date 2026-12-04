@@ -478,6 +478,69 @@ private lemma exists_principalMinor_conj_eq_exp {A y : Matrix n n ℂ} {δ : ℝ
     noncomm_ring [hk]
   exact ⟨t, h_conj.trans ht_eq, ht⟩
 
+/-- If `y` satisfies `‖y - 1‖ ≤ 4 ‖X‖` (where `X = g - 1` and `4 ‖X‖ ≤ 2⁻¹`), has the same
+`exp (tr (logOneAdd (· - 1)))` and complementary minor on `¬p` as `g`, and satisfies the
+off-block-diagonal commutator bounds for `P = coordProj p`, then the principal minor of `κᴴ y κ` on
+`p` equals `exp (tr (P logOneAdd X) + ‖[P, X]‖² / 4 + r)` with
+`‖r‖ ≤ 200000 ‖X‖ (‖[P, X]‖² + ‖[P, κ]‖²)`. -/
+private lemma exists_principalMinor_conj_eq_exp_of_compl (g : USign ε) {y : Matrix n n ℂ}
+    (hX_half : ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹) (hX_four : 4 * ‖(g : Matrix n n ℂ) - 1‖ ≤ 2⁻¹)
+    (hy_near : ‖y - 1‖ ≤ 4 * ‖(g : Matrix n n ℂ) - 1‖)
+    (h_det : cexp (logOneAdd (y - 1)).trace = cexp (logOneAdd ((g : Matrix n n ℂ) - 1)).trace)
+    (p : n → Prop) [DecidablePred p]
+    (h_compl : principalMinor y (¬p ·) = principalMinor (g : Matrix n n ℂ) (¬p ·))
+    (hA_off_le : ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆ -
+        blockDiagPart ε ⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖ ≤
+      3 * ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖)
+    (h_lie : ‖⁅coordProj p, y - 1⁆ - (⁅coordProj p, (g : Matrix n n ℂ) - 1⁆ -
+        blockDiagPart ε ⁅coordProj p, (g : Matrix n n ℂ) - 1⁆)‖ ≤
+      8 * ‖(g : Matrix n n ℂ) - 1‖ * ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖)
+    (κ : maxCompactU ε) :
+    ∃ r : ℂ,
+      principalMinor ((κ : Matrix n n ℂ)ᴴ * y * (κ : Matrix n n ℂ)) p =
+        cexp ((coordProj p * logOneAdd ((g : Matrix n n ℂ) - 1)).trace +
+          ‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖ ^ 2 / 4 + r) ∧
+      ‖r‖ ≤ 200000 * ‖(g : Matrix n n ℂ) - 1‖ *
+        (‖⁅coordProj p, (g : Matrix n n ℂ) - 1⁆‖ ^ 2 +
+          ‖⁅coordProj p, (κ : Matrix n n ℂ)⁆‖ ^ 2) := by
+  -- Notation: `P` projects to `p`, `A = [P, X]`, and `A_off` is the off-block-diagonal part of `A`.
+  set X : Matrix n n ℂ := (g : Matrix n n ℂ) - 1
+  set P : Matrix n n ℂ := coordProj p
+  set A : Matrix n n ℂ := ⁅P, X⁆
+  set A_off : Matrix n n ℂ := A - blockDiagPart ε A
+  have hX_nonneg : 0 ≤ ‖X‖ := norm_nonneg X
+  have hP : IsStarProjection P := isStarProjection_coordProj p
+  have hP_compl : IsStarProjection (1 - P) := hP.one_sub
+  have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
+  have h_det_compl (x : Matrix n n ℂ) :
+      (1 + (1 - P) * (x - 1)).det = principalMinor x (¬p ·) := by
+    simp [P, det_apply, sub_mul]
+    grind
+  -- The complementary minor of `g`.
+  obtain ⟨x, hx_eq, hx⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A) hP_compl hP_compl
+    hX_half le_rfl (by simp) (by simp [A, mul_sub, sub_mul, mul_nonneg]) (norm_neg A).le (by simp)
+  -- The complementary minor of `y`, which equals that of `g`.
+  have h_near_compl : ‖⁅1 - P, y - 1⁆ - -A_off‖ ≤ 4 * ‖X‖ * (4 * ‖A‖) := by
+    rw [show ⁅1 - P, y - 1⁆ - -A_off = -(⁅P, y - 1⁆ - A_off) by simp only [lie_def]; noncomm_ring,
+      norm_neg]
+    linarith [mul_nonneg hX_nonneg hA_nonneg]
+  obtain ⟨z, hz_eq, hz⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A_off) hP_compl hP_compl
+    hX_four hy_near (by simp) h_near_compl (by rw [norm_neg]; linarith) (by simp)
+  obtain ⟨t, ht_eq, ht⟩ := exists_principalMinor_conj_eq_exp hX_four hy_near p hP hA_nonneg
+    hA_off_le (by linarith) κ
+  rw [h_det_compl, h_compl, ← h_det_compl, hx_eq] at hz_eq
+  obtain ⟨e, he_eq, he⟩ := exists_trace_lie_sq_sub_two_mul_offDiag g hX_half p
+  refine ⟨t + z - x + e, ?_, ?_⟩
+  · -- Multiply by the complementary minor and by `det y = det g`, and compare exponents.
+    refine ht_eq.trans (mul_right_cancel₀ (by simp) (congr(_ * ($hz_eq * $h_det)).trans ?_))
+    simp only [← exp_add, one_sub_mul, trace_sub, neg_mul, mul_neg, neg_neg]
+    congr 1
+    linear_combination he_eq
+  · have := norm_add_le_of_le (norm_sub_le_of_le (norm_add_le_of_le ht hz) hx) he
+    linarith [mul_nonneg hX_nonneg (sq_nonneg ‖A‖),
+      mul_nonneg hX_nonneg (sq_nonneg ‖⁅P, (κ : Matrix n n ℂ)⁆‖),
+      mul_nonneg hX_nonneg (sq_nonneg (‖A‖ - ‖⁅P, (κ : Matrix n n ℂ)⁆‖))]
+
 /-- Let `l` have gap `h` and let `X = g - 1` have norm less than `1 / 1000`. There is a matrix `y`
 with `l.dsCoeff g = l.flenstedJensen 1 y` such that, for `k ∈ K = maxCompactU ε` and the diagonal
 projection `P = coordProj p` to a set `p` of lowest entries of `l`, the principal minor of
@@ -498,39 +561,10 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
   let u : Matrix n n ℂ := lowerMask ε (-l) X
   let v : Matrix n n ℂ := lowerMask ε l X
   let y : Matrix n n ℂ := (1 - u) * g * (1 - v)
-  have hX_nonneg : 0 ≤ ‖X‖ := norm_nonneg X
   have hX_half : ‖X‖ ≤ 2⁻¹ := by linarith
   have hX_four : 4 * ‖X‖ ≤ 2⁻¹ := by linarith
   have hy_near : ‖y - 1‖ ≤ 4 * ‖X‖ :=
     norm_one_sub_mul_mul_one_sub_sub_one_le (by linarith) norm_entryMask_le norm_entryMask_le
-  refine ⟨y, dsCoeff_eq_flenstedJensen_shift hl g (hg.trans (by norm_num)), fun p _ hp κ ↦ ?_⟩
-  -- Notation: `P` projects to `p`, `A = [P, X]`, and `A_off` is the off-block-diagonal part of `A`.
-  set P : Matrix n n ℂ := coordProj p
-  set A : Matrix n n ℂ := ⁅P, X⁆
-  set A_off : Matrix n n ℂ := A - blockDiagPart ε A
-  have hP : IsStarProjection P := isStarProjection_coordProj p
-  have hP_compl : IsStarProjection (1 - P) := hP.one_sub
-  have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
-  obtain ⟨hA_off_le, h_lie⟩ : ‖A_off‖ ≤ 3 * ‖A‖ ∧ ‖⁅P, y - 1⁆ - A_off‖ ≤ 8 * ‖X‖ * ‖A‖ :=
-    norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) hX_half p hp
-  have h_det_compl (x : Matrix n n ℂ) :
-      (1 + (1 - P) * (x - 1)).det = principalMinor x (¬p ·) := by
-    simp [P, det_apply, sub_mul]
-    grind
-  -- The complementary minor of `g`.
-  obtain ⟨x, hx_eq, hx⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A) hP_compl hP_compl
-    hX_half le_rfl (by simp) (by simp [A, mul_sub, sub_mul, mul_nonneg]) (norm_neg A).le (by simp)
-  -- The complementary minor of `y`, which equals that of `g`.
-  have h_near_compl : ‖⁅1 - P, y - 1⁆ - -A_off‖ ≤ 4 * ‖X‖ * (4 * ‖A‖) := by
-    rw [show ⁅1 - P, y - 1⁆ - -A_off = -(⁅P, y - 1⁆ - A_off) by simp only [lie_def]; noncomm_ring,
-      norm_neg]
-    linarith [mul_nonneg hX_nonneg hA_nonneg]
-  obtain ⟨z, hz_eq, hz⟩ := exists_det_compress_eq_exp_logOneAdd (Y := -A_off) hP_compl hP_compl
-    hX_four hy_near (by simp) h_near_compl (by rw [norm_neg]; linarith) (by simp)
-  obtain ⟨t, ht_eq, ht⟩ := exists_principalMinor_conj_eq_exp hX_four hy_near p hP hA_nonneg
-    hA_off_le (by linarith) κ
-  rw [h_det_compl, principalMinor_one_sub_lowerMask_mul_mul hl X g _ (by tauto), ← h_det_compl,
-    hx_eq] at hz_eq
   have h_det : cexp (logOneAdd (y - 1)).trace = cexp (logOneAdd X).trace := by
     have h_det_y : (1 + (y - 1)).det = (1 + X).det := by
       have h : principalMinor y ⊤ = principalMinor (g : Matrix n n ℂ) ⊤ :=
@@ -538,17 +572,10 @@ lemma exists_principalMinor_eq_exp (hl : l.HasGap h) (g : USign ε)
       simpa [principalMinor_of_forall, X] using h
     rw [← det_one_add_eq_exp_trace_logOneAdd (hy_near.trans hX_four), h_det_y,
       det_one_add_eq_exp_trace_logOneAdd hX_half]
-  obtain ⟨e, he_eq, he⟩ := exists_trace_lie_sq_sub_two_mul_offDiag g hX_half p
-  refine ⟨t + z - x + e, ?_, ?_⟩
-  · -- Multiply by the complementary minor and by `det y = det g`, and compare exponents.
-    refine ht_eq.trans (mul_right_cancel₀ (by simp) (congr(_ * ($hz_eq * $h_det)).trans ?_))
-    simp only [← exp_add, one_sub_mul, trace_sub, neg_mul, mul_neg, neg_neg]
-    congr 1
-    linear_combination he_eq
-  · have := norm_add_le_of_le (norm_sub_le_of_le (norm_add_le_of_le ht hz) hx) he
-    linarith [mul_nonneg hX_nonneg (sq_nonneg ‖A‖),
-      mul_nonneg hX_nonneg (sq_nonneg ‖⁅P, (κ : Matrix n n ℂ)⁆‖),
-      mul_nonneg hX_nonneg (sq_nonneg (‖A‖ - ‖⁅P, (κ : Matrix n n ℂ)⁆‖))]
+  refine ⟨y, dsCoeff_eq_flenstedJensen_shift hl g (hg.trans (by norm_num)), fun p _ hp κ ↦ ?_⟩
+  obtain ⟨hA_off_le, h_lie⟩ := norm_offDiag_le_and_norm_lie_sub_le (g : Matrix n n ℂ) hX_half p hp
+  exact exists_principalMinor_conj_eq_exp_of_compl g hX_half hX_four hy_near h_det p
+    (principalMinor_one_sub_lowerMask_mul_mul hl X g _ (by tauto)) hA_off_le h_lie κ
 
 end New.DiscreteSeries
 
