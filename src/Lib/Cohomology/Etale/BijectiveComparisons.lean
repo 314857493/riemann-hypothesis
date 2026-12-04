@@ -502,6 +502,22 @@ instance : IsIso (proj p 0 0) :=
   (isoOfAppBijective _ fun _ ↦
     ((Equiv.subtypeUnivEquiv (by simp)).trans (.funUnique (Fin 1) _)).bijective).isIso_hom
 
+/-- The four lemma for the short exact sequence `shortExact_boundaryFromCoker_π`, its last two terms
+changed by isomorphisms: `k` conditions on `P ≅ freeAb (witnessed R m)` and `k - 1` on `abCoker
+(boundary R (m + 1))` give `k` on `K ≅ abCoker (boundary R m)`. -/
+private lemma StepwiseFourLemma.bijectiveUpTo_of_iso_abCoker_boundary (h_four : StepwiseFourLemma f)
+    {V L : D ⥤ Type 1} {R : Subfunctor (V ⊗ L)} {m k : ℕ} {P K : D ⥤ Ab}
+    (eP : freeAb (witnessed R m) ≅ P) (eK : abCoker (boundary R m) ≅ K) :
+    BijectiveUpTo (f P) k →
+    BijectiveUpTo (f (abCoker (boundary R (m + 1)))) (k - 1) →
+    BijectiveUpTo (f K) k := by
+  have h_comp_zero :
+      (boundaryFromCoker R m ≫ eP.hom) ≫ eP.inv ≫ π (boundary R m) ≫ eK.hom = 0 := by
+    simp [reassoc_of% boundaryFromCoker_comp_π]
+  exact h_four.bijectiveUpTo_quotient (X :=
+    ⟨boundaryFromCoker R m ≫ eP.hom, eP.inv ≫ π _ ≫ eK.hom, h_comp_zero⟩)
+    (shortExact_of_iso (isoMk (.refl (abCoker _)) eP eK) shortExact_boundaryFromCoker_π)
+
 /-- Čech descent, for a family of maps f_{N,n} : A N n → B N n indexed by functors N : D → Ab and
 degrees n. Suppose that, in short exact sequences, r conditions of
 `New.Variety.BijectiveUpTo` on the middle term and r − 1 on the kernel give r on the quotient. Then
@@ -520,19 +536,9 @@ theorem cech_descent_step (h_four : StepwiseFourLemma f) {r : ℕ}
       invFun := fun ⟨x, h_fibre⟩ ↦
         ⟨(⟨p.app A (x 0), x 0, rfl⟩, x), fun i ↦ ⟨⟨⟩, h_fibre i 0⟩⟩
       left_inv := fun ⟨⟨y, x⟩, h_wit⟩ ↦ Subtype.ext (Prod.ext (Subtype.ext (h_wit 0).2) rfl) }
-  -- The four lemma for the short exact sequence `shortExact_boundaryFromCoker_π`, its last two
-  -- terms changed by isomorphisms.
-  have h_four_iso {m k : ℕ} {P K : D ⥤ Ab} (eP : freeAb (witnessed R m) ≅ P)
-      (eK : abCoker (boundary R m) ≅ K) :
-      BijectiveUpTo (f P) k →
-      BijectiveUpTo (f (abCoker (boundary R (m + 1)))) (k - 1) →
-      BijectiveUpTo (f K) k := by
-    have h_comp_zero :
-        (boundaryFromCoker R m ≫ eP.hom) ≫ eP.inv ≫ π (boundary R m) ≫ eK.hom = 0 := by
-      simp [reassoc_of% boundaryFromCoker_comp_π]
-    exact h_four.bijectiveUpTo_quotient (X :=
-      ⟨boundaryFromCoker R m ≫ eP.hom, eP.inv ≫ π _ ≫ eK.hom, h_comp_zero⟩)
-      (shortExact_of_iso (isoMk (.refl (abCoker _)) eP eK) shortExact_boundaryFromCoker_π)
+  have h_four_iso {m k : ℕ} {P K : D ⥤ Ab} :=
+    h_four.bijectiveUpTo_of_iso_abCoker_boundary (R := R)
+      (m := m) (k := k) (P := P) (K := K)
   -- By induction on `k`, for all `m` at once: if `k` conditions hold on the fibre powers, they
   -- hold on the chains with at least two witnesses modulo boundaries.
   have h_cok (k : ℕ) (hk : ∀ m : ℕ, BijectiveUpTo (f (freeAb (cech p m))) k) (m : ℕ) :
