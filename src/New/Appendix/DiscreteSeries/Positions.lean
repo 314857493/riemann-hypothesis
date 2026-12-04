@@ -157,6 +157,10 @@ lemma formAdjoint_inclMatrix [Fintype X] [DecidableEq X] {τ : X → n} (hτ : �
 
 end Adjoint
 
+private lemma signMatrix_det_isUnit {ι : Type*} [Fintype ι] [DecidableEq ι] (s : ι → ℤˣ) :
+    IsUnit (signMatrix s).det :=
+  isUnit_det_of_left_inverse (signMatrix_mul_self s)
+
 namespace IsPosition
 
 variable (hP : IsPosition ε η d v i₀)
@@ -188,34 +192,30 @@ for the form `ε`, to the span of its first `d` columns `initCols v`:
 lemma orthogonal_initCols : vᴴ * signMatrix ε * initCols v = 0 :=
   Matrix.ext fun a b ↦ hP.gram_eq_zero a b.castSucc (Or.inr b.castSucc_ne_last)
 
+private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
+  ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
+    hP.isometry, hP.orthogonal⟩
+
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along all the `v_j` and
 vanishes on the image of `i₀`: it satisfies `Z i₀ = 0` and `Z v = 1`. -/
 lemma exists_mul_eq_zero_and_mul_eq_one :
     ∃ Z : Matrix (Fin (d + 1)) n ℂ, Z * i₀ = 0 ∧ Z * v = 1 := by
-  obtain ⟨T, hT⟩ := vecMul_surjective_iff_exists_left_inverse.mp hP.independent.vecMul_surjective
   -- Project away from the image of `i₀` first.
-  refine ⟨T * (1 - i₀ * formAdjoint ε η i₀), ?_, ?_⟩
-  · simp [Matrix.mul_assoc, Matrix.sub_mul, hP.formAdjoint_mul_self]
-  · simp [Matrix.mul_assoc, Matrix.sub_mul, hP.formAdjoint_mul_vec, hT]
+  exact hP.toUnitaryPosition.exists_mul_eq_zero_and_mul_eq_one (signMatrix_det_isUnit η)
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along the first `j₀ - 1` of
 these vectors, the columns of `initCols v`, and vanishes on the image of `i₀`. -/
 lemma exists_mul_eq_zero_and_mul_initCols_eq_one :
-    ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 := by
-  obtain ⟨Z, hZ_zero, hZ_one⟩ := hP.exists_mul_eq_zero_and_mul_eq_one
-  refine ⟨Z.submatrix Fin.castSucc id, congrArg (·.submatrix Fin.castSucc id) hZ_zero, ?_⟩
-  change (Z * v).submatrix Fin.castSucc Fin.castSucc = 1
-  rw [hZ_one, submatrix_one _ (Fin.castSucc_injective d)]
+    ∃ Z : Matrix (Fin d) n ℂ, Z * i₀ = 0 ∧ Z * initCols v = 1 :=
+  hP.toUnitaryPosition.exists_mul_eq_zero_and_mul_submatrix_eq_one (signMatrix_det_isUnit η)
 
 /-- The columns of `i₀` and the vectors `v₁, …, v_{j₀}` of a position are independent. -/
-lemma hasLeftInv : HasLeftInv (fromCols i₀ v) := by
-  obtain ⟨Z, hZ_zero, hZ_one⟩ := hP.exists_mul_eq_zero_and_mul_eq_one
-  exact ⟨fromRows (formAdjoint ε η i₀) Z, by
-    simp [hP.formAdjoint_mul_self, hP.formAdjoint_mul_vec, hZ_zero, hZ_one]⟩
+lemma hasLeftInv : HasLeftInv (fromCols i₀ v) :=
+  hP.toUnitaryPosition.exists_mul_fromCols_eq_one (signMatrix_det_isUnit η)
 
 /-- Let `(v, i₀)` be a position of `U(η)` in `U(ε)` (`IsPosition`): the columns `v₁, …, v_{j₀}` of
 `v`, where `j₀ = d + 1`, are independent, their pairings for the form with signs `ε` vanish except
@@ -226,14 +226,10 @@ the columns of `i₀` and of `v`. -/
 lemma exists_eq_of_orthogonal {p : Type} {M : Matrix n p ℂ}
     (hM : (initCols v)ᴴ * signMatrix ε * M = 0) :
     ∃ T : Matrix (m ⊕ Fin (d + 1)) p ℂ, M = fromCols i₀ v * T := by
-  have hPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
-    ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
-      hP.isometry, hP.orthogonal⟩
   -- Tau Ceti shows that the span of the columns lies in the kernel of the pairing with `A`
   -- and that their dimensions agree.
-  exact hPosition.exists_eq_mul_of_orthogonal IsHermitianInvolution.isHermitian
-    (isUnit_det_of_left_inverse (signMatrix_mul_self ε))
-    (isUnit_det_of_left_inverse (signMatrix_mul_self η)) hM
+  exact hP.toUnitaryPosition.exists_eq_mul_of_orthogonal IsHermitianInvolution.isHermitian
+    (signMatrix_det_isUnit ε) (signMatrix_det_isUnit η) hM
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`, except that of
