@@ -154,7 +154,7 @@ lemma coboundary_mem_selmerModule (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
     (b : n → QuotSpan a) :
     (fun g : Gal(Ω/E) ↦ T.ρ g • b - b) ∈
       selmerModule T.ρ T.places (T.localRelations ∪ tieRelations J x i) (QuotSpan a) := by
-  refine mem_selmerModule_iff.2 ⟨fun g h ↦ by simp [mul_smul, smul_sub],
+  refine mem_selmerModule_iff.2 ⟨fun g _ ↦ by simp [mul_smul, smul_sub],
     fun g hg ↦ by simp [T.unramified g hg], mem_obeying.2 ?_,
     (T.isLocallyConstant_smul ha b).sub (.const b)⟩
   rintro f (hf | hf)
@@ -200,7 +200,7 @@ lemma mem_selmerModule_erase (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) (ha : a
     {R : Finset (FinPlace E)} {z : Gal(Ω/E) → n → QuotSpan a} (hz : z ∈ T.tiedSelmer R J x i a) :
     z ∈ selmerModule T.ρ (unionWithConj T.places (R.erase P₀))
       (T.classRelations ∪ tieRelations J x i) (QuotSpan a) := by
-  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hz .rfl fun v hv ↦ ?_
+  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hz .rfl fun v _ ↦ ?_
   obtain ⟨hvS, hv₀⟩ : v ∉ T.places ∧ (v = P₀ ∨ v = star P₀) := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_erase, = Set.mem_sdiff, = mem_coe]
   exact T.eq_zero_on_inertiaAbove_of_tame_pair (hp.isAuxPrimeDataAt P₀ hp.first_mem) ha hvS hv₀ hz
