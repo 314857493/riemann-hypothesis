@@ -147,6 +147,19 @@ lemma heckeSplit_comm_of_trivialOn (j : ℕ) {g : Gf E n} (hg : g ∈ trivialOn 
 
 /-! ### The operators on spherical vectors -/
 
+/-- For a split place `w` and `g ∈ GL_n(E_w̄)`, the inverse of `(ofSplitPlace hw.star g).atPlace w`
+lies in `basicDoubleCoset n w j` iff `g` lies in `basicDoubleCoset n (star w) j`. -/
+private lemma inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff (j : ℕ)
+    (g : GL n (LocField (star w))) :
+    ((ofSplitPlace hw.star g).atPlace w)⁻¹ ∈ basicDoubleCoset n w j ↔
+      g ∈ basicDoubleCoset n (star w) j := by
+  -- `((ofSplitPlace hw.star g).atPlace w)⁻¹` is the conjugate transpose of `g`, which keeps the
+  -- three conditions. (`-coe_units_inv`: the inverse must stay on the unit for `map_inv` to move
+  -- it inside.)
+  simp [basicDoubleCoset, ← map_inv, atPlace_star (star_star _), -coe_units_inv,
+    ← mapMatrix_apply, ← map_det]
+  aesop
+
 /-- For `w` split and `v` spherical at `w`, the vector `T_{w̄,j} v` is the action on `v`, through
 `GL_n(E_w)`, of the indicator function of the inverse of the double coset of `diag (ϖ 1_j, 1)`. -/
 lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
@@ -180,14 +193,9 @@ lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
   -- The conditions defining `basicDoubleCoset` are stable under the conjugate transpose.
   have h_fun (g : GL n (LocField (star w))) :
       (basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A) g =
-        (basicDoubleCoset n w j).indicator 1 (φ g)⁻¹ := by
-    -- `(φ g)⁻¹` is the conjugate transpose of `g`, which keeps the three conditions.
-    -- (`-coe_units_inv`: the inverse must stay on the unit for `map_inv` to move it inside.)
-    have h_mem : (φ g)⁻¹ ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n (star w) j := by
-      simp [φ, basicDoubleCoset, ← map_inv, atPlace_star (star_star _), -coe_units_inv,
-        ← mapMatrix_apply, ← map_det]
-      aesop
-    exact Set.indicator_eq_indicator h_mem.symm rfl
+        (basicDoubleCoset n w j).indicator 1 (φ g)⁻¹ :=
+    Set.indicator_eq_indicator
+      (inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff hw j g).symm rfl
   rw [heckeSplit_eq_heckeFun]
   exact heckeFun_comp φ h_right_inv ((mem_sphericalAt_iff hw).mp hv) h_finite h_surj h_level h_act
     h_fun
