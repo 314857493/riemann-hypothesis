@@ -519,55 +519,59 @@ lemma conjTranspose_coord :
 -- meets: a coordinate matrix applied to a combination of the columns of one frame gives its
 -- coefficients.
 
+section
+
+variable {m : Type*}
+
 /-- The coordinate matrix `kCoord` sends `kAdelic * X` to `X`. -/
-lemma kCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+lemma kCoord_mul_kAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.kAdelic * X) = X := by simp [← Matrix.mul_assoc, D.kCoord_mul_kAdelic]
 
 /-- The coordinate matrix `iCoord` sends `kAdelic * X` to zero. -/
-lemma iCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+lemma iCoord_mul_kAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_kAdelic]
 
 /-- The coordinate matrix `lCoord` sends `kAdelic * X` to zero. -/
-lemma lCoord_mul_kAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+lemma lCoord_mul_kAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.kAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_kAdelic]
 
 /-- The coordinate matrix `kCoord` sends `lAdelic * X` to zero. -/
-lemma kCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+lemma kCoord_mul_lAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.kCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_lAdelic]
 
 /-- The coordinate matrix `iCoord` sends `lAdelic * X` to zero. -/
-lemma iCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+lemma iCoord_mul_lAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.iCoord * (D.lAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.iCoord_mul_lAdelic]
 
 /-- The coordinate matrix `lCoord` sends `lAdelic * X` to `X`. -/
-lemma lCoord_mul_lAdelic_mul {m : Type*} (X : Matrix p m (𝔸 E)) :
+lemma lCoord_mul_lAdelic_mul (X : Matrix p m (𝔸 E)) :
     D.lCoord * (D.lAdelic * X) = X := by simp [← Matrix.mul_assoc, D.lCoord_mul_lAdelic]
 
 /-- The coordinate matrix `kCoord` sends `iAdelic * X` to zero. -/
-lemma kCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
+lemma kCoord_mul_iAdelic_mul (X : Matrix n₀ m (𝔸 E)) :
     D.kCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.kCoord_mul_iAdelic]
 
 /-- The coordinate matrix `iCoord` sends `iAdelic * X` to `X`. -/
-lemma iCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
+lemma iCoord_mul_iAdelic_mul (X : Matrix n₀ m (𝔸 E)) :
     D.iCoord * (D.iAdelic * X) = X := by simp [← Matrix.mul_assoc, D.iCoord_mul_iAdelic]
 
 /-- The coordinate matrix `lCoord` sends `iAdelic * X` to zero. -/
-lemma lCoord_mul_iAdelic_mul {m : Type*} (X : Matrix n₀ m (𝔸 E)) :
+lemma lCoord_mul_iAdelic_mul (X : Matrix n₀ m (𝔸 E)) :
     D.lCoord * (D.iAdelic * X) = 0 := by simp [← Matrix.mul_assoc, D.lCoord_mul_iAdelic]
 
 -- The pairings of the frames with the standard form are coordinate matrices.
 
 /-- Pairing with `kAdelic` under the standard form is the `l`-coordinate matrix. -/
-lemma conjTranspose_kAdelic_mul_stdForm_mul {m : Type*} (X : Matrix n m (𝔸 E)) :
+lemma conjTranspose_kAdelic_mul_stdForm_mul (X : Matrix n m (𝔸 E)) :
     D.kAdelicᴴ * (stdForm E s * X) = D.lCoord * X := by rw [lCoord, Matrix.mul_assoc]
 
 /-- Pairing with `lAdelic` under the standard form is the `k`-coordinate matrix. -/
-lemma conjTranspose_lAdelic_mul_stdForm_mul {m : Type*} (X : Matrix n m (𝔸 E)) :
+lemma conjTranspose_lAdelic_mul_stdForm_mul (X : Matrix n m (𝔸 E)) :
     D.lAdelicᴴ * (stdForm E s * X) = D.kCoord * X := by rw [kCoord, Matrix.mul_assoc]
 
 /-- Pairing with `iAdelic` under the standard form is the `V₀`-coordinate matrix followed by the
 standard form of `V₀`. -/
-lemma conjTranspose_iAdelic_mul_stdForm_mul {m : Type*} (X : Matrix n m (𝔸 E)) :
+lemma conjTranspose_iAdelic_mul_stdForm_mul (X : Matrix n m (𝔸 E)) :
     D.iAdelicᴴ * (stdForm E s * X) = stdForm E s₀ * (D.iCoord * X) := by
   simp [iCoord, ← Matrix.mul_assoc, stdForm_mul_self]
 
@@ -577,7 +581,7 @@ a combination of the columns of one frame gives its coefficients. The last group
 pairing with `kAdelic` or `lAdelic` under the standard form is a coordinate matrix, and the pairing
 with `iAdelic` is the `V₀` coordinate matrix followed by the standard form of `V₀`. -/
 @[simp]
-lemma coord_mul_frame_mul {m : Type*} :
+lemma coord_mul_frame_mul :
     (∀ X : Matrix p m (𝔸 E),
       D.kCoord * (D.kAdelic * X) = X ∧
       D.iCoord * (D.kAdelic * X) = 0 ∧
@@ -598,6 +602,8 @@ lemma coord_mul_frame_mul {m : Type*} :
     fun X ↦ ⟨D.kCoord_mul_iAdelic_mul X, D.iCoord_mul_iAdelic_mul X, D.lCoord_mul_iAdelic_mul X⟩,
     fun X ↦ ⟨D.conjTranspose_kAdelic_mul_stdForm_mul X, D.conjTranspose_lAdelic_mul_stdForm_mul X,
       D.conjTranspose_iAdelic_mul_stdForm_mul X⟩⟩
+
+end
 
 /-- The frames and coordinate matrices of a splitting resolve the identity, so every adelic vector
 is the sum of its components along `kAdelic`, `iAdelic` and `lAdelic`. -/

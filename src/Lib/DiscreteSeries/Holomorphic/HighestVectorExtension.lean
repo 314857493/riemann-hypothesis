@@ -971,6 +971,39 @@ private lemma continuous_diagonal_zpow_prod_inv_mul {u : Φ → n → ℤ} {q : 
           h_circ.continuousAt)
   exact (continuous_pi fun _ ↦ h_d).prodMk h_weight
 
+/-- For real-analytic matrix paths `c τ` and a function `F'` analytic at `diag (s ^ o) * c τ t`
+for every `s` on the unit circle and every `t : ℝ`, the circle integral of
+`F' (fun τ ↦ diag (θ ^ o) * c τ t) * ((∏ τ, ∏ i, (θ ^ o i) ^ u τ i)⁻¹ * q θ)` is real-analytic
+on `ℝ`, when `q` is analytic on a neighbourhood of the closed unit disc. -/
+private lemma analyticOnNhd_circle_mean_along_path {u : Φ → n → ℤ} {q : ℂ → ℂ}
+    (hq : AnalyticOnNhd ℂ q (closedBall 0 1)) {F' : (Φ → Matrix n n ℂ) → ℂ}
+    {c : Φ → ℝ → Matrix n n ℂ} (hc : ∀ τ t, AnalyticAt ℝ (c τ) t)
+    (hF' : ∀ (s : Circle) (t : ℝ),
+      AnalyticAt ℂ F' fun τ ↦ diagonal (fun i ↦ (s : ℂ) ^ o i) * c τ t) :
+    AnalyticOnNhd ℝ (fun t : ℝ ↦ ∫ θ : UnitAddCircle,
+      F' (fun τ ↦ diagonal (fun i ↦ (θ.toCircle : ℂ) ^ o i) * c τ t) *
+        ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)) .univ := by
+  let ι (θ : UnitAddCircle) : (Φ → Matrix n n ℂ) × ℂ :=
+    (fun _ ↦ diagonal fun i ↦ (θ.toCircle : ℂ) ^ o i,
+      (∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle)
+  have hι : Continuous ι := continuous_diagonal_zpow_prod_inv_mul hq
+  let pA : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
+    ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ)
+  let pB : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
+    (ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ℂ).comp
+      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
+  let pW : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] ℂ :=
+    (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ℂ).comp
+      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
+  intro t _
+  -- the integrand is analytic in the point, uniformly in `θ`, which enters through `ι θ`
+  have h_fam := IsAnalyticFamily.of_analyticAt (p := fun τ ↦ c τ t) hι
+    (fun p ↦ F' (p.2.1 * p.1) * p.2.2) fun θ ↦
+      ((hF' θ.toCircle t).comp ((pB.analyticAt _).mul (pA.analyticAt _))).mul
+        (pW.analyticAt _)
+  exact (h_fam.analyticAt_integral volume).restrictScalars.comp_of_eq
+    (.pi fun τ ↦ hc τ t) rfl
+
 namespace IsHolOfWeight
 
 /-- The mean over the circle `diag (s ^ o)` of a function of weight `u`. Let `o` be injective and
@@ -1009,24 +1042,8 @@ theorem circle_mean_weightMinors (ho : o.Injective) {u : Φ → n → ℤ}
   let rhs (t : ℝ) : ℂ := q 0 * (∏ τ, weightMinors (u τ) (c τ t)) * F 1
   suffices h_path : lhs = rhs by
     simpa only [lhs, rhs, weight, on_path, c_one] using congrFun h_path 1
-  let ι (θ : UnitAddCircle) : (Φ → Matrix n n ℂ) × ℂ := (fun _ ↦ d θ.toCircle, weight θ.toCircle)
-  have hι : Continuous ι := continuous_diagonal_zpow_prod_inv_mul hq
-  let pA : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
-    ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ)
-  let pB : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] (Φ → Matrix n n ℂ) :=
-    (ContinuousLinearMap.fst ℂ (Φ → Matrix n n ℂ) ℂ).comp
-      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
-  let pW : (Φ → Matrix n n ℂ) × ((Φ → Matrix n n ℂ) × ℂ) →L[ℂ] ℂ :=
-    (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ℂ).comp
-      (ContinuousLinearMap.snd ℂ (Φ → Matrix n n ℂ) ((Φ → Matrix n n ℂ) × ℂ))
-  have lhs_analytic : AnalyticOnNhd ℝ lhs .univ := fun t _ ↦ by
-    -- the integrand is analytic in the point, uniformly in `θ`, which enters through `ι θ`
-    have h_fam := IsAnalyticFamily.of_analyticAt (p := fun τ ↦ (c τ t : Matrix n n ℂ)) hι
-      (fun p ↦ F' (p.2.1 * p.1) * p.2.2) fun θ ↦
-        ((on_path θ.toCircle t).1.comp ((pB.analyticAt _).mul (pA.analyticAt _))).mul
-          (pW.analyticAt _)
-    exact (h_fam.analyticAt_integral volume).restrictScalars.comp_of_eq
-      (.pi fun τ ↦ c_analytic τ t) rfl
+  have lhs_analytic : AnalyticOnNhd ℝ lhs .univ :=
+    analyticOnNhd_circle_mean_along_path hq c_analytic fun s t ↦ (on_path s t).1
   have rhs_analytic : AnalyticOnNhd ℝ rhs .univ := fun t _ ↦
     (analyticAt_const.mul (Finset.analyticAt_fun_prod univ fun τ _ ↦ by
       have h_det : ((c τ t : USign ε) : Matrix n n ℂ).det ≠ 0 :=
