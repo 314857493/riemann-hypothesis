@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Etale.Weakly
@@ -682,30 +683,16 @@ lemma exists_unitary_eq_eichlerMap {J : Matrix n n A} {x u : n → A} {ς : A} (
     (hxx : star x ⬝ᵥ J *ᵥ x = 0) (hux : star u ⬝ᵥ J *ᵥ x = 0)
     (hς : ς + star ς = star u ⬝ᵥ J *ᵥ u) :
     ∃ e : U J, e = eichlerMap J x u ς := by
-  -- The Eichler map `e'` of `-u` and `star ς` is both the inverse of `e` and its adjoint for the
-  -- form of `J`. Each matrix identity is applied to a vector and expanded.
-  set e : Matrix n n A := eichlerMap J x u ς with he
-  set e' : Matrix n n A := eichlerMap J x (-u) (star ς) with he'
-  have hxu : star x ⬝ᵥ J *ᵥ u = 0 := by
-    rw [← IsHermitian.star_dotProduct_mulVec_comm hJ, hux, star_zero]
-  have mul_inv : e * e' = 1 := by
-    refine ext_iff_mulVec.2 fun v ↦ ?_
-    simp only [he, he', ← mulVec_mulVec, one_mulVec, eichlerMap_mulVec, mulVec_add, mulVec_sub,
-      mulVec_smul, mulVec_neg,
-      star_neg, neg_dotProduct, hxx, hux, hxu, ← hς]
+  refine ⟨unitaryGroupOf.siegelTransvection (w := -u) (c := -ς) hJ hxx ?_ ?_,
+    (unitaryGroupOf.val_siegelTransvection ..).trans (ext_iff_mulVec.2 fun v ↦ ?_)⟩
+  · rw [mulVec_neg, dotProduct_neg, ← IsHermitian.star_dotProduct_mulVec_comm hJ, hux,
+      star_zero, neg_zero]
+  · simp only [star_neg, mulVec_neg, dotProduct_neg, neg_dotProduct, neg_neg]
+    linear_combination -hς
+  · have hstar (w : n → A) : starRingEnd A ∘ w = star w := by ext; simp [starRingEnd_apply]
+    simp only [siegelTransvection_mulVec, eichlerMap_mulVec, hstar, star_neg, neg_dotProduct,
+      one_mul]
     module
-  have inv_mul : e' * e = 1 := mul_eq_one_comm.1 mul_inv
-  have adjoint : eᴴ * J = J * e' := by
-    refine ext_iff_mulVec.2 fun v ↦ ?_
-    simp only [he, he', eichlerMap, conjTranspose_sub, conjTranspose_add, conjTranspose_one,
-      conjTranspose_vecMulVec, star_vecMul, hJ, star_star, star_add, star_smul, star_neg,
-      ← mulVec_mulVec, sub_mulVec, add_mulVec, one_mulVec, vecMulVec_mulVec, op_smul_eq_smul,
-      ← dotProduct_mulVec, add_dotProduct, smul_dotProduct, neg_dotProduct, smul_eq_mul,
-      mulVec_sub, mulVec_add, mulVec_neg, mulVec_smul]
-    module
-  exact ⟨⟨⟨e, e', mul_inv, inv_mul⟩,
-    mem_unitaryGroupOf_iff.2 <| show eᴴ * J * e = J by rw [adjoint, mul_assoc, inv_mul, mul_one]⟩,
-    rfl⟩
 
 variable {𝔰 : Shape} {T : 𝔰.Form A} {γ : T.G}
 
