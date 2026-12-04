@@ -662,21 +662,10 @@ lemma one_le (h_scale : P.IsLargeScale n y W) : 1 ≤ W := by
 lemma hundred_le (h_scale : P.IsLargeScale n y W) : 100 ≤ y := by
   linarith only [h_scale.log_W_le, log_nonneg h_scale.one_le]
 
-/-- At a large scale, any `L ∈ [W ^ 6, W ^ 6 + 1]` bounds both `2 ⋅ 10^8 W` and `W ^ 2` from
-above, and satisfies `24 L ≤ W ^ 7`. The construction uses these estimates for `L = log b`. -/
-private lemma logB_bounds (h_scale : P.IsLargeScale n y W) {L : ℝ}
-    (hL : L ∈ Set.Icc (W ^ 6) (W ^ 6 + 1)) : 2e8 * W ≤ L ∧ W ^ 2 ≤ L ∧ 24 * L ≤ W ^ 7 := by
-  have hW : 2e8 ≤ W := by linarith only [h_scale.hundred_le, h_scale.mul_y_le_W]
-  have h_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ h_scale.one_le (by norm_num)).trans hL.1
-  refine ⟨?_, h_sq, ?_⟩
-  · calc
-      2e8 * W ≤ W * W := mul_le_mul_of_nonneg_right hW (zero_le_one.trans h_scale.one_le)
-      _ ≤ L := by simpa only [sq] using h_sq
-  · calc
-      24 * L ≤ 48 * W ^ 6 := by linarith only [hL.2, one_le_pow₀ (n := 6) h_scale.one_le]
-      _ ≤ W ^ 7 := by
-        rw [pow_succ' W 6]
-        exact mul_le_mul_of_nonneg_right (by linarith only [hW]) (by positivity)
+/-- The sixth power of a large scale dominates `2 ⋅ 10^8 W`. -/
+private lemma mul_W_le_pow_six (h_scale : P.IsLargeScale n y W) : 2e8 * W ≤ W ^ 6 := by
+  nlinarith only [pow_le_pow_right₀ h_scale.one_le (by norm_num : 2 ≤ 6),
+    h_scale.mul_y_le_W, h_scale.hundred_le]
 
 /-- At a large scale `W`, the modulus `q₂² = P.q₂ s ^ 2` is at most `W ^ n` for `s ≤ 32 y`. -/
 lemma q₂_sq_le (h_scale : P.IsLargeScale n y W) (hs : s ≤ 32 * y) : (P.q₂ s ^ 2 : ℕ) ≤ W ^ n :=
@@ -751,7 +740,7 @@ lemma Parameters.IsAdmissibleData.exists_hasFields {P : Parameters} {x n m r s b
   obtain ⟨⟨hb_dvd : P.q₁ s * ⌊exp W⌋₊ ∣ b, -⟩, -⟩ := hb
   obtain ⟨hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊, hx₁_upper : log ⌊exp W⌋₊ ≤ W⟩ :=
     log_floor_exp_mem_Icc (zero_le_one.trans hW_one)
-  have hb_large : 2e8 * W ≤ log b := (h_scale.logB_bounds h_log_b).1
+  have hb_large : 2e8 * W ≤ log b := h_scale.mul_W_le_pow_six.trans h_log_b.1
   have h_log_log : log (log ⌊exp W⌋₊) ≤ log W :=
     log_le_log (by linarith [h_scale.mul_y_le_W]) hx₁_upper
   -- the fields not listed are the fields of `h_adm` of the same name
@@ -819,7 +808,8 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
   -- scales and weights
   obtain ⟨b, hb, hb_eq, hL, -⟩ := h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   set L : ℝ := log b
-  obtain ⟨hL_large, hL_sq, h_top⟩ := h_scale.logB_bounds (L := L) hL
+  have hL_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ hW_one (by norm_num)).trans hL.1
+  have hL_large : 2e8 * W ≤ L := h_scale.mul_W_le_pow_six.trans hL.1
   have hm_mul : L ≤ m * L := le_mul_of_one_le_left (by linarith) (by linarith)
   have hx_le : x ≤ ⌊exp W⌋₊ := Nat.le_floor ((log_le_iff_le_exp hx_pos).1 (by linarith))
   have hb_ge : ⌊exp W⌋₊ ≤ b :=
@@ -831,6 +821,8 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
   -- primes and level, from windows that start in `[L, 24 m L] ⊆ [W, W ^ (n + 7)]`
   replace h_window (U : ℝ) (h_lower : L ≤ U) (h_upper : U ≤ 24 * m * L) :
       ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W) := by
+    have h_top : 24 * L ≤ W ^ 7 := by
+      nlinarith only [hL.2, one_le_pow₀ (n := 6) hW_one, h_large, hy]
     have h_modulus : (P.q₂ s ^ 2 : ℕ) ≤ W ^ (n + 7) :=
       (h_scale.q₂_sq_le hs).trans (pow_le_pow_right₀ hW_one (n.le_add_right 7))
     rw [Parameters.q₂, ← pow_mul] at h_modulus ⊢
