@@ -196,7 +196,7 @@ lemma exists_mem_besselU_frameMatrix_eq_one_add_row {A : Type} [CommRing A] [Sta
   simpa [h_incl] using h_row c
 
 /-- The matrix `M` with its rows of index below `k` replaced by those of the identity matrix. -/
-private def truncatedRows {A : Type} [CommRing A] {r : ℕ}
+private abbrev truncatedRows {A : Type} [CommRing A] {r : ℕ}
     (M : Matrix (Fin (r + 1)) (Fin (r + 1)) A) (k : ℕ) :
     Matrix (Fin (r + 1)) (Fin (r + 1)) A :=
   of fun i c ↦ if k ≤ (i : ℕ) then M i c else (1 : Matrix _ _ A) i c
@@ -212,10 +212,10 @@ private lemma truncatedRows_eq_mul_one_add_row {A : Type} [CommRing A] {r : ℕ}
       (1 + vecMulVec (Pi.single a.castSucc 1) (M a.castSucc - Pi.single a.castSucc 1)) := by
   have h_col : (truncatedRows M (a + 1)).col a.castSucc = Pi.single a.castSucc 1 := by
     funext i
-    grind [truncatedRows, col_apply, of_apply, Matrix.one_apply, Fin.le_def, Fin.val_castSucc]
+    grind [col_apply, of_apply, Matrix.one_apply, Fin.le_def, Fin.val_castSucc]
   rw [Matrix.mul_add, Matrix.mul_one, mul_vecMulVec, mulVec_single_one, h_col]
   ext i c
-  grind [truncatedRows, Matrix.add_apply, of_apply, vecMulVec_apply, Matrix.one_apply, Pi.sub_apply]
+  grind [Matrix.add_apply, of_apply, vecMulVec_apply, Matrix.one_apply, Pi.sub_apply]
 
 /-- Let `A` be a commutative ring with involution and a chosen `τ` with `τ + τ̄ = 1`. Assume the
 form `(𝔰.middleGram N).splitGram` is hermitian and invertible. It consists of ϱ hyperbolic planes,
@@ -240,7 +240,7 @@ lemma exists_mem_besselU_frameMatrix_eq {A : Type} [CommRing A] [StarRing A] [Tr
       -- The last row of `M` is that of `1`, so `truncatedRows M ϱ = 1`.
       have h_top : truncatedRows M 𝔰.ϱ = 1 := by
         ext i c
-        grind [truncatedRows, of_apply, Fin.le_def]
+        grind [of_apply, Fin.le_def]
       exact ⟨1, one_mem _, by
         simp [h_top, frameMatrix, ← ext_iff, Matrix.one_apply, besselFrame_injective.eq_iff]⟩
     | of_succ k hk ih =>
