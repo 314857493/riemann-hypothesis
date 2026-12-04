@@ -519,14 +519,14 @@ variable {M N : ℕ} {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ :
   {J : Finset (FinPlace E)} {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
 
 open scoped Classical in
-/-- Given `2 * card (n i) * e + 1 < Nat.card (ResidueField O)` and `ϖ ^ e ∣ ℓ ^ M`, there is a unit
-`u : Oˣ` such that inserting the new auxiliary prime `P` with slope `u⁻¹` for datum `i` (and `0`
-for all other data) bounds the length of the tied Selmer group of `T i` modulo `ϖ ^ m` by that of
-its intersection with `frobInTameImage` for every `m ∈ Icc 1 e`. -/
+/-- Given `2 * card (n i) * e + 1 < Nat.card (ResidueField O)` and `ϖ ^ m ∣ ℓ ^ M` for every
+`m ∈ Icc 1 e`, there is a unit `u : Oˣ` such that inserting the new auxiliary prime `P` with slope
+`u⁻¹` for datum `i` (and `0` for all other data) bounds the length of the tied Selmer group of
+`T i` modulo `ϖ ^ m` by that of its intersection with `frobInTameImage` for every `m ∈ Icc 1 e`. -/
 private lemma exists_unit_length_tiedSelmer_insert_le_inf [DecidableEq ι] {ϖ : O} {e : ℕ} {i : ι}
     (h_room : 2 * Fintype.card (n i) * e + 1 < Nat.card (ResidueField O))
     (hJ : IsTiedPrimes ℓ S₀ V W N P₀ J x) {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
-    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (he : ϖ ^ e ∣ ℓ ^ M) :
+    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (h_dvd : ∀ m ∈ Icc 1 e, ϖ ^ m ∣ ℓ ^ M) :
     ∃ u : Oˣ, ∀ m ∈ Icc 1 e,
       length O ((T i).tiedSelmer (insert P J) (insert P J)
           (update x P (l, Pi.single i ↑u⁻¹)) i (ϖ ^ m)) ≤
@@ -535,7 +535,7 @@ private lemma exists_unit_length_tiedSelmer_insert_le_inf [DecidableEq ι] {ϖ :
   -- At each level `m`, at most `2 · card (n i)` residues in `bad m` are to be avoided, so some unit
   -- `u` is good for all levels.
   choose! bad h_card h_bad using fun (m : ℕ) (hm : m ∈ Icc 1 e) ↦
-    (T i).exists_length_tiedSelmer_insert_le hJ hl ((pow_dvd_pow ϖ (mem_Icc.1 hm).2).trans he)
+    (T i).exists_length_tiedSelmer_insert_le hJ hl (h_dvd m hm)
   have h_all : #((Icc 1 e).biUnion bad) ≤ 2 * Fintype.card (n i) * e := by
     simpa [mul_comm] using card_biUnion_le_card_mul (Icc 1 e) bad _ h_card
   obtain ⟨u, hu⟩ := exists_unit_residue_notMem ((Nat.add_le_add_right h_all 1).trans_lt h_room)
@@ -561,7 +561,7 @@ lemma exists_slope_totalTiedLength_lt [Fintype ι] [DecidableEq ι] {ϖ : O} {e 
       totalTiedLength T ϖ e J x := by
   have h_dvd (m : ℕ) (hm : m ∈ Icc 1 e) : ϖ ^ m ∣ ℓ ^ M :=
     (pow_dvd_pow ϖ (mem_Icc.1 hm).2).trans he
-  obtain ⟨u, h_row⟩ := exists_unit_length_tiedSelmer_insert_le_inf (T := T) h_room hJ hl he
+  obtain ⟨u, h_row⟩ := exists_unit_length_tiedSelmer_insert_le_inf (T := T) h_room hJ hl h_dvd
   let x' : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O) := update x P (l, Pi.single i ↑u⁻¹)
   -- No group grows: for the other data the slope is `0`, so the new group lies in the old one.
   have h_le (j : ι) (m : ℕ) (hm : m ∈ Icc 1 e) :
