@@ -42,7 +42,7 @@ namespace New
 
 open Fintype Finset
 open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def doubledBlock_zero
-  mem_doubledBlock card_doubledBlock)
+  mem_doubledBlock card_doubledBlock image_neg_doubledBlock)
 
 /-- The block e + [d] of length d and centre e, with its entries doubled. -/
 def centeredBlock (e : ℤ) (d : ℕ) : Finset ℤ :=
@@ -81,8 +81,8 @@ structure IsBlockRule {n n' : Type} [Fintype n] [Fintype n'] {s : n → ℤˣ} {
 
 lemma mem_centeredBlock {e y : ℤ} {d : ℕ} :
     y ∈ centeredBlock e d ↔ ∃ b : ℕ, b < d ∧ y = 2 * e + d - 1 - 2 * b := by
-  simp only [centeredBlock, doubledBlock_def, Finset.image_image, Finset.mem_image, Finset.mem_range,
-    Function.comp_apply]
+  simp only [centeredBlock, doubledBlock_def, Finset.image_image, Finset.mem_image,
+    Finset.mem_range, Function.comp_apply]
   exact exists_congr fun b ↦ and_congr_right fun _ ↦ by omega
 
 /-- An integer `y` is an entry of the doubled block `e + [d]` of length `d` and centre `e` if and
@@ -280,9 +280,7 @@ theorem neg :
       shiftedEntry ((m : ℤ) - δ) m (-f) = Neg.neg ∘ shiftedEntry δ m f := by
     funext i
     grind [shiftedEntry, Pi.neg_apply]
-  have hblock (d : ℕ) : (doubledBlock d).image Neg.neg = doubledBlock d := by
-    simpa only [centeredBlock, mul_zero, zero_add, neg_zero, Finset.image_id'] using
-      image_neg_centeredBlock 0 d
+  have hblock (d : ℕ) : (doubledBlock d).image Neg.neg = doubledBlock d := image_neg_doubledBlock d
   have hgap : (toHCParam (-s) (-l)).HasGap (500 * (card n + card n') ^ 3) :=
     { h.hasGap_left.neg with gap := fun i j hij ↦ h.hasGap_left.neg.gap i j fun hs ↦ hij (congrArg
       Neg.neg hs) }
