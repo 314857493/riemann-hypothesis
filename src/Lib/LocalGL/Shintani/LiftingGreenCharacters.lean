@@ -316,7 +316,7 @@ private lemma bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots (hP : Irreduci
     -- The root `x ^ |k| ^ u` of `P` is conjugate over `k'` to some `x ^ |k| ^ a j`.
     have h_root : Polynomial.aeval (x ^ Nat.card k ^ (u : ℕ)) (P.map (algebraMap k k')) = 0 := by
       simpa [hx, coe_frobeniusAlgHom] using P.aeval_algHom_apply (frobeniusAlgHom k K ^ (u : ℕ)) x
-    obtain ⟨j, v, hv, a_lt, h_conj⟩ : ∃ j : Fin g, ∃ v < finrank k' k'⟮x⟯, a j < P.natDegree ∧
+    obtain ⟨j, v, _, a_lt, h_conj⟩ : ∃ j : Fin g, ∃ v < finrank k' k'⟮x⟯, a j < P.natDegree ∧
         (x ^ Nat.card k ^ (u : ℕ)) ^ Nat.card k' ^ v = x ^ Nat.card k ^ a j :=
       roots _ h_root
     have h_mod : (u + finrank k k' * v) % P.natDegree = a j := by
@@ -404,7 +404,7 @@ private lemma injective_algHom_pi_liftEquiv [Finite L] [Finite k'⟮x⟯]
     induction t with
     | add t u ht hu => simp [ht, hu, e, add_mul, sum_add_distrib]
     | tmul c l => simp [e, χ, ← sum_smul, -map_mul, ← trace_eq_sum_automorphisms]
-  refine ⟨χ_frob, fun t u htu ↦ e.injective (Finsupp.ext fun i ↦ ψ.injective ?_)⟩
+  refine ⟨χ_frob, fun t u _ ↦ e.injective (Finsupp.ext fun i ↦ ψ.injective ?_)⟩
   simp_all [F, n, ← frob_bij.sum_comp, funext_iff]
 
 /-- Let `P` over `k` be irreducible and a label of degree `r` (`IsLabel r P`: monic, squarefree,
