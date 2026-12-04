@@ -54,6 +54,7 @@ lemma New.det_mul_det_fromCols {R : Type*} [CommRing R] (e : L ≃ a ⊕ N)
     simp [Q]
   rw [← det_mul, h_blocks, det_submatrix_equiv_self, det_fromBlocks_zero₁₂]
 
+omit [DecidableEq N] in
 /-- Let `Z` be a matrix over a field with rows indexed by `L` and columns by `N`, and let `e`
 identify `L` with `a ⊕ N`. There are a matrix `Y` and a constant `γ` such that for all `X` the
 determinant of the square matrix `(X | Z)`, with columns ordered by `e`, is `γ * det (Y X)ᵀ`. -/
@@ -61,6 +62,7 @@ lemma New.exists_det_fromCols_eq_mul_det {K : Type*} [Field K]
     (e : L ≃ a ⊕ N) (Z : Matrix L N K) :
     ∃ (Y : Matrix a L K) (γ : K), ∀ X : Matrix L a K,
       ((fromCols X Z).submatrix id e).det = γ * (Y * X)ᵀ.det := by
+  classical
   -- Clear the first columns of `Zᵀ * V`, so the first row block of `Vᵀ` annihilates `Z`.
   let colsZ : N ↪ L := Function.Embedding.inr.trans e.symm.toEmbedding
   obtain ⟨V, -, hV⟩ : ∃ V ∈ intGL L (⊤ : Subring K),
