@@ -142,10 +142,9 @@ lemma New.mem_of_forall_monomial_mem {K ι : Type} [CommSemiring K]
 /-- Comparing exponents by a monotone real function is well founded (Dickson's lemma). -/
 lemma New.wellFounded_lt_of_monotone_finsupp {ι : Type} [Fintype ι] {c : (ι →₀ ℕ) → ℝ}
     (hc : Monotone c) : WellFounded fun α β : ι →₀ ℕ ↦ c α < c β := by
-  let e : (fun α β : ι →₀ ℕ ↦ α ≤ β) →r fun α β : ι →₀ ℕ ↦ c α ≤ c β := ⟨id, fun h_le ↦ hc h_le⟩
-  have h_wqo : WellQuasiOrdered fun α β : ι →₀ ℕ ↦ c α ≤ c β :=
-    wellQuasiOrdered_le.of_surjective e Function.surjective_id
-  simpa only [lt_iff_le_not_ge] using h_wqo.wellFounded
+  apply Set.wellFoundedOn_range.mp
+  simpa only [Set.image_univ, Set.IsWF] using
+    ((Set.isPWO_univ_iff.mpr inferInstance).image_of_monotone hc).isWF
 
 /-- Division by the polynomials `ψ u = X u ^ κ u - g u`, where the variable `u` costs `1 / κ u` and
 the monomials of `g u` cost less than `1`. If a submodule `N` contains the products
