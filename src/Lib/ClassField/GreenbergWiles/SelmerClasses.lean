@@ -229,6 +229,23 @@ variable {S : Finset (FinPlace K)}
   (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
   (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
   (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m] [Finite M]
+
+include hu hL hcM in
+/-- Convert a Selmer cocycle bound to a bound on classes by dividing out the global and local
+coboundary factors. The extra ramification is allowed at the places in `P`. -/
+private theorem card_mul_pow_le_of_cocycle_bound {P : Set (FinPlace K)} {Y : ℕ}
+    (h_cocycles :
+      Nat.card (selmerZ1 M S A L P) * Nat.card M ^ (#S + Fintype.card (InfinitePlace K)) ≤
+        Y * ∏ v ∈ S, Nat.card ↥(L v ⊓ Z1 (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ)) :
+    Nat.card (selmerH1 M S A L P) * Nat.card M ^ (Fintype.card (InfinitePlace K) + 1) *
+        ∏ v ∈ S, Nat.card (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ.invariants ≤
+      Y * Nat.card M.ρ.invariants * ∏ v ∈ S, Nat.card (classCondition M (L v)) := by
+  rw [card_selmerZ1_eq hu hL hcM, prod_congr rfl fun v hv ↦ card_localCocycles_eq (hL v hv)]
+    at h_cocycles
+  exact mul_pow_le_of_le S (card_B1_mul_card_invariants M.continuous_orbit)
+    (fun v _ ↦ card_B1_mul_card_invariants (M.restrictTo _).continuous_orbit)
+    Nat.card_pos h_cocycles
+
 include hu hA hL hcM
 
 /-- The Greenberg–Wiles bound for Selmer classes. Under the hypotheses of
@@ -242,14 +259,8 @@ theorem card_mul_pow_le {k N : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set 
     Nat.card (selmerH1 M S A L (Set.range s.v)) *
         Nat.card M ^ (Fintype.card (InfinitePlace K) + 1) *
         ∏ v ∈ S, Nat.card (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ.invariants ≤
-      Nat.card M ^ k * Nat.card M.ρ.invariants * ∏ v ∈ S, Nat.card (classCondition M (L v)) := by
-  -- The cocycle bound, with each count of cocycles written as classes times coboundaries.
-  have h_cocycles := selmerZ1.card_mul_pow_le hu hA L hL hcM s hk hT
-  rw [card_selmerZ1_eq hu hL hcM, prod_congr rfl fun v hv ↦ card_localCocycles_eq (hL v hv)]
-    at h_cocycles
-  exact mul_pow_le_of_le S (card_B1_mul_card_invariants M.continuous_orbit)
-    (fun v _ ↦ card_B1_mul_card_invariants (M.restrictTo _).continuous_orbit) Nat.card_pos
-    h_cocycles
+      Nat.card M ^ k * Nat.card M.ρ.invariants * ∏ v ∈ S, Nat.card (classCondition M (L v)) :=
+  card_mul_pow_le_of_cocycle_bound hu L hL hcM (selmerZ1.card_mul_pow_le hu hA L hL hcM s hk hT)
 
 /-- `New.selmerZ1.card_relations_ge` for classes. Under its hypotheses, the Selmer classes `H¹_L`
 without extra ramification satisfy `#H¹_L · #M ^ f · ∏_{v ∈ S} #H⁰_v ≤ #F · #H⁰ · ∏_{v ∈ S} #L_v`,
@@ -266,12 +277,8 @@ theorem card_relations_ge {q : ℕ} {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set 
       Nat.card {n : ι → M →+ QZ | ∀ x ∈ selmerZ1 M S A L (Set.range s.v),
           ∑ i : ι, n i (x (γ i)) = 0} *
         Nat.card M.ρ.invariants * ∏ v ∈ S, Nat.card (classCondition M (L v)) := by
-  have h_cocycles := selmerZ1.card_relations_ge hu hA L hL hcM s γ hS h_few h_zero
-  rw [card_selmerZ1_eq hu hL hcM, prod_congr rfl fun v hv ↦ card_localCocycles_eq (hL v hv)]
-    at h_cocycles
-  have h := mul_pow_le_of_le S (card_B1_mul_card_invariants M.continuous_orbit)
-    (fun v _ ↦ card_B1_mul_card_invariants (M.restrictTo _).continuous_orbit) Nat.card_pos
-    h_cocycles
+  have h := card_mul_pow_le_of_cocycle_bound hu L hL hcM
+    (selmerZ1.card_relations_ge hu hA L hL hcM s γ hS h_few h_zero)
   refine Nat.le_of_mul_le_mul_left ?_ (Nat.card_pos (α := M))
   calc Nat.card M * (Nat.card (selmerH1 M S A L ∅) * Nat.card M ^ Fintype.card (InfinitePlace K) *
         ∏ v ∈ S, Nat.card (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ.invariants)
