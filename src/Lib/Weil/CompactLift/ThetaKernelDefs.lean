@@ -311,6 +311,7 @@ end LiftWeight
 
 variable [WeilData E]
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), scaling the entries of the variable matrices `z τ` by
 `c` multiplies each entry of `schur κ z` by `c` to the number of boxes in the columns of height
 below `card n'`. -/
@@ -321,12 +322,14 @@ lemma aeval_smul_X_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ → 
         (schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i) =
       c ^ boxes κ (card n') •
         schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i := by
+  classical
   let R : Type := MvPolynomial (Φ × n' × n) ℂ
   have h_smul : schur κ (fun τ ↦ (C c : R) • of fun (b : n') (a : n) ↦ (X (τ, b, a) : R)) =
       (C c : R) ^ boxes κ (card n') • schur κ fun τ ↦ of fun b a ↦ (X (τ, b, a) : R) := by
     rw [schur_smul h_fits, prod_pow_eq_pow_sum]
   simpa [map_schur h_fits, ← C_mul', smul_of, Pi.smul_def] using congrFun₂ h_smul i' i
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), the entries of `schur κ z` are homogeneous polynomials
 in the entries of the variable matrices `z τ`. The degree is the number of boxes in the columns of
 height below `card n'`. -/
