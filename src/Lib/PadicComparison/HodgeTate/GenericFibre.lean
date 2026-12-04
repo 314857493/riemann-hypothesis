@@ -172,6 +172,15 @@ lemma mul_eq_zero_of_mem_ker_thickeningProj {a b : c.Thickening}
     (pow_two (ker c.thickeningProj)).symm.trans c.ker_thickeningProj_sq
   exact h_sq.le (mul_mem_mul ha hb)
 
+/-- The projection of the thickening respects the action of the p-adic integers. -/
+lemma thickeningProj_padicInt (a : ℤ_[p]) :
+    c.thickeningProj (algebraMap ℤ_[p] c.Thickening a) =
+      c.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) a) := by
+  -- There is only one ring map `ℤ_p → OC`.
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] Ainf c.Thickening]
+  exact (c.thetaGeneric_algebraMap_ainf _).trans
+    (congrArg c.genericStructureMap ((OC.toPadicIntAlgHom _).commutes a))
+
 /-- The structure map `ℚ̄_p → ℂ_p → R[1/p]` lifts uniquely along `thickeningProj` to a
 `ℤ_p`-algebra map into the thickening, since `ℚ̄_p` is formally étale over `ℤ_p`. -/
 lemma existsUnique_lift_thickening :
@@ -186,13 +195,7 @@ lemma existsUnique_lift_thickening :
   -- The structure map `ℚ̄_p → ℂ_p → R[1/p]` as a `ℤ_p`-algebra map.
   let s : PadicAlgCl p →ₐ[ℤ_[p]] c.GenericRing :=
     ⟨c.genericStructureMap.comp (algebraMap (PadicAlgCl p) ℂ_[p]), fun _ ↦ rfl⟩
-  -- `thickeningProj` is `ℤ_p`-linear, as there is only one ring map `ℤ_p → OC`.
-  have h_linear (a : ℤ_[p]) :
-      c.thickeningProj (algebraMap ℤ_[p] c.Thickening a) = algebraMap ℤ_[p] c.GenericRing a := by
-    rw [IsScalarTower.algebraMap_apply ℤ_[p] Ainf c.Thickening]
-    exact (c.thetaGeneric_algebraMap_ainf _).trans
-      (congrArg c.genericStructureMap ((OC.toPadicIntAlgHom _).commutes a))
-  let π : c.Thickening →ₐ[ℤ_[p]] c.GenericRing := ⟨c.thickeningProj, h_linear⟩
+  let π : c.Thickening →ₐ[ℤ_[p]] c.GenericRing := ⟨c.thickeningProj, c.thickeningProj_padicInt⟩
   change ∃! ρ : PadicAlgCl p →ₐ[ℤ_[p]] c.Thickening, ∀ z, π (ρ z) = s z
   simpa only [AlgHom.ext_iff, AlgHom.comp_apply] using
     New.Variety.existsUnique_algHom_lift s π c.thickeningProj_surjective h_nil
