@@ -378,25 +378,26 @@ lemma abs_det_logDerivU_unitary_factor (ho : o.Injective) {ε ε' : n → ℤˣ}
     LinearMap.ext fun v ↦ by simp [h_log, conjTranspose_logDerivU c_diff]
   rw [h_comp, det_comp, abs_mul, abs_det_lowerLiePart ho ε (tri _ hy) (pos _ hy) ε']
 
-/-- Change of variables on flags. Let `o` be injective, `B` its triangular group, `x` invertible and
-`f` a real density on flags (it scales under `B` by the modulus character). Then the integral of the
-positive part of `f` over `x U(ε') ∩ U(ε) B`, for the Haar measure `volume` of `U(ε')` (in Cayley's
-chart `cayleyChart`, the density `cayleyDensity / volU (card n)`, as for every signature) moved by
-`x`, is at most that over `U(ε) ∩ x U(ε') B`. -/
-lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n ℂ) (f : Matrix n n ℂ → ℝ)
-    (hf : IsFlagDensity o f) :
-    ∫⁻ g : USign ε', (openOrbit ε o).indicator (ENNReal.ofReal ∘ f) (x * g) ≤
-      ∫⁻ g : USign ε, {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator
-        (ENNReal.ofReal ∘ f) g := by
-  -- Factor each `y` of the orbit as `Φ y * B y`, with `B y` triangular with positive diagonal.
-  choose! Φ B tri pos factor using fun y : Matrix n n ℂ ↦
-    exists_mul_isBorelMatrix_of_mem_openOrbit ho ε (y := y)
+/-- Change of variables in Cayley's chart along the unitary factor `y ↦ Φ (x * cayleyChart y)`:
+for any choice of unitary-Borel factorisation `Φ y * B y = y` on `openOrbit ε o`, there is a
+scalar rotation `u ∈ USign ε` bounding the pulled-back integral on `S ∩ D` by the Haar integral
+over `USign ε`. -/
+private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) (ε ε' : n → ℤˣ)
+    (x : GL n ℂ) {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → Matrix n n ℂ}
+    (tri : ∀ y ∈ openOrbit ε o, IsBorelMatrix o (B y))
+    (pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < B y i i)
+    (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y) :
+    let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
+    let D : Set (Matrix n n ℝ) := {y | (cayleyDenom (signMatrix ε') y).det ≠ 0}
+    let S : Set (Matrix n n ℝ) := {y | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o}
+    ∃ u : USign ε, ∀ F : USign ε → ENNReal,
+      ∫⁻ y in S ∩ D,
+        .ofReal (‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 *
+          cayleyDensity (signMatrix ε') y / volU (Fintype.card n)) * F (u * Φ (x * c y)) ≤
+        ∫⁻ g, F g := by
+  intro c D S
   have Φ_eq (y : Matrix n n ℂ) (hy : y ∈ openOrbit ε o) : y * (B y)⁻¹ = Φ y := by
     simpa [(tri y hy).2] using congrArg (· * (B y)⁻¹) (factor y hy).symm
-  -- Change variables by `g ↦ Φ (x * g)` from `U(ε')`, in Cayley's chart `c` on `D`, to `U(ε)`.
-  let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
-  let D : Set (Matrix n n ℝ) := {y | (cayleyDenom (signMatrix ε') y).det ≠ 0}
-  let S : Set (Matrix n n ℝ) := {y | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o}
   have h_open : IsOpen {g : USign ε' | (x : Matrix n n ℂ) * g ∈ openOrbit ε o} :=
     (isOpen_openOrbit ε o).preimage (by fun_prop)
   have hS : MeasurableSet S := measurable_cayleyChart h_open.measurableSet
@@ -420,13 +421,37 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
       (hasFDerivAt_unitary_factor_of_mem_openOrbit ho ε tri pos factor hyS).differentiableAt
     refine ⟨Φ_diff.comp (f := fun z ↦ (x : Matrix n n ℂ) * c z) y (c_diff.const_mul _), ?_⟩
     rw [abs_det_logDerivU_unitary_factor ho tri pos factor x c_diff hyS, c_jac]
-  -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
+  exact (Haar.lintegral_chart_rotate_le (.refl ℝ (Matrix n n ℝ)) (.id volume)
+    (hS.inter (by measurability)) inj (fun y hy ↦ (jac y hy).1)
+    fun y hy ↦ (jac y hy).2).exists.elim fun t ht ↦ ⟨circleScalar t, ht⟩
+
+/-- Change of variables on flags. Let `o` be injective, `B` its triangular group, `x` invertible and
+`f` a real density on flags (it scales under `B` by the modulus character). Then the integral of the
+positive part of `f` over `x U(ε') ∩ U(ε) B`, for the Haar measure `volume` of `U(ε')` (in Cayley's
+chart `cayleyChart`, the density `cayleyDensity / volU (card n)`, as for every signature) moved by
+`x`, is at most that over `U(ε) ∩ x U(ε') B`. -/
+lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n ℂ) (f : Matrix n n ℂ → ℝ)
+    (hf : IsFlagDensity o f) :
+    ∫⁻ g : USign ε', (openOrbit ε o).indicator (ENNReal.ofReal ∘ f) (x * g) ≤
+      ∫⁻ g : USign ε, {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator
+        (ENNReal.ofReal ∘ f) g := by
+  -- Factor each `y` of the orbit as `Φ y * B y`, with `B y` triangular with positive diagonal.
+  choose! Φ B tri pos factor using fun y : Matrix n n ℂ ↦
+    exists_mul_isBorelMatrix_of_mem_openOrbit ho ε (y := y)
+  have Φ_eq (y : Matrix n n ℂ) (hy : y ∈ openOrbit ε o) : y * (B y)⁻¹ = Φ y := by
+    simpa [(tri y hy).2] using congrArg (· * (B y)⁻¹) (factor y hy).symm
+  -- Change variables by `g ↦ Φ (x * g)` from `U(ε')`, in Cayley's chart `c` on `D`, to `U(ε)`.
+  let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
+  let D : Set (Matrix n n ℝ) := {y | (cayleyDenom (signMatrix ε') y).det ≠ 0}
+  let S : Set (Matrix n n ℝ) := {y | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o}
+  have h_open : IsOpen {g : USign ε' | (x : Matrix n n ℂ) * g ∈ openOrbit ε o} :=
+    (isOpen_openOrbit ε o).preimage (by fun_prop)
+  have hS : MeasurableSet S := measurable_cayleyChart h_open.measurableSet
+  let w (y : Matrix n n ℝ) : ℝ := cayleyDensity (signMatrix ε') y
+  let m (y : Matrix n n ℝ) : ℝ := ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2
   let vol : ℝ := volU (Fintype.card n)
-  obtain ⟨u, change⟩ : ∃ u : USign ε, ∀ F : USign ε → ENNReal,
-      ∫⁻ y in S ∩ D, .ofReal (m y * w y / vol) * F (u * Φ (x * c y)) ≤ ∫⁻ g, F g :=
-    (Haar.lintegral_chart_rotate_le (.refl ℝ (Matrix n n ℝ)) (.id volume)
-      (hS.inter (by measurability)) inj (fun y hy ↦ (jac y hy).1)
-      fun y hy ↦ (jac y hy).2).exists.elim fun t ht ↦ ⟨circleScalar t, ht⟩
+  -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
+  obtain ⟨u, change⟩ := exists_lintegral_cayleyChart_unitary_factor_le ho ε ε' x tri pos factor
   let F (g : USign ε) : ENNReal :=
     {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator (.ofReal ∘ f) g
   have pointwise (y : Matrix n n ℝ) :
