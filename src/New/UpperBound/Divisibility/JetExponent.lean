@@ -384,7 +384,9 @@ lemma min_longRow_add_lowColumns_add_min_lowBoxes_le (hj : j < D.m) (S : Finset 
     · exact min_le_of_right_le (h_boxes τ' h_not)
   linarith [h_columns τ]
 
-/-- Let `p` be a prime, `j < m` (the number of lifts) and `S` a set of infinite places of `E`.
+omit q in
+/-- Let `p` be a natural number, `j < m` (the number of lifts) and `S` a set of infinite
+places of `E`.
 Remove from the diagrams `D.columnCount` the columns of height one at the places of `S`, and read
 them at heights below `n_{j+1}`. Their `predictedDivisibility` at `p`, for the partner map
 `P.partner D.towerExp p e τ = (-p ^ e) τ`, is by definition `v(π_p) = piPrimeValuation P.d p` times

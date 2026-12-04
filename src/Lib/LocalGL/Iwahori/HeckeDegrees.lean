@@ -1,6 +1,7 @@
 module
 
 public import TauCeti.Analysis.Normed.Ring.Ultra
+public import TauCeti.LinearAlgebra.Matrix.Echelon.Rows
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -485,26 +486,20 @@ lemma mem_partialCosets_iff_residueKer (hg : g ∈ basicDoubleCoset (Fin N) w j)
 
 /-- The rows `(0, …, 0, 1, *, …, *)` over the residue field, with the entry `1` at the index `r`. -/
 def echelonRows : Finset (Fin N → ResField w) :=
-  Fintype.piFinset fun i ↦
-    if r < i then @univ (ResField w) (.ofFinite (ResField w)) else {if r = i then 1 else 0}
+  @TauCeti.echelonRows (ResField w) (.ofFinite (ResField w)) _ _ N r
 
 /-- The rows of `echelonRows r` are those with entry `1` at `r` and `0` before it. -/
 lemma mem_echelonRows {u : Fin N → ResField w} :
     u ∈ echelonRows r ↔ u r = 1 ∧ ∀ i < r, u i = 0 := by
-  simp only [echelonRows, Fintype.mem_piFinset]
-  refine ⟨fun hu ↦ ⟨?_, fun i hi ↦ ?_⟩, fun ⟨h_one, h_zero⟩ i ↦ ?_⟩
-  · simpa using hu r
-  · simpa [hi.asymm, hi.ne'] using hu i
-  · obtain hi | rfl | hi := lt_trichotomy i r
-    · simp [hi.asymm, hi.ne', h_zero i hi]
-    · simp [h_one]
-    · simp [hi]
+  let : Fintype (ResField w) := .ofFinite (ResField w)
+  exact TauCeti.mem_echelonRows (ResField w) r
 
 /-- There are `q ^ (N - 1 - r)` rows `(0, …, 0, 1, *, …, *)` with the entry `1` at `r`, where `q` is
 the order of the residue field. -/
 lemma card_echelonRows : #(echelonRows (w := w) r) = w.q ^ r.rev.val := by
-  simp [echelonRows, apply_ite card, prod_ite, card_ResField, filter_lt_eq_Ioi,
-    tsub_add_eq_tsub_tsub_swap, Fintype.card_eq_nat_card]
+  let : Fintype (ResField w) := .ofFinite (ResField w)
+  simpa only [echelonRows, Fintype.card_eq_nat_card, card_ResField] using
+    TauCeti.card_echelonRows (ResField w) r
 
 open scoped Classical in
 /-- Let `g` lie in `partialCosets r (j + 1)`: it is in the basic double coset of colength `j + 1`

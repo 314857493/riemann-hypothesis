@@ -12,8 +12,8 @@ the action of the Heisenberg group on them when `S` is disjoint from its conjuga
 
 * `New.IsSchwartzBruhat S Ψ`: `Ψ` is Schwartz–Bruhat above `S`. Examples are the indicator
   `New.boxIndicator` of the vectors integral on `S` and the coset functions `New.cosetIndicator`.
-* `New.IsSchwartzBruhat.eq_sum_cosetIndicator`, `New.IsSchwartzBruhat.mem_of_cosets`: such a
-  function is a finite linear combination of coset functions.
+* `New.IsSchwartzBruhat.mem_of_cosets`: a Schwartz–Bruhat function belongs to a subspace if it
+  contains indicators of all sufficiently small cosets around the support.
 * `New.schrodingerAct`: the Schrödinger model, with the Heisenberg law
   `New.schrodingerAct_schrodingerAct`. `New.semichar_smul_schrodingerAct` gives its form in the
   normalisation that represents the lattice, and its vacuum is the box function
@@ -42,6 +42,39 @@ noncomputable section
 
 namespace New
 
+open Finset in
+open scoped Classical in
+/-- Let `U 0 ≥ U 1 ≥ …` be subgroups, so that two cosets `x + U i` are nested or disjoint. A
+function that is constant on finitely many such cosets `x + U (i x)`, `x ∈ F`, and vanishes off
+their union lies in every subspace `P` that contains their indicators. -/
+lemma mem_of_nested_cosets {X : Type*} [AddCommGroup X] {U : ℕ → AddSubgroup X} (hU : Antitone U)
+    (i : X → ℕ) (P : Submodule ℂ (X → ℂ)) (F : Finset X)
+    (h_mem : ∀ x ∈ F, (fun y : X ↦ if y - x ∈ U (i x) then (1 : ℂ) else 0) ∈ P) {Ψ : X → ℂ}
+    (h_const : ∀ x ∈ F, ∀ y : X, y - x ∈ U (i x) → Ψ y = Ψ x)
+    (h_supp : ∀ y : X, Ψ y ≠ 0 → ∃ x ∈ F, y - x ∈ U (i x)) : Ψ ∈ P := by
+  -- Remove a largest coset `a + U (i a)`; each of the others lies in it or is disjoint from it.
+  induction F using Finset.induction_on_min_value i generalizing Ψ with
+  | empty =>
+    obtain rfl : Ψ = 0 := funext fun y ↦ by simpa using h_supp y
+    exact P.zero_mem
+  | insert a F _ h_min ih =>
+    let C (y : X) : ℂ := if y - a ∈ U (i a) then 1 else 0
+    have h_rest : Ψ - Ψ a • C ∈ P := by
+      refine ih (fun x hx ↦ h_mem x (mem_insert_of_mem hx)) (fun x hx y hy ↦ ?_) fun y hy ↦ ?_
+      · have h_diff : y - x ∈ U (i a) := hU (h_min x hx) hy
+        have h_iff : y - a ∈ U (i a) ↔ x - a ∈ U (i a) := by
+          rw [← sub_add_sub_cancel y x a, add_mem_cancel_left h_diff]
+        have hC_eq : C y = C x := if_congr h_iff rfl rfl
+        simp [hC_eq, h_const x (mem_insert_of_mem hx) y hy]
+      · have h_out : y - a ∉ U (i a) := fun h_in ↦ by
+          simp [C, h_in, h_const a (mem_insert_self a F) y h_in] at hy
+        have h_ne : Ψ y ≠ 0 := by simpa [C, h_out] using hy
+        obtain ⟨x, hx, hxy⟩ : ∃ x ∈ insert a F, y - x ∈ U (i x) := h_supp y h_ne
+        have hxa : x ≠ a := fun h_eq ↦ h_out (by rwa [h_eq] at hxy)
+        exact ⟨x, mem_of_mem_insert_of_ne hx hxa, hxy⟩
+    rw [← sub_add_cancel Ψ (Ψ a • C)]
+    exact P.add_mem h_rest (P.smul_mem (Ψ a) (h_mem a (mem_insert_self a F)))
+
 open NumberField Filter MeasureTheory Matrix ComplexConjugate AddSubgroup QuotientAddGroup
   OpenAddSubgroup Quotient stdLattice Submodule AddChar Set Prod
 
@@ -55,6 +88,38 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 /-- The additive group of finite adelic n-vectors that are integral at every place of S. -/
 def integralBox : AddSubgroup (n → 𝔸f E) :=
   (stdLattice E n).comap (idem S • AddMonoidHom.id (n → 𝔸f E))
+
+section ScaledBoxes
+
+variable {K ι : Type*} [Field K] [NumberField K] {T : Set (FinPlace K)}
+
+variable (ι T) in
+/-- The vectors whose quotient by the finite idele `t` is integral at all places of `T`. -/
+def scaledIntegralBox (t : (𝔸f K)ˣ) : AddSubgroup (ι → 𝔸f K) :=
+  (integralBox ι T).comap (smulAddHom (𝔸f K) (ι → 𝔸f K) t⁻¹.val)
+
+/-- Membership in a scaled box amounts to projecting to `T` and taking a multiple of a
+vector in the standard lattice. -/
+lemma mem_scaledIntegralBox_iff_exists {t : (𝔸f K)ˣ} {x : ι → 𝔸f K} :
+    x ∈ scaledIntegralBox ι T t ↔ ∃ y ∈ stdLattice K ι, idem T • x = t.val • y := by
+  change idem T • t⁻¹.val • x ∈ stdLattice K ι ↔ _
+  rw [smul_comm (idem T) t⁻¹.val]
+  refine ⟨fun h ↦ ⟨t⁻¹.val • idem T • x, h, by simp [smul_smul]⟩, ?_⟩
+  rintro ⟨y, hy, heq⟩
+  rwa [heq, smul_smul, t.inv_mul, one_smul]
+
+/-- If `a ∣ b`, the box scaled by `b` is contained in the one scaled by `a`. -/
+lemma scaledIntegralBox_le_of_dvd {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) (h : a ∣ b) :
+    scaledIntegralBox ι T (isUnit_natCast_finAdele (E := K) hb).unit ≤
+      scaledIntegralBox ι T (isUnit_natCast_finAdele (E := K) ha).unit := by
+  intro x hx
+  obtain ⟨c, rfl⟩ := h
+  obtain ⟨y, hy, heq⟩ := mem_scaledIntegralBox_iff_exists.1 hx
+  refine mem_scaledIntegralBox_iff_exists.2 ⟨c • y, nsmul_mem hy c, heq.trans ?_⟩
+  change ((a * c : ℕ) : 𝔸f K) • y = (a : 𝔸f K) • c • y
+  rw [Nat.cast_mul, mul_smul, Nat.cast_smul_eq_nsmul _ c]
+
+end ScaledBoxes
 
 open scoped Classical in
 /-- The complex-valued indicator function of the finite adelic n-vectors that are integral at
@@ -208,6 +273,45 @@ instance isSchwartzBruhat_boxIndicator : IsSchwartzBruhat S (boxIndicator n S) w
   -- Where the box function is not zero, the part at `S` lies in the lattice.
   compact_support := ⟨stdLattice E n, isCompact_stdLattice, by simp [integralBox]⟩
 
+local notation "facIdele" K:arg i:arg =>
+  IsUnit.unit (isUnit_natCast_finAdele (E := K) (Nat.factorial_ne_zero i))
+
+/-- Suppose the projection to `T` of the support of `Φ` lies in a compact set, and `Φ` is
+constant on sufficiently small factorial classes about each point. If a subspace contains
+the indicators of sufficiently small classes centred on the support, it contains `Φ`. -/
+lemma mem_of_factorial_cosets_on_support {K ι : Type*} [Field K] [NumberField K]
+    [Fintype ι] {T : Set (FinPlace K)} {Φ : (ι → 𝔸f K) → ℂ} (P : Submodule ℂ ((ι → 𝔸f K) → ℂ))
+    (h_compact : ∃ C : Set (ι → 𝔸f K), IsCompact C ∧ ∀ y, Φ y ≠ 0 → idem T • y ∈ C)
+    (h_const : ∀ x, ∀ᶠ i : ℕ in atTop,
+      ∀ y, y - x ∈ scaledIntegralBox ι T (facIdele K i) → Φ y = Φ x)
+    (h_small : ∀ x, Φ x ≠ 0 → ∀ᶠ i : ℕ in atTop, cosetIndicator T (facIdele K i) x ∈ P) :
+    Φ ∈ P := by
+  classical
+  have h_level (x : ι → 𝔸f K) : ∃ i : ℕ, (Φ x ≠ 0 → cosetIndicator T (facIdele K i) x ∈ P) ∧
+      ∀ y : ι → 𝔸f K, y - x ∈ scaledIntegralBox ι T (facIdele K i) → Φ y = Φ x :=
+    ((eventually_imp_distrib_left.mpr (h_small x)).and (h_const x)).exists
+  choose i h_mem h_eq using h_level
+  obtain ⟨C, hC, h_supp⟩ := h_compact
+  -- The projected support has a finite cover by classes on which `Φ` is constant.
+  let U (x : ι → 𝔸f K) : Set (ι → 𝔸f K) :=
+    {y | y - x ∈ scaledIntegralBox ι T (facIdele K (i x))}
+  obtain ⟨F, hF⟩ : ∃ F : Finset (ι → 𝔸f K), C ⊆ ⋃ x ∈ F, U x :=
+    hC.elim_finite_subcover U (fun x ↦ ((isOpen_integralBox (S := T)).preimage
+      (continuous_const_smul (facIdele K (i x))⁻¹.val)).preimage
+      (continuous_sub_right x)) fun y _ ↦ Set.mem_iUnion.2 ⟨y, by simp [U]⟩
+  have h_nested : Antitone (fun j : ℕ ↦ scaledIntegralBox ι T (facIdele K j)) :=
+    fun i j hij ↦ scaledIntegralBox_le_of_dvd i.factorial_ne_zero j.factorial_ne_zero
+      (Nat.factorial_dvd_factorial hij)
+  -- Classes with zero centre value can be discarded by constancy.
+  refine mem_of_nested_cosets h_nested i P (F.filter (fun x ↦ Φ x ≠ 0))
+    (fun x hx ↦ h_mem x (Finset.mem_filter.1 hx).2) (fun x _ ↦ h_eq x) fun y hy ↦ ?_
+  obtain ⟨x, hx, hxy⟩ : ∃ x ∈ F, idem T • y ∈ U x := by simpa using hF (h_supp y hy)
+  -- A vector and its projection to `T` lie in the same class at every level.
+  have h_idem : y - idem T • y ∈ scaledIntegralBox ι T (facIdele K (i x)) :=
+    mem_scaledIntegralBox_iff_exists.2 ⟨0, zero_mem _, by simp [smul_sub, smul_smul, idem_mul_self]⟩
+  have hxy' : y - x ∈ scaledIntegralBox ι T (facIdele K (i x)) := by simpa using add_mem h_idem hxy
+  exact ⟨x, Finset.mem_filter.2 ⟨hx, fun h ↦ hy ((h_eq x y hxy').trans h)⟩, hxy'⟩
+
 namespace IsSchwartzBruhat
 
 section
@@ -237,37 +341,6 @@ instance comp_mulVec (g : GL n (𝔸f E)) :
     IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (g.val *ᵥ x) := by
   simpa using comp g.inv (by simp) 0
 
-/-- Let Ψ be Schwartz–Bruhat above S (instance `hΨ`) and t a finite idele, with Ψ(y) = Ψ(x) when
-Ψ(x) ≠ 0 and t⁻¹(y − x) is integral on S. Then there is a finite set A of vectors q with Ψ(q) ≠ 0
-such that Ψ = ∑_{q ∈ A} Ψ(q) · `cosetIndicator S t q`. -/
-lemma eq_sum_cosetIndicator (t : (𝔸f E)ˣ)
-    (h_per : ∀ x : n → 𝔸f E, Ψ x ≠ 0 → ∀ y : n → 𝔸f E,
-      t⁻¹.val • (y - x) ∈ integralBox n S → Ψ y = Ψ x) :
-    ∃ A : Finset (n → 𝔸f E), (∀ q ∈ A, Ψ q ≠ 0) ∧ Ψ = ∑ q ∈ A, Ψ q • cosetIndicator S t q := by
-  classical
-  -- Take one representative of each class modulo the open subgroup `U` and keep those at which
-  -- `Ψ` does not vanish.
-  let U : OpenAddSubgroup (n → 𝔸f E) :=
-    comap (smulAddHom _ _ t⁻¹.val) (continuous_const_smul _) ⟨integralBox n S, isOpen_integralBox⟩
-  have mem_box_iff {x y : n → 𝔸f E} :
-      t⁻¹.val • (y - x) ∈ integralBox n S ↔ (y : _ ⧸ U.toAddSubgroup) = x :=
-    (eq_iff_sub_mem (N := U.toAddSubgroup)).symm
-  obtain ⟨C, hC, h_supp⟩ := hΨ.compact_support
-  -- These classes are finitely many: each meets the compact set `C`, as `q.out` and its part at
-  -- `S` are congruent modulo `U`, and the quotient is discrete.
-  have h_fin : (Function.support fun q : _ ⧸ U.toAddSubgroup ↦ Ψ q.out).Finite :=
-    (hC.image continuous_mk).finite_of_discrete.subset fun q hq ↦ ⟨_, h_supp _ hq,
-      (mem_box_iff.mp (by simp +contextual [mem_integralBox, idem_mul_mem_Ô])).trans q.out_eq⟩
-  refine ⟨h_fin.toFinset.image out, by simp, ?_⟩
-  -- At `x` only the class of `x` contributes, and `Ψ` is constant on each class.
-  suffices h : ∀ x : n → 𝔸f E, Ψ x = if Ψ (out (x : (n → 𝔸f E) ⧸ U.toAddSubgroup)) = 0 then 0
-      else Ψ (out (x : (n → 𝔸f E) ⧸ U.toAddSubgroup)) by
-    simpa [funext_iff, mem_box_iff] using h
-  intro x
-  split_ifs with hq
-  · exact by_contra fun hx ↦ hx ((h_per x hx _ (mem_box_iff.mpr (out_eq _))).symm.trans hq)
-  · exact h_per _ hq x (mem_box_iff.mpr (out_eq _).symm)
-
 open scoped Pointwise in
 /-- For `Ψ` Schwartz–Bruhat above `S` (instance `hΨ`) and a continuous `F`, the product `F Ψ` is
 integrable on the vectors integral off `S`, for the measure `New.latticeMeasure` that gives `Ô^n`
@@ -289,6 +362,38 @@ lemma integrableOn_mul {F : (n → 𝔸f E) → ℂ} (hF : Continuous F) :
     exact ⟨idem S • x, h_supp x (right_ne_zero_of_mul hx), idem Sᶜ • x, hx_box, h_split⟩
   exact .of_inter_support isOpen_integralBox.measurableSet (h_int.mono_set h_subset)
 
+omit [Fintype n] in
+/-- For every neighbourhood of the part of `x` at `S`, the parts at `S` of the class
+of `x` modulo `i!` lie in that neighbourhood for all sufficiently large `i`. -/
+private lemma eventually_projected_factorial_coset (x : n → 𝔸f E) {U : Set (n → 𝔸f E)}
+    (hU : U ∈ nhds (idem S • x)) :
+    ∀ᶠ i : ℕ in atTop, ∀ y : n → 𝔸f E, y - x ∈ scaledIntegralBox n S (facIdele E i) →
+      idem S • y ∈ U := by
+  -- A multiple of the compact lattice fits in the neighbourhood translated to zero.
+  have h_nhds : {u : n → 𝔸f E | u + idem S • x ∈ U} ∈ nhds 0 :=
+    (continuous_add_const (idem S • x)).continuousAt.preimage_mem_nhds (by simpa using hU)
+  obtain ⟨N, hN, h_small⟩ :=
+    exists_natCast_smul_mem_of_isCompact E stdLattice.isCompact_stdLattice h_nhds
+  filter_upwards [eventually_ge_atTop N] with i hi y hy
+  obtain ⟨u, hu, heq⟩ := mem_scaledIntegralBox_iff_exists.1 hy
+  change idem S • (y - x) = (i.factorial : 𝔸f E) • u at heq
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial (Nat.pos_of_ne_zero hN) hi
+  have h_project : (N : 𝔸f E) • c • u + idem S • x = idem S • y := by
+    rw [← Nat.cast_smul_eq_nsmul (𝔸f E), ← mul_smul, ← Nat.cast_mul, ← hc, ← heq, ← smul_add,
+      sub_add_cancel]
+  exact h_project ▸ h_small (c • u) (nsmul_mem hu c)
+
+omit [Fintype n] in
+/-- A Schwartz–Bruhat function is constant on the factorial class of each point for all
+sufficiently large levels. -/
+lemma eventually_eq_on_factorial_coset (x : n → 𝔸f E) :
+    ∀ᶠ i : ℕ in atTop, ∀ y : n → 𝔸f E, y - x ∈ scaledIntegralBox n S (facIdele E i) →
+      Ψ y = Ψ x := by
+  have hU : {y | Ψ y = Ψ (idem S • x)} ∈ nhds (idem S • x) :=
+    hΨ.locally_constant.eventually_eq _
+  filter_upwards [eventually_projected_factorial_coset x hU] with i hi y hy
+  simpa only [Set.mem_ofPred_eq, hΨ.idem_smul] using hi y hy
+
 /-- A Schwartz–Bruhat function Ψ above S (instance `hΨ`) lies in a subspace P if each y with
 Ψ(y) ≠ 0 has a neighbourhood U such that P contains every coset function `cosetIndicator S t z`,
 t an integral idele, whose coset has S-parts in U. -/
@@ -298,52 +403,11 @@ lemma mem_of_cosets (P : Submodule ℂ ((n → 𝔸f E) → ℂ))
         (∀ x : n → 𝔸f E, t⁻¹.val • (x - z) ∈ integralBox n S → idem S • x ∈ U) →
         cosetIndicator S t z ∈ P) :
     Ψ ∈ P := by
-  -- By compactness of the support one integer `N` makes every coset of `N` times the box through
-  -- the support small enough; `Ψ` is constant on these cosets, so it is a finite sum of them.
-  obtain ⟨C, hC, h_supp⟩ : ∃ C : Set (n → 𝔸f E), IsCompact C ∧
-      ∀ x : n → 𝔸f E, Ψ x ≠ 0 → idem S • x ∈ C := hΨ.compact_support
-  choose! U hU h_coset_mem using h_small
-  have h_nhds (y : n → 𝔸f E) : {x | Ψ x = Ψ y ∧ (Ψ y ≠ 0 → x ∈ U y)} ∈ nhds y :=
-    (hΨ.locally_constant.eventually_eq y).and (eventually_imp_distrib_left.mpr (hU y))
-  -- Take a Lebesgue entourage `W` for the cover of `C` by these neighbourhoods, and `N ≠ 0` such
-  -- that points that differ by an element of `N` times the lattice are `W`-close.
-  let uniformSpace : UniformSpace (n → 𝔸f E) := IsTopologicalAddGroup.rightUniformSpace (n → 𝔸f E)
-  obtain ⟨W, hW, h_ball_subset⟩ : ∃ W ∈ uniformity (n → 𝔸f E), ∀ x ∈ C, ∃ y : n → 𝔸f E,
-      SetRel.ball (SetRel.inv W) x ⊆ {z | Ψ z = Ψ y ∧ (Ψ y ≠ 0 → z ∈ U y)} := by
-    obtain ⟨V, hV, h_ball⟩ := lebesgue_number_lemma_nhds hC fun y _ ↦ h_nhds y
-    exact ⟨SetRel.inv V, tendsto_swap_uniformity hV, h_ball⟩
-  obtain ⟨N, hN, h_smul_mem⟩ : ∃ N : ℕ, N ≠ 0 ∧ ∀ x ∈ (stdLattice E n).carrier,
-      (N : 𝔸f E) • x ∈ {z | ∀ ⦃p : (n → 𝔸f E) × (n → 𝔸f E)⦄, p.2 + -p.1 = z → p ∈ W} :=
-    exists_natCast_smul_mem_of_isCompact E isCompact_stdLattice (mem_comap'.mp hW)
-  obtain ⟨t, ht⟩ : ∃ t : (𝔸f E)ˣ, (t : 𝔸f E) = N := isUnit_natCast_finAdele hN
-  have h_coset_center (q : n → 𝔸f E) (hq : Ψ q ≠ 0) : ∃ y : n → 𝔸f E, ∀ x : n → 𝔸f E,
-      t⁻¹.val • (x - q) ∈ integralBox n S →
-        Ψ (idem S • x) = Ψ y ∧ (Ψ y ≠ 0 → idem S • x ∈ U y) := by
-    obtain ⟨y, hy⟩ : ∃ y : n → 𝔸f E,
-        SetRel.ball (SetRel.inv W) (idem S • q) ⊆ {z | Ψ z = Ψ y ∧ (Ψ y ≠ 0 → z ∈ U y)} :=
-      h_ball_subset _ (h_supp q hq)
-    refine ⟨y, fun x hx ↦ hy (h_smul_mem _ hx ?_)⟩
-    simp [← ht, mul_left_comm (t : 𝔸f E), sub_eq_add_neg, smul_smul]
-  -- Each vector lies in its own coset, so `Ψ` is constant on the cosets through its support.
-  have h_mem_self (q : n → 𝔸f E) : t⁻¹.val • (q - q) ∈ integralBox n S := by simp
-  have h_per : ∀ x : n → 𝔸f E, Ψ x ≠ 0 → ∀ y : n → 𝔸f E,
-      t⁻¹.val • (y - x) ∈ integralBox n S → Ψ y = Ψ x := by
-    intro x hx y hy
-    obtain ⟨c, hc⟩ := h_coset_center x hx
-    rw [← hΨ.idem_smul y, ← hΨ.idem_smul x, (hc y hy).left, (hc x (h_mem_self x)).left]
-  obtain ⟨A, hA, h_sum_eq⟩ : ∃ A : Finset (n → 𝔸f E), (∀ q ∈ A, Ψ q ≠ 0) ∧
-      Ψ = ∑ q ∈ A, Ψ q • cosetIndicator S t q := hΨ.eq_sum_cosetIndicator t h_per
-  rw [h_sum_eq]
-  refine sum_smul_mem _ _ fun q hq ↦ ?_
-  obtain ⟨y, hy⟩ := h_coset_center q (hA q hq)
-  -- `Ψ y = Ψ q`, read at `q` itself, is not zero.
-  have hy_ne : Ψ y ≠ 0 := by
-    rw [← (hy q (h_mem_self q)).left, hΨ.idem_smul]
-    exact hA q hq
-  have ht_int : t.val ∈ Ô E := by simp [ht]
-  have h_coset : ∀ x : n → 𝔸f E, t⁻¹.val • (x - q) ∈ integralBox n S → idem S • x ∈ U y :=
-    fun x hx ↦ (hy x hx).right hy_ne
-  exact h_coset_mem y hy_ne t q ht_int h_coset
+  refine mem_of_factorial_cosets_on_support P hΨ.compact_support
+    (eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ)) fun x hx ↦ ?_
+  obtain ⟨U, hU, h_mem⟩ := h_small (idem S • x) (by simpa only [hΨ.idem_smul] using hx)
+  filter_upwards [eventually_projected_factorial_coset x hU] with i hi
+  exact h_mem _ x (by change (i.factorial : 𝔸f E) ∈ Ô E; simp) hi
 
 end
 

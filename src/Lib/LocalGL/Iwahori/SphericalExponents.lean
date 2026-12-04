@@ -5,6 +5,8 @@ public import Lib.LocalGL.Iwahori.ParahoricStructure
 import Lib.General.LinearAlgebra.HermiteForm
 import Lib.LocalGL.Iwahori.HeckeDegrees
 import Lib.LocalGL.Iwahori.QuadraticRelation
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
+import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
 /-!
 # Exponents that survive on spherical vectors, and a Hecke operator on parahoric eigenvectors
@@ -78,16 +80,10 @@ units. -/
 lemma exists_v_entry_eq_one_of_mem_intGL {k : GL (Fin N) F} (hk : k ∈ intGL (Fin N) 𝒪[F])
     (m : Fin N) :
     ∃ r : Fin N, v (k⁻¹ m r) = 1 ∧ v (k r m) = 1 := by
-  -- The diagonal entry `∑ r, k⁻¹ m r * k r m` of `k⁻¹ * k` is 1, so not all of its terms, products
-  -- of two integral elements, lie in the maximal ideal; one outside it has unit factors.
-  by_contra h
-  have h_term_lt (r : Fin N) : v (k⁻¹ m r * k r m) < 1 := by
-    grind [mem_intGL, mul_lt_of_lt_of_le_one, v.mem_integer_iff]
-  have h_lt : v (∑ r, k⁻¹ m r * k r m) < 1 := v.map_sum_lt' one_pos fun r _ ↦ h_term_lt r
-  have h_sum : ∑ r, k⁻¹ m r * k r m = 1 := by
-    rw [← Matrix.mul_apply, k.inv_mul, Matrix.one_apply_eq]
-  rw [h_sum, map_one] at h_lt
-  exact lt_irrefl 1 h_lt
+  obtain ⟨k₀, rfl⟩ := hk
+  obtain ⟨r, hr₁, hr₂⟩ := Matrix.GeneralLinearGroup.exists_isUnit_inv_apply_and_apply k₀ m
+  exact ⟨r, by rw [← map_inv]; exact (Valuation.integer.integers v).valuation_unit hr₁.unit,
+    (Valuation.integer.integers v).valuation_unit hr₂.unit⟩
 
 open scoped Classical in
 /-- Let `κ` be a finite type with a distinguished zero and cardinality `q`. Let `j(c)` be the last
@@ -392,58 +388,32 @@ lemma parahoricEigenspace_mem_invtSubmodule {ϖ : (LocField w)ˣ} (hϖ : v ϖ.va
     let t : GL (Fin N) (LocField w) := diagGL (mulSingle 0 ϖ)
     parahoricEigenspace ρ (min 1) (χ ∘ fun k : GL (Fin N) (LocField w) ↦ k 0 0) ∈
       (heckeCoset ρ.ρ proIwahori t).invtSubmodule := by
-  -- Up to a scalar, `heckeCoset ρ.ρ proIwahori t y` is the mean of `ρ t y` over `proIwahori`. This
-  -- is also the mean over the stabiliser `S` of `y` in the parahoric subgroup
-  -- `blockParahoric (min 1)`, and we compute the action of the parahoric subgroup on that mean.
   intro t y ⟨hy_fixed, (hy : ∀ k ∈ blockParahoric (min 1), ρ k y = χ (k 0 0) • y)⟩
-  have h_fix : ∀ u ∈ proIwahori, ρ u y = y := fun u hu ↦ by simpa using hy_fixed ⟨u, hu⟩
-  set P : Subgroup (GL (Fin N) (LocField w)) := blockParahoric (min 1)
-  have h_le : proIwahori ≤ P := proIwahori_le_blockParahoric (by omega)
-  let Stab : Subgroup (GL (Fin N) (LocField w)) := (MulAction.stabilizer _ y).comap ρ.ρ.toHomUnits
-  let S : Subgroup (GL (Fin N) (LocField w)) := P ⊓ Stab
-  -- the stabiliser of `y` is open, so closed, and the parahoric subgroup is compact
-  have hS_compact : CompactSpace S :=
-    isCompact_iff_compactSpace.mp <| isCompact_residuePreimage.inter_right <|
-      isClosed_of_isOpen Stab (isOpen_of_mem_nhds Stab (IsSmoothRep.eventually_fixed y))
-  -- the parahoric subgroup acts on `y` by scalars, so it conjugates `proIwahori` into `S`
-  have h_conj (k g : GL (Fin N) (LocField w)) (hk : k ∈ P) (hg : g ∈ proIwahori) :
-      k⁻¹ * g * k ∈ S := by
-    have h_eq : ρ g (ρ k y) = ρ k y := by simp [hy k hk, h_fix g hg]
-    have h_stab : ρ (k⁻¹ * g * k) y = y := by simp [h_eq]
-    exact ⟨P.mul_mem (P.mul_mem (P.inv_mem hk) (h_le hg)) hk, h_stab⟩
-  -- if the first row of `m` is cleared, then `t⁻¹ * m * t` is again parahoric, with the same
-  -- first entry; so both act on `y` by the same scalar
-  have h_comm (m : GL (Fin N) (LocField w)) (hm : m ∈ P) (h_row : ∀ j ≠ 0, m 0 j = 0) :
-      ρ m (ρ t y) = ρ t (ρ m y) := by
-    have h_conj_mem : t⁻¹ * m * t ∈ P := conj_diagGL_mulSingle_zero_mem_blockParahoric hϖ hm h_row
-    have h_entry : (t⁻¹ * m * t) 0 0 = m 0 0 := by simp [t, ← map_inv, mul_comm]
-    calc ρ m (ρ t y) = ρ t (ρ (t⁻¹ * m * t) y) := by simp
-      _ = ρ t (ρ m y) := by rw [hy _ h_conj_mem, hy _ hm, h_entry]
-  have h_apply_mean (k : GL (Fin N) (LocField w)) (hk : k ∈ P) :
-      ρ k (compactMean ρ.ρ S (ρ t y)) = compactMean ρ.ρ proIwahori (ρ t (ρ k y)) :=
-    calc _ = compactMean ρ.ρ proIwahori (ρ k (compactMean ρ.ρ S (ρ t y))) := by
-          -- the vector is fixed by `proIwahori`, since `k⁻¹ * g * k ∈ S` for `g ∈ proIwahori`
-          refine (compactMean_eq_self _ fun g ↦ ?_).symm
-          simpa [Representation.inv_apply_eq_iff] using
-            apply_compactMean (ρ := ρ.ρ) (h_conj k g hk g.prop) (ρ t y)
-      _ = compactMean ρ.ρ proIwahori (ρ t (ρ k y)) := by
-          -- for `g ∈ S`, clear the first row of `k * g` by a `u ∈ proIwahori` and move it past `t`
-          refine map_compactMean_of_const (compactMean ρ.ρ proIwahori ∘ₗ ρ.ρ k)
-            fun g ⟨hg, (hgy : ρ g y = y)⟩ ↦ ?_
-          obtain ⟨u, hu, h_row⟩ := exists_clear_first_row (mul_mem hk hg)
-          have h_move : ρ (u * (k * g)) (ρ t y) = ρ t (ρ (u * (k * g)) y) :=
-            h_comm _ (mul_mem (h_le hu) (mul_mem hk hg)) h_row
-          simpa [hu, hgy, hy k hk, h_fix u hu] using congrArg (compactMean ρ.ρ proIwahori) h_move
-  have h_avg : compactMean ρ.ρ S (ρ t y) = compactMean ρ.ρ proIwahori (ρ t y) := by
-    simpa using h_apply_mean 1 (one_mem _)
-  -- so a parahoric `k` multiplies the mean over `proIwahori` by `χ (k 0 0)`
-  have h_eigen (k : GL (Fin N) (LocField w)) (hk : k ∈ P) :
-      ρ k (compactMean ρ.ρ proIwahori (ρ t y)) =
-        χ (k 0 0) • compactMean ρ.ρ proIwahori (ρ t y) := by
-    simpa [h_avg, hy k hk] using h_apply_mean k hk
+  have : Representation.IsSmooth ρ.ρ :=
+    ⟨fun z ↦ isOpen_of_mem_nhds _ (IsSmoothRep.eventually_fixed z)⟩
+  have hI₁ : TauCeti.HasUnitProOrder ℂ (proIwahori (F := LocField w) (n := Fin N)) :=
+    TauCeti.hasUnitProOrder_of_algebra ℂ
+  have havg : compactMean ρ.ρ proIwahori (ρ t y) = ρ.ρ.uOperator proIwahori hI₁ t y := by
+    rw [Representation.uOperator_apply]
+    exact (Representation.smoothAverage_apply_of_mem_invariants _ hI₁
+      fun g ↦ apply_compactMean g.2 _).symm.trans <|
+      map_compactMean_of_const (Representation.smoothAverage (ρ.ρ.comp proIwahori.subtype) hI₁)
+        fun g hg ↦ Representation.smoothAverage_apply_apply (ρ.ρ.comp proIwahori.subtype) hI₁
+          ⟨g, hg⟩ _
+  have hclear (m : GL (Fin N) (LocField w)) (hm : m ∈ blockParahoric (min 1)) :
+      ∃ u ∈ proIwahori, t⁻¹ * (u * m) * t ∈ blockParahoric (min 1) ∧
+        χ ((t⁻¹ * (u * m) * t :) 0 0) = χ ((u * m :) 0 0) := by
+    obtain ⟨u, hu, h_row⟩ := exists_clear_first_row hm
+    exact ⟨u, hu, conj_diagGL_mulSingle_zero_mem_blockParahoric hϖ
+      (mul_mem (proIwahori_le_blockParahoric (by omega) hu) hm) h_row,
+      by simp [t, ← map_inv, mul_comm]⟩
   -- `proIwahori` fixes the mean, and the Hecke operator is `w.q ^ (N - 1)` times it
   rw [Submodule.mem_comap, (heckeCoset_mulSingle_zero_eq (ρ := ρ.ρ) hϖ hy_fixed).right]
-  exact Submodule.smul_mem _ _ ⟨compactMean_mem_levelSpace _, h_eigen⟩
+  exact Submodule.smul_mem _ _ ⟨compactMean_mem_levelSpace _, fun k hk ↦ by
+    simpa [havg, t] using
+      Representation.apply_uOperator_of_forall_exists_conj_mem ρ.ρ proIwahori hI₁
+      (proIwahori_le_blockParahoric (by omega)) (TauCeti.hasUnitProOrder_of_algebra ℂ)
+      (fun g ↦ by simpa using hy_fixed g) hy hclear hk⟩
 
 end New.Patching
 

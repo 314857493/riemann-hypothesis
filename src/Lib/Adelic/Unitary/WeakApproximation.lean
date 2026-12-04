@@ -1,6 +1,5 @@
 module
 
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.Algebra.Ring.Invertible
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
@@ -214,10 +213,12 @@ lemma smul_cayleyTransform_isometry (c : unitary E) {u : Matrix n n E}
   have h_gram : (1 - u)ᴴ * V.J * (1 - u) = (1 + u)ᴴ * V.J * (1 + u) := by
     simp only [conjTranspose_sub, conjTranspose_add, conjTranspose_one, sub_mul, add_mul, hu]
     noncomm_ring
-  have hc : c.val⁻¹ * (star c.val)⁻¹ = 1 := by simp [← mul_inv]
-  simpa [hc, cayleyTransform, smul_smul, Matrix.mul_assoc] using
-    congrArg ((c.val⁻¹ * (star c.val)⁻¹) • ·)
-      (Matrix.conjTranspose_mul_inv_mul_mul_mul_inv (isUnit_iff_ne_zero.2 h_det) h_gram.symm)
+  have hc : c.val⁻¹ * star c.val⁻¹ = 1 := by simp [← mul_inv]
+  calc _ = (c.val⁻¹ * star c.val⁻¹) • ((1 + u)⁻¹ᴴ * ((1 - u)ᴴ * V.J * (1 - u)) * (1 + u)⁻¹) := by
+        simp [cayleyTransform, smul_smul, Matrix.mul_assoc]
+    _ = V.J := by
+      simpa only [hc, one_smul, conjTranspose_mul, mul_assoc] using
+        conjTranspose_mul_inv_mul_mul_mul_inv h_det.isUnit h_gram.symm
 
 open scoped Classical in
 /-- A map from rational matrices to rational points of the space `V`. For `star c * c = 1` and a

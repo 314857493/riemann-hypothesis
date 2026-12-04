@@ -4,6 +4,7 @@ import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
@@ -144,106 +145,41 @@ noncomputable def copySubst {X K R : Type} [Fintype X] [Fintype K] [CommRing R] 
 section copySubst
 variable {X K R : Type} [Fintype X] [Fintype K] [CommRing R]
 
-lemma hasSubst_sum_smul_X (a : K → R) :
-    HasSubst fun x : X ↦ ∑ k : K, a k • (MvPowerSeries.X (x, k) : MvPowerSeries (X × K) R) :=
-  hasSubst_of_constantCoeff_zero (by simp)
-
 lemma copySubst_apply (a : K → R) (F : MvPowerSeries X R) :
     copySubst a F = F.subst fun x : X ↦ ∑ k : K, a k • MvPowerSeries.X (x, k) :=
   substAlgHom_apply _ F
+
+private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
+    copySubst a F = MvPowerSeries.copySubst a F :=
+  (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
 
 /-- The chain rule: the derivative of `F (∑ a_l z_l)` in the `k`-th copy of the variable `x` is
 `a_k` times `(∂_x F) (∑ a_l z_l)`. -/
 lemma pderiv_copySubst (a : K → R) (F : MvPowerSeries X R) (x : X) (k : K) :
     pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
-  classical
-  have h_form (y : X) : pderiv (x, k) (∑ k' : K, a k' • MvPowerSeries.X (y, k')) =
-      if y = x then a k • (1 : MvPowerSeries (X × K) R) else 0 := by
-    simp [pderiv_X, Pi.single_apply, Prod.ext_iff, ite_and]
-  -- `-map_sum`: the derivative of each linear form is rewritten as a whole by `h_form`
-  simp [copySubst_apply, pderiv_subst (hasSubst_sum_smul_X a), h_form, -map_sum]
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.pderiv_copySubst a F x k
 
 /-- The substitution of copies commutes with a change of coefficients along a ring map. -/
 lemma map_copySubst {S : Type} [CommRing S] (f : R →+* S) (a : K → R) (F : MvPowerSeries X R) :
     map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
-  rw [copySubst_apply, copySubst_apply, map_subst (hasSubst_sum_smul_X a)]
-  simp [smul_eq_C_mul]
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.map_copySubst f a F
 
 /-- Setting all copies but the `k`-th to zero turns `F (∑ a_l z_l)` into `F (a_k z)`. -/
 lemma killCompl_copySubst (a : K → R) (F : MvPowerSeries X R) (k : K) :
     killCompl (Function.Embedding.sectL X k) (copySubst a F) = rescale (fun _ : X ↦ a k) F := by
-  have h_form (x : X) : killCompl (Function.Embedding.sectL X k)
-      (∑ k' : K, a k' • MvPowerSeries.X (x, k')) = a k • MvPowerSeries.X (R := R) x := by
-    rw [map_sum, sum_eq_single_of_mem k (mem_univ k), map_smul]
-    · exact congrArg (a k • ·) (killCompl_X x)
-    exact fun k' _ hk' ↦ by simp [killCompl_X_eq_zero, Prod.ext_iff, hk'.symm]
-  ext d
-  -- Both coefficients are sums over the monomials of `F`; compare them term by term.
-  rw [coeff_killCompl, copySubst_apply, coeff_subst (hasSubst_sum_smul_X a), rescale_eq_subst,
-    coeff_subst (HasSubst.smul_X _)]
-  refine finsum_congr fun n ↦ ?_
-  simp only [← coeff_killCompl, map_finsuppProd, map_pow, h_form, Pi.smul_apply']
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.killCompl_copySubst a F k
 
 /-- Scaling all variables by `r` commutes with the substitution of copies: both composites send
 `F` to `F (∑ r a_k z_k)`. -/
 lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
     rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
-  have ha := hasSubst_sum_smul_X (X := X) a
-  rw [copySubst_apply, copySubst_apply, MvPowerSeries.rescale_subst _ ha,
-    MvPowerSeries.subst_rescale _ _ ha]
-  congr 1
-  funext x
-  simp only [← rescaleAlgHom_apply, map_sum, map_smul, rescaleAlgHom_X, ← smul_eq_C_mul,
-    Pi.smul_apply', smul_sum, smul_smul, mul_comm r]
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
 
 /-- The exponent `γ.mapDomain Prod.fst` adds up the copies of each variable in `γ`. -/
 lemma mapDomain_fst_apply (γ : X × K →₀ ℕ) (x : X) :
     γ.mapDomain Prod.fst x = ∑ k : K, γ (x, k) := by
   classical simp [Finsupp.mapDomain, Finsupp.sum_fintype, Finsupp.single_apply,
     Fintype.sum_prod_type]
-
-/-- For `γ : X × K →₀ ℕ`, let `γ.mapDomain Prod.fst` be the exponent on `X` that adds up `γ (x, k)`
-over `k`. Then `∏ x, (γ.mapDomain Prod.fst x)!` is `∏ y, (γ y)!` times the product over `x` of the
-multinomial coefficients of the exponents `γ (x, k)`, `k : K`. -/
-lemma prod_factorial_mapDomain_fst (γ : X × K →₀ ℕ) :
-    ∏ x : X, (γ.mapDomain Prod.fst x)! =
-      (∏ y : X × K, (γ y)!) * ∏ x : X, multinomial univ fun k : K ↦ γ (x, k) := by
-  simp only [mapDomain_fst_apply, ← multinomial_spec, Fintype.prod_prod_type, prod_mul_distrib]
-
-/-- Let `δ` be the exponent that adds up the copies of each variable in `γ`. Then `γ!` times the
-coefficient of `z ^ γ` in `F (∑ a_k z_k)` is `a ^ γ` times `δ!` times the coefficient of `z ^ δ`
-in `F`. -/
-lemma prod_factorial_mul_coeff_copySubst (a : K → R) (F : MvPowerSeries X R) (γ : X × K →₀ ℕ) :
-    (∏ y : X × K, ((γ y)! : R)) * coeff γ (copySubst a F) =
-      (∏ y : X × K, a y.2 ^ γ y) * (∏ x : X, ((γ.mapDomain Prod.fst x)! : R)) *
-        coeff (γ.mapDomain Prod.fst) F := by
-  classical
-  -- Apply the chain rule along `z ^ γ`.
-  -- `jetPairing P F` is `P(∂)F(0)`. The map `linSubst M` substitutes `∑ M x y • z_x` for `y`.
-  set δ : X →₀ ℕ := γ.mapDomain Prod.fst with hδ
-  let M : Matrix X (X × K) R := fun x y ↦ if y.1 = x then a y.2 else 0
-  have h_subst : copySubst a F = F.subst fun x : X ↦ linearSeries (M x) := by
-    rw [copySubst_apply]
-    congr 1; funext x
-    rw [linearSeries, Fintype.sum_prod_type, sum_eq_single_of_mem x (mem_univ x)]
-    · simp only [M, ↓reduceIte]
-    · exact fun x' _ hx' ↦ sum_eq_zero fun k _ ↦ by simp only [M, hx', ↓reduceIte, zero_smul]
-  have h_monomial : linSubst M (.monomial γ 1) = .monomial δ (∏ y : X × K, a y.2 ^ γ y) := by
-    rw [MvPolynomial.monomial_eq, map_one, one_mul, MvPolynomial.monomial_eq,
-      Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _),
-      Finsupp.prod_fintype _ _ (fun _ ↦ pow_zero _), map_prod]
-    simp only [map_pow, linSubst, MvPolynomial.aeval_X, M, ite_smul, zero_smul, sum_ite_eq,
-      mem_univ, ↓reduceIte, MvPolynomial.smul_eq_C_mul, mul_pow, prod_mul_distrib, map_prod]
-    rw [Fintype.prod_prod_type (f := fun y : X × K ↦ MvPolynomial.X y.1 ^ γ y)]
-    simp only [hδ, mapDomain_fst_apply, prod_pow_eq_pow_sum]
-  calc _ = jetPairing (.monomial γ 1) (copySubst a F) := by
-        rw [jetPairing_monomial, one_mul,
-          Finsupp.prod_fintype _ _ (fun _ ↦ by rw [factorial_zero, cast_one])]
-    _ = jetPairing (.monomial δ (∏ y : X × K, a y.2 ^ γ y)) F := by
-      rw [h_subst, jet_subst_linearSeries, h_monomial]
-    _ = (∏ y : X × K, a y.2 ^ γ y) * (∏ x : X, ((δ x)! : R)) * coeff δ F := by
-      rw [jetPairing_monomial, Finsupp.prod_fintype _ _ (fun _ ↦ by rw [factorial_zero, cast_one]),
-        mul_assoc]
 
 /-- Over a domain of characteristic zero, the coefficient of `z ^ γ` in `F (∑ a_k z_k)` is `a ^ γ`
 times a product of multinomial coefficients times the coefficient of `F` whose exponent adds up the
@@ -252,13 +188,12 @@ lemma coeff_copySubst [IsDomain R] [CharZero R] (a : K → R) (F : MvPowerSeries
     (γ : X × K →₀ ℕ) :
     coeff γ (copySubst a F) = (∏ y : X × K, a y.2 ^ γ y) *
       (∏ x : X, multinomial univ fun k : K ↦ γ (x, k) : ℕ) * coeff (γ.mapDomain Prod.fst) F := by
-  have h_factorial : (∏ x : X, ((γ.mapDomain Prod.fst x)! : R)) = (∏ y : X × K, ((γ y)! : R)) *
-      (∏ x : X, multinomial univ fun k : K ↦ γ (x, k) : ℕ) :=
-    mod_cast congrArg (Nat.cast (R := R)) (prod_factorial_mapDomain_fst γ)
-  refine mul_left_cancel₀ (a := ∏ y : X × K, ((γ y)! : R))
-    (by simp [prod_ne_zero_iff, factorial_ne_zero]) ?_
-  rw [prod_factorial_mul_coeff_copySubst, h_factorial]
-  ring
+  rw [copySubst_eq_tauCeti, MvPowerSeries.coeff_copySubst, Nat.cast_prod]
+  congr 1; congr 1
+  · exact prod_subset (subset_univ _) fun y _ hy ↦ by rw [Finsupp.notMem_support_iff.1 hy, pow_zero]
+  · exact prod_subset (subset_univ _) fun x _ hx ↦ by
+      simp [multinomial, show ∀ k, γ (x, k) = 0 by
+        simpa [mapDomain_fst_apply] using Finsupp.notMem_support_iff.1 hx]
 
 /-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
 `F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
@@ -266,10 +201,7 @@ the copies of each variable. -/
 lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha : ∀ k : K, ‖a k‖ ≤ 1)
     (F : MvPowerSeries X ℂ_[p]) (γ : X × K →₀ ℕ) :
     ‖coeff γ (copySubst a F)‖ ≤ ‖coeff (γ.mapDomain Prod.fst) F‖ := by
-  rw [coeff_copySubst, norm_mul, norm_mul, norm_prod]
-  refine mul_le_of_le_one_left (norm_nonneg _)
-    ((mul_le_of_le_one_left (norm_nonneg _) ?_).trans (IsUltrametricDist.norm_natCast_le_one _ _))
-  exact prod_le_one₀ (by simp) fun y _ ↦ by simpa using pow_le_one₀ (norm_nonneg _) (ha y.2)
+  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
 
 end copySubst
 

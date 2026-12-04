@@ -542,6 +542,15 @@ lemma New.twistedNorm_inv_mul_mul_galoisGf {E E' n : Type*} [Field E] [CMType E]
   rw [h_iter, adeleMap_pow_finrank_eq_one]
   rfl
 
+/-- The embedding of the rational unitary points of the standard space over `E'` in the finite
+adelic unitary group is entrywise, through `algebraMap E' (𝔸f E')`. -/
+private lemma New.stdSpace_embFin_eq {E' n : Type} [Field E'] [CMType E']
+    [Fintype n] [DecidableEq n] :
+    (stdSpace E' n).embFin =
+      U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
+        (map_one (algebraMap E' (𝔸f E')).mapMatrix) :=
+  MonoidHom.ext fun γ ↦ Subtype.ext (stdSpace_embFin γ)
+
 /-- A global completion of a norm root `z` of the characteristic polynomial `P` of a rational
 unitary `δ` over `E'`, when `σ` fixes `P`: for some rational `z₀` and adelic `b`,
 `x = z₀ * σ b * z` is invertible at `e ν` for every rational `ν` of characteristic polynomial `P`,
@@ -553,14 +562,13 @@ private lemma New.exists_isUnit_aeval_and_isRootQuotient_le {E E' n : Type} [Fie
     (h_fixed : σ • (δ : Matrix n n E').charpoly = (δ : Matrix n n E').charpoly)
     {z : (𝔸f E')[X]} (hz : IsNormRoot n (adeleMap σ) (finrank E E') 1 (kerCompNorm E' μ)
       ((δ : Matrix n n E').charpoly.map (algebraMap E' (𝔸f E'))) z) :
-    let e : U (1 : Matrix n n E') →* Gf E' n :=
-      U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
-        (map_one (algebraMap E' (𝔸f E')).mapMatrix)
+    let e := (stdSpace E' n).embFin
     ∃ (z₀ : E'[X]) (b : (𝔸f E')[X]), ∀ ν : U (1 : Matrix n n E'),
       (ν : Matrix n n E').charpoly = (δ : Matrix n n E').charpoly →
         let x : (𝔸f E')[X] := z₀.map (algebraMap E' (𝔸f E')) * (b.map (adeleMap ↑σ) * z)
         IsUnit (aeval (e ν : Matrix n n (𝔸f E')) x) ∧
           IsRootQuotient (e ν) x ≤ IsRootQuotient (e ν) b := by
+  rw [stdSpace_embFin_eq]
   intro e
   have hσ_pow : σ ^ finrank E E' = 1 := by simp [← IsGalois.card_aut_eq_finrank]
   obtain ⟨z₀, b, hb⟩ := exists_global_root Fact.out hσ_pow hσ ⟨δ, rfl⟩ h_fixed hz
@@ -607,7 +615,7 @@ lemma New.exists_isRootQuotient_of_isNormRoot {E E' n : Type} [Field E] [CMType 
     have h_eq : (hP.choose : Matrix n n E').charpoly = P := hP.choose_spec.1
     have h_eval := New.exists_isUnit_aeval_and_isRootQuotient_le hσ
       (hC _ hP.choose_spec.2) (hz _ hP.choose_spec.2)
-    rwa [h_eq] at h_eval
+    rwa [stdSpace_embFin_eq, h_eq] at h_eval
   choose! z₀ b hb using h_global
   replace hb {ν : U 1} (hν_C : C (q ν)) := hb (q ν) ⟨ν, rfl, hν_C⟩ ν rfl
   -- `x(e ν)` is a product of commuting matrices, so each factor is invertible.
@@ -734,19 +742,17 @@ private lemma New.isBaseChangeMaps (μ : (𝔸f E)ˣ →* ℂˣ) [IsStep (E := E
     let j : U (1 : Matrix n n E) →* U (1 : Matrix n n E') :=
       U.map (algebraMap E E') (map_star_CM (algebraMap E E')) (map_one (algebraMap E E').mapMatrix)
     let ω : U (1 : Matrix n n E') →* U (1 : Matrix n n E') := U.mapEnd (map_star_CM σ)
-    let e : U (1 : Matrix n n E') →* Gf E' n :=
-      U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
-        (map_one (algebraMap E' (𝔸f E')).mapMatrix)
+    let e := (stdSpace E' n).embFin
     New.IsBaseChangeMaps σ j ω e := by
+  have he := (stdSpace E' n).fact_embFin_injective.out
+  rw [stdSpace_embFin_eq] at he ⊢
   intro j ω e
   have hσ_alg : (σ : E' →+* E').comp (algebraMap E E') = algebraMap E E' :=
     RingHom.ext σ.commutes
   refine ⟨fun γ₁ γ₂ h ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
       (algebraMap E E').injective
         (congr_fun₂ (congrArg (fun u : U (1 : Matrix n n E') ↦ (u : Matrix n n E')) h) a b))),
-    fun δ₁ δ₂ h ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
-      (algebraMap E' (𝔸f E')).injective
-        (congr_fun₂ (congrArg (fun u : Gf E' n ↦ (u : Matrix n n (𝔸f E'))) h) a b))),
+    he,
     fun δ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
       (adeleMap_algebraMap (σ : E' →+* E') ((δ : Matrix n n E') a b)).symm)),
     fun γ ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦ by
@@ -848,13 +854,12 @@ root quotients `A`, `B` with the properties of `IsMatchingRoots`. -/
 private lemma New.exists_isMatchingRoots (hσ : σ ≠ 1) {μ : (𝔸f E)ˣ →* ℂˣ} [IsStep (E := E) E' μ]
     (h_pair : IsMatchingPair (adeleMap_star σ) (finrank E E') 1 (kerCompNorm E' μ) baseChangeGf K f
       φ) :
-    let e : U (1 : Matrix n n E') →* Gf E' n :=
-      U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
-        (map_one (algebraMap E' (𝔸f E')).mapMatrix)
+    let e := (stdSpace E' n).embFin
     let ω : U (1 : Matrix n n E') →* U (1 : Matrix n n E') := U.mapEnd (map_star_CM σ)
     ∀ _h_maps : New.IsBaseChangeMaps σ j ω e,
       ∃ (Good : U (1 : Matrix n n E') → Prop) (A : U (1 : Matrix n n E') → U (1 : Matrix n n E'))
         (B : U (1 : Matrix n n E') → Gf E' n), New.IsMatchingRoots σ K f φ j ω e Good A B := by
+  rw [stdSpace_embFin_eq]
   intro e ω H
   obtain ⟨h_inv, h_pair⟩ := h_pair
   -- `C P`: the rational polynomial `P` is `σ`-fixed and is one of those that `IsMatchingPair`
@@ -1123,17 +1128,7 @@ lemma New.twisted_trace_identity {E E' n : Type} [Field E] [CMType E] [Field E']
   obtain ⟨s, hs, h_wt⟩ := h_wt
   -- `s` intertwines `ρ δ` with `ρ (ω δ)` (`hs`), and `tr (s * ρ δ)` is the character of weight `κ`
   -- at `γ` when `δ` has twisted norm `j γ` (`h_wt`).
-  let e : U (1 : Matrix n n E') →* Gf E' n :=
-    U.map (algebraMap E' (𝔸f E')) (fun x : E' ↦ (star_algebraMap_finAdele x).symm)
-      (map_one (algebraMap E' (𝔸f E')).mapMatrix)
-  have h_emb : (stdSpace E' n).embFin = e :=
-    MonoidHom.ext fun γ ↦ Subtype.ext (Units.ext (by
-      change (((stdSpace E' n).ratEmbed γ).2 : Matrix n n (𝔸f E')) = _
-      dsimp only [Space.ratEmbed, Space.toRatCoords, stdSpace, G.toUnitary,
-        MonoidHom.comp_apply, MulEquiv.symm_trans_apply, MulEquiv.coe_toMonoidHom,
-        MulEquiv.coe_mk, Equiv.coe_fn_symm_mk]
-      simp only [U.map, U.conj, inv_one, one_mul, mul_one]
-      rfl))
+  let e := (stdSpace E' n).embFin
   have h_maps : New.IsBaseChangeMaps σ j ω e := New.isBaseChangeMaps μ hσ
   -- The trace formula over `E` (untwisted) and over `E'` (twisted by `σ`, as an automorphism).
   let τ : U 1 ≃* U 1 := by
@@ -1151,7 +1146,6 @@ lemma New.twisted_trace_identity {E E' n : Type} [Field E] [CMType E] [Field E']
       (fun _ ↦ (one_mul _).trans (mul_one _).symm)
   have h_tr'_of := (stdSpace E' n).isSampleTotal_twisted_trace κ.baseChange θ
     (continuous_map : Continuous (galoisGf σ⁻¹)) hK hL hL_open hL_σ τ
-  rw [h_emb] at h_tr'_of
   obtain ⟨c', hc', ht, ht', h_tr'⟩ := h_tr'_of h_maps.map_apply_eq_galoisGf s hs
   refine ⟨c' / c, div_ne_zero hc' hc,
     (s.compLeft (Gf E' n) ∘ₗ LinearMap.funLeft ℂ (WeylIndex n κ.baseChange.1 → ℂ) θ.symm).restrict

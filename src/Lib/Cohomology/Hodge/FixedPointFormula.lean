@@ -313,6 +313,38 @@ lemma EtaleChart.exists_linearEquiv_coordinate_jetTangent :
 
 end
 
+/-- Given a coordinate identification `D : T ≃ₗ[k] (Fin d → k)`, an invertible endomorphism `S` of
+`T`, and a polynomial `P` with `P r = P 0 * det (1 - r (1 - S))` and `P 1 ≠ 0`, there is a `d × d`
+matrix `M` with `det M = P t / P 1` and `t • D (φ - S φ) - D φ = M *ᵥ (D (φ - S φ) - D φ)` for
+every `φ : T`. -/
+private lemma exists_matrix_det_eq_eval_div {T : Type} [AddCommGroup T] [Module k T]
+    (D : T ≃ₗ[k] (Fin d → k)) (S : T ≃ₗ[k] T) {P : Polynomial k} (hP_one : P.eval 1 ≠ 0)
+    (hP_eval : ∀ r : k, P.eval r = P.eval 0 * (1 - r • (1 - S.toLinearMap)).det) (t : k) :
+    ∃ M : Matrix (Fin d) (Fin d) k, M.det = P.eval t / P.eval 1 ∧
+      ∀ φ : T, t • D (φ - S φ) - D φ = M *ᵥ (D (φ - S φ) - D φ) := by
+  let N : Module.End k T := (1 - t • (1 - S.toLinearMap)) ∘ₗ S.symm.toLinearMap
+  refine ⟨(D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix', ?_, fun φ ↦ ?_⟩
+  · -- The determinant is `det (1 - t (1 - S)) / det S = P t / P 1`.
+    have hP_one_eq : P.eval 1 = P.eval 0 * S.toLinearMap.det := by
+      rw [hP_eval 1, one_smul, sub_sub_cancel]
+    have hP_zero : P.eval 0 ≠ 0 := left_ne_zero_of_mul (hP_one_eq.symm.trans_ne hP_one)
+    have hN_det : N.det = (1 - t • (1 - S.toLinearMap)).det / S.toLinearMap.det := by
+      rw [LinearMap.det_comp, S.det_coe_symm, div_eq_mul_inv]
+    rw [LinearMap.det_toMatrix', LinearMap.det_conj, hN_det, hP_eval t, hP_one_eq,
+      mul_div_mul_left _ _ hP_zero]
+  · have h_N : N (-S φ) = t • (φ - S φ) - φ := by
+      simp only [N, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
+        LinearEquiv.symm_apply_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+        one_apply_eq_self]
+      exact neg_sub φ (t • (φ - S φ))
+    calc
+      t • D (φ - S φ) - D φ = D (t • (φ - S φ) - φ) := by
+        rw [map_sub D (t • (φ - S φ)) φ, map_smul]
+      _ = D (N (-S φ)) := by rw [h_N]
+      _ = (D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix' *ᵥ (D (φ - S φ) - D φ) := by
+        rw [LinearMap.toMatrix'_mulVec, ← map_sub, sub_sub_cancel_left]
+        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+
 /-- Let every field-valued point of `W` lie in a chart with `d` coordinates. Let `P` be a tangent
 polynomial of `c`, `u` at `w`, that is `P t = P 0 * det (1 - t (dc)⁻¹ du)`, with `P 1 ≠ 0`. Then for
 every `t : k`, `HasJacobianRatio u c d t (P t / P 1) w` holds: in every chart of `X` containing
@@ -347,32 +379,14 @@ lemma IsTangentPoly.hasJacobianRatio_eval_div {X : CommAlg E ⥤ Type 1}
       (α : A.coordRing ⟶ (restrictAlg E k).obj (CommAlgCat.of k k[ε])),
       X.map α A.point = jetTangent (c.app _ v) φ → ξ α = D φ :=
     A.exists_linearEquiv_coordinate_jetTangent hT (c.app _ v) hv_chart hcv_inj
-  let N : Module.End k T := (1 - t • (1 - S.toLinearMap)) ∘ₗ S.symm.toLinearMap
-  refine ⟨(D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix', ?_, fun x α γ hx hα hγ ↦ ?_⟩
-  · -- The determinant is `det (1 - t B) / det S = P t / P 1`.
-    have hP_one_eq : P.eval 1 = P.eval 0 * S.toLinearMap.det := by
-      rw [hP_eval 1, one_smul, sub_sub_cancel]
-    have hP_zero : P.eval 0 ≠ 0 := left_ne_zero_of_mul (hP_one_eq.symm.trans_ne hP_one)
-    have hN_det : N.det = (1 - t • (1 - S.toLinearMap)).det / S.toLinearMap.det := by
-      rw [LinearMap.det_comp, S.det_coe_symm, div_eq_mul_inv]
-    rw [LinearMap.det_toMatrix', LinearMap.det_conj, hN_det, hP_eval t, hP_one_eq,
-      mul_div_mul_left _ _ hP_zero]
-  · -- For `x = jetTangent v φ` the coordinates of `u x` and `c x` are `D (φ - S φ)` and `D φ`.
-    obtain ⟨φ, rfl⟩ := h_tangent x hx
-    have hγ_coord : ξ γ = D φ := hD φ γ (hγ.trans (hc_nat φ).symm)
-    have hα_coord : ξ α = D (φ - S φ) := hD _ α (hα.trans ((hu_sub φ).trans (hc_nat _).symm))
-    have h_N : N (-S φ) = t • (φ - S φ) - φ := by
-      simp only [N, LinearMap.comp_apply, LinearEquiv.coe_coe, map_neg,
-        LinearEquiv.symm_apply_apply, LinearMap.sub_apply, LinearMap.smul_apply,
-        one_apply_eq_self]
-      exact neg_sub φ (t • (φ - S φ))
-    calc
-      t • ξ α - ξ γ = D (t • (φ - S φ) - φ) := by
-        rw [hα_coord, hγ_coord, map_sub D (t • (φ - S φ)) φ, map_smul]
-      _ = D (N (-S φ)) := by rw [h_N]
-      _ = (D.toLinearMap ∘ₗ N ∘ₗ D.symm.toLinearMap).toMatrix' *ᵥ (ξ α - ξ γ) := by
-        rw [LinearMap.toMatrix'_mulVec, hα_coord, hγ_coord, ← map_sub, sub_sub_cancel_left]
-        simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+  obtain ⟨M, hM_det, hM_mul⟩ := exists_matrix_det_eq_eval_div D S hP_one hP_eval t
+  refine ⟨M, hM_det, fun x α γ hx hα hγ ↦ ?_⟩
+  -- For `x = jetTangent v φ` the coordinates of `u x` and `c x` are `D (φ - S φ)` and `D φ`.
+  obtain ⟨φ, rfl⟩ := h_tangent x hx
+  have hγ_coord : ξ γ = D φ := hD φ γ (hγ.trans (hc_nat φ).symm)
+  have hα_coord : ξ α = D (φ - S φ) := hD _ α (hα.trans ((hu_sub φ).trans (hc_nat _).symm))
+  rw [hα_coord, hγ_coord]
+  exact hM_mul φ
 
 /-- Let every field-valued point of `W` lie in a chart with `d` étale coordinates. Let `P` be a
 tangent polynomial of `c`, `u` at the `k`-point `w`, that is, the algebraic form of
