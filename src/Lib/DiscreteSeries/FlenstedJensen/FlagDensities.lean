@@ -386,7 +386,10 @@ private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) 
     (x : GL n ℂ) {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → Matrix n n ℂ}
     (tri : ∀ y ∈ openOrbit ε o, IsBorelMatrix o (B y))
     (pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < B y i i)
-    (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y) :
+    (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y)
+    (Φ_eq : ∀ y ∈ openOrbit ε o, y * (B y)⁻¹ = Φ y)
+    (hS : MeasurableSet
+      {y : Matrix n n ℝ | (x : Matrix n n ℂ) * cayleyChart (signMatrix ε') y ∈ openOrbit ε o}) :
     let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
     let D : Set (Matrix n n ℝ) := {y | (cayleyDenom (signMatrix ε') y).det ≠ 0}
     let S : Set (Matrix n n ℝ) := {y | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o}
@@ -396,11 +399,6 @@ private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) 
           cayleyDensity (signMatrix ε') y / volU (Fintype.card n)) * F (u * Φ (x * c y)) ≤
         ∫⁻ g, F g := by
   intro c D S
-  have Φ_eq (y : Matrix n n ℂ) (hy : y ∈ openOrbit ε o) : y * (B y)⁻¹ = Φ y := by
-    simpa [(tri y hy).2] using congrArg (· * (B y)⁻¹) (factor y hy).symm
-  have h_open : IsOpen {g : USign ε' | (x : Matrix n n ℂ) * g ∈ openOrbit ε o} :=
-    (isOpen_openOrbit ε o).preimage (by fun_prop)
-  have hS : MeasurableSet S := measurable_cayleyChart h_open.measurableSet
   -- `c y * (B (x * c y))⁻¹ = x⁻¹ * Φ (x * c y)` is a factorisation for `U(ε')`, which is unique.
   have inj : (S ∩ D).InjOn fun y ↦ Φ (x * c y) := by
     rintro z ⟨hzS, hzD⟩ y ⟨hyS, hyD⟩ (hΦ : Φ (x * c z) = Φ (x * c y))
@@ -410,11 +408,10 @@ private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) 
       simp [(tri _ hzS).inv_apply_diag ho, (tri _ hyS).inv_apply_diag ho, pos _ hzS, pos _ hyS]
     exact cayleyChart_injOn hzD hyD
       ((tri _ hzS).inv.unitary_eq_of_mul_eq ho ε' (tri _ hyS).inv h_eq h_pos)
-  -- The Jacobian is the density `w y` of `c` times the modulus character `m y` of `B (x * c y)`.
-  let w (y : Matrix n n ℝ) : ℝ := cayleyDensity (signMatrix ε') y
-  let m (y : Matrix n n ℝ) : ℝ := ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2
+  -- The Jacobian is the density of `c` times the modulus character of `B (x * c y)`.
   have jac (y : Matrix n n ℝ) (hy : y ∈ S ∩ D) : DifferentiableAtU (fun z ↦ Φ (x * c z)) y ∧
-      |(skewCoords ∘ₗ logDerivU (fun z ↦ Φ (x * c z)) y).det| = m y * w y := by
+      |(skewCoords ∘ₗ logDerivU (fun z ↦ Φ (x * c z)) y).det| =
+        ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 * cayleyDensity (signMatrix ε') y := by
     obtain ⟨hyS, hyD⟩ := hy
     obtain ⟨c_diff : DifferentiableAtU c y, c_jac⟩ := abs_det_logDerivU_cayleyChart hyD
     have Φ_diff : DifferentiableAt ℝ (fun v : Matrix n n ℂ ↦ (Φ v : Matrix n n ℂ)) (x * c y) :=
@@ -451,7 +448,8 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
   let m (y : Matrix n n ℝ) : ℝ := ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2
   let vol : ℝ := volU (Fintype.card n)
   -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
-  obtain ⟨u, change⟩ := exists_lintegral_cayleyChart_unitary_factor_le ho ε ε' x tri pos factor
+  obtain ⟨u, change⟩ :=
+    exists_lintegral_cayleyChart_unitary_factor_le ho ε ε' x tri pos factor Φ_eq hS
   let F (g : USign ε) : ENNReal :=
     {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator (.ofReal ∘ f) g
   have pointwise (y : Matrix n n ℝ) :
