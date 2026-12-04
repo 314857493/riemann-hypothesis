@@ -173,24 +173,19 @@ theorem relWeight_eq_neg {r : R} {c : C} (hrc : T.IsMatchedPair l l' r c) :
   linarith [hm.hasGap_row.two_mul_relWeight (T := T) r,
     hm.hasGap_column.two_mul_relWeight (T := T.swap) c]
 
-/-- Let `l`, `l'` match and let `s` be a sign. If `s` times the centred parameter
-`l r - 2 * γ + card C` exceeds `card C - card R`, then `T.relWeight l r`, the weight of the lowest
-`K`-type in row `r` relative to the vacuum, has the sign `s` or is zero. -/
-theorem sign_mul_relWeight_nonneg (r : R) (s : ℤˣ)
+/-- Termwise comparison for `sign_mul_relWeight_nonneg`: for `v j = (s * T.centeredParam l j +
+card R - card C) / 2` and `S = Icc 0 (v r)`, `s * ∑ c, T.varSign (r, c)` is bounded above by
+`s * ∑ j, ε r * ε j * (l j - l r).sign + #{j | v j ∈ S} * 2 - card R + card C`. -/
+private lemma sum_varSign_le_sum_row_sign (r : R) (s : ℤˣ)
     (hr : card C - card R < (s : ℤ) * T.centeredParam l r) :
-    0 ≤ s * T.relWeight l r := by
-  have inj : Function.Injective l := hm.hasGap_row.injective
-  have parity (j : R) : Even (l j + card R - 1) := hm.hasGap_row.parity j
+    let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
+    let S : Finset ℤ := Icc 0 (v r)
+    s * ∑ c : C, (T.varSign (r, c) : ℤ) ≤
+      s * ∑ j : R, ε r * ε j * (l j - l r).sign + #{j : R | v j ∈ S} * 2 - card R + card C := by
+  intro v S
   have gap (i j : R) (hij : (ε i : ℤ) ≠ ε j) : 2 * card R ≤ |l i - l j| := by
     have hg : l.HasGap (card R) := hm.hasGap_row.mono (mod_cast by cases card R <;> lia)
     exact_mod_cast hg.gap i j fun h_eq ↦ hij (by rw [h_eq])
-  -- The numbers `s * T.centeredParam l j + card R - card C` are odd and distinct; write them as
-  -- `2 * v j + 1`. At most `v r + 1` rows have `0 ≤ v j ≤ v r`.
-  let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
-  let S : Finset ℤ := Icc 0 (v r)
-  have card_le : #{j : R | v j ∈ S} ≤ #S :=
-    card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) fun i _ j _ hij ↦ by grind
-  specialize parity r
   -- Termwise comparison. Column terms are `≤ 0`, and row terms with `v j ∈ S` are `≥ 0`. For
   -- `v j ∉ S` a matched row has the term of its column, and an unmatched row is close to `r`, so
   -- `ε j = ε r` by `gap` and its term is `0`.
@@ -200,13 +195,28 @@ theorem sign_mul_relWeight_nonneg (r : R) (s : ℤˣ)
     have j_large : |(card R - card C : ℤ)| < T.globalSign * ε j * ε' c * T.centeredParam l j :=
         hjc.2
     have sign_rc : (T.varSign (r, c) : ℤ) = T.globalSign * ε r * ε' c := by simp [pairSign]
-    grind
+    grind [hm.hasGap_row.parity r, hm.hasGap_row.parity j]
   have free_row (j : R) (hj : |T.centeredParam l j| < card R - card C) : 0 ≤ F j := by
-    grind [gap r j]
-  have key : s * ∑ c : C, (T.varSign (r, c) : ℤ) ≤
-      s * ∑ j : R, ε r * ε j * (l j - l r).sign + #{j : R | v j ∈ S} * 2 - card R + card C := by
-    simpa [F, G, ← mul_sum, sum_ite, sum_add_distrib] using
-      hm.sum_cols_le_sum_rows F G matched free_row fun c _ ↦ show G c ≤ 0 by grind
+    grind [gap r j, hm.hasGap_row.parity r, hm.hasGap_row.parity j]
+  simpa [F, G, ← mul_sum, sum_ite, sum_add_distrib] using
+    hm.sum_cols_le_sum_rows F G matched free_row fun c _ ↦ show G c ≤ 0 by grind
+
+/-- Let `l`, `l'` match and let `s` be a sign. If `s` times the centred parameter
+`l r - 2 * γ + card C` exceeds `card C - card R`, then `T.relWeight l r`, the weight of the lowest
+`K`-type in row `r` relative to the vacuum, has the sign `s` or is zero. -/
+theorem sign_mul_relWeight_nonneg (r : R) (s : ℤˣ)
+    (hr : card C - card R < (s : ℤ) * T.centeredParam l r) :
+    0 ≤ s * T.relWeight l r := by
+  have inj : Function.Injective l := hm.hasGap_row.injective
+  have parity (j : R) : Even (l j + card R - 1) := hm.hasGap_row.parity j
+  -- The numbers `s * T.centeredParam l j + card R - card C` are odd and distinct; write them as
+  -- `2 * v j + 1`. At most `v r + 1` rows have `0 ≤ v j ≤ v r`.
+  let v (j : R) : ℤ := (s * T.centeredParam l j + card R - card C) / 2
+  let S : Finset ℤ := Icc 0 (v r)
+  have card_le : #{j : R | v j ∈ S} ≤ #S :=
+    card_le_card_of_injOn v (fun j hj ↦ by simpa using hj) fun i _ j _ hij ↦ by grind
+  specialize parity r
+  have key := hm.sum_varSign_le_sum_row_sign r s hr
   have two_mul_eq : 2 * T.relWeight l r = l r + ∑ j : R, ε r * ε j * (l j - l r).sign -
       (2 * T.rowShift - (card C - ∑ c : C, (T.varSign (r, c) : ℤ))) :=
     hm.hasGap_row.two_mul_relWeight r
