@@ -77,6 +77,7 @@ lemma log_invGainFactor_le :
   let N : Nat.Primes := ⟨D.N, D.N_prime⟩
   have h_small (p : Nat.Primes) (hp : p ∈ D.smallGainPrimes) : (p.val : ℝ) ≤ D.x₁ :=
     ((mem_smallNonsplitPrimes_iff_isSmallNonsplit.mp (mem_subtype.mp hp)).1).le
+  -- The level `N` is at least `x₁`, so it has no gain.
   have h_level : 0 ≤ D.gain N.val := (D.gain_eq_zero (.inr D.le_of_hasLogBound)).ge
   let S : Finset Nat.Primes := insert N D.smallGainPrimes
   let e : Nat.Primes ↪ ℕ := ⟨(↑), Nat.Primes.coe_nat_injective⟩
@@ -102,7 +103,8 @@ lemma norm_invGainFactor (l : ℕ) [hl : Fact l.Prime] :
   let p : Nat.Primes := ⟨l, hl.out⟩
   let N : Nat.Primes := ⟨D.N, D.N_prime⟩
   let S : Finset Nat.Primes := insert N D.smallGainPrimes
-  have h_norm := p.padicNorm_inverseGainFactor S (fun p ↦ D.gain p.val) (fun p ↦ D.allowedLoss p.val)
+  have h_norm := p.padicNorm_inverseGainFactor S (fun p ↦ D.gain p.val)
+    (fun p ↦ D.allowedLoss p.val)
   change padicNorm l D.invGainFactor = if p ∈ S then (l : ℚ) ^ D.gainExponent l else 1 at h_norm
   rw [← map_ratCast (algebraMap ℚ_[l] ℂ_[l]), norm_algebraMap', Padic.eq_padicNorm, h_norm,
     norm_p_eq_inv, inv_zpow, zpow_neg, inv_inv]
