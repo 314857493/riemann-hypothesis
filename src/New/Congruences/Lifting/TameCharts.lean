@@ -285,6 +285,30 @@ lemma count_constantCoeff_aeval_tameMultiplier_pow_le {Q : ℤ_[p][X]}
     _ ≤ (Q.map red).natDegree := card_le_degree_of_subset_roots (forall_mem_image.2 h_roots)
     _ ≤ Q.natDegree := natDegree_map_le
 
+omit Γ in
+/-- If `Q` is a polynomial over `ℤ_p` with `Q(1) = 0`, then in any commutative `ℤ_p`-algebra `A`
+the weighted sum `∑ j, Q.coeff j • (p ^ t * (ξ ^ j * z) ^ (k + 1) - r • (w' + z * v' j))`
+factors out `z` because the constant terms `w'` cancel. -/
+private lemma sum_coeff_smul_eq_mul_of_eval_one {A : Type*} [CommRing A] [Algebra ℤ_[p] A]
+    {Q : ℤ_[p][X]} (hQ_one : Q.eval 1 = 0) (ξ z w' : A) (v' : ℕ → A) (r t k : ℕ) :
+    ∑ j ∈ range (Q.natDegree + 1),
+        Q.coeff j • (p ^ t * (ξ ^ j * z) ^ (k + 1) - r • (w' + z * v' j)) =
+      z * (aeval (ξ ^ (k + 1)) Q * (p ^ t * z ^ k) -
+        r • ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • v' j) := by
+  have h_coeff : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j = 0 := by
+    simpa [eval_eq_sum_range] using hQ_one
+  calc ∑ j ∈ range (Q.natDegree + 1),
+          Q.coeff j • (p ^ t * (ξ ^ j * z) ^ (k + 1) - r • (w' + z * v' j))
+      = ∑ j ∈ range (Q.natDegree + 1),
+          (z * (Q.coeff j • (ξ ^ (k + 1)) ^ j * (p ^ t * z ^ k) -
+            r • Q.coeff j • v' j) - Q.coeff j • r • w') := by
+        refine sum_congr rfl fun j _ ↦ ?_
+        simp only [Algebra.smul_def]
+        ring
+    _ = z * (aeval (ξ ^ (k + 1)) Q * (p ^ t * z ^ k) -
+          r • ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • v' j) := by
+        simp [← mul_sum, ← sum_smul, h_coeff, aeval_eq_sum_range, sum_mul, smul_sum, -nsmul_eq_mul]
+
 /-- Let `d` be a tame chart. It gives a coordinate `z = d.z ∈ A_inf` and a tame generator `s`, an
 element of inertia that multiplies `z` by the constant
 `ξ = d.tameMultiplier ∈ W(𝔽_{p^f}) = WittFq d.f`. Let `Ỹ` be the extension of `C` by `Y` given by
@@ -318,17 +342,8 @@ lemma aeval_tameMultiplier_pow_mul_mem_liftIdeal {O : d.Coeffs} {Q : ℤ_[p][X]}
       r • ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • v' j
   -- The terms in `w` cancel because `Q(1) = 0`.
   have h_sum : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • a j = d.z * b := by
-    have h_coeff : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j = 0 := by
-      simpa [eval_eq_sum_range] using hQ_one
-    calc ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • a j
-        = ∑ j ∈ range (Q.natDegree + 1), (d.z * (Q.coeff j • (ξ ^ (k + 1)) ^ j * (p ^ t * d.z ^ k) -
-            r • Q.coeff j • v' j) - Q.coeff j • r • w') := by
-          refine sum_congr rfl fun j _ ↦ ?_
-          simp only [a, Algebra.smul_def]
-          ring
-      _ = d.z * b := by
-          simp [b, ξ, ← mul_sum, ← sum_smul, h_coeff, aeval_eq_sum_range, sum_mul, smul_sum,
-            algebraMap.smul, -nsmul_eq_mul]
+    simpa [a, b, ξ, aeval_eq_sum_range, algebraMap.smul, -nsmul_eq_mul] using
+      sum_coeff_smul_eq_mul_of_eval_one hQ_one ξ d.z.val w' v' r t k
   refine mem_liftIdeal_iff.2 ⟨∑ j ∈ range (Q.natDegree + 1), Q.coeff j • v' j, fun c ↦ ?_⟩
   obtain ⟨x, ⟨hx_loc, hx_exp⟩, hx_proj⟩ := hu _ (constantAt_mem_stdOrdersPart c)
   have hx : x ∈ S.extensionLattice.kisinModule :=
