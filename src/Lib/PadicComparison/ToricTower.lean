@@ -144,6 +144,36 @@ private def wangRetraction {X : Type 1} (t : X → X) : ℕ → X → FreeAddCom
   | 0, _ => 0
   | k + 1, x => wangRetraction t k (t x) - of (x, ⟨k⟩)
 
+/-- For a set `X` with maps `t : X → X` and `f : ℕ → X → X` satisfying `f 0 = id` and
+`f (k + 1) x = f k (t x)`, the free-abelian Wang sequence `0 → ℤ[X × ℕ] → ℤ[X × ℕ] → ℤ[X] → 0`
+with first map `(x, k) ↦ (t x, k) - (x, k + 1)` and second map `(x, k) ↦ f k x` is short exact. -/
+private lemma shortExact_wangSequence {X : Type 1} (t : X → X) (f : ℕ → X → X)
+    (hf0 : ∀ x, f 0 x = x) (hfs : ∀ k x, f (k + 1) x = f k (t x)) :
+    ∃ w, ShortExact
+      ⟨ofHom (map (Prod.map t id) - map (Prod.map id (ULift.map.{_, _, 1, 1} .succ))),
+        ofHom (map fun (x, ⟨k⟩) ↦ f k x), w⟩ := by
+  -- The retraction is `(x, k) ↦ wangRetraction t k x`; the section is `x ↦ (x, 0)`.
+  refine ⟨?_, Splitting.shortExact
+    { r := ofHom (lift fun (x, ⟨k⟩) ↦ wangRetraction t k x)
+      s := ofHom (map fun x ↦ (x, ⟨0⟩)), f_r := ?_, s_g := ?_, id := ?_ }⟩
+  · -- the composite of the two maps is zero
+    ext ⟨x, ⟨k⟩⟩
+    simp [hfs]
+  · -- the retraction is a left inverse of the first map
+    ext ⟨x, ⟨k⟩⟩
+    simp [wangRetraction]
+  · -- the section is a right inverse of the second map
+    ext x
+    simp [hf0]
+  · -- the retraction and the section split the middle term
+    ext ⟨x, ⟨k⟩⟩
+    induction k generalizing x with
+    | zero => simp [wangRetraction, hf0]
+    | succ k ih =>
+      -- The claim at `(x, k + 1)` is the claim at `(t x, k)`, rearranged.
+      simp [wangRetraction, hfs] at ih ⊢
+      linear_combination (norm := abel1) ih (t x)
+
 /-- The maps `(x, k) ↦ γ^k x` from `Y × ℕ` to `Y`, with `γ = shiftEnd Y 1`, are natural on
 C × Bℕ: a map `(f, j)` sends `(x, k)` to `(Y(f, 0) x, k + j)`, and `Y(f, j) ∘ γ^k` is
 `γ^(k + j) ∘ Y(f, 0)`. -/
@@ -176,31 +206,8 @@ lemma TimesBNat.shortExact_induced :
       w) := by
   -- With `t = shiftEnd Y 1` the maps are `(x, k) ↦ (t x, k) - (x, k + 1)` and `(x, k) ↦ tᵏ x`. The
   -- sequence splits at each object `A`.
-  have h_at (A : C) : ∃ w, ShortExact
-      ⟨ofHom (map (Prod.map ((shiftEnd Y 1).asHom.app A) id) -
-          map (Prod.map id (ULift.map.{_, _, 1, 1} .succ))),
-        ofHom (map fun (x, ⟨k⟩) ↦ (shiftEnd Y k).asHom.app A x), w⟩ := by
-    -- The retraction is `(x, k) ↦ wangRetraction t k x`; the section is `x ↦ (x, 0)`.
-    refine ⟨?_, Splitting.shortExact
-      { r := ofHom (lift fun (x, ⟨k⟩) ↦ wangRetraction ((shiftEnd Y 1).asHom.app A) k x)
-        s := ofHom (map fun x ↦ (x, ⟨0⟩)), f_r := ?_, s_g := ?_, id := ?_ }⟩
-    · -- the composite of the two maps is zero
-      ext ⟨x, ⟨k⟩⟩
-      simp [map_add_eq_mul]
-    · -- the retraction is a left inverse of the first map
-      ext ⟨x, ⟨k⟩⟩
-      simp [wangRetraction]
-    · -- the section is a right inverse of the second map
-      ext
-      simp
-    · -- the retraction and the section split the middle term
-      ext ⟨x, ⟨k⟩⟩
-      induction k generalizing x with
-      | zero => simp [wangRetraction]
-      | succ k ih =>
-        -- The claim at `(x, k + 1)` is the claim at `(t x, k)`, rearranged.
-        simp [wangRetraction, map_add_eq_mul] at ih ⊢
-        linear_combination (norm := abel1) ih ((shiftEnd Y 1).asHom.app A x)
+  have h_at (A : C) := shortExact_wangSequence ((shiftEnd Y 1).asHom.app A)
+    (fun k x ↦ (shiftEnd Y k).asHom.app A x) (fun _ ↦ by simp) (fun _ _ ↦ by simp [map_add_eq_mul])
   -- Exactness of functors is tested object by object.
   choose w h_short using h_at
   exact shortExact_of_app (fun A ↦ (h_short A.1).ab_injective_f)
