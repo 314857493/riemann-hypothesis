@@ -1033,6 +1033,55 @@ lemma integral_mul_norm_apply_one_mul_le (ho : IsPosFirstOrder s o)
         norm_integral_le_of_norm_le_const (h_int.prod_right_ae.mono h_le)
     _ = B := by simp [Measure.real]
 
+/-- Given a bounded function `K₀` and a family `K θ` of holomorphic functions of weight `u - u'`
+within `δ * maxOpNorm h ^ (6 * nStar D)` of `K₀`, together with a continuous family `W θ` bounded
+by `2 * ‖c‖` (with `c ≠ 0`) whose circle mean is `conj (holMinorsPi s u h * c)` and which is
+orthogonal to `K θ * holMinorsPi s u'`, we have `‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ`. -/
+private lemma norm_apply_one_le_of_circleMean_and_orth (h_rank : card n ≤ D.t)
+    (ho : IsPosFirstOrder s o) (hu_dom : ∀ τ : D.Φ, IsKDominant s o (u τ))
+    (hu'_dom : ∀ τ : D.Φ, IsKDominant s o (u' τ))
+    (hu_gap : ∀ τ : D.Φ, HasHolGap s (u τ) (300 * nStar D))
+    (hu'_gap : ∀ τ : D.Φ, HasHolGap s (u' τ) (300 * nStar D))
+    (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b)
+    {K₀ : GInf D.E s → ℂ} {K : UnitAddCircle → GInf D.E s → ℂ}
+    {W : UnitAddCircle → GInf D.E s → ℂ} {c : ℂ} {C δ : ℝ}
+    (hc : c ≠ 0) (hK₀_le : ∀ h : GInf D.E s, ‖K₀ h‖ ≤ C)
+    (hK_hol : ∀ θ, IsHolOfWeight s o (u - u') (K θ))
+    (hK_close : ∀ θ h, ‖K θ h - K₀ h‖ ≤ δ * maxOpNorm h ^ (6 * nStar D))
+    (hW_cont : Continuous W.uncurry)
+    (hW_orth : ∀ θ, ∫ h, W θ h * K θ h * holMinorsPi s u' h = 0)
+    (hW_mean : ∀ h, ∫ θ, W θ h = starRingEnd ℂ (holMinorsPi s u h * c))
+    (hW_le : ∀ θ h, ‖W θ h‖ ≤ 2 * ‖c‖) :
+    ‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ := by
+  set I : ℝ := ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
+  have hI_pos : 0 < I := integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
+  have hK_le (h : GInf D.E s) : ‖K 0 h‖ ≤ (C + δ) * maxOpNorm h ^ (6 * nStar D) := by
+    grw [norm_le_insert' _ (K₀ h), hK_close, hK₀_le, add_mul,
+      ← le_mul_of_one_le_right ((norm_nonneg _).trans (hK₀_le h))
+        (one_le_pow₀ (one_le_maxOpNorm h))]
+  have hK_int : Integrable (K 0 * holMinorsPi s u') :=
+    (integrable_mul_holMinorsPi h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
+      (hK_hol 0).continuous hK_le).1
+  have hprod_int : Integrable
+      (Function.uncurry fun θ h ↦ (K 0 * holMinorsPi s u') h * W θ h) (volume.prod volume) :=
+    (hK_int.comp_snd volume).mul_bdd (g := W.uncurry) hW_cont.aestronglyMeasurable
+      (.of_forall fun x ↦ hW_le x.1 x.2)
+  have hslice (θ : UnitAddCircle) (hθ : Integrable fun h ↦ (K 0 * holMinorsPi s u') h * W θ h) :
+      ‖∫ h, (K 0 * holMinorsPi s u') h * W θ h‖ ≤ 2 * δ * (2 * ‖c‖) * D.b ^ nStar D * I :=
+    norm_integral_mul_holMinorsPi_mul_le h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
+      (hW_cont.comp (continuous_const.prodMk continuous_id)) (hK_hol 0).continuous
+      (hK_hol θ).continuous (hW_le θ) (hK_close 0) (hK_close θ) (hW_orth θ) hθ
+  -- `K 0 * m_u'` is holomorphic of weight `u`, and its value at `1` is `K 0 1`.
+  have hhol : IsHolOfWeight s o u (K 0 * holMinorsPi s u') := by
+    simpa using (hK_hol 0).mul ho.1 (isHolOfWeight_holMinorsPi ho hu'_dom)
+  have h_le : I * ‖K 0 1‖ * ‖c‖ ≤ 2 * δ * (2 * ‖c‖) * D.b ^ nStar D * I := by
+    simpa using
+      integral_mul_norm_apply_one_mul_le ho hu_dom hhol hc hW_mean hprod_int hslice
+  have hK_one : ‖K 0 1‖ ≤ 4 * δ * D.b ^ nStar D :=
+    le_of_mul_le_mul_right (by linarith) (mul_pos hI_pos (norm_pos_iff.2 hc))
+  have hK_diff : ‖K 0 1 - K₀ 1‖ ≤ δ := by simpa [maxOpNorm] using hK_close 0 1
+  linarith [norm_le_insert (K 0 1) (K₀ 1)]
+
 /-- Let `D` be admissible data (`Data`), of which only these are used: the CM field `E = D.E`, the
 set `D.Φ` of its `f` infinite places `τ`, the number `t = D.t`, the weight `b = D.b`, which is very
 large against `t`, and `n_* = nStar D = 2 f t³`. For signs `s` on `n` indices, `1 ≤ n ≤ t`, the
@@ -1064,8 +1113,6 @@ theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPos
   -- Rotate `z` by a circle `rot θ`: all `z * rot θ` are peaks, so `h_orth` gives functions `K θ`.
   -- Replacing `K θ` by `K 0` has a small cost, the mean over `θ` turns the translate of `F` into
   -- `F z * m_u`, and the reproducing formula evaluates the integral.
-  set I : ℝ := ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
-  have hI_pos : 0 < I := integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
   let rot (θ : UnitAddCircle) : GInf D.E s := fun _ ↦ diagTorus s fun i ↦ θ.toCircle ^ o i
   have hpeak (θ : UnitAddCircle) : IsPeak F (z * (rot θ, 1)) := by
     have hF_rot : F (z * (rot θ, 1)) = (∏ τ, ∏ i, (↑(θ.toCircle ^ o i) : ℂ) ^ u τ i) * F z := by
@@ -1092,32 +1139,8 @@ theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPos
       integral_conj]
   have hW_le (θ : UnitAddCircle) (h : GInf D.E s) : ‖W θ h‖ ≤ 2 * ‖F z‖ := by
     simpa [W, Circle.norm_coe] using hz.norm_le (z * (rot θ * h, 1))
-  have hK_le (h : GInf D.E s) : ‖K 0 h‖ ≤ (C + δ) * maxOpNorm h ^ (6 * nStar D) := by
-    grw [norm_le_insert' _ (K₀ h), hK_close, hK₀_le, add_mul,
-      ← le_mul_of_one_le_right ((norm_nonneg _).trans (hK₀_le h))
-        (one_le_pow₀ (one_le_maxOpNorm h))]
-  have hK_int : Integrable (K 0 * holMinorsPi s u') :=
-    (integrable_mul_holMinorsPi h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
-      (hK_hol 0).continuous hK_le).1
-  have hprod_int : Integrable
-      (Function.uncurry fun θ h ↦ (K 0 * holMinorsPi s u') h * W θ h) (volume.prod volume) :=
-    (hK_int.comp_snd volume).mul_bdd (g := W.uncurry) (by fun_prop)
-      (.of_forall fun x ↦ hW_le x.1 x.2)
-  have hslice (θ : UnitAddCircle) (hθ : Integrable fun h ↦ (K 0 * holMinorsPi s u') h * W θ h) :
-      ‖∫ h, (K 0 * holMinorsPi s u') h * W θ h‖ ≤ 2 * δ * (2 * ‖F z‖) * D.b ^ nStar D * I :=
-    norm_integral_mul_holMinorsPi_mul_le h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
-      (by fun_prop) (hK_hol 0).continuous (hK_hol θ).continuous (hW_le θ) (hK_close 0) (hK_close θ)
-      (hW_orth θ) hθ
-  -- `K 0 * m_u'` is holomorphic of weight `u`, and its value at `1` is `K 0 1`.
-  have hhol : IsHolOfWeight s o u (K 0 * holMinorsPi s u') := by
-    simpa using (hK_hol 0).mul ho.1 (isHolOfWeight_holMinorsPi ho hu'_dom)
-  have h_le : I * ‖K 0 1‖ * ‖F z‖ ≤ 2 * δ * (2 * ‖F z‖) * D.b ^ nStar D * I := by
-    simpa using
-      integral_mul_norm_apply_one_mul_le ho hu_dom hhol hz.ne_zero hW_mean hprod_int hslice
-  have hK_one : ‖K 0 1‖ ≤ 4 * δ * D.b ^ nStar D :=
-    le_of_mul_le_mul_right (by linarith) (mul_pos hI_pos (norm_pos_iff.2 hz.ne_zero))
-  have hK_diff : ‖K 0 1 - K₀ 1‖ ≤ δ := by simpa [maxOpNorm] using hK_close 0 1
-  linarith [norm_le_insert (K 0 1) (K₀ 1)]
+  exact norm_apply_one_le_of_circleMean_and_orth h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
+    hz.ne_zero hK₀_le hK_hol hK_close (by fun_prop) hW_orth hW_mean hW_le
 
 end New.Data
 
