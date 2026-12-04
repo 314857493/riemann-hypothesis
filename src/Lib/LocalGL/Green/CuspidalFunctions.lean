@@ -207,26 +207,6 @@ private lemma hallEquiv_greenCuspidal :
   exact (TauCeti.HallAlgebra.greenCuspidal_eq_mul_constOne K η fun _ ↦ by
     simp [mulMoebius, ← hβ, ← hallEquiv_moebius]).symm
 
-private lemma isCuspidal_iff_tauCeti [Fintype k] {F : Hall k} :
-    F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
-  have hba (a : SimClass k) : hallEquiv (F.blockAverage a) =
-      TauCeti.HallAlgebra.blockAverage (hallEquiv F) (simClassEquiv a) :=
-    TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by
-      rw [hallEquiv_apply, simClassEquiv_symm_ofEnd, ← simClassOf_out a, simClassEquiv_simClassOf,
-        blockAverage_simClassOf, TauCeti.HallAlgebra.blockAverage_ofEnd, finMean_eq,
-        Fintype.expect_eq_sum_div_card]
-      exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
-        rw [hallEquiv_apply, simClassEquiv_symm_ofEnd]
-        exact congrArg F <| simClassOf_eq_of_equiv (.prodComm k _ _) fun _ ↦ by
-          simp [blockTriangularEnd, Module.End.blockTriangular_apply, add_comm]
-  rw [IsCuspidal, TauCeti.HallAlgebra.isCuspidal_iff]
-  exact ⟨fun h a b ha hb ↦ by
-    rw [← simClassEquiv.apply_symm_apply a, ← hba]
-    exact h _ _ (by simpa [← dim_simClassEquiv] using ha) (by simpa [← dim_simClassEquiv] using hb),
-  fun h a b ha hb ↦ by
-    simpa [← hba] using
-      h (simClassEquiv a) (simClassEquiv b) (by simpa using ha) (by simpa using hb)⟩
-
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
 `New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`. -/
 @[simp]

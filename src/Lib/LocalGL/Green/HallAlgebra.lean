@@ -18,6 +18,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Groups.CharacterTheory
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 
@@ -816,7 +817,8 @@ private lemma hallEquiv_skew [Fintype k] [DecidableEq k] (d : ℕ) (F H : Hall k
     simp only [hallEquiv_apply, skew, TauCeti.HallAlgebra.mulAdjoint_apply, rankInner_eq_tauCeti,
       hallEquiv_blockAverage, Equiv.apply_symm_apply]
 
-private lemma isCuspidal_iff_tauCeti [Fintype k] {F : Hall k} :
+/-- Cuspidality is preserved by the equivalence with Tau Ceti's Hall algebra. -/
+lemma isCuspidal_iff_tauCeti [Fintype k] {F : Hall k} :
     F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
   rw [IsCuspidal, TauCeti.HallAlgebra.isCuspidal_iff]
   exact ⟨fun h a b ha hb ↦ by
