@@ -544,7 +544,7 @@ lemma FrobeniusCycle.defectWeight_dotProduct_pieriStepMap {a a' : Fin k}
     rw [h_prev]
     simp only [telescope, defectWeight, rootVar, one_add_val_sub_one_sub]
     -- Only the rows a and a' contribute; the cases are s = i or not, and the parity of s.
-    rcases eq_or_ne s i with rfl | hs <;> by_cases h_even : T.isEven s <;>
+    rcases eq_or_ne s i with rfl | hs <;> by_cases T.isEven s <;>
       simp [div_eq_mul_inv, sub_mul, *] <;> field
   have h_circle : ∑ s : ZMod N, telescope (s - 1) = ∑ s : ZMod N, telescope s :=
     (Equiv.subRight 1).sum_comp telescope

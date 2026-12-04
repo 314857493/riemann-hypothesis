@@ -1025,7 +1025,7 @@ private lemma HasBoundedIncrements.map_mergedCoeff_ne_zero_and_natDegree_le [NeZ
     exact (congrArg (fun q : Polynomial _ ↦ q.coeff (weight D.poleOrder α)) hΦ).trans
       (Polynomial.coeff_zero _)
   have Φ_deg : Φ.natDegree ≤ weight D.poleOrder α := by
-    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_
+    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j _ ↦ ?_
     have h_gap : weight D.poleOrder α * D.slope c < j * D.slope c := by gcongr
     rw [Polynomial.coeff_map, eq_zero_iff_dvd]
     exact pow_dvd_coeff_mergedCoeff j h_infinity h_merge_weight (by linarith)
@@ -1063,7 +1063,7 @@ lemma HasBoundedIncrements.weight_zeroOrder_mul_card_le [NeZero N]
       (by simpa only [map_one, AlgHom.one_apply] using h_least 1 (one_mem _)) h_not_dvd
   have Φ_zero (r : W) : Polynomial.X ^ weight D.zeroOrder α ∣
       Φ.taylor (((Ideal.Quotient.mk _).comp (T.embedding D.letter)) r) := by
-    refine Polynomial.X_pow_dvd_iff.2 fun j hj ↦ ?_
+    refine Polynomial.X_pow_dvd_iff.2 fun j _ ↦ ?_
     have h_gap : j * D.slope c < weight D.zeroOrder α * D.slope c := by gcongr
     have h_shift : shiftCoeff _ (T.embedding D.letter r) p ∈
         T.iteratedGaussFiltration c (D.slope c) D.zeroOrder (l + weight c α) :=
