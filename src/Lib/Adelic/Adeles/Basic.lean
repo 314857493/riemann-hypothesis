@@ -957,6 +957,12 @@ omit [NumberField K] in
 lemma FinPlace.mem_comap {w : FinPlace L} {x : 𝓞 K} :
     x ∈ (comap f w).asIdeal ↔ RingOfIntegers.mapRingHom f x ∈ w.asIdeal := .rfl
 
+/-- The induced map on finite adeles is the unique continuous extension of `f`. -/
+lemma adeleMap_eq_of_continuous [NumberField L] (φ : 𝔸f K → 𝔸f L)
+    (hφ : Continuous φ := by fun_prop) (hf : ∀ x : K, φ x = (f x : 𝔸f L) := by simp) :
+    ⇑(adeleMap f) = φ :=
+  funext <| denseRange_algebraMap_finAdele.eq fun x ↦ by simp [hf]
+
 /-- The maps of finite adeles induced by embeddings of number fields compose as the embeddings
 do. -/
 @[simp]
@@ -1078,12 +1084,10 @@ from families of finite adeles of `K` to the finite adeles of `L` is a homeomorp
 Known result: base change for the finite adeles of a number field. -/
 lemma isHomeomorph_adeleCombination : IsHomeomorph (adeleCombination b) := by
   -- Transport `𝔸f K ⊗[K] L ≃ₜ 𝔸f L` (`finiteAdeleBaseChangeEquiv`) to coordinates in `b`.
-  have h_incl : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
-    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L
-      (continuous_adeleMap _) (adeleMap_algebraMap _)
   have h_lhs (a : ι → 𝔸f K) :
       adeleCombination b a = ∑ i, finiteAdeleExtension (𝓞 K) K (𝓞 L) L (a i) * b i := by
-    simp [Fintype.linearCombination_apply, smul_def, h_incl]
+    simp [Fintype.linearCombination_apply, smul_def,
+      adeleMap_eq_of_continuous (algebraMap K L) (finiteAdeleExtension (𝓞 K) K (𝓞 L) L)]
   let _ : TopologicalSpace (𝔸f K ⊗[K] L) := moduleTopology (𝔸f K) (𝔸f K ⊗[K] L)
   have : IsModuleTopology (𝔸f K) (𝔸f K ⊗[K] L) := ⟨rfl⟩
   let _ : Algebra (𝔸f K) (𝔸f L) := finiteAdeleExtensionAlgebra (𝓞 K) K (𝓞 L) L
@@ -1118,16 +1122,13 @@ lemma mem_range_finAdeleIncl_iff [IsGalois K L] {y : 𝔸f L} :
     apply Prod.ext
     · simp [a, adeleGaloisAction_fst]
     · rw [adeleGaloisAction_snd, finiteAdeleGaloisAction_apply]
-      exact (denseRange_algebraMap_finAdele.eq
-        (fun x ↦ by simp [finiteAdeleEquiv_algebraMap])
-        (continuous_finiteAdeleEquiv L L σ.toRingEquiv) (continuous_adeleMap _) y).trans (hy σ)
+      exact (congrFun (adeleMap_eq_of_continuous (σ : L →+* L)
+        (finiteAdeleEquiv L L σ.toRingEquiv)).symm y).trans (hy σ)
   -- Descend the full adele and take the finite component of its preimage.
   obtain ⟨b, hb⟩ := (mem_range_adeleExtension_iff K L (a := a)).2 h_fixed
   refine ⟨b.2, ?_⟩
-  -- Both continuous extensions agree on the dense image of K.
-  have h_extension : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
-    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L (continuous_adeleMap _) (by simp)
-  rw [h_extension, ← adeleExtension_snd]
+  rw [finAdeleIncl, adeleMap_eq_of_continuous (algebraMap K L)
+    (finiteAdeleExtension (𝓞 K) K (𝓞 L) L), ← adeleExtension_snd]
   exact congrArg Prod.snd hb
 
 end New

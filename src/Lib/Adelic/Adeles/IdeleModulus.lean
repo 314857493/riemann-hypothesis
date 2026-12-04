@@ -473,7 +473,7 @@ open scoped FiniteAdeleExtension in
 @[simp]
 lemma adeleNorm_algebraMap (x : L) : adeleNorm K L x = Algebra.norm K x := by
   have h_extension : finAdeleIncl K L = finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
-    eq_finiteAdeleExtension_of_continuous (𝓞 K) K (𝓞 L) L (continuous_adeleMap _) (by simp)
+    DFunLike.coe_injective (adeleMap_eq_of_continuous (algebraMap K L) _)
   unfold adeleNorm adeleAlgebra
   rw [h_extension, ← algebraMap_finiteAdeleExtensionAlgebra, toAlgebra_algebraMap]
   -- Under scalar extension the diagonal image of `x` is `1 ⊗ x`.

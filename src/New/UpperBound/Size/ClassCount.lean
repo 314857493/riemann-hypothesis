@@ -46,13 +46,9 @@ attribute [local instance 2000] New.instStarRing𝔸f
 /-- Both definitions extend field conjugation continuously to the finite adeles. -/
 private lemma finiteAdeleConj_eq (E : Type) [Field E] [CMType E] :
     ⇑(adeleMap (starRingEnd E)) = ⇑(IsCMField.finiteAdeleConj E) := by
-  funext a
-  refine denseRange_algebraMap_finAdele.eq (fun x : E ↦ ?_) (continuous_adeleMap _) ?_ a
-  · exact (adeleMap_algebraMap (starRingEnd E) x).trans
-      (IsCMField.finiteAdeleConj_algebraMap x).symm
-  · rw [IsCMField.finiteAdeleConj_def]
-    exact TauCeti.GlobalNumberFields.continuous_finiteAdeleEquiv E E
-      (IsCMField.complexConj E).toRingEquiv
+  refine adeleMap_eq_of_continuous (starRingEnd E) _ ?_ IsCMField.finiteAdeleConj_algebraMap
+  rw [IsCMField.finiteAdeleConj_def]
+  fun_prop
 
 /-- The same conjugation gives the same unitary group of the identity form. -/
 private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
