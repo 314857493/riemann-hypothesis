@@ -3,16 +3,15 @@ module
 import TauCeti.NumberTheory.ArithmeticFunction.VonMangoldt
 import TauCeti.NumberTheory.LSeries.GaussianCutoff.Basic
 public import Mathlib.NumberTheory.LSeries.PrimesInAP
+import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.PowerLevel
 import TauCeti.NumberTheory.LSeries.Term
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.AbsMax
-import Mathlib.Dynamics.Newton
 import Mathlib.NumberTheory.LSeries.Linearity
 import Mathlib.Order.CompletePartialOrder
 public import Lib.Analytic.PrimeNumberTheorem.LFunctionGrowth
 import Lib.Analytic.EntireLFunction
-import Lib.Analytic.PrimeNumberTheorem.ZeroFreeRegion
 
 /-!
 # Primes congruent to `1` modulo `M ^ k` with logarithm in a prescribed window
@@ -46,92 +45,24 @@ Number Theory I, 2007, Cor. 11.19.
 section AuxiliaryPrimes
 
 open ArithmeticFunction DirichletCharacter Complex Set Filter MeasureTheory LSeries Finset Real
-  Topology vonMangoldt Chebyshev Polynomial ZMod MulChar
+  Topology vonMangoldt Chebyshev ZMod MulChar
 
-/-- If `4 ∣ M` and `2 ≤ k`, a character mod `M ^ k` whose square is trivial factors through modulus
-`M ^ 2`, since every unit congruent to `1` mod `M ^ 2` is a square. -/
-lemma New.factorsThrough_sq_of_sq_eq_one {M k : ℕ} [NeZero M] (hM : 4 ∣ M) (hk : 2 ≤ k)
-    {χ : DirichletCharacter ℂ (M ^ k)} (hχ : χ ^ 2 = 1) :
-    χ.FactorsThrough (M ^ 2) := by
-  refine (χ.factorsThrough_iff_ker_unitsMap (pow_dvd_pow M hk)).mpr fun u hu ↦ ?_
-  obtain ⟨m, hm⟩ := hM
-  obtain ⟨t, ht⟩ := (intCast_eq_intCast_iff_dvd_sub u.val.cast 1 (M ^ 2)).mp
-    (by simpa [unitsMap_def] using congrArg Units.val (MonoidHom.mem_ker.1 hu))
-  -- Newton's iteration from `0` solves `c ^ 2 + c = -M * m * t`, so `(1 + 2 * c) ^ 2 = u`.
-  obtain ⟨c, ⟨-, hc⟩, -⟩ := existsUnique_nilpotent_sub_and_aeval_eq_zero (x := (0 : ZMod (M ^ k)))
-    (P := C ((M : ZMod (M ^ k)) * m * t) + X ^ 2 + X)
-    ⟨k, by simp [mul_pow, natCast_pow_eq_zero_of_le]⟩ (by simp)
-  replace ht := congrArg (Int.cast : ℤ → ZMod (M ^ k)) ht
-  simp only [Int.cast_sub, Int.cast_one, intCast_cast, cast_id', id_eq, Nat.cast_pow, Int.cast_mul,
-    Int.cast_pow, Int.cast_natCast, map_mul, map_natCast, map_intCast, coe_aeval_eq_eval, eval_add,
-    eval_mul, eval_natCast, eval_intCast, eval_pow, eval_X] at ht hc
-  have u_eq : (u : ZMod (M ^ k)) = (1 + 2 * c) ^ 2 := by
-    linear_combination -ht - 4 * hc - M * t * (by simp [hm] : (M : ZMod (M ^ k)) = 4 * m)
-  exact Units.ext <| by simpa [u_eq, ← pow_apply', hχ] using one_apply_coe u
-
-/-- If `4 ∣ M` and `2 ≤ k`, then for a character `χ` mod `M ^ k` with trivial square there is a
-character `χ₀` mod `M ^ 2` with `regularL χ = regularL χ₀`, as the two moduli have the same prime
-factors. Here `regularL χ` is `L(s, χ)`, times `(s - 1) / s` if `χ` is principal. -/
-lemma New.exists_regularL_eq_of_sq_eq_one {M k : ℕ} [NeZero M] (hM : 4 ∣ M) (hk : 2 ≤ k)
-    {χ : DirichletCharacter ℂ (M ^ k)} (hχ : χ ^ 2 = 1) :
-    ∃ χ₀ : DirichletCharacter ℂ (M ^ 2), regularL χ = regularL χ₀ := by
-  obtain ⟨h_dvd, χ₀, hχ₀⟩ := factorsThrough_sq_of_sq_eq_one hM hk hχ
-  have h_one : χ = 1 ↔ χ₀ = 1 := by rw [hχ₀, changeLevel_eq_one_iff]
-  have h_primes : (M ^ k).primeFactors = (M ^ 2).primeFactors := by
-    simp [Nat.primeFactors_pow M (show k ≠ 0 by lia), Nat.primeFactors_pow M two_ne_zero]
-  -- Changing the level multiplies by Euler factors at new primes, and there are none.
-  have h_LFunction {z : ℂ} (h : χ₀ ≠ 1 ∨ z ≠ 1) : χ.LFunction z = χ₀.LFunction z := by
-    rw [hχ₀, LFunction_changeLevel h_dvd χ₀ h, h_primes, Finset.prod_eq_one, mul_one]
-    simp +contextual [ZMod.isUnit_prime_iff_not_dvd]
-  have h_entire (z : ℂ) : entireL χ₀ z = entireL χ z := by
-    by_cases hχ₀_one : χ₀ = 1
-    · subst χ₀
-      by_cases hz : z = 1 <;>
-        simp [entireL, LFunctionTrivChar₁, LFunctionTrivChar, h_one.2 rfl, hz, h_primes,
-          ← h_LFunction]
-    · simp [entireL, hχ₀_one, mt h_one.1 hχ₀_one, h_LFunction (.inl hχ₀_one)]
-  exact ⟨χ₀, funext fun z ↦ by by_cases h : χ₀ = 1 <;> simp [regularL, ← h_entire, h_one, h]⟩
-
-/-- For `4 ∣ M` and `A` fixed, for all large `X` the following holds for every `k > 1`, every
+/-- For fixed `M ≠ 0` and `A`, for all large `X` the following holds for every `k`, every
 Dirichlet character `χ` mod `M ^ k` with `M ^ k ≤ X ^ A`, and every `s` with `|s - 1| ≤ 1 / X`:
 `entireL χ s ≠ 0` and `|logDeriv (entireL χ) s| ≤ X`. Here `entireL χ` is the entire function equal
 to `L(s, χ)` for non-principal `χ`, and to the continuation of `(s - 1) L(s, χ)` for principal `χ`.
-No exceptional zero can occur, because the real characters come from the fixed modulus `M ^ 2`. -/
-lemma New.eventually_norm_logDeriv_entireL_le_near_one (A : ℕ) {M : ℕ} [NeZero M] (hM : 4 ∣ M) :
-    ∀ᶠ X : ℝ in atTop, ∀ k : ℕ, 1 < k → ∀ (χ : DirichletCharacter ℂ (M ^ k)) (s : ℂ),
+Tau Ceti handles the level descent and zero-free region directly. -/
+lemma New.eventually_norm_logDeriv_entireL_le_near_one (A : ℕ) {M : ℕ} [NeZero M] :
+    ∀ᶠ X : ℝ in atTop, ∀ k : ℕ, ∀ (χ : DirichletCharacter ℂ (M ^ k)) (s : ℂ),
       (M : ℝ) ^ k ≤ X ^ A → ‖s - 1‖ ≤ X⁻¹ → entireL χ s ≠ 0 ∧ ‖logDeriv (entireL χ) s‖ ≤ X := by
-  -- Apply the zero-free region with `l = (A + 1) log X`, for which `e ^ l = X ^ (A + 1)`.
-  have h_log : Tendsto (fun X : ℝ ↦ (A + 1 : ℕ) * X.log) atTop atTop :=
-    tendsto_log_atTop.const_mul_atTop (by positivity)
-  have h_inv : Tendsto (fun X : ℝ ↦ 1 / ((A + 1 : ℕ) * X.log)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop h_log
-  have h_small : (fun X : ℝ ↦ 2 * ((A + 1 : ℕ) * X.log) ^ 25) =o[atTop] id := by
-    simpa only [mul_pow, ← mul_assoc] using
-      (isLittleO_pow_log_id_atTop (n := 25)).const_mul_left (2 * ((A + 1 : ℕ) : ℝ) ^ 25)
-  filter_upwards [h_log.eventually_ge_atTop (10 ^ 10), h_small.eventuallyLE, eventually_ge_atTop 2,
-    h_inv.eventually (eventually_all.2 fun χ₀ : DirichletCharacter ℂ (M ^ 2) ↦
-      eventually_le_norm_regularL χ₀)] with X hl h_pow hX h_near k hk χ s hq hs
-  set l : ℝ := (A + 1 : ℕ) * X.log with l_def
-  have hX_pos : 0 < X := by linarith
-  have hl_pow : 0 < l ^ 25 := pow_pos (by linarith) 25
-  replace h_pow : 2 * l ^ 25 ≤ X := (le_abs_self _).trans (h_pow.trans_eq (abs_of_pos hX_pos))
-  have h_exp : rexp l = X ^ A * X := by
-    rw [l_def, Real.exp_natCast_mul, Real.exp_log hX_pos, pow_succ]
-  have h_one : 1 ≤ X ^ A := one_le_pow₀ (by linarith)
-  have h_re_lower : 1 - 1 / l ^ 25 ≤ s.re := by
-    have h_inv_le : X⁻¹ ≤ 1 / l ^ 25 := by
-      simpa using inv_anti₀ hl_pow (show l ^ 25 ≤ X by linarith)
-    have h_re : |s.re - 1| ≤ X⁻¹ := by simpa using (abs_re_le_norm (s - 1)).trans hs
-    linarith [abs_le.1 h_re]
-  have h_norm : ‖s‖ ≤ 2 := by
-    linarith [norm_le_norm_sub_add s 1, norm_one (α := ℂ),
-      inv_le_one_of_one_le₀ (show 1 ≤ X by linarith)]
-  have h_level : ((M ^ k : ℕ) : ℝ) ≤ rexp l := by push_cast; nlinarith
-  have h_not_small : χ ^ 2 = 1 → ∀ z : ℂ, ‖z - 1‖ ≤ 1 / l → 1 / l ≤ ‖regularL χ z‖ := fun hχ ↦ by
-    obtain ⟨χ₀, h_eq⟩ := exists_regularL_eq_of_sq_eq_one hM hk hχ
-    simpa only [h_eq] using h_near χ₀
-  exact (norm_logDeriv_entireL_le χ hl h_level h_not_small h_re_lower (by nlinarith)).imp_right
-    fun h_le ↦ h_le.trans h_pow
+  filter_upwards [DirichletCharacter.eventually_norm_logDeriv_entireLFunction_le_near_one M A]
+    with X hX k χ s hq hs
+  have h_eq : entireL χ = χ.entireLFunction := by
+    by_cases hχ : χ = 1
+    · subst hχ; simp [entireL]
+    · simp [entireL, entireLFunction_of_ne_one, hχ]
+  rw [h_eq]
+  exact (hX k hq χ s (by simpa [one_div] using hs)).imp_right (·.trans (min_le_left _ _))
 
 /-- For `0 < re z` the Dirichlet series of `Λ` on the class `1` mod `q` has at `1 + z` the sum
 `(1 - z * ∑ χ, L_χ'/L_χ (1 + z)) / φ(q) / z`. Here `L_χ = entireL χ` is `L(s, χ)` with the pole
@@ -336,10 +267,10 @@ lemma New.analyticOnNhd_sub_mul_sum_term (q : ℕ) [NeZero q] (N : ℕ) {r : ℝ
     Differentiable.analyticAt (fun s ↦ (hasDerivAt_term _ i s).differentiableAt) _
   fun_prop (disch := simp_all) [logDeriv]
 
-/-- Let `4 ∣ M` and let `A` be fixed. For all large `W` there is a prime `p ≡ 1` mod `M ^ k` with
+/-- Let `M ≠ 0` and `A` be fixed. For all large `W` there is a prime `p ≡ 1` mod `M ^ k` with
 `U ≤ log p ≤ U + W`, whenever `1 < k`, `M ^ k ≤ W ^ A` and `W ≤ U ≤ W ^ A`. This is a consequence
 of the Siegel–Walfisz theorem, proved here directly by Newman's contour method. -/
-theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] (hM : 4 ∣ M) :
+theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
     ∀ᶠ W : ℝ in atTop, ∀ k : ℕ, 1 < k → (M : ℝ) ^ k ≤ W ^ A → ∀ U : ℝ, U ∈ Set.Icc W (W ^ A) →
       ∃ p : ℕ, p.Prime ∧ p ≡ 1 [MOD M ^ k] ∧ Real.log p ∈ Set.Icc U (U + W) := by
   -- Write `W = X ^ 2`, `q = M ^ k`. Let `F z / z` be the Dirichlet series of `Λ` on `1 mod q` at
@@ -358,10 +289,10 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] (hM : 4 ∣ M)
   -- Take `X` large: `q, U ≤ X ^ (2 * A)`, so `3 * U * q ≤ 3 * X ^ (4 * A) < e ^ (X / 4 - 2)`.
   -- The substitution `W = X ^ 2` turns "for large `W`" into "for large `X = √W`".
   rw [← comap_sqrt_atTop, eventually_comap]
-  filter_upwards [eventually_norm_logDeriv_entireL_le_near_one (2 * A) hM,
+  filter_upwards [eventually_norm_logDeriv_entireL_le_near_one (M := M) (2 * A),
     (tendsto_exp_mul_div_rpow_atTop ↑(4 * A) 4⁻¹ (by simp)).eventually_gt_atTop (.exp 2 * 3),
     eventually_ge_atTop 200, eventually_ge_atTop C, eventually_gt_atTop 0] with
-    X h_free h_exp hX200 hXC hX W hW k hk hq U ⟨hWU, hU⟩
+    X h_free h_exp hX200 hXC hX W hW k _ hq U ⟨hWU, hU⟩
   obtain rfl : W = X ^ 2 := by rw [← hW, sq_sqrt (sqrt_pos.1 (hX.trans_eq hW.symm)).le]
   have hU_pos : 0 < U := (pow_pos hX 2).trans_le hWU
   set q : ℕ := M ^ k
@@ -376,7 +307,7 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] (hM : 4 ∣ M)
   -- For `‖z‖ ≤ 1 / X` each `z * logDeriv (entireL χ)` has norm at most `1`, so `‖F‖ ≤ 2`.
   have h_disc {z : ℂ} (hz : ‖z‖ ≤ X⁻¹) (χ : DirichletCharacter ℂ q) :
       entireL χ (1 + z) ≠ 0 ∧ ‖logDeriv (entireL χ) (1 + z)‖ ≤ X :=
-    h_free k hk χ (1 + z) hq (by simpa)
+    h_free k χ (1 + z) hq (by simpa)
   have hF (z : ℂ) (hz : ‖z‖ ≤ X⁻¹) : ‖F z‖ ≤ 2 := norm_one_sub_mul_sum_div_totient_le fun χ ↦ by
     grw [norm_mul, hz, (h_disc hz χ).2, inv_mul_cancel₀ hX.ne']
   by_contra h_none
