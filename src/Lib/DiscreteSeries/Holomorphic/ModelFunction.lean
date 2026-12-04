@@ -595,6 +595,28 @@ theorem dsCoeff_eq_holMinors_lowestKType (hl : l.HasGap h) (ho : IsPosFirstOrder
 
 end
 
+/-- If `o` puts the signs `1` first and `l` has a gap `h`, satisfies
+`l a = 2 w a + (#{j | o a < o j} - #{j | o j < o a})`, decreases along `o` within each sign block,
+and increases from sign `1` to sign `-1`, then `l.lowestKType = w`. -/
+private lemma lowestKType_eq_of_order {n : Type} [Fintype n] [DecidableEq n]
+    {ε : n → ℤˣ} {o w : n → ℤ} {l : HCParam ε} {h : ℕ} (ho : IsPosFirstOrder ε o)
+    (hl_gap : l.HasGap h)
+    (hl_eq : ∀ a : n, l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ))
+    (h_same : ∀ a b : n, ε a = ε b → o a < o b → l b < l a)
+    (h_cross : ∀ a b : n, ε a = 1 → ε b = -1 → l a < l b) :
+    l.lowestKType = w := by
+  -- We have `2 * l.lowestKType = l + 2ρ_n - 2ρ_c`, with the sums of the noncompact and the compact
+  -- roots positive for `l`. As `l` orders equal signs like `-o` and unequal signs like `o`, these
+  -- sums cancel the summand `2ρ` of `l` termwise, which leaves `2 w`.
+  have h_cancel (i : n) : (#{j | o i < o j} - #{j | o j < o i} : ℤ) +
+      twoRho l (fun a b ↦ ε a ≠ ε b) i - twoRho l (fun a b ↦ ε a = ε b) i = 0 := by
+    simp only [twoRho, ← sum_boole, ← sum_sub_distrib, ← sum_add_distrib]
+    refine sum_eq_zero fun j _ ↦ ?_
+    -- Termwise: by `h_same` and `h_cross`, `o i < o j` gives `l j < l i` exactly for equal signs.
+    grind [IsPosFirstOrder, units_eq_one_or (ε i), units_eq_one_or (ε j)]
+  ext i
+  linarith [two_mul_lowestKType hl_gap i, hl_eq i, h_cancel i]
+
 /-- The holomorphic chamber. Let the order `o` on the `n` indices put the signs `1` first. Let `w`
 decrease weakly along `o` within each block of equal signs, and let `w i + γ ≤ w j` for `ε i = 1`,
 `ε j = -1`, where `γ > 500 n³ + A + n + 1`. Let `l = 2 w + 2 ρ`, where
@@ -643,18 +665,7 @@ theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → 
       rw [gapThreshold]
       grind
     exact ⟨h_distinct, h_parity, h_apart⟩
-  -- We have `2 * l.lowestKType = l + 2ρ_n - 2ρ_c`, with the sums of the noncompact and the compact
-  -- roots positive for `l`. As `l` orders equal signs like `-o` and unequal signs like `o`, these
-  -- sums cancel the summand `2ρ` of `l` termwise, which leaves `2 w`.
-  have h_cancel (i : n) : (#{j | o i < o j} - #{j | o j < o i} : ℤ) +
-      twoRho l (fun a b ↦ ε a ≠ ε b) i - twoRho l (fun a b ↦ ε a = ε b) i = 0 := by
-    simp only [twoRho, ← sum_boole, ← sum_sub_distrib, ← sum_add_distrib]
-    refine sum_eq_zero fun j _ ↦ ?_
-    -- Termwise: by `h_same` and `h_jump`, `o i < o j` gives `l j < l i` exactly for equal signs.
-    grind
-  have h_type : l.lowestKType = w := by
-    ext i
-    linarith [two_mul_lowestKType hl_gap i, hl_eq i, h_cancel i]
+  have h_type : l.lowestKType = w := lowestKType_eq_of_order ho hl_gap hl_eq h_same h_cross
   refine ⟨hl_gap, fun g ↦ ?_⟩
   rw [dsCoeff_eq_holMinors_lowestKType hl_gap ho h_same h_cross, h_type]
 
