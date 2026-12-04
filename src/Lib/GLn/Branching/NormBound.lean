@@ -193,15 +193,9 @@ lemma tableauWeight_add_eq_of_comulMatrix_mulVec_ne_zero
   -- Multiply the row `(τ, a)` by `2` and leave the others: a product of powers of the entries is
   -- then a power of `2`.
   let x (σ : Φ) (b : n σ) : ℤ := if (⟨σ, b⟩ : Σ σ : Φ, n σ) = ⟨τ, a⟩ then 2 else 1
-  have h_prod (w : ∀ σ : Φ, n σ → ℕ) : ∏ σ : Φ, ∏ b : n σ, x σ b ^ w σ b = 2 ^ w τ a :=
-    calc ∏ σ : Φ, ∏ b : n σ, x σ b ^ w σ b
-      _ = ∏ p : Σ σ : Φ, n σ, x p.1 p.2 ^ w p.1 p.2 :=
-        (Fintype.prod_sigma fun p : Σ σ : Φ, n σ ↦ x p.1 p.2 ^ w p.1 p.2).symm
-      _ = 2 ^ w τ a := by
-        have h_other (p : Σ σ : Φ, n σ) (hp : p ≠ ⟨τ, a⟩) : x p.1 p.2 ^ w p.1 p.2 = 1 := by
-          simp only [x, ite_eq_right hp, one_pow]
-        rw [Fintype.prod_eq_single ⟨τ, a⟩ h_other]
-        simp only [x, ite_true]
+  have h_prod (w : ∀ σ : Φ, n σ → ℕ) : ∏ σ : Φ, ∏ b : n σ, x σ b ^ w σ b = 2 ^ w τ a := by
+    rw [← Fintype.prod_sigma (fun p : Σ σ : Φ, n σ ↦ x p.1 p.2 ^ w p.1 p.2)]
+    simp only [x, ite_pow, one_pow, Fintype.prod_ite_eq']
   -- The entry at `(i, i')` of both sides of the equivariance of the multiplication matrix.
   have h_left : ((schur κ (fun σ : Φ ↦ diagonal (x σ)) ⊗ₖ schur κ' fun σ : Φ ↦ diagonal (x σ)) *ᵥ
         comulMatrix ℤ n κ κ' *ᵥ ζ) (i, i') =
