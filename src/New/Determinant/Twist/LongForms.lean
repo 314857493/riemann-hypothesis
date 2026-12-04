@@ -62,6 +62,31 @@ structure IsAuxiliaryForm (γ : D.MFoldTwist → ℂ) (y : D.targetForms) : Prop
   `exp (2 x₁² b²)`. -/
   normSqAt_lift_le (σ : ℂ ≃+* ℂ) : (D.Θ 1 y).normSqAt σ ≤ exp (2 * D.x₁ ^ 2 * D.b ^ 2)
 
+/-- If a family of nonzero complex scalars `scalar ϑ` has modulus agreeing with the double product
+of `D.turnRatio i j` up to a half-integer power of `ϑ.normQ`, then the normalised scalars
+`scalar ϑ / scalar 1` have norm `(ϑ.normQ : ℝ) ^ (e / 2 : ℝ)` times that double product for some
+integer `e`. -/
+private lemma exists_norm_div_eq_prod_turnRatio {scalar : D.MFoldTwist → ℂˣ}
+    (h_modulus : D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ scalar ϑ)
+      (∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j)) :
+    ∃ e : ℤ, ∀ ϑ : D.MFoldTwist,
+      ‖(scalar ϑ / scalar 1 : ℂ)‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
+        ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ := by
+  set F : D.MFoldTwist → ℝ := ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j
+  have hF (ϑ : D.MFoldTwist) :
+      F ϑ = ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ := by
+    simp only [F, Finset.prod_apply]
+  have hF_one : F 1 = 1 := by
+    rw [hF]
+    exact prod_eq_one fun i hi ↦ prod_eq_one fun j hj ↦
+      (isRamifiedRatio_turnRatio (mem_range.1 hi) (mem_range.1 hj)).apply_one
+  have hF_nonneg (ϑ : D.MFoldTwist) : 0 ≤ F ϑ := by
+    rw [hF]
+    exact prod_nonneg fun i hi ↦ prod_nonneg fun j hj ↦
+      (isRamifiedRatio_turnRatio (mem_range.1 hi) (mem_range.1 hj)).nonneg ϑ
+  obtain ⟨e, he⟩ := h_modulus.exists_norm_div_eq hF_one hF_nonneg (scalar 1).ne_zero
+  exact ⟨e, fun ϑ ↦ (he ϑ).trans (by rw [hF])⟩
+
 variable (D) in
 /-- **Auxiliary forms.** There are an integer `e` and numbers `γ ϑ ≠ 0`, for the `m`-fold twists
 `ϑ`, such that `γ 1 = 1`, the absolute value of `γ ϑ` is the norm `ϑ.normQ` of the modulus of `ϑ` to
@@ -80,24 +105,7 @@ theorem exists_span_isAuxiliaryForm_eq_top :
   -- forms on `Y₀` with short lifts. The lifts stay integral, and the logarithms of their squared
   -- norms are at most `x ^ 99 + x ^ 202 b²`.
   obtain ⟨scalar, h_modulus, h_span⟩ := D.exists_span_short_lifts_eq_top
-  set F : D.MFoldTwist → ℝ := ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j
-  have hF (ϑ : D.MFoldTwist) :
-      F ϑ = ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ := by
-    simp only [F, Finset.prod_apply]
-  have hF_one : F 1 = 1 := by
-    rw [hF]
-    exact prod_eq_one fun i hi ↦ prod_eq_one fun j hj ↦
-      (isRamifiedRatio_turnRatio (mem_range.1 hi) (mem_range.1 hj)).apply_one
-  have hF_nonneg (ϑ : D.MFoldTwist) : 0 ≤ F ϑ := by
-    rw [hF]
-    exact prod_nonneg fun i hi ↦ prod_nonneg fun j hj ↦
-      (isRamifiedRatio_turnRatio (mem_range.1 hi) (mem_range.1 hj)).nonneg ϑ
-  obtain ⟨e, he⟩ : ∃ e : ℤ, ∀ ϑ : D.MFoldTwist,
-      ‖(scalar ϑ / scalar 1 : ℂ)‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) * F ϑ :=
-    h_modulus.exists_norm_div_eq hF_one hF_nonneg (scalar 1).ne_zero
-  have hγ_norm (ϑ : D.MFoldTwist) : ‖(scalar ϑ / scalar 1 : ℂ)‖ = (ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *
-      ∏ i ∈ Finset.range D.m, ∏ j ∈ Finset.range D.m, D.turnRatio i j ϑ := by
-    rw [he, hF]
+  obtain ⟨e, hγ_norm⟩ := exists_norm_div_eq_prod_turnRatio h_modulus
   refine ⟨e, fun ϑ ↦ scalar ϑ / scalar 1,
     fun ϑ ↦ div_ne_zero (scalar ϑ).ne_zero (scalar 1).ne_zero, div_self (scalar 1).ne_zero,
     hγ_norm, ?_⟩
