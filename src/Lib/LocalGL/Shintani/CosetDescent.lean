@@ -172,7 +172,7 @@ lemma isClassFunction_evalGL : IsClassFunction (F.evalGL (n := n)) := by
   intro g x
   -- Multiplication by `x` intertwines `g` with `x * g * x⁻¹`.
   have h_sim : simClassOf g.val.toLin' = simClassOf (x * g * x⁻¹).val.toLin' :=
-    simClassOf_eq_of_equiv x.toLin.toLinearEquiv fun v ↦ by simp
+    simClassOf_eq_of_equiv x.toLin.toLinearEquiv fun _ ↦ by simp
   exact congrArg F h_sim.symm
 
 /-- On `GL_m(k₀)`, the function `moebius + (1 - constOne) ^ (m + 1) * -moebius` agrees with
@@ -561,7 +561,7 @@ private lemma mem_range_unitsMap_includeRight_iff {σ : Gal(k'/k)} (hσ : HasFix
   obtain ⟨c, hc⟩ := Classical.axiomOfChoice fun j ↦
     hσ.ge (hx ▸ (basis_repr_congr_one_apply k k' b σ x j).symm)
   have h_eq : (1 : k') ⊗ₜ[k] b.equivFun.symm c = x.val :=
-    (basis k' b).ext_elem fun j ↦ by simp [hc, Finsupp.single_apply]
+    (basis k' b).ext_elem fun _ ↦ by simp [hc, Finsupp.single_apply]
   exact ⟨Units.mk0 _ fun h0 ↦ x.ne_zero (by simp [← h_eq, h0]), Units.ext h_eq⟩
 
 /-- Let `L` be an extension of `k` of degree `m` with basis `b`. Let `β` be the action of
