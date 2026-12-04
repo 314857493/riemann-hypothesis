@@ -323,7 +323,7 @@ theorem fockLaplacian_apply_eq_neg_sum_pderiv {a b : R} (hab : ε a ≠ ε b)
     simpa [pairSign, Int.units_ne_iff_eq_neg.1 hab] using ha
   simp [glOp, raiseOp, lowerOp, ha, hb]
 
-omit [Fintype R] in
+omit [DecidableEq C] [Fintype R] in
 /-- For rows `x` and `z` of the same sign, the matrix unit `E x z` of the row action and the
 Laplacian `fockLaplacian a b` satisfy the commutation rule of the matrix units:
 `[E x z, fockLaplacian a b] = δ_za fockLaplacian x b - δ_bx fockLaplacian a z`. -/
