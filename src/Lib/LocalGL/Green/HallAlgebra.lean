@@ -799,6 +799,7 @@ lemma classInner_evalGL [DecidableEq ι] :
     finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv]
   rfl
 
+omit [Finite k] in
 private lemma hallEquiv_blockAverage [Fintype k] (F : Hall k) (a : SimClass k) :
     hallEquiv (F.blockAverage a) =
       TauCeti.HallAlgebra.blockAverage (hallEquiv F) (simClassEquiv a) :=
@@ -811,12 +812,14 @@ private lemma hallEquiv_blockAverage [Fintype k] (F : Hall k) (a : SimClass k) :
       exact congrArg F <| simClassOf_eq_of_equiv (.prodComm k _ _) fun _ ↦ by
         simp [blockTriangularEnd, Module.End.blockTriangular_apply, add_comm]
 
+omit [Finite k] in
 private lemma hallEquiv_skew [Fintype k] [DecidableEq k] (d : ℕ) (F H : Hall k) :
     hallEquiv (skew d F H) = TauCeti.HallAlgebra.mulAdjoint d (hallEquiv F) (hallEquiv H) :=
   funext fun _ ↦ by
     simp only [hallEquiv_apply, skew, TauCeti.HallAlgebra.mulAdjoint_apply, rankInner_eq_tauCeti,
       hallEquiv_blockAverage, Equiv.apply_symm_apply]
 
+omit [Finite k] in
 /-- Cuspidality is preserved by the equivalence with Tau Ceti's Hall algebra. -/
 lemma isCuspidal_iff_tauCeti [Fintype k] {F : Hall k} :
     F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
