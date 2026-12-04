@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Module.Submodule.ColengthDvd
 public import Aesop.BuiltinRules
 import Mathlib.LinearAlgebra.Matrix.Module
 import TauCeti.RingTheory.Valuation.FinsetDvd
@@ -41,6 +42,9 @@ def ColengthDvd : Prop :=
   ∀ (n : ℕ) (Φ : Fin n → V), (∀ k : Fin n, Φ k ∈ M) → ∃ m : Matrix (Fin n) (Fin n) O,
     det m ∣ z ∧ ∀ i : Fin n, ∑ k : Fin n, m i k • Φ k ∈ N
 
+private lemma colengthDvd_iff_submodule : ColengthDvd M N z ↔ M.ColengthDvd N z :=
+  Submodule.colengthDvd_iff.symm
+
 namespace ColengthDvd
 
 @[simp]
@@ -65,43 +69,28 @@ assumed. If every finite family in `M` is carried into `N` by a square matrix wh
 divides `z` (this is `ColengthDvd M N z`), and likewise from `N` into `P` with `a`, then every
 finite family in `M` is carried into `P` by a square matrix whose determinant divides `z * a`. -/
 lemma trans (hNP : ColengthDvd N P a) :
-    ColengthDvd M P (z * a) := by
-  intro n Φ hΦ
-  -- combine `Φ` by `m` into `N`, then combine the results by `m'` into `P`
-  obtain ⟨m, hm_det, hm_mem⟩ := hMN n Φ hΦ
-  obtain ⟨m', hm'_det, hm'_mem⟩ := hNP n (m • Φ) hm_mem
-  refine ⟨m' * m, ?_, ?_⟩
-  · simpa [mul_comm z] using mul_dvd_mul hm'_det hm_det
-  · change ∀ i, ((m' * m) • Φ) i ∈ P
-    rw [mul_smul]
-    exact hm'_mem
+    ColengthDvd M P (z * a) :=
+  colengthDvd_iff_submodule.mpr
+    ((colengthDvd_iff_submodule.mp hMN).trans (colengthDvd_iff_submodule.mp hNP))
 
 /-- Colength bounds pull back along a linear map `f : U → V`. Let every finite family in `M` be
 carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
 `M'`, `N'` are submodules of `U` such that `f (M') ⊆ M` and every `x ∈ M'` with `f x ∈ N` lies in
 `N'`, then the same holds for `M'`, `N'` and `z`. -/
 lemma comap (f : U →ₗ[O] V) (hM : M' ≤ M.comap f)
-    (hN : ∀ x ∈ M', f x ∈ N → x ∈ N') : ColengthDvd M' N' z := by
-  intro n Φ hΦ
-  obtain ⟨m, hm_det, hm_mem⟩ := hMN n (f ∘ Φ) fun k ↦ hM (hΦ k)
-  exact ⟨m, hm_det, fun i ↦ hN _ (sum_smul_mem M' _ fun k _ ↦ hΦ k) (by simpa using hm_mem i)⟩
+    (hN : ∀ x ∈ M', f x ∈ N → x ∈ N') : ColengthDvd M' N' z :=
+  colengthDvd_iff_submodule.mpr
+    ((colengthDvd_iff_submodule.mp hMN).comap f (map_le_iff_le_comap.mpr hM)
+      fun x hx ↦ hN x hx.1 hx.2)
 
 /-- Colength bounds push forward along a linear map `f : V → U`. Let every finite family in `M` be
 carried into `N` by a square matrix whose determinant divides `z` (this is `ColengthDvd M N z`). If
 `M'`, `N'` are submodules of `U` such that `M' ⊆ f (M) + N'` and `f (N) ⊆ N'`, then the same holds
 for `M'`, `N'` and `z`. -/
 lemma map (f : V →ₗ[O] U) (hM' : M' ≤ M.map f ⊔ N')
-    (hN : N.map f ≤ N') : ColengthDvd M' N' z := by
-  intro n Φ hΦ
-  -- Write `Φ k = f (x k) + y k` with `x k ∈ M` and `y k ∈ N'`.
-  have h_split (k : Fin n) : ∃ x ∈ M, ∃ y ∈ N', f x + y = Φ k := by
-    simpa using mem_sup.1 (hM' (hΦ k))
-  choose x hx y hy hxy using h_split
-  obtain ⟨m, hm_det, hm_mem⟩ := hMN n x hx
-  refine ⟨m, hm_det, fun i ↦ ?_⟩
-  -- The combination of the Φ k is f (∑ k, m i k • x k) plus a combination of the y k.
-  simpa [← hxy, sum_add_distrib] using
-    add_mem (hN (mem_map_of_mem (hm_mem i))) (sum_smul_mem N' (m i) fun k _ ↦ hy k)
+    (hN : N.map f ≤ N') : ColengthDvd M' N' z :=
+  colengthDvd_iff_submodule.mpr
+    ((colengthDvd_iff_submodule.mp hMN).map f hM' hN)
 
 end Operations
 
