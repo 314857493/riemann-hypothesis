@@ -816,6 +816,43 @@ structure IsHomogeneousOverEntries (j : D.LiftIndex) (Y : Matrix D.FlatIndex D.F
   mem_range (A : Subring ℂ) (hA : ∀ (τ : D.Φ) (a b : D.FlatIndex), Φ τ (Y a b) ∈ A) :
     Q ∈ (MvPolynomial.map A.subtype).range
 
+/-- For any subring `A` of `ℂ` containing all conjugates `Φ τ (Y a b)`, multiplying
+`stackedDetProdCoords j i Y l` by the hook number of the complementary diagram gives a polynomial
+with coefficients in `A`. -/
+private lemma hookNumber_smul_stackedDetProdCoords_mem_range (j : D.LiftIndex) (i : D.RowChoice)
+    (Y : Matrix D.FlatIndex D.FlatIndex D.E)
+    (l : WeylIndex (FirstFactorIndex j) (untwistedDescentPair j).colsPlus)
+    {A : Subring ℂ} (hA : ∀ (τ : D.Φ) (a b : D.FlatIndex), Φ τ (Y a b) ∈ A) :
+    hookNumber (fun τ h ↦ (untwistedDescentPair j).colsPlus τ (card (FirstFactorIndex j) - h))
+        (fun _ ↦ card (FirstFactorIndex j)) • stackedDetProdCoords j i Y l ∈
+      (MvPolynomial.map A.subtype).range := by
+  let N : ℕ := card (FirstFactorIndex j)
+  let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
+  -- The product of determinants has coefficients in `A`, hence so have its coordinates in the
+  -- basis of products of minors.
+  obtain ⟨F, hF : map (map A.subtype) F =
+      inFirstCols (stackedDetProd (posEquiv j) (constantRows j i Y))⟩ :=
+    inFirstCols_stackedDetProd_mem_range j i Y hA
+  have h_coord (k : WeylIndex (FirstFactorIndex j) κ) :
+      (weylGramOver *ᵥ stackedDetProdCoords j i Y) k ∈ (map A.subtype).range := by
+    refine coord_mem_of_coeff_mem (map A.subtype).range.toAddSubgroup 0
+      (f := map (map A.subtype) F) ?_ (by simp [coeff_map]) k
+    rw [hF, ← toPoly_stackedDetProdCoords j i Y, ← nablaCombination_weylGramOver_mulVec]
+    simp [detPow, Fintype.linearCombination_apply, κ]
+  -- Since the Gram matrix is symmetric, transposing its integral right inverse up to `H` recovers
+  -- `H` times the coordinates from their Gram products.
+  obtain ⟨B, hB⟩ := exists_weylGram_mul_eq_hookNumber_dual_smul
+    (n := fun _ : D.Φ ↦ FirstFactorIndex j) (κ := κ)
+    (κ' := fun τ h ↦ κ τ (N - h)) (fun _ _ _ ↦ rfl)
+  have h_left := congrArg Matrix.transpose hB
+  simp only [transpose_mul, weylGram_isSymm.eq, transpose_smul, transpose_one] at h_left
+  have h_mem : (Bᵀ.map (↑) *ᵥ weylGramOver *ᵥ stackedDetProdCoords j i Y) l ∈
+      (map A.subtype).range := IsIntMatrix.mulVec (fun _ _ ↦ intCast_mem _ _) h_coord l
+  rw [← map_intCast_mul_mulVec Bᵀ (weylGram _ κ), h_left] at h_mem
+  let H : ℤ := hookNumber (fun τ h ↦ κ τ (N - h)) fun _ ↦ N
+  change H • stackedDetProdCoords j i Y l ∈ (map A.subtype).range
+  simpa [← diagonal_intCast] using h_mem
+
 /-- There are a degree `d`, at most `10 m + 1` times the number of determinants over the infinite
 places `D.Φ` of the CM field `D.E`, and an integer `0 < H ≤ (d ^ d) ^ 3`, both independent of `i`
 and `Y`, such that every `H • stackedDetProdCoords j i Y l` is homogeneous of degree `d` and has its
@@ -850,31 +887,10 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
         rw [← sum_flip]
       _ ≤ ∑ h ∈ range N, (N - h) * κ τ h := by
         grind only [sum_range_succ]
-  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun A hA ↦ ?_⟩⟩
+  refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun _ hA ↦ ?_⟩⟩
   · -- Homogeneity.
     rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l hc, smul_comm]
-  · -- Integrality: the product of determinants has coefficients in `A`, hence so have its
-    -- coordinates `c` in the basis of products of minors.
-    obtain ⟨F, hF : map (map A.subtype) F =
-        inFirstCols (stackedDetProd (posEquiv j) (constantRows j i Y))⟩ :=
-      inFirstCols_stackedDetProd_mem_range j i Y hA
-    have h_coord (k : WeylIndex (FirstFactorIndex j) κ) :
-        (weylGramOver *ᵥ stackedDetProdCoords j i Y) k ∈ (map A.subtype).range := by
-      refine coord_mem_of_coeff_mem (map A.subtype).range.toAddSubgroup 0
-        (f := map (map A.subtype) F) ?_ (by simp [coeff_map]) k
-      rw [hF, ← toPoly_stackedDetProdCoords j i Y, ← nablaCombination_weylGramOver_mulVec]
-      simp [detPow, Fintype.linearCombination_apply, κ]
-    -- Since the Gram matrix is symmetric, transposing its integral right inverse up to H
-    -- recovers H times the coordinates from their Gram products.
-    obtain ⟨B, hB⟩ := exists_weylGram_mul_eq_hookNumber_dual_smul
-      (n := fun _ : D.Φ ↦ FirstFactorIndex j) (κ := κ)
-      (κ' := fun τ h ↦ κ τ (N - h)) (fun _ _ _ ↦ rfl)
-    have h_left := congrArg Matrix.transpose hB
-    simp only [transpose_mul, weylGram_isSymm.eq, transpose_smul, transpose_one] at h_left
-    have h_mem : (Bᵀ.map (↑) *ᵥ weylGramOver *ᵥ stackedDetProdCoords j i Y) l ∈
-        (map A.subtype).range := IsIntMatrix.mulVec (fun _ _ ↦ intCast_mem _ _) h_coord l
-    rw [← map_intCast_mul_mulVec Bᵀ (weylGram _ κ), h_left] at h_mem
-    simpa [← diagonal_intCast] using h_mem
+  · exact hookNumber_smul_stackedDetProdCoords_mem_range j i Y l hA
 
 end LineCoordinates
 
