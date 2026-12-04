@@ -756,16 +756,12 @@ private lemma New.IsLargeLevel.SplitPlaces.hasFewCocycles_restrict_of_sylow {K R
     {P B : OpenSubgroup Gal(Ω/K)} (hUP : U.toOpenSubgroup.toSubgroup ≤ P) (hPB : P ≤ B)
     (hnormal : (P.toSubgroup.subgroupOf B).Normal) (hzB : z ∈ B)
     (hcopP : l.Coprime (P.toSubgroup.subgroupOf B).index) (hP : ∀ g ∈ P, ∃ k, g ^ l ^ k ∈ U)
-    (X : DiscreteModule R B.toSubgroup)
-    (hX : X.FiniteKilledFixedInj l
-      (⟨U.1.comap _ continuous_subtypeVal, U.2.subgroupOf B⟩ : OpenNormalSubgroup B.1)
-      ⟨z, hzB⟩ 1) :
+    (U' : OpenNormalSubgroup B.1) (hPU' : ∀ g ∈ P.1.subgroupOf B, ∃ k, g ^ l ^ k ∈ U')
+    (X : DiscreteModule R B.toSubgroup) (hX : X.FiniteKilledFixedInj l U' ⟨z, hzB⟩ 1) :
     X.HasFewCocycles (PlaceAboveLevel N) ((↑) ⁻¹' I)
       (Fintype.card (ι × Gal(Ω/K) ⧸ B.toSubgroup) + 1) := by
   classical
-  refine devissage_induction l.pow_one (P.1.subgroupOf B)
-    (⟨U.1.comap _ continuous_subtypeVal, U.2.subgroupOf B⟩ : OpenNormalSubgroup B.1)
-    (fun g ↦ hP g) (fun Y _ hY ↦ ?_)
+  refine devissage_induction l.pow_one (P.1.subgroupOf B) U' hPU' (fun Y _ hY ↦ ?_)
     (fun hses _ h₁ h₂ ↦ (hasFewCocycles_of_isShortExact hses h₁ h₂).1) X hX
   have h_finite_index : Finite (B.toSubgroup ⧸ P.toSubgroup.subgroupOf B) :=
     (P.toSubgroup.subgroupOf B).quotient_finite_of_isOpen P.isOpen'.preimage_val
@@ -808,14 +804,14 @@ private lemma New.IsLargeLevel.SplitPlaces.map_range_eq_top_of_central {K R ι :
   have hUB : (U : Subgroup Gal(Ω/K)) ≤ B := hUP.trans hPB
   -- The data over the fixed field of `B`, where each split place has one place above it for each
   -- coset of `B`.
-  let U' : OpenNormalSubgroup B.1 := ⟨U.1.comap _ continuous_subtypeVal, U.2.subgroupOf B⟩
+  let U' : OpenNormalSubgroup B.1 := ⟨U.1.comap _ (by fun_prop), U.2.subgroupOf B⟩
   let I' : Set B.toSubgroup := (↑) ⁻¹' I
   let z' : B.toSubgroup := ⟨z, hzB⟩
   let k := Fintype.card (ι × Gal(Ω/K) ⧸ B.toSubgroup) + 1
   -- Upper bound over `B`: filter by `P`-invariants; `P`-fixed modules are projective over `B / P`.
   have hupper (X : DiscreteModule R B.toSubgroup) (hX : X.FiniteKilledFixedInj l U' z' 1) :
       X.HasFewCocycles (PlaceAboveLevel N) I' k :=
-    S.hasFewCocycles_restrict_of_sylow hz hfix hUP hPB hnormal hzB hcopP hP X hX
+    S.hasFewCocycles_restrict_of_sylow hz hfix hUP hPB hnormal hzB hcopP hP U' (fun g ↦ hP g) X hX
   -- Projective modules over `B / U` attain the bound, so cocycles lift over `B`.
   have hproj (F : DiscreteModule R B.toSubgroup) (hF : F.FiniteKilledFixedInj l U' z' 1)
       (hhig : F.IsHigmanProjective U') :
