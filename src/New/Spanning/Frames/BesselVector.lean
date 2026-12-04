@@ -355,11 +355,12 @@ index `i` be alone in its weight `wt i`. Consider the vectors `v` that vanish at
 larger weight and such that `X *ᵥ v` has entries in the ring of integers R = `integers`. Their
 coordinates at `i` form the set c R for some unit c of `A`. -/
 theorem IntegralPlace.exists_unit_leadingCoord_iff_mem_integers {n κ : Type} [Fintype n] [Fintype κ]
-    [DecidableEq n] [DecidableEq κ] {X : Matrix n κ A} (hX : HasLeftInv X) (wt : κ → ℕ) (i : κ)
+    [DecidableEq κ] {X : Matrix n κ A} (hX : HasLeftInv X) (wt : κ → ℕ) (i : κ)
     (hi : ∀ l : κ, wt l = wt i → l = i) :
     ∃ c : Aˣ, ∀ t : A,
       (∃ v : κ → A, X *ᵥ v ∈ intVectors P.integers n ∧ (∀ l : κ, wt i < wt l → v l = 0) ∧ v i = t) ↔
         c⁻¹.val * t ∈ P.integers := by
+  classical
   obtain ⟨b, hb, hprim⟩ := isValuationPair.exists_isPrimitiveMatrix_mul hX wt
   obtain ⟨c, -, hc⟩ := exists_unit_leadingCoord_colLattice (R := P.integers) hb i hi
   -- Hermite reduction identifies the vectors sent to integral vectors with the column lattice of b.

@@ -280,9 +280,10 @@ omit [DecidableEq a] [Fintype b] [DecidableEq b] in
 /-- If `Φ` and `Φ'` are both matched with `Ψ` (`AreMatched ⊤ e χ`), then `Φ = Φ'`. Both vanish off
 the matrices `invLastRows e γ` (the rows `a` of `γ⁻¹`), for invertible `γ`. There both take the
 value `χ (det γ) * Ψ (firstCols e γ)`. -/
-lemma _root_.New.AreMatched.unique [DecidableEq R]
+lemma _root_.New.AreMatched.unique
     (hΦ : AreMatched ⊤ e χ Φ Ψ) (hΦ' : AreMatched ⊤ e χ Φ' Ψ) :
     Φ = Φ' := by
+  classical
   funext x
   by_cases hx : ∃ γ ∈ intGL n ⊤, x = invLastRows e γ
   · obtain ⟨γ, hγ, rfl⟩ := hx
