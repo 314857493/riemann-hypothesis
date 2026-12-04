@@ -110,6 +110,12 @@ lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
 
 end PowerLimit
 
+/-- A fixed point of Frobenius in a field of characteristic `p` lies in the prime field, so it is
+the image of an integer. -/
+private lemma exists_intCast_eq_of_frobenius_eq {k : Type*} [Field k] [CharP k p]
+    {x : k} (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
+  (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
+
 variable (d : ℕ) [PrimeSevenModEight d]
 
 /-- The element `I * √d` lies in `quadInt d`. -/
@@ -122,9 +128,6 @@ private lemma QuadField.exists_map_eq_and_map_star_eq_pow_of_inert {k : Type*} [
     (φ : 𝓞 (QuadField d) →+* k) {z : k} (h_inert : chiK d p = -1)
     (hz : frobenius k p (frobenius k p z) = z) :
     ∃ a : 𝓞 (QuadField d), φ a = z ∧ φ (star a) = frobenius k p z := by
-  -- The fixed points of Frobenius lie in the prime field, so they are images of integers.
-  have prime_field (x : k) (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
-    (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
   -- Frobenius acts as conjugation on `e = φ betaK`, where `betaK = (1 + √-d) / 2`. We write
   -- `z = m + n e` with `m`, `n` fixed by Frobenius and take `a = m + n betaK`.
   have hp_ne_two : p ≠ 2 := fun h_two ↦ by simp [h_two, chiK_two] at h_inert
@@ -141,10 +144,11 @@ private lemma QuadField.exists_map_eq_and_map_star_eq_pow_of_inert {k : Type*} [
     rw [map_sub, map_mul, map_one, he, map_ofNat]
     ring
   obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * φ (betaK d) - 1) :=
-    prime_field _ (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
+    exists_intCast_eq_of_frobenius_eq
+      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
   rw [eq_div_iff hδ_ne] at hn
   -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * φ (betaK d) := prime_field _ <| by
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * φ (betaK d) := exists_intCast_eq_of_frobenius_eq <| by
     rw [map_sub, map_mul, map_intCast, he]
     linear_combination hn
   -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`, the image of `star a`.
@@ -162,8 +166,7 @@ lemma QuadField.exists_map_eq_and_map_star_eq_pow {k : Type*} [Field k] [CharP k
   obtain h_not_inert | h_inert := em' (chiK d p = -1)
   · -- `q_p = p`: Frobenius fixes `z`, so a rational integer will do.
     have hz : frobenius k p z = z := by simpa [h_not_inert, frobenius_def] using hz_pow
-    obtain ⟨n, rfl⟩ : ∃ n : ℤ, n = z :=
-      (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hz)
+    obtain ⟨n, rfl⟩ := exists_intCast_eq_of_frobenius_eq hz
     exact ⟨n, by simp⟩
   · -- `q_p = p²`: Frobenius applied twice fixes `z`.
     have hz : frobenius k p (frobenius k p z) = z := by
