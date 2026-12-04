@@ -46,11 +46,13 @@ namespace New
 `R_q(y) = primeRemainder d q y = ∑_{n ≤ y} λ(n) (1/n - 1/y) - log y / φ(q) - c_q`. Admissible data
 `D` for `P` include scales `x = D.x`, `x₁ = D.x₁` and `b` (`D.logB = log b`) with
 `(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and `log log b ≥ 100 P.constantBound`, and an
-integer `m = D.m` in `[√x, 2 √x]`. Then `R_{q₀}(x) ≤ 56 φ(q₀) log⁵ b / m + |R_{q₀}(x₁)| + log
+integer `m = D.m` in `[√x, 2 √x]`. Then `R_{q₀}(x) ≤ φ(q₀) log⁶ b / m + |R_{q₀}(x₁)| + log
 b · |R₁(x₁)|`. -/
-lemma Data.primeRemainder_le_log_five {P : Parameters} (D : Data P) :
-    primeRemainder P.d P.q₀ D.x ≤ 56 * P.q₀.totient * D.logB ^ 5 / D.m +
+lemma Data.primeRemainder_le {P : Parameters} (D : Data P) :
+    primeRemainder P.d P.q₀ D.x ≤ P.q₀.totient * D.logB ^ 6 / D.m +
       |primeRemainder P.d P.q₀ D.x₁| + D.logB * |primeRemainder P.d 1 D.x₁| := by
+  -- Write `R_{q₀}(x)` through the total remainder, divide the main inequality by `m a #Φ_b`, and
+  -- use `f = φ(q₀) #Φ_a` and `#Φ_a ≤ #Φ_b log b`, where `Φ_a = D.aPlaces` and `Φ_b = D.bPlaces`.
   have h_log : 0 < D.logB := Data.HasLogBound.pos D
   have h_share : (#D.aPlaces : ℝ) ≤ #D.bPlaces * D.logB := by
     rw [D.card_aPlaces]
@@ -58,28 +60,13 @@ lemma Data.primeRemainder_le_log_five {P : Parameters} (D : Data P) :
   have ha_pos : (0 : ℝ) < #D.aPlaces := by rw [D.card_aPlaces]; exact Data.HasLogBound.pos D
   have hb_pos : (0 : ℝ) < #D.bPlaces :=
     (mul_pos_iff_of_pos_right h_log).1 (ha_pos.trans_le h_share)
-  -- The transfer is written for a fifth-power allowance. Its coefficient here is divided by log b.
-  let C : ℝ := 56 * P.q₀.totient / D.logB
-  have h_main : D.m * D.totalRemainder ≤ C * #D.aPlaces * D.a * D.logB ^ 5 := by
-    refine (star_inequality_log_four D).trans_eq ?_
+  have h_main : D.m * D.totalRemainder ≤ P.q₀.totient * (#D.aPlaces : ℝ) * D.a * D.logB ^ 5 := by
+    refine (star_inequality D).trans_eq ?_
     rw [D.f_eq_card_aPlaces_mul, Nat.cast_mul]
-    dsimp [C]
-    field_simp
-  have h := TauCeti.primeRemainder_le_of_two_cutoff_identity (Data.HasLogBound.pos D)
-    (Data.HasLogBound.pos D) ha_pos.le hb_pos (show 0 ≤ C by dsimp [C]; positivity)
+    ring
+  exact TauCeti.primeRemainder_le_of_two_cutoff_identity (Data.HasLogBound.pos D)
+    (Data.HasLogBound.pos D) ha_pos.le hb_pos (Nat.cast_nonneg P.q₀.totient)
     h_share D.totalRemainder_eq h_main
-  refine h.trans_eq ?_
-  congr 2
-  dsimp [C]
-  field_simp
-
-/-- The sixth-power version of the small-cutoff estimate follows from `56 ≤ log b`. -/
-lemma Data.primeRemainder_le {P : Parameters} (D : Data P) :
-    primeRemainder P.d P.q₀ D.x ≤ P.q₀.totient * D.logB ^ 6 / D.m +
-      |primeRemainder P.d P.q₀ D.x₁| + D.logB * |primeRemainder P.d 1 D.x₁| := by
-  have h_log : 0 ≤ D.logB := (Data.HasLogBound.pos D).le
-  grw [D.primeRemainder_le_log_five, show (56 : ℝ) ≤ D.logB from D.le_of_hasLogBound]
-  exact le_of_eq (by ring)
 
 /-- Let `0 < ε < 1/100`. A term `D : Data P` (admissible data) bundles all the choices that the main
 inequality needs, among them integer scales `x`, `x₁`, `b` with `x ^ 1000 ≤ x₁` and `x₁ ^ 100 ≤ b`
