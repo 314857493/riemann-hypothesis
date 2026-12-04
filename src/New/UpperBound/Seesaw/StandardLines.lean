@@ -203,6 +203,38 @@ lemma gradedLatticeBasis_mulVec_apply_inr (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) (c
   simp [gradedLatticeBasis, lineIdele, mulVec, dotProduct, ← e.sum_comp, diagonal_apply,
     apply_ite Units.val]
 
+omit [DecidableEq ι] in
+/-- Recovering the coordinates `c` from `y = gradedLatticeBasis e a π u *ᵥ c` on the three blocks
+`X`, `Unit`, and `Fin s`. -/
+private lemma gradedLatticeBasis_mulVec_coords (e : (X ⊕ Unit) ⊕ Fin s ≃ ι)
+    {c y : ι → 𝔸f E} (hc : gradedLatticeBasis e a π u *ᵥ c = y) :
+    (∀ i : X, y (e (.inl (.inl i))) = c (e (.inl (.inl i)))) ∧
+    (if Odd s then star π.val else 1) * y (e (.inl (.inr ()))) = c (e (.inl (.inr ()))) ∧
+    ∀ b : Fin s, (lineIdele a u b)⁻¹.val * y (e (.inr b)) -
+      (if b = b.rev then π⁻¹.val * y (e (.inl (.inr ()))) else 0) = c (e (.inr b)) := by
+  set y₀ : 𝔸f E := y (e (.inl (.inr ()))) with hy₀
+  set c₀ : 𝔸f E := c (e (.inl (.inr ())))
+  have h_first (i : X) : y (e (.inl (.inl i))) = c (e (.inl (.inl i))) := by
+    simp [← hc, gradedLatticeBasis_mulVec_apply_inl]
+  have h_last : (if Odd s then star π.val else 1) * y₀ = c₀ := by
+    rw [hy₀, ← hc, gradedLatticeBasis_mulVec_apply_inl]
+    by_cases hs : Odd s <;> simp [c₀, hs, ← mul_assoc, ← star_mul]
+  refine ⟨h_first, h_last, fun b ↦ ?_⟩
+  have hy_inr : y (e (.inr b)) = (if b = b.rev then u.val * (star π * π)⁻¹.val else 0) * c₀ +
+      (lineIdele a u b).val * c (e (.inr b)) := by
+    rw [← hc, gradedLatticeBasis_mulVec_apply_inr]
+  rw [hy_inr, mul_add, Units.inv_mul_cancel_left]
+  by_cases hb : b = b.rev
+  · have hu : (lineIdele a u b).val = u.val := by simp [lineIdele, odd_of_eq_rev hb]
+    have h_inv : (star π * π)⁻¹.val * star π.val = π⁻¹.val := by simp [mul_assoc, ← star_mul]
+    have h_glue : (lineIdele a u b)⁻¹.val * (u.val * (star π * π)⁻¹.val * c₀) = π⁻¹.val * y₀ :=
+      calc _ = (star π * π)⁻¹.val * c₀ := by rw [← hu, mul_assoc, Units.inv_mul_cancel_left]
+        _ = (star π * π)⁻¹.val * (star π.val * y₀) := by
+            rw [← h_last, ite_eq_left (odd_of_eq_rev hb)]
+        _ = π⁻¹.val * y₀ := by rw [← mul_assoc, h_inv]
+    rw [ite_eq_left hb, ite_eq_left hb, h_glue, add_sub_cancel_left]
+  · simp [hb]
+
 namespace Grading.SpansLattice
 
 section LatticeMembership
@@ -243,31 +275,9 @@ lemma mem_lattice_iff {y : ι → 𝔸f E} :
   -- The three expressions are the coordinates `c` of `y` in the basis.
   obtain ⟨c, hc, h_mem⟩ : ∃ c : ι → 𝔸f E, gradedLatticeBasis Y.indexEquiv a π u *ᵥ c = y ∧
       (y ∈ V.lattice 1 ↔ ∀ i : ι, c i ∈ Ô E) := hL.exists_gradedLatticeBasis_mulVec_eq y
-  set y₀ : 𝔸f E := y (Y.indexEquiv (.inl (.inr ()))) with hy₀
-  set c₀ : 𝔸f E := c (Y.indexEquiv (.inl (.inr ())))
-  have h_first (i : X) : y (Y.indexEquiv (.inl (.inl i))) = c (Y.indexEquiv (.inl (.inl i))) := by
-    simp [← hc, gradedLatticeBasis_mulVec_apply_inl]
-  have h_last : (if Odd s then star π.val else 1) * y₀ = c₀ := by
-    rw [hy₀, ← hc, gradedLatticeBasis_mulVec_apply_inl]
-    by_cases hs : Odd s <;> simp [c₀, hs, ← mul_assoc, ← star_mul]
-  have h_line (b : Fin s) : (lineIdele a u b)⁻¹.val * y (Y.indexEquiv (.inr b)) -
-      (if b = b.rev then π⁻¹.val * y₀ else 0) = c (Y.indexEquiv (.inr b)) := by
-    have hy_inr : y (Y.indexEquiv (.inr b)) = (if b = b.rev then u.val * (star π * π)⁻¹.val
-        else 0) * c₀ + (lineIdele a u b).val * c (Y.indexEquiv (.inr b)) := by
-      rw [← hc, gradedLatticeBasis_mulVec_apply_inr]
-    rw [hy_inr, mul_add, Units.inv_mul_cancel_left]
-    by_cases hb : b = b.rev
-    · have hu : (lineIdele a u b).val = u.val := by simp [lineIdele, odd_of_eq_rev hb]
-      have h_inv : (star π * π)⁻¹.val * star π.val = π⁻¹.val := by simp [mul_assoc, ← star_mul]
-      have h_glue : (lineIdele a u b)⁻¹.val * (u.val * (star π * π)⁻¹.val * c₀) = π⁻¹.val * y₀ :=
-        calc _ = (star π * π)⁻¹.val * c₀ := by rw [← hu, mul_assoc, Units.inv_mul_cancel_left]
-          _ = (star π * π)⁻¹.val * (star π.val * y₀) := by
-              rw [← h_last, ite_eq_left (odd_of_eq_rev hb)]
-          _ = π⁻¹.val * y₀ := by rw [← mul_assoc, h_inv]
-      rw [ite_eq_left hb, ite_eq_left hb, h_glue, add_sub_cancel_left]
-    · simp [hb]
+  obtain ⟨h_first, h_last, h_line⟩ := gradedLatticeBasis_mulVec_coords Y.indexEquiv hc
   simp only [h_mem, h_first, h_last, h_line, Y.indexEquiv.surjective.forall, Sum.forall,
-    Unique.forall_iff, and_assoc, c₀]
+    Unique.forall_iff, and_assoc]
 
 /-- The grading `Y` of the hermitian space `V` gives each basis vector an integer grade: `0` on
 `X ⊕ Unit` and `s - 1 - 2 b` at the vector `b` of the string of length `s`. If the lattice
