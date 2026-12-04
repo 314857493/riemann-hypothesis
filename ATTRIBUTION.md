@@ -33,7 +33,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Cohomology/Etale/Basic.lean` | `restrictAlg` | `Algebra.restrictScalars`, `Algebra.compHom` | `Mathlib/Algebra/Algebra/RestrictScalars.lean`, `Mathlib/Algebra/Algebra/Defs.lean` |
 | `src/Lib/Cohomology/Etale/DenseSubfunctors.lean` | `New.Variety.mayer_vietoris_shortExact` | `CategoryTheory.CommSq.shortComplex` | `Mathlib/Algebra/Homology/CommSq.lean` |
 | `src/Lib/Cohomology/Hodge/Site.lean` | `New.Variety.exteriorMap_iotaMulti` | `ExteriorAlgebra.map_apply_ιMulti` | `Mathlib/LinearAlgebra/ExteriorAlgebra/Basic.lean` |
-| `src/Lib/Cohomology/ProperBaseChange/SubringSplitting.lean` | `New.Variety.absIntegrallyClosedSubrings.exists_valuationSubring_mem_range_comap` | `Ideal.image_subset_nonunits_valuationSubring` | `Mathlib/RingTheory/Valuation/LocalSubring.lean` |
 | `src/Lib/Cyclotomic/Stickelberger.lean` | `New.OddPart.isOfFinOrder_of_norm_eq_one` | `Polynomial.pow_eq_one_of_mahlerMeasure_eq_one` | `Mathlib/NumberTheory/MahlerMeasure.lean` |
 | `src/Lib/Cyclotomic/Voronoi.lean` | `New.OddPart.exists_isStickelbergerBound` | `Matrix.det_eq_zero_of_mulVec_eq_zero_of_mem_nonZeroDivisors` | `Mathlib/LinearAlgebra/Matrix/Adjugate.lean` |
 | `src/Lib/DiscreteSeries/FlenstedJensen/SquareIntegrability.lean` | `New.sq_le_norm_det_blockDiagPart` | `Matrix.IsHermitian.det_abs` | `Mathlib/Analysis/Matrix/Order.lean` |
