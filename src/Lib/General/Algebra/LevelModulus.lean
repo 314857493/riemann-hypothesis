@@ -275,19 +275,18 @@ lemma modDatum_vacVector (Ψ : Matrix n' n 𝔪.ResidueRing → ℂ) :
   -- vacuum.
   simp [modDatum, integrated_schrodingerOp]
 
-/-- Let the ideal of the modulus `𝔪` be `(star g)`, and let `x` be a finite adelic vector of
-`V.hom V' = Hom(V, V')` with `g x` in `Ô E` (integral). Apply the Heisenberg operator `ϱ` of
-`New.finVec x` (finite part `α x`, where `α` is the finite idele of the Weil data; real part zero)
-to the vacuum `vacElem`. The result is `∑_T New.stdLattice.selfDualAddChar E (z T) • New.modDatum V
-V' 𝔪 (Pi.single T 1) Fock.vacVector` for some `z`, where `T` runs over the matrices modulo `𝔪`, and
-each datum has real part the Gaussian `Fock.vacVector`, equals the lift of the indicator of `T` at
-the places dividing `𝔪`, and equals the vacuum elsewhere. -/
-lemma exists_rho_finVec_vacElem_eq_sum_modDatum {g : 𝓞 E} (h_ideal : 𝔪.ideal = span {star g})
-    (hx : ∀ i : n' × n, algebraMap E (𝔸f E) g * x i ∈ Ô E) :
-    ∃ z : Matrix n' n 𝔪.ResidueRing → 𝔸f E,
+/-- Under the hypotheses of `exists_rho_finVec_vacElem_eq_sum_modDatum`, there exist `y` and an
+integral vector `u : n' × n → Ô E` such that translating the vacuum by `finVec x` equals
+`semichar y • selfDualAddChar E (half * star y ⬝ᵥ x)` times the Schrödinger operator of the lifted
+character `r ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u)` applied to the vacuum. -/
+private lemma exists_rho_finVec_vacElem_eq_schrodingerOp {g : 𝓞 E}
+    (h_ideal : 𝔪.ideal = span {star g}) (hx : ∀ i : n' × n, algebraMap E (𝔸f E) g * x i ∈ Ô E) :
+    ∃ (y : n' × n → 𝔸f E) (u : n' × n → Ô E),
       (V.hom V').ϱ (finVec x) (Space.vacElem (V.hom V')) =
-        ∑ T : Matrix n' n 𝔪.ResidueRing,
-          selfDualAddChar E (z T) • modDatum V V' 𝔪 (Pi.single T 1) Fock.vacVector := by
+        semichar y • selfDualAddChar E (half * star y ⬝ᵥ x) •
+          schrodingerOp (V.hom V') 𝔪.places
+            (𝔪.liftFn fun r ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u))
+            (Space.vacElem (V.hom V')) := by
   -- `x` differs by a lattice vector `y` from its part above the conjugates of the places of `𝔪`.
   -- The operator `finHeisenbergOp y` fixes the vacuum, and the translate of the vacuum by that part
   -- is the datum of an additive character modulo `𝔪` (`schrodingerOp_char_eq_translate_projOn`).
@@ -307,18 +306,30 @@ lemma exists_rho_finVec_vacElem_eq_sum_modDatum {g : 𝓞 E} (h_ideal : 𝔪.ide
     h_ker_mul q ⟨𝔪.generator, 𝔪.generator_spec.1⟩ (by simp [generator_spec])⟩
   have h_part : x + y = star (idem 𝔪.places • 𝔪.generator⁻¹.val • Subtype.val ∘ u) := by
     ext; simp [y, u]
-  -- The translate is a multiple of the operator of that character applied to the vacuum.
   let W := V.hom V'
-  have h_translate : W.ϱ (finVec x) W.vacElem =
-      semichar y • selfDualAddChar E (half * star y ⬝ᵥ x) •
-        schrodingerOp W 𝔪.places (𝔪.liftFn fun r ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u))
-          W.vacElem := calc
+  refine ⟨y, u, ?_⟩
+  calc W.ϱ (finVec x) W.vacElem
     _ = semichar y • W.ϱ (finVec x) (W.ϱ (finVec y) W.vacElem) := by
       conv_lhs => rw [← finHeisenbergOp_vacElem hy]
       simp [W, finHeisenbergOp]
     _ = semichar y • selfDualAddChar E (half * star y ⬝ᵥ x) • W.ϱ (finVec (x + y)) W.vacElem := by
       rw [rho_finVec_rho_finVec]
     _ = _ := by rw [schrodingerOp_char_eq_translate_projOn, projOn_vacElem, h_part]
+
+/-- Let the ideal of the modulus `𝔪` be `(star g)`, and let `x` be a finite adelic vector of
+`V.hom V' = Hom(V, V')` with `g x` in `Ô E` (integral). Apply the Heisenberg operator `ϱ` of
+`New.finVec x` (finite part `α x`, where `α` is the finite idele of the Weil data; real part zero)
+to the vacuum `vacElem`. The result is `∑_T New.stdLattice.selfDualAddChar E (z T) • New.modDatum V
+V' 𝔪 (Pi.single T 1) Fock.vacVector` for some `z`, where `T` runs over the matrices modulo `𝔪`, and
+each datum has real part the Gaussian `Fock.vacVector`, equals the lift of the indicator of `T` at
+the places dividing `𝔪`, and equals the vacuum elsewhere. -/
+lemma exists_rho_finVec_vacElem_eq_sum_modDatum {g : 𝓞 E} (h_ideal : 𝔪.ideal = span {star g})
+    (hx : ∀ i : n' × n, algebraMap E (𝔸f E) g * x i ∈ Ô E) :
+    ∃ z : Matrix n' n 𝔪.ResidueRing → 𝔸f E,
+      (V.hom V').ϱ (finVec x) (Space.vacElem (V.hom V')) =
+        ∑ T : Matrix n' n 𝔪.ResidueRing,
+          selfDualAddChar E (z T) • modDatum V V' 𝔪 (Pi.single T 1) Fock.vacVector := by
+  obtain ⟨y, u, h_translate⟩ := exists_rho_finVec_vacElem_eq_schrodingerOp V V' h_ideal hx
   have h_lift : (fun r : n' × n → 𝔪.ResidueRing ↦ 𝔪.primAddChar (r ⬝ᵥ 𝔪.reduction ∘ u)) =
     (fun T ↦ 𝔪.primAddChar (matrixToVec T ⬝ᵥ 𝔪.reduction ∘ u)) ∘ vecToMatrix := rfl
   rw [h_translate, h_lift, ← modDatum_vacVector, modDatum_eq_sum]
