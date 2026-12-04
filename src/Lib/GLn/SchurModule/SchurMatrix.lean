@@ -270,6 +270,60 @@ lemma rowSubst_detPow : rowSubst g (detPow R n e) = (∏ τ : Φ, (g τ).det ^ e
 
 variable [DecidableEq Φ]
 
+/-- For any coloured filling `F` whose columns consist of those of `κ` together with `e τ` full-
+height columns at each place `τ`, its minor product `minorProduct R F` lies in the `R`-span of
+`nablaBasis R n κ U * detPow R n e`. -/
+private lemma minorProduct_mem_range_nablaBasis_mul_detPow
+    (F : ColoredTableau (fst : (Σ τ : Φ, n τ) → Φ)
+      (Sigma.fst ⊕ᵥ Sigma.fst :
+        (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ (Σ τ : Φ, Fin (e τ)) → Φ)
+      ((fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst)) :
+    minorProduct R F ∈ (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦
+      nablaBasis R n κ U * detPow R n e).range := by
+  let J : Type := (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ Σ τ : Φ, Fin (e τ)
+  let colour : J → Φ := Sigma.fst ⊕ᵥ Sigma.fst
+  let height : J → ℕ := (fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst
+  -- The entries of the filling `F` are the rows `⟨colour j, T j s⟩`.
+  have h_rows (j : J) (s : Fin (height j)) :
+      ∃ a : n (colour j), (sigmaSubtype (colour j)).symm a = F j s :=
+    (sigmaSubtype (colour j)).symm.surjective (F j s)
+  choose T hT using h_rows
+  have h_expand (τ : Φ) : ∃ a : BasisTableau (n τ) (rankAt n τ) (κ τ) → R,
+      ∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a U • tableauPoly R id U.val =
+        tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩) :=
+    exists_sum_basisTableau_smul_eq R _
+  choose a ha using h_expand
+  -- A minor of full height is a multiple of the determinant (`rowSubst_minor` with `z = 1`).
+  have h_full (j : Σ τ : Φ, Fin (e τ)) : ∃ b_j : R,
+      (minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ)) =
+        b_j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ) := by
+    refine ⟨det ((1 : Matrix (n j.fst) (n j.fst) R).submatrix (T (.inr j))
+      (rowEquivFin n j.fst).symm), ?_⟩
+    exact (rowSubst_one _).symm.trans (rowSubst_minor (R := R) (fun _ ↦ 1) j.fst (T (.inr j)))
+  choose b hb using h_full
+  -- Multiply all these expansions together.
+  rw [← funext₂ hT]
+  refine ⟨fun U ↦ (∏ j, b j) * ∏ τ, a τ (U τ), ?_⟩
+  have h_prod :
+      (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
+          (∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a τ U • tableauPoly R id U.val)) *
+          ∏ j : Σ τ : Φ, Fin (e τ),
+            b j • minor R (fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ)) =
+        (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
+          (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
+          ∏ j : Σ τ : Φ, Fin (e τ), minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ) := by
+    simp only [ha, hb]
+  -- The rows of the filling, as elements of the sigma type.
+  have h_entry (τ : Φ) (t : n τ) : ((sigmaSubtype τ).symm t : Σ σ : Φ, n σ) = ⟨τ, t⟩ := rfl
+  -- The left side of `h_prod` is the combination of the `nablaBasis R n κ U * detPow R n e` with
+  -- the coefficients above, the right side the minor product of the filling, after unfolding `J`.
+  -- `using!`: after simp the two sides differ only by `(id ∘ T j) s` against `T j s` inside a
+  -- dependent pair, where simp does not rewrite.
+  simpa [linearCombination_apply, ← Fin.prod_const, -prod_const, J, colour, height,
+    nablaBasis, h_entry, rowEquivFin, minor, AlgHom.map_det, Matrix.map, detPow, Fintype.prod_sigma,
+    minorProduct, tableauPoly, prod_univ_sum, prod_smul, sum_mul, smul_sum,
+    ← mul_smul] using! h_prod
+
 /-- Consider polynomials over `R` in a matrix of variables whose rows, indexed by pairs (τ, row of
 `n τ`), are coloured by the place τ. Let f be a Borel semi-invariant (`nabla`) whose weight is
 `diagramWeight (rankAt n) κ` plus `e τ` at each column i < |n τ| of each place τ, i.e. the weight of
@@ -300,48 +354,7 @@ lemma nabla_le_span_nablaBasis_mul_detPow :
   rw [← h_weight]
   refine (hI.nabla_le_span R).trans ?_
   rw [span_le, Set.range_subset_iff]
-  intro i
-  -- The entries of the filling `I i` are the rows `⟨colour j, T j s⟩`.
-  have h_rows (j : J) (s : Fin (height j)) :
-      ∃ a : n (colour j), (sigmaSubtype (colour j)).symm a = I i j s :=
-    (sigmaSubtype (colour j)).symm.surjective (I i j s)
-  choose T hT using h_rows
-  have h_expand (τ : Φ) : ∃ a : BasisTableau (n τ) (rankAt n τ) (κ τ) → R,
-      ∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a U • tableauPoly R id U.val =
-        tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩) :=
-    exists_sum_basisTableau_smul_eq R _
-  choose a ha using h_expand
-  -- A minor of full height is a multiple of the determinant (`rowSubst_minor` with `z = 1`).
-  have h_full (j : Σ τ : Φ, Fin (e τ)) : ∃ b_j : R,
-      (minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ)) =
-        b_j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ) :=
-    by
-    refine ⟨det ((1 : Matrix (n j.fst) (n j.fst) R).submatrix (T (.inr j))
-      (rowEquivFin n j.fst).symm), ?_⟩
-    exact (rowSubst_one _).symm.trans (rowSubst_minor (R := R) (fun _ ↦ 1) j.fst (T (.inr j)))
-  choose b hb using h_full
-  -- Multiply all these expansions together.
-  rw [← funext₂ hT]
-  refine ⟨fun U ↦ (∏ j, b j) * ∏ τ, a τ (U τ), ?_⟩
-  have h_prod :
-      (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a τ U • tableauPoly R id U.val)) *
-          ∏ j : Σ τ : Φ, Fin (e τ),
-            b j • minor R (fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ)) =
-        (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
-          ∏ j : Σ τ : Φ, Fin (e τ), minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ) := by
-    simp only [ha, hb]
-  -- The rows of the filling, as elements of the sigma type.
-  have h_entry (τ : Φ) (t : n τ) : ((sigmaSubtype τ).symm t : Σ σ : Φ, n σ) = ⟨τ, t⟩ := rfl
-  -- The left side of `h_prod` is the combination of the `nablaBasis R n κ U * detPow R n e` with
-  -- the coefficients above, the right side the minor product of the filling, after unfolding `J`.
-  -- `using!`: after simp the two sides differ only by `(id ∘ T j) s` against `T j s` inside a
-  -- dependent pair, where simp does not rewrite.
-  simpa [linearCombination_apply, ← Fin.prod_const, -prod_const, J, colour, height,
-    nablaBasis, h_entry, rowEquivFin, minor, AlgHom.map_det, Matrix.map, detPow, Fintype.prod_sigma,
-    minorProduct, tableauPoly, prod_univ_sum, prod_smul, sum_mul, smul_sum,
-    ← mul_smul] using! h_prod
+  exact fun i ↦ minorProduct_mem_range_nablaBasis_mul_detPow e (I i)
 
 /-- The map `New.GL.nablaCombination` κ, which sends coefficients to the linear combination of the
 basis minor products b_i, is injective. -/
