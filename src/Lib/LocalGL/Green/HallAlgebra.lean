@@ -19,7 +19,7 @@ public import Lib.General.Groups.BesselGroups
 public import Lib.General.Groups.CharacterTheory
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 
 /-!
 # Hall algebra of class functions: induction product, Mackey formula, Frobenius reciprocity
@@ -807,41 +807,41 @@ lemma classInner_evalGL [DecidableEq ι] :
     finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv]
   rfl
 
-/-- An automorphism `g` of `K ^ m` that maps a subspace `U` into a subspace `Y` of the same
-dimension maps `U` onto `Y`. -/
-private lemma smul_eq_of_forall_mem {K : Type*} [Field K] {m : ℕ} (g : (End K (Fin m → K))ˣ)
-    {U Y : Submodule K (Fin m → K)} (h : ∀ x ∈ U, g.val x ∈ Y) (hd : finrank K Y = finrank K U) :
-    g • U = Y :=
-  eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 h)
-    (((toLinearEquiv g).finrank_map_eq U).trans hd.symm)
+private lemma hallEquiv_blockAverage [Fintype k] (F : Hall k) (a : SimClass k) :
+    hallEquiv (F.blockAverage a) =
+      TauCeti.HallAlgebra.blockAverage (hallEquiv F) (simClassEquiv a) :=
+  TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by
+    rw [hallEquiv_apply, simClassEquiv_symm_ofEnd, ← simClassOf_out a, simClassEquiv_simClassOf,
+      blockAverage_simClassOf, TauCeti.HallAlgebra.blockAverage_ofEnd, finMean_eq,
+      Fintype.expect_eq_sum_div_card]
+    exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
+      rw [hallEquiv_apply, simClassEquiv_symm_ofEnd]
+      exact congrArg F <| simClassOf_eq_of_equiv (.prodComm k _ _) fun _ ↦ by
+        simp [blockTriangularEnd, Module.End.blockTriangular_apply, add_comm]
 
-/-- The index of the stabiliser of `U` in the automorphism group of `k ^ n` is the number of
-subspaces of dimension `dim U`. -/
-private lemma index_stabilizer_eq_card (U : Submodule k (Fin n → k)) :
-    (stabilizer (End k (Fin n → k))ˣ U).index =
-      #{Y : Submodule k (Fin n → k) | finrank k Y = finrank k U} := by
-  let eGL := Matrix.GeneralLinearGroup.toLin (n := Fin n) (R := k)
-  rw [← (stabilizer (End k (Fin n → k))ˣ U).index_comap_of_surjective eGL.surjective]
-  change (stabilizer (GL (Fin n) k) U).index = _
-  rw [Matrix.GeneralLinearGroup.index_stabilizer_submodule_eq_natCard, Nat.card_eq_fintype_card]
-  exact Fintype.card_of_subtype {Y : Submodule k (Fin n → k) | finrank k Y = finrank k U}
-    fun Y ↦ mem_filter_univ Y
+private lemma rankInner_eq_tauCeti [Fintype k] [DecidableEq k] (n : ℕ) (F H : Hall k) :
+    rankInner n F H = TauCeti.HallAlgebra.rankInner n (hallEquiv F) (hallEquiv H) := by
+  rw [rankInner, TauCeti.HallAlgebra.rankInner_def,
+    finMean_equiv Matrix.GeneralLinearGroup.toLin.toEquiv (fun _ ↦ rfl), finMean_eq,
+    Fintype.expect_eq_sum_div_card]
+  exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
+    rw [hallEquiv_apply, hallEquiv_apply, simClassEquiv_symm_ofEnd]; rfl
 
-/-- A sum over the dimensions `p ≤ n` is a sum over the subspaces `U` of `k ^ n`, where the term of
-`U` is the term of its dimension divided by the number of subspaces of that dimension. -/
-private lemma sum_range_eq_sum_submodule (M : ℕ → ℂ) :
-    ∑ p ∈ .range (n + 1), M p = ∑ U : Submodule k (Fin n → k),
-      M (finrank k U) /
-        #(univ.filter fun Y : Submodule k (Fin n → k) ↦ finrank k Y = finrank k U) := by
-  let d (U : Submodule k (Fin n → k)) : ℕ := finrank k U
-  show ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U}
-  have image_d : Finset.range (n + 1) = univ.image d := by
-    refine Subset.antisymm (fun p hp ↦ ?_) (by simp [subset_iff, (finrank_le _).trans, d])
-    obtain ⟨f, hf⟩ : ∃ f : (Fin p → k) →ₗ[k] Fin n → k, Function.Injective f :=
-      finrank_le_iff_exists_linearMap.1 (by simpa [Nat.lt_succ_iff] using hp)
-    exact mem_image.2 ⟨_, mem_univ _, (finrank_range_of_inj hf).trans (finrank_fin_fun k)⟩
-  rw [sum_comp (fun p ↦ M p / (#{Y | d Y = p} : ℂ)) d]
-  exact sum_congr image_d (by simp [field])
+private lemma hallEquiv_skew [Fintype k] [DecidableEq k] (d : ℕ) (F H : Hall k) :
+    hallEquiv (skew d F H) = TauCeti.HallAlgebra.mulAdjoint d (hallEquiv F) (hallEquiv H) :=
+  funext fun _ ↦ by
+    simp only [hallEquiv_apply, skew, TauCeti.HallAlgebra.mulAdjoint_apply, rankInner_eq_tauCeti,
+      hallEquiv_blockAverage, Equiv.apply_symm_apply]
+
+private lemma isCuspidal_iff_tauCeti [Fintype k] {F : Hall k} :
+    F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
+  rw [IsCuspidal, TauCeti.HallAlgebra.isCuspidal_iff]
+  exact ⟨fun h a b ha hb ↦ by
+    rw [← simClassEquiv.apply_symm_apply a, ← hallEquiv_blockAverage]
+    exact h _ _ (by simpa [← dim_simClassEquiv] using ha) (by simpa [← dim_simClassEquiv] using hb),
+  fun h a b ha hb ↦ by
+    simpa [← hallEquiv_blockAverage] using
+      h (simClassEquiv a) (simClassEquiv b) (by simpa using ha) (by simpa using hb)⟩
 
 /-- `Hall k` is the space of complex functions on similarity classes of matrices over the finite
 field k, with product given by parabolic induction. In it, `rankInner n (A * B) X`, the
@@ -851,74 +851,9 @@ b). -/
 lemma rankInner_mul_eq_sum_skew :
     rankInner n (A * B) X =
       ∑ p ∈ HasAntidiagonal.antidiagonal n, rankInner p.1 A (skew p.2 B X) := by
-  -- Expand `A * B` as a sum over pairs `(g, U)`, `U` a `g`-stable subspace, and sum first over `g`
-  -- in the stabiliser of `U`, which is the group of block triangular matrices for `U ⊕ Z`.
-  let d (U : Submodule k (Fin n → k)) : ℕ := finrank k U
-  -- A sum over dimensions `p ≤ n` is a sum over subspaces, each weighted by `1 / #{dim = p}`.
-  have sum_dim (M : ℕ → ℂ) : ∑ p ∈ .range (n + 1), M p = ∑ U, M (d U) / #{Y | d Y = d U} :=
-    sum_range_eq_sum_submodule n M
-  rw [Nat.sum_antidiagonal_eq_sum_range_succ_mk, rankInner, finMean_eq, sum_dim]
-  -- Expanding the product, the left side is a sum over the pairs `(g, U)`.
-  suffices h_pairs : (∑ x : Σ g : (End k (Fin n → k))ˣ, StableSubspace g.val,
-        starRingEnd ℂ (A (simClassOf x.2.endOnSub)) * starRingEnd ℂ (B (simClassOf x.2.endOnQuot)) *
-          X (simClassOf x.1.val)) / (Fintype.card (End k (Fin n → k))ˣ : ℂ) =
-      ∑ U, rankInner (d U) A (skew (n - d U) B X) / (#{Y | d Y = d U} : ℂ) by
-    simpa [mul_simClassOf, sum_mul, sum_sigma', finsum_eq_sum_of_fintype] using h_pairs
-  -- Reindex the pairs `(g, U)` by `U` first, then `g` in its stabiliser.
-  let pairs : (Σ U : Submodule k (Fin n → k), stabilizer (End k (Fin n → k))ˣ U) ≃
-      Σ g : (End k (Fin n → k))ˣ, StableSubspace g.val :=
-    { toFun x := ⟨x.snd, x.fst, map_le_iff_le_comap.1 x.snd.property.le⟩
-      invFun y := ⟨y.snd.val, y.fst, smul_eq_of_forall_mem y.fst y.snd.property rfl⟩ }
-  rw [← pairs.sum_comp, Fintype.sum_sigma, sum_div]
-  congr with U
-  -- The stabiliser of `U` is parametrised by the three blocks.
-  obtain ⟨Z, hZ⟩ : ∃ Z, IsCompl U Z := U.exists_isCompl
-  let e : (Z × U) ≃ₗ[k] Fin n → k := Z.prodEquivOfIsCompl U hZ.symm
-  -- The automorphism of `Z × U` with diagonal blocks `b`, `a` and off-diagonal block `x`, carried
-  -- to `Fin n → k` by `e`, maps `U` into `U`; an element of the stabiliser maps `U` onto `U`.
-  have skewProd_mem (a : (End k U)ˣ) (b : (End k Z)ˣ) (x : Z →ₗ[k] U) (u : U) :
-      (congrLinearEquiv e (ofLinearEquiv (.skewProd (toLinearEquiv b) (toLinearEquiv a) x)) :
-        End k (Fin n → k)) u ∈ U := by
-    simp [e]
-  have map_eq (g : (End k (Fin n → k))ˣ) (hg : g ∈ stabilizer (End k (Fin n → k))ˣ U) :
-      U.map (toLinearEquiv g : (Fin n → k) →ₗ[k] Fin n → k) = U := hg
-  let blocks : (End k U)ˣ × (End k Z)ˣ × (Z →ₗ[k] U) ≃ stabilizer (End k (Fin n → k))ˣ U :=
-    { toFun := fun (a, b, x) ↦
-        ⟨congrLinearEquiv e (ofLinearEquiv (.skewProd (toLinearEquiv b) (toLinearEquiv a) x)),
-          smul_eq_of_forall_mem _ (fun u hu ↦ skewProd_mem a b x ⟨u, hu⟩) rfl⟩
-      invFun := fun ⟨g, hg⟩ ↦
-        (ofLinearEquiv ((toLinearEquiv g).ofSubmodules U U (map_eq g hg)),
-          congrLinearEquiv (U.quotientEquivOfIsCompl Z hZ)
-            (ofLinearEquiv (Quotient.equiv U U (toLinearEquiv g) (map_eq g hg))),
-          U.projectionOnto Z hZ ∘ₗ domRestrict g Z)
-      left_inv _ := by ext <;> simp [e]
-      right_inv _ := by
-        ext : 2
-        simp [e, LinearMap.ext_iff]
-        grind [projection_add_projection_eq_self] }
-  -- Orbit-stabiliser: the order of the group is `#{dim = d U}` times that of the stabiliser, so
-  -- the term of `U` is the weight times an average over the stabiliser.
-  rw [← Nat.card_eq_fintype_card, ← (stabilizer (End k (Fin n → k))ˣ U).index_mul_card,
-    index_stabilizer_eq_card n U, Nat.card_eq_fintype_card, Nat.cast_mul, div_mul_eq_div_div_swap,
-    ← finMean_eq, finMean_equiv blocks fun _ ↦ rfl]
-  -- For the element with blocks `a`, `b`, `x`, the restriction to `U` is `a`, the map on the
-  -- quotient is similar to `b`, and the whole map to `blockTriangularEnd a b x`.
-  have h_sub (a : (End k U)ˣ) (b : (End k Z)ˣ) (x : Z →ₗ[k] U) :
-      simClassOf (pairs ⟨U, blocks (a, b, x)⟩).2.endOnSub = simClassOf a.val := by
-    refine congrArg simClassOf (LinearMap.ext fun u ↦ Subtype.ext ?_)
-    simp [pairs, blocks, ↓Equiv.coe_fn_mk, e, endOnSub]
-  have h_quot (a : (End k U)ˣ) (b : (End k Z)ˣ) (x : Z →ₗ[k] U) :
-      simClassOf (pairs ⟨U, blocks (a, b, x)⟩).2.endOnQuot = simClassOf b.val :=
-    simClassOf_endOnQuot _ (by simp [pairs, blocks, ↓Equiv.coe_fn_mk, e]) _
-      (projectionOnto_surjective hZ.symm) (by simp [pairs, ↓Equiv.coe_fn_mk])
-  have h_whole (a : (End k U)ˣ) (b : (End k Z)ˣ) (x : Z →ₗ[k] U) :
-      simClassOf (pairs ⟨U, blocks (a, b, x)⟩).1.1 = simClassOf (blockTriangularEnd a.1 b.1 x) :=
-    simClassOf_eq_of_equiv e.symm (by simp [pairs, blocks, ↓Equiv.coe_fn_mk, add_comm])
-  -- Both sides become means over `a`, `b`, `x`: `dim Z = n - dim U`, and `blockAverage_simClassOf`
-  -- computes the block average on the representatives `a`, `b`.
-  have dim_eq : n = finrank k Z + finrank k U := by simpa using e.finrank_eq.symm
-  simp [h_sub, h_quot, h_whole, d, finMean_prod, rankInner_eq_classInner_simClassOf,
-    blockAverage_simClassOf, skew, classInner, mul_assoc, ← finMean_const_mul, dim_eq]
+  let := Classical.decEq k; let := Fintype.ofFinite k
+  simpa only [rankInner_eq_tauCeti, hallEquiv_mul, hallEquiv_skew] using
+    TauCeti.HallAlgebra.rankInner_mul_eq_sum_mulAdjoint n (hallEquiv A) (hallEquiv B) (hallEquiv X)
 
 end InductionMean
 
@@ -943,12 +878,11 @@ other than `d`, then `rankInner (d + n) (f * H) F = rankInner n H (skew d f F)`,
 parabolic induction product. -/
 lemma rankInner_mul_eq_rankInner_skew (hf : ∀ c : SimClass k, c.dim ≠ d → f c = 0) :
     rankInner (d + n) (f * H) F = rankInner n H (skew d f F) := by
-  -- In the expansion `rankInner_mul_eq_sum_skew` over the sizes (p, q) of the two diagonal blocks
-  -- only (p, q) = (n, d) survives, as `f` vanishes off dimension `d`.
-  rw [mul_comm, rankInner_mul_eq_sum_skew, sum_eq_single_of_mem (n, d) (by simp [add_comm])]
-  intro p _ _
-  have h_size : p.2 ≠ d := by grind [HasAntidiagonal.mem_antidiagonal]
-  simp [hf, h_size, rankInner, skew]
+  let := Classical.decEq k; let := Fintype.ofFinite k
+  rw [rankInner_eq_tauCeti, hallEquiv_mul, rankInner_eq_tauCeti, hallEquiv_skew]
+  exact TauCeti.HallAlgebra.rankInner_mul_eq_rankInner_mulAdjoint n
+    (fun c hc ↦ hf _ (by simpa only [← dim_simClassEquiv, Equiv.apply_symm_apply] using hc))
+    (hallEquiv H) (hallEquiv F)
 
 omit [Finite k] in
 /-- The only class of dimension `0` is that of the zero map of the zero space. -/
@@ -997,15 +931,10 @@ function x ↦ average over y in GL_d(k) of conj f(y) · δc(x, y), with δ the 
 `New.Hall.blockAverage`. Then `skew d f c` equals the unit `1` of the Hall algebra times
 `rankInner d f c`, the average over GL_d(k) of conj f · c. -/
 lemma skew_of_isCuspidal : skew d f c = rankInner d f c • 1 := by
-  funext o
-  by_cases h_o : o.dim = 0
-  · -- At a class of dimension zero `blockAverage` of `c` is `c` itself.
-    have h_avg : c.blockAverage o = c := funext fun a ↦ (blockAverage_of_dim_eq_zero c h_o a).1
-    simp [skew, h_avg, h_o]
-  · -- At any other class it vanishes on blocks of size `d ≠ 0`, as `c` is cuspidal.
-    have h_avg (g : (End k (Fin d → k))ˣ) : c.blockAverage o (simClassOf g.val) = 0 :=
-      hc o _ h_o (by simpa using hd)
-    simp [skew, rankInner, h_avg, h_o]
+  let := Classical.decEq k; let := Fintype.ofFinite k
+  refine hallEquiv.injective ?_
+  simpa only [hallEquiv_skew, hallEquiv_smul, hallEquiv_one, rankInner_eq_tauCeti] using
+    TauCeti.HallAlgebra.mulAdjoint_of_isCuspidal (isCuspidal_iff_tauCeti.1 hc) hd (hallEquiv f)
 
 /-- `skew d c` is the map sending `F` to the function x ↦ average over y in GL_d(k) of conj
 c(y) · δF(x, y), with δ the block average `New.Hall.blockAverage`. For `c` cuspidal in the sense of
@@ -1016,17 +945,10 @@ This is the derivation property of the adjoint of multiplication by a cuspidal e
 Zelevinsky's PSH-algebra structure on class functions of finite general linear groups; only the
 Leibniz rule is stated. -/
 lemma skew_mul : skew d c (F * H) = skew d c F * H + F * skew d c H := by
-  -- At an endomorphism `g` both sides are sums over the `g`-stable subspaces `W`: the left by
-  -- `blockAverage_mul`, the right by the definition of the product (`mul_simClassOf`).
-  ext _ g
-  simp only [skew, rankInner, add_apply, mul_simClassOf, finsum_eq_sum_of_fintype,
-    ← sum_add_distrib]
-  simp only [blockAverage_mul, mul_sum, finMean_sum]
-  -- The terms at `W` agree by `rankInner_mul_of_isCuspidal` for
-  -- `F.blockAverage (simClassOf W.endOnSub)` and `H.blockAverage (simClassOf W.endOnQuot)`, whose
-  -- values at the zero space are `F (simClassOf W.endOnSub)` and `H (simClassOf W.endOnQuot)`.
-  refine sum_congr rfl fun W _ ↦ (rankInner_mul_of_isCuspidal hc hd).trans ?_
-  simp [rankInner, blockAverage_of_dim_eq_zero]
+  let := Classical.decEq k; let := Fintype.ofFinite k
+  refine hallEquiv.injective ?_
+  simpa only [hallEquiv_skew, hallEquiv_mul, hallEquiv_add] using
+    TauCeti.HallAlgebra.mulAdjoint_mul (isCuspidal_iff_tauCeti.1 hc) hd (hallEquiv F) (hallEquiv H)
 
 end SkewOperator
 
