@@ -357,6 +357,48 @@ variable [ThePrime ℓ] (hp : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 
 
 include hp hN h_unr h_triv_of_V h_geom_sum
 
+omit h_triv_of_V in
+/-- Under the assumptions of `frob_sub_one_smul_tie_eq_zero_of_selmerOnLine` (without the
+hypothesis `h_triv_of_V` at `V i`), for `z ∈ selmerOnLine ℓ M ρ P₀ J d i e y S L` and a prime
+`v ∈ J` (with `y = 0` if `v = P₀`), the Frobenius operator `(1 + y) • (ρ φ_w).map e - 1` maps
+`z γ_w` to `(e (s_v) * y) • z φ_w`. -/
+private lemma frob_sub_one_smul_tameGenerator_eq_of_selmerOnLine
+    {S : Set (FinPlace E)} {L : Set (Gal(Ω/E) →₀ Matrix n n O)}
+    {z : Gal(Ω/E) → n → QuotSpan (ℓ ^ M : O')}
+    (hz : z ∈ selmerOnLine ℓ M ρ P₀ J d i e y S L) (v : J)
+    (hy_zero_of_eq_first : ↑v = P₀ → y = 0) (b : Bool) :
+    ((1 + y) • (ρ (idOrConjInv b (d v).1.frob)).map e - 1) •
+        z (idOrConjInv b (d v).1.tameGenerator) =
+      (e ((d v).2 i) * y) • z (idOrConjInv b (d v).1.frob) := by
+  let x (w : J) : O' := e (lineDirection P₀ J d i w) * y
+  let lam (w : J) : Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N)) := (d w).1.character
+  let φ : Gal(Ω/E) := idOrConjInv b (d v).1.frob
+  let γ : Gal(Ω/E) := idOrConjInv b (d v).1.tameGenerator
+  -- We have `ψ_x(γ) = 1 + s y` and `ψ_x(φ) = 1 + y`. At the first prime `y = 0`, and both values
+  -- are `1`.
+  have hψγ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y := by
+    by_cases hvP : ↑v = P₀
+    · simp [universalChar, x, hy_zero_of_eq_first hvP]
+    · simp [γ, lam, hp.universalChar_tame_gen hN v, x, lineDirection, hvP]
+  have hψφ : MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
+    by_cases hvP : ↑v = P₀
+    · simp [universalChar, x, hy_zero_of_eq_first hvP]
+    · simp [φ, lam, hp.universalChar_frob hN v.property hvP, x, lineDirection]
+  obtain ⟨hv_off, -, -, hv_star_off⟩ := hp.auxiliary v v.property
+  have hγ : reduceModPow ℓ M ρ γ = 1 :=
+    have hd : IsAuxPrimeDataAt (placesDividing E ℓ) v (d v).1 := hp.isAuxPrimeDataAt v v.property
+    h_unr γ (idOrConjInv_mem_inertiaAbove hd.isPlaceOver hd.tame_gen.left
+      ⟨hv_off, hv_star_off⟩ b)
+  have hγ_act (u : n → QuotSpan (ℓ ^ M : O')) :
+      pointTwist lam x e ρ γ • u = (1 + e ((d v).2 i) * y) • u := by
+    rw [pointTwist, hψγ, smul_assoc,
+      show (ρ γ).map e • u = u by
+        simpa using map_smul_eq_of_reduceModPow_eq (hγ.trans (map_one _).symm) e u]
+  have hφ_twist : pointTwist lam x e ρ φ = (1 + y) • (ρ φ).map e := by rw [pointTwist, hψφ]
+  have h_eq : (pointTwist lam x e ρ φ - 1) • z γ = (pointTwist lam x e ρ γ - 1) • z φ :=
+    hp.frob_sub_one_smul_eq h_unr e h_geom_sum (fun w : J ↦ dvd_mul_left y _) hz v b
+  simpa [hφ_twist, sub_smul, hγ_act, add_smul] using h_eq
+
 /-- Let `J` be a finite set of primes of the CM field `E` that lie, with their conjugates, outside
 `S₀`. Let `d` attach to each `v ∈ J` a Frobenius element `φ_v`, a tame generator `γ_v` of inertia, a
 character `λ_v` to `ℤ / ℓ ^ N` and a slope `s_v = (d v).2 i` in `O` for the index `i : ι`. The
@@ -379,44 +421,22 @@ lemma frob_sub_one_smul_tie_eq_zero_of_selmerOnLine
     ((1 + y) • (ρ (idOrConjInv b (d v).1.frob)).map e - 1) •
       (z (idOrConjInv b (d v).1.tameGenerator) - e ((d v).2 i) • z (idOrConjInv b (d v).1.frob)) =
         0 := by
-  let x (w : J) : O' := e (lineDirection P₀ J d i w) * y
-  let lam (w : J) : Gal(Ω/E) →* Multiplicative (ZMod (ℓ ^ N)) := (d w).1.character
   let φ : Gal(Ω/E) := idOrConjInv b (d v).1.frob
   let γ : Gal(Ω/E) := idOrConjInv b (d v).1.tameGenerator
-  -- We have `ψ_x(γ) = 1 + s y` and `ψ_x(φ) = 1 + y`. At the first prime `y = 0`, and both values
-  -- are `1`.
-  have hψγ : MvPolynomial.eval x (universalChar lam γ) = 1 + e ((d v).2 i) * y := by
-    by_cases hvP : ↑v = P₀
-    · simp [universalChar, x, hy_zero_of_eq_first hvP]
-    · simp [γ, lam, hp.universalChar_tame_gen hN v, x, lineDirection, hvP]
-  have hψφ : MvPolynomial.eval x (universalChar lam φ) = 1 + y := by
-    by_cases hvP : ↑v = P₀
-    · simp [universalChar, x, hy_zero_of_eq_first hvP]
-    · simp [φ, lam, hp.universalChar_frob hN v.property hvP, x, lineDirection]
-  have h_trivial {g : Gal(Ω/E)} (hg : reduceModPow ℓ M ρ g = 1) (u : n → QuotSpan (ℓ ^ M : O')) :
-      (ρ g).map e • u = u := by
-    simpa using map_smul_eq_of_reduceModPow_eq (hg.trans (map_one _).symm) e u
-  obtain ⟨hv_off, -, -, hv_star_off⟩ := hp.auxiliary v v.property
-  have hγ : reduceModPow ℓ M ρ γ = 1 :=
-    have hd : IsAuxPrimeDataAt (placesDividing E ℓ) v (d v).1 := hp.isAuxPrimeDataAt v v.property
-    h_unr γ (idOrConjInv_mem_inertiaAbove hd.isPlaceOver hd.tame_gen.left
-      ⟨hv_off, hv_star_off⟩ b)
   let Φ : Matrix n n O' := (1 + y) • (ρ φ).map e
-  have hγ_act (u : n → QuotSpan (ℓ ^ M : O')) :
-      pointTwist lam x e ρ γ • u = (1 + e ((d v).2 i) * y) • u := by
-    rw [pointTwist, hψγ, smul_assoc, h_trivial hγ]
-  have hφ_twist : pointTwist lam x e ρ φ = Φ := by rw [pointTwist, hψφ]
-  have h_commute : (Φ - 1) • z γ = (e ((d v).2 i) * y) • z φ := by
-    have h_eq : (pointTwist lam x e ρ φ - 1) • z γ = (pointTwist lam x e ρ γ - 1) • z φ :=
-      hp.frob_sub_one_smul_eq h_unr e h_geom_sum (fun w : J ↦ dvd_mul_left y _) hz v b
-    simpa [hφ_twist, sub_smul, hγ_act, add_smul] using h_eq
+  have h_commute : (Φ - 1) • z γ = (e ((d v).2 i) * y) • z φ :=
+    hp.frob_sub_one_smul_tameGenerator_eq_of_selmerOnLine hN i h_unr e h_geom_sum hz v
+      hy_zero_of_eq_first b
   -- Moreover `s (φ - 1)` acts on `z φ` as `s y`, as `γ - 1` does: if `s ≠ 0` then `ρ(φ) ≡ 1`
   -- modulo `ℓ ^ M`.
   have h_slope : (e ((d v).2 i) * y) • z φ = e ((d v).2 i) • (Φ - 1) • z φ := by
     by_cases hs : (d v).2 i = 0
     · simp [hs]
-    · simp [Φ, sub_smul, add_smul, mul_smul,
-        h_trivial (h_triv_of_V φ (hp.apply_idOrConjInv_of_slope_ne_zero v.property hs b))]
+    · have hφ : (ρ φ).map e • z φ = z φ := by
+        simpa using map_smul_eq_of_reduceModPow_eq
+          ((h_triv_of_V φ (hp.apply_idOrConjInv_of_slope_ne_zero v.property hs b)).trans
+            (map_one _).symm) e (z φ)
+      simp [Φ, sub_smul, add_smul, mul_smul, hφ]
   change (Φ - 1) • (z γ - e ((d v).2 i) • z φ) = 0
   rw [smul_sub, h_commute, smul_comm, h_slope, sub_self]
 
