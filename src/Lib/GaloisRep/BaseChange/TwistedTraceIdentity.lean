@@ -749,7 +749,7 @@ private lemma New.isBaseChangeMaps (μ : (𝔸f E)ˣ →* ℂˣ) [IsStep (E := E
   intro j ω e
   have hσ_alg : (σ : E' →+* E').comp (algebraMap E E') = algebraMap E E' :=
     RingHom.ext σ.commutes
-  refine ⟨fun γ₁ γ₂ h ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
+  refine ⟨fun _ _ h ↦ Subtype.ext (Units.ext (Matrix.ext fun a b ↦
       (algebraMap E E').injective
         (congr_fun₂ (congrArg (fun u : U (1 : Matrix n n E') ↦ (u : Matrix n n E')) h) a b))),
     he,
@@ -1140,7 +1140,7 @@ lemma New.twisted_trace_identity {E E' n : Type} [Field E] [CMType E] [Field E']
   let θ : Gf E' n ≃* Gf E' n :=
     (galoisGf σ).toMulEquiv (galoisGf σ⁻¹) (cancel σ) (by simpa using cancel σ⁻¹)
   have hK_E : K.comap baseChangeGf ≤ stdLevel E n := fun _ h ↦ baseChangeGf_mem_stdLevel.1 (hK h)
-  obtain ⟨c, hc, h_forms, h_level, h_tr⟩ :=
+  obtain ⟨c, hc, _, _, h_tr⟩ :=
     (stdSpace E n).isSampleTotal_twisted_trace κ 1 continuous_id hK_E (L.comap_mono hL)
       (hL_open.preimage continuous_baseChangeGf) rfl 1 (fun _ ↦ rfl) 1
       (fun _ ↦ (one_mul _).trans (mul_one _).symm)

@@ -486,7 +486,7 @@ lemma New.cocyclesSplit_and_isMatchingPair_of_congruence {O R n : Type} [CommRin
       (by rw [starRingEnd_apply, ← algebraMap_star_comm, hm_star])
   obtain ⟨-, hσv⟩ := apply_eq_self_of_mul_eq hm_eq hmv huv (by rw [← hιτ, hm_tame.apply_eq_self])
   choose Y hY using fun s ↦ (hL s).mp
-  choose S hS hS_cut using fun s hs ↦
+  choose S hS _ using fun s hs ↦
     exists_eq_one_add_smul_and_map_eq_cutAt h_inj hmv hu hu_star (hY s hs)
   have h_norm_mem {δ : U (1 : Matrix n n R)} : δ ∈ L → twistedNorm (mapEnd hσ) p δ ∈ L :=
     twistedNorm_mem (mapEnd hσ) p hL_tw

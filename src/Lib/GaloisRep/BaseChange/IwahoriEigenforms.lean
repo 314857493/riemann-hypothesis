@@ -370,7 +370,7 @@ lemma proIwahori_doubleCoset_match [CompactSpace 𝒪[F]]
     exact exists_twisted_conj_diag_and_twistedNorm_conj hv hσ hp ht_mono hδ
   -- Conjugation keeps the characteristic polynomial, so `P` is that of some `ν d₀`.
   obtain ⟨γ₀, hγ₀_mem, rfl⟩ := hP
-  obtain ⟨k₀, -, d₀, hd₀, h_conj₀⟩ : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
+  obtain ⟨_, -, d₀, hd₀, h_conj₀⟩ : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
       k⁻¹ * γ₀ * k = ν d := by
     rcases hγ₀_mem with ⟨x, hx, rfl⟩ | ⟨δ, hδ, rfl⟩
     · exact exists_conj_map_eq_twistedNorm_diagGL h_val h_norms hs_mono hs_norm hx
