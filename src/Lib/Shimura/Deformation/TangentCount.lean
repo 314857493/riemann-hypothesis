@@ -376,6 +376,49 @@ private lemma apply_eq_zero_of_apply_universal_eq_zero {B : Type} [CommRing B] [
     rw [← hψ, hf, h_zero, map_zero]
   simpa only [map_sub, LinearMap.sub_apply, hf (ofId k C), h_const, map_zero, sub_zero] using h_diff
 
+/-- Under `IsLocalParameter`, a semilinear map `f₀ : placeTorsion x B →ₛₗ[x.baseHom] B` natural at
+`u` whose value `f₀ u` has vanishing dual-number component `(s (f₀ u)).snd = 0` and vanishing
+`τ ^ q ^ j`-coefficients for `j > 0` (`τ ^ q ^ j ≠ 0`) satisfies `f₀ u = 0`. -/
+private lemma apply_universal_eq_zero_of_isLocalParameter (h_ker : RingHom.ker x.baseHom ≠ ⊥)
+    [IsAlgClosed k] {L : k →+ (specOver k (DualNumber k) ⟶ x.groupScheme)}
+    (hL_fst : ∀ m : k, specOver.map (fstHom k k k) ≫ L m = 0)
+    (hL_smul : ∀ (a : NumberField.RingOfIntegers E) (m : k),
+      a • L m = L (((algebraMap k k).comp x.baseHom) a * m))
+    {N : ℕ} {B : Type} [CommRing B] [Algebra k B] [IsLocalRing B] {u : placeTorsion x B}
+    {s : B →ₐ[k] TrivSqZeroExt k k} {τ : B} (hT : IsLocalParameter L N u s τ)
+    {γ : ℕ → Dual k B} (hγ : ∀ i : ℕ, τ ^ i ≠ 0 → ∀ b : B, γ i (τ ^ i * b) = (s b).fst)
+    (f₀ : placeTorsion x B →ₛₗ[x.baseHom] B)
+    (h_nat : ∀ ψ : B →ₐ[k] B, f₀ (placeTorsionMap ψ u) = ψ (f₀ u))
+    (h_snd : (s (f₀ u)).snd = 0)
+    (h_coeff_zero : ∀ j : ℕ, 0 < j →
+      τ ^ Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) ^ j ≠ 0 →
+      γ (Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) ^ j) (f₀ u) = 0) :
+    f₀ u = 0 := by
+  -- The key step: `f₀ u` has no lowest term `τ ^ i * g` with `g` a unit.
+  have h_lowest (i : ℕ) (g : B) (h_factor : f₀ u = τ ^ i * g) (hi : τ ^ i ≠ 0) :
+      (s g).fst = 0 := by
+    by_contra hg
+    -- On a lift `y` of `L a`, the `τ ^ i`-coefficient `φ y = γ i (f₀ y)` scales by `a ^ i`.
+    let φ : placeTorsion x B →ₛₗ[x.baseHom] k := γ i ∘ₛₗ f₀
+    have h_coeff (y : placeTorsion x B) (a : k) (hy : (placeTorsionMap s y).val = L a) :
+        φ y = a ^ i * (s g).fst :=
+      hT.coeff_lift_eq f₀ h_nat h_factor (hγ i hi) (hL_fst a) hy
+    -- `(s (f₀ u)).snd = 0` excludes a linear term.
+    have hi_ne : i ≠ 1 := by
+      rintro rfl
+      simp [h_factor, hT.fst_eq_zero, hT.snd_ne_zero, hg] at h_snd
+    -- Semilinearity of `φ` (with scalar `(s g).fst ≠ 0`) makes `a ↦ a ^ i` linear over the
+    -- residue field `𝓞 E ⧸ ker x.baseHom`, so `i` is a power of its cardinality.
+    obtain ⟨j, rfl⟩ :
+        i ∈ Submonoid.powers
+          (Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom)) :=
+      mem_powers_card_of_exists_lift_eq_pow_mul h_ker hL_smul hT.exists_lift φ hg h_coeff
+    have hj : 0 < j := j.pos_of_ne_zero fun hj_zero ↦ hi_ne (by simp [hj_zero])
+    exact hg (by rw [← hγ _ hi, ← h_factor, h_coeff_zero j hj hi])
+  -- As `τ` is nilpotent and generates the maximal ideal, `f₀ u` vanishes.
+  exact eq_zero_of_dvd_cofactor hT.pow_eq_zero fun i g hg hi ↦
+    hT.dvd_of_fst_eq_zero g (h_lowest i g hg hi)
+
 /-- The main step of `finrank_le_of_placeTorsion`. Let `u`, `s`, `τ` satisfy `IsLocalParameter`
 for the tangent line `L`, let `γ i` read the coefficient of `τ ^ i` (`hγ`), and let `f` be as in
 `finrank_le_of_placeTorsion`. If `l` gives `0` at every `k`-point and the coefficient of
@@ -406,35 +449,12 @@ lemma eq_zero_of_isLocalParameter (h_ker : RingHom.ker x.baseHom ≠ ⊥)
       τ ^ Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) ^ j ≠ 0 →
       γ (Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) ^ j) (f B u l) = 0) :
     l = 0 := by
-  -- The key step: `f B u l` has no lowest term `τ ^ i * g` with `g` a unit.
-  have h_lowest (i : ℕ) (g : B) (h_factor : f B u l = τ ^ i * g) (hi : τ ^ i ≠ 0) :
-      (s g).fst = 0 := by
-    by_contra hg
-    -- On a lift `y` of `L a`, the `τ ^ i`-coefficient `φ y = γ i (f B y l)` scales by `a ^ i`,
-    -- applying `IsLocalParameter.coeff_lift_eq` to `f₀ z = f B z l` and `γ i`.
-    let φ : placeTorsion x B →ₛₗ[x.baseHom] k := (γ i ∘ₗ applyₗ l) ∘ₛₗ f B
-    have h_coeff (y : placeTorsion x B) (a : k) (hy : (placeTorsionMap s y).val = L a) :
-        φ y = a ^ i * (s g).fst :=
-      hT.coeff_lift_eq (fun z ↦ f B z l) (fun ψ ↦ hf ψ u l) h_factor (hγ i hi) (hL_fst a) hy
-    -- `f` vanishes on tangent vectors, which excludes a linear term.
-    have hi_ne : i ≠ 1 := by
-      rintro rfl
-      have h_zero : f (TrivSqZeroExt k k) (placeTorsionMap s u) = 0 :=
-        hf_tangent _ (by rw [hT.val_eq, hL_fst])
-      simpa [h_zero, h_factor, hT.fst_eq_zero, hT.snd_ne_zero, hg] using
-        congrArg TrivSqZeroExt.snd (hf s u l)
-    -- Semilinearity of `φ y = γ i (f B y l)` (with scalar `(s g).fst ≠ 0`) makes `a ↦ a ^ i`
-    -- linear over the residue field `𝓞 E ⧸ ker x.baseHom`, so `i` is a power of its cardinality.
-    obtain ⟨j, rfl⟩ :
-        i ∈ Submonoid.powers
-          (Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom)) :=
-      mem_powers_card_of_exists_lift_eq_pow_mul h_ker hL_smul hT.exists_lift φ hg h_coeff
-    have hj : 0 < j := j.pos_of_ne_zero fun hj_zero ↦ hi_ne (by simp [hj_zero])
-    exact hg (by rw [← hγ _ hi, ← h_factor, h_coeff_zero j hj hi])
-  -- As `τ` is nilpotent and generates the maximal ideal, `f B u l` vanishes.
+  have h_snd : (s (f B u l)).snd = 0 := by
+    rw [← hf s u l, hf_tangent _ (by rw [hT.val_eq, hL_fst])]
+    rfl
   have h_zero : f B u l = 0 :=
-    eq_zero_of_dvd_cofactor hT.pow_eq_zero fun i g hg hi ↦
-      hT.dvd_of_fst_eq_zero g (h_lowest i g hg hi)
+    apply_universal_eq_zero_of_isLocalParameter h_ker hL_fst hL_smul hT hγ (applyₗ l ∘ₛₗ f B)
+      (fun ψ ↦ hf ψ u l) h_snd h_coeff_zero
   -- A point over a finite local `C` is a constant point plus one that factors through `u`.
   exact h_sep l fun C _ _ _ _ y ↦
     apply_eq_zero_of_apply_universal_eq_zero hT.exists_map_eq f hf h_zero h_const C
