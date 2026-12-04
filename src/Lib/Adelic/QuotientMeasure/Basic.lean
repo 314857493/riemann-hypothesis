@@ -549,6 +549,18 @@ lemma New.identDistrib_orbitMeasure_mul_right [Group X] [MeasurableMul₂ X] [Is
   identDistrib_orbitMeasure_comp (.id _) (measurePreserving_mul_right μ g)
     (fun h x ↦ smul_mul_assoc h x g) hF_inv hF
 
+/-- A measurable left `Γ`-invariant function has the same distribution under the two measures
+on `G` obtained from the library's orbit cutoff and the project's chosen cutoff. -/
+lemma New.identDistrib_cutoffMeasure_quotMeasure {G Y : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
+    [MeasurableSpace G] [BorelSpace G] [MeasurableSpace Y]
+    {Γ : Subgroup G} [DiscreteTopology Γ] {μ : Measure G} [SFinite μ]
+    [SMulInvariantMeasure Γ G μ] {F : G → Y} (hF : Measurable F) (hF_inv : Γ.FixesLeft F) :
+    IdentDistrib F F (Γ.cutoffMeasure μ) (Γ.quotMeasure μ) := by
+  have : Countable Γ := countable_of_Lindelof_of_discrete
+  exact (isCutoff_chosenCutoff (Measure.count : Measure Γ)).toTauCeti.identDistrib_cutoffMeasure hF
+    fun γ g ↦ hF_inv γ γ.property g
+
 end QuotientTransport
 
 /-!
@@ -588,12 +600,8 @@ right invariant. -/
 lemma isMulRightInvariant_of_finite_covolume (_h_finite : IsFiniteMeasure (Γ.quotMeasure μ)) :
     IsMulRightInvariant μ := by
   have h_eq : Γ.cutoffMeasure μ univ = Γ.quotMeasure μ univ := by
-    have h_id :=
-      (Measure.isOrbitCutoff_orbitCutoff (count (α := Γ)) (X := G)).identDistrib_withDensity
-        (μ := μ) (isCutoff_chosenCutoff (count (α := Γ))).toTauCeti
-        (measurable_const (a := (1 : ENNReal))) fun _ _ ↦ rfl
-    simpa [Subgroup.cutoffMeasure, Measure.cutoffMeasure_def, Subgroup.quotMeasure, orbitMeasure,
-      withDensity_apply _ .univ] using h_id.lintegral_eq
+    simpa using (identDistrib_cutoffMeasure_quotMeasure (Γ := Γ) (μ := μ)
+      (measurable_const (a := (1 : ENNReal))) (fun _ _ _ ↦ rfl)).lintegral_eq
   have : IsFiniteMeasure (Γ.cutoffMeasure μ) := ⟨h_eq.trans_lt (measure_lt_top _ _)⟩
   exact Γ.isMulRightInvariant_of_isFiniteMeasure_cutoffMeasure
 
