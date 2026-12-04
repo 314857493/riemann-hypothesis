@@ -1,6 +1,7 @@
 module
 
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
@@ -318,20 +319,9 @@ lemma distribHaarChar_eq_one_of_mem_intGL (hO_open : IsOpen (O : Set R))
 product of the factors by which the `d i` scale Haar measure on `R`. -/
 lemma distribHaarChar_diagGL (d : n → Rˣ) :
     distribHaarChar (n → R) (diagGL d) = ∏ i : n, distribHaarChar R (d i) := by
-  borelize R
-  obtain ⟨C⟩ : Nonempty (TopologicalSpace.PositiveCompacts R) := inferInstance
-  -- A diagonal matrix maps the box `B = C ^ n` to the product of the `d i • C`.
-  let B : Set (n → R) := univ.pi fun _ : n ↦ (C : Set R)
-  have h_box : diagGL d • B = univ.pi fun i : n ↦ d i • (C : Set R) :=
-    (image_congr' rfl fun x ↦ funext (Matrix.mulVec_diagonal _ x)).trans (piMap_image_univ_pi _ _)
-  -- Compare measures, for the product of the Haar measures that give `C` measure `1`.
-  let μ : Measure (n → R) := Measure.pi fun _ : n ↦ addHaarMeasure C
-  have h_left : μ (diagGL d • B) = distribHaarChar (n → R) (diagGL d) := by
-    simp [μ, B, ← distribHaarChar_mul, addHaarMeasure_self]
-  have h_right : μ (univ.pi fun i : n ↦ d i • (C : Set R)) =
-      (∏ i : n, distribHaarChar R (d i) : NNReal) := by
-    simp [μ, ← distribHaarChar_mul, addHaarMeasure_self]
-  rw [← coe_inj, ← h_left, h_box, h_right]
+  have hd : diagGL d = TauCeti.diagGL d :=
+    Units.ext ((coe_diagGL d).trans (TauCeti.diagGL_coe d).symm)
+  simpa only [hd] using MeasureTheory.distribHaarChar_diagGL d
 
 /-- Let `R` be a locally compact Polish commutative ring with a compact open subring `O` satisfying
 `New.IsValuationPair` (any `a b : R` are `O`-multiples of `(1 - e) a + e b` for an idempotent `e`
