@@ -88,12 +88,12 @@ lemma New.volume_upperEntries_closedBall_le {j : ℕ} {R : ℝ} (hR : 1 ≤ R) :
   rw [pow_mul]
   grw [h_disc, pow_le_pow_right₀ (by nlinarith) h_card]
 
-/-- For `1 ≤ R` and a measurable `φ` of integral at most `K` on each orbit of `𝖴⁰`, the integral of
+/-- For `1 ≤ R` and `φ` of integral at most `K` on each orbit of `𝖴⁰`, the integral of
 `φ (u * y)` over `u ∈ 𝖴` is at most `K (2 R) ^ (2 n ^ 2)`, provided that for every point `x` and
 every `s ∈ 𝖴` with `φ x ≠ 0` and `φ (s * x) ≠ 0`, the entries of `frameMatrix s` have norm at most
 `R`. -/
 lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ → ENNReal} {K : ENNReal}
-    {R : ℝ} (hφ : Measurable φ)
+    {R : ℝ}
     (hK : ∀ y : 𝔰.G₁, ∫⁻ u : (𝔰.middleGram (1 : ℂ)).besselU0, φ (u * y) ∂𝔰.besselHaar₀ ≤ K)
     (hR : ∀ y : 𝔰.G₁, φ y ≠ 0 → ∀ s ∈ besselU, φ (s * y) ≠ 0 → ∀ a b : Fin (𝔰.ϱ + 1),
       ‖frameMatrix s a b‖ ≤ R) (h_one_le : 1 ≤ R) (y : 𝔰.G₁) :
@@ -117,24 +117,13 @@ lemma New.lintegral_besselU_le_of_frameMatrix_le {𝔰 : Shape} {φ : 𝔰.G₁ 
       simp [frameMatrix_mul, liftUnitriangular_mem_besselU, hu_frame]
     simpa [h_frame, unitriangularMatrix, hab] using h_entry
   calc
-    _ = ∫⁻ x, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ := by
+    _ ≤ ∫⁻ x, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ := by
       -- Translate by u₀, then integrate in the coordinates defining the Haar measure.
-      let coords (p : UpperEntries 𝔰.n × (𝔰.middleGram (1 : ℂ)).besselU0) :
-          (𝔰.middleGram (1 : ℂ)).besselU :=
-        ⟨p.2.val * liftUnitriangular p.1,
-          mul_mem p.2.property.1 (liftUnitriangular_mem_besselU p.1)⟩
-      have h_map : Continuous coords :=
-        ((continuous_subtypeVal.comp continuous_snd).mul
-          (continuous_liftUnitriangular.comp continuous_fst)).subtype_mk _
-      have h_fn : Measurable fun u : (𝔰.middleGram (1 : ℂ)).besselU ↦
-          φ ((u * u₀ : (𝔰.middleGram (1 : ℂ)).besselU).val * y) :=
-        hφ.comp ((continuous_subtypeVal.mul continuous_const).mul continuous_const).measurable
-      have h_comp : AEMeasurable (fun p ↦ φ ((coords p * u₀).val * y))
-          (volume.prod 𝔰.besselHaar₀) :=
-        (h_fn.comp h_map.measurable).aemeasurable
-      rw [← lintegral_mul_right_eq_self _ u₀, Shape.besselHaar,
-        lintegral_map h_fn h_map.measurable, lintegral_prod _ h_comp]
-      simp only [coords, Subgroup.coe_mul, mul_assoc]
+      rw [← lintegral_mul_right_eq_self _ u₀, Shape.besselHaar]
+      refine (lintegral_map_le _ ?_).trans ((lintegral_prod_le _).trans ?_)
+      · exact (((continuous_subtypeVal.comp continuous_snd).mul
+          (continuous_liftUnitriangular.comp continuous_fst)).subtype_mk _).aemeasurable
+      · simp only [Subgroup.coe_mul, mul_assoc, le_refl]
     _ = ∫⁻ x in box, ∫⁻ u, φ (u.val * (liftUnitriangular x * (u₀.val * y))) ∂𝔰.besselHaar₀ :=
       (setLIntegral_eq_of_support_subset <|
         Function.support_subset_iff'.2 fun x hx ↦
@@ -172,7 +161,7 @@ lemma New.lintegral_mul_le_of_frameMatrix_le {𝔰 : Shape} {w φ : 𝔰.G₁ �
       rw [smul_def, smul_eq_mul,
         hw_inv u.val (mem_besselS.2 ⟨u.val, u.prop, 1, one_mem _, (mul_one _).symm⟩)]
     _ ≤ _ := by
-      grw [New.lintegral_besselU_le_of_frameMatrix_le hφ hK hR h_one_le, lintegral_const_mul _ hw]
+      grw [New.lintegral_besselU_le_of_frameMatrix_le hK hR h_one_le, lintegral_const_mul _ hw]
 
 end BoxVolume
 
