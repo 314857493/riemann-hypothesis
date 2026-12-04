@@ -276,6 +276,7 @@ lemma stackedDet_standardFrame (τ : InfinitePlace E) :
     rintro (i | i) (k | k) <;> simp [standardFrame, Matrix.one_apply, apply_ite C]
   · simp [variableMinor]
 
+omit [DecidableEq p] in
 variable [NumberField E] in
 /-- The determinant-normalized circle action on a polynomial Fock vector fixes the variables in
 the columns `j ∘ inl ∘ e ∘ inr` and multiplies every other variable by `z`. -/
@@ -287,6 +288,7 @@ private lemma frameTorus_polyVector_eq {γ : InfinitePlace E → ℤ}
         (polyVector _ P) =
       polyVector _ (aeval (fun (τ, i, k) ↦
         (z : ℂ) ^ extend (j ∘ inl ∘ e ∘ inr) 0 1 k • X (R := ℂ) (τ, i, k)) P) := by
+  classical
   simp [hγ, principalMinor_of_forall, DiscreteSeries.principalMinor_of_forall_not,
     ↓coe_inv_posBlockEmb, ↓posBlockEmb_mem_blockDiagAlg, ↓principalMinor_posBlockEmb_eq_det,
     ↓principalMinor_posBlockEmb_eq_one, ↓realPairWeil_polyVector, ↓prod_pair,
