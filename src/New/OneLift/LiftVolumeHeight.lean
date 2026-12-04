@@ -469,26 +469,23 @@ private lemma sqrt_weylNormSq_sum_smul_apply_le {j : D.LiftIndex} (σ : ℂ ≃+
   rw [WithLp.ofLp_sum, Finset.sum_apply, ← nsmul_eq_mul]
   exact (sqrt_weylNormSq_sum_le σ univ _).trans (sum_le_card_nsmul _ _ _ fun a _ ↦ h_term a)
 
-/-- Let `φ` be a form on `V_j`, the target of the `j`-th lift at the trivial twist `1`, and
-`φ.normSqAt σ` the weighted sum over classes of the squared norms of its values after applying an
-automorphism `σ` of `ℂ`. The operator `U_1 = comparisonOp j 1`, a multiple of the gluing map
-`glue j 1` after its adjoint, multiplies this number by at most `exp (6 f m b log² b)`. Here
-`f = D.f` is the number of infinite places, `m = D.m` the number of lifts and `b = D.b` the weight
-parameter, with `log b = D.logB`. -/
-lemma normSqAt_comparisonOp_le (j : D.LiftIndex) (φ : (D.descentPair (1 : D.Twist) j).FormV)
-    (σ : ℂ ≃+* ℂ) :
-    (comparisonOp j 1 φ).normSqAt σ ≤
-      exp (3 * (D.f * D.m * D.b * D.logB ^ 2)) ^ 2 * φ.normSqAt σ := by
-  -- `U_1 φ` is glued from the tuple `∑ c a • f a` with `c a = n_Aut ⟨glue (f a), φ⟩`.
-  -- Cauchy–Schwarz bounds `σ (c a)`, and there are few terms.
+/-- For a family `f : TightFrameIndex j → FormTuples j` whose conjugates have `formTupleNormSq` at
+most `(hookNumberMinus j) ^ 2`, the linear combination
+`∑ a, (D.chosenGroupOrder • inner ℂ (glue j 1 (f a)) φ) • f a` has `formTupleNormSq` at `σ` bounded
+by the number of components times
+`(card (TightFrameIndex j) * n_Aut * hk²)² * exp (2 A) * φ.normSqAt σ`. -/
+private lemma formTupleNormSq_sum_inner_glue_smul_le (j : D.LiftIndex)
+    (φ : (D.descentPair (1 : D.Twist) j).FormV) (σ : ℂ ≃+* ℂ)
+    {f : TightFrameIndex j → FormTuples j}
+    (h_norm : ∀ (a : TightFrameIndex j) (τ : ℂ ≃+* ℂ),
+      formTupleNormSq τ (f a) ≤ (hookNumberMinus j : ℝ) ^ 2) :
+    formTupleNormSq σ
+        (∑ a : TightFrameIndex j, (D.chosenGroupOrder • inner ℂ (glue j 1 (f a)) φ) • f a) ≤
+      Fintype.card (ChoiceIndex j × D.SecondFactorClasses) *
+        (Fintype.card (TightFrameIndex j) *
+          (D.chosenGroupOrder * (hookNumberMinus j : ℝ) ^ 2)) ^ 2 *
+        (exp (2 * (D.f * D.m * D.b * D.logB ^ 2)) * φ.normSqAt σ) := by
   set A : ℝ := D.f * D.m * D.b * D.logB ^ 2
-  obtain ⟨f, h_frame, h_norm⟩ : ∃ f : TightFrameIndex j → FormTuples j,
-      (∀ ζ : FormTuples j,
-        ∑ a : TightFrameIndex j, inner ℂ (f a) ζ • f a = (hookNumberMinus j : ℂ) ^ 2 • ζ) ∧
-      ∀ (a : TightFrameIndex j) (τ : ℂ ≃+* ℂ),
-        formTupleNormSq τ (f a) ≤ (hookNumberMinus j : ℝ) ^ 2 :=
-    (exists_tight_frame_formTuples j 1).imp fun _ h ↦ h.imp_right And.right
-  -- `formTupleNormSq` is the sum of the Gram norms `weylNormSq` of the values of a tuple.
   let hk : ℝ := hookNumberMinus j
   let c (a : TightFrameIndex j) : ℂ := D.chosenGroupOrder • inner ℂ (glue j 1 (f a)) φ
   let S : ℝ := exp (2 * A) * φ.normSqAt σ
@@ -508,19 +505,39 @@ lemma normSqAt_comparisonOp_le (j : D.LiftIndex) (φ : (D.descentPair (1 : D.Twi
         Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2) * √S :=
     (sqrt_weylNormSq_sum_smul_apply_le (h := hk) σ h_coeff (fun a ↦ h_norm a σ) h_hook.le
       b).trans_eq (by ring)
-  have h_tupleNormSq : formTupleNormSq σ (∑ a : TightFrameIndex j, c a • f a) ≤
-      Fintype.card (ChoiceIndex j × D.SecondFactorClasses) *
-        (Fintype.card (TightFrameIndex j) * (D.chosenGroupOrder * hk ^ 2)) ^ 2 * S := by
-    rw [mul_assoc, ← nsmul_eq_mul]
-    refine sum_le_card_nsmul _ _ _ fun b _ ↦ ?_
-    grw [(sqrt_le_left (by positivity)).1 (h_value b), mul_pow, sq_sqrt (by positivity)]
+  rw [mul_assoc, ← nsmul_eq_mul]
+  refine sum_le_card_nsmul _ _ _ fun b _ ↦ ?_
+  grw [(sqrt_le_left (by positivity)).1 (h_value b), mul_pow, sq_sqrt (by positivity)]
+
+/-- Let `φ` be a form on `V_j`, the target of the `j`-th lift at the trivial twist `1`, and
+`φ.normSqAt σ` the weighted sum over classes of the squared norms of its values after applying an
+automorphism `σ` of `ℂ`. The operator `U_1 = comparisonOp j 1`, a multiple of the gluing map
+`glue j 1` after its adjoint, multiplies this number by at most `exp (6 f m b log² b)`. Here
+`f = D.f` is the number of infinite places, `m = D.m` the number of lifts and `b = D.b` the weight
+parameter, with `log b = D.logB`. -/
+lemma normSqAt_comparisonOp_le (j : D.LiftIndex) (φ : (D.descentPair (1 : D.Twist) j).FormV)
+    (σ : ℂ ≃+* ℂ) :
+    (comparisonOp j 1 φ).normSqAt σ ≤
+      exp (3 * (D.f * D.m * D.b * D.logB ^ 2)) ^ 2 * φ.normSqAt σ := by
+  -- `U_1 φ` is glued from the tuple `∑ c a • f a` with `c a = n_Aut ⟨glue (f a), φ⟩`.
+  -- Cauchy–Schwarz bounds `σ (c a)`, and there are few terms.
+  set A : ℝ := D.f * D.m * D.b * D.logB ^ 2
+  obtain ⟨f, h_frame, h_norm⟩ : ∃ f : TightFrameIndex j → FormTuples j,
+      (∀ ζ : FormTuples j,
+        ∑ a : TightFrameIndex j, inner ℂ (f a) ζ • f a = (hookNumberMinus j : ℂ) ^ 2 • ζ) ∧
+      ∀ (a : TightFrameIndex j) (τ : ℂ ≃+* ℂ),
+        formTupleNormSq τ (f a) ≤ (hookNumberMinus j : ℝ) ^ 2 :=
+    (exists_tight_frame_formTuples j 1).imp fun _ h ↦ h.imp_right And.right
+  let c (a : TightFrameIndex j) : ℂ := D.chosenGroupOrder • inner ℂ (glue j 1 (f a)) φ
+  have h_normSq_nonneg : 0 ≤ φ.normSqAt σ := φ.normSqAt_nonneg σ
   calc
     _ = (glue j 1 (∑ a : TightFrameIndex j, c a • f a)).normSqAt σ := by
       simp only [comparisonOp_eq_sum h_frame, map_sum, map_smul, c]
-    _ ≤ exp (2 * A) * (exp (2 * A) * S) := by
-      grw [normSqAt_glue_le, h_tupleNormSq, card_prod_mul_card_tightFrameIndex_mul_sq_le]
+    _ ≤ exp (2 * A) * (exp (2 * A) * (exp (2 * A) * φ.normSqAt σ)) := by
+      grw [normSqAt_glue_le, formTupleNormSq_sum_inner_glue_smul_le j φ σ h_norm,
+        card_prod_mul_card_tightFrameIndex_mul_sq_le]
     _ = _ := by
-      simp only [S, ← exp_natCast_mul, ← mul_assoc, ← exp_add]
+      simp only [← exp_natCast_mul, ← mul_assoc, ← exp_add]
       ring_nf
 
 /-- The operators `U_ϑ = comparisonOp j ϑ = n_Aut hk² glue_ϑ glue_ϑ*` on the forms on `V_j`, one for
