@@ -148,6 +148,22 @@ theorem FockDualPair.centeredParam_injective (T : FockDualPair ε ε' ι) {l : H
     (hl : Function.Injective l) : Function.Injective (T.centeredParam l) :=
   fun a b hab ↦ hl (by simpa [FockDualPair.centeredParam] using hab)
 
+/-- For matching parameters `l`, `l'` of `T` with `card C ≤ card R`, every column `c` is matched
+injectively to a row `m c` with opposite centred parameter
+`T.centeredParam l (m c) = -T.swap.centeredParam l' c`. -/
+private lemma IsMatch.exists_injective_opposite [Fintype R] {T : FockDualPair ε ε' ι}
+    {l : HCParam ε} {l' : HCParam ε'} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
+    ∃ m : C → R, Function.Injective m ∧
+      ∀ c : C, T.centeredParam l (m c) = -T.swap.centeredParam l' c := by
+  have h_matched (c : C) : ∃ r : R, T.centeredParam l r = -T.swap.centeredParam l' c := by
+    obtain ⟨r, h_eq, -⟩ | _ := hm.right c
+    · exact ⟨r, h_eq⟩
+    · grind [abs_nonneg]
+  choose m h_opposite using h_matched
+  refine ⟨m, fun c c' hc ↦ ?_, h_opposite⟩
+  refine T.swap.centeredParam_injective hm.hasGap_column.injective (neg_injective ?_)
+  rw [← h_opposite c, ← h_opposite c', hc]
+
 variable [Fintype R] [DecidableEq R]
 
 /-- Let `l`, `l'` be matching parameters of the pair `T`: they have a large gap, and each row and
@@ -160,17 +176,9 @@ theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCP
     3 * (∑ r : R, T.centeredParam l r ^ 2 - ∑ c : C, T.swap.centeredParam l' c ^ 2) =
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
   -- Every index of the smaller group is matched, with one row `m c`.
-  have h_matched (c : C) : ∃ r : R, T.centeredParam l r = -T.swap.centeredParam l' c := by
-    obtain ⟨r, h_eq, -⟩ | _ := hm.right c
-    · exact ⟨r, h_eq⟩
-    · grind [abs_nonneg]
-  choose m h_opposite using h_matched
+  obtain ⟨m, hm_inj, h_opposite⟩ := hm.exists_injective_opposite h_le
   have h_row_inj : Function.Injective (T.centeredParam l) :=
     T.centeredParam_injective hm.hasGap_row.injective
-  have hm_inj : Function.Injective m := by
-    refine fun c c' hc ↦
-        T.swap.centeredParam_injective hm.hasGap_column.injective (neg_injective ?_)
-    rw [← h_opposite c, ← h_opposite c', hc]
   -- So the larger group has `n - n'` unmatched entries.
   set free : Finset R := (univ.image m)ᶜ with h_free
   have h_card : (#free : ℤ) = card R - card C := by
