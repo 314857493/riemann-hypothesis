@@ -370,31 +370,31 @@ private lemma conj_thetaChar_prod_eq_prod_conj_thetaChar (hP : Irreducible P)
   simp [prod_range, prod_pow, pow_add, pow_mul, coe_frobeniusAlgEquivOfAlgebraic,
     ← prod_pow_eq_pow_sum]
 
-/-- For an embedding `ψ : L →ₐ[k] k'(x)` and exponents `a : Fin g → ℕ` such that the powers
-`F ^ (a j + [L : k] * i)` of the Frobenius `F` of `k'` over `k` run once through `Gal(k'/k)`, the
-twisted `k'`-algebra maps `χ m : k' ⊗[k] L →ₐ[k'] k'(x)` intertwine the Galois action with the
+/-- For an embedding `ψ : L →ₐ[k] k'(x)` with `[L : k] = d` and exponents `a : Fin g → ℕ` such that
+the powers `F ^ (a j + d * i)` of the Frobenius `F` of `k'` over `k` run once through `Gal(k'/k)`,
+the twisted `k'`-algebra maps `χ m : k' ⊗[k] L →ₐ[k'] k'(x)` intertwine the Galois action with the
 Frobenius `F_x` of `k'(x)` over `k`, and their product `t ↦ (χ (a j) t)_j` is injective. -/
 private lemma injective_algHom_pi_liftEquiv [Finite L] [Finite k'⟮x⟯]
-    {g s : ℕ} {a : Fin g → ℕ} (ψ : L →ₐ[k] k'⟮x⟯)
+    {d g s : ℕ} {a : Fin g → ℕ} (hL_rank : finrank k L = d) (ψ : L →ₐ[k] k'⟮x⟯)
     (frob_bij : Bijective fun i : Fin g × Fin s ↦
-      frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + finrank k L * i.2)) :
+      frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + d * i.2)) :
     let F : k' ≃ₐ[k] k' := frobeniusAlgEquivOfAlgebraic k k'
     let F_x : k'⟮x⟯ ≃ₐ[k] k'⟮x⟯ := frobeniusAlgEquivOfAlgebraic k k'⟮x⟯
     let χ (m : ℕ) : k' ⊗[k] L →ₐ[k'] k'⟮x⟯ := AlgHom.liftEquiv k k' L _ (.comp ↑(F_x ^ m)⁻¹ ψ)
     (∀ (i : Fin g × Fin s) (t : k' ⊗[k] L),
-      χ 0 (Algebra.TensorProduct.map (F ^ (a i.1 + finrank k L * i.2)).toAlgHom (.id k L) t) =
-        (F_x ^ (a i.1 + finrank k L * i.2)) (χ (a i.1) t)) ∧
+      χ 0 (Algebra.TensorProduct.map (F ^ (a i.1 + d * i.2)).toAlgHom (.id k L) t) =
+        (F_x ^ (a i.1 + d * i.2)) (χ (a i.1) t)) ∧
     Injective (AlgHom.pi fun j ↦ χ (a j)).toLinearMap := by
   intro F F_x χ
-  let n (i : Fin g × Fin s) : ℕ := a i.1 + finrank k L * i.2
-  -- On `L` the map `z ↦ z ^ |k| ^ [L : k]` is the identity, so `n i` and `a i.1` act alike there.
+  let n (i : Fin g × Fin s) : ℕ := a i.1 + d * i.2
+  -- On `L` the map `z ↦ z ^ |k| ^ d` is the identity, so `n i` and `a i.1` act alike there.
   have χ_frob (i : Fin g × Fin s) (t : k' ⊗[k] L) :
       χ 0 (Algebra.TensorProduct.map (F ^ n i).toAlgHom (.id k L) t) =
         (F_x ^ n i) (χ (a i.1) t) := by
     induction t with
     | add t u ht hu => simp [ht, hu]
     | tmul c l =>
-      simp [χ, n, F, F_x, Algebra.smul_def, mul_pow, ← map_pow,
+      simp [χ, n, F, F_x, Algebra.smul_def, mul_pow, ← map_pow, ← hL_rank,
         coe_frobeniusAlgEquivOfAlgebraic, pow_add, pow_mul, ← card_eq_pow_finrank, pow_card_pow,
         AlgEquiv.eq_symm_apply]
   -- The coordinates of `t` in the trace-dual basis are traces, which the `χ (a j) t` determine.
@@ -446,8 +446,7 @@ lemma exists_isChar_descendsTo_labelChar [Finite L] (hP : Irreducible P) (hP_lab
   -- Every element of `Gal(k'/k)` is `F ^ n i` for exactly one `i`.
   have frob_bij : Bijective (F ^ n ·) :=
     bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots k' hP hx roots hg hs
-  obtain ⟨χ_frob, π_inj⟩ :=
-    injective_algHom_pi_liftEquiv k' ψ (by simpa only [hL_rank] using frob_bij)
+  obtain ⟨χ_frob, π_inj⟩ := injective_algHom_pi_liftEquiv k' hL_rank ψ frob_bij
   let π : k' ⊗[k] L →ₐ[k'] (Fin g → k'⟮x⟯) := AlgHom.pi fun j ↦ χ (a j)
   let E : k' ⊗[k] L ≃ₗ[k'] (Fin g → k'⟮x⟯) :=
     linearEquivOfInjective _ π_inj (by simp [*, finrank_pi_fintype])
@@ -474,8 +473,7 @@ lemma exists_isChar_descendsTo_labelChar [Finite L] (hP : Irreducible P) (hP_lab
       -- Change variables by `E`: the weights agree by `conj_thetaChar_prod_eq_prod_conj_thetaChar`.
       refine finMean_equiv ((mapEquiv ⟨E.toEquiv, map_mul π⟩).trans .piUnits) fun t ↦ ?_
       simp only [h_cls t,
-        conj_thetaChar_prod_eq_prod_conj_thetaChar k' T hP hP_coeff hx hs χ frob_bij
-          (by simpa only [hL_rank] using χ_frob) t]
+        conj_thetaChar_prod_eq_prod_conj_thetaChar k' T hP hP_coeff hx hs χ frob_bij χ_frob t]
       rfl
 
 end New
