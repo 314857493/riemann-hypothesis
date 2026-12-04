@@ -178,11 +178,9 @@ lemma measurePreserving_vadd_sum [AddGroup H] [AddAction H X] [MeasurableNeg H]
   have : SFinite ν' := hν
   exact measurePreserving_smul_prod_withDensity (ν := ν') hβ
 
-/-- A measure that unfolds to `μ` computes the quotient measure. Suppose that the action of `H` on
-`X` has a cutoff for `ν` (a weight with integral one over each orbit), let `σ` carry `ρ` to `ν`, and
-let `(z, l) ↦ σ l • T z` carry `m × ρ` to `μ`, with `T` measurable. Then a measurable `H`-invariant
-function `F` has the same distribution under `New.orbitMeasure ν μ` (`μ` weighted by a chosen
-cutoff) as `F ∘ T` under `m`. -/
+/-- If `(z, l) ↦ σ l • T z` carries `m × ρ` to `μ` and `σ` carries `ρ` to `ν`,
+an invariant measurable `F` under the cutoff-weighted measure `orbitMeasure ν μ`
+has the same distribution as `F ∘ T` under `m`. -/
 lemma identDistrib_orbitMeasure_of_unfold [SMul H X] [MeasurableSMul₂ H X] {ν : Measure H}
     {μ : Measure X} {Z L : Type*} [MeasurableSpace Z] [MeasurableSpace L] {ρ : Measure L}
     [SFinite ρ] [c : HasCutoff ν X] {σ : L → H} (hσ_pres : MeasurePreserving σ ρ ν) {T : Z → X}
