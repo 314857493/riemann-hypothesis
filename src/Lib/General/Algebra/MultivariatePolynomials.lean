@@ -16,6 +16,7 @@ import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 import TauCeti.RingTheory.Henselian.Section
 public import Lib.Cohomology.Etale.Basic
 
@@ -313,27 +314,7 @@ end Nullstellensatz
 
 section TangentNakayama
 
-open DualNumber Module RingHom Algebra FinitePresentation Ideal Quotient TrivSqZeroExt
-
-/-- Let `x : S → V` be a section of a finite type `V`-algebra and `I` an ideal of `S`. If the
-prime `P` contains the colon ideal `I.colon (ker x)`, then the image of `ker x` in `S ⧸ I` has a
-non-zero linear map to the residue field of `P`. -/
-private lemma exists_linearMap_residueField_ne_zero_of_colon_le {V S : Type*} [CommRing V]
-    [CommRing S] [Algebra V S] [FiniteType V S] {x : S →ₐ[V] V} {I : Ideal S}
-    {P : PrimeSpectrum S} (h_le : I.colon (ker x) ≤ P.asIdeal) :
-    ∃ l : Submodule.map I.mkQ (ker x) →ₗ[S] P.asIdeal.ResidueField, l ≠ 0 := by
-  algebraize [x.toRingHom]
-  -- `V` is finitely presented over `S` via `x`, so `ker x` is finitely generated
-  have : Algebra.FinitePresentation S V := of_restrict_scalars_finitePresentation V S V
-  have : Module.Finite S (ker x) :=
-    .of_fg (ker_fG_of_surjective (ofId S V) fun v ↦ ⟨algebraMap V S v, x.commutes v⟩)
-  have hP : P ∈ support S (Submodule.map I.mkQ (ker x)) :=
-    mem_support_iff_of_finite.2 (I.annihilator_map_mkQ_eq_colon.trans_le h_le)
-  -- the fibre `κ(P) ⊗ (ker x ⧸ I)` is a non-zero vector space, so its dual is non-zero
-  have h_fibre := (mem_support_iff_nontrivial_residueField_tensorProduct P).1 hP
-  have : Nontrivial (Submodule.map I.mkQ (ker x) →ₗ[S] P.asIdeal.ResidueField) :=
-    (LinearMap.liftBaseChangeEquiv _).nontrivial_congr.2 ((nontrivial_dual_iff _).2 h_fibre)
-  exact exists_ne 0
+open DualNumber RingHom Algebra Ideal
 
 /-- Nakayama's lemma in tangent form. Let `x : S → V` be a section of a finite type `V`-algebra,
 `o : S → k` the field-valued point on it given by `V → k`, and `I ⊆ ker x` an ideal. If every
@@ -344,52 +325,8 @@ lemma New.exists_mem_colon_of_tangent {V S k : Type*} [CommRing V] [CommRing S] 
     [FiniteType V S] [Field k] [Algebra V k] {x : S →ₐ[V] V} {o : S →ₐ[V] k}
     (ho : (ofId V k).comp x = o) {I : Ideal S} (hI : I ≤ ker x)
     (h_tan : ∀ w : S →ₐ[V] k[ε], (∀ s : S, (w s).fst = o s) → I ≤ ker w → ∀ s : S, (w s).snd = 0) :
-    ∃ b ∈ I.colon (ker x), o b ≠ 0 := by
-  -- Otherwise the point `P` under `o` is in the support of the finite module `M = ker x / I`, so
-  -- `M` has a non-zero functional `l` with values in the residue field of `P`. Composed with the
-  -- projection `a ↦ a - x a` onto `ker x`, it is a tangent vector at `o` that kills `I`; by
-  -- `h_tan` it vanishes, so `l = 0`.
-  let P : PrimeSpectrum S := PrimeSpectrum.comap o.toRingHom ⊥
-  let M : Submodule S (S ⧸ I) := Submodule.map I.mkQ (ker x)
-  by_contra! h_colon
-  have h_le : I.colon (ker x) ≤ P.asIdeal := h_colon
-  obtain ⟨l, hl⟩ : ∃ l : M →ₗ[S] P.asIdeal.ResidueField, l ≠ 0 :=
-    exists_linearMap_residueField_ne_zero_of_colon_le (x := x) h_le
-  -- `ϖ a` is the class in `M` of the projection `a - x a` of `a` onto `ker x`
-  let ϖ (a : S) : M := ⟨I.mkQ (a - ofId V S (x a)), Submodule.mem_map_of_mem (by simp)⟩
-  have ϖ_add (s t : S) : ϖ (s + t) = ϖ s + ϖ t := by simp [ϖ, sub_add_sub_comm]
-  have ϖ_const (r : V) : ϖ (algebraMap V S r) = 0 := by simp [ϖ, ← ZeroMemClass.zero_def]
-  have ϖ_mul (s t : S) : ϖ (s * t) = s • ϖ t + algebraMap V S (x t) • ϖ s := by
-    have h_leibniz : s * t - algebraMap V S (x (s * t)) =
-        s * (t - algebraMap V S (x t)) + algebraMap V S (x t) * (s - algebraMap V S (x s)) := by
-      simp only [map_mul]
-      ring
-    ext
-    simp only [ϖ, h_leibniz, Submodule.coe_add, Submodule.coe_smul, ← map_smul, ← map_add,
-      smul_eq_mul, ofId_apply]
-  let κ : P.asIdeal.ResidueField →+* k :=
-    ResidueField.lift P.asIdeal o.toRingHom le_rfl fun s ↦ .mk0 (o s)
-  let D (s : S) : k := κ (l (ϖ s))
-  have D_mul (s t : S) : D (s * t) = o s * D t + o t * D s := by
-    have κ_smul (a : S) (c : P.asIdeal.ResidueField) : κ (a • c) = o a * κ c := by
-      simp [smul_def, κ]
-    have o_proj : o (algebraMap V S (x t)) = o t := by simp [← ho]
-    simp only [D, ϖ_mul, map_add, map_smul, κ_smul, o_proj]
-  -- the tangent vector `s ↦ o s + D s ε`; it is multiplicative by the Leibniz rule `D_mul`
-  let w : S →ₐ[V] k[ε] :=
-    { toFun s := inl (o s) + inr (D s)
-      map_one' := by simp [D, ϖ, ← ZeroMemClass.zero_def]
-      map_mul' s t := by simp [D_mul, TrivSqZeroExt.ext_iff, mul_comm (o t)]
-      map_zero' := by simp [D, ϖ, ← ZeroMemClass.zero_def]
-      map_add' s t := by simp [D, ϖ_add, TrivSqZeroExt.ext_iff]
-      commutes' r := by simp [D, ϖ_const, algebraMap_eq_inl'] }
-  have w_ker : I ≤ ker w := fun s hs ↦ by
-    simp [w, D, ϖ, ← ho, mem_ker.1 (hI hs), eq_zero_iff_mem.2 hs, ← ZeroMemClass.zero_def]
-  have D_zero (s : S) : D s = 0 := by simpa [w] using h_tan w (by simp [w]) w_ker s
-  -- on `ker x` the map `ϖ` is the projection onto `M`, and `κ` is injective
-  refine hl (LinearMap.ext ?_)
-  rintro ⟨_, q, hq, rfl⟩
-  simpa [D, ϖ, mem_ker.1 hq] using D_zero q
+    ∃ b ∈ I.colon (ker x), o b ≠ 0 :=
+  TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType ho (ker_isPrime o) hI h_tan
 
 end TangentNakayama
 
