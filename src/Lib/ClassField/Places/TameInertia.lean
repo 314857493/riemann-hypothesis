@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.Topology.Algebra.Valued.ResidueField
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.PadicHodge.Crystalline.Basic
@@ -411,16 +412,9 @@ lemma apply_eq_pow_of_isFrob (hφ : IsFrob (intQpBar ℓ) q φ) (hM : ¬ℓ ∣ 
 /-- Every element `g` of `G_ℓ` raises an `M`-th root of unity `z`, with `M` prime to `ℓ`, to some
 power `ℓ ^ n`. -/
 lemma exists_apply_eq_pow (hM : ¬ℓ ∣ M) (hz : z ^ M = 1) (g : Gp ℓ) :
-    ∃ n : ℕ, g z = z ^ ℓ ^ n := by
-  -- The condition on `g` is closed, so it is enough to check it on the products `φ ^ n * i` with
-  -- `φ` a Frobenius and `i` in inertia, which are dense; these are Frobenii for `ℓ ^ n`.
-  obtain ⟨⟨φ, hφ⟩, h_dense, -⟩ := (isLocalGalois_padic (p := ℓ)).frobenius_spec
-  refine (h_dense hφ).induction_on g
-    (isClosed_setOf_smul z fun w : PadicAlgCl ℓ ↦ ∃ n : ℕ, w = z ^ ℓ ^ n) ?_
-  rintro ⟨n, i, hi⟩
-  have h_frob : IsFrob (intQpBar ℓ) (ℓ ^ n) (φ ^ n * i) := by
-    simpa [residueCard_padic] using (hφ.pow n).mul_iff.mpr hi
-  exact ⟨n, apply_eq_pow_of_isFrob h_frob hM hz⟩
+    ∃ n : ℕ, g z = z ^ ℓ ^ n :=
+  (TauCeti.PadicAlgCl.exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one hM g).imp
+    fun _ h ↦ h z hz
 
 end FrobeniusOnRoots
 
