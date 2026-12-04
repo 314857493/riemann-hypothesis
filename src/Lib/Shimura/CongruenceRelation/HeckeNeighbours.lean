@@ -665,6 +665,63 @@ lemma exists_isTwistedReduction_isIsogeny [IsAlgClosed k] (hπ : Function.Surjec
 
 end TwistedReduction
 
+/-- Pointwise Frobenius-vanishing transfer on `y.groupScheme`: let `B` be a finite local
+`k`-algebra and `u₀` a `B`-point of `y` with `(D.β - b) ^ n • υ • u₀ = 0`. If the `l ^ f`-th
+Frobenius twist of `u₀ ≫ ψ` vanishes, `υ` moves the torsion of `ker ψ` into `c`, `ψ'` kills `c'`,
+and the weighted section counts through every `k`-point agree (`l ^ f * sectionCount e c a =
+l ^ f' * sectionCount e c' a`), then the `l ^ f'`-th Frobenius twist of `(υ • u₀) ≫ ψ'`
+vanishes. -/
+private lemma frobeniusTwist_comp_smul_eq_zero [IsAlgClosed k] {V : ValuationSubring ℂ}
+    {π : V →+* k} {l f f' : ℕ} [Fact l.Prime] [CharP k l]
+    {y y₁ y₂ : ThetaObject X (Spec (CommRingCat.of V))}
+    {x₀ : ThetaObject X (Spec (CommRingCat.of k))} (hx₀ : x₀.IsPullbackAlong (specMap π) y)
+    {ψ : y.groupScheme ⟶ y₁.groupScheme} {ψ' : y.groupScheme ⟶ y₂.groupScheme}
+    [IsIsogeny ψ] [IsIsogeny ψ'] (e : y.FullLevelStructure) {b : ℤ}
+    (hb : D.β - b ∈ RingHom.ker x₀.baseHom) (h_cop : IsCoprime (D.β - b) (star D.β - b))
+    {ι ι' : Type} {c : ι → AdelicTorsion E D.Index} {c' : ι' → AdelicTorsion E D.Index}
+    (hc_inj : Function.Injective c) (hc'_inj : Function.Injective c')
+    (hc_mem : ∀ i : ι, c i ∈
+      Submodule.torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (RingHom.ker x₀.baseHom))
+    (hc'_mem : ∀ i : ι', c' i ∈
+      Submodule.torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (RingHom.ker x₀.baseHom))
+    {υ : 𝓞 E} {n : ℕ}
+    (h_into : ∀ s : AdelicTorsion E D.Index, e.torsionPoint s ≫ ψ = 0 → υ • s ∈ Set.range c)
+    (h_kills : ∀ i : ι', e.torsionPoint (c' i) ≫ ψ' = 0)
+    (h_count : ∀ a : (Over.map (specMap π)).obj (specOver k k) ⟶ y.groupScheme,
+      l ^ f * sectionCount e c a = l ^ f' * sectionCount e c' a)
+    {B : Type} [CommRing B] [IsLocalRing B] [Algebra k B] [Module.Finite k B] [IsNoetherianRing B]
+    {u₀ : (Over.map (specMap π)).obj (specOver k B) ⟶ y.groupScheme}
+    (ha_killed : (D.β - b) ^ n • (υ • u₀) = 0)
+    (h_frob_zero : (frobeniusTwist π l f).app (specOver k B) ≫ u₀ ≫ ψ = 0) :
+    (frobeniusTwist π l f').app (specOver k B) ≫ (υ • u₀) ≫ ψ' = 0 := by
+  let a : (Over.map (specMap π)).obj (specOver k B) ⟶ y.groupScheme := υ • u₀
+  obtain ⟨res, -⟩ : ∃ res : B →ₐ[k] k, ⊥ ≤ RingHom.ker res :=
+    nullstellensatz_exists_le_ker bot_ne_top
+  -- For each family, a power of `θ` is a local equation at `a` for its sections; the exponent is
+  -- the number of them through the closed point `a₀` of `a`.
+  obtain ⟨θ, -, hθ⟩ : ∃ θ : B, res θ = 0 ∧ ∀ ⦃J : Type⦄ (c : J → AdelicTorsion E D.Index),
+      Function.Injective c →
+      (∀ i : J, c i ∈ Submodule.torsionBySet (𝓞 E) (AdelicTorsion E D.Index)
+        (RingHom.ker x₀.baseHom)) →
+      IsLocalEquation e c a
+        (θ ^ sectionCount e c ((Over.map (specMap π)).map (specOver.map res) ≫ a)) :=
+    exists_isLocalEquation_pow_sectionCount e hx₀ hb h_cop n a ha_killed res
+  let a₀ : (Over.map (specMap π)).obj (specOver k k) ⟶ y.groupScheme :=
+    (Over.map (specMap π)).map (specOver.map res) ≫ a
+  -- Vanishing along the Frobenius of `B` is vanishing after the twist.
+  have hl : (l : B) = 0 := natCast_eq_zero_of_over_charP (B := .of B) (specOver k B).hom
+  have h_along (r : ℕ) {A : Over (Spec (CommRingCat.of V))} [AddObj A]
+      (p : (Over.map (specMap π)).obj (specOver k B) ⟶ A) :
+      VanishesAlong p (frobPow hl r) ↔ (frobeniusTwist π l r).app (specOver k B) ≫ p = 0 :=
+    vanishesAlong_iff _ (comp_absFrobenius r (.mk _) (𝟙 _))
+  -- The equation for `c` vanishes after Frobenius; by `h_count` so does the equation for `c'`, and
+  -- then `ψ'` kills `a` after Frobenius.
+  have h_pow : (θ ^ sectionCount e c a₀) ^ l ^ f = 0 :=
+    (hθ c hc_inj hc_mem).map_eq_zero ψ rfl h_into ((h_along f (u₀ ≫ ψ)).2 h_frob_zero)
+  have h_pow' : (θ ^ sectionCount e c' a₀) ^ l ^ f' = 0 := by
+    rwa [← pow_mul, mul_comm, ← h_count, mul_comm, pow_mul]
+  exact (h_along f' _).1 ((hθ c' hc'_inj hc'_mem).vanishesAlong ψ' h_kills h_pow')
+
 /-- Let `X` be a theta family of the PEL datum `D` of the CM field `E`, and `k` an algebraically
 closed field. Let `g`, `g'` be twisted reductions of `ψ`, `ψ'` (`hg`, `hg'`), with `D.β - b` in the
 kernel of `𝓞 E → k` and coprime to its conjugate (`hb`, `h_cop`), and `c`, `c'` injective families
@@ -700,42 +757,14 @@ lemma IsTwistedReduction.exists_comp_eq_smul [IsAlgClosed k] {V : ValuationSubri
   have hg'_lin : IsLinear g' := hg'.isLinear
   refine exists_isAdditive_comp_eq_of_isIsogeny g (υ • g') ?_
   intro B inst_ring inst_local inst_alg inst_finite inst_noetherian u hu
-  set a : (Over.map (specMap π)).obj (specOver k B) ⟶ y.groupScheme :=
-    υ • hx₀.isGroupBaseChange.pointEquiv u with ha
-  have ha_killed : (D.β - b) ^ n • a = 0 := by
-    simpa [ha] using congrArg hx₀.isGroupBaseChange.pointEquiv (h_killed B u hu)
-  obtain ⟨res, -⟩ : ∃ res : B →ₐ[k] k, ⊥ ≤ RingHom.ker res :=
-    nullstellensatz_exists_le_ker bot_ne_top
-  -- For each family, a power of `θ` is a local equation at `a` for its sections; the exponent is
-  -- the number of them through the closed point `a₀` of `a`.
-  obtain ⟨θ, -, hθ⟩ : ∃ θ : B, res θ = 0 ∧ ∀ ⦃J : Type⦄ (c : J → AdelicTorsion E D.Index),
-      Function.Injective c →
-      (∀ i : J, c i ∈ Submodule.torsionBySet (𝓞 E) (AdelicTorsion E D.Index)
-        (RingHom.ker x₀.baseHom)) →
-      IsLocalEquation e c a
-        (θ ^ sectionCount e c ((Over.map (specMap π)).map (specOver.map res) ≫ a)) :=
-    exists_isLocalEquation_pow_sectionCount e hx₀ hb h_cop n a ha_killed res
-  let a₀ : (Over.map (specMap π)).obj (specOver k k) ⟶ y.groupScheme :=
-    (Over.map (specMap π)).map (specOver.map res) ≫ a
-  -- Vanishing along the Frobenius of `B` is vanishing after the twist.
-  have hl : (l : B) = 0 := natCast_eq_zero_of_over_charP (B := .of B) (specOver k B).hom
-  have h_along (r : ℕ) {A : Over (Spec (CommRingCat.of V))} [AddObj A]
-      (p : (Over.map (specMap π)).obj (specOver k B) ⟶ A) :
-      VanishesAlong p (frobPow hl r) ↔ (frobeniusTwist π l r).app (specOver k B) ≫ p = 0 :=
-    vanishesAlong_iff _ (comp_absFrobenius r (.mk _) (𝟙 _))
-  -- The equation for `c` vanishes after Frobenius, since `g` kills `u`; by `h_count` so does the
-  -- equation for `c'`, and then `ψ'` kills `a` after Frobenius.
+  have ha_killed : (D.β - b) ^ n • (υ • hx₀.isGroupBaseChange.pointEquiv u) = 0 := by
+    simpa using congrArg hx₀.isGroupBaseChange.pointEquiv (h_killed B u hu)
   have h_frob_zero :
       (frobeniusTwist π l f).app (specOver k B) ≫ hx₀.isGroupBaseChange.pointEquiv u ≫ ψ = 0 := by
     simp [← hg.pointEquiv_comp, hu]
-  have h_pow : (θ ^ sectionCount e c a₀) ^ l ^ f = 0 :=
-    (hθ c hc_inj hc_mem).map_eq_zero ψ rfl h_into
-      ((h_along f (hx₀.isGroupBaseChange.pointEquiv u ≫ ψ)).2 h_frob_zero)
-  have h_pow' : (θ ^ sectionCount e c' a₀) ^ l ^ f' = 0 := by
-    rwa [← pow_mul, mul_comm, ← h_count, mul_comm, pow_mul]
-  have h_frob : (frobeniusTwist π l f').app (specOver k B) ≫ a ≫ ψ' = 0 :=
-    (h_along f' _).1 ((hθ c' hc'_inj hc'_mem).vanishesAlong ψ' h_kills h_pow')
-  simpa [ha, ← hg'.pointEquiv_comp, ← map_smul, ← ModuleObj.comp_smul] using h_frob
+  have h_frob := frobeniusTwist_comp_smul_eq_zero hx₀ e hb h_cop hc_inj hc'_inj hc_mem hc'_mem
+    h_into h_kills h_count ha_killed h_frob_zero
+  simpa [← hg'.pointEquiv_comp, ← map_smul, ← ModuleObj.comp_smul] using h_frob
 
 /-- Rigidity for two twisted reductions `g₁ : x₀ ⟶ x₁` and `g₂ : x₀ ⟶ x₂` of maps from `y` that
 respect the level points: if they are isogenies with multiplier `l ^ n`, `l ^ n` kills the
