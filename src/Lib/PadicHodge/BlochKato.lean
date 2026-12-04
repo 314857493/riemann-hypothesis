@@ -1094,6 +1094,54 @@ private lemma coe_pow_mul_add_eq_smul {g : Gp p} {t : ℤ_[p]} {n : ℕ} {x : Ai
     ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
   exact h_eq
 
+/-- If `y : Bmax` satisfies `algebraMap ℤ_[p] Bmax (c g) + y = toGp g • y` for all `g : Γ`, then
+`c s = 0` for every `s : Γ` whose image `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`). -/
+private lemma apply_eq_zero_of_add_eq_smul_bmax {c : Γ → ℤ_[p]} {y : Bmax}
+    (hy : ∀ g : Γ, algebraMap ℤ_[p] Bmax (c g) + y = toGp g • y)
+    {s : Γ} (hs : IsWeilPair (toGp s) 0) : c s = 0 := by
+  -- `φ y - y` is invariant, so `p ^ n` times it is a Witt vector `w` over the field with `p ^ f`
+  -- elements, and `w = φ x - x` has a solution `x` in `Ainf`.
+  have h_inv (g : Γ) : toGp g • (frobEnd y - y) = frobEnd y - y := by
+    simp [← hy, smul_sub, frobEnd_algebraMap_padicInt]
+  obtain ⟨f, n, w, hw⟩ := exists_witt_ratio (a := frobEnd y - y) (ne 1)
+    (nhds_one_le_map_nearOne Γ (by simp [h_inv]))
+  obtain ⟨x, hx⟩ := Ainf.exists_frobEnd_sub_xi_pow_mul_eq 0 w
+  -- `y` is invariant modulo `BdRPlus`, so `y = z + b` with `z` in `BdRPlus` and `b` algebraic.
+  obtain ⟨b, z, hz⟩ : ∃ (b : PadicAlgCl p) (z : BdRPlus), (y : BdR) = z + b := by
+    obtain ⟨b, z, hz⟩ := BdR.exists_sub_mem_of_smul_sub_mem Γ 1 (x := y) fun g ↦
+      ⟨c g, by simp [← hy, ← IsScalarTower.algebraMap_apply]⟩
+    exact ⟨b, z, eq_add_of_sub_eq (by simpa [eq_comm, Algebra.smul_def] using hz)⟩
+  -- Thus `p ^ n * y - x` is fixed by `φ` and lies in `BdRPlus`: it is a `p`-adic number `r`.
+  have h_phi : frobEnd (p ^ n * y - x : Bmax) = p ^ n * y - x := by
+    have hx' : algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x =
+        p ^ n * frobEnd y - p ^ n * y := by
+      have h1 : (frobEnd x - x : Ainf) = w := by rwa [pow_zero, one_mul] at hx
+      calc algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x
+          = algebraMap Ainf Bmax (frobEnd x - x) := (map_sub ..).symm
+        _ = algebraMap Ainf Bmax w := congrArg (algebraMap Ainf Bmax) h1
+        _ = p ^ n * (frobEnd y - y) := by rw [← mul_one (algebraMap Ainf Bmax w), ← hw]
+        _ = p ^ n * frobEnd y - p ^ n * y := mul_sub ..
+    have h_fx : frobEnd (x : Bmax) = algebraMap Ainf Bmax (frobEnd x) :=
+      frobEnd_algebraMap x
+    rw [map_sub, map_mul, map_pow, map_natCast, h_fx, sub_eq_sub_iff_sub_eq_sub]
+    exact hx'.symm
+  obtain ⟨r, hr⟩ : ∃ r : ℚ_[p], (r : Bmax) = p ^ n * y - x :=
+    exists_padic_eq_of_frobEnd_fixed h_phi (x := p ^ n * (z + b) - x) <| by
+      change algebraMap Bmax BdR (p ^ n * y - algebraMap Ainf Bmax x) =
+        algebraMap BdRPlus BdR (p ^ n * (z + algebraMap (PadicAlgCl p) BdRPlus b) -
+          algebraMap Ainf BdRPlus x)
+      rw [map_sub, map_mul, map_pow, map_natCast, map_sub, map_mul, map_pow, map_natCast,
+        _root_.map_add, ← IsScalarTower.algebraMap_apply Ainf Bmax BdR,
+        ← IsScalarTower.algebraMap_apply Ainf BdRPlus BdR,
+        ← IsScalarTower.algebraMap_apply (PadicAlgCl p) BdRPlus BdR]
+      exact congrArg (fun t : BdR ↦ (p : BdR) ^ n * t - algebraMap Ainf BdR x) hz
+  -- As `toGp s` fixes `r`, it moves `x` by `p ^ n * c s`, in `Bmax` and so in `Ainf`.
+  have h_move : ↑(p ^ n * c s) + x = toGp s • x := coe_pow_mul_add_eq_smul hr (hy s)
+  -- Inertia acts trivially after reduction to the Witt vectors of the residue field.
+  have h_residue : toWittResidue (↑(p ^ n * c s) + x) = toWittResidue x :=
+    (congrArg _ h_move).trans (toWittResidue_smul_of_isFrob hs x)
+  simpa [-map_mul, ne] using h_residue
+
 /-- Let Γ act on T, finite free over ℤ_p, through χ^(−a) with a ≥ 0, where χ is the cyclotomic
 character of Γ. A crystalline cocycle vanishes at every s with ρ(s) = 1, provided that, when a = 0,
 j(s) = `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`).
@@ -1113,48 +1161,7 @@ lemma crysCocycles.apply_eq_zero_of_cyclotomicGp {a : ℕ}
       simpa [reindex_equiv (TensorProduct.rid ..).symm, tensorAction, crysCocycles,
         ← (TensorProduct.rid ..).apply_eq_iff_eq, Algebra.smul_def, eq_sub_iff_add_eq] using
         comp_mem hc (σ := .trivial ℤ_[p] ..) l h_l_equivariant
-    -- `φ y - y` is invariant, so `p ^ n` times it is a Witt vector `w` over the field with `p ^ f`
-    -- elements, and `w = φ x - x` has a solution `x` in `Ainf`.
-    have h_inv (g : Γ) : toGp g • (frobEnd y - y) = frobEnd y - y := by
-      simp [← hy, smul_sub, frobEnd_algebraMap_padicInt]
-    obtain ⟨f, n, w, hw⟩ := exists_witt_ratio (a := frobEnd y - y) (ne 1)
-      (nhds_one_le_map_nearOne Γ (by simp [h_inv]))
-    obtain ⟨x, hx⟩ := Ainf.exists_frobEnd_sub_xi_pow_mul_eq 0 w
-    -- `y` is invariant modulo `BdRPlus`, so `y = z + b` with `z` in `BdRPlus` and `b` algebraic.
-    obtain ⟨b, z, hz⟩ : ∃ (b : PadicAlgCl p) (z : BdRPlus), (y : BdR) = z + b := by
-      obtain ⟨b, z, hz⟩ := BdR.exists_sub_mem_of_smul_sub_mem Γ 1 (x := y) fun g ↦
-        ⟨l (c g), by simp [← hy, ← IsScalarTower.algebraMap_apply]⟩
-      exact ⟨b, z, eq_add_of_sub_eq (by simpa [eq_comm, Algebra.smul_def] using hz)⟩
-    -- Thus `p ^ n * y - x` is fixed by `φ` and lies in `BdRPlus`: it is a `p`-adic number `r`.
-    have h_phi : frobEnd (p ^ n * y - x : Bmax) = p ^ n * y - x := by
-      have hx' : algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x =
-          p ^ n * frobEnd y - p ^ n * y := by
-        have h1 : (frobEnd x - x : Ainf) = w := by rwa [pow_zero, one_mul] at hx
-        calc algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x
-            = algebraMap Ainf Bmax (frobEnd x - x) := (map_sub ..).symm
-          _ = algebraMap Ainf Bmax w := congrArg (algebraMap Ainf Bmax) h1
-          _ = p ^ n * (frobEnd y - y) := by rw [← mul_one (algebraMap Ainf Bmax w), ← hw]
-          _ = p ^ n * frobEnd y - p ^ n * y := mul_sub ..
-      have h_fx : frobEnd (x : Bmax) = algebraMap Ainf Bmax (frobEnd x) :=
-        frobEnd_algebraMap x
-      rw [map_sub, map_mul, map_pow, map_natCast, h_fx, sub_eq_sub_iff_sub_eq_sub]
-      exact hx'.symm
-    obtain ⟨r, hr⟩ : ∃ r : ℚ_[p], (r : Bmax) = p ^ n * y - x :=
-      exists_padic_eq_of_frobEnd_fixed h_phi (x := p ^ n * (z + b) - x) <| by
-        change algebraMap Bmax BdR (p ^ n * y - algebraMap Ainf Bmax x) =
-          algebraMap BdRPlus BdR (p ^ n * (z + algebraMap (PadicAlgCl p) BdRPlus b) -
-            algebraMap Ainf BdRPlus x)
-        rw [map_sub, map_mul, map_pow, map_natCast, map_sub, map_mul, map_pow, map_natCast,
-          _root_.map_add, ← IsScalarTower.algebraMap_apply Ainf Bmax BdR,
-          ← IsScalarTower.algebraMap_apply Ainf BdRPlus BdR,
-          ← IsScalarTower.algebraMap_apply (PadicAlgCl p) BdRPlus BdR]
-        exact congrArg (fun t : BdR ↦ (p : BdR) ^ n * t - algebraMap Ainf BdR x) hz
-    -- As `toGp s` fixes `r`, it moves `x` by `p ^ n * l (c s)`, in `Bmax` and so in `Ainf`.
-    have h_move : ↑(p ^ n * l (c s)) + x = toGp s • x := coe_pow_mul_add_eq_smul hr (hy s)
-    -- Inertia acts trivially after reduction to the Witt vectors of the residue field.
-    have h_residue : toWittResidue (↑(p ^ n * l (c s)) + x) = toWittResidue x :=
-      (congrArg _ h_move).trans (toWittResidue_smul_of_isFrob (hs_mem_inertia rfl) x)
-    simpa [-map_mul, ne] using h_residue
+    exact apply_eq_zero_of_add_eq_smul_bmax hy (hs_mem_inertia rfl)
   · -- Every jump equals `a + 1 > 0`, so some `t • c` is a coboundary, which vanishes at `s`.
     have h_pos : ∀ u : ℤ, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ≠ 0 → 0 < u := by
       simp [mem_replicate, hasJumps_of_cyclotomicGp_zpow (ρ := overZp ρ) _ h_twist _]
