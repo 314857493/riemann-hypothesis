@@ -267,9 +267,9 @@ lemma exists_ratCoordMatrix_eq_eichlerMap (x y : ι → 𝔸 E) (k : ℤ)
     · rw [hx a ha, mul_zero]
     · rw [h_vecMul, Pi.star_apply, hz a ha, star_zero, zero_mul, zero_mul]
   have h_iso : star x ⬝ᵥ J *ᵥ x = 0 :=
-    orth_x x fun a ha ↦ hx _ (by rw [gradeOf_stringReversal]; omega)
+    orth_x x fun a _ ↦ hx _ (by rw [gradeOf_stringReversal]; omega)
   have h_orth : star y ⬝ᵥ J *ᵥ x = 0 :=
-    orth_x y fun a ha ↦ hy _ (by rw [gradeOf_stringReversal]; omega)
+    orth_x y fun a _ ↦ hy _ (by rw [gradeOf_stringReversal]; omega)
   -- The form is hermitian, so `h(y, y)` is fixed by `star` and is the trace of its half.
   have half : toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y + star (toAdele 2⁻¹ * star y ⬝ᵥ J *ᵥ y) =
       star y ⬝ᵥ J *ᵥ y := by
@@ -855,12 +855,12 @@ lemma hasDegreeGe_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.AgreesWithStr
       (by rw [gradeOf_stringReversal]; omega) (fun p hp ↦ by
         rw [gradeOf_stringReversal] at hp
         rw [hw p i (by omega) (by omega)]
-        exact Y.hasDegreeGe_neg_one_stringMap p i (by omega)) (fun p hp ↦ by
+        exact Y.hasDegreeGe_neg_one_stringMap p i (by omega)) (fun p _ ↦ by
         apply low p _ (by omega)
         simp only [gradeOf_stringReversal]
         omega)
     have rowT := gradeOf_le_or_formAdjoint_eq_zero Y Y' (y := Y.stringMap Y') a b
-      (by omega) fun p j _ hj ↦ Y.hasDegreeGe_neg_one_stringMap p j (by omega)
+      (by omega) fun p j _ _ ↦ Y.hasDegreeGe_neg_one_stringMap p j (by omega)
     simp only [Matrix.mul_apply'] at h_entry
     rw [col (w := Y.stringMap Y') (fun _ _ _ _ ↦ rfl) _ rowT,
       col hw _ (gradeOf_le_or_formAdjoint_eq_zero Y Y' a b (by omega) low)] at h_entry
