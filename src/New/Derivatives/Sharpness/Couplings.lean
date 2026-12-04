@@ -507,6 +507,44 @@ lemma exists_prod_rescale_rescale_thetaProd_eq [PadicPlace p] {J X : Type} [Fint
   · simpa using (δ c).norm_le_one
   · simp only [hU, scaledThetaProd, map_prod, rescale_rescale, mul_comm]
 
+omit [PrimeSevenModEight d] in
+/-- Unscaling a coefficient norm bound for the `ϖ`-rescaled six-copy substitution
+`∏ c, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale (fun _ ↦ ϖ))` yields a `LeastValLE`
+bound for `C.thetaProd μ m` at `ν' + ν''`, shifted by `-ρ * (ν' + ν'').degree`. -/
+private lemma leastValLE_of_norm_coeff_pairExponent_rescale [PadicPlace p] {J X : Type}
+    [Fintype J] [Fintype X] {μ : J → X → ℂ_[p]} {m : J → ℕ} {ϖ : ℂ_[p]} {ρ : ℝ}
+    {δ : Fin 6 → ℂ_[p]} {ν' ν'' : X →₀ ℕ} {n : ℕ}
+    (hϖ : ‖ϖ‖ = p ^ (-ρ)) (h_norm : ‖ϖ ^ (p + 1) / p‖ = p ^ (1 - 1 / (p - 1) : ℝ))
+    (hδ_le : ∀ c : Fin 6, ‖δ c‖ ≤ 1)
+    (h_scaled : ‖∏ x : X, ((ν'' x)! : ℂ_[p])‖ * ‖coeff (pairExponent ν' ν'')
+        (∏ c : Fin 6, copySubst (couplingSubst δ c) ((C.thetaProd μ m).rescale fun _ ↦ ϖ))‖ =
+      ‖ϖ ^ (p + 1) / p‖ ^ n) :
+    C.LeastValLE μ m 6 (ν' + ν'')
+      ((n : ℝ) / (p - 1) - (n : ℝ) - ρ * (ν' + ν'').degree -
+        ∑ x : X, (padicValNat p (ν'' x)! : ℝ)) := by
+  have hp_pos : (0 : ℝ) < p := cast_pos.2 (Fact.out : p.Prime).pos
+  set G : MvPowerSeries (X × Fin 2) ℂ_[p] :=
+    ∏ c : Fin 6, copySubst (couplingSubst δ c) (C.thetaProd μ m) with hG
+  set valFact : ℝ := ∑ x : X, (padicValNat p (ν'' x)! : ℝ)
+  have h_degree : (pairExponent ν' ν'').degree = (ν' + ν'').degree := by
+    rw [← mapDomain_fst_pairExponent, Finsupp.degree_mapDomain]
+  have h_fact : ‖∏ x : X, ((ν'' x)! : ℂ_[p])‖ = p ^ (-valFact) :=
+    norm_prod_natCast_eq_rpow_neg_sum (fun x ↦ (ν'' x).factorial_ne_zero)
+  have h_rpow : p ^ (-valFact + -ρ * (ν' + ν'').degree) * ‖coeff (pairExponent ν' ν'') G‖ =
+      p ^ ((1 - 1 / (p - 1)) * (n : ℝ)) := by
+    rw [coeff_prod_copySubst_rescale, norm_mul, norm_pow, h_degree, h_fact, hϖ, h_norm] at h_scaled
+    rw [Real.rpow_add hp_pos, Real.rpow_mul_natCast hp_pos.le, mul_assoc, h_scaled,
+      Real.rpow_mul_natCast hp_pos.le]
+  -- Solve for the norm of the coefficient.
+  rw [mul_comm, ← eq_div_iff (by positivity), ← Real.rpow_sub hp_pos] at h_rpow
+  -- The substitution is integral, so this coefficient bounds `val₆(ν)`.
+  have h_le : (p : ℝ) ^ (-((n : ℝ) / (p - 1) - (n : ℝ) - ρ * (ν' + ν'').degree - valFact)) ≤
+      ‖coeff (pairExponent ν' ν'') (∏ c, copySubst (couplingSubst δ c) (1 * C.thetaProd μ m))‖ := by
+    simp only [one_mul, ← hG, h_rpow]
+    exact le_of_eq (by ring_nf)
+  simpa only [mapDomain_fst_pairExponent] using
+    leastValLE_of_copySubst (norm_couplingSubst_le_one hδ_le) (fun _ ↦ one_mem _) h_le
+
 section CouplingFamilySix
 
 variable [PadicPlace p] {J Φ : Type} [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]}
@@ -541,8 +579,6 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily :
   -- of `z' ^ ν' * z'' ^ ν''` is given by `norm_coeff_pairExponent`.
   set ν' : Φ × Unit →₀ ℕ := powerDegree p Φ₀ e j
   set ν'' : Φ × Unit →₀ ℕ := partnerDegree pr Φ₀ e j
-  set ρ : ℝ := varpiValuation d p
-  have hp_pos : (0 : ℝ) < p := cast_pos.2 (Fact.out : p.Prime).pos
   rw [partnerExponents_of_inert h_inert] at hΘ
   obtain ⟨W, hW : (C.thetaProd μ m).rescale (fun _ : Φ × Unit ↦ ϖ) = seriesToCp W *
       expSubst ((ϖ ^ (p + 1) / p) • seriesToCp (couplingSum {a : ℕ | Odd a} pr l))⟩ := hΘ
@@ -561,28 +597,8 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily :
     he.norm_coeff_pairExponent hl (one_lt_norm_pow_div_of_inert h_inert hϖ)
       hW_unit hU_const hW hδ_zero h_prod j
   -- Undoing the scaling by `ϖ` lowers the valuation by `ρ_p |ν|`.
-  set G : MvPowerSeries ((Φ × Unit) × Fin 2) ℂ_[p] :=
-    ∏ c : Fin 6, copySubst (couplingSubst δ c) (C.thetaProd μ m) with hG
-  set valFact : ℝ := ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ)
-  set sumJ : ℝ := ∑ τ ∈ Φ₀, (j τ : ℝ) with h_sumJ
-  have h_degree : (pairExponent ν' ν'').degree = (ν' + ν'').degree := by
-    rw [← mapDomain_fst_pairExponent, Finsupp.degree_mapDomain]
-  have h_fact : ‖∏ x : Φ × Unit, ((ν'' x)! : ℂ_[p])‖ = p ^ (-valFact) :=
-    norm_prod_natCast_eq_rpow_neg_sum (fun x ↦ (ν'' x).factorial_ne_zero)
-  have h_rpow : p ^ (-valFact + -ρ * (ν' + ν'').degree) * ‖coeff (pairExponent ν' ν'') G‖ =
-      p ^ ((1 - 1 / (p - 1)) * sumJ) := by
-    rw [coeff_prod_copySubst_rescale, norm_mul, norm_pow, h_degree, h_fact, hϖ, h_norm] at h_scaled
-    rw [Real.rpow_add hp_pos, Real.rpow_mul_natCast hp_pos.le, mul_assoc, h_scaled, h_sumJ,
-      ← cast_sum, Real.rpow_mul_natCast hp_pos.le]
-  -- Solve for the norm of the coefficient.
-  rw [mul_comm, ← eq_div_iff (by positivity), ← Real.rpow_sub hp_pos] at h_rpow
-  -- The substitution is integral, so this coefficient bounds `val₆(ν)`.
-  have h_le : (p : ℝ) ^ (-(sumJ / (p - 1) - sumJ - ρ * (ν' + ν'').degree - valFact)) ≤
-      ‖coeff (pairExponent ν' ν'') (∏ c, copySubst (couplingSubst δ c) (1 * C.thetaProd μ m))‖ := by
-    simp only [one_mul, ← hG, h_rpow]
-    exact le_of_eq (by ring_nf)
-  simpa only [mapDomain_fst_pairExponent] using
-    leastValLE_of_copySubst (norm_couplingSubst_le_one hδ_le) (fun _ ↦ one_mem _) h_le
+  simpa only [Nat.cast_sum] using
+    C.leastValLE_of_norm_coeff_pairExponent_rescale hϖ h_norm hδ_le h_scaled
 
 /-- Couplings. Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, let `θ` be the series over `ℂ_[p]`
 of its normalized theta function `C.θ`, let `p` be inert in `ℚ(√-d)`, let the linear forms `μ`
