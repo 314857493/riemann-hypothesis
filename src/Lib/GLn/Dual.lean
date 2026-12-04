@@ -194,6 +194,22 @@ lemma fillingComplement_apply
   obtain rfl : j = j' := hj
   exact dite_eq_right (by omega)
 
+/-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
+(`New.fillingComplement`) is injective. -/
+private lemma fillingComplement_injective
+    (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h)) :
+    (fillingComplement hκ : ColumnFilling n κ → ColumnFilling n κ').Injective := by
+  intro T T' hT
+  ext τ h j : 3
+  by_cases h_zero : (h : ℕ) = 0
+  · exact Subtype.ext (funext fun s ↦ (Fin.cast h_zero s).elim0)
+  let h' : Fin (rankAt n τ) := ⟨rankAt n τ - h, by omega⟩
+  have hh : (h : ℕ) + h' = rankAt n τ := Nat.add_sub_of_le h.is_le'
+  have h_card : κ τ h = κ' τ h' := complementary_columns_symm (hκ τ) h (by grind)
+  refine columnComplement_injective hh ?_
+  rw [← fillingComplement_apply hκ T (j' := Fin.cast h_card j) hh rfl, hT,
+    fillingComplement_apply hκ T' hh rfl]
+
 variable [Fintype Φ] [DecidableEq Φ]
 
 /-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
@@ -202,22 +218,11 @@ lemma fillingComplement_bijective
     (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h)) :
     (fillingComplement hκ).Bijective := by
   -- It is injective, and so is the map in the other direction; both sets are finite.
-  have h_injective {c c' : Φ → ℕ → ℕ}
-      (hc : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), c' τ h = c τ (rankAt n τ - h)) :
-      (fillingComplement hc : ColumnFilling n c → ColumnFilling n c').Injective := by
-    intro T T' hT
-    ext τ h j : 3
-    by_cases h_zero : (h : ℕ) = 0
-    · exact Subtype.ext (funext fun s ↦ (Fin.cast h_zero s).elim0)
-    let h' : Fin (rankAt n τ) := ⟨rankAt n τ - h, by omega⟩
-    have hh : (h : ℕ) + h' = rankAt n τ := Nat.add_sub_of_le h.is_le'
-    have h_card : c τ h = c' τ h' := complementary_columns_symm (hc τ) h (by grind)
-    refine columnComplement_injective hh ?_
-    rw [← fillingComplement_apply hc T (j' := Fin.cast h_card j) hh rfl, hT,
-      fillingComplement_apply hc T' hh rfl]
-  refine (Fintype.bijective_iff_injective_and_card _).2 ⟨h_injective hκ, le_antisymm ?_ ?_⟩
-  · exact Fintype.card_le_of_injective _ (h_injective hκ)
-  · exact Fintype.card_le_of_injective _ (h_injective fun τ ↦ complementary_columns_symm (hκ τ))
+  refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fillingComplement_injective hκ,
+    le_antisymm ?_ ?_⟩
+  · exact Fintype.card_le_of_injective _ (fillingComplement_injective hκ)
+  · exact Fintype.card_le_of_injective _
+      (fillingComplement_injective fun τ ↦ complementary_columns_symm (hκ τ))
 
 variable [∀ τ, DecidableEq (n τ)]
 
