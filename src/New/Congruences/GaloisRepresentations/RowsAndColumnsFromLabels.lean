@@ -339,15 +339,9 @@ lemma IsRepOfType.exists_map_pow_eq_one_and_ellVal_det_le (hc : IsLiftSetting O 
       zero_sub, neg_eq_zero, one_ne_zero, N]
   · -- the members of `μ` are roots of `X ^ N - 1`
     obtain ⟨μ, hμ, -⟩ := h_eigen s hs
-    have h_pow : aeval (R s).val (X ^ N - 1 : (PadicAlgCl ℓ)[X]) = 0 :=
-      (hR.local_conditions v (by simp) hA).1.aeval_eq_zero_of_roots h_val hs
-        (hμ.polyKillsAt hR_zero) _
-        (by
-          simpa only [IsRoot.def, eval_multiset_prod, Multiset.map_map, Function.comp_apply,
-            eval_sub, eval_X, eval_C, prod_eq_zero_iff, mem_map, sub_eq_zero, exists_eq_right',
-            eval_pow, eval_one] using hμ.pow_factorial_eq_one)
-    simpa only [map_pow, Units.ext_iff, Units.val_pow_eq_pow_val, Units.val_one, aeval_sub, aeval_X,
-      map_one, sub_eq_zero] using h_pow
+    rw [map_pow]
+    exact Units.ext <| (hR.local_conditions v (by simp) hA).1.pow_eq_one_of_roots
+      h_val hs (hμ.polyKillsAt hR_zero) hμ.pow_factorial_eq_one
   · -- both matrices are killed by the polynomial with roots `μ`
     obtain ⟨μ, hμ, h_one⟩ := h_eigen γ γ.prop
     have h_roots : ∀ y ∈ μ, y ≠ 1 ∧ ∃ d ∈ Set.Icc 1 D.r, y ^ (D.levelPrime l ^ d - 1) = 1 :=

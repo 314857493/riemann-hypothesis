@@ -909,11 +909,8 @@ lemma pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove
     rw [hm, pow_mul, hyd, one_pow]
   -- inertia acts through a finite group, so a polynomial that vanishes on `μ` kills `R g`
   have h_finite : IsFiniteTypeAt R A := (hR.local_conditions v (·.2 (.inr ⟨i, hvi⟩)) hA).1
-  have h_aeval : aeval (R g).val (X ^ D.chosenGroupOrder - 1 : (PadicAlgCl ℓ)[X]) = 0 :=
-    h_finite.aeval_eq_zero_of_roots (hA.valuation_natCast_eq_one_iff.2 hvℓ) hgA
-      (hμ.polyKillsAt hR) _
-      (by simpa [eval_multiset_prod, sub_eq_zero] using h_root)
-  simpa [sub_eq_zero] using h_aeval
+  exact h_finite.pow_eq_one_of_roots (hA.valuation_natCast_eq_one_iff.2 hvℓ) hgA
+    (hμ.polyKillsAt hR) h_root
 
 /-- Let `V` with type polynomials `c i` form a lift setting (`IsLiftSetting`), and let `ψ` be an
 auxiliary twist (`IsAuxTwist`): it comes from the norm-one torus with modulus `Q`, the places of `Q`
