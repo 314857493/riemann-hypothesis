@@ -84,7 +84,10 @@ namespace New
 
 variable {k G H n N B : Type} [Field k] [Group G] [Fintype n] [DecidableEq n] [Fintype N]
   [DecidableEq N] {m : ℕ} {d : Fin m → ℕ}
-  {r : G →* GL n k} [∀ i, NeZero (d i)]
+
+section
+
+variable {r : G →* GL n k} [∀ i, NeZero (d i)]
 
 /-! ### Products of matrix algebras and idempotents -/
 
@@ -345,6 +348,8 @@ lemma IsTraceNondeg.hasSemiprimeSpan (h : IsTraceNondeg r) :
   have h_nilpotent : IsNilpotent (x * (r g).val) := ⟨2, h_square_zero⟩
   exact (Matrix.isNilpotent_trace_of_isNilpotent h_nilpotent).eq_zero
 
+end
+
 /-- Over a field of characteristic zero, the trace pairing on the span of a matrix
 representation is nondegenerate exactly when the associated linear representation is semisimple. -/
 lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k) :
@@ -370,6 +375,8 @@ lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n
       change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
       rw [← map_mul]
       exact (Matrix.trace_toLin'_eq _).trans (htr g)
+
+variable {r : G →* GL n k} [Ring B] [Group H] [Algebra k B] [Module.Finite k B] (ρ : G →* B)
 
 variable [IsAlgClosed k] in
 /-- Clifford's theorem for the trace form. Let `k` be algebraically closed of characteristic zero.
