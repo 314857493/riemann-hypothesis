@@ -372,7 +372,7 @@ lemma substitutionOperator_mem (α : ZMod N → ℕ → Fin k → ℝ) (x : Fin 
     have h_loss : (m + 1) * u ≤ (ℓ + 2) * u :=
       mul_le_mul_of_nonneg_right (by exact_mod_cast succ_le_succ hm) hu
     exact antitone (sub_le_sub_left h_loss (α s m b)) (reverse_prod_map_range_mem G
-      (fun b ↦ le_of_abs_le (hα_zero s b)) (fun d hd ↦ hψ s d (by lia)) b c)
+      (fun b ↦ le_of_abs_le (hα_zero s b)) (fun d _ ↦ hψ s d (by lia)) b c)
   have h_row (s : ZMod N) (b c : Fin k) :
     T.substitutionLetterMatrix r ℓ ψ s b c ∈ G (x (b, s) - K) := by
     rw [hx, substitutionLetterMatrix, of_apply]
