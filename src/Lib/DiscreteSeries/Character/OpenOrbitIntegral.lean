@@ -224,11 +224,12 @@ private lemma norm_principalMinor_inv_le_mul_div_det {g f₁ f₂ : n → ℤ}
         ‖principalMinor (twoPowDiagConj u f₂) r‖ / ‖(twoPowDiagConj 1 g).det‖ := by
   -- Jacobi: the minor of the inverse on `q` is the minor on the complement over the determinant.
   -- Fischer: split the complement into `p` and `r`, then use `g ≤ f₁` and `g ≤ f₂`.
-  grw [jacobi_complementary_minor (det_twoPowDiagConj_ne_zero u g), norm_div,
-    fischer_inequality (posSemidef_twoPowDiagConj u g) p r h_disj h_compl,
-    norm_principalMinor_twoPowDiagConj_mono u hg₁ p,
-    norm_principalMinor_twoPowDiagConj_mono u hg₂ r,
+  rw [jacobi_complementary_minor (det_twoPowDiagConj_ne_zero u g), norm_div,
     det_twoPowDiagConj u g hu]
+  gcongr
+  exact (fischer_inequality (posSemidef_twoPowDiagConj u g) p r h_disj h_compl).trans
+    (mul_le_mul (norm_principalMinor_twoPowDiagConj_mono u hg₁ p)
+      (norm_principalMinor_twoPowDiagConj_mono u hg₂ r) (norm_nonneg _) (norm_nonneg _))
 
 /-- Let `u` be unitary, let `f a + |m| ≤ f c` whenever `l c < l a`, let `h ≤ |l i - l j|` and
 `l j ≤ l i`, and let `t` exceed some value of `l`. The minor of `u* diag(2^f) u` on `{k | t ≤ l k}`
