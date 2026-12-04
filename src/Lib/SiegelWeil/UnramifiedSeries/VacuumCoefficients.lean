@@ -190,9 +190,7 @@ variable [WeilData E]
 
 /-- Let `b ∘ det` be unramified on `A`. The coefficient of the vacuum at the chosen representative
 of the coset of a point `u` supported on `A` and its conjugate is the coefficient at `u`. -/
-lemma vacuumCoeff_cosetRep_mk {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n]
-    [DecidableEq n] {b : AutChar E} {A : Set (FinPlace E)}
-    (hb : IsUnramifiedOn b n A) (M : ℕ) {u : Gf E n}
+lemma vacuumCoeff_cosetRep_mk (hb : IsUnramifiedOn b n A) (M : ℕ) {u : Gf E n}
     (hu : u ∈ supportedOn n A) :
     vacuumCoeff M b (cosetRep (u : Gf E n ⧸ localLevel n A)).val = vacuumCoeff M b u := by
   simpa only [one_mul, mul_inv_cancel_left] using
@@ -207,6 +205,7 @@ lemma vacuumCoeff_mul_apply_cosetRep (hb : IsUnramifiedOn b n A) (M : ℕ)
     vacuumCoeff M b (cosetRep (u : Gf E n ⧸ localLevel n A)).val *
         y (g * (1, (cosetRep (u : Gf E n ⧸ localLevel n A)).val)) =
       vacuumCoeff M b u * y (g * (1, u)) := by
+  -- The representative is `u * j` with `j` integral and supported on `A` and its conjugate.
   let j : Gf E n := u⁻¹ * (cosetRep (u : Gf E n ⧸ localLevel n A)).val
   have h_assoc : g * (1, u * j) = g * (1, u) * (1, j) := by simp [mul_assoc]
   have h_rep : (cosetRep (u : Gf E n ⧸ localLevel n A)).val = u * j :=
