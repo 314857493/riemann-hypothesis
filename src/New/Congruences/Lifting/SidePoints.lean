@@ -346,7 +346,6 @@ lemma isUnit_letterTeich_sub {i j : k.Letter} (h_ne : j ≠ i) :
 
 /-- Vectors of the two extensions that lie at distinct letters are orthogonal under `P`. -/
 lemma wittPairing_wittFst_eq_zero_of_ne {i j : k.Letter} (h_ne : j ≠ i)
-    {x : S.extensionLattice.Ambient} {y : S'.extensionLattice.Ambient}
     (hx : x ∈ S.extensionLattice.letterPart j) (hy : y ∈ S'.extensionLattice.letterPart i) :
       P.wittPairing (S.wittFst x) (S'.wittFst y) = 0 := by
   -- `ζ` acts at a letter by its Teichmüller lift, and the lifts of `j` and `i` differ by a unit.
@@ -743,9 +742,8 @@ fixed by `Γ'` modulo the vectors with orders `depth`. Let `x` be such a point. 
 steps `(a, n)` from `depth` to `depth'` at all jumps `u` at the letter `a` steps before `i`, and
 `e'` is at least `e` plus their costs `cost a n = v_p(n) + k.differentBound + 3 a`, then there is a
 point over `p ^ e' • c` with depth `depth'` and orders `improvedOrders orders depth'`. -/
-lemma pointsOver_nonempty_of_costs {e e' : ℕ} {depth depth' orders : ℕ → ℤ → ℤ}
-    {x : S.extensionLattice.Ambient} (hx : x ∈ S.pointsOver c i e orders depth)
-    (I : Finset ((_ : ℕ) × ℤ))
+lemma pointsOver_nonempty_of_costs {depth depth' orders : ℕ → ℤ → ℤ}
+    (hx : x ∈ S.pointsOver c i e orders depth) (I : Finset ((_ : ℕ) × ℤ))
     (cover : ∀ a : ℕ, ∀ u ∈ S.jumpSet (i.stepBack a), ∀ n : ℤ,
       depth a u ≤ n → n < depth' a u → ⟨a, n⟩ ∈ I)
     (h_cost : e + ∑ q ∈ I, cost q.1 q.2 ≤ e') :
