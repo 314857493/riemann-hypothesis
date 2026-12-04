@@ -266,25 +266,19 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
   set t : 𝓞 (P.E s) := 1 - P.betaKInE s + (n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s))
-  have hβ_mul : P.betaKInE s * (1 - P.betaKInE s) = (n : 𝓞 (P.E s)) := P.betaKInE_mul_one_sub s
-  obtain ⟨f, hf_eq⟩ : N ∣ n ^ N := q₁_dvd_pow_q₁
-  obtain ⟨w, hw⟩ :=
-    sub_dvd_pow_sub_pow (P.betaKInE s) (-(n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s))) N
-  have h_prod : (P.betaKInE s - (-(n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s)))) * t =
-      (n : 𝓞 (P.E s)) * ((N : 𝓞 (P.E s)) * (e : 𝓞 (P.E s))) := by
-    have he_O : (n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s)) ^ 2 + (z : 𝓞 (P.E s)) + 1 =
-        (N : 𝓞 (P.E s)) * (e : 𝓞 (P.E s)) := by exact_mod_cast he_eq
-    linear_combination hβ_mul + (n : 𝓞 (P.E s)) * he_O
-  have hf_O : (n : 𝓞 (P.E s)) ^ N = (N : 𝓞 (P.E s)) * (f : 𝓞 (P.E s)) := by
-    exact_mod_cast hf_eq
-  refine ⟨(n : 𝓞 (P.E s)) * (e : 𝓞 (P.E s)) * w +
-    (f : 𝓞 (P.E s)) * (-(z : 𝓞 (P.E s))) ^ N * t, ?_⟩
-  have h_pow_neg : (-(n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s))) ^ N =
-      (n : 𝓞 (P.E s)) ^ N * (-(z : 𝓞 (P.E s))) ^ N := by
-    rw [show -(n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s)) =
-      (n : 𝓞 (P.E s)) * (-(z : 𝓞 (P.E s))) by ring, mul_pow]
-  linear_combination t * hw + w * h_prod + (-(z : 𝓞 (P.E s))) ^ N * t * hf_O +
-    t * h_pow_neg
+  let a : 𝓞 (P.E s) := n * -(z : 𝓞 (P.E s))
+  have h_prod : (N : 𝓞 (P.E s)) ∣ (P.betaKInE s - a) * t := by
+    refine ⟨(n : 𝓞 (P.E s)) * e, ?_⟩
+    have he : (n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s)) ^ 2 + z + 1 = (N : 𝓞 (P.E s)) * e := by
+      exact_mod_cast he_eq
+    dsimp only [a, t]
+    linear_combination P.betaKInE_mul_one_sub s + (n : 𝓞 (P.E s)) * he
+  have h_pow : (N : 𝓞 (P.E s)) ∣ a ^ N * t := by
+    dsimp only [a]
+    rw [mul_pow, ← Nat.cast_pow, mul_assoc]
+    exact dvd_mul_of_dvd_left (Nat.cast_dvd_cast q₁_dvd_pow_q₁) _
+  rw [← dvd_sub_left h_pow, ← sub_mul]
+  exact h_prod.trans (mul_dvd_mul_right (sub_dvd_pow_sub_pow (P.betaKInE s) a N) t)
 
 /-- Let `a, t, V ∈ 𝓞 E` and `M ∈ ℕ` satisfy `P'(ζ) (a - 1) M = q₁ V`, where
 `P'(ζ) = relDifferentGen`, and let `q₁` divide `β ^ q₁ t`, where `β = betaKInE`. Then the vector
