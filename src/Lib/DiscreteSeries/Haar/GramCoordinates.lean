@@ -402,7 +402,7 @@ theorem measurePreserving_skewAddHerm :
 
 /-- Splitting the real coordinates `t` of a hermitian matrix along `e : n₁ ⊕ n₂ ≃ n` into its two
 diagonal real blocks and its complex off-diagonal block preserves the sum of squared norms. -/
-private lemma sum_sq_hermBlocks_eq [Fintype n₁] [Fintype n₂] [DecidableEq n₁] [DecidableEq n₂]
+private lemma sum_sq_hermBlocks_eq [Fintype n₁] [Fintype n₂]
     (e : n₁ ⊕ n₂ ≃ n) (t : Matrix n n ℝ) :
     ∑ a : n₁, ∑ b : n₁, t (e (.inl a)) (e (.inl b)) ^ 2 +
       (∑ a : n₁, ∑ b : n₂, ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 +

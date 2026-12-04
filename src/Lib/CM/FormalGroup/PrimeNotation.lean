@@ -243,20 +243,6 @@ lemma positivePartnerExponents_of_split {d p : ℕ} [Fact d.Prime] (h_split : ch
     positivePartnerExponents d p = ∅ :=
   Set.eq_empty_of_forall_notMem fun _ ⟨_, he⟩ ↦ chiK_ne_one_of_mem_partnerExponents he h_split
 
-/-- For primes `d` and `p`, the number `(1 - χ_K(p) ^ e) / 2` is `v(π_p)` if `e ∈ I_p`, and `0`
-otherwise. Here `χ_K(p) = chiK d p` is the Legendre symbol `(p / d)`,
-`v(π_p) = piPrimeValuation d p` and `I_p = positivePartnerExponents d p`. -/
-lemma one_sub_chiK_pow_div_two (d p e : ℕ) [Fact d.Prime] [Fact p.Prime] :
-    ((1 - chiK d p ^ e) / 2 : ℝ) =
-      if e ∈ positivePartnerExponents d p then piPrimeValuation d p else 0 := by
-  simp only [mem_positivePartnerExponents, mem_partnerExponents, piPrimeValuation]
-  obtain ⟨hd, h_zero⟩ | ⟨hd, h_split | h_inert⟩ := chiK_cases d p
-  · rw [h_zero]
-    cases e <;> simp [hd]
-  · simp [hd, h_split]
-  · obtain he | he := e.even_or_odd
-    · simp [hd, h_inert, he.neg_one_pow, Nat.not_odd_iff_even.2 he]
-    · simp [hd, h_inert, he.neg_one_pow, he, he.pos]
 
 /-- For a prime `d` and a natural number `p`, the number `γ_p = gammaPrime d p` (defined as
 `1 / (p - 1) - varpiValuation d p`) equals the sum of `v(π_p) p⁻ᵉ` over
