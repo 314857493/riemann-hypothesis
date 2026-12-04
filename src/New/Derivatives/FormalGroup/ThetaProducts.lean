@@ -410,7 +410,7 @@ lemma rescale_mem_range_of_mem_multiSeriesRing [PrimeSevenModEight d]
     {H : MvPowerSeries X ℂ_[p]} (hH : H ∈ C.multiSeriesRing fun (i : I) (x : X) ↦ (μ i x : ℂ_[p])) :
     H.rescale (fun _ : X ↦ ϖ) ∈ seriesToCp.range := by
   -- `y(ϖ w) = Y(w)` with `Y` integral, so `G(y(μ z))` at `ϖ z` is `G(Y(μ z))`.
-  obtain ⟨G, rfl⟩ := hH
+  obtain ⟨G, rfl⟩ := C.mem_multiSeriesRing_iff.1 hH
   obtain ⟨Y, hY⟩ : PowerSeries.rescale ϖ (taylorVia ιₚ C.translatedY) ∈ seriesToCp.range :=
     C.rescale_mem_range_seriesToCp hϖ C.isSeriesGenerator_translatedY.generator_mem
   have hY_zero : constantCoeff Y = 0 := by simpa using congrArg constantCoeff hY
@@ -421,10 +421,9 @@ lemma rescale_mem_range_of_mem_multiSeriesRing [PrimeSevenModEight d]
   have h_subst : HasSubst Z := hasSubst_of_constantCoeff_zero fun i ↦
     PowerSeries.constantCoeff_subst_eq_zero (constantCoeff_linearSeries _) Y hY_zero
   refine ⟨G.subst Z, ?_⟩
-  -- Scaling is a substitution, and substitutions compose.
-  simp only [map_subst h_subst, hZ, rescale_eq_subst]
-  rw [← subst_comp_subst_apply (C.hasSubst_translatedY_subst _) (HasSubst.smul_X _)]
-  simp [Function.comp_def]
+  -- Rescaling the substituted series rescales each of its arguments.
+  rw [MvPowerSeries.rescale_subst _ (C.hasSubst_translatedY_subst _)]
+  simp only [map_subst h_subst, hZ]
 
 /-- Let `C` be a lattice with complex multiplication by the integers of `ℚ(√-d)` and a point of
 order two, and `θ = taylorVia ιₚ C.θ` the Taylor series of its theta function, read in `ℂ_p` by the
