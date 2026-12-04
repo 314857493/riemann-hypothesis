@@ -67,6 +67,8 @@ namespace New.Variety
 open CategoryTheory TensorProduct Functor Period AlgebraTensorModule AlgebraicGeometry TotalH
   Function PadicTest Abelian.Ext ConcreteCategory Comparison DirectSum ULift CommRingCat Over
 
+section
+
 variable {p : ℕ} [ThePrime p]
   {M : ModuleCat OFlat} {R : CommRingCat}
   (Ω : Type) [Field.{0} Ω] [Algebra R Ω] [Algebra Ω ℂ_[p]]
@@ -249,9 +251,16 @@ private noncomputable abbrev locConstTensorIso [Module (ZMod p) M] :
       fun _ ↦ ModuleCat.hom_ext (tmul_ext fun _ _ ↦ by rfl)
   isoWhiskerRight γ₀ (moduleCoeff (𝟭 _))
 
+end
+
+section Comparison
+
+variable {p : ℕ} (Ω : Type) [Field.{0} Ω] (h_inverts : InvertsPrime Ω p)
+  {M : ModuleCat OFlat} [Algebra Ω ℂ_[p]]
+
 /-- The comparison of `A ↦ O^♭ ⊗ LC(Spec A) ⊗ M` on tests over `Ω` with the coefficients of the
 tilted theory, along `genericTestOver Ω`, induced by `primitiveMap`. -/
-private noncomputable abbrev primitiveComparison (h_inverts : InvertsPrime Ω p)
+private noncomputable abbrev primitiveComparison
     (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) :
     Comparison (TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M))
       (tiltTheory Ω M ac).functor :=
@@ -260,7 +269,7 @@ private noncomputable abbrev primitiveComparison (h_inverts : InvertsPrime Ω p)
 /-- The tilted theory along `genericTestOver Ω`, compared with the locally constant theory by the
 classes `x ↦ b i ⊗ x` of degree zero, for the chosen basis `b` of `M` over `ZMod p`. Both theories
 satisfy the projective line formula. -/
-private noncomputable abbrev primitiveComparedTheory (h_inverts : InvertsPrime Ω p)
+private noncomputable abbrev primitiveComparedTheory
     (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) : ComparedTheory (genericTestOver Ω) :=
   letI : Module (ZMod p) M := Module.restrictScalars (ZMod p) OFlat M
   let γ := locConstTensorIso Ω (M := M)
@@ -275,7 +284,7 @@ private noncomputable abbrev primitiveComparedTheory (h_inverts : InvertsPrime �
 /-- For `X` with flat base change and `u : X' ≅ c.functor ⋙ X`, where `c` is the comparison
 induced by `primitiveMap`, the classes of `primitiveComparedTheory` form a Leray–Hirsch basis at
 `ℤ[X]` iff `c` is bijective along `u`. -/
-private lemma isLerayHirschBasis_primitiveComparedTheory_iff (h_inverts : InvertsPrime Ω p)
+private lemma isLerayHirschBasis_primitiveComparedTheory_iff
     (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) {X : TestOver Ω ⥤ Type 1}
     {X' : PadicTest ⥤ Type 1} (hX : HasFlatBaseChange (freeAb X))
     (u : X' ≅ (primitiveComparison Ω h_inverts ac).functor ⋙ X) :
@@ -331,7 +340,7 @@ private lemma isLerayHirschBasis_primitiveComparedTheory_iff (h_inverts : Invert
 /-- The point satisfies `IsFiniteLerayHirsch` for `primitiveComparedTheory` (Leray–Hirsch and
 finiteness): `OFlat` and `Ω` are both initial, `ac` holds at `OFlat`, and the values of the two
 coefficients agree because the locally constant functions on `Spec Ω` are constant. -/
-private lemma isFiniteLerayHirsch_primitiveComparedTheory_reprBy (h_inverts : InvertsPrime Ω p)
+private lemma isFiniteLerayHirsch_primitiveComparedTheory_reprBy
     (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) :
     (primitiveComparedTheory Ω h_inverts ac).IsFiniteLerayHirsch (freeAb (reprBy (.ofSelf Ω))) := by
   let c := primitiveComparison Ω h_inverts ac
@@ -352,6 +361,12 @@ private lemma isFiniteLerayHirsch_primitiveComparedTheory_reprBy (h_inverts : In
       (hasFlatBaseChange_freeAb_reprBy _) u).2 h_bij,
     .of_surjective _ ((sectionEquiv ..).surjective.comp
       (bijective_const_of_isDomain (B := .of Ω)).2)⟩
+
+end Comparison
+
+variable {p : ℕ} [ThePrime p]
+  {M : ModuleCat OFlat} {R : CommRingCat}
+  (Ω : Type) [Field.{0} Ω] [Algebra R Ω] [Algebra Ω ℂ_[p]]
 
 /-- Primitive comparison. Let `Ω` be algebraically closed with a map to `ℂ_p`, `Y` proper over `R`
 and charted over `Ω` (`IsCharted`), and `M` an `O^♭`-module. Assume `ac`: for each perfect
