@@ -242,6 +242,31 @@ private lemma lmarginal_sobolev_trace_step {L D : Type*} [Fintype L] [Fintype D]
       simp (disch := positivity) [ofReal_add, ofReal_mul, mul_pow]
       ring
 
+/-- Iterated coordinate elimination for `sobolev_trace_cube`: if `normSq` obeys the one-dimensional
+Sobolev trace bound along every coordinate `d ∈ D` and integrating `normSq i` over the coordinates
+in `s` on `[0, ε]` is bounded by `M` for all words `i` of length at most `s.card`, then
+`normSq [] 0 ≤ (2 / ε * (1 + (card L * Λ) ^ 2)) ^ s.card * M`. -/
+private lemma lmarginal_sobolev_trace_induction {L D : Type*} [Fintype L] [Fintype D]
+    [DecidableEq D] {ε Λ : ℝ} (hε : 0 < ε) (normSq : List L → (D → ℝ) → ℝ≥0∞)
+    (normSq_meas : ∀ i : List L, Measurable (normSq i))
+    (h_trace : ∀ (i : List L) (d : D) (x : D → ℝ), x ∈ Icc 0 (fun _ : D ↦ ε) → x d = 0 →
+      normSq i x ≤ ∫⁻ t in Icc 0 ε, .ofReal (2 / ε) *
+        (normSq i (update x d t) +
+          .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)))
+    (s : Finset D) {M : ℝ≥0∞}
+    (hM : ∀ i : List L, i.length ≤ s.card →
+      (∫⋯∫⁻_s, normSq i ∂fun _ : D ↦ volume.restrict (Icc 0 ε)) 0 ≤ M) :
+    normSq [] 0 ≤ ENNReal.ofReal ((2 / ε * (1 + (card L * Λ) ^ 2)) ^ s.card) * M := by
+  induction s using Finset.induction generalizing M with
+  | empty => simpa using hM [] le_rfl
+  | insert d s hd_notMem ih =>
+    rw [s.card_insert_of_notMem hd_notMem] at hM ⊢
+    rw [pow_succ, ofReal_mul (by positivity), mul_assoc]
+    -- Apply the induction hypothesis with `c * M` in place of `M`; `hM` covers both `i` and the
+    -- longer words `l :: i`.
+    exact ih fun i hi ↦
+      lmarginal_sobolev_trace_step hε normSq normSq_meas hd_notMem (h_trace · d) hM hi
+
 /-- Sobolev trace at the corner of a cube. Let `D` and `L` be finite types and, for every word
 (list) `i` in the alphabet `L`, let `f i x ω` take values in a real inner product space and be
 measurable in `x ∈ ℝ ^ D` and a parameter `ω`.
@@ -264,12 +289,9 @@ lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure �
       ∫⁻ x : D → ℝ in Icc 0 fun _ : D ↦ ε, ∫⁻ ω : Ω, ‖f i x ω‖ₑ ^ 2 ∂σ ≤ K) :
     ∫⁻ ω : Ω, ‖f [] 0 ω‖ₑ ^ 2 ∂σ ≤
       ENNReal.ofReal ((2 / ε * (1 + (card L * Λ) ^ 2)) ^ card D) * K := by
-  -- Remove the variable coordinates one at a time: induction on the set `s` of coordinates
-  -- integrated over, the others being `0`. Each coordinate costs the factor `c` by
-  -- `New.lintegral_sobolev_trace`.
-  set c : ℝ := 2 / ε * (1 + (card L * Λ) ^ 2)
+  -- Remove the variable coordinates one at a time via `lmarginal_sobolev_trace_induction`, using
+  -- `New.lintegral_sobolev_trace` on each one-dimensional slice.
   let normSq (i : List L) (x : D → ℝ) : ℝ≥0∞ := ∫⁻ ω, ‖f i x ω‖ₑ ^ 2 ∂σ
-  let μ (_ : D) : Measure ℝ := volume.restrict (Icc 0 ε)
   have normSq_meas (i : List L) : Measurable (normSq i) := by fun_prop
   -- The trace inequality for the slice of `f i` through `x` in the direction `d`.
   have trace (i : List L) (d : D) (x : D → ℝ) (hx : x ∈ Icc 0 fun _ : D ↦ ε) (hxd : x d = 0) :
@@ -283,24 +305,8 @@ lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure �
       (g := fun t ↦ f i (update x d t)) (h := fun l t ↦ f (l :: i) (update x d t))
       (by fun_prop) (fun l ↦ by fun_prop) hε hε_le
       (h_deriv.mono fun ω hω t ht ↦ hω i d x t (in_cube t ht))
-  -- `(∫⋯∫⁻_s, normSq i ∂μ) 0` integrates `normSq i` over the coordinates in `s`, the others
-  -- being `0`.
-  suffices h_induction : ∀ (s : Finset D) (M : ℝ≥0∞),
-      (∀ i : List L, i.length ≤ s.card → (∫⋯∫⁻_s, normSq i ∂μ) 0 ≤ M) →
-      normSq [] 0 ≤ .ofReal (c ^ s.card) * M by
-    simp_rw [volume_pi, ← pi_univ_Icc, restrict_pi_pi, lintegral_eq_lmarginal_univ 0] at h_cube
-    exact h_induction .univ K h_cube
-  intro s
-  induction s using Finset.induction with
-  | empty => simp
-  | insert d s hd_notMem ih =>
-    intro M hM
-    rw [s.card_insert_of_notMem hd_notMem] at hM ⊢
-    rw [pow_succ, ofReal_mul (by positivity), mul_assoc]
-    -- Apply the induction hypothesis with `c * M` in place of `M`; `hM` covers both `i` and the
-    -- longer words `l :: i`.
-    exact ih _ fun i hi ↦
-      lmarginal_sobolev_trace_step hε normSq normSq_meas hd_notMem (trace · d) hM hi
+  simp_rw [volume_pi, ← pi_univ_Icc, restrict_pi_pi, lintegral_eq_lmarginal_univ 0] at h_cube
+  exact lmarginal_sobolev_trace_induction hε normSq normSq_meas trace .univ h_cube
 
 end SobolevChain
 
