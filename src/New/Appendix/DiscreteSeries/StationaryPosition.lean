@@ -685,6 +685,7 @@ lemma IsPosition.formAdjoint_mul_mul_eq {v : Matrix n (Fin (d + 1)) ℂ} {i₀ :
   rw [Matrix.mul_assoc, hC]
   simp [Matrix.mul_add, ← Matrix.mul_assoc, h.formAdjoint_mul_self, h.formAdjoint_mul_vec]
 
+omit [DecidableEq X] in
 /-- **The stationary position.** Let `l` be steep for `(X, L, B)` with `B ≥ 1`: on `X` the signs `ε`
 are `+1` and the weight `μ` of its lowest `K`-type is `0`, and on the other `L` coordinates the
 signs are `+, -, …` and `μ` decreases strictly in `[-3 B, -B]`. Let the weight `μ'` of the lowest
@@ -706,6 +707,7 @@ theorem IsSteep.exists_isStationary {B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ 
       (∀ (i : n) (j : m), ‖i₀ i j‖ ≤ (3 * B + B') ^ L) ∧
       ∀ a : ℕ, a ≤ 2 * d → ∀ i : n,
         ‖(intDiagonal l.lowestKType ^ a *ᵥ v.col 0) i‖ ≤ (3 * B + B') ^ L := by
+  classical
   let μ (i : Fin L) : ℝ := l.lowestKType (e (Sum.inr i))
   let μ' (j : Fin L') : ℝ := k.lowestKType (e' (Sum.inr j))
   have hμ (i : Fin L) : -3 * B ≤ μ i ∧ μ i ≤ -B := Set.mem_Icc.1 (hl.weight_mem i)
