@@ -170,7 +170,7 @@ lemma norm_pow_sub_conj_partner_le {e : ℕ} (he : e ∈ partnerExponents P.d p)
   have h_frob : modPiPrime (toValRing (galOfPlaceInt (P.placeOfInt s (-p ^ e)) (star α))) =
       modPiPrime (toValRing α) ^ p ^ e := by
     have hp_not_dvd : ¬p ∣ P.q₁ s := fun h_dvd ↦
-      chiK_ne_one_of_mem_partnerExponents he (P.chiK_eq_one_of_dvd Fact.out h_dvd)
+      chiK_ne_one_of_mem_partnerExponents he (P.chiK_eq_one_of_dvd h_dvd)
     simpa using (forall_map_galOfPlaceInt_eq_pow_iff hp_not_dvd (modPiPrime.comp toValRing) e
       (.inr ⟨rfl, rfl⟩ : IsIdOrConjWithSign (starRingAut (R := 𝓞 (P.E s))) (-1))).2
       ⟨by rw [neg_one_mul], h_sqrt⟩ (star α)
