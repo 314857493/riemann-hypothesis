@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.OpenCell
 import TauCeti.Analysis.Matrix.L2OpNorm
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
@@ -89,28 +90,23 @@ private lemma norm_det_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : l ≤ M) {A :
   rw [card_fin]
   exact pow_le_pow_left₀ (norm_nonneg A) (l2_opNorm_le_pow_four hl hA) l
 
-/-- The adjugate of a complex matrix of size `l + 1 ≤ M` with entries of norm at most `M ^ 2` has
-operator norm at most `M ^ 2 * (M ^ 4) ^ l`: its entries are minors of size `l`, up to sign. -/
-private lemma l2_opNorm_adjugate_le_of_entry_bound {l : ℕ} {M : ℝ} (hl : ((l + 1 : ℕ) : ℝ) ≤ M)
-    {A : Matrix (Fin (l + 1)) (Fin (l + 1)) ℂ} (hA : ∀ a b, ‖A a b‖ ≤ M ^ 2) :
-    ‖A.adjugate‖ ≤ M ^ 2 * (M ^ 4) ^ l := by
-  have hM_pos : 0 < M := lt_of_lt_of_le (by positivity) hl
-  have h_adj (a b : Fin (l + 1)) : ‖A.adjugate a b‖ ≤ (M ^ 4) ^ l := by
-    rw [adjugate_fin_succ_eq_det_submatrix, norm_mul, norm_pow, norm_neg, norm_one, one_pow,
-      one_mul]
-    exact norm_det_le_of_entry_bound (A := A.submatrix b.succAbove a.succAbove)
-      ((Nat.cast_le.2 l.le_succ).trans hl) fun i j ↦ hA _ _
-  calc ‖A.adjugate‖ ≤ (card (Fin (l + 1)) : ℝ) * card (Fin (l + 1)) * (M ^ 4) ^ l :=
-        l2_opNorm_le_of_apply h_adj
-    _ = ((l + 1 : ℕ) : ℝ) * ((l + 1 : ℕ) : ℝ) * (M ^ 4) ^ l := by rw [card_fin]
-    _ ≤ M * M * (M ^ 4) ^ l :=
-        mul_le_mul_of_nonneg_right (mul_le_mul hl hl (Nat.cast_nonneg _) hM_pos.le)
-          (pow_nonneg (pow_nonneg hM_pos.le 4) _)
-    _ = M ^ 2 * (M ^ 4) ^ l := by rw [← sq]
-
 variable (Z) in
 lemma oneSubNormSqInvCorner_le_one : oneSubNormSqInvCorner Z ≤ 1 :=
   sub_le_self 1 (sq_nonneg _)
+
+/-- The real part of the frame discriminant is the matrix discriminant at level one. -/
+private lemma gramDiscReal_eq_gramDisc (Z : 𝔰.FrameMatrix) :
+    gramDiscReal Z = Z.gramDisc 1 := by
+  have h_minor : leadingMinor Z 𝔰.top.castSucc = (Z.submatrix Fin.castSucc Fin.castSucc).det := rfl
+  simp [gramDiscReal, frameDisc, Matrix.gramDisc_def, h_minor, mul_conj', ← ofReal_pow]
+
+/-- Tau Ceti's cell bounds give the four bounds for a frame matrix. -/
+private lemma isBoundedInCell_of_matrix {P : ℝ} (h : Matrix.IsBoundedInCell P Z) :
+    IsBoundedInCell Z P := by
+  obtain ⟨h_cell, h_norm, h_inv, h_nu⟩ := Matrix.isBoundedInCell_iff.mp h
+  obtain ⟨h_unit, h_corner⟩ := TauCeti.Matrix.mem_besselOpenCell_iff.mp h_cell
+  exact ⟨⟨((Matrix.isUnit_iff_isUnit_det _).mp h_unit).ne_zero, h_corner⟩, h_inv, h_norm,
+    by simpa only [Matrix.openCellNu_def, oneSubNormSqInvCorner, invCorner] using h_nu⟩
 
 /-- Sizes at a point of Ω. Let `Z` be a complex matrix of size `n = ϱ + 1 ≤ M` with entries of norm
 at most `M ^ 2` and with `M⁻¹ ≤ 𝗀(Z)`. Then `Z` lies in Ω, and every `T ≥ M ^ (8 n)` bounds `‖Z⁻¹‖`,
@@ -118,42 +114,9 @@ at most `M ^ 2` and with `M⁻¹ ≤ 𝗀(Z)`. Then `Z` lies in Ω, and every `T
 lemma isBoundedInCell_of_inv_le_gramDiscReal {M T : ℝ}
     (h_disc : M⁻¹ ≤ gramDiscReal Z) (hM : 𝔰.n ≤ M) (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2)
     (hT : M ^ (8 * 𝔰.n) ≤ T) : IsBoundedInCell Z T := by
-  -- In `M⁻¹ ≤ 𝗀(Z) = |det Z|² ν(Z)²` each factor is bounded above, so each is bounded below.
-  have hM_one : 1 ≤ M := (Nat.one_le_cast.2 𝔰.ϱ.succ_pos).trans hM
-  have hM_pos : 0 < M := one_pos.trans_le hM_one
-  have h_pow (k : ℕ) (hk : k ≤ 8 * 𝔰.n) : M ^ k ≤ T := (pow_le_pow_right₀ hM_one hk).trans hT
-  have h_mem : Z ∈ 𝔰.openCell := mem_openCell_iff.2 (h_disc.trans_lt' (inv_pos.2 hM_pos))
-  have h_det_pos : 0 < ‖Z.det‖ := norm_pos_iff.2 h_mem.1
-  have h_defect_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos h_mem
-  have h_inv : (‖Z.det‖ * √(oneSubNormSqInvCorner Z))⁻¹ ≤ M := by
-    refine inv_le_of_inv_le₀ hM_pos
-      (le_of_sq_le_sq ?_ (mul_nonneg h_det_pos.le (Real.sqrt_nonneg _)))
-    calc M⁻¹ ^ 2 ≤ M⁻¹ :=
-          pow_le_of_le_one (inv_nonneg.2 hM_pos.le) (inv_le_one_of_one_le₀ hM_one) two_ne_zero
-      _ ≤ ‖Z.det‖ ^ 2 * oneSubNormSqInvCorner Z :=
-        h_disc.trans_eq (gramDiscReal_eq_norm_det_sq_mul h_mem.1)
-      _ = (‖Z.det‖ * √(oneSubNormSqInvCorner Z)) ^ 2 := by rw [mul_pow, sq_sqrt h_defect_pos.le]
-  refine ⟨h_mem, ?_, (l2_opNorm_le_pow_four hM hZ).trans (h_pow 4 (by dsimp only [Shape.n]; omega)),
-    ?_⟩
-  · -- Cramer's rule: the entries of the adjugate are minors of size `𝔰.ϱ`, up to sign
-    have h_det_inv : ‖Z.det‖⁻¹ ≤ M := by
-      have h_le : ‖Z.det‖ * √(oneSubNormSqInvCorner Z) ≤ ‖Z.det‖ :=
-        mul_le_of_le_one_right h_det_pos.le
-          ((Real.sqrt_le_sqrt (oneSubNormSqInvCorner_le_one Z)).trans_eq Real.sqrt_one)
-      exact (inv_anti₀ (mul_pos h_det_pos (Real.sqrt_pos.2 h_defect_pos)) h_le).trans h_inv
-    calc ‖Z⁻¹‖ = ‖Z.det‖⁻¹ * ‖Z.adjugate‖ := by
-          rw [Z.inv_def, Ring.inverse_eq_inv', norm_smul, norm_inv]
-      _ ≤ M * (M ^ 2 * (M ^ 4) ^ 𝔰.ϱ) :=
-          mul_le_mul h_det_inv (l2_opNorm_adjugate_le_of_entry_bound hM hZ) (norm_nonneg _)
-            hM_pos.le
-      _ = M ^ (3 + 4 * 𝔰.ϱ) := by rw [← pow_mul, ← mul_assoc, ← pow_succ', ← pow_add]
-      _ ≤ T := h_pow _ (by dsimp only [Shape.n]; omega)
-  · calc (√(oneSubNormSqInvCorner Z))⁻¹ ≤ ‖Z.det‖ * M := by
-          rwa [mul_inv, inv_mul_le_iff₀ h_det_pos] at h_inv
-      _ ≤ M ^ (4 * 𝔰.n + 1) := by
-          rw [pow_succ, pow_mul]
-          exact mul_le_mul_of_nonneg_right (norm_det_le_of_entry_bound hM hZ) hM_pos.le
-      _ ≤ T := h_pow _ (by dsimp only [Shape.n]; omega)
+  apply isBoundedInCell_of_matrix
+  exact Matrix.isBoundedInCell_of_inv_le_gramDisc (by simpa [Shape.n] using hM) hZ
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hT
 
 /-- Sizes near a point of Ω. Let `Z` be a complex matrix of size `n = ϱ + 1` and `M ≥ 8 n`, with
 `M⁻¹ ≤ 𝗀(Z)` and entries of `Z` of norm at most `M ^ 2`; let `P ≥ M ^ (9 n)`. Every `Z'` at operator
