@@ -94,11 +94,9 @@ in `M` is carried into `f (M) + a • M` by a square matrix whose determinant di
 carried into `f (N) + a • M` by one whose determinant divides `z * z'`. -/
 lemma comp {f : V →ₗ[O] V} (hf_keep : M.map f ≤ M)
     (hf_onto : ColengthDvd M (M.map f ⊔ a • M) z) (hMN : ColengthDvd M (N ⊔ a • M) z') :
-    ColengthDvd M (N.map f ⊔ a • M) (z * z') := by
-  -- Push `hMN` forward by `f` and chain it after `hf_onto`; `f (a • M) ≤ a • M` because `f` keeps
-  -- `M`.
-  refine hf_onto.trans (hMN.map f (by order) ?_)
-  grw [Submodule.map_sup, map_pointwise_smul, hf_keep]
+    ColengthDvd M (N.map f ⊔ a • M) (z * z') :=
+  colengthDvd_iff_submodule.mpr <| Submodule.ColengthDvd.map_sup_smul f hf_keep
+    (colengthDvd_iff_submodule.mp hf_onto) (colengthDvd_iff_submodule.mp hMN)
 
 end ColengthDvd
 
@@ -110,6 +108,10 @@ dividing `p ^ l`, for some natural number `l ≤ c`: every finite family in `M` 
 def IsOntoUpToColength (p : O) (M : Submodule O V) (n : ℕ) (y : End O V) (c : ℝ) : Prop :=
   M.map y ≤ M ∧ ∃ l : ℕ, l ≤ c ∧ ColengthDvd M (M.map y ⊔ p ^ n • M) (p ^ l)
 
+private lemma isOntoUpToColength_iff_end {s : ℕ} {y : End O V} {c : ℝ} :
+    IsOntoUpToColength z M s y c ↔ y.IsOntoUpToColength M z s c := by
+  simp only [IsOntoUpToColength, Module.End.isOntoUpToColength_iff, colengthDvd_iff_submodule]
+
 /-- The bounds on exponents add under products. Here `IsOntoUpToColength z M s y c` says that the
 endomorphism `y` keeps the submodule `M` and that, for some natural number `j ≤ c`, every finite
 family in `M` is carried into `y (M) + z ^ s • M` by a square matrix whose determinant divides
@@ -117,16 +119,9 @@ family in `M` is carried into `y (M) + z ^ s • M` by a square matrix whose det
 the `T l` satisfies it with bound the sum of the `t l`. -/
 lemma IsOntoUpToColength.prod {s : ℕ} {T : ι → End O V} {t : ι → ℝ} (L : List ι)
     (hT : ∀ l ∈ L, IsOntoUpToColength z M s (T l) (t l)) :
-    IsOntoUpToColength z M s (L.map T).prod (L.map t).sum := by
-  induction L with
-  | nil => simp [IsOntoUpToColength, End.one_eq_id]
-  | cons a L ih =>
-    -- The product `T a ∘ ∏ L` keeps `M`, and the bounds multiply by `ColengthDvd.comp`.
-    obtain ⟨ha_map, i, hi, ha⟩ := hT a List.mem_cons_self
-    obtain ⟨hL_map, j, hj, hL⟩ := ih fun l hl ↦ hT l (List.mem_cons_of_mem a hl)
-    rw [IsOntoUpToColength, List.map_cons, List.prod_cons, End.mul_eq_comp, map_comp]
-    refine ⟨by grw [hL_map, ha_map], i + j, by simpa using add_le_add hi hj, ?_⟩
-    simpa [pow_add] using ColengthDvd.comp ha_map ha hL
+    IsOntoUpToColength z M s (L.map T).prod (L.map t).sum :=
+  isOntoUpToColength_iff_end.mpr <| Module.End.isOntoUpToColength_list_prod L
+    fun l hl ↦ isOntoUpToColength_iff_end.mp (hT l hl)
 
 /-! ### The image of a square matrix over a ring with total divisibility -/
 
