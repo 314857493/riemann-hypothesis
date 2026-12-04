@@ -127,9 +127,10 @@ lemma CoeffRing.exists_mem_iff (O : CoeffRing ℓ) :
   obtain ⟨_, K, rfl⟩ := O
   exact ⟨K, fun x ↦ Iff.rfl⟩
 
+variable (O) in
 /-- A coefficient ring is isomorphic, with the same norm, to the valuation ring of a finite
 Galois extension of `ℚ_[ℓ]`. -/
-theorem CoeffRing.exists_integerEquiv (O : CoeffRing ℓ) :
+theorem CoeffRing.exists_integerEquiv :
     ∃ (K : FiniteGaloisIntermediateField ℚ_[ℓ] (PadicAlgCl ℓ))
       (e : O.val ≃+* (NormedField.valuation (K := K)).integer),
       ∀ x : O.val, ‖(e x : K)‖ = ‖x.val‖ := by
@@ -187,9 +188,8 @@ lemma CoeffRing.isUnit_iff_norm_eq_one (x : ↑O) : IsUnit x ↔ ‖x.val‖ = 1
 Noetherian valuation ring, and it is not a field. -/
 instance : DVR O :=
   have : IsNoetherianRing O := .of_finite ℤ_[ℓ] O
-  have : ValuationRing O := by
-    obtain ⟨_, e, _⟩ := O.exists_integerEquiv
-    exact e.symm.surjective.valuationRing e.symm.toRingHom
+  have h_total (x y : ↑O) : x ∣ y ∨ y ∣ x := by simp [CoeffRing.dvd_iff_norm_le, le_total]
+  have : ValuationRing O := ValuationRing.iff_dvd_total.2 ⟨h_total⟩
   -- the maximal ideal of `O` lies over that of `ℤ_[ℓ]`, which is not zero
   { not_a_field' := Ideal.ne_bot_of_liesOver_of_ne_bot (not_a_field ℤ_[ℓ]) _ }
 
