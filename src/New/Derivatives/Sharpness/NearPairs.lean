@@ -40,7 +40,7 @@ Notions from other files:
   `New.Data.IsNearPair.end_ne_start`: for `p ≤ k` no place occurs twice among the starts
   and ends of near pairs; two pairs that share a place contradict sparseness.
 * `New.Data.lossProduct`: a product `B` of `n♯ = ⌈6 b / k⌉` consecutive integers, the last ones up
-  to `l` if `n♯ ≤ l`, with `v(n♯!) ≤ v(B)` and `v(l!) ≤ v((l - n♯)₊!) + v(B)`.
+  to `l` if `n♯ ≤ l`, with `v(n♯!) ≤ v(B)`.
 * `New.Data.mul_sum_weight_sub_localPrimeSumTotal`: `γ_p |κ| - S_p = v(π_p) ∑ R_τ`, where `|κ|` is
   the sum of the weights.
 * `New.Data.partnerMinSum_le`, `New.Data.error_le_padicValNat_lossProduct`: for `p ≤ k` the terms of
@@ -257,17 +257,6 @@ lemma lossProduct_ne_zero (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos
 lemma padicValNat_factorial_lossFactorCount_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
     padicValNat p D.lossFactorCount ! ≤ padicValNat p (D.lossProduct l) :=
   padicValNat_mono_of_dvd (factorial_dvd_ascFactorial _ _) (D.lossProduct_ne_zero l)
-
-/-- `v(l!) ≤ v(l⁻!) + v(B)` with `v = padicValNat p`, for `l⁻ = (l - n♯)₊`, `n♯ = D.lossFactorCount`
-and the product `B = D.lossProduct l` of the `n♯` integers after `l⁻`, as `l!` divides
-`(l⁻ + n♯)! = l⁻! B`. -/
-lemma padicValNat_factorial_le_add_lossProduct {p : ℕ} [Fact p.Prime] (l : ℕ) :
-    padicValNat p l ! ≤
-      padicValNat p (l - D.lossFactorCount)! + padicValNat p (D.lossProduct l) := by
-  rw [Nat.padicValNat_def (n := (l - _)!), Nat.padicValNat_def (n := D.lossProduct l),
-    ← Nat.multiplicity_mul (factorial_ne_zero _) (D.lossProduct_ne_zero l),
-    ← Nat.padicValNat_def, lossProduct, factorial_mul_ascFactorial]
-  exact padicValNat_mono_of_dvd (factorial_dvd_factorial le_tsub_add) (factorial_ne_zero _)
 
 /-- `x ^ 42 ≤ n♯ = ⌈6 b / k⌉` for the numbers `x`, `b` and `k` of the data `D`, as `b` is far larger
 than `x` and `k`. -/
