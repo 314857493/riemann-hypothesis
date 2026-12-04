@@ -249,7 +249,7 @@ lemma dense_of_small_mesh {s : Set V}
   -- For small enough `d`, the translate `z - d K` fits inside `U`.
   have h_mem : ∀ᶠ d : V →L[ℂ] V in nhds 0, ∀ u ∈ K, z - d u ∈ U :=
     hK.eventually_forall_mem (fun (d : V →L[ℂ] V) u ↦ z - d u) U (by
-      intro u hu
+      intro u _
       simpa using hU.mem_nhds hz)
   obtain ⟨d, ⟨c, hcd, h_lattice⟩, hd⟩ := (h_small.and_eventually h_mem).exists
   -- Write `l + c z ∈ K` for some `l ∈ L`. The corresponding point maps to `-l` under `c`.

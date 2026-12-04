@@ -355,6 +355,25 @@ lemma IsBesselFunction.besselCut (hF : IsBesselFunction rep F) :
     fun s hs y ↦ by rw [besselLength_besselS_mul hs]
 
 omit [DecidableEq I] in
+/-- Pointwise decay bound for `besselCut b F - F`: wherever the cut differs from `F`, the scaled
+Bessel length is at least `b`, so
+`.ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ‖besselCut b F y - F y‖ₑ ^ 2 ≤ a * w y`. -/
+private lemma IsDecayMajorant.pow_mul_enorm_besselCut_sub_sq_le {f : ℕ} {w : 𝔰.G₁ → ℝ≥0∞}
+    {a : ℝ≥0∞} (hw : IsDecayMajorant b f (FullOrCut.select F (besselCut b F)) w a)
+    (hb : 2 ≤ b) (y : 𝔰.G₁) :
+    .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ‖besselCut b F y - F y‖ₑ ^ 2 ≤ a * w y := by
+  have hb_pos : 0 < b := two_pos.trans_le hb
+  obtain h_eq | h_ne := eq_or_ne (besselCut b F y) (F y)
+  · rw [h_eq, sub_self, eNorm_zero, zero_pow two_ne_zero, mul_zero]
+    exact zero_le
+  have h_gain : .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) * ‖besselCut b F y - F y‖ₑ ≤ w y :=
+    (mul_le_mul' (ofReal_le_ofReal (pow_le_pow_left₀ hb_pos.le
+      (le_scaledBesselLength hb (lt_besselLength_of_besselCut_ne hb_pos h_ne)) _))
+      (enorm_besselCut_sub_le y)).trans (hw.pow_mul_enorm_le .full y)
+  rw [← mul_pow, sq]
+  exact mul_le_mul' (h_gain.trans (hw.le_bound y)) h_gain
+
+omit [DecidableEq I] in
 /-- Let `F♭ = besselCut b F` be the product of `F : G₁ → ℂ^I` with a cutoff of the length
 `besselLength` that is `1` up to `b ^ (6 n + 2) / 2`, where `n = ϱ + 1`, and let `r` be the size of
 the matrices of `G₁`. Let `w ≤ a` be a decay majorant (`IsDecayMajorant`) of the pair `F`, `F♭`
@@ -370,17 +389,6 @@ lemma IsDecayMajorant.lintegral_sq_besselCut_sub_le {f : ℕ} [NeZero f] {w : �
   -- Where the cut acts the scaled length is at least `b`, so `b ^ (3 r ^ 3 f) ‖F♭ - F‖ ≤ w ≤ a`.
   -- Multiply the two bounds and integrate.
   have hb_pos : 0 < b := two_pos.trans_le hb
-  have h_point (y : 𝔰.G₁) :
-      .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ‖besselCut b F y - F y‖ₑ ^ 2 ≤ a * w y := by
-    obtain h_eq | h_ne := eq_or_ne (besselCut b F y) (F y)
-    · rw [h_eq, sub_self, eNorm_zero, zero_pow two_ne_zero, mul_zero]
-      exact zero_le
-    have h_gain : .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) * ‖besselCut b F y - F y‖ₑ ≤ w y :=
-      (mul_le_mul' (ofReal_le_ofReal (pow_le_pow_left₀ hb_pos.le
-        (le_scaledBesselLength hb (lt_besselLength_of_besselCut_ne hb_pos h_ne)) _))
-        (enorm_besselCut_sub_le y)).trans (hw.pow_mul_enorm_le .full y)
-    rw [← mul_pow, sq]
-    exact mul_le_mul' (h_gain.trans (hw.le_bound y)) h_gain
   -- Exponents: `400 r ^ 2 + 2 r ^ 3 f ≤ 6 r ^ 3 f`, as `100 r ^ 2 ≤ r ^ 3 ≤ r ^ 3 f`.
   have h_exponent : 100 * 𝔰.r ^ 2 ≤ 𝔰.r ^ 3 * f :=
     ((Nat.mul_le_mul_right (𝔰.r ^ 2) hr).trans_eq (pow_succ' 𝔰.r 2).symm).trans
@@ -395,7 +403,8 @@ lemma IsDecayMajorant.lintegral_sq_besselCut_sub_le {f : ℕ} [NeZero f] {w : �
     (pow_ne_zero 2 (ENNReal.ofReal_pos.2 (pow_pos hb_pos _)).ne') (pow_ne_top ofReal_ne_top)]
   calc .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * ∫⁻ y, ‖besselCut b F y - F y‖ₑ ^ 2 ∂besselQuotMeasure
       ≤ ∫⁻ y, a * w y ∂besselQuotMeasure :=
-        (lintegral_const_mul_le ..).trans (lintegral_mono h_point)
+        (lintegral_const_mul_le ..).trans
+          (lintegral_mono (hw.pow_mul_enorm_besselCut_sub_sq_le hb))
     _ ≤ .ofReal (b ^ (400 * 𝔰.r ^ 2)) * card I :=
         (lintegral_const_mul _ hw.measurable).trans_le hw.bound_mul_lintegral_le
     _ ≤ .ofReal (b ^ (3 * 𝔰.r ^ 3 * f)) ^ 2 * (.ofReal (b⁻¹ ^ (𝔰.r ^ 3 * f)) ^ 2 * card I) := by

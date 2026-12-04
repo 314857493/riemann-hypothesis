@@ -204,7 +204,7 @@ lemma exists_isKHighest_inner_eq_mean_coefficient
   have h_perp : (z (s ⊔ t)).val - z s ∈ (W t)ᗮ :=
     mem_orthogonal_filtration_of_casimirK (θ := l.casimirKValue ν) s h_inv h_high _
       (by simp [(z_high _).casimirK_eq_smul, smul_sub]) (sub_le_iff_le_add'.1 hs)
-      (fun y' hy' ↦ inner_eq_zero_symm.mpr (by simp [hz hy', inner_sub_left])) t
+      (fun _ hy' ↦ inner_eq_zero_symm.mpr (by simp [hz hy', inner_sub_left])) t
   -- so `⟪z (s ⊔ t) - z s, y⟫ = 0`, and `⟪z (s ⊔ t), y⟫ = φ (ι y)` by `hz`
   have h_zero : ⟪(z (s ⊔ t)).val - (z s).val, y⟫_ℂ = 0 := inner_eq_zero_symm.1 (h_perp y hy)
   rw [inner_sub_left, hz hy le_sup_right, sub_eq_zero] at h_zero
@@ -399,7 +399,7 @@ lemma exists_kType_multiplicity (hν : IsKDominant ε (-l) ν) :
   have hR : R = fun g ↦ ∫ y : maxCompactU ε, meanCoeff l ν (g⁻¹ * y) ∂haarK ε :=
     funext fun g ↦ .trans (integral_mul_conj_kTypeChar (hf := by fun_prop))
       (by simp [meanCoeff, div_eq_inv_mul, mul_assoc])
-  obtain ⟨R_int, R_eq⟩ := integral_skew_product
+  obtain ⟨_, R_eq⟩ := integral_skew_product
     (fun y : maxCompactU ε ↦ ((Measure.measurePreserving_inv _).mul_right _ y.val).map_eq)
     (S_int.comp_snd (haarK ε))
   refine ⟨by rwa [hR], m, by simp [hR, h_dim, R_eq], ?_, fun hm ↦ ?_⟩
@@ -479,7 +479,7 @@ lemma New.Orbital.sq_norm_mul_norm_prod_sub_le [Nonempty n] (u : USign ε) (t : 
         simp [principalMinor_eq_det (x := diagonal _), oppositePairs, prod_product,
           ← diagonal_one, sub_ite, sq, mul_right_comm, prod_ite]
       · -- T is diagonal
-        exact fun _ j k _ hj _ ↦ .inr (diagonal_apply_ne _ (by grind))
+        exact fun _ j k _ _ _ ↦ .inr (diagonal_apply_ne _ (by grind))
       · -- the columns of u⁻¹ T of sign - vanish
         exact fun _ j _ _ hj ↦ by simp [prod_eq_zero (i := j), hj]
     _ ≤ (2 * ‖g.val.val‖) ^ #(oppositePairs ε) := by
@@ -902,7 +902,7 @@ lemma New.Orbital.inner_virtualChar_formalDegree_smul_integral (hl : l.Injective
   rw [L.map_smul_of_tower, inner_smul_right_eq_smul, swap]
   simp only [L, hXY.inner_toLp_mul hl hd, Finsupp.sum] at inner_ψ ⊢
   simp only [inner_ψ]
-  rw [integral_finsetSum _ fun β _ ↦ ((int_m _).const_mul _).const_mul _]
+  rw [integral_finsetSum _ fun _ _ ↦ ((int_m _).const_mul _).const_mul _]
   -- termwise: pull the constants out of the integral and insert `hm`
   rw [Complex.real_smul, mul_sum]
   refine sum_congr rfl fun β _ ↦ ?_

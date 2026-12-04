@@ -480,8 +480,7 @@ nonzero multiple `k` of some `m` coprime to `p`. -/
 private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_rho
     {b : ℕ} {I : Type} [Fintype I] {w : I → P.E s} {F : 𝒮 V} {J : Type} [Fintype J]
     {y : J → n → 𝔸f (P.E s)} {a : J → embValRing}
-    (h_exp : IsVacuumExpansion p V b w F y a) (hb : p.Coprime b)
-    (hw_int : ∀ i : I, finiteImage w i ∈ Ô (P.E s)) (hb_ne : b ≠ 0) {δ : 𝓞 P.K} {N : ℕ}
+    (h_exp : IsVacuumExpansion p V b w F y a) {δ : 𝓞 P.K} {N : ℕ}
     (hδ_ne : δ ≠ 0) (hN : δ * conj (δ : ℂ) = N) {z : n → 𝔸f (P.E s)}
     (hz : z ∈ integralAfter δ fun u ↦ ↑p ∈ u.asIdeal) :
     ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
@@ -493,10 +492,11 @@ private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_rho
       V.ϱ (finVec (finiteImage γ)) F = V.ϱ (finVec z) F ∧ p.Coprime m ∧
       ∀ c : n, finiteImage id (m * (algebraMap P.K (P.E s) δ * γ c)) ∈ Ô (P.E s) :=
     exists_rho_finiteImage_eq_and_coprime_mul_mem h_exp.mem_finitePart hz
-  refine ⟨m * b, hm.mul_right hb, fun k hk h_dvd ↦ ?_⟩
+  refine ⟨m * b, hm.mul_right h_exp.coprime, fun k hk h_dvd ↦ ?_⟩
   rw [← h_eq]
   exact mem_thetaMultiples_of_jetSeries_eq_prod hδ_ne hN hk
-    (fun i ↦ mul_neg_sum_mul_conj_mem_cmCurve_lattice (hγ i.2) (hw_int i.1) hb_ne h_dvd)
+    (fun i ↦ mul_neg_sum_mul_conj_mem_cmCurve_lattice (hγ i.2)
+      (h_exp.isTightFrame.finiteImage_mem i.1) (ne_zero_of_prime_coprime h_exp.coprime) h_dvd)
     (h_exp.jetSeries_eq_prod γ (conj δ))
 
 /-- Given a vacuum expansion `h_exp` of `intVacuum V` along a tight frame `w` of length `b²`
@@ -507,8 +507,7 @@ private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_rho
 private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_finHeisenbergOp
     {b : ℕ} {I : Type} [Fintype I] {w : I → P.E s} {F : 𝒮 V} {J : Type} [Fintype J]
     {y : J → n → 𝔸f (P.E s)} {a : J → embValRing}
-    (h_exp : IsVacuumExpansion p V b w F y a) (hb : p.Coprime b)
-    (hw_int : ∀ i : I, finiteImage w i ∈ Ô (P.E s)) (hb_ne : b ≠ 0) {δ : 𝓞 P.K} {N : ℕ}
+    (h_exp : IsVacuumExpansion p V b w F y a) {δ : 𝓞 P.K} {N : ℕ}
     (hδ_ne : δ ≠ 0) (hN : δ * conj (δ : ℂ) = N) {x : n → 𝔸f (P.E s)}
     (hx : x ∈ integralAfter δ fun u ↦ ↑p ∈ u.asIdeal) :
     ∃ m : ℕ, p.Coprime m ∧ ∀ k : ℕ, k ≠ 0 → m ∣ k →
@@ -516,8 +515,8 @@ private lemma IsVacuumExpansion.exists_coprime_mem_thetaMultiples_finHeisenbergO
   -- A generator is a combination of the translates of `F` by the `x + y j`, and the `y j` are
   -- integral above `p`. Take the product over `j` of the numbers given by
   -- `exists_coprime_mem_thetaMultiples_rho`.
-  choose m hm h_mem using fun j : J ↦ h_exp.exists_coprime_mem_thetaMultiples_rho hb hw_int hb_ne
-    hδ_ne hN (add_mem hx (mem_integralAfter_of_nsmul_mem hb (h_exp.nsmul_mem_stdLattice j)))
+  choose m hm h_mem using fun j : J ↦ h_exp.exists_coprime_mem_thetaMultiples_rho hδ_ne hN
+    (add_mem hx (mem_integralAfter_of_nsmul_mem h_exp.coprime (h_exp.nsmul_mem_stdLattice j)))
   refine ⟨∏ j : J, m j, .prod_right fun j _ ↦ hm j, fun k hk h_dvd ↦ ?_⟩
   rw [h_exp.intVacuum_eq_sum, map_sum]
   refine sum_mem fun j _ ↦ ?_
@@ -559,7 +558,7 @@ lemma exists_jetSeries_map_eq_thetaProd_pow_mul [V.IsStd] {δ : 𝓞 P.K} {N : �
     induction hf using Submodule.span_induction with
     | mem _ hx =>
       obtain ⟨x, hx, rfl⟩ := hx
-      exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hb hw_int hb_ne hδ_ne hN hx
+      exact h_exp.exists_coprime_mem_thetaMultiples_finHeisenbergOp hδ_ne hN hx
     | zero => exact ⟨1, by simp, fun k _ _ ↦ zero_mem (resolutionThetaMultiples V w b δ N k)⟩
     | add g g' _ _ hg hg' =>
       rcases hg, hg' with ⟨⟨m, hm, hg⟩, ⟨m', hm', hg'⟩⟩

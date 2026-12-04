@@ -327,6 +327,14 @@ private lemma exists_lattice_vecs_dotProduct_ne_zero {x : G E s} {δ : ℝ}
       A.length_mul_le
   exact ⟨A.isotropicCols.col j, A.perpCols.col i, hX_mem, hY_mem, h_short, hij⟩
 
+section
+variable {B : ℕ} {k : GInf E s → ℂ} (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
+include hB
+section
+variable (hk : ∃ C : ℝ, ∀ g : GInf E s,
+    ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
+include hk
+
 /-- Let `‖k(g)‖ ‖g‖^B` be bounded with `B ≥ 13 (card n)³`, where `‖g‖` is the product of the
 operator norms. Let `A` be a cusp frame of size `δ` for `V.move x`, the space with its point moved
 by `x`. This is a nonzero rational isotropic subspace such that it and its orthogonal are spanned by
@@ -334,10 +342,7 @@ lattice vectors whose length bounds have product at most `δ`. If no `γ ∈ Z` 
 subspace, then `∑_{γ ∈ Z} ‖(k ⊗ φ)(x⁻¹ γ x)‖` is at most `C (δ ^ card n * height x) ^ (4 *
 numInfPlaces * card n ^ 2)`. Here `C` does not depend on `x`, `δ`, `A` or `Z`, and `height x` is
 `1 / min(1, first minimum of V.move x)`. -/
-theorem exists_tsum_enorm_kernelTerm_le_of_notMem {B : ℕ} {k : GInf E s → ℂ}
-    (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C) :
+theorem exists_tsum_enorm_kernelTerm_le_of_notMem :
     ∃ C ≥ (0 : ℝ), ∀ (x : G E s) (δ : ℝ) (A : (V.move x).CuspFrame δ) (Z : Set (U V.J)),
       (∀ γ ∈ Z, γ ∉ spanStabilizer V.J A.isotropicCols) →
       ∑' γ : U V.J, ‖V.kernelTerm k φ (Z.indicator 1) x γ x‖ₑ ≤
@@ -370,10 +375,7 @@ theorem exists_tsum_enorm_kernelTerm_le_of_notMem {B : ℕ} {k : GInf E s → �
 /-- If `k` has decay of order at least `13 (card n)³`, then the sum of the moduli of the values of
 `k ⊗ φ` at `x⁻¹ γ x`, over the rational points `γ` with irreducible characteristic polynomial, is
 bounded in `x`. -/
-theorem exists_tsum_enorm_irreducibleTerm_le {B : ℕ} {k : GInf E s → ℂ}
-    (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C) :
+theorem exists_tsum_enorm_irreducibleTerm_le :
     ∃ C : ℝ, ∀ x : G E s, ∑' γ : U V.J, ‖V.irreducibleTerm k φ γ x‖ₑ ≤ ENNReal.ofReal C := by
   -- Either the height of `x` is bounded, or `x` is high in a cusp with an isotropic subspace,
   -- which no rational point with irreducible polynomial keeps.
@@ -395,6 +397,8 @@ theorem exists_tsum_enorm_irreducibleTerm_le {B : ℕ} {k : GInf E s → ℂ}
     A.isIsotropicFrame.not_irreducible_charpoly A.ne_zero h_keeps hγ).trans
       (ENNReal.ofReal_le_ofReal (le_max_right _ _))
 
+end
+
 /-- Let `k` be a cusp kernel of order `B ≥ 13 (card n)³`: a minimal idempotent with `α ∗ k = k` for
 some continuous compactly supported `α`, and with `‖g‖^(B+1) k` integrable and `‖g‖^B k` bounded,
 where `‖g‖` is the product of the operator norms. Let `φ` be left invariant under the level `J`, an
@@ -406,9 +410,8 @@ sum of `(k ⊗ φ)(x⁻¹ γ x)` over the rational isometries `γ` that keep the
 characteristic polynomial in `S` is at most `C (δ ^ card n * height x) ^ (4 * numInfPlaces * card n
 ^ 2)`. Here `C` does not depend on `x`, `δ`, `A` or `S`, and `height x` is
 `1 / min(1, first minimum of V.move x)`. -/
-theorem exists_norm_partialKernel_spanStabilizer_le {B : ℕ} {k : GInf E s → ℂ}
-    (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n)) (he : IsCuspKernel B k)
-    {J : Subgroup (Gf E n)} [hJ : IsLevel J]
+theorem exists_norm_partialKernel_spanStabilizer_le (he : IsCuspKernel B k) {J : Subgroup (Gf E n)}
+    [hJ : IsLevel J]
     (h_level : ∀ u ∈ J, ∀ y : Gf E n, (φ : Gf E n → ℂ) (u⁻¹ * y) = (φ : Gf E n → ℂ) y) :
     ∃ C : ℝ, ∀ (x : G E s) (δ : ℝ) (A : (V.move x).CuspFrame δ),
       (V.move x).RadicalCovered A.isotropicCols δ J → ∀ S : Set E[X],
@@ -457,8 +460,7 @@ theorem exists_norm_partialKernel_spanStabilizer_le {B : ℕ} {k : GInf E s → 
 reproducing function of compact support) of order at least `13 (card n)³`, then the sums of
 `k ⊗ φ` at `x⁻¹ γ x` over the rational points `γ` with characteristic polynomial in `S` are
 bounded uniformly in the point `x` and in the set `S` of polynomials. -/
-theorem exists_norm_tsum_polyTerm_le {B : ℕ} {k : GInf E s → ℂ} (hB : 13 * card n ^ 3 ≤ B)
-    (φ : TestFunction (Gf E n)) (he : IsCuspKernel B k) :
+theorem exists_norm_tsum_polyTerm_le (he : IsCuspKernel B k) :
     ∃ D : ℝ, ∀ (x : G E s) (S : Set E[X]), ‖∑' γ : U V.J, V.polyTerm k φ S γ x‖ ≤ D := by
   -- Bound the sum by the height where this is bounded. High in a cusp, split it into the points
   -- that move the isotropic subspace and those that keep it.
@@ -488,6 +490,8 @@ theorem exists_norm_tsum_polyTerm_le {B : ℕ} {k : GInf E s → ℂ} (hB : 13 *
     exact tsum_congr fun γ ↦ by by_cases hγ : γ ∈ stab <;> simp [kernelTerm, Set.indicator, hγ]]
   exact le_max_of_le_right <| norm_add_le_of_le (h_keeps x δ A h_cover S)
     (norm_tsum_le_of_tsum_enorm_le (by positivity) (h_moves x δ A _ fun _ hγ ↦ hγ.2))
+
+end
 
 end Space
 
