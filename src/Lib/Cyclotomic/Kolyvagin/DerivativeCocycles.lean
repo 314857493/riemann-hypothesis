@@ -609,6 +609,21 @@ private lemma derivativeSum_eq_of_sum_eq
   exact (derivativeSum_congr hM (fun q hq ↦ hI_dvd q (hS hq)) (fun q hq ↦ by simp [hq])
     fun _ ↦ rfl).trans (step S le_rfl)
 
+/-- Let `lⁿ • y` be a Jacobi family at level `M`, with `N lⁿ ∣ M`, and let every prime of `I` divide
+`M` and be `≡ 1 mod c N lⁿ`. For `S ⊆ I`, the derivative sum `derivativeSum e ψ L S d` of the
+exponents `x ↦ commutatorLog (l ^ n) γ (y x) g` does not depend on the shifts `d` (the sum at
+`q ∈ S` carries the weights `L q u - d q`). -/
+private lemma derivativeSum_commutatorLog_eq_of_isJacobiFamily
+    (hJ : IsJacobiFamily p B c M (l ^ n • y)) (hM : N * l ^ n ∣ M) {I : Finset Nat.Primes}
+    (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M) (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
+    (g : Gal(Ω/ℚ)) {S : Finset Nat.Primes} (hS : S ⊆ I) (d f : Nat.Primes → ZMod (l ^ n)) :
+    derivativeSum e ψ L S d (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) =
+      derivativeSum e ψ L S f (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) :=
+  derivativeSum_eq_of_sum_eq (F := fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g)
+    hM hI_dvd (fun q hq ↦ (hI_one q hq).of_mul_left)
+    (fun q hq _ hx ↦ sum_commutatorLog_eq_of_isJacobiFamily hJ (hI_dvd q hq)
+      (hI_one q hq).of_mul_right g hx) hS d f
+
 /-- Let `lⁿ • y` be a Jacobi family at level `M` with `lⁿ ∣ M`, and let `g` lie in the inertia group
 (`IsFrob A 1 g`) of a place `A` prime to `l`, fix the `M`-th roots of unity and have `g r / r = ζᵇ`.
 If `y x ^ lⁿ` is a unit at `A` times `r ^ (lⁿ floorDiff c x)` for every `x` killed by `M`, then
@@ -726,9 +741,7 @@ private lemma derivativeSum_commutatorLog_mul_eq_of_isJacobiFamily
     cyclotomicPowDirichlet_smul_derivativeSum hM hI_dvd ha_N
       (fun q hq ↦ ⟨v q, by simp [f], invFun_eq (a_unit hq)⟩) h_exponent
   have h_shift (h : Gal(Ω/ℚ)) : derivativeSum e ψ L I f (F h) = derivativeSum e ψ L I 0 (F h) :=
-    derivativeSum_eq_of_sum_eq hM hI_dvd (fun q hq ↦ (hI_one q hq).of_mul_left)
-      (fun q hq _ hx ↦ sum_commutatorLog_eq_of_isJacobiFamily hJ (hI_dvd q hq)
-        (hI_one q hq).of_mul_right h hx) le_rfl f 0
+    derivativeSum_commutatorLog_eq_of_isJacobiFamily hJ hM hI_dvd hI_one h le_rfl f 0
   rw [cyclotomicPowDirichlet_succ_smul ha_N killed, ← map_nsmul, h_equiv, map_sub, h_shift,
     h_shift]
   abel
@@ -879,9 +892,7 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
     _ = derivativeSum e ψ L I _ (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
         derivativeSum_eq_of_prime hM hI_dvd hq_one.of_mul_left hqI h_relation
     _ = derivativeSum e ψ L I 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
-        derivativeSum_eq_of_sum_eq hM hI_dvd (fun q hq ↦ (hI_one q hq).of_mul_left)
-          (fun q hq _ hx ↦ sum_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) (hI_dvd q hq)
-            (hI_one q hq).of_mul_right φ hx) le_rfl _ 0
+        derivativeSum_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) hM hI_dvd hI_one φ le_rfl _ 0
 
 end Cocycles
 
