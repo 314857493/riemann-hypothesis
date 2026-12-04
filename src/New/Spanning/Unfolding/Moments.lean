@@ -942,7 +942,7 @@ lemma sum_sq_norm_integral_extendedBesselChar_conjugate_le {T : Finset (FinPlace
       rw [setLIntegral_congr_fun (hC_meas s) fun z hz ↦ by rw [ha_const s z hz]]
       rw [setLIntegral_const, measure_preimage_mul]
     have h_rank : 𝔰.n + 2 * 10 ^ 9 * 𝔰.n ^ 4 ≤ 𝔰.k := by
-      obtain ⟨h₁, h₂, h₃⟩ := S.pow_chain
+      obtain ⟨_, _, _⟩ := S.pow_chain
       linarith [Nat.le_self_pow (n := 4) (by norm_num) 𝔰.n]
     calc (∑ s : ι, ‖a (S.toPlaces T (σ s))‖ₑ ^ 2) * F.groupMeasure F.congruenceSubgroup
         = ∑' s : ι, ∫⁻ z in C s, ‖a z‖ₑ ^ 2 ∂F.groupMeasure := by
