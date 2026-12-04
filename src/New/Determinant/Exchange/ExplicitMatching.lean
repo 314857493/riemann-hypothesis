@@ -616,7 +616,7 @@ lemma exists_linearMap_eq_integral_modKernel {s : b → ℤˣ} {t : n → ℤˣ}
            map_smul' c Q := by simp [integral_const_mul] },
     fun Q ↦ rfl⟩ -- by definition of `modKernelBilin`
 
-omit [DecidableEq b] [Fintype b] in
+omit [DecidableEq b] [Fintype b] [Fintype m] [DecidableEq l] in
 /-- Let `W` have `card l` negative signs and let `I_a` be the positive definite standard space
 `stdSpace E a`. Let the character `α` be tame for `(𝔪, χ)` of weight `card l - card (ι τ)`. Let `Φ`
 have a matched function `Ψ` for `χ⁻¹` (`AreMatched`): for invertible `k` modulo `𝔪` they vanish off
@@ -639,6 +639,7 @@ lemma integral_modKernel_stackedDetProd (j : m ⊕ l ≃ n) (W : Space E n (bloc
       stdClassSum (stdLevel E a) fun h : Gf E a ↦
         modKernelStdSpace W α 1 𝔪 Φ (renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)) g h := by
   classical
+  let : Fintype m := Fintype.ofEquiv (p ⊕ a) e
   set Q : MvPolynomial (InfinitePlace E × a × n) ℂ :=
     renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)
   set K : G E (1 : a → ℤˣ) → ℂ := modKernel W (stdSpace E a) α 1 𝔪 Φ Q g with hK
