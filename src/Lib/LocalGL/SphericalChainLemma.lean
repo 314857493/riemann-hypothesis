@@ -548,8 +548,8 @@ lemma le_norm_sq_of_isRoot_of_not_isRoot_mul (hx_ne : x ≠ 0) (hP_eq : P = heck
 omit [NeZero N] [IsSmoothRep ρ.ρ] in
 /-- Let x be a spherical Hecke eigenvector, with eigenvalues t_j, in a unitary representation of
 GL_N(E_w) with invariant scalar product B. Up to the centre, the adjoint of the d-th Hecke operator
-is the (N − d)-th: if N = d + b, then t̄_d B(x, x) = t_b B(ϖx, x), where the uniformiser
-ϖ = `uniformizer w` acts through the scalar matrix ϖ · 1. -/
+is the (N − d)-th: if N = d + b, then `star (t d) * B x x = t b * B (ϖ x, x)`, where the
+uniformiser ϖ = `uniformizer w` acts through the scalar matrix ϖ · 1. -/
 lemma star_heckeEigenvalue_mul_eq (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x)
     {d b : ℕ} (hN : N = d + b) :
     star (t d) * B x x = t b * B (ρ (.scalar _ (uniformizer w)) x) x := by
