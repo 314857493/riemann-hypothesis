@@ -8,7 +8,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [dga471](https://github.com/dga471): [586 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Adga471)
 - [CollinYuanjieRen](https://github.com/CollinYuanjieRen): [440 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACollinYuanjieRen)
 - [weiwensangsang](https://github.com/weiwensangsang): [402 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aweiwensangsang)
-- [cannonballgamesstudio](https://github.com/cannonballgamesstudio): [303 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Acannonballgamesstudio)
+- [cannonballgamesstudio](https://github.com/cannonballgamesstudio): [306 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Acannonballgamesstudio)
 - [roy7](https://github.com/roy7): [256 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Aroy7)
 - [gathre](https://github.com/gathre): [230 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Agathre)
 - [gmberton](https://github.com/gmberton): [226 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Agmberton)
