@@ -79,8 +79,7 @@ of height `i + 1`, if `i + 1 < N`. -/
 lemma diagramWeight_eq_add_succ {N i : ℕ} (τ : Φ) (hi : i + 1 < N) :
     diagramWeight (fun _ : Φ ↦ N) κ (τ, i) =
       κ τ (i + 1) + diagramWeight (fun _ : Φ ↦ N) κ (τ, i + 1) := by
-  have h_Ioo : Ioo i N = insert (i + 1) (Ioo (i + 1) N) := by grind
-  rw [diagramWeight_apply, diagramWeight_apply, h_Ioo, sum_insert (by simp)]
+  rw [GL.diagramWeight_eq_succ_add, ite_eq_left hi, add_comm]
 
 /-- With the constant bound `N`, `diagramWeight` vanishes at `(τ, i)` whenever `N ≤ i + 1`. Only
 columns of height `h < N` count, and no such `h` has `i < h`. -/
