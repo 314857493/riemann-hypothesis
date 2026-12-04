@@ -42,7 +42,7 @@ Notions from other files:
   `New.realFrameGram` x is the matrix of the products h(f_a, x f_b) of the frame vectors f_a; its
   entries are the frame entries of x.
 * `weylElem j p`: The Weyl element w_p, with e_a ↦ p_a e*_a and e*_a ↦ e_a / p̄_a for a < j.
-  `New.wave`: The character c ↦ exp (c - c̄) of ℂ. `New.unitOrOne`: c as a unit if c ≠ 0, and 1
+  `New.wave`: The character c ↦ exp (c - c̄) of ℂ. `Units.unitOrOne`: c as a unit if c ≠ 0, and 1
   otherwise.
 * `New.Shape.scaledVolumeRatio`: The constant π ^ ((2ϱ + 1) k) · vol U(k) / vol U(r), where k = card
   κ and r is the rank of G₁. `New.dampedPower`: The gain r ^ K min(1, r)⁶.
