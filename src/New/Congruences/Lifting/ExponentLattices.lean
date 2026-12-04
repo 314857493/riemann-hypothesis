@@ -1066,6 +1066,30 @@ lemma depthStepOperator_singleton (e : ℕ) (υ : Ainf) (t : k.galMonoid) (x : L
     L.depthStepOperator e υ ![t] x = p ^ e • x + υ • k.zTauUnit⁻¹ • (t • x - x) := by
   simp [depthStepOperator_apply]
 
+/-- Let `x ∈ L.kisinLoc`, `μ ∈ L.forms`, `c` lie in `localFieldOf k.subgroup`, and
+`y = valueAt a μ x - c`. If `k.zTau * X = u - 1` and `t • y - phiInvToBdR a u * y ∈ hodgeFil m`,
+then cancelling `k.zTau` gives
+`valueAt a μ (k.zTauUnit⁻¹ • (t • x - x)) - phiInvToBdR a X * y ∈ hodgeFil m`. -/
+private lemma valueAt_zTauUnit_inv_smul_sub_mem_hodgeFil {a : ℕ} {m : ℤ} {t : k.galMonoid}
+    {u X : Ainf} {x : L.Ambient} (hx : x ∈ L.kisinLoc) {μ : L.Ambient →ₗ[Ainf] BdR}
+    (hμ : μ ∈ L.forms) (c : localFieldOf k.subgroup) (hX : k.zTau * X = u - 1)
+    (h_eigen : t • (valueAt a μ x - c) - phiInvToBdR a u * (valueAt a μ x - c) ∈ hodgeFil m) :
+    valueAt a μ (k.zTauUnit⁻¹ • (t • x - x)) - phiInvToBdR a X * (valueAt a μ x - c) ∈
+      hodgeFil m := by
+  set y : BdR := valueAt a μ x - c with hy
+  set w : L.Ambient := k.zTauUnit⁻¹ • (t • x - x) with hw
+  have h_zTau_w : phiInvToBdR a k.zTau * valueAt a μ w = t • y - y :=
+    calc _ = valueAt a μ (k.zTau • w) := by simp
+      _ = valueAt a μ (t • x - x) := by rw [hw, ← zTauUnit_smul, smul_inv_smul]
+      _ = t • y - y := by
+        rw [valueAt_smul_sub (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ, hy, smul_sub,
+          galMonoid_smul_localFieldOf, sub_sub_sub_cancel_right]
+  have h_zTau_X : phiInvToBdR a k.zTau * phiInvToBdR a X = phiInvToBdR a u - 1 := by
+    rw [← map_mul, hX, map_sub, map_one]
+  have h_mul : phiInvToBdR a k.zTau * (valueAt a μ w - phiInvToBdR a X * y) =
+      t • y - phiInvToBdR a u * y := by linear_combination h_zTau_w - y * h_zTau_X
+  rwa [← mul_mem_hodgeFil_iff_of_not_frobE_dvd (not_frobE_dvd_zTau a) 1, zpow_one, h_mul]
+
 /-- One step of depth at `p_a = φ^a E` for `n ≠ 0`. There are `t` in the Galois group `Γ'` of the
 Kummer chart and `υ` in `A_inf` such that the operator
 `L.depthStepOperator e υ ![t] = p ^ e + υ (t - 1) / δ` on `W(C^♭) ⊗ L` has the property below. Here
@@ -1092,18 +1116,8 @@ lemma exists_valueAt_depthStepOperator_sub_smul_mem (a : ℕ) (hn : n ≠ 0) :
     smul_sub_phiInvToBdR_mul_mem_hodgeFil_succ hω ht hy_field h_close
   -- Since `zTau w = t x - x`, `t` fixes `c` and `zTau X = ω ^ n - 1`, cancelling `zTau` gives
   -- `valueAt a μ w ≡ X y`.
-  have h_cancel : valueAt a μ w - phiInvToBdR a X * y ∈ hodgeFil (n + 1) := by
-    have h_zTau_w : phiInvToBdR a k.zTau * valueAt a μ w = t • y - y :=
-      calc _ = valueAt a μ (k.zTau • w) := by simp
-        _ = valueAt a μ (t • x - x) := by rw [hw, ← zTauUnit_smul, smul_inv_smul]
-        _ = t • y - y := by
-          rw [valueAt_smul_sub (mem_kisinLocAinf_of_mem_kisinLoc hx) hμ, hy, smul_sub,
-            galMonoid_smul_localFieldOf, sub_sub_sub_cancel_right]
-    have h_zTau_X : phiInvToBdR a k.zTau * phiInvToBdR a X = phiInvToBdR a (ω ^ n).val - 1 := by
-      rw [← map_mul, hX, map_sub, map_one]
-    have h_mul : phiInvToBdR a k.zTau * (valueAt a μ w - phiInvToBdR a X * y) =
-        t • y - phiInvToBdR a (ω ^ n).val * y := by linear_combination h_zTau_w - y * h_zTau_X
-    rwa [← mul_mem_hodgeFil_iff_of_not_frobE_dvd (not_frobE_dvd_zTau a) 1, zpow_one, h_mul]
+  have h_cancel : valueAt a μ w - phiInvToBdR a X * y ∈ hodgeFil (n + 1) :=
+    valueAt_zTauUnit_inv_smul_sub_mem_hodgeFil hx hμ c hX h_eigen
   -- The claim is about `p ^ cost * y - υ * valueAt a μ w`, and `υ X ≡ p ^ cost` modulo `p_a`.
   have h_value : valueAt a μ (p ^ cost a n • x + -υ • w) - p ^ cost a n • (c : BdR) =
       -(phiInvToBdR a υ * (valueAt a μ w - phiInvToBdR a X * y) +
