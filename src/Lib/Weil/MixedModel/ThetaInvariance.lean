@@ -274,7 +274,7 @@ lemma exists_zeroTerm_omega_eq_smul :
 omit [WeilData E] in
 /-- The push-forward of the volume under `x ↦ aᴴ x` is `|det a|⁻¹` times the volume: for continuous
 F on 𝔸^p, the integral of F(aᴴ x) is |det a|⁻¹ times the integral of F. -/
-lemma integral_comp_conjTranspose_mulVec (a : GL p (𝔸 E)) {F : (p → 𝔸 E) → ℝ} (hF : Continuous F) :
+lemma integral_comp_conjTranspose_mulVec {F : (p → 𝔸 E) → ℝ} (hF : Continuous F) :
     ∫ x : p → 𝔸 E, F (a.valᴴ *ᵥ x) = (ideleAbs a.det)⁻¹ * ∫ x : p → 𝔸 E, F x := by
   simpa [↓volume_map_mulVec_adele, star_eq_conjTranspose] using
     (integral_map (μ := volume) (φ := fun x ↦ (star a).val *ᵥ x) (by fun_prop)
