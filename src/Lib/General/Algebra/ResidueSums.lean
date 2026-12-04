@@ -59,8 +59,8 @@ theorem sum_eval_div_eval_derivative_nodal (hF : F.Monic)
 
 omit [DecidableEq ι] in
 /-- Let `p = nodal univ x` have the distinct roots `x i`, let `deg F < deg p` and let `c` not be a
-root. The residues of `F / ((t - c) p)` at the roots of `p` add up to minus the residue
-`F (c) / p (c)` at the only other pole. -/
+root. The residues of `F / ((t - c) p)` at the roots of `p` add up to `-F (c) / p (c)`.
+If `F (c) = 0`, the factor `t - c` cancels and the residue at `c` is zero. -/
 theorem sum_eval_div_sub_mul_eval_derivative_nodal {c : K}
     (hc : ∀ i : ι, c ≠ x i) (h_degree : F.natDegree < Fintype.card ι) :
     ∑ i : ι, F.eval (x i) / ((x i - c) * (derivative (nodal univ x)).eval (x i)) =
