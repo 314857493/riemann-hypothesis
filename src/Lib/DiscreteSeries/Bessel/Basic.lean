@@ -151,7 +151,7 @@ a product `u * New.toBesselH 𝔰 N g`, with `u` in `besselU` and `g` a unitary 
 lemma exists_besselU_mul_toBesselH [TraceOne A] [hJ : IsHermitianUnit (𝔰.middleGram N).splitGram]
     {s : (𝔰.middleGram N).G} (hs : s ∈ besselS) :
     ∃ u ∈ besselU, ∃ g : U (1 : Matrix 𝔰.κ 𝔰.κ A), s = u * toBesselH 𝔰 N g := by
-  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
+  obtain ⟨u, hu, _, hh, rfl⟩ := mem_besselS.1 hs
   obtain ⟨g, rfl⟩ := exists_eq_toBesselH hh (isUnit_of_isUnit_splitGram_middleGram hJ.isUnit)
   exact ⟨u, hu, g, rfl⟩
 
@@ -593,7 +593,7 @@ theorem liftUnitriangular_mem_besselU : liftUnitriangular x ∈ besselU := by
   refine mem_besselU.2 fun i j h_level ↦ ?_
   rcases i with a | k | a
   case inr.inr =>
-    refine partialUnitriangularGroup_apply_eStar h_mem (isLt a) j fun b hb ↦ ?_
+    refine partialUnitriangularGroup_apply_eStar h_mem (isLt a) j fun b _ ↦ ?_
     rintro rfl
     simp [BesselIndex.level] at h_level
     lia
@@ -694,7 +694,7 @@ theorem exists_embedH_eq_of_fix_frameCols {s : 𝔰.G₁}
     ∃ (q : 𝔰.UnipotentParams) (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)), s * unipotentOf q = embedH h := by
   -- Correct `s` by some `unipotentOf q` to fix the dual columns as well; then it lies in
   -- `besselH`.
-  obtain ⟨q, hq⟩ : ∃ q, (s * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.dualCols := by
+  obtain ⟨q, _⟩ : ∃ q, (s * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.dualCols := by
     -- The dual columns are dual to the frame, which `s` fixes, and span an isotropic space.
     refine exists_mul_unipotentOf_dualCols_eq ?_ ?_
     · rw [h_fix]
