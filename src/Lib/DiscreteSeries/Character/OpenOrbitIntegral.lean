@@ -757,11 +757,13 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
           zpow_add₀, _root_.inv_zpow', _root_.zpow_neg, mul_pow, div_pow, fieldEq]
     _ ≤ _ := by gcongr
 
+omit [DecidableEq n] in
 /-- Linear independence of the exponentials `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)`: if a finite linear combination
 `∑ γ ∈ s, c γ * 2⁻¹ ^ (e ⬝ᵥ γ)` vanishes for every `e : n → ℤ`, then `c β = 0` for every `β ∈ s`. -/
 private lemma coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero {s : Finset (n → ℤ)} {c : (n → ℤ) → ℂ}
     (h_sum : ∀ e : n → ℤ, ∑ γ ∈ s, c γ * (2⁻¹ : ℂ) ^ (e ⬝ᵥ γ) = 0) {β : n → ℤ} (hβ : β ∈ s) :
     c β = 0 := by
+  let : DecidableEq n := Classical.decEq n
   -- the characters `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)` are distinct, hence independent
   let χ (γ : n → ℤ) : Multiplicative (n → ℤ) →* ℂ :=
     { toFun e := 2⁻¹ ^ (e.toAdd ⬝ᵥ γ)
