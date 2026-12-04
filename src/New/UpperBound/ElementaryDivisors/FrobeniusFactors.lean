@@ -242,7 +242,7 @@ lemma substitutionOperator_map_eq_conj (χ : R →+* O) (h_levi : h ∈ levi W (
       T.letterRep n h⁻¹ *
         T.substitutionOperator r ℓ n (fun (s : ZMod N) (d : ℕ) ↦ T.letterConj h s ((ψ s d).map χ)) *
         T.letterRep n h := by
-  simp_rw [letterRep_apply, substitutionOperator, ← kroneckerPi_mul, ← map_mul, ← kroneckerPi_map,
+  simp_rw [letterRep_apply, substitutionOperator, ← kroneckerPi_mul, ← map_mul, map_kroneckerPi,
     ← symPowMatrix_map, T.substitutionLetterMatrix_map χ h_levi]
 
 /-- Applying a ring map to the Frobenius cycle does not change the operator, which uses only the
@@ -390,7 +390,7 @@ lemma substitutionOperator_mem (α : ZMod N → ℕ → Fin k → ℝ) (x : Fin 
       ∑ s : ZMod N, weight (fun b : Fin k ↦ x (b, s) - K) (β s).val := by
     simp [h_letter, h_split, Finset.sum_sub_distrib, K]
     ring
-  rw [h_level, substitutionOperator, kroneckerPi, of_apply]
+  rw [h_level, substitutionOperator, kroneckerPi_apply]
   exact prod_mem_graded G _ _ fun s _ ↦ symPowMatrix_mem G (h_row s) (β s) (γ s)
 
 end RealFiltration
