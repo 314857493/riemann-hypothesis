@@ -664,6 +664,7 @@ variable {P : Parameters} (D : Data P)
 section FixedTwist
 
 variable (ϑ : D.TameChar)
+variable {s : D.RowIndex → ℤˣ}
 
 /-- The term of a coset `γ` in Rallis' formula for two forms `y'`, `y` of principal level on a space
 `V` of rank `r`, such as `W_j`. It is `mc(γ)⟨y', R(γ)y⟩` (`New.SiegelWeil.cosetTerm`), with the
@@ -672,7 +673,7 @@ the rank `r + t = card (D.Y 1)` of `V_j` and the second character `(D.descentPai
 pair, divided by the number of `(r + t) × r` matrices modulo `π_M Q = D.twistModulus ϑ 1`. Here
 `γ` is a coset of finite points modulo those that are integral away from the places of `π_M Q` and
 their conjugates. -/
-abbrev rallisTerm {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s)
+abbrev rallisTerm (j : ℕ) (V : Space D.E D.RowIndex s)
     (y' y : D.principalForms V)
     (γ : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex (D.twistModulus ϑ 1).places.conjClosureᶜ) : ℂ :=
   cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV (D.twistModulus ϑ 1).places.conjClosureᶜ y'.val
@@ -683,7 +684,7 @@ abbrev rallisTerm {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex
 functions on the adelic points of a unitary group of rank `r` with signs `s`. It is
 `New.SiegelWeil.rallisSeries` for the rank `r + t = card (D.Y 1)` of `V_j`, the character
 `(D.descentPair ϑ j).charV`, and the places off `π_M Q = D.twistModulus ϑ 1` and its conjugate. -/
-abbrev liftSeries {s : D.RowIndex → ℤˣ} (j : ℕ) : (New.G D.E s → ℂ) → New.G D.E s → ℂ :=
+abbrev liftSeries (j : ℕ) : (New.G D.E s → ℂ) → New.G D.E s → ℂ :=
   rallisSeries (card (D.Y 1)) (D.descentPair ϑ j).charV (D.twistModulus ϑ 1).places.conjClosureᶜ
 
 /-- The rank `r + t` of `V_j` exceeds twice the rank `r` of `W_j`. -/
@@ -699,7 +700,7 @@ those integral away from `D.twistModulus ϑ 1` (the product of the chosen places
 `mc(γ) = vacuumCoeff (r + t) charV γ = (charV(det γ) · finMultiplier(γ) ^ (r + t))⁻¹`, for the rank
 `r + t = card (D.Y 1)` of `V_j` and the character `charV` on that side of the `j`-th pair. Then
 `⟨x, z⟩` is the sum of the terms `mc(γ) ⟨x, γ y⟩` (`New.SiegelWeil.cosetTerm`). -/
-lemma hasSum_cosetTerm_of_eq_liftSeries {s : D.RowIndex → ℤˣ} {j : ℕ}
+lemma hasSum_cosetTerm_of_eq_liftSeries {j : ℕ}
     {V : Space D.E D.RowIndex s} (x : D.principalForms V) {y z : D.principalForms V}
     (hz : ⇑z.val = D.liftSeries ϑ j ⇑y.val) :
     HasSum (cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV
@@ -722,7 +723,7 @@ a linear endomorphism `R` of the forms of level `J_M` on `W` that sends every fo
 chosen places, the places of `ϑ` and their conjugates; `γ` acts by right translation, and
 `mc(γ) = (charV(det γ) · finMultiplier(γ) ^ (r + t))⁻¹`, for the rank `r + t` of `V_j` and the
 character `charV` on that side of the `j`-th pair. -/
-lemma exists_end_eq_liftSeries {s : D.RowIndex → ℤˣ} (j : ℕ) (W : Space D.E D.RowIndex s) :
+lemma exists_end_eq_liftSeries (j : ℕ) (W : Space D.E D.RowIndex s) :
     ∃ R : Module.End ℂ (D.principalForms W),
       ∀ y : D.principalForms W, ⇑(R y).val = D.liftSeries ϑ j ⇑y.val := by
   have h_sharp := (D.descentPair ϑ j).isSharp_blockDatum (.inr nonempty_modulus_places)
@@ -755,18 +756,18 @@ lemma exists_end_eq_liftSeries {s : D.RowIndex → ℤˣ} (j : ℕ) (W : Space D
 
 /-- The operator `Ral_{j,ξ}` on the forms of level `J_M` on a space `V` of rank `r`: it sends a form
 to its series `D.liftSeries ϑ j` (`New.Data.coe_rallisOperator_apply`). -/
-def rallisOperator {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s) :
+def rallisOperator (j : ℕ) (V : Space D.E D.RowIndex s) :
     Module.End ℂ (D.principalForms V) :=
   (D.exists_end_eq_liftSeries ϑ j V).choose
 
-lemma coe_rallisOperator_apply {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s)
+lemma coe_rallisOperator_apply (j : ℕ) (V : Space D.E D.RowIndex s)
     (y : D.principalForms V) :
     ⇑(D.rallisOperator ϑ j V y).val = D.liftSeries ϑ j ⇑y.val :=
   (D.exists_end_eq_liftSeries ϑ j V).choose_spec y
 
 /-- The matrix coefficient `⟨x, R y⟩` of `R = D.rallisOperator ϑ j V` is the sum of the terms
 `mc(γ) ⟨x, γ y⟩` (`New.SiegelWeil.cosetTerm`). -/
-lemma hasSum_inner_rallisOperator {s : D.RowIndex → ℤˣ} (j : ℕ) (V : Space D.E D.RowIndex s)
+lemma hasSum_inner_rallisOperator (j : ℕ) (V : Space D.E D.RowIndex s)
     (x y : D.principalForms V) :
     HasSum (cosetTerm (card (D.Y 1)) (D.descentPair ϑ j).charV
       (D.twistModulus ϑ 1).places.conjClosureᶜ x.val y.val)
