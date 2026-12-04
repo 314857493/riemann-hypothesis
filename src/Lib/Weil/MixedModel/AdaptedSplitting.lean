@@ -168,6 +168,32 @@ lemma IsOrthoIntegral.kronecker {B : Matrix r p (𝔸 E)} (hM : IsOrthoIntegral 
   · -- Each entry is an entry of `M` times the conjugate of an entry of `B`.
     simp [mul_mem, star_mem_Ô, hM.right, hB.right]
 
+/-- In the basis `adaptedHomBasis p T`, the adelic frame of `A.homSource T` equals
+`stdForm E (fun x ↦ s' x.2) * (1 ⊗ₖ Fᴴᵀ)` with its columns reordered by `prodSumDistrib` and
+multiplied on the right by the diagonal sign matrix `stdForm E (1 ⊕ᵥ (fun x ↦ t x.1) ⊕ᵥ
+fun x ↦ s x.2)`, where `F = (A.lAdelic.fromCols A.kAdelic).fromCols A.iAdelic`. -/
+private lemma frameAt_homSource_eq_submatrix_mul {E : Type} [Field E] [CMType E]
+    {W : Space E n s} {W' : Space E n' s'} (A : W'.Splitting W p) (T : Space E r t) :
+    let F : Matrix n' ((p ⊕ p) ⊕ n) (𝔸 E) := (A.lAdelic.fromCols A.kAdelic).fromCols A.iAdelic
+    let e : ((r × p) ⊕ (r × p)) ⊕ (r × n) → r × ((p ⊕ p) ⊕ n) :=
+      (prodSumDistrib r (p ⊕ p) n).symm ∘ Sum.map (prodSumDistrib r p p).symm id
+    let ε : ((r × p) ⊕ (r × p)) ⊕ (r × n) → ℤˣ :=
+      1 ⊕ᵥ (fun x : r × p ↦ t x.1) ⊕ᵥ fun x : r × n ↦ s x.2
+    (A.homSource T).frameAt 1 (adaptedHomBasis p T) =
+      ((stdForm E fun x : r × n' ↦ s' x.2) * (1 : Matrix r r (𝔸 E)) ⊗ₖ Fᴴᵀ).submatrix id e *
+        stdForm E ε := by
+  intro F e ε
+  -- By `frameAt_homSource` the entries agree block by block, up to the order of the factors.
+  rw [frameAt_homSource]
+  ext ⟨i, j⟩ ((⟨a, b⟩ | ⟨a, b⟩) | ⟨a, b⟩) : 1
+  · -- The `l` block `1 ⊗ₖ A.kCoordᵀ`: both sides are `δ i a * star (A.lAdelic j b)` times a sign.
+    simp [F, e, ε, kCoord, stdForm, Matrix.one_apply, ← Pi.one_def, Prod.mk_one_one]
+  · -- The `k` block `stdForm E t ⊗ₖ A.lCoordᵀ`: both sides are `δ i a * star (A.kAdelic j b)`
+    -- times signs.
+    simp +contextual [F, e, ε, lCoord, stdForm, Matrix.one_apply, diagonal_apply, mul_comm]
+  · -- The `ι` block `1 ⊗ₖ A.iCoordᵀ`: both sides are `δ i a * star (A.iAdelic j b)` times signs.
+    simp [F, e, ε, iCoord, stdForm, Matrix.one_apply, mul_comm, mul_left_comm]
+
 /-- If the splitting `A` of `W'` over `W` is adapted (`IsBaseAdapted`: its adelic frame is
 orthonormal at the infinite places and integral at the finite places), then so is the induced
 splitting `A.homSource T` of `Hom(W', T)` over `Hom(W, T)` (`Space.Splitting.IsAdapted`) for the
@@ -177,31 +203,15 @@ adelic frame of `T`. That is, the matrix `(l (t⁻¹)ᴴ, k t, ι)` built from t
 place. -/
 lemma isAdapted_homSource [h : IsBaseAdapted A] :
     (A.homSource T).IsAdapted 1 (adaptedHomBasis p T) := by
-  -- Up to signs on rows and columns and a reordering `e` of the columns, the frame of the induced
+  -- Up to signs on rows and columns and a reordering of the columns, the frame of the induced
   -- splitting is `1 ⊗ₖ Fᴴᵀ`, where `F` is the frame of `A`.
-  let F : Matrix n' ((p ⊕ p) ⊕ n) (𝔸 E) := (A.lAdelic.fromCols A.kAdelic).fromCols A.iAdelic
-  let e : ((r × p) ⊕ (r × p)) ⊕ (r × n) → r × ((p ⊕ p) ⊕ n) :=
-    (prodSumDistrib r (p ⊕ p) n).symm ∘ Sum.map (prodSumDistrib r p p).symm id
-  let ε : ((r × p) ⊕ (r × p)) ⊕ (r × n) → ℤˣ :=
-    1 ⊕ᵥ (fun x : r × p ↦ t x.1) ⊕ᵥ fun x : r × n ↦ s x.2
   have h_kron : IsOrthoIntegral
-      ((stdForm E fun x : r × n' ↦ s' x.2) * (1 : Matrix r r (𝔸 E)) ⊗ₖ Fᴴᵀ) :=
+      ((stdForm E fun x : r × n' ↦ s' x.2) * (1 : Matrix r r (𝔸 E)) ⊗ₖ
+        ((A.lAdelic.fromCols A.kAdelic).fromCols A.iAdelic : Matrix n' ((p ⊕ p) ⊕ n) (𝔸 E))ᴴᵀ) :=
     .mul (.of_stdForm fun x : r × n' ↦ s' x.2) (.kronecker .one h.isOrthoIntegral)
-  have h_frame : (A.homSource T).frameAt 1 (adaptedHomBasis p T) =
-      ((stdForm E fun x : r × n' ↦ s' x.2) * (1 : Matrix r r (𝔸 E)) ⊗ₖ Fᴴᵀ).submatrix id e *
-        stdForm E ε := by
-    -- By `frameAt_homSource` the entries agree block by block, up to the order of the factors.
-    rw [frameAt_homSource]
-    ext ⟨i, j⟩ ((⟨a, b⟩ | ⟨a, b⟩) | ⟨a, b⟩) : 1
-    · -- The `l` block `1 ⊗ₖ A.kCoordᵀ`: both sides are `δ i a * star (A.lAdelic j b)` times a sign.
-      simp [F, e, ε, kCoord, stdForm, Matrix.one_apply, ← Pi.one_def, Prod.mk_one_one]
-    · -- The `k` block `stdForm E t ⊗ₖ A.lCoordᵀ`: both sides are `δ i a * star (A.kAdelic j b)`
-      -- times signs.
-      simp +contextual [F, e, ε, lCoord, stdForm, Matrix.one_apply, diagonal_apply, mul_comm]
-    · -- The `ι` block `1 ⊗ₖ A.iCoordᵀ`: both sides are `δ i a * star (A.iAdelic j b)` times signs.
-      simp [F, e, ε, iCoord, stdForm, Matrix.one_apply, mul_comm, mul_left_comm]
   change IsOrthoIntegral ((A.homSource T).frameAt 1 (adaptedHomBasis p T))
-  exact h_kron.of_eq_submatrix_mul e (.of_stdForm ε) h_frame (by simp [e, Function.Injective])
+  exact h_kron.of_eq_submatrix_mul _ (.of_stdForm _) (frameAt_homSource_eq_submatrix_mul A T)
+    (by simp [Function.Injective])
 
 end AdaptedHom
 
