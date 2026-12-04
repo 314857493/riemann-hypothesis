@@ -249,11 +249,12 @@ lemma v_mul_uniformizer_lt_one_iff {x : LocField w} : v (x * (uniformizer w).1) 
 lemma v_uniformizer_lt_one : v (uniformizer w).val < 1 := by
   rw [← one_mul (uniformizer w).val, v_mul_uniformizer_lt_one_iff, map_one]
 
-omit [Fintype n] in
+omit [Fintype n] [DecidableEq n] in
 /-- A property `p` of index pairs holds everywhere if it holds at `(i, i)`, on the rest of row `i`
 and of column `i`, and off both. -/
 lemma forall_entries (i : n) {p : n → n → Prop} (h_diag : p i i) (h_row : ∀ j ≠ i, p i j)
     (h_col : ∀ j ≠ i, p j i) (h_rest : ∀ a ≠ i, ∀ b ≠ i, p a b) (a b : n) : p a b := by
+  classical
   by_cases a = i <;> by_cases b = i <;> simp_all
 
 /-- Conjugation `g ↦ t⁻¹ g t` by `t = diag (ϖ, 1, …, 1)`, where the uniformiser `ϖ` is at the index
