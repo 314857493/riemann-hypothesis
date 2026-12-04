@@ -59,6 +59,7 @@ namespace New.Floors
 
 open Matrix MeasureTheory Measure ENNReal Fintype FloorGroups ComplexConjugate InnerProductSpace
   PlaceData Finset Function RCLike Place
+open Units (unitOrOne unitOrOne_val)
 
 variable {A : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A] [P : Place A]
   {ι : Type} [Fintype ι] [DecidableEq ι] {m : ℕ} {𝔰 : Shape} (j : ℕ)

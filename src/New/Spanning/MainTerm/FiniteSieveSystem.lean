@@ -43,6 +43,7 @@ See `New.Spanning.MainTerm.EnergyEstimate` for related work.
 namespace New.Filling
 
 open Finset ComplexOrder MeasureTheory Floors ENNReal PlaceData IntegralPlace.IsLargeLatticeData
+open Units (unitOrOne)
 
 variable {E : Type} {𝔰 : Shape} [Field E] [CMType E]
 
