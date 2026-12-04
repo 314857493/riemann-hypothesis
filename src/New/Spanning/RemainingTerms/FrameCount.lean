@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.Matrix.DeterminantBound
 public import New.Spanning.RemainingTerms.BorderedDeterminant
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -172,15 +173,12 @@ open NumberField Matrix Finset Norms.L2Operator
 lemma norm_adjugate_le {n : ℕ} {B : ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
     (hA : ∀ i j : Fin (n + 1), ‖A i j‖ ≤ B) (i j : Fin (n + 1)) :
     ‖A.adjugate i j‖ ≤ (n ^ 2 * B) ^ n := by
-  have h_minor : ‖A.submatrix j.succAbove i.succAbove‖ ≤ n ^ 2 * B := by
-    simpa only [Fintype.card_fin, sq] using
-      l2_opNorm_le_of_apply (A := A.submatrix j.succAbove i.succAbove) fun _ _ ↦ hA _ _
-  calc ‖A.adjugate i j‖ = ‖(A.submatrix j.succAbove i.succAbove).det‖ := by
-        simp [adjugate_fin_succ_eq_det_submatrix]
-    _ ≤ ‖A.submatrix j.succAbove i.succAbove‖ ^ n := by
-      simpa only [Fintype.card_fin] using
-        norm_det_le_norm_pow (x := A.submatrix j.succAbove i.succAbove)
-    _ ≤ (n ^ 2 * B) ^ n := by gcongr
+  have h_fact : (n.factorial : ℝ) ≤ ((n : ℝ) ^ 2) ^ n := by
+    exact_mod_cast (Nat.factorial_le_pow n).trans
+      (Nat.pow_le_pow_left (by simpa only [pow_two] using Nat.le_mul_self n) n)
+  rw [mul_pow]
+  exact (Matrix.norm_adjugate_apply_le hA i j).trans
+    (mul_le_mul_of_nonneg_right h_fact (pow_nonneg ((norm_nonneg _).trans (hA i j)) _))
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
