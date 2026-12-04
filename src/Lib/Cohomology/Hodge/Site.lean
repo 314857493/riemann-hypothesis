@@ -55,13 +55,6 @@ variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddComm
 
 /-! ### Semilinear maps on exterior algebras -/
 
-/-- A ring homomorphism out of an exterior algebra is determined by its values on scalars
-and on the degree-one generators. -/
-lemma exteriorRingHom_ext {S : Type*} [Semiring S] {f g : ExteriorAlgebra T M →+* S}
-    (h_scalar : ∀ r, f (algebraMap T _ r) = g (algebraMap T _ r))
-    (h_generator : ∀ v, f (ι T v) = g (ι T v)) : f = g :=
-  ExteriorAlgebra.ringHom_ext h_scalar h_generator
-
 /-- For a ring map a: T → T' and an a-semilinear map m: M → M', the ring homomorphism ⋀_T M →
 ⋀_{T'} M' extending a and m. -/
 def exteriorMap : ExteriorAlgebra T M →+* ExteriorAlgebra T' M' :=

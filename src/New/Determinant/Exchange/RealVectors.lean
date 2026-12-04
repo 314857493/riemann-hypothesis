@@ -6,6 +6,7 @@ import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.Topology.UniformSpace.Uniformizable
 import TauCeti.Analysis.Calculus.ContDiff.Matrix
+import TauCeti.Analysis.Matrix.Exponential.ContDiff
 public import New.Determinant.Exchange.LargeTriple
 import Lib.Adelic.Unitary.RationalPoints
 import Lib.General.Analysis.MeanValueAndTaylor
@@ -232,7 +233,7 @@ private lemma exists_contDiff_exp_mul_sub_eq {L : Matrix m m ℂ → Matrix m m 
         MulOpposite.op_one]
       exact sub_add_cancel _ L'
   have hT : ContDiffAt ℝ ω T 1 :=
-    (contDiff_mat_mul (contDiff_matrix_exp.comp hL_smooth)
+    (contDiff_mat_mul (TauCeti.contDiff_matrix_exp.comp hL_smooth)
       (contDiff_id.sub hL_smooth)).contDiffAt
   obtain ⟨A, hA, h_eq⟩ := exists_contDiff_eventuallyEq
     (hT.to_localInverse hT' (WithTop.coe_ne_top (a := (0 : ℕ∞))).symm)
@@ -280,7 +281,7 @@ theorem exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m 
   have hz : Tendsto z (nhds x) (nhds 1) :=
     hz_smooth.continuous.tendsto' _ _ (by simp only [z, sub_self, Matrix.zero_mul, sub_zero])
   refine ⟨fun y ↦ expU ⟨L (A (z y)), hL _⟩,
-    ((contDiff_matrix_exp.comp (hL_smooth.of_le le_top)).comp hA).comp hz_smooth,
+    ((TauCeti.contDiff_matrix_exp.comp (hL_smooth.of_le le_top)).comp hA).comp hz_smooth,
     (hz.eventually hTA).mono fun y hy ↦ ⟨w * (A (z y))ᴴ * J * x, ?_⟩⟩
   calc NormedSpace.exp (L (A (z y))) * x * (w * (A (z y))ᴴ * J * x)
     _ = NormedSpace.exp (L (A (z y))) * (A (z y) - L (A (z y))) * x := by

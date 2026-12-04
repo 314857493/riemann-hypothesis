@@ -71,7 +71,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **The bound is attained**
 
 - `New/Derivatives/Sharpness/OneCurve` (231): Derivatives of integral expansions
-- `New/Derivatives/Sharpness/LeastValuation` (386): Least valuations of coefficients of theta products
+- `New/Derivatives/Sharpness/LeastValuation` (383): Least valuations of coefficients of theta products
 - `New/Derivatives/Sharpness/Couplings` (404): Least valuations along couplings
 - `New/Derivatives/Sharpness/NearPairs` (275): Near pairs of `b`-places and the losses in the sharpness bound
 - `New/Derivatives/Sharpness/Cases` (443): The valuation bound `v(l!) + val₁₂(l) ≤ S_p + 2 ∑ v(B_τ)` for every prime
@@ -167,7 +167,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Measures and Bessel functions**
 
-- `New/Spanning/Bessel/Basic` (610): Bessel systems at a real place: length and norm bounds, lattice basis, discriminant
+- `New/Spanning/Bessel/Basic` (605): Bessel systems at a real place: length and norm bounds, lattice basis, discriminant
 - `New/Spanning/Bessel/GramSection` (437): The Gram section γ_Z of the frame Gram matrix map on the unitary group G₁
 - `New/Spanning/Bessel/Orthonormality` (142): Normalisation of a Bessel function and of its cut
 - `New/Spanning/Bessel/MeanValue` (391): The mean value inequality over the Gram matrix of two frames
@@ -673,7 +673,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Hodge**: Hodge cohomology, symbols and the fixed point formula
 
 - `Lib/Cohomology/Hodge/CupProduct` (342): Pointwise tensor product of functors, total Ext with Yoneda composition, external products
-- `Lib/Cohomology/Hodge/Site` (224): Hodge cohomology on algebras with free modules; universal points of charts
+- `Lib/Cohomology/Hodge/Site` (220): Hodge cohomology on algebras with free modules; universal points of charts
 - `Lib/Cohomology/Hodge/DepthVanishing` (216): Vanishing of Hodge cohomology with supports below the depth, and Zariski descent
 - `Lib/Cohomology/Hodge/GrothendieckSymbol` (679): Grothendieck's symbol [dT/T], cut-out loci and Hodge classes of points
 - `Lib/Cohomology/Hodge/Kunneth` (250): Künneth formula: Hodge classes on X × X are sums of external products
@@ -852,7 +852,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/SeriesCongruences` (264): Power series with prime power exponents, congruences and convergent sums
 - `Lib/General/Algebra/CartanMap` (423): Higman's criterion, dévissage and multiplicative functions on finite modules (Cartan map)
 - `Lib/General/Algebra/LongExactSequences` (328): Long exact sequences, four and five lemmas, and Ext with disjoint unions and products
-- `Lib/General/Algebra/MultivariatePolynomials` (286): Multivariate polynomials: cost of vanishing, homogenization, Nullstellensatz, Hensel
+- `Lib/General/Algebra/MultivariatePolynomials` (282): Multivariate polynomials: cost of vanishing, homogenization, Nullstellensatz, Hensel
 - `Lib/General/Algebra/ResidueSums` (58): Sums of residues at simple real poles
 - `Lib/General/Algebra/ComplexEmbeddings` (64): Extending embeddings of countable rings into ℂ
 - `Lib/General/Algebra/CohomologyBaseChange` (158): Flat base change in functor cohomology, and the base change adjunction for algebras
@@ -872,7 +872,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Analysis/FourierTransforms` (207): Fourier inversion for periodic functions and decay of Fourier transforms
 - `Lib/General/Analysis/HolomorphicIntegrals` (456): Strong operator integrals, analyticity of parameter integrals, and Hua's integral bound
 - `Lib/General/Analysis/PackingAndSobolev` (173): Packing bounds for separated points and Sobolev trace inequalities
-- `Lib/General/Analysis/MeanValueAndTaylor` (141): Circle means, Taylor series at zero, a power bound, and smooth matrix operations
+- `Lib/General/Analysis/MeanValueAndTaylor` (137): Circle means, Taylor series at zero, a power bound, and smooth matrix operations
 
 **Geometry**: Schemes through points, line bundles and charts
 
