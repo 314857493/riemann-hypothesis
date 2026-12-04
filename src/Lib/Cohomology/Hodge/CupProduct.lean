@@ -584,6 +584,31 @@ lemma Comparison.pull_comp_restrictAlong {N N' : AbFunctor A} {Θ : C ⥤ A} {Θ
   simpa [h, pull, H.map, H.push, mapExtAddHom, mapExactFunctor_comp,
     mapExactFunctor_mapExactFunctor, Ext.comp_assoc] using! h_total
 
+/-- Restricting a cup product along `c.functor` and pushing along `c.coeffHom` gives the
+`μ'`-cup product of the restricted and pushed classes, whenever `c` carries `μ` to `μ'`. -/
+private lemma Comparison.push_mapExactFunctor_cup {M M' : AbFunctor C}
+    [HasFlatValues F] [HasFlatValues F'] [HasFlatValues M]
+    {μ : (abTensor.obj F).obj F ⟶ F} {μ' : (abTensor.obj F').obj F' ⟶ F'} (hμ :
+      (abTensor.map c.coeffHom).app (c.functor ⋙ F) ≫ (abTensor.obj F').map c.coeffHom ≫ μ' =
+        c.functor.whiskerLeft μ ≫ c.coeffHom)
+    (x : H M F a) (y : H M' F b) (h : b + a = n) :
+    push _ c.coeffHom n ((cup μ x y h).mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
+      (restrictAlong c.functor)) =
+      cup μ' (push (c.functor ⋙ M) c.coeffHom a
+          (x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor)))
+        (push (c.functor ⋙ M') c.coeffHom b
+          (y.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
+            (restrictAlong c.functor))) h := by
+  have h_nat := congrArg (push _ ((abTensor.map c.coeffHom).app F' ≫ μ') a)
+    (mapExactFunctor_naturality (abTensor.flip.map c.coeffHom)
+      (x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor)))
+  -- Simplify `h_nat` in place: stated in simplified form it would need the degree equations
+  -- written out.
+  simp [hμ, H.push, mapExactFunctor_mapExactFunctor, H.map] at h_nat
+  simp [cup, ← h_nat, H.push, mapExactFunctor_comp, mapExactFunctor_mapExactFunctor,
+    mapExactFunctor_mk₀]
+  rfl -- restricting along `c.functor` commutes with `⊗` by definition
+
 /-- Let `c` be a comparison from `F` on `C` to `F'` on `C'`, let `η : Θ' ⟶ c.functor ⋙ Θ` be a
 natural transformation, and let `x ∈ H (Θ ⋙ N) F a` and `y ∈ H (Θ ⋙ N') F b` be Ext classes with
 `b + a = n`. Suppose `c` carries the multiplication `μ : F ⊗ F ⟶ F` to `μ' : F' ⊗ F' ⟶ F'` (`hμ`),
@@ -604,20 +629,6 @@ lemma Comparison.pull_cup {N N' : AbFunctor A} {Θ : C ⥤ A} {Θ' : C' ⥤ A}
     (x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor))
   let y' : H (c.functor ⋙ Θ ⋙ N') F' b := push _ c.coeffHom b
     (y.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor))
-  -- First step: `mapExactFunctor_naturality` moves the push of `y` along `c.coeffHom` past the
-  -- class of `x`; there the two pushes and the pairing `μ'` compose as `hμ` says.
-  have h_push :
-      push _ c.coeffHom n ((cup μ x y h).mapExactFunctor (C := AbFunctor C) (D := AbFunctor C')
-        (restrictAlong c.functor)) = cup μ' x' y' h := by
-    have h_nat := congrArg (push _ ((abTensor.map c.coeffHom).app F' ≫ μ') a)
-      (mapExactFunctor_naturality (abTensor.flip.map c.coeffHom)
-        (x.mapExactFunctor (C := AbFunctor C) (D := AbFunctor C') (restrictAlong c.functor)))
-    -- Simplify `h_nat` in place: stated in simplified form it would need the degree equations
-    -- written out.
-    simp [hμ, H.push, mapExactFunctor_mapExactFunctor, H.map] at h_nat
-    simp [x', y', cup, ← h_nat, H.push, mapExactFunctor_comp, mapExactFunctor_mapExactFunctor,
-      mapExactFunctor_mk₀]
-    rfl -- restricting along `c.functor` commutes with `⊗` by definition
   -- Second step: `η` on a tensor product is `η` on each factor, so `cup_map` applies.
   have h_eta : 𝟙 _ ≫ (abTensor.map (whiskerRight η N)).app (Θ' ⋙ N') ≫
       (abTensor.obj _).map (whiskerRight η N') = whiskerRight η ((abTensor.obj N).obj N') :=
@@ -625,7 +636,7 @@ lemma Comparison.pull_cup {N N' : AbFunctor A} {Θ : C ⥤ A} {Θ' : C' ⥤ A}
   have h_map : H.map F' (whiskerRight η ((abTensor.obj N).obj N')) n (cup μ' x' y' h) =
       cup μ' (H.map F' (whiskerRight η N) a x') (H.map F' (whiskerRight η N') b y') h :=
     (cup_map μ' x' y' h _ _ h_eta).trans (map_id _)
-  exact (congrArg (H.map F' _ n) h_push).trans h_map
+  exact (congrArg (H.map F' _ n) (c.push_mapExactFunctor_cup hμ x y h)).trans h_map
 
 end New.Variety
 
