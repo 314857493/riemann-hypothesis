@@ -284,7 +284,7 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
     heckeSplit π hw i (heckeSplit π hu j v) = heckeSplit π hu j (heckeSplit π hw i v) := by
   have h_sph : v ∈ levelSpace (π.comp (ofSplitPlace hw)) (localIntGL n w) :=
     (mem_sphericalAt_iff hw).mp hv
-  rcases em (w = u ∨ star w = u) with (rfl | rfl) | h_ne
+  rcases em (w = u ∨ star w = u) with (rfl | rfl) | _
   · -- same place: Gelfand's trick (`IsHeckeFunction.heckeFun_comm`: bi-invariant functions commute)
     rw [heckeSplit_eq_heckeFun π hw i, heckeSplit_eq_heckeFun π hu j]
     exact (isHeckeFunction_basicDoubleCoset i).heckeFun_comm (isHeckeFunction_basicDoubleCoset j)
@@ -299,7 +299,7 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
       h_sph
   · -- different pairs of places: elements supported at `u, ū` are trivial at `w`, so commute with
     -- `T_{w,i}` (`heckeSplit_comm_of_trivialOn`)
-    refine map_heckeSplit hu j (heckeSplit π hw i) fun g hg ↦ ?_
+    refine map_heckeSplit hu j (heckeSplit π hw i) fun g _ ↦ ?_
     have h_triv : g ∈ trivialOn n {w} := by simp_all [trivialOn]
     exact (heckeSplit_comm_of_trivialOn hw i h_triv).symm
 
@@ -422,9 +422,9 @@ lemma exists_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
   -- all of `S`.
   have hdrop : stdLevel E n ⊓ trivialOn n (S \ {w, star w} : Finset _) ≤ H := by
     rintro g ⟨hg, hoff⟩
-    obtain ⟨a, ha, b, hb, rfl, hab⟩ := exists_supportedOn_mul_trivialOn {w} g
+    obtain ⟨a, ha, b, _, rfl, hab⟩ := exists_supportedOn_mul_trivialOn {w} g
     obtain ⟨ha_int, hb_int⟩ : a ∈ stdLevel E n ∧ b ∈ stdLevel E n := hab hg
-    refine mul_mem (hw ⟨ha_int, ha⟩) (hS ⟨hb_int, mem_trivialOn.2 fun u hu ↦ ?_⟩)
+    refine mul_mem (hw ⟨ha_int, ha⟩) (hS ⟨hb_int, mem_trivialOn.2 fun u _ ↦ ?_⟩)
     have hoff_u : u ∈ (↑(S \ {w, star w}) : Set (FinPlace E)) → (a * b).atPlace u = 1 :=
       mem_trivialOn.1 hoff u
     grind [mem_trivialOn, mem_supportedOn, atPlace_star_eq_one_iff, star_star]
