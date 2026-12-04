@@ -167,7 +167,7 @@ factor `detPow` at `permArray (decreasingPosition ∘ l)`, yields the product of
 minors raised to the exponents `κ w p`. -/
 private lemma New.eval_detPow_mul_eval_schurCoeffPoly {E : Type} [Field E] [CMType E]
     {κ : InfinitePlace E → ℕ → ℕ} {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
-    {eb ec : InfinitePlace E → ℤ} [DecidableEq n'] [DecidableEq n]
+    {eb ec : InfinitePlace E → ℤ}
     (hκ : IsLiftWeight n n' κ eb ec) (x : InfinitePlace E × (n' × n) → ℂ) :
     (detPow ℂ (fun _ ↦ n) (schurDetExp (fun _ ↦ n) (fun _ ↦ n') κ)).eval
         (permArray fun w ↦ decreasingPosition (l w)) *
@@ -175,6 +175,7 @@ private lemma New.eval_detPow_mul_eval_schurCoeffPoly {E : Type} [Field E] [CMTy
       ∏ w : InfinitePlace E, ∏ p : Fin (card n'),
         eval (fun v : n' × n ↦ x (w, v))
           (staircaseBlock (1 : n → ℤˣ) (decreasingPosition (l w)) (l' w) 1 p)ᵀ.det ^ κ w p := by
+  classical
   rw [highestVector.eq_def κ l, eval_schurCoeffPoly hκ, ← smul_eq_mul, ← dotProduct_smul,
     schur_mulVec_weylEval hκ.1, highestVector, ← dotProduct_mulVec, ← GL.eval_toPoly,
     toPoly_weylEval, weylKernel, highestPoly, map_prod, map_prod]
