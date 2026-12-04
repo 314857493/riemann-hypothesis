@@ -233,12 +233,14 @@ lemma not_frobE_dvd_zTau (a : ℕ) : ¬(k.frobE a : Ainf) ∣ k.zTau := by
 /-! ### The action of Γ' on the chart -/
 
 omit Γ k in
-/-- If two elements `ϖ`, `ϖ'` of the tilt `OFlat` have the same nonzero untilt, then
-`[ϖ] * μ ∣ [ϖ'] - [ϖ]` in `A_inf`. Indeed `ϖ' = ϖ η` with `η.untilt = 1`, so `θ (φ ^ j ([η] - 1))`
-vanishes for every `j` and `μ ∣ [η] - 1`. -/
+/-- If two elements `ϖ`, `ϖ'` of the tilt `OFlat` have the same untilt, then
+`[ϖ] * μ ∣ [ϖ'] - [ϖ]` in `A_inf`. When the common untilt is nonzero, `ϖ' = ϖ η` with
+`η.untilt = 1`, so `θ (φ ^ j ([η] - 1))` vanishes for every `j` and `μ ∣ [η] - 1`. -/
 private lemma teichmuller_mul_mu_dvd_sub_of_untilt_eq {ϖ ϖ' : OFlat}
-    (h_ne : ϖ.untilt ≠ 0) (h_eq : ϖ'.untilt = ϖ.untilt) :
+    (h_eq : ϖ'.untilt = ϖ.untilt) :
     WittVector.teichmuller p ϖ * mu ∣ WittVector.teichmuller p ϖ' - WittVector.teichmuller p ϖ := by
+  by_cases h_ne : ϖ.untilt ≠ 0
+  case neg => simp_all
   have h_untilt_dvd : ϖ.untilt ∣ ϖ'.untilt := h_eq.symm.dvd
   obtain ⟨η, hη⟩ : ϖ ∣ ϖ' := PreTilt.untilt_dvd_untilt_iff.mp h_untilt_dvd
   -- `η` has untilt `1`, as `ϖ` and `ϖ η` have the same nonzero untilt; so `θ (φ ^ j ([η] - 1)) = 0`
@@ -261,7 +263,6 @@ lemma zTau_mul_E_dvd_smul_sub (s : k.S) : k.zTau * k.E ∣ g • s - s := by
   obtain ⟨_, γ, rfl⟩ := g
   obtain ⟨h_const, h_fix⟩ : FixesLambda k.f (toGp (γ : Γ)) ∧
       toGp (γ : Γ) • theta k.z = theta k.z := fixes γ
-  have hz : theta k.z ≠ 0 := k.theta_z_ne_zero
   grw [zTau, mul_rotate, mul_assoc, k.associated_E_mul_tau_mu.dvd]
   apply k.dvd_smul_sub_of_fixesLambda _ h_const
   -- `z = [ϖ]` and `g z = [ϖ']` with `ϖ' = g ϖ`; `ϖ'` has the same untilt as `ϖ`.
@@ -271,9 +272,8 @@ lemma zTau_mul_E_dvd_smul_sub (s : k.S) : k.zTau * k.E ∣ g • s - s := by
     (theta_smul (toGp (γ : Γ)) k.z.val).trans h_fix
   change k.z.val * mu ∣ a • k.z.val - k.z.val
   rw [h_z, smul_teichmuller] at h_fix' ⊢
-  rw [h_z, theta_teichmuller] at hz
   rw [theta_teichmuller, theta_teichmuller] at h_fix'
-  exact teichmuller_mul_mu_dvd_sub_of_untilt_eq hz h_fix'
+  exact teichmuller_mul_mu_dvd_sub_of_untilt_eq h_fix'
 
 end New.Lift.KummerChart
 
