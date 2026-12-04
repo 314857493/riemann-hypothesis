@@ -720,27 +720,21 @@ lemma hasShiftBound_of_torsionAction
       grw [← h.sizeAt_eq_normShift, le_sqrt_iff_sq_le, h_cw _ (hs_mem ξ),
         ← (h.torsionAction_surjective c).iSup_comp, ciSup_le' (hs_le ξ)]
 
-/-- Let `h` be a hermitian action of `R` on `V/L`: `B` is positive definite hermitian with Riemann
-form integral on the full lattice `L`, each `F a` preserves `L` with `F (star a)` adjoint to `F a`,
-and `star β = 1 - β`. Here `A.HasShiftBound v y C` means that for the size function φ of every
-twisted theta function of degree `A`, (sup φ)² ≤ `C` · sup_x φ(x) φ(x + `y`), with x over the
-torsion points. Suppose that arbitrarily close to `0` there are continuous linear maps `e` with
-`F c (e x) = x` for some `c ≠ 0` in `R`, such that `A.HasShiftBound v y 1` holds for every form `A`
-and every torsion point `y` with `F c y ∈ L`; then for every torsion point `w`,
-`B.HasShiftBound v w C` holds for all sufficiently large `C`. -/
-lemma eventually_hasShiftBound
+/-- Under the hypothesis of `eventually_hasShiftBound`, on the finite-dimensional space `Θ` of
+theta functions of type `(2 B, h.multiplier²)`, the evaluation functional at `0` is a finite linear
+combination of the evaluation functionals at torsion points `y` for which
+`(B + B).HasShiftBound v (y + y - w) 1`. -/
+private lemma exists_finsupp_thetaShift_eval_eq_zero {w : torsionPoints L}
     (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
       ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1) :
-    ∀ᶠ C : ℝ≥0 in atTop, B.HasShiftBound v w C := by
-  -- The evaluation forms `ev y` on the finite-dimensional space `Θ` of theta functions of type
-  -- `(2 B, multiplier²)`, taken at the points `y` such that `2 y - w` has the constant `1` in
-  -- degree `2 B`, have no common zero that is not a zero of `ev 0`. So `ev 0` is a finite
-  -- combination of them, and the sizes of the coefficients give the constant.
-  let Θ : Submodule ℂ (V → ℂ) := (2 • B).thetaSpace (h.multiplier ^ 2)
+    let Θ : Submodule ℂ (V → ℂ) := (2 • B).thetaSpace (h.multiplier ^ 2)
+    let ev (x : V) : Θ →ₗ[ℂ] ℂ := proj 0 ∘ₗ ((2 • B).thetaShift x).domRestrict Θ
+    ∃ g : {y : torsionPoints L // (B + B).HasShiftBound v (y + y - w) 1} →₀ ℂ,
+      (g.sum fun y a ↦ a • ev y) = ev 0 := by
+  intro Θ ev
   have h_findim : FiniteDimensional ℂ Θ :=
     (h.isAppellHumbert.nsmul 2).finite_thetaSpace
       (hp := h.isAmpleType.isPosRiemann.nsmul two_ne_zero)
-  let ev (x : V) : Θ →ₗ[ℂ] ℂ := proj 0 ∘ₗ ((2 • B).thetaShift x).domRestrict Θ
   let Y : Type := {y : torsionPoints L // (B + B).HasShiftBound v (y + y - w) 1}
   have h_ker : ⨅ y : Y, LinearMap.ker (ev y) ≤ LinearMap.ker (ev 0) := by
     intro f hf
@@ -760,8 +754,29 @@ lemma eventually_hasShiftBound
       let m : torsionPoints L := ⟨midpoint ℝ (w : V) z, mid_tors⟩
       exact hf_zero ⟨m, h_one _ _ (by simpa [m] using hz)⟩
     simpa [ev] using congrFun hf_mid (-w)
-  obtain ⟨g, hg⟩ : ∃ g : Y →₀ ℂ, (g.sum fun y a ↦ a • ev y) = ev 0 :=
-    Finsupp.mem_span_range_iff_exists_finsupp.mp (mem_span_of_iInf_ker_le_ker h_ker)
+  exact Finsupp.mem_span_range_iff_exists_finsupp.mp (mem_span_of_iInf_ker_le_ker h_ker)
+
+/-- Let `h` be a hermitian action of `R` on `V/L`: `B` is positive definite hermitian with Riemann
+form integral on the full lattice `L`, each `F a` preserves `L` with `F (star a)` adjoint to `F a`,
+and `star β = 1 - β`. Here `A.HasShiftBound v y C` means that for the size function φ of every
+twisted theta function of degree `A`, (sup φ)² ≤ `C` · sup_x φ(x) φ(x + `y`), with x over the
+torsion points. Suppose that arbitrarily close to `0` there are continuous linear maps `e` with
+`F c (e x) = x` for some `c ≠ 0` in `R`, such that `A.HasShiftBound v y 1` holds for every form `A`
+and every torsion point `y` with `F c y ∈ L`; then for every torsion point `w`,
+`B.HasShiftBound v w C` holds for all sufficiently large `C`. -/
+lemma eventually_hasShiftBound
+    (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
+      ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1) :
+    ∀ᶠ C : ℝ≥0 in atTop, B.HasShiftBound v w C := by
+  -- The evaluation forms `ev y` on the finite-dimensional space `Θ` of theta functions of type
+  -- `(2 B, multiplier²)`, taken at the points `y` such that `2 y - w` has the constant `1` in
+  -- degree `2 B`, span `ev 0`; the sizes of the coefficients give the constant.
+  let Θ : Submodule ℂ (V → ℂ) := (2 • B).thetaSpace (h.multiplier ^ 2)
+  let ev (x : V) : Θ →ₗ[ℂ] ℂ := proj 0 ∘ₗ ((2 • B).thetaShift x).domRestrict Θ
+  obtain ⟨g, hg⟩ :
+      ∃ g : {y : torsionPoints L // (B + B).HasShiftBound v (y + y - w) 1} →₀ ℂ,
+        (g.sum fun y a ↦ a • ev y) = ev 0 :=
+    h.exists_finsupp_thetaShift_eval_eq_zero (w := w) h_frequently
   filter_upwards [mem_atTop (g.support.sup (v ∘ g))] with C hC φ hφ x
   obtain @⟨χ, f, h_ample, hf⟩ := hφ
   have hφ : B.sizeAt v f ∈ B.sizes v := .of_mem_thetaSpace h_ample hf
