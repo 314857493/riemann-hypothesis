@@ -284,7 +284,7 @@ theorem lintegral_shells_le {F : PlaceData ι T (m + 1)} (Z : F.IntermediateGrou
       f x ^ 2 ≤ (e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q Z.besselVector x) :
     F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure ≤
       min 1 e ^ r * Z.massRatio * Γ.loss ^ (10 ^ 9 * 𝔰.n ^ 4) := by
-  obtain ⟨-, hm, h_rank⟩ := h.zeta_le_and_le_card
+  obtain ⟨-, _, h_rank⟩ := h.zeta_le_and_le_card
   have h_exp : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent := by
     have h_card : 𝔰.k + 1 = Fintype.card ι + 2 * (m + 1) + 2 := F.card_eq
     simp only [volumeExponent, blockRank, Fintype.card_fin]
@@ -356,7 +356,7 @@ theorem exists_unit_common_divisor (ξ β : Aˣ) :
       η⁻¹ * β.val ∈ P.integers ∧
       ∃ c ∈ P.integers, η = ξ + c * β := by
   -- For some integral idempotent `e`, `d = ξ - e (ξ - β)` divides `ξ = d x` and `β = d y`.
-  obtain ⟨e, he_idem, ⟨x, hx, hξ⟩, he, y, hy, hβ⟩ :
+  obtain ⟨e, he_idem, ⟨x, hx, hξ⟩, he, y, _, hβ⟩ :
       ∃ e : A, e * e = e ∧ (∃ x ∈ P.integers, ξ = (ξ - e * (ξ - β)) * x) ∧
         e ∈ P.integers ∧ ∃ y ∈ P.integers, β = (ξ - e * (ξ - β)) * y := by
     simpa using isValuationPair ξ.val β
