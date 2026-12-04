@@ -117,7 +117,7 @@ lemma lowerCount_dotProduct_lt_of_coeff_ne_zero [Nonempty n] {ε : n → ℤˣ} 
     have noncompact_nonneg : 0 ≤ (-l).lowerCount Ne a := lowerCount_nonneg _ Ne a
     gcongr <;> apply lowerCount_le_card
   calc o ⬝ᵥ ((-l).compactForm.lowerCount r + N • (-l).lowerCount Ne)
-      ≤ ∑ _a : n, c * (c + N * c) := sum_le_sum fun a _ ↦ by simpa using h_entry a
+      ≤ ∑ _a : n, c * (c + N * c) := sum_le_sum fun a _ ↦ h_entry a
     _ = c ^ 3 + 4 * c ^ 5 := by simp [c, hN]; ring
     _ < o ⬝ᵥ γ + (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ) := by
       push_cast

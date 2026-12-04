@@ -76,7 +76,7 @@ lemma chebotarev {W : Set Gal(Ω/K)} (hW : IsOpen W) (hW_ne : W.Nonempty) {S : S
   -- Tau Ceti's Chebotarev theorem gives a prime `v ∉ S` of residue degree one over `ℚ`, unramified
   -- in `L`, whose Artin class in `Gal(L/K)` is that of `g|_L`.
   obtain ⟨g, hg_mem⟩ : ∃ g : Gal(Ω/K), g ∈ W := hW_ne
-  have h_one_mem : (1 : Gal(Ω/K)) ∈ (fun x : Gal(Ω/K) ↦ g * x) ⁻¹' W := by simpa using hg_mem
+  have h_one_mem : (1 : Gal(Ω/K)) ∈ (fun x : Gal(Ω/K) ↦ g * x) ⁻¹' W := hg_mem
   obtain ⟨⟨U, hU_normal⟩, hU : ∀ x ∈ U.toSubgroup, g * x ∈ W⟩ :=
     ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one
       (hW.preimage (continuous_const_mul g)) h_one_mem

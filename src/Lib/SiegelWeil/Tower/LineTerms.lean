@@ -230,7 +230,7 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
           pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
     homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
   obtain ⟨h_scalar_k, h_scalar_l⟩ := lineTerm_pairWeil_levi_scalars hu a c
-  have hr' : card r' = card r + 2 := by simpa using X.card_eq
+  have hr' : card r' = card r + 2 := X.card_eq
   have hn' : card n' = card n + 2 := by simpa using A.card_eq
   -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two laws.
   cases β

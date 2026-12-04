@@ -284,7 +284,7 @@ lemma exists_valuation_le_pow_of_maximalIdeal_le
     (show y⁻¹ ∈ V.nonunits by simpa [V.mem_nonunits_iff] using inv_lt_one_of_one_lt₀ hy)
   obtain ⟨n, hn⟩ := mem_radical_iff.1 (h_rad hy_max)
   -- So `w = y⁻¹ ^ n * z` lies in `V`, that is, `y ^ n` divides `z` over `V`.
-  obtain ⟨w, hw⟩ : ∃ w : V, (w : K) = y⁻¹ ^ n * z := by simpa using (h_mem_iff _).1 hn
+  obtain ⟨w, hw⟩ : ∃ w : V, (w : K) = y⁻¹ ^ n * z := (h_mem_iff _).1 hn
   have hy_ne : y ≠ 0 := V.valuation.pos_iff.1 (zero_lt_one.trans hy)
   have h_dvd : (w : K) * y ^ n = z := by simp [hw, field]
   exact ⟨n, ((V.valuation_le_iff z (y ^ n)).2 ⟨w, h_dvd⟩).trans_eq (map_pow _ y n)⟩
