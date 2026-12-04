@@ -181,7 +181,7 @@ lemma isProfiniteRing_intAdeles {E : Type*} [Field E] [NumberField E] : IsProfin
 
 /-- An additive map preserves eventual congruence to a fixed value modulo a natural number. -/
 private lemma eventually_natCast_dvd_map_sub {α : Type*} {l : Filter α} (f : R →+ B)
-    {u : α → R} {x : R} {M : ℕ} (h : ∀ᶠ i in l, (M : R) ∣ u i - x) :
+    {u : α → R} {M : ℕ} (h : ∀ᶠ i in l, (M : R) ∣ u i - x) :
     ∀ᶠ i in l, (M : B) ∣ f (u i) - f x := by
   filter_upwards [h] with i ⟨c, hc⟩
   exact ⟨f c, by simpa [← nsmul_eq_mul] using congrArg f hc⟩
