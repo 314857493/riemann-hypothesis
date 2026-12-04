@@ -389,7 +389,7 @@ lemma eventually_exists_hasRootChain
   filter_upwards [(x.attached_galRep hf hf_ne).eventually_norm_coeff_le one_half_pos,
     tendsto_place_mostFrobenii.eventually (x.isEigenform hf hf_ne).2,
     tendsto_place_mostFrobenii.eventually (eventually_notMem_star_notMem ℓ ∅)]
-    with y h_att h_eig ⟨_hw_star, _hw_not_mem, hℓ⟩ S hS h_cong
+    with y h_att h_eig ⟨_, _, hℓ⟩ S hS h_cong
   obtain ⟨_, h_hecke⟩ := h_eig y.prime_q
   obtain ⟨T, hT⟩ := prod_X_sub_C_dvd_comp_of_hasHeckePolyAt hf hf_ne h_one y hℓ h_hecke
   set B : (PadicAlgCl ℓ)[X] :=

@@ -621,6 +621,64 @@ private def New.GaloisRep.seeds {ℓ : ℕ} {E : Type} {a : ℕ} [ThePrime ℓ] 
     (u ∉ U ∧ star u ∉ U →
       IsSphericalAbove r Eq (jumps κ a) u ((Q u).map ιℓ) ∧ (star u ≠ u → (Q u).natDegree = a))}
 
+/-- The approximation step of `New.GaloisRep.sphericalCompat_of_split`. Let `E` be a CM field with a
+primitive 5040th root of unity and quadratic subfield `QuadField D`, let `ℓ` be a prime, and let
+`a` be odd. Given places `z`, `u`, `v`, `x` with `IsPlaceApart D z u u v θ'` and
+`IsPlaceApart D z v u x θ`, `u` lying over a split place of `QuadField D` prime to `D`, and `u = z`
+when `u` lies above `ℓ`, let `ϑ` be a cuspidal type at `v`, `f` a form of weight `κ`, and
+`K`, `χ`, `U` a type level for `ϑ`, `x`, and `rightStabilizer f`. If each operator `T y hy j` acts
+on `padicModel κ κ' M g` by `b y hy j * ιℓ (P.coeff j)` whenever `HasHeckePolyAt g y hy P` and `M`
+intertwines the weight representations on `padicComponents (ofSplitPlace hy h)`, then
+`padicModel κ κ 1 f` lies in `uniformClosure (seeds κ u U b T)`. -/
+private lemma New.GaloisRep.padicModel_mem_uniformClosure_seeds {ℓ : ℕ} {E : Type} {a D : ℕ}
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E] [HasPrimitiveRoot5040 E]
+    [HasQuadSubfield D E] (ha : Odd a) {z u v x : FinPlace E} {θ θ' : Ω →+* PadicAlgCl ℓ}
+    (hv : IsPlaceApart D z u u v θ') (hx : IsPlaceApart D z v u x θ)
+    (u_split : IsSplitPrimeToDisc (u.below (QuadField D))) (huz : ↑ℓ ∈ u.asIdeal → u = z)
+    {v_split : v.IsSplit} {ϑ : localCongruence (Fin a) v 0 →* ℂ}
+    (ϑ_type : Variety.IsCuspidalType (localCongruence (Fin a) v 0) ϑ) {κ : Weight E}
+    {f : Gf E (Fin a) → WeylIndex (Fin a) κ.1 → ℂ} (hf : f ∈ (stdSpace E (Fin a)).forms κ)
+    {K : Subgroup (Gf E (Fin a))} {χ : K →* ℂ} {U : Finset (FinPlace E)}
+    (hK : IsTypeLevel v_split ϑ x (rightStabilizer f) K χ U)
+    {b : (y : FinPlace E) → star y ≠ y → ℕ → PadicAlgCl ℓ}
+    {T : (y : FinPlace E) → star y ≠ y → ℕ →
+      (Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ) →ₗ[PadicAlgCl ℓ]
+        Gf E (Fin a) × WeylIndex (Fin a) κ.1 → PadicAlgCl ℓ}
+    (hE : ∀ (y : FinPlace E) (hy : star y ≠ y) (j : ℕ) {κ' : Weight E}
+      {g : Gf E (Fin a) → WeylIndexFamily (fun _ : NumberField.InfinitePlace E ↦ Fin a) κ'.1 → ℂ}
+      (M : Matrix (WeylIndex (Fin a) κ.1) (WeylIndexFamily (fun _ ↦ Fin a) κ'.1) (PadicAlgCl ℓ))
+      (P : ℂ[X]),
+      HasHeckePolyAt g y hy P →
+      (∀ h : GL (Fin a) (LocField y),
+        weylRep κ.1 κ.2 (padicComponents (ofSplitPlace hy h)) * M *
+          weylRep κ'.1 κ'.2 (padicComponents (ofSplitPlace hy h))⁻¹ = M) →
+      T y hy j (padicModel (n := Fin a) κ κ' M g) =
+        (b y hy j * ιℓ (P.coeff j)) • padicModel (n := Fin a) κ κ' M g) :
+    padicModel κ κ 1 f ∈ uniformClosure (seeds κ u U b T) := by
+  classical
+  have : NeZero a := .of_pos ha.pos
+  -- The model of `f` is a uniform limit of combinations of models of forms of type `χ`, whose
+  -- weights `μ` are free except at the infinite places that induce the pair of `u`.
+  refine padicModel_mem_uniformClosure κ hK.isLevel hK.eventuallyEq_one
+    {σ | ¬InducesPlacePair u σ} ⟨f, hf⟩ (fun k hk ↦ ?_) fun μ g₀ hg₀ μ_eq μ_free M hM ↦ ?_
+  · -- Such a `k` is `1` at `v` and at `x`, so it fixes `f` and `χ k = 1`.
+    exact hK.mem_of_atPlace_eq_one k
+      (hv.inducesPlacePair.atPlace_eq_one v (hk _ hv.not_inducesPlacePair))
+      (hx.inducesPlacePair.atPlace_eq_one x (hk _ hx.not_inducesPlacePair))
+  -- The forms of type `χ` and weight `μ` are spanned by Hecke eigenforms `g` off `U`.
+  refine Submodule.mapsTo_span (f := (padicModel κ μ M).domRestrict _) ?_
+    (hK.levelSpace_le_span μ hg₀)
+  rintro g ⟨hg, Q, hQ⟩
+  obtain ⟨r, r_cont, r_frob, r_sph⟩ :=
+    exists_rep_of_free_weight ha hv hx u_split huz
+      (fun τ hτ ↦ μ_eq τ (not_not_intro hτ)) μ_free ϑ_type hK hg hQ
+  obtain ⟨g_ne, -, g_hecke⟩ := hQ
+  refine ⟨r, Q, fun y hy j h₁ h₂ h₃ ↦ ?_, r_cont, r_frob, fun hu ↦ ⟨r_sph hu, fun h ↦ ?_⟩⟩
+  · -- The matrix `M` intertwines the two weights at `y`, so `T y hy j` has the eigenvalue wanted.
+    refine hE y hy j M _ (g_hecke y hy h₁ h₂) fun _ ↦ hM _ fun _ h_not_over ↦ ?_
+    exact padicComponents_ofSplitPlace _ _ _ fun hℓ ↦ by rwa [h₃ hℓ]
+  · simpa using ((g_hecke u h hu.left hu.right).isMonicOfDegree g_ne).natDegree_eq
+
 /-- The step of `New.GaloisRep.sphericalCompat_of_split` after the approximation. Let the operators
 `T y hy j` not increase sup norms and multiply the model of the eigenform `f` (polynomials `P`) by
 `b y hy j * ιℓ (X.coeff j)` when `f` has the Hecke polynomial `X` at `y`, where `b ≠ 0`, and
@@ -722,26 +780,8 @@ lemma New.GaloisRep.sphericalCompat_of_split {ℓ : ℕ} {E : Type} {a D : ℕ} 
   -- The model of `f` is a uniform limit of combinations of models of forms of type `χ`, whose
   -- weights `μ` are free except at the infinite places that induce the pair of `u`. These are
   -- seeds: common eigenvectors with polynomials `Q` that have a representation `r`.
-  have mem_closure : padicModel κ κ 1 f ∈ uniformClosure (seeds κ u U b T) := by
-    refine padicModel_mem_uniformClosure κ hK.isLevel hK.eventuallyEq_one
-      {σ | ¬InducesPlacePair u σ} ⟨f, hf⟩ (fun k hk ↦ ?_) fun μ g₀ hg₀ μ_eq μ_free M hM ↦ ?_
-    · -- Such a `k` is `1` at `v` and at `x`, so it fixes `f` and `χ k = 1`.
-      exact hK.mem_of_atPlace_eq_one k
-        (hv.inducesPlacePair.atPlace_eq_one v (hk _ hv.not_inducesPlacePair))
-        (hx.inducesPlacePair.atPlace_eq_one x (hk _ hx.not_inducesPlacePair))
-    -- The forms of type `χ` and weight `μ` are spanned by Hecke eigenforms `g` off `U`.
-    refine Submodule.mapsTo_span (f := (padicModel κ μ M).domRestrict _) ?_
-      (hK.levelSpace_le_span μ hg₀)
-    rintro g ⟨hg, Q, hQ⟩
-    obtain ⟨r, r_cont, r_frob, r_sph⟩ :=
-      exists_rep_of_free_weight ha hv hx (hsp u (.inr rfl)) huz
-        (fun τ hτ ↦ μ_eq τ (not_not_intro hτ)) μ_free ϑ_type hK hg hQ
-    obtain ⟨g_ne, -, g_hecke⟩ := hQ
-    refine ⟨r, Q, fun y hy j h₁ h₂ h₃ ↦ ?_, r_cont, r_frob, fun hu ↦ ⟨r_sph hu, fun h ↦ ?_⟩⟩
-    · -- The matrix `M` intertwines the two weights at `y`, so `T y hy j` has the eigenvalue wanted.
-      refine hE y hy j M _ (g_hecke y hy h₁ h₂) fun _ ↦ hM _ fun _ h_not_over ↦ ?_
-      exact padicComponents_ofSplitPlace _ _ _ fun hℓ ↦ by rwa [h₃ hℓ]
-    · simpa using ((g_hecke u h hu.left hu.right).isMonicOfDegree g_ne).natDegree_eq
+  have mem_closure : padicModel κ κ 1 f ∈ uniformClosure (seeds κ u U b T) :=
+    padicModel_mem_uniformClosure_seeds ha hv hx (hsp u (.inr rfl)) huz ϑ_type hf hK hE
   exact exists_attached_and_isCompatibleAt_of_mem_uniformClosure hf h_eig hb hb' hT
     (fun w hw j X hX ↦ hE w hw j 1 X hX (by simp [← map_mul])) mem_closure fun f_sph ↦
       hK.notMem_of_maxCompactAt_le u hv.ne_right hv.star_ne_right hx.ne_right hx.star_ne_right

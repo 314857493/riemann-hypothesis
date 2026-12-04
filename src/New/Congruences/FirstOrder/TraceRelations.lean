@@ -825,7 +825,7 @@ lemma eventually_exists_inClass_sum_dualDefect_le
   filter_upwards [eventually_all.2 fun v : placesDividing D.E ℓ ↦
     normLength_dualDefect_le_of_isSummandClass h_summand.toIsMainSummandWeights
       (localChart ℓ D.E v).inducesPlace.2]
-    with O h_place T T₀ u hπ hu_lat hT₀ hTT₀
+    with O h_place T _ u hπ hu_lat hT₀ hTT₀
   -- `L v i`: the summands at `v`; `f`: the splitting of `u π` into its summands
   let G (v : placesDividing D.E ℓ) : Subgroup (AbsGal D) := decompGroup (AbsGal D) (placeOver v.val)
   let L (v : placesDividing D.E ℓ) (i : Option (Fin t)) : GalLattice O (G v) :=

@@ -125,7 +125,7 @@ lemma commute_of_mem_localOperators_of_ne (i j : J) (hij : i ≠ j) (s : D.integ
   obtain ⟨g', hg'⟩ := hs'
   have h_comm : Commute g.val g'.val := by
     refine commute_of_mem_adjoin_of_forall_mem_commute g'.property ?_
-    rintro _ ⟨h, hh, rfl⟩
+    rintro _ ⟨_, hh, rfl⟩
     exact (commute_of_mem_localGroupAlgebra g.property
       (by simp [Gf.mem_supportedOn.1 hh, Q.apart.injective.ne hij, Q.apart.star_ne])).symm
   ext y : 3
