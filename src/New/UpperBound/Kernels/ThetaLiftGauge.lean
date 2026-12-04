@@ -171,7 +171,7 @@ private lemma weylGauge_inv_mulVec_le_of_diagonal {p : ℕ} [Fact p.Prime] [Padi
     _ = ‖A *ᵥ ιₚ ∘ η‖ := by
       simp [A, ιₚ.map_mulVec, weylGauge, comp_def, weylRep, hu, Units.smul_def,
         schur_diagonal_eq_prod]
-    _ ≤ max B 0 * ‖ιₚ ∘ η‖ := norm_mulVec_le_of_nonneg (le_max_right B 0) hA _
+    _ ≤ max B 0 * ‖ιₚ ∘ η‖ := New.norm_mulVec_le hA _ (le_max_right B 0)
     _ = max B 0 * weylGauge κ e 1 η := by simp [weylGauge, weylRep]
 
 namespace Parameters

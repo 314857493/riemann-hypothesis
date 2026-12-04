@@ -151,7 +151,7 @@ lemma weylGauge_mul_of_mem_integralAbove (hk : k ∈ integralAbove n p) :
         ‖weylRep κ e (fun τ : InfinitePlace E ↦
           GeneralLinearGroup.map (adeleExtension (weightEmbedding ιₚ τ)) a.val) i j‖ ≤ 1 :=
       weylRep_entry_mem _ (fun _ ↦ adeleExtension_mem_intGL _ ha) i j
-    simpa [weylGauge, ← Pi.mul_def] using norm_mulVec_le_of_nonneg zero_le_one h_entry (_ *ᵥ _)
+    simpa [weylGauge, ← Pi.mul_def] using New.norm_mulVec_le h_entry (_ *ᵥ _)
   exact le_antisymm (by simpa using h_le (inv_mem hk) g) (by simpa using h_le hk (g * k))
 
 /-- The gauge is homogeneous for the absolute value of scalars under `ι`. -/
