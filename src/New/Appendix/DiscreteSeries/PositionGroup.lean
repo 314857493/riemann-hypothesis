@@ -382,7 +382,7 @@ theorem IsStationary.isLaplaceDatum [Fintype X] [DecidableEq X] {l : HCParam ε}
 
 section
 
-variable [Fintype X] [DecidableEq X] [Nonempty n] [Nonempty m] {l : HCParam ε} {k : HCParam η}
+variable [Fintype X] [Nonempty n] [Nonempty m] {l : HCParam ε} {k : HCParam η}
   {M M' L h : ℕ} {e : X ⊕ Fin M ≃ n} {e' : X ⊕ Fin M' ≃ m} {B β : ℝ}
   (hP : IsStationary l k e e' d v i₀) (h_steep : IsSteep l B e) (hB : 1 ≤ B)
   (h_sign_inl : ∀ x : X, η (e' (Sum.inl x)) = 1)
@@ -422,6 +422,7 @@ theorem IsStationary.integrable_periodIntegrand_and_measure_le
         ‖(g : Matrix n n ℂ)‖ ≤ β + 1 ∧ ‖(hP.inducedHom g : Matrix m m ℂ)‖ ≤ β + 1} ≤
       ENNReal.ofReal (β ^ (20 * (Fintype.card n + Fintype.card m) ^ 2) *
         ‖∫ g : positionGroup ε v, hP.periodIntegrand l k g ∂ν‖) := by
+  classical
   let j : positionGroup ε v →* USign ε × USign η := (positionGroup ε v).subtype.prod hP.inducedHom
   have h_integrand_eq : hP.periodIntegrand l k = l.laplaceIntegrand k j
       fun g : positionGroup ε v ↦ positionSum g - conj (positionSum g) := by
