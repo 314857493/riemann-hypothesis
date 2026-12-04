@@ -556,7 +556,7 @@ lemma Space.exists_perm_natAbs_add_le (hM : IsCompact M) (c : ℤ) :
   -- in `S` after scaling by `2 ^ (-e)` with `e < d` is zero.
   obtain ⟨S, hS, gram_mem⟩ := exists_isCompact_gram_entry_mem hM s
   obtain ⟨d, hd⟩ := exists_eq_zero_of_zpow_mul_mem hS
-  refine ⟨(2 * c - card n * d).toNat + d.natAbs, fun V x Y hY hx ↦ ?_⟩
+  refine ⟨(2 * c - card n * d).toNat + d.natAbs, fun V x Y hY _ ↦ ?_⟩
   -- The Gram matrix of `Y` is invertible, so for some permutation `σ` its entries at `(σ i, i)`
   -- are non-zero. Hence `d ≤ x (σ i) + x i`, and these sums are bounded above too, as `∑ x ≤ c`.
   have h_det : (Y.valᴴ * V.J * Y.val).det ≠ 0 := (star Y * V.isUnit_J.unit * Y).det_ne_zero

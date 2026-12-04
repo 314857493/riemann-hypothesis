@@ -738,26 +738,7 @@ lemma continuous_besselIntegrand (h_cont : Continuous rep) :
   change Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
     l.dsCoeffInFrame (x⁻¹ * (q.snd.val.fst * q.fst)) •
       wave (-simpleRootSum q.snd.val.fst) • WithLp.toLp 2 ((rep q.snd.val.snd⁻¹).val *ᵥ v.ofLp)
-  have h_fst : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ q.snd.val.fst :=
-    continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)
-  have h_snd : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ q.snd.val.snd :=
-    continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)
-  have h1 : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
-      l.dsCoeffInFrame (x⁻¹ * (q.snd.val.fst * q.fst)) :=
-    continuous_dsCoeffInFrame.comp (continuous_const.fun_mul (h_fst.fun_mul continuous_fst))
-  have h_mat : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
-      (q.snd.val.fst : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) :=
-    Units.continuous_val.comp (continuous_subtypeVal.comp h_fst)
-  have h_srs : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ simpleRootSum q.snd.val.fst :=
-    continuous_finsetSum _ fun _ _ ↦ h_mat.matrix_elem _ _
-  have h2 : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ wave (-simpleRootSum q.snd.val.fst) :=
-    Complex.continuous_exp.comp (h_srs.neg.fun_sub (Complex.continuous_conj.comp h_srs.neg))
-  have h_rep : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ (rep q.snd.val.snd⁻¹).val :=
-    continuous_subtypeVal.comp (h_cont.comp h_snd.inv)
-  have h3 : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
-      WithLp.toLp 2 ((rep q.snd.val.snd⁻¹).val *ᵥ v.ofLp) :=
-    (PiLp.continuous_toLp 2 _).comp (h_rep.matrix_mulVec continuous_const)
-  exact h1.fun_smul (h2.fun_smul h3)
+  fun_prop [simpleRootSum, wave, continuous_dsCoeffInFrame]
 
 /-- For a unit vector `v`, the norm of the integrand `c_λ(x⁻¹ s y) π(s)⁻¹ v` is `|c_λ(x⁻¹ s y)|`,
 as `π` is unitary. -/

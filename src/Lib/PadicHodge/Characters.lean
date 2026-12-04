@@ -964,7 +964,7 @@ kills s for the representation r by the scalar matrices μ(s): it annihilates r(
 lemma polyKillsAt_X_sub_C_of_finite_image_inertia (hμ : Continuous μ)
     (hfin : (μ '' inertiaGroup Gal(Ω/E) A).Finite) (s : Gal(Ω/E)) :
     PolyKillsAt ((scalar m).comp μ) A s (X - C (μ s).val) := by
-  refine ⟨fun _ ↦ ?_, fun {L} hs k hk ↦ ?_⟩
+  refine ⟨fun _ ↦ ?_, fun {L} _ k hk ↦ ?_⟩
   · have h_scalar : ((scalar m).comp μ s).val =
         algebraMap (PadicAlgCl ℓ) (Matrix m m (PadicAlgCl ℓ)) (μ s).val := rfl
     rw [map_sub, aeval_X, aeval_C, h_scalar, sub_self]

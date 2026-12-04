@@ -184,18 +184,12 @@ omit [IsCMField E] [HasPrimitiveRoot5040 E] in
 idele `x`, both indices count the elements of `Ô E / x Ô E`. -/
 private lemma genIndex_eq_finiteAdeleGenIndex {a : 𝔸f E} (ha : IsUnit a) :
     genIndex a = (NumberField.FiniteAdeleRing.genIndex E a : ℝ) := by
-  have integral (x : 𝔸f E) (hx : x ∈ Ô E) (hu : IsUnit x) :
-      genIndex x = (NumberField.FiniteAdeleRing.genIndex E x : ℝ) := by
-    rw [genIndex_eq_card isOpen_Ô isCompact_Ô hx hu]
-    have h := NumberField.FiniteAdeleRing.genIndex_eq_cardQuot (g := ⟨x, hx⟩) hu
-    exact_mod_cast h.symm
-  -- Clear the denominators of `a` and cancel the index of the positive integer `m`.
-  obtain ⟨m, hm, hma⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_mem_integralAdeles a
-  have hmunit : IsUnit (m : 𝔸f E) := by
-    simpa using (Nat.cast_ne_zero.2 hm : (m : E) ≠ 0).isUnit.map (algebraMap E (𝔸f E))
-  have h := integral _ hma (hmunit.mul ha)
-  rw [map_mul, map_mul, Rat.cast_mul, ← integral m (by simp) hmunit] at h
-  exact mul_left_cancel₀ (genIndex_pos hmunit.unit).ne' h
+  obtain ⟨x, rfl⟩ := ha
+  have h_divisor : ideleDivisor x = IsDedekindDomain.FiniteAdeleRing.toFractionalIdeal x :=
+    FractionalIdeal.units_ext_count fun w ↦ by
+      rw [count_ideleDivisor, IsDedekindDomain.FiniteAdeleRing.count_coe_toFractionalIdeal,
+        IsDedekindDomain.FiniteAdeleRing.adicOrd_def]
+  rw [genIndex_eq_absNorm_ideleDivisor x, h_divisor, NumberField.FiniteAdeleRing.genIndex_units]
 
 omit [IsCMField E] [HasPrimitiveRoot5040 E] [Fintype κ] in
 /-- If `M` has finite index in the `Ô E`-span of the columns of an adelic matrix `B` over a number

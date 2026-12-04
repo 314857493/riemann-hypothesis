@@ -512,7 +512,7 @@ private lemma mem_range_locMap_of_locMap_eq_self
     · have h_comap_ne : FinPlace.comap (τ : E' →+* E') o ≠ u := by
         rwa [Ne, ← h_unique, below_comap, h_unique]
       simp [h_comap_ne, ho, adeleMap_apply]
-  obtain ⟨y, hy⟩ : singleAdele u x ∈ (finAdeleIncl E E').range :=
+  obtain ⟨y, _⟩ : singleAdele u x ∈ (finAdeleIncl E E').range :=
     mem_range_finAdeleIncl_of_adeleMap_eq hτ h_single
   exact ⟨y (u.below E), by simp_all [← adeleMap_apply]⟩
 
@@ -557,7 +557,7 @@ private lemma cocyclesSplit_comap_proIwahori {τ : Gal(E'/E)} (hτ : τ ≠ 1) (
     simpa [iterate_adeleMap_apply hs] using congrArg (fun b : Ô E' ↦ evalAt u (b : 𝔸f E')) hc_sum
   have hδ_norm : twistedNorm (.map σ) (Module.finrank E E') (ρ δ) = 1 := by
     rw [← map_twistedNorm ρ hρ_gal, h_cocycle, map_one]
-  obtain ⟨t, ht, ht_eq⟩ : ∃ t ∈ proIwahori, ρ δ * t.map σ = t :=
+  obtain ⟨t, _, ht_eq⟩ : ∃ t ∈ proIwahori, ρ δ * t.map σ = t :=
     exists_coboundary_proIwahori (v_locMap_eq_of_surjective _ hs τ.surjective)
       (locMap_pow_finrank_eq_one hs) (mem_Ô.mp c.prop u) h_trace hδ hδ_norm
   obtain ⟨h_supp, h_retract, h_ker⟩ := hρ_retr
@@ -635,7 +635,7 @@ private lemma exists_normRoot_of_isIwahoriMatchingPolynomial
           a⁻¹ * δ ∈ proIwahori.comap ρ := by
   classical
   set σ : LocField u →+* LocField u := locMap (τ : E' →+* E') hs
-  obtain ⟨hz_dvd, hz_iff, hz_coset⟩ := hz
+  obtain ⟨_, hz_iff, hz_coset⟩ := hz
   -- Lift `z` to an adelic `y`; `1 + idem {u} • (y - 1)` is `y` at `u` and `1` elsewhere.
   obtain ⟨y, rfl⟩ := map_surjective (evalAt u) (fun x ↦ ⟨singleAdele u x, by simp⟩) z
   have h_dvd : (↑↑g : Matrix m m (𝔸f E')).charpoly.map (evalAt u) ∣
@@ -746,7 +746,7 @@ lemma isLocalMatching_proIwahori
     (reindexGL ε).toMonoidHom.comp (Gf.atPlace u)
   set r : Gf E m →* GL (Fin (Fintype.card m)) (LocField (u.below E)) :=
     (reindexGL ε).toMonoidHom.comp (Gf.atPlace (u.below E))
-  obtain ⟨h_retr_w, h_retr_u, h_level⟩ := isLocalRetraction_ofSplitPlace m h_unique hu hw
+  obtain ⟨_, _, h_level⟩ := isLocalRetraction_ofSplitPlace m h_unique hu hw
   have hρ_retr : IsLocalRetraction (embedAtSplit hu) ρ (placesAbove E' {u.below E}) := by
     simp_all [IsLocalRetraction, ρ, ε]
   have hr_retr : IsLocalRetraction (embedAtSplit hw) r {u.below E} := by

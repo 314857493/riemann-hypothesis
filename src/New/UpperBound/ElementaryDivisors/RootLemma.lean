@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.LocalRing.ResidueField.RootCount
 public import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.Algebra.Order.Star.Int
@@ -123,6 +124,7 @@ variable {F : ℝ → AddSubgroup R} {c : σ → ℝ} {w : R} {t : ℝ}
 lemma mem_gaussFiltration_iff {f : MvPolynomial σ R} :
     f ∈ gaussFiltration F c t ↔ ∀ α : σ →₀ ℕ, f.coeff α ∈ F (t - weight c α) := Iff.rfl
 
+/-- If `t ≤ 0` whenever `x ≠ 0`, then `x ∈ adicFiltration w t`. -/
 lemma mem_adicFiltration_of_nonpos {x : R} (h_nonpos : x ≠ 0 → t ≤ 0) :
     x ∈ adicFiltration w t := by
   by_cases hx : x = 0
@@ -139,6 +141,7 @@ lemma monomial_mem_gaussFiltration {α : σ →₀ ℕ} {x : R} (hx : x ∈ F (t
   · subst h; rwa [coeff_monomial, ite_eq_left rfl]
   · rw [coeff_monomial, ite_eq_right fun heq ↦ h heq.symm]; exact zero_mem _
 
+/-- If `x ∈ F t`, then `C x ∈ gaussFiltration F c t`. -/
 lemma C_mem_gaussFiltration {x : R} (hx : x ∈ F t) :
     (C x : MvPolynomial σ R) ∈ gaussFiltration F c t :=
   monomial_mem_gaussFiltration (by simpa only [map_zero, sub_zero])
@@ -167,42 +170,9 @@ lemma algHom_sub_mem_gaussFiltration_of_gain {δ : ℝ} (hδ : 0 ≤ δ)
     (hχ : ∀ i : σ, χ (X i) ∈ G (c i)) (ψ : MvPolynomial σ R →ₐ[R] A)
     (hψ : ∀ i : σ, ψ (X i) - χ (X i) ∈ G (c i + δ))
     (hF : ∀ {s : ℝ} {x : R}, x ∈ F s → algebraMap R A x ∈ G s) :
-    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + δ) := by
-  classical
-  -- Induction on `f`: degrees in the filtration add in products, so a gain of `δ` on one
-  -- factor is a gain of `δ` on the product.
-  induction f using induction_on'' generalizing t with
-  | C x => simpa only [algHom_C, sub_self, zero_mem, and_true, map_zero, sub_zero, coeff_C,
-      ↓reduceIte] using hF (hf 0)
-  | monomial_add α x f hα _ ih_f ih_monomial =>
-    -- both summands lie in `gaussFiltration F c t`, since `α` is not in the support of `f`
-    have h_monomial : monomial α x ∈ gaussFiltration F c t :=
-      monomial_mem_gaussFiltration (by
-        simpa only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-          coeff_monomial, ↓reduceIte, f.notMem_support_iff.1 hα, add_zero] using hf α)
-    have h_rest : f ∈ gaussFiltration F c t := (add_mem_cancel_left h_monomial).1 hf
-    have h_sum1 : ψ (monomial α x) + ψ f ∈ G t :=
-      add_mem (ih_monomial h_monomial).1 (ih_f h_rest).1
-    simpa only [map_add, h_sum1, add_sub_add_comm, true_and] using
-      add_mem (ih_monomial h_monomial).2 (ih_f h_rest).2
-  | mul_X p i ih =>
-    have hp : p ∈ gaussFiltration F c (t - c i) := fun α ↦ by
-      have h_level : t - c i - weight c α = t - weight c (α + .single i 1) := by
-        simp only [map_add, weight_single, one_smul, sub_add_eq_sub_sub_swap]
-      simpa only [h_level, coeff_mul_X α i p] using hf (α + .single i 1)
-    obtain ⟨hψp, h_diff⟩ : ψ p ∈ G (t - c i) ∧ ψ p - χ p ∈ G (t - c i + δ) := ih hp
-    have hψX : ψ (X i) ∈ G (c i) := by
-      simpa only [add_sub_cancel] using add_mem (hχ i)
-        (antitone (le_add_of_nonneg_right hδ) (hψ i))
-    refine ⟨by simpa only [map_mul, sub_add_cancel] using mul_mem_graded hψp hψX, ?_⟩
-    rw [show ψ (p * X i) - χ (p * X i) =
-      (ψ p - χ p) * χ (X i) + ψ p * (ψ (X i) - χ (X i)) by
-        simp only [map_mul, sub_mul, mul_sub, sub_add_sub_cancel']]
-    exact add_mem
-      (by
-        simpa only [add_right_comm (t - c i) δ (c i), sub_add_cancel] using
-          mul_mem_graded h_diff (hχ i))
-      (by simpa only [← add_assoc, sub_add_cancel] using mul_mem_graded hψp (hψ i))
+    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + δ) :=
+  TauCeti.algHom_sub_mem_of_mem_gaussFiltration χ G IsRealFiltration.antitone
+    (TauCeti.mem_gaussFiltration_iff.mpr (mem_gaussFiltration_iff.mp hf)) hχ ψ hδ hψ hF
 
 /-- The `1 / 20` gain for the substitutions used at the root and at its finite translates. -/
 lemma algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] A) (G : ℝ → AddSubgroup A)
@@ -230,6 +200,7 @@ def rootSL (W : Type) [CommRing W] (a a' : Fin k) : Subgroup (GL (Fin k) W) :=
     (fun _ _ _ hij ↦ hij.imp .inl .inr) ⊓ GeneralLinearGroup.det.ker
 
 omit [IsLocalRing W] in
+/-- Under `τ a = τ a'`, the subgroup `rootSL W a a'` lies in the Levi subgroup `levi W τ`. -/
 lemma rootSL_le_levi {τ : Fin k → ℕ} (hτ : τ a = τ a') : rootSL W a a' ≤ levi W τ :=
   fun _ hg i j hij ↦ (hg.1 i j <| by
     by_cases hi : i = a ∨ i = a'
@@ -301,6 +272,7 @@ def crossSign (z : Fin k × ZMod N) : R :=
 private lemma one_lt_cast_card [NeZero N] : (1 : ℝ) < D.card := by
   simpa only [card, cast_pow] using T.one_lt_q
 
+/-- `D.card = q`, as a real number, is positive. -/
 lemma cast_card_pos [NeZero N] : (0 : ℝ) < D.card :=
   one_pos.trans D.one_lt_cast_card
 
@@ -503,7 +475,7 @@ lemma swapTransvection_mem_rootSL {T : FrobeniusCycle N W R} (D : T.RootAt k) (r
         Finset.prod_update_of_mem, Pi.one_apply, Finset.prod_const_one, mul_one,
         Units.val_neg, Units.val_one]
     rw [swapTransvection, Units.val_mul, det_mul, h_diag]
-    simp only [transvectionGL, Units.val_mul, GeneralLinearGroup.val_swap, swap, det_mul,
+    simp only [val_transvectionGL, Units.val_mul, GeneralLinearGroup.val_swap, swap, det_mul,
       det_permutation, Equiv.Perm.sign_swap D.ne, Units.val_neg, Units.val_one,
       Int.reduceNeg, Int.cast_neg, Int.cast_one, det_transvection_of_ne _ _ D.ne, mul_one,
       mul_neg, neg_neg]
@@ -537,9 +509,9 @@ lemma polyAction_swapTransvection_X [NeZero N] {T : FrobeniusCycle N W R} (D : T
     if T.isEven z.2 then transvection D.fst D.snd x else (transvection D.fst D.snd (-x))ᵀ
   have h_column : T.polyAction (.swap W D.fst D.snd * transvectionGL D.ne x) (X z) =
       ∑ b : Fin k, C (T.embedding z.2 (M b z.1)) * X (Equiv.swap D.fst D.snd b, z.2) := by
-    simp only [GeneralLinearGroup.swap, swap, transvectionGL, map_mul, AlgHom.mul_apply,
-      polyAction_X, letterMatrix_apply, Units.inv_mk, map_apply, map_sum, algHom_C,
-      MvPolynomial.algebraMap_eq, transpose_permMatrix, Equiv.swap_inv, ite_self,
+    simp only [GeneralLinearGroup.swap, swap, val_transvectionGL, val_inv_transvectionGL, map_mul,
+      AlgHom.mul_apply, polyAction_X, letterMatrix_apply, Units.inv_mk, map_apply, map_sum,
+      algHom_C, MvPolynomial.algebraMap_eq, transpose_permMatrix, Equiv.swap_inv, ite_self,
       PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq,
       Equiv.swap_apply_eq_iff, MonoidWithZeroHom.map_ite_one_zero, ite_mul, one_mul,
       zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, M]

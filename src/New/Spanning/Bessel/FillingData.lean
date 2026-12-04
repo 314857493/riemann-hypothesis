@@ -256,7 +256,7 @@ lemma exists_lowestKType_eq_ite (v : D.Φ) {u : Unit → D.shape.κ → ℤ}
       ∀ j : D.shape.κ, |u () j| ≤ ↑(3 * D.a) := by
   have h_card : card D.shape.κ = D.k := D.card_X₀
   -- The index `i` is the one at which `u` is largest.
-  obtain ⟨i, hi⟩ := hu.exists_decreasingPosition_eq () card_pos
+  obtain ⟨i, _⟩ := hu.exists_decreasingPosition_eq () card_pos
   have hk : D.k ≤ D.a := D.nat_le_of_hasLogBound
   -- Of the heights above `p` and below `k`, only height 1 has columns; so the sum vanishes
   -- unless `p = 0`.

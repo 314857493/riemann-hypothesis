@@ -485,7 +485,7 @@ theorem IsSlice.exists_isImage (hX : IsSlice j H C X) (ν : Measure H) [ν.IsHaa
   let F' : TestFunction C :=
     ⟨F, hX.isLocallyConstant_fiberIntegral_conj Ψ hg, hF_compact, subset_univ _⟩
   obtain ⟨f, hf⟩ : ∃ f : TestFunction G, ∀ x : C, f.val x = F x := exists_extension hX.isClosed F'
-  refine ⟨f, fun a y hy ↦ ?_⟩
+  refine ⟨f, fun a y _ ↦ ?_⟩
   have h_conj : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a = y := by group
   have h_mem : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a ∈ X := by rwa [h_conj]
   let x : C := ⟨j a * y * (j a)⁻¹, (hX.mem_iff _).2 ⟨a, h_mem⟩⟩

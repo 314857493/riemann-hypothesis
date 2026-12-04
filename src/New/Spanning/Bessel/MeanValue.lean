@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Bessel.FrameFibre
@@ -370,7 +371,8 @@ theorem lintegral_eq_dualFrameOfGram_mul {Z : 𝔰.FrameMatrix} (hZ : Z.det ≠ 
   calc
     _ = ‖Z.det‖ₑ ^ (2 * card (Fin 𝔰.ϱ ⊕ 𝔰.κ)) * ∫⁻ p : Matrix (Fin 𝔰.ϱ ⊕ 𝔰.κ) (Fin (𝔰.ϱ + 1)) ℂ,
           K ((𝔰.J₁ * 𝔰.frameCols + 𝔰.freeCols * p) * Z) := by
-      rw [lintegral_eq_det_mul_comp_mul_mul (P := 1) (by simp) hZ]
+      rw [lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul (P := 1)
+        (by simp) hZ]
       simp [Matrix.add_mul, Matrix.mul_assoc]
     _ = ‖Z.det‖ₑ ^ (2 * card (Fin 𝔰.ϱ ⊕ 𝔰.κ)) * ∫⁻ t, dualIntegrand (hermOfReal t) := by
       rw [lintegral_eq_lintegral_sphereMass_mul_dualFrameOfGram (K := fun y ↦ K (y * Z))

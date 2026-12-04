@@ -263,12 +263,16 @@ theorem tsum_kernel_eq_sum (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     _ = volume.real (K : Set (Gf E n)) * ∑ i : ι, (b i).val.val g * starRingEnd ℂ (ev (b i)) := by
         simp only [V.inner_kernel_form he hF, Finset.mul_sum, mul_assoc]
 
+section CuspKernelTrace
+
+variable [Nonempty n] (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e)
+include hB he
+
 /-- The kernel: let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`, `K` a level, `b` an orthonormal
 basis of the forms of type `e` and level `K`, and `a` an element of the group algebra of `G_f`. Then
 the kernel `∑_γ (e ⊗ (a ⋆ 1_K))(g⁻¹ γ g')`, the sum over all rational points, is
 `vol K ∑_i (a b_i)(g) conj(b_i(g'))`. Here `convIndicator` forms `a ⋆ 1_K`. -/
-theorem partialKernel_convIndicator_eq_sum [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
+theorem partialKernel_convIndicator_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (a : MonoidAlgebra ℂ (Gf E n))
     (g g' : G E s) :
     V.partialKernel e (convIndicator hK.isOpen hK.isCompact a) .univ g g' =
@@ -301,8 +305,7 @@ theorem partialKernel_convIndicator_eq_sum [Nonempty n]
 the element `a` of the group algebra on the forms of type `e` and level `K`. Then `vol K` times the
 trace of `T` is `V.geometricSide` of all polynomials at `a ⋆ 1_K`, that is, the integral over `[G]`
 of the kernel of `e ⊗ (a ⋆ 1_K)` on the diagonal. -/
-theorem volume_mul_trace_eq [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {a : MonoidAlgebra ℂ (Gf E n)}
+theorem volume_mul_trace_eq {a : MonoidAlgebra ℂ (Gf E n)}
     {T : End ℂ (levelSpace (V.formRep e) K)}
     (hT : ∀ y : levelSpace (V.formRep e) K, (T y : V.Form e) = (V.formRep e).asAlgebraHom a y) :
     volume.real (K : Set (Gf E n)) * LinearMap.trace ℂ (levelSpace (V.formRep e) K) T =
@@ -321,6 +324,8 @@ theorem volume_mul_trace_eq [Nonempty n]
   rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ h_int (b i),
     LinearMap.trace_eq_sum_inner T b]
   simp only [Submodule.coe_inner, inner_eq_petersson, petersson, mul_comm]
+
+end CuspKernelTrace
 
 /-! ### Unfolding -/
 

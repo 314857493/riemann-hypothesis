@@ -174,38 +174,23 @@ variable {T : Matrix p p E} {s₂ : n₂ → ℤˣ} {W₀ : Space E ((p ⊕ p) �
 
 /-- The ring of adeles that are integral at the places of S ∪ S̄. -/
 def closureIntegers {E : Type} [Field E] [NumberField E] [IsCMField E] (S : Set (FinPlace E)) :
-    Subring (𝔸 E) := by
+    Subring (𝔸 E) where
   -- the set is closed under the ring operations, as one sees place by place
-  refine
-    { carrier := {x | (idemAdele S.conjClosure * x).2 ∈ Ô E}
-      mul_mem' := fun {a b} ha hb ↦ ?_
-      one_mem' := ?_
-      add_mem' := fun ha hb ↦ ?_
-      zero_mem' := ?_
-      neg_mem' := fun ha ↦ ?_ }
-  · have h : (idemAdele S.conjClosure * (a * b)).2 =
+  carrier := {x | (idemAdele S.conjClosure * x).2 ∈ Ô E}
+  mul_mem' {a b} ha hb := by
+    have h : (idemAdele S.conjClosure * (a * b)).2 =
         (idemAdele S.conjClosure * a).2 * (idemAdele S.conjClosure * b).2 := by
       rw [← snd_mul, mul_mul_mul_comm]
       simp [idem_mul_self]
     change (idemAdele S.conjClosure * (a * b)).2 ∈ Ô E
     rw [h]
     exact (Ô E).mul_mem ha hb
-  · change (idemAdele S.conjClosure * 1).2 ∈ Ô E
-    rw [mul_one]
-    simp only [Ô, Subring.mem_mk, Subalgebra.mem_toSubsemiring,
-      IsDedekindDomain.FiniteAdeleRing.mem_integralAdeles, idem_apply, Set.mem_union,
-      Set.star_preimage, Set.mem_star]
-    intro i
-    split_ifs <;> simp only [one_mem, zero_mem]
-  · change (idemAdele S.conjClosure * (_ + _)).2 ∈ Ô E
-    rw [mul_add, snd_add]
-    exact (Ô E).add_mem ha hb
-  · change (idemAdele S.conjClosure * 0).2 ∈ Ô E
-    rw [mul_zero, snd_zero]
-    exact (Ô E).zero_mem
-  · change (idemAdele S.conjClosure * -_).2 ∈ Ô E
-    rw [mul_neg, snd_neg]
-    exact (Ô E).neg_mem ha
+  one_mem' := by
+    change (idemAdele S.conjClosure * 1).2 ∈ Ô E
+    simpa only [mul_one] using idem_mem_Ô S.conjClosure
+  add_mem' ha hb := by simpa [mul_add] using (Ô E).add_mem ha hb
+  zero_mem' := by simp
+  neg_mem' ha := by simpa using (Ô E).neg_mem ha
 
 /-- The endomorphism of the adelic unitary group that keeps the components on S ∪ S̄ and
 replaces all others by 1. -/

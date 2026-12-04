@@ -132,7 +132,8 @@ lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
   simpa [q, comp_aeval_apply, coeff_sum, sub_eq_zero, aeval_X, aeval_X_left] using h_jet
 
 /-- A submodule that contains the monomials occurring in `p` contains `p`. -/
-lemma New.mem_of_forall_monomial_mem {K ι : Type} [Field K] {N : Submodule K (MvPolynomial ι K)}
+lemma New.mem_of_forall_monomial_mem {K ι : Type} [CommSemiring K]
+    {N : Submodule K (MvPolynomial ι K)}
     {p : MvPolynomial ι K} (h_monomial : ∀ α ∈ p.support, monomial α 1 ∈ N) : p ∈ N := by
   rw [p.as_sum]
   exact N.sum_mem fun α hα ↦ by simpa [smul_monomial] using N.smul_mem _ (h_monomial α hα)

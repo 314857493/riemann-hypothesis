@@ -10,6 +10,7 @@ import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Shimura.GoodReduction.GaussSums
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -355,7 +356,8 @@ private lemma mem_dualLattice_of_sum_normShift_ne_zero {t : V → ℂ}
     rw [factor, map_smul, h.normShift_comm, t_periodic l hl, smul_comm C, ← factor] at sum_fixed
     apply (mul_eq_right₀ hne).mp
     simpa only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply] using congrFun sum_fixed x
-  simpa [riemannForm_swap l, exp_neg, ← fourierChar_eq_one_iff, Circle.ext_iff] using phase_eq_one
+  simpa [riemannForm_swap l, exp_neg, ← Real.fourierChar_eq_one_iff, Circle.ext_iff] using
+    phase_eq_one
 
 /-- Let `h` be a hermitian action of `R` on `V/L` (`B` positive definite hermitian with Riemann form
 E integral on `L`, `F` preserving `L` with `star` giving adjoints, `star β = 1 - β`). Let `c` and

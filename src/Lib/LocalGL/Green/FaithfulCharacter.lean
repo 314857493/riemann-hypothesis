@@ -47,7 +47,7 @@ class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) :
 open WittVector Algebra IsIntegral RingHom
 
 /-- The algebraic closure of a finite field has an injective multiplicative character to `ℂ`. -/
-theorem exists_injective_mulChar (k : Type*) [Field k] [Finite k] :
+theorem exists_injective_mulChar :
     ∃ T : MulChar (AlgebraicClosure k) ℂ, Injective T := by
   -- Teichmüller lifts are integral over `ℤ`, and the ring `R` of Witt vectors integral over
   -- `ℤ` is a domain of characteristic zero, so it embeds in `ℂ`.

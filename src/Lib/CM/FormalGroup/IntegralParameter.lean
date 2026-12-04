@@ -6,6 +6,7 @@ import Mathlib.Order.CompletePartialOrder
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.Normed.Ring.Ultra
+public import TauCeti.RingTheory.PowerSeries.CongruencePart
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Coordinate.Basic
@@ -35,9 +36,9 @@ class mod `m`, and the integrality of the solutions of a functional equation `Y(
 * `New.CMLattice.taylorVia_translatedX_mem_integralSeriesRing`,
   `New.CMLattice.derivative_mem_integralSeriesRing`: `𝔬[[y]]` contains `x` and is stable under
   `d/dz`.
-* `New.congruencePart_eq_sum`: for `m ≠ 0`, the part of a series in the degrees of one class mod `m`
-  is a mean over the `m`-th roots of unity; `New.congruencePart_subst`: taking it commutes with the
-  substitution of a series `T` with `T(0) = 0` that has only degrees `≡ 1` mod `m`.
+* `PowerSeries.congruencePart_eq_sum` expresses the part in degrees `≡ r` mod `m` as a mean over
+  the `m`-th roots of unity for `m ≠ 0`. By `PowerSeries.congruencePart_subst`, taking this part
+  commutes with substituting a series `T` with `T(0) = 0` supported in degrees `≡ 1` mod `m`.
 * `New.exists_seriesToCp_eq_of_rescale_eq`: for `0 < |π| < 1`, `q > 1` and `E` integral of order at
   least two, a solution `Y = z + ⋯` of `Y(π z) / π = Y - Y ^ q + π E(Y)` is integral, by induction
   on the degree (`New.mem_range_seriesToCp_of_rescale_eq_X_sub_X_pow`), and `Y - Y ^ q ≡ z` modulo
@@ -342,81 +343,12 @@ open PowerSeries Finset
 
 namespace New
 
-variable {p : ℕ} [Fact p.Prime] {m r n : ℕ} {f T : ℂ_[p]⟦X⟧}
+variable {p : ℕ} [Fact p.Prime] {n : ℕ} {f T : ℂ_[p]⟦X⟧}
 
 /-- The embedding `seriesToCp` of series over the valuation ring of `ℂ_[p]` into `ℂ_[p]⟦X⟧` is
 injective. -/
 lemma seriesToCp_injective : Function.Injective (seriesToCp : (valRingCp p)⟦X⟧ → ℂ_[p]⟦X⟧) :=
   PowerSeries.map_injective (valRingCp p).subtype Subtype.coe_injective
-
-/-- The part of `f` in degrees `≡ r` mod `m`. -/
-noncomputable def congruencePart (m r : ℕ) (f : ℂ_[p]⟦X⟧) : ℂ_[p]⟦X⟧ :=
-  mk fun n ↦ if n ≡ r [MOD m] then f.coeff n else 0
-
-/-- The `n`-th coefficient of `congruencePart m r f` is that of `f` if `n ≡ r` mod `m`, and `0`
-otherwise. -/
-lemma coeff_congruencePart (f : ℂ_[p]⟦X⟧) :
-    coeff n (congruencePart m r f) = if n ≡ r [MOD m] then coeff n f else 0 := coeff_mk n _
-
-/-- Taking the part in degrees `≡ r` mod `m` is idempotent. -/
-lemma congruencePart_congruencePart (f : ℂ_[p]⟦X⟧) :
-    congruencePart m r (congruencePart m r f) = congruencePart m r f := by
-  ext n
-  simp +contextual [coeff_congruencePart]
-
-/-- The substitution `f ↦ f(a X)` commutes with taking the part in degrees `≡ r` mod `m`. -/
-lemma congruencePart_rescale (a : ℂ_[p]) (f : ℂ_[p]⟦X⟧) :
-    congruencePart m r (rescale a f) = rescale a (congruencePart m r f) := by
-  ext n
-  simp [coeff_congruencePart, coeff_rescale]
-
-/-- If `ζ ^ m = 1`, then replacing `X` by `ζ X` multiplies the part of a series in degrees `≡ r`
-mod `m` by `ζ ^ r`. -/
-lemma rescale_congruencePart_of_pow_eq_one {ζ : ℂ_[p]} (hζ : ζ ^ m = 1) (r : ℕ) (f : ℂ_[p]⟦X⟧) :
-    rescale ζ (congruencePart m r f) = ζ ^ r • congruencePart m r f := by
-  ext n
-  simp +contextual [coeff_congruencePart, coeff_rescale, pow_eq_pow_of_modEq (b := r) _ hζ]
-
-/-- For `m ≠ 0` and a primitive `m`-th root of unity `ζ`, the part of `f` in degrees `≡ r` mod `m`
-is the mean over `i < m` of the series `η ^ (-r) f(η z)` with `η = ζ ^ i`. -/
-lemma congruencePart_eq_sum {m : ℕ} [NeZero m] {ζ : ℂ_[p]} (hζ : IsPrimitiveRoot ζ m) (r : ℕ)
-    (f : ℂ_[p]⟦X⟧) :
-    congruencePart m r f = (m : ℂ_[p])⁻¹ • ∑ i ∈ range m, (ζ ^ i)⁻¹ ^ r • rescale (ζ ^ i) f := by
-  -- Compare the coefficients of `X ^ n`: the factor of `coeff n f` on the right is the average of
-  -- the powers of the `m`-th root of unity `ξ = ζ⁻¹ ^ r * ζ ^ n`, which is `1` iff `n ≡ r [MOD m]`.
-  ext n
-  have hm : m ≠ 0 := NeZero.ne m
-  set ξ : ℂ_[p] := ζ⁻¹ ^ r * ζ ^ n with hξ
-  have h_one : ξ = 1 ↔ n ≡ r [MOD m] := by
-    rw [hξ, inv_pow, inv_mul_eq_one₀ (pow_ne_zero r (hζ.ne_zero hm)), eq_comm,
-      (hζ.isOfFinOrder hm).pow_eq_pow_iff_modEq, ← hζ.eq_orderOf]
-  have h_root : ξ ^ m = 1 := by simp [hξ, mul_pow, pow_right_comm _ _ m, hζ.pow_eq_one]
-  have h_avg : (m : ℂ_[p])⁻¹ * ∑ i ∈ range m, ξ ^ i = if n ≡ r [MOD m] then 1 else 0 := by
-    split_ifs with h_modEq
-    · simp [h_one.2 h_modEq, hm]
-    · simp [geom_sum_eq (mt h_one.1 h_modEq), h_root]
-  calc coeff n (congruencePart m r f) = ((m : ℂ_[p])⁻¹ * ∑ i ∈ range m, ξ ^ i) * coeff n f := by
-        simp [h_avg, coeff_congruencePart]
-    _ = coeff n ((m : ℂ_[p])⁻¹ • ∑ i ∈ range m, (ζ ^ i)⁻¹ ^ r • rescale (ζ ^ i) f) := by
-        simp [hξ, mul_assoc, sum_mul, ← inv_pow, pow_right_comm, mul_pow]
-
-/-- Let `m ≠ 0`. If `T` has constant term `0` and only degrees `≡ 1` mod `m`, then substituting `T`
-commutes with taking the part of a series in the degrees `≡ r` mod `m`. -/
-lemma congruencePart_subst {m : ℕ} {T : ℂ_[p]⟦X⟧} [NeZero m] (hT₀ : constantCoeff T = 0)
-    (hT : congruencePart m 1 T = T) (r : ℕ) (g : ℂ_[p]⟦X⟧) :
-    congruencePart m r (subst T g) = subst T (congruencePart m r g) := by
-  obtain ⟨ζ : ℂ_[p], hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot ℂ_[p] m
-  have hT_subst : HasSubst T := .of_constantCoeff_zero' hT₀
-  have h_rescale (i : ℕ) : rescale (ζ ^ i) T = ζ ^ i • T := by
-    have h_root : (ζ ^ i) ^ m = 1 := by rw [pow_right_comm, hζ.pow_eq_one, one_pow]
-    simpa only [hT, pow_one] using rescale_congruencePart_of_pow_eq_one h_root 1 T
-  have h_comm (i : ℕ) : rescale (ζ ^ i) (subst T g) = subst T (rescale (ζ ^ i) g) := by
-    rw [rescale_subst hT₀, h_rescale, subst_rescale_eq_subst_smul T hT_subst]
-  calc congruencePart m r (subst T g)
-      = (m : ℂ_[p])⁻¹ • ∑ i ∈ range m, (ζ ^ i)⁻¹ ^ r • subst T (rescale (ζ ^ i) g) := by
-        simp only [congruencePart_eq_sum hζ, h_comm]
-    _ = subst T (congruencePart m r g) := by
-        simp only [congruencePart_eq_sum hζ, ← coe_substAlgHom hT_subst, map_smul, map_sum]
 
 /-- If `T` generates `B`, that is `B = 𝔬[[T]]` with `T = X + ⋯`, then `f ↦ f(T)` is injective. -/
 lemma IsSeriesGenerator.subst_injective {T : ℂ_[p]⟦X⟧} {B : Subring ℂ_[p]⟦X⟧}

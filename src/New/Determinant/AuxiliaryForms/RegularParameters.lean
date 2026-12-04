@@ -1,10 +1,8 @@
 module
 
-import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter
-import Mathlib.Algebra.Order.Star.Int
+import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Basic
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.Weil.Construction.ThetaJets
-import New.UpperBound.Kernels.JetConjugatesAndBounds
 
 /-!
 # Weights of regular parameters and bounds on boxes

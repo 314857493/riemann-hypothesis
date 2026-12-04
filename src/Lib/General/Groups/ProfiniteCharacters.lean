@@ -165,7 +165,7 @@ namespace New
 
 open Nat Subgroup Fact QuotientGroup MonoidHom QZ DFunLike
 
-variable {G C : Type*} [Group G] [CommGroup C] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G C : Type*} [Group G] [CommGroup C] [TopologicalSpace G]
 
 attribute [instance] isClosed_topologicalClosure
 
@@ -182,28 +182,17 @@ section Character
 
 variable (χ : QZChar G)
 
-omit [IsTopologicalGroup G] in
 lemma continuous_val : Continuous χ.val :=
   χ.prop.1
 
 instance : Fact (toHom χ).ker.IsOpen :=
   ⟨(continuous_val χ).isOpen_preimage {0} (isOpen_discrete _)⟩
 
-@[simp]
-theorem abelianLift_mk (g : G) :
-    abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
-
-@[fun_prop]
-lemma continuous_abelianLift : Continuous (abelianLift χ) :=
-  (continuous_val χ).quotient_lift _
-
-omit [IsTopologicalGroup G] in
 /-- The kernel of a character `χ : G → ℚ/ℤ` is open. -/
 lemma isOpen_ker : (ker χ).IsOpen := out
 
 end Character
 
-omit [IsTopologicalGroup G] in
 /-- Let `G` be a nonarchimedean group and `f : G →* C` a homomorphism to a commutative group
 with closed kernel. If `σ` is not in the kernel, some continuous character of `G` vanishes on
 the kernel but not at `σ`. -/
@@ -231,6 +220,16 @@ lemma exists_apply_ne_zero_of_notMem_ker [NonarchimedeanGroup G] (f : G →* C) 
   let χ : QZChar G := ⟨fun g ↦ (ψ g).toAdd, continuous_toAdd.comp h_cont, by simp⟩
   have χ_apply (g : G) : χ.val g = u (.ofMul (π (f g))) := rfl
   exact ⟨χ, fun g hg ↦ by simp [χ_apply, mem_ker.1 hg], by rwa [χ_apply]⟩
+
+variable [IsTopologicalGroup G]
+
+@[simp]
+theorem abelianLift_mk (χ : QZChar G) (g : G) :
+    abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
+
+@[fun_prop]
+lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
+  (continuous_val χ).quotient_lift _
 
 variable [CompactSpace G]
 

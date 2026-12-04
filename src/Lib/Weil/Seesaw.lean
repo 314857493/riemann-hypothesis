@@ -491,18 +491,22 @@ lemma Space.height_reindex (e : n ≃ m) (he : s ∘ e.symm = t) (g : G E s) :
       ‖V'.archCoords (e.piCongrLeft' (fun _ ↦ E) ξ)‖ = r
   rw [h_eq, h_mem, h_ne, h_norm]
 
+/-- A moderate weight times a rapidly decreasing cuspidal form is integrable on the quotient. -/
+private lemma Space.ModerateWeight.integrable_mul_form (w : S.ModerateWeight T)
+    {k : Bool → GInf E s → ℂ} {d : Bool} (hk : IsConjKernelPair k) (f : S.Form (k d)) :
+    Integrable (fun z ↦ w.weightFn z * f z) S.quotMeasure :=
+  ((hk.form_mem_rapidFunctions f).right.mul w.isModerate).integrable
+    (w.weightFn.continuous.mul f.prop.continuous)
+
 /-- Let the types `k` form a conjugate cuspidal pair. The product of the moderate weight
 `w.weightFn`, a form of type `k d` on `S` (which decreases rapidly) and a form on `T`, read along
 `w.comparisonMap` and moved by `r`, is integrable. -/
 lemma Space.integrable_moderate_mul_forms {k : Bool → GInf E s → ℂ} {d : Bool} {e : GInf E t → ℂ}
     {r : G E t} (hk : IsConjKernelPair k) (w : S.ModerateWeight T) (f : S.Form (k d))
     (y : T.Form e) :
-    Integrable (fun z : G E s ↦ w.weightFn z * f z * y (w.comparisonMap z * r)) S.quotMeasure := by
-  -- the rapid `f` times the moderate weight is integrable, and `y` is bounded
-  have h_int : Integrable (⇑w.weightFn * f.val) S.quotMeasure :=
-    ((hk.form_mem_rapidFunctions f).right.mul w.isModerate).integrable
-      (w.weightFn.continuous.mul f.prop.continuous)
-  exact y.prop.isBoundedMeasurable.integrable_mul_comp h_int fun z : G E s ↦ w.comparisonMap z * r
+    Integrable (fun z : G E s ↦ w.weightFn z * f z * y (w.comparisonMap z * r)) S.quotMeasure :=
+  y.prop.isBoundedMeasurable.integrable_mul_comp (w.integrable_mul_form hk f)
+    fun z ↦ w.comparisonMap z * r
 
 variable [WeilData E]
 
@@ -619,12 +623,9 @@ lemma Exchange.integrable_mul_weight_mul_forms (hk' : IsConjKernelPair k')
     Integrable (fun p : GInf E t × G E s' ↦
         α p.1 * (M.weightFn p.2 * f p.2 * U (M.comparisonMap p.2 * (p.1, 1))))
       (volume.prod S'.quotMeasure) := by
-  have h_int : Integrable (⇑M.weightFn * f.val) S'.quotMeasure :=
-    ((hk'.form_mem_rapidFunctions f).right.mul M.isModerate).integrable
-      (M.weightFn.continuous.mul f.prop.continuous)
-  refine (U.prop.isBoundedMeasurable.integrable_mul_comp (α.integrable.mul_prod h_int)
-    fun p : GInf E t × G E s' ↦ M.comparisonMap p.2 * (p.1, 1)).congr (.of_forall fun p ↦ ?_)
-  exact mul_assoc _ _ _
+  have h_prod := (α.integrable (μ := volume)).mul_prod (M.integrable_mul_form hk' f)
+  exact (U.prop.isBoundedMeasurable.integrable_mul_comp h_prod
+    fun p ↦ M.comparisonMap p.2 * (p.1, 1)).congr (.of_forall fun _ ↦ mul_assoc _ _ _)
 
 /-- The seesaw for one pair of forms. If the lift of `y` by the datum of `Q` is the average against
 `α` of the real translates of `U`, and the weight `N` times the kernel of `p` with characters `a'`,

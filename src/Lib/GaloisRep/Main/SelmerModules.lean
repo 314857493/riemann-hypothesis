@@ -135,7 +135,8 @@ variable (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(
 
 /-- The O-submodule of functions from a topological space G to an O-module B consisting of the
 locally constant functions. -/
-def locConst [TopologicalSpace G] : Submodule O (G → B) where
+def locConst {G O : Type*} [Semiring O] [TopologicalSpace G] (B : Type*) [AddCommMonoid B]
+    [Module O B] : Submodule O (G → B) where
   carrier := {f | IsLocallyConstant f}
   add_mem' hf hg := hf.add hg
   zero_mem' := IsLocallyConstant.const 0
@@ -229,8 +230,8 @@ def _root_.New.cyclotomicPowDirichlet : Gal(Ω/ℚ) →* Oˣ :=
 
 /-- The O-module of locally constant maps x : Gal(Ω/ℚ) → B with x(gh) = x(g) + χ(g)x(h) (cocycles
 for the character χ) that vanish on the set s. -/
-def vanishingCocycles (χ : Gal(Ω/ℚ) →* Oˣ) (B : Type*) [AddCommGroup B] [Module O B]
-    (s : Set Gal(Ω/ℚ)) : Submodule O (Gal(Ω/ℚ) → B) :=
+def vanishingCocycles {O : Type*} [CommSemiring O] (χ : Gal(Ω/ℚ) →* Oˣ) (B : Type*)
+    [AddCommMonoid B] [Module O B] (s : Set Gal(Ω/ℚ)) : Submodule O (Gal(Ω/ℚ) → B) :=
   locConst B ⊓
     { carrier := {x : Gal(Ω/ℚ) → B |
         (∀ g h : Gal(Ω/ℚ), x (g * h) = x g + (χ g).val • x h) ∧ ∀ g ∈ s, x g = 0}

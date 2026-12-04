@@ -455,7 +455,7 @@ lemma Space.exists_mem_Gamma_adeleMatrix_mul_eq_radicalElem (W : Space E n s)
       (γ * u).adeleMatrix = radicalElem (stdForm E s)
       (M • ((W.adelicCoords Y * (c - (r c).map toAdele) -
         W.adelicCoords X * (d - (r d).map toAdele)) * (W.adelicCoords X)ᴴ)) := by
-  obtain ⟨c, d, x, hx, hx_rad, hx_mul⟩ :=
+  obtain ⟨c, d, x, _, hx_rad, _⟩ :=
     exists_radicalElem_mul_eq hu conjTranspose_stdForm isUnit_stdForm
     (W.adelicCoords b) M (fun c ↦ (r c).map toAdele) (Space.adelicCoords_gram_eq_zero hX)
     (Space.adelicCoords_gram_eq_zero hXY) (W.adelicCoords_mul_add_mul_eq_one h_one)
@@ -754,11 +754,11 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
   let Ω : Set (GInf E s) := image2 (fun u x ↦ u * x) (Metric.closedBall 1 1) (tsupport α)
   obtain ⟨c, one_le_c, hc⟩ : ∃ c : ℝ, 1 ≤ c ∧ ∀ y ∈ size '' Ω, y ≤ c :=
     (((isCompact_closedBall 1 1).mul α.hasCompactSupport).bddAbove_image (by fun_prop)).exists_ge 1
-  obtain ⟨r, hr_pos, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
+  obtain ⟨r, _, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
     Metric.nhds_basis_closedBall.eventually_iff.1
       (α.integrable.tendsto_integral_norm_mul_left_sub.eventually_lt_const (by positivity))
-  refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix hC h_growth h_near ↦ ?_⟩
+  refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix _ h_growth h_near ↦ ?_⟩
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)
   have h_le (v : GInf E s) (hv : α (u⁻¹ * v) ≠ α v) : ‖f (g * (v, 1))‖ ≤ C * c ^ j := by
@@ -803,11 +803,11 @@ theorem exists_norm_le_of_radicalCovered (he : IsCuspKernel B e) [Nonempty n] (j
     simpa [Prod.mk_one_one, size] using h_weighted 1
   refine le_of_halving (B := T)
     (fun z ↦ (div_le_self (norm_nonneg _) (one_le_pow₀ (one_le_size z))).trans (h_bound _))
-    (by positivity) fun C hC₀ hC z ↦ ?_
-  rcases le_total (size z ^ 2 * δ) δ₀ with h_small | h_large
+    (by positivity) fun C _ hC z ↦ ?_
+  rcases le_total (size z ^ 2 * δ) δ₀ with h_small | _
   · -- Halving: `g x z = g z u` with `u = z⁻¹ x z` in `Z_{δ₀}`.
     refine .inl ((div_le_iff₀ (weight_pos z)).2 (norm_le_of_oscillation he hX_ne hX h_cover
-      h_cont h_bound h_fix h_level h_inv z fun x hx ↦ ?_))
+      h_cont h_bound h_fix h_level h_inv z fun x _ ↦ ?_))
     have h_near : dist (z⁻¹ * x * z) 1 ≤ δ₀ :=
       ((dist_conj_one_le z x).trans (by gcongr)).trans h_small
     have h_conj : g * (x * z, 1) = g * (z, 1) * (z⁻¹ * x * z, 1) := by simp [mul_assoc]
@@ -877,10 +877,10 @@ theorem exists_norm_mul_height_pow_le (he : IsCuspKernel B e) (K : OpenSubgroup 
   · exact ⟨1, by simp +contextual [height, firstMinimum, funext_iff]⟩
   let J : OpenSubgroup (Gf E n) := K ⊓ ⟨stdLevel E n, isOpen_stdLevel⟩
   have : IsLevel J.toSubgroup := ⟨inf_le_right, J.isOpen⟩
-  obtain ⟨δ₀, hδ₀, h_decay⟩ := exists_norm_le_of_radicalCovered he (Fintype.card n * A)
-  obtain ⟨κ, hκ, h_cusp⟩ := exists_cuspFrame_of_height (s := s) J
+  obtain ⟨δ₀, _, h_decay⟩ := exists_norm_le_of_radicalCovered he (Fintype.card n * A)
+  obtain ⟨κ, _, h_cusp⟩ := exists_cuspFrame_of_height (s := s) J
   refine ⟨(κ / (δ₀ ⊓ 1) ^ Fintype.card n) ^ A, fun {F c} hF h_level hc g ↦ ?_⟩
-  obtain ⟨δ, hδ_pos, rfl, h_frame⟩ := h_cusp V g
+  obtain ⟨δ, _, rfl, h_frame⟩ := h_cusp V g
   have hc₀ : 0 ≤ c := (norm_nonneg _).trans (hc 1)
   suffices ‖F g‖ ≤ (δ / (δ₀ ⊓ 1)) ^ (Fintype.card n * A) * c from
     (mul_le_mul_of_nonneg_right this (pow_nonneg (V.height_pos g).le A)).trans_eq (by ring)
@@ -967,7 +967,7 @@ theorem isForm_realConv (he : IsCuspKernel B e) (hF : V.IsAutomorphic F)
       ⟨.of_forall fun x ↦ Filter.eventually_ge_atTop _, by measurability⟩
     refine (h_cover.integral_tendsto_of_countably_generated (h_int g)).congr fun t ↦ ?_
     simp [trunc, realConv, indicator, ← integral_indicator (h_cover.measurableSet t)]
-  obtain ⟨⟨⟨Φ, hΦ_form⟩, hΦ_level⟩, rfl : Φ = realConv e F⟩ : realConv e F ∈ W :=
+  obtain ⟨⟨⟨Φ, hΦ_form⟩, _⟩, rfl : Φ = realConv e F⟩ : realConv e F ∈ W :=
     W.isClosed_of_finiteDimensional.mem_of_tendsto tendsto_avg (.of_forall trunc_mem)
   exact hΦ_form
 

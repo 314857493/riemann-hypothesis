@@ -134,7 +134,7 @@ character `υ` in the character `ν_j = μ_j⁰ υ ^ n` of `exchangePair`. At ev
 the weight `D.liftWeight j v` of the `j`-th lift is at least `n + D.mainPairPoint`. -/
 lemma exponent_add_mainPairPoint_le_liftWeight (v : D.Φ) :
     j + (D.t - 11 * D.m - 1) / 2 + D.mainPairPoint ≤ D.liftWeight j v := by
-  obtain ⟨j, -, hj_le⟩ := j
+  obtain ⟨j, -, _⟩ := j
   grind [mainPairPoint]
 
 /-- If `w` is not a chosen place, raising `D.chiMLocal` to any integer power `n`
@@ -1184,7 +1184,7 @@ lemma mul_choiceFn_mem_rapidOfLevel (F : D.goodForms (D.spaceW j)) (i : ChoiceIn
   simp only [h_series, kernelClassSum, classSum, finsum_eq_sum_of_fintype,
     Rat.smul_def, Finset.mul_sum, ← mul_assoc]
   refine mul_sum_mem_rapidOfLevel fun _ ↦ mul_modKernel_mem_rapidOfLevel
-    D.ideal_untwistedModulus_eq_span (fun v hv ↦ ?_)
+    ((mul_one _).trans D.ideal_untwistedModulus_eq_span) (fun v hv ↦ ?_)
     (goodForms_mem_rapidOfLevel F (dvd_pow_self D.piM two_ne_zero)) _ _ _
   -- The tame part of the character of the kernels is trivial off the modulus.
   exact (D.descentPair (1 : D.Twist) j).tame_eq_one v (places_levelModulus.ge.mt hv)

@@ -99,25 +99,6 @@ section FormNorms
 variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
   [DecidableEq n] {O : DescentPair E r n}
 
-/-- The squared norm `φ.normSqAt σ` of a form (the weighted sum over classes of the squared norms
-of the values after applying `σ`) is not negative. -/
-lemma _root_.New.LevelPlaces.LevelForm.normSqAt_nonneg (φ : O.FormV) (σ : ℂ ≃+* ℂ) :
-    0 ≤ φ.normSqAt σ := by
-  rw [normSqAt, classSum]
-  exact finsum_nonneg fun _ ↦ smul_nonneg (by positivity) (weylNormSq_nonneg _)
-
-/-- Let `E` be a CM field with a CM type, and `O` a descent pair over `E`: the datum
-of a lift from a hermitian space `W` with basis indexed by `r` to the standard space `V` with basis
-indexed by `n`. For `φ ≠ 0` in `O.FormV`, the algebraic forms on `V` of the weight and level of `O`,
-the squared norm `φ.normSqAt σ` is positive at every automorphism `σ` of `ℂ`. -/
-lemma _root_.New.LevelPlaces.LevelForm.normSqAt_pos {φ : O.FormV} (hφ : φ ≠ 0) (σ : ℂ ≃+* ℂ) :
-    0 < φ.normSqAt σ := by
-  have h_inner : 0 < ‖σ (inner ℂ φ φ)‖ :=
-    norm_pos_iff.2 ((map_ne_zero σ).2 (inner_self_ne_zero.2 hφ))
-  -- Cauchy–Schwarz bounds this positive quantity by a product of two square roots.
-  exact Real.sqrt_pos.1
-    (pos_of_mul_pos_left (h_inner.trans_le (norm_map_inner_le φ φ σ)) (Real.sqrt_nonneg _))
-
 /-- A nonzero form `φ` in the space `O.FormV` of forms on `V` of a descent pair `O` over the CM
 field `E` can be scaled to valuation `0` at a place `ι` (an embedding `ι.ιₚ` of `ℂ` into `ℂ_[l]`):
 there is `c ≠ 0` such that `c • φ` is integral at `ι`, and `α • c • φ` is integral only if
@@ -804,7 +785,13 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
   · have h_bound : 3 * A + D.r * D.denominatorBudget +
       (10 * D.m * D.x₁ + D.k * D.mainPairHeightBound) ≤
         D.k * (D.logB * D.denominatorBudget - D.directionAmount) := by
-      simpa [A, mainPairHeightBound, mul_sub, add_sub] using D.le_of_hasLogBound
+      -- Comparing all the terms at once is slow, so first bound the main-pair height.
+      have h_main : D.mainPairHeightBound ≤ 6 * D.denominatorBudget - D.directionAmount := by
+        unfold mainPairHeightBound
+        linarith only [(D.le_of_hasLogBound : D.f * D.m / D.k * D.b + 3 * D.x ^ 34 ≤
+          D.denominatorBudget), (D.le_of_hasLogBound : D.x₁ ≤ D.denominatorBudget)]
+      grw [h_main]
+      simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
     rw [← mul_add, ← mul_add]
     gcongr
   · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]

@@ -3,12 +3,13 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.MeasureTheory.Group.GeometryOfNumbers
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
-import Mathlib.Topology.Separation.Connected
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
+import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.Algebra.Module.ZLattice.Covolume
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.Adelic.Adeles.StrongApproximation
@@ -94,53 +95,42 @@ lemma minkowski_pow_le_covolume [FiniteDimensional ℝ E] [MeasurableSpace E] [B
     {ρ : ℝ} (hρ : 0 < ρ) (hm : 0 < finrank ℝ E)
     (h_long : ∀ y ∈ Λ, y ≠ 0 → ρ ≤ ‖y‖) :
     (ρ / √(finrank ℝ E)) ^ finrank ℝ E ≤ ZLattice.covolume Λ := by
-  -- In orthonormal coordinates the open cube of half-side `ρ / √m` contains no nonzero point.
   let m := finrank ℝ E
   let o := stdOrthonormalBasis ℝ E
-  let B : Set (Fin m → ℝ) := Metric.ball 0 (ρ / √m)
-  let C : Set E := o.toBasis.equivFun ⁻¹' B
-  have h_symm (x : E) (hx : x ∈ C) : -x ∈ C := by
-    simpa [C, B] using hx
-  have h_conv : Convex ℝ C := (convex_ball 0 _).linear_preimage o.toBasis.equivFun.toLinearMap
-  have h_no_point (x : Λ) (hx : x ≠ 0) : (x : E) ∉ C := by
-    have h_bound : ρ / √m ≤ ‖(o.repr x).ofLp‖ := by
-      grw [h_long x x.property (by simpa using hx), ← o.repr.norm_map, PiLp.norm_eq_of_L2,
-        norm_le_pi_norm]
-      simp [m, field]
-    simpa [C, B, Metric.mem_ball, dist_zero_right] using not_lt.2 h_bound
-  let b := Free.chooseBasis ℤ Λ
-  let D := ZSpan.fundamentalDomain (b.ofZLatticeBasis ℝ Λ)
-  have hD : IsAddFundamentalDomain Λ.toAddSubgroup D volume :=
-    ZLattice.isAddFundamentalDomain b (volume : Measure E)
-  have : Countable Λ.toAddSubgroup := inferInstanceAs (Countable Λ)
-  -- Compare the volume of the cube to that of the fundamental domain.
-  have h_vol : volume C ≤ volume D * 2 ^ m := not_lt.1 fun h ↦ by
-    obtain ⟨x, hx, hxC⟩ := exists_ne_zero_mem_lattice_of_measure_mul_two_pow_lt_measure
-      (L := Λ.toAddSubgroup) hD h_symm h_conv h
-    exact h_no_point x hx hxC
-  have hC : volume C = ENNReal.ofReal ((ρ / √m) ^ m) * 2 ^ m := by
-    have h_pres := (PiLp.volume_preserving_ofLp (Fin m)).comp o.measurePreserving_repr
-    change volume ((WithLp.ofLp ∘ o.repr) ⁻¹' B) = _
-    rw [h_pres.measure_preimage (Metric.isOpen_ball.measurableSet.nullMeasurableSet)]
-    change volume (Metric.ball (0 : Fin m → ℝ) (ρ / √m)) = _
-    simp [Real.volume_pi_ball, m, hρ, hm, mul_pow, mul_comm]
-  have h_covol : ENNReal.ofReal (ZLattice.covolume Λ) = volume D := by
-    rw [ZLattice.covolume_eq_measure_fundamentalDomain Λ volume hD, measureReal_def,
-      ENNReal.ofReal_toReal (ZSpan.fundamentalDomain_isBounded _).measure_lt_top.ne]
-  rw [hC, ← h_covol, ENNReal.mul_le_mul_iff_left (by positivity) (by finiteness)] at h_vol
-  exact (ENNReal.ofReal_le_ofReal_iff (ZLattice.covolume_nonneg Λ volume)).1 h_vol
+  let K := ConvexBody.closedUnitBall E
+  -- The Euclidean unit ball contains the coordinate cube of half-side 1 / √m.
+  let B := Metric.closedBall (0 : Fin m → ℝ) (1 / √m)
+  have hcube : (WithLp.ofLp ∘ o.repr) ⁻¹' B ⊆ K := by
+    rw [ConvexBody.coe_closedUnitBall]
+    intro x hx
+    have h := PiLp.preimage_ofLp_closedBall_subset_closedBall (0 : EuclideanSpace ℝ (Fin m))
+      (1 / √m) (show o.repr x ∈ WithLp.ofLp ⁻¹' B from hx)
+    simpa [Metric.mem_closedBall, m, o.repr.norm_map, field] using h
+  have hvol : (2 / √m) ^ m ≤ volume.real (K : Set E) := by
+    refine le_trans ?_ (measureReal_mono hcube (K.isCompact.measure_lt_top.ne))
+    have hpres := (PiLp.volume_preserving_ofLp (Fin m)).comp o.measurePreserving_repr
+    rw [measureReal_def, hpres.measure_preimage
+      Metric.isClosed_closedBall.measurableSet.nullMeasurableSet]
+    simp [Real.volume_pi_closedBall, div_eq_mul_inv]
+  -- Apply Minkowski to the Euclidean ball, whose first minimum is at least ρ.
+  have hmin := ZLattice.le_firstMinimum_of_forall_le_norm Λ hm h_long
+  have hKs : ∀ x ∈ (K : Set E), -x ∈ (K : Set E) := by
+    rw [ConvexBody.coe_closedUnitBall]
+    simp [Metric.mem_closedBall]
+  refine le_of_mul_le_mul_left (a := (2 : ℝ) ^ m) ?_ (by positivity)
+  calc 2 ^ m * (ρ / √m) ^ m = ρ ^ m * (2 / √m) ^ m := by ring
+    _ ≤ ZLattice.successiveMin Λ K ⟨0, hm⟩ ^ m * volume.real (K : Set E) :=
+      mul_le_mul (pow_le_pow_left₀ hρ.le hmin m) hvol (by positivity)
+        (pow_nonneg (hρ.le.trans hmin) _)
+    _ ≤ _ := ZLattice.successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume Λ volume hKs hm
 
 /-- A subgroup `Λ` of a Euclidean space spans the space if the nonzero vectors of its dual (the `y`
 with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have length at least `ρ > 0`. -/
 lemma span_eq_top_of_le_norm_dual (Λ : Submodule ℤ E) [Module.Finite ℝ E] {ρ : ℝ} (hρ : 0 < ρ)
     (h_dual : ∀ y ∈ dualSubmodule (innerₗ E) Λ, y ≠ 0 → ρ ≤ ‖y‖) :
-    span ℝ (Λ : Set E) = ⊤ := by
-  -- The orthogonal complement lies in the dual, so it is discrete; being connected, it is zero.
-  have h_mem (u : (span ℝ (Λ : Set E))ᗮ) : (u : E) ∈ dualSubmodule (innerₗ E) Λ :=
-    fun y hy ↦ by simp [real_inner_comm, u.property y (subset_span hy)]
-  have : DiscreteTopology (span ℝ (Λ : Set E))ᗮ :=
-    .of_forall_le_norm hρ fun u hu ↦ h_dual u (h_mem u) (by simpa using hu)
-  exact orthogonal_eq_bot_iff.1 (subsingleton_iff_eq_bot.1 PreconnectedSpace.trivial_of_discrete)
+    span ℝ (Λ : Set E) = ⊤ :=
+  ZLattice.span_eq_top_of_forall_mem_dual_le_norm hρ
+    (by simpa only [ZLattice.dual_def] using h_dual)
 
 /-- Weak transference. Let `Λ` be a subgroup of a Euclidean space of dimension `m ≥ 1`. If the
 nonzero vectors of its dual (the `y` with `⟪y, x⟫ ∈ ℤ` for all `x ∈ Λ`) have length at least
@@ -221,7 +211,7 @@ lemma span_norm_le_eq_top_of_covering [Module.Finite ℝ E] {S : Set E} {r : ℝ
   by_contra hy_ne
   let u : E := (2 * r / ‖y‖) • y
   have hu_norm : ‖u‖ = 2 * r := by simp [u, norm_smul, abs_of_pos hr, hy_ne]
-  obtain ⟨x, hx_mem, hx_near⟩ := h_cover u
+  obtain ⟨x, hx_mem, _⟩ := h_cover u
   have hx_norm : ‖x‖ ≤ 3 * r := by linarith [norm_sub_norm_le x u, norm_sub_rev x u]
   have hx_span : x ∈ span ℝ {x ∈ S | ‖x‖ ≤ 3 * r} := subset_span ⟨hx_mem, hx_norm⟩
   have h_orth : inner ℝ u x = 0 := inner_left_of_mem_orthogonal hx_span (smul_mem _ _ hy)
@@ -726,7 +716,7 @@ lemma smul_mem_baseLattice_of_trace_int {d : 𝓞 E} (h_diff : d ∈ differentId
           algebraMap E (𝔸f E) (star ξ ⬝ᵥ V.J *ᵥ a) := by
         rw [← toAdele_apply_snd, ← stdForm_vecAtPoint]
         simp [dotProduct, stdForm, mulVec_diagonal, snd_sum]
-      simpa [h_pair, ψf_coe, fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
+      simpa [h_pair, ψf_coe, Real.fourierChar_eq_one_iff] using h_trace ξ fun j ↦ hξ j trivial
   -- So the finite part of each coordinate of `V.vecAtPoint a` lies in the inverse different.
   intro i
   refine (by simpa [↓map_smulₛₗ] using forall_ψf_mul_eq_one_iff.1 · d h_diff) fun u hu ↦ by

@@ -224,6 +224,26 @@ lemma not_frobE_dvd_zTau (a : ℕ) : ¬(k.frobE a : Ainf) ∣ k.zTau := by
 
 /-! ### The action of Γ' on the chart -/
 
+omit Γ k in
+/-- If two elements `ϖ`, `ϖ'` of the tilt `OFlat` have the same nonzero untilt, then
+`[ϖ] * μ ∣ [ϖ'] - [ϖ]` in `A_inf`. Indeed `ϖ' = ϖ η` with `η.untilt = 1`, so `θ (φ ^ j ([η] - 1))`
+vanishes for every `j` and `μ ∣ [η] - 1`. -/
+private lemma teichmuller_mul_mu_dvd_sub_of_untilt_eq {ϖ ϖ' : OFlat}
+    (h_ne : ϖ.untilt ≠ 0) (h_eq : ϖ'.untilt = ϖ.untilt) :
+    WittVector.teichmuller p ϖ * mu ∣ WittVector.teichmuller p ϖ' - WittVector.teichmuller p ϖ := by
+  have h_untilt_dvd : ϖ.untilt ∣ ϖ'.untilt := h_eq.symm.dvd
+  obtain ⟨η, hη⟩ : ϖ ∣ ϖ' := PreTilt.untilt_dvd_untilt_iff.mp h_untilt_dvd
+  -- `η` has untilt `1`, as `ϖ` and `ϖ η` have the same nonzero untilt; so `θ (φ ^ j ([η] - 1)) = 0`
+  -- for all `j`, which makes `[η] - 1` a multiple of `μ` (`mu_dvd_of_theta_frobEnd`).
+  have hη_one : η.untilt = 1 := by
+    have h_untilt : ϖ.untilt * η.untilt = ϖ.untilt := by simpa [hη] using h_eq
+    exact (mul_eq_left₀ h_ne).mp h_untilt
+  have h_theta (j : ℕ) : theta (frobEnd^[j] (WittVector.teichmuller p η - 1)) = 0 := by
+    simp [hη_one]
+  have h_mu : mu ∣ WittVector.teichmuller p η - 1 := mu_dvd_of_theta_frobEnd h_theta
+  rw [hη, map_mul, ← mul_sub_one]
+  exact mul_dvd_mul_left _ h_mu
+
 /-- Let Γ' be the subgroup of Γ of index prime to p attached to the Kummer chart S = Λ⟦z⟧, and let g
 be in the Galois monoid, that is, an element (0, γ) of ℤ × Γ with γ ∈ Γ', acting through γ. Then for
 every s ∈ S, the element zτ·E divides gs − s in A_inf, where zτ = `zTau` and z is the coordinate of
@@ -236,28 +256,16 @@ lemma zTau_mul_E_dvd_smul_sub (s : k.S) : k.zTau * k.E ∣ g • s - s := by
   have hz : theta k.z ≠ 0 := k.theta_z_ne_zero
   grw [zTau, mul_rotate, mul_assoc, k.associated_E_mul_tau_mu.dvd]
   apply k.dvd_smul_sub_of_fixesLambda _ h_const
-  -- `z = [ϖ]` and `g z = [ϖ']` with `ϖ' = g ϖ`; `ϖ'` has the same untilt as `ϖ`, so `ϖ' = ϖ η`.
+  -- `z = [ϖ]` and `g z = [ϖ']` with `ϖ' = g ϖ`; `ϖ'` has the same untilt as `ϖ`.
   let a : FrobGal := MonoidHom.inr (Multiplicative ℕ) (Gp p) (toGp (γ : Γ))
   have h_z : k.z.val = WittVector.teichmuller p k.varpiFlat := k.z_eq_teichmuller
   have h_fix' : theta (a • k.z.val) = theta k.z.val :=
     (theta_smul (toGp (γ : Γ)) k.z.val).trans h_fix
   change k.z.val * mu ∣ a • k.z.val - k.z.val
   rw [h_z, smul_teichmuller] at h_fix' ⊢
-  rw [h_z] at hz
-  generalize a • k.varpiFlat = ϖ' at h_fix' ⊢
-  have h_untilt_dvd : k.varpiFlat.untilt ∣ ϖ'.untilt := by simpa using h_fix'.symm.dvd
-  obtain ⟨η, hη⟩ : k.varpiFlat ∣ ϖ' := PreTilt.untilt_dvd_untilt_iff.mp h_untilt_dvd
-  -- `η` has untilt `1`, as `ϖ` and `ϖ η` have the same nonzero untilt; so `θ (φ ^ n ([η] - 1)) = 0`
-  -- for all `n`, which makes `[η] - 1` a multiple of `μ` (`mu_dvd_of_theta_frobEnd`)
-  have hη_one : η.untilt = 1 := by
-    have h_untilt : k.varpiFlat.untilt * η.untilt = k.varpiFlat.untilt := by simpa [hη] using h_fix'
-    have h_ne : k.varpiFlat.untilt ≠ 0 := by simpa using hz
-    exact (mul_eq_left₀ h_ne).mp h_untilt
-  have h_theta (j : ℕ) : theta (frobEnd^[j] (WittVector.teichmuller p η - 1)) = 0 := by
-    simp [hη_one]
-  have h_mu : mu ∣ WittVector.teichmuller p η - 1 := mu_dvd_of_theta_frobEnd h_theta
-  rw [hη, map_mul, ← mul_sub_one]
-  exact mul_dvd_mul_left _ h_mu
+  rw [h_z, theta_teichmuller] at hz
+  rw [theta_teichmuller, theta_teichmuller] at h_fix'
+  exact teichmuller_mul_mu_dvd_sub_of_untilt_eq hz h_fix'
 
 end New.Lift.KummerChart
 

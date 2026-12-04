@@ -211,7 +211,7 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
     (hy : y₁ ^ (n ^ M * n) = algebraMap k Ω π) :
     stabilizer (inertiaGroup Γ A) y₁ ≤ f.ker := by
   have h_fact : Fact f.ker.IsOpen := ⟨hf⟩
-  obtain ⟨y₁_ne, ⟨N_ne⟩⟩ :=
+  obtain ⟨_, ⟨N_ne⟩⟩ :=
     ne_zero_of_tame_root (A := A) (n := n ^ M * n) (by aesop) hy
   -- By Galois theory it is enough that an `r` fixing `y₁` fixes the fixed field of `f.ker`.
   intro r hr
@@ -222,9 +222,9 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
   -- `y₁ ^ (n ^ M * n) = π`, it has the valuation of a power of `y₁`.
   have ker_le : f.ker ≤ stabilizer (inertiaGroup Γ A) (r • x - x) :=
     fun g hg ↦ mem_stabilizer_iff.2 (sub_mem (smul_mem_fixedPoints_of_normal r hx) hx ⟨g, hg⟩)
-  obtain ⟨m, hm⟩ : (stabilizer (inertiaGroup Γ A) (r • x - x)).index ∣ n ^ M * n :=
+  obtain ⟨m, _⟩ : (stabilizer (inertiaGroup Γ A) (r • x - x)).index ∣ n ^ M * n :=
     (index_dvd_of_le ker_le).trans (card_dvd.mul_right n)
-  obtain ⟨d, hd⟩ := G.exists_valuation_pow_inertia_index hπ h_ne
+  obtain ⟨d, _⟩ := G.exists_valuation_pow_inertia_index hπ h_ne
   let w : Ω := (r • x - x) / y₁ ^ (m * d)
   have w_unit : A.valuation w = 1 := by
     simp_all [w, valuationVia, ← hy, zpow_mul, ← zpow_natCast, zpow_comm, zpow_left_inj₀,
@@ -258,7 +258,7 @@ private lemma map_eq_pow_of_smul_div_eq (hn : A.valuation n = 1) (hy : y ^ n = a
     {P : Type*} [Monoid P] {f : inertiaGroup Γ A →* P}
     (h_stab : stabilizer (inertiaGroup Γ A) y ≤ f.ker) (s g : inertiaGroup Γ A) (i : ℕ)
     (h_eq : (g : Γ) • y / y = ((s : Γ) • y / y) ^ i) : f g = f s ^ i := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   refine (f.eq_iff.mpr (h_stab ?_)).trans (map_pow f s i)
   simp_all [mul_smul, ← inertia_pow_smul_div s.property hn hy, Subgroup.smul_def]
 
@@ -271,7 +271,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1) :
     stabilizer (inertiaGroup Γ A) y ≤ f.ker := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   -- The image of `f` has order dividing some `n ^ M`; pass to a root `y₁` with `y₁ ^ n ^ M = y`.
   obtain ⟨M, card_dvd⟩ : ∃ M : ℕ, f.ker.index ∣ n ^ M := by
     have h_finite := quotient_finite_of_isOpen _ hf
@@ -312,7 +312,7 @@ lemma IsLocalGalois.exists_map_eq_pow_of_isPrimitiveRoot (hπ : IsUniformizer A 
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) (hs_prim : IsPrimitiveRoot (s • y / y) n) (g : inertiaGroup Γ A) :
     ∃ i : ℕ, f g = f s ^ i := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   -- `g y / y` is an `n`-th root of unity, hence a power of the primitive one `s y / y`.
   have h_root : ((g : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
   obtain ⟨i, -, h_pow⟩ := hs_prim.eq_pow_of_pow_eq_one h_root
@@ -332,7 +332,7 @@ lemma IsLocalGalois.map_conj_eq_pow_of_isFrob (hπ : IsUniformizer A π.val)
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) :
     f ⟨φ * s * φ⁻¹, conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property⟩ = f s ^ q := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   refine map_eq_pow_of_smul_div_eq hn hy (stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP) s _ q ?_
   have h_root : ((s : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
   -- `φ s φ⁻¹ y / y = φ (s y / y)`, and `φ` raises `n`-th roots of unity to the power `q`.

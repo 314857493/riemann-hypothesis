@@ -180,11 +180,11 @@ variable [Fintype a] [Fintype b]
 omit [Fintype a] in
 /-- Complete the rows `invLastRows e k` by rows `s` to a square matrix. Its determinant times
 `det k` is the determinant of `s * firstCols e k`. -/
-lemma det_fromRows_invLastRows [Finite a] [DecidableEq b] (s : Matrix b n R) :
+lemma det_fromRows_invLastRows [DecidableEq b] (s : Matrix b n R) :
     ((fromRows s (invLastRows e k)).submatrix e.symm id).det * k.val.det =
       (s * firstCols e k).det := by
   classical
-  let := Fintype.ofFinite a
+  let : Fintype a := Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
   -- In the blocks given by `e`, the product with `k` is upper triangular with diagonal blocks
   -- `s * firstCols e k` and `1`, since the rows `invLastRows e k` are rows of `k⁻¹`.
   let lastCols : Matrix n a R := k.val.submatrix id (e ∘ Sum.inr)
@@ -201,9 +201,9 @@ lemma det_fromRows_invLastRows [Finite a] [DecidableEq b] (s : Matrix b n R) :
 omit [Fintype a] in
 /-- A matrix `y` that is killed by `invLastRows e k` is a combination of the columns
 `firstCols e k`, with coefficients `invFirstRows e k * y`. -/
-lemma firstCols_mul_invFirstRows_mul [Finite a] (h_kill : invLastRows e k * y = 0) :
+lemma firstCols_mul_invFirstRows_mul (h_kill : invLastRows e k * y = 0) :
     firstCols e k * (invFirstRows e k * y) = y := by
-  let := Fintype.ofFinite a
+  let : Fintype a := Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
   let lastCols : Matrix n a R := k.val.submatrix id (e ∘ Sum.inr)
   -- Cut the product `k * k⁻¹ = 1` along `e`.
   have h_sum : firstCols e k * invFirstRows e k + lastCols * invLastRows e k = 1 := by
@@ -250,11 +250,11 @@ lemma exists_firstCols_eq_mul (O : Subring R) (g : GL b R) (hg : g ∈ intGL b O
 omit [Fintype b] [DecidableEq b] in
 /-- The set of the matrices `invLastRows e k` (rows `a` of `k⁻¹`) with `k ∈ GL n O` is stable under
 left multiplication by `GL a O`. -/
-lemma exists_eq_invLastRows_of_mul_eq [Finite b] {f : GL a R} (hf : f ∈ intGL a O)
+lemma exists_eq_invLastRows_of_mul_eq {f : GL a R} (hf : f ∈ intGL a O)
     {x : Matrix a n R} (h : ∃ k ∈ intGL n O, f.val * x = invLastRows e k) :
     ∃ k ∈ intGL n O, x = invLastRows e k := by
   classical
-  let := Fintype.ofFinite b
+  let : Fintype b := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
   obtain ⟨k, hk, hx⟩ := h
   obtain ⟨j, hj, -, hj_rows, -⟩ := exists_firstCols_eq_mul e k O 1 (one_mem _) _ (inv_mem hf) hk
   exact ⟨j, hj, by simp [hj_rows, ← hx]⟩
@@ -262,10 +262,10 @@ lemma exists_eq_invLastRows_of_mul_eq [Finite b] {f : GL a R} (hf : f ∈ intGL 
 omit [Fintype a] [DecidableEq a] in
 /-- The set of the matrices `firstCols e k` (columns `b` of `k`) with `k ∈ GL n O` is stable under
 right multiplication by `GL b O`. -/
-lemma exists_mul_eq_firstCols_iff [Finite a] {g : GL b R} (hg : g ∈ intGL b O) :
+lemma exists_mul_eq_firstCols_iff {g : GL b R} (hg : g ∈ intGL b O) :
     (∃ k ∈ intGL n O, y * g.val = firstCols e k) ↔ ∃ k ∈ intGL n O, y = firstCols e k := by
   classical
-  let := Fintype.ofFinite a
+  let : Fintype a := Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
   refine ⟨fun ⟨k, hk, hy⟩ ↦ ?_, ?_⟩
   · obtain ⟨j, hj, hj_cols, -⟩ := exists_firstCols_eq_mul e k O g⁻¹ (inv_mem hg) 1 (one_mem _) hk
     exact ⟨j, hj, by simp [hj_cols, ← hy]⟩
@@ -278,11 +278,11 @@ omit [Fintype a] [Fintype b] [DecidableEq a] in
 `O`-multiples of `(1 - ε) u + ε v` for an idempotent `ε` of `O`), then an `n × b` matrix `y` is the
 block of the columns `b` of an element of `GL n O` exactly when `y` has entries in `O` and a left
 inverse over `O`. -/
-lemma _root_.New.IsValuationPair.exists_firstCols_iff [Finite a] [Finite b]
+lemma _root_.New.IsValuationPair.exists_firstCols_iff
     (hO : IsValuationPair O) :
     (∃ k ∈ intGL n O, y = firstCols e k) ↔ IsPrimitiveMatrix O y := by
   classical
-  let := Fintype.ofFinite b
+  let : Fintype b := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
   refine ⟨?_, fun hy ↦ ?_⟩
   · rintro ⟨k, hk, rfl⟩
     exact isPrimitiveMatrix_firstCols e hk
@@ -331,9 +331,8 @@ end Lift
 
 namespace AreMatched
 
-variable {R a b n : Type} [CommRing R] [Fintype a] [Fintype b] [Fintype n] [DecidableEq n]
+variable {R a b n : Type} [CommRing R] [Fintype n] [DecidableEq n]
 
-omit [Fintype a] [Fintype b] in
 /-- Transposing both matrix arguments exchanges the two partners and preserves the
 matching character. -/
 lemma transpose {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a ≃ n}
@@ -356,9 +355,9 @@ with `χ ∘ π` on the units of `O`. If `Φ`, `Ψ` are partners for `χ` over a
 rows `a` of `k⁻¹` and the columns `b` of `k` for `k ∈ GL n R`, with values differing by the
 factor `χ (det k)`), then their lifts `New.liftIntegralFn` (read through `π` on matrices over `O`,
 zero on other matrices) are partners for `χ'` over `O`. -/
-lemma lift_of_reduction {e : b ⊕ a ≃ n} {χ : MulChar R ℂ} {Φ : Matrix a n R → ℂ}
-    {Ψ : Matrix n b R → ℂ} {F : Type} [CommRing F] {O : Subring F} (π : O →+* R)
-    (hπ_local : IsLocalHom π) (hπ : Surjective π) {χ' : MulChar F ℂ}
+lemma lift_of_reduction [Fintype a] [Fintype b] {e : b ⊕ a ≃ n} {χ : MulChar R ℂ}
+    {Φ : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ} {F : Type} [CommRing F] {O : Subring F}
+    (π : O →+* R) (hπ_local : IsLocalHom π) (hπ : Surjective π) {χ' : MulChar F ℂ}
     (hχ : ∀ u : O, IsUnit u → χ' u = χ (π u)) (h : AreMatched ⊤ e χ Φ Ψ) :
     AreMatched O e χ' (liftIntegralFn π Φ) (liftIntegralFn π Ψ) := by
   refine ⟨fun x hx ↦ ?_, fun y hy ↦ ?_, ?_⟩
@@ -383,16 +382,14 @@ lemma lift_of_reduction {e : b ⊕ a ≃ n} {χ : MulChar R ℂ} {Φ : Matrix a 
       _ = χ' j.val.det * liftIntegralFn π Ψ (firstCols e j) :=
         congrArg₂ (· * ·) h_det.symm (liftIntegralFn_map_subtype π Ψ (firstCols e k)).symm
 
-variable [DecidableEq a] [DecidableEq b]
-
 variable {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R S}
   {Φ : Matrix a n R → S} {Ψ : Matrix n b R → S}
-omit [Fintype b] [DecidableEq b] in
+
 /-- If `Φ`, `Ψ` are partners for `χ` over `O` (supported on the rows `a` of `k⁻¹` and the columns
 `b` of `k` for `k ∈ GL n O`, with values differing by the factor `χ (det k)`), then
 `χ (det g) * Φ (g * x) = Φ x` for all `g ∈ GL a O` and all `a × n` matrices `x`. -/
-lemma left_mul [Finite b] (h : AreMatched O e χ Φ Ψ) {g : GL a R} {x : Matrix a n R}
-    (hg : g ∈ intGL a O) :
+lemma left_mul [Fintype a] [DecidableEq a] [Finite b] (h : AreMatched O e χ Φ Ψ) {g : GL a R}
+    {x : Matrix a n R} (hg : g ∈ intGL a O) :
     χ g.val.det * Φ (g.val * x) = Φ x := by
   classical
   let := Fintype.ofFinite b
@@ -411,12 +408,11 @@ lemma left_mul [Finite b] (h : AreMatched O e χ Φ Ψ) {g : GL a R} {x : Matrix
       hx (exists_eq_invLastRows_of_mul_eq e hg (h.supp_left (g.val * x) h_ne))
     rw [h_left, by_contra fun h_ne ↦ hx (h.supp_left x h_ne), mul_zero]
 
-omit [Fintype a] [DecidableEq a] in
 /-- If `Φ`, `Ψ` are partners for `χ` over `O` (supported on the rows `a` of `k⁻¹` and the columns
 `b` of `k` for `k ∈ GL n O`, with values differing by the factor `χ (det k)`), then
 `Ψ (y * g) * χ (det g) = Ψ y` for all `g ∈ GL b O` and all `n × b` matrices `y`. -/
-lemma right_mul [Finite a] (h : AreMatched O e χ Φ Ψ) (g : GL b R) (hg : g ∈ intGL b O)
-    (y : Matrix n b R) :
+lemma right_mul [Finite a] [Fintype b] [DecidableEq b] (h : AreMatched O e χ Φ Ψ) (g : GL b R)
+    (hg : g ∈ intGL b O) (y : Matrix n b R) :
     Ψ (y * g.val) * χ g.val.det = Ψ y := by
   simpa [Matrix.transpose_mul, mul_comm] using
     h.transpose.left_mul (g := transposeGL g) (x := yᵀ) ((transposeGL_mem_intGL_iff g).2 hg)

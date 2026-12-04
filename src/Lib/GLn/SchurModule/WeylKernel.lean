@@ -691,26 +691,17 @@ lemma GL.ext_schur_weylEval (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
   rw [← schur_squarePart_mulVec e y]
   exact h_agree fun τ ↦ (h_unit τ).unit
 
-/-- Schur's lemma for the unitary group: a complex matrix `T` that commutes with `schur κ g` for
-every tuple `g` of unitary matrices is a scalar matrix.
-
-A form of Weyl's theorem on irreducibility of the complex Schur module: the commutant of the Schur
-matrices of all tuples of unitary matrices consists of scalars. -/
-lemma mem_range_scalar_of_commute_schur {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
-    (hT : ∀ g : (τ : Φ) → Matrix (n τ) (n τ) ℂ,
-      (∀ τ : Φ, (g τ)ᴴ * g τ = 1) → Commute T (schur κ g)) :
-    T ∈ Set.range (scalar (WeylIndexFamily n κ)) := by
+/-- A complex matrix `T` that commutes with `schur κ g` on the frame vector `v` for every tuple `g`
+preserves the highest-weight line, so `T *ᵥ v = c • v` for some `c : ℂ`. -/
+private lemma exists_mulVec_frame_eq_smul
+    {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
+    (h_comm : ∀ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
+      schur κ g *ᵥ T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) =
+        T *ᵥ schur κ g *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))) :
+    ∃ c : ℂ, T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) =
+      c • weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) := by
   classical
-  -- The frame vector `v` spans the highest weight space, which `T` preserves, so `T v = c • v`.
-  -- The translates of `v` are then eigenvectors for the same `c`, and they span the whole space.
   let v : WeylIndexFamily n κ → ℂ := weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))
-  -- The entries of the commutator are polynomials in `g`, and unitary tuples are Zariski dense.
-  have h_comm (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
-      schur κ g *ᵥ T *ᵥ v = T *ᵥ schur κ g *ᵥ v := by
-    ext i
-    simpa +contextual [Ring.lie_def, ↓map_mulVec, Matrix.map_sub, (hT ..).eq, comp_def,
-      ← mulVec_mulVec, sub_eq_zero, sub_mulVec] using!
-      zariski_dense_unitary (n := n) g ((⁅schur κ (genericMatrixAt ℂ n), T.map C⁆ *ᵥ C ∘ v) i)
   -- The diagonal tuple `D` with `2` at `(τ, a)` and `1` elsewhere scales coordinate `i` by
   -- `2 ^ tableauWeight i τ a`, and `v`, hence `T v`, by `2` to the highest weight.
   have h_weight (i : WeylIndexFamily n κ) (hi : (T *ᵥ v) i ≠ 0) (τ : Φ) (a : n τ) :
@@ -729,12 +720,32 @@ lemma mem_range_scalar_of_commute_schur {T : Matrix (WeylIndexFamily n κ) (Weyl
   let φ : MatrixPoly (Σ τ : Φ, n τ) ℂ →ₗ[ℂ] ℂ := dotProductBilin ℂ ℂ (T *ᵥ v) ∘ₗ L
   have hφ (i : WeylIndexFamily n κ) : φ (nablaBasis ℂ n κ i) = (T *ᵥ v) i := by
     simpa [φ] using congrArg (dotProduct (T *ᵥ v)) (LinearMap.congr_fun hL (Pi.single i 1))
-  let c : ℂ := φ (weylKernel n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)))
-  have h_eigen : T *ᵥ v = c • v := by
+  refine ⟨φ (weylKernel n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))), ?_⟩
+  ext i
+  rw [← hφ]
+  exact map_nablaBasis_eq_map_weylKernel_mul_weylEval (rowEquivFin n) i φ fun hi τ a ↦
+    (h_weight i (by rwa [← hφ]) τ a).ge
+
+/-- Schur's lemma for the unitary group: a complex matrix `T` that commutes with `schur κ g` for
+every tuple `g` of unitary matrices is a scalar matrix.
+
+A form of Weyl's theorem on irreducibility of the complex Schur module: the commutant of the Schur
+matrices of all tuples of unitary matrices consists of scalars. -/
+lemma mem_range_scalar_of_commute_schur {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
+    (hT : ∀ g : (τ : Φ) → Matrix (n τ) (n τ) ℂ,
+      (∀ τ : Φ, (g τ)ᴴ * g τ = 1) → Commute T (schur κ g)) :
+    T ∈ Set.range (scalar (WeylIndexFamily n κ)) := by
+  -- The frame vector `v` spans the highest weight space, which `T` preserves, so `T v = c • v`.
+  -- The translates of `v` are then eigenvectors for the same `c`, and they span the whole space.
+  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))
+  -- The entries of the commutator are polynomials in `g`, and unitary tuples are Zariski dense.
+  have h_comm (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
+      schur κ g *ᵥ T *ᵥ v = T *ᵥ schur κ g *ᵥ v := by
     ext i
-    rw [← hφ]
-    exact map_nablaBasis_eq_map_weylKernel_mul_weylEval (rowEquivFin n) i φ fun hi τ a ↦
-      (h_weight i (by rwa [← hφ]) τ a).ge
+    simpa +contextual [Ring.lie_def, ↓map_mulVec, Matrix.map_sub, (hT ..).eq, comp_def,
+      ← mulVec_mulVec, sub_eq_zero, sub_mulVec] using!
+      zariski_dense_unitary (n := n) g ((⁅schur κ (genericMatrixAt ℂ n), T.map C⁆ *ᵥ C ∘ v) i)
+  obtain ⟨c, h_eigen⟩ := exists_mulVec_frame_eq_smul h_comm
   have h_translate (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
       T *ᵥ schur κ g *ᵥ v = c • schur κ g *ᵥ v := by rw [← h_comm, h_eigen, mulVec_smul]
   refine ⟨c, toLin'.injective (ext_schur_weylEval (rowEquivFin n) fun g ↦ ?_)⟩

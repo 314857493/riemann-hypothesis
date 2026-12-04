@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.LinearAlgebra.Matrix.ValuationKernel
 public import Lib.PadicHodge.Kisin.PeriodMatrixBasis
 
 /-!
@@ -15,8 +16,8 @@ Frobenius matrix `B` over `S`, and the Galois action on `Z`. The key point is `p
 on
 
 * `New.Lift.Chart.exists_det_ne_zero`: a nonzero determinant from a separating set of rows;
-* `New.exists_mulVec_eq_zero_and_forall_comp_eq`: Artin's minimal support argument over a valuation
-  ring, applied to the reduction of `Q` modulo `p` over the tilt `O^♭`.
+* `Matrix.exists_mulVec_eq_zero_and_forall_comp_eq_of_det_eq_zero` (from Tau Ceti): Artin's minimal
+  support argument over a valuation ring, applied to the reduction of `Q` modulo `p` over `O^♭`.
 
 Here `π` is `WittVector.constantCoeff`, the reduction `A_inf → O^♭` modulo `p`, `ainfToBPlus` is the
 map `A_inf → B⁺`, and `(n, g)` in `New.Period.FrobGal` acts as `φ ^ n g`.
@@ -66,46 +67,15 @@ lemma exists_det_ne_zero {S D : Type*} [CommRing S] [Semiring D] [Nontrivial D] 
   -- If row `k` is not in `X`, column `k` of the adjugate kills `X` after `R`: its product
   -- with `x` is the determinant of `N` with row `k` replaced by `x`, which has more rows in `X`.
   have hkill (x : d → S) (hx : x ∈ X) : R ((N.adjugate · k) ⬝ᵥ x) = 0 := by
-    by_contra hne
+    by_contra
     have hdet : R (det (N.updateRow k x)) ≠ 0 := by
       simpa [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose]
-    have h_rows_sub : {l | N l ∈ X} ⊆ {l | N.updateRow k x l ∈ X} := fun l hl ↦ by
+    have h_rows_sub : {l | N l ∈ X} ⊆ {l | N.updateRow k x l ∈ X} := fun l _ ↦ by
       by_cases hlk : l = k <;> simp_all
     exact hk (hmax hdet h_rows_sub (show k ∈ {l | N.updateRow k x l ∈ X} by simpa using hx))
   -- So `R` kills that column, hence also `det N`, expanded along row `k`.
   have h_col : ∀ i : d, R (N.adjugate i k) = 0 := h_sep (N.adjugate · k) hkill
   simp [N.det_eq_sum_mul_adjugate_row k, h_col]
-
-/-- A square matrix M of determinant 0 over a valuation ring R has a kernel vector a, with some
-coordinate 1, such that g(a) = a for every ring endomorphism g of R with M·g(a) = 0 (Artin's
-minimal support argument). -/
-lemma _root_.New.exists_mulVec_eq_zero_and_forall_comp_eq {R : Type*} [CommRing R] [IsDomain R]
-    [ValuationRing R] {M : Matrix d d R} (h_det : M.det = 0) :
-    ∃ (a : d → R) (ν : d), a ν = 1 ∧ M *ᵥ a = 0 ∧ ∀ g : R →+* R, M *ᵥ g ∘ a = 0 → g ∘ a = a := by
-  classical
-  -- Take a nonzero kernel vector `w` of minimal support.
-  obtain ⟨w, ⟨hw, hMw⟩, hmin⟩ := exists_minimalFor_of_wellFoundedLT
-    (fun v : d → R ↦ v ≠ 0 ∧ M *ᵥ v = 0) support (exists_mulVec_eq_zero_iff.mpr h_det)
-  -- Ideals of a valuation ring are totally ordered, so one coordinate `w ν` divides all others.
-  have h_nonempty : Nonempty d := (ne_iff.mp hw).nonempty
-  obtain ⟨ν, hν⟩ : ∃ ν : d, ∀ i : d, w ν ∣ w i := by
-    simpa [mem_span_singleton] using Finite.exists_max fun i ↦ (span {w i} : Ideal R)
-  -- write `w = w ν • a`
-  choose a ha using hν
-  generalize ht : w ν = t at ha
-  obtain rfl : w = t • a := funext ha
-  have ht₀ : t ≠ 0 := left_ne_zero_of_smul hw
-  have haν : a ν = 1 := by simpa [ht₀] using ht
-  have hMa : M *ᵥ a = 0 := by simpa [ht₀, mulVec_smul] using hMw
-  refine ⟨a, ν, haν, hMa, fun g hg ↦ by_contra fun hne ↦ ?_⟩
-  -- Otherwise `g ∘ a - a` is a nonzero kernel vector whose support lies in that of `t • a`
-  -- but misses `ν`, against minimality.
-  have hker : M *ᵥ (g ∘ a - a) = 0 := by rw [mulVec_sub, hg, hMa, sub_zero]
-  have hsub : support (g ∘ a - a) ⊆ support (t • a) := by aesop
-  have hν_sub : ν ∈ support (g ∘ a - a) :=
-    hmin ⟨sub_ne_zero.mpr hne, hker⟩ hsub (by simp [haν, ht₀])
-  -- but `(g ∘ a - a) ν = g 1 - 1 = 0`
-  simp [haν] at hν_sub
 
 /-- For a chart `c` (a Λ-algebra map Λ[[X]] → `A_inf`, Λ = `WittFq f`, sending X to z = [ϖ^♭]), let
 `S = c.S` be its subring of `A_inf`, with `c.adicBasis` a (p, z)-adic topological basis of `A_inf`
@@ -225,11 +195,12 @@ lemma not_dvd_det_of_frobenius {ρ : Matrix d d Ainf}
   -- `a`: a kernel vector of `π(Q)` with `a ν = 1`, fixed by every ring map `g` with
   -- `π(Q) (g ∘ a) = 0`
   obtain ⟨a, ν, haν, ha, hfix⟩ :=
-    exists_mulVec_eq_zero_and_forall_comp_eq (M := Q.map π)
+    exists_mulVec_eq_zero_and_forall_comp_eq_of_det_eq_zero (M := Q.map π)
       ((π.map_det Q).symm.trans (p_dvd_iff.mp hp))
   have hga (g : Gp p) (hg : ∀ s : c.S, g • s.val = s) (i : d) : g • a i = a i := by
     obtain ⟨ρ', hρ'⟩ := hgal g hg
-    exact congrFun (hfix _ (map_mulVec_comp_eq_zero_of_eq_mul_smul hρ' ha)) i
+    exact congrFun (hfix _ (map_zero _) (map_one _)
+      (map_mulVec_comp_eq_zero_of_eq_mul_smul hρ' ha)) i
   let K : OFlat := R B.det * R N.det
   refine mul_ne_zero hB hN (Perfection.ext (f := K) fun M ↦ ?_)
   -- Component `M` of the fixed vector `a` is component `M + n` of a vector `s` over `S`.
@@ -298,7 +269,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
       U * Y = c.E.val ^ h • X.map ainfToBPlus → ∃ L : Matrix d d Ainf, Q * L = X) :
     ∃ L : Matrix d d Ainf, Q * L = tau ^ h • 1 ∧ Q.map ainfToBPlus ∣ U := by
   obtain ⟨t, ht⟩ : ∃ t : Ainf, mu = c.E * tau * t := c.associated_E_mul_tau_mu.dvd
-  obtain ⟨q, -, hqp⟩ : ∃ q ∈ c.bicommutant, q * p = 1 := c.exists_bicommutant_mul_p_eq_one
+  obtain ⟨q, -, _⟩ : ∃ q ∈ c.bicommutant, q * p = 1 := c.exists_bicommutant_mul_p_eq_one
   have hUU'_eq : U * U' = c.E.val ^ h • (tau ^ h • (1 : Matrix d d Ainf)).map ainfToBPlus := by
     simp [-map_pow, *, map_smul', smul_smul, ← mul_pow]
   obtain ⟨L, hL⟩ := hQ hUU'_eq
@@ -320,7 +291,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
   have h_sol : U * (c.E.val ^ h • ainfToBPlus p ^ n • (1 - t ^ h • U' * U.map w)) =
       c.E.val ^ h • (U.map fun y : BPlus ↦ p ^ (n - k y) * a y).map ainfToBPlus := by
     rw [hX, mul_smul_comm]
-  obtain ⟨γ, hγ⟩ := hQ h_sol
+  obtain ⟨γ, _⟩ := hQ h_sol
   -- Divide by `p ^ n` and rewrite the error term using `Q L = τ ^ h`.
   refine ⟨L, hL, q ^ n • γ.map ainfToBPlus + (t * c.E) ^ h • L.map ainfToBPlus * U.map w, ?_⟩
   simp [mul_add, ← Matrix.map_mul, *, -map_pow, mul_sub, ← mul_assoc, smul_smul, ← mul_pow,

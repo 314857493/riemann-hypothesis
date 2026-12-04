@@ -169,7 +169,7 @@ principal minor of `z` on `{i | t ≤ w i}`, each factor with `t ≤ 0` divided 
 @[simp]
 theorem Matrix.IsAccretive.weightMinors_ne_zero {z : Matrix n n ℂ} (hz : z.IsAccretive)
     (w : n → ℤ) : weightMinors w z ≠ 0 := by
-  have h_minor (t : ℤ) : principalMinor z (fun i ↦ t ≤ w i) ≠ 0 :=
+  have h_minor (t : ℤ) : New.principalMinor z (fun i ↦ t ≤ w i) ≠ 0 :=
     det_ne_zero (hz.submatrix (by simp))
   have h_denom (t : ℤ) : (if t ≤ 0 then z.det else 1) ≠ 0 := by grind [det_ne_zero]
   exact finprod_ne_zero fun t ↦ div_ne_zero (h_minor t) (h_denom t)

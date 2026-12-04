@@ -683,7 +683,7 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
     grind [→ Z.grade_add_eq_zero]
   gram_ll := by
     simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a ha b hb ↦
+      Matrix.one_apply] using fun a _ b _ ↦
         Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
   gram_lk := by
     simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
@@ -808,7 +808,7 @@ omit [Fintype X'] in
 length or is empty. -/
 lemma even_gradeOf (D : DoubleLiftData X'' q Y Y' Y'') (i : ι ⊕ ι'') :
     Even ((Y.gradeOf ⊕ᵥ Y''.gradeOf) i) := by
-  obtain ⟨h_odd, h_middle, h_last⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
+  obtain ⟨_, _, _⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
     ⟨D.odd_length, D.length_middle, D.length_last⟩
   revert i
   simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv]
@@ -943,7 +943,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     have h_rank : card (ι ⊕ ι'') = card ((q ⊕ q) ⊕ X ⊕ X'') +
         2 * card {i // 0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) i} := D.zeroPart.splitting.card_eq
     have h_rank' : card (X' ⊕ Fin s') = card ι' := card_congr Y'.indexEquiv
-    obtain ⟨h_odd, h_middle, -, -⟩ := D.toHasConsecutiveStrings
+    obtain ⟨h_odd, _, -, -⟩ := D.toHasConsecutiveStrings
     have h_par : Even (card ι + card ι'') := D.even_card_add
     simp [smul_smul, D.det_embX, rankTwist, Odd, Even, Fintype.card_subtype,
       det_inclX] at h_rank h_rank' h_odd h_par ⊢

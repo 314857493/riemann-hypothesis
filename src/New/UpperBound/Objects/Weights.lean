@@ -185,9 +185,9 @@ def weightX (p : ℕ) : ℤ := (D.paramX τ p - twiceBlockEntry (D.n j) p) / 2
 weight is the doubled parameter `D.paramX τ` less the doubled block `[n_j]`. -/
 lemma two_mul_weightX {p : ℕ} :
     2 * D.weightX j τ p = D.paramX τ p - twiceBlockEntry (D.n j) p := by
-  obtain ⟨u, hu⟩ : Even (D.n j) := D.n_even j
-  obtain ⟨v, hv⟩ : Even D.k := D.k_even
-  obtain ⟨s, hs⟩ : Odd D.t := D.t_odd
+  obtain ⟨u, _⟩ : Even (D.n j) := D.n_even j
+  obtain ⟨v, _⟩ : Even D.k := D.k_even
+  obtain ⟨s, _⟩ : Odd D.t := D.t_odd
   -- The ranks `k`, `t + 1` and `n_j` are even, so both terms on the right are odd.
   simp only [weightX, paramX, twiceBlockEntry]
   split_ifs <;> omega
@@ -204,8 +204,8 @@ def liftDiagram (p : ℕ) : ℤ :=
 rank `D.n j` and `κ_{j+1}` is `D.liftWeight (j + 1) τ`. -/
 lemma weightX_succ {p : ℕ} (hp : p < D.n (j + 1)) :
     D.weightX (j + 1) τ p = D.liftDiagram j τ p + (D.n j / 2 - D.liftWeight (j + 1) τ) := by
-  obtain ⟨s, hs⟩ := D.t_odd
-  rcases lt_or_ge p (D.n j) with h_old | h_new
+  obtain ⟨s, _⟩ := D.t_odd
+  rcases lt_or_ge p (D.n j) with _ | h_new
   · -- The first `n_j` entries of `[n_{j+1}]` are `[n_j] + (t + 1) / 2`.
     grind [liftDiagram, weightX, twiceBlockEntry, D.n_succ j]
   · -- The last `t + 1` entries of `[n_{j+1}]` are `[t + 1] - n_j / 2`.
@@ -289,7 +289,7 @@ lemma sum_columnCount_Ioo_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n j) 
       ∑ u ∈ Ioo p (D.n j), D.columnCount τ u + D.columnCount τ (D.n j) := by
   have h_subset : Ioc p (D.n j) ⊆ Ioo p (D.n (j + 1)) := Ioc_subset_Ioo_right (by simp [n_succ])
   have h_zero : ∀ u ∈ Ioo p (D.n (j + 1)), u ∉ Ioc p (D.n j) → D.columnCount τ u = 0 :=
-    fun u hu hu_not_mem ↦ D.columnCount_eq_zero_of_mem_Ioo j τ (by grind)
+    fun u _ _ ↦ D.columnCount_eq_zero_of_mem_Ioo j τ (by grind)
   rw [sum_Ioo_add_eq_sum_Ioc hp, sum_subset h_subset h_zero]
 
 /-- Let `μ_{j+1}^+ = D.liftDiagram j τ` be the Young diagram of lift `j + 1` at the place `τ`. It
@@ -395,7 +395,7 @@ lemma lastEntry_eq (j : ℕ) (τ : D.Φ) :
 doubled. -/
 lemma two_mul_targetParameter_of_lt (τ : D.Φ) {p : ℕ} (hp : p + 1 < D.k) :
     2 * D.targetParameter τ p = twiceBlockEntry (D.k - 1) p := by
-  obtain ⟨v, hv⟩ : Even D.k := D.k_even
+  obtain ⟨v, _⟩ : Even D.k := D.k_even
   rw [targetParameter, ite_eq_left hp, twiceBlockEntry]
   omega
 
@@ -455,7 +455,7 @@ Then `λ'_p - λ_{p+1} - 1 / 2` is the number `D.keptColumns (p + 1)` of columns
 the weight on `X_m` that keep their height under branching to `Y_m`; both sides are doubled. -/
 lemma sortedParamY_sub_paramX (τ : D.Φ) (p : ℕ) :
     D.sortedParamY τ p - D.paramX τ (p + 1) - 1 = 2 * D.keptColumns (p + 1) := by
-  obtain ⟨s, hs⟩ : ∃ s : ℕ, D.t = 2 * s + 1 := D.t_odd
+  obtain ⟨s, _⟩ : ∃ s : ℕ, D.t = 2 * s + 1 := D.t_odd
   have h_gap : D.k + D.t + 1 ≤ D.halfGap := D.k_add_t_add_one_le_halfGap
   rw [sortedParamY, paramX, keptColumns]
   by_cases h_head : p + 1 < D.k
@@ -516,7 +516,7 @@ of the weight on `X_m` keeps its height under branching to `Y_m`. Hence the weig
 lemma keptColumns_n_sub_one : D.keptColumns (D.n D.m - 1) = 0 := by
   obtain ⟨l, hl⟩ : ∃ l : ℕ, D.m = l + 1 :=
     Nat.exists_eq_add_one.2 (by linarith [D.ten_thousand_le_m])
-  obtain ⟨s, hs⟩ : Odd D.t := D.t_odd
+  obtain ⟨s, _⟩ : Odd D.t := D.t_odd
   have h_rank : D.n (l + 1) = D.n l + (D.t + 1) := D.n_succ l
   have h_between : D.n D.m - 1 ∈ Ioo (D.n l) (D.n (l + 1)) := by
     rw [hl, mem_Ioo]

@@ -216,35 +216,28 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
   obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
     (.inl (Module.finite_of_finite k'))
     ((of k' C).toHomUnits (.ofAdd 1)).isUnit (by simp [s]) (one_dvd _)
-  -- (u, σ)^m = (u σ(u) ⋯ σ^(m-1)(u), σ^m); for m the order of σ the product is the norm
-  have h_pow (γ : G) (m : ℕ) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ m =
-      ⟨.map (ev γ) (∏ i ∈ range m, z.map (s ^ i).toMonoidHom), σ ^ m⟩ := by
-    induction m with
-    | zero =>
-      refine SemidirectProduct.ext ?_ rfl
-      rw [pow_zero, SemidirectProduct.one_left, prod_range_zero, map_one]
-    | succ m ih =>
-      rw [pow_succ', ih]
-      refine SemidirectProduct.ext (Units.ext ?_) (pow_succ' σ m).symm
-      rw [SemidirectProduct.mul_left, Units.val_mul, hβ]
-      dsimp only
-      rw [Units.coe_map, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, h_ev, ← map_mul]
-      congr 1
-      rw [prod_range_succ', Units.val_mul, mul_comm]
-      congr 1
-      rw [← Units.coeHom_apply, map_prod, map_prod, ← Units.coeHom_apply, map_prod]
-      refine prod_congr rfl fun i _ ↦ ?_
-      change s ((s ^ i) z) = (s ^ (i + 1)) z
-      rw [pow_succ']
-      rfl
+  -- The twisted norm of z is the generator of the cyclic group algebra.
+  let sU := Units.map s.toMonoidHom
+  have h_norm : (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = single (1 : C) (1 : k') := by
+    have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
+      (fun _ ↦ rfl) (orderOf σ) z
+    calc
+      _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
+      _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
+        MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
+      _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+  -- Evaluation commutes with the action, so it carries this norm to j γ.
   have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
-    rw [h_pow]
-    refine SemidirectProduct.ext (Units.ext ?_) (pow_orderOf_eq_one σ)
-    have h_prod : (↑(∏ i ∈ range (orderOf σ), z.map (s ^ i).toMonoidHom) : k'[C]) =
-        single (1 : C) (1 : k') := by
-      rw [← Units.coeHom_apply, map_prod]
-      exact hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
-    rw [SemidirectProduct.left_inl, Units.coe_map, MonoidHom.coe_ofClass, h_prod]
+    let ψ := Units.map (ev γ).toMonoidHom
+    have hψ (u : k'[C]ˣ) : ψ (sU u) = (β σ).toMonoidHom (ψ u) :=
+      Units.ext ((h_ev γ u).symm.trans (hβ (ψ u)).symm)
+    rw [mk_eq_inl_mul_inr, TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one]
+    apply congrArg inl
+    change (β σ).toMonoidHom.twistedNorm (orderOf σ) (ψ z) = j γ
+    rw [← MonoidHom.map_twistedNorm ψ hψ]
+    apply Units.ext
+    change ev γ (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = ↑(j γ)
+    rw [h_norm]
     simp only [ev, lift_single, one_smul, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
       val_one_eq_one_mod, pow_mod_natCard, pow_one]
   -- z(γ) is a polynomial in j γ, so it follows conjugation

@@ -1,9 +1,9 @@
 module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
-import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.NumberTheory.Harmonic.Bounds
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Objects.Columns
+public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
 
 /-!
@@ -71,7 +71,7 @@ lemma localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (y : ℝ) (σ : D.Φ) :
   have : Fact p.Prime := ⟨hp⟩
   -- The term `e = 0` vanishes, so the sum can be shifted by one.
   have h_shift (g : ℕ → ℝ) (hg : g 0 = 0) : ∑' e, g e = ∑' e, g (e + 1) :=
-    (succ_injective.tsum_eq fun e he ↦ by cases e <;> simp_all).symm
+    (succ_injective.tsum_eq fun e _ ↦ by cases e <;> simp_all).symm
   rw [localPrimeSum, ← tsum_mul_left, h_shift _ (by simp [mem_positivePartnerExponents])]
   refine tsum_congr fun e ↦ ?_
   rw [map_pow, Int.cast_pow, one_sub_chiK_pow_div_two]
@@ -112,7 +112,7 @@ lemma primeSum_eq_sum_localPrimeSum {U : ℕ} (hU : ⌈D.x₁⌉₊ ≤ U) {y : 
     summable_of_ne_finset_zero (s := range ⌈D.x₁⌉₊) fun ν hν ↦ h_large ν (by simpa using hν)
   -- `G` vanishes outside `Icc 1 a`, as `Λ 0 = 0` and `⌈x₁⌉₊ ≤ a`.
   have h_outside (ν : ℕ) (hν : ν ∉ Finset.Icc 1 D.a) : G ν = 0 := by
-    obtain rfl | h_pos := ν.eq_zero_or_pos
+    obtain rfl | _ := ν.eq_zero_or_pos
     exacts [by simp [G], h_large ν (by grind [(D.nat_le_of_hasLogBound : ⌈D.x₁⌉₊ ≤ D.a)])]
   have h_support : Function.support G ⊆ {ν | IsPrimePow ν} := by simp +contextual [G, vonMangoldt]
   -- The powers of `p` contribute `2 s_p(y, σ) log p`, as `Λ (p ^ e) = log p`.

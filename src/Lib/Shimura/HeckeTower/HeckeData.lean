@@ -144,7 +144,7 @@ lemma spanOn.exists_mem_of_cosetFn_ne_zero (ha : a ∈ spanOn k D) {q : G ⧸ K}
     obtain ⟨d, hd, rfl⟩ := hx
     simp [hq d hd]
   | zero => simp
-  | add x y hx_mem hy_mem hx hy => simp_all
+  | add x y hx_mem _ hx _ => simp_all
   | smul r x hx_mem hx => simp_all
 
 /-- If `a` is supported on `D`, `b` on `D'`, and `D * D' ⊆ D''`, then `a * b` is supported on
@@ -555,7 +555,7 @@ norm `finIdeleAbs a`, then `x` is a frame for the positive scalar form `c • 1`
 lemma isScalarFrame_of_gram_eq (a : (𝔸f ℚ)ˣ) (h_gram : xᴴ * x.val = finAdeleIncl ℚ E a • 1)
     {c : ℚ} (hc : (c : ℝ) = finIdeleAbs a) :
     IsScalarFrame x c := by
-  obtain ⟨c', hc', h_frame⟩ := exists_isScalarFrame_of_gram_eq a h_gram
+  obtain ⟨c', hc', _⟩ := exists_isScalarFrame_of_gram_eq a h_gram
   rwa [show c = c' by exact_mod_cast hc.trans hc'.symm]
 
 /-! ### Frames and their multipliers -/

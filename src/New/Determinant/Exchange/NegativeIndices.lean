@@ -144,7 +144,7 @@ omit [NumberField E] in
 lemma New.Exchange.mulSingle_mem_blockDiagAlg (τ : InfinitePlace E) {c : U (signMatrix s)}
     (c_mem : c ∈ maxCompactU s) (w : InfinitePlace E) :
     ((mulSingle τ c : GInf E s) w).val.val ∈ blockDiagAlg s := by
-  obtain rfl | hw := eq_or_ne w τ <;> simp [mem_maxCompactU.mp c_mem, *]
+  obtain rfl | _ := eq_or_ne w τ <;> simp [mem_maxCompactU.mp c_mem, *]
 
 /-- Let `c` be the rotation by `conj η`, `|η| = 1`, of the line of `star r`, for a unit vector `r`
 supported on the negative signs of `s`. Placed at `τ`, it acts on the vector of `P` by a
@@ -390,7 +390,7 @@ lemma New.Exchange.integral_theta_pairWeil_stabilizer_eq_zero {s : n → ℤˣ} 
     strongIntegral_apply κ A (fun f' ↦ integrable_of_compactSpace (hA f')) f
   -- the functional `v ↦ mean (v ⊗ f)` on Fock space is zero
   have h_fock_zero (f : 𝒮 (Z.hom Y)) : strongIntegral κ A ∘L (Z.hom Y).integrated.flip f = 0 := by
-    refine h_no_invariant_functional _ fun c hc hcx v ↦ ?_
+    refine h_no_invariant_functional _ fun c _ hcx v ↦ ?_
     let p : G E s := w * (mulSingle τ c, 1) * w⁻¹
     have hpS : p ∈ S := by
       refine matrix_ext_𝔸 (fun τ' ↦ Matrix.map_mul.trans ?_) (Matrix.map_mul.trans ?_)
@@ -458,7 +458,7 @@ lemma New.Exchange.centreCoeff_eq_zero_of_not_representedBy {r : m → ℤˣ} {�
   have h_integral : thetaIntegral X Y δ δ f =
       fun k ↦ ∫ h, pairTheta X Y δ δ f (k, h) * 1 ∂Y.quotMeasure := funext (by simp [thetaIntegral])
   rw [h_integral]
-  obtain h_empty | ⟨x, rfl⟩ := isEmpty_or_nonempty {x : Matrix n b E | xᴴ * Y.J * x = T}
+  obtain _ | ⟨x, rfl⟩ := isEmpty_or_nonempty {x : Matrix n b E | xᴴ * Y.J * x = T}
   · rw [D.centreCoeff_integral_eq_tsum h_int continuous_const T, tsum_empty]
   let x' : Matrix n b (𝔸 E) := Y.x⁻¹.val * x.map toAdele
   let S : Subgroup (G E s) := stabilizer (G E s) x'

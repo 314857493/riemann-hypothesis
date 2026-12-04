@@ -274,11 +274,7 @@ lemma poissonVariable_false (a : (𝔸 E)ˣ) : poissonVariable E false a = (star
 the Poisson variable `poissonVariable E β a`, which is `a` or `ā⁻¹`. -/
 lemma baseChange_poissonVariable (ν : AutChar E) (β : Bool) (a : (𝔸 E)ˣ) :
     ν.baseChange.val (poissonVariable E β a) = ν.baseChange.val a := by
-  cases β
-  · have h_div : divStar (star a)⁻¹ = divStar a :=
-      Subtype.ext (by simp [coe_divStar, mul_comm, ← star_inv])
-    exact congrArg ν.val h_div
-  · rw [poissonVariable_true]
+  cases β <;> simp [poissonVariable_false, poissonVariable_true, ν.baseChange_star]
 
 /-- The module of the Poisson variable `ā⁻¹` of `a` is the inverse of the module of `a`. -/
 lemma ideleAbs_poissonVariable_false (a : (𝔸 E)ˣ) :

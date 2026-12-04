@@ -270,44 +270,26 @@ lemma IsMainSummandLike.exists_mem_inertiaAbove_eq_smul_one_isUnit
   exact ⟨γ, hγ, ζ, hΦ_inj (by simpa [hΦ_u]),
     (O.isUnit_iff_norm_eq_one _).2 hy_unit⟩
 
-/-- Main summands are Selmer data. Let `D` be the data for the parameters `P`, with field `D.E`, and
-let `n` be a finite index type. Fix a prime `ℓ` and an isomorphism `ℂ ≃ ℚ̄_ℓ` (`PadicIso ℓ`). Let
-`R` be a row (`IsMainSummandLike`): a continuous representation on `n`-vectors of the Galois group
-of `D.E` over `ℚ̄_ℓ`, unramified off `ℓ p₀ p₁`, with `R^c ≅ R^∨(1 - t)` on traces (`t = 0` read as
-`1`) and Hodge–Tate jumps `J σ` at the complex embeddings `σ`, such that the images of its lattices
-span all matrices and contain suitable scalars, and `det (R g - 1)` has bounded valuation for
-suitable inertia elements `g` above `p₀ p₁`. Let `w` be a chosen place above `p₀ p₁` and prime to
-`ℓ`, and `γ` the chosen generator of tame inertia at `w`.
-
-Over all large coefficient rings `O` there is a Selmer datum `T` for `γ` and the places
-`badPlaces D ℓ` dividing `ℓ p₀ p₁` or the level `D.N`, such that `T.ρ` is a lattice in `R`, and
-`T.places` consists of the places above `ℓ p₀ p₁`; the linear relations `T.localRelations` that hold
-on the allowed cocycles are those that hold on the crystalline cocycles at the places above `ℓ`
-(`crysRelations`); and `T.β` has normalised length `O.normLength T.β` at most `(4 f + 3) · card n`
-times the `ℓ`-adic valuation of `D.chosenGroupOrder`, with `f = D.f` the number of infinite
-places. -/
-theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLike D t J R)
-    {w : FinPlace D.E} (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
-    ∀ᶠ O : CoeffRing ℓ in .atTop,
-      ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
-        IsLatticeIn R T.ρ ∧
-        ↑T.places = placesDividing D.E ℓ ∪ placesAboveM D ∧
-        T.localRelations = crysRelations T.ρ ∧
-        O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
-  filter_upwards [hrow.eventually_span_eq_top_and_exists_eq_smul_one,
-    eventually_exists_isLatticeIn hrow.continuous]
-    with O h_span_scalar ⟨u, hu⟩
-  obtain ⟨h_span_top : Submodule.span O (Set.range u) = ⊤, g, l, α,
-    h_cyc : (cyclotomicChar Ω ℓ g : ℤ_[ℓ]) = D.levelPrime l ^ card n, hg : u g = α • 1⟩ :=
-    h_span_scalar u hu
+/-- Given an `O`-lattice `u` in `R` whose range spans all `n × n` matrices over `O` and whose
+congruence term satisfies the global bound `h_global`, construct a `SelmerDatum` for `u` with
+crystalline local relations and normalised length of `T.β` at most `(4 * D.f + 3) * #n` times the
+`ℓ`-adic valuation of `D.chosenGroupOrder`. -/
+private lemma IsMainSummandLike.exists_selmerDatum_of_lattice (hrow : IsMainSummandLike D t J R)
+    (hu : IsLatticeIn R u) {w : FinPlace D.E} (hw_chosen : D.IsChosen w)
+    (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ)
+    (h_span_top : Submodule.span O (Set.range u) = ⊤)
+    (h_global : O.normLength (congruenceTerm ℓ u) ≤ card n * padicValNat ℓ D.chosenGroupOrder) :
+    ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
+      IsLatticeIn R T.ρ ∧
+      ↑T.places = placesDividing D.E ℓ ∪ placesAboveM D ∧
+      T.localRelations = crysRelations T.ρ ∧
+      O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
   obtain ⟨γ, ⟨v, ⟨hv_M, hv_ℓ⟩, hγ⟩, ζ, hζ : u γ = ζ • 1, h_unit : IsUnit (ζ ^ 2 - 1)⟩ :=
     hrow.exists_mem_inertiaAbove_eq_smul_one_isUnit hu
   have h_bad : placesDividing D.E ℓ ∪ placesAboveM D ⊆ badPlaces D ℓ :=
     placesDividing_union_subset_badPlaces D ℓ
   let S : Finset (FinPlace D.E) := ((finite_toSet _).subset h_bad).toFinset
   have hS : ↑S = placesDividing D.E ℓ ∪ placesAboveM D := Set.Finite.coe_toFinset _
-  have h_global : O.normLength (congruenceTerm ℓ u) ≤ card n * padicValNat ℓ D.chosenGroupOrder :=
-    hrow.normLength_congruenceTerm_le hu h_span_top h_cyc hg
   have h_local : O.normLength (placeTerms ℓ u S +
       firstPrimeTerms ℓ u w.isPlaceOver_placeOver.tameGenerator) ≤
         (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder :=
@@ -344,5 +326,36 @@ theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLik
     _ ≤ card n * padicValNat ℓ D.chosenGroupOrder +
         (4 * D.f + 2) * card n * padicValNat ℓ D.chosenGroupOrder := add_le_add h_global h_local
     _ = (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by ring
+
+/-- Main summands are Selmer data. Let `D` be the data for the parameters `P`, with field `D.E`, and
+let `n` be a finite index type. Fix a prime `ℓ` and an isomorphism `ℂ ≃ ℚ̄_ℓ` (`PadicIso ℓ`). Let
+`R` be a row (`IsMainSummandLike`): a continuous representation on `n`-vectors of the Galois group
+of `D.E` over `ℚ̄_ℓ`, unramified off `ℓ p₀ p₁`, with `R^c ≅ R^∨(1 - t)` on traces (`t = 0` read as
+`1`) and Hodge–Tate jumps `J σ` at the complex embeddings `σ`, such that the images of its lattices
+span all matrices and contain suitable scalars, and `det (R g - 1)` has bounded valuation for
+suitable inertia elements `g` above `p₀ p₁`. Let `w` be a chosen place above `p₀ p₁` and prime to
+`ℓ`, and `γ` the chosen generator of tame inertia at `w`.
+
+Over all large coefficient rings `O` there is a Selmer datum `T` for `γ` and the places
+`badPlaces D ℓ` dividing `ℓ p₀ p₁` or the level `D.N`, such that `T.ρ` is a lattice in `R`, and
+`T.places` consists of the places above `ℓ p₀ p₁`; the linear relations `T.localRelations` that hold
+on the allowed cocycles are those that hold on the crystalline cocycles at the places above `ℓ`
+(`crysRelations`); and `T.β` has normalised length `O.normLength T.β` at most `(4 f + 3) · card n`
+times the `ℓ`-adic valuation of `D.chosenGroupOrder`, with `f = D.f` the number of infinite
+places. -/
+theorem IsMainSummandLike.eventually_exists_selmerDatum (hrow : IsMainSummandLike D t J R)
+    {w : FinPlace D.E} (hw_chosen : D.IsChosen w) (hw : w ∈ placesAboveM D \ placesDividing D.E ℓ) :
+    ∀ᶠ O : CoeffRing ℓ in .atTop,
+      ∃ T : SelmerDatum ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator O n,
+        IsLatticeIn R T.ρ ∧
+        ↑T.places = placesDividing D.E ℓ ∪ placesAboveM D ∧
+        T.localRelations = crysRelations T.ρ ∧
+        O.normLength T.β ≤ (4 * D.f + 3) * card n * padicValNat ℓ D.chosenGroupOrder := by
+  filter_upwards [hrow.eventually_span_eq_top_and_exists_eq_smul_one,
+    eventually_exists_isLatticeIn hrow.continuous]
+    with O h_span_scalar ⟨u, hu⟩
+  obtain ⟨h_span_top, g, l, α, h_cyc, hg⟩ := h_span_scalar u hu
+  exact hrow.exists_selmerDatum_of_lattice hu hw_chosen hw h_span_top
+    (hrow.normLength_congruenceTerm_le hu h_span_top h_cyc hg)
 
 end New.Selmer

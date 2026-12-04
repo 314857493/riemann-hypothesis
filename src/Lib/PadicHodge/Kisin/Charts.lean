@@ -15,7 +15,7 @@ import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.RingTheory.PowerSeries.Trunc
-import TauCeti.RingTheory.WittVector.Frobenius
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import Lib.PadicHodge.PeriodRings.CrystallineRings
 import Lib.General.Topology
 import Lib.PadicHodge.PeriodRings.DeRhamPeriods
@@ -444,7 +444,7 @@ instance : IsHausdorff c.maxIdeal Ainf := by
   apply (IsHausdorff.map_algebraMap_iff (S := Ainf)).mp
   rw [map_span, image_pair]
   -- The ideal `(p, z)` of `Ainf` is a pair of non-units, for which `Ainf` is complete.
-  simpa [z] using (isAdicComplete_span_pair prime_p.not_isUnit c.not_isUnit_z).toIsHausdorff
+  simpa [z] using (isAdicComplete_span_pair Ainf.prime_p.not_isUnit c.not_isUnit_z).toIsHausdorff
 
 /-! ### Coordinates of `Ainf` over the ring of a chart -/
 
@@ -466,7 +466,7 @@ lemma exists_adicBasis_coord_eq_self :
     simpa [mem_singleton_iff.mp hi, Submodule.Quotient.mk_eq_zero] using h_one
   -- `z` is regular modulo `p`, because `p` is prime and does not divide `z`.
   have z_reg (a b : Ainf) (h_eq : c.z • a = (p : c.S) • b) : ∃ a' : Ainf, a = (p : c.S) • a' :=
-    (prime_p.dvd_or_dvd ⟨b, h_eq⟩).resolve_left c.not_p_dvd_z
+    (Ainf.prime_p.dvd_or_dvd ⟨b, h_eq⟩).resolve_left c.not_p_dvd_z
   -- `p` is not a zero divisor on `Ainf`.
   have hp_smul : ∀ a : Ainf, (p : c.S) • a = 0 → (p : c.S) = 0 ∨ a = 0 := by simp
   obtain ⟨d, hd⟩ : ∃ d : AdicBasis c.maxIdeal Ainf, {(1 : Ainf)} ⊆ Set.range d.b :=

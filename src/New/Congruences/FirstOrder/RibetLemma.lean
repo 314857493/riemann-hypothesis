@@ -311,8 +311,8 @@ lemma exists_character_projector {r : Type} [Fintype r] [DecidableEq r] {t : ℕ
 over the discrete valuation ring `O`. There are a finite `s₀ ⊆ G` and vectors `z g` over `O` with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`), where `gen` lists
 the `δ w`, the members of `s₀` and those of `s` (`ribetGenerators`). -/
-lemma exists_areCoordinates_ribetGenerators (u : Y → G →* Matrix σ σ O) [DVR O] [Fintype Y]
-    [Fintype W] (δ : W → G) (s : Finset G) :
+lemma exists_areCoordinates_ribetGenerators [DVR O] [Fintype Y] [Fintype W]
+    (δ : W → G) (s : Finset G) :
     ∃ (s₀ : Finset G) (z : G → W ⊕ s₀ ⊕ s → O),
       AreCoordinates u (ribetGenerators δ s₀ s) z := by
   classical

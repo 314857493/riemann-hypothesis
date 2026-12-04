@@ -201,7 +201,7 @@ lemma deltaFun_map_mul (x : G) (v : W) (γ : Γ) (y : G) :
     deltaFun e ρ χ x v (e γ * y) = ρ γ (deltaFun e ρ χ x v y) := by
   -- Right multiplication by `γ` matches the terms at `e γ * y` with those at `y`.
   rw [deltaFun_apply, deltaFun_apply, _root_.map_sum]
-  refine sum_equiv (.mulRight γ) (fun δ ↦ by simp [mem_transporter, mul_assoc]) fun δ hδ ↦ ?_
+  refine sum_equiv (.mulRight γ) (fun δ ↦ by simp [mem_transporter, mul_assoc]) fun δ _ ↦ ?_
   simp_all [mem_transporter, mul_assoc]
 
 variable [IsTopologicalGroup G]
@@ -283,7 +283,7 @@ lemma classSum_deltaForm (L : G → W →+ ℂ) {x : G} {v : W}
   rw [classSum, finsum_eq_single _ (mk e.range K x)]
   · rw [h_value, card_transporter, ite_eq_left (h_class _).symm, ← card_classAut_out x,
       ← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
-  · exact fun c hc ↦ by
+  · exact fun c _ ↦ by
       rw [h_value, card_transporter, ite_eq_right (by rwa [h_class, eq_comm]), zero_smul, smul_zero]
 
 /-! ### Dimension -/

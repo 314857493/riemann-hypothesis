@@ -457,11 +457,8 @@ lemma exists_saturatedLattice_encard_rowVanishesModPiN_le (u : Gf E 𝔰.κ)
         discriminant r L = sublatticeDiscriminant u.val.val_inv V * genIndex A.val.det :=
     hL.exists_eq_colLattice_sublatticeBasis_mul u.val.val_inv h_le
   let m : Matrix 𝔰.κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis u.val.val_inv V).val
-  have hm : IsPrimitiveMatrix (Ô E) (u.val.inv * m) :=
-    isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V
-  have h_inv : HasLeftInv m := by
-    obtain ⟨p, -, hp⟩ := hm.right
-    exact ⟨p * u.val.inv, by rw [Matrix.mul_assoc, hp]⟩
+  have h_inv : HasLeftInv m :=
+    (isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V).hasLeftInv.of_mul
   have h_index : submoduleIndex (colLattice (Ô E) (m * A.val)) (saturatedLattice u.val.val_inv V) =
       genIndex A.val.det := submoduleIndex_colLattice_mul h_inv hA
   refine ⟨V, rfl, colLattice_mul_le m hA, ?_, by rw [h_index, h_disc], ?_⟩
@@ -491,11 +488,8 @@ lemma one_le_sublatticeDiscriminant_unimodular (u : Gf E 𝔰.κ) (V : Submodule
     1 ≤ sublatticeDiscriminant u.val.val_inv V := by
   refine one_le_sublatticeDiscriminant u.val.val_inv V fun m hm ↦ ?_
   -- As `u⁻¹` is unitary, the Gram matrix of `m` is that of the integral matrix `u⁻¹ m`.
-  have h_unitary : (u.val.inv)ᴴ * u.val.inv = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 u⁻¹.property
   have h_gram : (u.val.inv * m)ᴴ * (u.val.inv * m) = mᴴ * m := by
-    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ u.val.inv, h_unitary,
-      Matrix.one_mul]
+    simpa using U.gram_invariant u⁻¹ m m
   rw [← h_gram]
   exact hm.conjTranspose.mul hm
 

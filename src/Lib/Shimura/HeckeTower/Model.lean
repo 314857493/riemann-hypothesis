@@ -308,7 +308,7 @@ lemma conjAtSplit_dualComponent_mem_levelGU (h_notMem : 𝔑 ∉ (star w.val).as
     conjAtSplit_mem_intGL_iff.mpr ((invTransposeGL_mem_intGL _).mpr (mem_intGL_Ô.mp hκ_int _))
   -- At a place `u` containing `𝔑` the element agrees with `κ` (if `u = w`) or with `1`, since
   -- `u ≠ star w` by `h_notMem`.
-  refine mem_levelGU_of_map_evalAt_eq (conjAtSplit_mem_GU _) h_int fun u hu ↦ ?_
+  refine mem_levelGU_of_map_evalAt_eq (conjAtSplit_mem_GU _) h_int fun u _ ↦ ?_
   by_cases huw : w = u
   · subst huw
     exact ⟨κ, hκ, evalAt_conjAtSplit _⟩
@@ -866,7 +866,7 @@ lemma exists_level_conj_mem (h𝔑 : 𝔑 ≠ 0) (s : Finset ((𝓞 E)⁰ × GUP
       (x.2 : GL n (𝔸f E))⁻¹ * k * x.2 ∈ levelGU n 𝔑 ⊓ levelGU n x.1 := by
   -- Each condition on `k` is open and holds at `k = 1`, so the finitely many of them hold on a
   -- congruence subgroup of some non-zero integer level `M`.
-  obtain ⟨M, hM, hL⟩ := exists_congruenceGL_subset <| (insert 1 s).eventually_all.mpr fun x _ ↦
+  obtain ⟨M, _, hL⟩ := exists_congruenceGL_subset <| (insert 1 s).eventually_all.mpr fun x _ ↦
     ContinuousAt.preimage_mem_nhds (f := fun k : GL n (𝔸f E) ↦ (x.2 : GL n (𝔸f E))⁻¹ * k * x.2)
       (by fun_prop) <| ((isOpen_congruenceGL_span h𝔑).inter
         (isOpen_congruenceGL_span (show (x.1 : 𝓞 E) ≠ 0 by simp))).mem_nhds (by simp)

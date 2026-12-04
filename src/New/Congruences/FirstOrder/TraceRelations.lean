@@ -7,6 +7,7 @@ import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import New.Congruences.LocalLoss.LocalLattices
 public import New.Congruences.FirstOrder.EvenClasses
 public import New.Congruences.FirstOrder.FittingBlock
@@ -777,6 +778,14 @@ lemma sum_index_mul_defectBound_le (hr : 1 ≤ card r) (ht : t ≤ D.t) :
       push_cast
       ring
 
+section LiftSetting
+
+variable {V : DescentPair D.E r n}
+  {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
+  (hc : IsLiftSetting V c ϑ)
+
+include hc
+
 open Period Lift Function GaloisRep in
 /-- Let the descent pair `V`, with type polynomials `c i` at its chosen places, be a lift setting
 for the twist `ϑ` (`IsLiftSetting`). Let `R` be a main summand of rank `r' = card r`, and let the
@@ -790,9 +799,7 @@ summands of `u π`. The defect `dualDefect` of a summand at `v` is the length of
 cocycles of its Tate dual modulo those orthogonal to the class; the defects of the `t + 1` summands
 at all places above `ℓ`, scaled so that `O/ℓ` has length 1 (`normLength`), add up to at most
 `r' · localDefectBound D ℓ`. -/
-lemma eventually_exists_inClass_sum_dualDefect_le {V : DescentPair D.E r n}
-    {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
-    (hc : IsLiftSetting V c ϑ)
+lemma eventually_exists_inClass_sum_dualDefect_le
     {J J' : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {R : GalRep ℓ D.E r}
     {ρ : Y → GalRep ℓ D.E n} (h_summand : IsMainSummandLike D t J R)
     (h_type : ∀ x : Y,
@@ -885,9 +892,7 @@ open GaloisRep in
 representation of a type on which inertia at the chosen places acts through the roots of the scaled
 type polynomials times `(X - 1) ^ t`. Then each element `g` of inertia at a place above `p₀ p₁` and
 prime to `ℓ` acts on `R` with order dividing `D.chosenGroupOrder`. -/
-lemma pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove {V : DescentPair D.E r n}
-    {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
-    (hc : IsLiftSetting V c ϑ)
+lemma pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove
     {J : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {R : GalRep ℓ D.E n}
     (hR : IsRepOfType V t J (fun i : V.ChosenIndex ↦ scaledTypePoly V c i * (X - 1) ^ t) S R)
     {g : AbsGal D} (hg : g ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ)) :
@@ -921,9 +926,7 @@ with tame generators `δ j`. For each `δ` among the `δ j` and the inverses of 
 (`withConjInv δ`) there is a polynomial `o` such that `o(δ) (δ - 1)` vanishes on every `u' x`, and
 the valuations of the `o(1)` add up to at most `2 ram + 8 f v_ℓ(N)`, where `f = D.f` is the number
 of infinite places of `E` and `N = D.chosenGroupOrder`. -/
-lemma exists_tame_relations {V : DescentPair D.E r n}
-    {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
-    (hc : IsLiftSetting V c ϑ) {ψ : AbsGal D →* PadicAlgCl ℓ}
+lemma exists_tame_relations {ψ : AbsGal D →* PadicAlgCl ℓ}
     {Q : Finset (FinPlace D.E)} {ram : ℝ≥0∞} (h_twist : IsAuxTwist (badPlaces D ℓ) Q ψ ram)
     {J : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {u : Y → GalRep ℓ D.E n}
     (h_type : ∀ x : Y,
@@ -997,6 +1000,8 @@ lemma exists_tame_relations {V : DescentPair D.E r n}
         ring
       _ ≤ 2 * ram + 2 * (4 * D.f) * padicValNat ℓ D.chosenGroupOrder := by gcongr
       _ = 2 * ram + 8 * D.f * padicValNat ℓ D.chosenGroupOrder := by ring
+
+end LiftSetting
 
 end RibetElement
 

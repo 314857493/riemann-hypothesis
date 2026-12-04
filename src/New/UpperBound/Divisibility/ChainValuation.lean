@@ -275,6 +275,8 @@ lemma IsWeakChainDatum.gaugeLe_chain (h_weak : IsWeakChainDatum ϑ Ψ) (hQ : p.C
   exact gaugeLe_chainCombination h_inv (fun x _ ↦ by simpa using h_weak.integral x p hQ ιₚ) d
     h_raise hφ
 
+/-- The image under `ιₚ` of the conjugate `star D.piMBar` has norm at most one:
+`‖ιₚ (star D.piMBar)‖ ≤ 1`. -/
 lemma norm_star_piMBar_le_one : ‖ιₚ (star D.piMBar)‖ ≤ 1 :=
   norm_le_one_of_isIntegral (ιₚ.comp (starRingEnd _)) D.piMBar.prop.algebraMap
 

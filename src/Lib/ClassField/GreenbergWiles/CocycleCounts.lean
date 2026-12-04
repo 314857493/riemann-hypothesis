@@ -694,7 +694,7 @@ private lemma New.DiscreteModule.trivializedCocycles.map_range_eq_top_of_restric
     {πB : (W.restrictTo B).Hom (W₂.restrictTo B)} (hπB : ∀ m : W, πB m = π m)
     (h_lift : (map X ((↑) ⁻¹' I) πB).range = ⊤) :
     (map X I π).range = ⊤ := by
-  refine (map X I π).range_eq_top.mpr fun ⟨⟨f, x⟩, hx_cont, hfx, hxI⟩ ↦ ?_
+  refine (map X I π).range_eq_top.mpr fun ⟨⟨f, x⟩, _, hfx, hxI⟩ ↦ ?_
   -- Lift the restriction of `(f, x)` to a trivialised cocycle `(q, c)` of `W` for `B`.
   have h_res : (f, x ∘ (↑)) ∈ (W₂.restrictTo B).trivializedCocycles X ((↑) ⁻¹' I) :=
     ⟨by fun_prop, fun g ↦ hfx g, fun g ↦ hxI g⟩

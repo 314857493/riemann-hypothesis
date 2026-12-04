@@ -295,7 +295,7 @@ lemma cutSumAt_smul {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
   · have h_update : (fun i : ℕ ↦ h i • update c k x i) =
         update (fun i : ℕ ↦ update h k 1 i • c i) k (h k • x) := by
       ext i
-      obtain rfl | hi := eq_or_ne i k <;> simp [*]
+      obtain rfl | _ := eq_or_ne i k <;> simp [*]
     simp only [toPerm_apply, h_update, h_eq, cutMultiplicity_smul]
 
 /-- Let `S` be a function on tuples of classes modulo the levels `levelY ϑ i` with values in a
@@ -356,7 +356,7 @@ lemma isAdmissibleCombination_cutSumAt {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
   refine ⟨1, .one, update y k ⟨x, mem_localLevel_of_mem_cutPoints ϑ hc⟩, Set.mem_univ _, ?_⟩
   rw [one_smul]
   congr! with i
-  obtain rfl | hi := eq_or_ne i k <;> simp [*, QuotientGroup.mk]
+  obtain rfl | _ := eq_or_ne i k <;> simp [*, QuotientGroup.mk]
 
 /-- Let `k ≤ 2 ϱ + 2` and let `S` be a function from tuples of classes modulo the levels
 `levelY ϑ i` to a complex vector space `M`. Let `cutSum` be the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,

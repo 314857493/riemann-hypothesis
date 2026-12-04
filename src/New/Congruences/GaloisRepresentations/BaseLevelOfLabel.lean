@@ -581,7 +581,7 @@ theorem IsFormOfType.isRepOfType_normalizedRep {ϑ : D.Twist}
     simpa only [hf.tupleIdem_apply, ne_eq, Submodule.mk_eq_zero,
       ZeroMemClass.coe_eq_zero] using hf.isEigenform.left
   refine Selmer.isRepOfType_normalizedRep h_lift hf.isEigenform h_att
-    (fun v h_exc h_chosen ↦ ?_)
+    (fun v _ h_chosen ↦ ?_)
     (hasProductLabel_of_tupleIdem_apply_ne_zero h_lift
       translationAtPlaces_apply_of_mem_supportedOn h_ne)
   -- A place neither chosen nor exceptional avoids `S` and `O.places`, as does its conjugate.

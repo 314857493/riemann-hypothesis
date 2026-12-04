@@ -4,6 +4,7 @@ public import Mathlib.MeasureTheory.Group.ModularCharacter
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Topology.Algebra.ProperAction.Basic
+public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
@@ -164,6 +165,19 @@ namespace New
 
 to_additive_name_hint Quot AddQuot
 
+/-- The additive action sends (βμ) × ν to μ weighted by the orbit integral. -/
+lemma measurePreserving_vadd_sum [AddGroup H] [AddAction H X] [MeasurableNeg H]
+    [hv : MeasurableVAdd₂ H X] {ν : Measure H} [hν : SFinite ν] {μ : Measure X} [SFinite μ]
+    [hμ : VAddInvariantMeasure H X μ] {β : X → ENNReal} (hβ : Measurable β) :
+    MeasurePreserving (fun p : X × H ↦ p.2 +ᵥ p.1) ((μ.withDensity β).prod ν)
+      (μ.withDensity fun x ↦ ∫⁻ h, β (h +ᵥ x) ∂ν.neg) := by
+  let ν' : Measure (Multiplicative H) := ν
+  have : MeasurableInv (Multiplicative H) := ⟨measurable_neg (G := H)⟩
+  have : MeasurableSMul₂ (Multiplicative H) X := ⟨hv.measurable_vadd⟩
+  have : SMulInvariantMeasure (Multiplicative H) X μ := ⟨hμ.measure_preimage_vadd⟩
+  have : SFinite ν' := hν
+  exact measurePreserving_smul_prod_withDensity (ν := ν') hβ
+
 /-- A measure that unfolds to `μ` computes the quotient measure. Suppose that the action of `H` on
 `X` has a cutoff for `ν` (a weight with integral one over each orbit), let `σ` carry `ρ` to `ν`, and
 let `(z, l) ↦ σ l • T z` carry `m × ρ` to `μ`, with `T` measurable. Then a measurable `H`-invariant
@@ -207,22 +221,7 @@ instance {S : Subgroup H} : MeasurableSMul₂ S X := ⟨.smul (by fun_prop) meas
 /-- Let a group H act measurably on X, ν an s-finite measure on H, μ an s-finite H-invariant
 measure on X, β : X → [0,∞] measurable. Then (x,h) ↦ hx pushes (βμ) × ν forward to the measure
 with density x ↦ ∫ β(h⁻¹x) dν(h) with respect to μ. -/
-@[to_additive]
-lemma measurePreserving_smul_prod (hβ : Measurable β) :
-    MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((μ.withDensity β).prod ν)
-      (μ.withDensity fun x : X ↦ ∫⁻ h : H, β (h • x) ∂ν.inv) := by
-  have h_smul : Measurable fun p : X × H ↦ p.2 • p.1 := by fun_prop
-  refine ⟨h_smul, ext fun s hs ↦ ?_⟩
-  -- Both sides are integrals over `h`; for fixed `h` substitute `x ↦ h • x`, which preserves `μ`.
-  have h_slice (h : H) : μ.withDensity β ((h • ·) ⁻¹' s) = ∫⁻ x in s, β (h⁻¹ • x) ∂μ := by
-    rw [← (measurePreserving_smul h μ).setLIntegral_comp_preimage hs (by fun_prop)]
-    simp (disch := measurability)
-  rw [map_apply h_smul hs, prod_apply_symm (h_smul hs), withDensity_apply _ hs]
-  calc
-    _ = ∫⁻ h, ∫⁻ x in s, β (h⁻¹ • x) ∂μ ∂ν := lintegral_congr h_slice
-    _ = ∫⁻ x in s, ∫⁻ h, β (h⁻¹ • x) ∂ν ∂μ := lintegral_lintegral_swap (by fun_prop)
-    _ = ∫⁻ x in s, ∫⁻ h, β (h • x) ∂ν.inv ∂μ := by
-      simp (disch := fun_prop) [Measure.inv, lintegral_map]
+@[to_additive existing] alias measurePreserving_smul_prod := measurePreserving_smul_prod_withDensity
 
 /-- Unfolding: for an inversion invariant s-finite measure `ν` on `H`, an s-finite invariant measure
 `μ` on `X` and a cutoff `β`, the map `(x, h) ↦ h • x` carries `(β μ) × ν` to `μ`. -/
@@ -345,8 +344,10 @@ variable {I H X G : Type*} [MeasurableSpace I] [MeasurableSpace H] [Countable I]
 /-! ### Counting measure and sums of weights -/
 
 /-- The integral of a complex function against the counting measure of a countable set is its sum
-(both are zero when the function is not summable). -/
-lemma integral_count_eq_tsum (f : I → ℂ) : ∫ x : I, f x ∂count = ∑' x : I, f x := by
+(both are zero when the function is not summable). The argument applies to any finite-dimensional
+real normed space, where summability implies summability of the norms. -/
+lemma integral_count_eq_tsum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (f : I → E) : ∫ x : I, f x ∂count = ∑' x : I, f x := by
   simpa [count] using integral_sum_dirac (f := f) (c := 1) (x := id) fun _ ↦ ENNReal.one_ne_top
 
 /-- If nonnegative weights `f x` in `[0, ∞]` sum to one, the sum of their multiples of a complex
@@ -474,6 +475,36 @@ lemma integral_quotMeasure_tsum_eq {f : G → ℂ} (hf : Integrable f μ) :
 end New
 
 end CutoffExistence
+
+open MeasureTheory Measure in
+/-- Let `μ` be a left invariant measure on a group `G` and `J` an open subgroup.
+The integral of a function on the cosets `y J` is the volume of `J` times its sum over the cosets.
+If the sum does not converge, both sides are zero. -/
+lemma New.integral_comp_quotientMk {G E : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousMul G] [TopologicalSpace.SeparableSpace G] [MeasurableSpace G] [BorelSpace G]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] (μ : Measure G)
+    [μ.IsMulLeftInvariant] {J : Subgroup G} (hJ : IsOpen (J : Set G))
+    (f : G ⧸ J → E) : ∫ y : G, f y ∂μ = μ.real J • ∑' q : G ⧸ J, f q := by
+  -- The image of `μ` on the countable discrete quotient is `μ J` times the counting measure.
+  have : DiscreteTopology (G ⧸ J) := QuotientGroup.discreteTopology hJ
+  have : TopologicalSpace.SeparableSpace (G ⧸ J) :=
+    (QuotientGroup.isQuotientMap_mk J).separableSpace
+  have : Countable (G ⧸ J) := TopologicalSpace.separableSpace_iff_countable.1 inferInstance
+  let : MeasurableSpace (G ⧸ J) := ⊤
+  have h_meas : Measurable (QuotientGroup.mk : G → G ⧸ J) := fun s _ ↦
+    ((isOpen_discrete s).preimage QuotientGroup.continuous_mk).measurableSet
+  have h_map : μ.map QuotientGroup.mk = μ J • (count : Measure (G ⧸ J)) := by
+    refine ext_of_singleton fun q ↦ ?_
+    obtain ⟨a : G, rfl⟩ := QuotientGroup.mk_surjective q
+    have h_coset : QuotientGroup.mk ⁻¹' {(a : G ⧸ J)} = (fun y : G ↦ a⁻¹ * y) ⁻¹' J :=
+      Set.ext fun y ↦ by simp [eq_comm (b := (a : G ⧸ J)), QuotientGroup.eq]
+    simp [map_apply h_meas (measurableSet_singleton _), h_coset]
+  have h_count : ∫ q : G ⧸ J, f q ∂count = ∑' q : G ⧸ J, f q :=
+    New.integral_count_eq_tsum f
+  let : MeasurableSpace E := borel E
+  have : BorelSpace E := ⟨rfl⟩
+  rw [← integral_map h_meas.aemeasurable measurable_from_top.aestronglyMeasurable, h_map,
+    integral_smul_measure, h_count, Measure.real]
 
 /-!
 ## Transport along equivariant measure preserving maps

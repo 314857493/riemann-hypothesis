@@ -462,7 +462,7 @@ lemma isTurn_diagonalCorner (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1
   ne_low_and_ne_lowExt := by simp
   -- The edges of the halves lie in the rectangle spanned by `(0, m)` and `(j, j + 1)`.
   endpoints_notMem := by
-    rintro ⟨u, v⟩ he
+    rintro ⟨u, v⟩ _
     grind [→ GridPath.eq_and_le_of_mem_edges, Prod.le_def]
   vertical := by simp [IsVerticalEdge]
   edgeChar_fst := by simp [edgeChar, IsVerticalEdge]

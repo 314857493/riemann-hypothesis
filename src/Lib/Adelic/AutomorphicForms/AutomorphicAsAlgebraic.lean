@@ -127,7 +127,7 @@ def toAlgFormFun (y : G E (1 : n → ℤˣ) → ℂ) (g : Gf E n) : WeylIndex n 
 form: its stabiliser is open and it is equivariant under rational points. -/
 lemma toAlgFormFun_mem_algForm {y : G E (1 : n → ℤˣ) → ℂ}
     (hy : (stdSpace E n).IsAutomorphic y) : toAlgFormFun κ e l y ∈ AlgForm n κ e := by
-  obtain ⟨hy_cont, hy_rat, K, hK⟩ := hy
+  obtain ⟨_, hy_rat, K, hK⟩ := hy
   refine ⟨?_, fun γ g ↦ ?_⟩
   · -- An open subgroup `K` fixing `y` lies in the stabiliser of `y♭`, which is therefore open.
     exact isOpen_mono (H₁ := K.1) (fun k hk g ↦ by simp [toAlgFormFun, ← hK k hk ⟨_, g⟩]) K.2

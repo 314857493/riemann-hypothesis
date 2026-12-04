@@ -386,7 +386,7 @@ theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
   -- The constant is the finite orbital integral in the definite space `W₀` with frame `u`.
   obtain ⟨W₀, rfl, hy₀, -⟩ := exists_ratEmbed_eq_diagTorus (s := 1) (σ := 1) hu hz
   -- The centraliser is cut with `W₀.Γf`, which contains it, so that it is seen to be discrete.
-  obtain ⟨β, hβ_meas, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
+  obtain ⟨β, _, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
       (Measure.count : Measure ↥(W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin)) β :=
     (hasCutoff_count _).out
   refine ⟨∫ v, (β v).toReal • φ.val (v⁻¹ * W₀.embFin ⟨y, hy₀⟩ * v),

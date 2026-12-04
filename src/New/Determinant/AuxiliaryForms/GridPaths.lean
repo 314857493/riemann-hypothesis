@@ -70,6 +70,7 @@ def squares : ∀ {a b : ℕ}, GridPath a₀ b₀ a b → Finset (ℕ × ℕ)
   | a, b, down p => p.squares ∪ range a ×ˢ {b}
   | _, _, right p => p.squares
 
+/-- The column path from `(0, m)` to `(0, m)` along the first column is the empty path `nil`. -/
 lemma column_self : column (le_refl m) = nil := by
   rw [column, Nat.decreasingInduction_self]
 

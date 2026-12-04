@@ -398,7 +398,7 @@ private lemma isCell_principalCompletion {G : Type} [CommRing G] [PreValuationRi
   have hW_nzd : NoZeroDivisors W := by
     refine ⟨fun {a b} hab ↦ or_iff_not_imp_right.mpr fun hb ↦ eq_zero_of_forall_pow_dvd fun n ↦ ?_⟩
     refine (dvd_total _ a).resolve_right ?_
-    rintro ⟨d, hd⟩
+    rintro ⟨d, _⟩
     refine hb (h_reg.pow n ?_)
     have h_pow : (p : W) ^ n = a * d := by rwa [← map_natCast π]
     simp [h_pow, mul_right_comm, hab]

@@ -300,7 +300,7 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
     rw [D.conjTranspose_isotropicBasisFin, ← mulVec_mulVec, h_rat] at h_supp
     rw [← h_proj, Matrix.map_mul, Matrix.map_mul, ← mulVec_mulVec, ← mulVec_mulVec, h_supp,
       mulVec_zero, mulVec_zero]
-  refine ⟨W, fun y hy ↦ ?_, fun p q h_deg ↦ ?_⟩
+  refine ⟨W, fun y hy ↦ ?_, fun p q _ ↦ ?_⟩
   · rw [mem_lattice, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_mulVec, Units.inv_mul, one_mulVec]
     exact IsIntMatrix.mulVec (fun p q ↦ hl (p, q)) hy
   · have h_entry : (α : (𝔸f E)ˣ)⁻¹.val * sh p q = star b⁻¹.val * W p q := by

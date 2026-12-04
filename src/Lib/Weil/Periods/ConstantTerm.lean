@@ -233,7 +233,7 @@ lemma zeroTerm_omega_of_inclMatrix [WeilData E] (D : U.Splitting V₀ {i // 0 < 
     let Δ : Matrix n n₀ (𝔸 E) :=
       U.ratCoordMatrix g * D.i.map toAdele - D.i.map toAdele * V₀.ratCoordMatrix g₀
     have hΔ : D.iCoord * (U.x⁻¹.val * Δ) = 0 := by
-      obtain ⟨-, h_iCoord_k, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
+      obtain ⟨-, _, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
       rwa [← kAdelic_mul_submatrix D hD Δ h_rows]
     obtain ⟨-, h_iCoord, -⟩ := D.coord_mul_frame_mul.2.1 g₀.adeleMatrix
     -- Back in standard coordinates the defect is `g.adeleMatrix * D.iAdelic - D.iAdelic *
@@ -615,7 +615,7 @@ lemma tsum_constTerm_agreesWithStringMap (hd : ∀ b : ι', d (Y'.stringReversal
   set y : Matrix ι ι' (𝔸 E) :=
     of fun a b ↦ if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then v a b else 0 with hy
   -- By `hd` and `hd_le` the adjoint of `y` has positive degree.
-  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a hba ↦ by
+  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a _ ↦ by
     -- The adjoint moves an entry of `y` to opposite grades on both sides.
     have h_drop : ¬0 ⊔ Y'.gradeOf (Y'.stringReversal b) < Y.gradeOf (Y.stringReversal a) := by
       have h_le : d (Y'.stringReversal b) ≤ Y'.gradeOf (Y'.stringReversal b) ⊔ 0 := hd_le _
@@ -800,7 +800,7 @@ lemma IsEquivariant.unipotent_mul_constTerm (hd : ∀ b : ι', d (Y'.stringRever
     rw [hW.unipotent_mul u hu_deg, homBicharacter_eq, ← Matrix.mul_assoc,
       Y.formAdjoint_stringMap_mul_stringMap_eq_shift, unipotentChar]
   -- In the constant term, `u` replaces `w` by `w u`, and we return to `w` at the cost of a phase.
-  have hu : u.val ∈ Y.unipotent := Y.mem_unipotent.2 fun a b hab ↦ hu_deg a b (by omega)
+  have hu : u.val ∈ Y.unipotent := Y.mem_unipotent.2 fun a b _ ↦ hu_deg a b (by omega)
   set f' : 𝒮 (V.hom V') := twistedPairWeil α (r.val, h) f
   have h_move : Y.constTerm d (twistedPairWeil α (u.val * r.val, h) f) w =
       Y.constTerm d f' (w * V.ratCoordMatrix u) := by
@@ -887,7 +887,7 @@ lemma isEquivariant_unfoldStep (hW : Y.IsEquivariant W) (hc : Y'.genericConst = 
       Y.constTermAtStringMap Y' α f g (u * h') = Y'.unipotentChar u * Y.constTermAtStringMap Y' α f
         g h' := by
     rw [constTermAtStringMap, constTerm_eq_homBicharacter_mul hd _ _ T_deg, ← one_mul g,
-      constTerm_mul_of_mem_unipotent hd (δ := u) (one_mem _) fun a b hab ↦ u_deg a b (by omega)]
+      constTerm_mul_of_mem_unipotent hd (δ := u) (one_mem _) fun a b _ ↦ u_deg a b (by omega)]
     -- The phase is `Y'.unipotentChar u`, since `T T† = Y'.shift` for equal constants.
     simp [unipotentChar, homBicharacter_eq, ← Y.stringMap_mul_formAdjoint_stringMap_eq_shift hc,
       ← Matrix.mul_assoc, ← map_mul, trace_mul_comm _ (Y.stringMap Y'), field]

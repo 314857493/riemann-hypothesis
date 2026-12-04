@@ -435,7 +435,7 @@ lemma exists_lattice_inclXFin_mul_eq [HasPrimitiveRoot5040 E]
     exact h_int c
   have h_gram (u : Gf E ι) : (T u)ᴴ * T u = Bᴴ * V.J.map (algebraMap E (𝔸f E)) * B := by
     simp only [T, ← Space.gram_frame_inv u, conjTranspose_mul, Matrix.mul_assoc]
-  obtain ⟨k, hk, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
+  obtain ⟨k, _, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
     witt_Ô hB hB' ((h_gram x).trans (h_gram x').symm)
   have h_fix : V.ratCoordMatrixFin (x' * k * x⁻¹) * B = B :=
     calc V.ratCoordMatrixFin (x' * k * x⁻¹) * B = (V.xFin * x'.val).val * (k.val.val * T x) := by

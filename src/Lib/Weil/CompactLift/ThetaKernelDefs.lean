@@ -264,8 +264,8 @@ U(n) and `y` of U(n') (signs `1`), the real Weil representation `realPairWeil ea
 `schurCoeffPoly A ξ = Aᵀ S_κ(z) ξ` to `schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ
 e x ξ)`. That is, `y⁻¹` acts on the covector `A` and `x` acts on the vector `ξ` by the conjugate
 Weyl representations of weights `(κ, ea)` and `(κ, e)`. -/
-lemma realPairWeil_schurCoeffPoly {ea : InfinitePlace E → ℤ} (x : GInf E (1 : n → ℤˣ))
-    (y : GInf E (1 : n' → ℤˣ)) (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
+lemma realPairWeil_schurCoeffPoly (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 : n' → ℤˣ))
+    (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n κ → ℂ) :
     realPairWeil (s := 1) (s' := 1) ea eb (x, y) (schurCoeffPoly A ξ) =
       schurCoeffPoly (A ᵥ* conjWeylMatrix κ ea y⁻¹) (conjWeylRep κ e x ξ) := by
   -- By `realPairWeil_polyVector`, `(x⁻¹, y)` substitutes `yᵀ z xᵀ` for `z`, times powers of `det x`
@@ -374,7 +374,7 @@ of weights `ea`, `eb` and a subgroup `K` of the finite points. The data are the 
 datum `f` gives a linear map from vectors of weight `(κ, e)` in rank `n` to those of weight
 `(κ, ea)` in rank `n'`. Its matrix is `schurJet κ (jetSeries _ c f)`: the jets along `schur κ` of
 the Taylor series of the theta function of `f`, with derivatives scaled by `c`. -/
-def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E} {ea : InfinitePlace E → ℤ}
+def thetaKernel (hκ : IsLiftWeight n n' κ eb e) (c : ℂ) {a b : AutChar E}
     {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ} (ha : a.HasWeight ea ψ)
     (hb : b.HasWeight eb ψ') (K : Subgroup (Gf E n)) :
     Kernel n n' κ e ea K ((stdSpace E n).hom (stdSpace E n')).finitePart where

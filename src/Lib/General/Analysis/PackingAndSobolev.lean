@@ -195,6 +195,53 @@ lemma lintegral_sobolev_trace {Ω E L : Type*} [MeasurableSpace Ω] {σ : Measur
       simp (disch := intros; first | positivity | fun_prop) [mul_pow, lintegral_finsetSum,
         ofReal_add, ofReal_sum_of_nonneg, Finset.mul_sum, mul_assoc]
 
+/-- One coordinate elimination step in `sobolev_trace_cube`: if integrating `normSq i` over
+`insert d s` on `[0, ε]` is bounded by `M` for all words `i` of length at most `s.card + 1`, and
+`normSq i` obeys the one-dimensional Sobolev trace bound along coordinate `d`, then integrating
+`normSq i` over `s` is bounded by `2 / ε * (1 + (card L * Λ) ^ 2) * M` for all words `i` of length
+at most `s.card`. -/
+private lemma lmarginal_sobolev_trace_step {L D : Type*} [Fintype L] [Fintype D] [DecidableEq D]
+    {ε Λ : ℝ} (hε : 0 < ε) (normSq : List L → (D → ℝ) → ℝ≥0∞)
+    (normSq_meas : ∀ i : List L, Measurable (normSq i))
+    {d : D} {s : Finset D} (hd_notMem : d ∉ s) {M : ℝ≥0∞}
+    (h_trace : ∀ (i : List L) (x : D → ℝ), x ∈ Icc 0 (fun _ : D ↦ ε) → x d = 0 →
+      normSq i x ≤ ∫⁻ t in Icc 0 ε, .ofReal (2 / ε) *
+        (normSq i (update x d t) +
+          .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)))
+    (hM : ∀ i : List L, i.length ≤ s.card + 1 →
+      (∫⋯∫⁻_(insert d s), normSq i ∂fun _ : D ↦ volume.restrict (Icc 0 ε)) 0 ≤ M)
+    {i : List L} (hi : i.length ≤ s.card) :
+    (∫⋯∫⁻_s, normSq i ∂fun _ : D ↦ volume.restrict (Icc 0 ε)) 0 ≤
+      ENNReal.ofReal (2 / ε * (1 + (card L * Λ) ^ 2)) * M := by
+  let μ (_ : D) : Measure ℝ := volume.restrict (Icc 0 ε)
+  let bound (x : D → ℝ) : ℝ≥0∞ := ∫⁻ t, .ofReal (2 / ε) *
+    (normSq i (update x d t) +
+      .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)) ∂μ d
+  simp_rw [lmarginal_insert' _ (normSq_meas _) hd_notMem] at hM
+  have slice_meas (j : List L) :
+      Measurable fun y : s → ℝ ↦ ∫⁻ t, normSq j (update (updateFinset 0 s y) d t) ∂μ d :=
+    ((normSq_meas j).comp measurable_update').lintegral_prod_right'.comp measurable_updateFinset
+  calc (∫⋯∫⁻_s, normSq i ∂μ) 0
+    _ ≤ (∫⋯∫⁻_s, bound ∂μ) 0 := by
+      simp_rw [lmarginal, μ, ← restrict_pi_pi]
+      refine setLIntegral_mono' (by measurability) fun y hy ↦ h_trace i _ ?_ ?_
+      · simp only [← pi_univ_Icc, mem_univ_pi] at hy ⊢
+        intro j
+        by_cases j ∈ s <;> simp_all [updateFinset, hε.le]
+      · simp [updateFinset, hd_notMem]
+    _ = .ofReal (2 / ε) * ((∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq i (update x d t) ∂μ d) ∂μ) 0 +
+        .ofReal (card L * Λ ^ 2) *
+          ∑ l, (∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq (l :: i) (update x d t) ∂μ d) ∂μ) 0) := by
+      simp (disch := intros; fun_prop) only [bound, lmarginal, lintegral_const_mul,
+        lintegral_add_left, lintegral_finsetSum]
+    _ ≤ .ofReal (2 / ε) * (M + .ofReal (card L * Λ ^ 2) * ∑ l : L, M) := by
+      gcongr with l
+      · exact hM i (by lia)
+      · exact hM (l :: i) (by simpa)
+    _ = .ofReal (2 / ε * (1 + (card L * Λ) ^ 2)) * M := by
+      simp (disch := positivity) [ofReal_add, ofReal_mul, mul_pow]
+      ring
+
 /-- Sobolev trace at the corner of a cube. Let `D` and `L` be finite types and, for every word
 (list) `i` in the alphabet `L`, let `f i x ω` take values in a real inner product space and be
 measurable in `x ∈ ℝ ^ D` and a parameter `ω`.
@@ -224,16 +271,15 @@ lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure �
   let normSq (i : List L) (x : D → ℝ) : ℝ≥0∞ := ∫⁻ ω, ‖f i x ω‖ₑ ^ 2 ∂σ
   let μ (_ : D) : Measure ℝ := volume.restrict (Icc 0 ε)
   have normSq_meas (i : List L) : Measurable (normSq i) := by fun_prop
-  let bound (i : List L) (d : D) (x : D → ℝ) : ℝ≥0∞ := ∫⁻ t, .ofReal (2 / ε) *
-    (normSq i (update x d t) +
-      .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)) ∂μ d
   -- The trace inequality for the slice of `f i` through `x` in the direction `d`.
   have trace (i : List L) (d : D) (x : D → ℝ) (hx : x ∈ Icc 0 fun _ : D ↦ ε) (hxd : x d = 0) :
-      normSq i x ≤ bound i d x := by
+      normSq i x ≤ ∫⁻ t in Icc 0 ε, .ofReal (2 / ε) *
+        (normSq i (update x d t) +
+          .ofReal (card L * Λ ^ 2) * ∑ l, normSq (l :: i) (update x d t)) := by
     have in_cube (t : ℝ) (ht : t ∈ Icc 0 ε) : update x d t ∈ Icc 0 fun _ : D ↦ ε :=
       ⟨le_update_iff.2 ⟨ht.1, fun j _ ↦ hx.1 j⟩, update_le_iff.2 ⟨ht.2, fun j _ ↦ hx.2 j⟩⟩
     have h_zero : update x d 0 = x := update_eq_self_iff.2 hxd.symm
-    simpa [bound, μ, h_zero] using lintegral_sobolev_trace
+    simpa [h_zero] using lintegral_sobolev_trace
       (g := fun t ↦ f i (update x d t)) (h := fun l t ↦ f (l :: i) (update x d t))
       (by fun_prop) (fun l ↦ by fun_prop) hε hε_le
       (h_deriv.mono fun ω hω t ht ↦ hω i d x t (in_cube t ht))
@@ -253,29 +299,8 @@ lemma sobolev_trace_cube {Ω E L D : Type*} [MeasurableSpace Ω] {σ : Measure �
     rw [pow_succ, ofReal_mul (by positivity), mul_assoc]
     -- Apply the induction hypothesis with `c * M` in place of `M`; `hM` covers both `i` and the
     -- longer words `l :: i`.
-    refine ih _ fun i hi ↦ ?_
-    simp_rw [lmarginal_insert' _ (normSq_meas _) hd_notMem] at hM
-    have slice_meas (j : List L) :
-        Measurable fun y : s → ℝ ↦ ∫⁻ t, normSq j (update (updateFinset 0 s y) d t) ∂μ d :=
-      ((normSq_meas j).comp measurable_update').lintegral_prod_right'.comp measurable_updateFinset
-    calc (∫⋯∫⁻_s, normSq i ∂μ) 0
-      _ ≤ (∫⋯∫⁻_s, bound i d ∂μ) 0 := by
-        simp_rw [lmarginal, μ, ← restrict_pi_pi]
-        refine setLIntegral_mono' (by measurability) fun y hy ↦ trace i d _ ?_ ?_
-        · simp only [← pi_univ_Icc, mem_univ_pi] at hy ⊢
-          intro j
-          by_cases j ∈ s <;> simp_all [updateFinset, hε.le]
-        · simp [updateFinset, hd_notMem]
-      _ = .ofReal (2 / ε) * ((∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq i (update x d t) ∂μ d) ∂μ) 0 +
-          .ofReal (card L * Λ ^ 2) *
-            ∑ l, (∫⋯∫⁻_s, (fun x ↦ ∫⁻ t, normSq (l :: i) (update x d t) ∂μ d) ∂μ) 0) := by
-        simp (disch := intros; fun_prop) only [bound, lmarginal, lintegral_const_mul,
-          lintegral_add_left, lintegral_finsetSum]
-      _ ≤ .ofReal (2 / ε) * (M + .ofReal (card L * Λ ^ 2) * ∑ l : L, M) := by
-        gcongr with l
-        · exact hM i (by lia)
-        · exact hM (l :: i) (by simpa)
-      _ = .ofReal c * M := by simp (disch := positivity) [c, ofReal_add, ofReal_mul, mul_pow]; ring
+    exact ih _ fun i hi ↦
+      lmarginal_sobolev_trace_step hε normSq normSq_meas hd_notMem (trace · d) hM hi
 
 end SobolevChain
 

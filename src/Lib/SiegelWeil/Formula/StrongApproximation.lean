@@ -65,15 +65,21 @@ variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decidable
   [DecidableEq m] {s : n → ℤˣ} {s₀ : m → ℤˣ} {W : Space E n s} {W₀ : Space E m s₀}
   (H : W.Splitting W₀ Unit)
 
+section RadicalInvariant
+
+variable {D : G E s → ℂ}
+  (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
+    (g : G E s), D (H'.radicalElement c z * g) = D g)
+  (R : Set (FinPlace E))
+
+include h_rad
+
 /-- Let `D` be left invariant under the radical elements `H'.radicalElement c z` of every splitting
 `H'` of a hyperbolic plane off `W` with complement `W₀`, and let `R` be a set of finite places. For
 each quasi-reflection `ρ` of `W₀`, given by a vector `v` and a unit `σ` with `σ + σ̄ = ⟨v, v⟩`,
 there is a torus element `a` such that `D` is left invariant under the components on `R ∪ R̄`
 (`closurePart R`) of the Levi element `H.levi (a, ρ)`. -/
-lemma exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
-    (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
-      (g : G E s), D (H'.radicalElement c z * g) = D g)
-    (R : Set (FinPlace E)) (v : m → E) (σ : Eˣ)
+lemma exists_torus_mul_quasiReflection_fixes (v : m → E) (σ : Eˣ)
     (hσ : σ + star (σ : E) = star v ⬝ᵥ W₀.J *ᵥ v) :
     ∃ a : GL Unit (𝔸 E), ∀ g : G E s,
       D (closurePart R (H.levi (a,
@@ -131,10 +137,7 @@ lemma exists_torus_mul_quasiReflection_fixes {D : G E s → ℂ}
 off `W` with complement `W₀`. Then for each set `R` of finite places and each rational point `γ` of
 `W₀` it is left invariant under the components on `R ∪ R̄` (`closurePart R`) of a Levi element with
 `W₀`-block `γ`. -/
-lemma exists_torus_mul_rational_fixes {D : G E s → ℂ}
-    (h_rad : ∀ (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
-      (g : G E s), D (H'.radicalElement c z * g) = D g)
-    (R : Set (FinPlace E)) (γ : U W₀.J) :
+lemma exists_torus_mul_rational_fixes (γ : U W₀.J) :
     ∃ a : GL Unit (𝔸 E), ∀ g : G E s, D (closurePart R (H.levi (a, W₀.ratEmbed γ)) * g) = D g := by
   -- `Γ` is the group of all rational points of `W₀` with this property: those that lift to an
   -- element of the Levi group whose components on `R ∪ R̄` stabilise `D` under left translation.
@@ -160,6 +163,8 @@ lemma exists_torus_mul_rational_fixes {D : G E s → ℂ}
       (by simp [show γ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 γ.property]) Γ hΓ
   obtain rfl : γ = γ' := Subtype.ext (Units.ext (by simp [← hγ]))
   exact (mem_Γ γ).1 hγ'Γ
+
+end RadicalInvariant
 
 /-- Let `H` split a hyperbolic plane off `W` with complement `W₀`, and let `D` be continuous on the
 adelic unitary group of `W` and left invariant under rational points (`IsAutFunction`). Let `S` be a

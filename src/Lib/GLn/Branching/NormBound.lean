@@ -299,6 +299,30 @@ lemma toPoly_eq_mul_of_comulMatrix_mulVec_eq [IsDomain R] [Infinite R] [Decidabl
   exact (vecMul_comulMatrix_eq_iff.mp h_coord).symm
 
 omit [∀ τ, DecidableEq (n τ)] in
+/-- If `β τ h + α τ h = κ' τ h + γ τ h` for `0 < h < rankAt n τ`, the weight `λ_(β + α)` is the
+sum of the weights `λ_γ` and `λ_κ'`, with `λ = New.diagramWeight`. -/
+private lemma diagramWeight_add_eq_of_add_eq
+    (h_sum : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), (β + α) τ h = (κ' + γ) τ h) :
+    diagramWeight (rankAt n) (β + α) =
+      diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
+  ext ⟨τ, i⟩
+  rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
+    ← sum_add_distrib]
+  refine sum_congr rfl fun h h_mem ↦ (h_sum τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
+    (add_comm _ _)
+  exact (Nat.zero_le _).trans_lt (mem_Ioo.mp h_mem).1
+
+/-- If every positive column height is at least `q`, each row of index less than `q` has the
+weight of row zero. -/
+private lemma diagramWeight_eq_first_of_lt {r : Φ → ℕ} {δ : Φ → ℕ → ℕ} {τ : Φ} {i q : ℕ}
+    (hi : i < q) (hδ : ∀ h ∈ Ioo 0 (r τ), h < q → δ τ h = 0) :
+    diagramWeight r δ (τ, i) = diagramWeight r δ (τ, 0) := by
+  rw [diagramWeight_apply, diagramWeight_apply]
+  refine sum_subset (Ioo_subset_Ioo_left (Nat.zero_le i)) fun h hh h_out ↦ hδ h hh ?_
+  have h_le : h ≤ i := le_of_not_gt fun h_gt ↦ h_out (mem_Ioo.mpr ⟨h_gt, (mem_Ioo.mp hh).2⟩)
+  exact h_le.trans_lt hi
+
+omit [∀ τ, DecidableEq (n τ)] in
 /-- Let `e` be a row order in which every row stands at most one place before its place in
 `rowEquivFin`. Let `κ'` have no column of height below `q`, let `β` have none of height `q` or
 more and `α` none of a height `h` with `0 < h < q`, and let `β τ h + α τ h = κ' τ h + γ τ h` for
@@ -315,52 +339,20 @@ lemma diagramWeight_add_le_of_ne_zero {q : ℕ} (e : ∀ τ : Φ, n τ ≃ Fin (
     diagramWeight (rankAt n) β (τ, e τ a) + diagramWeight (rankAt n) α (τ, 0) ≤
       diagramWeight (rankAt n) γ (τ, e τ a) +
         diagramWeight (rankAt n) κ' (τ, rowEquivFin n τ a) := by
-  simp only [diagramWeight_apply] at h_ne ⊢
-  -- Some column of `β` is higher than `e τ a`, so `e τ a + 1 < q`, and the row stands before
-  -- the place `q` in `rowEquivFin`.
-  obtain ⟨h₀, h₀_mem, h₀_ne⟩ := exists_ne_zero_of_sum_ne_zero h_ne
-  have h_lt : (e τ a : ℕ) + 1 < q := by
-    by_contra! h_ge
-    exact h₀_ne (hβ τ h₀ (h_ge.trans (mem_Ioo.mp h₀_mem).1))
-  -- The columns of `α` of positive height are higher than `e τ a`.
-  have h_α : ∑ h ∈ Ioo 0 (rankAt n τ), α τ h ≤ ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), α τ h := by
-    refine sum_le_sum_of_ne_zero fun h h_mem h_ne ↦ ?_
-    refine mem_Ioo.mpr ⟨lt_of_not_ge fun h_le ↦ h_ne (hα τ h h_mem ?_), (mem_Ioo.mp h_mem).2⟩
-    omega
-  -- So are the columns of `κ'` beyond the place of the row in `rowEquivFin`.
-  have h_κ' : ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), κ' τ h ≤
-      ∑ h ∈ Ioo (rowEquivFin n τ a : ℕ) (rankAt n τ), κ' τ h := by
-    refine sum_le_sum_of_ne_zero fun h h_mem h_ne ↦ ?_
-    refine mem_Ioo.mpr ⟨lt_of_not_ge fun h_le ↦ h_ne (hq τ h ?_), (mem_Ioo.mp h_mem).2⟩
-    have h_place := he τ a
-    omega
-  have h_split : ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), β τ h +
-        ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), α τ h =
-      ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), κ' τ h + ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), γ τ h := by
-    rw [← sum_add_distrib, ← sum_add_distrib]
-    refine sum_congr rfl fun h h_mem ↦ h_sum τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)
-    exact (Nat.zero_le _).trans_lt (mem_Ioo.mp h_mem).1
-  calc ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), β τ h + ∑ h ∈ Ioo 0 (rankAt n τ), α τ h
-    _ ≤ ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), β τ h +
-        ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), α τ h := Nat.add_le_add_left h_α _
-    _ = ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), γ τ h +
-        ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), κ' τ h := h_split.trans (add_comm _ _)
-    _ ≤ ∑ h ∈ Ioo (e τ a : ℕ) (rankAt n τ), γ τ h +
-        ∑ h ∈ Ioo (rowEquivFin n τ a : ℕ) (rankAt n τ), κ' τ h := Nat.add_le_add_left h_κ' _
-
-omit [∀ τ, DecidableEq (n τ)] in
-/-- If `β τ h + α τ h = κ' τ h + γ τ h` for `0 < h < rankAt n τ`, the weight `λ_(β + α)` is the
-sum of the weights `λ_γ` and `λ_κ'`, with `λ = New.diagramWeight`. -/
-private lemma diagramWeight_add_eq_of_add_eq
-    (h_sum : ∀ τ : Φ, ∀ h ∈ Ioo 0 (rankAt n τ), (β + α) τ h = (κ' + γ) τ h) :
-    diagramWeight (rankAt n) (β + α) =
-      diagramWeight (rankAt n) γ + diagramWeight (rankAt n) κ' := by
-  ext ⟨τ, i⟩
-  rw [Finsupp.add_apply, diagramWeight_apply, diagramWeight_apply, diagramWeight_apply,
-    ← sum_add_distrib]
-  refine sum_congr rfl fun h h_mem ↦ (h_sum τ h (mem_Ioo.mpr ⟨?_, (mem_Ioo.mp h_mem).2⟩)).trans
-    (add_comm _ _)
-  exact (Nat.zero_le _).trans_lt (mem_Ioo.mp h_mem).1
+  -- A column contributing to this row of `β` has height strictly between its index and `q`.
+  rw [diagramWeight_apply] at h_ne
+  obtain ⟨h, hh, h_nonzero⟩ := exists_ne_zero_of_sum_ne_zero h_ne
+  have h_lt : (e τ a : ℕ) + 1 < q :=
+    lt_of_le_of_lt (mem_Ioo.mp hh).1 (lt_of_not_ge fun hqh ↦ h_nonzero (hβ τ h hqh))
+  -- The rows of `α` and `κ'` in the comparison therefore have the weight of row zero.
+  have hκ' {i : ℕ} (hi : i < q) :
+      diagramWeight (rankAt n) κ' (τ, i) = diagramWeight (rankAt n) κ' (τ, 0) :=
+    diagramWeight_eq_first_of_lt hi fun h _ ↦ hq τ h
+  have hi : (e τ a : ℕ) < q := (Nat.le_succ _).trans_lt h_lt
+  have h_eq := DFunLike.congr_fun (diagramWeight_add_eq_of_add_eq h_sum) (τ, (e τ a : ℕ))
+  rw [hκ' ((he τ a).trans_lt h_lt)]
+  simpa only [diagramWeight_add, Finsupp.add_apply, diagramWeight_eq_first_of_lt hi (hα τ),
+    hκ' hi] using h_eq.le
 
 omit [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
 /-- Let `α` have no column of a height `h` with `0 < h < q`. Then the number of boxes of `α` in
