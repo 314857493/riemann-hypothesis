@@ -469,6 +469,43 @@ private lemma index_le_of_isFrob_pow_mem {V : OpenSubgroup Γ} {σ : Γ}
   simpa [Subgroup.index] using card_le_card_of_surjective
     (fun i : Fin f ↦ ((σ ^ i.val : Γ) : Γ ⧸ (V : Subgroup Γ))) (Quotient.ind h_cover)
 
+/-- For a finite extension `k'` of a local field `k` inside `Ω` and a subgroup `V` of `Γ`, the
+valuation subring `P = valRingBelow k' A` is integral and Noetherian over `O = valRingBelow k A`,
+giving `IsLocalGalois V k' A`, and every principal quotient `P / (x)` has cardinality
+`#(O / (x)) ^ [k' : k]`. -/
+private lemma isLocalGalois_and_card_quotient_span {V : Subgroup Γ} (k' : Type*) [Field k']
+    [Algebra k' Ω] [IsProGalois V k' Ω] [Algebra k k'] [IsScalarTower k k' Ω]
+    [FiniteDimensional k k'] :
+    IsLocalGalois V k' A ∧ IsNoetherian (valRingBelow k A) (valRingBelow k' A) ∧
+      ∀ x : valRingBelow k A,
+        Nat.card (valRingBelow k' A ⧸ span {algebraMap (valRingBelow k A) (valRingBelow k' A) x}) =
+          Nat.card (valRingBelow k A ⧸ span {x}) ^ finrank k k' := by
+  have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := G.isDiscreteValuationRing
+  have h_fin : Finite (ResidueField (valRingBelow k A)) := G.finite_residue
+  let O : ValuationSubring k := valRingBelow k A
+  let P : ValuationSubring k' := valRingBelow k' A
+  have charZero_k : CharZero k := (algebraMap k Ω).charZero
+  -- each `x : P` is integral over `O` in `Ω`, hence in `k'`, hence in `P`
+  have isIntegral_OP : Algebra.IsIntegral O P :=
+    ⟨fun x ↦ (G.isIntegral_valRingBelow ⟨algebraMap k' Ω x, x.property⟩).tower_bot_of_field
+      |>.tower_bot val_injective⟩
+  have isNoetherian_OP : IsNoetherian O P := isNoetherian O k k' P
+  have isNoetherianRing_P : IsNoetherianRing P := isNoetherianRing O k k' P
+  have faithfulSMul_OP : FaithfulSMul O P := .tower_bot O P k'
+  -- `P` is a noetherian valuation ring, not a field, with residue field finite over that of `O`.
+  have L : IsLocalGalois V k' A :=
+    { mem_decompGroup := fun g ↦ G.mem_decompGroup g
+      isDiscreteValuationRing :=
+        { not_a_field' := ne_bot_of_liesOver_of_ne_bot h_dvr.not_a_field' _ }
+      finite_residue := finite_of_finite h_fin }
+  refine ⟨L, isNoetherian_OP, fun x ↦ ?_⟩
+  -- `P / x = (O / x) ⊗ P` is free of rank `[k' : k]` over `O / x`.
+  have h_equiv : Nat.card (P ⧸ (span {x}).map (algebraMap O P)) =
+      Nat.card (Fin (finrank O P) → O ⧸ span {x}) :=
+    card_congr ((quotIdealMapEquivQuotTensor P (span {x})).toEquiv.trans
+      (basis (O ⧸ span {x}) (finBasis O P)).equivFun.toEquiv)
+  simpa [map_span, card_fun, IsFractionRing.finrank_eq O k P k'] using h_equiv
+
 /-- A finite extension of a local field is local. Here `Γ` is the Galois group of an algebraically
 closed field `Ω` of characteristic 0 over `k`, stabilising the valuation subring `A`, with `A ∩ k` a
 discrete valuation ring with finite residue field. Given an open subgroup `V` of `Γ` and a finite
@@ -483,7 +520,6 @@ lemma IsLocalGalois.isLocalExtension (V : OpenSubgroup Γ) (k' : Type*) [Field k
   -- rank `[k' : k]` over `O`. Counting `O / π` and `P / π` gives `e * f = [k' : k]`; if `V`
   -- contains inertia, then `Γ / V` has at most `f` elements, since the powers of a Frobenius `σ`
   -- meet every coset and `σ ^ f ∈ V`.
-  have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := G.isDiscreteValuationRing
   have h_fin : Finite (ResidueField (valRingBelow k A)) := G.finite_residue
   obtain ⟨π, hπ⟩ : ∃ π : kˣ, IsUniformizer A π.val := G.exists_isUniformizer
   obtain ⟨σ, hσ⟩ : ∃ σ : Γ, IsFrob A (residueCard k A) σ := G.exists_isFrob
@@ -491,29 +527,9 @@ lemma IsLocalGalois.isLocalExtension (V : OpenSubgroup Γ) (k' : Type*) [Field k
     (eq_fixingSubgroup_of_isProGalois (V := (V : Subgroup Γ))).right
   let O : ValuationSubring k := valRingBelow k A
   let P : ValuationSubring k' := valRingBelow k' A
-  have charZero_k : CharZero k := (algebraMap k Ω).charZero
-  -- each `x : P` is integral over `O` in `Ω`, hence in `k'`, hence in `P`
-  have isIntegral_OP : Algebra.IsIntegral O P :=
-    ⟨fun x ↦ (G.isIntegral_valRingBelow ⟨algebraMap k' Ω x, x.property⟩).tower_bot_of_field
-      |>.tower_bot val_injective⟩
-  have isNoetherian_OP : IsNoetherian O P := isNoetherian O k k' P
-  have isNoetherianRing_P : IsNoetherianRing P := isNoetherianRing O k k' P
-  have faithfulSMul_OP : FaithfulSMul O P := .tower_bot O P k'
-  -- `P` is a noetherian valuation ring, not a field, with residue field finite over that of `O`.
-  have L : IsLocalGalois (V : Subgroup Γ) k' A :=
-    { mem_decompGroup := fun g ↦ G.mem_decompGroup g
-      isDiscreteValuationRing :=
-        { not_a_field' := ne_bot_of_liesOver_of_ne_bot h_dvr.not_a_field' _ }
-      finite_residue := finite_of_finite h_fin }
+  obtain ⟨L, _, h_card⟩ := isLocalGalois_and_card_quotient_span (V := (V : Subgroup Γ)) k'
+  rw [← h_index] at h_card
   obtain ⟨π', hπ'⟩ := L.exists_isUniformizer
-  -- `P / x = (O / x) ⊗ P` is free of rank `[k' : k]` over `O / x`.
-  have h_card (x : O) :
-      Nat.card (P ⧸ span {algebraMap O P x}) = Nat.card (O ⧸ span {x}) ^ V.index := by
-    have h_equiv : Nat.card (P ⧸ (span {x}).map (algebraMap O P)) =
-        Nat.card (Fin (finrank O P) → O ⧸ span {x}) :=
-      card_congr ((quotIdealMapEquivQuotTensor P (span {x})).toEquiv.trans
-        (basis (O ⧸ span {x}) (finBasis O P)).equivFun.toEquiv)
-    simpa [map_span, card_fun, h_index, IsFractionRing.finrank_eq O k P k'] using h_equiv
   -- The ramification index `e`: `π` has the valuation of `π' ^ e`, and `e ≥ 0` as `π` is integral.
   obtain ⟨e, he⟩ : ∃ e : ℤ, valuationVia k' A (algebraMap k k' π) = valuationVia k' A π' ^ e :=
     hπ'.exists_valuationVia_eq_zpow L _ (by simp)

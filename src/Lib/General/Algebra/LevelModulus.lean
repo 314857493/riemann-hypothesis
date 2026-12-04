@@ -1,5 +1,6 @@
 module
 
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import Mathlib.Algebra.Polynomial.Reverse
 import Mathlib.LinearAlgebra.PiTensorProduct.Finite
 public import Lib.Adelic.AutomorphicForms.PAdicGauge
@@ -377,28 +378,22 @@ lemma New.GaloisRep.aeval_prod_eq_zero_of_mul_pow {K Z : Type*} {n : ℕ} [CommR
     aeval S (∏ i : Fin n, (X - C (α i))) = 0 := by
   -- Work in the `n`-th tensor power of `R = K[X] / (q)`, one factor for each index `i`.
   set q : K[X] := ∏ i, (X - C (a i))
-  let R : Type _ := K[X] ⧸ span {q}
-  have : Module.Finite K R := (monic_prod_X_sub_C a univ).finite_quotient
-  -- The class `ξ` of `X` is a unit of `R`, as it divides `q - q(0)` and `q(0)` is a unit.
-  let ξ : R := Ideal.Quotient.mk (span {q}) X
+  let R := AdjoinRoot q
+  have : Module.Finite K R := (monic_prod_X_sub_C a univ).finite_adjoinRoot
+  let ξ : R := AdjoinRoot.root q
   have hX : IsUnit ξ := by
-    refine isUnit_of_dvd_unit (map_dvd _ q.X_dvd_sub_C) ?_
-    have hq0 : IsUnit (q.coeff 0) := by
-      simpa [q, coeff_zero_prod] using (IsUnit.prod_univ_iff.mpr fun i : Fin n ↦ (ha i).neg)
-    have hq : Ideal.Quotient.mk (span {q}) q = 0 := Ideal.Quotient.mk_singleton_self q
-    rw [map_sub, hq, zero_sub]
-    exact ((hq0.map C).map (Ideal.Quotient.mk (span {q}))).neg
+    apply AdjoinRoot.isUnit_root_of_isUnit_coeff_zero
+    simpa [q, coeff_zero_prod] using (IsUnit.prod_univ_iff.mpr fun i : Fin n ↦ (ha i).neg)
   -- So `y = X ⊗ ⋯ ⊗ X` is a unit of a finite algebra: `p(y) = 0` for some `p` with `p(0) = 1`.
   let y : PiTensorProduct K fun _ : Fin n ↦ R := tprodMonoidHom K (Pi.constRingHom (Fin n) R ξ)
   have hy : IsUnit y := (hX.map (Pi.constRingHom (Fin n) R)).map (tprodMonoidHom K)
   obtain ⟨p, hp0, hp⟩ : ∃ p : K[X], p.coeff 0 = 1 ∧ aeval y p = 0 :=
     New.exists_annihilating_polynomial_of_isUnit y hy
   -- `ev i` sends `X` to `(T, a i)`; it is well defined on `R` as `q(T) = 0` and `q(a i) = 0`.
-  have h_vanish (i : Fin n) (r : K[X]) (hr : r ∈ span {q}) : aeval (T, a i) r = 0 :=
-    aeval_eq_zero_of_dvd_aeval_eq_zero (mem_span_singleton.1 hr) <| by
-      simp [aeval_prod_apply, hT, q, prod_eq_zero (mem_univ i)]
-  let ev (i : Fin n) : R →ₐ[K] Z × K := liftₐ (span {q}) (aeval (T, a i)) (h_vanish i)
-  have hev (i : Fin n) : ev i ξ = (T, a i) := aeval_X (T, a i)
+  let ev (i : Fin n) : R →ₐ[K] Z × K :=
+    (AdjoinRoot.algHomEquiv (Z × K) q).symm
+      ⟨(T, a i), by simp [aeval_prod_apply, hT, q, prod_eq_zero (mem_univ i)]⟩
+  have hev (i : Fin n) : ev i ξ = (T, a i) := AdjoinRoot.algHomEquiv_symm_apply_root _
   -- `L i` multiplies `ev i r` by `(S, -α i)` and adds the two components in `Z`.
   let L (i : Fin n) : R →ₗ[K] Z :=
     LinearMap.coprod LinearMap.id (Algebra.linearMap K Z) ∘ₗ

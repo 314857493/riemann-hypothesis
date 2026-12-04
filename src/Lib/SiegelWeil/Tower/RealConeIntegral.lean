@@ -132,11 +132,13 @@ lemma exists_prod_norm_sq_rpow_le {ι K : Type*} [Fintype ι] [NormedDivisionRin
     _ = (1 + ‖a.val‖) ^ (m * d) * (c ^ d * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹) := by
         rw [prod_mul_distrib, prod_const, card_univ, mul_pow, ← pow_mul, mul_assoc]
 
+variable (β : Bool)
+
 /-- The line term `lineTermReal A X β a v`, the slice of the Fock vector `v` at the point `a` of the
 isotropic line, decays rapidly in `a`, in every moment: `(1 + ‖a‖) ^ M` times its `N`-th moment
 `fockMoment N` is at most a finite constant, independent of `a` and `v`, times the `(N + M)`-th
 moment of `v`. -/
-lemma exists_fockMoment_lineTermReal_le (β : Bool) (N M : ℕ) :
+lemma exists_fockMoment_lineTermReal_le (N M : ℕ) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ (a : InfinitePlace E → ℂ) (v : PairFock E s' t'),
       (1 + ‖a‖ₑ) ^ M * fockMoment N (lineTermReal A X β a v) ≤ C * fockMoment (N + M) v := by
   -- The bound holds in the mixed model through which `lineTermReal` is defined, at the point `y`
@@ -162,7 +164,7 @@ of the line term at `a` of `k v`: the phases and determinants have modulus `1`. 
 archimedean component `(k : G E t').1` of `k`, paired with `1 : GInf E s'` on the `W'` side, acts on
 `Hom(W', V')` by composition (`pairHomInf`), and on the Fock space by the Weil representation
 `realWeil`. -/
-lemma fockMoment_coneIntegrand (β : Bool) (z : ℝ) (v : PairFock E s' t') (N : ℕ)
+lemma fockMoment_coneIntegrand (z : ℝ) (v : PairFock E s' t') (N : ℕ)
     (k : maxCompact E t') (a : (InfinitePlace E → ℂ)ˣ) :
     fockMoment N (coneIntegrand A X μ β z v (k, a)) =
       ‖(∏ w : InfinitePlace E, ‖a.val w‖ ^ 2) ^ z‖ₑ * fockMoment N
@@ -179,7 +181,7 @@ of `k v` (`k` acting through the Weil representation), times `∏ w, (a w / |a w
 `z`-th power of the idele norm of `a`. For `z > 0` and a Schwartz Fock vector `v` (all moments
 `fockMoment N v` finite), there is a function `φ` of `p`, integrable for the product Haar measure,
 such that the `N`-th moment of `coneIntegrand A X μ β z v p` is at most `‖φ p‖ₑ` for every `p`. -/
-lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 0 < z)
+lemma exists_integrable_fockMoment_coneIntegrand_le {z : ℝ} (hz : 0 < z)
     {v : PairFock E s' t'} (hv : IsSchwartzVector v) (N : ℕ) :
     ∃ φ : maxCompact E t' × (InfinitePlace E → ℂ)ˣ → ℝ, Integrable φ (haar.prod haar) ∧
       ∀ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
@@ -220,7 +222,7 @@ lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 
     _ = ‖(K k).toReal * L a‖ₑ := by rw [eNorm_mul (K k).toReal, eNorm_toReal (hK k)]
 
 /-- For every real exponent the cone integrand is continuous in `p = (k, a)`. -/
-lemma continuous_coneIntegrand (β : Bool) (z : ℝ) (v : PairFock E s' t') :
+lemma continuous_coneIntegrand (z : ℝ) (v : PairFock E s' t') :
     Continuous (coneIntegrand A X μ β z v) := by
   have h_coord (w : InfinitePlace E) :
       Continuous fun p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ ↦ p.2.val w :=
@@ -241,7 +243,7 @@ subgroup of `U(V')` and `a ∈ (InfinitePlace E → ℂ)ˣ`, `coneIntegrand A X 
 `∏ w, (a w / |a w|) ^ (2 μ w)` and the `z`-th power of the idele norm of `a`. For `z > 0` and a
 vector `v` all of whose moments are finite (`IsSchwartzVector v`), this integrand is integrable for
 the product Haar measure, and its integral over all `p` again has all moments finite. -/
-lemma integrable_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
+lemma integrable_coneIntegrand {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
     (hv : IsSchwartzVector v) :
     Integrable (coneIntegrand A X μ β z v) (haar.prod haar) ∧
       IsSchwartzVector (∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
@@ -255,7 +257,7 @@ lemma integrable_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) {v : PairFock 
 
 /-- For `z > 0` and a vector `v` all of whose moments are finite, all moments of the integral of the
 cone integrand are finite. -/
-lemma isSchwartzVector_integral_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
+lemma isSchwartzVector_integral_coneIntegrand {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
     (hv : IsSchwartzVector v) :
     IsSchwartzVector (∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
       coneIntegrand A X μ β z v p ∂haar.prod haar) :=

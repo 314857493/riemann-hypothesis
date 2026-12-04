@@ -91,9 +91,13 @@ variable {P : Parameters} (D : Data P)
 
 /-! ### The two squares -/
 
+section
+
+variable (z : Bool)
+
 /-- The two diagonals of the square with nodes `(i, n + 1)`, `(i, n + 2)`, `(i + 1, n)` and
 `(i + 1, n + 1)` have the same number of negative signs. -/
-lemma negCount_gridSigns_add (z : Bool) {i n : ℕ} :
+lemma negCount_gridSigns_add {i n : ℕ} :
     negCount (D.gridSigns z i 0 (n + 1)) + negCount (D.gridSigns z (i + 1) 0 (n + 1)) =
       negCount (D.gridSigns z i 0 (n + 1 + 1)) + negCount (D.gridSigns z (i + 1) 0 n) := by
   simp_rw [negCount_gridSigns_eq_sum, ← Finset.sum_add_distrib]
@@ -104,7 +108,7 @@ lemma negCount_gridSigns_add (z : Bool) {i n : ℕ} :
 /-- Fewer than half of the signs `gridSigns` at the node `(0, n + 1)`, taken with the offsets `i`
 and `i + 1`, are negative; both have the index set `GridIndex z 0 (n + 1)`. Only base entries can be
 negative: the added blocks have sign `+1`. -/
-lemma negCount_gridSigns_add_lt (z : Bool) {i n : ℕ} :
+lemma negCount_gridSigns_add_lt {i n : ℕ} :
     negCount (D.gridSigns z i 0 (n + 1)) + negCount (D.gridSigns z (i + 1) 0 (n + 1)) <
       card (D.GridIndex z 0 (n + 1)) := by
   have h_neg (j : ℕ) : negCount (D.gridSigns z j 0 (n + 1)) ≤ D.r + z.toNat := by
@@ -114,7 +118,7 @@ lemma negCount_gridSigns_add_lt (z : Bool) {i n : ℕ} :
   nlinarith [h_neg i, h_neg (i + 1)]
 
 /-- The ranks along a row of the triangle form an arithmetic progression. -/
-lemma card_gridIndex_add_card_gridIndex (z : Bool) (n : ℕ) :
+lemma card_gridIndex_add_card_gridIndex (n : ℕ) :
     card (D.GridIndex z 0 n) + card (D.GridIndex z 0 (n + 1 + 1)) =
       2 * card (D.GridIndex z 0 (n + 1)) := by
   simp +arith [card_gridIndex, add_mul]
@@ -122,7 +126,7 @@ lemma card_gridIndex_add_card_gridIndex (z : Bool) (n : ℕ) :
 /-- Let `1 ≤ j ≤ D.m` (`LiftIndex`), and let `quotientPair j` be the pair of the quotient of two
 characters of the chain at distance `j`, of weight `-c τ = -j * D.gap` at the place `τ`. The rank in
 column `j` of the triangle is at most `c τ`. -/
-lemma card_gridIndex_le_quotientPair_negWeight (z : Bool)
+lemma card_gridIndex_le_quotientPair_negWeight
     (j : D.LiftIndex) (τ : NumberField.InfinitePlace D.E) :
     card (D.GridIndex z 0 j) ≤ (D.quotientPair j).negWeight τ := by
   change card (D.GridIndex z 0 j) ≤ j.val * (2 * D.halfGap)
@@ -138,7 +142,7 @@ times the character `leftPairChar` of the left pairs of row `i` at an end of ind
 Here `ν`, the character of `quotientPair (n + 1)`, is the quotient of `untwistedLiftChar` at
 `j + n + 1` by that at `j`, for any `j`, and `ϑ` is replaced by the trivial twist if `z = true`
 (`triangleTwist`). -/
-lemma gridChar_mul_leftPairChar (z : Bool) (ϑ : D.MFoldTwist)
+lemma gridChar_mul_leftPairChar (ϑ : D.MFoldTwist)
     {i n : ℕ} (hn : n + 1 ∈ D.LiftIndex) {p q r : Type} [Fintype p] [Fintype q] [Fintype r]
     (h_card : card p + card q = card r) (h_even : Even (card r)) :
     D.gridChar ϑ (!z) (n + i + 1) p * D.leftPairChar z ϑ i q =
@@ -168,7 +172,7 @@ rows of `k⁻¹` and the first columns of `k`, for invertible `k`, with values t
 constant times `lValueProd`, the product of the `|L(k, (ν * ϑ ^ (n + 1))⁻¹)| ^ 2` off the modulus
 for `k` from `1` to the block length `D.t - z.toNat`, times a power of the residue cardinalities at
 the modulus. -/
-lemma exists_squareLaw_triangleTransposedLift (z : Bool) {i n : ℕ}
+lemma exists_squareLaw_triangleTransposedLift {i n : ℕ}
     (h_lt : i + (n + 1) < D.m) (hn : n + 1 ∈ D.LiftIndex)
     {Φ₀ : D.EdgePoly z n (n + 1)} {Φ₁ : D.EdgePoly z (n + 1) (n + 1 + 1)}
     (h_pair₀ : D.IsLeftPair z i n Φ₀) (h_pair₁ : D.IsLeftPair z i (n + 1) Φ₁)
@@ -219,7 +223,7 @@ the transposed lift with datum `Ψ` followed by the lift, weighted by the group 
 `nextDatum Ψ`, weighted by `triangleGLCard z ϑ (n + 2)`. The factor is `conj (β ϑ)⁻¹`, which is `0`
 where `β ϑ = 0`. For `z = false`, `‖β ϑ‖²` is the square of `quotientRatio`, a product of ratios of
 Hecke values, times a constant and a fixed power of the norm of the modulus Q of `ϑ`. -/
-theorem exists_triangleLift_triangleTransposedLift_comm (z : Bool)
+theorem exists_triangleLift_triangleTransposedLift_comm
     {i n : ℕ} (h_lt : i + (n + 1) < D.m) {Φ₀ : D.EdgePoly z n (n + 1)}
     {Φ₁ : D.EdgePoly z (n + 1) (n + 1 + 1)} (h_pair₀ : D.IsLeftPair z i n Φ₀)
     (h_pair₁ : D.IsLeftPair z i (n + 1) Φ₁) :
@@ -254,6 +258,8 @@ theorem exists_triangleLift_triangleTransposedLift_comm (z : Bool)
         C * lValueProd (D.twistModulus ϑ 1).places (ν.character * ϑ.toAutChar ^ dist.val)⁻¹ ν.z :=
           hc_norm ϑ
     rw [RCLike.norm_conj, norm_div, div_pow, h_norm, div_mul_eq_mul_div]
+
+end
 
 /-- The square law for point data in the square with reversed pairs of the triangle `z = false` (the
 twisted one), for `i + n + 1 < D.m`. The reversed lifts `triangleReversedLift` go from `(i + 1, j)`
