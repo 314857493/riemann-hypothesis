@@ -444,7 +444,7 @@ lemma mem_cocycleRadical ⦃s : Gf E ι⦄ :
     refine (h_smul t q).2 fun i j ↦ idem_mul_mem_Ô.2 fun u hu ↦ ?_
     suffices h_entries : (s⁻¹.atPlace u).val ∈ (LocInt u).matrix from h_entries i j
     obtain rfl | huw := eq_or_ne u w
-    · exact h_int (by simpa using hu)
+    · exact h_int hu
     · simp [mem_supportedOn.1 hs _ huw hu]
   by_cases! hw : w.IsSplit
   · -- Split place: `1 - t` acts as the identity and has norm `0`, so every term of the sum is `1`.
