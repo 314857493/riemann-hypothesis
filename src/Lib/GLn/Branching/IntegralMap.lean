@@ -101,6 +101,70 @@ private lemma eq_zero_of_forall_evalMatrix_eq_zero
   simp [Module.End.one_eq_id]
 
 omit [DecidableEq Φ] in
+/-- The identity matrix on `N τ` with new row `ι τ (.inr ())` set to `(1, …, 1)`. -/
+private def unitLastRow (τ : Φ) : Matrix (N τ) (N τ) ℂ :=
+  of fun a c ↦ if a = ι τ (.inr ()) ∨ a = c then 1 else 0
+
+omit [DecidableEq Φ] in
+/-- The upper-triangular projection for `newRowOrder ι ⊤` that agrees with `M` above the diagonal
+and has column sums equal to the new row `ι τ (.inr ())` of `M`. -/
+private noncomputable def upperTriangularProj (M : ∀ τ : Φ, Matrix (N τ) (N τ) ℂ) (τ : Φ) :
+    Matrix (N τ) (N τ) ℂ :=
+  of fun a c ↦
+    (if newRowOrder ι ⊤ τ a < newRowOrder ι ⊤ τ c then M τ a c else 0) +
+      if a = c then
+        M τ (ι τ (.inr ())) c - ∑ d with newRowOrder ι ⊤ τ d < newRowOrder ι ⊤ τ c, M τ d c
+      else 0
+
+omit [DecidableEq Φ] [Fintype Φ] [∀ τ, DecidableEq (n τ)] in
+/-- `upperTriangularProj` is `ℂ`-linear in `M`. -/
+private lemma isLinearMap_upperTriangularProj :
+    IsLinearMap ℂ (upperTriangularProj (ι := ι)) := by
+  constructor
+  · simp only [Pi.add_apply, Matrix.add_apply, sum_add_distrib, funext_iff, of_add_of,
+      EmbeddingLike.apply_eq_iff_eq, upperTriangularProj]
+    intro x y τ a c
+    split_ifs <;> ring
+  · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, ← mul_sum, funext_iff, smul_of,
+      EmbeddingLike.apply_eq_iff_eq, upperTriangularProj]
+    intro c x τ a c'
+    split_ifs <;> ring
+
+omit [DecidableEq Φ] [Fintype Φ] in
+/-- The `ℂ`-linear projection `upperTriangularProj` yields the lower-triangular factorisation
+`u + (M - u * upperTriangularProj M) = blockScalar ι g 1 * u` where `u` is the identity matrix with
+new row `(1, …, 1)`. -/
+private lemma exists_lowerTriangular_mul_unitLastRow (M : ∀ τ : Φ, Matrix (N τ) (N τ) ℂ) :
+    ∃ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
+      (∀ τ : Φ, (g τ)ᵀ.BlockTriangular (rowEquivFin n τ)) ∧
+        unitLastRow ι + (M - unitLastRow ι * upperTriangularProj (ι := ι) M) =
+          blockScalar ι g 1 * unitLastRow ι := by
+  -- The new row of `u * U M` is that of `M` and its other rows are those of `U M`; so the first
+  -- factor has new row `(1, …, 1)` and zeros above the diagonal in the other rows.
+  refine ⟨fun τ ↦ ((1 + M - upperTriangularProj (ι := ι) M) τ).submatrix (ι τ ∘ .inl)
+    (ι τ ∘ .inl), ?_⟩
+  simp only [BlockTriangular, newRowOrder_inl, newRowOrder_inr, Pi.top_apply, Fin.top_eq_last,
+    Fin.cast_lt_cast, sum_filter, reindex_equiv (ι _), Equiv.symm_apply_apply, sum_sum_type,
+    Fin.succAbove_last, univ_unique, PUnit.default_eq_unit, sum_singleton,
+    Pi.sub_apply, Pi.add_apply, Pi.one_apply, transpose_apply,
+    submatrix_apply, Function.comp_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.one_apply,
+    EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, of_apply, Fin.castSucc_lt_castSucc_iff,
+    sub_eq_zero, blockScalar.eq_unfold,
+    reindex_apply, diagonal_one, funext_iff, Pi.mul_apply, ← ext_iff, Matrix.mul_apply, ite_mul,
+    one_mul, zero_mul, or_self, sum_ite_irrel, sum_add_distrib, sum_const_zero, mul_ite, mul_one,
+    mul_zero, reduceCtorEq, false_or, true_or, ↓reduceIte, Sum.forall, add_zero,
+    Finset.sum_ite_eq', mem_univ, Fin.castSucc_lt_last, lt_self_iff_false, zero_add,
+    Finset.sum_ite_eq, fromBlocks_apply₁₁, fromBlocks_apply₁₂, Matrix.zero_apply, sub_self,
+    implies_true, and_true, or_false, fromBlocks_apply₂₁, fromBlocks_apply₂₂, add_eq_left,
+    add_sub_cancel, upperTriangularProj, unitLastRow]
+  refine ⟨fun τ i j hlt ↦ ?_, fun x ↦ ⟨fun a a₁ ↦ (add_sub_assoc _ _ _).symm,
+    fun b a ↦ ?_⟩⟩
+  · have hne : j ≠ i := fun h ↦ by subst h; exact lt_irrefl _ hlt
+    simp only [hne, ↓reduceIte, zero_add, hlt, add_zero]
+  · cases b
+    ring
+
+omit [DecidableEq Φ] in
 /-- There exist a family of matrices `u` and a continuous `ℂ`-linear map `U` on families of
 `N τ × N τ` matrices such that for every `M`:
 1. `u + (1 - u • U) M = blockScalar ι g 1 * u` for some lower triangular `g` (that is,
@@ -118,56 +182,18 @@ private lemma exists_upperTriangular_decomp :
           u + (1 - u • U) M = blockScalar ι g 1 * u) ∧
       ∀ (M : ∀ τ : Φ, Matrix (N τ) (N τ) ℂ) (τ : Φ),
         (1 + U M τ)ᵀᵀ.BlockTriangular (newRowOrder ι ⊤ τ) := by
-  let E : ∀ τ : Φ, N τ ≃ Fin (rankAt N τ) := newRowOrder ι ⊤
-  let u (τ : Φ) : Matrix (N τ) (N τ) ℂ := of fun a c ↦ if a = ι τ (.inr ()) ∨ a = c then 1 else 0
-  -- `U M` is upper triangular for the order `E`, equals `M` above the diagonal, and its column
-  -- sums are the new row of `M`.
-  let U₀ (M : ∀ τ : Φ, Matrix (N τ) (N τ) ℂ) (τ : Φ) : Matrix (N τ) (N τ) ℂ := of fun a c ↦
-    (if E τ a < E τ c then M τ a c else 0) +
-      if a = c then M τ (ι τ (.inr ())) c - ∑ d with E τ d < E τ c, M τ d c else 0
-  have hU₀_linear : IsLinearMap ℂ U₀ := by
-    constructor
-    · simp only [Pi.add_apply, Matrix.add_apply, sum_add_distrib, funext_iff, of_add_of,
-      EmbeddingLike.apply_eq_iff_eq, U₀]
-      intro x y τ a c
-      split_ifs <;> ring
-    · simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, ← mul_sum, funext_iff, smul_of,
-      EmbeddingLike.apply_eq_iff_eq, U₀]
-      intro c x τ a c'
-      split_ifs <;> ring
   let U : (∀ τ : Φ, Matrix (N τ) (N τ) ℂ) →L[ℂ] ∀ τ : Φ, Matrix (N τ) (N τ) ℂ :=
-    (hU₀_linear.mk' U₀).toContinuousLinearMap
-  refine ⟨u, U, fun M ↦ ?_, fun M τ ↦ ?_⟩
-  · -- The new row of `u * U M` is that of `M` and its other rows are those of `U M`; so the first
-    -- factor has new row `(1, …, 1)` and zeros above the diagonal in the other rows.
-    refine ⟨fun τ ↦ ((1 + M - U M) τ).submatrix (ι τ ∘ .inl) (ι τ ∘ .inl), ?_⟩
-    simp only [BlockTriangular, newRowOrder_inl, newRowOrder_inr, Pi.top_apply, Fin.top_eq_last,
-      Fin.cast_lt_cast, sum_filter, reindex_equiv (ι _), Equiv.symm_apply_apply, sum_sum_type,
-      Fin.succAbove_last, univ_unique, PUnit.default_eq_unit, sum_singleton,
-      LinearMap.coe_toContinuousLinearMap', IsLinearMap.mk'_apply, Pi.sub_apply, Pi.add_apply,
-      Pi.one_apply, transpose_apply,
-      submatrix_apply, Function.comp_apply, Matrix.sub_apply, Matrix.add_apply, Matrix.one_apply,
-      EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, of_apply, Fin.castSucc_lt_castSucc_iff,
-      sub_eq_zero, sub_apply, one_apply_eq_self, smul_apply, smul_eq_mul, blockScalar.eq_unfold,
-      reindex_apply, diagonal_one, funext_iff, Pi.mul_apply, ← ext_iff, Matrix.mul_apply, ite_mul,
-      one_mul, zero_mul, or_self, sum_ite_irrel, sum_add_distrib, sum_const_zero, mul_ite, mul_one,
-      mul_zero, reduceCtorEq, false_or, true_or, ↓reduceIte, Sum.forall, add_zero,
-      Finset.sum_ite_eq', mem_univ, Fin.castSucc_lt_last, lt_self_iff_false, zero_add,
-      Finset.sum_ite_eq, fromBlocks_apply₁₁, fromBlocks_apply₁₂, Matrix.zero_apply, sub_self,
-      implies_true, and_true, or_false, fromBlocks_apply₂₁, fromBlocks_apply₂₂, add_eq_left,
-      add_sub_cancel, U, U₀, E, u]
-    refine ⟨fun τ i j hlt ↦ ?_, fun x ↦ ⟨fun a a₁ ↦ (add_sub_assoc _ _ _).symm,
-      fun b a ↦ ?_⟩⟩
-    · have hne : j ≠ i := fun h ↦ by subst h; exact lt_irrefl _ hlt
-      simp only [hne, ↓reduceIte, zero_add, hlt, add_zero]
-    · cases b
-      ring
+    ((isLinearMap_upperTriangularProj (ι := ι)).mk' _).toContinuousLinearMap
+  refine ⟨unitLastRow ι, U, fun M ↦ ?_, fun M τ ↦ ?_⟩
+  · simpa only [U, LinearMap.coe_toContinuousLinearMap', IsLinearMap.mk'_apply, sub_apply,
+      one_apply_eq_self, smul_apply, smul_eq_mul] using
+      exists_lowerTriangular_mul_unitLastRow (ι := ι) M
   · simp only [BlockTriangular, LinearMap.coe_toContinuousLinearMap', IsLinearMap.mk'_apply,
       transpose_add, transpose_one, transpose_of, transpose_apply, Matrix.add_apply,
-      Matrix.one_apply, of_apply, U, U₀]
+      Matrix.one_apply, of_apply, U, upperTriangularProj]
     intro i j hlt
     have hne : j ≠ i := fun h ↦ by subst h; exact lt_irrefl _ hlt
-    have hnot : ¬ E τ i < E τ j := not_lt_of_gt hlt
+    have hnot : ¬ newRowOrder ι ⊤ τ i < newRowOrder ι ⊤ τ j := not_lt_of_gt hlt
     simp only [Function.swap, hne, hne.symm, hnot, ↓reduceIte, add_zero]
 
 /-- There is a complex vector `v` whose images `schur κ (diag(g, 1)) *ᵥ v`, for `g` ranging over

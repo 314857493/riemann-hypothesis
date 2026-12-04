@@ -198,8 +198,8 @@ modulo `u`, where `u` is a multiple of `a` times a non-unit `w`. Let every vecto
 of `Q` and `B` have all its values `φ (x, ·)` in `C`, and let `h` reduce into `S` modulo the maximal
 ideal whenever `u • h ∈ C`. Then `a • O ^ E` lies in the span of the image of `A * Q` and of at most
 `#X * dim S - #E` further vectors. -/
-lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I] [DecidableEq X]
-    [DecidableEq I] {Q B : Matrix (X × I) E O} {R A : Matrix E (X × I) O}
+lemma exists_finset_card_le_smul_top_le_sup_span [Fintype X] [Fintype I]
+    {Q B : Matrix (X × I) E O} {R A : Matrix E (X × I) O}
     {a u w : O} {C : Submodule O (I → O)} {S : Submodule (ResidueField O) (I → ResidueField O)}
     (hR : R * Q = 1) (hw : w ∈ maximalIdeal O) (hu : a * w ∣ u)
     (h_near : ∀ i j : E, u ∣ (A * B - a • (1 : Matrix E E O)) i j)

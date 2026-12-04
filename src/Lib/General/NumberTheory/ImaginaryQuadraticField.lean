@@ -34,8 +34,8 @@ integer `(1 + √-d) / 2`. A finite place of `K` (`New.FinPlace`) is a nonzero p
 integers. Below, `w` is a finite place that contains the rational prime `p`, and `w.q` is its
 absolute norm. For `d ≡ 3 mod 4` the file describes the ideal decomposition of rational primes in
 `K` and, when `d` is prime, determines the ring of integers and the different. For a prime
-`d ≡ 7 mod 8` it identifies the residue degree using the Legendre symbol. It also proves two
-consequences of lifting the exponent at `2` for integers, which do not involve `K`.
+`d ≡ 7 mod 8` it identifies the residue degree using the Legendre symbol. It also proves a
+consequence of lifting the exponent at `2` for integers, which does not involve `K`.
 
 ## Main definitions and results
 
@@ -490,24 +490,6 @@ lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ}
   obtain h_four | h_four : 4 ∣ q - 1 ∨ 4 ∣ q - -1 := by grind
   · exact .inl (lte (one_pow _) h_four)
   · exact .inr (by simpa using lte (by simp) h_four)
-
-/-- If q is an integer with |q| > 1, o is a nonzero natural number and q^o ≡ 1 mod 2^(s+1), then
-2^s ≤ (|q| + 1)·o.
-
-A consequence of the lifting-the-exponent lemma at the prime 2. It gives a lower bound for the
-multiplicative order of q modulo 2^(s+1). -/
-lemma two_pow_le_of_pow_eq_one {q : ℤ} (hq_one : 1 < q.natAbs) {o s : ℕ} (ho : 0 < o)
-    (h_pow : (q : ZMod (2 ^ (s + 1))) ^ o = 1) : 2 ^ s ≤ (q.natAbs + 1) * o := by
-  -- `2 ^ s` divides the non-zero integer `(q ∓ 1) * o`, and `|q ∓ 1| ≤ |q| + 1`.
-  have key {x : ℤ} (hx : x ≠ 0) (hx_le : |x| ≤ |q| + 1) (h_dvd : 2 ^ s ∣ x * o) :
-      2 ^ s ≤ (|q| + 1) * o := calc
-    (2 : ℤ) ^ s ≤ |x * o| := Int.le_abs_of_dvd (by simp [hx, ho.ne']) h_dvd
-    _ = |x| * o := by rw [abs_mul, Nat.abs_cast]
-    _ ≤ (|q| + 1) * o := by gcongr
-  zify
-  obtain h_dvd | h_dvd := two_pow_dvd_or_of_pow_eq_one h_pow
-  · exact key (x := q - 1) (by grind) (by grind) h_dvd
-  · exact key (x := q + 1) (by grind) (by grind) h_dvd
 
 end New
 
