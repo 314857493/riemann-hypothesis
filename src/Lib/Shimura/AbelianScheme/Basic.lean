@@ -236,6 +236,10 @@ end Pic
 
 namespace Variety
 
+/-- The product over `S` of two proper schemes over `S` is proper over `S`. -/
+instance [IsProper A.hom] [IsProper B.hom] : IsProper (A ⊗ B).hom := by
+  simpa using (inferInstance : IsProper (Limits.pullback.fst A.hom B.hom ≫ A.hom))
+
 open Pic
 
 variable {R : CommRingCat} {A : Over (Spec R)} [IsLocalRing R] [AddObj A] {c : Pic A.left}
