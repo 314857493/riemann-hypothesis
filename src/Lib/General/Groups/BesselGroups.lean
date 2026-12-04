@@ -246,7 +246,7 @@ def blockHom (a : α) : parabolic (R := R) lev →* GL {i : n // lev i = a} R :=
 
 /-- If both matrices agree with the identity on the entries selected by `r`, so does
 their product with the inverse of the second matrix. -/
-theorem agreeWithOneOn_mul_inv {r : n → n → Prop} {R : Type*} [CommRing R]
+theorem agreeWithOneOn_mul_inv {r : n → n → Prop}
     (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) {x y : GL n R}
     (hx : ∀ i j, r i j → x i j = (1 : Matrix n n R) i j)
     (hy : ∀ i j, r i j → y i j = (1 : Matrix n n R) i j) :
