@@ -158,6 +158,7 @@ def firstColsCoord {p : ℕ} [Fintype Φ] (κ : Φ → ℕ → ℕ) (F : MvPolyn
       (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l)
 
 omit [DecidableEq L] in
+omit [DecidableEq N] in
 /-- Let `F`, `F'` be polynomials in the entries of matrices `x_τ` with columns `Fin p ⊕ L`, and
 suppose that the substitution `x_τ ↦ c_τᵀ x_τ diag(1, g_τ)ᵀ` (`twoSidedSubst`) sends `F'` to
 `s • F`. Let `b_l` be the products of minors of weight `κ` in the first `p` columns (`nablaBasis`),
@@ -173,6 +174,7 @@ lemma twoSidedSubst_firstColsCoord {p : ℕ} [Fintype Φ] (c : Φ → Matrix N N
     twoSidedSubst c g
         (∑ l' : WeylIndexFamily (fun _ : Φ ↦ N) κ, schur κ c l l' • firstColsCoord κ F' l') =
       s • firstColsCoord κ F l := by
+  classical
   -- Take coordinates in `h_subst`. Under `inFirstCols` the substitution by `(c, diag(1, g))` splits
   -- into `twoSidedSubst c g` on the coefficients and `rowSubst cᵀ` on the first columns; the
   -- adjoint of the latter is `rowSubst c` (`fockPairing_rowSubst`), which acts on the basis by the
