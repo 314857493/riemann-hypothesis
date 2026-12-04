@@ -94,50 +94,74 @@ def reconcile(
     by_id = {task["id"]: task for task in tasks}
     prior, grant_times, last_human_times, conflicts = prior_decisions(issues, comments_by_issue)
 
-    # Step 1: Expire stale granted claims that have no linked open PR and no recent activity.
-    expired: set[int] = set()
-    if stale_hours is not None and stale_hours > 0:
-        cutoff = timedelta(hours=stale_hours)
-        for issue in sorted(issues, key=lambda z: z["number"]):
-            number = issue["number"]
-            labels = {label["name"] for label in issue["labels"]}
-            match = tasks_mod.CLAIM_TITLE_RE.fullmatch(issue["title"])
-            target = match[1] if match else ""
-            if prior.get(number) != target or "claim-granted" not in labels:
-                continue
-            if issue.get("open_prs"):
-                continue
-            candidates = [
-                ts for ts in (
-                    grant_times.get(number),
-                    last_human_times.get(number),
-                    parse_timestamp(issue.get("created_at")),
-                )
-                if ts is not None
-            ]
-            if not candidates:
-                continue
-            if now - max(candidates) >= cutoff:
-                expired.add(number)
-                mutate(f"/issues/{number}/labels/claim-granted", "DELETE")
-                if "claim" not in labels:
-                    mutate(f"/issues/{number}/labels", "POST", {"labels": ["claim"]})
+    # Step 1: Close completed claims once tasks.tsv marks them done/retired, and expire stale
+    # granted claims that have no linked open or merged PR and no recent activity.
+    closed_in_step1: set[int] = set()
+    cutoff = timedelta(hours=stale_hours) if (stale_hours is not None and stale_hours > 0) else None
+    for issue in sorted(issues, key=lambda z: z["number"]):
+        number = issue["number"]
+        labels = {label["name"] for label in issue["labels"]}
+        match = tasks_mod.CLAIM_TITLE_RE.fullmatch(issue["title"])
+        target = match[1] if match else ""
+        if prior.get(number) != target or "claim-granted" not in labels:
+            continue
+
+        merged_prs = issue.get("merged_prs") or []
+        task = by_id.get(target)
+        if merged_prs:
+            # A batch-merged PR does not auto-close the claim issue on GitHub. Keep it open so
+            # tasks.py next will not re-offer the task until tasks.tsv marks it done/retired,
+            # then close it as completed.
+            if task is not None and task["state"] in ("done", "retired"):
+                closed_in_step1.add(number)
+                pr_list = ", ".join(f"#{p}" for p in merged_prs)
                 mutate(
                     f"/issues/{number}/comments",
                     "POST",
                     {
                         "body": (
-                            f"Released `{target}`. This claim had no linked open pull request or "
-                            f"activity for {stale_hours} hours, so it has been closed to make the "
-                            "task available again."
+                            f"Completed `{target}` (merged PR {pr_list}). "
+                            f"Closing this claim now that `tasks/tasks.tsv` marks it `{task['state']}`."
                         )
                     },
                 )
-                mutate(f"/issues/{number}", "PATCH", {"state": "closed", "state_reason": "not_planned"})
+                mutate(f"/issues/{number}", "PATCH", {"state": "closed", "state_reason": "completed"})
+            continue
+
+        if issue.get("open_prs") or cutoff is None:
+            continue
+
+        candidates = [
+            ts for ts in (
+                grant_times.get(number),
+                last_human_times.get(number),
+                parse_timestamp(issue.get("created_at")),
+            )
+            if ts is not None
+        ]
+        if not candidates:
+            continue
+        if now - max(candidates) >= cutoff:
+            closed_in_step1.add(number)
+            mutate(f"/issues/{number}/labels/claim-granted", "DELETE")
+            if "claim" not in labels:
+                mutate(f"/issues/{number}/labels", "POST", {"labels": ["claim"]})
+            mutate(
+                f"/issues/{number}/comments",
+                "POST",
+                {
+                    "body": (
+                        f"Released `{target}`. This claim had no linked open pull request or "
+                        f"activity for {stale_hours} hours, so it has been closed to make the "
+                        "task available again."
+                    )
+                },
+            )
+            mutate(f"/issues/{number}", "PATCH", {"state": "closed", "state_reason": "not_planned"})
 
     # Step 2: Resolve remaining claim issues, preserving existing valid grants first,
     # then breaking ties deterministically by ascending issue number.
-    remaining = [issue for issue in issues if issue["number"] not in expired]
+    remaining = [issue for issue in issues if issue["number"] not in closed_in_step1]
     ordered = sorted(
         remaining,
         key=lambda z: (
@@ -165,7 +189,7 @@ def reconcile(
         conflict_reason = ""
         should_close = False
 
-        if not match or task is None:
+        if not match or (task is None and not existing_grant):
             conflict_reason = (
                 "No grant. The title must match `Claim T0001` for a task listed in `tasks/tasks.tsv`. "
                 "This issue is closed. Run `python3 scripts/tasks.py next` to pick an open task."
@@ -201,14 +225,13 @@ def reconcile(
                 f"No grant. Task `{target}` is already claimed by another open reservation. "
                 "Close this issue and choose another open task with `python3 scripts/tasks.py next`."
             )
-        else:
+        elif not existing_grant and task is not None and task["files"]:
             file_clash = None
-            if task["files"]:
-                for other_id, other_num, other_files in taken_files:
-                    overlap = tasks_mod.files_overlap(task["files"], other_files)
-                    if overlap is not None:
-                        file_clash = (other_id, other_num, overlap[0], overlap[1])
-                        break
+            for other_id, other_num, other_files in taken_files:
+                overlap = tasks_mod.files_overlap(task["files"], other_files)
+                if overlap is not None:
+                    file_clash = (other_id, other_num, overlap[0], overlap[1])
+                    break
             if file_clash is not None:
                 other_id, other_num, path_a, path_b = file_clash
                 conflict_reason = (
@@ -220,7 +243,7 @@ def reconcile(
 
         if not conflict_reason:
             taken_tasks.add(target)
-            if task["files"]:
+            if task is not None and task["files"]:
                 taken_files.append((target, number, task["files"]))
             planned.append((number, labels, target, "claim-granted", "", False))
         else:

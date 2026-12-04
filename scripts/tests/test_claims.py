@@ -53,6 +53,7 @@ def make_issue(
     labels: list[str] | None = None,
     created_at: str = "2026-12-01T00:00:00Z",
     open_prs: list[int] | None = None,
+    merged_prs: list[int] | None = None,
 ) -> dict:
     return {
         "id": f"ISSUE_{number}",
@@ -63,6 +64,7 @@ def make_issue(
         "labels": [{"name": name} for name in (labels or [])],
         "user": {"login": login},
         "open_prs": open_prs or [],
+        "merged_prs": merged_prs or [],
     }
 
 
@@ -320,6 +322,74 @@ class ReconcileTests(unittest.TestCase):
         )
         self.assertEqual(writes, [])
 
+    def test_batch_merged_pr_prevents_expiry_until_done_then_closes_completed(self):
+        tasks_open = [make_task("T0001", state="open")]
+        now = datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc)
+        issues = [
+            make_issue(
+                10, "Claim T0001", login="alice", labels=["claim", "claim-granted"],
+                created_at="2026-12-01T00:00:00Z", open_prs=[], merged_prs=[8863],
+            ),
+            make_issue(
+                11, "Claim T0001", login="bob",
+                created_at="2026-12-09T00:00:00Z",
+            ),
+        ]
+        comments = {
+            10: [make_comment(1, "Granted `T0001`. Begin.", is_bot=True, created_at="2026-12-01T00:00:00Z")],
+        }
+        writes = []
+        grants_mod.reconcile(
+            tasks_open, issues, comments, set(),
+            lambda route, method, body=None: writes.append((method, route, body)),
+            now=now,
+            stale_hours=48,
+        )
+        # #10 is NOT expired despite >48h without open_prs; #11 gets claim-conflict.
+        self.assertFalse(any(r.startswith("/issues/10") for _, r, _ in writes))
+        self.assertIn(("POST", "/issues/11/labels", {"labels": ["claim", "claim-conflict"]}), writes)
+
+        # Once tasks.tsv marks T0001 done, #10 closes as completed.
+        tasks_done = [make_task("T0001", state="done")]
+        writes_done = []
+        grants_mod.reconcile(
+            tasks_done, [issues[0]], comments, set(),
+            lambda route, method, body=None: writes_done.append((method, route, body)),
+            now=now,
+            stale_hours=48,
+        )
+        self.assertIn(("PATCH", "/issues/10", {"state": "closed", "state_reason": "completed"}), writes_done)
+        done_comment = next(b["body"] for m, r, b in writes_done if r == "/issues/10/comments")
+        self.assertIn("#8863", done_comment)
+
+    def test_tasks_tsv_edits_do_not_revoke_existing_grants(self):
+        # T0001 was removed from tasks.tsv; T0002 and T0003 were edited to overlap files.
+        tasks = [
+            make_task("T0002", files=["src/Lib/Foo.lean"]),
+            make_task("T0003", files=["src/Lib/Foo.lean"]),
+            make_task("T0004", files=["src/Lib/Foo.lean"]),
+        ]
+        issues = [
+            make_issue(10, "Claim T0001", login="alice", labels=["claim", "claim-granted"], open_prs=[100]),
+            make_issue(11, "Claim T0002", login="bob", labels=["claim", "claim-granted"], open_prs=[101]),
+            make_issue(12, "Claim T0003", login="carol", labels=["claim", "claim-granted"], open_prs=[102]),
+            make_issue(13, "Claim T0004", login="dave"),
+        ]
+        comments = {
+            10: [make_comment(1, "Granted `T0001`. Begin.", is_bot=True)],
+            11: [make_comment(2, "Granted `T0002`. Begin.", is_bot=True)],
+            12: [make_comment(3, "Granted `T0003`. Begin.", is_bot=True)],
+        }
+        writes = []
+        grants_mod.reconcile(
+            tasks, issues, comments, set(),
+            lambda route, method, body=None: writes.append((method, route, body)),
+            now=datetime(2026, 12, 1, 2, 0, tzinfo=timezone.utc),
+        )
+        # Existing grants #10, #11, #12 are untouched; new claim #13 still conflicts on files.
+        self.assertFalse(any(r.startswith(("/issues/10", "/issues/11", "/issues/12")) for _, r, _ in writes))
+        self.assertIn(("POST", "/issues/13/labels", {"labels": ["claim", "claim-conflict"]}), writes)
+
 
 class GraphQLTransportTests(unittest.TestCase):
     def test_label_pagination_beyond_20_labels(self):
@@ -350,7 +420,7 @@ class GraphQLTransportTests(unittest.TestCase):
         self.assertEqual(labels[-1]["name"], "claim-granted")
         self.assertEqual(len(extra_calls), 1)
 
-    def test_missing_repository_labels_raises(self):
+    def test_missing_repository_labels_returns_false_noop(self):
         transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok")
         transport.read_query = lambda query, **variables: {
             "repository": {
@@ -360,20 +430,64 @@ class GraphQLTransportTests(unittest.TestCase):
                 "issues": {"pageInfo": {"endCursor": None, "hasNextPage": False}, "nodes": []},
             }
         }
-        with self.assertRaises(RuntimeError) as ctx:
-            transport.snapshot()
-        self.assertIn("claim-granted", str(ctx.exception))
+        self.assertFalse(transport.snapshot())
 
-    def test_dry_run_sends_no_mutations(self):
+    def test_trusted_cross_repo_open_prs_and_merged_closing_prs(self):
+        transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok")
+        issue = {
+            "timelineItems": {
+                "nodes": [
+                    {
+                        "source": {
+                            "__typename": "PullRequest",
+                            "number": 42,
+                            "state": "OPEN",
+                            "repository": {"nameWithOwner": "leanprover-community/mathlib4"},
+                        }
+                    },
+                    {
+                        "source": {
+                            "__typename": "PullRequest",
+                            "number": 77,
+                            "state": "OPEN",
+                            "repository": {"nameWithOwner": "TauCetiProject/TauCeti"},
+                        }
+                    },
+                    {
+                        "source": {
+                            "__typename": "PullRequest",
+                            "number": 99,
+                            "state": "OPEN",
+                            "repository": {"nameWithOwner": "random/untrusted-fork"},
+                        }
+                    },
+                ]
+            },
+            "closedByPullRequestsReferences": {
+                "nodes": [
+                    {
+                        "number": 8863,
+                        "state": "MERGED",
+                        "repository": {"nameWithOwner": "leanprover-community/riemann-hypothesis"},
+                    }
+                ]
+            },
+        }
+        self.assertEqual(transport._open_linked_prs(issue), [42, 77])
+        self.assertEqual(transport._merged_closing_prs(issue), [8863])
+
+    def test_close_completed_and_dry_run_sends_no_mutations(self):
         transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok", dry_run=True)
         transport.issues = {10: {"id": "I_10"}}
         transport.labels = {"claim": "L1", "claim-granted": "L2", "claim-conflict": "L3"}
         transport.queue("/issues/10/labels", "POST", {"labels": ["claim", "claim-granted"]})
+        transport.queue("/issues/10", "PATCH", {"state": "closed", "state_reason": "completed"})
         called = []
         transport.query = lambda *a, **kw: called.append((a, kw))
         transport.apply()
         self.assertEqual(called, [])
-        self.assertEqual(len(transport.writes), 1)
+        self.assertEqual(len(transport.writes), 2)
+        self.assertIn("stateReason:COMPLETED", transport.writes[1])
 
 
 if __name__ == "__main__":

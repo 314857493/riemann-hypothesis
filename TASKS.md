@@ -30,8 +30,9 @@ python3 scripts/tasks.py check <issue-number> T0001
 
 ### 3. Open your pull request and release on completion
 
-- Reference the claim issue in your pull request body using `Closes #<issue-number>` (or mention `#<issue-number>`).
-- **Stale-claim expiry:** Every 6 hours the bot checks open `claim-granted` issues. If a claim has **no linked open pull request** and no activity for **48 hours**, the bot automatically releases it and closes the issue as `not_planned` so another contributor can pick it up.
+- Reference the claim issue in your pull request body using `Closes #<issue-number>`.
+- **Batch merges:** Pull requests here land in batches, which do not automatically close linked issues on GitHub. When a linked pull request with a closing keyword has merged (`closedByPullRequestsReferences`), the bot keeps the claim open (and never expires it) so `tasks.py next` will not re-offer the task; once a maintainer marks the task `done` in `tasks/tasks.tsv`, the bot closes the claim issue as `completed`.
+- **Stale-claim expiry:** Every 6 hours the bot checks open `claim-granted` issues. If a claim has **no linked open pull request** (in this repository, `leanprover-community/mathlib4`, or `TauCetiProject/TauCeti`), **no merged closing pull request**, and no activity for **48 hours**, the bot automatically releases it and closes the issue as `not_planned` so another contributor can pick it up.
 - If you stop working on a task before opening a PR, close your claim issue to release the reservation immediately.
 
 ### Conflict and overlap rules
@@ -39,9 +40,8 @@ python3 scripts/tasks.py check <issue-number> T0001
 The bot processes all open `Claim <ID>` issues in a single serialized workflow run (`cancel-in-progress: false`), preserving existing valid grants first and resolving simultaneous new requests in ascending issue-number order:
 
 - **One active grant per task:** Only one open issue can hold `claim-granted` for a given task ID.
-- **No overlapping file scopes:** If two tasks declare overlapping paths in `files` (same file, or one path is a parent directory of the other), only one can be granted at a time. This prevents avoidable merge conflicts in batches.
-- **Dependency gating:** A task whose `depends_on` entries are not all `done` cannot be granted yet.
-- **Closed / invalid claims:** Claims for unknown, `done`, or `retired` tasks, or from accounts listed in [`tasks/paused-claimants.txt`](tasks/paused-claimants.txt), are labelled `claim-conflict` and automatically closed as `not_planned`.
+- **No overlapping file scopes:** If two tasks declare overlapping paths in `files` (same file, or one path is a parent directory of the other), only one can be granted at a time. This prevents avoidable merge conflicts in batches. Existing grants are not revoked if `tasks/tasks.tsv` is later edited.
+- **Closed / invalid claims:** Claims for unknown, `done`, `retired`, or `blocked` tasks, tasks with unfinished `depends_on` entries, or accounts listed in [`tasks/paused-claimants.txt`](tasks/paused-claimants.txt) are labelled `claim-conflict` and automatically closed as `not_planned`.
 
 ---
 
@@ -49,7 +49,7 @@ The bot processes all open `Claim <ID>` issues in a single serialized workflow r
 
 ### One-time repository setup
 
-Create the three labels used by the claim bot before enabling claims:
+Create the three labels used by the claim bot to activate it:
 
 ```bash
 gh label create claim --color "bfdadc" --description "Reservation for a curated task in tasks/tasks.tsv"
@@ -57,7 +57,7 @@ gh label create claim-granted --color "0e8a16" --description "Claim bot granted 
 gh label create claim-conflict --color "d93f0b" --description "Claim bot could not grant this task reservation"
 ```
 
-The bot checks that all three labels exist rather than silently creating misspelled labels.
+If any of the three labels does not exist yet, the bot logs a warning and exits cleanly as a no-op rather than creating misspelled labels or failing workflow runs.
 
 ### Curating `tasks/tasks.tsv`
 

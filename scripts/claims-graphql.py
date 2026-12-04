@@ -12,6 +12,10 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 LABELS = ("claim", "claim-granted", "claim-conflict")
+TRUSTED_PR_REPOS = (
+    "leanprover-community/mathlib4",
+    "TauCetiProject/TauCeti",
+)
 ATTEMPTS = 4
 GATEWAY_ATTEMPTS = 4
 GATEWAY_DELAY = 20
@@ -151,7 +155,8 @@ class ClaimsGraphQL:
             )["node"]["comments"]
 
     def _open_linked_prs(self, issue: dict) -> list[int]:
-        """Return open PR numbers in this repository that cross-reference the claim issue."""
+        """Return open PR numbers in this repo or trusted upstream repos referencing the issue."""
+        allowed = {self.repo_full.casefold(), *(r.casefold() for r in TRUSTED_PR_REPOS)}
         prs: list[int] = []
         for item in (issue.get("timelineItems") or {}).get("nodes") or []:
             if not item:
@@ -162,11 +167,29 @@ class ClaimsGraphQL:
             if source.get("state") != "OPEN":
                 continue
             repo_name = (source.get("repository") or {}).get("nameWithOwner", "")
-            if repo_name.casefold() == self.repo_full.casefold():
+            if repo_name.casefold() in allowed:
                 prs.append(source["number"])
+        for node in (issue.get("closedByPullRequestsReferences") or {}).get("nodes") or []:
+            if not node or node.get("state") != "OPEN":
+                continue
+            repo_name = (node.get("repository") or {}).get("nameWithOwner", "")
+            if repo_name.casefold() in allowed:
+                prs.append(node["number"])
         return sorted(set(prs))
 
-    def snapshot(self) -> None:
+    def _merged_closing_prs(self, issue: dict) -> list[int]:
+        """Return merged PR numbers in this repo linked via closing keywords (including batch merges)."""
+        prs: list[int] = []
+        for node in (issue.get("closedByPullRequestsReferences") or {}).get("nodes") or []:
+            if not node or node.get("state") != "MERGED":
+                continue
+            repo_name = (node.get("repository") or {}).get("nameWithOwner", "")
+            if repo_name.casefold() == self.repo_full.casefold():
+                prs.append(node["number"])
+        return sorted(set(prs))
+
+    def snapshot(self) -> bool:
+        """Load open claim issues. Returns False if required labels do not exist yet."""
         started = time.monotonic()
         issue_pages = 0
         scanned_issues = 0
@@ -183,6 +206,12 @@ class ClaimsGraphQL:
                 author { login }
                 labels(first:20) { pageInfo { endCursor hasNextPage } nodes { name } }
                 comments(last:10) { pageInfo { startCursor hasPreviousPage } nodes { %s } }
+                closedByPullRequestsReferences(first:20, includeClosedPrs:true) {
+                  nodes {
+                    number state
+                    repository { nameWithOwner }
+                  }
+                }
                 timelineItems(itemTypes:[CROSS_REFERENCED_EVENT], last:20) {
                   nodes {
                     ... on CrossReferencedEvent {
@@ -209,10 +238,12 @@ class ClaimsGraphQL:
                 if not data.get(key)
             ]
             if missing:
-                raise RuntimeError(
-                    f"Missing required repository label(s): {', '.join(missing)}. "
-                    "Create them before running the claim bot (see TASKS.md)."
+                print(
+                    f"::warning::Missing required repository label(s): {', '.join(missing)}. "
+                    "Create them (see TASKS.md) to activate the claim bot.",
+                    flush=True,
                 )
+                return False
             self.labels = {name: data[key]["id"] for name, key in zip(LABELS, ("claim", "granted", "conflict"))}
             issue_page = data["issues"]
             issue_pages += 1
@@ -235,6 +266,7 @@ class ClaimsGraphQL:
                     "labels": labels,
                     "user": {"login": (issue.get("author") or {}).get("login")},
                     "open_prs": self._open_linked_prs(issue),
+                    "merged_prs": self._merged_closing_prs(issue),
                 }
                 self.comments[number] = [
                     {
@@ -260,13 +292,17 @@ class ClaimsGraphQL:
             f"in {elapsed:.1f}s, retaining {len(self.issues)} claim issue(s).",
             flush=True,
         )
+        return True
 
     def queue(self, route: str, method: str, body=None) -> None:
         closing = re.fullmatch(r"/issues/(\d+)", route)
-        if closing and method == "PATCH" and body == {"state": "closed", "state_reason": "not_planned"}:
-            node = json.dumps(self.issues[int(closing[1])]["id"])
-            self.writes.append(f"closeIssue(input:{{issueId:{node},stateReason:NOT_PLANNED}}){{clientMutationId}}")
-            return
+        if closing and method == "PATCH" and (body or {}).get("state") == "closed":
+            reason_map = {"not_planned": "NOT_PLANNED", "completed": "COMPLETED"}
+            reason = reason_map.get((body or {}).get("state_reason", "not_planned"))
+            if reason is not None:
+                node = json.dumps(self.issues[int(closing[1])]["id"])
+                self.writes.append(f"closeIssue(input:{{issueId:{node},stateReason:{reason}}}){{clientMutationId}}")
+                return
         match = re.fullmatch(r"/issues/(\d+)/(labels|comments)(?:/([a-z-]+))?", route)
         if not match:
             raise ValueError(f"Unsupported mutation route: {method} {route}")
@@ -314,7 +350,8 @@ def run_reconcile(planner, *, dry_run: bool = False) -> None:
             os.environ["GITHUB_TOKEN"],
             dry_run=dry_run,
         )
-        transport.snapshot()
+        if not transport.snapshot():
+            return
         planner(
             issues=list(transport.issues.values()),
             comments_by_issue=transport.comments,
