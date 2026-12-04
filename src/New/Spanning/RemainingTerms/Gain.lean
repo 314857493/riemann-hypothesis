@@ -658,6 +658,46 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   exact LinearMap.mem_range_self (isotropicFramePair (S.translateByClassReps c c' γ')).mulVecLin _
 
 omit [HasPrimitiveRoot5040 E] in
+/-- For `γ` and `γ'` in `S.termsOver c s c'` and an integral vector `y` orthogonal to the frame of
+`γ` with `(γ' γ⁻¹ - 1) y` in `A + γ' A`, the vector `w = -M⁻¹ (γ' γ⁻¹ - 1) y` lies in
+`Λ ∩ (A + γ' A)` and satisfies `M • ⟨frame(γ'), w⟩ = ⟨frame(γ'), y⟩`. -/
+private lemma exists_mem_intVectors_inf_colSpan_mulVec_eq
+    (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ S.termsOver c s c')
+    {y : 𝔰.BesselIndex → 𝔸f E} (hy_int : y ∈ intVectors (Ô E) 𝔰.BesselIndex)
+    (hy_orth : ((frameImage (S.translateByClassReps c c' γ :
+      Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
+      (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ y = 0)
+    (h_span : ((S.translateByClassReps c c (γ' * γ⁻¹) :
+        Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)) - 1) *ᵥ y ∈
+      colSpan (isotropicFramePair (S.translateByClassReps c c' γ'))) :
+    ∃ w ∈ intVectors (Ô E) 𝔰.BesselIndex ⊓
+        (colSpan (isotropicFramePair (S.translateByClassReps c c' γ'))).restrictScalars (Ô E),
+      S.ideleM • (((frameImage (S.translateByClassReps c c' γ' :
+        Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
+        (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ w) =
+      ((frameImage (S.translateByClassReps c c' γ' :
+        Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ *
+        (S.latticeMiddle (𝔸f E)).splitGram) *ᵥ y := by
+  let g' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ'
+  let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c (γ' * γ⁻¹)
+  let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
+  -- `m = γ' γ⁻¹` is congruent to `1` modulo `M`, and `m y` is orthogonal to the frame of `γ'`.
+  have h_one : γ' * γ⁻¹ ∈ S.termsOver c 1 c := by
+    simpa using termsOver.mul h_over' (termsOver.inv h_over)
+  have h_cong : IsIntMatrix (Ô E) (S.ideleM⁻¹ • (m - 1)) :=
+    (S.principalLevel_eq_unitaryLevel.le h_one).2
+  have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 :=
+    frameImage_mulVec_translateByClassReps_eq_zero hy_orth
+  set w : 𝔰.BesselIndex → 𝔸f E := -((S.ideleM⁻¹ • (m - 1)) *ᵥ y) with hw
+  have hw_int : w ∈ intVectors (Ô E) 𝔰.BesselIndex := neg_mem (h_cong.mulVec hy_int)
+  have hw_span : w ∈ colSpan (isotropicFramePair (S.translateByClassReps c c' γ')) := by
+    rw [hw, smul_mulVec]
+    exact neg_mem (Submodule.smul_mem _ (S.ideleM⁻¹).val h_span)
+  refine ⟨w, ⟨hw_int, hw_span⟩, ?_⟩
+  rw [hw, smul_mulVec, mulVec_neg, mulVec_smul, smul_neg, smul_inv_smul, sub_mulVec, one_mulVec,
+    mulVec_sub, hmy_orth, zero_sub, neg_neg]
+
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `γ` and `γ'` lie in `S.termsOver c s c'`: rational elements with `h_c⁻¹ γ h_c'` in `K` that
 reduce to `s`. Work in the coordinates in which the lattice `Λ` of `c` is that of the integral
 vectors and `γ'` acts by `k = S.translateByClassReps c c' γ'`. Take `v` in `S.commonPart c c' γ γ'`,
@@ -679,14 +719,13 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
         S.ideleM • colLattice (Ô E)
           (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram
             (S.translateByClassReps c c' γ')))ᴴ := by
-  -- The vector `v` has a lift `y = v - M a`, `a ∈ Λ ∩ A`, orthogonal to the frame of `γ`. The
-  -- element `m = γ' γ⁻¹` is congruent to `1` modulo `M`, and `m y` is orthogonal to the frame of
-  -- `γ'`. So `v = M a + M w + m y` with `w = -M⁻¹ (m - 1) y` integral.
+  -- The vector `v` has a lift `y = v - M a`, `a ∈ Λ ∩ A`, orthogonal to the frame of `γ`.
+  -- `exists_mem_intVectors_inf_colSpan_mulVec_eq` then produces `w ∈ Λ ∩ (A + γ' A)` matching its
+  -- frame pairings with `γ'` up to `M`.
   rintro _ ⟨v, h_mem, rfl⟩
   obtain ⟨hv, hv_int, hv_products⟩ := h_mem
   let g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ
   let g' : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c' γ'
-  let m : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := S.translateByClassReps c c (γ' * γ⁻¹)
   obtain ⟨a, ha, h_products⟩ : ∃ a ∈ intVectors (Ô E) (Fin 𝔰.ϱ),
       S.ideleM • (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram g))ᴴ *ᵥ a =
         ((frameMiddle g)ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v := by
@@ -705,28 +744,14 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
     rw [hy, hJ, frameImage_conjTranspose_mulVec, mulVec_mulVec, mulVec_neg, mulVec_smul,
       neg_add_eq_zero]
     exact h_products
-  have h_one : γ' * γ⁻¹ ∈ S.termsOver c 1 c := by
-    simpa using termsOver.mul h_over' (termsOver.inv h_over)
-  have h_cong : IsIntMatrix (Ô E) (S.ideleM⁻¹ • (m - 1)) :=
-    (S.principalLevel_eq_unitaryLevel.le h_one).2
-  have h_span : (m - 1) *ᵥ y ∈ colSpan (isotropicFramePair (S.translateByClassReps c c' γ')) :=
-    sub_one_mulVec_mem_colSpan_isotropicFramePair hv hy hy_orth
-  have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 :=
-    frameImage_mulVec_translateByClassReps_eq_zero hy_orth
-  set w : 𝔰.BesselIndex → 𝔸f E := -((S.ideleM⁻¹ • (m - 1)) *ᵥ y) with hw
-  have hw_int : w ∈ intVectors (Ô E) 𝔰.BesselIndex := neg_mem (h_cong.mulVec hy_int)
-  have hw_span : w ∈ colSpan (isotropicFramePair (S.translateByClassReps c c' γ')) := by
-    rw [hw, smul_mulVec]
-    exact neg_mem (Submodule.smul_mem _ (S.ideleM⁻¹).val h_span)
-  have hw_products :
-      S.ideleM • (((frameImage g')ᴴ * J) *ᵥ w) = ((frameImage g')ᴴ * J) *ᵥ y := by
-    rw [hw, smul_mulVec, mulVec_neg, mulVec_smul, smul_neg, smul_inv_smul, sub_mulVec, one_mulVec,
-      mulVec_sub, hmy_orth, zero_sub, neg_neg]
+  have h_span := sub_one_mulVec_mem_colSpan_isotropicFramePair hv hy hy_orth
+  obtain ⟨w, hw_mem, hw_products⟩ :=
+    exists_mem_intVectors_inf_colSpan_mulVec_eq h_over h_over' hy_int hy_orth h_span
   have h_value : ((frameImage g')ᴴ * J) *ᵥ y =
       -(S.ideleM • (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram g'))ᴴ *ᵥ a) +
         ((frameMiddle g')ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v := by
     rw [hy, hJ, frameImage_conjTranspose_mulVec, mulVec_mulVec, mulVec_neg, mulVec_smul]
-  refine Submodule.mem_sup.2 ⟨_, Submodule.mem_map_of_mem ⟨hw_int, hw_span⟩, _,
+  refine Submodule.mem_sup.2 ⟨_, Submodule.mem_map_of_mem hw_mem, _,
     Submodule.smul_mem_pointwise_smul _ _ _ ⟨a, ha, rfl⟩, ?_⟩
   simp only [LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply]
   rw [hw_products, h_value]
