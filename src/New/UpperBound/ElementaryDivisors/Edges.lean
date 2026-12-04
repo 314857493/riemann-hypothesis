@@ -80,9 +80,10 @@ columns, as witnessed by an embedding `ι` of the column indices in the row indi
 invertible `P` and a matrix `Q` with a left inverse `R` such that column `i` of `J * P⁻¹` is `t i`
 times column `i` of `Q`. -/
 lemma exists_mul_inv_eq_mul_diagonal {O I I' : Type*} [CommRing O] [IsDomain O] [ValuationRing O]
-    [Fintype I] [DecidableEq I] [Fintype I'] [DecidableEq I'] (ι : I ↪ I') (J : Matrix I' I O) :
+    [Fintype I] [DecidableEq I] [Fintype I'] (ι : I ↪ I') (J : Matrix I' I O) :
     ∃ (Q : Matrix I' I O) (R : Matrix I I' O) (P : GL I O) (t : I → O),
       R * Q = 1 ∧ J * P⁻¹.val = Q * diagonal t := by
+  let : DecidableEq I' := Classical.decEq I'
   -- A Hermite form reduces `J` to a square matrix `D`, which has a Smith form.
   obtain ⟨U, -, D, -, hJ : J = U.val.submatrix id ι * D, -⟩ := isValuationPair_top.hermite ι J
   obtain ⟨K, -, P, -, t, rfl : D = K.val * diagonal t * P.val⟩ :=
