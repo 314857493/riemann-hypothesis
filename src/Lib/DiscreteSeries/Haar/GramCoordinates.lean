@@ -400,6 +400,23 @@ theorem measurePreserving_skewAddHerm :
 
 /-! ### Blocks -/
 
+/-- Splitting the real coordinates `t` of a hermitian matrix along `e : n₁ ⊕ n₂ ≃ n` into its two
+diagonal real blocks and its complex off-diagonal block preserves the sum of squared norms. -/
+private lemma sum_sq_hermBlocks_eq [Fintype n₁] [Fintype n₂] [DecidableEq n₁] [DecidableEq n₂]
+    (e : n₁ ⊕ n₂ ≃ n) (t : Matrix n n ℝ) :
+    ∑ a : n₁, ∑ b : n₁, t (e (.inl a)) (e (.inl b)) ^ 2 +
+      (∑ a : n₁, ∑ b : n₂, ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 +
+        ∑ a : n₂, ∑ b : n₂, t (e (.inr a)) (e (.inr b)) ^ 2) =
+      ∑ a : n, ∑ b : n, t a b ^ 2 := by
+  have h_entry (a : n₁) (b : n₂) :
+      ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 =
+        t (e (.inl a)) (e (.inr b)) ^ 2 + t (e (.inr b)) (e (.inl a)) ^ 2 := by
+    simp [hermOfReal, skewOfReal, div_pow, RCLike.norm_sq_eq_def]
+    ring
+  simp only [h_entry, ← e.sum_comp, Fintype.sum_sum_type, Finset.sum_add_distrib]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset n₂)) (t := (Finset.univ : Finset n₁))]
+  ring
+
 /-- A hermitian matrix of size `n₁ + n₂` is given by its two diagonal blocks, which are hermitian,
 and by one block off the diagonal. In the real coordinates `t`, for which the matrix itself is
 `hermOfReal t`, this change of variables preserves volume. -/
@@ -417,19 +434,6 @@ theorem exists_measurePreserving_hermBlocks [Fintype n₁] [Fintype n₂] [Decid
         t.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr))
       map_add' := by simp [hermOfReal, submatrix_add]
       map_smul' := by simp [hermOfReal, submatrix_smul, submatrix_neg, smul_comm I] }
-  have h_entry (t : Matrix n n ℝ) (a : n₁) (b : n₂) :
-      ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 =
-        t (e (.inl a)) (e (.inr b)) ^ 2 + t (e (.inr b)) (e (.inl a)) ^ 2 := by
-    simp [hermOfReal, skewOfReal, div_pow, RCLike.norm_sq_eq_def]
-    ring
-  have h_norm (t : Matrix n n ℝ) :
-      ∑ a : n₁, ∑ b : n₁, t (e (.inl a)) (e (.inl b)) ^ 2 +
-        (∑ a : n₁, ∑ b : n₂, ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 +
-          ∑ a : n₂, ∑ b : n₂, t (e (.inr a)) (e (.inr b)) ^ 2) =
-        ∑ a : n, ∑ b : n, t a b ^ 2 := by
-    simp only [h_entry, ← e.sum_comp, Fintype.sum_sum_type, Finset.sum_add_distrib]
-    rw [Finset.sum_comm (s := (Finset.univ : Finset n₂)) (t := (Finset.univ : Finset n₁))]
-    ring
   have h_rank : Module.finrank ℝ (Matrix n n ℝ) =
       Module.finrank ℝ (Matrix n₁ n₁ ℝ × Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ) := by
     simp [Module.finrank_matrix, ← card_congr e]
@@ -438,7 +442,8 @@ theorem exists_measurePreserving_hermBlocks [Fintype n₁] [Fintype n₂] [Decid
   have : IsAddHaarMeasure (volume : Measure (Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ)) :=
     prod.instIsAddHaarMeasure _ _
   have : BorelSpace (Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ) := Prod.borelSpace
-  obtain ⟨φ, hφ, hφ_symm⟩ := HasGaussianIntegral.exists_measurePreserving_equiv f h_norm h_rank
+  obtain ⟨φ, hφ, hφ_symm⟩ :=
+    HasGaussianIntegral.exists_measurePreserving_equiv f (sum_sq_hermBlocks_eq e) h_rank
   exact ⟨φ.symm.toContinuousLinearEquiv.toHomeomorph,
     hφ.symm φ.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv, congrFun hφ_symm⟩
 
