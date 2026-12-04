@@ -732,6 +732,29 @@ lemma natCast_notMem_of_mem_conjClosure (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q
     fun hvQ ↦ (hQ v hvQ).1 (placesDividing_union_subset_badPlaces D ℓ (.inl hv))
   exact fun hw ↦ hwQ.elim (h_bad hw) (h_bad (star_mem_placesDividing.2 hw))
 
+/-- In a lift setting `hc` for `O` and `ϑ`, the characters `O.tamePart` and `ϑ.tamePart` agree at a
+twist place of `O` in `ϑ.Q`: there `D.chiMLocal` is trivial and `O.tamePart = D.chiMLocal ^ j *
+ϑ.tamePart`. -/
+private lemma tamePart_twistPlace_eq (hc : IsLiftSetting O c ϑ) {i : O.TwistIndex}
+    (hw : O.twistPlace i ∈ ϑ.Q) :
+    O.tamePart (O.twistPlace i) = ϑ.tamePart (O.twistPlace i) := by
+  obtain ⟨j, -, hj⟩ := hc.exists_tamePart_eq_chiMLocal_zpow_mul
+  obtain ⟨-, h_not_chosen, -⟩ := D.normQ_mem_and_notMem_of_mem_Q _ (.inl hw)
+  simp only [hj, zpow_natCast, Pi.mul_apply, Pi.pow_apply,
+    D.chiMLocal_eq_one_of_not_isChosen h_not_chosen, one_pow, one_mul]
+
+/-- Block `0` is empty, so its label idempotent `labelIdem Empty 1` is `1` and does not kill a
+nonzero `f`. -/
+private lemma asAlgebraHom_labelIdem_empty_ne_zero [DecidableEq n]
+    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f.val ≠ 0) (i : O.TwistIndex) :
+    (1 : Representation ℂ _ _).asAlgebraHom
+      (labelIdem (k := ResField (O.twistPlace i)) Empty 1) f.val ≠ 0 := by
+  have h_one : labelIdem (k := ResField (O.twistPlace i)) Empty 1 = 1 := by
+    ext
+    simp [labelIdem, IsLabel, Hall.evalGL, MonoidAlgebra.one_def,
+      Subsingleton.elim (default : GL Empty (ResField (O.twistPlace i))) 1]
+  simpa only [h_one, map_one, one_apply_eq_self] using hf
+
 /-- In a lift setting `hc` for `O` and `ϑ`, a nonzero form `f` with the parahoric type of `O` at a
 twist place `w = O.twistPlace i ∈ ϑ.Q` admits a product label with trivial block `0` and characters
 `![1, (ϑ.tamePart w)⁻¹]`. -/
@@ -741,21 +764,8 @@ private lemma hasProductLabel_of_hasTwistParahoricType [DecidableEq n] (hc : IsL
     ∃ t : Fin 2 → ℕ,
       HasProductLabel f.val (isSplit_twistPlace O i) (faithfulChar (ResField (O.twistPlace i)))
         (card Empty) 1 ![1, (ϑ.tamePart (O.twistPlace i))⁻¹] t := by
-  -- `D.chiMLocal` is trivial at `Q`, so there `O.tamePart = D.chiMLocal ^ j * ϑ.tamePart` is
-  -- `ϑ.tamePart`
-  have h_tamePart : O.tamePart (O.twistPlace i) = ϑ.tamePart (O.twistPlace i) := by
-    obtain ⟨j, -, hj⟩ := hc.exists_tamePart_eq_chiMLocal_zpow_mul
-    obtain ⟨-, h_not_chosen, -⟩ := D.normQ_mem_and_notMem_of_mem_Q _ (.inl hw)
-    simp only [hj, zpow_natCast, Pi.mul_apply, Pi.pow_apply,
-      D.chiMLocal_eq_one_of_not_isChosen h_not_chosen, one_pow, one_mul]
-  -- block `0` is empty, so its label is `1`, whose idempotent does not kill `f`
-  have h_idem : (1 : Representation ℂ _ _).asAlgebraHom
-      (labelIdem (k := ResField (O.twistPlace i)) Empty 1) f.val ≠ 0 := by
-    have h_one : labelIdem (k := ResField (O.twistPlace i)) Empty 1 = 1 := by
-      ext
-      simp [labelIdem, IsLabel, Hall.evalGL, MonoidAlgebra.one_def,
-        Subsingleton.elim (default : GL Empty (ResField (O.twistPlace i))) 1]
-    simpa only [h_one, map_one, one_apply_eq_self] using hf
+  have h_tamePart := tamePart_twistPlace_eq hc hw
+  have h_idem := asAlgebraHom_labelIdem_empty_ne_zero hf i
   have h_lab := h_type.hasProductLabel 1 Function.injective_id h_idem
     (by
       simp only [Nat.succ_eq_add_one, Nat.reduceAdd, h_tamePart, Matrix.injective_pair_iff_ne,
