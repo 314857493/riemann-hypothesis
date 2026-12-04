@@ -114,6 +114,16 @@ lemma New.Selmer.exists_crysCocycles_pow_smul_eq_coboundary {Y L : GalLattice R 
   rw [show (ℓ : ℤ_[ℓ]) ^ m • c = _ from funext c_cob]
   exact coboundary_mem ψ
 
+/-- Composing a crystalline cocycle of a potentially crystalline lattice `Y` with an `R`-linear
+map into the discrete quotient `d → QuotSpan (ℓ ^ m : R)` yields a continuous map. -/
+private lemma New.Selmer.continuous_comp_quotSpan_of_mem_crysCocycles [TopologicalSpace Γ]
+    [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {Y : GalLattice R Γ}
+    (hY : IsPotentiallyCrystalline Y.ρ) {d : Type} {m : ℕ}
+    [TopologicalSpace (QuotSpan (ℓ ^ m : R))] [DiscreteTopology (QuotSpan (ℓ ^ m : R))]
+    (t : Y →ₗ[R] d → QuotSpan (ℓ ^ m : R)) {a : Γ → Y} (ha : a ∈ crysCocycles Y.ρ) :
+    Continuous (t ∘ a) :=
+  continuous_comp h_emb hY t.toAddMonoidHom (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (t y)) ha
+
 variable {d : Type} [Fintype d] [DecidableEq d] {F : Filter Γ} {K : Γ → Polynomial R → Prop}
   {U : (R →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
 
@@ -151,8 +161,7 @@ private lemma New.Selmer.isCupOrthogonal_of_comesFromClass [TopologicalSpace Γ]
     { exponent := m, integralForm := TensorProduct.lift (Dual.eval R L ∘ₗ q), toZp := f,
       cocycle := ⟨c, hc⟩, pow_smul_cocycle := c_cob }
   have cont_red : Continuous ((τ ∘ₗ q) ∘ a) :=
-    continuous_comp h_emb hY.isPotentiallyCrystalline (τ ∘ₗ q).toAddMonoidHom
-      (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (τ (q y))) ha
+    continuous_comp_quotSpan_of_mem_crysCocycles h_emb hY.isPotentiallyCrystalline (τ ∘ₗ q) ha
   have cocycle_eq (g h : Γ) : τ (q (a (g * h))) = τ (q (a g)) + σ g • τ (q (a h)) := by
     rw [apply_mul ha, map_add, map_add, q_equiv]
   -- The cup product of `q ∘ a` and `z` under `b` is that of `a` and `z` under `P`.
@@ -195,8 +204,8 @@ lemma New.Selmer.relLength_le_of_comesFromClass [TopologicalSpace Γ] [IsTopolog
       simpa [mk_surjective.comp_left.forall, continuous_prod_of_discrete_right]
     intro x
     have h_cob : Continuous (τ ∘ fun g : Γ ↦ L.ρ g x - x) :=
-      continuous_comp h_emb hL.isPotentiallyCrystalline τ.toAddMonoidHom
-        (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (τ y)) (coboundary_mem x)
+      continuous_comp_quotSpan_of_mem_crysCocycles h_emb hL.isPotentiallyCrystalline τ
+        (coboundary_mem x)
     exact (h_cob.add_const (τ x)).congr fun g ↦ by
       rw [Function.comp_apply, map_sub, sub_add_cancel]
       exact compLeft_mkQ_matrixLattice_rho g x
