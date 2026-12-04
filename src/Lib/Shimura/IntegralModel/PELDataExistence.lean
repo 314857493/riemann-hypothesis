@@ -329,11 +329,15 @@ lemma pel_good_of_safe {d : ℕ} {E : Type} [Field E] [CMBase E]
     exact IsPrime.notMem_of_isCoprime_of_mem h_coprime hb h_star_mem
   · exact h_conj𝔑 P' h_eq h𝔑P
 
+section
+
+variable {E : Type} [Field E] [NumberField E]
+
 /-- If `ξ` lies in the inverse different, the `r`-torsion vectors are isotropic for the pairing
 `ψf (r ^ 2 ξ yᴴ x)`. -/
-lemma ψf_xiForm_eq_one_of_torsionClass_eq_zero {E : Type} [Field E] [NumberField E] [IsCMField E]
-    {m : Type} [Fintype m] {ξ : E} (hξ : ∀ u ∈ Ô E, ψf E (u * algebraMap E (𝔸f E) ξ) = 1) {r : ℕ}
-    {x y : m → 𝔸f E} (hx : torsionClass (r • x) = 0) (hy : torsionClass (r • y) = 0) :
+lemma ψf_xiForm_eq_one_of_torsionClass_eq_zero [IsCMField E] {m : Type} [Fintype m] {ξ : E}
+    (hξ : ∀ u ∈ Ô E, ψf E (u * algebraMap E (𝔸f E) ξ) = 1) {r : ℕ} {x y : m → 𝔸f E}
+    (hx : torsionClass (r • x) = 0) (hy : torsionClass (r • y) = 0) :
     ψf E (xiForm (r ^ 2 * ξ) x y) = 1 := by
   have h_int : star (r • y) ⬝ᵥ r • x ∈ Ô E := sum_mem fun i _ ↦
     mul_mem (star_mem_Ô (torsionClass_eq_zero.mp hy i)) (torsionClass_eq_zero.mp hx i)
@@ -346,8 +350,8 @@ lemma ψf_xiForm_eq_one_of_torsionClass_eq_zero {E : Type} [Field E] [NumberFiel
   exact hξ _ h_int
 
 /-- A group of torsion vectors killed by `(s c - 1) (s + 1) ^ 2` has order prime to `s`. -/
-lemma coprime_card_of_le_torsionBySet {E : Type} [Field E] [NumberField E] {m : Type} [Fintype m]
-    {s : ℕ} {c : 𝓞 E} {T : AddSubgroup (AdelicTorsion E m)}
+lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞 E}
+    {T : AddSubgroup (AdelicTorsion E m)}
     (hT :
       T ≤ (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
           (span {(s * c - 1) * (s.succ : 𝓞 E) ^ 2})).toAddSubgroup) :
@@ -379,11 +383,14 @@ lemma coprime_card_of_le_torsionBySet {E : Type} [Field E] [NumberField E] {m : 
     Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.dvd_span_singleton.mp hPκ)
   exact neg_ne_zero.mpr one_ne_zero (hκ_neg_one.symm.trans hκ_zero)
 
+section
+
+variable [IsCMField E]
+
 /-- Let `ξ` be purely imaginary (`star ξ = -ξ`) and lie in the inverse different, and let `r : ℕ`.
 The pairing `ψf (r ^ 2 ξ yᴴ x)` on `Fin n → 𝔸f E` is alternating and the `r`-torsion vectors are
 isotropic for it, so they lie in a subgroup `Λ` that is its own annihilator. -/
-private lemma exists_lagrangian_xiForm {E : Type} [Field E] [NumberField E] [IsCMField E]
-    {n r : ℕ} {ξ : E} (hξ_star : star ξ = -ξ)
+private lemma exists_lagrangian_xiForm {n r : ℕ} {ξ : E} (hξ_star : star ξ = -ξ)
     (hξ_int : ∀ u ∈ Ô E, ψf E (u * algebraMap E (𝔸f E) ξ) = 1) :
     ∃ Λ : AddSubgroup (Fin n → 𝔸f E),
       {x : Fin n → 𝔸f E | torsionClass (r • x) = 0} ⊆ (Λ : Set (Fin n → 𝔸f E)) ∧
@@ -401,17 +408,15 @@ private lemma exists_lagrangian_xiForm {E : Type} [Field E] [NumberField E] [IsC
 
 /-- The vectors `x` that pair trivially with every integral vector under `ψf (ξ zᴴ x)`: the dual of
 the integral vectors for this pairing. -/
-private noncomputable def dualOfIntegral {E : Type} [Field E] [NumberField E] [IsCMField E] (n : ℕ)
-    (ξ : E) : AddSubgroup (Fin n → 𝔸f E) :=
+private noncomputable def dualOfIntegral (n : ℕ) (ξ : E) : AddSubgroup (Fin n → 𝔸f E) :=
   ofSub {x : Fin n → 𝔸f E | ∀ z : Fin n → 𝔸f E, torsionClass z = 0 → ψf E (xiForm ξ x z) = 1}
     ⟨0, by simp [xiForm]⟩
     (by simp +contextual [← sub_eq_add_neg, xiForm, mul_sub, AddChar.map_sub_eq_div])
 
 /-- Let `m` lie in the different of `E` with `m ξ = s c - 1`. Then `(s c - 1) r ^ 2` kills the image
 in `AdelicTorsion E (Fin n)` of the dual of the integral vectors for `ψf (r ^ 2 ξ zᴴ x)`. -/
-private lemma map_dualOfIntegral_le_torsionBySet {E : Type} [Field E] [NumberField E] [IsCMField E]
-    {n s r : ℕ} {ξ : E} {c m : 𝓞 E} (hm : m ∈ differentIdeal ℤ (𝓞 E))
-    (hmξ : algebraMap (𝓞 E) E (s * c - 1) = m • ξ) :
+private lemma map_dualOfIntegral_le_torsionBySet {n s r : ℕ} {ξ : E} {c m : 𝓞 E}
+    (hm : m ∈ differentIdeal ℤ (𝓞 E)) (hmξ : algebraMap (𝓞 E) E (s * c - 1) = m • ξ) :
     (dualOfIntegral n ((r : E) ^ 2 * ξ)).map torsionClass.toAddMonoidHom ≤
       (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E (Fin n))
         (span {(s * c - 1) * (r : 𝓞 E) ^ 2})).toAddSubgroup := by
@@ -429,6 +434,10 @@ private lemma map_dualOfIntegral_le_torsionBySet {E : Type} [Field E] [NumberFie
       · rw [Pi.single_eq_of_ne h]
         exact Subring.zero_mem _
   simpa [smul_def, mul_left_comm, mul_assoc, xiForm] using hx _ h_int
+
+end
+
+end
 
 /-- A purely imaginary `ξ` (`star ξ = -ξ`) has real part `0` under every embedding `Φ v` of the
 CM type. -/
