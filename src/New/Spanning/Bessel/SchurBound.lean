@@ -56,17 +56,19 @@ variable {𝔰 : Shape} {I : Type} {ε : 𝔰.BesselIndex → ℤˣ} [Fintype I]
 
 section Kernels
 
-variable {l : HCParam ε} {A L : ℕ}
+variable {l : HCParam ε} {A L : ℕ} (h_gap : l.HasLargeGap A)
+include h_gap
 
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap, `c_λ = l.dsCoeffInFrame` the
 coefficient on `G₁` of its discrete series and `deg = l.formalDegree` the formal degree. Then
 `deg · c_λ` is bounded and measurable. -/
-lemma isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame (h_gap : l.HasLargeGap A) :
+lemma isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame :
     IsBoundedMeasurable fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g := by
   refine .of_continuous ⟨_, fun g ↦ (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left
     (norm_dsCoeff_le_one h_gap _) (norm_nonneg _))⟩
       (isIdempotentKernel_dsCoeffInFrame h_gap).continuous
 
+omit h_gap in
 /-- For the unitary frame `p`, each matrix unit `Matrix.single i j 1` conjugated by it,
 `p.matrix⁻¹ * Matrix.single i j 1 * p.matrix`, has norm one. -/
 lemma norm_frame_conj_single (i j : 𝔰.BesselIndex) :
@@ -81,7 +83,7 @@ acting through `adTwist p.matrix⁻¹`. The convolution of `c_λ` with the deriv
 is a vector `x` of step `s` of the filtration of `U(𝔤) c_λ`, with
 `‖x‖ ≤ ((r + 1) ^ 4 (L + r + 1 + s)) ^ s`. Here `r = 𝔰.r` is the size of the matrices, and `‖x‖` is
 the `L²` norm of `x` times the square root of the formal degree. -/
-lemma exists_mem_filtration_smear_word (h_gap : l.HasLargeGap A)
+lemma exists_mem_filtration_smear_word
     (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {β : Bumps ε}
     (hβ : (smear l.dsCoeffSmooth.val) β = (l.dsGenerator : USign ε → ℂ))
     (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) :
@@ -111,7 +113,7 @@ lemma exists_mem_filtration_smear_word (h_gap : l.HasLargeGap A)
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap, `c_λ = l.dsCoeffInFrame` the
 coefficient on `G₁` of its discrete series and `deg = l.formalDegree` the formal degree. Then
 `deg · c_λ` is idempotent under convolution on `G₁`. -/
-lemma convolve_formalDegree_mul_dsCoeffInFrame_self (h_gap : l.HasLargeGap A) :
+lemma convolve_formalDegree_mul_dsCoeffInFrame_self :
     convolve (fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g)
         (fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g) =
       fun g : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame g := by
@@ -119,6 +121,7 @@ lemma convolve_formalDegree_mul_dsCoeffInFrame_self (h_gap : l.HasLargeGap A) :
   conv_rhs => rw [← integral_formalDegree_mul_dsCoeffInFrame_mul h_gap y, ← integral_const_mul]
   exact integral_congr_ae (.of_forall fun a ↦ mul_left_comm _ (l.formalDegree : ℂ) _)
 
+omit h_gap in
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter, `c_λ = l.dsCoeff` its coefficient on
 `U(diag ε)`, `deg = l.formalDegree` the inverse of `∫ |c_λ| ^ 2`, and `β` a bump function on
 `U(diag ε)`. The convolution on `G₁` of the pullbacks of `deg · c_λ` and `β` by the frame is the
@@ -143,7 +146,7 @@ omit [UnitarySignFrame 𝔰 ε] in
 `U(diag ε)` of its discrete series and `deg = l.formalDegree` the formal degree. The squared norm
 of a vector `x` of `U(𝔤) c_λ = l.DsModule`, a space of smooth functions on `U(diag ε)`, is `deg`
 times the integral of `|x| ^ 2`. -/
-lemma HCParam.HasLargeGap.norm_sq_eq_formalDegree_mul_integral (h_gap : l.HasLargeGap A)
+lemma HCParam.HasLargeGap.norm_sq_eq_formalDegree_mul_integral
     (x : l.DsModule) :
     ‖x‖ ^ 2 = l.formalDegree * ∫ g : USign ε, ‖(x : USign ε → ℂ) g‖ ^ 2 := by
   have h_inner : ⟪h_gap.toL2 x, rightRegularL2 1 (h_gap.toL2 x)⟫_ℂ = l.formalDegree *
@@ -154,6 +157,7 @@ lemma HCParam.HasLargeGap.norm_sq_eq_formalDegree_mul_integral (h_gap : l.HasLar
   simpa [Complex.mul_conj', ← Complex.ofReal_pow, integral_complex_ofReal] using
     congrArg Complex.re h_inner
 
+omit h_gap in
 /-- Let `F` be continuous on `G₁`, `α` a bump function on `U(diag ε)`, and `γ` a curve in `G₁`
 with `γ' t = γ t · Z`. Along `γ`, the convolution `convolve F (α ∘ frameEquiv)` has derivative
 `∑ a, ∑ b, Z a b • convolve F (E_{a, b} α ∘ frameEquiv) (γ t)` at `t`, where
@@ -190,7 +194,7 @@ length `s` the number `‖X w‖₂ ^ 2 / deg` is at most `((r + 1) ^ 4 (L + r +
 every bounded measurable `F` with `F * X [] = F` the functions `F * X w` are the right derivatives
 of `F`: along a curve `γ` with `γ' t = γ t · Z`, the derivative of `F * X w` at `t` is
 `∑ Z a b • (F * X ((a, b) :: w)) (γ t)`. -/
-theorem exists_derivative_kernels (h_gap : l.HasLargeGap A)
+theorem exists_derivative_kernels
     (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) :
     ∃ X : List (𝔰.BesselIndex × 𝔰.BesselIndex) → 𝔰.G₁ → ℂ,
       (X [] = fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) ∧
