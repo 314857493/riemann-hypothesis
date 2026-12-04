@@ -282,6 +282,25 @@ lemma sourceFn_smul_left (c : ℂ) (r : Y.besselGroup) :
   rw [sourceFn, sourceFn, algFormCoeff_apply, algFormCoeff_apply, LinearMap.smul_apply, smul_eq_mul,
     mul_left_comm]
 
+/-- For `s` odd, the unipotent character factor
+`r ↦ Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹)` is multiplicative on `Y.besselGroup`. -/
+private lemma unipotentChar_mul_inv_leviPart_mul (hs : Odd s) (p r : Y.besselGroup) :
+    Y.unipotentChar (↑(p * r) * (Y.inclX (Y.leviPart (p * r)))⁻¹) =
+      Y.unipotentChar (p * (Y.inclX (Y.leviPart p))⁻¹) *
+        Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹) := by
+  have h_deg (g : Y.besselGroup) : HasDegreeGe Y.gradeOf Y.gradeOf 2
+      (V.ratCoordMatrix (g * (Y.inclX (Y.leviPart g))⁻¹) - 1) :=
+    Y.hasDegreeGe_two_of_odd hs (Y.mul_inv_inclX_leviPart_mem g)
+  -- The factor in `U` of `p r` is that of `p` times a conjugate under `H` of that of `r`.
+  have h_factor : (↑(p * r) : G E ε) * (Y.inclX (Y.leviPart (p * r)))⁻¹ =
+      ((p : G E ε) * (Y.inclX (Y.leviPart p))⁻¹) *
+        (Y.inclX (Y.leviPart p) * ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹) *
+          (Y.inclX (Y.leviPart p))⁻¹) := by
+    rw [map_mul, map_mul, Subgroup.coe_mul]
+    group
+  rw [h_factor, Y.unipotentChar_mul (h_deg p)
+    (Y.hasDegreeGe_conj (Y.inclX_mem_besselGroup _) (h_deg r)), Y.unipotentChar_conj]
+
 /-- If `X^⊥` (the string) has odd rank `s`, so that `U = U^{≥2}`, then `𝒲_φ = Y.sourceFn t φ` is a
 `ψ_U`-equivariant function on `[R]`. Here `𝒲_φ (u h) = ψ_U (u) (φ (h_fin), π_X (h_∞) v_*)`, with
 `t = (·, v_*)`. Equivariant means continuous, left `R(F)`-invariant, and
@@ -290,35 +309,22 @@ lemma isEquivariant_sourceFn (hs : Odd s) (t : (WeylIndex X κ → ℂ) →ₗ[�
     (φ : AlgForm (E := E) X κ e) : Y.IsEquivariant (Y.sourceFn t φ) := by
   have h_aut : (stdSpace E X).IsAutomorphic (algFormCoeff 1 t φ) :=
     Space.isAutomorphic_algFormCoeff φ
-  have h_deg (r : Y.besselGroup) : HasDegreeGe Y.gradeOf Y.gradeOf 2
-      (V.ratCoordMatrix (r * (Y.inclX (Y.leviPart r))⁻¹) - 1) :=
-    Y.hasDegreeGe_two_of_odd hs (Y.mul_inv_inclX_leviPart_mem r)
   -- Write `r = u a` with `u` in `U = U^{≥2}` and `a` in `H`. Then `𝒲_φ` is continuous, the factor
-  -- `ψ_U (u)` is multiplicative in `r`, and rational points act trivially on both factors.
-  have h_mul (p r : Y.besselGroup) :
-      Y.unipotentChar (↑(p * r) * (Y.inclX (Y.leviPart (p * r)))⁻¹) =
-        Y.unipotentChar (p * (Y.inclX (Y.leviPart p))⁻¹) *
-          Y.unipotentChar (r * (Y.inclX (Y.leviPart r))⁻¹) := by
-    -- The factor in `U` of `p r` is that of `p` times a conjugate under `H` of that of `r`.
-    have h_factor : (↑(p * r) : G E ε) * (Y.inclX (Y.leviPart (p * r)))⁻¹ =
-        ((p : G E ε) * (Y.inclX (Y.leviPart p))⁻¹) *
-          (Y.inclX (Y.leviPart p) * ((r : G E ε) * (Y.inclX (Y.leviPart r))⁻¹) *
-            (Y.inclX (Y.leviPart p))⁻¹) := by
-      rw [map_mul, map_mul, Subgroup.coe_mul]
-      group
-    rw [h_factor, Y.unipotentChar_mul (h_deg p)
-      (Y.hasDegreeGe_conj (Y.inclX_mem_besselGroup _) (h_deg r)), Y.unipotentChar_conj]
+  -- `ψ_U (u)` is multiplicative in `r` (`unipotentChar_mul_inv_leviPart_mul`), and rational points
+  -- act trivially on both factors.
   refine { continuous := ?_, rat_mul := fun γ hγ r ↦ ?_, unipotent_mul := fun u hu r ↦ ?_ }
   · have h_cont : Continuous (algFormCoeff 1 t φ) := h_aut.continuous
     unfold sourceFn
     fun_prop
   · have h_levi : Y.leviPart γ ∈ (stdSpace E X).Γ := Y.leviPart_mem_Gamma hγ
     obtain ⟨h_inclX_rat, -⟩ := Y.inclX_mem_ratBessel h_levi
-    rw [sourceFn, h_mul, Y.unipotentChar_of_mem_Gamma (mul_mem hγ (inv_mem h_inclX_rat)), one_mul,
-      map_mul, h_aut.rat_mul _ h_levi, sourceFn]
+    rw [sourceFn, Y.unipotentChar_mul_inv_leviPart_mul hs,
+      Y.unipotentChar_of_mem_Gamma (mul_mem hγ (inv_mem h_inclX_rat)), one_mul, map_mul,
+      h_aut.rat_mul _ h_levi, sourceFn]
   · have h_levi : Y.leviPart u = 1 :=
       Y.leviPart_eq_one_iff.mpr (Y.mem_unipotent.mpr fun b a _ ↦ hu b a (by omega))
-    rw [sourceFn, h_mul, map_mul, h_levi, map_one, inv_one, mul_one, one_mul, mul_assoc, sourceFn]
+    rw [sourceFn, Y.unipotentChar_mul_inv_leviPart_mul hs, map_mul, h_levi, map_one, inv_one,
+      mul_one, one_mul, mul_assoc, sourceFn]
 
 variable {Y t φ} in
 /-- Let the grading `Y` of `V` have a string of odd length `s`, so that `U = U^{≥2}`. A
