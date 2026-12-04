@@ -10,6 +10,7 @@ import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.DoubleCoset.Mass
 public import Lib.Adelic.Hecke.Basic
 public import Lib.Adelic.QuotientMeasure.Basic
+public import TauCeti.RepresentationTheory.Smooth.Averaging
 
 /-!
 # Class sums as integrals over Γ\G, orbit unfolding and means over compact subgroups
@@ -574,8 +575,8 @@ end OrbitClassSum
 /-!
 ## Smooth and unitary representations and the mean over a compact subgroup
 
-Averaging a smooth representation over a compact subgroup, without Haar measure: the mean is the
-finite average `New.classIntegral` of a function that is fixed by a subgroup of finite index.
+Averaging a smooth representation over a compact subgroup, without Haar measure, via Tau Ceti's
+`Representation.smoothAverage`.
 
 * `New.map_compactMean_of_const`: a semilinear map that is constant on the `H`-orbit of `x` takes
   the same value at the mean of `x`.
@@ -609,7 +610,15 @@ lemma IsUnitary.adjoint_eq_inv {B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ} (hB : Is
 end Unitary
 
 variable {G V W : Type*} [Group G] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-  (ρ : Representation ℂ G V) (H : Subgroup G) {x : V} [TopologicalSpace G]
+  (ρ : Representation ℂ G V) (H : Subgroup G) {x : V}
+
+/-- `New.levelSpace ρ H 1` equals Tau Ceti's `Representation.invariants (ρ.comp H.subtype)`. -/
+lemma levelSpace_one_eq_invariants :
+    levelSpace ρ H 1 = Representation.invariants (ρ.comp H.subtype) := by
+  ext x
+  simp [Representation.mem_invariants]
+
+variable [TopologicalSpace G]
 
 /-- The representation `ρ` is smooth: every vector is fixed by all `g` in some neighbourhood
 of `1`. -/
@@ -617,87 +626,58 @@ class IsSmoothRep (ρ : Representation ℂ G V) : Prop where
   /-- The vector `x` is fixed by all `g` in some neighbourhood of `1`. -/
   eventually_fixed (x : V) : ∀ᶠ g : G in 𝓝 1, ρ g x = x
 
-/-- A complex vector space is a rational vector space, so class integrals can take values in it. -/
-local instance : Module ℚ V := .restrictScalars ℚ ℂ V
+/-- `New.IsSmoothRep ρ` is equivalent to Tau Ceti's `Representation.IsSmooth ρ`. -/
+lemma isSmoothRep_iff_isSmooth [IsTopologicalGroup G] : IsSmoothRep ρ ↔ ρ.IsSmooth :=
+  ⟨fun h ↦ ⟨fun x ↦ Subgroup.isOpen_of_mem_nhds _ (g := 1) (h.eventually_fixed x)⟩,
+   fun h ↦ ⟨fun x ↦ (h.isOpen_stabilizer x).mem_nhds (ρ.stabilizer x).one_mem⟩⟩
 
-/-- There is one double coset `{1} \ G / G`. -/
-instance : Unique (DoubleCoset.Quotient ({1} : Set G) (Set.univ : Set G)) where
-  default := ⟦1⟧
-  uniq q := q.out_eq.symm.trans ((eq (H := ⊥) (K := ⊤)).2 (by simp)).symm
+/-- Every `New.IsSmoothRep` representation is smooth in the sense of Tau Ceti. -/
+instance IsSmoothRep.isSmooth [IsTopologicalGroup G] [IsSmoothRep ρ] : ρ.IsSmooth :=
+  (isSmoothRep_iff_isSmooth ρ).1 ‹_›
 
 variable [IsTopologicalGroup G] [IsSmoothRep ρ] [CompactSpace H]
 
-/-- For a compact group `G` the pair `({1}, G)` has finite type. -/
-instance [CompactSpace G] : HasFiniteType (⊥ : Subgroup G) ⊤ where
-  finite_classes := by simp [Fintype.finite]
-  finite_aut g := by simp [Fintype.finite]
-  isOpen := isOpen_univ
-  isCompact := isCompact_univ
+/-- The mean of `ρ` over a compact subgroup `H`, given by Tau Ceti's averaging projector
+`Representation.smoothAverage`. -/
+@[irreducible] def compactMean : Module.End ℂ V :=
+  Representation.smoothAverage (ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ)
 
-/-- For `ρ` smooth and `H` compact, the function `(a, b) ↦ ρ (a⁻¹ b) x` on `H × H` lies in
-`smoothInvariants ⊥`: its stabiliser under right translation is open. -/
-lemma orbit_mem_smoothInvariants (x : V) :
-    (fun p : H × H ↦ ρ (p.1⁻¹ * p.2) x) ∈ smoothInvariants ⊥ := by
-  -- Invariance under `⊥` is trivial. The stabiliser is a subgroup, so it is open as soon as it is
-  -- a neighbourhood of `1`.
-  refine ⟨by simp, isOpen_of_mem_nhds _ (g := 1) ?_⟩
-  let f : H × H → G := fun p ↦ p.1⁻¹ * p.2
-  -- For `(k, q)` near `(1, p)` the element `(f q)⁻¹ * f (q * k)` is near `1`, so it fixes `x`.
-  have h_local (p : H × H) :
-      ∀ᶠ z : (H × H) × H × H in 𝓝 (1, p), ρ (f (z.2 * z.1)) x = ρ (f z.2) x := by
-    have h_cont : Continuous fun z : (H × H) × H × H ↦ (f z.2)⁻¹ * f (z.2 * z.1) := by fun_prop
-    filter_upwards [h_cont.tendsto' (1, p) 1 (by simp) (IsSmoothRep.eventually_fixed (ρ := ρ) x)]
-      with z hz
-    rwa [← ρ.inv_apply_eq_iff, ← mul_apply_eq_comp, ← map_mul]
-  -- By compactness one neighbourhood of `1` serves for all `q`.
-  exact (isCompact_univ.eventually_forall_of_forall_eventually fun p _ ↦ h_local p).mono
-    fun k hk q ↦ hk q (Set.mem_univ q)
-
-/-- The mean of `ρ` over a compact subgroup `H`: the mean of `ρ (a⁻¹ b)` over `(a, b) ∈ H × H`.
-Invariance of class integrals under right translation (`classIntegral_map_mul_right`) then gives
-both sides: right translation in `a` multiplies `a⁻¹ b` on the left, and in `b` on the right. -/
-@[irreducible] def compactMean : Module.End ℂ V where
-  toFun x := classIntegral ⊥ ⊤ fun p : H × H ↦ ρ (p.1⁻¹ * p.2) x
-  map_add' x y := by
-    rw [← classIntegral_add (orbit_mem_smoothInvariants ρ H x) (orbit_mem_smoothInvariants ρ H y)]
-    simp only [map_add, Pi.add_def]
-  map_smul' c x := classIntegral_map_mul_right (DistribSMul.toAddMonoidHom V c) 1
-    (orbit_mem_smoothInvariants ρ H x) (by simp)
+/-- `New.compactMean ρ H` agrees with Tau Ceti's `Representation.smoothAverage` on `H`. -/
+lemma compactMean_eq_smoothAverage :
+    compactMean ρ H =
+      Representation.smoothAverage (ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ) := by
+  unfold compactMean; rfl
 
 variable {ρ H}
-/-- An additive map `L` applied to the mean of `x` over `H` is the mean of
-`L (ρ (h⁻¹ a⁻¹ b k) x)` over `(a, b) ∈ H × H`, for any `h, k ∈ H`. -/
-lemma map_compactMean (L : V →+ W) (h k : H) {F : H × H → W}
-    (hF : ∀ p : H × H, F p = L (ρ ((p.1 * h)⁻¹ * (p.2 * k)) x)) :
-    L (compactMean ρ H x) = classIntegral ⊥ ⊤ F := by
-  unfold compactMean
-  exact (classIntegral_map_mul_right L (h, k) (orbit_mem_smoothInvariants ρ H x) hF).symm
 
 /-! ### Properties of the mean -/
 
 /-- The mean over `H` of any vector is fixed by `H`. -/
 @[simp] lemma apply_compactMean {h : G} (hh : h ∈ H) (x : V) :
-    ρ h (compactMean ρ H x) = compactMean ρ H x :=
-  calc _ = classIntegral ⊥ ⊤ fun p : H × H ↦ ρ (p.1⁻¹ * p.2) x :=
-        map_compactMean (ρ h).toAddMonoidHom ⟨h, hh⟩ 1 (by simp)
-    _ = compactMean ρ H x := (map_compactMean (.id V) 1 1 (by simp)).symm
+    ρ h (compactMean ρ H x) = compactMean ρ H x := by
+  rw [compactMean_eq_smoothAverage]
+  exact Representation.apply_smoothAverage_apply (ρ.comp H.subtype) _ ⟨h, hh⟩ x
 
 /-- Vectors in one `H`-orbit have the same mean over `H`. -/
 @[simp] lemma compactMean_apply {h : G} (hh : h ∈ H) (x : V) :
-    compactMean ρ H (ρ h x) = compactMean ρ H x :=
-  calc _ = classIntegral ⊥ ⊤ fun p : H × H ↦ ρ (p.1⁻¹ * p.2) (ρ h x) :=
-        map_compactMean (.id V) 1 1 (by simp)
-    _ = compactMean ρ H x := (map_compactMean (.id V) 1 ⟨h, hh⟩ (by simp)).symm
+    compactMean ρ H (ρ h x) = compactMean ρ H x := by
+  rw [compactMean_eq_smoothAverage]
+  exact Representation.smoothAverage_apply_apply (ρ.comp H.subtype) _ ⟨h, hh⟩ x
 
 /-- A semilinear map `φ` that takes the value `c` on the whole `H`-orbit of `x` takes the value `c`
 at the mean of `x` over `H`. -/
 lemma map_compactMean_of_const {σ : ℂ →+* ℂ} (φ : V →ₛₗ[σ] W) {c : W}
-    (h_const : ∀ k ∈ H, φ (ρ k x) = c) : φ (compactMean ρ H x) = c :=
-  calc φ (compactMean ρ H x) = classIntegral ⊥ ⊤ fun _ : H × H ↦ c :=
-        map_compactMean φ.toAddMonoidHom 1 1 fun p ↦ (h_const _ (by simp [mul_mem])).symm
-    _ = classSum ⊥ ⊤ fun _ : H × H ↦ c := classIntegral_eq_classSum fun k _ ↦ by simp
-    -- There is a single double coset, and its weight is `1`.
-    _ = c := by simp [classSum, finsum_unique]
+    (h_const : ∀ k ∈ H, φ (ρ k x) = c) : φ (compactMean ρ H x) = c := by
+  have hH : TauCeti.HasUnitProOrder ℂ H := TauCeti.hasUnitProOrder_of_algebra ℂ
+  have hS := Representation.IsSmooth.isOpen_stabilizer (ρ := ρ.comp H.subtype) x
+  have := (Representation.stabilizer (ρ.comp H.subtype) x).quotient_finite_of_isOpen hS
+  have := Fintype.ofFinite (H ⧸ Representation.stabilizer (ρ.comp H.subtype) x)
+  rw [compactMean_eq_smoothAverage,
+    Representation.smoothAverage_apply_of_le (ρ.comp H.subtype) hH hS le_rfl,
+    map_smulₛₗ, finsum_eq_sum_of_fintype, map_sum, Ring.inverse_eq_inv', map_inv₀, map_natCast]
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, h_const _ (Subtype.prop _),
+    Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul ℂ]
+  exact inv_smul_smul₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne') c
 
 /-- If `φ` is `K`-invariant and `H ⊆ (g⁻¹ K g) · Stab x`, then `φ ∘ ρ g` takes the same value on `x`
 and on its mean over `H`. -/
@@ -714,22 +694,18 @@ lemma map_compactMean_of_factor {K : Subgroup G} {φ : V →ₗ[ℂ] W} {g : G}
 /-- The mean over `H` lies in `levelSpace ρ H`, the space of `H`-fixed vectors. -/
 lemma compactMean_mem_levelSpace (x : V) : compactMean ρ H x ∈ levelSpace ρ H := by simp
 
-@[simp] lemma compactMean_eq_self (x : V) (hx : x ∈ levelSpace ρ H 1) : compactMean ρ H x = x :=
-  map_compactMean_of_const .id fun k hk ↦ by simpa using hx ⟨k, hk⟩
+@[simp] lemma compactMean_eq_self (x : V) (hx : x ∈ levelSpace ρ H 1) : compactMean ρ H x = x := by
+  rw [compactMean_eq_smoothAverage]
+  exact Representation.smoothAverage_apply_of_mem_invariants (ρ.comp H.subtype) _
+    (levelSpace_one_eq_invariants ρ H ▸ hx)
 
 /-- For `ρ` smooth with invariant scalar product `B`, the mean of `ρ` over a compact subgroup `H`
 is self-adjoint for `B`. -/
 lemma IsUnitary.compactMean_adjoint {B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ} (hB : IsUnitary ρ B) (x y : V) :
     B (compactMean ρ H x) y = B x (compactMean ρ H y) := by
-  -- Both sides equal `B` of the two means: in each variable, `B` against an `H`-fixed vector is
-  -- constant on `H`-orbits.
-  have h_right : ∀ h ∈ H, B (compactMean ρ H x) (ρ h y) = B (compactMean ρ H x) y := fun h hh ↦ by
-    rw [← hB.map_map_eq h _ y, apply_compactMean hh]
-  have h_left : ∀ h ∈ H, B (ρ h x) (compactMean ρ H y) = B x (compactMean ρ H y) := fun h hh ↦ by
-    rw [← hB.map_map_eq h x, apply_compactMean hh]
-  calc B (compactMean ρ H x) y = B (compactMean ρ H x) (compactMean ρ H y) :=
-        (map_compactMean_of_const (B (compactMean ρ H x)) h_right).symm
-    _ = B x (compactMean ρ H y) := map_compactMean_of_const (B.flip (compactMean ρ H y)) h_left
+  rw [compactMean_eq_smoothAverage]
+  exact (Representation.isSelfAdjoint_smoothAverage (ρ.comp H.subtype) _ B
+    (fun k ↦ hB.map_map_eq k) y x).symm
 
 end New
 
