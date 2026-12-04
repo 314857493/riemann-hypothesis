@@ -144,7 +144,7 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
           map_aeval_matrix, Polynomial.map_prod]
     have h_coprime :
         IsCoprime g.val.val.charpoly (∏ i ∈ .range p, z.map (adeleMap σ ^ i)) := by
-      rw [← twistedNorm_map_eq_prod, ← isUnit_aeval_iff_isCoprime, h_norm]
+      rw [← twistedNorm_map_eq_prod, ← Matrix.isUnit_aeval_iff_isCoprime_charpoly, h_norm]
       exact Units.isUnit _
     -- `z` is the factor `i = 0` of its norm
     have h_coprime_z : IsCoprime g.val.val.charpoly (z.map (adeleMap σ ^ 0)) :=

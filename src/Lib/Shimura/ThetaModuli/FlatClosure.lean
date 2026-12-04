@@ -3,15 +3,14 @@ module
 public import Mathlib.Algebra.Group.Ideal
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
-import Mathlib.Algebra.Order.Group.Ideal
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
-import Mathlib.Data.Finsupp.PWO
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.TotallySplit
 public import Lib.General.Geometry.GeometricPoints
 import Lib.General.Algebra.MultivariatePolynomials
 import Lib.General.LinearAlgebra.MatrixPolynomials
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Data.Finsupp.UpperSet
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
@@ -75,7 +74,7 @@ them shows that the standard monomials span, and ranks give freeness.
 
 section CutOutIdeals
 
-open AddSemigroupIdeal Finsupp Set
+open Finsupp Set
 
 variable {ι κ J A k K : Type} [CommRing A] [Field k] (φ : A →+* k) {d : ℕ}
   (T : Ideal (MvPolynomial J A)) [IsLocalHom φ]
@@ -102,33 +101,11 @@ def thetaRanks {G : Type*} [AddGroup G] (T : AddSubgroup G) (r j : ℕ) : ℕ :=
 variables `J` with counts `σ`. -/
 lemma eventually_isCutDegree (J : Type) [Finite J] (r : ℕ) (σ : ℕ → ℕ) :
     ∀ᶠ d : ℕ in Filter.atTop, IsCutDegree J d r σ := by
-  -- Noetherian induction on a subideal `N` of `M`: either `N` already leaves few monomials in
-  -- every degree `r ^ i`, or it leaves too many in one such degree, and then `M` contains one of
-  -- these finitely many monomials, so a larger subideal.
-  let Few (M : AddSemigroupIdeal (J →₀ ℕ)) (i : ℕ) : Prop :=
-    (degree ⁻¹' {r ^ i} \ M.carrier).ncard ≤ σ i
-  suffices h_above : ∀ N : AddSemigroupIdeal (J →₀ ℕ), ∀ᶠ d : ℕ in Filter.atTop,
-      ∀ M ≥ N, (∀ i ≤ d, Few M i) → ∀ i : ℕ, Few M i from
-    (h_above ⊥).mono fun d h_bot M ↦ h_bot M bot_le
-  intro N
-  induction N using WellFoundedGT.induction with | ind N ih => ?_
-  by_cases h_few : ∀ i : ℕ, Few N i
-  · exact .of_forall fun d M hNM _ i ↦ (ncard_le_ncard (sdiff_le_sdiff_left hNM)).trans (h_few i)
-  obtain ⟨i, h_many⟩ := not_forall.mp h_few
-  -- Adding a monomial of degree `r ^ i` outside `N` gives a larger ideal.
-  have h_lt (m : J →₀ ℕ) (hm : m ∈ degree ⁻¹' {r ^ i} \ N.carrier) : N < N ⊔ closure {m} :=
-    left_lt_sup.mpr fun h_le ↦ hm.2 (closure_le.mp h_le (mem_singleton m))
-  -- One `d` serves for all the finitely many ideals `N ⊔ closure {m}`.
-  have h_larger : ∀ᶠ d : ℕ in Filter.atTop, ∀ m ∈ degree ⁻¹' {r ^ i} \ N.carrier,
-      ∀ M ≥ N ⊔ closure {m}, (∀ i ≤ d, Few M i) → ∀ i : ℕ, Few M i :=
-    (finite_of_degree_eq _).sdiff.eventually_all.mpr fun m hm ↦ ih _ (h_lt m hm)
-  filter_upwards [h_larger, Filter.mem_atTop i] with d h_cut hd M hNM hM
-  -- `M` leaves out fewer monomials of degree `r ^ i` than `N`, so contains one outside `N`.
-  obtain ⟨m, hm, hmM⟩ :
-      ∃ m ∈ degree ⁻¹' {r ^ i} \ N.carrier, m ∉ degree ⁻¹' {r ^ i} \ M.carrier :=
-    not_subset.mp fun h_sub ↦ h_many ((ncard_le_ncard h_sub).trans (hM i hd))
-  have hm_mem : m ∈ M := not_not.mp fun hm_not ↦ hmM ⟨hm.1, hm_not⟩
-  exact h_cut m hm M (sup_le hNM (closure_le.mpr (singleton_subset_iff.mpr hm_mem))) hM
+  filter_upwards [TauCeti.eventually_isDegreeBound (σ := J) r σ] with d hd M
+  apply TauCeti.isDegreeBound_iff_ncard.mp hd M.carrier
+  intro a b hab ha
+  obtain ⟨c, rfl⟩ := le_iff_exists_add'.mp hab
+  exact M.add_mem c ha
 
 open MvPolynomial Module Submodule Ideal.Quotient Matrix LinearMap Finite
 

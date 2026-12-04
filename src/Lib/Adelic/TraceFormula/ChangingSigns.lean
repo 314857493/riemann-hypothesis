@@ -297,7 +297,7 @@ lemma exists_aeval_hasSignType_mul_iff (P : E[X]) {η : InfinitePlace E → n �
   obtain ⟨δ, c, g, h_coprime, h_sign, hc, hg⟩ := exists_coprime_sign_dvd_norm_sub hz hη
   refine ⟨g, fun y hy ↦ ?_⟩
   rw [← hy] at h_coprime h_sign hc hg
-  have h_unit : IsUnit (aeval y.val δ) := isUnit_aeval_iff_isCoprime.mpr h_coprime
+  have h_unit : IsUnit (aeval y.val δ) := Matrix.isUnit_aeval_iff_isCoprime_charpoly.mpr h_coprime
   obtain ⟨U, hU⟩ : IsUnit (aeval (y.val.map (algebraMap E (𝔸f E))) g) :=
     isUnit_aeval_map_of_dvd h_unit hg
   -- compare the form `β` for `(y, U x)` with the form `β δ(y)` for `(y, x)`
