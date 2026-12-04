@@ -327,6 +327,85 @@ end FockDualPair
 
 variable [Fintype C] [DecidableEq R] [Fintype R]
 
+omit [DecidableEq R] in
+/-- A variable `x` in layer `t` with row `r` has its column matched with `r` and layer level below
+`|T.relWeight l r|`. -/
+private lemma isMatchedPair_layerCol_and_lt {w : ι → ℕ}
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t : Fin (univ.sup w) × ℤˣ × ℤˣ} (x : T.Layer s w t) {r : R}
+    (h_row : T.layerRow s w t x = r) :
+    T.IsMatchedPair l l' r (T.layerCol s w t x) ∧ t.1 < (T.relWeight l r).natAbs := by
+  have h_lt : t.1 < w (T.varEquiv (r, T.layerCol s w t x)) := by
+    rw [← h_row, FockDualPair.varEquiv_layerRow_layerCol]
+    exact x.property.left
+  grind
+
+omit [DecidableEq R] in
+/-- Two layer variables with the same row have the same matched column. -/
+private lemma IsMatch.layerCol_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
+    {x : T.Layer s w t} {y : T.Layer s w u}
+    (h_row : T.layerRow s w t x = T.layerRow s w u y) :
+    T.layerCol s w t x = T.layerCol s w u y :=
+  hm.col_eq_of_isMatchedPair (isMatchedPair_layerCol_and_lt hw x h_row).left
+    (isMatchedPair_layerCol_and_lt hw y rfl).left
+
+omit [DecidableEq R] in
+/-- Two layer variables with the same row come from the same matched pair and hence are equal as
+variables. -/
+private lemma IsMatch.layer_val_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
+    {x : T.Layer s w t} {y : T.Layer s w u}
+    (h_row : T.layerRow s w t x = T.layerRow s w u y) : (x : ι) = y := by
+  have h_col := hm.layerCol_eq_of_layerRow_eq hw h_row
+  grind [FockDualPair.varEquiv_layerRow_layerCol]
+
+/-- For matched parameters `l`, `l'` and layer heights `w` given by `|T.relWeight l r|` on matched
+pairs and `0` elsewhere, the vacuum weight plus the layer variable signs at row `r` equals
+`l.lowestKType r`. -/
+private lemma IsMatch.layer_weight_eq (hm : IsMatch T l l') (s : Equiv.Perm (ℤˣ × ℤˣ)) (w : ι → ℕ)
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    (r : R) :
+    l.lowestKType r = T.vacuumWeight (ε r) +
+      ∑ t : Fin (univ.sup w) × ℤˣ × ℤˣ, ∑ x : T.Layer s w t with T.layerRow s w t x = r,
+        (T.varSign (r, T.layerCol s w t x)).val := by
+  -- The indices with row `r` correspond, by their level, to the numbers below
+  -- `|T.relWeight l r|`, and each adds the sign of `T.relWeight l r`.
+  trans T.vacuumWeight (ε r) + ∑ _m ∈ range (T.relWeight l r).natAbs, (T.relWeight l r).sign
+  · rw [sum_const, card_range, nsmul_eq_mul, mul_comm, Int.sign_mul_natAbs, add_sub_cancel]
+  rw [add_right_inj, sum_sigma', eq_comm]
+  refine sum_of_injOn (fun ⟨t, _⟩ ↦ (t.1 : ℕ)) ?_ ?_ ?_ ?_
+  · -- the level determines the index
+    rintro ⟨t, x⟩ hx ⟨u, y⟩ hy h_eq
+    simp only [Finset.mem_coe, mem_sigma, mem_filter, mem_univ, true_and] at hx hy
+    have h_xy : (x : ι) = y := hm.layer_val_eq_of_layerRow_eq hw (hx.trans hy.symm)
+    obtain rfl : t = u :=
+      Prod.ext (Fin.ext h_eq) (by rw [← x.property.right, ← y.property.right, h_xy])
+    rw [Subtype.ext h_xy]
+  · -- the level lies below `|T.relWeight l r|`
+    exact fun ⟨t, x⟩ hx ↦ by
+      simpa using (isMatchedPair_layerCol_and_lt hw x (r := r) (by simpa using hx)).right
+  · -- every level below `|T.relWeight l r|` occurs, at the column matched with `r`
+    intro m h_range h_missing
+    obtain ⟨c, h_pair, -⟩ :=
+      hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by grind)
+    have h_height : m < w (T.varEquiv (r, c)) := by grind [mem_range.1 h_range]
+    let x : T.Layer s w (⟨m, h_height.trans_le (le_sup (mem_univ _))⟩, s (ε r, ε' c)) :=
+      ⟨T.varEquiv (r, c), h_height, by simp⟩
+    have h_row : T.layerRow s w _ x = r := by simp [x, FockDualPair.layerRow]
+    exact absurd ⟨⟨_, x⟩, by simpa using h_row, rfl⟩ h_missing
+  · -- the sign of the variable is that of the weight
+    rintro ⟨t, x⟩ hx
+    obtain ⟨h_pair, h_lt⟩ := isMatchedPair_layerCol_and_lt hw x (r := r) (by simpa using hx)
+    obtain ⟨c, h_pair', h_sign⟩ := hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by lia)
+    rwa [hm.col_eq_of_isMatchedPair h_pair' h_pair] at h_sign
+
 /-- Let `l = 2λ`, `l' = 2λ'` match (`IsMatch`): with `n = card R` and `n' = card C` both have gap
 `500(n+n')³`, and with `ξ r = λ r − γ + n'/2` and `ξ' c = λ' c − γ' + n/2`, rows and columns pair
 off as `ξ r = −ξ' c` with `σ ε r ε' c ξ r > |n−n'|/2`, the rest having small `|ξ|`. Let the height
@@ -338,65 +417,21 @@ theorem IsMatch.isLayering (hm : IsMatch T l l') (s : Equiv.Perm (ℤˣ × ℤˣ
     (hw : ∀ (r : R) (c : C),
       w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0) :
     IsLayering T l l.lowestKType (T.layerRow s w) (T.layerCol s w) := by
-  -- The variable `(r, c)` lies in a layer of level `m` exactly when the pair is matched and
-  -- `m < |T.relWeight l r|`.
-  have h_level (r : R) (c : C) (m : ℕ) :
-      m < w (T.varEquiv (r, c)) ↔ T.IsMatchedPair l l' r c ∧ m < (T.relWeight l r).natAbs := by
-    grind
-  have h_mem {t : Fin (univ.sup w) × ℤˣ × ℤˣ} (x : T.Layer s w t) {r : R}
-      (h_row : T.layerRow s w t x = r) :
-      T.IsMatchedPair l l' r (T.layerCol s w t x) ∧ t.1 < (T.relWeight l r).natAbs := by
-    rw [← h_level, ← h_row, FockDualPair.varEquiv_layerRow_layerCol]
-    exact x.property.left
-  -- Variables of layers with the same row have the same column, so they are equal.
-  have h_col {t u : Fin (univ.sup w) × ℤˣ × ℤˣ} {x : T.Layer s w t} {y : T.Layer s w u}
-      (h_row : T.layerRow s w t x = T.layerRow s w u y) :
-      T.layerCol s w t x = T.layerCol s w u y :=
-    hm.col_eq_of_isMatchedPair (h_mem x h_row).left (h_mem y rfl).left
-  have h_var {t u : Fin (univ.sup w) × ℤˣ × ℤˣ} {x : T.Layer s w t} {y : T.Layer s w u}
-      (h_row : T.layerRow s w t x = T.layerRow s w u y) : (x : ι) = y := by
-    grind [FockDualPair.varEquiv_layerRow_layerCol]
-  refine ⟨fun t x y h_row ↦ Subtype.ext (h_var h_row), fun t u x y x' y' h_row ↦ by
-    rw [FockDualPair.sign_layerCol_eq x' x, h_col h_row, FockDualPair.sign_layerCol_eq y y'],
-    ?_, fun r ↦ ?_⟩
-  · -- A row further out is matched with a column of the same sign and reaches the same level.
-    intro t x r' h_row h_out
-    obtain ⟨h_pair, h_lt⟩ := h_mem x rfl
-    obtain ⟨c', h_pair', h_sign, h_le⟩ :=
-      hm.exists_isMatchedPair_of_outer h_pair (by lia) h_row h_out
-    exact ⟨⟨T.varEquiv (r', c'), (h_level r' c' t.1).2 ⟨h_pair', h_lt.trans_le h_le⟩, by
-      simpa [h_row, h_sign, FockDualPair.layerRow, FockDualPair.layerCol, Prod.map] using
-        x.property.right⟩,
-      by simp [FockDualPair.layerRow]⟩
-  · -- The indices with row `r` correspond, by their level, to the numbers below
-    -- `|T.relWeight l r|`, and each adds the sign of `T.relWeight l r`.
-    trans T.vacuumWeight (ε r) + ∑ _m ∈ range (T.relWeight l r).natAbs, (T.relWeight l r).sign
-    · rw [sum_const, card_range, nsmul_eq_mul, mul_comm, Int.sign_mul_natAbs, add_sub_cancel]
-    rw [add_right_inj, sum_sigma', eq_comm]
-    refine sum_of_injOn (fun ⟨t, _⟩ ↦ (t.1 : ℕ)) ?_ ?_ ?_ ?_
-    · -- the level determines the index
-      rintro ⟨t, x⟩ hx ⟨u, y⟩ hy h_eq
-      simp only [Finset.mem_coe, mem_sigma, mem_filter, mem_univ, true_and] at hx hy
-      have h_xy : (x : ι) = y := h_var (hx.trans hy.symm)
-      obtain rfl : t = u :=
-        Prod.ext (Fin.ext h_eq) (by rw [← x.property.right, ← y.property.right, h_xy])
-      rw [Subtype.ext h_xy]
-    · -- the level lies below `|T.relWeight l r|`
-      exact fun ⟨t, x⟩ hx ↦ by simpa using (h_mem x (r := r) (by simpa using hx)).right
-    · -- every level below `|T.relWeight l r|` occurs, at the column matched with `r`
-      intro m h_range h_missing
-      obtain ⟨c, h_pair, -⟩ :=
-        hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by grind)
-      have h_height : m < w (T.varEquiv (r, c)) := (h_level r c m).2 ⟨h_pair, mem_range.1 h_range⟩
-      let x : T.Layer s w (⟨m, h_height.trans_le (le_sup (mem_univ _))⟩, s (ε r, ε' c)) :=
-        ⟨T.varEquiv (r, c), h_height, by simp⟩
-      have h_row : T.layerRow s w _ x = r := by simp [x, FockDualPair.layerRow]
-      exact absurd ⟨⟨_, x⟩, by simpa using h_row, rfl⟩ h_missing
-    · -- the sign of the variable is that of the weight
-      rintro ⟨t, x⟩ hx
-      obtain ⟨h_pair, h_lt⟩ := h_mem x (r := r) (by simpa using hx)
-      obtain ⟨c, h_pair', h_sign⟩ := hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by lia)
-      rwa [hm.col_eq_of_isMatchedPair h_pair' h_pair] at h_sign
+  refine ⟨fun t x y h_row ↦ Subtype.ext (hm.layer_val_eq_of_layerRow_eq hw h_row),
+    fun t u x y x' y' h_row ↦ by
+      rw [FockDualPair.sign_layerCol_eq x' x, hm.layerCol_eq_of_layerRow_eq hw h_row,
+        FockDualPair.sign_layerCol_eq y y'],
+    ?_, hm.layer_weight_eq s w hw⟩
+  -- A row further out is matched with a column of the same sign and reaches the same level.
+  intro t x r' h_row h_out
+  obtain ⟨h_pair, h_lt⟩ := isMatchedPair_layerCol_and_lt hw x rfl
+  obtain ⟨c', h_pair', h_sign, h_le⟩ :=
+    hm.exists_isMatchedPair_of_outer h_pair (by lia) h_row h_out
+  have h_height : t.1 < w (T.varEquiv (r', c')) := by grind
+  exact ⟨⟨T.varEquiv (r', c'), h_height, by
+    simpa [h_row, h_sign, FockDualPair.layerRow, FockDualPair.layerCol, Prod.map] using
+      x.property.right⟩,
+    by simp [FockDualPair.layerRow]⟩
 
 variable [DecidableEq C]
 
