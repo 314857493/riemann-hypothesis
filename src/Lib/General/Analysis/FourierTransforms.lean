@@ -332,6 +332,26 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {f : V → ℂ}
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] hK in
+/-- For smooth `c, q : V → ℂ`, `a ≠ 0`, and a Schwartz function `F : 𝓢(V, ℂ)` equal to
+`x ↦ c x * exp (q x / a)`, applying `a • (I • · + ∂_{v} ·)` to `F` multiplies `exp (q / a)` by
+`a * (I * c + ∂_{v} c) + c * ∂_{v} q`. -/
+private lemma schwartz_mul_exp_div_lineDeriv {c q : V → ℂ} (hc : ContDiff ℝ ∞ c)
+    (hq : ContDiff ℝ ∞ q) {a : ℂ} (ha : a ≠ 0) {F : 𝓢(V, ℂ)}
+    (hF : (F : V → ℂ) = fun y ↦ c y * (q y / a).exp) (v x : V) :
+    (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+      (a • (I • F + ∂_{v} F)) x := by
+  have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
+  have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
+  have h_leibniz : ∂_{v} F x = fderiv ℝ c x v * (q x / a).exp +
+      c x * ((q x / a).exp * (fderiv ℝ q x v / a)) := by
+    change fderiv ℝ (F : V → ℂ) x v = _
+    rw [hF]
+    exact fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
+  change _ = a * (I * (F : V → ℂ) x + ∂_{v} F x)
+  rw [hF, h_leibniz]
+  field
+
 /-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
 vanishing off a compact set `K`, and any `a : ℂ`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
 transform of `c * exp (q / a)` at `b` is at most the norm of the Fourier transform of
@@ -352,15 +372,8 @@ private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
   -- `a • (I • F + ∂_{v} F) = (a * (I * c + ∂_{v} c) + c * ∂_{v} q) · exp (q / a)`.
   have h_parts (x : V) :
       (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
-        (a • (I • F + ∂_{v} F)) x := by
-    have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
-    have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
-    have h_leibniz : ∂_{v} F x = fderiv ℝ c x v * (q x / a).exp +
-        c x * ((q x / a).exp * (fderiv ℝ q x v / a)) :=
-      fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
-    change _ = a * (I * (c x * (q x / a).exp) + ∂_{v} F x)
-    simp only [h_leibniz]
-    field
+        (a • (I • F + ∂_{v} F)) x :=
+    schwartz_mul_exp_div_lineDeriv hc hq (by assumption) rfl v x
   -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
   have h_fourier :
       𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by
