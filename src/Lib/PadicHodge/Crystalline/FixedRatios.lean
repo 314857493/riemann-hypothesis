@@ -185,6 +185,23 @@ lemma Lift.Chart.IsChartOf.exists_mem_bicommutant_xi_pow_dvd_sub (hc : c.IsChart
     (by simp [aeval_algebraMap_apply]) h_xi_dvd m
   exact ⟨s, s.prop, hs⟩
 
+/-- If each `t l ∈ B⁺` approximates `a l ∈ BdRPlus` modulo `ξ ^ m`, then divisibility of
+`∑ l, t l * y l` by `c.E ^ m` in `B⁺` is equivalent to divisibility of `∑ l, a l * y l` by `ξ ^ m`
+in `BdRPlus`. -/
+private lemma Lift.Chart.E_pow_dvd_sum_iff_xi_pow_dvd {ι : Type*} [Fintype ι] {m : ℕ}
+    {a : ι → BdRPlus} {t : ι → BPlus}
+    (ht : ∀ l : ι, (xi : BdRPlus) ^ m ∣ algebraMap BPlus BdRPlus (t l) - a l) (y : ι → BPlus) :
+    algebraMap Ainf BPlus c.E ^ m ∣ ∑ l : ι, t l * y l ↔
+      (xi : BdRPlus) ^ m ∣ ∑ l : ι, a l * algebraMap BPlus BdRPlus (y l) := by
+  have h_sum : (xi : BdRPlus) ^ m ∣
+      ∑ l : ι, (algebraMap BPlus BdRPlus (t l) - a l) * algebraMap BPlus BdRPlus (y l) :=
+    Finset.dvd_sum fun l _ ↦ (ht l).mul_right _
+  calc _ ↔ algebraMap Ainf BPlus xi ^ m ∣ ∑ l : ι, t l * y l :=
+        (c.associated_E_xi.map _).pow_pow.dvd_iff_dvd_left
+    _ ↔ (xi : BdRPlus) ^ m ∣ algebraMap BPlus BdRPlus (∑ l : ι, t l * y l) :=
+        xi_pow_dvd_iff.symm
+    _ ↔ _ := dvd_iff_dvd_of_dvd_sub (by simpa [sub_mul, Finset.sum_sub_distrib] using h_sum)
+
 /-- Let `c` be a chart for `toGp` (`hc`): `c` is a Λ-algebra map Λ[[X]] → A_inf sending X to a
 Teichmüller lift z, and every g in G_p fixing Λ pointwise and fixing θ(z) lies in the image of
 `toGp`. Let `a l` be finitely many elements of the field fixed by `toGp Γ`, `y l ∈ B⁺`, and `f` a
@@ -200,25 +217,13 @@ lemma Lift.Chart.IsChartOf.dvd_extendToBPlus (hc : c.IsChartOf 𝒥.toGp) {ι : 
   -- `c.extendToBPlus f` is linear: every `ξ ^ m` that divides the first sum then divides the
   -- second, and `BdRPlus` is a DVR with uniformiser `ξ`.
   choose t ht_mem ht using fun m l ↦ hc.exists_mem_bicommutant_xi_pow_dvd_sub (ha l) m
-  -- divisibility of `∑ a l * y l` by `ξ ^ m` can be read off in `BPlus`, with `t m l` for `a l`
-  -- and `c.E`, an associate of `ξ` that lies in `c.S`, for `ξ`
-  have h_iff (m : ℕ) (y : ι → BPlus) :
-      algebraMap Ainf BPlus c.E ^ m ∣ ∑ l, (t m l : BPlus) * y l ↔
-        (xi : BdRPlus) ^ m ∣ ∑ l, (a l : BdRPlus) * algebraMap BPlus BdRPlus (y l) := by
-    have h_sum : (xi : BdRPlus) ^ m ∣
-        ∑ l, (((t m l : BPlus) : BdRPlus) - a l) * algebraMap BPlus BdRPlus (y l) :=
-      Finset.dvd_sum fun l _ ↦ (ht m l).mul_right _
-    calc _ ↔ algebraMap Ainf BPlus xi ^ m ∣ ∑ l, (t m l : BPlus) * y l :=
-          (c.associated_E_xi.map _).pow_pow.dvd_iff_dvd_left
-      _ ↔ (xi : BdRPlus) ^ m ∣ algebraMap BPlus BdRPlus (∑ l, (t m l : BPlus) * y l) :=
-          xi_pow_dvd_iff.symm
-      _ ↔ _ := dvd_iff_dvd_of_dvd_sub (by simpa [sub_mul, Finset.sum_sub_distrib] using h_sum)
   -- `c.extendToBPlus f` is linear over `c.bicommutant`, which contains `c.E` and the `t m l`
   have h_pow (m : ℕ) :
       (xi : BdRPlus) ^ m ∣ ∑ l, (a l : BdRPlus) * algebraMap BPlus BdRPlus (y l) →
         (xi : BdRPlus) ^ m ∣
           ∑ l, (a l : BdRPlus) * algebraMap BPlus BdRPlus (c.extendToBPlus f (y l)) := by
-    rw [← h_iff m y, ← h_iff m fun l ↦ c.extendToBPlus f (y l)]
+    rw [← c.E_pow_dvd_sum_iff_xi_pow_dvd (ht m) y,
+      ← c.E_pow_dvd_sum_iff_xi_pow_dvd (ht m) fun l ↦ c.extendToBPlus f (y l)]
     rintro ⟨u, hu⟩
     refine ⟨c.extendToBPlus f u, ?_⟩
     simpa [c.extendToBPlus_mul, pow_mem, ht_mem] using congrArg (c.extendToBPlus f) hu
