@@ -505,32 +505,34 @@ lemma New.Variety.apply_eq_ite_comp_eq {E : Type} [Field E] {d₀ : ℕ} [Fact (
   · simp [h_star, h_ne]
   · simp [h_self]
 
+namespace New.Variety
+
+variable {E : Type} [Field E] [CMType E] {a : ℕ}
+
 open scoped Classical in
 /-- An extension to `GL (Fin a) E` of the embedding of the unitary group at the infinite places:
 `z` goes to `Φ v z` if `p v` holds, and to the inverse transpose of its conjugate if not. -/
-noncomputable def New.Variety.extendedEmbedding {E : Type} [Field E] [CMType E] {a : ℕ}
-    (p : InfinitePlace E → Prop) : GL (Fin a) E →* InfinitePlace E → GL (Fin a) ℂ :=
+noncomputable def extendedEmbedding (p : InfinitePlace E → Prop) :
+    GL (Fin a) E →* InfinitePlace E → GL (Fin a) ℂ :=
   MonoidHom.mk' (fun z v ↦ if p v then z.map (Φ v) else transposeGL (z⁻¹.map (star (Φ v))))
     (by simp +contextual [funext_iff, apply_ite, Units.ext_iff])
 
 /-- The matrices of weight `κ` along `extendedEmbedding p`, twisted by the `-m`-th power of the
 norm of the determinant. -/
-noncomputable def New.Variety.twistedWeylMatrix {E : Type} [Field E] [CMType E] {a : ℕ}
-    (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) :
+noncomputable def twistedWeylMatrix (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) :
     GL (Fin a) E →* Matrix (WeylIndex (Fin a) κ.1) (WeylIndex (Fin a) κ.1) ℂ where
   toFun z := (∏ σ : E →+* ℂ, σ z⁻¹.val.det) ^ m • weylRep κ.1 κ.2 (extendedEmbedding p z)
   map_one' := by simp
   map_mul' := by simp [prod_mul_distrib, smul_smul, mul_pow]
 
 /-- The representation given by the matrices `twistedWeylMatrix κ p m`. -/
-noncomputable def New.Variety.twistedWeylRep {E : Type} [Field E] [CMType E] {a : ℕ}
-    (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) :
+noncomputable def twistedWeylRep (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) :
     Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ) :=
   toLinAlgEquiv'.toMonoidHom.comp (twistedWeylMatrix κ p m)
 
 /-- For unitary `y`, `twistedWeylRep κ p m y` is the action of `ȳ` in weight `κ`. -/
-lemma New.Variety.weightRep_entryConj_eq_twistedWeylRep {E : Type} [Field E] [CMType E] {a : ℕ}
-    (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) (y : U (1 : Matrix (Fin a) (Fin a) E)) :
+lemma weightRep_entryConj_eq_twistedWeylRep (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ)
+    (y : U (1 : Matrix (Fin a) (Fin a) E)) :
     (stdSpace E (Fin a)).weightRep κ.1 κ.2 (entryConj y) = twistedWeylRep κ p m y.val := by
   -- The determinant has norm one, and both branches of the embedding at `v` are `Φ v y`; on the
   -- other side `entryConj` and `stdSpace_weightRep_apply` each conjugate the entries once.
@@ -552,8 +554,8 @@ representation `twistedWeylRep κ p m` of `GL_a(E)` given by the matrices `twist
 for the weight `κ`. Then there is one integer `A` such that, for every `x` in `(QuadField d₀)ˣ`, the
 scalar matrix `i(x̄)` acts by `s̄₀ x ^ (-A) * s₀ x ^ (-μ)`, where `μ` is `m * a` times the number of
 infinite places of `E`. -/
-lemma New.Variety.exists_twistedWeylRep_scalar {E : Type} [Field E] [CMType E] {a d₀ : ℕ}
-    [Fact (d₀ % 4 = 3)] (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E) (m : ℕ) :
+lemma exists_twistedWeylRep_scalar {d₀ : ℕ} [Fact (d₀ % 4 = 3)]
+    (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E) (m : ℕ) :
     ∃ A : ℤ, ∀ x : (QuadField d₀)ˣ,
       twistedWeylRep κ (fun v : InfinitePlace E ↦ (Φ v).comp i = s₀) m
           (GeneralLinearGroup.scalar (Fin a) (star (x.map i))) =
@@ -596,8 +598,8 @@ embedding of `QuadField d₀`. The representation `ξ` extends the weight `κ` t
 centre acts through the exponents `A`, with `A s₀ = μ`. The eigenvalues of the test eigenforms with
 coefficients in `ξ` occur in the weights `z + μ`, for `z` a jump of `κ` at an embedding over `s₀`
 (`New.Variety.OccursInWeight` with the parameter `N + 1`). -/
-structure New.Variety.IsCoefficientSystem {E : Type} [Field E] [CMType E] {a d₀ : ℕ}
-    [HasQuadSubfield d₀ E] (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E)
+structure IsCoefficientSystem {d₀ : ℕ} [HasQuadSubfield d₀ E]
+    (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E)
     (ξ : Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ)) (μ N : ℕ)
     (A : (QuadField d₀ →+* ℂ) → ℤ) : Prop where
   /-- The central exponent at `s₀` is `μ`. -/
@@ -625,8 +627,8 @@ open scoped Classical in
 `mul_trace_weylRep_eq_prod_rootCoeffEval`: the `m`-th power of the norm of `det y` times the trace
 of `weylRep κ.1 κ.2` at the family that is `Φ v y⁻¹` where `p v` holds and the transpose of the
 conjugate of `y` elsewhere. -/
-private lemma New.Variety.trace_twistedWeylRep_inv {E : Type} [Field E] [CMType E] {a : ℕ}
-    (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ) (y : GL (Fin a) E) :
+private lemma trace_twistedWeylRep_inv (κ : Weight E) (p : InfinitePlace E → Prop) (m : ℕ)
+    (y : GL (Fin a) E) :
     (twistedWeylRep κ p m y⁻¹).trace ℂ (WeylIndex (Fin a) κ.1 → ℂ) =
       (∏ σ : E →+* ℂ, σ y.val.det) ^ m *
         (weylRep κ.1 κ.2 fun v : InfinitePlace E ↦
@@ -644,9 +646,8 @@ directly and does not pass through automorphic representations of `GL_n`.
 
 In the literature the same occurrence follows from the description, due to Labesse and to
 Moeglin–Waldspurger, of automorphic representations of unitary groups via `GL_n`. -/
-lemma New.Variety.exists_isCoefficientSystem {E : Type} [Field E] [CMType E] {a d₀ : ℕ}
-    [HasQuadSubfield d₀ E] (ha : Odd a) (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ)
-    (κ : Weight E) :
+lemma exists_isCoefficientSystem {d₀ : ℕ} [HasQuadSubfield d₀ E] (ha : Odd a)
+    (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E) :
     ∃ (ξ : Representation ℂ (GL (Fin a) E) (WeylIndex (Fin a) κ.1 → ℂ)) (μ N : ℕ)
       (A : (QuadField d₀ →+* ℂ) → ℤ), IsCoefficientSystem i s₀ κ ξ μ N A := by
   classical
@@ -718,3 +719,5 @@ lemma New.Variety.exists_isCoefficientSystem {E : Type} [Field E] [CMType E] {a 
       (fun v hv ↦ ite_eq_right (hΨ v hv)) hN
       h_form j
     simpa [conjugate_eq_iff_ne] using hσ
+
+end New.Variety
