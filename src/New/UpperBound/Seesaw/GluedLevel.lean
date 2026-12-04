@@ -47,6 +47,18 @@ namespace Grading
 variable {u : unitary (𝔸f E)} (hL : Y.SpansLattice a π u)
 include hL
 
+omit hL in
+/-- Multiplying the Gram matrix `V.J.map (↑)` by `gradedBlocks Y.indexEquiv Y.indexEquiv M 1 - 1`
+isolates `M - 1` in the top-left `X ⊕ Unit` block. -/
+private lemma gram_mul_gradedBlocks_sub_one (M : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E)) :
+    V.J.map (↑) * (gradedBlocks Y.indexEquiv Y.indexEquiv M 1 - 1) =
+      reindex Y.indexEquiv Y.indexEquiv (fromBlocks (M - 1) 0 0 0) := by
+  ext1 i j
+  obtain ⟨⟨i, rfl⟩, ⟨j, rfl⟩⟩ := Y.indexEquiv.surjective i, Y.indexEquiv.surjective j
+  rcases i with i | i <;> rcases j with j | j <;>
+    simp [Y.gram_eq, gradedGram, gradedBlocks, Matrix.mul_apply, ← Y.indexEquiv.sum_comp,
+      Matrix.one_apply, mul_sub]
+
 /-- Let the grading `Y` split the index set `ι` of a basis of the hermitian space `V` over `E` into
 `X ⊕ Unit` and a string of `s` vectors with a fixed Gram matrix depending on `N`. It gives the map
 `Y.inclXFin` from the finite adelic unitary group `Gf E (X ⊕ Unit)` to `Gf E ι`, that of `V` in the
@@ -77,12 +89,8 @@ lemma exists_inclXFin_sub_one_eq :
     if Odd s then scaleAt (star π⁻¹.val) (Sum.inr ()) else 1 with hD
   -- The Gram matrix times `(h ⊕ 1) - 1` lives on the block `X ⊕ Unit`, where it is `h - 1`.
   have h_block : V.J.map (↑) * (gradedBlocks e e h.val.val 1 - 1) =
-      reindex e e (fromBlocks (h.val.val - 1) 0 0 0) := by
-    ext i j
-    obtain ⟨⟨i, rfl⟩, ⟨j, rfl⟩⟩ := e.surjective i, e.surjective j
-    rcases i with i | i <;> rcases j with j | j <;>
-      simp [Y.gram_eq, ← he, gradedGram, gradedBlocks, Matrix.mul_apply, (reindex_equiv e).2,
-        Matrix.one_apply, mul_sub]
+      reindex e e (fromBlocks (h.val.val - 1) 0 0 0) :=
+    Y.gram_mul_gradedBlocks_sub_one h.val.val
   -- The rows of `V.xFin` in that block are those of `R`, the last divided by `star π` for odd `s`.
   have h_rows : V.xFin.val.submatrix (e ∘ Sum.inl) id = D * R := by
     ext (x | x) j <;> by_cases hs : Odd s <;>
