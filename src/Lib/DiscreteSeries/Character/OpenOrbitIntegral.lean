@@ -190,61 +190,44 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
           ← mul_assoc]
     _ = 1 := prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij
 
-/-- Let `u` be unitary, let `f k + |m| ≤ f c` whenever `l c < l k`, and let `l c < t`. The gain
-factor `|u i j|² 2^m` (when `l i - h < t ≤ l i`, and `1` otherwise) is at most the factor `2 ^ f c`
-on `q = {k | l i - h < t ≤ l i ∧ k = j}` times the `q`-minor of `(u* diag(2^(f ⊓ f c)) u)⁻¹`. -/
-private lemma gain_le_norm_principalMinor_inv {h : ℕ} {l : n → ℤ} {i j c : n} {m t : ℤ}
-    (hu : uᴴ = u.val⁻¹) (hf : ∀ k : n, l c < l k → f k + |m| ≤ f c) (hct : l c < t) :
-    (if t ∈ Ioc (l i - h) (l i) then ‖u i j‖ ^ 2 * 2 ^ m else 1) ≤
-      (∏ k : n, if t ∈ Ioc (l i - h) (l i) ∧ k = j then (2 : ℝ) ^ f c else 1) *
-        ‖principalMinor (twoPowDiagConj u (f ⊓ fun _ : n ↦ f c))⁻¹
-          (fun k ↦ t ∈ Ioc (l i - h) (l i) ∧ k = j)‖ := by
-  let g : n → ℤ := f ⊓ fun _ : n ↦ f c
-  grw [inv_twoPowDiagConj u g hu, ← re_le_norm]
+/-- For unitary `u`, exponents `f`, an integer `b`, and a decidable proposition `P` implying
+`m ≤ b - f i`, the gain factor `|u i j|² 2^m` (when `P` holds, and `1` otherwise) is at most
+`(∏ k, if P ∧ k = j then 2 ^ b else 1)` times the `{k | P ∧ k = j}`-minor of
+`(u* diag(2^f) u)⁻¹`. -/
+private lemma gain_le_norm_principalMinor_inv {i j : n} {b m : ℤ} {P : Prop} [Decidable P]
+    (hu : uᴴ = u.val⁻¹) (h_exp : P → m ≤ b - f i) :
+    (if P then ‖u i j‖ ^ 2 * 2 ^ m else 1) ≤
+      (∏ k : n, if P ∧ k = j then (2 : ℝ) ^ b else 1) *
+        ‖principalMinor (twoPowDiagConj u f)⁻¹ (fun k ↦ P ∧ k = j)‖ := by
+  grw [inv_twoPowDiagConj u f hu, ← re_le_norm]
   split_ifs with hsep
-  · -- the `(j, j)` entry of the inverse is at least its term `‖u i j‖ ^ 2 * 2 ^ (-g i)`,
-    -- and `m ≤ f c - g i` because `i` lies inside the minor
-    have h_entry := principalMinor_single_twoPowDiagConj_neg u g j
-    have h_inside : f i + |m| ≤ f c := hf i (hct.trans_le (mem_Ioc.1 hsep).2)
-    have h_exp : m ≤ f c + -g i := by
-      calc m ≤ |m| := le_abs_self m
-        _ ≤ f c - f i := le_sub_iff_add_le'.2 h_inside
-        _ ≤ f c - g i := sub_le_sub_left inf_le_left _
-        _ = f c + -g i := sub_eq_add_neg _ _
+  · -- the `(j, j)` entry of the inverse is at least its term `‖u i j‖ ^ 2 * 2 ^ (-f i)`
+    have h_entry := principalMinor_single_twoPowDiagConj_neg u f j
+    have h_le : m ≤ b + -f i := by rw [← sub_eq_add_neg]; exact h_exp hsep
     simp only [hsep, true_and, Fintype.prod_ite_eq', h_entry, ofReal_re]
     grw [← single_le_sum (fun _ _ ↦ by positivity) (mem_univ i), mul_left_comm,
-      ← zpow_add₀ two_ne_zero, ← zpow_le_zpow_right₀ one_le_two h_exp]
+      ← zpow_add₀ two_ne_zero, ← zpow_le_zpow_right₀ one_le_two h_le]
   · simp only [hsep, false_and, ite_false, prod_const_one, one_mul]
     simp only [principalMinor, twoPowDiagConj, Pi.neg_apply, _root_.zpow_neg,
       coe_det_isEmpty, Function.const_apply, one_re, Std.le_refl]
 
-/-- Let `u` be unitary and let `h ≤ |l i - l j|` with `l j ≤ l i`. By Jacobi's complementary minor
-formula and Fischer's inequality, the minor of `(u* diag(2^(f ⊓ f c)) u)⁻¹` on
-`q = {k | l i - h < t ≤ l i ∧ k = j}` is at most the product of the minor of `u* diag(2^(f c)) u`
-on `{k | l k < t ∧ ¬q k}` and the minor of `u* diag(2^f) u` on `{k | t ≤ l k}`, divided by
-`|det(diag(2^(f ⊓ f c)))|`. -/
-private lemma norm_principalMinor_inv_le_mul_div_det {h : ℕ} {l : n → ℤ} {i j c : n} {t : ℤ}
-    (hu : uᴴ = u.val⁻¹) (h_gap : h ≤ |l i - l j|) (hij : l j ≤ l i) :
-    ‖principalMinor (twoPowDiagConj u (f ⊓ fun _ : n ↦ f c))⁻¹
-        (fun k ↦ t ∈ Ioc (l i - h) (l i) ∧ k = j)‖ ≤
-      ‖principalMinor (twoPowDiagConj u fun _ ↦ f c)
-          (fun k ↦ l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j))‖ *
-        ‖principalMinor (twoPowDiagConj u f) (t ≤ l ·)‖ /
-          ‖(twoPowDiagConj 1 (f ⊓ fun _ : n ↦ f c)).det‖ := by
+/-- For unitary `u`, if `g ≤ f₁` and `g ≤ f₂`, and the complement of `q` is the disjoint union of
+`p` and `r`, then Jacobi's complementary minor formula and Fischer's inequality bound the `q`-minor
+of `(u* diag(2^g) u)⁻¹` by the product of the `p`-minor of `u* diag(2^f₁) u` and the `r`-minor of
+`u* diag(2^f₂) u`, divided by `|det(diag(2^g))|`. -/
+private lemma norm_principalMinor_inv_le_mul_div_det {g f₁ f₂ : n → ℤ}
+    {q p r : n → Prop} [DecidablePred q] [DecidablePred p] [DecidablePred r]
+    (hu : uᴴ = u.val⁻¹) (hg₁ : g ≤ f₁) (hg₂ : g ≤ f₂) (h_disj : ∀ k, p k → ¬r k)
+    (h_compl : ∀ k, ¬q k ↔ p k ∨ r k) :
+    ‖principalMinor (twoPowDiagConj u g)⁻¹ q‖ ≤
+      ‖principalMinor (twoPowDiagConj u f₁) p‖ *
+        ‖principalMinor (twoPowDiagConj u f₂) r‖ / ‖(twoPowDiagConj 1 g).det‖ := by
   -- Jacobi: the minor of the inverse on `q` is the minor on the complement over the determinant.
-  -- Fischer: split the complement into `p` and `{k | t ≤ l k}`. Then use `g ≤ f c` and `g ≤ f`.
-  let g : n → ℤ := f ⊓ fun _ : n ↦ f c
-  let q (k : n) : Prop := t ∈ Ioc (l i - h) (l i) ∧ k = j
-  let p (k : n) : Prop := l k < t ∧ ¬q k
+  -- Fischer: split the complement into `p` and `r`, then use `g ≤ f₁` and `g ≤ f₂`.
   grw [jacobi_complementary_minor (det_twoPowDiagConj_ne_zero u g), norm_div,
-    fischer_inequality (posSemidef_twoPowDiagConj u g) p (t ≤ l ·)
-      (fun k hk hle ↦ hk.1.not_ge hle)
-      (fun k ↦ ⟨fun hnq ↦ (lt_or_ge (l k) t).imp (fun hlt ↦ ⟨hlt, hnq⟩) id,
-        fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦ by
-          have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
-          exact ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩),
-    norm_principalMinor_twoPowDiagConj_mono u (f := g) (g := fun _ ↦ f c) inf_le_right p,
-    norm_principalMinor_twoPowDiagConj_mono u (f := g) (g := f) inf_le_left (t ≤ l ·),
+    fischer_inequality (posSemidef_twoPowDiagConj u g) p r h_disj h_compl,
+    norm_principalMinor_twoPowDiagConj_mono u hg₁ p,
+    norm_principalMinor_twoPowDiagConj_mono u hg₂ r,
     det_twoPowDiagConj u g hu]
 
 /-- Let `u` be unitary, let `f a + |m| ≤ f c` whenever `l c < l a`, let `h ≤ |l i - l j|` and
@@ -261,13 +244,30 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
   obtain ⟨c, hc⟩ := exists_min_image ({k | l k < t} : Finset n) f
     (ht.imp (by simp only [mem_filter, mem_univ, true_and, imp_self, implies_true]))
   have inside (k : n) : l c < l k → f k + |m| ≤ f c := hf k c
-  have hct : l c < t := (mem_filter.1 hc.1).2
-  have gain := gain_le_norm_principalMinor_inv u f (h := h) (l := l) (i := i) (j := j) (m := m)
-    hu inside hct
-  have jacobi := norm_principalMinor_inv_le_mul_div_det u f (h := h) (l := l) (i := i) (j := j)
-    (c := c) (t := t) hu h_gap hij
-  have cancel := norm_principalMinor_mul_div_det_eq_one u f (h := h) (l := l) (i := i) (j := j)
-    (m := m) hu inside hct (fun k hk ↦ hc.2 k (mem_filter.2 ⟨mem_univ k, hk⟩)) h_gap hij
+  let g : n → ℤ := f ⊓ fun _ : n ↦ f c
+  -- `q` is `{j}` if `l i - h < t ≤ l i` and empty otherwise; `p` is the rest outside the minor
+  let q (k : n) : Prop := t ∈ Ioc (l i - h) (l i) ∧ k = j
+  let p (k : n) : Prop := l k < t ∧ ¬q k
+  have gain := gain_le_norm_principalMinor_inv u g (i := i) (j := j) (b := f c) (m := m)
+    (P := t ∈ Ioc (l i - h) (l i)) hu fun hsep ↦ by
+      have h_inside : f i + |m| ≤ f c :=
+        inside i ((mem_filter.1 hc.1).2.trans_le (mem_Ioc.1 hsep).2)
+      exact (le_abs_self m).trans ((le_sub_iff_add_le'.2 h_inside).trans
+        (sub_le_sub_left inf_le_left _))
+  have jacobi := norm_principalMinor_inv_le_mul_div_det u (g := g) (f₁ := fun _ ↦ f c) (f₂ := f)
+    (q := q) (p := p) (r := (t ≤ l ·)) hu inf_le_right inf_le_left
+    (fun k hk hle ↦ hk.1.not_ge hle)
+    (fun k ↦ ⟨fun hnq ↦ (lt_or_ge (l k) t).imp (fun hlt ↦ ⟨hlt, hnq⟩) id,
+      fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦ by
+        have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
+        exact ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩)
+  -- `u` is unitary, so the remaining factors are products of powers of `2`; they cancel index by
+  -- index, as `g` is `f` inside the minor and `f c` outside
+  have cancel : ‖principalMinor (twoPowDiagConj 1 f) (t ≤ l ·)‖ *
+      (∏ k : n, if q k then (2 : ℝ) ^ f c else 1) *
+      ‖principalMinor (twoPowDiagConj u fun _ ↦ f c) p‖ / ‖(twoPowDiagConj 1 g).det‖ = 1 :=
+    norm_principalMinor_mul_div_det_eq_one u f hu inside (mem_filter.1 hc.1).2
+      (fun k hk ↦ hc.2 k (mem_filter.2 ⟨mem_univ k, hk⟩)) h_gap hij
   grw [gain, jacobi]
   linear_combination ‖principalMinor (twoPowDiagConj u f) (t ≤ l ·)‖ * cancel
 
