@@ -142,13 +142,14 @@ lemma classCoord_mul_listPair :
 quotient `(Λ ∩ I^⊥)/(Λ ∩ I)` of the lattice `Λ` of the class `c`. The representatives `B q t` of the
 classes of the lifts `t = u.toCols₂` of `v` are adelic combinations `u w` of the columns of `u`, and
 `linkMatrix γ` again sends them to the columns of `v`. -/
-lemma IsOrthogonalLift.exists_mul_classOf_eq_and_linkMatrix_mul_eq [Fintype τ] [DecidableEq τ]
+lemma IsOrthogonalLift.exists_mul_classOf_eq_and_linkMatrix_mul_eq [Fintype τ]
     (hu : IsOrthogonalLift j γ v u)
     (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
       (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q) :
     ∃ w : Matrix (IndexNotBelow j ⊕ τ) τ (𝔸f E),
       B * classOf c q u.toCols₂ = S.classCoord c * finAdeleMatrix u * w ∧
       finAdeleMatrix (linkMatrix γ * u) * w = finAdeleMatrix v := by
+  classical
   -- A vector `x` orthogonal to `I` is `ι (l x) + B (q x)`, for the basis `ι` of `I`.
   obtain ⟨l, -, hl⟩ := hq.exists_eq_add
   set t : Matrix 𝔰.BesselIndex τ (𝔸f E) := S.classCoord c * finAdeleMatrix u.toCols₂
