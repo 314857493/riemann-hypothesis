@@ -3,6 +3,8 @@ module
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.RingTheory.Valuation.ValuationSubring
+public import TauCeti.RingTheory.Valuation.Center
+import TauCeti.RingTheory.Valuation.NontrivialComap
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Invariant.Profinite
@@ -88,13 +90,13 @@ theorem algebraMap_ringOfIntegers_mem (x : 𝓞 K) : algebraMap K Ω x ∈ A :=
 /-- The centre of the valuation subring `A` on `K`: the ideal of those integers of `K` whose image
 in `Ω` lies in the maximal ideal of `A`. -/
 def centerPrime (K : Type*) [Field K] [Algebra K Ω] (A : ValuationSubring Ω) : Ideal (𝓞 K) :=
-  (maximalIdeal A).comap
-    (((algebraMap K Ω).comp (algebraMap (𝓞 K) K)).codRestrict A (algebraMap_ringOfIntegers_mem A))
+  (A.valuation.comap (algebraMap K Ω)).centerIdeal (𝓞 K)
+    fun x ↦ A.valuation_le_one ⟨_, algebraMap_ringOfIntegers_mem A x⟩
 
 /-- An element `x : 𝓞 K` lies in `centerPrime K A` if and only if
 `valuationVia K A x < 1`. -/
 lemma mem_centerPrime {x : 𝓞 K} : x ∈ centerPrime K A ↔ valuationVia K A x < 1 :=
-  A.valuation_lt_one_iff _
+  Valuation.mem_centerIdeal
 
 /-- For a tower `K ⊆ k ⊆ Ω`, the valuation of `A` on `k` extends the one on `K` (here
 `algebraMap K _` is the map from `K` to `Ω`). -/
@@ -126,7 +128,7 @@ theorem isUniformizer_iff_of_isEquiv (h_equiv : (A.valuation.comap (algebraMap K
 
 end Cohomology
 
-instance : (centerPrime K A).IsPrime := .comap _
+instance : (centerPrime K A).IsPrime := Valuation.isPrime_centerIdeal _
 
 variable {v v' : FinPlace K} (h : IsPlaceOver A v)
   {L : Type*} [Field L] [Algebra K L] [Algebra L Ω] [IsScalarTower K L Ω]
@@ -150,7 +152,8 @@ include h
 
 /-- If `A` lies over `v`, then its centre in `𝓞 Ω` lies over the prime `v` of `𝓞 K`. -/
 lemma centerPrime_liesOver : (centerPrime Ω A).LiesOver v.asIdeal :=
-  ⟨(ext fun x ↦ mem_centerPrime.trans (h x)).symm⟩
+  ⟨ext fun x ↦ (h x).symm.trans
+    (mem_centerPrime (A := A) (x := algebraMap (𝓞 K) (𝓞 Ω) x)).symm⟩
 
 /-- A localization with denominators outside `v` maps into every valuation ring above `v`. -/
 lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
@@ -324,16 +327,11 @@ variable [Algebra.IsAlgebraic K Ω] in
 lies over a prime of `K`. -/
 lemma exists_isPlaceOver_of_val_ne_one {x : Ω} (hx : x ≠ 0) (hx_val : A x ≠ 1) :
     ∃ v : FinPlace K, IsPlaceOver A v := by
-  -- The place is the centre of `A`, once that prime is known to be nonzero.
-  refine ⟨{ asIdeal := centerPrime K A, isPrime := inferInstance, ne_bot := fun h_cen ↦ ?_ },
-    .of_le_centerPrime le_rfl⟩
-  -- If the centre is zero, every nonzero integer is a unit of `A`; a valuation trivial on `𝓞 K`
-  -- is `1` on nonzero algebraic elements.
-  have h_trivial : A.valuation.IsTrivialOn (𝓞 K) := ⟨fun y hy ↦ by
-    have hy_unit : IsUnit (⟨algebraMap K Ω y, algebraMap_ringOfIntegers_mem A y⟩ : A) :=
-      by_contra fun hy_cen ↦ hy (h_cen.le hy_cen)
-    exact (A.valuation_eq_one_iff _).mp hy_unit⟩
-  exact transcendental_of_ne_one (𝓞 K) x hx hx_val (IsAlgebraic.isAlgebraic x)
+  -- Nontriviality descends to `K`, so the centre on its ring of integers is nonzero.
+  let : A.valuation.IsNontrivial := ⟨x, A.valuation.ne_zero_iff.mpr hx, hx_val⟩
+  let := A.valuation.isNontrivial_comap_algebraMap (K := K)
+  have h_ne_bot : centerPrime K A ≠ ⊥ := Valuation.centerIdeal_ne_bot _
+  exact ⟨⟨centerPrime K A, inferInstance, h_ne_bot⟩, .of_le_centerPrime le_rfl⟩
 
 variable {K}
 
@@ -447,14 +445,15 @@ lemma norm_ringOfIntegers_le (x : 𝓞 E) : ‖σ x‖ ≤ 1 := norm_le_one_of_i
 of `E` lies in it exactly when `‖σ x‖ < 1` (`New.mem_placeOfEmb`). -/
 def placeOfEmb : FinPlace E where
   asIdeal := Cohomology.centerPrime E (valuation.comap σ).valuationSubring
-  isPrime := Ideal.IsPrime.comap _
+  isPrime := inferInstance
   ne_bot h_bot := by
     -- The centre is not zero: it contains `p ≠ 0`, as `‖p‖ < 1`.
     have h_norm_p : valuation.comap σ (p : E) < 1 := by
       simpa [← NNReal.coe_lt_coe, norm_p_eq_inv] using
         inv_lt_one_of_one_lt₀ (mod_cast (Fact.out : p.Prime).one_lt)
     have h_mem : (p : 𝓞 E) ∈ Cohomology.centerPrime E (valuation.comap σ).valuationSubring :=
-      (mem_maximalIdeal_iff E (valuation.comap σ)).mpr h_norm_p
+      Cohomology.mem_centerPrime.mpr
+        ((isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.mp h_norm_p)
     exact NeZero.ne (p : 𝓞 E) (h_bot.le h_mem)
 
 omit [CharZero F] in
@@ -466,7 +465,7 @@ lemma isEquiv_placeOfEmb : (valuation.comap σ).IsEquiv ((placeOfEmb σ).valuati
 omit [CharZero F] in
 @[simp]
 lemma mem_placeOfEmb (x : 𝓞 E) : x ∈ (placeOfEmb σ).asIdeal ↔ ‖σ x‖ < 1 :=
-  mem_maximalIdeal_iff E (valuation.comap σ)
+  Cohomology.mem_centerPrime.trans (isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one.symm
 
 attribute [irreducible] placeOfEmb
 
