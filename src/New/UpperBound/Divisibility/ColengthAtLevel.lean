@@ -119,34 +119,23 @@ lemma exists_mul_dualPointN_mem_integralAbove (c : Gf D.E (D.X 0)) :
     (D.diagPoint 0 D.nonInducedPlaces)⁻¹ using 2
   simp [mul_assoc]
 
-/-- Let `𝒜^L` and `𝒜^∨` be the modules of source forms `φ` integral at `δ_0 = D.diagPointN 0` and at
-`δ_0^∨ = D.dualPointN 0`. The colength (`ColengthDvd`) of `𝒜^L` in `𝒜^∨` divides `N ^ l`, with
-`l = D.sumDegreeOf (.inr ())` the sum of the degrees in the last variable. -/
-lemma colengthDvd_integralFormsAt_diagPointN :
-    ColengthDvd (integralFormsAt D.SourceForm (D.dualPointN 0))
-      (integralFormsAt D.SourceForm (D.diagPointN 0)) (D.N ^ D.sumDegreeOf (.inr ())) := by
+/-- If `φ ∈ D.SourceForm` has values at adapted double-coset representatives
+`stdEmbFin (γ c.out) * c.out` whose coordinate at `w` is `N ^ (∑ τ, tableauWeight w τ (.inr ()))`
+times an integral scalar `y (c, w)`, then `φ` has gauge at most `1` at `D.diagPointN 0`. -/
+private lemma gaugeLe_diagPointN_of_eval_eq
+    {γ : Gf D.E (D.X 0) → U (stdSpace D.E (D.X 0)).J}
+    (h_diagPoint : ∀ c : Gf D.E (D.X 0),
+      (D.diagPoint 0 D.nonInducedPlaces)⁻¹ * (stdEmbFin (γ c) * c * D.diagPointN 0) ∈
+        integralAbove (D.X 0) D.N)
+    {φ : D.FormX 0} (hφ : φ ∈ D.SourceForm)
+    {y : StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount → embValRing}
+    (hy : ∀ c w, φ.val (stdEmbFin (γ c.out) * c.out) w =
+      ((D.N ^ ∑ τ : D.Φ, tableauWeight w τ (.inr ()) : embValRing) * y (c, w) : ℂ)) :
+    GaugeLe (D.diagPointN 0) 1 φ := by
   classical
-  -- Evaluate at class representatives `r c` adapted to both points. A form lies in `𝒜^L` if each
-  -- coordinate is divisible by `N` to its degree in the last variable.
-  let J : Type := StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount
   let d : Gf D.E (D.X 0) := (D.diagPoint 0 D.nonInducedPlaces)⁻¹
-  choose γ h_dual h_diagPoint using D.exists_mul_dualPointN_mem_integralAbove
   let r (c : StdClasses (D.levelX 0)) : Gf D.E (D.X 0) := stdEmbFin (γ c.out) * c.out
-  let ev : D.FormX 0 →ₗ[embValRing] J → ℂ :=
-    { toFun φ i := φ.val (r i.1) i.2, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  let incl : (J → embValRing) →ₗ[embValRing] J → ℂ := (Algebra.linearMap embValRing ℂ).compLeft J
-  let A : Matrix J J embValRing := diagonal fun i ↦ D.N ^ ∑ τ, tableauWeight i.2 τ (.inr ())
-  have h_diag : ColengthDvd (.map incl ⊤) (.map incl A.mulVecLin.range)
-      (D.N ^ D.sumDegreeOf (.inr ())) :=
-    (ColengthDvd.of_det_dvd (by rw [det_diagonal, prod_pow_eq_pow_sum, sumDegreeOf]) le_rfl).map
-      incl le_sup_left le_rfl
-  refine h_diag.comap ev ?_ ?_
-  · -- The values at the `r c` of a form in `𝒜^∨` have integral coordinates.
-    rintro φ ⟨-, hφ : GaugeLe (D.dualPointN 0) 1 φ⟩
-    exact ⟨fun i ↦ ⟨ev φ i, (weylGauge_le_one_iff _ (h_dual i.1.out)).1 (hφ (r i.1)) i.2⟩,
-      trivial, rfl⟩
-  rintro φ ⟨hφ : φ ∈ D.SourceForm, -⟩ ⟨_, ⟨y, rfl⟩, hy : incl (A *ᵥ y) = ev φ⟩
-  refine ⟨hφ, fun g ↦ ?_⟩
+  intro g
   obtain ⟨c, δ, k, rfl⟩ : ∃ (c : StdClasses (D.levelX 0)) (δ : U (stdSpace D.E (D.X 0)).J)
       (k : D.levelX 0), g = stdEmbFin δ * c.out * k :=
     exists_eq_map_mul_rep_mul stdEmbFin (D.levelX 0) Quotient.out_eq g
@@ -159,8 +148,7 @@ lemma colengthDvd_integralFormsAt_diagPointN :
   have h_value : ιₚ ∘ φ.val (r c) =
       schur D.columnCount (fun _ ↦ diagonal (1 ⊕ᵥ D.N)) *ᵥ fun w ↦ ιₚ (y (c, w)) := by
     ext w
-    simp [show φ.val (r c) w = (A *ᵥ y) (c, w) from (congrFun hy (c, w)).symm, A, schur_diagonal,
-      prod_pow_eq_pow_sum, mulVec_diagonal]
+    simp [r, hy c w, schur_diagonal, prod_pow_eq_pow_sum, mulVec_diagonal]
   have h_class : φ.val (stdEmbFin δ * c.out * k) =
       (stdSpace D.E (D.X 0)).weightRep D.columnCount (D.lastEntry 0) δ (φ.val c.out) := by
     simpa using levelSpace_smoothFormRep_apply hφ δ c.out k
@@ -177,6 +165,35 @@ lemma colengthDvd_integralFormsAt_diagPointN :
       simp [weylGauge, h_value, weylRep, lastEntry, d, map_adeleExtension_diagPoint,
         star_inducedPlace_mem_nonInducedPlaces, -coe_units_inv]
     _ ≤ 1 := (pi_norm_le_iff_of_nonempty _).2 fun w ↦ (y (c, w)).prop
+
+/-- Let `𝒜^L` and `𝒜^∨` be the modules of source forms `φ` integral at `δ_0 = D.diagPointN 0` and at
+`δ_0^∨ = D.dualPointN 0`. The colength (`ColengthDvd`) of `𝒜^L` in `𝒜^∨` divides `N ^ l`, with
+`l = D.sumDegreeOf (.inr ())` the sum of the degrees in the last variable. -/
+lemma colengthDvd_integralFormsAt_diagPointN :
+    ColengthDvd (integralFormsAt D.SourceForm (D.dualPointN 0))
+      (integralFormsAt D.SourceForm (D.diagPointN 0)) (D.N ^ D.sumDegreeOf (.inr ())) := by
+  classical
+  -- Evaluate at class representatives `r c` adapted to both points. A form lies in `𝒜^L` if each
+  -- coordinate is divisible by `N` to its degree in the last variable.
+  let J : Type := StdClasses (D.levelX 0) × WeylIndex (D.X 0) D.columnCount
+  choose γ h_dual h_diagPoint using D.exists_mul_dualPointN_mem_integralAbove
+  let r (c : StdClasses (D.levelX 0)) : Gf D.E (D.X 0) := stdEmbFin (γ c.out) * c.out
+  let ev : D.FormX 0 →ₗ[embValRing] J → ℂ :=
+    { toFun φ i := φ.val (r i.1) i.2, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  let incl : (J → embValRing) →ₗ[embValRing] J → ℂ := (Algebra.linearMap embValRing ℂ).compLeft J
+  let A : Matrix J J embValRing := diagonal fun i ↦ D.N ^ ∑ τ, tableauWeight i.2 τ (.inr ())
+  have h_diag : ColengthDvd (.map incl ⊤) (.map incl A.mulVecLin.range)
+      (D.N ^ D.sumDegreeOf (.inr ())) :=
+    (ColengthDvd.of_det_dvd (by rw [det_diagonal, prod_pow_eq_pow_sum, sumDegreeOf]) le_rfl).map
+      incl le_sup_left le_rfl
+  refine h_diag.comap ev ?_ ?_
+  · -- The values at the `r c` of a form in `𝒜^∨` have integral coordinates.
+    rintro φ ⟨-, hφ : GaugeLe (D.dualPointN 0) 1 φ⟩
+    exact ⟨fun i ↦ ⟨ev φ i, (weylGauge_le_one_iff _ (h_dual i.1.out)).1 (hφ (r i.1)) i.2⟩,
+      trivial, rfl⟩
+  rintro φ ⟨hφ : φ ∈ D.SourceForm, -⟩ ⟨_, ⟨y, rfl⟩, hy : incl (A *ᵥ y) = ev φ⟩
+  refine ⟨hφ, D.gaugeLe_diagPointN_of_eval_eq h_diagPoint hφ (y := y) fun c w ↦ ?_⟩
+  simpa [A, incl, ev, r, mulVec_diagonal] using (congrFun hy (c, w)).symm
 
 /-- The operator `Up = upOperator (D.formRepAtN 0)`, a sum of right translates with roots of unity
 as coefficients (see `upOperator_mem_sourceForm`), maps `𝒜^L`, the source forms integral at
