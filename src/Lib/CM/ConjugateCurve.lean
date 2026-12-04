@@ -716,6 +716,42 @@ lemma eq_one_of_taylorVia_twistedTranslate_theta {n : ℤ} {s w w' c μ : ℂ}
       ← h_plain] at h_shift
     exact (mul_eq_right₀ hp).1 h_shift
 
+/-- Single-shift Taylor-series conjugacy for the twisted translate of `θ`. Under the transport
+hypotheses of `eq_one_of_taylorVia_twistedTranslate_theta`, if `C.latticeModule` is `2 n² w 𝓞_K`
+with `n ≠ 0`, `2 n² w' ∈ D.Λ`, and `n s ∈ 𝓞_K`, then applying `σ` to the Taylor coefficients at 0
+of `C`'s twisted translate of `θ` by `s (2 n² w)` gives those of `D`'s twisted translate of `θ` by
+`s (2 n² w')`. -/
+private lemma taylorVia_twistedTranslate_theta_eq {n : ℤ} {s w w' μ : ℂ} (hn : n ≠ 0)
+    (hC : C.a₁ = σ.symm D.a₁)
+    (hΛ : ∀ {z : ℂ}, z ∈ C.latticeModule ↔ ∃ a ∈ quadInt d, 2 * n ^ 2 * w * a = z)
+    (hΩ : 2 * n ^ 2 * w ∈ C.Λ) (hv : 2 * n ^ 2 * w' ∈ D.Λ) (hμ : μ ≠ 0)
+    (hs : n * s ∈ quadInt d)
+    (transport : ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ D.sections m →
+      ∃ g ∈ C.sections m, taylorAtZero g = taylorVia σ.symm f ∧ g w = μ ^ m * σ.symm (f w'))
+    (h_mon_zero : ∀ {a : ℂ}, a ∈ quadInt d →
+      (C.monomialSection (1, 0, 0) (a * w) = 0 ↔ D.monomialSection (1, 0, 0) (a * w') = 0)) :
+    taylorVia σ (C.twistedTranslate 1 (s * (2 * n ^ 2 * w)) C.θ) =
+      taylorAtZero (D.twistedTranslate 1 (s * (2 * n ^ 2 * w')) D.θ) := by
+  have h_sec := D.twistedTranslate_theta_comp_intCast_mul_mem hs hv
+  -- `g` is the transport of the translate by `s v` of `D.θ`, taken at `n z`.
+  obtain ⟨g, hg, hg_ser, -⟩ := transport h_sec
+  obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C (Int.cast_ne_zero.2 hn)
+    (C.twistedTranslate_theta_comp_intCast_mul_mem hs hΩ) hg fun z hz ↦ by
+      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hΛ hz
+      have h_pt (u : ℂ) :
+          n * ((b - (n * s + n * s)) * u) + s * (2 * n ^ 2 * u) = n * b * u := by ring
+      refine (apply_mul_eq_zero_iff_of_transport σ.symm hμ (sub_mem hb (add_mem hs hs))
+        transport h_sec hg_ser hg.1).2 ?_
+      simpa [monomialSection, thetaShift_apply, h_pt] using
+        (h_mon_zero (zsmul_mem hb n)).1
+          (by simpa [monomialSection, thetaShift_apply, h_pt] using hz)
+  obtain rfl : g = _ := funext hc
+  obtain rfl : c = 1 := eq_one_of_taylorVia_twistedTranslate_theta σ.symm hμ hs hv
+    (taylorAtZero_theta_eq_taylorVia σ.symm hC) transport hg hg_ser
+  -- Apply `σ` to the `k`-th coefficient of `hg_ser` and undo the scaling by `n`.
+  ext k
+  simpa [hn] using congrArg σ (PowerSeries.ext_iff.1 hg_ser k)
+
 /-- Let `d` be a prime `≡ 7 (mod 8)` and `K = ℚ(√-d)`. Let `C`, `D` be CM lattices, each a lattice
 stable under `𝓞_K` with a point `t` of order two scaled so that `℘''(t) = 2`, a square root `a₁` of
 `12 ℘(t)`, and a theta function `θ`. Suppose `D.a₁ = σ C.a₁` for an automorphism `σ` of `ℂ` over
@@ -749,25 +785,8 @@ lemma exists_taylorVia_twistedTranslate_theta (hD : D.a₁ = σ C.a₁) (Ω : �
   refine ⟨2 * n ^ 2 * w', hv, fun s hsS ↦ ?_⟩
   have hs : n * (s : ℂ) ∈ quadInt d :=
     ⟨⟨n * s, by simpa [zsmul_eq_mul, mem_integralClosure_iff] using hS s hsS⟩, rfl⟩
-  have h_sec := D.twistedTranslate_theta_comp_intCast_mul_mem hs hv
-  -- `g` is the transport of the translate by `s v` of `D.θ`, taken at `n z`.
-  obtain ⟨g, hg, hg_ser, -⟩ := transport h_sec
-  obtain ⟨c, hc⟩ := C.exists_eq_const_mul_twistedTranslate_theta C (Int.cast_ne_zero.2 hn)
-    (C.twistedTranslate_theta_comp_intCast_mul_mem hs hΩ) hg fun z hz ↦ by
-      obtain ⟨b, hb, rfl⟩ := C.exists_quadInt_of_twistedTranslate_theta_eq_zero hΛ hz
-      have h_pt (u : ℂ) :
-          n * ((b - (n * s + n * s)) * u) + s * (2 * n ^ 2 * u) = n * b * u := by ring
-      refine (apply_mul_eq_zero_iff_of_transport σ.symm hμ (sub_mem hb (add_mem hs hs))
-        transport h_sec hg_ser hg.1).2 ?_
-      simpa [monomialSection, thetaShift_apply, h_pt] using
-        (h_mon_zero (zsmul_mem hb n) (1, 0, 0)).1
-          (by simpa [monomialSection, thetaShift_apply, h_pt] using hz)
-  obtain rfl : g = _ := funext hc
-  obtain rfl : c = 1 := eq_one_of_taylorVia_twistedTranslate_theta σ.symm hμ hs hv
-    (taylorAtZero_theta_eq_taylorVia σ.symm hC) transport hg hg_ser
-  -- Apply `σ` to the `k`-th coefficient of `hg_ser` and undo the scaling by `n`.
-  ext k
-  simpa [hn] using congrArg σ (PowerSeries.ext_iff.1 hg_ser k)
+  exact C.taylorVia_twistedTranslate_theta_eq D σ hn hC hΛ hΩ hv hμ hs transport
+    fun ha ↦ h_mon_zero ha (1, 0, 0)
 
 end CMLattice
 
