@@ -129,11 +129,13 @@ lemma exists_mulVec_eq_add_mul_of_mem_tiedRows {ι : Type} [Fintype ι] {gen : �
       (Fintype.range_linearCombination _ _).le ⟨_, rfl⟩, fun x ↦ ?_⟩
     rw [polyAction_rowValue_coordRows_of_areCoordinates u hz, sub_add_cancel]
   obtain ⟨b, hb, _, ⟨m, hm, rfl⟩, h_sum⟩ :=
-    mem_sup.1 (tieIdeal_le u 𝒥 h𝒥 (mem_comap.1 (hR j)))
+    Submodule.mem_sup.1 (tieIdeal_le u 𝒥 h𝒥 ((mem_tiedRows u).1 (hR j)))
+  have h_aug : polyChar J (1 : G →* O) m = 0 := by
+    simpa [polyChar, MonoidAlgebra.lift_one_apply] using RingHom.mem_ker.1 hm
   change ∃ b ∈ _, ∃ m ∈ _, rowValue J gen (R j) = b + m * ρ₀
   rw [← h_sum]
   exact exists_mem_span_add_mul_eq_add_mul 𝒥 (fun x ↦ polyAction J (u x)) (polyChar J 1)
-    (by simp [polyChar_single]) _ h_gen ρ₀ hb (RingHom.mem_ker.1 hm)
+    (by simp [polyChar_single]) _ h_gen ρ₀ hb h_aug
 
 /-- If `S` holds the variables `X j`, the map from `O[X j]` to the constant families factors through
 `S`. -/
