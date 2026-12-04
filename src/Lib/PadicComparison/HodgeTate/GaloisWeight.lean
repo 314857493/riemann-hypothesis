@@ -80,7 +80,34 @@ lemma uniqueLift_comp_eq_uniqueLift_twist :
   rw [c.genericStructureMap_twist, UniformSpace.Completion.algEquiv_smul_coe]
   exact c.thickeningProj_uniqueLift (g z)
 
+/-- The algebra map `A_inf → c.Thickening` sends `g • a` to the image of `a` in the thickening of
+the `g`-twist of `c`. -/
+lemma algebraMap_smul_eq_twist (a : Ainf) :
+    algebraMap Ainf c.Thickening (g • a) = algebraMap Ainf (twist g c).Thickening a := by
+  refine congrArg (algebraMap (WittVector p c.TiltRing) c.Thickening) ?_
+  ext : 1
+  exact (congrArg (PreTilt.map p c.structureMap) (pow_one _)).trans
+    (RingHom.congr_fun (PreTilt.map_comp p c.structureMap (toRingHom (Gp p) OC g)) _).symm
+
 end PadicTest
+
+/-- Multiplying `c.thickeningProj x` by the image of `χ : ℤ_[p]` via `ℂ_p → c.GenericRing` scales
+`mulMu c (c.thickeningProj x) = μ * x` by `algebraMap ℤ_[p] c.Thickening χ`. -/
+lemma thickeningOver.mulMu_algebraMap_mul_thickeningProj [EmbeddedInQpBar p k] (c : PadicTest)
+    (χ : ℤ_[p]) (x : c.Thickening) :
+    mulMu c (c.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) χ) * c.thickeningProj x) =
+      algebraMap ℤ_[p] c.Thickening χ * (algebraMap Ainf c.Thickening mu * x) := by
+  let z : PadicAlgCl p := algebraMap ℤ_[p] (PadicAlgCl p) χ
+  let lift : c.Thickening := c.uniqueLift z
+  have h_proj : c.thickeningProj lift = c.genericStructureMap z :=
+    c.thickeningProj_uniqueLift z
+  have h_lift : lift = algebraMap ℤ_[p] c.Thickening χ := c.uniqueLift.commutes χ
+  let m : c.Thickening := mulMu c (c.thickeningProj x)
+  have h_mul : mulMu c (c.genericStructureMap z * c.thickeningProj x) = lift * m :=
+    (congrArg (fun s : c.GenericRing ↦ mulMu c (s * c.thickeningProj x)) h_proj.symm).trans
+      (mulMu_proj_mul c lift (c.thickeningProj x))
+  exact h_mul.trans ((congrArg (lift * ·) (mulMu_thickeningProj c x)).trans
+    (congrArg (· * (algebraMap Ainf c.Thickening mu * x)) h_lift))
 
 /-- For a `p`-adic test `c` with ring `R`, let `ι = mulMu` be the additive map from `K = R[1/p]` to
 `B = W(R♭)[1/p]/(ker θ)²` sending `θ(x)` to the class of `μx`, where `μ = [ε] − 1`. For `g ∈ G_p`,
@@ -95,38 +122,24 @@ lemma thickeningOver.mulMu_twist [EmbeddedInQpBar p k] (g : Gp p) (c : PadicTest
   -- twisted by `g`. So `μ` for `c` is `g⁻¹ • μ ≡ χ(g⁻¹) μ` for `c'`, modulo `μ²`, which is zero in
   -- `c'.Thickening`.
   let c' : PadicTest := PadicTest.twist g c
+  let χ : ℤ_[p] := (cyclotomicGp g⁻¹).val
   obtain ⟨x, rfl⟩ : ∃ x : c.Thickening, c.thickeningProj x = t := c.thickeningProj_surjective t
-  obtain ⟨a, ha⟩ : ∃ a : Ainf, g⁻¹ • mu - (cyclotomicGp g⁻¹ : ℤ_[p]) • mu = mu ^ 2 * a :=
+  obtain ⟨a, ha⟩ : ∃ a : Ainf, g⁻¹ • mu - χ • mu = mu ^ 2 * a :=
     Lift.mu_sq_dvd_smul_mu_sub g⁻¹
-  have h_tw (a : Ainf) :
-      algebraMap Ainf c.Thickening (g • a) = algebraMap Ainf c'.Thickening a := by
-    refine congrArg (algebraMap (WittVector p c.TiltRing) c.Thickening) ?_
-    ext : 1
-    exact (congrArg (PreTilt.map p c.structureMap) (pow_one _)).trans
-      (RingHom.congr_fun (PreTilt.map_comp p c.structureMap (toRingHom (Gp p) OC g)) _).symm
-  have h_mu : mu = g • ((cyclotomicGp g⁻¹).val • mu + mu ^ 2 * a) :=
+  have h_mu : mu = g • (χ • mu + mu ^ 2 * a) :=
     inv_smul_eq_iff.mp (eq_add_of_sub_eq' ha)
   have h_sq : algebraMap Ainf c'.Thickening mu ^ 2 = 0 := by
     simpa only [pow_two] using
       c'.mul_eq_zero_of_mem_ker_thickeningProj c'.thetaGeneric_mu c'.thetaGeneric_mu
-  rw [mulMu_thickeningProj, h_mu, h_tw]
-  -- Lift the scalar to the thickening and move it out of `mulMu`.
-  let χ := (cyclotomicGp g⁻¹).val
-  let z := algebraMap ℤ_[p] (PadicAlgCl p) χ
-  let lift : c'.Thickening := c.uniqueLift z
-  have h_proj : c'.thickeningProj lift = c.genericStructureMap z :=
-    c.thickeningProj_uniqueLift z
-  let m : c'.Thickening := mulMu c' (c'.thickeningProj x)
-  have h_mu_scalar : mulMu c' (c.genericStructureMap z * c.thickeningProj x) =
-      lift * m :=
-    (congrArg (fun s : c'.GenericRing ↦ mulMu c' (s * c'.thickeningProj x)) h_proj.symm).trans
-      (mulMu_proj_mul c' lift (c'.thickeningProj x))
-  refine Eq.trans ?_ h_mu_scalar.symm
-  refine Eq.trans ?_ (congrArg (fun y : c'.Thickening ↦ lift * y)
-    (mulMu_thickeningProj c' x)).symm
-  have h_lift : lift = algebraMap ℤ_[p] c'.Thickening χ :=
-    c.uniqueLift.commutes χ
-  rw [h_lift]
+  have h_scalar :
+      c.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) χ) =
+        c'.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) χ) := by
+    rw [c.genericStructureMap_twist, UniformSpace.Completion.algEquiv_smul_coe,
+      IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] (PadicAlgCl p), g.commutes]
+  rw [mulMu_thickeningProj, h_mu, c.algebraMap_smul_eq_twist g, h_scalar]
+  let x' : c'.Thickening := x
+  refine Eq.trans ?_ (mulMu_algebraMap_mul_thickeningProj c' χ x').symm
+  change algebraMap Ainf c'.Thickening (χ • mu + mu ^ 2 * a) * x' = _
   simp [Algebra.smul_def, ← IsScalarTower.algebraMap_apply, h_sq]
   -- what remains is associativity, in rings that agree only up to unfolding the twist
   exact mul_assoc _ _ _
