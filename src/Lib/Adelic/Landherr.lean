@@ -248,7 +248,7 @@ lemma Core.exists_form_eq_one [HasPrimitiveRoot5040 E]
     simp [form, B, N, Matrix.add_mul, Matrix.mul_add]
     ring
   have hI_sq : (i : E) * i = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hi_sq
-  have hI_star : star (i : E) = -i := by simpa using congrArg (algebraMap (𝓞 E) E) hi_star
+  have hI_star : star (i : E) = -i := congrArg (algebraMap (𝓞 E) E) hi_star
   have h_real (x : maximalRealSubfield E) : star (x : E) = x :=
     mem_maximalRealSubfield_iff_star_eq.1 x.property
   have h_re_coe : (p * p + q * q + (N v * N u - B ^ 2) * (r * r + s * s) : E) = N u :=
