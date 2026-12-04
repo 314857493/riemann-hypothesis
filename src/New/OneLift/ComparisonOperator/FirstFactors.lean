@@ -402,11 +402,11 @@ lemma addedDatum_mem_integralAway
     addedDatum ϑ j u x ∈ Seesaw.integralAway n := by
   -- The values of an additive character of a finite group are roots of unity.
   have h_char (y : Matrix (FirstFactorIndex j) D.CarrierIndex (D.untwistedModulus 2).ResidueRing) :
-      traceChar u y ∈ Seesaw.integralAway n := fun l _ _ ι ↦
+      traceChar u y ∈ Seesaw.integralAway n := fun _ _ _ ι ↦
     ((ι.compAddChar _).norm_apply _).le
   rw [addedDatum]
   split
-  · exact sum_mem fun g _ ↦ h_char _
+  · exact sum_mem fun _ _ ↦ h_char _
   · exact zero_mem _
 
 /-- Every conjugate of a value of `New.Data.addedDatum`, for a matrix `u` modulo ϖ², has absolute
