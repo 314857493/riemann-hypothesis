@@ -185,7 +185,7 @@ lemma map_heckeSplit_comap {W : Type*} [AddCommGroup W] [Module ℂ W]
     t (heckeSplit π hσu j x) = heckeSplit π hu j (t x) := by
   -- View `E'` as an extension of itself through `σ`: `u.comap σ` is the place below `u`.
   let algebra_σ : Algebra E' E' := σ.toAlgHom.toAlgebra
-  refine (map_heckeSplit hσu j t fun g _hg ↦ ht g x).trans
+  refine (map_heckeSplit hσu j t fun g _ ↦ ht g x).trans
     (heckeSplit_comp_baseChangeGf hu hσu (fun y ↦ ?_) hx fun k hk ↦ ?_)
   · -- Through `σ`, the adele `σ⁻¹ (singleAdele u y)` has component `y` at `u`.
     refine ⟨adeleMap ↑σ⁻¹ (singleAdele u y) _, ?_⟩
@@ -341,7 +341,7 @@ lemma IsMatched.isStepUnramifiedAt [hμ : IsStep (E := E) E' μ]
   rintro u rfl
   obtain ⟨-, h_moved⟩ := h_above u rfl
   exact { exists_notMem_inertia := ⟨σ, notMem_inertia_of_comap_ne (h_moved σ hσ)⟩
-          apply_localNorm_eq_one := fun x _hx ↦ μ_trivial (localNorm E u x) }
+          apply_localNorm_eq_one := fun x _ ↦ μ_trivial (localNorm E u x) }
 
 /-- In prime degree, let `σ ≠ 1` be in the Galois group and let `p` be a property of places of
 `E'` that passes from each place `u` to `u.comap σ`. Then `p` passes from `v` to every place `u`
@@ -650,7 +650,7 @@ private lemma apply_eq_of_twist_heckeSplit [IsGalois E E'] [Fact (finrank E E').
     rw [← h_agree hu']
     exact Θ_comap ⟨u', hu'⟩ _ rfl
   exact FinPlace.induction_on_comap (p := Agree) hσ agree_comap
-    (v.property.trans u.property.symm) (fun _hv ↦ rfl) u.property
+    (v.property.trans u.property.symm) (fun _ ↦ rfl) u.property
 
 /-- The eigenvector step of `New.exists_isWeakBaseChange_of_matching`, for local data as in
 `New.IsLocalMatching` (`hF`: each `F j` is `L`- and each `F' j` is `L'`-bi-invariant; `h_comm`: the
@@ -809,7 +809,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
     exact ⟨fun i ↦ Θ (.inr (x', i)), fun i ↦ g_eig' (.inr (x', i))⟩
   -- At `U x` the eigenvalues of `g` are those of `f` at `x` by construction; the twist by `σ`
   -- carries this to every place above `x`.
-  intro w hw hw_split t ht u hu hu_below i
+  intro w hw _ t ht u _ hu_below i
   let x : X := ⟨w, hw⟩
   let lift (u' : {u' : FinPlace E' // u'.below E = w}) : X' :=
     above u'.val (mem_of_eq_of_mem u'.property hw)
