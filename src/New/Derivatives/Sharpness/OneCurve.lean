@@ -64,7 +64,7 @@ variable {p : ℕ} [Fact p.Prime] {I X : Type}
 `s` be a series. There is a monomial `∏ f i ^ m i` with `|m| ≤ |α|` such that the coefficient at `α`
 of `(∏ f i ^ m i) * s` is at least as large in norm as that of `G(f) * s`, for every series `G` over
 the valuation ring of `ℂ_p`; `seriesToCp G` is `G` read over `ℂ_p`. -/
-lemma exists_monomial_max_norm_coeff [Finite X] [Fintype I] {f : I → MvPowerSeries X ℂ_[p]}
+lemma exists_monomial_max_norm_coeff [Fintype I] {f : I → MvPowerSeries X ℂ_[p]}
     (hf : HasSubst f) (s : MvPowerSeries X ℂ_[p]) (α : X →₀ ℕ) :
     ∃ m : I →₀ ℕ, m.degree ≤ α.degree ∧ ∀ G : MvPowerSeries I (valRingCp p),
       ‖coeff α ((seriesToCp G).subst f * s)‖ ≤ ‖coeff α ((∏ i : I, f i ^ m i) * s)‖ := by
