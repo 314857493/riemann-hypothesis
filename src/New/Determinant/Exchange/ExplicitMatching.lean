@@ -914,6 +914,7 @@ lemma exists_mul_stdClassSum_eq_integral_modKernel {s : n → ℤˣ} (W : Space 
             (matchedPoly f j η) x g ∂V'.quotMeasure) := by rw [hc₀ η g Φ Ψ h_matched]
     _ = _ := by field_simp
 
+omit [Fintype b] [DecidableEq b] in
 /-- Let `b` be empty, so that `σ` identifies `a` with `n`. The functions `χ ∘ det` on `a × n`
 matrices and `1` on `n × b` matrices are matched functions for `χ⁻¹` (`AreMatched`): they live on
 the rows of the inverses and on the columns of invertible matrices, with values differing by `χ⁻¹`
@@ -921,6 +922,7 @@ of the determinant. -/
 lemma areMatched_det_one [IsEmpty b] (σ : b ⊕ a ≃ n) {R : Type} [CommRing R] (χ : MulChar R ℂ) :
     AreMatched ⊤ σ χ⁻¹ (fun x : Matrix a n R ↦ χ (x.submatrix id (σ ∘ Sum.inr)).det)
       (1 : Matrix n b R → ℂ) := by
+  let : Fintype b := Fintype.ofIsEmpty
   -- These are the matched functions of `areMatched_block` for the constant function `1`.
   have h_row : (fun x : Matrix a n R ↦ χ (x.submatrix id (σ ∘ Sum.inr)).det) =
       blockRowDatum σ χ⁻¹ 1 := by
