@@ -29,6 +29,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.TestRing
 import TauCeti.Topology.LocallyConstant.CompactSupport
 public import Lib.General.Algebra.AbsIntegrallyClosed
 
@@ -621,29 +622,16 @@ lemma IsTest.exists_valuationSubring_atPrime (h : IsTest A) (p : Ideal A) [p.IsP
     IsAbsIntegrallyClosedLocal L ∧ PreValuationRing L ∧
     ∃ (K : Type u) (_ : Field K) (_ : IsAlgClosed K) (O : ValuationSubring K) (_ : Algebra A O),
       IsLocalization.AtPrime O p := by
-  -- The localisation `L` is a local test ring. There one of `e`, `1 - e` is a unit for every `e`,
-  -- so of any two elements one divides the other; being reduced, `L` is then a domain, hence a
-  -- valuation ring of its fraction field.
+  let : TauCeti.IsTestRing A :=
+    { exists_root := h.exists_root
+      eq_zero := h.isReduced.eq_zero
+      exists_isIdempotentElem_dvd_mul := h.isComparableRing }
   intro L
   have h_test_L : IsTest L := h.localization
   have h_test_frac : IsTest (FractionRing L) := h_test_L.localization
-  obtain ⟨h_aic, h_comp, h_red⟩ := h_test_L
-  have h_total (x y : L) : x ∣ y ∨ y ∣ x := by
-    obtain ⟨e, _, h_dvd_xy, h_dvd_yx⟩ := h_comp x y
-    obtain h_unit | h_unit : IsUnit e ∨ IsUnit (1 - e) := isUnit_or_isUnit_one_sub_self e
-    · exact Or.inl (h_unit.dvd_mul_left.mp h_dvd_xy)
-    · exact Or.inr (h_unit.dvd_mul_left.mp h_dvd_yx)
-  -- `x * y` divides `x ^ 2` or `y ^ 2`, and `L` is reduced, so `L` has no zero divisors
-  have h_sq (x y : L) : x * y ∣ x * x ∨ x * y ∣ y * y :=
-    (h_total y x).imp (mul_dvd_mul_left x) fun hxy ↦ mul_dvd_mul_right hxy y
-  have h_zero {x y : L} (hxy : x * y = 0) : x = 0 ∨ y = 0 := by
-    simpa [hxy, ← sq] using h_sq x y
-  have : NoZeroDivisors L := ⟨h_zero⟩
-  have : IsDomain L := NoZeroDivisors.to_isDomain L
-  have h_aic_local : IsAbsIntegrallyClosedLocal L := { h_aic with }
-  have : ValuationRing L := iff_dvd_total.mpr ⟨h_total⟩
-  -- `L` is the ring of integers `O` of its valuation on `FractionRing L`, which is algebraically
-  -- closed as a localisation of the test ring `L`
+  have h_aic_local : IsAbsIntegrallyClosedLocal L := { h_test_L.toIsAbsIntegrallyClosed with }
+  -- The fraction field of `L` is algebraically closed because it is a localisation of
+  -- the test ring `L`. Identify `L` with the ring of integers of its valuation.
   let O : ValuationSubring (FractionRing L) := (valuation L (FractionRing L)).valuationSubring
   let e_int : L ≃+* O.toSubring := equivInteger L (FractionRing L)
   let h_alg : Algebra A O := (e_int.toRingHom.comp (algebraMap A L)).toAlgebra
