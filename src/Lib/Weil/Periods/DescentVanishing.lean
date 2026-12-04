@@ -538,12 +538,13 @@ lemma frameWeight_ne_zero_iff [WeilData E] {x : Matrix n n₁ (𝔸 E)} :
   classical
   simp [frameWeight, vacuumFn, matrixToVec, val_scaleIdele_snd]
 
-omit [Fintype n₂] [DecidableEq n₂] in
+omit [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂] in
 /-- If the slice `frameWeight` of the vacuum is not zero at the frame `h⁻¹ o₁`, then this frame is
 `γ⁻¹ o₁` for some `γ` whose finite part lies in `stdLevel E n`, the group of integral points. -/
 lemma exists_movedFrame_eq [WeilData E] {h : G E (1 : n → ℤˣ)}
     (h_weight : frameWeight (movedFrame o h) ≠ 0) :
     ∃ γ : G E (1 : n → ℤˣ), γ.2 ∈ stdLevel E n ∧ movedFrame o γ = movedFrame o h := by
+  classical
   obtain ⟨d, hd_mem, hdX⟩ := exists_stdLevel_eq_columns h⁻¹.2
     (Function.Embedding.inl.trans o.toEmbedding) (by
       simpa [movedFrame, firstFrame, IsIntMatrix, map_inclMatrix, mul_inclMatrix]
