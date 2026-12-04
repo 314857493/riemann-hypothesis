@@ -65,6 +65,58 @@ variable {E n m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [Decidable
   [DecidableEq m] {s : n → ℤˣ} {s₀ : m → ℤˣ} {W : Space E n s} {W₀ : Space E m s₀}
   (H : W.Splitting W₀ Unit)
 
+/-- For a quasi-reflection `ρ` of `W₀` given by a vector `v` and a unit `σ` with
+`σ + σ̄ = ⟨v, v⟩`, there is a product `u` of three radical elements (two in the opposite radical
+`H.symm` and one in `H`) that acts on the isotropic line of `H` by `-j * σ` and has `W₀`-block
+`W₀.ratEmbed ρ`. -/
+private lemma exists_radical_prod_actsOnFrame_quasiReflection (v : m → E) (σ : Eˣ)
+    (hσ : σ + star (σ : E) = star v ⬝ᵥ W₀.J *ᵥ v) :
+    ∃ (c₁ : Matrix m Unit (𝔸 E)) (z₁ z₂ : Matrix Unit Unit (𝔸 E))
+      (c₃ : Matrix m Unit (𝔸 E)) (z₃ : Matrix Unit Unit (𝔸 E)),
+      let u : G E s :=
+        H.symm.radicalElement c₁ z₁ * H.radicalElement 0 z₂ * H.symm.radicalElement c₃ z₃
+      H.ActsOnFrame u (toAdele (-j * σ : E) • 1) ∧
+        H.iCoord * (u.adeleMatrix * H.iAdelic) =
+          (W₀.ratEmbed (quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ)).adeleMatrix := by
+  let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ
+  let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.val * (replicateCol Unit v).map toAdele
+  have hc : cᴴ * (stdForm E s₀ * c) = toAdele (σ + star ↑σ : E) • 1 := by
+    ext1
+    simp [hσ, ← stdForm_vecAtPoint]; rfl
+  -- `M x` lies in the opposite radical; `j` is the purely imaginary element of `WeilData E`.
+  let M (x : E) : G E s := H.symm.radicalElement (toAdele x • c)
+    (toAdele (-j * x * (j * σ + 1)) • 1)
+  refine ⟨toAdele (σ : E)⁻¹ • c, toAdele (-j * (σ : E)⁻¹ * (j * (σ : E) + 1)) • 1, 1,
+    toAdele (j : E) • c, toAdele (-j * j * (j * (σ : E) + 1)) • 1, ?_⟩
+  let u : G E s := M σ⁻¹ * H.radicalElement 0 1 * M j
+  have h_reflection : (W₀.ratEmbed ρ).adeleMatrix = 1 - toAdele (σ : E)⁻¹ •
+    (c * (cᴴ * stdForm E s₀)) := by
+    simp [c, ρ, quasiReflection, Matrix.map_sub, map_smul', vecMulVec_eq Unit, W₀.map_J,
+      replicateRow_vecMul, adeleMatrix_ratEmbed, Matrix.mul_assoc, Matrix.mul_sub, Matrix.sub_mul]
+  -- Associating to the right applies each radical factor to a column in turn.
+  change H.ActsOnFrame u (toAdele (-j * σ : E) • 1) ∧
+    H.iCoord * (u.adeleMatrix * H.iAdelic) = (W₀.ratEmbed ρ).adeleMatrix
+  constructor <;> simp only [ActsOnFrame, u, adeleMatrix_mul, Matrix.mul_assoc]
+  all_goals simp only [radicalElement, symm_iAdelic, Matrix.mul_smul, symm_lCoord, smul_mul,
+    Matrix.mul_assoc, symm_kAdelic, conjTranspose_smul, star_toAdele, symm_iCoord, neg_mul,
+    map_neg, map_mul, map_add, map_one, neg_smul, conjTranspose_neg, star_mul', star_j, star_add,
+    star_one, conjTranspose_one, neg_neg, smul_add, smul_neg, smul_smul, hc, Matrix.mul_add,
+    Matrix.mul_neg, Matrix.mul_one, Matrix.add_mul, Matrix.neg_mul, star_inv₀,
+    adeleMatrix_ofMatrix, Matrix.mul_zero, Matrix.zero_mul, sub_zero, conjTranspose_zero,
+    add_zero, mul_neg, Matrix.sub_mul, Matrix.one_mul, kCoord_mul_kAdelic, iCoord_mul_kAdelic,
+    smul_zero, neg_zero, Matrix.mul_sub, lCoord_mul_kAdelic, lCoord_mul_iAdelic_mul,
+    lCoord_mul_lAdelic, kCoord_mul_iAdelic_mul, iCoord_mul_iAdelic_mul, kCoord_mul_lAdelic,
+    iCoord_mul_lAdelic, kCoord_mul_iAdelic, iCoord_mul_iAdelic, mul_one, lCoord_mul_iAdelic,
+    lCoord_mul_lAdelic_mul, kCoord_mul_lAdelic_mul, iCoord_mul_lAdelic_mul, mul_zero,
+    kCoord_mul_kAdelic_mul, iCoord_mul_kAdelic_mul, zero_sub, neg_add_rev, h_reflection, M]
+  -- Compare coefficients in `E`, clearing the local facts that slow the automation down.
+  all_goals
+    clear * -
+    match_scalars
+  all_goals simp only [← map_mul, ← map_add, ← map_neg, ← map_sub, ← map_one toAdele,
+    (toAdele (E := E)).injective.eq_iff, map_eq_zero_iff _ (toAdele (E := E)).injective]
+  all_goals grind [σ.ne_zero, star_eq_zero]
+
 section RadicalInvariant
 
 variable {D : G E s → ℂ}
@@ -86,52 +138,18 @@ lemma exists_torus_mul_quasiReflection_fixes (v : m → E) (σ : Eˣ)
         W₀.ratEmbed (quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ))) * g)
         = D g := by
   -- A product of three radical points has such a Levi component.
-  let ρ : U W₀.J := quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ
-  let c : Matrix m Unit (𝔸 E) := W₀.x⁻¹.val * (replicateCol Unit v).map toAdele
-  have hc : cᴴ * (stdForm E s₀ * c) = toAdele (σ + star ↑σ : E) • 1 := by
-    ext1
-    simp [hσ, ← stdForm_vecAtPoint]; rfl
-  -- `M x` lies in the opposite radical; `j` is the purely imaginary element of `WeilData E`.
-  let M (x : E) : G E s := H.symm.radicalElement (toAdele x • c)
-    (toAdele (-j * x * (j * σ + 1)) • 1)
-  let u : G E s := M σ⁻¹ * H.radicalElement 0 1 * M j
-  have h_reflection : (W₀.ratEmbed ρ).adeleMatrix = 1 - toAdele (σ : E)⁻¹ •
-    (c * (cᴴ * stdForm E s₀)) := by
-    simp [c, ρ, quasiReflection, Matrix.map_sub, map_smul', vecMulVec_eq Unit, W₀.map_J,
-      replicateRow_vecMul, adeleMatrix_ratEmbed, Matrix.mul_assoc, Matrix.mul_sub, Matrix.sub_mul]
-  -- The same expansion computes the action of `u` on the isotropic line and its `W₀` block.
-  have h_coordinates : H.ActsOnFrame u (toAdele (-j * σ : E) • 1) ∧
-      H.iCoord * (u.adeleMatrix * H.iAdelic) = (W₀.ratEmbed ρ).adeleMatrix := by
-    -- Associating to the right applies each radical factor to a column in turn.
-    constructor <;> simp only [ActsOnFrame, u, adeleMatrix_mul, Matrix.mul_assoc]
-    all_goals simp only [radicalElement, symm_iAdelic, Matrix.mul_smul, symm_lCoord, smul_mul,
-      Matrix.mul_assoc, symm_kAdelic, conjTranspose_smul, star_toAdele, symm_iCoord, neg_mul,
-      map_neg, map_mul, map_add, map_one, neg_smul, conjTranspose_neg, star_mul', star_j, star_add,
-      star_one, conjTranspose_one, neg_neg, smul_add, smul_neg, smul_smul, hc, Matrix.mul_add,
-      Matrix.mul_neg, Matrix.mul_one, Matrix.add_mul, Matrix.neg_mul, star_inv₀,
-      adeleMatrix_ofMatrix, Matrix.mul_zero, Matrix.zero_mul, sub_zero, conjTranspose_zero,
-      add_zero, mul_neg, Matrix.sub_mul, Matrix.one_mul, kCoord_mul_kAdelic, iCoord_mul_kAdelic,
-      smul_zero, neg_zero, Matrix.mul_sub, lCoord_mul_kAdelic, lCoord_mul_iAdelic_mul,
-      lCoord_mul_lAdelic, kCoord_mul_iAdelic_mul, iCoord_mul_iAdelic_mul, kCoord_mul_lAdelic,
-      iCoord_mul_lAdelic, kCoord_mul_iAdelic, iCoord_mul_iAdelic, mul_one, lCoord_mul_iAdelic,
-      lCoord_mul_lAdelic_mul, kCoord_mul_lAdelic_mul, iCoord_mul_lAdelic_mul, mul_zero,
-      kCoord_mul_kAdelic_mul, iCoord_mul_kAdelic_mul, zero_sub, neg_add_rev, h_reflection, M]
-    -- Compare coefficients in `E`, clearing the local facts that slow the automation down.
-    all_goals
-      clear * -
-      match_scalars
-    all_goals simp only [← map_mul, ← map_add, ← map_neg, ← map_sub, ← map_one toAdele,
-      (toAdele (E := E)).injective.eq_iff, map_eq_zero_iff _ (toAdele (E := E)).injective]
-    all_goals grind [σ.ne_zero, star_eq_zero]
+  obtain ⟨c₁, z₁, z₂, c₃, z₃, h_line, h_block⟩ :=
+    exists_radical_prod_actsOnFrame_quasiReflection H v σ hσ
   -- The line gives the radical–Levi factorisation. The block identifies the Levi component.
-  obtain ⟨h_line, h_block⟩ := h_coordinates
   obtain ⟨c', z', t, x, h_eq, -, hx⟩ := H.exists_eq_radicalElement_mul_levi h_line
-  obtain rfl : x = W₀.ratEmbed ρ := ext_adeleMatrix (hx.trans h_block)
+  obtain rfl : x = W₀.ratEmbed (quasiReflection W₀.conjTranspose_J W₀.isUnit_J v σ hσ) :=
+    ext_adeleMatrix (hx.trans h_block)
   refine ⟨t, fun g ↦ ?_⟩
   -- Cut `h_eq` to `R`: cut points of the radicals are points of the radicals, which fix `D`.
-  have h_fix : D (closurePart R u * g) = D g := by
-    simp [u, M, closurePart_radicalElement, h_rad, mul_assoc]
-  simpa [h_eq, closurePart_radicalElement, h_rad, ρ, mul_assoc] using h_fix
+  have h_fix : D (closurePart R (H.symm.radicalElement c₁ z₁ * H.radicalElement 0 z₂ *
+      H.symm.radicalElement c₃ z₃) * g) = D g := by
+    simp [closurePart_radicalElement, h_rad, mul_assoc]
+  simpa [h_eq, closurePart_radicalElement, h_rad, mul_assoc] using h_fix
 
 /-- Let `D` be left invariant under the radical elements of every splitting of a hyperbolic plane
 off `W` with complement `W₀`. Then for each set `R` of finite places and each rational point `γ` of

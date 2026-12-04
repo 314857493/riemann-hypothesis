@@ -105,7 +105,7 @@ theorem derivation_prod_det {𝕜 A : Type*} [CommSemiring 𝕜] [CommRing A] [A
       simpa [Matrix.mul_apply, smul_eq_mul, mul_comm] using h_col t i k
   induction (univ : Finset L) using cons_induction with
   | empty => simp
-  | cons t s ht ih =>
+  | cons t s _ ih =>
     simp only [prod_cons, D.leibniz, ih, h_det, sum_cons, _root_.smul_eq_mul]
     ring
 
@@ -402,7 +402,7 @@ private lemma IsMatch.layer_weight_eq (hm : IsMatch T l l') (s : Equiv.Perm (ℤ
     exact absurd ⟨⟨_, x⟩, by simpa using h_row, rfl⟩ h_missing
   · -- the sign of the variable is that of the weight
     rintro ⟨t, x⟩ hx
-    obtain ⟨h_pair, h_lt⟩ := isMatchedPair_layerCol_and_lt hw x (r := r) (by simpa using hx)
+    obtain ⟨h_pair, _⟩ := isMatchedPair_layerCol_and_lt hw x (r := r) (by simpa using hx)
     obtain ⟨c, h_pair', h_sign⟩ := hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by lia)
     rwa [hm.col_eq_of_isMatchedPair h_pair' h_pair] at h_sign
 
@@ -424,8 +424,8 @@ theorem IsMatch.isLayering (hm : IsMatch T l l') (s : Equiv.Perm (ℤˣ × ℤˣ
     ?_, hm.layer_weight_eq s w hw⟩
   -- A row further out is matched with a column of the same sign and reaches the same level.
   intro t x r' h_row h_out
-  obtain ⟨h_pair, h_lt⟩ := isMatchedPair_layerCol_and_lt hw x rfl
-  obtain ⟨c', h_pair', h_sign, h_le⟩ :=
+  obtain ⟨h_pair, _⟩ := isMatchedPair_layerCol_and_lt hw x rfl
+  obtain ⟨c', h_pair', h_sign, _⟩ :=
     hm.exists_isMatchedPair_of_outer h_pair (by lia) h_row h_out
   have h_height : t.1 < w (T.varEquiv (r', c')) := by grind
   exact ⟨⟨T.varEquiv (r', c'), h_height, by

@@ -239,9 +239,10 @@ lemma exists_le_rev_and_mul_rev_lt {k : ℕ} {m : Fin k → ℝ} {c : ℝ} (hc :
 
 /-- The square matrix whose rows, numbered by `e`, are the independent vectors `y 0, …, y j`, the
 last one repeated, has rank `j + 1`. -/
-lemma rank_of_apply_min {K ι : Type*} [Field K] [Fintype ι] {k : ℕ} (e : ι ≃ Fin k)
+lemma rank_of_apply_min {K ι : Type*} [Field K] {k : ℕ} (e : ι ≃ Fin k)
     {y : Fin k → ι → K} (hy : LinearIndependent K y) (j : Fin k) :
     (of fun a : ι ↦ y (min (e a) j)).rank = j + 1 := by
+  let : Fintype ι := Fintype.ofEquiv (Fin k) e.symm
   have h_rows : Set.range (of fun a : ι ↦ y (min (e a) j)).row = y '' Set.Iic j := by
     refine Set.Subset.antisymm (Set.range_subset_iff.2 fun a ↦ ?_) (Set.image_subset_iff.2 ?_)
     · exact ⟨min (e a) j, min_le_right (e a) j, rfl⟩

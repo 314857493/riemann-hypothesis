@@ -429,6 +429,50 @@ lemma Pairing.nsmul_modPairing_eq_coboundary {e₁ e₂ e₃ r : ℕ} {c : S.par
     simpa only [h_diff] using add_mem h_small h_δ
   rw [hr, mul_comm (p ^ (e₁ + e₂ + e₃)) r, mul_smul, h_eq]
 
+/-- For any topology on `Γ` in which `Γ → G_p` is an open embedding, if `f` is the corrected
+cochain associated with `x`, `x'` and `y` and `f (inr g) - 1 ⊗ κ g` lies in `smallPart P.exponent`
+for all `g ∈ k.subgroup`, then `κ` vanishes on a neighbourhood of `1` in `k.subgroup`. -/
+lemma Pairing.eventually_eq_zero_of_sub_mk_one_mem_smallPart [TopologicalSpace Γ]
+    (hj : IsOpenEmbedding Γ.overGp.toGp) {e₁ e₂ e₃ : ℕ} {c : S.paramLattice}
+    {c' : S'.paramLattice} {x : S.extensionLattice.Ambient} {x' : S'.extensionLattice.Ambient}
+    (hx : S.projTrivial.wittMap x = p ^ e₁ • DiagTensor.mk 1 c)
+    (hx' : S'.projTrivial.wittMap x' = p ^ e₂ • DiagTensor.mk 1 c')
+    (B : S.extensionLattice.Ambient → DiagTensor (Rep.of (overZp S'.ρ)) →ₗ[WittCFlat]
+      DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
+    (hB : ∀ z : S.extensionLattice.Ambient, B z = p ^ e₃ • P.wittPairing (S.wittFst z))
+    (y : DiagTensor (Rep.of (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
+    (f : FrobGroup Γ → DiagTensor (Rep.of
+      (charRep (ℤ_[p] ⧸ Ideal.span {(p : ℤ_[p]) ^ P.exponent}) χ)))
+    (hf : ∀ n : FrobGroup Γ, f n = B (n • x) (n • S'.wittFst x') -
+      n • (B x (S'.wittFst x') - y) - B x (S'.wittFst (n • x' - x')) - y)
+    (κ : k.subgroup → QuotSpan ((p : ℤ_[p]) ^ P.exponent))
+    (hκ : ∀ g : k.subgroup, f (inr (g : Γ)) - DiagTensor.mk 1 (κ g) ∈ smallPart P.exponent) :
+    ∀ᶠ h : k.subgroup in 𝓝 1, κ h = 0 := by
+  have h_dvd {T : PairingSide O} {z : Γ → T.Carrier} (hz : z ∈ crysCocycles T.ρ) :
+      ∀ᶠ g in nearOne Γ, ∃ v : T.Carrier, z g = p ^ P.exponent • v :=
+    eventually_eq_pow_smul T.inClass.isPotentiallyCrystalline hz P.exponent
+  have h_smallB : ∀ᶠ g : Γ in nearOne Γ,
+      B x (inr g • S'.wittFst x' - S'.wittFst x') ∈ smallPart P.exponent :=
+    TateTwist.eventually_map_smul_sub_mem_smallPart (fun y ↦ h_dvd (coboundary_mem y)) (B x) _
+  have h_restrict {Q : Γ → Prop} (hQ : ∀ᶠ g in nearOne Γ, Q g) :
+      ∀ᶠ h : k.subgroup in 𝓝 1, Q h :=
+    continuousAt_subtypeVal ((nearOne_eq_nhds_one hj).ge hQ)
+  -- Near `1` the cochain `f` is small, so `κ` vanishes.
+  filter_upwards [h_restrict (h_dvd (S.cocycleMap c).property),
+    h_restrict (h_dvd (S'.cocycleMap c').property), h_restrict h_smallB,
+    h_restrict (eventually_smul_sub_mem_smallPart y)] with h ⟨z, hz⟩ ⟨z', hz'⟩ hB_small hy'
+  -- The cocycle terms are multiples of `p ^ m`, which kills the target of `B x`.
+  have h_f : f (inr h.val) = inr h.val • y - y -
+      B x (inr h.val • S'.wittFst x' - S'.wittFst x') := by
+    simp [hf, hB, wittFst_smul_of_projTrivial _ hx, wittFst_smul_of_projTrivial _ hx',
+      smul_smul_frobGroup_comm, hz, hz', TateTwist.pow_smul_eq_zero, smul_sub, smul_wittPairing]
+    abel
+  have hf_small : f (inr h.val) ∈ smallPart P.exponent := by
+    simpa only [h_f] using sub_mem hy' hB_small
+  have h_small : DiagTensor.mk 1 (κ h) ∈ smallPart P.exponent := by
+    simpa using sub_mem hf_small (hκ h)
+  exact TateTwist.eq_zero_of_mk_one_mem_smallPart h_small
+
 /-- The pairing lemma. Let `x`, `w` lie over `p ^ e₁ • c` and `x'`, `w'` over `p ^ e₂ • c'`. Call a
 move of one component safe if, with the other at rest, `p ^ e₃` times the pairing of the moved part
 with the change of the other under each `g` in `Γ'` lies in the image of `W(𝔪^♭)`. Assume that the
@@ -454,9 +498,6 @@ lemma Pairing.IsScaledCupCoboundary.of_isSafePath {e₁ e₂ e₃ : ℕ} {c : S.
   intro (topΓ : TopologicalSpace Γ) (hj : IsOpenEmbedding Γ.overGp.toGp)
   obtain ⟨r, hr⟩ : p ^ (e₁ + e₂ + e₃) ∣ p ^ e := pow_dvd_pow p he
   let B (y : S.extensionLattice.Ambient) := p ^ e₃ • P.wittPairing (S.wittFst y)
-  have h_dvd {T : PairingSide O} {z : Γ → T.Carrier} (hz : z ∈ crysCocycles T.ρ) :
-      ∀ᶠ g in nearOne Γ, ∃ v : T.Carrier, z g = p ^ P.exponent • v :=
-    eventually_eq_pow_smul T.inClass.isPotentiallyCrystalline hz P.exponent
   obtain ⟨y, hy⟩ : ∃ y, B w (S'.wittFst (φ • x' - w')) + B x (S'.wittFst (w' - x')) = φ • y - y :=
     TateTwist.exists_eq_phi_smul_sub _
   let f (n : FrobGroup Γ) := B (n • x) (n • S'.wittFst x') - n • (B x (S'.wittFst x') - y) -
@@ -472,28 +513,10 @@ lemma Pairing.IsScaledCupCoboundary.of_isSafePath {e₁ e₂ e₃ : ℕ} {c : S.
       charRep _ χ g.val ((r • κ) h) - (r • κ) (g * h) + (r • κ) g := by
     simpa [smul_sub, -nsmul_eq_mul] using P.nsmul_modPairing_eq_coboundary hr hx hx' h_cocycles
       B (fun _ ↦ rfl) y f (fun _ ↦ rfl) κ hκ g h
-  have h_smallB : ∀ᶠ g : Γ in nearOne Γ,
-      B x (inr g • S'.wittFst x' - S'.wittFst x') ∈ smallPart P.exponent :=
-    TateTwist.eventually_map_smul_sub_mem_smallPart (fun y ↦ h_dvd (coboundary_mem y)) (B x) _
-  have h_restrict {Q : Γ → Prop} (hQ : ∀ᶠ g in nearOne Γ, Q g) :
-      ∀ᶠ h : k.subgroup in 𝓝 1, Q h :=
-    continuousAt_subtypeVal ((nearOne_eq_nhds_one hj).ge hQ)
   -- Near `1` the cochain `f` is small, so `κ` vanishes.
-  have hκ_near : ∀ᶠ h : k.subgroup in 𝓝 1, (r • κ) h = 0 := by
-    filter_upwards [h_restrict (h_dvd (S.cocycleMap c).property),
-      h_restrict (h_dvd (S'.cocycleMap c').property), h_restrict h_smallB,
-      h_restrict (eventually_smul_sub_mem_smallPart y)] with h ⟨z, hz⟩ ⟨z', hz'⟩ hB hy'
-    -- The cocycle terms are multiples of `p ^ m`, which kills the target of `B x`.
-    have h_f : f (inr h.val) = inr h.val • y - y -
-        B x (inr h.val • S'.wittFst x' - S'.wittFst x') := by
-      simp +zetaDelta [wittFst_smul_of_projTrivial _ hx, wittFst_smul_of_projTrivial _ hx',
-        smul_smul_frobGroup_comm, hz, hz', TateTwist.pow_smul_eq_zero, smul_sub, smul_wittPairing]
-      abel
-    have hf_small : f (inr h.val) ∈ smallPart P.exponent := by
-      simpa only [h_f] using sub_mem hy' hB
-    have h_small : DiagTensor.mk 1 (κ h) ∈ smallPart P.exponent := by
-      simpa using sub_mem hf_small (hκ h)
-    simp [TateTwist.eq_zero_of_mk_one_mem_smallPart h_small]
+  have hκ_near : ∀ᶠ h : k.subgroup in 𝓝 1, (r • κ) h = 0 :=
+    (P.eventually_eq_zero_of_sub_mk_one_mem_smallPart hj hx hx' B (fun _ ↦ rfl) y f
+      (fun _ ↦ rfl) κ hκ).mono fun h hh ↦ by simp [hh]
   exact P.isCupCoboundary_of_eq_coboundary hj (S.cocycleMap c) (p ^ e • S'.cocycleMap c') (r • κ)
     hκ_near h_coboundary
 
