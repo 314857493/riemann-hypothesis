@@ -7,12 +7,11 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Section
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Haar.GramCoordinates
 public import Lib.DiscreteSeries.Haar.CayleyChart
-import TauCeti.Analysis.Matrix.L2OpNorm
-import TauCeti.Analysis.Normed.Algebra.SquareRoot
 
 /-!
 # The polar formula for the Gram map on bases
@@ -114,55 +113,25 @@ theorem exists_isGramSection :
       IsGramSection J V σ ∧
       gramCoords J (1 : Matrix ι ι ℂ) ∈ V ∧
       σ (gramCoords J (1 : Matrix ι ι ℂ)) = 1 := by
-  -- Near `gramCoords J 1`, the matrix `φ t = J * hermOfReal t` is close to `1` and fixed by the
-  -- product-reversing involution `X ↦ J * Xᴴ * J`, so `σ t = √(φ t)` is fixed by it too and
-  -- satisfies `(σ t)ᴴ * J * σ t = J * (σ t)² = hermOfReal t`.
-  let : NormedAlgebra ℝ (Matrix ι ι ℂ) := Matrix.l2OpNormedAlgebraReal
-  let φ (t : Matrix ι ι ℝ) : Matrix ι ι ℂ := J * hermOfReal t
-  have hφ_diff : Differentiable ℝ φ :=
-    (LinearMap.mulLeft ℝ J ∘ₗ (-I • skewOfReal)).toContinuousLinearMap.differentiable
-  have hφ_base : φ (gramCoords J 1) = 1 := by
-    simp [φ, hermOfReal_gramCoords IsHermitianInvolution.isHermitian,
-      IsHermitianInvolution.mul_self]
-  let σ (t : Matrix ι ι ℝ) : Matrix ι ι ℂ := TauCeti.sqrtNearOne (Matrix ι ι ℂ) (φ t)
-  have h_tend : Tendsto φ (𝓝 (gramCoords J 1)) (𝓝 1) := by
-    simpa only [hφ_base] using (hφ_diff.continuous.continuousAt (x := gramCoords J 1)).tendsto
-  have h_near : ∀ᶠ t in 𝓝 (gramCoords J 1),
-      DifferentiableAt ℝ σ t ∧ gramCoords J (σ t) = t ∧ IsUnit (σ t) := by
-    filter_upwards [h_tend.eventually (Metric.ball_mem_nhds 1 one_pos),
-      h_tend.eventually (TauCeti.eventually_sqrtNearOne_fixed (adj := fun X ↦ J * Xᴴ * J)
-        (by fun_prop) fun X Y ↦ by
-          simp only [conjTranspose_mul, Matrix.mul_assoc]
-          rw [← Matrix.mul_assoc J J, IsHermitianInvolution.mul_self, Matrix.one_mul]),
-      (TauCeti.continuousAt_sqrtNearOne.tendsto.comp h_tend).eventually
-        (Units.isOpen.mem_nhds (by simp))] with t h_ball h_fix h_unit
-    refine ⟨(TauCeti.analyticOnNhd_sqrtNearOne _ h_ball).differentiableAt.comp t (hφ_diff t),
-      ?_, h_unit⟩
-    have h_adj : (σ t)ᴴ * J = J * σ t := by
-      simpa [← Matrix.mul_assoc, IsHermitianInvolution.mul_self] using congrArg (J * ·) <|
-        h_fix (by simp [φ, IsHermitianInvolution.isHermitian.eq, Matrix.mul_assoc,
-          IsHermitianInvolution.mul_self])
-    have h_sq : σ t * σ t = φ t :=
-      TauCeti.mul_self_sqrtNearOne (by simpa [dist_eq_norm] using h_ball)
-    have h_gram : (σ t)ᴴ * J * σ t = hermOfReal t := by
-      rw [h_adj, Matrix.mul_assoc, h_sq, ← Matrix.mul_assoc, IsHermitianInvolution.mul_self,
-        Matrix.one_mul]
-    rw [gramCoords, h_gram, skewCoords_I_smul_hermOfReal]
-  obtain ⟨V, hV, hV_open, h_base⟩ := eventually_nhds_iff.1 h_near
-  -- Outside `V` put `σ = 1`, to make it measurable.
-  classical
-  choose h_diff h_gram h_unit using hV
-  have h_eq : Set.EqOn (V.piecewise σ 1) σ V := V.piecewise_eqOn σ 1
-  exact ⟨V, V.piecewise σ 1,
-    { isOpen := hV_open
-      measurable := ContinuousOn.measurable_piecewise
-        (fun t ht ↦ (h_diff t ht).continuousAt.continuousWithinAt) continuousOn_const
-        hV_open.measurableSet
-      differentiableAt ht :=
-        (h_diff _ ht).congr_of_eventuallyEq (h_eq.eventuallyEq_of_mem (hV_open.mem_nhds ht))
-      gramCoords_eq ht := by rw [h_eq ht, h_gram _ ht]
-      isUnit ht := by simpa only [h_eq ht] using h_unit _ ht },
-    h_base, by simp [h_eq h_base, σ, hφ_base]⟩
+  obtain ⟨V, σ, hσ, hbase, hσ_base⟩ :=
+    Matrix.exists_isGramSection (A := J) IsHermitianInvolution.isHermitian
+      IsHermitianInvolution.isUnit
+  -- Pull the section on Hermitian matrices back to their real coordinates.
+  let H : Matrix ι ι ℝ →ₗ[ℝ] selfAdjoint.submodule ℝ (Matrix ι ι ℂ) :=
+    (-I • skewOfReal).codRestrict _ fun t ↦ conjTranspose_hermOfReal t
+  have hH (t : Matrix ι ι ℝ) : (H t : Matrix ι ι ℂ) = hermOfReal t := rfl
+  have hJ : H (gramCoords J 1) = ⟨J, IsHermitianInvolution.isHermitian.isSelfAdjoint⟩ := by
+    apply Subtype.ext
+    rw [hH, hermOfReal_gramCoords IsHermitianInvolution.isHermitian]
+    simp
+  refine ⟨H ⁻¹' V, σ ∘ H, ?_, by simpa only [Set.mem_preimage, hJ] using hbase, ?_⟩
+  · refine ⟨hσ.isOpen.preimage H.continuous_of_finiteDimensional,
+      hσ.measurable.comp H.continuous_of_finiteDimensional.measurable, fun ht ↦ ?_, fun ht ↦ ?_,
+      fun ht ↦ hσ.isUnit ht⟩
+    · exact (hσ.differentiableAt ht).comp _ H.toContinuousLinearMap.differentiableAt
+    · simpa only [Function.comp_apply, gramCoords, hσ.conjTranspose_mul_mul ht, hH] using
+        skewCoords_I_smul_hermOfReal _
+  · simpa only [Function.comp_apply, hJ] using hσ_base
 
 end
 
