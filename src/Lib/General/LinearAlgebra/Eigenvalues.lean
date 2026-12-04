@@ -21,9 +21,9 @@ public import Lib.General.Groups.CongruenceSubgroups
 /-!
 # Eigenvalues: traces of powers, common eigenvectors, Amitsur's theorem, Sylvester's law
 
-This file collects linear algebra on eigenvalues and characteristic polynomials. It expresses traces
-of powers and determinants such as `det (1 - c N)` through the roots of the characteristic
-polynomial.
+This file collects linear algebra on eigenvalues and characteristic polynomials. It compares characteristic
+polynomials using traces of powers and expresses determinants such as `det (1 - c N)` through
+the roots of the characteristic polynomial.
 
 ## Main definitions and results
 
@@ -53,7 +53,7 @@ Note Ser. 414 (2014), (1.5).
 
 @[expose] public section
 
-/-! ## Traces of powers as power sums of eigenvalues -/
+/-! ## Characteristic polynomials, roots and traces of powers -/
 
 section PowerSums
 
@@ -69,12 +69,6 @@ multiplicity. -/
 lemma det_aeval_neg_eq_prod_roots (q : k[X]) :
     (aeval (-A) q).det = (A.charpoly.roots.map fun a : k ↦ q.eval (-a)).prod := by
   simpa [aeval_comp] using det_aeval_eq_prod_roots_charpoly A (q.comp (-X))
-
-/-- Over an algebraically closed field, the trace of A^m is the sum of the m-th powers of the
-roots of the characteristic polynomial of A, counted with multiplicity. -/
-lemma trace_pow_eq_sum_roots (m : ℕ) :
-    (A ^ m).trace = (A.charpoly.roots.map fun a : k ↦ a ^ m).sum := by
-  simpa using trace_aeval_eq_sum_roots_charpoly_of_splits (splits A.charpoly) (X ^ m)
 
 omit [IsAlgClosed k] in
 /-- Over a field of characteristic 0, if tr A^m = tr B^m + ∑_{e∈S} α_e^m

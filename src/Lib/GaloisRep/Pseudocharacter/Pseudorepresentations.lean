@@ -14,10 +14,10 @@ import Lib.PadicComparison.Descent.TestCategory
 
 This file gives a criterion for the image of a lattice to span the matrix algebra over the
 coefficient ring `O`, using a tame pair with incongruent eigenvalues. It studies uniform
-approximation of eigensystems through `New.IsApproximatingMonoid`, and Newton's identities through
-`New.newtonPoly`. It proves that over an algebraically closed field of characteristic `0`, a
-function obeying every polynomial identity among traces is the trace of a representation. It also
-proves that a limit of traces of continuous representations is such a trace.
+approximation of eigensystems through `New.IsApproximatingMonoid`. It proves that over an
+algebraically closed field of characteristic `0`, a function obeying every polynomial identity
+among traces is the trace of a representation. It also proves that a limit of traces of
+continuous representations is such a trace.
 
 ## Main definitions and results
 
@@ -278,67 +278,6 @@ lemma IsApproximatingMonoid.tendstoUniformly_eval {P : Type*} {s : Set.Ioi (0 : 
     simpa [mul_left_comm, eval_monomial, Finsupp.prod, Function.comp_def, Prod.snd_prod, mul_sum,
       Prod.fst_prod] using (uniformContinuous_mul_left' a).comp_tendstoUniformly h_prod
   | add B B' hB hB' => simpa [mul_add, sum_add_distrib, Pi.add_def] using hB.add hB'
-
-/-- The polynomials `newtonPoly j m` over k in X_0, X_1, … are defined by `newtonPoly 0 m = 1` and
-`newtonPoly (j + 1) m = X m * newtonPoly j 1 - j • newtonPoly j (m + 1)`. At the power sums,
-`newtonPoly j 1` equals j! times the j-th elementary symmetric function. -/
-noncomputable def newtonPoly : ℕ → ℕ → MvPolynomial ℕ k :=
-  Nat.rec 1 fun j b m ↦ X m * b 1 - j • b (m + 1)
-
-private lemma newtonPoly_zero (m : ℕ) : newtonPoly 0 m = (1 : MvPolynomial ℕ k) := rfl
-
-/-- The recursion that defines `newtonPoly`. -/
-private lemma newtonPoly_succ (j m : ℕ) :
-    newtonPoly (j + 1) m = (X m * newtonPoly j 1 - j • newtonPoly j (m + 1) : MvPolynomial ℕ k) :=
-  rfl
-
-/-- How `newtonPoly` changes when a new element `a` adds `a ^ m` to each power sum `p m`: evaluated
-at `a ^ m + p m`, `newtonPoly (j + 1) m` is its value at `p` plus `j a` times that of
-`newtonPoly j m` plus `a ^ m` times that of `newtonPoly j 1`. -/
-private lemma eval_add_pow_newtonPoly_succ (a : k) (p : ℕ → k) (j m : ℕ) :
-    eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
-      eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
-        a ^ m * eval p (newtonPoly j 1) := by
-  induction j generalizing m with
-  | zero => simp [newtonPoly_succ, newtonPoly_zero, add_comm]
-  | succ j ih =>
-    -- unfold `newtonPoly (j + 2) m` and apply `ih` at `1` and at `m + 1`
-    simp only [newtonPoly_succ (j + 1), map_sub, map_mul, map_nsmul, eval_X, ih]
-    -- unfold `newtonPoly (j + 1) m` from the right-hand side
-    simp only [newtonPoly_succ j, map_sub, map_mul, eval_X, nsmul_eq_mul, map_natCast]
-    push_cast
-    ring
-
-/-- The polynomials `newtonPoly j m` over `k` in variables X_0, X_1, … are defined by
-`newtonPoly 0 m = 1` and `newtonPoly (j + 1) m = X m * newtonPoly j 1 - j • newtonPoly j (m + 1)`.
-Newton's identities: for a multiset `s` in `k`, evaluating `newtonPoly j 1` at X_m ↦ ∑_{a ∈ s} a ^ m
-(the power sums of `s`) gives `j!` times the `j`-th elementary symmetric function of `s`. -/
-lemma eval_newtonPoly (s : Multiset k) :
-    ∀ j : ℕ, eval (fun m : ℕ ↦ (s.map fun a : k ↦ a ^ m).sum) (newtonPoly j 1) =
-      j.factorial * s.esymm j := by
-  -- Newton's identities, by induction on `s`: `add_pow_eval` says how `newtonPoly` changes when a
-  -- new element `a` adds `a ^ m` to each power sum `p m`.
-  have add_pow_eval (a : k) (p : ℕ → k) (j m : ℕ) :
-      eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
-        eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
-          a ^ m * eval p (newtonPoly j 1) :=
-    eval_add_pow_newtonPoly_succ a p j m
-  have const_coeff (j m : ℕ) : (newtonPoly (j + 1) m).constantCoeff = (0 : k) := by
-    induction j generalizing m <;> simp_all [newtonPoly_succ]
-  intro j
-  induction s using Multiset.induction generalizing j with
-  | empty =>
-    -- all power sums are zero, so only the constant coefficient is left
-    cases j <;>
-      simp [newtonPoly_zero, const_coeff, Multiset.powersetCard_zero_right, Multiset.esymm]
-  | cons a s ih =>
-    rcases j with _ | j
-    · simp [newtonPoly_zero, Multiset.esymm]
-    -- The power sums of `a ::ₘ s` are `a ^ m` plus those of `s`; `add_pow_eval` and `ih` expand
-    -- the left side, and `esymm (j + 1)` of `a ::ₘ s` is `esymm (j + 1) + a * esymm j` of `s`.
-    simp only [Multiset.map_cons, Multiset.sum_cons, add_pow_eval, ih]
-    simp [Nat.factorial_succ, Multiset.sum_map_mul_left, Multiset.esymm, mul_assoc]
-    ring
 
 /-- A semisimple representation on `n → k` has a non-degenerate matrix trace pairing
 on the span of its image. -/
