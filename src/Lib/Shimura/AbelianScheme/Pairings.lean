@@ -218,10 +218,6 @@ lemma pairing_comp [AddObj B] (f : B ⟶ A) [IsAdditive f] (x y : T ⟶ B) :
     (c.pull f.left).pairing x y = c.pairing (x ≫ f) (y ≫ f) := by
   simp [pairing, Pic.atPoint, ← c.pull_comp, ← comp_left, add_comp]
 
-/-- The product over `S` of two proper schemes over `S` is proper over `S`. -/
-instance [IsProper A.hom] [IsProper B.hom] : IsProper (A ⊗ B).hom := by
-  simpa using (inferInstance : IsProper (Limits.pullback.fst A.hom B.hom ≫ A.hom))
-
 /-- The base change of an abelian scheme along `b : S' → S` is an abelian scheme over `S'`. -/
 noncomputable instance [i : IsAbelianScheme B] : IsAbelianScheme (pullback b B) :=
   -- `h`: the pull-back of `B` along `b`, with the counit as projection, is a group base change.
