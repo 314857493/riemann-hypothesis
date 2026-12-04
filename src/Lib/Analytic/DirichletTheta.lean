@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.MellinTransform.StripBounds
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
@@ -403,13 +404,18 @@ theorem hasMellin_gaussianThetaSeries_char (hχ_ne : χ ≠ 1) (hχ_parity : χ 
     measurableSet_Ioi, ?_⟩
   rw [mellin_gaussianThetaSeries_sub_half, mellin_gaussianTheta_char hχ_ne hχ_parity hs]
 
-/-- For `b, r > 0` with `1 / (b r) = r`, the map `u ↦ 1 / (b u)` takes the interval `(0, r)` onto
-`(r, ∞)`. -/
-lemma image_inv_const_mul_Ioo {b r : ℝ} (hb : 0 < b) (hr : 0 < r) (h_fix : (b * r)⁻¹ = r) :
-    (fun u : ℝ ↦ (b * u)⁻¹) '' Ioo 0 r = Ioi r := by
-  rw [← image_image Inv.inv (b * ·), image_mul_left_Ioo hb, mul_zero, image_inv_eq_inv,
-    inv_Ioo_0_left (mul_pos hb hr), h_fix]
+/-- On an upper ray in the positive half-line, integrating against `dt / t` amounts to
+dividing the integrand by `t`. -/
+private lemma integral_multHaar_Ioi {a : ℝ} (ha : 0 ≤ a) (f : ℝ → ℝ) :
+    ∫ t in Ioi a, f t ∂TauCeti.multHaar = ∫ t in Ioi a, f t / t := by
+  rw [TauCeti.multHaar_def,
+    setIntegral_withDensity_eq_setIntegral_toReal_smul measurable_inv.ennreal_ofReal
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f measurableSet_Ioi,
+    Measure.restrict_restrict_of_subset (Ioi_subset_Ioi ha)]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : a < t) ↦ ?_
+  rw [ENNReal.toReal_ofReal (inv_nonneg.mpr (ha.trans ht.le)), smul_eq_mul, div_eq_inv_mul]
 
+open TauCeti (multHaar integral_multHaar_eq_setIntegral integral_multHaar_eq_two_smul_of_sq_div) in
 /-- The fold: for primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j`,
 `∫_0^∞ |θ_χ(u)| du / u = 2 ∫_{q ^ (-1/2)}^∞ |θ_χ(u)| du / u`, where
 `θ_χ(u) = u ^ (1/2) ∑_{n ≥ 1} χ(n) (n u) ^ j e^(-π n² u²)` is `gaussianThetaSeries`. -/
@@ -417,36 +423,18 @@ lemma integral_norm_gaussianThetaSeries_div (hχ_ne : χ ≠ 1) (hχ_parity : χ
     (hχ : χ.IsPrimitive) :
     ∫ u : ℝ in Ioi 0, ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖ / u =
       2 * ∫ u : ℝ in Ioi (√q)⁻¹, ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖ / u := by
-  -- The map `u ↦ 1 / (q u)` has the fixed point `r = q ^ (-1/2)` and preserves `du / u` and
-  -- `|θ_χ|`.
-  let f (u : ℝ) : ℝ := ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖ / u
   let r : ℝ := (√q)⁻¹
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
   have hr : 0 < r := by positivity
-  have h_fix : (q * r)⁻¹ = r := by rw [← div_eq_mul_inv, div_sqrt]
-  have h_int : IntegrableOn f (Ioi 0) := by
-    refine (hasMellin_gaussianThetaSeries_char hχ_ne hχ_parity (s := 2⁻¹) (by simp)).1.norm.congr
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_)
-    simp [f, cpow_neg_one, abs_of_pos hu, div_eq_inv_mul]
-  have h_deriv (u : ℝ) (hu : u ∈ Ioo 0 r) :
-      HasDerivWithinAt (fun u : ℝ ↦ (q * u)⁻¹) (-q / (q * u) ^ 2) (Ioo 0 r) u :=
-    (hasDerivAt_const_mul _).hasDerivWithinAt.fun_inv (mul_pos hq hu.1).ne'
-  have h_inj : InjOn (fun u : ℝ ↦ (q * u)⁻¹) (Ioo 0 r) := fun u _ v _ h ↦ by simp_all [hq.ne']
-  have h_invariant (u : ℝ) (hu : u ∈ Ioo 0 r) : |-q / (q * u) ^ 2| • f (q * u)⁻¹ = f u := by
-    have hu_pos : 0 < u := hu.1
-    simp only [f, norm_gaussianThetaSeries_inv hχ_ne hχ_parity hχ hu_pos, neg_div, abs_neg,
-      smul_eq_mul]
-    rw [abs_of_pos (by positivity)]
-    field
-  have h_fold : ∫ u : ℝ in Ioi r, f u = ∫ u : ℝ in Ioc 0 r, f u := by
-    rw [← image_inv_const_mul_Ioo hq hr h_fix,
-      integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo h_deriv h_inj,
-      setIntegral_congr_fun measurableSet_Ioo h_invariant, integral_Ioc_eq_integral_Ioo]
-  calc ∫ u : ℝ in Ioi 0, f u = (∫ u : ℝ in Ioc 0 r, f u) + ∫ u : ℝ in Ioi r, f u := by
-        rw [← setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-          (h_int.mono_set Ioc_subset_Ioi_self) (h_int.mono_set (Ioi_subset_Ioi hr.le)),
-          Ioc_union_Ioi_eq_Ioi hr.le]
-    _ = 2 * ∫ u : ℝ in Ioi r, f u := by rw [← h_fold, two_mul]
+  let f (u : ℝ) := ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖
+  -- The theta symmetry is the reflection about `r` for the measure `du / u`.
+  have hsym : ∀ᵐ u ∂multHaar.restrict (Ioi r), f (r ^ 2 / u) = f u := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    simpa [f, r, inv_pow, sq_sqrt hq.le, div_eq_mul_inv, mul_comm] using
+      norm_gaussianThetaSeries_inv hχ_ne hχ_parity hχ (hr.trans hu)
+  simpa only [integral_multHaar_eq_setIntegral, smul_eq_mul, ← div_eq_inv_mul,
+    integral_multHaar_Ioi hr.le, two_nsmul, two_mul] using
+    integral_multHaar_eq_two_smul_of_sq_div (f := f) hr hsym
 
 end New
 
