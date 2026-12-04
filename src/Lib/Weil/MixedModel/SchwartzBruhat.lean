@@ -12,8 +12,8 @@ the action of the Heisenberg group on them when `S` is disjoint from its conjuga
 
 * `New.IsSchwartzBruhat S Ψ`: `Ψ` is Schwartz–Bruhat above `S`. Examples are the indicator
   `New.boxIndicator` of the vectors integral on `S` and the coset functions `New.cosetIndicator`.
-* `New.IsSchwartzBruhat.eq_sum_cosetIndicator`, `New.IsSchwartzBruhat.mem_of_cosets`: such a
-  function is a finite linear combination of coset functions.
+* `New.IsSchwartzBruhat.mem_of_cosets`: a Schwartz–Bruhat function belongs to a subspace if it
+  contains indicators of all sufficiently small cosets around the support.
 * `New.schrodingerAct`: the Schrödinger model, with the Heisenberg law
   `New.schrodingerAct_schrodingerAct`. `New.semichar_smul_schrodingerAct` gives its form in the
   normalisation that represents the lattice, and its vacuum is the box function
@@ -340,37 +340,6 @@ adeles is Schwartz–Bruhat above `S`. -/
 instance comp_mulVec (g : GL n (𝔸f E)) :
     IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (g.val *ᵥ x) := by
   simpa using comp g.inv (by simp) 0
-
-/-- Let Ψ be Schwartz–Bruhat above S (instance `hΨ`) and t a finite idele, with Ψ(y) = Ψ(x) when
-Ψ(x) ≠ 0 and t⁻¹(y − x) is integral on S. Then there is a finite set A of vectors q with Ψ(q) ≠ 0
-such that Ψ = ∑_{q ∈ A} Ψ(q) · `cosetIndicator S t q`. -/
-lemma eq_sum_cosetIndicator (t : (𝔸f E)ˣ)
-    (h_per : ∀ x : n → 𝔸f E, Ψ x ≠ 0 → ∀ y : n → 𝔸f E,
-      t⁻¹.val • (y - x) ∈ integralBox n S → Ψ y = Ψ x) :
-    ∃ A : Finset (n → 𝔸f E), (∀ q ∈ A, Ψ q ≠ 0) ∧ Ψ = ∑ q ∈ A, Ψ q • cosetIndicator S t q := by
-  classical
-  -- Take one representative of each class modulo the open subgroup `U` and keep those at which
-  -- `Ψ` does not vanish.
-  let U : OpenAddSubgroup (n → 𝔸f E) :=
-    comap (smulAddHom _ _ t⁻¹.val) (continuous_const_smul _) ⟨integralBox n S, isOpen_integralBox⟩
-  have mem_box_iff {x y : n → 𝔸f E} :
-      t⁻¹.val • (y - x) ∈ integralBox n S ↔ (y : _ ⧸ U.toAddSubgroup) = x :=
-    (eq_iff_sub_mem (N := U.toAddSubgroup)).symm
-  obtain ⟨C, hC, h_supp⟩ := hΨ.compact_support
-  -- These classes are finitely many: each meets the compact set `C`, as `q.out` and its part at
-  -- `S` are congruent modulo `U`, and the quotient is discrete.
-  have h_fin : (Function.support fun q : _ ⧸ U.toAddSubgroup ↦ Ψ q.out).Finite :=
-    (hC.image continuous_mk).finite_of_discrete.subset fun q hq ↦ ⟨_, h_supp _ hq,
-      (mem_box_iff.mp (by simp +contextual [mem_integralBox, idem_mul_mem_Ô])).trans q.out_eq⟩
-  refine ⟨h_fin.toFinset.image out, by simp, ?_⟩
-  -- At `x` only the class of `x` contributes, and `Ψ` is constant on each class.
-  suffices h : ∀ x : n → 𝔸f E, Ψ x = if Ψ (out (x : (n → 𝔸f E) ⧸ U.toAddSubgroup)) = 0 then 0
-      else Ψ (out (x : (n → 𝔸f E) ⧸ U.toAddSubgroup)) by
-    simpa [funext_iff, mem_box_iff] using h
-  intro x
-  split_ifs with hq
-  · exact by_contra fun hx ↦ hx ((h_per x hx _ (mem_box_iff.mpr (out_eq _))).symm.trans hq)
-  · exact h_per _ hq x (mem_box_iff.mpr (out_eq _).symm)
 
 open scoped Pointwise in
 /-- For `Ψ` Schwartz–Bruhat above `S` (instance `hΨ`) and a continuous `F`, the product `F Ψ` is
