@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import Lib.Adelic.Reduction.DefiniteClassSums
 public import Lib.Weil.CompactLift.ThetaKernelDefs
 public import New.UpperBound.Objects.LabelsAndIndexTypes
@@ -435,14 +436,9 @@ lemma prod_q_chosenPlace : ∏ x : (i : Fin 2) × D.ChosenPlace i,
 field at `w` has the same order as GL_l over the field with p_i elements. -/
 lemma card_GL_resField_eq_card_GL_zmod (w : D.ChosenPlace i) (l : ℕ) :
     Nat.card (GL (Fin l) (ResField w.val)) = Nat.card (GL (Fin l) (ZMod (D.levelPrime i))) := by
-  -- The residue field has p_i elements, and p_i is prime, so it is isomorphic to
-  -- `ZMod (D.levelPrime i)`.
-  let : Fintype (ResField w.val) := Fintype.ofFinite _
-  have h_card : Fintype.card (ResField w.val) = D.levelPrime i := by
-    rw [Fintype.card_eq_nat_card, card_ResField, D.q_eq_levelPrime w.property.right]
-  let e : ZMod (D.levelPrime i) ≃+* ResField w.val :=
-    ZMod.ringEquivOfPrime _ (D.levelPrime_prime i) h_card
-  exact Nat.card_congr (Units.mapEquiv e.symm.mapMatrix.toMulEquiv).toEquiv
+  -- The order of `GL_l` over a finite field depends only on the order of the field, here p_i.
+  rw [TauCeti.natCard_GL_fin, TauCeti.natCard_GL_fin, card_ResField,
+    D.q_eq_levelPrime w.property.right, Nat.card_zmod]
 
 variable (D) in
 /-- The product of the groups GL_l(𝔽_w) over the chosen places w above p₀ and p₁ has order
