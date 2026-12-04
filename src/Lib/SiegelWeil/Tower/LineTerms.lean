@@ -294,6 +294,23 @@ lemma planeSplitting_iAdelic_mul_planeModel_lAdelic (β : Bool) :
     iAdelic, kCoord, lCoord, Space.map_J, hom_point_inv_mul_kronecker, conjTranspose_map_toAdele,
     Matrix.mul_assoc, ratMap_mul_toAdele, fromCols_mul_fromRows, -coe_units_inv, -transpose_mul]
 
+/-- Composing `planeSplitting A X` with `planeModel W V β` gives the same zero term as the staged
+composition of `A.homSource` and `X.homTarget` in the order selected by `β`. -/
+private lemma zeroTerm_planeSplitting_comp_planeModel (β : Bool) :
+    cond β ((A.homSource V').comp (X.homTarget W)).zeroTerm
+      ((X.homTarget W').comp (A.homSource V)).zeroTerm =
+      ((planeSplitting A X).comp (planeModel W V β)).zeroTerm := by
+  -- The hypotheses of `zeroTerm_congr`: the frames `k` are orthogonal, the embeddings `i` equal.
+  cases β <;> apply zeroTerm_congr <;>
+    simp [planeModel, planeSplitting, removePlanes, Splitting.symm, Splitting.comp, hom,
+      homSource, homTarget, conjTranspose_J, ← Matrix.mul_assoc _ (i _),
+      conjTranspose_nonsing_inv, conjTranspose_fromCols_eq_fromRows_conjTranspose,
+      fromCols_mul_fromRows, conjTranspose_fromRows_eq_fromCols_conjTranspose, gram_kk, gram_ki,
+      gram_kl, gram_lk, conjTranspose_kronecker,
+      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+  -- `↓`: the Gram relation must fire before its product is reassociated.
+  all_goals simp [Matrix.mul_assoc, ↓gram_ik]
+
 /-- Each line term is the zero term for `planeSplitting` followed by the mixed term `slice`
 (translation by `l`, then the zero term) of `planeModel W V β`, the model `β` of the hyperbolic
 plane, at the vector with single coordinate `a`. -/
@@ -301,19 +318,6 @@ lemma lineTerm_eq_comp_zeroTerm (β : Bool) (a : 𝔸 E) :
     lineTerm A X β a =
       (planeModel W V β).slice (matrixToVec (scalar Unit a)) ∘L (planeSplitting A X).zeroTerm := by
   -- Both sides are a zero term in stages after the same translation.
-  have h_zeroTerm : cond β ((A.homSource V').comp (X.homTarget W)).zeroTerm
-      ((X.homTarget W').comp (A.homSource V)).zeroTerm =
-      ((planeSplitting A X).comp (planeModel W V β)).zeroTerm := by
-    -- The hypotheses of `zeroTerm_congr`: the frames `k` are orthogonal, the embeddings `i` equal.
-    cases β <;> apply zeroTerm_congr <;>
-      simp [planeModel, planeSplitting, removePlanes, Splitting.symm, Splitting.comp, hom,
-        homSource, homTarget, conjTranspose_J, ← Matrix.mul_assoc _ (i _),
-        conjTranspose_nonsing_inv, conjTranspose_fromCols_eq_fromRows_conjTranspose,
-        fromCols_mul_fromRows, conjTranspose_fromRows_eq_fromCols_conjTranspose, gram_kk, gram_ki,
-        gram_kl, gram_lk, conjTranspose_kronecker,
-        conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-    -- `↓`: the Gram relation must fire before its product is reassociated.
-    all_goals simp [Matrix.mul_assoc, ↓gram_ik]
   have h_point : ((planeSplitting A X).iAdelic * (planeModel W V β).lAdelic) *ᵥ
       matrixToVec (diagonal fun _ : Unit ↦ a) =
       a • matrixToVec (cond β (X.kAdelic * A.kCoord) (X.lAdelic * A.lCoord)) := by
@@ -321,7 +325,7 @@ lemma lineTerm_eq_comp_zeroTerm (β : Bool) (a : 𝔸 E) :
       kronecker_mulVec_eq_matrixToVec, ← smul_eq_mul_diagonal, vecToMatrix_matrixToVec]
   ext1 f
   cases β <;> simp [lineTerm, homSlice, slice, ← zeroTerm_rho_iAdelic, ← zeroTerm_comp, h_point,
-    ← h_zeroTerm]
+    ← zeroTerm_planeSplitting_comp_planeModel A X]
 
 /-- Poisson's formula along the line: the values of the theta functional `θ` at the line terms,
 summed over the rational points `ξ : E`, have the same sum in the model `β` as in `true`. -/
