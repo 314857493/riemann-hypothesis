@@ -977,6 +977,54 @@ def mainPairHeightBound : ℝ :=
   2 * D.denominatorBudget + 2 * (D.f * D.m / D.k * D.b + 3 * D.x ^ 34) +
     2 * D.x₁ - D.directionAmount
 
+/-- For a twist `ϑ`, test forms `Ξ`, `Ξ'` whose inner products with `φ = trivialLift h_rank ϑ`
+have nonzero product, and any nonzero `ρ : ℂ`, the `ι`-adic norm of `(p.ratio ϑ)⁻¹` is at most
+that of the four-factor product
+`‖φ₁‖² * ⟪pr Ξ, pr Ξ'⟫ * ρ⁻¹ ^ 2 * (ρ² / (⟪Ξ, φ⟫ ⟪φ, Ξ'⟫))`, since the ratio differs from this
+product by an integer power of `ϑ.normQ`. -/
+private lemma norm_inv_ratio_le_four_factor {p : D.CriticalPair}
+    (h_rank : p.HasLiftRank (RankOneIndex p.z)) (ϑ : D.Twist) (ι : PrimePadicIso)
+    (Ξ Ξ' : (lValueData h_rank ϑ).descentPair.FormV)
+    (h_ne : inner ℂ Ξ (CriticalPair.trivialLift h_rank ϑ) *
+      inner ℂ (CriticalPair.trivialLift h_rank ϑ) Ξ' ≠ 0)
+    {ρ : ℂ} (hρ : ρ ≠ 0) :
+    ‖ι.iso (p.ratio ϑ)⁻¹‖ ≤
+      ‖ι.iso ((‖CriticalPair.trivialLift h_rank .one‖ : ℂ) ^ 2 *
+        inner ℂ ((ℂ ∙ CriticalPair.trivialLift h_rank ϑ).starProjection Ξ)
+          ((ℂ ∙ CriticalPair.trivialLift h_rank ϑ).starProjection Ξ') *
+        ρ⁻¹ ^ 2 * (ρ ^ 2 / (inner ℂ Ξ (CriticalPair.trivialLift h_rank ϑ) *
+          inner ℂ (CriticalPair.trivialLift h_rank ϑ) Ξ')))‖ := by
+  let φ := CriticalPair.trivialLift h_rank ϑ
+  -- `‖φ‖²` is the product of the two pairings over the pairing of the projections.
+  have h_norm : inner ℂ ((ℂ ∙ φ).starProjection Ξ) ((ℂ ∙ φ).starProjection Ξ') =
+      inner ℂ Ξ φ * inner ℂ φ Ξ' / (‖φ‖ : ℂ) ^ 2 := by
+    rw [inner_starProjection_left_eq_right,
+      starProjection_eq_self_iff.2 (starProjection_apply_mem ..), starProjection_singleton,
+      inner_smul_right]
+    simp [field]
+  have h_four : (p.ratio ϑ)⁻¹ =
+      (ϑ.normQ ^ (card (RankOneIndex p.z) - 1) : ℕ) *
+        ((‖CriticalPair.trivialLift h_rank .one‖ : ℂ) ^ 2 *
+          inner ℂ ((ℂ ∙ φ).starProjection Ξ) ((ℂ ∙ φ).starProjection Ξ') *
+          ρ⁻¹ ^ 2 * (ρ ^ 2 / (inner ℂ Ξ φ * inner ℂ φ Ξ'))) := by
+    have h_value : (p.ratio ϑ)⁻¹ =
+        (ϑ.normQ ^ (card (RankOneIndex p.z) - 1) : ℕ) *
+          ((‖CriticalPair.trivialLift h_rank .one‖ : ℂ) ^ 2 / (‖φ‖ : ℂ) ^ 2) := by
+      have h_one : (TameChar.one : D.TameChar).normQ = 1 := by
+        simp [TameChar.normQ, toAutChar_one_and_toTwist_one_and_Q_one]
+      rw [ratio_eq_algPart_div h_rank, inv_div, algPart, algPart, h_one, Nat.cast_one, one_pow,
+        div_one, div_div_eq_mul_div, Nat.cast_pow, mul_comm, mul_div_assoc]
+    set pairings := inner ℂ Ξ φ * inner ℂ φ Ξ'
+    have h_cancel (a b : ℂ) : a * (pairings / b) * ρ⁻¹ ^ 2 * (ρ ^ 2 / pairings) = a / b := by
+      rw [inv_pow, div_eq_mul_inv (ρ ^ 2), mul_assoc _ (ρ ^ 2)⁻¹,
+        inv_mul_cancel_left₀ (pow_ne_zero 2 hρ),
+        ← mul_div_assoc, div_mul_eq_mul_div, mul_inv_cancel_right₀ h_ne]
+    rw [h_value, h_norm, h_cancel]
+  -- The power of `N(Q)` is an integer, so it has norm at most one.
+  refine (congrArg (‖ι.iso ·‖) h_four).trans_le ?_
+  rw [map_mul, norm_mul, map_natCast]
+  exact mul_le_of_le_one_left (norm_nonneg _) (norm_natCast_le_one ..)
+
 /-- Let `θ` be a regular family of twists and `p = (ν, z)` a main pair for `j`. The inverse ratio
 of the twisted to the untwisted absolute `L`-value, with the Euler factors at the level omitted,
 has height at most `D.mainPairHeightBound`. The two test embeddings contribute the cost of the
@@ -1069,36 +1117,8 @@ theorem heightLe_inv_ratio_mainPairHeightBound {θ : PrimePadicIso → D.MFoldTw
   · rw [mainPairHeightBound, directionAmount, sum_sub_distrib, Nat.cast_ofNat]
     dsimp only [C]
     linarith only
-  -- `‖φ‖²` is the product of the two pairings over the pairing of the projections.
-  have h_ne : inner ℂ (Ξ ι) (φ ι) * inner ℂ (φ ι) (Ξ' ι) ≠ 0 := fun h ↦ by simpa [h] using h_pos ι
-  have h_norm : inner ℂ ((ℂ ∙ φ ι).starProjection (Ξ ι)) ((ℂ ∙ φ ι).starProjection (Ξ' ι)) =
-      inner ℂ (Ξ ι) (φ ι) * inner ℂ (φ ι) (Ξ' ι) / (‖φ ι‖ : ℂ) ^ 2 := by
-    rw [inner_starProjection_left_eq_right,
-      starProjection_eq_self_iff.2 (starProjection_apply_mem ..), starProjection_singleton,
-      inner_smul_right]
-    simp [field]
-  have h_four : (p.ratio ((θ ι).powTwist j))⁻¹ =
-      (((θ ι).powTwist j).normQ ^ (card (RankOneIndex p.z) - 1) : ℕ) *
-        ((‖CriticalPair.trivialLift h_rank .one‖ : ℂ) ^ 2 *
-          inner ℂ ((ℂ ∙ φ ι).starProjection (Ξ ι)) ((ℂ ∙ φ ι).starProjection (Ξ' ι)) *
-          (ρ ι)⁻¹ ^ 2 * (ρ ι ^ 2 / (inner ℂ (Ξ ι) (φ ι) * inner ℂ (φ ι) (Ξ' ι)))) := by
-    have h_value : (p.ratio ((θ ι).powTwist j))⁻¹ =
-        (((θ ι).powTwist j).normQ ^ (card (RankOneIndex p.z) - 1) : ℕ) *
-          ((‖CriticalPair.trivialLift h_rank .one‖ : ℂ) ^ 2 / (‖φ ι‖ : ℂ) ^ 2) := by
-      have h_one : (TameChar.one : D.TameChar).normQ = 1 := by
-        simp [TameChar.normQ, toAutChar_one_and_toTwist_one_and_Q_one]
-      rw [ratio_eq_algPart_div h_rank, inv_div, algPart, algPart, h_one, Nat.cast_one, one_pow,
-        div_one, div_div_eq_mul_div, Nat.cast_pow, mul_comm, mul_div_assoc]
-    set pairings := inner ℂ (Ξ ι) (φ ι) * inner ℂ (φ ι) (Ξ' ι)
-    have h_cancel (a b : ℂ) : a * (pairings / b) * (ρ ι)⁻¹ ^ 2 * (ρ ι ^ 2 / pairings) = a / b := by
-      rw [inv_pow, div_eq_mul_inv (ρ ι ^ 2), mul_assoc _ (ρ ι ^ 2)⁻¹,
-        inv_mul_cancel_left₀ (pow_ne_zero 2 (hρ ι)),
-        ← mul_div_assoc, div_mul_eq_mul_div, mul_inv_cancel_right₀ h_ne]
-    rw [h_value, h_norm, h_cancel]
-  -- The power of `N(Q)` is an integer, so it has norm at most one.
-  refine (congrArg (‖ι.iso ·‖) h_four).trans_le ?_
-  rw [map_mul, norm_mul, map_natCast]
-  exact mul_le_of_le_one_left (norm_nonneg _) (norm_natCast_le_one ..)
+  exact norm_inv_ratio_le_four_factor h_rank ((θ ι).powTwist j) ι (Ξ ι) (Ξ' ι)
+    (fun h ↦ by simpa [φ, h] using h_pos ι) (hρ ι)
 
 /-- Let `1 ≤ j ≤ m`, and let `exchangePair j none = (ν_j, z_*)` be the pair made from the character
 of the `j`-th lift, of tame part `D.chiMLocal ^ j`, at the point
