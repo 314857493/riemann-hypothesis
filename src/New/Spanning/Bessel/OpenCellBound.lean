@@ -212,22 +212,21 @@ private lemma sectionCoeff_apply_castSucc
     simpa [castSucc_ne_last, h_conj, mul_neg, mul_assoc] using
       sectionCoeff_conjTranspose_castSucc_apply Zᴴ i a.castSucc
 
-/-- Let `Z` lie in the open cell `𝔰.openCell`: `Z` is invertible and the last diagonal entry of
-`Z⁻¹` has absolute value less than 1. Let `γ_Z = gramSection Z`, an element of the unitary group
-`G₁` of the hermitian form `h`, whose frame Gram matrix (the matrix of the products
-`h(f_j, γ_Z f_l)`) is `Z`. Let `w` be in `besselU`, the group of block upper unitriangular elements
-of `G₁`. Let `Z' = realFrameGram (w γ_Z)`, the matrix of the products `h(f_j, w γ_Z f_l)`. For `z`
-in `G₁`, the column of `z⁻¹` at the basis vector `e*_a` (dual to `f_a = e_a`) is a combination of
-the moved frames at `w γ_Z z` and at `z`, with coefficients built from the entries of `Z'ᴴ⁻¹`, `Z⁻¹`
-and `Zᴴ⁻¹`. Here `BesselIndex` indexes the basis `e_a`, `x_j` (`j` in `κ`), `z₀`, `e*_a`, the frame
-is `(f_i) = (e₁, …, e_ϱ, z₀)`, and `frameVector y i = y⁻¹ f_i`. -/
-lemma New.inv_apply_eStar_eq_sum_frameVector
-    (hZ_mem : Z ∈ 𝔰.openCell) {w : 𝔰.G₁} (hw : w ∈ besselU) (z : 𝔰.G₁) (a : Fin 𝔰.ϱ) :
-    (WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)) =
-      ∑ i : Fin (𝔰.ϱ + 1), (realFrameGram (w * gramSection Z))ᴴ⁻¹ i a.castSucc •
-          frameVector (w * (gramSection Z * z)) i +
-        ∑ i : Fin 𝔰.ϱ, (2⁻¹ * Z⁻¹ i.castSucc (.last 𝔰.ϱ) * Zᴴ⁻¹ (.last 𝔰.ϱ) a.castSucc) •
-          frameVector z i.castSucc := by
+/-- For a shape `𝔰`, a frame matrix `Z` in the open cell `𝔰.openCell`, an element `w` in the
+block upper unitriangular subgroup `besselU`, and `z` in the unitary group `𝔰.G₁`, the entry
+`(x, eStar a)` of `z⁻¹` at a basis index `x : 𝔰.BesselIndex` and dual basis vector `eStar a`
+(`a : Fin 𝔰.ϱ`) equals the `(x, a.castSucc)` entry of
+`(w * (gramSection Z * z))⁻¹ * 𝔰.frameCols * (realFrameGram (w * gramSection Z))ᴴ⁻¹` minus that of
+`z⁻¹ * 𝔰.frameCols * sectionCoeff Zᴴ Z`. Here `gramSection Z` is the section in `𝔰.G₁` with frame
+Gram matrix `Z`, `realFrameGram` is the frame Gram matrix, `𝔰.frameCols` is the inclusion matrix of
+the frame columns, and `sectionCoeff Zᴴ Z` is the coefficient matrix in `sectionMatrix Z Zᴴ`. -/
+private lemma New.inv_apply_eStar_eq_sub
+    (hZ_mem : Z ∈ 𝔰.openCell) {w : 𝔰.G₁} (hw : w ∈ besselU) (z : 𝔰.G₁)
+    (x : 𝔰.BesselIndex) (a : Fin 𝔰.ϱ) :
+    z⁻¹.val.val x (eStar a) =
+      ((w * (gramSection Z * z))⁻¹.val.val * 𝔰.frameCols *
+        (realFrameGram (w * gramSection Z))ᴴ⁻¹) x a.castSucc -
+      (z⁻¹.val.val * 𝔰.frameCols * sectionCoeff Zᴴ Z) x a.castSucc := by
   -- Read the column off the formula `sectionMatrix` for `γ_Z` (`h_sec`), using that `w` acts on
   -- the frame by `frameMatrix w`, which cancels against the factor of `Z` (`h_frame`).
   set γ : 𝔰.G₁ := gramSection Z
@@ -254,7 +253,6 @@ lemma New.inv_apply_eStar_eq_sum_frameVector
       simp [det_eq_one_of_unitriangular (frameMatrix_unitriangular hw)]
     rw [← hLw, mul_inclMatrix, submatrix_mul_besselFrame hw, ← h_cancel, mul_inclMatrix,
       Matrix.mul_assoc]
-  ext x
   have h_L_eq : L = (w * (γ * z))⁻¹.val.val := by
     dsimp only [L, N, V]
     rw [Subgroup.coe_inv, Matrix.coe_units_inv, Subgroup.coe_mul, Subgroup.coe_mul,
@@ -262,30 +260,44 @@ lemma New.inv_apply_eStar_eq_sum_frameVector
   have h_V_eq : V = z⁻¹.val.val := by
     dsimp only [V]
     rw [Subgroup.coe_inv, Matrix.coe_units_inv]
-  suffices h_main : V x (eStar a) = ∑ i, Z'ᴴ⁻¹ i a.castSucc * L x (𝔰.besselFrame i) +
-      ∑ i : Fin 𝔰.ϱ, 2⁻¹ * Z⁻¹ i.castSucc (.last 𝔰.ϱ) * Zᴴ⁻¹ (.last 𝔰.ϱ) a.castSucc *
-        V x (.inl i) by
-    simp only [WithLp.ofLp_add, WithLp.ofLp_sum, WithLp.ofLp_smul, Pi.add_apply,
-      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, frameVector, ← h_L_eq, ← h_V_eq,
-      Shape.besselFrame, snoc_castSucc]
-    exact h_main
   -- the column of `𝔰.dualFrameColsᴴ` at `e*_a` selects the column `a`; that of `𝔰.frameColsᴴ` is 0
-  have h_col : V x (eStar a) = (L * 𝔰.frameCols * Z'ᴴ⁻¹) x a.castSucc -
-      (V * 𝔰.frameCols * sectionCoeff Zᴴ Z) x a.castSucc := by
-    conv_lhs => rw [h_sec, h_frame]
-    rw [Matrix.add_apply, Matrix.add_apply, mul_frameCols_conjTranspose_eStar, add_zero,
-      mul_dualFrameCols_conjTranspose_eStar, Matrix.sub_apply, diagLast, Matrix.mul_diagonal]
-    simp only [snoc_castSucc, Pi.one_apply, mul_one, Matrix.sub_apply, mul_inclMatrix,
-      submatrix_apply, id_eq]
-    ring
-  rw [h_col, mul_inclMatrix, mul_inclMatrix, Matrix.mul_apply, Matrix.mul_apply, sub_eq_add_neg]
+  rw [← h_V_eq, ← h_L_eq]
+  conv_lhs => rw [h_sec, h_frame]
+  rw [Matrix.add_apply, Matrix.add_apply, mul_frameCols_conjTranspose_eStar, add_zero,
+    mul_dualFrameCols_conjTranspose_eStar, Matrix.sub_apply, diagLast, Matrix.mul_diagonal]
+  simp only [snoc_castSucc, Pi.one_apply, mul_one, Matrix.sub_apply, mul_inclMatrix,
+    submatrix_apply, id_eq]
+  ring
+
+/-- Let `Z` lie in the open cell `𝔰.openCell`: `Z` is invertible and the last diagonal entry of
+`Z⁻¹` has absolute value less than 1. Let `γ_Z = gramSection Z`, an element of the unitary group
+`G₁` of the hermitian form `h`, whose frame Gram matrix (the matrix of the products
+`h(f_j, γ_Z f_l)`) is `Z`. Let `w` be in `besselU`, the group of block upper unitriangular elements
+of `G₁`. Let `Z' = realFrameGram (w γ_Z)`, the matrix of the products `h(f_j, w γ_Z f_l)`. For `z`
+in `G₁`, the column of `z⁻¹` at the basis vector `e*_a` (dual to `f_a = e_a`) is a combination of
+the moved frames at `w γ_Z z` and at `z`, with coefficients built from the entries of `Z'ᴴ⁻¹`, `Z⁻¹`
+and `Zᴴ⁻¹`. Here `BesselIndex` indexes the basis `e_a`, `x_j` (`j` in `κ`), `z₀`, `e*_a`, the frame
+is `(f_i) = (e₁, …, e_ϱ, z₀)`, and `frameVector y i = y⁻¹ f_i`. -/
+lemma New.inv_apply_eStar_eq_sum_frameVector
+    (hZ_mem : Z ∈ 𝔰.openCell) {w : 𝔰.G₁} (hw : w ∈ besselU) (z : 𝔰.G₁) (a : Fin 𝔰.ϱ) :
+    (WithLp.toLp 2 fun x : 𝔰.BesselIndex ↦ z⁻¹.val x (eStar a)) =
+      ∑ i : Fin (𝔰.ϱ + 1), (realFrameGram (w * gramSection Z))ᴴ⁻¹ i a.castSucc •
+          frameVector (w * (gramSection Z * z)) i +
+        ∑ i : Fin 𝔰.ϱ, (2⁻¹ * Z⁻¹ i.castSucc (.last 𝔰.ϱ) * Zᴴ⁻¹ (.last 𝔰.ϱ) a.castSucc) •
+          frameVector z i.castSucc := by
+  -- Expand the two matrix products in `inv_apply_eStar_eq_sub` into sums over the frame vectors.
+  ext x
+  simp only [WithLp.ofLp_add, WithLp.ofLp_sum, WithLp.ofLp_smul, Pi.add_apply,
+    Finset.sum_apply, Pi.smul_apply, smul_eq_mul, frameVector]
+  rw [inv_apply_eStar_eq_sub hZ_mem hw z x a, mul_inclMatrix, mul_inclMatrix,
+    Matrix.mul_apply, Matrix.mul_apply, sub_eq_add_neg]
   congr 1
   · exact sum_congr rfl fun i _ ↦ by rw [submatrix_apply, id_eq, mul_comm]
   · rw [sum_univ_castSucc, sectionCoeff_apply_castSucc, snoc_last, zero_mul, neg_zero, mul_zero,
       add_zero, ← sum_neg_distrib]
     refine sum_congr rfl fun i _ ↦ ?_
-    rw [submatrix_apply, id_eq, Shape.besselFrame, snoc_castSucc, sectionCoeff_apply_castSucc,
-      snoc_castSucc, Pi.one_apply, one_mul, mul_neg, neg_neg, mul_comm]
+    rw [submatrix_apply, id_eq, sectionCoeff_apply_castSucc, snoc_castSucc, Pi.one_apply, one_mul,
+      mul_neg, neg_neg, mul_comm]
 
 /-- Let `w ∈ besselU`, let `Z` lie in the open cell with `M⁻¹ ≤ gramDiscReal Z`, and let
 `𝔰.n ≤ M` and `M ^ (9 * 𝔰.n) ≤ R`. If the frame vectors at `z` and at `w * (gramSection Z * z)`
