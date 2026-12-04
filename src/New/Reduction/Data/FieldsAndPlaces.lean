@@ -91,7 +91,8 @@ namespace New.Parameters
 
 variable (P : Parameters) (s : ℕ)
 
-private def toTauCeti : TauCeti.OneSidedBound.Parameters :=
+/-- The arithmetic parameters of the tower, in Tau Ceti's representation. -/
+def toTauCeti : TauCeti.OneSidedBound.Parameters :=
   ⟨P.q₀, P.d, P.dvd_q₀, P.d_prime, P.q₀_dvd_and_not_dvd.1, P.q₀_dvd_and_not_dvd.2⟩
 
 instance : NeZero P.q₀ := ⟨P.toTauCeti.q₀_ne_zero⟩
@@ -113,7 +114,8 @@ abbrev q₁ : ℕ := P.q₀ * towerDeg s
 /-- The order of the root of unity generating the tower is a multiple of the base modulus. -/
 lemma q₀_dvd_q₁ : P.q₀ ∣ P.q₁ s := P.q₀.dvd_mul_right (towerDeg s)
 
-private lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
+/-- Both parameter records give the same modulus at each level of the tower. -/
+lemma toTauCeti_q₁ : P.toTauCeti.q₁ s = P.q₁ s := by
   rw [TauCeti.OneSidedBound.Parameters.q₁_def]; rfl
 
 /-- The modulus `P.q₀` is even. -/
