@@ -564,9 +564,10 @@ open scoped Classical in
 act through the legs of the levels `l w` (`hT`) and commute with the Galois action (`hT_gal`). Let
 `A` be a place of `Ω` at which `R` is integral (`hR`) and the cohomology is crystalline
 (`h_crys`), and let `(r, F)` be the largest quotient on which `T` acts by `ιℓ ∘ θ`, as a
-representation of the decomposition group of `A` (`New.Variety.IsEigenQuotient`). If every member
-of `J` is a weight `h ≥ 0` in which `θ` occurs, then every member of `J` is a Hodge–Tate jump of
-`r` at `A` for the embedding `algebraMap E ℂ`. -/
+representation of the decomposition group of `A` (`New.Variety.IsEigenQuotient`). Suppose every
+member of `J` is a weight `h ≥ 0` in which `θ` occurs. For local data at `A` and embeddings `γ`
+corresponding to `algebraMap E ℂ` in `New.GaloisRep.JumpsRelAt`, each member of `J` occurs as a
+Hodge–Tate jump of `r` at `γ`. -/
 lemma New.Variety.Model.jumpsRelAt_of_isEigenQuotient {E : Type} [Field E] [CMBase E] {a d₀ : ℕ}
     [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
     (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ} [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ]
@@ -754,12 +755,13 @@ lemma New.Variety.Model.isKilledBy_heckePoly_of_isEigenQuotient {E : Type} [Fiel
 
 open scoped Classical in
 /-- The Galois representation cut out of the cohomology of the model `X` by the system `θ` of Hecke
-eigenvalues. Let `R` be the localization of `𝓞 E` at `M`, prime to every safe place, and `J` a set
+eigenvalues. Let `R` be `𝓞 E` localized at `M`, prime to every safe place, and `J` a multiset
 of weights `h ≥ 0` in which `θ` occurs (`New.Variety.OccursInWeight`: no combination `c` of Hecke
 words with `c(θ) = 1` makes every `b * c(τ)` `h`-null). Some continuous `ℓ`-adic representation `ρ`
 then satisfies `IsSphericalAbove` at each safe place `w`: `ρ` is unramified or crystalline above
-`w`, has each `h ∈ J` as a jump at `algebraMap E ℂ`, and the Hecke polynomial of `θ` at `w` kills
-geometric Frobenius. -/
+`w`, and the Hecke polynomial of `θ` at `w` kills geometric Frobenius. If the place above `ℓ`
+induced by `ιℓ` and `algebraMap E ℂ` is safe, the Hodge–Tate jumps at this embedding include every
+member of `J`. -/
 lemma New.Variety.Model.exists_galois_rep {E : Type} [Field E] [CMBase E] {a d₀ : ℕ}
     [HasQuadSubfield d₀ E] {𝔑 : 𝓞 E} {ν : ℕ} {R : Subalgebra (𝓞 E) E}
     (X : Model (Fin a) d₀ 𝔑 ν R) {ℓ : ℕ} [NeZero a] (hN : IsNeat (Fin a) 𝔑) [ThePrime ℓ]

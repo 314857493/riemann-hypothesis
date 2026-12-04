@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
-import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
+import TauCeti.Analysis.MellinTransform.StripBounds
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
@@ -76,20 +76,11 @@ transform is holomorphic in `re s > 0` and bounded on `1/2 ≤ re s ≤ 2`. -/
 lemma mellin_differentiableOn_and_bounded :
     DifferentiableOn ℂ (mellin f) {z : ℂ | 0 < z.re} ∧
     ∃ G : ℝ, ∀ z : ℂ, z.re ∈ Icc 2⁻¹ 2 → ‖mellin f z‖ ≤ G := by
-  -- In the strip the integrand is at most the sum of those at `z = 1/2` (which serves for
-  -- `t ≤ 1`) and at `z = 2` (for `t ≥ 1`).
-  obtain ⟨h_half, -⟩ := mellinConvergent_and_differentiableAt (s := 2⁻¹) h_bound h_meas (by simp)
-  obtain ⟨h_two, -⟩ := mellinConvergent_and_differentiableAt (s := 2) h_bound h_meas (by simp)
-  have h_integrand (z : ℂ) (hz : z.re ∈ Icc (2⁻¹ : ℝ) 2) (t : ℝ) (ht : 0 < t) :
-      ‖(t : ℂ) ^ (z - 1) • f t‖ ≤
-        ‖(t : ℂ) ^ ((2⁻¹ : ℂ) - 1) • f t‖ + ‖(t : ℂ) ^ ((2 : ℂ) - 1) • f t‖ := by
-    simpa [norm_cpow_eq_rpow_re_of_pos ht, ← add_mul] using mul_le_mul_of_nonneg_right
-      (Real.rpow_le_rpow_add_rpow_of_mem_Icc ht ⟨sub_le_sub_right hz.1 1, sub_le_sub_right hz.2 1⟩)
-      (norm_nonneg (f t))
-  exact ⟨fun z hz ↦
-      (mellinConvergent_and_differentiableAt h_bound h_meas hz).2.differentiableWithinAt,
-    _, fun z hz ↦ norm_integral_le_of_norm_le (h_half.norm.add h_two.norm)
-      (ae_restrict_of_forall_mem measurableSet_Ioi (h_integrand z hz))⟩
+  refine ⟨fun z hz ↦
+    (mellinConvergent_and_differentiableAt h_bound h_meas hz).2.differentiableWithinAt, ?_⟩
+  -- Absolute convergence at both real endpoints bounds the transform throughout the strip.
+  apply MellinConvergent.exists_norm_mellin_le_on_strip <;>
+    exact (mellinConvergent_and_differentiableAt h_bound h_meas (by norm_num)).1
 
 end ExponentialDecayMellin
 

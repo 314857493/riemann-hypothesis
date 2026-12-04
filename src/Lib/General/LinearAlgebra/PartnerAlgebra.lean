@@ -385,6 +385,12 @@ lemma lift_of_reduction [Fintype a] [Fintype b] {e : b ⊕ a ≃ n} {χ : MulCha
 variable {S : Type*} [CommMonoidWithZero S] {O : Subring R} {e : b ⊕ a ≃ n} {χ : MulChar R S}
   {Φ : Matrix a n R → S} {Ψ : Matrix n b R → S}
 
+/-- A matrix where the right partner is nonzero has entries and a left inverse over `O`. -/
+lemma isPrimitiveMatrix_of_apply_ne_zero [DecidableEq b] (h : AreMatched O e χ Φ Ψ)
+    (y : Matrix n b R) (hy : Ψ y ≠ 0) : IsPrimitiveMatrix O y := by
+  obtain ⟨k, hk, rfl⟩ := h.supp_right y hy
+  exact isPrimitiveMatrix_firstCols e hk
+
 /-- If `Φ`, `Ψ` are partners for `χ` over `O` (supported on the rows `a` of `k⁻¹` and the columns
 `b` of `k` for `k ∈ GL n O`, with values differing by the factor `χ (det k)`), then
 `χ (det g) * Φ (g * x) = Φ x` for all `g ∈ GL a O` and all `a × n` matrices `x`. -/

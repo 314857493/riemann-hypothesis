@@ -916,6 +916,25 @@ private lemma hasLeftInv_submatrix_of_survives {x : Matrix ι' ι E}
   split_ifs at shift_eq <;> simp [Y.N_ne_zero_and_star_eq.1, Y.genericConst.prop.1,
     u_ne] at shift_eq
 
+omit [Fintype X'] in
+/-- If `w` survives the unipotent twists with target weights `0`, then `w` and `Y.stringMap Y'`
+have the same Hermitian Gram entry `(k, i)` for all positive-weight indices `k` and `i`. -/
+private lemma gram_entry_eq_of_survives {w : Matrix ι' ι (𝔸 E)} (hw : Y.Survives Y' 0 w)
+    {k i : ι} (hk : 0 < Y.gradeOf k) (hi : 0 < Y.gradeOf i) :
+    (wᴴ * V'.J.map toAdele * w) k i =
+      ((Y.stringMap Y')ᴴ * V'.J.map toAdele * Y.stringMap Y') k i := by
+  have gram_adj (y : Matrix ι' ι (𝔸 E)) :
+      yᴴ * V'.J.map toAdele * y = V.J.map toAdele * (V.formAdjoint V' y * y) := by
+    simp [formAdjoint, ← Matrix.mul_assoc, mul_eq_one_symm V.map_J_inv_mul_map_J]
+  rw [gram_adj, gram_adj]
+  have h_adj := Y.formAdjoint_mul_self_entry_eq_of_survives Y' hw i (Y.stringReversal k)
+    (by rw [gradeOf_stringReversal]; omega)
+    (fun p hp ↦ by rw [Pi.zero_apply, gradeOf_stringReversal] at hp; omega)
+    (fun _ hp ↦ (not_le_of_gt hi (by simpa only [Pi.zero_apply, zero_add] using hp)).elim)
+  -- Row `k` of `V.J * M` is a multiple of the row of `M` dual to `k`.
+  simpa [Y.gram_eq, map_gradedGram_mul_apply] using
+    (congrArg (fun z ↦ V.J.map toAdele k (Y.stringReversal k) * z) h_adj).symm
+
 /-- Let `w` be a rational map `V → V'`, meaning an adelic matrix coming from a matrix over `E`, that
 survives the unipotent twists with target weights `0` (`New.Grading.Survives`). That is, for every
 `u` in `Y.unipotent` with `u - 1` of degree at least `2` and `w (u - 1)` of degree at least `1`,
@@ -934,28 +953,12 @@ lemma exists_agreesWithStringMap (w : Matrix ι' ι (𝔸 E)) (hw : w ∈ ratMat
   let A : Finset ι := univ.filter fun a : ι ↦ 0 < Y.gradeOf a
   obtain ⟨T₀, hT₀⟩ : ∃ T₀ : Matrix ι' ι E, T₀.map toAdele = Y.stringMap Y' := ⟨_, rfl⟩
   let incl : A → ι := (↑)
-  -- The Gram matrix of `w` is `V.J * (w† w)`, so `formAdjoint_mul_self_mulVec_apply_eq_of_survives`
-  -- compares the entries.
+  -- The Gram matrices of `w` and `T₀` agree on positive-weight basis vectors.
   have h_gram : (w.submatrix id incl)ᴴ * V'.J * w.submatrix id incl =
-      (T₀.submatrix id incl)ᴴ * V'.J * T₀.submatrix id incl := by
-    refine ext fun k i ↦ toAdele.injective ?_
-    have gram_adj (y : Matrix ι' ι (𝔸 E)) :
-        yᴴ * V'.J.map toAdele * y = V.J.map toAdele * (V.formAdjoint V' y * y) := by
-      simp [formAdjoint, ← Matrix.mul_assoc, mul_eq_one_symm V.map_J_inv_mul_map_J]
-    have h_gram_entry : ((Y.stringMap Y')ᴴ * V'.J.map toAdele * Y.stringMap Y') k i =
-        ((w.map toAdele)ᴴ * V'.J.map toAdele * w.map toAdele) k i := by
-      rw [gram_adj, gram_adj]
-      -- Both basis vectors have positive weight and the target weights are zero.
-      have hi : 0 < Y.gradeOf i := (mem_filter.mp i.property).2
-      have hk : 0 < Y.gradeOf k := (mem_filter.mp k.property).2
-      have h_adj := Y.formAdjoint_mul_self_entry_eq_of_survives Y' survives (i : ι)
-        (Y.stringReversal k) (by rw [gradeOf_stringReversal]; omega)
-        (fun p hp ↦ by rw [Pi.zero_apply, gradeOf_stringReversal] at hp; omega)
-        (fun _ hp ↦ ((not_le_of_gt hi) (by simpa only [Pi.zero_apply, zero_add] using hp)).elim)
-      -- Row `k` of `V.J * M` is a multiple of the row of `M` dual to `k`.
-      simpa [Y.gram_eq, map_gradedGram_mul_apply] using
-        congrArg (fun z ↦ V.J.map toAdele k (Y.stringReversal k) * z) h_adj
-    simpa [← hT₀, Matrix.mul_apply, incl] using h_gram_entry.symm
+      (T₀.submatrix id incl)ᴴ * V'.J * T₀.submatrix id incl :=
+    ext fun k i ↦ toAdele.injective <| by
+      simpa [← hT₀, Matrix.mul_apply, incl] using Y.gram_entry_eq_of_survives Y' survives
+        (mem_filter.mp k.property).2 (mem_filter.mp i.property).2
   -- `T₀` survives trivially, as the two phases are the same.
   have hT₀_survives : Y.Survives Y' 0 (T₀.map toAdele) := fun u _ _ ↦ by rw [hT₀]
   obtain ⟨g, hg⟩ : ∃ g : U V'.J,
