@@ -441,7 +441,7 @@ noncomputable abbrev New.twistByChar : G →* GL m k :=
 /-- Applying Representation.ofGL to New.twistByChar yields Tau Ceti's
 Representation.charTwist. -/
 @[simp]
-lemma New.ofGL_twistByChar (μ : G →* kˣ) (R : G →* GL m k) :
+lemma New.ofGL_twistByChar :
     Representation.ofGL (twistByChar μ R) = Representation.charTwist μ (Representation.ofGL R) := by
   ext g v i
   simp [Representation.ofGL_apply, Representation.charTwist_apply, Units.smul_def]

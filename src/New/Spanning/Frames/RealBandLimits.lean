@@ -71,6 +71,7 @@ section BandLimits
 
 open Matrix MeasureTheory Measure Fintype RealPlace Real ENNReal InnerProductSpace Finset
   FloorGroups IsCutBessel Function Norms.L2Operator PlaceData Gauge
+open Units (unitOrOne unitOrOne_val)
 
 variable {𝔰 : Shape} {s : ℕ} {I : Type} [Fintype I] [DecidableEq I]
   {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}

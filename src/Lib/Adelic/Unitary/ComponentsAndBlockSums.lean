@@ -5,8 +5,8 @@ import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 public import Lib.Adelic.Unitary.Defs
+public import Lib.GaloisRep.Hilbert90.UnitaryGroups
 public import Lib.General.LinearAlgebra.IntegralLattices
-public import Lib.Adelic.Witt.WittTheorem -- shake: keep (needed public by an exposed definition)
 
 /-!
 # Components of unitary adelic points at places; sums and moves of hermitian spaces
@@ -557,27 +557,9 @@ end
 
 variable [HasPrimitiveRoot5040 E]
 
-/-! ### A unit of norm `-1` and the standard spaces -/
-
-/-- For a field `E` with a primitive root of unity of order 5040, a chosen element ε of Ô with
-ε̄ε = −1, as a unit with inverse −ε̄. It exists by `New.exists_unit_star_mul_self_eq`. -/
-def Weil.normNegOne {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] :
-    (Ô E)ˣ :=
-  have h_norm := exists_unit_star_mul_self_eq (u := -1) (by simp) (by simp)
-  Units.mkOfMulEqOne h_norm.choose (-star h_norm.choose.val) (by
-    ext1
-    rw [mul_neg]
-    change -(h_norm.choose.val.val * star h_norm.choose.val.val) = (1 : 𝔸f E)
-    grind)
+/-! ### The standard spaces -/
 
 open Weil
-
-/-- The element `normNegOne` satisfies `ε̄ε = -1`. -/
-@[simp]
-lemma star_normNegOne_mul_self {E : Type*} [Field E] [NumberField E] [IsCMField E]
-    [HasPrimitiveRoot5040 E] : star normNegOne.val.val * normNegOne.val.val = (-1 : 𝔸f E) := by
-  simpa [normNegOne] using (exists_unit_star_mul_self_eq (E := E) (u := -1) (by simp)
-    (by simp)).choose_spec
 
 variable (E)
 

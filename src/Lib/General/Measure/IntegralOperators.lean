@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.Pi
 public import Lib.Adelic.QuotientMeasure.Basic
+public import TauCeti.Algebra.Group.Units.UnitOrOne
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Integral.Lebesgue.SublevelGrowth
 
@@ -16,7 +17,7 @@ of negative powers under polynomial volume growth by a layer cake argument, show
 functions on a group G that are left invariant under a cocompact subgroup Γ are integrable for
 finite measures on G, and passes L² bounds of integral operators with measurable, integrable kernels
 to finite products. It also contains Tonelli's theorem for finite products, products of cocompact
-subgroups, and two small constructions, `New.padTuple` and `New.unitOrOne`.
+subgroups, and a small construction, `New.padTuple`.
 
 Among the imported notions in the statements are `Subgroup.FixesLeft Γ F`, meaning `F (γ g) = F g`
 for `γ ∈ Γ`, and the following.
@@ -374,12 +375,7 @@ end IsL2Contraction
 def padTuple {C : Type*} {n : ℕ} [One C] (c : Fin n → C) (t : C) (a : ℕ) : C :=
   if h : a < n then c ⟨a, h⟩ else if a = n then t else 1
 
-open scoped Classical in
-/-- The element `c` as a unit if it is invertible, and the unit `1` otherwise. -/
-noncomputable def unitOrOne (c : A) : Aˣ := if h : IsUnit c then h.unit else 1
-
-@[simp]
-lemma unitOrOne_val (c : Aˣ) : unitOrOne (c : A) = c := by simp [unitOrOne]
+open Units (unitOrOne unitOrOne_val)
 
 /-- If the units are open in `A` and carry the subspace topology, then `unitOrOne` (an element as a
 unit, or `1` if it is not invertible) is continuous at every unit `c`. -/

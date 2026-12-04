@@ -56,6 +56,7 @@ Theorie der quadratischen Formen, 1935.
 section MainTermEstimate
 
 open MeasureTheory Real Finset Matrix Filter Fintype RingHom Complex
+open Units (unitOrOne)
 
 namespace New.Filling
 
@@ -439,7 +440,7 @@ lemma gramScalar_mul_headDensity
       Fin.val_castSucc, Fin.val_succ, Fin.val_last, Fin.val_zero, mul_zero, add_zero]
   rw [h_sqrt, h_const]
   simp [x, frameScaleSq.eq_1 S _ 𝔰.ϱ, div_pow, div_mul_eq_mul_div, div_sub_one, -one_div, hk,
-    mul_add, unitOrOne, mul_pow, abs_of_pos, pow_add, padTuple, prod_pow, prod_range, h_scale,
+    mul_add, mul_pow, abs_of_pos, pow_add, padTuple, prod_pow, prod_range, h_scale,
     Floors.PlaceData.headDensity, h_product,
     Finset.prod_comm (t := (univ : Finset (Fin 𝔰.ϱ))), prod_eq_zero_iff, field,
     Nat.Prime.ne_zero, prod_mul_distrib]
@@ -482,7 +483,7 @@ lemma prod_bandLimit_eq_gram {T₀ : Finset Eˣ} {σ : S.G E} {t : Eˣ}
           (normalizedOrbitalIntegral (S.ratToInf σ v) ((S.besselSystem v).besselFn .cut)
             (x v q)) := by
     have h_last : realFrameGram (S.ratToInf σ v) 𝔰.top 𝔰.top = x v p 𝔰.ϱ := by
-      simp [h_tail, x, frameScaleSq, padTuple, unitOrOne, S.N_prime.ne_zero]
+      simp [h_tail, x, frameScaleSq, padTuple, S.N_prime.ne_zero]
     have h_same : x v q 𝔰.ϱ = x v p 𝔰.ϱ := by simp [x, padTuple]
     exact (S.besselSystem v).hasLocalBounds.right (S.ratToInf σ v)
       (hσ.ratToInf_mem_agreeWithOneOn v) (x v p) (x v q) h_last h_same

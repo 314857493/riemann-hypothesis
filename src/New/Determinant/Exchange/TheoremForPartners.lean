@@ -1133,8 +1133,8 @@ theorem exchange_identity (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount 
       d * pairTheta V' W γ γ (modDatum V' W 𝔪 Ψ v) (h, g) := by
     simpa [h_char', circleChar_inv_apply] using
       pairTheta_twist V' W γ γ α⁻¹ 1 (modDatum V' W 𝔪 Ψ v) h g
-  rw [thetaIntegral_eq_inv_mul W V γ α, h_base Φ Ψ h_matched g]
-  simp only [h_right, MeasureTheory.integral_const_mul, d, mul_left_comm]
+  rw [thetaIntegral_eq_inv_mul W V γ α, h_base Φ Ψ h_matched g, mul_left_comm]
+  simp only [h_right, MeasureTheory.integral_const_mul, d]
 
 end ExchangeTheorem
 

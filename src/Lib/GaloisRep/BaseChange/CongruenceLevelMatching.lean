@@ -3,7 +3,6 @@ module
 import Mathlib.RingTheory.Polynomial.IsIntegral
 import Mathlib.RingTheory.Valuation.Integral
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
-import Lib.Adelic.Witt.WittTheorem
 import Lib.ClassField.Local.ArtinMap
 import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
