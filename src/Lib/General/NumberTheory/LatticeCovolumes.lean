@@ -344,8 +344,7 @@ lemma Filling.jacobi_perp_discriminant [DecidableEq ρ]
   have hF_inv : HasLeftInv F := hFN.elim id (hasLeftInv_of_genIndex_det_ne_zero hN)
   refine ⟨fun u hu ↦ ?_, ?_⟩
   · obtain ⟨h_herm, J, -, rfl⟩ := hJ
-    obtain ⟨-, l, -, hln⟩ := hn
-    exact exists_mulVec_eq_of_orthogonal h_herm hF_inv ⟨l, hln⟩ hFn hπ hu
+    exact exists_mulVec_eq_of_orthogonal h_herm hF_inv hn.hasLeftInv hFn hπ hu
   · simpa only [hN] using genIndex_det_orthogonal_mul_submoduleIndex_sq hJ hF hF_inv hn hFn hπ p c
 
 end LatticeComplement

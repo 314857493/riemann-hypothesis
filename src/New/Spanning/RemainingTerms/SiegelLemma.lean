@@ -445,11 +445,10 @@ lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E
   have h_disc : genIndex ((u.val.inv * w)ᴴ * (u.val.inv * w)).det =
       genIndex ((u.val.inv * m)ᴴ * (u.val.inv * m)).det := by
     set F : Matrix κ (Fin (finrank E V)) (𝔸f E) := u.val.inv * m
-    obtain ⟨hm_int, p, -, hp⟩ := hm_prim
     -- Take the extra columns to be zero, with `c = 1`; the Gram matrix is then block diagonal.
     obtain ⟨-, h_jacobi⟩ := jacobi_perp_discriminant (p := (0 : Matrix κ κ (𝔸f E))) (c := 1)
-      (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular]) hm_int hw_prim
-      (by rwa [Matrix.mul_one]) (by simp [hdim]) rfl (.inl ⟨p, hp⟩)
+      (show IsUnimodular (Ô E) (1 : Matrix κ κ (𝔸f E)) by simp [IsUnimodular]) hm_prim.1 hw_prim
+      (by rwa [Matrix.mul_one]) (by simp [hdim]) rfl (.inl hm_prim.hasLeftInv)
     have h_block : (fromCols F 0)ᴴ * (1 : Matrix κ κ (𝔸f E)) * fromCols F (0 : Matrix κ κ (𝔸f E)) +
         fromBlocks 0 0 0 ((1 : (𝔸f E)ˣ) • 1) =
           fromBlocks (Fᴴ * F) 0 0 (1 : Matrix κ κ (𝔸f E)) := by
