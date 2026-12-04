@@ -386,11 +386,11 @@ lemma etaOneClass_residueTest_bot_eq_zero {k : TestOver A} (k_field : IsField k.
   exact h_specializes.mem_open h_open h_eta_under
 
 omit [InvertsPrime A ℓ] [PreValuationRing A] in
-/-- If a family of classes on the points of `ℙ¹` over tests over an algebraically closed field `k`
-is a Leray–Hirsch basis on every representable functor `ℤ[Hom(c, −)]`, then it is also a
-Leray–Hirsch basis on `ℤ[pt] ⊗ ℤ[ℙ¹]`. -/
+/-- If a family of classes on the points of `ℙ¹` over tests over a field `k` is a Leray–Hirsch
+basis on every representable functor `ℤ[Hom(c, −)]`, then it is also a Leray–Hirsch basis on
+`ℤ[pt] ⊗ ℤ[ℙ¹]`. -/
 private lemma isLerayHirschBasis_onePoint_tensor_projLine
-    {k : Type} [Field k] [Algebra A k] [IsAlgClosed k] [InvertsPrime k ℓ]
+    {k : Type} [Field k] [Algebra A k] [InvertsPrime k ℓ]
     {I : Type*} {d : I → ℕ}
     {f : ∀ i : I, H (restrictAlong (testOfPoint k projLine) (locConstAlong (𝟭 (TestOver k))))
       Theory.locallyConstant.onElements.functor (d i)}

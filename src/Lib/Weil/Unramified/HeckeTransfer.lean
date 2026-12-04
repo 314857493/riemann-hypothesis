@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Analysis.Real.FiniteMaximumPrinciple
 public import Lib.General.Combinatorics
 public import Lib.General.LinearAlgebra.BlockEmbeddings
 public import Lib.Weil.Lift
@@ -699,14 +700,8 @@ end Transfer
 lemma SiegelWeil.maximum_principle {G ι : Type*} [Fintype ι] {v : G → ℝ}
     (hv_bdd : BddAbove (Set.range v)) {l : ℝ} (a : ι → ℂ) (r : G → ι → G)
     (h_sum_lt : ∑ i : ι, ‖a i‖ < l) (h_le : ∀ g : G, l * v g ≤ ∑ i : ι, ‖a i‖ * v (r g i))
-    (g : G) : v g ≤ 0 := by
-  -- Taking the supremum over `g` gives `l * sup v ≤ (∑ i, ‖a i‖) * sup v`, so `sup v ≤ 0`.
-  have : Nonempty G := ⟨g⟩
-  have hl_nonneg : 0 ≤ l := le_trans (by positivity) h_sum_lt.le
-  have h_sup : l * ⨆ g, v g ≤ (∑ i, ‖a i‖) * ⨆ g, v g := by
-    rw [Real.mul_iSup_of_nonneg hl_nonneg]
-    refine ciSup_le fun g ↦ ?_
-    grw [h_le g, le_ciSup hv_bdd, ← sum_mul]
-  nlinarith [le_ciSup hv_bdd g]
+    (g : G) : v g ≤ 0 :=
+  TauCeti.nonpos_of_mul_le_sum (r := fun i g ↦ r g i) (fun i _ ↦ norm_nonneg (a i)) h_sum_lt
+    hv_bdd h_le g
 
 end New

@@ -108,9 +108,10 @@ lemma stringMap_eq_zero_of_gradeOf_ne {p : ι'} {q : ι} (h_grade : Y'.gradeOf p
 /-- The finite part `Y.stringMapFin Y'` of the shift between the strings kills the block `X`, so it
 does not change under composition with the projection `Y.stringProj` to the span `X^⊥` of the string
 of `V`. -/
-lemma stringMapFin_stringProj [Finite X] (y : ι → 𝔸f E) :
+lemma stringMapFin_stringProj (y : ι → 𝔸f E) :
     Y.stringMapFin Y' (Y.stringProj y) = Y.stringMapFin Y' y := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl)
+    (Y.indexEquiv.injective.comp Sum.inl_injective)
   funext p
   have h_inl (a : X) : Y.stringMap Y' p (Y.indexEquiv (.inl a)) = 0 := by
     obtain ⟨b | b, rfl⟩ := Y'.indexEquiv.surjective p <;> simp [stringMap]
@@ -118,18 +119,20 @@ lemma stringMapFin_stringProj [Finite X] (y : ι → 𝔸f E) :
 
 /-- The finite part `Y.stringMapFin Y'` of the shift between the strings takes its values in the
 span `X'^⊥` of the string of `V'`, so they are fixed by the projection `Y'.stringProj` to it. -/
-lemma stringProj_stringMapFin [Finite X] (y : ι → 𝔸f E) :
+lemma stringProj_stringMapFin (y : ι → 𝔸f E) :
     Y'.stringProj (Y.stringMapFin Y' y) = Y.stringMapFin Y' y := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl)
+    (Y.indexEquiv.injective.comp Sum.inl_injective)
   simp [stringProj_eq_self_iff, stringMapFin, stringMap, mulVec, dotProduct,
     reindex_equiv Y.indexEquiv]
 
 /-- Let `r` be a finite point of the Bessel group of the grading `Y` of `V`, that is, `r` fixes each
 string vector of grade `≥ 0` up to vectors of higher grade. Then the matrix of `r` in rational
 coordinates does not lower grades. -/
-lemma hasDegreeGe_zero_ratCoordMatrixFin [Finite X] {r : Gf E ι} (hr : r ∈ Y.besselFin) :
+lemma hasDegreeGe_zero_ratCoordMatrixFin {r : Gf E ι} (hr : r ∈ Y.besselFin) :
     HasDegreeGe Y.gradeOf Y.gradeOf 0 (V.ratCoordMatrixFin r) := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl)
+    (Y.indexEquiv.injective.comp Sum.inl_injective)
   -- This is the finite component of the same fact for the adelic point `(1, r)`.
   have h_mem : ((1, r) : G E ε) ∈ Y.besselGroup := hr
   rw [V.ratCoordMatrixFin_snd (1, r)]
@@ -139,15 +142,17 @@ lemma hasDegreeGe_zero_ratCoordMatrixFin [Finite X] {r : Gf E ι} (hr : r ∈ Y.
 grade. If `W` agrees with `c` times the finite part of the shift up to a matrix that does not lower
 grades, then so does `r' W r`, read in rational coordinates. Here `r ∈ Y.besselFin` and
 `r' ∈ Y'.besselFin` are finite points of the Bessel groups of `Y` and `Y'`. -/
-lemma hasDegreeGe_zero_mul_mul_sub [Finite X] [Finite X'] {W : Matrix ι' ι (𝔸f E)}
+lemma hasDegreeGe_zero_mul_mul_sub {W : Matrix ι' ι (𝔸f E)}
     {c : 𝔸f E}
     (hW : HasDegreeGe Y'.gradeOf Y.gradeOf 0 (W - c • (Y.stringMap Y').map Prod.snd))
     {r : Gf E ι} (hr : r ∈ Y.besselFin) {r' : Gf E ι'} (hr' : r' ∈ Y'.besselFin) :
     HasDegreeGe Y'.gradeOf Y.gradeOf 0
       (V'.ratCoordMatrixFin r' * (W * V.ratCoordMatrixFin r) -
         c • (Y.stringMap Y').map Prod.snd) := by
-  let := Fintype.ofFinite X
-  let := Fintype.ofFinite X'
+  let : Fintype X := Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl)
+    (Y.indexEquiv.injective.comp Sum.inl_injective)
+  let : Fintype X' := Fintype.ofInjective (Y'.indexEquiv ∘ Sum.inl)
+    (Y'.indexEquiv.injective.comp Sum.inl_injective)
   set sh : Matrix ι' ι (𝔸f E) := (Y.stringMap Y').map Prod.snd
   set A : Matrix ι ι (𝔸f E) := V.ratCoordMatrixFin r
   set A' : Matrix ι' ι' (𝔸f E) := V'.ratCoordMatrixFin r'
@@ -232,7 +237,7 @@ lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matri
 
 section StringMapShift
 
-variable [Finite X] [Finite X'] {μ : (n : Type) → [Fintype n] → AutChar E}
+variable {μ : (n : Type) → [Fintype n] → AutChar E}
   {t : Heisenberg.IsVacuum.Model (Fock.realHeisenberg (realSigns E (homSigns ε ε')))}
   {f : 𝒮 (V.hom V')} {x : G E ε} {x' : G E ε'}
   (h_ne : Y.constTermAtStringMap Y' μ ((V.hom V').integrated t f) x x' ≠ 0) (b : (𝔸f E)ˣ)
@@ -250,8 +255,10 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
     ∃ W : Matrix ι' ι (𝔸f E), (∀ y ∈ V.lattice x.2, W *ᵥ y ∈ V'.lattice x'.2) ∧
       HasDegreeGe Y'.gradeOf Y.gradeOf 0
         (W - (star b / α).val • (Y.stringMap Y').map Prod.snd) := by
-  let := Fintype.ofFinite X
-  let := Fintype.ofFinite X'
+  let : Fintype X := Fintype.ofInjective (Y.indexEquiv ∘ Sum.inl)
+    (Y.indexEquiv.injective.comp Sum.inl_injective)
+  let : Fintype X' := Fintype.ofInjective (Y'.indexEquiv ∘ Sum.inl)
+    (Y'.indexEquiv.injective.comp Sum.inl_injective)
   -- Take a splitting `D` along the maps of positive degree. The constant term is a theta value of
   -- the zero term, so the finite zero term does not vanish at `sh`, and `sh` lies in its support.
   obtain ⟨m, s₀, V₀, D, -, h_proj, h_theta⟩ :

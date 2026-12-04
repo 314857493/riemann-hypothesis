@@ -5,6 +5,7 @@ import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.UnitaryGroup
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.Adelic.Reduction.FiniteVolume
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
@@ -283,64 +284,54 @@ private lemma New.Variety.exists_isCompact_gram_mkAdelicGL_mem (E n : Type) [Fie
       ∀ (J : GL n E) (x : GL n (𝔸f E)), IsFrameFor J.val x →
         ∃ a : NumberField.InfinitePlace E → GL n ℂ,
           star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) ∈ B := by
-  -- `B` consists of the `g` such that `g` and `g⁻¹` have entries that are integral and of norm at
-  -- most `1` at infinity.
-  let box : Set (Matrix n n (𝔸 E)) :=
-    (Metric.closedBall (0 : NumberField.InfinitePlace E → ℂ) 1 ×ˢ (Ô E : Set (𝔸f E))).matrix
-  have h_box : IsCompact box := isCompact_closedBall_prod_integral.matrix
-  refine ⟨embedProduct (Matrix n n (𝔸 E)) ⁻¹' (box ×ˢ (MulOpposite.op '' box)),
-    isClosedEmbedding_embedProduct.isCompact_preimage
-      (h_box.prod (h_box.image_of_continuous MulOpposite.op)), fun J x h_frame ↦ ?_⟩
-  -- Choose `a` making `J` unitary. The Gram matrix is then unitary at infinity and a unit scalar
-  -- at the finite places.
+  -- At infinity the Gram matrices are unitary; at finite places they are integral unit scalars.
+  let s : (Ô ℚ)ˣ →* GL n (𝔸f E) := (Matrix.GeneralLinearGroup.scalar n).comp
+    (Units.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom)
+  let F (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) :=
+    mkAdelicGL (fun w ↦ Unitary.toUnits (p.1 w), s p.2)
+  have : CompactSpace (unitary (Matrix n n ℂ)) :=
+    isCompact_iff_compactSpace.mp (TauCeti.Matrix.isCompact_unitaryGroup (n := n) (𝕜 := ℂ))
+  have : CompactSpace (Ô ℚ) := isCompact_iff_compactSpace.mp isCompact_Ô
+  have hval : Continuous (fun p ↦ (F p).val) := by
+    change Continuous
+      (fun p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ ↦
+        (Matrix.of fun i j ↦ (fun w ↦ (p.1 w).val i j, (s p.2) i j)) : _ → Matrix n n (𝔸 E))
+    refine continuous_matrix fun i j ↦ (continuous_pi fun w ↦ ?_).prodMk ?_
+    · have hc : Continuous (fun u : unitary (Matrix n n ℂ) ↦ (u.val : Matrix n n ℂ)) :=
+        continuous_subtypeVal
+      exact (hc.matrix_elem i j).comp ((continuous_apply w).comp continuous_fst)
+    · have h : Continuous
+          (fun p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ ↦
+            finAdeleIncl ℚ E ((p.2 : Ô ℚ) : 𝔸f ℚ)) :=
+        (continuous_adeleMap (algebraMap ℚ E)).comp
+          (continuous_subtypeVal.comp (Units.continuous_val.comp continuous_snd))
+      exact (continuous_pi fun _ : n ↦ h).matrix_diagonal.matrix_elem i j
+  have hinv (p : (NumberField.InfinitePlace E → unitary (Matrix n n ℂ)) × (Ô ℚ)ˣ) :
+      F p⁻¹ = (F p)⁻¹ := by
+    dsimp only [F]
+    rw [← map_inv]
+    congr 1
+    exact Prod.ext (funext fun w ↦ map_inv Unitary.toUnits (p.1 w)) (map_inv s p.2)
+  have hF : Continuous F := Units.continuous_iff.mpr
+    ⟨hval, by
+      have h := hval.comp continuous_inv
+      change Continuous (fun p ↦ (F p⁻¹).val) at h
+      simpa only [hinv] using h⟩
+  refine ⟨Set.range F, isCompact_range hF, fun J x h_frame ↦ ?_⟩
   have h_unitary (w : NumberField.InfinitePlace E) :
       ∃ a : GL n ℂ, star a.val * J.val.map (Φ w) * a.val ∈ unitary (Matrix n n ℂ) := by
     simpa using exists_star_mul_mul_mem_unitary (.map (Φ w) J) h_frame.isHermitian_map
   choose a ha using h_unitary
   obtain ⟨ν, hν⟩ : ∃ ν : (Ô ℚ)ˣ,
       x.valᴴ * J.val.map (algebraMap E (𝔸f E)) * x.val = finAdeleIncl ℚ E ν • 1 := h_frame
-  let u : NumberField.InfinitePlace E → GL n ℂ := fun w ↦ Unitary.toUnits ⟨_, ha w⟩
-  let s (d : (Ô ℚ)ˣ) : GL n (𝔸f E) :=
-    d.map ((finAdeleIncl ℚ E).domRestrict (Ô ℚ)).toMonoidHom • (1 : GL n (𝔸f E))
-  let g₀ : GL n (𝔸 E) := mkAdelicGL (u, s ν)
-  have h_gram : star (mkAdelicGL (a, x)) * .map toAdele J * mkAdelicGL (a, x) = g₀ := by
-    refine ext (matrix_ext_𝔸 (fun w ↦ ?_) ?_)
-    · push_cast [Matrix.map_mul]
-      rfl
-    · push_cast [Matrix.map_mul]
-      exact hν
-  use a
-  rw [h_gram]
-  have h_mem_box (v : NumberField.InfinitePlace E → GL n ℂ)
-      (hv : ∀ w, (v w).val ∈ unitary (Matrix n n ℂ)) (d : (Ô ℚ)ˣ) :
-      (mkAdelicGL (v, s d)).val ∈ box := by
-    intro i j
-    refine ⟨?_, ?_⟩
-    · rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg zero_le_one]
-      intro w
-      exact entry_norm_bound_of_unitary (hv w) i j
-    · change (s d).val i j ∈ Ô E
-      dsimp only [s]
-      rw [Units.val_smul, Units.val_one, Matrix.smul_apply, Matrix.one_apply]
-      split_ifs
-      · rw [Units.smul_def, smul_eq_mul, mul_one]
-        exact (adeleMap_mem_Ô (algebraMap ℚ E)).mpr d.val.prop
-      · rw [smul_zero]
-        exact zero_mem (Ô E)
-  have hs_inv : (s ν)⁻¹ = s ν⁻¹ := by
-    refine (eq_inv_of_mul_eq_one_left (Units.ext ?_)).symm
-    dsimp only [s]
-    rw [Units.val_mul, Units.val_smul, Units.val_smul, Units.val_one, Units.smul_def,
-      Units.smul_def, smul_mul_smul_comm, ← Units.val_mul, ← map_mul, inv_mul_cancel, map_one,
-      Units.val_one, one_smul, mul_one]
-  have h_inv : g₀⁻¹ = mkAdelicGL (u⁻¹, s ν⁻¹) := by
-    rw [← map_inv, Prod.inv_mk, hs_inv]
-  refine ⟨h_mem_box u ha ν, _, ?_, congrArg (fun g ↦ MulOpposite.op g.val) h_inv.symm⟩
-  refine h_mem_box u⁻¹ (fun w ↦ ?_) ν⁻¹
-  rw [Pi.inv_apply]
-  dsimp only [u]
-  rw [← map_inv]
-  exact (⟨_, ha w⟩⁻¹ : unitary (Matrix n n ℂ)).property
+  use a, (fun w ↦ ⟨_, ha w⟩, ν)
+  refine Units.ext (matrix_ext_𝔸 (fun w ↦ ?_) ?_)
+  · push_cast [Matrix.map_mul]
+    rfl
+  · push_cast [Matrix.map_mul]
+    change Matrix.diagonal (fun _ : n ↦ finAdeleIncl ℚ E ν) = _
+    rw [← Matrix.smul_one_eq_diagonal]
+    exact hν.symm
 
 /-- If `r` and `y` are frames for the same rational form `β` and lie in one coset of `V`, then
 `r` and `Y y`, for `Y` in `GL_n(E)`, lie in one double coset `GL_n(E) r (GU E n ⊓ V)`. -/
