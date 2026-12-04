@@ -217,10 +217,9 @@ lemma inner_kernel_form (he : IsCuspKernel B e)
   classical
   -- Unfold the sum over `V.Γ`, and use that `K` and `e` fix `v`.
   let χ : Gf E n → ℂ := Set.indicator K 1
-  have hχ : ∫ y, χ y = volume.real (K : Set (Gf E n)) := by
-    simp [χ, Pi.one_def, integral_indicator_const, hK.isOpen.measurableSet]
   have hχ_int : Integrable χ :=
-    .of_integral_ne_zero (hχ.trans_ne (ofReal_ne_zero.2 (measureReal_pos_of_isLevel K).ne'))
+    (integrableOn_const (C := (1 : ℂ)) hK.isCompact.measure_ne_top).integrable_indicator
+      hK.isOpen.measurableSet
   have h_int : Integrable fun y : G E s ↦ e (g⁻¹ * y).1 * χ (g⁻¹ * y).2 * v.val.val y :=
     v.val.property.isBoundedMeasurable.integrable_mul_comp
       (.comp_mul_left (μ := volume) (he.integrable.mul_prod hχ_int) g⁻¹) id measurable_id
@@ -230,16 +229,13 @@ lemma inner_kernel_form (he : IsCuspKernel B e)
         have h_rat (γ : V.Γ) (y : G E s) : v.1.1 (γ * y) = v.1.1 y := v.1.2.rat_mul γ γ.2 y
         -- Insert the kernel for the conjugate of `F` in the Petersson product.
         simp [χ, inner_eq_petersson, petersson, hF, h_rat, mul_assoc, ← tsum_mul_right]
-    _ = ∫ y : G E s, e y.1 * v.val.val (g * (y.1, 1)) * χ y.2 := by
+    _ = ∫ y : G E s, e y.1 * Set.indicator K 1 y.2 * v.val.val (g * y) := by
         rw [← integral_mul_left_eq_self _ g]
-        congr with y
-        -- Where `χ` is not `0`, right translation by the finite part fixes `v`, of level `K`.
-        have h_level (hy : y.2 ∈ K) : v.val.val (g * y) = v.val.val (g * (y.1, 1)) := by
-          simpa [Prod.mul_def] using mem_levelSpace_formRep_iff.1 v.property y.2 hy (g.1 * y.1, g.2)
-        simp +contextual [χ, Set.indicator, h_level]
-    _ = realConv e v.1.1 g * ∫ y, χ y := integral_prod_mul (fun y ↦ e y * v.1.1 (g * (y, 1))) _
+        simp [χ]
     _ = volume.real (K : Set (Gf E n)) * v.val.val g := by
-        rw [v.val.property.realConv_eq he.integrable, hχ, mul_comm]
+        rw [integral_mul_indicator_mul_eq_smul_realConv hK.isOpen.measurableSet
+          (mem_levelSpace_formRep_iff.1 v.property), v.val.property.realConv_eq he.integrable]
+        exact Complex.real_smul
 
 /-- The kernel for the characteristic function of the level: if `e` is a cusp kernel, `K` a level
 and `b` an orthonormal basis of the forms of type `e` and level `K`, then
