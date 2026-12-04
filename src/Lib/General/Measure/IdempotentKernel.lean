@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
+public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Basic
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
@@ -219,12 +220,17 @@ structure IsIdempotentKernel (e : G → ℂ) where
   /-- With `δ_x` the point mass at `x`, the convolution `e * δ_x * e` is `e x⁻¹ / e 1` times `e`. -/
   convolution_eq (x y : G) : ∫ z : G, e z * e ((z * x)⁻¹ * y) = e x⁻¹ / e 1 * e y
 
+/-- The idempotent-kernel identities for `volume`, in the measure-parametrized form. -/
+lemma IsIdempotentKernel.toTauCeti (he : IsIdempotentKernel e) :
+    TauCeti.IsIdempotentKernel e volume :=
+  ⟨he.continuous, he.integrable, he.apply_inv, he.apply_one_ne_zero, he.convolution_eq⟩
+
 /-- Let `e : G → ℂ` be an idempotent kernel on the group `G` (`IsIdempotentKernel`): it is
 continuous and integrable for `volume`, `e g⁻¹` is the conjugate of `e g`, `e 1 ≠ 0`, and
 `∫ e z * e ((z * x)⁻¹ * y) dz = e x⁻¹ * e y / e 1` for all `x`, `y`. Then for every `y`,
 `∫ e z * e (z⁻¹ * y) dz = e y`, that is `e * e = e`; this is the defining identity at `x = 1`. -/
 lemma IsIdempotentKernel.convolution_self (h : IsIdempotentKernel e) (y : G) :
-    ∫ z : G, e z * e (z⁻¹ * y) = e y := by
-  simpa [h.apply_one_ne_zero] using h.convolution_eq 1 y
+    ∫ z : G, e z * e (z⁻¹ * y) = e y :=
+  h.toTauCeti.integral_mul_inv_mul y
 
 end New

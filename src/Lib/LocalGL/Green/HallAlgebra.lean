@@ -91,7 +91,7 @@ def SimClass : Type _ :=
 product is parabolic induction (sum over stable subspaces). -/
 @[implicit_reducible]
 def Hall : Type _ := SimClass k → ℂ
-  deriving AddCommGroup, Module ℂ, TopologicalSpace, T2Space, IsTopologicalAddGroup
+  deriving AddCommGroup, Module ℂ, TopologicalSpace
 
 variable {k}
   {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] (g : End k V) (c : SimClass k)

@@ -3,6 +3,7 @@ module
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import Mathlib.Order.Interval.Finset.Box
+import TauCeti.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.Avatar.HeckeBaseChange
 public import Lib.SiegelWeil.Tower.RealConeIntegral
@@ -406,15 +407,12 @@ lemma integral_ideleClass_tsum {β : Bool} {ρ : Measure (𝔸f E)ˣ} [SFinite �
   have hT : MeasurePreserving T (m.prod count) ((m₁.prod (m₂.prod haar)).prod ρ) :=
     measurePreserving_prod_parameters hφ m₁ m₂
   obtain ⟨J, hJ⟩ := exists_equiv_principalAdeleUnits E β
-  have h_sum : Θ = fun p ↦ ∫ ξ, Z (T (p, ξ)).1 * ζ (T (p, ξ)).2 ∂count := by
+  have h_sum : Θ = fun p ↦ ∑' ξ : principalAdeleUnits E, Z (T (p, ξ)).1 * ζ (T (p, ξ)).2 := by
     funext ⟨⟨a, y₁⟩, y₂⟩
-    rw [hΘ, integral_count_eq_tsum, ← J.tsum_eq]
+    rw [hΘ, ← J.tsum_eq]
     simp [T, φ, Subgroup.smul_def, hJ, j]
-  obtain ⟨h_int, h_value⟩ : Integrable (fun q ↦ Z (T q).1 * ζ (T q).2) (m.prod count) ∧
-      ∫ p, ∫ ξ, Z (T (p, ξ)).1 * ζ (T (p, ξ)).2 ∂count ∂m =
-        ∫ z, Z z.1 * ζ z.2 ∂(m₁.prod (m₂.prod haar)).prod ρ := hT.fubini (hZ.mul_prod hζ)
   rw [h_sum, ← integral_prod_mul]
-  exact ⟨h_int.integral_prod_left, h_value⟩
+  exact hT.integral_tsum (hZ.mul_prod hζ)
 
 end
 
