@@ -3,7 +3,8 @@ module
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Subring.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Splitting
-public import Lib.Cohomology.ProperBaseChange.LineCharts
+public import Lib.Cohomology.Etale.Basic
+public import Lib.General.Algebra.AdicCompletion
 
 /-!
 # Splitting absolutely integrally closed subrings with a Mayer–Vietoris sequence
@@ -31,8 +32,6 @@ Notions from other files:
 * `New.Variety.locConstSpec`: For an abelian group Λ, the functor on commutative rings sending A to
   the group of locally constant functions Spec A → Λ; it sends a ring map to pull-back along the map
   of spectra.
-* `New.Variety.IsLineChartCase` (in `Lib.Cohomology.ProperBaseChange.LineCharts`): the condition on
-  the chart `R[1 / a]` of a line modulo an ideal `I` of `R`.
 
 ## Relation to the literature
 
