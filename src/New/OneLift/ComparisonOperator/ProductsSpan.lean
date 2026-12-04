@@ -642,53 +642,35 @@ private noncomputable def approxTarget (h : GInf D.E (D.signsW j)) : ℂ :=
       (paddedMinorProd j) h' (G.sum ((h, 1), 1)).1 *
     holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'
 
-/-- Suppose `g₁` is a peak of the carrier form and `K, c : GInf D.E (1 ⊕ᵥ -1) → ℂ` satisfy
-`Continuous (fun h' ↦ K h' - c h')` and
-`‖K h' - c h'‖ ≤ (D.b ^ (20 * nStar D))⁻¹ * (maxOpNorm h' * r) ^ (6 * nStar D) * ‖c₁‖` with
-`0 ≤ r ≤ R`. If `φ(g₁ h') c(h') m₁(h')` is integrable and `target₁ = J * (φ(g₁) * c₁)` with
-`J = ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2 > 0`, then the difference of
-the integrals of `φ(g₁ h') K(h') m₁(h')` and `φ(g₁ h') c(h') m₁(h')` has norm at most
-`2 * (D.b ^ (19 * nStar D))⁻¹ * ‖target₁‖ * R ^ (6 * nStar D)`. -/
+/-- If `g₁` is a peak of the carrier form and `K`, `c` on `GInf D.E (1 ⊕ᵥ -1)` have continuous
+difference bounded by `ε * maxOpNorm h' ^ (6 * nStar D)`, with the `c`-integrand integrable, then
+the difference of the integrals with `K` and `c` has norm at most
+`2 * ‖carrierForm D.E D.m g₁‖ * ε * D.b ^ nStar D` times the `L²` norm squared of
+`holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j)`. -/
 private lemma norm_integral_sub_integral_le
     (g₁_peak : IsPeak (carrierForm D.E D.m) g₁)
-    {K c : GInf D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ) → ℂ} {c₁ target₁ : ℂ} {r R : ℝ}
-    (hr_nonneg : 0 ≤ r) (hr_le : r ≤ R)
+    {K c : GInf D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ) → ℂ} {ε : ℝ}
     (h_cont : Continuous fun h' ↦ K h' - c h')
     (h_near : ∀ h' : GInf D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ),
-      ‖K h' - c h'‖ ≤ (D.b ^ (20 * nStar D))⁻¹ * (maxOpNorm h' * r) ^ (6 * nStar D) * ‖c₁‖)
+      ‖K h' - c h'‖ ≤ ε * maxOpNorm h' ^ (6 * nStar D))
     (hc_int : MeasureTheory.Integrable fun h' ↦ carrierForm D.E D.m (g₁ * (h', 1)) * c h' *
-      holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h')
-    (htarget₁ : target₁ = (∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2) *
-      (carrierForm D.E D.m g₁ * c₁))
-    (hJ_pos : 0 < ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2) :
+      holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h') :
     ‖(∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * K h' *
         holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h') -
       (∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * c h' *
         holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h')‖ ≤
-      2 * (D.b ^ (19 * nStar D))⁻¹ * ‖target₁‖ * R ^ (6 * nStar D) := by
-  let φ := carrierForm D.E D.m
-  let m₁ := holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D)
-  let J : ℝ := ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2
-  let ε : ℝ := (D.b ^ (20 * nStar D))⁻¹ * r ^ (6 * nStar D) * ‖c₁‖
-  have A_le (h' : GInf D.E (1 ⊕ᵥ -1)) : ‖K h' - c h'‖ ≤ ε * maxOpNorm h' ^ (6 * nStar D) :=
-    (h_near h').trans_eq (by ring)
-  obtain ⟨diff_int, diff_le⟩ := integral_peak_mul_holMinorsPi j g₁ g₁_peak h_cont A_le
-  have h_diff : (∫ h', φ (g₁ * (h', 1)) * K h' * m₁ h') -
-      (∫ h', φ (g₁ * (h', 1)) * c h' * m₁ h') =
-      ∫ h', φ (g₁ * (h', 1)) * (K h' - c h') * m₁ h' := by
+      2 * ‖carrierForm D.E D.m g₁‖ * ε * D.b ^ nStar D *
+        ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2 := by
+  obtain ⟨diff_int, diff_le⟩ := integral_peak_mul_holMinorsPi j g₁ g₁_peak h_cont h_near
+  have h_diff : (∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * K h' *
+        holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h') -
+      (∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * c h' *
+        holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h') =
+      ∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * (K h' - c h') *
+        holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h' := by
     rw [sub_eq_iff_eq_add, ← MeasureTheory.integral_add diff_int hc_int]
-    simp [φ, m₁, ← add_mul, ← mul_add]
-  have norm_one : ‖target₁‖ = J * (‖φ g₁‖ * ‖c₁‖) := by
-    simp [htarget₁, abs_of_pos hJ_pos, J, φ]
-  calc ‖(∫ h', φ (g₁ * (h', 1)) * K h' * m₁ h') - (∫ h', φ (g₁ * (h', 1)) * c h' * m₁ h')‖
-    _ ≤ 2 * ‖φ g₁‖ * ε * D.b ^ nStar D * J := by rwa [h_diff]
-    _ ≤ 2 * ‖φ g₁‖ * ((D.b ^ (20 * nStar D))⁻¹ * R ^ (6 * nStar D) * ‖c₁‖) *
-        D.b ^ nStar D * J := by
-      unfold ε
-      grw [hr_le]
-    _ = 2 * (D.b ^ (19 * nStar D))⁻¹ * ‖target₁‖ * R ^ (6 * nStar D) := by
-      rw [norm_one, ← inv_pow_twenty_mul_pow_nStar D]
-      ring
+    simp [← add_mul, ← mul_add]
+  rwa [h_diff]
 
 end ApproxTarget
 
@@ -761,13 +743,25 @@ private lemma exists_choiceFn_approx_at
       (integrable_holMinorsPi h_rank ho u₁_dom u₁_gap) g₁ Ψ
   refine ⟨c, fun h ↦ ?_⟩
   -- The difference is the integral of `φ° (θ Ψ - c_P) m_u₁`, to which the peak bound applies.
+  let J : ℝ := ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2
   let ι : GInf D.E (padSigns j) := (G.sum ((h, 1), 1)).1
+  let ε : ℝ := (D.b ^ (20 * nStar D))⁻¹ * maxOpNorm ι ^ (6 * nStar D) * ‖cP 1 1‖
   have h_point : G.sum (g * (h, 1), 1) = G.sum (g, 1) * (ι, 1) := by
     simp [ι, G.sum, Pi.mul_def, ← map_mul]
-  rw [sum_eq, h_point]
-  exact norm_integral_sub_integral_le j g₁ g₁_peak (by positivity)
-    (maxOpNorm_sum_one_le j h) (by fun_prop [polyMatrixCoeff, modKernel])
-    (fun h' ↦ θ_near h' ι) (hF₀_int h) hF₀_one hJ_pos
+  have norm_one : ‖approxTarget j g₁ 1‖ = J * (‖φ g₁‖ * ‖cP 1 1‖) := by
+    simp [hF₀_one, abs_of_pos hJ_pos, J, φ, cP]
+  calc ‖∑ i, c i * choiceFn j i (g * (h, 1)) - approxTarget j g₁ h‖
+    _ ≤ 2 * ‖φ g₁‖ * ε * D.b ^ nStar D * J := by
+      rw [sum_eq, h_point]
+      exact norm_integral_sub_integral_le j g₁ g₁_peak (by fun_prop [polyMatrixCoeff, modKernel])
+        (fun h' ↦ (θ_near h' ι).trans_eq (by ring)) (hF₀_int h)
+    _ ≤ 2 * ‖φ g₁‖ * ((D.b ^ (20 * nStar D))⁻¹ * maxOpNorm h ^ (6 * nStar D) * ‖cP 1 1‖) *
+        D.b ^ nStar D * J := by
+      unfold ε
+      grw [maxOpNorm_sum_one_le j h]
+    _ = 2 * (D.b ^ (19 * nStar D))⁻¹ * ‖approxTarget j g₁ 1‖ * maxOpNorm h ^ (6 * nStar D) := by
+      rw [norm_one, ← inv_pow_twenty_mul_pow_nStar D]
+      ring
 
 /-- There is a bounded function `F₀` on the real group of `W_j` with `F₀ 1 ≠ 0` such that, at every
 adelic `g` off the cusps, in the sense that the lattice of `W_j` moved by `g` has first minimum at
