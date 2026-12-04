@@ -73,7 +73,7 @@ lemma image_comp_eq (w : InfinitePlace E) (f : ℤ → ℤ) :
       (range (card n)).image (fun p : ℕ ↦ f (hcParameter κ ec (card n) w p)) := by
   simpa [image_image, Function.comp_def] using congrArg (image f) (hl.image_eq w)
 
-open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def)
+open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def shiftedEntry shiftedEntry_def)
 
 /-- When `(κ, ec)` lifts from rank `n` to rank `n'` along `eb`, at each infinite place `w` the
 shifted entries of `l w` together with `doubledBlock (card n' - card n)` match the first `card n'`
@@ -108,8 +108,9 @@ private lemma image_shiftedEntry_union_doubledBlock (hκ : IsLiftWeight n n' κ 
       Finset.sum_empty]
     omega
   have h_small : univ.image (shiftedEntry (eb w) (card n') (l w)) =
-      (range (card n)).image entry :=
-    (hl.image_comp_eq w fun y : ℤ ↦ y - 2 * eb w + card n').trans
+      (range (card n)).image entry := by
+    rw [show shiftedEntry (eb w) (card n') (l w) = _ from funext (shiftedEntry_def _ _ _)]
+    exact (hl.image_comp_eq w fun y : ℤ ↦ y - 2 * eb w + card n').trans
       (image_congr fun p hp ↦ (h_low p (mem_range.1 hp)).1)
   have h_block : doubledBlock (card n' - card n) = (Ico (card n) (card n')).image entry := by
     -- Number the tail indices starting at zero.
@@ -125,7 +126,7 @@ private lemma image_shiftedEntry_union_doubledBlock (hκ : IsLiftWeight n n' κ 
       Ico_union_Ico_eq_Ico (Nat.zero_le _) h_lt.le]
   · obtain ⟨p, hp, hc⟩ : ∃ p < card n, l w c = hcParameter κ _ (card n) w p := (hl w).2 c
     have ⟨h_eq, h_pos⟩ := h_low p hp
-    change 0 < l w c - 2 * eb w + card n'
+    rw [shiftedEntry_def]
     omega
 
 /-- Theta correspondence of definite spaces of ranks `n < n'`. Let `E` be a number field, let
@@ -150,12 +151,13 @@ lemma paramsCorrespond_iff (hκ : IsLiftWeight n n' κ eb ec) :
       mem_image.1 (by
         rw [← h_entries, ← (h_rule w).entries_of_le h_lt.le]
         exact mem_image_of_mem _ (mem_univ r))
-    exact ⟨p, mem_range.1 hp, by simp only [shiftedEntry] at h_eq; omega⟩
+    exact ⟨p, mem_range.1 hp, by simp only [shiftedEntry_def] at h_eq; omega⟩
   · intro hl' w
     obtain ⟨h_entries, h_pos⟩ := hl.image_shiftedEntry_union_doubledBlock (ea := ea) hκ w
     refine ⟨hl.hasGap w _, hl'.hasGap w _, fun _ ↦ ?_, fun h_ge ↦ absurd h_lt h_ge.not_gt,
       -- The signs are all `1`; the last condition concerns negative shifted entries of `l`.
       fun _ _ _ _ ↦ rfl, fun c _ _ h_neg ↦ absurd (h_pos c) h_neg.not_gt⟩
+    rw [show shiftedEntry (ea w) (card n) _ = _ from funext (shiftedEntry_def _ _ _)]
     exact (hl'.image_comp_eq w fun y : ℤ ↦ y - 2 * ea w + card n).trans h_entries.symm
 
 end New.IsHCParam
