@@ -118,7 +118,13 @@ lemma enorm_amplitude_le (c c' : S.Classes) :
   grw [amplitude, MeasureTheory.eNorm_integral_le_lintegral_eNorm, enorm_toReal_smul_le,
     amplitudeMajorant]
 
+end New.Filling
+
+end AmplitudeBounds
+
 section CutSupport
+
+namespace New.Filling
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
@@ -149,11 +155,9 @@ lemma isNear_of_amplitudeMajorant_ne_zero {c c' : S.Classes} {γ : S.G E}
   by_contra hy
   exact h_far ⟨y, mem_boxedPoints_of_cut_integrand_ne_zero hy⟩
 
-end CutSupport
-
 end New.Filling
 
-end AmplitudeBounds
+end CutSupport
 
 /-!
 ## Integral of a class cutoff over the real unipotent group
