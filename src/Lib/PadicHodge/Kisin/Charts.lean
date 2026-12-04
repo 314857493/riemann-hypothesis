@@ -4,7 +4,6 @@ public import Mathlib.Algebra.CharP.Subring
 public import Mathlib.RingTheory.Polynomial.DegreeLT
 public import Mathlib.RingTheory.PowerSeries.Basic
 import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
-import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.HopfAlgebra.Basic
@@ -14,7 +13,11 @@ import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
+import TauCeti.RingTheory.Perfectoid.ShiftedFontaineTheta
+import TauCeti.RingTheory.PowerSeries.AdicComplete
 import TauCeti.RingTheory.PowerSeries.Trunc
+import TauCeti.RingTheory.WittVector.FiniteField
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import Lib.PadicHodge.PeriodRings.CrystallineRings
 import Lib.General.Topology
@@ -90,25 +93,11 @@ def flatFq : Subring OFlat := (iterateFrobenius OFlat p f).eqLocus (RingHom.id O
 /-- The subring `flatFq f` of the x in `OFlat` (O^♭, the tilt of the integers of ℂ_p) with
 x^{p^f} = x has p^f elements. -/
 @[simp]
-lemma card_flatFq : Nat.card (flatFq f) = p ^ f.val := open Polynomial in by
-  -- The elements of `flatFq f` are the roots of the separable polynomial `X ^ p ^ f - X`, which
-  -- splits over `OFlat`: its roots in the algebraically closed fraction field `CFlat` are integral
-  -- over `OFlat`, hence lie in `OFlat` (`OFlat.isAbsIntegrallyClosed`).
-  let P : Polynomial OFlat := Polynomial.X ^ p ^ f.val - Polynomial.X
-  have h_monic : P.IsMonicOfDegree (p ^ f.val) :=
-    (isMonicOfDegree_X_pow OFlat (p ^ f.val)).sub (by simp [elim])
-  have h_nodup : P.roots.Nodup := nodup_roots (galois_poly_separable p _ (by simp))
-  have h_inj : Function.Injective (algebraMap OFlat CFlat) := IsFractionRing.injective OFlat CFlat
-  have h_integral (x : CFlat) (hx : x ∈ (P.map (algebraMap OFlat CFlat)).roots) :
-      IsIntegral OFlat x :=
-    ⟨P, h_monic.monic, (mem_roots_map_of_injective h_inj h_monic.ne_zero).mp hx⟩
-  have h_splits : P.Splits := (IsAlgClosed.splits _).of_splits_map_of_injective h_inj
-    fun x hx ↦ OFlat.isAbsIntegrallyClosed.mem_range_of_isIntegralElem (h_integral x hx)
-  have h_mem (x : OFlat) : x ∈ P.roots ↔ x ∈ flatFq f := by
-    aesop (add simp [h_monic.ne_zero, sub_eq_zero, P])
-  calc Nat.card (flatFq f) = P.roots.card := Nat.subtype_card ⟨P.roots, h_nodup⟩ h_mem
-    _ = P.natDegree := h_splits.natDegree_eq_card_roots.symm
-    _ = p ^ f.val := h_monic.natDegree_eq
+lemma card_flatFq : Nat.card (flatFq f) = p ^ f.val := by
+  have : TauCeti.IsAbsolutelyIntegrallyClosed OFlat := ⟨OFlat.isAbsIntegrallyClosed.exists_root⟩
+  rw [show flatFq f = TauCeti.frobeniusFixedSubring OFlat p f from
+    Subring.ext fun _ ↦ TauCeti.mem_frobeniusFixedSubring.symm]
+  exact TauCeti.IsAbsolutelyIntegrallyClosed.natCard_frobeniusFixedSubring p f.ne_zero
 
 instance : Finite (flatFq f) := Nat.finite_of_card_ne_zero (by simp [NeZero.ne])
 
@@ -223,18 +212,8 @@ lemma exists_chart_of_pow_mul_eq_neg (f : ℕ+) {x : OC} {e : ℕ} (v : OCˣ) (h
 
 /-- The ring `WittFq f` of Witt vectors of the field with `p ^ f` elements is a finite
 `ℤ_p`-module. -/
-instance {f : ℕ+} : Module.Finite ℤ_[p] (WittFq f) := by
-  -- The finitely many Teichmüller lifts generate `WittFq f` modulo `p`, hence generate it.
-  let T : (flatFq f →₀ ℤ_[p]) →ₗ[ℤ_[p]] WittFq f :=
-    Finsupp.lift (WittFq f) ℤ_[p] (flatFq f) (teichmuller p)
-  have h_haus : IsHausdorff (maximalIdeal ℤ_[p]) (WittFq f) := by
-    simp [(isAdicComplete_over_base _).toIsHausdorff, PadicInt.maximalIdeal_eq_span_p]
-  have mod_p :
-      Function.Surjective ((maximalIdeal ℤ_[p] • ⊤ : Submodule ℤ_[p] (WittFq f)).mkQ ∘ₗ T) := by
-    rintro ⟨a⟩
-    refine ⟨Finsupp.single (a.coeff 0) 1, SModEq.sub_mem.mpr ?_⟩
-    simp [T, p_dvd_iff, map_sub, PadicInt.maximalIdeal_eq_span_p, map_span, mem_span_singleton]
-  exact .of_surjective T (surjective_of_mkQ_comp_surjective mod_p)
+instance {f : ℕ+} : Module.Finite ℤ_[p] (WittFq f) :=
+  TauCeti.WittVector.instFinitePadicInt p (flatFq f)
 
 /-- Frobenius and the Galois group, acting through the monoid `FrobGal`, map the constants
 `WittFq f` of `Ainf` to constants. -/
@@ -395,25 +374,12 @@ instance : c.maxIdeal.IsMaximal := by
 
 /-- The ring `S` of a chart is complete and separated for its maximal ideal `(p, z)`. -/
 instance : IsAdicComplete c.maxIdeal c.S := by
-  -- `S` is a Noetherian domain, so it is separated by Krull's intersection theorem.
-  have haus : IsHausdorff c.maxIdeal c.S := by
-    have h_noetherian : IsNoetherianRing c.S := isNoetherianRing_range c.seriesMap.toRingHom
-    exact .of_isDomain c.maxIdeal IsPrime.ne_top'
-  -- Limits exist in power series, as `shiftDiff` is surjective both for `p` and for `X`.
-  have precomplete : IsPrecomplete (span {(p : (WittFq c.f)⟦X⟧), X}) (WittFq c.f)⟦X⟧ := by
-    refine isPrecomplete_of_shiftDiff_surjective (fun b ↦ ?_) out
-    -- For `p`, solve the equations coefficient by coefficient.
-    have h_solve (n : ℕ) : ∃ a : ℕ → WittFq c.f,
-        shiftDiff (WittFq c.f) (p : WittFq c.f) a = fun j ↦ PowerSeries.coeff n (b j) :=
-      (out : (shiftDiff (WittFq c.f) (p : WittFq c.f)).Surjective) _
-    choose a ha using h_solve
-    refine ⟨fun j ↦ .mk fun n ↦ a n j, funext fun j ↦ PowerSeries.ext fun n ↦ ?_⟩
-    simpa [shiftDiff, ← nsmul_eq_mul] using congrFun (ha n) j
-  have h_map : (span {(p : (WittFq c.f)⟦X⟧), X}).map c.seriesEquiv.toRingEquiv = c.maxIdeal := by
-    simp [map_span, seriesEquiv_X]
-  refine (isAdicComplete_iff c.maxIdeal c.S).mpr ⟨haus, ?_⟩
-  rw [← h_map]
-  exact (IsPrecomplete.congr_ringEquiv _ c.seriesEquiv.toRingEquiv).mpr precomplete
+  have : IsAdicComplete (maximalIdeal (WittFq c.f)) (WittFq c.f) := by
+    rw [(irreducible p).maximalIdeal_eq]; infer_instance
+  let e := c.seriesEquiv.toRingEquiv
+  rw [← Ideal.map_comap_of_surjective e.toRingHom e.surjective c.maxIdeal,
+    eq_maximalIdeal (c.maxIdeal.comap_isMaximal_of_surjective e.toRingHom e.surjective)]
+  exact (IsAdicComplete.congr_ringEquiv _ e).mpr inferInstance
 
 /-- The `m`-th power of the maximal ideal `(p, z)` of `S`, acting on `Ainf`, is the `m`-th power of
 the ideal `(p, z)` of `Ainf`, seen as an `S`-submodule. -/
@@ -694,18 +660,20 @@ def thetaPhiInv : Ainf →+* OC :=
 lemma thetaPhiInv_succ (a : Ainf) : thetaPhiInv (n + 1) (frobEnd a) = thetaPhiInv n a :=
   congrArg (thetaPhiInv n) (symm_apply_apply (ofBijective frobEnd frobEnd_bijective) a)
 
+private lemma thetaPhiInv_eq_fontaineThetaShifted :
+    thetaPhiInv (p := p) n = TauCeti.WittVector.fontaineThetaShifted OC p n :=
+  RingHom.ext fun x ↦ by
+    have h_eq : ofBijective frobEnd frobEnd_bijective =
+        WittVector.frobeniusEquiv p (PreTilt OC p) := RingEquiv.ext frobEnd_eq_frobenius
+    rw [TauCeti.WittVector.fontaineThetaShifted_apply, ← h_eq]
+    simp [thetaPhiInv, inv_pow, theta]
+
 /-- Modulo `p`, the value `θ (φ^{-n} a)` is the `n`-th component of the reduction of `a` modulo
 `p`, an element of the tilt. Here `ModP OC p` is `OC ⧸ (p)`, and the ascription to it is the
 quotient map `Ideal.Quotient.mk`. -/
 lemma mk_thetaPhiInv_eq_coeff (a : Ainf) :
-    (thetaPhiInv n a : ModP OC p) = PreTilt.coeff n a.constantCoeff := by
-  induction n generalizing a with
-  | zero => exact mk_fontaineTheta a
-  | succ n ih =>
-    -- Write `a = φ b`: `φ` shifts both sides by one step.
-    obtain ⟨b, rfl⟩ : ∃ b : Ainf, frobEnd b = a := frobEnd_bijective.surjective a
-    rw [thetaPhiInv_succ, constantCoeff_frobEnd, ih b, ← frobenius_def]
-    exact (PreTilt.coeff_frobenius n (constantCoeff b)).symm
+    (thetaPhiInv n a : ModP OC p) = PreTilt.coeff n a.constantCoeff :=
+  thetaPhiInv_eq_fontaineThetaShifted n ▸ TauCeti.WittVector.mk_fontaineThetaShifted_eq_coeff n a
 
 /-- The map θ ∘ φ^{-n} commutes with the action of G_p. -/
 @[simp]
@@ -735,18 +703,10 @@ lemma frobE_dvd_iff {c : Chart} {n : ℕ} {a : Ainf} : (c.frobE n).val ∣ a ↔
 /-- An element of A_inf that every θ ∘ φ^{−n} kills is zero: the ideal of such elements is
 saturated for p, and its elements vanish modulo p. -/
 lemma eq_zero_of_forall_thetaPhiInv_eq_zero {a : Ainf} (h : ∀ n : ℕ, thetaPhiInv n a = 0) :
-    a = 0 := by
-  -- Modulo `p` the value `thetaPhiInv n b` is the `n`-th component of `b`.
-  have h_const : ∀ b ∈ ⨅ n, ker (thetaPhiInv (p := p) n), b.constantCoeff = 0 := by
-    refine fun b hb ↦ Perfection.ext fun n ↦ Eq.trans ?_ (map_zero _).symm
-    change PreTilt.coeff n b.constantCoeff = 0
-    rw [← mk_thetaPhiInv_eq_coeff, mem_ker.mp (mem_iInf.mp hb n)]
-    exact map_zero _
-  -- The ideal is saturated for `p`, and an element vanishing modulo `p` is divisible by it.
-  have h_zero_dvd : ∀ b ∈ ⨅ n, ker (thetaPhiInv (p := p) n), (0 : Ainf) ∣ b :=
-    dvd_of_mem_of_constantCoeff_dvd (zero_mem _) (by simp [NeZero.ne])
-      fun b hb ↦ ⟨0, by simp [h_const b hb]⟩
-  exact zero_dvd_iff.mp (h_zero_dvd a (mem_iInf.mpr fun n ↦ mem_ker.mpr (h n)))
+    a = 0 :=
+  TauCeti.WittVector.eq_zero_of_forall_fontaineThetaShifted_eq_zero
+    (mem_nonZeroDivisors_of_ne_zero (by simp [NeZero.ne]))
+    fun n ↦ thetaPhiInv_eq_fontaineThetaShifted n ▸ h n
 
 namespace Chart
 
