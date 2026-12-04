@@ -825,6 +825,63 @@ lemma besselOrbitalIntegral_ratToInf_besselU_mul {side : FullOrCut} {u u' : S.G 
 
 variable [WeilData E]
 
+omit P [WeilData E] in
+/-- If `u⁻¹ * (w_p * σ) * u'` lies in `S.termsOver c (S.reduction k) c'` with `h_c⁻¹ (w_p σ) h_c'`
+integral off `T`, then both `h_c⁻¹ u h_c` and `h_c'⁻¹ u' h_c'` are integral off `T`. -/
+private lemma isIntegralOff_pair_of_mem_termsOver [S.IsAdmissible] {σ u u' : S.G E}
+    {p : ℕ → Eˣ} {c c' : S.Classes} (k : S.latticeStabilizer)
+    (hσ : σ ∈ floorGroup 𝔰.ϱ) (hp : ∀ a : Fin 𝔰.ϱ, (p a)⁻¹.val ∈ ratIntegralOff T)
+    (h_off : S.IsIntegralOff T (S.translateByClassReps c c' (weylElem 𝔰.ϱ p * σ)))
+    (hu : u ∈ besselU) (hu' : u' ∈ besselU)
+    (h_over : u⁻¹ * (weylElem 𝔰.ϱ p * σ) * u' ∈ S.termsOver c (S.reduction k) c') :
+    S.IsIntegralOff T (S.translateByClassReps c c u) ∧
+      S.IsIntegralOff T (S.translateByClassReps c' c' u') := by
+  obtain ⟨h_left, -⟩ := isIntegralOff_of_mem_termsOver hu hu' hσ hp h_over
+  obtain ⟨l, -, hl⟩ := h_over
+  have h_all : S.IsIntegralOff T l.val := (mem_latticeStabilizer_iff.1 l.property).1
+  rw [hl, translateByClassReps_inv_mul_mul] at h_all
+  exact ⟨h_left, (mul_mem_cancel_left (mul_mem (inv_mem h_left) h_off)).1 h_all⟩
+
+omit [WeilData E] in
+/-- For unipotent representatives `u, u'` integral off `T` representing cosets `w, w'` of
+`F.UnipotentCosets`, `u⁻¹ * γ * u'` lies in `S.termsOver c (S.reduction k) c'` if and only if
+`s⁻¹ * (w.out⁻¹ * x * w'.out) ∈ F.congruenceSubgroup`, where `x` and `s` are the projections to
+`T` of `h_c⁻¹ γ h_c'` and `k`. -/
+private lemma IsFillingData.mem_termsOver_iff_mem_congruenceSubgroup [hF : S.IsFillingData T F]
+    [Fact (S.ideleM⁻¹.val ∈ integralOff T)] {γ u u' : S.G E} {c c' : S.Classes}
+    (k : S.latticeStabilizer) {w w' : F.UnipotentCosets}
+    (h_off : S.IsIntegralOff T (S.translateByClassReps c c' γ))
+    (hu_off : S.IsIntegralOff T (S.translateByClassReps c c u))
+    (hu'_off : S.IsIntegralOff T (S.translateByClassReps c' c' u'))
+    (hu_level : w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c u) ∈ F.congruenceSubgroup)
+    (hu'_level :
+      w'.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c' c' u') ∈ F.congruenceSubgroup) :
+    u⁻¹ * γ * u' ∈ S.termsOver c (S.reduction k) c' ↔
+      (S.toPlaces T k)⁻¹ * (w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c' γ) *
+        w'.out.val) ∈ F.congruenceSubgroup := by
+  have h_term : S.IsIntegralOff T (S.translateByClassReps c c' (u⁻¹ * γ * u')) := by
+    rw [translateByClassReps_inv_mul_mul]
+    exact mul_mem (mul_mem (inv_mem hu_off) h_off) hu'_off
+  have h_conj : (S.toPlaces T k)⁻¹ *
+      (w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c u)) * (S.toPlaces T k)⁻¹⁻¹ ∈
+      F.congruenceSubgroup :=
+    conj_mem_unitaryLevel (inv_mem (mem_latticeStabilizer_iff.1 k.property).2) hu_level
+  rw [hF.mem_termsOver_iff k h_term, ← mul_mem_cancel_left h_conj,
+    ← mul_mem_cancel_right (inv_mem hu'_level), translateByClassReps_inv_mul_mul]
+  simp [mul_assoc]
+
+omit [WeilData E] in
+/-- A unipotent element `u ∈ besselU` integral off `T` representing a coset `w` of
+`F.UnipotentCosets` has the same global unipotent character as the local extended Bessel character
+of `w.out`. -/
+private lemma IsFillingData.unipotentChar_eq_extendedBesselChar [hF : S.IsFillingData T F]
+    [Fact (S.ideleM⁻¹.val ∈ integralOff T)] {d : S.Classes} {u : S.G E} {w : F.UnipotentCosets}
+    (hu : u ∈ besselU) (hu_off : S.IsIntegralOff T (S.translateByClassReps d d u))
+    (hw : w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps d d u) ∈ F.congruenceSubgroup) :
+    S.unipotentChar (S.ratToFin u) = P.extendedBesselChar F.levelUnit w.out.val := by
+  rw [← hF.extendedBesselChar_toPlaces_translateByClassReps hu hu_off,
+    P.extendedBesselChar_eq_of_inv_mul_mem hw]
+
 /-- Let `F` be a filling datum at `T` (`hF`): a large lattice datum on the completions at `T` whose
 modulus `F.levelUnit` is the component of `M = p₀p₁ = S.ideleM`. Let `M⁻¹` be integral off `T`
 (`hM_inv`). Let `γ = w_p σ`, with the inverses of the entries `p a`, `a < ϱ`, integral off `T`, `σ`
@@ -851,51 +908,23 @@ theorem IsFillingData.cosetAmplitude_eq_kloostermanSum_smul [hF : S.IsFillingDat
     hF.exists_injective_mem_besselU_and_isIntegralOff c
   obtain ⟨r', r'_inj, hr', r'_off, r'_level, r'_rep⟩ :=
     hF.exists_injective_mem_besselU_and_isIntegralOff c'
-  -- In a term `u⁻¹ γ u'` over `(c, k̄, c')`, `u` and `u'` have translates integral off `T`.
-  have h_int (u : S.G E) (hu : u ∈ besselU) (u' : S.G E) (hu' : u' ∈ besselU)
-      (h_over : u⁻¹ * γ * u' ∈ S.termsOver c (S.reduction k) c') :
-      S.IsIntegralOff T (S.translateByClassReps c c u) ∧
-        S.IsIntegralOff T (S.translateByClassReps c' c' u') := by
-    obtain ⟨h_left, -⟩ := isIntegralOff_of_mem_termsOver hu hu' hσ hp h_over
-    obtain ⟨l, -, hl⟩ := h_over
-    have h_all : S.IsIntegralOff T l.val := (mem_latticeStabilizer_iff.1 l.property).1
-    rw [hl, translateByClassReps_inv_mul_mul] at h_all
-    exact ⟨h_left, (mul_mem_cancel_left (mul_mem (inv_mem h_left) h_off)).1 h_all⟩
   -- Unfolding: each double coset gives one orbital integral at the infinite places.
   have h_sum := hasSum_besselOrbitalIntegral_cosetAmplitude (side := side) hσ p hr hr' r_inj r'_inj
-    fun u hu u' hu' h_over ↦ (h_int u hu u' hu' h_over).imp (r_rep u hu) (r'_rep u' hu')
-  -- Rational and local pairs: `(r w)⁻¹ γ (r' w')` is a term over `(c, k̄, c')` exactly when
-  -- `(w, w')` is a pair in the sum at `T`.
-  let x : (S.latticeMiddle (LocProd T)).G := S.toPlaces T (S.translateByClassReps c c' γ)
-  let s : (S.latticeMiddle (LocProd T)).G := S.toPlaces T k
-  have h_pair (w w' : F.UnipotentCosets) :
-      (r w)⁻¹ * γ * r' w' ∈ S.termsOver c (S.reduction k) c' ↔
-        s⁻¹ * (w.out.val⁻¹ * x * w'.out.val) ∈ F.congruenceSubgroup := by
-    have h_term : S.IsIntegralOff T (S.translateByClassReps c c' ((r w)⁻¹ * γ * r' w')) := by
-      rw [translateByClassReps_inv_mul_mul]
-      exact mul_mem (mul_mem (inv_mem (r_off w)) h_off) (r'_off w')
-    have h_conj : s⁻¹ * (w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps c c (r w))) * s⁻¹⁻¹ ∈
-        F.congruenceSubgroup :=
-      conj_mem_unitaryLevel (inv_mem (mem_latticeStabilizer_iff.1 k.property).2) (r_level w)
-    rw [hF.mem_termsOver_iff k h_term, ← mul_mem_cancel_left h_conj,
-      ← mul_mem_cancel_right (inv_mem (r'_level w')), translateByClassReps_inv_mul_mul]
-    simp [x, s, mul_assoc]
-  -- Phases: the factor of a pair is the term of the Kloosterman sum.
-  have h_phase {d : S.Classes} {u : S.G E} {w : F.UnipotentCosets} (hu : u ∈ besselU)
-      (hu_off : S.IsIntegralOff T (S.translateByClassReps d d u))
-      (hw : w.out.val⁻¹ * S.toPlaces T (S.translateByClassReps d d u) ∈ F.congruenceSubgroup) :
-      S.unipotentChar (S.ratToFin u) = P.extendedBesselChar F.levelUnit w.out.val := by
-    rw [← hF.extendedBesselChar_toPlaces_translateByClassReps hu hu_off,
-      P.extendedBesselChar_eq_of_inv_mul_mem hw]
+    fun u hu u' hu' h_over ↦
+      (isIntegralOff_pair_of_mem_termsOver k hσ hp h_off hu hu' h_over).imp
+        (r_rep u hu) (r'_rep u' hu')
   ext i
   rw [PiLp.smul_apply, smul_eq_mul, PlaceData.kloostermanSum, ← tsum_mul_right]
   refine ((EuclideanSpace.proj i).hasSum h_sum).tsum_eq.symm.trans (tsum_congr fun w ↦ ?_)
+  have h_pair := hF.mem_termsOver_iff_mem_congruenceSubgroup k h_off (r_off w.1) (r'_off w.2)
+    (r_level w.1) (r'_level w.2)
   by_cases hw : (r w.1)⁻¹ * γ * r' w.2 ∈ S.termsOver c (S.reduction k) c'
-  · rw [indicator_of_mem hw, ite_eq_left ((h_pair w.1 w.2).1 hw),
+  · rw [indicator_of_mem hw, ite_eq_left (h_pair.1 hw),
       besselOrbitalIntegral_ratToInf_besselU_mul (hr _) (hr' _),
-      h_phase (hr _) (r_off _) (r_level _), h_phase (hr' _) (r'_off _) (r'_level _)]
+      hF.unipotentChar_eq_extendedBesselChar (hr _) (r_off _) (r_level _),
+      hF.unipotentChar_eq_extendedBesselChar (hr' _) (r'_off _) (r'_level _)]
     rfl
-  · rw [indicator_of_notMem hw, ite_eq_right (mt (h_pair w.1 w.2).2 hw), map_zero, zero_mul]
+  · rw [indicator_of_notMem hw, ite_eq_right (mt h_pair.2 hw), map_zero, zero_mul]
 
 /-- Unfolding, for either of the Bessel functions at infinity. Let `S` be admissible, and let `F` be
 a filling datum at `T` (`hF`): a large lattice datum on the completions at `T` whose modulus
