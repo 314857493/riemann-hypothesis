@@ -264,7 +264,7 @@ continuous `φ : X → k` factoring through `z` lies in the uniform closure (`Ne
 the evaluations `γ ↦ (rowSubst (z γ) F).eval y` for semi-invariant polynomials
 `F ∈ nabla k Sigma.fst (diagramWeight (fun _ ↦ N + 1) (κ d))`. -/
 private lemma mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime] [Algebra ℚ_[l] k]
-    [Fintype Φ] [DecidableEq Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
+    [Fintype Φ] (z : C(X, Φ → GL (Fin N) k)) (L : IntermediateField ℚ_[l] k)
     (hL : ∀ (γ : X) (τ : Φ) (i j : Fin N), z γ τ i j ∈ L) {φ : X → k} (hφ : Continuous φ)
     (h_factors : φ.FactorsThrough z) {v : Fin N → k} (hv : LinearIndependent L v) :
     φ ∈ uniformClosure
@@ -274,6 +274,7 @@ private lemma mem_uniformClosure_nablaEval {l N : ℕ} {Φ : Type} [Fact l.Prime
             (fun τ h ↦ (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0)) ∧
         ψ = fun γ : X ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval
           (fun x ↦ if x.2 ≤ x.1.2 then v x.1.2 else 0)} := by
+  let : DecidableEq Φ := Classical.decEq Φ
   -- Evaluate semi-invariant polynomials `F` at `z γ * y` for the fixed triangular `y`. The
   -- functions so obtained from the weights `κ d` span a space `S`. The first-column entries
   -- multiply `S` into itself and determine `z γ`, so the ultrametric Stone–Weierstrass theorem
