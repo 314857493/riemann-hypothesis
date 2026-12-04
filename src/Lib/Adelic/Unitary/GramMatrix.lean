@@ -3,7 +3,7 @@ module
 public import Aesop.BuiltinRules
 public import Lib.Adelic.Unitary.Defs
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.General.LinearAlgebra.PartnerAlgebra
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 
 /-!
 # The Gram matrix of a space is invertible and hermitian; group elements from isometries
@@ -89,6 +89,17 @@ lemma conjTranspose_map_toAdele {m k : Type*} (a : Matrix m k E) :
     (a.map toAdele)ᴴ = aᴴ.map toAdele := by
   exact (conjTranspose_map _ fun x ↦ (star_toAdele x).symm).symm
 
+/-- At an infinite place `w`, the adelic pairing `xᴴ (stdForm E s) y` of two rectangular frames
+is the pairing of their components for the sign matrix. -/
+theorem conjTranspose_map_evalInf_mul_signMatrix_mul {E n : Type*} {s : n → ℤˣ} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {p q : Type*} (w : InfinitePlace E)
+    (x : Matrix n p (𝔸 E)) (y : Matrix n q (𝔸 E)) :
+    (x.map (evalInf w))ᴴ * (signMatrix s * y.map (evalInf w)) =
+      (xᴴ * (stdForm E s * y)).map (evalInf w) := by
+  have h_form : (stdForm E s).map (evalInf w) = signMatrix s := by simp [stdForm, signMatrix]
+  have h_star : xᴴ.map (evalInf w) = (x.map (evalInf w))ᴴ := rfl
+  rw [Matrix.map_mul, Matrix.map_mul, h_form, h_star]
+
 namespace Space
 /-- At the infinite place `w` the frame `V.x` carries the form `V.J` to the diagonal matrix of the
 signs `s`. -/
@@ -109,12 +120,12 @@ lemma map_J (V : Space E n s) : V.J.map toAdele = V.x⁻¹.valᴴ * stdForm E s 
 @[simp]
 lemma isUnit_J (V : Space E n s) : IsUnit V.J := by
   have h_adelic : IsUnit (toAdele.mapMatrix V.J) := by simp [map_J]
-  exact isUnit_of_mapMatrix toAdele h_adelic
+  exact (Matrix.isUnit_map_iff toAdele _).1 h_adelic
 
 /-- Over the adeles, `V.J⁻¹` is a left inverse to `V.J`. -/
 lemma map_J_inv_mul_map_J (V : Space E n s) : V.J⁻¹.map toAdele * V.J.map toAdele = 1 := by
   have h_det : IsUnit V.J.det := (isUnit_iff_isUnit_det V.J).mp V.isUnit_J
-  simp [← Matrix.map_mul, nonsing_inv_mul V.J h_det]
+  simp [← Matrix.map_mul, nonsing_inv_mul V.J h_det, -map_nonsing_inv]
 
 /-- Over the adeles, `V.J⁻¹` equals `V.x.val * stdForm E s * V.x.valᴴ`, where
 `V.x` is the point of `V`, an invertible adelic matrix. -/

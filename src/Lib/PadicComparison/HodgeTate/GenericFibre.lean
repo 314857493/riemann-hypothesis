@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 public import Lib.General.Algebra.CohomologyBaseChange
 import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.PadicComparison.Completion
@@ -303,7 +304,7 @@ lemma exists_periodAlg_iso_genericAlg :
   -- inverse of `ProdRing ≅ ProdRing^`, and `ℂ_p ⊗ ProdRing ≅ ProdRing[1/p]`.
   let toCpl : algFunctor ≅ algFunctor ⋙ algCompletion OC p :=
     isoOfAppBijective (algFunctor.whiskerLeft (algCompletion.of OC p)) fun c ↦
-      AdicCompletion.of_bijective_iff.mpr c.isAdicComplete_prodRing
+      AdicCompletion.of_bijective_iff.mpr (IsAdicComplete.pi_span_natCast p)
   let θ : tilt ⋙ periodAlg OC ≅ algFunctor :=
     isoWhiskerRight thetaIso (algCompletion OC p) ≪≫ toCpl.symm
   have hθ (c : PadicTest) (w : (wittFunctor (WittVector p OFlat)).obj (tilt.obj c)) :
@@ -356,7 +357,7 @@ def thickeningOver : PadicTest ⥤ CommAlg k where
     exact congrArg (⟦·⟧) (by simpa using! .symm (IsLocalization.map_map ..))
 
 /-- Let `Θ : C ⥤ PadicTest` and let `F : AbFunctor C`, a functor from `C` to abelian groups, be
-additive on idempotent partitions (`New.Variety.HasPartitions`) for the rings `R` of the tests
+additive on idempotent partitions (`CategoryTheory.HasPartitions`) for the rings `R` of the tests
 `Θ(X)`. Then `F` satisfies Zariski descent (`New.Variety.HasZariskiDescent`) for the rings
 `R[1/p]`. -/
 lemma hasZariskiDescent_genericOver {C : Type 1} [Category C] (Θ : C ⥤ PadicTest) {F : AbFunctor C}

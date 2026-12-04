@@ -161,7 +161,7 @@ lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsSta
   -- It remains to bound the integrand at each `s ∈ (0, 1]`.
   rw [← integral_trace_inv_one_add_smul_mul_sub_eq (Q := Q) (Y := Y) (hPX.trans hδ)
     (hX.trans hδ)]
-  refine (norm_integral_le_of_norm_le_const (C := 100 * δ * c ^ 2) fun s hs ↦ ?_).trans_eq
+  refine (norm_integral_le_of_norm_le_const (C := 100 * δ * c ^ 2) fun s _ ↦ ?_).trans_eq
     (by simp)
   have hs_mem : s ∈ Set.Icc (0 : ℝ) 1 := by grind
   have hs_half : s / 2 ∈ Set.Icc (0 : ℝ) 1 := by grind
@@ -399,8 +399,6 @@ private lemma exists_trace_lie_sq_sub_two_mul_offDiag (g : USign ε)
       norm_trace_mul_le (norm_add_le_of_le (norm_mul_le_of_le hV
         (norm_add_le_of_le (norm_mul_le_of_le le_rfl hV') le_rfl))
         (norm_mul_le_of_le le_rfl hV)) hsAs.le
-    have h_rhs : (2 * ‖X‖ * (‖A‖ * 1 + ‖A‖) + ‖A‖ * (2 * ‖X‖)) * ‖A‖ = 6 * ‖X‖ * ‖A‖ ^ 2 := by
-      ring
     linarith [mul_nonneg (norm_nonneg X) (sq_nonneg ‖A‖)]
 
 /-- For `X = g - 1` with `‖X‖ ≤ 1 / 2` and `A = [coordProj p, X]`, the off-block-diagonal part

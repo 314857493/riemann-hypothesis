@@ -68,8 +68,12 @@ lemma mem_proIwahori_iff_blockParahoric :
     g ∈ proIwahori ↔ g ∈ blockParahoric id ∧ ∀ i : Fin N, g i i ∈ {x : F | v (x - 1) < 1} :=
   and_assoc.symm
 
+section ConjMonomial
+
+variable (t : Fin N → Fˣ) (σ : Perm (Fin N))
+
 omit [Valued F ℤᵐ⁰] in
-private lemma conj_monomial_apply (t : Fin N → Fˣ) (σ : Perm (Fin N)) (a b : Fin N) :
+private lemma conj_monomial_apply (a b : Fin N) :
     ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) a b =
       (t a).val⁻¹ * g (σ a) (σ b) * (t b).val := by
   simp [← map_inv, Matrix.mul_apply, symm_apply_eq, diagonal, mul_assoc]
@@ -79,8 +83,7 @@ parahoric of level function `d`. Let `m = σ diag(t)`, with `σ` a permutation m
 for all `a`, `b` either `g_{σa,σb} = 0` or
 `log v(t_b) + [c(b) < c(a)] ≤ log v(t_a) + [d(σb) < d(σa)]`, where `log` gives the integer exponent
 of a valuation. Then `m⁻¹ g m` lies in the parahoric of level function `c`. -/
-lemma conj_monomial_mem_blockParahoric_of_mem (t : Fin N → Fˣ) (σ : Perm (Fin N))
-    (hg : g ∈ blockParahoric d)
+lemma conj_monomial_mem_blockParahoric_of_mem (hg : g ∈ blockParahoric d)
     (ht : ∀ a b : Fin N,
       g (σ a) (σ b) = 0 ∨
       log (v (t b).val) + (if c b < c a then 1 else 0) ≤
@@ -101,7 +104,7 @@ lemma conj_monomial_mem_blockParahoric_of_mem (t : Fin N → Fˣ) (σ : Perm (Fi
 omit [Valued F ℤᵐ⁰] in
 /-- The diagonal entries of `m⁻¹ g m`, for `m = σ diag(t)`, are those of `g`, permuted by `σ`; so
 they lie in every set `S` that holds the diagonal entries of `g`. -/
-lemma conj_monomial_apply_self_mem (t : Fin N → Fˣ) (σ : Perm (Fin N)) {S : Set F}
+lemma conj_monomial_apply_self_mem {S : Set F}
     (hgS : ∀ i : Fin N, g i i ∈ S) (i : Fin N) :
     ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) i i ∈ S := by
   rw [conj_monomial_apply, mul_right_comm, inv_mul_cancel₀ (t i).ne_zero, one_mul]
@@ -110,7 +113,7 @@ lemma conj_monomial_apply_self_mem (t : Fin N → Fˣ) (σ : Perm (Fin N)) {S : 
 /-- Let `g` lie in the parahoric of level function `d`, with diagonal entries in `S`, and let
 `m = σ diag(t)` satisfy the condition of `New.conj_monomial_mem_blockParahoric_of_mem`. Then
 `m⁻¹ g m` lies in the parahoric of level function `c`, with diagonal entries in `S`. -/
-lemma conj_monomial_mem_blockParahoric (t : Fin N → Fˣ) (σ : Perm (Fin N)) (S : Set F)
+lemma conj_monomial_mem_blockParahoric (S : Set F)
     (hg : g ∈ blockParahoric d ∧ ∀ i : Fin N, g i i ∈ S)
     (ht : ∀ a b : Fin N,
       g (σ a) (σ b) = 0 ∨
@@ -120,6 +123,8 @@ lemma conj_monomial_mem_blockParahoric (t : Fin N → Fˣ) (σ : Perm (Fin N)) (
       ∀ i : Fin N, ((permGL σ * diagGL t)⁻¹ * g * (permGL σ * diagGL t) : GL (Fin N) F) i i ∈ S :=
   ⟨conj_monomial_mem_blockParahoric_of_mem t σ hg.left ht,
     conj_monomial_apply_self_mem t σ hg.right⟩
+
+end ConjMonomial
 
 /-- If `x` is fixed by `New.proIwahori` and `σ a < σ b`, then `ρ(σ⁻¹) x` is fixed by `1 + c E_ab`
 for integral `c`. -/
@@ -177,7 +182,7 @@ lemma exists_swap_conj_mem_proIwahori (h : a ⋖ b) (hg : g ∈ proIwahori) :
         mul_mem hg (transvectionGL_mem_proIwahori _ (.inr ⟨hc, h.lt⟩))) <| by
     have haa : g a a ≠ 0 := fun h0 ↦ by simpa [h0] using v_diag_eq_one_of_mem_proIwahori hg a
     have h0 : (g.val * transvection a b c) a b = 0 := by simp [mul_transvection_apply_same, c, haa]
-    obtain ⟨h_lt, h_adj⟩ := h
+    obtain ⟨_, _⟩ := h
     simp
     grind [one_pos]
   exact ⟨⟨c, hc⟩, by simpa [MulAut.conj_apply, ← map_inv] using h_mem⟩
@@ -451,7 +456,7 @@ lemma apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
       simp [σ.injective h_eq]
     · -- below the diagonal take `log` of the valuations in `hs` (they are nonzero)
       right
-      rcases hs i j h_gt with h_le | ⟨h_c, h_le⟩
+      rcases hs i j h_gt with h_le | ⟨_, h_le⟩
       · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) :=
           (log_le_log (by simp) (by simp)).mpr h_le
         grind [id_eq]

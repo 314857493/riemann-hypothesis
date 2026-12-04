@@ -129,10 +129,15 @@ lemma mem_reductionKerInfConj_of_mem_inertiaGroup {P : FinPlace E} (hP : P ∉ S
 variable {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)} {P₀ : FinPlace E} {J : Finset (FinPlace E)}
   {x : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)} {i : ι}
 
+section TiedPrimes
+
+variable (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
+include hp
+
 /-- Let `γ₀ = (x P₀).1.tameGenerator` be the tame generator at the first prime of `J`. Then `γ₀` and
 its conjugate lie in `U = T.reductionKer M N`, the kernel of the action on `T / ℓ ^ M` and on the
 `ℓ ^ N`-th roots of unity. -/
-lemma γ₀_mem_reductionKerInfConj (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) :
+lemma γ₀_mem_reductionKerInfConj :
     (x P₀).1.tameGenerator ∈ T.reductionKerInfConj M N := by
   obtain ⟨hP₀, -, -, hP₀_star⟩ := hp.auxiliary P₀ hp.first_mem
   have hP₀_data := hp.isAuxPrimeDataAt P₀ hp.first_mem
@@ -151,7 +156,7 @@ Here `J` is a set of auxiliary primes tied to one another (`IsTiedPrimes`): it l
 has a first prime `P₀`, whose Frobenius element lies in `W`, and each `v ∈ J` has data `(x v).1` and
 a slope `(x v).2 i` for each datum `i`; `V i` is a condition on the Frobenius elements at primes of
 nonzero slope. -/
-lemma γ₀_mul_mem_normalClosure_inertiaAbove (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x) {h : Gal(Ω/E)}
+lemma γ₀_mul_mem_normalClosure_inertiaAbove {h : Gal(Ω/E)}
     (hh : h ∈ T.sahGroup) {R : Set (FinPlace E)} (hP₀R : P₀ ∈ R)
     (hS₀R : ∀ v ∈ S₀, v ∈ R ∧ star v ∈ R) :
     (x P₀).1.tameGenerator * h ∈
@@ -176,7 +181,7 @@ prime `P` with data `l` is a new auxiliary prime for datum `i`, lies outside `R 
 `l.frob ∈ X`.
 
 So `P` may be added to `J` with a nonzero slope for datum `i`. -/
-lemma exists_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
+lemma exists_isNewAuxiliaryPrime
     (hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1) {h : Gal(Ω/E)}
     (hh : h ∈ T.sahGroup) (R : Finset (FinPlace E)) {X : Set Gal(Ω/E)}
     (hX : X ∈ nhds ((x P₀).1.tameGenerator * h)) :
@@ -222,6 +227,8 @@ lemma exists_isNewAuxiliaryPrime (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
       star_notMem_bad := hPS', notMem_placesDividing := hP₀, anticyclotomic := hl,
       char_frob_eq_one := h_self, char_frob_eq_ite := h_char, apply_idOrConjInv_frob := h_triv },
     hPR, hPR', hφX⟩
+
+end TiedPrimes
 
 /-! ### The form `Ψ` and the dual group -/
 
@@ -280,12 +287,15 @@ variable {T}
   {hV : ∀ g : Gal(Ω/E), V i g ↔ reduceModPow ℓ M T.ρ g = 1} {hN : M < N} {ha : a ∣ ℓ ^ M}
   {A : ∀ v : FinPlace E, {A : ClosurePlace // IsPlaceOver A v}} {R : Finset (FinPlace E)}
   {y : Gal(Ω/E) → CharacterModule (n → QuotSpan a)}
+  (hy : y ∈ T.dualSelmer hp hV hN ha A R)
+
+include hy
 
 /-- A member `y` of the dual Selmer group is equivariant on `U`: `y (g u g⁻¹) = cyc(g) · y(u) ∘ g⁻¹`
 for `u ∈ U`, where `g⁻¹` acts on `T / a` by `T.ρ` and `cyc` is the `ℓ`-adic cyclotomic character
 with values in `O`, the coefficient ring of the lattice `T = O ^ n`. -/
-lemma apply_conj_of_mem_dualSelmer (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (g : Gal(Ω/E)) {u : Gal(Ω/E)} (hu : u ∈ T.reductionKer M N) (m : n → QuotSpan a) :
+lemma apply_conj_of_mem_dualSelmer (g : Gal(Ω/E)) {u : Gal(Ω/E)} (hu : u ∈ T.reductionKer M N)
+    (m : n → QuotSpan a) :
     y (g * u * g⁻¹) m = y u ((cyclotomicCharIn O Ω ℓ g : O) • T.ρ g⁻¹ • m) := by
   -- On a module killed by `ℓ ^ N` the cyclotomic character acts through its reduction.
   have h_cyc (b : n → QuotSpan a) :
@@ -299,8 +309,7 @@ lemma apply_conj_of_mem_dualSelmer (hy : y ∈ T.dualSelmer hp hV hN ha A R)
 /-- A member `y` of the dual Selmer group is unramified at the first prime `P₀` of `J` and at its
 conjugate, so it vanishes at the tame generator `γ₀ = (x P₀).1.tameGenerator` and at
 `γ₀^c = conjGal γ₀`. -/
-lemma apply_first_tameGenerator_eq_zero_of_mem_dualSelmer
-    (hy : y ∈ T.dualSelmer hp hV hN ha A R) :
+lemma apply_first_tameGenerator_eq_zero_of_mem_dualSelmer :
     y (x P₀).1.tameGenerator = 0 ∧ y (conjGal (x P₀).1.tameGenerator) = 0 := by
   have hP₀_data := hp.isAuxPrimeDataAt P₀ hp.first_mem
   exact ⟨hy.unramified _ ⟨P₀, by simp, _, hP₀_data.isPlaceOver, hP₀_data.tame_gen.1⟩,
@@ -309,8 +318,7 @@ lemma apply_first_tameGenerator_eq_zero_of_mem_dualSelmer
 
 /-- Sah's argument for the dual module: a member `y` of the dual Selmer group that vanishes on `H`
 is zero everywhere. -/
-lemma eq_zero_of_mem_dualSelmer_of_forall_sahGroup
-    (hy : y ∈ T.dualSelmer hp hV hN ha A R) (hH : ∀ h ∈ T.sahGroup, y h = 0) : y = 0 := by
+lemma eq_zero_of_mem_dualSelmer_of_forall_sahGroup (hH : ∀ h ∈ T.sahGroup, y h = 0) : y = 0 := by
   funext g
   by_cases hg : g ∈ T.reductionKer M N
   · -- As `[g, γ_*] · γ_* g γ_*⁻¹ = g`, we get `y(g) = y(γ_* g γ_*⁻¹) = y(g) ∘ γ_*⁻¹`.
@@ -337,28 +345,19 @@ lemma eq_zero_of_mem_dualSelmer_of_forall_sahGroup
 /-! ### First step: `Ψ(h, h) = 0` -/
 
 open scoped Classical in
-/-- Let `y` lie in the dual Selmer group. Let `P` be a new auxiliary prime for datum `i`, with
-`P, P̄ ∉ R`: it has prime norm, lies with `P̄` outside `J ∪ S₀`, and its data `l` (tame generator
-`γ`, Frobenius element `φ`, character) meet the conditions `IsNewAuxiliaryPrime` for being added to
-`J` with a nonzero slope, among them `V i` at `φ` and `φ^{-c}`. Suppose `φ, φ^c ∈ U`, where
-`g^c = conjGal g` is the conjugate of `g` by complex conjugation and `g^{-c} = (g^c)⁻¹`. Every `z`
-in the tied Selmer group in which ramification is also allowed at `P, P̄` (with no tie there) has
-`y(φ)(t z(γ)) + y(φ^c)(t z(γ^{-c})) = 0` for all `t ∈ O`. -/
-lemma dualSelmer_frob_add_conj_frob_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)} (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l)
-    (hPR : P ∉ R) (hPR' : star P ∉ R) (hφ : l.frob ∈ T.reductionKer M N)
-    (hφ_conj : conjGal l.frob ∈ T.reductionKer M N) {z : Gal(Ω/E) → n → QuotSpan a}
-    (hz : z ∈ T.tiedSelmer (insert P J) J x i a) (t : O) :
-    y l.frob (t • z l.tameGenerator) + y (conjGal l.frob) (t • z (conjGal l.tameGenerator)⁻¹) =
-      0 := by
+/-- For a new auxiliary prime `P ∉ R` with `star P ∉ R`, Frobenius `l.frob, conjGal l.frob ∈ U`,
+and normalised tame generator `δ`, dual-Selmer reciprocity at the conjugate pair `(P, star P)`
+gives `y l.frob (z δ) + y (conjGal l.frob) (z (conjGal δ)⁻¹) = 0` for every cocycle `z` in
+`T.tiedSelmer (insert P J) J x i a`. -/
+private lemma dualSelmer_frob_add_conj_frob_tameGenerator_eq_zero {P : FinPlace E}
+    {l : AuxPrimeData E (ℓ ^ N)} (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (hPR : P ∉ R)
+    (hPR' : star P ∉ R) (hφ : l.frob ∈ T.reductionKer M N)
+    (hφ_conj : conjGal l.frob ∈ T.reductionKer M N) {δ : Gal(Ω/E)}
+    (hδ : IsTameGeneratorFor (K := E) (ℓ ^ N) l.place δ) {z : Gal(Ω/E) → n → QuotSpan a}
+    (hz : z ∈ T.tiedSelmer (insert P J) J x i a) :
+    y l.frob (z δ) + y (conjGal l.frob) (z (conjGal δ)⁻¹) = 0 := by
   have hP_data : IsAuxPrimeDataAt (↑(J.erase P₀) ∪ placesDividing E ℓ) P l :=
     hl.anticyclotomic _ subset_rfl
-  obtain ⟨hz_coc, -, -, hz_lc⟩ := mem_selmerModule_iff.1 hz
-  -- Reciprocity needs normalised generators `δ` and `δ^{-c}`; pass to a multiple of `z`.
-  obtain ⟨δ, hδ⟩ := exists_isTameGeneratorFor Gal(Ω/E) (ℓ ^ N) hP_data.isPlaceOver
-  obtain ⟨k, hk, hk'⟩ := T.exists_apply_pair_eq_nsmul (ha.trans (pow_dvd_pow _ hN.le))
-    (fun h ↦ hl.notMem_bad (T.subset h)) (fun h ↦ hl.star_notMem_bad (T.subset h))
-    hP_data.isPlaceOver hP_data.tame_gen.1 hδ hz_coc hz_lc
   let p : SplitPrime (ℓ ^ N) (T.reductionKer M N) :=
     { prime := P, place := l.place, isPlaceOver := hP_data.isPlaceOver, frob := l.frob
       isFrob := hP_data.isFrob, frob_mem := hφ, tameGenerator := δ, isTameGeneratorFor := hδ }
@@ -369,30 +368,57 @@ lemma dualSelmer_frob_add_conj_frob_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha
       isTameGeneratorFor := isTameGeneratorFor_conjGal_inv hP_data.isPlaceOver hδ }
   have h_ram : (unionWithConj T.places ((insert P J).erase P₀) : Set (FinPlace E)) ⊆
       unionWithConj T.places (J.erase P₀) ∪ Set.range fun j : Fin 2 ↦ (![p, p'] j).prime := by
-    intro v hv
+    intro v _
     have hv_cases : v ∈ unionWithConj T.places (J.erase P₀) ∨ v = P ∨ v = star P := by grind
     simpa [p, p', Matrix.range_cons, eq_comm] using hv_cases
-  have h_mem : t • k • z ∈ (T.tiedSetting hp hV hN ha A).cocycles
+  have h_mem : z ∈ (T.tiedSetting hp hV hN ha A).cocycles
       (Set.range fun j : Fin 2 ↦ (![p, p'] j).prime) :=
-    T.mem_cocycles_tiedSetting hp hV hN ha A
-      (T.mem_selmerModule_erase hp ha (Submodule.smul_mem _ t (nsmul_mem hz k)))
+    T.mem_cocycles_tiedSetting hp hV hN ha A (T.mem_selmerModule_erase hp ha hz)
       (Set.union_subset_union_left _ Set.subset_union_left) h_ram
-  have h_zero : ∑ j : Fin 2, y (![p, p'] j).frob ((t • k • z) (![p, p'] j).tameGenerator) = 0 :=
+  have h_zero : ∑ j : Fin 2, y (![p, p'] j).frob (z (![p, p'] j).tameGenerator) = 0 :=
     hy.sum_eq_zero ![p, p']
       (by simp [Function.Injective, Fin.forall_fin_two, p, p', hP_data.star_ne,
         hP_data.star_ne.symm])
       (by simp [p, p', hPR, hPR']) _ h_mem
-  simpa [p, p', hk, hk'] using h_zero
+  simpa [p, p'] using h_zero
+
+open scoped Classical in
+/-- Let `y` lie in the dual Selmer group. Let `P` be a new auxiliary prime for datum `i`, with
+`P, P̄ ∉ R`: it has prime norm, lies with `P̄` outside `J ∪ S₀`, and its data `l` (tame generator
+`γ`, Frobenius element `φ`, character) meet the conditions `IsNewAuxiliaryPrime` for being added to
+`J` with a nonzero slope, among them `V i` at `φ` and `φ^{-c}`. Suppose `φ, φ^c ∈ U`, where
+`g^c = conjGal g` is the conjugate of `g` by complex conjugation and `g^{-c} = (g^c)⁻¹`. Every `z`
+in the tied Selmer group in which ramification is also allowed at `P, P̄` (with no tie there) has
+`y(φ)(t z(γ)) + y(φ^c)(t z(γ^{-c})) = 0` for all `t ∈ O`. -/
+lemma dualSelmer_frob_add_conj_frob_eq_zero {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
+    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (hPR : P ∉ R) (hPR' : star P ∉ R)
+    (hφ : l.frob ∈ T.reductionKer M N) (hφ_conj : conjGal l.frob ∈ T.reductionKer M N)
+    {z : Gal(Ω/E) → n → QuotSpan a} (hz : z ∈ T.tiedSelmer (insert P J) J x i a) (t : O) :
+    y l.frob (t • z l.tameGenerator) + y (conjGal l.frob) (t • z (conjGal l.tameGenerator)⁻¹) =
+      0 := by
+  have hP_data : IsAuxPrimeDataAt (↑(J.erase P₀) ∪ placesDividing E ℓ) P l :=
+    hl.anticyclotomic _ subset_rfl
+  obtain ⟨hz_coc, -, -, hz_lc⟩ := mem_selmerModule_iff.1 hz
+  -- Reciprocity needs normalised generators `δ` and `δ^{-c}`; pass to a multiple of `z`.
+  obtain ⟨δ, hδ⟩ := exists_isTameGeneratorFor Gal(Ω/E) (ℓ ^ N) hP_data.isPlaceOver
+  obtain ⟨k, hk, hk'⟩ := T.exists_apply_pair_eq_nsmul (ha.trans (pow_dvd_pow _ hN.le))
+    (fun h ↦ hl.notMem_bad (T.subset h)) (fun h ↦ hl.star_notMem_bad (T.subset h))
+    hP_data.isPlaceOver hP_data.tame_gen.1 hδ hz_coc hz_lc
+  simpa [hk, hk'] using dualSelmer_frob_add_conj_frob_tameGenerator_eq_zero hy hl hPR hPR' hφ
+    hφ_conj hδ (Submodule.smul_mem _ t (nsmul_mem hz k))
 
 section
 
-variable {z : Gal(Ω/E) → n → QuotSpan a}
+variable {z : Gal(Ω/E) → n → QuotSpan a} (hz : z ∈ T.tiedSelmer J J x i a)
+  (hz_frobInTameImage : ∀ (P : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
+    IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l → z ∈ T.frobInTameImage J x i a P l)
 
+include hz in
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. As both vanish at
 `γ₀ = (x P₀).1.tameGenerator` and at `γ₀^c`, the form `Ψ = mirrorForm z y t` has the same value
 at `(h, h)` and at `(γ₀ h, γ₀ h)` for `h ∈ H`. -/
-private lemma mirrorForm_self_eq_tameGenerator_mul (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : z ∈ T.tiedSelmer J J x i a) (t : O) {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) :
+private lemma mirrorForm_self_eq_tameGenerator_mul (t : O) {h : Gal(Ω/E)}
+    (hh : h ∈ T.sahGroup) :
     mirrorForm z y t h h =
       mirrorForm z y t ((x P₀).1.tameGenerator * h) ((x P₀).1.tameGenerator * h) := by
   obtain ⟨hz_coc, -, -, -⟩ := mem_selmerModule_iff.1 hz
@@ -408,15 +434,14 @@ private lemma mirrorForm_self_eq_tameGenerator_mul (hy : y ∈ T.dualSelmer hp h
     hy.map_mul _ hγ₀_conj _ hU_conj, hy₀, hy₀_conj, zero_add,
     T.smul_eq_self_of_mem_reductionKer ha hγ₀, T.smul_eq_self_of_mem_reductionKer ha hγ₀_conj]
 
+include hz in
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group, and let `P ∉ R` with
 `P̄ ∉ R` be a new auxiliary prime for datum `i` with data `l`, whose Frobenius element `φ` has
 `φ, φ^c ∈ U`. If `z` lies in `frobInTameImage` at `P`, then `Ψ(φ, φ) = 0` for the form
 `Ψ = mirrorForm z y t`. -/
-private lemma mirrorForm_frob_self_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : z ∈ T.tiedSelmer J J x i a) {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
-    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l)
-    (hPR : P ∉ R) (hPR' : star P ∉ R) (hφ : l.frob ∈ T.reductionKer M N)
-    (hφ_conj : conjGal l.frob ∈ T.reductionKer M N)
+private lemma mirrorForm_frob_self_eq_zero {P : FinPlace E} {l : AuxPrimeData E (ℓ ^ N)}
+    (hl : IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l) (hPR : P ∉ R) (hPR' : star P ∉ R)
+    (hφ : l.frob ∈ T.reductionKer M N) (hφ_conj : conjGal l.frob ∈ T.reductionKer M N)
     (hz_img : z ∈ T.frobInTameImage J x i a P l) (t : O) :
     mirrorForm z y t l.frob l.frob = 0 := by
   obtain ⟨hz_coc, -, -, -⟩ := mem_selmerModule_iff.1 hz
@@ -435,18 +460,14 @@ private lemma mirrorForm_frob_self_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha 
       rw [h_γ, h_γ_conj, smul_neg, map_neg, mirrorForm, sub_eq_add_neg]
     _ = 0 := dualSelmer_frob_add_conj_frob_eq_zero hy hl hPR hPR' hφ hφ_conj hz' t
 
+include hz hz_frobInTameImage in
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
 auxiliary prime `P` for datum `i` the values of `z` at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of
 a member of the tied Selmer group with ramification also allowed at `P, P̄` (`frobInTameImage`);
 here `φ` is the Frobenius element and `γ` the tame generator at `P`. Then the form
 `Ψ = mirrorForm z y t`, given by `Ψ(h, h') = y(h')(t z(h)) - y(h^c)(t z(h'^c))`, has `Ψ(h, h) = 0`
 for `h ∈ H`. -/
-lemma mirrorForm_self_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : z ∈ T.tiedSelmer J J x i a)
-    (hz_frobInTameImage : ∀ (P : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
-      IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l →
-      z ∈ T.frobInTameImage J x i a P l)
-    (t : O) {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) :
+lemma mirrorForm_self_eq_zero (t : O) {h : Gal(Ω/E)} (hh : h ∈ T.sahGroup) :
     mirrorForm z y t h h = 0 := by
   obtain ⟨-, -, -, hz_lc⟩ := mem_selmerModule_iff.1 hz
   -- The form has the same value at `h` and at `g = γ₀ h`.
@@ -469,17 +490,14 @@ lemma mirrorForm_self_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R)
 
 /-! ### Second step: `Ψ = 0` -/
 
+include hz hz_frobInTameImage in
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
 auxiliary prime `P` for datum `i` the values of `z` at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of
 a member of the tied Selmer group with ramification also allowed at `P, P̄` (`frobInTameImage`);
 here `φ` is the Frobenius element and `γ` the tame generator at `P`. Then the form
 `Ψ(h, h') = y(h')(t z(h)) - y(h^c)(t z(h'^c))` has `Ψ(h, h') + Ψ(h', h) = 0` on `H`. -/
-lemma mirrorForm_add_swap_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : z ∈ T.tiedSelmer J J x i a)
-    (hz_frobInTameImage : ∀ (P : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
-      IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l →
-      z ∈ T.frobInTameImage J x i a P l)
-    (t : O) {h h' : Gal(Ω/E)} (hh : h ∈ T.sahGroup) (hh' : h' ∈ T.sahGroup) :
+lemma mirrorForm_add_swap_eq_zero (t : O) {h h' : Gal(Ω/E)} (hh : h ∈ T.sahGroup)
+    (hh' : h' ∈ T.sahGroup) :
     mirrorForm z y t h h' + mirrorForm z y t h' h = 0 := by
   have hz_mul {g : Gal(Ω/E)} (hg : g ∈ T.reductionKer M N) (g' : Gal(Ω/E)) :
       z (g * g') = z g + z g' := by
@@ -500,12 +518,12 @@ lemma mirrorForm_add_swap_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R)
 first argument `h` by `γ_* = T.γ` multiplies the parameter `t` by `ζ_* = T.ζ`. The element `T.γ` is
 the inertial element of the datum: both `T.γ` and `(conjGal T.γ)⁻¹` act on `T` by the scalar
 `T.ζ`. -/
-lemma mirrorForm_conj_γ_left (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : ∀ g g' : Gal(Ω/E), z (g * g') = z g + T.ρ g • z g') (t : O) {h : Gal(Ω/E)}
-    (hh : h ∈ T.reductionKer M N) (hh_conj : conjGal h ∈ T.reductionKer M N) (h' : Gal(Ω/E)) :
+lemma mirrorForm_conj_γ_left (hz_coc : ∀ g g' : Gal(Ω/E), z (g * g') = z g + T.ρ g • z g') (t : O)
+    {h : Gal(Ω/E)} (hh : h ∈ T.reductionKer M N) (hh_conj : conjGal h ∈ T.reductionKer M N)
+    (h' : Gal(Ω/E)) :
     mirrorForm z y t (T.γ * h * T.γ⁻¹) h' = mirrorForm z y (T.ζ * t) h h' := by
   have hz_conj : z (T.γ * h * T.γ⁻¹) = T.ζ • z h := by
-    rw [cocycle_conj_eq_smul hz (T.smul_eq_self_of_mem_reductionKer ha hh _), T.ρ_γ,
+    rw [cocycle_conj_eq_smul hz_coc (T.smul_eq_self_of_mem_reductionKer ha hh _), T.ρ_γ,
       smul_one_smul]
   have hy_conj (b : n → QuotSpan a) :
       y (conjGal (T.γ * h * T.γ⁻¹)) b = y (conjGal h) (T.ζ • b) := by
@@ -516,9 +534,9 @@ lemma mirrorForm_conj_γ_left (hy : y ∈ T.dualSelmer hp hV hN ha A R)
 `h, h^c` lie in `U = T.reductionKer M N`. In the form
 `Ψ_t(h', h) = y(h)(t z(h')) - y(h'^c)(t z(h^c))`, conjugating the
 second argument `h` by `γ_* = T.γ` removes a factor `ζ_* = T.ζ` from the parameter. -/
-lemma mirrorForm_conj_γ_right (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : ∀ g g' : Gal(Ω/E), z (g * g') = z g + T.ρ g • z g') (t : O) {h : Gal(Ω/E)}
-    (hh : h ∈ T.reductionKer M N) (hh_conj : conjGal h ∈ T.reductionKer M N) (h' : Gal(Ω/E)) :
+lemma mirrorForm_conj_γ_right (hz_coc : ∀ g g' : Gal(Ω/E), z (g * g') = z g + T.ρ g • z g') (t : O)
+    {h : Gal(Ω/E)} (hh : h ∈ T.reductionKer M N) (hh_conj : conjGal h ∈ T.reductionKer M N)
+    (h' : Gal(Ω/E)) :
     mirrorForm z y (T.ζ * t) h' (T.γ * h * T.γ⁻¹) = mirrorForm z y t h' h := by
   have h_inv {g : Gal(Ω/E)} (hg : T.ρ g = T.ζ • 1) (b : n → QuotSpan a) :
       T.ρ g⁻¹ • T.ζ • b = b := by
@@ -532,7 +550,7 @@ lemma mirrorForm_conj_γ_right (hy : y ∈ T.dualSelmer hp hV hN ha A R)
   have hz_conj : T.ζ • z (conjGal (T.γ * h * T.γ⁻¹)) = z (conjGal h) :=
     calc T.ζ • z (conjGal (T.γ * h * T.γ⁻¹)) = T.ζ • T.ρ (conjGal T.γ) • z (conjGal h) := by
           rw [map_mul, map_mul, map_inv,
-            cocycle_conj_eq_smul hz (T.smul_eq_self_of_mem_reductionKer ha hh_conj _)]
+            cocycle_conj_eq_smul hz_coc (T.smul_eq_self_of_mem_reductionKer ha hh_conj _)]
       _ = T.ρ (conjGal T.γ)⁻¹⁻¹ • T.ζ • z (conjGal h) := by rw [inv_inv, smul_comm]
       _ = z (conjGal h) := h_inv T.ρ_conjGal_γ_inv _
   calc mirrorForm z y (T.ζ * t) h' (T.γ * h * T.γ⁻¹)
@@ -541,16 +559,13 @@ lemma mirrorForm_conj_γ_right (hy : y ∈ T.dualSelmer hp hV hN ha A R)
         rw [mirrorForm, mul_smul, mul_comm T.ζ, mul_smul]
     _ = mirrorForm z y t h' h := by rw [hy_conj, hz_conj, mirrorForm]
 
+include hz hz_frobInTameImage in
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
 auxiliary prime `P` for datum `i` the values of `z` at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of
 a member of the tied Selmer group with ramification also allowed at `P, P̄` (`frobInTameImage`);
 here `φ` is the Frobenius element and `γ` the tame generator at `P`. Then the form
 `Ψ(h, h') = y(h')(t z(h)) - y(h^c)(t z(h'^c))` vanishes on `H × H`. -/
-lemma mirrorForm_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R) (hz : z ∈ T.tiedSelmer J J x i a)
-    (hz_frobInTameImage : ∀ (P : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
-      IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l →
-      z ∈ T.frobInTameImage J x i a P l)
-    (t : O) {h h' : Gal(Ω/E)} (hh : h ∈ T.sahGroup) (hh' : h' ∈ T.sahGroup) :
+lemma mirrorForm_eq_zero (t : O) {h h' : Gal(Ω/E)} (hh : h ∈ T.sahGroup) (hh' : h' ∈ T.sahGroup) :
     mirrorForm z y t h h' = 0 := by
   have hz_coc := (mem_selmerModule_iff.1 hz).1
   obtain ⟨hU, hU_conj⟩ := T.sahGroup_le_reductionKerInfConj (M := M) (N := N) hh
@@ -572,17 +587,14 @@ lemma mirrorForm_eq_zero (hy : y ∈ T.dualSelmer hp hV hN ha A R) (hz : z ∈ T
 
 /-! ### Third step: the map `η` -/
 
+include hz hz_frobInTameImage in
 /-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
 auxiliary prime `P` for datum `i` the values of `z` at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of
 a member of the tied Selmer group with ramification also allowed at `P, P̄` (`frobInTameImage`);
 here `φ` is the Frobenius element and `γ` the tame generator at `P`. Suppose also that `z(H)` spans
 `(O / a) ^ n`. Then there is a linear map `η` from `(O / a) ^ n` to its character module with
 `η(z(h)) = y(h^c)` for `h ∈ H`. -/
-lemma exists_linearMap_apply_eq_dualSelmer_conj (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : z ∈ T.tiedSelmer J J x i a)
-    (hz_frobInTameImage : ∀ (P : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
-      IsNewAuxiliaryPrime ℓ V S₀ J P₀ x i P l →
-      z ∈ T.frobInTameImage J x i a P l)
+lemma exists_linearMap_apply_eq_dualSelmer_conj
     (hz_span : Submodule.span O (z '' T.sahGroup) = ⊤) :
     ∃ η : (n → QuotSpan a) →ₗ[O] CharacterModule (n → QuotSpan a),
       ∀ h ∈ T.sahGroup, η (z h) = y (conjGal h) := by
@@ -598,7 +610,7 @@ lemma exists_linearMap_apply_eq_dualSelmer_conj (hy : y ∈ T.dualSelmer hp hV h
       θ α (t • z (conjGal h')) = y h' (t • π α) := by
     induction α using Finsupp.induction_linear with
     | zero => simp
-    | add α β hα hβ => simp [characterModule_add_apply, hα, hβ]
+    | add α β hα hβ => simp [hα, hβ]
     | single h s =>
       have h_form := mirrorForm_eq_zero hy hz hz_frobInTameImage (t * s) h.property hh'
       rw [mirrorForm, sub_eq_zero] at h_form
@@ -617,8 +629,7 @@ lemma exists_linearMap_apply_eq_dualSelmer_conj (hy : y ∈ T.dualSelmer hp hV h
 and let `η` be linear with `η(z(h)) = y(h^c)` on `H`. Then `η` lies in `conjDualHom ℓ T.ρ a`: it
 satisfies `η(g u)(m) = η(u)(cyc(g^c) • (g^c)⁻¹ m)` for all `g, u, m`, where `g` acts by `T.ρ` and
 `cyc` is the `ℓ`-adic cyclotomic character. -/
-lemma mem_conjDualHom_of_apply_eq (hy : y ∈ T.dualSelmer hp hV hN ha A R)
-    (hz : ∀ g g' : Gal(Ω/E), z (g * g') = z g + T.ρ g • z g')
+lemma mem_conjDualHom_of_apply_eq (hz_coc : ∀ g g' : Gal(Ω/E), z (g * g') = z g + T.ρ g • z g')
     (hz_span : Submodule.span O (z '' T.sahGroup) = ⊤)
     {η : (n → QuotSpan a) →ₗ[O] CharacterModule (n → QuotSpan a)}
     (hη : ∀ h ∈ T.sahGroup, η (z h) = y (conjGal h)) : η ∈ conjDualHom ℓ T.ρ a := by
@@ -628,7 +639,7 @@ lemma mem_conjDualHom_of_apply_eq (hy : y ∈ T.dualSelmer hp hV hN ha A R)
     obtain ⟨h, hh, rfl⟩ := hu
     intro m
     have h_fix : T.ρ h • z g⁻¹ = z g⁻¹ := by simp [ρ_eq_one_of_mem_sahGroup hh]
-    calc η (T.ρ g • z h) m = η (z (g * h * g⁻¹)) m := by rw [cocycle_conj_eq_smul hz h_fix]
+    calc η (T.ρ g • z h) m = η (z (g * h * g⁻¹)) m := by rw [cocycle_conj_eq_smul hz_coc h_fix]
       _ = y (conjGal g * conjGal h * (conjGal g)⁻¹) m := by
         rw [hη _ (Normal.conj_mem h hh g), map_mul, map_mul, map_inv]
       _ = η (z h) ((cyclotomicCharIn O Ω ℓ (conjGal g) : O) • T.ρ (conjGal g)⁻¹ • m) := by
@@ -636,7 +647,7 @@ lemma mem_conjDualHom_of_apply_eq (hy : y ∈ T.dualSelmer hp hV hN ha A R)
           (T.mem_reductionKer_of_mem_sahGroup (conjGal_mem_sahGroup hh)),
           hη h hh]
   | zero => simp
-  | add u u' _ _ hu hu' => simp [characterModule_add_apply, hu, hu']
+  | add u u' _ _ hu hu' => simp [hu, hu']
   | smul t u _ hu => simp [smul_comm _ t, hu]
 
 end

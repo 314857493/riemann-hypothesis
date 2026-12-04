@@ -84,13 +84,13 @@ private lemma integral_norm_weilMatrixCoeff_localLevel_pos [DecidableEq m]
     ⟨1, by simp [Function.mem_support, weilMatrixCoeff, f, Prod.mk_one_one,
       dataInner_vacElem_vacElem], L.one_mem⟩
 
-/-- For `2 * card n < card m`, the vacuum coefficients `vacuumCoeff (card m) 1` are absolutely
-summable over the cosets of the points integral at every place. -/
-lemma summable_norm_vacuumCoeff_univ (h_rank : 2 * card n < card m) :
-    Summable fun q : Gf E n ⧸ localLevel n Set.univ ↦
-      ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ := by
-  classical
-  -- The vacuum datum on `Hom(S, T)` for the definite spaces, paired with the constant `1`.
+/-- For `2 * card n < card m`, the vacuum matrix coefficient `g ↦ weilMatrixCoeff 1 f f g` of
+`(stdSpace E n).hom (stdSpace E m)` is integrable on `G E 1`, by Rallis' inner product formula
+paired with the constant function `1`. -/
+private lemma integrable_weilMatrixCoeff_vacElem [DecidableEq m] (h_rank : 2 * card n < card m) :
+    Integrable fun g : G E (1 : n → ℤˣ) ↦
+      weilMatrixCoeff 1 ((stdSpace E n).hom (stdSpace E m)).vacElem
+        ((stdSpace E n).hom (stdSpace E m)).vacElem g := by
   let S : Space E n 1 := stdSpace E n
   let T : Space E m 1 := stdSpace E m
   let f : 𝒮 (S.hom T) := (S.hom T).vacElem
@@ -102,10 +102,27 @@ lemma summable_norm_vacuumCoeff_univ (h_rank : 2 * card n < card m) :
   -- The coefficient itself is integrable: the Petersson factor is the volume of `[U(S)]`.
   have h_const : S.petersson (fun _ ↦ (1 : ℂ)) (fun _ ↦ (1 : ℂ)) ≠ 0 := by
     simp [Space.petersson, measureReal_univ_ne_zero]
-  have h_coeff : Integrable fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g := by
-    refine (integrable_mul_const_iff (isUnit_iff_ne_zero.2 h_const) _).1 ?_
-    convert h_int using 3
-    rfl
+  refine (integrable_mul_const_iff (isUnit_iff_ne_zero.2 h_const) _).1 ?_
+  convert h_int using 3
+  rfl
+
+section Summability
+
+variable (h_rank : 2 * card n < card m)
+include h_rank
+
+/-- For `2 * card n < card m`, the vacuum coefficients `vacuumCoeff (card m) 1` are absolutely
+summable over the cosets of the points integral at every place. -/
+lemma summable_norm_vacuumCoeff_univ :
+    Summable fun q : Gf E n ⧸ localLevel n Set.univ ↦
+      ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ := by
+  classical
+  -- The vacuum datum on `Hom(S, T)` for the definite spaces, paired with the constant `1`.
+  let S : Space E n 1 := stdSpace E n
+  let T : Space E m 1 := stdSpace E m
+  let f : 𝒮 (S.hom T) := (S.hom T).vacElem
+  have h_coeff : Integrable fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g :=
+    integrable_weilMatrixCoeff_vacElem h_rank
   -- Cut the group into the cosets of `L`, the points whose finite part is integral everywhere.
   let L : Subgroup (G E (1 : n → ℤˣ)) :=
     (localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n))
@@ -137,8 +154,7 @@ lemma summable_norm_vacuumCoeff_univ (h_rank : 2 * card n < card m) :
 finMultiplier g ^ card m)⁻¹`. This is the factor by which `g` changes the vacuum matrix coefficient
 when the second space has rank `m`. These numbers are absolutely summable over the representatives
 `cosetRep q` of the cosets `q` of `Gf E n` modulo `localLevel n A`, the points integral at `A`. -/
-theorem summable_norm_vacuumCoeff (h_rank : 2 * card n < card m) (b : AutChar E)
-    (A : Set (FinPlace E)) :
+theorem summable_norm_vacuumCoeff (b : AutChar E) (A : Set (FinPlace E)) :
     Summable fun q : Gf E n ⧸ localLevel n A ↦ ‖vacuumCoeff (card m) b (cosetRep q).val‖ := by
   -- The norms do not see `b`, and the cosets at `A` inject into the cosets at all places.
   let ι (q : Gf E n ⧸ localLevel n A) : Gf E n ⧸ localLevel n Set.univ := ((cosetRep q).val : _)
@@ -147,6 +163,8 @@ theorem summable_norm_vacuumCoeff (h_rank : 2 * card n < card m) (b : AutChar E)
   have h_supp : (cosetRep q).val ∈ Gf.supportedOn n Set.univ := by simp
   simp only [Function.comp_apply, ι, norm_vacuumCoeff]
   rw [finMultiplier_cosetRep_mk h_supp]
+
+end Summability
 
 end SiegelWeil
 

@@ -3,6 +3,7 @@ module
 import Mathlib.Data.Rat.Cast.OfScientific
 import Std.Tactic.BVDecide.Normalize.BitVec
 import TauCeti.NumberTheory.Padics.Complex.Basic
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.DivisorConstant
 public import New.UpperBound.Divisibility.MarkedPrimes
 public import New.UpperBound.ElementaryDivisors.ElementaryDivisorTheorem
 import New.Reduction.Data.Sizes
@@ -50,6 +51,8 @@ supersingularities, 2019; Liu–Truong–Xiao–Zhao, Slopes of modular forms an
 -/
 
 @[expose] public section
+
+open TauCeti.OneSidedBound (l₀)
 
 namespace New.Data
 
@@ -124,38 +127,35 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
           grw [h_log, T.p.cast_pow, hp, h_pow]
       _ ≤ (D.a : ℝ) := D.le_of_hasLogBound
 
-/-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`, where
-`T.frobExp ≤ r` and `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the
-divisor constant `c = T.divisorConstant D.k a r = N a (P ^ (-2 r) + r ^ 2 / (k P))` for `k = D.k`
-and `a = D.a` satisfies `3 c ≤ 12 a ℓ / (m p)`, with `m = D.m`. -/
+/-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`,
+where `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the divisor constant
+`c = T.divisorConstant D.k a r = N a (P ^ (-2 r) + r ^ 2 / (k P))` for `k = D.k` and `a = D.a`
+satisfies `3 c ≤ 12 a ℓ / (m p)`, with `m = D.m`. -/
 theorem three_mul_divisorConstant_le {P : Parameters} (D : Data P) {N ℓ : ℕ} {W O : Type}
     [CommRing W] [IsLocalRing W] [CommRing O] (T : FrobeniusCycle N W O)
-    (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p) (hℓ : ℓ + ℓ = N) :
+    (hℓ : ℓ + ℓ = N) :
     3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p) ≤ 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
-  -- Each of the two terms of the bracket in `T.divisorConstant` is at most `1 / (m p)`.
   have : Fact T.p.Prime := ⟨T.prime⟩
-  set r : ℕ := D.ceilLogLifts T.p
-  have hp_pos : (0 : ℝ) < T.p := mod_cast T.prime.pos
-  have hm_pos : (0 : ℝ) < D.m := HasLogBound.pos D
-  have hk_pos : (0 : ℝ) < D.k := HasLogBound.pos D
-  have hp_le : T.p ≤ T.P := Nat.le_self_pow T.frobExp_pos.ne' T.p
-  have hP_pos : (0 : ℝ) < T.P := hp_pos.trans_le (mod_cast hp_le)
-  have h_first : D.m * T.p ≤ T.P ^ (2 * r) :=
-    calc D.m * T.p ≤ T.p ^ r * T.p ^ r :=
-          Nat.mul_le_mul (le_pow_clog T.prime.one_lt D.m)
-            (Nat.le_self_pow (T.frobExp_pos.trans_le hfrobExp_le).ne' T.p)
-      _ = T.p ^ (2 * r) := by rw [two_mul, pow_add]
-      _ ≤ T.P ^ (2 * r) := Nat.pow_le_pow_left hp_le _
-  have h_second : (r ^ 2 / (D.k * T.P) : ℝ) ≤ 1 / (D.m * T.p) := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity), one_mul, ← mul_assoc]
-    exact mul_le_mul (D.le_of_hasLogBound : (r ^ 2 * D.m : ℝ) ≤ D.k) (mod_cast hp_le) hp_pos.le
-      hk_pos.le
-  calc 3 * T.divisorConstant D.k D.a r
-      = 3 * (N * D.a * (1 / T.P ^ (2 * r) + r ^ 2 / (D.k * T.P))) := by
-        rw [FrobeniusCycle.divisorConstant]
-    _ ≤ 3 * (N * D.a * (1 / (D.m * T.p) + 1 / (D.m * T.p))) := by
-      gcongr
-      exact_mod_cast h_first
+  let cycle : TauCeti.FrobeniusCycle W O N :=
+    { p := T.p
+      prime := T.prime
+      e := T.frobExp
+      five_le_pow := T.five_le_P
+      ι := T.embedding
+      isEven := T.isEven
+      isEven_add_one := T.isEven_succ
+      w := T.sqrtPrime
+      w_sq := T.sqrtPrime_sq
+      card_residueField := T.card_residueField
+      dvd_ι_add_one_sub_pow := T.frobenius_congr }
+  have hm : 1 < D.m := lt_of_lt_of_le (by decide) D.ten_thousand_le_m
+  have hk : D.m * (D.ceilLogLifts T.p) ^ 2 ≤ D.k := D.nat_le_of_hasLogBound
+  -- Tau Ceti bounds each term in the divisor constant's bracket by `1 / (m p)`.
+  calc 3 * T.divisorConstant D.k D.a (D.ceilLogLifts T.p)
+      ≤ 6 * (N : ℝ) * D.a / (D.m * T.p) := by
+        simpa only [FrobeniusCycle.divisorConstant, TauCeti.FrobeniusCycle.divisorConstant_def,
+          TauCeti.FrobeniusCycle.P_def, ceilLogLifts] using
+          cycle.three_mul_divisorConstant_le D.a hm hk
     _ = 12 * (D.a * ℓ : ℕ) / (D.m * T.p) := by
       rw [show (N : ℝ) = ℓ + ℓ by exact_mod_cast hℓ.symm]
       push_cast
@@ -208,8 +208,13 @@ prime `l`. -/
 noncomputable def embeddingToward (l : FinPlace D.E) (σ : D.Φ) : D.E →+* ℂ :=
   if inducedPlace σ = l then Φ σ else (Φ σ).comp conj
 
+section EmbeddingToward
+
+variable {σ : D.Φ} (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
+include hσ
+
 /-- If `σ` induces `l` or its conjugate, then `embeddingToward l σ` induces `l`. -/
-lemma placeOfEmb_embeddingToward {σ : D.Φ} (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l) :
+lemma placeOfEmb_embeddingToward :
     placeOfEmb (ιₚ.comp (embeddingToward l σ)) = l := by
   rw [embeddingToward]
   split_ifs with h
@@ -219,11 +224,13 @@ lemma placeOfEmb_embeddingToward {σ : D.Φ} (hσ : inducedPlace σ = l ∨ indu
 
 /-- If `σ` induces `l` or its conjugate, then `embeddingToward l σ` maps the valuation ring of `l`
 into `embValRing`. -/
-lemma embeddingToward_mem_embValRing {σ : D.Φ} (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
-    {x : D.E} (hx : x ∈ l.valuationSubringAtPrime D.E) : embeddingToward l σ x ∈ embValRing := by
+lemma embeddingToward_mem_embValRing {x : D.E} (hx : x ∈ l.valuationSubringAtPrime D.E) :
+    embeddingToward l σ x ∈ embValRing := by
   rw [l.valuationSubringAtPrime_eq_valuationSubring, Valuation.mem_valuationSubring_iff,
     ← placeOfEmb_embeddingToward hσ] at hx
   exact (isEquiv_placeOfEmb (ιₚ.comp (embeddingToward l σ))).le_one_iff_le_one.2 hx
+
+end EmbeddingToward
 
 /-- For an infinite place `σ` that induces `l` or its conjugate, `embeddingToward l σ` as a map
 from the valuation ring of `l` to `embValRing`. -/
@@ -239,6 +246,36 @@ lemma not_isUnit_natCast_embValRing : ¬IsUnit (p : embValRing) := by
   rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal, Valuation.mem_maximalIdeal_iff]
   change ‖ιₚ (p : ℂ)‖ < 1
   simpa using PadicComplex.norm_p_lt_one p
+
+/-- Let `p` be inert in the imaginary quadratic field, `l` a split place and `e` odd. Let `σ'`
+be the product of `σ` and the place named by `-p ^ e`, both inducing `l` or its conjugate. Then
+for every integer `a` of `D.E`, `letterEmbedding σ'` at `star a` equals `letterEmbedding σ` at
+the image of `a` under the automorphism `galOfPlaceInt` of the place named by `-p ^ e`. -/
+private lemma letterEmbedding_algebraMap_star (h_inert : chiK P.d p = -1)
+    (hl : l.IsSplit) {e : ℕ} (he : Odd e) {σ σ' : D.Φ}
+    (h_next : σ' = D.placeOfInt (-p ^ e) * σ)
+    (hσ : inducedPlace σ = l ∨ inducedPlace σ = star l)
+    (hσ' : inducedPlace σ' = l ∨ inducedPlace σ' = star l) (a : 𝓞 D.E) :
+    letterEmbedding σ' hσ' (algebraMap (𝓞 D.E) (l.valuationSubringAtPrime D.E) (star a)) =
+      letterEmbedding σ hσ (algebraMap (𝓞 D.E) (l.valuationSubringAtPrime D.E)
+        (galOfPlaceInt (P.placeOfInt D.towerExp (-p ^ e)) a)) := by
+  let g : 𝓞 D.E →+* 𝓞 D.E := galOfPlaceInt (P.placeOfInt D.towerExp (-p ^ e))
+  have hl_ne : star l ≠ l := hl
+  have h_conj : inducedPlace σ' = star (inducedPlace σ) := by
+    rw [h_next, D.inducedPlace_neg_pow_mul_of_odd h_inert he]
+  have h_emb : Φ σ (g a : D.E) = Φ σ' a := by
+    rw [h_next, mul_comm _ σ, phi_mul]
+    rfl
+  ext
+  rw [coe_letterEmbedding, coe_letterEmbedding, embeddingToward, embeddingToward, h_conj]
+  -- Exactly one of `σ` and `σ'` induces `l`, so exactly one embedding is conjugated.
+  obtain h | h := hσ
+  · rw [h, ite_eq_right hl_ne, ite_eq_left rfl]
+    change Φ σ' (star (star (a : D.E))) = Φ σ (g a : D.E)
+    rw [star_star, h_emb]
+  · rw [h, star_star, ite_eq_left rfl, ite_eq_right hl_ne]
+    change Φ σ' (star (a : D.E)) = Φ σ (star (g a : D.E))
+    rw [map_star_complex, map_star_complex, h_emb]
 
 /-- Let `D` be data for the parameters `P`, let `p` be inert in the imaginary quadratic field, let
 `l` be a split finite place of `D.E` and let `e` be odd. The infinite places form a group `(ℤ/q₁)ˣ`,
@@ -266,30 +303,12 @@ lemma dvd_letterEmbedding_sub_pow {P : Parameters} {D : Data P} {p : ℕ} [Fact 
       map_dvd ψ (natCast_dvd_pow_sub_galOfPlaceInt_star h_inert he (star a))
     have hp_zero : ψ p = 0 := (map_natCast ψ p).trans (CharP.cast_eq_zero _ p)
     rwa [hp_zero, zero_dvd_iff, map_sub, map_pow, star_star, sub_eq_zero, eq_comm] at h_dvd
-  -- Exactly one of `σ` and `σ'` induces `l`, so exactly one embedding is conjugated.
-  have h_shift (a : 𝓞 D.E) :
-      letterEmbedding σ' hσ' (j (star a)) = letterEmbedding σ hσ (j (g a)) := by
-    have hl_ne : star l ≠ l := hl
-    have h_conj : inducedPlace σ' = star (inducedPlace σ) := by
-      rw [h_next, D.inducedPlace_neg_pow_mul_of_odd h_inert he]
-    have h_emb : Φ σ (g a : D.E) = Φ σ' a := by
-      rw [h_next, mul_comm _ σ, phi_mul]
-      rfl
-    ext
-    rw [coe_letterEmbedding, coe_letterEmbedding, embeddingToward, embeddingToward, h_conj]
-    obtain h | h := hσ
-    · rw [h, ite_eq_right hl_ne, ite_eq_left rfl]
-      change Φ σ' (star (star (a : D.E))) = Φ σ (g a : D.E)
-      rw [star_star, h_emb]
-    · rw [h, star_star, ite_eq_left rfl, ite_eq_right hl_ne]
-      change Φ σ' (star (a : D.E)) = Φ σ (star (g a : D.E))
-      rw [map_star_complex, map_star_complex, h_emb]
   have h_hom : red.comp (letterEmbedding σ' hσ') =
       (iterateFrobenius _ p e).comp (red.comp (letterEmbedding σ hσ)) := by
     refine ringHom_ext l.asIdeal.primeCompl (RingHom.ext fun a ↦ ?_)
     obtain ⟨b, rfl⟩ : ∃ b : 𝓞 D.E, star b = a := star_involutive.surjective a
     change red (letterEmbedding σ' hσ' (j (star b))) = ψ (star b) ^ p ^ e
-    rw [h_shift, ← h_frob b]
+    rw [letterEmbedding_algebraMap_star h_inert hl he h_next hσ hσ' b, ← h_frob b]
     rfl
   exact Ideal.mk_span_eq_iff_dvd_sub.1 (RingHom.congr_fun h_hom x)
 
@@ -436,7 +455,7 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
   have h_cost : 3 * T.divisorConstant D.k D.a (D.ceilLogLifts p) ≤
       12 * D.heckeScalingExponent l / (D.m * p) := by
     simpa only [hT_p, h_exponent] using
-      D.three_mul_divisorConstant_le T hfrobExp_le T.card_isEven_add_self
+      D.three_mul_divisorConstant_le T T.card_isEven_add_self
   -- The constant of the Frobenius cycle is at most the stated one.
   obtain ⟨h_stable, i, hi, h_index⟩ :
       IsOntoUpToColength (p : embValRing) D.integralSourceForms j₀ (hΛ.scaledHeckeOperator ⟨l, hl⟩)

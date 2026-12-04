@@ -94,36 +94,17 @@ lemma norm_map_det_le_pow {K L : Type} [NormedField K] [AddCommGroup L] [Module 
     (Polynomial.isRoot_of_mem_roots hα)).exists_hasEigenvector
   exact h_eigen α z hz
 
-/-- The squared norm `φ.normSqAt σ` of a form (the weighted sum over classes of the squared norms
-of the values after applying `σ`) is not negative. -/
-lemma _root_.New.LevelPlaces.LevelForm.normSqAt_nonneg {E r n : Type} [Field E] [CMType E]
-    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
-    (φ : O.FormV) (σ : ℂ ≃+* ℂ) :
-    0 ≤ φ.normSqAt σ := by
-  rw [normSqAt, classSum]
-  exact finsum_nonneg fun _ ↦ smul_nonneg (by positivity) (weylNormSq_nonneg _)
+section FormNorms
 
-/-- Let `E` be a CM field with a CM type, and `O` a descent pair over `E`: the datum
-of a lift from a hermitian space `W` with basis indexed by `r` to the standard space `V` with basis
-indexed by `n`. For `φ ≠ 0` in `O.FormV`, the algebraic forms on `V` of the weight and level of `O`,
-the squared norm `φ.normSqAt σ` is positive at every automorphism `σ` of `ℂ`. -/
-lemma _root_.New.LevelPlaces.LevelForm.normSqAt_pos {E r n : Type} [Field E] [CMType E]
-    [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n] {O : DescentPair E r n}
-    {φ : O.FormV} (hφ : φ ≠ 0) (σ : ℂ ≃+* ℂ) :
-    0 < φ.normSqAt σ := by
-  have h_inner : 0 < ‖σ (inner ℂ φ φ)‖ :=
-    norm_pos_iff.2 ((map_ne_zero σ).2 (inner_self_ne_zero.2 hφ))
-  -- Cauchy–Schwarz bounds this positive quantity by a product of two square roots.
-  exact Real.sqrt_pos.1
-    (pos_of_mul_pos_left (h_inner.trans_le (norm_map_inner_le φ φ σ)) (Real.sqrt_nonneg _))
+variable {E r n : Type} [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n]
+  [DecidableEq n] {O : DescentPair E r n}
 
 /-- A nonzero form `φ` in the space `O.FormV` of forms on `V` of a descent pair `O` over the CM
 field `E` can be scaled to valuation `0` at a place `ι` (an embedding `ι.ιₚ` of `ℂ` into `ℂ_[l]`):
 there is `c ≠ 0` such that `c • φ` is integral at `ι`, and `α • c • φ` is integral only if
 `‖ι.ιₚ α‖ ≤ 1`. -/
-lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {E r n : Type} [Field E]
-    [CMType E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-    {O : DescentPair E r n} {φ : O.FormV} (hφ : φ ≠ 0) {l : ℕ} [Fact l.Prime] (ι : PadicPlace l) :
+lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {φ : O.FormV} (hφ : φ ≠ 0)
+    {l : ℕ} [Fact l.Prime] (ι : PadicPlace l) :
     ∃ c : ℂ, c ≠ 0 ∧ c • φ ∈ integralForms ι ∧
       ∀ α : ℂ, α • c • φ ∈ integralForms ι → ‖ι.ιₚ α‖ ≤ 1 := by
   -- Divide by a coordinate of least valuation at representatives that are integral above `l`.
@@ -146,6 +127,8 @@ lemma _root_.New.DescentPair.exists_smul_mem_integralForms_maximal {E r n : Type
   · intro q i
     simpa [h_smul, ← div_eq_inv_mul] using (div_le_one hx).2 (h_max (q, i))
   · simpa [h_smul, hx_ne] using (h_rep _).1 hα x.1 x.2
+
+end FormNorms
 
 section Operator
 
@@ -612,6 +595,9 @@ noncomputable def liftCompression {j : D.LiftIndex}
     (U ϑ).domRestrict (D.goodLift ϑ j).range
 
 section Comparison
+variable {j : D.LiftIndex} {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV}
+  (hU : IsComparisonOperator j U)
+include hU
 
 /-- Let `Θ_ϑ = D.goodLift ϑ j` be the theta lift at the twist `ϑ` to the forms on `V_j`. Its source
 is the good forms (the image of the idempotent `D.e₀`, a space of dimension `d`) on the hermitian
@@ -620,8 +606,7 @@ space `W_j = D.spaceW j`. Let `ρ_ϑ` be the ratio of the values at `ϑ` and at 
 with `U°` positive definite. Then the Gram determinant `Θ_ϑ.normDet ^ 2 = det (Θ_ϑ* Θ_ϑ)`, times the
 determinant of `pr U_ϑ = liftCompression U ϑ`, is `C ρ_ϑ ^ d` for a constant `C ≠ 0` that does not
 depend on `ϑ`. -/
-lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U) :
+lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq :
     ∃ C : ℂ, C ≠ 0 ∧ ∀ ϑ : D.Twist,
       (D.goodLift ϑ j).normDet ^ 2 * (liftCompression U ϑ).det =
         C * (heckeValueProd j ϑ / heckeValueProd j 1) ^ finrank ℂ (D.goodForms (D.spaceW j)) := by
@@ -644,8 +629,7 @@ lemma IsComparisonOperator.exists_normDet_sq_mul_det_eq {j : D.LiftIndex}
 `ϑ.normQ`, and an endomorphism `Λ` on the range of `D.goodLift ϑ j` such that `Λ (pr y)` is
 integral at `ι` for every integral form `y` orthogonal to the false lifts (where `pr` is the
 orthogonal projection onto the lifts), the determinant of `Λ pr U_ϑ` has norm at most `1` at `ι`. -/
-private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
+private lemma IsComparisonOperator.norm_padic_det_mul_liftCompression_le_one
     (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ)
     {Λ : End ℂ (D.goodLift ϑ j).range}
     (hΛ_integral :
@@ -684,10 +668,8 @@ at `ι`. Let `ClearsProjection` hold with `β`: for some operator `Λ` on the li
 at `ι` for all integral `y` orthogonal to the false lifts. Then `det (pr U_ϑ)`, with
 `pr U_ϑ = liftCompression U ϑ`, has norm at most `exp (d r β)` at `ι`, with `d` the dimension of the
 good forms on `W_j = D.spaceW j` and `r = D.r` the rank of `W_j`. -/
-lemma IsComparisonOperator.norm_padic_det_liftCompression_le {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
-    (ϑ : D.Twist) (ι : PrimePadicIso) (hι : (ι.prime : ℕ).Coprime ϑ.normQ) {β : ℝ}
-    (h_clears : D.ClearsProjection ι.iso ϑ j β) :
+lemma IsComparisonOperator.norm_padic_det_liftCompression_le (ϑ : D.Twist) (ι : PrimePadicIso)
+    (hι : (ι.prime : ℕ).Coprime ϑ.normQ) {β : ℝ} (h_clears : D.ClearsProjection ι.iso ϑ j β) :
     ‖ι.iso (liftCompression U ϑ).det‖ ≤
       exp (finrank ℂ (D.goodForms (D.spaceW j)) * (D.r * β)) := by
   -- If `Λ` clears the denominator of the projection, then `Λ pr U_ϑ` keeps the integral lifts, so
@@ -708,9 +690,7 @@ lemma IsComparisonOperator.norm_padic_det_liftCompression_le {j : D.LiftIndex}
 `exp (3 d f m b log² b)`. Here `d` is the dimension of the good forms on `W_j = D.spaceW j`,
 `f = D.f` the number of infinite places, `m = D.m` the number of lifts in the chain and `b = D.b`,
 with `log b = D.logB`, the weight at the infinite places in `D.bPlaces`. -/
-lemma IsComparisonOperator.norm_map_det_liftCompression_le {j : D.LiftIndex}
-    {U : ∀ ϑ : D.Twist, End ℂ (D.descentPair ϑ j).FormV} (hU : IsComparisonOperator j U)
-    (σ : ℂ ≃+* ℂ) :
+lemma IsComparisonOperator.norm_map_det_liftCompression_le (σ : ℂ ≃+* ℂ) :
     ‖σ (liftCompression U 1).det‖ ≤
       exp (finrank ℂ (D.goodForms (D.spaceW j)) * (3 * (D.f * D.m * D.b * D.logB ^ 2))) := by
   rw [exp_natCast_mul, ← finrank_range_goodLift j 1]
@@ -805,7 +785,13 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
   · have h_bound : 3 * A + D.r * D.denominatorBudget +
       (10 * D.m * D.x₁ + D.k * D.mainPairHeightBound) ≤
         D.k * (D.logB * D.denominatorBudget - D.directionAmount) := by
-      simpa [A, mainPairHeightBound, mul_sub, add_sub] using D.le_of_hasLogBound
+      -- Comparing all the terms at once is slow, so first bound the main-pair height.
+      have h_main : D.mainPairHeightBound ≤ 6 * D.denominatorBudget - D.directionAmount := by
+        unfold mainPairHeightBound
+        linarith only [(D.le_of_hasLogBound : D.f * D.m / D.k * D.b + 3 * D.x ^ 34 ≤
+          D.denominatorBudget), (D.le_of_hasLogBound : D.x₁ ≤ D.denominatorBudget)]
+      grw [h_main]
+      simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
     rw [← mul_add, ← mul_add]
     gcongr
   · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]

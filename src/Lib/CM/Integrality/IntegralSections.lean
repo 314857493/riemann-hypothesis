@@ -75,7 +75,7 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
         (P₀.eval (C.translatedX z) + C.translatedY z * P₁.eval (C.translatedX z)) := by
   -- It suffices to treat zero, sums, and multiples of one monomial.
   refine Submodule.closure_induction ⟨0, 0, by simp⟩ ?_ ?_ (C.sections_le_span_monomialSection m hf)
-  · rintro F G - - ⟨P₀, P₁, hP₀, hP₁, hF⟩ ⟨Q₀, Q₁, hQ₀, hQ₁, hG⟩
+  · rintro F G - - ⟨P₀, P₁, _, _, hF⟩ ⟨Q₀, Q₁, _, _, hG⟩
     refine ⟨P₀ + Q₀, P₁ + Q₁, by grind [Polynomial.coeff_add], by grind [Polynomial.coeff_add],
       fun z hz ↦ ?_⟩
     rw [Pi.add_apply, hF z hz, hG z hz, Polynomial.eval_add, Polynomial.eval_add]
@@ -157,7 +157,7 @@ lemma theta_pow_mul_eval_eq_sum_range (hP : 2 * P.natDegree ≤ m) {z : ℂ}
     C.θ z ^ m * P.eval (C.translatedX z) =
       ∑ i ∈ Finset.range (m / 2 + 1), P.coeff i * C.monomialSection (m - 2 * i, i, 0) z := by
   rw [Polynomial.eval_eq_sum_range' (n := m / 2 + 1) (by omega), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [C.monomialSection_eq _ z hz, show monomialDeg (m - 2 * i, i, 0) = m by grind]
   ring
 
@@ -347,7 +347,7 @@ integral in `ℂ_p`, of the monomials of the triples `(a, b, c)` with `c ≤ 1` 
 `a + 2 b + 3 c = m` (the set `spanningExponents m`); off `t + Λ` these monomials are
 `θ ^ m translatedX ^ b translatedY ^ c`. The scalars are the complex numbers whose image under `ιₚ`
 lies in the valuation ring `valRingCp p`. -/
-lemma mem_span_monomialSection {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma mem_span_monomialSection (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) :
     f ∈ Submodule.span ((valRingCp p).comap ιₚ) (C.monomialSection '' spanningExponents m) := by
   obtain ⟨P₀, P₁, h_deg₀, h_deg₁, h_eq⟩ := C.exists_eq_theta_pow_mul_eval hf
@@ -384,7 +384,7 @@ height `max (‖ιₚ (σ z)‖, ‖ιₚ (θ z)‖)`. Then
 `f = ∑ Rᵢ θ ^ (m - 2 i) σ ^ (2 i)` for a polynomial `R` with `ιₚ`-integral coefficients and degree
 at most `m / 2`, and the Taylor series of `f` at `0` is that of `θ ^ m R(x)`, where
 `x(z) = ℘(z + t) - ℘(t)` is `translatedX`; these are the clauses of `IsIntegralEvenExpansion`. -/
-lemma exists_polynomial_of_even {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sections m)
+lemma exists_polynomial_of_even (hf : f ∈ C.sections m)
     (h_le : ∀ z : ℂ, ‖ιₚ (f z)‖ ≤ C.naiveHeight z ^ m) (hf_even : f.Even) :
     ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion m f R := by
   obtain ⟨R, h_deg, h_eq⟩ : ∃ R : Polynomial ℂ, (∀ i : ℕ, R.coeff i ≠ 0 → 2 * i ≤ m) ∧
@@ -403,6 +403,26 @@ lemma exists_polynomial_of_even {f : ℂ → ℂ} {m : ℕ} (hf : f ∈ C.sectio
   exact ⟨R, hR_int, h_natDegree,
     congrFun (C.eq_of_mem_sections_of_eq_off_translate hf (by fun_prop) h_off),
     C.taylorVia_eq_of_eq_theta_pow_mul_eval h_eq⟩
+
+/-- A degree-`N` isogeny pulls a height bound of degree `n` back to one of degree `n * N`. -/
+lemma norm_comp_mul_le_naiveHeight_pow {C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N)
+    (hf : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (z : ℂ) :
+    ‖ιₚ (f (a * z))‖ ≤ C.naiveHeight z ^ (n * N) := by
+  refine (hf (a * z)).trans ?_
+  rw [mul_comm n N, pow_mul]
+  exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h z) n
+
+/-- Pulling an even height-bounded section back along an isogeny gives an integral polynomial
+expansion in degree `n * N`, where `n` is the degree of the section and `N` that of the isogeny. -/
+lemma exists_polynomial_of_even_comp_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ}
+    (h : C.IsIsogeny C'.periodPair a N) (hf : f ∈ C'.sections n)
+    (h_le : ∀ w : ℂ, ‖ιₚ (f w)‖ ≤ C'.naiveHeight w ^ n) (h_even : f.Even) :
+    ∃ R : Polynomial ℂ, C.IsIntegralEvenExpansion (n * N) (fun z : ℂ ↦ f (a * z)) R := by
+  have h_mem : (fun z : ℂ ↦ f (a * z)) ∈ C.sections (n * N) := C.comp_mul_mem_sections h hf
+  have h_comp_even : Function.Even fun z : ℂ ↦ f (a * z) := fun z ↦ by
+    simpa only [mul_neg] using h_even (a * z)
+  exact C.exists_polynomial_of_even h_mem (C.norm_comp_mul_le_naiveHeight_pow h h_le) h_comp_even
 
 /-- Let `f` be a combination, with coefficients integral in `ℂ_p`, of monomials of degree `m`.
 Then `f` is analytic at `0` and its Taylor series lies in `θ ^ m 𝒪[[y]]`, where

@@ -241,17 +241,19 @@ lemma TimesBNat.shortExact_wangComplex : (wangComplex Y).ShortExact :=
 abbrev KoszulExact {A : Sort*} {B : Type*} [Sub B] (i : A → B) (g : B → B) : Prop :=
   Injective i ∧ fixedPoints g ⊆ Set.range i ∧ Surjective (g - id)
 
+namespace TimesBNat
+
+variable {Y} {ψ : C ⥤ C'} {E : C'}
+
 /-- For `e : ψ ⋙ reprBy E ≅ incl C ⋙ Y`, the projection `Y × ℕ → Y` composed with `e⁻¹` on
 `C × Bℕ`, giving a map `(Y × ℕ) ⟶ Hom(E, ψ ∘ fst −)`. -/
-private abbrev TimesBNat.wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {E : C'}
-    (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) :
+private abbrev wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) :
     (TimesBNat.fst C ⋙ incl C ⋙ Y) ⊗ natWithShift ⟶ TimesBNat.fst C ⋙ ψ ⋙ reprBy E :=
   SemiCartesianMonoidalCategory.fst _ natWithShift ≫ (TimesBNat.fst C).whiskerLeft e.inv
 
 /-- If `ψ` is acyclic at `E` for `F'` (`IsAcyclicAt ψ F' E`), then pulling back along
 `TimesBNat.wangProj e : Y × ℕ ⟶ Hom(E, ψ ∘ fst −)` is bijective on cohomology. -/
-private lemma TimesBNat.isBijective_wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {E : C'}
-    (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) (hψ : IsAcyclicAt ψ F' E) :
+private lemma isBijective_wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) (hψ : IsAcyclicAt ψ F' E) :
     (Comparison.restrict (TimesBNat.fst C ⋙ ψ) F').IsBijective
       (freeAbMap (Y := reprBy E) (wangProj e)) := by
   refine (hψ.precomp_of_bijective _ rfl fun D ↦ (e.app D).toEquiv.symm.bijective).trans
@@ -260,8 +262,7 @@ private lemma TimesBNat.isBijective_wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : 
 
 /-- Under `z ↦ homOfValue … (wangProj e) z`, precomposition with `wangSub Y` (the map
 `(x, k) ↦ (γ x, k) - (x, k + 1)`) acts as `F'(g) - 1`. -/
-private lemma TimesBNat.wangSub_comp_homOfValue_wangProj {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'}
-    {E : C'} (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {g : E ⟶ E}
+private lemma wangSub_comp_homOfValue_wangProj (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {g : E ⟶ E}
     (h_shift_square : CommSq (ψ.whiskerLeft (reprMap g)) e.hom e.hom (shiftEnd Y 1).asHom)
     (z : F'.obj E) :
     wangSub Y ≫ homOfValue (.restrict (TimesBNat.fst C ⋙ ψ) F') (wangProj e) z =
@@ -286,9 +287,8 @@ private lemma TimesBNat.wangSub_comp_homOfValue_wangProj {Y : TimesBNat C ⥤ Ty
 /-- Pulling a section `y ∈ F'(ψ A)` back along `q : Y ⟶ Hom(A, −)` and then along
 `wangPow Y : ℤ[Y × ℕ] ⟶ ℤ[Y]` gives the section on `ℤ[Y × ℕ]` associated to `F'(i) y` via
 `wangProj e`. -/
-private lemma TimesBNat.wangPow_comp_homOfValue {Y : TimesBNat C ⥤ Type 1} {ψ : C ⥤ C'} {A : C}
-    {E : C'} {q : Y ⟶ TimesBNat.fst C ⋙ reprBy A} (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y)
-    {i : ψ.obj A ⟶ E}
+private lemma wangPow_comp_homOfValue {A : C} {q : Y ⟶ TimesBNat.fst C ⋙ reprBy A}
+    (e : ψ ⋙ reprBy E ≅ incl C ⋙ Y) {i : ψ.obj A ⟶ E}
     (hq_eq_comp : ∀ (D : C) (f : (ψ ⋙ reprBy E).obj D),
       ψ.map (q ((incl C).obj D) (e.hom D f)).down = i ≫ f.down)
     (y : (ψ ⋙ F').obj A) :
@@ -307,6 +307,8 @@ private lemma TimesBNat.wangPow_comp_homOfValue {Y : TimesBNat C ⥤ Type 1} {ψ
   calc
     _ = F'.map (i ≫ (e.inv.app D.1 x).down) y := by rw [h_shift, h_comp]
     _ = _ := (F'.map_comp_apply _ _ _).trans r_app.symm
+
+end TimesBNat
 
 /-- For a short exact sequence `0 → S.X₁ → S.X₂ → S.X₃ → 0` and coefficients `G`, if all higher
 cohomology of `S.X₁` vanishes, `H^{n+1}(S.X₂, G)` vanishes, and precomposition with `S.f` is
@@ -571,6 +573,39 @@ lemma periodicSeq.exists_eq_eval {ι : Sort*} [Finite ι] (ψ : periodicSeq R �
     simp [prod_eq_zero (mem_range.mpr (x.mod_lt pos')), (hN _).map_mod_nat]
   simpa [prod_eq_zero_iff, sub_eq_zero, hf] using congrArg ψ h_prod
 
+/-- For characters `ζ`, `r`, `u` of `ℚ≥0` into a domain `E` with `u 1 = r 1 ≠ 0` and `ζ a` a
+primitive root of unity of order the denominator of `a`, there exist exponents `a : ℕ → ℕ` such
+that `ζ (1 / n!) ^ (a n) * r (1 / n!) = u (1 / n!)`, uniquely modulo `n!`, and consequently
+`(ζ ^ a m * r) t = u t` for every `t` and all sufficiently large `m`. -/
+private lemma exists_kummerExp (ζ r u : Multiplicative ℚ≥0 →* E) (hr_ne : r (ofAdd 1) ≠ 0)
+    (hζ : ∀ a : Multiplicative ℚ≥0, IsPrimitiveRoot (ζ a) a.toAdd.den)
+    (hu : u (ofAdd 1) = r (ofAdd 1)) :
+    ∃ a : ℕ → ℕ,
+      (∀ n k : ℕ, ζ (ofAdd (n ! : ℚ≥0)⁻¹) ^ k * r (ofAdd (n ! : ℚ≥0)⁻¹) =
+          u (ofAdd (n ! : ℚ≥0)⁻¹) → a n = k % n !) ∧
+      ∀ t : Multiplicative ℚ≥0, ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
+  -- Write `q n = 1 / n !`. Both `u (q n)` and `r (q n)` are `n !`-th roots of `r 1`, so they differ
+  -- by a power `a n` of the primitive root `ζ (q n)`.
+  let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
+  have h_one (n : ℕ) : ofAdd 1 = q n ^ n ! := by simp [q, ← ofAdd_nsmul]
+  have h_prim {n : ℕ} : IsPrimitiveRoot (ζ (q n)) n ! := by
+    simpa [q, NeZero.ne, den_inv_of_ne_zero] using hζ (q n)
+  have h_root (n : ℕ) : ∃ k ∈ range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
+    have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
+    rwa [← Polynomial.mem_nthRoots pos', h_prim.nthRoots_eq rfl, Multiset.mem_map] at h_pow
+  choose a ha_lt ha using h_root
+  refine ⟨a, fun n k hk ↦ ?_, fun t ↦ ?_⟩
+  · -- the exponent `a n` is unique modulo `n !`
+    have hr : r (q n) ≠ 0 :=
+      ne_zero_pow (factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
+    refine h_prim.pow_inj (mem_range.mp (ha_lt n)) (mod_lt k pos') (mul_right_cancel₀ hr ?_)
+    rw [← pow_eq_pow_mod k h_prim.pow_eq_one, ha, hk]
+  · -- `a m` works at every `t` that is a multiple of `1 / m !`, so at a given `t` for large `m`
+    filter_upwards [mem_atTop t.toAdd.den] with m hm
+    have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t :=
+      toAdd.injective (by simp [q, field, dvd_factorial, hm])
+    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
+
 /-- The Kummer torsor. Let `ζ`, `r`, `u` be characters of `ℚ≥0` in a domain `E`, with `ζ a` a
 primitive root of unity of order the denominator of `a` and `u 1 = r 1 ≠ 0`. Let `D` be a ring
 without zero divisors, `f : R →+* D`, let `s : D → E` be any map, and let the periodic sequence
@@ -583,33 +618,14 @@ lemma periodicSeq.existsUnique_hom (f : R →+* D) (s : D → E) (ζ r u : Multi
     (hu : u (ofAdd 1) = r (ofAdd 1)) :
     ∃! ϕ : periodicSeq R →+* D,
       ϕ.comp (algebraMap R (periodicSeq R)) = f ∧ ∀ n : Multiplicative ℚ≥0, s (ϕ (x n)) = u n := by
-  -- Write `q n = 1 / n !`. Both `u (q n)` and `r (q n)` are `n !`-th roots of `r 1`, so they differ
-  -- by a power `a n` of the primitive root `ζ (q n)`. A periodic sequence `y` takes the same value
-  -- at `a n` for all large `n`, and `ϕ y` is `f` of that value.
+  -- A periodic sequence `y` takes the same value at the Kummer exponents `a n` for all large `n`,
+  -- and `ϕ y` is `f` of that value.
   let q (n : ℕ) : Multiplicative ℚ≥0 := ofAdd (n ! : ℚ≥0)⁻¹
-  have h_one (n : ℕ) : ofAdd 1 = q n ^ n ! := by simp [q, ← ofAdd_nsmul]
-  have h_prim {n : ℕ} : IsPrimitiveRoot (ζ (q n)) n ! := by
-    simpa [q, NeZero.ne, den_inv_of_ne_zero] using hζ (q n)
-  have h_root (n : ℕ) : ∃ k ∈ range n !, ζ (q n) ^ k * r (q n) = u (q n) := by
-    have h_pow : u (q n) ^ n ! = r (q n) ^ n ! := by simpa [h_one n] using hu
-    rwa [← Polynomial.mem_nthRoots pos', h_prim.nthRoots_eq rfl, Multiset.mem_map] at h_pow
-  choose a ha_lt ha using h_root
-  -- the exponent `a n` is unique modulo `n !`
-  have h_mod (n k : ℕ) (hk : ζ (q n) ^ k * r (q n) = u (q n)) : a n = k % n ! := by
-    have hr : r (q n) ≠ 0 :=
-      ne_zero_pow (factorial_ne_zero n) (by rwa [← map_pow, ← h_one n])
-    refine h_prim.pow_inj (mem_range.mp (ha_lt n)) (mod_lt k pos') (mul_right_cancel₀ hr ?_)
-    rw [← pow_eq_pow_mod k h_prim.pow_eq_one, ha, hk]
-  -- so a sequence `y` of period `(N y) !` has the same value at every such exponent `k`
+  obtain ⟨a, h_mod, h_large⟩ := exists_kummerExp ζ r u hr_ne hζ hu
+  -- a sequence `y` of period `(N y) !` has the same value at every such exponent `k`
   choose N hN using fun y : periodicSeq R ↦ y.prop.exists
   have h_val (y : periodicSeq R) (k : ℕ) (hk : ζ (q (N y)) ^ k * r (q (N y)) = u (q (N y))) :
       y.val (a (N y)) = y.val k := by rw [h_mod (N y) k hk, (hN y).map_mod_nat]
-  -- `a m` works at every `t` that is a multiple of `1 / m !`, so at a given `t` for large `m`
-  have h_large (t : Multiplicative ℚ≥0) : ∀ᶠ m in atTop, (ζ ^ a m * r) t = u t := by
-    filter_upwards [mem_atTop t.toAdd.den] with m hm
-    have h_pow : q m ^ (t.toAdd.num * (m ! / t.toAdd.den)) = t :=
-      toAdd.injective (by simp [q, field, dvd_factorial, hm])
-    rw [← h_pow, map_pow, map_pow, ← ha m, MonoidHom.mul_apply, MonoidHom.pow_apply]
   have h_lim (y : periodicSeq R) : (fun _ ↦ y.val (a (N y))) =ᶠ[atTop] fun m ↦ y.val (a m) :=
     (h_large (q (N y))).mono fun m h_m ↦ h_val y (a m) h_m
   -- the limit of `y (a m)` is a ring map in `y`

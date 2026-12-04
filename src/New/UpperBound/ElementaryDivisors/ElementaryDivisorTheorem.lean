@@ -12,6 +12,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Sheaves.Presheaf
 import Std.Tactic.BVDecide.Normalize.Bool
+import TauCeti.LinearAlgebra.Matrix.Colength
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.ElementaryDivisors.Depth
 public import New.UpperBound.ElementaryDivisors.Edges
@@ -259,21 +260,8 @@ finite set `s`, then the colength of the image of `d' * A * d` plus `z • O ^ E
 lemma colengthDvd_mul_mul_of_smul_top_le (d' A d : Matrix E E O) {a : O} {s : Finset (E → O)}
     (h_le : a • (⊤ : Submodule O (E → O)) ≤ A.mulVecLin.range ⊔ span O (s : Set (E → O))) (z : O) :
     ColengthDvd ⊤ ((d' * A * d).mulVecLin.range ⊔ z • ⊤)
-      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) := by
-  set G : Submodule O (E → O) := span O (s : Set (E → O))
-  have h_det (B : Matrix E E O) : ColengthDvd ⊤ B.mulVecLin.range B.det :=
-    .of_det_dvd dvd_rfl le_rfl
-  have h_middle : ColengthDvd ⊤ (A.mulVecLin.range ⊔ G) (a ^ Fintype.card E) :=
-    (colengthDvd_top_smul_top a).mono_right h_le
-  have h_origin : ColengthDvd (A.mulVecLin.range ⊔ G) ((A * d).mulVecLin.range ⊔ G) d.det :=
-    (h_det d).map A.mulVecLin (by simp [le_sup_of_le_right]) (by simp [LinearMap.range_comp])
-  have h_chain : ColengthDvd ⊤ ((A * d).mulVecLin.range ⊔ z • ⊤)
-      (a ^ Fintype.card E * (d.det * z ^ #s)) :=
-    h_middle.trans (h_origin.trans (colengthDvd_sup_span _ s z))
-  refine (h_det d').trans (h_chain.map d'.mulVecLin (by simp) ?_)
-  rw [Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_pointwise_smul,
-    Matrix.mul_assoc]
-  exact sup_le_sup_left (smul_mono_right z le_top) _
+      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) :=
+  Submodule.colengthDvd_iff.1 (A.colengthDvd_range_mul_mul_sup_smul_of_le_sup_span d d' h_le z)
 
 end LinearAlgebra
 
@@ -961,6 +949,13 @@ lemma IsEdgePairing.pairingMap_mul_nearInverse_one {H Ed ι : Type*} [Fintype H]
     _ = a * (R' * Q') j i := by rw [Matrix.mul_apply, Fintype.sum_prod_type (α₁ := H × Ed), mul_sum]
     _ = (a • (1 : Matrix ι ι O)) i j := by simp [hR', Matrix.one_apply, eq_comm]
 
+end ValuationRing
+
+section PairingColength
+
+variable {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W] [IsLocalRing W] [CommRing O]
+  [IsDomain O] [ValuationRing O]
+
 /-- A near inverse. Let `T` be a Frobenius cycle with `N` letters and prime `p = w ^ 2`, `k` the
 rank, `n` the degree and `c₀ = T.multinomialExponent k`. The weights `b` pair forms, with
 `b * b' = p ^ (N c₀)` (`hb`). Let `M = T.allEdgesForms k n r` be the module of forms that lie in the
@@ -975,10 +970,9 @@ The map `Add = pairingMap u b Q'` sends a function on edges to its pairings with
 `u e` on `O ^ H` and by `b` on forms. The map `Inv = nearInverse u Av b' R'` applies `R'ᵀ` and then,
 at each edge, `(u e)⁻¹` on `O ^ H` and multiplication by `b'` followed by `Av` on forms. Then
 `Add * Inv ≡ p ^ (2 N c₀)` modulo `w ^ c`, entry by entry. -/
-lemma IsEdgeCondition.pow_dvd_mul_sub_smul_one {N k n : ℕ} {W O : Type} [NeZero N] [CommRing W]
-    [IsLocalRing W] [CommRing O] [IsDomain O] [ValuationRing O] {T : FrobeniusCycle N W O}
-    {H Ed ι : Type*} [Fintype H] [DecidableEq H]
-    [Fintype Ed] [DecidableEq Ed] [Fintype ι] [DecidableEq ι] {r c : ℕ} {θ : ℝ}
+lemma IsEdgeCondition.pow_dvd_mul_sub_smul_one {T : FrobeniusCycle N W O} {H Ed ι : Type*}
+    [Fintype H] [DecidableEq H] [Fintype Ed] [DecidableEq Ed] [Fintype ι] [DecidableEq ι]
+    {r c : ℕ} {θ : ℝ}
     {b b' : Exponents N k n → O} {C : Submodule O (Exponents N k n → O)}
     {S : Submodule (ResidueField O) (Exponents N k n → ResidueField O)}
     {Av : Matrix (Exponents N k n) (Exponents N k n) O} (hC : T.IsEdgeCondition r c θ b C S Av)
@@ -1005,8 +999,6 @@ lemma IsEdgeCondition.pow_dvd_mul_sub_smul_one {N k n : ℕ} {W O : Type} [NeZer
   rw [h_scalar, h_entry]
   exact dvd_sum fun x _ ↦ hC.pow_dvd_pairing_average (row x) (col x) (mem_valuedIn.1 h_col x)
 
-end ValuationRing
-
 /-- Few further generators for the image of a pairing matrix. Let `O` be a valuation domain of
 characteristic zero and `T` a Frobenius cycle with `N` letters for `W` and `O`, whose prime
 `p = w ^ 2`, `w = T.sqrtPrime`, is not a unit of `O`. Let `k ≥ 2` be the rank, `n` the degree and
@@ -1028,9 +1020,8 @@ characteristic zero and `T` a Frobenius cycle with `N` letters for `W` and `O`, 
 The matrix `pairingMap u b Q' * Q` pairs the columns of `Q` with those of `Q'`, by `u e` on `O ^ H`
 at the edge `e` and by `b` on forms. Then `p ^ (2 N c₀) O ^ (V × exponents)` lies in the span of its
 image and of at most `θ |V × exponents|` further vectors. -/
-lemma IsEdgeCondition.exists_finset_smul_top_le_range_sup_span {N k n : ℕ} {W O : Type} [NeZero N]
-    [CommRing W] [IsLocalRing W] [CommRing O] [IsDomain O] [ValuationRing O]
-    {T : FrobeniusCycle N W O} (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
+lemma IsEdgeCondition.exists_finset_smul_top_le_range_sup_span {T : FrobeniusCycle N W O}
+    (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
     (hk : 2 ≤ k) {b b' : Exponents N k n → O} {C : Submodule O (Exponents N k n → O)}
     {S : Submodule (ResidueField O) (Exponents N k n → ResidueField O)}
     {Av : Matrix (Exponents N k n) (Exponents N k n) O}
@@ -1096,8 +1087,7 @@ weights `b` pair forms, with `b * b' = p ^ (N c₀)` for `c₀ = T.multinomialEx
 followed by the pairing with the functions restricted to the dual edges. Then the image of `A` plus
 `p ^ m O ^ (V × exponents)` has colength dividing `p ^ l` (`New.ColengthDvd`) with `l` at most
 `3 c_div + θ m` times `|V × exponents|`, where `c_div = T.divisorConstant k n r`. -/
-lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction {N k n : ℕ} {W O : Type} [NeZero N]
-    [CommRing W] [IsLocalRing W] [CommRing O] [IsDomain O] [ValuationRing O] [CharZero O]
+lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction [CharZero O]
     (T : FrobeniusCycle N W O) (hp : ¬IsUnit (T.p : O)) {r : ℕ} {θ : ℝ}
     (h_large : T.IsLargeDegree k n r θ) {b b' : Exponents N k n → O} (hb : T.IsEdgePairing b b')
     {V H Ed : Type*} [Fintype V] [DecidableEq V] [Fintype H] [DecidableEq H] [Fintype Ed]
@@ -1161,6 +1151,8 @@ lemma exists_colengthDvd_range_pairingMap_mul_edgeRestriction {N k n : ℕ} {W O
         = d'ᵀ.det * d.det * (T.p : O) ^ (c₂ * Fintype.card (V × Exponents N k n) + m * #s) := by
           ring
       _ ∣ _ := mul_dvd_mul_right h_end_det_dvd _
+
+end PairingColength
 
 /-! ### The theorem -/
 

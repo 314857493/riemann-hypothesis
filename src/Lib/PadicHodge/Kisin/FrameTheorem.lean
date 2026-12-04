@@ -839,7 +839,7 @@ theorem mem_kisinAinf_of_crysForms {x : L.Ambient}
   -- `tau ^ N` there.
   rw [← saturateBy_tau_span_kisinModule, ← kisinAinf_eq_span_kisinModule] at hx_sat
   obtain ⟨_, ⟨N, rfl⟩, hx_tau⟩ := hx_sat
-  obtain ⟨w, hw, hw_eq⟩ := (mem_smul_pointwise_iff_exists _ (tau ^ N) L.kisinAinf).mp <|
+  obtain ⟨w, _, hw_eq⟩ := (mem_smul_pointwise_iff_exists _ (tau ^ N) L.kisinAinf).mp <|
     mem_smul_kisinAinf_of_crysForms tau_pow_dvd_of_dvd_E_pow_mul hx_tau (n := n) fun μ hμ ↦
       (h_val μ hμ).elim fun s hs ↦ mem_span_singleton.mpr ⟨s, by
         rw [map_smul, smul_comm (k.E.val ^ n), hs, Algebra.smul_def, Algebra.smul_def, mul_comm]⟩
@@ -967,18 +967,22 @@ lemma pow_smul_gal_sub_mem_span_of_dvd {g : Gp p} {d : BPlus} {m : ℕ} {x : BdR
   refine mem_span_singleton.mpr ⟨v • (k.E.val ^ m • t - r * s), ?_⟩
   simpa [hF, Algebra.smul_def, ← IsScalarTower.algebraMap_apply, pow_mul'] using h_key.symm
 
+section Normalizer
+
+variable {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ * g⁻¹ ∈ k.subgroup)
+
+include hg
+
 /-- Let `g ∈ Γ` satisfy `g Γ' g⁻¹ ⊆ Γ'`, and let `μ` be a `Γ'`-equivariant form (`forms`). Then the
 conjugate `conjForm μ g`, the form `y ↦ g⁻¹ • μ (g • y)`, is `Γ'`-equivariant. -/
-lemma conjForm_mem_forms {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ * g⁻¹ ∈ k.subgroup)
-    (hμ : μ ∈ L.forms) : conjForm μ g ∈ L.forms := by
+lemma conjForm_mem_forms (hμ : μ ∈ L.forms) : conjForm μ g ∈ L.forms := by
   -- For `γ ∈ Γ'`, use the equivariance of `μ` under `g γ g⁻¹ ∈ Γ'` at the vector `g t`.
   intro t γ
   simpa [mul_smul, inv_smul_eq_iff] using hμ (L.ρ g t) ⟨g * γ * g⁻¹, hg γ γ.prop⟩
 
 /-- Let `g ∈ Γ` satisfy `g Γ' g⁻¹ ⊆ Γ'`. Then `g`, acting through `inr`, maps the module `kisinAinf`
 of `L` into itself. -/
-lemma smul_mem_kisinAinf {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ * g⁻¹ ∈ k.subgroup)
-    (hx : x ∈ L.kisinAinf) : inr g • x ∈ L.kisinAinf := by
+lemma smul_mem_kisinAinf (hx : x ∈ L.kisinAinf) : inr g • x ∈ L.kisinAinf := by
   obtain ⟨⟨_, ⟨N, rfl⟩, hτx⟩, h_fil⟩ := hx
   refine ⟨?_, fun n μ hμ ↦ ?_⟩
   · -- `g • τ ^ N` multiplies `g • x` into `L.ainfLattice`, and it divides `τ ^ N`.
@@ -994,5 +998,7 @@ lemma smul_mem_kisinAinf {g : GroupOverGp.G} (hg : ∀ γ ∈ k.subgroup, g * γ
     have h_comm : φ ^ (n + 1) * inr g = inr g * φ ^ (n + 1) :=
       ((FrobGroup.commute_phi (inr g)).pow_left (n + 1)).eq
     rwa [smul_smul, h_comm, ← smul_smul]
+
+end Normalizer
 
 end New.Lift.KummerChart.JumpLattice

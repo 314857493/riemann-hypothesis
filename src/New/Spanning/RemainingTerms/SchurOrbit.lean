@@ -304,7 +304,7 @@ lemma frameX₀Part_eichlerShift_inv_mul {p p₀ : S.G E} (hp : S.frameProducts 
             id := by
   obtain ⟨t, rfl⟩ : ∃ t : 𝔰.UnipotentParams, u = unipotentOf t :=
     mem_besselU0_iff_unipotentOf.1 hu
-  set Z : 𝔰.FrameMatrix := realFrameGram (S.ratToInf γ v) with hZ
+  set Z : 𝔰.FrameMatrix := realFrameGram (S.ratToInf γ v)
   have h_moved : frameX₀Part ((unipotentOf t * S.eichlerShift j x v)⁻¹ * S.ratToInf p v) =
       frameX₀Part (S.ratToInf p v) + t.1ᴴ * isotropicRows Z +
         ((S.shiftScaling j v)ᴴ * of (x v))ᴴ * (isotropicRows Z).submatrix (initialIsotropicIndex j)
@@ -676,7 +676,7 @@ lemma kernelBound_le (h_rank : S.HasCellRank j γ) (hj : j ≠ 0) (v : NumberFie
   set δ : ℝ := ‖Φ v (leadingMinor (S.frameProducts γ) j)‖
   set θ : ℝ := S.b ^ (6 * 𝔰.n + 2) with hθ
   set w : ℝ := |S.realM v| ^ ∑ a : Fin j, (𝔰.ϱ - a)
-  set i : ℕ := min 𝔰.ϱ j with hi
+  set i : ℕ := min 𝔰.ϱ j
   have hw : 1 ≤ w := one_le_pow₀ (one_le_abs_realM v)
   have h_extra : j - i = j - 𝔰.ϱ := by lia
   -- The last column: `2 ^ (i + 1) θ ^ (2 (j - i)) ≤ b ^ (13 i)`, as `i ≥ 1`, and `i = ϱ` is
@@ -758,7 +758,7 @@ lemma prod_kernelBound_le (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCe
       S.tailScale * (S.b ^ 13 / S.M ^ 2) ^ (min 𝔰.ϱ j * 𝔰.k * numInfPlaces E) *
         (√(S.minorNorm j γ))⁻¹ ^ 𝔰.k := by
   have hN : 0 < S.N := S.N_prime.pos
-  set P : ℝ := ∏ v, ‖Φ v (leadingMinor (S.frameProducts γ) j)‖ with hP
+  set P : ℝ := ∏ v, ‖Φ v (leadingMinor (S.frameProducts γ) j)‖
   -- The minor is a nonzero integer of `E`.
   have h_one_le : 1 ≤ P := one_le_prod_norm_Φ (.det fun a b ↦ isIntegral_frameProducts h_over ..)
     h_rank.leadingMinor_ne_zero

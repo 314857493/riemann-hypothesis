@@ -390,49 +390,53 @@ lemma pow_dvd_of_pow_dvd_algebraMap_sub {m : ℕ} (c : ℤ_[p]) {a : Ainf} (ha :
   suffices h_not_unit : ¬IsUnit (((equiv p).symm c).coeff i) by simpa using h_not_unit
   exact fun hu ↦ mem_wittOfMaxIdeal.mp ha i (h_coeff.subst (hu.map _))
 
+namespace TateTwist
+
 /-- `p ^ m` kills `W(C^♭) ⊗ ℤ_p/p^m(1)`. -/
-lemma TateTwist.pow_smul_eq_zero {m : ℕ}
+lemma pow_smul_eq_zero {m : ℕ}
     (d : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ))) : p ^ m • d = 0 := by
   induction d using DiagTensor.induction with
   | h_mk x c => rw [← map_nsmul, Selmer.nsmul_quot_eq_zero dvd_rfl, map_zero]
   | h_add d e hd he => rw [nsmul_add, hd, he, add_zero]
 
 /-- The map `x ↦ x ⊗ 1` from `W(C^♭)` onto `W(C^♭) ⊗ ℤ_p/p^m(1)`. -/
-private def TateTwist.oneTmul (m : ℕ) (x : WittCFlat) :
+private def oneTmul (m : ℕ) (x : WittCFlat) :
     DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)) :=
   .mk x 1
 
 /-- Every element of `W(C^♭) ⊗ ℤ_p/p^m(1)` is of the form `x ⊗ 1`. -/
-private lemma TateTwist.oneTmul_surjective (m : ℕ) :
-    Function.Surjective (TateTwist.oneTmul (Γ := Γ) m) :=
+private lemma oneTmul_surjective (m : ℕ) :
+    Function.Surjective (oneTmul (Γ := Γ) m) :=
   flip_mk_surjective _ mk_surjective
 
+variable {m : ℕ}
+
 /-- The difference of `x ⊗ 1` and `y ⊗ 1` is `(x - y) ⊗ 1`. -/
-private lemma TateTwist.oneTmul_sub_oneTmul {m : ℕ} (x y : WittCFlat) :
-    TateTwist.oneTmul (Γ := Γ) m x - TateTwist.oneTmul m y = TateTwist.oneTmul m (x - y) :=
+private lemma oneTmul_sub_oneTmul (x y : WittCFlat) :
+    oneTmul (Γ := Γ) m x - oneTmul m y = oneTmul m (x - y) :=
   (LinearMap.map_sub₂ ..).symm
 
 /-- The Frobenius `φ` acts on `x ⊗ 1` through its first factor. -/
-private lemma TateTwist.phi_smul_oneTmul {m : ℕ} (x : WittCFlat) :
-    φ • TateTwist.oneTmul (Γ := Γ) m x = TateTwist.oneTmul m (frobenius x) :=
-  (DiagTensor.smul_mk ..).trans (by simp [TateTwist.oneTmul, phi_smul_wittCFlat])
+private lemma phi_smul_oneTmul (x : WittCFlat) :
+    φ • oneTmul (Γ := Γ) m x = oneTmul m (frobenius x) :=
+  (DiagTensor.smul_mk ..).trans (by simp [oneTmul, phi_smul_wittCFlat])
 
 /-- A constant `1 ⊗ c`, for `c` in `ℤ_p`, is `c ⊗ 1`. -/
-private lemma TateTwist.mk_one_mk_eq_oneTmul {m : ℕ} (c : ℤ_[p]) :
+private lemma mk_one_mk_eq_oneTmul (c : ℤ_[p]) :
     .mk 1 (mk (span {(p : ℤ_[p]) ^ m}) c) =
-      TateTwist.oneTmul (Γ := Γ) m (algebraMap ℤ_[p] WittCFlat c) :=
+      oneTmul (Γ := Γ) m (algebraMap ℤ_[p] WittCFlat c) :=
   includeRight.commutes c
 
 /-- `x ⊗ 1` lies in `W(𝔪^♭) • (1 ⊗ 1)` exactly when `x` is congruent modulo `p ^ m` to an element
 of `W(𝔪^♭)`. -/
-private lemma TateTwist.oneTmul_mem_smallPart_iff {m : ℕ} (x : WittCFlat) :
-    TateTwist.oneTmul (Γ := Γ) m x ∈ smallPart m ↔
+private lemma oneTmul_mem_smallPart_iff (x : WittCFlat) :
+    oneTmul (Γ := Γ) m x ∈ smallPart m ↔
       ∃ a ∈ wittOfMaxIdeal, (p : WittCFlat) ^ m ∣ x - algebraMap Ainf WittCFlat a := by
   -- `y ⊗ 1 = x ⊗ 1` means `x ≡ y` modulo `p ^ m`
-  have h_eq (y : WittCFlat) : TateTwist.oneTmul (Γ := Γ) m y = TateTwist.oneTmul m x ↔
+  have h_eq (y : WittCFlat) : oneTmul (Γ := Γ) m y = oneTmul m x ↔
       x - y ∈ span {(p : ℤ_[p]) ^ m} • (⊤ : Submodule ℤ_[p] WittCFlat) := by
     have h_quot (z : WittCFlat) : tensorQuotEquivQuotSMul WittCFlat _
-        (TateTwist.oneTmul (Γ := Γ) m z) = Submodule.Quotient.mk z :=
+        (oneTmul (Γ := Γ) m z) = Submodule.Quotient.mk z :=
       (tensorQuotEquivQuotSMul_tmul_mk ..).trans (by simp)
     rw [← Submodule.Quotient.eq, ← h_quot, ← h_quot, eq_comm]
     exact (LinearEquiv.injective _).eq_iff.symm
@@ -440,44 +444,43 @@ private lemma TateTwist.oneTmul_mem_smallPart_iff {m : ℕ} (x : WittCFlat) :
   simp [map_span, mem_span_singleton, ← algebraMap_eq_smul_one]
 
 /-- `φ - 1` is onto `W(C^♭) ⊗ ℤ_p/p^m(1)`, as it is onto `W(C^♭)`. -/
-lemma TateTwist.exists_eq_phi_smul_sub {m : ℕ}
+lemma exists_eq_phi_smul_sub
     (d : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ))) :
     ∃ e : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)), d = φ • e - e := by
-  obtain ⟨x, rfl⟩ := TateTwist.oneTmul_surjective m d
+  obtain ⟨x, rfl⟩ := oneTmul_surjective m d
   obtain ⟨y, rfl⟩ := artin_schreier_witt 1 x
-  exact ⟨TateTwist.oneTmul m y, by rw [TateTwist.phi_smul_oneTmul, TateTwist.oneTmul_sub_oneTmul,
-    one_mul]⟩
+  exact ⟨oneTmul m y, by rw [phi_smul_oneTmul, oneTmul_sub_oneTmul, one_mul]⟩
 
 /-- If `φ d - d` lies in `W(𝔪^♭) • (1 ⊗ 1)` (`New.Lift.smallPart`), then `d` is a constant `1 ⊗ k`
 modulo that submodule. -/
-lemma TateTwist.exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem {m : ℕ}
+lemma exists_sub_mk_one_mem_smallPart_of_phi_smul_sub_mem
     {d : DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ))}
     (hd : φ • d - d ∈ smallPart m) :
     ∃ k : (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ) : Type),
       d - DiagTensor.mk 1 k ∈ smallPart m := by
-  obtain ⟨x, rfl⟩ := TateTwist.oneTmul_surjective m d
-  rw [TateTwist.phi_smul_oneTmul, oneTmul_sub_oneTmul, oneTmul_mem_smallPart_iff] at hd
+  obtain ⟨x, rfl⟩ := oneTmul_surjective m d
+  rw [phi_smul_oneTmul, oneTmul_sub_oneTmul, oneTmul_mem_smallPart_iff] at hd
   obtain ⟨a, ha, h_dvd⟩ := hd
   -- `x` is a constant `c` modulo `W(𝔪)` and `p ^ m`
-  obtain ⟨c, hc⟩ := exists_const_of_frobenius_sub x ha h_dvd
+  obtain ⟨c, _⟩ := exists_const_of_frobenius_sub x ha h_dvd
   refine ⟨mk _ c, ?_⟩
   rwa [mk_one_mk_eq_oneTmul, oneTmul_sub_oneTmul, oneTmul_mem_smallPart_iff]
 
 /-- A constant `1 ⊗ k` of `W(C^♭) ⊗ ℤ_p/p^m(1)` lies in `W(𝔪^♭) • (1 ⊗ 1)` (`New.Lift.smallPart`)
 only for `k = 0`. -/
-lemma TateTwist.eq_zero_of_mk_one_mem_smallPart {m : ℕ}
+lemma eq_zero_of_mk_one_mem_smallPart
     {k : (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ) : Type)}
     (hk : DiagTensor.mk 1 k ∈ smallPart m) : k = 0 := by
   -- `k` is the class of some `c : ℤ_[p]`
   obtain ⟨c, rfl⟩ := mk_surjective k
-  rw [TateTwist.mk_one_mk_eq_oneTmul, TateTwist.oneTmul_mem_smallPart_iff] at hk
+  rw [mk_one_mk_eq_oneTmul, oneTmul_mem_smallPart_iff] at hk
   obtain ⟨a, ha, h_dvd⟩ := hk
   exact (eq_zero_iff_dvd ..).2 (pow_dvd_of_pow_dvd_algebraMap_sub c ha h_dvd)
 
 /-- Let `ρ` be a representation of `Γ` with `g y - y` divisible by `p ^ m` for `g` near `1`, for
 each `y`, and `L` a `W(C^♭)`-linear map from `W(C^♭) ⊗ ρ` to `W(C^♭) ⊗ ℤ_p/p^m(1)`. Then for each
 `v`, `L (g v - v)` lies in `W(𝔪^♭) • (1 ⊗ 1)` (`New.Lift.smallPart`) for `g` near `1`. -/
-lemma TateTwist.eventually_map_smul_sub_mem_smallPart {m : ℕ} {ρ : Rep ℤ_[p] Γ}
+lemma eventually_map_smul_sub_mem_smallPart {ρ : Rep ℤ_[p] Γ}
     (h_near : ∀ y : ρ, ∀ᶠ g : GroupOverGp.G in nearOne Γ, ∃ w : ρ, ρ.ρ g y - y = p ^ m • w)
     (L : DiagTensor ρ →ₗ[WittCFlat] DiagTensor (Rep.of (charRep (QuotSpan ((p : ℤ_[p]) ^ m)) χ)))
     (v : DiagTensor ρ) :
@@ -486,19 +489,20 @@ lemma TateTwist.eventually_map_smul_sub_mem_smallPart {m : ℕ} {ρ : Rep ℤ_[p
   | h_mk x y =>
     -- Write `L (1 ⊗ y) = d ⊗ 1`. Near `1`, `g` fixes `y` modulo `p ^ m`, and `(g x - x) * d` lies
     -- in `W(𝔪)` modulo `p ^ m` (`WittCFlat.eventually_smul_sub_mem`).
-    obtain ⟨d, hd⟩ := TateTwist.oneTmul_surjective m (L (.mk 1 y))
-    have h_map (a : WittCFlat) : L (.mk a y) = TateTwist.oneTmul m (a * d) := by
+    obtain ⟨d, hd⟩ := oneTmul_surjective m (L (.mk 1 y))
+    have h_map (a : WittCFlat) : L (.mk a y) = oneTmul m (a * d) := by
       trans a • L (.mk 1 y)
       · simp [← map_smul, ← DiagTensor.mk.map_smul₂]
-      · simp [← hd, TateTwist.oneTmul, ← DiagTensor.mk.map_smul₂]
+      · simp [← hd, oneTmul, ← DiagTensor.mk.map_smul₂]
     filter_upwards [(WittCFlat.eventually_smul_sub_mem x d m).comap _, h_near y] with g hg ⟨w, hw⟩
-    have h_map_sub : L (inr g • .mk x y - .mk x y) = TateTwist.oneTmul m ((inr g • x - x) * d) := by
-      simp [eq_add_of_sub_eq hw, TateTwist.pow_smul_eq_zero, h_map, TateTwist.oneTmul_sub_oneTmul,
-        sub_mul]
-    rwa [h_map_sub, TateTwist.oneTmul_mem_smallPart_iff]
+    have h_map_sub : L (inr g • .mk x y - .mk x y) = oneTmul m ((inr g • x - x) * d) := by
+      simp [eq_add_of_sub_eq hw, pow_smul_eq_zero, h_map, oneTmul_sub_oneTmul, sub_mul]
+    rwa [h_map_sub, oneTmul_mem_smallPart_iff]
   | h_add v w hv hw =>
     filter_upwards [hv, hw] with g hv_mem hw_mem
     simpa [add_sub_add_comm] using add_mem hv_mem hw_mem
+
+end TateTwist
 
 end New.Lift
 

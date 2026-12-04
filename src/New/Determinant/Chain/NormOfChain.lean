@@ -2,11 +2,12 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.NormDet
 import Mathlib.Algebra.Order.Star.Real
-public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle
+public import TauCeti.Analysis.InnerProductSpace.ArrowTriangle.Basic
 public import New.Spanning.Multiplicities.EqualMultiplicities
 public import New.Determinant.Chain.Moduli
 public import New.Determinant.Chain.TriangleLifts
 public import New.Determinant.Chain.TriangleNorms
+public import New.UpperBound.Objects.RowChain
 import Lib.PadicComparison.Descent.TestCategory
 import New.Determinant.Chain.ChainNorms
 
@@ -312,7 +313,7 @@ for the `j`-th lift at `ϑ ^ j`. The number `c_Q = (D.descentPair ϑ 1).twistFac
 `(Nm Q) ^ (r t) ∏_{w ∈ Q} ∏_{t < i ≤ t + r} (1 - q_w ^ (-i))`, and `quotientRatio i j ϑ` is the
 product of the ratios of Hecke values of the quotient of the `j`-th and `i`-th lift characters at
 `ϑ ^ (j - i)`. -/
-theorem exists_adjoint_chain_comp_eq_smul_rallisProduct (D : Data P) :
+theorem exists_adjoint_chain_comp_eq_smul_rallisProduct :
     ∃ (C : ℝ) (e : ℤ) (c : D.MFoldTwist → ℂ),
       0 < C ∧
       (∀ ϑ : D.MFoldTwist, ‖c ϑ‖ = C * ((ϑ.normQ : ℝ) ^ (e / 2 : ℝ) *

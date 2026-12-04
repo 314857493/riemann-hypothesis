@@ -583,31 +583,34 @@ lemma exists_snocRel (c : HodgeTest k) :
 /-- Let V be a functor from tests to sets, G a subfunctor, x a point of V over the test c, and [x]
 its class in ℤ[V]/ℤ[G]. For a and b in an abelian group B, a ⊗ [x] = b ⊗ [x] as soon as x ∉ G
 implies a = b, since [x] = 0 when x ∈ G. -/
-lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {c : HodgeTest k} {G : Subfunctor V}
+lemma relFreeAb.tmul_mk_congr {V : HodgeTest k ⥤ Type 1} {G : Subfunctor V}
     {B : Ab.{1}} {x : V.obj c} {a b : B} (h_eq : x ∉ G.obj c → a = b) :
     a ⊗ₜ[ℤ] relFreeAb.mk G x = b ⊗ₜ[ℤ] relFreeAb.mk G x := by
   by_cases hx_mem : x ∈ G.obj c
   · simp [relFreeAb.mk_eq_zero hx_mem]
   · rw [h_eq hx_mem]
 
+namespace snocRel
+
+variable {m : ℕ} (t : (witnessed (snocRel k d) m).obj c)
+
 /-- The first d coordinates v of a point (v, x) ∈ 𝔸^d × 𝔸^1 with m witnesses for `snocRel`. -/
-abbrev snocRel.firstPoint {m : ℕ} (t : (witnessed (snocRel k d) m).obj c) :
-    (sqZeroExt ⋙ affineSpace k d).obj c :=
+abbrev firstPoint : (sqZeroExt ⋙ affineSpace k d).obj c :=
   t.val.fst.fst
 
 /-- The last coordinate x of a point (v, x) ∈ 𝔸^d × 𝔸^1 with m witnesses for `snocRel`. -/
-abbrev snocRel.lastPoint {m : ℕ} (t : (witnessed (snocRel k d) m).obj c) :
-    (sqZeroExt ⋙ affineSpace k 1).obj c :=
+abbrev lastPoint : (sqZeroExt ⋙ affineSpace k 1).obj c :=
   t.val.fst.snd
 
 /-- Let t be a point (v, x) with m witnesses for `snocRel`. If x is not unimodular, the last entry
 of each witness is 0, and dropping it gives m witnesses for v. -/
-def snocRel.dropLast {m : ℕ} (t : (witnessed (snocRel k d) m).obj c)
-    (hx : lastPoint t ∉ (unimodular.whisker sqZeroExt).obj c) :
+def dropLast (hx : lastPoint t ∉ (unimodular.whisker sqZeroExt).obj c) :
     (witnessed (jouanolouRel (𝟙 (sqZeroExt ⋙ affineSpace k d))) m).obj c :=
   ⟨(firstPoint t, fun i ↦ ⟨init (t.val.snd i).down⟩), fun i ↦ by
     have h_last : (t.val.snd i).down (last d) = 0 := (t.property i).right.resolve_left hx
     simpa [h_last] using! (sum_univ_castSucc _).symm.trans (t.property i).left⟩
+
+end snocRel
 
 end
 
@@ -875,7 +878,7 @@ lemma EtaleChart.symbolClass_eq_of_cutsOutLocus {f g : Fin d → a.coordRing}
     simp [funext_iff, ← hM, Matrix.mulVec, dotProduct, μ_fst _]
   -- The pull-back is injective, so compare there. The two composite maps of relative chains are
   -- induced by the tuples `μ ∘ f` and `μ ∘ g`.
-  obtain ⟨h_le, h_bij⟩ := h_eqv hf.preimage_fieldLocus_not
+  obtain ⟨_, h_bij⟩ := h_eqv hf.preimage_fieldLocus_not
   apply (h_bij d).injective
   refine (H.map_comp ..).symm.trans ((symbolClass_transformation (f := μ ∘ f) (g := μ ∘ g)
     (fun _ _ ↦ rfl) (fun _ _ ↦ rfl) (by simp [comp_def, μ_fst _]) M M 1 hf_eq h_leibniz
@@ -930,7 +933,7 @@ lemma IsLocalSymbol.map {y : X.obj R} {P : (K : CommAlg k) → X.obj K → Prop}
     (h_symbol : IsLocalSymbol ξ y P g m) (φ : R ⟶ R') :
     IsLocalSymbol ξ (X.map φ y) P (φ ∘ g) m := by
   -- Pull the equation back along the map `Spec R' ⟶ Spec R` induced by `φ`.
-  obtain ⟨h_cut, h_le, h_eq⟩ := h_symbol
+  obtain ⟨h_cut, _, h_eq⟩ := h_symbol
   have cut : CutsOutLocus X P (X.map φ y) (φ ∘ g) := fun A ψ ↦ by
     simpa [span_le, Set.range_subset_iff] using h_cut A (φ ≫ ψ)
   use cut
@@ -1011,8 +1014,8 @@ lemma IsPointSum.map_eq_smul_pointClass {n : X.obj (CommAlgCat.of k k) → k}
 
 /-- On a separated `X`, every class with support `z` and multiplicity `1` at `z` maps to
 `pointClass d z`. So `pointClass d z` does not depend on the choice made in its definition. -/
-lemma IsPointSum.map_eq_pointClass {d : ℕ} {z : X (CommAlgCat.of k k)}
-    {ξ₀ : HodgeH (relFreeAb (offPoints {z})) d} (h_mult : IsPointSum {z} 1 ξ₀) :
+lemma IsPointSum.map_eq_pointClass {ξ₀ : HodgeH (relFreeAb (offPoints {z})) d}
+    (h_mult : IsPointSum {z} 1 ξ₀) :
     HodgeH.map (π (offPoints {z})) ξ₀ = pointClass d z := by
   rw [h_mult.map_eq_smul_pointClass, Pi.one_apply, one_smul]
 
@@ -1042,7 +1045,7 @@ private lemma IsPointSum.of_eq_add {s t : Set (X (CommAlgCat.of k k))}
     by_contra h_notMem
     have hw_mem : w ∈ (offPoints t').obj (CommAlgCat.of k k) := by
       aesop (add simp [mem_offPoints_iff, ComesFromPoints, toIsField])
-    obtain ⟨O, -, h_mem_O, hO_le⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
+    obtain ⟨O, -, _, _⟩ := exists_isOpenSubfunctor_le_offPoints hw_mem hK h_notMem
     tauto
   exact ⟨a, g, ha, cut, _, by simpa [h_sum, h_vanish] using local_eq⟩
 

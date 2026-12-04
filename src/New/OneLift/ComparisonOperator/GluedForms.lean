@@ -458,6 +458,8 @@ lemma prod_twist_det_eq_inv_mul_charOfTamePart {s : Matrix a N O.chosenModulusSq
     -elim_inr]
 
 variable {s : Matrix a N O.chosenModulusSq.ResidueRing} {b b' : AutChar E}
+  [DecidableEq m] [Fintype a] [WeilData E] (hL : V.IsGlued s L) (hb : b * b' = O.charV)
+include hL hb
 
 open scoped Classical
 
@@ -476,10 +478,8 @@ determinant of the rows `e = V.fixedEmb` of `σ` if `w σ ≡ w * inclMatrix _ e
 `star y` in the basis vectors of `O.W` of sign `1`.
 * On `V°`, at `h'`: the datum is the indicator of the inclusion matrix of `z : r ↪ m`, and the
 polynomial is that of `star η` in the basis vectors of sign `-1`. -/
-lemma normalizedDescent_productForm [DecidableEq m] [Fintype a] [WeilData E]
-    (hL : V.IsGlued s L) (hb : b * b' = O.charV) (h : Gf E N)
-    (h' : Gf E m) (y : WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ)
-    (g : G E O.signs) :
+lemma normalizedDescent_productForm (h : Gf E N) (h' : Gf E m)
+    (y : WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ) (g : G E O.signs) :
     O.normalizedDescent (V.productForm L (h, h') y η) g =
       conj (L.weilScalar * ∑ Y : V.congruenceGroup,
         modKernelStdSpace O.W O.charW b (O.levelModulus 2)
@@ -525,9 +525,8 @@ descent `O.normalizedDescent` of this sum to `O.W` is, at `g`, the complex conju
 term of `Y` is `kernelClassSum`, the theta kernel of `O.W` and `V″` summed over those classes, times
 the theta kernel `modKernelStdSpace` of `O.W` and `V°` at `h'`. Both are taken at `g` times
 `liftMod Y`, an integral lift of `Y`. -/
-lemma normalizedDescent_stdClassSum_productForm [DecidableEq m] [Fintype a] [WeilData E]
-    (hL : V.IsGlued s L) (hb : b * b' = O.charV)
-    (h' : Gf E m) (φ : Gf E N → WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ)
+lemma normalizedDescent_stdClassSum_productForm (h' : Gf E m)
+    (φ : Gf E N → WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ)
     (g : G E O.signs) :
     O.normalizedDescent
         (stdClassSum (rowFixingLevel O.toLevelPlaces (V.stackOverGenScalar s) V.fixedEmb)
@@ -601,7 +600,7 @@ lemma norm_schur_diagonal_piecewise_inv_le [DecidableEq l] (S : Finset l)
   -- The diagonal entry at a filling `i` is `M⁻¹` to the number of entries of `i` in `S`. These
   -- number at most the boxes in the first `#S` rows, and a row has one box at most in each column.
   simp only [schur_diagonal, diagonal_apply]
-  split_ifs with hij
+  split_ifs
   swap
   · simp
   have h_entry : ∏ τ : NumberField.InfinitePlace E, ∏ b : l,

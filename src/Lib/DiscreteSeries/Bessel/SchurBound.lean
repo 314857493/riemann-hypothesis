@@ -154,12 +154,16 @@ theorem integrable_convolve (hx : Integrable x) (hz : Integrable z) :
     Integrable (convolve x z) :=
   (integral_skew_product (map_mul_right_eq_self _) (hz.comp_inv.mul_prod hx)).1
 
+namespace IsBoundedMeasurable
+
+variable (hF : IsBoundedMeasurable F) (hx : Integrable x)
+include hF hx
+
 omit [CompleteSpace E] in
 /-- On a second countable locally compact group `G` with two-sided Haar measure, let `E` be a
 complex inner product space. If `F : G → E` is bounded and strongly measurable and `x` is
 integrable, then `y ↦ ∫ x(a⁻¹) F(ya) da` is continuous. -/
-theorem IsBoundedMeasurable.continuous_convolve (hF : IsBoundedMeasurable F)
-    (hx : Integrable x) : Continuous (convolve F x) := by
+theorem continuous_convolve : Continuous (convolve F x) := by
   -- Invert both arguments of the convolution and then the evaluation point.
   have h_inv : MemLp (fun a : G ↦ F a⁻¹) ∞ volume := (hF.comp measurable_inv).memLp_top
   unfold convolve
@@ -169,8 +173,7 @@ theorem IsBoundedMeasurable.continuous_convolve (hF : IsBoundedMeasurable F)
 omit [CompleteSpace E] in
 /-- The convolution of a bounded strongly measurable function with an integrable function is
 bounded and strongly measurable. -/
-theorem IsBoundedMeasurable.convolve_right (hF : IsBoundedMeasurable F) (hx : Integrable x) :
-    IsBoundedMeasurable (convolve F x) := by
+theorem convolve_right : IsBoundedMeasurable (convolve F x) := by
   obtain ⟨C, hC⟩ := hF.bounded
   refine ⟨(hF.continuous_convolve hx).stronglyMeasurable, ∫ a : G, ‖x a⁻¹‖ * C, fun y ↦
     norm_integral_le_of_norm_le (hx.comp_inv.norm.mul_const C) (.of_forall fun a ↦ ?_)⟩
@@ -180,14 +183,13 @@ omit [(volume : Measure G).IsMulRightInvariant] [LocallyCompactSpace G] [PolishS
   [(volume : Measure G).IsHaarMeasure] [CompleteSpace E] in
 /-- For bounded strongly measurable `F` and integrable `x`, the function `a ↦ x a • F (y * a)` is
 integrable. -/
-theorem IsBoundedMeasurable.integrable_smul (hF : IsBoundedMeasurable F) (hx : Integrable x)
-    (y : G) : Integrable fun a : G ↦ x a • F (y * a) :=
+theorem integrable_smul (y : G) : Integrable fun a : G ↦ x a • F (y * a) :=
   hx.smul_of_top_left (hF.comp (measurable_const_mul y)).memLp_top
 
 /-- Convolution is associative, `(F * x) * z = F * (x * z)`, for bounded strongly measurable `F`
 and integrable `x` and `z`. -/
-theorem IsBoundedMeasurable.convolve_assoc (hF : IsBoundedMeasurable F) (hx : Integrable x)
-    (hz : Integrable z) : convolve (convolve F x) z = convolve F (convolve x z) := by
+theorem convolve_assoc (hz : Integrable z) :
+    convolve (convolve F x) z = convolve F (convolve x z) := by
   ext y
   -- Second part of `integral_conv`: two successive averages of the bounded function `F (y * ·)`
   -- are one average, against the convolution of the two weights.
@@ -195,6 +197,8 @@ theorem IsBoundedMeasurable.convolve_assoc (hF : IsBoundedMeasurable F) (hx : In
       ∫ a : G, (∫ b : G, z b⁻¹ * x (b⁻¹ * a)⁻¹) • F (y * a) :=
     (integral_conv id hz.comp_inv hx.comp_inv (hF.comp (measurable_const_mul y))).2
   simpa [convolve, mul_assoc] using h
+
+end IsBoundedMeasurable
 
 section Translates
 
@@ -230,7 +234,6 @@ for `volume.prod ν`. -/
 theorem IsBoundedMeasurable.integrable_prod_translate (hF_int : Integrable F ν)
     (hx : Integrable x) :
     Integrable (fun p : G × G ↦ x p.1⁻¹ • F (p.2 * p.1)) (volume.prod ν) := by
-  have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   have h_meas : AEStronglyMeasurable (fun p : G × G ↦ x p.1⁻¹ • F (p.2 * p.1)) (volume.prod ν) :=
     hx.comp_inv.1.comp_fst.smul (StronglyMeasurable.aestronglyMeasurable (by fun_prop))
   refine (integrable_prod_iff h_meas).2 ⟨.of_forall fun a ↦
@@ -265,7 +268,6 @@ omit [CompleteSpace E] [SFinite ν] in
 only on `a⁻¹ * b`: it is the integral of `⟪F y, F (y * (a⁻¹ * b))⟫`. -/
 theorem IsBoundedMeasurable.integral_inner_translate_eq_inv_mul (a b : G) :
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ∫ y : G, ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ ∂ν := by
-  have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   have h_inv (u : S) (y : G) :
       ⟪F (u • y), F (u • y * (a⁻¹ * b))⟫_ℂ = ⟪F y, F (y * (a⁻¹ * b))⟫_ℂ := by
     simp [Subgroup.smul_def, mul_assoc, hF_left _ u.property,
@@ -302,7 +304,6 @@ theorem IsBoundedMeasurable.integral_inner_translate (hF_int : Integrable F ν)
     ∫ y : G, ⟪F (y * a), F (y * b)⟫_ℂ ∂ν = ψ (a⁻¹ * b) / d * (∫ y : G, ‖F y‖ ^ 2 ∂ν : ℝ) := by
   -- The coefficient `k` is reproduced by `ψ` on both sides, and `ψ * δ_t * ψ = (ψ t⁻¹ / d) ψ`;
   -- so `k = (ψ / d) * k 1`.
-  have hF_meas : StronglyMeasurable F := hF.stronglyMeasurable
   obtain ⟨C, hC⟩ := hF.bounded
   let k (g : G) : ℂ := ∫ y : G, ⟪F y, F (y * g)⟫_ℂ ∂ν
   have shift (s t : G) : ∫ y : G, ⟪F (y * s), F (y * t)⟫_ℂ ∂ν = k (s⁻¹ * t) :=
@@ -397,12 +398,17 @@ theorem IsIdempotentKernel.isBoundedMeasurable_of_inner_eq (hψ : IsIdempotentKe
     simp [← hψ_one, hψ.apply_one_ne_zero]
   exact ⟨w_cont.stronglyMeasurable, √q, fun a ↦ Real.le_sqrt_of_sq_le (h_norm a).le⟩
 
+namespace IsIdempotentKernel
+
+variable (hx : Integrable x) (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d)
+  (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
+  (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q)
+include hx hψ hψ_one hx_conv hw
+
 /-- Let `ψ` be an idempotent kernel with `ψ 1 = d`, `x` integrable with `ψ * x = x`, and
 `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. Then the coefficient of `convolve w x g` with `w a` is
 `q / d * x (a⁻¹ * g)`. -/
-theorem IsIdempotentKernel.inner_convolve_eq (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
-    (hψ_one : ψ 1 = d) (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
-    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) (a g : G) :
+theorem inner_convolve_eq (a g : G) :
     ⟪w a, convolve w x g⟫_ℂ = q / d * x (a⁻¹ * g) := by
   calc ⟪w a, convolve w x g⟫_ℂ
     _ = ∫ t : G, x t⁻¹ * ⟪w a, w (g * t)⟫_ℂ :=
@@ -414,9 +420,7 @@ theorem IsIdempotentKernel.inner_convolve_eq (hx : Integrable x) (hψ : IsIdempo
 /-- For an idempotent kernel `ψ` with `ψ 1 = d`, an integrable `x` with `ψ * x = x` and vectors
 with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`, the squared norm of `convolve w x 1` is
 `‖x‖₂ ^ 2 * q / d`. -/
-theorem IsIdempotentKernel.norm_convolve_sq (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
-    (hψ_one : ψ 1 = d) (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
-    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) :
+theorem norm_convolve_sq :
     ‖convolve w x 1‖ ^ 2 = (∫ y : G, ‖x y‖ ^ 2) / d * q := by
   have h_point (a : G) : x a⁻¹ * ⟪convolve w x 1, w a⟫_ℂ = (‖x a⁻¹‖ ^ 2 / d * q : ℝ) := by
     rw [← inner_conj_symm, hψ.inner_convolve_eq hx hψ_one hx_conv hw, mul_one]
@@ -437,10 +441,7 @@ theorem IsIdempotentKernel.norm_convolve_sq (hx : Integrable x) (hψ : IsIdempot
 /-- Let `ψ` be an idempotent kernel with `ψ 1 = d`, `x` integrable with `ψ * x = x`, and
 `⟪w a, w b⟫ = ψ (a⁻¹ * b) / d * q`. For `u` in the span of the `w a`, the coefficient
 `g ↦ ⟪u, convolve w x g⟫` is integrable. -/
-theorem IsIdempotentKernel.integrable_inner_convolve (hx : Integrable x)
-    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
-    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) {u : E}
-    (hu : u ∈ Submodule.span ℂ (Set.range w)) :
+theorem integrable_inner_convolve {u : E} (hu : u ∈ Submodule.span ℂ (Set.range w)) :
     Integrable fun g : G ↦ ⟪u, convolve w x g⟫_ℂ := by
   induction hu using Submodule.span_induction with
   | mem u hu =>
@@ -449,6 +450,8 @@ theorem IsIdempotentKernel.integrable_inner_convolve (hx : Integrable x)
   | zero => simp
   | add u u' _ _ h h' => simpa only [inner_add_left] using h.fun_add h'
   | smul t u _ h => simpa only [inner_smul_left] using h.const_mul _
+
+end IsIdempotentKernel
 
 /-- Schur's orthogonality relation for the translates of `v = convolve w x 1` and finite
 combinations `u`, `u'` of the vectors `w a`: `∫ ⟪u, convolve w x g⟫ * ⟪convolve w x g, u'⟫ dg` is

@@ -163,9 +163,9 @@ theorem relWeight_eq_neg {r : R} {c : C} (hrc : T.IsMatchedPair l l' r c) :
   let G (d : C) : ℤ := ε' c * ε' d * (l' d - l' c).sign - T.varSign (r, d)
   have hle (s : ℤ) : ∑ d : C, s * G d ≤ ∑ j : R, s * F j :=
     hm.sum_cols_le_sum_rows (fun j ↦ s * F j) (fun d ↦ s * G d)
-      (fun j d hjd ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun j hj ↦ by grind [pairSign, val_mul, Units.val_neg])
-      (fun d hd ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun j d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun j _ ↦ by grind [pairSign, val_mul, Units.val_neg])
+      (fun d _ ↦ by grind [pairSign, val_mul, Units.val_neg])
   have h1 := hle 1
   have h2 := hle (-1)
   have param : l r - 2 * T.rowShift + card C = -(l' c - 2 * T.columnShift + card R) := hrc.1
@@ -245,23 +245,14 @@ private theorem DiscreteSeries.sum_pderiv_pderiv_eq_zero
     {P : MvPolynomial ι ℂ} (h_harm : T.swap.IsLaplaceHarmonic P) (a : R) (c d : C)
     (hc : T.varSign (a, c) = 1) (hd : T.varSign (a, d) = -1) :
     ∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) = 0 := by
-  have sign_c {b : R} (hb : ε b = ε a) : T.varSign (b, c) = 1 := by
-    simpa only [pairSign, hb] using hc
-  have sign_d {b : R} (hb : ε b = ε a) : T.varSign (b, d) = -1 := by
-    simpa only [pairSign, hb] using hd
   have hcd : ε' c ≠ ε' d := by grind [pairSign, neg_units_ne_self]
   have block (b : R) : T.swap.varSign (c, b) = -1 ↔ ε b = ε a := by
-    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans (sign_c rfl)
+    have sign_a : T.globalSign * ε' c * ε a = 1 := (mul_right_comm ..).trans hc
     simp only [pairSign, neg_mul, neg_inj]
     rw [← sign_a, _root_.mul_right_inj]
   have laplacian : T.swap.fockLaplacian c d P =
       -∑ b with ε b = ε a, pderiv (T.varEquiv (b, c)) (pderiv (T.varEquiv (b, d)) P) := by
-    rw [fockLaplacian, LinearMap.sum_apply, filter_congr fun b _ ↦ block b, ← sum_neg_distrib]
-    refine sum_congr rfl fun b hb ↦ ?_
-    have swap_d : T.swap.varSign (d, b) = 1 := by
-      simpa [mul_right_comm T.globalSign, neg_eq_iff_eq_neg, pairSign] using sign_d
-        (mem_filter.1 hb).2
-    simp [(block b).2 (mem_filter.1 hb).2, swap_d, glOp, raiseOp, lowerOp]
+    simpa [filter_congr fun b _ ↦ block b] using T.swap.fockLaplacian_apply_eq_neg_sum_pderiv hcd P
   exact neg_eq_zero.1 (laplacian.symm.trans (h_harm c d hcd))
 
 omit [Fintype R] in
@@ -294,7 +285,7 @@ private theorem DiscreteSeries.inner_polarization_eq {P : MvPolynomial ι ℂ} (
   -- `X` is adjoint to `pderiv`; no commutator term arises, as the two columns have opposite signs.
   have sign_eq (c : C) : T.varSign (b, c) = T.varSign (a, c) := by simp only [pairSign, hab]
   simp only [polarization, sum_inner, sign_eq, polarizationInnerSum]
-  refine sum_congr rfl fun d hd ↦ (inner_sum ..).trans (sum_congr rfl fun c hc ↦ ?_)
+  refine sum_congr rfl fun d _ ↦ (inner_sum ..).trans (sum_congr rfl fun c _ ↦ ?_)
   have hcd : T.varEquiv (a, c) ≠ T.varEquiv (b, d) := by
     grind [T.varEquiv.injective.eq_iff, neg_units_ne_self]
   rw [inner_X_mul.1, pderiv_X_mul_of_ne hcd, inner_X_mul.2,
@@ -312,7 +303,7 @@ private theorem DiscreteSeries.polarizationInnerSum_nonneg [DecidableEq R] [Deci
   · rw [← inner_polarization_eq 1 hab, polarization_one_eq_of_lt h_prim hab h_lt]
     exact CStarModule.inner_self_nonneg
   · obtain rfl : b = a := hl h_eq
-    exact sum_nonneg fun d _ ↦ sum_nonneg fun c _ ↦ CStarModule.inner_self_nonneg
+    exact sum_nonneg fun _ _ ↦ sum_nonneg fun _ _ ↦ CStarModule.inner_self_nonneg
   · rw [← polarizationInnerSum_neg, ← inner_polarization_eq (-1) hab, neg_neg,
       polarization_one_eq_of_lt h_prim hab.symm h_gt]
     exact CStarModule.inner_self_nonneg
@@ -329,15 +320,18 @@ private theorem DiscreteSeries.sum_polarizationInnerSum_eq_zero
   rw [← inner_sum, sum_pderiv_pderiv_eq_zero h_harm a c d (mem_filter.1 hc).2 (mem_filter.1 hd).2,
     inner_zero_right]
 
+section CompactPrimitive
+
+variable [DecidableEq R] [DecidableEq C] {P : MvPolynomial ι ℂ} (hl : l.Injective)
+  (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P)
+include hl h_prim h_harm
+
 /-- Let the entries of `l` be distinct, let `P` be killed by the compact raising operators of the
 rows for `l` and by the Laplacians of the columns. For rows `a`, `b` of equal sign, the
 polarisations `∑ X_bc ∂_ac P` over the columns `c` where `(a, c)` has sign `-s` and `∑ X_ac ∂_bc P`
 over those where it has sign `s` are orthogonal for the Fischer inner product. For `s = 1` and
 `a ≠ b` these are the two parts of `E a b P`. -/
-theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective)
-    (h_prim : T.oscRows.IsCompactPrimitive l P) (h_harm : T.swap.IsLaplaceHarmonic P) (s : ℤˣ)
-    {a b : R} (hab : ε a = ε b) :
+theorem DiscreteSeries.inner_polarization_eq_zero (s : ℤˣ) {a b : R} (hab : ε a = ε b) :
     ⟪T.polarization P b a (-s), T.polarization P a b s⟫_ℂ = 0 := by
   -- The pairing in the claim is `polarizationInnerSum T P s a b`, which does not depend on `s`.
   -- The numbers `polarizationInnerSum T P 1 a b` are `≥ 0`, and their sum over the rows `b`
@@ -354,10 +348,8 @@ theorem DiscreteSeries.inner_polarization_eq_zero [DecidableEq R] [DecidableEq C
 rows for `l` and by the Laplacians of the columns. If the rows `a`, `b` have equal sign and
 `s * l b < s * l a`, then the polarisation `∑ X_ac ∂_bc P` over the columns `c` where `(b, c)` has
 sign `s` is zero. -/
-theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive [DecidableEq R] [DecidableEq C]
-    {P : MvPolynomial ι ℂ} (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a b : R} (hab : ε a = ε b)
-    (h_lt : s * l b < s * l a) :
+theorem DiscreteSeries.polarization_eq_zero_of_isCompactPrimitive {s : ℤˣ} {a b : R}
+    (hab : ε a = ε b) (h_lt : s * l b < s * l a) :
     T.polarization P a b s = 0 := by
   -- The two parts of a raising operator are equal on `P`, and they are orthogonal.
   have pol_eq : T.polarization P b a (-s) = T.polarization P a b s := by
@@ -372,10 +364,7 @@ rows for `l` and by the Laplacians of the columns, and let `E a a` act on it by 
 the lowest `K`-type. Put `k = s * (Λ_a - v)`, where `v` is the weight of the vacuum in row `a`. If
 `k ≥ 0`, then `P` has degree `k` in the variables of sign `s` of row `a`, and it does not depend on
 the variables of sign `-s` of that row. -/
-theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [DecidableEq R]
-    [DecidableEq C] {P : MvPolynomial ι ℂ}
-    (hl : l.Injective) (h_prim : T.oscRows.IsCompactPrimitive l P)
-    (h_harm : T.swap.IsLaplaceHarmonic P) {s : ℤˣ} {a : R}
+theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive {s : ℤˣ} {a : R}
     (h_wt : T.oscRows.E a a P = (l.lowestKType a : ℂ) • P) (h_nonneg : 0 ≤ s * T.relWeight l a) :
     T.polarization P a a s = ((s * T.relWeight l a : ℤ) : ℂ) • P ∧
       ∀ c : C, T.varSign (a, c) = -s → pderiv (T.varEquiv (a, c)) P = 0 := by
@@ -404,18 +393,16 @@ theorem DiscreteSeries.polarization_self_eq_smul_of_isCompactPrimitive [Decidabl
     ((sum_eq_zero_iff_of_nonneg fun c _ ↦ CStarModule.inner_self_nonneg).1 inner_eq.symm c
       (mem_filter.2 ⟨mem_univ c, hc⟩))
 
+end CompactPrimitive
+
 omit [Fintype R] in
 /-- If each mixed derivative `∂_ac ∂_bc Φ` with `ε a ≠ ε b` vanishes, then the Laplacians of the
 rows, which are sums of such derivatives up to sign, kill `Φ`. -/
 theorem FockDualPair.IsTermwiseHarmonic.isLaplaceHarmonic {Φ : MvPolynomial ι ℂ}
     (hΦ : T.IsTermwiseHarmonic Φ) : T.IsLaplaceHarmonic Φ := by
   intro a b hab
-  rw [fockLaplacian, LinearMap.sum_apply]
-  refine sum_eq_zero fun c hc ↦ ?_
-  have sign_a : T.varSign (a, c) = -1 := (mem_filter.1 hc).2
-  have sign_b : T.varSign (b, c) = 1 := by
-    simpa [pairSign, units_ne_iff_eq_neg.1 hab] using sign_a
-  simp [glOp, raiseOp, lowerOp, sign_a, sign_b, hΦ a b c hab]
+  rw [T.fockLaplacian_apply_eq_neg_sum_pderiv hab, neg_eq_zero]
+  exact sum_eq_zero fun c _ ↦ hΦ a b c hab
 
 /-- Let `Φ ≠ 0` be termwise harmonic along rows and columns and `K`-highest for both actions, with
 the lowest `K`-type of `l` as weight for the row action and any weight `ν` for the column action.
@@ -485,7 +472,7 @@ private theorem DiscreteSeries.exists_coeff_pderiv_ne_zero_of_coeff_zero {H : Mv
   obtain ⟨i, hi⟩ : ∃ i : ι, n i ≠ 0 := Finsupp.ne_iff.1 n_ne
   obtain ⟨t, rfl⟩ : ∃ t : ι →₀ ℕ, n = t + Finsupp.single i 1 :=
     le_iff_exists_add'.1 (Finsupp.single_le_iff.2 hi.pos)
-  refine ⟨i, t, ?_, fun m h_le ↦ ?_⟩
+  refine ⟨i, t, ?_, fun m _ ↦ ?_⟩
   · simpa [coeff_pderiv, Nat.cast_add_one_ne_zero] using mem_support_iff.1 n_mem
   · by_contra h_ne
     grind [n_min m (mem_support_iff.2 h_ne), Finsupp.degree_single]
@@ -540,7 +527,7 @@ theorem lt_or_exists_isMatchedPair (r : R) (c : C) {s : ℤˣ} (hs : T.varSign (
       (card C - card R < (s : ℤ) * T.centeredParam l r ∧ T.IsMatchedPair l l' r c) ∨
       (∃ d : C, ε' d = ε' c ∧ s * l' d < s * l' c ∧ T.IsMatchedPair l l' r d) ∨
       ∃ a : R, ε a = ε r ∧ s * l r < s * l a ∧ T.IsMatchedPair l l' a c := by
-  refine or_iff_not_imp_left.2 fun h_small ↦ ?_
+  refine or_iff_not_imp_left.2 fun _ ↦ ?_
   -- Row `r` is matched with a column `d`, and the variable `(r, d)` has the sign `s`.
   have r_not_free : ¬|T.centeredParam l r| < card R - card C := by grind [Units.val_neg]
   obtain ⟨d, hrd⟩ : ∃ d : C, T.IsMatchedPair l l' r d := (hm.left r).resolve_right r_not_free
@@ -548,7 +535,7 @@ theorem lt_or_exists_isMatchedPair (r : R) (c : C) {s : ℤˣ} (hs : T.varSign (
   have block_d : ε' d = ε' c := mul_left_cancel (sign_rd.trans hs.symm)
   have r_large : |(card R - card C : ℤ)| < s * T.centeredParam l r := by
     simpa only [sign_rd] using hrd.2
-  obtain h_lt | h_eq | h_gt := lt_trichotomy (s * l' d) (s * l' c)
+  obtain h_lt | h_eq | _ := lt_trichotomy (s * l' d) (s * l' c)
   · exact .inr (.inl ⟨d, block_d, h_lt, hrd⟩)
   · obtain rfl : d = c := hm.hasGap_column.injective (mul_left_cancel₀ s.ne_zero h_eq)
     exact .inl ⟨((le_abs_self _).trans_eq (abs_sub_comm _ _)).trans_lt r_large, hrd⟩

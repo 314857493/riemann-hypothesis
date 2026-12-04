@@ -390,12 +390,12 @@ section ColouringCounts
 
 open Set Fintype AddSubgroup Pointwise ENNReal QuotientAddGroup NumberField
 
-variable {α β ι E : Type*} [Fintype ι]
+variable {α β ι E : Type*} [Fintype ι] {A : Set α}
 
 /-- Colour the set `A` with at most `N` colours so that elements of one colour are `R`-related. If
 every nonempty subset of `A` of pairwise `R`-related elements has total weight at most `x` for the
 weight `w`, then `A` has total weight at most `N * x`. -/
-lemma tsum_le_of_encard_range_le {A : Set α} {R : α → α → Prop} {N x : ℝ≥0∞} {w : α → ℝ≥0∞}
+lemma tsum_le_of_encard_range_le {R : α → α → Prop} {N x : ℝ≥0∞} {w : α → ℝ≥0∞}
     (φ : A → β) (h_colours : encard (range φ) ≤ N) (h_rel : ∀ a b : A, φ a = φ b → R a b)
     (h_class : ∀ B : Set α, B ⊆ A → ∀ b₀ : α, b₀ ∈ B → (∀ a ∈ B, ∀ b ∈ B, R a b) →
       ∑' a : B, w a ≤ x) :
@@ -415,7 +415,7 @@ lemma tsum_le_of_encard_range_le {A : Set α} {R : α → α → Prop} {N x : �
 /-- Colouring by residue classes. Let `f a`, for `a ∈ A`, be a vector with entries in `K'`, and let
 `K ⊓ K'` have finite index in `K'`. If every nonempty subset of `A` on which `f` is constant modulo
 `K` has total weight at most `x`, then `A` has total weight at most `[K' : K ⊓ K'] ^ card ι * x`. -/
-lemma tsum_le_relIndex_pow_mul {A : Set α} [AddCommGroup β] (f : α → ι → β) {K K' : AddSubgroup β}
+lemma tsum_le_relIndex_pow_mul [AddCommGroup β] (f : α → ι → β) {K K' : AddSubgroup β}
     (h_index : relIndex K K' ≠ 0) (hf : ∀ a ∈ A, ∀ i : ι, f a i ∈ K') (w : α → ℝ≥0∞) (x : ℝ≥0∞)
     (h_class : ∀ B : Set α, B ⊆ A → ∀ b₀ : α, b₀ ∈ B →
       (∀ a ∈ B, ∀ b ∈ B, ∀ i : ι, f a i - f b i ∈ K) → ∑' a : B, w a ≤ x) :
@@ -513,7 +513,7 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
       (∀ q : {p : Fin n × Fin n // p.1 < p.2}, deg q < deg p → entry γ q = entry 1 q) →
         ∀ g : unitriangular (id : Fin n → Fin n) R, entry (g * γ) p = entry γ p + entry g p := by
     rintro γ ⟨⟨a, b⟩, hab⟩ h_low g
-    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l hal hlb ↦ by
+    exact mul_apply_eq_add_of_unitriangular (a := a) (b := b) g γ hab fun l _ hlb ↦ by
       have h_degree : b.val - l.val < b.val - a.val := by omega
       have h_entry : (γ : GL (Fin n) R) l b = (1 : Matrix (Fin n) (Fin n) R) l b :=
         h_low ⟨(l, b), hlb⟩ h_degree

@@ -348,7 +348,7 @@ lemma _root_.New.IsAppellHumbert.pow_four_mul_mem_span_thetaShift (hB : IsAppell
   obtain rfl | hg0 := eq_or_ne g 0
   · simp [hn]
   have hg₂ : (g ∘ ((2 : ℂ) • ·)) ^ n ∈ ((4 * n) • B).thetaSpace (χ ^ (4 * n)) := by
-    obtain ⟨h_diff, h_per⟩ := hg
+    obtain ⟨_, h_per⟩ := hg
     refine ⟨by fun_prop, fun l hl z ↦ ?_⟩
     -- both multipliers `χ (2 l) ^ n` and `χ l ^ (4 * n)` are `1`; the exponents agree
     have h1 : χ (2 • l) ^ n = 1 := hχn _ (nsmul_mem hl 2)
@@ -407,11 +407,16 @@ private lemma le_one_sup_of_pow_le_pow_mul {M : ℝ≥0} {k : ℕ} (hk : n < k)
       _ ≤ M ^ k := pow_le_pow_right₀ hM.le hk
       _ ≤ M ^ n * C := h
 
+section SizeBounds
+
+variable (hφ : φ ∈ B.sizes v)
+include hφ
+
 /-- Let `L` be a full lattice in a finite-dimensional complex space `V`, and let `v` be an
 ℝ≥0-valued valuation on ℂ. A size φ of degree `B` is the function `sizeAt` of `f` on the torsion
 points of `V/L`, where `f` is a theta function of type (`B`, χ) for some χ with `IsAmpleType B χ`.
 Every such φ is bounded above. -/
-lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
+lemma bddAbove_of_mem_sizes : BddAbove (range φ) := by
   -- Let `φ` be the size of `g`, with multiplier of order dividing `n`. Then `g ^ (4 * n)` is a
   -- combination of translates of `g (2 ·) ^ n`, with coefficients `c i`. Write `|c i|` for
   -- `v (c i)`.
@@ -446,20 +451,34 @@ lemma bddAbove_of_mem_sizes (hφ : φ ∈ B.sizes v) : BddAbove (range φ) := by
 
 /-- Each value `φ x` of a size `φ` of degree `B` (an element of `LatticeForm.sizes`) is at most
 the supremum of `φ` over the torsion points. -/
-lemma le_iSup_of_mem_sizes (hφ : φ ∈ B.sizes v) (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
+lemma le_iSup_of_mem_sizes (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
   le_ciSup (bddAbove_of_mem_sizes hφ) x
+
+omit hφ in
+/-- A periodic log-convex sequence `ρ : ℕ → ℝ≥0` — satisfying `ρ 0 = ρ n` for some `n ≠ 0` and
+`ρ (k + 1) * ρ (k + 1) ≤ ρ k * ρ (k + 2)` for all `k` — satisfies `ρ 1 ≤ ρ 0`. -/
+private lemma apply_one_le_apply_zero_of_periodic_of_logConvex {ρ : ℕ → ℝ≥0} (hn : n ≠ 0)
+    (h_per : ρ 0 = ρ n) (h_convex : ∀ k : ℕ, ρ (k + 1) * ρ (k + 1) ≤ ρ k * ρ (k + 1 + 1)) :
+    ρ 1 ≤ ρ 0 := by
+  -- If `ρ 0 < ρ 1`, log-convexity forces `ρ` to be strictly increasing, against `ρ n = ρ 0`.
+  by_contra! h_lt
+  have h_step (k : ℕ) : ρ k < ρ (k + 1) := by
+    induction k with
+    | zero => exact h_lt
+    -- `ρ k * ρ (k + 1) < ρ (k + 1) ^ 2 ≤ ρ k * ρ (k + 2)`
+    | succ k ih => nlinarith [h_convex k, (zero_le : 0 ≤ ρ k)]
+  exact (strictMono_nat_of_lt_succ h_step hn.pos).ne h_per
 
 /-- Let `L` be a full-rank lattice in `V`, `v` a valuation on ℂ, `x`, `y`, `w` torsion points, and
 φ, ψ sizes of degrees `B`, `B'` (`sizes`: functions x ↦ v(exp(−B(x, x)/2)·f(x)) on the torsion
 points, for f a twisted theta function of degree B). Suppose every size ρ of degree B + B' satisfies
 (sup ρ)² ≤ sup_z ρ(z)·ρ(z + (y − x − w)), which is `HasShiftBound` for y − x − w with C = 1. Then
 φ(x)ψ(y) ≤ sup_z φ(z)ψ(z + w). -/
-lemma mul_le_iSup_of_hasShiftBound (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v)
+lemma mul_le_iSup_of_hasShiftBound (hψ : ψ ∈ B'.sizes v)
     (h_shift : (B + B').HasShiftBound v (y - x - w) 1) :
     φ x * ψ y ≤ ⨆ z : ↥(torsionPoints L), φ z * ψ (z + w) := by
   -- With `d = y - x - w`, let `ρ k` be the sup of `φ · ψ (· + w + k d)`. Then `ρ n = ρ 0` for
-  -- some `n ≠ 0`, and `ρ (k + 1) ^ 2 ≤ ρ k * ρ (k + 2)`. If the claim failed then `ρ 0 < ρ 1`, and
-  -- by log-convexity `ρ` would be strictly increasing, against `ρ n = ρ 0`.
+  -- some `n ≠ 0` and `ρ` is log-convex, so `ρ 1 ≤ ρ 0`.
   set d : torsionPoints L := y - x - w with hd
   let ρ (k : ℕ) : ℝ≥0 := ⨆ z, φ z * ψ (z + (w + k • d))
   have h_le (k : ℕ) (z : torsionPoints L) : φ z * ψ (z + (w + k • d)) ≤ ρ k :=
@@ -484,14 +503,11 @@ lemma mul_le_iSup_of_hasShiftBound (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.siz
         rw [h1, h2]
         ring
       _ ≤ ρ k * ρ (k + 1 + 1) := ciSup_le' fun z ↦ mul_le_mul' (h_le k (z + d)) (h_le _ z)
-  by_contra! h_lt
-  have h_step (k : ℕ) : ρ k < ρ (k + 1) := by
-    induction k with
-    | zero =>
-      exact lt_of_lt_of_le (by simpa [ρ, hd] using h_lt) (h_le _ x)
-    -- `ρ k * ρ (k + 1) < ρ (k + 1) ^ 2 ≤ ρ k * ρ (k + 2)`
-    | succ k ih => nlinarith [h_convex k, (zero_le : 0 ≤ ρ k)]
-  exact (strictMono_nat_of_lt_succ h_step hn.pos).ne h_per
+  have h_one : φ x * ψ y ≤ ρ 1 := by simpa [ρ, hd] using h_le 1 x
+  simpa [ρ] using
+    h_one.trans (apply_one_le_apply_zero_of_periodic_of_logConvex hn h_per h_convex)
+
+end SizeBounds
 
 omit [IsFullRankLattice L] in
 /-- If `B` and `χ` satisfy `IsAmpleType`, then so do `n • B` and `χ ^ n` for `n ≠ 0`. -/

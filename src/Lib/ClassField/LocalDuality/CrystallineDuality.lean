@@ -617,6 +617,14 @@ lemma Period.IsPotentiallyCrystalline.exists_twist_jump_pos (hL : IsPotentiallyC
     obtain ⟨h_bound, -⟩ : -(a : ℤ) ≤ k - N ∧ k - N ≤ a := ha (k - N) (h_shift.trans_ne hk)
     nlinarith [Nat.card_pos (α := Perm V)]
 
+namespace Period.IsPotentiallyCrystalline
+
+variable [IsTopologicalGroup Γ] (hj : IsOpenEmbedding 𝒥.toGp)
+  (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
+  (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
+  (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
+include hj hL hL' b hb
+
 /-- Suppose `𝒥.toGp` is an open embedding, `L` and `L'` are potentially crystalline, and `b`
 identifies `L'` with the `ℤ_[ℓ]`-dual of `L` so that `b (g x) (g y) = χ g • b x y`. If every
 Hodge–Tate jump `k` of `L'` with nonzero multiplicity (over `ℤ_[ℓ]`, at the inclusion into `ℂ_[ℓ]`)
@@ -625,11 +633,7 @@ crystalline cocycle `w` of `L` is a 2-coboundary. Here the cup product is the ma
 `(g, h) ↦ ζ^(b (c g) (g • w h))`, with the pairing reduced modulo `ℓ^m` and `ζ` the chosen primitive
 `ℓ^m`-th root of unity (`zmodPowToUnits m`), and the coboundary is for `Γ` acting on the units of
 Q̄_ℓ through `𝒥.toGp`. -/
-lemma Period.IsPotentiallyCrystalline.cup_mem_B2_of_jump_pos [IsTopologicalGroup Γ]
-    (hj : IsOpenEmbedding 𝒥.toGp)
-    (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
-    (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
-    (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
+lemma cup_mem_B2_of_jump_pos
     (h_pos : ∀ k : ℤ, jump (overZp L'.ρ) (ofId ℤ_[ℓ] ℂ_[ℓ]) k ≠ 0 → 0 < k) (m : ℕ)
     {c : Γ → L'} (hc : c ∈ crysCocycles L'.ρ) {w : Γ → L} (hw : w ∈ crysCocycles L.ρ) :
     (fun x : Γ × Γ ↦ zmodPowToUnits m
@@ -654,13 +658,8 @@ and `r : L' → V'` be `Γ`-equivariant additive maps into discrete modules, wit
 `ℓ^m L'`. Then the number of cocycles `q ∘ c` (for `c` a crystalline cocycle of `L`) times the
 number of cocycles `r ∘ c'` (for `c'` a crystalline cocycle of `L'`) equals `((ℓ^m)^n)^(2 + i)`,
 where `n` is the `ℤ_[ℓ]`-rank of `L` and `i` is the index of the range of `𝒥.toGp`. -/
-lemma Period.IsPotentiallyCrystalline.card_range_reducedCocycle_mul [IsTopologicalGroup Γ]
-    (hj : IsOpenEmbedding 𝒥.toGp)
-    (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
-    (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
-    (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
-    {m : ℕ} {S S' : Type} [CommRing S] [CommRing S'] {V : DiscreteModule S Γ}
-    {V' : DiscreteModule S' Γ} {q : L →+ V} {r : L' →+ V'}
+lemma card_range_reducedCocycle_mul {m : ℕ} {S S' : Type} [CommRing S] [CommRing S']
+    {V : DiscreteModule S Γ} {V' : DiscreteModule S' Γ} {q : L →+ V} {r : L' →+ V'}
     (hq_equivariant : ∀ (g : Γ) (x : L), q (L.ρ g x) = V.ρ g (q x))
     (hq_ker : q.ker = pPowMultiples L m)
     (hr_equivariant : ∀ (g : Γ) (x : L'), r (L'.ρ g x) = V'.ρ g (r x))
@@ -670,6 +669,8 @@ lemma Period.IsPotentiallyCrystalline.card_range_reducedCocycle_mul [IsTopologic
       ((ℓ ^ m) ^ finrank ℤ_[ℓ] L) ^ (2 + 𝒥.toGp.range.index) := by
   rw [← index_ker, ker_reducedCocycle, ← index_ker, ker_reducedCocycle,
     hL.index_mul_index_dual hL' b hb]
+
+end Period.IsPotentiallyCrystalline
 
 omit [TopologicalSpace Γ] in
 /-- In the local field cut out by `toGp`, of degree `n` over `ℚ_ℓ` (`n` is the index of the image of

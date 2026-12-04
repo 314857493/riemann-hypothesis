@@ -53,6 +53,20 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
     TauCeti.SecondMoment.isLabel_iff]
   tauto
 
+/-- The label predicate adds the degree to the usual primitive-polynomial condition. -/
+private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r : ℕ} {c : k[X]} :
+    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r := by
+  constructor
+  · rintro ⟨⟨hm, -, hd, -⟩, hi, ξ, hξ, hp⟩
+    refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).2 ⟨hm, hi, ?_⟩, hd⟩
+    simpa only [hd] using IsPrimitiveRoot.iff_orderOf.mp hp
+  · rintro ⟨hc, rfl⟩
+    obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
+      (degree_pos_of_irreducible hc.irreducible).ne'
+    exact ⟨⟨hc.monic, hc.irreducible.squarefree, rfl, hc.coeff_zero_ne_zero⟩, hc.irreducible,
+      ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr
+        ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc).2.2⟩
+
 open scoped Classical in
 /-- Over a field with `q` elements, `r` times the number of primitive polynomials of degree `r`
 is `φ (q ^ r - 1)`. These are the monic irreducibles of degree `r` having a root of order
@@ -62,19 +76,9 @@ lemma New.totient_eq_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finit
   have hset : {c : k[X] | c.IsPrimitivePolynomial ∧ c.natDegree = r} =
       (({c ∈ monicsOfDegree k r | New.IsPrimitivePolynomial r c} : Finset k[X]) : Set k[X]) := by
     ext c
-    constructor
-    · rintro ⟨hc, hdeg⟩
-      obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
-        (degree_pos_of_irreducible hc.irreducible).ne'
-      have hord := ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).mp hc).2.2
-      rw [hdeg] at hord
-      exact mem_coe.mpr (mem_filter.mpr ⟨by simp [monicsOfDegree, hc.monic, hdeg],
-        ⟨hc.monic, hc.irreducible.squarefree, hdeg, hc.coeff_zero_ne_zero⟩,
-        hc.irreducible, ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr hord⟩)
-    · intro h
-      obtain ⟨_, ⟨hmonic, -, hdeg, -⟩, hirr, ξ, hξ, hprim⟩ := mem_filter.mp (mem_coe.mp h)
-      refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).mpr ⟨hmonic, hirr, ?_⟩, hdeg⟩
-      simpa only [hdeg] using IsPrimitiveRoot.iff_orderOf.mp hprim
+    simp only [Set.mem_ofPred_eq, mem_coe, mem_filter, monicsOfDegree, Set.mem_toFinset,
+      isPrimitivePolynomial_iff]
+    exact ⟨fun h ↦ ⟨⟨h.1.monic, h.2⟩, h⟩, And.right⟩
   rw [Polynomial.totient_eq_mul_ncard_isPrimitivePolynomial (K := k) r, hset, Set.ncard_coe_finset]
 
 open scoped Classical in
@@ -104,26 +108,24 @@ lemma New.card_not_primitive_mul_le (k : Type*) [Field k] [Finite k] {q r : ℕ}
     (hq : Nat.card k = q) :
     #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * ((1 - r / q) / q ^ r : ℝ) ≤
       exp (-(1 / (2 * r * (2 * (r * Real.log q) + 1)))) := by
-  set nPrim : ℕ := #{c ∈ monicsOfDegree k r | IsPrimitivePolynomial r c}
-  have hq_two : 2 ≤ q := hq ▸ Finite.one_lt_card (α := k)
-  have hqr_pos : 0 < (q : ℝ) ^ r := pow_pos (Nat.cast_pos.mpr (by lia)) r
-  have totient_le : (φ (q ^ r - 1) : ℝ) / (r * (q : ℝ) ^ r) ≤ (nPrim : ℝ) / (q : ℝ) ^ r := by
-    rw [← hq, totient_eq_mul_card_isPrimitivePolynomial k r, Nat.cast_mul]
-    rcases eq_or_ne r 0 with rfl | hr
-    · simp
-    · rw [mul_div_mul_left _ _ (Nat.cast_ne_zero.mpr hr)]
-  have card_split :
-      (nPrim : ℝ) + #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} = q ^ r := by
-    simp [nPrim, ← cast_add, card_filter_add_card_filter_not, monicsOfDegree, ofEquiv_card, ← hq]
-  have h_notPrim : (#{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} : ℝ) / (q : ℝ) ^ r =
-      1 - (nPrim : ℝ) / (q : ℝ) ^ r := by
-    rw [eq_sub_iff_add_eq, ← add_div, add_comm, card_split, div_self hqr_pos.ne']
-  calc _ ≤ #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * (1 / (q : ℝ) ^ r) := by
-        bound [(by positivity : 0 ≤ (r : ℝ) / q)]
-    _ = 1 - (nPrim : ℝ) / (q : ℝ) ^ r := by rw [mul_one_div, h_notPrim]
-    _ ≤ 1 - (φ (q ^ r - 1) : ℝ) / (r * (q : ℝ) ^ r) := by linarith
-    _ ≤ exp (-(1 / (2 * r * (2 * (r * Real.log q) + 1)))) := by
-        simpa [mul_assoc] using TauCeti.Nat.one_sub_totient_pow_sub_one_div_le_exp hq_two r
+  subst q
+  have hset : {c : k[X] | c.Monic ∧ c.natDegree = r ∧ ¬c.IsPrimitivePolynomial} =
+      (({c ∈ monicsOfDegree k r | ¬New.IsPrimitivePolynomial r c} : Finset k[X]) : Set k[X]) := by
+    ext c
+    simp only [Set.mem_ofPred_eq, mem_coe, mem_filter, monicsOfDegree, Set.mem_toFinset,
+      isPrimitivePolynomial_iff]
+    tauto
+  have h := Polynomial.ncard_monic_not_isPrimitivePolynomial_div_le_exp (K := k) r
+  rw [hset, Set.ncard_coe_finset] at h
+  calc _ ≤ #{c ∈ monicsOfDegree k r | ¬IsPrimitivePolynomial r c} * (1 / (Nat.card k : ℝ) ^ r) := by
+         gcongr
+         exact sub_le_self _ (by positivity)
+       _ ≤ _ := by simpa only [mul_one_div, mul_assoc] using h
+
+section TupleIdem
+
+variable {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι]
+  {k : ι → Type*} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)]
 
 /-- Let `k w` be finitely many fields with `q` elements, `r = card n`, and `c w` a label of
 degree `r` over `k w`: a monic squarefree polynomial of degree `r` that does not vanish at `0`. The
@@ -131,8 +133,7 @@ idempotent `tupleIdem n c` is the tensor product over `w` of the `labelIdem n (c
 complex group algebra of ∏ GL_n(k w). The real part of its coefficient at the identity element of
 that group is at least the product over `w` of `(1 - r / q) / q ^ r` when this weight is
 nonnegative. -/
-lemma New.prod_le_re_tupleIdem_coeff_one {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
-    [DecidableEq ι] {k : ι → Type*} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)] {q r : ℕ}
+lemma New.prod_le_re_tupleIdem_coeff_one {q r : ℕ}
     (hq : ∀ w : ι, Nat.card (k w) = q) (hr : Fintype.card n = r)
     (h_weight : 0 ≤ (1 - r / q : ℝ) / q ^ r)
     {c : ∀ w : ι, (k w)[X]} (hc : ∀ w : ι, IsLabel r (c w)) :
@@ -153,9 +154,7 @@ sum over the good tuples of `tupleIdem n c`, the tensor product over `w` of the 
 `∑ g, (Ξ(1) / |G|) conj Ξ(g) • g` of ℂ[G], where G = GL_n(k w) and Ξ is the character `labelChar` of
 the label `c w`. Its coefficient at the identity has real part at most `f * ε + exp (-L)` if
 `0 < r`, `(1 + M + 2 r) / q ≤ ε ≤ 1` and `2 r (2 r log q + 1) L ≤ f`. -/
-lemma New.re_coeff_one_sub_sum_tupleIdem_le {n ι : Type*} [Fintype n] [DecidableEq n] [Fintype ι]
-    [DecidableEq ι]
-    {k : ι → Type*} [∀ w : ι, Field (k w)] [∀ w : ι, Finite (k w)] {q M r f : ℕ} [NeZero M]
+lemma New.re_coeff_one_sub_sum_tupleIdem_le {q M r f : ℕ} [NeZero M]
     (ε L : ℝ) (hq : ∀ w : ι, Nat.card (k w) = q) (hr : Fintype.card n = r) (hf : Fintype.card ι = f)
     (hr_pos : 0 < r) (hε_le : ε ≤ 1) (hε_ge : (1 + M + 2 * r) / q ≤ ε)
     (hL : 2 * r * (2 * (r * Real.log q) + 1) * L ≤ f) :
@@ -201,5 +200,7 @@ lemma New.re_coeff_one_sub_sum_tupleIdem_le {n ι : Type*} [Fintype n] [Decidabl
     _ ≤ f * ε + exp (-L) := by
       gcongr
       rwa [mul_one_div, le_div_iff₀' (by positivity)]
+
+end TupleIdem
 
 end BadShare

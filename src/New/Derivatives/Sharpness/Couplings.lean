@@ -145,7 +145,7 @@ lemma exists_pderiv_mul_expSubst {W Ξ : MvPowerSeries X (valRingCp p)} (hW : Is
   -- the chain rule for the exponential series
   have h_exp : pderiv x (expSubst (κ • seriesToCp Ξ)) =
       expSubst (κ • seriesToCp Ξ) * κ • seriesToCp (pderiv x Ξ) := by
-    simp [hΞ, PowerSeries.subst, pderiv_subst, hasSubst_of_constantCoeff_zero, ← map_pderiv,
+    simp [hΞ, PowerSeries.subst, pderiv_subst, hasSubst_of_constantCoeff_zero,
       ← PowerSeries.derivative.eq_def, PowerSeries.derivative_exp, smul_eq_C_mul]
   refine ⟨B, ?_⟩
   rw [Derivation.leibniz, h_exp, ← map_pderiv, hB, map_mul, smul_eq_mul, smul_eq_mul]
@@ -187,7 +187,7 @@ lemma exists_jet_mul_prod_X {κ : ℂ_[p]} (hκ : 1 < ‖κ‖) {G : MvPowerSeri
         jetPairing (f * ∏ i ∈ T, .X (t i)) G = κ ^ #T * jetPairing f (seriesToCp g * G) := by
   induction T using cons_induction with
   | empty => exact ⟨1, by simp, by simp⟩
-  | cons i T hi ih =>
+  | cons i T _ ih =>
     obtain ⟨g, hg_res, hg_jet⟩ := ih
     obtain ⟨B, hB⟩ := hG i
     obtain ⟨g', hg'_deriv, hg'_res⟩ := exists_pderiv_mul_eq_smul hκ hB g
@@ -270,8 +270,8 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
     (hU : U.constantCoeff = 1) :
     ‖coeff (powerDegree p Φ₀ e j) (seriesToCp (g * U))‖ = 1 := by
   classical
-  -- After reducing and putting `z_τ₁ = 0` for `τ₁ ∉ Φ₀` (the map `Z`), the lowest term of `g U` is
-  -- `lead * z ^ ν'` with `lead ≠ 0`.
+  -- After reduction and setting `z_τ₁ = 0` for `τ₁ ∉ Φ₀` (the map `Z`), the coefficient of
+  -- `g U` at `ν'` is `lead ≠ 0`. Only the constant coefficient of `U` enters at `ν'`.
   let Z := rescale (R := ResidueField (valRingCp p)) fun x : Φ × Unit ↦ if x.1 ∈ Φ₀ then 1 else 0
   let lead : ResidueField (valRingCp p) := ∏ τ ∈ Φ₀, residue (valRingCp p) (l (e τ) 0) ^ j τ
   have h_lead : lead ≠ 0 := prod_ne_zero_iff.2 fun τ hτ ↦
@@ -283,9 +283,9 @@ lemma IsCouplingFamily.norm_coeff_powerDegree {pr : ℕ → Φ → Φ} {Φ₀ : 
     simpa [Z, mul_comm] using (he.isLowestTerm_pderiv_couplingSum (l := l) hτ).pow (j τ)
   have h_coeff :
       coeff (powerDegree p Φ₀ e j) (Z ((g * U).map (residue (valRingCp p)))) = lead := by
-    have hU_low : IsLowestTerm 1 (Z (U.map (residue (valRingCp p)))) 0 1 :=
-      isLowestTerm_zero_one (by simp [← coeff_zero_eq_constantCoeff_apply, Z, hU])
-    rw [map_mul, map_mul, hg_low.mul hU_low _ (by simp), add_zero, mul_one, coeff_monomial_same]
+    have hU_const : (Z (U.map (residue (valRingCp p)))).constantCoeff = 1 := by
+      simp [← coeff_zero_eq_constantCoeff_apply, Z, hU]
+    rw [map_mul, map_mul, hg_low.coeff_mul_right, hU_const, mul_one]
   rw [coeff_rescale, coeff_map] at h_coeff
   rw [coeff_map, Subring.coe_subtype, ← isUnit_integer_iff_norm_eq_one]
   exact (residue_ne_zero_iff_isUnit _).1 (right_ne_zero_of_mul (h_coeff.trans_ne h_lead))
@@ -507,6 +507,16 @@ lemma exists_prod_rescale_rescale_thetaProd_eq [PadicPlace p] {J X : Type} [Fint
   · simpa using (δ c).norm_le_one
   · simp only [hU, scaledThetaProd, map_prod, rescale_rescale, mul_comm]
 
+section CouplingFamilySix
+
+variable [PadicPlace p] {J Φ : Type} [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]}
+  {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ}
+  (h_inert : chiK d p = -1) (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1)
+  (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p)) (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
+  (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
+  (he : IsCouplingFamily pr Φ₀ e) (j : Φ → ℕ)
+include h_inert hμ hϖ hl hΘ he
+
 /-- Let `C` be a CM lattice for a prime `d ≡ 7 mod 8`, and let `θ`, `y` be the series over `ℂ_[p]`
 of the normalized theta function `C.θ` and of the function `C.translatedY` of `℘` and `℘'` at
 `z + t`. Let `Θ = C.thetaProd μ m = ∏ θ(μ_i z) ^ m i` for integral linear forms `μ_i`. The ring
@@ -522,13 +532,7 @@ odd and `pr a τ₁ = τ⁺`) let `ν = ν' + ν''` be the degree of `∏ (z_τ 
 valuation of a coefficient of degree `ν` in a product `∏ (H_c Θ)(z_c)` over six copies, with
 `H_c ∈ C.multiSeriesRing μ`. Then `v(ν''!) + val₆(ν) ≤ |j| / (p - 1) - |j| - ρ_p |ν|` with
 `|j| = ∑ j τ` and `ν''! = ∏ (ν'' x)!`. -/
-lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
-    [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
-    (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
-    (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
-    (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
-    (he : IsCouplingFamily pr Φ₀ e) (j : Φ → ℕ) :
+lemma leastValLE_partnerDegree_of_isCouplingFamily :
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j)
       ((∑ τ ∈ Φ₀, (j τ : ℝ)) / (p - 1) - ∑ τ ∈ Φ₀, (j τ : ℝ) -
         varpiValuation d p * (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j).degree -
@@ -559,7 +563,7 @@ lemma leastValLE_partnerDegree_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
   -- Undoing the scaling by `ϖ` lowers the valuation by `ρ_p |ν|`.
   set G : MvPowerSeries ((Φ × Unit) × Fin 2) ℂ_[p] :=
     ∏ c : Fin 6, copySubst (couplingSubst δ c) (C.thetaProd μ m) with hG
-  set valFact : ℝ := ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ) with h_valFact
+  set valFact : ℝ := ∑ x : Φ × Unit, (padicValNat p (ν'' x)! : ℝ)
   set sumJ : ℝ := ∑ τ ∈ Φ₀, (j τ : ℝ) with h_sumJ
   have h_degree : (pairExponent ν' ν'').degree = (ν' + ν'').degree := by
     rw [← mapDomain_fst_pairExponent, Finsupp.degree_mapDomain]
@@ -593,13 +597,7 @@ six copies, with `H_c` in the ring `C.multiSeriesRing μ` of integral series in 
 `y` is the series of `C.translatedY`. Then `val₆(ν) ≤ -|j|` and
 `v(ν'! ν''!) + val₆(ν) ≤ γ_p |ν| - |j|`, where `|j| = ∑ j τ` and
 `γ_p = gammaPrime d p = 1 / (p - 1) - ρ_p = p / (p² - 1)`. -/
-lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
-    [Fintype J] [Fintype Φ] {μ : J → Φ × Unit → ℂ_[p]} {m : J → ℕ} {pr : ℕ → Φ → Φ} {ϖ : ℂ_[p]}
-    {l : ℕ → ℕ → valRingCp p} {Φ₀ : Finset Φ} {e : Φ → ℕ} (h_inert : chiK d p = -1)
-    (hμ : ∀ (i : J) (x : Φ × Unit), ‖μ i x‖ ≤ 1) (hϖ : ‖ϖ‖ = p ^ (-varpiValuation d p))
-    (hl : ∀ a : ℕ, Odd a → IsUnit (l a 0))
-    (hΘ : HasNormalForm (partnerExponents d p) pr ϖ l (C.thetaProd μ m))
-    (he : IsCouplingFamily pr Φ₀ e) (j : Φ → ℕ) :
+lemma leastValLE_six_of_isCouplingFamily :
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j) (-∑ τ ∈ Φ₀, (j τ : ℝ)) ∧
     C.LeastValLE μ m 6 (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j)
       (gammaPrime d p * (powerDegree p Φ₀ e j + partnerDegree pr Φ₀ e j).degree -
@@ -633,6 +631,8 @@ lemma leastValLE_six_of_isCouplingFamily [PadicPlace p] {J Φ : Type}
         (padicValNat_factorial_mem_Icc (Nat.lt_pow_self (Fact.out : p.Prime).one_lt)).2
     rw [gammaPrime, sub_mul, one_div_mul_eq_div, h_degree, add_div]
     linarith
+
+end CouplingFamilySix
 
 end CMLattice
 

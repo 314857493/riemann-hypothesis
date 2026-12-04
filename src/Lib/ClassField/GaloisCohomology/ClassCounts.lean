@@ -74,14 +74,8 @@ lemma coe_coboundaryZ1_apply (hρ : ∀ m : M, Continuous fun g : G ↦ ρ g m) 
 
 /-- When the orbit maps of `ρ` are continuous, the coboundaries `B¹` are the image of `M`. -/
 lemma range_coboundaryZ1 (hρ : ∀ m : M, Continuous fun g : G ↦ ρ g m) :
-    LinearMap.range (coboundaryZ1 hρ) = B1 ρ := by
-  ext z
-  rw [mem_B1_iff, LinearMap.mem_range]
-  constructor
-  · rintro ⟨m, rfl⟩
-    exact ⟨m, fun _ ↦ rfl⟩
-  · rintro ⟨m, hm⟩
-    exact ⟨m, Subtype.ext (funext hm)⟩
+    LinearMap.range (coboundaryZ1 hρ) = B1 ρ :=
+  LinearMap.range_codRestrict _ _ _
 
 /-- For a finite module `M` on which `G` acts with continuous orbit maps, the coboundaries number
 `|M| / |H⁰|`: `|B¹| · |M^G| = |M|`. -/
@@ -91,9 +85,8 @@ theorem card_B1_mul_card_invariants (hρ : ∀ m : M, Continuous fun g : G ↦ �
     ext m
     rw [LinearMap.mem_ker, Representation.mem_invariants, Subtype.ext_iff, funext_iff]
     exact forall_congr' fun g ↦ sub_eq_zero
-  rw [← range_coboundaryZ1 hρ, ← h_ker,
-    Submodule.card_eq_card_quotient_mul_card (LinearMap.ker (coboundaryZ1 hρ)),
-    Nat.card_congr (coboundaryZ1 hρ).quotKerEquivRange.toEquiv, mul_comm]
+  rw [← range_coboundaryZ1 hρ, ← h_ker, mul_comm]
+  exact AddSubgroup.card_ker_mul_card_range (coboundaryZ1 hρ).toAddMonoidHom
 
 /-! ### Normalised cocycles -/
 
@@ -167,24 +160,16 @@ include hπ
 with kernel `B¹`. For a group `W` of cocycles containing `B¹`, `π` is an isomorphism from the
 members of `W` that vanish at `γ` onto the classes `π(W)`. -/
 def infVanishingAtEquivMap {W : AddSubgroup (Z1 ρ)} (hBW : (B1 ρ).toAddSubgroup ≤ W) :
-    ↥(W ⊓ (vanishingAt ρ γ).toAddSubgroup) ≃+ W.map π :=
-  AddEquiv.ofBijective
-    ((π.comp (W ⊓ (vanishingAt ρ γ).toAddSubgroup).subtype).codRestrict (W.map π) fun z ↦
-      AddSubgroup.mem_map_of_mem π (AddSubgroup.mem_inf.1 z.property).1)
-    ⟨fun z z' h ↦ by
-      have h' : π ((z : Z1 ρ) - z') = 0 := by
-        rw [map_sub, sub_eq_zero]
-        exact congrArg Subtype.val h
-      have hv : (z : Z1 ρ) - z' ∈ vanishingAt ρ γ :=
-        sub_mem (AddSubgroup.mem_inf.1 z.property).2 (AddSubgroup.mem_inf.1 z'.property).2
-      have hB : (z : Z1 ρ) - z' ∈ B1 ρ := by
-        rw [← Submodule.mem_toAddSubgroup, ← hπ]
-        exact h'
-      exact Subtype.ext <| sub_eq_zero.1 <| eq_zero_of_mem_B1_of_apply_eq_zero hγ hζ hB hv,
-    fun ⟨y, hy⟩ ↦ by
-      rw [← map_inf_vanishingAt_eq_map hγ hζ hρ π hπ hBW] at hy
-      obtain ⟨z, hz, rfl⟩ := AddSubgroup.mem_map.1 hy
-      exact ⟨⟨z, hz⟩, rfl⟩⟩
+    ↥(W ⊓ (vanishingAt ρ γ).toAddSubgroup) ≃+ W.map π := by
+  let V := W ⊓ (vanishingAt ρ γ).toAddSubgroup
+  have h_inj : Function.Injective (π.addSubgroupMap V) := by
+    refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
+    have hB : (z : Z1 ρ) ∈ (B1 ρ).toAddSubgroup := by
+      rw [← hπ]
+      exact AddMonoidHom.mem_ker.2 (congrArg Subtype.val hz)
+    exact Subtype.ext (eq_zero_of_mem_B1_of_apply_eq_zero hγ hζ hB z.property.2)
+  exact (AddEquiv.ofBijective (π.addSubgroupMap V) ⟨h_inj, π.addSubgroupMap_surjective V⟩).trans
+    (AddEquiv.addSubgroupCongr (map_inf_vanishingAt_eq_map hγ hζ hρ π hπ hBW))
 
 end Normalised
 

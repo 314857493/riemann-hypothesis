@@ -12,6 +12,7 @@ public import Lib.General.Geometry.GeometricPoints
 import Lib.General.Algebra.MultivariatePolynomials
 import Lib.General.LinearAlgebra.MatrixPolynomials
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Flat families of ideals cut out by points and the flat closure of theta points
@@ -256,7 +257,7 @@ lemma IsCutOut.minors_eq_zero_iff {r i j n : ℕ} {σ : ℕ → ℕ} {c : J} {p 
     simp_rw [← map_smul (mkₐ k I)]
     rw [← map_sum, mkₐ_eq_mk, eq_zero_iff_mem, hI.mem_iff_vanish j hj _ h_form]
     simp [funext_iff]
-  refine (New.det_eval_eq_zero_iff_not_linearIndependent
+  refine (TauCeti.det_eval_eq_zero_iff_not_linearIndependent
     (v := fun b x ↦ eval (p x) (monomial (μ b) 1))).trans ?_
   simp only [Fintype.linearIndependent_iff, h_rel]
 
@@ -584,13 +585,14 @@ section Charts
 
 variable {J : Type} {X : Scheme} {R : CommRingCat} {L : LineBundle X J} {s : X ⟶ Spec R}
   {u : ∀ c : J, MvPolynomial J R →+* Γ(X, L.opens c)}
+  (hu : ∀ c : J, IsChartPresentation L s c (u c))
+include hu
 
-private abbrev chartPresentationCover (hu : ∀ c : J, IsChartPresentation L s c (u c)) :
-    X.OpenCover :=
+private abbrev chartPresentationCover : X.OpenCover :=
   (AffineOpenCover.ofIsOpenCover _ (cover L) fun c ↦ (hu c).isAffineOpen).openCover
 
 /-- `X` is flat over `Spec R` if the ring of each chart is a flat `R`-module. -/
-lemma flat_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u c))
+lemma flat_of_isChartPresentation
     (h_flat : ∀ c : J, Module.Flat R (MvPolynomial J R ⧸ ker (u c))) : Flat s := by
   refine HasRingHomProperty.instIsZariskiLocalAtSource.of_openCover
     (chartPresentationCover hu) fun c ↦ ?_
@@ -602,7 +604,7 @@ lemma flat_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u 
   rwa [(hu c).specMap_comp_C] at h_spec
 
 /-- `X` is reduced if the ideal of each chart is radical. -/
-lemma isReduced_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u c))
+lemma isReduced_of_isChartPresentation
     (h_rad : ∀ c : J, (ker (u c)).IsRadical) : IsReduced X := by
   let charts := chartPresentationCover hu
   have h_chart (c : charts.I₀) : IsReduced (charts.X c) :=

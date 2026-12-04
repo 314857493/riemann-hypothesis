@@ -126,20 +126,22 @@ theorem pairWeil_stdRowDatum_eq_self [Fintype b] [DecidableEq b]
   congr with x
   simpa [atPlaces, Gf.subtype_eq_val, Gf.coe_inv, ← map_inv] using h_translate x
 
+section PlaneDatum
+
+variable [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
+  (y : Matrix b n (LocProd 𝔠.ramifiedPlaces))
+
 variable (𝔠) in
 /-- The datum of the pair `(W', V')` with `v` at the real places and, at the places
 `𝔠.ramifiedPlaces`, the standard datum of `y` composed with the projection to `W`. -/
-abbrev planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) :
-    𝒮 (W'.hom V') :=
+abbrev planeDatum : 𝒮 (W'.hom V') :=
   localDatum W' V' v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
     𝔠.readsAt
 
 variable (𝔠 V') in
 /-- The constant term along `A`, at the point `(u, g)` of the Levi subgroup, of the theta integral
 of `(W', V')` on `planeDatum 𝔠 A σ' v y`. -/
-abbrev planeConstantTerm [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) (u : (𝔸 E)ˣ) (g : G E s) : ℂ :=
+abbrev planeConstantTerm (u : (𝔸 E)ˣ) (g : G E s) : ℂ :=
   ∫ q : Matrix n Unit (𝔸 E) × Matrix Unit Unit (𝔸 E),
     thetaLarge W' V' 𝔠 v (stdRowDatum σ' 𝔠.semilocalChar (y * (adaptedFrame 𝔠.readsAt A).dualI))
     (lineRadical A q * A.levi (Matrix.GeneralLinearGroup.scalar Unit u, g)) ∂radicalMeasure
@@ -147,8 +149,7 @@ abbrev planeConstantTerm [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock
 /-- For every matrix `y` the datum `planeDatum 𝔠 A σ' v y` (`v` at the real places, the standard
 datum of `y` composed with the projection to `W` at the places `𝔠.ramifiedPlaces`) has zero source
 term at `0` along the splitting `A` of the plane of `W'`. -/
-theorem homSlice_zero_planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : PairFock E s' t')
-    (y : Matrix b n (LocProd 𝔠.ramifiedPlaces)) : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) = 0 := by
+theorem homSlice_zero_planeDatum : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) = 0 := by
   set N : IntegralFrame (LocProd 𝔠.ramifiedPlaces) n' n Unit := adaptedFrame 𝔠.readsAt A
   -- The function is 0 at every `w` with `w * N.K = 0`: on its support the rows of `y * N.dualI` and
   -- `w` form a left invertible matrix, which cannot kill `N.K`.
@@ -167,6 +168,8 @@ theorem homSlice_zero_planeDatum [IsBaseAdapted A] (σ' : b ⊕ r' ≃ n') (v : 
     simp [h_zero w hw, IntegralFrame.stdDatum]
   simpa [localDatum, ← Pi.zero_def] using 𝔠.readsAt.homSlice_localDatum A V' (G := 0)
     (stdRowDatum_mem σ' 𝔠.semilocalChar) 0 v fun w hw ↦ h_std w (by simpa using hw)
+
+end PlaneDatum
 
 /-- Let `A` and `X` be base-adapted splittings of a plane off `W'` and `V'`, let `v` be a Schwartz
 vector (all Fock moments finite), let `y` be a matrix over the completions at the places
@@ -188,7 +191,7 @@ theorem integrable_theta_cone [IsBaseAdapted A] [IsBaseAdapted X]
   -- The kernel is bounded on `[U(V)]` by a moment of the real datum.
   let kernel (h : G E t) (w : PairFock E s t) : ℂ :=
     pairTheta W V ψ ψ (localDatum W V w (stdRowDatum σ 𝔠.semilocalChar y) 𝔠.readsAt) (g, h)
-  obtain ⟨Q, D, hD, h_decay⟩ : ∃ (Q : ℕ) (D : ℝ), 0 ≤ D ∧ ∀ (h : G E t) (w : PairFock E s t),
+  obtain ⟨Q, D, _, h_decay⟩ : ∃ (Q : ℕ) (D : ℝ), 0 ≤ D ∧ ∀ (h : G E t) (w : PairFock E s t),
       Fock.fockMoment Q w ≠ ⊤ → ‖kernel h w‖ ≤ D * (Fock.fockMoment Q w).toReal := by
     have h_std : stdRowDatum σ 𝔠.semilocalChar y ∈ schwartzBruhat {x | HasLeftInv x.transpose} :=
       stdRowDatum_mem σ 𝔠.semilocalChar (s := y)
@@ -641,7 +644,7 @@ theorem integral_zetaIntegrand_of_one_le
         (κ β * 𝔠.character.baseChange.val K * (ideleAbs K ^ x : ℝ) *
           (𝔠.character.L 𝔠.ramifiedPlaces x * ρ.real (idelesUnitOff (K := E) ∅))) := by
   intro K
-  -- Both sides, `tate` and `rhs`, are continuous on `[1, x + 1]` and agree on `(1, x + 1]`.
+  -- The identity on `(1, ∞)` extends by continuity to its closure `[1, ∞)`.
   let tate : ℝ → ℂ := fun x ↦
     ∫ p, zetaIntegrand 𝔠.character A X f g u (cond β x (1 - x)) p ∂zetaMeasure V t'
   let rhs (x : ℝ) : ℂ :=
@@ -650,18 +653,17 @@ theorem integral_zetaIntegrand_of_one_le
         (𝔠.character.L 𝔠.ramifiedPlaces x * ρ.real (idelesUnitOff (K := E) ∅)))
   have h_pow : Continuous fun x : ℝ ↦ ((ideleAbs K ^ x : ℝ) : ℂ) :=
     continuous_ofReal.comp (continuous_const_rpow ideleAbs_pos.ne')
-  have h_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Icc 1 (x + 1)) :=
-    (continuousOn_L 𝔠).mono Icc_subset_Ici_self
-  have h_right : ContinuousOn rhs (Icc 1 (x + 1)) :=
+  have h_L : ContinuousOn (𝔠.character.L 𝔠.ramifiedPlaces) (Ici 1) := continuousOn_L 𝔠
+  have h_right : ContinuousOn rhs (Ici 1) :=
     ((analyticOnNhd_integral_coneKernel A X y g β hv).continuousOn.mono
-      (t := Icc 1 (x + 1)) fun _ hz ↦ one_pos.trans_le hz.1).mul
+      (Ici_subset_Ioi.2 zero_lt_one)).mul
       ((continuous_const.mul h_pow).continuousOn.mul (h_L.mul_const _))
   have h_left : Continuous tate :=
     h_cont.comp (by cases β <;> simp only [Bool.cond_false, Bool.cond_true] <;> fun_prop)
-  have h_eq : EqOn tate rhs (Ioc 1 (x + 1)) := fun x' hx' ↦
-    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u hρ hx'.1).2
-  exact h_eq.of_subset_closure h_left.continuousOn h_right Ioc_subset_Icc_self
-    (closure_Ioc (by linarith)).ge ⟨hx, by linarith⟩
+  have h_eq : EqOn tate rhs (Ioi 1) := fun x' hx' ↦
+    (integral_zetaIntegrand_of_one_lt A X h_factor hc hn hv u hρ hx').2
+  exact h_eq.of_subset_closure h_left.continuousOn h_right Ioi_subset_Ici_self
+    (closure_Ioi 1).ge hx
 
 end
 

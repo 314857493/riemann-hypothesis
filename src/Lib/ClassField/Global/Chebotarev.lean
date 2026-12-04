@@ -36,30 +36,32 @@ Chebotarëv and his density theorem, Math. Intelligencer 18 (1996).
 
 @[expose] public section
 
-open Subgroup New Nat
+open Subgroup Nat
 open scoped NumberField
+
+namespace New
+
+variable {K : Type} [Field K] [NumberField K] [Algebra K Ω]
 
 /-- If `w` is a finite place of a finite normal intermediate field `L / K` lying over
 `v : FinPlace K` and `τ : Gal(Ω/K)` is an arithmetic Frobenius at `placeOver w` for `v.q`, then the
 restriction `τ.restrictNormal L` is an arithmetic Frobenius at `w.asIdeal` over `𝓞 K`. -/
-private lemma New.IsFrob.isArithFrobAt_restrictNormal {K : Type} [Field K] [NumberField K]
-    [Algebra K Ω] {L : IntermediateField K Ω} [Normal K L] [NumberField L]
-    {v : FinPlace K} {w : FinPlace L} [w.asIdeal.LiesOver v.asIdeal] {τ : Gal(Ω/K)}
+private lemma IsFrob.isArithFrobAt_restrictNormal {L : IntermediateField K Ω} [Normal K L]
+    [NumberField L] {v : FinPlace K} {w : FinPlace L} [w.asIdeal.LiesOver v.asIdeal] {τ : Gal(Ω/K)}
     (hτ : IsFrob (placeOver w) v.q τ) :
     IsArithFrobAt (𝓞 K) (τ.restrictNormal L) w.asIdeal := by
   intro x
   have h_mem : τ.restrictNormal L • x - x ^ v.q ∈ w.asIdeal :=
     w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (by simp [AlgEquiv.restrictNormal_commutes])
-  simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_apply, Submodule.cardQuot_apply]
-    using h_mem
+  simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_eq_natCard] using h_mem
 
 /-- Chebotarev's theorem, existence form (no density is given). Let `W` be a nonempty open subset of
 the absolute Galois group `Gal(Ω/K)` of the number field `K`, and `S` a finite set of finite places
 of `K`. Then (a) some place `v ∉ S` has prime norm `v.q` (the size of its residue field), with a
 place `A` of `Ω` over it (a valuation subring, `New.IsPlaceOver`); (b) some arithmetic Frobenius
 at `A` for `v.q` lies in `W`; (c) every arithmetic Frobenius at `A` for `v.q` lies in `W`. -/
-lemma New.chebotarev {K : Type} [Field K] [NumberField K] [Algebra K Ω] {W : Set Gal(Ω/K)}
-    (hW : IsOpen W) (hW_ne : W.Nonempty) {S : Set (FinPlace K)} (hS : S.Finite) :
+lemma chebotarev {W : Set Gal(Ω/K)} (hW : IsOpen W) (hW_ne : W.Nonempty) {S : Set (FinPlace K)}
+    (hS : S.Finite) :
     -- (a)
     ∃ v : FinPlace K, v ∉ S ∧
       v.q.Prime ∧
@@ -118,9 +120,8 @@ lemma New.chebotarev {K : Type} [Field K] [NumberField K] [Algebra K Ω] {W : Se
 
 /-- Choose distinct finite primes outside `S` whose Frobenius elements lie in prescribed nonempty
 open subsets of the absolute Galois group, one prime for each index in a finite family. -/
-lemma New.chebotarev_family {K ι : Type} [Field K] [NumberField K] [Algebra K Ω] [Finite ι]
-    {W : ι → Set Gal(Ω/K)} (hW : ∀ i, IsOpen (W i)) (hW_ne : ∀ i, (W i).Nonempty)
-    {S : Set (FinPlace K)} (hS : S.Finite) :
+lemma chebotarev_family {ι : Type} [Finite ι] {W : ι → Set Gal(Ω/K)}
+    (hW : ∀ i, IsOpen (W i)) (hW_ne : ∀ i, (W i).Nonempty) {S : Set (FinPlace K)} (hS : S.Finite) :
     ∃ (v : ι → FinPlace K) (A : ι → ClosurePlace) (σ : ι → Gal(Ω/K)),
       Function.Injective v ∧ ∀ i, v i ∉ S ∧ IsPlaceOver (A i) (v i) ∧ σ i ∈ W i ∧
         IsFrob (A i) (v i).q (σ i) := by
@@ -135,9 +136,11 @@ lemma New.chebotarev_family {K ι : Type} [Field K] [NumberField K] [Algebra K �
     exact ⟨v, fun i ↦ ⟨not_or.mp (hv i), A i, hA i, σ i, hσ i, hfrob i⟩⟩
   obtain ⟨u, hu⟩ := Set.seq_of_forall_finite_exists h_choose
   -- Take each index from a different family in the sequence.
-  obtain ⟨e, he⟩ := exists_injective_nat ι
+  obtain ⟨e, _⟩ := exists_injective_nat ι
   choose hv A hA σ hσ hfrob using fun i : ι ↦ hu (e i) i
   have h_avoid (i : ι) : ∀ n < e i, ∀ j : ι, u n j ≠ u (e i) i := by
     simpa [Set.mem_seq_iff] using (hv i).2
   exact ⟨fun i ↦ u (e i) i, A, σ, by grind [Function.Injective],
     fun i ↦ ⟨(hv i).1, hA i, hσ i, hfrob i⟩⟩
+
+end New

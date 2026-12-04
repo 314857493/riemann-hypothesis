@@ -10,6 +10,7 @@ import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.Ring.SubOnePow
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import Lib.Shimura.GoodReduction.GaussSums
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -132,11 +133,11 @@ lemma mem_torsionPoints (a : divLattice L F c) : (a : V) ∈ torsionPoints L := 
 /-- For `c ≠ 0`, multiplication by `c` maps the points of finite order modulo `L` onto
 themselves. -/
 lemma torsionAction_surjective (c : R) [NeZero c] : Surjective (h.torsionAction c) := by
-  rintro ⟨y, n, hn, hy⟩
+  rintro ⟨y, n, hn, _⟩
   -- The preimage is `x = (F c).inverse y`. Since `F c (n • x) = n • y ∈ L`, the point `n • x` is
   -- torsion by `mem_torsionPoints`, and hence so is `x`.
   have hnx : n • (F c).inverse y ∈ divLattice L F c := by simp_all [divLattice]
-  obtain ⟨m, hm, hmx⟩ : ∃ m ≠ (0 : ℕ), m • n • (F c).inverse y ∈ L :=
+  obtain ⟨m, hm, _⟩ : ∃ m ≠ (0 : ℕ), m • n • (F c).inverse y ∈ L :=
     h.mem_torsionPoints ⟨n • (F c).inverse y, hnx⟩
   have hmnx : (m * n) • (F c).inverse y ∈ L := by rwa [mul_smul]
   exact ⟨⟨(F c).inverse y, m * n, mul_ne_zero hm hn, hmnx⟩, Subtype.ext (by simp)⟩
@@ -355,7 +356,8 @@ private lemma mem_dualLattice_of_sum_normShift_ne_zero {t : V → ℂ}
     rw [factor, map_smul, h.normShift_comm, t_periodic l hl, smul_comm C, ← factor] at sum_fixed
     apply (mul_eq_right₀ hne).mp
     simpa only [Pi.smul_apply, smul_eq_mul, Finset.sum_apply] using congrFun sum_fixed x
-  simpa [riemannForm_swap l, exp_neg, ← fourierChar_eq_one_iff, Circle.ext_iff] using phase_eq_one
+  simpa [riemannForm_swap l, exp_neg, ← Real.fourierChar_eq_one_iff, Circle.ext_iff] using
+    phase_eq_one
 
 /-- Let `h` be a hermitian action of `R` on `V/L` (`B` positive definite hermitian with Riemann form
 E integral on `L`, `F` preserving `L` with `star` giving adjoints, `star β = 1 - β`). Let `c` and

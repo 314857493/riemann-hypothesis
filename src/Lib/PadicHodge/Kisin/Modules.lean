@@ -482,7 +482,7 @@ lemma letterProj_mem_letterPart : L.letterProj i x ∈ letterPart i := by
 lemma mem_letterPart_iff_letterProj : x ∈ letterPart i ↔ L.letterProj i x = x := by
   constructor
   · -- if `letterOp i` fixes `x`, so do its powers, and `letterProj i` is their average
-    intro hx
+    intro _
     simp_all [letterProj, pow_apply_eq_iterate, letterPart, Function.iterate_fixed, sub_eq_zero,
       invOf_smul_eq_iff, Nat.cast_smul_eq_nsmul]
   · intro h_fixed
@@ -749,6 +749,29 @@ private lemma sub_sum_mem_formsOfType_pred {r : ℕ} (ν : Fin r → L.formsOfTy
     simpa [← L.formsOfTypeCoeff_smul i u, ↓← smul_def', sub_smul, sum_smul] using!
       mul_mem_hodgeFil (n := -u) (algebraMap_mem_hodgeFil_one_iff.2 lead) (subset_span rfl)
 
+/-- If `ν : Fin r → L.formsOfType i u` has `ℂ_p`-linearly independent leading symbols that span the
+leading symbol of `μ : L.formsOfType i u`, then the coordinates of `leadingSymbol μ` in this basis
+are fixed by `Γ'` and algebraic (by Ax–Sen–Tate), so they lift to `localFieldOf k.subgroup`. -/
+private lemma exists_localFieldOf_coords_leadingSymbol {r : ℕ} (ν : Fin r → L.formsOfType i u)
+    (μ : L.formsOfType i u)
+    (h_indep : LinearIndependent ℂ_[p] (fun m ↦ L.leadingSymbol i u (ν m)))
+    (h_span : L.leadingSymbol i u μ ∈
+      Submodule.span ℂ_[p] (Set.range fun m ↦ L.leadingSymbol i u (ν m))) :
+    ∃ c' : Fin r → PadicAlgCl p,
+      (∀ m, c' m ∈ localFieldOf k.subgroup) ∧
+      ∑ m, (c' m : ℂ_[p]) • L.leadingSymbol i u (ν m) = L.leadingSymbol i u μ := by
+  obtain ⟨c, hc⟩ := (mem_span_range_iff_exists_fun _).1 h_span
+  -- `leadingSymbol μ` and the `leadingSymbol (ν m)` transform in the same way, so `toGp g • c`
+  -- are coordinates of `leadingSymbol μ` too; hence each `c m` is fixed by `Γ'` and algebraic.
+  have c_fixed (g : k.subgroup) (m : Fin r) : toGp g • c m = c m := by
+    refine (h_indep.eq_coords_of_eq (g := toGp g • c) (LinearMap.ext ?_) m).symm
+    refine (L.ρ.apply_bijective g).2.forall.2 ?_
+    simpa [← hc, L.leadingSymbol_gal, smul_sum, -toRingHom_ofId] using
+      (L.leadingSymbol_gal i u μ · g)
+  choose c' hc' c_eq using fun m ↦ exists_mem_localFieldOf_of_forall_smul_eq k.subgroup fun g ↦
+    c_fixed g m
+  exact ⟨c', hc', by simpa only [← c_eq] using hc⟩
+
 /-- For a lattice with jump sets `L`, a letter `i` and `u : ℤ`, `formsOfType i u` is the set of
 A_inf-linear maps W(C^♭) ⊗ L → B_dR that are Γ'-equivariant on 1 ⊗ L and send the projection of
 1 ⊗ L to `i` into t^{−u}B_dR^+. `L.jumpMultiplicity i u` is the total multiplicity of the Hodge–Tate
@@ -763,6 +786,7 @@ lemma exists_span_formsOfType_mod_pred :
   obtain ⟨b, hb, span_b, b_indep⟩ :=
     exists_fun_fin_finrank_span_eq ℂ_[p] (.range (L.leadingSymbol i u))
   choose ν hν using hb
+  have hν_eq : (fun m ↦ L.leadingSymbol i u (ν m)) = b := funext hν
   -- The symbols are Hodge–Tate maps of weight `u` on which `ζ` acts by `letterTeich i`, so their
   -- span has dimension at most the jump multiplicity.
   have h_rank :
@@ -773,19 +797,8 @@ lemma exists_span_formsOfType_mod_pred :
       (forall_mem_range.2 fun μ ↦
         ⟨fun t ↦ nearOne_le (L.leadingSymbol_gal i u μ t), L.leadingSymbol_zeta i u μ⟩)
   refine ⟨_, h_rank, ν, SetCoe.forall'.2 fun μ ↦ ?_⟩
-  obtain ⟨c, hc⟩ : ∃ c : _ → ℂ_[p], ∑ m, c m • b m = L.leadingSymbol i u μ :=
-    (mem_span_range_iff_exists_fun _).1 (span_b.ge (subset_span ⟨μ, rfl⟩))
-  -- `leadingSymbol μ` and the `b m` transform in the same way, so `toGp g • c` are coordinates
-  -- of `leadingSymbol μ` too, hence each `c m` is fixed by `Γ'` and algebraic (Ax–Sen–Tate).
-  have c_fixed (g : k.subgroup) (m : Fin _) : toGp g • c m = c m := by
-    refine (b_indep.eq_coords_of_eq (g := toGp g • c) (LinearMap.ext ?_) m).symm
-    refine (L.ρ.apply_bijective g).2.forall.2 ?_
-    simpa [← hc, ← hν, L.leadingSymbol_gal, smul_sum, -toRingHom_ofId] using
-      (L.leadingSymbol_gal i u μ · g)
-  choose c' hc' c_eq using fun m ↦ exists_mem_localFieldOf_of_forall_smul_eq k.subgroup fun g ↦
-    c_fixed g m
-  have h_sym : ∑ m, (c' m : ℂ_[p]) • L.leadingSymbol i u (ν m) = L.leadingSymbol i u μ := by
-    simpa only [← c_eq, hν] using hc
+  obtain ⟨c', hc', h_sym⟩ := L.exists_localFieldOf_coords_leadingSymbol i u ν μ
+    (hν_eq.symm ▸ b_indep) (hν_eq.symm ▸ span_b.ge (subset_span ⟨μ, rfl⟩))
   exact ⟨c', L.sub_sum_mem_formsOfType_pred i u ν μ hc' h_sym⟩
 
 variable {i}

@@ -273,7 +273,41 @@ end LValueData
 
 namespace Selmer.DenominatorLe
 
-open scoped Classical in
+open scoped Classical
+
+/-- On a line `ℂ ∙ φ`, a denominator bound `DenominatorLe` at `ι` bounds `‖ι ⟪Ξ, P Ξ''⟫‖ ≤ exp β`
+for any forms `Ξ`, `Ξ''` that are integral above `ℓ` when `Ξ''` is orthogonal to the false lifts in
+`(ℂ ∙ φ)ᗮ`. -/
+private lemma norm_inner_starProjection_le_of_span_singleton {ℓ : ℕ} [Fact ℓ.Prime]
+    {ι : ℂ ≃+* PadicAlgCl ℓ} {e : MonoidAlgebra ℂ (Y.descentPair.ChosenGL Unit)}
+    {φ : Y.descentPair.FormV} {β : ℝ} (h_denom : DenominatorLe ι Y.descentPair e (ℂ ∙ φ) β)
+    {Ξ Ξ'' : Y.descentPair.FormV}
+    (hΞ_int : ∀ j : PadicPlace ℓ, Ξ ∈ LevelPlaces.LevelForm.integralForms j)
+    (hΞ''_int : ∀ j : PadicPlace ℓ, Ξ'' ∈ LevelPlaces.LevelForm.integralForms j)
+    (hΞ''_test : Y.descentPair.IsOrthogonalToFalseLifts e (ℂ ∙ φ)ᗮ Ξ'') :
+    ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ exp β := by
+  by_cases h_zero : φ = 0
+  · simp [h_zero, exp_nonneg]
+  -- On a line the operator `Λ` that clears the denominators is a number `μ`, its determinant.
+  obtain ⟨Λ, h_det, h_clear⟩ := h_denom
+  have h_rank : Module.finrank ℂ (ℂ ∙ φ) = 1 := finrank_span_singleton h_zero
+  obtain ⟨μ, rfl⟩ : ∃ μ : ℂ, Λ = μ • LinearMap.id :=
+    (Λ.existsUnique_eq_smul_id_of_finrank_eq_one h_rank).exists
+  have hμ : exp (-β) ≤ ‖ι μ‖ := by simpa [h_rank] using h_det
+  obtain ⟨-, h_inner⟩ := h_clear Ξ'' (hΞ''_int _) hΞ''_test
+  have h_one : ‖ι μ‖ * ‖ι (inner ℂ Ξ ((ℂ ∙ φ).starProjection Ξ''))‖ ≤ 1 := by
+    simpa [inner_smul_right] using h_inner Ξ hΞ_int
+  grw [← hμ] at h_one
+  rwa [Real.exp_neg, inv_mul_le_iff₀ (exp_pos β), mul_one] at h_one
+
+variable {ℓ : ℕ} [Fact ℓ.Prime] {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
+  (h_denom : DenominatorLe ι Y.descentPair
+    (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
+  (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
+  {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
+  (hΞ' : Y.descentPair.IsTestForm ℓ Ξ')
+include h_denom h_aut hΞ hΞ'
+
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
 with space of algebraic forms `Y.descentPair.FormV` on `U(n)` and lift `φ = Y.trivialLift`, let `ℓ`
 be a prime and `ι : ℂ ≃ ℚ̄_ℓ`. Let the projection to the line `ℂ φ` have denominator at most `exp β`
@@ -283,20 +317,12 @@ stabilisers of `U(1)` at the chosen level be trivial. Let `Ξ`, `Ξ'` be integra
 orthogonal to the false lifts in the kernel of the descent (`IsTestForm`). Then the class number of
 `U(1)` at that level times the inner product of `Ξ` with the projection of `Ξ'` to the line has norm
 at most `exp β` under `ι`. -/
-lemma norm_card_mul_inner_starProjection_le {ℓ : ℕ} [Fact ℓ.Prime]
-    {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
-    (h_denom : DenominatorLe ι Y.descentPair
-      (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
-      (hΞ' : Y.descentPair.IsTestForm ℓ Ξ') :
+lemma norm_card_mul_inner_starProjection_le :
     ‖ι (Nat.card (StdClasses Y.chosenLevel) *
       inner ℂ Ξ ((ℂ ∙ Y.trivialLift).starProjection Ξ'))‖ ≤ exp β := by
   -- Apply the bound on the line to `Ξ` and to the sum `Ξ''` of the twisted translates of `Ξ'` by
   -- the inverses of scalars `s c`, one for each class of `U(1)`. The twisted translations fix
   -- `Y.trivialLift`, so its pairing with `Ξ''` is the class number times its pairing with `Ξ'`.
-  by_cases h_zero : Y.trivialLift = 0
-  · simp [h_zero, exp_nonneg]
   obtain ⟨s, hs_mk, hs_int⟩ : ∃ s : StdClasses Y.chosenLevel → Gf D.E Unit,
       (∀ c, DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c) ∧
         ∀ c, s c ∈ integralAbove Unit ℓ :=
@@ -313,19 +339,9 @@ lemma norm_card_mul_inner_starProjection_le {ℓ : ℕ} [Fact ℓ.Prime]
       (Nat.card (StdClasses Y.chosenLevel) : ℂ) • (ℂ ∙ Y.trivialLift).starProjection Ξ' := by
     simp [Ξ'', inner_sum, inner_normalizedCentralOp, normalizedCentralOp_trivialLift,
       starProjection_singleton ℂ, smul_smul, mul_div_assoc]
-  -- On a line the operator `Λ` that clears the denominators is a number `μ`, its determinant.
-  obtain ⟨Λ, h_det, h_clear⟩ := h_denom
-  have h_rank : Module.finrank ℂ (ℂ ∙ Y.trivialLift) = 1 := finrank_span_singleton h_zero
-  obtain ⟨μ, rfl⟩ : ∃ μ : ℂ, Λ = μ • LinearMap.id :=
-    (Λ.existsUnique_eq_smul_id_of_finrank_eq_one h_rank).exists
-  have hμ : exp (-β) ≤ ‖ι μ‖ := by simpa [h_rank] using h_det
-  obtain ⟨-, h_inner⟩ := h_clear Ξ'' (h_int _) h_test
-  have h_one : ‖ι μ‖ * ‖ι (inner ℂ Ξ ((ℂ ∙ Y.trivialLift).starProjection Ξ''))‖ ≤ 1 := by
-    simpa [inner_smul_right] using h_inner Ξ hΞ_int
-  grw [← hμ] at h_one
-  rwa [Real.exp_neg, inv_mul_le_iff₀ (exp_pos β), mul_one, h_proj, inner_smul_right] at h_one
+  simpa [h_proj, inner_smul_right] using
+    h_denom.norm_inner_starProjection_le_of_span_singleton Y hΞ_int h_int h_test
 
-open scoped Classical in
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
 with space of algebraic forms `Y.descentPair.FormV` on `U(n)` and lift `φ = Y.trivialLift`, let `ℓ`
 be a prime and `ι : ℂ ≃ ℚ̄_ℓ`. Let the projection to the line `ℂ φ` have denominator at most `exp β`
@@ -335,13 +351,7 @@ stabilisers of `U(1)` at the chosen level be trivial. Let `Ξ`, `Ξ'` be integra
 orthogonal to the false lifts in the kernel of the descent (`IsTestForm`). Then the inner product of
 their projections to the line has norm under `ι` at most `exp β` times the `ℓ`-part of the class
 number of `U(1)` at that level. -/
-lemma norm_inner_starProjection_le {ℓ : ℕ} [Fact ℓ.Prime]
-    {ι : ℂ ≃+* PadicAlgCl ℓ} {β : ℝ}
-    (h_denom : DenominatorLe ι Y.descentPair
-      (tupleIdem Unit fun _ : Y.descentPair.ChosenIndex ↦ Polynomial.X - 1) (ℂ ∙ Y.trivialLift) β)
-    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
-    {Ξ Ξ' : Y.descentPair.FormV} (hΞ : Y.descentPair.IsTestForm ℓ Ξ)
-      (hΞ' : Y.descentPair.IsTestForm ℓ Ξ') :
+lemma norm_inner_starProjection_le :
     ‖ι (inner ℂ ((ℂ ∙ Y.trivialLift).starProjection Ξ) ((ℂ ∙ Y.trivialLift).starProjection Ξ'))‖ ≤
       exp (β + padicValNat ℓ (Nat.card (StdClasses Y.chosenLevel)) * log ℓ) := by
   set N : ℕ := Nat.card (StdClasses Y.chosenLevel)

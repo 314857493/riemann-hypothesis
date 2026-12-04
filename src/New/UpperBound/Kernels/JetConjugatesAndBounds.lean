@@ -214,14 +214,19 @@ lemma New.Parameters.norm_multiplierRatio {P : Parameters} {s : ℕ} {n : Type} 
   rw [← pow_eq_one_iff_of_nonneg (norm_nonneg _) two_ne_zero, ← norm_pow, multiplierRatio_sq]
   simp [upsilonU1_hasWeight.norm_map_eq_one, funext_iff, Circle.norm_coe]
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Parameters.IsJetConjugation
+
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+  {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
+  {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L)
+include hL
 
 /-- On a standard space `V` (all signs `+1`, the point the identity matrix), a map `L` that
 conjugates jets is injective on `V.finitePart`, the span of the finite translates of the vacuum. -/
-lemma eq_zero_of_map_eq_zero {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
-    {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L) [hV : V.IsStd] {f : 𝒮 V}
-    (hf : f ∈ V.finitePart) (h_zero : L f = 0) : f = 0 := by
+lemma eq_zero_of_map_eq_zero [hV : V.IsStd] {f : 𝒮 V} (hf : f ∈ V.finitePart)
+    (h_zero : L f = 0) : f = 0 := by
   -- The conjugates of the jets of `f` vanish, and the jets determine `f`.
   obtain rfl : ε = 1 := hV.signs_eq_one
   have h_series : V.jetSeries (P.jetScale s) f = 0 := MvPowerSeries.ext fun m ↦ by
@@ -235,10 +240,7 @@ scale `t`, scaling finite translations by the finite adele `b`. Let `f` lie in `
 span of the finite Heisenberg translates of the vacuum. Then `σ` takes the value of the theta
 function of `f` at `finVec x` to that of `L f` at `finVec (b • x)`. Here `finVec x` is the adelic
 vector with archimedean part zero and finite part `α x`, for the idele `α` of the Weil data. -/
-lemma map_apply_finVec {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
-    {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L) {f : 𝒮 V}
-    (hf : f ∈ V.finitePart) (x : n → 𝔸f (E P s)) :
+lemma map_apply_finVec {f : 𝒮 V} (hf : f ∈ V.finitePart) (x : n → 𝔸f (E P s)) :
     σ (f (finVec x)) = L f (finVec (b • x)) := by
   -- These values are the constant terms of the jets of `ϱ(x) f` and of `L (ϱ(x) f) = ϱ(b x) (L f)`.
   have h_jet : IsJetConjugate σ (placePerm s σ) (P.jetScale s) t (V.ϱ (finVec x) f)
@@ -256,10 +258,8 @@ There are a number `c ≠ 0` and a finite adele `u` with `u ū = 1` such that
 Schwartz–Bruhat above `R`. Here `ω(u)` is `V.ω` at the point with archimedean part `1` and finite
 part the scalar matrix `scalarFin n u`, `vacElem` is the vacuum, and `Ψ ⊗` is `V.schrodingerOp R Ψ`,
 the combination of finite translations attached to `Ψ`. -/
-theorem exists_map_schrodingerOp {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n]
-    {ε : n → ℤˣ} {V : Space (E P s) n ε} {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (E P s)}
-    {L : 𝒮 V →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 V} (hL : IsJetConjugation V σ t b L) [V.IsStd]
-    {R : Set (FinPlace (E P s))} (hR : R.IsConjDisjoint) :
+theorem exists_map_schrodingerOp [V.IsStd] {R : Set (FinPlace (E P s))}
+    (hR : R.IsConjDisjoint) :
     ∃ c ≠ (0 : ℂ), ∃ u : unitary (𝔸f (E P s)),
       L V.vacElem = c • V.ω (1, scalarFin n u) V.vacElem ∧
       ∀ Ψ : (n → 𝔸f (E P s)) → ℂ, IsSchwartzBruhat R Ψ →

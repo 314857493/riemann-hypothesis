@@ -127,7 +127,7 @@ def toAlgFormFun (y : G E (1 : n → ℤˣ) → ℂ) (g : Gf E n) : WeylIndex n 
 form: its stabiliser is open and it is equivariant under rational points. -/
 lemma toAlgFormFun_mem_algForm {y : G E (1 : n → ℤˣ) → ℂ}
     (hy : (stdSpace E n).IsAutomorphic y) : toAlgFormFun κ e l y ∈ AlgForm n κ e := by
-  obtain ⟨hy_cont, hy_rat, K, hK⟩ := hy
+  obtain ⟨_, hy_rat, K, hK⟩ := hy
   refine ⟨?_, fun γ g ↦ ?_⟩
   · -- An open subgroup `K` fixing `y` lies in the stabiliser of `y♭`, which is therefore open.
     exact isOpen_mono (H₁ := K.1) (fun k hk g ↦ by simp [toAlgFormFun, ← hK k hk ⟨_, g⟩]) K.2
@@ -246,8 +246,7 @@ lemma toAlgForm_formRep [V.IsStd] (h : IsHCParam (n := n) κ e l) (a : Gf E n)
     (y : V.Form (typeKernel l s)) :
     V.toAlgForm h (V.formRep (typeKernel l s) a y) = algFormRep κ e a (V.toAlgForm h y) := by
   -- Apply the inverse `ofAlgForm`, which commutes with right translation.
-  apply (V.toAlgForm h).symm.injective
-  refine (LinearEquiv.symm_apply_apply _ _).trans (Subtype.ext (funext fun g ↦ ?_))
+  refine (V.toAlgForm h).eq_symm_apply.mp (Subtype.ext (funext fun g ↦ ?_))
   calc y.val (g * (1, a)) = ofAlgForm l s (V.toAlgForm h y) (g * (1, a)) :=
       (congrFun (ofAlgForm_toAlgForm h y) _).symm
     _ = ofAlgForm l s (algFormRep κ e a (V.toAlgForm h y)) g :=

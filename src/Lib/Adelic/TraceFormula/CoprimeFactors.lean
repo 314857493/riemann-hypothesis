@@ -6,13 +6,13 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.LocallyConstant.Algebra
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.LinearAlgebra.Charpoly.CoprimeFactor
 import TauCeti.Algebra.Ring.Idempotent.Pair
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.TraceFormula.FibreIntegral
 public import Lib.LocalGL.Iwahori.ParahoricStructure
-import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.MatrixPolynomials
 
 /-!
@@ -220,7 +220,7 @@ lemma columnSpace_coordProjector_map (T : Finset n) (σ : Equiv.Perm n) :
   have h_comm : coordProjector (T.map σ.toEmbedding) * (permGL (R := k) σ).val =
       (permGL (R := k) σ).val * coordProjector T := by
     ext i j
-    obtain rfl | hij := eq_or_ne (σ.symm i) j <;>
+    obtain rfl | _ := eq_or_ne (σ.symm i) j <;>
       simp [coordProjector, permMatrixHom, PEquiv.toMatrix_apply, Equiv.Perm.inv_def, *]
   exact columnSpace_eq_smul (permGL σ) (permGL σ) h_comm
 
@@ -324,53 +324,13 @@ lemma exists_mul_mem_iwasawaSet {O : Subring F} (hO : IsValuationPair O) (T : Fi
   obtain ⟨u, hu, hu_semiconj⟩ := exists_mem_iwasawaSet_semiconjBy hO h_idem h_rank
   exact ⟨g⁻¹ * u, h_semiconj.units_inv_symm_left.mul_left hu_semiconj, by simpa using hu⟩
 
-/-- Over an algebraically closed field the trace of `p(y)` is the sum of `p` over the roots of the
-characteristic polynomial of `y`, with multiplicity. -/
-lemma trace_aeval_eq_sum_roots [IsAlgClosed F] (y : Matrix n n F) (p : F[X]) :
-    (aeval y p).trace = (y.charpoly.roots.map p.eval).sum := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq, Multiset.sum_map_add]
-  | monomial m c =>
-    simp [aeval_monomial, ← Algebra.smul_def, trace_pow_eq_sum_roots, Multiset.sum_map_mul_left]
-
 variable {A B u v : F[X]} {y : Matrix n n F}
 
 /-- If `u A + v B = 1` and `y` has characteristic polynomial `A B`, then `(v B)(y)` is
 idempotent (it is the projection onto the kernel of `A(y)` along the kernel of `B(y)`). -/
 lemma isIdempotentElem_aeval_of_charpoly_eq (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
-    IsIdempotentElem (aeval y (v * B)) := by
-  have h_poly : v * B * (v * B) = v * B - u * v * y.charpoly := by
-    linear_combination (v * B) * huv + u * v * hy
-  simp only [IsIdempotentElem, ← map_mul, h_poly]
-  simp [aeval_self_charpoly]
-
-/-- If `u A + v B = 1` and `y` has characteristic polynomial `A B`, then the projection `(v B)(y)`
-onto the kernel of `A(y)` has trace `deg A`. -/
-lemma trace_aeval_eq_natDegree (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
-    (aeval y (v * B)).trace = A.natDegree := by
-  -- Over an algebraic closure, `v B` is `1` at the roots of `A` and `0` at the roots of `B`.
-  let f : F →+* AlgebraicClosure F := algebraMap F (AlgebraicClosure F)
-  have hAB : A.map f * B.map f ≠ 0 := by simpa [hy] using (y.charpoly_monic.map f).ne_zero
-  have hA (x : AlgebraicClosure F) (hx : x ∈ (A.map f).roots) : ((v * B).map f).eval x = 1 := by
-    simp [eq_sub_of_add_eq' huv, (isRoot_of_mem_roots hx).eq_zero, -eval_map_algebraMap]
-  have hB (x : AlgebraicClosure F) (hx : x ∈ (B.map f).roots) : ((v * B).map f).eval x = 0 := by
-    simp [(isRoot_of_mem_roots hx).eq_zero]
-  apply f.injective
-  calc f (aeval y (v * B)).trace
-      = ((A.map f * B.map f).roots.map ((v * B).map f).eval).sum := by
-        rw [AddMonoidHom.map_trace, map_aeval_matrix, trace_aeval_eq_sum_roots, charpoly_map, hy,
-          Polynomial.map_mul (p := A)]
-    _ = ((A.map f).roots.map fun _ ↦ 1).sum + ((B.map f).roots.map fun _ ↦ 0).sum := by
-        rw [roots_mul hAB, Multiset.map_add, Multiset.sum_add, Multiset.map_congr rfl hA,
-          Multiset.map_congr rfl hB]
-    _ = f A.natDegree := by simp [IsAlgClosed.card_roots_eq_natDegree, natDegree_map]
-
-/-- In characteristic zero, if `u A + v B = 1` and `y` has characteristic polynomial `A B`, then the
-projection `(v B)(y)` onto the kernel of `A(y)` has rank `deg A`. -/
-lemma rank_aeval_eq_natDegree [CharZero F] (huv : u * A + v * B = 1) (hy : y.charpoly = A * B) :
-    (aeval y (v * B)).rank = A.natDegree := by
-  rw [← Nat.cast_inj (R := F), ← IsIdempotentElem.trace_eq_rank
-    (isIdempotentElem_aeval_of_charpoly_eq huv hy), trace_aeval_eq_natDegree huv hy]
+    IsIdempotentElem (aeval y (v * B)) :=
+  Polynomial.isIdempotentElem_aeval_mul_of_add_eq_one huv (hy ▸ aeval_self_charpoly y)
 
 /-- If `A B` is a characteristic polynomial and neither factor is a unit, some proper non-empty set
 of coordinates has `deg A` elements. -/
@@ -520,9 +480,7 @@ lemma isSlice_blockLocus (huv : u * A + v * B = 1) {T : Finset n} (hT : T.card =
     (Units.continuous_val.comp (Gf.continuous_atPlace w))
   mem_iff x := by
     refine ⟨fun hx ↦ ?_, fun ⟨g, hg⟩ ↦ ((conj_mem_blockLocus_iff hw).1 hg).1⟩
-    obtain ⟨g, -, hg⟩ := exists_mem_iwasawaSet_semiconjBy
-      (isValuationPair_valuationSubring (LocInt w)) (isIdempotentElem_aeval_of_charpoly_eq huv hx)
-      (hT.trans (rank_aeval_eq_natDegree huv hx).symm)
+    obtain ⟨g, hg⟩ := Matrix.exists_semiconjBy_diagonal_aeval_mul hx huv hT
     exact ⟨g, (conj_mem_blockLocus_iff hw).2 ⟨hx, hg⟩⟩
   conj_mem_iff y hy g := by
     rw [atSplitContinuous_apply, conj_mem_blockLocus_iff, hy.2, and_iff_right hy.1,

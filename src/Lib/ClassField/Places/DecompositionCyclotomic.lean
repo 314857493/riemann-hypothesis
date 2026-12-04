@@ -118,29 +118,23 @@ section
 
 /-! ### Roots of unity modulo a valuation -/
 
-open Finset in
 /-- A ring homomorphism from an integral domain preserves primitivity of an `N`-th root of unity
 when `N` is nonzero in the target ring. -/
 lemma _root_.IsPrimitiveRoot.map_of_neZero_natCast {R S : Type*} [CommRing R] [IsDomain R]
     [CommRing S] [NeZero (N : S)] {x : R} (hx : IsPrimitiveRoot x N) (f : R →+* S) :
     IsPrimitiveRoot (f x) N := by
   refine ⟨by rw [← map_pow, hx.pow_eq_one, map_one], fun l hl ↦ ?_⟩
-  have h_dvd : orderOf (f x) ∣ N :=
-    orderOf_dvd_iff_pow_eq_one.mpr (by rw [← map_pow, hx.pow_eq_one, map_one])
-  have h_not_mem : ((N / orderOf (f x) : ℕ) : R) ∉ RingHom.ker f := fun h ↦
-    NeZero.ne (N : S) <| by
-      rw [← Nat.div_mul_cancel h_dvd, Nat.cast_mul,
-        show ((N / orderOf (f x) : ℕ) : S) = 0 from by simpa using h, zero_mul]
-  have h_pow : x ^ orderOf (f x) = 1 := TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem h_not_mem
-    (by rw [← pow_mul, Nat.mul_div_cancel' h_dvd, hx.pow_eq_one]) (by simp [pow_orderOf_eq_one])
-  exact (hx.dvd_of_pow_eq_one _ h_pow).trans (orderOf_dvd_iff_pow_eq_one.mpr hl)
+  have h_not_mem : (N : R) ∉ RingHom.ker f := by simpa using NeZero.ne (N : S)
+  have h_pow : x ^ l = 1 := TauCeti.eq_one_of_pow_eq_one_of_sub_one_mem h_not_mem
+    (by rw [pow_right_comm, hx.pow_eq_one, one_pow]) (by simpa [sub_eq_zero] using hl)
+  exact hx.dvd_of_pow_eq_one l h_pow
 
 /-- An `N`-th root of unity `x` in `Ω` with `A.valuation (x - 1) < A.valuation N` is `1`. -/
 private lemma root_eq_one_of_val_sub_lt {x : Ω} (hx : x ^ N = 1)
     (h_val_lt : A.valuation (x - 1) < A.valuation N) : x = 1 := by
   -- The binomial expansion of x ^ (N + 1) gives N * (x - 1) = -(x - 1)^2 * b.
-  obtain ⟨a, ha⟩ := (A.valuation_le_iff _ _).mp h_val_lt.le
-  obtain ⟨b, hb⟩ := sq_dvd_add_pow_sub_sub (a * N) (1 : A) (N + 1)
+  obtain ⟨a, _⟩ := (A.valuation_le_iff _ _).mp h_val_lt.le
+  obtain ⟨b, _⟩ := sq_dvd_add_pow_sub_sub (a * N) (1 : A) (N + 1)
   contrapose! h_val_lt
   refine (A.valuation_le_iff _ _).mpr ⟨-b, ?_⟩
   simp_all [Subtype.ext_iff]
@@ -282,11 +276,24 @@ lemma pow_dvd_cyclotomicChar_sub_iff (r : ℕ) :
     l.cast ^ r ∣ (cyclotomicChar Ω l σ).val - q ↔ (cyclotomicCharMod Ω (l ^ r) σ).val = q := by
   simp [← Ideal.mem_span_singleton, ← ker_toZModPow, cyclotomicCharMod_prime_pow_eq, sub_eq_zero]
 
+/-- If the cyclotomic character modulo `N` takes the value `a` at `g`, then every divisor `m`
+of `N` divides `χ_l(g) - a` in `ℤ_[l]`. -/
+lemma dvd_cyclotomicChar_sub_of_mod_eq {m : ℕ} (hm : m ∣ N)
+    (h_mod : (cyclotomicCharMod Ω N g).val = a) :
+    (m : ℤ_[l]) ∣ (cyclotomicChar Ω l g).val - a := by
+  -- Up to a unit, `m` is a power of `l` in `ℤ_[l]`, and modulo that power the `l`-adic cyclotomic
+  -- character of `g` is `a`.
+  have hm_ne : (m : ℤ_[l]) ≠ 0 := Nat.cast_ne_zero.mpr (ne_zero_of_dvd_ne_zero (NeZero.ne N) hm)
+  have h_pow_dvd : (l : ℤ_[l]) ^ multiplicity l m ∣ (cyclotomicChar Ω l g).val - a :=
+    (pow_dvd_cyclotomicChar_sub_iff _).mpr
+      (cyclotomicCharMod_eq_of_dvd ((pow_multiplicity_dvd l m).trans hm) h_mod)
+  exact (PadicInt.unitCoeff_spec hm_ne).dvd.trans (by simpa [PadicInt.valuation] using h_pow_dvd)
+
 /-- Let `Ω` be algebraically closed of characteristic `0`, let `A` be a `ℤ_l`-module (here not the
 valuation subring) and `f : A → B` additive with image killed by `l ^ r` (`h_kill`). Then
 `f (χ_l(σ) • x) = χ_{l^r}(σ) • f x`, where `χ_l` is the `l`-adic and `χ_{l^r}` the mod `l ^ r`
 cyclotomic character. -/
-lemma map_cyclotomicChar_smul {A B : Type*} [AddCommGroup A] [Module ℤ_[l] A] [AddCommGroup B]
+lemma map_cyclotomicChar_smul {A B : Type*} [AddCommMonoid A] [Module ℤ_[l] A] [AddMonoid B]
     (f : A →+ B) (r : ℕ) (h_kill : ∀ x : A, l ^ r • f x = 0) (x : A) :
     f ((cyclotomicChar Ω l σ).val • x) =
       (cyclotomicCharMod Ω (l ^ r) σ : ZMod (l ^ r)).val • f x := by

@@ -5,6 +5,7 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Topology.Algebra.Group.Basic
 public import Lib.PadicHodge.Characters
 public import Lib.Weil.DualPair.FiniteAction
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
@@ -118,15 +119,19 @@ def SphericalCompat (N : ℕ) (w : FinPlace E) : Prop :=
 section
 variable {E : Type} [Field E] [CMType E] [Algebra E Ω]
 
+namespace IsCompatibleAt
+
+variable {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ} {w : FinPlace E}
+  {r : GalRep ℓ E n} {A : ValuationSubring Ω} (h_compat : IsCompatibleAt f N w r A)
+include h_compat
+
 /-- Let `E` be a CM field, `f` a function of weight `κ` on the finite adelic unitary group, `r` an
 `ℓ`-adic representation of `Gal(Ω/E)` and `A` a place of `Ω`. If `r` satisfies the local conditions
 `IsCompatibleAt` for `f` at `A`, then `r` is good at `A` (`IsGoodAt`): it is trivial on the inertia
 group of `A` if `ℓ` is a unit at `A`, and its restriction to the decomposition group of `A` is
 crystalline along every embedding of `Ω` in the algebraic closure of `ℚ_ℓ` that induces `A`
 (`PadicPlaceEmbedding`). The rank `N` and the finite place `w` of `E` play no role here. -/
-lemma IsCompatibleAt.isGoodAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) : IsGoodAt r A :=
+lemma isGoodAt : IsGoodAt r A :=
   h_compat.1
 
 /-- Let `E` be a CM field with a chosen CM type, and let `r` be an `ℓ`-adic representation of
@@ -136,9 +141,7 @@ function `f` of weight `κ` on the unitary group `Gf E n`, in rank `N`. Then `r`
 jumps of `r` at `g`, with multiplicity, are given by the embedding `σ = ιℓ⁻¹ ∘ g⁻¹ ∘ e` of `E` in
 `ℂ`. They are {j − 1 − λ_j} if `σ` is in the CM type and {λ_j + N − j} otherwise (1 ≤ j ≤ N), where
 λ is the highest weight of `κ` at the place of `σ`. -/
-lemma IsCompatibleAt.hasJumpsAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) : HasJumpsAt r A (jumps κ N) := by
+lemma hasJumpsAt : HasJumpsAt r A (jumps κ N) := by
   obtain ⟨-, h_jumps, -⟩ := h_compat
   exact h_jumps
 
@@ -149,13 +152,13 @@ at `A` for the norm `w.q` of `w`, so that `s` is a geometric Frobenius. Then `ι
 `Q` under the fixed isomorphism `ιℓ : ℂ ≃ ℚ̄_ℓ`, kills `s` at `A` for `r` (`PolyKillsAt`):
 `(ιℓ Q)(r s) = 0` if `ℓ` is a unit at `A`, and otherwise the corresponding condition on Weil pairs
 holds. -/
-lemma IsCompatibleAt.polyKillsAt {κ : Weight E} {f : Gf E n → WeylIndex n κ.1 → ℂ} {N : ℕ}
-    {w : FinPlace E} {r : GalRep ℓ E n} {A : ValuationSubring Ω}
-    (h_compat : IsCompatibleAt f N w r A) {hw : star w ≠ w} {Q : Polynomial ℂ}
-    (hQ : HasHeckePolyAt f w hw Q) {s : Gal(Ω/E)} (hs : IsFrob A w.q s⁻¹) :
+lemma polyKillsAt {hw : star w ≠ w} {Q : Polynomial ℂ} (hQ : HasHeckePolyAt f w hw Q)
+    {s : Gal(Ω/E)} (hs : IsFrob A w.q s⁻¹) :
     PolyKillsAt r A s (Q.map ιℓ.toRingHom) := by
   obtain ⟨-, -, h_kills⟩ := h_compat
   exact h_kills hw Q hQ s hs
+
+end IsCompatibleAt
 
 /-- Assume `SphericalCompat E n N w`: every eigenform of any weight on the standard definite unitary
 group has an attached Galois representation, and local conditions hold in rank `N` at places over
@@ -223,18 +226,16 @@ coefficient of `P w`, transported by `ιℓ`, tends to that of the characteristi
 lemma GaloisRep.Attached.tendsto_charpoly_coeff [PadicIso ℓ] (hρ : Attached P ρ j) (x : H) (i : ℕ) :
     Tendsto (fun y : FrobeniusDatum E ↦ ιℓ ((P y.place).coeff i)) (mostFrobeniiAt E (j x))
       (𝓝 ((ρ x).val.charpoly.coeff i)) := by
-  -- Near `j x` a Frobenius element is `j z` with the coefficient at `z` within `η` of that at `x`,
-  -- and `P` is within `η` of the polynomial at `z`; the distance is ultrametric.
+  -- Near `j x` a Frobenius element is `j z` with the coefficient at `z` close to that at `x`,
+  -- and `P` is close to the polynomial at `z`.
   let c (z : H) : PadicAlgCl ℓ := (ρ z).val.charpoly.coeff i
   have hc : Continuous c := (continuous_charpoly_coeff i).comp (continuous_val.comp hρ.continuous)
-  refine nhds_basis_closedBall.tendsto_right_iff.2 fun η hη ↦ ?_
-  have h_nhds : j '' {z : H | c z ∈ closedBall (c x) η} ∈ 𝓝 (j x) :=
-    hρ.isOpenMap.image_mem_nhds (hc.continuousAt (closedBall_mem_nhds _ hη))
-  filter_upwards [mem_inf_of_left (hρ.eventually_norm_coeff_le hη),
-    mem_inf_of_right (map_comap_le h_nhds)] with y h_close ⟨z, hz, hzy⟩
-  have h_dist : ‖c z - ιℓ ((P y.place).coeff i)‖ ≤ η := by simpa [c] using h_close z hzy i
-  -- every point of an ultrametric ball is a centre of it
-  rwa [closedBall_eq_of_mem hz, mem_closedBall_iff_norm']
+  refine TauCeti.tendsto_of_tendsto_map_nhds (frob := FrobeniusDatum.frob)
+    (tendsto_comap.mono_left inf_le_right |>.mono_right (hρ.isOpenMap.nhds_le x))
+    hc.continuousAt fun U hU ↦ ?_
+  obtain ⟨η, hη, hηU⟩ := nhds_basis_closedBall.mem_iff.1 hU
+  filter_upwards [mem_inf_of_left (hρ.eventually_norm_coeff_le hη)] with y h_close z hzy
+  exact hηU (by simpa [c, mem_closedBall_zero_iff] using h_close z hzy i)
 
 /-- As Frobenius elements tend to `j x`, minus the coefficient of degree `card n - 1` of the
 attached Frobenius polynomials tends to the trace of `ρ x`. -/

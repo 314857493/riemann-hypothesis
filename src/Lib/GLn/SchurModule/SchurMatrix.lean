@@ -97,13 +97,17 @@ lemma prod_tableauPoly_mem_nabla
   rw [← h_prod, diagramWeight_eq_columnWeight]
   exact minorProduct_mem_nabla I
 
+section BasisTableau
+
+variable {ι : Type} [Fintype ι] {M : ℕ} {k : ℕ → ℕ}
+
 /-- Let ι be a finite alphabet and fix a shape with `k h` columns of height h for each h < M. A
 filling (`New.Tableau ι M k`) assigns to each column an h-tuple in ι, with no ordering condition.
 Some finite set s of fillings satisfies two conditions: (a) over every commutative ring, the minor
 products of the fillings in s form a basis of the span of all minor products; (b) for every
 enumeration e of ι and every x : ι → ℂ, (Σ_{T∈s} x^T)·a_0(x) = a_λ(x), where x^T is the product of x
 over the entries of T, a is the alternant `New.GL.alternant`, and λ(i) = Σ_{i<h<M} k(h). -/
-lemma exists_isTableauBasis {ι : Type} [Fintype ι] {M : ℕ} {k : ℕ → ℕ} :
+lemma exists_isTableauBasis :
     ∃ s : Finset (Tableau ι M k), IsTableauBasis s := by
   -- `exists_isStdMinorFamily`, with one colour and `k h` columns of each height `h`, gives a
   -- standard family `I` of fillings: its minor products are independent and span `nabla` over
@@ -142,21 +146,19 @@ the sum of k(h) over i < h < M.
 
 A weaker form of the standard basis theorem for products of minors. The basis is chosen abstractly,
 not described by standard tableaux. -/
-lemma isTableauBasis_epsilon {ι : Type} [Fintype ι] {M : ℕ} {k : ℕ → ℕ} :
+lemma isTableauBasis_epsilon :
     IsTableauBasis (Classical.epsilon IsTableauBasis : Finset (Tableau ι M k)) :=
   Classical.epsilon_spec exists_isTableauBasis
 
 /-- The minor products of the chosen fillings `New.BasisTableau` are linearly independent over
 every ring. -/
-lemma linearIndependent_basisTableau {ι : Type} [Fintype ι] {M : ℕ} {k : ℕ → ℕ}
-    (R : Type) [CommRing R] :
+lemma linearIndependent_basisTableau (R : Type) [CommRing R] :
     LinearIndependent R fun T : BasisTableau ι M k ↦ tableauPoly R id T.val := by
   -- `BasisTableau ι M k` is the subtype of the members of the chosen set.
   exact (isTableauBasis_epsilon (ι := ι) (M := M) (k := k)).linearIndepOn R
 
 /-- The minor product of any filling is a linear combination of those of the standard fillings. -/
-lemma exists_sum_basisTableau_smul_eq {ι : Type} [Fintype ι] {M : ℕ} {k : ℕ → ℕ}
-    (R : Type) [CommRing R] (T : Tableau ι M k) :
+lemma exists_sum_basisTableau_smul_eq (R : Type) [CommRing R] (T : Tableau ι M k) :
     ∃ c : BasisTableau ι M k → R,
       ∑ U : BasisTableau ι M k, c U • tableauPoly R id U.val = tableauPoly R id T := by
   -- The chosen set of fillings spans all minor products.
@@ -165,14 +167,15 @@ lemma exists_sum_basisTableau_smul_eq {ι : Type} [Fintype ι] {M : ℕ} {k : �
 /-- The character formula for the standard fillings: the sum of their monomials, times the
 alternant of weight zero, is the alternant of the weight whose `i`-th entry counts the columns of
 height greater than `i`. -/
-lemma sum_basisTableau_mul_alternant {ι : Type} [Fintype ι] {M : ℕ} {k : ℕ → ℕ}
-    {a : ℕ} (e : Fin a ≃ ι) (x : ι → ℂ) :
+lemma sum_basisTableau_mul_alternant {a : ℕ} (e : Fin a ≃ ι) (x : ι → ℂ) :
     (∑ T : BasisTableau ι M k, ∏ h : Fin M, ∏ j : Fin (k h), ∏ s : Fin h, x (T.val h j s)) *
         alternant (x ∘ e) 0 =
       alternant (x ∘ e) fun i : ℕ ↦ ∑ h ∈ Finset.Ioo i M, k h := by
   -- Read the sum over the subtype as a sum over the chosen set of fillings.
   exact (congrArg (· * _) (sum_coe_sort _ _)).trans
     (isTableauBasis_epsilon.weyl_character_formula a e x)
+
+end BasisTableau
 
 /-- Over any commutative ring `R`, the polynomials `nablaBasis R n κ` are linearly independent. For
 a family `i` of chosen standard fillings, `nablaBasis R n κ i` is the product over places `τ` of the
@@ -274,7 +277,7 @@ variable [DecidableEq Φ]
 `nablaBasis R n κ U * detPow R n e` over `U : WeylIndexFamily n κ`, where `detPow` is the product
 over τ of the `e τ`-th powers of the determinants of the block-τ variables in the first |n τ|
 columns. -/
-lemma nabla_le_span_nablaBasis_mul_detPow (e : Φ → ℕ) :
+lemma nabla_le_span_nablaBasis_mul_detPow :
     nabla R Sigma.fst (diagramWeight (rankAt n) κ +
         ∑ τ : Φ, e τ • ∑ i ∈ range (rankAt n τ), Finsupp.single (τ, i) 1) ≤
       (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦

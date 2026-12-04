@@ -412,6 +412,11 @@ lemma transpose_edgeRestriction_mulVec [Fintype E]
         fun β : Exponents N k n ↦ ψ (e, β)) α := by
   simp [edgeRestriction, mulVec, dotProduct, Fintype.sum_prod_type, sum_filter, -transpose_mul]
 
+section SurjectiveEdges
+
+variable (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
+include h_surj
+
 /-- From edges to all bases. Let the edge `e : E` have the origin `src e : X` and a change of basis
 `g e ∈ GL_k(W)`. With `ρ = T.letterRep n` and the diagonal matrix `Δ = T.depthScaling k n r`, which
 multiplies the coefficient at `β` by `T.sqrtPrime ^ depth β`, the restriction
@@ -420,9 +425,7 @@ Suppose that every edge from every origin occurs: each pair of a point of `X` an
 the parahoric subgroup for the blocks of sizes `r` and `k - r` (`ParahoricCosets`) is
 `(src e, (g e)⁻¹)` for some `e`. If `z` divides every coefficient of the restriction of `φ`, then it
 divides those of `Δ ρ(γ) φ(y)` for all `y ∈ X` and `γ ∈ GL_k(W)`. -/
-lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction
-    (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
-    {z : O} {φ : X × Exponents N k n → O}
+lemma dvd_depthScaling_mulVec_of_dvd_edgeRestriction {z : O} {φ : X × Exponents N k n → O}
     (hz : ∀ x : E × Exponents N k n, z ∣ (T.edgeRestriction n r src g *ᵥ φ) x) (y : X)
     (γ : GL (Fin k) W) (β : Exponents N k n) :
     z ∣ (T.depthScaling k n r *ᵥ T.letterRep n γ *ᵥ fun α : Exponents N k n ↦ φ (y, α)) β := by
@@ -447,9 +450,8 @@ occurs: each pair of a point of `X` and a left coset of the parahoric subgroup i
 `(src e, (g e)⁻¹)` for some `e`. Then each value `v = ψ(e)` lies in the halfway lattices of all
 edges (`allEdgesForms`): for some `m` and some `h` with `w ^ m • v = Δ h`, the power `w ^ m`
 divides all coefficients of `Δ ρ(γ) h` for every `γ ∈ GL_k(W)`. -/
-lemma apply_mem_allEdgesForms
-    (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
-    {ψ : E × Exponents N k n → O} (hψ : ψ ∈ T.originFunctions n r src g) (e : E) :
+lemma apply_mem_allEdgesForms {ψ : E × Exponents N k n → O} (hψ : ψ ∈ T.originFunctions n r src g)
+    (e : E) :
     (fun β : Exponents N k n ↦ ψ (e, β)) ∈ T.allEdgesForms k n r := by
   obtain ⟨m, φ, hφ : T.sqrtPrime ^ m • ψ = T.edgeRestriction n r src g *ᵥ φ⟩ := hψ
   refine ⟨m, T.letterRep n (g e) *ᵥ fun α : Exponents N k n ↦ φ (src e, α), ?_, fun γ β ↦ ?_⟩
@@ -457,6 +459,8 @@ lemma apply_mem_allEdgesForms
   · rw [mulVec_mulVec _ (T.letterRep n γ), ← map_mul]
     exact T.dvd_depthScaling_mulVec_of_dvd_edgeRestriction h_surj (fun x ↦ by simp [← hφ])
       (src e) (γ * g e) β
+
+end SurjectiveEdges
 
 /-- If `z` divides `c` times every entry of one column of an invertible matrix, it divides `c`. -/
 lemma dvd_of_forall_dvd_mul_inv_apply {I : Type*} [Fintype I] [DecidableEq I] (P : GL I O)

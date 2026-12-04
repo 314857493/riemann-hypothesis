@@ -69,6 +69,8 @@ See also `Lib.DiscreteSeries.Character.FormalDegree`.
 
 noncomputable section
 
+open Matrix Finset
+
 namespace New.Orbital
 
 /-!
@@ -80,7 +82,7 @@ namespace New.Orbital
 
 section LaurentAlternants
 
-open Matrix Finset Int AddMonoidAlgebra UnitAddTorus AddCircle Equiv Function HCParam
+open Int AddMonoidAlgebra UnitAddTorus AddCircle Equiv Function HCParam
 
 variable {n : Type} [Fintype n] [DecidableEq n]
 
@@ -104,6 +106,8 @@ def oppositePairs (ε : n → ℤˣ) : Finset (n × n) :=
   univ.filter (ε · = 1) ×ˢ univ.filter (ε · ≠ 1)
 
 omit [DecidableEq n] in
+/-- Characterization of opposite sign pairs in root systems. A pair `p = (a, b)` belongs to
+`oppositePairs ε` if and only if `ε a = 1` and `ε b ≠ 1`. -/
 lemma mem_oppositePairs {ε : n → ℤˣ} {p : n × n} :
     p ∈ oppositePairs ε ↔ ε p.1 = 1 ∧ ε p.2 ≠ 1 := by
   simp [oppositePairs]
@@ -138,6 +142,8 @@ def leadingMonomials (l : n → ℤ) : Submonoid (Multiplicative (n → ℤ) × 
   one_mem' := by simp [← Finsupp.mem_support_iff]
 
 omit [DecidableEq n] in
+/-- `(a, P)` lies in `leadingMonomials l` iff the coefficient of `P` at `a` is `1` and
+every `γ` with nonzero coefficient satisfies `0 ≤ γ` and either `γ = a` or `l ⬝ᵥ γ < l ⬝ᵥ a`. -/
 lemma mem_leadingMonomials_iff (l : n → ℤ) {a : n → ℤ} {P : ℂ[n → ℤ]} :
     (Multiplicative.ofAdd a, P) ∈ leadingMonomials l ↔
       P.coeff a = 1 ∧ ∀ γ : n → ℤ, P.coeff γ ≠ 0 → 0 ≤ γ ∧ (γ = a ∨ l ⬝ᵥ γ < l ⬝ᵥ a) :=
@@ -171,10 +177,13 @@ of the product of the first terms `x_a` of the factors of `New.HCParam.rootProd 
 def _root_.New.HCParam.lowerCount (a : n) : ℤ := (#{b : n | r (ε a) (ε b) ∧ l b < l a} : ℤ)
 
 omit [DecidableEq n] in
+/-- Non-negativity of Harish-Chandra parameter lower counts. -/
 lemma _root_.New.HCParam.lowerCount_nonneg (a : n) : 0 ≤ l.lowerCount r a :=
   Nat.cast_nonneg _
 
 omit [DecidableEq n] in
+/-- Cardinality bound on Harish-Chandra parameter lower counts. The number of strictly lower
+parameters is bounded by the total dimension `Fintype.card n`. -/
 lemma _root_.New.HCParam.lowerCount_le_card (a : n) : l.lowerCount r a ≤ Fintype.card n :=
   Nat.cast_le.2 (card_le_univ _)
 
@@ -210,7 +219,7 @@ lemma torusEval_rootProd_ne_zero {x : n → Circle} (hx : Injective x) :
     torusEval x (l.rootProd r) ≠ 0 := by
   -- The value is a product of differences `x a - x b` with `l b < l a`, so `a ≠ b`.
   rw [torusEval_rootProd]
-  exact prod_ne_zero_iff.2 fun a _ ↦ prod_ne_zero_iff.2 fun b hb ↦
+  exact prod_ne_zero_iff.2 fun a _ ↦ prod_ne_zero_iff.2 fun b _ ↦
     sub_ne_zero.2 (Circle.coe_injective.ne (hx.ne (by grind)))
 
 /-- The coefficient of `x ^ γ` in the alternant of `ν` is the sum of the signs of the permutations
@@ -235,6 +244,7 @@ section
 
 omit [DecidableEq n]
 
+/-- Evaluation of a Laurent polynomial on the torus is continuous. -/
 @[fun_prop]
 lemma continuous_torusEval : Continuous fun x : n → Circle ↦ torusEval x P := by continuity
 
@@ -463,7 +473,7 @@ end LaurentAlternants
 
 section WeylCharacterK
 
-open Matrix Finset Complex DiscreteSeries Equiv HCParam BlockTriangular
+open Complex DiscreteSeries Equiv HCParam BlockTriangular
 
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l ν : HCParam (n := n) ε}
 
@@ -518,6 +528,17 @@ lemma exists_eq_const_add_partition (hν : IsKDominant ε (-l) ν)
       simp [h_succ, κ, h_antitone]
     linarith [ih hk']
 
+/-- A matrix in the block diagonal algebra is recovered from its diagonal blocks. -/
+private lemma blockDiagonal_toSquareBlock_eq_submatrix {A : Matrix n n ℂ}
+    (hA : A ∈ blockDiagAlg ε) :
+    blockDiagonal' (A.toSquareBlock ε) = A.submatrix (sigmaFiberEquiv ε) (sigmaFiberEquiv ε) := by
+  ext ⟨s, i, hi⟩ ⟨t, j, hj⟩
+  by_cases hst : s = t
+  · subst hst
+    simp [sigmaFiberEquiv, toSquareBlock_def]
+  · have h_off := mem_blockDiagAlg.1 hA i j (by rwa [hi, hj])
+    simp [sigmaFiberEquiv, blockDiagonal'_apply_ne, hst, h_off]
+
 /-- On an element `k` of `K`, which is block diagonal for `ε`, the function `New.weightMinors ν`
 (the product of determinant powers and principal minors with highest weight `ν`) is the product of
 the same functions on the diagonal blocks of `k`. -/
@@ -525,21 +546,18 @@ lemma prod_weightMinors_toSquareBlock (k : maxCompactU ε) :
     ∏ τ : ℤˣ, weightMinors (fun i : {i : n // ε i = τ} ↦ ν i)
         ((k : Matrix n n ℂ).toSquareBlock ε τ) = weightMinors ν (k : Matrix n n ℂ) := by
   set A : Matrix n n ℂ := (k : Matrix n n ℂ)
+  have hA : A ∈ blockDiagAlg ε := mem_maxCompactU.1 k.property
   have h_tri : A.BlockTriangular ε :=
-    fun i j hij ↦ mem_blockDiagAlg.1 (mem_maxCompactU.1 k.property) i j hij.ne'
+    fun i j hij ↦ mem_blockDiagAlg.1 hA i j hij.ne'
   have h_det : A.det = ∏ τ : ℤˣ, (A.toSquareBlock ε τ).det := h_tri.det_fintype
   have h_ne (τ : ℤˣ) : (A.toSquareBlock ε τ).det ≠ 0 :=
     prod_ne_zero_iff.1 (h_det.symm.trans_ne k.val.val.det_ne_zero) τ (mem_univ τ)
   -- each minor of `A` is the product of the corresponding minors of the blocks
   have h_minor (t : ℤ) : principalMinor A (t ≤ ν ·) =
       ∏ τ : ℤˣ, principalMinor (A.toSquareBlock ε τ) (fun i ↦ t ≤ ν i.val) := by
-    have h_minor_tri :
-        (1 - diagonal (fun i : n ↦ if t ≤ ν i then (1 : ℂ) else 0) * (1 - A)).BlockTriangular ε :=
-      blockTriangular_one.sub ((blockTriangular_diagonal _).mul (blockTriangular_one.sub h_tri))
-    simp only [principalMinor_eq_det, h_minor_tri.det_fintype]
-    congr! 2 with τ
-    ext i j
-    simp [toSquareBlock_def, Matrix.one_apply, Subtype.ext_iff]
+    let e := sigmaFiberEquiv ε
+    rw [← principalMinor_submatrix e, ← blockDiagonal_toSquareBlock_eq_submatrix hA]
+    exact principalMinor_blockDiagonal' _ (fun i ↦ t ≤ ν (e i))
   let N : ℤ := ∑ j : n, |ν j|
   have h_bounds : ∀ i : n, -N ≤ ν i ∧ ν i ≤ N := neg_sum_abs_le_and_le_sum_abs ν
   calc ∏ τ : ℤˣ, weightMinors (fun i : {i : n // ε i = τ} ↦ ν i) (A.toSquareBlock ε τ)
@@ -809,13 +827,9 @@ lemma exists_conj_diagTorusK (k : maxCompactU ε) :
       fun t ↦ U t * diagonal (fun i ↦ ((h_herm t).eigenvalues i : ℂ)) * star (U t) :=
     funext fun t ↦ (h_herm t).spectral_theorem
   -- `H` is block diagonal, as `X` is, so it is recovered from its blocks
-  have h_recover : e (blockDiagonal' (H.toSquareBlock ε)) = H := by
-    refine e.eq_symm_apply.1 (ext fun ⟨s, i, hi⟩ ⟨t, j, hj⟩ ↦ ?_)
-    by_cases hst : s = t
-    · subst hst
-      simp [e, sigmaFiberEquiv, toSquareBlock_def]
-    · have h_off : X.val i j = 0 := mem_blockDiagAlg.1 hX i j (by rwa [hi, hj])
-      simp [e, hH, sigmaFiberEquiv, blockDiagonal'_apply_ne, hst, h_off]
+  have h_recover : e (blockDiagonal' (H.toSquareBlock ε)) = H :=
+    e.eq_symm_apply.1
+      (blockDiagonal_toSquareBlock_eq_submatrix ((blockDiagAlg ε).smul_mem hX (-Complex.I)))
   have h_eigenvalues : e (blockDiagonal' fun t ↦ diagonal fun i ↦ ((h_herm t).eigenvalues i : ℂ)) =
       diagonal fun i ↦ (θ i : ℂ) := by
     simp [e, θ, submatrix_diagonal_equiv, blockDiagonal'_diagonal]
@@ -851,7 +865,7 @@ representation of highest weight `Λ = λ - ρ`, where `ρ` is half the sum of t
 
 section WeylDimension
 
-open Finset Complex Nat New Orbital AddCircle HCParam Matrix
+open Complex Nat New Orbital AddCircle HCParam
 /-- For an injective `l` with all signs `1`, the numbers `δ i = l.lowerCount Eq i` of the `j` with
 `l j < l i` run through `0, …, n - 1`, so their Vandermonde product, taken in the order of `l`, is
 `∏_{i < n} i !`. -/
@@ -949,8 +963,6 @@ end WeylDimension
 -/
 
 section WeylTrace
-
-open Matrix Finset
 
 namespace New.Variety
 

@@ -188,10 +188,9 @@ lemma reduceGL_inv (k : localIntGL n w) : reduceGL (k⁻¹ : localIntGL n w) = (
 /-- For `k` in `GL_n(𝒪)`, the entries of `reduceGL k` are the residues of those of `k`, computed by
 `residueOrZero`, which reduces integral elements and is `0` elsewhere. -/
 lemma coe_reduceGL (k : localIntGL n w) :
-    (reduceGL k).val = (k : GL n (LocField w)).val.map residueOrZero := by
-  ext a b
+    (reduceGL k).val = (k : GL n (LocField w)).val.map residueOrZero :=
   -- The entries of `reduceGL k` are by definition the residues of the integral entries of `k`.
-  exact (residueOrZero_coe ⟨k.val a b, v_le_one_of_mem_localIntGL k.property a b⟩).symm
+  (map_subtype_residueOrZero (intGL.toMatrix k)).symm
 
 /-- An entry of the reduction of `k ∈ GL_n(𝒪)` vanishes exactly when that of `k` has valuation
 less than `1`. -/
@@ -255,7 +254,7 @@ omit [Fintype n] in
 and of column `i`, and off both. -/
 lemma forall_entries (i : n) {p : n → n → Prop} (h_diag : p i i) (h_row : ∀ j ≠ i, p i j)
     (h_col : ∀ j ≠ i, p j i) (h_rest : ∀ a ≠ i, ∀ b ≠ i, p a b) (a b : n) : p a b := by
-  by_cases ha : a = i <;> by_cases hb : b = i <;> simp_all
+  by_cases a = i <;> by_cases b = i <;> simp_all
 
 /-- Conjugation `g ↦ t⁻¹ g t` by `t = diag (ϖ, 1, …, 1)`, where the uniformiser `ϖ` is at the index
 `i`, takes the stabiliser in `GL_n(𝒪)` of the hyperplane spanned by the `e_j`, `j ≠ i`, modulo `w`
@@ -808,8 +807,7 @@ lemma keepsLineMod_lineElement : KeepsLineMod i (lineElement w i) where
 
 /-- If `g` and `h` keep the line of `e_i` modulo `w` and one of them has a vanishing residue in the
 `(i, i)` entry, then their product keeps the line and has a vanishing residue there too. -/
-private lemma KeepsLineMod.mul_residue_eq_zero {g h : GL n (LocField w)}
-    (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
+private lemma KeepsLineMod.mul_residue_eq_zero (hg : KeepsLineMod i g) (hh : KeepsLineMod i h)
     (h_zero : residueOrZero (g i i) = 0 ∨ residueOrZero (h i i) = 0) :
     KeepsLineMod i (g * h) ∧ residueOrZero ((g * h) i i) = 0 :=
   ⟨hg.mul hh, by rw [hg.residue_mul_apply_self hh, mul_eq_zero]; exact h_zero⟩

@@ -154,6 +154,11 @@ lemma weilMatrixCoeff_integrated [b.HasWeight γ' ψ] (hF : F ∈ finitePart (S.
   rw [weilMatrixCoeff, pairWeil_integrated_all, dataInner_integrated, ← pairWeil_integrated_fin]
   simp [hF, realPairWeil, Prod.mk_one_one]
 
+namespace IsSharp
+
+variable (hF : IsSharp b S₀ F J c) [hb : b.HasWeight γ' ψ]
+include hF hb
+
 open scoped Classical in
 /-- The coefficient of a sharp datum. Let `F` be sharp for `J` off `S₀`, `v` a vector of the Fock
 space and `φ = v ⊗ F`. For a real point `x`, a finite point `u` supported on `S₀ᶜ` and its conjugate
@@ -161,7 +166,7 @@ and a finite point `g` integral off `S₀`, `⟨φ, ω(x u g) φ⟩` is the prod
 `⟨v, Ω(x) v⟩`, the coefficient of the vacuum at `u`, and `⟨F, F⟩` times the indicator of
 `J ⊓ stdLevel E n` at `g`. Here `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and
 any `γ`. -/
-theorem IsSharp.weilMatrixCoeff_integrated_mul (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+theorem weilMatrixCoeff_integrated_mul
     (γ : NumberField.InfinitePlace E → ℤ) (v : PairFock E s t) (x : GInf E s) {u g : Gf E n}
     (hu : u ∈ Gf.supportedOn n S₀ᶜ) (hg : g ∈ localLevel n S₀ᶜ) :
     weilMatrixCoeff b (integrated (S.hom T) v F) (integrated (S.hom T) v F) (x, u * g) =
@@ -175,7 +180,7 @@ theorem IsSharp.weilMatrixCoeff_integrated_mul (hF : IsSharp b S₀ F J c) [b.Ha
 /-- Let `b` have weight `γ'` and tame part `ψ`, and let `F` be sharp for `J` off `S₀` (see
 `IsSharp`). Then `J` contains every point of `stdLevel E n`, the stabiliser in `G_f` of `Ô ^ n`,
 whose component is 1 at every place outside `S₀ᶜ` and the conjugate places of `S₀ᶜ`. -/
-lemma IsSharp.inf_supportedOn_le (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ] :
+lemma inf_supportedOn_le :
     stdLevel E n ⊓ Gf.supportedOn n S₀ᶜ ≤ J := by
   -- Compute the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k` in two ways.
   rintro k ⟨k_int, k_supp⟩
@@ -191,7 +196,7 @@ lemma IsSharp.inf_supportedOn_le (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ
 
 /-- Let `b` have a weight and a tame part. If `F` is sharp, a vacuum off `S₀`, then `b ∘ det` is
 trivial on the integral points supported on the places of `S₀ᶜ` and their conjugates. -/
-lemma IsSharp.isUnramifiedOn (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ] :
+lemma isUnramifiedOn :
     IsUnramifiedOn b n S₀ᶜ := by
   -- Compute the coefficient of `vac ⊗ F` at `k = k * 1 = 1 * k` in two ways.
   intro k hk
@@ -217,7 +222,7 @@ points. If `g ↦ ⟨φ, ω(x g) φ⟩ P(g)` is integrable, its integral is the 
 the points integral off `S₀`, of `c ⟨v, Ω(x) v⟩` times the coefficient of the vacuum and the value
 of `P` at `cosetRep q`, the representative of `q` supported on `S₀ᶜ` and its conjugate. Here
 `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and any `γ`. -/
-lemma IsSharp.hasSum_integral_weilMatrixCoeff_mul (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+lemma hasSum_integral_weilMatrixCoeff_mul
     (γ : NumberField.InfinitePlace E → ℤ) (v : PairFock E s t) (x : GInf E s) {P : Gf E n → ℂ}
     (hP : ∀ k ∈ J, ∀ g : Gf E n, P (g * k) = P g)
     (h_int : Integrable fun g : Gf E n ↦
@@ -257,7 +262,7 @@ the finite points integral at `S₀ᶜ`, with `mc` the vacuum coefficient. Then 
 volume of `[U(T)]` times `c` times the absolutely convergent integral of `⟨v, Ω(x) v⟩ ⟨y', R(x) z⟩`
 over the real points `x` of `U(S)`. Here `R` is right translation and
 `Ω(x) = realPairWeil γ γ' (x, 1)`, with `γ'` the weight of `b` and `γ` arbitrary. -/
-theorem IsSharp.petersson_lift_eq_integral (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ]
+theorem petersson_lift_eq_integral
     (h_rank : 2 * card n < card m) (a : AutChar E) (γ : NumberField.InfinitePlace E → ℤ)
     (v : PairFock E s t) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
     (hy' : y' ∈ S.rapidFunctions) (hJ : HasLevel y J) :
@@ -296,6 +301,8 @@ theorem IsSharp.petersson_lift_eq_integral (hF : IsSharp b S₀ F J c) [b.HasWei
     (h_int.integral_prod_left.congr h_finite), ?_⟩
   rw [h_adelic, Measure.volume_eq_prod, integral_prod _ h_int, integral_congr_ae h_finite,
     integral_const_mul, mul_assoc]
+
+end IsSharp
 
 /-! ### Partial integrals and injectivity by the dual datum -/
 
@@ -588,9 +595,8 @@ lemma SiegelWeil.IsSharpFn.isPrimitiveMatrix (hΨ : IsSharpFn S T b 𝔪 J Ψ)
   refine isPrimitiveMatrix_of_liftFn_ne_zero (of Prod.mk) (fun y hy ↦ ?_) hw hx
   -- The matrix `A y` is invertible, so `y` has a left inverse modulo `𝔪`.
   obtain ⟨k, -, hk⟩ := hA (vecToMatrix y) hy
-  have h_inv : (𝔪.reductionGL k)⁻¹.val * A * vecToMatrix y = (1 : Matrix n n 𝔪.ResidueRing) := by
-    rw [Matrix.mul_assoc, ← hk, Units.inv_mul]
-  exact ⟨_, h_inv⟩
+  have h_inv : HasLeftInv (A * vecToMatrix y) := hk ▸ ⟨_, (𝔪.reductionGL k).inv_mul⟩
+  exact h_inv.of_mul
 
 /-- Let `Ψ` be sharp for `J` and let the integral point `g` lie outside `J`. Then `x` and `x ḡ`,
 where `ḡ` is `g` modulo `𝔪`, are not both in the support of `Ψ`. -/
@@ -691,7 +697,7 @@ lemma SiegelWeil.IsSharpFn.isSharp (hΨ : IsSharpFn S T b 𝔪 J Ψ)
   · -- cleanness: if `𝔪` has a place `w`, primitive matrices have a left inverse there
     refine ⟨𝔪.places, 𝔪.liftFn (Ψ ∘ vecToMatrix), w.val, _, 𝔪.isConjDisjoint_places,
       inferInstance, fun y hy ↦ ?_, integrated_schrodingerOp ..⟩
-    exact (hΨ.isPrimitiveMatrix w.property hy).2.imp fun L h ↦ h.2
+    exact (hΨ.isPrimitiveMatrix w.property hy).hasLeftInv
 
 end IsSharpFn
 

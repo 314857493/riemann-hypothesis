@@ -152,13 +152,17 @@ private theorem shiftMinors_ne_zero (u : Φ → n → ℤ) (h : Φ → USign ε)
   simp [Matrix.GeneralLinearGroup.det_ne_zero, sum_nonneg, weightMinors_ite_eq_zpow,
     prod_ne_zero_iff, zpow_ne_zero]
 
+section PosFirstKDominant
+
+variable (ho : IsPosFirstOrder ε o) (hu : ∀ τ : Φ, IsKDominant ε o (u τ))
+include ho hu
+
 open scoped Matrix.Norms.L2Operator in
 /-- If the order o is injective with the indices of sign +1 first, and every u^τ is K-dominant
 for o (decreases weakly within the indices of each sign), then `New.holMinorsPi ε u`, the product
 of the quotients of principal minors of weights u^τ on U(diag ε)^Φ, is holomorphic of weight u:
 it extends analytically with the character of weight u as factor under triangular matrices. -/
-theorem isHolOfWeight_holMinorsPi (ho : IsPosFirstOrder ε o)
-    (hu : ∀ τ : Φ, IsKDominant ε o (u τ)) : IsHolOfWeight ε o u (holMinorsPi ε u) := by
+theorem isHolOfWeight_holMinorsPi : IsHolOfWeight ε o u (holMinorsPi ε u) := by
   -- `holMinorsPi` is a quotient of two products of minors with dominant weights `u + c` and `c`,
   -- where `c` is constant on the indices of sign `1` and zero elsewhere;
   -- `isHolOfWeight_weightMinors` gives analytic extensions `G₁` and `G₂` of the two.
@@ -196,8 +200,8 @@ analytically extensible with the character of weight `u` as factor under triangu
 Translate `h` on the left by the diagonal matrix with entries `s ^ o i` and divide `F` by the
 character of weight `u`. The mean over `s` in the unit circle is `holMinorsPi ε u h * F 1`, where
 `holMinorsPi` is the product of the quotients of principal minors of weights `u τ`. -/
-theorem IsHolOfWeight.circle_mean_holMinorsPi (ho : IsPosFirstOrder ε o)
-    (hu : ∀ τ : Φ, IsKDominant ε o (u τ)) (hF : IsHolOfWeight ε o u F) (h : Φ → USign ε) :
+theorem IsHolOfWeight.circle_mean_holMinorsPi
+    (hF : IsHolOfWeight ε o u F) (h : Φ → USign ε) :
     ∫ θ : UnitAddCircle, F ((fun _ : Φ ↦ diagTorus ε fun i : n ↦ θ.toCircle ^ o i) * h) *
         ∏ τ : Φ, ∏ i : n, ((((θ.toCircle ^ o i) ^ u τ i)⁻¹ : Circle) : ℂ) =
       holMinorsPi ε u h * F 1 := by
@@ -240,8 +244,7 @@ U(diag ε)^Φ (analytically extensible with the character of weight `u` under tr
 If `F * conj m` is integrable for the invariant measure, where `m = holMinorsPi ε u` is the
 product of quotients of principal minors of weight `u`, then its integral is `F 1` times the
 integral of `|m|²`. -/
-theorem IsHolOfWeight.integral_mul_conj_holMinorsPi (ho : IsPosFirstOrder ε o)
-    (hu : ∀ τ : Φ, IsKDominant ε o (u τ)) (hF : IsHolOfWeight ε o u F)
+theorem IsHolOfWeight.integral_mul_conj_holMinorsPi (hF : IsHolOfWeight ε o u F)
     (hi : Integrable fun h : Φ → USign ε ↦ F h * conj (holMinorsPi ε u h)) :
     ∫ h : Φ → USign ε, F h * conj (holMinorsPi ε u h) =
       (∫ h : Φ → USign ε, ‖holMinorsPi ε u h‖ ^ 2 : ℝ) * F 1 := by
@@ -268,8 +271,7 @@ theorem IsHolOfWeight.integral_mul_conj_holMinorsPi (ho : IsPosFirstOrder ε o)
 within the indices of each sign), and `F` holomorphic of weight `u` on U(diag ε)^Φ (analytically
 extensible with the character of weight `u` under triangular matrices) with `F g⁻¹ = conj (F g)`.
 Then `F` is `F 1` times `New.holMinorsPi ε u`, the product of quotients of principal minors. -/
-theorem IsHolOfWeight.eq_holMinorsPi_mul (ho : IsPosFirstOrder ε o)
-    (hu : ∀ τ : Φ, IsKDominant ε o (u τ)) (hF : IsHolOfWeight ε o u F)
+theorem IsHolOfWeight.eq_holMinorsPi_mul (hF : IsHolOfWeight ε o u F)
     (hF_inv : ∀ g : Φ → USign ε, F g⁻¹ = conj (F g))
     (h : Φ → USign ε) : F h = holMinorsPi ε u h * F 1 := by
   -- conjugating the law for right translation by the torus gives the law for left translation
@@ -288,6 +290,8 @@ theorem IsHolOfWeight.eq_holMinorsPi_mul (ho : IsPosFirstOrder ε o)
           ∏ τ : Φ, ∏ i : n, ((((θ.toCircle ^ o i) ^ u τ i)⁻¹ : Circle) : ℂ) := by
         simp only [h_const]
     _ = holMinorsPi ε u h * F 1 := hF.circle_mean_holMinorsPi ho hu h
+
+end PosFirstKDominant
 
 end HolomorphicMinor
 
@@ -316,7 +320,7 @@ def IsInCornerBlock (ε : n → ℤˣ) (s : ℤˣ) (y : Matrix n n ℂ) : Prop :
 /-- A corner block is stable under multiplication by block diagonal matrices on both sides. -/
 theorem IsInCornerBlock.mul_mul {s : ℤˣ} {y p q : Matrix n n ℂ} (hy : IsInCornerBlock ε s y)
     (hp : p ∈ blockDiagAlg ε) (hq : q ∈ blockDiagAlg ε) : IsInCornerBlock ε s (p * y * q) := by
-  intro i j hij
+  intro i j _
   have h_term (a b : n) : p i a * y a b * q b j = 0 := by
     by_cases h_row : ε i = ε a
     · by_cases h_col : ε b = ε j
@@ -410,7 +414,7 @@ theorem eventually_exists_eq_corner_mul_mul_corner (ε : n → ℤˣ) {P : Set (
   have h_lower : IsInCornerBlock ε (-1) z :=
     fun i j hij ↦ hz i j fun h_below ↦ hij ((h_level (ε i) (ε j)).1 h_below.1)
   have h_upper : IsInCornerBlock ε 1 (b - a) := by
-    intro i j hij
+    intro i j _
     by_cases h_sign : ε i = ε j
     · simp [ha, blockDiagPart, h_sign]
     · -- Entries off the blocks and outside the upper right one lie in the lower left one.

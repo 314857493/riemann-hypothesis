@@ -91,6 +91,7 @@ lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype
   exact .of_measurePreserving h_vol (by fun_prop) h_fibre
     fun _ ↦ Continuous.continuousAt (by fun_prop)
 
+/-- The operation `oppositeIndex` exchanging `e_a` with `e*_a` is an involution. -/
 lemma involutive_oppositeIndex : (oppositeIndex (𝔰 := 𝔰)).Involutive :=
   oppositeIndex_oppositeIndex
 
@@ -107,6 +108,7 @@ lemma range_oppositeIndex_val (p : 𝔰.BesselIndex → Prop) :
 noncomputable def skewOfLevel (t : ℝ) : skewAdjoint ℂ :=
   ⟨(t / 2 : ℝ) * .I, by simp [skewAdjoint.mem_iff]⟩
 
+/-- The level embedding `skewOfLevel` from `ℝ` to skew-adjoint elements is continuous. -/
 @[fun_prop]
 lemma continuous_skewOfLevel : Continuous skewOfLevel := by fun_prop [skewOfLevel]
 
@@ -272,6 +274,7 @@ noncomputable def dualPoint (a : Fin 𝔰.ϱ)
     (p : ℂ × ({i : 𝔰.BesselIndex // a + 1 ≤ floorOf i} → ℂ)) : 𝔰.BesselIndex → ℂ :=
   Pi.single (eStar a) 1 + inclMatrix ℂ Subtype.val *ᵥ p.2 + p.1 • Pi.single (.inl a) 1
 
+/-- The affine map `dualPoint a` sending `(μ, v)` to `e*_a + v + μ e_a` is continuous. -/
 @[fun_prop]
 lemma continuous_dualPoint (a : Fin 𝔰.ϱ) : Continuous (dualPoint a) := by fun_prop [dualPoint]
 
@@ -378,7 +381,6 @@ lemma leFiberMeasure_heisenbergMeasure (a : Fin 𝔰.ϱ) :
     2⁻¹ * star (inclMatrix ℂ Subtype.val *ᵥ v) ⬝ᵥ 𝔰.J₁ *ᵥ inclMatrix ℂ Subtype.val *ᵥ v
   let ψ (t : ℝ) (p : (S → ℂ) × skewAdjoint ℂ) : 𝔰.BesselIndex → ℂ :=
     dualPoint a (t / 2 + p.2 - q p.1, p.1)
-  have hq : Continuous q := by fun_prop
   have hψ : Continuous ψ.uncurry := by fun_prop
   have h_zero : ψ 0 = (fun u : 𝔰.G₁ ↦ u.val.val *ᵥ Pi.single (eStar a) 1) ∘
       TraceOne.heisenbergElem a := by

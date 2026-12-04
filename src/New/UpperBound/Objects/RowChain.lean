@@ -40,12 +40,6 @@ section RowChain
 
 open New Space LevelPlaces Matrix Fin Units
 
-/-- The number, from 0 to j, of the block containing an index: 0 on R and l on the l-th copy of
-T. -/
-def New.blockNumber {R T : Type} : ∀ j : ℕ, BlockIndex R T j → Fin (j + 1)
-  | 0 => 0
-  | j + 1 => castSucc ∘ blockNumber j ⊕ᵥ fun _ ↦ last (j + 1)
-
 /-- An index has block number 0 if and only if it lies in the image of the first block R. -/
 lemma New.blockNumber_eq_zero_iff {R T : Type} (j : ℕ) :
     ∀ i : BlockIndex R T j, blockNumber j i = 0 ↔ i ∈ Set.range (BlockIndex.firstBlock j) := by
@@ -185,9 +179,13 @@ def lowerChain :
     D.principalForms (D.spaceY 0) →ₗ[ℂ] AlgForm (D.Y D.m) D.columnsY (D.lastEntry D.m) :=
   (toAlgForm (D.spaceY D.m) D.isHCParam_paramY).toLinearMap ∘ₗ lowerChainUpTo ϑ D.m
 
+section BlockTriangular
+
+variable (j : ℕ) {R : Type*} [CommRing R]
+
 /-- The determinants of the diagonal blocks of the upper left corner of a matrix on `j + 2` blocks
 are those of its first `j + 1` diagonal blocks. -/
-lemma det_toSquareBlock_toBlocks₁₁ (j : ℕ) {R : Type*} [CommRing R]
+lemma det_toSquareBlock_toBlocks₁₁
     (M : Matrix (D.Y (j + 1)) (D.Y (j + 1)) R) (l : Fin (j + 1)) :
     (M.toBlocks₁₁.toSquareBlock (blockNumber j) l).det =
       (M.toSquareBlock (blockNumber (j + 1)) l.castSucc).det := by
@@ -198,7 +196,7 @@ lemma det_toSquareBlock_toBlocks₁₁ (j : ℕ) {R : Type*} [CommRing R]
 
 /-- The determinant of a block upper triangular matrix on `j + 2` blocks is that of its upper left
 corner times that of its last diagonal block. -/
-lemma det_eq_det_toBlocks₁₁_mul (j : ℕ) {R : Type*} [CommRing R]
+lemma det_eq_det_toBlocks₁₁_mul
     {M : Matrix (D.Y (j + 1)) (D.Y (j + 1)) R} (hM : M.BlockTriangular (blockNumber (j + 1))) :
     M.det = M.toBlocks₁₁.det * (M.toSquareBlock (blockNumber (j + 1)) (last (j + 1))).det := by
   have h_corner : M.toBlocks₁₁.BlockTriangular (blockNumber j) :=
@@ -208,13 +206,15 @@ lemma det_eq_det_toBlocks₁₁_mul (j : ℕ) {R : Type*} [CommRing R]
 /-- For parameters `P`, data `D : Data P`, `j : ℕ`, a ring `R`, and a block upper triangular matrix
 `M` on `D.Y (j + 1)` over `R`, restricting the columns to `D.Y j` via `D.inclY j` agrees with
 left-multiplying the upper left corner `M.toBlocks₁₁` by the inclusion matrix `inclMatrix`. -/
-private lemma submatrix_inclY_eq_inclMatrix_mul (j : ℕ) {R : Type*} [CommRing R]
+private lemma submatrix_inclY_eq_inclMatrix_mul
     {M : Matrix (D.Y (j + 1)) (D.Y (j + 1)) R} (hM : M.BlockTriangular (blockNumber (j + 1))) :
     M.submatrix id (D.inclY j) = inclMatrix R (D.inclY j) * M.toBlocks₁₁ := by
   refine (eq_inclMatrix_mul_iff (D.inclY j)).2 ?_
   rintro (a | b) ha c
   · exact absurd ⟨a, rfl⟩ ha
   · exact hM (castSucc_lt_last (blockNumber j c))
+
+end BlockTriangular
 
 /-- Fix a tame character `ϑ` and assume that the datum of lift `j + 1` for `ϑ` is an arrow. Let `k`,
 `k'` be integral finite points of `U(Y_(j+1))`, `U(Y_j)` with reductions `g`, `g'` at the level

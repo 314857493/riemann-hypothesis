@@ -110,7 +110,7 @@ def fixedToEigen {H : Type*} [Group H] (ι : H →* G) (J : Subgroup H := K.coma
     rw [map_add, LinearMap.add_apply]
     exact add_mem (ha hv) (hb hv)
   zero_mem' := by
-    intro W _ _ π v hv
+    intro W _ _ π v _
     rw [map_zero, LinearMap.zero_apply]
     exact zero_mem _
   smul_mem' c a ha := by
@@ -144,7 +144,7 @@ lemma spanOn.exists_mem_of_cosetFn_ne_zero (ha : a ∈ spanOn k D) {q : G ⧸ K}
     obtain ⟨d, hd, rfl⟩ := hx
     simp [hq d hd]
   | zero => simp
-  | add x y hx_mem hy_mem hx hy => simp_all
+  | add x y hx_mem _ hx _ => simp_all
   | smul r x hx_mem hx => simp_all
 
 /-- If `a` is supported on `D`, `b` on `D'`, and `D * D' ⊆ D''`, then `a * b` is supported on
@@ -555,7 +555,7 @@ norm `finIdeleAbs a`, then `x` is a frame for the positive scalar form `c • 1`
 lemma isScalarFrame_of_gram_eq (a : (𝔸f ℚ)ˣ) (h_gram : xᴴ * x.val = finAdeleIncl ℚ E a • 1)
     {c : ℚ} (hc : (c : ℝ) = finIdeleAbs a) :
     IsScalarFrame x c := by
-  obtain ⟨c', hc', h_frame⟩ := exists_isScalarFrame_of_gram_eq a h_gram
+  obtain ⟨c', hc', _⟩ := exists_isScalarFrame_of_gram_eq a h_gram
   rwa [show c = c' by exact_mod_cast hc.trans hc'.symm]
 
 /-! ### Frames and their multipliers -/
@@ -729,9 +729,9 @@ lemma IsSignedFrameFor.similitude_and_root_norm (h : IsSignedFrameFor x ℓ β)
   have h_comm : y.val.map (Φ w) * J = J * y.val.map (Φ w) :=
     (y.map (Φ w)).mul_inv_eq_iff_eq_mul.1 hJ_fixed
   obtain ⟨u, hu_ne, hu⟩ : ∃ u : n → ℂ, u ≠ 0 ∧ r • u = y.val.map (Φ w) *ᵥ u := by
-    simpa [← charpoly_map, eval_charpoly, ← exists_mulVec_eq_zero_iff, sub_mulVec,
-      sub_eq_zero] using
-      Polynomial.isRoot_of_mem_roots hr
+    have hroot : (y.val.charpoly.map (Φ w)).IsRoot r := Polynomial.isRoot_of_mem_roots hr
+    rw [← charpoly_map, ← charpoly_toLin', ← End.hasEigenvalue_iff_isRoot_charpoly] at hroot
+    exact hroot.exists_hasEigenvector.imp fun u hu ↦ ⟨hu.2, hu.apply_eq_smul.symm⟩
   -- Pair `h_form` with `u` and `J u`: the left side is `r * star r` times the positive number
   -- `q = uᴴ (Φ w β * J) u` by `h_comm` and `hu`, and the right side is `c * q`.
   have hq_ne : star u ⬝ᵥ (β.map (Φ w) * J) *ᵥ u ≠ 0 := (h_pos.dotProduct_mulVec_pos hu_ne).ne'

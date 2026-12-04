@@ -158,13 +158,18 @@ lemma fourierSqNormLe_floorQuadricMeasure (ξ : Aˣ) {ρ : Measure (𝔰.BesselI
   · -- the outer coordinates and one block cost `Λ ^ (99 n (l + 6))` at size `l + 4`
     grw [volume_pow_mul_le (j := i + 4), volume_pow_mul_le (j := j + 4)]
 
+section CorrelationPlancherel
+
+variable (ht : t ∈ floorGroup b)
+  (h_size : Γ.HasMatrixSize j ((q * x : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
+  (hk : F.IsPairingKernel b k d) (y : T.G)
+include ht h_size hk
+
 /-- The support of a correlation. Let k be a pairing kernel for the element d (`IsPairingKernel`),
 let t lie in `floorGroup b`, let t⁻¹ q lie in `unipotentBelow b`, and let the matrix q x have
 entries of size j. For almost every σ on floor b at which the correlation from floor b + 1 on at (σ
 x, σ y) is not zero, the vector t σ⁻¹ f_b has size j + 6. -/
-lemma correlation_support (ht : t ∈ floorGroup b)
-    (h_size : Γ.HasMatrixSize j ((q * x : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hk : F.IsPairingKernel b k d) (y : T.G) (hq : t⁻¹ * q ∈ unipotentBelow b := by simp) :
+lemma correlation_support (hq : t⁻¹ * q ∈ unipotentBelow b := by simp) :
     ∀ᵐ σ : T.G ∂F.floorMeasure b, F.partialCorrelation (b + 1) k (σ * x) (σ * y) ≠ 0 →
       (t : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ orbitPoint b σ ∈ Γ.vecsOfSize (j + 6) := by
   filter_upwards [ae_floorMeasure_mem] with σ hσ h_ne
@@ -189,10 +194,8 @@ Here ψ is the additive character of the place, ⟨·,·⟩ is the form with Gra
 squared modulus of this transform over the v of size i (`Γ.vecsOfSize i`) is at most Λ^(99 n (i+6))
 Λ^(99 n (j+12)) (c / |ξ|)^(card `F.FreeIndex`) times the squared L² norm of the correlation on floor
 b. -/
-lemma correlation_plancherel (ht : t ∈ floorGroup b)
-    (h_size : Γ.HasMatrixSize j ((q * x : T.G) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A))
-    (hk : F.IsPairingKernel b k d) (y : T.G) (hq : t⁻¹ * q ∈ unipotentBelow b) (ξ : Aˣ)
-    (v₀ : 𝔰.BesselIndex → A) {ρ : Measure (𝔰.BesselIndex → A)} {i : ℕ}
+lemma correlation_plancherel (hq : t⁻¹ * q ∈ unipotentBelow b) (ξ : Aˣ) (v₀ : 𝔰.BesselIndex → A)
+    {ρ : Measure (𝔰.BesselIndex → A)} {i : ℕ}
     (hρ : ρ = FloorGroups.floorVolume b ∨ ρ = F.floorQuadricMeasure b) :
     ∫⁻ v : 𝔰.BesselIndex → A in Γ.vecsOfSize i,
         ‖∫ σ : T.G, ψ (ξ * star (v + v₀) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint b σ) *
@@ -205,7 +208,7 @@ lemma correlation_plancherel (ht : t ∈ floorGroup b)
   have h_inv : (partialUnitriangularGroup (b + 1) ⊓ floorGroup b).FixesLeft
       fun σ ↦ F.partialCorrelation (b + 1) k (σ * x) (σ * y) := by
     simp +contextual [hk.partialCorrelation_mul_left, mul_assoc]
-  obtain ⟨f₀, hf₀_meas, hf₀⟩ := exists_factor_orbitPoint b (by fun_prop) h_inv
+  obtain ⟨f₀, _, hf₀⟩ := exists_factor_orbitPoint b (by fun_prop) h_inv
   let f : (𝔰.BesselIndex → A) → ℂ := (Γ.vecsOfSize (j + 6)).indicator fun w ↦ f₀ (t⁻¹ *ᵥ w)
   let φ (w : 𝔰.BesselIndex → A) : ℂ := ψ (ξ * star v₀ ⬝ᵥ T.splitGram *ᵥ w) * f w
   have hf_meas : Measurable f := .indicator (by fun_prop) measurableSet_vecsOfSize
@@ -238,6 +241,8 @@ lemma correlation_plancherel (ht : t ∈ floorGroup b)
     exact lintegral_congr_ae (h_eq.mono fun σ hσ ↦ by simp [φ, hσ, ← ofReal_norm])
   simp only [h_fourier, h_norm]
   exact Γ.fourierSqNormLe_floorQuadricMeasure ξ hρ φ hφ_meas hφ_int hφ_supp
+
+end CorrelationPlancherel
 
 /-! ### Correlations along a Heisenberg group -/
 

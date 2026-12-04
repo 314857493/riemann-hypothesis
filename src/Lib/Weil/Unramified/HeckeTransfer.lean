@@ -397,6 +397,14 @@ lemma pairWeilTarget_apply (h : Gf E m) :
     pairWeilTarget S T a b h f = pairWeil S T a b ((1, 1), 1, h) f :=
   rfl
 
+section HeckeTransfer
+
+variable (hk : card m = card n + k) (ha : CharUnramifiedAt a.baseChange.finPart w)
+  (hb : CharUnramifiedAt b.baseChange.finPart w) (hw : w.IsSplit)
+  (hf : (S.hom T).projOn {w} f = f)
+
+include hk ha hb hw hf
+
 /-- Let S and T be hermitian spaces of ranks n and m = n + k, and let a, b be automorphic characters
 whose base changes are unramified at the split place w of norm q. Let f in 𝒮(Hom(S, T)) be fixed by
 `projOn {w}`. Then f is spherical at w for the Weil action `New.pairWeil` S T a b, (g, h) ↦ a(det h)
@@ -405,9 +413,7 @@ b(det g)⁻¹ ω(x ↦ hxg⁻¹), restricted to the finite unitary groups of T (
 Hecke polynomial `New.heckePolyOp`, ∑_i (−X)^i q^(i choose 2) T_i, at w (for T) and at w̄ (for S).
 Here α = `a.frobValue n w` and β = `b.frobValue m w`, where `c.frobValue N w` = χ(ϖ_w) q^{N/2} with
 χ(x) = c(x/x̄) υ(x)^{−N}. -/
-lemma heckePolyOp_pairWeilTarget (hk : card m = card n + k)
-    (ha : CharUnramifiedAt a.baseChange.finPart w) (hb : CharUnramifiedAt b.baseChange.finPart w)
-    (hw : w.IsSplit) (hf : (S.hom T).projOn {w} f = f) :
+lemma heckePolyOp_pairWeilTarget :
     f ∈ sphericalAt (pairWeilSource S T a b) w ∧
     f ∈ sphericalAt (pairWeilTarget S T a b) w ∧
     ∀ X : ℂ,
@@ -451,9 +457,7 @@ m = n + k, let a and b be unramified at w, and let f be a vacuum at w. Let Λ be
 Λ(ω(g,h)f) = π(g)ρ(h)Λf for all finite adelic g, h. Then Λf is K_w-fixed for π and ρ, and
 P_w^ρ(X)Λf = ∏_{l<k}(1 − q^l αX)·P_{w̄}^π(q^k αβ⁻¹X)Λf, where P is the Hecke polynomial
 `New.heckePolyOp`, q the norm of w, α = `a.frobValue n w` and β = `b.frobValue m w`. -/
-lemma hecke_transfer_of_equivariant (hk : card m = card n + k)
-    (ha : CharUnramifiedAt a.baseChange.finPart w) (hb : CharUnramifiedAt b.baseChange.finPart w)
-    (hw : w.IsSplit) (hf : (S.hom T).projOn {w} f = f) (Λ : 𝒮 (S.hom T) →ₗ[ℂ] W)
+lemma hecke_transfer_of_equivariant (Λ : 𝒮 (S.hom T) →ₗ[ℂ] W)
     (π : Representation ℂ (Gf E n) W) (ρ : Representation ℂ (Gf E m) W)
     (hΛ : ∀ (g : Gf E n) (h : Gf E m), Λ (pairWeil S T a b ((1, g), 1, h) f) = π g (ρ h (Λ f))) :
     Λ f ∈ sphericalAt π w ∧
@@ -482,11 +486,8 @@ contains f, and suppose that for finite g, h the translate ω(g,h)f lies in M an
 ρ(h)B(f,v) = B(ω(g,h)f, π(g)v). If v is K_w-fixed, then B(f,v) is K_w-fixed and
 P_w^ρ(X) B(f,v) = ∏_{l<k}(1 − q^l αX) · B(f, P_w^π(q^k αβ⁻¹X) v), where P is the Hecke polynomial
 `New.heckePolyOp`, α = `a.frobValue n w` and β = `b.frobValue m w` (`New.AutChar.frobValue`). -/
-lemma hecke_transfer_of_pairing (hk : card m = card n + k)
-    (ha : CharUnramifiedAt a.baseChange.finPart w) (hb : CharUnramifiedAt b.baseChange.finPart w)
-    (hw : w.IsSplit) (hf : (S.hom T).projOn {w} f = f)
-    {ρ : Representation ℂ (Gf E m) Z} {M : Submodule ℂ (𝒮 (S.hom T))} (B : M →ₗ[ℂ] W →ₗ[ℂ] Z)
-    (hfM : f ∈ M)
+lemma hecke_transfer_of_pairing {ρ : Representation ℂ (Gf E m) Z}
+    {M : Submodule ℂ (𝒮 (S.hom T))} (B : M →ₗ[ℂ] W →ₗ[ℂ] Z) (hfM : f ∈ M)
     (hB : ∀ (g : Gf E n) (h : Gf E m) (v : W), ∃ Ψ : M,
       Ψ.val = pairWeil S T a b ((1, g), 1, h) f ∧ ρ h (B ⟨f, hfM⟩ v) = B Ψ (π g v))
     {v : W} (hv : v ∈ sphericalAt π w) :
@@ -527,6 +528,8 @@ lemma hecke_transfer_of_pairing (hk : card m = card n + k)
     _ = qPochhammer w.q k (a.frobValue n w * X) •
           B f (heckePolyOp π hw (w.q ^ k * a.frobValue n w / b.frobValue m w * X) v) := by
       rw [h_hecke, LinearMap.smul_apply, h_adjoint]
+
+end HeckeTransfer
 
 /-- Hecke transfer through the transposed theta lift, which sends functions on the group of T to
 functions on the group of S. Let w be split of norm q, S of rank n, T of rank m = n + k, and a, b

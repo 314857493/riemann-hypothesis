@@ -273,23 +273,17 @@ product over `v` of `wave (-simpleRootSum g_v)`. -/
 lemma besselChar_inl_inv (s : GInf E ε) :
     (h.besselChar (s, 1))⁻¹ = ∏ v : InfinitePlace E, wave (-simpleRootSum (h.realCoords s v)) := by
   set x : S.G (𝔸 E) := h.adelicEquiv (s, 1) with hx
-  set z : 𝔸 E := toAdele (-(S.M * S.deltaE : E)⁻¹) * simpleRootSum x with hz
   have hx_fin : S.adelicToFin x = 1 := by
     simpa [← hx, mul_assoc, eq_inv_mul_iff_mul_eq] using h.finiteEquiv_eq_conj_adelicToFin (s, 1)
-  have hz_fin : z.2 = 0 := by
-    simp [hz, ← S.simpleRootSum_adelicToFin, hx_fin, simpleRootSum_eq_zero_of_mem_besselH]
-  have hz_inf (v : InfinitePlace E) :
-      simpleRootSum (h.realCoords s v) = -Real.pi * 2 * Complex.I * z.1 v :=
-    S.simpleRootSum_adelicToInf x v
-  -- With `c = 2πi z_v` one has `c - c̄ = 2πi · 2 Re z_v`; multiply over the infinite places.
-  have h_wave (v : InfinitePlace E) : wave (-simpleRootSum (h.realCoords s v)) =
-      Complex.exp (2 * Real.pi * Complex.I * (2 * (z.1 v).re : ℝ)) := by
-    rw [wave, hz_inf, Complex.sub_conj]
-    exact congrArg Complex.exp (by simp [Complex.ext_iff, mul_assoc])
-  calc (h.besselChar (s, 1))⁻¹ = (stdAddChar E z : ℂ)⁻¹ := rfl
-    _ = Complex.exp (∑ v, 2 * Real.pi * Complex.I * (2 * (z.1 v).re : ℝ)) := by
-        simp [stdAddChar, hz_fin, ← Complex.exp_neg, Finset.mul_sum, mul_assoc, mul_comm Complex.I]
-    _ = ∏ v, wave (-simpleRootSum (h.realCoords s v)) := by simp only [Complex.exp_sum, h_wave]
+  -- The finite factor is trivial at a real point. Take inverses in the product formula.
+  have h_prod : ∏ v : InfinitePlace E, wave (simpleRootSum (h.realCoords s v)) =
+      h.besselChar (s, 1) := by
+    change (∏ v, wave (simpleRootSum (S.adelicToInf x v))) = _
+    rw [besselChar, ← hx]
+    simpa only [hx_fin, unipotentChar_one, div_one] using S.prod_wave_simpleRootSum_adelicToInf x
+  have h_neg (z : ℂ) : wave (-z) = (wave z)⁻¹ := by
+    simp [wave, ← Complex.exp_neg, sub_eq_add_neg, add_comm]
+  simp only [h_neg, Finset.prod_inv_distrib, h_prod]
 
 /-- Suppose `V` fits `S` (the hypothesis `h`), so that `h.realHomeomorph` gives each point of
 `GInf E ε = ∏_v U(diag ε)` a component in the complex unitary group `G₁` at each infinite place `v`.

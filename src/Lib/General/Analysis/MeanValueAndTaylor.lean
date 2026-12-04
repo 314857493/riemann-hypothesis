@@ -6,6 +6,7 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
@@ -14,6 +15,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 public import Lib.Speed
 import Lib.General.Measure.IdempotentKernel
 public import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
+import TauCeti.MeasureTheory.Integral.Circle.Haar
 
 /-!
 # Circle means, Taylor series at zero, a power bound, and smooth matrix operations
@@ -51,13 +53,15 @@ an entire function is determined by its Taylor series at 0.
 
 section CircleMean
 
+namespace New
+
 open MeasureTheory Real AddCircle
 
 /-- Averaging over a probability space of measure preserving maps leaves the integral unchanged.
 Suppose `μ` is s-finite and the maps `T θ` preserve `μ` and are jointly measurable.
 If `f` is integrable and `g x` is the average of `f (T θ x)`, then `f` and `g` have the same
 integral. -/
-theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
+theorem integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [MeasurableSpace Ω]
     {μ : Measure G} [SFinite μ] {ν : Measure Ω} [IsProbabilityMeasure ν]
     {f g : G → ℂ} {T : Ω → G → G} (hT_meas : Measurable T.uncurry)
     (hT : ∀ θ : Ω, MeasurePreserving (T θ) μ μ) (hf : Integrable f μ)
@@ -72,21 +76,18 @@ theorem New.integral_eq_of_probability_mean {G Ω : Type*} [MeasurableSpace G] [
 
 /-- The mean value property: the mean over the unit circle of a function holomorphic on the closed
 unit disc is its value at the centre. -/
-theorem New.integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
+theorem integral_comp_toCircle_eq_apply_zero {f : ℂ → ℂ}
     (hf : DifferentiableOn ℂ f (Metric.closedBall 0 1)) :
     ∫ θ : UnitAddCircle, f θ.toCircle = f 0 := by
-  -- Mathlib's mean value property, with the period of the angle rescaled from `2π` to `1`.
   calc ∫ θ : UnitAddCircle, f θ.toCircle
-      = ∫ t in (0 : ℝ)..1, f (Circle.exp (2 * π * t)) := by
-        simp [← AddCircle.intervalIntegral_preimage 1 0, toCircle, -Circle.coe_exp]
-    _ = circleAverage f 0 1 := by
-        rw [intervalIntegral.integral_comp_mul_left (fun t : ℝ ↦ f (Circle.exp t)) (by positivity)]
-        simp [circleAverage, circleMap]
+      = circleAverage f 0 1 := by
+        simpa only [AddCircle.integral_haarAddCircle, inv_one, one_smul, Complex.ofReal_one,
+          one_mul, add_zero] using AddCircle.integral_haarAddCircle_comp_toCircle (T := 1) f 0 1
     _ = f 0 := (hf.diffContOnCl_ball (by rw [abs_one])).circleAverage
 
 /-- Halving criterion: let `f` be a real function bounded above and `c ≥ 0`. If for every upper
 bound `M ≥ 0` of `f` each value is at most `M / 2` or at most `c`, then `f ≤ c`. -/
-lemma New.le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X, f x ≤ B) (hc : 0 ≤ c)
+lemma le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X, f x ≤ B) (hc : 0 ≤ c)
     (h_halve : ∀ M ≥ (0 : ℝ), (∀ x : X, f x ≤ M) → ∀ x : X, f x ≤ M / 2 ∨ f x ≤ c) (x : X) :
     f x ≤ c := by
   -- Let `s` be the supremum of `f`. Halving the bound `|s|` gives `s ≤ max (|s| / 2) c`, which
@@ -97,6 +98,8 @@ lemma New.le_of_halving {X : Sort*} {f : X → ℝ} {c B : ℝ} (hB : ∀ x : X,
       (fun z ↦ (h_le_sup z).trans (le_abs_self _)) y) (le_max_of_le_right hc)
   have h_sup_le : iSup f ≤ c := by grind
   exact (h_le_sup x).trans h_sup_le
+
+end New
 
 end CircleMean
 
@@ -265,18 +268,8 @@ lemma contDiff_conjTranspose : ContDiff ℝ N (conjTranspose : Matrix l m ℂ �
 
 /-- The exponential of complex square matrices is smooth over `ℝ` for the elementwise norm. -/
 @[fun_prop]
-lemma contDiff_matrix_exp [DecidableEq m] : ContDiff ℝ N (NormedSpace.exp (𝔸 := Matrix m m ℂ)) := by
-  -- The goal uses the elementwise norm, but `exp` is known to be analytic for the operator norm.
-  -- The identity `e` from the first normed space to the second is a continuous linear
-  -- equivalence, so smoothness carries over.
-  open Norms.Operator in
-    let e : (m → m → ℂ) ≃L[ℝ] Matrix m m ℂ := .refl ..
-    have h_exp : ContDiff ℝ N (exp (𝔸 := Matrix m m ℂ)) :=
-      AnalyticOnNhd.contDiff fun A _ ↦ exp_analytic A
-    -- `e` is the identity map, so `e.symm ∘ exp ∘ e` is `exp` itself, now for the elementwise norm
-    have h_conj : ContDiff ℝ N (e.symm ∘ exp (𝔸 := Matrix m m ℂ) ∘ e) :=
-      e.symm.contDiff.comp (h_exp.comp e.contDiff)
-    exact h_conj
+lemma contDiff_matrix_exp [DecidableEq m] : ContDiff ℝ N (NormedSpace.exp (𝔸 := Matrix m m ℂ)) :=
+  TauCeti.contDiff_matrix_exp
 
 end New
 

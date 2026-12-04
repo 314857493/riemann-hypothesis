@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.Algebra.Order.Archimedean.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RingTheory.Henselian
@@ -104,8 +105,10 @@ variable {i j : n} (hij : i ≠ j) {F : Type*} [Field F] [Valued F ℤᵐ⁰]
 
 lemma permGL_mul_transvectionGL (hij : i ≠ j) (a : R) :
     permGL σ * transvectionGL hij a = transvectionGL (σ.injective.ne hij) a * permGL σ := by
-  aesop (add simp [Perm.inv_def, transvection, Matrix.single, toMatrix_mul_apply, Matrix.one_apply,
-    mul_toMatrix_toPEquiv])
+  have h_conj := TauCeti.permutationGL_inv_mul_transvectionUnit_mul_permutationGL
+    σ (σ.injective.ne hij) a
+  rw [mul_assoc, _root_.inv_mul_eq_iff_eq_mul] at h_conj
+  exact Units.ext (by simpa [permGL] using congrArg Units.val h_conj.symm)
 
 /-- In `𝒪[F]`, `residue 𝒪[F] a = 0` if and only if `v a.val < 1`. -/
 @[simp high]
@@ -287,7 +290,7 @@ lemma mem_proIwahori :
     exact ⟨(mem_intGL.mp hg_int).left, hg_tri⟩
   · -- The entries alone suffice: the inverse is then integral too.
     rintro ⟨hg_entries, hg_below, hg_diag⟩
-    obtain ⟨k, hk_mem, hk_val⟩ :=
+    obtain ⟨k, _, hk_val⟩ :=
       exists_proIwahori_coe_eq_of_residue_unitriangular g.val hg_entries hg_below hg_diag
     rwa [← Units.ext hk_val]
 
@@ -581,12 +584,7 @@ lemma compactMean_mem_cyclicSpan [IsSmoothRep ρ] [CompactSpace K] (g : G) {x : 
       simpa using apply_mem_cyclicSpan k _ (apply_mem_cyclicSpan g x hx)
   simpa using h_zero
 
-end New
-
-namespace New
-
-variable {G V : Type*} [Group G] [AddCommGroup V] [Module ℂ V] (ρ : Representation ℂ G V)
-  [TopologicalSpace G] [IsTopologicalGroup G]
+variable (ρ)
 
 /-- The smooth vectors of `ρ`: the `x` fixed by all `g` in some neighbourhood of `1`. -/
 def smoothVectors : Submodule ℂ V where
@@ -597,7 +595,7 @@ def smoothVectors : Submodule ℂ V where
 
 /-- The subrepresentation of `ρ` on its smooth vectors `New.smoothVectors ρ`. -/
 def smoothVectorRep : Representation ℂ G (smoothVectors ρ) :=
-  ρ.subrepresentation (smoothVectors ρ) fun a x hx ↦ by
+  ρ.subrepresentation (smoothVectors ρ) fun a x _ ↦ by
     -- `g` fixes `ρ a x` when `a⁻¹ * g * a` fixes `x`, and this conjugate is near `1` with `g`.
     have h_conj : ∀ᶠ g : G in nhds 1, ρ (a⁻¹ * g * a) x = x :=
       ((continuous_const_mul a⁻¹).mul_const a).tendsto 1 (by simpa)

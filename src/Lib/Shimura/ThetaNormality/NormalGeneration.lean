@@ -204,15 +204,19 @@ private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommR
     (s := Finset.univ) (g := v) ⟨j₀, Finset.mem_univ j₀, hj₀⟩
   exact ⟨j, h_ne, fun j' ↦ (mem_integer_iff O K _).mp (h_div j' (Finset.mem_univ j'))⟩
 
+namespace IsAppellHumbert
+
+variable {O : Type*} [CommRing O] [Algebra O ℂ] {c : V → ℂ}
+  {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
+  [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
+  (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+    algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
+include he_mul
+
 /-- Weighted orthogonality expansion for theta translates indexed by the finite quotient
 `G = B.dualLattice ⧸ L`, with weights `c` and inverses `e` satisfying
 `algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1`. -/
-private lemma IsAppellHumbert.weighted_shift_expand {O : Type*} [CommRing O] [Algebra O ℂ]
-    {c : V → ℂ} {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
-    [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
-    (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
-      algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
-    (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
+private lemma weighted_shift_expand (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
     (Nat.card (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) : O) •
         (x.val z / q) • y.val =
       finrank ℂ (B.thetaSpace χ) •
@@ -241,12 +245,7 @@ private lemma IsAppellHumbert.weighted_shift_expand {O : Type*} [CommRing O] [Al
 does not vanish, one weighted translate `(c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)` is nonzero
 at `z` and its value at `z` divides all other translate values at `z` over the valuation ring
 `O`. -/
-private lemma IsAppellHumbert.exists_max_weighted_shift_eval {O : Type*} [CommRing O] [IsDomain O]
-    [ValuationRing O] [Algebra O ℂ] [IsFractionRing O ℂ] {c : V → ℂ}
-    {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
-    [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
-    (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
-      algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
+private lemma exists_max_weighted_shift_eval [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
     {x : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0)
     {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
     ∃ (j : ι) (s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup),
@@ -279,6 +278,8 @@ private lemma IsAppellHumbert.exists_max_weighted_shift_eval {O : Type*} [CommRi
     exact hu (Subtype.ext h_uk)
   obtain ⟨⟨j, s⟩, h_ne, h_div⟩ := exists_ne_zero_forall_div_mem_range O h_some
   exact ⟨j, s, h_ne, fun j' s' ↦ h_div (j', s')⟩
+
+end IsAppellHumbert
 
 /-- Let `O` be a valuation ring with fraction field `ℂ`, and `f`, `g` finite families of theta
 functions. Suppose that (a) a natural number that is a unit of `O` kills the dual lattice modulo
@@ -875,6 +876,40 @@ private lemma val_thetaShift_div_lt_one_of_scaled_lt_one
       mul_lt_one_of_lt_of_le (h_small d)
         (h_int_b _ (G.thetaShift_mem_normBall hu (h_range.le ⟨c d, rfl⟩)))
 
+omit hf hf_ne in
+include G in
+/-- Reverse direction of `thetaNorm_lt_iff_coords`: under good reduction (`G`), if every scaled
+coordinate `scaled b w₀ = ballMap w₀ (pt b) / s b` is a non-unit, then `‖ballMap w₀‖ < ‖f‖`. -/
+private lemma thetaNorm_lt_of_forall_val_scaled_lt_one
+    (h_range : ballMap.range = normBall B χ v f) {I : Sort*} {pt : I → V}
+    (hpt_cover : ∀ u' : B.dualLattice, ∃ b : I, pt b - u' ∈ L)
+    {scaled : I → W → v.valuationSubring} {s : I → ℂ}
+    (hp_eq : ∀ (b : I) (w : W), (scaled b w : ℂ) = ballMap w (pt b) / s b)
+    {c : I → W} (hc : ∀ b : I, v (scaled b (c b)) = 1)
+    (h_int : ∀ (b : I) (y : V → ℂ), y ∈ normBall B χ v f → v (y (pt b) / s b) ≤ 1)
+    {w₀ : W} (hw₀_theta : ballMap w₀ ∈ B.thetaSpace χ)
+    (h_small : ∀ b : I, v (scaled b w₀) < 1) :
+    B.thetaNorm v (ballMap w₀) < B.thetaNorm v f := by
+  by_contra h_norm
+  -- Take a point `pt b` in `L`; `N` consists of the functions whose scaled value there is a
+  -- non-unit. By `mem_of_mem_normBall`, `ballMap (c b)` would lie in `N`, contradicting `hc b`.
+  obtain ⟨b, hb⟩ : ∃ b : I, pt b ∈ L := by simpa using hpt_cover 0
+  set N : Submodule v.valuationSubring (V → ℂ) :=
+    comap (.smulRight (.proj (pt b)) (s b)⁻¹) (v.ltSubmodule 1)
+  -- By the definitions of `comap` and `ltSubmodule`.
+  have mem_N (y : V → ℂ) : y ∈ N ↔ v (y (pt b) / s b) < 1 := .rfl
+  have h_shift_mem (u' : V) (hu' : u' ∈ B.dualLattice) : B.thetaShift u' (ballMap w₀) ∈ N :=
+    (mem_N _).mpr <|
+      G.val_thetaShift_div_lt_one_of_scaled_lt_one h_range hpt_cover hp_eq hc h_small hb (h_int b)
+        hu'
+  obtain ⟨hc_theta, hc_le⟩ := G.mem_normBall.mp (h_range.le ⟨c b, rfl⟩)
+  have h_ball : ballMap (c b) ∈ normBall B χ v (ballMap w₀) :=
+    G.mem_normBall.mpr ⟨hc_theta, hc_le.trans (not_lt.mp h_norm)⟩
+  have h_mem : ballMap (c b) ∈ N :=
+    G.mem_of_mem_normBall hw₀_theta le_rfl G.isAppellHumbert hw₀_theta hc_theta h_shift_mem h_ball
+  have h_unit : v (ballMap (c b) (pt b) / s b) = 1 := by rw [← hp_eq, hc]
+  exact ((mem_N (ballMap (c b))).mp h_mem).ne h_unit
+
 include G in
 /-- Values at points meeting every class of the dual lattice modulo L detect the reduction. Here L
 is a full lattice in the complex vector space V, B a form for it, χ and f functions V → ℂ, and v a
@@ -887,45 +922,24 @@ lemma thetaNorm_lt_iff_coords (h_range : ballMap.range = normBall B χ v f) {I :
     (hpt_cover : ∀ u : B.dualLattice, ∃ b : I, pt b - u ∈ L) {scaled : I → W → v.valuationSubring}
     (h_scaled : ∀ b : I, IsIntegralCoords (fun w : W ↦ ballMap w (pt b)) (scaled b)) (w₀ : W) :
     B.thetaNorm v (ballMap w₀) < B.thetaNorm v f ↔ ∀ b : I, v (scaled b w₀) < 1 := by
-  -- Every y in the ball has integral scaled values y (pt b) / s b. If ‖ballMap w₀‖ < ‖f‖, then
-  -- ballMap w₀ is a non-unit times such a y. Conversely, if all scaled b w₀ are non-units but
-  -- ‖f‖ ≤ ‖ballMap w₀‖, then by `mem_of_mem_normBall` the whole ball has non-unit scaled values at
-  -- pt b, although scaled b has a unit coordinate.
+  -- Every `y` in the ball has integral scaled values `y (pt b) / s b`. If `‖ballMap w₀‖ < ‖f‖`,
+  -- then `ballMap w₀` is a non-unit times such a `y`; the reverse direction is
+  -- `thetaNorm_lt_of_forall_val_scaled_lt_one`.
   have h_coords : ∀ b : I, ∃ s : ℂ,
       (∀ w : W, (scaled b w : ℂ) = ballMap w (pt b) / s) ∧ ∃ c : W, v (scaled b c) = 1 := by
     simpa only [IsIntegralCoords] using h_scaled
   choose s hp_eq c hc using h_coords
-  have h_ball_mem (i : W) : ballMap i ∈ normBall B χ v f := h_range.le ⟨i, rfl⟩
-  have hw₀_theta : ballMap w₀ ∈ B.thetaSpace χ := (G.mem_normBall.mp (h_ball_mem w₀)).left
+  have hw₀_theta : ballMap w₀ ∈ B.thetaSpace χ := (G.mem_normBall.mp (h_range.le ⟨w₀, rfl⟩)).left
   have h_int (b : I) (y : V → ℂ) (hy : y ∈ normBall B χ v f) : v (y (pt b) / s b) ≤ 1 := by
     obtain ⟨i, rfl⟩ := h_range.ge hy
     simpa [← hp_eq, v.mem_valuationSubring_iff] using (scaled b i).prop
-  constructor
-  · intro h_lt b
-    obtain ⟨γ, y, hy, h_eq, hγ⟩ := G.exists_eq_smul_normBall hf hf_ne hw₀_theta
-    have hγ_lt : v γ < 1 := by simpa [hγ, G.thetaNorm_pos hf hf_ne] using h_lt
-    have hp_mul : (scaled b w₀ : ℂ) = γ * (y (pt b) / s b) := by simp [hp_eq, h_eq, mul_div_assoc]
-    rw [hp_mul, map_mul]
-    exact mul_lt_one_of_lt_of_le hγ_lt (h_int b y hy)
-  intro h_small
-  by_contra h_norm
-  -- Take a point pt b in L; N consists of the functions whose scaled value there is a non-unit.
-  obtain ⟨b, hb⟩ : ∃ b : I, pt b ∈ L := by simpa using hpt_cover 0
-  set N : Submodule v.valuationSubring (V → ℂ) :=
-    comap (.smulRight (.proj (pt b)) (s b)⁻¹) (v.ltSubmodule 1)
-  -- By the definitions of `comap` and `ltSubmodule`.
-  have mem_N (y : V → ℂ) : y ∈ N ↔ v (y (pt b) / s b) < 1 := .rfl
-  have h_shift_mem (u' : V) (hu' : u' ∈ B.dualLattice) : B.thetaShift u' (ballMap w₀) ∈ N :=
-    (mem_N _).mpr <|
-      G.val_thetaShift_div_lt_one_of_scaled_lt_one h_range hpt_cover hp_eq hc h_small hb (h_int b)
-        hu'
-  obtain ⟨hc_theta, hc_le⟩ := G.mem_normBall.mp (h_ball_mem (c b))
-  have h_ball : ballMap (c b) ∈ normBall B χ v (ballMap w₀) :=
-    G.mem_normBall.mpr ⟨hc_theta, hc_le.trans (not_lt.mp h_norm)⟩
-  have h_mem : ballMap (c b) ∈ N :=
-    G.mem_of_mem_normBall hw₀_theta le_rfl G.isAppellHumbert hw₀_theta hc_theta h_shift_mem h_ball
-  have h_unit : v (ballMap (c b) (pt b) / s b) = 1 := by rw [← hp_eq, hc]
-  exact ((mem_N (ballMap (c b))).mp h_mem).ne h_unit
+  refine ⟨fun h_lt b ↦ ?_,
+    G.thetaNorm_lt_of_forall_val_scaled_lt_one h_range hpt_cover hp_eq hc h_int hw₀_theta⟩
+  obtain ⟨γ, y, hy, h_eq, hγ⟩ := G.exists_eq_smul_normBall hf hf_ne hw₀_theta
+  have hγ_lt : v γ < 1 := by simpa [hγ, G.thetaNorm_pos hf hf_ne] using h_lt
+  have hp_mul : (scaled b w₀ : ℂ) = γ * (y (pt b) / s b) := by simp [hp_eq, h_eq, mul_div_assoc]
+  rw [hp_mul, map_mul]
+  exact mul_lt_one_of_lt_of_le hγ_lt (h_int b y hy)
 
 end HasGoodReduction
 

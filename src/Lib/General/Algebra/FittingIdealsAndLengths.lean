@@ -3,6 +3,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Module
 public import Mathlib.NumberTheory.Padics.PadicIntegers
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
 import TauCeti.RingTheory.Length
 public import Aesop.BuiltinRules
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -16,7 +17,6 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 public import Lib.Speed
-import Lib.General.LinearAlgebra.HermiteForm
 
 /-!
 # Relations, relative lengths and Fitting ideals for Selmer group estimates
@@ -312,33 +312,38 @@ lemma addVal_prod (f : m → O) : addVal O (∏ i : m, f i) = ∑ i : m, addVal 
 
 /-- For a square matrix M over a discrete valuation ring O and p in O, the kernel of M acting on
 (O/p)^n (the endomorphism `M • 1`) has O-length at most the valuation of det M, normalised so that a
-uniformiser has valuation 1. It is a consequence of the theorem on elementary divisors. -/
+uniformiser has valuation 1. -/
 lemma length_ker_le_addVal_det (M : Matrix n n O) (p : O) :
     length O (ker (M • 1 : End O (n → QuotSpan p))) ≤ addVal O M.det := by
-  -- In Smith normal form `M = Q * diagonal a * P`, with `P` and `Q` invertible, the kernel lies in
-  -- the image under `P⁻¹` of the product of the `a i`-torsion submodules of `O ⧸ p`, each of which
-  -- is cyclic, so a quotient of `O ⧸ a i`.
-  obtain ⟨Q, -, P, -, a, rfl⟩ := isValuationPair_top.smith_normal_form M
-  have h_cyclic : ∀ i : n, ∃ g : QuotSpan p, torsionBy O (QuotSpan p) (a i) = O ∙ g := fun i ↦
-    (IsPrincipal.of_comap _ (span {p}).mkQ_surjective _).principal
-  choose g hg using h_cyclic
-  let ψ : (∀ i : n, QuotSpan (a i)) →ₗ[O] n → QuotSpan p :=
-    P⁻¹ • piMap fun i ↦ liftQSpanSingleton _ (toSpanSingleton O _ (g i))
-      (show g i ∈ torsionBy O (QuotSpan p) (a i) by simp [hg i])
-  have h_ker : ker ((Q.val * diagonal a * P.val) • 1 : End O (n → QuotSpan p)) ≤ .map ψ ⊤ :=
-    fun w hw ↦ by
-      -- Cancelling `Q` shows that `a i` kills the coordinate `i` of `P • w`.
-      have h_coord : ∀ i : n, ∃ t : O, t • g i = (P.val • w) i := by
-        simpa [mul_smul, funext_iff, diagonal, ← mem_torsionBy_iff, Submodule.mem_span_singleton,
-          hg] using hw
-      choose t ht using h_coord
-      exact ⟨fun i ↦ mkQ _ (t i), mem_top, ((smul_eq_iff_eq_inv_smul P).1 (funext ht).symm).symm⟩
-  calc length O (ker ((Q.val * diagonal a * P.val) • 1 : End O (n → QuotSpan p)))
-    _ ≤ length O (⊤ : Submodule O (∀ i : n, QuotSpan (a i))) := length_le_of_le_map _ ⊤ h_ker
-    _ = addVal O (∏ i : n, a i) := by simp [addVal_prod]
-    -- `det M = det Q * (∏ i, a i) * det P`, so its valuation is no smaller than that of the
-    -- product.
-    _ ≤ addVal O (Q.val * diagonal a * P.val).det := by simp [le_add_right]
+  rcases eq_or_ne p 0 with rfl | hp
+  · rcases eq_or_ne M.det 0 with hdet | hdet
+    · simp [hdet]
+    · -- For `p = 0` and `det M ≠ 0`, `M` is injective on `O^n`, so the kernel is trivial.
+      have h_bot : ker (M • 1 : End O (n → QuotSpan (0 : O))) = ⊥ := eq_bot_iff.2 fun w hw ↦ by
+        choose t ht using fun i ↦ Ideal.Quotient.mk_surjective (w i)
+        have h_eq : M *ᵥ t = M *ᵥ 0 := funext fun i ↦ by
+          have hi : Ideal.Quotient.mk (Ideal.span {(0 : O)}) ((M *ᵥ t) i) = 0 := by
+            simpa [mulVec, dotProduct, Algebra.smul_def, ← ht] using congrFun hw i
+          simpa [Ideal.Quotient.eq_zero_iff_mem] using hi
+        ext i
+        simpa [← ht i] using congrArg (Ideal.Quotient.mk _)
+          (congrFun (mulVec_injective_of_det_ne_zero hdet h_eq) i)
+      rw [h_bot]
+      simp
+  · -- Embed `O ⧸ (p)` into `K ⧸ O`, whose `M`-kernel has length `addVal O M.det`.
+    let K := FractionRing O
+    let ι : QuotSpan p →ₗ[O] K ⧸ range (Algebra.linearMap O K) :=
+      Submodule.subtype _ ∘ₗ (TauCeti.quotientEquivTorsionBySet (K := K) hp).toLinearMap
+    have hι : Function.Injective ι := Subtype.val_injective.comp (LinearEquiv.injective _)
+    have h_maps : ∀ w ∈ ker (M • 1 : End O (n → QuotSpan p)),
+        ι.compLeft n w ∈ M.ker (K ⧸ range (Algebra.linearMap O K)) := fun w hw ↦
+      Matrix.mem_ker.2 fun i ↦ by
+        simpa [compLeft_apply] using congrArg ι (congrFun hw i)
+    calc length O (ker (M • 1 : End O (n → QuotSpan p)))
+        ≤ length O (M.ker (K ⧸ range (Algebra.linearMap O K))) :=
+          length_le_of_injective ((ι.compLeft n).restrict h_maps) fun x y hxy ↦
+            Subtype.ext (funext fun i ↦ hι (congrFun (congrArg Subtype.val hxy) i))
+      _ = addVal O M.det := M.length_ker_eq_addVal_det
 
 /-- Over a discrete valuation ring `O`, let the combined linear readings `f` of `V` in `O/p`
 be injective. If `n i` kills reading `i`, the length of `V` is at most the valuation of
@@ -594,10 +599,14 @@ lemma fittingIdeal.sup_smul_top_le {I : Ideal R} :
   have h_det : det B - det (of n) ∈ I := Ideal.Quotient.eq.1 (by simp [det_apply', ← h_row, h_zero])
   exact mem_sup.2 ⟨det (of n), subset_span ⟨of n, hn, rfl⟩, _, h_det, add_sub_cancel _ _⟩
 
+section SmulMem
+
+variable {r : R} {v : ι → R} (h_smul : r • v ∈ N)
+include h_smul
+
 /-- If `r • v ∈ N` and each row of the square matrix `s` lies in `N` or is equal to `v`, then
 `r * det s` lies in the Fitting ideal of `N`. -/
-lemma mul_det_mem_fittingIdeal {r : R} {v : ι → R} (h_smul : r • v ∈ N) {s : Matrix ι ι R}
-    (hs : ∀ i : ι, s i ∈ N ∨ s i = v) :
+lemma mul_det_mem_fittingIdeal {s : Matrix ι ι R} (hs : ∀ i : ι, s i ∈ N ∨ s i = v) :
     r * det s ∈ fittingIdeal N := by
   by_cases! h_all : ∀ a : ι, s a ∈ N
   · exact Ideal.mul_mem_left _ r (subset_span ⟨s, h_all, rfl⟩)
@@ -618,7 +627,7 @@ lemma mul_det_mem_fittingIdeal {r : R} {v : ι → R} (h_smul : r • v ∈ N) {
 
 This is a case of the inclusion `Fitt(M') * Fitt(M'') ≤ Fitt(M)` for an exact sequence
 `M' → M → M'' → 0`: here `M' = R / (r)` maps to `M = R^ι / N` by `1 ↦ v`. -/
-lemma fittingIdeal.mul_mem_of_smul_mem {r : R} {v : ι → R} (h_smul : r • v ∈ N) :
+lemma fittingIdeal.mul_mem_of_smul_mem :
     ∀ d ∈ fittingIdeal (N ⊔ R ∙ v), r * d ∈ fittingIdeal N :=
   (span_le (p := comap (.mulLeft R r) (fittingIdeal N))).2 <|
     Set.forall_mem_image.2 fun B hB ↦
@@ -626,6 +635,8 @@ lemma fittingIdeal.mul_mem_of_smul_mem {r : R} {v : ι → R} (h_smul : r • v 
         (s := (N : Set (ι → R)) ∪ {v}) LinearMap.proj
         (fun i ↦ by simpa only [← N.sup_span] using hB i)
         fun _ hs ↦ mul_det_mem_fittingIdeal h_smul hs
+
+end SmulMem
 
 /-- Let `I` be a finite ordered set of indices. Suppose that for each `j ∈ I`, every submodule
 `K ≥ N` that contains the `v i` with `i ∈ I`, `i < j` also contains `r j • v j`. Then there is
@@ -649,7 +660,6 @@ lemma fittingIdeal.exists_ge_mul_prod_mem {J : Type*} [LinearOrder J] {I : Finse
     obtain ⟨K, hNK, hsK, hK⟩ := ih fun j hj K hNK h_below ↦ by
       refine h_step j (Finset.mem_insert_of_mem hj) K hNK fun i hi ↦ h_below ?_
       -- The new index `e` is larger than `j`, so `i ≠ e`.
-      have hje : j < e := h_max j hj
       grind
     have he : r e • v e ∈ K := h_step e (Finset.mem_insert_self e s) K hNK fun i ⟨hi, hie⟩ ↦
       hsK ((Finset.mem_insert.1 hi).resolve_left (ne_of_lt hie))

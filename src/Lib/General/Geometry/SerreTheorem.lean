@@ -131,11 +131,16 @@ lemma mul_mem_formSpan_succ {k F : Type*} {ι : Type} [CommRing k] [CommRing F] 
     f * x j ∈ formSpan k x (m + 1) :=
   mul_mem_mul hf (subset_span ⟨j, rfl⟩)
 
+section FormSpanSaturation
+
+variable {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k] [Finite ι] [CommRing F]
+  [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1)
+include hr
+
 /-- Cancellation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite
 family in `F` with `x r = 1`. For all large `D`: if every `f * x j` is the value at `x` of a form of
 degree `D + 1`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k]
-    [Finite ι] [CommRing F] [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1) :
+lemma eventually_mem_formSpan_of_mul :
     ∀ᶠ D : ℕ in atTop, ∀ f : F,
       (∀ j : ι, f * x j ∈ formSpan k x (D + 1)) → f ∈ formSpan k x D := by
   -- Idea: the ideals `I c` of the polynomial ring defined below increase with `c`, hence stabilise
@@ -182,8 +187,7 @@ lemma eventually_mem_formSpan_of_mul {k F : Type*} {ι : Type} [CommRing k] [IsN
 /-- Saturation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite family
 in `F` with `x r = 1`. For all large `D`: if for each `i` some `f * x i ^ N` is the value at
 `x` of a form of degree `D + N`, then `f` is the value at `x` of a form of degree `D`. -/
-lemma eventually_mem_formSpan_of_mul_pow {k F : Type*} {ι : Type} [CommRing k]
-    [IsNoetherianRing k] [Finite ι] [CommRing F] [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1) :
+lemma eventually_mem_formSpan_of_mul_pow :
     ∀ᶠ D : ℕ in atTop, ∀ f : F,
       (∀ i : ι, ∃ N : ℕ, f * x i ^ N ∈ formSpan k x (D + N)) → f ∈ formSpan k x D := by
   classical
@@ -206,6 +210,8 @@ lemma eventually_mem_formSpan_of_mul_pow {k F : Type*} {ι : Type} [CommRing k]
       exact hN i
     · rw [Function.update_of_ne hij, mul_right_comm, add_right_comm]
       exact mul_mem_formSpan_succ j (hN i)
+
+end FormSpanSaturation
 
 /-- The transition functions of the `m`-th power of `L` are products of `m` transition functions
 of `L`. -/
@@ -337,6 +343,43 @@ private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k
     ((hL.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
   exact exists_mul_pow_mem_formSpan_of_isSection hL ht rfl hi hj
 
+/-- For a linear system `N` on an integral scheme `A` over a field `F` and a base change
+`p : A' ⟶ A` along `b : Spec k ⟶ Spec F`, pulling back the generic point of `A` yields a
+quasi-compact scheme-theoretically dominant point `ξ : Spec B ⟶ A'` lying in some chart `i` of
+`N.pull p` whose affine coordinates `(N.pull p).transition i j B ξ` are each zero or a unit. -/
+private lemma exists_dominant_baseChange_point {k F ι : Type} [CommRing k] [Field F]
+    {A : Over (Spec (CommRingCat.of F))} [IsIntegral A.left] {N : LineBundle A.left ι}
+    (A' : Over (Spec (CommRingCat.of k))) (hN : N.IsLinearSystem) {p : A'.left ⟶ A.left}
+    {b : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of F)} (h_pb : IsPullback p A'.hom A.hom b) :
+    ∃ (B : CommRingCat) (ξ : Spec B ⟶ A'.left) (i : ι),
+      IsSchemeTheoreticallyDominant ξ ∧ QuasiCompact ξ ∧ LandsIn ξ ((N.pull p).opens i) ∧
+      ∀ j : ι, (N.pull p).transition i j B ξ = 0 ∨ IsUnit ((N.pull p).transition i j B ξ) := by
+  let η : A.left := genericPoint A.left
+  let ζ : Spec (A.left.residueField η) ⟶ A.left := A.left.fromSpecResidueField η
+  have : IsDominant ζ :=
+    ⟨by simp [DenseRange, ζ, η, dense_iff_closure_eq, range_fromSpecResidueField]⟩
+  have : IsSchemeTheoreticallyDominant ζ := .of_isDominant ζ
+  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
+  have : Flat p := of_isPullback h_pb.flip inferInstance
+  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
+  -- `ξ` is scheme-theoretically dominant by flat base change.
+  have h_dom : IsSchemeTheoreticallyDominant ξ := by
+    rw [← hξ.isoPullback_hom_fst]
+    infer_instance
+  have h_qc : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
+  obtain ⟨i, hζi⟩ := N.exists_landsIn ζ
+  have hi : LandsIn ξ ((N.pull p).opens i) := by
+    change LandsIn (ξ ≫ p) (N.opens i)
+    simpa only [hξ.w] using hζi.comp _
+  -- Every affine coordinate of `ξ` in chart `i` is the image of an element of the residue field
+  -- of `η`, hence is either zero or a unit.
+  have hx (j : ι) : (N.pull p).transition i j B ξ = φ (N.transition i j _ ζ) :=
+    (congrArg (N.transition i j B) hξ.w).trans (hN.isRegularOn_transition i j φ ζ hζi)
+  refine ⟨B, ξ, i, h_dom, h_qc, hi, fun j ↦ ?_⟩
+  by_cases h_zero : N.transition i j _ ζ = 0
+  · exact Or.inl (by rw [hx, h_zero, map_zero])
+  · exact Or.inr (by simpa only [hx] using (Ne.isUnit h_zero).map φ.hom)
+
 /-- A case of Serre's theorem, surjectivity half. Let `N` be a projective embedding (finitely many
 coordinates) of an integral scheme `A` over a field `F`, and `p : A' ⟶ A` the base change along
 `b : Spec k ⟶ Spec F`, with `k` noetherian. For all large `m`, the global sections of `(p^* N) ^ m`
@@ -349,38 +392,10 @@ lemma eventually_span_coordSection {k F ι : Type} [CommRing k] [IsNoetherianRin
     {b : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of F)} (h_pb : IsPullback p A'.hom A.hom b) :
     ∀ᶠ m : ℕ in atTop, ∀ h : ((N.pull p).pow m).IsLinearSystem,
       span k (range (coordSection h)) = ⊤ := by
-  -- Let `ξ : Spec B ⟶ A'` be the base change of the generic point `ζ` of `A`, in the chart `i`.
-  -- Its affine coordinates come from the residue field of `η`, so each is zero or a unit, and
-  -- `eventually_span_coordSection_of_dominant` applies to `N.pull p` on `A'` at `ξ`.
-  let η : A.left := genericPoint A.left
-  let ζ : Spec (A.left.residueField η) ⟶ A.left := A.left.fromSpecResidueField η
-  have : IsDominant ζ :=
-    ⟨by simp [DenseRange, ζ, η, dense_iff_closure_eq, range_fromSpecResidueField]⟩
-  have : IsSchemeTheoreticallyDominant ζ := .of_isDominant ζ
-  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
-  have : Flat p := of_isPullback h_pb.flip inferInstance
-  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
-  -- `ξ` is scheme-theoretically dominant by flat base change.
-  have : IsSchemeTheoreticallyDominant ξ := by
-    rw [← hξ.isoPullback_hom_fst]
-    infer_instance
-  have : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
-  obtain ⟨i, hζi⟩ := N.exists_landsIn ζ
-  have hi : LandsIn ξ ((N.pull p).opens i) := by
-    change LandsIn (ξ ≫ p) (N.opens i)
-    simpa only [hξ.w] using hζi.comp _
-  -- Every affine coordinate of `ξ` in chart `i` is the image of an element of the residue field
-  -- of `η`, hence is either zero or a unit.
-  have hx (j : ι) : (N.pull p).transition i j B ξ = φ (N.transition i j _ ζ) :=
-    (congrArg (N.transition i j B) hξ.w).trans
-      (hN.isLinearSystem.isRegularOn_transition i j φ ζ hζi)
-  have h_coord (j : ι) :
-      (N.pull p).transition i j B ξ = 0 ∨ IsUnit ((N.pull p).transition i j B ξ) := by
-    by_cases h_zero : N.transition i j _ ζ = 0
-    · exact Or.inl (by rw [hx, h_zero, map_zero])
-    · exact Or.inr (by simpa only [hx] using (Ne.isUnit h_zero).map φ.hom)
-  have hN' : (N.pull p).IsProjEmbedding A'.hom := hN.of_isPullback h_pb
-  exact eventually_span_coordSection_of_dominant hN' ξ hi h_coord
+  -- Pull back the generic point of `A` to a dominant point `ξ` of `A'` whose affine coordinates in
+  -- chart `i` are zero or units, then apply `eventually_span_coordSection_of_dominant`.
+  obtain ⟨_, ξ, _, _, _, hi, h_coord⟩ := exists_dominant_baseChange_point A' hN.isLinearSystem h_pb
+  exact eventually_span_coordSection_of_dominant (hN.of_isPullback h_pb) ξ hi h_coord
 
 end SerreSaturation
 

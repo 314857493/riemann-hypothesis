@@ -276,8 +276,15 @@ lemma IsSectionLift.comp {X'' : Over (Spec (CommRingCat.of R''))} {μ : Type}
       (ht : LandsIn (t ≫ 𝟙 X''.left) (M.opens (i, a))) (htb : LandsIn t ((L'.pull g).opens b)) :
       (Θ (Φ s)).val i A (t ≫ 𝟙 X''.left) =
         (w (i, a) * pull (g ≫ f) (s.val a)) A (t ≫ 𝟙 X''.left) := by
-    simp [M, T, IsFrame, IsSection, IsRegularOn] at hu hv hw_eq ht htb ⊢
-    grind
+    rw [Category.comp_id] at ht ⊢
+    have ⟨h_ti, h_ta⟩ : LandsIn t (L''.opens i) ∧ LandsIn (t ≫ g ≫ f) (L.opens a) := by
+      simpa [M] using ht
+    have hw_val : w (i, a) A t = v (i, b) A t * u (b, a) A (t ≫ g) := by
+      simpa [M, T] using hw_eq (i, a) b A t (by simpa [M] using ht) (by simpa [T] using htb)
+    rw [hv.right (Φ s) i b A t h_ti htb,
+      hu.right s b a A (t ≫ g) htb (by simpa [Category.assoc] using h_ta),
+      ← mul_assoc, ← hw_val]
+    simp [Category.assoc]
   simpa [M] using h_left.ext_of_dominant (𝟙 _) h_right (L'.pull g) h_local
 
 /-- If X' is a commutative group scheme over R' whose global functions are constant, two maps
@@ -443,11 +450,15 @@ private lemma coordSection_add_of_mem {U : H → Module.End R (N.H0 R)}
     rw [h.coordSection_eq_of_mem l hl]
   simpa [hU, ← map_add_eq_mul, smul_smul] using h_Ut
 
+section SpanTop
+
+variable [Finite H] (h_span : span R (range (coordSection hN)) = ⊤)
+include h_span
+
 /-- Let the coordinates `X t = coordSection hN t` of the theta structure `h` span `H⁰(N)`, and let
 `U s` send `X t` to `c s t • X (s + t)`. Then the sum of the `U (-l)`, `l ∈ Lg`, maps every section
 into the line through `X 0`. -/
-private lemma sum_apply_mem_span_singleton [Finite H]
-    (h_span : span R (range (coordSection hN)) = ⊤) {U : H → Module.End R (N.H0 R)}
+private lemma sum_apply_mem_span_singleton {U : H → Module.End R (N.H0 R)}
     (hU : ∀ s t : H, U s (coordSection hN t) = c s t • coordSection hN (s + t))
     (v : ↥(N.H0 R)) : (∑ l : Lg, U (-l)) v ∈ R ∙ coordSection hN 0 := by
   -- First apply `U t` to `X l = X 0`.
@@ -471,8 +482,7 @@ private lemma sum_apply_mem_span_singleton [Finite H]
 theta structures `h` and `h'`. Assume that the coordinates of `N` span `H⁰(N)` (`h_span`). Let
 `U s` send `X t` to `c s t • X (s + t)`, and let `T : H⁰(N') → H⁰(N)` be a lift of `f : A ⟶ A'` with
 `T (X' s) = U s (T (X' 0))` for all `s`. Then `f^* N' = N` as linear systems. -/
-lemma pull_eq_of_intertwines [Finite H] (h_span : span R (range (coordSection hN)) = ⊤)
-    {A' : Over (Spec (CommRingCat.of R))} [AddObj A']
+lemma pull_eq_of_intertwines {A' : Over (Spec (CommRingCat.of R))} [AddObj A']
     {η' : H →+ (𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ A')}
     {N' : LineBundle A'.left H} {hN' : N'.IsLinearSystem} {c' : H → AddChar H R}
     (h' : IsThetaStructure Lg η' hN' c') {f : A.left ⟶ A'.left}
@@ -498,6 +508,8 @@ lemma pull_eq_of_intertwines [Finite H] (h_span : span R (range (coordSection hN
   have h_coord (s : H) : T (coordSection hN' s) = a • coordSection hN s := by
     simpa [← ha, hU] using h_intertwine s
   exact hT.pull_eq_of_coordSection hN' hN h_coord
+
+end SpanTop
 
 end IsThetaStructure
 

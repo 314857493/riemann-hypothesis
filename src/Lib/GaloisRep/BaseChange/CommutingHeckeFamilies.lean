@@ -134,6 +134,14 @@ variable (E') in
 place of `S`. -/
 noncomputable def placesAbove : Set (FinPlace E') := FinPlace.below (L := E') E ⁻¹' S.conjClosure
 
+variable (E') in
+omit [CMType E'] in
+/-- If no place of `T` lies in `S` or its conjugate, the places of `E'` above `S` and its
+conjugate are disjoint from those above `T` and its conjugate. -/
+lemma disjoint_placesAbove {S T : Set (FinPlace E)} (h : Disjoint S.conjClosure T) :
+    Disjoint (placesAbove E' S) (placesAbove E' T) :=
+  h.conjClosure_right.preimage (FinPlace.below E)
+
 omit [CMType E] in
 /-- If `σ` pulls the place `u` back to `v`, the component of `σ g` at `u` is the image of the
 component of `g` at `v` under `locMap σ h`, the map of completions given by `σ`, where
@@ -224,17 +232,24 @@ lemma adeleMap_idem_placesAbove :
   ext1 u
   aesop (add simp [adeleMap_apply, idem_apply, placesAbove])
 
+namespace IsStep
+
+variable (hμ : IsStep E' μ)
+include hμ
+
 /-- For a step `hμ : IsStep E' μ`, the underlying carrier of
 `kerCompNorm E' μ` is clopen. -/
-lemma IsStep.isClopen_kerCompNorm (hμ : IsStep E' μ) : IsClopen (kerCompNorm E' μ).carrier :=
+lemma isClopen_kerCompNorm : IsClopen (kerCompNorm E' μ).carrier :=
   OpenSubgroup.isClopen ⟨kerCompNorm E' μ, hμ.isOpen_ker.preimage_of_continuous⟩
 
 /-- For a step `hμ : IsStep E' μ`, there exists a nontrivial element
 `σ : Gal(E'/E)`. -/
-lemma IsStep.exists_gal_ne_one (hμ : IsStep E' μ) : ∃ σ : Gal(E'/E), σ ≠ 1 := by
+lemma exists_gal_ne_one : ∃ σ : Gal(E'/E), σ ≠ 1 := by
   -- The order of the Galois group is the degree, which is prime.
   refine Fintype.exists_ne_of_one_lt_card ?_ 1
   simpa [← card_aut_eq_finrank] using hμ.out.one_lt
+
+end IsStep
 
 /-- Raising `adeleMap (σ : E' →+* E')` to the power `finrank E E'` gives
 `1` when `E'` is Galois over `E`. -/
@@ -617,7 +632,7 @@ lemma exists_remaining_places (H : ∀ w ∈ T, w ∉ S ∧ star w ∉ S)
   have h_disj : Disjoint S.conjClosure T := Set.disjoint_left.2 fun w hw hT ↦
     hw.elim (H w hT).1 (H w hT).2
   have h_notMem_S (u : FinPlace E') (hu : u ∈ placesAbove E' T) : u ∉ placesAbove E' S :=
-    Set.disjoint_right.1 h_disj.conjClosure_right (show u.below E ∈ T.conjClosure from hu)
+    Set.disjoint_right.1 (disjoint_placesAbove E' h_disj) hu
   have h_compl : (placesAbove E' S)ᶜ = placesAbove E' T ∪ placesAbove E' Y :=
     (union_sdiff_cancel (t := (placesAbove E' S)ᶜ) h_notMem_S).symm.trans
       (congrArg (placesAbove E' T ∪ ·) (Set.ext fun u ↦ (h_mem_Y u).symm))

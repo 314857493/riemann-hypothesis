@@ -1,10 +1,10 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.NumberTheory.Padics.Factorial
 public import New.Derivatives.FormalGroup.ThetaProducts
-public import New.UpperBound.Size.ShortColumns
+public import New.UpperBound.Size.PrimeMeasures
+import New.Reduction.Data.LevelAndTwists
 import New.Reduction.Data.Sizes
 
 /-!
@@ -21,7 +21,8 @@ covered by `v(B)` for a product `B` of consecutive integers.
 Notions from other files:
 * `New.Data P`: the data over the parameters `P = (q₀, d)`, with the size parameters `b`, `x`, `x₁`,
   `k`, the exponent `s` and the group `D.Φ` of infinite places of the field `E`.
-* `l₀ = New.l₀ D.towerExp`: the least power of `3` above `27 s`, where `2 ^ s = m ^ 22`.
+* `l₀ = TauCeti.OneSidedBound.l₀ D.towerExp`: the least power of `3` above `27 s`, where
+  `2 ^ s = m ^ 22`.
 * `D.bPlaces`, `D.weight`: the set of `b`-places and the weight `κ` of a place, equal to `b` at the
   `b`-places and to `a / x₁` elsewhere, where `a = x b`.
 * `D.placeOfInt ν`: the place named by the integer `ν`; the partner of `τ` at the exponent `e` is
@@ -54,6 +55,8 @@ Legendre's formula for `v(n!)` is classical.
 
 open Finset Real Nat New.Parameters
 
+open TauCeti.OneSidedBound (l₀ towerDeg)
+
 namespace New.Data
 
 variable {P : Parameters}
@@ -80,9 +83,9 @@ lemma ne_d_of_placeClass_eq (D : Data P) {p e : ℕ} {σ : D.Φ}
   exact d_pow_ne_neg_one e (by simpa [neg_eq_iff_eq_neg] using h_eq_one)
 
 /-- The series of `(y / p ^ e - κ(-p ^ e σ))⁺` over `e ∈ I_p = positivePartnerExponents P.d p` (the
-odd numbers if `p` is inert, all `e ≥ 1` if `p = d`, none if `p` splits) converges; `κ = D.weight`
-is the weight of a place. -/
-lemma summable_posPart_sub_weight (D : Data P) (p : ℕ) [Fact p.Prime] (y : ℝ) (σ : D.Φ) :
+odd numbers if `chiK P.d p = -1`, all `e ≥ 1` if `p = P.d`, none otherwise) converges;
+`κ = D.weight` is the weight of a place. -/
+lemma summable_posPart_sub_weight (D : Data P) (p : ℕ) (y : ℝ) (σ : D.Φ) :
     Summable fun e : ℕ ↦ if e ∈ positivePartnerExponents P.d p then
       (y / p ^ e - D.weight (D.placeOfInt (-p ^ e) * σ))⁺ else 0 := by
   -- Compare with the series of the norms of `y / p ^ e` over the same `e`.
@@ -235,29 +238,30 @@ lemma div_sub_one_le_padicValNat_factorial {p : ℕ} [Fact p.Prime] (n : ℕ) :
 
 namespace Data
 
-variable {P : Parameters}
+variable {P : Parameters} (D : Data P)
 
 /-- The number `n♯ = ⌈6 b / k⌉` of factors given up at each place, for the numbers `b` and `k` of
 the data `D`. -/
-noncomputable def lossFactorCount (D : Data P) : ℕ := ⌈6 * D.b / D.k⌉₊
+noncomputable def lossFactorCount : ℕ := ⌈6 * D.b / D.k⌉₊
 
 /-- The product `B = (l⁻ + 1) ⋯ (l⁻ + n♯)` of the `n♯` integers after `l⁻ = (l - n♯)₊`, where
 `n♯ = D.lossFactorCount`. -/
-noncomputable def lossProduct (D : Data P) (l : ℕ) : ℕ :=
+noncomputable def lossProduct (l : ℕ) : ℕ :=
   (l - D.lossFactorCount + 1).ascFactorial D.lossFactorCount
 
-lemma lossProduct_ne_zero (D : Data P) (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos _ _).ne'
+/-- The loss product `D.lossProduct l` is strictly nonzero. -/
+lemma lossProduct_ne_zero (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos _ _).ne'
 
 /-- `v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`, as the product
 `B = D.lossProduct l` of `n♯ = D.lossFactorCount` consecutive integers is a multiple of `n♯!`. -/
-lemma padicValNat_factorial_lossFactorCount_le (D : Data P) {p : ℕ} [Fact p.Prime] (l : ℕ) :
+lemma padicValNat_factorial_lossFactorCount_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
     padicValNat p D.lossFactorCount ! ≤ padicValNat p (D.lossProduct l) :=
   padicValNat_mono_of_dvd (factorial_dvd_ascFactorial _ _) (D.lossProduct_ne_zero l)
 
 /-- `v(l!) ≤ v(l⁻!) + v(B)` with `v = padicValNat p`, for `l⁻ = (l - n♯)₊`, `n♯ = D.lossFactorCount`
 and the product `B = D.lossProduct l` of the `n♯` integers after `l⁻`, as `l!` divides
 `(l⁻ + n♯)! = l⁻! B`. -/
-lemma padicValNat_factorial_le_add_lossProduct (D : Data P) {p : ℕ} [Fact p.Prime] (l : ℕ) :
+lemma padicValNat_factorial_le_add_lossProduct {p : ℕ} [Fact p.Prime] (l : ℕ) :
     padicValNat p l ! ≤
       padicValNat p (l - D.lossFactorCount)! + padicValNat p (D.lossProduct l) := by
   rw [Nat.padicValNat_def (n := (l - _)!), Nat.padicValNat_def (n := D.lossProduct l),
@@ -267,13 +271,13 @@ lemma padicValNat_factorial_le_add_lossProduct (D : Data P) {p : ℕ} [Fact p.Pr
 
 /-- `x ^ 42 ≤ n♯ = ⌈6 b / k⌉` for the numbers `x`, `b` and `k` of the data `D`, as `b` is far larger
 than `x` and `k`. -/
-lemma x_pow_le_lossFactorCount (D : Data P) : D.x ^ 42 ≤ D.lossFactorCount :=
+lemma x_pow_le_lossFactorCount : D.x ^ 42 ≤ D.lossFactorCount :=
   (D.le_of_hasLogBound : D.x ^ 42 ≤ (⌈6 * D.b / D.k⌉₊ : ℝ))
 
 /-- Legendre's formula up to `O(log b)`: for `n ≤ 2 b` and `p ≥ 3`, the `p`-adic valuation
 `v(n!) = padicValNat p n!` lies between `n / (p - 1) - (log b + 2)` and `n / (p - 1)`; here `b` is
 the size parameter of the data `D` and `D.logB = log b`. -/
-lemma padicValNat_factorial_mem_Icc_of_le (D : Data P) {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p) {n : ℕ}
+lemma padicValNat_factorial_mem_Icc_of_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p) {n : ℕ}
     (hn : n ≤ 2 * D.b) :
     (padicValNat p n ! : ℝ) ∈ Set.Icc (n / (p - 1) - (D.logB + 2)) (n / (p - 1) : ℝ) := by
   -- The number of digits of `n` in base `p ≥ e` is at most `⌈log b⌉ + 1`.
@@ -293,7 +297,7 @@ lemma padicValNat_factorial_mem_Icc_of_le (D : Data P) {p : ℕ} [Fact p.Prime] 
 
 This is a consequence of Legendre's formula for the `p`-adic valuation of factorials, applied
 through two-sided bounds on `v(n!)` for `n ≤ 2 b`. -/
-lemma padicValNat_factorial_add_add_le (D : Data P) {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p)
+lemma padicValNat_factorial_add_add_le {p : ℕ} [Fact p.Prime] (hp3 : 3 ≤ p)
     {n₁ n₂ n₃ : ℕ} (hn : (n₁ + n₂ + n₃ : ℕ) ≤ 2 * D.b) :
     (padicValNat p (n₁ + n₂ + n₃)! : ℝ) ≤
       padicValNat p n₁ ! + padicValNat p n₂ ! + padicValNat p n₃ ! + 3 * (D.logB + 2) := by
@@ -308,43 +312,45 @@ lemma padicValNat_factorial_add_add_le (D : Data P) {p : ℕ} [Fact p.Prime] (hp
 
 /-- `n♯ / p - 1 ≤ v(n♯!) ≤ v(B)` for the `p`-adic valuation `v = padicValNat p`,
 `n♯ = D.lossFactorCount` and the product `B = D.lossProduct l` of `n♯` consecutive integers. -/
-lemma lossFactorCount_div_sub_one_le (D : Data P) {p : ℕ} [Fact p.Prime] (l : ℕ) :
+lemma lossFactorCount_div_sub_one_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
     (D.lossFactorCount / p - 1 : ℝ) ≤ padicValNat p (D.lossProduct l) := by
   grw [div_sub_one_le_padicValNat_factorial, D.padicValNat_factorial_lossFactorCount_le l]
 
 /-- The term `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` for `e ∈ I_p = positivePartnerExponents P.d p`, and
 `0` for the other `e`; `κ` is the weight of a place. -/
-noncomputable def partnerMinTerm (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) : ℝ :=
+noncomputable def partnerMinTerm (p : ℕ) (τ : D.Φ) (e : ℕ) : ℝ :=
   if e ∈ positivePartnerExponents P.d p then
     min (D.weight τ / p ^ e : ℝ) (D.weight (P.partner D.towerExp p e τ)) else 0
 
 /-- The sum `R_τ` of `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` over `e ∈ I_p` (the odd numbers if `p` is
 inert, all `e ≥ 1` if `p = d`); `κ` is the weight of a place. -/
-noncomputable def partnerMinSum (D : Data P) (p : ℕ) (τ : D.Φ) : ℝ :=
+noncomputable def partnerMinSum (p : ℕ) (τ : D.Φ) : ℝ :=
   ∑' e : ℕ, D.partnerMinTerm p τ e
 
-lemma partnerMinTerm_nonneg (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) :
+/-- Each partner minimum term `D.partnerMinTerm p τ e` is nonnegative. -/
+lemma partnerMinTerm_nonneg (p : ℕ) (τ : D.Φ) (e : ℕ) :
     0 ≤ D.partnerMinTerm p τ e := by
   unfold partnerMinTerm
   positivity
 
 /-- Each term `D.partnerMinTerm p τ e` is at most `κ(τ) / p ^ e`, where `κ(τ) = D.weight τ` is the
 weight of `τ`. -/
-lemma partnerMinTerm_le_div (D : Data P) (p : ℕ) (τ : D.Φ) (e : ℕ) :
+lemma partnerMinTerm_le_div (p : ℕ) (τ : D.Φ) (e : ℕ) :
     D.partnerMinTerm p τ e ≤ D.weight τ / p ^ e := by
   unfold partnerMinTerm
   split_ifs
   · exact min_le_left _ _
   · positivity
 
-lemma partnerMinSum_nonneg (D : Data P) {p : ℕ} (τ : D.Φ) : 0 ≤ D.partnerMinSum p τ :=
+/-- The partner minimum series sum `D.partnerMinSum p τ` is nonnegative. -/
+lemma partnerMinSum_nonneg {p : ℕ} (τ : D.Φ) : 0 ≤ D.partnerMinSum p τ :=
   tsum_nonneg (D.partnerMinTerm_nonneg p τ)
 
 /-- The identity `γ_p |κ| - S_p = v(π_p) ∑ R_τ`, the last sum over the infinite places `τ` of `E`.
 The weights are `κ = D.weight`, with sum `|κ|`. Then `S_p = D.localPrimeSumTotal p`, the predicted
 valuation, is the sum over `τ` of `v(π_p) ∑ (κ(τ) / p ^ e - κ(-p ^ e τ))⁺` over `e ∈ I_p`, and
 `R_τ = D.partnerMinSum p τ` is the sum of `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` over the same `e`. -/
-lemma mul_sum_weight_sub_localPrimeSumTotal (D : Data P) (p : ℕ) [Fact p.Prime] :
+lemma mul_sum_weight_sub_localPrimeSumTotal (p : ℕ) :
     gammaPrime P.d p * ∑ τ : D.Φ, (D.weight τ : ℝ) - D.localPrimeSumTotal p =
       piPrimeValuation P.d p * ∑ τ : D.Φ, D.partnerMinSum p τ := by
   -- At each place use `γ_p = v(π_p) ∑ p ^ (-e)`, the sum over `e ∈ I_p`, and
@@ -361,21 +367,22 @@ lemma mul_sum_weight_sub_localPrimeSumTotal (D : Data P) (p : ℕ) [Fact p.Prime
   rw [← h_sub]; field [(piPrimeValuation_pos P.d p).ne']
 
 /-- Off the `b`-places the weight of a place is `a / x₁`. -/
-lemma weight_of_notMem (D : Data P) {τ : D.Φ} (hτ : τ ∉ D.bPlaces) :
+lemma weight_of_notMem {τ : D.Φ} (hτ : τ ∉ D.bPlaces) :
     (D.weight τ : ℝ) = D.a / D.x₁ := by
   rw [cast_weight, ite_eq_right hτ]
 
 /-- A `b`-place has weight `a / x = b`, as `a = x b`. -/
-lemma weight_of_mem (D : Data P) {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : (D.weight τ : ℝ) = D.b := by
+lemma weight_of_mem {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : (D.weight τ : ℝ) = D.b := by
   rw [cast_weight, ite_eq_left hτ, cast_a, mul_div_cancel_left₀ _ (exp_ne_zero D.logX : D.x ≠ 0)]
 
-lemma b_le_weight (D : Data P) {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : D.b ≤ D.weight τ :=
+/-- For `b`-places `τ`, the parameter `b` is bounded by `D.weight τ`. -/
+lemma b_le_weight {τ : D.Φ} (hτ : τ ∈ D.bPlaces) : D.b ≤ D.weight τ :=
   (D.weight_of_mem hτ).ge
 
 /-- For any `n` and `e`, the term of `R_τ` with exponent `e + n` is at most `b / (p ^ n 2 ^ e)`, the
 general term of a geometric series with sum `2 b / p ^ n`. The term at an exponent `i` is
 `D.partnerMinTerm p τ i`. -/
-lemma partnerMinTerm_add_le (D : Data P) {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) (n e : ℕ) :
+lemma partnerMinTerm_add_le {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) (n e : ℕ) :
     D.partnerMinTerm p τ (e + n) ≤ 2 * D.b / p ^ n / 2 / 2 ^ e := by
   have hp2 : (2 : ℝ) ≤ p := mod_cast hp.out.two_le
   calc D.partnerMinTerm p τ (e + n) ≤ D.weight τ / p ^ (e + n) := D.partnerMinTerm_le_div p τ _
@@ -385,19 +392,19 @@ lemma partnerMinTerm_add_le (D : Data P) {p : ℕ} [hp : Fact p.Prime] (τ : D.�
 
 /-- The series of the terms `D.partnerMinTerm p τ e` over `e` converges, by comparison with a
 geometric series. -/
-lemma summable_partnerMinTerm (D : Data P) {p : ℕ} [Fact p.Prime] (τ : D.Φ) :
+lemma summable_partnerMinTerm {p : ℕ} [Fact p.Prime] (τ : D.Φ) :
     Summable (D.partnerMinTerm p τ) :=
   (summable_geometric_two' _).of_nonneg_of_le (D.partnerMinTerm_nonneg p τ)
     (D.partnerMinTerm_add_le τ 0)
 
 /-- Let `n ≥ l₀ / 2`, where `l₀ = l₀ D.towerExp` is the least power of `3` above `27 D.towerExp`.
 Then the terms `D.partnerMinTerm p τ e`, `e ≥ n`, add up to at most `2 b / (k p)`. -/
-lemma tsum_partnerMinTerm_add_le (D : Data P) {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) {n : ℕ}
+lemma tsum_partnerMinTerm_add_le {p : ℕ} [hp : Fact p.Prime] (τ : D.Φ) {n : ℕ}
     (hn : l₀ D.towerExp ≤ 2 * n) :
     ∑' e : ℕ, D.partnerMinTerm p τ (e + n) ≤ 2 * D.b / (D.k * p) := by
   have hp2 : (2 : ℝ) ≤ p := mod_cast hp.out.two_le
   have hk_pos : (0 : ℝ) < D.k := mod_cast D.k_pos
-  have h_towerExp_lt : D.towerExp < n := by linarith [mul_lt_l₀ D.towerExp]
+  have h_towerExp_lt : D.towerExp < n := by linarith [TauCeti.OneSidedBound.lt_l₀ D.towerExp]
   obtain ⟨n', rfl⟩ : ∃ n' : ℕ, n = n' + 1 := exists_eq_succ_of_ne_zero h_towerExp_lt.ne_bot
   have hk_le : (D.k : ℝ) ≤ p ^ n' :=
     calc (D.k : ℝ) ≤ 2 ^ D.towerExp := D.le_of_hasLogBound
@@ -412,7 +419,7 @@ lemma tsum_partnerMinTerm_add_le (D : Data P) {p : ℕ} [hp : Fact p.Prime] (τ 
 /-- If `e < l₀ / 2` and `(τ, e)` is not a near pair, then the term `D.partnerMinTerm p τ e` is at
 most `a / x₁`. This term is `min (κ(τ) / p ^ e) (κ(-p ^ e τ))` if `e` lies in the set `I_p` and `0`
 otherwise. -/
-lemma partnerMinTerm_le_of_not_isNearPair (D : Data P) {p : ℕ} [hp : Fact p.Prime] {τ : D.Φ} {e : ℕ}
+lemma partnerMinTerm_le_of_not_isNearPair {p : ℕ} [hp : Fact p.Prime] {τ : D.Φ} {e : ℕ}
     (he : 2 * e < l₀ D.towerExp) (h_not_near : ¬D.IsNearPair p τ e) :
     D.partnerMinTerm p τ e ≤ D.a / D.x₁ := by
   by_cases h_start : τ ∈ D.bPlaces
@@ -430,11 +437,11 @@ lemma partnerMinTerm_le_of_not_isNearPair (D : Data P) {p : ℕ} [hp : Fact p.Pr
 `κ(τ) / p ^ e₀ ≤ c + 1` if it occurs. Then `R_τ ≤ c + 1 + l₀ a / x₁ + 2 b / (k p)`: the term of the
 near pair is at most `c + 1`, each other term with `e < l₀ / 2` at most `a / x₁`, and the rest add
 up to at most `2 b / (k p)`. -/
-lemma partnerMinSum_le (D : Data P) {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : ℝ} (hc : 0 ≤ c)
+lemma partnerMinSum_le {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : ℝ} (hc : 0 ≤ c)
     (h_near : ∀ e : ℕ, D.IsNearPair p τ e → e = e₀ ∧ (D.weight τ : ℝ) / p ^ e ≤ c + 1) :
     D.partnerMinSum p τ ≤ c + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p) := by
   -- Cut the series at `n = ⌈l₀ / 2⌉`.
-  obtain ⟨n, hn_lower, hn_upper⟩ : ∃ n : ℕ, l₀ D.towerExp ≤ 2 * n ∧ 2 * n ≤ l₀ D.towerExp + 1 :=
+  obtain ⟨n, hn_lower, _⟩ : ∃ n : ℕ, l₀ D.towerExp ≤ 2 * n ∧ 2 * n ≤ l₀ D.towerExp + 1 :=
     ⟨(l₀ D.towerExp + 1) / 2, by lia, by lia⟩
   have h_term_le (e : ℕ) (he : e ∈ range n) :
       D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁ := by
@@ -458,7 +465,7 @@ lemma partnerMinSum_le (D : Data P) {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ :
 /-- For a prime `p ≤ k` and any `l`, the errors at one place add up to at most
 `3 b / (k p) ≤ n♯ / p - 1 ≤ v(B)`. There are three errors: `3 (log b + 2) + x ^ 42 + 1`, which is at
 most the weight `a / x₁` off the `b`-places; `l₀` times that weight; and `2 b / (k p)`. -/
-lemma error_le_padicValNat_lossProduct (D : Data P) {p : ℕ} [hp : Fact p.Prime] (hk : p ≤ D.k)
+lemma error_le_padicValNat_lossProduct {p : ℕ} [hp : Fact p.Prime] (hk : p ≤ D.k)
     (l : ℕ) :
     3 * (D.logB + 2) + D.x ^ 42 + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p) ≤
       padicValNat p (D.lossProduct l) := by
@@ -469,7 +476,7 @@ lemma error_le_padicValNat_lossProduct (D : Data P) {p : ℕ} [hp : Fact p.Prime
     one_le_mul_of_one_le_of_one_le (by simp) D.le_of_hasLogBound
   have h_gap : (l₀ D.towerExp + 1) * (D.a / D.x₁) ≤ D.b / (D.k * p) :=
     calc (l₀ D.towerExp + 1) * (D.a / D.x₁) ≤ (81 * D.towerExp + 1) * (D.a / D.x₁) := by
-          grw [l₀_le_mul D.towerExp_ne_zero, cast_mul, cast_ofNat]
+          grw [TauCeti.OneSidedBound.l₀_le D.towerExp_ne_zero, cast_mul, cast_ofNat]
       _ ≤ D.b / (D.k * D.k) := D.le_of_hasLogBound
       _ ≤ D.b / (D.k * p) := by grw [hk]
   have h_length : 6 * (D.b / (D.k * p)) ≤ D.lossFactorCount / p := by

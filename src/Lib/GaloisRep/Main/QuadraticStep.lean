@@ -3,6 +3,7 @@ module
 import Mathlib.NumberTheory.ArithmeticFunction.Carmichael
 import Mathlib.NumberTheory.LSeries.PrimesInAP
 import Mathlib.NumberTheory.SumTwoSquares
+import TauCeti.Data.ZMod.IntUnitsPower
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Splitting
 public import Lib.ClassField.Grunwald
 import Lib.Adelic.Reduction.FirstMinimumShortBases
@@ -77,7 +78,7 @@ private lemma dvd_of_card_mul_carmichael_lt_totient {m p : ℕ} [Fact p.Prime] {
   -- Carmichael exponent `λ(m)`, giving `φ(m) ≤ #S * λ(m)`.
   by_contra h_not
   have hp : p.Prime := Fact.out
-  obtain ⟨K, hK⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
+  obtain ⟨K, _⟩ : ∃ K : IntermediateField ℚ E, IsCyclotomicExtension {m} ℚ K :=
     ⟨_, hζ.intermediateField_adjoin_isCyclotomicExtension _⟩
   obtain ⟨x, hx⟩ := ZMod.isUnit_prime_of_not_dvd hp h_not
   have h_order : orderOf (p : ZMod m) ≤ ArithmeticFunction.carmichael m := by
@@ -105,7 +106,7 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : HasPrimitiveRoot5040 E]
   classical
   -- At most four primes of `E` lie above `u.q`, so `u.q` divides any divisor `m` of `5040` with
   -- `4 λ(m) < φ(m)`. Both `80` and `63` violate `φ(m) ≤ 4 λ(m)` and they are coprime.
-  by_contra h_none
+  by_contra
   obtain ⟨ζ, hζ⟩ := U.exists_primitive_root
   obtain ⟨-, hp, h_over⟩ := hu.isSplit_and_prime_q
   have : Fact u.q.Prime := ⟨hp⟩
@@ -144,9 +145,8 @@ lemma exists_norm_uniformiser (E : Type*) [Field E] [NumberField E] [IsCMField E
       P.valuation E ↑(-D : 𝓞 E) = WithZero.exp (-1) := by
   obtain ⟨i, ω, hi_sq, hi_star, hω_trace, hω_norm⟩ :=
     HasPrimitiveRoot5040.exists_mul_self_eq_neg_one_and_mul_star_eq_two (E := E)
-  obtain ⟨j, b, hb_odd, hRb⟩ := exists_eq_two_pow_mul_odd hR
+  obtain ⟨j, b, _, hRb⟩ := exists_eq_two_pow_mul_odd hR
   let C : ℕ := 1 + b * (2 + 8 * b)
-  have hC_mod_four : C % 4 = 3 := by obtain ⟨t, rfl⟩ := hb_odd; dsimp [C]; ring_nf; omega
   have hC : C.Coprime R := by cases j <;> simp [hRb, C, coprime_mul_iff_right, parity_simps]
   have : NeZero R := ⟨hR⟩
   obtain ⟨q, hq_large, hq, hq_mod⟩ : ∃ q > C * n * absNorm (differentIdeal ℤ (𝓞 E)),
@@ -222,17 +222,12 @@ private lemma sqrtSign_conjGal [IsCMField E] (hb : b ^ 2 = algebraMap E Ω x)
       _ = _ := by simp
 
 private noncomputable def signToQZ : ℤˣ →* Multiplicative QZ :=
-  (QZ.ofZMod 2).toMultiplicative.comp <|
-    MonoidHom.mk' (fun u : ℤˣ ↦ Multiplicative.ofAdd (if u = 1 then 0 else 1)) fun u v ↦ by
-      rcases Int.units_eq_one_or u with rfl | rfl
-      · simp
-      · rcases Int.units_eq_one_or v with rfl | rfl <;>
-          simp [← ofAdd_add, show (1 : ZMod 2) + 1 = 0 from rfl]
+  (QZ.ofZMod 2).toMultiplicative.comp
+    (AddEquiv.toMultiplicativeRight TauCeti.additiveIntUnitsAddEquiv).toMonoidHom
 
 private lemma signToQZ_eq_one_iff (u : ℤˣ) : signToQZ u = 1 ↔ u = 1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl
-  · simp
-  · simpa [signToQZ] using (QZ.ofZMod_injective (n := 2)).ne (by decide : (1 : ZMod 2) ≠ 0)
+  apply map_eq_one_iff signToQZ
+  exact QZ.ofZMod_injective.comp TauCeti.additiveIntUnitsAddEquiv.injective
 
 /-- The quadratic character `Gal(Ω/E) → ℚ/ℤ` of `E(b)`, composing `sqrtSign` with `ℤˣ ↪ ℚ/ℤ`. -/
 private noncomputable def sqrtChar (hb : b ^ 2 = algebraMap E Ω x) (hb_ne : b ≠ 0) :

@@ -111,9 +111,15 @@ lemma splits_of_forall_root_pow_card_eq [IsAlgClosed K]
   exact (TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap (K := k) x).mp
     (h_roots_fixed x (mem_aroots.mp hx).2)
 
+section Label
+
+variable (hc : IsLabel r c)
+
+include hc
+
 /-- A label `c` of degree `r` that splits over `k` is the product of the `X - charName T (χ i)`
 for some `r` multiplicative characters `χ i` of `k`. -/
-lemma IsLabel.exists_eq_prod_charName_of_splits (hc : IsLabel r c) (h_splits : c.Splits) :
+lemma IsLabel.exists_eq_prod_charName_of_splits (h_splits : c.Splits) :
     ∃ χ : Fin r → MulChar k ℂ, c = ∏ i : Fin r, (X - C (charName T (χ i) : k)) := by
   -- Induct on the irreducible factors. Each factor `P` splits, so it is `X - a` with `a ≠ 0`,
   -- and every unit `a` is the name of a character.
@@ -133,14 +139,14 @@ lemma IsLabel.exists_eq_prod_charName_of_splits (hc : IsLabel r c) (h_splits : c
 
 /-- `IsLabel.exists_eq_prod_charName_of_splits` with the splitting of `c` tested on its roots in
 `K`: each is fixed by `x ↦ x ^ q`, where `q` is the order of `k`. -/
-lemma IsLabel.exists_eq_prod_charName_of_root_pow_card_eq (hc : IsLabel r c)
+lemma IsLabel.exists_eq_prod_charName_of_root_pow_card_eq
     (h_roots_fixed : ∀ x : K, aeval x c = 0 → x ^ Nat.card k = x) :
     ∃ χ : Fin r → MulChar k ℂ, c = ∏ i : Fin r, (X - C (charName T (χ i) : k)) :=
   hc.exists_eq_prod_charName_of_splits T (splits_of_forall_root_pow_card_eq h_roots_fixed)
 
 /-- For a label `c` of degree `r`, the character `New.labelChar T c` lives in dimension `r`: its
 part of rank `r` is the whole of it. -/
-lemma rankPart_labelChar (hc : IsLabel r c) : (labelChar T c).rankPart r = labelChar T c := by
+lemma rankPart_labelChar : (labelChar T c).rankPart r = labelChar T c := by
   refine hc.induction_irreducible_mul K (Hall.ext (by simp))
     fun P r c _ξ hP_monic hP_irred _hP_coeff _hP_root ih ↦ Hall.ext fun m g ↦ ?_
   rw [map_mul, labelChar_eq_greenTau T hP_irred hP_monic, rankPart, ite_eq_left_iff,
@@ -165,7 +171,7 @@ the mean, over the corner block x, of Ξ_c at the block triangular matrix with d
 and corner x. Here τ_P is Green's class function, (−1)^d times the dimension-d part of Green's
 cuspidal function, and Ξ_c is the parabolic-induction product of the τ_Q over the irreducible
 factors Q of c. -/
-lemma skew_greenTau_labelChar_eq_zero (hc : IsLabel r c) {d : ℕ} (hP : Irreducible P)
+lemma skew_greenTau_labelChar_eq_zero {d : ℕ} (hP : Irreducible P)
     (hP_label : IsLabel d P) (h_not_dvd : ¬P ∣ c) :
     skew d (greenTau T P) (labelChar T c) = 0 := by
   -- Induct on the factors of `c`, using that `skew d (greenTau T P)` is a derivation.
@@ -183,7 +189,7 @@ lemma skew_greenTau_labelChar_eq_zero (hc : IsLabel r c) {d : ℕ} (hP : Irreduc
 /-- Let T be faithful (`New.IsFaithfulMulChar`) and c a label of degree r with c(1) ≠ 0. Then
 ⟨Ξ_c, A * 1⟩ = ⟨Ξ_c, A⟩ on GL_r(k) for every class function A, where * is parabolic induction and 1
 the constant function. -/
-lemma rankInner_labelChar_mul_constOne (hc : IsLabel r c) (h_eval_one : c.eval 1 ≠ 0) (A : Hall k) :
+lemma rankInner_labelChar_mul_constOne (h_eval_one : c.eval 1 ≠ 0) (A : Hall k) :
     rankInner r (labelChar T c) (A * constOne) = rankInner r (labelChar T c) A := by
   refine hc.induction_irreducible_mul K (fun _ A ↦ by simp [rankInner])
     (fun P r c _ hP_monic hP_irred hP_coeff _ ih h_one A ↦ ?_) h_eval_one A
@@ -212,7 +218,7 @@ irreducible and distinct: the class functions Ξ_c attached to labels of one deg
 This corresponds to the Deligne–Lusztig orthogonality formula, restricted to GL_r and to the class
 functions Ξ_c of labels of degree r, which are defined by Green's formula rather than by
 Deligne–Lusztig induction. -/
-lemma rankInner_labelChar (hc : IsLabel r c) (c' : k[X]) (hc' : IsLabel r c') :
+lemma rankInner_labelChar (c' : k[X]) (hc' : IsLabel r c') :
     rankInner r (labelChar T c) (labelChar T c') = if c = c' then 1 else 0 := by
   -- Induct on the factors of `c`. A factor `greenTau T P` moves to the right as the derivation
   -- `skew`, which removes `P` from `c'` if `P ∣ c'` and gives `0` otherwise.
@@ -227,7 +233,7 @@ lemma rankInner_labelChar (hc : IsLabel r c) (c' : k[X]) (hc' : IsLabel r c') :
   · rw [skew_greenTau_labelChar_eq_zero T hc' hP_irred hP_label h_not_dvd,
       ite_eq_right fun h_eq ↦ h_not_dvd ⟨c, h_eq.symm⟩]
     simp [rankInner, finMean]
-  · obtain ⟨h_monic, h_sq, h_deg, h_coeff⟩ := hc'
+  · obtain ⟨h_monic, h_sq, h_deg, _⟩ := hc'
     have hc''_monic := hP_monic.of_mul_monic_left h_monic
     have hc''_label : IsLabel r c'' := ⟨hc''_monic, h_sq.of_mul_right,
       by simpa [hP_monic.natDegree_mul hc''_monic] using h_deg,
@@ -240,6 +246,8 @@ lemma rankInner_labelChar (hc : IsLabel r c) (c' : k[X]) (hc' : IsLabel r c') :
       skew_of_isCuspidal isCuspidal_greenTau hP_irred.natDegree_pos.ne',
       (rankInner_greenTau hP_irred hP_coeff hP_monic).1 P hP_irred hP_monic hP_coeff]
     simp [ih c'' hc''_label, hP_irred.ne_zero]
+
+end Label
 
 /-- This is a case of Green's theorem: let K be an algebraically closed field over the finite field
 k, with an injective multiplicative character T : K → ℂ. Let c be a label of degree |n|, i.e. a
@@ -268,8 +276,12 @@ lemma IsLabel.isIrreducibleChar_labelChar (hc : IsLabel (Fintype.card n) c) :
     isClassFunction_evalGL (h_norm.trans_ne one_ne_zero) h_norm h_degree
     fun χ hχ _ _ ↦ hχ.exists_classInner_eq h_virtual
 
+variable (hc : IsLabel r c)
+
+include hc
+
 /-- Green's function with label `c` is a character of `GL n k` for every `n`. -/
-lemma IsLabel.isChar_labelChar (hc : IsLabel r c) : IsChar ((labelChar T c).evalGL (n := n)) := by
+lemma IsLabel.isChar_labelChar : IsChar ((labelChar T c).evalGL (n := n)) := by
   -- `labelChar T c` is an irreducible character in dimension `r` and vanishes in the others.
   obtain rfl | h_card_ne := eq_or_ne (Fintype.card n) r
   · exact (hc.isIrreducibleChar_labelChar (n := n) T).isChar
@@ -282,14 +294,14 @@ lemma IsLabel.isChar_labelChar (hc : IsLabel r c) : IsChar ((labelChar T c).eval
 /-- Green's function with label `c` lifts to itself over `ℕ` along the trivial extension `k/k`. This
 is `IsLabel.isChar_labelChar` in terms of `Lift`: for each m, Ξ_c on GL_m(k) is an ℕ-combination of
 characters. -/
-lemma lift_labelChar_self (hc : IsLabel r c) : Lift ℕ (labelChar T c) (labelChar T c) := by
+lemma lift_labelChar_self : Lift ℕ (labelChar T c) (labelChar T c) := by
   intro m
   exact hasCommonLift_of_gal_trivial Subsingleton.eq_one
     (hc.isChar_labelChar (n := Fin m) T).mem_virtualChars fun g ↦ by simp
 
 /-- If x_χ = `New.charName` T χ is not a root of the label c, then the skewing operator of the
 character χ of GL_1(k) kills Ξ_c. -/
-lemma skew_detChar_labelChar_eq_zero (hc : IsLabel r c) {χ : MulChar k ℂ}
+lemma skew_detChar_labelChar_eq_zero {χ : MulChar k ℂ}
     (h_not_root : c.eval (charName T χ : k) ≠ 0) :
     skew 1 ((detChar χ).rankPart 1) (labelChar T c) = 0 := by
   -- `(detChar χ).rankPart 1` is `greenTau T P` for the linear `P = X - charName T χ`.
@@ -319,11 +331,10 @@ attribute [local instance low] Fintype.ofFinite
 variable {n ι : Type _} [Fintype n] [DecidableEq n] [Fintype ι] [DecidableEq ι] {k : Type _}
   [Field k] [Finite k]
 
-/-- For a Green label `p`, the label idempotent equals the primitive central idempotent of an
-irreducible representation with Green character `Ξ_p`. -/
+/-- For a Green label `p`, the label idempotent equals the primitive central idempotent of a
+representation with Green character `Ξ_p`. -/
 private lemma labelIdem_eq_primitiveCentralIdempotent
-    [Invertible (Nat.card (GL n k) : ℂ)] (p : Polynomial k) (hp : IsLabel (Fintype.card n) p)
-    (V : FDRep ℂ (GL n k)) [Representation.IsIrreducible V.ρ]
+    (p : Polynomial k) (hp : IsLabel (Fintype.card n) p) (V : FDRep ℂ (GL n k))
     (hV : V.character = (labelChar (faithfulChar k) p).evalGL) :
     labelIdem n p = TauCeti.Representation.primitiveCentralIdempotent V.ρ := by
   classical
@@ -344,7 +355,7 @@ distinct polynomials have product zero. -/
 lemma labelIdem_orthogonal : OrthogonalIdempotents (labelIdem (k := k) n) := by
   classical
   refine OrthogonalIdempotents.iff_mul_eq.mpr fun c d ↦ ?_
-  obtain h | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
+  obtain _ | ⟨hc, hd⟩ := em' (IsLabel (Fintype.card n) c ∧ IsLabel (Fintype.card n) d)
   · -- If `c` or `d` is not a label of degree `|n|`, one factor is `0`.
     aesop (add simp labelIdem)
   let : Invertible (Nat.card (GL n k) : ℂ) :=
@@ -413,7 +424,7 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
     ⟨.mk'' (1 + vecMulVec (E.symm (g.val - 1, x)) l)
       (by simpa [h_det] using g.isUnit.map LinearMap.det), _, rfl⟩
   have h_param : Bijective (uncurry param) := by
-    refine ⟨?_, fun ⟨g, u, hu⟩ ↦ ⟨(g.det • 1, (E u).2), ?_⟩⟩
+    refine ⟨?_, fun ⟨g, u, _⟩ ↦ ⟨(g.det • 1, (E u).2), ?_⟩⟩
     · rintro ⟨g, x⟩ ⟨g', x'⟩ h_param_eq
       have h_vecMulVec_eq :
           vecMulVec (E.symm (g.val - 1, x)) l = vecMulVec (E.symm (g'.val - 1, x')) l := by
@@ -571,7 +582,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
   -- The period of `ξ ^ l ^ a` under `x ↦ x ^ Nat.card k` divides `3 ^ (e + 1)`; it is enough to see
   -- that it does not divide `3 ^ e`.
   have h_one_lt_card : 1 < Nat.card k := one_lt_card
-  obtain ⟨s, hs_sub⟩ : 9 ∣ Nat.card k ^ 3 ^ e - 1 :=
+  obtain ⟨s, _⟩ : 9 ∣ Nat.card k ^ 3 ^ e - 1 :=
     h_nine.trans (sub_one_dvd_pow_sub_one _ (3 ^ e))
   have hs : Nat.card k ^ 3 ^ e = 9 * s + 1 := by grind
   obtain ⟨hξ_ne, hξ_fixed⟩ : ξ ≠ 0 ∧ ξ ^ Nat.card k ^ 3 ^ (e + 1) = ξ := by
@@ -587,7 +598,7 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
     intro h_dvd_pow
     have h_three_dvd_b : 3 ∣ b := by lia
     obtain rfl : 3 = l := prime_eq_prime_of_dvd_pow prime_three hl (h_three_dvd_b.trans h_dvd_pow)
-    obtain ⟨i, hi_le, hb_eq⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
+    obtain ⟨i, -, _⟩ : ∃ i ≤ a, b = 3 ^ i := (dvd_prime_pow hl).mp h_dvd_pow
     -- `b ≥ 3`, `b = 3` would force `s = 0`, and `9` divides `3 ^ (i + 2)` but not `b`.
     rcases i with _ | _ | i <;> grind [one_lt_pow]
   have h_period : minimalPeriod (fun x : K ↦ x ^ Nat.card k) (ξ ^ l ^ a) = 3 ^ (e + 1) := by
@@ -625,13 +636,13 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
     greenCuspidal k (thetaChar T (.card k ^ P.natDegree) (algebraMap k K a * y)) (simClassOf f) =
       w (simClassOf f) * greenCuspidal k (thetaChar T (.card k ^ P.natDegree) y) (simClassOf f) by
     -- Both sides vanish unless `m = P.natDegree`, where `h_cusp` applies.
-    by_cases hm : m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
+    by_cases m = P.natDegree <;> simp_all [mul_comm (w (simClassOf f)), mul_assoc]
   -- By `greenCuspidal_simClassOf_eq_mul`, compare the two characters at `z` when the eigenvalues
   -- of `f` are the `z ^ q ^ i`, `i < deg P`, `q = |k|`. Then `w (simClassOf f)` is `θ` at the
   -- norm of `z`, which is the value at `z` of the character named by `a` for `q ^ deg P`
   -- (`thetaChar_eq_apply_norm_pow`).
-  refine fun hm ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
-  by_cases hz : z = 0
+  refine fun _ ↦ greenCuspidal_simClassOf_eq_mul _ _ fun z ↦ ?_
+  by_cases z = 0
   · -- At `z = 0` both sides vanish.
     simp_all [w, θ, ← range_val, MulChar.map_zero, prod_pow_eq_pow_sum]
   · simp_all [w, θ, thetaChar_mul, root_pow_card_pow_pred_eq_one hP_irred hP_coeff hy,

@@ -67,21 +67,26 @@ namespace Space
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] [Nonempty n]
   {s : n → ℤˣ} (V : Space E n s)
 
+section KernelTerms
+
+variable (k : GInf E s → ℂ) (φ : Gf E n → ℂ)
+
 /-- The term of the rational point `γ`, with the weight `a γ`, in the kernel of `k ⊗ φ` at the
 pair of points `g, x`: the weight times the value of `k ⊗ φ` at `g⁻¹ γ x`. -/
-def kernelTerm (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (a : U V.J → ℂ) (g : G E s) (γ : U V.J)
-    (x : G E s) : ℂ :=
+def kernelTerm (a : U V.J → ℂ) (g : G E s) (γ : U V.J) (x : G E s) : ℂ :=
   a γ * (k (g⁻¹ * V.ratEmbed γ * x).1 * φ (g⁻¹ * V.ratEmbed γ * x).2)
 
 /-- The value of `k ⊗ φ` at `x⁻¹ γ x` if the characteristic polynomial of `γ` lies in `S`, and
 `0` otherwise. -/
-abbrev polyTerm (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (S : Set E[X]) (γ : U V.J) (x : G E s) : ℂ :=
+abbrev polyTerm (S : Set E[X]) (γ : U V.J) (x : G E s) : ℂ :=
   V.kernelTerm k φ (fun γ : U V.J ↦ S.indicator 1 ((γ : GL n E) : Matrix n n E).charpoly) x γ x
 
 /-- The value of `k ⊗ φ` at `x⁻¹ γ x` if the characteristic polynomial of `γ` is irreducible, and
 `0` otherwise. -/
-abbrev irreducibleTerm (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (γ : U V.J) (x : G E s) : ℂ :=
+abbrev irreducibleTerm (γ : U V.J) (x : G E s) : ℂ :=
   V.polyTerm k φ {P : E[X] | Irreducible P} γ x
+
+end KernelTerms
 
 section
 
@@ -226,7 +231,7 @@ theorem exists_tsum_enorm_kernelTerm_le {B : ℕ} {k : GInf E s → ℂ} {j : �
   obtain ⟨D, hD, h_crude⟩ := V.exists_tsum_majorant_le φ
   have hC_nonneg : 0 ≤ C := le_trans (by positivity) (hC 1)
   set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
-  refine ⟨C * D, mul_nonneg hC_nonneg hD, fun Z g x r hr h_large ↦ ?_⟩
+  refine ⟨C * D, mul_nonneg hC_nonneg hD, fun Z g x r _ h_large ↦ ?_⟩
   have h_term (γ : U V.J) : ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
       C * r ^ j * majorant φ (8 * card n ^ 2 + 1) (g⁻¹ * V.ratEmbed γ * x) := by
     by_cases hγ : γ ∈ Z
@@ -248,13 +253,16 @@ theorem exists_tsum_enorm_kernelTerm_le {B : ℕ} {k : GInf E s → ℂ} {j : �
         rw [← ENNReal.ofReal_mul (by positivity)]
         ring_nf
 
+section
+variable {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B) (φ : TestFunction (Gf E n))
+  (hk : ∃ C : ℝ, ∀ g : GInf E s,
+    ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
+include hB φ hk
+
 /-- If `k` has decay of order `B > 8 (card n)²`, then the sum of the moduli of the terms of any
 set `Z` of rational points in the kernel of `k ⊗ φ` at `g, x` is bounded by a power of the height of
 `x`, uniformly in `Z` and `g`. In particular the kernel converges absolutely. -/
-theorem exists_tsum_enorm_kernelTerm_le_height {B : ℕ} {k : GInf E s → ℂ}
-    (hB : 8 * card n ^ 2 < B) (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C) :
+theorem exists_tsum_enorm_kernelTerm_le_height :
     ∃ C ≥ (0 : ℝ), ∀ (Z : Set (U V.J)) (g x : G E s),
       ∑' γ : U V.J, ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ₑ ≤
         ENNReal.ofReal (C * V.height x ^ (4 * Core.numInfPlaces E * card n ^ 2)) := by
@@ -266,38 +274,30 @@ theorem exists_tsum_enorm_kernelTerm_le_height {B : ℕ} {k : GInf E s → ℂ}
 
 /-- If `k` has decay of order greater than `8 (card n)²`, then the terms of the rational points in
 `Z` in the kernel of `k ⊗ φ` are summable. -/
-theorem summable_kernelTerm {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B)
-    (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
-    (Z : Set (U V.J)) (g x : G E s) :
+theorem summable_kernelTerm (Z : Set (U V.J)) (g x : G E s) :
     Summable fun γ : U V.J ↦ V.kernelTerm k φ (Z.indicator 1) g γ x := by
   obtain ⟨C, -, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB φ hk
   exact Summable.of_eNorm ((h_bound Z g x).trans_lt ENNReal.ofReal_lt_top).ne
 
+omit φ in
 /-- For a fixed real kernel of sufficient decay, the partial kernel at `g, x` is linear in the
 finite test function. -/
-def partialKernelLinear {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B)
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
-    (Z : Set (U V.J)) (g x : G E s) : TestFunction (Gf E n) →ₗ[ℂ] ℂ where
-  toFun φ := V.partialKernel k φ Z g x
-  map_add' φ ψ := by
+def partialKernelLinear (Z : Set (U V.J)) (g x : G E s) : TestFunction (Gf E n) →ₗ[ℂ] ℂ where
+  toFun ψ := V.partialKernel k ψ Z g x
+  map_add' ψ χ := by
     simp only [partialKernel]
-    rw [← (V.summable_kernelTerm hB φ hk Z g x).tsum_add (V.summable_kernelTerm hB ψ hk Z g x)]
+    rw [← (V.summable_kernelTerm hB ψ hk Z g x).tsum_add (V.summable_kernelTerm hB χ hk Z g x)]
     exact tsum_congr fun γ ↦ by simp [kernelTerm, mul_add]
-  map_smul' c φ := by
+  map_smul' c ψ := by
     simp [partialKernel, kernelTerm, ← tsum_mul_left, mul_left_comm _ c]
 
 /-- If `k` has decay of order greater than `8 (card n)²`, then the values of `k ⊗ φ` at `x⁻¹ γ x`,
 for the rational points `γ` with characteristic polynomial in `S`, are summable. -/
-theorem summable_polyTerm {B : ℕ} {k : GInf E s → ℂ} (hB : 8 * card n ^ 2 < B)
-    (φ : TestFunction (Gf E n))
-    (hk : ∃ C : ℝ, ∀ g : GInf E s,
-      ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
-    (S : Set E[X]) (x : G E s) :
+theorem summable_polyTerm (S : Set E[X]) (x : G E s) :
     Summable fun γ : U V.J ↦ V.polyTerm k φ S γ x := by
   simpa only [polyTerm_eq_kernelTerm_indicator] using V.summable_kernelTerm hB φ hk _ x x
+
+end
 
 omit [Nonempty n] in
 /-- For a hermitian space `V`, an adelic point `x`, a cusp frame `A` of size `δ` for `V.move x`,
@@ -345,12 +345,12 @@ theorem exists_tsum_enorm_kernelTerm_le_of_notMem {B : ℕ} {k : GInf E s → �
           (C * (δ ^ card n * V.height x) ^ (4 * Core.numInfPlaces E * card n ^ 2)) := by
   set f : ℕ := Core.numInfPlaces E
   set d : ℕ := 4 * f * card n ^ 2
-  obtain ⟨C, hC, h_bound⟩ :=
+  obtain ⟨C, _, h_bound⟩ :=
     V.exists_tsum_enorm_kernelTerm_le (add_le_of_thirteen_mul_cube_le card_pos hB) φ hk
   obtain ⟨-, h_compact, -⟩ := φ.property
   -- If `⟨y', γ y⟩ ≠ 0` for short lattice vectors, then `x⁻¹ γ x` is large at infinity, provided
   -- that its finite component lies in the support of `φ`.
-  obtain ⟨c, hc, h_large⟩ := V.exists_one_le_pow_mul_prod_norm h_compact.isCompact
+  obtain ⟨c, _, h_large⟩ := V.exists_one_le_pow_mul_prod_norm h_compact.isCompact
   refine ⟨C * (c ^ card n) ^ d, by positivity, fun x δ A Z hZ ↦ ?_⟩
   have hδ : 0 ≤ δ := by
     let j : n := Classical.choice inferInstance
@@ -379,13 +379,13 @@ theorem exists_tsum_enorm_irreducibleTerm_le {B : ℕ} {k : GInf E s → ℂ}
   -- which no rational point with irreducible polynomial keeps.
   set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
   obtain ⟨κ, -, h_cusp⟩ := exists_height_le_or_cuspFrame (s := s) (⊤ : OpenSubgroup (Gf E n))
-  obtain ⟨C₀, hC₀, h_low⟩ := V.exists_tsum_enorm_kernelTerm_le_height
+  obtain ⟨C₀, _, h_low⟩ := V.exists_tsum_enorm_kernelTerm_le_height
     (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ hk
   obtain ⟨C₁, -, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ hk
   refine ⟨max (C₀ * κ ^ d) (C₁ * κ ^ d), fun x ↦ ?_⟩
   have h_height : 0 < V.height x := V.height_pos x
   simp only [irreducibleTerm, polyTerm_eq_kernelTerm_indicator]
-  rcases h_cusp V x with h_height_le | ⟨δ, -, h_scale, A, -⟩
+  rcases h_cusp V x with _ | ⟨δ, -, h_scale, A, -⟩
   · -- The height is bounded, so the bound by a power of the height suffices.
     refine (h_low _ x x).trans (ENNReal.ofReal_le_ofReal (le_max_of_le_left ?_))
     gcongr
@@ -416,11 +416,11 @@ theorem exists_norm_partialKernel_spanStabilizer_le {B : ℕ} {k : GInf E s → 
           ((γ : GL n E) : Matrix n n E).charpoly ∈ S} x x‖ ≤
         C * (δ ^ card n * V.height x) ^ (4 * Core.numInfPlaces E * card n ^ 2) := by
   set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
-  obtain ⟨C, hC, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height
+  obtain ⟨C, _, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height
     (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ he.decay
   -- In a cusp of size `δ`, a bounded continuous function of level `J` that is fixed by `k` and
   -- invariant under the rational radical is at most `(δ / δ₀) ^ (card n * d)` times its bound.
-  obtain ⟨δ₀, hδ₀, h_decay⟩ := exists_norm_le_of_radicalCovered (s := s) he (card n * d)
+  obtain ⟨δ₀, _, h_decay⟩ := exists_norm_le_of_radicalCovered (s := s) he (card n * d)
   refine ⟨C / δ₀ ^ (card n * d), fun x δ A h_cover S ↦ ?_⟩
   set Z : Set (U V.J) :=
     {γ | γ ∈ spanStabilizer V.J A.isotropicCols ∧ ((γ : GL n E) : Matrix n n E).charpoly ∈ S}
@@ -467,14 +467,14 @@ theorem exists_norm_tsum_polyTerm_le {B : ℕ} {k : GInf E s → ℂ} (hB : 13 *
   obtain ⟨κ, -, h_cusp⟩ := exists_height_le_or_cuspFrame (s := s) ⟨J, hJ.isOpen⟩
   set d := 4 * Core.numInfPlaces E * card n ^ 2
   have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB
-  obtain ⟨C₀, hC₀, h₀⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB_sum φ he.decay
-  obtain ⟨C₁, hC₁, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ he.decay
+  obtain ⟨C₀, _, h₀⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB_sum φ he.decay
+  obtain ⟨C₁, _, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ he.decay
   obtain ⟨C₂, h_keeps⟩ := V.exists_norm_partialKernel_spanStabilizer_le hB φ he h_level
   refine ⟨max (C₀ * κ ^ d) (C₂ * κ ^ d + C₁ * κ ^ d), fun x S ↦ ?_⟩
   have := V.height_pos x
   let inS : Set (U V.J) := {γ | ((γ : GL n E) : Matrix n n E).charpoly ∈ S}
   rw [tsum_congr fun γ ↦ V.polyTerm_eq_kernelTerm_indicator k φ S γ x]
-  rcases h_cusp V x with h_height_le | ⟨δ, ⟨hδ, -⟩, h_scale, A, h_cover⟩
+  rcases h_cusp V x with _ | ⟨δ, ⟨_, -⟩, h_scale, A, h_cover⟩
   · -- The height is bounded, so the bound by a power of the height suffices.
     refine le_max_of_le_left <| (norm_tsum_le_of_tsum_enorm_le (by positivity) (h₀ _ x x)).trans ?_
     gcongr

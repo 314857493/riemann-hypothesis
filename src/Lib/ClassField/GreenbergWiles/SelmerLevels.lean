@@ -139,15 +139,18 @@ lemma DiscreteModule.Z1.eq_zero_on_decompGroup {M : DiscreteModule R G} (x : Z1 
 
 /-! ### Selmer cocycles, `N`-units and split places -/
 
+section SelmerZ1
+
+variable (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
+  (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V))
+
 /-- The Selmer cocycles: the submodule of continuous 1-cocycles `x : Gal(Ω/K) → V` that satisfy
 three conditions. (a) `x g = 0` for every `g` in the inertia group of a place over a prime outside
 `S ∪ P`. (b) For every prime `v ∈ S`, the restriction of `x` to the decomposition group of the
 chosen valuation subring `A v` lies in the given submodule `L v` of functions on that group.
 (c) `x c = 0` for every complex conjugation `c`. The conditions are put on cocycles, not on
 cohomology classes. -/
-def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) (P : Set (FinPlace K)) :
-    Submodule R (Gal(Ω/K) → V) :=
+def selmerZ1 (P : Set (FinPlace K)) : Submodule R (Gal(Ω/K) → V) :=
   Z1 V.ρ ⊓
     -- (a) the values on the inertia groups above the primes outside `S ∪ P` are zero
     Submodule.pi (inertiaAbove (S ∪ P)ᶜ) ⊥ ⊓
@@ -159,14 +162,14 @@ def selmerZ1 (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
       Submodule.pi {c : Gal(Ω/K) | IsComplexConj c} ⊥)
 
 /-- Selmer cocycles remain Selmer cocycles when additional primes are allowed to ramify. -/
-lemma selmerZ1.mono (S : Set (FinPlace K)) (A : FinPlace K → ClosurePlace)
-    (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → V)) :
-    Monotone (selmerZ1 V S A L) := by
+lemma selmerZ1.mono : Monotone (selmerZ1 V S A L) := by
   rintro P Q hPQ x ⟨⟨hz, hunr⟩, hlocal⟩
   refine ⟨⟨hz, ?_⟩, hlocal⟩
   rintro g ⟨v, hv, hg⟩
   have hv' : v ∉ S ∪ P := Set.notMem_subset (Set.union_subset_union_right S hPQ) hv
   exact hunr g ⟨v, hv', hg⟩
+
+end SelmerZ1
 
 /-- Let `G` be a Galois group of `Ω` over a number field `K`, for instance an open subgroup of
 another such group, and `S` a finite set of primes of `K`. For a finite discrete `G`-module, only
@@ -193,7 +196,7 @@ theorem finite_cocycles_unramified_outside (V : DiscreteModule R G) [Finite V]
       tendsto_place_comap_cofinite (algebraMap K (fixedFieldOf U)) hS.compl_mem_cofinite
   -- `T`: a finite set of primes of the fixed field of `U` that contains those above `S`, such that
   -- principal ideles and ideles that are units outside `T` generate all finite ideles.
-  obtain ⟨T, hT_fin : Finite T, hST : FinPlace.below K ⁻¹' S ⊆ T,
+  obtain ⟨T, _ : Finite T, hST : FinPlace.below K ⁻¹' S ⊆ T,
     hT_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤⟩ :=
       exists_superset_sup_idelesUnitOff_eq_top h_fin_above
   -- `res z`: the values of `z` at representatives modulo `U` and on the decomposition groups at
@@ -401,7 +404,7 @@ def liftToSubgroup (B : OpenSubgroup G) (Q : OpenNormalSubgroup B.1) (hUB : U.1.
     -- decomposition groups over `s.v i` are in `U ≤ B`, so the two cosets agree.
     obtain rfl : i = j :=
       s.v_injective (by simpa [h_below] using congrArg (FinPlace.below K) h_eq)
-    obtain ⟨t, ht⟩ := (h_eq ▸ hw (i, x) : IsPlaceOver _ (w (i, y))).exists_smul B.1 (hw (i, y))
+    obtain ⟨t, _⟩ := (h_eq ▸ hw (i, x) : IsPlaceOver _ (w (i, y))).exists_smul B.1 (hw (i, y))
     have h_dec : t * ((σ x)⁻¹ * σ y) ∈ decompGroup G ((σ y)⁻¹ • s.valuationSubring i) := by
       simpa [mul_smul]
     rw [← hσ x, ← hσ y, QuotientGroup.eq.2

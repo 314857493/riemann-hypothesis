@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import New.UpperBound.Seesaw.IntegralAsCosetSum
 public import New.UpperBound.Seesaw.UnfoldingStages
 import Lib.Weil.Periods.LatticeBounds
@@ -136,8 +137,8 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
 classes of the elements of `D.chosenLevel` (integral points that reduce to `1` at the chosen places)
 for `j = 0`, and a chosen cut (`IsStageCut`) for `j > 0`. -/
 def cutPoints : ∀ j : ℕ, j ≤ 2 * D.ϱ + 1 → Finset (Gf D.E (D.Y j) ⧸ levelY ϑ j)
-  | 0, _ => (finite_quotient_image_of_isCompact (IsLevel.isOpen (K := levelY ϑ 0))
-      (IsLevel.isCompact (K := D.chosenLevel))).toFinset
+  | 0, _ => (IsCompact.finite_image_mk (IsLevel.isCompact (K := D.chosenLevel))
+      ⟨levelY ϑ 0, IsLevel.isOpen⟩).toFinset
   | k + 1, hk => (exists_isStageCut ϑ (k + 1) hk).choose
 
 /-- For `k + 1 ≤ 2 ϱ + 1` the set `cutPoints ϑ (k + 1)` is a cut (`IsStageCut`). -/
@@ -294,7 +295,7 @@ lemma cutSumAt_smul {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
   · have h_update : (fun i : ℕ ↦ h i • update c k x i) =
         update (fun i : ℕ ↦ update h k 1 i • c i) k (h k • x) := by
       ext i
-      obtain rfl | hi := eq_or_ne i k <;> simp [*]
+      obtain rfl | _ := eq_or_ne i k <;> simp [*]
     simp only [toPerm_apply, h_update, h_eq, cutMultiplicity_smul]
 
 /-- Let `S` be a function on tuples of classes modulo the levels `levelY ϑ i` with values in a
@@ -355,7 +356,7 @@ lemma isAdmissibleCombination_cutSumAt {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1)
   refine ⟨1, .one, update y k ⟨x, mem_localLevel_of_mem_cutPoints ϑ hc⟩, Set.mem_univ _, ?_⟩
   rw [one_smul]
   congr! with i
-  obtain rfl | hi := eq_or_ne i k <;> simp [*, QuotientGroup.mk]
+  obtain rfl | _ := eq_or_ne i k <;> simp [*, QuotientGroup.mk]
 
 /-- Let `k ≤ 2 ϱ + 2` and let `S` be a function from tuples of classes modulo the levels
 `levelY ϑ i` to a complex vector space `M`. Let `cutSum` be the sum of `S` over `Ω_0 × ⋯ × Ω_{k-1}`,

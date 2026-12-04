@@ -437,7 +437,7 @@ lemma IsTestCohomEquiv.of_connected (hX : IsCohomContinuous Λ X)
   have h_colim : ∀ {c : Set (Ideal R)} [IsDirectedOrder c] [Nonempty c],
       ∃ t : Limits.Cocone (Subtype.mono_coe fun a : Ideal R ↦ a ∈ c).functor,
         IsFilteredColimit (G.mapCocone t) ∧ IsFilteredColimit (K.mapCocone t) := by
-    intro c hc_directed hc_nonempty
+    intro c _ _
     have h_inter {A : CommRingCat} {y : Y.obj A} (hy : ∀ j : c, y ∈ (U j).obj A) :
         y ∈ (U (sSup c)).obj A := by
       simpa [hU.mem_sSup_iff] using hy
@@ -837,7 +837,7 @@ lemma isCohomContinuous (h : IsProperOver s) : IsCohomContinuous Λ Z := by
   obtain ⟨T, a, ha⟩ := h.valuative_cover
   have h_dense : HasCohomDenseImage Λ (pointMap a) := by
     refine h.hasCohomDenseImage_pointMap_of_generic_lifts a fun O y ↦ ?_
-    obtain ⟨u, hu⟩ := ha O (Z.map (ofHom O.subtype) y) (by simp)
+    obtain ⟨u, _⟩ := ha O (Z.map (ofHom O.subtype) y) (by simp)
     exact ⟨u, by rwa [← map_comp_apply]⟩
   exact .of_hasCohomDenseImage (h.isRelAffine_pointMap a) h_dense
 

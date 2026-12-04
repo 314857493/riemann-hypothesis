@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.Order.Star.Real
@@ -147,8 +148,8 @@ lemma RealPlace.exists_norm_le_of_besselLength_le {T : ℝ} (hT : besselLength y
     ∃ u ∈ besselU, ‖(u * y).val.val‖ ≤ T := by
   -- The infimum gives `s` in `besselS` with `‖s * y‖ + 1 < T + 1`. Write `s⁻¹ = u * embedH w` with
   -- `u` in `besselU`; then `embedH w * s = u⁻¹`, and `embedH w` does not change the norm.
-  obtain ⟨s, hs⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
-  obtain ⟨u, hu, w, hs_eq⟩ := exists_besselU_mul_toBesselH s⁻¹.property
+  obtain ⟨s, _⟩ := exists_lt_of_ciInf_lt (hT.trans_lt (lt_add_one T))
+  obtain ⟨u, hu, w, _⟩ := exists_besselU_mul_toBesselH s⁻¹.property
   have h_inv : embedH w * s.val = u⁻¹ := by simp_all [inv_eq_iff_eq_inv]
   refine ⟨u⁻¹, inv_mem hu, ?_⟩
   rw [← h_inv, mul_assoc, norm_embedH_mul]
@@ -328,23 +329,8 @@ lemma norm_realFrameGram_le_mul :
 lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
     [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
     (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
-    gramSchmidt ℂ v = gramSchmidt ℂ w := by
-  funext a
-  induction a using WellFoundedLT.induction with | ind a ih
-  let line (i : Iio a) : Submodule ℂ V := ℂ ∙ gramSchmidt ℂ w i
-  have h_orth : Pairwise fun i j ↦ line i ⟂ line j := fun i j hij ↦ by
-    simpa [line] using gramSchmidt_orthogonal ℂ w (Subtype.coe_injective.ne hij)
-  have h_mem : v a - w a ∈ ⨆ i, line i := by
-    apply (Submodule.span_le.mpr ?_) ((span_gramSchmidt_Iio ℂ w a).ge (h_sub a))
-    rintro _ ⟨i, hi, rfl⟩
-    exact (le_iSup line ⟨i, mem_Iio.mpr hi⟩) (Submodule.mem_span_singleton_self _)
-  -- Subtracting the projections onto the earlier lines removes the entire difference.
-  have h_proj := (OrthogonalFamily.of_pairwise h_orth).sum_projection_of_mem_iSup _ h_mem
-  simp only [map_sub, sum_sub_distrib] at h_proj
-  have h_prev (i : Iio a) : gramSchmidt ℂ v i = gramSchmidt ℂ w i := ih i (mem_Iio.1 i.2)
-  rw [gramSchmidt, gramSchmidt]
-  simp_rw [h_prev]
-  exact sub_eq_sub_iff_sub_eq_sub.mpr h_proj.symm
+    gramSchmidt ℂ v = gramSchmidt ℂ w :=
+  gramSchmidt_eq_iff_sub_mem_span_Iio.mpr h_sub
 
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
@@ -498,6 +484,31 @@ lemma continuous_gramSchmidtMatrix : Continuous (gramSchmidtMatrix : 𝔰.G₁ �
 lemma measurable_gramSchmidtMatrix : Measurable fun y : 𝔰.G₁ ↦ gramSchmidtMatrix y a b :=
   (continuous_gramSchmidtMatrix.matrix_elem a b).measurable
 
+/-- Let `v i`, `i < ϱ`, be vectors with `⟪frameVector g a, v i⟫ = 1` if `a = i` and `0` otherwise,
+such that all `⟪v j, J₁ (v i)⟫` vanish. Then the matrix with columns `J₁ (v i)` is the image of the
+dual columns `𝔰.dualCols` under `g⁻¹ * unipotentOf q` for some `q`. -/
+private lemma exists_mul_unipotentOf_dualCols_eq_of_inner {g : 𝔰.G₁}
+    {v : Fin 𝔰.ϱ → EuclideanSpace ℂ 𝔰.BesselIndex}
+    (hv_dual : ∀ (a : Fin (𝔰.ϱ + 1)) (i : Fin 𝔰.ϱ),
+      ⟪frameVector g a, v i⟫_ℂ = if a = i.castSucc then 1 else 0)
+    (hv_iso : ∀ i j : Fin 𝔰.ϱ, ⟪v j, toEuclideanLin 𝔰.J₁ (v i)⟫_ℂ = 0) :
+    ∃ q : 𝔰.UnipotentParams,
+      (g⁻¹ * unipotentOf q).val.val * 𝔰.dualCols = 𝔰.J₁ * (of fun a i ↦ v a i)ᵀ := by
+  let B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ := 𝔰.J₁ * (of fun a i ↦ v a i)ᵀ
+  have h_dual_cols : (g⁻¹.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ Fin.castSucc := by
+    ext a i
+    -- the entry is the product of `frameVector g a` and `v i`
+    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
+      Matrix.one_mul,
+      mul_inclMatrix]
+    exact (dotProduct_comm ..).trans (hv_dual a i)
+  have h_isotropic : Bᴴ * 𝔰.J₁ * B = 0 := by
+    ext i j
+    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
+      Matrix.one_mul]
+    exact (dotProduct_comm ..).trans (inner_eq_zero_symm.1 (hv_iso i j))
+  exact exists_mul_unipotentOf_dualCols_eq h_dual_cols h_isotropic
+
 /-- If `1 ≤ M` and the vectors `orthoFrame y a` have Euclidean length between `M⁻¹` and `M`, then
 `besselLength y ≤ 8 (ϱ + 1) M`. -/
 theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤ M)
@@ -527,22 +538,7 @@ theorem besselLength_le_of_norm_orthoFrame (y : 𝔰.G₁) {M : ℝ} (hM : 1 ≤
       simpa [realFrameGram_eq_inner 1 (u * y), h_frame] using h_zero
     simp [v, h_iso]
   -- such a system is the image of `(e*_a)` under `(u * y)⁻¹ * unipotentOf q` for some `q`
-  let B : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ := 𝔰.J₁ * (of fun a i ↦ v a i)ᵀ
-  have h_dual_cols : ((u * y)⁻¹.val.val * 𝔰.frameCols)ᴴ * 𝔰.J₁ * B = inclMatrix ℂ Fin.castSucc := by
-    ext a b
-    -- the entry is the product of `frameVector (u * y) a` and `v b`
-    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
-      Matrix.one_mul,
-      mul_inclMatrix]
-    exact (dotProduct_comm ..).trans (hv_dual a b)
-  have h_isotropic : Bᴴ * 𝔰.J₁ * B = 0 := by
-    ext a b
-    simp only [B, Matrix.mul_assoc, mul_mul_eq_of_mul_eq IsHermitianInvolution.mul_self,
-      Matrix.one_mul]
-    exact (dotProduct_comm ..).trans (inner_eq_zero_symm.1 (hv_iso a b))
-  obtain ⟨q, hq⟩ : ∃ q : 𝔰.UnipotentParams,
-      ((u * y)⁻¹ * unipotentOf q).val.val * 𝔰.dualCols = B :=
-    exists_mul_unipotentOf_dualCols_eq h_dual_cols h_isotropic
+  obtain ⟨q, hq⟩ := exists_mul_unipotentOf_dualCols_eq_of_inner hv_dual hv_iso
   have h_mem : (unipotentOf q)⁻¹ ∈ besselU0 := inv_mem (unipotentOf_mem_besselU0 q)
   have h_box : (unipotentOf q)⁻¹ * (u * y) ∈ frameBox M := fun a ↦ by
     simpa [frameVector_mul_of_mem_besselFixer (mem_besselFixer_of_mem_besselU0 h_mem), h_frame]
@@ -585,7 +581,7 @@ theorem besselLength_le_of_dual (hM : 1 ≤ M) (V : ℕ → EuclideanSpace ℂ �
         sum_eq_single a]
       · simp (disch := omega) [frameMatrix_unitriangular (inv_mem hu) a a le_rfl, hV_frame, h_dual]
       · intro b _ hb
-        obtain hba | hab := hb.lt_or_gt
+        obtain _ | hab := hb.lt_or_gt
         · simp (disch := omega) [inner_smul_right, hV_frame, h_dual, ite_eq_right]
         · simp [frameMatrix_unitriangular (inv_mem hu) b a hab.le, hab.ne']
       · simp
@@ -949,8 +945,6 @@ structure IsCutPair (b : ℝ) (f : ℕ) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
     (W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)) : Prop where
   /-- W and W♭ are Bessel functions. -/
   isBesselFunction (t : FullOrCut) : IsBesselFunction rep (W t)
-  /-- W is integrable on 𝖴∖G₁. -/
-  integrable : Integrable (W .full) besselQuotMeasure
   /-- The squared L²(𝖴∖G₁) norm of W is the dimension of the value space. -/
   lintegral_sq_full_eq : ∫⁻ y : 𝔰.G₁, ‖W .full y‖ₑ ^ 2 ∂besselQuotMeasure = card I
   /-- The squared L²(𝖴∖G₁) norm of W♭ is at most that dimension. -/
@@ -966,6 +960,27 @@ structure IsCutPair (b : ℝ) (f : ℕ) (rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ
     W .cut y ≠ W .full y → b ^ (6 * 𝔰.n + 2) / 2 < besselLength y
   /-- W and W♭ decay in the length, below a common integrable majorant. -/
   exists_majorant : ∃ (A : 𝔰.G₁ → ENNReal) (a : ENNReal), IsDecayMajorant b f W A a
+
+/-- Both the full Bessel function and its cut are integrable on 𝖴∖G₁, since their norms
+are bounded by the same integrable decay majorant. -/
+lemma IsCutPair.integrable {b : ℝ} {f : ℕ} {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
+    {W : FullOrCut → C(𝔰.G₁, EuclideanSpace ℂ I)} (hW : IsCutPair b f rep W) (t : FullOrCut) :
+    Integrable (W t) besselQuotMeasure := by
+  -- The function lies below the decay majorant `A`, whose integral is finite.
+  obtain ⟨A, a, hA⟩ : ∃ (A : 𝔰.G₁ → ENNReal) (a : ENNReal), IsDecayMajorant b f W A a :=
+    hW.exists_majorant
+  have h_le (y : 𝔰.G₁) : ‖W t y‖ₑ ≤ A y := by
+    have h_one_le_weight : 1 ≤ ENNReal.ofReal (scaledBesselLength y b ^ (3 * 𝔰.r ^ 3 * f)) :=
+      ENNReal.one_le_ofReal.2 (one_le_pow₀ (one_le_scaledBesselLength y b))
+    exact (le_mul_of_one_le_left' h_one_le_weight).trans (hA.pow_mul_enorm_le t y)
+  have h_fin : ∫⁻ y, A y ∂besselQuotMeasure < ⊤ := by
+    obtain rfl | ha := eq_or_ne a 0
+    · have h_zero (y : 𝔰.G₁) : A y = 0 := nonpos_iff_eq_zero.1 (hA.le_bound y)
+      simp [h_zero]
+    · have h_mul : a * ∫⁻ y, A y ∂besselQuotMeasure < ⊤ :=
+        hA.bound_mul_lintegral_le.trans_lt (by finiteness)
+      exact ENNReal.lt_top_of_mul_ne_top_right h_mul.ne ha
+  exact ⟨(W t).continuous.aestronglyMeasurable, (lintegral_mono h_le).trans_lt h_fin⟩
 
 variable (𝔰)
 

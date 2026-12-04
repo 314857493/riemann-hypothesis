@@ -18,6 +18,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Groups.CharacterTheory
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 
 /-!
 # Hall algebra of class functions: induction product, Mackey formula, Frobenius reciprocity
@@ -256,7 +257,7 @@ lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.d
   refine finsum_eq_zero_of_forall_eq_zero fun W ↦ ?_
   have h_dims : finrank k ((Fin c.out.1 → k) ⧸ W.val) + finrank k W.val = c.dim := by
     rw [W.val.finrank_quotient_add_finrank, Module.finrank_fin_fun]
-  rcases lt_or_ge (finrank k W.val) m with h_lt | h_ge
+  rcases lt_or_ge (finrank k W.val) m with h_lt | _
   · rw [hf _ (dim_simClassOf.trans_lt h_lt), zero_mul]
   · have h_quot_lt : finrank k ((Fin c.out.1 → k) ⧸ W.val) < n := by omega
     rw [hh _ (dim_simClassOf.trans_lt h_quot_lt), mul_zero]
@@ -755,6 +756,7 @@ lemma blockAverage_mul :
       simClassOf_endOnQuot (B.mkQ.prodMap A.mkQ)] <;>
     simp [induced, endOnSub, endOnQuot, ← ker_eq_bot, ← range_eq_top]
 
+omit [Finite k] in
 /-- If the class `o` has dimension `0`, the block average of `F` at `(o, a)` and at `(a, o)` is
 `F a`. -/
 lemma blockAverage_of_dim_eq_zero {o : SimClass k} (h_dim : o.dim = 0) (a : SimClass k) :
@@ -827,16 +829,17 @@ private lemma smul_eq_of_forall_mem {K : Type*} [Field K] {m : ℕ} (g : (End K 
   eq_of_le_of_finrank_eq (map_le_iff_le_comap.2 h)
     (((toLinearEquiv g).finrank_map_eq U).trans hd.symm)
 
-/-- Two subspaces of `K ^ m` have the same dimension if and only if they lie in one orbit of the
-automorphisms of `K ^ m`. -/
-private lemma finrank_eq_iff_mem_orbit {K : Type*} [Field K] {m : ℕ}
-    (U Y : Submodule K (Fin m → K)) :
-    finrank K Y = finrank K U ↔ Y ∈ orbit (End K (Fin m → K))ˣ U := by
-  refine ⟨fun hY ↦ ?_, ?_⟩
-  · obtain ⟨g, hg⟩ := exists_linearEquiv_restrict_eq (.ofFinrankEq U Y hY.symm)
-    exact ⟨ofLinearEquiv g, smul_eq_of_forall_mem _ (fun x hx ↦ by simp [← hg ⟨x, hx⟩]) hY⟩
-  · rintro ⟨g, rfl⟩
-    exact (toLinearEquiv g).finrank_map_eq U
+/-- The index of the stabiliser of `U` in the automorphism group of `k ^ n` is the number of
+subspaces of dimension `dim U`. -/
+private lemma index_stabilizer_eq_card (U : Submodule k (Fin n → k)) :
+    (stabilizer (End k (Fin n → k))ˣ U).index =
+      #{Y : Submodule k (Fin n → k) | finrank k Y = finrank k U} := by
+  let eGL := Matrix.GeneralLinearGroup.toLin (n := Fin n) (R := k)
+  rw [← (stabilizer (End k (Fin n → k))ˣ U).index_comap_of_surjective eGL.surjective]
+  change (stabilizer (GL (Fin n) k) U).index = _
+  rw [Matrix.GeneralLinearGroup.index_stabilizer_submodule_eq_natCard, Nat.card_eq_fintype_card]
+  exact Fintype.card_of_subtype {Y : Submodule k (Fin n → k) | finrank k Y = finrank k U}
+    fun Y ↦ mem_filter_univ Y
 
 /-- A sum over the dimensions `p ≤ n` is a sum over the subspaces `U` of `k ^ n`, where the term of
 `U` is the term of its dimension divided by the number of subspaces of that dimension. -/
@@ -909,10 +912,9 @@ lemma rankInner_mul_eq_sum_skew :
         grind [projection_add_projection_eq_self] }
   -- Orbit-stabiliser: the order of the group is `#{dim = d U}` times that of the stabiliser, so
   -- the term of `U` is the weight times an average over the stabiliser.
-  rw [← card_orbit_mul_card_stabilizer_eq_card_group _ U,
-    Fintype.card_of_subtype {Y | d Y = d U} fun Y ↦
-      (mem_filter_univ Y).trans (finrank_eq_iff_mem_orbit U Y),
-    Nat.cast_mul, div_mul_eq_div_div_swap, ← finMean_eq, finMean_equiv blocks fun _ ↦ rfl]
+  rw [← Nat.card_eq_fintype_card, ← (stabilizer (End k (Fin n → k))ˣ U).index_mul_card,
+    index_stabilizer_eq_card n U, Nat.card_eq_fintype_card, Nat.cast_mul, div_mul_eq_div_div_swap,
+    ← finMean_eq, finMean_equiv blocks fun _ ↦ rfl]
   -- For the element with blocks `a`, `b`, `x`, the restriction to `U` is `a`, the map on the
   -- quotient is similar to `b`, and the whole map to `blockTriangularEnd a b x`.
   have h_sub (a : (End k U)ˣ) (b : (End k Z)ˣ) (x : Z →ₗ[k] U) :
@@ -958,7 +960,7 @@ lemma rankInner_mul_eq_rankInner_skew (hf : ∀ c : SimClass k, c.dim ≠ d → 
   -- In the expansion `rankInner_mul_eq_sum_skew` over the sizes (p, q) of the two diagonal blocks
   -- only (p, q) = (n, d) survives, as `f` vanishes off dimension `d`.
   rw [mul_comm, rankInner_mul_eq_sum_skew, sum_eq_single_of_mem (n, d) (by simp [add_comm])]
-  intro p hp hne
+  intro p _ _
   have h_size : p.2 ≠ d := by grind [HasAntidiagonal.mem_antidiagonal]
   simp [hf, h_size, rankInner, skew]
 
@@ -990,7 +992,7 @@ lemma rankInner_mul_of_isCuspidal :
   -- sizes (d, 0) and (0, d) contribute.
   have h_sum : rankInner d (F * H) c = rankInner d F (skew 0 H c) + rankInner 0 F (skew d H c) := by
     rw [rankInner_mul_eq_sum_skew, sum_eq_add (d, 0) (0, d) (by simp [hd]) _ (by simp) (by simp)]
-    rintro ⟨p, q⟩ h_mem ⟨h_ne_d0, h_ne_0d⟩
+    rintro ⟨p, q⟩ h_mem ⟨_, _⟩
     -- any other pair of sizes has both positive, and there `blockAverage` of `c` vanishes
     have h_add : p + q = d := HasAntidiagonal.mem_antidiagonal.1 h_mem
     have hp : p ≠ 0 := by grind
@@ -1064,13 +1066,23 @@ lemma simClassOf_submatrix [DecidableEq m] (e : m ≃ n) (M : Matrix n n k) :
     simClassOf (M.submatrix e e).toLin' = simClassOf M.toLin' :=
   simClassOf_eq_of_equiv (.funCongrLeft k k e.symm) (by simp [funext_iff])
 
+/-- Splitting the coordinates identifies the similarity class of a lower block triangular
+matrix with that of the endomorphism `(u, v) ↦ (A u, C u + D v)` on the product. -/
+lemma simClassOf_fromBlocks_zero₁₂ [DecidableEq m] (A : Matrix m m k) (C : Matrix n m k)
+    (D : Matrix n n k) :
+    simClassOf (fromBlocks A 0 C D).toLin' =
+      simClassOf (blockTriangularEnd D.toLin' A.toLin' C.toLin') := by
+  refine simClassOf_eq_of_equiv (LinearEquiv.sumArrowLequivProdArrow _ _ k k) ?_
+  intro x
+  simp [fromBlocks_mulVec, LinearEquiv.sumArrowLequivProdArrow, Equiv.sumArrowEquivProdArrow]
+
 /-- A function on `GL n k` that is invariant under conjugation is the restriction of a function on
 similarity classes. -/
 lemma exists_eq_evalGL {Y : GL n k → ℂ} (h_conj : IsClassFunction Y) :
     ∃ X : Hall k, Y = Hall.evalGL X := by
   -- Matrices in the same similarity class are conjugate, by the matrix of the intertwiner `e`.
   refine (factorsThrough_iff Y).1 fun g l h_cls ↦ ?_
-  obtain ⟨e, he⟩ := simClassOf_eq_iff.1 h_cls.symm
+  obtain ⟨e, _⟩ := simClassOf_eq_iff.1 h_cls.symm
   have h_g : g = toLin.symm (.ofLinearEquiv e) * l * (toLin.symm (.ofLinearEquiv e))⁻¹ := by
     simp_all [← toLin.injective.eq_iff, eq_mul_inv_iff_mul_eq, Units.ext_iff, DFunLike.ext_iff]
   rw [h_g, h_conj l]
@@ -1090,7 +1102,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   -- Induction on the set of levels, removing the largest level `m`.
   induction s using induction_on_max generalizing n X with
   | empty => simp_all [← isEmpty_iff, classInner, Hall.evalGL, eq_simClassOf_zero_of_dim_eq_zero]
-  | insert m s hm ih => ?_
+  | insert m s _ ih => ?_
   -- With the indices of level `m` put first by `e`, the matrix `M g` of an element of `parabolic b`
   -- has a zero upper right block and invertible diagonal blocks.
   let e := sumCompl (b · = m)
@@ -1148,11 +1160,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   · -- The blocks of the levels in `s` agree up to a bijection of their index sets.
     exact (simClassOf_submatrix (subtypeSubtypeEquivSubtype (by grind)) _).symm
   -- The matrix `g` is similar to the block triangular matrix of its blocks.
-  rw [← simClassOf_submatrix e, ← h_blocks, simClassOf_eq_iff]
-  use LinearEquiv.sumArrowLequivProdArrow _ _ k k
-  simp [fromBlocks_mulVec]
-  -- both sides are the pair of the two parts of `x`
-  exact fun x ↦ rfl
+  rw [← simClassOf_submatrix e, ← h_blocks, simClassOf_fromBlocks_zero₁₂]
 
 end New
 

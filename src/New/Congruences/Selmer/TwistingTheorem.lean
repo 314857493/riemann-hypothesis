@@ -336,6 +336,29 @@ lemma exists_selmerData_isTorsionLevel {I : Type} [Finite I] {r : I → Type}
 
 end Lemmas
 
+section TwistingTheorem
+
+variable {P : Parameters} (D : Data P) (ℓ : ℕ) [ThePrime ℓ] (ι : PadicIso ℓ) {I : Type}
+
+/-- Given an auxiliary set `Q` (`hQ`) and a Galois character `ψ` coming from `U(1)` (`hU1`) whose
+powers `ψ ^ j` (`j ∈ D.LiftIndex`, with `1 ∈ D.LiftIndex`) are ramified at every place of `Q`
+(`h_ram`), there is an `m`-fold twist `τ : D.MFoldTwist` with modulus `Q` and inverse avatar `ψ`. -/
+private lemma exists_mFoldTwist_eq_invAvatar_of_ramified {Q : Finset (FinPlace D.E)}
+    {ψ : AbsGal D →* PadicAlgCl ℓ} (h_one : 1 ∈ D.LiftIndex)
+    (hQ : IsAuxiliary (badPlaces D ℓ) Q) (hU1 : IsFromU1 (placesDividing D.E ℓ) Q ψ)
+    (h_ram : ∀ j ∈ D.LiftIndex, ∀ w ∈ Q, ∃ g ∈ inertiaAbove {w}, (ψ ^ j) g ≠ 1) :
+    ∃ τ : D.MFoldTwist, τ.Q = Q ∧ τ.invAvatar = ψ := by
+  obtain ⟨τ, rfl, rfl⟩ : ∃ τ : D.TameChar, τ.Q = Q ∧ ψ = τ.invAvatar :=
+    exists_tameChar_invAvatar_eq hQ hU1
+  have h_pow_ne : ∀ j ∈ D.LiftIndex, ∀ w ∈ τ.Q, τ.tamePart w ^ j ≠ 1 := by
+    intro j hj w hw
+    obtain ⟨g, hg, h_ne⟩ := h_ram j hj w hw
+    exact tamePart_ne_one_of_invAvatar_ne_one (τ.pow j) hw hg
+      (by simpa only [invAvatar_pow] using h_ne)
+  let τ' : D.MFoldTwist :=
+    { toTameChar := τ, tamePart_ne_one := by simpa using h_pow_ne 1 h_one, pow_ne_one := h_pow_ne }
+  exact ⟨τ', rfl, rfl⟩
+
 /-- Given admissible data `D`, a prime `ℓ` with `p`-adic isomorphism `ι`, a place `w₀` of norm
 `D.levelPrime i₀` (`hq`), Selmer data `T` over a coefficient ring `O` realising lattices in the
 representations `R` (`h_lattice`) with crystalline relations at `placesDividing D.E ℓ ∪
@@ -345,9 +368,8 @@ character `ψ` whose powers `ψ ^ j` (`j ∈ D.LiftIndex`, with `1 ∈ D.LiftInd
 twists for `T` and `Y` at tolerance `(1 / 2) ^ ℓ` (`hψ`), there is an `m`-fold twist
 `τ : D.MFoldTwist` whose powers satisfy the auxiliary ramification, divisible Selmer length, and
 `L`-value ratio bounds at `twistError ℓ D`. -/
-private lemma exists_mFoldTwist_of_isSmallTwist {P : Parameters} (D : Data P) (ℓ : ℕ) [ThePrime ℓ]
-    (ι : PadicIso ℓ) {I : Type} {r : I → Type} [∀ i : I, Fintype (r i)] [∀ i : I, DecidableEq (r i)]
-    {R : ∀ i : I, GalRep ℓ D.E (r i)} {w₀ : FinPlace D.E} {i₀ : Fin 2}
+private lemma exists_mFoldTwist_of_isSmallTwist {r : I → Type} [∀ i : I, Fintype (r i)]
+    [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)} {w₀ : FinPlace D.E} {i₀ : Fin 2}
     (hq : w₀.q = D.levelPrime i₀) {O : CoeffRing ℓ}
     {T : ∀ i : I, SelmerDatum ℓ (badPlaces D ℓ) w₀.isPlaceOver_placeOver.tameGenerator O (r i)}
     (h_lattice : ∀ i : I, IsLatticeIn (R i) (T i).ρ)
@@ -380,31 +402,24 @@ private lemma exists_mFoldTwist_of_isSmallTwist {P : Parameters} (D : Data P) (�
   have h_error : (twistError ℓ D : ℝ≥0∞) =
       ((4 * D.f + 3) * D.r * padicValNat ℓ D.chosenGroupOrder : ℕ) + ε := by
     simp [twistError, ε]
-  -- `ψ` is the avatar of the inverse of a tame character `τ`, an `m`-fold twist because
-  -- `ψ, …, ψ ^ m` ramify at all primes of `Q`.
-  have hψ_U1 : IsFromU1 (placesDividing D.E ℓ) Q ψ := by simpa using (hψ 1 h_one).isFromU1
-  obtain ⟨τ, rfl, rfl⟩ : ∃ τ : D.TameChar, τ.Q = Q ∧ ψ = τ.invAvatar :=
-    exists_tameChar_invAvatar_eq hQ hψ_U1
-  have h_pow : ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ε τ.Q (τ.pow j).invAvatar := by
+  -- `ψ` is the avatar of the inverse of an `m`-fold twist `τ'`, because `ψ, …, ψ ^ m` ramify at
+  -- all primes of `Q`.
+  obtain ⟨τ', rfl, rfl⟩ : ∃ τ : D.MFoldTwist, τ.Q = Q ∧ τ.invAvatar = ψ :=
+    exists_mFoldTwist_eq_invAvatar_of_ramified D ℓ ι h_one hQ
+      (by simpa using (hψ 1 h_one).isFromU1) fun j hj w hw ↦ (hψ j hj).ramified w hw
+  have h_pow : ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ε τ'.Q (τ'.toTameChar.pow j).invAvatar := by
     simpa only [invAvatar_pow] using hψ
-  have h_ram : ∀ j ∈ D.LiftIndex, ∀ w ∈ τ.Q, τ.tamePart w ^ j ≠ 1 := by
-    intro j hj w hw
-    obtain ⟨g, hg, h_ne⟩ := (h_pow j hj).ramified w hw
-    exact tamePart_ne_one_of_invAvatar_ne_one (τ.pow j) hw hg h_ne
-  let τ' : D.MFoldTwist :=
-    { toTameChar := τ, tamePart_ne_one := by simpa using h_ram 1 h_one, pow_ne_one := h_ram }
   refine ⟨τ', fun ⟨j, hj⟩ ↦ ?_⟩
-  have h_small : IsSmallTwist T Y ε τ.Q (τ.pow j).invAvatar := h_pow j hj
+  have h_small : IsSmallTwist T Y ε τ'.Q (τ'.toTameChar.pow j).invAvatar := h_pow j hj
   refine ⟨?_, fun i ↦ ?_, fun p s hp ↦ ?_⟩
   · have hε : ε ≤ twistError ℓ D := le_add_self
     exact (h_small.mono T Y hε).isAuxTwist hQ
-  · have h_length : (T i).TwistedLengthLe τ.Q (τ.pow j).invAvatar (twistError ℓ D) := by
-      refine (h_small.length_le i).mono ?_
-      grw [h_error, hβ_le i]
+  · have h_length : (T i).TwistedLengthLe τ'.Q (τ'.toTameChar.pow j).invAvatar (twistError ℓ D) :=
+      (h_small.length_le i).mono (by grw [h_error, hβ_le i])
     exact ⟨(T i).γ, h_length.hasDivisibleSelmerLengthLe (h_lattice i) (h_places i) (h_crys i)
       hQ h_small.isFromU1⟩
   · calc
-      ellVal (ιℓ (p.ratio (τ.pow j) s)) ≤ 4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + ε :=
+      ellVal (ιℓ (p.ratio (τ'.toTameChar.pow j) s)) ≤ 4 * ellVal (w₀.q - 1 : PadicAlgCl ℓ) + ε :=
         hY (⟨p, hp⟩, s) (τ'.powTwist ⟨j, hj⟩) hQ h_small.isFromU1 ε
           (h_small.ellVal_value_le (⟨p, hp⟩, s))
       _ ≤ twistError ℓ D := by
@@ -435,9 +450,8 @@ valuation. Then there is a character `τ` of `U(1)(𝔸)` of weight `0`, tamely 
   places, and each sign `s = ±1`, the image under `ιℓ` of `|L(z, (ν ξ^s)⁻¹)| / |L(z, ν⁻¹)|` has
   valuation at most `e'_ℓ`. The Euler factors at the chosen places, in the numerator also at `Q`,
   and at their conjugates are omitted. -/
-theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe {P : Parameters} (D : Data P) (ℓ : ℕ)
-    [ThePrime ℓ] (ι : PadicIso ℓ) {I : Type} [Finite I] {r : I → Type} [∀ i : I, Fintype (r i)]
-    [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)}
+theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe [Finite I] {r : I → Type}
+    [∀ i : I, Fintype (r i)] [∀ i : I, DecidableEq (r i)] {R : ∀ i : I, GalRep ℓ D.E (r i)}
     (hR : ∀ i : I, ∃ (t : ℕ) (J : (D.E →+* ℂ) → Multiset ℤ), IsMainSummandLike D t J (R i)) :
     ∃ τ : D.MFoldTwist, ∀ j : D.LiftIndex,
       let ξ : D.Twist := τ.powTwist j
@@ -483,5 +497,7 @@ theorem exists_mFoldTwist_hasDivisibleSelmerLengthLe {P : Parameters} (D : Data 
       IsAuxiliary (badPlaces D ℓ) Q ∧ ∀ j ∈ D.LiftIndex, IsSmallTwist T Y ε Q (ψ ^ j) :=
     exists_anticyclotomic_twist T Y hg₀ h_level hm (by positivity)
   exact exists_mFoldTwist_of_isSmallTwist D ℓ ι hq h_lattice h_places h_crys hβ_le hY h_one hQ hψ
+
+end TwistingTheorem
 
 end New.Selmer

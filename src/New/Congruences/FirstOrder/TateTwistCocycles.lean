@@ -163,6 +163,11 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
 variable [Fintype J] [LinearOrder J] {ν : ℕ} {w : J → FinPlace E} {τ φ : J → Gal(Ω/E)} {t : ℕ}
   {g₀ : Gal(Ω/E)} {h c : ℕ} {e : Fin t} {ty : J →o {k : Fin t // 0 < k.val}}
 
+section EvenPartBound
+
+variable (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c) (he : e.val ≠ 0)
+include h_tri he
+
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and exponents
 `0 < ty j < t`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`), and let
 `0 < e < t`. Let `z` be a cocycle for `O(-e)` modulo `ℓ ^ ν` that is unramified off `ℓ` and
@@ -170,8 +175,7 @@ invariant under `conjGal`, whose value at `g₀` is killed by `cyclotomicInv g�
 even part `z + z ∘ conjGal` is an even class that vanishes at the `φ j` with `ty j = e`. Then
 `ℓ ^ h` kills the value of `z` at every element of `Gal(Ω/E)`. -/
 private lemma pow_smul_apply_eq_zero_of_comp_conjGal_eq
-    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
-    (he : e.val ≠ 0) {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
+    {z : Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)}
     (hz_g₀ : (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hz_unr : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
@@ -211,8 +215,8 @@ of cocycles for `O(-e)` modulo `ℓ^ν`, unramified off `ℓ` and zero on `shaLo
 values at `g₀` are killed by `cyclotomicInv g₀ ^ e - 1` and whose even parts vanish at the `φ j`
 with `ty j = e`. Then the length of `S` modulo its `ℓ^h`-torsion (`relLength`) is at most that of
 `shaOdd`, the cocycles with the same local conditions that change sign under `conjGal`. -/
-lemma relLength_torsionBy_le_length_shaOdd (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
-    (he : e.val ≠ 0) {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
+lemma relLength_torsionBy_le_length_shaOdd
+    {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
     (hS_g₀ : ∀ z ∈ S, (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
     (hS_unr : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
       (QuotSpan (ℓ ^ ν : ↑O)))
@@ -239,6 +243,8 @@ lemma relLength_torsionBy_le_length_shaOdd (h_tri : IsPrimeTriangle ν w τ φ g
   · -- An even `z` is killed by `ℓ ^ h`, as the `φ j` read the even classes at the test points.
     exact pow_smul_apply_eq_zero_of_comp_conjGal_eq h_tri he (hS_g₀ z hz) (hS_unr z hz)
       (h_even z hz) (hS_φ z hz) (sub_eq_zero.1 h_ker) g
+
+end EvenPartBound
 
 /-- Let the places `w j`, with tame generators `τ j` and elements `φ j`, form a triangle of primes
 for `g₀` up to `ℓ ^ h`, let `ty j = e`, and let `z` be a cocycle with values in `(O/ℓ^ν)(-e)`,
@@ -269,6 +275,48 @@ private lemma pow_smul_apply_eq_of_isPrimeTriangle (h_tri : IsPrimeTriangle ν w
     simpa [eq_neg_iff_add_eq_zero, Subtype.ext_iff] using h_prev
   have h_step : ℓ ^ h • (z + z ∘ conjGal) (τ j) = 0 := h_tri.pow_smul_eq_zero O j _ h_even h_prev'
   simpa [← Nat.cast_smul_eq_nsmul O, eq_neg_iff_add_eq_zero] using h_step
+
+/-- Let `w j`, `τ j`, `φ j`, `ty j` form a triangle of primes for `g₀` up to `ℓ ^ h`, and let `S`
+be a submodule of cocycles in `(O/ℓ^ν)(-e)` unramified off `ℓ`, the `w j` and their conjugates,
+vanishing on `shaLocalSet ℓ E e` and at every `τ j` and `(conjGal (τ j))⁻¹`. Assume that for
+`z ∈ S` the value at `g₀` is killed by `cyclotomicInv g₀ ^ e - 1` whenever `z` is unramified off
+`ℓ`, that `z (conjGal (φ j))⁻¹ = -z (conjGal (φ j))`, and that `z (φ j) = z (conjGal (φ j))⁻¹`
+when `ty j = e`. Then the length of `S` modulo its `ℓ ^ h`-torsion is at most `length O shaOdd`. -/
+private lemma relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero
+    (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h c)
+    {S : Submodule O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O))}
+    (hS_sel : ∀ z ∈ S, z ∈ selmerModule (tateTwist ℓ E O e)
+      (placesDividing E ℓ ∪ Set.conjClosure (Set.range w)) ∅ (QuotSpan (ℓ ^ ν : ↑O)))
+    (hS_loc : ∀ z ∈ S, ∀ g ∈ shaLocalSet ℓ E e, z g = 0)
+    (hS_g₀ : ∀ z ∈ S,
+      z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅ (QuotSpan (ℓ ^ ν : ↑O)) →
+      (cyclotomicInv ℓ E O g₀ ^ e.val - 1) • z g₀ = 0)
+    (hS_inv : ∀ z ∈ S, ∀ j : J, z (conjGal (φ j))⁻¹ = -z (conjGal (φ j)))
+    (hS_van : ∀ z ∈ S, (∀ j : J, z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0) ∧
+      ∀ j ∈ ({k : J | (ty k).val = e} : Finset J), z (φ j) = z (conjGal (φ j))⁻¹) :
+    relLength S (Submodule.torsionBy O (Gal(Ω/E) → Unit → QuotSpan (ℓ ^ ν : ↑O)) (ℓ ^ h)) ≤
+      length O (shaOdd ℓ E O e ν) := by
+  -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
+  have hS_tame z (hz : z ∈ S) : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
+    rintro ⟨j, copy⟩
+    obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := (hS_van z hz).1 j
+    cases copy
+    exacts [h_τ', h_τ]
+  have hS_unr z (hz : z ∈ S) : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
+      (QuotSpan (ℓ ^ ν : ↑O)) :=
+    h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero (hS_sel z hz) (hS_tame z hz) .rfl
+      fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
+  by_cases he : e.val = 0
+  · -- For `e = 0` there is no sign condition, and `S ≤ shaOdd`.
+    rw [← relLength_bot]
+    exact relLength_mono
+      (fun z hz ↦ mem_shaOdd.2 ⟨hS_loc z hz, fun he' ↦ absurd he he', hS_unr z hz⟩) bot_le
+  refine relLength_torsionBy_le_length_shaOdd h_tri he
+    (fun z hz ↦ hS_g₀ z hz (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
+  obtain ⟨-, h_φ⟩ := hS_van z hz
+  have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
+  rw [hS_inv z hz j] at h_pair
+  simpa [eq_neg_iff_add_eq_zero] using h_pair
 
 /-- Let the places `w j` off `ℓ`, with tame generators `τ j`, elements `φ j` and monotone exponents
 `ty j`, form a triangle of primes for `g₀` up to `ℓ ^ h` (`IsPrimeTriangle`): among other clauses,
@@ -315,29 +363,9 @@ lemma hasTriangleCost_tateTwist (h_tri : IsPrimeTriangle ν w τ φ g₀ t ty h 
   · -- The loss: a cocycle that obeys the local crystalline relations vanishes on `L`.
     exact relLength_anti_right_of_inf_le fun z hz g hg ↦
       apply_eq_zero_of_mem_obeying_crysRelations (h_coc hz.1) hz.2 hg
-  · -- The cocycles in `S` kill the tame generators, so they are unramified off `ℓ`.
-    have hS_tame z (hz : z ∈ S) : ∀ k : J × Bool, z (withConjInv τ k) = 0 := by
-      rintro ⟨j, copy⟩
-      obtain ⟨h_τ, h_τ'⟩ : z (τ j) = 0 ∧ z (conjGal (τ j))⁻¹ = 0 := (h_van z hz).1 j
-      cases copy
-      exacts [h_τ', h_τ]
-    have hS_unr z (hz : z ∈ S) : z ∈ selmerModule (tateTwist ℓ E O e) (placesDividing E ℓ) ∅
-        (QuotSpan (ℓ ^ ν : ↑O)) :=
-      h_tri.isTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero (hZ_sel (hS hz).1) (hS_tame z hz)
-        .rfl
-        fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one
-    have hS_loc z (hz : z ∈ S) g (hg : g ∈ shaLocalSet ℓ E e) : z g = 0 := (hS hz).2 g hg
-    by_cases he : e.val = 0
-    · -- For `e = 0` there is no sign condition, and `S ≤ shaOdd`.
-      rw [← relLength_bot]
-      exact relLength_mono
-        (fun z hz ↦ mem_shaOdd.2 ⟨hS_loc z hz, fun he' ↦ absurd he he', hS_unr z hz⟩) bot_le
-    refine relLength_torsionBy_le_length_shaOdd h_tri he
-      (fun z hz ↦ hZ_g₀ z (hS hz).1 (hS_unr z hz)) hS_unr hS_loc fun z hz j hj ↦ ?_
-    obtain ⟨-, h_φ⟩ := h_van z hz
-    have h_pair : z (φ j) = z (conjGal (φ j))⁻¹ := h_φ j (by simp [hj])
-    rw [(h_inv (hS hz).1 j).2] at h_pair
-    simpa [eq_neg_iff_add_eq_zero] using h_pair
+  · exact relLength_torsionBy_le_length_shaOdd_of_tame_eq_zero h_tri
+      (fun z hz ↦ hZ_sel (hS hz).1) (fun z hz ↦ (hS hz).2)
+      (fun z hz ↦ hZ_g₀ z (hS hz).1) (fun z hz j ↦ (h_inv (hS hz).1 j).2) h_van
 
 end TateTwistSteps
 

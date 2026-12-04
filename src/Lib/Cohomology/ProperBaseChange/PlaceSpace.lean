@@ -2,6 +2,7 @@ module
 
 public import Aesop.BuiltinRules
 public import Mathlib.Order.CompletePartialOrder
+import TauCeti.RingTheory.Valuation.Composite
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.Localization.Pi
 import Mathlib.RingTheory.SimpleRing.Principal
@@ -65,9 +66,14 @@ structure IsProperOver (s : Z ⟶ reprBy D) where
     (∀ d : D, baseRingMap (B := of K) s z d ∈ O) →
       ∃ u : T ⟶ of O, Z.map (u ≫ ofHom O.subtype) a = z
 
+namespace IsProperOver
+
+variable (hs : IsProperOver s)
+include hs
+
 /-- Two points of a proper functor over `C` are equal if they become equal along a jointly
 injective family of ring maps `C ⟶ K j`. -/
-lemma IsProperOver.ext_of_jointly_injective (hs : IsProperOver s) {J : Sort*} {K : J → CommRingCat}
+lemma ext_of_jointly_injective {J : Sort*} {K : J → CommRingCat}
     (π : ∀ j : J, C ⟶ K j) (hπ : ∀ c : C, (∀ j : J, π j c = 0) → c = 0) {x y : Z.obj C}
     (h_eq : ∀ j : J, Z.map (π j) x = Z.map (π j) y) :
     x = y := by
@@ -80,9 +86,11 @@ lemma IsProperOver.ext_of_jointly_injective (hs : IsProperOver s) {J : Sort*} {K
 
 /-- For `Z` proper over `D` and a valuation subring `U` of a field `F`, the map `Z(U) → Z(F)` is
 injective. -/
-lemma IsProperOver.injective_map_valuationSubring (hs : IsProperOver s) (U : ValuationSubring F) :
+lemma injective_map_valuationSubring (U : ValuationSubring F) :
     (Z.map (ofHom U.subtype) ·).Injective := fun _ _ hxy ↦
   hs.ext_of_jointly_injective (fun _ : Unit ↦ ofHom U.subtype) (by simp) fun _ ↦ hxy
+
+end IsProperOver
 
 /-- For `α : D → P`, a place is a prime `q` of `P` together with a valuation ring `O` of the residue
 field `κ(q)` that contains the image of `D`. -/
@@ -326,7 +334,7 @@ lemma mem_finiteValueSubring_iff {f : prodValuationRing (baseRingMap s ξ) ⟶ C
       IsUnit (f (denominator t)) := by
   refine ⟨?_, fun h_unit ↦ ?_⟩
   · -- some `u ≡ t` mod `q` has a value `c`; as the place kills `t - u`, `t` has the value `c` too
-    rintro ⟨⟨⟨u, c⟩, huc⟩, hu⟩
+    rintro ⟨⟨⟨u, c⟩, huc⟩, _⟩
     have h_diff : t - u ∈ q := by simp_all [← algebraMap_residueField_eq_zero]
     have h_sum : (u, c) + (t - u, 0) ∈ fractionGraph f := add_mem huc (h_kill _ h_diff)
     have h_mem : (t, c) ∈ fractionGraph f := by simpa using h_sum
@@ -358,7 +366,7 @@ maximal ideal `q` of `P`, are finite on `B` and whose structure map kills `J`
 affine. -/
 lemma isRelAffine_placesFiniteOn : IsRelAffine (placesFiniteOn z J B).ι := by
   refine isRelAffine_ι_of_forall_map_mem_iff ?_
-  rintro C ⟨⟨⟨f⟩⟩, hf⟩
+  rintro C ⟨⟨⟨f⟩⟩, _⟩
   -- the image of `J` must vanish, and `denominator t` must become a unit for each `t` over `B`
   -- (`mem_finiteValueSubring_iff`)
   refine ⟨baseRingMap s (Z.map f z.point) '' J,
@@ -483,7 +491,7 @@ lemma exists_isLocalHom_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : Comm
       (ConcreteCategory.congr_hom hl _).trans (ConcreteCategory.congr_hom hG r)
     simp [h_eq]
   refine ⟨⟨q, U.comap l.hom, h_finite⟩, ψ.hom.comp (l.hom.restrict _ U (by simp)),
-    ⟨fun a ↦ not_imp_not.mp fun ha ↦ ?_⟩, fun O hO h_le ↦ ?_⟩
+    ⟨fun a ↦ not_imp_not.mp fun _ ↦ ?_⟩, fun O hO h_le ↦ ?_⟩
   · -- `ψ` is local, and `l` sends nonunits to nonunits.
     have h_nonunit : (l.hom.restrict _ U (by simp)) a ∈ maximalIdeal U := by
       simp_all [Submonoid.isUnit_iff_and]
@@ -509,18 +517,8 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
   -- Valuative criterion: `x` comes from a local map `φ : j.valuationSubring → K`, and the preimage
   -- `O'` of `O` is a valuation ring inside `j.valuationSubring` that gives the lift.
   obtain ⟨j, φ, hφ : IsLocalHom φ, hx_eq⟩ := exists_isLocalHom_eq_projHom_comp x
-  let O' : Subring j.PlaceField := (O.toSubring.comap φ).map j.valuationSubring.subtype
-  have h_val (y : j.PlaceField) : y ∈ O' ∨ y⁻¹ ∈ O' := by
-    -- if `y ∉ j.valuationSubring`, then `y⁻¹ ∈ j.valuationSubring` and the claim for `y⁻¹` gives it
-    wlog hy : y ∈ j.valuationSubring generalizing y
-    · grind [j.valuationSubring.mem_or_inv_mem]
-    -- If `y ∉ O'` then `φ y ≠ 0`, so `y` is a unit of `j.valuationSubring` and `φ y⁻¹ ∈ O`.
-    refine or_iff_not_imp_left.mpr fun h_not ↦ ?_
-    have hφ_unit : IsUnit (φ ⟨y, hy⟩) := by aesop
-    obtain ⟨u, hu⟩ : IsUnit (⟨y, hy⟩ : j.valuationSubring) := hφ.map_nonunit _ hφ_unit
-    have h_inv_mem : (φ u)⁻¹ ∈ O :=
-      (O.mem_or_inv_mem _).resolve_left fun h_mem ↦ h_not ⟨u, h_mem, by simp [hu]⟩
-    exact ⟨↑u⁻¹, by simpa using h_inv_mem, by aesop⟩
+  -- Pull the target valuation back along `φ`, then compose it with the valuation of `j`.
+  let O' := j.valuationSubring.comapResidue (O.comap (ResidueField.lift φ))
   -- `O'` lies over `D`: the value of `x` at `baseRingMap s ξ d` is both its image under `φ`
   -- (`mem_fractionGraph_projHom`) and the image of `d` under the structure map of `x`
   -- (`baseRingMap_mem_placeGraph`), which lies in `O`.
@@ -530,12 +528,13 @@ lemma isProperOver_placeSpace {Z : CommRingCat ⥤ Type 1} {D P : CommRingCat} {
       exact j.mem_fractionGraph_projHom (baseRingMap s ξ d) (j.base_mem d)
     have h_value : baseRingMap (placeSpaceMap z ≫ s) x d = φ ⟨_, j.base_mem d⟩ :=
       placeGraph_unique (baseRingMap_mem_placeGraph d) h_graph
-    exact ⟨⟨_, j.base_mem d⟩, by simpa [← h_value] using hx d, rfl⟩
-  refine ⟨projHom ⟨_, ⟨O', h_val⟩, h_finite⟩ ≫ ofHom ((φ.comp _).codRestrict O ?_),
-    (hx_eq _ _ image_val_subset).symm⟩
+    exact ValuationSubring.mem_comapResidue_iff.mpr
+      ⟨j.base_mem d, by simpa [ValuationSubring.mem_comap, ← h_value] using hx d⟩
+  refine ⟨projHom ⟨_, O', h_finite⟩ ≫ ofHom ((φ.comp _).codRestrict O ?_),
+    (hx_eq _ _ ValuationSubring.comapResidue_le).symm⟩
   -- an element of `O'` comes from an element of `j.valuationSubring` that `φ` sends into `O`
-  rintro ⟨_, w, hw, rfl⟩
-  exact hw
+  intro a
+  exact (ValuationSubring.mem_comapResidue_iff.mp a.property).2
 
 /-- Let `q` be a maximal ideal of `P` and `x` a point of the space of places in a local ring `R`
 that kills `q`. There are a valuation ring `V` of `κ(q)` over `D` and a map `φ : V → R` such that

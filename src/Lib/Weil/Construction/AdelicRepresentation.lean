@@ -482,12 +482,8 @@ lemma ext_of_vacElem {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [Com
     {T T' : 𝒮 V →L[ℂ] Y}
     (h_eq : ∀ y : n → 𝔸 E, T (V.ω g (V.ϱ y V.vacElem)) = T' (V.ω g (V.ϱ y V.vacElem))) :
     T = T' := by
-  -- After composing with `ω g` the two maps agree on the translates of the vacuum, hence
-  -- everywhere by superposition.
-  have h_comp : T ∘L V.ω g = T' ∘L V.ω g := by
-    ext f
-    simp only [V.map_eq_integral_dataInner f (T ∘L V.ω g),
-      V.map_eq_integral_dataInner f (T' ∘L V.ω g), ContinuousLinearMap.comp_apply, h_eq]
+  -- After composing with ω(g), equality on the vacuum translates determines the two maps.
+  have h_comp : T ∘L V.ω g = T' ∘L V.ω g := hom_ext h_eq
   ext f
   have h_inverse : V.ω g (V.ω g⁻¹ f) = f := by
     simp [← mul_apply_eq_comp, ← map_mul]

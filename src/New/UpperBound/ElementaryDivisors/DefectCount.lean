@@ -461,20 +461,19 @@ lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric [CharP K T.p]
     rw [aeval_X, C_mul_X_eq_monomial]
     exact monomial_mem_gaussFiltration
       (mem_adicFiltration_of_nonpos fun _ ↦ by simp [weight_single])
-  -- The gain `1` is weakened to the gain `20⁻¹` of `algHom_sub_mem_of_mem_gaussFiltration`.
+  -- Each off-diagonal term raises height by at least one, and substitution preserves that gain.
   have h_higher (u : Fin k × ZMod N) : T.polyAction g (X u) - diag (X u) ∈
-      gaussFiltration (adicFiltration T.sqrtPrime) height (height u + 20⁻¹) := by
-    simpa [diag] using IsRealFiltration.antitone (by linarith)
-      (T.polyAction_X_sub_mem_gaussFiltration hg h_height u)
+      gaussFiltration (adicFiltration T.sqrtPrime) height (height u + 1) := by
+    simpa only [diag, aeval_X] using T.polyAction_X_sub_mem_gaussFiltration hg h_height u
   have h_gain : T.polyAction g f - diag f ∈
-      gaussFiltration (adicFiltration T.sqrtPrime) height (weight height α + 20⁻¹) :=
-    (algHom_sub_mem_of_mem_gaussFiltration diag _ hf h_level _ h_higher C_mem_gaussFiltration).right
+      gaussFiltration (adicFiltration T.sqrtPrime) height (weight height α + 1) :=
+    (algHom_sub_mem_gaussFiltration_of_gain zero_le_one diag _ hf h_level _ h_higher
+      C_mem_gaussFiltration).right
   -- As `T.sqrtPrime = 0`, a coefficient of positive order vanishes.
   have sqrtPrime_eq_zero : T.sqrtPrime = 0 := (pow_eq_zero_iff two_ne_zero).1
     (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
-  have h_dvd : T.sqrtPrime ^ ⌈weight height α + 20⁻¹ - weight height α⌉₊ ∣
-      (T.polyAction g f - diag f).coeff α :=
-    mem_adicFiltration_iff.1 (mem_gaussFiltration_iff.1 h_gain α)
+  have h_dvd : T.sqrtPrime ∣ (T.polyAction g f - diag f).coeff α := by
+    simpa using mem_adicFiltration_iff.1 (mem_gaussFiltration_iff.1 h_gain α)
   simpa [sqrtPrime_eq_zero, sub_eq_zero, h_diag] using h_dvd
 
 /-- Let `L = levi W τ` be the group of matrices whose entry `(b, c)` vanishes for `τ b ≠ τ c`, and
@@ -864,7 +863,7 @@ lemma volume_sum_mem_Icc_le {n : ℕ} {d D : ℝ} (hd : d ≤ D) :
 
 /-- If `D s ≤ B` for all `N` letters `s`, then the slab of nonnegative vectors with `k + 1` entries
 in each letter and degree in `[D s - 1, D s]` has volume at most `|B ^ k / k !| ^ N`. -/
-lemma volume_degreeSlab_le {k : ℕ} {D : ZMod N → ℝ} {B : ℝ} (h_deg : ∀ s : ZMod N, D s ≤ B) :
+lemma volume_degreeSlab_le {D : ZMod N → ℝ} {B : ℝ} (h_deg : ∀ s : ZMod N, D s ≤ B) :
     volume (degreeSlab (k + 1) D) ≤ ‖B ^ k / k !‖ₑ ^ N := by
   let block (s : ZMod N) : Set (Fin k.succ → ℝ) :=
     {y | (∀ b, 0 ≤ y b) ∧ univ.sum y ∈ Icc (D s - 1) (D s)}
@@ -966,7 +965,7 @@ lemma FrobeniusCycle.index_mul_finrank_defectConditions_le {a a' : Fin k}
   -- The index times the number of flags of the Levi subgroup is at most the number of all flags,
   -- which cancels the share of the cone in the slab. The degrees of the slab are at most `n + E`.
   obtain ⟨D, hD, h_flags⟩ := T.exists_finrank_defectConditions_le_volume ha n ht
-  set E : ℝ := 4 * t * T.P ^ (2 * a'.val) with hE_def
+  set E : ℝ := 4 * t * T.P ^ (2 * a'.val)
   have hE_le : 2 * N * k * E ≤ θ * n := by linarith
   have hE : 0 ≤ E := by positivity
   have hn_real : (0 : ℝ) < n := cast_pos.2 hn

@@ -15,7 +15,7 @@ public import Lib.General.Analysis.GaussianIntegral
 # Matrices near the identity: Jacobi's formula and norm estimates
 
 This file collects known facts on complex matrices near the identity.
-It proves Jacobi's formula for the derivative of the determinant at the identity.
+It applies Jacobi's formula at the identity to real curves of complex matrices.
 Estimates in the Hilbert–Schmidt norm, which is the norm of all matrices in this file, control the
 inverse and the logarithm of `1 + X`.
 A matrix at distance less than `1` from the identity is accretive.
@@ -42,14 +42,9 @@ noncomputable section
 lemma New.hasDerivAt_det_of_eq_one {n : Type*} [Fintype n] [DecidableEq n] {γ : ℝ → Matrix n n ℂ}
     {Y : Matrix n n ℂ} {s : ℝ} (hγ_one : γ s = 1) (hγ_deriv : HasDerivAt γ Y s) :
     HasDerivAt (fun t : ℝ ↦ (γ t).det) Y.trace s := by
-  -- The determinant is a continuous multilinear function `D` of the rows.
-  let D : ContinuousMultilinearMap ℝ (fun _ : n ↦ n → ℂ) ℂ :=
-    ⟨(Matrix.detRowAlternating (n := n) (R := ℂ)).toMultilinearMap.restrictScalars ℝ,
-      continuous_id.matrix_det⟩
-  refine ((D.hasFDerivAt _).comp_hasDerivAt s hγ_deriv).congr_deriv ?_
-  -- Its derivative at `1` replaces one row of `1` at a time by that row of `Y`; this gives `Y i i`.
-  calc D.linearDeriv (γ s) Y = ∑ i, ((γ s).updateRow i (Y i)).det := sum_apply ..
-    _ = Y.trace := by simp [hγ_one, ← Matrix.cramer_transpose_apply, Matrix.trace]
+  open scoped Matrix.Norms.Frobenius in
+  have hdet := (Matrix.hasFDerivAt_det_one (n := n) (𝕜 := ℂ)).restrictScalars ℝ
+  exact hdet.comp_hasDerivAt_of_eq s hγ_deriv hγ_one.symm
 
 /-!
 ## Matrices near the identity in the Hilbert–Schmidt norm
@@ -79,14 +74,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {P X Y : Matrix n n ℂ} {ρ : 
 /-- The Cauchy–Schwarz inequality for the trace form: `‖tr (X * Y)‖` is at most the product of the
 Hilbert–Schmidt norms of `X` and `Y`. -/
 lemma norm_trace_mul_le_norm_mul_norm (X Y : Matrix n n ℂ) : ‖(X * Y).trace‖ ≤ ‖X‖ * ‖Y‖ := by
-  -- The trace is the inner product of `Xᴴ` and `Y` as vectors of entries.
-  let vec (M : Matrix n n ℂ) : PiLp 2 fun _ : n ↦ EuclideanSpace ℂ n :=
-    WithLp.toLp 2 fun i ↦ WithLp.toLp 2 (M i)
-  have h_vec (M : Matrix n n ℂ) : ‖vec M‖ = ‖M‖ := rfl
-  calc ‖(X * Y).trace‖ = ‖inner ℂ (vec (star X)) (vec Y)‖ := by
-        rw [trace_mul_comm]
-        simp [vec, inner, trace, Matrix.mul_apply]
-    _ ≤ ‖X‖ * ‖Y‖ := by grw [norm_inner_le_norm, h_vec, h_vec, norm_star]
+  -- The trace is the Frobenius inner product of Xᴴ and Y.
+  calc ‖(X * Y).trace‖ = ‖inner ℂ Xᴴ Y‖ := by
+        rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_conjTranspose]
+    _ ≤ ‖Xᴴ‖ * ‖Y‖ := norm_inner_le_norm (𝕜 := ℂ) Xᴴ Y
+    _ = ‖X‖ * ‖Y‖ := by rw [frobenius_norm_conjTranspose]
 
 /-- If `‖X‖ ≤ ρ` and `‖Y‖ ≤ σ`, then `‖(X * Y).trace‖ ≤ ρ * σ`. -/
 lemma norm_trace_mul_le {X Y : Matrix n n ℂ} {ρ σ : ℝ} (hX : ‖X‖ ≤ ρ) (hY : ‖Y‖ ≤ σ) :
@@ -96,8 +88,8 @@ lemma norm_trace_mul_le {X Y : Matrix n n ℂ} {ρ σ : ℝ} (hX : ‖X‖ ≤ �
 
 /-- The trace of `Xᴴ * X` equals the squared Hilbert–Schmidt norm of `X`. -/
 lemma trace_star_mul_self_eq_norm_sq : (Xᴴ * X).trace = ((‖X‖ ^ 2 : ℝ) : ℂ) := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]
-  simp [trace, Matrix.mul_apply, conj_mul']
+  rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+  rfl
 
 /-- Left multiplication by a unitary matrix preserves the Hilbert–Schmidt norm. -/
 lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : ‖X * Y‖ = ‖Y‖ := by

@@ -61,6 +61,8 @@ Known result: the integrality of Siegel functions at torsion points. Source: Kub
 
 @[expose] public section
 
+open Complex
+
 /-! ## Integrality of the coefficient `a₁` -/
 
 namespace New.CMLattice
@@ -73,7 +75,7 @@ bounded by `c` and `c ^ 2` is bounded by `c`. -/
 lemma norm_le_of_sq_add_mul_eq {K : Type*} [NormedCommRing K] [NormMulClass K] [NormOneClass K]
     [IsUltrametricDist K] {g u v : K} {c : ℝ} (hu : ‖u‖ ≤ c) (hv : ‖v‖ ≤ c ^ 2)
     (hg : g ^ 2 + u * g = v) : ‖g‖ ≤ c := by
-  by_contra! h_lt
+  by_contra!
   have hc : 0 ≤ c := (norm_nonneg u).trans hu
   have h_eq : g ^ 2 = u * -g + v := by linear_combination hg
   have h_sq : ‖g‖ ^ 2 ≤ c * ‖g‖ := calc
@@ -102,7 +104,7 @@ The torsion value of a function with a degree, and its rules for powers and pull
 
 section TorsionValues
 
-open Complex ComplexConjugate
+open ComplexConjugate
 open scoped Real
 
 namespace New.CMLattice
@@ -114,6 +116,36 @@ def IsTorsion (u : ℂ) : Prop := ∃ n : ℕ, n ≠ 0 ∧ n * u ∈ C.Λ
 /-- The torsion value `G[u]` of a function `G` with the degree `n`: the value at `0` of the twisted
 translate of `G` by `u` for `n` times the Hermitian form of the lattice. -/
 noncomputable def torsionValue (n : ℕ) (G : ℂ → ℂ) (u : ℂ) : ℂ := C.twistedTranslate n u G 0
+
+/-- If `a u` is torsion and the conjugate of `a` acts on the lattice, then `u` is torsion. -/
+lemma isTorsion_of_isTorsion_mul {a u : ℂ} {N : ℕ}
+    (h_conj : C.IsIsogeny C.periodPair (conj a) N) (ha : a ≠ 0)
+    (hu : C.IsTorsion (a * u)) : C.IsTorsion u := by
+  obtain ⟨m, hm, h_period⟩ := hu
+  have h_norm : conj a * a = N := by simpa only [Complex.conj_conj] using h_conj.mul_conj_eq
+  have hN : N ≠ 0 := fun h_zero ↦ by simp [h_zero, ha] at h_norm
+  refine ⟨m * N, mul_ne_zero hm hN, ?_⟩
+  -- The conjugate sends the period m a u to the period m N u.
+  have h_back : conj a * ((m : ℂ) * (a * u)) ∈ C.Λ := h_conj.1 _ h_period
+  rw [Nat.cast_mul, ← h_norm]
+  convert h_back using 1
+  ring
+
+/-- A nonzero lattice endomorphism preserves and reflects torsion modulo the lattice. -/
+lemma isTorsion_mul_iff {a u : ℂ} {N : ℕ}
+    (h : C.IsIsogeny C.periodPair a N) (ha : a ≠ 0) :
+    C.IsTorsion (a * u) ↔ C.IsTorsion u := by
+  refine ⟨C.isTorsion_of_isTorsion_mul h.conj_self ha, ?_⟩
+  rintro ⟨m, hm, hu⟩
+  exact ⟨m, hm, by simpa only [mul_left_comm a (m : ℂ)] using h.1 _ hu⟩
+
+/-- Dividing the marked point of order two by a nonzero lattice endomorphism gives a torsion
+point. Its `2 * N` multiple is `conj a * (2 * C.t)`, a period. -/
+lemma isTorsion_t_div {a : ℂ} {N : ℕ} (h : C.IsIsogeny C.periodPair a N) (ha : a ≠ 0) :
+    C.IsTorsion (C.t / a) := by
+  apply (C.isTorsion_mul_iff h ha).1
+  rw [mul_div_cancel₀ C.t ha]
+  exact ⟨2, two_ne_zero, by simpa only [Nat.cast_ofNat, two_mul] using C.two_t_mem⟩
 
 /-- The torsion value of `G` at `u` is `G(u) exp (-n π |u|² / (2 area Λ))`. -/
 lemma torsionValue_eq (n : ℕ) (G : ℂ → ℂ) (u : ℂ) :
@@ -182,28 +214,32 @@ most a constant times `h ^ m`.
 
 section NaiveHeight
 
-open Complex
-
 namespace New.CMLattice
 variable {d : ℕ} (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
 
+section PointBounds
+
+variable (w : ℂ)
+
 /-- The naive height `h(w) = max (‖ιₚ (σ w)‖, ‖ιₚ (θ w)‖)` of a complex number `w`. -/
-noncomputable def naiveHeight (w : ℂ) : ℝ := max ‖ιₚ (C.σ w)‖ ‖ιₚ (C.θ w)‖
+noncomputable def naiveHeight : ℝ := max ‖ιₚ (C.σ w)‖ ‖ιₚ (C.θ w)‖
 
 /-- The value of `σ` is at most the naive height. -/
-lemma norm_sigma_le_naiveHeight (w : ℂ) : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := le_max_left _ _
+lemma norm_sigma_le_naiveHeight : ‖ιₚ (C.σ w)‖ ≤ C.naiveHeight w := le_max_left _ _
 
 /-- The value of `θ` is at most the naive height. -/
-lemma norm_theta_le_naiveHeight (w : ℂ) : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le_max_right _ _
+lemma norm_theta_le_naiveHeight : ‖ιₚ (C.θ w)‖ ≤ C.naiveHeight w := le_max_right _ _
 
 /-- The naive height is positive, because `σ` and `θ` have no common zero: `t ∉ Λ`. -/
-lemma naiveHeight_pos (w : ℂ) : 0 < C.naiveHeight w := by
+lemma naiveHeight_pos : 0 < C.naiveHeight w := by
   by_cases hw : w ∈ C.Λ
   · have hθ : C.θ w ≠ 0 := fun h ↦
       C.t_notMem ((add_mem_cancel_left hw).1 (C.theta_eq_zero_iff.1 h))
     exact lt_max_of_lt_right (by simpa using hθ)
   · have hσ : C.σ w ≠ 0 := mt sigma_eq_zero_iff.1 hw
     exact lt_max_of_lt_left (by simpa using hσ)
+
+end PointBounds
 
 variable [PrimeSevenModEight d]
 
@@ -303,8 +339,6 @@ at most `1`.
 -/
 
 section HeightComparison
-
-open Complex
 
 namespace New.CMLattice
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
@@ -418,7 +452,7 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
     rw [div_pow, ← C.naiveHeight_two_mul, div_mul_div_comm, div_eq_div_iff (h_pos _).ne'
       (mul_pos (h_pos _) (h_pos _)).ne', ← C.translateHeight_pow_four_mul]
     ring
-  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z hz ↦ ?_) w)
+  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z _ ↦ ?_) w)
   -- One of the two factors of `r(z) ^ 4` is at least `r(z) ^ 2`.
   by_contra! h_lt
   have h_mul : r (2 * z + y) * r (2 * z) < r z ^ 2 * r z ^ 2 :=

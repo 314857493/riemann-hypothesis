@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.SiegelWeil.Tower.LineGaussSums
@@ -272,11 +273,6 @@ lemma invOnUnits_det_eq_resChar_det (N : Matrix b b V.O) :
   simpa [RingHom.map_det, ← V.O.subtype_apply, -Subring.subtype_apply] using
     hχ.isPrimitive_resChar_and_invOnUnits_eq.right N.det
 
-omit [Fintype b] [DecidableEq b] in
-private lemma exists_integral_lift {M : Matrix b b F} (hM : IsIntMatrix O M) :
-    ∃ M₀ : Matrix b b V.O, M₀.map Subtype.val = M :=
-  ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
-
 /-- Let χ be tame: there are a reduction π of O onto a finite ring with kernel ϖO and a primitive
 character η of that ring with η ∘ π equal to χ⁻¹ on units and 0 on the rest of O. Let A be an
 integral frame (an integral basis with column blocks K, I, L, whose integral inverse has row blocks
@@ -294,8 +290,8 @@ lemma IntegralFrame.stdColDatum_mul_sub_smul (A : IntegralFrame F n m b) (r : Ma
       (.mul (fun i j ↦ (r i j).property) (h_blocks.isIntMatrix_dualK.mul hx))).sub (hx.smul ϖ_mem)
   -- With `k`, `u` the lifts of `A.dualK * x`, `A.dualL * x` to `O`, `A.dualL * y` is
   -- `r * k - ϖ • u`.
-  obtain ⟨k, hk⟩ := exists_integral_lift (h_blocks.isIntMatrix_dualK.mul hx)
-  obtain ⟨u, hu⟩ := exists_integral_lift (h_blocks.isIntMatrix_dualL.mul hx)
+  obtain ⟨k, hk⟩ := (h_blocks.isIntMatrix_dualK.mul hx).exists_integral_lift
+  obtain ⟨u, hu⟩ := (h_blocks.isIntMatrix_dualL.mul hx).exists_integral_lift
   let N : Matrix b b V.O := r * k - (⟨V.ϖ.val, ϖ_mem⟩ : V.O) • u
   have hN : A.dualL * y = N.map Subtype.val := by
     simp [N, hy, ← Matrix.mul_assoc, h_blocks.dualL_mul_L, ← hk, ← hu, ← Matrix.ext_iff,
@@ -353,7 +349,7 @@ private lemma IntegralFrame.sum_resChar_smul_shear_mem (A : IntegralFrame F n m 
     have h_single : IsIntMatrix O (single j i a) := fun _ _ ↦ by simp [single_apply, ite_mem, ha]
     simpa [S, A.stdColDatum_shear_of_isIntMatrix h_single, h_std, trace_mul_single] using
       hΛ (single j i a)
-  obtain ⟨T₀, rfl⟩ := exists_integral_lift hT
+  obtain ⟨T₀, rfl⟩ := hT.exists_integral_lift
   -- `T` is not unimodular, so the Gauss sum of index `T` is zero.
   have h_det : hχ.resChar (T₀.map hχ.reduction).det = 0 := by
     rw [← invOnUnits_det_eq_resChar_det, invOnUnits,
@@ -466,6 +462,13 @@ section StandardCoefficients
 
 open Matrix Prod New Exchange SemilocalField G Space Splitting Gf RingHom WeilData
 
+variable {E : Type} [Field E] [CMType E] [H : WeilData E] {n a b m : Type} [Fintype n]
+  [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m]
+  [DecidableEq m] {s : n → ℤˣ} {t : a → ℤˣ} {r : m → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ}
+  {𝔠 : SplitTameChar E μ} {X : Space E m r} {W₁ : Space E n s} {W : Space E a t}
+  {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
+  {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
+
 /-- Let `𝒟` be an equivariant lift on `M`: a linear map from functions of `m × b` matrices over the
 completions at the ramified places `S = 𝔠.ramifiedPlaces` of the character `𝔠` to functions on
 `U(X)` which, on the space `M` of locally constant compactly supported such functions, has
@@ -482,12 +485,6 @@ every point `(1, g)`, with `g` trivial at `S`, whenever `(invDifferentIdele E)�
 `GL_b(O)` at `S`. Then `𝒟` kills every locally constant datum `Ψ` that has a matched function
 `Φ`. -/
 lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
-    {E : Type} [Field E] [CMType E] [H : WeilData E] {n b m : Type}
-    [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
-    {s : n → ℤˣ} {r : m → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ} {𝔠 : SplitTameChar E μ}
-    {X : Space E m r} {W₁ : Space E n s}
-    {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
-    {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
     (h_lift : IsEquivariantLift 𝔠 X M 𝒟) (D : X.Splitting W₁ b) [IsBaseAdapted D]
     (h_frame : stdColDatum 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL ∈ M)
     {p : Type} [Fintype p] {σ : b ⊕ p ≃ m} {Φ : Matrix p m (LocProd 𝔠.ramifiedPlaces) → ℂ}
@@ -549,12 +546,13 @@ lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
     simpa [Ψ₀, atPlaces_eq_one_of_mem_trivialOn hg, h_components] using! (hΛ_shear T (1, g) w).2
   · exact (hΛ_eq T _ h_frame).trans (h_coeff T (eq_neg_of_add_eq_zero_left hT) hP g hg)
 
+omit H in
+variable (𝔠) in
 /-- Let `S` be the set of finite places outside `𝔠.ramifiedPlaces` and its conjugate and let `e` be
 the idempotent adele `idemAdele S.conjClosure`, which is `1` on `S` and `0` elsewhere. If `P` is
 integral at the places of `S` and their conjugates and the hermitian `Q` is integral at
 `𝔠.ramifiedPlaces`, then `e • P + (1 - e) • Q` has integral finite part. -/
-lemma New.Exchange.SplitTameChar.isIntMatrix_glue_hermitian {E : Type} [Field E] [CMType E]
-    {μ : NumberField.InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ) {ι : Type*}
+lemma New.Exchange.SplitTameChar.isIntMatrix_glue_hermitian {ι : Type*}
     {S : Set (FinPlace E)} (hS : S = (𝔠.ramifiedPlaces : Set (FinPlace E)).conjClosureᶜ)
     {P Q : Matrix ι ι (𝔸 E)} (hQ : Qᴴ = Q) (P_int : IsIntMatrix (closureIntegers S) P)
     (Q_int : IsIntMatrix O (Q.map (componentsAt 𝔠))) :
@@ -582,8 +580,7 @@ the idele of `WeilData E` that makes `Ô` self-dual), where the finite part of `
 `k ∈ GL_b(Ô)` is unitary for the form `1` (`U 1`), so that the columns of `V'.x * Y` span a lattice
 that is self-dual for `T`; or (b) `T` is invertible and not of the form `aᴴ diag(t') a` at some
 infinite place, and `q` is arbitrary. -/
-def New.Exchange.IsSelfDualTestPair {E : Type} [Field E] [CMType E] [H : WeilData E]
-    {b : Type} [Fintype b] [DecidableEq b] {t' : b → ℤˣ} (V' : Space E b t') (T : Matrix b b E)
+def New.Exchange.IsSelfDualTestPair {t' : b → ℤˣ} (V' : Space E b t') (T : Matrix b b E)
     (q : GL b (𝔸 E)) : Prop :=
   (∃ Y : GL b (𝔸 E), ∃ k ∈ intGL b (Ô E),
     scaleIdele E • V'.x * Y = q ∧
@@ -598,9 +595,6 @@ index `j • T` (`j` is the fixed skew element of `WeilData E`), vanishes at eac
 of `q ∈ GL_b(𝔸)` and `g ∈ U(W₁)`) for which `(T, q)` is a test pair for `V'`
 (`IsSelfDualTestPair`). -/
 def New.Space.Splitting.VanishesAtSelfDual
-    {E : Type} [Field E] [CMType E] [H : WeilData E] {n b m : Type}
-    [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
-    {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
     (D : X.Splitting W₁ b) {t' : b → ℤˣ} (V' : Space E b t') (f : G E r → ℂ) : Prop :=
   ∀ (T : Matrix b b E) (c : Matrix n b (𝔸 E)) (z : Matrix b b (𝔸 E)) (q : GL b (𝔸 E))
       (g : G E s),
@@ -616,10 +610,7 @@ the finite part of `Y` times some `k ∈ GL_b(Ô)` is unitary, or (b) `T` is inv
 infinite place not of the form `aᴴ diag(t') a`. Let `det β ≠ 0`, and let the columns of `q * k`,
 with `k ∈ GL_b(Ô)`, be orthonormal for `β` at the finite places. Then the coefficient at `j • β`
 vanishes at `D.radicalElement l z * D.levi (scaleIdele E • q, g)`. -/
-lemma New.Space.Splitting.centreCoeff_eq_zero_of_orthonormal
-    {E : Type} [Field E] [CMType E] [H : WeilData E] {n b m : Type}
-    [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
-    {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s} (D : X.Splitting W₁ b)
+lemma New.Space.Splitting.centreCoeff_eq_zero_of_orthonormal (D : X.Splitting W₁ b)
     {t' : b → ℤˣ} (V' : Space E b t') {f : G E r → ℂ} (h_aut : IsAutFunction X f)
     (h_van : D.VanishesAtSelfDual V' f) {β : Matrix b b E} (hdet : β.det ≠ 0) {q : GL b (𝔸 E)}
     {k : GL b (𝔸f E)} (k_int : k ∈ intGL b (Ô E))
@@ -656,14 +647,6 @@ lemma New.Space.Splitting.centreCoeff_eq_zero_of_orthonormal
   convert w.2.property
   simpa [mul_assoc] using! h_snd
 
-section PartialMeans
-
-variable {E : Type} [Field E] [CMType E] [H : WeilData E] {n a b m : Type} [Fintype n]
-  [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m]
-  [DecidableEq m]
-variable {s : n → ℤˣ} {t : a → ℤˣ} {r : m → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ}
-  {𝔠 : SplitTameChar E μ} {X : Space E m r} {W₁ : Space E n s} {W : Space E a t}
-
 /-- Let `𝒟` be an equivariant lift on `M` and let `ν ∈ U(X)` have matrix `1 + e u c - ē N`, with
 `c u = 0`, `e` the idempotent of `𝔠.ramifiedPlaces` and `N` any matrix, so that `ν` is `1 + u c` at
 `𝔠.ramifiedPlaces`. Let `A` split one isotropic line off `X`, leaving `W₀`, let `B` split `b` planes
@@ -671,8 +654,6 @@ off `W₀`, leaving `W`, and let `D` split `X` over `W₁`. For `Ψ ∈ M`, let 
 the component of `x⁻¹ ν x` at `𝔠.ramifiedPlaces`. Then `Ψ' ∈ M`, and the partial mean of `𝒟 Ψ'` at
 `x` equals that of `𝒟 Ψ` at `ν⁻¹ x`. -/
 lemma New.Exchange.IsEquivariantLift.partialMean_shear
-    {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
-    {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
     (h_lift : IsEquivariantLift 𝔠 X M 𝒟) {W₀ : Space E ((b ⊕ b) ⊕ a) (hyperbolicSigns b ⊕ᵥ t)}
     (A : X.Splitting W₀ Unit) (B : W₀.Splitting W b) (D : X.Splitting W₁ b) (T : Matrix b b E)
     {Ψ : Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ} (hΨ : Ψ ∈ M) {ν : G E r}
@@ -697,8 +678,6 @@ invariant on `M` under composition with `y ↦ y + u w l y` for all rows `w`. He
 components at the ramified places of `x⁻¹ A.kAdelic` (the isotropic vector of `A`) and of
 `D.lCoord x`. -/
 lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
-    {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
-    {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
     (h_lift : IsEquivariantLift 𝔠 X M 𝒟) {W₀ : Space E ((b ⊕ b) ⊕ a) (hyperbolicSigns b ⊕ᵥ t)}
     {A : X.Splitting W₀ Unit} {B : W₀.Splitting W b} {D : X.Splitting W₁ b}
     (hD : D.kAdelic = A.iAdelic * B.kAdelic) (T : Matrix b b E) (x : G E r) :
@@ -719,8 +698,7 @@ lemma New.Exchange.IsEquivariantLift.exists_linear_partialMean
   refine ⟨L, fun Ψ hΨ ↦ ⟨hL Ψ hΨ, fun w ↦ ?_⟩⟩
   -- Lift `w` to an adelic row `N`. The shift `ν` by the part of `N` on `𝔠.ramifiedPlaces` acts on
   -- the datum by the given map, and it fixes the partial mean.
-  obtain ⟨N, rfl⟩ : ∃ N : Matrix Unit b (𝔸 E), N.map (componentsAt 𝔠) = w :=
-    ⟨w.map (0, adeleOfLocal _ ·), ext fun i j ↦ evalPlaces_adeleOfLocal _ (w i j)⟩
+  obtain ⟨N, rfl⟩ := Matrix.map_surjective (componentsAt_surjective 𝔠) w
   let e : 𝔸 E := idemAdele 𝔠.ramifiedPlaces
   let ν : G E r := A.symm.lineShift B (e • N)
   have h_coord : D.lCoord = B.lCoord * A.iCoord := lCoord_eq_lCoord_mul_iCoord hD
@@ -787,8 +765,6 @@ and `W`, so that the frame of `D` is the image under `A` of the frame of the tau
 `ν` that is `1 + u c` at `𝔠.ramifiedPlaces` and `1` away from `𝔠.ramifiedPlaces` and its conjugate,
 where `u` is the isotropic vector of `A` and `c u = 0`. -/
 lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
-    {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
-    {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
     (h_lift : IsEquivariantLift 𝔠 X M 𝒟) (D : X.Splitting W₁ b) [IsBaseAdapted D]
     (h_frame : stdColDatum 𝔠.semilocalChar (adaptedFrame 𝔠.readsAt D).dualL ∈ M) (T : Matrix b b E)
     (A : X.Splitting (hyperbolicSum b W) Unit)
@@ -835,8 +811,7 @@ lemma New.Exchange.IsEquivariantLift.shearInvariant_stdColDatum
     _ = A.partialMean (removePlanes b W) D T (𝒟 Ψ) (ν⁻¹ * (ν * g)) := mean_shear
     _ = _ := by rw [inv_mul_cancel_left]
 
-end PartialMeans
-
+variable (𝔠) in
 /-- For a CM field `E` with `WeilData E`, weights `μ : NumberField.InfinitePlace E → ℤ` at the
 infinite places, a split tame character `𝔠 : SplitTameChar E μ`, a splitting `D` of a
 hermitian space `X` (indices `m`, signs `r`) over `W₁` (indices `n`, signs `s`) along `b` hyperbolic
@@ -848,11 +823,7 @@ the conjugation closure of `𝔠.ramifiedPlaces`. If a point `x : G E r` acts on
 `idemAdele S.conjClosure • γ + (1 - idemAdele S.conjClosure) • 1` for a matrix
 `γ : Matrix b b (𝔸 E)` whose Gram matrix `siegelBracket T γ` is primitive over
 `closureIntegers S`, then the Fourier coefficient `D.centerCoeff T f x` vanishes. -/
-private lemma centreCoeff_eq_zero_of_unimodular_on_compl
-    {E : Type} [Field E] [CMType E] [H : WeilData E] {n b m : Type}
-    [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
-    {s : n → ℤˣ} {r : m → ℤˣ} {μ : NumberField.InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ)
-    {X : Space E m r} {W₁ : Space E n s} (D : X.Splitting W₁ b)
+private lemma centreCoeff_eq_zero_of_unimodular_on_compl (D : X.Splitting W₁ b)
     {t' : b → ℤˣ} (V' : Space E b t') {f : G E r → ℂ} (h_aut : IsAutFunction X f)
     (h_van : D.VanishesAtSelfDual V' f) {T : Matrix b b E} (hT : Tᴴ = -T) (hdet : T.det ≠ 0)
     (hP : IsPrimitiveMatrix O (((invDifferentIdele E)⁻¹.val • T.map toAdele).map (componentsAt 𝔠)))
@@ -911,13 +882,6 @@ determinant, 0 elsewhere, for the dual block `dualL` of the frame of `D` read at
 pairs of the hermitian space `V'` with form `V'.J`. Then `𝒟` maps to zero every locally constant
 datum `Ψ` that has a matched function `Φ`. -/
 theorem New.Exchange.IsEquivariantLift.apply_eq_zero_of_areMatched
-    {E : Type} [Field E] [CMType E] [H : WeilData E] {n a b m : Type}
-    [Fintype n] [DecidableEq n] [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b]
-    [Fintype m] [DecidableEq m] {s : n → ℤˣ} {t : a → ℤˣ} {r : m → ℤˣ}
-    {μ : NumberField.InfinitePlace E → ℤ} {𝔠 : SplitTameChar E μ}
-    {X : Space E m r} {W₁ : Space E n s} {W : Space E a t}
-    {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
-    {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
     (h_lift : IsEquivariantLift 𝔠 X M 𝒟) (D : X.Splitting W₁ b) (D₁ : W₁.Splitting W Unit)
     [IsBaseAdapted D] [IsBaseAdapted D₁] {t' : b → ℤˣ} (V' : Space E b t')
     (h_van : D.VanishesAtSelfDual V'

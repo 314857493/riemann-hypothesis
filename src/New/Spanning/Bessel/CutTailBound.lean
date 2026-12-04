@@ -67,13 +67,17 @@ norm. -/
 lemma norm_frameEquiv (g : 𝔰.G₁) : ‖(DiscreteSeries.frameEquiv g).val.val‖ = ‖g.val.val‖ := by
   exact p.norm_conj g.val.val
 
+section DecayBounds
+
+variable (h_gap : l.HasLargeGap A) (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ}
+  (hb_large : 2000 ≤ b) (hL_le : 𝔰.r + L + 1 ≤ b ^ 4)
+include h_gap hL hb_large hL_le
+
 /-- Let `G₁` be the unitary group of `r × r` matrices of the shape `𝔰`, and `l` a discrete series
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. For a natural
 number `M > 8 r ^ 2`, `b ≥ 2000` and `r + L + 1 ≤ b ^ 4`, the integral of `deg * (2 / ‖g‖) ^ M`
 (operator norm) over `g` in `G₁` is at most `b ^ (50 r ^ 2 + 1) * 2 ^ M`. -/
-lemma lintegral_formalDegree_mul_decay_le (h_gap : l.HasLargeGap A)
-    (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ} (hb_large : 2000 ≤ b)
-    (hL_le : 𝔰.r + L + 1 ≤ b ^ 4) {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
+lemma lintegral_formalDegree_mul_decay_le {M : ℕ} (hM : 8 * 𝔰.r ^ 2 < M) :
     ∫⁻ g : 𝔰.G₁, ENNReal.ofReal (l.formalDegree * (2 / ‖g.val.val‖) ^ M) ≤
       ENNReal.ofReal (b ^ (50 * 𝔰.r ^ 2 + 1) * 2 ^ M) := by
   -- Transport `integral_tail_le` to G₁ by the frame; then `8` and `2000` are at most `b`.
@@ -111,9 +115,7 @@ lemma lintegral_formalDegree_mul_decay_le (h_gap : l.HasLargeGap A)
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. For
 `M = 9 r ^ 2`, `b ≥ 2000` and `r + L + 1 ≤ b ^ 4`, the product of `deg`, the integral of
 `(2 / ‖g‖) ^ M` (operator norm) over `g` in `G₁`, and `16 ^ M` is at most `b ^ (99 r ^ 2)`. -/
-lemma formalDegree_mul_lintegral_decay_le (h_gap : l.HasLargeGap A)
-    (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ} (hb_large : 2000 ≤ b)
-    (hL_le : 𝔰.r + L + 1 ≤ b ^ 4) {M : ℕ} (hM : M = 9 * 𝔰.r ^ 2) :
+lemma formalDegree_mul_lintegral_decay_le {M : ℕ} (hM : M = 9 * 𝔰.r ^ 2) :
     ENNReal.ofReal l.formalDegree * (∫⁻ g : 𝔰.G₁, ENNReal.ofReal ((2 / ‖g.val.val‖) ^ M)) *
         ENNReal.ofReal (16 ^ M) ≤
       ENNReal.ofReal (b ^ (99 * 𝔰.r ^ 2)) := by
@@ -146,9 +148,7 @@ lemma formalDegree_mul_lintegral_decay_le (h_gap : l.HasLargeGap A)
 parameter of gap `500 r ^ 3 + A`, with entries bounded by `L` and formal degree `deg`. If
 `b ≥ 2000`, `r + L + 1 ≤ b ^ 4` and `T ≥ 1`, the set of `g` in `G₁` of operator norm at most `T` has
 volume at most `T ^ (9 r ^ 2) * b ^ (99 r ^ 2) / deg`. -/
-lemma formalDegree_mul_volume_ball_le (h_gap : l.HasLargeGap A)
-    (hL : ∀ a : 𝔰.BesselIndex, |l a| ≤ L) {b : ℝ}
-    (hb_large : 2000 ≤ b) (hL_le : 𝔰.r + L + 1 ≤ b ^ 4) {T : ℝ} (hT : 1 ≤ T) :
+lemma formalDegree_mul_volume_ball_le {T : ℝ} (hT : 1 ≤ T) :
     ENNReal.ofReal l.formalDegree * volume {g : 𝔰.G₁ | ‖g.val.val‖ ≤ T} ≤
       ENNReal.ofReal (T ^ (9 * 𝔰.r ^ 2) * b ^ (99 * 𝔰.r ^ 2)) := by
   -- Chebyshev's inequality with `M = 9 r ^ 2`: on the ball `deg ≤ (T / 2) ^ M * φ g` for
@@ -183,6 +183,8 @@ lemma formalDegree_mul_volume_ball_le (h_gap : l.HasLargeGap A)
     _ = ENNReal.ofReal (T ^ M * b ^ (99 * 𝔰.r ^ 2)) := by
         rw [← ofReal_mul hT2, mul_left_comm, ← mul_pow,
           div_mul_cancel₀ _ two_ne_zero, mul_comm]
+
+end DecayBounds
 
 /-- Let `s` be in the Bessel subgroup 𝖴H of `G₁` (the first component of a pair in `besselGraph`).
 If `b ≥ 2` and the length `besselLength x` is at most `b ^ (5 n)`, with `n = ϱ + 1`, then the length
@@ -321,7 +323,7 @@ lemma enorm_besselCut_le (y : 𝔰.G₁) : ‖besselCut b F y‖ₑ ≤ ‖F y�
 /-- `besselCut b F y` is `F y` multiplied by a number in `[0, 1]` (a cutoff evaluated at
 `besselLength y`), so it differs from `F y` by at most `‖F y‖`. -/
 lemma enorm_besselCut_sub_le (y : 𝔰.G₁) : ‖besselCut b F y - F y‖ₑ ≤ ‖F y‖ₑ := by
-  obtain ⟨h_nonneg, h_le⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
+  obtain ⟨_, _⟩ := besselCutoff_mem_Icc (b ^ (6 * 𝔰.n + 2)) (besselLength y)
   nth_rw 1 [← one_smul ℝ (F y)]
   rw [besselCut_apply, ← sub_smul, eNorm_le_iff_norm_le, norm_smul]
   exact mul_le_of_le_one_left (norm_nonneg _) (abs_le.2 ⟨by linarith, by linarith⟩)
@@ -412,7 +414,7 @@ lemma lintegral_besselGraph_mul_eq {x : 𝔰.G₁} (φ : 𝔰.G₁ → ℝ≥0�
     (y : 𝔰.G₁) :
     ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * (t * y))) ∂𝔰.besselGraphMeasure =
       ∫⁻ s : 𝔰.besselGraph, φ (x⁻¹ * (s.val.fst * y)) ∂𝔰.besselGraphMeasure := by
-  obtain ⟨u, hu, k, rfl⟩ := exists_besselU_mul_toBesselH ht
+  obtain ⟨u, _, k, rfl⟩ := exists_besselU_mul_toBesselH ht
   have h_mem : (u * toBesselH 𝔰 1 k, k) ∈ 𝔰.besselGraph := by
     rw [Shape.mem_besselGraph_iff_mul_inv_mem]
     dsimp only [RealPlace.embedH]
@@ -532,7 +534,7 @@ private lemma convolve_const_smul {G E : Type*} [Group G] [MeasureSpace G] [Norm
 with `l.HasLargeGap A`, a continuous unitary representation `rep`, a unit vector `v`, and
 `x : 𝔰.G₁`. If `∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0`, then there exist `c : ℝ` and
 `F : C(𝔰.G₁, EuclideanSpace ℂ I)` such that `F y = c • W y` for all `y`, `IsBesselFunction rep F`,
-`Integrable F besselQuotMeasure`, `‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I`,
+`‖c‖ₑ ^ 2 * ∫⁻ y, ‖W y‖ₑ ^ 2 ∂besselQuotMeasure = card I`,
 `∫⁻ y, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I`, and
 `convolve F (fun g ↦ l.formalDegree * l.dsCoeffInFrame g) = F`. -/
 private lemma exists_normalized_besselAverage {x : 𝔰.G₁} {v : EuclideanSpace ℂ I}
@@ -541,7 +543,6 @@ private lemma exists_normalized_besselAverage {x : 𝔰.G₁} {v : EuclideanSpac
     ∃ (c : ℝ) (F : C(𝔰.G₁, EuclideanSpace ℂ I)),
       (∀ y : 𝔰.G₁, F y = c • besselAverage l rep x v y) ∧
       IsBesselFunction rep F ∧
-      Integrable F besselQuotMeasure ∧
       ‖c‖ₑ ^ 2 * ∫⁻ y : 𝔰.G₁, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure = card I ∧
       ∫⁻ y : 𝔰.G₁, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I ∧
       convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F := by
@@ -566,7 +567,7 @@ private lemma exists_normalized_besselAverage {x : 𝔰.G₁} {v : EuclideanSpac
   have hF_repr : convolve F e = F := by
     change convolve (fun y ↦ c • W y) e = fun y ↦ c • W y
     rw [convolve_const_smul, h_repr]
-  exact ⟨c, F, fun _ ↦ rfl, hF, hW_int.smul c, hc, hF_norm, hF_repr⟩
+  exact ⟨c, F, fun _ ↦ rfl, hF, hc, hF_norm, hF_repr⟩
 
 /-- The Bessel function and its cut. Fix a unitary matrix that takes the form of G₁ to the diagonal
 form with signs `ε` (the instance `UnitarySignFrame 𝔰 ε`). Let `l = 2λ` be a parameter for `ε` of
@@ -599,7 +600,7 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
   have h_ne_zero : ∫⁻ y, ‖besselAverage l rep x v y‖ₑ ^ 2 ∂besselQuotMeasure ≠ 0 := fun h ↦ by
     rw [h, mul_zero, mul_zero, nonpos_iff_eq_zero] at h_volume
     exact besselBallVolume_ne_zero x h_volume
-  obtain ⟨c, F, hF_eq, hF, hF_int, hc, hF_norm, hF_repr⟩ :=
+  obtain ⟨c, F, hF_eq, hF, hc, hF_norm, hF_repr⟩ :=
     exists_normalized_besselAverage h_gap h_cont hv h_ne_zero
   have hb_two : 2 ≤ b := by linarith
   have hb_pos : 0 < b := two_pos.trans_le hb_two
@@ -610,7 +611,6 @@ lemma exists_isCutPair_besselAverage {m : ℕ} {b : ℝ} {x : 𝔰.G₁} {v : Eu
     { isBesselFunction
         | .full => hF
         | .cut => hF.besselCut
-      integrable := hF_int
       lintegral_sq_full_eq := hF_norm
       lintegral_sq_cut_le :=
         (lintegral_mono fun y ↦ pow_le_pow_left' (enorm_besselCut_le y) 2).trans_eq hF_norm

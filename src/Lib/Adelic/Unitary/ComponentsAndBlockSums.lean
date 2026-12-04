@@ -235,30 +235,32 @@ open scoped Pointwise in
 lemma star_idem_conjClosure : star (idem S.conjClosure) = idem S.conjClosure := by
   simp [star_idem, S.union_comm]
 
+namespace Gf
+
 variable (n S) in
 /-- The endomorphism of the finite adelic unitary group that keeps the components at the places
 of S ∪ S̄ and replaces the others by 1. -/
-def Gf.componentOn : Gf E n →* Gf E n := U.cutAt (idem_mul_self S.conjClosure) star_idem_conjClosure
+def componentOn : Gf E n →* Gf E n := U.cutAt (idem_mul_self S.conjClosure) star_idem_conjClosure
 
 open scoped Classical in
 @[simp]
-lemma Gf.atPlace_componentOn :
+lemma atPlace_componentOn :
     (componentOn n S g).atPlace w = if w ∈ S.conjClosure then g.atPlace w else 1 :=
   map_evalAt_cutGL w S.conjClosure g.val
 
-lemma Gf.componentOn_mem_supportedOn : componentOn n S g ∈ supportedOn n S := by simp_all
+lemma componentOn_mem_supportedOn : componentOn n S g ∈ supportedOn n S := by simp_all
 
 /-- Projecting onto a set of places fixes every element supported there and at their conjugates. -/
-lemma Gf.componentOn_eq_self (hg : g ∈ supportedOn n S) : componentOn n S g = g :=
+lemma componentOn_eq_self (hg : g ∈ supportedOn n S) : componentOn n S g = g :=
   eq_of_supportedOn componentOn_mem_supportedOn hg (by simp +contextual)
 
-lemma Gf.componentOn_mem_stdLevel (hg : g ∈ stdLevel E n) : componentOn n S g ∈ stdLevel E n := by
+lemma componentOn_mem_stdLevel (hg : g ∈ stdLevel E n) : componentOn n S g ∈ stdLevel E n := by
   grind [atPlace_componentOn, mem_stdLevel_iff, one_mem]
 
 /-- Every `g` in the finite adelic unitary group is a product `a * b` with `a` supported on `S ∪ S̄`
 and `b` trivial at the places of `S`, such that `a` and `b` lie in the integral subgroup `stdLevel`
 whenever `g` does. -/
-lemma Gf.exists_supportedOn_mul_trivialOn (S : Set (FinPlace E)) (g : Gf E n) :
+lemma exists_supportedOn_mul_trivialOn (S : Set (FinPlace E)) (g : Gf E n) :
     ∃ a ∈ supportedOn n S, ∃ b ∈ trivialOn n S,
       g = a * b ∧ (g ∈ stdLevel E n → a ∈ stdLevel E n ∧ b ∈ stdLevel E n) := by
   -- at a place of `S` the component of the second factor is `g⁻¹ * g = 1`
@@ -269,7 +271,7 @@ lemma Gf.exists_supportedOn_mul_trivialOn (S : Set (FinPlace E)) (g : Gf E n) :
 /-- A subgroup `H` of the finite adelic unitary group that contains the integral subgroup `stdLevel`
 and, for every finite place `w`, all elements supported on `{w, w̄}` contains every element of the
 group. -/
-lemma Gf.mem_of_stdLevel_le_of_supportedOn_le {H : Subgroup (Gf E n)} (h_std : stdLevel E n ≤ H)
+lemma mem_of_stdLevel_le_of_supportedOn_le {H : Subgroup (Gf E n)} (h_std : stdLevel E n ≤ H)
     (h_local : ∀ w : FinPlace E, supportedOn n ({w} : Set (FinPlace E)) ≤ H) (g : Gf E n) :
     g ∈ H := by
   -- `g` is integral outside a finite set `S` of places; induct on `S`.
@@ -287,6 +289,8 @@ lemma Gf.mem_of_stdLevel_le_of_supportedOn_le {H : Subgroup (Gf E n)} (h_std : s
     · have ha1 : a.atPlace w = 1 := (atPlace_eq_one_or ha hb w).resolve_right hb1
       have hwv : w ≠ v := fun h ↦ hb1 (mem_trivialOn.1 hb w h)
       simpa [ha1] using hg w (by simp [hwv, hwS])
+
+end Gf
 
 end ComponentsAtPlaces
 
@@ -360,7 +364,7 @@ lemma atPlace_ofSplitPlaces (g : (i : S) → GL n (LocField (i : FinPlace E))) (
   have h_split : ∀ v : S, star (v : FinPlace E) ≠ v := by grind
   have h_other : ∀ v ∈ (Finset.univ : Finset S).erase w,
       (ofSplitPlace (n := n) (h_split v) (g v)).atPlace w = 1 :=
-    fun v hv ↦ atPlace_ofSplitPlace_of_ne (h_split v) (g v) (by grind) (by grind)
+    fun v _ ↦ atPlace_ofSplitPlace_of_ne (h_split v) (g v) (by grind) (by grind)
   rw [ofSplitPlaces, noncommPiCoprod_apply,
     ← Finset.mul_noncommProd_erase (a := w) (h := Finset.mem_univ w)]
   simp only [map_mul, atPlace_ofSplitPlace, mul_eq_left]
@@ -446,8 +450,7 @@ def U.sum {J' : Matrix n n R} {J'' : Matrix (m ⊕ n) (m ⊕ n) R} (h : fromBloc
 /-- The block embedding a ↦ diag(a, 1) of U(diag ε) into the unitary group of the concatenated
 signs (ε, η). -/
 @[simps! apply_coe_val]
-noncomputable def U.inl {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m]
-    (ε : n → ℤˣ) (η : m → ℤˣ) :
+noncomputable def U.inl (ε : n → ℤˣ) (η : m → ℤˣ) :
     U (signMatrix ε) →* U (signMatrix (Sum.elim ε η)) :=
   (sum (signMatrix_sum ε η)).comp (MonoidHom.inl (U (signMatrix ε)) (U (signMatrix η)))
 

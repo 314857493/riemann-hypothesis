@@ -498,13 +498,17 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   have h_at_A : a⁻¹ * δ ∈ localLevel n A := mul_mem (inv_mem haA) hδ
   exact hB.2 ⟨h_at_V, h_at_A⟩
 
+section OneSidePlaces
+
+variable {V : Set (FinPlace E')} (hV_inj : InjOn (FinPlace.below E) V)
+  (hV_side : ∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V)
+  (hu_conj : u ∈ V.conjClosure)
+include hV_inj hV_side hu_conj
+
 /-- Let `V` be a set of places of `E'` with at most one place above each place of `E`, such that the
 places below `V` include no place together with its conjugate. If `u` lies in `V` or is conjugate to
 a place of `V`, then it is the only such place above `u.below E`. -/
-private lemma eq_of_mem_conjClosure_of_below_eq {V : Set (FinPlace E')}
-    (hV_inj : InjOn (FinPlace.below E) V)
-    (hV_side : ∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V)
-    (hu_conj : u ∈ V.conjClosure) (v : FinPlace E') (hv : v ∈ V.conjClosure)
+private lemma eq_of_mem_conjClosure_of_below_eq (v : FinPlace E') (hv : v ∈ V.conjClosure)
     (h_below : v.below E = u.below E) : v = u := by
   match hv, hu_conj with
   | .inl hv, .inl huV => exact hV_inj hv huV h_below
@@ -526,10 +530,7 @@ a place of `V`, with `E_w → E'_u` onto for the place `w` below `u`. Then the s
 pairs `(f, φ) = (F ∘ baseChangeGf, 1_K * F)`, with `F` bi-invariant at `V` and `K` the group of
 elements integral at `otherConjugates E V`, and for every such pair and every `j` the pair
 `(T_{w,j} f, T_{u,j} φ)` of Hecke operators for left translation again lies in the set. -/
-lemma isHeckeStableAt_biInvariantPairs {V : Set (FinPlace E')}
-    (hV_inj : InjOn (FinPlace.below E) V)
-    (hV_side : ∀ w ∈ FinPlace.below E '' V, star w ∉ FinPlace.below E '' V)
-    (hu_conj : u ∈ V.conjClosure)
+lemma isHeckeStableAt_biInvariantPairs
     (h_onto : Function.Surjective (locMap (algebraMap E E') (Eq.refl (u.below E)))) :
     IsHeckeStableAt (biInvariantPairs E n V) (u.below E) u := by
   rintro _ ⟨F, hF, rfl⟩ hw_split hu j
@@ -562,28 +563,23 @@ lemma isHeckeStableAt_biInvariantPairs {V : Set (FinPlace E')}
     simp [heckeSplit, heckeGL, heckeFun_eq_sum_toFinset, leftTranslation, funext_iff]
   · -- translations at `u` are trivial at the other conjugates, so they fix the indicator
     have h_away : supportedOn n {u} ≤ trivialOn n (otherConjugates E V) := by
-      refine supportedOn_le_trivialOn ?_
-      rintro v ⟨⟨v', hv', h_below⟩, hvV⟩
-      -- `u` is the only place above `w` in `V` or conjugate to it, and `v' ∈ V` but `v ∉ V`
-      have h_ne : v' ≠ v := by
-        rintro rfl
-        exact hvV hv'
-      constructor
-      · intro hv_u
-        rw [mem_singleton_iff] at hv_u
-        have h_below_u : v'.below E = u.below E := by rw [h_below, hv_u]
-        exact h_ne ((h_only v' (.inl hv') h_below_u).trans hv_u.symm)
-      · intro hv_u
-        rw [mem_singleton_iff] at hv_u
-        have h_below_star : (star v').below E = u.below E := by
-          rw [← hv_u, below_star, below_star, h_below]
-        have h_star_eq : star v' = u := h_only (star v') (h_star_mem hv') h_below_star
-        exact h_ne (star_injective (h_star_eq.trans hv_u.symm))
+      -- The places below V contain no conjugate pair, so the other places avoid its
+      -- conjugate closure.
+      have h_disj : Disjoint V.conjClosure (otherConjugates E V) := by
+        rw [Set.disjoint_left]
+        rintro v (hv | hv) ⟨h_below, h_not⟩
+        · exact h_not hv
+        · exact hV_side _ h_below ⟨star v, hv, below_star v⟩
+      rw [← supportedOn_compl]
+      exact supportedOn_mono <| singleton_subset_iff.2 <|
+        Set.disjoint_left.1 h_disj.conjClosure_right hu_conj
     have h_off (g : GL n (LocField u)) : ofSplitPlace hu g ∈ localLevel n (otherConjugates E V) :=
       trivialOn_le_localLevel (h_away (ofSplitPlace_mem_supportedOn hu g))
     simp [heckeSplit, heckeGL, heckeFun_eq_sum_toFinset, Finset.mul_sum, h_off, leftTranslation,
       funext_iff,
       indicator_subgroup_mul_left]
+
+end OneSidePlaces
 
 /-- Let `E'/E` be a step for `μ` (`New.IsStep`: `E'` CM, Galois of prime degree over `E`, with
 conditions on `μ`), `σ ≠ 1` in `Gal(E'/E)`, and `S` a set of split places of `E` that are matched

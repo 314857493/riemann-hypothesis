@@ -303,12 +303,14 @@ variable [Fact ℓ.Prime]
 
 section Procyclic
 
-variable {κ : Gal(Ω/K) →* ℤ_[ℓ]ˣ}
+variable {κ : Gal(Ω/K) →* ℤ_[ℓ]ˣ} (hκ : Continuous κ)
+  (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1)
+include hκ hκ_four
 
 /-- Let `κ` be continuous with values in `1 + 4 ℤ_ℓ`, so that the image of a closed subgroup `H` is
 procyclic. Some `γ ∈ H` and `H ⊓ ker κ` generate `H` topologically: every open subgroup of `H` that
 contains both is all of `H`. -/
-lemma exists_generator_mod_ker (hκ : Continuous κ) (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1)
+lemma exists_generator_mod_ker
     (H : Subgroup Gal(Ω/K)) (hH : IsClosed (H : Set Gal(Ω/K))) :
     ∃ γ : H, ∀ F ≥ (κ.domRestrict H).ker, F.IsOpen → γ ∈ F → ∀ g : H, g ∈ F :=
   Selmer.exists_procyclic_generator (κ.domRestrict H) hκ.continuousOn.domRestrict
@@ -320,8 +322,7 @@ consists of the functions that vanish on the whole decomposition group if `v` is
 on its intersection with `ker κ` if `v` is above `ℓ`. Then there is at most one allowed local
 cocycle with values in `M[ℓ]` if `v` is not above `ℓ`, and at most `#M[ℓ]` if it is, as a cocycle
 that vanishes on the kernel of `κ` is determined by one value. -/
-lemma card_allowedTorsion_le (hκ : Continuous κ) (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1)
-    [Finite M] (h_allowed : ∀ v : FinPlace K,
+lemma card_allowedTorsion_le [Finite M] (h_allowed : ∀ v : FinPlace K,
       D.allowed v = .pi {g : decompGroup Gal(Ω/K) (D.place v) | ↑ℓ ∈ v.asIdeal → κ g = 1} ⊥)
     (v : FinPlace K) :
     Nat.card ↥(D.allowedTorsion ℓ v ⊓
@@ -349,8 +350,7 @@ detect roots gives a family `s'` of split primes for some open normal subgroup `
 cocycles trivialised above the level and infinity and on the inertia groups of the other primes.
 That the Frobenius elements detect roots means that `U` fixes every `m`-th root of a `q`-unit of
 its field that they all fix. -/
-lemma exists_hasFewCocycles_torsion (hκ : Continuous κ)
-    (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1) [Finite M] (hm : ℓ ∣ m) {c : Gal(Ω/K)}
+lemma exists_hasFewCocycles_torsion [Finite M] (hm : ℓ ∣ m) {c : Gal(Ω/K)}
     (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ D.subgroup ∨ g * c ∈ D.subgroup)
       (h_card : Nat.card (M.torsion ℓ) = ℓ)
     {q : ℕ} [NeZero q] {ι : Type} [Fintype ι] {I : Set Gal(Ω/K)}
@@ -405,8 +405,7 @@ the Frobenius elements of the split primes detect the roots of `q`-units: the nu
 points times `ℓ ^ (k + 1)` is at most `ℓ ^ #ι`, where `k` counts the primes of `S` that are not
 above `ℓ`. Indeed the bound `ℓ ^ (#ι + 3)` of `exists_hasFewCocycles_torsion` loses one factor `ℓ`
 for each of four infinite places and for each of these `k` primes. -/
-lemma card_torsionBy_cocycles_mul_pow_le (hκ : Continuous κ)
-    (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1) [Finite M] (hm : ℓ ∣ m)
+lemma card_torsionBy_cocycles_mul_pow_le [Finite M] (hm : ℓ ∣ m)
     (h_places : 4 ≤ card (InfinitePlace K)) {c : Gal(Ω/K)}
     (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ D.subgroup ∨ g * c ∈ D.subgroup)
       (h_card : Nat.card (M.torsion ℓ) = ℓ)

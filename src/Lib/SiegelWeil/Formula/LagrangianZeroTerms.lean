@@ -161,7 +161,7 @@ open Lagrangian CompleteSplitting
 
 /-- Every Lagrangian `L` of `S` is the span of the isotropic frame `k` of a splitting `P` of `S`
 into `r` hyperbolic planes, for some natural number `r`. -/
-lemma Lagrangian.exists_completeSplitting (L : Lagrangian S) :
+lemma Lagrangian.exists_completeSplitting :
     ∃ (r : ℕ) (P : CompleteSplitting S (Fin r)), P.lagrangian = L := by
   -- Extend a basis `k` of `L` to a splitting `S = ⟨k, l⟩ ⊥ V`. The space `V` is orthogonal to
   -- `L`, so lies in `L`; then its invertible Gram matrix is zero, and `V` has rank zero.
@@ -201,8 +201,7 @@ abbrev Lagrangian.numPlanes : ℕ := L.completeSplitting.val.fst
 abbrev Lagrangian.chosenSplitting : CompleteSplitting S (Fin L.numPlanes) :=
   L.completeSplitting.val.snd
 
-lemma Lagrangian.lagrangian_chosenSplitting (L : Lagrangian S) :
-    L.chosenSplitting.lagrangian = L :=
+lemma Lagrangian.lagrangian_chosenSplitting : L.chosenSplitting.lagrangian = L :=
   L.completeSplitting.property
 
 /-- The zero term along a Lagrangian `L`: the value at `0` in the Schrödinger model of the chosen
@@ -234,9 +233,13 @@ def isometrySplitting : S.Splitting S Empty := by
   use 0, 0, γ <;>
     simp [show γ.val.valᴴ * _ * _ = _ from mem_unitaryGroupOf_iff.1 γ.property, ← ext_iff]
 
+section IsometryZeroTerm
+
+variable (f : 𝒮 (S.hom T))
+
 /-- For a rational isometry `γ` of `S`, the zero term on `Hom(S, T)` of the splitting without planes
 given by `γ` is the Weil operator of `(γ⁻¹, 1)`, where `S.ratEmbed` embeds the rational points. -/
-lemma zeroTerm_isometrySplitting (f : 𝒮 (S.hom T)) :
+lemma zeroTerm_isometrySplitting :
     ((isometrySplitting γ).homSource T).zeroTerm f = splitWeil S T (S.ratEmbed γ⁻¹, 1) f := by
   -- A rational point acts by a change of variables, and the mean in `zeroTerm` is over a point.
   have h_iCoord : (isometrySplitting γ).iCoord = (S.ratEmbed γ⁻¹).adeleMatrix := by
@@ -250,11 +253,13 @@ lemma zeroTerm_isometrySplitting (f : 𝒮 (S.hom T)) :
 /-- Let `P` be a complete splitting of `S` with frame `k` and `γ` a rational isometry. The zero term
 along the Lagrangian spanned by `γ k`, that of the splitting `P` moved by `γ`, is the zero term
 along the Lagrangian of `P` taken after the Weil operator of `(γ⁻¹, 1)`. -/
-lemma zeroTerm_lagrangian_isometrySplitting_comp (f : 𝒮 (S.hom T)) :
+lemma zeroTerm_lagrangian_isometrySplitting_comp :
     (lagrangian ((isometrySplitting γ).comp P)).zeroTerm T f =
       P.lagrangian.zeroTerm T (splitWeil S T (S.ratEmbed γ⁻¹, 1) f) := by
   rw [zeroTerm_lagrangian_eq_theta, zeroTerm_homSource_comp, zeroTerm_lagrangian_eq_theta,
     ← zeroTerm_isometrySplitting]
+
+end IsometryZeroTerm
 
 /-- For a complete splitting `P` of `S` and an isotropic frame `A` with a left inverse, some
 rational isometry `γ` makes the columns of `γ P.k` orthogonal to those of `A`. -/
@@ -848,7 +853,7 @@ lemma New.SiegelWeil.exists_zeroTerm_transferPoint_eq (hw : w.IsSplit) (L : Lagr
       starRingEnd ℂ (chiAdelic δ) • (S.hom T).schrodingerOp {w} Ψ (vacElem (S.hom T)) := by
     rw [← (S.hom T).omega_schrodingerOp_of_mem_supportedOn h_disj hκ_supp,
       schrodingerOp_boxIndicator h_disj, projOn_vacElem]
-  obtain ⟨ρ, hρ, h_term⟩ := hv Ψ fun x ↦ by simp [Ψ, boxIndicator, ite_nonneg]
+  obtain ⟨ρ, _, h_term⟩ := hv Ψ fun x ↦ by simp [Ψ, boxIndicator, ite_nonneg]
   have h_char : pairChar (1 * upsilonU1 ^ (Fintype.card n / 2)) 1
       (g * transferPoint s hw U, (1 : G E t)) = 1 := by simp [pairChar]
   have cancel : (υ.val δ : ℂ) =
@@ -968,7 +973,7 @@ lemma New.SiegelWeil.eq_zero_of_le_tsum_zeroTerm {E n m : Type} {p : ℕ} [Field
       (norm_sum_le_of_le _ fun U _ ↦ norm_mul_le (c U) (ℓ (splitWeil S T (g * γ U, 1) f)))
     simpa only [mul_sub, sum_sub_distrib] using sub_le_sub sub (super g)
   -- If `ℓ φ ≠ 0`, a large multiple of `φ` violates this bound at `g = 1`.
-  obtain ⟨a, ha⟩ := NormedField.exists_lt_norm ℂ (σ 1)
+  obtain ⟨a, _⟩ := NormedField.exists_lt_norm ℂ (σ 1)
   have h_large : ‖ℓ (splitWeil S T (1, 1) ((a / ℓ φ) • φ))‖ - σ 1 ≤ 0 := h_le (by simp [hφ]) 1
   rw [hℓ 1, map_smul, smul_eq_mul, div_mul_cancel₀ _ h_ne] at h_large
   linarith

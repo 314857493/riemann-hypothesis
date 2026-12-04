@@ -3,8 +3,8 @@ module
 import Mathlib.RingTheory.PiTensorProduct
 import Std.Tactic.BVDecide.Normalize.BitVec
 public import Lib.General.Algebra.AdicCompletion
+import TauCeti.LinearAlgebra.Matrix.Divisibility
 import Lib.General.Algebra.AbsIntegrallyClosed
-import Lib.General.Algebra.SeriesCongruences
 import New.Reduction.Lattices.Colength
 
 /-!
@@ -65,12 +65,9 @@ lemma New.dvd_sum_pow_mul_of_root_dvd {p : ℕ} [Fact p.Prime] {O n : Type*} [Co
     {π : O} (hπ : π ∣ (p : O)) {e : ℕ} {root : O → O} (h_root : ∀ x : O, root x ^ p ^ e = x)
     {β y' : n → O} (h_dvd : root π ∣ ∑ a : n, root (y' a) * β a) :
     π ∣ ∑ a : n, β a ^ p ^ e * y' a := by
-  have h_pow : π ∣ (∑ a, root (y' a) * β a) ^ p ^ e := by
-    simpa only [h_root] using pow_dvd_pow_of_dvd h_dvd (p ^ e)
-  have h_additive : π ∣ (∑ a, root (y' a) * β a) ^ p ^ e - ∑ a, β a ^ p ^ e * y' a := by
-    simpa only [mul_pow, h_root, mul_comm] using
-      dvd_sum_pow_sub_sum hπ univ (fun a ↦ root (y' a) * β a) e
-  exact (dvd_sub_right h_pow).1 h_additive
+  have h := Matrix.pow_dvd_dotProduct_pow (e := e) Fact.out (d := root π) (by rwa [h_root])
+    (x := β) (y := fun a ↦ root (y' a)) (by simpa only [dotProduct, mul_comm] using h_dvd)
+  simpa only [dotProduct, h_root] using h
 
 /-- The value of the form with coefficients `∑ a, x a * y a k` on a row `u` is the pairing of `x`
 with the combination of the vectors `y · k` given by `u`. -/
@@ -147,41 +144,43 @@ end New.PairingSide
 
 namespace New.CongruenceChoice
 
+variable (c : CongruenceChoice)
+
 /-- The number of congruences on a row of height `h` at the source. -/
-def sourceCount (c : CongruenceChoice) (h : ℕ) : ℕ :=
+def sourceCount (h : ℕ) : ℕ :=
   (if c.sourcePairing h then 1 else 0) + h * if c.sourceEntries h then 1 else 0
 
 /-- The number of congruences on a row of height `h` at the partner. -/
-def partnerCount (c : CongruenceChoice) (h : ℕ) : ℕ :=
+def partnerCount (h : ℕ) : ℕ :=
   (if c.partnerPairing h then 1 else 0) + h * if c.partnerEntries h then 1 else 0
 
 /-- The number of congruences on the heights `h < N`, counted once for each of the `κ h` columns
 at the source, with weight `1 / p ^ e`, and once for each of the `κ' h` columns at the partner. -/
-noncomputable def cost (c : CongruenceChoice) (p e N : ℕ) (κ κ' : ℕ → ℕ) : ℝ :=
+noncomputable def cost (p e N : ℕ) (κ κ' : ℕ → ℕ) : ℝ :=
   ∑ h ∈ range N, (c.sourceCount h * κ h / p ^ e + c.partnerCount h * κ' h : ℝ)
 
 /-- The pair of heights `h` at the source and `h'` at the partner is covered by one of the four
 kinds of congruence. A congruence on a pairing counts only if the height on the other side is
 one. -/
-def Covers (c : CongruenceChoice) (h h' : ℕ) : Prop :=
+def Covers (h h' : ℕ) : Prop :=
   c.partnerPairing h' ∧ h = 1 ∨ c.partnerEntries h' ∨
     c.sourcePairing h ∧ h' = 1 ∨ c.sourceEntries h
 
 /-- Whether a congruence is imposed on the rows of height `h` on the given side, on the pairing
 (`none`) or on the entry `k` (`some k`). -/
-def imposes (c : CongruenceChoice) (h : ℕ) : PairingSide → Option (Fin h) → Bool
+def imposes (h : ℕ) : PairingSide → Option (Fin h) → Bool
   | .source, none => c.sourcePairing h
   | .source, some _ => c.sourceEntries h
   | .partner, none => c.partnerPairing h
   | .partner, some _ => c.partnerEntries h
 
-lemma sum_imposes_source (c : CongruenceChoice) (h : ℕ) :
+lemma sum_imposes_source (h : ℕ) :
     ∑ form : Option (Fin h), (if c.imposes h .source form then 1 else 0) = c.sourceCount h :=
   calc _ = (if c.sourcePairing h then 1 else 0) +
         ∑ _k : Fin h, if c.sourceEntries h then 1 else 0 := Fintype.sum_option _
     _ = c.sourceCount h := by rw [sourceCount, Fin.sum_const, smul_eq_mul]
 
-lemma sum_imposes_partner (c : CongruenceChoice) (h : ℕ) :
+lemma sum_imposes_partner (h : ℕ) :
     ∑ form : Option (Fin h), (if c.imposes h .partner form then 1 else 0) = c.partnerCount h :=
   calc _ = (if c.partnerPairing h then 1 else 0) +
         ∑ _k : Fin h, if c.partnerEntries h then 1 else 0 := Fintype.sum_option _

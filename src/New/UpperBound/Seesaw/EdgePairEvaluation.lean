@@ -416,13 +416,14 @@ section
 
 omit [WeilData E]
 
+variable {D : V.Splitting V₀ p} {g : Gf E n₀} {c : Matrix p n₀ (𝔸f E)} {B : Matrix n n₀ (𝔸f E)}
+  (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin * c)
+
+include hB_def
+
 /-- Let `i = D.iFin` be the embedding of `V₀` and `k = D.isotropicBasisFin` the isotropic frame. For
 `B = i g + k c` with `g` unitary, the adjoint of `B` sends `i w + k b` to `g⁻¹ w`. -/
-lemma conjTranspose_mulVec_iFin_add_isotropicBasisFin {D : V.Splitting V₀ p} {g : Gf E n₀}
-  {c : Matrix p n₀ (𝔸f E)}
-    {B : Matrix n n₀ (𝔸f E)} (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin
-      * c)
-    (w : n₀ → 𝔸f E) (b : p → 𝔸f E) :
+lemma conjTranspose_mulVec_iFin_add_isotropicBasisFin (w : n₀ → 𝔸f E) (b : p → 𝔸f E) :
     Bᴴ *ᵥ (D.iFin *ᵥ w + D.isotropicBasisFin *ᵥ b) = (↑g⁻¹ : Matrix n₀ n₀ (𝔸f E)) *ᵥ w := by
   obtain ⟨h_perp, h_class⟩ : D.isotropicBasisFinᴴ *ᵥ D.finFrameVector 1 1 0 w b = 0 ∧
       D.iFinᴴ *ᵥ D.finFrameVector 1 1 0 w b = w :=
@@ -433,10 +434,7 @@ lemma conjTranspose_mulVec_iFin_add_isotropicBasisFin {D : V.Splitting V₀ p} {
 /-- Let `D` be a splitting of `V` over `V₀`, with finite parts `i = D.iFin` of the embedding of `V₀`
 and `k = D.isotropicBasisFin` of the isotropic frame. If `g` is unitary and `B = i g + k c` has
 entries in `Ô`, then `zeroTermLattice D` contains `g Ô ^ n₀`. -/
-lemma map_stdLattice_le_zeroTermLattice {D : V.Splitting V₀ p} {g : Gf E n₀}
-    {c : Matrix p n₀ (𝔸f E)} {B : Matrix n n₀ (𝔸f E)}
-    (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin * c)
-      (hB : IsIntMatrix (Ô E) B) :
+lemma map_stdLattice_le_zeroTermLattice (hB : IsIntMatrix (Ô E) B) :
     (stdLattice E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸f E) g) ≤ zeroTermLattice D := by
   -- For `x` integral, `B x` is a lattice vector of class `g x`.
   rintro _ ⟨x, hx, rfl⟩
@@ -448,10 +446,7 @@ lemma map_stdLattice_le_zeroTermLattice {D : V.Splitting V₀ p} {g : Gf E n₀}
 and `k = D.isotropicBasisFin` of the isotropic frame. The lattice `zeroTermLattice D` consists of
 the `w` with `i w + k b ∈ Ô ^ n` for some `b`. If `g` is unitary and `B = i g + k c` has entries in
 `Ô`, then this lattice is `g Ô ^ n₀`: a vector `w` lies in it if and only if `g⁻¹ w ∈ Ô ^ n₀`. -/
-lemma mem_zeroTermLattice_iff {D : V.Splitting V₀ p} {g : Gf E n₀} {c : Matrix p n₀ (𝔸f E)}
-    {B : Matrix n n₀ (𝔸f E)} (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin
-      * c)
-    (hB : IsIntMatrix (Ô E) B) {w : n₀ → 𝔸f E} :
+lemma mem_zeroTermLattice_iff (hB : IsIntMatrix (Ô E) B) {w : n₀ → 𝔸f E} :
     w ∈ zeroTermLattice D ↔ (↑g⁻¹ : Matrix n₀ n₀ (𝔸f E)) *ᵥ w ∈ stdLattice E n₀ := by
   constructor
   · -- The integral matrix `Bᴴ` sends a lattice vector of class `w` to `g⁻¹ w`.
@@ -688,7 +683,7 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
     grind [→ Z.grade_add_eq_zero]
   gram_ll := by
     simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a ha b hb ↦
+      Matrix.one_apply] using fun a _ b _ ↦
         Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
   gram_lk := by
     simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
@@ -813,7 +808,7 @@ omit [Fintype X'] in
 length or is empty. -/
 lemma even_gradeOf (D : DoubleLiftData X'' q Y Y' Y'') (i : ι ⊕ ι'') :
     Even ((Y.gradeOf ⊕ᵥ Y''.gradeOf) i) := by
-  obtain ⟨h_odd, h_middle, h_last⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
+  obtain ⟨_, _, _⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
     ⟨D.odd_length, D.length_middle, D.length_last⟩
   revert i
   simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv]
@@ -948,7 +943,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     have h_rank : card (ι ⊕ ι'') = card ((q ⊕ q) ⊕ X ⊕ X'') +
         2 * card {i // 0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) i} := D.zeroPart.splitting.card_eq
     have h_rank' : card (X' ⊕ Fin s') = card ι' := card_congr Y'.indexEquiv
-    obtain ⟨h_odd, h_middle, h_last, -⟩ := D.toHasConsecutiveStrings
+    obtain ⟨h_odd, _, -, -⟩ := D.toHasConsecutiveStrings
     have h_par : Even (card ι + card ι'') := D.even_card_add
     simp [smul_smul, D.det_embX, rankTwist, Odd, Even, Fintype.card_subtype,
       det_inclX] at h_rank h_rank' h_odd h_par ⊢

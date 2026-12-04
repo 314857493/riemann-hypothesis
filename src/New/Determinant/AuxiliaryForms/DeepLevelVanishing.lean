@@ -226,16 +226,21 @@ noncomputable def typeKernelMajorant (l : NumberField.InfinitePlace D.E → HCPa
     (A : ℕ) (u : GInf D.E s) : ℝ :=
   ∏ w : NumberField.InfinitePlace D.E, (l w).formalDegree * (2 / ‖(u w).val.val‖) ^ (2 * A)
 
+section KernelMajorant
+
+variable {l : NumberField.InfinitePlace D.E → HCParam s}
+  (h_size : HasDeepLevelSizes D n A L N β m)
+  (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
+  (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
+include h_size h_gap hl
+
 /-- Let the parameters `l w` have large gaps for `4 A` and entries bounded by `L`. Then
 `typeKernelMajorant l A`, the product over the infinite places `w` of the formal degree of `l w`
 times `(2 / ‖u w‖) ^ (2 A)`, is integrable over the real points `u`. Under the size conditions for
 the deep level, where `β` dominates the constants, `β ^ N` is the loss in the local pairings and
 `m` is at least a large power of `β`, its integral is at most
 `m / (16 β) / (β ^ N (2 β) ^ (3 A)) ^ D.f`, with `D.f` the number of infinite places. -/
-lemma integral_typeKernelMajorant_le {l : NumberField.InfinitePlace D.E → HCParam s}
-    (h_size : HasDeepLevelSizes D n A L N β m)
-    (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
-    (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L) :
+lemma integral_typeKernelMajorant_le :
     Integrable (typeKernelMajorant l A) ∧
     ∫ u : GInf D.E s, typeKernelMajorant l A u ≤
       m / (16 * β) / (β ^ N * (2 * β) ^ (3 * A)) ^ D.f := by
@@ -260,11 +265,7 @@ dominates the constants and `m` is at least a large power of `β`. For a real po
 `m⁻¹ ^ 2` of `1`, the values of the kernel at `u⁻¹ * z` and `z` differ by at most `β / m` times the
 sum of the values at these points of `typeKernelMajorant l A`, the function
 `u ↦ ∏ w, deg(l w) (2 / ‖u w‖) ^ (2 A)` with `deg` the formal degree. -/
-lemma norm_typeKernel_inv_mul_sub_le {l : NumberField.InfinitePlace D.E → HCParam s}
-    (h_size : HasDeepLevelSizes D n A L N β m)
-    (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
-    (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
-    {u : GInf D.E s} (hu : dist u 1 ≤ m⁻¹ ^ 2) (z : GInf D.E s) :
+lemma norm_typeKernel_inv_mul_sub_le {u : GInf D.E s} (hu : dist u 1 ≤ m⁻¹ ^ 2) (z : GInf D.E s) :
     ‖typeKernel l s (u⁻¹ * z) - typeKernel l s z‖ ≤
       (typeKernelMajorant l A (u⁻¹ * z) + typeKernelMajorant l A z) * (β / m) := by
   have hβ₁₆ : 16 ≤ β := h_size.sixteen_le
@@ -307,11 +308,7 @@ entries bounded by `L`. Let `y` be a form on `V` of type `l`, right invariant un
 congruence subgroup of level `D.M` (`HasLevel`) and bounded by `S`. Where the first minimum of the
 lattice of `V.move x` is below the threshold of the cusp estimate, whose constant is
 `cuspConst D.E n D.cyclotomicConductor`, we have `‖y x‖ ≤ S / 2`. -/
-lemma norm_le_half_of_firstMinimum_lt {l : NumberField.InfinitePlace D.E → HCParam s}
-    (h_size : HasDeepLevelSizes D n A L N β m)
-    (h_gap : ∀ w : NumberField.InfinitePlace D.E, (l w).HasLargeGap (4 * A))
-    (hl : ∀ (w : NumberField.InfinitePlace D.E) (i : n), |l w i| ≤ L)
-    {y : G D.E s → ℂ} (hy : V.IsForm (typeKernel l s) y)
+lemma norm_le_half_of_firstMinimum_lt {y : G D.E s → ℂ} (hy : V.IsForm (typeKernel l s) y)
     (hy_level : HasLevel y (principalLevel n D.M))
     {S : ℝ} (hS : ∀ g : G D.E s, ‖y g‖ ≤ S) {x : G D.E s}
     (h_small : (V.move x).firstMinimum <
@@ -346,6 +343,8 @@ lemma norm_le_half_of_firstMinimum_lt {l : NumberField.InfinitePlace D.E → HCP
     _ ≤ 2 * (m / (16 * β)) * (β / m) * S := by gcongr
     _ = S / 8 := by field
     _ ≤ S / 2 := by linarith
+
+end KernelMajorant
 
 omit [Nonempty n] in
 /-- Let `y` be a function on the group of `V` whose Petersson product with `x ↦ φ ((x ⊕ 1) ω)` is
@@ -778,7 +777,7 @@ lemma exists_eq_zero_of_orthogonal_gridLevelForms :
   -- `gridSigns_true_zero` writes the signs of `Ỹ^0_0` as those of `Y₀` followed by `1`; along this
   -- equality the facts on `D.gridParam true 0 0 0 w` are facts on `l'`.
   let l' : HCParam (Sum.elim (D.signsY 0) (1 : Unit → ℤˣ)) := D.gridParam true 0 0 0 w
-  obtain ⟨h_steep_l', h_gap'⟩ : DiscreteSeries.IsSteep l' (D.liftWeight 0 w) e' ∧ l'.HasGap D.gap :=
+  obtain ⟨_, h_gap'⟩ : DiscreteSeries.IsSteep l' (D.liftWeight 0 w) e' ∧ l'.HasGap D.gap :=
     D.gridSigns_true_zero ▸ ⟨h_steep' w, D.hasGap_gridParam w true 0 0 0⟩
   have h_steep_neg : DiscreteSeries.IsSteep (-(-l')) (D.liftWeight 0 w) e' := by rwa [neg_neg]
   have h_card_bound : (Fintype.card (D.Y 0 ⊕ Unit) : ℝ) ^ 4 *

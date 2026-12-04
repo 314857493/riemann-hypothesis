@@ -142,6 +142,10 @@ lemma L_mul_zpow_inv_ne_zero (s : ℤ) :
     (D.finite_isChosen.union ϑ.Q.finite_toSet) ?_ p.one_le_cast_z
   simpa using p.neg_negWeight_ne_zero
 
+/-- The norm `ϑ.normQ = ∏ w ∈ ϑ.Q, w.q` of the modulus of a tame character `ϑ` is positive. -/
+private lemma normQ_pos : 0 < ϑ.normQ :=
+  Nat.pos_of_ne_zero (by simp [Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])
+
 /-- Let `p = (ν, z)` be a critical pair with `z ≥ 2` and `ϑ` a tame character. The lift
 `trivialLift H ϑ` of the character `ν ϑ`, from U(1) to the definite `U(2 z)`, is nonzero. -/
 @[simp]
@@ -150,8 +154,8 @@ lemma trivialLift_ne_zero : trivialLift H ϑ ≠ 0 := by
   -- The squared norm of the unscaled lift is a product of nonzero numbers.
   have h_ne : (‖(lValueData H ϑ).trivialLift‖ : ℂ) ^ 2 ≠ 0 := by
     rw [h_norm_sq]
-    simpa [hC, Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot, -mul_inv_rev]
-      using p.L_mul_zpow_inv_ne_zero ϑ 1
+    exact mul_ne_zero (mul_ne_zero hC (by simpa [-mul_inv_rev] using p.L_mul_zpow_inv_ne_zero ϑ 1))
+      (pow_ne_zero _ (Nat.cast_ne_zero.2 (normQ_pos ϑ).ne'))
   rw [trivialLift]
   exact smul_ne_zero (p.vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (card n)) (by simpa using h_ne)
 
@@ -161,8 +165,7 @@ elements, with `z ≥ 2`, and let `ϑ` be a tame character. The algebraic part `
 ϑ = ‖trivialLift H ϑ‖ ^ 2 / N(Q) ^ (card n - 1)` is a positive real number. -/
 lemma algPart_pos : 0 < algPart H ϑ := by
   have h_norm : 0 < ‖trivialLift H ϑ‖ := norm_pos_iff.2 (trivialLift_ne_zero H ϑ)
-  have h_level : 0 < ϑ.normQ := Nat.pos_of_ne_zero
-    (by simp [Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])
+  have h_level : 0 < ϑ.normQ := normQ_pos ϑ
   rw [algPart]
   exact_mod_cast (show (0 : ℝ) < ‖trivialLift H ϑ‖ ^ 2 / ϑ.normQ ^ (card n - 1) by positivity)
 
@@ -183,8 +186,7 @@ theorem exists_ne_zero_algPart_eq_mul_L :
     ^ p.rowLengthSum
   have h_scale : scale ≠ 0 := p.vacuumScale_pow_mul_pow_rowLengthSum_ne_zero (card n)
   refine ⟨‖scale‖ ^ 2 * C, mul_ne_zero (by simpa using h_scale) hC, fun ϑ ↦ ?_⟩
-  have h_level : (ϑ.normQ : ℂ) ≠ 0 := by
-    simp [Finset.prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot]
+  have h_level : (ϑ.normQ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (normQ_pos ϑ).ne'
   calc algPart H ϑ
       = ‖scale‖ ^ 2 * (‖(lValueData H ϑ).trivialLift‖ ^ 2 / ϑ.normQ ^ (card n - 1)) := by
         rw [algPart, trivialLift, norm_smul, Complex.ofReal_mul]
@@ -340,11 +342,14 @@ lemma TameChar.disjoint_isChosen_Q (ϑ : D.TameChar) :
   refine Set.disjoint_right.2 fun w hw ↦ ?_
   exact (D.normQ_mem_and_notMem_of_mem_Q ϑ (Or.inl hw)).right.left
 
+namespace CriticalPair
+
+variable (p : D.CriticalPair) (s : ℤˣ) (ϑ : D.TameChar)
+
 /-- For `1 ≤ z ≤ p.z`, the ratio of the pair `p.lowerPoint z = (ν, z)` at a tame character `ϑ` and
 a sign `s` is the quotient of the absolute values of the `L`-values at `z` of `(ν ϑ ^ s)⁻¹` and of
 `ν⁻¹`. -/
-lemma CriticalPair.ratio_lowerPoint (p : D.CriticalPair) (s : ℤˣ) (ϑ : D.TameChar) {z : ℕ}
-    (hz : z ∈ Icc 1 p.z) :
+lemma ratio_lowerPoint {z : ℕ} (hz : z ∈ Icc 1 p.z) :
     (p.lowerPoint z).ratio ϑ s =
       ‖(p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹.L ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) z‖ /
         ‖p.character⁻¹.L {w : FinPlace D.E | D.IsChosen w} z‖ := by
@@ -357,7 +362,7 @@ to `p.z` for `(ν ϑ ^ s)⁻¹`, away from the chosen places and `Q`, equals a p
 The first is `ϑ.normQ ^ p.z ^ 2`. The second is the product for `ν⁻¹`, away from the chosen places.
 The third is the product of the squares of the ratios `|L(z, (ν ϑ ^ s)⁻¹)| / |L(z, ν⁻¹)|` of the
 pairs `p.lowerPoint z = (ν, z)` for `1 ≤ z ≤ p.z`. -/
-lemma CriticalPair.lValueProd_eq_mul_prod_ratio_sq (p : D.CriticalPair) (s : ℤˣ) (ϑ : D.TameChar) :
+lemma lValueProd_eq_mul_prod_ratio_sq :
     lValueProd ({w : FinPlace D.E | D.IsChosen w} ∪ ϑ.Q) (p.character * ϑ.toAutChar ^ (s : ℤ))⁻¹ p.z
       =
       ϑ.normQ ^ p.z ^ 2 *
@@ -377,5 +382,7 @@ lemma CriticalPair.lValueProd_eq_mul_prod_ratio_sq (p : D.CriticalPair) (s : ℤ
   rw [lValueProd, lValueProd, h_norm]
   push_cast [prod_congr rfl h_factor, prod_mul_distrib]
   ring
+
+end CriticalPair
 
 end New.Data

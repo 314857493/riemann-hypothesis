@@ -148,7 +148,7 @@ private lemma exists_perm_dotProduct_comp_add_le {ε : n → ℤˣ} {l : HCParam
   obtain ⟨w, hw, rfl⟩ : ∃ w : Perm n, ε = ε ∘ w ∧ μ = (-β + γ) ∘ w := by
     -- The alternant of `μ` has a term at `-β + γ`; invert its permutation.
     rw [alternant_apply] at μ_alt
-    obtain ⟨v, -, hv⟩ := exists_ne_zero_of_sum_ne_zero μ_alt
+    obtain ⟨v, -, _⟩ := exists_ne_zero_of_sum_ne_zero μ_alt
     obtain ⟨v_fixes, v_eq⟩ : ε ∘ v = ε ∧ μ ∘ v = -β + γ := by simp_all
     exact ⟨v.symm, (v.eq_comp_symm _ _).2 v_fixes, (v.eq_comp_symm _ _).2 v_eq⟩
   have cone_le : o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ β ∘ w + o ⬝ᵥ a := by
@@ -191,7 +191,7 @@ lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a
       have lt_iff (i j : n) : b j < b i ↔ l j < l i := by
         have : l i < l j → b i < b j := hb j i
         grind [hl.eq_iff (a := i) (b := j)]
-      have b_inj : b.Injective := fun i j h_eq ↦ hl (by grind [lt_iff i j, lt_iff j i])
+      have b_inj : b.Injective := fun i j _ ↦ hl (by grind [lt_iff i j, lt_iff j i])
       have o_anti (i j : n) (h_lt : b j < b i) : o i < o j := ho i j ((lt_iff i j).1 h_lt)
       obtain rfl : w = 1 := Perm.ext fun i ↦ b_inj <| by
         grind [dotProduct_add_gain_le_comp_perm o b o_anti w i, Perm.one_apply]
@@ -202,7 +202,7 @@ lemma coeff_top_of_isConeSeriesMultiple {ε : n → ℤˣ} {l : HCParam ε} {o a
           sum_eq_single (k • δ) (fun β _ hβ ↦ only_top β hβ) (by simp +contextual)
       _ = 1 := by rw [coeff_top, one_mul, ← hab, add_comm a, neg_add_cancel_left, t_a]
   · obtain ⟨β, -, hβ⟩ := exists_ne_zero_of_sum_ne_zero hγ
-    exact (exists_perm_level_le γ β hβ).imp fun w hw ↦ by lia
+    exact (exists_perm_level_le γ β hβ).imp fun w _ ↦ by lia
 
 /-- The product of the compact roots that are positive for `l` times that of the noncompact ones is
 the product of all positive roots, which is the Weyl denominator of the compact form. -/
@@ -222,7 +222,7 @@ lemma prod_noncompact_neg {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε} (hgap : 
   have sign_eq : (∏ p ∈ oppositePairs ε, if (-l) p.2 < (-l) p.1 then (1 : ℂ) else -1) =
       (-1) ^ #(oppositePairs ε) * ∏ p ∈ oppositePairs ε, if l p.2 < l p.1 then (1 : ℂ) else -1 := by
     rw [← prod_neg]
-    exact prod_congr rfl fun p hp ↦ by
+    exact prod_congr rfl fun p _ ↦ by
       grind [oppositePairs, Pi.neg_apply, hgap.injective.eq_iff (a := p.1) (b := p.2)]
   rw [map_smul, smul_eq_mul, torusEval_rootProd_noncompact hgap.neg.injective,
     torusEval_rootProd_noncompact hgap.injective, sign_eq, mul_assoc]
@@ -260,7 +260,7 @@ lemma add_smul_lowerCount_lt {ε : n → ℤˣ} {l : HCParam ε} {κ : n → ℤ
     Pi.mul_apply, Pi.natCast_apply]
   -- Either `κ` drops by more than `N n`, which bounds the change of the second term, or by the gap
   -- all indices from `j` to `i` have the same sign, so the count at `j` is at most that at `i`.
-  by_cases h_drop : N * card n < κ i - κ j
+  by_cases N * card n < κ i - κ j
   · grw [card_le_univ]
     lia
   · have same_sign (a : n) (ha : l j ≤ l a) (ha' : l a ≤ l i) : ε a = ε i := by
@@ -291,16 +291,19 @@ lemma coeff_mul_alternant_of_level_le {ε : n → ℤˣ} {o κ : n → ℤ} {h m
   refine sum_congr rfl fun β hβ ↦ congrArg _ (sum_congr rfl fun v _ ↦ if_congr ?_ rfl rfl)
   simpa using fixes β (Finsupp.mem_support_iff.1 hβ) v
 
+/-- The coefficient of `κ` in the alternant `alternant ε κ` equals `1` when `κ` is injective. -/
 lemma coeff_alternant_self (ε : n → ℤˣ) {κ : n → ℤ} (hκ : κ.Injective) :
     (alternant ε κ).coeff κ = 1 := by
   rw [alternant_apply, Fintype.sum_eq_single 1 fun w hw ↦
     ite_eq_right fun ⟨_, h_eq⟩ ↦ hw (Perm.ext fun a ↦ hκ (congrFun h_eq a))]
   simp
 
+variable {ε : n → ℤˣ}
+
 /-- Let `P` and `Q` be antisymmetric under the Weyl group of `K`, and let each of their exponents
 have a Weyl conjugate of level at most `m`. If `P` and `c • Q` agree up to level `m`, they are
 equal. -/
-lemma eq_smul_of_coeff_eq_of_level_le {ε : n → ℤˣ} {o : n → ℤ} {m : ℤ} {c : ℂ} {P Q : ℂ[n → ℤ]}
+lemma eq_smul_of_coeff_eq_of_level_le {o : n → ℤ} {m : ℤ} {c : ℂ} {P Q : ℂ[n → ℤ]}
     (P_anti : IsWeylAntisymm ε P.coeff) (Q_anti : IsWeylAntisymm ε Q.coeff)
     (P_low : ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ m)
     (Q_low : ∀ γ : n → ℤ, Q.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ m)
@@ -315,7 +318,7 @@ lemma eq_smul_of_coeff_eq_of_level_le {ε : n → ℤˣ} {o : n → ℤ} {m : �
 
 omit [DecidableEq n] in
 /-- The number of entries of `l` above `l i` strictly reverses the order of `l`. -/
-lemma lowerCount_neg_compactForm_lt {ε : n → ℤˣ} (l : HCParam ε) {i j : n} (h_lt : l j < l i) :
+lemma lowerCount_neg_compactForm_lt (l : HCParam ε) {i j : n} (h_lt : l j < l i) :
     (-l).compactForm.lowerCount Eq i < (-l).compactForm.lowerCount Eq j := by
   have h_ssubset : ({a : n | l i < l a} : Finset n) ⊂ ({a : n | l j < l a} : Finset n) :=
     (ssubset_iff_of_subset (by grind)).2 ⟨i, by simpa using h_lt, by simp⟩
@@ -323,12 +326,17 @@ lemma lowerCount_neg_compactForm_lt {ε : n → ℤˣ} (l : HCParam ε) {i j : n
 
 /-- The exponent `κ` of the numerator in Weyl's character formula for the compact form of `l`. It
 is `paramAddRho l` plus the vector that counts, at `i`, the entries of `l` above `l i`. -/
-def numeratorExponent {ε : n → ℤˣ} (l : HCParam ε) : n → ℤ :=
+def numeratorExponent (l : HCParam ε) : n → ℤ :=
   paramAddRho l + (-l).compactForm.lowerCount Eq
+
+section HasGap
+
+variable {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h)
+include hgap
 
 omit [DecidableEq n] in
 /-- The exponent of Weyl's numerator is `(l + n - 1) / 2`. -/
-lemma two_mul_numeratorExponent {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h) (a : n) :
+lemma two_mul_numeratorExponent (a : n) :
     l a + card n - 1 = 2 * numeratorExponent l a := by
   have count : (#{b : n | l b < l a} : ℤ) + #{b : n | l a < l b} + 1 = card n :=
     mod_cast card_lt_add_card_gt_add_one hgap.injective a
@@ -338,8 +346,7 @@ lemma two_mul_numeratorExponent {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε} (h
 
 /-- Weyl's character formula for the compact form of `l`: the Weyl denominator times the character
 of the lowest `K`-type is the full alternant of `numeratorExponent l`. -/
-lemma torusEval_rootProd_mul_kTypeChar {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε} (hgap : l.HasGap h)
-    (x : n → Circle) :
+lemma torusEval_rootProd_mul_kTypeChar (x : n → Circle) :
     torusEval x (l.compactForm.rootProd Eq) * l.compactForm.lowestKType.kTypeChar (diagTorusK x) =
       torusEval x (alternant 1 (numeratorExponent l)) := by
   -- The compact form has no noncompact roots.
@@ -351,8 +358,8 @@ lemma torusEval_rootProd_mul_kTypeChar {ε : n → ℤˣ} {h : ℕ} {l : HCParam
 /-- The bound of `lowerCount_dotProduct_lt_of_coeff_ne_zero` for the product `(-l).rootProd Ne` of
 the negative noncompact roots in place of `l.rootProd Ne`, with both sides shifted by the level of
 `a`. -/
-lemma level_add_lt_of_coeff_ne_zero [Nonempty n] {ε : n → ℤˣ} {h : ℕ} {l : HCParam ε}
-    (hgap : l.HasGap h) (r : ℤˣ → ℤˣ → Prop) [DecidableRel r] (a : n → ℤ) {γ : n → ℤ}
+lemma level_add_lt_of_coeff_ne_zero [Nonempty n] (r : ℤˣ → ℤˣ → Prop) [DecidableRel r] (a : n → ℤ)
+    {γ : n → ℤ}
     (hγ : (l.compactForm.rootProd r * (-l).rootProd Ne ^ (4 * card n ^ 2)).coeff γ ≠ 0) :
     (-l).compactForm.lowerCount Eq ⬝ᵥ
         (a + (-l).compactForm.lowerCount r + (4 * card n ^ 2) • (-l).lowerCount Ne) <
@@ -362,11 +369,13 @@ lemma level_add_lt_of_coeff_ne_zero [Nonempty n] {ε : n → ℤˣ} {h : ℕ} {l
   exact lowerCount_dotProduct_lt_of_coeff_ne_zero l r
     (by simpa [prod_noncompact_neg hgap, smul_pow] using hγ)
 
+end HasGap
+
 /-- Let `l` have gap `500 n³ + 10 n⁵`, let `D = (-l).rootProd Ne`, `N = 4 n²` and
 `κ = numeratorExponent l`, and let the level of `γ` be `(-l).compactForm.lowerCount Eq ⬝ᵥ γ`. At
 exponents of level at most that of `κ + N • (-l).lowerCount Ne`, the products of `D ^ N` with the
 alternants of `κ` over all permutations and over the Weyl group of `K` have equal coefficients. -/
-lemma coeff_pow_mul_alternant_one_of_level_le [Nonempty n] {ε : n → ℤˣ} {l : HCParam ε}
+lemma coeff_pow_mul_alternant_one_of_level_le [Nonempty n] {l : HCParam ε}
     (hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ)) (γ : n → ℤ)
     (hγ : (-l).compactForm.lowerCount Eq ⬝ᵥ γ ≤ (-l).compactForm.lowerCount Eq ⬝ᵥ
       (numeratorExponent l + (4 * card n ^ 2) • (-l).lowerCount Ne)) :
@@ -389,7 +398,7 @@ lemma coeff_pow_mul_alternant_one_of_level_le [Nonempty n] {ε : n → ℤˣ} {l
 
 /-- For injective `l`, a power of the product of the negative noncompact roots times the alternant
 of `κ` is antisymmetric under the permutations that fix the signs `ε`. -/
-lemma isWeylAntisymm_pow_mul_alternant {ε : n → ℤˣ} {l : HCParam ε} (hl : l.Injective)
+lemma isWeylAntisymm_pow_mul_alternant {l : HCParam ε} (hl : l.Injective)
     (κ : n → ℤ) (N : ℕ) :
     IsWeylAntisymm ε ((-l).rootProd Ne ^ N * alternant ε κ).coeff := fun w hw ↦ by
   refine (torusEval_comp_eq_mul_iff w).1 fun x ↦ ?_
@@ -403,7 +412,7 @@ lemma isWeylAntisymm_pow_mul_alternant {ε : n → ℤˣ} {l : HCParam ε} (hl :
 of `κ` is that power times a series `t` with `t κ = 1` whose exponents each occur in some
 `alternant ε μ` with `μ - κ` in the positive root cone of `l` (`IsConeSeriesMultiple`): the series
 is the alternant. -/
-lemma isConeSeriesMultiple_pow_mul_alternant {ε : n → ℤˣ} (l : HCParam ε) {κ : n → ℤ}
+lemma isConeSeriesMultiple_pow_mul_alternant (l : HCParam ε) {κ : n → ℤ}
     (hκ : κ.Injective) (N : ℕ) :
     IsConeSeriesMultiple l κ ((-l).rootProd Ne ^ N) ((-l).rootProd Ne ^ N * alternant ε κ) :=
   ⟨(alternant ε κ).coeff, coeff_mul_apply_left _ _, coeff_alternant_self ε hκ,
@@ -421,7 +430,7 @@ the compact form.
 
 The second part is Harish-Chandra's character formula on the compact torus, for the normalised
 orbital integral of `l.dsCoeff`, with denominators cleared and only for parameters of this gap. -/
-lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {ε : n → ℤˣ} {l : HCParam ε}
+lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {l : HCParam ε}
     (hg : l.HasLargeGap (10 * card n ^ 5)) :
     l.formalDegree * l.compactForm.lowestKType.kTypeNormSq = 1 ∧
     IsOrbitalLaurent l ((-l).rootProd Ne ^ (4 * card n ^ 2 + 1))
@@ -463,7 +472,7 @@ lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {ε : n →
   obtain ⟨P_top, P_low⟩ : P.coeff top = 1 ∧
       ∀ γ : n → ℤ, P.coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ top :=
     coeff_top_of_isConeSeriesMultiple hgap.injective o_anti top_mono hP.isConeSeriesMultiple top_eq
-  have κ_inj : κ.Injective := fun i j h_eq ↦ hgap.injective (by grind [two_κ i, two_κ j])
+  have κ_inj : κ.Injective := fun i j _ ↦ hgap.injective (by grind [two_κ i, two_κ j])
   obtain ⟨numerator_top, numerator_low⟩ : (numerator ε).coeff top = 1 ∧
       ∀ γ : n → ℤ, (numerator ε).coeff γ ≠ 0 → ∃ w : Perm n, ε ∘ w = ε ∧ o ⬝ᵥ γ ∘ w ≤ o ⬝ᵥ top :=
     coeff_top_of_isConeSeriesMultiple hgap.injective o_anti top_mono
@@ -500,7 +509,7 @@ lemma formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent [Nonempty n] {ε : n →
 /-- **Harish-Chandra's formal degree formula**, for a parameter `l` of gap `500 n³ + 10 n⁵`: the
 formal degree of the discrete series, for the compact dual measure, is the value
 `weylDimensionPoly l` of Weyl's dimension polynomial. -/
-theorem formalDegree_eq_weylDimensionPoly [Nonempty n] {ε : n → ℤˣ} {l : HCParam ε}
+theorem formalDegree_eq_weylDimensionPoly [Nonempty n] {l : HCParam ε}
     (hg : l.HasLargeGap (10 * card n ^ 5)) : l.formalDegree = weylDimensionPoly l := by
   rw [eq_inv_of_mul_eq_one_left (formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent hg).1]
   exact weyl_dimension_formula (HasGap.signs_one hg)
@@ -515,7 +524,7 @@ Here `oppositePairs ε` is the set of pairs `(a, b)` with `ε a = 1` and `ε b =
 This is a consequence of Harish-Chandra's elliptic orbital integral formula for discrete series
 coefficients. It gives only the sum over all permutations, and the integrals converge
 absolutely. -/
-theorem neg_one_pow_mul_sum_integral_dsKernel [Nonempty n] {ε : n → ℤˣ} {l : HCParam ε}
+theorem neg_one_pow_mul_sum_integral_dsKernel [Nonempty n] {l : HCParam ε}
     (hg : l.HasLargeGap (10 * card n ^ 5)) {x : n → Circle} (x_inj : x.Injective) :
     (-1) ^ #(oppositePairs ε) *
         ∑ σ : Perm n, ∫ g : USign ε, l.dsKernel (g⁻¹ * diagTorus ε (x ∘ σ) * g) =
@@ -577,7 +586,7 @@ the complex conjugate of `c_λ`.
 These are Harish-Chandra's formal degree formula and the stable form, summed over all permutations,
 of his formula for elliptic orbital integrals of discrete series coefficients, for U(p, q),
 parameters with large gap and one coefficient. -/
-theorem harish_chandra_degree_and_orbital {ε : n → ℤˣ} {l : HCParam ε} [Nonempty n]
+theorem harish_chandra_degree_and_orbital {l : HCParam ε} [Nonempty n]
     (hg : l.HasLargeGap (10 * card n ^ 5)) :
     l.formalDegree = weylDimensionPoly l ∧
     ∀ x : n → Circle, x.Injective →

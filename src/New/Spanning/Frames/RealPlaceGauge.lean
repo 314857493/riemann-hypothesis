@@ -239,7 +239,7 @@ the inclusion, is the convolution η₀ ∗ ⋯ ∗ η_{ϱ−1} of the measures
 lemma ascConv_heisenbergMeasure_eq_besselHaar :
     ascConv complexPlace.heisenbergMeasure 𝔰.ϱ = 𝔰.besselHaar.map .val := by
   -- Both measures are invariant under translation by `𝖴` and give a Gaussian the integral `1`.
-  refine ext_of_lintegral _ fun f hf ↦ ?_
+  refine ext_of_lintegral _ fun f _ ↦ ?_
   set η : Measure 𝔰.G₁ := ascConv complexPlace.heisenbergMeasure 𝔰.ϱ
   have h_gauss_η : ∫⁻ x : 𝔰.G₁, dualColumnGaussian 𝔰.ϱ x ∂η = 1 :=
     lintegral_dualColumnGaussian_ascConv le_rfl
@@ -605,12 +605,15 @@ lemma exists_unitary_mul_submatrix_eq_zero {m ι : Type} [Fintype m] [Fintype ι
     rw [H.mulVec_eigenvectorBasis, h_eig, zero_smul]
   exact congrFun h_ker a
 
+section UnitaryAction
+
+variable {ι : Type} [Fintype ι] [DecidableEq ι] (Q : unitaryGroup ι ℂ)
+
 /-- Let `Q` be a unitary matrix and `D` a nonempty set of indices. Send `u` to the squared length of
 the coordinates in `D` of `Qᴴ u` and to the other coordinates. This carries Lebesgue measure to the
 product of Lebesgue measure and the measure on `r > 0` with density
 `sphereDensity #D r / 2 = π ^ #D r ^ (#D - 1) / (#D - 1)!`. -/
-lemma measurePreserving_normSq_prod_compl {ι : Type} [Fintype ι] [DecidableEq ι]
-    (Q : unitaryGroup ι ℂ) (D : Finset ι) [Nonempty D] :
+lemma measurePreserving_normSq_prod_compl (D : Finset ι) [Nonempty D] :
     MeasurePreserving
       (fun u : ι → ℂ ↦ (‖star (fun i : D ↦ (Q.valᴴ *ᵥ u) i) ⬝ᵥ fun i : D ↦ (Q.valᴴ *ᵥ u) i‖,
         fun i : {i : ι // i ∉ D} ↦ (Q.valᴴ *ᵥ u) i))
@@ -628,14 +631,15 @@ lemma measurePreserving_normSq_prod_compl {ι : Type} [Fintype ι] [DecidableEq 
 
 /-- If the entries of `u` have modulus at most `R` and `Q` is unitary, then the entries of `Qᴴ u`
 have modulus at most `card ι * R`. -/
-lemma norm_unitary_conjTranspose_mulVec_le {ι : Type} [Fintype ι] [DecidableEq ι]
-    (Q : unitaryGroup ι ℂ) {R : ℝ} {u : ι → ℂ} (hu : ∀ i : ι, ‖u i‖ ≤ R) (i : ι) :
+lemma norm_unitary_conjTranspose_mulVec_le {R : ℝ} {u : ι → ℂ} (hu : ∀ i : ι, ‖u i‖ ≤ R) (i : ι) :
     ‖(Q.valᴴ *ᵥ u) i‖ ≤ card ι * R := by
   calc ‖(Q.valᴴ *ᵥ u) i‖ ≤ ∑ k : ι, ‖star (Q.val k i) * u k‖ := norm_sum_le _ _
     _ ≤ ∑ _k : ι, 1 * R := by
         gcongr with k
         grw [norm_mul, norm_star, entry_norm_bound_of_unitary Q.property, hu k]
     _ = card ι * R := by simp
+
+end UnitaryAction
 
 /-- For `0 < r`, the density `sphereDensity (s + 1) r / 2` times `(36 / r) ^ s` is at most
 `4 * 3 ^ 144`: it is `π (36 π) ^ s / s!`, and `π ≤ 4` and `x ^ s / s! ≤ exp x`. -/
@@ -1057,22 +1061,15 @@ at most `L ^ j`, and the constant whose powers bound moduli and volumes is the f
 to `L²`. -/
 def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
   obtain ⟨hk, hr, h4⟩ := hF.k_eq, hF.eight_mul_r_le_rho, hF.four_le.trans hρ
+  have hscale : (𝔰.r : ℝ) + 1 ≤ L := by linarith
+  have hgram (a b : 𝔰.BesselIndex) : ‖(𝔰.middleGram (1 : ℂ)).splitGram a b‖ ≤ L :=
+    (entry_norm_bound_of_unitary IsHermitianInvolution.mem_unitary a b).trans (by linarith)
   exact
-    { ofSize j := {x | ‖x‖ ≤ L ^ j}
+    { toSize := Size.ofGramSize (TauCeti.GramSize.ofNorm L hscale hgram
+        (by simpa only [inv_eq_left_inv IsHermitianInvolution.mul_self] using hgram))
+        (fun j ↦ {x : ℂ | ‖x‖ ≤ L ^ j})
+        (funext fun _ ↦ Set.ext fun _ ↦ TauCeti.GramSize.mem_ofNorm_ofSize)
       loss := .ofReal L ^ 2
-      mul_mem_ofSize hx hy := (norm_mul_le_of_le hx hy).trans_eq (pow_add ..).symm
-      sum_mem_ofSize h_card hf := by
-        rify at h_card
-        simp_all [pow_succ']
-        grw [norm_sum_le, hf]
-        simp
-        bound
-      neg_mem_iff_and_star_mem_iff := by simp
-      zero_one_mem_ofSize i :=
-        ⟨by simpa using by positivity, by simpa using one_le_pow₀ (by linarith)⟩
-      splitGram_and_inv_mem := by
-        simp [inv_eq_left_inv IsHermitianInvolution.mul_self, h4.trans',
-          (entry_norm_bound_of_unitary IsHermitianInvolution.mem_unitary ..).trans]
       isCompact_ofSize _ := by simpa [closedBall] using isCompact_closedBall (0 : ℂ) _
       two_le_loss := by
         simp (disch := positivity)
@@ -1148,13 +1145,17 @@ section Depth
 
 variable {a : Fin 𝔰.ϱ} {g g' : 𝔰.G₁} {l : ℕ} {y : 𝔰.BesselIndex → ℂ} {t : ℝ}
 
+/-- Non-negativity of gauge length at group element `g`. -/
 lemma lengthAt_nonneg : 0 ≤ lengthAt g y := norm_nonneg _
 
+/-- Homogeneity of gauge length under complex scalar multiplication. -/
 lemma lengthAt_smul (c : ℂ) : lengthAt g (c • y) = ‖c‖ * lengthAt g y := by
   simp [lengthAt, norm_smul, mulVec_smul]
 
+/-- The length of the class of `y` modulo the `e_b`, `b < l`, is nonnegative. -/
 lemma inducedLength_nonneg : 0 ≤ inducedLength g l y := Real.iInf_nonneg fun _ ↦ lengthAt_nonneg
 
+/-- The depth of `e_a` at `g` and `g'` is nonnegative. -/
 lemma realDepth_nonneg : 0 ≤ realDepth a g g' := Real.iInf_nonneg fun _ ↦ by positivity
 
 /-- The squared induced length of y at g is below t exactly if some lift y' of its class modulo the

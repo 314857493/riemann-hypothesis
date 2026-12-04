@@ -2,11 +2,12 @@ module
 
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.GroupTheory.Index.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 public import New.Spanning.Unfolding.FrameMass
 public import New.Spanning.Unfolding.PoincareSeries
 public import New.UpperBound.Seesaw.EdgePairEvaluation
 public import New.UpperBound.Size.ShortColumns
-import Lib.General.Groups.IndexOfProduct
 import Lib.SiegelWeil.Mass
 import New.Spanning.Unfolding.Climbing
 import New.Spanning.Unfolding.ReducedGroups
@@ -24,9 +25,6 @@ general filling theorem applies.
   (`New.Filling.Fits`).
 * `New.Data.sourceFormCoords`: source forms in coordinates, indexed by pairs (class, Bessel
   coordinate).
-* `New.Data.goodProjTranslate`: the map from forms of level `M` on `Y₀` to the image of the good
-  idempotent `New.Data.e₀`. It is a translation followed by this idempotent, scaled by the order of
-  the finite group `𝖦`.
 * `New.Data.card_besselSystem_le_pow`, `New.Data.card_besselCoord_le_pow`: the Bessel system at one
   place has at most `b ^ (2 k)` coordinates, and their tensor product at most `b ^ (2 k f)`.
 * `New.Data.log_filling_besselDegree_mem_Icc`: two-sided bounds for the logarithm of the degree of
@@ -39,7 +37,6 @@ Notions from other files:
 * `New.Data.spaceY`: for an index `j`, the hermitian space `Y_j` with its adelic frame, hence its
   lattice `𝖬_j`, chosen as in `New.Data.exists_space_isStd_of_le_and_gram_eq_of_lt`. Only `j = 0`
   occurs in this file.
-* `New.Data.chosenGL`: The finite group 𝖦 = ∏ GL_r(𝔽_w), over the chosen places w above p₀ and p₁.
 * `New.Data.targetParameter`: The entry i (from 0) of the target parameter at v: k/2 − 1 − i for
   i < k − 1, and Δ/2 − w_{i+2−k}(v) otherwise, where Δ/2 = `D.halfGap` and
   w_j(v) = `D.liftWeight j v`.
@@ -52,7 +49,7 @@ Notions from other files:
 
 noncomputable section
 
-/-! ## Fit to Y₀, source forms in coordinates and the projection to target forms -/
+/-! ## Fit to Y₀ and source forms in coordinates -/
 
 namespace New.Data
 
@@ -104,14 +101,6 @@ def sourceFormCoords :
     ↥D.SourceForm ≃ₗ[ℂ] EuclideanSpace ℂ (D.filling.Classes × D.filling.BesselCoord) :=
   LinearEquiv.ofBijective (D.centralRep (D.latticeScale 0))
     (D.centralRep.apply_bijective (D.latticeScale 0)) ≪≫ₗ D.filling_fits.sourceFormCoords
-
-/-- For s in 𝖦, the linear map from forms of parameter ς and level M on Y₀ to the image of the good
-idempotent e₀. It is the translation by s, followed by |𝖦| times the action of e₀. -/
-abbrev goodProjTranslate (s : D.chosenGL) :
-    ↥(D.principalForms (D.spaceY 0)) →ₗ[ℂ]
-      LinearMap.range ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀) :=
-  (Nat.card D.chosenGL : ℂ) •
-    ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀).rangeRestrict ∘ₗ D.principalRep (D.spaceY 0) s
 
 end New.Data
 
@@ -238,10 +227,15 @@ lemma filling_besselDegree_eq_exp_sum :
     rw [exp_log (one_pos.trans_le (D.targetParameter_sub_mem_Icc v (mem_range.1 hi)).1)]
     ring
 
+section TargetParameterSum
+
+variable (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r)
+include hl
+
 /-- Lower bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
 `k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
 least `(k - 1) log W_v`, where `W_v` is `D.weight v`. -/
-private lemma le_sum_log_targetParameter_sub (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
+private lemma le_sum_log_targetParameter_sub :
     (D.k - 1) * Real.log (D.weight v) ≤
       ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) := by
   -- Keep only the terms `i < k - 1`; each of these differences is at least `weight v`.
@@ -257,7 +251,7 @@ private lemma le_sum_log_targetParameter_sub (v : D.Φ) (l : ℕ) (hl : l ∈ Ic
 /-- Upper bound in `log_filling_besselDegree_mem_Icc`. Let `v` be an infinite place and
 `k - 1 ≤ l < r`. With `ς = D.targetParameter v`, the sum of `log (ς_i - ς_l)` over `i < l` is at
 most `r (log W_v + 1/x)`, where `W_v` is `D.weight v` and `x` is `D.x`. -/
-private lemma sum_log_targetParameter_sub_le (v : D.Φ) (l : ℕ) (hl : l ∈ Ico (D.k - 1) D.r) :
+private lemma sum_log_targetParameter_sub_le :
     ∑ i ∈ range l, log (D.targetParameter v i - D.targetParameter v l) ≤
       D.r * (Real.log (D.weight v) + D.x⁻¹) := by
   -- Each of the `l < r` differences is at most `liftWeight (l + 2 - k) v` by
@@ -269,6 +263,8 @@ private lemma sum_log_targetParameter_sub_le (v : D.Φ) (l : ℕ) (hl : l ∈ Ic
     _ = l * Real.log (D.liftWeight (l + 2 - D.k) v) := by simp
     _ ≤ D.r * (Real.log (D.weight v) + D.x⁻¹) := by
       grw [(mem_Ico.1 hl).2, D.log_liftWeight_le (by grind)]
+
+end TargetParameterSum
 
 /-- The logarithm of the degree of the Bessel systems of `D`, plus `f` times the sum of `log l!`
 over `k − 1 ≤ l < r`, lies between `∑_v m (k − 1) log W_v` and `∑_v m r (log W_v + 1/x)`. Here `v`
@@ -359,7 +355,8 @@ lemma relIndex_latticeStabilizer :
     exact ⟨fun h w _ j ↦ h j w.val w.property, fun h j w hw ↦ h ⟨w, hw⟩ trivial j⟩
   -- The index of a preimage under reduction is the product of the indices of the stabilisers.
   rw [h_level, relIndex_levelOf (h := ⟨by simp, by simp [D.isSplitLevel_piNPlaces.star_notMem]⟩)]
-  simp [Seesaw.index_pi_univ, H, index_comap, index_stabilizer_GL_vector, card_ResField,
+  simp [TauCeti.subgroup_index_pi_univ, H, index_comap,
+    TauCeti.index_stabilizer_vector_eq_card_pow_sub_one, card_ResField,
     D.isSplitLevel_piNPlaces.q_eq, ↓card_X₀, Fin.pos', card_piNPlaces]
 
 /-- The number of classes of level `New.Data.levelX 0` on `U(X₀)` is `|H̄| (N^k - 1)^f` times
@@ -592,7 +589,6 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
   have M_pos : 0 < D.M := pos D.M
   have deg_pos : 0 < D.filling.besselDegree := D.filling.besselDegree_pos
   have rd_pos : 0 < rootDiscr D.E := rootDiscr_pos D.E
-  have dim_pos : 0 < Fintype.card D.filling.BesselCoord := card_pos
   have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
   have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
   have h_order : (D.filling.unipotentOrder : ℝ) =
@@ -667,7 +663,7 @@ theorem mainSecondMoment_div_identitySecondMoment_mem_Icc :
   have level_ge : (D.f * D.k : ℝ) * (19 * D.logB) ≤ D.f * D.k * log D.M := by
     gcongr
     simpa using log_le_log (by positivity) (D.le_of_hasLogBound : D.b ^ 19 ≤ D.M)
-  obtain ⟨h_lower, h_upper⟩ := abs_le.1 D.abs_log_mainSecondMoment_div_identitySecondMoment_sub_le
+  obtain ⟨_, _⟩ := abs_le.1 D.abs_log_mainSecondMoment_div_identitySecondMoment_sub_le
   constructor
   · rw [← log_le_log_iff (by positivity) ratio_pos, log_pow, log_exp]
     push_cast

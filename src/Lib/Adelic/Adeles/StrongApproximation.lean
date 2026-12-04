@@ -9,6 +9,7 @@ import Mathlib.NumberTheory.Padics.HeightOneSpectrum
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.ProperConstSMul
 import Mathlib.Topology.Compactness.Paracompact
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
 public import Lib.Adelic.Unitary.Defs
@@ -223,7 +224,7 @@ lemma forall_ψf_mul_eq_one_iff {x : 𝔸f E} :
     _ ↔ ∀ u : 𝓞 E, ψf E (algebraMap E (𝔸f E) u * x) = 1 :=
       ⟨fun h u ↦ h _ (h_mem u), fun h ↦ Subtype.forall'.2 (denseRange_algebraMap_Ô.eq h)⟩
     _ ↔ ∀ u : 𝓞 E, ∃ n : ℤ, trace ℚ E (u * a) = n := by
-      simp only [h_trace, fourierChar_eq_one_iff, ← Rat.cast_intCast (α := ℝ), Rat.cast_inj]
+      simp only [h_trace, Real.fourierChar_eq_one_iff, ← Rat.cast_intCast (α := ℝ), Rat.cast_inj]
     _ ↔ a ∈ dual ℤ ℚ (1 : FractionalIdeal (nonZeroDivisors (𝓞 E)) E) := by
       simp [mem_dual, mul_comm a, eq_comm]
     -- the different is the inverse of the trace dual
@@ -342,7 +343,7 @@ lemma mem_ratAdeles_of_stdAddChar_eq_one {x : 𝔸 E}
   have h_rat (b : E) : ∃ q : ℚ, T b = q := by
     obtain ⟨q, hq⟩ : ∃ q : ℚ, ψf E (b * x.2) = Real.fourierChar q := exists_ψf_eq_fourierChar _
     obtain ⟨n, hn⟩ : ∃ n : ℤ, -T b + q = n :=
-      fourierChar_eq_one_iff.1 (by rw [map_add_eq_mul, ← hq, h_prod])
+      Real.fourierChar_eq_one_iff.1 (by rw [map_add_eq_mul, ← hq, h_prod])
     exact ⟨q - n, by simp [← hn]⟩
   obtain ⟨a, h_inf⟩ : ∃ a : E, x.1 = fun w ↦ Φ w a := exists_eq_Φ_of_forall_sum_re_rat h_rat
   -- The finite parts need only have the same pairing with every `b` in `E`, which is dense.
@@ -485,7 +486,7 @@ lemma strong_approximation {S : Set (FinPlace E)} (hS : S.Nonempty) :
   let B : AddSubgroup (𝔸 E) := σ.range.topologicalClosure
   have hB_closed : IsClosed (B : Set (𝔸 E)) := AddSubgroup.isClosed_topologicalClosure σ.range
   refine fun x ↦ by_contra fun hx : x ∉ B ↦ ?_
-  obtain ⟨f, hf_cont, hf_ne⟩ : ∃ f : 𝔸 E ⧸ B → ℝ, Continuous f ∧ f x ≠ f 0 :=
+  obtain ⟨f, _, hf_ne⟩ : ∃ f : 𝔸 E ⧸ B → ℝ, Continuous f ∧ f x ≠ f 0 :=
     separatesPoints_continuous_of_t35Space (mt (eq_zero_iff x).1 hx)
   have h_per (r : E) (u y : 𝔸 E) : f (y + (toAdele r + Exchange.idemAdele S * u) : 𝔸 E) = f y :=
     congrArg f (mk_add_of_mem y (subset_closure ⟨(r, u), rfl⟩))
@@ -562,13 +563,14 @@ open MeasureTheory Measure Complex QuotientAddGroup NumberField Finset Circle
 
 namespace New
 
+variable {E : Type*} [Field E] [NumberField E] [IsTotallyComplex E] [PlaceEmbedding E]
+
 /-- Smooth an integrable function `F` on the adeles by a continuous function `η` on `𝔸 E ⧸ E`. The
 Fourier coefficient at `ξ : E` of `z ↦ ∫ η(z + x) F(x) dx` (a mean `quotMean` over `𝔸 E ⧸ E`: the
 integral, for the Haar probability measure `addHaarMeasure ⊤`, of the value at a lift `q.out` of
 each class `q`) is the coefficient of `η` times the Fourier transform `∫ ψ(-ξ x) F(x) dx`. Here
 `ψ = stdAddChar E` is the standard character and `ratAdeles E` the image of `E` in the adeles. -/
-lemma IsDualFamily.quotMean_stdAddChar_mul_integral {E : Type*} [Field E] [NumberField E]
-    [IsTotallyComplex E] [PlaceEmbedding E] {F : 𝔸 E → ℝ} (hF : Integrable F)
+lemma IsDualFamily.quotMean_stdAddChar_mul_integral {F : 𝔸 E → ℝ} (hF : Integrable F)
     {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (ξ : E) :
     (quotMean (ratAdeles E) fun z : 𝔸 E ↦
         stdAddChar E (toAdele ξ * z) * ∫ x : 𝔸 E, (η ↑(z + x) * F x : ℂ)) =
@@ -597,8 +599,7 @@ and `η` continuous and nonnegative on `𝔸 E ⧸ E`. If `S` bounds the finite 
 absolute values of the Fourier transform `∫ ψ(-ξ x) F(x) dx`, then `∫ η F ≤ (∫ η) S`. Here
 `ψ = stdAddChar E` is the standard character, `ratAdeles E` is the image of `E` under the diagonal
 embedding `toAdele`, and `addHaarMeasure ⊤` is the Haar probability measure on the quotient. -/
-lemma IsDualFamily.integral_mul_le_of_sum_norm_le {E : Type*} [Field E] [NumberField E]
-    [IsTotallyComplex E] [PlaceEmbedding E] {S : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F)
+lemma IsDualFamily.integral_mul_le_of_sum_norm_le {S : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F)
     (hS : ∀ Y : Finset E, ∑ ξ ∈ Y, ‖∫ x : 𝔸 E, stdAddChar E (toAdele ξ * -x) * ofReal (F x)‖ ≤ S)
     {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q) :
     ∫ x : 𝔸 E, η x * F x ≤ (∫ q : 𝔸 E ⧸ ratAdeles E, η q ∂addHaarMeasure ⊤) * S := by
@@ -628,20 +629,21 @@ lemma IsDualFamily.integral_mul_le_of_sum_norm_le {E : Type*} [Field E] [NumberF
     (sum_le_sum fun ξ _ ↦ re_le_norm (coeff ξ G)).trans (h_sum_le Y)
   simpa [G, ← ofReal_mul, integral_complex_ofReal] using h_re_le
 
+omit [IsTotallyComplex E] in
 /-- Let `F ≥ 0` on `𝔸 E`, let `T` be a finite subset of the image `ratAdeles E` of `E`, and let
 `η ≥ 0` on `𝔸 E ⧸ E` be such that every class at which `η` is not zero contains a point `u` with
 `c ≤ ∑ t ∈ T, F (t + u)`. Then at each `x`, the sum of `η x * F (g + x)` over the `g` in `E` (the
 integral for the counting measure) is at least `η x * c`: keep the terms with `g + x = t + u`. -/
-private lemma mul_le_integral_count_mul_add {E : Type*} [Field E] [NumberField E]
-    [PlaceEmbedding E] {c : ℝ} {F : 𝔸 E → ℝ} (hF_nonneg : 0 ≤ F) {T : Finset (ratAdeles E)}
-    {η : C(𝔸 E ⧸ ratAdeles E, ℝ)} (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q)
+private lemma mul_le_integral_count_mul_add {c : ℝ} {F : 𝔸 E → ℝ} (hF_nonneg : 0 ≤ F)
+    {T : Finset (ratAdeles E)} {η : C(𝔸 E ⧸ ratAdeles E, ℝ)}
+    (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q)
     (hη_supp : ∀ x : 𝔸 E, η x ≠ 0 → ∃ u : 𝔸 E, x - u ∈ ratAdeles E ∧ c ≤ ∑ t ∈ T, F (t + u))
     (x : 𝔸 E) (hx : Integrable (fun g : ratAdeles E ↦ η x * F (g + x)) count) :
     η x * c ≤ ∫ g : ratAdeles E, η x * F (g + x) ∂count := by
   obtain h_zero | h_pos : η x = 0 ∨ 0 < η x := (hη_nonneg x).eq_or_lt'
   · simp [h_zero]
   -- Keep the terms `g` with `g + x = t + u` for `t ∈ T`.
-  obtain ⟨u, hux, hu⟩ := hη_supp x h_pos.ne'
+  obtain ⟨u, hux, _⟩ := hη_supp x h_pos.ne'
   calc η x * c ≤ η x * ∑ t ∈ T, F (t + u) := by gcongr
     _ = ∑ g ∈ T.map (addRightEmbedding (-⟨x - u, hux⟩)), η x * F (g + x) := by
       simp [add_assoc, mul_sum]
@@ -655,8 +657,7 @@ the image `ratAdeles E` of `E`, and let `η` be continuous and nonnegative on `�
 `x : 𝔸 E` means `η` evaluated at the class of `x`. If every class at which `η` is not zero contains
 a point `u` with `c ≤ ∑ t ∈ T, F (t + u)`, then `(∫ η) * c ≤ ∫ η F`, where `∫ η` is taken for the
 Haar probability measure `addHaarMeasure ⊤` on the quotient. -/
-lemma IsDualFamily.mul_le_integral_mul_of_le_sum {E : Type*} [Field E] [NumberField E]
-    [IsTotallyComplex E] [PlaceEmbedding E] {c : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F)
+lemma IsDualFamily.mul_le_integral_mul_of_le_sum {c : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F)
     (hF_nonneg : 0 ≤ F) {T : Finset (ratAdeles E)} {η : C(𝔸 E ⧸ ratAdeles E, ℝ)}
     (hη_nonneg : ∀ q : 𝔸 E ⧸ ratAdeles E, 0 ≤ η q)
     (hη_supp : ∀ x : 𝔸 E, η x ≠ 0 → ∃ u : 𝔸 E, x - u ∈ ratAdeles E ∧ c ≤ ∑ t ∈ T, F (t + u)) :
@@ -691,8 +692,7 @@ be integrable and lower semicontinuous at each point of a finite set `T` of rati
 `ψ = stdAddChar E` and `dx` is the measure `volume` on `𝔸 E`, for which `E` has covolume one (its
 `quotMeasure` for `𝔸 E ⧸ E` has mass one); if `S` bounds `∑ ξ ∈ Y, ‖F̂(ξ)‖` for every finite set
 `Y ⊂ E`, then `∑ t ∈ T, F t ≤ S`. -/
-lemma IsDualFamily.sum_le_of_fourier {E : Type*} [Field E] [NumberField E] [IsTotallyComplex E]
-    [PlaceEmbedding E] {S : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
+lemma IsDualFamily.sum_le_of_fourier {S : ℝ} {F : 𝔸 E → ℝ} (hF : Integrable F) (hF_nonneg : 0 ≤ F)
     (T : Finset (ratAdeles E)) (hT : ∀ t ∈ T, LowerSemicontinuousAt F t)
     (hS : ∀ Y : Finset E, ∑ ξ ∈ Y, ‖∫ x : 𝔸 E, stdAddChar E (toAdele ξ * -x) * ofReal (F x)‖ ≤ S) :
     ∑ t ∈ T, F t ≤ S := by

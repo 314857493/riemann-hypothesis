@@ -2,6 +2,7 @@ module
 
 import Mathlib.Tactic.PNatToNat
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.NumberField.InfinitePlace.NormPreservingLift
 public import New.Derivatives.Vacuum.TightFrames
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.CM.ChowlaSelberg
@@ -120,7 +121,7 @@ lemma zetaCoord_smul {P : Parameters} {s : ℕ} (k : Fin (P.q₁ s)) (a : K P) (
 
 section ThetaProduct
 
-variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] {ε : n → ℤˣ}
+variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] {ε : n → ℤˣ} [DecidableEq n]
 
 /-- The twisted translate of the theta function of the CM lattice `C` by `Ω` times the coordinate
 of `y ∈ E` along the vector `ζᵏ / q₁` of the frame of powers of `ζ`. -/
@@ -131,7 +132,7 @@ def zetaCoordThetaTranslate (C : CMLattice P.d) (Ω : ℂˣ) (k : Fin (P.q₁ s)
 the scale `c`: the power series `Ω / q₁ / areaScale * c * ∑ w, conj (Φ w ζᵏ) * z (w, j)` in
 variables `z` indexed by infinite places of `E` and coordinates. Here `areaScale = √(2π / √d)`,
 `Φ w` is the complex embedding chosen at the place `w`, and `linearSeries a` is `∑ y, a y * z y`. -/
-def zetaLinearSeries [DecidableEq n] (Ω : ℂˣ) (c : ℂ) (k : Fin (P.q₁ s)) (j : n) :
+def zetaLinearSeries (Ω : ℂˣ) (c : ℂ) (k : Fin (P.q₁ s)) (j : n) :
     MvPowerSeries (NumberField.InfinitePlace (P.E s) × n) ℂ :=
   linearSeries fun y : NumberField.InfinitePlace (P.E s) × n ↦ if y.2 = j then
     Ω.val / P.q₁ s / P.areaScale * c * starRingEnd ℂ (Φ y.1 (P.ζ s ^ k.val)) else 0
@@ -141,7 +142,7 @@ def zetaLinearSeries [DecidableEq n] (Ω : ℂˣ) (c : ℂ) (k : Fin (P.q₁ s))
 the frame to complex numbers, and the level `e` gives the lattice `q₁ e 𝔞₀ⁿ` of periods, where
 `𝔞₀ⁿ = idealLattice E n` consists of the rational vectors `γ` with `α⁻¹ γ` integral, `α` being the
 idele of the Weil data and `q₁` the order of `ζ`. -/
-structure IsThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) (C : CMLattice P.d) (Ω : ℂˣ)
+structure IsThetaProduct (V : Space (P.E s) n ε) (C : CMLattice P.d) (Ω : ℂˣ)
     (e : ℕ+) (F : 𝒮 V) : Prop where
   /-- The vector lies in the finite part, the span of the translates of the vacuum by the operators
   `finHeisenbergOp`. -/
@@ -165,7 +166,7 @@ structure IsThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) (C : CMLattice
     IsThetaFunction (star (P.q₁ s * e : P.E s) • idealLattice (P.E s) n) (entireTheta F)
 
 /-- The theta functional takes the value `1` at a theta product. -/
-lemma IsThetaProduct.theta_eq_one [DecidableEq n] {V : Space (P.E s) n ε} {C : CMLattice P.d}
+lemma IsThetaProduct.theta_eq_one {V : Space (P.E s) n ε} {C : CMLattice P.d}
     {Ω : ℂˣ} {e : ℕ+} {F : 𝒮 V} (hF : IsThetaProduct V C Ω e F) : V.θ F = 1 := by
   have h0 := hF.theta_translate 0
   have h_fin0 : finVec (finiteImage (0 : n → P.E s)) = 0 := by
@@ -200,7 +201,7 @@ private lemma div_mul_neg_sum_eq_zetaCoord_mul (Ω : ℂˣ) (k : Fin (P.q₁ s))
 
 /-- Let `V` be standard and let `C` be a CM lattice of area `|Ω|² √d / 2` that contains a multiple
 `Ω e`. Then `V` has a theta product for `C`, `Ω` and `e`. -/
-lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.d}
+lemma exists_isThetaProduct (V : Space (P.E s) n ε) [V.IsStd] {C : CMLattice P.d}
     {Ω : ℂˣ} {e : ℕ+} (he : Ω.val * e ∈ C.Λ) (h_area : C.area = ‖Ω.val‖ ^ 2 * √P.d / 2) :
     ∃ F : 𝒮 V, IsThetaProduct V C Ω e F := by
   -- Apply `exists_isResolutionProduct_of_isTightFrame` to `δ = q₁ e`, the frame of the repeated
@@ -246,7 +247,7 @@ lemma exists_isThetaProduct [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] {
 
 /-- A standard space has a theta product of level one for the lattice `cmPeriod 𝓞_K` of
 `cmCurve`. -/
-lemma exists_isThetaProduct_cmCurve [DecidableEq n] (V : Space (P.E s) n ε) [V.IsStd] :
+lemma exists_isThetaProduct_cmCurve (V : Space (P.E s) n ε) [V.IsStd] :
     ∃ F : 𝒮 V, IsThetaProduct V P.cmCurve P.cmPeriod 1 F :=
   exists_isThetaProduct V (by simpa using cmPeriod_mem_cmCurve_lattice)
     P.cmCurve_area
@@ -258,7 +259,7 @@ vectors `ζᵏ / q₁`, with `q₁` the order of `ζ`, and whose theta function 
 `(q₁ ^ 2) ^ (f n)` vectors `finHeisenbergOp (a j) (ϱ(finVec b) F)`, with `f` the number of infinite
 places: each is `F` translated by the common finite vector `b`, then by `a j`, and multiplied by the
 scalar `stdLattice.semichar (a j)`. -/
-lemma IsThetaProduct.exists_smul_vacElem_eq_sum [DecidableEq n] {V : Space (P.E s) n ε} [V.IsStd]
+lemma IsThetaProduct.exists_smul_vacElem_eq_sum {V : Space (P.E s) n ε} [V.IsStd]
     {C : CMLattice P.d} {Ω : ℂˣ} {F : 𝒮 V} (hF : IsThetaProduct V C Ω 1 F) :
     ∃ c ≠ (0 : ℂ), ∃ (Γ : Type) (_ : Fintype Γ) (a : Γ → n → 𝔸f (P.E s)) (b : n → 𝔸f (P.E s)),
       card Γ = (P.q₁ s ^ 2) ^ card (NumberField.InfinitePlace (P.E s) × n) ∧
@@ -459,18 +460,11 @@ lemma norm_gal_intVacuum_le {x : n → 𝔸f (P.E s)} (σ : Gal(ℂ/K P)) :
   gcongr with i
   exact (P.isVacuumScale_vacuumScale s).norm_gal_le σ _
 
-open NumberField InfinitePlace in
 /-- Every automorphism of `ℂ` has the same absolute values as some automorphism over the
 imaginary quadratic field `K`. -/
 lemma exists_algEquiv_norm_eq (P : Parameters) (σ : ℂ ≃+* ℂ) :
-    ∃ σ' : Gal(ℂ/P.K), ∀ z : ℂ, ‖σ z‖ = ‖σ' z‖ := by
-  -- The field `P.K` has one infinite place: on it, `σ` or its complex conjugate is the inclusion.
-  let φ : P.K →+* ℂ := RingHom.domRestrict (σ : ℂ →+* ℂ) P.K
-  obtain h_fix | h_conj : φ = P.K.subtype ∨ ComplexEmbedding.conjugate φ = P.K.subtype :=
-    mk_eq_iff.1 (Subsingleton.elim _ _)
-  · exact ⟨.ofRingEquiv (f := σ) (RingHom.congr_fun h_fix), fun _ ↦ rfl⟩
-  · exact ⟨.ofRingEquiv (f := σ.trans starRingAut) (RingHom.congr_fun h_conj),
-      fun z ↦ (norm_star (σ z)).symm⟩
+    ∃ σ' : Gal(ℂ/P.K), ∀ z : ℂ, ‖σ z‖ = ‖σ' z‖ :=
+  (σ.exists_algEquiv_complex_norm_eq (K := P.K)).imp fun _ h z ↦ (h z).symm
 
 /-- All conjugates `σ (intVacuum V (finVec x))` under automorphisms `σ` of `ℂ` of the values at
 `finVec x` of the integral vacuum of the standard space `V` of rank `card n` have modulus at most

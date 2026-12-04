@@ -70,7 +70,10 @@ at 1,…,e. Equal theta lifts of characters of complementary groups are known fo
 characters, J. Number Theory 122 (2007), arXiv math/0509486, Main Theorem (§1.1); Erez, Matchings of
 theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv
 2401.13469, 2024, Theorem 1.1 (§1.2); Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second
-term identity) and the Rallis inner product formula, 2014.
+term identity) and the Rallis inner product formula, Invent. Math. 198 (2014), arXiv 1207.4709v3,
+Theorem 8.1(ii) (§8.1, p. 35). That is for trivial characters: modulo the image of A₋₁, the
+constant term A₀ of the Siegel–Eisenstein series is the coefficient B₋₁ of the regularized theta
+integral over V minus a constant times the coefficient B₀ of the one over the complementary V'.
 -/
 
 @[expose] public section
@@ -633,6 +636,14 @@ lemma eq_mul_of_integral_pairTheta (J : Space E n 1) (γ : AutChar E) (f : 𝒮 
   exact mul_left_cancel₀ (Complex.ofReal_ne_zero.2 measureReal_univ_ne_zero)
     (by linear_combination h_mean)
 
+section EqualRankExchange
+
+variable (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k) (J : Space E m 1) {p : Type}
+  [Fintype p] [DecidableEq p] (X : Space E n s) (A : (hyperbolicSum Unit X).Splitting J p)
+  [IsBaseAdapted A] (h_planes : 1 + negCount s = card p)
+  {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
+include hm J A h_planes
+
 /-- The exchange identity for `(J, J, 0)`. Let `J` be positive definite of rank `2 k`, let
 `Y = H ⊕ X`, with `H` a hyperbolic plane, split adaptedly over `J` with `1 + q` planes, where `q`
 is the number of negative signs of `X`, and let `v` be a Schwartz vector for `(Y, Y)`. There are
@@ -643,12 +654,7 @@ times the volume of `[U(0)]`, where `B |c| ^ 2` is `L_*(k)` times the equal rank
 `|I(v)(1)| ^ 2 / L_*(rk Y / 2)`. Here `I(v)` is the theta integral at `v` and `χ⁻¹(det)`, and
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2` for `ν = 𝔠.character` and
 `S = 𝔠.ramifiedPlaces`. -/
-lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] (X : Space E n s)
-    (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
-    (h_planes : 1 + negCount s = card p)
-    {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
-    (hv : IsSchwartzVector v) :
+lemma exists_thetaLarge_eq_mul_quotMeasure (hv : IsSchwartzVector v) :
     ∃ (B : ℝ) (y : PairFock E (1 : m → ℤˣ) 1), IsSchwartzVector y ∧
       ∀ 𝔠 : SplitTameChar E μ, ∃ c : ℂ,
         B * ‖c‖ ^ 2 = lValueProdInt 𝔠 k * equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ∧
@@ -685,13 +691,8 @@ theta kernel of `(J, J)` with both characters `γ = ν⁻¹ υ ^ k` and datum `y
 `ν = 𝔠.character`, `S = 𝔠.ramifiedPlaces`, `χ = 𝔠.semilocalChar`, `υ` is the splitting character of
 the Weil data on norm-one ideles, `I(v)` is the theta integral at `v` and `χ⁻¹(det)`, and
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2`. -/
-lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E → ℤ) {k : ℕ}
-    (hm : card m = 2 * k) (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p]
-    (X : Space E n s)
-    (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
-    (h_planes : 1 + negCount s = card p)
-    {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
-    {y : PairFock E (1 : m → ℤˣ) 1} (hv : IsSchwartzVector v) (hy : IsSchwartzVector y) :
+lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta {y : PairFock E (1 : m → ℤˣ) 1}
+    (hv : IsSchwartzVector v) (hy : IsSchwartzVector y) :
     ∃ (C : ℝ) (ξ : ℂ), ∀ 𝔠 : SplitTameChar E μ,
       let γ : AutChar E := rankTwist 𝔠.character⁻¹ m
       ∃ c : ℂ,
@@ -735,12 +736,7 @@ is one number `D`. Here
 `I(v)` is the theta integral `thetaLarge` with real part `v` and the function `χ⁻¹(det)` at the
 ramified places, `χ = 𝔠.semilocalChar`, and `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i,
 ν)| ^ 2` for `ν = 𝔠.character` and `S = 𝔠.ramifiedPlaces`. -/
-lemma exists_equalRankThetaRatio_sq_eq (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] (X : Space E n s)
-    (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
-    (h_planes : 1 + negCount s = card p)
-    {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
-    (hv : IsSchwartzVector v) :
+lemma exists_equalRankThetaRatio_sq_eq (hv : IsSchwartzVector v) :
     ∃ D : ℝ, ∀ 𝔠 : SplitTameChar E μ, equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ^ 2 = D := by
   let ratio (𝔠 : SplitTameChar E μ) : ℝ := equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v
   let vol : ℝ := (stdSpace E Empty).quotMeasure.real Set.univ
@@ -772,6 +768,8 @@ lemma exists_equalRankThetaRatio_sq_eq (μ : InfinitePlace E → ℤ) {k : ℕ} 
     _ = B * C * ‖ξ‖ ^ 2 := by
         simp only [ratio, ← hc₁, ← hc₂, h_exchange_product, norm_mul]
         ring
+
+end EqualRankExchange
 
 /-- The value for a space that splits over a definite one. Let `J` be the standard positive
 definite space of rank `2 k`, with `k ≤ μ` at every infinite place, let `X` have rank
@@ -1058,7 +1056,7 @@ lemma exchange_theorem (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t +
   replace hc : C * ‖c‖ ^ 2 = lValueProd 𝔪.places ν e * C₀ := by
     rw [hc, show (card a - card n / 2 : ℤ) = e by omega, hL, h_value]
   have hL_ne : lValueProd 𝔪.places ν e ≠ 0 := hL.symm.trans_ne (lValueProdInt_pos 𝔠 e).ne'
-  obtain ⟨hC, hc_ne⟩ : C ≠ 0 ∧ c ≠ 0 := by simpa using hc.trans_ne (mul_ne_zero hL_ne hC₀)
+  obtain ⟨_, hc_ne⟩ : C ≠ 0 ∧ c ≠ 0 := by simpa using hc.trans_ne (mul_ne_zero hL_ne hC₀)
   have h_size : ‖c‖ ^ 2 = C₀ / C * lValueProd 𝔪.places ν e := by
     field_simp
     linear_combination hc

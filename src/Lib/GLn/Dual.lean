@@ -1,6 +1,7 @@
 module
 
 import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.Data.Fin.ComplementaryProd
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
 public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
 public import Lib.GLn.SchurModule.GramMatrix
@@ -114,26 +115,6 @@ lemma GL.complementary_columns_symm {N : ℕ} {c c' : ℕ → ℕ}
   intro h hh
   rw [hc _ (by grind), Nat.sub_sub_self (mem_Ico.1 hh).2.le]
 
-/-- A product over the columns of a diagram with `c h` columns of height `h < N` may be taken over
-those of the complementary diagram, which has `c' h = c (N - h)` columns of height `h`: the factors
-of matching columns agree, and the factors of empty columns are `1`. -/
-lemma GL.prod_columns_eq_prod_complementary {M : Type*} [CommMonoid M] {N : ℕ} {c c' : ℕ → ℕ}
-    (hc : ∀ h ∈ Ico 1 N, c' h = c (N - h)) (f : ∀ h : Fin N, Fin (c h) → M)
-    (f' : ∀ h : Fin N, Fin (c' h) → M)
-    (h_match : ∀ (h h' : Fin N) (j : Fin (c h)) (j' : Fin (c' h')),
-      (h : ℕ) + h' = N → (j : ℕ) = j' → f h j = f' h' j')
-    (h_empty : ∀ (h : Fin N) (j : Fin (c h)), (h : ℕ) = 0 → f h j = 1)
-    (h_empty' : ∀ (h : Fin N) (j : Fin (c' h)), (h : ℕ) = 0 → f' h j = 1) :
-    ∏ h : Fin N, ∏ j : Fin (c h), f h j = ∏ h : Fin N, ∏ j : Fin (c' h), f' h j := by
-  -- Negation in `Fin N` fixes the height `0` and sends a positive height `h` to `N - h`.
-  refine prod_equiv (.neg _) (by simp) ?_
-  rintro ⟨_ | h, hh⟩ -
-  · simp [Fin.neg_def, h_empty, h_empty']
-  · let h' : Fin N := -⟨h + 1, hh⟩
-    have h_neg : (h' : ℕ) = N - (h + 1) := by simp [h', Fin.neg_def, Nat.mod_eq_of_lt, hh.pos]
-    have h_card : c (h + 1) = c' h' := by rw [h_neg, complementary_columns_symm hc _ (by grind)]
-    exact Fintype.prod_equiv (finCongr h_card) _ _ fun j ↦ h_match ⟨h + 1, hh⟩ h' j _ (by grind) rfl
-
 /-- The increasing sequence of the indices outside an increasing sequence. -/
 noncomputable def columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap N a) :
     IncreasingMap N b :=
@@ -212,8 +193,8 @@ lemma fillingComplement_apply
     (T : ColumnFilling n κ) {τ : Φ} {h h' : Fin (rankAt n τ)} {j : Fin (κ τ h)}
     {j' : Fin (κ' τ h')} (hh : (h : ℕ) + h' = rankAt n τ) (hj : (j : ℕ) = j') :
     fillingComplement hκ T τ h' j' = columnComplement hh (T τ h j) := by
-  obtain ⟨h, h_lt⟩ := h
-  obtain ⟨j, j_lt⟩ := j
+  obtain ⟨h, _⟩ := h
+  obtain ⟨j, _⟩ := j
   obtain rfl : h = rankAt n τ - h' := Nat.eq_sub_of_add_eq hh
   obtain rfl : j = j' := hj
   exact dite_eq_right (by omega)
@@ -291,7 +272,7 @@ lemma GL.exists_star_matrix (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
       ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
           col y τ (columnComplement (Nat.add_sub_of_le h.is_le') (T τ h j)) ^ min 1 (h : ℕ) =
         ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ' τ h), col y τ (fillingComplement hκ T τ h j) := by
-    refine prod_columns_eq_prod_complementary (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
+    refine TauCeti.prod_fin_complementary_eq (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
     · intro ⟨h, h_lt⟩ ⟨h', h'_lt⟩ j j' (hh : h + h' = rankAt n τ) hj
       obtain rfl : h' = rankAt n τ - h := by omega
       have h_min : min 1 h = 1 := by omega
@@ -753,10 +734,10 @@ lemma HasColumnsBelow.schur_mul_schur (hkp : HasColumnsBelow n N kp) (A : Φ →
     (B : Φ → Matrix N N R) : schur kp A * schur kp B = schur kp fun τ : Φ ↦ A τ * B τ := by
   simp [schur_mul_right hkp.fitsRanks, hkp.schurDetExp_eq_zero]
 
-/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a field `K`, applied
-entrywise, commutes with the product at `g = 1`. -/
+/-- For weights that are `HasColumnsBelow`, a ring homomorphism `f` from `ℂ` to a commutative ring
+`K`, applied entrywise, commutes with the product at `g = 1`. -/
 lemma map_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
-    (ε : N ⊕ m ≃ n) {K : Type} [Field K] (y : WeylIndex N kp → ℂ)
+    (ε : N ⊕ m ≃ n) {K : Type} [CommRing K] (y : WeylIndex N kp → ℂ)
     (η : WeylIndex m km → ℂ) (f : ℂ →+* K) :
     f ∘ cartanProduct ε 1 y η = cartanProduct ε 1 (f ∘ y) (f ∘ η) := by
   ext p
@@ -861,10 +842,10 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
     ext_schur_weylEval (rowEquivFin fun _ : Φ ↦ m) fun w ↦ ?_
   set y : WeylIndexFamily (fun _ : Φ ↦ N) kp → K := schur kp (fun τ : Φ ↦ (u τ).val) *ᵥ
     weylEval (fun _ : Φ ↦ N) kp
-      (permArray fun (τ : Φ) (i : N) ↦ (rowEquivFin (fun _ : Φ ↦ N) τ i : ℕ)) with hy
+      (permArray fun (τ : Φ) (i : N) ↦ (rowEquivFin (fun _ : Φ ↦ N) τ i : ℕ))
   set η : WeylIndexFamily (fun _ : Φ ↦ m) km → K := schur km (fun τ : Φ ↦ (w τ).val) *ᵥ
     weylEval (fun _ : Φ ↦ m) km
-      (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ)) with hη
+      (permArray fun (τ : Φ) (i : m) ↦ (rowEquivFin (fun _ : Φ ↦ m) τ i : ℕ))
   obtain ⟨v, h_range⟩ : ∃ v : WeylIndex n (mixedWeight n kp km) → K,
       T y η = (mixedCartan n kp km).matrix.map (↑) *ᵥ v :=
     exists_mixedCartan_mulVec_eq_tensor_weylEval ε hkp hkm u w
@@ -994,7 +975,7 @@ lemma IsHCParam.hcParameter_rev (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' 
 `1 ≤ j < card n`, `κ` has as many columns of height `j` as `κ'` has of height `card n - j`. -/
 lemma IsHCParam.columns_eq_of_neg (hl : IsHCParam κ e l) (hl_neg : IsHCParam κ' e' (-l)) (w : Φ)
     {j : ℕ} (hj : j ∈ Ico 1 (card n)) : κ w j = κ' w (card n - j) := by
-  obtain ⟨hj_pos, hj_lt⟩ := mem_Ico.mp hj
+  obtain ⟨_, hj_lt⟩ := mem_Ico.mp hj
   obtain ⟨q, rfl⟩ : ∃ q : ℕ, j = q + 1 := ⟨j - 1, by omega⟩
   obtain ⟨p, hp⟩ : ∃ p : ℕ, card n - (q + 1) = p + 1 := ⟨card n - (q + 1) - 1, by omega⟩
   have h_step : hcParameter κ e (card n) w q - hcParameter κ e (card n) w (q + 1) =

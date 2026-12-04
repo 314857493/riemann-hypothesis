@@ -4,7 +4,6 @@ public import New.UpperBound.Objects.PoincareMap
 public import New.UpperBound.Seesaw.Cut
 import Lib.Adelic.AutomorphicForms.BlockPeriods
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import New.UpperBound.Divisibility.ChainValuation
 import New.UpperBound.Seesaw.GoodDatum
 
@@ -269,17 +268,23 @@ lemma isRapid_conjFormY {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1)) :
   obtain ⟨⟨-, h_rapid⟩, -⟩ := isArrow_swap_thetaKernelY_datumY (D := D) .one hj z
   exact h_rapid
 
+section UnfoldedPeriod
+
+variable (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
+  (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
+
 /-- The integral `Ξ_{k+1}` of the product `𝒲_{k+1} z` over `R_{k+1}(F) \ G_{k+1}(𝔸)`, where
 `𝒲_{k+1} = unfoldStage ϑ t φ ξ y k hk Y` is the function on `G_{k+1}` left by the first `k + 1`
 steps of unfolding for the source form `φ`, the linear form `t` and the outer variables
 `g_i = (ξ i, y i)`, and `R_{k+1}(F) = Y.ratBessel` consists of the rational points of the Bessel
 group of `Y`. -/
-def unfoldedPeriod (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
-    (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
-    (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1) {X : Type} {s : ℕ} [DecidableEq X]
+def unfoldedPeriod (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1) {X : Type} {s : ℕ} [DecidableEq X]
     (Y : Grading (D.spaceY (k + 1)) D.N X s) (z : D.ConjFormY (k + 1)) : ℂ :=
   ∫ h : New.G D.E (D.signsY (k + 1)),
     (unfoldStage ϑ t φ ξ y k hk Y * z.val) h ∂Y.ratBessel.quotMeasure
+
+variable {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X] [DecidableEq X]
+  (Y : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1))) (z : D.ConjFormY (k + 1))
 
 /-- The integral `Ξ_{k+1}` converges absolutely. Let `k ≤ 2 ϱ + 1`, let `ϑ` be a tame character,
 `φ` a form on `X_0`, `t` a linear form on its values and `(ξ i, y i)` the archimedean and finite
@@ -288,11 +293,7 @@ function `unfoldStage` on `G_{k+1} = U(Y_{k+1})` that is left after `k + 1` step
 a grading `Y` of `Y_{k+1}`, whose Bessel group has rational points `R_{k+1}(F) = Y.ratBessel`, and a
 conjugate form `z` on `Y_{k+1}`, its product with `z` is integrable over
 `R_{k+1}(F) \ G_{k+1}(𝔸)`. -/
-lemma integrable_unfoldStage_mul (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ)
-    (φ : D.SourceForm) (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
-    {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X]
-    [DecidableEq X] (Y : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1)))
-    (z : D.ConjFormY (k + 1)) :
+lemma integrable_unfoldStage_mul :
     Integrable (unfoldStage ϑ t φ ξ y k hk Y * z.val) Y.ratBessel.quotMeasure := by
   exact (integral_unfoldStageOn ϑ t φ ξ y k hk Y z.property.toIsAutomorphic
     (isRapid_conjFormY (lt_m_of_le hk) z)).1
@@ -307,11 +308,7 @@ translated by `g_k`. Integrate it at `r ∈ [R_k]` times the descent of `z` at `
 the index of `levelY ϑ k` in the lattice stabiliser times `Ξ_{k+1}` (`unfoldedPeriod`): the integral
 of `z` times the function left by `k + 1` steps over the quotient of `U(Y_{k+1})` by the rational
 Bessel group of `Y`. -/
-lemma integral_unfoldStageOn_mul_transposedLiftY
-    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
-    (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
-    {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X] [DecidableEq X]
-    (Y : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1))) (z : D.ConjFormY (k + 1)) :
+lemma integral_unfoldStageOn_mul_transposedLiftY :
     ∫ r : (gradingY k hk).besselGroup,
       unfoldStageOn ϑ t φ ξ y k hk r * transposedLiftY ϑ k z (r.val * (ξ k, y k))
         ∂(D.gradingY k hk).besselMeasure =
@@ -322,6 +319,8 @@ lemma integral_unfoldStageOn_mul_transposedLiftY
   rw [unfoldedPeriod, ← h_step, ← integral_const_mul]
   congr with r
   rw [transposedLiftY_apply ϑ (lt_m_of_le hk), mul_left_comm]
+
+end UnfoldedPeriod
 
 /-- Let `ϑ` be a tame character and `J = levelY ϑ 0` its level on `Y_0`, a subgroup of
 `J_M = D.chosenLevel`. Let `f` be a function on the finite adelic unitary group of `Y_0` that is
@@ -433,7 +432,7 @@ private lemma exists_unfoldedPeriod_transposedLiftY_eq
   -- `a' ξ` is what the real part of the outer variable of index `k + 1` contributes.
   choose a' integral_eq using fun ξ : ∀ i : ℕ, GInf D.E (D.signsY i) ↦
     Y₀.exists_integral_eq_sum_over_cut (stdLevel D.E (D.Y (k + 1))) fun x ↦ a (update ξ (k + 1) x)
-  refine ⟨a', fun ϑ φ z S h_period ξ y hy_zero hy_top ↦ ?_⟩
+  refine ⟨a', fun ϑ φ z S h_period ξ y hy_zero _ ↦ ?_⟩
   let z' : D.ConjFormY (k + 1) := transposedLiftY ϑ (k + 1) z
   have hz' : (D.spaceY (k + 1)).IsAutomorphic z' := z'.property.toIsAutomorphic
   let f : New.G D.E (D.signsY (k + 1)) → ℂ := unfoldStage ϑ t φ ξ y k (by omega) Y₀ * z'.val

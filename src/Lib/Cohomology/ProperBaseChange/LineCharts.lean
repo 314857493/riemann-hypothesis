@@ -6,10 +6,13 @@ import Mathlib.Data.Finset.Functor
 import Mathlib.Order.Filter.AtTopBot.Interval
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Linter.Style
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable
+import TauCeti.RingTheory.Spectrum.Prime.LocallyConstant
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.Algebra.AdicCompletion
 import Lib.General.Algebra.MultivariatePolynomials
 import Lib.PadicComparison.Descent.TestCategory
+import TauCeti.RingTheory.Noetherian.LinearMap
 
 /-!
 # Mayer–Vietoris for two charts of a line modulo an ideal
@@ -69,19 +72,6 @@ lemma eventually_mem_span_closure (f : ι → D) (z : D) (hz : z ∈ span A (ran
   have h_coeff : a i ∈ closure (S : Set A) := subset_closure (hS (Finset.mem_image_of_mem a hi))
   exact smul_mem _ (⟨a i, h_coeff⟩ : closure (S : Set A)) (subset_span ⟨i, hT hi, rfl⟩)
 
-/-- If `t` is the unit `τ` in `D = B[1 / t]`, then for every `x ∈ D` and all large enough integers
-`j`, the element `τ ^ j * x` is the image of an element of `B`. -/
-private lemma eventually_zpow_mul_mem_range (τ : Dˣ) (hτ : (t : D) = τ) (x : D) :
-    ∀ᶠ j : ℤ in atTop, IsInteger B (((τ ^ j : Dˣ) : D) * x) := by
-  -- Some `x * t ^ n` is an `a ∈ B`; for `j = n + m` take `a * t ^ m`.
-  obtain ⟨n, a, ha⟩ : ∃ (n : ℕ) (a : B), x * algebraMap B D t ^ n = algebraMap B D a :=
-    Away.surj t x
-  filter_upwards [mem_atTop (n : ℤ)] with j hj
-  obtain ⟨m, rfl⟩ : ∃ m : ℕ, (n : ℤ) + m = j := Int.le.dest hj
-  refine ⟨a * t ^ m, ?_⟩
-  show algebraMap B D (a * t ^ m) = ((τ ^ ((n : ℤ) + m) : Dˣ) : D) * x
-  simp [zpow_add, ← ha, hτ, mul_comm, mul_assoc]
-
 /-- For a unit `τ` of `D`, every element of the algebra `A[τ, τ⁻¹]` is an `A`-combination of
 integer powers of `τ`. -/
 private lemma mem_span_range_zpowers_of_mem_adjoin (τ : Dˣ) {x : D}
@@ -120,33 +110,22 @@ private lemma exists_pow_le_of_mul_le {S R : Type*} [CommSemiring S] [Semiring R
     obtain ⟨i, j, h_le⟩ := ih
     exact ⟨i + -k + -k, j + k + k, by grw [pow_succ, h_le, h_mul]⟩
 
-omit [Algebra B D] [Algebra C D] [IsScalarTower A B D] [IsScalarTower A C D] in
-/-- Let `F` be a Noetherian `R`-submodule of `D`, for a subring `R` of `A`, let `φ : B × C → D` be
-`A`-linear and `ϖ ∈ A`. Then for some `k`, every `z ∈ F` with `ϖ ^ (k + 1) z` in the image of `φ`
-has `ϖ ^ k z` in the image of `φ`. -/
-private lemma exists_pow_smul_mem_range_of_pow_succ_smul_mem_range (R : Subring A)
-    (F : Submodule R D) [IsNoetherian R F] (φ : B × C →ₗ[A] D) (ϖ : A) :
-    ∃ k : ℕ, ∀ z : F, ϖ ^ (k + 1) • z.val ∈ φ.range.restrictScalars R →
-      ϖ ^ k • z.val ∈ φ.range.restrictScalars R := by
-  -- As `F` is Noetherian, the chain `{z ∈ F | ϖ ^ m • z ∈ range φ}` is not strictly increasing.
-  let chain (m : ℕ) : Submodule R F := (φ.range.restrictScalars R).comap (ϖ ^ m • F.subtype)
-  obtain ⟨k, h_not_lt⟩ : ∃ k : ℕ, ¬chain (k + 1) > chain k := WellFounded.not_rel_apply_succ chain
-  -- the chain increases, since the image of `φ` is stable under multiplication by `ϖ`
-  have h_mono : chain k ≤ chain (k + 1) := by
-    rintro z ⟨v, hv⟩
-    exact ⟨ϖ • v, by simp [hv, pow_succ', mul_smul]⟩
-  exact ⟨k, not_lt_iff_le_imp_ge.mp h_not_lt h_mono⟩
-
 private lemma Icc_subset_Icc_union_Icc_union_Icc (i j k : ℤ) :
     Icc i j ⊆ Icc k j ∪ Icc i (-k) ∪ Icc (-k) k := by
   grind
+
+section IntegralLaurent
+
+variable (hts : (t * s : D) = 1) (hD : ∀ x : D, IsIntegral A[(t : D), (s : D)] x)
+
+include hts hD
+
 /-- Let `D = B[1 / t] = C[1 / s]` with `t * s = 1` (`hts`) be integral over `A[t, s]` (`hD`), and
 let `G ⊆ D` be finite. Then there are a subring `R` of `A` and an `R`-submodule `Y` of `D` such
 that `Y` contains `1` and `G`, `Y` is Noetherian over `R`, and for each `n` there are
 `R`-submodules `P`, `Q`, `M` of `D` with `P` in the image of `B`, `Q` in the image of `C`,
 `M` finitely generated, `Y ^ n ≤ M ≤ P ⊔ Q ⊔ Y` (membership in `Icc`) and `P * Q ≤ M`. -/
-lemma exists_isNoetherian_pow_le_fg (hts : (t * s : D) = 1)
-    (hD : ∀ x : D, IsIntegral A[(t : D), (s : D)] x) (G : Set D) [Finite G] :
+lemma exists_isNoetherian_pow_le_fg (G : Set D) [Finite G] :
     ∃ (R : Subring A) (Y : Submodule R D),
       -- `Y` is a Noetherian `R`-module that contains `1` and `G`
       insert 1 G ⊆ Y ∧
@@ -177,7 +156,8 @@ lemma exists_isNoetherian_pow_le_fg (hts : (t * s : D) = 1)
   have h_ends : ∀ᶠ k : ℤ in atTop, ∀ j ≥ k, ∀ x ∈ S,
       IsInteger B (((τ ^ j : Dˣ) : D) * x) ∧ IsInteger C (((τ⁻¹ ^ j : Dˣ) : D) * x) :=
     eventually_forall_ge_atTop.mpr (S.eventually_all.mpr fun x _ ↦
-      (eventually_zpow_mul_mem_range t τ rfl x).and (eventually_zpow_mul_mem_range s τ⁻¹ rfl x))
+      (Away.eventually_zpow_mul_isInteger t τ rfl x).and
+        (Away.eventually_zpow_mul_isInteger s τ⁻¹ rfl x))
   have h_laurent (x : L) : (x : D) ∈ span A (range T) :=
     mem_span_range_zpowers_of_mem_adjoin τ x.prop
   -- the finitely many `r x g ∈ L` involve only exponents in `[-k, k]`, with coefficients in the
@@ -230,8 +210,7 @@ lemma exists_isNoetherian_pow_le_fg (hts : (t * s : D) = 1)
 the fibre product `B ×_D C` (`hA`). Let `x ∈ B` and `y ∈ C` have idempotent classes in `B / IB`
 and `C / IC`, and let `x (1 - y) = ϖ α` and `y (1 - x) = ϖ β` in `D` for one `ϖ ∈ I`. Then one
 `k ∈ A` has the class of `x` in `B / IB` and the class of `y` in `C / IC`. -/
-lemma exists_common_lift_of_isIdempotentElem (hts : (t * s : D) = 1)
-    (hD : ∀ x : D, IsIntegral A[(t : D), (s : D)] x)
+lemma exists_common_lift_of_isIdempotentElem
     (hA : ∀ (x : B) (y : C), (x : D) = y → (x, y) ∈ range (algebraMap A (B × C))) {x : B} {y : C}
     (hx : IsIdempotentElem (Ideal.Quotient.mk (I.map (algebraMap A B)) x))
     (hy : IsIdempotentElem (Ideal.Quotient.mk (I.map (algebraMap A C)) y)) {ϖ : A} (hϖ : ϖ ∈ I)
@@ -259,7 +238,7 @@ lemma exists_common_lift_of_isIdempotentElem (hts : (t * s : D) = 1)
   obtain ⟨hxE, hyE, hαE, hβE⟩ : (x : D) ∈ E ∧ (y : D) ∈ E ∧ α ∈ E ∧ β ∈ E := by
     simpa [subset_def] using hGF.trans hFE
   -- As `F` is Noetherian, the chain `{z ∈ F | ϖ ^ k • z ∈ B + C}` is not strictly increasing.
-  obtain ⟨k, hk⟩ := exists_pow_smul_mem_range_of_pow_succ_smul_mem_range R F φ ϖ
+  obtain ⟨k, hk⟩ := F.exists_pow_smul_mem_of_pow_succ_smul_mem φ.range ϖ
   let n : ℕ := k + 1
   let p : B × C := 1 - (1 - (x, y) ^ n) ^ n
   -- `p u * (1 - p v)` is a multiple in `E` of `(u * (1 - v)) ^ n`.
@@ -298,6 +277,8 @@ lemma exists_common_lift_of_isIdempotentElem (hts : (t * s : D) = 1)
     simp [hx, n, IsIdempotentElem.pow_succ_eq, smul_def', h_ϖ (algebraMap A B)]
   · rw [Algebra.cast, ← mk_algebraMap, h_snd]
     simp [hy, n, IsIdempotentElem.pow_succ_eq, smul_def', h_ϖ (algebraMap A C)]
+
+end IntegralLaurent
 
 /-- Let `S₀` be a commutative `R₁`-algebra over a commutative ring `R₀` (with scalar tower
 `R₀ → R₁ → S₀`), let `M` be an `R₁`-submodule of `S₀` containing `1`, `c`, and `g`, and let
@@ -391,40 +372,17 @@ lemma exists_pow_eq_mul_of_local (hts : (t * s : D) = 1)
   linear_combination h_ev_expand + (ϖ : D) * h_ev_p + (ϖ * ℓ : D) * h_ev_c
     - (ϖ * (G + y₀) : D) * h_u
 
-/-- Let `ℓ` be a unit of `A` and `ζ ∈ A` a root of the `ℓ`-th cyclotomic polynomial. Then the image
-of `ζ` under any ring map `ψ` from `A` to a domain is a primitive `ℓ`-th root of unity. -/
-private lemma isPrimitiveRoot_map_of_isRoot_cyclotomic {ℓ : ℕ} (hℓ : IsUnit (ℓ : A)) {ζ : A}
-    (hζ : (cyclotomic ℓ A).IsRoot ζ) {S : Type} [CommRing S] [IsDomain S] (ψ : A →+* S) :
-    IsPrimitiveRoot (ψ ζ) ℓ := by
-  have h_neZero : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
-  rw [← isRoot_cyclotomic_iff, ← map_cyclotomic ℓ ψ]
-  exact hζ.map ψ
-
 /-- Logarithms of roots of unity on a spectrum. Let `ℓ` be a unit of `A` and `ζ ∈ A` a root of the
 `ℓ`-th cyclotomic polynomial. If `y ^ ℓ = 1` in an `A`-algebra `S`, then there is a locally constant
 `e : Spec S → ℕ` such that `y - ζ ^ e p` lies in each prime `p` of `S`. -/
-private lemma exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ} [NeZero ℓ]
+private lemma exists_locallyConstant_sub_pow_mem_of_pow_eq_one {ℓ : ℕ}
     (hℓ : IsUnit (ℓ : A)) {ζ : A} (hζ : (cyclotomic ℓ A).IsRoot ζ) {S : Type} [CommRing S]
     [Algebra A S] {y : S} (hy : y ^ ℓ = 1) :
     ∃ e : LocallyConstant (PrimeSpectrum S) ℕ, ∀ p : PrimeSpectrum S,
       y - algebraMap A S ζ ^ e p ∈ p.asIdeal := by
-  -- In the domain `S / p`, the root of unity `y` is a power `ζ ^ i` with `i < ℓ`.
-  have h_prim (p : PrimeSpectrum S) : IsPrimitiveRoot (algebraMap A (S ⧸ p.asIdeal) ζ) ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ _
-  have h_exists (p : PrimeSpectrum S) :
-      ∃ i < ℓ, algebraMap A (S ⧸ p.asIdeal) ζ ^ i = Ideal.Quotient.mk p.asIdeal y :=
-    (h_prim p).eq_pow_of_pow_eq_one (by rw [← map_pow, hy, map_one])
-  choose e h_lt he using h_exists
-  refine ⟨⟨e, fun s ↦ ?_⟩, fun p ↦ Ideal.Quotient.eq.mp (he p).symm⟩
-  -- The set of `p` with `e p ∈ s` is open: `y - ζ ^ i ∉ p` for all `i < ℓ` outside `s`.
-  have h_eq : e ⁻¹' s = ⋂ i ∈ sᶜ ∩ Iio ℓ, (basicOpen (y - algebraMap A S ζ ^ i)).carrier := by
-    ext p
-    simp only [mem_preimage, mem_iInter, mem_inter_iff, mem_compl_iff, mem_Iio,
-      TopologicalSpace.Opens.carrier_eq_coe, SetLike.mem_coe, mem_basicOpen,
-      ← mk_eq_mk_iff_sub_mem, ← he, map_pow, Ideal.Quotient.mk_algebraMap]
-    grind [(h_prim p).pow_inj (h_lt p)]
-  rw [h_eq]
-  exact (toFinite _).isOpen_biInter fun i _ ↦ isOpen_basicOpen
+  have hℓS : IsUnit (ℓ : S) := by simpa using hℓ.map (algebraMap A S)
+  obtain ⟨e, -, he⟩ := PrimeSpectrum.exists_locallyConstant_sub_pow_mem_of_pow_eq_one hℓS hζ hy
+  exact ⟨e, he⟩
 
 /-- Kummer theory. Let `A`, `D` be domains, `A`, `B`, `C` absolutely integrally closed, `ℓ` a prime
 invertible in `A`, and `J`, `L`, `K` ideals of `B`, `C`, `D` with `J`, `L` mapping into `K`. If
@@ -448,6 +406,10 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
   change LocallyConstant (PrimeSpectrum (D ⧸ K)) (ZMod ℓ) at v
   obtain ⟨ζ, hζ⟩ : ∃ x : A, (cyclotomic ℓ A).IsRoot x :=
     exists_root _ (cyclotomic.monic ℓ A) (by simp [NeZero.pos, natDegree_cyclotomic])
+  have hζ_map {S : Type} [CommRing S] [IsDomain S] (ψ : A →+* S) :
+      IsPrimitiveRoot (ψ ζ) ℓ := by
+    have : NeZero (ℓ : S) := ⟨by simpa using (hℓ.map ψ).ne_zero⟩
+    exact Polynomial.isPrimitiveRoot_map_of_isRoot_cyclotomic hζ ψ
   -- `φ` turns a locally constant `u` with values in `A` into the element of `D ⧸ K` that equals
   -- `u p` in the localisation at each prime `p`.
   obtain ⟨φ, hφ⟩ : ∃ φ : LocallyConstant (PrimeSpectrum (D ⧸ K)) A →+* D ⧸ K,
@@ -455,7 +417,7 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
         algebraMap (D ⧸ K) (Localization.AtPrime q.asIdeal) (φ u) =
           algebraMap A (Localization.AtPrime q.asIdeal) (u q) :=
     exists_ringHom_of_locallyConstant A (D ⧸ K)
-  have hζ_pow : ζ ^ ℓ = 1 := (isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (.id A)).pow_eq_one
+  have hζ_pow : ζ ^ ℓ = 1 := (hζ_map (.id A)).pow_eq_one
   let z : LocallyConstant (PrimeSpectrum (D ⧸ K)) A := v.map fun x : ZMod ℓ ↦ ζ ^ x.val
   have h_root : z ^ ℓ = 1 :=
     LocallyConstant.ext fun p ↦ (pow_right_comm ζ (v p).val ℓ).trans (by simp [hζ_pow])
@@ -466,7 +428,7 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
   obtain ⟨y, rfl⟩ : ∃ y : C, y ^ ℓ = b := exists_pow_eq ℓ b
   -- `W` and `x * y` have the same `ℓ`-th power in the domain `D`.
   have hζ_D : IsPrimitiveRoot (algebraMap A D ζ) ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (algebraMap A D)
+    hζ_map (algebraMap A D)
   obtain ⟨i, -, rfl⟩ : ∃ i < ℓ, algebraMap A D ζ ^ i * (x * y) = W := by
     simpa [← mul_pow, ← mem_nthRoots, NeZero.pos, hζ_D.nthRoots_eq rfl] using hW
   obtain ⟨ex, hex : ∀ p : PrimeSpectrum (B ⧸ J), mk J x - (ζ : B ⧸ J) ^ ex p ∈ p.asIdeal⟩ :=
@@ -482,7 +444,7 @@ lemma exists_locallyConstant_eq_sub_of_pow_eq_mul [IsDomain A] [IsDomain D] {ℓ
   let pB : PrimeSpectrum (B ⧸ J) := p.comap (J.quotientMap K (algebraMap B D) hJK)
   let pC : PrimeSpectrum (C ⧸ L) := p.comap (L.quotientMap K (algebraMap C D) hLK)
   have hη : IsPrimitiveRoot η ℓ :=
-    isPrimitiveRoot_map_of_isRoot_cyclotomic hℓ hζ (ρ.comp (algebraMap A (D ⧸ K)))
+    hζ_map (ρ.comp (algebraMap A (D ⧸ K)))
   -- `x` and `y` are powers of `η` at `p`, by `hex` and `hey` at the primes `pB` and `pC` below `p`
   have hx : ρ (algebraMap B (D ⧸ K) x) = η ^ ex pB := by
     simpa +zetaDelta [← p.asIdeal.algebraMap_residueField_eq_zero, sub_eq_zero,

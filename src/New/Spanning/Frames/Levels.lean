@@ -122,20 +122,19 @@ namespace PlaceData
 attribute [instance] sFinite_topFloorMeasure sFinite_measureH neZero_measureH
 
 /-- The measure `F.topFloorMeasure` of the top floor is carried by G^(ϱ) = `floorGroup 𝔰.ϱ`. -/
-lemma ae_topFloorMeasure_mem_floorGroup (F : PlaceData ι T m) : ∀ᵐ x : T.G ∂F.topFloorMeasure,
-  x ∈ floorGroup 𝔰.ϱ :=
+lemma ae_topFloorMeasure_mem_floorGroup : ∀ᵐ x : T.G ∂F.topFloorMeasure, x ∈ floorGroup 𝔰.ϱ :=
   F.topFloorMeasure_mem_and_map_eq.left
 
 /-- The map `orbitPoint 𝔰.top`, σ ↦ σ⁻¹ f_ϱ with f_ϱ = z the last frame vector, carries
 `F.topFloorMeasure`, the measure of the top floor that is part of the place data `F`, to
 `F.floorQuadricMeasure 𝔰.top`, the measure on the top quadric. -/
-lemma map_orbitPoint_topFloorMeasure (F : PlaceData ι T m) :
+lemma map_orbitPoint_topFloorMeasure :
     F.topFloorMeasure.map (orbitPoint 𝔰.top) = F.floorQuadricMeasure 𝔰.top :=
   F.topFloorMeasure_mem_and_map_eq.right
 
 /-- The measure `F.measureH` is carried by H = `besselH`, the fixer of the hyperbolic pairs and the
 last frame vector. -/
-lemma ae_measureH_mem_besselH (F : PlaceData ι T m) : ∀ᵐ x : T.G ∂F.measureH, x ∈ besselH :=
+lemma ae_measureH_mem_besselH : ∀ᵐ x : T.G ∂F.measureH, x ∈ besselH :=
   F.measureH_mem_and_invariant_and_le_one.left
 
 /-- The measure `F.measureH` is invariant under right translation by H = `besselH`. -/
@@ -393,7 +392,7 @@ lemma inclMatrix_mulVec_flatChart_eq_heisenbergElem_mulVec (a : Fin 𝔰.ϱ) (t 
 `orbitPoint b`, σ ↦ σ⁻¹ f, carries the measure `F.floorMeasure b` on the isometries fixing the basis
 vectors of floor below b to the measure `F.floorQuadricMeasure b` on the quadric h(v, v) = h(f, f)
 in the span of the other basis vectors. -/
-lemma measurePreserving_orbitPoint {F : PlaceData ι T m} (b : Fin 𝔰.n) :
+lemma measurePreserving_orbitPoint :
     MeasurePreserving (orbitPoint b) (F.floorMeasure b) (F.floorQuadricMeasure b) := by
   refine ⟨by fun_prop, b.lastCases (by simp [floorMeasure, map_orbitPoint_topFloorMeasure]) fun a ↦
                ?_⟩
@@ -520,7 +519,7 @@ lemma quotientMeasureFrom_eq_succ_mconv :
 θ_{l+i} ∗ ⋯ ∗ θ_l equals `weylLaw l` ∗ (θ_{l+i} ∗ ⋯ ∗ θ_{l+1}) ∗ η_l. Here `weylLaw l` is carried by
 the inverses of the elements `floorWeyl l c` that swap the lines of e_l and e*_l, and
 η_l = `heisenbergMeasure l` is the Haar measure of the Heisenberg group attached to e_l. -/
-lemma descConv_floorMeasure_succ {F : PlaceData ι T m} (h : l < 𝔰.ϱ) :
+lemma descConv_floorMeasure_succ (h : l < 𝔰.ϱ) :
     descConv F.floorMeasure l (i + 1) =
       (weylLaw l ∗ₘ descConv F.floorMeasure (l + 1) i) ∗ₘ heisenbergMeasure l := by
   -- `weylLaw l` commutes with the higher floors, which are carried by `G^(l+1)`
@@ -546,6 +545,46 @@ lemma weylRatio_succ_mul_floorWeyl_inv (hj : j < 𝔰.ϱ) (p q : ℕ → Aˣ) (c
   simp [coe_weylRatio, floorWeyl, weylOn, division_def, Ring.mul_inverse_rev]
   grind [Units.inv_mul, =_ star_mul, oppositeIndex_involutive_and_floorOf_level]
 
+/-- For `j < 𝔰.ϱ`, passing from `weylRatio j p q` to `weylRatio (j + 1) p q` in the integral
+against `F.quotientMeasureFrom 0` extracts the factor
+`modulus (p j / q j) ^ (𝔰.k + 2 * (𝔰.ϱ - j))` by rescaling the Weyl parameter of floor `j`. -/
+private lemma lintegral_weylRatio_succ_mul {p q : ℕ → Aˣ} (hj : j < 𝔰.ϱ) (hΦ : Measurable Φ) :
+    ∫⁻ x : T.G, Φ (weylRatio (j + 1) p q * x) ∂F.quotientMeasureFrom 0 =
+      modulus (p j / q j).val ^ (𝔰.k + 2 * (𝔰.ϱ - j)) *
+        ∫⁻ x : T.G, Φ (weylRatio j p q * x) ∂F.quotientMeasureFrom 0 := by
+  -- split off the Weyl element of floor `j`; `μ` is the rest of the convolution
+  let μ : Measure T.G :=
+    descConv F.floorMeasure (j + 1) (𝔰.ϱ - j + 1) ∗ₘ heisenbergMeasure j ∗ₘ
+      descConv F.floorMeasure 0 j
+  have hμ : F.quotientMeasureFrom 0 = weylLaw j ∗ₘ μ := by
+    rw [quotientMeasureFrom, show 𝔰.ϱ + 2 - 0 = j + (𝔰.ϱ - j + 1 + 1) by lia,
+      descConv_add, zero_add, descConv_floorMeasure_succ hj, mconv_assoc, mconv_assoc]
+  -- integrate first over the parameter `c` of that Weyl element
+  have h_split (Ψ : T.G → ℝ≥0∞) (hΨ : Measurable Ψ) :
+      ∫⁻ x : T.G, Ψ x ∂F.quotientMeasureFrom 0 =
+        ∫⁻ c : A, P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1))) *
+          ∫⁻ y : T.G, Ψ ((floorWeyl j c)⁻¹ * y) ∂μ := by
+    rw [hμ, lintegral_mconv hΨ, lintegral_map (by fun_prop) (by fun_prop),
+      lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
+    simp only [Pi.mul_apply]
+  -- rescaling the parameter of the Weyl element by `r` absorbs the new factor
+  set r : Aˣ := p j / q j with hr
+  have h_shift (c : Aˣ) :
+      weylRatio (j + 1) p q * (floorWeyl j (r * c : A))⁻¹ =
+        (weylRatio j p q * (floorWeyl j (c : A))⁻¹ : T.G) :=
+    weylRatio_succ_mul_floorWeyl_inv hj p q c
+  have h_exp : 𝔰.k + 2 * (𝔰.ϱ - j) = 𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1)) + 1 := by lia
+  have hΦ_shift (n : ℕ) : Measurable fun x : T.G ↦ Φ (weylRatio n p q * x) := by fun_prop
+  rw [h_split _ (hΦ_shift (j + 1)), h_split _ (hΦ_shift j)]
+  -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
+  rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
+    lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
+    ← lintegral_const_mul _ (by fun_prop)]
+  -- almost every parameter is a unit, where `h_shift` applies
+  refine lintegral_congr_ae (ae_isUnit.mono ?_)
+  rintro _ ⟨c, rfl⟩
+  simp [h_exp, h_shift, mul_pow, ← mul_assoc, pow_succ']
+
 /-- Let j ≤ ϱ = `𝔰.ϱ`, the number of hyperbolic pairs e_a, e*_a, and let `weylRatio j p q` be the
 diagonal isometry that scales e_a by p_a / q_a for a < j. Left translation by it multiplies the
 integral of a measurable Φ ≥ 0 for `F.quotientMeasureFrom 0`, the convolution of all the measures
@@ -558,40 +597,7 @@ lemma lintegral_weylRatio_mul {p q : ℕ → Aˣ} (hj : j ≤ 𝔰.ϱ) (hΦ : Me
   induction j with
   | zero => simp [weylRatio]
   | succ j ih =>
-    -- split off the Weyl element of floor `j`; `μ` is the rest of the convolution
-    let μ : Measure T.G :=
-      descConv F.floorMeasure (j + 1) (𝔰.ϱ - j + 1) ∗ₘ heisenbergMeasure j ∗ₘ
-        descConv F.floorMeasure 0 j
-    have hμ : F.quotientMeasureFrom 0 = weylLaw j ∗ₘ μ := by
-      rw [quotientMeasureFrom, show 𝔰.ϱ + 2 - 0 = j + (𝔰.ϱ - j + 1 + 1) by lia,
-        descConv_add, zero_add, descConv_floorMeasure_succ hj, mconv_assoc, mconv_assoc]
-    -- integrate first over the parameter `c` of that Weyl element
-    have h_split (Ψ : T.G → ℝ≥0∞) (hΨ : Measurable Ψ) :
-        ∫⁻ x : T.G, Ψ x ∂F.quotientMeasureFrom 0 =
-          ∫⁻ c : A, P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1))) *
-            ∫⁻ y : T.G, Ψ ((floorWeyl j c)⁻¹ * y) ∂μ := by
-      rw [hμ, lintegral_mconv hΨ, lintegral_map (by fun_prop) (by fun_prop),
-        lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
-      simp only [Pi.mul_apply]
-    -- rescaling the parameter of the Weyl element by `r` absorbs the new factor
-    set r : Aˣ := p j / q j with hr
-    have h_shift (c : Aˣ) :
-        weylRatio (j + 1) p q * (floorWeyl j (r * c : A))⁻¹ =
-          (weylRatio j p q * (floorWeyl j (c : A))⁻¹ : T.G) :=
-      weylRatio_succ_mul_floorWeyl_inv hj p q c
-    have h_exp : 𝔰.k + 2 * (𝔰.ϱ - j) = 𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1)) + 1 := by lia
-    have hΦ_shift (n : ℕ) : Measurable fun x : T.G ↦ Φ (weylRatio n p q * x) := by fun_prop
-    -- by induction it suffices to compare the translations by the elements of length `j + 1`, `j`
-    rw [Finset.prod_range_succ_comm, ← hr, mul_assoc, ← ih (by lia), h_split _ (hΦ_shift (j + 1)),
-      h_split _ (hΦ_shift j)]
-    -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
-    rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
-      lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
-      ← lintegral_const_mul _ (by fun_prop)]
-    -- almost every parameter is a unit, where `h_shift` applies
-    refine lintegral_congr_ae (ae_isUnit.mono ?_)
-    rintro _ ⟨c, rfl⟩
-    simp [h_exp, h_shift, mul_pow, ← mul_assoc, pow_succ']
+    rw [lintegral_weylRatio_succ_mul hj hΦ, ih (by lia), Finset.prod_range_succ_comm, mul_assoc]
 
 /-- Let S be a subgroup that contains G^(l) = `floorGroup l`, the isometries fixing the basis
 vectors of floor below l, and let R^(l) = `partialUnitriangularGroup l` be the group of the
@@ -640,7 +646,7 @@ lemma lintegral_floorMeasure_mul_right (hS : floorGroup l ≤ S)
 /-- The convolution `F.partialGroupMeasure l i` of the Heisenberg and floor measures of the `i`
 floors from `l` on is carried by G^(l) = `floorGroup l`, the isometries fixing the basis vectors of
 floor below `l`. -/
-lemma ae_partialGroupMeasure_mem {F : PlaceData ι T m} :
+lemma ae_partialGroupMeasure_mem :
     ∀ᵐ x : T.G ∂F.partialGroupMeasure l i, x ∈ floorGroup l := by
   have h_heisenberg {a : ℕ} : ∀ᵐ x : T.G ∂heisenbergMeasure a, x ∈ floorGroup a :=
     ae_mem_floorUnipotent.mono fun x hx ↦ hx.1
@@ -689,7 +695,7 @@ instance isMulRightInvariant_groupMeasure : F.groupMeasure.IsMulRightInvariant w
 /-- Let η_a = `heisenbergMeasure a` and θ_a = `F.floorMeasure a`. The measure
 `F.partialGroupMeasure 0 j` = (η_{j−1}∗θ_{j−1}) ∗ ⋯ ∗ (η₀∗θ₀) equals the ascending convolution η₀ ∗
 ⋯ ∗ η_{j−1} convolved with the descending convolution θ_{j−1} ∗ ⋯ ∗ θ₀. -/
-lemma partialGroupMeasure_zero_eq {F : PlaceData ι T m} :
+lemma partialGroupMeasure_zero_eq :
     F.partialGroupMeasure 0 j = ascConv heisenbergMeasure j ∗ₘ descConv F.floorMeasure 0 j := by
   induction j with
   | zero => simp [descConv, ascConv]
@@ -710,7 +716,7 @@ lemma partialGroupMeasure_zero_eq {F : PlaceData ι T m} :
           simp only [h_comm, descConv_succ, ascConv_heisenbergMeasure_succ, mconv_assoc]
 
 /-- The measure θ_l = `F.floorMeasure l` of every floor of the place datum `F` is non-zero. -/
-lemma floorMeasure_ne_zero {F : PlaceData ι T m} (l : ℕ) : F.floorMeasure l ≠ 0 := by
+lemma floorMeasure_ne_zero (l : ℕ) : F.floorMeasure l ≠ 0 := by
   obtain hl | rfl | hl : l < 𝔰.n ∨ l = 𝔰.n ∨ 𝔰.n < l := lt_trichotomy l 𝔰.n
   · -- the measure maps onto a non-zero quadric measure
     have h_map := measurePreserving_orbitPoint (F := F) ⟨l, hl⟩
@@ -727,7 +733,7 @@ lemma floorMeasure_ne_zero {F : PlaceData ι T m} (l : ℕ) : F.floorMeasure l �
 of the measures `heisenbergMeasure a` and `F.floorMeasure a` over the `i` floors l ≤ a < l + i.
 Floor a < ϱ is the hyperbolic pair e_a, e*_a, floor ϱ is z, and floor ϱ + 1 holds the other middle
 vectors. -/
-lemma partialGroupMeasure_ne_zero {F : PlaceData ι T m} : F.partialGroupMeasure l i ≠ 0 := by
+lemma partialGroupMeasure_ne_zero : F.partialGroupMeasure l i ≠ 0 := by
   have h_heis (a : ℕ) : (heisenbergMeasure a : Measure T.G) ≠ 0 := by
     obtain ha | ha : a < 𝔰.ϱ ∨ 𝔰.ϱ ≤ a := lt_or_ge a 𝔰.ϱ
     · -- it is a factor of `F.floorMeasure a`

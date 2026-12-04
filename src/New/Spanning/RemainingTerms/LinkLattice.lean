@@ -169,11 +169,7 @@ columns of `u₁ a` in the basis of the lattice of `c`, by `S.classCoord c`, and
 entries lie in the ring `Ô E` of integral finite adeles. Then for every `k` in the finite-adelic
 unitary group, each of these columns lies in the `Ô E`-span `colLattice` of the columns
 `e₁, …, e_ϱ, k e₁, …, k e_ϱ` of `isotropicFramePair k`. -/
-lemma IsOrthogonalLift.col_mem_colLattice_isotropicFramePair {τ : Type} {S : Filling E 𝔰}
-    {c : S.Classes} {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
-    {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
-    {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E} {a : GL (IndexNotBelow j) (𝔸f E)}
-    (hu : IsOrthogonalLift j γ v u)
+lemma IsOrthogonalLift.col_mem_colLattice_isotropicFramePair (hu : IsOrthogonalLift j γ v u)
     (h_int : IsIntMatrix (Ô E) (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val)) (k : S.GFin)
     (x : IndexNotBelow j) :
     (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val).col x ∈
@@ -468,11 +464,16 @@ lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
   · unfold w
     exact_mod_cast h_ne
 
+section IndicesPos
+
+variable [HasPrimitiveRoot5040 E] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
+  (hj : S.HasCellRank j γ)
+include hγ hj
+
 /-- For a term `γ` of cell rank `j` from `c'` to `c`, with reduction `s`, the lattice indices
 `isotropicRowsIndex` at `k = h_c⁻¹ γ h_c'` and at `k⁻¹` and `torsionIndex` at `k` are finite,
 that is, nonzero (an infinite index is `0`). -/
-lemma isotropicRowsIndex_mul_torsionIndex_ne_zero [HasPrimitiveRoot5040 E]
-    {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
+lemma isotropicRowsIndex_mul_torsionIndex_ne_zero :
     S.isotropicRowsIndex j (S.translateByClassReps c c' γ) * S.isotropicRowsIndex j
       (S.translateByClassReps c c' γ)⁻¹ *
       S.torsionIndex (S.translateByClassReps c c' γ) ≠ 0 := by
@@ -484,30 +485,28 @@ lemma isotropicRowsIndex_mul_torsionIndex_ne_zero [HasPrimitiveRoot5040 E]
 
 /-- For a term of cell rank `j`, the index `isotropicRowsIndex` at `h_c⁻¹ γ h_c'` is finite, hence
 positive. -/
-lemma isotropicRowsIndex_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL}
-    (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
+lemma isotropicRowsIndex_pos :
     0 < S.isotropicRowsIndex j (S.translateByClassReps c c' γ) :=
   (left_ne_zero_of_mul (left_ne_zero_of_mul
     (isotropicRowsIndex_mul_torsionIndex_ne_zero hγ hj))).pos
+
 /-- For a term of cell rank `j`, the index `isotropicRowsIndex` at the inverse of `h_c⁻¹ γ h_c'` is
 finite, hence positive. -/
-lemma isotropicRowsIndex_inv_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL}
-    (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
+lemma isotropicRowsIndex_inv_pos :
     0 < S.isotropicRowsIndex j (S.translateByClassReps c c' γ)⁻¹ :=
   (right_ne_zero_of_mul (left_ne_zero_of_mul
     (isotropicRowsIndex_mul_torsionIndex_ne_zero hγ hj))).pos
+
 /-- For a term `γ` over `(c, s, c')` (`termsOver`) of cell rank `j`, the index `torsionIndex` at
 `h_c⁻¹ γ h_c'` is finite, hence positive. -/
-lemma torsionIndex_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
-    (hj : S.HasCellRank j γ) :
+lemma torsionIndex_pos :
     0 < S.torsionIndex (S.translateByClassReps c c' γ) :=
   (right_ne_zero_of_mul (isotropicRowsIndex_mul_torsionIndex_ne_zero hγ hj)).pos
 
 /-- The gauge `maxGauge` of a term of cell rank `j` is positive: it is the larger of
 `termDiscNorm` and `N ^ f` times the norm `minorNorm` of the leading minor (`f` the number of
 infinite places), divided by two positive indices. -/
-lemma maxGauge_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
-    (hj : S.HasCellRank j γ) :
+lemma maxGauge_pos :
     0 < S.maxGauge j c c' γ := by
   have h_minor : 0 < S.minorNorm j γ := hj.minorNorm_pos
   have hN : 0 < S.N := S.N_prime.pos
@@ -518,6 +517,8 @@ lemma maxGauge_pos [HasPrimitiveRoot5040 E] {s : S.ResidueGL} (hγ : γ ∈ S.te
   have h_top : 0 < (S.N : ℝ) ^ numInfPlaces E * S.minorNorm j γ := by positivity
   rw [hj.maxGauge_eq]
   exact div_pos (lt_sup_of_lt_right h_top) h_indices
+
+end IndicesPos
 
 /-! ### The discriminant of `L⁺_γ` -/
 

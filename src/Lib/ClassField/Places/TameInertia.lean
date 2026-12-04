@@ -6,6 +6,7 @@ import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.Topology.Algebra.Valued.ResidueField
+import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.General.Topology
 import Lib.ClassField.GaloisCohomology.KummerCyclicClasses
@@ -55,6 +56,8 @@ Known; see `Lib.ClassField.Places.LocalFields` for sources.
 
 @[expose] public section
 
+open New.Cohomology Finset
+
 /-!
 ## Tame characters of inertia and roots of a uniformiser
 
@@ -65,7 +68,7 @@ multiplicatively: value `1` means a unit of `A`, value below `1` the maximal ide
 
 namespace New
 
-open Polynomial IsSepClosed MulAction Subgroup Cohomology Set QuotientGroup Finset
+open Polynomial IsSepClosed MulAction Subgroup Set QuotientGroup
 
 variable {Γ k Ω : Type*} [Group Γ] [Field k] [Field Ω] [Algebra k Ω] [MulSemiringAction Γ Ω]
   {A : ValuationSubring Ω} {π : kˣ} (hπ : IsUniformizer A π.val) {s : Γ} (hs : s ∈ inertiaGroup Γ A)
@@ -208,7 +211,7 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
     (hy : y₁ ^ (n ^ M * n) = algebraMap k Ω π) :
     stabilizer (inertiaGroup Γ A) y₁ ≤ f.ker := by
   have h_fact : Fact f.ker.IsOpen := ⟨hf⟩
-  obtain ⟨y₁_ne, ⟨N_ne⟩⟩ :=
+  obtain ⟨_, ⟨N_ne⟩⟩ :=
     ne_zero_of_tame_root (A := A) (n := n ^ M * n) (by aesop) hy
   -- By Galois theory it is enough that an `r` fixing `y₁` fixes the fixed field of `f.ker`.
   intro r hr
@@ -219,9 +222,9 @@ private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {
   -- `y₁ ^ (n ^ M * n) = π`, it has the valuation of a power of `y₁`.
   have ker_le : f.ker ≤ stabilizer (inertiaGroup Γ A) (r • x - x) :=
     fun g hg ↦ mem_stabilizer_iff.2 (sub_mem (smul_mem_fixedPoints_of_normal r hx) hx ⟨g, hg⟩)
-  obtain ⟨m, hm⟩ : (stabilizer (inertiaGroup Γ A) (r • x - x)).index ∣ n ^ M * n :=
+  obtain ⟨m, _⟩ : (stabilizer (inertiaGroup Γ A) (r • x - x)).index ∣ n ^ M * n :=
     (index_dvd_of_le ker_le).trans (card_dvd.mul_right n)
-  obtain ⟨d, hd⟩ := G.exists_valuation_pow_inertia_index hπ h_ne
+  obtain ⟨d, _⟩ := G.exists_valuation_pow_inertia_index hπ h_ne
   let w : Ω := (r • x - x) / y₁ ^ (m * d)
   have w_unit : A.valuation w = 1 := by
     simp_all [w, valuationVia, ← hy, zpow_mul, ← zpow_natCast, zpow_comm, zpow_left_inj₀,
@@ -255,7 +258,7 @@ private lemma map_eq_pow_of_smul_div_eq (hn : A.valuation n = 1) (hy : y ^ n = a
     {P : Type*} [Monoid P] {f : inertiaGroup Γ A →* P}
     (h_stab : stabilizer (inertiaGroup Γ A) y ≤ f.ker) (s g : inertiaGroup Γ A) (i : ℕ)
     (h_eq : (g : Γ) • y / y = ((s : Γ) • y / y) ^ i) : f g = f s ^ i := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   refine (f.eq_iff.mpr (h_stab ?_)).trans (map_pow f s i)
   simp_all [mul_smul, ← inertia_pow_smul_div s.property hn hy, Subgroup.smul_def]
 
@@ -268,7 +271,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
     (hn : A.valuation n = 1) (hy : y ^ n = algebraMap k Ω π) {P : Type*} [Monoid P]
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1) :
     stabilizer (inertiaGroup Γ A) y ≤ f.ker := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   -- The image of `f` has order dividing some `n ^ M`; pass to a root `y₁` with `y₁ ^ n ^ M = y`.
   obtain ⟨M, card_dvd⟩ : ∃ M : ℕ, f.ker.index ∣ n ^ M := by
     have h_finite := quotient_finite_of_isOpen _ hf
@@ -283,7 +286,7 @@ lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq_one (hπ : IsUniformizer A π.va
   have deep : stabilizer (inertiaGroup Γ A) y₁ ≤ f.ker :=
     IsLocalGalois.stabilizer_le_ker_of_pow_eq hπ hn f hf hP card_dvd hy
   -- Now let `r` fix `y`; write `r y₁ / y₁ = ξ ^ n` and take `t` in inertia with `t y₁ = ξ y₁`.
-  intro r hr
+  intro r _
   obtain ⟨ξ, hξ⟩ : ∃ ξ : Ω, ξ ^ n = r • y₁ / y₁ := exists_pow_nat_eq _ n
   have h_pow_eq : (ξ * y₁) ^ (n ^ M * n) = y₁ ^ (n ^ M * n) := by
     simp_all [mul_pow, pow_mul' ξ, div_pow]
@@ -309,7 +312,7 @@ lemma IsLocalGalois.exists_map_eq_pow_of_isPrimitiveRoot (hπ : IsUniformizer A 
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) (hs_prim : IsPrimitiveRoot (s • y / y) n) (g : inertiaGroup Γ A) :
     ∃ i : ℕ, f g = f s ^ i := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   -- `g y / y` is an `n`-th root of unity, hence a power of the primitive one `s y / y`.
   have h_root : ((g : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
   obtain ⟨i, -, h_pow⟩ := hs_prim.eq_pow_of_pow_eq_one h_root
@@ -329,7 +332,7 @@ lemma IsLocalGalois.map_conj_eq_pow_of_isFrob (hπ : IsUniformizer A π.val)
     (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen) (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1)
     (s : inertiaGroup Γ A) {q : ℕ} {φ : Γ} (hφ : IsFrob A q φ) :
     f ⟨φ * s * φ⁻¹, conj_mem_inertiaGroup_of_mem_decompGroup hφ.1 s.property⟩ = f s ^ q := by
-  obtain ⟨y_ne, _⟩ := ne_zero_of_tame_root hn hy
+  obtain ⟨_, _⟩ := ne_zero_of_tame_root hn hy
   refine map_eq_pow_of_smul_div_eq hn hy (stabilizer_le_ker_of_pow_eq_one hπ hn hy f hf hP) s _ q ?_
   have h_root : ((s : Γ) • y / y) ^ n = 1 := by simp [div_pow, ← smul_pow', hy]
   -- `φ s φ⁻¹ y / y = φ (s y / y)`, and `φ` raises `n`-th roots of unity to the power `q`.
@@ -430,7 +433,7 @@ end FrobeniusOnRoots
 
 section CyclotomicRamification
 
-open Finset PadicInt Cohomology Units Period HasEnoughRootsOfUnity
+open PadicInt Units Period HasEnoughRootsOfUnity
 
 variable {p : ℕ} [ThePrime p]
 
@@ -471,7 +474,8 @@ lemma exists_inertia_cyclotomicGp_eq (a : ℕ) (h_cop : p.Coprime a) :
     simpa [T, NeZero.pos] using hξ.pow_of_coprime a (h_cop.symm.pow_right _)
   suffices ∃ g ∈ inertiaGroup (Gp p) (intQpBar p), g • (ξ - 1) = ξ ^ a - 1 by simpa
   refine exists_inertia_smul_eq_of_orbit_subset isUniformizer_ell card_T ?_ (fun g ↦ ?_) mem_T
-  · simp [← map_pow, le_antisymm_iff, valuation_intQpBar_le_iff, norm_zeta_sub_one_pow hξ]
+  · simp [← map_pow, le_antisymm_iff, valuation_intQpBar_le_iff,
+      hξ.norm'_sub_one_pow_totient_prime_pow]
   · simp [T, hξ.map_of_injective, AlgEquiv.injective, NeZero.pos]
 
 end CyclotomicRamification

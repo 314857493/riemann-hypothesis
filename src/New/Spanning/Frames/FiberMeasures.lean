@@ -247,9 +247,14 @@ variable {A ι κ : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A] 
 
 namespace IntegralPlace
 
+section NormFiberMeasure
+
+variable (h_rank : 2 ≤ card κ)
+include h_rank
+
 /-- At a finite place and in rank at least two, the fiber measures `P.normFiberMeasure κ`
 disintegrate the volume of `κ → A` along the standard form `x ↦ x* x`. -/
-lemma isDisintegration_normFiberMeasure (h_rank : 2 ≤ card κ) :
+lemma isDisintegration_normFiberMeasure :
     P.IsDisintegration volume (1 : Matrix κ κ A) (P.normFiberMeasure κ) := by
   obtain ⟨B, hB⟩ : ∃ B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A, Bᴴ * B = planeSumGram 1 :=
     P.exists_hyperbolic_basis h_rank
@@ -262,8 +267,8 @@ lemma isDisintegration_normFiberMeasure (h_rank : 2 ≤ card κ) :
 /-- For a basis `B` of the standard form with Gram matrix `planeSumGram 1`, the fiber measure
 `P.normFiberMeasure κ b` of `x ↦ x* x` is the image under `B` of the measure `P.quadricMeasure 1 b`
 of the flat chart. -/
-lemma normFiberMeasure_eq_map (h_rank : 2 ≤ card κ)
-    {B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) (b : skewAdjoint A) :
+lemma normFiberMeasure_eq_map {B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A}
+    (hB : Bᴴ * B = planeSumGram 1) (b : skewAdjoint A) :
     P.normFiberMeasure κ b = (P.quadricMeasure 1 b).map (B *ᵥ ·) :=
   (P.isDisintegration_normFiberMeasure h_rank).unique
     (P.isDisintegration_of_hyperbolic_basis h_rank hB)
@@ -274,8 +279,8 @@ this basis `flatChart 1 b` sends coordinates `p = ((t, w), a)`, with `a` skew, t
 quadric of norm `δ⁻¹ b` whenever `t` is a unit. The fiber measure `P.normFiberMeasure κ b` of
 `x ↦ x* x` is the image under `p ↦ B (flatChart 1 b p)` of the volume in `(t, w)` times
 `P.skewMeasure`, the Haar measure of the place on the skew elements. -/
-lemma normFiberMeasure_eq_map_flatChart (h_rank : 2 ≤ card κ)
-    {B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) (b : skewAdjoint A) :
+lemma normFiberMeasure_eq_map_flatChart {B : Matrix κ (Fin 2 ⊕ Fin (card κ - 2)) A}
+    (hB : Bᴴ * B = planeSumGram 1) (b : skewAdjoint A) :
     P.normFiberMeasure κ b = (volume.prod P.skewMeasure).map
       fun p : (A × (Fin (card κ - 2) → A)) × skewAdjoint A ↦ B *ᵥ flatChart 1 b p := by
   have hB_meas : Measurable (B *ᵥ ·) := by fun_prop
@@ -286,7 +291,7 @@ lemma normFiberMeasure_eq_map_flatChart (h_rank : 2 ≤ card κ)
 /-- At the finite place `P`, if `κ` has at least two elements, the fiber measure
 `P.normFiberMeasure κ b` of `x ↦ x* x` on `κ → A` lives on the quadric `x* x = δ⁻¹ b`, where
 `δ = P.skewUnit`: almost every `x` satisfies this equation. -/
-lemma ae_normFiberMeasure_dotProduct_eq (h_rank : 2 ≤ card κ) (b : skewAdjoint A) :
+lemma ae_normFiberMeasure_dotProduct_eq (b : skewAdjoint A) :
     ∀ᵐ x : κ → A ∂P.normFiberMeasure κ b, star x ⬝ᵥ x = (↑P.skewUnit⁻¹ : A) * b := by
   obtain ⟨B, hB⟩ := P.exists_hyperbolic_basis h_rank
   rw [P.normFiberMeasure_eq_map_flatChart h_rank hB,
@@ -296,6 +301,8 @@ lemma ae_normFiberMeasure_dotProduct_eq (h_rank : 2 ≤ card κ) (b : skewAdjoin
     with p hp
   rw [star_mulVec_dotProduct, mulVec_mulVec, hB]
   exact form_flatChart conjTranspose_one hp
+
+end NormFiberMeasure
 
 /-- Let `π π̄ = N`, let `X₀ = 𝔰.κ → A` have an orthonormal basis of at least two vectors and let `z`
 be orthogonal to it, of norm `-N`; `latticeMiddleGram 𝔰 N` is the form of `X₀ ⊕ A z`. For almost
@@ -421,16 +428,20 @@ private lemma middleChartBasis_mulVec_flatChart (hN : π * star (π : A) = N) {b
   rw [h_coord, vectorOfLastEntry_eq_mulVec, ← mulVec_mulVec]
   simp [fromBlocks_mulVec]
 
+namespace HyperbolicBasis
+
+variable [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
+  (F : HyperbolicBasis ι (latticeMiddleGram 𝔰 N) m) (hN : π * star (π : A) = N)
+  (h_rank : 2 ≤ card 𝔰.κ)
+include hN h_rank
+
 /-- Let `π π̄ = N`, let `X₀` have rank at least two and let `B` be a basis of `X₀` with Gram matrix
 `planeSumGram 1`. Send a pair `(t, p)` to the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`, where
 `x` is the point with coordinates `p` in the flat chart of the sphere `x* x = t t̄ / N - N`. This
 map carries `(modulus π)⁻¹ dt` times the measure of the chart to `F.floorQuadricMeasure 𝔰.top`, the
 measure, defined by a hyperbolic basis `F` of `X₀ ⊕ A z`, of the quadric of vectors of norm
 `⟨z, z⟩ = -N`. -/
-lemma HyperbolicBasis.measurePreserving_vectorOfLastEntry_flatChart
-    [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
-    (F : HyperbolicBasis ι (latticeMiddleGram 𝔰 N) m)
-    (hN : π * star (π : A) = N) (h_rank : 2 ≤ card 𝔰.κ)
+lemma measurePreserving_vectorOfLastEntry_flatChart
     {B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) :
     MeasurePreserving
       (fun p : A × (A × (Fin (card 𝔰.κ - 2) → A)) × skewAdjoint A ↦
@@ -477,10 +488,7 @@ This function of `t` is integrable, and its integral is that of `f` against
 `F.floorQuadricMeasure 𝔰.top`. The latter has its default index `δ ⟨z, z⟩`, where `δ = P.skewUnit`:
 it is the measure on the quadric of vectors of norm `-N` in `X₀ ⊕ A z` defined by a basis `F` made
 of `m + 1` hyperbolic pairs and orthonormal vectors indexed by `ι`. -/
-theorem HyperbolicBasis.integral_floorQuadricMeasure_top
-    [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
-    (F : HyperbolicBasis ι (latticeMiddleGram 𝔰 N) m) (hN : π * star (π : A) = N)
-    (h_rank : 2 ≤ card 𝔰.κ) {f : (𝔰.BesselIndex → A) → ℂ} (hf : Continuous f)
+theorem integral_floorQuadricMeasure_top {f : (𝔰.BesselIndex → A) → ℂ} (hf : Continuous f)
     (h_supp : HasCompactSupport f) :
     Integrable (fun t : A ↦ (P.modulus π)⁻¹.toReal *
         ∫ x : 𝔰.κ → A, f (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
@@ -515,6 +523,8 @@ theorem HyperbolicBasis.integral_floorQuadricMeasure_top
   refine ⟨G_int.const_mul _, ?_⟩
   rw [integral_const_mul, ← Complex.real_smul, ← integral_smul_measure]
   exact h_fubini
+
+end HyperbolicBasis
 
 end New.Floors
 

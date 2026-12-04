@@ -242,16 +242,24 @@ lemma oldTuple_apply_of_mem (hc : c.IsTurn ϑ w) {e : GridNode × GridNode} (he 
     c.oldTuple S y v e = S e := by
   simp [oldTuple, ne_of_mem_of_not_mem he hc.lowExt_notMem, ne_of_mem_of_not_mem he hc.low_notMem]
 
+/-- If `c` is a turn whose other edges are `w`, then at each `e ∈ w`
+the tuple `c.newTuple S x v'` is `S e`. -/
 lemma newTuple_apply_of_mem (hc : c.IsTurn ϑ w) {e : GridNode × GridNode} (he : e ∈ w) :
     c.newTuple S x v' e = S e := by
   simp [newTuple, ne_of_mem_of_not_mem he hc.highExt_notMem, ne_of_mem_of_not_mem he hc.high_notMem]
 
+/-- If `c` is a turn, the tuple `c.oldTuple S y v` at the edge `(c.low, c.fst)`
+is `y.toRows₁`. -/
 lemma oldTuple_low (hc : c.IsTurn ϑ w) : c.oldTuple S y v (c.low, c.fst) = y.toRows₁ := by
   simp [oldTuple, hc.fst_ne_snd]
 
+/-- If `c` is a turn, reading the old edges of `c.oldTuple S y v`
+(`c.oldMatrix`) gives back `y`. -/
 lemma oldMatrix_oldTuple (hc : c.IsTurn ϑ w) : c.oldMatrix (c.oldTuple S y v) = y := by
   simp [oldMatrix, oldTuple, hc.fst_ne_snd]
 
+/-- If `c` is a turn, reading the new edges of `c.newTuple S x v'`
+(`c.newMatrix`) gives back `x`. -/
 lemma newMatrix_newTuple (hc : c.IsTurn ϑ w) : c.newMatrix (c.newTuple S x v') = x := by
   simp [newMatrix, newTuple, hc.fst_ne_snd]
 
@@ -663,10 +671,14 @@ lemma charOfTamePart_gridModulus_mul {ϑ : D.MFoldTwist}
   ext
   apply finprod_mul_distrib <;> toFinite_tac
 
+variable (z : Bool) (ha : a < D.m) (hb : b < D.m)
+
+include ha hb
+
 /-- The characters of the two edges at the node `(a, b)` of the grid `z` multiply to the character
 with components `(squarePair ha hb).tamePart * ϑ.tamePart ^ n`, for `n = a + 1` if `z` and
 `n = b + 1` otherwise. -/
-lemma edgeChar_columnEdge_mul_rowEdge (z : Bool) (ha : a < D.m) (hb : b < D.m) (ϑ : D.MFoldTwist) :
+lemma edgeChar_columnEdge_mul_rowEdge (ϑ : D.MFoldTwist) :
     edgeChar ϑ (columnEdge z a b) * edgeChar ϑ (rowEdge z a b) =
       (gridModulus ϑ).charOfTamePart ((squarePair ha hb).tamePart * ϑ.tamePart ^
         ((if z then a else b) + 1)) := by
@@ -684,8 +696,7 @@ transposed lifts, is `rankTwist` of the product `ν * ϑ.toAutChar ^ n` in the r
 `ν = (squarePair ha hb).character = D.untwistedLiftChar (a + 1) * D.untwistedLiftChar (b + 1)`, with
 `D.untwistedLiftChar j` the untwisted character of the `j`-th lift, `ϑ.toAutChar` is the character
 of the twist `ϑ`, and `n = a + 1` if `z`, `n = b + 1` otherwise. -/
-lemma gridChar_mul_gridChar_eq_rankTwist (z : Bool) (ha : a < D.m) (hb : b < D.m) (ϑ : D.MFoldTwist)
-    {p q : Type} [Fintype p] [Fintype q]
+lemma gridChar_mul_gridChar_eq_rankTwist (ϑ : D.MFoldTwist) {p q : Type} [Fintype p] [Fintype q]
     (hpq : card p + card q = card (D.GridIndex z a (b + 1)) + card (D.GridIndex z (a + 1) b)) :
     gridChar ϑ z a p * gridChar ϑ (!z) b q =
       rankTwist ((squarePair ha hb).character * ϑ.toAutChar ^ ((if z then a else b) + 1))
@@ -703,8 +714,7 @@ lemma gridChar_mul_gridChar_eq_rankTwist (z : Bool) (ha : a < D.m) (hb : b < D.m
 `W` minus its number of negative signs is at most `(squarePair ha hb).negWeight τ`, minus the
 weight of the pair of the square at the infinite place `τ`. The signs are `D.gridSigns z 0`, those
 of the nodes of the grid `z` (offset `0`). -/
-lemma card_gridIndex_square_le (z : Bool) (ha : a < D.m) (hb : b < D.m)
-    (τ : NumberField.InfinitePlace D.E) :
+lemma card_gridIndex_square_le (τ : NumberField.InfinitePlace D.E) :
     (card (D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b) : ℤ) ≤
       2 * ((squarePair ha hb).negWeight τ : ℤ) +
         2 * (negCount (Sum.elim (D.gridSigns z 0 a (b + 1)) (D.gridSigns z 0 (a + 1) b)) : ℤ) := by
@@ -721,7 +731,7 @@ form `f` at the node `(a, b + 1)` of the grid `z` and every functional `l` on th
 cardinalities, with constant `κ / c` between the values of `l` on the lift followed by the
 transposed lift of `f` and on the transposed lift followed by the lift of `f`, for the inverse of
 the character with tame part `(squarePair ha hb).tamePart * ϑ.tamePart ^ n`. -/
-private lemma exists_squareLaw_grid_norm_sq (z : Bool) (ha : a < D.m) (hb : b < D.m) :
+private lemma exists_squareLaw_grid_norm_sq :
     ∃ (C : ℝ) (κ : ℂ), ∀ ϑ : D.MFoldTwist, ∃ c ≠ (0 : ℂ),
       ‖c‖ ^ 2 = C * lValueProd (D.twistModulus ϑ D.natB).places
         ((squarePair ha hb).character * ϑ.toAutChar ^ ((if z then a else b) + 1))⁻¹ D.t ∧
@@ -768,7 +778,7 @@ transposed lift and a lift, satisfy the square law with constant `κ / c ϑ`; th
 edges from `(a, b)` to `(a, b + 1)` (`columnEdge`) and to `(a + 1, b)` (`rowEdge`). The numbers
 `c ϑ` have absolute value `turnRatio` up to a constant and a power of the norm of the modulus of
 `ϑ`. -/
-lemma exists_squareLaw_grid_hasAbsUpToNormPower (z : Bool) (ha : a < D.m) (hb : b < D.m) :
+lemma exists_squareLaw_grid_hasAbsUpToNormPower :
     ∃ (κ : ℂ) (σ : D.GridIndex z a b ⊕ D.GridIndex z (a + 1) (b + 1) ≃
         D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b) (c : D.MFoldTwist → ℂˣ),
       D.HasAbsUpToNormPower (fun ϑ : D.MFoldTwist ↦ c ϑ)
@@ -984,7 +994,7 @@ lemma exists_transfersPeriods_off_diagonal (z : Bool) (hab : a < b) (hb : b < D.
   have h_old : Γ'.edges = K.oldEdges w := edges_eq_oldEdges_innerCorner Γ' q r hΓ'
   have h_new : Γ.edges = K.newEdges w := edges_update_eq_newEdges_innerCorner z Γ' q r
   have h_apart : ∀ e ∈ w, e.1 ≠ (z, a, b) ∧ e.2 ≠ (z, a, b) ∧ e.2 ≠ (z, a + 1, b + 1) := by
-    rintro ⟨u, v⟩ he
+    rintro ⟨u, v⟩ _
     grind [→ GridPath.eq_and_le_of_mem_edges, Prod.le_def]
   have h_turn (ϑ : D.MFoldTwist) : K.IsTurn ϑ w := isTurn_innerCorner hab hb ϑ h_apart
   have h_datum (ϑ : D.MFoldTwist) : ∃ Ψ : EdgeTuple ϑ → ℂ, IsPathDatum (1 * N ϑ) Γ.edges Ψ ∧

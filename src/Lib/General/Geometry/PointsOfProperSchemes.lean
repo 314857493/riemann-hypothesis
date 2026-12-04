@@ -192,8 +192,8 @@ lemma New.Variety.exists_locallyOfFiniteType_forall_factors (X : Scheme) [Compac
     exact hg_sub fun hgy ↦ hy (mem_of_dvd _ hge hgy)
   choose C i mem_C hC using h_local
   -- Finitely many pieces cover; shrink them to be disjoint, so that `Spec O` is their coproduct.
-  obtain ⟨t, ht⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
-  obtain ⟨D, hD_le, hD_sup, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
+  obtain ⟨t, _⟩ := finite_cover_nhds fun x ↦ (C x).isOpen.mem_nhds (mem_C x)
+  obtain ⟨D, hD_le, _, hD_disj⟩ := exists_disjointed_le fun x : t ↦ C x
   have hD_cover : ⨆ x : t, Scheme.Hom.opensRange (Opens.ι (D x).toOpens) = ⊤ := by
     simp_all [Clopens.ext_iff, iUnion_subtype]
   obtain ⟨c⟩ : Nonempty (IsColimit (Cofan.mk (Spec O) fun x ↦ Opens.ι (D x).toOpens)) :=
@@ -299,26 +299,32 @@ lemma isOpenSubfunctor_of_landsIn {Z : Scheme}
     _ ↔ I.map (φ.hom : A →+* B) = ⊤ := hI B φ.hom
     _ ↔ I.map φ.hom = ⊤ := by rw [Ideal.map_coe]
 
+section AlgebraPoints
+
+variable {A B : CommAlg k}
+
 /-- A point of `W` with values in a `k`-algebra `A` lies over the composite
 `Spec A ⟶ Spec k ⟶ Spec R`, so it is also a point of the base change of `W` to `k`. -/
-lemma left_comp_hom {A : CommAlg k} (x : PointsIn W A) :
+lemma left_comp_hom (x : PointsIn W A) :
     x.down.left ≫ W.hom = specMap (algebraMap k A) ≫ specMap (algebraMap R k) :=
   x.down.w.trans (Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _))
 
-lemma PointsIn.eq_of_left_eq {A : CommAlg k} {x y : PointsIn W A}
+lemma PointsIn.eq_of_left_eq {x y : PointsIn W A}
     (h_left : x.down.left = y.down.left) : x = y :=
   ULift.down_injective (OverMorphism.ext h_left)
 
 /-- The image of a point `x` under `φ : A → B` has underlying morphism `Spec φ ≫ x`. -/
-lemma PointsIn.map_left {A B : CommAlg k} (φ : A ⟶ B) (x : PointsIn W A) :
+lemma PointsIn.map_left (φ : A ⟶ B) (x : PointsIn W A) :
     (x.map φ).down.left = specMap φ.hom ≫ x.down.left := rfl
 
 /-- A ring map `u : A → B` of `k`-algebras whose spectrum commutes with the structure maps to
 `Spec k` induces the same morphism of spectra as some map of `k`-algebras `A → B`. -/
-lemma exists_hom_specMap_eq {A B : CommAlg k} (u : CommRingCat.of A ⟶ CommRingCat.of B)
+lemma exists_hom_specMap_eq (u : CommRingCat.of A ⟶ CommRingCat.of B)
     (hu : Spec.map u ≫ specMap (algebraMap k A) = specMap (algebraMap k B)) :
     ∃ φ : A ⟶ B, specMap (φ.hom : A →+* B) = Spec.map u := by
   exact ⟨ofHom ⟨u.hom, ConcreteCategory.congr_hom (map_inj.1 ((Spec.map_comp ..).trans hu))⟩, rfl⟩
+
+end AlgebraPoints
 
 /-- If `W` is separated over `Spec R`, its functor of points on `k`-algebras is separated: the locus
 where two points of `W` with values in `A` agree is cut out by an ideal of `A`. -/
@@ -436,7 +442,7 @@ lemma hasAtlas_algPointsOf (d : ℕ) [IsProper W.hom]
   refine ⟨T.card, fun i ↦ a (T.equivFin.symm i), fun K hK x ↦ ?_⟩
   -- A point with values in a field lies in an open set as soon as its closed point does.
   let : Field K := hK.toField
-  obtain ⟨z, hzT, hz⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
+  obtain ⟨z, hzT, _⟩ : ∃ z ∈ T, t x (IsLocalRing.closedPoint K) ∈ V z := by
     simpa using Set.eq_univ_iff_forall.1 hT (t x (IsLocalRing.closedPoint K))
   have h_mem : x ∈ (a z).locus.obj K := by rwa [ha, landsIn_iff_mem]
   exact ⟨T.equivFin ⟨z, hzT⟩, by simpa using h_mem⟩

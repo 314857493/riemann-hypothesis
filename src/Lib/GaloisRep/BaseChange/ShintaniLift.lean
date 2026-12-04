@@ -3,6 +3,7 @@ module
 import Mathlib.RingTheory.Frobenius
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.LocalGL.Shintani.CosetDescent
 import Lib.LocalGL.Shintani.LiftingGreenCharacters
@@ -292,7 +293,7 @@ private lemma isMatchingPairAbove_inflateConj {σ : Gal(E'/E)} {φ : Gal(ResFiel
       · -- The norm of `a` is `g`, so `⟨a, φ⟩ ^ orderOf φ` is `g` after reduction; `S` lifts `Ξ`.
         have h_pow : (⟨reduceGL ⟨_, ha⟩, φ⟩ : GalSemidirect _ _ n) ^ orderOf φ =
             inl ((reduceGL ⟨_, h_int.mpr ha⟩).map (algebraMap _ _)) := by
-          obtain ⟨hm, h_reduce⟩ := exists_mk_reduceGL_pow_eq_mk_reduceGL_twistedNorm hσ_u hσ a ha
+          obtain ⟨_, h_reduce⟩ := exists_mk_reduceGL_pow_eq_mk_reduceGL_twistedNorm hσ_u hσ a ha
             (orderOf φ)
           refine h_reduce.trans ?_
           rw [← h_order, ← hg] at h_eq
@@ -358,8 +359,7 @@ lemma isLocalMatching_shintani {S : GalSemidirect (ResField w) (ResField u) n �
   · -- Inflated functions are bi-invariant under the principal level, with compact support:
     -- `inflateConj` vanishes off the integral matrices.
     constructor <;>
-      exact ⟨(finite_quotient_image_of_isCompact isOpen_localCongruence
-        (isCompact_localIntGL _)).subset
+      exact ⟨((isCompact_localIntGL _).finite_image_mk ⟨_, isOpen_localCongruence⟩).subset
         fun q hq ↦ ⟨_, by by_contra h; exact hq (dite_eq_right h), q.out_eq⟩,
         by simp +contextual [mem_localCongruence_zero, inflateConj,
           mul_mem_cancel_right, ← MulMemClass.mk_mul_mk, mul_mem_cancel_left]⟩

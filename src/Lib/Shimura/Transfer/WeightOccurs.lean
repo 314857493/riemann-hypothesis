@@ -5,9 +5,9 @@ import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 public import Lib.Shimura.TraceFormula.DefiniteTrace
 public import Lib.Shimura.TraceFormula.TestFunction
 public import Lib.Shimura.Transfer.Lefschetz
-public import Lib.Adelic.AutomorphicForms.SmoothAlgebraicForms
+public import Lib.GLn.SchurModule.SchurOrthogonality
+public import Lib.GaloisRep.Main.Defs
 public import Lib.General.Combinatorics
-public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.DiscreteSeries.Character.WeylCharacterFormula
 import Lib.GLn.SchurModule.SchurNorm
 import Lib.General.Algebra.IntegerPowerProducts
@@ -472,21 +472,27 @@ lemma New.Variety.weylRep_of_scalar {E : Type} [Field E] [NumberField E] {a : �
   simp [weylRep, hg, schur_smul, Units.smul_def, smul_smul, ← zpow_natCast, ← _root_.zpow_mul,
     ← DiscreteSeries.zpow_sum_of_ne_zero ht, ← zpow_add₀ ht, mul_add, sum_add_distrib, mul_assoc]
 
+namespace New.Variety
+
+variable {d₀ : ℕ} [Fact (d₀ % 4 = 3)]
+
 open scoped Classical in
 /-- The complex embeddings of `QuadField d₀` are `s₀` and its conjugate. -/
-lemma New.Variety.pair_star_eq_univ {d₀ : ℕ} [Fact (d₀ % 4 = 3)] (s₀ : QuadField d₀ →+* ℂ) :
+lemma pair_star_eq_univ (s₀ : QuadField d₀ →+* ℂ) :
     ({star s₀, s₀} : Finset (QuadField d₀ →+* ℂ)) = univ := by
   exact eq_univ_of_card _ (by simp [Embeddings.card, finrank_eq_two])
 
-private lemma New.Variety.eq_star_or_eq {d₀ : ℕ} [Fact (d₀ % 4 = 3)] (s s₀ : QuadField d₀ →+* ℂ) :
+private lemma eq_star_or_eq (s s₀ : QuadField d₀ →+* ℂ) :
     s = star s₀ ∨ s = s₀ := by
   simpa [← pair_star_eq_univ s₀] using mem_univ s
 
 /-- Exactly one of `s` and its conjugate is `s₀`. -/
-lemma New.Variety.conjugate_eq_iff_ne {d₀ : ℕ} [Fact (d₀ % 4 = 3)] (s s₀ : QuadField d₀ →+* ℂ) :
+lemma conjugate_eq_iff_ne (s s₀ : QuadField d₀ →+* ℂ) :
     ComplexEmbedding.conjugate s = s₀ ↔ s ≠ s₀ := by
   change star s = s₀ ↔ s ≠ s₀
   rcases eq_star_or_eq s s₀ with rfl | rfl <;> simp
+
+end New.Variety
 
 open scoped Classical in
 /-- An embedding of `E` restricts to `s₀` or to its conjugate. -/

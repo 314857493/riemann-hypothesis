@@ -324,8 +324,7 @@ omit [DecidableEq ι] in
 lemma IntegralPlace.isIntMatrix_vecMulVec_star_vecMul {J : Matrix ι ι A}
     (hJ : IsIntMatrix P.integers J) {v w : ι → A} (hv : v ∈ intVectors P.integers ι)
     (hw : w ∈ intVectors P.integers ι) : IsIntMatrix P.integers (vecMulVec v (star w ᵥ* J)) :=
-  fun i j ↦ mul_mem (hv i)
-    (sum_mem fun k _ ↦ mul_mem (isAdelic.toIsStarStable.star_mem (hw k)) (hJ k j))
+  fun i j ↦ mul_mem (hv i) (hJ.vecMul (fun k ↦ isAdelic.toIsStarStable.star_mem (hw k)) j)
 
 omit [DecidableEq ι] in
 /-- The flat chart `flatChart J β` of the quadric `h(v, v) = δ⁻¹ β` in a hyperbolic plane plus an
@@ -664,7 +663,7 @@ lemma exists_isCommonBound {α : Aˣ} (hα : α.val ∈ integers) {S : Size T}
       F.IsCommonBound S (2 / P.modulus α) (F.commonVectors x z v) φ := by
   -- Take for φ(u) the content index of `Yᴴ u`, where the integral combinations of the columns of
   -- `Y` are common vectors.
-  obtain ⟨-, hm, h_card⟩ := h.zeta_le_and_le_card
+  obtain ⟨-, hm, _⟩ := h.zeta_le_and_le_card
   simp only [h.volume_le_and_boxSet_closePairs_positions_eq] at hx hz
   obtain ⟨_, ⟨y, n, hn, rfl⟩, k, hk, rfl⟩ := Set.mem_mul.1 hz
   let σ : SplitIndex 𝔰.ϱ (Fin 𝔰.ϱ) ⊕ Fin (F.volumeExponent + (m + 5)) ≃ F.FreeIndex :=
@@ -713,17 +712,13 @@ a number `x` has size `j` if `α ^ j * x` is integral, and the field `loss` is `
 def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
     (sα : star α.val = α := by simp [*] <;> ring) :
     Gauge F where
-  ofSize j := {x : A | α ^ j * x ∈ integers}
+  toSize := Size.ofGramSize (TauCeti.GramSize.ofSubring integers
+    (fun _ hx ↦ isAdelic.toIsStarStable.star_mem hx) α.val hα sα
+    (fun i j ↦ mul_mem hα (h.integral_data.1.isIntMatrix i j))
+    (fun i j ↦ mul_mem hα (h.integral_data.1.isUnit_det_and_isIntMatrix_inv.2 i j)))
+    (fun j ↦ {x : A | α ^ j * x ∈ integers})
+    (funext fun _ ↦ Set.ext fun _ ↦ TauCeti.GramSize.mem_ofSubring_ofSize)
   loss := 2 / P.modulus α
-  mul_mem_ofSize hx hy := by
-    simpa only [Set.mem_ofPred_eq, pow_add, mul_mul_mul_comm] using integers.mul_mem hx hy
-  sum_mem_ofSize := by simp_all [pow_succ', mul_assoc, mul_sum, mul_mem, sum_mem]
-  neg_mem_iff_and_star_mem_iff := by
-             refine ⟨by simp, fun hx ↦ ?_, fun hx ↦ ?_⟩ <;> simpa [sα] using isAdelic.1.1 hx
-  zero_one_mem_ofSize := by simp [pow_mem hα]
-  splitGram_and_inv_mem := by
-          simp [hα, h.integral_data.1.isIntMatrix _,
-            h.integral_data.1.isUnit_det_and_isIntMatrix_inv.2 _, mul_mem]
   isCompact_ofSize j := isCompact_O.preimage_smul (α ^ j)
   two_le_loss := two_le_two_div_modulus hα
   loss_ne_top := by simp [div_eq_top]

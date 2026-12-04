@@ -4,6 +4,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Dual
 public import New.UpperBound.ElementaryDivisors.Edges
 public import New.UpperBound.ElementaryDivisors.FrobeniusFactors
 public import New.UpperBound.ElementaryDivisors.InvariantAverage
+import TauCeti.RingTheory.MvPolynomial.Basic
 
 /-!
 # Averaging: removing the terms of large defect in all Levi translates at once
@@ -84,31 +85,22 @@ variable {ι σ R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
 /-- A linear form on polynomials is determined by its values on the monomials. -/
 lemma map_eq_sum_coeff_mul (m : Dual R (MvPolynomial σ R)) (ψ : MvPolynomial σ R) :
     m ψ = ∑ α ∈ ψ.support, ψ.coeff α * m (monomial α 1) := by
-  refine (congrArg m ψ.as_sum).trans
-    ((map_sum m _ _).trans (sum_congr rfl fun α _ ↦ ?_))
-  rw [← smul_eq_mul, ← LinearMap.map_smul, smul_monomial, smul_eq_mul, mul_one]
+  simp only [ψ.linearMap_apply_eq_sum_coeff_smul m, smul_eq_mul]
 
-/-- If for each exponent `α` either `z` divides the coefficient of `α` in `ψ` or the linear form `m`
-vanishes on the monomial of exponent `α`, then `z` divides `m ψ`. -/
-lemma dvd_map_of_forall_monomial {m : Dual R (MvPolynomial σ R)} {ψ : MvPolynomial σ R} {z : R}
-    (h_all : ∀ α : σ →₀ ℕ, ¬z ∣ ψ.coeff α → m (monomial α 1) = 0) : z ∣ m ψ := by
-  rw [map_eq_sum_coeff_mul]
-  refine dvd_sum fun α _ ↦ ?_
-  by_cases h_dvd : z ∣ ψ.coeff α
-  · exact dvd_mul_of_dvd_left h_dvd _
-  · rw [h_all α h_dvd, mul_zero]
-    exact dvd_zero z
+section TensorDualForm
+
+variable (l : ι → Dual R (MvPolynomial σ R))
 
 /-- The tensor product of linear forms `l j` on polynomials in disjoint blocks of variables: the
 product of the forms on `⨂_ι R[X_σ]`, pulled back along `R[X_{ι × σ}] → ⨂_ι R[X_σ]`. -/
-def tensorDual (l : ι → Dual R (MvPolynomial σ R)) : Dual R (MvPolynomial (ι × σ) R) :=
+def tensorDual : Dual R (MvPolynomial (ι × σ) R) :=
   dualDistrib (tprod R l) ∘ₗ
     (aeval fun v : ι × σ ↦ singleAlgHom v.1 (X v.2) :
       MvPolynomial (ι × σ) R →ₐ[R] PiTensorProduct R fun _ : ι ↦ MvPolynomial σ R).toLinearMap
 
 /-- On a product of polynomials `f j`, one in each block, the tensor product of the forms `l j` is
 the product of the values `l j (f j)`. -/
-lemma tensorDual_prod_rename (l : ι → Dual R (MvPolynomial σ R)) (f : ι → MvPolynomial σ R) :
+lemma tensorDual_prod_rename (f : ι → MvPolynomial σ R) :
     tensorDual l (∏ j : ι, rename (fun v : σ ↦ (j, v)) (f j)) = ∏ j : ι, l j (f j) := by
   let Ψ : MvPolynomial (ι × σ) R →ₐ[R] PiTensorProduct R fun _ : ι ↦ MvPolynomial σ R :=
     aeval fun v : ι × σ ↦ singleAlgHom v.1 (X v.2)
@@ -127,23 +119,18 @@ lemma tensorDual_prod_rename (l : ι → Dual R (MvPolynomial σ R)) (f : ι →
 
 /-- On the monomial of exponent `ν`, the tensor product of the forms `l j` is the product of the
 values of `l j` at the monomials of exponent `ν.curry j`, the parts of `ν` in the blocks. -/
-lemma tensorDual_monomial [Fintype σ] (l : ι → Dual R (MvPolynomial σ R)) (ν : ι × σ →₀ ℕ) :
+lemma tensorDual_monomial (ν : ι × σ →₀ ℕ) :
     tensorDual l (monomial ν 1) = ∏ j : ι, l j (monomial (ν.curry j) 1) := by
-  rw [← tensorDual_prod_rename]
-  refine congrArg (tensorDual l) ?_
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, prod_prod_type]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, map_prod]
-  refine Finset.prod_congr rfl fun v _ ↦ ?_
-  rw [map_pow, rename_X, Finsupp.curry_apply]
+  rw [monomial_eq_prod_rename_curry, tensorDual_prod_rename]
 
 /-- The value of the tensor product of the forms `l j` at `f` is the sum over the monomials of `f`
 of the coefficient times the product of the values of the `l j` at the parts of the monomial. -/
-lemma tensorDual_eq_sum [Fintype σ] (l : ι → Dual R (MvPolynomial σ R))
-    (f : MvPolynomial (ι × σ) R) :
+lemma tensorDual_eq_sum (f : MvPolynomial (ι × σ) R) :
     tensorDual l f = ∑ ν ∈ f.support, f.coeff ν * ∏ j : ι, l j (monomial (ν.curry j) 1) := by
   rw [map_eq_sum_coeff_mul (tensorDual l) f]
   exact sum_congr rfl fun ν _ ↦ congrArg (f.coeff ν * ·) (tensorDual_monomial l ν)
+
+end TensorDualForm
 
 /-- If the form in each block is `evalAtOne z`, that is `z` times the evaluation at the identity
 matrix, then the tensor product of the forms is `z` to the number of blocks times the evaluation at
@@ -172,7 +159,7 @@ def tensorDualExcept (l : ι → Dual R (MvPolynomial σ R)) (j : ι) (f : MvPol
 /-- Applying a form `m` to `tensorDualExcept l j f`, the polynomial left in the block `j` after the
 forms `l i` are applied in the other blocks, gives `tensorDual (update l j m) f`: the tensor product
 of the forms with `l j` replaced by `m`. -/
-lemma map_tensorDualExcept [Fintype σ] (l : ι → Dual R (MvPolynomial σ R)) (j : ι)
+lemma map_tensorDualExcept (l : ι → Dual R (MvPolynomial σ R)) (j : ι)
     (m : Dual R (MvPolynomial σ R)) (f : MvPolynomial (ι × σ) R) :
     m (tensorDualExcept l j f) = tensorDual (update l j m) f := by
   rw [tensorDual_eq_sum, tensorDualExcept, map_sum]
@@ -192,20 +179,16 @@ lemma exists_of_not_dvd_coeff_tensorDualExcept {l : ι → Dual R (MvPolynomial 
     ∃ ν : ι × σ →₀ ℕ, ν.curry j = α ∧ ¬z ∣ f.coeff ν ∧
       ∀ i ≠ j, l i (monomial (ν.curry i) 1) ≠ 0 := by
   classical
+  change ¬z ∣ lcoeff R α (tensorDualExcept l j f) at h_coeff
+  rw [map_tensorDualExcept] at h_coeff
   contrapose! h_coeff with h_all
-  rw [tensorDualExcept, coeff_sum]
-  refine dvd_sum fun ν _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, coeff_monomial]
-  -- Each summand has `z` as a factor of its coefficient, or a factor `0`.
+  refine f.dvd_dual_apply_of_forall_monomial fun ν hν ↦ ?_
+  rw [tensorDual_monomial]
+  -- A monomial either misses the specified exponent in block j or is killed in another block.
   by_cases h_part : ν.curry j = α
-  · rw [ite_eq_left h_part, mul_one]
-    by_cases h_dvd : z ∣ f.coeff ν
-    · exact h_dvd.mul_right _
-    · obtain ⟨i, hi, h_zero⟩ := h_all ν h_part h_dvd
-      rw [prod_eq_zero (mem_erase.2 ⟨hi, mem_univ i⟩) h_zero, mul_zero]
-      exact dvd_zero z
-  · rw [ite_eq_right h_part, mul_zero]
-    exact dvd_zero z
+  · obtain ⟨i, hi, h_zero⟩ := h_all ν h_part hν
+    exact prod_eq_zero (mem_univ i) (by simpa [update_of_ne hi] using h_zero)
+  · exact prod_eq_zero (mem_univ j) (by simp [lcoeff_apply, coeff_monomial, h_part])
 
 /-- The polynomial in the block `j` that remains of `f` after the forms `l i` are applied in the
 blocks `i ≠ j` has at most the degree of `f` in the block `j`. -/
@@ -369,12 +352,15 @@ def contractOtherCopies (r ℓ : ℕ) (l : ZMod N → Dual O (MvPolynomial (Fin 
   ∑ γ : Exponents N k n, (T.letterRep n g *ᵥ h) γ •
     tensorDualExcept l j (T.substitutionOperator r ℓ n (T.conjFrobGenericMatrix g) β γ)
 
+section ContractOtherCopies
+
+variable {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N}
+
 /-- Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l i` be invariant
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then a form `m` applied to the entries of
 `T.contractOtherCopies r ℓ l j g h` gives the translate by `g` of `T.frobContraction n r ℓ l' *ᵥ h`,
 where `l'` is `l` with `l j` replaced by `m` composed with the conjugation. -/
-lemma map_contractOtherCopies {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    {j : ZMod N} {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
+lemma map_contractOtherCopies {g : GL (Fin k) W} (hg : g ∈ levi W (twoBlock k r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
     (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O) (β : Exponents N k n) :
@@ -395,9 +381,8 @@ lemma map_contractOtherCopies {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial
 /-- The entries of `T.contractOtherCopies r ℓ l j 1 h` are the polynomials in the `j`-th generic
 matrix that are left when the forms `l i` are applied in the others. A form `m` applied to them
 gives `T.frobContraction`, with `m` at the place `j` and `l i` at the others, applied to `h`. -/
-lemma map_contractOtherCopies_one {r ℓ : ℕ} {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)}
-    {j : ZMod N} (m : Dual O (MvPolynomial (Fin k × Fin k) O)) (h : Exponents N k n → O)
-    (β : Exponents N k n) :
+lemma map_contractOtherCopies_one (m : Dual O (MvPolynomial (Fin k × Fin k) O))
+    (h : Exponents N k n → O) (β : Exponents N k n) :
     m (T.contractOtherCopies r ℓ l j 1 h β) = (T.frobContraction n r ℓ (update l j m) *ᵥ h) β := by
   rw [contractOtherCopies, conjFrobGenericMatrix_one, MonoidHom.map_one, one_mulVec,
     map_sum, frobContraction, mulVec, dotProduct]
@@ -410,8 +395,7 @@ in the translate of `h` by `g`, and applying the linear forms `l i` in all of th
 Let `g` be block diagonal with blocks of sizes `r` and `k - r`, and let each `l i` be invariant
 under `X ↦ g⁻¹ X g` through `T.embedding i` (`conjSubst`). Then `F_1(g⁻¹ X g)`, with the conjugation
 through `T.embedding j`, is the translate of `F_g(X)` by `g⁻¹`. -/
-lemma conjSubst_contractOtherCopies_one {r ℓ : ℕ}
-    {l : ZMod N → Dual O (MvPolynomial (Fin k × Fin k) O)} {j : ZMod N} {g : GL (Fin k) W}
+lemma conjSubst_contractOtherCopies_one {g : GL (Fin k) W}
     (hg : g ∈ levi W (twoBlock k r))
     (hl : ∀ (i : ZMod N) (ψ : MvPolynomial (Fin k × Fin k) O),
       l i (conjSubst (T.embedding i) g ψ) = l i ψ)
@@ -431,6 +415,8 @@ lemma conjSubst_contractOtherCopies_one {r ℓ : ℕ}
   rw [h_lhs, ← h_mul, coeff_sum, mulVec, dotProduct]
   refine sum_congr rfl fun β _ ↦ ?_
   rw [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, h_frame]
+
+end ContractOtherCopies
 
 /-- Each polynomial `T.contractOtherCopies r ℓ l j 1 h β`, which is left in the `j`-th generic
 matrix when the forms `l i` are applied in the others, has total degree at most
@@ -585,7 +571,7 @@ lemma partialAverage_univ_mulVec_mem_defectConditions [IsDomain O] [CharZero O] 
       partialAverage, piecewise_univ]
   rw [mem_span_singleton, h_value]
   -- Modulo `w ^ c` this polynomial has only bad monomials, on which `I j` vanishes.
-  refine dvd_map_of_forall_monomial fun α h_coeff ↦ (hI j).map_monomial_eq_zero α ?_
+  refine dvd_dual_apply_of_forall_monomial _ fun α h_coeff ↦ (hI j).map_monomial_eq_zero α ?_
   exact (T.lt_weight_and_lt_defect_of_not_dvd_coeff_contractOtherCopies hp ha h_size hℓ
     (fun i ↦ (hI i).map_conjSubst) h_coeff).1 h_defect
 

@@ -47,11 +47,13 @@ Known; see `Lib.Cohomology.PointClass.LinearIndependence` for sources.
 
 noncomputable section
 
+open CategoryTheory Ideal MvPolynomial MonoidalCategory
+
 /-! ## Projective space as a functor, standard charts and a product map -/
 
 section ProjectiveSpace
 
-open CategoryTheory CommAlgCat Fin Ideal IsLocalRing MvPolynomial MonoidalCategory Subfunctor Set
+open CommAlgCat Fin IsLocalRing Subfunctor Set
 
 variable (k : Type) [Field k] (d : ℕ)
 
@@ -131,12 +133,17 @@ lemma mk_mem_stdChart_iff {hv : span (Set.range v) = ⊤} :
 
 /-! ### The map `ℙ^d × ℙ¹ → ℙ^(d+1)` -/
 
+section LineProductLocal
+
+variable [CharZero k] [IsLocalRing A] {u : Fin 2 → A} (hv : span (Set.range v) = ⊤)
+  (hu : span (Set.range u) = ⊤) (h_mul_eq_zero : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0)
+
+include hv hu h_mul_eq_zero
+
 /-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`, with
 `(u 1 - i * u 0) * v i = 0` for all `i`. Then for some `j`, `v j` and `u 0` are units,
 `j * u 0 = u 1`, and `v i = 0` for `i ≠ j`. -/
-private lemma exists_isUnit_coord_of_mul_eq_zero [CharZero k] [IsLocalRing A] {u : Fin 2 → A}
-    (hv : span (Set.range v) = ⊤) (hu : span (Set.range u) = ⊤)
-    (h_mul_eq_zero : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0) :
+private lemma exists_isUnit_coord_of_mul_eq_zero :
     ∃ j : Fin (d + 1), IsUnit (v j) ∧ IsUnit (u 0) ∧ j * u 0 = u 1 ∧ ∀ i ≠ j, v i = 0 := by
   -- In a local ring some coordinate `v j` is a unit, which forces `u = [1 : j]`.
   -- As `i - j` is invertible in `k` for `i ≠ j`, all other `v i` vanish.
@@ -157,9 +164,7 @@ private lemma exists_isUnit_coord_of_mul_eq_zero [CharZero k] [IsLocalRing A] {u
 /-- Let `v`, `u` be unimodular vectors over a local algebra over a field of characteristic `0`,
 of lengths `d + 1` and `2`, with `(u 1 - i * u 0) * v i = 0` for all `i`. Then the first
 coordinate `u 0 * ∑ i, v i` of `New.Variety.projSpace.lineProductMap` at `([v], [u])` is a unit. -/
-lemma isUnit_mul_sum_of_mul_eq_zero [CharZero k] [IsLocalRing A] {u : Fin 2 → A}
-    (hv : span (Set.range v) = ⊤) (hu : span (Set.range u) = ⊤)
-    (h_mul_eq_zero : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0) :
+lemma isUnit_mul_sum_of_mul_eq_zero :
     IsUnit (u 0 * ∑ i : Fin (d + 1), v i) := by
   -- The sum is `v j`, as the other entries vanish.
   obtain ⟨j, hj, hu0, -, h_zero⟩ := exists_isUnit_coord_of_mul_eq_zero hv hu h_mul_eq_zero
@@ -169,9 +174,7 @@ lemma isUnit_mul_sum_of_mul_eq_zero [CharZero k] [IsLocalRing A] {u : Fin 2 → 
 `(u 1 - i * u 0) * v i = 0` for all `i`. Then, with the points `affinePoint` taken over `k` and
 carried to `A` by `structureMap` (the map `k → A`), for some `j` the point `[v]` is the `j`-th
 coordinate point and `[u] = [1 : j]`. -/
-lemma exists_eq_map_affinePoint_of_mul_eq_zero [CharZero k] [IsLocalRing A] {u : Fin 2 → A}
-    (hv : span (Set.range v) = ⊤) (hu : span (Set.range u) = ⊤)
-    (h_mul_eq_zero : ∀ i : Fin (d + 1), (u 1 - i * u 0) * v i = 0) :
+lemma exists_eq_map_affinePoint_of_mul_eq_zero :
     ∃ j : Fin (d + 1),
       (mk v hv, mk u hu) =
         (projSpace k d ⊗ projSpace k 1).map structureMap (affinePoint j 0, affinePoint 0 ![j]) := by
@@ -185,6 +188,8 @@ lemma exists_eq_map_affinePoint_of_mul_eq_zero [CharZero k] [IsLocalRing A] {u :
     change mk u hu = (projSpace k 1).map structureMap (affinePoint 0 ![j])
     refine (mk_eq_mk_iff_exists_unit.mpr ⟨hu0.unit, ?_⟩).symm
     simp [_root_.funext_iff, ← hu1, mul_comm]
+
+end LineProductLocal
 
 variable (k d)
 
@@ -283,7 +288,7 @@ are checked near each maximal ideal of a test ring.
 
 section NormalizationPullback
 
-open MvPolynomial CategoryTheory Ideal Function MonoidalCategory CartesianMonoidalCategory
+open Function CartesianMonoidalCategory
 
 /-- A test ring `A` over `k` with a prime `m` has a geometric point `κ` that sees `A` near `m`:
 finitely many equations that hold under `κ` hold in `A` after multiplication by one element

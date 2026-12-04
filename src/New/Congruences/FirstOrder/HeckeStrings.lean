@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.GaloisRep.Main.AllRanks
@@ -262,17 +263,14 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fi
     {i : ℕ} (h_lt : ‖(M.charpoly - H).coeff i‖ < 1) :
     ‖(C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i‖ < 1 := by
   have hu_ne : u ≠ 0 := norm_pos_iff.1 (one_pos.trans_eq hu.symm)
-  have h_smul : (u • M).charpoly.coeff i = u ^ card n * u⁻¹ ^ i * M.charpoly.coeff i := by
-    rw [charpoly_smul_coeff]
-    rcases le_or_gt i (card n) with hi | hi
-    · rw [pow_sub₀ u hu_ne hi, inv_pow]
-    · rw [coeff_eq_zero_of_natDegree_lt ((charpoly_natDegree_eq_dim M).trans_lt hi), mul_zero,
-        mul_zero]
-  have h_coeff : (C (u ^ card n) * H.comp (C u⁻¹ * X) - (u • M).charpoly).coeff i =
-      -(u ^ card n * u⁻¹ ^ i) * (M.charpoly - H).coeff i := by
-    rw [coeff_sub, coeff_sub, coeff_C_mul, comp_C_mul_X_coeff, h_smul]
-    ring
-  simpa only [h_coeff, norm_mul, norm_neg, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul]
+  have h_smul : (u • M).charpoly = C (u ^ card n) * M.charpoly.comp (C u⁻¹ * X) := by
+    have h := congrArg (fun p : K[X] ↦ p.comp (C u⁻¹ * X))
+      (Matrix.charpoly_smul_comp_C_mul_X M u)
+    simpa only [comp_assoc, mul_comp, C_comp, X_comp, ← mul_assoc, ← C_mul,
+      mul_inv_cancel₀ hu_ne, C_1, one_mul, comp_X] using h
+  rw [h_smul, ← mul_sub, ← sub_comp, ← neg_sub M.charpoly H, neg_comp, mul_neg, coeff_neg,
+    coeff_C_mul, comp_C_mul_X_coeff]
+  simpa only [norm_neg, norm_mul, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul, mul_one]
 
 /-- If s⁻¹ is an arithmetic Frobenius at a place `A` of `Ω` over w ∤ ℓ, that is, s is a geometric
 one, then χ(s) = ι(X₀⁻¹), where X₀ = `O.charW.frobValue r w` and ι = `ιℓ` is the fixed isomorphism
@@ -287,6 +285,13 @@ lemma normalizingAvatar_eq_of_isFrob [PadicIso ℓ] {P : Parameters} {D : Data P
 variable {P : Parameters} {D : Data P} {r n : Type} [Fintype n] [DecidableEq n] [PadicIso ℓ]
   [Fintype r] [DecidableEq r]
 
+section RootChain
+
+variable {O : DescentPair D.E r n} {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
+  {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
+  (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
+include hf hf_ne h_one
+
 /-- Let `f` be a nonzero form on the definite space V of highest weight `(O.columnCount, O.detExp)`:
 column numbers and a power of the determinant at each infinite place. Let `f` lie in the isotypic
 space `x`, a space of forms with given Hecke eigenvalues at almost all places. Let
@@ -295,11 +300,8 @@ Assume every g in Gal(Ω/E) has eigenvalue 1 on `normalizedRep O x.galRep`, the 
 by χ. Let w ∤ ℓ be a split place of norm q where `f` has Hecke polynomial S. Then each X₀q^i with
 i < n − r is a root of S. Here X₀ = `O.charW.frobValue r w` is the inverse of χ at a geometric
 Frobenius, read in ℂ. -/
-lemma isRoot_hecke_chain {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
-    {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i : ℕ} (hℓ : ↑ℓ ∉ w.asIdeal)
+lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i : ℕ}
+    (hℓ : ↑ℓ ∉ w.asIdeal)
     (hS : HasHeckePolyAt f.val w hw S) (hi : i < O.rankDiff) :
     S.IsRoot (O.charW.frobValue r w * w.q ^ i) := by
   have : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
@@ -307,7 +309,7 @@ lemma isRoot_hecke_chain {O : DescentPair D.E r n}
   -- makes `frobValue` a root of `S`; as `‖frobValue‖ ^ 2 = w.q ^ card r`, unitarity gives the whole
   -- chain (`Patching.isRoot_chain_of_norm`).
   have hA : IsPlaceOver (placeOver w) w := w.isPlaceOver_placeOver
-  obtain ⟨s, hs⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
+  obtain ⟨s, _⟩ : ∃ s : AbsGal D, IsFrob (placeOver w) w.q s := hA.exists_isFrob (AbsGal D)
   have hs_inv : IsFrob (placeOver w) w.q s⁻¹⁻¹ := by rwa [inv_inv]
   -- Local-global compatibility: the Hecke polynomial kills geometric Frobenius.
   have h_compat : IsCompatibleAt f.val (card n) w x.galRep (placeOver w) :=
@@ -338,11 +340,8 @@ algebraic closure of ℚ, have the eigenvalue 1 on the twist of `x.galRep` by th
 χ = `normalizingAvatar O`. Let σ = `y.frob` be a geometric Frobenius at a split place w = `y.place`,
 w ∤ ℓ, of norm q, where `f` has Hecke polynomial H, and ι = `ιℓ` the fixed isomorphism from ℂ to
 ℚ̄_ℓ. Then ∏_{i<n−r}(X − q^i) divides H(ι⁻¹(χ(σ))⁻¹·X). -/
-lemma prod_X_sub_C_dvd_comp_of_hasHeckePolyAt {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
-    (y : FrobeniusDatum D.E) {hw : star y.place ≠ y.place} {H : ℂ[X]} (hℓ : ↑ℓ ∉ y.place.asIdeal)
+lemma prod_X_sub_C_dvd_comp_of_hasHeckePolyAt (y : FrobeniusDatum D.E)
+    {hw : star y.place ≠ y.place} {H : ℂ[X]} (hℓ : ↑ℓ ∉ y.place.asIdeal)
     (hH : HasHeckePolyAt f.val y.place hw H) :
     ∏ i ∈ Finset.range O.rankDiff, (X - C (y.place.q ^ i : ℂ)) ∣
       H.comp (C (ιℓ.symm (normalizingAvatar O y.frob).val)⁻¹ * X) := by
@@ -365,10 +364,7 @@ holds for almost all w. If det (X − u(φ)) is congruent, coefficientwise modul
 S · ∏_{i<t} (X − c(φ)^i) with ‖S(1)‖ ≥ 1, then the rescaled Hecke polynomial H_w(X₀X) of `x`,
 X₀ = ι⁻¹(χ(φ))⁻¹, is the chain ∏_{i<t} (X − q_w^i) times a divisor of an ℓ-adically integral
 polynomial e with e(1) = 1 (`HasRootChain`). -/
-lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
-    {x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp)}
-    {f : (stdSpace D.E n).forms (O.columnCount, O.detExp)} (hf : f ∈ x.val) (hf_ne : f ≠ 0)
-    (h_one : ∀ g : Gal(Ω/D.E), (normalizedRep O x.galRep g).val.charpoly.IsRoot 1)
+lemma eventually_exists_hasRootChain
     (h_charpoly_int : ∀ (g : Gal(Ω/D.E)) (i : ℕ),
       ‖(normalizedRep O x.galRep g).val.charpoly.coeff i‖ ≤ 1) :
     ∀ᶠ y : FrobeniusDatum D.E in mostFrobenii D.E, ∀ S : (PadicAlgCl ℓ)[X], 1 ≤ ‖eval 1 S‖ →
@@ -390,7 +386,7 @@ lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
     tendsto_place_mostFrobenii.eventually (x.isEigenform hf hf_ne).2,
     tendsto_place_mostFrobenii.eventually (eventually_notMem_star_notMem ℓ ∅)]
     with y h_att h_eig ⟨_hw_star, _hw_not_mem, hℓ⟩ S hS h_cong
-  obtain ⟨hw, h_hecke⟩ := h_eig y.prime_q
+  obtain ⟨_, h_hecke⟩ := h_eig y.prime_q
   obtain ⟨T, hT⟩ := prod_X_sub_C_dvd_comp_of_hasHeckePolyAt hf hf_ne h_one y hℓ h_hecke
   set B : (PadicAlgCl ℓ)[X] :=
     ∏ j ∈ Finset.range O.rankDiff, (X - C (cyclotomicInv ℓ D.E (PadicAlgCl ℓ) y.frob ^ j))
@@ -422,6 +418,8 @@ lemma eventually_exists_hasRootChain {O : DescentPair D.E r n}
     Polynomial.map_map] at h_back
   -- `EllAdicIntegers` is `intQpBar ℓ`, mapped to ℂ through the inverse of ι, by definition.
   exact ⟨e, ⟨T, hT, h_back⟩, he_one⟩
+
+end RootChain
 
 end HeckeString
 
@@ -464,13 +462,13 @@ lemma orthogonal_mem_invtSubmodule_heckePolyOnForms {P : Parameters} {D : Data P
 /-- Let `O` be a descent pair over the CM field E = `D.E` of admissible data `D`, and `Z`, `N`
 subspaces of `O.FormV`, the forms of the level and weight of `O` on its definite space
 V = `stdSpace D.E n`. Let `Z` be stable under the Hecke polynomial operators `O.heckePolyOnForms`,
-evaluated at any complex X, at all split places off the places of `O` and their conjugates. If every
-form of `Z` that, viewed as a smooth form on V, is nonzero and lies in an isotypic space lies in
-`N`, then `Z ≤ N`. -/
+evaluated at the integers from zero to the rank, at all split places off the places of `O` and
+their conjugates. If every form of `Z` that, viewed as a smooth form on V, is nonzero and lies in
+an isotypic space lies in `N`, then `Z ≤ N`. -/
 lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] [DecidableEq r]
     [Fintype n] [DecidableEq n] {O : DescentPair D.E r n} {Z N : Submodule ℂ O.FormV}
-    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure) (X : ℂ),
-      Z ∈ (O.heckePolyOnForms (w := w) hw hS X).invtSubmodule)
+    (hZ_stable : ∀ (w : FinPlace D.E) (hw : star w ≠ w) (hS : w ∉ O.places.conjClosure)
+      (j : Fin (Fintype.card n + 1)), Z ∈ (O.heckePolyOnForms (w := w) hw hS (j : ℕ)).invtSubmodule)
     (h_iso : ∀ x : Isotypic (stdSpace D.E n) (O.columnCount, O.detExp), ∀ v : O.FormV, v ∈ Z →
       v.toSmoothForm ∈ x.val ∧ v.toSmoothForm ≠ 0 → v ∈ N) : Z ≤ N := by
   classical
@@ -496,10 +494,10 @@ lemma le_of_isotypic_mem {P : Parameters} {D : Data P} {r n : Type} [Fintype r] 
       (i : ℕ) : ∀ f ∈ Z', heckeSplit τ (w := w) hw i f ∈ Z' := by
     rintro _ ⟨y, hy, rfl⟩
     have h_off : w ∉ O.places.conjClosure := hS ▸ fun h ↦ h.elim h_out h_out'
-    have h_poly (X : ℂ) : heckePolyOp τ hw X (toSmoothForm y) ∈ Z' :=
-      ⟨O.heckePolyOnForms hw h_off X y, hZ_stable w hw h_off X hy, rfl⟩
-    -- The operators sending `toSmoothForm y` into `Z'` form a subspace with all the Hecke
-    -- polynomial operators in it, hence with every `heckeSplit` in it.
+    have h_poly (j : Fin (Fintype.card n + 1)) : heckePolyOp τ hw (j : ℕ) (toSmoothForm y) ∈ Z' :=
+      ⟨O.heckePolyOnForms hw h_off (j : ℕ) y, hZ_stable w hw h_off j hy, rfl⟩
+    -- The operators sending `toSmoothForm y` into `Z'` form a subspace containing the sampled
+    -- Hecke polynomial operators, hence also every `heckeSplit`.
     exact heckeSplit_mem_of_heckePolyOp (Z'.comap (.applyₗ (toSmoothForm y))) h_poly i
   rw [← map_le_map_iff_of_injective (f := toSmoothForm) Subtype.val_injective]
   refine (le_span_isSphericalOff Z' h_sph h_stable).trans (span_le.2 ?_)

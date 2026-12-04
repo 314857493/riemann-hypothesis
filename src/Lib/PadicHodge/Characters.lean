@@ -10,6 +10,7 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import Mathlib.Topology.Separation.CompletelyRegular
 import TauCeti.FieldTheory.Galois.IsometricAction
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.GaloisRep.Main.Defs
 public import Lib.GaloisRep.Main.LocalConditions
@@ -859,15 +860,17 @@ private lemma isPotentiallyCrystalline_of_period {ρ : Γ →* End (PadicAlgCl p
   exact top_unique ((span_range_one_tmul_mul_eq_top (hy.map _)).ge.trans
     (Submodule.span_mono h_fixed))
 
-variable [TopologicalSpace Γ]
+section UnramifiedChar
+
+variable [TopologicalSpace Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) (hν : Continuous ν)
+  (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1)
+  {ρ : Γ →* End (PadicAlgCl p) T} (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x)
+include h_emb hν hν_inertia hρ
 
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
 `1`. If `ρ` acts on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`, then `ρ` is potentially
 crystalline. -/
-lemma IsPotentiallyCrystalline.of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp)
-    (hν : Continuous ν) (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1)
-    {ρ : Γ →* End (PadicAlgCl p) T} (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) :
-    IsPotentiallyCrystalline ρ := by
+lemma IsPotentiallyCrystalline.of_unramified_char : IsPotentiallyCrystalline ρ := by
   obtain ⟨O, y, hy, -, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
   exact isPotentiallyCrystalline_of_period hρ hy h_near
 
@@ -875,10 +878,7 @@ omit [Algebra ℤ_[p] T] [IsScalarTower ℤ_[p] (PadicAlgCl p) T] in
 /-- Let `𝒥.toGp` be an open embedding and `ν` a continuous character of `Γ`, trivial on inertia near
 `1`. If `ρ` acts on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`, then `ρ` has the jumps
 (Hodge–Tate weights with multiplicity) of the trivial representation on `T`. -/
-lemma jump_eq_jump_one_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) (hν : Continuous ν)
-    (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1) {ρ : Γ →* End (PadicAlgCl p) T}
-    (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) :
-    jump ρ = jump (1 : Γ →* End (PadicAlgCl p) T) := by
+lemma jump_eq_jump_one_of_unramified_char : jump ρ = jump (1 : Γ →* End (PadicAlgCl p) T) := by
   obtain ⟨O, y, hy, -, h_near⟩ := exists_period_of_character h_emb hν hν_inertia
   exact jump_eq_jump_one_of_period hρ hy h_near
 
@@ -886,9 +886,7 @@ lemma jump_eq_jump_one_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) (h
 `1`, and let `ρ` act on a commutative `ℚ̄_p`-algebra `T` by the scalars `ν g`. For a Weil pair
 `(toGp s, k)`, the polynomial `X - ν s` kills `ρ` at `s` and `k`: `ρ` is potentially crystalline and
 `linearFrob ρ s k` is multiplication by `ν s` on `Bmax ⊗ T`. -/
-lemma isKilledBy_X_sub_C_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) (hν : Continuous ν)
-    (hν_inertia : ∀ᶠ g : Γ in 𝓝 1, IsWeilPair (toGp g) 0 → ν g = 1) {ρ : Γ →* End (PadicAlgCl p) T}
-    (hρ : ∀ (g : Γ) (x : T), ρ g x = (ν g).val • x) {s : Γ} {k : ℕ} (hs : IsWeilPair (toGp s) k) :
+lemma isKilledBy_X_sub_C_of_unramified_char {s : Γ} {k : ℕ} (hs : IsWeilPair (toGp s) k) :
     IsKilledBy ρ s k (X - C (ν s).val) := by
   -- It is enough to compute `linearFrob` on the elements `(1 ⊗ x) * y`, with `y` the period of
   -- `exists_period_of_character`: they span `Bmax ⊗ T` because `y` is a unit.
@@ -900,6 +898,8 @@ lemma isKilledBy_X_sub_C_of_unramified_char (h_emb : IsOpenEmbedding 𝒥.toGp) 
     simp [linearFrob_apply h_pcr hs, tensorAction_one_tmul_mul_toBmaxTensor hρ _ s,
       one_tmul_mul_toBmaxTensor_mem_dpcris hρ h_near x, h_weil (toGp s) k hs]
   exact ⟨h_pcr, by simp [h_frob]⟩
+
+end UnramifiedChar
 
 end New.Period
 
@@ -964,7 +964,7 @@ kills s for the representation r by the scalar matrices μ(s): it annihilates r(
 lemma polyKillsAt_X_sub_C_of_finite_image_inertia (hμ : Continuous μ)
     (hfin : (μ '' inertiaGroup Gal(Ω/E) A).Finite) (s : Gal(Ω/E)) :
     PolyKillsAt ((scalar m).comp μ) A s (X - C (μ s).val) := by
-  refine ⟨fun _ ↦ ?_, fun {L} hs k hk ↦ ?_⟩
+  refine ⟨fun _ ↦ ?_, fun {L} _ k hk ↦ ?_⟩
   · have h_scalar : ((scalar m).comp μ s).val =
         algebraMap (PadicAlgCl ℓ) (Matrix m m (PadicAlgCl ℓ)) (μ s).val := rfl
     rw [map_sub, aeval_X, aeval_C, h_scalar, sub_self]
@@ -1091,7 +1091,7 @@ lemma avatarCompatAt_of_type_eq_zero
   -- Inertia comes from the compact group of unit ideles, and the kernel of `θ` is open.
   have finite : (avatar θ '' inertiaGroup Gal(Ω/E) A).Finite := by
     refine .of_surjOn (fun y ↦ Units.map ιℓ (kerLift θ.character y)) ?_
-      (finite_quotient_image_of_isCompact h_open isCompact_idelesUnitOff_empty)
+      (isCompact_idelesUnitOff_empty.finite_image_mk ⟨_, h_open⟩)
     rintro _ ⟨s, hs, rfl⟩
     obtain ⟨x, hx, hxs⟩ := hA.exists_localArtin_eq_of_mem_inertiaGroup hs
     exact ⟨QuotientGroup.mk (locIdele w x), ⟨locIdele w x, locIdele_mem_idelesUnitOff hx, rfl⟩,

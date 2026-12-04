@@ -1,9 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
-import Mathlib.Data.Rat.Cast.OfScientific
 public import New.OneLift.ComparisonOperator.ThetaKernelEstimates
-import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import Lib.DiscreteSeries.Holomorphic.MaximalCompactMinors
 import Lib.DiscreteSeries.Holomorphic.ModelFunction
 import Lib.DiscreteSeries.Rigidity.HighestVectorsAndFiltration
@@ -477,7 +475,8 @@ lemma exists_sum_choiceFn_eq_integral {o : D.CarrierIndex → ℤ} (ho : IsPosFi
       (Function.Embedding.inl.trans e) D.reducedHalfGap fun _ ↦ D.m
     have h_unit (r : D.RowChoice) : IsUnit (D.shortRows r) := by simp [shortRows]
     exact reproducing_formula_modKernel ho D.ideal_untwistedModulus_eq_span
-      nonempty_modulus_places S (hasWeight_upsilonU1_pow D.m) .one (by simp [IsKDominant]) h_int
+      (nonempty_modulus_places (ϑ := TameChar.one) (b := false)) S (hasWeight_upsilonU1_pow D.m)
+      .one (by simp [IsKDominant]) h_int
       h_card e minor_ne minor_hol (fun p rows ↦ Q (p, rows))
       (fun p ↦ realPairWeil_mem_span_pairedDetProd _ (h_unit (p, 0)) _ _) g₁
   -- The product of `Ψ` with the datum `δ` is a combination of additive characters.
@@ -598,6 +597,10 @@ lemma integral_mul_polyMatrixCoeff_paddedMinorProd {o : D.CarrierIndex → ℤ}
   simp only [h_integrand] at h_int ⊢
   simpa [m₁, m₂, m₃] using h_hol.integral_mul_conj_holMinorsPi ho h_dom₃ h_int
 
+section ApproxTarget
+
+variable (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
+
 /-- Let `g₁` be a peak of the carrier form and `A` a continuous function on `GInf D.E (1 ⊕ᵥ -1)`
 with `‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)`. Then the carrier form at `g₁ * (h', 1)` times
 `A h'` times `holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'` is integrable over
@@ -605,7 +608,6 @@ with `‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)`. Then the carrier form at
 `2 * ‖carrierForm D.E D.m g₁‖ * c * D.b ^ nStar D` times the integral of
 `‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2`. -/
 private lemma integral_peak_mul_holMinorsPi
-    (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
     (hg₁ : IsPeak (carrierForm D.E D.m) g₁)
     {A : GInf D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ) → ℂ} {c : ℝ}
     (hA : Continuous A) (hA_le : ∀ h', ‖A h'‖ ≤ c * maxOpNorm h' ^ (6 * nStar D)) :
@@ -634,12 +636,13 @@ private lemma integral_peak_mul_holMinorsPi
 `carrierForm D.E D.m (g₁ * (h', 1))` times the matrix coefficient `polyMatrixCoeff` of
 `paddedMinorProd j` (with weights `fun _ ↦ D.m` and `fun w ↦ D.m - #(DetIndex j w)`) at
 `(h', (G.sum ((h, 1), 1)).1)` and `holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'`. -/
-private noncomputable def approxTarget (g₁ : New.G D.E (1 ⊕ᵥ -1 : D.CarrierIndex → ℤˣ))
-    (h : GInf D.E (D.signsW j)) : ℂ :=
+private noncomputable def approxTarget (h : GInf D.E (D.signsW j)) : ℂ :=
   ∫ h', carrierForm D.E D.m (g₁ * (h', 1)) *
     polyMatrixCoeff (1 ⊕ᵥ -1) (padSigns j) (fun _ ↦ D.m) (fun w ↦ D.m - card (DetIndex j w))
       (paddedMinorProd j) h' (G.sum ((h, 1), 1)).1 *
     holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h'
+
+end ApproxTarget
 
 /-- For data `D : Data P`, let `j : D.LiftIndex`, let `o : D.CarrierIndex → ℤ` be a
 positive-first ordering for `1 ⊕ᵥ -1`, and suppose `carrierForm D.E D.m` lies in
@@ -844,7 +847,7 @@ lemma isAdelicHol_star_goodForms (F : D.goodForms (D.spaceW j)) :
     rw [← lift, D.coe_adjoint_singleLift]
   -- The polynomial of the highest vector is a product of joint harmonics, hence holomorphic; by
   -- equivariance so is the polynomial of every vector.
-  obtain ⟨⟨harm, joint, pol_top⟩, -⟩ := (D.fitsParams_descentPair .one j).exists_isJointHarmonic
+  obtain ⟨⟨_, joint, pol_top⟩, -⟩ := (D.fitsParams_descentPair .one j).exists_isJointHarmonic
   let pol := polyVector (realSigns D.E (homSigns (D.signsW j) 1)) ∘ₗ
     (untwistedDescentPair j).fockPoly
   have hol ξ : pol ξ ∈ holomorphicData (D.signsW j) 1 (orderW j) (conjHolomorphicWeight j)
@@ -901,7 +904,8 @@ lemma integral_mul_sum_choiceFn_eq_zero (F : D.goodForms (D.spaceW j))
     (paramW_lt_of_orderW_lt 1) (fit.paramsCorrespond 1).hasGap_left.injective (fit.numbering_eq 1) _
     fit.colsMinus_eq_zero
   obtain ⟨a, repro⟩ := reproducing_formula_modKernel isPosFirstOrder_orderW
-    (D.ideal_untwistedModulus_eq_span (c := 2)) nonempty_modulus_places (D.spaceW j)
+    (D.ideal_untwistedModulus_eq_span (c := 2))
+    (nonempty_modulus_places (ϑ := TameChar.one) (b := false)) (D.spaceW j)
     (hasWeight_upsilonU1_pow _) (hasWeight_upsilonU1_zpow (D.m / 2 - j))
     (isKDominant_kernelWeight j) h_int rank_lt .inl top_ne top_hol (fun _ ↦ Q)
     (fun _ _ ↦ by

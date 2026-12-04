@@ -123,7 +123,8 @@ it is `q (μ i)` divided by `|p' (μ i) q (μ i)| ^ (1 / 2)`, where `p = ∏ (t 
 lemma polyVec_nodal_ne_zero (i : Fin L) :
     polyVec μ μ' (nodal univ μ') i ≠ 0 := by
   have h_deriv : (derivative (nodal univ μ)).eval (μ i) ≠ 0 :=
-    right_ne_zero_of_mul (derivative_nodal_sign_of_strictAnti h.strictAnti i).ne'
+    right_ne_zero_of_mul
+      (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti h.strictAnti i).ne'
   simp [polyVec, h_deriv, h.eval_nodal_ne_zero i]
 
 /-- Let the decreasing reals `μ i`, the roots of `p = nodal univ μ`, lie below the `L'` increasing
@@ -141,11 +142,10 @@ lemma alternatingSignForm_polyVec (F₁ F₂ : ℝ[X]) :
   set w : ℝ := (derivative (nodal univ μ)).eval (μ i) * (nodal univ μ').eval (μ i) with hw
   have h_sign : 0 < (-1) ^ (i : ℕ) * (-1) ^ L' * w := by
     rw [hw, mul_mul_mul_comm]
-    exact mul_pos (derivative_nodal_sign_of_strictAnti h.strictAnti i)
+    exact mul_pos (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti h.strictAnti i)
       (h.neg_one_pow_mul_eval_nodal_pos i)
   have h_abs : |w| = (-1) ^ (i : ℕ) * (-1) ^ L' * w := by
     simpa [abs_mul] using abs_of_pos h_sign
-  have hw_ne : w ≠ 0 := right_ne_zero_of_mul h_sign.ne'
   calc
     (-1) ^ (i : ℕ) * (polyVec μ μ' F₁ i * polyVec μ μ' F₂ i)
         = (-1) ^ (i : ℕ) * ((F₁ * F₂).eval (μ i) / |w|) := by
@@ -258,7 +258,7 @@ lemma isometryScale_mul_alternatingSignForm (hL : L = L' + 2 * d + 1)
   set Q : ℝ := (derivative (nodal univ μ')).eval (μ' j) with hQ
   have hP_pos : 0 < P := h.eval_nodal_pos j
   have hQ_sign : 0 < (-1) ^ (L' - 1 - (j : ℕ)) * Q :=
-    derivative_nodal_sign_of_strictMono h.strictMono j
+    neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono h.strictMono j
   have hQ_ne : Q ≠ 0 := right_ne_zero_of_mul hQ_sign.ne'
   have hQ_abs : |Q| = (-1) ^ (L' - 1 - (j : ℕ)) * Q := by
     simpa [abs_mul] using abs_of_pos hQ_sign
@@ -699,8 +699,7 @@ the other `L'` coordinates, where the signs are `+, -, …`. Let `B' ≥ 0` and 
 there is a stationary position `(v, i₀)` with `j₀ = d + 1` vectors. Moreover `v_{j₀}` has the norm
 `(-1) ^ L'`, and the entries of the `v_j`, of `i₀` and of `μ ^ a v₁` for `a ≤ 2 d` have modulus at
 most `(3 B + B') ^ L`. -/
-theorem IsSteep.exists_isStationary {l : HCParam ε} {k : HCParam η} {L L' d : ℕ}
-    {e : X ⊕ Fin L ≃ n} {e' : X ⊕ Fin L' ≃ m} {B B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ B)
+theorem IsSteep.exists_isStationary {B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ B)
     (hL : L = L' + 2 * d + 1) (hX_sign : ∀ x : X, η (e' (Sum.inl x)) = 1)
     (hX_zero : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
     (h_alt : ∀ j : Fin L', η (e' (Sum.inr j)) = (-1) ^ j.val)

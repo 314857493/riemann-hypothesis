@@ -329,17 +329,23 @@ lemma coe_eval_zero_groupRingEval_lineChar (h : Gal(Ω/E) →* Multiplicative (Z
 
 end Line
 
+section ModEqPrimePow
+
+variable {ℓ : ℕ} [ThePrime ℓ] {q N : ℕ}
+
 /-- A natural number `q ≡ 1` modulo a positive power of `ℓ` is an `ℓ`-adic unit. -/
-lemma norm_natCast_eq_one_of_modEq {ℓ : ℕ} [ThePrime ℓ] {q N : ℕ} (hN : N ≠ 0)
-    (hq : q ≡ 1 [MOD ℓ ^ N]) : ‖(q : PadicAlgCl ℓ)‖ = 1 :=
+lemma norm_natCast_eq_one_of_modEq (hN : N ≠ 0) (hq : q ≡ 1 [MOD ℓ ^ N]) :
+    ‖(q : PadicAlgCl ℓ)‖ = 1 :=
   have h_coprime : q.Coprime ℓ :=
     Nat.coprime_of_mul_modEq_one 1 <| by simpa using hq.of_dvd (dvd_pow_self ℓ hN)
   h_coprime.symm.norm_natCast_eq_one _
 
 /-- If `q ≡ 1` modulo `ℓ ^ N`, then `q - 1` has valuation (`ellVal`) at least `N`. -/
-lemma le_ellVal_natCast_sub_one {ℓ : ℕ} [ThePrime ℓ] {q N : ℕ} (hq : q ≡ 1 [MOD ℓ ^ N]) :
+lemma le_ellVal_natCast_sub_one (hq : q ≡ 1 [MOD ℓ ^ N]) :
     (N : ℝ≥0∞) ≤ ellVal (q - 1 : PadicAlgCl ℓ) := by
   simpa using dvd_iff_ellVal_le.1 ((Int.castRingHom (intQpBar ℓ)).map_dvd hq.symm.dvd)
+
+end ModEqPrimePow
 
 namespace StickelbergerSystem
 
@@ -478,7 +484,7 @@ private lemma exists_congruence_gaussVal_mul_le {M s₀ : ℕ} (hM : Y.β < M) (
   classical
   have hN : N ≠ 0 := ((Nat.cast_pos.1 hM.pos : 0 < M).trans_le hMN).ne'
   let R₀ : (intQpBar ℓ)[X] := groupRingEval (lineChar (x P₀).1.character) (Y.element {P₀})
-  obtain ⟨R₁, hR₁_le, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
+  obtain ⟨R₁, _, h_congr⟩ : ∃ R₁ : (intQpBar ℓ)[X],
       gaussVal ρ R₁ ≤ #(J.erase P₀) * (Y.exponents.length * (2 * (ρ : ℝ≥0))) ∧
       (1 + X) ^ ℓ ^ N - 1 ∣ (1 + X) ^ (Y.exponents.length * #(J.erase P₀)) *
         groupRingEval (lineChar (x P₀).1.character) (Y.element J) - R₀ * R₁ :=

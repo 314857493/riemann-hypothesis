@@ -1,7 +1,9 @@
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
+import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
+import TauCeti.MeasureTheory.Integral.MeanInequalities
+public import TauCeti.MeasureTheory.Integral.Prod.Basic
 public import Lib.Speed
 
 /-!
@@ -10,9 +12,8 @@ public import Lib.Speed
 General lemmas of measure and integration, and the notion of an idempotent kernel on a group.
 
 * `New.IsBoundedMeasurable`: a strongly measurable function whose norm is bounded by a constant.
-* `MeasureTheory.MeasurePreserving.integral_integral_comp`: Fubini's theorem along a
-  measure-preserving map from a product; `MeasureTheory.MeasurePreserving.fubini` adds the
-  integrability on the product.
+* `MeasureTheory.MeasurePreserving.fubini`: integrability on a product together with Tau Ceti's
+  Fubini identity `MeasureTheory.MeasurePreserving.integral_integral_comp`.
 * `New.integral_skew_product`: integrability and Fubini's theorem after a substitution that
   preserves the measure on the space where it acts.
 * `New.integral_smul_integral_swap`, `New.integral_smul_integral_eq_integral_conv_smul`: the
@@ -27,8 +28,8 @@ General lemmas of measure and integration, and the notion of an idempotent kerne
 ## Relation to the literature
 
 The results of this file are standard. The lemmas on iterated integrals and on convolution on a
-group are forms of Fubini's theorem, and `New.sq_lintegral_le` is the Cauchy–Schwarz inequality for
-lower integrals, deduced from Hölder's inequality.
+group are forms of Fubini's theorem. `New.sq_lintegral_le` specializes Tau Ceti's Cauchy–Schwarz
+inequality for lower integrals to a pointwise bound.
 -/
 
 @[expose] public section
@@ -60,17 +61,24 @@ lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]
     (h_bound : ∃ C : ℝ, ∀ y : Z, ‖F y‖ ≤ C) (h_cont : Continuous F := by fun_prop) :
     IsBoundedMeasurable F := ⟨h_cont.stronglyMeasurable, h_bound⟩
 
+namespace IsBoundedMeasurable
+
+variable (hF : IsBoundedMeasurable F)
+include hF
+
 /-- The composition of a bounded strongly measurable function with a measurable map is bounded and
 strongly measurable. -/
-lemma IsBoundedMeasurable.comp (hF : IsBoundedMeasurable F) {j : W → Z} (hj : Measurable j) :
+lemma comp {j : W → Z} (hj : Measurable j) :
     IsBoundedMeasurable fun w : W ↦ F (j w) where
   stronglyMeasurable := hF.stronglyMeasurable.comp_measurable hj
   bounded := hF.bounded.imp fun _C hC w ↦ hC (j w)
 
 /-- A bounded strongly measurable function lies in `L^∞` for every measure. -/
-lemma IsBoundedMeasurable.memLp_top (hF : IsBoundedMeasurable F) : MemLp F ∞ μ :=
+lemma memLp_top : MemLp F ∞ μ :=
   let ⟨C, hC⟩ := hF.bounded
   memLp_top_of_bound hF.stronglyMeasurable.aestronglyMeasurable C (.of_forall hC)
+
+end IsBoundedMeasurable
 
 /-- If `F` is strongly measurable and bounded, `c` is `ν`-integrable and `j` is measurable, then
 `a ↦ c a * F (j a)` is `ν`-integrable. -/
@@ -84,29 +92,10 @@ lemma IsBoundedMeasurable.integrable_mul_comp {𝕜 : Type*} [NormedRing 𝕜]
 `g` are almost everywhere measurable and `h² ≤ f g` pointwise, then `(∫ h)² ≤ ∫ f * ∫ g`. -/
 lemma sq_lintegral_le {f g h : Z → ℝ≥0∞} (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
     (h_sq : ∀ x : Z, h x ^ 2 ≤ f x * g x) :
-    lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g := by
-  -- Hölder's inequality with exponents `1/2 + 1/2 = 1`, applied to `h ≤ f ^ (1/2) * g ^ (1/2)`.
-  have h_sq_iff (a b c : ℝ≥0∞) : a ^ 2 ≤ b * c ↔ a ≤ b ^ (2 : ℝ)⁻¹ * c ^ (2 : ℝ)⁻¹ := by
-    simp [← mul_rpow_of_nonneg, le_rpow_inv_iff]
-  rw [h_sq_iff]
-  calc lintegral μ h ≤ ∫⁻ x : Z, f x ^ (2 : ℝ)⁻¹ * g x ^ (2 : ℝ)⁻¹ ∂μ :=
-        lintegral_mono fun x : Z ↦ (h_sq_iff (h x) (f x) (g x)).mp (h_sq x)
-    _ ≤ lintegral μ f ^ (2 : ℝ)⁻¹ * lintegral μ g ^ (2 : ℝ)⁻¹ :=
-      lintegral_mul_norm_pow_le hf hg (by simp) (by simp) (by norm_num)
+    lintegral μ h ^ 2 ≤ lintegral μ f * lintegral μ g :=
+  MeasureTheory.sq_lintegral_le hf hg (.of_forall h_sq)
 
 variable [SFinite μ] [SFinite ν]
-
-/-- Fubini's theorem along a map `T` carrying `ν × μ` (both s-finite) to `ρ`: for a `ρ`-integrable
-`f`, one has `∫∫ f (T (k, g)) dμ(g) dν(k) = ∫ f dρ`. -/
-lemma _root_.MeasureTheory.MeasurePreserving.integral_integral_comp {Y : Type*}
-    [MeasurableSpace Y] [NormedSpace ℝ X] {ρ : Measure Y} {T : W × Z → Y} {f : Y → X}
-    (hT : MeasurePreserving T (ν.prod μ) ρ) (hf : Integrable f ρ) :
-    ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν = ∫ y : Y, f y ∂ρ :=
-  calc ∫ k : W, ∫ g : Z, f (T (k, g)) ∂μ ∂ν = ∫ z : W × Z, f (T z) ∂(ν.prod μ) :=
-        (integral_prod (f ∘ T) (hT.integrable_comp_of_integrable hf)).symm
-    _ = ∫ y : Y, f y ∂ρ := by
-      rw [← hT.map_eq, integral_map hT.measurable.aemeasurable]
-      simpa only [hT.map_eq] using hf.aestronglyMeasurable
 
 /-- Fubini's theorem along a map `T` carrying `ν × μ` (both s-finite) to `ρ`: for a `ρ`-integrable
 `f`, the function `f ∘ T` is integrable and `∫∫ f (T (k, g)) dμ(g) dν(k) = ∫ f dρ`. -/
@@ -211,13 +200,7 @@ lemma _root_.MeasureTheory.Integrable.tendsto_integral_norm_mul_left_sub
     [μ.IsMulLeftInvariant] [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop]
     {f : G → V} (hf : Integrable f μ) :
     Filter.Tendsto (fun u : G ↦ ∫ x : G, ‖f (u⁻¹ * x) - f x‖ ∂μ) (𝓝 1) (𝓝 0) := by
-  have : SMulInvariantMeasure G G μ := Measure.IsMulLeftInvariant.smulInvariantMeasure
-  let T (u : G) : Lp V 1 μ := DomMulAct.mk u⁻¹ • hf.toL1
-  have h_cont : Continuous T :=
-    (DomMulAct.continuous_mk.comp continuous_inv).smul continuous_const
-  have h_norm (u : G) : ‖T u - T 1‖ = ∫ x : G, ‖f (u⁻¹ * x) - f (1⁻¹ * x)‖ ∂μ :=
-    L1.norm_of_fun_eq_integral_norm ((hf.comp_mul_left u⁻¹).sub (hf.comp_mul_left 1⁻¹))
-  simpa only [h_norm, inv_one, one_mul] using tendsto_iff_norm_sub_tendsto_zero.1 (h_cont.tendsto 1)
+  exact hf.tendsto_integral_norm_comp_inv_mul_sub
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MeasureSpace G] {e : G → ℂ}
 

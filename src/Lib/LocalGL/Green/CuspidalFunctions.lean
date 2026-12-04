@@ -8,7 +8,10 @@ import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.LinearAlgebra.Eigenspace.Zero
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
+import TauCeti.LinearAlgebra.End.FiniteField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 public import Lib.LocalGL.Green.HallAlgebra
@@ -28,7 +31,7 @@ B·μ as a mean over the units of a field extension.
 
 ## Main definitions and results
 
-* `New.Hall.crapo_complementation`, `New.Hall.isSemisimple_of_moebius_ne_zero`: μ is a Möbius
+* `New.Hall.isSemisimple_of_moebius_ne_zero`: μ is a Möbius
   function on the lattice of stable subspaces, so it vanishes off semisimple classes.
 * `New.Hall.greenCuspidal_mul_constOne`, `New.Hall.isCuspidal_greenCuspidal`: C_η ∗ 𝟙 = −β_η, and
   C_η is cuspidal.
@@ -64,43 +67,11 @@ See also `Lib.LocalGL.Green.TauFunctions`.
 
 @[expose] public section
 
-/-! ## Crapo's lemma, the inverse μ of 𝟙, and cuspidality of C_η -/
+/-! ## The inverse μ of 𝟙 and cuspidality of C_η -/
 
 namespace New.Hall
 
 open Module Finset StableSubspace Submodule LinearMap ComplexConjugate End Polynomial
-
-open scoped Classical in
-/-- The corollary to Theorem 3 of H. H. Crapo, *The Möbius function of a lattice*, specialized
-to a finite modular lattice. The sum condition makes `μ X` equal to `μ ⊥` times the Möbius
-function of the interval `[⊥, X]`. If `μ ⊤ ≠ 0`, every element has a complement. -/
-lemma crapo_complementation {L : Type*} [Lattice L] [BoundedOrder L] [IsModularLattice L]
-    [Fintype L] {μ : L → ℂ} (h_sum : ∀ X ≠ ⊥, ∑ U : L with U ≤ X, μ U = 0) (h_ne : μ ⊤ ≠ 0)
-    (W : L) : IsComplemented W := by
-  -- Take `C` maximal among the elements disjoint from `W`; we show that `W ⊔ C = ⊤`.
-  obtain ⟨C, hC, h_max⟩ : ∃ C : L, Maximal (Disjoint W) C :=
-    exists_maximal_of_wellFoundedGT (Disjoint W) ⟨⊥, disjoint_bot_right⟩
-  refine ⟨C, hC, codisjoint_iff_le_sup.mpr ?_⟩
-  by_contra h_top
-  apply h_ne
-  -- By induction on `U`, `μ U = 0` unless `U ≤ W ⊔ C`.
-  suffices h_vanish : ∀ U : L, ¬U ≤ W ⊔ C → μ U = 0 from h_vanish ⊤ h_top
-  intro U hU
-  induction U using WellFoundedLT.induction with | ind U ih => ?_
-  -- If `U ⊓ (W ⊔ C) = ⊥` then `W` is disjoint from `C ⊔ U` (modularity), so `U ≤ C` by maximality.
-  have meet_ne : U ⊓ (W ⊔ C) ≠ ⊥ := by
-    grind [disjoint_iff, le_sup_left, le_sup_right,
-      hC.disjoint_sup_right_of_disjoint_sup_left (c := U)]
-  -- The sums of `μ` below `U` and below `U ⊓ (W ⊔ C)` vanish; by `ih` their difference is `μ U`.
-  have h_sub : ({A | A ≤ U ⊓ (W ⊔ C)} : Finset L) ⊆ ({A | A ≤ U} : Finset L) := by
-    grind [le_inf_iff]
-  rw [← h_sum U (ne_bot_of_le_ne_bot meet_ne inf_le_left), ← sum_sdiff h_sub, h_sum _ meet_ne,
-    sum_eq_single U]
-  · rw [add_zero]
-  · -- an `A < U` outside `U ⊓ (W ⊔ C)` is not below `W ⊔ C`, so `μ A = 0` by `ih`
-    grind [Ne.lt_of_le, le_inf_iff]
-  · -- `U` itself lies in the difference, as `¬U ≤ W ⊔ C`
-    grind [le_inf_iff]
 
 variable {k V K : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Module.Finite k V]
   {g : End k V} {o : SimClass k} (B : Hall k) [Field K] [Algebra k K] (η : K → ℂ)
@@ -121,30 +92,29 @@ lemma sum_moebius_simClassOf_endOnSub :
 /-- An endomorphism at whose class `μ` does not vanish is semisimple. -/
 lemma isSemisimple_of_moebius_ne_zero (h_mu_ne : moebius (simClassOf g) ≠ 0) : g.IsSemisimple := by
   classical
-  -- Apply `crapo_complementation` to the (modular, finite) lattice of `g`-stable subspaces, with
-  -- the function `U ↦ μ (simClassOf (endOnSub U))`: every stable subspace has a stable complement.
-  have h_modular : IsModularLattice g.invtSubmodule :=
-    ⟨fun y ↦ sup_inf_le_assoc_of_le (y : Submodule k V)⟩
-  let fintype_invt : Fintype g.invtSubmodule := fintypeStableSubspace
-  refine isSemisimple_iff'.mpr
-    (crapo_complementation (μ := fun U ↦ moebius (simClassOf (endOnSub U))) (fun X hX ↦ ?_) ?_)
-  · -- The sum over `U ≤ X` is that of `sum_moebius_simClassOf_endOnSub` for `endOnSub X`, which is
-    -- `0` for `X ≠ ⊥`; `sum_comap` matches the stable subspaces of `X` with the stable `U ≤ X`.
-    have h_subtype : ∀ v : (X : Submodule k V),
+  let : Fintype g.invtSubmodule := fintypeStableSubspace
+  let : LocallyFiniteOrder g.invtSubmodule := Fintype.toLocallyFiniteOrder
+  have h_inv := IncidenceAlgebra.moebius_inversion_bot (𝕜 := ℂ)
+    (fun U : g.invtSubmodule ↦ moebius (simClassOf (endOnSub U)))
+    (fun U ↦ if U = ⊥ then 1 else 0) (fun X ↦ ?_) ⊤
+  · have h_top : simClassOf (endOnSub (⊤ : g.invtSubmodule)) = simClassOf g :=
+      simClassOf_eq_of_equiv topEquiv fun _ ↦ rfl
+    rw [h_top] at h_inv
+    refine g.isSemisimple_of_moebius_ne_zero ?_
+    rw [g.moebius_ofEnd_eq_mu]
+    simpa [h_inv] using h_mu_ne
+  · have h_sub : ∀ v : (X : Submodule k V),
         (X : Submodule k V).subtype (endOnSub X v) = g ((X : Submodule k V).subtype v) := by aesop
     have h_reindex (F : StableSubspace (endOnSub X) → ℂ) :
         ∑ W, F W = ∑ U : StableSubspace g, if (U : Submodule k V) ≤ X then
-          F (comap (X : Submodule k V).subtype h_subtype U) else 0 := by
-      simpa [sum_filter] using sum_comap (g := endOnSub X) (X : Submodule k V).subtype h_subtype F
-    -- The sum of the statement, over `g.invtSubmodule`, is the same sum over `StableSubspace g`.
-    change ∑ U ∈ univ.filter fun U : StableSubspace g ↦ U.val ≤ X.val,
-      moebius (simClassOf U.endOnSub) = 0
-    simpa +contextual [hX, h_reindex, sum_filter] using sum_moebius_simClassOf_endOnSub
-      (g := endOnSub X)
-  · -- The restriction of `g` to `⊤` is similar to `g`.
-    have h_top : simClassOf (endOnSub (⊤ : g.invtSubmodule)) = simClassOf g :=
-      simClassOf_eq_of_equiv topEquiv fun _ ↦ rfl
-    rwa [h_top]
+          F (comap (X : Submodule k V).subtype h_sub U) else 0 := by
+      simpa [sum_filter] using sum_comap (g := endOnSub X) (X : Submodule k V).subtype h_sub F
+    rw [← Finset.filter_ge_eq_Iic]
+    change (if X = ⊥ then 1 else 0) =
+      ∑ U ∈ univ.filter fun U : StableSubspace g ↦ U.val ≤ X.val, moebius (simClassOf U.endOnSub)
+    by_cases hX : X = ⊥ <;>
+      simpa +contextual [hX, h_reindex, sum_filter] using
+        (sum_moebius_simClassOf_endOnSub (g := endOnSub X)).symm
 
 /-- The Möbius value of an orbit of dimension 0 is 1. -/
 @[simp]
@@ -250,7 +220,7 @@ lemma greenCuspidal_eq_zero_of_dim_lt_one (c : SimClass k) :
 /-- `New.Hall.greenCuspidal k η` is cuspidal: its block averages vanish when both blocks have
 positive size. -/
 lemma isCuspidal_greenCuspidal : (greenCuspidal k η).IsCuspidal := by
-  intro a b ha hb
+  intro a b _ _
   -- Write `δ = blockAverage`, `β = brauerLift k η`. By the Mackey formula `blockAverage_mul`,
   -- `δ C_η = δ (β moebius) * δ 𝟙`, a sum over stable subspaces of `a` and of `b`.
   rw [← simClassOf_out a, ← simClassOf_out b, greenCuspidal, blockAverage_mul]
@@ -285,16 +255,7 @@ power of `P`. -/
 lemma charpoly_eq_pow_of_isNilpotent {P : k[X]} (hP_irred : Irreducible P) (hP_monic : Monic P)
     (h_nilp : IsNilpotent (aeval g P)) :
     charpoly g = P ^ (finrank k V / P.natDegree) := by
-  -- `charpoly g` divides `(charpoly P(g)).comp P`, and `charpoly P(g) = X ^ finrank k V`
-  have h_dvd : charpoly g ∣ P ^ finrank k V := by
-    -- `↓`: `aeval_algHom_apply` has to act before `toMatrixAlgEquiv` is unfolded
-    simpa [↓aeval_algHom_apply, toMatrixAlgEquiv, h_nilp.charpoly_eq_X_pow_finrank] using
-      charpoly_dvd_charpoly_aeval_comp (Y := g.toMatrixAlgEquiv (finBasis k V)) P
-  -- a monic divisor of a power of the prime `P` is a power of `P`; compare degrees
-  obtain ⟨j, -, hj⟩ : ∃ j ≤ finrank k V, Associated (charpoly g) (P ^ j) :=
-    (dvd_prime_pow hP_irred.prime _).mp h_dvd
-  have h_eq : charpoly g = P ^ j :=
-    eq_of_monic_of_associated (charpoly_monic g) (hP_monic.pow j) hj
+  obtain ⟨j, h_eq⟩ := g.exists_charpoly_eq_pow_of_isNilpotent_aeval hP_irred hP_monic h_nilp
   have h_deg : finrank k V = j * P.natDegree := by
     rw [← charpoly_natDegree g, h_eq, natDegree_pow]
   rw [h_eq, h_deg, Nat.mul_div_cancel _ hP_irred.natDegree_pos]
@@ -371,7 +332,7 @@ lemma greenCuspidal_simClassOf_eq_mul {a : ℂ}
   by_cases! h_zero : ∀ θ : K → ℂ, greenCuspidal k θ (simClassOf g) = 0
   · simp [h_zero]
   obtain ⟨θ, hθ⟩ : ∃ θ : K → ℂ, greenCuspidal k θ (simClassOf g) ≠ 0 := h_zero
-  obtain ⟨P, j, hP, hg⟩ : ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j :=
+  obtain ⟨P, j, _, _⟩ : ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j :=
     (isCuspidal_greenCuspidal θ).exists_charpoly_eq_pow hθ
   -- By `aroots_pow_eq_frobenius_orbit`, the roots of `P ^ j` are the Frobenius orbit of any one
   -- root `z`.
@@ -611,25 +572,8 @@ to a multiplication: there are a `k`-linear automorphism `e` of `L` and `y ∈ L
 of the same dimension. -/
 lemma exists_conj_mulLeft_eq {L : Type*} [Field L] [Finite L] [Algebra k L] {g : End k L} {P : k[X]}
     {j : ℕ} (hg : g.IsSemisimple) (hP : Irreducible P) (h_charpoly : g.charpoly = P ^ j) :
-    ∃ (e : L ≃ₗ[k] L) (y : L), e.conjAlgEquiv k (Algebra.lmul k L y) = g := by
-  -- The minimal polynomial is squarefree and divides `P ^ j`, so `P` kills `g`.
-  have h_aeval : Polynomial.aeval g P = 0 := dvd_iff.mp <|
-    hg.minpoly_squarefree.isRadical j P ((minpoly_dvd_charpoly g).trans h_charpoly.dvd)
-  -- `V` is `L` as a `k[X]`-module through `g`, hence a vector space over `k[X]/(P)`.
-  let V : Type _ := AEval' g
-  have : Fact (Irreducible P) := ⟨hP⟩
-  have : Module.Finite k (AdjoinRoot P) := (AdjoinRoot.powerBasis hP.ne_zero).finite
-  have : Finite V := inferInstanceAs (Finite L)
-  let _ : Module (AdjoinRoot P) V := IsTorsionBy.module (LinearMap.congr_fun h_aeval)
-  have : IsScalarTower k (AdjoinRoot P) V := IsTorsionBySet.isScalarTower _
-  have tower_V := finrank_mul_finrank k (AdjoinRoot P) V
-  -- So `[k[X]/(P) : k] ∣ [L : k]`, giving an embedding `k[X]/(P) ↪ L` and an isomorphism `V ≃ L`.
-  let _ : Algebra (AdjoinRoot P) L :=
-    (nonempty_algHom_of_finrank_dvd (L := L) ⟨_, tower_V.symm⟩).some.toAlgebra
-  let t : V ≃ₗ[AdjoinRoot P] L := ofFinrankEq _ _ <|
-    mul_left_cancel₀ finrank_pos.ne' (tower_V.trans (finrank_mul_finrank k (AdjoinRoot P) L).symm)
-  exact ⟨t.symm.restrictScalars k, algebraMap _ L (AdjoinRoot.root P),
-    ext fun x ↦ (t.symm_apply_eq.mpr (t.map_smul _ x).symm).trans (AEval'.X_smul_of g x)⟩
+    ∃ (e : L ≃ₗ[k] L) (y : L), e.conjAlgEquiv k (Algebra.lmul k L y) = g :=
+  hg.exists_conj_lmul_eq rfl hP h_charpoly
 
 /-- Let `k` be a field and `L` a finite field over `k`. Conjugating multiplication by `z : L` by a
 `k`-linear automorphism `e` of `L` preserves its similarity class. -/

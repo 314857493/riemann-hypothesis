@@ -114,14 +114,18 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E]
 
 namespace SelmerDatum
 
+section TwistedSelmer
+
+variable {O O' n : Type} [CommRing O] [PadicIntegerRing O ℓ] [CommRing O'] [Fintype n]
+  [DecidableEq n] (T : SelmerDatum ℓ S₀ g₀ O n) (Q : Finset (FinPlace E)) (e : O →+* O')
+  (ψ : Gal(Ω/E) →* O')
+
 /-- The Selmer group `Sel_Q(T ψ)` modulo `a` of a Selmer datum `T`, for a character `ψ` with values
 in a ring `O'` over `O` (by the map `e`): the cocycles in `T ψ ⊗ O' / a` that vanish at the element
 `γ_* = T.γ`, are unramified outside `S ∪ Q ∪ Q̄`, where `S = T.places`, and satisfy the
 local conditions of `T`. If `ψ(γ_*) = 1`, each class has exactly one cocycle that vanishes at
 `γ_*`. -/
-def twistedSelmer {O O' n : Type} [CommRing O] [PadicIntegerRing O ℓ] [CommRing O'] [Fintype n]
-    [DecidableEq n] (T : SelmerDatum ℓ S₀ g₀ O n) (Q : Finset (FinPlace E)) (e : O →+* O')
-    (ψ : Gal(Ω/E) →* O') (a : O') : Submodule O' (Gal(Ω/E) → n → QuotSpan a) :=
+def twistedSelmer (a : O') : Submodule O' (Gal(Ω/E) → n → QuotSpan a) :=
   selmerModule (twistRep e ψ T.ρ) (unionWithConj T.places Q) (mapRel e '' T.classRelations)
     (QuotSpan a)
 
@@ -129,17 +133,15 @@ def twistedSelmer {O O' n : Type} [CommRing O] [PadicIntegerRing O ℓ] [CommRin
 `ψ` with values in a discrete valuation ring `O'` over `O` (by the map `e`): the cocycles in
 `T ψ ⊗ Frac(O') / O'` that vanish at `γ_* = T.γ`, are unramified outside `S ∪ Q ∪ Q̄`,
 where `S = T.places`, and satisfy the local conditions of `T`. -/
-def divisibleSelmer {O O' n : Type} [CommRing O] [PadicIntegerRing O ℓ] [CommRing O']
-    [Fintype n] [DecidableEq n] (T : SelmerDatum ℓ S₀ g₀ O n) (Q : Finset (FinPlace E))
-    (e : O →+* O') (ψ : Gal(Ω/E) →* O') : Submodule O' (Gal(Ω/E) → n → DivisibleQuot O') :=
+def divisibleSelmer : Submodule O' (Gal(Ω/E) → n → DivisibleQuot O') :=
   selmerModule (twistRep e ψ T.ρ) (unionWithConj T.places Q) (mapRel e '' T.classRelations)
     (DivisibleQuot O')
 
 /-- The length over `O'` of the Selmer group `Sel_Q(T ψ)` with coefficients in `Frac(O') / O'`. -/
-def divisibleLength {O O' n : Type} [CommRing O] [PadicIntegerRing O ℓ] [CommRing O']
-    [Fintype n] [DecidableEq n] (T : SelmerDatum ℓ S₀ g₀ O n) (Q : Finset (FinPlace E))
-    (e : O →+* O') (ψ : Gal(Ω/E) →* O') : ℕ∞ :=
+def divisibleLength : ℕ∞ :=
   length O' (T.divisibleSelmer Q e ψ)
+
+end TwistedSelmer
 
 /-- For all large coefficient rings `O' ⊇ O`, the character `ψ` has values in `O'` and the group
 `Sel_Q(T ψ)` with coefficients in `Frac(O') / O'` has length at most `b`, normalised by
@@ -243,10 +245,13 @@ namespace SelmerDatum
 variable {ι n : Type} [Fintype n] [DecidableEq n] {V : ι → Gal(Ω/E) → Prop} {W : Set Gal(Ω/E)}
   {J : Finset (FinPlace E)} {M N s₀ : ℕ} {P₀ : FinPlace E} {r : ℚ≥0}
 
+section GeneralRing
+
+variable {O : Type} [CommRing O] [PadicIntegerRing O ℓ] (T : SelmerDatum ℓ S₀ g₀ O n)
+
 /-- The action on the lattice of a Selmer datum `T`, reduced modulo `ℓ ^ M`, is trivial on the
 inertia groups above the places outside `S₀`. -/
-lemma reduceModPow_eq_one {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {g : Gal(Ω/E)} (hg : g ∈ inertiaAbove S₀ᶜ) :
+lemma reduceModPow_eq_one {g : Gal(Ω/E)} (hg : g ∈ inertiaAbove S₀ᶜ) :
     reduceModPow ℓ M T.ρ g = 1 := by
   obtain ⟨v, hv, hg_v⟩ := hg
   simp [reduceModPow, T.unramified g ⟨v, fun h_mem ↦ hv (T.subset h_mem), hg_v⟩]
@@ -259,8 +264,7 @@ generators `γ_w` and slopes given by `d`. Let `M < N`. Suppose that the element
 inverse act modulo `ℓ ^ M` as `g₀` and `g₀^{-c}` (`idOrConjInv`). If the Selmer group modulo `ℓ ^ M`
 tied at all primes of `J` has length at most `globalTerm + placesTerm`, then the group tied only at
 the primes other than `P₀` has length at most `β_T = globalTerm + placesTerm + firstPrimeTerm`. -/
-lemma length_tiedSelmer_erase_le {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+lemma length_tiedSelmer_erase_le {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
     (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hMN : M < N) (i : ι)
     (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1)
     (h_first : ∀ b : Bool, reduceModPow ℓ M T.ρ (idOrConjInv b (d P₀).1.frob) =
@@ -302,8 +306,7 @@ module of the characters `(d v).1.character` at all points (`BoundsSelmer`), and
 `P⁰(y) P¹(y)` in `ℤ̄_ℓ`. Here `P¹ = tiePolynomial` is the product of the `det ((1 + Y) ρ(g) - 1)`
 over the Frobenius elements `g = φ_v` of the primes `v` of `J` other than `P₀` and their conjugate
 inverses. -/
-lemma exists_boundsSelmer_and_eval_dvd {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
+lemma exists_boundsSelmer_and_eval_dvd {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
     (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN₀ : N ≠ 0) (i : ι)
     (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1)
     (h_tied : length O (T.tiedSelmer J (J.erase P₀) d i (ℓ ^ M)) ≤ T.β) (hr : r ≤ 1)
@@ -365,8 +368,7 @@ discrete valuation ring `O'` of characteristic zero, with valuation `v = addVal 
 `Sel_J(T ψ)` modulo `ℓ ^ M` for `ψ = ∏ ζ_v ^ λ_v` (`pointChar`). So if `v(P(x)) < v(ℓ ^ M)`, where
 `P(x)` is `P` evaluated through `e`, then `v(P(x))` bounds the length of `Sel_J(T ψ)` with
 coefficients in `Frac(O') / O'` (`divisibleLength`). -/
-lemma divisibleLength_pointChar_le {O : Type} [CommRing O] [PadicIntegerRing O ℓ]
-    (T : SelmerDatum ℓ S₀ g₀ O n) {σ O' : Type} [Fintype σ] [CommRing O'] [DVR O'] [CharZero O']
+lemma divisibleLength_pointChar_le {σ O' : Type} [Fintype σ] [CommRing O'] [DVR O'] [CharZero O']
     {q : ℕ} [NeZero q] {lam : σ → Gal(Ω/E) →* Multiplicative (ZMod q)} {P : MvPolynomial σ O}
     (hP : BoundsSelmer ℓ M lam T.ρ (unionWithConj T.places J) T.classRelations P) (e : O →+* O')
     {ζ : σ → O'} (hζ : ∀ v : σ, ζ v ^ q = 1)
@@ -380,6 +382,8 @@ lemma divisibleLength_pointChar_le {O : Type} [CommRing O] [PadicIntegerRing O �
   rw [twistedSelmer] at h_level
   exact (length_selmerModule_divisibleQuot_eq_of_lt _ _ _ (NeZero.ne _)
     (h_level.trans_lt h_lt)).trans_le h_level
+
+end GeneralRing
 
 open scoped Classical in
 /-- The choice of the polynomial `P` of a Selmer datum `T` over a coefficient ring `O`, the ring of
@@ -689,7 +693,7 @@ theorem exists_twistPolynomials (T : ∀ i : ι, SelmerDatum ℓ S₀ g₀ O.val
   have h_large (K : ℕ) : ∀ᶠ N : ℕ in atTop, K ≤ N * r :=
     (tendsto_natCast_atTop_atTop.atTop_mul_const hr₀).eventually_ge_atTop _
   filter_upwards [eventually_gt_atTop M, h_large M, h_large M'] with N hMN hN hN'
-  obtain ⟨P₀, J, d, h_primes, h_card, h_tied⟩ := h_descent N hMN
+  obtain ⟨P₀, J, d, h_primes, _, h_tied⟩ := h_descent N hMN
   obtain ⟨h_frob_datum, h_frob_system⟩ := h_frob _ h_primes.first_frob_mem
   exact nonempty_twistPolynomials_of_isTiedPrimes T Y h_primes h_tied h_frob_datum h_frob_system
     hM.β_lt hM' hc h_rank h_exps hs₀ (Nat.mul_le_mul_left _ (by omega)) hr hMN hN hN'

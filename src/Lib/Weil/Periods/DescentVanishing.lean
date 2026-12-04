@@ -23,6 +23,7 @@ import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.Measure.IntegralOperators
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.FiniteAction
 
@@ -595,7 +596,7 @@ lemma continuous_blockPeriod {Y : G E (1 : n → ℤˣ) → ℂ} (hY_cont : Cont
     (hY_inv : (stdSpace E n).Γ.FixesLeft Y) (h₁ : G E (1 : n₁ → ℤˣ)) :
     Continuous (blockPeriod o Y h₁) := by
   obtain ⟨C, hC⟩ :=
-    (isRapid_of_isCocompact hY_cont hY_inv (stdSpace E n).isCocompact_Gamma).bounded
+    exists_norm_le_of_isCocompact (stdSpace E n).isCocompact_Gamma hY_cont hY_inv
   exact continuous_of_dominated (by fun_prop) (fun h ↦ .of_forall fun h₂ ↦ hC _)
     (integrable_const C) (.of_forall (by fun_prop))
 
@@ -742,13 +743,9 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
   -- The integral is, up to a nonzero factor, a Fourier coefficient of the descent by a Heisenberg
   -- translate `f` of the vacuum; `f` is vacuum at `T`, so this descent is zero.
   intro x ν
-  let V : Space E n 1 := stdSpace E n
-  let A : (hyperbolicSpace E n₁).Splitting (stdSpace E Empty) n₁ := hyperbolicSplitting E n₁
+  have h_slice := exists_theta_homSlice_eq_mul_frameChar T u
+  extract_lets V A f at h_slice
   let υ : AutChar E := 1 * upsilonU1 ^ Fintype.card n₁
-  let f : 𝒮 ((hyperbolicSpace E n₁).hom V) := ((hyperbolicSpace E n₁).hom V).ϱ
-    (((A.homSource V).kAdelic * (adaptedHomBasis n₁ V).val) *ᵥ
-      (scaleIdele E).val • star ((1 - idemAdele T.conjClosure) • u))
-    ((hyperbolicSpace E n₁).hom V).vacElem
   have hf_vac : projOn ((hyperbolicSpace E n₁).hom V) T f = f := by
     simp +contextual [f, mulVec_smul]
   have h_killed : (fun g : G E (hyperbolicSigns n₁) ↦
@@ -774,7 +771,7 @@ lemma DescentsVanish.integral_frameChar_eq_zero {T : Set (FinPlace E)} {Y : G E 
   obtain ⟨c₂, hc₂_ne, h_theta⟩ : ∃ c₂ ≠ (0 : ℂ), ∀ y : Matrix n n₁ (𝔸 E),
       ((stdSpace E Empty).hom V).θ (A.homSlice V ((scaleIdele E).val • y) f) =
         c₂ * (frameChar T y u * frameWeight y) :=
-    exists_theta_homSlice_eq_mul_frameChar T u
+    h_slice
   -- `c₁` is the scalar by which the Levi element acts in the mixed model.
   let c₁ : ℂ := ((AutChar.spaceChar (1 : AutChar E) (Fintype.card n)).val m.det : ℂ)⁻¹ *
     (√(ideleAbs m.det) : ℝ) ^ Fintype.card n
@@ -882,8 +879,7 @@ continuous `χ` on the product of circles indexed by the adelic `n × n₁` fram
 `α₀ = scaleIdele E`. Here `ψ_u(x) = ψ(δ ∑ u_{ij} x_{ij})`, with `ψ` the standard additive character,
 `δ = invDifferentIdele E`, and the components at the places of `T` and their conjugates set to
 zero. -/
-lemma exists_continuousMap_eq_conj_blockPeriod (o : n₁ ⊕ n₂ ≃ n)
-    {T : Set (FinPlace E)} {Y : G E (1 : n → ℤˣ) → ℂ}
+lemma exists_continuousMap_eq_conj_blockPeriod {T : Set (FinPlace E)} {Y : G E (1 : n → ℤˣ) → ℂ}
     (hY_cont : Continuous Y) (hY_inv : (stdSpace E n).Γ.FixesLeft Y) (h₁ : G E (1 : n₁ → ℤˣ))
     (hY_level : HasLevel Y (stdLevel E n ⊓ supportedOn n T)) :
     ∃ χ : C((n × n₁ → 𝔸 E) → Circle, ℂ), ∀ h : G E (1 : n → ℤˣ),

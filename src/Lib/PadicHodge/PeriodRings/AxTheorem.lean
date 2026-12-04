@@ -3,8 +3,6 @@ module
 public import Lib.General.Algebra.AbsIntegrallyClosed
 public import Lib.General.Algebra.AdicCompletion
 public import TauCeti.Analysis.Normed.Ring.Ultra
-
-import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.ClassField.Places.GaloisDefs
 public import Mathlib.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -144,7 +142,7 @@ instance : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) :=
   ⟨fun a ↦ uniformContinuous_const_smul a.val⟩
 
 /-- The absolute Galois group of `ℚ_p` stabilises the valuation ring of `ℚ̄_p`. -/
-lemma mem_decompGroup_intQpBar (g : Gp p) : g ∈ decompGroup (Gp p) (intQpBar p) :=
+lemma mem_decompGroup_intQpBar : g ∈ decompGroup (Gp p) (intQpBar p) :=
   mem_decompGroup_iff.mpr fun x ↦ by simp [← nndist_zero_right, ← nndist_smul g x]
 
 /-- On `ℚ̄_p`, the Frobenius congruence for `q` is the norm bound `‖g • x - x ^ q‖ < 1` on
@@ -213,13 +211,6 @@ open Polynomial Finset IsAlgClosed IsPrimitiveRoot IsUltrametricDist Multiset Na
 namespace New.Period
 
 variable {p : ℕ} [Fact p.Prime]
-  {F : Type*} [NormedField F] [IsUltrametricDist F] {ζ : F}
-
-/-- If `ζ` is a primitive `p ^ (m + 1)`-th root of unity in an ultrametric normed field `F`, then
-`‖ζ - 1‖ ^ φ (p ^ (m + 1)) = ‖p‖`, where `φ (p ^ (m + 1)) = p ^ m (p - 1)`. -/
-lemma norm_zeta_sub_one_pow {m : ℕ} (hζ : IsPrimitiveRoot ζ (p ^ (m + 1))) :
-    ‖ζ - 1‖ ^ φ (p ^ (m + 1)) = ‖(p : F)‖ :=
-  hζ.norm'_sub_one_pow_totient_prime_pow
 
 /-- The norm of the value of a split polynomial is the norm of its leading coefficient times
 the product of the distances from the evaluation point to its roots, counted with multiplicity. -/

@@ -7,6 +7,7 @@ public import New.Spanning.RemainingTerms.LinkVectors
 public import New.Spanning.RemainingTerms.Data
 public import New.Spanning.Unfolding.Climbing
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # The cut: from the lattice of a link to the vectors common to two links
@@ -279,7 +280,7 @@ lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsO
     linkVectorPairs_mul_linkMetric_mul hy_le
   obtain ⟨ρ, hρ⟩ : ∃ ρ : Fin r → Unit ⊕ Unit,
       ((zRowBlockDiagonal (S.ratMiddle E) * y).submatrix ρ id).det ≠ 0 :=
-    not_forall.1 (det_eval_eq_zero_iff_not_linearIndependent.not_left.2
+    not_forall.1 (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.not_left.2
       (mulVec_injective_iff.1 hy_inv.injective_mulVec))
   have hρ_inj : ρ.Injective := by
     intro a b h_eq

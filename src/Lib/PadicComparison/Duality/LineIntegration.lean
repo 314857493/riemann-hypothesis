@@ -81,6 +81,15 @@ def projLinePow.component {ι : Type} (q : (ringOf g ⋙ projLinePow ι).section
     (projLineAlong g).sections :=
   ⟨fun c ↦ q.val c i, fun f ↦ congrFun (q.property f) i⟩
 
+/-- Pulling back along `f` commutes with `mapThenComp (restrictAlong φ) T`, becoming a pull-back
+along `φ.whiskerLeft f`. -/
+lemma mapThenComp_pullbackAlong {C' : Type _} [Category C'] {φ : C' ⥤ C}
+    {S S' F : AbFunctor C} {G : AbFunctor C'} (T : TotalH ((restrictAlong φ).obj F) G)
+    (f : S' ⟶ S) (x : TotalH S F) :
+    mapThenComp (restrictAlong φ) T (pullbackAlong f x) =
+      pullbackAlong (φ.whiskerLeft f) (mapThenComp (restrictAlong φ) T x) :=
+  mapThenComp_comp map_homClass
+
 section AtSection
 
 variable (Θ : Theory g)
@@ -155,14 +164,11 @@ lemma extendToZeros_naturality {C' : Type 1} [Category C'] (φ : C' ⥤ C) (K : 
   let q' : ((φ ⋙ g) ⋙ X).sections := φ.sectionsPrecomp q
   let R {N : AbFunctor C} : TotalH N Θ.functor →+ TotalH (φ ⋙ N) K.functor :=
     mapThenComp (restrictAlong φ) b
-  have R_pullback {N N' : AbFunctor C} (f : N ⟶ N') (y : TotalH N' Θ.functor) :
-      R (pullbackAlong f y) = pullbackAlong (φ.whiskerLeft f) (R y) :=
-    mapThenComp_comp map_homClass
   -- (The next facts keep the types they are born with; `apply` then compares them with the goal
   -- once. Restating them first would repeat each of the costly definitional checks.)
-  have R_zerosEquiv :=
-    R_pullback ((sectionLift g q).whiskerLeft I.constToZeros) (I.extendToZeros Θ q x)
-  have R_atSectionMod := R_pullback (I.atSectionMod q) x
+  have R_zerosEquiv := mapThenComp_pullbackAlong b
+    ((sectionLift g q).whiskerLeft I.constToZeros) (I.extendToZeros Θ q x)
+  have R_atSectionMod := mapThenComp_pullbackAlong b (I.atSectionMod q) x
   -- `zerosEquiv K q'` of the left side is `R` of the pull-back of `x` along `q`, restricted
   have h_left :=
     R_zerosEquiv.symm.trans
@@ -278,7 +284,7 @@ lemma exists_move_kernel_of_eq_imp_eq (K : TorsionCoeff g)
   -- must rewrite η before `map_of` unfolds it.)
   replace hδ' := congrArg (mapThenComp (restrictAlong φ) T) hδ'
   replace hξ := congrArg (TotalH.map (restrictAlong φ)) hξ
-  simp only [map_pullbackAlong, map_of, mapThenComp_comp map_homClass,
+  simp only [map_pullbackAlong, map_of, mapThenComp_pullbackAlong,
     ↓map_restrictAlong_etaClass, K.mulClass_naturality] at hδ' hξ ⊢
   -- After `hδ'` and `hv`: in the product with ξ the section s may be replaced by s'
   -- (`mulClass_congr_of_eq_on_zeros`), and the product with ξ, its support forgotten, is the
@@ -459,7 +465,7 @@ lemma bijective_iff_of_hasUniversalPoints {Y : C ⥤ Type 1} {Y' : C' ⥤ Type 1
     (mapRange_bijective _ _ hu.isBijective.bijective_totalH)
     hu.on_elements.isBijective.bijective_totalH
   -- The square commutes on each member of the family by `lineBasis_naturality`.
-  refine (mapThenComp_comp map_homClass).trans
+  refine (mapThenComp_pullbackAlong ..).trans
     (congrArg _ ((lineBasis_naturality (homClass β) i x).trans ?_))
   rw [map_homClass]
   rfl
@@ -664,9 +670,9 @@ lemma isClosedClass_isFiniteLerayHirsch : IsClosedClass D.IsFiniteLerayHirsch :=
   obtain ⟨h_exact_mid, -, h_exact_quot⟩ := exact_triangle hX L
   have h_fin_iff : Finite (TotalH X.X₂ L) ↔ Finite (TotalH X.X₃ L) := by
     constructor
-    · intro h_fin₂
+    · intro _
       exact finite_of_exact h_exact_quot
-    · intro h_fin₃
+    · intro _
       exact finite_of_exact h_exact_mid
   exact h_bij_iff.and h_fin_iff
 
@@ -881,7 +887,7 @@ private lemma isFiniteLerayHirsch_of_zero_params (β : ι → TotalH (relFreeAb 
   have h_proj :
       r (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π _)) x) =
         pullbackAlong ((elementsProj X ⋙ t.toTestOver).whiskerLeft (abCoker.π _)) (r x :) :=
-    mapThenComp_comp map_homClass
+    mapThenComp_pullbackAlong ..
   refine (isBijective_relFreeAb_tautologicalSection
     (I.topPoints.whisker t.toTestOver)).bijective_totalH.injective ?_
   -- After `r`, the left side is the sum of the operations at `t'` applied to `r x`.
@@ -1058,7 +1064,7 @@ lemma isFiniteLerayHirsch_topPoints_of_surjective {J : Type*} {d : J → ℕ}
       (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π _)) w)
       (by
         -- (`apply`: compares `h_ext t w` with the goal once; as a term it is compared twice)
-        refine (mapThenComp_comp map_homClass).trans
+        refine (mapThenComp_pullbackAlong ..).trans
           ((congrArg _ congr(comp $map_homClass _)).trans ?_)
         apply h_ext t w)
   refine (congrArg _ h_sum).trans (.trans (comp_assoc_of_eq (.symm ?_) _) h_move)

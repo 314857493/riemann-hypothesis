@@ -379,6 +379,12 @@ abbrev submoduleIndex (M M' : Submodule R (m → A)) : ℕ := M.toAddSubgroup.re
 
 namespace IsIntMatrix
 
+/-- If the entries of a matrix over `A` lie in the subring `R`, it is the image of a matrix over
+`R` under the inclusion of coefficients. -/
+lemma exists_integral_lift (hM : IsIntMatrix R M) :
+    ∃ M₀ : Matrix m n R, M₀.map Subtype.val = M :=
+  ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+
 /-- The sum of two matrices with integral entries has integral entries. -/
 lemma add (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) : IsIntMatrix R (M + N) :=
   fun i j ↦ R.add_mem (hM i j) (hN i j)
@@ -413,6 +419,11 @@ in `R`. -/
 lemma IsIntMatrix.mulVec {v : n → A} (hM : IsIntMatrix R M) (hv : v ∈ intVectors R n) :
     M *ᵥ v ∈ intVectors R m :=
   fun i ↦ R.sum_mem fun j _ ↦ R.mul_mem (hM i j) (hv j)
+
+/-- An integral row multiplied on the right by a matrix with entries in `R` has entries in `R`. -/
+lemma IsIntMatrix.vecMul {M : Matrix n m A} {v : n → A} (hM : IsIntMatrix R M)
+    (hv : v ∈ intVectors R n) : v ᵥ* M ∈ intVectors R m := by
+  simpa only [mulVec_transpose] using hM.transpose.mulVec hv
 
 /-- The product of two matrices with integral entries has integral entries. -/
 lemma IsIntMatrix.mul {N : Matrix n l A} (hM : IsIntMatrix R M) (hN : IsIntMatrix R N) :
@@ -541,8 +552,19 @@ lemma HasLeftInv.mul {m : Type*} [Fintype k] [DecidableEq m] {X : Matrix n k R}
   refine ⟨M * L, ?_⟩
   rw [Matrix.mul_assoc, ← Matrix.mul_assoc L, hL, Matrix.one_mul, hM]
 
+/-- If `Y * X` has a left inverse `L`, then `L * Y` is a left inverse of `X`. -/
+lemma HasLeftInv.of_mul {l : Type*} [Fintype l] {Y : Matrix l n R} {X : Matrix n k R}
+    (h : HasLeftInv (Y * X)) : HasLeftInv X := by
+  obtain ⟨L, hL⟩ := h
+  exact ⟨L * Y, (Matrix.mul_assoc L Y X).trans hL⟩
+
 /-- The matrix X has entries in the subring O and a left inverse with entries in O. -/
 def IsPrimitiveMatrix : Prop := IsIntMatrix O X ∧ ∃ L : Matrix k n R, IsIntMatrix O L ∧ L * X = 1
+
+/-- A primitive matrix has a left inverse over the ambient ring. -/
+lemma IsPrimitiveMatrix.hasLeftInv {O : Subring R} {X : Matrix n k R}
+    (hX : IsPrimitiveMatrix O X) : HasLeftInv X :=
+  hX.2.imp fun _ hL ↦ hL.2
 
 /-- Selecting distinct columns preserves primitivity. The matching rows of an integral left
 inverse give an integral left inverse of the selected columns. -/
@@ -590,6 +612,12 @@ lemma _root_.Membership.mem.isIntMatrix_inv (hk : k ∈ intGL n R) : IsIntMatrix
 lemma mulVec_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
     k *ᵥ w ∈ intVectors R n ↔ w ∈ intVectors R n :=
   ⟨fun hw ↦ by simpa using hk.isIntMatrix_inv.mulVec hw, hk.isIntMatrix.mulVec⟩
+
+/-- If `k` and its inverse have entries in `R`, the row `w k` is integral if and only if `w` is. -/
+lemma vecMul_mem_intVectors_iff (hk : k ∈ intGL n R) {w : n → A} :
+    w ᵥ* k.val ∈ intVectors R n ↔ w ∈ intVectors R n := by
+  rw [← mulVec_transpose k.val w]
+  exact mulVec_mem_intVectors_iff ((transposeGL_mem_intGL_iff k).2 hk)
 
 variable {u : Aˣ} [StarRing A] {J : Matrix n n A} {T : 𝔰.Form A} {x : U J}
 
@@ -756,6 +784,26 @@ lemma colLattice_le {L : Submodule R (m → A)} (h_col : ∀ j : n, M.col j ∈ 
 
 variable [DecidableEq n]
 
+/-- If `M * a` is primitive, the vectors sent to integral vectors by `M` are exactly the
+`R`-linear combinations of the columns of the square matrix `a`. -/
+lemma IsPrimitiveMatrix.preimageLattice_eq_colLattice [Fintype m] {a : Matrix n n A}
+    (h : IsPrimitiveMatrix R (M * a)) : preimageLattice R M = colLattice R a := by
+  obtain ⟨h_int, l, hl_int, hl⟩ := h
+  refine le_antisymm ?_ (colLattice_le h_int.transpose)
+  -- Conversely, if `M v` is integral then `v = a (l M v)`, as `l * M` is inverse to `a`.
+  intro v (hv : M *ᵥ v ∈ intVectors R m)
+  have hv_int : l *ᵥ M *ᵥ v ∈ intVectors R n := hl_int.mulVec hv
+  have h_inv : a * (l * M) = 1 := mul_eq_one_comm.1 (by rw [Matrix.mul_assoc, hl])
+  exact ⟨l *ᵥ M *ᵥ v, hv_int, by simp [h_inv]⟩
+
+/-- A primitive matrix has precisely the integral vectors as its preimage lattice. -/
+lemma IsPrimitiveMatrix.preimageLattice_eq_intVectors [Fintype m] (h : IsPrimitiveMatrix R M) :
+    preimageLattice R M = intVectors R n := by
+  have h_one : IsPrimitiveMatrix R (M * (1 : Matrix n n A)) := by simpa using h
+  rw [h_one.preimageLattice_eq_colLattice]
+  ext v
+  simp [colLattice]
+
 /-- If `b M a` has entries in `R` for some `a` in GL_n(R) and `b` in GL_m(R), then so has
 `M = b⁻¹ (b M a) a⁻¹`. -/
 lemma IsIntMatrix.of_intGL_mul_mul [Fintype m] [DecidableEq m] {a : GL n A} {b : GL m A}
@@ -773,8 +821,7 @@ lemma liftIntegralFn_mul {B : Type*} [CommRing B] (π : R →+* B) [Fintype m] [
       liftIntegralFn π (fun S : Matrix m n B ↦ f ((b.map π).val * S * (a.map π).val)) M := by
   by_cases hM : IsIntMatrix R M
   · -- An integral `M` comes from a matrix over `R`, and both `R.subtype` and `π` respect products.
-    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M = M₀.map R.subtype :=
-      ⟨of fun i j ↦ ⟨M i j, hM i j⟩, rfl⟩
+    obtain ⟨M₀, rfl⟩ : ∃ M₀ : Matrix m n R, M₀.map R.subtype = M := hM.exists_integral_lift
     simp only [GeneralLinearGroup.val_map_apply, ← Matrix.map_mul, liftIntegralFn_map_subtype]
   · -- If `M` is not integral, neither is `b M a`, so both sides are `0`.
     rw [liftIntegralFn_of_not_isIntMatrix π _ hM, liftIntegralFn_of_not_isIntMatrix π _]
@@ -804,6 +851,42 @@ lemma exists_isIntMatrix_mul_eq {l : Type*} [Fintype l] {B : Matrix m n A} {C : 
   rw [colLattice_eq_span, colLattice_eq_span] at h_le
   obtain ⟨U, hU⟩ := Matrix.exists_mul_map_eq_of_span_le h_le
   exact ⟨U.map R.subtype, fun i j ↦ (U i j).property, hU⟩
+
+/-- If `i` is the only index of its weight in a block upper triangular basis `b`, its diagonal
+entry `c = b i i` is a unit. The `i`-th coordinates of column lattice vectors which vanish in
+higher weights are exactly the multiples of `c` by elements of the subring `R`. -/
+lemma exists_unit_leadingCoord_colLattice {α : Type*} [LinearOrder α] {wt : n → α}
+    {b : GL n A} (hb : b.val.BlockTriangular wt) (i : n) (hi : ∀ j, wt j = wt i → j = i) :
+    ∃ c : Aˣ, c.val = b.val i i ∧ ∀ t : A,
+      (∃ v ∈ colLattice R b.val, (∀ j, wt i < wt j → v j = 0) ∧ v i = t) ↔
+        c⁻¹.val * t ∈ R := by
+  have h_col (j : n) (hj : wt i < wt j) : b.val j i = 0 := hb hj
+  -- On the filtered lattice the inverse basis reads this coordinate from its diagonal.
+  have h_row (v : n → A) (hv : ∀ j, wt i < wt j → v j = 0) :
+      (b⁻¹.val *ᵥ v) i = b⁻¹.val i i * v i := by
+    have h_inv : b⁻¹.val.BlockTriangular wt := by
+      simpa using blockTriangular_inv_of_blockTriangular hb
+    refine Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)
+    obtain h_lt | h_gt := lt_or_gt_of_ne (mt (hi j) hj)
+    · exact mul_eq_zero_of_left (h_inv h_lt) _
+    · exact mul_eq_zero_of_right _ (hv j h_gt)
+  have h_unit : b.val i i * b⁻¹.val i i = 1 := by
+    have h_one : (b⁻¹.val * b.val) i i = b⁻¹.val i i * b.val i i := h_row (b.val.col i) h_col
+    rw [mul_comm, ← h_one, Units.inv_mul, one_apply_eq]
+  let c : Aˣ := .mkOfMulEqOne (b.val i i) (b⁻¹.val i i) h_unit
+  refine ⟨c, rfl, fun t ↦ ⟨?_, ?_⟩⟩
+  · rintro ⟨v, ⟨w, hw, heq⟩, hv, rfl⟩
+    change b.val *ᵥ w = v at heq
+    have h_coeff : b⁻¹.val *ᵥ v = w := by simp [← heq, mulVec_mulVec]
+    change b⁻¹.val i i * v i ∈ R
+    rw [← h_row v hv, h_coeff]
+    exact hw i
+  · intro ht
+    -- A multiple of the i-th basis column realizes every allowed coordinate.
+    refine ⟨(c⁻¹.val * t) • b.val.col i, ?_, fun j hj ↦ by simp [h_col j hj], ?_⟩
+    · exact (colLattice R b.val).smul_mem (⟨c⁻¹.val * t, ht⟩ : R) (col_mem_colLattice i)
+    · change c⁻¹.val * t * c.val = t
+      rw [mul_right_comm, Units.inv_mul, one_mul]
 
 end ColumnLattices
 

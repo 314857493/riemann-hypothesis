@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Matrix.Ultra.Mul
 import TauCeti.Analysis.Normed.Module.Bases.Auerbach
 public import Lib.GLn.SchurModule.GramMatrix
 import Lib.GLn.SchurModule.WeylKernel
@@ -62,27 +63,27 @@ end Auerbach
 
 /-! ## Sup norm bound for matrix–vector products over ultrametric rings -/
 
+section UltrametricMulVec
+
+variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
+  [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ}
+
 /-- Over an ultrametric non-unital seminormed ring, a matrix whose entries have norm at most
 `c ≥ 0` multiplies the sup norm of a vector by at most `c`, whatever the size of the matrix. -/
-lemma norm_mulVec_le_of_nonneg {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hc : 0 ≤ c)
-    (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
-    ‖M.mulVec x‖ ≤ c * ‖x‖ := by
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
-  -- In an ultrametric ring a sum is bounded by its largest term.
-  rw [M.mulVec_apply_eq_sum]
-  refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonneg (by positivity) fun j _ ↦ ?_
-  exact (norm_mul_le _ _).trans (mul_le_mul (hM i j) (norm_le_pi_norm x j) (norm_nonneg _) hc)
+lemma norm_mulVec_le_of_nonneg (hc : 0 ≤ c) (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
+    ‖M.mulVec x‖ ≤ c * ‖x‖ :=
+  Matrix.norm_mulVec_le_of_norm_le hc hM x
 
 /-- If all entries of a matrix `M` over an ultrametric non-unital seminormed ring have norm at most
 `c`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. This is the form of
 `New.norm_mulVec_le_of_nonneg` for explicit constants: the hypothesis `0 ≤ c` comes last and is
 proved by `simp` when omitted. -/
-lemma norm_mulVec_le {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
-    [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ} (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c)
-    (x : m → K) (hc : 0 ≤ c := by simp) :
+lemma norm_mulVec_le (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K)
+    (hc : 0 ≤ c := by simp) :
     ‖M.mulVec x‖ ≤ c * ‖x‖ :=
   norm_mulVec_le_of_nonneg hc hM x
+
+end UltrametricMulVec
 
 /-!
 ## Duality for Gram norms

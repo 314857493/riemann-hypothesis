@@ -1,6 +1,7 @@
 module
 
 import TauCeti.LinearAlgebra.Charpoly.Trace
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
@@ -54,26 +55,8 @@ variable [Module.Finite K B] [Module.Finite K B']
 lemma trace_restrictGenEigenspace_mul (h : Commute A T) (μ : K) :
     trace K (A.maxGenEigenspace μ)
         (restrictGenEigenspace (T := A * T) ((Commute.refl A).mul_right h) μ) =
-      μ * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  have h_comm : Commute (restrictGenEigenspace h μ) (restrictGenEigenspace (.refl A) μ) :=
-    restrict_commute h.symm _ _
-  rw [show restrictGenEigenspace ((Commute.refl A).mul_right h) μ =
-      restrictGenEigenspace (.refl A) μ * restrictGenEigenspace h μ from rfl, ← h_comm.eq]
-  exact trace_comp_eq_mul_of_commute_of_isNilpotent μ h_comm
-    (A.isNilpotent_restrict_maxGenEigenspace_sub_algebraMap μ)
-
-/-- If `T` commutes with `A`, then on the generalised eigenspace of `A` for `μ` the trace of
-`A ^ l * T` is `μ ^ l` times the trace of `T`. -/
-lemma trace_restrictGenEigenspace_pow_mul (h : Commute A T) (μ : K) (l : ℕ) :
-    trace K (A.maxGenEigenspace μ)
-        (restrictGenEigenspace (T := A ^ l * T) ((Commute.self_pow A l).mul_right h) μ) =
-      μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  induction l with
-  | zero => simp only [restrictGenEigenspace, pow_zero, one_mul]
-  | succ l ih =>
-    have h_comm : Commute A (A ^ l * T) := (Commute.self_pow A l).mul_right h
-    rw [pow_succ' μ, mul_assoc, ← ih, ← trace_restrictGenEigenspace_mul h_comm]
-    simp only [restrictGenEigenspace, pow_succ', mul_assoc]
+      μ * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) :=
+  End.trace_restrict_mul_maxGenEigenspace h μ
 
 /-- Let `T` commute with `A` and let the finite set `S` contain all eigenvalues of `A`. Then the
 trace of `A ^ l * T` is the sum over `μ ∈ S` of `μ ^ l` times the trace of `T` on the generalised
@@ -82,23 +65,11 @@ lemma trace_pow_mul_eq_sum [IsAlgClosed K] (h : Commute A T) {S : Finset K}
     (hS : ∀ μ : K, μ ∉ S → A.maxGenEigenspace μ = ⊥) (l : ℕ) :
     trace K B (A ^ l * T) =
       ∑ μ ∈ S, μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) := by
-  classical
-  have h_subset : {μ : K | A.maxGenEigenspace μ ≠ ⊥} ⊆ (S : Set K) :=
-    fun μ hμ ↦ by_contra fun hμS ↦ hμ (hS μ hμS)
-  have h_finite : {μ : K | A.maxGenEigenspace μ ≠ ⊥}.Finite := S.finite_toSet.subset h_subset
-  have h_internal := DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    A.independent_maxGenEigenspace A.iSup_maxGenEigenspace_eq_top
-  have h_comm : Commute A (A ^ l * T) := (Commute.self_pow A l).mul_right h
-  calc _ = ∑ μ ∈ h_finite.toFinset,
-          trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h_comm μ) :=
-      trace_eq_sum_trace_restrict' h_internal h_finite (End.mapsTo_maxGenEigenspace_of_comm h_comm)
-    _ = ∑ μ ∈ S, trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h_comm μ) := by
-      refine Finset.sum_subset (h_finite.toFinset_subset.2 h_subset) fun μ _ hμ ↦ ?_
-      have : Subsingleton (A.maxGenEigenspace μ) :=
-        Submodule.subsingleton_iff_eq_bot.2 (by simpa using hμ)
-      rw [Subsingleton.eq_zero (restrictGenEigenspace h_comm μ), map_zero]
-    _ = ∑ μ ∈ S, μ ^ l * trace K (A.maxGenEigenspace μ) (restrictGenEigenspace h μ) :=
-      Finset.sum_congr rfl fun μ _ ↦ trace_restrictGenEigenspace_pow_mul h μ l
+  have h_cover (μ : K) (hμ : A.HasEigenvalue μ) : μ ∈ S := by
+    by_contra hμS
+    apply hμ
+    exact bot_unique (End.eigenspace_le_maxGenEigenspace.trans (hS μ hμS).le)
+  exact End.trace_pow_mul_eq_sum h S h_cover l
 
 /-- The sequences `l ↦ μ ^ l`, `μ : K`, are linearly independent: two combinations of them that
 agree for all `l` have the same coefficients. -/
@@ -322,15 +293,18 @@ lemma finrank_range_eq_of_charpoly_eq (h_charpoly : Tp.charpoly = Tp'.charpoly) 
       (by rw [← h'.norm_det_sq, ← LinearMap.det_eq_of_charpoly_eq h_charpoly, h.norm_det_sq, h_dim])
   exact pow_right_injective₀ (add_pos one_pos h.c_pos) (lt_add_of_pos_right 1 h.c_pos).ne' h_pow
 
+section MatchingTraces
+
+variable (h_trace : ∀ l i : ℕ,
+  trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1)))
+include h_trace
+
 /-- Let `A, T⁺, T⁻, e` and `A', T⁺', T⁻', e'` satisfy the line relations (`T⁺`, `T⁻` adjoint,
 `T⁺ T⁻ = d (1 + c e)`, `A` commuting with both) for the same `c, d > 0`. If the traces of
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then for
 each non-zero `α` the idempotents `e` and `e'` have the same rank on the generalised eigenspaces
 of `A` and `A'` for `α`. -/
-lemma finrank_range_restrictGenEigenspace_eq
-    (h_trace : ∀ l i : ℕ,
-      trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1)))
-    {α : ℂ} (hα : α ≠ 0) :
+lemma finrank_range_restrictGenEigenspace_eq {α : ℂ} (hα : α ≠ 0) :
     finrank ℂ (range (restrictGenEigenspace (T := e) h.commute_mean α)) =
       finrank ℂ (range (restrictGenEigenspace (T := e') h'.commute_mean α)) := by
   -- On the generalised eigenspaces for `α` the operators `T⁺` are invertible, so the traces of
@@ -349,9 +323,7 @@ lemma finrank_range_restrictGenEigenspace_eq
 `A ^ (l + 1) * T⁺ ^ (i + 1)` and `A' ^ (l + 1) * T⁺' ^ (i + 1)` agree for all `l, i`, then so do
 the traces of `A * e` and `A' * e'`, which are those of `A` and `A'` on the ranges of `e` and
 `e'`. -/
-theorem trace_mul_mean_eq
-    (h_trace : ∀ l i : ℕ,
-      trace ℂ B (A ^ (l + 1) * Tp ^ (i + 1)) = trace ℂ B' (A' ^ (l + 1) * Tp' ^ (i + 1))) :
+theorem trace_mul_mean_eq :
     trace ℂ B (A * e) = trace ℂ B' (A' * e') := by
   -- Both traces are sums over a finite set containing the eigenvalues of `A` and `A'`: the term of
   -- `α` is `α` times the rank of the idempotent on the generalised eigenspace for `α`.
@@ -365,6 +337,8 @@ theorem trace_mul_mean_eq
   simp only [(h.restrict_maxGenEigenspace α).idem.isProj_range.trace,
     (h'.restrict_maxGenEigenspace α).idem.isProj_range.trace,
     h.finrank_range_restrictGenEigenspace_eq h' h_trace hα]
+
+end MatchingTraces
 
 end LineRelation
 

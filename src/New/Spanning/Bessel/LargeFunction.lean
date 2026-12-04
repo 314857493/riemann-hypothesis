@@ -268,9 +268,13 @@ lemma isProperMap_besselPairHom_fst (x : 𝔰.G₁) :
   exact ((Homeomorph.smul (x⁻¹ : ConjAct 𝔰.G₁)).trans frameEquiv.toHomeomorph).isProperMap.comp
     (isProperMap_fst_of_compactSpace.restrict inferInstance)
 
+section BesselPairHom
+
+variable (s : 𝔰.besselGraph) (x : 𝔰.G₁)
+
 /-- The first entry of `subOnePair (besselPairHom x) s`, the first component minus one, is the
 conjugate of `s - 1` by `x p`, where `p` is the frame of signs `ε`. -/
-lemma subOnePair_besselPairHom_fst (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma subOnePair_besselPairHom_fst :
     (subOnePair (besselPairHom x) s).fst =
       (x.val * p.matrix)⁻¹.val * ((s.val.fst : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) - 1) *
         (x.val * p.matrix).val := by
@@ -286,12 +290,14 @@ lemma subOnePair_besselPairHom_fst (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
   rfl
 
 /-- The second component of `besselPairHom x s` has the matrix of the image of `s` in `H`. -/
-lemma besselPairHom_snd_val (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma besselPairHom_snd_val :
     ((besselPairHom (ε := ε) x s).snd : Matrix 𝔰.κ 𝔰.κ ℂ) = (s.val.snd : Matrix 𝔰.κ 𝔰.κ ℂ) := rfl
 
 /-- The second entry of `subOnePair (besselPairHom x) s` is the image of `s` in `H`, minus one. -/
-lemma subOnePair_besselPairHom_snd (s : 𝔰.besselGraph) (x : 𝔰.G₁) :
+lemma subOnePair_besselPairHom_snd :
     (subOnePair (besselPairHom (ε := ε) x) s).snd = (s.val.snd : Matrix 𝔰.κ 𝔰.κ ℂ) - 1 := rfl
+
+end BesselPairHom
 
 variable {v : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ} {i₀ : Matrix 𝔰.BesselIndex 𝔰.κ ℂ}
 
@@ -732,26 +738,7 @@ lemma continuous_besselIntegrand (h_cont : Continuous rep) :
   change Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
     l.dsCoeffInFrame (x⁻¹ * (q.snd.val.fst * q.fst)) •
       wave (-simpleRootSum q.snd.val.fst) • WithLp.toLp 2 ((rep q.snd.val.snd⁻¹).val *ᵥ v.ofLp)
-  have h_fst : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ q.snd.val.fst :=
-    continuous_fst.comp (continuous_subtypeVal.comp continuous_snd)
-  have h_snd : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ q.snd.val.snd :=
-    continuous_snd.comp (continuous_subtypeVal.comp continuous_snd)
-  have h1 : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
-      l.dsCoeffInFrame (x⁻¹ * (q.snd.val.fst * q.fst)) :=
-    continuous_dsCoeffInFrame.comp (continuous_const.fun_mul (h_fst.fun_mul continuous_fst))
-  have h_mat : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
-      (q.snd.val.fst : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ) :=
-    Units.continuous_val.comp (continuous_subtypeVal.comp h_fst)
-  have h_srs : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ simpleRootSum q.snd.val.fst :=
-    continuous_finsetSum _ fun _ _ ↦ h_mat.matrix_elem _ _
-  have h2 : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ wave (-simpleRootSum q.snd.val.fst) :=
-    Complex.continuous_exp.comp (h_srs.neg.fun_sub (Complex.continuous_conj.comp h_srs.neg))
-  have h_rep : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦ (rep q.snd.val.snd⁻¹).val :=
-    continuous_subtypeVal.comp (h_cont.comp h_snd.inv)
-  have h3 : Continuous fun q : 𝔰.G₁ × 𝔰.besselGraph ↦
-      WithLp.toLp 2 ((rep q.snd.val.snd⁻¹).val *ᵥ v.ofLp) :=
-    (PiLp.continuous_toLp 2 _).comp (h_rep.matrix_mulVec continuous_const)
-  exact h1.fun_smul (h2.fun_smul h3)
+  fun_prop [simpleRootSum, wave, continuous_dsCoeffInFrame]
 
 /-- For a unit vector `v`, the norm of the integrand `c_λ(x⁻¹ s y) π(s)⁻¹ v` is `|c_λ(x⁻¹ s y)|`,
 as `π` is unitary. -/

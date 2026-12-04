@@ -209,20 +209,25 @@ lemma residueOrZero_eq_zero_iff_lt {x : LocField w} (hx_le : v x ≤ 1) :
     residueOrZero x = 0 ↔ v x < 1 :=
   residueOrZero_eq_zero.trans hx_le.lt_iff_ne.symm
 
+/-- Including a matrix over the local integers in the local field and applying `residueOrZero`
+entrywise gives the matrix of residues of its entries. -/
+lemma map_subtype_residueOrZero {ι κ : Type*} (M : Matrix ι κ (LocInt w)) :
+    (M.map (LocInt w).subtype).map residueOrZero = M.map (residue (LocInt w)) :=
+  Matrix.ext fun i j ↦ residueOrZero_coe (M i j)
+
 omit [DecidableEq n] in
 /-- For matrices z and y with integral entries, the entrywise reduction `New.residueOrZero` of
 z * y is the product of the reductions of z and of y. -/
 lemma map_residueOrZero_mul {y : Matrix n n (LocField w)} (hz : ∀ (i : m) (j : n), v (z i j) ≤ 1)
     (hy : ∀ i j : n, v (y i j) ≤ 1) :
     (z * y).map residueOrZero = z.map residueOrZero * y.map residueOrZero := by
-  ext a b
-  -- The entry of `z * y` comes from a sum of products in the local integers.
-  let s : LocInt w := ∑ k, ⟨z a k, hz a k⟩ * ⟨y k b, hy k b⟩
-  have h_val : s.val = (z * y) a b := by simp [s, Matrix.mul_apply]
-  rw [Matrix.map_apply, ← h_val, residueOrZero_coe, map_sum, Matrix.mul_apply]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [map_mul, Matrix.map_apply, Matrix.map_apply, ← residueOrZero_coe ⟨z a k, hz a k⟩,
-    ← residueOrZero_coe ⟨y k b, hy k b⟩]
+  -- Each entry of the product is a sum of products in the local integers, where reduction is
+  -- a ring homomorphism.
+  obtain ⟨Z, rfl⟩ : ∃ Z : Matrix m n (LocInt w), Z.map (LocInt w).subtype = z :=
+    IsIntMatrix.exists_integral_lift (R := (LocInt w).toSubring) hz
+  obtain ⟨Y, rfl⟩ : ∃ Y : Matrix n n (LocInt w), Y.map (LocInt w).subtype = y :=
+    IsIntMatrix.exists_integral_lift (R := (LocInt w).toSubring) hy
+  simp only [← Matrix.map_mul, map_subtype_residueOrZero]
 
 /-! ### The double cosets and their parametrisation by subspaces -/
 
@@ -314,7 +319,7 @@ lemma exists_residueKer_eq_and_inv_mul_mem_localIntGL (hg : g ∈ basicDoubleCos
   obtain ⟨s, hs⟩ := GeneralLinearGroup.exists_smul_eq_of_finrank_eq h_finrank.symm
   obtain ⟨l, rfl⟩ : ∃ l : localIntGL n w, reduceGL l = s := reduceGL_surjective s
   have h_red : l.val.val.map residueOrZero = (reduceGL l).val :=
-    Matrix.ext fun i j ↦ residueOrZero_coe ⟨l.val i j, l.property.isIntMatrix i j⟩
+    map_subtype_residueOrZero (intGL.toMatrix l)
   refine ⟨g * l, by simpa using mul_mul_mem_basicDoubleCoset hg (one_mem _) l.property, ?_, by simp⟩
   rw [residueKer, Units.val_mul, map_residueOrZero_mul hg.1 l.property.isIntMatrix, h_red,
     mulVecLin_mul, LinearMap.ker_comp]

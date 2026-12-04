@@ -4,9 +4,10 @@ import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Unitary
 import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
 import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import Lib.Shimura.HeckeTower.HeckeData
 import Lib.Adelic.Reduction.FiniteVolume
-import Lib.General.LinearAlgebra.PartnerAlgebra
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import Lib.Shimura.Transfer.MarkedPairs
 
 /-!
@@ -370,13 +371,13 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
     Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
   obtain ⟨B, hB, h_gram_mem⟩ := exists_isCompact_gram_mkAdelicGL_mem E n
   obtain ⟨F, C, Cf, hF, -, hCf, h_mahler⟩ := exists_isBoundedDualBasis hB
-  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (finite_quotient_image_of_isCompact hV hCf)).subset ?_
+  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
   -- `x` is a signed frame for the rational form `J₀`
   rintro _ ⟨x, ⟨_ℓ, J₀, h_frame, h_sig⟩, rfl⟩
   -- The form `J₀` is positive definite at a place `v ≠ v₀`, so it is an invertible matrix `J`.
   obtain ⟨v, hv⟩ : ∃ v : NumberField.InfinitePlace E, v ≠ v₀ := exists_ne v₀
   have h_pos : (J₀.map (Φ v)).PosDef := by simpa [hv] using h_sig v
-  obtain ⟨J, rfl⟩ : IsUnit J₀ := isUnit_of_mapMatrix _ h_pos.isUnit
+  obtain ⟨J, rfl⟩ : IsUnit J₀ := (Matrix.isUnit_map_iff _ _).1 h_pos.isUnit
   -- Mahler's criterion applies to the adelic frame `g = (a, x)`, whose Gram matrix lies in `B`.
   obtain ⟨a, ha⟩ := h_gram_mem J x h_frame
   let g : GL n (𝔸 E) := mkAdelicGL (a, x)
@@ -608,9 +609,12 @@ end DefiniteClass
 
 open DefiniteClass
 
+variable (hN : IsNeat n 𝔑)
+include hN
+
 /-- At a neat level only finitely many orbits of triples have a nonzero definite term
 `countTerm False a w` (the flag `False` selects the orbits whose frame is definite). -/
-lemma finite_support_countTerm_definite (hN : IsNeat n 𝔑) (a : heckeAlgebra n ℂ 𝔑)
+lemma finite_support_countTerm_definite (a : heckeAlgebra n ℂ 𝔑)
     (w : Polynomial E → n → ℂ) : (countTerm False a w).support.Finite := by
   have h_finite_classes : Finite (DefiniteClass n 𝔑) := finite_definiteClass hN
   -- For each `j` the cosets `x_j⁻¹ y x_j K` are distinct, so only finitely many of them lie in the
@@ -634,7 +638,7 @@ lemma finite_support_countTerm_definite (hN : IsNeat n 𝔑) (a : heckeAlgebra n
 `x_j = j.frame` is the frame of the definite class `j` and `K = levelGU n 𝔑`: if `S j` is the
 finite set of the `y : GL n E` with `j.coset y = g K`, for each definite class `j`, then the
 cardinalities of the sets `S j` add up to `1`. -/
-private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)] (hN : IsNeat n 𝔑)
+private lemma sum_card_eq_one_of_isSignedFrame [Fintype (DefiniteClass n 𝔑)]
     {g : GL n (𝔸f E)} (hg : IsSignedFrame g 1) {S : DefiniteClass n 𝔑 → Finset (GL n E)}
     (hS : ∀ (j : DefiniteClass n 𝔑) (y : GL n E), y ∈ S j ↔ j.coset y = QuotientGroup.mk g) :
     ∑ j : DefiniteClass n 𝔑, (1 : ℂ) * (S j).card = 1 := by
@@ -663,8 +667,7 @@ under `K = levelGU n 𝔑`. This space is finite-dimensional, and the trace on i
 `a` acting by right translation equals `∑_j ∑_{y ∈ GL_n(E)} f_a(x_j⁻¹ y x_j) · tr ξ(y)`. In this sum
 `j` runs over the definite classes in `GL_n(E) \ GL_n(𝔸f E) / K` with chosen representatives
 `x_j = j.frame`, and `f_a = heckeCosetFn a` is the function `∑ a_g 1_{gK}` for `a = ∑ a_g [g]`. -/
-lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑)
-    (a : heckeAlgebra n ℂ 𝔑) :
+lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (a : heckeAlgebra n ℂ 𝔑) :
     Module.Finite ℂ (definiteForms 𝔑 ξ) ∧
     (definiteForms.rep 𝔑 ξ a).trace ℂ (definiteForms 𝔑 ξ) =
       ∑ᶠ (j : DefiniteClass n 𝔑) (y : GL n E),
@@ -702,13 +705,13 @@ lemma finite_definiteForms_and_trace_eq_finsum_definiteClass (hN : IsNeat n 𝔑
     exact finsum_congr fun y ↦ by rw [one_mul]; rfl)⟩
 
 /-- At a neat level the space of definite forms with values in `ξ` is finite-dimensional. -/
-lemma finite_definiteForms (hN : IsNeat n 𝔑) : Module.Finite ℂ (definiteForms 𝔑 ξ) :=
+lemma finite_definiteForms : Module.Finite ℂ (definiteForms 𝔑 ξ) :=
   (finite_definiteForms_and_trace_eq_finsum_definiteClass ξ hN 1).left
 
 /-- At a neat level the trace of a Hecke element `a` on the definite forms is the sum, over the
 definite classes `j` and the rational matrices `y`, of `heckeCosetFn a` (the function `∑ a_g [gK]`
 of `a` on cosets) at `x_j⁻¹ y x_j`, where `x_j = j.frame` is the frame of `j`, times `tr (ξ y)`. -/
-lemma trace_definiteForms_eq_finsum_definiteClass (hN : IsNeat n 𝔑) (a : heckeAlgebra n ℂ 𝔑) :
+lemma trace_definiteForms_eq_finsum_definiteClass (a : heckeAlgebra n ℂ 𝔑) :
     (definiteForms.rep 𝔑 ξ a).trace ℂ (definiteForms 𝔑 ξ) =
       ∑ᶠ (j : DefiniteClass n 𝔑) (y : GL n E),
         heckeCosetFn a (j.frame⁻¹ * toFinGL y * j.frame) * (ξ y).trace ℂ W :=
@@ -720,7 +723,7 @@ of `y` is separable. Then the trace of `a` on definite forms is the sum, over al
 of the definite terms `countTerm False a w` (the flag `False` selects definite frames). On the orbit
 of `(x_j K, y⁻¹, μ)` this term is `heckeCosetFn a (x_j⁻¹ y x_j) * w (y⁻¹).charpoly μ`
 (`countTerm_orbit`). -/
-lemma trace_definiteForms_eq_finsum_countTerm (hN : IsNeat n 𝔑) {a : heckeAlgebra n ℂ 𝔑}
+lemma trace_definiteForms_eq_finsum_countTerm {a : heckeAlgebra n ℂ 𝔑}
     {w : Polynomial E → n → ℂ} (ha : IsRegularHecke a)
     (hw : ∀ y : GL n E, y.val.charpoly.Separable →
       (ξ y⁻¹).trace ℂ W = ∑ i : n, w y.val.charpoly i) :

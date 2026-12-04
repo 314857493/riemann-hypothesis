@@ -153,7 +153,7 @@ lemma exists_derivative_dvd_p_pow :
   -- `P'` has degree `< e`, so it is `p ^ m` times a polynomial `Q`
   have h_deg : (X ^ k.e - R).derivative ∈ (WittFq k.f)[X]_k.e := by
     simp only [degreeLT, Submodule.mem_iInf, LinearMap.mem_ker, lcoeff_apply]
-    intro i hi
+    intro i _
     simp [coeff_derivative, coeff_X_pow, hR_deg (i + 1) (by omega), show i + 1 ≠ k.e by omega]
   obtain ⟨Q, h_eq⟩ := exists_eq_smul_of_dvd_theta h_deg h_dvd
   -- the coefficient of `X ^ (e - 1)` in `P'` is `e`, so `p ^ m` divides `e` in `Λ`

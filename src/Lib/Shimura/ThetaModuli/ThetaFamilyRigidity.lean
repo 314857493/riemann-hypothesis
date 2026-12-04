@@ -599,15 +599,17 @@ def HasSpanningCoords : Prop :=
     HasConstFunctions y.groupScheme.hom ∧
     Submodule.span B (Set.range (coordSection y.isProjEmbedding.isLinearSystem)) = ⊤
 
+variable [IsLocalRing R]
+
 /-- The constants of the theta structure of an object `x` over a local ring: the family of
 characters `c s` chosen by the field `theta_law` of the family for `x`. -/
-noncomputable def thetaConstants [IsLocalRing R] : D.dualTorsion → AddChar D.dualTorsion R :=
+noncomputable def thetaConstants : D.dualTorsion → AddChar D.dualTorsion R :=
   (X.theta_law x x.isGroupBaseChange).choose
 
 /-- Over a local ring, the linear system of an object is a theta structure for the restriction of
 the level points to the group `D.dualTorsion` and the Lagrangian `D.lagrangian ∩ D.dualTorsion`,
 with the constants `x.thetaConstants`. -/
-lemma isThetaStructure [IsLocalRing R] :
+lemma isThetaStructure :
     IsThetaStructure (D.lagrangian.addSubgroupOf D.dualTorsion)
       (AddMonoidHom.comp x.levelPoints (AddSubgroup.inclusion D.dualTorsion_le_levelTorsion))
       x.isProjEmbedding.isLinearSystem x.thetaConstants :=
@@ -633,26 +635,17 @@ variable {E k : Type} {B : Type} [Field E] [CMBase E] {D : PEL E} [Field k]
   {X : ThetaFamily D Z τ} {x : ThetaObject X (Spec ⟨k⟩)}
   [CommRing B] [IsLocalRing B] [IsNoetherianRing B]
 
-/-- Let `x` be a rigid object (`New.ThetaObject.HasSpanningCoords`) over a field `k` of prime
-characteristic `l`: on every pull-back of `x` to a noetherian local ring, the global functions on
-the abelian scheme are constant and the coordinates span the sections of the line bundle. Let `w` be
-a pull-back of `x` to `S`, and `y` a point of `w.groupScheme` with values in a local noetherian ring
-`B`. Suppose that (a) `l ^ m` kills the restriction of `y` to some nonempty affine scheme over
-`Spec B`, and (b) `y` is in the kernel of the polarisation: it pairs to zero (`New.Pic.pairing`)
-with every point, after any base change. Then `y = 0`. -/
-lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact l.Prime] [CharP k l]
-    {S : Scheme} {b : S ⟶ Spec (CommRingCat.of k)} {w : ThetaObject X S}
-    (hb : w.IsPullbackAlong b x) {t : Spec ⟨B⟩ ⟶ S} (y : Over.mk t ⟶ w.groupScheme) (m : ℕ)
-    {C : CommRingCat} (a : Spec C ⟶ Spec ⟨B⟩) [Nontrivial C]
-    (h_pow_zero : l ^ m • (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ y = 0)
-    (h_ker : ∀ ⦃T : Over S⦄ (a : T ⟶ .mk t) (z : T ⟶ w.groupScheme),
-      w.lineBundle.picClass.pairing (a ≫ y) z = 0) :
-    y = 0 := by
-  -- Read `y` as a section `z` of the pull-back `x'` to `B`. By the theta structure the order of
-  -- `D.dualTorsion`, which is prime to `l`, kills `z`; so `z` vanishes on `Spec C`, hence
-  -- everywhere.
-  obtain ⟨x', hp⟩ := w.exists_isPullbackAlong t
-  obtain ⟨z, rfl⟩ := (hp.isGroupBaseChange.pointEquiv (T := .mk (𝟙 _))).surjective y
+omit [IsNoetherianRing B] in
+/-- If `x'` over a local ring `B` is the pullback of `w` over `S` along `t : Spec B ⟶ S` (`hp`),
+and a section `z` of `x'.groupScheme` maps under `hp.isGroupBaseChange.pointEquiv` to a point of
+`w.groupScheme` that pairs to zero (`New.Pic.pairing`) with every point after any base change,
+then the translation by `z` lifts to `x'.lineBundle`. -/
+private lemma exists_isTranslationLift_of_pairing_eq_zero {S : Scheme} {w : ThetaObject X S}
+    {t : Spec ⟨B⟩ ⟶ S} {x' : ThetaObject X (Spec ⟨B⟩)} (hp : x'.IsPullbackAlong t w)
+    (z : Over.mk (𝟙 (Spec ⟨B⟩)) ⟶ x'.groupScheme)
+    (h_ker : ∀ ⦃T : Over S⦄ (a : T ⟶ .mk t) (u : T ⟶ w.groupScheme),
+      w.lineBundle.picClass.pairing (a ≫ hp.isGroupBaseChange.pointEquiv z) u = 0) :
+    ∃ Φ : Module.End B (x'.lineBundle.H0 B), IsTranslationLift x'.lineBundle z Φ := by
   -- `z` pairs to zero with the universal point, so its translation lifts to `x'.lineBundle`.
   have h_pair : x'.lineBundle.picClass.pairing
       (SemiCartesianMonoidalCategory.toUnit x'.groupScheme ≫ z) (𝟙 x'.groupScheme) = 0 := by
@@ -668,10 +661,27 @@ lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact
     simp only [Pic.pairing, hp.isGroupBaseChange.atPoint_picClass_pull, LinearEquiv.map_add,
       LinearEquiv.map_zero, h_eq1, h_eq2]
     exact h0
-  obtain ⟨Φ, hΦ⟩ := exists_isTranslationLift_iff.mpr h_pair
+  exact exists_isTranslationLift_iff.mpr h_pair
+
+section SpanningCoords
+
+variable (hx : x.HasSpanningCoords)
+include hx
+
+/-- If `x` is a rigid object (`New.ThetaObject.HasSpanningCoords`) over a field `k` of prime
+characteristic `l`, `x'` is a pullback of `x` to a local Noetherian ring `B`, the translation by
+a section `z` of `x'.groupScheme` lifts to `x'.lineBundle`, and `l ^ m` kills the restriction of
+`z` to a nonempty affine scheme `Spec C` over `Spec B` for a natural number `m`, then `z = 0`. -/
+private lemma eq_zero_of_isTranslationLift {l : ℕ} [hl : Fact l.Prime]
+    [CharP k l] {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)}
+    {x' : ThetaObject X (Spec ⟨B⟩)} (hb : x'.IsPullbackAlong b x)
+    {z : Over.mk (𝟙 (Spec ⟨B⟩)) ⟶ x'.groupScheme} {Φ : Module.End B (x'.lineBundle.H0 B)}
+    (hΦ : IsTranslationLift x'.lineBundle z Φ) {m : ℕ} {C : CommRingCat}
+    {a : Spec C ⟶ Spec ⟨B⟩} [Nontrivial C]
+    (h_pow_fibre : l ^ m • (SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z) = 0) :
+    z = 0 := by
   -- For a rigid theta structure such a section is killed by the order of the index group.
-  have h_pb : x'.IsPullbackAlong (t ≫ b) x := by rw [IsPullbackAlong, assoc, hb, hp]
-  obtain ⟨h_const, h_span⟩ := hx h_pb
+  obtain ⟨h_const, h_span⟩ := hx hb
   have h_card : Nat.card D.dualTorsion • z = 0 :=
     x'.isThetaStructure.card_nsmul_eq_zero_of_isTranslationLift h_const h_span x'.isProjEmbedding hΦ
   -- The order of `D.dualTorsion` is a unit in `k`, hence prime to the characteristic `l`.
@@ -680,27 +690,51 @@ lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact
   -- Both `Nat.card D.dualTorsion` and `l ^ m` kill the value `z₀` of `z` on `Spec C`.
   let z₀ : Over.mk a ⟶ x'.groupScheme := SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z
   have h_card_fibre : Nat.card D.dualTorsion • z₀ = 0 := by simp [z₀, ← comp_nsmul, h_card]
-  have h_pow_fibre : l ^ m • z₀ = 0 := by
-    apply hp.isGroupBaseChange.pointEquiv.injective
-    have h_z0 : hp.isGroupBaseChange.pointEquiv z₀ =
-        (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ hp.isGroupBaseChange.pointEquiv z :=
-      hp.isGroupBaseChange.pointEquiv_precomp _ _
-    rw [map_nsmul, LinearEquiv.map_zero, h_z0]
-    exact h_pow_zero
   have h_fibre : z₀ = 0 :=
     (nsmul_eq_zero_iff_of_coprime (hl.out.coprime_pow_of_not_dvd h_not_dvd)).mp
       ⟨h_card_fibre, h_pow_fibre⟩
   -- A section of invertible order that vanishes on a nonempty affine scheme is zero.
+  exact eq_zero_of_nsmul_eq_zero_of_comp_eq_zero
+    x'.smoothOfRelativeDimension x'.isThetaStructure.isUnit_card h_card h_fibre
+
+/-- Let `x` be a rigid object (`New.ThetaObject.HasSpanningCoords`) over a field `k` of prime
+characteristic `l`: on every pull-back of `x` to a noetherian local ring, the global functions on
+the abelian scheme are constant and the coordinates span the sections of the line bundle. Let `w` be
+a pull-back of `x` to `S`, and `y` a point of `w.groupScheme` with values in a local noetherian ring
+`B`. Suppose that (a) `l ^ m` kills the restriction of `y` to some nonempty affine scheme over
+`Spec B`, and (b) `y` is in the kernel of the polarisation: it pairs to zero (`New.Pic.pairing`)
+with every point, after any base change. Then `y = 0`. -/
+lemma eq_zero_of_pairing_eq_zero {l : ℕ} [hl : Fact l.Prime] [CharP k l]
+    {S : Scheme} {b : S ⟶ Spec (CommRingCat.of k)} {w : ThetaObject X S}
+    (hb : w.IsPullbackAlong b x) {t : Spec ⟨B⟩ ⟶ S} (y : Over.mk t ⟶ w.groupScheme) (m : ℕ)
+    {C : CommRingCat} (a : Spec C ⟶ Spec ⟨B⟩) [Nontrivial C]
+    (h_pow_zero : l ^ m • (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ y = 0)
+    (h_ker : ∀ ⦃T : Over S⦄ (a : T ⟶ .mk t) (z : T ⟶ w.groupScheme),
+      w.lineBundle.picClass.pairing (a ≫ y) z = 0) :
+    y = 0 := by
+  -- Read `y` as a section `z` of the pullback `x'` to `B`. Its translation lifts to
+  -- `x'.lineBundle`, and `l ^ m` kills its value on `Spec C`, so rigidity forces `z = 0`.
+  obtain ⟨x', hp⟩ := w.exists_isPullbackAlong t
+  obtain ⟨z, rfl⟩ := (hp.isGroupBaseChange.pointEquiv (T := .mk (𝟙 _))).surjective y
+  obtain ⟨Φ, hΦ⟩ := exists_isTranslationLift_of_pairing_eq_zero hp z h_ker
+  have h_pb : x'.IsPullbackAlong (t ≫ b) x := by rw [IsPullbackAlong, assoc, hb, hp]
+  have h_pow_fibre : l ^ m • (SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z) = 0 := by
+    apply hp.isGroupBaseChange.pointEquiv.injective
+    have h_z0 : hp.isGroupBaseChange.pointEquiv
+        (SemiCartesianMonoidalCategory.toUnit (Over.mk a) ≫ z) =
+        (homMk a : Over.mk (a ≫ t) ⟶ Over.mk t) ≫ hp.isGroupBaseChange.pointEquiv z :=
+      hp.isGroupBaseChange.pointEquiv_precomp _ _
+    rw [map_nsmul, LinearEquiv.map_zero, h_z0]
+    exact h_pow_zero
   exact hp.isGroupBaseChange.pointEquiv.map_eq_zero_iff.mpr <|
-    eq_zero_of_nsmul_eq_zero_of_comp_eq_zero
-      x'.smoothOfRelativeDimension x'.isThetaStructure.isUnit_card h_card h_fibre
+    hx.eq_zero_of_isTranslationLift h_pb hΦ h_pow_fibre
 
 /-- Rigidity. Let x be a rigid object (`New.ThetaObject.HasSpanningCoords`) over the field k, x₁ its
 pull-back along b to a local noetherian ring B, and x₂ another object over B. Let j : x₁ → x₂ be an
 O_E-linear homomorphism of the group schemes that respects the maps from O_E (`h_baseHom`), the
 pairings of the line bundles (`h_pairing`) and the level points (`h_levelPoints`). Then x₁ = x₂, and
 j commutes with the projections to the family. -/
-lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
+lemma eq_and_comp_toFamily_eq_of_hom {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
     {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)} (hb : x₁.IsPullbackAlong b x)
     (h_baseHom : x₁.baseHom = x₂.baseHom) (j : x₁.groupScheme ⟶ x₂.groupScheme)
     [h_linear_j : IsLinear j]
@@ -740,6 +774,8 @@ lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : The
     rw [← assoc, j.w, ← h_base]
     exact x₁.toFamily.w.symm
   exact ⟨h_base, X.embeds.ext ((LineBundle.pull_comp _ _ _).trans h_pull) h_w⟩
+
+end SpanningCoords
 
 end New.ThetaObject.HasSpanningCoords
 

@@ -330,9 +330,7 @@ lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π
       exact hs_int i
     · simpa only [z, smul_vecMul, sub_vecMul, Pi.smul_apply, Pi.sub_apply] using
         mem_smul_intVectors_iff.1 h_rest i
-  refine mem_smul_intVectors_iff.2 ?_
-  simpa only [mulVec_transpose, vecMul_vecMul, U.mul_inv, vecMul_one] using
-    hU.isIntMatrix_inv.transpose.mulVec h_values
+  exact mem_smul_intVectors_iff.2 ((vecMul_mem_intVectors_iff hU).1 h_values)
 
 /-- **Few forms vanish on a sublattice.** Let the CM field `E` contain a primitive 5040th root of
 unity. Let `m` be a basis of a primitive sublattice of rank `r` and corank `l` in `Ô ^ π`, and let
@@ -356,8 +354,8 @@ lemma encard_le_of_vecMul_mem_smul {α π : Type} [Fintype π] {r l : ℕ} {B : 
     (isValuationPair_Ô.exists_firstCols_iff e).2 hm
   let W (a : α) : Fin r → 𝔸f E := d⁻¹ • Y a ᵥ* (firstCols e U * A.val)
   let rest (a : α) (i : Fin l) : 𝔸f E := (Y a ᵥ* U.val) (e (.inr i))
-  have h_rest_int (a : α) (ha : a ∈ B) : rest a ∈ intVectors (Ô E) (Fin l) := fun i ↦ by
-    simpa only [mulVec_transpose] using hU.isIntMatrix.transpose.mulVec (hY a ha) (e (.inr i))
+  have h_rest_int (a : α) (ha : a ∈ B) : rest a ∈ intVectors (Ô E) (Fin l) :=
+    fun i ↦ hU.isIntMatrix.vecMul (hY a ha) (e (.inr i))
   have hW_int (a : α) (ha : a ∈ B) : W a ∈ intVectors (Ô E) (Fin r) :=
     mem_smul_intVectors_iff.1 (h_kills a ha)
   have hA_pos : 0 < genIndex A.val.det := genIndex_pos A.det
@@ -459,11 +457,8 @@ lemma exists_saturatedLattice_encard_rowVanishesModPiN_le (u : Gf E 𝔰.κ)
         discriminant r L = sublatticeDiscriminant u.val.val_inv V * genIndex A.val.det :=
     hL.exists_eq_colLattice_sublatticeBasis_mul u.val.val_inv h_le
   let m : Matrix 𝔰.κ (Fin (finrank E V)) (𝔸f E) := (sublatticeBasis u.val.val_inv V).val
-  have hm : IsPrimitiveMatrix (Ô E) (u.val.inv * m) :=
-    isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V
-  have h_inv : HasLeftInv m := by
-    obtain ⟨p, -, hp⟩ := hm.right
-    exact ⟨p * u.val.inv, by rw [Matrix.mul_assoc, hp]⟩
+  have h_inv : HasLeftInv m :=
+    (isPrimitiveMatrix_mul_sublatticeBasis u.val.val_inv V).hasLeftInv.of_mul
   have h_index : submoduleIndex (colLattice (Ô E) (m * A.val)) (saturatedLattice u.val.val_inv V) =
       genIndex A.val.det := submoduleIndex_colLattice_mul h_inv hA
   refine ⟨V, rfl, colLattice_mul_le m hA, ?_, by rw [h_index, h_disc], ?_⟩
@@ -493,11 +488,8 @@ lemma one_le_sublatticeDiscriminant_unimodular (u : Gf E 𝔰.κ) (V : Submodule
     1 ≤ sublatticeDiscriminant u.val.val_inv V := by
   refine one_le_sublatticeDiscriminant u.val.val_inv V fun m hm ↦ ?_
   -- As `u⁻¹` is unitary, the Gram matrix of `m` is that of the integral matrix `u⁻¹ m`.
-  have h_unitary : (u.val.inv)ᴴ * u.val.inv = 1 := by
-    simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 u⁻¹.property
   have h_gram : (u.val.inv * m)ᴴ * (u.val.inv * m) = mᴴ * m := by
-    rw [conjTranspose_mul, Matrix.mul_assoc, ← Matrix.mul_assoc _ u.val.inv, h_unitary,
-      Matrix.one_mul]
+    simpa using U.gram_invariant u⁻¹ m m
   rw [← h_gram]
   exact hm.conjTranspose.mul hm
 

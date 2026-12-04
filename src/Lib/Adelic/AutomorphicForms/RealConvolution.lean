@@ -336,10 +336,15 @@ theorem Space.petersson_realConv_right (hF : IsBoundedMeasurable F) (hα : Integ
   have hF'_int : Integrable (star F') V.quotMeasure := hF'.memLp_top.star.integrable le_top
   simpa [petersson] using integral_mul_realConv hF hα hF'_int id measurable_id
 
+section LevelRealConv
+
+variable (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
+include hF
+
 /-- If F on G is measurable, bounded and right invariant under an open subgroup of G_f, and α is
 integrable on G_∞, then R(α)F is continuous. -/
-theorem continuous_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
-    (h_level : HasLevel F K) (hα : Integrable α) : Continuous (realConv α F) := by
+theorem continuous_realConv (h_level : HasLevel F K) (hα : Integrable α) :
+    Continuous (realConv α F) := by
   obtain ⟨C, hC⟩ := hF.bounded
   -- At `g`, the difference `R(α)F(gz) - R(α)F(g)` is `o(C)` as `z → 1`.
   refine continuous_iff_continuousAt.2 fun g ↦ ?_
@@ -354,8 +359,8 @@ theorem continuous_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurabl
 /-- If F on G is measurable, bounded, left Γ-invariant and right invariant under an open
 subgroup of G_f, and α is integrable on G_∞, then R(α)F is automorphic (continuous,
 Γ-invariant, with a level) and bounded. -/
-theorem Space.isAutomorphic_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
-    (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K) (hα : Integrable α) :
+theorem Space.isAutomorphic_realConv (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K)
+    (hα : Integrable α) :
     V.IsAutomorphic (realConv α F) ∧ IsBoundedMeasurable (realConv α F) := by
   obtain ⟨C, hC⟩ := hF.bounded
   -- The bound is `C` times the L¹ norm of `α`; the invariances pass under the integral.
@@ -372,8 +377,8 @@ subgroup of G_f, and F on G bounded, measurable, left invariant under the subgro
 invariant under K. Then R(α)F(g) = ∫_{G_∞} α(x) F(gx) dx is a form of type α (automorphic, bounded
 and fixed by R(α)) fixed by right translation by K, that is an element of
 `New.levelSpace (V.formRep α) K`. -/
-theorem Space.exists_form_eq_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBoundedMeasurable F)
-    (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K) (hα : IsIdempotentKernel α) :
+theorem Space.exists_form_eq_realConv (hF_rat : V.Γ.FixesLeft F) (hF_level : HasLevel F K)
+    (hα : IsIdempotentKernel α) :
     ∃ y : levelSpace (V.formRep α) K.toSubgroup, (y.val : G E s → ℂ) = realConv α F := by
   obtain ⟨h_aut, h_bdd⟩ := isAutomorphic_realConv K hF hF_rat hF_level hα.integrable
   -- R(α) fixes R(α)F because α * α = α.
@@ -382,6 +387,8 @@ theorem Space.exists_form_eq_realConv (K : OpenSubgroup (Gf E n)) (hF : IsBounde
       realConv_realConv hF hα.integrable hα.integrable 1
   exact ⟨⟨⟨realConv α F, h_aut, h_bdd.bounded, fun _ ↦ h_fix⟩,
     mem_levelSpace_formRep_iff.2 (hasLevel_realConv K hF_level)⟩, rfl⟩
+
+end LevelRealConv
 
 end New
 
