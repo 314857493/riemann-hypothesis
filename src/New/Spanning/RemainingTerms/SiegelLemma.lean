@@ -394,12 +394,14 @@ lemma finrank_ker_conjTranspose {t s : ℕ} (hts : t + s = Fintype.card κ) {x :
 
 variable [DecidableEq κ]
 
+omit [DecidableEq κ] in
 /-- Let `E` be a CM field with a chosen CM type (`CMType E`), and let `x`, `y`, `B` be matrices over
 `E`. If the columns of `y` span the hermitian orthogonal `ker xᴴ` of the columns of `x` and `B` is
 invertible, then the hermitian orthogonal of the columns of `y Bᵀ` is the column span of `x`. -/
 lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y : Matrix κ (Fin s) E}
     (hy : colSpan y = xᴴ.mulVecLin.ker) {B : Matrix (Fin s) (Fin s) E} (hB : B.det ≠ 0) :
     (y * Bᵀ)ᴴ.mulVecLin.ker = colSpan x := by
+  classical
   have hxy : xᴴ * y = 0 := mul_eq_zero_of_colSpan_le_ker hy.le
   have hyx : yᴴ * x = 0 := by simpa using congrArg conjTranspose hxy
   obtain ⟨f, g, h_split⟩ := exists_mul_add_mul_eq_one hy.ge
