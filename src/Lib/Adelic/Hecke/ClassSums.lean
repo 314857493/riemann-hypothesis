@@ -494,8 +494,9 @@ lemma classSum_card_orbit (G H : Type*) {X : Type*} [Group G] [Group H] [MulActi
     rw [← classAut_eq_mackeySubgroup]
     infer_instance
   -- Apply the rational-valued unfolding formula and then pass to real coefficients.
-  have h_sum := (TauCeti.doubleCosetClassSum_ncard_orbit_inter Γ K e ι hι he finite_stabilizer).trans
-    (TauCeti.doubleCosetClassSum_one (Γ := Γ.comap ι) (K := K.comap ι)).symm
+  have h_sum :=
+    (TauCeti.doubleCosetClassSum_ncard_orbit_inter Γ K e ι hι he finite_stabilizer).trans
+      (TauCeti.doubleCosetClassSum_one (Γ := Γ.comap ι) (K := K.comap ι)).symm
   have h_real := congrArg (Rat.castHom ℝ).toAddMonoidHom h_sum
   rw [TauCeti.map_doubleCosetClassSum, TauCeti.map_doubleCosetClassSum] at h_real
   have cast_rat (q : ℚ) : (Rat.castHom ℝ).toAddMonoidHom q = (q : ℝ) := rfl
