@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Subfunctor.Subobject
 import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.Linter.HaveILetI
+import TauCeti.Algebra.Category.Ring.TestRing
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
 
@@ -394,28 +395,13 @@ lemma IsAcyclicOver.isCohomEquiv (hB : IsDomain B) (hB' : IsDomain B') (u : T' �
 /-- A filtered colimit of test rings, taken in commutative rings, is a test ring: absolutely
 integrally closed, comparable for divisibility after splitting by an idempotent, and reduced. -/
 lemma IsTest.filtered_colimit (hL : ∀ j : J, IsTest (L.obj j)) : IsTest ↑(colimit L) := by
-  classical
-  -- every element `x` of the colimit has a representative `y x` at a stage `j x`
-  choose j y hy using colimit_exists_rep L
-  -- the elements of a finite set `s` have representatives `z s x` at one common stage
-  have h_common (s : Finset ↑(colimit L)) (x : ↑(colimit L)) (hx : x ∈ s) :
-      ∃ w : L.obj (sup (s.image j) ∅), ι L (sup (s.image j) ∅) w = x :=
-    ⟨_, (w_apply L (toSup (s.image j) ∅ (Finset.mem_image_of_mem j hx)) (y x)).trans (hy x)⟩
-  choose! z hz using h_common
-  refine ⟨⟨fun P ↦ ?_⟩, fun f g ↦ ?_, ⟨fun x ⟨n, hn⟩ ↦ ?_⟩⟩
-  · -- the coefficients of `P` lift to one stage, where the lift has a root
-    exact (hL _).exists_root_of_coeffs_subset_range fun x hx ↦ ⟨z P.coeffs x, hz P.coeffs x hx⟩
-  · -- compare representatives of `f` and `g` at one stage, and map the idempotent to the colimit
-    obtain ⟨e, he_idem, h_f_dvd, h_g_dvd⟩ := (hL _).isComparableRing (z {f, g} f) (z {f, g} g)
-    refine ⟨ι L _ e, he_idem.map (ι L _).hom, ?_, ?_⟩
-    · simpa [hz {f, g}] using map_dvd (ι L _).hom h_f_dvd
-    · simpa [hz {f, g}] using map_dvd (ι L _).hom h_g_dvd
-  · -- a representative of `x ^ n` vanishes at a later stage `i`, which is reduced
-    have h_pow : ι L (j x) (y x ^ n) = ι L (j x) 0 := by rw [map_pow, hy x, hn, map_zero]
-    obtain ⟨i, f, h_fg⟩ := ((isColimit L).eq_iff' (y x ^ n) 0).mp h_pow
-    have h_zero : L.map f (y x) = 0 :=
-      (hL i).isReduced.eq_zero _ ⟨n, by rw [← map_pow, h_fg, map_zero]⟩
-    rw [← hy x, ← w_apply L f (y x), h_zero, map_zero]
+  have (j : J) : TauCeti.IsTestRing (L.obj j) :=
+    { exists_root := (hL j).exists_root
+      eq_zero := (hL j).isReduced.eq_zero
+      exists_isIdempotentElem_dvd_mul := (hL j).isComparableRing }
+  have h : TauCeti.IsTestRing ↑(colimit L) := TauCeti.IsTestRing.of_isColimit (isColimit L)
+  exact ⟨⟨h.toIsAbsolutelyIntegrallyClosed.exists_root⟩,
+    h.exists_isIdempotentElem_dvd_mul, h.toIsReduced⟩
 
 /-- If B is a test ring and q : T → h_B is bijective on points in every test ring, then H⁰(T, Λ)
 is, via q, the group of locally constant functions Spec B → Λ, and Hⁿ(T, Λ) = 0 for n > 0. -/
