@@ -591,10 +591,7 @@ omit [IsTopologicalGroup G] [(volume : Measure G).IsMulRightInvariant] [LocallyC
 squared absolute value of the kernel. -/
 theorem IsIdempotentKernel.apply_one_nonneg (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) :
     0 ≤ d := by
-  have h : (d : ℂ) = (∫ g : G, ‖ψ g‖ ^ 2 : ℝ) := by
-    simpa [hψ_one, hψ.apply_inv, Complex.mul_conj', ← integral_complex_ofReal] using
-      (hψ.convolution_self 1).symm
-  rw [Complex.ofReal_injective h]
+  rw [Complex.ofReal_injective (hψ_one.symm.trans hψ.toTauCeti.apply_one_eq_integral_norm_sq)]
   positivity
 
 /-- If `w : G → Lp E 2 ν` is bounded strongly measurable and each `w a` represents the right
