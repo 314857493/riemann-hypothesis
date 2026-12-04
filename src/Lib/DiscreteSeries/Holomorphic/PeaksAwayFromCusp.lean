@@ -89,9 +89,10 @@ lemma exists_int_separating {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → 
 
 /-- For an injective `o`, the sum of `x l` over `o l < o k + 1` is the sum over `o l < o k` plus
 `x k`. -/
-lemma sum_filter_lt_add_one {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
+lemma sum_filter_lt_add_one {n : Type} [Fintype n] {o : n → ℤ}
     (o_inj : Injective o) (x : n → ℝ) (k : n) :
     ∑ l : n with o l < o k + 1, x l = (∑ l : n with o l < o k, x l) + x k := by
+  let : DecidableEq n := Classical.decEq n
   simp [le_iff_eq_or_lt, o_inj.eq_iff, filter_or, filter_eq', add_comm]
 
 /-- If `v` is isotropic for `J = diag s`, then `M = 1 - t v v^* J` has the Gram matrix
@@ -317,11 +318,12 @@ lemma one_sub_mul_sum_filter_pos {n : Type} [Fintype n] {s : n → ℤˣ}
 /-- For an injective `o` and numbers `p a = 1 - τ ∑ (x l, o l < a)`, the sum of
 `log (p (o k + 1)) - log (p (o k))` over an initial segment `T` of the order `o` is
 `log (1 - τ ∑ (x k, k ∈ T))`. -/
-lemma sum_log_sub_log_eq {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
+lemma sum_log_sub_log_eq {n : Type} [Fintype n] {o : n → ℤ}
     {x : n → ℝ} {τ : ℝ} {p : ℤ → ℝ} (o_inj : Injective o)
     (hp : ∀ a : ℤ, p a = 1 - τ * ∑ l : n with o l < a, x l) (T : Finset n)
     (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
     ∑ k ∈ T, ((p (o k + 1)).log - (p (o k)).log) = Real.log (1 - τ * ∑ k ∈ T, x k) := by
+  classical
   induction T using Finset.induction_on_max_value o with
   | empty => simp
   | insert a S haS h_max ih =>
@@ -364,7 +366,7 @@ Suppose `1 - τ * ∑ (x l, o l < a)` is positive for every `a`, `y - η = 1 - (
 `1 < y` and `0 < η ≤ 1 / 2`, and each diagonal entry `b k k` equals
 `exp ((log (1 - τ * ∑ (x l, o l < o k + 1)) - log (1 - τ * ∑ (x l, o l < o k))) / 2)`. Then
 `‖diagChar u b‖ ≤ exp (2 * B * η) / √y`. -/
-private lemma norm_diagChar_le_of_log_ratio {n : Type} [Fintype n] [DecidableEq n]
+private lemma norm_diagChar_le_of_log_ratio {n : Type} [Fintype n]
     {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
     (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B)
     (hB₂ : 2 ≤ B) (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
@@ -373,6 +375,7 @@ private lemma norm_diagChar_le_of_log_ratio {n : Type} [Fintype n] [DecidableEq 
     (b_diag : ∀ k : n, b k k = Real.exp (((1 - τ * ∑ l : n with o l < o k + 1, x l).log -
       (1 - τ * ∑ l : n with o l < o k, x l).log) / 2)) :
     ‖diagChar u b‖ ≤ Real.exp (2 * B * η) / √y := by
+  classical
   have o_inj : Injective o := ho.1
   let p (a : ℤ) : ℝ := 1 - τ * ∑ l : n with o l < a, x l
   -- `L k` is the logarithm of `p (o k + 1) / p (o k)`, and `b k k = exp (L k / 2)`.

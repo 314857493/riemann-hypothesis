@@ -101,7 +101,7 @@ lemma exists_det_ne_zero {S D : Type*} [CommRing S] [Semiring D] [Nontrivial D] 
     have hdet : R (det (N.updateRow k x)) ≠ 0 := by
       simpa [← cramer_transpose_apply, cramer_eq_adjugate_mulVec, ← adjugate_transpose]
     have h_rows_sub : {l | N l ∈ X} ⊆ {l | N.updateRow k x l ∈ X} := fun l _ ↦ by
-      by_cases hlk : l = k <;> simp_all
+      by_cases l = k <;> simp_all
     exact hk (hmax hdet h_rows_sub (show k ∈ {l | N.updateRow k x l ∈ X} by simpa using hx))
   -- So `R` kills that column, hence also `det N`, expanded along row `k`.
   have h_col : ∀ i : d, R (N.adjugate i k) = 0 := h_sep (N.adjugate · k) hkill
@@ -279,7 +279,7 @@ lemma exists_mul_eq_tau_pow_and_map_dvd {U' : Matrix d d BPlus}
       (p : BPlus) ^ m * y =
         algebraMap Ainf BPlus a + (p : BPlus) ^ (m + 0) * algebraMap Ainf BPlus mu ^ h * w :=
     y.exists_Ainf_approx 0 h
-  choose k a w hw_mem hka using h_approx
+  choose k a w _ hka using h_approx
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ∀ i : d × d, (k ∘ U.uncurry) i ≤ n := Finite.exists_le _
   -- With a common exponent `n`, the matrix of approximations is `U` times a matrix over `B⁺`.
   have hX : (U.map fun y : BPlus ↦ p ^ (n - k y) * a y).map ainfToBPlus =
