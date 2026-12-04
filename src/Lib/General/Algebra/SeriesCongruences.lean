@@ -12,17 +12,17 @@ import Mathlib.RingTheory.PowerSeries.Expand
 /-!
 # Power series with prime power exponents, congruences and convergent sums
 
-This file studies power series of the form `∑_{i ∈ I} z ^ p ^ i` and congruences between power
+This file studies power series supported in degrees `p ^ i` and congruences between power
 series modulo a constant `π`, with the facts on continuity and convergent sums that are needed to
 work with such congruences.
 
 ## Main definitions and results
 
-* `New.primePowerSeries`: the series `∑_{i ∈ I} z ^ p ^ i`.
+* `New.primePowerSeries`: the coefficient is `1` at degrees `p ^ i` for `i ∈ I` and `0` elsewhere.
 * `New.primePowerSeries_even_pow`: in characteristic `p` the `p`-th power of `∑_{i even} z ^ p ^ i`
   is `∑_{i odd} z ^ p ^ i`.
-* `New.exists_eq_pow_add_pow_of_coeff_mul_ne_zero`: a product of two series `∑_{i ∈ I} z ^ p ^ i`
-  has only terms of the degrees `p ^ i + p ^ j`.
+* `New.exists_eq_pow_add_pow_of_coeff_mul_ne_zero`: a product of two such series has terms only in
+  degrees `p ^ i + p ^ j`.
 * `New.dvd_sum_pow_sub_sum`: for a prime `p` the `p ^ j`-th powers are additive modulo a divisor of
   `p`.
 * `New.continuous_subst_of_constantCoeff_eq_zero`: substitution of finitely many series without
@@ -53,8 +53,8 @@ variable {R : Type*} [CommRing R] {p : ℕ} {I J : Set ℕ}
 
 variable (R p I) in
 open Classical in
-/-- The series `∑_{i ∈ I} z ^ p ^ i` over `R`: its coefficient of degree `n` is `1` if `n = p ^ i`
-for some `i ∈ I`, and `0` otherwise. -/
+/-- The series over `R` with coefficient `1` in each distinct degree `p ^ i` for `i ∈ I` and `0`
+elsewhere. For `2 ≤ p` this is `∑_{i ∈ I} z ^ p ^ i`. -/
 noncomputable def primePowerSeries : R⟦X⟧ :=
   mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
 
@@ -83,9 +83,8 @@ lemma primePowerSeries_even_pow [Fact p.Prime] [CharP R p] :
   simp only [primePowerSeries, coeff_mk, Set.mem_ofPred_eq, ← h_exp, ← ite_and,
     apply_ite (frobenius R p), map_one, map_zero]
 
-/-- The product of `primePowerSeries R p I = ∑_{i ∈ I} z ^ p ^ i` and
-`primePowerSeries R p J = ∑_{j ∈ J} z ^ p ^ j` has only terms of the degrees `p ^ i + p ^ j` with
-`i ∈ I` and `j ∈ J`. -/
+/-- Every nonzero coefficient of `primePowerSeries R p I * primePowerSeries R p J` has degree
+`p ^ i + p ^ j` for some `i ∈ I` and `j ∈ J`. -/
 lemma exists_eq_pow_add_pow_of_coeff_mul_ne_zero {n : ℕ}
     (h_coeff : coeff n (primePowerSeries R p I * primePowerSeries R p J) ≠ 0) :
     ∃ i ∈ I, ∃ j ∈ J, n = p ^ i + p ^ j := by

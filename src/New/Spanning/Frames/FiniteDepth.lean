@@ -284,14 +284,12 @@ theorem exists_unit_multiple_of_prod_mem (j K : ℕ) (r : ℕ → Aˣ)
       finHeadWeight K j r = √(genIndex β.val) ^ K := by
   let β : Aˣ := ∏ l ∈ Finset.range (j + 1), ∏ a ∈ Finset.range l, r a
   have h_weight : finHeadWeight K j r = √(genIndex β.val) ^ K := by
-    unfold β
-    induction j with
-    | zero => simp [finHeadWeight]
-    | succ j ih =>
-      have h_last : (∏ a ∈ Finset.range (j + 1), r a).val ∈ integers := h_minor (j + 1) le_rfl
-      rw [finHeadWeight, prod_range_succ, ← finHeadWeight,
-        ih fun l hl ↦ h_minor l (hl.trans j.le_succ), prod_range_succ _ (j + 1)]
-      simp [h_last, ← Units.coe_prod, genIndex_pos, le_of_lt, mul_pow]
+    -- The empty prefix contributes one, and the index is multiplicative on the remaining factors.
+    have hβ_prod : β = ∏ l ∈ Finset.range j, ∏ a ∈ Finset.range (l + 1), r a := by
+      simp [β, prod_range_succ' _ j]
+    rw [finHeadWeight, hβ_prod, Units.coe_prod, map_prod,
+      Real.sqrt_prod _ (fun _ _ ↦ (genIndex_pos _).le), ← Finset.prod_pow]
+    exact prod_congr rfl fun l hl ↦ by simp [← Units.coe_prod, h_minor _ (Finset.mem_range.mp hl)]
   have h_int (l : ℕ) (hl : l ∈ Finset.range (j + 1)) : (∏ a ∈ Finset.range l, r a).val ∈ integers :=
     h_minor l (Nat.lt_succ_iff.1 (Finset.mem_range.1 hl))
   have hβ : β.val ∈ integers := by
