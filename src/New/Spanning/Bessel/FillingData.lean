@@ -345,6 +345,40 @@ lemma _root_.New.IsBesselFunction.integral_dsKernel_mul_eq_of_convolve_eq {𝔰 
         (eval_integral_piLp (hF.integrable_smul h_ker.integrable.comp_inv y).eval_piLp j).symm
     _ = F y j := by rw [hF_fix]
 
+/-- Stationary point on `D.shape.G₁` for the Bessel average at an infinite place `v`. Given a
+Harish-Chandra parameter `u` for the column count at `v`, a continuous unitary representation `rep`
+of `U(X₀)` with a vector `e` whose diagonal matrix coefficient is `(u ()).dsCoeff`, and the large
+gap of the parameter `l = toHCParam (D.signsY 0 ·) (D.paramW v)`, there is a point `x` of length at
+most `b ^ (5 n)` whose unit-ball volume is bounded by `b ^ (3 * 20 (r + k) ^ 2)` times the formal
+degree of `l` and the squared `L²` norm of `besselAverage l rep x e`. -/
+private lemma exists_stationary_besselBallVolume_le (v : D.Φ)
+    {I : Type} [Fintype I] [DecidableEq I] {u : Unit → HCParam (n := D.shape.κ) 1}
+    (hu : IsHCParam (fun _ : Unit ↦ D.columnCount v) 0 u)
+    {rep : U (1 : Matrix D.shape.κ D.shape.κ ℂ) →* unitaryGroup I ℂ} (h_cont : Continuous rep)
+    {e : EuclideanSpace ℂ I}
+    (h_coef : ∀ k : U 1, inner ℂ e ((besselValueRep rep k).val e) = (u ()).dsCoeff k)
+    (h_gap : (toHCParam (D.signsY 0 ·) (D.paramW v)).HasLargeGap (D.r ^ 7)) :
+    let _ : IsHermitianInvolution D.shape.J₁ := isHermitianInvolution_J₁
+    let _ : SignFrame D.shape.J₁ (D.signsY 0 ·) := D.unitarySignFrameY.toSignFrame
+    let l : HCParam (D.signsY 0 ·) := toHCParam (D.signsY 0 ·) (D.paramW v)
+    ∃ x : D.shape.G₁, besselLength x ≤ D.b ^ (5 * D.shape.n) ∧
+      besselBallVolume (ε := (D.signsY 0 ·)) x ≤
+        .ofReal (D.b ^ (3 * (20 * (D.shape.r + D.shape.k) ^ 2))) * (.ofReal l.formalDegree *
+          ∫⁻ y : D.shape.G₁, ‖besselAverage l rep x e y‖ₑ ^ 2 ∂besselQuotMeasure) := by
+  intro _ _ l
+  obtain ⟨i, h_weight, h_abs_u⟩ := D.exists_lowestKType_eq_ite v hu
+  obtain ⟨numbering, h_steep⟩ := D.exists_isSteep false
+  have hu_gap : (toHCParam 1 (u ())).HasLargeGap (D.r ^ 7) := hu.hasGap () _
+  -- At the stationary point the period is large.
+  obtain ⟨x, hx, h_period⟩ := (h_steep v).exists_stationary_point (.swap (.inr ()) i)
+    (ha := by simpa using h_weight) (hB := D.le_of_hasLogBound)
+    (hb := D.liftWeight_add_columnCount_le v) (hb_rank := D.le_of_hasLogBound) (hl := h_gap)
+    (hu := hu_gap) (hL := D.abs_paramW_le v) (hK := h_abs_u) (hβ := D.le_of_hasLogBound)
+    (h_rank := D.rank_add_le_cube) (h_excess := D.rank_sq_mul_log_le)
+  refine ⟨x, hx, ?_⟩
+  rw [pow_mul]
+  exact besselBallVolume_le_of_period x h_cont h_gap (by positivity) h_coef h_period
+
 /-- **Bessel functions at a real place**: for each infinite place `v : D.Φ` of the field of `D`
 there is a Bessel system `B : BesselSystem D.shape D.b D.f`. Such a system is a full Bessel function
 on the group G₁, the unitary group of the hermitian form of the shape `D.shape`, together with a cut
@@ -377,22 +411,7 @@ lemma exists_besselSystem (v : D.Φ) :
   have he : ‖e‖ = 1 := norm_eq_one_of_inner_eq_dsCoeff h_coef
   -- A point `x` of length at most `b ^ (5 n)` where the volume of the unit ball is bounded by the
   -- L² norm of the average.
-  obtain ⟨x, hx, h_volume⟩ : ∃ x : D.shape.G₁, besselLength x ≤ D.b ^ (5 * D.shape.n) ∧
-      besselBallVolume (ε := ε) x ≤
-        .ofReal (D.b ^ (3 * (20 * (D.shape.r + D.shape.k) ^ 2))) * (.ofReal l.formalDegree *
-          ∫⁻ y : D.shape.G₁, ‖besselAverage l rep x e y‖ₑ ^ 2 ∂besselQuotMeasure) := by
-    obtain ⟨i, h_weight, h_abs_u⟩ := D.exists_lowestKType_eq_ite v hu
-    obtain ⟨numbering, h_steep⟩ := D.exists_isSteep false
-    have hu_gap : (toHCParam 1 (u ())).HasLargeGap (D.r ^ 7) := hu.hasGap () _
-    -- At the stationary point the period is large.
-    obtain ⟨x, hx, h_period⟩ := (h_steep v).exists_stationary_point (.swap (.inr ()) i)
-      (ha := by simpa using h_weight) (hB := D.le_of_hasLogBound)
-      (hb := D.liftWeight_add_columnCount_le v) (hb_rank := D.le_of_hasLogBound) (hl := h_gap)
-      (hu := hu_gap) (hL := h_abs) (hK := h_abs_u) (hβ := D.le_of_hasLogBound)
-      (h_rank := D.rank_add_le_cube) (h_excess := D.rank_sq_mul_log_le)
-    refine ⟨x, hx, ?_⟩
-    rw [pow_mul]
-    exact besselBallVolume_le_of_period x h_cont h_gap (by positivity) h_coef h_period
+  obtain ⟨x, hx, h_volume⟩ := D.exists_stationary_besselBallVolume_le v hu h_cont h_coef h_gap
   -- The normalised average `F` is fixed by the kernel and forms a cut pair with its cut.
   let I : Type := WeylIndex D.shape.κ fun _ : Unit ↦ D.columnCount v
   obtain ⟨c, F, hF_eq, hF_fix, h_tail⟩ : ∃ (c : ℝ) (F : C(D.shape.G₁, EuclideanSpace ℂ I)),
