@@ -164,6 +164,7 @@ lemma exists_sum_basisTableau_smul_eq (R : Type) [CommRing R] (T : Tableau ι M 
   -- The chosen set of fillings spans all minor products.
   exact (mem_span_image_finset_iff_exists_fun R).mp (isTableauBasis_epsilon.mem_span R T)
 
+omit [Fintype ι] in
 /-- The character formula for the standard fillings: the sum of their monomials, times the
 alternant of weight zero, is the alternant of the weight whose `i`-th entry counts the columns of
 height greater than `i`. -/
@@ -171,6 +172,7 @@ lemma sum_basisTableau_mul_alternant {a : ℕ} (e : Fin a ≃ ι) (x : ι → �
     (∑ T : BasisTableau ι M k, ∏ h : Fin M, ∏ j : Fin (k h), ∏ s : Fin h, x (T.val h j s)) *
         alternant (x ∘ e) 0 =
       alternant (x ∘ e) fun i : ℕ ↦ ∑ h ∈ Finset.Ioo i M, k h := by
+  let : Fintype ι := Fintype.ofEquiv (Fin a) e
   -- Read the sum over the subtype as a sum over the chosen set of fillings.
   exact (congrArg (· * _) (sum_coe_sort _ _)).trans
     (isTableauBasis_epsilon.weyl_character_formula a e x)
