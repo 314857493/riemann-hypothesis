@@ -129,13 +129,8 @@ namespace Parameters
 open Space Fintype QuadField CMLattice
 
 section RationalTranslates
-variable {P : Parameters} {s : ℕ} {n : Type} {p : ℕ} [Fact p.Prime]
+variable {P : Parameters} {s : ℕ} {n : Type} {p : ℕ}
 
-lemma ne_zero_of_prime_coprime {k : ℕ} (hk : p.Coprime k) : k ≠ 0 := by
-  rintro rfl
-  simp [(Fact.out : p.Prime).ne_one] at hk
-
-omit [Fact p.Prime] in
 /-- Let `ν` be prime to `p` and `ν y` lie in the standard lattice `Ô E ^ n`, where `E = P.E s`. For
 every integer `δ` of `K` the vector `y` lies in `integralAfter δ` of the places above `p`, that is,
 the coordinates of `δ y` are integral at these places. -/
@@ -148,6 +143,12 @@ lemma mem_integralAfter_of_nsmul_mem {δ : 𝓞 P.K} {ν : ℕ} (hν : p.Coprime
   have h_int : ν • y ∈ integralAfter δ fun u : FinPlace (P.E s) ↦ ↑p ∈ u.asIdeal :=
     integralAfter.stdLattice_le hy
   simpa [h_unit] using h_int c u hu
+
+variable [Fact p.Prime]
+
+lemma ne_zero_of_prime_coprime {k : ℕ} (hk : p.Coprime k) : k ≠ 0 := by
+  rintro rfl
+  simp [(Fact.out : p.Prime).ne_one] at hk
 
 /-- If the `w i` lie in the lattice `𝔞₀` (their finite images are integral) and `ν` is prime to
 `p`, the finite images of the vectors `w i / ν` of `Eⁿ` are integral at all places above `p`. -/
