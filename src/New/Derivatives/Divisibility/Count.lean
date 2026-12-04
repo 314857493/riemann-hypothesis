@@ -199,6 +199,26 @@ lemma isHomogeneous_columnDetProd (i' : WeylIndex n' κ) :
   exact .prod univ _ _ fun τ _ ↦ .prod univ _ _ fun h _ ↦ .prod univ _ _ fun j _ ↦
     isHomogeneous_det_directionVar τ h ((i' τ).val h j)
 
+/-- For one column of height `h` at the place `τ`, with rows `I`: the substitution
+`linSubst (directionSubst c (newDirection g y))` sends the matrix of the new variables
+`s_(τ h k (I b))` to the matrix of derivatives along the `y`, with the rows scaled by the `c`,
+times the transpose of `g τ h`. -/
+private lemma mapMatrix_linSubst_directionSubst_column [DecidableEq Φ]
+    (c : Φ → ℕ → n' → R) (g : Φ → ∀ h : ℕ, Matrix (Fin h) (Fin h) R) (y : Φ → n → ℕ → R)
+    (τ : Φ) (h : Fin (card n')) (I : Fin h → n') :
+    (linSubst (directionSubst c (newDirection g y))).mapMatrix
+        (of fun b k : Fin h ↦ X (⟨h, k⟩, τ, I b)) =
+      diagonal (fun b ↦ C (c τ h (I b))) *
+        (of fun b k : Fin h ↦ ∑ a : n, y τ a k • X (τ, I b, a)) * C.mapMatrix (g τ h)ᵀ := by
+  -- For one column, the matrix of derivatives along the `β` is that along the `y` times `gᵀ`,
+  -- with the rows scaled by the `c`.
+  ext b k : 1
+  rw [Matrix.mul_assoc, diagonal_mul, AlgHom.mapMatrix_apply, map_apply, of_apply,
+    linSubst_directionSubst_X]
+  simp only [newDirection, dotProduct, Matrix.mul_apply, of_apply, RingHom.mapMatrix_apply,
+    map_apply, transpose_apply, map_sum, map_mul, smul_eq_C_mul, sum_mul]
+  exact congrArg _ (sum_comm.trans (sum_congr rfl fun k' _ ↦ sum_congr rfl fun a _ ↦ by ring))
+
 /-- The chain rule for the substitution `z(s)` along the polynomial `P_* = columnDetProd R i'`. The
 filling `i'` puts the row `(i' τ).1 h j b` into box `b` of column `j` of height `h` at the place
 `τ`. With new variables `s_(τ h k r)`, `P_*` is the product over all `τ`, `h`, `j` of the
@@ -216,19 +236,7 @@ lemma jet_columnDetProd_subst [DecidableEq Φ] (i' : WeylIndex n' κ) (c : Φ �
       (∏ τ : Φ, ∏ h : Fin (card n'), ∏ j : Fin (κ τ h),
         ((g τ h).det * ∏ b : Fin h, c τ h ((i' τ).val h j b))) *
         jetPairing (minorProd i' y) F := by
-  -- For one column, the matrix of derivatives along the `β` is that along the `y` times `gᵀ`,
-  -- with the rows scaled by the `c`.
-  have h_column (τ : Φ) (h : Fin (card n')) (I : Fin h → n') :
-      (linSubst (directionSubst c (newDirection g y))).mapMatrix
-          (of fun b k : Fin h ↦ X (⟨h, k⟩, τ, I b)) =
-        diagonal (fun b ↦ C (c τ h (I b))) *
-          (of fun b k : Fin h ↦ ∑ a : n, y τ a k • X (τ, I b, a)) * C.mapMatrix (g τ h)ᵀ := by
-    ext b k : 1
-    rw [Matrix.mul_assoc, diagonal_mul, AlgHom.mapMatrix_apply, map_apply, of_apply,
-      linSubst_directionSubst_X]
-    simp only [newDirection, dotProduct, Matrix.mul_apply, of_apply, RingHom.mapMatrix_apply,
-      map_apply, transpose_apply, map_sum, map_mul, smul_eq_C_mul, sum_mul]
-    exact congrArg _ (sum_comm.trans (sum_congr rfl fun k' _ ↦ sum_congr rfl fun a _ ↦ by ring))
+  have h_column := mapMatrix_linSubst_directionSubst_column c g y
   have h_poly : linSubst (directionSubst c (newDirection g y)) (columnDetProd R i') =
       (∏ τ : Φ, ∏ h : Fin (card n'), ∏ j : Fin (κ τ h),
         ((g τ h).det * ∏ b : Fin h, c τ h ((i' τ).val h j b))) • minorProd i' y := by
