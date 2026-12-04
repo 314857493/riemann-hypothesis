@@ -274,6 +274,19 @@ lemma finHeisenbergOp_intVacuum_mem_standardData {x : n → 𝔸f (P.E s)}
     V.finHeisenbergOp x (intVacuum V) ∈ standardData V δ :=
   subset_span ⟨x, hx, rfl⟩
 
+/-- Continuous linear operators preserving the generators preserve standard data. -/
+lemma map_mem_standardData {T : 𝒮 V →L[ℂ] 𝒮 V}
+    (hT : ∀ x ∈ integralAfter δ fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal,
+      T (V.finHeisenbergOp x (intVacuum V)) ∈ standardData V δ)
+    (hf : f ∈ standardData V δ) : T f ∈ standardData V δ := by
+  induction hf using span_induction with
+  | mem _ h_gen =>
+    obtain ⟨x, hx, rfl⟩ := h_gen
+    exact hT x hx
+  | zero => simp
+  | add f f' _ _ hf hf' => simpa using add_mem hf hf'
+  | smul c f _ hf => simpa using smul_mem _ c hf
+
 /-- The standard data `standardData V δ` are the span of the translates of the integral vacuum by
 the points that `δ` makes integral above `p`. The integral vacuum is the vacuum of `𝒮 V` times
 `vacuumScale ^ card n`. These data are stable under the Heisenberg operator `V.finHeisenbergOp x` of
@@ -281,16 +294,11 @@ a finite adelic vector `x` such that `δ x` is integral at the places above `p`.
 lemma finHeisenbergOp_mem_standardData {x : n → 𝔸f (P.E s)}
     (hx : x ∈ integralAfter δ fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal)
     (hf : f ∈ standardData V δ) : V.finHeisenbergOp x f ∈ standardData V δ := by
-  induction hf using span_induction with
-  | mem _ h_gen =>
-    -- The operators of `x` and `y` compose to that of `x + y` up to a root of unity.
-    obtain ⟨y, hy, rfl⟩ := h_gen
-    rw [finHeisenbergOp_finHeisenbergOp]
-    exact smul_mem_standardData_of_norm_le_one (norm_map_selfDualAddChar ιₚ _).le
-      (finHeisenbergOp_intVacuum_mem_standardData (add_mem hx hy))
-  | zero => simp
-  | add f f' _ _ hf hf' => simpa using add_mem hf hf'
-  | smul c f _ hf => simpa using smul_mem _ c hf
+  refine map_mem_standardData (fun y hy ↦ ?_) hf
+  -- The operators of `x` and `y` compose to that of `x + y` up to a root of unity.
+  rw [finHeisenbergOp_finHeisenbergOp]
+  exact smul_mem_standardData_of_norm_le_one (norm_map_selfDualAddChar ιₚ _).le
+    (finHeisenbergOp_intVacuum_mem_standardData (add_mem hx hy))
 
 /-- The Weil operator `ω(1, g)` takes the translate by `x` of the integral vacuum `intVacuum V` to
 `(finMultiplier g⁻¹)⁻¹` times the translate by `g x` of the sum of the translates of the integral
@@ -313,21 +321,16 @@ lemma omega_finHeisenbergOp_intVacuum (g : Gf (P.E s) n) (x : n → 𝔸f (P.E s
 point `g` in `integralAbove n p`. -/
 lemma omega_mem_standardData {g : Gf (P.E s) n} (hg : g ∈ integralAbove n p)
     (hf : f ∈ standardData V δ) : V.ω (1, g) f ∈ standardData V δ := by
-  induction hf using span_induction with
-  | mem _ h_gen =>
-    obtain ⟨x, hx, rfl⟩ := h_gen
-    -- The image is a multiple of the translate by `g x` of a sum of translates of the vacuum by the
-    -- `g y`, with `y` integral. The factor is a unit, as `g⁻¹` is integral above `p` too.
-    have h_unit : ‖ιₚ (finMultiplier g⁻¹)⁻¹‖ = 1 := by
-      simp [norm_finMultiplier_eq_one (inv_mem hg)]
-    rw [omega_finHeisenbergOp_intVacuum]
-    refine smul_mem_standardData_of_norm_le_one h_unit.le
-      (finHeisenbergOp_mem_standardData (mulVec_mem_integralAfter hg hx) ?_)
-    exact finsum_induction (· ∈ standardData V δ) (zero_mem _) (fun _ _ ↦ add_mem) fun y ↦
-      finHeisenbergOp_intVacuum_mem_standardData
-        (mulVec_mem_integralAfter hg (integralAfter.stdLattice_le y.out.property))
-  | zero => simp
-  | add f f' _ _ hf hf' => simpa using add_mem hf hf'
-  | smul c f _ hf => simpa using smul_mem _ c hf
+  refine map_mem_standardData (fun x hx ↦ ?_) hf
+  -- The image is a multiple of the translate by `g x` of a sum of translates of the vacuum by the
+  -- `g y`, with `y` integral. The factor is a unit, as `g⁻¹` is integral above `p` too.
+  have h_unit : ‖ιₚ (finMultiplier g⁻¹)⁻¹‖ = 1 := by
+    simp [norm_finMultiplier_eq_one (inv_mem hg)]
+  rw [omega_finHeisenbergOp_intVacuum]
+  refine smul_mem_standardData_of_norm_le_one h_unit.le
+    (finHeisenbergOp_mem_standardData (mulVec_mem_integralAfter hg hx) ?_)
+  exact finsum_induction (· ∈ standardData V δ) (zero_mem _) (fun _ _ ↦ add_mem) fun y ↦
+    finHeisenbergOp_intVacuum_mem_standardData
+      (mulVec_mem_integralAfter hg (integralAfter.stdLattice_le y.out.property))
 
 end New.Parameters

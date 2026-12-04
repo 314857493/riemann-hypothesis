@@ -912,7 +912,7 @@ instance [FaithfulSMul R BPlus] : FaithfulSMul R BdRPlus := by
   refine .of_injective (toAlgHom R BPlus BdRPlus) ((injective_iff_map_eq_zero _).2 fun y hy ↦ ?_)
   apply BPlus.eq_zero_of_forall_pow_dvd 0
   intro n
-  have hy_zero : (y : BdRPlus) = 0 := by simpa using hy
+  have hy_zero : (y : BdRPlus) = 0 := hy
   have h_dvd : (xi : BdRPlus) ^ n ∣ y := by
     simp [hy_zero]
   simpa using xi_pow_dvd_iff.mp h_dvd

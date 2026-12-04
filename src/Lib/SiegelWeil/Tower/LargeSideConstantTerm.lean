@@ -167,7 +167,7 @@ theorem homSlice_zero_planeDatum : A.homSlice V' 0 (planeDatum 𝔠 A σ' v y) =
       stdRowDatum σ' 𝔠.semilocalChar (y * N.dualI) w = N.stdDatum 0 w := by
     simp [h_zero w hw, IntegralFrame.stdDatum]
   simpa [localDatum, ← Pi.zero_def] using 𝔠.readsAt.homSlice_localDatum A V' (G := 0)
-    (stdRowDatum_mem σ' 𝔠.semilocalChar) 0 v fun w hw ↦ h_std w (by simpa using hw)
+    (stdRowDatum_mem σ' 𝔠.semilocalChar) 0 v fun w hw ↦ h_std w hw
 
 end PlaneDatum
 

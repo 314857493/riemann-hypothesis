@@ -1,11 +1,13 @@
 module
 
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.RepresentationTheory.HeckeOperator
 import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
+import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
 public import Mathlib.RepresentationTheory.Coinduced
-import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.CategoryTheory.Shift.Basic
 public import Lib.Speed
 
@@ -221,7 +223,7 @@ end HeckeDefs
 
 section HeckeBasic
 
-open Set Function HasFiniteSupport DoubleCoset QuotientGroup Finset
+open Set Function DoubleCoset QuotientGroup Finset
 
 variable {A : Type*}
   {G W W' : Type*} [Group G] [CommSemiring A] [AddCommMonoid W] [Module A W] [AddCommMonoid W']
@@ -238,12 +240,14 @@ abbrev IsHeckeFunction : Prop :=
 
 variable {K K' f}
 
+private lemma heckeFun_eq_heckeOperator : heckeFun π K f = π.heckeOperator K f :=
+  (π.heckeOperator_def K f).symm
+
 /-- If `f` lives on finitely many cosets, its operator is the finite sum over those cosets. -/
 lemma heckeFun_eq_sum_toFinset (h : HasFiniteCosets K f) (v : W) :
     heckeFun π K f v = ∑ q ∈ h.toFinset, f q.out • π q.out v := by
-  have h_support : support (fun q : G ⧸ K ↦ f q.out • π q.out) ⊆ h.toFinset :=
-    fun q hq ↦ by simpa using left_ne_zero_of_smul hq
-  simp [heckeFun, finsum_eq_sum_of_support_subset _ h_support]
+  simpa only [heckeFun_eq_heckeOperator, LinearMap.sum_apply, LinearMap.smul_apply] using
+    LinearMap.congr_fun (π.heckeOperator_eq_sum h) v
 
 /-- Let `f` live on finitely many cosets `g K`. A linear map `L` that intertwines `π g` and `π' g`
 at `v` for all `g` intertwines the two operators of `f` at `v`. -/
@@ -256,9 +260,8 @@ lemma levelSpace_anti (hK : K ≤ K') : levelSpace π K' ≤ levelSpace π K :=
 
 /-- Membership in `J t J` is unchanged by right multiplication with an element of `J`. -/
 lemma mul_mem_doubleCoset_iff_of_mem {J : Subgroup G} {t g k : G} (hk : k ∈ J) :
-    g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J := by
-  refine ⟨fun h ↦ ?_, fun h ↦ mul_mem_doubleCoset_of_mem_right h hk⟩
-  simpa only [mul_inv_cancel_right] using mul_mem_doubleCoset_of_mem_right h (inv_mem hk)
+    g * k ∈ doubleCoset t J J ↔ g ∈ doubleCoset t J J :=
+  DoubleCoset.mul_mem_doubleCoset_iff_right hk
 
 /-- For a compact open subgroup K of a topological group G and g in G, the indicator function of KgK
 is K-invariant on both sides and supported on finitely many left cosets of K. -/
@@ -266,16 +269,10 @@ lemma isHeckeFunction_doubleCoset [TopologicalSpace G] [IsTopologicalGroup G]
     (hK : IsOpen (K : Set G)) [CompactSpace K] (g : G) :
     IsHeckeFunction K (indicator (doubleCoset g K K) (1 : G → A)) := by
   classical
-  have hK_compact : IsCompact (K : Set G) := isCompact_iff_compactSpace.2 inferInstance
-  have h_compact : IsCompact (doubleCoset g K K) :=
-    (hK_compact.mul isCompact_singleton).mul hK_compact
-  refine ⟨(h_compact.finite_image_mk ⟨K, hK⟩).subset fun q hq ↦ ?_,
-    fun x k hk ↦ ⟨?_, ?_⟩⟩
-  · exact ⟨q.out, support_indicator_subset hq, q.out_eq⟩
-  · -- `x * k` and `x` lie in the double coset together: absorb `k` in the right factor
-    simp [indicator, mul_mem_doubleCoset_iff_of_mem hk]
-  · -- likewise with the left factor
-    simp [indicator, DoubleCoset.mul_mem_doubleCoset_iff hk]
+  refine ⟨QuotientGroup.finite_support_indicator_doubleCoset hK
+    (isCompact_iff_compactSpace.2 inferInstance) g, fun x k hk ↦ ⟨?_, ?_⟩⟩
+  · simp [indicator, DoubleCoset.mul_mem_doubleCoset_iff_right hk]
+  · simp [indicator, DoubleCoset.mul_mem_doubleCoset_iff hk]
 
 /-- Any representatives serve. Let `f (g * k) = f g` for `k ∈ K`, and let `v` be fixed by `K`.
 Suppose the cosets `r i • K`, `i ∈ s`, are distinct and cover the support of `f`. Then (a) `f` lives
@@ -286,17 +283,12 @@ lemma heckeFun_eq_sum (hf : ∀ (g : G) (k : K), f (g * k) = f g)
     (hs : ∀ g : G, f g ≠ 0 → ∃ i ∈ s, (r i : G ⧸ K) = g) :
     HasFiniteCosets K f ∧ heckeFun π K f v = ∑ i ∈ s, f (r i) • π (r i) v := by
   classical
-  have support_subset (q : G ⧸ K) (hq : f q.out ≠ 0) : q ∈ s.image fun i ↦ (r i : G ⧸ K) := by
-    simpa using hs _ hq
-  refine ⟨(toFinite _).subset support_subset, ?_⟩
-  -- The chosen representative of `g K` is some `g * k`, and `k` does not change `f g • π g v`.
-  have term (g : G) : f (g : G ⧸ K).out • π (g : G ⧸ K).out v = f g • π g v := by
-    obtain ⟨k, hk⟩ := mk_out_eq_mul K g
-    rw [hk, hf, map_mul, mul_apply_eq_comp, mem_levelSpace.1 hv k, MonoidHom.one_apply, one_smul]
-  have h_support : support (fun q : G ⧸ K ↦ f q.out • π q.out) ⊆
-      s.image fun i ↦ (r i : G ⧸ K) :=
-    fun q hq ↦ support_subset q (left_ne_zero_of_smul hq)
-  simp [heckeFun, finsum_eq_sum_of_support_subset _ h_support, sum_image hr, term]
+  refine ⟨(Finset.finite_toSet (s.image fun i ↦ (r i : G ⧸ K))).subset fun q hq ↦ ?_, ?_⟩
+  · obtain ⟨i, hi, h⟩ := hs _ hq
+    exact Finset.mem_coe.2 (Finset.mem_image.2 ⟨i, hi, h.trans q.out_eq'⟩)
+  · rw [heckeFun_eq_heckeOperator]
+    exact π.heckeOperator_apply_eq_sum (fun g k hk ↦ hf g ⟨k, hk⟩)
+      (Representation.mem_weightSpace.2 hv) hr hs
 
 /-- On a vector fixed by `J`, the operator of `J t J` is the sum over any family `r` in `J t J` that
 meets each coset `j t J` exactly once. -/
@@ -367,13 +359,8 @@ lemma heckeFun_comp {J : Subgroup G'} {F : G' → A} (a : G' →* G)
 translate `g ↦ f (x⁻¹ * g)`. -/
 lemma HasFiniteCosets.comp_inv_mul (hf_fin : HasFiniteCosets K f)
     (hf : ∀ (g : G) (k : K), f (g * k) = f g) (x : G) :
-    HasFiniteCosets K (fun g : G ↦ f (x⁻¹ * g)) := by
-  -- The cosets where the translate lives are carried by `x⁻¹` to cosets where `f` lives.
-  have h_value (q : G ⧸ K) : f (x⁻¹ • q).out = f (x⁻¹ * q.out) := by
-    obtain ⟨k, hk⟩ := mk_out_eq_mul K (x⁻¹ * q.out)
-    rw [← MulAction.Quotient.mk_smul_out, smul_eq_mul, hk, hf]
-  refine (hf_fin.preimage (MulAction.injective x⁻¹).injOn).subset fun q hq ↦ ?_
-  simpa [h_value] using hq
+    HasFiniteCosets K (fun g : G ↦ f (x⁻¹ * g)) :=
+  QuotientGroup.finite_support_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin x
 
 /-- Let `f (g * k) = f g` for `k ∈ K`, let `f` live on finitely many cosets, and let `v` be fixed by
 `K`. The operator of the left translate `g ↦ f (x⁻¹ * g)` sends `v` to `π x` of the image of `v`
@@ -381,15 +368,9 @@ under the operator of `f`. -/
 lemma heckeFun_comp_inv_mul (hf_fin : HasFiniteCosets K f)
     (hf : ∀ (g : G) (k : K), f (g * k) = f g) (hv : v ∈ levelSpace (A := A) π K) (x : G) :
     heckeFun π K (fun g : G ↦ f (x⁻¹ * g)) v = π x (heckeFun π K f v) := by
-  -- the representatives of the cosets for the translate are `x * q.out`
-  have h_right (g : G) (k : K) : f (x⁻¹ * (g * k)) = f (x⁻¹ * g) := by rw [← mul_assoc, hf]
-  have h_cover (g : G) (_ : f (x⁻¹ * g) ≠ 0) : ∃ y : G, ((x * y : G) : G ⧸ K) = g :=
-    ⟨x⁻¹ * g, by simp⟩
-  have h_zero (q : G ⧸ K) (hq : q ∉ hf_fin.toFinset) : f (x⁻¹ * (x * q.out)) = 0 := by
-    simpa using hq
-  obtain ⟨-, h_sum⟩ := heckeFun_eq_sum_pullback (f := fun g : G ↦ f (x⁻¹ * g)) h_right hv
-    hf_fin.toFinset (x * ·) h_cover (fun a b ↦ by simp) h_zero
-  simp [h_sum, heckeFun_eq_sum_toFinset hf_fin]
+  simp only [heckeFun_eq_heckeOperator]
+  exact π.heckeOperator_apply_comp_inv_mul (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+    (Representation.mem_weightSpace.2 hv) x
 
 /-- Let `f` and `f'` live on finitely many cosets `g K`, let `f` be right `K`-invariant, and let `v`
 be fixed by `K`. Applying the operator of `f` and then that of `f'` to `v` is the same as applying
@@ -399,14 +380,9 @@ lemma heckeFun_heckeFun (hf_fin : HasFiniteCosets K f) (hf : ∀ (g : G) (k : K)
     (hv : v ∈ levelSpace (A := A) π K) {f' : G → A} (h' : HasFiniteCosets K f') :
     heckeFun π K f' (heckeFun π K f v) =
       heckeFun π K (fun x : G ↦ ∑ q ∈ h'.toFinset, f' q.out * f (q.out⁻¹ * x)) v := by
-  -- Each `π q.out (heckeFun π K f v)` is the operator of a left translate of `f` applied to `v`;
-  -- then exchange the two sums.
-  have h_linear : heckeFun π K (fun x : G ↦ ∑ q ∈ h'.toFinset, f' q.out * f (q.out⁻¹ * x)) =
-      ∑ q ∈ h'.toFinset, f' q.out • heckeFun π K (fun x : G ↦ f (q.out⁻¹ * x)) := by
-    simp [heckeFun, sum_smul, finsum_sum_comm, fun_smul_left (hf_fin.comp_inv_mul hf _),
-      fun_smul_right, ← smul_smul, ← smul_finsum']
-  rw [heckeFun_eq_sum_toFinset h', h_linear]
-  simp [heckeFun_comp_inv_mul hf_fin hf hv]
+  simp only [heckeFun_eq_heckeOperator]
+  exact π.heckeOperator_heckeOperator (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+    (Representation.mem_weightSpace.2 hv) h'
 
 /-- Let `f` live on finitely many cosets `g K` with `f (g * k) = f g` for `k ∈ K` and
 `χ' k * f (k * g) = f g` for `k ∈ K'`. The operator of `f` sends a vector fixed by `K` into the
@@ -416,13 +392,10 @@ lemma heckeFun_mem_levelSpace (hf_fin : HasFiniteCosets K f)
     (hf_left : ∀ (g : G) (k : K'), χ' k * f (k * g) = f g)
     (hv : v ∈ levelSpace (A := A) π K) :
     heckeFun π K f v ∈ levelSpace π K' χ' := by
-  -- `π k` replaces `f` by `f (k⁻¹ * ·)`, which is `χ' k` times `f`
-  refine mem_levelSpace.2 fun k ↦ ?_
-  have h_translate (g : G) : f ((k : G)⁻¹ * g) = χ' k * f g := by
-    simp [← hf_left ((k : G)⁻¹ * g) k]
-  have h_scale : heckeFun π K (fun g : G ↦ f ((k : G)⁻¹ * g)) = χ' k • heckeFun π K f := by
-    simp [heckeFun, h_translate, ← smul_smul, ← smul_finsum', fun_smul_left hf_fin]
-  rw [← heckeFun_comp_inv_mul hf_fin hf hv k, h_scale, LinearMap.smul_apply]
+  rw [heckeFun_eq_heckeOperator]
+  exact Representation.mem_weightSpace.1 <|
+    π.heckeOperator_apply_mem_weightSpace (fun g k hk ↦ hf g ⟨k, hk⟩) hf_fin
+      (fun k g ↦ hf_left g k) (Representation.mem_weightSpace.2 hv)
 
 /-- The operator of a `K`-bi-invariant function on finitely many cosets preserves the space of
 vectors fixed by `K`. -/

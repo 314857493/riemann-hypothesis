@@ -148,9 +148,10 @@ end ConjMonomial
 
 /-- If `x` is fixed by `New.proIwahori` and `σ a < σ b`, then `ρ(σ⁻¹) x` is fixed by `1 + c E_ab`
 for integral `c`. -/
-lemma transvectionGL_apply_permGL_inv {h : a ≠ b} {σ : Perm (Fin N)}
+lemma transvectionGL_apply_permGL_inv {σ : Perm (Fin N)}
     (hx : x ∈ levelSpace ρ.ρ proIwahori) (hσ : σ a < σ b) (c : F) (hc : v c ≤ 1) :
-    ρ (transvectionGL h c) (ρ (permGL σ⁻¹) x) = ρ (permGL σ⁻¹) x := by
+    ρ (transvectionGL (ne_of_apply_ne σ hσ.ne) c) (ρ (permGL σ⁻¹) x) = ρ (permGL σ⁻¹) x := by
+  have h : a ≠ b := ne_of_apply_ne σ hσ.ne
   -- Moved past the permutation, `transvectionGL h c` becomes an upper triangular element of
   -- `proIwahori`.
   have h_comm : transvectionGL h c * permGL σ⁻¹ = permGL σ⁻¹ * transvectionGL hσ.ne c := by

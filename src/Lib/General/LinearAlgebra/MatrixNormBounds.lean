@@ -15,7 +15,7 @@ This file collects norm estimates for linear maps and matrices.
 * `New.exists_auerbach`: linear forms indexed by a compact space that vanish together only at `0`,
   with images in a normed field depending continuously on the index, contain the coordinate forms
   of a basis on whose vectors all forms of the family take values of image norm at most `1`.
-* `New.norm_mulVec_le_of_nonneg`, `New.norm_mulVec_le`: over an ultrametric non-unital seminormed
+* `New.norm_mulVec_le`: over an ultrametric non-unital seminormed
   ring, a matrix whose entries have norm at most `c ≥ 0` multiplies the sup norm of a vector by at
   most `c`, whatever its size.
 * `New.sqrt_weylNormSq_le_of_dual`: a bound on the Gram norm of Weyl modules by duality.
@@ -68,20 +68,13 @@ section UltrametricMulVec
 variable {K l m : Type*} [NonUnitalSeminormedRing K] [IsUltrametricDist K]
   [Fintype l] [Fintype m] {M : Matrix l m K} {c : ℝ}
 
-/-- Over an ultrametric non-unital seminormed ring, a matrix whose entries have norm at most
-`c ≥ 0` multiplies the sup norm of a vector by at most `c`, whatever the size of the matrix. -/
-lemma norm_mulVec_le_of_nonneg (hc : 0 ≤ c) (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K) :
-    ‖M.mulVec x‖ ≤ c * ‖x‖ :=
-  Matrix.norm_mulVec_le_of_norm_le hc hM x
-
 /-- If all entries of a matrix `M` over an ultrametric non-unital seminormed ring have norm at most
-`c`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. This is the form of
-`New.norm_mulVec_le_of_nonneg` for explicit constants: the hypothesis `0 ≤ c` comes last and is
-proved by `simp` when omitted. -/
+`c ≥ 0`, then `‖M.mulVec x‖ ≤ c * ‖x‖` in the sup norm. When omitted, the hypothesis
+`0 ≤ c` is proved by `simp`. -/
 lemma norm_mulVec_le (hM : ∀ (i : l) (j : m), ‖M i j‖ ≤ c) (x : m → K)
     (hc : 0 ≤ c := by simp) :
     ‖M.mulVec x‖ ≤ c * ‖x‖ :=
-  norm_mulVec_le_of_nonneg hc hM x
+  Matrix.norm_mulVec_le_of_norm_le hc hM x
 
 end UltrametricMulVec
 

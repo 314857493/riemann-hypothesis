@@ -122,7 +122,10 @@ lemma map_subst_linearSeries_copy {p : ℕ} [Fact p.Prime] [PadicPlace p] {X : T
       (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0)).map ιₚ =
       rename (copyEmbedding b) ((taylorVia ιₚ f).subst
         (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p]))) := by
-  apply map_subst_linearSeries_eq_rename
+  -- Both sides are the series of `f` substituted into the linear form in the copy `b`.
+  refine map_subst_linearSeries_eq_rename _ _ ?_
+  show (linearSeries fun y : X × Fin k × Unit ↦ if y.2 = (b, ()) then μ y.1 else 0).map ιₚ =
+    rename (copyEmbedding b) (linearSeries fun x : X × Unit ↦ (ιₚ (μ x.1) : ℂ_[p]))
   simp only [linearSeries, ite_smul, zero_smul, sum_prod_type, Finset.sum_ite_eq', mem_univ,
     ↓reduceIte, smul_eq_C_mul, map_sum, map_mul, map_C, map_X, univ_unique,
     PUnit.default_eq_unit, sum_singleton, rename_C, rename_X, copyEmbedding_apply]

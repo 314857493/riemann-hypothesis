@@ -233,6 +233,17 @@ lemma dotProduct_schurJet_mulVec (A : WeylIndex n' κ → ℂ) (ξ : WeylIndex n
     A ⬝ᵥ schurJet κ F *ᵥ ξ = jetPairing (schurCoeffPoly A ξ) F := by
   simp [schurCoeffPoly, schurJet, dotProduct, mulVec, C_mul', mul_comm]
 
+/-- Rewriting the double sum `∑ i, ∑ j, A i b * (B c j * W i j)` as the `(b, c)` entry of
+`Aᵀ * (of W * Bᵀ)`. -/
+private lemma of_sum_mul_mul_eq_transpose_mul_transpose {R : Type*} [CommSemiring R]
+    {m₁ m₂ : Type*} [Fintype m₁] [Fintype m₂]
+    (A : Matrix m₁ m₁ R) (B : Matrix m₂ m₂ R) (W : m₁ → m₂ → R) :
+    (of fun (b : m₁) (c : m₂) ↦ ∑ i : m₁, ∑ j : m₂, A i b * (B c j * W i j)) =
+      Aᵀ * (of W * Bᵀ) := by
+  ext b c
+  simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
+  exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
+
 section LiftWeight
 
 variable (hκ : IsLiftWeight n n' κ eb e)
@@ -278,15 +289,6 @@ lemma realPairWeil_schurCoeffPoly (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 
   have h_schur_mul (z : InfinitePlace E → Matrix n' n ℂ) (g : InfinitePlace E → Matrix n n ℂ) :
       schur κ (fun τ ↦ z τ * g τ) = (∏ τ, (g τ).det ^ κ τ (card n)) • (schur κ z * schur κ g) := by
     simpa [schurDetExp, h_lt] using schur_mul_right h_fits z g
-  -- The double sums that the substitution produces are the entries of `yᵀ w xᵀ`.
-  have h_entry (w : InfinitePlace E × n' × n → ℂ) (τ : InfinitePlace E) :
-      (of fun (b : n') (c : n) ↦ ∑ i : n', ∑ j : n, ((y τ : GL n' ℂ) : Matrix n' n' ℂ) i b *
-          (((x τ : GL n ℂ) : Matrix n n ℂ) c j * w (τ, i, j))) =
-        ((y τ : GL n' ℂ) : Matrix n' n' ℂ)ᵀ *
-          ((of fun (b : n') (c : n) ↦ w (τ, b, c)) * ((x τ : GL n ℂ) : Matrix n n ℂ)ᵀ) := by
-    ext b c
-    simp only [of_apply, Matrix.mul_apply, transpose_apply, Finset.mul_sum]
-    exact sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ by ring
   ext w
   -- Evaluate both polynomials at `w` and collect the Schur matrices on the right into one;
   -- determinants of transposes are left for the next step. `aeval_def` must act first (`↓`):
@@ -298,7 +300,10 @@ lemma realPairWeil_schurCoeffPoly (x : GInf E (1 : n → ℤˣ)) (y : GInf E (1 
     ← h_schur_mul, prod_mul_distrib, principalMinor_of_forall,
     DiscreteSeries.principalMinor_of_forall_not]
   -- Both sides are now the same multiple of `Aᵀ S_κ(yᵀ w xᵀ) ξ`.
-  simp [h_entry, vecMul_smul, field, ← schur_mul_left h_fits]
+  simp [fun (u : InfinitePlace E × n' × n → ℂ) (τ : InfinitePlace E) ↦
+    of_sum_mul_mul_eq_transpose_mul_transpose ((y τ : GL n' ℂ) : Matrix n' n' ℂ)
+      ((x τ : GL n ℂ) : Matrix n n ℂ) (fun i j ↦ u (τ, i, j)),
+    vecMul_smul, field, ← schur_mul_left h_fits]
 
 end LiftWeight
 

@@ -684,6 +684,7 @@ lemma IsThetaProduct.isJetConjugate_of_map_taylorAtZero_eq {V : Space (P.E s) n 
   simp only [IsJetConjugate, hF.jetSeries_translate, hF'.jetSeries_translate, map_prod, map_pow]
   refine prod_congr rfl fun k _ ↦ prod_congr rfl fun j _ ↦ congrArg (· ^ P.q₁ s) ?_
   rw [← h_series k j]
+  -- The linear forms agree, up to the permutation of the places.
   exact map_subst_linearSeries_eq_rename _ _ (map_zetaLinearSeries σ Ω k j)
 
 end FixedSpace

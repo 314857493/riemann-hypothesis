@@ -627,6 +627,28 @@ private lemma exists_mem_bicommutant_of_mem_kisinModule (F : Frame L) {μ : L.Fu
       dotProduct, vecMul, basisValues, Prod.mk_one_one, ← IsScalarTower.algebraMap_apply] using
       F.frobE_pow_smul_apply_comb μ 0 fun i ↦ (c i : Ainf)
 
+/-- If `d` divides `r` whenever `ainfToBPlus d` divides `ainfToBPlus (k.E.val ^ m * r)`, and every
+crystalline form `μ` maps `k.E.val ^ n • F.comb 0 t` into `BPlus ∙ algebraMap Ainf BdR d`, then
+`d` divides every coefficient `t i`. -/
+private lemma dvd_comb_coeff_of_forall_crysForms (F : Frame L) (d : Ainf)
+    (hd : ∀ {m : ℕ} {r : Ainf}, ainfToBPlus d ∣ ainfToBPlus (k.E.val ^ m * r) → d ∣ r)
+    (t : Fin (finrank ℤ_[p] L.Carrier) → Ainf) {n : ℕ}
+    (h_forms : ∀ μ ∈ L.crysForms, k.E.val ^ n • μ (F.comb 0 t) ∈ BPlus ∙ algebraMap Ainf BdR d)
+    (i : Fin (finrank ℤ_[p] L.Carrier)) :
+    d ∣ t i := by
+  have h_forms' (μ : L.Functional) (hμ : μ ∈ L.crysForms) :
+      μ (F.comb 0 (k.E.val ^ n • t)) ∈ BPlus ∙ algebraMap Ainf BdR d := by
+    rw [map_smul, map_smul]
+    exact h_forms μ hμ
+  obtain ⟨y, hy⟩ := mem_span_singleton.mp
+    (F.phiInvToBdR_frobE_pow_mul_mem_of_forall_crysForms 0 _ (k.E.val ^ n • t) h_forms' i)
+  have h_dvd_E : ainfToBPlus d ∣
+      ainfToBPlus (k.E.val ^ (L.jumpBound + L.jumpBound) * (k.E.val ^ n * t i)) := by
+    refine ⟨y, algebraMap_injective BPlus BdR ?_⟩
+    simpa [frobE, commutes y, smul_def', ← IsScalarTower.algebraMap_apply, phiInvToBdR] using
+      hy.symm
+  exact hd (map_dvd ainfToBPlus (hd h_dvd_E))
+
 /-- Clause (e) of `frame_theorem`. Suppose `d` divides `r` whenever `d` divides `E ^ m r` in
 `BPlus`. If every crystalline form `μ` has `E ^ n • μ x` in `BPlus ∙ d`, then `x ∈ L.kisinAinf` lies
 in `d • L.kisinAinf`. -/
@@ -637,20 +659,8 @@ private lemma mem_smul_kisinAinf_of_forall_crysForms (F : Frame L) (d : Ainf)
     x ∈ d • L.kisinAinf := by
   -- Read off the coefficients of `x` modulo `d`; the two powers of `E` are dropped by `hd`.
   obtain ⟨t, rfl⟩ := F.range_comb_zero.ge hx
-  have h_dvd (i : Fin (finrank ℤ_[p] L.Carrier)) : d ∣ t i := by
-    have h_forms' (μ : L.Functional) (hμ : μ ∈ L.crysForms) :
-        μ (F.comb 0 (k.E.val ^ n • t)) ∈ BPlus ∙ algebraMap Ainf BdR d := by
-      rw [map_smul, map_smul]
-      exact h_forms μ hμ
-    obtain ⟨y, hy⟩ := mem_span_singleton.mp
-      (F.phiInvToBdR_frobE_pow_mul_mem_of_forall_crysForms 0 _ (k.E.val ^ n • t) h_forms' i)
-    have h_dvd_E : ainfToBPlus d ∣
-        ainfToBPlus (k.E.val ^ (L.jumpBound + L.jumpBound) * (k.E.val ^ n * t i)) := by
-      refine ⟨y, algebraMap_injective BPlus BdR ?_⟩
-      simpa [frobE, commutes y, smul_def', ← IsScalarTower.algebraMap_apply, phiInvToBdR] using
-        hy.symm
-    exact hd (map_dvd ainfToBPlus (hd h_dvd_E))
-  obtain ⟨u, hu⟩ := F.exists_smul_comb_eq_of_dvd d t h_dvd
+  obtain ⟨u, hu⟩ :=
+    F.exists_smul_comb_eq_of_dvd d t (dvd_comb_coeff_of_forall_crysForms F d hd t h_forms)
   rw [← hu]
   exact smul_mem_pointwise_smul _ d _ (F.range_comb_zero.le ⟨u, rfl⟩)
 

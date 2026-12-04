@@ -169,29 +169,27 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
           ∀ k, u.val * w' k ∈ P.integers := by
     simp [Fin.forall_fin_two]
   rw [h_mem, h_mem]
-  refine and_congr_right fun _ ↦ ⟨fun h ↦ ⟨?_, h.2⟩, fun h ↦ ⟨?_, h.2⟩⟩
-  all_goals
-    have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ h.2 (inr j)
-    have hu_e (j : σ) : u.val * e j ∈ P.integers := by
-      let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
-      have hρ : ρ ∈ P.integers := hx
-      have hx_eq : x.val = ((c * star c : Aˣ) : A) * ρ :=
-        (Units.mul_inv_cancel_left (c * star c) x.val).symm
-      have hy : y = P.element * P.skewUnit⁻¹.val * star c.val * ρ := by
-        simp only [y, hx_eq, Units.val_mul, Units.coe_star]
-        linear_combination (P.element * P.skewUnit⁻¹.val * star c.val * ρ) * c.mul_inv
-      have h_eq : u.val * e j = c.val * u.val *
-          (star P.element * star P.skewUnit⁻¹.val * star ρ * star (r j)) := by
-        simp only [e, Pi.smul_apply, Pi.star_apply, smul_eq_mul, hy, star_mul, star_star]
-        ring
-      rw [h_eq]
-      have h_star {z : A} (hz : z ∈ P.integers) : star z ∈ P.integers :=
-        P.isAdelic.toIsStarStable.star_mem hz
-      exact mul_mem hcu (mul_mem (mul_mem (mul_mem (h_star P.element_mem)
-        (h_star P.skewUnit_inv_mem)) (h_star hρ)) (h_star (hr j)))
-    intro j
-  · simpa [mul_add] using add_mem (h.1 j) (hu_e j)
-  · simpa [mul_add] using (add_mem_cancel_right (hu_e j)).1 (by simpa [mul_add] using h.1 j)
+  refine and_congr_right fun _ ↦ and_congr_left fun hw' ↦ ?_
+  have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ hw' (inr j)
+  have hu_e (j : σ) : u.val * e j ∈ P.integers := by
+    let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
+    have hρ : ρ ∈ P.integers := hx
+    have hx_eq : x.val = ((c * star c : Aˣ) : A) * ρ :=
+      (Units.mul_inv_cancel_left (c * star c) x.val).symm
+    have hy : y = P.element * P.skewUnit⁻¹.val * star c.val * ρ := by
+      simp only [y, hx_eq, Units.val_mul, Units.coe_star]
+      linear_combination (P.element * P.skewUnit⁻¹.val * star c.val * ρ) * c.mul_inv
+    have h_eq : u.val * e j = c.val * u.val *
+        (star P.element * star P.skewUnit⁻¹.val * star ρ * star (r j)) := by
+      simp only [e, Pi.smul_apply, Pi.star_apply, smul_eq_mul, hy, star_mul, star_star]
+      ring
+    rw [h_eq]
+    have h_star {z : A} (hz : z ∈ P.integers) : star z ∈ P.integers :=
+      P.isAdelic.toIsStarStable.star_mem hz
+    exact mul_mem hcu (mul_mem (mul_mem (mul_mem (h_star P.element_mem)
+      (h_star P.skewUnit_inv_mem)) (h_star hρ)) (h_star (hr j)))
+  exact forall_congr' fun j ↦ by
+    simp [mul_add, add_mem_cancel_right (hu_e j)]
 
 omit [DecidableEq ν] in
 /-- For a fixed unit `t` and a fixed vector `w'` whose paired block has a unit entry `w' (inr i₀)`,

@@ -532,7 +532,7 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
     rw [← Matrix.map_mul]
     ext i j
     simp [hW, hV', hX, hF, Matrix.one_apply, mul_assoc, mul_left_comm, -algebraMap_smul,
-      -RingHom.coe_pow]
+      -RingHom.coe_pow, -map_smul]
   -- Apply `φ ^ l` to `E = p + z * r`.
   have h_pa : ainfToBPlus (c.frobE l) = p * ev ε := by
     rw [frobE, eq_add_of_sub_eq' hr, RingHom.map_add, RingHom.map_mul, map_natCast (c.φ ^ l)]
