@@ -121,6 +121,31 @@ private lemma diff_decomp_mem_vecsOfSize {M M' : Matrix 𝔰.BesselIndex 𝔰.Be
     (sub_mem_vecsOfSize (mem_vecsOfSize_mono h_dual_term hkα)
       (mem_vecsOfSize_mono h_frame_term hkμ))
 
+omit [IsHermitianUnit T.splitGram] in
+/-- Let `f` be a lift of `e_a = Pi.single (inl a) 1` in `Y^(a)` with `g⁻¹ f` of size `c`, and
+let `ζ` be orthogonal below `a` with `ζ (eStar a) = 1` and `g⁻¹ ζ` of size `c`. If `ω` is
+orthogonal below `a` with `g⁻¹ ω` of size `i`, then `α = ω (eStar a)` has size `c + i + 3`, and
+`ω - α • ζ` is orthogonal below `a + 1` with `g⁻¹ (ω - α • ζ)` of size `c + i + 3 + c + 1`. -/
+private lemma sub_smul_isOrthogonalBelow_succ {f ζ ω : 𝔰.BesselIndex → A} {i : ℕ}
+    (hf : CongrBelow a (Pi.single (inl a) 1) f) (hf_len : S.LengthLeAt g c f)
+    (hζ : IsOrthogonalBelow a ζ) (hζ_one : ζ (eStar a) = 1) (hζ_len : S.LengthLeAt g c ζ)
+    (hω : IsOrthogonalBelow a ω) (hω_len : S.LengthLeAt g i ω) :
+    ω (eStar a) ∈ S.ofSize (c + i + 3) ∧
+      IsOrthogonalBelow (a + 1) (ω - ω (eStar a) • ζ) ∧
+      S.LengthLeAt g (c + i + 3 + c + 1) (ω - ω (eStar a) • ζ) := by
+  have hα_size : ω (eStar a) ∈ S.ofSize (c + i + 3) := by
+    have h_form : star (g⁻¹.val.val *ᵥ f) ⬝ᵥ T.splitGram *ᵥ g⁻¹.val.val *ᵥ ω = ω (eStar a) := by
+      rw [U.form_mulVec_mulVec, hf.form_eq_left hω a.is_lt.le]
+      simp
+    rw [← h_form]
+    exact form_mem_ofSize hf_len hω_len
+  refine ⟨hα_size, fun b hb ↦ ?_, ?_⟩
+  · obtain hb | hb := Nat.lt_succ_iff_lt_or_eq.1 hb
+    · simp [hω b hb, hζ b hb]
+    · simp [Fin.ext hb, hζ_one]
+  · simpa only [LengthLeAt, mulVec_sub, mulVec_smul] using
+      sub_mem_vecsOfSize (mem_vecsOfSize_mono hω_len) (smul_mem_vecsOfSize hα_size hζ_len)
+
 namespace GaugesDifferLe
 
 variable {g' : T.G} {t : ℕ} (hr_star : star r.val = r) (hr_size : ↑r ∈ S.ofSize 1)
@@ -147,21 +172,10 @@ lemma of_succ (hg : S.InducedLengthLe g a c (Pi.single (inl a) 1))
       ∃ f', CongrBelow a (Pi.single (inl a) 1) f' ∧ S.LengthLeAt g' c f' := hg'
   obtain ⟨ζ, hζ, hζ_one, hζ_len, ζ', hζ', hζ_agree⟩ : ∃ ζ, IsOrthogonalBelow a ζ ∧ ζ (eStar a) = 1 ∧
       S.LengthLeAt g c ζ ∧ S.AgreesModulo r g g' a c ζ := h_dual
-  set α : A := ω (eStar a) with hα
-  have hα_size : α ∈ S.ofSize (c + i + 3) := by
-    have h_form : star (g⁻¹.val.val *ᵥ f) ⬝ᵥ T.splitGram *ᵥ g⁻¹.val.val *ᵥ ω = α := by
-      rw [U.form_mulVec_mulVec, hf.form_eq_left hω a.is_lt.le]
-      simp [hα]
-    rw [← h_form]
-    exact form_mem_ofSize hf_len hω_len
+  set α : A := ω (eStar a)
   set ω₀ : 𝔰.BesselIndex → A := ω - α • ζ with hω₀
-  have hω₀_orth : IsOrthogonalBelow (a + 1) ω₀ := fun b hb ↦ by
-    obtain hb | hb := Nat.lt_succ_iff_lt_or_eq.1 hb
-    · simp [hω₀, hω b hb, hζ b hb]
-    · simp [hω₀, hα, Fin.ext hb, hζ_one]
-  have hω₀_len : S.LengthLeAt g (c + i + 3 + c + 1) ω₀ := by
-    simpa only [LengthLeAt, hω₀, mulVec_sub, mulVec_smul] using
-      sub_mem_vecsOfSize (mem_vecsOfSize_mono hω_len) (smul_mem_vecsOfSize hα_size hζ_len)
+  obtain ⟨hα_size, hω₀_orth, hω₀_len⟩ :=
+    sub_smul_isOrthogonalBelow_succ hf hf_len hζ hζ_one hζ_len hω hω_len
   obtain ⟨ω₀', hω₀', hω₀_agree⟩ : S.AgreesModulo r g g' (a + 1) (c + i + 3 + c + 1 + t) ω₀ :=
     h _ ω₀ hω₀_orth hω₀_len
   set μ : A := ω₀' (inl a) - ω₀ (inl a) with hμ
