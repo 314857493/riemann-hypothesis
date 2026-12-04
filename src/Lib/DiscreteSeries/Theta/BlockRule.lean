@@ -320,8 +320,10 @@ theorem isBlockRule_iff_of_offsets {e p p' : ℤ} (hle : card n ≤ card n')
         univ.image (fun c : n ↦ l c + p') ∪
           centeredBlock e (card n' - card n) ∧
       ∀ (c : n) (r : n'), l c + p' = l' r + p → (s c ≠ t r ↔ l c + p' < 2 * e) := by
-  have hrow (r : n') : l' r + p = 2 * e + shiftedEntry γ (card n) l' r := by grind [shiftedEntry_def]
-  have hcol (c : n) : l c + p' = 2 * e + shiftedEntry γ' (card n') l c := by grind [shiftedEntry_def]
+  have hrow (r : n') : l' r + p = 2 * e + shiftedEntry γ (card n) l' r := by
+    grind [shiftedEntry_def]
+  have hcol (c : n) : l c + p' = 2 * e + shiftedEntry γ' (card n') l c := by
+    grind [shiftedEntry_def]
   have himage {ι : Type} [Fintype ι] (f : ι → ℤ) :
       univ.image (fun i : ι ↦ 2 * e + f i) = (univ.image f).image (fun x : ℤ ↦ 2 * e + x) :=
     Finset.image_image.symm
