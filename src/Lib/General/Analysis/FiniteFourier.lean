@@ -108,11 +108,13 @@ section MatrixInversion
 
 variable (f : Matrix N a R → ℂ)
 
+omit [DecidableEq R] in
 /-- Fourier inversion for matrices over a finite commutative ring R with a primitive additive
 character ψ: applying the transform `New.Exchange.matrixFourier` twice to f gives y ↦ f(−y) times
 the number of matrices. -/
 lemma Exchange.matrixFourier_matrixFourier (y : Matrix N a R) :
     matrixFourier ψ (matrixFourier ψ f) y = f (-y) * Fintype.card (Matrix a N R) := by
+  classical
   -- Exchange the two sums: by `sum_addChar_trace_mul` the inner sum `∑ u, ψ (tr ((v + y) u))`
   -- vanishes unless `v = -y`.
   have h_inner (v : Matrix N a R) : ∑ u : Matrix a N R, ψ ((v + y) * u).trace =
@@ -131,6 +133,7 @@ lemma Exchange.matrixFourier_matrixFourier (y : Matrix N a R) :
         simp [h_inner, add_eq_zero_iff_eq_neg]
     _ = f (-y) * Fintype.card (Matrix a N R) := by simp
 
+omit [DecidableEq R] in
 /-- For a primitive additive character ψ of a finite commutative ring R, every complex function
 f on N × a matrices over R is a linear combination of the characters y ↦ ψ(tr(yu)), for u
 ranging over the a × N matrices. -/
