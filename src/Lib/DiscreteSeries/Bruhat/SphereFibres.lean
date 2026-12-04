@@ -104,6 +104,40 @@ private lemma sphereMass_box_le (i₀ : κ) (β : skewAdjoint ℂ) (R : ℝ) :
   simp only [sphereDensity, posPart_eq_self.2 hr]
   gcongr
 
+/-- If `l` is a kernel whose fibre at `β : skewAdjoint ℂ` is the pushforward of the invariant
+measure on `U 1` to the sphere of squared radius `2 * β.val.im`, then weighting `l` by
+`sphereDensity (card κ) (2 * β.val.im)⁺` gives a disintegration of the volume of `ℂ^κ` along
+`y ↦ y* y`. -/
+private lemma isDisintegration_withDensity_sphereDensity (i₀ : κ)
+    {l : Kernel (skewAdjoint ℂ) (κ → ℂ)} [IsSFiniteKernel l]
+    (hl : ∀ β : skewAdjoint ℂ, l β = volume.map fun h : U (1 : Matrix κ κ ℂ) ↦
+      h.val.val *ᵥ √(2 * β.val.im) • Pi.single i₀ 1) :
+    complexPlace.IsDisintegration volume (1 : Matrix κ κ ℂ)
+      (l.withDensity fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) := by
+  let point (r : ℝ) (h : U (1 : Matrix κ κ ℂ)) : κ → ℂ := h.val.val *ᵥ √r • Pi.single i₀ 1
+  have h_lintegral (β : skewAdjoint ℂ) {F : (κ → ℂ) → ENNReal} (hF : Measurable F) :
+      ∫⁻ x : κ → ℂ, F x ∂l.withDensity
+          (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
+        ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
+          ∫⁻ h : U (1 : Matrix κ κ ℂ), F (point (2 * β.val.im) h) := by
+    rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, lintegral_smul_measure,
+      lintegral_map hF (by fun_prop), smul_eq_mul]
+  refine ⟨fun {g} _ _ ↦ ?_, fun f hf ↦ ?_⟩
+  · -- the integrands are continuous on the compact unitary group
+    let integrand (β : skewAdjoint ℂ) (h : U (1 : Matrix κ κ ℂ)) : NNReal :=
+      (sphereDensity (card κ) (2 * β.val.im)⁺).toNNReal * g (point (2 * β.val.im) h)
+    have h_integral (β : skewAdjoint ℂ) :
+        ∫⁻ x : κ → ℂ, g x ∂l.withDensity
+            (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
+          ∫⁻ h : U (1 : Matrix κ κ ℂ), integrand β h := by
+      rw [h_lintegral β (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
+      rfl
+    simp only [h_integral]
+    exact continuous_lintegral_and_lt_top isCompact_univ (F := integrand) (by fun_prop)
+      fun β h _ ↦ mem_univ h
+  · simp (disch := fun_prop) only [h_lintegral]
+    exact lintegral_eq_lintegral_sphereMass hκ i₀ hf
+
 /-- Let κ have k ≥ 2 elements. Over the complex place the volume of ℂ^κ disintegrates along the
 standard form y ↦ y* y into an s-finite kernel l from the skew (purely imaginary) numbers β to ℂ^κ:
 the integral of f (y* y, y) over the volume is the iterated integral of f (-2 i β, y) against l β
@@ -126,29 +160,11 @@ theorem exists_isDisintegration_le_sphereDensity :
       ∀ β : skewAdjoint ℂ, l β = volume.map (point (2 * β.val.im)) :=
     exists_kernel_eq_map volume
       (K := fun p : skewAdjoint ℂ × U 1 ↦ point (2 * p.1.val.im) p.2) (by fun_prop)
-  have h_lintegral (β : skewAdjoint ℂ) {F : (κ → ℂ) → ENNReal} (hF : Measurable F) :
-      ∫⁻ x : κ → ℂ, F x ∂l.withDensity (fun β _ ↦ mass (2 * β.val.im)) β =
-        mass (2 * β.val.im) * ∫⁻ h : U (1 : Matrix κ κ ℂ), F (point (2 * β.val.im) h) := by
-    rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, lintegral_smul_measure,
-      lintegral_map hF (by fun_prop), smul_eq_mul]
   refine ⟨l.withDensity fun β _ ↦ mass (2 * β.val.im),
     Kernel.IsSFiniteKernel.withDensity l fun _ _ ↦ ENNReal.ofReal_ne_top,
-    ⟨fun {g} _ _ ↦ ?_, fun f hf ↦ ?_⟩, fun β R ↦ ?_⟩
-  · -- the integrands are continuous on the compact unitary group
-    let integrand (β : skewAdjoint ℂ) (h : U (1 : Matrix κ κ ℂ)) : NNReal :=
-      (sphereDensity (card κ) (2 * β.val.im)⁺).toNNReal * g (point (2 * β.val.im) h)
-    have h_integral (β : skewAdjoint ℂ) :
-        ∫⁻ x : κ → ℂ, g x ∂l.withDensity (fun β _ ↦ mass (2 * β.val.im)) β =
-          ∫⁻ h : U (1 : Matrix κ κ ℂ), integrand β h := by
-      rw [h_lintegral β (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
-      rfl
-    simp only [h_integral]
-    exact continuous_lintegral_and_lt_top isCompact_univ (F := integrand) (by fun_prop)
-      fun β h _ ↦ mem_univ h
-  · simp (disch := fun_prop) only [h_lintegral]
-    exact lintegral_eq_lintegral_sphereMass hκ i₀ hf
-  · rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, smul_apply,
-      smul_eq_mul, Measure.map_apply (by fun_prop) (by measurability)]
-    exact sphereMass_box_le hκ i₀ β R
+    isDisintegration_withDensity_sphereDensity hκ i₀ hl, fun β R ↦ ?_⟩
+  rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, smul_apply,
+    smul_eq_mul, Measure.map_apply (by fun_prop) (by measurability)]
+  exact sphereMass_box_le hκ i₀ β R
 
 end New.Floors
