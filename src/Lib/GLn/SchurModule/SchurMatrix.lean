@@ -385,6 +385,7 @@ lemma sum_coords_nablaBasis {f : MatrixPoly (Sigma n) R} (hf : f ∈ nablaFamily
     ∑ i : WeylIndexFamily n κ, invFun (nablaCombination κ) f i • nablaBasis R n κ i = f :=
   invFun_eq (range_nablaCombination.ge hf)
 
+omit [DecidableEq Φ] in
 /-- Over any commutative ring R and for any exponents e_τ, the polynomials b_i · ∏_τ
 det(y_τ)^{e_τ}, with b_i the basis minor products for κ, are linearly independent over R. -/
 lemma GL.linearIndependent_nablaBasis_mul_detPow :
