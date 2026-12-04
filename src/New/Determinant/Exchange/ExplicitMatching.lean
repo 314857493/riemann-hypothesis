@@ -606,9 +606,8 @@ lemma exists_linearMap_eq_integral_modKernel {s : b → ℤˣ} {t : n → ℤˣ}
       ∀ Q : MvPolynomial (InfinitePlace E × n × b) ℂ,
         ℓ Q = ∫ x : G E s, modKernel S T α β 𝔪 Ψ Q x g ∂S.quotMeasure := by
   -- `Ψ` lives on left invertible matrices, so the kernels are rapidly decreasing, hence integrable.
-  have hΨ (y : Matrix n b 𝔪.ResidueRing) (hy : Ψ y ≠ 0) : HasLeftInv y := by
-    obtain ⟨k, -, rfl⟩ := h_matched.supp_right y hy -- `y` is the matrix of first columns of `k`
-    exact ⟨invFirstRows σ k, invFirstRows_mul_firstCols σ k⟩
+  have hΨ (y : Matrix n b 𝔪.ResidueRing) (hy : Ψ y ≠ 0) : HasLeftInv y :=
+    (h_matched.isPrimitiveMatrix_of_apply_ne_zero y hy).hasLeftInv
   have h_int (Q : MvPolynomial (InfinitePlace E × n × b) ℂ) :
       Integrable (fun x : G E s ↦ modKernelBilin S T α β 𝔪 x g Ψ Q) S.quotMeasure :=
     (isRapid_modKernel S T α β h𝔪 hΨ Q g).integrable (by fun_prop [modKernel])
