@@ -834,6 +834,14 @@ lemma isLatticeOfRank_pairLattice :
     IsLatticeOfRank (finrank E (commonLink γ γ')) (S.pairLattice c c' γ γ') :=
   (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').1
 
+/-- The discriminant of the common lattice is at most the discriminant of the common part of
+`γ` times the torsion index of `γ'`. -/
+private lemma pairDiscriminant_le_discriminant_mul_torsionIndex :
+    S.pairDiscriminant c c' γ γ' ≤
+      discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
+        S.torsionIndex (S.translateByClassReps c c' γ') :=
+  (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').2
+
 /-- Let `γ` and `γ'` be terms over `(c, s, c')` with cell ranks `j` and `j'`, and let `s` agree
 (`S.Agrees s`). Then `S.pairDiscriminant c c' γ γ'`, the discriminant of the common lattice of `γ`
 and `γ'`, is at least `1`, as this lattice lies in an integral one. -/
@@ -876,30 +884,19 @@ theorem pairDiscriminant_sq_le (h_agrees : S.Agrees s) (h_meet : x ≤ S.meetNor
         (if 𝔰.ϱ < j ∧ S.linkCorank γ γ' = 0 then x else 1 : ℕ)) ^ 2 ≤
       (2 / S.M) ^ (2 * S.linkCorank γ γ' * numInfPlaces E) *
         (S.levelGauge j c c' γ * S.levelGauge j' c c' γ') := by
-  -- Bound the index of the common lattice once from each term; the torsion indices change places.
-  have h_first : S.pairDiscriminant c c' γ γ' ≤
-      discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
-        S.torsionIndex (S.translateByClassReps c c' γ') :=
-    (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').2
-  have h_second : S.pairDiscriminant c c' γ' γ ≤
-      discriminant (finrank E (commonLink γ' γ)) (S.commonPart c c' γ' γ) *
-        S.torsionIndex (S.translateByClassReps c c' γ) :=
-    (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over' h_over h_cell' h_cell).2
+  -- Apply the same estimate in both orders to bound the square of the discriminant.
+  have h_first :=
+    pairDiscriminant_le_discriminant_mul_torsionIndex h_agrees h_over h_over' h_cell h_cell'
+  have h_second :=
+    pairDiscriminant_le_discriminant_mul_torsionIndex h_agrees h_over' h_over h_cell' h_cell
   rw [pairDiscriminant_comm] at h_second
   have h_nonneg : 0 ≤ S.pairDiscriminant c c' γ γ' :=
     zero_le_one.trans (one_le_pairDiscriminant h_agrees h_over h_over' h_cell h_cell')
+  have h_product := mul_le_mul h_first h_second h_nonneg (h_nonneg.trans h_first)
   refine le_trans ?_
     (torsionIndex_mul_discriminant_commonPart_le h_agrees h_meet h_over h_over' h_cell h_cell')
   rw [mul_pow, sq (S.pairDiscriminant c c' γ γ')]
-  refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-  calc
-    S.pairDiscriminant c c' γ γ' * S.pairDiscriminant c c' γ γ'
-      ≤ (discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
-          S.torsionIndex (S.translateByClassReps c c' γ')) *
-        (discriminant (finrank E (commonLink γ' γ)) (S.commonPart c c' γ' γ) *
-          S.torsionIndex (S.translateByClassReps c c' γ)) :=
-      mul_le_mul h_first h_second h_nonneg (h_nonneg.trans h_first)
-    _ = _ := by ring
+  exact mul_le_mul_of_nonneg_right (h_product.trans_eq (by ac_rfl)) (sq_nonneg _)
 
 /-! ### The gauge of a near term -/
 
