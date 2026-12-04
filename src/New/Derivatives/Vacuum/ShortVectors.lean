@@ -257,6 +257,16 @@ def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p]
     Prop :=
   ∀ τ : InfinitePlace (P.E s), ‖(ιₚ (P.periodFactor s * conj (Φ τ y)) : ℂ_[p])‖ = 1
 
+private lemma shifted_beta_norm {z e : ℕ}
+    (he : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) :
+    let n : 𝓞 (P.E s) := ↑((P.d + 1) / 4)
+    (P.betaKInE s + n * z) * (1 - P.betaKInE s + n * z) = (P.q₁ s : 𝓞 (P.E s)) * (n * e) := by
+  set N := P.q₁ s
+  set n := (P.d + 1) / 4
+  have h : (n : 𝓞 (P.E s)) * z ^ 2 + z + 1 = (N : 𝓞 (P.E s)) * e := by exact_mod_cast he
+  dsimp only
+  linear_combination P.betaKInE_mul_one_sub s + (n : 𝓞 (P.E s)) * h
+
 /-- Let `n = (d + 1) / 4` and `n z² + z + 1 = q₁ e`, and let `t = 1 - β + n z`, where
 `β = betaKInE`. Then `q₁` divides `β ^ q₁ t`: indeed `(β + n z) t = n q₁ e` and `q₁ ∣ n ^ q₁`. -/
 private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
@@ -268,11 +278,7 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
   set t : 𝓞 (P.E s) := 1 - P.betaKInE s + (n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s))
   let a : 𝓞 (P.E s) := n * -(z : 𝓞 (P.E s))
   have h_prod : (N : 𝓞 (P.E s)) ∣ (P.betaKInE s - a) * t := by
-    refine ⟨(n : 𝓞 (P.E s)) * e, ?_⟩
-    have he : (n : 𝓞 (P.E s)) * (z : 𝓞 (P.E s)) ^ 2 + z + 1 = (N : 𝓞 (P.E s)) * e := by
-      exact_mod_cast he_eq
-    dsimp only [a, t]
-    linear_combination P.betaKInE_mul_one_sub s + (n : 𝓞 (P.E s)) * he
+    exact ⟨n * e, by simpa only [a, mul_neg, sub_neg_eq_add] using shifted_beta_norm he_eq⟩
   have h_pow : (N : 𝓞 (P.E s)) ∣ a ^ N * t := by
     dsimp only [a]
     rw [mul_pow, ← Nat.cast_pow, mul_assoc]
@@ -362,26 +368,19 @@ private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
       ((P.q₁ s + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) : ℕ) : ℂ) := by
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
-  have hβ_mul : P.betaKInE s * (1 - P.betaKInE s) = (n : 𝓞 (P.E s)) := P.betaKInE_mul_one_sub s
-  have hβ_sum : quadGen P.d + conj (quadGen P.d) = 1 := by
-    have := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
-    simp only [coe_star_ringOfIntegers, map_star_complex, Complex.star_def, map_sub, map_one,
-      phi_betaKInE] at this
-    linear_combination this
+  have h_conj : conj (quadGen P.d) = 1 - quadGen P.d := by
+    simpa only [coe_star_ringOfIntegers, map_star_complex, Complex.star_def, map_sub, map_one,
+      phi_betaKInE] using congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
   have h_t_add : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) +
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = 1 + 2 * (n : ℂ) * (z : ℂ) := by
-    simp only [map_add, map_sub, map_one, map_mul, map_natCast]
-    linear_combination -hβ_sum
+    simp only [map_add, map_sub, map_one, map_mul, map_natCast, h_conj]
+    ring
   have h_t_mul : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) *
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = (n : ℂ) * ((N : ℂ) * (e : ℂ)) := by
-    have hβ_prod : quadGen P.d * (1 - quadGen P.d) = (n : ℂ) := by
-      have := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) hβ_mul
-      simpa [phi_betaKInE] using this
-    have he_C : (n : ℂ) * (z : ℂ) ^ 2 + (z : ℂ) + 1 = (N : ℂ) * (e : ℂ) := by
-      exact_mod_cast he_eq
-    simp only [map_add, map_sub, map_one, map_mul, map_natCast]
-    linear_combination (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) * (-hβ_sum) + hβ_prod +
-      (n : ℂ) * he_C
+    have h := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (shifted_beta_norm he_eq)
+    rw [mul_left_comm (n : ℂ), mul_comm _ (conj _)]
+    simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, h_conj,
+      sub_sub_cancel] using h
   have hN_C : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hW_conj : conj W =
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) * (M : ℂ) / (N : ℂ) := by simp [hW]
