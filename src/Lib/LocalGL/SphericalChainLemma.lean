@@ -580,26 +580,12 @@ lemma star_heckeEigenvalue_mul_eq (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j •
       rw [← heckeGL_dual hx (v_uniformizer w) (by simpa using hN), hB.map_map_eq]
     _ = t b * z := by simp [ht, z]
 
-omit [NeZero N] [IsSmoothRep ρ.ρ] in
-/-- Let x ≠ 0 be a spherical Hecke eigenvector in a unitary representation of GL_N(E_w), with Hecke
-polynomial P. The roots of P are symmetric under y ↦ q^(N−1)/ȳ: if ȳ y' q = q^N and P(y') = 0,
-then P(y) = 0. -/
-lemma isRoot_of_star_mul_mul_eq (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
-    (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {y y' : ℂ} (hy : star y * y' * w.q = w.q ^ N)
-    (hy' : P.IsRoot y') : P.IsRoot y := by
-  subst hP_eq
-  rw [heckePoly_eq_glnHeckePolynomial] at hy' ⊢
-  simpa using TauCeti.isRoot_glnHeckePolynomial_of_star_mul_eq (q := (w.q : ℝ))
-    (by simp [w.q_bounds]) (hB.pos x hx_ne).ne'
-    (fun d ↦ star_heckeEigenvalue_mul_eq hB hx ht (by rw [Fin.val_rev]; omega))
-    (by simpa using hy) (by simpa using hy')
-
 /-- Let x ≠ 0 be a spherical Hecke eigenvector in a smooth unitary representation of GL_N(E_w), with
 Hecke polynomial P. If P(c) = 0 and |c|² q^k = q^N, then c, cq, …, cq^(k−1) are all roots of P.
 
 This also follows from Tadić's classification of the unitary spherical representations of GL_N; the
 proof here is direct, from `le_norm_sq_of_isRoot_of_not_isRoot_mul` and the symmetry y ↦ q^(N−1)/ȳ
-of the roots of P (`isRoot_of_star_mul_mul_eq`). -/
+of the roots of P. -/
 lemma isRoot_chain_of_norm (hx_ne : x ≠ 0) (hP_eq : P = heckePoly w.q N t)
     (ht : ∀ j : ℕ, heckeGL ρ.ρ j x = t j • x) {c : ℂ} {k : ℕ} (hc : P.IsRoot c)
     (h_norm : ‖c‖ ^ 2 * w.q ^ k = w.q ^ N) {i : ℕ} (hi : i < k) :
