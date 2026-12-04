@@ -96,7 +96,7 @@ lemma pow_le_of_submultiplicative {c : ℕ → ℝ} {b : ℝ} (hb : 0 < b) (hc :
     (n : ℕ) : b ^ n ≤ c n := by
   obtain rfl | hn := n.eq_zero_or_pos
   · obtain ⟨q, -, hq⟩ := h_large 0
-    simpa using one_le_of_le_mul_left₀ ((pow_pos hb q).trans_le hq) (by simpa using hsub q 0)
+    simpa using one_le_of_le_mul_left₀ ((pow_pos hb q).trans_le hq) (hsub q 0)
   have hroot {k : ℕ} (hk : 0 < k) : c k ^ (k : ℝ)⁻¹ < b ↔ c k < b ^ k := by
     simpa only [Real.rpow_natCast] using
       Real.rpow_inv_lt_iff_of_pos (hc k) hb.le (Nat.cast_pos.mpr hk : (0 : ℝ) < k)

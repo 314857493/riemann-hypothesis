@@ -291,7 +291,7 @@ lemma JumpLattice.exists_isMonicOfDegree_aeval_smul_mem (hk : k.IsUnramified) {s
   obtain ⟨hE, -⟩ := hk
   induction l with
   | zero =>
-    refine ⟨X ^ s, by simpa using isMonicOfDegree_X_pow ℤ s, ?_⟩
+    refine ⟨X ^ s, isMonicOfDegree_X_pow ℤ s, ?_⟩
     rw [map_pow, aeval_X, show k.E = k.frobE 0 by rfl, ← frobEUnit_zpow_natCast_smul]
     exact frobEUnit_zpow_smul_mem_withOrders 0 s hy (by grind)
   | succ l ih =>
