@@ -381,6 +381,28 @@ lemma homSlice_levi (m : GL p (𝔸 E)) (g₀ : G E s₀) (h : G E s') (x : Matr
   simp [D.homSource_zeroTerm_pairWeil T a b _ g₀ m, homSlice, levi, Matrix.mul_assoc,
     rho_pairWeil, Matrix.mul_add, Matrix.add_mul]
 
+/-- The additive character phase for `y = x * D.kCoord * (D.radicalElement c z).adeleMatrix`
+entering `homSlice_rho` simplifies to
+`stdAddChar E (toAdele (2⁻¹ : E) * (z * (xᴴ * stdForm E s' * x)).trace)`: under
+`stdAddChar_inv_two_mul_add_star`, the `c`-term cancels and the `z` and `zᴴ` terms combine. -/
+private lemma stdAddChar_radicalElement_mul_lAdelic (c : Matrix n₀ p (𝔸 E)) (z : Matrix p p (𝔸 E))
+    (x : Matrix n' p (𝔸 E)) :
+    let y : Matrix n' n (𝔸 E) := x * D.kCoord * (D.radicalElement c z).adeleMatrix
+    stdAddChar E (toAdele (j / 2) *
+        ((y * D.lAdelic)ᴴ * stdForm E s' * (0 + 0 + x)).trace) =
+      stdAddChar E (toAdele (2⁻¹ : E) * (z * (xᴴ * (stdForm E s' * x))).trace) := by
+  intro y
+  set X : Matrix p p (𝔸 E) := xᴴ * (stdForm E s' * x) with hX
+  have hXH : Xᴴ = X := by simp [hX, Matrix.mul_assoc]
+  have hj : toAdele (j / 2) * toAdele j⁻¹ = toAdele (2⁻¹ : E) := by
+    rw [← map_mul, div_mul_eq_mul_div, mul_inv_cancel₀ j_ne_zero, one_div]
+  rw [← stdAddChar_inv_two_mul_add_star, eq_comm, ← stdAddChar_inv_two_mul_add_star]
+  congr 1
+  simp [y, radicalElement, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub,
+    Matrix.sub_mul, ← hX, hXH, ← trace_conjTranspose, trace_mul_comm X, neg_div]
+  linear_combination -(toAdele (2⁻¹ : E) ^ 2 * ((z * X).trace + (zᴴ * X).trace)) *
+    (toAdele_half_add_half (E := E) + 2 * hj)
+
 /-- For the unipotent element u = `New.Space.Splitting.radicalElement` c z, which fixes k:
 (ω_{a,b}(u,1)f)[x] = ψ(½ tr(z x*ε′x)) ϱ(x c* ε₀) f[x], where ε′, ε₀ are the standard forms of T
 and V₀ and f[x] = `New.Space.Splitting.homSlice` x f. -/
@@ -410,24 +432,8 @@ lemma homSlice_radicalElement (c : Matrix n₀ p (𝔸 E)) (z : Matrix p p (𝔸
     simp [y, Matrix.mul_assoc, h_kAdelic]
   have h_yi : y * D.iAdelic = x * cᴴ * stdForm E s₀ := by
     simp [y, Matrix.mul_assoc, radicalElement_mul_iAdelic, Matrix.mul_add]
-  -- After the law `homSlice_rho` the two sides differ only in the value of `stdAddChar E`.
-  -- Its argument is a term in `c` plus terms in `z`, `zᴴ`. By `stdAddChar_inv_two_mul_add_star`
-  -- the value depends only on `t + star t`. The term in `c` is `j` times a self-conjugate adele
-  -- and drops out of this sum; the terms in `z` and `zᴴ` are conjugate.
-  set X : Matrix p p (𝔸 E) := xᴴ * (stdForm E s' * x) with hX
-  have h_char : stdAddChar E (toAdele (j / 2) *
-        ((y * D.lAdelic)ᴴ * stdForm E s' * (0 + 0 + y * D.kAdelic)).trace) =
-      stdAddChar E (toAdele (2⁻¹ : E) * (z * X).trace) := by
-    have hXH : Xᴴ = X := by simp [hX, Matrix.mul_assoc]
-    have hj : toAdele (j / 2) * toAdele j⁻¹ = toAdele (2⁻¹ : E) := by
-      rw [← map_mul, div_mul_eq_mul_div, mul_inv_cancel₀ j_ne_zero, one_div]
-    rw [h_yk, ← stdAddChar_inv_two_mul_add_star, eq_comm, ← stdAddChar_inv_two_mul_add_star]
-    congr 1
-    simp [y, radicalElement, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul, Matrix.mul_sub,
-      Matrix.sub_mul, ← hX, hXH, ← trace_conjTranspose, trace_mul_comm X, neg_div]
-    linear_combination -(toAdele (2⁻¹ : E) ^ 2 * ((z * X).trace + (zᴴ * X).trace)) *
-      (toAdele_half_add_half (E := E) + 2 * hj)
-  rw [h_sourceTerm_eq, homSlice_rho, h_char, h_yi, h_yk, zero_add, hX, ← Matrix.mul_assoc xᴴ]
+  rw [h_sourceTerm_eq, homSlice_rho, h_yk, D.stdAddChar_radicalElement_mul_lAdelic c z x, h_yi,
+    zero_add, ← Matrix.mul_assoc xᴴ]
 
 end Splitting
 
