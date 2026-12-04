@@ -769,6 +769,29 @@ private lemma pi_div_area_mul_conj_eq_inv {M : ℕ} (hM : M ≠ 0)
   have h_M' : (M : ℂ) ≠ 0 := Nat.cast_ne_zero.2 hM
   field_simp
 
+omit [DecidableEq n] [Fintype I] in
+/-- For a single frame index `(j, k)` and lattice `C` of area `|b|² M √d / 2` (`M ≠ 0`), pulling
+back `m j • C.hermitianForm` along `resolutionLinearForm (b / P.areaScale) w (j, k)` expands as a
+double sum over infinite places weighted by `1 / M`. -/
+private lemma pullForm_resolutionLinearForm_apply {M : ℕ} (hM : M ≠ 0)
+    (h_area : C.area = ‖b‖ ^ 2 * M * √P.d / 2) (j : I) (k : n)
+    (u v : InfinitePlace (P.E s) × n → ℂ) :
+    pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
+      ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
+  have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
+      resolutionLinearForm (b / P.areaScale) w (j, k) z =
+        ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
+    simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
+      ContinuousLinearMap.proj_apply, smul_eq_mul]
+  rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
+    hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  rw [mul_sum, mul_sum, mul_sum]
+  refine sum_congr rfl fun τ _ ↦ ?_
+  simp only [map_mul, starRingEnd_self_apply]
+  rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
+  ring
+
 omit [DecidableEq n] in
 /-- Let `w` be a tight frame of length `M` with multiplicities `m`: each `α⁻¹ * w j` is integral,
 where `α = P.α s` is the finite idele of the Weil data, and `∑ j, m j * Φ σ (w j) * conj (Φ τ (w
@@ -782,23 +805,6 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
       v =
       star u ⬝ᵥ v := by
   have hM : M ≠ 0 := fun h_zero ↦ (area_pos C.periodPair).ne' (by simp [h_area, h_zero])
-  -- The area of `C` fixes the scale: the pull-back of `C.hermitianForm` carries the factor `1 / M`.
-  have h_term (j : I) (k : n) :
-      pullForm (resolutionLinearForm (b / P.areaScale) w (j, k)) (m j • C.hermitianForm) u v =
-        ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M * (m j * (Φ τ (w j) * conj (Φ σ (w j)))) := by
-    have h_eval (z : InfinitePlace (P.E s) × n → ℂ) :
-        resolutionLinearForm (b / P.areaScale) w (j, k) z =
-          ∑ σ, b / P.areaScale * conj (Φ σ (w j)) * z (σ, k) := by
-      simp only [resolutionLinearForm, _root_.sum_apply, _root_.smul_apply,
-        ContinuousLinearMap.proj_apply, smul_eq_mul]
-    rw [pullForm_apply_apply, _root_.smul_apply, _root_.smul_apply, nsmul_eq_mul,
-      hermitianForm_apply, h_eval, h_eval, map_sum, sum_mul, mul_sum, mul_sum]
-    refine sum_congr rfl fun σ _ ↦ ?_
-    rw [mul_sum, mul_sum, mul_sum]
-    refine sum_congr rfl fun τ _ ↦ ?_
-    simp only [map_mul, starRingEnd_self_apply]
-    rw [div_eq_mul_inv _ (M : ℂ), ← pi_div_area_mul_conj_eq_inv hM h_area]
-    ring
   -- Multiply the frame identity at `(τ, σ)` by `conj (u (τ, k)) * v (σ, k) / M` and sum.
   calc (∑ i : I × n,
       pullForm (resolutionLinearForm (b / P.areaScale) w i) (m i.1 • C.hermitianForm)) u v
@@ -808,7 +814,7 @@ lemma sum_pullForm_resolutionLinearForm_apply {M : ℕ} (hw : IsTightFrame w m M
     _ = ∑ k, ∑ σ, ∑ τ, conj (u (τ, k)) * v (σ, k) / M *
         ∑ j, m j * (Φ τ (w j) * conj (Φ σ (w j))) := by
       refine sum_congr rfl fun k _ ↦ ?_
-      simp_rw [h_term]
+      simp_rw [pullForm_resolutionLinearForm_apply hM h_area]
       rw [sum_comm]
       refine sum_congr rfl fun σ _ ↦ ?_
       rw [sum_comm]

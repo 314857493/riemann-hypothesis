@@ -86,18 +86,7 @@ end ExponentialDecayMellin
 
 /-- For `t ≥ 0` the weight `w(t) = t ^ j e^(-π t²)` satisfies `|w(t)| ≤ 3 e^(-2t)`. -/
 lemma norm_gaussianMonomial_le (ht : 0 ≤ t) : ‖gaussianMonomial j t‖ ≤ 3 * rexp (-t) ^ 2 := by
-  have h_pow : t ^ j.val ≤ rexp t :=
-    calc t ^ j.val ≤ t + 1 := by fin_cases j <;> simp [ht]
-      _ ≤ rexp t := add_one_le_exp t
-  -- As `π > 3`, this follows from `3 t² - 3 t + 1 = 3 (t - 1/2)² + 1/4 ≥ 0`.
-  have h_exp : t + -π * t ^ 2 ≤ 1 + (-t + -t) := by
-    nlinarith only [pi_gt_three, sq_nonneg (t - 2⁻¹), sq_nonneg t]
-  calc ‖gaussianMonomial j t‖ = t ^ j.val * rexp (-π * t ^ 2) := by
-        simp [TauCeti.gaussianMonomial_def, abs_of_nonneg ht]
-    _ ≤ rexp t * rexp (-π * t ^ 2) := by gcongr
-    _ ≤ rexp (1 + (-t + -t)) := by grw [← Real.exp_add, h_exp]
-    _ = rexp 1 * rexp (-t) ^ 2 := by rw [Real.exp_add, Real.exp_add, sq]
-    _ ≤ 3 * rexp (-t) ^ 2 := by grw [exp_one_lt_three]
+  simpa only [abs_of_nonneg ht] using TauCeti.norm_gaussianMonomial_le j t
 
 /-- For `t > 0` we have `t ^ (s - 1/2 - 1) θ(t) = t ^ (s - 1) ∑_{n ≥ 1} c(n) w(n t)`: the
 integrands of the Mellin transforms of `θ` at `s - 1/2` and of the series at `s` agree. -/
@@ -115,14 +104,6 @@ lemma mellin_gaussianThetaSeries_sub_half (s : ℂ) :
     mellin (gaussianThetaSeries j c) (s - 2⁻¹) = mellin (gaussianTheta j c) s :=
   setIntegral_congr_fun measurableSet_Ioi fun _ ht ↦ cpow_smul_gaussianThetaSeries s ht
 
-/-- By the substitution `u = t²`, the Mellin transform of `t ^ k F(t²)` at `s` is half that of
-`F` at `(s + k) / 2`. -/
-lemma mellin_pow_mul_comp_sq (F : ℝ → ℂ) (k : ℕ) (s : ℂ) :
-    mellin (fun t : ℝ ↦ t ^ k * F (t ^ 2)) s = mellin F ((s + k) / 2) / 2 := by
-  trans mellin (fun t : ℝ ↦ F (t ^ 2)) (s + k)
-  · simpa using mellin_cpow_smul (fun t : ℝ ↦ F (t ^ 2)) s k
-  · simpa [field] using mellin_comp_rpow F (s + k) 2
-
 /-- For `re s > 0` the Mellin transform `Γ_j` of `w(z) = z ^ j e^(-π z²)` is
 `Γ_j(s) = π ^ (-(s + j) / 2) Γ((s + j) / 2) / 2`. -/
 lemma gaussianMellin_eq (hs : 0 < s.re) : gaussianMellin j s = Gammaℝ (s + j.val) / 2 := by
@@ -134,34 +115,12 @@ lemma gaussianMellin_eq (hs : 0 < s.re) : gaussianMellin j s = Gammaℝ (s + j.v
 weight `w(z) = z ^ j e^(-π z²)`. -/
 lemma mellin_gaussianTheta (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s.re) :
     mellin (gaussianTheta j c) s = gaussianMellin j s * LSeries c s := by
-  -- `gaussianTheta j c t = t ^ j F(t²)` with `F(u) = ∑ a(n) e^(-π n² u)`, `a(n) = c(n) n ^ j`, and
-  -- the Mellin transform of `F` may be taken term by term.
-  let a (n : ℕ+) : ℂ := c n * n ^ j.val
-  let F (u : ℝ) : ℂ := ∑' n : ℕ+, a n * rexp (-π * n ^ 2 * u)
-  have h_theta : gaussianTheta j c = fun t : ℝ ↦ t ^ j.val * F (t ^ 2) := funext fun t ↦ by
-    simp [TauCeti.gaussianTheta_def, TauCeti.gaussianMonomial_def, F, a, ← tsum_mul_left, mul_pow,
-      mul_assoc, mul_left_comm]
-  have h_series (u : ℝ) (hu : 0 < u) : Summable fun n : ℕ+ ↦ a n * rexp (-π * n ^ 2 * u) :=
-    ((TauCeti.summable_gaussianTheta (j := j) (fun n ↦ hc n) (sqrt_pos.2 hu)).div_const
-      (√u ^ j.val)).congr fun n ↦ by
-        have h_sqrt : (√u : ℂ) ≠ 0 := ofReal_ne_zero.2 (sqrt_pos.2 hu).ne'
-        simp [a, TauCeti.gaussianMonomial_def, mul_pow, mul_assoc, hu.le, field]
-  have h_coeff : Summable fun n : ℕ+ ↦ ‖a n‖ / |(n : ℝ)| ^ (s + j.val).re :=
-    (summable_pnat_iff_summable_nat.2 (summable_nat_rpow_inv.2 hs)).of_nonneg_of_le
-      (fun _ ↦ by positivity) fun n ↦ by simp [a, rpow_add, field, hc]
-  have h_re : 0 < (s + j.val).re := by simpa using (one_pos.trans hs).trans_le (by simp)
-  have h_mellin : HasSum (fun n : ℕ+ ↦ Gammaℝ (s + j.val) * a n / |(n : ℝ)| ^ (s + j.val))
-      (mellin F ((s + j.val) / 2)) :=
-    hasSum_mellin_pi_mul_sq h_re (fun u hu ↦ by simpa [F] using (h_series u hu).hasSum) h_coeff
-  have h_term (n : ℕ+) : Gammaℝ (s + j.val) * a n / |(n : ℝ)| ^ (s + j.val) / 2 =
-      gaussianMellin j s * LSeries.term c s n := by
-    simp [gaussianMellin_eq (one_pos.trans hs), a, cpow_add, field]
-  calc mellin (gaussianTheta j c) s = mellin F ((s + j.val) / 2) / 2 := by
-        rw [h_theta, mellin_pow_mul_comp_sq]
-    _ = ∑' n : ℕ+, gaussianMellin j s * LSeries.term c s n := by
-        rw [← h_mellin.tsum_eq, ← tsum_div_const, tsum_congr h_term]
-    _ = gaussianMellin j s * LSeries c s := by
-        rw [tsum_mul_left, tsum_pnat_eq_tsum_of_eq_zero (LSeries.term_zero c s), LSeries]
+  -- Bounded coefficients give absolute convergence of the Dirichlet series for `re s > 1`.
+  have hsum := LSeriesSummable_of_bounded_of_one_lt_re (fun n _ ↦ hc n) hs
+  have hpos : 0 < s.re + (j.val : ℝ) := by positivity
+  rw [funext (TauCeti.gaussianTheta_eq_gaussianDirichletTheta j c),
+    gaussianMellin_eq (one_pos.trans hs), mul_comm]
+  exact (TauCeti.hasMellin_gaussianDirichletTheta j.val hsum hpos).2
 
 /-- Riemann's formula `∫_0^∞ θ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, c)` for `re s > 1` and
 `|c(n)| ≤ 1`, where `θ` is the theta series of `c` and `Γ_j` the Mellin transform of its weight

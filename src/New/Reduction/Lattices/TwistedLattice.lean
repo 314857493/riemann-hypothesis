@@ -1,7 +1,7 @@
 module
 
 import Mathlib.RingTheory.PiTensorProduct
-import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+public import TauCeti.NumberTheory.GeometryOfNumbers.Covolume.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
 public import Lib.General.LinearAlgebra.GramDeterminant
 public import New.Reduction.Lattices.Colength
@@ -38,7 +38,7 @@ Notions from other files:
 * `TauCeti.PrimePadicIso.HeightLe y c`: the family `y`, with one complex number for each `ι`, has
   height at most `c`: for some `H ≠ 0`, bounds for all `log |σ H|` and for `log ‖ι (H y_ι)‖` at
   each prime add up to at most `c`.
-* `New.formGram G v`: the matrix of the products `v_i* G v_k`.
+* `Matrix.CovolumeLE`: Tau Ceti’s covolume bound for a family in rational coordinates.
 
 ## Relation to the literature
 
@@ -122,9 +122,6 @@ lemma Carries.fromBlocks {ι : PrimePadicIso} {S S' W : Type} [Fintype S] [Finty
 end TauCeti.PrimePadicIso
 
 namespace New
-
-/-- The automorphism `σ'` of `ℂ`, with `σ' z = conj (σ (conj z))`. -/
-abbrev conjAut (σ : ℂ ≃+* ℂ) : ℂ ≃+* ℂ := (starRingAut.trans σ).trans starRingAut
 
 /-- A twisted lattice on `V`, with twists `ξ : T` and trivial twist `1`: linear maps `Θ_ξ` to inner
 product spaces, in each of them a module of vectors integral at `ι`, such that, if `ξ` is allowed at
@@ -282,21 +279,17 @@ def conjCoord (σ : ℂ ≃+* ℂ) (y : V) : L.Coord → ℂ := σ ∘ L.coord (
 def normSqAt (y : V) (σ : ℂ ≃+* ℂ) : ℝ :=
   (star (L.conjCoord σ y) ⬝ᵥ L.gramMatrix.map (↑) *ᵥ L.conjCoord σ y).re
 
+/-- The matrix whose columns are the coordinates of the untwisted lifts of a family. -/
+def coordMatrix (y : S → V) : Matrix L.Coord S ℂ :=
+  of fun i j ↦ L.coord (L.lift 1 (y j)) i
+
 /-- The family `y` has covolume at most `c`: for every automorphism `σ` of `ℂ` the determinant of
 the products `⟨σ Θ₁ y_i, σ Θ₁ y_k⟩`, taken by the rational Gram matrix on the coordinate vectors
 `L.conjCoord σ (y i)`, has absolute value at most `exp c`. -/
 def CovolumeLe (y : S → V) (c : ℝ) : Prop :=
-  ∀ σ : ℂ ≃+* ℂ, ‖(formGram (L.gramMatrix.map (↑)) (L.conjCoord σ ∘ y)).det‖ ≤ exp c
+  Matrix.CovolumeLE (L.coordMatrix y) L.gramMatrix c
 
 variable {L}
-
-/-- Since the Gram matrix `L.gramMatrix` is rational, `σ ⟪Θ₁ v, Θ₁ w⟫ = ⟨σ' Θ₁ v, σ Θ₁ w⟩`, where
-`Θ₁ = L.lift 1` and `σ' = conjAut σ`, with `σ' z = conj (σ (conj z))`; the right side pairs the
-coordinate vectors `L.conjCoord` by the Gram matrix. -/
-lemma map_inner_lift_one (σ : ℂ ≃+* ℂ) (v w : V) :
-    σ ⟪L.lift 1 v, L.lift 1 w⟫_ℂ =
-      star (L.conjCoord (conjAut σ) v) ⬝ᵥ L.gramMatrix.map (↑) *ᵥ L.conjCoord σ w := by
-  simp [conjCoord, inner_eq, dotProduct, mulVec]
 
 /-- **Gram determinants, conjugates.** Let `L` be a twisted lattice on `V`, with map `Θ₁ = L.lift 1`
 for the trivial twist. For an automorphism `τ` of `ℂ`, write `τ Θ₁ v` for the coordinate vector of
@@ -306,20 +299,16 @@ matrix `L.gramMatrix` of the inner product. If `y` has covolume at most `c`, tha
 `σ`, where `Gram(1) = det ⟨Θ₁ y_i, Θ₁ y_k⟩`. -/
 lemma CovolumeLe.norm_map_det_gram_le {y : S → V} {c : ℝ} (hy : L.CovolumeLe y c) (σ : ℂ ≃+* ℂ) :
     ‖σ (gram ℂ (L.lift 1 ∘ y)).det‖ ≤ exp c := by
-  -- `σ Gram(1)` is the product of `σ' Θ₁ y₁ ∧ ⋯` and `σ Θ₁ y₁ ∧ ⋯` in the exterior power.
-  let G : Matrix L.Coord L.Coord ℂ := L.gramMatrix.map (↑)
-  let v : S → L.Coord → ℂ := L.conjCoord (conjAut σ) ∘ y
-  let w : S → L.Coord → ℂ := L.conjCoord σ ∘ y
-  have h_pair :
-      σ (gram ℂ (L.lift 1 ∘ y)).det = (of fun i k : S ↦ star (v i) ⬝ᵥ G *ᵥ w k).det := by
-    rw [σ.map_det]
-    exact congrArg det (Matrix.ext fun i k ↦ map_inner_lift_one σ (y i) (y k))
-  refine le_of_sq_le_sq ?_ (exp_nonneg c)
-  rw [h_pair]
-  calc _ ≤ ‖(formGram G v).det‖ * ‖(formGram G w).det‖ :=
-        L.posDef_gramMatrix.posSemidef.norm_det_pairing_sq_le v w
-    _ ≤ exp c * exp c := mul_le_mul (hy (conjAut σ)) (hy σ) (norm_nonneg _) (exp_nonneg c)
-    _ = exp c ^ 2 := (sq _).symm
+  -- `σ Gram(1)` pairs the exterior products of the two twisted families
+  -- at `σ` and at `σ' = conj ∘ σ ∘ conj`.
+  have h_gram : gram ℂ (L.lift 1 ∘ y) =
+      (L.coordMatrix y)ᴴ * L.gramMatrix.map (↑) * L.coordMatrix y := by
+    ext i j
+    rw [gram_apply, Function.comp_apply, Function.comp_apply, L.inner_eq, Matrix.mul_mul_apply]
+    rfl
+  rw [h_gram]
+  exact Matrix.CovolumeLE.norm_map_det_conjTranspose_mul_mul_le hy
+    L.posDef_gramMatrix.posSemidef σ
 
 /-- Let `L` be a twisted lattice on `V`, with map `Θ₁ = L.lift 1` for the trivial twist. For an
 automorphism `σ` of `ℂ`, apply `σ` to the coordinates of `Θ₁ v` and pair the results by the rational
@@ -329,23 +318,28 @@ members has absolute value at most `exp c`. If `‖Θ₁ z_i‖_σ² ≤ exp h` 
 `z_1, …, z_n` has covolume at most `n h`. This is Hadamard's inequality. -/
 lemma covolumeLe_of_normSqAt_le {n : ℕ} {z : Fin n → V} {h : ℝ}
     (hz : ∀ (i : Fin n) (σ : ℂ ≃+* ℂ), L.normSqAt (z i) σ ≤ exp h) :
-    L.CovolumeLe z (n * h) :=
-  fun σ ↦ norm_det_formGram_le L.posDef_gramMatrix.posSemidef fun i ↦ hz i σ
+    L.CovolumeLe z (n * h) := by
+  have h_sum : (∑ _i : Fin n, h) = n * h := by simp
+  rw [← h_sum]
+  apply Matrix.covolumeLE_sum_of_forall_norm_diag_le L.posDef_gramMatrix.posSemidef
+  intro σ i
+  rw [Matrix.mul_mul_apply]
+  change ‖star (L.conjCoord σ (z i)) ⬝ᵥ L.gramMatrix.map (↑) *ᵥ L.conjCoord σ (z i)‖ ≤ exp h
+  rw [← Complex.re_eq_norm.mpr (L.posDef_gramMatrix.posSemidef.dotProduct_mulVec_nonneg _)]
+  exact hz i σ
 
 /-- **Gram determinants, adjoining vectors.** If two families have covolume at most `c` and
 `c'`, their union has covolume at most `c + c'` by Fischer's inequality. -/
 lemma CovolumeLe.sumElim {S' : Type} [Fintype S'] [DecidableEq S']
     {y : S → V} {z : S' → V} {c c' : ℝ} (hy : L.CovolumeLe y c) (hz : L.CovolumeLe z c') :
     L.CovolumeLe (Sum.elim y z) (c + c') := by
-  -- Apply Fischer's inequality to the Gram matrix `M` of the union at `σ`.
-  intro σ
-  rw [Sum.comp_elim]
-  set M : Matrix (S ⊕ S') (S ⊕ S') ℂ :=
-    formGram (L.gramMatrix.map (↑)) (Sum.elim (L.conjCoord σ ∘ y) (L.conjCoord σ ∘ z))
-  calc ‖M.det‖ ≤ ‖M.toBlocks₁₁.det‖ * ‖M.toBlocks₂₂.det‖ :=
-        fischer_det_inequality (posSemidef_formGram L.posDef_gramMatrix.posSemidef _)
-    _ ≤ exp c * exp c' := mul_le_mul (hy σ) (hz σ) (norm_nonneg _) (exp_nonneg c)
-    _ = exp (c + c') := (Real.exp_add _ _).symm
+  -- Apply Fischer's inequality to the Gram matrix of the union at each automorphism.
+  have h_cols : L.coordMatrix (Sum.elim y z) =
+      Matrix.fromCols (L.coordMatrix y) (L.coordMatrix z) := by
+    ext i (j | j) <;> rfl
+  unfold CovolumeLe
+  rw [h_cols]
+  exact Matrix.CovolumeLE.fromCols hy hz L.posDef_gramMatrix.posSemidef
 
 end Covolume
 

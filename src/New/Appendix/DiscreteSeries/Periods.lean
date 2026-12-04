@@ -90,7 +90,7 @@ lemma norm_le_two_mul_re_add {p t : ℝ} {z : ℂ} (hp : 0 ≤ p) (hz : ‖z - p
     ‖z‖ ≤ 2 * z.re + 12 * t := by
   have h_norm : ‖z‖ ≤ p + ‖z - p‖ := by
     simpa [abs_of_nonneg hp] using norm_le_insert' z p
-  have h_re : -‖z - p‖ ≤ z.re - p := by simpa using neg_le_of_abs_le (abs_re_le_norm (z - p))
+  have h_re : -‖z - p‖ ≤ z.re - p := neg_le_of_abs_le (abs_re_le_norm (z - p))
   linarith
 
 private lemma laplace_radius_bounds {T ρ : ℝ} (hT : 1 ≤ T) (hρ : T * ρ = 1e-13) :

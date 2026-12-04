@@ -633,6 +633,21 @@ theorem exists_isUnitaryCasimirGe_generatedModule {H : Type*} [NormedAddCommGrou
     grw [hc_ge, casimirK_generatedModule Ω_x]
     simp [sq]
 
+omit [Nonempty n] in
+/-- If a linear map `f : M →ₗ[ℂ] W` intertwines `ρ` and `σ`, and `v` is `K`-highest of weight `μ`
+for `ρ`, then `f v` (in `σ.filtration 1 (f v) 0`) is `K`-highest of weight `μ` for
+`σ.generatedModule (f v)`. -/
+private lemma isKHighest_generatedModule {W : Type*} [AddCommGroup W] [Module ℂ W]
+    {σ : GlModule n W} {μ : n → ℤ} {v : M} {f : M →ₗ[ℂ] W}
+    (hf : ∀ (Y : Matrix n n ℂ) (w : M), σ Y (f w) = f (ρ Y w))
+    (hv : l.IsKHighest ρ μ v) :
+    l.IsKHighest (σ.generatedModule (f v)) μ ⟨f v, self_mem_filtration⟩ := by
+  refine ⟨fun a ↦ Subtype.ext ?_, fun a b hε hlt ↦ Subtype.ext ?_⟩
+  · change σ.E a a (f v) = _
+    simpa [GlModule.E, hf] using congrArg f (hv.1 a)
+  · change σ.E a b (f v) = 0
+    simpa [GlModule.E, hf] using congrArg f (hv.2 a b hε hlt)
+
 section
 include hg hu hd
 
@@ -665,12 +680,8 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
       (σ.generatedModule x Y ⟨jι.rangeRestrict u, hu_mem⟩ : H) = j (ι (ρ Y u)) :=
     congrArg Subtype.val (σ_apply Y u)
   let x₀ : σ.filtration 1 x 0 := ⟨x, self_mem_filtration⟩
-  have hx₀ : l.IsKHighest (σ.generatedModule x) l.lowestKType x₀ := by
-    refine ⟨fun a ↦ Subtype.ext ?_, fun a b hε hlt ↦ Subtype.ext ?_⟩
-    · change σ.E a a x = _
-      simpa [x, GlModule.E, σ_apply] using congrArg jι.rangeRestrict (hv.1 a)
-    · change σ.E a b x = 0
-      simpa [x, GlModule.E, σ_apply] using congrArg jι.rangeRestrict (hv.2 a b hε hlt)
+  have hx₀ : l.IsKHighest (σ.generatedModule x) l.lowestKType x₀ :=
+    isKHighest_generatedModule σ_apply hv
   -- the componentwise action `P` on the orthogonal sum of the two modules
   obtain ⟨P, P_apply, P_unitary, h_highest, perp⟩ :=
     gen_unitary.exists_prodL2_orthogonal_filtration hg hx₀

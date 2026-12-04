@@ -202,6 +202,22 @@ lemma exists_integral_multiple_eval_one {A A' B C : (PadicAlgCl ℓ)[X]} (hB : B
   rw [← eval_one_map, Polynomial.map_mul, ha, map_C, eval_mul, eval_C]
   exact mul_inv_cancel₀ hA_ne
 
+/-- In an ultrametric normed field, if `i < j` and `‖y ^ (j - i) - 1‖ = 1`, then a single `μ`
+cannot satisfy both `‖1 - y ^ i * μ‖₊ < 1` and `‖1 - y ^ j * μ‖₊ < 1`. -/
+private lemma one_le_nnnorm_one_sub_pow_mul_of_lt {K : Type*} [NormedField K]
+    [IsUltrametricDist K] {y μ : K} {i j : ℕ} (hij : i < j) (hy : ‖y ^ (j - i) - 1‖ = 1)
+    (hi : ‖1 - y ^ i * μ‖₊ < 1) : 1 ≤ ‖1 - y ^ j * μ‖₊ := by
+  by_contra! hj
+  -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
+  -- difference of two numbers of norm < 1.
+  have h_unit : valuation (y ^ i * μ) = 1 := by
+    simpa only [sub_sub_cancel] using valuation.map_one_sub_of_lt hi
+  have h_step : valuation (y ^ (j - i) - 1) = 1 := NNReal.eq hy
+  have h_factor : 1 - y ^ i * μ - (1 - y ^ j * μ) = y ^ i * μ * (y ^ (j - i) - 1) := by
+    rw [← pow_sub_mul_pow y hij.le]
+    ring
+  exact (valuation.map_sub_lt hi hj).ne (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
+
 /-- Let `p` be a nonzero polynomial over an ultrametric normed field, and let `y^j − 1` have norm
 one for `1 ≤ j ≤ deg p`. Then for some `i` every root `μ` of `p` has `‖1 − y^i μ‖ ≥ 1`, that is,
 `y^i μ` is not congruent to one modulo the maximal ideal. -/
@@ -212,21 +228,9 @@ lemma exists_one_le_nnnorm_one_sub_pow_mul_root {K : Type*} [NormedField K] [IsU
   -- Each root μ has y^i μ ≡ 1 for at most one i ≤ deg p, and there are at most deg p roots.
   by_contra! h_all
   choose μ h_root h_lt using h_all
-  replace h_lt (i : ℕ) : valuation (1 - y ^ i * μ i) < 1 := h_lt i
-  have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := by
-    intro h_eq
-    -- `y^i μ` is a unit, so `y^j μ − y^i μ = y^i μ (y^(j−i) − 1)` is one too; but it is the
-    -- difference of two numbers of norm < 1.
-    have h_unit : valuation (y ^ (i : ℕ) * μ i) = 1 := by
-      simpa only [sub_sub_cancel] using valuation.map_one_sub_of_lt (h_lt i)
-    have h_step : valuation (y ^ (j - i : ℕ) - 1) = 1 :=
-      NNReal.eq (hy _ ⟨by omega, by omega⟩)
-    have h_factor : 1 - y ^ (i : ℕ) * μ i - (1 - y ^ (j : ℕ) * μ j) =
-        y ^ (i : ℕ) * μ i * (y ^ (j - i : ℕ) - 1) := by
-      rw [← h_eq, ← pow_sub_mul_pow y (show (i : ℕ) ≤ j from hij.le)]
-      ring
-    exact (valuation.map_sub_lt (h_lt i) (h_lt j)).ne
-      (by rw [h_factor, map_mul, h_unit, h_step, mul_one])
+  have h_ne (i j : Fin (p.natDegree + 1)) (hij : i < j) : μ i ≠ μ j := fun h_eq ↦
+    (one_le_nnnorm_one_sub_pow_mul_of_lt hij (hy _ ⟨by omega, by omega⟩) (h_lt i)).not_gt
+      (h_eq ▸ h_lt j)
   exact hp <| eq_zero_of_natDegree_lt_card_of_eval_eq_zero p (Function.Injective.of_lt_imp_ne h_ne)
     (fun i ↦ isRoot_of_mem_roots (h_root i)) (by simp)
 

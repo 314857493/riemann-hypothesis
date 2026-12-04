@@ -590,6 +590,23 @@ lemma exists_spanning_matrix :
   obtain ⟨Q, Z, hZ, hUZ, hQ⟩ := exists_spanning_matrix_of_basis b h_rank y hy
   exact ⟨Q, Z, hZ, hUZ, fun x y₀ hy₀ hx ↦ hQ ⟨x, fun i : d ↦ ⟨y₀ i, hy₀ i⟩, hx⟩⟩
 
+omit [Fintype d] [DecidableEq d] hU in
+/-- If `u * p = 1` in `B⁺` and `p ^ k * (u ^ (m + k) * ainfToBPlus t)` lies in `amaxImage`,
+then `p ^ m` divides `t` in `Amax`, so `t` lies in `(p, ξ) ^ m` in `A_inf`. -/
+private lemma mem_span_pow_of_p_pow_mul_mem_amaxImage {m k : ℕ} {u : BPlus}
+    (hup : u * p = 1) {t : Ainf}
+    (ht : (p : BPlus) ^ k * (u ^ (m + k) * ainfToBPlus t) ∈ amaxImage) :
+    t ∈ span {(p : Ainf), xi} ^ m := by
+  obtain ⟨a, ha⟩ := ht
+  -- multiply `ha` by `p ^ m`: as `u p = 1`, the image of `p ^ m a` in `B⁺` is that of `t`
+  have h_t : ainfToBPlus t =
+      (p : BPlus) ^ m * (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom a := by
+    rw [ha]
+    simp [← pow_add, ← mul_assoc, ← mul_pow, hup, mul_comm _ u]
+  refine mem_span_pow_of_p_pow_dvd ⟨a, injective_Amax_BPlus ?_⟩
+  change ainfToBPlus t = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
+  rwa [map_mul, map_pow, map_natCast]
+
 /-- The approximation step of `dvd_dotProduct_of_spanning`. Let `U` be a period matrix of height `h`
 with Frobenius factor `v` for `c` (`IsPeriodMatrix`). Let `Q` over `A_inf` be such that every `x`
 with `U y = E ^ h x` for some `y` over `S_B = c.bicommutant` equals `Q s` with `s` over `c.S`. Let
@@ -644,20 +661,11 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
     simp [ht, hy, hw, hx', hs, G.mul_sum, G.smul_sum, smul_comm (c.E.val ^ h), ← smul_def,
       mulVec_smul, mulVec_sum, smul_sub, funext_iff]
   -- entry by entry, it suffices that `p ^ m` divides `t i` in `Amax`
-  refine sum_mem fun i _ ↦ mul_mem_left _ _ (mem_span_pow_of_p_pow_dvd ?_)
   have h_mem (j : d) :
       (u ^ (m + k) • (y - ∑ i ∈ G, c.adicBasis.b i • c.extendedCoord i ∘ y)) j ∈ amaxImage := by
     simp [hyr, hr, hup, ← mul_assoc, ← mul_pow]
-  obtain ⟨a, ha⟩ : p ^ k * (u ^ (m + k) • ainfToBPlus ∘ t) i ∈ amaxImage :=
-    hk h_error (fun j ↦ nsmul_mem (h_mem j) _) i
-  -- multiply `ha` by `p ^ m`: as `u p = 1`, the image of `p ^ m a` in `B⁺` is that of `t i`
-  have h_t : ainfToBPlus (t i) =
-      (p : BPlus) ^ m * (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom a := by
-    rw [ha]
-    simp [← pow_add, ← mul_assoc, ← mul_pow, hup, mul_comm _ u]
-  refine ⟨a, injective_Amax_BPlus ?_⟩
-  change ainfToBPlus (t i) = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
-  rwa [map_mul, map_pow, map_natCast]
+  refine sum_mem fun i _ ↦ mul_mem_left _ _
+    (mem_span_pow_of_p_pow_mul_mem_amaxImage hup (hk h_error (fun j ↦ nsmul_mem (h_mem j) _) i))
 
 /-- Let `U` be a period matrix of height `h` (`hU`), and let `Q` span the solutions over
 `c.bicommutant` (`hQ`): every `x` over `A_inf` with `U y = E ^ h x` for some `y` over

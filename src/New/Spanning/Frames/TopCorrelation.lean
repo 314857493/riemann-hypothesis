@@ -640,6 +640,20 @@ private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     simp only [π, Φ, Ψ]
     rw [h_weight, unfoldedPairing_mul_inv Z p q hkτ hgσ, mul_assoc (φ _)]
 
+/-- If `φ : T.G → ℂ` is measurable and bounded in norm by `1`, then
+`z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2` is integrable for
+`F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure × F.groupMeasure`. -/
+private lemma integrable_mul_unfoldedPairing {φ : T.G → ℂ} (hφ : Measurable φ)
+    (hφ_norm : ∀ x : T.G, ‖φ x‖ ≤ 1) :
+    Integrable (fun z : T.G × T.G × T.G ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2)
+      ((F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure)) := by
+  have h_top : F.quotientMeasureFrom 𝔰.ϱ = F.partialGroupMeasure 𝔰.ϱ 2 := by simp [descConv]
+  have h_pairing : Integrable (fun z : T.G × T.G × T.G ↦ unfoldedPairing Z p q z.1 z.2)
+      ((F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure)) := by
+    simpa only [h_top, mul_one] using integrable_unfoldedPairing Z p q le_rfl (one_mem _)
+  exact h_pairing.bdd_mul (c := 1) (Measurable.aestronglyMeasurable (by fun_prop))
+    (.of_forall fun x ↦ hφ_norm x.1⁻¹)
+
 /-- Let `F` be a large lattice datum, and let the weight `φ x` be `P.ψ (ξ * θ)`, with `P.ψ` the
 additive character of the place and `θ = ⟨z, x z⟩` the last diagonal entry of `T.frameGram x`, `z`
 being the last frame vector. Let `f l` be `φ l⁻¹` times the pairing of the scaled orbital integrals
@@ -671,14 +685,8 @@ lemma floorForm_top_eq_integral (ξ : A) :
   have h_inv (g : T.G) (hg : g ∈ T.besselH) (k : T.G) (hk : k ∈ T.besselH) (x : T.G) :
       φ (g * x * k) = φ x :=
     congrArg (fun θ : A ↦ P.ψ (ξ * θ)) (frameGram_top_eq_of_mem_besselH hg hk x)
-  have h_int : Integrable Φ (μ_top.prod M₂) := by
-    have h_top : F.quotientMeasureFrom 𝔰.ϱ = μ_top := by simp [μ_top, descConv]
-    have h_pairing : Integrable (fun z : T.G × T.G × T.G ↦ unfoldedPairing Z p q z.1 z.2)
-        (μ_top.prod M₂) := by
-      simpa only [h_top, mul_one] using integrable_unfoldedPairing Z p q le_rfl (one_mem _)
-    have h_norm (x : T.G × T.G × T.G) : ‖φ x.1⁻¹‖ ≤ 1 := by simp [φ]
-    exact h_pairing.bdd_mul (c := 1) (Measurable.aestronglyMeasurable (by fun_prop))
-      (.of_forall h_norm)
+  have h_int : Integrable Φ (μ_top.prod M₂) :=
+    integrable_mul_unfoldedPairing Z p q hφ fun x ↦ by simp [φ]
   have hf : (fun l : T.G ↦ (F.headDensity 𝔰.ϱ p q).toReal * ∫ y, Φ (l, y) ∂M₂) =ᵐ[μ_top] f := by
     filter_upwards [ae_partialGroupMeasure_mem] with l hl
     simp only [f, Φ, inner_scaledOrbitalIntegral Z p q hl, integral_const_mul]
