@@ -984,7 +984,7 @@ private lemma pullbackAlong_extendToZeros_eq
 
 /-- The natural operation on `LineStage A m` sending a class `w` over `abCoker (ℓ • 𝟙 Q)` to the
 composition of `θ` (restricted to `t.points`) with `I.extendToZeros t.theory t.points w`. -/
-private def extendToZerosOp {d : ℕ}
+private def extendToZerosOp
     (θ : H (restrictAlong (elementsProj (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m))) N)
       (I.zerosCoeff
         (locConstAlong (elementsProj (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m))))) d) :
