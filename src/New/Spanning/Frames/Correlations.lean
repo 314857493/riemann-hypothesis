@@ -250,6 +250,36 @@ lemma measurableSet_isNear : MeasurableSet {g : T.G | F.IsNear j g} := by
   rw [← h_eq]
   exact (h_closed.mul_right_of_isCompact h_box).measurableSet
 
+/-- Peeling off one floor in `quotientMeasureFrom`: if `l < 𝔰.n`, the `l`-th floor gives
+`{σ | F.IsNear (l + 1) (σ * c)}` mass at most `V`, and for every `σ` the higher floors from `l + 1`
+on give `{x | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))}` mass at most `C`, then `F.quotientMeasureFrom l`
+gives `{g | F.IsNear (𝔰.ϱ + 2) (g * c)}` mass at most `C * V`. -/
+private lemma quotientMeasureFrom_isNear_le_mul {V C : ℝ≥0∞} {l : ℕ} (hl : l < 𝔰.n) (c : T.G)
+    (h_floor : F.floorMeasure l {σ : T.G | F.IsNear (l + 1) (σ * c)} ≤ V)
+    (h_next : ∀ σ : T.G,
+      F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))} ≤ C) :
+    F.quotientMeasureFrom l {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)} ≤ C * V := by
+  have h_meas : MeasurableSet {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)} :=
+    measurable_mul_const c measurableSet_isNear
+  let mass (σ : T.G) : ℝ≥0∞ :=
+    F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))}
+  let N : Set T.G := {σ : T.G | F.IsNear (l + 1) (σ * c)}
+  -- if `σ * c` is not near at `l + 1`, no point `x * σ * c` with `x` on the higher floors is near
+  have h_support : support mass ⊆ N := by
+    have h_ae : ∀ᵐ x : T.G ∂F.quotientMeasureFrom (l + 1), x ∈ floorGroup (l + 1) :=
+      ae_descConv_mem ae_floorMeasure_mem
+    refine support_subset_iff'.2 fun σ hσ ↦ measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [h_ae] with x hx_floor hx
+    exact hσ (IsNear.of_floorGroup_mul hx hx_floor)
+  calc F.quotientMeasureFrom l {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)}
+    _ = ∫⁻ σ : T.G, mass σ ∂F.floorMeasure l := by
+      rw [quotientMeasureFrom_eq_succ_mconv, mconv_apply_eq_lintegral h_meas]
+      simp only [mass, mem_ofPred_eq, mul_assoc]
+    _ = ∫⁻ σ : T.G in N, mass σ ∂F.floorMeasure l :=
+      (setLIntegral_eq_of_support_subset h_support).symm
+    _ ≤ ∫⁻ _ : T.G in N, C ∂F.floorMeasure l := lintegral_mono h_next
+    _ ≤ C * V := by grw [setLIntegral_const, h_floor]
+
 /-- Suppose that on each floor a < n the σ with σ g near at a + 1 (`IsNear`) have mass at most V for
 `F.floorMeasure a`, whatever g is. Then for every c the g with g c near at ϱ + 2 have mass at most
 V^(n-l) for the measure `F.quotientMeasureFrom l` of the floors from l on. Here n = `𝔰.n` = ϱ + 1,
@@ -267,29 +297,10 @@ lemma quotientMeasureFrom_isNear_le {V : ℝ≥0∞} (hV : ∀ a : Fin 𝔰.n, F
     · simp [hl, descConv, indicator_apply_le']
   | succ i ih =>
     have hl : l < 𝔰.n := by lia
-    have h_meas : MeasurableSet {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)} :=
-      measurable_mul_const c measurableSet_isNear
-    let mass (σ : T.G) : ℝ≥0∞ :=
-      F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))}
-    let N : Set T.G := {σ : T.G | F.IsNear (l + 1) (σ * c)}
-    have h_floor : F.floorMeasure l N ≤ V := by
+    have h_floor : F.floorMeasure l {σ : T.G | F.IsNear (l + 1) (σ * c)} ≤ V := by
       simpa [Set.univ_inter] using hV ⟨l, hl⟩ c
-    -- if `σ * c` is not near at `l + 1`, no point `x * σ * c` with `x` on the higher floors is near
-    have h_support : support mass ⊆ N := by
-      have h_ae : ∀ᵐ x : T.G ∂F.quotientMeasureFrom (l + 1), x ∈ floorGroup (l + 1) :=
-        ae_descConv_mem ae_floorMeasure_mem
-      refine support_subset_iff'.2 fun σ hσ ↦ measure_eq_zero_iff_ae_notMem.2 ?_
-      filter_upwards [h_ae] with x hx_floor hx
-      exact hσ (IsNear.of_floorGroup_mul hx hx_floor)
-    calc F.quotientMeasureFrom l {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)}
-      _ = ∫⁻ σ : T.G, mass σ ∂F.floorMeasure l := by
-        rw [quotientMeasureFrom_eq_succ_mconv, mconv_apply_eq_lintegral h_meas]
-        simp only [mass, mem_ofPred_eq, mul_assoc]
-      _ = ∫⁻ σ : T.G in N, mass σ ∂F.floorMeasure l :=
-        (setLIntegral_eq_of_support_subset h_support).symm
-      _ ≤ ∫⁻ _ : T.G in N, V ^ i ∂F.floorMeasure l :=
-        lintegral_mono fun σ ↦ ih (l + 1) (σ * c) (by lia)
-      _ ≤ V ^ (i + 1) := by grw [setLIntegral_const, h_floor, pow_succ]
+    simpa only [pow_succ] using F.quotientMeasureFrom_isNear_le_mul hl c h_floor fun σ ↦
+      ih (l + 1) (σ * c) (by lia)
 
 end PlaceData
 
