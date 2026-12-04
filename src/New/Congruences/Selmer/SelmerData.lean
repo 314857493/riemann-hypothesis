@@ -657,10 +657,12 @@ open IsDiscreteValuationRing Module Matrix.Module Submodule
 
 variable {O n : Type} [CommRing O] [Fintype n] [DecidableEq n]
 
+omit [DecidableEq n] in
 /-- Over a discrete valuation ring `O`, the `ε`-torsion of `(O / a) ^ n` has length at most
 `#n · v(ε)`, for the valuation `v` of `O`. -/
 lemma length_torsionBy_pi_quot_le [DVR O] (a ε : O) :
-    length O (torsionBy O (n → QuotSpan a) ε) ≤ Fintype.card n * addVal O ε :=
+    length O (torsionBy O (n → QuotSpan a) ε) ≤ Fintype.card n * addVal O ε := by
+  classical
   calc _ ≤ length O (LinearMap.ker ((ε • 1 : Matrix n n O) • 1 : Module.End O (n → QuotSpan a))) :=
         length_mono fun b hb ↦ by simpa using hb
     _ ≤ addVal O (ε • 1 : Matrix n n O).det := length_ker_le_addVal_det _ a
