@@ -386,10 +386,10 @@ lemma mem_of_cosets (P : Submodule ℂ ((n → 𝔸f E) → ℂ))
 
 end IsSchwartzBruhat
 
-variable [DecidableEq n] in
 open scoped Classical in
 /-- The coset functions are Schwartz–Bruhat above `S`. -/
-instance (t : (𝔸f E)ˣ) (z : n → 𝔸f E) :
+@[instance]
+theorem instIsSchwartzBruhatCosetIndicator (t : (𝔸f E)ˣ) (z : n → 𝔸f E) :
     IsSchwartzBruhat S fun x : n → 𝔸f E ↦ cosetIndicator S t z x := by
   -- `using!`: simp unfolds `boxIndicator` only in the goal, and unfolding it in the term times out.
   simpa [sub_eq_add_neg] using! (isSchwartzBruhat_boxIndicator.comp_add _).comp_mulVec (.scalar _ _)
