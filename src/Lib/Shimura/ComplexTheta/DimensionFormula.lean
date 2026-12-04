@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
@@ -223,33 +224,51 @@ lemma IsAppellHumbert.linearPart_symm (u v : V) :
     B (I • u) v + I * B u v = B (I • v) u + I * B v u := by
   simpa [Complex.ext_iff, hB.re_symm, add_comm] using hB.re_symm (I • u) (I • v)
 
+section
+
+omit hB [IsFullRankLattice L]
+
+/-- Restrict the semicharacter to the lattice to obtain a bundled Appell–Humbert datum. -/
+def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) :
+    TauCeti.AppellHumbertData L where
+  form := B
+  re_form_comm := h.re_symm
+  semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h.norm_eq_one l l.property)⟩
+  semichar_add_eq_circleExp_mul_mul l m := by
+    ext
+    simp only [Submodule.coe_add, h.semicharacter l l.property m m.property, riemannForm_def]
+    rw [mul_comm (χ l * χ m), ← mul_assoc]
+    congr 2
+    push_cast
+    field_simp [Real.pi_ne_zero]
+
+/-- The bundled datum has the same theta functions, with the same law of translation. -/
+lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B χ) :
+    f ∈ h.toAppellHumbertData.thetaSpace ↔ f ∈ B.thetaSpace χ := by
+  rw [TauCeti.AppellHumbertData.mem_thetaSpace_iff]
+  change (_ ∧ _) ↔ Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z : V,
+    f (z + l) = χ l * exp (B l z + B l l / 2) * f z
+  simp [IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.factor_def, Subtype.forall]
+
+/-- Positivity of the Riemann form gives positivity of the bundled datum. -/
+lemma IsAppellHumbert.isPositive_toAppellHumbertData (h : IsAppellHumbert B χ)
+    (hp : IsPosRiemann B) :
+    h.toAppellHumbertData.IsPositive :=
+  TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
+    (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
+      simpa [IsAppellHumbert.toAppellHumbertData, ContinuousLinearMap.riemannForm_apply,
+        riemannForm_def] using hp.riemannForm_pos u hu)
+
+end
+
 variable [hp : IsPosRiemann B]
 include hp
 
 /-- For Appell–Humbert data (B, χ) (instance `hB`) whose Riemann form is positive (instance `hp`)
 there is a nonzero theta function of type (B, χ). -/
 lemma IsAppellHumbert.exists_mem_thetaSpace_ne_zero : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := by
-  -- The positive Appell–Humbert datum gives a nonzero theta function by the Poincaré series.
-  let D : TauCeti.AppellHumbertData L :=
-    { form := B
-      re_form_comm := hB.re_symm
-      semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (hB.norm_eq_one l l.property)⟩
-      semichar_add_eq_circleExp_mul_mul l m := by
-        ext
-        simp only [Submodule.coe_add, hB.semicharacter l l.property m m.property, riemannForm_def]
-        rw [mul_comm (χ l * χ m), ← mul_assoc]
-        congr 2
-        push_cast
-        field_simp [Real.pi_ne_zero] }
-  have hD : D.IsPositive :=
-    TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
-      (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
-        simpa [D, ContinuousLinearMap.riemannForm_apply, riemannForm_def] using
-          hp.riemannForm_pos u hu)
-  obtain ⟨g, hg, hg_ne⟩ := hD.exists_mem_thetaSpace_ne_zero
-  obtain ⟨h_an, h_trans⟩ := (D.mem_thetaSpace_iff).mp hg
-  refine ⟨g, ⟨h_an, fun l hl z ↦ ?_⟩, hg_ne⟩
-  simpa [D, TauCeti.AppellHumbertData.factor_def] using h_trans ⟨l, hl⟩ z
+  obtain ⟨g, hg, hg_ne⟩ := (hB.isPositive_toAppellHumbertData hp).exists_mem_thetaSpace_ne_zero
+  exact ⟨g, hB.mem_thetaSpace_toAppellHumbertData.mp hg, hg_ne⟩
 
 /-- For Appell–Humbert data (B, χ) with positive Riemann form (instances `hB`, `hp`), `L` has finite
 index in its dual lattice, as both are full lattices. -/
