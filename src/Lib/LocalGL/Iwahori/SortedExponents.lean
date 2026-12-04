@@ -584,32 +584,20 @@ lemma IsIwahoriEigen.exists_isExponent {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ
   simpa [← hB.compactMean_adjoint, iwahoriHeckeHom, LinearMap.domRestrict₁₂_apply] using
     LinearMap.congr_fun (hw_eig ⟨t, ht⟩) ⟨_, compactMean_mem_levelSpace z⟩
 
-/-- Let `ρ` be unitary (`hB`), `ϖ` a uniformiser, and `x ≠ 0` fixed by `New.proIwahori`, where the
-span of the translates of `x` has finite-dimensional `proIwahori`-invariants. Let the integral torus
-act on `x` by `τ` (`hτ`), and let each permutation matrix whose permutation preserves `τ` on units
-act on `x` by a scalar (`hP`). Then some `θ` has (a) an exponent for `torusChar θ` nonzero at `x`,
-that is, a form `l` with `l (ρ t (mean of y over I₁)) = torusChar θ t * l y` for dominant diagonal
-`t`; (b) `θ i ε = τ (mulSingle i ε)` for units `ε`; (c) a `σ` with `‖θ (σ i) ϖ‖` not increasing, and
-a nonzero `I₁`-fixed `y` in the span of translates of `x` with
-`(mean over I₁) (ρ t y) = torusChar (θ ∘ σ) t • y` for dominant `t`. -/
-lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
+/-- Given a nonzero `proIwahori`-fixed vector `x` whose cyclic span has finite-dimensional
+`proIwahori`-invariants, on which integral diagonal matrices act by `τ` (`hτ`), and a strictly
+dominant `s` whose Iwahori–Hecke operator is injective (`hs_inj`), there exist a torus character
+`θ` agreeing with `τ` on diagonal units and a vector `y ∈ cyclicSpan ρ.ρ x` that is a
+`proIwahori`-eigenvector for `torusChar θ`. -/
+private lemma exists_isIwahoriEigen_of_diagGL_smul
     (hx : x ∈ levelSpace ρ.ρ proIwahori)
     (hτ : ∀ t : Fin N → Fˣ, diagGL t ∈ intGL (Fin N) 𝒪[F] → ρ (diagGL t) x = τ t • x)
-    (hP : ∀ σ : Perm (Fin N),
-      (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → τ (mulSingle i ε) = τ (mulSingle (σ i) ε)) →
-      ∃ c : ℂ, ρ (permGL σ) x = c • x)
-    {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ} (hB : IsUnitary ρ.ρ B)
-    [Module.Finite ℂ ((cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori))] (hx_ne : x ≠ 0) :
+    [Module.Finite ℂ ((cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori))] (hx_ne : x ≠ 0)
+    {s : Fin N → Fˣ} (hs : StrictMono (fun i ↦ v (s i).val))
+    (hs_inj : Function.Injective (iwahoriHeckeHom ρ ⟨s, hs.monotone⟩)) :
     ∃ θ : Fin N → Fˣ →* ℂˣ,
-      (∃ l : ρ →ₗ[ℂ] ℂ, IsExponent ρ (torusChar θ) l ∧ l x ≠ 0) ∧
       (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → θ i ε = τ (mulSingle i ε)) ∧
-      ∃ σ : Perm (Fin N), Antitone ((fun i : Fin N ↦ ‖(θ i ϖ : ℂ)‖) ∘ σ) ∧
-        ∃ y ∈ cyclicSpan ρ.ρ x, IsIwahoriEigen ρ (torusChar (θ ∘ σ)) y := by
-  -- A common eigenvector of the `U_t` in `cyclicSpan ρ.ρ x` on which diagonal units act through `τ`
-  -- gives a character `torusChar θ` and an exponent `B w`, which is not zero at `x`. Sort it by
-  -- `IsExponent.exists_sorted`; the sorted eigenform gives an eigenvector for the sorted character.
-  -- `s` is strictly dominant and `iwahoriHeckeHom ρ s` is injective
-  obtain ⟨s, hs, hs_inj⟩ := exists_iwahoriHeckeHom_injective ρ hϖ
+      ∃ y ∈ cyclicSpan ρ.ρ x, IsIwahoriEigen ρ (torusChar θ) y := by
   let C : Submodule ℂ (levelSpace ρ.ρ proIwahori) :=
     (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori)
   have stable (t : dominantTorus) : C ∈ (iwahoriHeckeHom ρ t).invtSubmodule :=
@@ -642,15 +630,46 @@ lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
   have hθτ (i : Fin N) (ε : Fˣ) (hε : v ε.val = 1) : θ i ε = τ (mulSingle i ε) := by
     revert i ε
     simpa +contextual [E, smul_left_inj, hy_eigen, hθ, y_ne, normAbsChar] using hyE
-  have y_eig : IsIwahoriEigen ρ (torusChar θ) (y : ρ) := by
-    refine ⟨by simpa using y_ne, y.prop, fun t ht ↦ ?_⟩
-    rw [← hθ ⟨t, ht⟩]
-    exact congrArg Subtype.val (hy_eigen ⟨t, ht⟩)
+  refine ⟨θ, hθτ, y, hy, by simpa using y_ne, y.prop, fun t ht ↦ ?_⟩
+  rw [← hθ ⟨t, ht⟩]
+  exact congrArg Subtype.val (hy_eigen ⟨t, ht⟩)
+
+/-- Let `ρ` be unitary (`hB`), `ϖ` a uniformiser, and `x ≠ 0` fixed by `New.proIwahori`, where the
+span of the translates of `x` has finite-dimensional `proIwahori`-invariants. Let the integral torus
+act on `x` by `τ` (`hτ`), and let each permutation matrix whose permutation preserves `τ` on units
+act on `x` by a scalar (`hP`). Then some `θ` has (a) an exponent for `torusChar θ` nonzero at `x`,
+that is, a form `l` with `l (ρ t (mean of y over I₁)) = torusChar θ t * l y` for dominant diagonal
+`t`; (b) `θ i ε = τ (mulSingle i ε)` for units `ε`; (c) a `σ` with `‖θ (σ i) ϖ‖` not increasing, and
+a nonzero `I₁`-fixed `y` in the span of translates of `x` with
+`(mean over I₁) (ρ t y) = torusChar (θ ∘ σ) t • y` for dominant `t`. -/
+lemma exists_sorted_isIwahoriEigen_of_diagGL_smul (hϖ : v ϖ.val = exp (-1))
+    (hx : x ∈ levelSpace ρ.ρ proIwahori)
+    (hτ : ∀ t : Fin N → Fˣ, diagGL t ∈ intGL (Fin N) 𝒪[F] → ρ (diagGL t) x = τ t • x)
+    (hP : ∀ σ : Perm (Fin N),
+      (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → τ (mulSingle i ε) = τ (mulSingle (σ i) ε)) →
+      ∃ c : ℂ, ρ (permGL σ) x = c • x)
+    {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ} (hB : IsUnitary ρ.ρ B)
+    [Module.Finite ℂ ((cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori))] (hx_ne : x ≠ 0) :
+    ∃ θ : Fin N → Fˣ →* ℂˣ,
+      (∃ l : ρ →ₗ[ℂ] ℂ, IsExponent ρ (torusChar θ) l ∧ l x ≠ 0) ∧
+      (∀ (i : Fin N) (ε : Fˣ), v ε.val = 1 → θ i ε = τ (mulSingle i ε)) ∧
+      ∃ σ : Perm (Fin N), Antitone ((fun i : Fin N ↦ ‖(θ i ϖ : ℂ)‖) ∘ σ) ∧
+        ∃ y ∈ cyclicSpan ρ.ρ x, IsIwahoriEigen ρ (torusChar (θ ∘ σ)) y := by
+  -- A common eigenvector of the `U_t` in `cyclicSpan ρ.ρ x` on which diagonal units act through `τ`
+  -- gives a character `torusChar θ` and an exponent `B w`, which is not zero at `x`. Sort it by
+  -- `IsExponent.exists_sorted`; the sorted eigenform gives an eigenvector for the sorted character.
+  -- `s` is strictly dominant and `iwahoriHeckeHom ρ s` is injective
+  obtain ⟨s, hs, hs_inj⟩ := exists_iwahoriHeckeHom_injective ρ hϖ
+  obtain ⟨θ, hθτ, y, hy, y_eig⟩ := exists_isIwahoriEigen_of_diagGL_smul hx hτ hx_ne hs hs_inj
   obtain ⟨w, hw, w_ne, hl⟩ := y_eig.exists_isExponent hB hy
   have hwx : B w x ≠ 0 :=
     hl.apply_ne_zero_of_ne_zero_on_cyclicSpan hϖ hx hτ hP hθτ hs hw w_ne
   obtain ⟨σ, ⟨l, exp_l, l_ne⟩, anti⟩ := hl.exists_sorted hϖ hx hτ hP hwx
   -- `l` is an eigenfunctional that is nonzero on the fixed vectors of `cyclicSpan ρ.ρ x`
+  let C : Submodule ℂ (levelSpace ρ.ρ proIwahori) :=
+    (cyclicSpan ρ.ρ x).submoduleOf (levelSpace ρ.ρ proIwahori)
+  have stable (t : dominantTorus) : C ∈ (iwahoriHeckeHom ρ t).invtSubmodule :=
+    fun _ ↦ compactMean_mem_cyclicSpan _
   let l' : levelSpace ρ.ρ proIwahori →ₗ[ℂ] ℂ := l.domRestrict (levelSpace ρ.ρ proIwahori)
   -- the mean of `ρ (permGL σ⁻¹) x` lies in `C`, and `l'` does not vanish there
   have h_mean_mem : (⟨_, compactMean_mem_levelSpace (ρ (permGL σ⁻¹) x)⟩ :
