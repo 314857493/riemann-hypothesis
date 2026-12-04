@@ -332,7 +332,6 @@ private lemma isLerayHirschBasis_primitiveComparedTheory_iff (h_inverts : Invert
 finiteness): `OFlat` and `Ω` are both initial, `ac` holds at `OFlat`, and the values of the two
 coefficients agree because the locally constant functions on `Spec Ω` are constant. -/
 private lemma isFiniteLerayHirsch_primitiveComparedTheory_reprBy (h_inverts : InvertsPrime Ω p)
-    [IsAlgClosed Ω]
     (ac : IsAcyclicOnPerfect (moduleCoeff (tensorCoeff M))) :
     (primitiveComparedTheory Ω h_inverts ac).IsFiniteLerayHirsch (freeAb (reprBy (.ofSelf Ω))) := by
   let c := primitiveComparison Ω h_inverts ac

@@ -87,7 +87,7 @@ lemma _root_.New.Data.IsChosen.mem_placesAboveM {v : FinPlace D.E} (hv : D.IsCho
 lemma star_mem_placesAboveM {v : FinPlace D.E} : star v ∈ placesAboveM D ↔ v ∈ placesAboveM D := by
   simp [placesAboveM]
 
-/-- Two distinct `N`-th roots of unity in `ℚ̄_ℓ` have distance at least `‖N‖`. -/
+/-- Two distinct `N`-th roots of unity in `PadicAlgCl ℓ` have distance at least `‖N‖`. -/
 lemma norm_natCast_le_norm_sub_of_pow_eq_one {x y : PadicAlgCl ℓ} {N : ℕ} :
     x ^ N = 1 → y ^ N = 1 → x ≠ y → ‖(N : PadicAlgCl ℓ)‖ ≤ ‖x - y‖ := by
   intro hx hy hxy
@@ -113,8 +113,8 @@ lemma cyclotomicInv_frob (x : FrobeniusDatum D.E) (hℓ : ↑ℓ ∉ x.place.asI
 variable [PadicIso ℓ]
 
 /-- The ℓ-adic avatar, through ι, of the base change to E of ϑ⁻¹: a character of the absolute
-Galois group of E with values in ℚ̄_ℓ. Here ι is the isomorphism of ℂ with ℚ̄_ℓ that the instance
-`New.PadicIso ℓ` fixes. -/
+Galois group of E with values in `PadicAlgCl ℓ`. Here ι is the isomorphism of ℂ with
+`PadicAlgCl ℓ` that the instance `New.PadicIso ℓ` fixes. -/
 noncomputable def _root_.New.Data.TameChar.invAvatar (ϑ : D.TameChar) : AbsGal D →* PadicAlgCl ℓ :=
   (coeHom (PadicAlgCl ℓ)).comp (ϑ.hasWeight.inv.toAlgebraic 0 0).avatar
 

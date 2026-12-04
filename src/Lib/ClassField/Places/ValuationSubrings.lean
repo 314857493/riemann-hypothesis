@@ -615,7 +615,7 @@ lemma adeleExtension_star :
     rw [star_algebraMap_finAdele, adeleExtension_algebraMap, adeleExtension_algebraMap]
     rfl
 
-/-- Evaluating the finite idele `y / ȳ` at `σ` gives the value of `y` at `σ` divided by
+/-- Evaluating the finite idele `y * star y⁻¹` at `σ` gives the value of `y` at `σ` divided by
 its value at the conjugate embedding. -/
 lemma adeleExtension_mul_star_inv (y : (𝔸f E)ˣ) :
     adeleExtension σ (y.val * star (y⁻¹).val) =

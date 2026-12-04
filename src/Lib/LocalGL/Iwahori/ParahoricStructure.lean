@@ -4,6 +4,8 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TwistedConjugacy
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Basic
 public import Mathlib.LinearAlgebra.Matrix.Permutation
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
@@ -105,7 +107,8 @@ lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
 private lemma diagGL_eq_tauCeti (t : n → Rˣ) : diagGL t = TauCeti.diagGL t :=
   Units.ext (by rw [coe_diagGL, TauCeti.diagGL_coe])
 
-private lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=
+/-- The permutation matrices in the RH and Tau Ceti conventions agree. -/
+lemma permGL_eq_tauCeti : permGL (R := R) σ = TauCeti.permutationGL σ :=
   Units.ext (by rw [TauCeti.permutationGL_coe]; rfl)
 
 variable {i j : n} (hij : i ≠ j) {F : Type*} [Field F] [Valued F ℤᵐ⁰]
@@ -341,7 +344,8 @@ lemma v_diag_eq_one_of_mem_proIwahori (hg : g ∈ proIwahori) (j : n) : v (g j j
 
 /-! ### Decompositions -/
 
-private lemma proIwahori_eq_map_iwahoriOne {m : Type*} [Fintype m] [LinearOrder m] :
+/-- The pro-`p` Iwahori is the image of Tau Ceti’s `iwahoriOne` in `GL m F`. -/
+lemma proIwahori_eq_map_iwahoriOne {m : Type*} [Fintype m] [LinearOrder m] :
     (proIwahori : Subgroup (GL m F)) =
       (TauCeti.iwahoriOne m (Valued.v (R := F)).valuationSubring).map
         (GeneralLinearGroup.map (algebraMap _ F)) := by

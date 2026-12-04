@@ -115,11 +115,11 @@ lemma New.Selmer.exists_crysCocycles_pow_smul_eq_coboundary {Y L : GalLattice R 
   exact coboundary_mem ψ
 
 /-- Composing a crystalline cocycle of a potentially crystalline lattice `Y` with an `R`-linear
-map into the discrete quotient `d → QuotSpan (ℓ ^ m : R)` yields a continuous map. -/
+map into `d → QuotSpan (ℓ ^ m : R)` yields a continuous map. -/
 private lemma New.Selmer.continuous_comp_quotSpan_of_mem_crysCocycles [TopologicalSpace Γ]
     [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {Y : GalLattice R Γ}
     (hY : IsPotentiallyCrystalline Y.ρ) {d : Type} {m : ℕ}
-    [TopologicalSpace (QuotSpan (ℓ ^ m : R))] [DiscreteTopology (QuotSpan (ℓ ^ m : R))]
+    [TopologicalSpace (QuotSpan (ℓ ^ m : R))]
     (t : Y →ₗ[R] d → QuotSpan (ℓ ^ m : R)) {a : Γ → Y} (ha : a ∈ crysCocycles Y.ρ) :
     Continuous (t ∘ a) :=
   continuous_comp h_emb hY t.toAddMonoidHom (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (t y)) ha

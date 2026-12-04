@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 public import TauCeti.GroupTheory.DoubleCoset.Basic
@@ -25,8 +26,9 @@ this condition, the value at `v` does not depend on the choice of representative
   `G / K`, and its value on the indicator function of a double coset `K g K`.
 * `New.classAut`, `New.classSum`: the stabiliser `Γ ∩ g K g⁻¹`, and the sum over `Γ \ G / K`
   weighted by the inverse orders of the stabilisers.
-* `New.relIndex_mul_measure_inf`, `New.measure_inter_eq_inv_relIndex`: for `K` compact and `H` open,
-  the volume of `H ∩ K` times the index `[K : H ∩ K]` is the volume of `K`.
+* `New.relIndex_add_measure_inf`, `New.measure_inter_eq_inv_relIndex_add`: the measure of the
+  intersection of a compact and an open additive subgroup in terms of its index.
+* `New.measure_inter_eq_inv_relIndex`: the inverse-index formula stated for a set intersection.
 * `New.heckeFun_eq_sum`, `New.heckeFun_eq_sum_pullback`: on a vector fixed by `K`, the sum over any
   other system of representatives.
 * `New.heckeFun_heckeFun`: on a vector fixed by `K`, the composite of two operators is the operator
@@ -178,33 +180,34 @@ lemma _root_.IsCompact.relIndex_ne_zero (hK : IsCompact (K : Set G))
   have : CompactSpace K := isCompact_iff_compactSpace.1 hK
   exact (quotient_finite_of_isOpen (H.subgroupOf K) hH.preimage_val).card_pos.ne'
 
-/-- For `K` compact, `H` open and `μ` left invariant, `[K : H ∩ K] · μ (H ∩ K) = μ K`. -/
-@[to_additive]
-lemma relIndex_mul_measure_inf (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
-    [MeasurableSpace G] [BorelSpace G] [T2Space G] (μ : Measure G) [μ.IsMulLeftInvariant] :
-    H.relIndex K * μ ↑(H ⊓ K) = μ K := by
-  -- Pull `μ` back to the group `K`; there `H ⊓ K` is a measurable subgroup of finite index,
-  -- and its cosets, all of the same measure, partition `K`.
-  have h_emb : MeasurableEmbedding K.subtype := .subtypeVal hK.measurableSet
-  have : (H.subgroupOf K).FiniteIndex := ⟨hK.relIndex_ne_zero hH⟩
-  have : (μ.comap K.subtype).IsMulLeftInvariant := .comap _ h_emb
-  have h_index :
-      (H.subgroupOf K).index * μ.comap K.subtype (H.subgroupOf K) = μ.comap K.subtype Set.univ :=
-    index_mul_measure _ (h_emb.measurable hH.measurableSet) _
-  -- Push the identity forward: `μ.comap` of a subset of `K` is `μ` of its image in `G`.
-  have h_image : K.subtype '' (H.subgroupOf K) = ↑(H ⊓ K) := by
-    rw [← coe_map, subgroupOf_map_subtype]
-  rwa [h_emb.comap_apply, h_emb.comap_apply, h_image, Set.image_univ, coe_subtype,
-    Subtype.range_coe] at h_index
+/-- For an additive compact subgroup `K`, an open subgroup `H` and an invariant measure `μ`,
+`[K : H ∩ K] · μ (H ∩ K) = μ K`. -/
+lemma relIndex_add_measure_inf {G : Type*} [AddGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] {K H : AddSubgroup G} (hK : IsCompact (K : Set G))
+    (hH : IsOpen (H : Set G)) [MeasurableSpace G] [BorelSpace G] [T2Space G]
+    (μ : Measure G) [μ.IsAddLeftInvariant] : H.relIndex K * μ ↑(H ⊓ K) = μ K := by
+  have : (H ⊓ K).IsFiniteRelIndex K :=
+    ⟨(AddSubgroup.inf_relIndex_right H K).symm ▸ hK.relIndex_ne_zero_add hH⟩
+  rw [← AddSubgroup.inf_relIndex_right H K]
+  exact AddSubgroup.relIndex_mul_measure_of_le inf_le_right hK.measurableSet
+    (hH.measurableSet.inter hK.measurableSet) μ
 
 /-- For `K` compact of mass one, `H` open and `μ` left invariant, `H ∩ K` has mass
 `1 / [K : H ∩ K]`. -/
-@[to_additive measure_inter_eq_inv_relIndex_add]
 lemma measure_inter_eq_inv_relIndex (hK : IsCompact (K : Set G)) (hH : IsOpen (H : Set G))
     [MeasurableSpace G] [BorelSpace G] [T2Space G] (μ : Measure G) [μ.IsMulLeftInvariant]
-    (hμ : μ K = 1) : μ (H ∩ K) = (↑(H.relIndex K))⁻¹ := by
-  have h_mul : H.relIndex K * μ ↑(H ⊓ K) = 1 := (relIndex_mul_measure_inf hK hH μ).trans hμ
-  simp [ENNReal.eq_inv_of_mul_eq_one_left h_mul]
+    (hμ : μ K = 1) : μ (H ∩ K) = (↑(H.relIndex K))⁻¹ :=
+  Subgroup.measure_inf_eq_inv_relIndex hK hH μ hμ
+
+/-- For an additive compact subgroup `K` of mass one, an open subgroup `H` and an invariant
+measure `μ`, the mass of `H ∩ K` is the inverse of its index in `K`. -/
+lemma measure_inter_eq_inv_relIndex_add {G : Type*} [AddGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] {K H : AddSubgroup G} (hK : IsCompact (K : Set G))
+    (hH : IsOpen (H : Set G)) [MeasurableSpace G] [BorelSpace G] [T2Space G]
+    (μ : Measure G) [μ.IsAddLeftInvariant] (hμ : μ K = 1) :
+    μ ((H : Set G) ∩ K) = (↑(H.relIndex K))⁻¹ := by
+  have h_mul := (relIndex_add_measure_inf hK hH μ).trans hμ
+  exact ENNReal.eq_inv_of_mul_eq_one_left (by rwa [mul_comm])
 
 end HeckeDefs
 

@@ -826,7 +826,7 @@ variable [WeilData E]
 omit P [WeilData E] in
 /-- If `u⁻¹ * (w_p * σ) * u'` lies in `S.termsOver c (S.reduction k) c'` with `h_c⁻¹ (w_p σ) h_c'`
 integral off `T`, then both `h_c⁻¹ u h_c` and `h_c'⁻¹ u' h_c'` are integral off `T`. -/
-private lemma isIntegralOff_pair_of_mem_termsOver [S.IsAdmissible] {σ u u' : S.G E}
+private lemma isIntegralOff_pair_of_mem_termsOver {σ u u' : S.G E}
     {p : ℕ → Eˣ} {c c' : S.Classes} (k : S.latticeStabilizer)
     (hσ : σ ∈ floorGroup 𝔰.ϱ) (hp : ∀ a : Fin 𝔰.ϱ, (p a)⁻¹.val ∈ ratIntegralOff T)
     (h_off : S.IsIntegralOff T (S.translateByClassReps c c' (weylElem 𝔰.ϱ p * σ)))
