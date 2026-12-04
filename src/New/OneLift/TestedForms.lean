@@ -568,6 +568,24 @@ lemma mem_sup_ker_sup_range_of_isOrthogonalToFalseLifts {w : FinPlace E} (hw : s
   rw [← orthogonal_orthogonal (Z ⊔ _)]
   exact orthogonal_le h_le (hy w hw hw_off)
 
+omit [WeilData E] in
+/-- For a central idempotent `e₀` and `A = O.heckePolyOnForms hw hw_off c`, every element of
+`(O.groupAlgAction e₀).ker ⊔ A.range` is orthogonal (for `innerAt τ`, for any `τ : ℂ ≃+* ℂ`) to
+every element of `(O.groupAlgAction e₀).range ⊓ A.ker`. -/
+private lemma innerAt_eq_zero_of_mem_ker_sup_range {w : FinPlace E} (hw : star w ≠ w)
+    (hw_off : w ∉ O.places.conjClosure) {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
+    (he : IsCentralProj e₀) (c : ℂ) (τ : ℂ ≃+* ℂ) {x z' : O.FormV}
+    (hx : x ∈ (O.groupAlgAction e₀).ker ⊔ (O.heckePolyOnForms hw hw_off c).range)
+    (hz' : z' ∈ (O.groupAlgAction e₀).range ⊓ (O.heckePolyOnForms hw hw_off c).ker) :
+    innerAt τ x z' = 0 := by
+  obtain ⟨⟨u, rfl⟩, hAz⟩ := hz'
+  obtain ⟨k, hk : O.groupAlgAction e₀ k = 0, _, ⟨v, rfl⟩, rfl⟩ := mem_sup.mp hx
+  have h_ker : innerAt τ k (O.groupAlgAction e₀ u) = 0 := by
+    rw [← O.innerAt_groupAlgAction he, hk, LinearMap.map_zero₂]
+  have h_range : innerAt τ (O.heckePolyOnForms hw hw_off c v) (O.groupAlgAction e₀ u) = 0 :=
+    O.innerAt_heckePolyOnForms_eq_zero hw hw_off c τ hAz v
+  rw [LinearMap.map_add₂, h_ker, h_range, add_zero]
+
 /-- Let e₀ be a central idempotent of the group algebra of ∏_{v ∈ M} GL_r(k_v), M the chosen places
 of the pair: an idempotent whose coefficients form a class function. Let Z be a space of forms in
 the image of e₀ killed by the Hecke polynomial operator H_w(X) = ∑ (−X)^i q^{i(i−1)/2} T_{w,i} at
@@ -587,21 +605,13 @@ lemma normSqAt_starProjection_le {w : FinPlace E} (hw : star w ≠ w)
   set A : End ℂ O.FormV := O.heckePolyOnForms hw hw_off (O.liftHeckeRoot w)
   obtain ⟨z, hz, x, hx, rfl⟩ : ∃ z ∈ Z, ∃ x ∈ (O.groupAlgAction e₀).ker ⊔ A.range, z + x = y :=
     mem_sup.mp (O.mem_sup_ker_sup_range_of_isOrthogonalToFalseLifts hw hw_off he hy)
-  have h_orth (τ : ℂ ≃+* ℂ) (z' : O.FormV) (hz' : z' ∈ Z) : innerAt τ x z' = 0 := by
-    obtain ⟨⟨u, rfl⟩, hAz : A (O.groupAlgAction e₀ u) = 0⟩ := hZ hz'
-    obtain ⟨k, hk : O.groupAlgAction e₀ k = 0, _, ⟨v, rfl⟩, rfl⟩ :
-        ∃ k ∈ (O.groupAlgAction e₀).ker, ∃ m ∈ A.range, k + m = x := mem_sup.mp hx
-    have h_ker : innerAt τ k (O.groupAlgAction e₀ u) = 0 := by
-      rw [← O.innerAt_groupAlgAction he, hk, LinearMap.map_zero₂]
-    have h_range : innerAt τ (A v) (O.groupAlgAction e₀ u) = 0 :=
-      O.innerAt_heckePolyOnForms_eq_zero hw hw_off _ τ hAz v
-    rw [LinearMap.map_add₂, h_ker, h_range, add_zero]
   have h_proj : Z.starProjection (z + x) = z :=
     eq_starProjection_of_mem_of_inner_eq_zero hz fun z' hz' ↦ by
       rw [add_sub_cancel_left]
-      exact h_orth 1 z' hz'
+      exact O.innerAt_eq_zero_of_mem_ker_sup_range hw hw_off he _ 1 hx (hZ hz')
   rw [h_proj]
-  exact O.normSqAt_le_add_of_innerAt_eq_zero (h_orth σ z hz)
+  exact O.normSqAt_le_add_of_innerAt_eq_zero
+    (O.innerAt_eq_zero_of_mem_ker_sup_range hw hw_off he _ σ hx (hZ hz))
 
 end DescentPair
 

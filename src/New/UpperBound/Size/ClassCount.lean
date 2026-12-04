@@ -72,7 +72,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n]
 If at the infinite place `w` (with embedding `Φ w`) the entries of `Y` have size at most `c` and
 those of `X` at most `(2 f)² N`, then the entries of `Yᴴ Y` and `Yᴴ Y X` have size at most `c³`. -/
 lemma norm_gram_apply_le_cube {N : ℕ}
-    [NeZero N] {Y X : Matrix n n E} {w : InfinitePlace E}
+    {Y X : Matrix n n E} {w : InfinitePlace E}
     (hY : ∀ i j : n, ‖Φ w (Y i j)‖ ≤ shortBasisConst E n N)
     (hX : ∀ i j : n, ‖Φ w (X i j)‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N) (i j : n) :
     ‖Φ w ((Yᴴ * Y) i j)‖ ≤ shortBasisConst E n N ^ 3 ∧

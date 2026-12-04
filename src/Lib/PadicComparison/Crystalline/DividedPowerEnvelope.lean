@@ -1,8 +1,8 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basis
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.ToricTower
 
@@ -52,7 +52,7 @@ noncomputable section
 
 section DividedPowerEnvelope
 
-open CategoryTheory CommAlgCat Ideal Quotient Nat Function Algebra TensorProduct Perfection
+open CategoryTheory CommAlgCat Ideal Quotient Nat Function Algebra TensorProduct
   WittVector IsScalarTower nonZeroDivisors AlgHom DFunLike
 
 namespace New.Variety
@@ -70,65 +70,34 @@ def frobModPd [Fact ¬IsUnit (p : S)] : S ⧸ pdIdeal S →+* ModP S p :=
   Ideal.Quotient.lift (pdIdeal S) ((frobenius _ p).comp (mk _)) fun _ hx ↦
     (eq_zero_iff_dvd ..).2 ((dvd_factorial Fin.pos' le_rfl).natCast.trans (hx p))
 
-/-- Frobenius from the divided-power quotient to the mod-`p` quotient, followed by reduction
-back to the divided-power quotient, is the `p`-th power map. -/
-private lemma factor_frobModPd [Fact ¬IsUnit (p : S)]
-    (h : span {(p : S)} ≤ pdIdeal S) : ∀ y : S ⧸ pdIdeal S, factor h (frobModPd y) = y ^ p :=
-  Quot.ind fun _ ↦ rfl
+/-- The `p`-th power of an element of the divided power ideal vanishes modulo `p`. -/
+private lemma pow_mem_span_of_mem_pdIdeal {x : S} (hx : x ∈ pdIdeal S) :
+    x ^ p ∈ span {(p : S)} :=
+  TauCeti.pow_mem_span_natCast_of_mem_factorialDvdPowIdeal
+    (TauCeti.mem_factorialDvdPowIdeal.mpr hx) hp.out.ne_zero
 
 /-- In a `p`-torsion-free, `p`-complete ring `S`, `p` has divided powers: `n !` divides `p ^ n`. -/
-lemma IsCompleteTorsionFree.p_mem_pdIdeal (h : IsCompleteTorsionFree S) : ↑p ∈ pdIdeal S := by
-  -- Write `n! = p ^ v * m` with `m` prime to `p`. Then `m` is a unit, since `p` lies in the
-  -- Jacobson radical of the `p`-complete ring `S`, and `v ≤ n`.
-  have h_local : IsLocalHom (Ideal.Quotient.mk (span {(p : S)})) :=
-    isLocalHom_of_le_jacobson h.complete.le_jacobson
-  intro n
-  have h_unit : IsUnit ((ordCompl[p] n ! : ℕ) : S) :=
-    h_local.map_nonunit _ (Quotient.isUnit_mk_span_singleton_iff.mpr
-      (coprime_ordCompl hp.out n.factorial_ne_zero).cast)
-  change (n ! : S) ∣ (p : S) ^ n
-  rw [← ordProj_mul_ordCompl_eq_self n ! p, Nat.cast_mul, Nat.cast_pow, h_unit.mul_right_dvd]
-  exact pow_dvd_pow _ (by simpa only [factorization_def _ hp.out] using
-    multiplicity_factorial_le p n)
+lemma IsCompleteTorsionFree.p_mem_pdIdeal (h : IsCompleteTorsionFree S) : ↑p ∈ pdIdeal S :=
+  TauCeti.mem_factorialDvdPowIdeal.mp <| TauCeti.natCast_mem_factorialDvdPowIdeal
+    (h.complete.le_jacobson _ (mem_span_singleton_self _))
 
 /-- If `S` is `p`-torsion-free and `p`-complete, the quotient map `S → S ⧸ pdIdeal S` is a local
 homomorphism: an element whose class is a unit is a unit. -/
 lemma IsCompleteTorsionFree.isLocalHom_pdQuotientMk (h : IsCompleteTorsionFree S) :
-    IsLocalHom (pdQuotientMk S) := by
-  -- If `x ∈ pdIdeal S` then `p ∣ p ! ∣ x ^ p`, so `x ^ p` lies in the Jacobson radical, which is a
-  -- radical ideal.
-  refine isLocalHom_of_le_jacobson fun x hx ↦ ?_
-  rw [← Ideal.jacobson_bot]
-  refine isRadical_jacobson _ ⟨p, ?_⟩
-  rw [Ideal.jacobson_bot]
-  refine h.complete.le_jacobson _ ?_
-  grw [mem_span_singleton, ← hx p, ← dvd_factorial Fin.pos' le_rfl]
+    IsLocalHom (pdQuotientMk S) :=
+  isLocalHom_of_le_jacobson fun _ hx ↦
+    TauCeti.factorialDvdPowIdeal_le_jacobson hp.out.ne_zero
+      (h.complete.le_jacobson _ (mem_span_singleton_self _))
+      (TauCeti.mem_factorialDvdPowIdeal.mpr hx)
 
 /-- Let `S` be `p`-torsion-free and `p`-complete, and `M` a commutative monoid on which `x ↦ x ^ p`
 is bijective. Composition with the quotient map `S → S ⧸ pdIdeal S` is a bijection from `M →* S`
 to `M →* S ⧸ pdIdeal S`. -/
 lemma IsCompleteTorsionFree.monoidHom_lift_bijective (h : IsCompleteTorsionFree S) :
     Bijective ((pdQuotientMk S).toMonoidHom.comp : (M →* S) → (M →* S ⧸ pdIdeal S)) := by
-  -- Reduction factors as `S → S / p → S / pdIdeal S`; both steps are bijective on maps from `M`.
-  have h_complete : IsAdicComplete (span {(p : S)}) S := h.complete
-  nontriviality S using bijective_iff_existsUnique, ExistsUnique, ext_iff
-  -- `S → S / p`: maps from `M` lift uniquely to the perfections, which agree for `S` and `S / p`.
-  let modP : (M →* Perfection S p) ≃ (M →* S ⧸ span {(p : S)}) :=
-    (quotientMulEquiv p (span {(p : S)})).monoidHomCongrRightEquiv.trans
-      (liftMonoidHom p M (S ⧸ span {(p : S)})).toEquiv.symm
-  -- `S / p → S / pdIdeal S`: the inverse sends `x` to `m ↦ frobModPd (x (m ^ (1 / p)))`.
-  have h_span_le : span {(p : S)} ≤ pdIdeal S := by simpa using h.p_mem_pdIdeal
-  let red : S ⧸ span {(p : S)} →+* S ⧸ pdIdeal S := factor h_span_le
-  -- On representatives both composites are `x ↦ x ^ p`.
-  have h_left : ∀ y : S ⧸ span {(p : S)}, frobModPd (red y) = y ^ p := Quot.ind fun _ ↦ rfl
-  have h_root_pow {N : Type} [Monoid N] (x : M →* N) (m : M) :
-      x ((powMulEquiv M p).symm m) ^ p = x m := by simp [← map_pow x]
-  let modDp : (M →* S ⧸ span {(p : S)}) ≃ (M →* S ⧸ pdIdeal S) :=
-    { toFun := red.toMonoidHom.comp
-      invFun x := frobModPd.toMonoidHom.comp (x.comp (powMulEquiv M p).symm)
-      left_inv x := MonoidHom.ext fun m ↦ (h_left _).trans (h_root_pow x m)
-      right_inv x := MonoidHom.ext fun m ↦ (factor_frobModPd h_span_le _).trans (h_root_pow x m) }
-  exact ((liftMonoidHom p M S).symm.bijective.of_comp_iff _).mp (modP.trans modDp).bijective
+  have : IsAdicComplete (span {(p : S)}) S := h.complete
+  exact IsAdicComplete.bijective_mk_comp_monoidHom (I := span {(p : S)}) h.p_mem_pdIdeal
+    ((span_singleton_le_iff_mem _).mpr h.p_mem_pdIdeal) fun _ ↦ pow_mem_span_of_mem_pdIdeal
 
 /-- Let `S` be `p`-torsion-free and `p`-complete, and `b` a perfect ring with `p = 0`. Each ring
 map `f : b → S ⧸ pdIdeal S` has a unique lift `g : W(b) → S`: the class of `g x` modulo
@@ -137,7 +106,6 @@ lemma IsCompleteTorsionFree.existsUnique_witt_lift (h : IsCompleteTorsionFree S)
     [CommRing b] [PerfectRing b p] (hp_zero : (p : b) = 0) (f : b →+* S ⧸ pdIdeal S) :
     ∃! g : WittVector p b →+* S, ∀ x : WittVector p b, pdQuotientMk S (g x) = f (x.coeff 0) := by
   have h_complete : IsAdicComplete (span {(p : S)}) S := h.complete
-  have h_span_le : span {(p : S)} ≤ pdIdeal S := by simpa using h.p_mem_pdIdeal
   by_cases! h_sub : Subsingleton S
   · -- Over the zero ring the constant map is the only ring map.
     use .mk' 1 ?_
@@ -145,27 +113,10 @@ lemma IsCompleteTorsionFree.existsUnique_witt_lift (h : IsCompleteTorsionFree S)
     · simp [nontriviality]
   have h_nontrivial : Nontrivial b := (frobModPd.comp f).domain_nontrivial
   have h_charP : CharP b p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hp_zero
-  -- `frobModPd ∘ f : b → S / p` lifts to the tilt of `S`. Undo the Frobenius in `frobModPd` by a
-  -- `p`-th root, pass to Witt vectors and apply Fontaine's `θ`.
-  let toTilt : b →+* PreTilt S p :=
-    (pthRoot (ModP S p) p).comp (lift p b (ModP S p) (frobModPd.comp f))
-  refine existsUnique_of_exists_of_unique
-    ⟨(fontaineTheta S p).comp (WittVector.map toTilt), fun x ↦ ?_⟩ fun g g' hg hg' ↦ ?_
-  · let red : S ⧸ span {(p : S)} →+* S ⧸ pdIdeal S := factor h_span_le
-    -- Modulo `p`, `θ` reads the zeroth coefficient, here `frobModPd (f r)` for the `p`-th root `r`
-    -- of `x₀`; and `f r ^ p = f x₀`.
-    let r : b := (frobeniusEquiv b p).symm (x.coeff 0)
-    calc pdQuotientMk S ((fontaineTheta S p).comp (WittVector.map toTilt) x)
-        = red (PreTilt.coeff 0 ((WittVector.map toTilt x).coeff 0)) :=
-          congrArg red (mk_fontaineTheta (WittVector.map toTilt x))
-      _ = red (frobModPd (f r)) := rfl
-      _ = f r ^ p := factor_frobModPd h_span_le (f r)
-      _ = f (x.coeff 0) := by simp [r, ← f.map_pow]
-  · -- Two lifts agree on Teichmüller representatives, which determine a ring map on Witt vectors
-    -- since `S` is `p`-adically separated.
-    have h_teich : g.toMonoidHom.comp (teichmuller p) = g'.toMonoidHom.comp (teichmuller p) :=
-      h.monoidHom_lift_bijective.injective (by ext; simp [hg, hg'])
-    exact WittVector.ringHom_ext_teichmuller fun x ↦ DFunLike.congr_fun h_teich x
+  have h_span : span {(p : S)} ≤ pdIdeal S := (span_singleton_le_iff_mem _).mpr h.p_mem_pdIdeal
+  simpa only [RingHom.ext_iff, RingHom.comp_apply, constantCoeff_apply, pdQuotientMk] using
+    TauCeti.WittVector.existsUnique_mk_comp_eq_comp_constantCoeff h_span
+      (fun _ ↦ pow_mem_span_of_mem_pdIdeal) f
 
 omit [ThePrime p] in
 /-- If a map κ: C → W of S-algebras is bijective modulo every power of p and the S-algebra X is
