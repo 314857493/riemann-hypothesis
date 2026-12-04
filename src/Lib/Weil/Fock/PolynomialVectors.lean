@@ -41,28 +41,6 @@ Known; see `Lib.Weil.Fock.OscillatorPair` for sources.
 
 @[expose] public section
 
-/-- A sesquilinear form B on polynomials over a commutative star semiring `S` vanishes if
-B(1, 1) = 0 and multiplication by each variable X_j on either side moves to the derivative ∂_j on
-the other side: B(Q, P X_j) = B(∂_j Q, P) and B(Q X_j, P) = B(Q, ∂_j P). -/
-private lemma MvPolynomial.sesqForm_apply_eq_zero_of_mul_X_eq_pderiv {S σ : Type*} [CommSemiring S]
-    [StarRing S] (B : MvPolynomial σ S →ₗ⋆[S] MvPolynomial σ S →ₗ[S] S) (h_one : B 1 1 = 0)
-    (h_right : ∀ (j : σ) (P Q : MvPolynomial σ S),
-      B Q (P * MvPolynomial.X j) = B (MvPolynomial.pderiv j Q) P)
-    (h_left : ∀ (j : σ) (P Q : MvPolynomial σ S),
-      B (Q * MvPolynomial.X j) P = B Q (MvPolynomial.pderiv j P))
-    (Q P : MvPolynomial σ S) :
-    B Q P = 0 := by
-  -- First `B Q 1 = 0` by induction on `Q`; then induction on `P`.
-  have h_left_one (Q : MvPolynomial σ S) : B Q 1 = 0 := by
-    induction Q using MvPolynomial.induction_on with
-    | C a => simp [MvPolynomial.C_eq_smul_one, h_one]
-    | add Q R hQ hR => simp [hQ, hR]
-    | mul_X Q j _ => simp [h_left]
-  induction P using MvPolynomial.induction_on generalizing Q with
-  | C a => simp [MvPolynomial.C_eq_smul_one, h_left_one]
-  | add P R hP hR => simp [hP, hR]
-  | mul_X P j ih => simp [h_right, ih]
-
 namespace New.Fock
 
 /-! ## The inner product of polynomial vectors and their density -/
@@ -412,16 +390,17 @@ theorem hasDerivAt_realWeil {γ : ℝ → USign ε} {Y : Matrix ι ι ℂ} (hγ_
   -- One of `raiseOp ε j`, `lowerOp ε j` is multiplication by `X j`, the other a derivative up to
   -- sign. So for either sign the moves read as follows; they reduce `P`, and then `Q`, to
   -- constants.
-  have B_mul_X_right (j : ι) (P Q : MvPolynomial ι ℂ) : B Q (P * X j) = B (pderiv j Q) P := by
+  have B_mul_X_right (j : ι) (Q P : MvPolynomial ι ℂ) : B Q (X j * P) = B (pderiv j Q) P := by
     obtain hj | hj := units_eq_one_or (ε j)
     · simpa [raiseOp, lowerOp, hj, mul_comm] using move_raise j P Q
     · simpa [raiseOp, lowerOp, hj, mul_comm] using move_lower j P Q
-  have B_mul_X_left (j : ι) (P Q : MvPolynomial ι ℂ) : B (Q * X j) P = B Q (pderiv j P) := by
+  have B_mul_X_left (j : ι) (Q P : MvPolynomial ι ℂ) : B (X j * Q) P = B Q (pderiv j P) := by
     obtain hj | hj := units_eq_one_or (ε j)
     · simpa [raiseOp, lowerOp, hj, mul_comm] using (move_lower j P Q).symm
     · simpa [raiseOp, lowerOp, hj, mul_comm] using (move_raise j P Q).symm
-  have B_zero (Q : MvPolynomial ι ℂ) : B Q P = 0 :=
-    MvPolynomial.sesqForm_apply_eq_zero_of_mul_X_eq_pderiv B B_one B_mul_X_right B_mul_X_left Q P
+  have B_zero (Q : MvPolynomial ι ℂ) : B Q P = 0 := by
+    simp only [MvPolynomial.eq_zero_of_X_mul_adjoint_pderiv B_one B_mul_X_left B_mul_X_right,
+      LinearMap.zero_apply]
   -- The vectors `polyVector ε Q` are dense, so `D P - weilDeriv ε Y P` is orthogonal to everything.
   have orth (v : fockSpace ε) : fockInner v (D P - polyVector ε (weilDeriv ε Y P)) = 0 :=
     isClosed_property denseRange_polyVector (fockInner.flip _).isClosed_ker B_zero v
