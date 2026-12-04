@@ -84,6 +84,29 @@ lemma exists_trivialization_of_mem (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v
   · have h_conj : y g = 0 := h_real g hc
     simp [h_conj, hcM hc]
 
+/-- For a Selmer cocycle `y` unramified outside `S ∪ range s.v` with `M` unramified outside `S`,
+if `v ∉ S` divides `N` and `y - coboundaryMap M.ρ a` vanishes at a Frobenius element `φ` for `A v`,
+then `y` agrees with the coboundary of `a` on the decomposition group of `A v`. -/
+private lemma eq_coboundary_on_decompGroup_of_notMem
+    (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, M.ρ g = 1)
+    {L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M)}
+    {m N : ℕ} [NeZero m] [NeZero N] {U : OpenNormalSubgroup Gal(Ω/K)} {I : Set Gal(Ω/K)}
+    {ι : Type} (s : SplitPlaces m N I U ι) {y : Gal(Ω/K) → M}
+    (hy : y ∈ selmerZ1 M S A L (range s.v))
+    {v : FinPlace K} (hA : IsPlaceOver (A v) v) (hv : ↑N ∈ v.asIdeal) (hS : v ∉ S)
+    {φ : Gal(Ω/K)} (h_frob : IsFrob (A v) v.q φ) {a : M}
+    (hφ : (y - coboundaryMap M.ρ a) φ = 0) :
+    ∀ g ∈ decompGroup Gal(Ω/K) (A v), y g = M.ρ g a - a := by
+  intro g hg
+  rw [← sub_eq_zero]
+  let z : Z1 M.ρ := ⟨y, hy.1.1⟩ - M.coboundary a
+  have hz_inertia : ∀ τ ∈ inertiaGroup Gal(Ω/K) (A v), z.val τ = 0 := by
+    intro τ hτ
+    have h_not : v ∉ ↑S ∪ range s.v := by grind [s.level_notMem]
+    have hy_τ : y τ = 0 := hy.1.2 τ ⟨v, h_not, A v, hA, hτ⟩
+    simp [z, hy_τ, hu τ ⟨v, hS, A v, hA, hτ⟩]
+  exact Z1.eq_zero_on_decompGroup z hA h_frob hz_inertia hφ g hg
+
 /-- Selmer cocycles against trivialised cocycles. Let the discrete module `M` be unramified outside
 `S`, let complex conjugations act trivially on it, let `A v` lie over `v`, and let `L v` contain
 the local coboundaries for `v ∈ S`. If `N` lies in every prime of `S` and there are at most `#M ^ k`
@@ -125,7 +148,6 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
   have h_cob (v : FinPlace K) (hv : v ∈ S) (a : M) :
       coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ a ∈ J v :=
     ⟨hL v hv ⟨a, rfl⟩, ((M.restrictTo _).coboundary a).property⟩
-  have h_unr (y : Y) : ∀ g ∈ inertiaAbove (S ∪ range s.v)ᶜ, y.val g = 0 := y.property.1.2
   -- The local data: the restriction in `J v` for `v ∈ S`, the value at a Frobenius for `v ∈ T \ S`.
   let F : Y × (T ⊕ InfinitePlace K → M) →+ (∀ v : S, J v) × (↥(T \ S) → M) :=
     .mk' (fun (y, a) ↦
@@ -136,20 +158,11 @@ theorem card_mul_pow_le (hu : ∀ g ∈ inertiaAbove (S : Set (FinPlace K))ᶜ, 
   have h_dec (y : Y) (a : T ⊕ InfinitePlace K → M) (h : F (y, a) = 0) (v : FinPlace K)
       (hv : v ∈ T) (g : Gal(Ω/K)) (hg : g ∈ decompGroup Gal(Ω/K) (A v)) :
       y.val g = M.ρ g (a (.inl ⟨v, hv⟩)) - a (.inl ⟨v, hv⟩) := by
-    rw [← sub_eq_zero]
     by_cases hS : v ∈ S
-    · exact congrFun (congrArg Subtype.val (congrFun (congrArg Prod.fst h) ⟨v, hS⟩)) ⟨g, hg⟩
-    -- Off `S`, the difference is a cocycle that vanishes on inertia and at the Frobenius `frob v`.
-    let z : Z1 M.ρ := ⟨y, h_coc y⟩ - M.coboundary (a (.inl ⟨v, hv⟩))
-    have hz_frob : z.val (frob v) = 0 := congrFun (congrArg Prod.snd h) ⟨v, hv, hS⟩
-    have hz_inertia : ∀ τ ∈ inertiaGroup Gal(Ω/K) (A v), z.val τ = 0 := by
-      intro τ hτ
-      have h_not : v ∉ ↑S ∪ range s.v := by
-        clear h
-        grind [s.level_notMem]
-      have hy_τ : y.val τ = 0 := h_unr y τ ⟨v, h_not, A v, hA v, hτ⟩
-      simp [z, hy_τ, hu τ ⟨v, hS, A v, hA v, hτ⟩]
-    exact Z1.eq_zero_on_decompGroup z (hA v) (h_frob v) hz_inertia hz_frob g hg
+    · exact sub_eq_zero.1
+        (congrFun (congrArg Subtype.val (congrFun (congrArg Prod.fst h) ⟨v, hS⟩)) ⟨g, hg⟩)
+    · exact eq_coboundary_on_decompGroup_of_notMem hu s y.property (hA v) hv hS (h_frob v)
+        (congrFun (congrArg Prod.snd h) ⟨v, hv, hS⟩) g hg
   -- So the vectors `a w` extend to a trivialisation of `y` at all places of `Ω` above them.
   choose f hf h_val using fun x : F.ker ↦
     exists_trivialization_of_mem hA hcM s hT x.val.1.2 x.val.2 (h_dec x.val.1 x.val.2 x.property)
