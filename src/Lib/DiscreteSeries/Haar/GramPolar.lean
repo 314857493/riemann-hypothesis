@@ -70,15 +70,12 @@ instance : (volume (α := U J)).IsMulRightInvariant :=
 theorem IsHermitianInvolution.norm_det : ‖J.det‖ = 1 :=
   CStarRing.norm_of_mem_unitary (Matrix.det_of_mem_unitary IsHermitianInvolution.mem_unitary)
 
+omit [DecidableEq n] in
 /-- Left multiplication by an element of the unitary group `U J` preserves Lebesgue measure on
 tuples of vectors. -/
 theorem measurePreserving_U_mul (g : U J) :
-    MeasurePreserving fun y : Matrix ι n ℂ ↦ (g : Matrix ι ι ℂ) * y := by
-  refine ⟨by fun_prop, ext_of_lintegral _ fun K hK ↦ ?_⟩
-  rw [lintegral_map hK (by fun_prop),
-    lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul (g := K)
-    (P := (g : Matrix ι ι ℂ)) (Q := 1) (norm_pos_iff.1 (by simp)) (by simp)]
-  simp [← ofReal_norm]
+    MeasurePreserving fun y : Matrix ι n ℂ ↦ (g : Matrix ι ι ℂ) * y :=
+  measurePreserving_mul_left_of_norm_det_eq_one (U.norm_det g)
 
 /-- Almost every element `g` of `U(J)`, for its Haar measure, has no eigenvalue `-1`. -/
 theorem ae_isUnit_add_one : ∀ᵐ g : U J, IsUnit ((g : Matrix ι ι ℂ) + 1) := by
