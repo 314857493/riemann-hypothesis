@@ -889,30 +889,6 @@ lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
 
 include hc hd
 
-/-- For cuspidal `c` and `d ≠ 0`, the pairing with `c` in degree `d` satisfies the Leibniz rule, the
-other factor being evaluated at the zero space (`New.Hall.rankInner 0`). -/
-lemma rankInner_mul_of_isCuspidal :
-    rankInner d c (F * H) =
-      rankInner d c F * rankInner 0 constOne H + rankInner 0 constOne F * rankInner d c H := by
-  classical
-  -- Expand the conjugate pairing by `rankInner_mul_eq_sum_skew`. As `c` is cuspidal, only the block
-  -- sizes (d, 0) and (0, d) contribute.
-  have h_sum : rankInner d (F * H) c = rankInner d F (skew 0 H c) + rankInner 0 F (skew d H c) := by
-    rw [rankInner_mul_eq_sum_skew, sum_eq_add (d, 0) (0, d) (by simp [hd]) _ (by simp) (by simp)]
-    rintro ⟨p, q⟩ h_mem ⟨_, _⟩
-    -- any other pair of sizes has both positive, and there `blockAverage` of `c` vanishes
-    have h_add : p + q = d := HasAntidiagonal.mem_antidiagonal.1 h_mem
-    have hp : p ≠ 0 := by grind
-    have hq : q ≠ 0 := by grind
-    have h_cusp : ∀ a b : SimClass k, a.dim ≠ 0 → b.dim ≠ 0 → c.blockAverage a b = 0 := hc
-    simp [rankInner, skew, h_cusp, hp, hq]
-  -- Conjugate; in these two terms `blockAverage` of `c` is `c` at the block of size `d`
-  -- (`blockAverage_of_dim_eq_zero`).
-  replace h_sum := congrArg star h_sum
-  simp_all [← finMean_conj, mul_comm, IsCuspidal, rankInner, skew, blockAverage_of_dim_eq_zero]
-  -- what is left is to pull the constant `rankInner 0 constOne H` out of an average
-  simp [finMean_eq, sum_mul, field, mul_assoc]
-
 /-- Take `c` cuspidal in the sense of `New.Hall.IsCuspidal` and `d ≠ 0`. Let `skew d f c` be the
 function x ↦ average over y in GL_d(k) of conj f(y) · δc(x, y), with δ the block average
 `New.Hall.blockAverage`. Then `skew d f c` equals the unit `1` of the Hall algebra times
@@ -936,6 +912,23 @@ lemma skew_mul : skew d c (F * H) = skew d c F * H + F * skew d c H := by
   refine hallEquiv.injective ?_
   simpa only [hallEquiv_skew, hallEquiv_mul, hallEquiv_add] using
     TauCeti.HallAlgebra.mulAdjoint_mul (isCuspidal_iff_tauCeti.1 hc) hd (hallEquiv F) (hallEquiv H)
+
+/-- For cuspidal `c` and `d ≠ 0`, the pairing with `c` in degree `d` satisfies the Leibniz rule, the
+other factor being evaluated at the zero space (`New.Hall.rankInner 0`). -/
+lemma rankInner_mul_of_isCuspidal :
+    rankInner d c (F * H) =
+      rankInner d c F * rankInner 0 constOne H + rankInner 0 constOne F * rankInner d c H := by
+  let o := simClassOf (0 : End k (Fin 0 → k))
+  have ho : o.dim = 0 := by simp [o]
+  have h_skew (T : Hall k) : skew d c T o = rankInner d c T := by
+    rw [skew, show T.blockAverage o = T from
+      funext fun a ↦ (blockAverage_of_dim_eq_zero (F := T) ho a).1]
+  have h_rank (T : Hall k) : rankInner 0 constOne T = T o := by
+    have h_default : (↑(default : (End k (Fin 0 → k))ˣ) : End k (Fin 0 → k)) = 0 :=
+      Subsingleton.elim _ _
+    simp [rankInner, o, finMean_eq, h_default]
+  rw [← h_skew (F * H), skew_mul hc hd, Pi.add_apply,
+    mul_apply_of_dim_zero ho, mul_apply_of_dim_zero ho, h_skew, h_skew, h_rank, h_rank]
 
 end SkewOperator
 
