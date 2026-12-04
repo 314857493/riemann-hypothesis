@@ -9,6 +9,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Tactic.Monotonicity.Lemmas
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Dilation
+import TauCeti.Analysis.Normed.Algebra.Basic
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.General.LinearAlgebra.HermitianMatrices
 public import Lib.General.Measure.IdempotentKernel
@@ -63,12 +64,10 @@ namespace New.DiscreteSeries
 of `1` is zero. -/
 lemma eq_zero_of_anticommute {A : Type*} [NormedRing A] [NormedSpace ℝ A] {U X : A}
     (hU : ‖1 - U‖ ≤ 1 / 2) (h_anti : U * X = -(X * U)) : X = 0 := by
-  have h_two : (2 : ℝ) • X = (1 - U) * X + X * (1 - U) := by
-    simp [mul_sub, h_anti, two_smul, sub_mul]
-  have h_le : ‖(2 : ℝ) • X‖ ≤ 1 / 2 * ‖X‖ + ‖X‖ * (1 / 2) := by
-    grw [h_two, norm_add_le, norm_mul_le, norm_mul_le, hU]
-  rw [norm_smul, Real.norm_ofNat] at h_le
-  exact norm_le_zero_iff.mp (by linarith)
+  have h_near : ‖U - 1‖ < 1 := by
+    rw [norm_sub_rev]
+    exact hU.trans_lt (by norm_num)
+  exact TauCeti.eq_zero_of_norm_sub_one_lt_one_of_mul_eq_neg_mul h_near h_anti
 
 section KernelOperators
 
