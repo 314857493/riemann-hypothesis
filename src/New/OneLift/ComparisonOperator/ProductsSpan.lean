@@ -661,7 +661,7 @@ private lemma norm_integral_sub_integral_le
         holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h')‖ ≤
       2 * ‖carrierForm D.E D.m g₁‖ * ε * D.b ^ nStar D *
         ∫ h, ‖holMinorsPi (1 ⊕ᵥ -1) (antiholomorphicWeight j) h‖ ^ 2 := by
-  obtain ⟨diff_int, diff_le⟩ := integral_peak_mul_holMinorsPi j g₁ g₁_peak h_cont h_near
+  obtain ⟨diff_int, _⟩ := integral_peak_mul_holMinorsPi j g₁ g₁_peak h_cont h_near
   have h_diff : (∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * K h' *
         holMinorsPi (1 ⊕ᵥ -1) (flatKernelWeight D) h') -
       (∫ h', carrierForm D.E D.m (g₁ * (h', 1)) * c h' *
@@ -796,7 +796,7 @@ theorem exists_choiceFn_approx : ∃ (F₀ : GInf D.E (D.signsW j) → ℂ) (C :
   let ι (h : GInf D.E (D.signsW j)) : GInf D.E (padSigns j) := (G.sum ((h, 1), 1)).1
   let F₀ : GInf D.E (D.signsW j) → ℂ := approxTarget j g₁
   obtain ⟨h_rank, h_rank'⟩ := card_carrierIndex_le_and_card_sum_padIndex_le j
-  obtain ⟨u₁_dom, u₁_gap, u₃_dom, u₃_gap, u₃_le⟩ :=
+  obtain ⟨u₁_dom, u₁_gap, u₃_dom, u₃_gap, _⟩ :=
     flatKernelWeight_antiholomorphicWeight_bounds j o
   have J_pos : 0 < J := integral_norm_holMinorsPi_sq_pos h_rank ho u₃_dom u₃_gap
   have F₀_bound (h : GInf D.E (padSigns j)) :
