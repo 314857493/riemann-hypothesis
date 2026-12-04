@@ -101,7 +101,7 @@ lemma eventually_tensorAction_eq {x : ι → Bmax ⊗[ℤ_[p]] T}
         linearCombination Bmax x (toGp g • a) := by
   induction a using Finsupp.induction_linear with
   | zero => simp
-  | add a a' ha ha' => filter_upwards [ha, ha'] with g hg hg' using by simp_all
+  | add a a' ha ha' => filter_upwards [ha, ha'] with g _ _ using by simp_all
   | single i b => filter_upwards [hx i] with g hg using by simp_all [tensorAction_smul]
 
 @[simp]
@@ -434,7 +434,7 @@ lemma baseChange_linearFrob (h' : IsPotentiallyCrystalline ρ') (f : T →ₗ[�
   -- `linearFrob_apply`.
   obtain ⟨hf_near, hf_s⟩ := eventually_sup.mp hf
   refine LinearMap.congr_fun (ext_on h (f := f.baseChange Bmax ∘ₗ linearFrob ρ s m)
-    (g := linearFrob ρ' s m ∘ₗ f.baseChange Bmax) fun d hd ↦ ?_) x
+    (g := linearFrob ρ' s m ∘ₗ f.baseChange Bmax) fun d _ ↦ ?_) x
   simp_all [fixedPeriods.periodTensorMap_mem hf_near, tensorAction_periodTensorMap hf_s,
     baseChange_eq_periodTensorMap]
 
