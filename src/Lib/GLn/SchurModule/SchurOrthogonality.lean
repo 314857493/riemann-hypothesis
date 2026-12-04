@@ -219,9 +219,12 @@ lemma star_highestVector : star (highestVector κ l) = highestVector κ l := by
 
 variable [DecidableEq Φ] [DecidableEq n]
 
+omit [DecidableEq Φ] [DecidableEq n] in
 /-- The index type `WeylIndex n κ` is never empty: it indexes the coordinates of a vector of norm
 one. -/
-instance : Nonempty (WeylIndex n κ) := by
+@[instance]
+theorem instNonemptyWeylIndex : Nonempty (WeylIndex n κ) := by
+  classical
   by_contra! h_empty
   simpa [weylNormSq] using weylNormSq_weylEval_permArray (κ := κ) (rowEquivFin fun _ ↦ n)
 
