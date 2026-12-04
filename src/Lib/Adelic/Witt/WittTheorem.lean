@@ -122,8 +122,10 @@ lemma HasLeftInv.of_ker_le_bot (h_ker : X.mulVecLin.ker ≤ ⊥) : HasLeftInv X 
   refine ⟨g.toMatrix', toLin'.injective ?_⟩
   rw [toLin'_mul, toLin'_toMatrix', hg, toLin'_one]
 
+omit [DecidableEq n] in
 /-- A nonzero vector over a field, read as a matrix with one column, has a left inverse. -/
 lemma HasLeftInv.of_ne_zero {x : n → R} (h_ne : x ≠ 0) : HasLeftInv (replicateCol Unit x) := by
+  classical
   obtain ⟨i, hi⟩ : ∃ i : n, x i ≠ 0 := Function.ne_iff.1 h_ne
   exact ⟨single () i (x i)⁻¹, by aesop⟩
 
