@@ -353,6 +353,7 @@ lemma mem_ratAdeles_of_stdAddChar_eq_one {x : 𝔸 E}
       _ = ψf E (b * x.2) := by rw [← inv_mul_eq_one, ← map_neg_eq_inv, h_prod]
   exact ⟨a, Prod.ext h_inf.symm (eq_of_forall_ψf_mul_eq (denseRange_algebraMap_finAdele.eq h_fin))⟩
 
+omit [PlaceEmbedding E] in
 /-- For `E` totally complex, the pairing `ψ (u x)` on the adeles given by the standard character
 `ψ = stdAddChar E` is nondegenerate: if `ψ (u x) = 1` for all adeles `u`, then `x = 0`. -/
 lemma eq_zero_of_forall_stdAddChar_eq_one {x : 𝔸 E} (hx : ∀ u : 𝔸 E, stdAddChar E (u * x) = 1) :
