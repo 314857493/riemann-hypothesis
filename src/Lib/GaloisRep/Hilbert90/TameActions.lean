@@ -4,6 +4,7 @@ import Mathlib.Algebra.Divisibility.Prod
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
 import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.Adelic.Adeles.AdditiveCharacter
@@ -82,23 +83,6 @@ lemma IsTameAtLevel.mem_of_forall_sub_mem (h_tame : IsTameAtLevel σ p m) {i : �
 
 /-! ### Norms, traces and examples of tame actions -/
 
-/-- If `τ` sends each `a i` to `a (i + 1)` and `a p = a 0`, then `τ` fixes the product of the
-`a i` with `i < p`. -/
-@[to_additive fixed_sum /-- If `τ` sends each `a i` to `a (i + 1)` and `a p = a 0`, then `τ` fixes
-the sum of the `a i` with `i < p`. -/]
-lemma map_prod_range_eq_self_of_periodic {M : Type*} [CommMonoid M] (τ : M →* M) (a : ℕ → M)
-    (h_period : a p = a 0) (h_succ : ∀ i : ℕ, a (i + 1) = τ (a i)) :
-    τ (∏ i ∈ range p, a i) = ∏ i ∈ range p, a i := by
-  -- `τ` shifts the factors cyclically.
-  cases p with
-  | zero => simp
-  | succ p =>
-    calc
-      τ (∏ i ∈ range (p + 1), a i) = ∏ i ∈ range (p + 1), a (i + 1) := by
-        simp only [map_prod, h_succ]
-      _ = (∏ i ∈ range p, a (i + 1)) * a (p + 1) := prod_range_succ _ p
-      _ = ∏ i ∈ range (p + 1), a i := by rw [h_period, prod_range_succ']
-
 /-- For a ring endomorphism `σ` of `R`, an element `m` and `p : ℕ`, the `p`-th iterate of
 `y ↦ m * σ y` sends `x` to the norm `∏ i < p, (σ ^ i) m` times `(σ ^ p) x`. -/
 lemma iterate_mul_apply :
@@ -154,7 +138,8 @@ lemma IsTameAtLevel.of_sq_eq_one_of_isUnit_sub (hσ : σ ^ 2 = 1) (hx : IsUnit (
     exact P.mem_of_dvd hx.dvd h_mem
 
 lemma isFixedPt_prod_range_pow_apply (hσ : σ ^ p = 1) : IsFixedPt σ (∏ i ∈ range p, (σ ^ i) x) :=
-  map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x) (by rw [hσ, pow_zero])
+  Finset.map_prod_range_eq_self_of_periodic (σ : R →* R) (fun i ↦ (σ ^ i) x)
+    (by rw [hσ, pow_zero])
     fun i ↦ by simp [iterate_succ_apply', -iterate_succ]
 
 /-! ### Profinite rings -/
@@ -230,7 +215,7 @@ lemma IsProfiniteRing.eqLocus (hR : IsProfiniteRing R) (h_tame : IsTameAtLevel �
   have h_period (y : R) : σ^[p] y = y := by
     rw [← RingHom.coe_pow, h_tame.pow_eq_one, RingHom.coe_one, id_eq]
   have h_fixed (x : R) : IsFixedPt σ (∑ i ∈ range p, σ^[i] (e * x)) :=
-    fixed_sum (σ : R →+ R) (fun i ↦ σ^[i] (e * x)) (h_period (e * x))
+    Finset.map_sum_range_eq_self_of_periodic (σ : R →+ R) (fun i ↦ σ^[i] (e * x)) (h_period (e * x))
       fun i ↦ iterate_succ_apply' σ i (e * x)
   let retract : R →+ σ.eqLocus 1 :=
     .mk' (fun x ↦ ⟨∑ i ∈ range p, σ^[i] (e * x), h_fixed x⟩) fun x y ↦
@@ -380,7 +365,7 @@ lemma IsTameAtLevel.exists_smul_mem_span_fixedPoints (h_tame : IsTameAtLevel σ 
     have h_succ (z : ℕ) : (σ ^ (z + 1)) a • τ^[z + 1] v = τ ((σ ^ z) a • τ^[z] v) := by
       simp only [map_smulₛₗ, RingHom.coe_pow, iterate_succ_apply']
     simp only [L, LinearMap.sum_apply]
-    exact fixed_sum (τ : V →+ V) (fun z ↦ (σ ^ z) a • τ^[z] v) h_period h_succ
+    exact Finset.map_sum_range_eq_self_of_periodic (τ : V →+ V) (fun z ↦ (σ ^ z) a • τ^[z] v) h_period h_succ
   have hL_w : L w = w 0 • v := by
     rw [LinearMap.sum_apply, sum_eq_single_of_mem 0 (mem_range.mpr h_tame.pos)]
     · simp
@@ -480,8 +465,8 @@ lemma IsTameAtLevel.exists_fixed_eq_one_add_smul (h_tame : IsTameAtLevel σ p m)
     | zero => simp
     | succ i ih => simp [iterate_succ_apply', ih, -iterate_succ]
   have h_fixed : τ (∑ i ∈ range p, τ^[i] (e • 1)) = ∑ i ∈ range p, τ^[i] (e • 1) :=
-    fixed_sum τ.toAddMonoidHom (fun i ↦ τ^[i] (e • 1)) (hτ_period (e • 1))
-      fun i ↦ iterate_succ_apply' τ i (e • 1)
+    Finset.map_sum_range_eq_self_of_periodic τ.toAddMonoidHom (fun i ↦ τ^[i] (e • 1))
+      (hτ_period (e • 1)) fun i ↦ iterate_succ_apply' τ i (e • 1)
   refine ⟨_, h_fixed, w • 1 + ∑ i ∈ range p, (σ ^ i) e • Z i, ?_⟩
   calc
     ∑ i ∈ range p, τ^[i] (e • 1) = ∑ i ∈ range p, (σ ^ i) e • (1 + m • Z i) := by
