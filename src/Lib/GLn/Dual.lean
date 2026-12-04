@@ -194,6 +194,22 @@ lemma fillingComplement_apply
   obtain rfl : j = j' := hj
   exact dite_eq_right (by omega)
 
+/-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
+(`New.fillingComplement`) is injective. -/
+private lemma fillingComplement_injective
+    (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h)) :
+    (fillingComplement hκ : ColumnFilling n κ → ColumnFilling n κ').Injective := by
+  intro T T' hT
+  ext τ h j : 3
+  by_cases h_zero : (h : ℕ) = 0
+  · exact Subtype.ext (funext fun s ↦ (Fin.cast h_zero s).elim0)
+  let h' : Fin (rankAt n τ) := ⟨rankAt n τ - h, by omega⟩
+  have hh : (h : ℕ) + h' = rankAt n τ := Nat.add_sub_of_le h.is_le'
+  have h_card : κ τ h = κ' τ h' := complementary_columns_symm (hκ τ) h (by grind)
+  refine columnComplement_injective hh ?_
+  rw [← fillingComplement_apply hκ T (j' := Fin.cast h_card j) hh rfl, hT,
+    fillingComplement_apply hκ T' hh rfl]
+
 variable [Fintype Φ] [DecidableEq Φ]
 
 /-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
@@ -202,22 +218,11 @@ lemma fillingComplement_bijective
     (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h)) :
     (fillingComplement hκ).Bijective := by
   -- It is injective, and so is the map in the other direction; both sets are finite.
-  have h_injective {c c' : Φ → ℕ → ℕ}
-      (hc : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), c' τ h = c τ (rankAt n τ - h)) :
-      (fillingComplement hc : ColumnFilling n c → ColumnFilling n c').Injective := by
-    intro T T' hT
-    ext τ h j : 3
-    by_cases h_zero : (h : ℕ) = 0
-    · exact Subtype.ext (funext fun s ↦ (Fin.cast h_zero s).elim0)
-    let h' : Fin (rankAt n τ) := ⟨rankAt n τ - h, by omega⟩
-    have hh : (h : ℕ) + h' = rankAt n τ := Nat.add_sub_of_le h.is_le'
-    have h_card : c τ h = c' τ h' := complementary_columns_symm (hc τ) h (by grind)
-    refine columnComplement_injective hh ?_
-    rw [← fillingComplement_apply hc T (j' := Fin.cast h_card j) hh rfl, hT,
-      fillingComplement_apply hc T' hh rfl]
-  refine (Fintype.bijective_iff_injective_and_card _).2 ⟨h_injective hκ, le_antisymm ?_ ?_⟩
-  · exact Fintype.card_le_of_injective _ (h_injective hκ)
-  · exact Fintype.card_le_of_injective _ (h_injective fun τ ↦ complementary_columns_symm (hκ τ))
+  refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fillingComplement_injective hκ,
+    le_antisymm ?_ ?_⟩
+  · exact Fintype.card_le_of_injective _ (fillingComplement_injective hκ)
+  · exact Fintype.card_le_of_injective _
+      (fillingComplement_injective fun τ ↦ complementary_columns_symm (hκ τ))
 
 variable [∀ τ, DecidableEq (n τ)]
 
@@ -876,6 +881,31 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
       = (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := rfl
     _ = T y η := by rw [h_one, h_range, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
+/-- The image of the Cartan product under the mixed Cartan embedding is the tensor product of the
+two Schur images. -/
+private lemma mixedCartan_mulVec_weylRep_mulVec_cartanProduct
+    (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km) (ε : N ⊕ m ≃ n)
+    {K : Type} [Field K] [CharZero K]
+    (y : WeylIndex N kp → K) (η : WeylIndex m km → K) (g : Φ → GL n K) :
+    (mixedCartan n kp km).matrix.map (↑) *ᵥ weylRep (mixedWeight n kp km)
+      (mixedDetExp n km) g *ᵥ cartanProduct ε 1 y η =
+      (vecMulVec (schur kp (fun τ : Φ ↦ (g τ).val.submatrix id (ε ∘ inl)) *ᵥ y)
+        (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
+  -- `MixedCartanEmbedding.intertwines` moves `g` across `mixedCartan`, and
+  -- `mixedCartan_mulVec_cartanProduct` computes the vector it then acts on.
+  calc _ = schur kp (fun τ : Φ ↦ (g τ).val) ⊗ₖ schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
+          (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := by
+        rw [MixedCartanEmbedding.intertwines]
+    _ = (vecMulVec
+          (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
+          (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
+            schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
+        rw [mixedCartan_mulVec_cartanProduct hkp hkm, kronecker_mulVec_vec_transpose_vecMulVec]
+    _ = _ := by
+        -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
+        simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
+          mul_inclMatrix]
+
 /-- Let `ε : N ⊕ m ≃ n` split the letters, suppose `kp` and `km` satisfy `HasColumnsBelow`
 (`card N ≤ card n` with `kp τ h = 0` for `card N ≤ h < card n`, likewise for `m`, `km`), and let `K`
 be a field of characteristic zero. Take `y` of weight `kp`, `η` of weight `km`, and
@@ -888,24 +918,7 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
     (η : WeylIndex m km → K) (g : Φ → GL n K) :
     weylRep (mixedWeight n kp km) (mixedDetExp n km) g *ᵥ cartanProduct ε 1 y η =
       cartanProduct ε g y η := by
-  -- `MixedCartanEmbedding.intertwines` moves `g` across `mixedCartan`, and
-  -- `mixedCartan_mulVec_cartanProduct` computes the vector it then acts on.
-  have h_image : (mixedCartan n kp km).matrix.map (↑) *ᵥ weylRep (mixedWeight n kp km)
-      (mixedDetExp n km) g *ᵥ cartanProduct ε 1 y η =
-        (vecMulVec (schur kp (fun τ : Φ ↦ (g τ).val.submatrix id (ε ∘ inl)) *ᵥ y)
-          (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
-    calc _ = schur kp (fun τ : Φ ↦ (g τ).val) ⊗ₖ schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
-            (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := by
-          rw [MixedCartanEmbedding.intertwines]
-      _ = (vecMulVec
-            (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
-            (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
-              schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
-          rw [mixedCartan_mulVec_cartanProduct hkp hkm, kronecker_mulVec_vec_transpose_vecMulVec]
-      _ = _ := by
-          -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
-          simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
-            mul_inclMatrix]
+  have h_image := mixedCartan_mulVec_weylRep_mulVec_cartanProduct hkp hkm ε y η g
   rw [cartanProduct_apply ε g, ← h_image, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
 /-- Let ε : N ⊕ m ≃ n split the letters, and let `kp`, `km` satisfy `HasColumnsBelow`: card N, card

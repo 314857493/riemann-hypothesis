@@ -543,15 +543,15 @@ lemma exists_flipPoly_map_conj_eq (s : N → ℤˣ) (t : N' → ℤˣ)
     (P : MvPolynomial (NumberField.InfinitePlace E × N × N') ℂ) :
     ∃ Q : MvPolynomial (NumberField.InfinitePlace E × N' × N) ℂ,
       flipPoly s t (MvPolynomial.map conj Q) = P := by
-  -- The same map with the two sign vectors exchanged undoes it, because the signs square to `1`.
-  refine ⟨flipPoly t s (P.map conj), ?_⟩
-  unfold flipPoly
-  rw [MvPolynomial.map_aeval_eq_aeval_map_map, MvPolynomial.comp_aeval_apply,
-    MvPolynomial.map_map,
-    show (starRingEnd ℂ).comp (starRingEnd ℂ) = RingHom.id ℂ from RingHom.ext star_star,
-    MvPolynomial.map_id]
-  simp [Int.cast_smul_eq_zsmul, pairSign, -zsmul_eq_mul, smul_smul, ← Units.val_mul,
-    mul_comm (t _), MvPolynomial.aeval_X, MvPolynomial.aeval_X_left_apply]
+  -- Exchange s and t to invert the flip: the signs square to `1`.
+  let F := (flipPoly (E := E) s t).toRingHom.comp (MvPolynomial.map conj)
+  let G := (flipPoly (E := E) t s).toRingHom.comp (MvPolynomial.map conj)
+  have h_var (v) : F (G (.X v)) = .X v := by
+    -- `zsmul_eq_mul` is excluded so that the two signs meet in one scalar
+    simp [F, G, flipPoly, Int.cast_smul_eq_zsmul, pairSign, -zsmul_eq_mul, smul_smul,
+      ← Units.val_mul, mul_comm (t _), MvPolynomial.aeval_X]
+  have h : F.comp G = RingHom.id _ := MvPolynomial.ringHom_ext (by simp [F, G]) h_var
+  exact ⟨G P, DFunLike.congr_fun h P⟩
 
 /-! ### Left and reversed pairs, descents and ascents -/
 
