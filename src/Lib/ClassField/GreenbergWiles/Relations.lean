@@ -332,6 +332,32 @@ lemma form_eq_zero_of_mem_inertiaGroup
     simp
   simpa [D.form_one_eq_zero hS hO φ_coset hγ hν] using D.form_eq_add hS hγ hν hφ a
 
+/-- Given a split-place family `s'` extending `s` by extra split primes indexed by `J`, with tame
+generators `γ` on the `s`-side and `γ_p` on the `J`-side, any value `a : M` at `j : J` is matched
+by a cocycle `z ∈ D.cocycles (range s'.v)` vanishing at all other `γ_p b` whose `ν`-sum over `s`
+is `-ν (s'.φ (.inr j)) a`. -/
+private lemma exists_cocycle_at_splitPlace {J : Type} [Fintype J] [DecidableEq J]
+    {I' : Set Gal(Ω/K)}
+    (s' : SplitPlaces m q I' D.subgroup ((Gal(Ω/K) ⧸ O.toSubgroup) ⊕ J))
+    {γ_p : J → Gal(Ω/K)}
+    (hγ' : ∀ n, IsTameGeneratorFor (K := K) m (s'.valuationSubring n) (Sum.elim γ γ_p n))
+    (hφ_inl : ∀ i, s'.φ (.inl i) = s.φ i) (j : J) (a : M) :
+    ∃ z ∈ D.cocycles (range s'.v),
+      (∀ b : J, z (γ_p b) = if b = j then a else 0) ∧
+      ∑ i, ν i (z (γ i)) = -ν (s'.φ (.inr j)) a := by
+  classical
+  have φ_one : s.φ 1 ∈ O.toSubgroup := by simpa using φ_coset 1
+  have h_coset : (s'.φ (.inr j) : Gal(Ω/K) ⧸ O.toSubgroup) =
+      ↑(s'.φ (.inl (s'.φ (.inr j))) * (1 * s'.φ (.inl 1) * 1⁻¹)) := by
+    simp [hφ_inl, φ_coset, (s'.isFrob (.inr j)).2, φ_one]
+  obtain ⟨z, hz, z_val⟩ := D.exists_cocycle_three_values hS s' hγ' (hO _ _ h_coset) a
+  have z_γ (i : Gal(Ω/K) ⧸ O.toSubgroup) : z (γ i) =
+      -(if i = s'.φ (.inr j) then a else 0) -
+        if i = 1 then (1 : ZMod m).val • a else 0 := by
+    simpa using z_val (.inl i)
+  exact ⟨z, hz, fun b ↦ by simpa using z_val (.inr b),
+    by simp [z_γ, apply_ite (ν _), D.form_one_eq_zero hS hO φ_coset hγ hν]⟩
+
 /-- In the relation setting `D` (with `M` killed by `m`, the subgroup `U`, and local conditions at
 the finite set `S`), write `Z(P)` for the cocycles that are allowed at each prime of `S`, vanish at
 complex conjugations and are unramified outside `S ∪ P`. Let the primes of `S` divide `q`, let
@@ -350,7 +376,6 @@ lemma form_sum_eq_zero
   classical
   -- Join the primes `p j` to the family `s` and move the ramification of `x` from `p j` to the
   -- primes of `s` at the coset of its Frobenius element and at `1`, where `ν` is zero.
-  have φ_one : s.φ 1 ∈ O.toSubgroup := by simpa using φ_coset 1
   let s' : SplitPlaces m q _ D.subgroup ((Gal(Ω/K) ⧸ O.toSubgroup) ⊕ J) :=
     { s with
       v := Sum.elim s.v fun j ↦ (p j).prime
@@ -365,21 +390,9 @@ lemma form_sum_eq_zero
       IsTameGeneratorFor (K := K) m (s'.valuationSubring n)
         (Sum.elim γ (fun j ↦ (p j).tameGenerator) n) :=
     Sum.forall.2 ⟨hγ, fun j ↦ (p j).isTameGeneratorFor⟩
-  have move (j : J) : ∃ z ∈ D.cocycles (range s'.v),
-      (∀ b : J, z (p b).tameGenerator = if b = j then x (p j).tameGenerator else 0) ∧
-        ∑ i, ν i (z (γ i)) = -ν (p j).frob (x (p j).tameGenerator) := by
-    have h_coset : (s'.φ (.inr j) : Gal(Ω/K) ⧸ O.toSubgroup) =
-        ↑(s'.φ (.inl (p j).frob) * (1 * s'.φ (.inl 1) * 1⁻¹)) := by
-      simp [s', φ_coset, (p j).frob_mem, φ_one]
-    obtain ⟨z, hz, z_val⟩ := D.exists_cocycle_three_values hS s' hγ' (hO _ _ h_coset)
+  choose z z_mem z_at_p ν_sum_z using fun j ↦
+    D.exists_cocycle_at_splitPlace hS hO φ_coset hγ hν s' hγ' (fun _ ↦ rfl) j
       (x (p j).tameGenerator)
-    have z_γ (i : Gal(Ω/K) ⧸ O.toSubgroup) : z (γ i) =
-        -(if i = (p j).frob then x (p j).tameGenerator else 0) -
-          if i = 1 then (1 : ZMod m).val • x (p j).tameGenerator else 0 := by
-      simpa using z_val (.inl i)
-    exact ⟨z, hz, fun b ↦ by simpa using z_val (.inr b),
-      by simp [z_γ, apply_ite (ν _), D.form_one_eq_zero hS hO φ_coset hγ hν]⟩
-  choose z z_mem z_at_p ν_sum_z using move
   -- `x - ∑ j, z j` vanishes at the tame generators of the `p j`, so it is unramified there.
   have diff_mem : x - ∑ j, z j ∈ D.cocycles (range s.v) := by
     obtain ⟨⟨cocycle, unram⟩, rest⟩ : x - ∑ j, z j ∈ D.cocycles (range s'.v) :=
@@ -393,7 +406,8 @@ lemma form_sum_eq_zero
     · exact unram τ ⟨w, by simpa [s', hwp] using hw, B, hB, hτ⟩
   have x_γ (i : Gal(Ω/K) ⧸ O.toSubgroup) : x (γ i) = 0 :=
     D.apply_eq_zero_of_notMem hS s (hγ i) hx fun ⟨j, hj⟩ ↦ p_ne i j hj.symm
-  calc ∑ j, ν (p j).frob (x (p j).tameGenerator) = -∑ j, ∑ i, ν i (z j (γ i)) := by simp [ν_sum_z]
+  calc ∑ j, ν (p j).frob (x (p j).tameGenerator) = -∑ j, ∑ i, ν i (z j (γ i)) := by
+        simp [s', ν_sum_z]
     _ = ∑ i, ν i ((x - ∑ j, z j) (γ i)) := by
       rw [sum_comm]
       simp [x_γ]

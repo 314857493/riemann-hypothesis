@@ -187,24 +187,12 @@ private lemma injective_boundaryFromCoker_app (A : C) :
       d₁ (-c (m + 1) (of t)) = c m (d₀ (of t)) - of t := by
     have h_wit : ∃ l, (t.val.1, l) ∈ R.obj A := ⟨_, t.property 0⟩
     have h_zero :
-        (reindexWitness R (0 : Fin (m + 2)).succAbove).app A (prepend (m + 1) t h_wit) = t := by
-      apply Subtype.ext
-      refine Prod.ext rfl ?_
-      funext i
-      change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2
-        ((0 : Fin (m + 2)).succAbove i) = t.val.2 i
-      simp
+        (reindexWitness R (0 : Fin (m + 2)).succAbove).app A (prepend (m + 1) t h_wit) = t :=
+      Subtype.ext (Prod.ext rfl (Fin.cons_comp_succ h_wit.choose t.val.2))
     have h_succ (j : Fin (m + 1)) :
         (reindexWitness R j.succ.succAbove).app A (prepend (m + 1) t h_wit) =
-          prepend m ((reindexWitness R j.succAbove).app A t) h_wit := by
-      apply Subtype.ext
-      refine Prod.ext rfl ?_
-      funext i
-      change cons (α := fun _ ↦ L.obj A) h_wit.choose t.val.2 (j.succ.succAbove i) =
-        cons (α := fun _ ↦ L.obj A) h_wit.choose (t.val.2 ∘ j.succAbove) i
-      refine Fin.cases ?_ (fun a ↦ ?_) i
-      · simp
-      · simp
+          prepend m ((reindexWitness R j.succAbove).app A t) h_wit :=
+      Subtype.ext (Prod.ext rfl (Fin.cons_comp_succ_succAbove h_wit.choose t.val.2 j))
     have h_c (j : Fin (m + 1)) :
         c m (of ((reindexWitness R j.succAbove).app A t)) =
           of (prepend m ((reindexWitness R j.succAbove).app A t) h_wit) :=

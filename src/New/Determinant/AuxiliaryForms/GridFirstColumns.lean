@@ -461,10 +461,14 @@ lemma mem_edges_first {e : GridNode × GridNode} :
 
 /-! ### The point data -/
 
+section
+
+variable {ϑ : D.MFoldTwist}
+
 /-- The point datum of the edge from `(0, b)` to `(0, b + 1)`, regarded modulo `𝔪`: the
 indicator of the matrices that reduce to the standard inclusion modulo `𝔪₀` in the grid of the
 `Y` and modulo `𝔟` in that of the `Ỹ`. -/
-def edgePointDatum {ϑ : D.MFoldTwist} (z : Bool) (b : ℕ)
+def edgePointDatum (z : Bool) (b : ℕ)
     (y : Matrix (D.NodeIndex (z, 0, b + 1)) (D.NodeIndex (z, 0, b)) (gridModulus ϑ).ResidueRing) :
     ℂ :=
   pointDatum (triangleModulus z ϑ).ResidueRing (y.map (reduceToTriangle ϑ z))
@@ -472,22 +476,22 @@ def edgePointDatum {ϑ : D.MFoldTwist} (z : Bool) (b : ℕ)
 /-- The product of the point data `edgePointDatum` of the edges from `(0, b)` to `(0, m)` in the
 grid `z`, at the matrices of `S`: the indicator that each of these matrices reduces to the standard
 inclusion modulo `triangleModulus z ϑ`. -/
-def columnPointDatum {ϑ : D.MFoldTwist} (z : Bool) (b : ℕ) (S : EdgeTuple ϑ) : ℂ :=
+def columnPointDatum (z : Bool) (b : ℕ) (S : EdgeTuple ϑ) : ℂ :=
   ∏ i ∈ Ico b D.m, edgePointDatum z i (S (columnEdge z 0 i))
 
 /-- The product `Ψ¹` of the point data of the edges of the first path. -/
-def firstPointDatum {ϑ : D.MFoldTwist} (S : EdgeTuple ϑ) : ℂ :=
+def firstPointDatum (S : EdgeTuple ϑ) : ℂ :=
   columnPointDatum false 0 S * columnPointDatum true 0 S
 
 /-- The product of the point data from `(0, b)` to `(0, m)` depends only on the matrices of the
 edges between these two nodes. -/
-lemma columnPointDatum_congr {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} {S S' : EdgeTuple ϑ}
+lemma columnPointDatum_congr {z : Bool} {b : ℕ} {S S' : EdgeTuple ϑ}
     (hS : ∀ i ∈ Ico b D.m, S (columnEdge z 0 i) = S' (columnEdge z 0 i)) :
     columnPointDatum z b S = columnPointDatum z b S' :=
   prod_congr rfl fun i hi ↦ by rw [hS i hi]
 
 /-- A value of `Ψ¹` is `0` or `1`, so it is a sum of at most one root of unity. -/
-lemma isSumOfRootsOfUnity_firstPointDatum {ϑ : D.MFoldTwist} (S : EdgeTuple ϑ) :
+lemma isSumOfRootsOfUnity_firstPointDatum (S : EdgeTuple ϑ) :
     IsSumOfRootsOfUnity 1 (firstPointDatum S) := by
   by_cases hS : firstPointDatum S = 0
   · simpa only [hS] using IsSumOfRootsOfUnity.zero
@@ -505,7 +509,7 @@ lemma isSumOfRootsOfUnity_firstPointDatum {ϑ : D.MFoldTwist} (S : EdgeTuple ϑ)
 to `Y_(b+1)`. If `edgePointDatum false b y` is nonzero, that is, `y` reduces to the standard
 inclusion modulo `𝔪₀ = triangleModulus false ϑ`, then `y` has a left inverse modulo `𝔪`, because
 `𝔪₀` and `𝔪` have the same primes. -/
-lemma hasLeftInv_of_edgePointDatum_ne_zero {ϑ : D.MFoldTwist} {b : ℕ}
+lemma hasLeftInv_of_edgePointDatum_ne_zero {b : ℕ}
     {y : Matrix (D.NodeIndex (false, 0, b + 1)) (D.NodeIndex (false, 0, b))
       (gridModulus ϑ).ResidueRing} (hy : edgePointDatum false b y ≠ 0) : HasLeftInv y := by
   let u : D.NodeIndex (false, 0, b) ↪ D.NodeIndex (false, 0, b + 1) := .inl
@@ -520,7 +524,7 @@ lemma hasLeftInv_of_edgePointDatum_ne_zero {ϑ : D.MFoldTwist} {b : ℕ}
 inclusion matrix modulo `triangleModulus z ϑ`, scaled by the order `triangleGLCard z ϑ b`; that of
 the second is the indicator of the single matrix `y` modulo `𝔪`. The first is `triangleGLCard z ϑ b`
 times the sum of the second over `y`, weighted by the point datum `edgePointDatum` of the edge. -/
-lemma pointTransposedLift_eq_sum {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} :
+lemma pointTransposedLift_eq_sum {z : Bool} {b : ℕ} :
     pointTransposedLift ϑ z b = (triangleGLCard z ϑ b : ℂ) •
       ∑ y : Matrix (D.NodeIndex (z, 0, b + 1)) (D.NodeIndex (z, 0, b)) (gridModulus ϑ).ResidueRing,
         edgePointDatum z b y • transposedMove (ϑ := ϑ) y := by
@@ -551,7 +555,7 @@ transposed theta lifts `pointTransposedLift` along the column is the product of 
 `formMap` of the transposed lifts whose data are the single matrices of `S`, weighted by the
 indicator `columnPointDatum z b S` that each matrix reduces to the standard inclusion modulo
 `triangleModulus z ϑ`. -/
-lemma transposedChain_eq_sum {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} (hb : b ≤ D.m) :
+lemma transposedChain_eq_sum {z : Bool} {b : ℕ} (hb : b ≤ D.m) :
     transposedChain ϑ z b = (∏ i ∈ Ico b D.m, (triangleGLCard z ϑ i : ℂ)) •
       ∑ S ∈ tuplesOn ϑ ((GridPath.column hb).edges z),
         columnPointDatum z b S • (GridPath.column hb).formMap S z := by
@@ -581,6 +585,8 @@ lemma transposedChain_eq_sum {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} (hb : b �
       LinearMap.smul_apply, LinearMap.sum_apply, map_sum, map_smul, smul_sum, smul_smul]
     refine sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ ?_
     rw [mul_comm (_ * _), mul_mul_mul_comm]
+
+end
 
 /-- In the grid of the `Ỹ` the iterated transposed lifts `transposedChain` along the first column do
 not depend on the twist. -/
