@@ -451,14 +451,8 @@ integral is `∫ f dμ`. This is Weil's integration formula for a discrete subgr
 lemma integral_quotMeasure_tsum {f : G → ℂ} (hf : Integrable f μ) :
     Integrable (fun g : G ↦ ∑' γ : Γ, f (γ * g)) (Γ.quotMeasure μ) ∧
       ∫ g : G, ∑' γ : Γ, f (γ * g) ∂Γ.quotMeasure μ = ∫ g : G, f g ∂μ := by
-  -- Transport the product of the quotient and counting measures along `(g, γ) ↦ γ * g`.
-  -- Then integrals against the counting measure are sums.
-  obtain ⟨h_prod, h_integral⟩ :
-      Integrable (fun p : G × Γ ↦ f (p.2 * p.1)) ((Γ.quotMeasure μ).prod count) ∧
-      ∫ g : G, ∫ γ : Γ, f (γ * g) ∂count ∂Γ.quotMeasure μ = ∫ g : G, f g ∂μ :=
-    (measurePreserving_orbitMeasure (ν := (count : Measure Γ))).fubini hf
-  exact ⟨by simpa only [integral_count_eq_tsum] using h_prod.integral_prod_left,
-    by simpa only [integral_count_eq_tsum] using h_integral⟩
+  -- The map `(g, γ) ↦ γ * g` transports the quotient and counting measures to Haar measure.
+  exact (measurePreserving_orbitMeasure (ν := (count : Measure Γ))).integral_tsum hf
 
 /-- For a discrete subgroup `Γ` of `G`, a left Haar measure `μ` and an integrable `f`, the sum
 `g ↦ ∑' γ, f (γ * g)` is integrable for the quotient measure on `Γ \ G`. -/
