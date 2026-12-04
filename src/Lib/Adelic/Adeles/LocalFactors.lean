@@ -121,6 +121,12 @@ lemma forall_smul_mem_Ô_iff_of_map_eq_span {I : Ideal (𝓞 E)} {t : 𝔸f E} (
     _ ↔ span {⟨t, ht_mem⟩} ≤ J := by rw [← map_le_iff_le_comap, ht]
     _ ↔ t * y ∈ Ô E := by simp [J]
 
+/-- An integral adele is a multiple of the integral idele `t` in `Ô E` exactly when
+multiplication by `t⁻¹` leaves it integral. -/
+lemma mem_span_integralIdele_iff {t : (𝔸f E)ˣ} (ht : t.val ∈ Ô E) (x : Ô E) :
+    x ∈ span {(⟨t.val, ht⟩ : Ô E)} ↔ t⁻¹.val * x.val ∈ Ô E := by
+  simp [← t.inv_mul_eq_iff_eq_mul, mem_span_singleton, dvd_def, Subtype.ext_iff]
+
 /-- A nonzero ideal `I` of `𝓞 E` becomes principal in the ring `Ô` of integral finite adeles
 (a subring of the finite adeles `𝔸f E`), and `Ô / I Ô = 𝓞 / I`. There is a ring
 map `ρ : Ô → 𝓞 / I` that (a) extends the reduction modulo `I` and (b) has kernel `I Ô`, and a
@@ -151,8 +157,8 @@ lemma exists_reduction_and_idele_generator {I : Ideal (𝓞 E)} (hI : I ≠ ⊥)
       e.symm (Ideal.Quotient.mk T (algebraMap (𝓞 E) (Ô E) c)) = Ideal.Quotient.mk I c := by
     simp [e, symm_apply_eq]
   have h_ker {x : Ô E} : e.symm (Ideal.Quotient.mk T x) = 0 ↔ x ∈ T := by simp [eq_zero_iff_mem]
-  have h_mem_T (x : Ô E) : x ∈ T ↔ t⁻¹.val * x ∈ Ô E := by
-    simp [T, Subtype.ext_iff, ← t.inv_mul_eq_iff_eq_mul, mem_span_singleton, dvd_def]
+  have h_mem_T (x : Ô E) : x ∈ T ↔ t⁻¹.val * x ∈ Ô E :=
+    mem_span_integralIdele_iff h_int x
   exact ⟨e.symm.toRingHom.comp (Ideal.Quotient.mk T), h_extends, h_ker.trans (by rw [h_map]), t,
     ⟨h_int, h_one, fun x ↦ h_ker.trans (h_mem_T x)⟩, h_val,
     forall_smul_mem_Ô_iff_of_map_eq_span h_int h_map⟩

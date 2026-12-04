@@ -386,9 +386,8 @@ lemma Modulus.finIdeleAbs_generator :
   -- The idele generates the kernel of the reduction of `Ô E` onto `𝔪.ResidueRing`.
   have h_ker : Ideal.span {(⟨𝔪.generator.val, 𝔪.generator_mem⟩ : Ô E)} =
       RingHom.ker 𝔪.reduction := by
-    ext x
-    rw [RingHom.mem_ker, reduction_eq_zero_iff_generator_inv_mul_mem, Ideal.mem_span_singleton]
-    exact ⟨fun ⟨y, hy⟩ ↦ by simp [hy], fun hx ↦ ⟨⟨_, hx⟩, Subtype.ext (by simp)⟩⟩
+    rw [← 𝔪.isGenerator_generator.map_ideal_eq_span]
+    exact Ideal.ext fun x ↦ (𝔪.reduction_eq_zero_iff (z := x)).symm
   have h_index : genIndex 𝔪.generator.val = card 𝔪.ResidueRing := by
     rw [genIndex_eq_card isOpen_Ô isCompact_Ô 𝔪.generator_mem (Units.isUnit _), h_ker,
       Nat.card_congr (RingHom.quotientKerEquivOfSurjective 𝔪.reduction_surjective).toEquiv,
