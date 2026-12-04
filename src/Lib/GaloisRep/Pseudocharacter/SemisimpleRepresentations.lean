@@ -348,7 +348,9 @@ lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
   have hrange : range (Representation.ofGL r) = e.toLinearMap '' range fun g : G ↦ (r g).val := by
     rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
   refine ⟨fun hr f hf htr ↦ e.symm.injective <| (map_zero e.symm).symm ▸ hr _
-    (by simpa [hrange, Set.image_image] using apply_mem_span_image_of_mem_span e.symm.toLinearMap hf)
+    (by
+      simpa [hrange, Set.image_image] using
+        apply_mem_span_image_of_mem_span e.symm.toLinearMap hf)
     fun g ↦ ?_, fun hr x hx htr ↦ e.injective <| (map_zero e).symm ▸ hr _
     (by simpa [hrange] using apply_mem_span_image_of_mem_span e.toLinearMap hx) fun g ↦ ?_⟩
   · have hmul : e (e.symm f * (r g).val) = f * Representation.ofGL r g := by
@@ -447,7 +449,8 @@ lemma New.ofGL_twistByChar (μ : G →* kˣ) (R : G →* GL m k) :
 /-- Twisting by a character μ keeps the trace form non-degenerate on the span of the image. -/
 lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G →* kˣ) :
     IsTraceNondeg (twistByChar μ R) := by
-  rw [isTraceNondeg_iff_ofGL, New.ofGL_twistByChar, Representation.trace_nondegenerate_charTwist_iff,
+  rw [isTraceNondeg_iff_ofGL, New.ofGL_twistByChar,
+    Representation.trace_nondegenerate_charTwist_iff,
     ← isTraceNondeg_iff_ofGL]
   exact h
 
