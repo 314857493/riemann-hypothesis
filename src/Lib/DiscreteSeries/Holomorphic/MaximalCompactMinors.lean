@@ -289,6 +289,23 @@ theorem IsHolOfWeight.mul {Φ : Type} [Fintype Φ] {u v : Φ → n → ℤ} {F G
   ring
 
 
+/-- For an injective `o : n → ℤ`, a matrix `b : Matrix n n ℂ` that is block upper triangular for `o`
+with `b i j = 0` whenever `w i < w j`, and any `t : ℤ`, the principal minor of `x * b` on
+`{i | t ≤ w i}` equals that of `diagonal (fun i ↦ b i i) * x`. -/
+private lemma principalMinor_mul_eq_diagonal_mul (ho : o.Injective) {x b : Matrix n n ℂ}
+    (hb_tri : b.BlockTriangular o) (h_block : ∀ i j : n, w i < w j → b i j = 0) (t : ℤ) :
+    principalMinor (x * b) (t ≤ w ·) =
+      principalMinor (diagonal (fun i : n ↦ b i i) * x) (t ≤ w ·) := by
+  let d : Matrix n n ℂ := diagonal fun i : n ↦ b i i
+  have h_zero (i j k : n) (_ : t ≤ w i) (hj : ¬t ≤ w j) (hk : t ≤ w k) :
+      x i j = 0 ∨ b j k = 0 := Or.inr (h_block j k (by omega))
+  have h_zero_diag (i j k : n) (hi : t ≤ w i) (hj : ¬t ≤ w j) (_ : t ≤ w k) :
+      d i j = 0 ∨ x j k = 0 := Or.inl (diagonal_apply_ne _ (by grind))
+  have h_det : principalMinor b (t ≤ w ·) = principalMinor d (t ≤ w ·) := by
+    simp [d, principalMinor, toSquareBlockProp, toBlock, submatrix_diagonal,
+      hb_tri.submatrix.det_eq_prod_diag _, ho]
+  rw [principalMinor_mul h_zero, principalMinor_mul h_zero_diag, h_det, mul_comm]
+
 /-- Let `o : n → ℤ` be injective and let `b : Matrix n n ℂ` be block upper triangular for `o` and
 satisfy `b i j = 0` whenever `w i < w j` for a weight `w : n → ℤ`. Then for every matrix `x`,
 `weightMinors w (x * b)` equals `weightMinors w (d * x)`, where `d` is the diagonal part of `b`. -/
@@ -297,18 +314,8 @@ private lemma weightMinors_mul_eq_diagonal_mul (ho : o.Injective) {x b : Matrix 
     weightMinors w (x * b) = weightMinors w (diagonal (fun i : n ↦ b i i) * x) := by
   -- The minors in `weightMinors w` are multiplicative, and those of the triangular matrix `b` are
   -- those of its diagonal part `d`.
-  let d : Matrix n n ℂ := diagonal fun i : n ↦ b i i
-  have h_minor (t : ℤ) :
-      principalMinor (x * b) (t ≤ w ·) = principalMinor (d * x) (t ≤ w ·) := by
-    have h_zero (i j k : n) (_ : t ≤ w i) (hj : ¬t ≤ w j) (hk : t ≤ w k) :
-        x i j = 0 ∨ b j k = 0 := Or.inr (h_block j k (by omega))
-    have h_zero_diag (i j k : n) (hi : t ≤ w i) (hj : ¬t ≤ w j) (_ : t ≤ w k) :
-        d i j = 0 ∨ x j k = 0 := Or.inl (diagonal_apply_ne _ (by grind))
-    have h_det : principalMinor b (t ≤ w ·) = principalMinor d (t ≤ w ·) := by
-      simp [d, principalMinor, toSquareBlockProp, toBlock, submatrix_diagonal,
-        hb_tri.submatrix.det_eq_prod_diag _, ho]
-    rw [principalMinor_mul h_zero, principalMinor_mul h_zero_diag, h_det, mul_comm]
-  simp [weightMinors, h_minor, d, hb_tri.det_eq_prod_diag ho, mul_comm]
+  simp [weightMinors, principalMinor_mul_eq_diagonal_mul ho hb_tri h_block,
+    hb_tri.det_eq_prod_diag ho, mul_comm]
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` (`New.IsKDominant ε o w`:
 `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Here `weightMinors w g` is the product over
