@@ -90,7 +90,8 @@ private lemma map_functionModule_eq_formsMod {O R G n ι : Type} [CommRing O] [C
     [Algebra O R] {N : Submodule R (ι → R)} {Φ : (n → O) →ₗ[O] ι → R}
     {z : G → n → O} {p : O} :
     (N.functionModule Φ z p).map
-      ((LinearEquiv.funUnique Unit O (QuotSpan p)).symm.toLinearMap.compLeft G) = formsMod Φ z N p := by
+      ((LinearEquiv.funUnique Unit O (QuotSpan p)).symm.toLinearMap.compLeft G) =
+        formsMod Φ z N p := by
   let e := LinearEquiv.funUnique Unit O (QuotSpan p)
   ext c
   constructor
