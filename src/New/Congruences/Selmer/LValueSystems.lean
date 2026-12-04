@@ -178,6 +178,48 @@ lemma exists_finPart_baseChange_eq (x : unitary (𝔸 D.E)) :
   change (τ.toAutChar.val x).val = (τ.toAutChar.val (divStar (finIdeleIncl y))).val
   simpa [field] using h_one
 
+/-- At a single auxiliary modulus `I`, an integral measure `F` and sign `δ` give an element `Θ` of
+the group ring of `Cl_I` over `ℤ̄_ℓ` whose evaluation at the trivial character gives `ιℓ (F τ)`
+whenever `τ` has modulus `I` and trivial automorphic character, and whose evaluation at
+`τ.invAvatar` gives `ιℓ (F (τ ^ δ))` for every `τ` supported on `I` with `IsFromU1` character. -/
+private lemma exists_groupRingEval_eq_at_auxiliary {F : D.TameChar → ℂ}
+    (hF : ∀ τ : D.TameChar, τ.IsIntegralMeasure F) (δ : ℤˣ)
+    {I : Finset (FinPlace D.E)} (hI : IsAuxiliary (badPlaces D ℓ) I) :
+    ∃ Θ : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I),
+      (∀ τ : D.TameChar, τ.Q = I → τ.toAutChar = 1 →
+        groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) Θ = ιℓ (F τ)) ∧
+      ∀ (τ : D.TameChar) (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1),
+        IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar →
+          groupRingEval τ.invAvatar Θ = ιℓ (F (τ.zpowOfAuxiliary δ hI hτ)) := by
+  classical
+  -- At the auxiliary modulus `I`, the measure is given by points `u j` and coefficients `α j`.
+  obtain ⟨J, _, u, α, hα, h_sum⟩ : ∃ (J : Type) (_ : Fintype J) (u : J → unitary (𝔸 D.E))
+      (α : J → ℂ), (∀ j, α j ∈ Seesaw.integralAway (∏ v ∈ I, v.q)) ∧
+        ∀ τ : D.TameChar, τ.Q = I → F τ = ∑ j, α j * τ.toAutChar.val (u j) :=
+    hF (tameCharOfAuxiliary I hI 1)
+  -- The coefficients are integral at `ιℓ`, since the places of `I` have norm prime to `ℓ`.
+  have hα_int (j : J) : ‖ιℓ (α j)‖ ≤ 1 := by
+    simpa using hα j ℓ (coprime_prod_q_of_isAuxiliary hI).1 (complexToCp ιℓ)
+  choose y hy using exists_finPart_baseChange_eq (D := D)
+  -- `Θ` is the image of the combination of points under `u ↦ u ^ (-δ)`.
+  let Θ : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I) :=
+    ∑ j, .single (divStarClass I (y (u j) ^ (-δ.val))) ⟨ιℓ (α j), hα_int j⟩
+  have hΘ (ψ : AbsGal D →* PadicAlgCl ℓ) : groupRingEval ψ Θ =
+      ∑ j, ιℓ (α j) * ψ (galoisLift (divStarClass I (y (u j) ^ (-δ.val)))) := by
+    simp only [Θ, groupRingEval_sum_single]
+    rfl
+  refine ⟨Θ, fun τ hQ h1 ↦ by simp [hΘ, h_sum τ hQ, h1], fun τ hτ hψ ↦ ?_⟩
+  have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
+      ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
+    (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
+      (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
+  have h_char (j : J) : τ.invAvatar (galoisLift (divStarClass I (y (u j) ^ (-δ.val)))) =
+      ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val (u j)).val := by
+    rw [h_lift, hy]
+    simp
+  rw [hΘ, h_sum _ rfl]
+  simp only [map_sum, map_mul, h_char]
+
 /-- Let `F` be a function on tame characters `τ` that is an integral measure: on each modulus `I` it
 is `τ ↦ ∑ j, α j τ(u j)` for finitely many points `u j` and coefficients `α j` that are integral
 away from the norm of `I`. Write `Cl_I` for `U1ClassGroup I`, the finite ideles `x` of `E` with
@@ -198,42 +240,13 @@ lemma exists_groupRingEval_eq_of_isIntegralMeasure {F : D.TameChar → ℂ}
         IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar →
           groupRingEval τ.invAvatar (Θ I) = ιℓ (F (τ.zpowOfAuxiliary δ hI hτ)) := by
   classical
-  -- At an auxiliary modulus `I`, the measure is given by points `u j` and coefficients `α j`.
-  have h_meas (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I) :
-      ∃ (J : Type) (_ : Fintype J) (u : J → unitary (𝔸 D.E)) (α : J → ℂ),
-        (∀ j, α j ∈ Seesaw.integralAway (∏ v ∈ I, v.q)) ∧
-        ∀ τ : D.TameChar, τ.Q = I → F τ = ∑ j, α j * τ.toAutChar.val (u j) :=
-    hF (tameCharOfAuxiliary I hI 1)
-  choose J _ u α hα h_sum using h_meas
-  -- The coefficients are integral at `ιℓ`, since the places of `I` have norm prime to `ℓ`.
-  have hα_int (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I) (j : J I hI) :
-      ‖ιℓ (α I hI j)‖ ≤ 1 := by
-    simpa using hα I hI j ℓ (coprime_prod_q_of_isAuxiliary hI).1 (complexToCp ιℓ)
-  choose y hy using exists_finPart_baseChange_eq (D := D)
-  -- `Θ I` is the image of the combination of points under `u ↦ u ^ (-δ)`.
-  let Θ (I : Finset (FinPlace D.E)) : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I) :=
-    if hI : IsAuxiliary (badPlaces D ℓ) I then
-      ∑ j, .single (divStarClass I (y (u I hI j) ^ (-δ.val))) ⟨ιℓ (α I hI j), hα_int I hI j⟩
-    else 0
-  have hΘ (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I)
-      (ψ : AbsGal D →* PadicAlgCl ℓ) : groupRingEval ψ (Θ I) =
-        ∑ j, ιℓ (α I hI j) * ψ (galoisLift (divStarClass I (y (u I hI j) ^ (-δ.val)))) := by
-    simp only [Θ, dite_eq_left hI, groupRingEval_sum_single]
-    rfl
-  refine ⟨Θ, ?_, fun I hI τ hτ hψ ↦ ?_⟩
-  · simp [hΘ ∅ (nofun : IsAuxiliary (badPlaces D ℓ) ∅), h_sum ∅ nofun,
-      toAutChar_one_and_toTwist_one_and_Q_one]
-  · have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
-        ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
-      (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
-        (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
-    have h_char (j : J I hI) :
-        τ.invAvatar (galoisLift (divStarClass I (y (u I hI j) ^ (-δ.val)))) =
-          ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val (u I hI j)).val := by
-      rw [h_lift, hy]
-      simp
-    rw [hΘ I hI, h_sum I hI _ rfl]
-    simp only [map_sum, map_mul, h_char]
+  choose Θ hΘ_one hΘ using fun (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I) ↦
+    exists_groupRingEval_eq_at_auxiliary (ℓ := ℓ) hF δ hI
+  refine ⟨fun I ↦ if hI : IsAuxiliary (badPlaces D ℓ) I then Θ I hI else 0, ?_,
+    fun I hI τ hτ hψ ↦ by simp only [dite_eq_left hI]; exact hΘ I hI τ hτ hψ⟩
+  have h_empty : IsAuxiliary (badPlaces D ℓ) ∅ := nofun
+  simp only [dite_eq_left h_empty]
+  exact hΘ_one ∅ h_empty .one Twist.Q_one Twist.toAutChar_one
 
 /-- Let `p = (ν, z)` be a ramified pair (the residue characters of `ν` are nontrivial exactly at the
 chosen places), `δ` a sign, `w` a chosen place not above `ℓ` and `ϑ = p.stickelbergerChar δ`, the
