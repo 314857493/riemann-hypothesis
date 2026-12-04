@@ -239,8 +239,7 @@ noncomputable def oFlatLocConstOfSelfIso [IsAbsIntegrallyClosedLocal Ω] :
 
 /-- `M ⊗[ZMod p] L ≅ (OFlat ⊗[ZMod p] L) ⊗[OFlat] M` for `L` the locally constant functions on tests
 over `Ω`, as coefficients. -/
-private noncomputable abbrev locConstTensorIso [Module (ZMod p) M]
-    [IsScalarTower (ZMod p) OFlat M] :
+private noncomputable abbrev locConstTensorIso [Module (ZMod p) M] :
     moduleCoeff (asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M) ≅
       TestOver.toTest Ω ⋙ oFlatLocConst ⋙ moduleCoeff (tensorCoeff M) :=
   let γ₀ : asModules (TestOver.toTest Ω ⋙ testIncl ⋙ locConstAlg) ⋙ tensorWith OFlat M ≅
