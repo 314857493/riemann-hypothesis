@@ -229,7 +229,7 @@ lemma correlation_plancherel (hq : t⁻¹ * q ∈ unipotentBelow b) (ξ : Aˣ) (
         (P.kernelBound / P.modulus ξ) ^ Fintype.card F.FreeIndex *
         ∫⁻ σ : T.G, ‖F.partialCorrelation (b + 1) k (σ * x) (σ * y)‖ₑ ^ 2 ∂F.floorMeasure b := by
   -- Factor the correlation through `t *ᵥ orbitPoint b σ`; the shift by `v₀` multiplies by a phase.
-  obtain ⟨f, hf_meas, hf_int, hf_supp, h_eq⟩ :=
+  obtain ⟨f, _, hf_int, hf_supp, h_eq⟩ :=
     Γ.exists_factor_partialCorrelation ht h_size hk y hq
   let φ (w : 𝔰.BesselIndex → A) : ℂ := ψ (ξ * star v₀ ⬝ᵥ T.splitGram *ᵥ w) * f w
   have hφ_meas : Measurable φ := by
