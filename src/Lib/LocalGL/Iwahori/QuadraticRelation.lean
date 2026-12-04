@@ -214,23 +214,19 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       φ (ρ (permGL (Equiv.swap a b)) x) + (Nat.card 𝓀[F] - 1) • c := by
   let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
     (GeneralLinearGroup.map (algebraMap _ F))
-  have hI₁ : (proIwahori : Subgroup (GL (Fin N) F)) = I₁ := Subgroup.ext fun _ ↦
-    mem_proIwahori.trans TauCeti.mem_map_iwahoriOne_iff_valued.symm
+  have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have h_avg : ∀ {H₁ H₂ : Subgroup (GL (Fin N) F)} [CompactSpace H₁] [CompactSpace H₂],
       H₁ = H₂ → Representation.smoothAverage (σ := ρ.ρ.comp H₁.subtype)
           (TauCeti.hasUnitProOrder_of_algebra ℂ) x =
         Representation.smoothAverage (σ := ρ.ρ.comp H₂.subtype)
           (TauCeti.hasUnitProOrder_of_algebra ℂ) x := by rintro H _ _ _ rfl; rfl
-  rw [compactMean_eq_smoothAverage, h_avg hI₁,
-    show permGL (R := F) (Equiv.swap a b) = TauCeti.permutationGL (Equiv.swap a b) from
-      Units.ext (by rw [TauCeti.permutationGL_coe]; rfl)]
+  rw [compactMean_eq_smoothAverage, h_avg hI₁, permGL_eq_tauCeti]
   exact Representation.card_residueField_nsmul_apply_permutationGL_swap_smoothAverage
     ρ.ρ (TauCeti.hasUnitProOrder_of_algebra ℂ) hab φ c
     (fun g hg z ↦ hφ g (hI₁.symm ▸ hg) z)
     (fun r ↦ by
-      rw [show TauCeti.transvectionUnit hab.ne' (r : F) = transvectionGL hab.ne' r.val from
-        Units.ext (by rw [TauCeti.coe_transvectionUnit, val_transvectionGL])]
+      rw [TauCeti.transvectionUnit_eq_transvection]
       exact hx r.val r.prop)
     (fun u hu ↦ by
       rw [show TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) =
