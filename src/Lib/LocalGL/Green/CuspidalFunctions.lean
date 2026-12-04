@@ -11,6 +11,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.End.FiniteField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Semisimple
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
@@ -179,15 +180,16 @@ lemma blockAverage_mulMoebius (a b : SimClass k) :
     -- to be split before the other lemmas act
     simp_all [Prod.ext_iff, ↓mem_prod, DFunLike.ext_iff, projection_apply_of_mem_left]
 
+private lemma hallEquiv_moebius :
+    hallEquiv (moebius : Hall k) = TauCeti.HallAlgebra.moebius :=
+  TauCeti.HallAlgebra.isUnit_constOne.mul_right_cancel <| by
+    rw [TauCeti.HallAlgebra.moebius_mul_constOne, ← hallEquiv_constOne, ← hallEquiv_mul,
+      moebius_mul_constOne, hallEquiv_one]
+
 /-- `μ` takes real values: each value is its own complex conjugate. -/
 @[simp]
 lemma conj_moebius : ∀ c : SimClass k, conj (moebius c) = moebius c := by
-  -- The values of `constOne` and `1` are real, so `conj moebius` is an inverse of `constOne` as
-  -- well.
-  let μ' : Hall k := fun c ↦ conj (moebius c)
-  have h_inv : μ' * constOne = moebius * constOne := ext fun _ y ↦ by
-    simp [μ', ← map_sum, mul_simClassOf, finsum_eq_sum_of_fintype, sum_moebius_simClassOf_endOnSub]
-  exact congrFun (isUnit_constOne.mul_right_cancel h_inv)
+  intro c; simpa [← hallEquiv_moebius] using TauCeti.HallAlgebra.conj_moebius (simClassEquiv c)
 
 /-- Pointwise multiplication by the real-valued Möbius function can be moved from the first
 argument of the rank inner product to the second. -/
@@ -197,20 +199,41 @@ lemma rankInner_mulMoebius_left (m : ℕ) (F H : Hall k) :
 
 /-! ### The cuspidal function attached to `η` -/
 
+private lemma hallEquiv_greenCuspidal :
+    hallEquiv (greenCuspidal k η) = TauCeti.HallAlgebra.greenCuspidal K η := by
+  have hβ : hallEquiv (brauerLift k η) = TauCeti.HallAlgebra.eigenvalueSum K η :=
+    TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by simp
+  rw [greenCuspidal, hallEquiv_mul, hallEquiv_constOne]
+  exact (TauCeti.HallAlgebra.greenCuspidal_eq_mul_constOne K η fun _ ↦ by
+    simp [mulMoebius, ← hβ, ← hallEquiv_moebius]).symm
+
+private lemma isCuspidal_iff_tauCeti [Fintype k] {F : Hall k} :
+    F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
+  have hba (a : SimClass k) : hallEquiv (F.blockAverage a) =
+      TauCeti.HallAlgebra.blockAverage (hallEquiv F) (simClassEquiv a) :=
+    TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by
+      rw [hallEquiv_apply, simClassEquiv_symm_ofEnd, ← simClassOf_out a, simClassEquiv_simClassOf,
+        blockAverage_simClassOf, TauCeti.HallAlgebra.blockAverage_ofEnd, finMean_eq,
+        Fintype.expect_eq_sum_div_card]
+      exact congrArg (· / _) <| Finset.sum_congr rfl fun _ _ ↦ by
+        rw [hallEquiv_apply, simClassEquiv_symm_ofEnd]
+        exact congrArg F <| simClassOf_eq_of_equiv (.prodComm k _ _) fun _ ↦ by
+          simp [blockTriangularEnd, Module.End.blockTriangular_apply, add_comm]
+  rw [IsCuspidal, TauCeti.HallAlgebra.isCuspidal_iff]
+  exact ⟨fun h a b ha hb ↦ by
+    rw [← simClassEquiv.apply_symm_apply a, ← hba]
+    exact h _ _ (by simpa [← dim_simClassEquiv] using ha) (by simpa [← dim_simClassEquiv] using hb),
+  fun h a b ha hb ↦ by
+    simpa [← hba] using
+      h (simClassEquiv a) (simClassEquiv b) (by simpa using ha) (by simpa using hb)⟩
+
 /-- The induction product of `New.Hall.greenCuspidal k η` with the constant function
 `New.Hall.constOne` is minus the eigenvalue sum `New.Hall.brauerLift k η`. -/
 @[simp]
 lemma greenCuspidal_mul_constOne : greenCuspidal k η * constOne = -brauerLift k η := by
-  -- It suffices that `greenCuspidal k η = -(moebius * brauerLift k η)`; multiply by `constOne`.
-  suffices greenCuspidal k η + moebius * brauerLift k η = 0 by grind [moebius_mul_constOne]
-  ext _ g
-  -- `β = brauerLift k η` is additive, `β (g|W) + β (g|V/W) = β g`, so the sum factors as
-  -- `β g * ∑ W, moebius (g|W) = 0`.
-  trans brauerLift k η (simClassOf g) * ∑ W : StableSubspace g, moebius (simClassOf W.endOnSub)
-  · simp [← sum_add_distrib, mul_sum, greenCuspidal, mul_simClassOf, finsum_eq_sum_of_fintype]
-    refine sum_congr rfl fun W _ ↦ ?_
-    simp [← charpoly_endOnSub_mul_endOnQuot _ W, field, charpoly_monic, Monic.ne_zero, aroots_mul]
-  · simp +contextual [← g.charpoly_natDegree, sum_moebius_simClassOf_endOnSub, charpoly_monic]
+  refine hallEquiv.injective ?_
+  simp [hallEquiv_greenCuspidal, show hallEquiv (brauerLift k η) =
+    TauCeti.HallAlgebra.eigenvalueSum K η from TauCeti.HallAlgebra.ext_ofEnd fun _ _ ↦ by simp]
 
 /-- The value of `New.Hall.greenCuspidal k η` in dimension zero is zero. -/
 lemma greenCuspidal_eq_zero_of_dim_lt_one (c : SimClass k) :
@@ -220,17 +243,9 @@ lemma greenCuspidal_eq_zero_of_dim_lt_one (c : SimClass k) :
 /-- `New.Hall.greenCuspidal k η` is cuspidal: its block averages vanish when both blocks have
 positive size. -/
 lemma isCuspidal_greenCuspidal : (greenCuspidal k η).IsCuspidal := by
-  intro a b _ _
-  -- Write `δ = blockAverage`, `β = brauerLift k η`. By the Mackey formula `blockAverage_mul`,
-  -- `δ C_η = δ (β moebius) * δ 𝟙`, a sum over stable subspaces of `a` and of `b`.
-  rw [← simClassOf_out a, ← simClassOf_out b, greenCuspidal, blockAverage_mul]
-  -- By `blockAverage_mulMoebius` and additivity of `β`,
-  -- `δ (β moebius) = β moebius ⊗ moebius + moebius ⊗ β moebius`. Each of the two parts has a factor
-  -- `∑ W, moebius (c|W) = 1 c` with `c = a` or `c = b`, which is `0` as `c.dim ≠ 0`.
-  -- `-simClassOf_out`: otherwise `simp` undoes the first rewrite, which wrote `a`, `b` as classes
-  simp_all [blockAverage, -simClassOf_out, charpoly_prodMap, mul_add, ← mul_sum, ← sum_mul,
-    mul_assoc, mul_simClassOf, finsum_eq_sum_of_fintype, charpoly_monic, Monic.ne_zero,
-    aroots_mul, sum_add_distrib, sum_moebius_simClassOf_endOnSub]
+  let := Fintype.ofFinite k
+  exact isCuspidal_iff_tauCeti.2 <| hallEquiv_greenCuspidal (k := k) η ▸
+    TauCeti.HallAlgebra.isCuspidal_greenCuspidal K η
 
 end New.Hall
 
@@ -270,50 +285,8 @@ of `g` is `P ^ j` for some irreducible `P ∈ k[X]` and some `j`. -/
 lemma Hall.IsCuspidal.exists_charpoly_eq_pow {F : Hall k} (h_cusp : IsCuspidal F)
     (hF_ne : F (simClassOf g) ≠ 0) :
     ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j := by
-  -- Let `P` be an irreducible factor of the characteristic polynomial of `g`, and `C` the Fitting
-  -- component `ker P(g) ^ N`. Every block triangular map with diagonal blocks `g|C`, `g|V/C` is
-  -- conjugate to `g`. As `F` is cuspidal, `F g ≠ 0` forces a block to be empty; it is not `C`,
-  -- since `P(g)` is not invertible, so `P(g) ^ N = 0`.
-  by_cases h_unit : IsUnit (charpoly g)
-  · exact ⟨X, 0, irreducible_X, g.charpoly_monic.eq_one_of_isUnit h_unit⟩
-  obtain ⟨P, hP_monic, hP_irred, hdvd⟩ :=
-    (g.toMatrixAlgEquiv (Free.chooseBasis k V)).charpoly.exists_monic_irreducible_factor h_unit
-  have not_unit : ¬IsUnit (aeval g P) := by
-    simpa [aeval_algHom_apply] using fun h_inv ↦
-      hP_irred.dvd_iff_not_isCoprime.mp hdvd (isUnit_aeval_iff_isCoprime.mp h_inv).symm
-  obtain ⟨N, hN, hN₀⟩ :=
-    ((aeval g P).eventually_isCompl_ker_pow_range_pow.and (Filter.eventually_ne_atTop 0)).exists
-  have comm (Y : End k V) (hY : ∀ x : V, Y (g x) = g (Y x)) (x : V) :
-      Y ((aeval g P ^ N) x) = (aeval g P ^ N) (Y x) :=
-    LinearMap.congr_fun ((Algebra.commute_of_mem_adjoin_singleton_of_commute
-      (aeval_mem_adjoin_singleton k g) (LinearMap.ext hY : Commute Y g)).pow_right N).eq x
-  let C : StableSubspace g := ⟨ker (aeval g P ^ N), by simp +contextual [← comm g]⟩
-  -- The Sylvester map `y ↦ a y - y b` (`a = g|C`, `b = g|V/C`) is injective: an intertwiner `y`
-  -- commutes with `P(g) ^ N` and takes values in `C`, so it kills `range (P(g) ^ N)`.
-  let sylvester : End k ((_ ⧸ C.val) →ₗ[k] C.val) :=
-    C.endOnSub.compRight k - lcomp k _ C.endOnQuot
-  have sylvester_inj : Function.Injective sylvester := by
-    refine (injective_iff_map_eq_zero _).mpr fun y hy ↦ linearMap_qext _ <|
-      ext_on_codisjoint hN.codisjoint ((ker_mkQ _).ge.trans (ker_le_ker_comp _ y)) ?_
-    rintro _ ⟨v, rfl⟩
-    refine Subtype.ext ((comm (C.val.subtype ∘ₗ y ∘ₗ mkQ _) (fun x ↦ ?_) v).trans (y _).prop)
-    exact (congrArg Subtype.val (LinearMap.congr_fun (sub_eq_zero.mp hy) ⟦x⟧)).symm
-  -- So it is surjective, and a solution `y` of `a y - y b = x` conjugates
-  -- `blockTriangularEnd a b x` into `g`.
-  have cls_blk (x : (V ⧸ C.val) →ₗ[k] C.val) :
-      simClassOf (blockTriangularEnd C.endOnSub C.endOnQuot x) = simClassOf g := by
-    obtain ⟨y, rfl⟩ := surjective_of_injective sylvester_inj x
-    refine simClassOf_eq_of_equiv
-      (.skewProd (quotKerEquivRange _) 1 y ≪≫ₗ prodEquivOfIsCompl _ _ hN.symm) ?_
-    simp [Submodule.Quotient.forall, sylvester, endOnSub, endOnQuot, C, comm g (fun _ ↦ rfl)]
-    intros
-    abel
-  -- The block average of `F` at `(a, b)` is thus `F g ≠ 0`, forcing `C = ⊤` (`C = ⊥` is excluded).
-  refine ⟨P, _, hP_irred, charpoly_eq_pow_of_isNilpotent hP_irred hP_monic ⟨N, ?_⟩⟩
-  -- `↓`: `finrank_eq_zero` has to act before the dimension facts are simplified further
-  simpa [C, cls_blk, hF_ne, not_unit, hN₀, blockAverage_simClassOf, ← isUnit_iff_ker_eq_bot,
-    finrank_zero_iff, ↓finrank_eq_zero] using
-    h_cusp (simClassOf C.endOnSub) (simClassOf C.endOnQuot)
+  let := Fintype.ofFinite k
+  exact (Hall.isCuspidal_iff_tauCeti.1 h_cusp).exists_charpoly_eq_pow (by simpa using hF_ne)
 
 /-- Let k be a finite field, `q = |k|`, `d = finrank k V`, and let `greenCuspidal k η` be the class
 function (β_η·μ) ∗ 𝟙, where β_η is the eigenvalue sum of η, μ is the inverse of the constant
@@ -327,35 +300,11 @@ lemma greenCuspidal_simClassOf_eq_mul {a : ℂ}
         Multiset.map (fun i : ℕ ↦ z ^ Nat.card k ^ i) (Multiset.range (finrank k V)) →
       z ^ Nat.card k ^ finrank k V = z → a * η z = η' z) :
     greenCuspidal k η' (simClassOf g) = a * greenCuspidal k η (simClassOf g) := by
-  -- If the two sides differ, some `greenCuspidal k θ (simClassOf g)` is nonzero. Then `charpoly g`
-  -- is a power of an irreducible `P`, and every eigenvalue of `g` satisfies `h_scale`.
-  by_cases! h_zero : ∀ θ : K → ℂ, greenCuspidal k θ (simClassOf g) = 0
-  · simp [h_zero]
-  obtain ⟨θ, hθ⟩ : ∃ θ : K → ℂ, greenCuspidal k θ (simClassOf g) ≠ 0 := h_zero
-  obtain ⟨P, j, _, _⟩ : ∃ (P : k[X]) (j : ℕ), Irreducible P ∧ charpoly g = P ^ j :=
-    (isCuspidal_greenCuspidal θ).exists_charpoly_eq_pow hθ
-  -- By `aroots_pow_eq_frobenius_orbit`, the roots of `P ^ j` are the Frobenius orbit of any one
-  -- root `z`.
-  have h_root (z : K) (hz : aeval z g.charpoly = 0) : a * η z = η' z := by
-    grind [aroots_pow_eq_frobenius_orbit, pow_ne_zero, charpoly_natDegree]
-  -- `greenCuspidal k η` reads `η` only at eigenvalues of restrictions to stable subspaces `W`.
-  have h_terms (W : StableSubspace g) (z : K) (hz : z ∈ (charpoly W.endOnSub).aroots K) :
-      η' z = a * η z := by
-    -- `z` is a root of `charpoly (g|W)`, a factor of `charpoly g`
-    obtain ⟨-, hz_root⟩ : charpoly W.endOnSub ≠ 0 ∧ aeval z (charpoly W.endOnSub) = 0 :=
-      mem_aroots.mp hz
-    refine (h_root z ?_).symm
-    rw [← charpoly_endOnSub_mul_endOnQuot _ W, map_mul, hz_root, zero_mul]
-  suffices h_sum_eq : ∑ W : StableSubspace g,
-      (Multiset.map (fun x ↦ η' x) ((charpoly W.endOnSub).aroots K)).sum *
-        moebius (simClassOf W.endOnSub) =
-      ∑ W : StableSubspace g,
-        (Multiset.map (fun x ↦ a * η x) ((charpoly W.endOnSub).aroots K)).sum *
-          moebius (simClassOf W.endOnSub) by
-    simpa [greenCuspidal, mul_simClassOf, mulMoebius, Finset.mul_sum, ← mul_assoc,
-      ← sum_map_mul_left, finsum_eq_sum_of_fintype] using h_sum_eq
-  refine Finset.sum_congr rfl fun W _ ↦ ?_
-  rw [Multiset.map_congr rfl (h_terms W)]
+  let := Fintype.ofFinite k
+  simpa [← hallEquiv_greenCuspidal] using
+    TauCeti.HallAlgebra.greenCuspidal_ofEnd_eq_mul (g := g) (a := a) fun z h1 h2 ↦
+      (h_scale z (by simpa [Nat.card_eq_fintype_card] using h1)
+        (by simpa [Nat.card_eq_fintype_card] using h2)).symm
 
 end CuspidalSupport
 
@@ -373,10 +322,13 @@ open Module Matrix Finset Hall Polynomial Fintype Algebra minpoly Lagrange Submo
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F] [Finite F]
+variable {k K F V : Type*} [Field k] [Finite k] [Field K] [Algebra k K] [Field F]
   [Algebra k F]
   (z : PowerBasis k F) [AddCommGroup V] [Module k V] [Module F V] [IsScalarTower k F V]
   [Module.Finite k V]
+
+section
+variable [Finite F]
 
 /-- The order of GL_n(k), for a finite field k with q elements, is the product of q^i (q^{i+1} − 1)
 over 0 ≤ i < n, as an identity in any commutative ring. -/
@@ -494,16 +446,7 @@ lemma moebius_simClassOf_lsmul :
       (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).eval 0 :=
   (moebius_and_greenCuspidal_lsmul (K := k) z fun _ : k ↦ (0 : ℂ)).1
 
-/-- Let F = k[z] have Q elements and let V be an F-space of dimension d. At multiplication by z
-on V, C_η takes the value −N′(1) times the sum of η over the roots in K of the minimal polynomial
-of z, where N = ∏_{0≤i<d} (X − Q^i). -/
-private lemma greenCuspidal_simClassOf_lsmul (η : K → ℂ) :
-    greenCuspidal k η (simClassOf (lsmul k k V z.gen)) =
-      -(((minpoly k z.gen).aroots K).map η).sum *
-        (nodal (range (finrank F V)) fun i : ℕ ↦ ((Nat.card F ^ i : ℕ) : ℂ)).derivative.eval 1 :=
-  (moebius_and_greenCuspidal_lsmul z η).2
-
-variable [Module.Finite F V]
+end
 
 /-- Let k be a finite field, μ (`moebius`) the inverse of the constant class function 𝟙 for the
 parabolic-induction product ∗, and C_η = `greenCuspidal k η` = (β_η·μ) ∗ 𝟙 for η : K → ℂ, where β_η
@@ -514,38 +457,9 @@ lemma mulMoebius_greenCuspidal_lsmul (η : K → ℂ) [Nontrivial V] :
     (greenCuspidal k η).mulMoebius (simClassOf (lsmul k k V z.gen)) * (Nat.card V - 1 : ℕ) =
       (((minpoly k z.gen).aroots K).map η).sum *
         Nat.card {e : V ≃ₗ[k] V // ∀ x : V, e (z.gen • x) = z.gen • e x} := by
-  -- As `z.gen` generates `F`, the `k`-automorphisms of `V` that commute with it are `F`-linear.
-  have h_F_linear (f : V ≃ₗ[k] V) (hf : ∀ x : V, f (z.gen • x) = z.gen • f x) (c : F) :
-      ∀ x : V, f (c • x) = c • f x := by
-    induction eq_top_iff.mp z.adjoin_gen_eq_top c using adjoin_induction with
-    | mem a ha => rwa [Set.mem_singleton_iff.mp ha]
-    | algebraMap r => simp
-    | add a b _ _ ha hb => simp [add_smul, ha, hb]
-    | mul a b _ _ ha hb => simp [mul_smul, ha, hb]
-  -- The `F`-linear automorphisms of `V` are the `k`-linear ones that commute with `z.gen`.
-  let restrictScalarsEquiv : LinearMap.GeneralLinearGroup F V ≃
-      {e : V ≃ₗ[k] V // ∀ x, e (z.gen • x) = z.gen • e x} :=
-    .mk (fun g ↦ ⟨g.toLinearEquiv.restrictScalars k, by simp⟩) fun ⟨f, hf⟩ ↦
-      .ofLinearEquiv { f with map_smul' := h_F_linear f hf }
-  have h_card : Nat.card (GL (Fin (finrank F V)) F) =
-      Nat.card {e : V ≃ₗ[k] V // ∀ x, e (z.gen • x) = z.gen • e x} :=
-    Nat.card_congr ((toLin' (finBasis F V)).toEquiv.trans restrictScalarsEquiv)
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, finrank F V = m + 1 := Nat.exists_eq_add_one.mpr finrank_pos
-  -- With `N = (∏_{i<m} (X - Q ^ (i + 1))) (X - 1)`, `moebius_simClassOf_lsmul` and
-  -- `greenCuspidal_simClassOf_lsmul` give the left side through `N'(1) = ∏_{i<m} (1 - Q ^ (i + 1))`
-  -- and `N(0) = ∏_{i≤m} (-Q ^ i)`; compare with `card_GL_eq_prod`.
-  simp_rw [mulMoebius, moebius_simClassOf_lsmul z, greenCuspidal_simClassOf_lsmul z η]
-  rw [natCard_eq_pow_finrank (K := F) (V := V), eq_comm, ← h_card, card_GL_eq_prod, hm, nodal,
-    prod_range_succ']
-  -- With `s` the sum of `η` over the roots and `Q = |F|`, both sides are the following product.
-  have h_regroup (s Q : ℂ) : s * ((-1) ^ m * ((∏ x ∈ range m, Q ^ x) * Q ^ m *
-        ((∏ x ∈ range m, (1 - Q ^ x * Q)) * (1 - Q ^ m * Q)))) =
-      (s * ∏ x ∈ range m, (1 - Q ^ x * Q)) * ((-1) ^ m * ((∏ x ∈ range m, Q ^ x) * Q ^ m)) *
-        (1 - Q ^ m * Q) := by
-    ring
-  -- Write every factor in the form `1 - Q ^ j`; the two exclusions keep `simp` from undoing this.
-  simpa [eval_prod, pow_succ, prod_range_succ, ← neg_sub (1 : ℂ), -neg_sub,
-    -Nat.card_eq_fintype_card, prod_neg, prod_mul_distrib] using h_regroup _ _
+  let := Fintype.ofFinite k
+  simpa [mulMoebius, ← Hall.hallEquiv_greenCuspidal, ← Hall.hallEquiv_moebius] using
+    TauCeti.HallAlgebra.greenCuspidal_mul_moebius_ofEnd_lsmul (k := k) (V := V) (z := z.gen) η
 
 end CuspidalAtScalars
 
