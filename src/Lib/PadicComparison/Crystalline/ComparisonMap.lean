@@ -1005,14 +1005,10 @@ private lemma exists_bijective_pointMap_cech_pdReductionLift
     rw [(e.val i).property g, show (e.val i).val.1 = (e.val 0).val.1 from e.property i 0]
     rfl
   have h_k_mod (f) : Ideal.Quotient.mk (pdIdeal B) (k f) = φ (π f) := by
-    induction f using MvPolynomial.induction_on with
-    | C s =>
-      have h_commutes : φ (algebraMap (S ⧸ pdIdeal S) G (pdQuotientMk S s)) =
-          algebraMap S (B ⧸ pdIdeal B) s :=
-        (e.val 0).val.1.down.hom.commutes _
-      simp [k, π, h_commutes]
-    | add a b ha hb => simp [ha, hb]
-    | mul_X a v ha => simp [k, π, ha, h_lift]
+    have h_coeff : φ.comp ((algebraMap (S ⧸ pdIdeal S) G).comp (pdQuotientMk S)) =
+        (Ideal.Quotient.mk (pdIdeal B)).comp (algebraMap S B) :=
+      RingHom.ext fun s ↦ (e.val 0).val.1.down.hom.commutes (pdQuotientMk S s)
+    simp only [k, π, map_aeval, map_eval₂Hom, h_coeff, h_lift]
   have hk (f : MvPolynomial (Fin (m + 1) × G) S) (hf : π f = 0) : k f ∈ pdIdeal B := by
     rw [← eq_zero_iff_mem, h_k_mod, hf, map_zero]
   -- A map out of `E` is the same as a map out of the polynomial ring sending the kernel into `𝔡 B`.
