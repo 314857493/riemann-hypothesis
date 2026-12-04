@@ -528,7 +528,7 @@ private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
 
 end IsRootChoice
 
-private lemma conj_classInner {X : Type*} [Finite X] (u v : X → ℂ) :
+private lemma conj_classInner {X : Type*} (u v : X → ℂ) :
     conj (classInner u v) = classInner v u := by
   simp [classInner, ← finMean_conj, mul_comm]
 /-- Descent commutes with induction. Let `ρ₀ : G' → G` be compatible with `ρ : E' →* E`, with
