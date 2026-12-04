@@ -184,6 +184,13 @@ lemma _root_.New.natCast_notMem_of_coprime {F : Type} [Field F] {v : FinPlace F}
     {p q : ℕ} (hqp : q.Coprime p) (hq : ↑q ∈ v.asIdeal) : ↑p ∉ v.asIdeal :=
   v.isPrime.notMem_of_isCoprime_of_mem hqp.cast hq
 
+/-- Any nonzero natural number `n` coprime to `p` eventually divides the product of the integers in
+`[1, k]` coprime to `p`. -/
+private lemma eventually_dvd_prod_coprime {n p : ℕ} (hn : n ≠ 0) (hnp : n.Coprime p) :
+    ∀ᶠ k : ℕ in atTop, n ∣ ∏ m ∈ Finset.Icc 1 k with m.Coprime p, m :=
+  (eventually_ge_atTop n).mono fun _ hk ↦
+    Finset.dvd_prod_of_mem _ (Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨hn.pos, hk⟩, hnp⟩)
+
 /-- For a finite set `T` of finite places of a number field `F` not dividing `p`, the product of the
 integers in `[1, k]` coprime to `p` eventually lies in every prime of `T`. -/
 private lemma eventually_mem_asIdeal_prod_coprime {F : Type} [Field F] [NumberField F] {p : ℕ}
@@ -193,9 +200,8 @@ private lemma eventually_mem_asIdeal_prod_coprime {F : Type} [Field F] [NumberFi
   obtain ⟨r, -, -, hr_mem, hr, -⟩ := v.asIdeal.exists_prime_and_absNorm_eq_pow
   have hrp : r.Coprime p :=
     hr.coprime_iff_not_dvd.2 fun h ↦ hTp v hv (v.asIdeal.mem_of_dvd h.natCast hr_mem)
-  exact (eventually_ge_atTop r).mono fun k hk ↦ v.asIdeal.mem_of_dvd
-    (Finset.dvd_prod_of_mem _ (Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨hr.pos, hk⟩, hrp⟩)).natCast
-    hr_mem
+  exact (eventually_dvd_prod_coprime hr.ne_zero hrp).mono fun _ h ↦
+    v.asIdeal.mem_of_dvd h.natCast hr_mem
 
 /-- Let `p ≠ 0` be prime to `m` and lie in no prime of `S`, and let the primes dividing `p` be
 unramified in the field of `U`. There is a multiple `q ≠ 0` of `m`, prime to `p`, that lies in all
@@ -214,9 +220,6 @@ lemma exists_dvd_coprime_sup_idelesUnitOff_eq_top (U : OpenNormalSubgroup Gal(Ω
   -- Take the product `Q k` of the integers in `[1, k]` that are prime to `p`, with `k` large: it
   -- lies in any finite set of primes, of any number field, that do not divide `p`.
   let Q (k : ℕ) : ℕ := ∏ n ∈ Finset.Icc 1 k with n.Coprime p, n
-  have dvd_m : ∀ᶠ k : ℕ in atTop, m ∣ Q k :=
-    (eventually_ge_atTop m).mono fun k hk ↦
-      Finset.dvd_prod_of_mem _ (Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨(NeZero.ne m).pos, hk⟩, hm⟩)
   -- Only finitely many fields lie between `K` and the field of `U`,
   let E : IntermediateField K Ω := fixedFieldOf U.toOpenSubgroup.toSubgroup
   have : Finite (IntermediateField K E) :=
@@ -236,7 +239,8 @@ lemma exists_dvd_coprime_sup_idelesUnitOff_eq_top (U : OpenNormalSubgroup Gal(Ω
   have h_bad_p : ∀ v ∈ bad, ↑p ∉ v.asIdeal := fun v hv hp ↦ hv (hU v hp)
   obtain ⟨k, hQ_S, hQ_m, h_ram, h_class⟩ :=
     ((eventually_mem_asIdeal_prod_coprime S.finite_toSet hS).and
-      (dvd_m.and ((eventually_mem_asIdeal_prod_coprime h_bad h_bad_p).and class_large))).exists
+      ((eventually_dvd_prod_coprime (NeZero.ne m) hm).and
+        ((eventually_mem_asIdeal_prod_coprime h_bad h_bad_p).and class_large))).exists
   have hQ_ne : Q k ≠ 0 := by grind [Finset.prod_ne_zero_iff]
   have hQ_coprime : (Q k).Coprime p :=
     Nat.Coprime.prod_left fun n hn ↦ (Finset.mem_filter.1 hn).2
