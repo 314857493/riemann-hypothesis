@@ -395,6 +395,28 @@ lemma baseRingMap_mem_placeGraph {Z : CommRingCat ⥤ Type 1} {D P C : CommRingC
 
 /-! ### Points in local rings, and properness -/
 
+/-- If `g : prodValuationRing (baseRingMap s ξ) ⟶ of U` factors over `L` through
+`toFieldProd ≫ H` where `H` agrees with `l` on `P`, then over `L` the pushforward of `z.point`
+along `g` equals that of `ξ` along `l`, and `g (numerator t) = l t * g (denominator t)` for every
+`t : P`. -/
+private lemma map_point_and_numerator_eq_of_comp_eq {L : Type} [Field L]
+    {U : ValuationSubring L} {g : prodValuationRing (baseRingMap s ξ) ⟶ of U}
+    {H : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L}
+    {𝔭 : PrimeSpectrum P} {l : of 𝔭.asIdeal.ResidueField ⟶ of L}
+    (hg : g ≫ ofHom U.subtype = toFieldProd ≫ H)
+    (hH : ofHom (algebraMap P _) ≫ H = ofHom (algebraMap P _) ≫ l) :
+    Z.map (ofHom U.subtype) (Z.map g z.point) = Z.map (ofHom (algebraMap P _) ≫ l) ξ ∧
+      ∀ t : P, (g (numerator t) : L) = l (algebraMap P _ t) * (g (denominator t) : L) := by
+  refine ⟨?_, fun t ↦ ?_⟩
+  · -- By `z.map_point_eq`, both sides over `L` are the image of `ξ`.
+    rw [← Z.map_comp_apply, hg, Z.map_comp_apply, z.map_point_eq, ← Z.map_comp_apply, hH]
+  · -- In `L`, `g` sends `numerator t` to `l t` times the image of `denominator t`.
+    have h_eq (r : prodValuationRing (baseRingMap s ξ)) : (g r : L) = H (toFieldProd r) :=
+      ConcreteCategory.congr_hom hg r
+    have h_l : H (algebraMap P _ t) = l (algebraMap P _ t) := ConcreteCategory.congr_hom hH t
+    rw [h_eq, h_eq, ← h_l]
+    exact map_mul H.hom (algebraMap P _ t) (toFieldProd (denominator t))
+
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`, `U` a valuation subring of a field `L`, and
 `f₀ : prodValuationRing (baseRingMap s ξ) ⟶ of U`. Suppose `f₀` factors over `L` through
 `toFieldProd ≫ G`, where `G` agrees on `P` with `l : κ(𝔭) ⟶ L` for a prime `𝔭` of `P`. Then for
@@ -415,24 +437,9 @@ private lemma placeSpace_mk_eq_projHom_comp {L : Type} [Field L]
   -- `P`.
   let f' : prodValuationRing (baseRingMap s ξ) ⟶ of U :=
     projHom ⟨𝔭, O, hO⟩ ≫ ofHom (restrict l.hom O U h_le)
-  have h_compat {g : prodValuationRing (baseRingMap s ξ) ⟶ of U}
-      {H : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L}
-      (hg : g ≫ ofHom U.subtype = toFieldProd ≫ H)
-      (hH : ofHom (algebraMap P _) ≫ H = ofHom (algebraMap P _) ≫ l) :
-      Z.map (ofHom U.subtype) (Z.map g z.point) = Z.map (ofHom (algebraMap P _) ≫ l) ξ ∧
-        ∀ t : P, (g (numerator t) : L) = l (algebraMap P _ t) * (g (denominator t) : L) := by
-    refine ⟨?_, fun t ↦ ?_⟩
-    · -- By `z.map_point_eq`, both sides over `L` are the image of `ξ`.
-      rw [← Z.map_comp_apply, hg, Z.map_comp_apply, z.map_point_eq, ← Z.map_comp_apply, hH]
-    · -- In `L`, both `f₀` and `f'` send `numerator t` to `l t` times the image of `denominator t`.
-      have h_eq (r : prodValuationRing (baseRingMap s ξ)) : (g r : L) = H (toFieldProd r) :=
-        ConcreteCategory.congr_hom hg r
-      have h_l : H (algebraMap P _ t) = l (algebraMap P _ t) := ConcreteCategory.congr_hom hH t
-      rw [h_eq, h_eq, ← h_l]
-      exact map_mul H.hom (algebraMap P _ t) (toFieldProd (denominator t))
-  obtain ⟨h_pt₀, h_val₀⟩ := h_compat hG.symm hl.symm
-  obtain ⟨h_pt', h_val'⟩ :=
-    h_compat (g := f') (H := ofHom (evalRingHom PlaceField ⟨𝔭, O, hO⟩) ≫ l) rfl rfl
+  obtain ⟨h_pt₀, h_val₀⟩ := map_point_and_numerator_eq_of_comp_eq hG.symm hl.symm
+  obtain ⟨h_pt', h_val'⟩ := map_point_and_numerator_eq_of_comp_eq (g := f')
+    (H := ofHom (evalRingHom PlaceField ⟨𝔭, O, hO⟩) ≫ l) rfl rfl
   have h_point : Z.map f₀ z.point = Z.map f' z.point :=
     z.isProperOver.injective_map_valuationSubring U (h_pt₀.trans h_pt'.symm)
   have h_value (t : P) :
