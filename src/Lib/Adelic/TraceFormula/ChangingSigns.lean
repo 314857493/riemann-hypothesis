@@ -241,7 +241,7 @@ lemma exists_coprime_sign_dvd_norm_sub {ν₀ : ℚ} {β : Matrix n n E}
   obtain ⟨δ, hδ⟩ : ∃ δ : E[X], AdjoinRoot.mk P δ = x.val := mk_surjective _
   obtain ⟨c, hc⟩ : ∃ c : E[X], AdjoinRoot.mk P c = star (root P) := mk_surjective _
   obtain ⟨g, hg⟩ : ∃ g : (𝔸f E)[X], aeval (algebraMap _ (𝔸f (AdjoinRoot P)) (root P)) g = ↑u⁻¹ :=
-    aeval_root_finAdele_surjective y.val.charpoly_monic _
+    aeval_root_finAdele_surjective _
   refine ⟨δ, c, g, ?_, fun w i ↦ ?_, fun ν h_circle ↦ ?_, ?_⟩
   · rw [hP.out.coprime_iff_not_dvd, ← mk_eq_zero, hδ]
     exact x.ne_zero
@@ -255,7 +255,7 @@ lemma exists_coprime_sign_dvd_norm_sub {ν₀ : ℚ} {β : Matrix n n E}
   · -- in the adeles of `L` the difference is `ū⁻¹ u⁻¹ - x = 0`
     have h_idele : star (u⁻¹) * u⁻¹ = principalIdele x := by
       rw [star_inv, ← mul_inv, mul_comm, inv_eq_of_mul_eq_one_left h_norm]
-    rw [← aeval_root_finAdele_eq_zero_iff y.val.charpoly_monic, map_sub, map_mul,
+    rw [← aeval_root_finAdele_eq_zero_iff, map_sub, map_mul,
       aeval_root_finAdele_map_conj_comp hc, aeval_root_finAdele_map, hg, hδ, sub_eq_zero]
     exact congrArg Units.val h_idele
 

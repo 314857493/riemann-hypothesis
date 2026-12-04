@@ -992,7 +992,7 @@ lemma New.exists_global_root {E E' n : Type} [Field E] [CMType E] [Field E'] [Nu
   have h_presentation (q : primeFactors P) : ∃ _ : IsCMField (AdjoinRoot q.val),
       root q.val * star (root q.val) = ((1 : ℚ) : AdjoinRoot q.val) ∧
       IsFinAdelePresentation q.val (θ q) :=
-    adjoinRoot_cm_presentation (monic q) (unit_root q)
+    adjoinRoot_cm_presentation (unit_root q)
   choose isCM root_star θ_presents using h_presentation
   have θ_comp_v_eq_star (q : primeFactors P) (f : (𝔸f E')[X]) :
       θ q ((f.map conj).comp (v.map k)) = star (θ q f) := by
