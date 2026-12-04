@@ -944,29 +944,29 @@ variable {p : ℕ} [ThePrime p]
   {S R : Type} [CommRing S] [CommRing R]
   {r : R →+* S ⧸ pdIdeal S} {X : CommAlg R ⥤ Type 1} (V : Subfunctor X)
 
-/-- Flat base change for the maps from an S/𝔡(S)-algebra to reductions modulo divided powers. Here
-𝔡 is the ideal `New.Variety.pdIdeal` of the x with n! ∣ x^n for all n, and G is a commutative
-S/𝔡(S)-algebra. The free abelian group on the functor B ↦ Hom(G, B/𝔡(B)), on p-torsion-free
-p-complete S-algebras B, has flat base change (`New.Variety.HasFlatBaseChange`): its cohomology
-commutes with tensoring by flat modules. -/
-lemma HasFlatBaseChange.pdReduction_reprBy (G : CommAlg (S ⧸ pdIdeal S)) :
-    HasFlatBaseChange (freeAb.obj (pdReduction (RingHom.id (S ⧸ pdIdeal S)) ⋙ reprBy G)) := by
-  -- Čech descent along the cover `q : L ⟶ Hom (G, – / 𝔡)`, where a point of `L B` is a map
-  -- `G ⟶ B / 𝔡` together with a lift to `B` of the image of each element of `G`.
+/-- The functor sending a `p`-torsion-free `p`-complete `S`-algebra `B` to maps `G ⟶ B / 𝔡 B`
+together with a chosen lift to `B` of the image of every element of `G`. -/
+private def pdReductionLift (G : CommAlg (S ⧸ pdIdeal S)) : CrysTest S ⥤ Type 1 :=
+  .mk (fun B ↦ {x : ULift (G ⟶ (pdReduction (.id (S ⧸ pdIdeal S))).obj B) × (G → B) //
+      ∀ g, (x.2 g : B ⧸ pdIdeal B) = x.1.down g})
+    fun f ↦ ↾fun x ↦
+      ⟨(⟨x.1.1.1 ≫ (pdReduction (.id (S ⧸ pdIdeal S))).map f⟩, f.1 ∘ x.1.2),
+        fun g ↦ congr((pdReduction (.id (S ⧸ pdIdeal S))).map f $(x.2 g))⟩
+
+/-- The projection forgetting the chosen lifts in `pdReductionLift G`. -/
+private def pdReductionLiftHom (G : CommAlg (S ⧸ pdIdeal S)) :
+    pdReductionLift G ⟶ pdReduction (.id (S ⧸ pdIdeal S)) ⋙ reprBy G :=
+  .mk fun _ ↦ ↾fun x ↦ x.val.1
+
+/-- The `(m + 1)`-fold Čech fibre power of `pdReductionLiftHom G` is representable by a
+divided-power envelope `E` of a polynomial ring over `S`. -/
+private lemma exists_bijective_pointMap_cech_pdReductionLift
+    (G : CommAlg (S ⧸ pdIdeal S)) (m : ℕ) :
+    ∃ (E : CrysTest S) (z : (cech (pdReductionLiftHom G) m).obj E),
+      ∀ B, Bijective ((pointMap z).app B) := by
   let ρ : CrysTest S ⥤ CommAlg (S ⧸ pdIdeal S) := pdReduction (.id (S ⧸ pdIdeal S))
-  let L : CrysTest S ⥤ Type 1 := .mk
-    (fun B ↦ {x : ULift (G ⟶ ρ.obj B) × (G → B) // ∀ g, (x.2 g : B ⧸ pdIdeal B) = x.1.down g})
-    fun f ↦ ↾fun x ↦ ⟨(⟨x.1.1.1 ≫ ρ.map f⟩, f.1 ∘ x.1.2), fun g ↦ congr(ρ.map f $(x.2 g))⟩
-  let q : L ⟶ ρ ⋙ reprBy G := .mk fun B ↦ ↾fun x ↦ x.val.1
-  -- Lifts can always be chosen, so the image of `q` is everything.
-  have h_onto (B : CrysTest S) : Bijective ((Subfunctor.range q).ι.app B) := by
-    refine (Equiv.subtypeUnivEquiv fun y ↦ ?_).bijective
-    let lifts : G → B := fun g ↦ Quot.out (y.down.hom g)
-    exact ⟨⟨(y, lifts), fun g ↦ Quot.out_eq (y.down.hom g)⟩, rfl⟩
-  refine isClosedClass.freeAb_of_bijective _ h_onto fun S' T M ↦
-    fun Φ ↦ HasBaseChange.devissage.allBijective_freeAb_range_of_cech q fun m ↦ ?_
-  -- The `(m + 1)`-fold fibre power of `q` is represented by the envelope `E` of the polynomial
-  -- ring on `m + 1` copies of `G` along the kernel of `π : X (i, g) ↦ g`.
+  -- The `(m + 1)`-fold fibre power is represented by the envelope `E` of the polynomial ring on
+  -- `m + 1` copies of `G` along the kernel of `π : X (i, g) ↦ g`.
   let π : MvPolynomial (Fin (m + 1) × G) S →+* G :=
     eval₂Hom ((algebraMap (S ⧸ pdIdeal S) G).comp (pdQuotientMk S)) Prod.snd
   have hπ : Surjective π := fun g ↦ ⟨X (0, g), by simp [π]⟩
@@ -992,12 +992,9 @@ lemma HasFlatBaseChange.pdReduction_reprBy (G : CommAlg (S ⧸ pdIdeal S)) :
         y g := by
     simp [← hy, π]
   -- The universal point: `y` with the lifts `g ↦ X (i, g)`.
-  let z : (cech q m).obj E :=
+  let z : (cech (pdReductionLiftHom G) m).obj E :=
     ⟨fun i ↦ ⟨(⟨y'⟩, fun g ↦ algebraMap (MvPolynomial _ S) E (X (i, g))), hy_X i⟩, fun _ _ ↦ rfl⟩
-  -- Representable functors have base change, so it remains to see that `z` is universal.
-  refine HasBaseChange.devissage.isClosedClass.freeAb_of_bijective (pointMap z)
-    (fun B ↦ (bijective_iff_existsUnique _).2 fun e ↦ ?_)
-        (HasBaseChange.baseChangeMap_bijective_freeAb_reprBy E)
+  refine ⟨E, z, fun B ↦ (bijective_iff_existsUnique _).2 fun e ↦ ?_⟩
   -- A point `e` over `B` gives `k : X (i, g) ↦` (the `i`-th lift of `g`). It sends the kernel
   -- of `π` into `𝔡 B`, because modulo `𝔡 B` it is the common map `G ⟶ B / 𝔡` composed with `π`.
   let k : MvPolynomial (Fin (m + 1) × G) S →ₐ[S] B := aeval fun (i, g) ↦ (e.val i).val.2 g
@@ -1020,9 +1017,10 @@ lemma HasFlatBaseChange.pdReduction_reprBy (G : CommAlg (S ⧸ pdIdeal S)) :
     rw [← eq_zero_iff_mem, h_k_mod, hf, map_zero]
   -- A map out of `E` is the same as a map out of the polynomial ring sending the kernel into `𝔡 B`.
   refine (Equiv.ulift.existsUnique_congr fun g ↦ ?_).2 (existsUnique_lift _ _ k hk)
-  -- A map `g : E ⟶ B` sends `z` to `e` exactly when it extends `k`, since a point of `L B` is
-  -- determined by its lifts: its map to `B / 𝔡` sends each element to the class of its lift.
-  have h_inj : Injective fun a : L.obj B ↦ a.val.2 := by
+  -- A map `g : E ⟶ B` sends `z` to `e` exactly when it extends `k`, since a point of
+  -- `pdReductionLift G` is determined by its lifts: its map to `B / 𝔡` sends each element to the
+  -- class of its lift.
+  have h_inj : Injective fun a : (pdReductionLift G).obj B ↦ a.val.2 := by
     rintro ⟨⟨⟨φa⟩, la⟩, ha⟩ ⟨⟨⟨φb⟩, lb⟩, hb⟩ (rfl : la = lb)
     obtain rfl : φa = φb := CommAlgCat.hom_ext (AlgHom.ext fun g ↦ (ha g).symm.trans (hb g))
     rfl
@@ -1036,6 +1034,25 @@ lemma HasFlatBaseChange.pdReduction_reprBy (G : CommAlg (S ⧸ pdIdeal S)) :
   -- `i`-th point of `e`.
   refine Subtype.ext_iff.trans ?_
   simp [← h_inj.eq_iff, _root_.funext_iff, MvPolynomial.algHom_ext_iff, k, h_lift_pointMap]
+
+/-- Flat base change for the maps from an S/𝔡(S)-algebra to reductions modulo divided powers. Here
+𝔡 is the ideal `New.Variety.pdIdeal` of the x with n! ∣ x^n for all n, and G is a commutative
+S/𝔡(S)-algebra. The free abelian group on the functor B ↦ Hom(G, B/𝔡(B)), on p-torsion-free
+p-complete S-algebras B, has flat base change (`New.Variety.HasFlatBaseChange`): its cohomology
+commutes with tensoring by flat modules. -/
+lemma HasFlatBaseChange.pdReduction_reprBy (G : CommAlg (S ⧸ pdIdeal S)) :
+    HasFlatBaseChange (freeAb.obj (pdReduction (RingHom.id (S ⧸ pdIdeal S)) ⋙ reprBy G)) := by
+  -- Čech descent along `pdReductionLiftHom G`; lifts can always be chosen, so its image is full.
+  have h_onto (B : CrysTest S) : Bijective ((Subfunctor.range (pdReductionLiftHom G)).ι.app B) := by
+    refine (Equiv.subtypeUnivEquiv fun y ↦ ?_).bijective
+    let lifts : G → B := fun g ↦ Quot.out (y.down.hom g)
+    exact ⟨⟨(y, lifts), fun g ↦ Quot.out_eq (y.down.hom g)⟩, rfl⟩
+  refine isClosedClass.freeAb_of_bijective _ h_onto fun S' T M ↦
+    fun Φ ↦ HasBaseChange.devissage.allBijective_freeAb_range_of_cech
+      (pdReductionLiftHom G) fun m ↦ ?_
+  obtain ⟨E, z, hz⟩ := exists_bijective_pointMap_cech_pdReductionLift G m
+  exact HasBaseChange.devissage.isClosedClass.freeAb_of_bijective (pointMap z) hz
+    (HasBaseChange.baseChangeMap_bijective_freeAb_reprBy E)
 
 /-- Flat base change for the points of V modulo divided powers. Suppose that V satisfies
 `New.Variety.IsCharting` (V covers X and is built from charts étale over tori). Then the free
