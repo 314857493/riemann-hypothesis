@@ -515,6 +515,32 @@ elements (`PadicTest.nearZeros`) for the kernels of the maps of tilts. -/
 def PadicTest.tiltNearZeros : Ideal (TiltRing c) :=
   c.nearZeros I fun g ↦ ker (tilt.map g).hom
 
+/-- Naturality of the ring homomorphism reading locally constant `𝔽_p`-valued functions on
+`Spec R` as elements of `R`: if a ring map `ρ : R₁ →+* R₂` between `𝔽_p`-algebras pulls back
+`x` on `Spec R₁` to `y` on `Spec R₂`, then `φ₂ y = ρ (φ₁ x)`. -/
+lemma map_ringHom_of_locallyConstant {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
+    [Algebra (ZMod p) R₁] [Algebra (ZMod p) R₂] (ρ : R₁ →+* R₂)
+    {φ₁ : LocallyConstant (PrimeSpectrum R₁) (ZMod p) →+* R₁}
+    {φ₂ : LocallyConstant (PrimeSpectrum R₂) (ZMod p) →+* R₂}
+    (hφ₁ : ∀ (x : LocallyConstant (PrimeSpectrum R₁) (ZMod p)) (q : PrimeSpectrum R₁),
+      algebraMap R₁ (Localization.AtPrime q.asIdeal) (φ₁ x) =
+        algebraMap (ZMod p) (Localization.AtPrime q.asIdeal) (x q))
+    (hφ₂ : ∀ (x : LocallyConstant (PrimeSpectrum R₂) (ZMod p)) (q : PrimeSpectrum R₂),
+      algebraMap R₂ (Localization.AtPrime q.asIdeal) (φ₂ x) =
+        algebraMap (ZMod p) (Localization.AtPrime q.asIdeal) (x q))
+    {x : LocallyConstant (PrimeSpectrum R₁) (ZMod p)}
+    {y : LocallyConstant (PrimeSpectrum R₂) (ZMod p)}
+    (hy : ∀ q : PrimeSpectrum R₂, y q = x (PrimeSpectrum.comap ρ q)) :
+    φ₂ y = ρ (φ₁ x) := by
+  refine toPiLocalization_injective _ (funext fun q ↦ .trans ?_
+    (Localization.localRingHom_to_map _ _ ρ (comap_asIdeal ..) _))
+  let r := PrimeSpectrum.comap ρ q
+  let L := Localization.localRingHom r.asIdeal q.asIdeal ρ (comap_asIdeal ..)
+  refine (hφ₂ y q).trans (.trans ?_ (congrArg L (hφ₁ x r).symm))
+  rw [hy q]
+  let α := L.comp (algebraMap (ZMod p) (Localization.AtPrime r.asIdeal))
+  exact (DFunLike.congr_fun (ext_zmod α (algebraMap _ _)) _).symm
+
 /-- For a `p`-adic test `c` with ring `R = c.ProdRing`, the natural map of `𝔽_p`-algebras from the
 locally constant functions `Spec R[1/p] → 𝔽_p` to the tilt `R♭`. A function is extended to
 `Spec R`, restricted to `Spec (R/p)` and read as the element `x` of `R/p` whose germ at each prime
@@ -561,20 +587,8 @@ def locConstToTilt : genericTest ⋙ testIncl ⋙ locConstAlg ⟶ tilt ⋙ restr
       exact PreTilt.coeff_map f.1 y n
     simp only [CommAlgCat.hom_comp, AlgHom.coe_comp, Function.comp_apply]
     rw [h_coeff]
-    refine toPiLocalization_injective _ (funext fun q ↦ .trans ?_
-      (Localization.localRingHom_to_map _ _ (quotientMap _ f.1 (by simp)) (comap_asIdeal ..) _))
-    let ρ := quotientMap (I := Ideal.span {(p : c.ProdRing)})
-      (Ideal.span {(p : d.ProdRing)}) f.toRingHom (by simp)
-    let r := PrimeSpectrum.comap ρ q
-    let L := Localization.localRingHom r.asIdeal q.asIdeal ρ (comap_asIdeal ..)
-    let restrict (a : PadicTest) := locConstAlg.map (CommRingCat.ofHom (Ideal.Quotient.mk
-      (Ideal.span ({(p : a.ProdRing)} : Set a.ProdRing))))
-    change algebraMap _ (Localization.AtPrime q.asIdeal)
-        (φ d (restrict d ((ringFunctor ⋙ locConstAlg).map f x))) =
-      L (algebraMap _ (Localization.AtPrime r.asIdeal) (φ c (restrict c x)))
-    refine (hφ d _ q).trans (.trans ?_ (congrArg L (hφ c _ r).symm))
-    let α := (L.comp (algebraMap (ZMod p) (Localization.AtPrime r.asIdeal)))
-    exact (DFunLike.congr_fun (ext_zmod α (algebraMap _ _)) _).symm
+    exact map_ringHom_of_locallyConstant (quotientMap _ f.toRingHom (by simp)) (hφ c) (hφ d)
+      fun _ ↦ rfl
 
 /-- The functor from test rings to `O♭`-algebras sending `A` to `O♭ ⊗_{𝔽_p} LC(A)`, where `LC(A)` is
 the ring of locally constant functions `Spec A → 𝔽_p`. -/
