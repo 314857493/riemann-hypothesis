@@ -408,7 +408,7 @@ lemma isClopen_setOf_isPrimitiveMatrix : IsClopen {y : Matrix n a F | IsPrimitiv
       isPrimitiveMatrix_iff_int_and_unit_det.2 ⟨L_int.mul z_int, hz⟩
     exact ⟨z_int, L' * L, L'_int.mul L_int, by rwa [L'.mul_assoc]⟩
 
-omit [DecidableEq b] in
+omit [Fintype a] [Fintype b] [DecidableEq b] in
 /-- A matrix `x` consists of the rows `a` of `k⁻¹` (`invLastRows`) for some `k` in `GL n O` exactly
 when `xᵀ` is primitive (integral, with an integral left inverse). -/
 lemma exists_eq_invLastRows_iff_isPrimitiveMatrix (e : b ⊕ a ≃ n) (x : Matrix a n F) :
@@ -536,12 +536,14 @@ variable {a b n : Type} [Fintype a] [DecidableEq a] [Fintype b] [Fintype n]
   [DecidableEq n] {F : Type} [SemilocalField F] {χ : MulChar F ℂ} {e : b ⊕ a ≃ n}
   {Φ : Matrix a n F → ℂ} {Ψ : Matrix n b F → ℂ}
 
+omit [Fintype a] [Fintype b] in
 /-- If `Φ` and `Ψ` are matched functions over the ring of integers `O` of `F` (`AreMatched`), then
 `y ↦ Φ yᵀ` vanishes off the primitive matrices (integral, with an integral left inverse). -/
 lemma isPrimitiveMatrix_of_apply_transpose_ne_zero (hΦΨ : AreMatched O e χ Φ Ψ) (y : Matrix n a F)
     (hy : Φ yᵀ ≠ 0) : IsPrimitiveMatrix O y :=
   (exists_eq_invLastRows_iff_isPrimitiveMatrix e yᵀ).1 (hΦΨ.supp_left yᵀ hy)
 
+omit [Fintype b] in
 /-- Let `F` be a semilocal field with ring of integers `O` (`SemilocalField.O`), and `χ` a tame
 character of `F`. Let `e : b ⊕ a ≃ n` mark `b` as the first and `a` as the last indices. Let `Φ` and
 `Ψ` be matched functions over `O` (`AreMatched`): they vanish off the rows `a` of `k⁻¹`
