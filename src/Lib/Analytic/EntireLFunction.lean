@@ -1,7 +1,6 @@
 module
 
 import TauCeti.Analysis.Contour.Residue.LogDeriv
-import TauCeti.Analysis.LaplaceTransform.Elementary
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
 public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
@@ -122,11 +121,6 @@ lemma norm_sum_dirichletCharacter_sub_one_div_totient_le {q : ℕ} [NeZero q]
   rw [sub_div]
   refine norm_sub_le_of_le h_mean ?_
   simpa only [norm_div, norm_one, Complex.norm_natCast] using div_le_self zero_le_one hφ
-
-/-- For `re s > 0`, the Laplace transform of `t ^ k` at `s` is `k! / s ^ (k + 1)`. -/
-lemma laplace_pow {s : ℂ} (hs : 0 < s.re) (k : ℕ) :
-    ∫ t : ℝ in Ioi 0, t ^ k * Complex.exp (-s * t) = k ! / s ^ (k + 1) := by
-  simpa only [smul_eq_mul, mul_comm] using (TauCeti.hasLaplace_pow k hs).integral_eq
 
 /-! ### The logarithmic derivative of a Dirichlet L-function -/
 
