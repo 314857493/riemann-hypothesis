@@ -104,13 +104,11 @@ private lemma New.identDistrib_tsum_cutoff {Γ S : Subgroup G} [DiscreteTopology
     (hk : ∀ (γ : Γ) (y : Y) (x : G), k (γ • y) ((γ : G) * x) = k y x) :
     IdentDistrib (fun x ↦ ∑' y : T, k y x) (fun x ↦ ∑' y : T, k y x)
       (S.cutoffMeasure μ) (S.quotMeasure μ) := by
-  have : Countable S := countable_of_Lindelof_of_discrete
-  have hβ := isCutoff_chosenCutoff (count : Measure S) (X := G)
-  refine IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hm fun s x ↦ ?_
-  let γ := Subgroup.inclusion hS s
+  refine identDistrib_cutoffMeasure_quotMeasure hm fun s hs x ↦ ?_
+  let γ := Subgroup.inclusion hS ⟨s, hs⟩
   -- Each element of the subgroup permutes the stable index set.
-  let e : Equiv.Perm T := (MulAction.toPerm γ).subtypePerm (hT s)
-  rw [← e.tsum_eq (fun y : T ↦ k y (s • x))]
+  let e : Equiv.Perm T := (MulAction.toPerm γ).subtypePerm (hT ⟨s, hs⟩)
+  rw [← e.tsum_eq (fun y : T ↦ k y (s * x))]
   exact tsum_congr fun y ↦ hk γ y x
 
 omit [Countable Y] in

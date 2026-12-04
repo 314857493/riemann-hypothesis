@@ -573,6 +573,7 @@ lemma exists_restrict_eq_and_mapQ_eq {A : Submodule k V} {B : Submodule k W} (α
 variable [Finite k] [Module.Finite k V] [Module.Finite k W]
   (F H : Hall k) (a : End k V) (b : End k W)
 
+omit [Finite k] in
 /-- The block average of `F` at the classes of `a` and `b` is the average of `F` over the block maps
 `New.blockTriangularEnd a b x`, the map `(w, v) ↦ (b w, x w + a v)` of `W × V` for `x : W →ₗ[k] V`,
 for these representatives `a`, `b` rather than the chosen ones. -/
@@ -769,6 +770,7 @@ lemma simClassOf_out_eq_one_iff :
 
 variable [Finite k] (n : ℕ) (X A B : Hall k) [Fintype ι]
 
+omit [Finite k] in
 /-- The pairing `New.Hall.rankInner` in rank `dim V` is the mean over the automorphisms of `V`. -/
 lemma rankInner_eq_classInner_simClassOf :
     rankInner (finrank k V) F H =
@@ -779,6 +781,7 @@ lemma rankInner_eq_classInner_simClassOf :
   congr!
   all_goals exact (Quot.sound ⟨_, rfl⟩).symm
 
+omit [Finite k] in
 /-- For class functions F, H on matrices over the finite field k, the average over GL_ι(k) of
 conj F(g) · H(g) is the inner product `New.Hall.rankInner` of F and H in rank |ι|. -/
 lemma classInner_evalGL [DecidableEq ι] :

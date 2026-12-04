@@ -634,10 +634,11 @@ idempotent kernel with `ψ 1 = d` and `F * ψ = F`; the integrable `x` has `ψ *
 integrable function on `G`. The squared `ν`-norm of `(F * x) * (a ↦ z a⁻¹)` is then at most
 `‖x‖₂ ^ 2 ‖F‖₂ ^ 2 ‖z‖₂ ^ 2 / d ^ 2`. -/
 theorem IsBoundedMeasurable.lintegral_sq_convolve_convolve_le
-    (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
-    {d : ℝ} (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (hF_int : Integrable F ν)
-    (hx : Integrable x) (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F)
-    (hψ_bdd : IsBoundedMeasurable ψ) (hx_conv : convolve ψ x = x) (hz : Integrable z) :
+    (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1)
+    (hF : IsBoundedMeasurable F) (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y)
+    (hF_int : Integrable F ν) (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
+    (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hx_conv : convolve ψ x = x) (hz : Integrable z) :
     ∫⁻ y : G, ‖convolve (convolve F x) (fun a : G ↦ z a⁻¹) y‖ₑ ^ 2 ∂ν ≤
       ENNReal.ofReal ((∫ y : G, ‖x y‖ ^ 2) / d) *
         (ENNReal.ofReal d⁻¹ * ∫⁻ y : G, ‖F y‖ₑ ^ 2 ∂ν) * ∫⁻ y : G, ‖z y‖ₑ ^ 2 := by

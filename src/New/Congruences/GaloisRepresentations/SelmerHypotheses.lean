@@ -277,7 +277,7 @@ end SelmerLength
 /-- The length of the Selmer group of a lattice `ρ` with coefficients in `Frac(O) / O`: the
 continuous cocycles that are unramified off `ℓ p₀ p₁`, `Q` and `Q̄`, lie in `H¹_f` above `ℓ` and
 vanish at `γ`. -/
-noncomputable def crystallineSelmerLength {n : Type} [Fintype n] [DecidableEq n] {O : CoeffRing ℓ}
+noncomputable def crystallineSelmerLength {O : CoeffRing ℓ}
     (ρ : AbsGal D →* Matrix n n O) (Q : Finset (FinPlace D.E)) (γ : AbsGal D) : ℕ∞ :=
   divisibleSelmerLength ρ (placesDividing D.E ℓ ∪ placesAboveM D ∪ .conjClosure Q)
     (crysRelations ρ ∪ {Finsupp.single γ 1})
@@ -286,7 +286,7 @@ noncomputable def crystallineSelmerLength {n : Type} [Fintype n] [DecidableEq n]
 acts on the twisted lattice `ψ' u` by a scalar `ζ'` (see `IsTwistedLattice`) and the
 Selmer group of `ψ' u` with coefficients in `Frac(O) / O` has length at most `sel`, normalised by
 `len O / ℓ = 1`. -/
-def HasDivisibleSelmerLengthLe {n : Type} [Fintype n] [DecidableEq n]
+def HasDivisibleSelmerLengthLe
     (ψ : AbsGal D →* PadicAlgCl ℓ) (R : GalRep ℓ D.E n) (Q : Finset (FinPlace D.E)) (γ : AbsGal D)
     (sel : ENNReal) : Prop :=
   ∀ᶠ O : CoeffRing ℓ in Filter.atTop,
@@ -300,7 +300,7 @@ cocycles for `ρ` that are unramified at the places prime to `ℓ p₀ p₁` and
 the relations of the crystalline cocycles above `ℓ` (`crysRelations ρ`) and vanish at `γ`. The
 module of those with coefficients in `O / ℓ ^ M` (`selmerCocycles`) is at most as long as the module
 of those with coefficients in `Frac(O) / O`, whose length is `crystallineSelmerLength`. -/
-lemma length_selmerCocycles_le_crystallineSelmerLength {n : Type} [Fintype n] [DecidableEq n]
+lemma length_selmerCocycles_le_crystallineSelmerLength
     {O : CoeffRing ℓ} (ρ : AbsGal D →* Matrix n n O) (Q : Finset (FinPlace D.E)) (M : ℕ)
     (γ : AbsGal D) :
     Module.length O (selmerCocycles ρ Q M γ) ≤ crystallineSelmerLength ρ Q γ := by
@@ -314,14 +314,14 @@ lemma length_selmerCocycles_le_crystallineSelmerLength {n : Type} [Fintype n] [D
   exact (length_mono h_sub).trans (length_le_divisibleSelmerLength (NeZero.ne _))
 
 /-- A bound for the Selmer group with divisible coefficients comes with a twisted lattice. -/
-lemma HasDivisibleSelmerLengthLe.hasTwistedLattice {n : Type} [Fintype n] [DecidableEq n]
+lemma HasDivisibleSelmerLengthLe.hasTwistedLattice
     {ψ : AbsGal D →* PadicAlgCl ℓ} {R : GalRep ℓ D.E n} {Q : Finset (FinPlace D.E)} {γ : AbsGal D}
     {sel : ENNReal} (h : HasDivisibleSelmerLengthLe ψ R Q γ sel) :
     HasTwistedLattice ψ R γ :=
   Filter.Eventually.mono h fun _ ⟨u, ψ', ζ', h_lattice, _⟩ ↦ ⟨u, ψ', ζ', h_lattice⟩
 
 /-- A bound for the Selmer group with divisible coefficients holds for every larger bound. -/
-lemma HasDivisibleSelmerLengthLe.mono {n : Type} [Fintype n] [DecidableEq n]
+lemma HasDivisibleSelmerLengthLe.mono
     {ψ : AbsGal D →* PadicAlgCl ℓ} {R : GalRep ℓ D.E n} {Q : Finset (FinPlace D.E)} {γ : AbsGal D}
     {sel sel' : ENNReal} (h : HasDivisibleSelmerLengthLe ψ R Q γ sel)
     (h_le : sel ≤ sel') : HasDivisibleSelmerLengthLe ψ R Q γ sel' :=

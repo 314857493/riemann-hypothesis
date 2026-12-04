@@ -1,7 +1,6 @@
 module
 
 import TauCeti.Analysis.ExteriorPower.Plucker
-import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Matrix.OstrowskiTaussky
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
@@ -31,8 +30,6 @@ m_w and the closure properties of the invertible triangular matrices `New.IsBore
 * `New.fischer_inequality`: for positive semidefinite z, the principal minor
   (`New.principalMinor`) on a disjoint union of two index sets is at most, in absolute value, the
   product of the two principal minors.
-* `New.hadamard_det_inequality`: for positive semidefinite z, |det z| is at most the product of
-  the |z_ii|.
 * `New.det_mul_eq_sum_minors`: the Cauchy–Binet formula.
 -/
 
@@ -283,20 +280,6 @@ theorem New.fischer_inequality {z : Matrix n n ℂ} (hz : z.PosSemidef) (p q : n
   have h_reindexed : (reindex σ σ (z.toSquareBlockProp r)).PosSemidef := hz.submatrix _
   rw [principalMinor, ← det_reindex_self σ]
   exact fischer_det_inequality h_reindexed
-
-/-- Hadamard's inequality: for a positive semidefinite complex matrix z, |det z| is at most the
-product of the |z_ii|.
-
-A weaker form of Hadamard's inequality as in Horn and Johnson, omitting the equality case. -/
-lemma New.hadamard_det_inequality {k : ℕ} {z : Matrix (Fin k) (Fin k) ℂ} (hz : z.PosSemidef) :
-    ‖z.det‖ ≤ ∏ i : Fin k, ‖z i i‖ := by
-  obtain ⟨A, rfl⟩ := posSemidef_iff_eq_conjTranspose_mul_self.1 hz
-  let v (i : Fin k) : EuclideanSpace ℂ (Fin k) := WithLp.toLp 2 (A.col i)
-  have h_gram : gram ℂ v = Aᴴ * A :=
-    Matrix.ext fun i j ↦
-      (EuclideanSpace.inner_toLp_toLp (A.col i) (A.col j)).trans (dotProduct_comm _ _)
-  rw [← h_gram, ← Complex.re_eq_norm.mpr (posSemidef_gram ℂ v).det_nonneg]
-  simpa [gram_apply, inner_self_eq_norm_sq_to_K] using re_det_gram_le_prod_norm_sq (𝕜 := ℂ) v
 
 end FischerInequality
 

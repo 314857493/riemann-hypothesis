@@ -347,6 +347,17 @@ private lemma sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n]
   · nlinarith [sum_mul_le_of_sign_mul_nonneg hu sum_all h_sign, sum_pos]
   · nlinarith [sum_mul_le_of_sign_mul_nonpos hB sum_all h_sign, sum_pos, log_pos hy]
 
+/-- If `s k ∈ {±1}` and `0 ≤ s k * x k` for all `k` with `∑ k, x k = 0`, then the positive entries
+make up half of `∑ k, |x k|`: `2 * ∑ k with s k = 1, x k = ∑ k, |x k|`. -/
+private lemma two_mul_sum_filter_eq_sum_abs {n : Type} [Fintype n] {s : n → ℤˣ} {x : n → ℝ}
+    (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0) :
+    2 * ∑ k : n with s k = 1, x k = ∑ k : n, |x k| := by
+  have abs_eq (k : n) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
+    obtain hk | hk := Int.units_eq_one_or (s k)
+    · simp [hk, abs_of_nonneg (by simpa [hk] using hx k), two_mul]
+    · simp [hk, abs_of_nonpos (by simpa [hk] using hx k)]
+  simp only [abs_eq, sum_sub_distrib, ← mul_sum, ← sum_filter, sum_x, sub_zero]
+
 /-- Let `o` put the signs `1` first (`IsPosFirstOrder s o`), let `u` have gap `1` for `s` and
 entries of absolute value at most `B` with `2 ≤ B`, and let `x` sum to `0` with `0 ≤ s k * x k`.
 Suppose `1 - τ * ∑ (x l, o l < a)` is positive for every `a`, `y - η = 1 - (τ / 2) * ∑ |x k|` with
@@ -372,15 +383,9 @@ private lemma norm_diagChar_le_of_log_ratio {n : Type} [Fintype n] [DecidableEq 
       T.sum L = Real.log (1 - τ * T.sum x) := sum_log_sub_log_eq o_inj (fun _ ↦ rfl) T hT
   have sum_all : ∑ k : n, L k = 0 := by simp [telescope, sum_x]
   have sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η) := by
-    -- The positive `x k` make up half of `∑ |x k|`.
-    have abs_eq (k : n) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
-      obtain hk | hk := Int.units_eq_one_or (s k)
-      · simp [hk, abs_of_nonneg (by simpa [hk] using hx k), two_mul]
-      · simp [hk, abs_of_nonpos (by simpa [hk] using hx k)]
     have h_first (l : n) (hl : s l ≠ 1) (k : n) (hk : s k = 1) : o k < o l :=
       ho.2 k l hk ((Int.units_eq_one_or (s l)).resolve_left hl)
-    rw [telescope _ (by simpa using h_first), ht]
-    simp only [abs_eq, sum_sub_distrib, ← mul_sum, ← sum_filter, sum_x]
+    rw [telescope _ (by simpa using h_first), ht, ← two_mul_sum_filter_eq_sum_abs hx sum_x]
     ring_nf
   -- `L k` has the sign of `-τ * s k`.
   have h_diff (k : n) : (s k : ℝ) * (p (o k + 1) - p (o k)) = -τ * ((s k : ℝ) * x k) := by

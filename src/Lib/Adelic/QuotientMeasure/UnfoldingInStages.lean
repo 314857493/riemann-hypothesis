@@ -54,17 +54,6 @@ variable {G H V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (μ : Measure G) [IsHaarMeasure μ]
   (ν : Measure H) [IsHaarMeasure ν]
 
-private lemma identDistrib_cutoffMeasure_quotMeasure {G Y : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
-    [MeasurableSpace G] [BorelSpace G] [MeasurableSpace Y]
-    {Γ : Subgroup G} [DiscreteTopology Γ] {μ : Measure G} [SFinite μ]
-    [SMulInvariantMeasure Γ G μ] {F : G → Y} (hF : Measurable F) (hF_inv : Γ.FixesLeft F) :
-    IdentDistrib F F (Γ.cutoffMeasure μ) (Γ.quotMeasure μ) := by
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  have hβ := New.isCutoff_chosenCutoff (count : Measure Γ) (X := G)
-  exact MeasureTheory.IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hF fun γ g ↦
-    hF_inv γ γ.property g
-
 /-- Let `π : H → G` be a continuous surjective homomorphism with `π Λ ≤ Γ` (both discrete), and let
 `μ` and `ν` be Haar measures on `G` and `H` that are also right invariant. There is a real `c` such
 that, for all measurable left `Γ`-invariant `F`, the integral of `F ∘ π` over `Λ \ H` is `c` times
