@@ -739,29 +739,29 @@ along `Q` at scale `c * P.jetScale s` has norm at most
 `exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) * (2 * L + 2) ^ card (P.Φ s × n' × n)
 * A`. -/
 private lemma norm_jet_pairWeil_finHeisenbergOp_le
-    {ea eb : P.Φ s → ℤ} {a b : AutChar (P.E s)}
+    {ea eb : P.Φ s → ℤ} (a b : AutChar (P.E s))
     {ψ ψ' : (w : FinPlace (P.E s)) → MulChar (ResField w) ℂ}
-    [AutChar.HasWeight a ea ψ] [hb : AutChar.HasWeight b eb ψ']
+    [AutChar.HasWeight a ea ψ] [AutChar.HasWeight b eb ψ']
     (σ' : Gal(ℂ/P.K)) {c : ℂ} (g : Gf (P.E s) n) (h : Gf (P.E s) n')
     {Q : MvPolynomial (P.Φ s × n' × n) ℂ} {L : ℕ} {w A T : ℝ}
-    (hT' : ‖σ' c‖ ^ 2 / P.bigOmega s ≤ T) (hQ' : HasConjugateGrowth σ' Q T L w A)
-    (x : n' × n → 𝔸f (P.E s)) :
-    ‖σ' (jetPairing Q (jetSeries ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')) (c * P.jetScale s)
-        (pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b ((1, g), 1, h)
-          (((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).finHeisenbergOp x
-            (intVacuum ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')))))))‖ ≤
-      exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
-        (2 * L + 2) ^ card (P.Φ s × n' × n) * A := by
+    (hT' : ‖σ' c‖ ^ 2 / P.bigOmega s ≤ T) (hQ' : HasConjugateGrowth σ' Q T L w A) :
+    let V : Space (P.E s) (n' × n) (homSigns 1 1) := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')
+    let W : 𝒮 V →L[ℂ] 𝒮 V :=
+      pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b ((1, g), 1, h)
+    let C : ℝ := exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
+      (2 * L + 2) ^ card (P.Φ s × n' × n)
+    ∀ x : n' × n → 𝔸f (P.E s),
+      ‖σ' (jetPairing Q (V.jetSeries (c * P.jetScale s)
+        (W (V.finHeisenbergOp x (intVacuum V)))))‖ ≤ C * A := by
+  intro V W C x
   -- `W` is a scalar times `ω` at a finite point `k`, and `ω(k)` moves past the translation.
   -- The conjugates of the scalars have norm one.
-  set V : Space (P.E s) (n' × n) (homSigns 1 1) := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')
-  set p : G (P.E s) (1 : n → ℤˣ) × G (P.E s) (1 : n' → ℤˣ) := ((1, g), 1, h) with hp
-  set W : 𝒮 V →L[ℂ] 𝒮 V := pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b p with hW
+  let p : G (P.E s) (1 : n → ℤˣ) × G (P.E s) (1 : n' → ℤˣ) := ((1, g), 1, h)
   let k : Gf (P.E s) (n' × n) := (G.onHom p).2
   obtain ⟨ζ, hζ, h_fin⟩ := V.exists_isOfFinOrder_finHeisenbergOp_eq_smul_rho (k.val.val *ᵥ x)
   have h_move : W (V.finHeisenbergOp x (intVacuum V)) =
       (pairChar a b p * ζ) • V.ϱ (finVec (k.val.val *ᵥ x)) (V.ω (1, k) (intVacuum V)) := by
-    rw [hW, pairWeil_apply, hp, G.onHom_fin, omega_finHeisenbergOp, h_fin, mul_smul]
+    rw [pairWeil_apply, G.onHom_fin, omega_finHeisenbergOp, h_fin, mul_smul]
     rfl
   have h_unit : ‖σ' (pairChar a b p * ζ)‖ = 1 := by
     rw [map_mul, norm_mul, P.norm_map_pairChar σ' g h, one_mul]
@@ -794,20 +794,18 @@ lemma norm_jet_le_of_isVacuumCombination
   -- an automorphism `σ'` over `P.K` that gives the same norms.
   obtain ⟨σ', hσ'⟩ := P.exists_algEquiv_norm_eq σ
   obtain ⟨r, h_size, rfl⟩ := hf
-  set V : Space (P.E s) (n' × n) (homSigns 1 1) := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')
-  let C : ℝ := exp (P.constantBound * (P.q₁ s * card (n' × n) + 1) ^ 2 + w) *
-    (2 * L + 2) ^ card (P.Φ s × n' × n)
   have hT' : ‖σ' c‖ ^ 2 / P.bigOmega s ≤ T := by rwa [← hσ' c]
   have hQ' : HasConjugateGrowth σ' Q T L w A := by simpa only [HasConjugateGrowth, hσ'] using hQ
+  have h_single := P.norm_jet_pairWeil_finHeisenbergOp_le a b σ' g h hT' hQ'
+  extract_lets V W C at h_single
   let J (x : n' × n → 𝔸f (P.E s)) : ℂ :=
-    jetPairing Q (V.jetSeries (c * P.jetScale s)
-      (pairWeil (stdSpace (P.E s) n) (stdSpace (P.E s) n') a b ((1, g), 1, h)
-        (V.finHeisenbergOp x (intVacuum V))))
+    jetPairing Q (V.jetSeries (c * P.jetScale s) (W (V.finHeisenbergOp x (intVacuum V))))
   have h_term (x : n' × n → 𝔸f (P.E s)) : ‖σ (J x)‖ ≤ C * A := by
     rw [hσ']
-    exact P.norm_jet_pairWeil_finHeisenbergOp_le σ' g h hT' hQ' x
+    exact h_single x
   calc _ = ‖∑ x ∈ r.support, σ (r x) * σ (J x)‖ := by
         simp only [J, map_sum, map_smul, smul_eq_mul, map_mul]
+        rfl
     _ ≤ ∑ x ∈ r.support, ‖σ (r x)‖ * (C * A) :=
         norm_sum_le_of_le _ fun x _ ↦ by grw [norm_mul, h_term]
     _ ≤ B * (C * A) := by grw [← sum_mul, h_size σ]
