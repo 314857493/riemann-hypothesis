@@ -190,7 +190,7 @@ theorem exists_hasNormalForm_jetSeries [Fintype n] [DecidableEq n] {ε : n → �
   -- A resolution writes the series as a theta product times an integral series; such series have
   -- the normal form, and scaling by a `p`-integral number keeps it.
   have hp_not_dvd : ¬p ∣ P.q₁ s := fun h_dvd ↦
-    hp_nonsplit (P.chiK_eq_one_of_dvd Fact.out h_dvd)
+    hp_nonsplit (P.chiK_eq_one_of_dvd h_dvd)
   obtain ⟨ϖ, l, hϖ, -, h_normalForm_thetaProd⟩ := P.exists_hasNormalForm s hp_nonsplit
   obtain ⟨J, _, u, m, h_resolution, hu, H, hH, h_theta⟩ :=
     exists_jetSeries_map_eq_thetaProd_pow_mul (N := 1) one_ne_zero (by simp) hf
