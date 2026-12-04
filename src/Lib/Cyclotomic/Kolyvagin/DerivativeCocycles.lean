@@ -1,8 +1,8 @@
 module
 
 import Mathlib.Order.Interval.Finset.Box
-import Mathlib.RingTheory.ZMod.UnitsCyclic
 import Mathlib.Tactic.Linter.Style
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.DiscreteLog
 public import Lib.Cyclotomic.Stickelberger
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 import Lib.Adelic.Adeles.LocalFactors
@@ -157,18 +157,6 @@ private lemma cyclotomicPowDirichlet_succ_smul
   have hax : m • a • x = 0 := by rw [smul_comm m a, hx, smul_zero]
   rw [cyclotomicPowDirichlet_smul hg hx, cyclotomicPowDirichlet_smul hg hax]
   module
-
-/-- Discrete logarithm: for a prime `q ≡ 1 mod k` there is a homomorphism `L` from `(ℤ/q)ˣ` to
-`ℤ/k` (written multiplicatively) that sends some unit `g` to `1`, so `L` is onto. -/
-lemma exists_monoidHom_units_zmod_eq_ofAdd_one {q : Nat.Primes} {k : ℕ} (hq : q ≡ 1 [MOD k]) :
-    ∃ L : (ZMod q)ˣ →* Multiplicative (ZMod k), ∃ g : (ZMod q)ˣ, L g = ofAdd 1 := by
-  obtain ⟨g, gen⟩ := (isCyclic_units_prime q.prop).exists_zpow_surjective
-  have h_gen (x : (ZMod q)ˣ) : x ∈ Subgroup.zpowers g := Subgroup.mem_zpowers_iff.mpr (gen x)
-  -- `k` divides `q - 1`, the order of `g`.
-  have h_order : k ∣ orderOf g := by
-    simp [orderOf_eq_card_of_forall_mem_zpowers h_gen, Nat.totient_prime q.prop, hq.symm.dvd']
-  obtain ⟨L, hL⟩ := exists_zmod_log_of_dvd_orderOf h_gen h_order
-  exact ⟨L, g, hL⟩
 
 /-- An `m`-th root of unity `u` of `Ω` is moved alike by `γ` and by its conjugate `g γ g⁻¹`. -/
 lemma galUnitsRep_conj_of_nsmul_eq_zero (γ g : Gal(Ω/ℚ)) {u : DiscreteUnits Ω} (hu : m • u = 0) :
@@ -939,7 +927,8 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
   -- Discrete logarithms `L q` onto `ℤ/lⁿ`, for `q ∈ P`.
   have exists_log : ∀ q ∈ P, ∃ L : (ZMod q)ˣ →* Multiplicative (ZMod (l ^ n)),
       ∃ v : (ZMod q)ˣ, L v = ofAdd 1 :=
-    fun q hq ↦ exists_monoidHom_units_zmod_eq_ofAdd_one (hP_one q hq).of_mul_left.of_mul_left
+    fun q hq ↦ ZMod.exists_monoidHom_units_eq_ofAdd_one q.prop
+      (hP_one q hq).of_mul_left.of_mul_left
   choose! L hL using exists_log
   let κ (S : Finset Nat.Primes) (g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
     derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g
