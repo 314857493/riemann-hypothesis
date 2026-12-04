@@ -2,6 +2,7 @@ module
 
 import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
+import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Integral.Pi
 import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.Topology.Algebra.Group.Units
@@ -353,7 +354,7 @@ private lemma IsFillingData.pow_mul_groupMeasure_le_of_relIndex_eq (h : S.IsFill
     _ ≤ (S.levelPrime 0 ^ (t + 1) : ℕ) * μ Z := by grw [hB_le, Nat.cast_pow]
     _ ≤ Z.val.relIndex K * μ Z := by gcongr
     _ = μ K := by
-      rw [hK, ← relIndex_mul_measure_inf unitaryLevel_open_compact.right Z.isOpen,
+      rw [hK, ← Subgroup.relIndex_mul_measure_inf unitaryLevel_open_compact.right Z.isOpen,
         inf_of_le_left Z.prop.right]
 
 /-- Let `S` be an admissible filling with base `b = S.b`, and `F` a filling datum at `T`, where
