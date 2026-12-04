@@ -240,10 +240,15 @@ lemma deriv_translatedX (z : ℂ) :
     deriv C.translatedX z = 2 * C.translatedY z + C.a₁ * C.translatedX z := by
   simp [translatedX.eq_unfold, translatedY, deriv_comp_add_const, fieldEq]
 
+section OffShiftLattice
+
+variable (hz : z + C.t ∉ C.Λ)
+include hz
+
 /-- Let t be the point of order two of C and a₁ the chosen square root of 12℘(t). For z with z + t ∉
 Λ, the derivative of y at z is 1 + 3x(z)² − a₁y(z). Here x(z) = ℘(z + t) − ℘(t) is `translatedX` and
 y(z) = ½(℘′(z + t) − a₁x(z)) is `translatedY`. -/
-lemma deriv_translatedY_eq (hz : z + C.t ∉ C.Λ) :
+lemma deriv_translatedY_eq :
     deriv C.translatedY z = 1 + 3 * C.translatedX z ^ 2 - C.a₁ * C.translatedY z := by
   -- Differentiate y(z) = ½(℘′(z + t) − a₁x(z)) by ℘″ = 6℘² − g₂/2.
   have h_deriv : deriv C.translatedY z = (6 * ℘[C.periodPair] (z + C.t) ^ 2 - C.g₂ / 2 -
@@ -257,7 +262,7 @@ lemma deriv_translatedY_eq (hz : z + C.t ∉ C.Λ) :
 (normalised so that ℘''(t) = 2), and let `a₁` be the chosen square root of 12℘(t). Then the function
 `x(z) = ℘(z + t) - ℘(t)` satisfies the differential equation `x'² = x (4 x² + a₁² x + 4)` away from
 its poles `t + Λ`. -/
-lemma deriv_translatedX_sq (hz : z + C.t ∉ C.Λ) :
+lemma deriv_translatedX_sq :
     deriv C.translatedX z ^ 2 =
       C.translatedX z * (4 * C.translatedX z ^ 2 + C.a₁ ^ 2 * C.translatedX z + 4) := by
   -- Expand ℘′² = 4℘³ − g₂℘ − g₃ at the root ℘(t), where 12℘(t) = a₁² and 12℘(t)² − g₂ = 4.
@@ -269,7 +274,7 @@ lemma deriv_translatedX_sq (hz : z + C.t ∉ C.Λ) :
 two of `C` (normalised so that ℘''(t) = 2) and let `a₁` be the chosen square root of 12℘(t). If
 z + t ∉ Λ, then x(z) = ℘(z + t) − ℘(t) (`translatedX`) and y(z) = ½(℘′(z + t) − a₁x(z))
 (`translatedY`) satisfy the Weierstrass equation y(z)² + a₁x(z)y(z) = x(z)³ + x(z). -/
-lemma weierstrass_equation (hz : z + C.t ∉ C.Λ) :
+lemma weierstrass_equation :
     C.translatedY z ^ 2 + C.a₁ * C.translatedX z * C.translatedY z =
       C.translatedX z ^ 3 + C.translatedX z := by
   -- Substitute x′ = 2y + a₁x into the differential equation for x.
@@ -280,7 +285,7 @@ lemma weierstrass_equation (hz : z + C.t ∉ C.Λ) :
 
 /-- Addition formula: if z + t ∉ Λ, then θ(z + w)θ(z − w) = θ(z)²(θ(w)² − x(z)σ(w)²) for all complex
 w, where x(z) = ℘(z + t) − ℘(t) is `translatedX` and σ is the sigma function of Λ. -/
-lemma theta_add_mul_theta_sub (hz : z + C.t ∉ C.Λ) (w : ℂ) :
+lemma theta_add_mul_theta_sub (w : ℂ) :
     C.θ (z + w) * C.θ (z - w) = C.θ z ^ 2 * (C.θ w ^ 2 - C.translatedX z * C.σ w ^ 2) := by
   -- For `w ∉ Λ`, by `theta_sq`, this is the addition formula for `σ` at `z + t` and `w`.
   revert w
@@ -292,6 +297,8 @@ lemma theta_add_mul_theta_sub (hz : z + C.t ∉ C.Λ) (w : ℂ) :
       t_notMem, hw, fieldEq] using h
   rw [add_right_comm z, sub_add_eq_add_sub, translatedX]
   linear_combination sigma_add_mul_sigma_sub hz hw
+
+end OffShiftLattice
 
 /-- `C.translatedX` is analytic at `0`. -/
 @[fun_prop]
