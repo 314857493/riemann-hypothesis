@@ -1,12 +1,12 @@
 module
 
+import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.UpperBound.Seesaw.EdgePairEvaluation
 public import Lib.Weil.Periods.BesselIntegral
 public import Lib.Weil.Periods.Equivariant
 import Lib.General.Measure.IntegralOperators
-import Lib.Adelic.Hecke.ClassSums
 
 /-!
 # The Poincaré map
@@ -90,16 +90,14 @@ variable {J : Subgroup (Gf E n)} (K : Subgroup (Gf E n)) [Fintype (K ⧸ J.subgr
 representatives of `K / (J ∩ K)` is right invariant under `K`. -/
 lemma hasLevel_levelTrace {z : V.Form e} (hz : HasLevel z J) :
     HasLevel (z.levelTrace J K) K := by
+  let ρ := (V.formRep e).comp K.subtype
+  have h_fixed (h : J.subgroupOf K) : ρ h z = z :=
+    Subtype.ext (funext (hz h h.property))
   intro k hk x
-  rw [levelTrace_apply, levelTrace_apply]
-  -- Left multiplication by `k` permutes the cosets of `J ∩ K` in `K` (`sum_mul_out`).
-  let i : K →* G E s := (MonoidHom.inr (GInf E s) (Gf E n)).comp K.subtype
-  have h_inv (a j : K) (hj : j ∈ J.subgroupOf K) : z (x * i (a * j)) = z (x * i a) := by
-    rw [map_mul, ← mul_assoc]
-    exact hz j hj (x * i a)
-  have h_sum := sum_mul_out (J.subgroupOf K) (fun a : K ↦ z (x * i a)) h_inv (⟨k, hk⟩ : K)
-  simp only [map_mul, ← mul_assoc] at h_sum
-  simpa only [i, MonoidHom.comp_apply, MonoidHom.inr_apply, Subgroup.subtype_apply] using h_sum
+  have h_trace : V.formRep e k (z.levelTrace J K) = z.levelTrace J K := by
+    simpa only [Representation.relNorm_apply, levelTrace, ρ, MonoidHom.comp_apply,
+      Subgroup.coe_subtype] using Representation.relNorm_apply_eq_self ρ h_fixed ⟨k, hk⟩
+  exact congrArg (fun w : V.Form e ↦ w x) h_trace
 
 /-- Let `y` be a form of level `K` and `z` any form. The integral against `y` of the sum of the
 translates of `z` under representatives of `K / (J ∩ K)` is `[K : J ∩ K]` times the integral of
