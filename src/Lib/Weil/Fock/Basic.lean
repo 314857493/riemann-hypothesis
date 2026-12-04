@@ -2,7 +2,6 @@ module
 
 import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
-import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 public import Mathlib.RingTheory.Coalgebra.IsFrobenius
@@ -179,15 +178,6 @@ namespace New.Fock
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {ε : ι → ℤˣ} (u : USign ε)
 
-@[simp]
-lemma posProj_mul_posProj : posProj ε * posProj ε = posProj ε := by
-  simp [posProj]
-
-omit [Fintype ι] in
-@[simp]
-lemma conjTranspose_posProj : (posProj ε)ᴴ = posProj ε := by
-  simp [posProj]
-
 attribute [simp] conjTranspose_signMatrix
 
 omit [Fintype ι] in
@@ -236,8 +226,6 @@ end FockSignProjections
 
 * `New.Fock.beta_mul_realVac`: the translated Gaussian is the reproducing kernel `exp (ζ(y)* ζ(x))`
   times two Gaussians, where `ζ = New.Fock.holomorphicCoord ε` conjugates the positive coordinates.
-* `New.Fock.integral_exp_holomorphicCoord`: the reproducing formula for exponentials, a Gaussian
-  integral.
 * `New.Fock.isVacuum_realVac`: the Gaussian is a vacuum for the real Heisenberg datum.
 -/
 
@@ -282,19 +270,6 @@ lemma integrable_exp_mul_realVac (C : ℝ) :
     Integrable (fun u : ι → ℂ ↦ Real.exp (C * ‖u‖) * ‖realVac u‖) (normalizedVolume ι) := by
   simpa only [gaussian_eq_realVac, measure_eq_normalizedVolume] using
     TauCeti.Fock.integrable_exp_mul_norm_gaussian (ι := ι) C
-
-/-- The reproducing formula of Fock space for an exponential. With ζ = `New.Fock.holomorphicCoord` ε
-z and F(ζ) = exp(c · ζ), the integral of F(ζ) exp(conj ζ · ζ₀) exp(−|z|²) over z in ℂ^ι, for the
-normalised Lebesgue measure `New.Fock.normalizedVolume`, is F(ζ₀). A case of Bargmann's reproducing
-formula for entire functions (Folland, *Harmonic Analysis in Phase Space*). -/
-lemma integral_exp_holomorphicCoord (c ζ₀ : ι → ℂ) :
-    ∫ z : ι → ℂ, exp (c ⬝ᵥ holomorphicCoord ε z) * exp (star (holomorphicCoord ε z) ⬝ᵥ ζ₀) * exp
-      (-(star z ⬝ᵥ z))
-      ∂normalizedVolume ι = exp (c ⬝ᵥ ζ₀) := by
-  have h := TauCeti.integral_cexp_reproducing (by norm_num : (0 : ℝ) < 1)
-    (fun i ↦ decide (ε i = 1)) c ζ₀
-  rw [← TauCeti.Fock.measure_def, measure_eq_normalizedVolume] at h
-  simpa [dotProduct, holomorphicCoord_eq, ← conj_mul'] using h
 
 /-- The Gaussian `New.Fock.realVac` is a vacuum for the Heisenberg datum `New.Fock.realHeisenberg ε`
 and the normalised measure `New.Fock.normalizedVolume`. -/
