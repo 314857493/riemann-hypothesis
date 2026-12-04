@@ -876,6 +876,31 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
       = (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := rfl
     _ = T y η := by rw [h_one, h_range, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
+/-- The image of the Cartan product under the mixed Cartan embedding is the tensor product of the
+two Schur images. -/
+private lemma mixedCartan_mulVec_weylRep_mulVec_cartanProduct
+    (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km) (ε : N ⊕ m ≃ n)
+    {K : Type} [Field K] [CharZero K]
+    (y : WeylIndex N kp → K) (η : WeylIndex m km → K) (g : Φ → GL n K) :
+    (mixedCartan n kp km).matrix.map (↑) *ᵥ weylRep (mixedWeight n kp km)
+      (mixedDetExp n km) g *ᵥ cartanProduct ε 1 y η =
+      (vecMulVec (schur kp (fun τ : Φ ↦ (g τ).val.submatrix id (ε ∘ inl)) *ᵥ y)
+        (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
+  -- `MixedCartanEmbedding.intertwines` moves `g` across `mixedCartan`, and
+  -- `mixedCartan_mulVec_cartanProduct` computes the vector it then acts on.
+  calc _ = schur kp (fun τ : Φ ↦ (g τ).val) ⊗ₖ schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
+          (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := by
+        rw [MixedCartanEmbedding.intertwines]
+    _ = (vecMulVec
+          (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
+          (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
+            schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
+        rw [mixedCartan_mulVec_cartanProduct hkp hkm, kronecker_mulVec_vec_transpose_vecMulVec]
+    _ = _ := by
+        -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
+        simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
+          mul_inclMatrix]
+
 /-- Let `ε : N ⊕ m ≃ n` split the letters, suppose `kp` and `km` satisfy `HasColumnsBelow`
 (`card N ≤ card n` with `kp τ h = 0` for `card N ≤ h < card n`, likewise for `m`, `km`), and let `K`
 be a field of characteristic zero. Take `y` of weight `kp`, `η` of weight `km`, and
@@ -888,24 +913,7 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
     (η : WeylIndex m km → K) (g : Φ → GL n K) :
     weylRep (mixedWeight n kp km) (mixedDetExp n km) g *ᵥ cartanProduct ε 1 y η =
       cartanProduct ε g y η := by
-  -- `MixedCartanEmbedding.intertwines` moves `g` across `mixedCartan`, and
-  -- `mixedCartan_mulVec_cartanProduct` computes the vector it then acts on.
-  have h_image : (mixedCartan n kp km).matrix.map (↑) *ᵥ weylRep (mixedWeight n kp km)
-      (mixedDetExp n km) g *ᵥ cartanProduct ε 1 y η =
-        (vecMulVec (schur kp (fun τ : Φ ↦ (g τ).val.submatrix id (ε ∘ inl)) *ᵥ y)
-          (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ.submatrix id (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
-    calc _ = schur kp (fun τ : Φ ↦ (g τ).val) ⊗ₖ schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
-            (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := by
-          rw [MixedCartanEmbedding.intertwines]
-      _ = (vecMulVec
-            (schur kp (fun τ : Φ ↦ (g τ).val) *ᵥ schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
-            (schur km (fun τ : Φ ↦ (g τ)⁻¹.valᵀ) *ᵥ
-              schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
-          rw [mixedCartan_mulVec_cartanProduct hkp hkm, kronecker_mulVec_vec_transpose_vecMulVec]
-      _ = _ := by
-          -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
-          simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
-            mul_inclMatrix]
+  have h_image := mixedCartan_mulVec_weylRep_mulVec_cartanProduct hkp hkm ε y η g
   rw [cartanProduct_apply ε g, ← h_image, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
 /-- Let ε : N ⊕ m ≃ n split the letters, and let `kp`, `km` satisfy `HasColumnsBelow`: card N, card
