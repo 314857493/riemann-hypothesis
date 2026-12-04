@@ -669,7 +669,7 @@ the `i < j` of type `e`; and the length of `Z / Z₀` plus the length of `Z₁` 
 is at most `b e`, for every submodule `Z₁ ≤ Z₀` whose members vanish at all `τ k` and have
 `c (φ (j, true)) = c (φ (j, false))` for `j` of type `e`. -/
 lemma exists_mem_fittingIdeal_character [DVR O] [Fintype J] [LinearOrder J] [DecidableEq G] {t : ℕ}
-    {ξ : Fin t → G →* O} [Fintype W] [DecidableEq W] {δ : W → G} {s₀ s : Finset G}
+    {ξ : Fin t → G →* O} [Fintype W] {δ : W → G} {s₀ s : Finset G}
     {z : G → W ⊕ s₀ ⊕ s → O} (hz : AreCoordinates u (ribetGenerators δ s₀ s) z)
     {γ a : G} (hξγ : ∀ e : Fin t, ξ e γ = 1) (c₁ : O) (hp : p ≠ 0) {C : O} (ty : J →o Fin t)
     {b : Fin t → ℕ∞} (e : Fin t) (hε : ∀ k : J × Bool, p ∣ (ε k.1).eval (ξ e (φ k)) - 1)
@@ -687,6 +687,7 @@ lemma exists_mem_fittingIdeal_character [DVR O] [Fintype J] [LinearOrder J] [Dec
             (fromRows (-of fun (i : s₀) (j : s) ↦ polyChar J (ξ e) (ν i (inr (inr j))))
               (1 : Matrix s s (MvPolynomial J O))) ∘ₗ evalRowAtChar J (ξ e) W (s₀ ⊕ s)) ⊔
         (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j} • ⊤) := by
+  let : DecidableEq W := Classical.decEq W
   let Λ : Type := MvPolynomial J O
   let η : Λ[G] →ₐ[Λ] Λ := polyChar J (ξ e)
   let v : (W ⊕ s₀ ⊕ s → O) →ₗ[O] W ⊕ s₀ ⊕ s → Λ[G] := coordRows J (W ⊕ s₀ ⊕ s)
@@ -799,7 +800,7 @@ cocycles for a `ξ e` a member that vanishes on `s` is zero (`IsDetectedBy`). Th
 rows `ν i`, for `ρ₀ = n + (1 - n) (a - 1)` with `n = c₁ (γ - 1)` (`tiedNormalizer`), whose `s₀`-part
 is the unit vector `i` on every character. -/
 lemma exists_unit_rows_mem_tiedRows [DVR O] [DecidableEq G] {t : ℕ} {ξ : Fin t → G →* O}
-    [Fintype W] [DecidableEq W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
+    [Fintype W] {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
     (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} (hξγ : ∀ e : Fin t, ξ e γ = 1)
     (c₁ : O) (hp : p ≠ 0)
     (h_detect : ∀ (e : Fin t) (Z : Submodule O (G → Unit → QuotSpan p)),
@@ -807,6 +808,7 @@ lemma exists_unit_rows_mem_tiedRows [DVR O] [DecidableEq G] {t : ℕ} {ξ : Fin 
     ∃ ν : s₀ → W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G],
       (∀ i : s₀, ν i ∈ tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)) ∧
       ∀ (e : Fin t) (i j : s₀), polyChar J (ξ e) (ν i (inr (inl j))) = if j = i then 1 else 0 := by
+  let : DecidableEq W := Classical.decEq W
   let N : Submodule (MvPolynomial J O)[G] (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) :=
     tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)
   -- The forms modulo `p` that kill the image of `N` give cocycles, so `s` detects them.
