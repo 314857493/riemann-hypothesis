@@ -97,17 +97,9 @@ lemma thickeningOver.mulMu_algebraMap_mul_thickeningProj [EmbeddedInQpBar p k] (
     (χ : ℤ_[p]) (x : c.Thickening) :
     mulMu c (c.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) χ) * c.thickeningProj x) =
       algebraMap ℤ_[p] c.Thickening χ * (algebraMap Ainf c.Thickening mu * x) := by
-  let z : PadicAlgCl p := algebraMap ℤ_[p] (PadicAlgCl p) χ
-  let lift : c.Thickening := c.uniqueLift z
-  have h_proj : c.thickeningProj lift = c.genericStructureMap z :=
-    c.thickeningProj_uniqueLift z
-  have h_lift : lift = algebraMap ℤ_[p] c.Thickening χ := c.uniqueLift.commutes χ
-  let m : c.Thickening := mulMu c (c.thickeningProj x)
-  have h_mul : mulMu c (c.genericStructureMap z * c.thickeningProj x) = lift * m :=
-    (congrArg (fun s : c.GenericRing ↦ mulMu c (s * c.thickeningProj x)) h_proj.symm).trans
-      (mulMu_proj_mul c lift (c.thickeningProj x))
-  exact h_mul.trans ((congrArg (lift * ·) (mulMu_thickeningProj c x)).trans
-    (congrArg (· * (algebraMap Ainf c.Thickening mu * x)) h_lift))
+  rw [← c.thickeningProj_padicInt χ]
+  exact (mulMu_proj_mul c _ (c.thickeningProj x)).trans
+    (congrArg (algebraMap ℤ_[p] c.Thickening χ * ·) (mulMu_thickeningProj c x))
 
 /-- For a `p`-adic test `c` with ring `R`, let `ι = mulMu` be the additive map from `K = R[1/p]` to
 `B = W(R♭)[1/p]/(ker θ)²` sending `θ(x)` to the class of `μx`, where `μ = [ε] − 1`. For `g ∈ G_p`,
