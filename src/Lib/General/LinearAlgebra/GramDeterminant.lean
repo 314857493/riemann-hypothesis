@@ -22,8 +22,6 @@ import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 * `New.norm_det_mul_det_gram_mul_det_le_one`: a bound on a Gram determinant times `conj (det u')`
   and `det u` in a nonarchimedean field when the inner products of the families transformed by `u'`
   and `u` have norm at most `1`.
-* `New.formGram`, `New.norm_det_formGram_le`: Gram matrices for a form given by a matrix and
-  Hadamard's inequality for a positive semidefinite form.
 
 Notions from other files:
 
@@ -95,39 +93,5 @@ lemma norm_det_mul_det_gram_mul_det_le_one {F : Type} [NormedField F] [IsUltrame
   simpa [mul_assoc] using h_det
 
 end Gram
-
-section FormGram
-
-variable {I S : Type*} [Fintype I]
-
-/-- The matrix of the products `star (v i) ⬝ᵥ G *ᵥ v k` of a family `v` for the form `G`. -/
-def formGram {R : Type*} [NonUnitalNonAssocSemiring R] [Star R] (G : Matrix I I R)
-    (v : S → I → R) : Matrix S S R :=
-  of fun i k ↦ star (v i) ⬝ᵥ G *ᵥ v k
-
-/-- The matrix `formGram G v` of a positive semidefinite form is positive semidefinite. -/
-lemma posSemidef_formGram {R : Type*} [CommRing R] [PartialOrder R] [StarRing R]
-    {G : Matrix I I R} (hG : G.PosSemidef) (v : S → I → R) :
-    (formGram G v).PosSemidef := by
-  have h_eq : formGram G v = (of v)ᵀᴴ * G * (of v)ᵀ := by
-    exact Matrix.ext fun i k ↦ (Matrix.mul_mul_apply (of v)ᵀᴴ G (of v)ᵀ i k).symm
-  rw [h_eq]
-  exact hG.conjTranspose_mul_mul_same _
-
-/-- For a positive semidefinite form `G`, if each diagonal product `star (v i) ⬝ᵥ G *ᵥ v i` of a
-family `v` of `n` vectors is at most `exp h`, then `‖det (formGram G v)‖ ≤ exp (n * h)`
-(Hadamard's inequality). -/
-lemma norm_det_formGram_le {G : Matrix I I ℂ} (hG : G.PosSemidef) {n : ℕ} {v : Fin n → I → ℂ}
-    {h : ℝ}
-    (hv : ∀ i : Fin n, (star (v i) ⬝ᵥ G *ᵥ v i).re ≤ exp h) :
-    ‖(formGram G v).det‖ ≤ exp (n * h) := by
-  calc ‖(formGram G v).det‖ ≤ ∏ i : Fin n, ‖formGram G v i i‖ :=
-        hadamard_det_inequality (posSemidef_formGram hG v)
-    _ ≤ ∏ _i : Fin n, exp h := by
-        gcongr with i
-        simpa [formGram, Complex.re_eq_norm.mpr (hG.dotProduct_mulVec_nonneg (v i))] using hv i
-    _ = exp (n * h) := by rw [Fin.prod_const, exp_natCast_mul]
-
-end FormGram
 
 end New
