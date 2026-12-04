@@ -45,15 +45,31 @@ See `New.Spanning.Bessel.CutTailBound` for related work.
 
 open Matrix MeasureTheory Complex Subgroup ComplexConjugate
 
+/-- Pairing two linear combinations of the coordinates of `W` uses the matrix
+of integrals of `Wᵢ conj Wⱼ`. -/
+private lemma integral_dotProduct_mul_conj {X I : Type*} [MeasurableSpace X] [Fintype I]
+    {μ : Measure X} {W : X → I → ℂ}
+    (h : ∀ i j, Integrable (fun y ↦ W y i * conj (W y j)) μ) (a b : I → ℂ) :
+    ∫ y, (a ⬝ᵥ W y) * conj (b ⬝ᵥ W y) ∂μ =
+      ∑ j, ∑ i, a i * (∫ y, W y i * conj (W y j) ∂μ) * conj (b j) := by
+  have expand (y : X) : (a ⬝ᵥ W y) * conj (b ⬝ᵥ W y) =
+      ∑ j, ∑ i, a i * (W y i * conj (W y j)) * conj (b j) := by
+    simp [dotProduct, Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_comm (conj (W y _))]
+  simp (disch := fun_prop) only [expand, integral_finsetSum, integral_mul_const, integral_const_mul]
+
+namespace New.IsBesselFunction
+
+variable {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
+  {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ} {W : 𝔰.G₁ → EuclideanSpace ℂ I}
+  (hW : IsBesselFunction rep W)
+include hW
+
 /-- Let `W : G₁ → ℂ^I` be a Bessel function: a bounded measurable function on the unitary group G₁
 such that `W (u y) = ψ(u) W y` for `u` in the unipotent subgroup 𝖴, with ψ a fixed character, and
 `W (h y) = rep h (W y)` for `h` in the compact unitary group `U(κ)`, which sits in G₁ by
 `RealPlace.embedH`. Translating `W` on the left by `s ∈ U(κ)` does not change the integral of
 `W y i * conj (W y j)` over 𝖴∖G₁. -/
-lemma New.IsBesselFunction.integral_mul_conj_embedH_mul {𝔰 : Shape} {I : Type} [Fintype I]
-    [DecidableEq I] {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
-    {W : 𝔰.G₁ → EuclideanSpace ℂ I} (hW : IsBesselFunction rep W)
-    (s : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (i j : I) :
+lemma integral_mul_conj_embedH_mul (s : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) (i j : I) :
     ∫ y : 𝔰.G₁, W (RealPlace.embedH s * y) i * conj (W (RealPlace.embedH s * y) j)
         ∂besselQuotMeasure =
       ∫ y : 𝔰.G₁, W y i * conj (W y j) ∂besselQuotMeasure := by
@@ -74,36 +90,16 @@ lemma New.IsBesselFunction.integral_mul_conj_embedH_mul {𝔰 : Shape} {I : Type
   -- Equivariance: `s * (u * y) = (s * u * s⁻¹) * (s * y)`.
   simp [Subgroup.smul_def, ← mul_assoc]
 
-/-- Pairing two linear combinations of the coordinates of `W` uses the matrix
-of integrals of `Wᵢ conj Wⱼ`. -/
-private lemma integral_dotProduct_mul_conj {X I : Type*} [MeasurableSpace X] [Fintype I]
-    {μ : Measure X} {W : X → I → ℂ}
-    (h : ∀ i j, Integrable (fun y ↦ W y i * conj (W y j)) μ) (a b : I → ℂ) :
-    ∫ y, (a ⬝ᵥ W y) * conj (b ⬝ᵥ W y) ∂μ =
-      ∑ j, ∑ i, a i * (∫ y, W y i * conj (W y j) ∂μ) * conj (b j) := by
-  have expand (y : X) : (a ⬝ᵥ W y) * conj (b ⬝ᵥ W y) =
-      ∑ j, ∑ i, a i * (W y i * conj (W y j)) * conj (b j) := by
-    simp [dotProduct, Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_comm (conj (W y _))]
-  simp (disch := fun_prop) only [expand, integral_finsetSum, integral_mul_const, integral_const_mul]
-
-namespace New.IsBesselFunction
-
-variable {𝔰 : Shape} {I : Type} [Fintype I] [DecidableEq I]
-  {rep : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) →* unitaryGroup I ℂ}
-  {W : 𝔰.G₁ → EuclideanSpace ℂ I} (hW : IsBesselFunction rep W)
-  (h_int : Integrable W besselQuotMeasure)
-
-include hW h_int
-
 /-- For an integrable Bessel function `W`, each coordinate product `y ↦ W y i * conj (W y j)` is
 integrable with respect to `besselQuotMeasure`. -/
-private lemma integrable_mul_conj (i j : I) :
+private lemma integrable_mul_conj (h_int : Integrable W besselQuotMeasure) (i j : I) :
     Integrable (fun y ↦ W y i * conj (W y j)) besselQuotMeasure :=
   (h_int.eval_piLp i).mul_of_top_left (hW.memLp_top.eval_piLp j).star
 
 /-- The matrix of integrals `(∫ y, W y k * conj (W y l))_{k, l}` of an integrable Bessel function
 `W` of type `rep` commutes with `rep s` for every `s ∈ U(κ)`. -/
-private lemma commute_integral_mul_conj_rep (s : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
+private lemma commute_integral_mul_conj_rep (h_int : Integrable W besselQuotMeasure)
+    (s : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
     Commute (of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure)
       (rep s : Matrix I I ℂ) := by
   let M : Matrix I I ℂ := of fun k l ↦ ∫ y, W y k * conj (W y l) ∂besselQuotMeasure
@@ -124,7 +120,7 @@ private lemma commute_integral_mul_conj_rep (s : U (1 : Matrix 𝔰.κ 𝔰.κ �
 inside `𝔰.G₁`, with `rep` a unitary representation. Suppose that `W` is integrable over 𝖴∖G₁ and
 that every matrix commuting with all `rep h` is scalar. Then the operator `∫ W ⊗ W^*` over 𝖴∖G₁ is
 the scalar `‖W‖₂ ^ 2 / |I|`. -/
-lemma integral_mul_conj_eq
+lemma integral_mul_conj_eq (h_int : Integrable W besselQuotMeasure)
     (h_irred : ∀ M : Matrix I I ℂ,
       (∀ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ), Commute M (rep h : Matrix I I ℂ)) →
         M ∈ Set.range (scalar I))
