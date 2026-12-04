@@ -103,10 +103,8 @@ lemma card_centeredBlock (e : ℤ) (d : ℕ) : (centeredBlock e d).card = d := b
 /-- Negation sends the block e + [d] to the block −e + [d]. -/
 lemma image_neg_centeredBlock (e : ℤ) (d : ℕ) :
     (centeredBlock e d).image Neg.neg = centeredBlock (-e) d := by
-  ext y
-  simp only [Finset.mem_image, neg_eq_iff_eq_neg, exists_eq_right,
-    mem_centeredBlock_iff_abs_lt_and_odd, abs_lt, Int.odd_iff]
-  omega
+  rw [centeredBlock, Finset.image_comm (f' := Neg.neg) (g' := fun x ↦ 2 * (-e) + x)
+    (fun x ↦ by omega), image_neg_doubledBlock, centeredBlock]
 
 /-- From the block rule to matching, for vectors a on C and b on R, where R has d more elements
 than C and b has distinct entries. Suppose three things: the entries of b have the parity of d − 1;
