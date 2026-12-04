@@ -335,14 +335,6 @@ lemma IsUnramifiedOn.mono (hb : IsUnramifiedOn b n A) {A' : Set (FinPlace E)} (h
     IsUnramifiedOn b n A' :=
   fun k hk ↦ hb k (inf_le_inf_left (stdLevel E n) (supportedOn_mono h_sub) hk)
 
-/-- Let `b ∘ det` be unramified on `A`. The coefficient of the vacuum at the chosen representative
-of the coset of a point `u` supported on `A` and its conjugate is the coefficient at `u`. -/
-lemma vacuumCoeff_cosetRep_mk (hb : IsUnramifiedOn b n A) (M : ℕ) {u : Gf E n}
-    (hu : u ∈ supportedOn n A) :
-    vacuumCoeff M b (cosetRep (u : Gf E n ⧸ localLevel n A)).val = vacuumCoeff M b u := by
-  simpa only [one_mul, mul_inv_cancel_left] using
-    vacuumCoeff_mul_mul_of_mem hb M (one_mem _) (inv_mul_cosetRep_mem hu) u
-
 /-- Let `b ∘ det` be unramified on `A`. The sum `vacuumSum` may be computed with any points `r γ`
 that are supported on `A` and its conjugate and represent the cosets of the points integral at
 `A`. -/
