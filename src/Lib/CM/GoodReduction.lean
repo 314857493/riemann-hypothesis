@@ -7,7 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.NumberTheory.SUnitsAndClassNumber
-import TauCeti.Analysis.SpecialFunctions.Elliptic.Torsion
+import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
@@ -402,57 +402,6 @@ end Triple
 
 end IsOrderTwo
 
-/-- If `c⁻¹ L'` is the union of the cosets `L - u` and `L`, with `u ∉ L`, then the sum
-`L'.sumInvPow (c y) 4` of `(l - c y)⁻⁴` over `l ∈ L'` is `c⁻⁴` times the total of the sums of
-`(l - (u + y))⁻⁴` and of `(l - y)⁻⁴` over `l ∈ L`. -/
-lemma sumInvPow_four_of_two_cosets {c : ℂ} (hc : c ≠ 0) (hu : u ∉ L.lattice)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u ∈ L.lattice ∨ x ∈ L.lattice) (y : ℂ) :
-    L'.sumInvPow (c * y) 4 = (L.sumInvPow (u + y) 4 + L.sumInvPow y 4) / c ^ 4 := by
-  classical
-  let f (M : PeriodPair) (z : ℂ) : ℂ → ℂ := (M.lattice : Set ℂ).indicator fun l ↦ ((l - z) ^ 4)⁻¹
-  have h_sum (M : PeriodPair) (z : ℂ) : HasSum (f M z) (M.sumInvPow z 4) :=
-    hasSum_subtype_iff_indicator.1 (M.hasSum_sumInvPow z (by norm_num))
-  -- Pull the sum over `L'` back along `x ↦ c x`, and compare it term by term with the two sums
-  -- over `L`, the first of them shifted by `u`.
-  have h_left : HasSum (f L' (c * y) ∘ Equiv.mulLeft₀ c hc) (L'.sumInvPow (c * y) 4) :=
-    (Equiv.mulLeft₀ c hc).hasSum_iff.2 (h_sum L' (c * y))
-  have h_shift : HasSum (f L (u + y) ∘ Equiv.addRight u) (L.sumInvPow (u + y) 4) :=
-    (Equiv.addRight u).hasSum_iff.2 (h_sum L (u + y))
-  refine h_left.unique (((h_shift.add (h_sum L y)).div_const (c ^ 4)).congr_fun fun x ↦ ?_)
-  have h_not (h : x + u ∈ L.lattice) : x ∉ L.lattice := fun h' ↦ hu (by simpa using sub_mem h h')
-  have h_term : ((c * x - c * y) ^ 4)⁻¹ = ((x - y) ^ 4)⁻¹ / c ^ 4 := by
-    rw [← mul_sub, mul_pow, mul_inv, div_eq_inv_mul]
-  simp only [f, Function.comp_apply, Equiv.mulLeft₀_apply, Equiv.coe_addRight, Set.indicator,
-    SetLike.mem_coe, hL', add_comm u y, add_sub_add_right_eq_sub, h_term]
-  -- The point `x` lies in at most one of the two cosets.
-  grind
-
-/-- If `c⁻¹ L'` is the union of `L - u` and `L`, with `u ∉ L`, then, for `c y ∉ L'.lattice`,
-`℘''_{L'}(c y) = c⁻⁴ (℘''(u + y) + ℘''(y))`. -/
-lemma deriv_derivWeierstrassP_of_two_cosets {c : ℂ} (hu : u ∉ L.lattice)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u ∈ L.lattice ∨ x ∈ L.lattice) {y : ℂ}
-    (hcy : c * y ∉ L'.lattice) :
-    deriv ℘'[L'] (c * y) = (deriv ℘'[L] (u + y) + deriv ℘'[L] y) / c ^ 4 := by
-  have hc : c ≠ 0 := by
-    intro hc
-    exact hcy (by simp [hc])
-  have h_away := not_or.mp (mt (hL' y).2 hcy)
-  have huy : u + y ∉ L.lattice := by simpa only [add_comm u y] using h_away.1
-  rw [deriv_derivWeierstrassP_eq_sumInvPow hcy, sumInvPow_four_of_two_cosets hc hu hL',
-    deriv_derivWeierstrassP_eq_sumInvPow huy, deriv_derivWeierstrassP_eq_sumInvPow h_away.2]
-  ring
-
-/-- If `c⁻¹ L'` is the union of `L - u` and `L`, with `u ∉ L`, then
-`g₂(L') = c⁻⁴ (g₂(L) + 10 ℘''(u))`. -/
-lemma g₂_eq_of_two_cosets {c : ℂ} (hc : c ≠ 0) (hu : u ∉ L.lattice)
-    (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u ∈ L.lattice ∨ x ∈ L.lattice) :
-    L'.g₂ = (L.g₂ + 10 * deriv ℘'[L] u) / c ^ 4 := by
-  have h_split : L'.G 4 = (L.sumInvPow u 4 + L.G 4) / c ^ 4 := by
-    simpa only [mul_zero, add_zero, sumInvPow_zero] using
-      sumInvPow_four_of_two_cosets hc hu hL' 0
-  rw [g₂, g₂, h_split, deriv_derivWeierstrassP_eq_sumInvPow hu]
-  ring
-
 /-- Let `u₁, u₂, u₃` be points of order two modulo `L` whose sum is a period, and let `c ≠ 0` be
 such that `L' = c (L + ℤ u₁)`, that is, `c x ∈ L'` if and only if `x + u₁` or `x` lies in `L`. Write
 `s(u) = 288 ℘(u)² / ℘''(u) - 64` (`scaledDisc`), computed with the ℘-function of the lattice in
@@ -461,43 +410,10 @@ lemma IsOrderTwo.scaledDisc_mul_of_isogeny (h₁ : L.IsOrderTwo u₁) (h₂ : L.
     (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) {c : ℂ} (hc : c ≠ 0)
     (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u₁ ∈ L.lattice ∨ x ∈ L.lattice) :
     L.scaledDisc u₁ * L'.scaledDisc (c * u₂) = 2 ^ 12 := by
-  have h_sum₂ : u₂ + u₃ + u₁ ∈ L.lattice := by rwa [add_rotate] at h_sum
-  have h_sum₃ : u₃ + u₁ + u₂ ∈ L.lattice := by rwa [add_rotate] at h_sum₂
-  have h₁₂ : u₁ + u₂ - u₃ ∈ L.lattice := by
-    simpa only [add_sub_add_right_eq_sub] using sub_mem h_sum h₃.add_self_mem
-  have h₁₂' : u₁ + u₂ ∉ L.lattice := fun h ↦
-    h₃.notMem (by simpa only [add_sub_cancel_left] using sub_mem h_sum h)
-  have h₂' : c * u₂ ∉ L'.lattice := by simp [hL', add_comm u₂, h₁₂', h₂.notMem]
-  obtain ⟨h_zero, h_deriv₁⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
-  have h_deriv₂ : deriv ℘'[L] u₂ = 2 * (℘[L] u₂ - ℘[L] u₃) * (℘[L] u₂ - ℘[L] u₁) :=
-    (h₂.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₃ h₁ h_sum₂).2
-  have h_deriv₃ : deriv ℘'[L] u₃ = 2 * (℘[L] u₃ - ℘[L] u₁) * (℘[L] u₃ - ℘[L] u₂) :=
-    (h₃.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₁ h₂ h_sum₃).2
-  have h_root₃ : ℘[L] u₃ = -(℘[L] u₁ + ℘[L] u₂) := eq_neg_of_add_eq_zero_right h_zero
-  have hδ₁ : ℘[L] u₂ - ℘[L] u₃ ≠ 0 := sub_ne_zero.2 (h₂.weierstrassP_ne h₃ h₁ h_sum₂)
-  have hδ₂ : ℘[L] u₃ - ℘[L] u₁ ≠ 0 := sub_ne_zero.2 (h₃.weierstrassP_ne h₁ h₂ h_sum₃)
-  have hδ₃ : ℘[L] u₁ - ℘[L] u₂ ≠ 0 := sub_ne_zero.2 (h₁.weierstrassP_ne h₂ h₃ h_sum)
-  -- For `L'` the second derivative of `℘` at `c u₂` is `c⁻⁴ (℘''(u₃) + ℘''(u₂))`.
-  have h_deriv' : deriv ℘'[L'] (c * u₂) = 2 * (℘[L] u₂ - ℘[L] u₃) ^ 2 / c ^ 4 := by
-    have h_deriv₁₂ : deriv ℘'[L] (u₁ + u₂) = deriv ℘'[L] u₃ := by
-      rw [deriv_derivWeierstrassP _ h₁₂', deriv_derivWeierstrassP _ h₃.notMem,
-        weierstrassP_congr h₁₂]
-    rw [deriv_derivWeierstrassP_of_two_cosets h₁.notMem hL' h₂', h_deriv₁₂,
-      h_deriv₂, h_deriv₃]
-    ring
-  -- With `g₂(L') = c⁻⁴ (g₂(L) + 10 ℘''(u₁))` and `℘'' = 6 ℘² - g₂ / 2` for both lattices, this
-  -- gives `℘_{L'}(c u₂)² = c⁻⁴ (2 ℘(u₁))²`.
-  have h_sq : ℘[L'] (c * u₂) ^ 2 = (2 * ℘[L] u₁) ^ 2 / c ^ 4 := by
-    have h_deriv_L : deriv ℘'[L] u₁ = 6 * ℘[L] u₁ ^ 2 - L.g₂ / 2 :=
-      deriv_derivWeierstrassP L h₁.notMem
-    have h_deriv_L' := deriv_derivWeierstrassP L' h₂'
-    rw [h_deriv', g₂_eq_of_two_cosets hc h₁.notMem hL', h_root₃] at h_deriv_L'
-    rw [h_root₃] at h_deriv₁
-    linear_combination -h_deriv_L' / 6 + (h_deriv_L / 6 + 2 / 3 * h_deriv₁) / c ^ 4
-  rw [h₁.scaledDisc_eq h₂ h₃ h_sum, scaledDisc, h_deriv', h_sq]
-  field_simp
-  rw [h_root₃]
-  ring
+  have h_sub : u₁ - u₂ ∉ L.lattice := fun h ↦ h₁.weierstrassP_ne h₂ h₃ h_sum (weierstrassP_congr h)
+  simpa only [scaledDisc, scaledDiscr_def, Units.val_mk0] using
+    scaledDiscr_mul_scaledDiscr_eq (Units.mk0 c hc) h₁.notMem h₂.notMem
+      (by simpa only [two_mul] using h₂.add_self_mem) h_sub (fun x ↦ (hL' x).trans or_comm)
 
 end PeriodPair
 
