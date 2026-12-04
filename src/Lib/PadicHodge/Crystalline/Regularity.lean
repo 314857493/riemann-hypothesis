@@ -162,6 +162,13 @@ section
 In this section `hF : nearOne Γ ≤ F`: every property that holds along `F` holds for all `g` with
 `toGp g` near `1`. -/
 
+/-- If the fraction `a / b` in `Bmax` is fixed along `F`, its denominator divides its numerator. -/
+private lemma dvd_of_fixed_ratio (hF : nearOne Γ ≤ F) {a b : Bmax} (hb : b ≠ 0)
+    (h : ∀ᶠ g : Γ in F, b * (toGp g • a) = (toGp g • b) * a) : b ∣ a := by
+  -- Multiplying by a power of `p` gives `b` times a Witt vector, and `p` is a unit in `Bmax`.
+  obtain ⟨f, n, c, hc⟩ := exists_witt_ratio hb (nhds_one_le_map_nearOne Γ (hF h))
+  exact ((BPlus.isUnit_p.pow n).map (algebraMap BPlus Bmax)).dvd_mul_left.mp (by simp [hc])
+
 /-- Part of Fontaine's regularity of `B = Bmax` (fixed fractions lie in `B`). Let
 `nearOne Γ ≤ F`, let `w : ι →₀ Bmax` and `b ≠ 0` in `Bmax`. If the fraction `w / b` is fixed
 along `F`, in the sense that `b • g w = (g b) • w` for `F`-almost all `g` (acting through
@@ -169,14 +176,8 @@ along `F`, in the sense that `b • g w = (g b) • w` for `F`-almost all `g` (a
 lemma fontaine_regularity (hF : nearOne Γ ≤ F) {b : Bmax} (w : ι →₀ Bmax) (hb : b ≠ 0)
     (h_ratio : ∀ᶠ g : Γ in F, b • toGp g • w = (toGp g • b) • w) :
     ∃ a : ι →₀ Bmax, w = b • a ∧ ∀ᶠ g : Γ in F, toGp g • a = a := by
-  -- Each coordinate `w i` is divisible by `b`: by `exists_witt_ratio`, `p ^ n * w i` is `b` times
-  -- a Witt vector over a finite field, and `p` is a unit of `Bmax`.
   have h_dvd (i : ι) : w i ∈ Set.range fun x : Bmax ↦ b * x := by
-    have h_coord : ∀ᶠ g : Γ in F, b * toGp g • w i = toGp g • b * w i :=
-      h_ratio.mono fun g hg ↦ DFunLike.congr_fun hg i
-    obtain ⟨f, n, c, hc⟩ := exists_witt_ratio hb (nhds_one_le_map_nearOne Γ (hF h_coord))
-    have h_dvd_mul : b ∣ algebraMap BPlus Bmax ((p : BPlus) ^ n) * w i := by simp [hc]
-    obtain ⟨q, hq⟩ : b ∣ w i := ((BPlus.isUnit_p.pow n).map _).dvd_mul_left.mp h_dvd_mul
+    obtain ⟨q, hq⟩ := dvd_of_fixed_ratio hF hb (h_ratio.mono fun g hg ↦ DFunLike.congr_fun hg i)
     exact ⟨q, hq.symm⟩
   obtain ⟨a, rfl⟩ : w ∈ Set.range (mapRange (fun x : Bmax ↦ b * x) (mul_zero b)) :=
     (range_mapRange _ (mul_zero b)).ge h_dvd
@@ -236,10 +237,9 @@ lemma IsAdmissible.exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) 
     ∃ s : Set (fixedPeriods ρ Bmax F), ∃ v : Basis s Bmax (Bmax ⊗[ℤ_[p]] T), ∀ i : s,
       v i ∈ fixedPeriods ρ Bmax F := by
   have hfrac : ∀ ⦃b c : Bmax⦄, c ≠ 0 →
-      (∀ᶠ g : Γ in F, (toGp g • b) * c = b * (toGp g • c)) → c ∣ b := fun b c hc hbc ↦ by
-    obtain ⟨a, ha, -⟩ := fontaine_regularity hF (Finsupp.single () b) hc <|
-      hbc.mono fun g hg ↦ Finsupp.ext fun () ↦ by simpa [mul_comm] using hg
-    exact ⟨a (), by simpa using DFunLike.congr_fun ha ()⟩
+      (∀ᶠ g : Γ in F, (toGp g • b) * c = b * (toGp g • c)) → c ∣ b :=
+    fun _ _ hc hbc ↦ dvd_of_fixed_ratio hF hc <|
+      hbc.mono fun _ hg ↦ (mul_comm _ _).trans (hg.trans (mul_comm _ _))
   obtain ⟨s, b, hb⟩ := TauCeti.exists_basis_forall_eventually_apply_eq
     (σ := tensorActionSemilinear ρ) hfrac h
   let f : s → fixedPeriods ρ Bmax F := fun i ↦ ⟨b i, hb i⟩
