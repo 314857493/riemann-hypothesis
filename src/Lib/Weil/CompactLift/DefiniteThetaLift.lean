@@ -160,6 +160,35 @@ lemma paramsCorrespond_iff (hκ : IsLiftWeight n n' κ eb ec) :
 
 end New.IsHCParam
 
+/-- Evaluating `schurCoeffPoly` at the highest vectors of `l'` and `l`, scaled by the determinant
+factor `detPow` at `permArray (decreasingPosition ∘ l)`, yields the product of staircase-block
+minors raised to the exponents `κ w p`. -/
+private lemma New.eval_detPow_mul_eval_schurCoeffPoly {E : Type} [Field E] [CMType E]
+    {κ : InfinitePlace E → ℕ → ℕ} {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
+    {eb ec : InfinitePlace E → ℤ} [DecidableEq n'] [DecidableEq n]
+    (hκ : IsLiftWeight n n' κ eb ec) (x : InfinitePlace E × (n' × n) → ℂ) :
+    (detPow ℂ (fun _ ↦ n) (schurDetExp (fun _ ↦ n) (fun _ ↦ n') κ)).eval
+        (permArray fun w ↦ decreasingPosition (l w)) *
+      eval x (schurCoeffPoly (highestVector κ l' ᵥ* weylGramOver) (highestVector κ l)) =
+      ∏ w : InfinitePlace E, ∏ p : Fin (card n'),
+        eval (fun v : n' × n ↦ x (w, v))
+          (staircaseBlock (1 : n → ℤˣ) (decreasingPosition (l w)) (l' w) 1 p)ᵀ.det ^ κ w p := by
+  rw [highestVector.eq_def κ l, eval_schurCoeffPoly hκ, ← smul_eq_mul, ← dotProduct_smul,
+    schur_mulVec_weylEval hκ.1, highestVector, ← dotProduct_mulVec, ← GL.eval_toPoly,
+    toPoly_weylEval, weylKernel, highestPoly, map_prod, map_prod]
+  refine prod_congr rfl fun w _ ↦ ?_
+  rw [tableauPoly, map_prod, map_prod]
+  refine prod_congr rfl fun p _ ↦ ?_
+  rw [prod_const, Finset.card_fin, map_pow, map_pow, minor, AlgHom.map_det, RingHom.map_det,
+    RingHom.map_det]
+  congr 2
+  ext i j
+  simp only [staircaseBlock, Units.val_one, one_smul, Pi.one_apply, true_and,
+    RingHom.mapMatrix_apply, AlgHom.mapMatrix_apply, Matrix.map_apply,
+    Matrix.transpose_apply, of_apply, Function.comp_apply, rowSubst, aeval_X, map_sum, eval_X,
+    smul_eq_C_mul, map_mul, eval_C, permArray, Fin.val_castLE, sum_mul, mul_ite, mul_one,
+    mul_zero, apply_ite (eval _), map_zero, ite_and]
+
 /-- The joint harmonic is a multiple of the Fock polynomial of two highest vectors. Let `E` be a CM
 field with Weil data, let the weight `(κ, ec)` of rank `n` go up to rank `n'` along `eb`, and let
 `l`, `l'` be parameters of `(κ, ec)` and `(κ, ea)`. Then `jointHarmonic ea eb l l' 1 1` is a
@@ -205,29 +234,11 @@ lemma New.exists_smul_schurCoeffPoly_eq_jointHarmonic {E : Type} [Field E] [CMTy
   choose u hu using h_stair
   -- The Schur matrix of `x`, times the scalar `d`, maps the evaluation vector at the array `y` to
   -- the evaluation vector at the product `x y` (`schur_mulVec_weylEval`).
-  let y : ((_ : InfinitePlace E) × n) × ℕ → ℂ := permArray fun w ↦ decreasingPosition (l w)
-  let d : ℂ := (detPow ℂ (fun _ ↦ n) (schurDetExp (fun _ ↦ n) (fun _ ↦ n') κ)).eval y
+  let d : ℂ := (detPow ℂ (fun _ ↦ n) (schurDetExp (fun _ ↦ n) (fun _ ↦ n') κ)).eval
+    (permArray fun w ↦ decreasingPosition (l w))
   refine ⟨(∏ w : InfinitePlace E, u w) * d, funext fun x ↦ ?_⟩
-  have h_schur : d * eval x (schurCoeffPoly (highestVector κ l' ᵥ* weylGramOver) (weylEval _ κ y)) =
-      ∏ w : InfinitePlace E, ∏ p : Fin (card n'),
-        eval (fun v : n' × n ↦ x (w, v)) (M w p)ᵀ.det ^ κ w p := by
-    rw [eval_schurCoeffPoly hκ, ← smul_eq_mul, ← dotProduct_smul, schur_mulVec_weylEval hκ.1,
-      highestVector, ← dotProduct_mulVec, ← GL.eval_toPoly, toPoly_weylEval, weylKernel,
-      highestPoly, map_prod, map_prod]
-    refine prod_congr rfl fun w _ ↦ ?_
-    rw [tableauPoly, map_prod, map_prod]
-    refine prod_congr rfl fun p _ ↦ ?_
-    rw [prod_const, Finset.card_fin, map_pow, map_pow, minor, AlgHom.map_det, RingHom.map_det,
-      RingHom.map_det]
-    congr 2
-    ext i j
-    simp only [M, staircaseBlock, Units.val_one, one_smul, Pi.one_apply, true_and, y,
-      RingHom.mapMatrix_apply, AlgHom.mapMatrix_apply, Matrix.map_apply,
-      Matrix.transpose_apply, of_apply, Function.comp_apply, rowSubst, aeval_X, map_sum, eval_X,
-      smul_eq_C_mul, map_mul, eval_C, permArray, Fin.val_castLE, sum_mul, mul_ite, mul_one,
-      mul_zero, apply_ite (eval _), map_zero, ite_and]
-  rw [smul_eval, mul_assoc, highestVector.eq_def κ l, h_schur]
-  simp only [jointHarmonic, hu, map_prod, eval_rename, Function.comp_def, smul_eq_C_mul,
+  rw [smul_eval, mul_assoc, eval_detPow_mul_eval_schurCoeffPoly hκ x]
+  simp only [jointHarmonic, hu, M, map_prod, eval_rename, Function.comp_def, smul_eq_C_mul,
     map_mul, eval_C, prod_mul_distrib, map_pow, det_transpose]
 
 /-- The harmonic theta lift is a multiple of the algebraic lift. Let the weight `(κ, ec)` of rank
