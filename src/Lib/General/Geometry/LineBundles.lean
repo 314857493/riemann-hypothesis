@@ -817,13 +817,18 @@ lemma IsIsomorphic.exists_isFrame (h_iso : L.IsIsomorphic M)
   obtain ⟨r, r_sec, -, r_eq⟩ := exists_isSection_eq_mul (𝟙 X) hu.1 hs.1 (h_fibre := by simp)
   exact ⟨r, r_sec.isFrame_of_eq_mul (𝟙 X) hu hs r_eq⟩
 
+namespace IsFrame
+
+variable (hu : L.IsFrame u)
+include hu
+
 /-- Pulling back a frame of a line bundle gives a frame of the pulled-back bundle. -/
-lemma IsFrame.pull (hu : L.IsFrame u) (p : Y ⟶ X) :
+lemma pull (p : Y ⟶ X) :
     (L.pull p).IsFrame fun i : ι ↦ (u i).pull p :=
   ⟨hu.1.pull p, fun i A t ht ↦ hu.2 i A (t ≫ p) (landsIn_preimage.1 ht)⟩
 
 /-- The pointwise inverse of a frame `u` of `L` is a frame of the dual bundle `L.inv`. -/
-lemma IsFrame.inv (hu : L.IsFrame u) :
+lemma inv :
     L.inv.IsFrame fun (i : ι) (A : CommRingCat) (t : Spec A ⟶ X) ↦ inverse (u i A t) := by
   obtain ⟨⟨u_regular, u_eq⟩, u_unit⟩ := hu
   refine ⟨⟨fun i A B φ t ht ↦ ?_, fun i j A t hi hj ↦ ?_⟩,
@@ -839,7 +844,7 @@ lemma IsFrame.inv (hu : L.IsFrame u) :
       -(u j A t * inverse (u j A t)) * transition_mul_transition L hi hj - hj_inv
 
 /-- The products of the values of a frame of `L` and a frame of `M` form a frame of `L.mul M`. -/
-lemma IsFrame.mul (hu : L.IsFrame u) {v : κ → PointFn X} (hv : M.IsFrame v) :
+lemma mul {v : κ → PointFn X} (hv : M.IsFrame v) :
     (L.mul M).IsFrame fun i : ι × κ ↦ u i.1 * v i.2 := by
   refine ⟨hu.1.mul hv.1, ?_⟩
   rintro ⟨a, b⟩ A t hi
@@ -849,7 +854,7 @@ lemma IsFrame.mul (hu : L.IsFrame u) {v : κ → PointFn X} (hv : M.IsFrame v) :
 /-- Let `e : κ → ι` send each open of `M` into an open of `L`, and let the transition function
 `M.transition a b` agree with `L.transition (e a) (e b)` at the points of
 `M.opens a ⊓ M.opens b`. Then a frame `u` of `L` restricts to the frame `u ∘ e` of `M`. -/
-lemma IsFrame.comp_of_le (hu : L.IsFrame u) (e : κ → ι)
+lemma comp_of_le (e : κ → ι)
     (h_le : ∀ a : κ, M.opens a ≤ L.opens (e a))
     (h_transition : ∀ (a b : κ) (A : CommRingCat) (t : Spec A ⟶ X),
       LandsIn t (M.opens a) → LandsIn t (M.opens b) →
@@ -861,22 +866,9 @@ lemma IsFrame.comp_of_le (hu : L.IsFrame u) (e : κ → ι)
   rw [h_transition a b A t ha hb]
   exact u_eq (e a) (e b) A t (ha.mono (h_le a)) (hb.mono (h_le b))
 
-/-- Isomorphism of line bundles is compatible with tensor products: if `L ≅ M` and `N ≅ P`, then
-`L.mul N` is isomorphic to `M.mul P`. -/
-lemma IsIsomorphic.mul {μ ν : Type} {N : LineBundle X μ} {P : LineBundle X ν}
-    (hLM : L.IsIsomorphic M) (hNP : N.IsIsomorphic P) : (L.mul N).IsIsomorphic (M.mul P) := by
-  obtain ⟨u, hu⟩ : ∃ u : ι × κ → PointFn X, (L.mul M.inv).IsFrame u := hLM
-  obtain ⟨v, hv⟩ : ∃ v : μ × ν → PointFn X, (N.mul P.inv).IsFrame v := hNP
-  -- `(L ⊗ N) ⊗ (M ⊗ P)⁻¹` is `(L ⊗ M⁻¹) ⊗ (N ⊗ P⁻¹)` up to reindexing the cover
-  refine ⟨_, (hu.mul hv).comp_of_le (Equiv.prodProdProdComm ι μ κ ν) ?_ ?_⟩
-  · rintro ⟨⟨a, b⟩, c, d⟩
-    simp [inf_inf_inf_comm (L.opens a)]
-  · rintro ⟨⟨a, b⟩, c, d⟩ ⟨⟨a', b'⟩, c', d'⟩ A t - -
-    simp [mul_mul_mul_comm]
-
 /-- If `u` is a frame of `L`, every section `s` of `L` is `c * u` at the points of the cover, for a
 global function `c` on `X`. -/
-lemma IsFrame.exists_eq_mul (hu : L.IsFrame u) (hs : L.IsSection s) :
+lemma exists_eq_mul (hs : L.IsSection s) :
     ∃ c : Γ(X, ⊤), ∀ (i : ι) (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t (L.opens i) →
       s i A t = (ofSection c * u i) A t := by
   -- the quotients `s i / u i` agree on overlaps, so they glue to a global function `c`
@@ -897,6 +889,21 @@ lemma IsFrame.exists_eq_mul (hu : L.IsFrame u) (hs : L.IsSection s) :
   refine ⟨c, fun i A t hi ↦ ?_⟩
   rw [Pi.mul_apply, Pi.mul_apply, hc i A t hi, mul_right_comm,
     inverse_mul_cancel _ (hu.2 i A t hi), one_mul]
+
+end IsFrame
+
+/-- Isomorphism of line bundles is compatible with tensor products: if `L ≅ M` and `N ≅ P`, then
+`L.mul N` is isomorphic to `M.mul P`. -/
+lemma IsIsomorphic.mul {μ ν : Type} {N : LineBundle X μ} {P : LineBundle X ν}
+    (hLM : L.IsIsomorphic M) (hNP : N.IsIsomorphic P) : (L.mul N).IsIsomorphic (M.mul P) := by
+  obtain ⟨u, hu⟩ : ∃ u : ι × κ → PointFn X, (L.mul M.inv).IsFrame u := hLM
+  obtain ⟨v, hv⟩ : ∃ v : μ × ν → PointFn X, (N.mul P.inv).IsFrame v := hNP
+  -- `(L ⊗ N) ⊗ (M ⊗ P)⁻¹` is `(L ⊗ M⁻¹) ⊗ (N ⊗ P⁻¹)` up to reindexing the cover
+  refine ⟨_, (hu.mul hv).comp_of_le (Equiv.prodProdProdComm ι μ κ ν) ?_ ?_⟩
+  · rintro ⟨⟨a, b⟩, c, d⟩
+    simp [inf_inf_inf_comm (L.opens a)]
+  · rintro ⟨⟨a, b⟩, c, d⟩ ⟨⟨a', b'⟩, c', d'⟩ A t - -
+    simp [mul_mul_mul_comm]
 
 end LineBundle
 

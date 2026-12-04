@@ -72,17 +72,11 @@ private lemma fittingIdeal_eq_minorsIdeal {R ι : Type} [CommRing R] [Fintype ι
   rw [Submodule.minorsIdeal_eq_span_det ((Pi.basisFun R ι).reindex e), fittingIdeal]
   congr 1
   ext a
-  constructor
-  · rintro ⟨M, hM, rfl⟩
-    refine ⟨M ∘ e.symm, fun j ↦ hM _, ?_⟩
-    rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]
-    congr 1
-    ext i j
-    change M (e.symm (e i)) j = M i j
-    rw [e.symm_apply_apply]
-  · rintro ⟨v, hv, rfl⟩
-    exact ⟨Matrix.of (v ∘ e), fun i ↦ hv (e i), by
-      rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]⟩
+  -- Reindex the family of rows along the same equivalence as the basis.
+  refine (((e.symm.arrowCongr (Equiv.refl (ι → R))).trans Matrix.of).exists_congr
+    fun v ↦ ?_).symm
+  rw [Module.Basis.det_reindex, Pi.basisFun_det_apply]
+  exact and_congr (e.forall_congr_right (q := fun i ↦ v i ∈ N)).symm Iff.rfl
 
 /-- Writing a scalar as a function on the singleton index identifies Tau Ceti's module
 of functions with the row-valued forms in Ribet's construction. -/
@@ -123,12 +117,7 @@ private lemma triangleCost_of_map_equiv {O G J : Type} {B B' : Type*} [CommRing 
   have htor : (torsionBy O (G → B') C).comap f = torsionBy O (G → B) C := by
     ext c
     change C • f c = 0 ↔ C • c = 0
-    rw [← map_smul]
-    constructor
-    · intro hc
-      exact funext fun g ↦ e.map_eq_zero_iff.mp (congrFun hc g)
-    · rintro hc
-      rw [hc, map_zero]
+    rw [← map_smul, map_eq_zero_iff f e.injective.comp_left]
   refine Submodule.hasTriangleCost_iff.mpr ⟨A, ?_, ?_⟩
   · intro j hj c hc hτ hφ
     apply e.injective

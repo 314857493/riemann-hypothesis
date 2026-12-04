@@ -119,6 +119,28 @@ lemma apply_withConjInv_false_eq_neg {e ν : ℕ} {w : J → FinPlace E} {τ φ 
   · simp [cocycle_apply_inv h_coc, h_τ, idOrConjInv, tateTwist, cyclotomicInv]
   · simp [cocycle_apply_inv h_coc, h_φ, idOrConjInv, tateTwist, cyclotomicInv, funext_iff]
 
+/-- An element `g` of `shaLocalSet ℓ E e` acts trivially on the Tate twist `O(-e)` and is
+conjugate into the decomposition group of `placeOver v` for some prime `v` dividing `ℓ`, landing
+in inertia when `e = 0`. -/
+private lemma exists_conj_mem_decompGroup_of_mem_shaLocalSet {e : ℕ} {g : Gal(Ω/E)}
+    (hg : g ∈ shaLocalSet ℓ E e) :
+    ∃ (v : placesDividing E ℓ) (s : Gal(Ω/E)),
+      tateTwist ℓ E O e g = 1 ∧
+      s * g * s⁻¹ ∈ decompGroup Gal(Ω/E) (placeOver v.val) ∧
+      (e = 0 → s * g * s⁻¹ ∈ inertiaGroup Gal(Ω/E) (placeOver v.val)) := by
+  obtain ⟨A, hA, hg⟩ := hg
+  obtain ⟨v, hv⟩ := exists_isPlaceOver_of_val_ne_one E NeZero.out hA.ne
+  obtain ⟨s, hs⟩ := hv.exists_smul Gal(Ω/E) v.isPlaceOver_placeOver
+  obtain ⟨h_dec, h_one, h_ine⟩ : g ∈ decompGroup Gal(Ω/E) A ∧ tateTwist ℓ E O e g = 1 ∧
+      (e = 0 → g ∈ inertiaGroup Gal(Ω/E) A) := by
+    split_ifs at hg with he
+    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
+    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
+  refine ⟨⟨v, hv.valuation_natCast_lt_one_iff.1 hA⟩, s, h_one, ?_, fun he ↦ ?_⟩
+  · simpa only [hs] using conj_mem_decompGroup_smul (g := s) h_dec
+  · rw [← hs]
+    exact IsFrob.conj (h_ine he) s
+
 open Matrix.Module in
 /-- Let `z` be a cocycle of `Gal(Ω/E)` with values in `(O/ℓ^ν)(-e)`, the Tate twist `O(-e)` modulo
 `ℓ^ν`, that obeys the linear relations `crysRelations` of the crystalline cocycles at each place
@@ -132,27 +154,15 @@ lemma apply_eq_zero_of_mem_obeying_crysRelations {e ν : ℕ}
     {g : Gal(Ω/E)} (hg : g ∈ shaLocalSet ℓ E e) : z g = 0 := by
   -- Conjugate `g` by some `s` into the decomposition group of the chosen place `placeOver v`.
   -- Crystalline cocycles vanish at `s * g * s⁻¹`, so this element alone is a local relation.
-  obtain ⟨A, hA, hg⟩ := hg
-  obtain ⟨v, hv⟩ := exists_isPlaceOver_of_val_ne_one E NeZero.out hA.ne
-  obtain ⟨s, hs⟩ := hv.exists_smul Gal(Ω/E) v.isPlaceOver_placeOver
-  obtain ⟨h_dec, h_one, h_ine⟩ : g ∈ decompGroup Gal(Ω/E) A ∧ tateTwist ℓ E O e g = 1 ∧
-      (e = 0 → g ∈ inertiaGroup Gal(Ω/E) A) := by
-    split_ifs at hg with he
-    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
-    · exact ⟨hg.1, by simp [*, tateTwist, cyclotomicInv]⟩
-  have h_dec' : s * g * s⁻¹ ∈ decompGroup Gal(Ω/E) (placeOver v) := by
-    simpa only [hs] using conj_mem_decompGroup_smul (g := s) h_dec
+  obtain ⟨vℓ, s, h_one, h_dec', h_ine'⟩ :=
+    exists_conj_mem_decompGroup_of_mem_shaLocalSet (O := O) hg
   have h_one' : tateTwist ℓ E O e (s * g * s⁻¹) = 1 := (MonoidHom.normal_ker _).conj_mem g h_one s
-  have h_ine' (he : e = 0) : s * g * s⁻¹ ∈ inertiaGroup Gal(Ω/E) (placeOver v) := by
-    rw [← hs]
-    exact IsFrob.conj (h_ine he) s
-  let vℓ : placesDividing E ℓ := ⟨v, hv.valuation_natCast_lt_one_iff.1 hA⟩
   have h_zero y (hy : y ∈ crysCocyclesAt vℓ (tateTwist ℓ E O e)) : y ⟨s * g * s⁻¹, h_dec'⟩ = 0 :=
     Period.crysCocycles.apply_eq_zero_of_cyclotomicGp (𝒥 := _) (tateTwist_smul e) hy
       (LinearMap.ext (by simp [h_one']))
       fun he ↦ (localChart ..).isWeilPair_zero_iff.2 (h_ine' he)
   have h_conj : z (s * g * s⁻¹) = 0 := by
-    let rel : decompGroup Gal(Ω/E) (placeOver v) →₀ Matrix Unit Unit O :=
+    let rel : decompGroup Gal(Ω/E) (placeOver vℓ.val) →₀ Matrix Unit Unit O :=
       .single ⟨s * g * s⁻¹, h_dec'⟩ 1
     simpa [rel] using mem_obeying.1 h_crys _
       ⟨_, ⟨vℓ, rfl⟩, rel, fun y hy ↦ by simp [rel, h_zero y hy], rfl⟩
