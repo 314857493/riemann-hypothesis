@@ -196,13 +196,13 @@ lemma IsWeakBaseChange.attached_comp_stepKerInclusion
   have h_dec : decompGroup Gal(Ω/E) x.valuationSubring ≤ stepKer χ :=
     x.isPlaceOver.decompGroup_le x.isFrob_inv (isOpen_stepKer χ) h_inertia
       (hs_eq ▸ (stepKer χ).inv_mem s.prop)
-  obtain ⟨hq, hu_split, h_hecke_u⟩ :=
+  obtain ⟨hq, _, h_hecke_u⟩ :=
     hs.hasHeckePolyAt_of_decompGroup_le h_off x.isPlaceOver h_dec h_below h_hecke
   -- The image of `s` is a geometric Frobenius element of `L` at `u`.
   have hu_prime : u.q.Prime := hq.symm ▸ x.prime_q
   have hu_frob : IsFrob x.valuationSubring u.q (stepKerInclusion χ s)⁻¹ :=
     show IsFrob x.valuationSubring u.q s.val⁻¹ from hq ▸ hs_eq ▸ x.isFrob_inv
-  obtain ⟨h_close, hu_split', h_hecke_u'⟩ :=
+  obtain ⟨h_close, _, h_hecke_u'⟩ :=
     h_above ⟨u, x.valuationSubring, stepKerInclusion χ s, hu_prime, hu, hu_frob⟩ h_below hs_eq
   obtain ⟨-, t', hP', ht'⟩ := h_hecke_u'
   obtain ⟨-, t, hP, ht⟩ := h_hecke_u

@@ -127,7 +127,7 @@ private lemma paramsCorrespond_of_isHCParam {κ κ' : InfinitePlace E → ℕ �
       hcParameter κ' (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) (card n) w p =
         hcParameter κ e (card n) w p := by
     have h_sum : (Finset.Ioo p (card n)).sum (κ' w) = (Finset.Ioo p (card n)).sum (κ w) :=
-      Finset.sum_congr rfl fun h hh ↦ by grind
+      Finset.sum_congr rfl fun h _ ↦ by grind
     have h_top : c w + (κ' w (card n) : ℤ) = e w := by grind [Pi.le_def]
     simp only [hcParameter, diagramWeight_apply, h_sum, h_top]
   have hl_weight : IsHCParam (n := n) κ' (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) l := by

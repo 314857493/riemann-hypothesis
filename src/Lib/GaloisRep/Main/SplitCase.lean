@@ -675,7 +675,7 @@ private lemma New.GaloisRep.padicModel_mem_uniformClosure_seeds {ℓ : ℕ} {E :
   obtain ⟨g_ne, -, g_hecke⟩ := hQ
   refine ⟨r, Q, fun y hy j h₁ h₂ h₃ ↦ ?_, r_cont, r_frob, fun hu ↦ ⟨r_sph hu, fun h ↦ ?_⟩⟩
   · -- The matrix `M` intertwines the two weights at `y`, so `T y hy j` has the eigenvalue wanted.
-    refine hE y hy j M _ (g_hecke y hy h₁ h₂) fun _ ↦ hM _ fun _ h_not_over ↦ ?_
+    refine hE y hy j M _ (g_hecke y hy h₁ h₂) fun _ ↦ hM _ fun _ _ ↦ ?_
     exact padicComponents_ofSplitPlace _ _ _ fun hℓ ↦ by rwa [h₃ hℓ]
   · simpa using ((g_hecke u h hu.left hu.right).isMonicOfDegree g_ne).natDegree_eq
 
