@@ -112,6 +112,7 @@ lemma exists_pow_smul_add_eq (hΨ : IsLocallyConstant Ψ) (hΦΨ : AreMatched V.
         (by simp_intro _ _)
   exact h_maps.exists.imp fun c hc t ht ↦ congrFun (hc ht)
 
+omit [Fintype a] in
 /-- Let χ be tame (χ⁻¹ on the units of O is a primitive character of the finite ring O/ϖO), let Φ be
 a matched function of Ψ for χ over O (`AreMatched`: Φ at the rows a of k⁻¹ is χ(det k) times Ψ at
 the columns b of k, for k in GL_n(O), the n indices being split as b ⊕ a by e, and both vanish
