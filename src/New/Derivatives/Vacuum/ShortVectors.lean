@@ -358,8 +358,9 @@ private lemma sum_pow_mul_sum_pow_eq_ite {ℓ r : ℕ} (hr : P.q₁ s = ℓ * r)
     _ = _ := by simpa [γ, mul_pow, map_pow] using h_zeta_frame
 
 /-- Let `n = (d + 1) / 4` and `n z² + z + 1 = q₁ e`, and let `W = (1 - ω + n z) M / q₁`, where
-`ω = quadGen d`. Then `(1 + W + W̄ + 2 ℓ W W̄) q₁ = q₁ + M (1 + 2 n (z + ℓ M e))`, because
-`1 - ω + n z` has trace `1 + 2 n z` and norm `n q₁ e`. -/
+`ω = quadGen d`. Then
+`(1 + W + conj W + 2 ℓ W (conj W)) q₁ = q₁ + M (1 + 2 n (z + ℓ M e))`,
+because `1 - ω + n z` has trace `1 + 2 n z` and norm `n q₁ e`. -/
 private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
     (he_eq : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) {W : ℂ}
     (hW : W = (1 - quadGen P.d + (((P.d + 1) / 4 : ℕ) : ℂ) * (z : ℂ)) * (M : ℂ) / (P.q₁ s : ℂ)) :

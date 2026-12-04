@@ -564,9 +564,9 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
   · exact hw.elim (h_on w) (h_conj w)
   · exact h_off w hw
 
-/-- Multiplying the indicator of integrality off `S ∪ S̄` by the product of Fourier integrals of
-`h.ψ (π (star (y i)) * t)` over `O` (cut off to `π (y i) ∈ O`) collapses to the indicator of
-integrality of `y` everywhere. -/
+/-- Multiplying the indicator of integrality off `S.conjClosure` by the product of Fourier
+integrals of `h.ψ (π (star (y i)) * t)` over `O` (cut off to `π (y i) ∈ O`) collapses to the
+indicator of integrality of `y` everywhere. -/
 private lemma ReadsAt.ite_integral_psi_mul_eq_ite {ι : Type*} [Fintype ι] (h : ReadsAt S π)
     (y : ι → 𝔸f E) (c : ℂ) :
     (if ∀ i : ι, idem S.conjClosureᶜ * y i ∈ Ô E then c else 0) *
