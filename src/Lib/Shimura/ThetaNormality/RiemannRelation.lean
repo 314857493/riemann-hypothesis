@@ -608,6 +608,35 @@ private lemma range_aeval_thetaCoord_eq_normBall
   rw [LinearMap.range_domRestrict, map_homogeneousSubmodule_eq_formSpan,
     x.formSpan_eq_normBall v h_good]
 
+/-- Under good reduction, multiplying a degree-`r ^ j` form `f` by `X c ^ e` to reach degree
+`r ^ (j + 1)` preserves smallness at chart `c`, because both norm and radius scale by
+`‖θ_c‖ ^ e > 0`. -/
+private lemma isSmallForm_mul_X_pow_iff
+    (h_good : HasGoodReduction x.automorphyForm x.multiplier v D.paddedNorm)
+    (c : D.dualTorsion) (j : ℕ)
+    {f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j)}
+    {f' : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ (j + 1))}
+    {e : ℕ} (he_pos : 0 < e) (h_deg : D.paddedNorm ^ (j + 1) = D.paddedNorm ^ j + e)
+    (hf' : f'.val = f.val * X c ^ e) :
+    x.IsSmallForm c (j + 1) f' ↔ x.IsSmallForm c j f := by
+  have hρ : 0 < x.automorphyForm.thetaNorm v (x.thetaCoord c) :=
+    h_good.thetaNorm_pos (x.thetaCoord_mem_thetaSpace c) (x.thetaCoord_ne_zero c)
+  have h_mul : (D.paddedNorm ^ (j + 1) • x.automorphyForm).thetaNorm v
+      (aeval x.thetaCoord (f.val * X c ^ e)) =
+        (D.paddedNorm ^ j • x.automorphyForm).thetaNorm v (aeval x.thetaCoord f.val) *
+          x.automorphyForm.thetaNorm v (x.thetaCoord c) ^ e := by
+    have h_mem_ball : aeval x.thetaCoord f.val ∈
+        HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
+            (x.multiplier ^ D.paddedNorm ^ j) v
+        (x.thetaCoord c ^ D.paddedNorm ^ j) :=
+      (x.range_aeval_thetaCoord_eq_normBall h_good c j).le ⟨f, rfl⟩
+    rw [map_mul, map_pow, aeval_X, h_deg, add_smul, ← thetaNorm_pow, LatticeForm.thetaNorm,
+      sizeAt_mul]
+    exact h_good.hasMultiplicativeNorm
+      (.of_mem_thetaSpace (h_good.pow j).toIsAmpleType (Submodule.mem_inf.mp h_mem_ball).left)
+      (.of_mem_thetaSpace (h_good.nsmul he_pos.ne') (pow (x.thetaCoord_mem_thetaSpace c) e))
+  simp_rw [IsSmallForm, hf', h_mul, h_deg, pow_add, mul_lt_mul_iff_left₀ (pow_pos hρ e)]
+
 section GoodReduction
 
 variable [Field k] {φ : v.valuationSubring →+* k} (hφ : Surjective φ)
@@ -661,32 +690,14 @@ private lemma isSmallForm_iff_forall_eval_map_eq_zero_of_ne_zero
       (c : D.dualTorsion) (j : ℕ)
     (f : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ j)) :
     x.IsSmallForm c j f ↔ ∀ z : V, φ (q z c) ≠ 0 → (f.val.map φ).eval (φ ∘ q z) = 0 := by
-  -- Multiplying `f` by `X c ^ e` to reach degree `r ^ (j + 1)` multiplies norm and radius by the
-  -- same factor. In that degree all points of `V` may be used, and `X c ^ e` vanishes exactly
-  -- where the coordinate `c` does.
+  -- Multiplying `f` by `X c ^ e` to reach degree `r ^ (j + 1)` preserves smallness. In that
+  -- degree all points of `V` may be used, and `X c ^ e` vanishes exactly where coordinate `c` does.
   obtain ⟨e, he_pos, h_deg⟩ := lt_iff_exists_add.mp (Nat.pow_lt_pow_succ (n := j) h_good.one_lt)
-  have hρ : 0 < x.automorphyForm.thetaNorm v (x.thetaCoord c) :=
-    h_good.thetaNorm_pos (x.thetaCoord_mem_thetaSpace c) (x.thetaCoord_ne_zero c)
   let f' : homogeneousSubmodule D.dualTorsion v.valuationSubring (D.paddedNorm ^ (j + 1)) :=
     ⟨f.val * X c ^ e, by simpa [h_deg] using f.property.mul (isHomogeneous_X_pow c e)⟩
-  have h_mul : (D.paddedNorm ^ (j + 1) • x.automorphyForm).thetaNorm v
-    (aeval x.thetaCoord (f.val * X c ^ e)) =
-      (D.paddedNorm ^ j • x.automorphyForm).thetaNorm v (aeval x.thetaCoord f.val) *
-        x.automorphyForm.thetaNorm v (x.thetaCoord c) ^ e := by
-    have h_mem_ball : aeval x.thetaCoord f.val ∈
-        HasGoodReduction.normBall (D.paddedNorm ^ j • x.automorphyForm)
-            (x.multiplier ^ D.paddedNorm ^ j) v
-        (x.thetaCoord c ^ D.paddedNorm ^ j) :=
-      (x.range_aeval_thetaCoord_eq_normBall h_good c j).le ⟨f, rfl⟩
-    rw [map_mul, map_pow, aeval_X, h_deg, add_smul, ← thetaNorm_pow, LatticeForm.thetaNorm,
-      sizeAt_mul]
-    exact h_good.hasMultiplicativeNorm
-      (.of_mem_thetaSpace (h_good.pow j).toIsAmpleType (Submodule.mem_inf.mp h_mem_ball).left)
-      (.of_mem_thetaSpace (h_good.nsmul he_pos.ne') (pow (x.thetaCoord_mem_thetaSpace c) e))
-  have h_small : x.IsSmallForm c (j + 1) f' ↔ x.IsSmallForm c j f := by
-    simp_rw [IsSmallForm, f', h_mul, h_deg, pow_add, mul_lt_mul_iff_left₀ (pow_pos hρ e)]
-  rw [← h_small, x.isSmallForm_iff_forall_eval_map_eq_zero hφ h_good c (j + 1)
-    (fun u ↦ ⟨(u : V), by simp⟩) hq f']
+  rw [← x.isSmallForm_mul_X_pow_iff h_good c j (f' := f') he_pos h_deg rfl,
+    x.isSmallForm_iff_forall_eval_map_eq_zero hφ h_good c (j + 1)
+      (fun u ↦ ⟨(u : V), by simp⟩) hq f']
   simp [f', he_pos.ne', or_iff_not_imp_right]
 
 /-- Under good reduction at `v`, the space of degree-`r ^ j` homogeneous forms over `k` modulo an
