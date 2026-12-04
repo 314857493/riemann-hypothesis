@@ -6,8 +6,8 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Complex.Schwarz
-import Mathlib.NumberTheory.ModularForms.QExpansion
+import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.Weil.DualPair.HolomorphicData
@@ -472,23 +472,8 @@ lemma norm_I_le_of_periodic {f : ℍ → ℂ} {M : ℝ} (f_per : Periodic (f ∘
     (f_hol : MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ) f)
     (f_zero : IsZeroAtImInfty f) (f_bdd : ∀ z : ℍ, ‖f z‖ ≤ M) :
     ‖f UpperHalfPlane.I‖ ≤ M * Real.exp (-(2 * π)) := by
-  -- in the variable `q = exp (2 π i z)`, `f` maps the unit disc into the disc of radius `M`
-  have maps : Set.MapsTo (cuspFunction 1 f) (Metric.ball 0 1)
-      (Metric.closedBall (cuspFunction 1 f 0) M) := by
-    intro q _
-    obtain hq | rfl : q ≠ 0 ∨ q = 0 := ne_or_eq q 0
-    · rw [f_zero.cuspFunction_apply_zero one_pos, mem_closedBall_zero_iff, cuspFunction,
-        Periodic.cuspFunction_eq_of_ne_zero _ _ hq]
-      exact f_bdd _
-    · exact Metric.mem_closedBall_self ((norm_nonneg _).trans (f_bdd .I))
-  -- the point `z = i` corresponds to `q = exp (-2 π)`
-  have h_dist : dist (cuspFunction 1 f (Periodic.qParam 1 UpperHalfPlane.I)) (cuspFunction 1 f 0) ≤
-      M / 1 * dist (Periodic.qParam 1 UpperHalfPlane.I) 0 :=
-    Complex.dist_le_div_mul_dist_of_mapsTo_ball
-      (differentiableOn_cuspFunction_ball one_pos f_per f_hol f_zero.boundedAtFilter) maps
-      (by simpa [-coe_I] using norm_qParam_lt_one 1 .I)
-  rw [eq_cuspFunction _ one_ne_zero f_per, f_zero.cuspFunction_apply_zero one_pos] at h_dist
-  simpa [Periodic.norm_qParam] using h_dist
+  simpa using TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (c := 0) one_pos f_per f_hol
+    f_zero (by simpa using f_bdd) UpperHalfPlane.I
 
 /-- A peak of a bounded function is a point where its modulus exceeds half of its supremum. -/
 structure IsPeak {X : Type} (F : X → ℂ) (x : X) : Prop where
@@ -516,13 +501,8 @@ end IsPeak
 /-- A nonzero bounded function has a peak. -/
 lemma exists_isPeak {X : Type} {F : X → ℂ} {C : ℝ} (hF : ∀ x : X, ‖F x‖ ≤ C)
     (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x := by
-  have bdd : BddAbove (Set.range fun y : X ↦ ‖F y‖) := ⟨C, Set.forall_mem_range.2 hF⟩
-  obtain ⟨y, hy⟩ := ne_iff.1 hF₀
-  have sup_pos : 0 < ⨆ y : X, ‖F y‖ := (norm_pos_iff.2 hy).trans_le (le_ciSup bdd y)
-  have : Nonempty X := ⟨y⟩
-  obtain ⟨x, hx⟩ : ∃ x : X, (⨆ y : X, ‖F y‖) / 2 < ‖F x‖ :=
-    exists_lt_of_lt_ciSup (half_lt_self sup_pos)
-  exact ⟨x, bdd, hx⟩
+  obtain ⟨x, hx⟩ := TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
+  exact ⟨x, hx.bddAbove, hx.half_lt⟩
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
