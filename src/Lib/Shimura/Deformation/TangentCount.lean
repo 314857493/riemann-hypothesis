@@ -486,6 +486,22 @@ private lemma finrank_le_of_semilinear_and_dual (h_ker : RingHom.ker x.baseHom �
   have h_const (y : placeTorsion x k) : g y l = 0 := LinearMap.congr_fun (congrArg Prod.fst hl) y
   exact h_zero l h_const fun j hj hj_lt ↦ congrFun (congrArg Prod.snd hl) ⟨⟨j, hj_lt⟩, hj⟩
 
+/-- Let `F` be a finite field of order `q`, `V` a finite `F`-vector space, and `ν : A →+ V` a
+surjective homomorphism from an additive group of order `q ^ n`. If `τ ^ #ker ν = 0` in a monoid
+with zero `B`, then every `i` with `τ ^ q ^ i ≠ 0` satisfies `i < n - finrank F V`. -/
+private lemma lt_sub_finrank_of_pow_ne_zero {F V A B : Type*} [Field F] [_root_.Finite F]
+    [AddCommGroup V] [Module F V] [_root_.Finite V] [AddCommGroup A]
+    [MonoidWithZero B] {n : ℕ} {ν : A →+ V} (hν : Function.Surjective ν)
+    (hA : Nat.card A = Nat.card F ^ n) {τ : B} (hτ : τ ^ Nat.card {t : A // ν t = 0} = 0)
+    {i : ℕ} (hi : τ ^ Nat.card F ^ i ≠ 0) :
+    i < n - Module.finrank F V := by
+  have h_count : Nat.card F ^ n = Nat.card ν.ker * Nat.card F ^ finrank F V := by
+    rw [← natCard_eq_pow_finrank, AddSubgroup.card_ker_mul_card_of_surjective hν, hA]
+  have h_lt_card : Nat.card F ^ i < Nat.card ν.ker := by
+    simpa using (fun h_le ↦ pow_eq_zero_of_le h_le hτ).mt hi
+  rw [lt_tsub_iff_right, ← pow_lt_pow_iff_right₀ (Finite.one_lt_card (α := F)), pow_add, h_count]
+  exact Nat.mul_lt_mul_of_pos_right h_lt_card (pow_pos Nat.card_pos _)
+
 /-- Let `x` over `k` be the reduction, at a good place `w = ker x.baseHom` (which gives some `p ≠ 0`
 in `w` and a tangent line at `0` on which `𝓞 E` acts through `x.baseHom`), of an object `y` over a
 valuation subring of `ℂ` with a full structure. Let `f` attach to each `l ∈ W` a function
@@ -540,14 +556,10 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (RingHom.ker x.baseHom)) {V : 
     obtain ⟨-, h_card_ne⟩ := pow_eq_zero_iff'.mp ht
     obtain ⟨h_nonempty, -⟩ := Nat.card_ne_zero.mp h_card_ne
     simpa [placeTorsionMap] using h_nonempty
-  have h_count : q ^ card D.Index = Nat.card ν.ker * q ^ finrank F (placeTorsion x k) := by
-    rw [← natCard_eq_pow_finrank, AddSubgroup.card_ker_mul_card_of_surjective hν,
-      card_torsionBySet_adelicTorsion h_ker, Ideal.absNorm_eq_natCard]
-  have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) : i < card D.Index - finrank F (placeTorsion x k) := by
-    have h_lt_card : q ^ i < Nat.card ν.ker := by
-      simpa using (fun h_le ↦ pow_eq_zero_of_le h_le hT.pow_eq_zero).mt hi
-    rw [lt_tsub_iff_right, ← pow_lt_pow_iff_right₀ (Finite.one_lt_card (α := F)), pow_add, h_count]
-    exact Nat.mul_lt_mul_of_pos_right h_lt_card (pow_pos Nat.card_pos _)
+  have h_lt {i : ℕ} (hi : τ ^ q ^ i ≠ 0) : i < card D.Index - finrank F (placeTorsion x k) :=
+    lt_sub_finrank_of_pow_ne_zero hν
+      ((card_torsionBySet_adelicTorsion h_ker).trans (by rw [Ideal.absNorm_eq_natCard]))
+      hT.pow_eq_zero hi
   have h_pos : 0 < card D.Index - finrank F (placeTorsion x k) :=
     h_lt fun h_zero ↦ hT.snd_ne_zero (by rw [pow_zero, pow_one] at h_zero; simp [h_zero])
   -- Values on `k`-points (`g = f k`) and coefficients of `τ ^ q ^ j` (`c j = γ (q ^ j) ∘ₗ f B u`)
