@@ -131,7 +131,7 @@ lemma le_pow_mul_of_le {β : ℝ} {N : ℕ} {V W I : ℝ} (hβ : 16 ≤ β) (hN 
   have h_error : 48 * β ^ (16 * N) * 16 ^ (9 * N) ≤ β ^ (50 * N) :=
     calc 48 * β ^ (16 * N) * 16 ^ (9 * N) ≤ β ^ 2 * β ^ (16 * N) * β ^ (9 * N) := by
           gcongr
-          nlinarith
+          nlinarith only [hβ]
       _ ≤ β ^ (50 * N) := by
           rw [← pow_add, ← pow_add]
           exact pow_le_pow_right₀ hβ_one (by omega)
@@ -294,7 +294,8 @@ private lemma one_le_laplace_scale {n m : Type*} [Fintype n] [Fintype m] [Nonemp
     {β T : ℝ} (h_log_β : 1 ≤ β.log) (hT : T = (card n + card m : ℝ) ^ 2 * β.log) :
     1 ≤ T := by
   have h_card : (1 : ℝ) ≤ card n + card m := mod_cast Nat.add_pos_left Fintype.card_pos _
-  nlinarith
+  rw [hT]
+  exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ h_card) h_log_β
 
 /-- **The cone near the identity.** Let `j` and `φ` satisfy `IsLaplaceDatum`: in particular `φ` is
 additive, and for `(g, g') = j s` it is `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))`. Let both
@@ -314,15 +315,15 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add_of_near
   have hn_pos : (1 : ℝ) ≤ card n := Nat.one_le_cast.2 Fintype.card_pos
   have hm_pos : (1 : ℝ) ≤ card m := Nat.one_le_cast.2 Fintype.card_pos
   have hT_one : 1 ≤ T := one_le_laplace_scale h_log_β hT
-  have hδ_half : δ ≤ 2⁻¹ := by nlinarith [(norm_nonneg _).trans h_fst]
+  have hδ_half : δ ≤ 2⁻¹ := by nlinarith only [hT_one, hδ]
   have h_dim (d : ℝ) (hd : 1 ≤ d) (hd' : d + 1 ≤ card n + card m) :
       d ^ 2 ≤ T ∧ d ^ 2 * (d + L + 1).log ≤ T := by
     have h_sq : d ^ 2 ≤ (card n + card m : ℝ) ^ 2 :=
       pow_le_pow_left₀ (by linarith) (by linarith) 2
     have h_log : (d + L + 1).log ≤ β.log := log_le_log (by positivity) (by linarith)
-    refine ⟨by nlinarith, ?_⟩
     rw [hT]
-    exact mul_le_mul h_sq h_log (log_nonneg (by linarith)) (sq_nonneg _)
+    exact ⟨h_sq.trans (le_mul_of_one_le_right (sq_nonneg _) h_log_β),
+      mul_le_mul h_sq h_log (log_nonneg (by linarith)) (sq_nonneg _)⟩
   obtain ⟨hn_sq, hn_log⟩ := h_dim (card n) hn_pos (by linarith)
   obtain ⟨hm_sq, hm_log⟩ := h_dim (card m) hm_pos (by linarith)
   set ratio_l : ℂ := l.dsCoeff (j s).1 /
