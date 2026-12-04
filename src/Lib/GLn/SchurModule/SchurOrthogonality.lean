@@ -225,14 +225,18 @@ instance : Nonempty (WeylIndex n κ) := by
   by_contra! h_empty
   simpa [weylNormSq] using weylNormSq_weylEval_permArray (κ := κ) (rowEquivFin fun _ ↦ n)
 
+omit [DecidableEq n] in
 /-- The form `gramForm` is hermitian: swapping the arguments conjugates the value. -/
-lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ :=
-  weylGramOver_posDef.1.star_dotProduct_mulVec_comm ξ η
+lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ := by
+  classical
+  exact weylGramOver_posDef.1.star_dotProduct_mulVec_comm ξ η
 
+omit [DecidableEq n] in
 open ComplexOrder in
 /-- The Gram form is non-degenerate: a vector is determined by its pairings with all vectors. -/
 lemma ext_gramForm_left {ξ η : WeylIndex n κ → ℂ}
     (h : ∀ ζ : WeylIndex n κ → ℂ, gramForm ζ ξ = gramForm ζ η) : ξ = η := by
+  classical
   have h_self : star (ξ - η) ⬝ᵥ weylGramOver *ᵥ (ξ - η) = 0 := by
     rw [← gramForm_apply, map_sub, h, sub_self]
   by_contra h_ne
