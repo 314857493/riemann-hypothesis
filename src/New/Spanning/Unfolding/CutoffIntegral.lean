@@ -5,6 +5,7 @@ import Mathlib.Topology.UniformSpace.Uniformizable
 public import Lib.General.NumberTheory.LatticeCovolumes
 public import New.Spanning.RemainingTerms.SiegelLemma
 public import New.Spanning.Unfolding.BesselLevelStructure
+public import New.Spanning.Unfolding.Terms
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
 import Lib.Weil.Construction.FiniteMultiplier
@@ -121,6 +122,43 @@ lemma enorm_amplitude_le (c c' : S.Classes) :
 end New.Filling
 
 end AmplitudeBounds
+
+section CutSupport
+
+namespace New.Filling
+
+variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+
+/-- Where the cut amplitude integrand is nonzero, both points lie in the boxed set. -/
+lemma mem_boxedPoints_of_cut_integrand_ne_zero {c c' : S.Classes} {γ : S.G E}
+    {y : NumberField.InfinitePlace E → 𝔰.G₁}
+    (h : S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y) *
+      ‖S.besselKernel .cut γ y‖ₑ ≠ 0) :
+    y ∈ S.boxedPoints ∧ (S.ratToInf γ)⁻¹ * y ∈ S.boxedPoints := by
+  obtain ⟨h_cutoffs, h_norm⟩ := mul_ne_zero_iff.mp h
+  obtain ⟨hc, hc'⟩ := mul_ne_zero_iff.mp h_cutoffs
+  have h_kernel := eNorm_ne_zero.mp h_norm
+  exact ⟨mem_boxedPoints_of_classCutoff_ne_zero hc
+      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).1),
+    mem_boxedPoints_of_classCutoff_ne_zero hc'
+      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).2)⟩
+
+open MeasureTheory in
+/-- If the majorant `S.amplitudeMajorant .cut c c' γ` of the amplitude of `γ` over the classes `c`,
+`c'` is nonzero, then `γ` is near (`S.IsNear γ`): some archimedean point `y` has both `y` and
+`γ⁻¹ y` in `S.boxedPoints`. -/
+lemma isNear_of_amplitudeMajorant_ne_zero {c c' : S.Classes} {γ : S.G E}
+    (hγ : S.amplitudeMajorant .cut c c' γ ≠ 0) : S.IsNear γ := by
+  by_contra h_far
+  apply hγ
+  rw [amplitudeMajorant, ← lintegral_zero]
+  refine lintegral_congr fun y ↦ ?_
+  by_contra hy
+  exact h_far ⟨y, mem_boxedPoints_of_cut_integrand_ne_zero hy⟩
+
+end New.Filling
+
+end CutSupport
 
 /-!
 ## Integral of a class cutoff over the real unipotent group
