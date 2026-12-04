@@ -773,7 +773,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Theta**: Local theta correspondence for unitary dual pairs
 
 - `Lib/DiscreteSeries/Theta/FockDualPair` (398): Fock space oscillator actions, joint harmonics and Fischer decomposition
-- `Lib/DiscreteSeries/Theta/BlockRule` (290): The block rule for corresponding parameters
+- `Lib/DiscreteSeries/Theta/BlockRule` (198): The block rule for corresponding parameters
 - `Lib/DiscreteSeries/Theta/FockJointHarmonics` (442): Weights of matched pairs and uniqueness of joint harmonics in Fock space
 - `Lib/DiscreteSeries/Theta/CasimirComparison` (289): The Casimir elements of an oscillator pair
 - `Lib/DiscreteSeries/Theta/LocalCorrespondence` (499): Existence of joint harmonics, Howe's argument and the local theta correspondence
