@@ -307,6 +307,9 @@ lemma one_add_logb_boxes_le (hj : j < D.m) :
         grw [logb, ← h_log, h_boxes]
     _ ≤ D.logB ^ 2 := D.le_of_hasLogBound (by scale_grind D)
 
+variable (hj : j < D.m)
+include hj
+
 /-- Let `j < m`, let the prime `p` be below the cut-off `x₁` and non-split in `K = ℚ(√-d)`, let
 `e ∈ positivePartnerExponents P.d p`, let `S` be a set of infinite places of `E`, and let
 `τ' = D.placeOfInt (-p ^ e) * τ` be the product of `τ` with the place of the class of `-p ^ e`
@@ -316,9 +319,8 @@ modulo `q₁`. With `a = x b` the product of the scales `x` and `b`, the weight 
 than `1`. For an a-place `τ` the number `(a / p ^ e - w τ')₊` is at most
 `(L τ / p ^ e - L τ' - c τ')₊ + x ^ 60`, plus `a / p ^ e` if `τ ∈ S` or if `(τ, e)` is a collision.
 For `τ ∈ S` and `e = 1` the bound still holds with `a / x₁` added on the left. -/
-lemma posPart_sub_weight_le_posPart_longRow (hj : j < D.m) (hp : D.IsSmallNonsplit p)
-    (S : Finset D.Φ) (τ : D.Φ) {e : ℕ} (he : e ∈ positivePartnerExponents P.d p)
-    [Decidable (D.IsCollision p S τ e)] :
+lemma posPart_sub_weight_le_posPart_longRow (hp : D.IsSmallNonsplit p) (S : Finset D.Φ) (τ : D.Φ)
+    {e : ℕ} (he : e ∈ positivePartnerExponents P.d p) [Decidable (D.IsCollision p S τ e)] :
     (if τ ∈ D.aPlaces then (D.a / p ^ e - D.weight (D.placeOfInt (-p ^ e) * τ) : ℝ)⁺ else 0) +
         (if e = 1 ∧ τ ∈ D.aPlaces ∩ S then D.a / D.x₁ else 0) ≤
       (longRow S τ / p ^ e - longRow S (D.placeOfInt (-p ^ e) * τ) -
@@ -347,7 +349,7 @@ lemma posPart_sub_weight_le_posPart_longRow (hj : j < D.m) (hp : D.IsSmallNonspl
 /-- For `j < m` and `z > 0`, the second term of the gain, `k (w(τ) / z - w(τ'))₊` with `w` the
 weight and `k` the least height of a column other than `1`, exceeds the same expression in the boxes
 of the low columns by at most `x ^ 60`. -/
-lemma mul_posPart_weight_le (hj : j < D.m) (τ τ' : D.Φ) {z : ℝ} (hz : 0 < z) :
+lemma mul_posPart_weight_le (τ τ' : D.Φ) {z : ℝ} (hz : 0 < z) :
     D.k * (D.weight τ / z - D.weight τ')⁺ ≤ (D.lowBoxes j τ / z - D.lowBoxes j τ')⁺ + D.x ^ 60 := by
   have h_lower : D.k * (D.weight τ / z) ≤ D.lowBoxes j τ / z := by
     grw [← mul_div_assoc, mul_weight_le_lowBoxes j τ]
@@ -360,7 +362,7 @@ lemma mul_posPart_weight_le (hj : j < D.m) (τ τ' : D.Φ) {z : ℝ} (hz : 0 < z
 count the columns of height below `n_{j+1}` other than `1`, and let `l = lowBoxes j` count the boxes
 in these columns. Then `min (L τ) (L (-τ) + c (-τ)) + c τ + min (l τ) (l (-τ))` is at most
 `3 a / (d m)`, because `τ` and `-τ` are neither both a-places nor both b-places (class `-1`). -/
-lemma min_longRow_add_lowColumns_add_min_lowBoxes_le (hj : j < D.m) (S : Finset D.Φ) (τ : D.Φ) :
+lemma min_longRow_add_lowColumns_add_min_lowBoxes_le (S : Finset D.Φ) (τ : D.Φ) :
     min (longRow S τ) (longRow S (P.partner D.towerExp P.d 0 τ) +
           D.lowColumns j (P.partner D.towerExp P.d 0 τ)) + D.lowColumns j τ +
         min (D.lowBoxes j τ : ℝ) (D.lowBoxes j (P.partner D.towerExp P.d 0 τ)) ≤
@@ -393,7 +395,7 @@ them at heights below `n_{j+1}`. Their `predictedDivisibility` at `p`, for the p
 the sum over all `e` and `τ` of `partnerTerm p j S τ e`, the term that compares the diagram at `τ`
 with that at its partner, less a correction if `p = d`. The correction is at most `2 a / (p m)` for
 each of the `f` places, where `a = D.a` is the length of a long row. -/
-lemma sub_le_predictedDivisibility (hj : j < D.m) (S : Finset D.Φ) :
+lemma sub_le_predictedDivisibility (S : Finset D.Φ) :
     piPrimeValuation P.d p * ∑ τ : D.Φ, ∑' e : ℕ, partnerTerm p j S τ e -
         D.f * (2 * (D.a / p / D.m)) ≤
       predictedDivisibility P.d p (P.partner D.towerExp p) (eraseHeightOne D.columnCount S)
@@ -413,7 +415,7 @@ lemma sub_le_predictedDivisibility (hj : j < D.m) (S : Finset D.Φ) :
 /-- For `j < D.m` and a place `τ`, the number `γ_p = gammaPrime P.d p` times the number
 `D.lowColumns j τ` of columns at `τ` of height below `n_{j+1}` and different from `1` is at most
 `D.a / p / D.m`. -/
-lemma gammaPrime_mul_lowColumns_le (hj : j < D.m) (τ : D.Φ) :
+lemma gammaPrime_mul_lowColumns_le (τ : D.Φ) :
     gammaPrime P.d p * D.lowColumns j τ ≤ D.a / p / D.m := by
   have h_inv : (1 / (p - 1) : ℝ) ≤ 2 / p := by
     rw [div_le_div_iff₀] <;> linarith [show (2 : ℝ) ≤ p from mod_cast q.out.two_le]
@@ -427,8 +429,8 @@ open scoped Classical
 
 section SmallNonsplit
 
-variable (hj : j < D.m) (hp : D.IsSmallNonsplit p)
-include hj hp
+variable (hp : D.IsSmallNonsplit p)
+include hp
 
 /-- The comparison of the `e`-th terms behind `localPrimeSum_add_le_mul_tsum_partnerTerm_add`,
 after division by `v = piPrimeValuation P.d p`. Let `τ' = (-p ^ e) τ`, `w = D.weight` and
