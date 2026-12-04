@@ -416,10 +416,6 @@ variable (E) in
 they tend to `0` at every finite place, like the powers of a uniformiser at one place. -/
 def factorialIdele (i : ℕ) : (𝔸f E)ˣ := (isUnit_natCast_finAdele (E := E) i.factorial_ne_zero).unit
 
-variable (E) in
-/-- Coercing `factorialIdele E i` to `𝔸f E` equals `i.factorial`. -/
-lemma val_factorialIdele (i : ℕ) : (factorialIdele E i : 𝔸f E) = i.factorial := rfl
-
 variable (m S) in
 /-- The finite adelic vectors `x` that are `≡ 0` modulo `i!` at the places of `S`, that is, such
 that `(i!)⁻¹ x` lies in `integralBox m S`, the vectors integral at these places. -/
@@ -430,13 +426,6 @@ def factorialBox (i : ℕ) : AddSubgroup (m → 𝔸f E) :=
 the group of the vectors that are integral at every place of `S`. -/
 lemma mem_factorialBox {i : ℕ} {x : m → 𝔸f E} :
     x ∈ factorialBox m S i ↔ (factorialIdele E i)⁻¹.val • x ∈ integralBox m S := .rfl
-
-/-- A vector is `≡ 0` modulo `i!` at `S` if and only if its part at `S` is `i!` times an element of
-`stdLattice E m`, the vectors that are integral at every finite place; `idem S` is the adele that is
-`1` at the places of `S` and `0` elsewhere. -/
-lemma mem_factorialBox_iff_exists {i : ℕ} {x : m → 𝔸f E} :
-    x ∈ factorialBox m S i ↔ ∃ y ∈ stdLattice E m, idem S • x = (i.factorial : 𝔸f E) • y :=
-  mem_scaledIntegralBox_iff_exists
 
 /-- The set `factorialBox m S i` is open in `m → 𝔸f E`. -/
 lemma isOpen_factorialBox [Fintype m] (i : ℕ) : IsOpen (factorialBox m S i : Set (m → 𝔸f E)) :=
@@ -462,11 +451,6 @@ lemma isLocallyConstant_cosetIndicator_factorialIdele [Fintype m] (i : ℕ) :
   have h_iff (y : m → 𝔸f E) : y - q' ∈ factorialBox m S i ↔ y - q ∈ factorialBox m S i := by
     rw [← sub_add_sub_cancel y q' q, add_mem_cancel_right hq']
   simp only [cosetIndicator_factorialIdele, h_iff]
-
-/-- For `i ≤ j`, a vector that is `≡ 0` modulo `j!` at the places of `S` is `≡ 0` modulo `i!`. -/
-lemma antitone_factorialBox : Antitone (factorialBox m S) :=
-  fun i j hij ↦ scaledIntegralBox_le_of_dvd i.factorial_ne_zero j.factorial_ne_zero
-    (Nat.factorial_dvd_factorial hij)
 
 end SmallCosets
 
