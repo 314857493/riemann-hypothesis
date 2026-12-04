@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 import Lib.Adelic.Landherr
@@ -168,7 +169,7 @@ lemma exists_coboundary_proIwahori (hv : ∀ x : F, v (σ x) = v x) (hσ : σ ^ 
     simp [twistedNorm]
   refine ⟨t, ht, Units.ext ?_⟩
   change τ t.val = t.val
-  rw [htM, fixed_sum τ a h_period fun l ↦ by
+  rw [htM, Finset.map_sum_range_eq_self_of_periodic τ a h_period fun l ↦ by
     simp [a, τ, pow_succ', twistedNorm_succ', map_smul', -RingHom.coe_pow]]
 
 /-- Let `σ` be an endomorphism of `F` that keeps the valuation, with `σ ^ p = 1` for some
