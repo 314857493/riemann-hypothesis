@@ -120,6 +120,18 @@ lemma rowSubst_pairedDetProd_X (z : Φ → Matrix n n ℂ) (η : (τ : Φ) → �
   ext : 2
   simp [rowSubst, Matrix.mul_apply, smul_eq_C_mul]
 
+/-- Substituting `Y τ` for the first `card p` columns of variables in `MatrixPoly (Σ _ : Φ, n) ℂ`
+sends `pairedDetProd` on the variable matrices to `pairedDetProd Y ξ` for every `ξ`. -/
+private lemma exists_aeval_pairedDetProd_X {S : Type} [CommRing S] [Algebra ℂ S]
+    (Y : Φ → n → p → S) :
+    ∃ φ : MatrixPoly (Σ _ : Φ, n) ℂ →ₐ[ℂ] S,
+      ∀ {ι : Φ → Type} [∀ τ : Φ, Fintype (ι τ)] (ξ : (τ : Φ) → ι τ → Matrix p n ℂ),
+        φ (pairedDetProd (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ))) ξ) =
+          pairedDetProd Y ξ := by
+  let value : (Σ _ : Φ, n) × ℕ → S := fun (⟨τ, i⟩, t) ↦
+    if ht : t < card p then Y τ i ((equivFin p).symm ⟨t, ht⟩) else 0
+  exact ⟨aeval value, fun ξ ↦ by simp [value, map_pairedDetProd]⟩
+
 variable [DecidableEq n]
 
 section
@@ -197,6 +209,23 @@ lemma mem_span_rowSubst_unitary {f g : MatrixPoly (Σ _ : Φ, n) ℂ}
   rintro _ ⟨-, ⟨x, rfl⟩, rfl⟩
   exact ⟨bar ∘ x, (h_translate x).symm⟩
 
+/-- For an injective map `r : p → n`, the polynomial `pairedDetProd` on the first `card p` columns
+of variables at the constant family `(1 : Matrix n n ℂ).submatrix r id` is nonzero. -/
+private lemma pairedDetProd_X_submatrix_one_ne_zero {r : p → n} (hr : r.Injective) :
+    pairedDetProd (S := MatrixPoly (Σ _ : Φ, n) ℂ)
+      (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ)))
+      (fun (τ : Φ) (_ : ι τ) ↦ (1 : Matrix n n ℂ).submatrix r id) ≠ 0 := by
+  -- Its value at the transpose of `(1 : Matrix n n ℂ).submatrix r id` is `1`.
+  obtain ⟨φ, hφ⟩ :=
+    exists_aeval_pairedDetProd_X fun (_ : Φ) (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)
+  have h_frame : (1 : Matrix n n ℂ).submatrix r id *
+      (of fun (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)) = 1 := by
+    ext
+    simp [Matrix.mul_apply, Matrix.one_apply, hr.eq_iff]
+  refine ne_zero_of_map (f := φ) ?_
+  rw [hφ]
+  simp [pairedDetProd, h_frame]
+
 /-- Polarisation. Let `card p < card n`, and let `η₀` be the `p × n` matrix whose row `k` is the
 standard basis vector at `r k`, for an injective `r`. For all complex `p × n` matrices `η τ k`, the
 product `pairedDetProd Y η` of the `det (η τ k * Y τ)` is a finite combination of the products
@@ -215,33 +244,17 @@ theorem exists_pairedDetProd_eq_sum_unitary (hp : card p < card n) {r : p → n}
   let P (ξ : (τ : Φ) → ι τ → Matrix p n ℂ) : MatrixPoly (Σ _ : Φ, n) ℂ :=
     pairedDetProd (fun (τ : Φ) (i : n) (k : p) ↦ X (⟨τ, i⟩, (equivFin p k : ℕ))) ξ
   let η₀ (τ : Φ) (_ : ι τ) : Matrix p n ℂ := (1 : Matrix n n ℂ).submatrix r id
-  -- Substituting `Y τ` for the first `card p` columns of variables gives `P ξ ↦ pairedDetProd Y ξ`.
-  have h_eval {S : Type} [CommRing S] [Algebra ℂ S] (Y : Φ → n → p → S) :
-      ∃ φ : MatrixPoly (Σ _ : Φ, n) ℂ →ₐ[ℂ] S,
-        ∀ ξ : (τ : Φ) → ι τ → Matrix p n ℂ, φ (P ξ) = pairedDetProd Y ξ := by
-    let value : (Σ _ : Φ, n) × ℕ → S := fun (⟨τ, i⟩, t) ↦
-      if ht : t < card p then Y τ i ((equivFin p).symm ⟨t, ht⟩) else 0
-    exact ⟨aeval value, fun ξ ↦ by simp [P, value, map_pairedDetProd]⟩
-  -- `P η₀` is not zero: its value at `η₀ᵀ` is `1`.
-  have h_ne : P η₀ ≠ 0 := by
-    obtain ⟨φ, hφ⟩ := h_eval fun (_ : Φ) (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)
-    have h_frame : (1 : Matrix n n ℂ).submatrix r id *
-        (of fun (i : n) (k : p) ↦ (1 : Matrix n n ℂ) i (r k)) = 1 := by
-      ext
-      simp [Matrix.mul_apply, Matrix.one_apply, hr.eq_iff]
-    have h_one : φ (P η₀) = 1 := by simp [hφ, pairedDetProd, η₀, h_frame]
-    exact ne_zero_of_map (f := φ) (by simp [h_one])
   have h_subst (u : Φ → USign (1 : n → ℤˣ)) :
       rowSubst (fun τ ↦ (u τ).val.valᵀ) (P η₀) = P fun τ k ↦ η₀ τ k * (u τ).val.valᵀ :=
     rowSubst_pairedDetProd_X _ η₀
   have h_span : P η ∈ span ℂ (Set.range fun u : Φ → USign (1 : n → ℤˣ) ↦
       rowSubst (fun τ ↦ (u τ).val.valᵀ) (P η₀)) :=
-    mem_span_rowSubst_unitary (pairedDetProd_mem_nablaFamily hp η₀) h_ne
-      (pairedDetProd_mem_nablaFamily hp η)
+    mem_span_rowSubst_unitary (pairedDetProd_mem_nablaFamily hp η₀)
+      (pairedDetProd_X_submatrix_one_ne_zero hr) (pairedDetProd_mem_nablaFamily hp η)
   obtain ⟨c, hc⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 h_span
   refine ⟨c, fun S _ _ Y ↦ ?_⟩
-  obtain ⟨φ, hφ⟩ := h_eval Y
-  simp only [← hφ, ← hc, map_finsuppSum, map_smul, h_subst, η₀]
+  obtain ⟨φ, hφ⟩ := exists_aeval_pairedDetProd_X Y
+  simp only [← hφ, P, ← hc, map_finsuppSum, map_smul, h_subst, η₀]
 
 end New
 
