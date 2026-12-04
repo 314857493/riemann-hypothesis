@@ -4,6 +4,7 @@ public import New.Derivatives.Divisibility.NullFrames
 public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 
@@ -135,13 +136,8 @@ degree `h`. -/
 lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h → n') :
     IsHomogeneous (of fun b k : Fin h ↦
       (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)).det h := by
-  have h_term (σ : Equiv.Perm (Fin h)) : IsHomogeneous
-      (∏ k : Fin h, (X (⟨h, k⟩, τ, I (σ k)) : MvPolynomial (DirectionVar Φ n' N) R)) h := by
-    simpa using IsHomogeneous.prod univ _ (fun _ ↦ 1) fun k _ ↦
-      isHomogeneous_X R ((⟨h, k⟩, τ, I (σ k)) : DirectionVar Φ n' N)
-  rw [det_apply']
-  refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
-  simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
+  simpa using Matrix.isHomogeneous_det (of fun b k : Fin h ↦
+    (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)) fun _ _ ↦ isHomogeneous_X R _
 
 variable [Fintype Φ] [Fintype n']
 
