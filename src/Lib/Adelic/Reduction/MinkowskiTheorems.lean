@@ -598,6 +598,7 @@ lemma dyadicDiag_toNat_inv_mulVec_add_mem {B F : Set (n → 𝔸 E)} (x : n → 
     (Set.mul_mem_mul (pow_mem _ (neg_nonpos.2 (posPart_nonneg x))) hv)
 
 open Pointwise in
+omit [DecidableEq n] in
 /-- Counting rational points in a box. For a compact set `B` of adelic vectors there is a finite `C`
 with the following property. For every `x : n → ℤ`, let `f a` (`a ∈ S`) be a family of distinct
 rational vectors such that the vector with entries `twoAtInfinity E ^ (-x i) * f a i` lies in `B`
@@ -610,6 +611,7 @@ lemma encard_le_of_dyadic_box {α : Type*} {B : Set (n → 𝔸 E)} (hB : IsComp
         (h_inj : InjOn f S) →
         (h_mem : ∀ a ∈ S, (fun i : n ↦ (twoAtInfinity E ^ (-x i)).val * toAdele (f a i)) ∈ B) →
         S.encard ≤ C * ENNReal.ofReal (((2 ^ numInfPlaces E) ^ ∑ i : n, (x i).toNat) ^ 2) := by
+  classical
   -- Let `F` be a compact set into which every `v` is moved by a rational vector. Translate the
   -- points `f a` so that all land in `D K`, with `K = box * B + box * F` and `D = dyadicDiag x⁺`,
   -- and count the rational points there on average (`lintegral_encard_rat_points`).
