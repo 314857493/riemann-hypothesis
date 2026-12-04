@@ -526,9 +526,11 @@ omit [DecidableEq n] [DecidableEq n₁] in
   unfold frameChar
   fun_prop [matrixToVec]
 
+omit [DecidableEq n] [DecidableEq n₁] in
 @[fun_prop] lemma continuous_frameWeight [WeilData E] :
-    Continuous (frameWeight (E := E) (n := n) (n₁ := n₁)) :=
-  (isVacuum_vacuumFn (s := 1).cont.comp (by fun_prop [matrixToVec])).norm.pow 2
+    Continuous (frameWeight (E := E) (n := n) (n₁ := n₁)) := by
+  classical
+  exact (isVacuum_vacuumFn (s := 1).cont.comp (by fun_prop [matrixToVec])).norm.pow 2
 
 omit [DecidableEq n] [DecidableEq n₁] in
 /-- The slice `frameWeight x = vac[α₀ x]` of the vacuum is not zero exactly when all entries of `x`
