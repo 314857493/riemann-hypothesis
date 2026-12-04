@@ -470,8 +470,8 @@ private lemma eq_of_trace_restrict_ne_zero {κ : Sort*}
 /-- If `f : End K V` maps all of `V` into a subspace `U` where it has non-zero trace, and
 `tr (g * s) = c * tr f` with `c ≠ 0`, then `g ≠ 0`. -/
 private lemma ne_zero_of_trace_mul_eq_mul_trace_restrict [FiniteDimensional K V]
-    {U : Submodule K V} {f : End K V} (hfU : ∀ v ∈ U, f v ∈ U)
-    (htr : trace K U (f.restrict hfU) ≠ 0) (h_range : ∀ v : V, f v ∈ U)
+    {U : Submodule K V} {f : End K V} (h_range : ∀ v : V, f v ∈ U)
+    (htr : trace K U (f.restrict fun v _ ↦ h_range v) ≠ 0)
     {g s : End K V'} {c : K} (hc : c ≠ 0) (h_id : trace K V' (g * s) = c * trace K V f) :
     g ≠ 0 := by
   intro hzero
@@ -554,7 +554,7 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
     (mem_iInf _).2 fun a ↦
       (mem_maxGenEigenspace (A (k a)) (θ a) _).2 ⟨N (.inl a), hN_fst (.inl a) (A b v)⟩
   have h_ne : y * A' i ≠ 0 :=
-    ne_zero_of_trace_mul_eq_mul_trace_restrict (hU hx) hτ_ne h_range hc (htr _ hQ_mem (hA' i))
+    ne_zero_of_trace_mul_eq_mul_trace_restrict h_range hτ_ne hc (htr _ hQ_mem (hA' i))
   exact ⟨y, hy, h_ne,
     fun a v ↦ (mem_maxGenEigenspace _ _ _).2 ⟨N (.inl a), hN_snd (.inl a) v⟩,
     fun a a' h_twist v ↦
