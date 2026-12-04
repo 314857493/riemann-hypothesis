@@ -3,6 +3,7 @@ module
 public import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Adeles.SemilocalProducts
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.NumberTheory.NumberField.CMField.GramData
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
 import New.Spanning.RemainingTerms.Box
 
@@ -63,19 +64,6 @@ private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [D
   let : StarRing (𝔸f E) := IsCMField.instStarRingFiniteAdeleRing
   exact mem_unitaryGroup_iff'.symm.trans TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.symm
 
-/-- If `M` is an `m × n` matrix and `M'` is an `n × l` matrix over a semiring `E` whose entries
-have norms at most `a` and `b` under a ring homomorphism `φ : E →+* K` into a seminormed ring
-with multiplicative norm, then each entry of `M * M'` has norm at most `#n · a b`. -/
-lemma norm_map_mul_apply_le {E K m n l : Type*} [Semiring E] [SeminormedRing K]
-    [NormMulClass K] [Fintype n] (φ : E →+* K) {M : Matrix m n E} {M' : Matrix n l E} {a b : ℝ}
-    (hM : ∀ i k, ‖φ (M i k)‖ ≤ a) (hM' : ∀ k j, ‖φ (M' k j)‖ ≤ b) (i : m) (j : l) :
-    ‖φ ((M * M') i j)‖ ≤ card n * (a * b) := calc
-  ‖φ ((M * M') i j)‖ ≤ ∑ k, ‖φ (M i k)‖ * ‖φ (M' k j)‖ := by
-    simpa [Matrix.mul_apply] using norm_sum_le _ fun k ↦ φ (M i k) * φ (M' k j)
-  _ ≤ ∑ _k : n, a * b := Finset.sum_le_sum fun k _ ↦
-    mul_le_mul (hM i k) (hM' k j) (norm_nonneg _) ((norm_nonneg _).trans (hM i k))
-  _ = card n * (a * b) := by simp
-
 section GramBounds
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n]
@@ -89,29 +77,11 @@ lemma norm_gram_apply_le_cube {N : ℕ}
     (hX : ∀ i j : n, ‖Φ w (X i j)‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N) (i j : n) :
     ‖Φ w ((Yᴴ * Y) i j)‖ ≤ shortBasisConst E n N ^ 3 ∧
       ‖Φ w ((Yᴴ * Y * X) i j)‖ ≤ shortBasisConst E n N ^ 3 := by
-  set c : ℕ := shortBasisConst E n N with hc
-  have h_gram (i j : n) : ‖Φ w ((Yᴴ * Y) i j)‖ ≤ card n * (c * c) :=
-    norm_map_mul_apply_le (Φ w) (fun i j ↦ by simpa using hY j i) hY i j
-  have h_card : card n ≤ c := calc
-    card n ≤ (Core.numInfPlaces E * card n) ^ 2 :=
-      (Nat.le_mul_of_pos_left _ NeZero.one_le).trans (Nat.le_self_pow two_ne_zero _)
-    _ ≤ c := Nat.le_mul_of_pos_left _ (by simp [NeZero.pos])
-  constructor
-  · calc ‖Φ w ((Yᴴ * Y) i j)‖
-      _ ≤ c * (c * c) := (h_gram i j).trans (by gcongr)
-      _ = c ^ 3 := by ring
-  · calc ‖Φ w ((Yᴴ * Y * X) i j)‖
-      _ ≤ card n * (card n * (c * c) * ((2 * Core.numInfPlaces E) ^ 2 * N)) :=
-        norm_map_mul_apply_le (Φ w) h_gram hX i j
-      -- Here `card n ^ 2 * (2 f) ^ 2 * N = 4 N (f * card n) ^ 2`, which is at most `c`.
-      _ = (4 * N * (Core.numInfPlaces E * card n) ^ 2 : ℕ) * (c * c) := by
-        push_cast
-        ring
-      _ ≤ c * (c * c) := by
-        rw [hc, shortBasisConst]
-        gcongr
-        norm_num
-      _ = c ^ 3 := by ring
+  have h := max_norm_conjTranspose_mul_self_apply_norm_conjTranspose_mul_self_mul_apply_le
+    Y X (Φ w) i j (by simpa [shortBasisConst, Core.numInfPlaces] using hY)
+    fun k ↦ by simpa [Core.numInfPlaces] using hX k j
+  simpa only [max_le_iff, shortBasisConst, Core.numInfPlaces, Nat.cast_mul, Nat.cast_pow,
+    Nat.cast_ofNat] using h
 
 end GramBounds
 
