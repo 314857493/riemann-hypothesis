@@ -8,7 +8,7 @@ public import Lib.ClassField.GaloisCohomology.ShapiroCorestriction
 public import Lib.ClassField.Places.DecompositionCyclotomic
 public import Lib.General.Groups.ProfiniteCharacters
 import TauCeti.FieldTheory.Normal.Embeddings
-import Lib.Adelic.Hecke.ClassSums
+import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 
 /-!
@@ -338,15 +338,11 @@ lemma New.Period.mem_span_fixed {G Γ A V R : Type*} [Group G] [Group Γ] [Field
   have h_trace (b : submonoid U A) (g : Γ) : τ g (Λ fun q ↦ χ q b) = Λ fun q ↦ χ q b := by
     have h_Λ : (Λ fun q ↦ χ q b) = ∑ q : Γ ⧸ U', τ q.out ((b : A) • y) := by
       simp [Λ, χ, h_semilin]
-    -- `γ ↦ τ γ (b • y)` is right `U'`-invariant, since `U'` fixes both `b` and `y`
-    have h_right_inv : ∀ x : Γ, ∀ u ∈ U', τ (x * u) ((b : A) • y) = τ x ((b : A) • y) := by
-      intro x u hu
-      have h_b_fixed : j u • (b : A) = b := b.property ⟨j u, hu⟩
-      rw [map_mul, mul_apply_eq_comp, h_semilin u, h_b_fixed, hy u hu]
-    calc τ g (Λ fun q ↦ χ q b) = ∑ q : Γ ⧸ U', τ (g * q.out) ((b : A) • y) := by simp [h_Λ]
-      _ = ∑ q : Γ ⧸ U', τ q.out ((b : A) • y) :=
-          sum_mul_out U' (fun γ : Γ ↦ τ γ ((b : A) • y)) h_right_inv g
-      _ = Λ fun q ↦ χ q b := h_Λ.symm
+    have h_fixed (u : U') : τ u ((b : A) • y) = (b : A) • y := by
+      have hb : j u • (b : A) = b := b.property ⟨j u, u.property⟩
+      rw [h_semilin, hb, hy u u.property]
+    simpa only [h_Λ, Representation.relNorm_apply] using
+      Representation.relNorm_apply_eq_self τ h_fixed g
   have h_one : Λ (single ⟦1⟧ 1) = y := by
     obtain ⟨⟨u, hu⟩, h_out⟩ := mk_out_eq_mul U' 1
     simpa [Λ, h_out] using hy u hu

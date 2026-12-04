@@ -871,7 +871,7 @@ lemma IsPotentiallyCrystalline.sum_jump_eq_jump_overZp (h : IsPotentiallyCrystal
     (finBasis ℤ_[p] R).smulTower (finBasis R T)
   have : Module.Finite ℤ_[p] T := of_basis e
   -- For each embedding `γ`: weights `k γ` and a basis `b γ` of forms of these weights.
-  choose P k h_frame h_jumps b hb h_val using h.exists_isHodgeTateFrame (finBasis R T)
+  choose P k _ h_jumps b hb _ using h.exists_isHodgeTateFrame (finBasis R T)
   have h_inj : ∀ x : T, (∀ i : Fin 1, (![LinearMap.id] : Fin 1 → T →ₗ[ℤ_[p]] T) i x = 0) →
       x = 0 := by
     simp

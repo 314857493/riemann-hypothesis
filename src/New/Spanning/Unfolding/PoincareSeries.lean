@@ -700,7 +700,7 @@ private lemma formRep_poincareMap_classPoint [HasPrimitiveRoot5040 E] {S : Filli
         (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
           S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' := by
   -- At `(x, x_c)` the term `γ⁻¹` of the series survives exactly when `γ` lies over `(c, s, c')`.
-  obtain ⟨hk_mem, hk_red⟩ := (X.reduction_finiteEquiv_iff k s).2 ⟨k.property, hs⟩
+  obtain ⟨_, hk_red⟩ := (X.reduction_finiteEquiv_iff k s).2 ⟨k.property, hs⟩
   have h_one : (S.classRep c)⁻¹ * S.classRep c ∈ S.principalLevel := by simp
   have h_term (γ : S.G E) :
       X.cutBessel (c', i') ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) =

@@ -335,7 +335,7 @@ lemma exists_wittFq_mul_eq_of_eq_mul
       p ^ m * γ l =
         Chart.ainfToBPlus (algebraMap (WittFq c.f) Ainf w) + Chart.ainfToBPlus c.z * u :=
     (Filter.eventually_all.mpr fun l ↦ c.eventually_exists_pow_mul_eq_add_z_mul (hγ_mem l)).exists
-  choose w u hu_mem h_dec using hm
+  choose w u _ h_dec using hm
   -- `a w 1 = w 0`: the difference is algebraic over `ℚ_[p]` and a multiple of `z`
   have h_aw : (a : BdR) * (w 1 : Ainf) = (w 0 : Ainf) :=
     mul_wittFq_eq_of_pow_mul_eq h_not_dvd hγa h_dec
