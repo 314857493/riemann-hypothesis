@@ -245,31 +245,4 @@ lemma IsIdempotentKernel.convolution_self (h : IsIdempotentKernel e) (y : G) :
     ∫ z : G, e z * e (z⁻¹ * y) = e y :=
   h.toTauCeti.integral_mul_inv_mul y
 
-variable [MeasurableMul G] [(volume : Measure G).IsMulLeftInvariant]
-
-/-- An idempotent kernel attains its maximum norm at the identity. -/
-lemma IsIdempotentKernel.norm_le_norm_apply_one (he : IsIdempotentKernel e) (g : G) :
-    ‖e g‖ ≤ ‖e 1‖ := by
-  let f (z : G) : ℝ := ‖e z‖ ^ 2
-  have he' := he.toTauCeti
-  have hi : Integrable f := Integrable.of_integral_ne_zero he'.integral_norm_sq_pos.ne'
-  have hi' := hi.comp_mul_left g⁻¹
-  -- Bound the reproducing integral by the average of the two squared norms.
-  calc ‖e g‖ = ‖∫ z : G, e z * e (z⁻¹ * g)‖ := congrArg norm (he.convolution_self g).symm
-    _ ≤ ∫ z : G, (f z + f (g⁻¹ * z)) / 2 := by
-      refine norm_integral_le_of_norm_le ((hi.add hi').div_const 2) (.of_forall fun z ↦ ?_)
-      rw [norm_mul, ← inv_inv (z⁻¹ * g), he.apply_inv, Complex.norm_conj, mul_inv_rev, inv_inv]
-      apply (le_div_iff₀ (by norm_num)).2
-      simpa only [mul_comm _ (2 : ℝ), ← mul_assoc] using two_mul_le_add_sq ‖e z‖ ‖e (g⁻¹ * z)‖
-    _ = ‖e 1‖ := by
-      rw [integral_div, integral_add hi hi', integral_mul_left_eq_self,
-        he'.apply_one_eq_integral_norm_sq, Complex.norm_real,
-        Real.norm_of_nonneg he'.integral_norm_sq_pos.le]
-      ring
-
-/-- Every idempotent kernel is bounded by its value at the identity and is strongly measurable. -/
-lemma IsIdempotentKernel.isBoundedMeasurable [OpensMeasurableSpace G] (he : IsIdempotentKernel e) :
-    IsBoundedMeasurable e :=
-  ⟨he.continuous.stronglyMeasurable, ‖e 1‖, he.norm_le_norm_apply_one⟩
-
 end New

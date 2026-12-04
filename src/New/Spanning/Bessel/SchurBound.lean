@@ -61,8 +61,10 @@ variable {l : HCParam ε} {A L : ℕ}
 coefficient on `G₁` of its discrete series and `deg = l.formalDegree` the formal degree. Then
 `deg · c_λ` is bounded and measurable. -/
 lemma isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame (h_gap : l.HasLargeGap A) :
-    IsBoundedMeasurable fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g :=
-  (isIdempotentKernel_dsCoeffInFrame h_gap).isBoundedMeasurable
+    IsBoundedMeasurable fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g := by
+  refine .of_continuous ⟨_, fun g ↦ (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left
+    (norm_dsCoeff_le_one h_gap _) (norm_nonneg _))⟩
+      (isIdempotentKernel_dsCoeffInFrame h_gap).continuous
 
 /-- For the unitary frame `p`, each matrix unit `Matrix.single i j 1` conjugated by it,
 `p.matrix⁻¹ * Matrix.single i j 1 * p.matrix`, has norm one. -/
@@ -345,7 +347,7 @@ theorem hasSchurBound_of_convolve_eq
           (.ofReal l.formalDegree⁻¹ * ∫⁻ y, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure) * ∫⁻ y, ‖φ y‖ₑ ^ 2 :=
         hF.lintegral_sq_convolve_convolve_le rfl (by simp) hF.map_unipotent_mul F_int (X_int w)
           (isIdempotentKernel_dsCoeffInFrame h_gap) (by simp [HCParam.dsCoeffInFrame]) F_conv
-          idem_conv φ_int
+          (isBoundedMeasurable_formalDegree_mul_dsCoeffInFrame h_gap) idem_conv φ_int
       _ ≤ _ := by grw [norm_le]
 
 end IsBesselFunction
