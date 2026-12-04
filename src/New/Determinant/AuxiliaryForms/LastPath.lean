@@ -333,7 +333,7 @@ lemma le_div_two_add_of_paramsCorrespond {γ γ' : InfinitePlace E → ℤ} {l :
     (isBlockRule_iff_isMatch.1 (h_corr w)).exists_row_of_le h_lt.le i
   have h_large : |(card n' : ℤ) - card n| < l w i - 2 * γ' w + card n' := by
     rw [h_eq] at h_outside
-    simpa [shiftedEntry, toHCParam] using h_outside
+    simpa [TauCeti.DiscreteSeries.shiftedEntry_def, toHCParam] using h_outside
   rw [abs_lt] at h_large
   omega
 

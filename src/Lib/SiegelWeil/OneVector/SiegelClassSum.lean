@@ -7,6 +7,7 @@ import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.NumberTheory.NumberField.Discriminant.Different
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.Topology.LocallyConstant.Algebra
+import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.NumberTheory.NumberField.Countable
 public import Lib.Weil.MixedModel.AdaptedSplitting
 public import Lib.SiegelWeil.Formula.LagrangianZeroTerms
@@ -561,34 +562,14 @@ e^{2πixz} (1 + 2πiz)^{−(k+1)} equals x^k e^{−x} / k!. -/
 lemma New.integral_fourierChar_mul_inv_pow {k : ℕ} (hk : 1 ≤ k) {x : ℝ} (hx : 0 ≤ x) :
     ∫ z : ℝ, 𝐞 (x * z) * ((1 + 2 * π * Complex.I * z : ℂ) ^ (k + 1))⁻¹ =
       x ^ k * cexp (-x) / k ! := by
-  -- The function `g` is the Fourier transform of the density `p` (`laplace_pow`); invert.
-  let g (z : ℝ) : ℂ := ((1 + 2 * π * .I * z) ^ (k + 1))⁻¹
-  let p (t : ℝ) : ℂ := toNNReal t ^ k * cexp (-t) / k.factorial
-  have hg : g = 𝓕 p := by
-    ext z
-    calc g z = (∫ t : ℝ in Set.Ioi 0, (t : ℂ) ^ k * cexp (-(1 + 2 * π * .I * z) * t)) / k ! := by
-          rw [laplace_pow (by simp) k, div_div_cancel_left₀ (mod_cast k.factorial_ne_zero)]
-      _ = 𝓕 p z := by
-          rw [fourier_eq', ← integral_div, ← integral_indicator measurableSet_Ioi]
-          congr with t
-          rcases lt_or_ge 0 t with ht | ht
-          · simp [p, ht, ht.le, Complex.exp_add, add_mul, Complex.exp_neg]
-            ring_nf
-          · simp [p, ht, Nat.one_le_iff_ne_zero.mp hk]
-  -- The density is integrable because its integral `g 0 = 1` is not zero.
-  have h_ne : 𝓕 p 0 ≠ 0 := by simp [← hg, g]
-  have p_int : Integrable p := .of_integral_ne_zero (by simpa [fourier_eq] using h_ne)
-  -- As `k + 1 ≥ 2`, we have `‖g z‖ ≤ (1 + (2 π z) ^ 2)⁻¹`.
-  have h_norm (z : ℝ) : ‖g z‖ ≤ (1 + (2 * π * z) ^ 2)⁻¹ := calc
-    ‖g z‖ = (√(1 + (2 * π * z) ^ 2) ^ (k + 1))⁻¹ := by simp [g, norm_eq_sqrt_sq_add_sq]
-    _ ≤ (√(1 + (2 * π * z) ^ 2) ^ 2)⁻¹ :=
-      inv_anti₀ (by positivity) (pow_le_pow_right₀ (by simp [sq_nonneg]) (Nat.succ_le_succ hk))
-    _ = (1 + (2 * π * z) ^ 2)⁻¹ := by rw [Real.sq_sqrt (by positivity)]
-  have g_int : Integrable g := (integrable_inv_one_add_sq.comp_mul_left' two_pi_pos.ne').mono'
-    (by fun_prop) (.of_forall h_norm)
-  have h_inv : 𝓕⁻ g x = p x := by
-    rw [hg, p_int.fourierInv_fourier_eq (by rwa [← hg]) (by fun_prop)]
-  simpa [fourierInv_eq, hx, g, p, Circle.smul_def] using h_inv
+  rcases hx.eq_or_lt with rfl | hx_pos
+  · simpa [Circle.smul_def, Nat.one_le_iff_ne_zero.mp hk] using
+      TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv_eq_zero_of_nonpos
+        (a := 1) (by simp) (k + 1) (le_refl 0)
+  · simp_rw [mul_comm x]
+    simpa [Circle.smul_def] using
+      TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv
+        (a := 1) (by simp) (Nat.succ_le_succ hk) hx_pos
 
 /-- For `n ≥ 2` and `a ≥ 0`, the integral over real `t` of `𝐞 (a t)` times the `n`-th power of the
 Gaussian integral `∫_ℂ exp (-(1 + 2πit) |w|²) dw` is `πⁿ aⁿ⁻¹ e^(-a) / (n-1)!`, by Laplace's

@@ -245,6 +245,31 @@ lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p h : ℕ} [CharZ
       simp only [eval_add, hPeval, hQeval, _root_.map_add, mul_add, sum_add_distrib]
       rfl⟩
 
+/-- If every `k`-point coincidence of `c, f : W ⟶ Y` carries a tangent polynomial `P` with
+`P(1) ≠ 0`, then `c` and `f` have a finite coincidence set (`IsCoincidenceSet`). -/
+private lemma New.Variety.exists_isCoincidenceSet_of_isTangentPoly [IsAlgClosed k]
+    [IsSeparated Y.hom] (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W))
+    (c f : W ⟶ Y)
+    (hP : ∀ y : PointsIn W (CommAlgCat.of k k),
+      ((algPoints k (CommRingCat.of R)).map c).app _ y =
+        ((algPoints k (CommRingCat.of R)).map f).app _ y →
+      ∃ P : k[X], IsTangentPoly d ((algPoints k (CommRingCat.of R)).map c)
+        ((algPoints k (CommRingCat.of R)).map f) y P ∧ P.eval 1 ≠ 0) :
+    ∃ s : Finset ((algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k)),
+      IsCoincidenceSet ((algPoints k (CommRingCat.of R)).map f)
+        ((algPoints k (CommRingCat.of R)).map c) s := by
+  let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
+  let D (g : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
+    (algPoints k (CommRingCat.of R)).map g
+  obtain ⟨r, chart, h_cover⟩ := hW_atlas.exists_finite_charts
+  refine exists_isCoincidenceSet _ _ (hX := isSeparatedFunctor_algPointsOf) (fun x e ↦ ?_) chart
+    fun K hK x _ ↦ h_cover K hK x
+  -- a `k[ε]`-valued coincidence reduces to a `k`-valued one
+  have h_red : (D c).app _ (XW.map SqZeroExt.fst x) = (D f).app _ (XW.map SqZeroExt.fst x) :=
+    ULift.down_inj.1 (by congrm _ ≫ $e.1)
+  obtain ⟨P, hP_tan, hP_ne⟩ := hP (XW.map SqZeroExt.fst x) h_red
+  exact hP_tan.constIfCoincident (c := D c) hW_atlas.isChartCovered hP_ne rfl e
+
 /-- Reducedness of the coincidences of `c` and `u i` from nonvanishing tangent polynomials:
 given an atlas `hW_atlas` of `W` over `k` and tangent polynomials `P` with `P(1) ≠ 0` at every
 coincidence in `S`, each `u i` and `c` have a finite coincidence set `s i` whose union is `S`. -/
@@ -261,27 +286,9 @@ private lemma New.Variety.exists_coincidenceSet_of_isTangentPoly [IsAlgClosed k]
       (∀ i : b.support, IsCoincidenceSet ((algPoints k (CommRingCat.of R)).map (u i))
         ((algPoints k (CommRingCat.of R)).map c) (s i)) ∧
       S = univ.sigma s := by
-  let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
-  let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
-    (algPoints k (CommRingCat.of R)).map f
-  have h_const (y : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) (hy : y ∈ S)
-      (x : XW.obj (CommAlgCat.of k (DualNumber k))) (hx : XW.map SqZeroExt.fst x = y.snd) :
-      ConstIfCoincident (D (u y.fst)) (D c) x :=
-    IsTangentPoly.constIfCoincident (c := D c) (hP y hy).left hW_atlas.isChartCovered
-      (hP y hy).right hx
-  have h_coin (i : b.support) :
-      ∃ s : Finset (XW.obj (CommAlgCat.of k k)), IsCoincidenceSet (D (u i)) (D c) s := by
-    obtain ⟨r, chart, h_cover⟩ := hW_atlas.exists_finite_charts
-    -- a `k[ε]`-valued coincidence reduces to a `k`-valued one, a point of `S`
-    have h_mem_red (x : XW.obj (CommAlgCat.of k (DualNumber k)))
-        (e : (D c).app _ x = (D (u i)).app _ x) :
-        (⟨i, XW.map SqZeroExt.fst x⟩ : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) ∈ S := by
-      rw [hS_def]
-      exact ULift.down_inj.1 (by congrm _ ≫ $e.1)
-    exact exists_isCoincidenceSet _ _ (hX := isSeparatedFunctor_algPointsOf)
-      (fun x e ↦ h_const ⟨i, XW.map SqZeroExt.fst x⟩ (h_mem_red x e) x rfl e) chart
-      fun K hK x _ ↦ h_cover K hK x
-  choose s hs using h_coin
+  choose s hs using fun i : b.support ↦
+    exists_isCoincidenceSet_of_isTangentPoly hW_atlas c (u i) fun y hy ↦
+      ⟨P ⟨i, y⟩, hP ⟨i, y⟩ ((hS_def ⟨i, y⟩).2 hy)⟩
   refine ⟨s, hs, Set.ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩⟩
   · -- a coincidence at a `k`-point comes from a point of `s`
     obtain ⟨-, -, hs_all⟩ := hs w.fst

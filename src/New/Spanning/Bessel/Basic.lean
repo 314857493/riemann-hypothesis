@@ -114,6 +114,21 @@ lemma frameVector_eq_sum (hs : s ∈ besselU) :
   simpa [frameVector] using (congrFun₂ h_cols i a).trans
     (Matrix.mul_apply.trans (Finset.sum_congr rfl fun _ _ ↦ mul_comm _ _))
 
+/-- A Bessel element acts on the frame through its unipotent factor. -/
+lemma frameVector_eq_sum_of_mem_besselS (hs : s ∈ besselS) :
+    frameVector y a = ∑ b : Fin (𝔰.ϱ + 1), frameMatrix s b a • frameVector (s * y) b := by
+  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
+  rw [frameMatrix_mul_besselH u hh, mul_assoc,
+    ← frameVector_mul_of_mem_besselFixer (y := y) (mem_besselFixer_of_mem_besselH hh)]
+  exact frameVector_eq_sum a hu
+
+/-- The frame matrix of a Bessel element is upper unitriangular. -/
+lemma frameMatrix_unitriangular_of_mem_besselS (hs : s ∈ besselS) (a b : Fin (𝔰.ϱ + 1))
+    (hba : b ≤ a) : frameMatrix s a b = (1 : Matrix (Fin (𝔰.ϱ + 1)) _ ℂ) a b := by
+  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
+  rw [frameMatrix_mul_besselH u hh]
+  exact frameMatrix_unitriangular hu a b hba
+
 /-- The vector `frameVector y a` = y⁻¹ f_a, where f_a is the `a`-th vector of the frame (e₁, …, e_ϱ,
 z), is not longer than the operator norm of `y`. -/
 lemma norm_frameVector_le : ‖frameVector y a‖ ≤ ‖y.val.val‖ := by
@@ -376,18 +391,16 @@ subgroup `besselS`, the group of the elements of `𝔰.G₁` that map each vecto
 e_ϱ, z) to itself plus a combination of the earlier ones. -/
 theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselS) :
     orthoFrame (s * y) = orthoFrame y := by
-  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
-  have h_fix : frameVector (h * y) = frameVector y :=
-    frameVector_mul_of_mem_besselFixer (mem_besselFixer_of_mem_besselH hh)
-  rw [orthoFrame, orthoFrame, ← h_fix, mul_assoc]
+  rw [orthoFrame, orthoFrame]
   refine (gramSchmidt_eq_of_sub_mem_span fun a ↦ ?_).symm
-  -- `u` acts on the frame by a unitriangular matrix
-  rw [frameVector_eq_sum a hu, ← add_sum_erase _ _ (mem_univ a),
-    frameMatrix_unitriangular hu a a le_rfl, one_apply_eq, one_smul, add_sub_cancel_left]
+  -- The frame matrix of `s` is unitriangular.
+  rw [frameVector_eq_sum_of_mem_besselS a hs, ← add_sum_erase _ _ (mem_univ a),
+    frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl, one_apply_eq, one_smul,
+    add_sub_cancel_left]
   refine Submodule.sum_mem _ fun b hb ↦ ?_
   obtain hba | hab := (ne_of_mem_erase hb).lt_or_gt
   · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨b, hba, rfl⟩)
-  · simp [frameMatrix_unitriangular hu b a hab.le, hab.ne']
+  · simp [frameMatrix_unitriangular_of_mem_besselS hs b a hab.le, hab.ne']
 
 /-- The vectors of the moved frame are linearly independent because they are distinct columns
 of the invertible matrix `y⁻¹`. -/
@@ -449,15 +462,10 @@ theorem gramSchmidtMatrix_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s �
     gramSchmidtMatrix (s * y) * frameMatrix s = gramSchmidtMatrix y := by
   -- Both matrices express the frame at `y` in the same orthogonal family of nonzero vectors.
   have h_orth : orthoFrame (s * y) = orthoFrame y := orthoFrame_besselS_mul y hs
-  obtain ⟨u, hu, h, hh, rfl⟩ := mem_besselS.1 hs
-  have h_fix : frameVector (h * y) = frameVector y :=
-    frameVector_mul_of_mem_besselFixer (mem_besselFixer_of_mem_besselH hh)
-  set C : 𝔰.FrameMatrix :=
-    gramSchmidtMatrix (u * h * y) * frameMatrix (u * h) with hC
+  set C : 𝔰.FrameMatrix := gramSchmidtMatrix (s * y) * frameMatrix s with hC
   have h_same_expansion (b : Fin (𝔰.ϱ + 1)) : ∑ a : Fin (𝔰.ϱ + 1), C a b • orthoFrame y a =
       ∑ a : Fin (𝔰.ϱ + 1), gramSchmidtMatrix y a b • orthoFrame y a := by
-    rw [← frameVector_eq_sum_orthoFrame, ← h_fix, frameVector_eq_sum b hu, ← mul_assoc, hC,
-      frameMatrix_mul_besselH u hh]
+    rw [← frameVector_eq_sum_orthoFrame, frameVector_eq_sum_of_mem_besselS b hs, hC]
     simp only [frameVector_eq_sum_orthoFrame, h_orth, Matrix.mul_apply, sum_smul, smul_sum,
       smul_smul]
     exact sum_comm.trans (sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ by rw [mul_comm])

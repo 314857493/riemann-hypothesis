@@ -7,6 +7,7 @@ import Lib.GaloisRep.Hilbert90.TameActions
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.Algebra.Algebra.Equiv
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
+import TauCeti.RingTheory.Hilbert90.Unitary
 
 /-!
 # Hilbert 90 for unitary groups over profinite rings and for finite ideles
@@ -341,20 +342,11 @@ lemma exists_fixed_orthonormal_frame (hO : IsProfiniteRing O) {c : O}
     (hτ : ∀ x : O, τ (star x) = star (τ x))
     {h : Matrix n n O} (hh_unit : IsUnit h) (h_herm : hᴴ = h) (h_fixed : h.map τ = h) :
     ∃ g W : Matrix n n O, g = 1 + W * (h - 1) ∧ g.map τ = g ∧ gᴴ * h * g = 1 := by
-  -- Apply `exists_isTwistedRoot_of_charpoly_eq` with `m = 1`, `k = 0`, `Y = h - 1` at the root
-  -- `B = h - 1`: it gives `T = 1 + (h - 1) * y(h - 1)` with `T * h * Tᴴ = 1`, and `g = Tᴴ`.
-  have h_charpoly : (h - 1).charpoly.map τ = (h - 1).charpoly := by
-    simp [← charpoly_map, h_fixed, Matrix.map_sub]
-  have h_rel : (h - 1)ᴴ * (1 + (1 : O) • (h - 1)) ^ 0 = (-1) ^ 0 * (h - 1) := by simpa
-  obtain ⟨y, _z, _z', hy⟩ := exists_isTwistedRoot_of_charpoly_eq hO h_tame_zero hc hc_unit hτ
-    (star_one _) τ.map_one
-    (Y := h - 1) rfl h_charpoly (k := 0) bot_le h_rel (by simpa)
-  -- `y` is fixed by `τ` at `h - 1`, and `T * h * Tᴴ = 1`
-  obtain ⟨hy_fix, -, -, h_polar⟩ := hy (h - 1).aeval_self_charpoly
-  refine ⟨1 + (y.aeval (h - 1))ᴴ * (h - 1), (y.aeval (h - 1))ᴴ, rfl, ?_, ?_⟩
-  · simp [conjTranspose_map _ hτ, map_aeval_matrix, h_fixed, hy_fix, Matrix.map_add, Matrix.map_sub]
-  · -- `g` is `Tᴴ`, as `h - 1` is hermitian
-    simpa [h_herm, star] using h_polar
+  have : TauCeti.IsProfiniteRing O := ⟨hO⟩
+  obtain ⟨e, he⟩ := h_tame_zero.2.1
+  obtain ⟨g, ⟨W, hg⟩, hfix, hframe⟩ := TauCeti.TameHilbert90.exists_fixed_orthonormal_frame
+    h_tame_zero.2.2.1 (sub_eq_zero.1 (zero_dvd_iff.1 he)) hτ hc hc_unit hh_unit h_herm h_fixed
+  exact ⟨g, W, hg, hfix, hframe⟩
 
 /-- Hilbert 90 for the unitary group `U 1` (matrices with `gᴴ g = 1`) at level `m`. Let `O` be
 profinite, let `τ` be tame at level `0` and at level `m`, commute with `star` and fix `c`, with
@@ -370,30 +362,18 @@ lemma unitary_hilbert90_at_level (hO : IsProfiniteRing O) {m c : O}
     (hs_norm : ((twistedNorm (mapEnd hτ) p s : U (1 : Matrix n n O)) : Matrix n n O) = 1) :
     ∃ (g : U (1 : Matrix n n O)) (W : Matrix n n O),
       s * mapEnd hτ g = g ∧ (g : Matrix n n O) = 1 + m • W := by
-  -- Split `s` in `GL n O` by some `k ≡ 1 mod m`, then correct `k` to a unitary `k * g` by a
-  -- `τ`-fixed orthonormal frame `g` of the hermitian matrix `kᴴ * k`.
-  have h_norm : twistedNorm (GeneralLinearGroup.map τ) p (s : GL n O) = 1 :=
-    (map_twistedNorm (U 1).subtype (fun g ↦ rfl) p s).symm.trans (Units.ext hs_norm)
-  obtain ⟨k, W, hk_cob, hk⟩ := h_tame.hilbert90_gl (.inr hO) (s : GL n O) hs h_norm
-  -- `kᴴ * k` is fixed by `τ` because `sᴴ * s = 1`.
-  have h_prod : ((s : Matrix n n O) * k.val.map τ)ᴴ * ((s : Matrix n n O) * k.val.map τ) =
-      k.valᴴ * k.val := by rw [hk_cob]
-  have h_fix : (k.valᴴ * k.val).map τ = k.valᴴ * k.val := by
-    simpa [conjTranspose_map _ hτ, ← inv_val_eq_conjTranspose, mul_assoc] using h_prod
-  have hkk_unit : IsUnit (k.valᴴ * k.val) := (star k * k).isUnit
-  obtain ⟨g, V, hg, hg_fix, hg_frame⟩ :=
-    exists_fixed_orthonormal_frame hO h_tame_zero hc hc_unit hτ hkk_unit (by simp) h_fix
-  have h_lev : k.valᴴ * k.val - 1 = m • (W + Wᴴ * k.val) := by
-    simp [hk, hm_star, mul_add, add_mul, smul_add, smul_smul, add_left_comm, add_assoc,
-      sub_eq_iff_eq_add']
-  refine ⟨U.of isUnit_one (k.val * g)
-      (by simpa [conjTranspose_mul, Matrix.mul_assoc] using hg_frame),
-    W + k.val * V * (W + Wᴴ * k.val), ?_, ?_⟩
-  · -- on matrices, `s * τ (k g) = (s * τ k) * τ g = k * g`
-    simp [Units.ext_iff, U.map, ← mul_assoc, hk_cob, hg_fix, Subtype.ext_iff]
-  · calc k.val * g = k.val + m • (k.val * V * (W + Wᴴ * k.val)) := by
-          simp [hg, h_lev, mul_add, mul_assoc]
-      _ = 1 + m • (W + k.val * V * (W + Wᴴ * k.val)) := by rw [smul_add, ← add_assoc, ← hk]
+  have : TauCeti.IsProfiniteRing O := ⟨hO⟩
+  obtain ⟨e, he⟩ := h_tame_zero.2.1
+  have ht : TauCeti.TameHilbert90.IsTameAtLevel τ p m :=
+    ⟨h_tame.1, h_tame.2.1, h_tame.2.2.1, h_tame.2.2.2.1,
+      fun _ hi P _ hP ↦ h_tame.2.2.2.2 _ hi P hP⟩
+  have h_norm : (GeneralLinearGroup.map τ).twistedNorm p (s : GL n O) = 1 := by
+    rw [MonoidHom.twistedNorm_eq_list_prod_iterate]
+    exact (map_twistedNorm (U 1).subtype (fun _ ↦ rfl) p s).symm.trans (Units.ext hs_norm)
+  obtain ⟨g, hg_mem, W, hg_cob, hg_val⟩ :=
+    ht.exists_mem_unitaryGroupOf_mul_map_eq_of_twistedNorm_eq_one_of_isProfiniteRing
+      (sub_eq_zero.1 (zero_dvd_iff.1 he)) hτ hc hc_unit hm_star s.2 hs h_norm
+  exact ⟨⟨g, hg_mem⟩, W, Subtype.ext hg_cob, hg_val⟩
 
 end New
 
