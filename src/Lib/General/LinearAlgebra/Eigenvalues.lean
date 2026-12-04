@@ -1,6 +1,7 @@
 module
 
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Separable
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 public import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Algebra.Lie.Weights.Linear
@@ -796,18 +797,8 @@ numbers x_i, one for each row index i, then g is conjugate by an invertible matr
 diagonal matrix with entries x_i. -/
 lemma isConj_diagonal_of_isRoot_charpoly {x : n ↪ ℂ} (hg : ∀ i : n, g.charpoly.IsRoot (x i)) :
     IsConj (diagonal x) g := by
-  -- Each root is an eigenvalue. Eigenvectors for the distinct roots are independent; they are the
-  -- columns of the conjugating matrix.
-  have h_eig (i : n) : HasEigenvalue (toLin' g) (x i) := by
-    simpa [hasEigenvalue_iff_isRoot_charpoly] using hg i
-  choose v hv using fun i : n ↦ (h_eig i).exists_hasEigenvector
-  have h_unit : IsUnit (of v)ᵀ :=
-    linearIndependent_col_iff_isUnit.1 (eigenvectors_linearIndependent' _ x x.injective v hv)
-  have h_conj : (of v)ᵀ * diagonal x = g * (of v)ᵀ := by
-    ext i j
-    have h_col : (g *ᵥ v j) i = (x j • v j) i := congrFun (hv j).apply_eq_smul i
-    simpa [Matrix.mul_apply, mulVec, dotProduct, mul_comm, diagonal_apply] using h_col.symm
-  exact ⟨h_unit.unit, by rwa [SemiconjBy, h_unit.unit_spec]⟩
+  obtain ⟨P, hP⟩ := g.exists_mul_eq_mul_diagonal_of_isRoot_charpoly x.injective hg
+  exact ⟨P, hP.symm⟩
 
 /-- Sylvester's law of inertia: if hᴴ diag(s) h = diag(t) for families of signs s, t and a complex
 square matrix h, then some permutation τ has s_{τ(j)} = t_j for all j. Here `signMatrix s` is the
