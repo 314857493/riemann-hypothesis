@@ -292,8 +292,7 @@ lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
   · -- The first row of `γ` is at most the first row of `κ`, which is one term of `boxes`.
     have h_row : diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) ≤
         diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) := by
-      simp only [diagramWeight_apply, ← h_split]
-      exact sum_le_sum fun q _ ↦ Nat.le_add_right (γ τ q) (κ₁ τ q)
+      simp [← h_split, diagramWeight_add]
     have h_term : diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) ≤ boxes κ (card n') := by
       grw [← FitsRanks.refl.sum_diagramWeight_eq_boxes,
         ← single_le_sum (by simp) (mem_univ (τ, ⟨0, by omega⟩))]
