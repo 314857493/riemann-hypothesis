@@ -1,8 +1,8 @@
 module
 
 public import Lib.Weil.DualPair.FiniteAction
-import Lib.Adelic.Witt.WittTheorem
 import Lib.Cohomology.Etale.Basic
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
 
 /-!
 # Semilinear maps intertwining the Weil action up to σΔ/Δ

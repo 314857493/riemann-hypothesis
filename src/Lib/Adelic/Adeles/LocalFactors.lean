@@ -10,8 +10,7 @@ public import Lib.General.LinearAlgebra.IntegralLattices
 public import Lib.Weil.Construction.WeilData
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Adeles.StrongApproximation
-import Lib.Adelic.Unitary.ComponentsAndBlockSums
-import Lib.Adelic.Unitary.CongruenceLevels
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
 import Lib.General.Measure.HaarModulus
 
 /-!
