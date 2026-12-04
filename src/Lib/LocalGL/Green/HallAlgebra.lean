@@ -481,15 +481,6 @@ instance : Algebra ℂ (Hall k) := by
   refine Algebra.ofModule ?_ ?_ <;>
     aesop (add simp [mul_sum, finsum_eq_sum_of_fintype]) (add 1% (by ring))
 
-/-- The `ℂ`-algebra isomorphism between `New.Hall k` and `TauCeti.HallAlgebra k`. -/
-def hallAlgEquiv : Hall k ≃ₐ[ℂ] TauCeti.HallAlgebra k :=
-  { hallEquiv with
-    map_mul' _ _ := hallEquiv_mul
-    map_add' _ _ := hallEquiv_add
-    commutes' a := by
-      change hallEquiv (a • (1 : Hall k)) = a • (1 : TauCeti.HallAlgebra k)
-      simp }
-
 /-- Over a finite field `k`, the constant function `𝟙` on similarity classes of square matrices of
 all sizes is invertible for the induction product. -/
 lemma Hall.isUnit_constOne : IsUnit (constOne : Hall k) := by
