@@ -4,7 +4,7 @@ import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Data.NNRat.BigOperators
 import Mathlib.RingTheory.PiTensorProduct
-import TauCeti.Data.Nat.Totient
+public import TauCeti.NumberTheory.Padics.AlgebraicClosure.PolynomialApproximation
 import TauCeti.RingTheory.RootsOfUnity.ValuationAverage
 public import Lib.General.NumberTheory.GaussValuation
 import Lib.General.NumberTheory.PadicLimitsValuation
@@ -44,27 +44,14 @@ noncomputable section
 namespace New.Selmer
 
 open Finset Polynomial Filter
+open TauCeti (primePowerRootRadius primePowerRadiusExponents mem_primePowerRadiusExponents
+  primePowerRootRadius_injOn exists_lt_mul_sum_primePowerRadiusExponents)
 
 open scoped NNReal ENNReal NNRat
 
 variable {ℓ : ℕ}
 
 /-! ### The radii `ρ_h` and the harmonic sum -/
-
-variable (ℓ) in
-/-- The number `ρ_h = 1 / φ(ℓ ^ h)`, where `φ` is Euler's totient. For `h ≥ 1` it is the valuation
-`v(ζ - 1)`, normalised by `v ℓ = 1`, for `ζ` of order `ℓ ^ h`. -/
-def rootRadius (h : ℕ) : ℚ≥0 := (Nat.totient (ℓ ^ h) : ℚ≥0)⁻¹
-
-variable (ℓ) in
-/-- The exponents `h` with `1 ≤ h ≤ h₀` and `ρ_h ≤ ρ`, where `ρ_h = rootRadius ℓ h`. -/
-def radiusExponents (ρ : ℚ≥0) (h₀ : ℕ) : Finset ℕ := {h ∈ Icc 1 h₀ | rootRadius ℓ h ≤ ρ}
-
-/-- `h ∈ radiusExponents ℓ ρ h₀` if and only if `1 ≤ h ≤ h₀` and `ρ_h ≤ ρ`,
-where `ρ_h = rootRadius ℓ h`. -/
-lemma mem_radiusExponents {ρ : ℚ≥0} {h h₀ : ℕ} :
-    h ∈ radiusExponents ℓ ρ h₀ ↔ 1 ≤ h ∧ h ≤ h₀ ∧ rootRadius ℓ h ≤ ρ := by
-  rw [radiusExponents, mem_filter, mem_Icc, and_assoc]
 
 variable [ThePrime ℓ]
 
@@ -73,54 +60,16 @@ lemma totient_pow_pos (h : ℕ) : 0 < Nat.totient (ℓ ^ h) :=
   Nat.totient_pos.2 (pow_pos (Fact.out : ℓ.Prime).pos h)
 
 lemma coe_rootRadius (h : ℕ) :
-    ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) = (Nat.totient (ℓ ^ h) : ℝ≥0∞)⁻¹ := by
-  rw [rootRadius, NNRat.cast_inv, NNRat.cast_natCast,
+    ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞) = (Nat.totient (ℓ ^ h) : ℝ≥0∞)⁻¹ := by
+  rw [TauCeti.primePowerRootRadius_def, NNRat.cast_inv, NNRat.cast_natCast,
     ENNReal.coe_inv (Nat.cast_ne_zero.2 (totient_pow_pos h).ne'), ENNReal.coe_natCast]
 
 /-- For `h ≥ 1` and a primitive `ℓ ^ h`-th root of unity `ζ` in `ℤ̄_ℓ = intQpBar ℓ`, the valuation
 `v(ζ - 1)`, where `v = ellVal` is normalised by `v ℓ = 1`, is the radius `ρ_h = 1 / φ(ℓ ^ h)`. -/
 lemma ellVal_sub_one_eq_rootRadius {h : ℕ} (hh : 1 ≤ h) {ζ : intQpBar ℓ}
-    (hζ : IsPrimitiveRoot ζ (ℓ ^ h)) : ellVal (ζ - 1).val = (rootRadius ℓ h : ℝ≥0) := by
+    (hζ : IsPrimitiveRoot ζ (ℓ ^ h)) : ellVal (ζ - 1).val = (primePowerRootRadius ℓ h : ℝ≥0) := by
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, h = k + 1 := Nat.exists_eq_add_of_le' hh
   rw [ellVal_sub_one_of_isPrimitiveRoot hζ, coe_rootRadius]
-
-/-- The radii `rootRadius ℓ h` with `h ≥ 1` are distinct. -/
-lemma rootRadius_injOn : Set.InjOn (rootRadius ℓ) (Set.Ici 1) := by
-  intro h hh h' hh' h_eq
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hh
-  obtain ⟨k', rfl⟩ := Nat.exists_eq_add_of_le' hh'
-  exact congrArg (· + 1)
-    ((Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).injective
-      (by simpa [rootRadius] using h_eq))
-
-/-- For `ρ > 0`, all large `h` have `rootRadius ℓ h = 1 / φ(ℓ ^ h) ≤ ρ`. -/
-lemma eventually_rootRadius_le {ρ : ℚ≥0} (hρ : 0 < ρ) :
-    ∀ᶠ h : ℕ in atTop, rootRadius ℓ h ≤ ρ := by
-  filter_upwards [eventually_ge_atTop (⌈ρ⁻¹⌉₊ + 1)] with h hh
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (le_of_add_le_right hh)
-  have h_totient : ⌈ρ⁻¹⌉₊ ≤ Nat.totient (ℓ ^ (k + 1)) :=
-    (Nat.le_of_succ_le_succ hh).trans
-      (Nat.strictMono_totient_pow_succ (Fact.out : ℓ.Prime).one_lt).le_apply
-  exact inv_le_of_inv_le₀ hρ ((Nat.le_ceil _).trans (Nat.cast_le.2 h_totient))
-
-/-- Let `ρ > 0` and `δ > 0`. As the harmonic series diverges, there is an `h₀` such that `δ` times
-the sum of `1 / (h + 1)` over `radiusExponents ℓ ρ h₀` (the `h` with `1 ≤ h ≤ h₀` and
-`rootRadius ℓ h = 1 / φ(ℓ ^ h) ≤ ρ`) exceeds `B`. -/
-lemma exists_lt_mul_sum_radiusExponents {ρ : ℚ≥0} {δ : ℝ≥0} (hρ : 0 < ρ) (B : ℝ≥0) (hδ : 0 < δ) :
-    ∃ h₀ : ℕ, B < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹ := by
-  obtain ⟨N, hN⟩ : ∃ N : ℕ, ∀ h ≥ N, 1 ≤ h ∧ rootRadius ℓ h ≤ ρ :=
-    eventually_atTop.1 ((eventually_ge_atTop 1).and (eventually_rootRadius_le hρ))
-  have h_diverges : ∀ᶠ n : ℕ in atTop,
-      (B : ℝ) / δ + ∑ h ∈ range N, 1 / ((h : ℝ) + 1) < ∑ h ∈ range n, 1 / ((h : ℝ) + 1) :=
-    Real.tendsto_sum_range_one_div_nat_succ_atTop.eventually_gt_atTop _
-  obtain ⟨h₀, h_large, hNh₀⟩ := (h_diverges.and (eventually_ge_atTop N)).exists
-  have h_tail : B / δ < ∑ h ∈ Ico N h₀, ((h : ℝ≥0) + 1)⁻¹ := by
-    rw [← sum_range_add_sum_Ico _ hNh₀, add_comm, add_lt_add_iff_left] at h_large
-    simpa [← NNReal.coe_lt_coe] using h_large
-  have h_subset : Ico N h₀ ⊆ radiusExponents ℓ ρ h₀ := fun h hh ↦ by
-    obtain ⟨hNh, hh₀⟩ := mem_Ico.1 hh
-    exact mem_radiusExponents.2 ⟨(hN h hNh).1, hh₀.le, (hN h hNh).2⟩
-  exact ⟨h₀, (div_lt_iff₀' hδ).1 (h_tail.trans_le (sum_le_sum_of_subset h_subset))⟩
 
 /-! ### One variable -/
 
@@ -174,54 +123,58 @@ lemma ellVal_eval_add_card_mul (g : (intQpBar ℓ)[X]) {r : ℚ≥0} {y : intQpB
 
 open Classical in
 /-- Let `α` be in the valuation ring `ℤ̄_ℓ = intQpBar ℓ` of `ℚ̄_ℓ` and `v = ellVal` the valuation
-with `v ℓ = 1`. At most one radius `ρ_h = rootRadius ℓ h = 1 / φ(ℓ ^ h)` with `h` in
-`radiusExponents ℓ ρ h₀` equals `v(α)`, so the sum of these radii is at most `min (v(α)) ρ`. -/
+with `v ℓ = 1`. At most one radius `ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)` with `h` in
+`primePowerRadiusExponents ℓ ρ h₀` equals `v(α)`, so their sum is at most `min (v(α)) ρ`. -/
 lemma sum_rootRadius_filter_le_min {ρ : ℚ≥0} {h₀ : ℕ} (α : intQpBar ℓ) :
-    ∑ h ∈ radiusExponents ℓ ρ h₀ with ellVal α.val = (rootRadius ℓ h : ℝ≥0),
-      ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) ≤ min (ellVal α.val) (ρ : ℝ≥0) := by
+    ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀ with ellVal α.val = (primePowerRootRadius ℓ h : ℝ≥0),
+      ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞) ≤ min (ellVal α.val) (ρ : ℝ≥0) := by
   obtain h_empty | ⟨k, hk⟩ :=
-    {h ∈ radiusExponents ℓ ρ h₀ | ellVal α.val = (rootRadius ℓ h : ℝ≥0)}.eq_empty_or_nonempty
+    ({h ∈ primePowerRadiusExponents ℓ ρ h₀ |
+      ellVal α.val = (primePowerRootRadius ℓ h : ℝ≥0)}).eq_empty_or_nonempty
   · simp [h_empty]
   · obtain ⟨hk_mem, hk_val⟩ := mem_filter.1 hk
-    obtain ⟨hk_one, -, hk_radius⟩ := mem_radiusExponents.1 hk_mem
+    obtain ⟨hk_one, -, hk_radius⟩ := mem_primePowerRadiusExponents.1 hk_mem
     rw [sum_eq_single_of_mem k hk, hk_val]
     · exact le_min le_rfl (mod_cast hk_radius)
     · intro h hh h_ne
       obtain ⟨hh_mem, hh_val⟩ := mem_filter.1 hh
-      have h_radii : rootRadius ℓ h = rootRadius ℓ k := mod_cast hh_val.symm.trans hk_val
-      exact absurd (rootRadius_injOn (mem_radiusExponents.1 hh_mem).1 hk_one h_radii) h_ne
+      have h_radii : primePowerRootRadius ℓ h = primePowerRootRadius ℓ k :=
+        mod_cast hh_val.symm.trans hk_val
+      have hh_one := (mem_primePowerRadiusExponents.1 hh_mem).1
+      exact (h_ne (primePowerRootRadius_injOn hh_one hk_one h_radii)).elim
 
 /-- Let `v = ellVal` be the valuation on `ℚ̄_ℓ` with `v ℓ = 1`, and let `g = ∑ y_i Y ^ i` be a
-polynomial over `ℤ̄_ℓ = intQpBar ℓ`. Let `ρ_h = rootRadius ℓ h = 1 / φ(ℓ ^ h)`, and let
+polynomial over `ℤ̄_ℓ = intQpBar ℓ`. Let `ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)`, and let
 `R_h = rootsOfValuation g ρ_h` be the multiset of roots of `g` in `ℤ̄_ℓ` of valuation `ρ_h`, counted
-with multiplicity. The sum of `#R_h ρ_h` over `radiusExponents ℓ ρ h₀` is at most the Gauss
+with multiplicity. The sum of `#R_h ρ_h` over `primePowerRadiusExponents ℓ ρ h₀` is at most the Gauss
 valuation `gaussVal ρ g = min_i (v(y_i) + ρ i)`. -/
 lemma sum_card_rootsOfValuation_mul_le {ρ : ℚ≥0} {h₀ : ℕ} (g : (intQpBar ℓ)[X]) :
-    ∑ h ∈ radiusExponents ℓ ρ h₀, (rootsOfValuation g (rootRadius ℓ h)).card *
-      ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) ≤ gaussVal ρ g := by
+    ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, (rootsOfValuation g (primePowerRootRadius ℓ h)).card *
+      ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞) ≤ gaussVal ρ g := by
   -- A root lies in at most one `R_h`, and its summand `min (v(α)) ρ` in `v_ρ(g)` is then `ρ_h`.
   calc _ = (g.roots.map fun α ↦
-          ∑ h ∈ radiusExponents ℓ ρ h₀ with ellVal α.val = (rootRadius ℓ h : ℝ≥0),
-            ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞)).sum := by
+          ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀ with ellVal α.val = (primePowerRootRadius ℓ h : ℝ≥0),
+            ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞)).sum := by
         simp only [sum_filter, Multiset.sum_map_sum, card_rootsOfValuation_mul]
     _ ≤ (g.roots.map fun α ↦ min (ellVal α.val) (ρ : ℝ≥0)).sum :=
         Multiset.sum_map_le_sum_map _ _ fun α _ ↦ sum_rootRadius_filter_le_min α
     _ ≤ gaussVal ρ g := le_add_self.trans_eq (gaussVal_eq_add_sum_roots g).symm
 
 /-- Let `v = ellVal` be the valuation on `ℚ̄_ℓ` with `v ℓ = 1`, and let `g = ∑ y_i Y ^ i` be a
-polynomial over `ℤ̄_ℓ = intQpBar ℓ`. Let `ρ_h = rootRadius ℓ h = 1 / φ(ℓ ^ h)`, and let
+polynomial over `ℤ̄_ℓ = intQpBar ℓ`. Let `ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)`, and let
 `R_h = rootsOfValuation g ρ_h` be the multiset of roots of `g` in `ℤ̄_ℓ` of valuation `ρ_h`, counted
 with multiplicity. Suppose that the Gauss valuation `gaussVal ρ g = min_i (v(y_i) + ρ i)` is at most
 `B`. Suppose also that `B` is less than `δ` times the sum of `1 / (h + 1)` over
-`radiusExponents ℓ ρ h₀`. Then one of these `h` has `#R_h ρ_h ≤ δ / (h + 1)`. -/
+`primePowerRadiusExponents ℓ ρ h₀`. Then one of these `h` has `#R_h ρ_h ≤ δ / (h + 1)`. -/
 lemma exists_card_rootsOfValuation_mul_le {ρ : ℚ≥0} {h₀ : ℕ} {B δ : ℝ≥0}
-    (h_harmonic : B < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
+    (h_harmonic : B < δ * ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
     {g : (intQpBar ℓ)[X]} (hg : gaussVal ρ g ≤ B) :
-    ∃ h ∈ radiusExponents ℓ ρ h₀,
-      (rootsOfValuation g (rootRadius ℓ h)).card * (rootRadius ℓ h : ℝ≥0) ≤ δ / (h + 1) := by
+    ∃ h ∈ primePowerRadiusExponents ℓ ρ h₀,
+      (rootsOfValuation g (primePowerRootRadius ℓ h)).card * (primePowerRootRadius ℓ h : ℝ≥0) ≤
+        δ / (h + 1) := by
   by_contra! h_many
-  have h_count : ∑ h ∈ radiusExponents ℓ ρ h₀,
-      (rootsOfValuation g (rootRadius ℓ h)).card * (rootRadius ℓ h : ℝ≥0) ≤ B :=
+  have h_count : ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀,
+      (rootsOfValuation g (primePowerRootRadius ℓ h)).card * (primePowerRootRadius ℓ h : ℝ≥0) ≤ B :=
     mod_cast (sum_card_rootsOfValuation_mul_le g).trans hg
   refine h_harmonic.not_ge (le_trans ?_ h_count)
   simpa [mul_sum, div_eq_mul_inv] using sum_le_sum fun h hh ↦ (h_many h hh).le
@@ -237,7 +190,7 @@ lemma exists_isPrimitiveRoot_pow (h : ℕ) : ∃ ζ : intQpBar ℓ, IsPrimitiveR
 
 /-- Apply the additive-valuation root average to the integral valuation `ellVal`. -/
 private lemma exists_sum_ellVal_sub_le (h : ℕ) (R : Multiset (intQpBar ℓ)) {δ : ℝ≥0}
-    (hδ : δ < 1) (hcost : R.card * (rootRadius ℓ h : ℝ≥0) * (h + 1) ≤ δ) :
+    (hδ : δ < 1) (hcost : R.card * (primePowerRootRadius ℓ h : ℝ≥0) * (h + 1) ≤ δ) :
     ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) ∧
       (R.map fun α ↦ ellVal (ζ - 1 - α).val).sum ≤ δ := by
   let e : ℝ≥0∞ →+o WithTop ℝ :=
@@ -251,7 +204,8 @@ private lemma exists_sum_ellVal_sub_le (h : ℕ) (R : Multiset (intQpBar ℓ)) {
   have : HasEnoughRootsOfUnity (intQpBar ℓ) (ℓ ^ h) :=
     ⟨exists_isPrimitiveRoot_pow h, inferInstance⟩
   obtain ⟨ζ, hζ, hsum⟩ := v.exists_isPrimitiveRoot_sum_sub_le hp h (R := R)
-    (NNReal.coe_lt_coe.mpr hδ) (by simpa [rootRadius] using NNReal.coe_le_coe.mpr hcost)
+    (NNReal.coe_lt_coe.mpr hδ)
+    (by simpa [TauCeti.primePowerRootRadius_def] using NNReal.coe_le_coe.mpr hcost)
   refine ⟨ζ, hζ, ?_⟩
   have hle {a b : ℝ≥0∞} : e a ≤ e b ↔ a ≤ b := WithTop.map_le_iff _ NNReal.coe_le_coe
   apply hle.mp
@@ -262,25 +216,26 @@ private lemma exists_sum_ellVal_sub_le (h : ℕ) (R : Multiset (intQpBar ℓ)) {
 `v_r(g) = gaussVal r g = min_i (v(y_i) + r i)` for the Gauss valuation of a polynomial
 `g = ∑ y_i Y ^ i` over the ring `ℤ̄_ℓ = intQpBar ℓ` of integral elements. Let `δ < 1`, and let `δ`
 times the sum of `1 / (h + 1)` over the exponents `1 ≤ h ≤ h₀` with `ρ_h ≤ ρ` exceed `B`, where
-`ρ_h = rootRadius ℓ h = 1 / φ(ℓ ^ h)`. If `v_ρ(g) ≤ B`, then for one of these exponents `h` and some
-`ζ` of order `ℓ ^ h` we have `v(g(ζ - 1)) ≤ v_{ρ_h}(g) + δ`. -/
+`ρ_h = primePowerRootRadius ℓ h = 1 / φ(ℓ ^ h)`. If `v_ρ(g) ≤ B`, then for one of these exponents `h`
+and some `ζ` of order `ℓ ^ h` we have `v(g(ζ - 1)) ≤ v_{ρ_h}(g) + δ`. -/
 theorem exists_rootOfUnity_eval_le_gaussVal_add {ρ : ℚ≥0} {h₀ : ℕ} {B δ : ℝ≥0} (hδ : δ < 1)
-    (h_harmonic : B < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
+    (h_harmonic : B < δ * ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
     {g : (intQpBar ℓ)[X]} (hg : gaussVal ρ g ≤ B) :
-    ∃ h ∈ radiusExponents ℓ ρ h₀, ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) ∧
-      ellVal (g.eval (ζ - 1)).val ≤ gaussVal (rootRadius ℓ h) g + δ := by
+    ∃ h ∈ primePowerRadiusExponents ℓ ρ h₀, ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) ∧
+      ellVal (g.eval (ζ - 1)).val ≤ gaussVal (primePowerRootRadius ℓ h) g + δ := by
   -- Choose `h` with few roots `α` of valuation `ρ_h`, then `ζ` with `ζ - 1` far from them.
   obtain ⟨h, hh, h_few⟩ := exists_card_rootsOfValuation_mul_le h_harmonic hg
-  obtain ⟨h_one, -, -⟩ := mem_radiusExponents.1 hh
-  set R : Multiset (intQpBar ℓ) := rootsOfValuation g (rootRadius ℓ h)
+  obtain ⟨h_one, -, -⟩ := mem_primePowerRadiusExponents.1 hh
+  set R : Multiset (intQpBar ℓ) := rootsOfValuation g (primePowerRootRadius ℓ h)
   obtain ⟨ζ, hζ, h_sum⟩ := exists_sum_ellVal_sub_le h R hδ
     ((le_div_iff₀ (by positivity)).1 h_few)
   refine ⟨h, hh, ζ, hζ, ?_⟩
   calc ellVal (g.eval (ζ - 1)).val
-      ≤ ellVal (g.eval (ζ - 1)).val + R.card * ((rootRadius ℓ h : ℝ≥0) : ℝ≥0∞) := le_self_add
-    _ = gaussVal (rootRadius ℓ h) g + (R.map fun α ↦ ellVal (ζ - 1 - α).val).sum :=
+      ≤ ellVal (g.eval (ζ - 1)).val + R.card * ((primePowerRootRadius ℓ h : ℝ≥0) : ℝ≥0∞) :=
+          le_self_add
+    _ = gaussVal (primePowerRootRadius ℓ h) g + (R.map fun α ↦ ellVal (ζ - 1 - α).val).sum :=
         ellVal_eval_add_card_mul g (ellVal_sub_one_eq_rootRadius h_one hζ)
-    _ ≤ gaussVal (rootRadius ℓ h) g + δ := add_le_add_right h_sum _
+    _ ≤ gaussVal (primePowerRootRadius ℓ h) g + δ := add_le_add_right h_sum _
 
 /-! ### Several variables -/
 
@@ -320,7 +275,7 @@ over the valuation ring `ℤ̄_ℓ = intQpBar ℓ` of `ℚ̄_ℓ` with `v(x i j)
 `ζ ^ ℓ ^ h₀ = 1` and `v(ζ - 1) ≤ ρ`, so that each `v(P i (x i))`, and also their sum, grows by at
 most `δ`. -/
 lemma exists_ellVal_eval_update_le_add [DecidableEq σ] [Fintype ι] {ρ : ℚ≥0} {h₀ : ℕ} {B δ : ℝ≥0}
-    (hδ : δ < 1) (h_harmonic : B < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
+    (hδ : δ < 1) (h_harmonic : B < δ * ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
     (P : ι → MvPolynomial σ (intQpBar ℓ)) {x : ι → σ → intQpBar ℓ} {j : σ}
     (hx : ∀ i : ι, (ρ : ℝ≥0) ≤ ellVal (x i j).val)
     (hP : ∑ i : ι, ellVal (MvPolynomial.eval (x i) (P i)).val ≤ B) :
@@ -340,21 +295,24 @@ lemma exists_ellVal_eval_update_le_add [DecidableEq σ] [Fintype ι] {ρ : ℚ�
   have h_prod : gaussVal ρ (∏ i : ι, g i) ≤ B := by
     simpa [gaussVal_prod] using (sum_le_sum fun i _ ↦ h_old i).trans hP
   obtain ⟨h, hh, ζ, hζ, h_prod_eval⟩ :
-      ∃ h ∈ radiusExponents ℓ ρ h₀, ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) ∧
-        ellVal ((∏ i : ι, g i).eval (ζ - 1)).val ≤ gaussVal (rootRadius ℓ h) (∏ i : ι, g i) + δ :=
+      ∃ h ∈ primePowerRadiusExponents ℓ ρ h₀, ∃ ζ : intQpBar ℓ, IsPrimitiveRoot ζ (ℓ ^ h) ∧
+        ellVal ((∏ i : ι, g i).eval (ζ - 1)).val ≤
+          gaussVal (primePowerRootRadius ℓ h) (∏ i : ι, g i) + δ :=
     exists_rootOfUnity_eval_le_gaussVal_add hδ h_harmonic h_prod
-  obtain ⟨h_one, hh₀, h_radius⟩ := mem_radiusExponents.1 hh
-  have hζ_val : ellVal (ζ - 1).val = (rootRadius ℓ h : ℝ≥0) :=
+  obtain ⟨h_one, hh₀, h_radius⟩ := mem_primePowerRadiusExponents.1 hh
+  have hζ_val : ellVal (ζ - 1).val = (primePowerRootRadius ℓ h : ℝ≥0) :=
     ellVal_sub_one_eq_rootRadius h_one hζ
   have h_compare (i : ι) :
-      gaussVal (rootRadius ℓ h) (g i) ≤ ellVal (MvPolynomial.eval (x i) (P i)).val :=
+      gaussVal (primePowerRootRadius ℓ h) (g i) ≤ ellVal (MvPolynomial.eval (x i) (P i)).val :=
     (gaussVal_mono h_radius (g i)).trans (h_old i)
-  have h_compare_sum : ∑ i : ι, gaussVal (rootRadius ℓ h) (g i) ≤
+  have h_compare_sum : ∑ i : ι, gaussVal (primePowerRootRadius ℓ h) (g i) ≤
       ∑ i : ι, ellVal (MvPolynomial.eval (x i) (P i)).val := sum_le_sum fun i _ ↦ h_compare i
   have h_sum :
-      ∑ i : ι, ellVal ((g i).eval (ζ - 1)).val ≤ ∑ i : ι, gaussVal (rootRadius ℓ h) (g i) + δ := by
+      ∑ i : ι, ellVal ((g i).eval (ζ - 1)).val ≤
+        ∑ i : ι, gaussVal (primePowerRootRadius ℓ h) (g i) + δ := by
     rwa [gaussVal_prod, eval_prod, ellVal_prod] at h_prod_eval
-  have h_each (i : ι) : ellVal ((g i).eval (ζ - 1)).val ≤ gaussVal (rootRadius ℓ h) (g i) + δ :=
+  have h_each (i : ι) :
+      ellVal ((g i).eval (ζ - 1)).val ≤ gaussVal (primePowerRootRadius ℓ h) (g i) + δ :=
     le_add_of_sum_le_sum_add (fun k ↦ gaussVal_le_eval (g k) hζ_val.ge)
       (ne_top_of_le_ne_top ENNReal.coe_ne_top (h_compare_sum.trans hP)) h_sum i
   simp only [h_eval] at h_sum h_each
@@ -425,7 +383,7 @@ with `j ∈ t` can be replaced by numbers `ζ j - 1`, the same for all `i`, with
 `v(ζ j - 1) ≤ ρ`, so that each `v(P i (x i))` grows by at most `#t δ` and their sum stays at most
 `β + #t δ`. -/
 lemma exists_ellVal_eval_piecewise_le_add (hδ : δ < 1)
-    (h_harmonic : β + 1 < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
+    (h_harmonic : β + 1 < δ * ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹)
     (hσ_card : Fintype.card σ * δ ≤ 1) (P : ι → MvPolynomial σ (intQpBar ℓ))
     {x : ι → σ → intQpBar ℓ} (hx : ∀ (i : ι) (j : σ), (ρ : ℝ≥0) ≤ ellVal (x i j).val)
     (hP : ∑ i : ι, ellVal (MvPolynomial.eval (x i) (P i)).val ≤ β) (t : Finset σ) :
@@ -467,8 +425,8 @@ theorem exists_rootsOfUnity_ellVal_eval_le_add (s₀ : ℕ) {ρ : ℚ≥0} (hρ 
   have hδ_lt : δ < 1 :=
     (div_lt_one h_pos).2 ((min_le_right ε 1).trans_lt (one_lt_two.trans_le le_add_self))
   obtain ⟨h₀, h_harmonic⟩ :
-      ∃ h₀ : ℕ, β + 1 < δ * ∑ h ∈ radiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹ :=
-    exists_lt_mul_sum_radiusExponents hρ (β + 1) (by positivity)
+      ∃ h₀ : ℕ, β + 1 < δ * ∑ h ∈ primePowerRadiusExponents ℓ ρ h₀, ((h : ℝ≥0) + 1)⁻¹ :=
+    exists_lt_mul_sum_primePowerRadiusExponents hρ (β + 1) (by positivity)
   refine ⟨h₀, fun σ ι _ _ P x hσ_card hx hP ↦ ?_⟩
   have h_loss : (Fintype.card σ * δ : ℝ≥0) ≤ min ε 1 :=
     calc (Fintype.card σ * δ : ℝ≥0) ≤ (s₀ + 2) * δ :=
