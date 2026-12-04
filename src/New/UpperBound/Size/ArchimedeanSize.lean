@@ -81,7 +81,8 @@ private lemma log_M_div_bigOmega_eq :
     log (D.M / P.bigOmega D.towerExp) =
       log (D.M * D.rootDisc / (2 * Real.pi)) + 1 + (logDerivMean P.d 1 1).re := by
   rw [re_logDerivMean_one, bigOmega]
-  (simp [log_div, log_mul, (HasLogBound.pos D).ne']; ring)
+  simp [log_div, log_mul, (HasLogBound.pos D).ne']
+  ring
 
 /-- The level compensates the excess of the `m` lifts:
 `m (s_∞(a) - s_main) - a log N ≤ 32 a log b`. Here `m = D.m` is the number of theta lifts in the
