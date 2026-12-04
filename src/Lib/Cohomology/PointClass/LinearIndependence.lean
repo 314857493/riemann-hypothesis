@@ -275,6 +275,25 @@ structure IsEtaleProjection [Field k] [Algebra R k] [Finite ι] [Field F] [Algeb
     IsHomogeneousSolution k g v → evalForms Λ v = structureMap ∘ Fin.cons 1 q →
     IsCoordsWithUnit L x v → x ∈ U.locus.obj K
 
+/-- In characteristic zero, a finite-presentation integral domain `A` over `k` that is algebraic
+and faithful over a finite-type integral `k`-algebra `S` becomes étale over `S` after inverting
+some nonzero `δ : A`. -/
+private lemma exists_etale_away_of_isAlgebraic [Field k]
+    {S A : Type} [CommRing S] [IsDomain S] [CharZero S] [Algebra k S] [Algebra.FiniteType k S]
+    [CommRing A] [IsDomain A] [Algebra k A] [Algebra.FinitePresentation k A]
+    [Algebra S A] [IsScalarTower k S A] [FaithfulSMul S A] (h_alg : Algebra.IsAlgebraic S A) :
+    ∃ δ ≠ (0 : A), Algebra.Etale S (Localization.Away δ) := by
+  have : Algebra.FinitePresentation S A := .of_restrict_scalars_finitePresentation k ..
+  have : IsEtaleAt S (⊥ : Ideal A) := by
+    -- The localisation at `⊥` is the fraction field, which is separable over that of `S`.
+    have : Algebra.IsAlgebraic (FractionRing S) (FractionRing A) :=
+      IsFractionRing.comap_isAlgebraic_iff.mp
+        ((IsFractionRing.isAlgebraic_iff' S A (FractionRing A)).mp h_alg)
+    change Algebra.FormallyEtale S (Localization (⊥ : Ideal A).primeCompl)
+    rw [primeCompl_bot]
+    exact .comp S (FractionRing S) (FractionRing A)
+  simpa only [Ideal.mem_bot] using exists_etale_of_isEtaleAt (R := S) (A := A) ⊥
+
 /-- Let `k` have characteristic zero and let `Y` over Spec `R` be embedded in projective space by
 `L`. Let `c` be an étale chart of `Y` (a `k`-algebra `c.coordRing` with `d` étale coordinates and a
 point of `Y` with values in it that embeds Spec `c.coordRing` as an open subfunctor). Let `κ` embed
@@ -312,18 +331,7 @@ lemma exists_etale_projection [Field k] [CharZero k] [Algebra R k] [Finite ι]
     ⟨fun r ↦ (isAlgebraic_algebraMap_iff hκ).mp (c.apply_mem_of_coords_mem hw M h_mem r)⟩
   -- In characteristic zero `c.coordRing` is generically étale over `S`, so it becomes étale after
   -- inverting some `δ ≠ 0`.
-  have h_fp : Algebra.FinitePresentation S c.coordRing :=
-    .of_restrict_scalars_finitePresentation k ..
-  have h_etaleAt : IsEtaleAt S (⊥ : Ideal c.coordRing) := by
-    -- The localisation at `⊥` is the fraction field, which is separable over that of `S`.
-    have : Algebra.IsAlgebraic (FractionRing S) (FractionRing c.coordRing) :=
-      IsFractionRing.comap_isAlgebraic_iff.mp
-        ((IsFractionRing.isAlgebraic_iff' S c.coordRing (FractionRing c.coordRing)).mp h_alg)
-    change Algebra.FormallyEtale S (Localization (⊥ : Ideal c.coordRing).primeCompl)
-    rw [primeCompl_bot]
-    exact .comp S (FractionRing S) (FractionRing c.coordRing)
-  obtain ⟨δ, hδ, h_etale⟩ : ∃ δ ∉ (⊥ : Ideal c.coordRing), Algebra.Etale S (Localization.Away δ) :=
-    exists_etale_of_isEtaleAt ⊥
+  obtain ⟨δ, hδ, h_etale⟩ := exists_etale_away_of_isAlgebraic (k := k) (S := S) h_alg
   let w' : ι → Localization.Away δ := (toAway δ).hom' ∘ w
   have h_etale' : (aeval (R := k) (evalForms Λ w' ∘ succ)).toRingHom.Etale := by
     rw [evalForms_map, Function.comp_assoc, Function.comp_def, ← comp_aeval]
