@@ -272,32 +272,36 @@ lemma associated_p_frobEnd_xi : Associated (p : Amax) ↑(frobEnd xi) := by
   have h_unit : IsUnit (p * c + v) := isUnit_of_dvd_sub ((u.isUnit.map _).map _) h_dvd_sub
   exact ⟨h_unit.unit, h_eq.symm⟩
 
+/-- If `a ∈ A_inf` divides `μ`, then for every `g ∈ G_p` and `k : ℕ` the image of `φ^k (g • a)` in
+`B⁺` divides the image of `μ`. -/
+private lemma algebraMap_iterate_frobEnd_smul_dvd_mu {a : Ainf} (ha : a ∣ mu) (g : Gp p) (k : ℕ) :
+    algebraMap Ainf BPlus (frobEnd^[k] (g • a)) ∣ algebraMap Ainf BPlus mu := by
+  induction k with
+  | zero =>
+    -- `g a` divides `g μ = φ (g τ)`, and `g τ` is `τ` up to a unit, with `φ τ = μ`
+    have h_smul : g • a ∣ g • mu := map_dvd (MulSemiringAction.toRingHom _ _ g) ha
+    have h_mu : g • mu ∣ mu := by grw [← frobEnd_tau, smul_frobEnd, associated_smul_tau.dvd]
+    exact map_dvd _ (h_smul.trans h_mu)
+  | succ k ih =>
+    -- apply `φ`: `φ μ = φ ξ * φ τ = φ ξ * μ`, and `φ ξ` divides `p` in `Amax`, so it is a unit of
+    -- `BPlus = Amax[1/p]`
+    have h_unit : IsUnit (algebraMap _ BPlus (algebraMap _ Amax (frobEnd xi))) :=
+      isUnit_of_dvd _ associated_p_frobEnd_xi.symm.dvd
+    rw [← h_unit.dvd_mul_left, iterate_succ_apply']
+    change algebraMap Ainf BPlus (frobEnd (frobEnd^[k] (g • a))) ∣
+      algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd xi)) * algebraMap Ainf BPlus mu
+    simpa [← xi_mul_tau, Algebra.cast, ← IsScalarTower.algebraMap_apply, -isUnit_map_iff] using
+      map_dvd frobEnd ih
+
 /-- If `a ∈ A_inf` divides `μ`, then for every `m = (n, g)` in `FrobGal = ℕ × G_p` the image of
 `m • a = φ^n (g a)` in B = B^+[1/μ] is a unit. -/
 lemma isUnit_smul_of_dvd_mu {a : Ainf} (ha : a ∣ mu) : IsUnit (↑(m • a) : Bmax) := by
   -- With `m = (n, g)`: `φ^n (g a)` divides `μ` in `BPlus`, and `μ` is inverted in `Bmax`.
   obtain ⟨n, g⟩ := m
-  have h_dvd (k : ℕ) : algebraMap _ BPlus (frobEnd^[k] (g • a)) ∣ algebraMap _ _ mu := by
-    induction k with
-    | zero =>
-      -- `g a` divides `g μ = φ (g τ)`, and `g τ` is `τ` up to a unit, with `φ τ = μ`
-      have h_smul : g • a ∣ g • mu := map_dvd (MulSemiringAction.toRingHom _ _ g) ha
-      have h_mu : g • mu ∣ mu := by grw [← frobEnd_tau, smul_frobEnd, associated_smul_tau.dvd]
-      exact map_dvd _ (h_smul.trans h_mu)
-    | succ k ih =>
-      -- apply `φ`: `φ μ = φ ξ * φ τ = φ ξ * μ`, and `φ ξ` divides `p` in `Amax`, so it is a unit of
-      -- `BPlus = Amax[1/p]`
-      have h_unit : IsUnit (algebraMap _ BPlus (algebraMap _ Amax (frobEnd xi))) :=
-        isUnit_of_dvd _ associated_p_frobEnd_xi.symm.dvd
-      rw [← h_unit.dvd_mul_left, iterate_succ_apply']
-      change algebraMap Ainf BPlus (frobEnd (frobEnd^[k] (g • a))) ∣
-        algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd xi)) * algebraMap Ainf BPlus mu
-      simpa [← xi_mul_tau, Algebra.cast, ← IsScalarTower.algebraMap_apply, -isUnit_map_iff] using
-        map_dvd frobEnd ih
   -- `(n, g) • a = φ^n (g a)`, and the coercion to `Bmax` goes through `BPlus`
   have h_unit_B :
       IsUnit (algebraMap BPlus Bmax (algebraMap Ainf BPlus (frobEnd^[n.toAdd] (g • a)))) :=
-    isUnit_of_dvd (S := Bmax) _ (h_dvd n.toAdd)
+    isUnit_of_dvd (S := Bmax) _ (algebraMap_iterate_frobEnd_smul_dvd_mu ha g n.toAdd)
   simpa [← FrobGal.smul_def, Algebra.cast, ← IsScalarTower.algebraMap_apply, -isUnit_map_iff] using
     h_unit_B
 
