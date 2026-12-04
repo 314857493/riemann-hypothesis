@@ -342,6 +342,18 @@ private lemma isMatchedPair_layerCol_and_lt {w : ι → ℕ}
   grind
 
 omit [DecidableEq R] in
+/-- Two layer variables with the same row have the same matched column. -/
+private lemma IsMatch.layerCol_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
+    {x : T.Layer s w t} {y : T.Layer s w u}
+    (h_row : T.layerRow s w t x = T.layerRow s w u y) :
+    T.layerCol s w t x = T.layerCol s w u y :=
+  hm.col_eq_of_isMatchedPair (isMatchedPair_layerCol_and_lt hw x h_row).left
+    (isMatchedPair_layerCol_and_lt hw y rfl).left
+
+omit [DecidableEq R] in
 /-- Two layer variables with the same row come from the same matched pair and hence are equal as
 variables. -/
 private lemma IsMatch.layer_val_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
@@ -350,9 +362,7 @@ private lemma IsMatch.layer_val_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι 
     {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
     {x : T.Layer s w t} {y : T.Layer s w u}
     (h_row : T.layerRow s w t x = T.layerRow s w u y) : (x : ι) = y := by
-  have h_col : T.layerCol s w t x = T.layerCol s w u y :=
-    hm.col_eq_of_isMatchedPair (isMatchedPair_layerCol_and_lt hw x h_row).left
-      (isMatchedPair_layerCol_and_lt hw y rfl).left
+  have h_col := hm.layerCol_eq_of_layerRow_eq hw h_row
   grind [FockDualPair.varEquiv_layerRow_layerCol]
 
 /-- For matched parameters `l`, `l'` and layer heights `w` given by `|T.relWeight l r|` on matched
@@ -409,10 +419,8 @@ theorem IsMatch.isLayering (hm : IsMatch T l l') (s : Equiv.Perm (ℤˣ × ℤˣ
     IsLayering T l l.lowestKType (T.layerRow s w) (T.layerCol s w) := by
   refine ⟨fun t x y h_row ↦ Subtype.ext (hm.layer_val_eq_of_layerRow_eq hw h_row),
     fun t u x y x' y' h_row ↦ by
-      have h_col : T.layerCol s w t x = T.layerCol s w u y :=
-        hm.col_eq_of_isMatchedPair (isMatchedPair_layerCol_and_lt hw x h_row).left
-          (isMatchedPair_layerCol_and_lt hw y rfl).left
-      rw [FockDualPair.sign_layerCol_eq x' x, h_col, FockDualPair.sign_layerCol_eq y y'],
+      rw [FockDualPair.sign_layerCol_eq x' x, hm.layerCol_eq_of_layerRow_eq hw h_row,
+        FockDualPair.sign_layerCol_eq y y'],
     ?_, hm.layer_weight_eq s w hw⟩
   -- A row further out is matched with a column of the same sign and reaches the same level.
   intro t x r' h_row h_out
