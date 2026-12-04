@@ -150,6 +150,19 @@ private lemma continuous_smul_cFlat (y : CFlat) :
     (cont_int c).div (cont_int e) fun g ↦ by simp [smul_eq_zero_iff_eq]
   simpa [smul_div₀', Pi.div_def] using h_div
 
+/-- An element of `C^♭` with valuation strictly less than `1` is the image of an element of the
+maximal ideal of `O^♭`. -/
+private lemma exists_maximalIdeal_smul_one_of_valuation_lt_one {y : CFlat}
+    (hy : (ValuationRing.valuation OFlat CFlat).restrict y < 1) :
+    ∃ c : maximalIdeal OFlat, c.val • (1 : CFlat) = y := by
+  -- An element of valuation less than `1` is the image of some `c` in `O^♭`, and `1` is no
+  -- multiple of it in `O^♭`; so `c` is not a unit.
+  obtain ⟨⟨c, hc⟩, h_lt⟩ := (ValuationRing.valuation OFlat CFlat).restrict_lt_one_iff.mp hy
+  refine ⟨⟨c, fun hu ↦ ?_⟩, hc⟩
+  have h_inv : hu.unit⁻¹ • c • (1 : CFlat) = 1 := inv_smul_smul hu.unit 1
+  rw [hc] at h_inv
+  exact h_lt ⟨hu.unit.inv, h_inv⟩
+
 /-- Continuity of the Galois action on `W(C^♭)`: for `a`, `d` in `W(C^♭)` and `m ≥ 0`, for all `g`
 near `1` in `Gp p` the element `(g • a - a) * d` lies in `W(𝔪^♭) + p ^ m W(C^♭)`. -/
 lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
@@ -171,19 +184,10 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
     congrArg (·.coeff i) (eval_Z g).symm
   -- The maximal ideal is the open unit ball, a neighbourhood of `0`.
   have near_one (i : ℕ) : ∀ᶠ g : Gp p in nhds 1, ∃ c : maximalIdeal OFlat,
-      c.val • (1 : CFlat) = Z.coeff i g - Z.coeff i 1 := by
-    refine ((Z.coeff i).continuous.tendsto 1).eventually
+      c.val • (1 : CFlat) = Z.coeff i g - Z.coeff i 1 :=
+    ((Z.coeff i).continuous.tendsto 1).eventually
       (p := fun y ↦ ∃ c : maximalIdeal OFlat, c.val • 1 = y - Z.coeff i 1)
-      (mem_nhds.mpr ⟨1, fun y hy ↦ ?_⟩)
-    -- An element of valuation less than `1` is the image of some `c` in `O^♭`, and `1` is no
-    -- multiple of it in `O^♭`; so `c` is not a unit.
-    obtain ⟨⟨c, hc⟩, h_lt⟩ := v.restrict_lt_one_iff.mp hy
-    have hc_max : c ∈ maximalIdeal OFlat := by
-      intro hu
-      have h_inv : hu.unit⁻¹ • c • (1 : CFlat) = 1 := inv_smul_smul hu.unit 1
-      rw [hc] at h_inv
-      exact h_lt ⟨hu.unit.inv, h_inv⟩
-    exact ⟨⟨c, hc_max⟩, hc⟩
+      (mem_nhds.mpr ⟨1, fun _ hy ↦ exists_maximalIdeal_smul_one_of_valuation_lt_one hy⟩)
   filter_upwards [(Finset.range m).eventually_all.mpr fun i _ ↦ near_one i] with g hg
   choose! c hc using hg
   refine ⟨WittVector.mk p fun i ↦ c i, mem_wittOfMaxIdeal.mpr fun i ↦ (c i).prop, ?_⟩
