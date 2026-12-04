@@ -517,6 +517,52 @@ private lemma bijective_comp_map_extClass_comp {P : AbFunctor C} (σ : P ⟶ W)
   -- up to unfolding `ShortComplex.map` (`Ext.mapExactFunctor_extClass`).
   simpa [funext (map_comp_assoc _), Ext.mapExactFunctor_extClass] using! h_tri
 
+/-- Given `i : W' ⟶ W` mono with `δ' ≫ i = i ≫ δ`, let `σ = pushout.desc i δ h_comm`, let
+`ι = Abelian.factorThruCoimage σ`, and let `ω` be the product of the extension classes of the two
+halves `c₁`, `c₂` of `0 → ker σ → P → W → coker ι → 0`. Any factorisations `cokernel.π ι ≫ j = q`
+and `y ≫ u = ε` with `ω ∘ u^* = j^* ∘ η` form a Toda cancellation (`IsTodaCancellation`). -/
+private lemma isTodaCancellation_of_pushout_desc {X Y : AbFunctor C}
+    {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'} {δ : W ⟶ W} (h_comm : δ' ≫ i = i ≫ δ)
+    {q : W ⟶ X} {η : H X Y 2} {ε : Z₀ ⟶ Y}
+    (c₁ : (ShortComplex.mk (Abelian.factorThruCoimage (pushout.desc i δ h_comm))
+      (cokernel.π (Abelian.factorThruCoimage (pushout.desc i δ h_comm)))
+      (cokernel.condition _)).ShortExact)
+    (c₂ : (ShortComplex.mk (kernel.ι (pushout.desc i δ h_comm))
+      (cokernel.π (kernel.ι (pushout.desc i δ h_comm)))
+      (cokernel.condition _)).ShortExact)
+    {j : cokernel (Abelian.factorThruCoimage (pushout.desc i δ h_comm)) ⟶ X}
+    {y : Z₀ ⟶ kernel (pushout.desc i δ h_comm)} {u : kernel (pushout.desc i δ h_comm) ⟶ Y}
+    (hj : cokernel.π (Abelian.factorThruCoimage (pushout.desc i δ h_comm)) ≫ j = q)
+    (hyu : y ≫ u = ε)
+    (h_class : comp (comp c₁.extClass.toTotalH c₂.extClass.toTotalH) (homClass u) =
+      comp (homClass j) η.toTotalH) :
+    IsTodaCancellation i δ q η ε j y (comp c₁.extClass.toTotalH c₂.extClass.toTotalH) := by
+  let σ : pushout δ' i ⟶ W := pushout.desc i δ h_comm
+  let ι : Abelian.coimage σ ⟶ W := Abelian.factorThruCoimage σ
+  let ω : TotalH (cokernel ι) (kernel σ) := comp c₁.extClass.toTotalH c₂.extClass.toTotalH
+  -- The product with `ω` is bijective because `σ` is an equivalence for `F`.
+  have h_bij {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E) [IsExactFunctor Φ]
+      {F : AbFunctor E} (h_acyclic : ∀ k : ℕ, Subsingleton (H (Φ (cokernel i)) F k)) :
+      Bijective (comp (F := F) (TotalH.map Φ ω)) :=
+    bijective_comp_map_extClass_comp σ c₁ c₂ Φ (isCohomEquiv_pushout_desc h_comm Φ h_acyclic)
+  refine ⟨?_, ?_, ?_⟩
+  · -- `e` kills the image of `σ`, so it factors through the cokernel.
+    intro Q R e r s hi hδ hr
+    have h_ι_e : ι ≫ e = 0 := by
+      refine coequalizer.hom_ext ?_
+      ext1 <;> simp [ι, σ, hi, hδ]
+    exact ⟨cokernel.desc ι e h_ι_e, coequalizer.hom_ext (by simp [ι, σ, reassoc_of% hj, hr])⟩
+  · -- Cancel `ω` in `j^* (η m) = ω s` to get `s = u^* m`, then `ε = y ≫ u`.
+    intro E _ Φ _ F h_acyclic m s hs
+    have h_class' : comp ω (homClass u) = comp (homClass j) η.toTotalH := h_class
+    have h_nat : comp (TotalH.map Φ ω) (homClass (Φ.map u)) =
+        pullbackAlong (Φ.map j) (TotalH.map Φ η.toTotalH) := by
+      simpa only [TotalH.map_comp, map_homClass] using congr(TotalH.map Φ $h_class')
+    have hs_eq : pullbackAlong (Φ.map u) m = s :=
+      (h_bij Φ h_acyclic).1 ((comp_assoc_of_sq h_nat m).trans hs)
+    rw [← hs_eq, pullbackAlong_pullbackAlong, ← Φ.map_comp, hyu]
+  · exact fun Φ _ _ h_acyclic ↦ (h_bij Φ h_acyclic).2
+
 /-- Lemma on squares, for short exact `S`, `T`: let `i` be mono with `δ' ≫ i = i ≫ δ`, `z ≫ δ = 0`,
 `f : W ⟶ S.X₂` with `δ ≫ f = 0` and `i ≫ f = α₁ ≫ S.f`, and `α` with `α ≫ T.g = α₁ ≫ n` and
 `δ' ≫ α = i ≫ κ ≫ T.f`. Let `η` be the extension class of `S` times that of `T` pulled back along
@@ -568,30 +614,11 @@ lemma exists_isTodaCancellation {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'} {δ : 
   have h_nat₂ : c₂.extClass.comp (Ext.mk₀ u) (add_zero 1) =
       (Ext.mk₀ (β ≫ n)).comp hT.extClass (zero_add 1) :=
     c₂.extClass_naturality hT ⟨u, τ, β ≫ n, hu, hτ⟩
-  -- The product with `ω` is bijective because `σ` is an equivalence for `F`.
-  have h_bij {E : Type 1} [Category.{0} E] (Φ : AbFunctor C ⥤ AbFunctor E) [IsExactFunctor Φ]
-      {F : AbFunctor E} (h_acyclic : ∀ k : ℕ, Subsingleton (H (Φ (cokernel i)) F k)) :
-      Bijective (comp (F := F) (TotalH.map Φ ω)) :=
-    bijective_comp_map_extClass_comp σ c₁ c₂ Φ (isCohomEquiv_pushout_desc h_comm Φ h_acyclic)
   have h_class : comp ω (homClass u) =
       comp (homClass j) (hS.extClass.comp (H.map T.X₁ n 1 hT.extClass) rfl).toTotalH := by
     simp [ω, j, H.map, h_nat₂, ← Ext.comp_assoc (h₁₂ := zero_add 1), comp_of, ← h_nat₁]
-  refine ⟨_, _, j, y, ω, ⟨?_, ?_, ?_⟩⟩
-  · -- `e` kills the image of `σ`, so it factors through the cokernel.
-    intro Q R e r s hi hδ hr
-    have h_ι_e : ι ≫ e = 0 := by
-      refine coequalizer.hom_ext ?_
-      ext1 <;> simp [ι, σ, hi, hδ]
-    exact ⟨cokernel.desc ι e h_ι_e, coequalizer.hom_ext (by simp [j, hr])⟩
-  · -- Cancel `ω` in `j^* (η m) = ω s` to get `s = u^* m`, then `ε = y ≫ u`.
-    intro E _ Φ _ F h_acyclic m s hs
-    have h_nat : comp (TotalH.map Φ ω) (homClass (Φ.map u)) = pullbackAlong (Φ.map j)
-        (TotalH.map Φ (hS.extClass.comp (H.map T.X₁ n 1 hT.extClass) rfl).toTotalH) := by
-      simpa only [TotalH.map_comp, map_homClass] using congr(TotalH.map Φ $h_class)
-    have hs_eq : pullbackAlong (Φ.map u) m = s :=
-      (h_bij Φ h_acyclic).1 ((comp_assoc_of_sq h_nat m).trans hs)
-    rw [← hs_eq, pullbackAlong_pullbackAlong, ← Φ.map_comp, hyu]
-  · exact fun Φ _ _ h_acyclic ↦ (h_bij Φ h_acyclic).2
+  exact ⟨_, _, j, y, ω, isTodaCancellation_of_pushout_desc h_comm c₁ c₂
+    (cokernel.π_desc ..) hyu h_class⟩
 
 section
 
