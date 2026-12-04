@@ -231,6 +231,40 @@ section LowerBound
 variable {n : ℕ} {y : Fin n → D.targetForms} {δ c : ℝ} (hy : LinearIndependent ℂ y)
 include hy
 
+omit hy in
+/-- Product-formula lower bound for a family `y` completed to a basis of `D.targetForms` by
+auxiliary forms `z : Fin n' → D.targetForms` for `γ`: if `θ` has small ratios, the inverse
+squared norms of `γ ∘ θ` have height at most `D.b`, and the twisted volume ratio
+`volume 1 / volume (θ ι)` has height at most `H`, then
+`0 ≤ c + 2 * δ + n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) + H`. -/
+private lemma covolume_add_index_nonneg_of_auxiliary_extension
+    (hδ : D.targetLattice.IndexLe y δ) (hc : D.targetLattice.CovolumeLe y c)
+    {θ : PrimePadicIso → D.MFoldTwist} (h_small_ratios : D.HasSmallRatios θ)
+    {γ : D.MFoldTwist → ℂ} (hγ_ne : ∀ ϑ, γ ϑ ≠ 0)
+    (h_auxiliary_scalar_height : HeightLe (fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) D.b)
+    {H : ℝ}
+    (h_chain_ratio_height : HeightLe
+      (fun ι : PrimePadicIso ↦ D.targetLattice.volume 1 / D.targetLattice.volume (θ ι)) H)
+    {n' : ℕ} {z : Fin n' → D.targetForms} (hz : ∀ i : Fin n', D.IsAuxiliaryForm γ (z i))
+    (h_completed_indep : LinearIndependent ℂ (Sum.elim y z))
+    (h_completed_card : D.targetDim = n + n') :
+    0 ≤ c + 2 * δ + n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) + H := by
+  have hz_int (i : Fin n') (ι : PrimePadicIso) (ϑ : D.MFoldTwist)
+      (hϑ : Nat.Coprime ι.prime ϑ.normQ) : γ ϑ • D.Θ ϑ (z i) ∈ integralForms ι.place :=
+    (hz i).smul_lift_mem_integralForms ι ϑ hϑ
+  have hz_short (i : Fin n') (σ : ℂ ≃+* ℂ) :
+      D.targetLattice.normSqAt (z i) σ ≤ exp (2 * D.x₁ ^ 2 * D.b ^ 2) :=
+    (normSqAt_targetLattice (z i) σ).trans_le ((hz i).normSqAt_lift_le σ)
+  -- Compare the Gram determinants for the local twists with the untwisted determinant.
+  -- The product formula gives one inequality, including the cost of the completion.
+  exact TwistedLattice.covolume_add_index_nonneg (injective_lift_targetLattice 1) h_completed_indep
+    h_completed_card h_small_ratios.coprime
+    (fun ι ↦ TwistedLattice.volume_ne_zero (injective_lift_targetLattice (θ ι)))
+    hc hδ (γ := fun ι ↦ γ (θ ι)) (fun ι ↦ hγ_ne (θ ι))
+    (fun ι i ↦ hz_int i ι (θ ι) (h_small_ratios.coprime ι))
+    (fun ι i ↦ hz_int i ι.bar (θ ι) (h_small_ratios.coprime ι))
+    hz_short h_auxiliary_scalar_height h_chain_ratio_height
+
 /-- The covolume bound with the cost of each of the `d - n` auxiliary forms made explicit.
 Here `d = D.targetDim`, and every independent family with index at most `δ` and covolume at most
 `c` can be completed using forms of cost at most `2 x₁² b² + b` each. -/
@@ -245,13 +279,6 @@ theorem integral_forms_long_with_completion_cost
   obtain ⟨e, γ, hγ_ne, -, hγ_norm, h_auxiliary_span⟩ := D.exists_span_isAuxiliaryForm_eq_top
   obtain ⟨n', z, hz, h_completed_indep, h_completed_card⟩ :=
     exists_extend_basis_of_span_eq_top hy h_auxiliary_span
-  have hz_aux (i : Fin n') : D.IsAuxiliaryForm γ (z i) := hz i
-  have hz_int (i : Fin n') (ι : PrimePadicIso) (ϑ : D.MFoldTwist)
-      (hϑ : Nat.Coprime ι.prime ϑ.normQ) : γ ϑ • D.Θ ϑ (z i) ∈ integralForms ι.place :=
-    (hz_aux i).smul_lift_mem_integralForms ι ϑ hϑ
-  have hz_short (i : Fin n') (σ : ℂ ≃+* ℂ) :
-      D.targetLattice.normSqAt (z i) σ ≤ exp (2 * D.x₁ ^ 2 * D.b ^ 2) :=
-    (normSqAt_targetLattice (z i) σ).trans_le ((hz_aux i).normSqAt_lift_le σ)
   -- `|γ| ^ (-2)` is a power of `Nm Q` times `2 m² t` inverse ratios of Hecke values.
   have h_auxiliary_scalar_height :
       HeightLe (fun ι : PrimePadicIso ↦ ((‖γ (θ ι)‖ : ℂ) ^ 2)⁻¹) D.b := by
@@ -263,17 +290,8 @@ theorem integral_forms_long_with_completion_cost
       (fun ι : PrimePadicIso ↦ D.targetLattice.volume 1 / D.targetLattice.volume (θ ι))
       (D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount)) :=
     heightLe_chainDeterminant_one_div h_small_ratios h_single_lift_heights
-  -- Compare the Gram determinants for the local twists with the untwisted determinant.
-  -- The product formula gives one inequality, including the cost of the completion.
-  have h_product_formula : 0 ≤ c + 2 * δ + n' * (2 * D.x₁ ^ 2 * D.b ^ 2 + D.b) +
-      D.targetDim * (D.b + D.f * D.a * D.logB ^ 4 - D.mainAmount) :=
-    TwistedLattice.covolume_add_index_nonneg (injective_lift_targetLattice 1) h_completed_indep
-      h_completed_card h_small_ratios.coprime
-      (fun ι ↦ TwistedLattice.volume_ne_zero (injective_lift_targetLattice (θ ι)))
-      hc hδ (γ := fun ι ↦ γ (θ ι)) (fun ι ↦ hγ_ne (θ ι))
-      (fun ι i ↦ hz_int i ι (θ ι) (h_small_ratios.coprime ι))
-      (fun ι i ↦ hz_int i ι.bar (θ ι) (h_small_ratios.coprime ι))
-      hz_short h_auxiliary_scalar_height h_chain_ratio_height
+  have h_product_formula := covolume_add_index_nonneg_of_auxiliary_extension hδ hc h_small_ratios
+    hγ_ne h_auxiliary_scalar_height h_chain_ratio_height hz h_completed_indep h_completed_card
   have h_dim : (D.targetDim : ℝ) = n + n' := mod_cast h_completed_card
   have h_missing_dimension : (n' : ℝ) = D.targetDim - n := by linarith
   rw [h_missing_dimension] at h_product_formula
