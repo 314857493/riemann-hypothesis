@@ -5,6 +5,7 @@ import Mathlib.Analysis.Polynomial.Norm
 import Mathlib.FieldTheory.Galois.Profinite
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Smul
+import TauCeti.RingTheory.Valuation.IntegralCombination
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import Lib.GaloisRep.Main.AllRanks
@@ -64,7 +65,7 @@ finitely many hyperplanes do not cover a space over the infinite residue field o
 
 section DeterminantBound
 
-open Module Matrix Finset Real NormedField Submodule MvPolynomial
+open Module Matrix Finset Real NormedField Submodule
 
 /-- For a square array `l p k` of elements of `ℚ̄_ℓ` there are coefficients `d p` of norm at most
 one such that, for every `k`, the combination `∑ p, l p k * d p` has norm at least `‖l k k‖`. -/
@@ -72,22 +73,9 @@ lemma New.Selmer.exists_integral_combination_norm_ge {ℓ : ℕ} [ThePrime ℓ] 
     (l : Fin m → Fin m → PadicAlgCl ℓ) :
     ∃ d : Fin m → PadicAlgCl ℓ, (∀ p : Fin m, ‖d p‖ ≤ 1) ∧
       ∀ k : Fin m, ‖l k k‖ ≤ ‖∑ p : Fin m, l p k * d p‖ := by
-  -- Take an integral point at which each linear form `F k` has norm at least that of each of its
-  -- coefficients; the coefficient of `X k` in `F k` is `l k k`.
-  let F (k : Fin m) : MvPolynomial (Fin m) (PadicAlgCl ℓ) := ∑ p : Fin m, l p k • X p
-  obtain ⟨d, hd⟩ : ∃ d : Fin m → (valuation (K := PadicAlgCl ℓ)).valuationSubring,
-      ∀ (k : Fin m) (s : Fin m →₀ ℕ),
-        valuation ((F k).coeff s) ≤ valuation (eval (fun p ↦ (d p : PadicAlgCl ℓ)) (F k)) :=
-    exists_val_coeff_le_val_eval valuation F
-  refine ⟨fun p ↦ d p, fun p ↦ (d p).property, fun k ↦ ?_⟩
-  have h_coeff : (F k).coeff (.single k 1) = l k k := by
-    simp only [F, coeff_sum, smul_eq_C_mul, coeff_C_mul, coeff_X,
-      Finsupp.single_left_inj Nat.one_ne_zero, mul_ite, mul_one, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-  have h_eval : eval (fun p ↦ (d p : PadicAlgCl ℓ)) (F k) = ∑ p : Fin m, l p k * d p := by
-    simp only [F, map_sum, smul_eq_C_mul, map_mul, eval_C, eval_X]
-  rw [← h_coeff, ← h_eval]
-  exact NNReal.coe_mono (hd k (.single k 1))
+  obtain ⟨d, hd⟩ := valuation.exists_forall_map_le_map_sum_mul l
+  exact ⟨fun p ↦ d p, fun p ↦ (d p).property, fun k ↦ by
+    simpa [mul_comm] using NNReal.coe_mono (hd k k)⟩
 
 /-- Let `Good` be a set of operators on `Z` that contains every combination of `m` of its members
 with `ℓ`-adically integral coefficients. If for each `k` the operator that is diagonal in the basis
