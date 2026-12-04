@@ -370,6 +370,7 @@ lemma residue_coeff_pderiv_couplingSum_eq (y : Φ × c) (d : Φ × c →₀ ℕ)
   rw [sub_eq_iff_eq_add'] at ha
   simp only [ha, map_add, map_mul, map_natCast, CharP.cast_eq_zero, zero_mul, add_zero]
 
+omit [DecidableEq Φ] [DecidableEq c] in
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. Let `0 ∉ S` and
 `e ∈ S`, and let `y = (pr e τ, i)` be the partner of `x = (τ, i)` for `e`. Modulo the maximal ideal
 of `valRingCp p`, the coefficient of the one monomial `z_x ^ p ^ e` in `∂Ξ / ∂z_y` is `λ_{e 0}`. -/
@@ -377,6 +378,7 @@ lemma residue_coeff_pderiv_couplingSum {e : ℕ} (he : e ∈ S) (x : Φ × c) :
     residue (valRingCp p)
         (coeff (.single x (p ^ e)) (pderiv (pr e x.1, x.2) (couplingSum S pr l))) =
       residue (valRingCp p) (l e 0) := by
+  classical
   have h_zero (e' : S) (h_ne : e' ≠ ⟨e, he⟩) :
       coeff (.single x (p ^ e)) (partnerPowerSum (p := p) pr e' (pr e x.1, x.2)) = 0 := by
     by_contra h_ne_zero
@@ -387,12 +389,14 @@ lemma residue_coeff_pderiv_couplingSum {e : ℕ} (he : e ∈ S) (x : Φ × c) :
   rw [residue_coeff_pderiv_couplingSum_eq hS, tsum_eq_single ⟨e, he⟩ fun e' h_ne ↦ by
     simp [h_zero e' h_ne], coeff_partnerPowerSum_self, mul_one]
 
+omit [DecidableEq Φ] [DecidableEq c] in
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
 modulo the maximal ideal of `𝒪 = valRingCp p` the series `∂Ξ / ∂z_y` has only monomials
 `z_x ^ p ^ e` with `e ∈ S` and `y = (pr e τ, i)` the partner of `x = (τ, i)` for `e`. -/
 lemma exists_eq_single_of_residue_coeff_pderiv_ne_zero {y : Φ × c} {d : Φ × c →₀ ℕ}
     (h_ne : residue (valRingCp p) (coeff d (pderiv y (couplingSum S pr l))) ≠ 0) :
     ∃ e ∈ S, ∃ x : Φ × c, (pr e x.1, x.2) = y ∧ d = .single x (p ^ e) := by
+  classical
   by_contra h_none
   have h_zero (e : S) : coeff d (partnerPowerSum (p := p) pr e y) = 0 :=
     by_contra fun he ↦ h_none ⟨e, e.property, exists_single_of_coeff_partnerPowerSum_ne_zero he⟩
