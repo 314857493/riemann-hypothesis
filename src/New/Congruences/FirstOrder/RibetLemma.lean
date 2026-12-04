@@ -194,6 +194,77 @@ lemma det_linearCombination_sub_one_eq_zero {r : Type} {t : ℕ} [NeZero t]
   refine det_eq_zero_of_column_eq_zero (blockEquiv (inr 0)) fun i ↦ ?_
   simp [Finsupp.linearCombination_apply, Finsupp.sum, Matrix.sum_apply, h_column]
 
+/-- Single-matrix case of `exists_traceIdeal_multiplier_eq_sum_det`: for one tied matrix `M` and a
+lifting ring homomorphism `κS : MvPolynomial J O →+* S` compatible with `algebraMap`, there is an
+element `f : S` that multiplies the determinant of every combination `∑ ω g (u x g - 1)` into `𝒥`
+and evaluates on `x ∈ 𝓧` to `μ₀ * det (B₀ on ρ x) * ∏ e, det (M on ξ e)`. -/
+private lemma exists_traceIdeal_multiplier_eq_det {r : Type} [Fintype r] [DecidableEq r]
+    {t : ℕ} [NeZero t] (blockEquiv : r ⊕ Fin t ≃ σ) {𝓧 : Set Y} (ρ : 𝓧 → G →* Matrix r r O)
+    {ξ : Fin t → G →* O} (hξ₀ : ξ 0 = 1)
+    (hu_block : ∀ (x : 𝓧) (g : G),
+      u x g = reindex blockEquiv blockEquiv
+        (fromBlocks (ρ x g) 0 0 (diagonal fun e : Fin t ↦ ξ e g)))
+    (h𝒥 : IsTraceIdeal 𝒥 (fun x : Y ↦ u x) p τ φ Prod.fst ε)
+    {ι : Type} [Fintype ι] [DecidableEq ι] {gen : ι → G} {z : G → ι → O}
+    (hz : AreCoordinates u gen z)
+    {γ a : G} {c₁ : O} {k q₀ : (MvPolynomial J O)[G]} (hkξ : ∀ e : Fin t, polyChar J (ξ e) k = 1)
+    (hkρ : ∀ x : 𝓧, polyAction J (ρ x) k = 0) {μ₀ : MvPolynomial J O}
+    (hq₀ : ∀ e : Fin t, polyChar J (ξ e) q₀ = if e = 0 then μ₀ else 0)
+    (B₀ : Matrix ι ι (MvPolynomial J O)[G])
+    (hB₀ : ∀ i : ι, B₀ i ∈ tiedRows u gen p τ φ ε (tiedNormalizer J γ a c₁))
+    (κS : MvPolynomial J O →+* S)
+    (hκS : (algebraMap S (Y → MvPolynomial J L)).comp κS =
+      algebraMap (MvPolynomial J O) (Y → MvPolynomial J L))
+    (M : Matrix ι ι (MvPolynomial J O)[G])
+    (hM : ∀ j : ι, M j ∈ tiedRows u gen p τ φ ε (tiedNormalizer J γ a c₁)) :
+    ∃ f : S,
+      (∀ ω : G →₀ O, (f : Y → MvPolynomial J L) * (fun x : Y ↦ MvPolynomial.C
+        (algebraMap O L (linearCombination O (fun g : G ↦ u x g - 1) ω).det)) ∈ 𝒥) ∧
+      ∀ x : 𝓧, (f : Y → MvPolynomial J L) x =
+        algebraMap (MvPolynomial J O) (MvPolynomial J L) (μ₀ *
+          (Matrix.comp ι ι r r (MvPolynomial J O) (B₀.map (polyAction J (ρ x)))).det *
+            ∏ e : Fin t, (M.map (polyChar J (ξ e))).det) := by
+  let Λ : Type := MvPolynomial J O
+  let χ (x : Y) : Λ[G] →ₐ[Λ] Matrix σ σ Λ := polyAction J (u x)
+  let ψ (x : 𝓧) : Λ[G] →ₐ[Λ] Matrix r r Λ := polyAction J (ρ x)
+  let η (e : Fin t) : Λ[G] →ₐ[Λ] Λ := polyChar J (ξ e)
+  let N : Submodule Λ[G] (ι → Λ[G]) := tiedRows u gen p τ φ ε (tiedNormalizer J γ a c₁)
+  let gen_sub_one : ι → Λ[G] := MonoidAlgebra.of Λ G ∘ gen - 1
+  have hχ_coeff (g : G) (n : ℕ) :
+      (fun x ↦ ((χ x (.single g 1)).map (algebraMap Λ (MvPolynomial J L))).charpoly.coeff n) ∈
+        S := by
+    simpa only [χ, Λ, coeff_charpoly_map_polyAction_single] using h𝒥.charpoly_coeff_mem g n
+  have hη₀ : η 0 (tiedNormalizer J γ a c₁) = 0 := by
+    simp [η, Λ, tiedNormalizer, polyChar_single, hξ₀, AlgHom.map_smul_of_tower]
+  have hψ₁ (x : 𝓧) : ψ x (k * q₀) = 0 := by simp [ψ, hkρ]
+  have hη₁ (e : Fin t) : η e (k * q₀) = if e = 0 then μ₀ else 0 := by simp [η, hkξ, hq₀]
+  -- Ribet's element for `(1 - k) • B₀ + k • M`, with `ρ₁ = k q₀`.
+  have h_tied (j : ι) : ((1 - k) • B₀ + k • M) j ∈ N :=
+    add_mem (N.smul_mem _ (hB₀ j)) (N.smul_mem _ (hM j))
+  obtain ⟨f, hf_mem, hf_eq⟩ : ∃ f : S,
+      (∀ w ∈ span Λ[G] (Set.range gen_sub_one),
+        f.val * (fun x ↦ algebraMap Λ (MvPolynomial J L) (χ x w).det) ∈ 𝒥) ∧
+      ∀ x : 𝓧, f.val x = algebraMap Λ (MvPolynomial J L) (μ₀ *
+        (Matrix.comp ι ι r r Λ (((1 - k) • B₀ + k • M).map (ψ x))).det *
+        ∏ e, (((1 - k) • B₀ + k • M).map (η e)).det) :=
+    Selmer.exists_ribet_element_of_tied_rows blockEquiv χ κS hκS hχ_coeff 𝒥 gen_sub_one
+      (tiedNormalizer J γ a c₁) (k * q₀) ((1 - k) • B₀ + k • M)
+      (exists_mulVec_eq_add_mul_of_mem_tiedRows u 𝒥 hz h𝒥 h_tied)
+      ψ η (fun x ↦ polyAction_eq_reindex u blockEquiv (hu_block x)) hψ₁ hη₁ hη₀
+  refine ⟨f, fun ω ↦ ?_, fun x ↦ ?_⟩
+  · -- `det (∑ ω g (u x g - 1))` is the determinant of `w` acting through `u x`.
+    let w : Λ[G] := rowValue J gen (coordRows J ι (linearCombination O z ω))
+    rw [← det_polyAction_rowValue u hz]
+    exact hf_mem w ((Fintype.range_linearCombination _ _).le ⟨_, rfl⟩)
+  · -- On `𝓧`, `(1 - k) • B₀ + k • M` is `B₀` on the block and `M` on the characters.
+    have h_block : ((1 - k) • B₀ + k • M).map (ψ x) = B₀.map (ψ x) := by
+      ext1
+      simp [ψ, hkρ]
+    have h_chars (e : Fin t) : ((1 - k) • B₀ + k • M).map (η e) = M.map (η e) := by
+      ext1
+      simp [η, hkξ]
+    simp [hf_eq, h_block, h_chars, ψ, η, Λ]
+
 /-- The gluing. Let `u x` (`x : Y`) be matrix representations of the group `G` over `O`, with
 `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all `g` and `x` (`AreCoordinates`). On `𝓧`, `u x` is,
 after reindexing along `blockEquiv`, the block `ρ x` plus the characters `ξ e`, with `ξ 0 = 1`.
@@ -234,54 +305,23 @@ lemma exists_traceIdeal_multiplier_eq_sum_det {r : Type} [Fintype r] [DecidableE
         algebraMap (MvPolynomial J O) (MvPolynomial J L) (∑ i : κ, wt i * (μ₀ *
           (Matrix.comp ι ι r r (MvPolynomial J O) (B₀.map (polyAction J (ρ x)))).det *
             ∏ e : Fin t, ((M i).map (polyChar J (ξ e))).det)) := by
-  let Λ : Type := MvPolynomial J O
-  let χ (x : Y) : Λ[G] →ₐ[Λ] Matrix σ σ Λ := polyAction J (u x)
-  let ψ (x : 𝓧) : Λ[G] →ₐ[Λ] Matrix r r Λ := polyAction J (ρ x)
-  let η (e : Fin t) : Λ[G] →ₐ[Λ] Λ := polyChar J (ξ e)
-  let N : Submodule Λ[G] (ι → Λ[G]) := tiedRows u gen p τ φ ε (tiedNormalizer J γ a c₁)
-  let gen_sub_one : ι → Λ[G] := MonoidAlgebra.of Λ G ∘ gen - 1
-  -- Ribet's element for `(1 - k) • B₀ + k • M i`, with `ρ₁ = k q₀`; `κS` lifts `Λ` to `S`.
-  obtain ⟨κS, hκS⟩ : ∃ κS : Λ →+* S, (algebraMap S (Y → MvPolynomial J L)).comp κS =
-      algebraMap Λ (Y → MvPolynomial J L) :=
+  -- `κS` lifts `MvPolynomial J O` to `S`; sum the single-matrix multipliers weighted by `wt i`.
+  obtain ⟨κS, hκS⟩ : ∃ κS : MvPolynomial J O →+* S,
+      (algebraMap S (Y → MvPolynomial J L)).comp κS =
+        algebraMap (MvPolynomial J O) (Y → MvPolynomial J L) :=
     exists_ringHom_comp_eq_algebraMap h𝒥.X_mem
-  have hχ_coeff (g : G) (n : ℕ) :
-      (fun x ↦ ((χ x (.single g 1)).map (algebraMap Λ (MvPolynomial J L))).charpoly.coeff n) ∈
-        S := by
-    simpa only [χ, Λ, coeff_charpoly_map_polyAction_single] using h𝒥.charpoly_coeff_mem g n
-  have hη₀ : η 0 (tiedNormalizer J γ a c₁) = 0 := by
-    simp [η, Λ, tiedNormalizer, polyChar_single, hξ₀, AlgHom.map_smul_of_tower]
-  have hψ₁ (x : 𝓧) : ψ x (k * q₀) = 0 := by simp [ψ, hkρ]
-  have hη₁ (e : Fin t) : η e (k * q₀) = if e = 0 then μ₀ else 0 := by simp [η, hkξ, hq₀]
-  have h_tied (i : κ) (j : ι) : ((1 - k) • B₀ + k • M i) j ∈ N :=
-    add_mem (N.smul_mem _ (hB₀ j)) (N.smul_mem _ (hM i j))
-  have exists_f (i : κ) : ∃ f : S,
-      (∀ w ∈ span Λ[G] (Set.range gen_sub_one),
-        f.val * (fun x ↦ algebraMap Λ (MvPolynomial J L) (χ x w).det) ∈ 𝒥) ∧
-      ∀ x : 𝓧, f.val x = algebraMap Λ (MvPolynomial J L) (μ₀ *
-        (Matrix.comp ι ι r r Λ (((1 - k) • B₀ + k • M i).map (ψ x))).det *
-        ∏ e, (((1 - k) • B₀ + k • M i).map (η e)).det) :=
-    Selmer.exists_ribet_element_of_tied_rows blockEquiv χ κS hκS hχ_coeff 𝒥 gen_sub_one
-      (tiedNormalizer J γ a c₁) (k * q₀) ((1 - k) • B₀ + k • M i)
-      (exists_mulVec_eq_add_mul_of_mem_tiedRows u 𝒥 hz h𝒥 (h_tied i))
-      ψ η (fun x ↦ polyAction_eq_reindex u blockEquiv (hu_block x)) hψ₁ hη₁ hη₀
-  choose f hf_mem hf_eq using exists_f
+  choose f hf_mem hf_eq using fun i : κ ↦
+    exists_traceIdeal_multiplier_eq_det u 𝒥 blockEquiv ρ hξ₀ hu_block h𝒥 hz hkξ hkρ hq₀ B₀ hB₀
+      κS hκS (M i) (hM i)
   refine ⟨∑ i, κS (wt i) * f i, fun ω ↦ ?_, fun x ↦ ?_⟩
-  · -- `det (∑ ω g (u x g - 1))` is the determinant of `w` acting through `u x`.
-    let w : Λ[G] := rowValue J gen (coordRows J ι (linearCombination O z ω))
-    rw [← det_polyAction_rowValue u hz, ← smul_eq_mul, ← Subalgebra.smul_def, Finset.sum_smul]
+  · rw [← smul_eq_mul, ← Subalgebra.smul_def, Finset.sum_smul]
     refine sum_mem fun i _ ↦ ?_
     rw [mul_smul, Subalgebra.smul_def (f i), smul_eq_mul]
-    exact 𝒥.smul_mem _ (hf_mem i w ((Fintype.range_linearCombination _ _).le ⟨_, rfl⟩))
-  · -- On `𝓧`, `(1 - k) • B₀ + k • M i` is `B₀` on the block and `M i` on the characters.
-    have hκS_apply (c : Λ) : (κS c).val x = algebraMap Λ (MvPolynomial J L) c :=
+    exact 𝒥.smul_mem _ (hf_mem i ω)
+  · have hκS_apply (c : MvPolynomial J O) :
+        (κS c).val x = algebraMap (MvPolynomial J O) (MvPolynomial J L) c :=
       congrFun (RingHom.congr_fun hκS c) x
-    have h_block (i : κ) : ((1 - k) • B₀ + k • M i).map (ψ x) = B₀.map (ψ x) := by
-      ext1
-      simp [ψ, hkρ]
-    have h_chars (i : κ) (e : Fin t) : ((1 - k) • B₀ + k • M i).map (η e) = (M i).map (η e) := by
-      ext1
-      simp [η, hkξ]
-    simp [hf_eq, hκS_apply, h_block, h_chars, map_sum, ψ, η, Λ]
+    simp [hf_eq, hκS_apply, map_sum]
 
 /-- The projector to the characters: if every block `ρ x` has an element `γ x` acting by a scalar
 `y x` with `y x - 1` a unit, on which every character is `1`, then some element of `O[X j][G]` is
