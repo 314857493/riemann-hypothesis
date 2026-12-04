@@ -529,6 +529,31 @@ lemma picClass_eq_of_isHomogeneousCoords {s : κ → ι → PointFn X}
   rw [mul_assoc, (h_coords b.1 A t hbL).transition_mul_eq (h_unit b A t hb),
     h_trans a.2 _ _ A t (ha.mono inf_le_left) hbL]
 
+/-- If a line bundle `C` on `X` indexed by `ι × κ` cuts out the locus in `L.opens i` where `s j i`
+is a unit, and `s · b.1` gives homogeneous coordinates for `N` on each `C.opens b`, then `s · i`
+gives homogeneous coordinates for `N` on all of `L.opens i`. -/
+private lemma isHomogeneousCoords_of_cover_isUnit {s : κ → ι → PointFn X}
+    (hs : ∀ j : κ, L.IsSection (s j)) (C : LineBundle X (ι × κ))
+    (hC : ∀ {a : ι × κ} {A : CommRingCat} {t : Spec A ⟶ X},
+      LandsIn t (C.opens a) ↔ LandsIn t (L.opens a.1) ∧ IsUnit (s a.2 a.1 A t))
+    (hf : ∀ (b : ι × κ) (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t (C.opens b) →
+      N.IsHomogeneousCoords t fun j : κ ↦ s j b.1 A t)
+    (i : ι) (A : CommRingCat) (t : Spec A ⟶ X) (ht : LandsIn t (L.opens i)) :
+    N.IsHomogeneousCoords t fun j : κ ↦ s j i A t := by
+  -- The points of `L.opens i` landing in `N.opens j` lie in `C.opens (i, j)`, as one checks on `C`.
+  have h_le (i : ι) (j : κ) : L.opens i ⊓ N.opens j ≤ C.opens (i, j) := by
+    refine le_of_cover C.isOpenCover fun b A t hb ht ↦ ?_
+    obtain ⟨_, hj⟩ := landsIn_inf.1 ht
+    -- `s j i = L.transition i b.1 * s j b.1` is a product of two units.
+    have h_unit : IsUnit (s j b.1 A t) := ((hf b A t hb).landsIn_iff_isUnit j).1 hj
+    grind [IsSection, isUnit_transition, IsUnit.mul]
+  -- Where `s j i` is a unit the point lies in `C.opens (i, j)`, so `hf` applies.
+  have h_of_unit {j : κ} (h : IsUnit (s j i A t)) :
+      N.IsHomogeneousCoords t fun k : κ ↦ s k i A t := hf (i, j) A t (hC.2 ⟨ht, h⟩)
+  refine .intro (fun j ↦ ⟨fun hj ↦ ?_, fun h ↦ ((h_of_unit h).landsIn_iff_isUnit j).2 h⟩)
+    fun j k h ↦ (h_of_unit h).transition_eq_mul_inverse h k
+  exact (hC.1 ((landsIn_inf.2 ⟨ht, hj⟩).mono (h_le i j))).2
+
 /-- Let `s j` (`j : κ`, with `κ` finite) be sections of the line bundle `L` on `X`, where `s j i` is
 the function of `s j` on the chart `L.opens i`. Suppose that they have no common zero at the
 field-valued points that factor through a surjective `p : Y ⟶ X`. Then there is a map `f` from `X`
@@ -548,23 +573,7 @@ lemma exists_picClass_eq_pull_hyperplane (p : Y ⟶ X) [Finite κ] [hp : Surject
   obtain ⟨C, hC⟩ := exists_landsIn_opens_iff_isUnit p hs h_nz
   obtain ⟨f, hf⟩ :=
     exists_hom_isHomogeneousCoords_of_cover hs C (fun ht ↦ (hC.1 ht).1) fun ht ↦ (hC.1 ht).2
-  let H : LineBundle X κ := (hyperplaneBundle κ).pull f
-  -- The points of `L.opens i` that `f` sends to the `j`-th chart lie in `C.opens (i, j)`, as one
-  -- checks on the cover.
-  have h_le (i : ι) (j : κ) : L.opens i ⊓ H.opens j ≤ C.opens (i, j) := by
-    refine le_of_cover C.isOpenCover fun b A t hb ht ↦ ?_
-    obtain ⟨_, hj⟩ := landsIn_inf.1 ht
-    -- `s j i = L.transition i b.1 * s j b.1` is a product of two units.
-    have h_unit : IsUnit (s j b.1 A t) := ((hf b A t hb).landsIn_iff_isUnit j).1 hj
-    grind [IsSection, isUnit_transition, IsUnit.mul]
-  have h_coords (i : ι) (A : CommRingCat) (t : Spec A ⟶ X) (ht : LandsIn t (L.opens i)) :
-      H.IsHomogeneousCoords t fun j : κ ↦ s j i A t := by
-    -- Where `s j i` is a unit the point lies in `C.opens (i, j)`, so `hf` applies.
-    have h_of_unit {j : κ} (h : IsUnit (s j i A t)) :
-        H.IsHomogeneousCoords t fun k : κ ↦ s k i A t := hf (i, j) A t (hC.2 ⟨ht, h⟩)
-    refine .intro (fun j ↦ ⟨fun hj ↦ ?_, fun h ↦ ((h_of_unit h).landsIn_iff_isUnit j).2 h⟩)
-      fun j k h ↦ (h_of_unit h).transition_eq_mul_inverse h k
-    exact (hC.1 ((landsIn_inf.2 ⟨ht, hj⟩).mono (h_le i j))).2
+  have h_coords := isHomogeneousCoords_of_cover_isUnit (N := (hyperplaneBundle κ).pull f) hs C hC hf
   exact ⟨f, picClass_eq_of_isHomogeneousCoords hs h_coords, h_coords⟩
 
 /-- Let `N` be a linear system on `X` indexed by a finite set `κ`, and let `s : X ⟶ S` be any
