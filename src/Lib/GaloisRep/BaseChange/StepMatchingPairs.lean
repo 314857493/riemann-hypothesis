@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Algebra.Polynomial.AlgebraMap
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 public import Lib.GaloisRep.BaseChange.CommutingHeckeFamilies
 import Lib.GaloisRep.Hilbert90.UnitaryGroups
@@ -147,15 +148,12 @@ lemma IsStep.isNormRoot_of_one_side {μ : (𝔸f E)ˣ →* ℂˣ} (hμ : IsStep 
       rw [← twistedNorm_map_eq_prod, ← isUnit_aeval_iff_isCoprime, h_norm]
       exact Units.isUnit _
     -- `z` is the factor `i = 0` of its norm
-    have h_coprime_z : IsCoprime g.val.val.charpoly (z.map (adeleMap σ ^ 0)) :=
-      h_coprime.of_prod_right 0 (Finset.mem_range.2 (NeZero.pos p))
-    obtain ⟨c, b, hb⟩ := h_coprime_z
+    have h_coprime_z : IsCoprime g.val.val.charpoly z := by
+      simpa [one_def] using h_coprime.of_prod_right 0 (Finset.mem_range.2 (NeZero.pos p))
     refine ⟨fun m M hM ↦ ?_, matrix_ext_evalAt fun u ↦ ?_⟩
     · -- `det z(M)` is an idele `d`; above `T` use `hμ_loc`, elsewhere its component is `1`
-      have h_eval : aeval M (c * g.val.val.charpoly + b * z.map (adeleMap σ ^ 0)) = 1 := by
-        rw [hb, map_one]
-      have h_inv : aeval M b * aeval M z = 1 := by simpa [hM, one_def] using h_eval
-      obtain ⟨d, hd⟩ : IsUnit (aeval M z).det := isUnit_det_of_left_inverse h_inv
+      obtain ⟨d, hd⟩ := (isUnit_iff_isUnit_det _).1
+        (Polynomial.isUnit_aeval_of_isCoprime hM h_coprime_z)
       refine ⟨d, mem_of_locIdele_mem hμ.isClopen_kerCompNorm.isClosed fun u ↦ ?_, hd⟩
       by_cases hu : u.below E ∈ T
       · simp [adeleNorm_locIdele, hμ_loc _ hu]
