@@ -1009,7 +1009,7 @@ lemma reduceAboveM_det_eq_zero_of_meetsAt {k : S.latticeStabilizer} (hk : S.Agre
     (h_left : ∀ (a : Fin 𝔰.ϱ) (j : W), Q j (Sum.inl a.castSucc) = 0)
     (h_right : ∀ (a : Fin 𝔰.ϱ) (j : W), Q j (Sum.inr a.castSucc) = 0) :
     S.reduceAboveM w (Q.submatrix id (lastIndices 𝔰 ρ)).det = 0 := by
-  by_contra h_ne
+  by_contra
   obtain ⟨μ, μ', h_not_both, x, y, hxy, rfl, rfl, -⟩ :
       ∃ μ μ' : ResField (w.1.snd : FinPlace E), (μ ≠ 0 ∨ μ' ≠ 0) ∧
         PairOccursInColumnsAt (frameImage 1) (frameImage (S.actionAt (S.reduction k) w)) μ μ'

@@ -311,7 +311,7 @@ lemma secondMoment_fixer_isOpenElement_le [S.IsAdmissible] [WeilData E]
   have h_target_nonneg : 0 ≤ target := identitySecondMoment_nonneg.trans h_id
   set Ω : Set S.ResidueGL := {s | s ∈ S.fixer places vectors ∧ S.IsOpenElement s}
   have h_avoid : S.AvoidsScalarCosets Ω :=
-    fun ζ h_int _ _ s hs h_coset ↦ h_coset.not_isOpenElement hs.2
+    fun ζ _ _ _ s hs h_coset ↦ h_coset.not_isOpenElement hs.2
   have h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS :=
     fun s hs h ↦ (inScalarCoset_one h).not_isOpenElement hs.2
   -- With `x = b⁻⁴` we have `(1 + x)^(1/2) ≤ 1 + x / 2` and `b⁻¹⁵ ≤ x / 2`.
