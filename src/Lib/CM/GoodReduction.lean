@@ -329,76 +329,34 @@ lemma scaledDisc_congr (hu₁ : u₁ ∉ L.lattice) (h_sub : u₁ - u₂ ∈ L.l
   have hu₂ : u₂ ∉ L.lattice := fun h ↦ hu₁ (by simpa using add_mem h_sub h)
   simp [scaledDisc, hu₁, hu₂, weierstrassP_congr h_sub]
 
-lemma IsOrderTwo.weierstrassP_cubic_eq_zero (hu : L.IsOrderTwo u) :
-    4 * ℘[L] u ^ 3 - L.g₂ * ℘[L] u - L.g₃ = 0 := by
-  rw [← L.derivWeierstrassP_sq u hu.notMem,
-    (L.derivWeierstrassP_eq_zero_iff u).2 (by simpa [two_mul] using hu.add_self_mem),
-    zero_pow two_ne_zero]
-
 namespace IsOrderTwo
 
-section Triple
+/-- Twice an order-two point belongs to the period lattice. -/
+private lemma two_mul_mem (hu : L.IsOrderTwo u) : 2 * u ∈ L.lattice := by
+  simpa only [two_mul] using hu.add_self_mem
 
-variable (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃)
-  (h_sum : u₁ + u₂ + u₃ ∈ L.lattice)
-
-include h₁ h₂ h₃ h_sum
-
-/-- If `u₁`, `u₂`, `u₃` are points of order two whose sum is a period, then `℘(u₁) ≠ ℘(u₂)`. -/
-lemma weierstrassP_ne : ℘[L] u₁ ≠ ℘[L] u₂ := by
-  intro h_eq
-  have h_add : u₁ + u₂ ∉ L.lattice := fun h ↦ h₃.notMem (by simpa using sub_mem h_sum h)
-  have h_sub : u₁ - u₂ ∉ L.lattice := fun h ↦ h_add (by simpa using add_mem h h₂.add_self_mem)
-  have h_sigma : L.σ (u₁ + u₂) * L.σ (u₁ - u₂) = 0 := by
-    simp [sigma_add_mul_sigma_sub h₁.notMem h₂.notMem, h_eq]
-  simp [sigma_eq_zero_iff, h_add, h_sub] at h_sigma
-
-/-- Let `u₁`, `u₂`, `u₃` be points of order two of `ℂ / L` whose sum is a period, with
-`eᵢ = ℘(uᵢ)`. The `eᵢ` are the three roots of the cubic `4 X³ - g₂ X - g₃`, so their sum is `0`
-and `℘''(u₁) = 2 (e₁ - e₂) (e₁ - e₃)`. -/
-lemma sum_eq_zero_and_deriv_derivWeierstrassP_eq :
-    ℘[L] u₁ + ℘[L] u₂ + ℘[L] u₃ = 0 ∧
-    deriv ℘'[L] u₁ = 2 * (℘[L] u₁ - ℘[L] u₂) * (℘[L] u₁ - ℘[L] u₃) := by
-  have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
-  have h₁₃ : ℘[L] u₁ ≠ ℘[L] u₃ := h₁.weierstrassP_ne h₃ h₂ (by rwa [add_right_comm])
-  have h₂₃ : ℘[L] u₂ ≠ ℘[L] u₃ := h₂.weierstrassP_ne h₃ h₁ (by rwa [add_rotate] at h_sum)
-  have hg₂ {v : ℂ} (hv : L.IsOrderTwo v) (h_ne : ℘[L] u₁ ≠ ℘[L] v) :
-      L.g₂ = 4 * (℘[L] u₁ ^ 2 + ℘[L] u₁ * ℘[L] v + ℘[L] v ^ 2) :=
-    mul_left_cancel₀ (sub_ne_zero.2 h_ne)
-      (by linear_combination hv.weierstrassP_cubic_eq_zero - h₁.weierstrassP_cubic_eq_zero)
-  have h_zero : ℘[L] u₁ + ℘[L] u₂ + ℘[L] u₃ = 0 :=
-    mul_left_cancel₀ (sub_ne_zero.2 h₂₃) (by linear_combination (hg₂ h₃ h₁₃ - hg₂ h₂ h₁₂) / 4)
-  refine ⟨h_zero, ?_⟩
-  rw [deriv_derivWeierstrassP _ h₁.notMem, hg₂ h₂ h₁₂]
-  linear_combination (2 * ℘[L] u₁ - 2 * ℘[L] u₂) * h_zero
-
-/-- Let `u₁`, `u₂`, `u₃` be points of order two whose sum is a period, with `eᵢ = ℘(uᵢ)`. With
-`δ₁ = e₂ - e₃`, `δ₂ = e₃ - e₁`, `δ₃ = e₁ - e₂` we have `s(u₁) = -16 δ₁² / (δ₂ δ₃)`, where `s` is
-`scaledDisc`. -/
-lemma scaledDisc_eq :
-    L.scaledDisc u₁ =
-      -16 * (℘[L] u₂ - ℘[L] u₃) ^ 2 / ((℘[L] u₃ - ℘[L] u₁) * (℘[L] u₁ - ℘[L] u₂)) := by
-  obtain ⟨_, h_deriv⟩ := h₁.sum_eq_zero_and_deriv_derivWeierstrassP_eq h₂ h₃ h_sum
-  have h₃₁ : ℘[L] u₃ ≠ ℘[L] u₁ := h₃.weierstrassP_ne h₁ h₂ (by rwa [add_rotate])
-  have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
-  rw [scaledDisc, h_deriv]
-  grind
+/-- If three half-periods sum to a period and the third is nonzero modulo the lattice,
+the first and second represent distinct points. -/
+private lemma sub_notMem_of_sum_mem (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃)
+    (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) : u₁ - u₂ ∉ L.lattice := by
+  intro h
+  have h_add : u₁ + u₂ ∈ L.lattice := by simpa using add_mem h h₂.add_self_mem
+  exact h₃.notMem (by simpa using sub_mem h_sum h_add)
 
 /-- For three points `uᵢ` of order two of `ℂ / L` whose sum is a period, the numbers `s(uᵢ)` (see
 `scaledDisc`) have the sum `-48` and the product `-2¹²`. -/
-lemma scaledDisc_sum_prod :
+lemma scaledDisc_sum_prod (h₁ : L.IsOrderTwo u₁) (h₂ : L.IsOrderTwo u₂) (h₃ : L.IsOrderTwo u₃)
+    (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) :
     L.scaledDisc u₁ + L.scaledDisc u₂ + L.scaledDisc u₃ = -48 ∧
     L.scaledDisc u₁ * L.scaledDisc u₂ * L.scaledDisc u₃ = -2 ^ 12 := by
-  have h_sum₂ : u₂ + u₃ + u₁ ∈ L.lattice := by rwa [add_rotate] at h_sum
-  have h_sum₃ : u₃ + u₁ + u₂ ∈ L.lattice := by rwa [add_rotate] at h_sum₂
-  have h₂₃ : ℘[L] u₂ ≠ ℘[L] u₃ := h₂.weierstrassP_ne h₃ h₁ h_sum₂
-  have h₃₁ : ℘[L] u₃ ≠ ℘[L] u₁ := h₃.weierstrassP_ne h₁ h₂ h_sum₃
-  have h₁₂ : ℘[L] u₁ ≠ ℘[L] u₂ := h₁.weierstrassP_ne h₂ h₃ h_sum
-  rw [h₁.scaledDisc_eq h₂ h₃ h_sum, h₂.scaledDisc_eq h₃ h₁ h_sum₂, h₃.scaledDisc_eq h₁ h₂ h_sum₃]
-  -- The sum is `-48` as the differences `δᵢ` of the `℘(uⱼ)` satisfy `δ₁³ + δ₂³ + δ₃³ = 3 δ₁ δ₂ δ₃`.
-  exact ⟨by field, by field⟩
-
-end Triple
+  have h₁₂ := h₂.sub_notMem_of_sum_mem h₃ h_sum
+  have h₁₃ : u₁ - u₃ ∉ L.lattice := h₃.sub_notMem_of_sum_mem h₂ (by rwa [add_right_comm])
+  have h₂₃ : u₂ - u₃ ∉ L.lattice := h₃.sub_notMem_of_sum_mem h₁ (by rwa [add_rotate] at h_sum)
+  simpa only [scaledDisc, scaledDiscr_def] using
+    And.intro (L.scaledDiscr_add_add_eq h₁.notMem h₂.notMem h₃.notMem
+      h₁.two_mul_mem h₂.two_mul_mem h₃.two_mul_mem h₁₂ h₁₃ h₂₃)
+    (L.scaledDiscr_mul_mul_eq h₁.notMem h₂.notMem h₃.notMem
+      h₁.two_mul_mem h₂.two_mul_mem h₃.two_mul_mem h₁₂ h₁₃ h₂₃)
 
 end IsOrderTwo
 
@@ -410,10 +368,10 @@ lemma IsOrderTwo.scaledDisc_mul_of_isogeny (h₁ : L.IsOrderTwo u₁) (h₂ : L.
     (h₃ : L.IsOrderTwo u₃) (h_sum : u₁ + u₂ + u₃ ∈ L.lattice) {c : ℂ} (hc : c ≠ 0)
     (hL' : ∀ x : ℂ, c * x ∈ L'.lattice ↔ x + u₁ ∈ L.lattice ∨ x ∈ L.lattice) :
     L.scaledDisc u₁ * L'.scaledDisc (c * u₂) = 2 ^ 12 := by
-  have h_sub : u₁ - u₂ ∉ L.lattice := fun h ↦ h₁.weierstrassP_ne h₂ h₃ h_sum (weierstrassP_congr h)
   simpa only [scaledDisc, scaledDiscr_def, Units.val_mk0] using
     scaledDiscr_mul_scaledDiscr_eq (Units.mk0 c hc) h₁.notMem h₂.notMem
-      (by simpa only [two_mul] using h₂.add_self_mem) h_sub (fun x ↦ (hL' x).trans or_comm)
+      h₂.two_mul_mem (h₂.sub_notMem_of_sum_mem h₃ h_sum)
+      (fun x ↦ (hL' x).trans or_comm)
 
 end PeriodPair
 
