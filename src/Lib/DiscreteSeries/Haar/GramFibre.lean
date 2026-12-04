@@ -206,7 +206,7 @@ theorem leFiberMeasure_conjTranspose_mul_mul {E : Matrix ι n₁ ℂ} {R : Matri
   exact .of_measurePreserving (measurePreserving_mul_mul_add_mul hE hR h_orth h_card)
     (by fun_prop) h_proj fun _ ↦ Continuous.continuousAt (by fun_prop)
 
-omit [Fintype n] [DecidableEq n] [DecidableEq n₁] in
+omit [Fintype n] [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] in
 /-- Choosing `g` with law `m` and completing `g E₁` by further columns with the Lebesgue measure, in
 the places given by `e` (`joinCols`), is the same as completing `E₁` first and then moving all
 columns by `g`. -/
@@ -215,6 +215,7 @@ theorem map_joinCols_prod_volume (e : n₁ ⊕ n₂ ≃ n) (E₁ : Matrix ι n�
     (volume.prod (m.map fun g : U J ↦ g.val.val * E₁)).map
         (fun p : Matrix ι n₂ ℂ × Matrix ι n₁ ℂ ↦ joinCols e p.swap) =
       (m.prod volume).map fun p : U J × Matrix ι n₂ ℂ ↦ p.1.val.val * joinCols e (E₁, p.2) := by
+  classical
   let : Fintype n := Fintype.ofEquiv (n₁ ⊕ n₂) e
   have h_first : MeasurePreserving (fun g : U J ↦ g.val.val * E₁) m
       (m.map fun g : U J ↦ g.val.val * E₁) := ⟨by fun_prop, rfl⟩
