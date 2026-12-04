@@ -422,6 +422,25 @@ theorem HCParam.IsKHighest.casimirK_eq_smul {x : M} [hg : l.HasGap g] (hx : l.Is
   simp [h_raising, h_weight, casimirKValue, mul_add, add_smul, mul_comm, smul_smul,
     sum_add_distrib, sum_smul]
 
+omit [DecidableEq n] in
+/-- Entrywise comparison between the shifted Casimir eigenvalue and `l.casimirValue`: writing
+`μ = l.lowestKType a + v`, we have
+`4 * (2ρ_n(-l)_a μ + μ (μ + 2ρ_c(l)_a)) - (l_a² - (2ρ_G)_a²) ≤ 4 (|n|² + v (v + l_a))`, using
+`2ρ_c - 2ρ_n = l - 2Λ` (`two_mul_lowestKType`), `4Λ(l - Λ) ≤ l²` and `|2ρ_G| ≤ |n|`. -/
+private lemma casimir_entry_sub_le [hg : l.HasGap g] (a : n) (v : ℤ) :
+    let μ : ℤ := l.lowestKType a + v
+    4 * (twoRho (-l) (ε · ≠ ε ·) a * μ + μ * (μ + twoRho l (ε · = ε ·) a)) -
+        (l a ^ 2 - twoRho l ⊤ a ^ 2) ≤
+      4 * (Fintype.card n ^ 2 + v * (v + l a)) := by
+  intro μ
+  have h_c_eq : twoRho (-l) (ε · ≠ ε ·) a * μ + μ * (μ + twoRho l (ε · = ε ·) a) =
+      v * (v + l a) + l.lowestKType a * (l a - l.lowestKType a) := by
+    simp only [μ, twoRho_neg]
+    linear_combination (l.lowestKType a + v) * two_mul_lowestKType hg a
+  have h_twoRho_sq : twoRho l ⊤ a ^ 2 ≤ Fintype.card n ^ 2 := by
+    grw [(sq_abs _).ge, abs_twoRho_le]
+  linarith [sq_nonneg (l a - 2 * l.lowestKType a), sq_nonneg (Fintype.card n : ℤ)]
+
 section UnitaryCasimir
 
 variable {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
@@ -467,16 +486,9 @@ theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg [hg : l.HasGap g]
         (∑ a : n, c a : ℝ) * ‖x‖ ^ 2 + (re ⟪x, remainder x⟫_ℂ + re ⟪x, remainder x⟫_ℂ) := by
       simpa [h_casimir, ← ofReal_pow] using h_unitary.casimirValue_mul_le x
     exact le_of_mul_le_mul_right (a := ‖x‖ ^ 2) (by linarith) (by positivity)
-  -- As 2ρ_c − 2ρ_n = l − 2Λ (`two_mul_lowestKType`), we have c = ν(ν + l) + Λ(l − Λ);
-  -- also 4Λ(l − Λ) ≤ l² and each entry of 2ρ has absolute value at most n.
   have h_entry_le (a : n) : 4 * c a - (l a ^ 2 - twoRho l ⊤ a ^ 2) ≤
-      4 * (Fintype.card n ^ 2 + ν a * (ν a + l a)) := by
-    have h_c_eq : c a = ν a * (ν a + l a) + l.lowestKType a * (l a - l.lowestKType a) := by
-      simp only [c, μ, twoRho_neg]
-      linear_combination (l.lowestKType a + ν a) * two_mul_lowestKType hg a
-    have h_twoRho_sq : twoRho l ⊤ a ^ 2 ≤ Fintype.card n ^ 2 := by
-      grw [(sq_abs _).ge, abs_twoRho_le]
-    linarith [sq_nonneg (l a - 2 * l.lowestKType a), sq_nonneg (Fintype.card n : ℤ)]
+      4 * (Fintype.card n ^ 2 + ν a * (ν a + l a)) :=
+    casimir_entry_sub_le a (ν a)
   rify at h_entry_le ⊢
   calc (0 : ℝ) ≤ ∑ a : n, (c a : ℝ) - l.casimirValue := sub_nonneg.2 h_value_le
     _ ≤ ∑ a : n, ((Fintype.card n : ℝ) ^ 2 + ν a * (ν a + l a)) := by
