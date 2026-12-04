@@ -379,24 +379,15 @@ structure New.IsRankOneCharacter (κ : InfinitePlace E → ℤ)
     (hx : Valued.v x.val = WithZero.exp (-1)) {Q : Polynomial ℂ} (hQ : HasHeckePolyAt f w hw Q) :
     θ.val.1 (locIdele w x) = -Q.coeff 0
 
-/-- Let `r` be attached to the Hecke polynomials `P` of an eigenform `f` on `U(1)` whose weight is
-the power `κ` of the determinant (`Attached`: their characteristic polynomials approximate `ιℓ P`
-at most Frobenius elements). Then `det r` is the `ℓ`-adic avatar (the associated Galois character)
-of an algebraic Hecke character `θ` whose infinity type and values at split places are read off from
-`κ` and `f` (`New.IsRankOneCharacter`). -/
-lemma New.GaloisRep.Attached.exists_det_eq_avatar {E : Type} [Field E] [CMType E]
-    {κ : InfinitePlace E → ℤ} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Algebra E Ω]
+/-- Every nonzero automorphic form `f` on `U(1)` of weight `(0, κ)` determines an algebraic Hecke
+character `θ` satisfying `New.IsRankOneCharacter κ f θ`, extending the eigenvalues of
+`x ↦ scalarFin (Fin 1) (x / star x)` on `f`. -/
+private lemma New.exists_isRankOneCharacter_of_mem_forms {E : Type} [Field E] [CMType E]
+    {κ : InfinitePlace E → ℤ}
     {f : Gf E (Fin 1) → WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ}
-    {P : FinPlace E → Polynomial ℂ} {r : GalRep ℓ E (Fin 1)} (hr : Attached P r)
-    (hf : f ∈ (stdSpace E (Fin 1)).forms (0, κ)) (hf_eig : IsEigenform f P) :
-    ∃ θ : AlgHeckeChar E, IsRankOneCharacter κ f θ ∧
-      ∀ g : Gal(Ω/E), (r g).val.det = θ.avatar g := by
+    (hf : f ∈ (stdSpace E (Fin 1)).forms (0, κ)) (hf_ne : f ≠ 0) :
+    ∃ θ : AlgHeckeChar E, IsRankOneCharacter κ f θ := by
   classical
-  -- Let `χ` extend the scalars by which the elements `z x = x / star x` of `U(1)` act on `f`; it is
-  -- the character of `θ`. On most Frobenius elements the avatar of `θ` is `-ιℓ ((P w)(0))`, which
-  -- approximates the determinant.
-  -- `h_hecke`: at almost all `w` of prime norm, `w` is split with Hecke polynomial `P w`
-  obtain ⟨hf_ne, h_hecke⟩ := hf_eig
   let π := rightRegular ℂ (Gf E (Fin 1)) (WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ)
   let z : (𝔸f E)ˣ →* Gf E (Fin 1) := (scalarFin (E := E) (Fin 1)).comp divStar.toMonoidHom
   obtain ⟨χ, hχ⟩ : ∃ χ : (𝔸f E)ˣ →* ℂˣ, ∀ (x : (𝔸f E)ˣ) (c : ℂ), π (z x) f = c • f → χ x = c :=
@@ -415,15 +406,33 @@ lemma New.GaloisRep.Attached.exists_det_eq_avatar {E : Type} [Field E] [CMType E
   have h_loc {w : FinPlace E} (hw : w.IsSplit) (x : (LocField w)ˣ) {c : ℂ}
       (hc : π (ofSplitPlace hw (.scalar (Fin 1) x)) f = c • f) : χ (locIdele w x) = c :=
     hχ _ c (by rwa [← scalarFin_divStar_locIdele hw] at hc)
-  have hθ : IsRankOneCharacter κ f θ :=
-    ⟨fun _ ↦ rfl, h_loc, fun hw x hx _ hQ ↦ h_loc hw x (hQ.rightRegular_ofSplitPlace_scalar hx)⟩
+  exact ⟨θ, fun _ ↦ rfl, h_loc,
+    fun hw x hx _ hQ ↦ h_loc hw x (hQ.rightRegular_ofSplitPlace_scalar hx)⟩
+
+/-- Let `r` be attached to the Hecke polynomials `P` of an eigenform `f` on `U(1)` whose weight is
+the power `κ` of the determinant (`Attached`: their characteristic polynomials approximate `ιℓ P`
+at most Frobenius elements). Then `det r` is the `ℓ`-adic avatar (the associated Galois character)
+of an algebraic Hecke character `θ` whose infinity type and values at split places are read off from
+`κ` and `f` (`New.IsRankOneCharacter`). -/
+lemma New.GaloisRep.Attached.exists_det_eq_avatar {E : Type} [Field E] [CMType E]
+    {κ : InfinitePlace E → ℤ} {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] [Algebra E Ω]
+    {f : Gf E (Fin 1) → WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ}
+    {P : FinPlace E → Polynomial ℂ} {r : GalRep ℓ E (Fin 1)} (hr : Attached P r)
+    (hf : f ∈ (stdSpace E (Fin 1)).forms (0, κ)) (hf_eig : IsEigenform f P) :
+    ∃ θ : AlgHeckeChar E, IsRankOneCharacter κ f θ ∧
+      ∀ g : Gal(Ω/E), (r g).val.det = θ.avatar g := by
+  classical
+  -- `h_hecke`: at almost all `w` of prime norm, `w` is split with Hecke polynomial `P w`.
+  -- On most Frobenius elements the avatar of `θ` is `-ιℓ ((P w)(0))`, which approximates `det r`.
+  obtain ⟨hf_ne, h_hecke⟩ := hf_eig
+  obtain ⟨θ, hθ⟩ := exists_isRankOneCharacter_of_mem_forms hf hf_ne
   refine ⟨θ, hθ, fun g ↦ ?_⟩
   -- Along Frobenius elements tending to `g`, `-ιℓ ((P w)(0))` tends to both sides.
   have h_frob : ∀ᶠ y : FrobeniusDatum E in mostFrobenii E,
       (θ.avatar y.frob).val = -ιℓ ((P y.place).coeff 0) := by
     filter_upwards [eventually_mostFrobenii h_hecke fun y h ↦ h y.prime_q,
       θ.eventually_avatar_frob] with y ⟨hw, hQ⟩ h_av
-    have h_coeff : heckeCoeff χ ∅ y.place = -(P y.place).coeff 0 := by
+    have h_coeff : heckeCoeff θ.val.1 ∅ y.place = -(P y.place).coeff 0 := by
       simpa [heckeCoeff] using hθ.apply_uniformizer hw _ (v_uniformizer y.place) hQ
     rw [h_av, h_coeff, map_neg]
   simpa [Matrix.det_fin_one, Matrix.trace_fin_one] using
