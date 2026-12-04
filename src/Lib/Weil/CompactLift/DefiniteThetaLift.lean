@@ -73,6 +73,8 @@ lemma image_comp_eq (w : InfinitePlace E) (f : ℤ → ℤ) :
       (range (card n)).image (fun p : ℕ ↦ f (hcParameter κ ec (card n) w p)) := by
   simpa [image_image, Function.comp_def] using congrArg (image f) (hl.image_eq w)
 
+open TauCeti.DiscreteSeries (doubledBlock doubledBlock_def)
+
 /-- When `(κ, ec)` lifts from rank `n` to rank `n'` along `eb`, at each infinite place `w` the
 shifted entries of `l w` together with `doubledBlock (card n' - card n)` match the first `card n'`
 shifted entries `hcParameter κ ea (card n') w p - 2 * ea w + card n`, and every shifted entry of
@@ -113,7 +115,7 @@ private lemma image_shiftedEntry_union_doubledBlock (hκ : IsLiftWeight n n' κ 
     -- Number the tail indices starting at zero.
     have h_indices : (Ico (card n) (card n')).image (· - card n) = range (card n' - card n) := by
       rw [Nat.image_sub_const_Ico le_rfl, Nat.sub_self, ← range_eq_Ico]
-    rw [doubledBlock, ← h_indices, image_image]
+    rw [doubledBlock_def, ← h_indices, image_image]
     refine image_congr fun p hp ↦ ?_
     have hp_low := (mem_Ico.1 hp).1
     rw [Function.comp_apply, h_high p hp_low]
