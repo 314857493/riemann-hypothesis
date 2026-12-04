@@ -8,7 +8,7 @@ import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.ExtremallyDisconnected
 import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
-import TauCeti.Analysis.Normed.Module.CoveringNumber
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.NormBall
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Haar.CayleyChart
 public import Lib.DiscreteSeries.Haar.GramCoordinates
@@ -404,44 +404,16 @@ theorem measure_ball_le_covering [MeasurableMul S] [ν.IsMulRightInvariant]
     (j : S →* U J) (y : U J) {D R K : ℝ} (hD : 1 ≤ D) (hR : 1 ≤ R) (hK : 3 * D * R ^ 2 ≤ K) :
     ν {s : S | ‖((j s * y : U J) : Matrix n n ℂ)‖ ≤ R} ≤
       ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹} := by
-  let f (s : S) : Matrix n n ℂ := ((j s * y : U J) : Matrix n n ℂ)
-  let T := {s : S | ‖f s‖ ≤ R}
-  let B := {s : S | ‖(j s : Matrix n n ℂ) - 1‖ ≤ D⁻¹}
-  -- Choose a finite net inside the matrix image, so each center lifts to an element of T.
-  have hε : 0 < D⁻¹ / R := by positivity
-  have hA : f '' T ⊆ Metric.closedBall 0 R.toNNReal := by
-    rintro _ ⟨s, hs, rfl⟩
-    simpa [T, Real.coe_toNNReal _ (zero_le_one.trans hR)] using hs
-  obtain ⟨N, hN, hcov, hcard⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall
-    (ε := (D⁻¹ / R).toNNReal) (by rwa [ne_eq, Real.toNNReal_eq_zero, not_le]) hA
-  choose! k hk hkf using fun c (hc : c ∈ N) ↦ hN hc
-  have h_cover : T ⊆ ⋃ c ∈ N, (· * (k c)⁻¹) ⁻¹' B := by
-    intro s hs
-    obtain ⟨c, hc, hsc⟩ := Set.mem_iUnion₂.1 <| Metric.isCover_iff_subset_iUnion_closedBall.1
-      hcov (Set.mem_image_of_mem f hs)
-    refine Set.mem_iUnion₂.2 ⟨c, hc, ?_⟩
-    have hdist : ‖f s - f (k c)‖ ≤ D⁻¹ / R := by
-      simpa [hkf c hc, dist_eq_norm, Real.coe_toNNReal _ hε.le] using hsc
-    calc ‖(j (s * (k c)⁻¹) : Matrix n n ℂ) - 1‖
-        = ‖(f s - f (k c)) * (((j (k c) * y)⁻¹ : U J) : Matrix n n ℂ)‖ := by
-            simp [f, sub_mul, mul_assoc]
-      _ ≤ D⁻¹ / R * R := (norm_mul_le ..).trans <| mul_le_mul hdist
-        ((U.norm_inv (j (k c) * y)).trans_le (show ‖f (k c)‖ ≤ R from hk c hc))
-        (norm_nonneg _) hε.le
-      _ = D⁻¹ := div_mul_cancel₀ _ (by positivity)
-  have h_base : 1 + 2 * R / (D⁻¹ / R) ≤ K :=
-    calc _ = 1 + 2 * D * R ^ 2 := by field
-         _ ≤ K := by linarith [show 1 ≤ D * R ^ 2 by bound]
-  calc ν T ≤ ∑ c ∈ N, ν ((· * (k c)⁻¹) ⁻¹' B) :=
-        (measure_mono h_cover).trans (measure_biUnion_finset_le _ _)
-    _ = N.card * ν B := by simp [measure_preimage_mul_right]
-    _ ≤ ENNReal.ofReal (K ^ (2 * card n ^ 2)) * ν B := by
-      gcongr
-      rw [← ENNReal.ofReal_natCast]
-      refine ENNReal.ofReal_le_ofReal (hcard.trans ?_)
-      simpa [Real.coe_toNNReal _ hε.le, Real.coe_toNNReal _ (zero_le_one.trans hR),
-        Module.finrank_matrix, ← sq, mul_comm 2] using
-        pow_le_pow_left₀ (by positivity) h_base (Module.finrank ℝ (Matrix n n ℂ))
+  have hε : 0 < D⁻¹ := by positivity
+  refine (Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le_of_isMulRightInvariant ν
+    IsHermitianInvolution.mem_unitary j y hε).trans ?_
+  have h_dim : Module.finrank ℝ (Matrix n n ℂ) = 2 * card n ^ 2 := by
+    simp [Module.finrank_matrix, ← sq, mul_comm 2]
+  have h_base : 1 + 2 * R ^ 2 / D⁻¹ ≤ K := by
+    rw [div_inv_eq_mul]
+    nlinarith [one_le_pow₀ (n := 2) hR]
+  rw [h_dim]
+  gcongr
 
 /-- For a proper homomorphism `j` to `U J` and a measure `ν` that is finite on compact sets, the
 ball `‖j s - 1‖ ≤ R` in the operator norm has finite measure. -/
