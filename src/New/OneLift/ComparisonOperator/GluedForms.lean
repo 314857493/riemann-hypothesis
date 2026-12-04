@@ -100,7 +100,7 @@ lemma kernelClassSum_smul [DecidableEq m] [WeilData E]
     kernelClassSum O b w e (fun h : Gf E m ↦ c • y h) g = c * kernelClassSum O b w e y g := by
   simp [kernelClassSum, mul_classSum, ← modKernelBilin_apply]
 
-omit [DecidableEq r] in
+omit [DecidableEq r] [DecidableEq N] in
 /-- Let `f : N → n` map the letters `N` to the letters `n`, and let `κ` satisfy
 `HasColumnsBelow n N κ`: `#N ≤ #n`, and `κ` has no column of a height `h` with `#N ≤ h < #n`. The
 polynomial `letterPoly` of the image of `y` under the Schur matrix of the inclusion matrix of `f` is
@@ -110,6 +110,7 @@ lemma letterPoly_schur_inclMatrix_mulVec {Φ : Type} [Fintype Φ] [DecidableEq �
     (y : WeylIndex N κ → ℂ) :
     letterPoly s ord c κ (schur κ (fun _ : Φ ↦ inclMatrix ℂ f) *ᵥ y) =
       renameRowsCols f id (letterPoly s ord c κ y) := by
+  let : DecidableEq N := Classical.decEq N
   -- The Schur matrix acts on polynomials by substituting the transpose, with no determinant factor.
   have h_toPoly : toPoly (fun _ : Φ ↦ n) κ (schur κ (fun _ : Φ ↦ inclMatrix ℂ f) *ᵥ y) =
       rowSubst (fun _ : Φ ↦ (inclMatrix ℂ f)ᵀ) (toPoly (fun _ : Φ ↦ N) κ y) := by
@@ -118,18 +119,21 @@ lemma letterPoly_schur_inclMatrix_mulVec {Φ : Type} [Fintype Φ] [DecidableEq �
   rw [letterPoly, letterPoly, LinearMap.comp_apply, LinearMap.comp_apply, h_toPoly]
   simp [rowSubst, fockLetters, inclMatrix, comp_aeval_apply, Matrix.one_apply]
 
+omit [DecidableEq N] in
 /-- Let `ε : N ⊕ m ≃ n` split the indices of `V = V″ ⊕ V°`, and let `O.colsPlus` and `O.colsMinus`
 satisfy `HasColumnsBelow`: each column of height below the rank of `V` has height below the rank of
 `V″`, respectively of `V°`. For `y` of weight `O.colsPlus` on `V″` and `η` of weight `O.colsMinus`
 on `V°`, the polynomial `O.fockPoly` of `cartanProduct ε 1 y η` is the polynomial `letterPoly` of
 `y` in the variables of the basis vectors of `O.W` of sign `1` on the rows of `V″`, times that of
 `η` in the variables of sign `-1` on the rows of `V°`. -/
-lemma fockPoly_cartanProduct [DecidableEq m] (h_plus : HasColumnsBelow n N O.colsPlus)
+lemma fockPoly_cartanProduct (h_plus : HasColumnsBelow n N O.colsPlus)
     (h_minus : HasColumnsBelow n m O.colsMinus) (ε : N ⊕ m ≃ n)
     (y : WeylIndex N O.colsPlus → ℂ) (η : WeylIndex m O.colsMinus → ℂ) :
     O.fockPoly (cartanProduct ε 1 y η) =
       renameRowsCols (ε ∘ inl) id (letterPoly O.signs O.numbering 1 O.colsPlus y) *
         renameRowsCols (ε ∘ inr) id (letterPoly O.signs O.numbering (-1) O.colsMinus η) := by
+  let : DecidableEq N := Classical.decEq N
+  let : DecidableEq m := Classical.decEq m
   -- The polynomial is read on the image under `mixedCartan`, the tensor of the included vectors.
   calc O.fockPoly (cartanProduct ε 1 y η)
     _ = O.tensorPoly ((mixedCartan n O.colsPlus O.colsMinus).matrix.map (↑) *ᵥ
