@@ -1,7 +1,6 @@
 module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.CategoryTheory.ExtremalEpi
@@ -20,7 +19,6 @@ public import Lib.General.Geometry.DenseComplexPoints
 import Lib.General.Algebra.ComplexEmbeddings
 import Lib.General.Geometry.GeometricPoints
 import Lib.General.Geometry.PointsOfProperSchemes
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Complex points over countable rings, Zariski generic members and Galois coverings

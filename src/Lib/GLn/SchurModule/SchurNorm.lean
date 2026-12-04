@@ -7,7 +7,6 @@ public import Mathlib.Analysis.Matrix.Order -- shake: keep (opened namespace `Ma
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.GLn.SchurModule.GramMatrix
 import Lib.Base
-import Lib.Cohomology.Etale.Basic
 import Lib.GLn.SchurModule.WeylKernel
 
 /-!

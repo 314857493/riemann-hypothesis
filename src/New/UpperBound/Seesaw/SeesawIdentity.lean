@@ -4,7 +4,6 @@ public import New.UpperBound.Objects.PoincareMap
 public import New.UpperBound.Seesaw.Cut
 import Lib.Adelic.AutomorphicForms.BlockPeriods
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import New.UpperBound.Divisibility.ChainValuation
 import New.UpperBound.Seesaw.GoodDatum
 

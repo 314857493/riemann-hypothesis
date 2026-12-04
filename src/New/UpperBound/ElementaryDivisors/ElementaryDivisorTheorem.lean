@@ -12,6 +12,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Sheaves.Presheaf
 import Std.Tactic.BVDecide.Normalize.Bool
+import TauCeti.LinearAlgebra.Matrix.Colength
 public import New.Reduction.Lattices.Colength
 public import New.UpperBound.ElementaryDivisors.Depth
 public import New.UpperBound.ElementaryDivisors.Edges
@@ -259,21 +260,8 @@ finite set `s`, then the colength of the image of `d' * A * d` plus `z • O ^ E
 lemma colengthDvd_mul_mul_of_smul_top_le (d' A d : Matrix E E O) {a : O} {s : Finset (E → O)}
     (h_le : a • (⊤ : Submodule O (E → O)) ≤ A.mulVecLin.range ⊔ span O (s : Set (E → O))) (z : O) :
     ColengthDvd ⊤ ((d' * A * d).mulVecLin.range ⊔ z • ⊤)
-      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) := by
-  set G : Submodule O (E → O) := span O (s : Set (E → O))
-  have h_det (B : Matrix E E O) : ColengthDvd ⊤ B.mulVecLin.range B.det :=
-    .of_det_dvd dvd_rfl le_rfl
-  have h_middle : ColengthDvd ⊤ (A.mulVecLin.range ⊔ G) (a ^ Fintype.card E) :=
-    (colengthDvd_top_smul_top a).mono_right h_le
-  have h_origin : ColengthDvd (A.mulVecLin.range ⊔ G) ((A * d).mulVecLin.range ⊔ G) d.det :=
-    (h_det d).map A.mulVecLin (by simp [le_sup_of_le_right]) (by simp [LinearMap.range_comp])
-  have h_chain : ColengthDvd ⊤ ((A * d).mulVecLin.range ⊔ z • ⊤)
-      (a ^ Fintype.card E * (d.det * z ^ #s)) :=
-    h_middle.trans (h_origin.trans (colengthDvd_sup_span _ s z))
-  refine (h_det d').trans (h_chain.map d'.mulVecLin (by simp) ?_)
-  rw [Submodule.map_sup, ← LinearMap.range_comp, ← mulVecLin_mul, map_pointwise_smul,
-    Matrix.mul_assoc]
-  exact sup_le_sup_left (smul_mono_right z le_top) _
+      (d'.det * (a ^ Fintype.card E * (d.det * z ^ #s))) :=
+  Submodule.colengthDvd_iff.1 (A.colengthDvd_range_mul_mul_sup_smul_of_le_sup_span d d' h_le z)
 
 end LinearAlgebra
 
