@@ -166,13 +166,15 @@ lemma exists_comp_eq_tau_smul_id {p : ℕ} [ThePrime p] (S : Type*) [CommRing S]
     simp [Algebra.algebraMap_eq_smul_one]
 
 /-- The zeroth coordinates give a natural map `red b : (S ⊗ W(𝔪)) ⊗ W(b) → b ⊗ (O♭ ⊗ S) ⊗ 𝔪`
-that kills `p` and is reduction modulo `p` for perfect `b`. Here `𝔪` is the maximal ideal of `O♭`
+that kills `p` and is reduction modulo `p` for perfect `b`. The same reductions show that `p`
+acts regularly on `S ⊗ W(𝔪)` when it acts regularly on `S`. Here `𝔪` is the maximal ideal of `O♭`
 and `W(𝔪) = wittOfMaxIdeal`. -/
 private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p] (S : Type)
-    [CommRing S] [Algebra Ainf S] :
+    [CommRing S] [Algebra Ainf S] (h_reg : IsSMulRegular S p) :
     let P : CommAlg OFlat ⥤ ModuleCat S :=
       asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)
-    ∃ red : ∀ b : CommAlg OFlat, P.obj b →+ (almostCoeff (OFlat ⊗[Ainf] S)).obj b,
+    IsSMulRegular (S ⊗[Ainf] wittOfMaxIdeal) p ∧
+      ∃ red : ∀ b : CommAlg OFlat, P.obj b →+ (almostCoeff (OFlat ⊗[Ainf] S)).obj b,
       (∀ b : CommAlg OFlat,
         ∀ x ∈ Ideal.span {(p : S)} ^ 1 • (⊤ : Submodule S (P.obj b)), red b x = 0) ∧
       (∀ {b b' : CommAlg OFlat} (f : b ⟶ b'),
@@ -180,8 +182,9 @@ private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p]
           ((almostCoeff (OFlat ⊗[Ainf] S)).map f).hom.toAddMonoidHom.comp (red b)) ∧
       ∀ (b : CommAlg OFlat) [PerfectRing b p], IsReductionMod p (red b) := by
   intro P
-  obtain ⟨(h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat)), -, -⟩ :=
-    isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
+  obtain ⟨(h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat)),
+    (h_witt : IsCompleteTorsionFree Ainf), -⟩ :=
+      isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
   obtain ⟨c, hc⟩ : ∃ c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat, IsReductionMod p c :=
     exists_isReductionMod_wittOfMaxIdeal
   -- `red b` takes zeroth coordinates, applies `c`, then rearranges the factors.
@@ -217,7 +220,9 @@ private lemma exists_isReductionMod_tensor_wittOfMaxIdeal {p : ℕ} [ThePrime p]
       (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat b).left.lTensor _
     exact ⟨h_bij.surjective.comp h_mod.left,
       fun x ↦ (map_eq_zero_iff _ h_bij.injective).trans (h_mod.right x)⟩
-  exact ⟨red, h_red_zero, h_red_nat, h_red_mod⟩
+  exact ⟨isSMulRegular_tensor_of_flat_mod c h_modW hc
+    (h_witt.regular.submodule (wittOfMaxIdeal.restrictScalars ℕ) _) h_reg,
+    red, h_red_zero, h_red_nat, h_red_mod⟩
 
 /-- Let `red b : P b → b ⊗ (O♭ ⊗ S) ⊗ 𝔪` be natural in `b`, kill `p`, and be reduction modulo `p`
 for perfect `b`, where `𝔪` is the maximal ideal of `O♭`. Then `red` induces a natural map `redCompl`
@@ -306,16 +311,11 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
   -- Put `P b = (S ⊗ W(𝔪)) ⊗ W(b)`. The zeroth coordinates give a natural map
   -- `red b : P b → b ⊗ (O♭ ⊗ S) ⊗ 𝔪` that kills `p` and is reduction modulo `p` for perfect `b`.
   -- It induces `redCompl` on the completion of `P`, to which the adic step lifts `h_red`.
-  obtain ⟨(h_modW : IsReductionMod p (constantCoeff : Ainf →+* OFlat)),
-    (h_witt : IsCompleteTorsionFree Ainf), -⟩ :=
-      isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat OFlat
-  obtain ⟨c, hc⟩ : ∃ c : wittOfMaxIdeal →ₗ[Ainf] MaxIdealFlat, IsReductionMod p c :=
-    exists_isReductionMod_wittOfMaxIdeal
   let P : CommAlg OFlat ⥤ ModuleCat S :=
     asModules (wittFunctor (k := OFlat)) ⋙ tensorWith S (S ⊗[Ainf] wittOfMaxIdeal)
   let Q : ModuleCat S ⥤ ModuleCat S := moduleCompletion S p
-  obtain ⟨red, h_red_zero, h_red_nat, h_red_mod⟩ :=
-    exists_isReductionMod_tensor_wittOfMaxIdeal (p := p) S
+  obtain ⟨h_reg_tensor, red, h_red_zero, h_red_nat, h_red_mod⟩ :=
+    exists_isReductionMod_tensor_wittOfMaxIdeal (p := p) S h_reg
   obtain ⟨redCompl, h_compl_mod⟩ :=
     exists_isReductionMod_moduleCompletion red h_red_zero h_red_nat h_red_mod
   have h_fg : (Ideal.span {(p : S)}).FG := fg_span_singleton _
@@ -326,9 +326,6 @@ private lemma CoeffCompBijective.completion_wittOfMaxIdeal_of_almostCoeff {C C' 
         (p : S) (whiskerRight (χ.whiskerLeft redCompl) uliftFunctor) := by
     refine modShortExact_of_isReductionMod (Φ := χ ⋙ P ⋙ Q) (q := χ.whiskerLeft redCompl) fun A ↦ ?_
     have h_perf : PerfectRing (χ.obj A) p := (hχ A).left
-    have h_reg_tensor : IsSMulRegular (S ⊗[Ainf] wittOfMaxIdeal) p :=
-      isSMulRegular_tensor_of_flat_mod c h_modW hc
-        (h_witt.regular.submodule (wittOfMaxIdeal.restrictScalars ℕ) _) h_reg
     exact ⟨Adic.isSMulRegular_completion (isSMulRegular_tensor_witt h_reg_tensor (hχ A)),
       h_compl_mod _⟩
   -- A comparison of derived complete cohomology groups is bijective if it is so modulo `p`.

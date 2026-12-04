@@ -482,21 +482,17 @@ private lemma coprime_sum_add_mul {N n : ℕ} (hN_ne : N ≠ 0)
   set c : ℕ := ∑ ℓ : N.primeFactors, (N + M ℓ * (1 + 2 * n * (z + ℓ.val * (M ℓ * e))))
   refine Nat.coprime_of_dvd fun p hp hpc hpN ↦ ?_
   have hp_mem : p ∈ N.primeFactors := Nat.mem_primeFactors.2 ⟨hp, hpN, hN_ne⟩
-  have hp_n : p ∣ n := hN_n p hp hpN
+  have hN0 : (N : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff N p).2 hpN
+  have hn0 : (n : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff n p).2 (hN_n p hp hpN)
   have h_zero : (c : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff c p).2 hpc
-  have h_eval : (c : ZMod p) = (M ⟨p, hp_mem⟩ : ZMod p) := by
-    simp only [c, Nat.cast_sum]
-    rw [Finset.sum_eq_single ⟨p, hp_mem⟩]
-    · have hN0 : (N : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff N p).2 hpN
-      have hn0 : (n : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff n p).2 hp_n
-      simp [hN0, hn0]
-    · intro ℓ _ hℓ_ne
-      have hN0 : (N : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff N p).2 hpN
-      have hM0 : (M ℓ : ZMod p) = 0 :=
-        (ZMod.natCast_eq_zero_iff (M ℓ) p).2
-          ((hM_primes ℓ p hp_mem).2 fun h ↦ hℓ_ne (Subtype.ext h.symm))
-      simp [hN0, hM0]
-    · simp
+  have h_eval : (c : ZMod p) = (M ⟨p, hp_mem⟩ : ZMod p) := calc
+    _ = ∑ ℓ : N.primeFactors, (M ℓ : ZMod p) := by
+      simp [c, Nat.cast_sum, hN0, hn0]
+    _ = _ := by
+      refine Finset.sum_eq_single_of_mem (⟨p, hp_mem⟩ : N.primeFactors) (Finset.mem_univ _) ?_
+      intro ℓ _ hℓ_ne
+      exact (ZMod.natCast_eq_zero_iff (M ℓ) p).2
+        ((hM_primes ℓ p hp_mem).2 fun h ↦ hℓ_ne (Subtype.ext h.symm))
   have hp_M : p ∣ M ⟨p, hp_mem⟩ := (ZMod.natCast_eq_zero_iff _ p).1 (h_eval.symm.trans h_zero)
   exact (hM_primes ⟨p, hp_mem⟩ p hp_mem).1 hp_M rfl
 

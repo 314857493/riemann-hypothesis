@@ -1,6 +1,7 @@
 module
 
 public import Lib.Weil.Periods.PointLattice
+import TauCeti.Topology.Algebra.Module.Quotient
 
 /-!
 # Finitely many orbits of lattices satisfy the bounds
@@ -113,56 +114,26 @@ end Space
 namespace Grading
 variable (Y : Grading V N X s)
 
-section LatticeMinus
-
-variable (q : (𝔸f E)ˣ) (k : ℕ)
-
-/-- For `x` satisfying `Y.HasLatticeBounds q.val k x` with `q` invertible, intersecting
-the preimage of `(Y.latticeMinus x).map U.mkQ` under `U.mkQ` with `Y.stringProj.range`
-recovers `Y.latticeMinus x` by the modular law. -/
-private lemma latticeMinus_recover_of_hasLatticeBounds
-    (U : Submodule (Ô E) (ι → 𝔸f E))
-    (h_inter : U ⊓ (Y.stringProj.range.restrictScalars (Ô E)) ≤
-      star q.val ^ k • Y.latticeMinus 1)
-    {x : Gf E ι} (hx : Y.HasLatticeBounds q.val k x) :
-    ((Y.latticeMinus x).map U.mkQ).comap U.mkQ ⊓
-      (Y.stringProj.range.restrictScalars (Ô E)) = Y.latticeMinus x := by
-  have h_le : Y.latticeMinus x ≤ Y.stringProj.range.restrictScalars (Ô E) := inf_le_right
-  rw [Submodule.comap_map_mkQ, sup_comm, sup_inf_assoc_of_le U h_le,
-    sup_eq_left.2 (h_inter.trans hx.lower)]
-
 /-- For an invertible finite adele `q`, the points `x` of the finite adelic unitary group with the
 bounds `q̄ ^ k Λ⁻ ⊆ Λ'⁻`, `q ^ k Λ'⁻ ⊆ Λ⁻` give only finitely many intersections `Λ'⁻` of their
 lattice with `X^⊥`. Here `Λ⁻` is the intersection for `x = 1`. -/
-lemma finite_image_latticeMinus :
+lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
     (Y.latticeMinus '' {x : Gf E ι | Y.HasLatticeBounds q.val k x}).Finite := by
-  -- Such a lattice lies in the compact set `C` and is determined by its image modulo the open
-  -- subgroup `U`; the image of `C` modulo `U` is finite.
+  -- Such a lattice lies in the compact set `C` and contains `U ⊓ P` for the open submodule `U`.
   let U : Submodule (Ô E) (ι → 𝔸f E) := star q.val ^ k • V.lattice 1
   let C : Set (ι → 𝔸f E) := (q ^ k)⁻¹ • (V.lattice 1 : Set (ι → 𝔸f E))
-  have : DiscreteTopology ((ι → 𝔸f E) ⧸ U) := QuotientAddGroup.discreteTopology
-    (N := U.toAddSubgroup) ((q.isUnit.star.pow k).isOpenMap_smul _ (V.isOpen_lattice 1))
-  have h_finite : (U.mkQ '' C).Finite :=
-    (((V.isCompact_lattice 1).smul _).image U.continuous_mkQ).finite_of_discrete
   let P : Submodule (Ô E) (ι → 𝔸f E) := Y.stringProj.range.restrictScalars (Ô E)
+  have hU : IsOpen (U : Set (ι → 𝔸f E)) :=
+    (q.isUnit.star.pow k).isOpenMap_smul _ (V.isOpen_lattice 1)
+  have hC : IsCompact C := (V.isCompact_lattice 1).smul _
   have h_inter : U ⊓ P ≤ star q.val ^ k • Y.latticeMinus 1 := by
     rintro _ ⟨⟨u, hu, rfl⟩, z, hz : Y.stringProj z = star q.val ^ k • u⟩
     exact Submodule.smul_mem_pointwise_smul u _ _ (mem_latticeMinus.2 ⟨hu,
       (q.isUnit.star.pow k).smul_left_cancel.1 <| by rw [← map_smul, ← hz, stringProj_stringProj]⟩)
-  have h_recover {x : Gf E ι} (hx : Y.HasLatticeBounds q.val k x) :
-      ((Y.latticeMinus x).map U.mkQ).comap U.mkQ ⊓ P = Y.latticeMinus x :=
-    Y.latticeMinus_recover_of_hasLatticeBounds q k U h_inter hx
-  refine Set.Finite.of_injOn (f := fun L : Submodule (Ô E) (ι → 𝔸f E) ↦ U.mkQ '' L) ?_ ?_
-    h_finite.finite_subsets
-  · rintro _ ⟨x, hx : Y.HasLatticeBounds q.val k x, rfl⟩
-    exact Set.image_mono fun y hy ↦ Set.mem_inv_smul_set_iff.2
-      (latticeMinus_le_lattice (smul_le_iff_forall.1 hx.upper y hy))
-  · rintro _ ⟨x, hx, rfl⟩ _ ⟨x', hx', rfl⟩ h_image
-    have h_map : (Y.latticeMinus x).map U.mkQ = (Y.latticeMinus x').map U.mkQ :=
-      SetLike.coe_injective h_image
-    rw [← h_recover hx, h_map, h_recover hx']
-
-end LatticeMinus
+  refine (Submodule.finite_setOf_inf_le_le_subset hU P hC).subset ?_
+  rintro _ ⟨x, hx : Y.HasLatticeBounds q.val k x, rfl⟩
+  exact ⟨h_inter.trans hx.lower, inf_le_right, fun y hy ↦
+    Set.mem_inv_smul_set_iff.2 (latticeMinus_le_lattice (smul_le_iff_forall.1 hx.upper y hy))⟩
 
 variable {Y} in
 /-- Let `Y` present the hermitian space `V` as a part `X` plus a string of `s` vectors, which spans
