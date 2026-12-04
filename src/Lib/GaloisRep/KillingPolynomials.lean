@@ -176,6 +176,38 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
   rw [h_zero] at h_support
   simpa using h_support.symm
 
+/-- If a polynomial `p` over `MvPolynomial (Fin n) k` annihilates `y = diagonal (X ∘ c) * x` and
+its constant term `p.coeff 0` has a nonzero coefficient at the square-free monomial `α` (`⇑α = 1`),
+then for `a ≠ b` with `c a = c b` we have `x⁻¹ a b = 0` and `x⁻¹ a a = x⁻¹ b b`. -/
+private lemma inv_apply_eq_zero_and_diag_eq_of_aeval_eq_zero {c : N → Fin n} {x : GL N k}
+    {p : (MvPolynomial (Fin n) k)[X]}
+    (hp_root : p.aeval (diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C) = 0)
+    {α : Fin n →₀ ℕ} (hα : (p.coeff 0).coeff α ≠ 0) (hα_one : ⇑α = 1)
+    {a b : N} (hab : c a = c b) (hne : a ≠ b) :
+    x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b := by
+  let y : Matrix N N (MvPolynomial (Fin n) k) :=
+    diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C
+  have hp_split : p = Polynomial.X * (p.divX.divX * Polynomial.X + Polynomial.C (p.divX.coeff 0)) +
+      Polynomial.C (p.coeff 0) := by rw [p.divX.divX_mul_X_add, p.X_mul_divX_add]
+  -- The entry `(a, b)` of `y * r(y) * y * x⁻¹` is divisible by `X (c a) * X (c b)`, so it does not
+  -- contain `α` if `c a = c b`; the term `y * p₁ * x⁻¹` is diagonal and depends only on `c a`;
+  -- the last term is `p₀ * x⁻¹`, and `α` occurs in `p₀`.
+  have h_entry (a b : N) : ((p.aeval y * (x : Matrix N N k)⁻¹.map MvPolynomial.C :
+      Matrix N N (MvPolynomial (Fin n) k)) a b).coeff α = 0 := by simp [hp_root, y]
+  rw [hp_split] at h_entry
+  -- Two passes normalize the coefficient equation (they use `mul_assoc` in opposite directions);
+  -- its normal form is unreadable, so the three entries used are stated just below.
+  simp [y, add_mul, mul_add, algebraMap, map_add, comp_def, mul_assoc, coeff_X_mul'] at h_entry
+  simp [← mul_assoc, coeff_mul_X', mul_comm (p.coeff _), hα_one] at h_entry
+  have h_ab : (x : Matrix N N k)⁻¹ a b = 0 ∨ (p.coeff 0).coeff α = 0 := by
+    simpa [hab, hne] using h_entry a b
+  have h_diag (a' : N) (ha' : c a' = c b) : (MvPolynomial.X (c b) * p.coeff 1).coeff α +
+      (x : Matrix N N k)⁻¹ a' a' * (p.coeff 0).coeff α = 0 := by
+    simpa [ha'] using h_entry a' a'
+  rw [Matrix.coe_units_inv]
+  exact ⟨h_ab.resolve_right hα,
+    mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
+
 namespace HasNoSmallRelations
 
 variable {c : N → Fin n} (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k}
@@ -253,25 +285,8 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
     by_contra h_ne
     have : n < ∑ i, α i := by simpa using sum_strictMono (hα_pos.lt_of_ne' h_ne)
     lia
-  refine ⟨by lia, fun {a b} hab hne ↦ ?_⟩
-  -- The entry `(a, b)` of `y * r(y) * y * x⁻¹` is divisible by `X (c a) * X (c b)`, so it does not
-  -- contain `α` if `c a = c b`; the term `y * p₁ * x⁻¹` is diagonal and depends only on `c a`;
-  -- the last term is `p₀ * x⁻¹`, and `α` occurs in `p₀`.
-  have h_entry (a b : N) : ((p.aeval y * (x : Matrix N N k)⁻¹.map MvPolynomial.C :
-      Matrix N N (MvPolynomial (Fin n) k)) a b).coeff α = 0 := by simp [hp_root]
-  rw [hp_split] at h_entry
-  -- Two passes normalize the coefficient equation (they use `mul_assoc` in opposite directions);
-  -- its normal form is unreadable, so the three entries used are stated just below.
-  simp [y, add_mul, mul_add, algebraMap, map_add, comp_def, mul_assoc, coeff_X_mul'] at h_entry
-  simp [← mul_assoc, coeff_mul_X', mul_comm (p.coeff _), hα_one] at h_entry
-  have h_ab : (x : Matrix N N k)⁻¹ a b = 0 ∨ (p.coeff 0).coeff α = 0 := by
-    simpa [hab, hne] using h_entry a b
-  have h_diag (a' : N) (ha' : c a' = c b) : (MvPolynomial.X (c b) * p.coeff 1).coeff α +
-      (x : Matrix N N k)⁻¹ a' a' * (p.coeff 0).coeff α = 0 := by
-    simpa [ha'] using h_entry a' a'
-  rw [Matrix.coe_units_inv]
-  exact ⟨h_ab.resolve_right hα,
-    mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
+  refine ⟨by lia, fun {a b} hab hne ↦
+    inv_apply_eq_zero_and_diag_eq_of_aeval_eq_zero hp_root hα hα_one hab hne⟩
 
 /-- Let the weights `e : Fin n → ℤ` be free, let `c : N → Fin n` be onto, let `x` be an invertible
 matrix over `k`. If all minors `powMinor` of order `m` of the product of the
