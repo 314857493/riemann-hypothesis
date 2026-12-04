@@ -128,8 +128,7 @@ instance (Q : Subgroup G) [Q.Normal] : MulAction (G ⧸ Q) (MulAction.orbitRel.Q
 /-- A continuous 1-cocycle that vanishes on the inertia group and at a Frobenius element of a
 place `B` above the prime `v`, whose residue field has `v.q` elements, vanishes on the
 decomposition group of `B`. -/
-lemma DiscreteModule.Z1.eq_zero_on_decompGroup {M : DiscreteModule R G} (x : Z1 M.ρ)
-    {v : FinPlace K} {B : ClosurePlace} {φ : G} (h : IsPlaceOver B v) (hφ : IsFrob B v.q φ)
+lemma DiscreteModule.Z1.eq_zero_on_decompGroup {φ : G} (h : IsPlaceOver B v) (hφ : IsFrob B v.q φ)
     (h_ine : ∀ g ∈ inertiaGroup G B, x.val g = 0) (h_frob : x.val φ = 0) :
     ∀ g ∈ decompGroup G B, x.val g = 0 := by
   obtain ⟨hx_cont, hx_mul⟩ := x.property
@@ -246,7 +245,7 @@ outside `S`. This is the case `G = Gal(Ω/K)` of `finite_cocycles_unramified_out
 Compare the finiteness of Galois cohomology with restricted ramification in Milne's Arithmetic
 Duality Theorems. Here only degree one is treated, for cocycles rather than classes, and `V` itself
 need not be unramified outside `S`. -/
-lemma selmerZ1.finite_unramified_cocycles (V : DiscreteModule R Gal(Ω/K)) [Finite V]
+lemma selmerZ1.finite_unramified_cocycles [Finite V]
     {S : Set (FinPlace K)} (hS : S.Finite) :
     (Z1 V.ρ ⊓ Submodule.pi (inertiaAbove Sᶜ) ⊥).carrier.Finite :=
   (finite_cocycles_unramified_outside V hS).subset fun _ ⟨hz, h_ine⟩ ↦
@@ -534,9 +533,7 @@ place of `Ω` over it. The lifts lie in `PlaceAboveLevel N`: the valuation subri
 `N` has valuation below one, together with the infinite places of `Ω`. Then sending a place of `K`
 above `N` or infinity to the orbit of its lift is a bijection onto the `G`-orbits of
 `PlaceAboveLevel N`. -/
-lemma PlaceAboveLevel.bijective_orbits (G : Type) {K : Type} [Group G] [TopologicalSpace G]
-    [Field K] [NumberField K] (N : ℕ) [NeZero N] [Algebra K Ω] [MulSemiringAction G Ω]
-    [IsProGalois G K Ω] {A : FinPlace K → ClosurePlace}
+lemma PlaceAboveLevel.bijective_orbits {A : FinPlace K → ClosurePlace}
     (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v) :
     let liftFinite (v : {v : FinPlace K | (N : 𝓞 K) ∈ v.asIdeal}) :
         {B : ClosurePlace // B.valuation N < 1} :=
