@@ -311,10 +311,10 @@ lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
   -- The form and its inverse pair grade `d` only with grade `-d`.
   have hJ_zero {i k : ι} (h_ne : -w i ≠ w k) : J i k = 0 := by
     simpa only [J, Y.gram_eq] using Y.map_gradedGram_apply_eq_zero N h_ne
-  have hJ'_deg : HasDegreeGe w (-w) 0 J' := fun i k h_lt ↦ by
+  have hJ'_deg : HasDegreeGe w (-w) 0 J' := fun i k _ ↦ by
     simp only [J', Y.J_inv_eq_gradedGram]
     exact Y.map_gradedGram_apply_eq_zero N⁻¹ (by grind [Pi.neg_apply])
-  have hJ_deg : HasDegreeGe (-w) w 0 J := fun i k h_lt ↦ hJ_zero (by grind [Pi.neg_apply])
+  have hJ_deg : HasDegreeGe (-w) w 0 J := fun i k _ ↦ hJ_zero (by grind [Pi.neg_apply])
   have hJ_part : degreeZeroPart (-w) w J = J :=
     Matrix.ext fun i k ↦ by grind [degreeZeroPart_apply, Pi.neg_apply]
   -- The matrix `k` of `b` in the orthonormal frame `g` of the lattice lies in `GL(Ô)`.

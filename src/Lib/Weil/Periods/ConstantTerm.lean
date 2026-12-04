@@ -205,7 +205,7 @@ private lemma det_submatrix_of_hasDegreeGe {R : Type*} [CommRing R] {A C : Matri
       = (C.toSquareBlockProp fun i ↦ 0 < wt i).det :=
         congrArg det (Matrix.ext fun i l ↦ h_col i l l.property)
     _ = C.det := by
-        rw [twoBlockTriangular_det C (0 < wt ·) fun i hi l ↦ h_zero i l (by omega), h_low,
+        rw [twoBlockTriangular_det C (0 < wt ·) fun i _ l ↦ h_zero i l (by omega), h_low,
           mul_one]
 
 /-- Let `D` be a Witt splitting of `U` over `V₀` whose frame `k` is the basis vectors of positive
