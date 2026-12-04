@@ -808,6 +808,65 @@ private lemma smul_mem_torsionBySet_of_comp_smul_eq_zero {c t : 𝓞 E}
   simpa [mul_smul] using h_mem
 
 open Pointwise in
+/-- Local-equation step for `exists_param_pow_card_eq_zero`: when `w = ker x.baseHom` is good for
+`D`, for any `w`-torsion point `z` over a local `k`-algebra `B` with `k`-point `π`, there is
+`u ∈ ker π` whose power indexed by the fibre size of `torsionReduction e ho` over
+`placeTorsionMap π z` vanishes, and such that if `placeTorsionMap π z = 0` then `z` vanishes along
+any `k`-algebra map killing `u`. -/
+private lemma exists_param_pow_card_torsionReduction_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
+    {y : ThetaObject X (Spec (CommRingCat.of V))} (e : y.FullLevelStructure)
+    (ho : x.IsPullbackAlong (specMap φ) y) {B : Type} [CommRing B] [IsLocalRing B] [Algebra k B]
+    (z : placeTorsion x B) (π : B →ₐ[k] k) :
+    let T : Submodule (𝓞 E) (AdelicTorsion E D.Index) :=
+      torsionBySet (𝓞 E) (AdelicTorsion E D.Index) (ker x.baseHom)
+    ∃ t : B,
+      π t = 0 ∧
+      t ^ Nat.card {s : T // torsionReduction e ho s = placeTorsionMap π z} = 0 ∧
+      (placeTorsionMap π z = 0 → ∀ (C : Type) [CommRing C] [Algebra k C] (G : B →ₐ[k] C),
+        G t = 0 → placeTorsionMap G z = 0) := by
+  intro T
+  obtain ⟨-, ⟨-, c, hc, hc₀, t, ht, h_dvd⟩, b, hb, h_coprime, -⟩ :=
+    ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker hw
+  have h_isog : IsIsogeny (c • 𝟙 y.groupScheme) := y.isIsogeny_smul_id hc₀
+  have hq : IsGroupBaseChange (specMap φ) ho.schemeMap := ho.isGroupBaseChange
+  have ν_eq (s : T) (w : placeTorsion x k) : torsionReduction e ho s = w ↔
+      toUnit ((Over.map (specMap φ)).obj (specOver k k)) ≫ e.torsionPoint s = hq.pointEquiv w.val :=
+    torsionReduction_eq_iff e ho s w
+  rcases z with ⟨z, hz⟩
+  replace hz : ∀ a : 𝓞 E, x.baseHom a = 0 → a • z = 0 := by simpa using hz
+  have hz_ker : (D.β - b) ^ 1 • hq.pointEquiv z = 0 := by simp [← map_smul, hz _ hb]
+  obtain ⟨u, hu, h_ker⟩ := exists_isLocalEquation_pow_sectionCount e ho hb h_coprime 1
+    (hq.pointEquiv z) hz_ker π
+  refine ⟨u, hu, ?_, ?_⟩
+  · -- `map_eq_zero` for `ψ = c`, the family of all `w`-torsion vectors, and `υ = t`: as
+    -- `c ∣ t * a` for `a ∈ w`, multiplying by `t` carries `c`-torsion into `w`-torsion; it fixes
+    -- `z` because `t - 1 ∈ w`.
+    have h_fix : t • hq.pointEquiv z = hq.pointEquiv z := by
+      simpa [sub_smul, ← map_smul, sub_eq_zero] using hz _ ht
+    have h_van : VanishesAlong (hq.pointEquiv z ≫ (c • 𝟙 y.groupScheme)) (.id B) :=
+      (vanishesAlong_iff (𝟙 _) (by simp [specMap])).mpr (by simp [← map_smul, hz c hc])
+    have h_zero :=
+      (h_ker (J := T) Subtype.val Subtype.val_injective Subtype.prop).map_eq_zero
+        (c • 𝟙 y.groupScheme) h_fix
+        (fun s hs ↦ ⟨⟨t • s, smul_mem_torsionBySet_of_comp_smul_eq_zero e h_dvd hs⟩, rfl⟩) h_van
+    have h_point : hq.pointEquiv (specOver.map π ≫ z) =
+        (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z :=
+      hq.pointEquiv_precomp (specOver.map π) z
+    simpa [sectionCount, ν_eq, placeTorsionMap, h_point] using h_zero
+  · -- `vanishesAlong` for `ψ = 𝟙` and the single section `0`, which passes through the closed
+    -- point of `z`.
+    intro h_pt C hC_ring hC_alg G hG
+    replace h_pt : specOver.map π ≫ z = 0 := congrArg Subtype.val h_pt
+    have h_count : G ((u ^ sectionCount e (fun _ : Unit ↦ 0)
+        ((Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z))) = 0 := by
+      simp [sectionCount, ← hq.pointEquiv_precomp, h_pt, hG]
+    have h_van : VanishesAlong (hq.pointEquiv z ≫ 𝟙 y.groupScheme) (G : B →+* C) :=
+      (h_ker (fun _ : Unit ↦ 0) (Function.injective_of_subsingleton _)
+        fun _ ↦ zero_mem _).vanishesAlong (𝟙 _) (by simp) h_count
+    rw [vanishesAlong_iff ((Over.map (specMap φ)).map (specOver.map G)) rfl] at h_van
+    exact Subtype.ext (hq.pointEquiv.map_eq_zero_iff.mp h_van)
+
+open Pointwise in
 /-- Let `x` over `k` be the reduction of `y` (`ho`) and `w = ker x.baseHom` good for `D` (`hw`).
 Some nonzero `w`-torsion vector `s` has section `e.torsionPoint s` equal to `0` read over `k` via
 `φ`; some additive map `ν` from `w`-torsion vectors to `w`-torsion `k`-points of `x` is such that,
@@ -828,67 +887,30 @@ lemma exists_param_pow_card_eq_zero (hw : D.IsGoodAt (ker x.baseHom))
         t ^ Nat.card {s : T // ν s = placeTorsionMap π z} = 0 ∧
         (placeTorsionMap π z = 0 → ∀ (C : Type) [CommRing C] [Algebra k C] (G : B →ₐ[k] C),
           G t = 0 → placeTorsionMap G z = 0) := by
-  -- `ν` is reduction of torsion sections. The claims on the parameter `u` are those of
-  -- `exists_isLocalEquation_pow_sectionCount` with `M = 1`; applied to the tangent vector `L 1`,
-  -- they give the section that reduces to `0`. Goodness of `w = ker x.baseHom` gives `c ≠ 0` in
-  -- `w`, `t ≡ 1` modulo `w` with `t w ⊆ (c)`, and `b` with `β - b ∈ w`.
+  -- `ν` is reduction of torsion sections. Applied to the tangent vector `L 1`, the local equation
+  -- from `exists_param_pow_card_torsionReduction_eq_zero` gives a nonzero section reducing to `0`.
   intro T
-  obtain ⟨-, ⟨-, c, hc, hc₀, t, ht, h_dvd⟩, b, hb, h_coprime, -⟩ :=
-    ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker hw
-  have h_isog : IsIsogeny (c • 𝟙 y.groupScheme) := y.isIsogeny_smul_id hc₀
+  obtain ⟨-, -, b, hb, -, -⟩ := ringChar_prime_and_exists_isCoprime_of_isGoodAt_ker hw
   have hq : IsGroupBaseChange (specMap φ) ho.schemeMap := ho.isGroupBaseChange
   let ν : T →+ placeTorsion x k := torsionReduction e ho
   have ν_eq (s : T) (w : placeTorsion x k) : ν s = w ↔
       toUnit ((Over.map (specMap φ)).obj (specOver k k)) ≫ e.torsionPoint s = hq.pointEquiv w.val :=
     torsionReduction_eq_iff e ho s w
-  -- The claim on points over every `B`, proved second below, implies the first claim: a nonzero
-  -- section that reduces to `0`.
-  refine ⟨ν, (and_iff_right_of_imp fun h_main ↦ ?_).mpr ?_⟩
-  · -- If only the section `0` reduced to `0`, then `u = u ^ 1 = 0` for `z = L 1`, so `L 1 = 0`.
-    obtain ⟨L, hL⟩ := exists_isLieLine x rfl hb
-    let z : placeTorsion x k[ε] := ⟨L 1, by simp +contextual [hL.smul_apply]⟩
-    obtain ⟨u, -, h_pow, h_zero⟩ := h_main k[ε] z (fstHom k k k)
-    by_contra h_none
-    have h_card : Nat.card {s // ν s = 0} = 1 :=
-      Nat.card_eq_one_iff_exists.mpr
-        ⟨⟨0, map_zero ν⟩, by simpa [ν_eq, not_imp_not] using h_none⟩
-    have h_fst : placeTorsionMap (fstHom k k k) z = 0 := Subtype.ext (hL.fstHom_comp 1)
-    rw [h_fst, h_card, pow_one] at h_pow
-    have h_L : L 1 = 0 := by
-      simpa [placeTorsionMap, z] using h_zero h_fst k[ε] (.id k k[ε]) h_pow
-    exact hL.apply_one_ne_zero h_L
-  · rintro B hB_ring hB_local hB_alg ⟨z, hz⟩ π
-    replace hz : ∀ a : 𝓞 E, x.baseHom a = 0 → a • z = 0 := by simpa using hz
-    have hz_ker : (D.β - b) ^ 1 • hq.pointEquiv z = 0 := by simp [← map_smul, hz _ hb]
-    obtain ⟨u, hu, h_ker⟩ := exists_isLocalEquation_pow_sectionCount e ho hb h_coprime 1
-      (hq.pointEquiv z) hz_ker π
-    refine ⟨u, hu, ?_, ?_⟩
-    · -- `map_eq_zero` for `ψ = c`, the family of all `w`-torsion vectors, and `υ = t`: as
-      -- `c ∣ t * a` for `a ∈ w`, multiplying by `t` carries `c`-torsion into `w`-torsion; it fixes
-      -- `z` because `t - 1 ∈ w`.
-      have h_fix : t • hq.pointEquiv z = hq.pointEquiv z := by
-        simpa [sub_smul, ← map_smul, sub_eq_zero] using hz _ ht
-      have h_van : VanishesAlong (hq.pointEquiv z ≫ (c • 𝟙 y.groupScheme)) (.id B) :=
-        (vanishesAlong_iff (𝟙 _) (by simp [specMap])).mpr (by simp [← map_smul, hz c hc])
-      have h_zero :=
-        (h_ker (J := T) Subtype.val Subtype.val_injective Subtype.prop).map_eq_zero
-          (c • 𝟙 y.groupScheme) h_fix
-          (fun s hs ↦ ⟨⟨t • s, smul_mem_torsionBySet_of_comp_smul_eq_zero e h_dvd hs⟩, rfl⟩) h_van
-      have h_point : hq.pointEquiv (specOver.map π ≫ z) =
-          (Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z :=
-        hq.pointEquiv_precomp (specOver.map π) z
-      simpa [sectionCount, ν_eq, placeTorsionMap, h_point] using h_zero
-    · -- `vanishesAlong` for `ψ = 𝟙` and the single section `0`, which passes through the closed
-      -- point of `z`.
-      intro h_pt C hC_ring hC_alg G hG
-      replace h_pt : specOver.map π ≫ z = 0 := congrArg Subtype.val h_pt
-      have h_count : G ((u ^ sectionCount e (fun _ : Unit ↦ 0)
-          ((Over.map (specMap φ)).map (specOver.map π) ≫ hq.pointEquiv z))) = 0 := by
-        simp [sectionCount, ← hq.pointEquiv_precomp, h_pt, hG]
-      have h_van : VanishesAlong (hq.pointEquiv z ≫ 𝟙 y.groupScheme) (G : B →+* C) :=
-        (h_ker (fun _ : Unit ↦ 0) (Function.injective_of_subsingleton _)
-          fun _ ↦ zero_mem _).vanishesAlong (𝟙 _) (by simp) h_count
-      rw [vanishesAlong_iff ((Over.map (specMap φ)).map (specOver.map G)) rfl] at h_van
-      exact Subtype.ext (hq.pointEquiv.map_eq_zero_iff.mp h_van)
+  refine ⟨ν, ?_, fun B _ _ _ z π ↦
+    exists_param_pow_card_torsionReduction_eq_zero hw e ho z π⟩
+  -- If only the section `0` reduced to `0`, then `u = u ^ 1 = 0` for `z = L 1`, so `L 1 = 0`.
+  obtain ⟨L, hL⟩ := exists_isLieLine x rfl hb
+  let z : placeTorsion x k[ε] := ⟨L 1, by simp +contextual [hL.smul_apply]⟩
+  obtain ⟨u, -, h_pow, h_zero⟩ :=
+    exists_param_pow_card_torsionReduction_eq_zero hw e ho z (fstHom k k k)
+  by_contra h_none
+  have h_card : Nat.card {s // ν s = 0} = 1 :=
+    Nat.card_eq_one_iff_exists.mpr
+      ⟨⟨0, map_zero ν⟩, by simpa [ν_eq, not_imp_not] using h_none⟩
+  have h_fst : placeTorsionMap (fstHom k k k) z = 0 := Subtype.ext (hL.fstHom_comp 1)
+  rw [h_fst, h_card, pow_one] at h_pow
+  have h_L : L 1 = 0 := by
+    simpa [placeTorsionMap, z] using h_zero h_fst k[ε] (.id k k[ε]) h_pow
+  exact hL.apply_one_ne_zero h_L
 
 end New.Variety
