@@ -8,6 +8,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.Topology.Instances.Matrix
 public import Lib.General.LinearAlgebra.IntegralLattices
 
@@ -71,13 +72,8 @@ open Matrix Module Basis Submodule
 in `s`. -/
 lemma New.exists_GL_col_mem_of_span {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
     (s : Set (n → K)) (h_span : ⊤ ≤ span K s) :
-    ∃ U : GL n K, ∀ i : n, U.val.col i ∈ s := by
-  -- take a basis chosen from `s`, reindexed by `n`, as the columns
-  let b : Basis n K (n → K) :=
-    (ofSpan h_span).reindex (indexEquiv (ofSpan h_span) (Pi.basisFun K n))
-  have h_unit : IsUnit (Matrix.of b)ᵀ := linearIndependent_col_iff_isUnit.1 b.linearIndependent
-  exact ⟨h_unit.unit, fun i ↦ ofSpan_subset h_span
-    (by simp [b, Function.swap_def])⟩
+    ∃ U : GL n K, ∀ i : n, U.val.col i ∈ s :=
+  TauCeti.exists_gl_forall_col_mem_of_span h_span
 
 end NonUnitalUnits
 
