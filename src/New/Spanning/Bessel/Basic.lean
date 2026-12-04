@@ -793,6 +793,7 @@ section BesselSystem
 
 open MeasureTheory Matrix ComplexConjugate Real Fintype Set Norms.L2Operator Floors.FloorGroups
   RealPlace
+open Units (unitOrOne)
 
 variable (𝔰 : Shape)
 

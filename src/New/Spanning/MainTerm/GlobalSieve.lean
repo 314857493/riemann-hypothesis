@@ -70,6 +70,7 @@ namespace New.Filling
 
 open NumberField ENNReal Finset Fintype MeasureTheory Measure Real AddSubgroup Matrix ComplexOrder
   SemilocalField Complex
+open Units (unitOrOne)
 
 /-- The character `S.selfDualChar` is `x ↦ ψ_f(-x / ϖ)`, where `ψ_f = ψf E` is the standard
 character of the finite adeles and `ϖ = S.deltaE` generates the different of `E`. -/
@@ -692,7 +693,7 @@ lemma re_le_of_last_entries_ne [S.IsAdmissible]
     -- The frequency `ξ'` of the sieve system at these two heads is `ξ`.
     extract_lets ξ' at h_raw
     have hξ : ξ' = ξ := by
-      simp [ξ', ξ, scaledHead, scaledEntry, ratPoint, padTuple, unitOrOne, y, field, funext_iff,
+      simp [ξ', ξ, scaledHead, scaledEntry, ratPoint, padTuple, y, field, funext_iff,
         IsUnit.map, (S.frameScaleSq_pos _ i).ne', ↓map_sub, ↓map_mul, ↓map_units_inv]
       intro v
       field [Nat.Prime.ne_zero]
@@ -952,11 +953,11 @@ lemma globalWeight_scaledHead {A : Finset Eˣ} {i : ℕ} (p : Fin i → A) :
   have h_inf (j : Fin i) (v : InfinitePlace E) :
       ∏ a ∈ range (j + 1), ((S.scaledHead T p 1 a).1 v : ℂ) =
         c j v * Φ v (headProduct p (j + 1)) := by
-    simp [c, headProduct, scaledHead, scaledEntry, ratPoint, unitOrOne,
+    simp [c, headProduct, scaledHead, scaledEntry, ratPoint,
       (S.frameScaleSq_pos _ _).ne', prod_mul_distrib]
   have h_fin (j : Fin i) : ∏ a ∈ range (j + 1), ((S.scaledHead T p 1 a).2 : LocProd T) =
       ratToPlaces T (headProduct p (j + 1)) := by
-    simp [headProduct, scaledHead, scaledEntry, ratPoint, unitOrOne, IsUnit.map]
+    simp [headProduct, scaledHead, scaledEntry, ratPoint, IsUnit.map]
   simp only [globalWeight, headWeight, finHeadWeight, prod_range (n := i), Function.comp_apply,
     h_inf, h_fin]
   rw [Finset.prod_comm, ← prod_mul_distrib]
@@ -1170,7 +1171,7 @@ theorem sieve [S.IsAdmissible] {A : Finset Eˣ}
       (·.1 v) ∘ S.scaledHead T p t = x v p t := rfl
   have hy (p : Fin 𝔰.ϱ → A) (t : Eˣ) : (·.2) ∘ S.scaledHead T p t = y p t := by
     ext
-    simp [y, scaledHead, scaledEntry, ratPoint, unitOrOne, IsUnit.map]
+    simp [y, scaledHead, scaledEntry, ratPoint, IsUnit.map]
   have len_le : 2 * (𝔰.ϱ + 1 : ℕ) ≤ S.b ^ (𝔰.n ^ 9 * numInfPlaces E) := by
     have h_nat : 2 * (𝔰.ϱ + 1) ≤ 𝔰.k := by linarith [S.thousand_mul_le_k]
     calc

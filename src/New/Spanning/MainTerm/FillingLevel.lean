@@ -49,6 +49,7 @@ namespace New.Filling
 
 open NumberField MeasureTheory Matrix ENNReal Fintype Floors FloorGroups Function
   ComplexOrder SemilocalField Measure Filter Complex Set
+open Units (unitOrOne)
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape}
 
@@ -169,7 +170,7 @@ lemma ratToInf_weylElem (p : ℕ → Eˣ) (v : InfinitePlace E) :
   simp only [ratToInf_apply, weylElem, weylOn, Matrix.of_apply, Units.isUnit, and_true, and_self]
   rcases j with a | (a | a) | a
   all_goals
-    simp [BesselIndex.level, basisScale, frameScaleSq, unitOrOne, two_mul,
+    simp [BesselIndex.level, basisScale, frameScaleSq, two_mul,
       pow_add, Nat.add_sub_assoc, Nat.Prime.ne_zero]
     split_ifs with hi
     · simp [field, ← Complex.ofReal_pow, hi, Nat.Prime.ne_zero]
