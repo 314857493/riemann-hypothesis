@@ -5,6 +5,7 @@ public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 public import Lib.Speed
 
 /-!
@@ -389,33 +390,28 @@ lemma pderiv_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ 
   rw [linSubst, pderiv_aeval]
   simp [pderiv_X, Pi.single_apply, smul_eq_C_mul, mul_comm]
 
+omit [Fintype σ] [DecidableEq σ] in
+/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
+lemma linSubst_eq_bind₁ (A : Matrix m σ R) : linSubst A = aeval Aᵀ.toMvPolynomial := by
+  ext s : 1
+  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
+
 /-- For an `m × σ` matrix `z` over the commutative ring `R`, the substitutions by `z` and by `zᵀ`
 (`New.linSubst`) are adjoint for the Fock form `⟨p, q⟩ = p(∂) q (0)`. -/
 lemma fockPairing_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
     (f : MvPolynomial m R) (g : MvPolynomial σ R) :
     fockPairing R f (linSubst z g) = fockPairing R (linSubst zᵀ f) g := by
-  classical
-  -- A factor `X i` of `f` moves across the Fock form as `pderiv i` (`fockPairing_mul_X`), and
-  -- both sides then agree by the chain rule; for constants only the constant terms matter.
-  induction f using MvPolynomial.induction_on generalizing g with
-  | C c => simp [linSubst, fockPairing_C, -fockPairing]
-  | add p q hp hq => simp [hp, hq, -fockPairing]
-  | mul_X p i hp =>
-    have h_subst : linSubst zᵀ (p * X i) = ∑ a : σ, z i a • (linSubst zᵀ p * X a) := by
-      simp [linSubst, univ.mul_sum]
-    simp [fockPairing_mul_X, pderiv_linSubst, h_subst, hp, -fockPairing]
+  rw [linSubst_eq_bind₁, linSubst_eq_bind₁]
+  change jetPairing f (coeToMvPowerSeries.algHom R (aeval zᵀ.toMvPolynomial g)) = _
+  rw [comp_aeval_apply]
+  simpa only [MvPowerSeries.subst_coe] using!
+    jetPairing_subst_toMvPolynomial f zᵀ (g : MvPowerSeries σ R)
 
 variable {n} (a : ℕ) (ψ : R →+* R') (A B : Matrix σ σ R)
 
 variable (σ) in
 /-- The exponents of the monomials of degree `a` in variables indexed by `σ`. -/
 abbrev Monomials : Type := ↥((univ : Finset σ).finsuppAntidiag a)
-
-omit [DecidableEq σ] in
-/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
-lemma linSubst_eq_bind₁ : linSubst A = aeval Aᵀ.toMvPolynomial := by
-  ext s : 1
-  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
 
 @[simp]
 lemma linSubst_one : linSubst 1 f = f := by
