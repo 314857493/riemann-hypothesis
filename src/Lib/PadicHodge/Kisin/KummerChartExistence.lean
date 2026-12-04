@@ -197,7 +197,7 @@ lemma fixes_roots_iff_fixesLambda (g : Gp p) :
     have h_teich (a : flatFq f) :
         g • algebraMap (WittFq f) Ainf (teichmuller p a) =
           algebraMap (WittFq f) Ainf (teichmuller p a) := by
-      have h_pow : a ^ p ^ f.val = a := Subtype.ext a.prop
+      have h_pow : a ^ p ^ f.val = a := Subtype.ext (TauCeti.mem_frobeniusFixedSubring.mp a.prop)
       -- `smul_algebraMap_wittFq_eq_iff` moves the question to the image of `[a]` under
       -- `wittToQpBar`, which is `0` or a `(p ^ f - 1)`-th root of unity
       apply smul_algebraMap_wittFq_eq_iff.mpr
