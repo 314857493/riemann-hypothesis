@@ -177,27 +177,25 @@ lemma reducedOrder_rescale {f : ℂ_[p]⟦X⟧} (hf : f ∈ C.integralSeriesRing
     C.reducedOrder_subst (C.rescale_translatedY_mem_of_mem_quadInt hα)
       ((constantCoeff_rescale ..).trans hy₀)]
 
-end QuadIntRescale
-
 /-- The inseparable degree is multiplicative on the ring of integers `quadInt d`. -/
-lemma insepDegree_mul {α β : ℂ} (hα : α ∈ quadInt d) (hβ : β ∈ quadInt d) :
+lemma insepDegree_mul {β : ℂ} (hβ : β ∈ quadInt d) :
     C.insepDegree (α * β) = C.insepDegree α * C.insepDegree β := by
   rw [insepDegree, map_mul, ← rescale_rescale,
     C.reducedOrder_rescale hβ (C.rescale_translatedY_mem_of_mem_quadInt hα), ← insepDegree]
 
 /-- An element `α` of the ring of integers `quadInt d` that is a unit at the place `ιₚ` has the
 inseparable degree one. -/
-lemma insepDegree_eq_one {α : ℂ} (hα : α ∈ quadInt d) (hα_unit : ‖ιₚ α‖ = 1) :
-    C.insepDegree α = 1 := by
+lemma insepDegree_eq_one (hα_unit : ‖ιₚ α‖ = 1) : C.insepDegree α = 1 := by
   refine C.reducedOrder_eq_one (C.rescale_translatedY_mem_of_mem_quadInt hα) ?_ ?_
   · simp [constantCoeff_rescale]
   · simp [coeff_rescale, hα_unit]
 
-lemma insepDegree_pow {α : ℂ} (hα : α ∈ quadInt d) (n : ℕ) :
-    C.insepDegree (α ^ n) = C.insepDegree α ^ n := by
+lemma insepDegree_pow (n : ℕ) : C.insepDegree (α ^ n) = C.insepDegree α ^ n := by
   induction n with
   | zero => simpa using C.insepDegree_eq_one (one_mem _) (by simp)
   | succ n ih => rw [pow_succ, C.insepDegree_mul (pow_mem hα n) hα, ih, pow_succ]
+
+end QuadIntRescale
 
 omit [PrimeSevenModEight d] in
 /-- The torsion value (the value at `0` of the twisted translate) of the square of the sigma
