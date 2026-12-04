@@ -370,6 +370,50 @@ lemma integral_withDensity_mul_eq_mul {𝕜 : Type*} [RCLike 𝕜] {α : GInf E 
   rw [volume_eq_prod, ← prod_withDensity hα hψ.coe_nnreal_ennreal, integral_prod_mul,
     integral_withDensity_eq_integral_smul hψ]
 
+omit [Fintype X] in
+/-- Given a level `A`, a left-invariant s-finite measure `η` on `Y.besselFin` giving
+`Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on `G E ε` with unit `Y.besselGroup`-orbit
+integrals, a level `J`, and a finite cut `T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, the
+product weight `w g = α g.1 * ψ g.2` built from `α g = ∫⁻ u, β (g, u) ∂η` and
+`ψ = indicator T (coverMultiplicity Y.besselFin A T ·)⁻¹` is measurable (along with `α`, `ψ`, and
+`U = {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}`), and its integral over each
+`Y.besselGroup`-orbit equals `U.indicator 1`. -/
+private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
+    {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
+    (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
+    (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
+    {J : Subgroup (Gf E ι)} [hJ : IsLevel J] {T : Finset (Gf E ι ⧸ J)}
+    (hT_stable : ∀ p : Y.besselFin, ↑p ∈ A → ∀ t : Gf E ι ⧸ J, t ∈ T ↔ p • t ∈ T) :
+    let α (g : GInf E ε) : ENNReal := ∫⁻ u : Y.besselFin, β (g, u) ∂η
+    let ψ : Gf E ι ⧸ J → NNReal :=
+      indicator T fun t ↦ (coverMultiplicity Y.besselFin A T t : NNReal)⁻¹
+    let w (g : G E ε) : ENNReal := α g.1 * ψ g.2
+    let U : Set (G E ε) := {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}
+    Measurable α ∧ (Measurable fun g : Gf E ι ↦ ψ g) ∧ Measurable w ∧ MeasurableSet U ∧
+      ∀ t : G E ε, ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t := by
+  intro α ψ w U
+  have hα_meas : Measurable α :=
+    (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
+      ).lintegral_prod_right'
+  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
+  let _ : MulAction Y.besselFin (Gf E ι ⧸ J) := inferInstance
+  let _ : SMul Y.besselFin (Gf E ι ⧸ J) := SemigroupAction.toSMul
+  let _ : HSMul Y.besselFin (Gf E ι ⧸ J) (Gf E ι ⧸ J) := instHSMul
+  have hψ_meas : Measurable fun g : Gf E ι ↦ ψ g :=
+    ((continuous_of_discreteTopology (f := ψ)).comp QuotientGroup.continuous_mk).measurable
+  have hw_meas : Measurable w :=
+    (hα_meas.comp measurable_fst).mul (hψ_meas.coe_nnreal_ennreal.comp measurable_snd)
+  have hU : MeasurableSet U :=
+    (isOpen_ne_fun
+      ((continuous_of_discreteTopology (f := coverMultiplicity Y.besselFin A T)).comp
+        (QuotientGroup.continuous_mk.comp continuous_snd))
+      continuous_const).measurableSet
+  refine ⟨hα_meas, hψ_meas, hw_meas, hU, fun t ↦ ?_⟩
+  calc
+    _ = ∫⁻ u : Y.besselFin, ψ (u⁻¹ • (t.2 : Gf E ι ⧸ J)) ∂η :=
+      lintegral_besselGroup_cutoff_mul hβ_meas hβ η hψ_meas.coe_nnreal_ennreal t
+    _ = _ := lintegral_indicator_inv_coverMultiplicity hη hT_stable t.2
+
 /-- Given a grading `Y` of the hermitian space `V`, a level `A` in `Gf E ι`, a left-invariant
 s-finite measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
 `G E ε` whose integral over every `Y.besselGroup`-orbit for the Haar measure `haar` is one, and a
@@ -397,32 +441,9 @@ private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [IsLev
   -- From the cutoff `β` we build a weight `α g.1 * ψ g.2` whose integral over each orbit is `1` on
   -- `U = {coverMultiplicity ≠ 0}` and `0` off it. Unfolding in stages turns the integral into the
   -- weighted integral of the period; this factors, and the finite part is a sum over `T`.
-  let α (g : GInf E ε) : ENNReal := ∫⁻ u : Y.besselFin, β (g, u) ∂η
-  have hα_meas : Measurable α :=
-    (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
-      ).lintegral_prod_right'
-  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
-  let _ : MulAction Y.besselFin (Gf E ι ⧸ J) := inferInstance
-  let _ : SMul Y.besselFin (Gf E ι ⧸ J) := SemigroupAction.toSMul
-  let _ : HSMul Y.besselFin (Gf E ι ⧸ J) (Gf E ι ⧸ J) := instHSMul
-  let ψ : Gf E ι ⧸ J → NNReal :=
-    indicator T fun t ↦ (coverMultiplicity Y.besselFin A T t : NNReal)⁻¹
-  have hψ_meas : Measurable fun g : Gf E ι ↦ ψ g :=
-    ((continuous_of_discreteTopology (f := ψ)).comp QuotientGroup.continuous_mk).measurable
-  let w (g : G E ε) : ENNReal := α g.1 * ψ g.2
-  have hw_meas : Measurable w :=
-    (hα_meas.comp measurable_fst).mul (hψ_meas.coe_nnreal_ennreal.comp measurable_snd)
-  let U : Set (G E ε) := {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}
-  have hU : MeasurableSet U :=
-    (isOpen_ne_fun
-      ((continuous_of_discreteTopology (f := coverMultiplicity Y.besselFin A T)).comp
-        (QuotientGroup.continuous_mk.comp continuous_snd))
-      continuous_const).measurableSet
-  have h_orbit (t : G E ε) : ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t :=
-    calc
-      _ = ∫⁻ u : Y.besselFin, ψ (u⁻¹ • (t.2 : Gf E ι ⧸ J)) ∂η :=
-        lintegral_besselGroup_cutoff_mul hβ_meas hβ η hψ_meas.coe_nnreal_ennreal t
-      _ = _ := lintegral_indicator_inv_coverMultiplicity hη hT_stable t.2
+  have h_props := orbit_weight_properties A hη hβ_meas hβ hT_stable
+  extract_lets α ψ w U at h_props
+  obtain ⟨hα_meas, hψ_meas, hw_meas, hU, h_orbit⟩ := h_props
   have h_index : stdLevelIndex J ≠ 0 := isCompact_stdLevel.relIndex_ne_zero hJ.isOpen
   have h_finite_part : ∫ g : Gf E ι, ψ g • b g = (stdLevelIndex J : ℂ)⁻¹ *
       ∑ t ∈ T, (coverMultiplicity Y.besselFin A T t : ℂ)⁻¹ * b t :=
