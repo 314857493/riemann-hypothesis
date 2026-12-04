@@ -187,7 +187,7 @@ lemma of_mem (hB : IsSeriesGenerator B T) {f : ℂ_[p]⟦X⟧} (hf : f ∈ B) (h
   let φ : TauCeti.FormalCoordinate (valRingCp p) := ⟨F, hF₀, by simp [hF₁]⟩
   have h_surj : (subst F : (valRingCp p)⟦X⟧ → (valRingCp p)⟦X⟧).Surjective := by
     simpa [Function.Surjective, φ] using φ.substAlgEquiv.surjective
-  refine ⟨hf₀, hf₁, fun S ↦ ?_⟩
+  refine ⟨hf₀, hf₁, fun _ ↦ ?_⟩
   rw [hB.mem_iff, h_surj.exists]
   simp only [subst_seriesToCp_subst hT₀ hF₀]
 
