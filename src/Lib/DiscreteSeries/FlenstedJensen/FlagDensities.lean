@@ -378,6 +378,50 @@ lemma abs_det_logDerivU_unitary_factor (ho : o.Injective) {ε ε' : n → ℤˣ}
     LinearMap.ext fun v ↦ by simp [h_log, conjTranspose_logDerivU c_diff]
   rw [h_comp, det_comp, abs_mul, abs_det_lowerLiePart ho ε (tri _ hy) (pos _ hy) ε']
 
+/-- Change of variables in Cayley's chart along the unitary factor `y ↦ Φ (x * cayleyChart y)`:
+for any choice of unitary-Borel factorisation `Φ y * B y = y` on `openOrbit ε o`, there is a
+scalar rotation `u ∈ USign ε` bounding the pulled-back integral on `S ∩ D` by the Haar integral
+over `USign ε`. -/
+private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) (ε ε' : n → ℤˣ)
+    (x : GL n ℂ) {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → Matrix n n ℂ}
+    (tri : ∀ y ∈ openOrbit ε o, IsBorelMatrix o (B y))
+    (pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < B y i i)
+    (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y)
+    (Φ_eq : ∀ y ∈ openOrbit ε o, y * (B y)⁻¹ = Φ y)
+    (hS : MeasurableSet
+      {y : Matrix n n ℝ | (x : Matrix n n ℂ) * cayleyChart (signMatrix ε') y ∈ openOrbit ε o}) :
+    let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
+    let D : Set (Matrix n n ℝ) := {y | (cayleyDenom (signMatrix ε') y).det ≠ 0}
+    let S : Set (Matrix n n ℝ) := {y | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o}
+    ∃ u : USign ε, ∀ F : USign ε → ENNReal,
+      ∫⁻ y in S ∩ D,
+        .ofReal (‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 *
+          cayleyDensity (signMatrix ε') y / volU (Fintype.card n)) * F (u * Φ (x * c y)) ≤
+        ∫⁻ g, F g := by
+  intro c D S
+  -- `c y * (B (x * c y))⁻¹ = x⁻¹ * Φ (x * c y)` is a factorisation for `U(ε')`, which is unique.
+  have inj : (S ∩ D).InjOn fun y ↦ Φ (x * c y) := by
+    rintro z ⟨hzS, hzD⟩ y ⟨hyS, hyD⟩ (hΦ : Φ (x * c z) = Φ (x * c y))
+    have h_eq : c z * (B (x * c z))⁻¹ = c y * (B (x * c y))⁻¹ :=
+      x.isUnit.mul_left_cancel (by simp only [← mul_assoc, Φ_eq _ hzS, Φ_eq _ hyS, hΦ])
+    have h_pos (i : n) : 0 < (B (x * c y))⁻¹ i i / (B (x * c z))⁻¹ i i := by
+      simp [(tri _ hzS).inv_apply_diag ho, (tri _ hyS).inv_apply_diag ho, pos _ hzS, pos _ hyS]
+    exact cayleyChart_injOn hzD hyD
+      ((tri _ hzS).inv.unitary_eq_of_mul_eq ho ε' (tri _ hyS).inv h_eq h_pos)
+  -- The Jacobian is the density of `c` times the modulus character of `B (x * c y)`.
+  have jac (y : Matrix n n ℝ) (hy : y ∈ S ∩ D) : DifferentiableAtU (fun z ↦ Φ (x * c z)) y ∧
+      |(skewCoords ∘ₗ logDerivU (fun z ↦ Φ (x * c z)) y).det| =
+        ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 * cayleyDensity (signMatrix ε') y := by
+    obtain ⟨hyS, hyD⟩ := hy
+    obtain ⟨c_diff : DifferentiableAtU c y, c_jac⟩ := abs_det_logDerivU_cayleyChart hyD
+    have Φ_diff : DifferentiableAt ℝ (fun v : Matrix n n ℂ ↦ (Φ v : Matrix n n ℂ)) (x * c y) :=
+      (hasFDerivAt_unitary_factor_of_mem_openOrbit ho ε tri pos factor hyS).differentiableAt
+    refine ⟨Φ_diff.comp (f := fun z ↦ (x : Matrix n n ℂ) * c z) y (c_diff.const_mul _), ?_⟩
+    rw [abs_det_logDerivU_unitary_factor ho tri pos factor x c_diff hyS, c_jac]
+  exact (Haar.lintegral_chart_rotate_le (.refl ℝ (Matrix n n ℝ)) (.id volume)
+    (hS.inter (by measurability)) inj (fun y hy ↦ (jac y hy).1)
+    fun y hy ↦ (jac y hy).2).exists.elim fun t ht ↦ ⟨circleScalar t, ht⟩
+
 /-- Change of variables on flags. Let `o` be injective, `B` its triangular group, `x` invertible and
 `f` a real density on flags (it scales under `B` by the modulus character). Then the integral of the
 positive part of `f` over `x U(ε') ∩ U(ε) B`, for the Haar measure `volume` of `U(ε')` (in Cayley's
@@ -400,33 +444,12 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
   have h_open : IsOpen {g : USign ε' | (x : Matrix n n ℂ) * g ∈ openOrbit ε o} :=
     (isOpen_openOrbit ε o).preimage (by fun_prop)
   have hS : MeasurableSet S := measurable_cayleyChart h_open.measurableSet
-  -- `c y * (B (x * c y))⁻¹ = x⁻¹ * Φ (x * c y)` is a factorisation for `U(ε')`, which is unique.
-  have inj : (S ∩ D).InjOn fun y ↦ Φ (x * c y) := by
-    rintro z ⟨hzS, hzD⟩ y ⟨hyS, hyD⟩ (hΦ : Φ (x * c z) = Φ (x * c y))
-    have h_eq : c z * (B (x * c z))⁻¹ = c y * (B (x * c y))⁻¹ :=
-      x.isUnit.mul_left_cancel (by simp only [← mul_assoc, Φ_eq _ hzS, Φ_eq _ hyS, hΦ])
-    have h_pos (i : n) : 0 < (B (x * c y))⁻¹ i i / (B (x * c z))⁻¹ i i := by
-      simp [(tri _ hzS).inv_apply_diag ho, (tri _ hyS).inv_apply_diag ho, pos _ hzS, pos _ hyS]
-    exact cayleyChart_injOn hzD hyD
-      ((tri _ hzS).inv.unitary_eq_of_mul_eq ho ε' (tri _ hyS).inv h_eq h_pos)
-  -- The Jacobian is the density `w y` of `c` times the modulus character `m y` of `B (x * c y)`.
   let w (y : Matrix n n ℝ) : ℝ := cayleyDensity (signMatrix ε') y
   let m (y : Matrix n n ℝ) : ℝ := ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2
-  have jac (y : Matrix n n ℝ) (hy : y ∈ S ∩ D) : DifferentiableAtU (fun z ↦ Φ (x * c z)) y ∧
-      |(skewCoords ∘ₗ logDerivU (fun z ↦ Φ (x * c z)) y).det| = m y * w y := by
-    obtain ⟨hyS, hyD⟩ := hy
-    obtain ⟨c_diff : DifferentiableAtU c y, c_jac⟩ := abs_det_logDerivU_cayleyChart hyD
-    have Φ_diff : DifferentiableAt ℝ (fun v : Matrix n n ℂ ↦ (Φ v : Matrix n n ℂ)) (x * c y) :=
-      (hasFDerivAt_unitary_factor_of_mem_openOrbit ho ε tri pos factor hyS).differentiableAt
-    refine ⟨Φ_diff.comp (f := fun z ↦ (x : Matrix n n ℂ) * c z) y (c_diff.const_mul _), ?_⟩
-    rw [abs_det_logDerivU_unitary_factor ho tri pos factor x c_diff hyS, c_jac]
-  -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
   let vol : ℝ := volU (Fintype.card n)
-  obtain ⟨u, change⟩ : ∃ u : USign ε, ∀ F : USign ε → ENNReal,
-      ∫⁻ y in S ∩ D, .ofReal (m y * w y / vol) * F (u * Φ (x * c y)) ≤ ∫⁻ g, F g :=
-    (Haar.lintegral_chart_rotate_le (.refl ℝ (Matrix n n ℝ)) (.id volume)
-      (hS.inter (by measurability)) inj (fun y hy ↦ (jac y hy).1)
-      fun y hy ↦ (jac y hy).2).exists.elim fun t ht ↦ ⟨circleScalar t, ht⟩
+  -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
+  obtain ⟨u, change⟩ :=
+    exists_lintegral_cayleyChart_unitary_factor_le ho ε ε' x tri pos factor Φ_eq hS
   let F (g : USign ε) : ENNReal :=
     {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator (.ofReal ∘ f) g
   have pointwise (y : Matrix n n ℝ) :
