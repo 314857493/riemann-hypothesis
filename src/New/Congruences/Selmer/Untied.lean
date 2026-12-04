@@ -357,6 +357,14 @@ variable [ThePrime ℓ] (hp : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN : N ≠ 
 
 include hp hN h_unr h_triv_of_V h_geom_sum
 
+omit [NumberField.IsCMField E] [ThePrime ℓ] hp hN h_unr h_triv_of_V h_geom_sum in
+/-- An element `g` acting trivially on `ρ` modulo `ℓ ^ M` fixes every vector over `QuotSpan (ℓ ^ M)`
+after base change along `e : O →+* O'`. -/
+private lemma map_smul_eq_self_of_reduceModPow_eq_one {g : Gal(Ω/E)}
+    (hg : reduceModPow ℓ M ρ g = 1) (u : n → QuotSpan (ℓ ^ M : O')) :
+    (ρ g).map e • u = u := by
+  simpa using map_smul_eq_of_reduceModPow_eq (hg.trans (map_one _).symm) e u
+
 omit h_triv_of_V in
 /-- Under the assumptions of `frob_sub_one_smul_tie_eq_zero_of_selmerOnLine` (without the
 hypothesis `h_triv_of_V` at `V i`), for `z ∈ selmerOnLine ℓ M ρ P₀ J d i e y S L` and a prime
@@ -391,9 +399,7 @@ private lemma frob_sub_one_smul_tameGenerator_eq_of_selmerOnLine
       ⟨hv_off, hv_star_off⟩ b)
   have hγ_act (u : n → QuotSpan (ℓ ^ M : O')) :
       pointTwist lam x e ρ γ • u = (1 + e ((d v).2 i) * y) • u := by
-    rw [pointTwist, hψγ, smul_assoc,
-      show (ρ γ).map e • u = u by
-        simpa using map_smul_eq_of_reduceModPow_eq (hγ.trans (map_one _).symm) e u]
+    rw [pointTwist, hψγ, smul_assoc, map_smul_eq_self_of_reduceModPow_eq_one e hγ u]
   have hφ_twist : pointTwist lam x e ρ φ = (1 + y) • (ρ φ).map e := by rw [pointTwist, hψφ]
   have h_eq : (pointTwist lam x e ρ φ - 1) • z γ = (pointTwist lam x e ρ γ - 1) • z φ :=
     hp.frob_sub_one_smul_eq h_unr e h_geom_sum (fun w : J ↦ dvd_mul_left y _) hz v b
@@ -432,10 +438,9 @@ lemma frob_sub_one_smul_tie_eq_zero_of_selmerOnLine
   have h_slope : (e ((d v).2 i) * y) • z φ = e ((d v).2 i) • (Φ - 1) • z φ := by
     by_cases hs : (d v).2 i = 0
     · simp [hs]
-    · have hφ : (ρ φ).map e • z φ = z φ := by
-        simpa using map_smul_eq_of_reduceModPow_eq
-          ((h_triv_of_V φ (hp.apply_idOrConjInv_of_slope_ne_zero v.property hs b)).trans
-            (map_one _).symm) e (z φ)
+    · have hφ : (ρ φ).map e • z φ = z φ :=
+        map_smul_eq_self_of_reduceModPow_eq_one e
+          (h_triv_of_V φ (hp.apply_idOrConjInv_of_slope_ne_zero v.property hs b)) (z φ)
       simp [Φ, sub_smul, add_smul, mul_smul, hφ]
   change (Φ - 1) • (z γ - e ((d v).2 i) • z φ) = 0
   rw [smul_sub, h_commute, smul_comm, h_slope, sub_self]
