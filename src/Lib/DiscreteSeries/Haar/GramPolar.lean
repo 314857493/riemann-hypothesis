@@ -293,9 +293,8 @@ theorem exists_mul_eq {Y : Matrix ι ι ℂ} (hY : gramCoords J Y ∈ V) :
   have h_unit : IsUnit Z.det := (isUnit_iff_isUnit_det Z).1 (hσ.isUnit hY)
   have h_gram : Yᴴ * J * Y = Zᴴ * J * Z := by
     simp only [← hermOfReal_gramCoords IsHermitianInvolution.isHermitian, Z, hσ.gramCoords_eq hY]
-  have h_mem : (Y * Z⁻¹)ᴴ * J * (Y * Z⁻¹) = J := by
-    rw [gram_mul, h_gram, ← gram_mul, mul_nonsing_inv Z h_unit, conjTranspose_one, Matrix.one_mul,
-      Matrix.mul_one]
+  have h_mem : (Y * Z⁻¹)ᴴ * J * (Y * Z⁻¹) = J :=
+    conjTranspose_mul_inv_mul_mul_mul_inv h_unit h_gram.symm
   exact ⟨U.of IsHermitianInvolution.isUnit _ h_mem, nonsing_inv_mul_cancel_right Z Y h_unit⟩
 
 /-- Let `J` be a hermitian involution (`Jᴴ = J`, `J² = 1`). Let `σ` be a section of the Gram map

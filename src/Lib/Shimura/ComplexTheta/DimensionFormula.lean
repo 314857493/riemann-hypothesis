@@ -1,5 +1,6 @@
 module
 
+import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -228,32 +229,27 @@ include hp
 /-- For Appell–Humbert data (B, χ) (instance `hB`) whose Riemann form is positive (instance `hp`)
 there is a nonzero theta function of type (B, χ). -/
 lemma IsAppellHumbert.exists_mem_thetaSpace_ne_zero : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := by
-  -- `T` is minus the part of `B` that is complex-linear in the first variable, so that `B + T` is
-  -- hermitian, with the same Riemann form. Its Poincaré series is not zero at some point `(w, w)`.
-  let T : RealComplexForm V := (I / 2) • (B ∘L .lsmul ℝ ℂ I + I • B)
-  have T_symm {u v : V} : T u v = T v u :=
-    congrArg (fun w : ℂ ↦ I / 2 * w) (hB.linearPart_symm u v)
-  -- As `T` is symmetric, its Riemann form vanishes, and `(B + T, χ)` are Appell–Humbert data.
-  have h_riem : (B + T).riemannForm = B.riemannForm := by
-    ext u v
-    simp [riemannForm_def, T_symm]
-  have hB' : IsAppellHumbert (B + T) χ :=
-    { re_symm := fun u v ↦ by simp [hB.re_symm u v, T_symm]
-      norm_eq_one := hB.norm_eq_one
-      semicharacter := by simpa [h_riem] using hB.semicharacter }
-  -- The real part of `(B + T) x x` is `π E(x, i x)`, positive for `x ≠ 0`.
-  have h_re (x : V) : ((B + T) x x).re = Real.pi * B.riemannForm x (I • x) := by
-    simp [T, riemannForm_def, field]
-    ring
-  have pos : ∀ x ≠ 0, 0 < ((B + T) x x).re := fun x hx ↦ by
-    rw [h_re x]
-    exact mul_pos Real.pi_pos (hp.riemannForm_pos x hx)
-  obtain ⟨-, -, series_mem, -, w, hw⟩ := hB'.poincareSeries_mem_thetaSpace_and_quotMean pos
-  -- A factor without zeros carries theta functions for `B + T` to theta functions for `B`.
-  have mem : (fun z ↦ ((B z z - (B + T) z z) / 2).exp * (B + T).poincareSeries χ w z) ∈
-      B.thetaSpace χ :=
-    hB'.exp_mul_mem_thetaSpace hB h_riem (fun _ _ ↦ rfl) (series_mem w)
-  exact ⟨_, mem, fun h_zero ↦ mul_ne_zero (exp_ne_zero _) hw (congrFun h_zero w)⟩
+  -- The positive Appell–Humbert datum gives a nonzero theta function by the Poincaré series.
+  let D : TauCeti.AppellHumbertData L :=
+    { form := B
+      re_form_comm := hB.re_symm
+      semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (hB.norm_eq_one l l.property)⟩
+      semichar_add_eq_circleExp_mul_mul l m := by
+        ext
+        simp only [Submodule.coe_add, hB.semicharacter l l.property m m.property, riemannForm_def]
+        rw [mul_comm (χ l * χ m), ← mul_assoc]
+        congr 2
+        push_cast
+        field_simp [Real.pi_ne_zero] }
+  have hD : D.IsPositive :=
+    TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
+      (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
+        simpa [D, ContinuousLinearMap.riemannForm_apply, riemannForm_def] using
+          hp.riemannForm_pos u hu)
+  obtain ⟨g, hg, hg_ne⟩ := hD.exists_mem_thetaSpace_ne_zero
+  obtain ⟨h_an, h_trans⟩ := (D.mem_thetaSpace_iff).mp hg
+  refine ⟨g, ⟨h_an, fun l hl z ↦ ?_⟩, hg_ne⟩
+  simpa [D, TauCeti.AppellHumbertData.factor_def] using h_trans ⟨l, hl⟩ z
 
 /-- For Appell–Humbert data (B, χ) with positive Riemann form (instances `hB`, `hp`), `L` has finite
 index in its dual lattice, as both are full lattices. -/
