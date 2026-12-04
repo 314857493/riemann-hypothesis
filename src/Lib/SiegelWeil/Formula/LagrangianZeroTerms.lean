@@ -603,10 +603,8 @@ lemma exists_zeroTerm_normalisedTorus_le {K : Set (G E s)} (Z : Matrix r n (𝔸
     P'.kAdelic +
       Z * g.adeleMatrix * P.kAdelic * δu.val * P.kCoord * κ.adeleMatrix * P'.kAdelic := by
     rw [← Matrix.one_mul a.val, ← hZ, Matrix.mul_assoc, ← ha]
-    simp only [Splitting.levi, eq_zero iAdelic, Pi.zero_apply, Matrix.zero_mul, add_zero,
-      coe_units_inv, MonoidHom.mk'_apply, adeleMatrix_mul, adeleMatrix_ofMatrix,
-      Matrix.mul_add, ← Matrix.mul_assoc, Matrix.add_mul, ← hu, δx, δu]
-    abel
+    simp [δx, δu, ← hu, Splitting.levi, add_comm, Matrix.mul_add, Matrix.add_mul,
+      eq_zero iAdelic, ← Matrix.mul_assoc]
   have h_mem : (δu.det⁻¹ * a.det).val ∈ blockDet '' K ×ˢ maxCompact E s ×ˢ box ×ˢ box :=
     ⟨(g, κ, δu⁻¹.val, δx⁻¹.val), ⟨hg, hκ, dyadicDiag_inv_mem u, dyadicDiag_inv_mem x⟩,
       by simp [blockDet, h_schur, det_fromBlocks₂₂ .., ← Matrix.mul_assoc]⟩

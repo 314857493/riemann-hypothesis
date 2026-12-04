@@ -333,16 +333,8 @@ private lemma dsCoeff_eq_flenstedJensen_shift (hl : l.HasGap h) (g : USign ε)
   have h_left := flenstedJensen_shift_eq_conj hl (u := u) (by simp [u]; grind) hg_acc hug_acc
   have h_right := flenstedJensen_shift_eq_conj hl (u := vᴴ)
     (X := ((1 - u) * (g : Matrix n n ℂ))ᴴ) (by simp [v]; grind)
-    (by
-      have h := hug_acc
-      simp only [IsAccretive, conjTranspose_mul, conjTranspose_sub, conjTranspose_one,
-        conjTranspose_conjTranspose] at h ⊢
-      rwa [add_comm] at h)
-    (by
-      have h := hy_acc
-      simp only [IsAccretive, conjTranspose_mul, conjTranspose_sub, conjTranspose_one,
-        conjTranspose_conjTranspose] at h ⊢
-      rwa [add_comm] at h)
+    (by simpa [IsAccretive, add_comm] using hug_acc)
+    (by simpa [IsAccretive, add_comm] using hy_acc)
   rw [dsCoeff_eq_flenstedJensen hl (one_mem _) (by simpa using hg_acc)]
   simpa [u, v] using (h_right.trans (congrArg _ h_left)).symm
 

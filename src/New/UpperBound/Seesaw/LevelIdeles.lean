@@ -80,9 +80,7 @@ lemma v_alpha_mul_star_eq_ideleA_norm_mul_M :
       w.valuation D.E (D.M : D.E) := by
     simp [← h_piM_mul_star, v_chosenIdele]
   rw [← h_α, ← h_norm]
-  simp only [Units.coe_star, star_mul', star_star, IsDedekindDomain.FiniteAdeleRing.mul_apply,
-    finAdele_star_apply, map_mul, v_conjLoc]
-  rw [mul_mul_mul_comm, mul_comm (v (D.chosenIdele.val (star w)))]
+  simp [mul_assoc, mul_comm, mul_left_comm]
 
 end IdeleValuations
 
