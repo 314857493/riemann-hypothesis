@@ -479,7 +479,7 @@ lemma exists_isQuadraticStep (E : Type) [Field E] [EmbeddedNumberField E] [IsCMF
   let h_quad : HasQuadSubfield D (stepField χ) := {}
   refine ⟨χ, D, h_quad,
     { isStep := h_step
-      exists_mul_mem_of_inertiaAbove_subset := ⟨P.q, fun H hH g ↦
+      exists_mul_mem_of_inertiaAbove_subset := ⟨P.q, fun _ hH g ↦
         exists_mul_mem_ker_symmetrise_inf_ker hb hb_ne hnP hσ_inertia hσ_sym hH g⟩
       isSplitPrimeToDisc_below := by
         simp +contextual [IsSplitPrimeToDisc.of_mem, hM, mul_assoc, mul_mem_right]

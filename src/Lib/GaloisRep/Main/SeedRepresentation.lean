@@ -325,7 +325,7 @@ private lemma New.GaloisRep.card_eq_and_eventually_charpoly_eq_of_hasNoSmallRela
   have h_twisted : ∀ᶠ g : decompGroup Gal(Ω/E) A in nearOne (decompGroup Gal(Ω/E) A),
       G.aeval (fun i : Fin b × Fin b ↦
         (cyclotomicGp (j g) ^ (-k i.1)).val • j g • T⁻¹.val.uncurry i) = 0 := by
-    filter_upwards [h_entries, h_near] with g h_eq h_zero using by rwa [← h_eq]
+    filter_upwards [h_entries, h_near] with g h_eq _ using by rwa [← h_eq]
   -- `convert`: the entries of the cocharacter matrix `diagonal (LaurentPolynomial.T ∘ k)` times
   -- `T⁻¹` appear only after the matrix product is expanded inside `aeval`.
   convert aeval_cocharacter_eq_zero (fun i : Fin b × Fin b ↦ k i.1) T⁻¹.val.uncurry G
