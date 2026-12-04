@@ -58,12 +58,9 @@ open Matrix MeasureTheory Measure ENNReal Fintype FloorGroups InnerProductSpace 
 variable {A ι : Type} {𝔰 : Shape} [SemilocalField A] [StarRing A] [P : IntegralPlace A]
   [Fintype ι] [DecidableEq ι] {m : ℕ} {T : 𝔰.Form A} [IsHermitianUnit T.splitGram]
 
-variable {F : PlaceData ι T (m + 1)} {x y : T.G} (Z : F.IntermediateGroup)
+variable {F : PlaceData ι T (m + 1)}
 
 namespace IntegralPlace.IsLargeLatticeData
-
-variable {j K : ℕ} (r t : ℕ) {p q : ℕ → Aˣ} {ξ : Aˣ} {Γ : Gauge F} (hj : j ≤ 𝔰.ϱ)
-  (hr : r + 10 ^ 8 * 𝔰.n ^ 4 ≤ 𝔰.k) (ht : t + 10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.k)
 
 /-- The shell of an ideal `J` of `R = P.integers`: the positions `x` for which `J` is the set of the
 common denominators in `R` of the entries of `(x - 1) / g`, where `g = F.levelUnit`. -/
@@ -193,11 +190,10 @@ theorem two_pow_clog_le_two_mul {N : ℕ} (hN : N ≠ 0) : 2 ^ Nat.clog 2 N ≤ 
 
 variable [h : IsLargeLatticeData F]
 
-variable (Γ) in
 /-- Let `F` be a large lattice datum and `Γ` a gauge. Then the dyadic shell `F.dyadicShell t` lies
 in the union of `Γ'.positionsOfSize` over at most `2 (2 ^ t) ^ (9 n)` gauges `Γ'`, each with
 `Γ'.loss ≤ Γ.loss (2 ^ t)²`. -/
-private theorem exists_cover_dyadicShell :
+private theorem exists_cover_dyadicShell (t : ℕ) (Γ : Gauge F) :
     ∃ 𝒢 : Finset (Gauge F), (#𝒢 : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ (9 * 𝔰.n) ∧
       F.dyadicShell t ⊆ ⋃ Γ' ∈ 𝒢, Γ'.positionsOfSize ∧
       ∀ Γ' ∈ 𝒢, Γ'.loss ≤ Γ.loss * (2 ^ t) ^ 2 := by
