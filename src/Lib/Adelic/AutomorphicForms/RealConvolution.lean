@@ -677,15 +677,8 @@ private lemma exists_finset_tsum_enorm_indicator_le {E n : Type} [Field E] [CMTy
       change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ = 0
       rw [Set.indicator_of_notMem (mt (hmem δ) hδ)]
       exact eNorm_zero]
-    apply Finset.sum_le_sum
-    intro δ _
-    by_cases hu : (δ * γ₀).val * g ∈ S
-    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-      rw [Set.indicator_of_mem hu]
-      exact hf _
-    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-      rw [Set.indicator_of_notMem hu]
-      simp
+    exact Finset.sum_le_sum fun δ _ ↦
+      (eNorm_indicator_le_eNorm_self (s := S) f ((δ * γ₀).val * g)).trans (hf _)
   · push Not at h
     simp [Set.indicator_of_notMem, h]
 
