@@ -181,20 +181,6 @@ lemma mapDomain_fst_apply (γ : X × K →₀ ℕ) (x : X) :
   classical simp [Finsupp.mapDomain, Finsupp.sum_fintype, Finsupp.single_apply,
     Fintype.sum_prod_type]
 
-/-- Over a domain of characteristic zero, the coefficient of `z ^ γ` in `F (∑ a_k z_k)` is `a ^ γ`
-times a product of multinomial coefficients times the coefficient of `F` whose exponent adds up the
-copies of each variable in `γ`. -/
-lemma coeff_copySubst [IsDomain R] [CharZero R] (a : K → R) (F : MvPowerSeries X R)
-    (γ : X × K →₀ ℕ) :
-    coeff γ (copySubst a F) = (∏ y : X × K, a y.2 ^ γ y) *
-      (∏ x : X, multinomial univ fun k : K ↦ γ (x, k) : ℕ) * coeff (γ.mapDomain Prod.fst) F := by
-  rw [copySubst_eq_tauCeti, MvPowerSeries.coeff_copySubst, Nat.cast_prod]
-  congr 1; congr 1
-  · exact prod_subset (subset_univ _) fun y _ hy ↦ by rw [Finsupp.notMem_support_iff.1 hy, pow_zero]
-  · exact prod_subset (subset_univ _) fun x _ hx ↦ by
-      simp [multinomial, show ∀ k, γ (x, k) = 0 by
-        simpa [mapDomain_fst_apply] using Finsupp.notMem_support_iff.1 hx]
-
 /-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
 `F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
 the copies of each variable. -/
