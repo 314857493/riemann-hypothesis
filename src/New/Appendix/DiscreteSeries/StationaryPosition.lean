@@ -212,12 +212,12 @@ lemma alternatingSignForm_polyVec_erase_X_pow_mul
     ite_eq_right (by lia)]
 
 /-- Let the `L` decreasing roots `μ i` of `p = nodal univ μ` lie below the `L'` increasing roots
-`μ' j` of `q = nodal univ μ'`, where `L = L' + 2 d + 1`, and let `q_j = q / (t - μ' j)`. Here
+`μ' j` of `q = nodal univ μ'`, where `L' ≤ L`, and let `q_j = q / (t - μ' j)`. Here
 `polyVec μ μ' F` is the vector with the entries `F (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and
 `alternatingSignForm x y` is the alternating sum `∑ i, (-1) ^ i x i y i`. For the vectors of `q_j`
 and `q_j'` it is `0` if `j ≠ j'`, and `(-1) ^ (L' + 1) q' (μ' j) / p (μ' j)` if `j = j'`: the
 quotient `q_j / ((t - μ' j') p)` has a pole besides the roots of `p` only when `j = j'`. -/
-lemma alternatingSignForm_polyVec_nodal_erase (hL : L = L' + 2 * d + 1)
+lemma alternatingSignForm_polyVec_nodal_erase (hL : L' ≤ L)
     (j j' : Fin L') :
     alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
       (polyVec μ μ' (nodal (univ.erase j') μ')) =
@@ -231,8 +231,8 @@ lemma alternatingSignForm_polyVec_nodal_erase (hL : L = L' + 2 * d + 1)
     rw [eval_mul, eval_nodal_eq_mul_erase j', ← mul_assoc,
       mul_div_mul_right _ _ (eval_nodal_not_at_node fun k _ ↦ (h.lt i k).ne), mul_comm]
   have h_degree : (nodal (univ.erase j) μ').natDegree < Fintype.card (Fin L) := by
-    rw [natDegree_nodal, card_erase_of_mem (mem_univ j), card_fin, Fintype.card_fin]
-    lia
+    rw [natDegree_nodal, Fintype.card_fin]
+    exact (card_erase_lt_of_mem (mem_univ j)).trans_le (by simpa using hL)
   simp_rw [h.alternatingSignForm_polyVec, h_quotient]
   rw [sum_eval_div_sub_mul_eval_derivative_nodal h.strictAnti.injective (fun i ↦ (h.lt i j').ne')
     h_degree]
@@ -241,10 +241,10 @@ lemma alternatingSignForm_polyVec_nodal_erase (hL : L = L' + 2 * d + 1)
   · simp [eval_nodal_at_node (mem_erase_of_ne_of_mem (Ne.symm hj) (mem_univ j'))]
 
 /-- Let the `L` decreasing roots `μ i` of `p = nodal univ μ` lie below the `L'` increasing roots
-`μ' j` of `q = nodal univ μ'`, where `L = L' + 2 d + 1`, and let `q_j = q / (t - μ' j)`. The vectors
+`μ' j` of `q = nodal univ μ'`, where `L' ≤ L`, and let `q_j = q / (t - μ' j)`. The vectors
 of the `q_j`, each scaled by `isometryScale μ μ' j = |p (μ' j) / q' (μ' j)| ^ (1 / 2)`, are
 orthogonal for `alternatingSignForm`, and the vector of index `j` has the norm `(-1) ^ j`. -/
-lemma isometryScale_mul_alternatingSignForm (hL : L = L' + 2 * d + 1)
+lemma isometryScale_mul_alternatingSignForm (hL : L' ≤ L)
     (j j' : Fin L') :
     isometryScale μ μ' j * isometryScale μ μ' j' *
       alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
@@ -530,11 +530,11 @@ lemma IsSteep.gram_positionVec (hl : IsSteep l B e) (h : AreOppositeNodes μ μ'
   rw [h_real, h.alternatingSignForm_polyVec_X_pow_mul_X_pow_mul hL (by lia)]
   simp [apply_ite Complex.ofReal]
 
-/-- If `l` is steep, the nodes are opposite and `L = L' + 2 d + 1`, the columns outside `X` of
+/-- If `l` is steep, the nodes are opposite and `L' ≤ L`, the columns outside `X` of
 `positionIsometry`, which are the scaled `[q_j] = polyVec μ μ' (q / (t - μ' j))`, are orthogonal
 with the norms `+1, -1, …` for the form with the matrix `signMatrix ε`. -/
 lemma IsSteep.gram_positionIsometry_inr [DecidableEq X]
-    (hl : IsSteep l B e) (h : AreOppositeNodes μ μ') (hL : L = L' + 2 * d + 1) (j j' : Fin L') :
+    (hl : IsSteep l B e) (h : AreOppositeNodes μ μ') (hL : L' ≤ L) (j j' : Fin L') :
     ((positionIsometry e e' μ μ')ᴴ * signMatrix ε * positionIsometry e e' μ μ')
       (e' (Sum.inr j)) (e' (Sum.inr j')) = if j = j' then (-1) ^ j.val else 0 := by
   let w (j : Fin L') : Fin L → ℝ := polyVec μ μ' (nodal (univ.erase j) μ')
@@ -586,7 +586,7 @@ lemma IsSteep.isPosition [DecidableEq X]
     · obtain ⟨x' | j', rfl⟩ := e'.surjective j'
       · rw [hl.conjTranspose_mul_signMatrix_mul_apply]
         simp [positionIsometry_apply_inl, positionIsometry_apply_inl_inr, signMatrix]
-      · rw [hl.gram_positionIsometry_inr h hL]
+      · rw [hl.gram_positionIsometry_inr h (by lia)]
         simp [signMatrix, diagonal_apply, h_alt]
   orthogonal := by
     ext j a
