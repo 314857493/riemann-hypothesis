@@ -532,24 +532,6 @@ lemma New.Exchange.integral_norm_mul_indicator {a : NumberField.RingOfIntegers E
   rw [integral_prod_mul fun r ↦ ‖ψ r‖]
   simp [(isOpen_principalLevel ha).measurableSet]
 
-/-- For `F` of level `a`, the integral of `ψ` times the indicator function of the level against the
-translate of `F` by `x` is the volume of the level times `realConv ψ F x`, the integral of
-`r ↦ ψ r * F (x * (r, 1))` over the real group (right convolution). -/
-lemma New.Exchange.integral_mul_indicator_mul_eq_smul_realConv {F : G E s → ℂ}
-    {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) (hF_level : HasLevel F (principalLevel n a))
-    (ψ : GInf E s → ℂ) (x : G E s) :
-    ∫ h : G E s, ψ h.1 * indicator (principalLevel n a) 1 h.2 * F (x * h) =
-      volume.real (principalLevel n a : Set (Gf E n)) • realConv ψ F x := by
-  have split (h : G E s) : ψ h.1 * indicator (principalLevel n a) 1 h.2 * F (x * h) =
-      ψ h.1 * F (x * (h.1, 1)) * indicator (principalLevel n a) (fun _ ↦ 1) h.2 := by
-    by_cases h_mem : h.2 ∈ principalLevel n a
-    · simp [h_mem, ← hF_level _ h_mem (x * (h.1, 1)), mul_assoc]
-    · simp [h_mem]
-  simp_rw [split, volume_eq_prod]
-  rw [integral_prod_mul fun r ↦ ψ r * F (x * (r, 1)),
-    integral_indicator_const _ (isOpen_principalLevel ha).measurableSet, mul_smul_one]
-  rfl
-
 /-- The kernel of a Poincaré series: the function `φ` of the real part of `g` times the indicator
 function of the level `K` at its finite part. -/
 noncomputable def New.Exchange.poincareKernel (φ : GInf E s → ℂ) (K : Subgroup (Gf E n))
@@ -751,7 +733,8 @@ private lemma New.Exchange.integral_poincareKernel_inlLine_mul_eq_smul_realConv 
         φ (inl s 1 ∘ h.1) * indicator (principalLevel n a) 1 h.2 := by
     simpa [map_mul, ← mul_assoc] using
       poincareKernel_mul_inlLine φ (g := 1) (Subgroup.one_mem _) h
-  rw [← integral_mul_left_eq_self _ x, ← integral_mul_indicator_mul_eq_smul_realConv ha hF_level]
+  rw [← integral_mul_left_eq_self _ x, ← integral_mul_indicator_mul_eq_smul_realConv
+    (isOpen_principalLevel ha).measurableSet hF_level]
   simp only [kernel_base]
 
 /-- The period of a Poincaré series of deep level is its main term, up to a small error. Let `E`
