@@ -882,6 +882,46 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
     _ = derivativeSum e ψ L I 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
         derivativeSum_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) hM hI_dvd hI_one φ le_rfl _ 0
 
+/-- The maps `S, g ↦ derivativeSum e ψ L S 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) g)` form a
+Kolyvagin system (`IsKolyvaginSystem`) for the character `cyclotomicPowDirichlet l (e + 1) ψ`,
+Galois element `γ : Gal(Ω/ℚ)`, modulus `N ≠ 0`, prime `l`, prime `p`, and finite set of primes `P`.
+Here `O` is a commutative `ℤ_[l]`-algebra whose quotient `QuotSpan (l ^ n : O)` carries a
+`ZMod (l ^ n)`-algebra structure, `ψ` is an `O`-valued Dirichlet character mod `N`, `n`, `e`, and
+`c` are natural numbers, `B : ClosurePlace` is a place of `Ω`, `y : QZ → DiscreteUnits Ω` is a
+family whose powers `l ^ n • y` form a Jacobi family (`IsJacobiFamily p B c M'`) at every nonzero
+level `M'` with `p ≡ 1 [MOD M']`, and `L` assigns to each prime `q` a homomorphism
+`(ZMod q)ˣ →* Multiplicative (ZMod (l ^ n))` whose image contains `ofAdd 1` for every `q ∈ P`.
+The primes satisfy `q ≡ 1 [MOD c * (N * l ^ n)]` for every `q ∈ P` and
+`p ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)]`. -/
+private lemma isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily
+    (hJ : ∀ (M' : ℕ) [NeZero M'], (p : ℕ) ≡ 1 [MOD M'] → IsJacobiFamily p B c M' (l ^ n • y))
+    {P : Finset Nat.Primes} (hP_one : ∀ q ∈ P, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
+    (hp_one : (p : ℕ) ≡ 1 [MOD N * l ^ n * ∏ q ∈ P, (q : ℕ)])
+    (hL : ∀ q ∈ P, ∃ v : (ZMod q)ˣ, L q v = ofAdd 1) :
+    IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P
+      (fun S g ↦ derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g) := by
+  -- The level `m S = N lⁿ ∏ S` divides `p - 1` for `S ⊆ P`.
+  let m (S : Finset Nat.Primes) : ℕ := N * l ^ n * ∏ q ∈ S, (q : ℕ)
+  have m_neZero (S : Finset Nat.Primes) : NeZero (m S) := ⟨by simp [m, ne, prod_eq_zero_iff]⟩
+  have base_dvd (S : Finset Nat.Primes) : N * l ^ n ∣ m S := dvd_mul_right _ _
+  have prime_dvd (S : Finset Nat.Primes) (q : Nat.Primes) (hq : q ∈ S) : (q : ℕ) ∣ m S :=
+    (dvd_prod_of_mem _ hq).mul_left _
+  have hp_level {S : Finset Nat.Primes} (hS : S ⊆ P) : (p : ℕ) ≡ 1 [MOD m S] :=
+    hp_one.of_dvd (mul_dvd_mul_left (N * l ^ n) (prod_dvd_prod_of_subset S P _ hS))
+  have hJ_level {S : Finset Nat.Primes} (hS : S ⊆ P) : IsJacobiFamily p B c (m S) (l ^ n • y) :=
+    hJ (m S) (hp_level hS)
+  exact
+    { mem_vanishingCocycles := fun S hS ↦
+        derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamily (hJ_level hS) rfl
+          (base_dvd S) (prime_dvd S) fun q hq ↦ hP_one q (hS hq)
+      apply_eq_zero := fun S _ ↦ by
+        simp only [commutatorLog_self]
+        exact map_zero (derivativeSum e ψ L S 0)
+      exists_mem_inertiaGroup_eq := fun S hS q hqP hqS A φ hφ hqA ↦
+        exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily hJ rfl (base_dvd S)
+          (prime_dvd S) (hp_level hS) (fun r hr ↦ hP_one r (hS hr)) (hP_one q hqP) hqS
+          (hp_one.of_dvd (prime_dvd P q hqP)) (hL q hqP) hφ hqA }
+
 end Cocycles
 
 /-- Kolyvagin's cocycles. Let `l` be a prime, `O` a `ℤ_l`-algebra, `ψ` a Dirichlet character mod
@@ -913,7 +953,8 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
           (0 : QuotSpan (l ^ n : O))) := by
   -- Let `y x` be an `lⁿ`-th root of the Jacobi-type quotient `J x` (`exists_isJacobiFamily`). Then
   -- `κ S g` is the derivative sum over `S` of the exponents of the `lⁿ`-th roots of unity
-  -- `γ y(x) / (g γ g⁻¹) y(x)`; its properties are proved at the level `N lⁿ ∏ S` above.
+  -- `γ y(x) / (g γ g⁻¹) y(x)`; `isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily`
+  -- verifies the Kolyvagin system properties.
   have killed (x : QuotSpan (l ^ n : O)) : l ^ n • x = 0 := nsmul_quot_eq_zero dvd_rfl x
   let _ : Module (ZMod (l ^ n)) (QuotSpan (l ^ n : O)) := AddCommGroup.zmodModule killed
   let _ : Algebra (ZMod (l ^ n)) (QuotSpan (l ^ n : O)) :=
@@ -932,29 +973,10 @@ lemma exists_isKolyvaginSystem {O : Type} [CommRing O] {B : ClosurePlace} {N l n
   choose! L hL using exists_log
   let κ (S : Finset Nat.Primes) (g : Gal(Ω/ℚ)) : QuotSpan (l ^ n : O) :=
     derivativeSum e ψ L S 0 fun x ↦ commutatorLog (l ^ n) γ (y x) g
-  -- The level `M S = N lⁿ ∏ S` divides `p - 1` for `S ⊆ P`.
-  let M (S : Finset Nat.Primes) : ℕ := N * l ^ n * ∏ q ∈ S, (q : ℕ)
-  have M_neZero (S : Finset Nat.Primes) : NeZero (M S) := ⟨by simp [M, ne, prod_eq_zero_iff]⟩
-  have base_dvd (S : Finset Nat.Primes) : N * l ^ n ∣ M S := dvd_mul_right _ _
-  have prime_dvd (S : Finset Nat.Primes) (q : Nat.Primes) (hq : q ∈ S) : (q : ℕ) ∣ M S :=
-    (dvd_prod_of_mem _ hq).mul_left _
-  have hp_level {S : Finset Nat.Primes} (hS : S ⊆ P) : (p : ℕ) ≡ 1 [MOD M S] :=
-    hp_one.of_dvd (mul_dvd_mul_left (N * l ^ n) (prod_dvd_prod_of_subset S P _ hS))
-  have hJ_level {S : Finset Nat.Primes} (hS : S ⊆ P) : IsJacobiFamily p B c (M S) (l ^ n • y) :=
-    hJ (M S) (hp_level hS)
   have system : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p P κ :=
-    { mem_vanishingCocycles := fun S hS ↦
-        derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamily (hJ_level hS) rfl
-          (base_dvd S) (prime_dvd S) fun q hq ↦ hP_one q (hS hq)
-      apply_eq_zero := fun S _ ↦ by
-        simp only [κ, commutatorLog_self]
-        exact map_zero (derivativeSum e ψ L S 0)
-      exists_mem_inertiaGroup_eq := fun S hS q hqP hqS A φ hφ hqA ↦
-        exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily hJ rfl (base_dvd S)
-          (prime_dvd S) (hp_level hS) (fun r hr ↦ hP_one r (hS hr)) (hP_one q hqP) hqS
-          (hp_one.of_dvd (prime_dvd P q hqP)) (hL q hqP) hφ hqA }
+    isKolyvaginSystem_derivativeSum_commutatorLog_of_isJacobiFamily hJ hP_one hp_one hL
   -- The relation for `κ ∅` is proved at the level `N lⁿ`.
-  have hp_base : (p : ℕ) ≡ 1 [MOD N * l ^ n] := hp_one.of_dvd (base_dvd P)
+  have hp_base : (p : ℕ) ≡ 1 [MOD N * l ^ n] := hp_one.of_dvd (dvd_mul_right _ _)
   exact ⟨κ, system,
     cyclotomicPowDirichlet_sub_one_smul_sum_eq_zero_of_isJacobiFamily (hJ (N * l ^ n) hp_base) hpB
       hp_base⟩
