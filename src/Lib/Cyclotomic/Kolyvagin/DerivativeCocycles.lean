@@ -568,17 +568,18 @@ private lemma sum_commutatorLog_eq_of_isJacobiFamily
   simpa only [D, map_sub, map_sum, sum_sub_distrib, sub_sub_sub_comm,
     sub_eq_sub_iff_sub_eq_sub] using galUnitsRep_conj_of_nsmul_eq_zero γ g hk
 
-/-- Let `lⁿ • y` be a Jacobi family at level `M`, with `N lⁿ ∣ M`, and let every prime of `I` divide
-`M` and be `≡ 1 mod c N lⁿ`. For `S ⊆ I`, the derivative sum `derivativeSum e ψ L S d` of the
-exponents `x ↦ commutatorLog (l ^ n) γ (y x) g` does not depend on the shifts `d` (the sum at
-`q ∈ S` carries the weights `L q u - d q`). -/
-private lemma derivativeSum_commutatorLog_eq_of_isJacobiFamily
-    (hJ : IsJacobiFamily p B c M (l ^ n • y)) (hM : N * l ^ n ∣ M) {I : Finset Nat.Primes}
-    (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M) (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD c * (N * l ^ n)])
-    (g : Gal(Ω/ℚ)) {S : Finset Nat.Primes} (hS : S ⊆ I) (d f : Nat.Primes → ZMod (l ^ n)) :
-    derivativeSum e ψ L S d (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) =
-      derivativeSum e ψ L S f (fun x : QZ ↦ commutatorLog (l ^ n) γ (y x) g) := by
-  let F (x : QZ) : ZMod (l ^ n) := commutatorLog (l ^ n) γ (y x) g
+omit [NeZero M] in
+/-- Shift independence of the derivative sum. Let `N lⁿ ∣ M`, let every prime of `I` divide `M` and
+be `≡ 1 mod N lⁿ`, and let `F : QZ → ZMod (l ^ n)` satisfy the distribution relation
+`∑ b : ZMod q, F (x + ofZMod q b) = F (q • x)` for every `q ∈ I` and `M`-torsion point `x`. For
+`S ⊆ I`, the derivative sum `derivativeSum e ψ L S d F` does not depend on the shifts `d` (the sum
+at `q ∈ S` carries the weights `L q u - d q`). -/
+private lemma derivativeSum_eq_of_sum_eq
+    (hM : N * l ^ n ∣ M) {I : Finset Nat.Primes} (hI_dvd : ∀ q ∈ I, (q : ℕ) ∣ M)
+    (hI_one : ∀ q ∈ I, (q : ℕ) ≡ 1 [MOD N * l ^ n]) {F : QZ → ZMod (l ^ n)}
+    (hF : ∀ q ∈ I, ∀ {x : QZ}, M • x = 0 → ∑ b : ZMod q, F (x + ofZMod q b) = F ((q : ℕ) • x))
+    {S : Finset Nat.Primes} (hS : S ⊆ I) (d f : Nat.Primes → ZMod (l ^ n)) :
+    derivativeSum e ψ L S d F = derivativeSum e ψ L S f F := by
   revert hS d f
   refine S.strongInductionOn fun S ih hS d f ↦ ?_
   have step (T : Finset Nat.Primes) (hT : T ⊆ S) :
@@ -596,9 +597,8 @@ private lemma derivativeSum_commutatorLog_eq_of_isJacobiFamily
       let H (x : QZ) : ZMod (l ^ n) := ∑ b : ZMod r, F (x + ofZMod r b)
       have h_vanish : derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) H =
           derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) F :=
-        (derivativeSum_eq_of_prime hM h_dvd (hI_one r (hS hr)).of_mul_left hr_not
-          (sum_commutatorLog_eq_of_isJacobiFamily hJ (hI_dvd r (hS hr))
-            (hI_one r (hS hr)).of_mul_right g)).trans (ih _ (erase_ssubset hr) erase_le _ _)
+        (derivativeSum_eq_of_prime hM h_dvd (hI_one r (hS hr)) hr_not
+          (fun hx ↦ hF r (hS hr) hx)).trans (ih _ (erase_ssubset hr) erase_le _ _)
       rw [← insert_erase hr, derivativeSum_insert hr_not, derivativeSum_insert hr_not]
       calc derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f) G₁
           = derivativeSum e ψ L (S.erase r) ((insert r T).piecewise d f)
@@ -726,7 +726,9 @@ private lemma derivativeSum_commutatorLog_mul_eq_of_isJacobiFamily
     cyclotomicPowDirichlet_smul_derivativeSum hM hI_dvd ha_N
       (fun q hq ↦ ⟨v q, by simp [f], invFun_eq (a_unit hq)⟩) h_exponent
   have h_shift (h : Gal(Ω/ℚ)) : derivativeSum e ψ L I f (F h) = derivativeSum e ψ L I 0 (F h) :=
-    derivativeSum_commutatorLog_eq_of_isJacobiFamily hJ hM hI_dvd hI_one h le_rfl f 0
+    derivativeSum_eq_of_sum_eq hM hI_dvd (fun q hq ↦ (hI_one q hq).of_mul_left)
+      (fun q hq _ hx ↦ sum_commutatorLog_eq_of_isJacobiFamily hJ (hI_dvd q hq)
+        (hI_one q hq).of_mul_right h hx) le_rfl f 0
   rw [cyclotomicPowDirichlet_succ_smul ha_N killed, ← map_nsmul, h_equiv, map_sub, h_shift,
     h_shift]
   abel
@@ -877,7 +879,9 @@ private lemma exists_mem_inertiaGroup_derivativeSum_insert_eq_of_isJacobiFamily
     _ = derivativeSum e ψ L I _ (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
         derivativeSum_eq_of_prime hM hI_dvd hq_one.of_mul_left hqI h_relation
     _ = derivativeSum e ψ L I 0 (fun x ↦ commutatorLog (l ^ n) γ (y x) φ) :=
-        derivativeSum_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) hM hI_dvd hI_one φ le_rfl _ 0
+        derivativeSum_eq_of_sum_eq hM hI_dvd (fun q hq ↦ (hI_one q hq).of_mul_left)
+          (fun q hq _ hx ↦ sum_commutatorLog_eq_of_isJacobiFamily (hJ M hpM) (hI_dvd q hq)
+            (hI_one q hq).of_mul_right φ hx) le_rfl _ 0
 
 end Cocycles
 
