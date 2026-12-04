@@ -106,7 +106,7 @@ lemma exists_isUnit_cyclotomicChar_pow_sub_one {P : Parameters} (D : Data P) {�
   let σ : AbsGal D := {γ with commutes' := h_fixes}
   -- `σ` and `γ` are the same ring automorphism of `Ω`.
   have hσb : (cyclotomicChar Ω ℓ σ).val = (b : ZMod ℓ).val := hγb
-  refine ⟨σ, fun a ⟨ha_pos, ha_lt⟩ ↦ IsUnit.of_map toZMod _ ?_⟩
+  refine ⟨σ, fun a ⟨ha_pos, _⟩ ↦ IsUnit.of_map toZMod _ ?_⟩
   -- `b` has order `ℓ - 1` and `0 < a < t ≤ halfGap ^ 2 < ℓ`, so `b ^ a ≠ 1`.
   have h_order : orderOf (b : ZMod ℓ) = ℓ - 1 := by
     rw [orderOf_units, hb, Nat.card_units, Nat.card_zmod]
