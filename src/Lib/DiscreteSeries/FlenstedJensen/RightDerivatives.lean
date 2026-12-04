@@ -457,16 +457,16 @@ theorem smear_apply_eq_integral_inv_mul (hF : Continuous F) (β : Bumps ε)
   simp
 
 open scoped Pointwise NNReal Topology in
-/-- If a curve `γ` in `U(diag ε)` has `γ'(t) = γ(t) X`, then, for continuous `F` and a smooth
-compactly supported `α`, the convolution `smear F α : g ↦ ∫ y, α y⁻¹ • F (g * y)` along `γ` has at
-`t` the derivative `smear F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
-theorem hasDerivAt_smear (α : Bumps ε) (hF : Continuous F)
+/-- Along a differentiable curve `γ` in `U(diag ε)`, the convolution integrand
+`(s, y) ↦ α (y⁻¹ * γ s) • F y` admits an integrable uniform Lipschitz bound on a neighbourhood of
+`t`. -/
+private lemma exists_locally_lipschitz_bound_smear (α : Bumps ε) (hF : Continuous F)
     {γ : ℝ → USign ε} {t : ℝ} {X : Matrix n n ℂ}
     (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
-    HasDerivAt (fun s : ℝ ↦ smear F hF α (γ s)) (smear F hF (bumpDeriv X α) (γ t)) t := by
-  -- Write the convolution as `∫ y, α (y⁻¹ * g) • F y` and differentiate under the integral sign:
-  -- for `γ s` in a compact neighbourhood `N` of `γ t` the integrand vanishes off the compact set
-  -- `K⁻¹` and is Lipschitz in `s` at `t`.
+    ∃ (B : USign ε → ℝ) (U : Set ℝ), U ∈ 𝓝 t ∧ Integrable B ∧
+      ∀ (y : USign ε) (s : ℝ), s ∈ U →
+        ‖α.val.val (y⁻¹ * γ s) • F y - α.val.val (y⁻¹ * γ t) • F y‖ ≤ B y * ‖s - t‖ := by
+  -- For `γ s` in a compact neighbourhood `N` of `γ t`, the integrand vanishes off `K⁻¹`.
   obtain ⟨A, hA⟩ : ∃ A, smoothMatrixFunctions.restrictU ε ℂ A = α.val.val := α.val.property
   obtain ⟨C, hC⟩ := hγ.isBigO_sub.bound
   obtain ⟨N, hN, hN_nhds⟩ := exists_compact_mem_nhds (γ t)
@@ -478,22 +478,31 @@ theorem hasDerivAt_smear (α : Bumps ε) (hF : Continuous F)
     (contDiff_infty.1 A.property 1).locallyLipschitz.locallyLipschitzOn
       |>.exists_lipschitzOnWith_of_compact ((hK.mul hN).image_of_continuous _)
   let bound : USign ε → ℝ := K⁻¹.indicator fun y : USign ε ↦ ‖F y‖ * L * ‖y⁻¹.val.val‖
-  have h_lip (y : USign ε) (s : ℝ)
-      (hs : ‖(γ s).val.val - (γ t).val.val‖ ≤ C * ‖s - t‖ ∧ γ s ∈ N) :
-      ‖α.val.val (y⁻¹ * γ s) • F y - α.val.val (y⁻¹ * γ t) • F y‖ ≤ bound y * C * ‖s - t‖ := by
-    grw [norm_bump_smul_sub_le_indicator F α hA hL y hs.right (mem_of_mem_nhds hN_nhds), hs.left,
-      mul_assoc]
-    exact indicator_nonneg (fun z _ ↦ by positivity) y
+  refine ⟨fun y ↦ bound y * C, {s : ℝ | ‖(γ s).val.val - (γ t).val.val‖ ≤ C * ‖s - t‖ ∧ γ s ∈ N},
+    hC.and (isClosedEmbedding_U.continuousAt_iff.2 hγ.continuousAt hN_nhds),
+    ((hK.inv.integrableOn _).integrable_indicator hK.inv.measurableSet).mul_const C,
+    fun y s hs ↦ ?_⟩
+  grw [norm_bump_smul_sub_le_indicator F α hA hL y hs.right (mem_of_mem_nhds hN_nhds), hs.left,
+    mul_assoc]
+  exact indicator_nonneg (fun z _ ↦ by positivity) y
+
+open scoped Topology in
+/-- If a curve `γ` in `U(diag ε)` has `γ'(t) = γ(t) X`, then, for continuous `F` and a smooth
+compactly supported `α`, the convolution `smear F α : g ↦ ∫ y, α y⁻¹ • F (g * y)` along `γ` has at
+`t` the derivative `smear F (X α) (γ t)`, where `X α = bumpDeriv X α` is the right derivative. -/
+theorem hasDerivAt_smear (α : Bumps ε) (hF : Continuous F)
+    {γ : ℝ → USign ε} {t : ℝ} {X : Matrix n n ℂ}
+    (hγ : HasDerivAt (fun s : ℝ ↦ (γ s).val.val) ((γ t).val.val * X) t) :
+    HasDerivAt (fun s : ℝ ↦ smear F hF α (γ s)) (smear F hF (bumpDeriv X α) (γ t)) t := by
+  -- Write the convolution as `∫ y, α (y⁻¹ * g) • F y` and differentiate under the integral sign
+  -- using the local integrable Lipschitz bound from `exists_locally_lipschitz_bound_smear`.
+  obtain ⟨B, U, h_near, h_int_bound, h_lip⟩ := exists_locally_lipschitz_bound_smear F α hF hγ
   have h_diff (y : USign ε) : HasDerivAt (fun s : ℝ ↦ α.val.val (y⁻¹ * γ s) • F y)
       ((rightDeriv ε ℂ X α.val).val (y⁻¹ * γ t) • F y) t :=
     (hasDerivAt_curve (γ := fun s ↦ y⁻¹ * γ s) α.val
       (by simp [mul_assoc, hγ.const_mul])).smul_const (F y)
-  have h_near : {s : ℝ | ‖(γ s).val.val - (γ t).val.val‖ ≤ C * ‖s - t‖ ∧ γ s ∈ N} ∈ 𝓝 t :=
-    hC.and (isClosedEmbedding_U.continuousAt_iff.2 hγ.continuousAt hN_nhds)
   have h_int_t : Integrable fun y : USign ε ↦ α.val.val (y⁻¹ * γ t) • F y := by
     simpa using (integrable_bump_inv_smul (fun y ↦ F (γ t * y)) α).comp_mul_left (γ t)⁻¹
-  have h_int_bound : Integrable fun y : USign ε ↦ bound y * C :=
-    ((hK.inv.integrableOn _).integrable_indicator hK.inv.measurableSet).mul_const C
   have h_meas_deriv : AEStronglyMeasurable fun y : USign ε ↦
       toSpanSingleton ℝ ((rightDeriv ε ℂ X α.val).val (y⁻¹ * γ t) • F y) :=
     (toSpanSingletonCLE (𝕜 := ℝ)).continuous.comp_aestronglyMeasurable (by fun_prop)
