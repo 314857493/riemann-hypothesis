@@ -469,6 +469,29 @@ variable {E : Type} [Field E] [CMType E] [H : WeilData E] {n a b m : Type} [Fint
   {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
   {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
 
+/-- For a splitting `D : X.Splitting W₁ b`, an automorphic function `φ : G E r → ℂ`, and a point
+`x : G E r`, if the center Fourier coefficient `D.centerCoeff T φ x` vanishes for every
+skew-hermitian rational matrix `T : Matrix b b E` (`Tᴴ = -T`), then `φ x = 0`. -/
+private lemma eq_zero_of_forall_centerCoeff_eq_zero (D : X.Splitting W₁ b) {φ : G E r → ℂ}
+    (hφ : Continuous φ ∧ X.Γ.FixesLeft φ) (x : G E r)
+    (h_coeff : ∀ T : Matrix b b E, Tᴴ = -T → D.centerCoeff T φ x = 0) :
+    φ x = 0 := by
+  suffices h_centre : φ (D.radicalCenter 0 * x) = 0 by simpa using h_centre
+  refine IsDualFamily.eq_zero_of_quotMean_mul_eq_zero
+    (D.isContPeriodic_radicalCentre hφ x) (fun T h_per ↦ ?_) 0
+  -- Hermitian matrices are periods of `D.radicalCenter`, so only skew-hermitian `T` are to be
+  -- tested.
+  have hT : Tᴴ + T = 0 := by
+    refine isDualFamily_ratMatrices.eq_zero_of_forall_eq_one _ fun Z ↦ ?_
+    have h_period (y : Matrix b b (𝔸 E)) : D.radicalCenter (y + (Zᴴ + Z)) = D.radicalCenter y :=
+      ext_adeleMatrix (by simp [add_sub_add_comm])
+    have h_one : (stdAddChar E (T.map toAdele * (Zᴴ + Z)).trace : ℂ) = 1 :=
+      h_per (Zᴴ + Z) 1 (by simp [h_period])
+    simpa [↓isDualFamily_ratMatrices.add_left, ↓isDualFamily_ratMatrices.add_right,
+      ← stdAddChar_inv_two_mul_add_star (trace _), ← trace_conjTranspose, add_comm,
+      Z.trace_mul_comm, Zᴴ.trace_mul_comm] using h_one
+  exact h_coeff T (eq_neg_of_add_eq_zero_left hT)
+
 /-- Let `𝒟` be an equivariant lift on `M`: a linear map from functions of `m × b` matrices over the
 completions at the ramified places `S = 𝔠.ramifiedPlaces` of the character `𝔠` to functions on
 `U(X)` which, on the space `M` of locally constant compactly supported such functions, has
@@ -523,28 +546,14 @@ lemma New.Exchange.IsEquivariantLift.apply_eq_zero_of_centreCoeff_eq_zero
   obtain ⟨h_cont, h_left⟩ := h_lift.isAutFunction hf
   refine funext ((X.weak_approximation 𝔠.ramifiedPlaces.finite_toSet).eq (fun ⟨γ, g, hg⟩ ↦ ?_)
     h_cont)
-  suffices h_centre : 𝒟 f (D.radicalCenter 0 * (1, g)) = 0 by simpa [h_left] using h_centre
-  refine IsDualFamily.eq_zero_of_quotMean_mul_eq_zero
-    (D.isContPeriodic_radicalCentre ⟨h_cont, h_left⟩ (1, g))
-    (fun T h_per ↦ ?_) 0
-  -- Hermitian matrices are periods of `D.radicalCenter`, so only skew-hermitian `T` are to be
-  -- tested.
-  have hT : Tᴴ + T = 0 := by
-    refine isDualFamily_ratMatrices.eq_zero_of_forall_eq_one _ fun Z ↦ ?_
-    have h_period (x : Matrix b b (𝔸 E)) : D.radicalCenter (x + (Zᴴ + Z)) = D.radicalCenter x :=
-      ext_adeleMatrix (by simp [add_sub_add_comm])
-    have h_one : (stdAddChar E (T.map toAdele * (Zᴴ + Z)).trace : ℂ) = 1 :=
-      h_per (Zᴴ + Z) 1 (by simp [h_period])
-    simpa [↓isDualFamily_ratMatrices.add_left, ↓isDualFamily_ratMatrices.add_right,
-      ← stdAddChar_inv_two_mul_add_star (trace _), ← trace_conjTranspose, add_comm,
-        Z.trace_mul_comm,
-      Zᴴ.trace_mul_comm] using h_one
+  rw [h_left γ.val γ.property]
+  refine eq_zero_of_forall_centerCoeff_eq_zero D ⟨h_cont, h_left⟩ (1, g) fun T hT ↦ ?_
   refine (hΛ_eq T _ hf).symm.trans (h_kill (τ T) _ (fun w ↦ ?_) fun hP ↦ ?_)
   · -- `(1, g)` is `1` at `𝔠.ramifiedPlaces`, so the frame there is that of `D`.
     have h_components (x : G E r) :
         (adeleMatrix x).map (componentsAt 𝔠) = (atPlaces 𝔠.ramifiedPlaces x.2).val := rfl
     simpa [Ψ₀, atPlaces_eq_one_of_mem_trivialOn hg, h_components] using! (hΛ_shear T (1, g) w).2
-  · exact (hΛ_eq T _ h_frame).trans (h_coeff T (eq_neg_of_add_eq_zero_left hT) hP g hg)
+  · exact (hΛ_eq T _ h_frame).trans (h_coeff T hT hP g hg)
 
 omit H in
 variable (𝔠) in

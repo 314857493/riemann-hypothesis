@@ -107,6 +107,20 @@ lemma exists_det_ne_zero {S D : Type*} [CommRing S] [Semiring D] [Nontrivial D] 
   have h_col : ∀ i : d, R (N.adjugate i k) = 0 := h_sep (N.adjugate · k) hkill
   simp [N.det_eq_sum_mul_adjugate_row k, h_col]
 
+/-- If every `c.adicBasis`-coordinate of `a ∈ A_inf` vanishes modulo `p`, then `p ∣ a`. -/
+private lemma p_dvd_of_forall_coord_eq_zero {a : Ainf}
+    (ha : ∀ i : c.adicBasis.Index, π (c.adicBasis.coord i a).val = 0) : (p : Ainf) ∣ a := by
+  -- `O^♭` is separated for the `π z`-adic topology, as `z = seriesMap X` is not a unit.
+  have h_haus : IsHausdorff (span {π (c.seriesMap PowerSeries.X)}) OFlat :=
+    OFlat.isHausdorff_span_singleton_of_not_isUnit
+      (mt Ainf.isUnit_iff_isUnit_constantCoeff.mpr c.not_isUnit_z)
+  -- So `a` lies in `maxIdeal ^ n` modulo `ker π`, and `π a` is divisible by every `(π z) ^ n`.
+  refine p_dvd_iff.mpr (h_haus.haus' _ fun n ↦ ?_)
+  refine SModEq.zero.mpr <| mem_comap.mp <| (Submodule.restrictScalars_mem ..).mp <|
+    c.adicBasis.mem_of_coord (n := n) ?_ fun i ↦ mul_mem_right _ _ (ker_le_comap π (ha i))
+  simp [Ideal.map_pow, ← map_le_iff_le_comap, map_span]
+  rfl
+
 /-- For a chart `c` (a Λ-algebra map Λ[[X]] → `A_inf`, Λ = `WittFq f`, sending X to z = [ϖ^♭]), let
 `S = c.S` be its subring of `A_inf`, with `c.adicBasis` a (p, z)-adic topological basis of `A_inf`
 over `S` whose `S`-linear coordinates are `c.adicBasis.coord i`. Let `Q` be a matrix over `A_inf`
@@ -127,22 +141,9 @@ lemma exists_det_ne_zero_and_mulVec_eq_coord
   -- them.
   have h_sep (t : d → c.S)
       (ht : ∀ x ∈ {x : d → c.S | ∃ (i : c.adicBasis.Index) (j : d), c.adicBasis.coord i ∘ Q j = x},
-        π (t ⬝ᵥ x).val = 0) : ∀ i : d, π (t i).val = 0 := by
-    -- `O^♭` is separated for the `π z`-adic topology, as `z = seriesMap X` is not a unit.
-    have h_haus : IsHausdorff (span {π (c.seriesMap PowerSeries.X)}) OFlat :=
-      OFlat.isHausdorff_span_singleton_of_not_isUnit
-        (mt Ainf.isUnit_iff_isUnit_constantCoeff.mpr c.not_isUnit_z)
-    -- All coordinates of `(Q t) j` in the adic basis lie in the kernel of `π`.
-    have h_coord (j : d) (i : c.adicBasis.Index) :
-        π (c.adicBasis.coord i ((Q *ᵥ fun l : d ↦ (t l : Ainf)) j)).val = 0 := by
+        π (t ⬝ᵥ x).val = 0) : ∀ i : d, π (t i).val = 0 :=
+    hsat t fun j ↦ p_dvd_of_forall_coord_eq_zero fun i ↦ by
       simpa only [hdot] using ht _ ⟨i, j, rfl⟩
-    -- So `(Q t) j` lies in `maxIdeal ^ n` modulo the kernel of `π`, and its reduction is
-    -- divisible by every `(π z) ^ n`, hence zero.
-    refine hsat t fun j ↦ p_dvd_iff.mpr (h_haus.haus' _ fun n ↦ ?_)
-    refine SModEq.zero.mpr <| mem_comap.mp <| (Submodule.restrictScalars_mem ..).mp <|
-      c.adicBasis.mem_of_coord (n := n) ?_ fun i ↦ mul_mem_right _ _ (ker_le_comap π (h_coord j i))
-    simp [Ideal.map_pow, ← map_le_iff_le_comap, map_span]
-    rfl
   obtain ⟨N, hN, h_rows⟩ := exists_det_ne_zero (π.domRestrict c.S) _ h_sep
   -- row `k` of `N` is the functional of index `σ k` applied to row `τ k` of `Q`
   choose σ τ hστ using h_rows

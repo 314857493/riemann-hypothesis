@@ -389,17 +389,10 @@ lemma parahoricEigenspace_mem_invtSubmodule {ϖ : (LocField w)ˣ} (hϖ : v ϖ.va
     parahoricEigenspace ρ (min 1) (χ ∘ fun k : GL (Fin N) (LocField w) ↦ k 0 0) ∈
       (heckeCoset ρ.ρ proIwahori t).invtSubmodule := by
   intro t y ⟨hy_fixed, (hy : ∀ k ∈ blockParahoric (min 1), ρ k y = χ (k 0 0) • y)⟩
-  have : Representation.IsSmooth ρ.ρ :=
-    ⟨fun z ↦ isOpen_of_mem_nhds _ (IsSmoothRep.eventually_fixed z)⟩
   have hI₁ : TauCeti.HasUnitProOrder ℂ (proIwahori (F := LocField w) (n := Fin N)) :=
     TauCeti.hasUnitProOrder_of_algebra ℂ
   have havg : compactMean ρ.ρ proIwahori (ρ t y) = ρ.ρ.uOperator proIwahori hI₁ t y := by
-    rw [Representation.uOperator_apply]
-    exact (Representation.smoothAverage_apply_of_mem_invariants _ hI₁
-      fun g ↦ apply_compactMean g.2 _).symm.trans <|
-      map_compactMean_of_const (Representation.smoothAverage (ρ.ρ.comp proIwahori.subtype) hI₁)
-        fun g hg ↦ Representation.smoothAverage_apply_apply (ρ.ρ.comp proIwahori.subtype) hI₁
-          ⟨g, hg⟩ _
+    rw [compactMean_eq_smoothAverage, Representation.uOperator_apply]
   have hclear (m : GL (Fin N) (LocField w)) (hm : m ∈ blockParahoric (min 1)) :
       ∃ u ∈ proIwahori, t⁻¹ * (u * m) * t ∈ blockParahoric (min 1) ∧
         χ ((t⁻¹ * (u * m) * t :) 0 0) = χ ((u * m :) 0 0) := by

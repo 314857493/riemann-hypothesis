@@ -66,6 +66,27 @@ lemma Ideal.map_maximalIdeal_eq_maximalIdeal_of_mem_minimalPrimes {R L : Type} [
 
 namespace New.Variety
 
+/-- A morphism from `Spec S` (for `S` finite over an Artinian ring `k`) to an abelian scheme `C`
+over `Spec k` is zero if it vanishes after base change to every finite local Noetherian
+`k`-algebra. -/
+private lemma eq_zero_of_forall_local_eq_zero {k : Type} [CommRing k] [IsArtinianRing k]
+    {S : Type} [CommRing S] [Algebra k S] [Module.Finite k S]
+    {C : Over (Spec (of k))} [IsAbelianScheme C] (u : specOver k S ⟶ C)
+    (h_loc : ∀ (S' : Type) [CommRing S'] [IsLocalRing S'] [Algebra k S'] [Module.Finite k S']
+      [IsNoetherianRing S'] (φ : specOver k S' ⟶ specOver k S), φ ≫ u = 0) :
+    u = 0 := by
+  -- The ideal `I` cutting out `u = 0` vanishes in each localisation at a maximal ideal.
+  obtain ⟨I, -, hI⟩ := exists_ideal_le_ker_iff_factors ζ[C].left u.left
+  have I_zero : I ≤ RingHom.ker (RingHom.id S) := by
+    refine fun s hs ↦ eq_zero_of_localization s fun J _ ↦ ?_
+    -- Over the Artinian ring `k` the localisation `S_J` is again finite, so `h_loc` applies.
+    have J_fin : Module.Finite k (Localization.AtPrime J) := .of_quasiFinite
+    have J_noeth : IsNoetherianRing (Localization.AtPrime J) := EssFiniteType.isNoetherianRing k _
+    let φ : specOver k (Localization.AtPrime J) ⟶ specOver k S :=
+      specOver.map ⟨algebraMap S _, fun _ ↦ rfl⟩
+    exact (hI _).mpr (eq_zero_iff_factors_zero_section.mp (h_loc _ φ)) hs
+  simpa [eq_zero_iff_factors_zero_section] using (hI (.id S)).mp I_zero
+
 /-- Let `A` be a commutative group scheme and `B`, `C` abelian schemes over an Artinian ring `k`.
 Let `f : A ⟶ B` be an isogeny and `g : A ⟶ C` a homomorphism that kills every point of the
 kernel of `f` with values in a finite local Noetherian `k`-algebra `S`. Then `g` factors through `f`
@@ -79,20 +100,10 @@ lemma exists_isAdditive_comp_eq_of_isIsogeny {k : Type} [CommRing k] [IsArtinian
   -- The kernel of `f`: a closed subscheme `ι : Spec S ⟶ A` with `S` finite over `k`.
   obtain ⟨S, ι, S_fin, -, ι_closed, ι_ker, ι_lift⟩ :=
     exists_finite_kernel_ring (f := f) inferInstance
-  -- `g` kills the kernel: the ideal `I` cutting out `ι ≫ g = 0` is zero in each
-  -- localisation at a maximal ideal.
-  have g_ker : ι ≫ g = 0 := by
-    obtain ⟨I, -, hI⟩ := exists_ideal_le_ker_iff_factors ζ[C].left (ι ≫ g).left
-    have I_zero : I ≤ RingHom.ker (RingHom.id S) := by
-      refine fun s hs ↦ eq_zero_of_localization s fun J _ ↦ ?_
-      -- Over the Artinian ring `k` the localisation `S_J` is again finite, so `h_loc` applies.
-      have J_fin : Module.Finite k (Localization.AtPrime J) := .of_quasiFinite
-      have J_noeth : IsNoetherianRing (Localization.AtPrime J) := EssFiniteType.isNoetherianRing k _
-      let y : specOver k (Localization.AtPrime J) ⟶ A :=
-        specOver.map ⟨algebraMap S _, fun _ ↦ rfl⟩ ≫ ι
-      exact (hI _).mpr
-        (eq_zero_iff_factors_zero_section.mp (h_loc _ y (by simp [y, ι_ker]))) hs
-    simpa [eq_zero_iff_factors_zero_section] using (hI (.id S)).mp I_zero
+  -- `g` kills the kernel, since it kills every local point of `Spec S`.
+  have g_ker : ι ≫ g = 0 := eq_zero_of_forall_local_eq_zero (ι ≫ g) fun S' _ _ _ _ _ φ ↦ by
+    rw [← assoc]
+    exact h_loc S' (φ ≫ ι) (by simp [ι_ker])
   have g_zero {T : Over (Spec (of k))} (a : T ⟶ A) (ha : a ≫ f = 0) : a ≫ g = 0 := by
     obtain ⟨z, rfl⟩ := ι_lift a ha
     simp [g_ker]

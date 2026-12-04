@@ -873,6 +873,31 @@ lemma integral_formalDegree_smul_besselIntegrand_mul (h_gap : l.HasLargeGap exce
     integral_formalDegree_mul_dsCoeffInFrame_mul h_gap (x⁻¹ * (s.val.fst * y))]
   rfl
 
+/-- For any continuous integrable kernel `f : 𝔰.G₁ → ℂ`, the product
+`(a, s) ↦ f a • besselIntegrand l rep x v (y * a) s` is jointly integrable on `G₁ × R`. -/
+private lemma integrable_uncurry_smul_besselIntegrand {f : 𝔰.G₁ → ℂ} (hf_cont : Continuous f)
+    (hf_int : Integrable f) (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
+    (h_gap : l.HasLargeGap excess) (y : 𝔰.G₁) :
+    Integrable (Function.uncurry fun (a : 𝔰.G₁) (s : 𝔰.besselGraph) ↦
+        f a • besselIntegrand l rep x v (y * a) s)
+      (volume.prod 𝔰.besselGraphMeasure) := by
+  have h_joint_cont : Continuous (Function.uncurry fun (a : 𝔰.G₁) (s : 𝔰.besselGraph) ↦
+      f a • besselIntegrand l rep x v (y * a) s) :=
+    continuous_uncurry_smul_mul_left hf_cont (continuous_besselIntegrand x h_cont) y
+  refine ⟨h_joint_cont.aestronglyMeasurable, (lintegral_prod_le _).trans_lt ?_⟩
+  calc ∫⁻ a : 𝔰.G₁, ∫⁻ s : 𝔰.besselGraph,
+        ‖f a • besselIntegrand l rep x v (y * a) s‖ₑ ∂𝔰.besselGraphMeasure
+    _ ≤ ∫⁻ a : 𝔰.G₁, ‖f a‖ₑ *
+        (.ofReal (16 ^ (9 * 𝔰.r ^ 2)) * besselBallVolume (ε := ε) x) := by
+      simp_rw [eNorm_smul, lintegral_const_mul' _ _ eNorm_ne_top]
+      exact lintegral_mono fun a ↦
+        mul_le_mul' le_rfl (lintegral_enorm_besselIntegrand_le x hv_norm h_gap (y * a))
+    _ < ∞ := by
+      rw [lintegral_mul_const _ (show Measurable fun a : 𝔰.G₁ ↦ ‖f a‖ₑ from
+        (continuous_eNorm.comp hf_cont).measurable)]
+      exact mul_lt_top hf_int.hasFiniteIntegral
+        (mul_lt_top ofReal_lt_top (besselBallVolume_ne_top x).lt_top)
+
 /-- Let `rep` be a continuous unitary representation of `H` on `ℂ^I`, `v` a unit vector of `ℂ^I`,
 `x` a point of `G₁`, and `l = 2λ` a parameter with coefficient `c_λ = l.dsCoeffInFrame`, formal
 degree `deg` and large gap. Let `W = besselAverage l rep x v`. Then convolution with the idempotent
@@ -885,31 +910,10 @@ lemma convolve_besselAverage (h_cont : Continuous rep) (hv_norm : ‖v‖ = 1)
   have : ContinuousInv 𝔰.G₁ := continuousInv_G₁
   funext y
   -- The double integral converges, by the covering bound and the integrability of the kernel.
-  have h_kernel : IsIdempotentKernel fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g :=
-    isIdempotentKernel_dsCoeffInFrame h_gap
   have h_ker_cont : Continuous fun a : 𝔰.G₁ ↦ (l.formalDegree : ℂ) * l.dsCoeffInFrame a⁻¹ :=
     continuous_const.fun_mul (continuous_dsCoeffInFrame.comp continuous_inv)
-  have h_int : Integrable (Function.uncurry fun (a : 𝔰.G₁) (s : 𝔰.besselGraph) ↦
-      (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s)
-      (volume.prod 𝔰.besselGraphMeasure) := by
-    have h_joint_cont : Continuous (Function.uncurry fun (a : 𝔰.G₁) (s : 𝔰.besselGraph) ↦
-        (l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s) :=
-      continuous_uncurry_smul_mul_left h_ker_cont (continuous_besselIntegrand x h_cont) y
-    refine ⟨h_joint_cont.aestronglyMeasurable, (lintegral_prod_le _).trans_lt ?_⟩
-    calc ∫⁻ a : 𝔰.G₁, ∫⁻ s : 𝔰.besselGraph,
-          ‖(l.formalDegree * l.dsCoeffInFrame a⁻¹) • besselIntegrand l rep x v (y * a) s‖ₑ
-          ∂𝔰.besselGraphMeasure
-      _ ≤ ∫⁻ a : 𝔰.G₁, ‖l.formalDegree * l.dsCoeffInFrame a⁻¹‖ₑ *
-          (.ofReal (16 ^ (9 * 𝔰.r ^ 2)) * besselBallVolume (ε := ε) x) := by
-        simp_rw [eNorm_smul, lintegral_const_mul' _ _ eNorm_ne_top]
-        exact lintegral_mono fun a ↦
-          mul_le_mul' le_rfl (lintegral_enorm_besselIntegrand_le x hv_norm h_gap (y * a))
-      _ < ∞ := by
-        rw [lintegral_mul_const _ (show Measurable fun a : 𝔰.G₁ ↦
-          ‖(l.formalDegree : ℂ) * l.dsCoeffInFrame a⁻¹‖ₑ from
-            (continuous_eNorm.comp h_ker_cont).measurable)]
-        exact mul_lt_top h_kernel.integrable.comp_inv.hasFiniteIntegral
-          (mul_lt_top ofReal_lt_top (besselBallVolume_ne_top x).lt_top)
+  have h_int := integrable_uncurry_smul_besselIntegrand x h_ker_cont
+    (isIdempotentKernel_dsCoeffInFrame h_gap).integrable.comp_inv h_cont hv_norm h_gap y
   -- Exchange the two integrals and use the product formula of the kernel `deg * c_λ`.
   simp only [besselAverage, convolve, ← integral_smul, integral_integral_swap h_int,
     integral_formalDegree_smul_besselIntegrand_mul x h_gap y]

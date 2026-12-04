@@ -91,7 +91,7 @@ def SimClass : Type _ :=
 product is parabolic induction (sum over stable subspaces). -/
 @[implicit_reducible]
 def Hall : Type _ := SimClass k → ℂ
-  deriving AddCommGroup, Module ℂ, TopologicalSpace, T2Space, IsTopologicalAddGroup
+  deriving AddCommGroup, Module ℂ, TopologicalSpace
 
 variable {k}
   {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] (g : End k V) (c : SimClass k)
@@ -481,33 +481,12 @@ instance : Algebra ℂ (Hall k) := by
   refine Algebra.ofModule ?_ ?_ <;>
     aesop (add simp [mul_sum, finsum_eq_sum_of_fintype]) (add 1% (by ring))
 
-/-- The `ℂ`-algebra isomorphism between `New.Hall k` and `TauCeti.HallAlgebra k`. -/
-def hallAlgEquiv : Hall k ≃ₐ[ℂ] TauCeti.HallAlgebra k :=
-  { hallEquiv with
-    map_mul' _ _ := hallEquiv_mul
-    map_add' _ _ := hallEquiv_add
-    commutes' a := by
-      change hallEquiv (a • (1 : Hall k)) = a • (1 : TauCeti.HallAlgebra k)
-      simp }
-
 /-- Over a finite field `k`, the constant function `𝟙` on similarity classes of square matrices of
 all sizes is invertible for the induction product. -/
 lemma Hall.isUnit_constOne : IsUnit (constOne : Hall k) := by
-  -- `(1 - constOne) ^ i` vanishes in dimensions below `i`, so the geometric series in
-  -- `1 - constOne` is a finite sum at each class; its sum inverts `constOne = 1 - (1 - constOne)`.
-  have h_sum : Summable fun i : ℕ ↦ (1 - constOne : Hall k) ^ i := by
-    refine Pi.summable.mpr fun c ↦ summable_of_ne_finset_zero (s := Finset.range (c.dim + 1))
-      fun i hi ↦ ?_
-    exact one_sub_constOne_pow_apply_eq_zero i c (by simpa [Nat.succ_le_iff] using hi)
-  -- The product is continuous: each of its values is a finite sum of products of values.
-  have h_topRing : IsTopologicalRing (Hall k) := by
-    refine { continuous_mul := continuous_pi fun c ↦ ?_ }
-    rw [← simClassOf_out c]
-    simp only [mul_simClassOf, finsum_eq_sum_of_fintype]
-    fun_prop
-  have h_geom : constOne * ∑' i : ℕ, (1 - constOne : Hall k) ^ i = 1 := by
-    simpa only [sub_sub_cancel] using h_sum.one_sub_mul_tsum_pow
-  exact .of_mul_eq_one _ h_geom
+  obtain ⟨g, hg⟩ := (TauCeti.HallAlgebra.isUnit_constOne (k := k)).exists_right_inv
+  refine .of_mul_eq_one (hallEquiv.symm g) (hallEquiv.injective ?_)
+  simpa only [hallEquiv_mul, hallEquiv_constOne, Equiv.apply_symm_apply, hallEquiv_one] using hg
 
 end
 

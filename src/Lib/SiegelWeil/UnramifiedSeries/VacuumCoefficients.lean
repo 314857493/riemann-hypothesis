@@ -230,24 +230,24 @@ end
 section Union
 
 variable {A₁ A₂ : Set (FinPlace E)}
+variable (h_disj : Disjoint A₁.conjClosure A₂)
+include h_disj
 
 /-- If `A₂` is disjoint from `A₁` and its conjugate, the points supported on `A₁` and its conjugate
 are trivial at `A₂`. -/
-lemma supportedOn_le_trivialOn_right (h_disj : Disjoint A₁.conjClosure A₂) :
-    supportedOn n A₁ ≤ trivialOn n A₂ :=
+lemma supportedOn_le_trivialOn_right : supportedOn n A₁ ≤ trivialOn n A₂ :=
   Gf.supportedOn_le_trivialOn_of_disjoint h_disj.conjClosure_right
 
 /-- If `A₂` is disjoint from `A₁` and its conjugate, the points supported on `A₂` and its conjugate
 are trivial at `A₁`. -/
-lemma supportedOn_le_trivialOn_left (h_disj : Disjoint A₁.conjClosure A₂) :
-    supportedOn n A₂ ≤ trivialOn n A₁ :=
+lemma supportedOn_le_trivialOn_left : supportedOn n A₂ ≤ trivialOn n A₁ :=
   Gf.supportedOn_le_trivialOn_of_disjoint h_disj.conjClosure_right.symm
 
 /-- Let `A₂` be disjoint from `A₁` and its conjugate, and let `u₁`, `u₂` be supported on `A₁`, `A₂`
 and their conjugates. Then `u₁ * u₂` represents the coset of `g` at `A₁ ∪ A₂` exactly when `u₁`
 represents it at `A₁` and `u₂` represents it at `A₂`. -/
-lemma mk_mul_eq_mk_iff (h_disj : Disjoint A₁.conjClosure A₂) {u₁ u₂ : Gf E n}
-    (hu₁ : u₁ ∈ supportedOn n A₁) (hu₂ : u₂ ∈ supportedOn n A₂) (g : Gf E n) :
+lemma mk_mul_eq_mk_iff {u₁ u₂ : Gf E n} (hu₁ : u₁ ∈ supportedOn n A₁)
+    (hu₂ : u₂ ∈ supportedOn n A₂) (g : Gf E n) :
     ((u₁ * u₂ : Gf E n) : Gf E n ⧸ localLevel n (A₁ ∪ A₂)) = g ↔
       (u₁ : Gf E n ⧸ localLevel n A₁) = g ∧ (u₂ : Gf E n ⧸ localLevel n A₂) = g := by
   have h_left : ∀ w ∈ A₁, u₂.atPlace w = 1 :=
@@ -264,7 +264,7 @@ lemma mk_mul_eq_mk_iff (h_disj : Disjoint A₁.conjClosure A₂) {u₁ u₂ : Gf
 /-- Let `A₂` be disjoint from `A₁` and its conjugate. The cosets at `A₁ ∪ A₂` are the products of a
 coset at `A₁` and a coset at `A₂`. The inverse is the pair of natural quotient maps. -/
 @[simps]
-def localLevelUnionEquiv (h_disj : Disjoint A₁.conjClosure A₂) :
+def localLevelUnionEquiv :
     (Gf E n ⧸ localLevel n A₁) × (Gf E n ⧸ localLevel n A₂) ≃
       Gf E n ⧸ localLevel n (A₁ ∪ A₂) where
   toFun p := ↑((cosetRep p.1).val * (cosetRep p.2).val)
@@ -290,8 +290,8 @@ of the second hermitian space. If `A₂` is disjoint from `A₁` and its conjuga
 b (u₁ * u₂) = vacuumCoeff M b u₁ * vacuumCoeff M b u₂`. This holds whenever `u₁` is a finite point
 supported on `A₁` and its conjugate, and `u₂` is one supported on `A₂` and its conjugate; supported
 means having component `1` at every other place. -/
-lemma vacuumCoeff_mul_of_disjoint (h_disj : Disjoint A₁.conjClosure A₂) (M : ℕ) (b : AutChar E)
-    {u₁ u₂ : Gf E n} (hu₁ : u₁ ∈ supportedOn n A₁) (hu₂ : u₂ ∈ supportedOn n A₂) :
+lemma vacuumCoeff_mul_of_disjoint (M : ℕ) (b : AutChar E) {u₁ u₂ : Gf E n}
+    (hu₁ : u₁ ∈ supportedOn n A₁) (hu₂ : u₂ ∈ supportedOn n A₂) :
     vacuumCoeff M b (u₁ * u₂) = vacuumCoeff M b u₁ * vacuumCoeff M b u₂ :=
   vacuumCoeff_mul_of_atPlace M b
     (atPlace_eq_one_or hu₁ (supportedOn_le_trivialOn_left h_disj hu₂))
