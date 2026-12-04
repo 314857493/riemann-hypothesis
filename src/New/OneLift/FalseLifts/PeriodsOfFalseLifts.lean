@@ -153,6 +153,37 @@ lemma heckePolyOp_star_algFormCoeff_eq_zero {Ξ : O.FormV} {w : FinPlace E} {hw 
     _ = L 0 := congrArg L (congrArg Subtype.val h_hecke)
     _ = 0 := map_zero L
 
+/-- If the theta descents to `W'` (with character `χ` and unramified set `T`) of the conjugate
+matrix coefficient of `Ξ` vanish at the highest vector `highestVector O.columnCount O.paramV`, then
+they vanish at every vector `ζ`: translates of the highest vector by real elements span the
+representation. -/
+lemma descentsVanish_of_highestVector {m : Type} [Fintype m] [DecidableEq m]
+    {s' : m → ℤˣ} {W' : Space E m s'} {χ : AutChar E} {T : Set (FinPlace E)} (Ξ : O.FormV)
+    (h_top : DescentsVanish W' (stdSpace E n) χ T
+      (star (algFormCoeff 1 (gramForm (highestVector O.columnCount O.paramV)) Ξ.val)))
+    (ζ : WeylIndex n O.columnCount → ℂ) :
+    DescentsVanish W' (stdSpace E n) χ T (star (algFormCoeff 1 (gramForm ζ) Ξ.val)) := by
+  let y (ζ : WeylIndex n O.columnCount → ℂ) : G E 1 → ℂ := star (algFormCoeff 1 (gramForm ζ) Ξ.val)
+  have hy (ζ : WeylIndex n O.columnCount → ℂ) : (stdSpace E n).IsAutomorphic (y ζ) :=
+    isAutomorphic_star_algFormCoeff _ Ξ
+  let ζ₀ : WeylIndex n O.columnCount → ℂ := highestVector O.columnCount O.paramV
+  refine fun φ hφ ↦ funext fun g ↦ ?_
+  let coeff : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] (stdSpace E n).rapidFunctions.toSubmodule :=
+    { toFun ζ := ⟨y ζ, (hy ζ).mem_rapidFunctions fun _ _ ↦ rfl⟩
+      map_add' := by simp [y, algFormCoeff, funext_iff]
+      map_smul' := by simp [y, algFormCoeff, funext_iff] }
+  let Θ : ThetaKernel (𝒮 (W'.hom (stdSpace E n))) (stdSpace E n) W' :=
+    (pairThetaKer W' (stdSpace E n) χ 1).swap
+  let descent : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ := .proj g ∘ₗ Θ.liftBilin φ ∘ₗ coeff
+  suffices h_descent : descent = 0 from LinearMap.congr_fun h_descent ζ
+  refine eq_zero_of_forall_map_translate_highestVector_eq_zero O.isHCParam_paramV.injective
+    O.detExp descent fun x ↦ ?_
+  have h_translate : y (conjWeylRep O.columnCount O.detExp x ζ₀) = fun h ↦ y ζ₀ (h * (x, 1)) := by
+    simp [funext_iff, y, algFormCoeff_apply, ← gramForm_conjWeylRep (e := O.detExp) x ζ₀]
+  change lift Θ φ (y (conjWeylRep O.columnCount O.detExp x ζ₀)) g = 0
+  rw [h_translate]
+  exact congrFun (h_top.comp_mul_right (hy ζ₀) (by simp) φ hφ) g
+
 /-- Let the archimedean parameter `l₀` on `W` correspond to the parameter `O.paramV` on `I_n`,
 compatibly with the weights of `O` (`O.FitsParams`), and let the residue characters
 `χ_v = O.tamePart v` be nontrivial at the twist places. Let the algebraic form `Ξ` on `U(I_n)` be
@@ -176,43 +207,24 @@ lemma descentsVanish_hyperbolicSum {l₀ : NumberField.InfinitePlace E → r →
     (h_rank : 2 * card r + 2 * card N + 3 < card n) (ζ : WeylIndex n O.columnCount → ℂ) :
     DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
       O.places.conjClosureᶜ (star (algFormCoeff 1 (gramForm ζ) Ξ.val)) := by
-  let y (ζ : WeylIndex n O.columnCount → ℂ) : G E 1 → ℂ := star (algFormCoeff 1 (gramForm ζ) Ξ.val)
-  have hy (ζ : WeylIndex n O.columnCount → ℂ) : (stdSpace E n).IsAutomorphic (y ζ) :=
-    isAutomorphic_star_algFormCoeff _ Ξ
   let ζ₀ : WeylIndex n O.columnCount → ℂ := highestVector O.columnCount O.paramV
+  let y₀ : G E 1 → ℂ := star (algFormCoeff 1 (gramForm ζ₀) Ξ.val)
   -- First take the highest vector `ζ₀`. The descents to `W` vanish, and
   -- `descentsVanish_add_planes` applies at `w`, to the conjugate of the point `O.liftHeckeRoot w`.
-  have h_bottom : DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ (y ζ₀) :=
+  have h_bottom : DescentsVanish O.W (stdSpace E n) O.charW O.places.conjClosureᶜ y₀ :=
     descentsVanish_of_hyperplaneSumsAnnihilate _ h_ramified h_hyperplane
       (lift_polyVector_blockDatum_eq_zero h_fits h_theta)
-  have h_sph : y ζ₀ ∈ sphericalAt (finRightRep E 1) w := star_algFormCoeff_mem_sphericalAt hw_off ζ₀
+  have h_sph : y₀ ∈ sphericalAt (finRightRep E 1) w := star_algFormCoeff_mem_sphericalAt hw_off ζ₀
   have h_norm : ‖conj (O.liftHeckeRoot w)‖ = (√w.q ^ card r * w.q ^ (card n - card r - 1))⁻¹ := by
     simp [liftHeckeRoot, frobValue]
-  have hy_hecke : heckePolyOp (finRightRep E 1) hw (conj (O.liftHeckeRoot w)) (y ζ₀) = 0 :=
+  have hy_hecke : heckePolyOp (finRightRep E 1) hw (conj (O.liftHeckeRoot w)) y₀ = 0 :=
     heckePolyOp_star_algFormCoeff_eq_zero h_hecke ζ₀
   have h_top : DescentsVanish (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N)
-      O.places.conjClosureᶜ (y ζ₀) :=
-    descentsVanish_add_planes O.isConjDisjoint_places h_bottom (removePlanes N O.W) (hy ζ₀) hw
-      hw_off (HasWeight.charUnramifiedAt rfl rfl) h_sph h_norm hy_hecke h_rank
-  -- For real `x` the translate of `y ζ₀` by `x` is the coefficient at `x ζ₀`, and these vectors
-  -- span.
-  refine fun φ hφ ↦ funext fun g ↦ ?_
-  let coeff : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] (stdSpace E n).rapidFunctions.toSubmodule :=
-    { toFun ζ := ⟨y ζ, (hy ζ).mem_rapidFunctions fun _ _ ↦ rfl⟩
-      map_add' := by simp [y, algFormCoeff, funext_iff]
-      map_smul' := by simp [y, algFormCoeff, funext_iff] }
-  let Θ : ThetaKernel (𝒮 ((hyperbolicSum N O.W).hom (stdSpace E n))) (stdSpace E n)
-    (hyperbolicSum N O.W) :=
-    (pairThetaKer (hyperbolicSum N O.W) (stdSpace E n) (O.charW * upsilonU1 ^ card N) 1).swap
-  let descent : (WeylIndex n O.columnCount → ℂ) →ₗ[ℂ] ℂ := .proj g ∘ₗ Θ.liftBilin φ ∘ₗ coeff
-  suffices h_descent : descent = 0 from LinearMap.congr_fun h_descent ζ
-  refine eq_zero_of_forall_map_translate_highestVector_eq_zero O.isHCParam_paramV.injective
-    O.detExp descent fun x ↦ ?_
-  have h_translate : y (conjWeylRep O.columnCount O.detExp x ζ₀) = fun h ↦ y ζ₀ (h * (x, 1)) := by
-    simp [funext_iff, y, algFormCoeff_apply, ← gramForm_conjWeylRep (e := O.detExp) x ζ₀]
-  change lift Θ φ (y (conjWeylRep O.columnCount O.detExp x ζ₀)) g = 0
-  rw [h_translate]
-  exact congrFun (h_top.comp_mul_right (hy ζ₀) (by simp) φ hφ) g
+      O.places.conjClosureᶜ y₀ :=
+    descentsVanish_add_planes O.isConjDisjoint_places h_bottom (removePlanes N O.W)
+      (isAutomorphic_star_algFormCoeff _ Ξ) hw hw_off (HasWeight.charUnramifiedAt rfl rfl)
+      h_sph h_norm hy_hecke h_rank
+  exact descentsVanish_of_highestVector Ξ h_top ζ
 
 variable {l₀ : NumberField.InfinitePlace E → r → ℤ} [Nonempty r]
 
