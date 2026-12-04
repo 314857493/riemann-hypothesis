@@ -312,7 +312,7 @@ theorem indexLe_normalizedPoincare (t : Finset D.chosenGL) {n : ℕ} {y : Fin n 
   -- Sort the family by translates; indices add over a union of families.
   rw [mul_assoc]
   exact TwistedLattice.indexLe_card_mul t
-    (fun s _ n z ↦ D.indexLe_of_mem_image_normalizedPoincare s) hy
+    (fun s _ _ _ ↦ D.indexLe_of_mem_image_normalizedPoincare s) hy
 
 /-! ### Theorem B -/
 
@@ -344,7 +344,7 @@ theorem exists_le_finrank_iSup_range_normalizedPoincare :
     calc (finrank ℂ D.SourceForm : ℝ) - finrank ℂ D.ramifiedSourceForms
         ≤ D.f / (D.N - 1) * finrank ℂ D.SourceForm := by linarith [D.le_finrank_ramifiedSourceForms]
       _ ≤ (D.b ^ 8)⁻¹ * finrank ℂ D.SourceForm := by grw [D.f_div_N_sub_one_le]
-  obtain ⟨t, h_count, h_span⟩ := h_spread.exists_card_mul_finrank_le_and_le_finrank_biSup_map
+  obtain ⟨t, h_count, _⟩ := h_spread.exists_card_mul_finrank_le_and_le_finrank_biSup_map
     (HasLogBound.pos D).ne' finrank_pos D.ramifiedSourceForms h_codim
   refine ⟨t, by rw [mul_right_comm]; exact h_count, ?_⟩
   rwa [iSup_congr fun s ↦ iSup_congr fun _ ↦ D.range_normalizedPoincare s]
