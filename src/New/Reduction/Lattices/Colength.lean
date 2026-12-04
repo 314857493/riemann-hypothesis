@@ -15,8 +15,8 @@ images, preimages, sums of submodules and products of endomorphisms.
 * `New.ColengthDvd`: every finite family in `M` is carried into `N` by a square matrix whose
   determinant divides `z`; read it as "the colength of `N` in `M` divides `z`" or, over a valuation
   ring, "`N` has colength at most `v(z)` in `M`". `N ≤ M` is not required.
-* `New.ColengthDvd.comap`, `New.ColengthDvd.map`, `New.ColengthDvd.trans`, `New.ColengthDvd.comp`:
-  it passes along linear maps, and the bounds multiply along chains and compositions.
+* `New.ColengthDvd.comap`, `New.ColengthDvd.map`, `New.ColengthDvd.trans`:
+  it passes along linear maps, and the bounds multiply along chains.
 * `New.IsOntoUpToColength`, `New.IsOntoUpToColength.prod`: endomorphisms that keep `M` and are onto
   modulo `p ^ n` up to a colength dividing `p ^ l` with `l ≤ c`; the bounds `c` add under products.
 * `New.ColengthDvd.of_det_dvd`: over a ring with total divisibility, the image of a square matrix
@@ -87,16 +87,6 @@ lemma map (f : V →ₗ[O] U) (hM' : M' ≤ M.map f ⊔ N')
     ((colengthDvd_iff_submodule.mp hMN).map f hM' hN)
 
 end Operations
-
-/-- Let `M`, `N` be submodules of `V` and let the endomorphism `f` keep `M`. If every finite family
-in `M` is carried into `f (M) + a • M` by a square matrix whose determinant divides `z`, and into
-`N + a • M` by one whose determinant divides `z'` (these are instances of `ColengthDvd`), then it is
-carried into `f (N) + a • M` by one whose determinant divides `z * z'`. -/
-lemma comp {f : V →ₗ[O] V} (hf_keep : M.map f ≤ M)
-    (hf_onto : ColengthDvd M (M.map f ⊔ a • M) z) (hMN : ColengthDvd M (N ⊔ a • M) z') :
-    ColengthDvd M (N.map f ⊔ a • M) (z * z') :=
-  colengthDvd_iff_submodule.mpr <| Submodule.ColengthDvd.map_sup_smul f hf_keep
-    (colengthDvd_iff_submodule.mp hf_onto) (colengthDvd_iff_submodule.mp hMN)
 
 end ColengthDvd
 
