@@ -2,7 +2,7 @@ module
 
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.NumberTheory.Harmonic.Bounds
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.PrimeSubtotals
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.LocalPrimeSum
 public import New.UpperBound.Objects.Columns
 public import New.UpperBound.Size.PrimeMeasures
 import New.UpperBound.Size.ClassCount
@@ -19,9 +19,7 @@ of an infinite place `τ` (not the column count `D.columnCount τ h`).
 
 ## Main definitions and results
 
-* `New.Data.localPrimeSum_eq_tsum`, `New.Data.primeSum_eq_sum_localPrimeSum`: the local sum at `p`
-  as a sum over the powers of `p`, and the von Mangoldt sum `New.Data.primeSum` grouped prime by
-  prime.
+* `New.Data.primeSum_eq_sum_localPrimeSum` groups the von Mangoldt sum `New.Data.primeSum` by prime.
 * `New.Data.card_stdClasses_le_exp_mul_log`, `New.Data.card_stdClasses_le_exp`: bounds for the
   number of classes of the definite unitary group at a level `K` that contains a given principal
   level.
@@ -68,25 +66,6 @@ private lemma localPrimeSum_eq_legendreSum (p : ℕ) (y : ℝ) (σ : D.Φ) :
     TauCeti.ComplexMultiplication.piPrimeValuation_def, piPrimeValuation, Set.indicator_apply,
     mem_positivePartnerExponents, mem_partnerExponents, chiK_eq_legendreSym, and_comm]
 
-/-- The admissible data `D : Data P` give a CM field `E = D.E`, a modulus `q₁`, the group `D.Φ` of
-infinite places of `E`, identified with `(ℤ/q₁)ˣ`, and a weight `κ = D.weight` on `D.Φ`. For an
-integer `ν`, `D.placeOfInt ν` is the place of the class of `ν` if `ν` is prime to `q₁`, and the
-identity place otherwise; `ν σ` stands for the product `D.placeOfInt ν * σ` of places. Let `χ_K` be
-the Legendre symbol modulo the prime `d = P.d`, attached to `K = ℚ(√-d)`. For a prime `p`, a real
-`y` and a place `σ`, the local term `s_p(y, σ) = D.localPrimeSum p y σ` equals `∑_{e ≥ 1} (1 - χ_K(p
-^ e)) / 2 · (y / p ^ e - κ(-p ^ e σ))₊`. -/
-lemma localPrimeSum_eq_tsum {p : ℕ} (hp : p.Prime) (y : ℝ) (σ : D.Φ) :
-    D.localPrimeSum p y σ = ∑' e : ℕ, (1 - chiK P.d (p ^ (e + 1))) / 2 *
-      (y / p ^ (e + 1) - D.weight (D.placeOfInt (-p ^ (e + 1)) * σ))⁺ := by
-  have : Fact p.Prime := ⟨hp⟩
-  -- The term `e = 0` vanishes, so the sum can be shifted by one.
-  have h_shift (g : ℕ → ℝ) (hg : g 0 = 0) : ∑' e, g e = ∑' e, g (e + 1) :=
-    (succ_injective.tsum_eq fun e _ ↦ by cases e <;> simp_all).symm
-  rw [localPrimeSum, ← tsum_mul_left, h_shift _ (by simp [mem_positivePartnerExponents])]
-  refine tsum_congr fun e ↦ ?_
-  rw [map_pow, Int.cast_pow, one_sub_chiK_pow_div_two]
-  split_ifs <;> simp
-
 /-- For a natural number `p ≥ x₁` and `y ≤ a` the local term `D.localPrimeSum p y σ` vanishes,
 since every weight is at least `a / x₁`. -/
 lemma localPrimeSum_eq_zero {p : ℕ} (hp : D.x₁ ≤ p) {y : ℝ} (hy : y ≤ D.a) (σ : D.Φ) :
@@ -120,16 +99,14 @@ lemma primeSum_eq_sum_localPrimeSum {U : ℕ} (hU : ⌈D.x₁⌉₊ ≤ U) {y : 
   have h_cut {n : ℕ} (hn : V - 1 < n) :
       (y / n - D.weight (D.placeOfInt (-n) * σ))⁺ = 0 :=
     D.posPart_div_sub_weight_eq_zero hy (ceil_le.mp (by omega : V ≤ n)) _
-  have h_primes :=
-    TauCeti.OneSidedBound.sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum P.d
-      ((Nat.sub_le V 1).trans hV) (fun n hn _ ↦ h_cut hn)
-  -- Adding primes from V to U leaves the sum unchanged since their local terms vanish.
   rw [← Nat.primesBelow_eq_filter_range]
   calc
-    _ = ∑ p ∈ Nat.primesBelow V, 2 * D.localPrimeSum p y σ * Real.log p := by
+    D.primeSum y σ = ∑ p ∈ Nat.primesBelow V, 2 * D.localPrimeSum p y σ * Real.log p := by
       simpa [Nat.primesBelow_eq_primesLE_sub_one, D.localPrimeSum_eq_legendreSum,
         primeSum, lambdaKResidueClass, Unique.eq_default, chiK_eq_legendreSym, mul_right_comm]
-        using h_primes
+        using TauCeti.OneSidedBound.sum_vonMangoldt_mul_one_sub_legendreSym_eq_sum_localPrimeSum
+          P.d ((Nat.sub_le V 1).trans hV) (fun n hn _ ↦ h_cut hn)
+    -- Adding primes from V to U leaves the sum unchanged since their local terms vanish.
     _ = _ := sum_subset (Nat.primesBelow_mono hU) fun p hp hnot ↦ by
       have hpV : V ≤ p := le_of_not_gt fun h ↦ hnot
         (Nat.mem_primesBelow.mpr ⟨h, (Nat.mem_primesBelow.mp hp).2⟩)
@@ -138,9 +115,8 @@ lemma primeSum_eq_sum_localPrimeSum {U : ℕ} (hU : ⌈D.x₁⌉₊ ≤ U) {y : 
 /-- The number `D.localPrimeSumTotal p`, the sum over the infinite places `τ` of the local terms
 `D.localPrimeSum p (D.weight τ) τ`, is nonnegative. -/
 lemma localPrimeSumTotal_nonneg (p : ℕ) : 0 ≤ D.localPrimeSumTotal p := by
-  refine sum_nonneg fun σ _ ↦ ?_
-  rw [D.localPrimeSum_eq_legendreSum]
-  exact TauCeti.OneSidedBound.localPrimeSum_nonneg fun _ _ ↦ posPart_nonneg _
+  refine sum_nonneg fun σ _ ↦ mul_nonneg (piPrimeValuation_pos P.d p).le (tsum_nonneg fun e ↦ ?_)
+  positivity
 
 /-- The admissible data `D` give an integer `a` and a weight `κ = D.weight` on the group `D.Φ` of
 infinite places of the field `D.E`, identified with `(ℤ/q₁)ˣ`. Let `χ_K` be the Legendre symbol
@@ -150,14 +126,21 @@ For a prime `p` the number `F(p) = D.localPrimeSumTotal p` is `∑_τ ∑_{e ≥
 `∑_{p ∈ T} 2 F(p) log p ≤ ∑_τ D.primeSum κ(τ) τ`. -/
 lemma sum_localPrimeSumTotal_mul_log_le (T : Finset ℕ) (hT : ∀ p ∈ T, p.Prime) :
     ∑ p ∈ T, 2 • (D.localPrimeSumTotal p * Real.log p) ≤ ∑ τ : D.Φ, D.primeSum (D.weight τ) τ := by
-  have h_sum := TauCeti.OneSidedBound.sum_mul_log_mul_sum_localPrimeSum_le P.d
-    (univ : Finset D.Φ) (A := D.a) hT (y := fun τ ↦ (D.weight τ : ℝ))
-    (w := fun τ n ↦ (D.weight (D.placeOfInt (-n) * τ) : ℝ)) (W := 1) zero_le_one
-    (fun τ _ ↦ by simpa using (D.le_of_hasLogBound : (D.weight τ : ℝ) ≤ D.a))
-    (fun τ _ n _ ↦ D.le_of_hasLogBound)
-  simpa [primeSum, lambdaKResidueClass, Unique.eq_default, chiK_eq_legendreSym, localPrimeSumTotal,
-    localPrimeSum_eq_legendreSum, posPart_def, nsmul_eq_mul, mul_left_comm, mul_comm, mul_assoc]
-    using h_sum
+  -- Enlarge `T` to all primes below a bound `U ≥ x₁`, where equality holds.
+  obtain ⟨U, hU⟩ : ∃ U : ℕ, T.sup id ⊔ ⌈D.x₁⌉₊ < U := exists_gt _
+  have h_subset : T ⊆ {p ∈ range U | p.Prime} := fun p hp ↦ by
+    simpa [hT p hp] using (le_sup (f := id) hp).trans_lt (le_sup_left.trans_lt hU)
+  have h_prime_sum (τ : D.Φ) : D.primeSum (D.weight τ) τ =
+      ∑ p ∈ range U with p.Prime, 2 * D.localPrimeSum p (D.weight τ) τ * Real.log p :=
+    D.primeSum_eq_sum_localPrimeSum (le_sup_right.trans hU.le) τ D.le_of_hasLogBound
+  calc ∑ p ∈ T, 2 • (D.localPrimeSumTotal p * Real.log p)
+      ≤ ∑ p ∈ range U with p.Prime, 2 • (D.localPrimeSumTotal p * Real.log p) :=
+        sum_le_sum_of_subset_of_nonneg h_subset fun p _ _ ↦
+          nsmul_nonneg (mul_nonneg (D.localPrimeSumTotal_nonneg p) (Real.log_natCast_nonneg p)) 2
+    _ = ∑ τ : D.Φ, D.primeSum (D.weight τ) τ := by
+        simp only [h_prime_sum, localPrimeSumTotal, sum_mul, smul_sum, nsmul_eq_mul, Nat.cast_ofNat,
+          mul_assoc]
+        exact sum_comm
 
 /-! ### Rows of the diagrams, the norm of `piMBar` and the size of jets -/
 
