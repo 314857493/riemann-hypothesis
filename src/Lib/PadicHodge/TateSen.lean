@@ -1,13 +1,12 @@
 module
 
+import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Basic
 import TauCeti.NumberTheory.Padics.Complex.TateTwist
-import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.PadicHodge.Crystalline.Basic
 public import Lib.PadicHodge.PeriodRings.DeRhamPeriods
 import Lib.ClassField.Places.DecompositionCompletion
-import Lib.General.Groups.ProfiniteCharacters
 
 /-!
 # Tate's vanishing theorem, Hodge–Tate elimination and the filtration of B_dR
@@ -60,26 +59,11 @@ with `χ` the cyclotomic character and integers `u ≠ v`, then `x = 0` in `ℂ_
 lemma tate_eq_zero_of_cyclotomicGp_twist {p : ℕ} [ThePrime p] {x : ℂ_[p]} {u v : ℤ}
     (hu : u ≠ v)
     (hx : ∀ᶠ g : Gp p in nhds 1, (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
-    x = 0 := by
-  -- An open subgroup `U` on which the relation holds.
-  obtain ⟨U, hU⟩ : ∃ U : OpenSubgroup (Gp p), (U : Set (Gp p)) ⊆
-      {g | (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x} :=
-    NonarchimedeanGroup.is_nonarchimedean _ hx
-  let K := fixedFieldOf (U : Subgroup (Gp p))
-  apply PadicComplex.eq_zero_of_forall_cyclotomicCharacter_zpow_mul_smul_eq
-    (K := K) (i := u - v) (sub_ne_zero.mpr hu)
-  intro σ
-  let g := σ.restrictScalars ℚ_[p]
-  have hg : g ∈ U := by
-    change g ∈ U.toSubgroup
-    rw [← fixingSubgroup_fixedFieldOf U.toSubgroup]
-    exact fun z ↦ σ.commutes z
-  rw [← UniformSpace.Completion.algEquiv_restrictScalars_smul (R := ℚ_[p]), ← Algebra.smul_def]
-  change algebraMap ℤ_[p] ℚ_[p] (cyclotomicGp g ^ (u - v)).val • g • x = x
-  rw [IsScalarTower.algebraMap_smul]
-  change cyclotomicGp g ^ (u - v) • g • x = x
-  rw [zpow_sub, mul_comm, mul_smul, inv_smul_eq_iff]
-  exact hU hg
+    x = 0 :=
+  PadicComplex.eq_zero_of_eventually_cyclotomicCharacter_zpow_mul_smul_eq hu <|
+    hx.mono fun g hg ↦ by
+      simp only [← Algebra.smul_def, ← PadicInt.algebraMap_apply, IsScalarTower.algebraMap_smul]
+      exact hg
 
 /-!
 ## Elimination by vectors of minimal support
@@ -92,7 +76,7 @@ vectors of `W` of minimal support.
 
 section Elimination
 
-open UniformSpace.Completion Submodule Units
+open UniformSpace.Completion Submodule
 
 /-- Let `b` give coordinates on `V`. Suppose that for each nonzero `v ∈ W` to which all vectors of
 `W` supported within `v` are proportional, some `u ∈ W ⊓ W'` supported within `v` has a
@@ -143,53 +127,6 @@ lemma le_of_echelon {A V ι : Type*} [CommRing A] [AddCommGroup V] [Module A V]
     rwa [hk, one_smul, sub_mem_iff_left _ (smul_mem _ _ huW')] at h_diff
 
 variable {p : ℕ} [ThePrime p] {F : Filter (Gp p)}
-
-/-- Let `W` be a subspace of `ℂ_p ^ ι` stable along `F` under `a ↦ (χ(g) ^ u i • g • a i)ᵢ`. If
-`v ∈ W` has `v k ≠ 0` and every vector of `W` supported within `v` is proportional to `v`, then the
-normalised vector `w i = (v k)⁻¹ * v i` satisfies `χ(g) ^ u i • g • w i = χ(g) ^ u k • w i`
-eventually along `F` for every `i`. -/
-private lemma eventually_cyclotomicGp_twist_of_minimal
-    {ι : Type*} [Finite ι] (u : ι → ℤ) (W : Submodule ℂ_[p] (ι → ℂ_[p]))
-    (hW : ∀ a ∈ W, ∀ᶠ g : Gp p in F, (fun i : ι ↦ (cyclotomicGp g ^ u i).val • g • a i) ∈ W)
-    {v : ι → ℂ_[p]} (hv : v ∈ W) {k : ι} (hk : v k ≠ 0)
-    (h_prop : ∀ y ∈ W,
-      (∀ i : ι, (Pi.basisFun ℂ_[p] ι).repr v i = 0 → (Pi.basisFun ℂ_[p] ι).repr y i = 0) →
-      ∀ j : ι, (Pi.basisFun ℂ_[p] ι).repr v j • y = (Pi.basisFun ℂ_[p] ι).repr y j • v)
-    (i : ι) :
-    ∀ᶠ g : Gp p in F,
-      (cyclotomicGp g ^ u i).val • g • ((v k)⁻¹ * v i) =
-        (cyclotomicGp g ^ u k).val • ((v k)⁻¹ * v i) := by
-  let w : ι → ℂ_[p] := fun i ↦ (v k)⁻¹ * v i
-  have h_mem : w ∈ W := W.smul_mem _ hv
-  filter_upwards [hW _ h_mem] with g hg
-  -- `h_prop` for the twisted conjugate of `w`, at the coordinates `k` and `i`
-  have h_supp (j : ι) : (Pi.basisFun ℂ_[p] ι).repr v j = 0 →
-      (Pi.basisFun ℂ_[p] ι).repr (fun l ↦ (cyclotomicGp g ^ u l).val • g • w l) j = 0 := by
-    simp +contextual [w]
-  have h_coord : v k * ((cyclotomicGp g ^ u i).val • g • w i) =
-      ((cyclotomicGp g ^ u k).val • g • w k) * v i := by
-    simpa using congrFun (h_prop _ hg h_supp k) i
-  rw [← mul_right_inj' hk, h_coord]
-  simp [w, hk]
-
-/-- By Tate's vanishing theorem and Ax's theorem, if `nhds 1 ≤ F` and `x ∈ ℂ_p` satisfies
-`χ(g) ^ u • g • x = χ(g) ^ v • x` eventually along `F`, then `x` is the image of an algebraic
-element `a ∈ ℚ̄_p` that is fixed along `F` and vanishes whenever `u ≠ v`. -/
-private lemma exists_algebraic_of_eventually_cyclotomicGp_twist
-    (hF : nhds 1 ≤ F) {u v : ℤ} {x : ℂ_[p]}
-    (hx : ∀ᶠ g : Gp p in F,
-      (cyclotomicGp g ^ u).val • g • x = (cyclotomicGp g ^ v).val • x) :
-    ∃ a : PadicAlgCl p, x = a ∧ (u = v ∨ a = 0) ∧ ∀ᶠ g : Gp p in F, g a = a := by
-  have h_zero (huv : u ≠ v) : x = 0 := tate_eq_zero_of_cyclotomicGp_twist huv (hF hx)
-  have h_fixed : ∀ᶠ g : Gp p in F, g • x = x := by
-    by_cases huv : u = v
-    · exact hx.mono fun g hg ↦ isSMulRegular _ _ (by simpa only [huv] using hg)
-    · simp [h_zero huv]
-  obtain ⟨a, ha⟩ := exists_algebraic_of_fixed_near_one (hF h_fixed)
-  refine ⟨a, ha, (eq_or_ne u v).imp_right fun huv ↦ ?_, ?_⟩
-  · simpa only [ha, coe_eq_zero_iff] using h_zero huv
-  · simpa only [ha, algEquiv_smul_coe, coe_inj] using h_fixed
-
 /-- Let `ι` be finite and let `F` be a filter on `Gal(ℚ̄_p/ℚ_p)` with `nhds 1 ≤ F` (`hF`). Let the
 subspace `W` of `ℂ_p ^ ι` be stable along `F` under `a ↦ (χ(g) ^ u i • g • a i)ᵢ` (`hW`). Suppose
 that `W'` contains every vector `a` of `W` with coordinates in `ℚ̄_p` such that, for some `k`,
@@ -209,24 +146,24 @@ lemma le_of_hodgeTate_stable {ι : Type*} [Finite ι]
       (∀ i : ι, ∀ᶠ g : Gp p in F, g (a i) = a i) →
       (↑) ∘ a ∈ W') :
     W ≤ W' := by
-  -- Apply `le_of_echelon`: for `v` as there, normalise by a coordinate `v k` of largest norm.
-  refine le_of_echelon (Pi.basisFun ℂ_[p] ι).repr fun v hv hv₀ h_prop ↦ ?_
-  have h_nonempty : Nonempty ι := (Function.ne_iff.mp hv₀).nonempty
-  obtain ⟨k, h_max⟩ : ∃ k : ι, ∀ i : ι, ‖v i‖ ≤ ‖v k‖ := Finite.exists_max _
-  have hk : v k ≠ 0 := fun hk_zero ↦ hv₀ <| funext fun i ↦ by simpa [hk_zero] using h_max i
-  have h_mem : (fun i ↦ (v k)⁻¹ * v i) ∈ W := W.smul_mem _ hv
-  -- By Tate's and Ax's theorems, each coordinate of `(v k)⁻¹ • v` is algebraic, fixed along `F`,
-  -- and supported on weight `u k`.
-  choose a ha h_weight ha_fixed using fun i ↦
-    exists_algebraic_of_eventually_cyclotomicGp_twist hF
-      (eventually_cyclotomicGp_twist_of_minimal u W hW hv hk h_prop i)
-  have ha_mem : ((↑) ∘ a : ι → ℂ_[p]) ∈ W := by
-    simpa only [funext ha, Function.comp_def] using h_mem
-  have h_one : a k = 1 := coe_inj.mp (by simp [← ha, hk, coe_one])
-  have h_norm (i : ι) : ‖a i‖ ≤ 1 := by simp [← norm_coe (a i), ← ha, field, h_max]
-  refine ⟨(↑) ∘ a, ⟨ha_mem, h_pure a k ha_mem h_norm h_weight h_one ha_fixed⟩, ⟨k, ?_⟩, ?_⟩
-  · simp [h_one, coe_one]
-  · simp +contextual [← ha]
+  have hW' : ∀ a ∈ W, ∀ᶠ g : Gp p in F, (fun i ↦ algebraMap ℚ_[p] ℂ_[p]
+      (((cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv ^ u i : ℤ_[p]ˣ) : ℤ_[p]) : ℚ_[p]) *
+        g • a i) ∈ W := fun a ha ↦ (hW a ha).mono fun g hg ↦ by
+    simp only [← Algebra.smul_def, ← PadicInt.algebraMap_apply, IsScalarTower.algebraMap_smul]
+    exact hg
+  rw [PadicComplex.eq_span_of_forall_eventually_cyclotomicCharacter_zpow_mul_smul_mem hF hW',
+    Submodule.span_le]
+  rintro x ⟨hxW, hxfix, k, hxk, hxi⟩
+  choose a ha using fun i ↦ (hxi i).1
+  have hxa : (↑) ∘ a = x := funext ha
+  rw [← hxa] at hxW ⊢
+  refine h_pure a k hxW (fun i ↦ ?_) (fun i ↦ ?_) ?_ (fun i ↦ ?_)
+  · simpa [← norm_coe (a i), ha i] using (hxi i).2.1
+  · exact (eq_or_ne (u i) (u k)).imp_right fun hne ↦
+      coe_eq_zero_iff.mp ((ha i).trans ((hxi i).2.2 hne))
+  · exact coe_inj.mp (by simpa [ha k, coe_one] using hxk)
+  · exact hxfix.mono fun g hg ↦
+      coe_inj.mp (by simpa [← ha i, algEquiv_smul_coe] using congrFun hg i)
 
 end Elimination
 
