@@ -524,22 +524,23 @@ lemma enorm_mul_height_pow_le {y y' : G E s → ℂ} {l : ℕ} {B B' : ℝ}
 
 open Continuous in
 /-- For `2 n < m`, rapid-decay automorphic functions `y`, `y'` on `U(S)`, and Schwartz data
-`f`, `f'` on `S.hom T`, both the unfolded matrix-coefficient integrand on `[U(S)] × U(S)(𝔸)` and
-the triple theta-kernel integrand on `([U(S)] × [U(S)]) × [U(T)]` are integrable. -/
+`f`, `f'` on `S.hom T`, both the unfolded matrix-coefficient integrand `Φ` on
+`[U(S)] × U(S)(𝔸)` and the triple theta-kernel integrand on `([U(S)] × [U(S)]) × [U(T)]` are
+integrable, and `Φ (g', g'⁻¹ * (γ * g))` unfolds to
+`conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g))` for every `γ ∈ S.Γ`. -/
 private lemma integrable_doubling_integrands (h_rank : 2 * card n < card m) (a b : AutChar E)
     (f f' : 𝒮 (S.hom T)) {y y' : G E s → ℂ} (hy : y ∈ S.rapidFunctions)
     (hy' : y' ∈ S.rapidFunctions) :
-    Integrable (fun p : G E s × G E s ↦
-        weilMatrixCoeff b f f' p.2 * (conj (y' p.1) * y (p.1 * p.2)))
-        (S.quotMeasure.prod volume) ∧
+    let Θ (g g' : G E s) (x : G E t) : ℂ :=
+      conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) * θ (S.hom T) (pairWeil S T a b (g, x) f)
+    let Φ (p : G E s × G E s) : ℂ := weilMatrixCoeff b f f' p.2 * (conj (y' p.1) * y (p.1 * p.2))
+    Integrable Φ (S.quotMeasure.prod volume) ∧
     Integrable (Function.uncurry fun (p : G E s × G E s) (x : G E t) ↦
-        conj (y' p.1) * y p.2 *
-          (conj (θ (S.hom T) (pairWeil S T a b (p.1, x) f')) *
-            θ (S.hom T) (pairWeil S T a b (p.2, x) f)))
-        ((S.quotMeasure.prod S.quotMeasure).prod T.quotMeasure) := by
-  let Θ (g g' : G E s) (x : G E t) : ℂ :=
-    conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) * θ (S.hom T) (pairWeil S T a b (g, x) f)
-  let Φ (p : G E s × G E s) : ℂ := weilMatrixCoeff b f f' p.2 * (conj (y' p.1) * y (p.1 * p.2))
+        conj (y' p.1) * y p.2 * Θ p.2 p.1 x)
+      ((S.quotMeasure.prod S.quotMeasure).prod T.quotMeasure) ∧
+    ∀ (g g' : G E s) (γ : S.Γ), Φ (g', g'⁻¹ * (γ * g)) =
+      conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
+  intro Θ Φ
   obtain ⟨hy_aut, hy_rapid⟩ := hy
   obtain ⟨hy'_aut, hy'_rapid⟩ := hy'
   have hy_cont : Continuous y := hy_aut.continuous
@@ -550,18 +551,18 @@ private lemma integrable_doubling_integrands (h_rank : 2 * card n < card m) (a b
   obtain ⟨B', hB'⟩ : ∃ B' : ℝ, ∀ g : G E s, ‖y' g‖ * S.height g ^ l ≤ B' := hy'_rapid l
   have h_finite : ∫⁻ _ : G E s × G E s, C * (.ofReal B' * .ofReal B)
       ∂S.quotMeasure.prod S.quotMeasure < ⊤ := lintegral_const_lt_top (by finiteness)
-  change Integrable Φ _ ∧ Integrable
-    (Function.uncurry fun (p : G E s × G E s) x ↦ conj (y' p.1) * y p.2 * Θ p.2 p.1 x) _
-  refine ⟨?_, ?_⟩
+  have hΦ_unfold (g g' : G E s) (γ : S.Γ) : Φ (g', g'⁻¹ * (γ * g)) =
+      conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
+    simp only [Φ, mul_inv_cancel_left, hy_aut.rat_mul γ γ.property]
+    exact mul_comm ..
+  refine ⟨?_, ?_, hΦ_unfold⟩
   · -- Unfolding turns the double integral of the sum over `S.Γ` into the integral of `Φ`.
     refine ⟨aestronglyMeasurable (by fun_prop), h_finite.trans_le' ?_⟩
     grw [← (measurePreserving_quotMeasure_unfold S).lintegral_comp (by fun_prop), lintegral_prod_le]
     gcongr with p
     calc ∫⁻ γ : S.Γ, ‖Φ (p.1, p.1⁻¹ * (γ * p.2))‖ₑ ∂.count
         = ‖y' p.1‖ₑ * ‖y p.2‖ₑ * ∑' γ : S.Γ, ‖weilMatrixCoeff b f f' (p.1⁻¹ * (γ * p.2))‖ₑ := by
-          rw [mul_comm]
-          simp [Φ, lintegral_count, mul_inv_cancel_left, hy_aut.rat_mul _ (Subtype.prop _),
-            eNorm_mul, ENNReal.tsum_mul_right]
+          simp [lintegral_count, hΦ_unfold, eNorm_mul, ENNReal.tsum_mul_left]
       _ ≤ _ := by grw [(h_bound p.2 p.1).2, enorm_mul_height_pow_le hB hB']
   · refine ⟨by fun_prop, h_finite.trans_le' ?_⟩
     grw [lintegral_prod_le]
@@ -589,20 +590,11 @@ theorem inner_product_formula (h_rank : 2 * card n < card m) (a b : AutChar E)
       T.quotMeasure.real Set.univ * ∫ g : G E s, k g := by
   -- Integrate the doubling identity against `conj (y' g') * y g` over `[U(S)] × [U(S)]`; the sum
   -- over the rational points unfolds one of the two integrals.
-  let Θ (g g' : G E s) (x : G E t) : ℂ :=
-    conj (θ (S.hom T) (pairWeil S T a b (g', x) f')) * θ (S.hom T) (pairWeil S T a b (g, x) f)
-  let Φ (p : G E s × G E s) : ℂ := weilMatrixCoeff b f f' p.2 * (conj (y' p.1) * y (p.1 * p.2))
-  obtain ⟨(hΦ : Integrable Φ (S.quotMeasure.prod volume)),
-    (h_swap : Integrable
-      (Function.uncurry fun (p : G E s × G E s) x ↦ conj (y' p.1) * y p.2 * Θ p.2 p.1 x)
-      ((S.quotMeasure.prod S.quotMeasure).prod T.quotMeasure))⟩ :=
-    integrable_doubling_integrands h_rank a b f f' hy hy'
+  have h_int := integrable_doubling_integrands h_rank a b f f' hy hy'
+  extract_lets Θ Φ at h_int
+  obtain ⟨hΦ, h_swap, hΦ_unfold⟩ := h_int
   -- Unfolding turns the double integral of the sum over `S.Γ` into the integral of `Φ`.
   have h_unfold := measurePreserving_quotMeasure_unfold S
-  have hΦ_unfold (g g' : G E s) (γ : S.Γ) : Φ (g', g'⁻¹ * (γ * g)) =
-      conj (y' g') * y g * weilMatrixCoeff b f f' (g'⁻¹ * (γ * g)) := by
-    simp only [Φ, mul_inv_cancel_left, hy.1.rat_mul γ γ.property]
-    exact mul_comm ..
   have h_fubini (g : G E s) : weilMatrixCoeff b f f' g *
       S.petersson y' (rightRegular ℂ (G E s) ℂ g y) = ∫ g', Φ (g', g) ∂S.quotMeasure := by
     simp [Space.petersson, Φ, integral_const_mul]
