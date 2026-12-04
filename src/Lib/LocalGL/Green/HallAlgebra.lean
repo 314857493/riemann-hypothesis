@@ -818,8 +818,7 @@ private lemma hallEquiv_skew [Fintype k] [DecidableEq k] (d : ℕ) (F H : Hall k
       hallEquiv_blockAverage, Equiv.apply_symm_apply]
 
 /-- Cuspidality is preserved by the equivalence with Tau Ceti's Hall algebra. -/
-lemma isCuspidal_iff_tauCeti [Fintype k] {F : Hall k} :
-    F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
+lemma isCuspidal_iff_tauCeti [Fintype k] : F.IsCuspidal ↔ (hallEquiv F).IsCuspidal := by
   rw [IsCuspidal, TauCeti.HallAlgebra.isCuspidal_iff]
   exact ⟨fun h a b ha hb ↦ by
     rw [← simClassEquiv.apply_symm_apply a, ← hallEquiv_blockAverage]
