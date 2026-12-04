@@ -798,13 +798,11 @@ lemma algebraMap_comp_coordAction {ι B₁ B₂ : Type*} [Fintype ι] [Decidable
     [SMulDistribClass (Gp p) B₁ B₂] (ε : Basis ι ℤ_[p] T) (g : Γ) (y : ι → B₁) :
     algebraMap B₁ B₂ ∘ coordAction ρ ε g y = coordAction ρ ε g (algebraMap B₁ B₂ ∘ y) := by
   funext j
-  change algebraMap B₁ B₂ (∑ l, algebraMap ℤ_[p] B₁ (repMatrix ρ ε g j l) * toGp g • y l) =
-    ∑ l, algebraMap ℤ_[p] B₂ (repMatrix ρ ε g j l) * toGp g • algebraMap B₁ B₂ (y l)
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  have h_y : algebraMap B₁ B₂ (toGp g • y l) = toGp g • algebraMap B₁ B₂ (y l) :=
-    (smul_algebraMap_eq_algebraMap_smul (toGp g) (y l)).symm
-  rw [map_mul, ← IsScalarTower.algebraMap_apply, h_y]
+  change algebraMap B₁ B₂
+      (((repMatrix ρ ε g).map (algebraMap ℤ_[p] B₁) *ᵥ fun k ↦ toGp g • y k) j) =
+    ((repMatrix ρ ε g).map (algebraMap ℤ_[p] B₂) *ᵥ fun k ↦ toGp g • algebraMap B₁ B₂ (y k)) j
+  simp only [RingHom.map_mulVec, Matrix.map_map, Function.comp_def,
+    ← IsScalarTower.algebraMap_apply, smul_algebraMap_eq_algebraMap_smul]
 
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
 /-- Let `N` turn the action of `Γ` on `ι → BdR` through the basis `ε` of `T` into the plain Galois
@@ -845,12 +843,11 @@ lemma coboundaryMap_frobEnd_comp {ι : Type} [Fintype ι] [DecidableEq ι] (ε :
     coboundaryMap (coordAction (B := Bmax) ρ ε) (frobEnd ∘ y) =
       fun g ↦ frobEnd ∘ coboundaryMap (coordAction (B := Bmax) ρ ε) y g := by
   funext g i
-  change (∑ j, algebraMap ℤ_[p] Bmax (repMatrix ρ ε g i j) * toGp g • frobEnd (y j)) -
-      frobEnd (y i) =
-    frobEnd ((∑ j, algebraMap ℤ_[p] Bmax (repMatrix ρ ε g i j) * toGp g • y j) - y i)
-  rw [map_sub, map_sum]
-  refine congrArg (· - frobEnd (y i)) (Finset.sum_congr rfl fun j _ ↦ ?_)
-  rw [map_mul, frobEnd_algebraMap_padicInt, smul_frobEnd]
+  let M := (repMatrix ρ ε g).map (algebraMap ℤ_[p] Bmax)
+  change (M *ᵥ fun j ↦ toGp g • frobEnd (y j)) i - frobEnd (y i) =
+    frobEnd ((M *ᵥ fun j ↦ toGp g • y j) i - y i)
+  rw [map_sub, RingHom.map_mulVec]
+  simp only [M, Matrix.map_map, Function.comp_def, frobEnd_algebraMap_padicInt, smul_frobEnd]
 
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
 /-- Bounded denominators. With `N` as in `New.Period.map_algebraMap_comp_coboundaryMap`, let `y` be
