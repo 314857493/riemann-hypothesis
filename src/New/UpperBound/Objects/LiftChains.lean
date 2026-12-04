@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 public import Lib.Adelic.Reduction.DefiniteClassSums
 public import Lib.Weil.CompactLift.ThetaKernelDefs
 public import New.UpperBound.Objects.LabelsAndIndexTypes
@@ -599,20 +600,11 @@ variable (D) in
 /-- The logarithm of `D.chosenGroupOrder` is at most `D.x ^ 32`, where `D.x = exp D.logX` is a scale
 of the data `D`. -/
 lemma log_chosenGroupOrder_le : log D.chosenGroupOrder ≤ D.x ^ 32 := by
-  -- `GL n` over a field with `q` elements has at most `q ^ n²` elements.
-  have h_order : D.chosenGroupOrder ≤ D.M ^ ((D.r * D.t) ^ 2 * D.f) :=
-    calc _ = ∏ i : Fin 2, Nat.card (GL (Fin (D.r * D.t)) (ZMod (D.levelPrime i))) ^ D.f :=
-          D.card_pi_GL_chosenPlace (D.r * D.t)
-      _ ≤ ∏ i : Fin 2, (D.levelPrime i ^ (D.r * D.t) ^ 2) ^ D.f := by
-          gcongr with i
-          simpa using card_GL_le (n := Fin (D.r * D.t)) (ZMod (D.levelPrime i))
-      _ = D.M ^ ((D.r * D.t) ^ 2 * D.f) := by
-          simp only [← pow_mul, Fin.prod_univ_two, Data.M, mul_pow (D.levelPrime 0)]
-  calc log D.chosenGroupOrder ≤ log (D.M ^ ((D.r * D.t) ^ 2 * D.f) : ℕ) :=
-        log_le_log (Nat.cast_pos.2 (NeZero.pos _)) (Nat.cast_le.2 h_order)
-    _ = (D.r * D.t) ^ 2 * D.f * log D.M := by simp
-    _ ≤ exp (32 * D.logX) := D.le_of_hasLogBound
-    _ = D.x ^ 32 := exp_natCast_mul 32 D.logX
+  rw [show D.chosenGroupOrder = _ from D.card_pi_GL_chosenPlace (D.r * D.t), Finset.prod_pow,
+    ← Nat.card_pi, Nat.cast_pow, log_pow]
+  grw [TauCeti.log_natCard_pi_GL_le (fun i : Fin 2 ↦ ZMod (D.levelPrime i))]
+  simpa only [Nat.card_fin, Nat.card_zmod, Fin.prod_univ_two, ← Nat.cast_mul, Data.M] using
+    (D.le_of_hasLogBound : D.f * (((D.r * D.t : ℕ) : ℝ) ^ 2 * log D.M) ≤ D.x ^ 32)
 
 /-- The bound `log chosenGroupOrder ≤ D.x ^ 32 = exp (32 * D.logX)`, as a logarithmic upper
 bound. -/
