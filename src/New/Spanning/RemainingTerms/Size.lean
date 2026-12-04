@@ -8,12 +8,12 @@ import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Unfolding.TermStructure
 public import New.Spanning.RemainingTerms.Data
 public import New.Spanning.Unfolding.AmplitudeSums
+public import New.Spanning.Unfolding.CutoffIntegral
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import New.Spanning.Bessel.OpenCellPairing
 import New.Spanning.RemainingTerms.SchurOrbit
 import New.Spanning.Unfolding.Climbing
-import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Packing
 
 /-!
@@ -557,19 +557,6 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
         DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent c') δ ≠ DoubleCoset.mk _ _ γ.val :=
       fun h_same ↦ h_nearRep (by simpa [h_rep] using h_maximal h_same (fun _ ↦ hδ) hδ)
     simp [ω, toReal_smul_besselKernel_eq_zero h_none]
-
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
-/-- If the majorant `S.amplitudeMajorant .cut c c' γ` of the amplitude of `γ` over the classes `c`,
-`c'` is nonzero, then `γ` is near (`S.IsNear γ`): some archimedean point `y` has both `y` and
-`γ⁻¹ y` in `S.boxedPoints`. -/
-lemma isNear_of_amplitudeMajorant_ne_zero {c c' : S.Classes} {γ : S.G E}
-    (hγ : S.amplitudeMajorant .cut c c' γ ≠ 0) : S.IsNear γ := by
-  by_contra h_far
-  apply hγ
-  rw [amplitudeMajorant, ← lintegral_zero]
-  refine lintegral_congr fun y ↦ ?_
-  by_contra hy
-  exact h_far ⟨y, mem_boxedPoints_of_cut_integrand_ne_zero hy⟩
 
 open scoped Classical in
 /-- The bound for a block by Schur's test. Write `D_l(γ)` for the leading minors of the matrix of
