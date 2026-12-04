@@ -207,9 +207,11 @@ lemma columnSpace_eq_smul (g u : GL n k) (h_eq : a * u.val = g.val * b) :
   · rintro ⟨M', ⟨N, rfl⟩, rfl⟩
     exact ⟨u.val * N, by simp [← mul_assoc, h_eq]⟩
 
+omit [DecidableEq n] in
 /-- An idempotent fixes the columns of every matrix with the same image. -/
 lemma mul_eq_of_columnSpace_eq (ha : IsIdempotentElem a) (h_col : columnSpace b = columnSpace a) :
     a * b = b := by
+  let : DecidableEq n := Classical.decEq n
   obtain ⟨M, hM⟩ : ∃ M : Matrix n n k, a * M = b := h_col.subset ⟨1, mul_one b⟩
   rw [← hM, ← mul_assoc, ha.eq]
 
