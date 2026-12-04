@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.CategoryTheory.Countable
 public import Mathlib.Topology.Algebra.ProperConstSMul -- shake: keep (needed public by an exposed definition)
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Bruhat.QuadricBlocks
@@ -584,21 +585,12 @@ lemma mem_of_mem_productDifferences {c : A} (hc : c ∈ F.productDifferences) : 
   obtain ⟨hz_int, hz_cong⟩ := hz
   obtain ⟨hz'_int, hz'_cong⟩ := hz'
   obtain ⟨-, -, hg, -⟩ := h.integral_data
-  -- Write `z.1 - z.2 = g • b` and `z'.1 - z'.2 = g • d` with `b` and `d` integral.
-  let b : 𝔰.BesselIndex → A := F.levelUnit⁻¹.val • (z.1 - z.2)
-  let d : 𝔰.BesselIndex → A := F.levelUnit⁻¹.val • (z'.1 - z'.2)
-  have h_gap : F.levelUnit⁻¹ * (star z.1 ⬝ᵥ T.splitGram *ᵥ z'.1 - star z.2 ⬝ᵥ T.splitGram *ᵥ z'.2) =
-      star z.1 ⬝ᵥ T.splitGram *ᵥ d + star b ⬝ᵥ T.splitGram *ᵥ z'.1 -
-        F.levelUnit * star b ⬝ᵥ T.splitGram *ᵥ d := by
-    have h_star : star F.levelUnit⁻¹.val = F.levelUnit⁻¹.val := by
-      simp [← inverse_star_unit, F.star_levelUnit]
-    simp only [b, d, mulVec_sub, mulVec_smul, star_smul, star_sub, h_star, smul_sub,
-      dotProduct_sub, sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_eq_mul]
-    grind [F.levelUnit.mul_inv]
-  rw [h_gap]
-  exact sub_mem (add_mem (h.star_dotProduct_splitGram_mulVec_mem hz_int hz'_cong)
-    (h.star_dotProduct_splitGram_mulVec_mem hz_cong hz'_int))
-    (mul_mem hg (h.star_dotProduct_splitGram_mulVec_mem hz_cong hz'_cong))
+  -- The second vector is the first minus an integral multiple of their scaled difference.
+  have hz₂ : z.2 ∈ intVectors P.integers 𝔰.BesselIndex := fun k ↦ by
+    simpa [← mul_assoc] using sub_mem (hz_int k) (mul_mem hg (hz_cong k))
+  rw [star_dotProduct_mulVec_sub_eq F.star_levelUnit, Units.inv_mul_cancel_left]
+  exact add_mem (h.star_dotProduct_splitGram_mulVec_mem hz_cong hz'_int)
+    (h.star_dotProduct_splitGram_mulVec_mem hz₂ hz'_cong)
 
 /-- Let `F` be a large lattice datum, `x` an integral isometry, and `z = y⁻¹ u y k` with `u` in
 `T.besselU` and `k` in `F.congruenceSubgroup`. Let `v` have `ϱ` rows, and let `σ` split
