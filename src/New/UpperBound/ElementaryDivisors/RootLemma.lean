@@ -94,14 +94,12 @@ power `max(⌈t⌉, 0)`. -/
 lemma mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} : x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=
   Iff.rfl
 
+private lemma adicFiltration_eq (w : R) : adicFiltration w = TauCeti.adicFiltration w :=
+  funext fun _ ↦ AddSubgroup.ext fun _ ↦ TauCeti.mem_adicFiltration_iff.symm
+
 instance (w : R) : IsRealFiltration (adicFiltration w) where
-  one_mem := by simp only [adicFiltration, ceil_zero, pow_zero, isUnit_one, IsUnit.dvd,
-    Set.ofPred_true, AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-    Set.mem_univ]
-  mul_mem s t x y hx hy :=
-    calc w ^ ⌈s + t⌉₊ ∣ w ^ (⌈s⌉₊ + ⌈t⌉₊) := pow_dvd_pow w (ceil_add_le s t)
-      _ ∣ x • y := by simpa only [pow_add, smul_eq_mul] using mul_dvd_mul hx hy
-  antitone s t hst x hx := (pow_dvd_pow w (ceil_mono hst)).trans hx
+  toGradedMonoid := (adicFiltration_eq w).symm ▸ TauCeti.adicFiltration.gradedMonoid w
+  antitone := (adicFiltration_eq w).symm ▸ TauCeti.antitone_adicFiltration w
 
 /-- The Gauss filtration: for subgroups `F t` of `R` and weights `c` of the variables, the additive
 group of polynomials whose coefficient at each `x ^ α` lies in `F (t - c · α)`. -/
@@ -118,6 +116,10 @@ def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ) :
     simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg,
       Pi.neg_apply, neg_mem_iff, imp_self, implies_true]
 
+private lemma gaussFiltration_eq (F : ℝ → AddSubgroup R) (c : σ → ℝ) :
+    gaussFiltration F c = TauCeti.gaussFiltration F c :=
+  funext fun _ ↦ AddSubgroup.ext fun _ ↦ TauCeti.mem_gaussFiltration_iff.symm
+
 variable {F : ℝ → AddSubgroup R} {c : σ → ℝ} {w : R} {t : ℝ}
 
 /-- Membership criterion for the Gauss filtration on multivariate polynomials. -/
@@ -127,36 +129,27 @@ lemma mem_gaussFiltration_iff {f : MvPolynomial σ R} :
 /-- If `t ≤ 0` whenever `x ≠ 0`, then `x ∈ adicFiltration w t`. -/
 lemma mem_adicFiltration_of_nonpos {x : R} (h_nonpos : x ≠ 0 → t ≤ 0) :
     x ∈ adicFiltration w t := by
-  by_cases hx : x = 0
-  · subst hx; exact zero_mem _
-  · rw [mem_adicFiltration_iff, ceil_eq_zero.2 (h_nonpos hx), pow_zero]; exact one_dvd x
+  rw [adicFiltration_eq]
+  exact TauCeti.mem_adicFiltration_of_nonpos h_nonpos
 
 /-- The term `x * X ^ α` lies in the level `t` of the Gauss filtration if `x` lies in
 `F (t - c · α)`. -/
 lemma monomial_mem_gaussFiltration {α : σ →₀ ℕ} {x : R} (hx : x ∈ F (t - weight c α)) :
     monomial α x ∈ gaussFiltration F c t := by
-  classical
-  intro β
-  by_cases h : β = α
-  · subst h; rwa [coeff_monomial, ite_eq_left rfl]
-  · rw [coeff_monomial, ite_eq_right fun heq ↦ h heq.symm]; exact zero_mem _
+  rw [gaussFiltration_eq]
+  exact TauCeti.monomial_mem_gaussFiltration hx
 
 /-- If `x ∈ F t`, then `C x ∈ gaussFiltration F c t`. -/
 lemma C_mem_gaussFiltration {x : R} (hx : x ∈ F t) :
-    (C x : MvPolynomial σ R) ∈ gaussFiltration F c t :=
-  monomial_mem_gaussFiltration (by simpa only [map_zero, sub_zero])
+    (C x : MvPolynomial σ R) ∈ gaussFiltration F c t := by
+  rw [gaussFiltration_eq]
+  exact TauCeti.C_mem_gaussFiltration hx
 
-open scoped Classical in
 instance {σ R : Type} [CommRing R] {F : ℝ → AddSubgroup R} {c : σ → ℝ} [IsRealFiltration F] :
     IsRealFiltration (gaussFiltration F c) where
-  one_mem := monomial_mem_gaussFiltration (by simp only [map_zero, sub_self, one_mem_graded])
-  mul_mem s t f g hf hg α := by
-    -- The coefficient at `α` is a sum of products of coefficients at `β`, `γ` with `β + γ = α`.
-    rw [coeff_mul]
-    refine sum_mem fun (β, γ) hβγ ↦ ?_
-    obtain rfl : β + γ = α := by simpa only [Finset.HasAntidiagonal.mem_antidiagonal] using hβγ
-    simpa only [map_add, add_sub_add_comm] using mul_mem_graded (hf β) (hg γ)
-  antitone s t hst f hf α := antitone (sub_le_sub_right hst _) (hf α)
+  toGradedMonoid := (gaussFiltration_eq F c).symm ▸ TauCeti.gaussFiltration.gradedMonoid
+  antitone := (gaussFiltration_eq F c).symm ▸
+    TauCeti.antitone_gaussFiltration IsRealFiltration.antitone
 
 /-- Substitution preserves any nonnegative gain `δ`.
 Let `G` be a filtration of the `R`-algebra `A` such that the
