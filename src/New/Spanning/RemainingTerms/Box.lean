@@ -166,7 +166,7 @@ lemma exists_isResidueDomain [S.IsAdmissible] :
   have hB : MeasurableSet B := by measurability
   obtain ⟨D, hDB, hD_meas, hD⟩ :=
     exists_measurableSet_existsUnique_add_mem S.levelMultiples hB h_nonempty h_finite
-  exact ⟨D, { measurableSet := hD_meas, norm_le := fun w v hw ↦ hDB hw v,
+  exact ⟨D, { measurableSet := hD_meas, norm_le := fun _ v hw ↦ hDB hw v,
               existsUnique_add_mem := hD }⟩
 
 /-- For any set `D` of tuples over the infinite places, let `S.reducedPoints D` be the set of points

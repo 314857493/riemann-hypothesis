@@ -469,13 +469,14 @@ automorphism of ℂ. Suppose that the `σ`-conjugates of the values of `v` on a 
 most `B`. Suppose also that a linear form `θ` has `‖σ (θ Q)‖ ≤ C` for every homogeneous `Q` of
 degree `n` with `‖σ (Q z)‖ ≤ B` on `S`. Then the `σ`-conjugate of `θ ∘ v` has norm at most `C`. -/
 lemma sqrt_weylNormSq_comp_le_of_eval_le {T N ι : Type} [Fintype T] [DecidableEq T] [Fintype N]
-    [DecidableEq N] {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ) (θ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ)
+    {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ) (θ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ)
     {v : WeylIndex N κ → MvPolynomial ι ℂ} {n : ℕ} {S : Set (ι → ℂ)} {B C : ℝ}
     (hv_hom : ∀ l : WeylIndex N κ, (v l).IsHomogeneous n)
     (hv_le : ∀ z ∈ S, √(weylNormSq (σ ∘ eval z ∘ v)) ≤ B)
     (hθ : ∀ Q : MvPolynomial ι ℂ, Q.IsHomogeneous n → (∀ z ∈ S, ‖σ (Q.eval z)‖ ≤ B) →
       ‖σ (θ Q)‖ ≤ C) :
     √(weylNormSq (σ ∘ θ ∘ v)) ≤ C := by
+  classical
   -- Test against a functional f of norm at most one, and apply `hθ` to Q = ∑ f l • v l.
   refine sqrt_weylNormSq_le_of_dual σ fun f hf ↦ ?_
   have hQ_hom : (∑ l, f l • v l).IsHomogeneous n :=
