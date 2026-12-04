@@ -635,6 +635,18 @@ lemma isConjApart_of_injective_primeBelowPlus {J : Type} {x : J → FrobeniusDat
   -- A place of prime norm is not its own conjugate.
   exact isSplit_of_q_prime (x i).prime_q hij
 
+/-- If `cyc(g) - 1` divides `ℓ ^ h` in `ℤ_[ℓ]`, then `4 * (cyc(g) - 1) ^ 2` divides `ℓ ^ (3 * h)`,
+since `4` divides `cyc(g) - 1`. -/
+private lemma four_mul_cyclotomicChar_sub_one_sq_dvd {h : ℕ} {g : Gal(Ω/E)}
+    (hg : (cyclotomicChar Ω ℓ g).val - 1 ∣ ℓ ^ h) :
+    (4 * ((cyclotomicChar Ω ℓ g).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (3 * h) := by
+  have h_dvd : (2 ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ h :=
+    (four_dvd_cyclotomicChar_sub_one g).trans hg
+  calc (4 * ((cyclotomicChar Ω ℓ g).val - 1) ^ 2 : ℤ_[ℓ])
+      = 2 ^ 2 * ((cyclotomicChar Ω ℓ g).val - 1) ^ 2 := by norm_num
+    _ ∣ ℓ ^ h * (ℓ ^ h) ^ 2 := mul_dvd_mul h_dvd (pow_dvd_pow_of_dvd hg 2)
+    _ = ℓ ^ (3 * h) := by ring
+
 /-- Let `ℓ` be a prime, `cyc` the `ℓ`-adic cyclotomic character, and `E` a CM field with a primitive
 `5040`-th root of unity and at least four infinite places, inside the algebraic closure `Ω` of `ℚ`,
 that lies in the cyclotomic field of level `N > 0`. Let `N + t < y`, let `γ` generate `Gal(Ω/E)`
@@ -676,13 +688,8 @@ lemma exists_isPrimeTriangle (t : ℕ) {N y h : ℕ} {γ : Gal(Ω/E)} [NeZero N]
   -- `ℓ ^ (3 h)`.
   have h_four (e : {e : Fin t // 0 < e.val}) :
       (4 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ (3 * h) := by
-    have he : (cyclotomicChar Ω ℓ γ ^ e.1.val).val - 1 ∣ ℓ ^ h := hγ_dvd _ ⟨e.2, e.1.isLt⟩
-    have h_dvd : (2 ^ 2 : ℤ_[ℓ]) ∣ ℓ ^ h :=
-      (four_dvd_cyclotomicChar_sub_one (γ ^ e.val.val)).trans (by simpa using he)
-    calc (4 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 : ℤ_[ℓ])
-        = 2 ^ 2 * ((cyclotomicChar Ω ℓ γ ^ e.val.val).val - 1) ^ 2 := by norm_num
-      _ ∣ ℓ ^ h * (ℓ ^ h) ^ 2 := mul_dvd_mul h_dvd (pow_dvd_pow_of_dvd he 2)
-      _ = ℓ ^ (3 * h) := by ring
+    simpa only [map_pow] using four_mul_cyclotomicChar_sub_one_sq_dvd (g := γ ^ e.val.val)
+      (by simpa only [map_pow] using hγ_dvd _ ⟨e.2, e.1.isLt⟩)
   -- Well-order the test points, and order `J` lexicographically, first by the exponent.
   obtain ⟨points_order, points_wf⟩ := exists_wellFoundedLT testPoints
   let J : Type := {e : Fin t // 0 < e.val} ×ₗ testPoints
