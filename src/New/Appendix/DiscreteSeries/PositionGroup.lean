@@ -367,6 +367,23 @@ theorem IsStationary.isLaplaceDatum [Fintype X] [DecidableEq X] {l : HCParam ε}
   rw [hg, hy, Matrix.mul_assoc, Matrix.mul_assoc, h_inc_adj, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
     h_inc]
 
+section
+
+variable [Fintype X] [DecidableEq X] [Nonempty n] [Nonempty m] {l : HCParam ε} {k : HCParam η}
+  {M M' L h : ℕ} {e : X ⊕ Fin M ≃ n} {e' : X ⊕ Fin M' ≃ m} {B β : ℝ}
+  (hP : IsStationary l k e e' d v i₀) (h_steep : IsSteep l B e) (hB : 1 ≤ B)
+  (h_sign_inl : ∀ x : X, η (e' (Sum.inl x)) = 1)
+  (h_weight_inl : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
+  (h_weight_nonneg : ∀ i : m, 0 ≤ k.lowestKType i)
+  (h_weight_le : ∀ i i' : m, η i ≠ η i' → k.lowestKType i ≤ 3 * B)
+  (hl_gap : l.HasLargeGap h) (hk_gap : k.HasLargeGap h)
+  (hl_le : ∀ a : n, |l a| ≤ L) (hk_le : ∀ a : m, |k a| ≤ L)
+  (hβ : 10 ^ 12 ≤ β) (h_card : Fintype.card n + Fintype.card m + L ≤ β)
+  (hh : 10 ^ 30 * ((Fintype.card n + Fintype.card m) ^ 2 * β.log) ^ 3 ≤ h)
+
+include hP h_steep hB h_sign_inl h_weight_inl h_weight_nonneg h_weight_le hl_gap hk_gap hl_le hk_le
+  hβ h_card hh
+
 /-- **Lower bound for the period over the group of a position.** Let the integer vectors `l = 2 λ`
 and `k = 2 λ'` be doubled Harish-Chandra parameters for `U(ε)` and `U(η)`. The weight of `l` is
 `l.lowestKType = λ + ρ - 2 ρ_c`, the highest weight of the lowest `K`-type, and likewise for `k`.
@@ -385,18 +402,7 @@ integral.
 
 Here `positionGroup ε v` is the group of the `g` in `U(ε)` such that, for `j ≤ d + 1`, `g - 1` maps
 the span of `v_1, …, v_j` into that of `v_1, …, v_{j - 1}`. -/
-theorem IsStationary.integrable_periodIntegrand_and_measure_le [Fintype X] [DecidableEq X]
-    [Nonempty n] [Nonempty m] {l : HCParam ε} {k : HCParam η} {M M' L h : ℕ} {e : X ⊕ Fin M ≃ n}
-    {e' : X ⊕ Fin M' ≃ m} {B β : ℝ}
-    (hP : IsStationary l k e e' d v i₀) (h_steep : IsSteep l B e) (hB : 1 ≤ B)
-    (h_sign_inl : ∀ x : X, η (e' (Sum.inl x)) = 1)
-    (h_weight_inl : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
-    (h_weight_nonneg : ∀ i : m, 0 ≤ k.lowestKType i)
-    (h_weight_le : ∀ i i' : m, η i ≠ η i' → k.lowestKType i ≤ 3 * B)
-    (hl_gap : l.HasLargeGap h) (hk_gap : k.HasLargeGap h)
-    (hl_le : ∀ a : n, |l a| ≤ L) (hk_le : ∀ a : m, |k a| ≤ L)
-    (hβ : 10 ^ 12 ≤ β) (h_card : Fintype.card n + Fintype.card m + L ≤ β)
-    (hh : 10 ^ 30 * ((Fintype.card n + Fintype.card m) ^ 2 * β.log) ^ 3 ≤ h)
+theorem IsStationary.integrable_periodIntegrand_and_measure_le
     (ν : Measure (positionGroup ε v)) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν] :
     Integrable (hP.periodIntegrand l k) ν ∧
     ν {g : positionGroup ε v |
@@ -438,18 +444,7 @@ that is finite on compact sets, the volume of the set where `‖g‖, ‖g'‖ �
 `β ^ (20 N²)` times the norm of the integral of
 `laplaceIntegrand = c_l g * conj (c_k g') * exp (conj (σ s) - σ s)`, with the discrete series
 coefficients `c_l`, `c_k`. -/
-theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X] [Nonempty n]
-    [Nonempty m] {l : HCParam ε} {k : HCParam η} {M M' L h : ℕ} {e : X ⊕ Fin M ≃ n}
-    {e' : X ⊕ Fin M' ≃ m} {B β : ℝ}
-    (hP : IsStationary l k e e' d v i₀) (h_steep : IsSteep l B e) (hB : 1 ≤ B)
-    (h_sign_inl : ∀ x : X, η (e' (Sum.inl x)) = 1)
-    (h_weight_inl : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
-    (h_weight_nonneg : ∀ i : m, 0 ≤ k.lowestKType i)
-    (h_weight_le : ∀ i i' : m, η i ≠ η i' → k.lowestKType i ≤ 3 * B)
-    (hl_gap : l.HasLargeGap h) (hk_gap : k.HasLargeGap h)
-    (hl_le : ∀ a : n, |l a| ≤ L) (hk_le : ∀ a : m, |k a| ≤ L)
-    (hβ : 10 ^ 12 ≤ β) (h_card : Fintype.card n + Fintype.card m + L ≤ β)
-    (hh : 10 ^ 30 * ((Fintype.card n + Fintype.card m) ^ 2 * β.log) ^ 3 ≤ h)
+theorem IsStationary.period_lower_bound_of_surjective
     {S : Type} [Group S] [TopologicalSpace S] [MeasurableSpace S] [MeasurableMul S] [BorelSpace S]
     (ν : Measure S) [ν.IsMulRightInvariant] [IsFiniteMeasureOnCompacts ν]
     {j : S →* USign ε × USign η} {σ : S → ℂ} (h_proper : IsProperMap fun s : S ↦ (j s).1)
@@ -485,6 +480,8 @@ theorem IsStationary.period_lower_bound_of_surjective [Fintype X] [DecidableEq X
   rw [integral_map hf.measurable.aemeasurable h_int.aestronglyMeasurable] at h_vol
   simpa only [Set.preimage_ofPred_eq, hf_val, h_snd, h_integrand] using
     (Measure.le_map_apply hf.measurable.aemeasurable _).trans h_vol
+
+end
 
 end New.DiscreteSeries
 
