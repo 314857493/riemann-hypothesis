@@ -6,7 +6,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
+public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 public import Lib.PadicHodge.Crystalline.Basic
 import Lib.General.NumberTheory.CoefficientRings
 import Lib.PadicHodge.TateSen
@@ -106,7 +106,7 @@ lemma mem_hodgeTateMaps_of_span [Algebra.IsAlgebraic ℤ_[p] R] {ι : Sort*} {s 
 
 /-- The local weight space uses the same cyclotomic twist as Tau Ceti, written as scalar
 multiplication over `ℤ_[p]`. -/
-private lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
+lemma hodgeTateMaps_eq_tauceti (u : ℤ) :
     hodgeTateMaps ρ γ u = PadicComplex.hodgeTateMaps (toGp : Γ →* Gp p) ρ (toRingHom γ) u := by
   ext f
   rw [PadicComplex.mem_hodgeTateMaps]
