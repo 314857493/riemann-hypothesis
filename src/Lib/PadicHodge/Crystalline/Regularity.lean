@@ -237,10 +237,9 @@ lemma IsAdmissible.exists_basis (hF : nearOne Γ ≤ F) (h : IsAdmissible ρ F) 
       v i ∈ fixedPeriods ρ Bmax F := by
   have hfrac : ∀ ⦃b c : Bmax⦄, c ≠ 0 →
       (∀ᶠ g : Γ in F, (toGp g • b) * c = b * (toGp g • c)) → c ∣ b := fun b c hc hbc ↦ by
-    obtain ⟨_, n, _, hc'⟩ := exists_witt_ratio hc (nhds_one_le_map_nearOne Γ (hF <|
-      hbc.mono fun g hg ↦ by simpa [mul_comm] using hg))
-    exact ((BPlus.isUnit_p.pow n).map (algebraMap BPlus Bmax)).dvd_mul_left.mp
-      ⟨_, by simpa [mul_comm c] using hc'⟩
+    obtain ⟨a, ha, -⟩ := fontaine_regularity hF (Finsupp.single () b) hc <|
+      hbc.mono fun g hg ↦ Finsupp.ext fun () ↦ by simpa [mul_comm] using hg
+    exact ⟨a (), by simpa using DFunLike.congr_fun ha ()⟩
   obtain ⟨s, b, hb⟩ := TauCeti.exists_basis_forall_eventually_apply_eq
     (σ := tensorActionSemilinear ρ) hfrac h
   let f : s → fixedPeriods ρ Bmax F := fun i ↦ ⟨b i, hb i⟩
