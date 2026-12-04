@@ -608,6 +608,45 @@ lemma exists_mem_span_add_mul_eq_add_mul {S : Subalgebra O (Y → MvPolynomial J
   refine ⟨b + (m - m') * ρ₀, add_mem hb h_kill, m', hm', ?_⟩
   rw [sub_mul, add_assoc, sub_add_cancel]
 
+/-- Given a tuple `w : ι → r → M` annihilated by `ψ₀ N`, where `N` contains the cocycle relations,
+generator relations, linear relations among `(u x g - 1)_x`, and (through `ψ₀`) the vanishing of
+`z` at `τ k` and `γ`, the map `Fintype.linearCombination O w ∘ z` lies in
+`ribetCocyclesVanishingOn u ρ M (Set.range τ) γ` and evaluates to `w i` at `gen i`. -/
+private lemma linearCombination_comp_mem_ribetCocyclesVanishingOn (u : Y → G →* Matrix σ σ O)
+    {r ι A K M : Type} [Fintype r] [DecidableEq r] [Fintype ι] [DecidableEq ι] [Ring A]
+    [Algebra O A] [AddCommGroup M] [Module O M] (ρ : G →* Matrix r r O)
+    (ψ₀ : A →ₐ[O] Matrix r r O) (ofGroup : G →* A) (hψ₀ : ∀ g : G, ψ₀ (ofGroup g) = ρ g)
+    (v : (ι → O) →ₗ[O] ι → A) (hψ₀v : ∀ (m : ι → O) (j : ι), ψ₀ (v m j) = m j • 1)
+    (gen : ι → G) (z : G → ι → O) (N : Submodule A (ι → A)) (τ : K → G) (γ : G)
+    (h_cocycle : ∀ g h : G, v (z (g * h) - z g) - ofGroup g • v (z h) ∈ N)
+    (h_gen : ∀ i : ι, v (z (gen i)) - Pi.single i 1 ∈ N)
+    (h_rel : ∀ θ : G →₀ O, linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0 →
+      v (linearCombination O z θ) ∈ N)
+    (h_τ : ∀ k : K, ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v (z (τ k)) j))
+    (h_γ : ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v (z γ) j))
+    {w : ι → r → M} (hw : ∀ t ∈ N, ∑ j : ι, ψ₀ (t j) • w j = 0) :
+    Fintype.linearCombination O w ∘ z ∈ ribetCocyclesVanishingOn u ρ M (Set.range τ) γ ∧
+      ∀ i : ι, Fintype.linearCombination O w (z (gen i)) = w i := by
+  let Ψ : (ι → O) →ₗ[O] r → M := Fintype.linearCombination O w
+  have hΨ (m : ι → O) : ∑ j : ι, ψ₀ (v m j) • w j = Ψ m := by
+    simp [Ψ, hψ₀v, Fintype.linearCombination]
+  -- A row in `N` with the image of `v m` under `ψ₀` gives `Ψ m = 0`.
+  have h_zero (m : ι → O) (h_row : ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v m j)) : Ψ m = 0 := by
+    obtain ⟨t, ht, ht_eq⟩ := h_row
+    simpa [ht_eq, hΨ] using hw t ht
+  have h_coc (g h : G) : Ψ (z (g * h)) = Ψ (z g) + ρ g • Ψ (z h) := by
+    simpa [hΨ, hψ₀, mul_smul, ← smul_sum, sub_smul, sub_eq_iff_eq_add'] using hw _ (h_cocycle g h)
+  have h_gen_eq (i : ι) : Ψ (z (gen i)) = w i := by
+    simpa [hΨ, sub_smul, Pi.single_apply, sub_eq_iff_eq_add'] using hw _ (h_gen i)
+  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
+      linearCombination O (Ψ ∘ z) θ = 0 := by
+    rw [← Finsupp.apply_linearCombination, ← hΨ]
+    exact hw _ (h_rel θ hθ)
+  have h_obey : Ψ ∘ z ∈ ribetCocyclesIn u ρ M :=
+    ⟨mem_obeying_cocycleRelations.2 h_coc, h_rel_eq⟩
+  exact ⟨(mem_ribetCocyclesVanishingOn u).2
+    ⟨h_obey, Set.forall_mem_range.2 fun k ↦ h_zero _ (h_τ k), h_zero _ h_γ⟩, h_gen_eq⟩
+
 /-- Rows with a determinant of bounded valuation under a representation `ρ` whose matrices span. Let
 `O` be a discrete valuation ring and `u x` (`x : Y`) matrix representations of `G` over `O`. Let
 `ψ₀` be a representation of `A` by matrices over `O` that is `ρ` on the group elements `ofGroup g`,
@@ -645,27 +684,9 @@ lemma exists_block_rows (u : Y → G →* Matrix σ σ O) [DVR O] {r ι A K : Ty
   have h_length : length O (V.map (LinearMap.funLeft O (r → DivisibleQuot O) gen)) ≤ b₀ :=
     (length_le_of_le_map _ V le_rfl).trans hb₀
   refine exists_rows_addVal_det_le_of_divisible ψ₀ h_surj N h_length fun w hw ↦ ?_
-  let Ψ : (ι → O) →ₗ[O] r → DivisibleQuot O := Fintype.linearCombination O w
-  have hΨ (m : ι → O) : ∑ j : ι, ψ₀ (v m j) • w j = Ψ m := by
-    simp [Ψ, hψ₀v, Fintype.linearCombination]
-  -- A row in `N` with the image of `v m` under `ψ₀` gives `Ψ m = 0`.
-  have h_zero (m : ι → O) (h_row : ∃ t ∈ N, ∀ j : ι, ψ₀ (t j) = ψ₀ (v m j)) : Ψ m = 0 := by
-    obtain ⟨t, ht, ht_eq⟩ := h_row
-    simpa [ht_eq, hΨ] using hw t ht
-  have h_coc (g h : G) : Ψ (z (g * h)) = Ψ (z g) + ρ g • Ψ (z h) := by
-    simpa [hΨ, hψ₀, mul_smul, ← smul_sum, sub_smul, sub_eq_iff_eq_add'] using hw _ (h_cocycle g h)
-  have h_gen_eq (i : ι) : Ψ (z (gen i)) = w i := by
-    simpa [hΨ, sub_smul, Pi.single_apply, sub_eq_iff_eq_add'] using hw _ (h_gen i)
-  have h_rel_eq (θ : G →₀ O) (hθ : linearCombination O (fun (g : G) (x : Y) ↦ u x g - 1) θ = 0) :
-      linearCombination O (Ψ ∘ z) θ = 0 := by
-    rw [← Finsupp.apply_linearCombination, ← hΨ]
-    exact hw _ (h_rel θ hθ)
-  have h_obey : Ψ ∘ z ∈ ribetCocyclesIn u ρ (DivisibleQuot O) :=
-    ⟨mem_obeying_cocycleRelations.2 h_coc, h_rel_eq⟩
-  have h_mem : Ψ ∘ z ∈ V :=
-    (mem_ribetCocyclesVanishingOn u).2
-      ⟨h_obey, Set.forall_mem_range.2 fun k ↦ h_zero _ (h_τ k), h_zero _ h_γ⟩
-  exact mem_map.2 ⟨Ψ ∘ z, h_mem, funext h_gen_eq⟩
+  obtain ⟨h_mem, h_gen_eq⟩ := linearCombination_comp_mem_ribetCocyclesVanishingOn u ρ ψ₀ ofGroup hψ₀
+    v hψ₀v gen z N τ γ h_cocycle h_gen h_rel h_τ h_γ hw
+  exact mem_map.2 ⟨Fintype.linearCombination O w ∘ z, h_mem, funext h_gen_eq⟩
 
 /-- The character step. Let `u x` (`x : Y`) be matrix representations of `G` over `O`. Let `Φ` send
 vectors over `O` to rows, and let `N` hold the images under `Φ` of the cocycle rule of the vectors
