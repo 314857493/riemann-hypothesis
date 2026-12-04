@@ -299,9 +299,12 @@ lemma two_pow_mul_pairCountScale_mul_le :
   have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 (by grind [S.pow_le_k])
   have hN : (0 : ℝ) < S.N := Nat.cast_pos.2 S.N_prime.pos
   have hM : (1 : ℝ) ≤ S.M := Nat.one_le_cast.2 (one_le_two.trans two_le_M)
-  have h_two : 2 ≤ x := by nlinarith [mul_le_mul hf hk zero_le_one (by positivity)]
-  have h_k_le : 𝔰.k ≤ x := by nlinarith [mul_le_mul hf h_rd zero_le_one (by positivity)]
-  have h_rd_le : rd ≤ x := by nlinarith [mul_le_mul hf hk zero_le_one (by positivity)]
+  have h_two : 2 ≤ x := by
+    nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
+  have h_k_le : 𝔰.k ≤ x := by
+    nlinarith only [mul_le_mul hf h_rd zero_le_one (by positivity), hk]
+  have h_rd_le : rd ≤ x := by
+    nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
   have hτ : 1 ≤ S.tailScale := one_le_tailScale
   have h_tail : x ^ (4 * (𝔰.k * f)) ≤ S.tailScale := by
     refine le_of_pow_le_pow_left₀ (by norm_num : 250 ≠ 0) (by positivity) ?_

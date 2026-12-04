@@ -274,7 +274,7 @@ private lemma norm_one_sub_mul_mul_one_sub_sub_one_le {g u v : Matrix n n ℂ}
     noncomm_ring
   rw [h_eq]
   have := norm_sub_le_of_le (norm_sub_le_of_le hm hv) (norm_mul_le_of_le hm hv)
-  nlinarith [mul_le_mul_of_nonneg_right hg hX_nonneg,
+  linarith [mul_le_mul_of_nonneg_right hg hX_nonneg,
     mul_le_mul_of_nonneg_right hg (mul_nonneg hX_nonneg hX_nonneg)]
 
 /-- To first order, the commutator `[P, (1 - u) * g * (1 - v) - 1]` is
@@ -296,7 +296,7 @@ private lemma norm_lie_one_sub_mul_mul_one_sub_sub_le {P g u v : Matrix n n ℂ}
   have hA_nonneg : 0 ≤ ‖A‖ := norm_nonneg A
   have hm : ‖m‖ ≤ 3 * ‖X‖ := by
     have : ‖m‖ ≤ ‖X‖ + ‖X‖ + ‖X‖ * ‖X‖ := norm_sub_sub_mul_le hu
-    nlinarith [mul_le_mul_of_nonneg_right hg hX_nonneg]
+    linarith [mul_le_mul_of_nonneg_right hg hX_nonneg]
   have hG : ‖G‖ ≤ ‖A‖ * ‖X‖ + ‖X‖ * ‖A‖ :=
     norm_add_le_of_le (norm_mul_le_of_le hPu le_rfl) (norm_mul_le_of_le hu le_rfl)
   have h_eq : ⁅P, (1 - u) * g * (1 - v) - 1⁆ - (A - B - C) = -(G + m * C - (G + B - A) * v) := by

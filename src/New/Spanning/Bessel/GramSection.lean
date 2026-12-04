@@ -406,11 +406,12 @@ lemma mul_oneSubNormSqInvCorner_le (hT : 4 ≤ T) (hY : Y ∈ ball Z (T ^ 6)⁻�
   have h_sq : ‖invCorner Y‖ ^ 2 ≤ ‖invCorner Z‖ ^ 2 + 8 * T⁻¹ ^ 4 := by
     have h_pow_le : T⁻¹ ^ 4 ≤ 1 := pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ (by linarith))
     grw [h_corner]
-    nlinarith [(RealPlace.mem_openCell.1 hZ.mem_openCell).2, show 0 ≤ T⁻¹ ^ 4 by positivity]
+    nlinarith only [h_pow_le, (RealPlace.mem_openCell.1 hZ.mem_openCell).2,
+      show 0 ≤ T⁻¹ ^ 4 by positivity]
   have h_lower : T⁻¹ ^ 2 ≤ oneSubNormSqInvCorner Z :=
     hZ.inv_sq_le_oneSubNormSqInvCorner (by linarith)
   simp only [oneSubNormSqInvCorner] at h_lower ⊢
-  nlinarith
+  linarith [mul_le_mul_of_nonneg_left h_lower (sq_nonneg T⁻¹)]
 
 /-- Let `T ≥ 4` and let `Z` lie in Ω with `‖Z⁻¹‖`, `‖Z‖` and `1 / ν(Z)` at most `T`
 (`IsBoundedInCell`). Then every `Y` within `T ^ (-6)` of `Z` lies in Ω and satisfies the same bounds
@@ -459,7 +460,8 @@ lemma gramDiscReal_div_two_le (hT : 8 ≤ T) (hn : 𝔰.n ≤ T) (hY : Y ∈ bal
   have hνZ_pos : 0 < oneSubNormSqInvCorner Z := oneSubNormSqInvCorner_pos hZ.mem_openCell
   have hν_ratio : 7 / 8 * oneSubNormSqInvCorner Z ≤ oneSubNormSqInvCorner Y := by
     have h_inv : T⁻¹ ^ 2 ≤ 8⁻¹ ^ 2 := by gcongr
-    nlinarith [hZ.mul_oneSubNormSqInvCorner_le (by linarith) hY]
+    exact (mul_le_mul_of_nonneg_right (by linarith) hνZ_pos.le).trans
+      (hZ.mul_oneSubNormSqInvCorner_le (by linarith) hY)
   calc gramDiscReal Z / 2 ≤ (9 / 8 * ‖Y.det‖) ^ 2 * oneSubNormSqInvCorner Z / 2 := by
         grw [gramDiscReal_eq_norm_det_sq_mul (RealPlace.mem_openCell.1 hZ.mem_openCell).1, h_det]
     _ ≤ ‖Y.det‖ ^ 2 * (7 / 8 * oneSubNormSqInvCorner Z) := by
