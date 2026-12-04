@@ -616,6 +616,57 @@ lemma exists_sub_smul_one_eq_E_mul (h_unram : k.IsUnramified) (r : k.S) :
     k.exists_dvd_sub_sum_z_pow 0 (by simp [h_e]) r
   exact ⟨w 0, y, by simpa [Chart.frobE] using hy⟩
 
+/-- Suppose each point `x j` of `L.kisinLoc` has exponents `o` at `l`, and modulo exponents
+`raiseOrder o b u` is an `A_inf`-combination `∑ m, A j m • x (s m)`. If each coordinate
+`k.coord₀ (A j m)` is congruent modulo `k.E` to a constant `w j m` in `WittFq k.f` and the `ℤ_p`
+combination `∑ j, c j • w j m` vanishes for every `m`, then `∑ j, c j • x j` is the sum of a point
+of `L.kisinLoc` with exponents `raiseOrdersAt o 0` and one with exponents `raiseOrder o b u`. -/
+lemma sum_smul_mem_locKisinPart_sup {r d : ℕ} (o : ℕ → ℤ → ℤ) {u : ℤ} {b : ℕ} {l : k.Letter}
+    {x : Fin r → L.kisinLoc} (hx : ∀ j, (x j : L.Ambient) ∈ L.withOrders l o)
+    {s : Fin d → Fin r} {A : Fin r → Fin d → Ainf}
+    (h_up : ∀ j, (x j : L.Ambient) - ∑ m, A j m • (x (s m) : L.Ambient) ∈
+      L.withOrders l (raiseOrder o b u))
+    {w : Fin r → Fin d → WittFq k.f} {y : Fin r → Fin d → k.S}
+    (hw : ∀ j m, k.coord₀ (A j m) - w j m • 1 = k.E * y j m)
+    {c : Fin r → ℤ_[p]} (hc_rel : ∀ m, ∑ j, c j • w j m = 0) :
+    ∑ j, c j • x j ∈
+      locKisinPart (L.withOrders l (raiseOrdersAt o 0)) ⊔
+        locKisinPart (L.withOrders l (raiseOrder o b u)) := by
+  have h_comb (a : Fin d → Ainf) : ∑ m, a m • (x (s m) : L.Ambient) ∈ L.withOrders l o :=
+    sum_smul_mem _ a fun m _ ↦ hx (s m)
+  let point (j : Fin r) : L.kisinLocAinf :=
+    ⟨x j, withOrders_le_kisinLocAinf (hx j)⟩
+  let comb (a : Fin d → Ainf) : L.kisinLocAinf :=
+    ⟨∑ m, a m • x (s m), withOrders_le_kisinLocAinf (h_comb a)⟩
+  have h_point (j : Fin r) : coordRetract (point j) = x j := by
+    ext; simp [point, coordRetract_of_mem_kisinLoc]
+  have h_ret (a : Fin d → Ainf) : coordRetract (comb a) = ∑ m, k.coord₀ (a m) • x (s m) :=
+    Subtype.ext (by simpa using coordRetract_sum (fun m ↦ (x (s m)).property) rfl)
+  -- `x j` is `E • ∑ m, y j m • x (s m)`, plus the image under `coordRetract` of the element of
+  -- `h_up`, plus `∑ m, w j m • x (s m)`; the last terms cancel in the combination by `hc_rel`
+  have h_term (j : Fin r) :
+      k.E • ∑ m, y j m • x (s m) + coordRetract (point j - comb (A j)) =
+        x j - ∑ m, (w j m • (1 : k.S)) • x (s m) := by
+    simp only [map_sub, h_point, h_ret, smul_sum, smul_smul, ← hw, sub_smul, sum_sub_distrib]
+    abel
+  have h_cancel : ∑ j, c j • ∑ m, (w j m • (1 : k.S)) • x (s m) = 0 := by
+    calc
+      _ = ∑ m, ((∑ j, c j • w j m) • (1 : k.S)) • x (s m) := by
+        simp only [smul_sum, sum_smul, ← smul_assoc]
+        exact sum_comm
+      _ = 0 := by simp [hc_rel]
+  have h_sum : ∑ j, c j • x j =
+      ∑ j, c j • (k.E • ∑ m, y j m • x (s m) + coordRetract (point j - comb (A j))) := by
+    simp only [h_term, smul_sub, sum_sub_distrib, h_cancel, sub_zero]
+  rw [h_sum]
+  refine sum_smul_mem _ c fun j _ ↦
+    add_mem_sup ?_ (coordRetract_mem_withOrders (point j - comb (A j)) (h_up j))
+  -- multiplication by `E` raises all exponents at level `0`
+  have h_E : k.frobEUnit 0 ^ (1 : ℤ) • ∑ m, (y j m : Ainf) • (x (s m) : L.Ambient) ∈
+      L.withOrders l (raiseOrdersAt o 0) :=
+    frobEUnit_zpow_smul_mem_withOrders 0 1 (h_comb _) fun a v _ ↦ by simp [raiseOrdersAt, eq_comm]
+  simpa [smul_eq_val_smul, Chart.frobE] using h_E
+
 /-- Let `L` be a lattice over an unramified Kummer chart `k` with constants `W(𝔽_q)`, `q = p ^ k.f`.
 Let `i = l.stepBack b` have at most `n` Hodge–Tate jumps equal to `u`, counted with multiplicity,
 and let `o b u < o b v` for all `v < u` in `L.jumpSet i`, the finite set that contains the jumps at
@@ -649,41 +700,7 @@ lemma exists_sum_smul_mem_locKisinPart_sup (o : ℕ → ℤ → ℤ) (h_unram : 
   choose w y hw using h_rem
   obtain ⟨c, j₀, hc_one, (hc_rel : ∀ m : Fin d, ∑ j, c j • w j m = 0)⟩ :=
     exists_eq_one_and_sum_smul_eq_zero (hd.trans hn) w
-  refine ⟨c, j₀, hc_one, ?_⟩
-  have h_comb (a : Fin d → Ainf) : ∑ m, a m • (x (s m) : L.Ambient) ∈ L.withOrders l o :=
-    sum_smul_mem _ a fun m _ ↦ hx (s m)
-  let point (j : Fin (k.f * n + 1)) : L.kisinLocAinf :=
-    ⟨x j, withOrders_le_kisinLocAinf (hx j)⟩
-  let comb (a : Fin d → Ainf) : L.kisinLocAinf :=
-    ⟨∑ m, a m • x (s m), withOrders_le_kisinLocAinf (h_comb a)⟩
-  have h_point (j : Fin (k.f * n + 1)) : coordRetract (point j) = x j := by
-    ext; simp [point, coordRetract_of_mem_kisinLoc]
-  have h_ret (a : Fin d → Ainf) : coordRetract (comb a) = ∑ m, k.coord₀ (a m) • x (s m) :=
-    Subtype.ext (by simpa using coordRetract_sum (fun m ↦ (x (s m)).property) rfl)
-  -- `x j` is `E • ∑ m, y j m • x (s m)`, plus the image under `coordRetract` of the element of
-  -- `h_up`, plus `∑ m, w j m • x (s m)`; the last terms cancel in the combination by `hc_rel`
-  have h_term (j : Fin (k.f * n + 1)) :
-      k.E • ∑ m, y j m • x (s m) + coordRetract (point j - comb (A j)) =
-        x j - ∑ m, (w j m • (1 : k.S)) • x (s m) := by
-    simp only [map_sub, h_point, h_ret, smul_sum, smul_smul, ← hw, sub_smul, sum_sub_distrib]
-    abel
-  have h_cancel : ∑ j, c j • ∑ m, (w j m • (1 : k.S)) • x (s m) = 0 := by
-    calc
-      _ = ∑ m, ((∑ j, c j • w j m) • (1 : k.S)) • x (s m) := by
-        simp only [smul_sum, sum_smul, ← smul_assoc]
-        exact sum_comm
-      _ = 0 := by simp [hc_rel]
-  have h_sum : ∑ j, c j • x j =
-      ∑ j, c j • (k.E • ∑ m, y j m • x (s m) + coordRetract (point j - comb (A j))) := by
-    simp only [h_term, smul_sub, sum_sub_distrib, h_cancel, sub_zero]
-  rw [h_sum]
-  refine sum_smul_mem _ c fun j _ ↦
-    add_mem_sup ?_ (coordRetract_mem_withOrders (point j - comb (A j)) (h_up j))
-  -- multiplication by `E` raises all exponents at level `0`
-  have h_E : k.frobEUnit 0 ^ (1 : ℤ) • ∑ m, (y j m : Ainf) • (x (s m) : L.Ambient) ∈
-      L.withOrders l (raiseOrdersAt o 0) :=
-    frobEUnit_zpow_smul_mem_withOrders 0 1 (h_comb _) fun a v _ ↦ by simp [raiseOrdersAt, eq_comm]
-  simpa [smul_eq_val_smul, Chart.frobE] using h_E
+  exact ⟨c, j₀, hc_one, sum_smul_mem_locKisinPart_sup o hx h_up hw hc_rel⟩
 
 end OneStepGain
 
