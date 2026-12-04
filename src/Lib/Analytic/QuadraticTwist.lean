@@ -7,6 +7,7 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 import TauCeti.MeasureTheory.Integral.Bochner.PowerTail
 import TauCeti.Analysis.PSeries.Square
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
+import TauCeti.NumberTheory.DirichletCharacter.Primitive.LegendreTwist
 import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 import TauCeti.NumberTheory.LSeries.PrimesInAP
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.ChangeLevel
@@ -649,26 +650,6 @@ lemma legendreTwist_eq_mul {M d : ℕ} [Fact d.Prime] (χ : DirichletCharacter �
     changeLevel_eq_cast_of_dvd' _ _ h_cop]
   rfl
 
-/-- Twisting by the Legendre character of an odd prime coprime to the conductor multiplies the
-conductor by that prime. -/
-lemma conductor_legendreTwist {N : ℕ} (χ : DirichletCharacter ℂ N) (d : ℕ) [Fact d.Prime]
-    (hd : d ≠ 2) (hχ : χ.conductor.Coprime d) :
-    (χ.legendreTwist d).conductor = χ.conductor * d := by
-  obtain rfl | hN := eq_zero_or_neZero N
-  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
-  have hε : (changeLevel (dvd_mul_left d N)
-      ((chiK d).ringHomComp (algebraMap ℤ ℂ))).conductor = d :=
-    conductor_changeLevel_quadraticChar (by norm_num) hd _
-  rw [legendreTwist_eq_mul, conductor_mul_of_coprime, conductor_changeLevel, hε]
-  simpa only [conductor_changeLevel χ, hε] using hχ
-
-/-- The twist `ψ.legendreTwist d` of a primitive character `ψ` mod `M` by the Legendre symbol of an
-odd prime `d` that does not divide `M` is primitive. -/
-lemma isPrimitive_legendreTwist {M d : ℕ} [Fact d.Prime] {ψ : DirichletCharacter ℂ M}
-    (hψ : ψ.IsPrimitive) (h2 : d ≠ 2) (hM : M.Coprime d) : (ψ.legendreTwist d).IsPrimitive := by
-  change (ψ.legendreTwist d).conductor = M * d
-  rw [conductor_legendreTwist ψ d h2 (hM.of_dvd_left ψ.conductor_dvd_level), hψ]
-
 /-- The number `d` is a prime, and the `L`-function of the twist `ψ (·/d)` (`ψ.legendreTwist d`) has
 a zero in the box `re s ≥ β`, `|im s| ≤ H`. -/
 structure IsPrimeWithTwistZero (ψ : DirichletCharacter ℂ N) (β H : ℝ) (d : ℕ) : Prop where
@@ -709,7 +690,7 @@ lemma exists_card_zero_legendreTwist_le {δ : ℝ} (hδ : 0 < δ) (H : ℝ) {M :
         TauCeti.jacobiSym_eq_jacobiSym_neg_ordCompl_two h8 n.ne_zero]
     simpa only [F, TauCeti.quadraticTwistGaussianThetaTailIntegral_def,
       TauCeti.gaussianThetaSeries_def, TauCeti.gaussianTheta_def, h_coeff] using
-      h_lines (isPrimitive_legendreTwist hψ (by omega) hM) (legendreTwist_ne_one ψ d (by omega) hM)
+      h_lines (hψ.legendreTwist (by omega) hM) (legendreTwist_ne_one ψ d (by omega) hM)
         h_par (mod_cast hd) h_re h_im h_zero
   have hF (v : ℕ) : 0 ≤ F v := TauCeti.quadraticTwistGaussianThetaTailIntegral_nonneg T
   -- The number of these primes times `T ^ (3 δ)` is at most `∑ F v`.
