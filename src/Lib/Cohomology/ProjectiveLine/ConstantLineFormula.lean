@@ -385,6 +385,36 @@ lemma etaOneClass_residueTest_bot_eq_zero {k : TestOver A} (k_field : IsField k.
   have h_specializes : (⊥ : PrimeSpectrum A) ⤳ Q := (PrimeSpectrum.le_iff_specializes ..).mp bot_le
   exact h_specializes.mem_open h_open h_eta_under
 
+omit [InvertsPrime A ℓ] [PreValuationRing A] in
+/-- If a family of classes on the points of `ℙ¹` over tests over an algebraically closed field `k`
+is a Leray–Hirsch basis on every representable functor `ℤ[Hom(c, −)]`, then it is also a
+Leray–Hirsch basis on `ℤ[pt] ⊗ ℤ[ℙ¹]`. -/
+private lemma isLerayHirschBasis_onePoint_tensor_projLine
+    {k : Type} [Field k] [Algebra A k] [IsAlgClosed k] [InvertsPrime k ℓ]
+    {I : Type*} {d : I → ℕ}
+    {f : ∀ i : I, H (restrictAlong (testOfPoint k projLine) (locConstAlong (𝟭 (TestOver k))))
+      Theory.locallyConstant.onElements.functor (d i)}
+    (h_repr : ∀ c : TestOver k, IsLerayHirschBasis f (freeAb (reprBy c))) :
+    IsLerayHirschBasis f
+      ((abTensor.obj (freeAb (onePointFunctor (TestOver k)))).obj
+        (freeAb (projLineAlong (TestOver.restrictScalars A k ⋙ 𝟭 (TestOver A))))) := by
+  classical
+  -- It is a basis on `projLinePow Unit` by dévissage from its affine cover.
+  have h_basis_pow :
+      IsLerayHirschBasis f (freeAb (ringOf (𝟭 (TestOver k)) ⋙ projLinePow Unit)) :=
+    -- `(… :)`: unifying with the expected type first runs out of heartbeats.
+    isLerayHirschBasis_iff_allBijective_truncMap.mpr
+      (isAffinelyCovered_projLinePow.devissage_bijective lerayHirsch.devissage fun c ↦
+        isLerayHirschBasis_iff_allBijective_truncMap.mp (h_repr c) :)
+  -- This is moved along `projLinePow Unit` ≅ ℙ¹ and then along ℤ[ℙ¹] ≅ ℤ[pt] ⊗ ℤ[ℙ¹].
+  let X : TestOver k ⥤ Type 1 := projLineAlong (TestOver.restrictScalars A k ⋙ 𝟭 (TestOver A))
+  let ev : ringOf (𝟭 (TestOver k)) ⋙ projLinePow Unit ⟶ X := { app _ := ↾fun f ↦ f () }
+  have h_ev : AllBijective fun c : TestOver k ↦ ev.app c := fun _ ↦ (Equiv.funUnique ..).bijective
+  have h_basis_X : IsLerayHirschBasis f (freeAb X) :=
+    isClosedClass_isLerayHirschBasis.freeAb_of_bijective ev h_ev h_basis_pow
+  exact (isClosedClass_isLerayHirschBasis.iff_of_isIso
+    (freeAb.map (λ_ X).inv ≫ freeAb.prod (onePointFunctor (TestOver k)) X)).mp h_basis_X
+
 variable (A) in
 -- Keeps unification from unfolding these two functors and the group structure of the Ext groups.
 seal locConstCoeff projLine addCommGroupH in
@@ -441,25 +471,7 @@ lemma hasLineFormula_of_lerayHirsch_ne_zero
       IsLerayHirschBasis (fun i : b ↦ i.val.snd) (freeAb (onePointFunctor (TestOver k))) :=
     isClosedClass_isLerayHirschBasis.freeAb_of_bijective _ pointMap_ofSelf_bijective
       (h_basis_repr _)
-  -- It is a basis on `projLinePow Unit` by dévissage from its affine cover.
-  have h_basis_pow :
-      IsLerayHirschBasis (fun i : b ↦ i.val.snd)
-        (freeAb (ringOf (𝟭 (TestOver k)) ⋙ projLinePow Unit)) :=
-    -- `(… :)`: unifying with the expected type first runs out of heartbeats.
-    isLerayHirschBasis_iff_allBijective_truncMap.mpr
-      (isAffinelyCovered_projLinePow.devissage_bijective lerayHirsch.devissage fun c ↦
-        isLerayHirschBasis_iff_allBijective_truncMap.mp (h_basis_repr c) :)
-  -- This is moved along `projLinePow Unit` ≅ ℙ¹ and then along ℤ[ℙ¹] ≅ ℤ[pt] ⊗ ℤ[ℙ¹].
-  let X : TestOver k ⥤ Type 1 := projLineAlong (TestOver.restrictScalars A k ⋙ 𝟭 (TestOver A))
-  let ev : ringOf (𝟭 (TestOver k)) ⋙ projLinePow Unit ⟶ X := { app _ := ↾fun f ↦ f () }
-  have h_ev : AllBijective fun c : TestOver k ↦ ev.app c := fun _ ↦ (Equiv.funUnique ..).bijective
-  have h_basis_X : IsLerayHirschBasis (fun i : b ↦ i.val.snd) (freeAb X) :=
-    isClosedClass_isLerayHirschBasis.freeAb_of_bijective ev h_ev h_basis_pow
-  have h_basis_line :
-      IsLerayHirschBasis (fun i : b ↦ i.val.snd)
-        ((abTensor.obj (freeAb (onePointFunctor (TestOver k)))).obj (freeAb X)) :=
-    (isClosedClass_isLerayHirschBasis.iff_of_isIso
-      (freeAb.map (λ_ X).inv ≫ freeAb.prod (onePointFunctor (TestOver k)) X)).mp h_basis_X
+  have h_basis_line := isLerayHirschBasis_onePoint_tensor_projLine (A := A) h_basis_repr
   -- If η · 1 = 0 over `k`, then `etaOneClass` vanishes at `k`, hence at the generic point of `A`.
   -- All `g d` lie over that point, so η kills every class of `M`, against `h_ne`.
   have h_eta_ne : pullbackAlong oneLocConst Θ.cupClass.toTotalH ≠ 0 := by
