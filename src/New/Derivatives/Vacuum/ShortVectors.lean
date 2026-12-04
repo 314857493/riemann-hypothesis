@@ -257,8 +257,7 @@ def HasUnitLinearForm (P : Parameters) (s p : ℕ) [Fact p.Prime] [PadicPlace p]
     Prop :=
   ∀ τ : InfinitePlace (P.E s), ‖(ιₚ (P.periodFactor s * conj (Φ τ y)) : ℂ_[p])‖ = 1
 
-private lemma shifted_beta_norm {z e : ℕ}
-    (he : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) :
+private lemma shifted_beta_norm {z e : ℕ} (he : (P.d + 1) / 4 * z ^ 2 + z + 1 = P.q₁ s * e) :
     let n : 𝓞 (P.E s) := ↑((P.d + 1) / 4)
     (P.betaKInE s + n * z) * (1 - P.betaKInE s + n * z) = (P.q₁ s : 𝓞 (P.E s)) * (n * e) := by
   set N := P.q₁ s
@@ -370,7 +369,8 @@ private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
   set n : ℕ := (P.d + 1) / 4
   have h_conj : conj (quadGen P.d) = 1 - quadGen P.d := by
     simpa only [coe_star_ringOfIntegers, map_star_complex, Complex.star_def, map_sub, map_one,
-      phi_betaKInE] using congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
+      phi_betaKInE]
+      using congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
   have h_t_add : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) +
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = 1 + 2 * (n : ℂ) * (z : ℂ) := by
     simp only [map_add, map_sub, map_one, map_mul, map_natCast, h_conj]
