@@ -153,7 +153,7 @@ weight plus their contribution (`hν`). Let `u η` number the rows in the order 
 for `-η`, and let the layer `t = (η, p, copy)` have at place `i` the row `ρ t i` with
 `u η (ρ t i) = i` and a column `κ t i` of sign `η`. Then `ρ`, `κ` satisfy `New.IsLayering` for the
 rows with weight `ν`. -/
-private theorem isLayering_staircase_rows {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+private theorem isLayering_staircase_rows {r n : Type} [Fintype r] [Fintype n]
     [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {ν : n → ℤ} {l' : n → ℤ} {k : ℤˣ → ℕ → ℕ}
     (hk_fit : ∀ i j : ℕ, card n < i + j → k 1 i = 0 ∨ k (-1) j = 0)
     (hν : ∀ a : n, ν a = (FockDualPair.std (R := n) 1 s γ γ').vacuumWeight 1 +
@@ -195,7 +195,7 @@ columns of its sign, let `k η p` count the minors of size `p` and sign `η`, an
 column of sign `t.1` with `o (κ t i) = i`. Then `κ`, `ρ` satisfy `New.IsLayering` for the columns
 with ordering `-l` and weight `New.staircaseWeight`. -/
 private theorem isLayering_staircase_cols {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
-    [DecidableEq n] {s : r → ℤˣ} {γ γ' : ℤ} {l : r → ℤ} {o : r → ℕ}
+    {s : r → ℤˣ} {γ γ' : ℤ} {l : r → ℤ} {o : r → ℕ}
     (ho : ∀ c : r, o c = #{d : r | s d = s c ∧ s c * l c < s c * l d}) {k : ℤˣ → ℕ → ℕ}
     {ρ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → n}
     {κ : (t : Σ η : ℤˣ, Σ p : Fin (card n), Fin (k η p)) → Fin t.2.1 → r}
