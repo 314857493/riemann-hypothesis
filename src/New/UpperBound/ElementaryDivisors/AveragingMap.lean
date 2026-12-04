@@ -302,13 +302,9 @@ lemma letterRep_mul_frobContraction {r ℓ : ℕ} {g : GL (Fin k) W} (hg : g ∈
   have h_monomial (ν : ZMod N × Fin k × Fin k →₀ ℕ) : conj (monomial ν 1) = ∏ j : ZMod N,
       rename (fun u : Fin k × Fin k ↦ (j, u))
         (conjSubst (T.embedding j) g (monomial (ν.curry j) 1)) := by
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, map_prod,
-      prod_prod_type]
+    conv_lhs => rw [monomial_eq_prod_rename_curry, map_prod]
     refine Finset.prod_congr rfl fun j _ ↦ ?_
-    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ fun _ ↦ pow_zero _, map_prod,
-      map_prod]
-    refine Finset.prod_congr rfl fun u _ ↦ ?_
-    rw [map_pow, aeval_X, map_pow, map_pow, Finsupp.curry_apply]
+    simp only [conj, aeval_rename, Function.comp_def, conjSubst, linSubst, rename_aeval, aeval_X]
   have h_forms : tensorDual m = tensorDual l ∘ₗ conj.toLinearMap :=
     linearMap_ext fun ν ↦ LinearMap.ext_ring <| by
       change tensorDual m (monomial ν 1) = tensorDual l (conj (monomial ν 1))
