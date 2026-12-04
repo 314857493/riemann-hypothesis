@@ -1004,14 +1004,13 @@ private lemma exists_bijective_pointMap_cech_pdReductionLift
       Ideal.Quotient.mk (pdIdeal B) ((e.val i).val.2 g) = φ g := by
     rw [(e.val i).property g, show (e.val i).val.1 = (e.val 0).val.1 from e.property i 0]
     rfl
-  have h_k_mod : (pdQuotientMk B).comp k.toRingHom = φ.comp π := by
-    refine MvPolynomial.ringHom_ext (fun s ↦ ?_) fun ⟨i, g⟩ ↦ ?_
-    · simp [k, π]
-      exact ((e.val 0).val.1.down.hom.commutes (pdQuotientMk S s)).symm
-    · simpa [k, π] using h_lift i g
+  have h_k_mod (f) : Ideal.Quotient.mk (pdIdeal B) (k f) = φ (π f) := by
+    have h_coeff : φ.comp ((algebraMap (S ⧸ pdIdeal S) G).comp (pdQuotientMk S)) =
+        (Ideal.Quotient.mk (pdIdeal B)).comp (algebraMap S B) :=
+      RingHom.ext fun s ↦ (e.val 0).val.1.down.hom.commutes (pdQuotientMk S s)
+    simp only [k, π, map_aeval, map_eval₂Hom, h_coeff, h_lift]
   have hk (f : MvPolynomial (Fin (m + 1) × G) S) (hf : π f = 0) : k f ∈ pdIdeal B := by
-    rw [← eq_zero_iff_mem]
-    exact (DFunLike.congr_fun h_k_mod f).trans (by simp [hf])
+    rw [← eq_zero_iff_mem, h_k_mod, hf, map_zero]
   -- A map out of `E` is the same as a map out of the polynomial ring sending the kernel into `𝔡 B`.
   refine (Equiv.ulift.existsUnique_congr fun g ↦ ?_).2 (existsUnique_lift _ _ k hk)
   -- A map `g : E ⟶ B` sends `z` to `e` exactly when it extends `k`, since a point of
