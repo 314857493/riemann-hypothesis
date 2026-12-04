@@ -592,31 +592,29 @@ theorem integral_mul_poincareSeries_eq_sum_classes {e : GInf E ε → ℂ} {z : 
             z (x, X.classPoint c) := by
   rw [X.integral_mul_poincareSeries φ hz, Fintype.sum_prod_type, mul_sum]
   refine sum_congr rfl fun c _ ↦ ?_
-  -- On the coset of `x_c` the form `z` does not depend on the finite part, so the integrand splits.
-  set A : GInf E ε → ℂ := fun x ↦ (S.classCutoff c (X.realHomeomorph x)).toReal •
-    (∑ i : S.BesselCoord, φ (c, i) * S.besselFn .full (X.realHomeomorph x) i) * z
-      (x, X.classPoint c)
-  let χ (x : Gf E 𝔰.BesselIndex) : ℂ :=
-    S.stdPrincipalLevel.carrier.indicator 1 ((X.classPoint c)⁻¹ * x)
-  have h_split (g : New.G E ε) :
-      ∑ i : S.BesselCoord, φ (c, i) * (z g * X.cutBessel (c, i) g) = A g.1 * χ g.2 := by
-    simp only [cutBessel_eq_mul_indicator]
-    by_cases hg : (X.classPoint c)⁻¹ * g.2 ∈ S.stdPrincipalLevel.carrier
-    · have h_value : z g = z (g.1, X.classPoint c) := by
-        simpa using hz_level _ hg (g.1, X.classPoint c)
-      simp only [A, χ, h_value, real_smul, mul_sum, sum_mul]
-      exact sum_congr rfl fun i _ ↦ by ring
-    · simp [χ, Set.indicator_of_notMem hg]
-  have h_vol : ∫ x : Gf E 𝔰.BesselIndex, χ x = volume.real S.stdPrincipalLevel.carrier := by
-    rw [integral_mul_left_eq_self (Set.indicator _ 1), Pi.one_def,
-      integral_indicator_const _ S.stdPrincipalLevel.isOpen'.measurableSet, real_smul, mul_one]
+  let A (x : GInf E ε) : ℂ := (S.classCutoff c (X.realHomeomorph x)).toReal •
+    ∑ i : S.BesselCoord, φ (c, i) * S.besselFn .full (X.realHomeomorph x) i
+  have hK : (S.stdPrincipalLevel.toSubgroup : Set _) = S.stdPrincipalLevel.carrier := rfl
   calc
     ∑ i : S.BesselCoord, φ (c, i) * ∫ g : New.G E ε, z g * X.cutBessel (c, i) g
-      = ∫ g : New.G E ε, A g.1 * χ g.2 := by
-        simp only [← h_split, ← integral_const_mul]
-        exact (integral_finsetSum _ fun i _ ↦ (integrable_mul_cutBessel (c, i) hz).const_mul _).symm
-    _ = (∫ x : GInf E ε, A x) * ∫ x : Gf E 𝔰.BesselIndex, χ x := integral_prod_mul A χ
-    _ = _ := by rw [h_vol, mul_comm]
+        = ∫ g : New.G E ε, ∑ i : S.BesselCoord, φ (c, i) * (z g * X.cutBessel (c, i) g) := by
+      simp only [← integral_const_mul]
+      exact (integral_finsetSum _ fun i _ ↦ (integrable_mul_cutBessel (c, i) hz).const_mul _).symm
+    -- Translate the finite coset of the class point back to the principal level.
+    _ = ∫ g : New.G E ε, A g.1 *
+          Set.indicator (S.stdPrincipalLevel.toSubgroup : Set _) 1 g.2 *
+          z ((1, X.classPoint c) * g) := by
+      rw [← integral_mul_left_eq_self
+        (fun g : New.G E ε ↦ ∑ i : S.BesselCoord, φ (c, i) * (z g * X.cutBessel (c, i) g))
+        (1, X.classPoint c)]
+      refine integral_congr_ae (.of_forall fun g ↦ ?_)
+      simp only [cutBessel_eq_mul_indicator, Prod.fst_mul, Prod.snd_mul, one_mul,
+        inv_mul_cancel_left, A, real_smul, mul_sum, sum_mul, hK]
+      exact sum_congr rfl fun i _ ↦ by ring
+    _ = _ := by
+      rw [integral_mul_indicator_mul_eq_smul_realConv S.stdPrincipalLevel.isOpen'.measurableSet
+        hz_level A (1, X.classPoint c)]
+      simp only [realConv, Prod.mk_mul_mk, one_mul, mul_one, Complex.real_smul, hK, A, real_smul]
 
 end Series
 
