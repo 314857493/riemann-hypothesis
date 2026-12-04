@@ -741,6 +741,42 @@ private lemma OpenSubgroup.exists_le_normal_mem_coprime_index {G : Type} [Group 
     rwa [relIndex_mul_index le_normalizer]
   exact ⟨B, le_normalizer, normal_in_normalizer, hz, coprime_mul_iff_right.mp hcop_mul⟩
 
+/-- Upper bound on trivialised cocycles over an open subgroup `B` normalizing a pro-`l` open
+subgroup `P / U` of index prime to `l` in `B`. Let `S`, `z` and `hfix` be as in
+`card_trivialized_restrict_of_isHigmanProjective`. Filtering by `P`-invariants reduces by dévissage
+to `P`-fixed modules, which are projective over `B / P` since `l ∤ [B : P]`, where
+`card_trivialized_restrict_of_isHigmanProjective` applies. -/
+private lemma New.IsLargeLevel.SplitPlaces.hasFewCocycles_restrict_of_sylow {K R ι : Type}
+    [Field K] [EmbeddedNumberField K] [CommRing R] {l N : ℕ} [Fact l.Prime] [NeZero N]
+    {I : Set Gal(Ω/K)} [Fintype ι] [IsTotallyComplex K] {U : OpenNormalSubgroup Gal(Ω/K)}
+    (S : SplitPlaces l N I U ι) {z : Gal(Ω/K)} (hz : (cyclotomicCharMod Ω l z).val = (1 : ℕ))
+    (hfix : ∀ x : DiscreteUnits Ω, l • x ∈ fixedSUnits N U → (∀ i : ι, unitsRep (S.φ i) x = x) →
+      ∀ g : Gal(Ω/K), unitsRep g (l • x) = l • x →
+        unitsRep g (unitsRep z x - 1 • x) = unitsRep z x - 1 • x)
+    {P B : OpenSubgroup Gal(Ω/K)} (hUP : U.toOpenSubgroup.toSubgroup ≤ P) (hPB : P ≤ B)
+    (hnormal : (P.toSubgroup.subgroupOf B).Normal) (hzB : z ∈ B)
+    (hcopP : l.Coprime (P.toSubgroup.subgroupOf B).index) (hP : ∀ g ∈ P, ∃ k, g ^ l ^ k ∈ U)
+    (X : DiscreteModule R B.toSubgroup)
+    (hX : X.FiniteKilledFixedInj l
+      (⟨U.1.comap _ continuous_subtypeVal, U.2.subgroupOf B⟩ : OpenNormalSubgroup B.1)
+      ⟨z, hzB⟩ 1) :
+    X.HasFewCocycles (PlaceAboveLevel N) ((↑) ⁻¹' I)
+      (Fintype.card (ι × Gal(Ω/K) ⧸ B.toSubgroup) + 1) := by
+  classical
+  refine devissage_induction l.pow_one (P.1.subgroupOf B)
+    (⟨U.1.comap _ continuous_subtypeVal, U.2.subgroupOf B⟩ : OpenNormalSubgroup B.1)
+    (fun g ↦ hP g) (fun Y _ hY ↦ ?_)
+    (fun hses _ h₁ h₂ ↦ (hasFewCocycles_of_isShortExact hses h₁ h₂).1) X hX
+  have h_finite_index : Finite (B.toSubgroup ⧸ P.toSubgroup.subgroupOf B) :=
+    (P.toSubgroup.subgroupOf B).quotient_finite_of_isOpen P.isOpen'.preimage_val
+  refine (S.card_trivialized_restrict_of_isHigmanProjective hz hfix (hUP.trans hPB) hzB
+    ⟨⟨_, P.isOpen'.preimage_val⟩, hnormal⟩ (fun g hg ↦ hUP hg) (fun g hg ↦ ?_) hY
+    (hY.isHigmanProjective_of_coprime hcopP)).1
+  -- A power `g ^ l ^ i` lies in `U`, and `t ^ l ^ i = t` in `ZMod l`.
+  obtain ⟨i, hi⟩ : ∃ i : ℕ, (g : Gal(Ω/K)) ^ l ^ i ∈ U := hP g hg
+  change cyclotomicCharMod Ω l (g : Gal(Ω/K)) = 1
+  simpa [← Units.val_eq_one] using S.cyclotomicCharMod_eq_one _ hi
+
 /-- Lifting trivialized cocycles along short exact sequences of modules killed by `l`. Let `K` be
 totally complex, let `S` be split places for `l` and `N`, and let `z` be central modulo `U` and fix
 the `l`-th roots of unity. Under the root-detection condition `hfix`, for every short exact sequence
@@ -772,24 +808,14 @@ private lemma New.IsLargeLevel.SplitPlaces.map_range_eq_top_of_central {K R ι :
   have hUB : (U : Subgroup Gal(Ω/K)) ≤ B := hUP.trans hPB
   -- The data over the fixed field of `B`, where each split place has one place above it for each
   -- coset of `B`.
-  let U' : OpenNormalSubgroup B.1 := ⟨U.1.comap _ (by fun_prop), U.2.subgroupOf B⟩
+  let U' : OpenNormalSubgroup B.1 := ⟨U.1.comap _ continuous_subtypeVal, U.2.subgroupOf B⟩
   let I' : Set B.toSubgroup := (↑) ⁻¹' I
   let z' : B.toSubgroup := ⟨z, hzB⟩
   let k := Fintype.card (ι × Gal(Ω/K) ⧸ B.toSubgroup) + 1
   -- Upper bound over `B`: filter by `P`-invariants; `P`-fixed modules are projective over `B / P`.
-  have hupper : ∀ (X : DiscreteModule R B.toSubgroup) (_ : X.FiniteKilledFixedInj l U' z' 1),
-      X.HasFewCocycles (PlaceAboveLevel N) I' k := by
-    refine devissage_induction l.pow_one (P.1.subgroupOf B) U' (fun g ↦ hP g) (fun X _ hX ↦ ?_)
-      fun hses _ h₁ h₂ ↦ (hasFewCocycles_of_isShortExact hses h₁ h₂).1
-    have h_finite_index : Finite (B.toSubgroup ⧸ P.toSubgroup.subgroupOf B) :=
-      (P.toSubgroup.subgroupOf B).quotient_finite_of_isOpen P.isOpen'.preimage_val
-    refine (S.card_trivialized_restrict_of_isHigmanProjective hz hfix hUB hzB
-      ⟨⟨_, P.isOpen'.preimage_val⟩, hnormal⟩ (fun g hg ↦ hUP hg) (fun g hg ↦ ?_) hX
-      (hX.isHigmanProjective_of_coprime hcopP)).1
-    -- A power `g ^ l ^ i` lies in `U`, and `t ^ l ^ i = t` in `ZMod l`.
-    obtain ⟨i, hi⟩ : ∃ i : ℕ, (g : Gal(Ω/K)) ^ l ^ i ∈ U := hP g hg
-    change cyclotomicCharMod Ω l (g : Gal(Ω/K)) = 1
-    simpa [← Units.val_eq_one] using S.cyclotomicCharMod_eq_one _ hi
+  have hupper (X : DiscreteModule R B.toSubgroup) (hX : X.FiniteKilledFixedInj l U' z' 1) :
+      X.HasFewCocycles (PlaceAboveLevel N) I' k :=
+    S.hasFewCocycles_restrict_of_sylow hz hfix hUP hPB hnormal hzB hcopP hP X hX
   -- Projective modules over `B / U` attain the bound, so cocycles lift over `B`.
   have hproj (F : DiscreteModule R B.toSubgroup) (hF : F.FiniteKilledFixedInj l U' z' 1)
       (hhig : F.IsHigmanProjective U') :
