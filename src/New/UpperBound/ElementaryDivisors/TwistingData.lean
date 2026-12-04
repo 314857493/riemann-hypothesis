@@ -248,37 +248,40 @@ lemma p_dvd_embedding_of_mem_maximalIdeal {y : W} (hy_mem : y ∈ maximalIdeal W
   rw [← (h_unit.map (T.embedding s)).dvd_mul_right, h_factor]
   simpa [ZMod.natCast_self] using T.frobenius_pow_congr N s y
 
+section
+
+variable {τ : Fin k → ℕ} {g : GL (Fin k) W} (hg : g ∈ parahoric W τ)
+include hg
+
 /-- An entry forced into the maximal ideal by the parahoric condition has image divisible by `p`. -/
-private lemma p_dvd_embedding_of_mem_parahoric {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) {i j : Fin k} (hij : τ i < τ j) :
+private lemma p_dvd_embedding_of_mem_parahoric {i j : Fin k} (hij : τ i < τ j) :
     (T.p : R) ∣ T.embedding s (g i j) :=
   T.p_dvd_embedding_of_mem_maximalIdeal s ((residue_eq_zero_iff _).1 (hg hij))
 
 /-- The predicate `T.isEven` marks neighbouring letters differently. At an even letter,
 `letterMatrix` embeds `g` entrywise. If `τ i < τ j` and `g` is parahoric, then `p` divides the
 entry `(i, j)`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric_of_isEven {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) (hs : T.isEven s = true) {i j : Fin k} (hij : τ i < τ j) :
-    (T.p : R) ∣ T.letterMatrix s g i j := by
+lemma p_dvd_letterMatrix_of_mem_parahoric_of_isEven (hs : T.isEven s = true) {i j : Fin k}
+    (hij : τ i < τ j) : (T.p : R) ∣ T.letterMatrix s g i j := by
   simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s hg hij
 
 /-- The predicate `T.isEven` marks neighbouring letters differently. At an odd letter,
 `letterMatrix` embeds the transpose of `g⁻¹`. If `τ j < τ i` and `g` is parahoric, then `p` divides
 the entry `(i, j)`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) (hs : T.isEven s = false) {i j : Fin k} (hji : τ j < τ i) :
-    (T.p : R) ∣ T.letterMatrix s g i j := by
+lemma p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven (hs : T.isEven s = false) {i j : Fin k}
+    (hji : τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
   -- The entry comes from `(j, i)` of `g⁻¹`, which is parahoric too.
   simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s (inv_mem hg) hji
 
 /-- Let `g` lie in the parahoric subgroup of `τ`. Suppose that `τ i < τ j` if `s` is even, and
 `τ j < τ i` if it is odd. Then `p` divides the entry `(i, j)` of `T.letterMatrix s g`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) (i j : Fin k) (h_even : T.isEven s = true → τ i < τ j)
+lemma p_dvd_letterMatrix_of_mem_parahoric (i j : Fin k) (h_even : T.isEven s = true → τ i < τ j)
     (h_odd : T.isEven s = false → τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
   cases hs : T.isEven s with
   | true => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_isEven s hg hs (h_even hs)
   | false => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven s hg hs (h_odd hs)
+
+end
 
 /-- Under `T.polyAction`, an element `g` of GL_k(W) sends the variable `X x`, where `x = (c, s)`, to
 `∑ b, (g_s) b c • X (b, s)`, where `g_s = T.letterMatrix s g`. -/
