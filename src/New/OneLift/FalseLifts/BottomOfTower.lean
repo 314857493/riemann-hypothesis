@@ -460,12 +460,12 @@ variable {E m : Type} [Field E] [CMType E]
 
 /-- Let `Ψ` be a Schwartz–Bruhat function of the components at `S`. For large `i` it is constant on
 the class `x + factorialBox m S i` of `x` modulo `i!` at the places of `S`. -/
-lemma eventually_const [Fintype m] [DecidableEq m] {S : Set (FinPlace E)}
+lemma eventually_const {S : Set (FinPlace E)}
     (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ] (x : m → 𝔸f E) :
     ∀ᶠ i : ℕ in atTop, ∀ y : m → 𝔸f E, y - x ∈ factorialBox m S i → Ψ y = Ψ x :=
   eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ) x
 
-variable [Fintype m] [DecidableEq m] {S : Set (FinPlace E)}
+variable [Fintype m] {S : Set (FinPlace E)}
   (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
 
 /-- Let `P` be a subspace of functions. If for each point `x` the indicator of the class of `x`
