@@ -136,9 +136,7 @@ lemma Variety.locallyQuasiFinite_of_pull_picClass [IsSeparated B.hom] {ι : Type
   -- global functions. They embed `X` as a closed subscheme of affine space, so `X` is affine.
   have hN_pow : (N.pow m).IsProjEmbedding A.hom := hN.pow hm
   have hA_proper : IsProper A.hom := hN.isProper
-  have hf_proper : IsProper f.left := by
-    have h_comp : IsProper (f.left ≫ B.hom) := by rwa [f.w]
-    exact IsProper.of_comp f.left B.hom
+  have hf_proper : IsProper f.left := inferInstance
   -- Since `B` is separated over `S`, `N.pow m` is also a projective embedding over `B`.
   have hN_pow_f : (N.pow m).IsProjEmbedding f.left :=
     ⟨hN_pow.isLinearSystem, hf_proper, fun ha hb h_coord h_base ↦
@@ -219,10 +217,6 @@ lemma pairing_comm : c.pairing x y = c.pairing y x := by grind [pairing]
 lemma pairing_comp [AddObj B] (f : B ⟶ A) [IsAdditive f] (x y : T ⟶ B) :
     (c.pull f.left).pairing x y = c.pairing (x ≫ f) (y ≫ f) := by
   simp [pairing, Pic.atPoint, ← c.pull_comp, ← comp_left, add_comp]
-
-/-- The product over `S` of two proper schemes over `S` is proper over `S`. -/
-instance [IsProper A.hom] [IsProper B.hom] : IsProper (A ⊗ B).hom := by
-  simpa using (inferInstance : IsProper (Limits.pullback.fst A.hom B.hom ≫ A.hom))
 
 /-- The base change of an abelian scheme along `b : S' → S` is an abelian scheme over `S'`. -/
 noncomputable instance [i : IsAbelianScheme B] : IsAbelianScheme (pullback b B) :=

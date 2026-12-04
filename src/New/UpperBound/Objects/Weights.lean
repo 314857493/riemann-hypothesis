@@ -159,6 +159,12 @@ def paramX (τ : D.Φ) (p : ℕ) : ℤ :=
     twiceBlockEntry (D.t + 1) ((p - D.k) % (D.t + 1)) -
       2 * D.liftWeight ((p - D.k) / (D.t + 1) + 1) τ
 
+/-- The position `n_j + b` lies in block `j` at offset `b` after the first `k` entries. -/
+private lemma div_mod_block_offset (j : ℕ) {b : ℕ} (hb : b < D.t + 1) :
+    (D.n j + b - D.k) / (D.t + 1) = j ∧ (D.n j + b - D.k) % (D.t + 1) = b := by
+  have h_index : D.n j + b - D.k = b + (D.t + 1) * j := by grind [n]
+  simp [h_index, Nat.add_mul_div_left _ _ D.t.succ_pos, Nat.div_eq_of_lt hb, Nat.mod_eq_of_lt hb]
+
 section LiftDiagram
 
 variable (j : ℕ) (τ : D.Φ)
@@ -170,11 +176,8 @@ at the place `τ`. For `b < t + 1`, with `t = D.t`, its entry at position `n_j +
 lemma paramX_block {b : ℕ} (hb : b < D.t + 1) :
     D.paramX τ (D.n j + b) = twiceBlockEntry (D.t + 1) b - 2 * D.liftWeight (j + 1) τ := by
   have h_le : D.k ≤ D.n j + b := (D.k_le_n j).trans (Nat.le_add_right _ _)
-  have h_index : D.n j + b - D.k = b + (D.t + 1) * j := by grind [n]
-  have h_mod : (b + (D.t + 1) * j) % (D.t + 1) = b := by simp [Nat.mod_eq_of_lt hb]
-  have h_div : (b + (D.t + 1) * j) / (D.t + 1) = j := by
-    rw [Nat.add_mul_div_left _ _ D.t.succ_pos, Nat.div_eq_of_lt hb, zero_add]
-  rw [paramX, ite_eq_right h_le.not_gt, h_index, h_mod, h_div]
+  obtain ⟨h_div, h_mod⟩ := D.div_mod_block_offset j hb
+  rw [paramX, ite_eq_right h_le.not_gt, h_mod, h_div]
 
 /-- Entry `p` of the highest weight `μ(X_j)` at the place `τ`: the decreasing parameter less the
 block `[n_j]`, where `n_j = D.n j` is the rank of `X_j`. Both `D.paramX τ` and `twiceBlockEntry` are
@@ -419,29 +422,19 @@ stands at position `n_j - 1`. Here `n_j = D.n j = k + j (t + 1)` with `k = D.k` 
 sides are doubled. -/
 lemma sortedParamY_n_sub_one (j : ℕ) (τ : D.Φ) :
     D.sortedParamY τ (D.n j - 1) = 2 * D.targetParameter τ (D.k - 1 + j) := by
-  have hk : 0 < D.k := D.k_pos
-  have h_index : D.n j - 1 + 1 - D.k = (D.t + 1) * j := by
-    rw [n, mul_comm]
-    omega
-  have h_not_lt : ¬D.n j - 1 + 1 < D.k := by grind [D.k_le_n j]
-  rw [sortedParamY, ite_eq_right h_not_lt, h_index, ite_eq_left (dvd_mul_right _ _),
-    Nat.mul_div_cancel_left _ D.t.succ_pos]
+  obtain ⟨h_div, h_mod⟩ := D.div_mod_block_offset j (b := 0) D.t.succ_pos
+  simp only [Nat.add_zero] at h_div h_mod
+  simp [sortedParamY, Nat.sub_add_cancel (D.n_pos j), (D.k_le_n j).not_gt, Nat.dvd_iff_mod_eq_zero,
+    h_mod, h_div]
 
 /-- In `D.sortedParamY τ`, twice the Harish-Chandra parameter of `Y_m` at `τ` in decreasing order,
 entry `b < t` of the block `-κ_{j+1} + [t]` stands at position `n_j + b`, with `t = D.t`; both sides
 are doubled. -/
 lemma sortedParamY_block (j : ℕ) (τ : D.Φ) {b : ℕ} (hb : b < D.t) :
     D.sortedParamY τ (D.n j + b) = twiceBlockEntry D.t b - 2 * D.liftWeight (j + 1) τ := by
-  have h_index : D.n j + b + 1 - D.k = b + 1 + (D.t + 1) * j := by
-    rw [n, mul_comm]
-    omega
-  have h_not_lt : ¬D.n j + b + 1 < D.k := by grind [D.k_le_n j]
-  have h_lt : b + 1 < D.t + 1 := Nat.succ_lt_succ hb
-  have h_mod : (b + 1 + (D.t + 1) * j) % (D.t + 1) = b + 1 := by
-    rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h_lt]
-  have h_div : (b + 1 + (D.t + 1) * j) / (D.t + 1) = j := by
-    rw [Nat.add_mul_div_left _ _ D.t.succ_pos, Nat.div_eq_of_lt h_lt, zero_add]
-  simp [sortedParamY, h_not_lt, h_index, Nat.dvd_iff_mod_eq_zero, h_mod, h_div]
+  obtain ⟨h_div, h_mod⟩ := D.div_mod_block_offset j (Nat.succ_lt_succ hb)
+  have h_not_lt : ¬D.n j + (b + 1) < D.k := by grind [D.k_le_n j]
+  simp [sortedParamY, h_not_lt, Nat.add_assoc, Nat.dvd_iff_mod_eq_zero, h_mod, h_div]
 
 /-- Entry `p` of the highest weight `μ(Y_m)` at the place `τ`: the decreasing parameter less the
 block `[n] = ((n - 1) / 2, …, (1 - n) / 2)` for the rank `n = n_m - 1` of `Y_m`. Both

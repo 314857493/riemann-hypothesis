@@ -161,6 +161,17 @@ private lemma div_stepTorus_mem_dominantTorus (hϖ : v ϖ.val = exp (-1)) {i j :
   have h_to_i (a : Fin N) (ha : a ≤ i) : (v (t a).val).log ≤ (v (t i).val).log := ht' ha
   grind
 
+/-- Let `s` be strictly dominant. Every torus element `t` becomes dominant when multiplied by a
+power of `s`: `t * s ^ k` is dominant for some `k`, in the form that
+`MonoidHom.toLocalizationMap` asks for. -/
+private lemma exists_mul_powers_eq_of_strictMono {s : Fin N → Fˣ}
+    (hs : StrictMono fun i : Fin N ↦ v (s i).val) (t : Fin N → Fˣ) :
+    ∃ p : dominantTorus (n := Fin N) (F := F) ×
+        Submonoid.powers (⟨s, hs.monotone⟩ : dominantTorus),
+      t * (p.2.val : Fin N → Fˣ) = (p.1 : Fin N → Fˣ) := by
+  obtain ⟨k, hk⟩ := (eventually_pow_mul_mem_dominantTorus hs t).exists
+  exact ⟨(⟨s ^ k * t, hk⟩, ⟨⟨s, hs.monotone⟩ ^ k, k, rfl⟩), mul_comm t (s ^ k)⟩
+
 variable [CompactSpace 𝒪[F]]
 
 /-- Let `l` be an exponent and `j = i + 1`. On a vector `z` fixed by the transvections `1 + a E_ij`
@@ -522,18 +533,6 @@ private lemma IsExponent.apply_ne_zero_of_ne_zero_on_cyclicSpan (hl : IsExponent
   obtain ⟨n, hn⟩ := (h_vanish _ (compactMean_mem_cyclicSpan (K := proIwahori) 1 hw)).exists
   -- (`map_pow` is kept out so that `hl` applies to `diagGL (s ^ n)`)
   simp [hl (pow_mem hs.monotone n), hw_ne, -map_pow] at hn
-
-omit [CompactSpace 𝒪[F]] in
-/-- Let `s` be strictly dominant. Every torus element `t` becomes dominant when multiplied by a
-power of `s`: `t * s ^ k` is dominant for some `k`, in the form that
-`MonoidHom.toLocalizationMap` asks for. -/
-private lemma exists_mul_powers_eq_of_strictMono {s : Fin N → Fˣ}
-    (hs : StrictMono fun i : Fin N ↦ v (s i).val) (t : Fin N → Fˣ) :
-    ∃ p : dominantTorus (n := Fin N) (F := F) ×
-        Submonoid.powers (⟨s, hs.monotone⟩ : dominantTorus),
-      t * (p.2.val : Fin N → Fˣ) = (p.1 : Fin N → Fˣ) := by
-  obtain ⟨k, hk⟩ := (eventually_pow_mul_mem_dominantTorus hs t).exists
-  exact ⟨(⟨s ^ k * t, hk⟩, ⟨⟨s, hs.monotone⟩ ^ k, k, rfl⟩), mul_comm t (s ^ k)⟩
 
 /-- The dominant-torus Hecke operators commute. -/
 private lemma iwahoriHeckeHom_commute (s t : dominantTorus) :

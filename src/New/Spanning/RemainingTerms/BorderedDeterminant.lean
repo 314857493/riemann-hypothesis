@@ -377,11 +377,11 @@ open NumberField Matrix Fin Pointwise
 
 namespace New.Filling
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {𝔰 : Shape}
+variable {E : Type} [Field E] [CMType E] {𝔰 : Shape}
 
 section
 
-variable (S : Filling E 𝔰) {R : Type*} (j : Fin (𝔰.ϱ + 2)) (c : S.Classes)
+variable [HasPrimitiveRoot5040 E] (S : Filling E 𝔰) {R : Type*} (j : Fin (𝔰.ϱ + 2)) (c : S.Classes)
   (Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R) (k : S.GFin)
 
 /-! ### Rows of the matrix of products -/
@@ -496,10 +496,6 @@ lemma isotropicRowsIndex_top : S.isotropicRowsIndex ⊤ k = 1 :=
 end
 
 /-! ### Terms of cell rank `j` -/
-
-section
-
-omit [HasPrimitiveRoot5040 E]
 
 namespace HasCellRank
 
@@ -628,8 +624,6 @@ lemma HasCellRank.unique {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ : S.G 
     have hj' := h'.lt_iff_termDisc_ne_zero.2 h_disc
     omega
 
-end
-
 end New.Filling
 
 end GaugeDefs
@@ -705,9 +699,10 @@ namespace New.Filling
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape}
 variable {S : Filling E 𝔰}
+variable {j : Fin (𝔰.ϱ + 2)}
 
 /-- The leading minors for `γ⁻¹` are the conjugates of those for `γ`, so their norms agree. -/
-lemma minorNorm_inv {j : Fin (𝔰.ϱ + 2)} {γ : S.G E} :
+lemma minorNorm_inv {γ : S.G E} :
     S.minorNorm j γ⁻¹ = S.minorNorm j γ := by
   simp [minorNorm, leadingMinor, ← conjTranspose_submatrix, abs_norm_eq_prod_norm_sq]
 
@@ -718,8 +713,7 @@ root of unity. Let `N = S.N` be the prime of the data `S`. Let `γ` have cell ra
 `γ f`. Keep the rows `a < j` and the last row (index `𝔰.top`) of `Z`, and put rows of the identity
 matrix for the others. The absolute value of the norm to `ℚ` of the determinant is
 `N ^ (2 r) * S.minorNorm j γ`. -/
-lemma HasCellRank.abs_norm_det_updateRow_paddedLeading {j : Fin (𝔰.ϱ + 2)}
-    {γ : S.G E} (h : S.HasCellRank j γ) :
+lemma HasCellRank.abs_norm_det_updateRow_paddedLeading {γ : S.G E} (h : S.HasCellRank j γ) :
     |(Algebra.norm ℚ ((paddedLeading j (S.frameProducts γ)).updateRow 𝔰.top
         (S.frameProducts γ 𝔰.top)).det : ℝ)| =
       S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ := by
@@ -755,7 +749,7 @@ minor `D_j` of order `j` of `Z` is nonzero, and `j = ϱ + 1` exactly when `S.ter
 the absolute norm of `S.subframeMinor j γ`, the minor of `Z` on the first `j` rows and columns and
 the last one, is `N ^ (2 r) * S.minorNorm j γ`. Here `N = S.N` is the prime of the data `S`, and
 `S.minorNorm j γ` is the absolute norm of `D_j`, divided by `N ^ (2 r)` when `j = ϱ + 1`. -/
-lemma HasCellRank.abs_norm_subframeMinor {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
+lemma HasCellRank.abs_norm_subframeMinor {γ : S.G E}
     (hγ : S.HasCellRank j γ) :
     |(Algebra.norm ℚ (S.subframeMinor j γ) : ℝ)| = S.N ^ (2 * numInfPlaces E) * S.minorNorm j
       γ := by
@@ -776,7 +770,7 @@ products of the frame `f = (e₁, …, e_ϱ, z)` with `k f`; `S.isotropicRowsInd
 the lattice that they span, of the lattice spanned by the first `j` of them. Then the gauge
 `𝗀♯ = S.minorGauge j c c' γ` is `N ^ r * S.minorNorm j γ` divided by the product of these indices at
 `k` and at `k⁻¹`. -/
-lemma HasCellRank.minorGauge_eq {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
+lemma HasCellRank.minorGauge_eq {γ : S.G E}
     (hγ : S.HasCellRank j γ) (c c' : S.Classes) :
     S.minorGauge j c c' γ = S.N ^ numInfPlaces E * S.minorNorm j γ /
       (S.isotropicRowsIndex j (S.translateByClassReps c c' γ) *
@@ -797,7 +791,7 @@ larger of `N ^ r * S.minorNorm j γ` and `S.termDiscNorm γ`, the product of the
 products of the frame `f = (e₁, …, e_ϱ, z)` with `k f`; `S.isotropicRowsIndex j k` is the index, in
 the lattice that they span, of the lattice spanned by the first `j` of them. Then
 `S.maxGauge j c c' γ` is `m` divided by the product of these indices at `k` and at `k⁻¹`. -/
-lemma HasCellRank.maxGauge_eq {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
+lemma HasCellRank.maxGauge_eq {γ : S.G E}
     (hγ : S.HasCellRank j γ) (c c' : S.Classes) :
     S.maxGauge j c c' γ = (S.termDiscNorm γ ⊔ S.N ^ numInfPlaces E * S.minorNorm j γ) /
       (S.isotropicRowsIndex j (S.translateByClassReps c c' γ) *

@@ -49,7 +49,7 @@ namespace New.Lift.Chart
 
 open Period BPlus Matrix Algebra PowerSeries WittVector Ideal Function NeZero RingHom Finset Nat
 
-variable {p : ℕ} [ThePrime p] {c : Chart} {d : Type} [Fintype d] [DecidableEq d] {t : Gp p}
+variable {p : ℕ} [ThePrime p] {c : Chart} {d : Type} [Fintype d] {t : Gp p}
 
 /-- `E` divides `xi - p * b` for some `b` in `Ainf` (for `b = 0`, as `E` and `xi` are
 associates). -/
@@ -113,6 +113,25 @@ lemma frobEnd_pow_ainfToBPlus_z (l : ℕ) :
 
 /-! ### The action of t and the radius lemma -/
 
+/-- If `t ∈ G_p` fixes `Λ` and `θ(z)` (`c.FixesThetaZ t`) and `y ∈ c.bicommutant`, then
+`θ (φ ^ (i + 1) (t • y - y)) = 0` for every `i : ℕ`. -/
+private lemma thetaBPlus_frobEnd_iterate_smul_sub (ht_fixes : c.FixesThetaZ t) {y : BPlus}
+    (hy : y ∈ c.bicommutant) (i : ℕ) :
+    thetaBPlus (frobEnd^[i + 1] (t • y - y)) = 0 := by
+  -- Up to a power of `p`, `φ ^ (i + 1) y` lies in `S + E * S_B`; `θ` kills `E`, and `t` fixes
+  -- `θ S`. Stated with `algebraMap`, the form that `hs` uses.
+  obtain ⟨k, a, ha⟩ : ∃ k : ℕ, ∃ a : Amax, p ^ k * frobEnd^[i + 1] y = algebraMap _ BPlus a :=
+    exists_p_pow_mul_eq_amax
+  obtain ⟨s, v, -, hs⟩ :=
+    c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul a 1
+  have h_iterate_mem : frobEnd^[i + 1] y ∈ c.bicommutant :=
+    Set.MapsTo.iterate (fun _ ↦ c.frobEnd_mem_bicommutant) _ hy
+  rw [← ha, map_p_pow_mul, c.extendedCoord_oneIndex_eq_self h_iterate_mem] at hs
+  -- Apply `x ↦ θ (t • x - x)` to `p ^ (k + 1) * φ ^ (i + 1) y = s + E * v`.
+  simpa [c.smul_theta_of_fixesThetaZ ht_fixes, NeZero.ne, theta_E, sub_eq_zero,
+    ← Commute.iterate_right (smul_frobEnd t) _ _] using
+      congrArg (fun x : BPlus ↦ thetaBPlus (t • x - x)) hs
+
 /-- Let t ∈ G_p fix Λ and θ(z) (`c.FixesThetaZ t`), and let y lie in S_B = `c.bicommutant`. If
 t•y − y = z·b in `BPlus`, then τ = [ε^{1/p}] − 1 divides b. This is tested by `θ ∘ φ ^ (i + 1)`,
 which kills t•y − y but not z. -/
@@ -120,25 +139,10 @@ private lemma tau_dvd_of_smul_sub_eq_z_mul (ht_fixes : c.FixesThetaZ t) {y : BPl
     (hy : y ∈ c.bicommutant) {b : BPlus} (hb : t • y - y = ainfToBPlus c.z * b) :
     ainfToBPlus tau ∣ b := by
   refine dvd_of_thetaBPlus_frobEnd_eq_zero b tau_dvd_of_theta_frobEnd fun i ↦ ?_
-  -- Up to a power of `p`, `φ ^ (i + 1) y` lies in `S + E * S_B`; `θ` kills `E`, and `t` fixes
-  -- `θ S`.
-  have h_theta_eq_zero : thetaBPlus (frobEnd^[i + 1] (t • y - y)) = 0 := by
-    -- Stated with `algebraMap`, the form that `hs` uses.
-    obtain ⟨k, a, ha⟩ : ∃ k : ℕ, ∃ a : Amax, p ^ k * frobEnd^[i + 1] y = algebraMap _ BPlus a :=
-      exists_p_pow_mul_eq_amax
-    obtain ⟨s, v, -, hs⟩ :=
-      c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul a 1
-    have h_iterate_mem : frobEnd^[i + 1] y ∈ c.bicommutant :=
-      Set.MapsTo.iterate (fun _ ↦ c.frobEnd_mem_bicommutant) _ hy
-    rw [← ha, map_p_pow_mul, c.extendedCoord_oneIndex_eq_self h_iterate_mem] at hs
-    -- Apply `x ↦ θ (t • x - x)` to `p ^ (k + 1) * φ ^ (i + 1) y = s + E * v`.
-    simpa [c.smul_theta_of_fixesThetaZ ht_fixes, NeZero.ne, theta_E, sub_eq_zero,
-      ← Commute.iterate_right (smul_frobEnd t) _ _] using
-        congrArg (fun x : BPlus ↦ thetaBPlus (t • x - x)) hs
   -- The factor `θ (φ ^ (i + 1) z)` is a power of `θ z ≠ 0`.
   have h_untilt : PreTilt.untilt c.varpiFlat ≠ 0 := by
     simpa [z_eq_teichmuller] using c.theta_z_ne_zero
-  simpa [hb, z_eq_teichmuller, h_untilt] using h_theta_eq_zero
+  simpa [hb, z_eq_teichmuller, h_untilt] using thetaBPlus_frobEnd_iterate_smul_sub ht_fixes hy i
 
 /-- Let `c` be a chart with z = `c.z` and S_B = `c.bicommutant`, let τ = [ε^{1/p}] − 1, and let
 t ∈ G_p fix Λ and θ(z) (`c.FixesThetaZ t`). Then τ·z divides t•y − y in `BPlus` for every y in
@@ -196,11 +200,12 @@ def natCongruentSet (c : Chart) (M : Matrix d d BPlus) (A : ℕ) : Set (d → c.
   {y : d → c.S |
     ∃ r : d → ℕ, ∀ i : d, ainfToBPlus c.E ^ A ∣ (M *ᵥ fun k : d ↦ ainfToBPlus (y k)) i - r i}
 
-omit [DecidableEq d] in
 lemma mem_natCongruentSet {M : Matrix d d BPlus} {A : ℕ} {y : d → c.S} :
     y ∈ natCongruentSet c M A ↔
       ∃ r : d → ℕ, ∀ i : d, ainfToBPlus c.E ^ A ∣ (M *ᵥ fun k : d ↦ ainfToBPlus (y k)) i - r i :=
   Iff.rfl
+
+variable [DecidableEq d]
 
 /-- Let `ev` evaluate at `X = z ^ N / p ^ 2` with values in `Amax`, and let `V` be a unit over
 `S⟦X⟧`. For `e * A ≤ N * δ`, the `y` with `ev V y` congruent to a vector in `ℕ ^ d` modulo `E ^ A`

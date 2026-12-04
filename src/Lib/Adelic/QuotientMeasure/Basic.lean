@@ -451,14 +451,8 @@ integral is `∫ f dμ`. This is Weil's integration formula for a discrete subgr
 lemma integral_quotMeasure_tsum {f : G → ℂ} (hf : Integrable f μ) :
     Integrable (fun g : G ↦ ∑' γ : Γ, f (γ * g)) (Γ.quotMeasure μ) ∧
       ∫ g : G, ∑' γ : Γ, f (γ * g) ∂Γ.quotMeasure μ = ∫ g : G, f g ∂μ := by
-  -- Transport the product of the quotient and counting measures along `(g, γ) ↦ γ * g`.
-  -- Then integrals against the counting measure are sums.
-  obtain ⟨h_prod, h_integral⟩ :
-      Integrable (fun p : G × Γ ↦ f (p.2 * p.1)) ((Γ.quotMeasure μ).prod count) ∧
-      ∫ g : G, ∫ γ : Γ, f (γ * g) ∂count ∂Γ.quotMeasure μ = ∫ g : G, f g ∂μ :=
-    (measurePreserving_orbitMeasure (ν := (count : Measure Γ))).fubini hf
-  exact ⟨by simpa only [integral_count_eq_tsum] using h_prod.integral_prod_left,
-    by simpa only [integral_count_eq_tsum] using h_integral⟩
+  -- The map `(g, γ) ↦ γ * g` transports the quotient and counting measures to Haar measure.
+  exact (measurePreserving_orbitMeasure (ν := (count : Measure Γ))).integral_tsum hf
 
 /-- For a discrete subgroup `Γ` of `G`, a left Haar measure `μ` and an integrable `f`, the sum
 `g ↦ ∑' γ, f (γ * g)` is integrable for the quotient measure on `Γ \ G`. -/
@@ -844,12 +838,10 @@ lemma quotMean_tsum_eq_integral {F G : B → ℂ} (hF : Integrable F μ) (hG : I
     (h_sum : ∀ x : B, HasSum (fun γ : B₀ ↦ (F (γ +ᵥ x) : ℂ)) (G x)) :
     quotMean B₀ G = ((B₀.quotMeasure μ).real Set.univ)⁻¹ • ∫ x : B, F x ∂μ := by
   -- Average `G` against `B₀.quotMeasure μ` and unfold `∫ F` into the sums over `B₀`.
-  have h_unfold : ∫ x : B, ∫ γ : B₀, F (γ +ᵥ x) ∂count ∂B₀.quotMeasure μ = ∫ x : B, F x ∂μ :=
-    (measurePreserving_addOrbitMeasure.fubini hF).2
-  have h_orbit (x : B) : ∫ γ : B₀, F (γ +ᵥ x) ∂count = G x := by
-    rw [integral_count_eq_tsum, (h_sum x).tsum_eq]
-  rw [← average_quotMeasure_eq_quotMean B₀ μ hG, average_eq, ← h_unfold]
-  simp only [h_orbit]
+  have h_unfold : ∫ x : B, G x ∂B₀.quotMeasure μ = ∫ x : B, F x ∂μ := by
+    simpa only [fun x ↦ (h_sum x).tsum_eq] using
+      ((measurePreserving_addOrbitMeasure (ν := (count : Measure B₀))).integral_tsum hF).2
+  rw [← average_quotMeasure_eq_quotMean B₀ μ hG, average_eq, h_unfold]
 
 end PeriodicUnfolding
 

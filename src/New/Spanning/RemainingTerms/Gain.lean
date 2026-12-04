@@ -658,6 +658,22 @@ lemma sub_one_mulVec_mem_colSpan_isotropicFramePair {a : Fin 𝔰.ϱ → 𝔸f E
   exact LinearMap.mem_range_self (isotropicFramePair (S.translateByClassReps c c' γ')).mulVecLin _
 
 omit [HasPrimitiveRoot5040 E] in
+/-- For an idele unit `M`, a matrix `m` with `M⁻¹ • (m - 1)` integral, a matrix `A`, a submodule
+`W`, and an integral vector `y` with `(m - 1) *ᵥ y ∈ W` and `A *ᵥ (m *ᵥ y) = 0`, the vector
+`w = -(M⁻¹ • (m - 1)) *ᵥ y` lies in `intVectors ⊓ W` and satisfies `M • (A *ᵥ w) = A *ᵥ y`. -/
+private lemma exists_mem_intVectors_inf_mulVec_eq {ι κ : Type} [Fintype ι] [DecidableEq ι]
+    {M : (𝔸f E)ˣ} {m : Matrix ι ι (𝔸f E)} {A : Matrix κ ι (𝔸f E)}
+    {W : Submodule (𝔸f E) (ι → 𝔸f E)} {y : ι → 𝔸f E}
+    (h_cong : IsIntMatrix (Ô E) (M⁻¹ • (m - 1))) (hy_int : y ∈ intVectors (Ô E) ι)
+    (h_span : (m - 1) *ᵥ y ∈ W) (hmy_orth : A *ᵥ (m *ᵥ y) = 0) :
+    ∃ w ∈ intVectors (Ô E) ι ⊓ W.restrictScalars (Ô E), M • (A *ᵥ w) = A *ᵥ y := by
+  refine ⟨-((M⁻¹ • (m - 1)) *ᵥ y), ⟨neg_mem (h_cong.mulVec hy_int), ?_⟩, ?_⟩
+  · rw [smul_mulVec]
+    exact neg_mem (W.smul_mem M⁻¹.val h_span)
+  · rw [smul_mulVec, mulVec_neg, mulVec_smul, smul_neg, smul_inv_smul, sub_mulVec, one_mulVec,
+      mulVec_sub, hmy_orth, zero_sub, neg_neg]
+
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `γ` and `γ'` lie in `S.termsOver c s c'`: rational elements with `h_c⁻¹ γ h_c'` in `K` that
 reduce to `s`. Work in the coordinates in which the lattice `Λ` of `c` is that of the integral
 vectors and `γ'` acts by `k = S.translateByClassReps c c' γ'`. Take `v` in `S.commonPart c c' γ γ'`,
@@ -713,20 +729,13 @@ lemma map_commonPart_le (h_over : γ ∈ S.termsOver c s c') (h_over' : γ' ∈ 
     sub_one_mulVec_mem_colSpan_isotropicFramePair hv hy hy_orth
   have hmy_orth : ((frameImage g')ᴴ * J) *ᵥ m *ᵥ y = 0 :=
     frameImage_mulVec_translateByClassReps_eq_zero hy_orth
-  set w : 𝔰.BesselIndex → 𝔸f E := -((S.ideleM⁻¹ • (m - 1)) *ᵥ y) with hw
-  have hw_int : w ∈ intVectors (Ô E) 𝔰.BesselIndex := neg_mem (h_cong.mulVec hy_int)
-  have hw_span : w ∈ colSpan (isotropicFramePair (S.translateByClassReps c c' γ')) := by
-    rw [hw, smul_mulVec]
-    exact neg_mem (Submodule.smul_mem _ (S.ideleM⁻¹).val h_span)
-  have hw_products :
-      S.ideleM • (((frameImage g')ᴴ * J) *ᵥ w) = ((frameImage g')ᴴ * J) *ᵥ y := by
-    rw [hw, smul_mulVec, mulVec_neg, mulVec_smul, smul_neg, smul_inv_smul, sub_mulVec, one_mulVec,
-      mulVec_sub, hmy_orth, zero_sub, neg_neg]
+  obtain ⟨w, hw_mem, hw_products⟩ :=
+    exists_mem_intVectors_inf_mulVec_eq h_cong hy_int h_span hmy_orth
   have h_value : ((frameImage g')ᴴ * J) *ᵥ y =
       -(S.ideleM • (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram g'))ᴴ *ᵥ a) +
         ((frameMiddle g')ᴴ * S.latticeMiddle (𝔸f E) * S.classCoordX₀ c) *ᵥ v := by
     rw [hy, hJ, frameImage_conjTranspose_mulVec, mulVec_mulVec, mulVec_neg, mulVec_smul]
-  refine Submodule.mem_sup.2 ⟨_, Submodule.mem_map_of_mem ⟨hw_int, hw_span⟩, _,
+  refine Submodule.mem_sup.2 ⟨_, Submodule.mem_map_of_mem hw_mem, _,
     Submodule.smul_mem_pointwise_smul _ _ _ ⟨a, ha, rfl⟩, ?_⟩
   simp only [LinearMap.smul_apply, LinearMap.restrictScalars_apply, mulVecLin_apply]
   rw [hw_products, h_value]
@@ -825,6 +834,14 @@ lemma isLatticeOfRank_pairLattice :
     IsLatticeOfRank (finrank E (commonLink γ γ')) (S.pairLattice c c' γ γ') :=
   (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').1
 
+/-- The discriminant of the common lattice is at most the discriminant of the common part of
+`γ` times the torsion index of `γ'`. -/
+private lemma pairDiscriminant_le_discriminant_mul_torsionIndex :
+    S.pairDiscriminant c c' γ γ' ≤
+      discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
+        S.torsionIndex (S.translateByClassReps c c' γ') :=
+  (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').2
+
 /-- Let `γ` and `γ'` be terms over `(c, s, c')` with cell ranks `j` and `j'`, and let `s` agree
 (`S.Agrees s`). Then `S.pairDiscriminant c c' γ γ'`, the discriminant of the common lattice of `γ`
 and `γ'`, is at least `1`, as this lattice lies in an integral one. -/
@@ -867,30 +884,19 @@ theorem pairDiscriminant_sq_le (h_agrees : S.Agrees s) (h_meet : x ≤ S.meetNor
         (if 𝔰.ϱ < j ∧ S.linkCorank γ γ' = 0 then x else 1 : ℕ)) ^ 2 ≤
       (2 / S.M) ^ (2 * S.linkCorank γ γ' * numInfPlaces E) *
         (S.levelGauge j c c' γ * S.levelGauge j' c c' γ') := by
-  -- Bound the index of the common lattice once from each term; the torsion indices change places.
-  have h_first : S.pairDiscriminant c c' γ γ' ≤
-      discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
-        S.torsionIndex (S.translateByClassReps c c' γ') :=
-    (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over h_over' h_cell h_cell').2
-  have h_second : S.pairDiscriminant c c' γ' γ ≤
-      discriminant (finrank E (commonLink γ' γ)) (S.commonPart c c' γ' γ) *
-        S.torsionIndex (S.translateByClassReps c c' γ) :=
-    (isLatticeOfRank_and_pairDiscriminant_le h_agrees h_over' h_over h_cell' h_cell).2
+  -- Apply the same estimate in both orders to bound the square of the discriminant.
+  have h_first :=
+    pairDiscriminant_le_discriminant_mul_torsionIndex h_agrees h_over h_over' h_cell h_cell'
+  have h_second :=
+    pairDiscriminant_le_discriminant_mul_torsionIndex h_agrees h_over' h_over h_cell' h_cell
   rw [pairDiscriminant_comm] at h_second
   have h_nonneg : 0 ≤ S.pairDiscriminant c c' γ γ' :=
     zero_le_one.trans (one_le_pairDiscriminant h_agrees h_over h_over' h_cell h_cell')
+  have h_product := mul_le_mul h_first h_second h_nonneg (h_nonneg.trans h_first)
   refine le_trans ?_
     (torsionIndex_mul_discriminant_commonPart_le h_agrees h_meet h_over h_over' h_cell h_cell')
   rw [mul_pow, sq (S.pairDiscriminant c c' γ γ')]
-  refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
-  calc
-    S.pairDiscriminant c c' γ γ' * S.pairDiscriminant c c' γ γ'
-      ≤ (discriminant (finrank E (commonLink γ γ')) (S.commonPart c c' γ γ') *
-          S.torsionIndex (S.translateByClassReps c c' γ')) *
-        (discriminant (finrank E (commonLink γ' γ)) (S.commonPart c c' γ' γ) *
-          S.torsionIndex (S.translateByClassReps c c' γ)) :=
-      mul_le_mul h_first h_second h_nonneg (h_nonneg.trans h_first)
-    _ = _ := by ring
+  exact mul_le_mul_of_nonneg_right (h_product.trans_eq (by ac_rfl)) (sq_nonneg _)
 
 /-! ### The gauge of a near term -/
 

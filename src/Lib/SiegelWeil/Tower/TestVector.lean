@@ -265,10 +265,9 @@ end Frame
 
 section LinearAlgebra
 
-variable {r r' : Type} [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r'] {t : r → ℤˣ}
+variable {r r' : Type} [DecidableEq r] [Fintype r'] [DecidableEq r'] {t : r → ℤˣ}
   {t' : r' → ℤˣ}
 
-omit [Fintype r] in
 /-- The diagonal projection on the indices of sign `σ` is `(1 + σ S) / 2`, with `S` the matrix of
 signs. -/
 lemma diagonal_sign_eq (t : r → ℤˣ) (σ : ℤˣ) :
@@ -280,6 +279,8 @@ lemma diagonal_sign_eq (t : r → ℤˣ) (σ : ℤˣ) :
     obtain rfl | rfl := Int.units_eq_one_or σ <;> obtain h | h := Int.units_eq_one_or (t i) <;>
       simp [signMatrix, h] <;> norm_num
   · simp [signMatrix, hij]
+
+variable [Fintype r]
 
 /-- Let `P` be unitary and carry the signs `t'` to the exchange of the two lines of a hyperbolic
 plane and the signs `t`. The principal minor on the indices of sign `σ` of the conjugate by `P` of
@@ -485,13 +486,11 @@ end DetVector
 
 section ConeIntegral
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r r' : Type} [Fintype n]
+variable {E : Type} [Field E] [CMType E] {n n' r r' : Type} [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] [Fintype r']
   [DecidableEq r'] {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ} {t' : r' → ℤˣ} {W : Space E n s}
-  {W' : Space E n' s'} {V : Space E r t} {V' : Space E r' t'} (A : W'.Splitting W Unit)
-  (X : V'.Splitting V Unit) [IsBaseAdapted A] [IsBaseAdapted X]
+  {W' : Space E n' s'} {V : Space E r t} {V' : Space E r' t'}
 
-omit [WeilData E] in
 /-- The component at an infinite place of a product of adelic matrices is the product of the
 components. -/
 lemma atRealPlace_mul {a b c : Type} [Fintype b] (M : Matrix a b (𝔸 E)) (N : Matrix b c (𝔸 E))
@@ -503,6 +502,9 @@ lemma atRealPlace_mul {a b c : Type} [Fintype b] (M : Matrix a b (𝔸 E)) (N : 
 each infinite place `w` and `0` elsewhere. -/
 def lineCoord (n r : Type) (a : InfinitePlace E → ℂ) : InfinitePlace E × LineIndex n r → ℂ :=
   fun p ↦ a p.1 * p.2.isRight.toNat
+
+variable [WeilData E] (A : W'.Splitting W Unit) (X : V'.Splitting V Unit) [IsBaseAdapted A]
+  [IsBaseAdapted X]
 
 /-- The entries at the infinite place `w` of the point `framePoint h (-x) u (-x)`, for the adapted
 frame `h` of `lineTermSplitting A X β` and `x` equal to `a` on the line and `0` elsewhere. -/

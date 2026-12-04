@@ -642,6 +642,45 @@ lemma exists_holomorphic_chart (hd : SmoothOfRelativeDimension d A.hom) (x : Com
       fderiv_comp w (hc _).differentiableAt (pi h_an).differentiableAt]
     simp [isFirstOrderConst_iff.mp hv, ← Pi.zero_def, fderiv_pi, differentiableAt, h_an, h_lands]
 
+/-- Each unit vector `c` in `ℂ^ι` gives a complex point `t c` of `ProjSpace ι × Spec ℂ` with
+homogeneous coordinates `c`, varying continuously with `c`. -/
+private lemma exists_unitSphere_projSpace_points :
+    ∃ t : Metric.sphere (0 : ι → ℂ) 1 → (Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩),
+      (∀ c, t c ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩)) ∧
+      (∀ c, ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords (t c) (c : ι → ℂ)) ∧
+      ∀ c, HasGermAt (ContinuousAt · c) t c := by
+  have h_points (c : Metric.sphere (0 : ι → ℂ) 1) : ∃ t : Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩,
+      t ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩) ∧
+        ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords t (c : ι → ℂ) := by
+    -- A unit vector has a nonzero coordinate `i`.
+    obtain ⟨i, hi⟩ := ne_iff.mp (ne_zero_of_mem_unit_sphere c)
+    exact exists_isHomogeneousCoords (𝟙 (Spec ⟨ℂ⟩)) hi.isUnit
+  choose t ht_over ht_lifts using h_points
+  refine ⟨t, ht_over, ht_lifts, fun c ↦ .of_isHomogeneousCoords isProjEmbedding_projSpace
+    (continuousAt_pi.mp (by fun_prop)) (.of_forall ht_lifts) ht_over⟩
+
+/-- Normalising homogeneous coordinates `p` of a complex point `x` of `A` along a morphism `j` to
+`ProjSpace ι × Spec ℂ` over `Spec ℂ` produces a unit vector `c` whose projective point `t c`
+agrees with `x.left ≫ j`. -/
+private lemma exists_unitSphere_comp_eq_of_isHomogeneousCoords
+    {j : A.left ⟶ ProjSpace ι ⨯ Spec (CommRingCat.of ℂ)} (hj : j ≫ Limits.prod.snd = A.hom)
+    {t : Metric.sphere (0 : ι → ℂ) 1 → (Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩)}
+    (ht_over : ∀ c, t c ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩))
+    (ht_lifts : ∀ c,
+      ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords (t c) (c : ι → ℂ))
+    {x : ComplexPoint A} {p : ι → ℂ}
+    (hp : (((hyperplaneBundle ι).pull Limits.prod.fst).pull j).IsHomogeneousCoords x.left p) :
+    ∃ c : Metric.sphere (0 : ι → ℂ) 1, x.left ≫ j = t c := by
+  have hp_ne : p ≠ 0 := hp.ne_zero
+  let c : Metric.sphere (0 : ι → ℂ) 1 :=
+    ⟨(‖p‖ : ℂ)⁻¹ • p, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hp_ne)⟩
+  have h_unit : IsUnit ((‖p‖ : ℂ)⁻¹) := by simpa using hp_ne
+  have h_over : (x.left ≫ j) ≫ Limits.prod.snd = t c ≫ Limits.prod.snd := by simp [hj, ht_over]
+  -- points with the same homogeneous coordinates are equal
+  exact ⟨c, isProjEmbedding_projSpace.eq_of_isHomogeneousCoords h_over
+    ((LineBundle.IsHomogeneousCoords.pull_iff.mp hp).smul h_unit) (ht_lifts c)
+    (LineBundle.exists_landsIn _ _)⟩
+
 /-- The complex points of a projective variety `A`, embedded by the linear system
 `N : LineBundle A.left ι` with `ι` finite, are compact in the classical topology: they are a
 continuous image of a closed subset of the unit sphere. -/
@@ -657,16 +696,7 @@ lemma LineBundle.IsProjEmbedding.compactSpace_complexPoint (hN : N.IsProjEmbeddi
         ((hyperplaneBundle ι).pull Limits.prod.fst).pull j = N :=
     hN.exists_isClosedImmersion
   -- Each unit vector `c` gives a point `t c` of projective space, continuously in `c`.
-  have h_points (c : Metric.sphere (0 : ι → ℂ) 1) : ∃ t : Spec ⟨ℂ⟩ ⟶ ProjSpace ι ⨯ Spec ⟨ℂ⟩,
-      t ≫ Limits.prod.snd = 𝟙 (Spec ⟨ℂ⟩) ∧
-        ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords t (c : ι → ℂ) := by
-    -- A unit vector has a nonzero coordinate `i`.
-    obtain ⟨i, hi⟩ := ne_iff.mp (ne_zero_of_mem_unit_sphere c)
-    exact exists_isHomogeneousCoords (𝟙 (Spec ⟨ℂ⟩)) hi.isUnit
-  choose t ht_over ht_lifts using h_points
-  have ht_cont (c : Metric.sphere (0 : ι → ℂ) 1) : HasGermAt (ContinuousAt · c) t c :=
-    .of_isHomogeneousCoords isProjEmbedding_projSpace (continuousAt_pi.mp (by fun_prop))
-      (.of_forall ht_lifts) ht_over
+  obtain ⟨t, ht_over, ht_lifts, ht_cont⟩ := exists_unitSphere_projSpace_points (ι := ι)
   -- So the unit vectors whose point is outside the image of `j` form an open set; `K` is the rest.
   let W : Scheme.Opens (ProjSpace ι ⨯ Spec (CommRingCat.of ℂ)) :=
     ⟨(Set.range j)ᶜ, j.isClosedEmbedding.isClosed_range.isOpen_compl⟩
@@ -693,16 +723,7 @@ lemma LineBundle.IsProjEmbedding.compactSpace_complexPoint (hN : N.IsProjEmbeddi
   -- Onto: normalise the coordinates `p` of `x` to a unit vector `c`; then `t c` is the image of `x`
   -- under `j`.
   obtain ⟨p, hp⟩ := h_coord x
-  have hp_ne : p ≠ 0 := hp.ne_zero
-  let c : Metric.sphere (0 : ι → ℂ) 1 :=
-    ⟨(‖p‖ : ℂ)⁻¹ • p, mem_sphere_zero_iff_norm.mpr (norm_smul_inv_norm hp_ne)⟩
-  have h_unit : IsUnit ((‖p‖ : ℂ)⁻¹) := by simpa using hp_ne
-  have h_over : (x.left ≫ j) ≫ Limits.prod.snd = t c ≫ Limits.prod.snd := by simp [hj, ht_over]
-  -- points with the same homogeneous coordinates are equal
-  have hc : x.left ≫ j = t c :=
-    isProjEmbedding_projSpace.eq_of_isHomogeneousCoords h_over
-      ((IsHomogeneousCoords.pull_iff.mp hp).smul h_unit) (ht_lifts c)
-        (LineBundle.exists_landsIn _ _)
+  obtain ⟨c, hc⟩ := exists_unitSphere_comp_eq_of_isHomogeneousCoords hj ht_over ht_lifts hp
   have h_base : (x.left ≫ j) (closedPoint ℂ) = (t c) (closedPoint ℂ) := by rw [hc]
   have hcK : c ∈ K := fun h ↦ landsIn_iff_mem.mp h ⟨_, h_base⟩
   exact ⟨⟨c, hcK⟩, OverMorphism.ext (by simpa [f, ← cancel_mono j, hs] using hc.symm)⟩

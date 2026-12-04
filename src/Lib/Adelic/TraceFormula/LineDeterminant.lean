@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Charpoly.Invertible
 import TauCeti.LinearAlgebra.Charpoly.Trace
 import TauCeti.LinearAlgebra.Eigenspace.Trace
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
@@ -22,7 +23,7 @@ eigenvalue they give the eigenvalues of `T⁺`, hence the dimension and
 
 The first section collects what traces determine on generalised eigenspaces; in particular the
 traces of all positive powers of an invertible operator determine its characteristic polynomial
-(`charpoly_eq_of_trace_pow_succ_eq`).
+(`LinearMap.charpoly_eq_of_trace_pow_eq_of_det_ne_zero`).
 -/
 
 @[expose] public section
@@ -123,42 +124,6 @@ lemma trace_restrictGenEigenspace_eq_of_ne_zero [IsAlgClosed K] (h : Commute A T
   rw [← trace_restrictGenEigenspace_mul, ← trace_restrictGenEigenspace_mul]
   refine trace_restrictGenEigenspace_eq _ _ (fun l ↦ ?_) μ
   rw [← mul_assoc, ← mul_assoc, ← pow_succ, ← pow_succ, h_trace]
-
-/-- The trace of the identity on a generalised eigenspace is the dimension of that space. -/
-lemma trace_restrictGenEigenspace_one (A : End K B) (μ : K) :
-    trace K (A.maxGenEigenspace μ) (restrictGenEigenspace (Commute.one_right A) μ) =
-      finrank K (A.maxGenEigenspace μ) :=
-  trace_one K (A.maxGenEigenspace μ)
-
-/-- Operators whose generalised eigenspaces have the same dimensions for every `μ` have the same
-characteristic polynomial, as these dimensions are the multiplicities of its roots. -/
-lemma charpoly_eq_of_finrank_maxGenEigenspace_eq [IsAlgClosed K]
-    (h_finrank : ∀ μ : K, finrank K (A.maxGenEigenspace μ) = finrank K (A'.maxGenEigenspace μ)) :
-    A.charpoly = A'.charpoly := by
-  classical
-  have h_roots : A.charpoly.roots = A'.charpoly.roots := by
-    ext μ
-    simp_rw [count_roots, ← finrank_maxGenEigenspace_eq, h_finrank]
-  rw [(IsAlgClosed.splits A.charpoly).eq_prod_roots_of_monic A.charpoly_monic,
-    (IsAlgClosed.splits A'.charpoly).eq_prod_roots_of_monic A'.charpoly_monic, h_roots]
-
-lemma finrank_maxGenEigenspace_zero_of_det_ne_zero (h_det : T.det ≠ 0) :
-    finrank K (T.maxGenEigenspace 0) = 0 := by
-  have h_unit : IsUnit T := (isUnit_iff_isUnit_det T).2 h_det.isUnit
-  rw [T.maxGenEigenspace_eq_genEigenspace_finrank, End.genEigenspace_zero_nat,
-    (isUnit_iff_ker_eq_bot _).1 (h_unit.pow _), finrank_bot]
-
-/-- Two invertible operators with the same traces of all positive powers have the same
-characteristic polynomial. -/
-lemma charpoly_eq_of_trace_pow_succ_eq [IsAlgClosed K] [CharZero K] (h_det : T.det ≠ 0)
-    (h_det' : T'.det ≠ 0)
-    (h_trace : ∀ i : ℕ, trace K B (T ^ (i + 1)) = trace K B' (T' ^ (i + 1))) :
-    T.charpoly = T'.charpoly := by
-  refine charpoly_eq_of_finrank_maxGenEigenspace_eq fun μ ↦ Nat.cast_injective (R := K) ?_
-  obtain rfl | hμ := eq_or_ne μ 0
-  · simp [finrank_maxGenEigenspace_zero_of_det_ne_zero, h_det, h_det']
-  rw [← trace_restrictGenEigenspace_one, ← trace_restrictGenEigenspace_one]
-  exact trace_restrictGenEigenspace_eq_of_ne_zero _ _ (fun l ↦ by simp only [mul_one, h_trace]) hμ
 
 /-- For an idempotent `e`, the determinant of `1 + c e` is `(1 + c) ^ rank e`. -/
 lemma det_one_add_smul_of_isIdempotentElem {e : End K B} (he : IsIdempotentElem e) (c : K) :
@@ -311,8 +276,10 @@ lemma finrank_range_restrictGenEigenspace_eq {α : ℂ} (hα : α ≠ 0) :
   -- their positive powers determine their characteristic polynomials.
   have h_charpoly : (restrictGenEigenspace h.commute_plus α).charpoly =
       (restrictGenEigenspace h'.commute_plus α).charpoly := by
-    refine charpoly_eq_of_trace_pow_succ_eq (h.restrict_maxGenEigenspace α).det_ne_zero
-      (h'.restrict_maxGenEigenspace α).det_ne_zero fun i ↦ ?_
+    refine LinearMap.charpoly_eq_of_trace_pow_eq_of_det_ne_zero
+      (h.restrict_maxGenEigenspace α).det_ne_zero
+      (h'.restrict_maxGenEigenspace α).det_ne_zero fun j hj ↦ ?_
+    obtain ⟨i, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
     rw [restrictGenEigenspace_pow, restrictGenEigenspace_pow]
     exact trace_restrictGenEigenspace_eq_of_ne_zero _ _ (fun l ↦ h_trace l i) hα
   exact (h.restrict_maxGenEigenspace α).finrank_range_eq_of_charpoly_eq

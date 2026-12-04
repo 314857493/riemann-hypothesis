@@ -66,18 +66,18 @@ open Matrix NumberField Finset IsLocalRing Valued Space stdLevel Gf SiegelWeil F
 
 section Blocks
 
-variable {R R' r n : Type} [CommRing R] [CommRing R'] [Fintype r] [DecidableEq n] (ι : r ↪ n)
+variable {R R' r n : Type} [CommRing R] [CommRing R'] [DecidableEq n] (ι : r ↪ n)
 
-omit [Fintype r] in
 /-- The rows `ι` of the matrix `inclMatrix R ι = (1, 0)ᵀ` form the identity matrix. -/
 lemma submatrix_inclMatrix [DecidableEq r] [Fintype n] : (inclMatrix R ι).submatrix ι id = 1 := by
   rw [← inclMatrix_transpose_mul, inclMatrix_transpose_mul_self]
 
-omit [Fintype r] in
 /-- Evaluation of `inclMatrix R ι a b` is zero when the row index `a` is outside `range ι`. -/
 lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r) :
     inclMatrix R ι a b = 0 :=
   one_apply_ne fun h : a = ι b ↦ ha ⟨b, h.symm⟩
+
+variable [Fintype r]
 
 /-- The vector `inclMatrix R ι *ᵥ μ = (μ, 0)` has the entry `μ b` at the index `ι b`. -/
 lemma inclMatrix_mulVec_apply_embedding [DecidableEq r] (μ : r → R) (b : r) :
@@ -416,10 +416,6 @@ variable (E) in
 they tend to `0` at every finite place, like the powers of a uniformiser at one place. -/
 def factorialIdele (i : ℕ) : (𝔸f E)ˣ := (isUnit_natCast_finAdele (E := E) i.factorial_ne_zero).unit
 
-variable (E) in
-/-- Coercing `factorialIdele E i` to `𝔸f E` equals `i.factorial`. -/
-lemma val_factorialIdele (i : ℕ) : (factorialIdele E i : 𝔸f E) = i.factorial := rfl
-
 variable (m S) in
 /-- The finite adelic vectors `x` that are `≡ 0` modulo `i!` at the places of `S`, that is, such
 that `(i!)⁻¹ x` lies in `integralBox m S`, the vectors integral at these places. -/
@@ -430,13 +426,6 @@ def factorialBox (i : ℕ) : AddSubgroup (m → 𝔸f E) :=
 the group of the vectors that are integral at every place of `S`. -/
 lemma mem_factorialBox {i : ℕ} {x : m → 𝔸f E} :
     x ∈ factorialBox m S i ↔ (factorialIdele E i)⁻¹.val • x ∈ integralBox m S := .rfl
-
-/-- A vector is `≡ 0` modulo `i!` at `S` if and only if its part at `S` is `i!` times an element of
-`stdLattice E m`, the vectors that are integral at every finite place; `idem S` is the adele that is
-`1` at the places of `S` and `0` elsewhere. -/
-lemma mem_factorialBox_iff_exists {i : ℕ} {x : m → 𝔸f E} :
-    x ∈ factorialBox m S i ↔ ∃ y ∈ stdLattice E m, idem S • x = (i.factorial : 𝔸f E) • y :=
-  mem_scaledIntegralBox_iff_exists
 
 /-- The set `factorialBox m S i` is open in `m → 𝔸f E`. -/
 lemma isOpen_factorialBox [Fintype m] (i : ℕ) : IsOpen (factorialBox m S i : Set (m → 𝔸f E)) :=
@@ -463,11 +452,6 @@ lemma isLocallyConstant_cosetIndicator_factorialIdele [Fintype m] (i : ℕ) :
     rw [← sub_add_sub_cancel y q' q, add_mem_cancel_right hq']
   simp only [cosetIndicator_factorialIdele, h_iff]
 
-/-- For `i ≤ j`, a vector that is `≡ 0` modulo `j!` at the places of `S` is `≡ 0` modulo `i!`. -/
-lemma antitone_factorialBox : Antitone (factorialBox m S) :=
-  fun i j hij ↦ scaledIntegralBox_le_of_dvd i.factorial_ne_zero j.factorial_ne_zero
-    (Nat.factorial_dvd_factorial hij)
-
 end SmallCosets
 
 namespace IsSchwartzBruhat
@@ -476,12 +460,12 @@ variable {E m : Type} [Field E] [CMType E]
 
 /-- Let `Ψ` be a Schwartz–Bruhat function of the components at `S`. For large `i` it is constant on
 the class `x + factorialBox m S i` of `x` modulo `i!` at the places of `S`. -/
-lemma eventually_const [Fintype m] [DecidableEq m] {S : Set (FinPlace E)}
+lemma eventually_const {S : Set (FinPlace E)}
     (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ] (x : m → 𝔸f E) :
     ∀ᶠ i : ℕ in atTop, ∀ y : m → 𝔸f E, y - x ∈ factorialBox m S i → Ψ y = Ψ x :=
   eventually_eq_on_factorial_coset (S := S) (Ψ := Ψ) x
 
-variable [Fintype m] [DecidableEq m] {S : Set (FinPlace E)}
+variable [Fintype m] {S : Set (FinPlace E)}
   (Ψ : (m → 𝔸f E) → ℂ) [hΨ : IsSchwartzBruhat S Ψ]
 
 /-- Let `P` be a subspace of functions. If for each point `x` the indicator of the class of `x`

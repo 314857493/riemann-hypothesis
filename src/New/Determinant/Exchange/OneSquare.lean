@@ -101,9 +101,8 @@ Then `Ψ` vanishes off the onto matrices, those whose transpose has a left inver
 lemma hasLeftInv_transpose_of_areMatched {𝔪 : Modulus E} {σ : n ⊕ n' ≃ n₁ ⊕ n₂}
     {χ : MulChar 𝔪.ResidueRing ℂ} {Ψ : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing → ℂ}
     {Ψ' : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing → ℂ} (h_part : AreMatched ⊤ σ χ Ψ Ψ')
-    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : Ψ x ≠ 0) : HasLeftInv xᵀ := by
-  obtain ⟨k, -, rfl⟩ := h_part.supp_left x hx
-  exact hasLeftInv_invLastRows_transpose σ k
+    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : Ψ x ≠ 0) : HasLeftInv xᵀ :=
+  (h_part.transpose.isPrimitiveMatrix_of_apply_ne_zero xᵀ hx).hasLeftInv
 
 omit [WeilData E] [Fintype n] [Fintype n'] [DecidableEq n'] in
 /-- Let `Ψ`, `Ψ'` be matched for the character `χ` over the whole residue ring (`⊤`), the indices
@@ -112,9 +111,8 @@ matrices. Then `Ψ'` vanishes off the left invertible matrices. -/
 lemma hasLeftInv_of_areMatched {𝔪 : Modulus E} {σ : n ⊕ n' ≃ n₁ ⊕ n₂}
     {χ : MulChar 𝔪.ResidueRing ℂ} {Ψ : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing → ℂ}
     {Ψ' : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing → ℂ} (h_part : AreMatched ⊤ σ χ Ψ Ψ')
-    {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} (hy : Ψ' y ≠ 0) : HasLeftInv y := by
-  obtain ⟨k, -, rfl⟩ := h_part.supp_right y hy
-  exact ⟨_, invFirstRows_mul_firstCols σ k⟩
+    {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} (hy : Ψ' y ≠ 0) : HasLeftInv y :=
+  (h_part.isPrimitiveMatrix_of_apply_ne_zero y hy).hasLeftInv
 
 /-- Let the character `ν` of `[U(1)]` be tame of weight `μ` for `(𝔪, χ)`: `𝔪 ≠ 1`, `ν` has weight
 `μ` at the infinite places, its tame part is nontrivial exactly at the places dividing `𝔪`, and `χ`

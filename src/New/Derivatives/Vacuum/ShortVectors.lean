@@ -507,20 +507,13 @@ private lemma add_mul_le_pow_six_mul_pow_five {N M ℓ z e : ℕ} (hN_pos : 0 < 
     omega
   have hn_le : n ≤ P.d := by omega
   have hz_le : z ≤ N := hz_lt.le
-  have h_e_le : e ≤ n * N + 2 := by
-    have h1 : N * e ≤ n * N ^ 2 + N + 1 := by
-      have he' : n * z ^ 2 + z + 1 = N * e := he_eq
-      have hmul : n * z ^ 2 ≤ n * N ^ 2 := Nat.mul_le_mul_left n (Nat.pow_le_pow_left hz_le 2)
-      omega
-    have h2 : N * e ≤ N * (n * N + 2) := by
-      calc N * e ≤ n * N ^ 2 + N + 1 := h1
-        _ ≤ n * N ^ 2 + N + N := by omega
-        _ = N * (n * N + 2) := by ring
-    exact Nat.le_of_mul_le_mul_left h2 hN_pos
-  have h_inner1 : M * e ≤ (P.d + 2) * N ^ 2 := by
-    calc M * e ≤ N * (n * N + 2) := Nat.mul_le_mul hM h_e_le
-      _ ≤ N * (P.d * N + 2 * N) := by gcongr; omega
-      _ = (P.d + 2) * N ^ 2 := by ring
+  have h_inner1 : M * e ≤ (P.d + 2) * N ^ 2 := calc
+    M * e ≤ N * e := Nat.mul_le_mul_right e hM
+    _ = n * z ^ 2 + z + 1 := he_eq.symm
+    _ ≤ P.d * N ^ 2 + N ^ 2 + N ^ 2 := by
+      have h_sq : N ≤ N ^ 2 := Nat.le_self_pow (by decide) N
+      gcongr <;> omega
+    _ = _ := by ring
   have h_inner2 : z + ℓ * (M * e) ≤ (P.d + 3) * N ^ 4 := by
     calc z + ℓ * (M * e)
         ≤ N + N * ((P.d + 2) * N ^ 2) :=

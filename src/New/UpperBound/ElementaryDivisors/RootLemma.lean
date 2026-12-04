@@ -1158,12 +1158,7 @@ private lemma FrobeniusCycle.sub_defectWeight_div_three_sub_mem_Icc (T : Frobeni
   have h_rise : T.defectWeight i a a' (T.rootVar a a' s) -
       T.defectWeight i a a' (T.rootVar a' a s) ∈ Set.Icc 0 (3 / 2) :=
     T.defectWeight_sub_mem_Icc s
-  have h_diff : depth (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a a' s) / 3 -
-      (depth (T.rootVar a' a s) - T.defectWeight i a a' (T.rootVar a' a s) / 3) =
-    1 - (T.defectWeight i a a' (T.rootVar a a' s) -
-      T.defectWeight i a a' (T.rootVar a' a s)) / 3 := by
-    linarith [h_step]
-  rw [h_diff]
+  -- The new rise is one minus a third of the defect-weight rise.
   exact ⟨by linarith [h_rise.2], by linarith [h_rise.1]⟩
 
 /-- Let `t ≤ v₀`. If every term `x ^ α` of `p` whose coefficient is not divisible by `w ^ (l + 1)`,

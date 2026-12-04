@@ -468,6 +468,33 @@ lemma exists_eigenvector_and_forall_eigenvalue_eq [IsAlgClosed K] [FiniteDimensi
   exact hv (disjoint_def.1 (disjoint_genEigenspace (G a) h_ne ⊤ ⊤) _ (h_range a v)
     (eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 hz)))
 
+/-- If `f : End K V` preserves a subspace `U` with non-zero trace on `U`, sends every vector of
+`U` into the generalised `χ₀ a`-eigenspace of `G a`, and satisfies
+`(G a - χ a • 1) ^ N a ∘ f = 0` for every `a`, then `χ = χ₀`. -/
+private lemma eq_of_trace_restrict_ne_zero [FiniteDimensional K V] {κ : Sort*}
+    {U : Submodule K V} {f : End K V} (hfU : ∀ v ∈ U, f v ∈ U)
+    (htr : trace K U (f.restrict hfU) ≠ 0) {G : κ → End K V} {χ χ₀ : κ → K} {N : κ → ℕ}
+    (hN : ∀ (a : κ) (v : V), ((G a - χ a • 1) ^ N a) (f v) = 0)
+    (h_eig : ∀ (v : U) (a : κ), f v ∈ maxGenEigenspace (G a) (χ₀ a)) :
+    χ = χ₀ := by
+  funext a
+  by_contra h_ne
+  have hzero (v : U) : f v = 0 :=
+    eq_zero_of_pow_apply_eq_zero_of_mem_maxGenEigenspace h_ne (hN a v) (h_eig v a)
+  have hf_zero : f.restrict hfU = 0 := ext fun v ↦ Subtype.ext (hzero v)
+  exact htr (by simp [hf_zero])
+
+/-- If `f : End K V` maps all of `V` into a subspace `U` where it has non-zero trace, and
+`tr (g * s) = c * tr f` with `c ≠ 0`, then `g ≠ 0`. -/
+private lemma ne_zero_of_trace_mul_eq_mul_trace_restrict [FiniteDimensional K V]
+    [FiniteDimensional K V'] {U : Submodule K V} {f : End K V} (hfU : ∀ v ∈ U, f v ∈ U)
+    (htr : trace K U (f.restrict hfU) ≠ 0) (h_range : ∀ v : V, f v ∈ U)
+    {g s : End K V'} {c : K} (hc : c ≠ 0) (h_id : trace K V' (g * s) = c * trace K V f) :
+    g ≠ 0 := by
+  intro hzero
+  have htrace : trace K V f = 0 := by simpa [hzero, hc] using h_id
+  exact htr ((trace_restrict_eq_of_forall_mem U f h_range).trans htrace)
+
 /-- Let `A : J → End K V` and `A' : I' → End K V'` be commuting families of operators on
 finite-dimensional spaces `V` and `V'` over an algebraically closed field `K`, and let
 `s : End K V'`, `k : I → J`, `j : I → I'`, `b : J`, `i : I'`, and `θ : I → K`. Suppose that `A b`
@@ -536,23 +563,15 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
     rcases a with a | e
     · exact (mem_iInf _).1 (hU hx v v.property) a
     · exact eigenspace_le_maxGenEigenspace (mem_eigenspace_iff.2 (by simp [G]))
-  have hχ (a : κ) : χ a = Sum.elim θ 0 a := by
-    by_contra h_ne
-    have hzero (v : U) : (x * A b) v = 0 :=
-      eq_zero_of_pow_apply_eq_zero_of_mem_maxGenEigenspace h_ne (hN_fst a (A b v)) (h_eig v a)
-    have hρ : ρ ⟨(x, y), hx, hy, htr⟩ = 0 := ext fun v ↦ Subtype.ext (hzero v)
-    exact hτ_ne (by simp [τ, hρ])
-  obtain rfl : χ = Sum.elim θ 0 := funext hχ
+  obtain rfl : χ = Sum.elim θ 0 :=
+    eq_of_trace_restrict_ne_zero (hU hx) hτ_ne (fun a v ↦ hN_fst a (A b v)) h_eig
   -- If `y * A' i = 0`, the identity at `(A b, A' i)` gives `tr (x * A b) = 0`; but `x * A b` has
   -- range in `U`, so this trace is `τ (x, y)`.
-  have h_ne : y * A' i ≠ 0 := by
-    intro hzero
-    have h_identity : trace K V' (y * A' i * s) = c * trace K V (x * A b) := htr _ hQ_mem (hA' i)
-    have htrace : trace K V (x * A b) = 0 := by simpa [hzero, hc] using h_identity
-    have h_range (v : V) : (x * A b) v ∈ U :=
-      (mem_iInf _).2 fun a ↦
-        (mem_maxGenEigenspace (A (k a)) (θ a) _).2 ⟨N (.inl a), hN_fst (.inl a) (A b v)⟩
-    exact hτ_ne ((trace_restrict_eq_of_forall_mem U (x * A b) h_range).trans htrace)
+  have h_range (v : V) : (x * A b) v ∈ U :=
+    (mem_iInf _).2 fun a ↦
+      (mem_maxGenEigenspace (A (k a)) (θ a) _).2 ⟨N (.inl a), hN_fst (.inl a) (A b v)⟩
+  have h_ne : y * A' i ≠ 0 :=
+    ne_zero_of_trace_mul_eq_mul_trace_restrict (hU hx) hτ_ne h_range hc (htr _ hQ_mem (hA' i))
   exact ⟨y, hy, h_ne,
     fun a v ↦ (mem_maxGenEigenspace _ _ _).2 ⟨N (.inl a), hN_snd (.inl a) v⟩,
     fun a a' h_twist v ↦

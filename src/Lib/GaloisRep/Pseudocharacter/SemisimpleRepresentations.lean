@@ -16,6 +16,9 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Character.OfGL
+import TauCeti.LinearAlgebra.Matrix.Trace.Realization
+public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.Continuous.FromCharacter
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
@@ -190,35 +193,13 @@ lemma exists_rep_of_trace [CharZero k]
     (τ : PiMatrix k d →ₗ[k] k) (h_comm : ∀ x y : PiMatrix k d, τ (x * y) = τ (y * x))
     (h_nat : ∀ i : Fin m, ∃ c : ℕ, τ (piMatrixUnit i) = c) (h_one : τ 1 = Fintype.card n) :
     ∃ r : G →* GL n k, IsTraceNondeg r ∧ ∀ g : G, (r g).val.trace = τ (s g) := by
-  choose c hc using h_nat
-  -- A tracial form is a combination of the traces of the blocks, with coefficients `c i`.
-  have τ_unit (i : Fin m) (a b : Fin (d i)) :
-      τ (piMatrixUnit i a b) = if a = b then (c i : k) else 0 := by
-    have h_swap : τ (piMatrixUnit i a * piMatrixUnit i 0 b) =
-        τ (piMatrixUnit i 0 b * piMatrixUnit i a) := h_comm _ _
-    split_ifs with hab
-    · simpa [hab, hc, ← single_mul_left] using h_swap
-    · simpa [Ne.symm hab, ← single_mul_left] using h_swap
-  have τ_eq (z : PiMatrix k d) : τ z = ∑ i : Fin m, c i * (z i).trace := by
-    have τ_lsum : τ = lsum k _ k fun i : Fin m ↦ c i • traceLinearMap (Fin (d i)) k k := by
-      ext i a b
-      have trace_unit : (Matrix.single a b (1 : k)).trace = if a = b then 1 else 0 := by
-        split_ifs with hab <;> simp [hab]
-      simpa [-lsum_apply, lsum_piSingle, trace_unit] using τ_unit i a b
-    simp [τ_lsum]
-  -- Repeat the block `i` along the diagonal `c i` times; the total size is `τ 1 = card n`.
-  let ι : Type := Σ p : Σ i : Fin m, Fin (c i), Fin (d p.1)
-  let blocks : PiMatrix k d →ₐ[k] Matrix ι ι k :=
-    blockDiagonalAlgHom.comp (.pi fun p ↦ evalAlgHom k _ p.1)
-  have trace_blocks (z : PiMatrix k d) : (blocks z).trace = τ z := by
-    simp +instances [blocks, ι, trace_blockDiagonal', τ_eq, sum_sigma]
-  have h_card : card ι = card n := by
-    refine Nat.cast_injective (R := k) ?_
-    rw [← h_one, ← trace_blocks, map_one, Matrix.trace_one]
-  let φ : PiMatrix k d →ₐ[k] Matrix n n k :=
-    (reindexAlgEquiv k k (equivOfCardEq h_card)).toAlgHom.comp blocks
-  refine ⟨.toHomUnits (.comp φ s), .of_span_piMatrix φ h_span (by simp), fun g ↦ ?_⟩
-  simp [φ, -coe_reindexAlgEquiv, trace_blocks]
+  have h_diag (i : Fin m) (b : Fin (d i)) : ∃ c : ℕ, τ (Pi.single i (Matrix.single b b 1)) = c := by
+    obtain ⟨c, hc⟩ := h_nat i
+    refine ⟨c, ?_⟩
+    have h_swap := h_comm (piMatrixUnit i b 0) (piMatrixUnit i 0 b)
+    simpa [piMatrixUnit, ← single_mul_left, hc] using h_swap
+  obtain ⟨φ, hφ⟩ := τ.exists_algHom_trace_eq_pi_matrix h_comm h_diag h_one
+  exact ⟨.toHomUnits (.comp φ s), .of_span_piMatrix φ h_span (by simp), fun g ↦ by simp [hφ]⟩
 
 /-! ### Intertwiners between algebra maps -/
 
@@ -356,6 +337,28 @@ lemma IsTraceNondeg.hasSemiprimeSpan (h : IsTraceNondeg r) :
 
 end
 
+/-- Nondegeneracy of the matrix trace form of r is equivalent to nondegeneracy of the
+endomorphism trace form of Representation.ofGL r. -/
+lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
+    IsTraceNondeg r ↔
+      ∀ f ∈ span k (range (Representation.ofGL r)),
+        (∀ g : G, LinearMap.trace k (n → k) (f * Representation.ofGL r g) = 0) → f = 0 := by
+  let e := Matrix.toLinAlgEquiv' (R := k) (n := n)
+  have hrg (g : G) : e (r g).val = Representation.ofGL r g := by rw [Representation.ofGL_apply]; rfl
+  have hrange : range (Representation.ofGL r) = e.toLinearMap '' range fun g : G ↦ (r g).val := by
+    rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
+  refine ⟨fun hr f hf htr ↦ e.symm.injective <| (map_zero e.symm).symm ▸ hr _
+    (by
+      simpa [hrange, Set.image_image] using
+        apply_mem_span_image_of_mem_span e.symm.toLinearMap hf)
+    fun g ↦ ?_, fun hr x hx htr ↦ e.injective <| (map_zero e).symm ▸ hr _
+    (by simpa [hrange] using apply_mem_span_image_of_mem_span e.toLinearMap hx) fun g ↦ ?_⟩
+  · have hmul : e (e.symm f * (r g).val) = f * Representation.ofGL r g := by
+      rw [map_mul, e.apply_symm_apply, hrg]
+    exact (Matrix.trace_toLin'_eq _).symm.trans (hmul ▸ htr g)
+  · rw [← hrg, ← map_mul]
+    exact (Matrix.trace_toLin'_eq _).trans (htr g)
+
 /-- Over a field of characteristic zero, the trace pairing on the span of a matrix
 representation is nondegenerate exactly when the associated linear representation is semisimple. -/
 lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k) :
@@ -364,23 +367,11 @@ lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n
   let e := Matrix.toLinAlgEquiv' (R := k) (n := n)
   have ofGL_eq : Representation.ofGL r = e.toMonoidHom.comp a :=
     MonoidHom.ext fun g ↦ by rw [Representation.ofGL_apply]; rfl
-  constructor
-  · intro hr
-    rw [ofGL_eq]
-    exact a.isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_zero
-      hr.hasSemiprimeSpan e.toAlgHom
-  · intro hσ x hx htr
-    apply e.injective
-    rw [map_zero]
-    apply (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
-    · rw [ofGL_eq]
-      change e.toLinearMap x ∈ span k (range (e.toLinearMap ∘ fun g : G ↦ (r g).val))
-      simpa only [range_comp] using apply_mem_span_image_of_mem_span e.toLinearMap hx
-    · intro g
-      rw [ofGL_eq]
-      change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
-      rw [← map_mul]
-      exact (Matrix.trace_toLin'_eq _).trans (htr g)
+  refine ⟨fun hr ↦ ?_, fun _ ↦ (isTraceNondeg_iff_ofGL r).2 fun _ hf htr ↦
+    (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hf htr⟩
+  rw [ofGL_eq]
+  exact a.isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_zero
+    hr.hasSemiprimeSpan e.toAlgHom
 
 variable {r : G →* GL n k} [Ring B] [Group H] [Algebra k B] [Module.Finite k B] (ρ : G →* B)
 
@@ -415,23 +406,12 @@ lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [IsTopologicalRing 
     [TopologicalSpace G] [IsTopologicalGroup G] (h : IsTraceNondeg r)
     (h_trace : Continuous fun g : G ↦ (r g).val.trace) :
     Continuous r := by
-  -- On the span `S` of `r G` the trace form is non-degenerate, so each matrix entry is a linear
-  -- combination of the functionals `L g : x ↦ trace (x * r g)`. These are continuous along `r`.
-  refine .of_coeHom_comp (continuous_matrix fun i j ↦ ?_)
-  let S : Submodule k (Matrix n n k) := span k (range fun g : G ↦ (r g).val)
-  let L (g : G) : S →ₗ[k] k := (traceLinearMap n k k ∘ₗ .mulRight k (r g).val).domRestrict S
-  have ker_le : ⨅ g : G, ker (L g) ≤ ker ((entryLinearMap k k i j).domRestrict S) := by
-    intro x hx
-    simp [show x.val = 0 from h x x.property (by simpa [L] using hx)]
-  have entry_mem : (entryLinearMap k k i j).domRestrict S ∈ span k (range L) :=
-    FiniteDimensional.mem_span_of_iInf_ker_le_ker ker_le
-  -- The functionals `φ` for which `g ↦ φ (r g)` is continuous form a subspace.
-  let along : (S →ₗ[k] k) →ₗ[k] G → k := .pi fun g ↦ .applyₗ ⟨r g, subset_span ⟨g, rfl⟩⟩
-  have L_cont (g : G) : Continuous (along (L g)) := by
-    -- along `r`, the functional `L g` is `x ↦ trace (r (x * g))`
-    refine (h_trace.comp (continuous_mul_const g)).congr fun x ↦ ?_
-    simp [along, L]
-  exact mem_span.1 entry_mem ((continuousSubmodule ..).comap along) (range_subset_iff.2 L_cont)
+  have hofGL : ((coeHom ((n → k) →ₗ[k] n → k)).comp
+      (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp r) : Representation k G (n → k)) =
+      Representation.ofGL r :=
+    MonoidHom.ext fun g ↦ by simp [Representation.ofGL_apply, Matrix.toLin'_apply']
+  exact r.continuous_of_continuous_trace_of_nondegenerate
+    (hofGL ▸ (isTraceNondeg_iff_ofGL r).1 h) h_trace
 
 end New
 
@@ -458,17 +438,21 @@ variable {k G m n t : Type} [Field k] [Group G] [Fintype m] [DecidableEq m] [Fin
 noncomputable abbrev New.twistByChar : G →* GL m k :=
   MonoidHom.mk' (fun g ↦ μ g • R g) (by aesop (add simp smul_mul_smul))
 
-/-- Twisting by a character `μ` keeps the trace form non-degenerate on the span of the image. -/
+/-- Applying Representation.ofGL to New.twistByChar yields Tau Ceti's
+Representation.charTwist. -/
+@[simp]
+lemma New.ofGL_twistByChar (μ : G →* kˣ) (R : G →* GL m k) :
+    Representation.ofGL (twistByChar μ R) = Representation.charTwist μ (Representation.ofGL R) := by
+  ext g v i
+  simp [Representation.ofGL_apply, Representation.charTwist_apply, Units.smul_def]
+
+/-- Twisting by a character μ keeps the trace form non-degenerate on the span of the image. -/
 lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G →* kˣ) :
     IsTraceNondeg (twistByChar μ R) := by
-  -- Scaling each `R g` by the unit `μ g` changes neither the span nor which traces vanish.
-  intro x hx h_trace
-  have twist_apply (g : G) : (twistByChar μ R g).val = (μ g).val • (R g).val := rfl
-  have span_le_span : span k (Set.range fun g : G ↦ (twistByChar μ R g).val) ≤
-      span k (Set.range fun g : G ↦ (R g).val) :=
-    span_le.2 (Set.range_subset_iff.2 fun g ↦ smul_mem _ (μ g).val (subset_span ⟨g, rfl⟩))
-  refine h x (span_le_span hx) fun g ↦ ?_
-  simpa [twist_apply, smul_eq_zero_iff_eq] using h_trace g
+  rw [isTraceNondeg_iff_ofGL, New.ofGL_twistByChar,
+    Representation.trace_nondegenerate_charTwist_iff,
+    ← isTraceNondeg_iff_ofGL]
+  exact h
 
 /-- Cancellation of characters over a field of characteristic `0`. Let `r 0`,
 `r 1` of dimension `card n + card t` have nondegenerate trace form, and let no character `ψ 0 i`

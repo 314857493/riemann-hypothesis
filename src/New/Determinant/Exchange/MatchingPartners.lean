@@ -541,7 +541,7 @@ omit [Fintype a] [Fintype b] in
 `y ↦ Φ yᵀ` vanishes off the primitive matrices (integral, with an integral left inverse). -/
 lemma isPrimitiveMatrix_of_apply_transpose_ne_zero (hΦΨ : AreMatched O e χ Φ Ψ) (y : Matrix n a F)
     (hy : Φ yᵀ ≠ 0) : IsPrimitiveMatrix O y :=
-  (exists_eq_invLastRows_iff_isPrimitiveMatrix e yᵀ).1 (hΦΨ.supp_left yᵀ hy)
+  hΦΨ.transpose.isPrimitiveMatrix_of_apply_ne_zero y hy
 
 omit [Fintype b] in
 /-- Let `F` be a semilocal field with ring of integers `O` (`SemilocalField.O`), and `χ` a tame
@@ -591,7 +591,7 @@ lemma mem_sameSectionPairs (hχ : TameLocalChar χ) (hΦΨ : AreMatched (O : Sub
     (hΨ : IsLocallyConstant Ψ) : (Φ, Ψ) ∈ sameSectionPairs χ e := by
   -- Both functions are locally constant and vanish off the primitive matrices.
   have hΦ_prim := hΦΨ.isPrimitiveMatrix_of_apply_transpose_ne_zero
-  have hΨ_prim y hy := (isValuationPair.exists_firstCols_iff e).1 (hΦΨ.supp_right y hy)
+  have hΨ_prim := hΦΨ.isPrimitiveMatrix_of_apply_ne_zero
   refine mem_sameSectionPairs_iff.2 ⟨(mem_of_support_isPrimitiveMatrix
     (hΦΨ.isLocallyConstant_comp_transpose hχ hΨ) hΦ_prim).transpose_mem_schwartzBruhat,
     mem_of_support_isPrimitiveMatrix hΨ hΨ_prim, fun k ↦ ?_⟩

@@ -216,9 +216,9 @@ lemma smul_cayleyTransform_isometry (c : unitary E) {u : Matrix n n E}
   have hc : c.val⁻¹ * star c.val⁻¹ = 1 := by simp [← mul_inv]
   calc _ = (c.val⁻¹ * star c.val⁻¹) • ((1 + u)⁻¹ᴴ * ((1 - u)ᴴ * V.J * (1 - u)) * (1 + u)⁻¹) := by
         simp [cayleyTransform, smul_smul, Matrix.mul_assoc]
-    _ = ((1 + u) * (1 + u)⁻¹)ᴴ * V.J * ((1 + u) * (1 + u)⁻¹) := by
-        simp only [hc, h_gram, one_smul, conjTranspose_mul, Matrix.mul_assoc]
-    _ = V.J := by simp [h_det]
+    _ = V.J := by
+      simpa only [hc, one_smul, conjTranspose_mul, mul_assoc] using
+        conjTranspose_mul_inv_mul_mul_mul_inv h_det.isUnit h_gram.symm
 
 open scoped Classical in
 /-- A map from rational matrices to rational points of the space `V`. For `star c * c = 1` and a
