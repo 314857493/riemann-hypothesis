@@ -221,6 +221,63 @@ lemma fillingComplement_bijective
 
 variable [∀ τ, DecidableEq (n τ)]
 
+/-- Given complementary diagrams `κ`, `κ'`, column signs `u`, and scalars `d τ` satisfying the
+one-column minor identity between arrays `y` and `z`, the signed permutation matrix attached to
+`fillingComplement hκ` sends `fillingMatrixOver R n κ' *ᵥ weylEval n κ' y` to
+`(∏ τ, d τ ^ diagramWeight (rankAt n) κ (τ, 0)) • fillingMatrixOver R n κ *ᵥ weylEval n κ z`. -/
+private lemma star_matrix_mulVec_fillingMatrixOver
+    (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h))
+    (u : ∀ (τ : Φ) (h : Fin (rankAt n τ)), IncreasingMap (rankAt n τ) h → ℤˣ)
+    {R : Type} [CommRing R] (y z : (Σ τ : Φ, n τ) × ℕ → R) (d : Φ → R)
+    (h_col : ∀ (τ : Φ) (h : Fin (rankAt n τ)) (I : IncreasingMap (rankAt n τ) h),
+      (u τ h I : R) * eval y (minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘
+          (columnComplement (Nat.add_sub_of_le h.is_le') I).val)) =
+        d τ * eval z (minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘ I.val))) :
+    let sign (T : ColumnFilling n κ) : ℤˣ :=
+      ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h), u τ h (T τ h j) ^ min 1 (h : ℕ)
+    let P : Matrix (ColumnFilling n κ) (ColumnFilling n κ') ℤ :=
+      of fun T T' ↦ if fillingComplement hκ T = T' then (sign T : ℤ) else 0
+    P.map (Int.cast : ℤ → R) *ᵥ fillingMatrixOver R n κ' *ᵥ weylEval n κ' y =
+      (∏ τ : Φ, d τ ^ diagramWeight (rankAt n) κ (τ, 0)) •
+        fillingMatrixOver R n κ *ᵥ weylEval n κ z := by
+  intro sign P
+  ext T
+  -- The minor of an array `x` on the rows listed by a column `I` at `τ`.
+  let col (x : (Σ τ : Φ, n τ) × ℕ → R) (τ : Φ) {k : ℕ} (I : IncreasingMap (rankAt n τ) k) : R :=
+    eval x (minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘ I.val))
+  -- The complements of the columns of `T` are the columns of the complementary filling.
+  have h_reindex (τ : Φ) :
+      ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
+          col y τ (columnComplement (Nat.add_sub_of_le h.is_le') (T τ h j)) ^ min 1 (h : ℕ) =
+        ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ' τ h), col y τ (fillingComplement hκ T τ h j) := by
+    refine TauCeti.prod_fin_complementary_eq (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
+    · intro ⟨h, h_lt⟩ ⟨h', h'_lt⟩ j j' (hh : h + h' = rankAt n τ) hj
+      obtain rfl : h' = rankAt n τ - h := by omega
+      have h_min : min 1 h = 1 := by omega
+      simp [h_min, fillingComplement_apply hκ T hh hj]
+    · rintro ⟨_, h_lt⟩ j rfl
+      simp [col, minor]
+  -- An empty minor is `1`, so the exponent `min 1 h` does not change a minor of size `h`.
+  have h_empty (τ : Φ) (h : Fin (rankAt n τ)) (I : IncreasingMap (rankAt n τ) h) :
+      col z τ I ^ min 1 (h : ℕ) = col z τ I := by
+    obtain ⟨_ | h, hh⟩ := h <;> simp [col, minor]
+  have h_filling (x : (Σ τ : Φ, n τ) × ℕ → R) {c : Φ → ℕ → ℕ} (S : ColumnFilling n c) :
+      eval x (fillingPoly R S) =
+        ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (c τ h), col x τ (S τ h j) := by
+    simp only [fillingPoly, tableauPoly, map_prod]
+    rfl
+  calc (P.map (Int.cast : ℤ → R) *ᵥ fillingMatrixOver R n κ' *ᵥ weylEval n κ' y) T
+    _ = (sign T : R) * eval y (fillingPoly R (fillingComplement hκ T)) := by
+      simp [P, mulVec, dotProduct, ← fillingMatrixOver_mulVec_weylEval, apply_ite]
+    _ = ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
+        (d τ * col z τ (T τ h j)) ^ min 1 (h : ℕ) := by
+      simp only [sign, Units.coe_prod, Units.val_pow_eq_pow_val, Int.cast_prod, Int.cast_pow,
+        h_filling, ← h_reindex, ← prod_mul_distrib, ← _root_.mul_pow, col, h_col]
+    _ = ((∏ τ : Φ, d τ ^ diagramWeight (rankAt n) κ (τ, 0)) •
+          fillingMatrixOver R n κ *ᵥ weylEval n κ z) T := by
+      simp [fillingMatrixOver_mulVec_weylEval, _root_.mul_pow, h_empty, prod_mul_distrib, ← pow_mul,
+        prod_pow_eq_pow_sum, diagramWeight_zero_eq_sum_min_mul, h_filling]
+
 /-- The product of the Hodge stars of all columns. Let `κ`, `κ'` be complementary diagrams and `e'`
 the enumeration `e` of the rows reversed. There is an integer matrix `P` from the basis tensors of
 `κ'` to those of `κ`, with `Pᵀ P = 1`, such that the following holds over every commutative ring.
@@ -253,50 +310,13 @@ lemma GL.exists_star_matrix (e e' : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     obtain ⟨S', rfl⟩ := (fillingComplement_bijective hκ).surjective T'
     simp [P, Matrix.mul_apply, Matrix.one_apply, (fillingComplement_bijective hκ).injective.eq_iff,
       eq_comm]
-  ext T
-  -- The minor of an array `x` on the rows listed by a column `I` at `τ`.
-  let col (x : (Σ τ : Φ, n τ) × ℕ → R) (τ : Φ) {k : ℕ} (I : IncreasingMap (rankAt n τ) k) : R :=
-    eval x (minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘ I.val))
+  refine star_matrix_mulVec_fillingMatrixOver hκ u y z (fun τ ↦ (squarePart e y τ).det)
+    fun τ h I ↦ ?_
   -- Jacobi's formula in one column, read on the arrays of coordinates.
-  have h_column (τ : Φ) (h : Fin (rankAt n τ)) (I : IncreasingMap (rankAt n τ) h) :
-      (u τ h I : R) * col y τ (columnComplement (Nat.add_sub_of_le h.is_le') I) =
-        (squarePart e y τ).det * col z τ I := by
-    have h_jacobi := hu τ h I (hy τ)
-    rw [← hz τ] at h_jacobi
-    simpa [col, RingHom.map_det, submatrix, Matrix.map, minor, squarePart, h_rev, -Fin.val_rev]
-      using h_jacobi
-  -- The complements of the columns of `T` are the columns of the complementary filling.
-  have h_reindex (τ : Φ) :
-      ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
-          col y τ (columnComplement (Nat.add_sub_of_le h.is_le') (T τ h j)) ^ min 1 (h : ℕ) =
-        ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ' τ h), col y τ (fillingComplement hκ T τ h j) := by
-    refine TauCeti.prod_fin_complementary_eq (hκ τ) _ _ ?_ (fun h j h_zero ↦ by simp [h_zero]) ?_
-    · intro ⟨h, h_lt⟩ ⟨h', h'_lt⟩ j j' (hh : h + h' = rankAt n τ) hj
-      obtain rfl : h' = rankAt n τ - h := by omega
-      have h_min : min 1 h = 1 := by omega
-      simp [h_min, fillingComplement_apply hκ T hh hj]
-    · rintro ⟨_, h_lt⟩ j rfl
-      simp [col, minor]
-  -- An empty minor is `1`, so the exponent `min 1 h` does not change a minor of size `h`.
-  have h_empty (τ : Φ) (h : Fin (rankAt n τ)) (I : IncreasingMap (rankAt n τ) h) :
-      col z τ I ^ min 1 (h : ℕ) = col z τ I := by
-    obtain ⟨_ | h, hh⟩ := h <;> simp [col, minor]
-  have h_filling (x : (Σ τ : Φ, n τ) × ℕ → R) {c : Φ → ℕ → ℕ} (S : ColumnFilling n c) :
-      eval x (fillingPoly R S) =
-        ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (c τ h), col x τ (S τ h j) := by
-    simp only [fillingPoly, tableauPoly, map_prod]
-    rfl
-  calc (P.map (Int.cast : ℤ → R) *ᵥ fillingMatrixOver R n κ' *ᵥ weylEval n κ' y) T
-    _ = (sign T : R) * eval y (fillingPoly R (fillingComplement hκ T)) := by
-      simp [P, mulVec, dotProduct, ← fillingMatrixOver_mulVec_weylEval, apply_ite]
-    _ = ∏ τ : Φ, ∏ h : Fin (rankAt n τ), ∏ j : Fin (κ τ h),
-        ((squarePart e y τ).det * col z τ (T τ h j)) ^ min 1 (h : ℕ) := by
-      simp only [sign, Units.coe_prod, Units.val_pow_eq_pow_val, Int.cast_prod, Int.cast_pow,
-        h_filling, ← h_reindex, ← prod_mul_distrib, ← _root_.mul_pow, h_column]
-    _ = ((∏ τ : Φ, (squarePart e y τ).det ^ diagramWeight (rankAt n) κ (τ, 0)) •
-          fillingMatrixOver R n κ *ᵥ weylEval n κ z) T := by
-      simp [fillingMatrixOver_mulVec_weylEval, _root_.mul_pow, h_empty, prod_mul_distrib, ← pow_mul,
-        prod_pow_eq_pow_sum, diagramWeight_zero_eq_sum_min_mul, h_filling]
+  have h_jacobi := hu τ h I (hy τ)
+  rw [← hz τ] at h_jacobi
+  simpa [RingHom.map_det, submatrix, Matrix.map, minor, squarePart, h_rev, -Fin.val_rev]
+    using h_jacobi
 
 /-- The star maps one Weyl module to the other. Let `κ`, `κ'` be complementary diagrams and `e'`
 the enumeration `e` of the rows reversed. There are an integer matrix `P` between the basis tensors,
