@@ -357,7 +357,7 @@ lemma hasFlatBaseChange_freeAb_tiltPointsSum (B : ULift.{1} Bool → CommAlg OFl
     (.piMap fun _ ↦ hasFlatBaseChange_of_iso_reprBy homTiltIso.symm ..)
   induction x with
   | tmul m y => simp [e, mapₗ, map_push, funext_iff]
-  | add x y hx hy => simp_all [funext_iff]
+  | add x y _ _ => simp_all [funext_iff]
 
 /-- The projection of a pair `(y₀, y₁)` of elements of `O^♭[ℚ≥0]` to `y₀` (for `false`) or to
 `y₁` (for `true`). -/
@@ -400,7 +400,7 @@ private lemma bijective_glueLinear :
     · simp
     · simp
     · simp
-      split_ifs with h_nonneg
+      split_ifs
       · simp_all [Rat.coe_toNNRat, ← single_neg]
       · simp_all [le_of_lt, Rat.coe_toNNRat]
   · -- The inverse after the gluing maps is the identity of `O^♭[ℚ≥0] × O^♭[ℚ≥0]`: check it on the
@@ -408,7 +408,7 @@ private lemma bijective_glueLinear :
     dsimp +zetaDelta [glueLinear, pairProj, pointOrTorus, Bool.cond_true]
     ext : 3
     · simp
-      split_ifs with h_zero
+      split_ifs
       · simp_all [← one_def, Prod.ext_iff]
       · simp_all
     · simp
