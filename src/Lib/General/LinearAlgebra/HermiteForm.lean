@@ -65,33 +65,6 @@ lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) 
 lemma isValuationPair_top [PreValuationRing A] : IsValuationPair (⊤ : Subring A) :=
   isValuationPair_iff.mpr Subring.isValuationPair_top
 
-/-- Let `(A, R)` be a valuation pair: any `u, v` in `A` are `R`-multiples of `u - e * (u - v)` for
-some idempotent `e` of `R`. For rows `i₀ ≠ i` of a matrix `y` over `A` and a column `a`, some `W`
-in `GL_n(R)` makes the entry `(i, a)` of `W * y` zero, changes no row other
-than `i₀` and `i`, and changes no column in which both rows vanish. -/
-lemma IsValuationPair.exists_row_op (hR : IsValuationPair R) {i₀ i : n} (hne : i₀ ≠ i)
-    (y : Matrix n k A) (a : k) :
-    ∃ W ∈ intGL n R,
-      (W.val * y) i a = 0 ∧
-      (∀ (r : n) (j : k), r ≠ i₀ → r ≠ i → (W.val * y) r j = y r j) ∧
-      ∀ (r : n) (j : k), y i₀ j = 0 → y i j = 0 → (W.val * y) r j = y r j := by
-  obtain ⟨W, hzero, hrow, hfix⟩ :=
-    (isValuationPair_iff.mp hR).exists_mulVec_apply_eq_zero hne (y.col a)
-  exact ⟨W.map R.subtype, ⟨W, rfl⟩, hzero, fun r j hr₀ hr ↦ hrow (y.col j) r hr₀ hr,
-    fun r j hj₀ hj ↦ congrFun (hfix (y.col j) hj₀ hj) r⟩
-
-/-- Let `(A, R)` be a valuation pair (any `u, v` in `A` are `R`-multiples of `u - e * (u - v)` for
-some idempotent `e` of `R`). For a matrix `y` over `A`, a column `a`, a row `i₀` and a
-finite set `t` of other rows, some `W` in `GL_n(R)` makes the entries of `W * y` in column `a` and
-rows `t` zero, and changes no column in which `i₀` and all rows in `t` vanish. -/
-lemma IsValuationPair.exists_clear_col (hR : IsValuationPair R) (y : Matrix n k A) (a : k)
-    {i₀ : n} {t : Finset n} (hi₀ : i₀ ∉ t) :
-    ∃ W ∈ intGL n R, (∀ i ∈ t, (W.val * y) i a = 0) ∧
-      ∀ j : k, y i₀ j = 0 → (∀ i ∈ t, y i j = 0) → ∀ r : n, (W.val * y) r j = y r j := by
-  obtain ⟨W, hzero, hfix⟩ :=
-    (isValuationPair_iff.mp hR).exists_mulVec_eq_zero_on (y.col a) hi₀
-  exact ⟨W.map R.subtype, ⟨W, rfl⟩, hzero, fun j hj hrows r ↦ congrFun (hfix (y.col j) hj hrows) r⟩
-
 variable [Fintype k] {α : Type*} [Preorder α]
 
 namespace IsValuationPair
