@@ -163,33 +163,39 @@ variable [P : Place A] {ι : Type} [Fintype ι] [DecidableEq ι] (u : Aˣ) (T : 
 lemma measurable_inverse : Measurable (inverse : A → A) :=
   Units.measurableEmbedding_val.measurable_extend continuous_coe_inv.measurable measurable_const
 
+section
+
+variable {Z : Type*} [MeasurableSpace Z] {ζ : Measure Z}
+
 /-- For a map f : Z → Z, a measure ζ on Z with ζ.map f = c⁻¹ • ζ, and c neither zero nor infinite,
 the integral of g against ζ is c times the integral of g against the image ζ.map f. -/
-lemma lintegral_eq_mul_lintegral_map {Z : Type*} [MeasurableSpace Z] {ζ : Measure Z} {f : Z → Z}
+lemma lintegral_eq_mul_lintegral_map {f : Z → Z}
     {c : ℝ≥0∞} {g : Z → ℝ≥0∞} (h_map : ζ.map f = c⁻¹ • ζ) (hc_ne_zero : c ≠ 0)
     (hc_ne_top : c ≠ ∞) : ∫⁻ x : Z, g x ∂ζ = c * ∫⁻ x : Z, g x ∂ζ.map f := by
   simp [h_map, ENNReal.mul_inv_cancel_left hc_ne_zero hc_ne_top]
 
 /-- For a measure ζ on Z and f, g : Z → [0, ∞], if p holds ζ-almost everywhere and f = g where p
 holds, then f and g have the same lower integral. -/
-lemma lintegral_congr_of_ae_imp {Z : Type*} [MeasurableSpace Z] {ζ : Measure Z} {p : Z → Prop}
+lemma lintegral_congr_of_ae_imp {p : Z → Prop}
     {f g : Z → ℝ≥0∞} (hp : ∀ᵐ x : Z ∂ζ, p x) (hfg : ∀ x : Z, p x → f x = g x) :
     lintegral ζ f = lintegral ζ g := lintegral_congr_ae (hp.mono hfg)
 
 /-- For a measure ζ on Z and f, g : Z → [0, ∞], if p holds ζ-almost everywhere and f ≤ g where p
 holds, then the lower integral of f is at most that of g. -/
-lemma lintegral_le_of_ae_imp {Z : Type*} [MeasurableSpace Z] {ζ : Measure Z} {p : Z → Prop}
+lemma lintegral_le_of_ae_imp {p : Z → Prop}
     {f g : Z → ℝ≥0∞} (hp : ∀ᵐ x : Z ∂ζ, p x) (hfg : ∀ x : Z, p x → f x ≤ g x) :
     lintegral ζ f ≤ lintegral ζ g := lintegral_mono_ae (hp.mono hfg)
 
 /-- A continuous function f ≥ 0 of compact support has a finite integral against a measure ζ that
 is finite on compact sets. -/
-lemma lintegral_lt_top_of_hasCompactSupport {Z : Type*} [MeasurableSpace Z] {ζ : Measure Z}
+lemma lintegral_lt_top_of_hasCompactSupport
     [TopologicalSpace Z] [BorelSpace Z] [IsFiniteMeasureOnCompacts ζ] {f : Z → NNReal}
     (hf : Continuous f) (hf_supp : HasCompactSupport f) : ∫⁻ y : Z, f y ∂ζ < ∞ := by
   have h_int : Integrable (fun y : Z ↦ (f y : ℝ)) ζ :=
     Continuous.integrable_of_hasCompactSupport (by fun_prop) (hf_supp.comp_left NNReal.coe_zero)
   simp [lintegral_coe_eq_integral f h_int]
+
+end
 
 /-- Let F ≥ 0 be jointly continuous in x in X and y in Z, vanishing for y outside a compact set k,
 and let ζ be finite on compact sets. Then x ↦ ∫ F(x, y) dζ(y) is continuous. -/
