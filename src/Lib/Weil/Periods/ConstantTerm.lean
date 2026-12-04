@@ -576,6 +576,41 @@ def agreeingClasses (Y' : Grading V' N X' (s - 1)) (d : ι' → ℤ) :
     Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :=
   {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d | Y.AgreesWithStringMap Y' w.out}
 
+omit [WeilData E] in
+/-- For weights `d ≤ Y'.gradeOf ⊔ 0` odd under the string reversal of `Y'`, if every nonzero entry
+`(a, b)` of `y` satisfies `0 ⊔ Y'.gradeOf b < Y.gradeOf a`, then the adjoint `V'.formAdjoint V y`
+has degree at least `1` (`HasDegreeGe d Y.gradeOf 1`). -/
+lemma hasDegreeGe_formAdjoint_of_gradeOf_lt (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+    (hd_le : d ≤ Y'.gradeOf ⊔ 0) {y : Matrix ι ι' (𝔸 E)}
+    (hy : ∀ a b, ¬0 ⊔ Y'.gradeOf b < Y.gradeOf a → y a b = 0) :
+    HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a _ ↦ by
+  -- The adjoint moves an entry of `y` to opposite grades on both sides.
+  have h_drop : ¬0 ⊔ Y'.gradeOf (Y'.stringReversal b) < Y.gradeOf (Y.stringReversal a) := by
+    have h_le : d (Y'.stringReversal b) ≤ Y'.gradeOf (Y'.stringReversal b) ⊔ 0 := hd_le _
+    rw [hd, gradeOf_stringReversal] at h_le
+    rw [gradeOf_stringReversal, gradeOf_stringReversal]
+    omega
+  rw [Y'.formAdjoint_apply Y, hy _ _ h_drop, star_zero, mul_zero, zero_mul]
+
+/-- For weights `d` odd under the string reversal of `Y'`, if the adjoint `V'.formAdjoint V y` has
+degree at least `1` (`HasDegreeGe d Y.gradeOf 1`), then translating `f` by
+`homHeisenbergOp (V'.formAdjoint V y)` multiplies the constant term `Y.constTerm d f w` by
+`stdAddChar E (toAdele j * (y * w).trace)`. -/
+lemma constTerm_homHeisenbergOp_formAdjoint (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+    {y : Matrix ι ι' (𝔸 E)} (hy : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y))
+    (w : Matrix ι' ι (𝔸 E)) :
+    Y.constTerm d (homHeisenbergOp (V'.formAdjoint V y) f) w =
+      stdAddChar E (toAdele j * (y * w).trace) * Y.constTerm d f w := by
+  have shift : Y.constTerm d (homHeisenbergOp w f) (V'.formAdjoint V y) = Y.constTerm d f w := by
+    rw [Y.constTerm_eq_homBicharacter_mul hd 0 _ (by simpa [HasDegreeGe] using hy)]
+    simp [constTerm, homBicharacter_eq]
+  have commutator : V.homBicharacter V' w (V'.formAdjoint V y) ^ 2 =
+      stdAddChar E (toAdele j * (y * w).trace) := by
+    rw [homBicharacter_eq, formAdjoint_formAdjoint, sq, ← coe_mul, ← AddChar.map_add_eq_mul,
+      ← add_mul, ← map_add, add_halves]
+  rw [constTerm, rho_swap, commutator, ← shift]
+  simp only [Space.smul_apply, quotMean_const_mul, constTerm]
+
 /-- For weights `d ≤ Y'.gradeOf ⊔ 0` odd under the string reversal of `Y'`, take the classes of
 rational maps modulo `Y.nonnegMaps d` (entry `(b, a)` zero when `d b < Y.gradeOf a`) that agree with
 `T = Y.stringMap Y'`. The constant terms `Y.constTerm d f` at these classes add up to a Fourier
@@ -615,26 +650,8 @@ lemma tsum_constTerm_agreesWithStringMap (hd : ∀ b : ι', d (Y'.stringReversal
   set y : Matrix ι ι' (𝔸 E) :=
     of fun a b ↦ if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then v a b else 0 with hy
   -- By `hd` and `hd_le` the adjoint of `y` has positive degree.
-  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a _ ↦ by
-    -- The adjoint moves an entry of `y` to opposite grades on both sides.
-    have h_drop : ¬0 ⊔ Y'.gradeOf (Y'.stringReversal b) < Y.gradeOf (Y.stringReversal a) := by
-      have h_le : d (Y'.stringReversal b) ≤ Y'.gradeOf (Y'.stringReversal b) ⊔ 0 := hd_le _
-      rw [hd, gradeOf_stringReversal] at h_le
-      rw [gradeOf_stringReversal, gradeOf_stringReversal]
-      omega
-    rw [Y'.formAdjoint_apply Y, hy, of_apply, ite_eq_right h_drop, star_zero, mul_zero, zero_mul]
-  -- So translating by it changes the constant term only by the commutator of two translations.
-  have swap (w : Matrix ι' ι (𝔸 E)) : Y.constTerm d (homHeisenbergOp (V'.formAdjoint V y) f) w =
-      stdAddChar E (toAdele j * (y * w).trace) * Y.constTerm d f w := by
-    have shift : Y.constTerm d (homHeisenbergOp w f) (V'.formAdjoint V y) = Y.constTerm d f w := by
-      rw [Y.constTerm_eq_homBicharacter_mul hd 0 _ (by simpa [HasDegreeGe] using y_deg)]
-      simp [constTerm, homBicharacter_eq]
-    have commutator : V.homBicharacter V' w (V'.formAdjoint V y) ^ 2 =
-        stdAddChar E (toAdele j * (y * w).trace) := by
-      rw [homBicharacter_eq, formAdjoint_formAdjoint, sq, ← coe_mul, ← AddChar.map_add_eq_mul,
-        ← add_mul, ← map_add, add_halves]
-    rw [constTerm, rho_swap, commutator, ← shift]
-    simp only [Space.smul_apply, quotMean_const_mul, constTerm]
+  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) :=
+    hasDegreeGe_formAdjoint_of_gradeOf_lt hd hd_le fun a b h ↦ by rw [hy, of_apply, ite_eq_right h]
   -- Expand the value at the origin of the translate of `f`, and compare term by term.
   rw [← (Y.hasSum_constTerm_out hd (f := homHeisenbergOp (V'.formAdjoint V y) f)).tsum_eq,
     ← tsum_div_const]
@@ -643,7 +660,8 @@ lemma tsum_constTerm_agreesWithStringMap (hd : ∀ b : ι', d (Y'.stringReversal
       ((ξ x).map toAdele * v).trace := by
     rw [← mul_sub, ← trace_sub, ← Matrix.mul_sub, trace_mul_comm]
     simp [trace, Matrix.mul_apply, ξ, hy, hr, apply_ite, Finset.mul_sum, mul_assoc]
-  rw [swap, mul_div_right_comm, ← coe_div, ← AddChar.map_sub_eq_div, trace_eq]
+  rw [constTerm_homHeisenbergOp_formAdjoint hd y_deg, mul_div_right_comm, ← coe_div,
+    ← AddChar.map_sub_eq_div, trace_eq]
 
 omit [Fintype X] in
 /-- Let the frame of the splitting `D` of `Hom (V, V')` consist of the coordinate vectors of
