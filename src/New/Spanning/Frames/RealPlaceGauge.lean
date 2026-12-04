@@ -1121,7 +1121,7 @@ def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
                 exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
             _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
         rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
-        exact ENNReal.ofReal_le_ofReal (by simpa using h_sphere)
+        exact ENNReal.ofReal_le_ofReal h_sphere
       exists_commonBound x _ y _ := hF.exists_isCommonBound hρ (fun _ ↦ rfl) x y }
 
 /-! ### Lengths and the depth at the complex place -/
