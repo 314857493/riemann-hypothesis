@@ -198,6 +198,28 @@ lemma dotProduct_weylGram_schur_diagonal_le (d : ∀ τ : Φ, n τ → NNReal) (
   exact sum_le_sum fun T _ ↦
     mod_cast mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 (h_entry T)) (sq_nonneg _)
 
+/-- For a complex `m × k` matrix `M`, there exist nonnegative eigenvalues `d`, a unitary matrix
+`U`, and a sequence `ρ : ℕ → NNReal` such that `U * diagonal d * Uᴴ = Mᴴ * M`, the sum of `ρ`
+over `range #k` equals `∑ a, ∑ b, ‖M a b‖ ^ 2`, and `∏ a ∈ A, d a ≤ ∏ i < #A, ρ i` for every
+`A : Finset k`. -/
+private lemma exists_sorted_eigenvalues_conjTranspose_mul_self {m k : Type} [Fintype m]
+    [Fintype k] [DecidableEq k] (M : Matrix m k ℂ) :
+    ∃ (d : k → NNReal) (ρ : ℕ → NNReal) (U : unitaryGroup k ℂ),
+      (U : Matrix k k ℂ) * (diagonal (fun a : k ↦ (d a : ℂ)) * star (U : Matrix k k ℂ)) =
+        Mᴴ * M ∧
+      (((range #(univ : Finset k)).sum ρ : NNReal) : ℝ) = ∑ a : m, ∑ b : k, ‖M a b‖ ^ 2 ∧
+      ∀ A : Finset k, ∏ a ∈ A, d a ≤ ∏ i ∈ range #A, ρ i := by
+  have h_herm : (Mᴴ * M).IsHermitian := M.isHermitian_conjTranspose_mul_self
+  let d (a : k) : NNReal := ⟨h_herm.eigenvalues a, M.eigenvalues_conjTranspose_mul_self_nonneg a⟩
+  have hd (a : k) : d a = h_herm.eigenvalues a := rfl
+  obtain ⟨ρ, h_sum, h_prod⟩ := exists_enum_prod_le d univ
+  have h_trace : ∑ a, (d a : ℝ) = ∑ a, ∑ b, ‖M a b‖ ^ 2 := by
+    simpa [← ofReal_inj, hd, conj_mul'] using h_herm.trace_eq_sum_eigenvalues.symm.trans sum_comm
+  refine ⟨d, ρ, h_herm.eigenvectorUnitary, ?_, ?_, fun A ↦ h_prod A (subset_univ A)⟩
+  · simpa [mul_assoc, hd, Function.comp_def] using h_herm.spectral_theorem.symm
+  · exact (by exact_mod_cast h_sum : (((range #(univ : Finset k)).sum ρ : NNReal) : ℝ) =
+      ∑ a : k, (d a : ℝ)).trans h_trace
+
 section FitsRanks
 
 variable (hF : FitsRanks n n' κ)
@@ -302,34 +324,17 @@ lemma weylNormSq_schur_le (z : ∀ τ : Φ, Matrix (n' τ) (n τ) ℂ) :
   -- Write `zᴴ z = U D Uᴴ` with `U` unitary and `D` diagonal with entries `d ≥ 0`; the `ρ τ i` are
   -- these eigenvalues, sorted. On tensors a column of height `h` contributes at most
   -- `ρ τ 0 ⋯ ρ τ (h - 1)`.
-  have h_herm (τ : Φ) : ((z τ)ᴴ * z τ).IsHermitian := (z τ).isHermitian_conjTranspose_mul_self
-  let d (τ : Φ) (a : n τ) : NNReal :=
-    ⟨(h_herm τ).eigenvalues a, (z τ).eigenvalues_conjTranspose_mul_self_nonneg a⟩
-  have hd (τ : Φ) (a : n τ) : d τ a = (h_herm τ).eigenvalues a := rfl
-  have h_enum (τ : Φ) : ∃ ρ : ℕ → NNReal,
-      ∑ i ∈ range #(univ : Finset (n τ)), ρ i = ∑ a : n τ, d τ a ∧
-        ∀ A ⊆ (univ : Finset (n τ)), ∏ a ∈ A, d τ a ≤ ∏ i ∈ range #A, ρ i :=
-    exists_enum_prod_le (d τ) univ
-  choose ρ h_sum h_prod using h_enum
-  refine ⟨ρ, fun τ ↦ ?_, fun ξ ↦ ?_⟩
-  · have h_trace : ∑ a, (d τ a : ℝ) = ∑ a, ∑ b, ‖z τ a b‖ ^ 2 := by
-      simpa [← ofReal_inj, hd, conj_mul'] using
-        (h_herm τ).trace_eq_sum_eigenvalues.symm.trans sum_comm
-    exact le_of_le_of_eq (mod_cast (h_sum τ).le) h_trace
-  let D (τ : Φ) : Matrix (n τ) (n τ) ℂ := diagonal fun a : n τ ↦ (d τ a : ℂ)
-  let U (τ : Φ) : unitaryGroup (n τ) ℂ := (h_herm τ).eigenvectorUnitary
-  have h_spec (τ : Φ) : (U τ : Matrix (n τ) (n τ) ℂ) *
-      (D τ * star (U τ : Matrix (n τ) (n τ) ℂ)) = (z τ)ᴴ * z τ := by
-    simpa [mul_assoc, U, D, hd, Function.comp_def] using (h_herm τ).spectral_theorem.symm
+  choose d ρ U h_spec h_sum h_prod using
+    fun τ ↦ exists_sorted_eigenvalues_conjTranspose_mul_self (z τ)
+  refine ⟨ρ, fun τ ↦ (h_sum τ).le, fun ξ ↦ ?_⟩
   let c : NNReal := ∏ τ : Φ, (∏ a : n τ, d τ a) ^ schurDetExp n n' κ τ
   let N : NNReal := ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h
   have h_bound : (weylNormSq (schur κ z *ᵥ ξ) : ℂ) ≤ c * (N * weylNormSq ξ) :=
-    weylNormSq_schur_le_of_unitary_diag hF z d ρ U h_spec
-      (fun τ A ↦ h_prod τ A (subset_univ A)) ξ
+    weylNormSq_schur_le_of_unitary_diag hF z d ρ U h_spec h_prod ξ
   have h_le : c * N ≤
       ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) := by
     rw [prod_pow_diagramWeight_eq hF]
-    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ subset_rfl) _) le_rfl
+    exact mul_le_mul' (prod_le_prod fun τ _ ↦ pow_le_pow_left' (h_prod τ univ) _) le_rfl
   calc weylNormSq (schur κ z *ᵥ ξ)
     _ ≤ c * (N * weylNormSq ξ) := mod_cast h_bound
     _ ≤ _ := by
