@@ -892,7 +892,7 @@ pair of a point of `X` and a coset of the parahoric subgroup of `GL_k(W)` with b
 and the inclusion `T.edgeRestriction` of the integral functions on origins is `Q * d`, where `det d`
 divides `w ^ l` and `l` is at most `c_div = T.divisorConstant k n r` times the rank. -/
 lemma IsLargeDegree.exists_basis_det_dvd {r : ℕ} {θ : ℝ} (h_large : T.IsLargeDegree k n r θ)
-    (hp : ¬IsUnit (T.p : O)) {X E : Type*} [Fintype X] [DecidableEq X] [Fintype E] [DecidableEq E]
+    (hp : ¬IsUnit (T.p : O)) {X E : Type*} [Fintype X] [DecidableEq X] [Fintype E]
     {src : E → X} {g : E → GL (Fin k) W}
     (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r)) :
     ∃ (Q : Matrix (E × Exponents N k n) (X × Exponents N k n) O)
@@ -903,6 +903,7 @@ lemma IsLargeDegree.exists_basis_det_dvd {r : ℕ} {θ : ℝ} (h_large : T.IsLar
       Q * d = T.edgeRestriction n r src g ∧
       d.det ∣ T.sqrtPrime ^ (Fintype.card X * ⌊T.divisorConstant k n r * Fintype.card
         (Exponents N k n)⌋₊) := by
+  let : DecidableEq E := Classical.decEq E
   have h_char : CharP (ResidueField O) (T.map (residue O)).p := T.charP_residueField hp
   obtain ⟨x, hx : ∀ β : Exponents N k n, T.depth k n r β ≤ x⟩ := Finite.exists_le (T.depth k n r)
   obtain ⟨Q, R, d, hQ : ∀ φ : X × Exponents N k n → O, Q *ᵥ φ ∈ T.originFunctions n r src g,
