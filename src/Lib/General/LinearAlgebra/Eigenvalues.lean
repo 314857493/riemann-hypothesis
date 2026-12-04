@@ -471,7 +471,7 @@ lemma exists_eigenvector_and_forall_eigenvalue_eq [IsAlgClosed K] [FiniteDimensi
 /-- If `f : End K V` preserves a subspace `U` with non-zero trace on `U`, sends every vector of
 `U` into the generalised `χ₀ a`-eigenspace of `G a`, and satisfies
 `(G a - χ a • 1) ^ N a ∘ f = 0` for every `a`, then `χ = χ₀`. -/
-private lemma eq_of_trace_restrict_ne_zero [FiniteDimensional K V] {κ : Sort*}
+private lemma eq_of_trace_restrict_ne_zero {κ : Sort*}
     {U : Submodule K V} {f : End K V} (hfU : ∀ v ∈ U, f v ∈ U)
     (htr : trace K U (f.restrict hfU) ≠ 0) {G : κ → End K V} {χ χ₀ : κ → K} {N : κ → ℕ}
     (hN : ∀ (a : κ) (v : V), ((G a - χ a • 1) ^ N a) (f v) = 0)
@@ -487,7 +487,7 @@ private lemma eq_of_trace_restrict_ne_zero [FiniteDimensional K V] {κ : Sort*}
 /-- If `f : End K V` maps all of `V` into a subspace `U` where it has non-zero trace, and
 `tr (g * s) = c * tr f` with `c ≠ 0`, then `g ≠ 0`. -/
 private lemma ne_zero_of_trace_mul_eq_mul_trace_restrict [FiniteDimensional K V]
-    [FiniteDimensional K V'] {U : Submodule K V} {f : End K V} (hfU : ∀ v ∈ U, f v ∈ U)
+    {U : Submodule K V} {f : End K V} (hfU : ∀ v ∈ U, f v ∈ U)
     (htr : trace K U (f.restrict hfU) ≠ 0) (h_range : ∀ v : V, f v ∈ U)
     {g s : End K V'} {c : K} (hc : c ≠ 0) (h_id : trace K V' (g * s) = c * trace K V f) :
     g ≠ 0 := by
