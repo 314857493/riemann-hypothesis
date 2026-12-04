@@ -838,12 +838,10 @@ lemma quotMean_tsum_eq_integral {F G : B → ℂ} (hF : Integrable F μ) (hG : I
     (h_sum : ∀ x : B, HasSum (fun γ : B₀ ↦ (F (γ +ᵥ x) : ℂ)) (G x)) :
     quotMean B₀ G = ((B₀.quotMeasure μ).real Set.univ)⁻¹ • ∫ x : B, F x ∂μ := by
   -- Average `G` against `B₀.quotMeasure μ` and unfold `∫ F` into the sums over `B₀`.
-  have h_unfold : ∫ x : B, ∫ γ : B₀, F (γ +ᵥ x) ∂count ∂B₀.quotMeasure μ = ∫ x : B, F x ∂μ :=
-    (measurePreserving_addOrbitMeasure.fubini hF).2
-  have h_orbit (x : B) : ∫ γ : B₀, F (γ +ᵥ x) ∂count = G x := by
-    rw [integral_count_eq_tsum, (h_sum x).tsum_eq]
-  rw [← average_quotMeasure_eq_quotMean B₀ μ hG, average_eq, ← h_unfold]
-  simp only [h_orbit]
+  have h_unfold : ∫ x : B, G x ∂B₀.quotMeasure μ = ∫ x : B, F x ∂μ := by
+    simpa only [fun x ↦ (h_sum x).tsum_eq] using
+      ((measurePreserving_addOrbitMeasure (ν := (count : Measure B₀))).integral_tsum hF).2
+  rw [← average_quotMeasure_eq_quotMean B₀ μ hG, average_eq, h_unfold]
 
 end PeriodicUnfolding
 
