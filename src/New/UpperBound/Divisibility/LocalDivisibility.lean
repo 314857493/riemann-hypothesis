@@ -421,6 +421,30 @@ lemma IsChainDatum.gaugeLe_compositeLift_of_isFullMark (hΨ : IsChainDatum ϑ Ψ
   exact h_mark.add
     ((hΨ'.gaugeLe_pow_collisionExponent_smul hQ hv hΛ.isSmallNonsplit).rpow_mono (by linarith))
 
+/-- For a split or large prime `p ≠ D.N`, or a non-exceptional small non-split prime, the composite
+lift of any integral source form along a chain datum `Ψ` for a twist `ϑ` of level prime to `p` has
+valuation at least `D.gain p - D.allowedLoss p`. -/
+private lemma IsChainDatum.gaugeLe_compositeLift_of_not_exceptional_ne_N
+    (hΨ : IsChainDatum ϑ Ψ) (hQ : p.Coprime ϑ.normQ)
+    (h_full : (p ∉ D.smallNonsplitPrimes ∧ p ≠ D.N) ∨
+      (p ∈ D.smallNonsplitPrimes ∧ ¬D.IsExceptional p))
+    {φ : D.SourceForm} (hφ : φ ∈ D.integralSourceForms) :
+    GaugeLe 1 (p ^ (D.allowedLoss p - D.gain p)) (compositeLift ϑ Ψ φ) := by
+  obtain ⟨Ψ', hΨ', h_eq⟩ := hΨ.exists_isWeakChainDatum_compositeLift_eq
+  rw [h_eq]
+  obtain ⟨h_mem, hN⟩ | ⟨h_mem, h_exc⟩ := h_full
+  · obtain ⟨h_gain, h_loss_zero⟩ := gain_allowedLoss_eq_zero h_mem hN
+    have hd : p ≠ P.d := by
+      rintro rfl
+      exact h_mem (mem_smallNonsplitPrimes_iff_isSmallNonsplit.2
+        ⟨D.lt_of_hasLogBound, by simp [chiK, ZMod.natCast_self]⟩)
+    rw [h_gain, h_loss_zero, sub_zero, rpow_zero]
+    exact hΨ'.gaugeLe_restrictedChain_one hQ hφ hN hd
+  · rw [allowedLoss, ite_eq_left h_mem]
+    have h_nonsplit := mem_smallNonsplitPrimes_iff_isSmallNonsplit.1 h_mem
+    have h_collision_budget := mul_collisionSum_le_loss h_nonsplit h_exc
+    exact (hΨ'.gaugeLe_restrictedChain_collisionSum hQ hφ h_nonsplit).rpow_mono (by linarith)
+
 end FixedPrime
 
 /-- The divisibility at one prime. There are a natural number `l ≤ allowedLoss p * dim`, where `dim`
@@ -447,23 +471,10 @@ theorem exists_colengthDvd_gaugeLe_compositeLift {P : Parameters} {D : Data P} {
   obtain h_full | ⟨h_mem, h_exc⟩ | ⟨h_mem, hN⟩ := h_cases
   · -- For split or large primes away from `N`, and for non-exceptional small primes, every
     -- integral source form satisfies the bound after expansion into a weak chain datum.
-    refine ⟨0, D.integralSourceForms,
+    exact ⟨0, D.integralSourceForms,
       by simpa using mul_nonneg (D.allowedLoss_nonneg p) (Nat.cast_nonneg _),
-      .of_le le_rfl, fun ϑ Ψ hΨ hQ φ hφ _ ↦ ?_⟩
-    obtain ⟨Ψ', hΨ', h_eq⟩ := hΨ.exists_isWeakChainDatum_compositeLift_eq
-    rw [h_eq]
-    obtain ⟨h_mem, hN⟩ | ⟨h_mem, h_exc⟩ := h_full
-    · obtain ⟨h_gain, h_loss_zero⟩ := gain_allowedLoss_eq_zero h_mem hN
-      have hd : p ≠ P.d := by
-        rintro rfl
-        exact h_mem (mem_smallNonsplitPrimes_iff_isSmallNonsplit.2
-          ⟨D.lt_of_hasLogBound, by simp [chiK, ZMod.natCast_self]⟩)
-      rw [h_gain, h_loss_zero, sub_zero, rpow_zero]
-      exact hΨ'.gaugeLe_restrictedChain_one hQ hφ hN hd
-    · rw [allowedLoss, ite_eq_left h_mem]
-      have h_nonsplit := mem_smallNonsplitPrimes_iff_isSmallNonsplit.1 h_mem
-      have h_collision_budget := mul_collisionSum_le_loss h_nonsplit h_exc
-      exact (hΨ'.gaugeLe_restrictedChain_collisionSum hQ hφ h_nonsplit).rpow_mono (by linarith)
+      .of_le le_rfl, fun _ _ hΨ hQ _ hφ _ ↦
+        hΨ.gaugeLe_compositeLift_of_not_exceptional_ne_N hQ h_full hφ⟩
   · -- `p < x₁` is exceptional: for a full mark `Λ` with operator `Y`, the module is
     -- `Y ^ m M + p ^ j_p M`, where `M` is the module of integral source forms.
     rw [allowedLoss, ite_eq_left h_mem]
