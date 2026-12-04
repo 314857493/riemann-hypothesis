@@ -125,7 +125,7 @@ lemma isSeriesGenerator_formalParam :
   have h_mem : C.formalParam ∈ C.integralSeriesRing := by
     rw [formalParam, congruencePart_eq_sum hζ]
     refine hy.smul_mem (by simp [(coprime_primeNorm_sub_one d p).norm_natCast_eq_one])
-      (sum_mem fun i _ ↦ hy.smul_mem (by simp [(hζ.isOfFinOrder (NeZero.ne _)).norm_eq_one]) ?_)
+      (sum_mem fun _ _ ↦ hy.smul_mem (by simp [(hζ.isOfFinOrder (NeZero.ne _)).norm_eq_one]) ?_)
     exact C.rescale_translatedY_mem_of_pow_eq_one
       (by rw [pow_right_comm, hζ.pow_eq_one, one_pow])
   refine hy.of_mem h_mem ?_ ?_
@@ -274,7 +274,7 @@ lemma exists_scaled_formalParam : ∃ (ϖ : ℂ_[p]) (Y : (valRingCp p)⟦X⟧),
   have hq : 1 + (primeNorm d p - 1) = primeNorm d p :=
     Nat.add_sub_cancel' (one_lt_primeNorm d p).le
   -- Write `T(π z) = g(T)` with `g = π z + b₁ z ^ q + ⋯` and take `ϖ ^ (q - 1) = -π / b₁`.
-  obtain ⟨g, hg, h_degree, hg₁, b₁, hb₁⟩ := C.exists_rescale_piPrime_formalParam_eq (p := p)
+  obtain ⟨g, _, h_degree, hg₁, b₁, hb₁⟩ := C.exists_rescale_piPrime_formalParam_eq (p := p)
   set π : valRingCp p := piPrimeInt d
   have hπ : (π : ℂ_[p]) = ιₚ (piPrime d p) := coe_piPrimeInt d
   have hπ₀ : π ≠ 0 := by simp [← ZeroMemClass.coe_eq_zero, hπ, piPrime_ne_zero]
