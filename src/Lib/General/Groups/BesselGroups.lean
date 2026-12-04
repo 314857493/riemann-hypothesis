@@ -272,12 +272,7 @@ def blockHom (a : α) : parabolic (R := R) lev →* GL {i : n // lev i = a} R :=
   MonoidHom.toHomUnits
     { toFun g := g.val.val.toSquareBlock lev a
       map_one' := toBlock_one_self _
-      map_mul' g h := by
-        -- In `∑ x, g i x * h x j` with `i`, `j` of level `a`, a term with `x` of lower level has
-        -- `g i x = 0`, and a term with `x` of higher level has `h x j = 0`.
-        ext i j
-        refine sum_congr_set {x : n | lev x = a} _ _ (fun _ _ ↦ rfl) fun x hx ↦ ?_
-        grind [@g.property i x, @h.property x j, not_lt] }
+      map_mul' g h := Matrix.BlockTriangular.toSquareBlock_mul g.property h.property a }
 
 /-- If both matrices agree with the identity on the entries selected by `r`, so does
 their product with the inverse of the second matrix. -/
