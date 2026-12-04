@@ -8,6 +8,7 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
 public import Lib.GaloisRep.BaseChange.Defs
 import Lib.Adelic.Adeles.AdditiveCharacter
+import TauCeti.RingTheory.ProfiniteRing
 
 /-!
 # Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
@@ -208,23 +209,10 @@ and some element of `R` has trace `1`, then the subring `σ.eqLocus 1` of elemen
 profinite. -/
 lemma IsProfiniteRing.eqLocus (hR : IsProfiniteRing R) (h_tame : IsTameAtLevel σ p 0) :
     IsProfiniteRing (σ.eqLocus 1) := by
-  -- With `e` of trace one, `x ↦ ∑ i < p, σ^[i] (e * x)` is an additive retraction of `R` onto the
-  -- fixed ring.
+  let : TauCeti.IsProfiniteRing R := ⟨hR⟩
   obtain ⟨e, he⟩ := h_tame.exists_dvd_sum_sub_one
-  have h_trace : ∑ i ∈ range p, σ^[i] e = 1 := by simpa [sub_eq_zero] using he
-  have h_period (y : R) : σ^[p] y = y := by
-    rw [← RingHom.coe_pow, h_tame.pow_eq_one, RingHom.coe_one, id_eq]
-  have h_fixed (x : R) : IsFixedPt σ (∑ i ∈ range p, σ^[i] (e * x)) :=
-    Finset.map_sum_range_eq_self_of_periodic (σ : R →+ R) (fun i ↦ σ^[i] (e * x)) (h_period (e * x))
-      fun i ↦ iterate_succ_apply' σ i (e * x)
-  let retract : R →+ σ.eqLocus 1 :=
-    .mk' (fun x ↦ ⟨∑ i ∈ range p, σ^[i] (e * x), h_fixed x⟩) fun x y ↦
-      Subtype.ext (by simp [mul_add, sum_add_distrib])
-  refine hR.of_retract (σ.eqLocus 1).subtype.toAddMonoidHom retract fun x ↦ Subtype.ext ?_
-  -- for a fixed `x` the sum is the trace of `e` times `x`
-  change ∑ i ∈ range p, σ^[i] (e * x) = x
-  have hx_iter (i : ℕ) : σ^[i] (x : R) = x := iterate_fixed x.prop i
-  simp only [iterate_map_mul, hx_iter, ← sum_mul, h_trace, one_mul]
+  apply (TauCeti.isProfiniteRing_eqLocus h_tame.pow_eq_one (e := e) ?_).existsUnique_ultralim
+  simpa [sub_eq_zero] using he
 
 /-! ### Passing to finite quotients and descent at a prime -/
 
