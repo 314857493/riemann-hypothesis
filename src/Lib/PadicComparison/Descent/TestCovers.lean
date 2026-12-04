@@ -9,6 +9,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
+import TauCeti.RingTheory.WittVector.AdicLift
 public import Lib.Cohomology.Etale.FilteredLimits
 public import Lib.General.Algebra.CohomologyBaseChange
 public import Lib.General.Geometry.EtaleCharts
@@ -251,32 +252,23 @@ is Fontaine's map. -/
 lemma theta_comp_bijective {R : Type*} {c : PadicTest} [CommRing R] [CharP R p] [PerfectRing R p] :
     Bijective fun f : R →+* PreTilt c.ProdRing p ↦
       (fontaineTheta c.ProdRing p).comp (WittVector.map f) := by
-  constructor
-  · -- Modulo `p`, the value at the Teichmüller lift of `x` is the zeroth coordinate of `f x`, and a
-    -- map from a perfect ring to the tilt is determined by its zeroth coordinate.
-    intro f g h_eq
-    refine hom_ext p fun x ↦ ?_
-    -- `θ [y]` reduces modulo `p` to the zeroth coordinate of `y`
-    change PreTilt.coeff 0 (f x) = PreTilt.coeff 0 (g x)
-    simpa using
-      congrArg (algebraMap c.ProdRing (ModP c.ProdRing p))
-        (RingHom.congr_fun h_eq (teichmuller p x))
-  · -- Reduce `g` modulo `p` to a map `g₀` on `R = W(R) / p` and lift `g₀` to the tilt.
-    intro g
-    let g₀ : R →+* ModP c.ProdRing p := constantCoeff.liftOfRightInverse (teichmuller p) .refl
-      ⟨.comp (algebraMap _ _) g, by simp [cast_eq_zero, ker_constantCoeff]⟩
-    -- It is enough to compare values at Teichmüller lifts
-    -- (`WittVector.ringHom_ext_teichmuller`).
-    refine ⟨Perfection.lift p R _ g₀, WittVector.ringHom_ext_teichmuller fun x ↦ ?_⟩
-    rw [RingHom.comp_apply]
-    -- `Perfection.lift` lands in `Perfection (ModP _) p`, which is `PreTilt` only after unfolding,
-    -- so `map_teichmuller` is applied through `congrArg`.
-    refine (congrArg (fontaineTheta c.ProdRing p) (map_teichmuller _ _ x)).trans ?_
-    -- `θ [y]` is the untilt of `y`, the Teichmüller map of `c.ProdRing`: its value is fixed by
-    -- `teichmuller_spec`, as the `n`-th coordinate lifts to `g [x ^ (1 / p ^ n)]`, whose
-    -- `p ^ n`-th power is `g [x]`.
-    rw [fontaineTheta_teichmuller]
-    exact teichmuller_spec fun n ↦ ⟨_, rfl, by simp [← map_pow]⟩
+  -- Both maps are determined by the residue map to S/p.
+  let tilt := Perfection.lift p R (ModP c.ProdRing p)
+  let witt := TauCeti.WittVector.adicLiftEquiv (Ideal.span {(p : c.ProdRing)})
+    (Ideal.mem_span_singleton_self (p : c.ProdRing)) (k := R)
+  have h_apply : ⇑(tilt.symm.trans witt) =
+      fun f ↦ (fontaineTheta c.ProdRing p).comp (WittVector.map f) := by
+    funext f
+    apply witt.symm.injective
+    change witt.symm (witt (tilt.symm f)) = _
+    rw [witt.symm_apply_apply]
+    ext x
+    rw [show tilt.symm f x = PreTilt.coeff 0 (f x) from rfl]
+    simp only [witt, TauCeti.WittVector.adicLiftEquiv_symm_apply, RingHom.comp_apply,
+      WittVector.mk_fontaineTheta]
+    exact congrArg (PreTilt.coeff 0) <| ((WittVector.map_coeff f _ 0).trans
+      (congrArg f (WittVector.teichmuller_coeff_zero p x))).symm
+  exact h_apply ▸ (tilt.symm.trans witt).bijective
 
 /-- For a perfect algebra `b` over the tilt `OFlat` of `OC`: algebra maps `b → c.TiltRing` over
 `OFlat` correspond to algebra maps `OC ⊗ W(b) → c.ProdRing` over `OC` (tensor product over

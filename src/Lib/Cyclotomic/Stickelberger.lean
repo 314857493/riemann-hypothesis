@@ -1,11 +1,13 @@
 module
 
+import Mathlib.Algebra.Order.Floor.BigOperators
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.NumberTheory.MulChar.Lemmas
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Basic
 import TauCeti.Algebra.Group.AddChar.Basic
+import TauCeti.Data.ZMod.FinEquiv
 public import Lib.GaloisRep.Main.SelmerModules
 import Lib.Adelic.Adeles.LocalFactors
 import Lib.ClassField.Global.AlbertBrauerHasseNoether
@@ -64,22 +66,14 @@ noncomputable def floorDiff (c : ℕ) (x : QZ) : ℤ := ⌊c * x.fracRep⌋ - �
 private lemma sum_fracRep_add_ofZMod_mul (x : QZ) {v : ZMod r} (hv : IsUnit v) :
     ∑ b : ZMod r, QZ.fracRep (x + ofZMod r (v * b)) =
       (∑ b : ZMod r, (b.val : ℚ) / r) + (r • x).fracRep := by
-  calc
-    -- Reindex by the permutation `b ↦ ⌊r x⌋ + v b` of `ZMod r`.
-    _ = ∑ b : ZMod r, (b.val + fract (r * x.fracRep)) / r := by
-      refine Fintype.sum_equiv (hv.unit.mulLeft.trans (.addLeft ⌊r * x.fracRep⌋)) _ _ fun b ↦
-        .trans ?_ (floor_add_fract _)
-      have h_intCast (a : ℤ) : ofZMod r (a : ZMod r) = QZ.mk ((a : ℚ) / r) :=
-        ZMod.toRatAddCircle_intCast r a
-      -- Keep the cast of `b.val` so that `← ofZMod_apply` matches. The `↓` flags apply the floor
-      -- lemmas before `simp` rewrites their arguments.
-      simp [← ofZMod_apply, -natCast_val, h_intCast, add_assoc, sub_div,
-        ↓floor_div_natCast, ↓floor_natCast_add, ↓floor_fract, ediv_eq_zero_of_lt, val_lt,
-        ← fracRep_mk, add_div, ← self_sub_fract, NeZero.ne]
-    _ = _ := by
-      simp only [natCast_val, ← nsmul_eq_mul, ← fracRep_mk, map_nsmul, mk_fracRep, add_div,
-        sum_add_distrib, sum_const, card_univ, ZMod.card, add_right_inj]
-      rw [nsmul_eq_mul, mul_div_cancel₀ _ (NeZero.ne (r : ℚ))]
+  obtain ⟨a, rfl⟩ : ∃ a : ℚ, QZ.mk a = x := ⟨x.fracRep, mk_fracRep x⟩
+  -- Multiplication by the unit permutes the residues. Write each fractional part as `y - ⌊y⌋`.
+  refine (Equiv.sum_comp hv.unit.mulLeft (fun b ↦ fracRep (QZ.mk a + ofZMod r b))).trans ?_
+  simp only [ofZMod_apply, ← map_add, ← map_nsmul, fracRep_mk, nsmul_eq_mul, Int.fract,
+    sum_sub_distrib, sum_add_distrib, sum_const, card_univ, ZMod.card]
+  -- The floors over the representatives `0, …, r - 1` sum to `⌊r * a⌋` by Hermite's identity.
+  rw [← Int.cast_sum, sum_val_eq_sum_range (fun i ↦ ⌊a + i / (r : ℚ)⌋), Int.sum_floor_add_div]
+  abel
 
 /-- The distribution relation for `floorDiff m`, with `m` prime to `r`: its sum over the translates
 of `x` by the points `v b / r`, for a unit `v` mod `r`, is its value at `r • x`. -/

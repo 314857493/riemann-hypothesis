@@ -683,14 +683,9 @@ lemma IsThetaProduct.isJetConjugate_of_map_taylorAtZero_eq {V : Space (P.E s) n 
   -- forms; compare factor by factor.
   simp only [IsJetConjugate, hF.jetSeries_translate, hF'.jetSeries_translate, map_prod, map_pow]
   refine prod_congr rfl fun k _ ↦ prod_congr rfl fun j _ ↦ congrArg (· ^ P.q₁ s) ?_
-  have h_subst (Ω' : ℂˣ) (c : ℂ) : HasSubst fun _ : Unit ↦ zetaLinearSeries (s := s) Ω' c k j :=
-    hasSubst_of_constantCoeff_zero fun _ ↦ constantCoeff_linearSeries _
-  rw [PowerSeries.subst, PowerSeries.subst, map_subst (h_subst _ _), h_series]
+  rw [← h_series k j]
   -- The linear forms agree, up to the permutation of the places.
-  simp only [map_zetaLinearSeries σ Ω k j, rename_eq_subst]
-  rw [subst_comp_subst_apply (h_subst _ _)
-    (hasSubst_of_constantCoeff_zero (a := X ∘ Prod.map (placePerm s σ).symm id) fun _ ↦
-      constantCoeff_X _)]
+  exact map_subst_linearSeries_eq_rename _ _ (map_zetaLinearSeries σ Ω k j)
 
 end FixedSpace
 
