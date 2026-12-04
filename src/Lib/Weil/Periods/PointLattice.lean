@@ -50,14 +50,15 @@ namespace New
 
 section
 
-variable {E ι : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
+variable {E ι : Type} [Field E] [CMType E]
 
-omit [Fintype ι] [DecidableEq ι] in
 /-- An inclusion `c • A ≤ B` of lattices of finite adelic vectors can be checked on the vectors of
 `A`. -/
 lemma smul_le_iff_forall {c : 𝔸f E} {A B : Submodule (Ô E) (ι → 𝔸f E)} :
     c • A ≤ B ↔ ∀ y ∈ A, c • y ∈ B :=
   Submodule.map_le_iff_le_comap
+
+variable [Fintype ι] [DecidableEq ι]
 
 namespace Space
 
@@ -435,7 +436,7 @@ lemma exists_lattice_inclXFin_mul_eq [HasPrimitiveRoot5040 E]
     exact h_int c
   have h_gram (u : Gf E ι) : (T u)ᴴ * T u = Bᴴ * V.J.map (algebraMap E (𝔸f E)) * B := by
     simp only [T, ← Space.gram_frame_inv u, conjTranspose_mul, Matrix.mul_assoc]
-  obtain ⟨k, hk, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
+  obtain ⟨k, _, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
     witt_Ô hB hB' ((h_gram x).trans (h_gram x').symm)
   have h_fix : V.ratCoordMatrixFin (x' * k * x⁻¹) * B = B :=
     calc V.ratCoordMatrixFin (x' * k * x⁻¹) * B = (V.xFin * x'.val).val * (k.val.val * T x) := by

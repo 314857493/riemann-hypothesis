@@ -6,6 +6,7 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
@@ -267,18 +268,8 @@ lemma contDiff_conjTranspose : ContDiff ℝ N (conjTranspose : Matrix l m ℂ �
 
 /-- The exponential of complex square matrices is smooth over `ℝ` for the elementwise norm. -/
 @[fun_prop]
-lemma contDiff_matrix_exp [DecidableEq m] : ContDiff ℝ N (NormedSpace.exp (𝔸 := Matrix m m ℂ)) := by
-  -- The goal uses the elementwise norm, but `exp` is known to be analytic for the operator norm.
-  -- The identity `e` from the first normed space to the second is a continuous linear
-  -- equivalence, so smoothness carries over.
-  open Norms.Operator in
-    let e : (m → m → ℂ) ≃L[ℝ] Matrix m m ℂ := .refl ..
-    have h_exp : ContDiff ℝ N (exp (𝔸 := Matrix m m ℂ)) :=
-      AnalyticOnNhd.contDiff fun A _ ↦ exp_analytic A
-    -- `e` is the identity map, so `e.symm ∘ exp ∘ e` is `exp` itself, now for the elementwise norm
-    have h_conj : ContDiff ℝ N (e.symm ∘ exp (𝔸 := Matrix m m ℂ) ∘ e) :=
-      e.symm.contDiff.comp (h_exp.comp e.contDiff)
-    exact h_conj
+lemma contDiff_matrix_exp [DecidableEq m] : ContDiff ℝ N (NormedSpace.exp (𝔸 := Matrix m m ℂ)) :=
+  TauCeti.contDiff_matrix_exp
 
 end New
 

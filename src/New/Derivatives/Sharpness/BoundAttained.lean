@@ -1,10 +1,12 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
+public import Lib.Weil.DualPair.Defs
+public import New.Derivatives.Field.ChosenPlaces
 public import New.Derivatives.Sharpness.Cases
 import Lib.General.Algebra.LevelModulus
 import Lib.Weil.Construction.FourierInversion
 import New.Derivatives.Vacuum.ShortVectors
+import New.Reduction.Data.LevelAndTwists
 
 /-!
 # Sharpness of the valuation bound

@@ -160,7 +160,7 @@ lemma Parameters.exists_large_isSparse (P : Parameters) {s n H L : ℕ}
     simp
   refine ⟨S.image place, forall_mem_image.2 fun e _ ↦ h_class _ (dvd_mul_left P.q₀ (3 * l₀ s)) e,
     by rwa [card_image_of_injOn h_inj], ?_⟩
-  rintro ℓ hℓ hℓL i j hi hij hj φ ⟨σ, hσ, τ, hτ, ρ, hρ, ε, ε', h_ratio_i, h_ratio_j⟩
+  rintro ℓ hℓ _ i j hi _ _ φ ⟨σ, hσ, τ, hτ, ρ, hρ, ε, ε', h_ratio_i, h_ratio_j⟩
   obtain ⟨e₁, he₁, rfl⟩ := mem_image.1 hσ
   obtain ⟨e₂, he₂, rfl⟩ := mem_image.1 hτ
   obtain ⟨e₃, he₃, rfl⟩ := mem_image.1 hρ
@@ -185,7 +185,7 @@ lemma Parameters.exists_large_isSparse (P : Parameters) {s n H L : ℕ}
     have h_rel : ψ (place e₂ / place e₁) ^ (2 * j) = ψ (place e₃ / place e₁) ^ (2 * i) :=
       P.placeClass_pow_eq_of_two_returns hℓ h_ratio_i h_ratio_j hv (h_coprime_two _)
     -- compare exponents of `g`: `2 j e₂ ≡ 2 (j - i) e₁ + 2 i e₃`
-    obtain ⟨a, ha, rfl⟩ : ∃ a > 0, a + i = j := ⟨j - i, by omega, by omega⟩
+    obtain ⟨a, _, rfl⟩ : ∃ a > 0, a + i = j := ⟨j - i, by omega, by omega⟩
     have h_cong : (2 * a + 2 * i) * e₂ ≡ 2 * a * e₁ + 2 * i * e₃ [MOD orderOf (ψ g)] := by
       have h_ψ (e : ℕ) : ψ (place e / place e₁) = ψ g ^ e / ψ g ^ e₁ := by
         simp only [place, mul_div_mul_left_eq_div, map_div, map_pow]
@@ -282,13 +282,21 @@ private lemma Parameters.exists_finPlace_mul_eq_span (P : Parameters) {s p : ℕ
   -- the inert case would give `p = p ^ 2`
   exacts [by nlinarith only [hI_norm, h_inert, hp.one_lt], ⟨I, J, h_two⟩]
 
+namespace Parameters
+
+section PrincipalLevelPrimes
+
+variable (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
+  (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
+  (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
+    p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W))
+
+include hW h_classNumber_le h_window
+
 /-- Let `0 < W` and `(2 h + 2) W ≤ L`, with `h` the class number of `K`. If each window
 `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo `P.q₂ s ^ 2`,
 there are `h + 1` distinct primes of the principal level (`P.IsPrincipalLevelPrime s L`). -/
-private lemma Parameters.exists_injective_isPrincipalLevelPrime (P : Parameters) (s : ℕ)
-    {W L : ℝ} (hW : 0 < W) (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
-    (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
-      p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
+private lemma exists_injective_isPrincipalLevelPrime :
     ∃ p : Fin (classNumber P.K + 1) → ℕ,
       p.Injective ∧ ∀ i, P.IsPrincipalLevelPrime s L (p i) := by
   -- one prime from each of the `h + 1` disjoint windows starting at `10 L + 2 i W`
@@ -314,10 +322,7 @@ private lemma Parameters.exists_injective_isPrincipalLevelPrime (P : Parameters)
 If each window `[U, U + W]` with `10 L ≤ U ≤ 11 L` holds the logarithm of a prime `≡ 1` modulo
 `q₂² = P.q₂ s ^ 2`, there are two distinct such primes `p₀`, `p₁` in `[b ^ 10, b ^ 11]`,
 `b = exp L`, whose product is the norm `α ᾱ` of an integer `α` of `K`. -/
-lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (hW : 0 < W)
-    (h_classNumber_le : (2 * classNumber P.K + 2) * W ≤ L)
-    (h_window : ∀ U ∈ Set.Icc (10 * L) (11 * L), ∃ p : ℕ,
-      p.Prime ∧ p ≡ 1 [MOD P.q₂ s ^ 2] ∧ log p ∈ Set.Icc U (U + W)) :
+lemma exists_prime_pair_norm :
     ∃ (p₀ p₁ : ℕ) (α : 𝓞 P.K),
       p₀ ≠ p₁ ∧
       P.IsPrincipalLevelPrime s L p₀ ∧
@@ -335,6 +340,10 @@ lemma Parameters.exists_prime_pair_norm (P : Parameters) (s : ℕ) {W L : ℝ} (
     exists_ne_isPrincipal_mul (I := I) (J := J) fun i ↦ ⟨p i, (hIJ i).symm⟩
   exact ⟨p i, p j, α, h_inj.ne hij, h_level i, h_level j,
     by simp [← absNorm_span_eq_mul_star, ← hα, hI, hJ]⟩
+
+end PrincipalLevelPrimes
+
+end Parameters
 
 /-- A prime `N ≡ 1` modulo `4` is a sum `a ^ 2 + b ^ 2` of two squares (Fermat), hence the norm
 `y ȳ` of `y = a + b i` in the CM field `E = P.E s`, which contains `i`. -/
@@ -662,6 +671,11 @@ lemma one_le (h_scale : P.IsLargeScale n y W) : 1 ≤ W := by
 lemma hundred_le (h_scale : P.IsLargeScale n y W) : 100 ≤ y := by
   linarith only [h_scale.log_W_le, log_nonneg h_scale.one_le]
 
+/-- The sixth power of a large scale dominates `2 ⋅ 10^8 W`. -/
+private lemma mul_W_le_pow_six (h_scale : P.IsLargeScale n y W) : 2e8 * W ≤ W ^ 6 := by
+  nlinarith only [pow_le_pow_right₀ h_scale.one_le (by norm_num : 2 ≤ 6),
+    h_scale.mul_y_le_W, h_scale.hundred_le]
+
 /-- At a large scale `W`, the modulus `q₂² = P.q₂ s ^ 2` is at most `W ^ n` for `s ≤ 32 y`. -/
 lemma q₂_sq_le (h_scale : P.IsLargeScale n y W) (hs : s ≤ 32 * y) : (P.q₂ s ^ 2 : ℕ) ≤ W ^ n :=
   P.q₂_sq_le (by linarith [h_scale.hundred_le]) (one_pos.trans_le h_scale.one_le) hs
@@ -735,9 +749,7 @@ lemma Parameters.IsAdmissibleData.exists_hasFields {P : Parameters} {x n m r s b
   obtain ⟨⟨hb_dvd : P.q₁ s * ⌊exp W⌋₊ ∣ b, -⟩, -⟩ := hb
   obtain ⟨hx₁_lower : W - 1 ≤ log ⌊exp W⌋₊, hx₁_upper : log ⌊exp W⌋₊ ≤ W⟩ :=
     log_floor_exp_mem_Icc (zero_le_one.trans hW_one)
-  have hb_large : 2e8 * W ≤ log b := by
-    nlinarith only [pow_le_pow_right₀ hW_one (by norm_num : 2 ≤ 6), h_log_b.1, h_scale.mul_y_le_W,
-      hy]
+  have hb_large : 2e8 * W ≤ log b := h_scale.mul_W_le_pow_six.trans h_log_b.1
   have h_log_log : log (log ⌊exp W⌋₊) ≤ log W :=
     log_le_log (by linarith [h_scale.mul_y_le_W]) hx₁_upper
   -- the fields not listed are the fields of `h_adm` of the same name
@@ -806,7 +818,7 @@ lemma Parameters.IsLargeScale.exists_isAdmissibleData {P : Parameters} {x n : �
   obtain ⟨b, hb, hb_eq, hL, -⟩ := h_scale.exists_isLeast_dvd_log_log_mem_Icc hs
   set L : ℝ := log b
   have hL_sq : W ^ 2 ≤ L := (pow_le_pow_right₀ hW_one (by norm_num)).trans hL.1
-  have hL_large : 2e8 * W ≤ L := by nlinarith only [hL_sq, h_large, hy]
+  have hL_large : 2e8 * W ≤ L := h_scale.mul_W_le_pow_six.trans hL.1
   have hm_mul : L ≤ m * L := le_mul_of_one_le_left (by linarith) (by linarith)
   have hx_le : x ≤ ⌊exp W⌋₊ := Nat.le_floor ((log_le_iff_le_exp hx_pos).1 (by linarith))
   have hb_ge : ⌊exp W⌋₊ ≤ b :=
@@ -866,10 +878,9 @@ theorem eventually_exists_data (P : Parameters) {ε : ℝ} (hε : 0 < ε) (hε_l
       (x : ℝ) ^ (ε / 6) - 1 ≤ D.logX₁ ∧
       D.logB ∈ Set.Icc ((x : ℝ) ^ ε) ((x : ℝ) ^ ε + 1) := by
   obtain ⟨n, h_scale⟩ := P.exists_eventually_isLargeScale hε hε_lt
-  have h_four : 4 ∣ P.q₀ * P.d := Dvd.dvd.mul_right (.trans (by norm_num) P.dvd_q₀) P.d
   have hW : Tendsto (fun x : ℕ ↦ (x : ℝ) ^ (ε / 6)) atTop atTop :=
     (tendsto_rpow_atTop (by positivity)).comp tendsto_natCast_atTop_atTop
-  filter_upwards [h_scale, hW.eventually (exists_prime_modEq_one_log_mem _ (n + 7) h_four)]
+  filter_upwards [h_scale, hW.eventually (exists_prime_modEq_one_log_mem (P.q₀ * P.d) (n + 7))]
     with x hx h_window
   -- admissible data exist, and they are the fields of the data `D`
   obtain ⟨m, r, s, b, T, g, α, N, β, h_adm⟩ := hx.exists_isAdmissibleData h_window

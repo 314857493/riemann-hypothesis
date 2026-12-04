@@ -130,7 +130,7 @@ theorem HCParam.exists_highest_vector (W : Submodule ℂ H) [Module.Finite ℂ W
       fun _ ⟨_, hv⟩ ↦ hv
   obtain ⟨μ, ⟨v, hv, hv0, hμ⟩, h_max⟩ :=
     S.exists_max_image (fun μ : n → ℂ ↦ ((↑) ∘ l ⬝ᵥ μ).re) h_fin h_ne
-  refine ⟨μ, v, hv, hv0, hμ, fun a b hab hlt ↦ by_contra fun h_raise ↦ ?_⟩
+  refine ⟨μ, v, hv, hv0, hμ, fun a b hab _ ↦ by_contra fun h_raise ↦ ?_⟩
   -- A nonzero `ρ.E a b v` has weight `μ + e_a - e_b`, whose pairing is larger by `l a - l b > 0`.
   have h_mem : μ + (single a 1 - single b 1) ∈ S :=
     ⟨ρ.E a b v, hW_stable a b hab hv, h_raise, fun c ↦ E_self_E_apply_eq_smul (hμ c) a b⟩
@@ -777,7 +777,7 @@ theorem New.IsDetectingFamily.mul_E {n : Type} [Fintype n] [DecidableEq n] {H : 
   -- Each `ρ.E q p` lowers orthogonality to the steps of the filtration by one step.
   have h_lower {a : H} (ha : ∀ m < k + 1, a ∈ (ρ.filtration ε x m)ᗮ) (p q : n) :
       ∀ m < k, ρ.E q p a ∈ (ρ.filtration ε x m)ᗮ :=
-    fun m hm ↦ map_mem_orthogonal_filtration h (ha (m + 1) (by omega))
+    fun m _ ↦ map_mem_orthogonal_filtration h (ha (m + 1) (by omega))
   refine { isKInvariantForm := hJ.isKInvariantForm.mul_E h,
            apply_eq_zero := fun a ha ⟨p, q, i⟩ ↦
              hJ.apply_eq_zero (ρ.E q p a) (map_mem_orthogonal_filtration h ha) i,

@@ -222,7 +222,7 @@ theorem sum_pairDiscriminant_inv_le {l : ℕ} (hl_le : l ≤ 𝔰.n ^ 3) :
   obtain h_corank_gt | h_corank_le := lt_or_ge 𝔰.k l
   · -- No lattice has corank above `k`, so the sum is empty.
     have h_empty (c c' : S.Classes) : IsEmpty (S.boundedDiscNearPairs l c c') := by
-      refine ⟨fun ⟨q, h_pair, h_link, h_disc⟩ ↦ ?_⟩
+      refine ⟨fun ⟨q, _, h_link, _⟩ ↦ ?_⟩
       have h_le : l ≤ 𝔰.k := Nat.le_of_add_left_le h_link.le
       exact h_corank_gt.not_ge h_le
     simp only [tsum_empty, Finset.sum_const_zero, zero_le]

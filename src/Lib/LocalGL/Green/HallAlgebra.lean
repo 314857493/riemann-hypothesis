@@ -17,6 +17,7 @@ import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.RegularLocalRing.Defs
 public import Lib.General.Groups.BesselGroups
 public import Lib.General.Groups.CharacterTheory
+public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubspaceOrbit
 
@@ -90,7 +91,7 @@ def SimClass : Type _ :=
 product is parabolic induction (sum over stable subspaces). -/
 @[implicit_reducible]
 def Hall : Type _ := SimClass k → ℂ
-  deriving AddCommGroup, Module ℂ, TopologicalSpace, T2Space, IsTopologicalAddGroup
+  deriving AddCommGroup, Module ℂ, TopologicalSpace
 
 variable {k}
   {V : Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] (g : End k V) (c : SimClass k)
@@ -165,9 +166,6 @@ end HallDefs
 
 /-!
 ## The commutative ring of class functions and invertibility of the constant function
-
-* `New.simClassOf_eq_dualMap`: an endomorphism is similar to its transpose; this gives
-  commutativity.
 -/
 
 section HallAlgebra
@@ -257,7 +255,7 @@ lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.d
   refine finsum_eq_zero_of_forall_eq_zero fun W ↦ ?_
   have h_dims : finrank k ((Fin c.out.1 → k) ⧸ W.val) + finrank k W.val = c.dim := by
     rw [W.val.finrank_quotient_add_finrank, Module.finrank_fin_fun]
-  rcases lt_or_ge (finrank k W.val) m with h_lt | h_ge
+  rcases lt_or_ge (finrank k W.val) m with h_lt | _
   · rw [hf _ (dim_simClassOf.trans_lt h_lt), zero_mul]
   · have h_quot_lt : finrank k ((Fin c.out.1 → k) ⧸ W.val) < n := by omega
     rw [hh _ (dim_simClassOf.trans_lt h_quot_lt), mul_zero]
@@ -367,6 +365,57 @@ lemma simClassOf_endOnQuot_comap (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) =
   exact simClassOf_endOnQuot (U.val.mkQ ∘ₗ p) h_comm _
     (U.val.mkQ_surjective.comp (LinearMap.range_eq_top.mp h_range)) h_ker
 
+/-- Equivalence between `New.SimClass k` and `TauCeti.SimilarityClass k`. -/
+def simClassEquiv : SimClass k ≃ TauCeti.SimilarityClass k where
+  toFun := Quot.lift (fun a ↦ TauCeti.SimilarityClass.ofEnd a.2) fun _ _ ⟨e, he⟩ ↦
+    TauCeti.SimilarityClass.ofEnd_eq_of_apply_eq e fun x ↦ by simp [← he]
+  invFun c := simClassOf c.rep
+  left_inv c := Quot.inductionOn c fun a ↦ by
+    obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.1
+      (TauCeti.SimilarityClass.ofEnd_rep (TauCeti.SimilarityClass.ofEnd a.2))
+    exact (simClassOf_eq_of_equiv e he).trans (sound ⟨_, rfl⟩).symm
+  right_inv c := by
+    change TauCeti.SimilarityClass.ofEnd ((finBasis k _).equivFun.conj c.rep) = c
+    rw [TauCeti.SimilarityClass.ofEnd_conj, TauCeti.SimilarityClass.ofEnd_rep]
+
+@[simp] lemma simClassEquiv_simClassOf :
+    simClassEquiv (simClassOf g) = TauCeti.SimilarityClass.ofEnd g := by
+  change TauCeti.SimilarityClass.ofEnd ((finBasis k V).equivFun.conj g) = _
+  exact TauCeti.SimilarityClass.ofEnd_conj _ _
+
+@[simp] lemma simClassEquiv_symm_ofEnd :
+    simClassEquiv.symm (TauCeti.SimilarityClass.ofEnd g) = simClassOf g :=
+  simClassEquiv.injective (by simp)
+
+@[simp] lemma dim_simClassEquiv (c : SimClass k) : (simClassEquiv c).dim = c.dim := by
+  rw [← simClassOf_out c, simClassEquiv_simClassOf, TauCeti.SimilarityClass.dim_ofEnd,
+    dim_simClassOf]
+
+@[simp] lemma charpoly_simClassEquiv (c : SimClass k) :
+    (simClassEquiv c).charpoly = c.charpoly := by
+  rw [← simClassOf_out c, simClassEquiv_simClassOf, TauCeti.SimilarityClass.charpoly_ofEnd,
+    charpoly_simClassOf]
+
+/-- Equivalence between `New.Hall k` and `TauCeti.HallAlgebra k` induced by `simClassEquiv`. -/
+def hallEquiv : Hall k ≃ TauCeti.HallAlgebra k :=
+  Equiv.arrowCongr simClassEquiv (Equiv.refl ℂ)
+
+@[simp] lemma hallEquiv_apply (c : TauCeti.SimilarityClass k) :
+    hallEquiv f c = f (simClassEquiv.symm c) := rfl
+@[simp] lemma hallEquiv_symm_apply (F : TauCeti.HallAlgebra k) (c : SimClass k) :
+    hallEquiv.symm F c = F (simClassEquiv c) := rfl
+@[simp] lemma hallEquiv_zero : hallEquiv (0 : Hall k) = 0 := rfl
+@[simp] lemma hallEquiv_add : hallEquiv (f + h) = hallEquiv f + hallEquiv h := rfl
+@[simp] lemma hallEquiv_neg : hallEquiv (-f) = -hallEquiv f := rfl
+@[simp] lemma hallEquiv_sub : hallEquiv (f - h) = hallEquiv f - hallEquiv h := rfl
+@[simp] lemma hallEquiv_smul (a : ℂ) : hallEquiv (a • f) = a • hallEquiv f := rfl
+@[simp] lemma hallEquiv_constOne :
+    hallEquiv (Hall.constOne : Hall k) = TauCeti.HallAlgebra.constOne := by ext c; simp
+@[simp] lemma hallEquiv_rankPart (n : ℕ) :
+    hallEquiv (f.rankPart n) = TauCeti.HallAlgebra.rankPart n (hallEquiv f) := by
+  ext c; simp [Hall.rankPart, ← dim_simClassEquiv]
+@[simp] lemma hallEquiv_one : hallEquiv (1 : Hall k) = 1 := by ext c; simp [← dim_simClassEquiv]
+
 variable [Finite k]
 
 /-- The product f * h at the class of an endomorphism g is the sum, over the g-stable subspaces
@@ -382,103 +431,31 @@ lemma Hall.mul_simClassOf :
   simpa using
     sum_comap e.toLinearMap he fun W ↦ f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot)
 
-/-- For a finite field `k`, a finite-dimensional quotient `A` of `k[X]` carries a linear form `L`
-for which the pairing `(x, y) ↦ L (x * y)` is nondegenerate. -/
-lemma exists_nondegenerate_mul_form (I : Ideal k[X]) [Module.Finite k (k[X] ⧸ I)] :
-    ∃ L : Dual k (k[X] ⧸ I), BilinForm.Nondegenerate ((LinearMap.mul k (k[X] ⧸ I)).compr₂ L) := by
-  -- Let `k[X]` act on the dual of `A` by `(q • φ) x = φ (q • x)`. Over a principal ideal domain
-  -- some `L` has the same annihilator as the whole module.
-  let h_module : Module k[X] (Dual k (k[X] ⧸ I)) :=
-    compHom _ (R := k[X]ᵈᵐᵃ) (.toOpposite (.id k[X]) .all)
-  obtain ⟨L, hL⟩ : ∃ L : Dual k (k[X] ⧸ I), (toSpanSingleton k[X] (Dual k (k[X] ⧸ I)) L).ker =
-      Module.annihilator k[X] (Dual k (k[X] ⧸ I)) :=
-    exists_ker_toSpanSingleton_eq_annihilator k[X] (Dual k (k[X] ⧸ I))
-  refine ⟨L, .ofSeparatingLeft ?_⟩
-  rintro ⟨q⟩ hq
-  -- If `q` pairs to zero with everything then `q • L = 0`, so `q` kills every linear form `φ`;
-  -- evaluating `q • φ = 0` at `1` shows that `φ` vanishes on the class of `q`.
-  have h_ann : q ∈ Module.annihilator k[X] (Dual k (k[X] ⧸ I)) := hL.le (LinearMap.ext hq)
-  refine (forall_dual_apply_eq_zero_iff k _).mp fun φ ↦ ?_
-  have h_smul_eq_zero : q • φ = 0 := Module.mem_annihilator.mp h_ann φ
-  have h_eval : φ (q • 1) = 0 := LinearMap.congr_fun h_smul_eq_zero 1
-  -- The class of `q` is `q • 1`.
-  rwa [← mul_one q]
+@[simp]
+lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
+  refine TauCeti.HallAlgebra.ext_ofEnd fun _ g ↦ ?_
+  rw [hallEquiv_apply, simClassEquiv_symm_ofEnd, Hall.mul_simClassOf,
+    TauCeti.HallAlgebra.mul_ofEnd]
+  let e : StableSubspace g ≃ g.invtSubmodule :=
+    { toFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).2 W.2⟩
+      invFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).1 W.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  rw [← finsum_comp_equiv e.symm]
+  refine finsum_congr fun W ↦ ?_
+  simp [e, StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
+    Module.End.invtQuot_def]
 
-/-- Every endomorphism of a finite-dimensional space over a finite field is similar to its
-transpose. -/
-lemma simClassOf_eq_dualMap : simClassOf g = simClassOf g.dualMap := by
-  classical
-  -- By the structure theorem `V` is a product of cyclic modules `k[X] ⧸ (p i ^ n i)`, with `g`
-  -- acting as `X`.
-  obtain ⟨ι, h_fintype, p, -, n, ⟨e⟩⟩ :=
-    equiv_directSum_of_isTorsion (AEval.isTorsion_of_finiteDimensional k V g)
-  let E : V ≃ₗ[k] ∀ i, k[X] ⧸ k[X] ∙ p i ^ n i :=
-    AEval'.of g ≪≫ₗ (e ≪≫ₗ DFinsupp.linearEquivFunOnFintype).restrictScalars k
-  have h_fin : ∀ i, Module.Finite k (k[X] ⧸ k[X] ∙ p i ^ n i) := Finite.pi_iff.mp (.equiv E)
-  -- Each factor is identified with its dual by a pairing `L i (x * y)`; summing over the factors
-  -- identifies `V` with its dual.
-  choose L hL using fun i ↦ exists_nondegenerate_mul_form (k[X] ∙ p i ^ n i)
-  let D : V ≃ₗ[k] Dual k V :=
-    E ≪≫ₗ piCongrRight (fun i ↦ toDual _ (hL i)) ≪≫ₗ lsum k _ k ≪≫ₗ E.dualMap
-  -- Multiplication by `X` is self-adjoint for these pairings, so `D` carries `g` to its transpose.
-  refine simClassOf_eq_of_equiv D ?_
-  simp only [toDual, trans_apply, ← X_smul_of, LinearEquiv.restrictScalars_apply,
-    LinearEquiv.map_smul, LinearMap.lsum_apply, piCongrRight_apply, Pi.smul_apply,
-    linearEquivOfInjective_apply, map_sum, LinearMap.ext_iff, LinearMap.coe_sum, Finset.sum_apply,
-    LinearEquiv.dualMap_apply, coe_comp, coe_proj, Function.comp_apply, Function.eval, compr₂_apply,
-    mul_apply_apply, Algebra.smul_mul_assoc, LinearMap.dualMap_apply, Algebra.mul_smul_comm,
-    implies_true, D, E]
-
-open scoped Classical in
 /-- For finite `k`, the induction product makes the class functions a commutative ring. -/
-instance : CommRing (Hall k) := by
-  refine' { mul_assoc := _, .. } <;> intros <;> ext _ g
-  -- The laws of `0` and distributivity hold term by term; in `1 * a` only `W = ⊥` contributes,
-  -- in `a * 1` only `W = ⊤`.
-  any_goals solve
-    | simp [simClassOf_endOnQuot (g' := g) 1 _ ⟨⊥, _⟩ surjective_id rfl,
-        simClassOf_endOnSub (g := g) .id, finsum_eq_sum_of_fintype, injective_id, finrank_zero_iff,
-        subsingleton_iff_eq_bot, Subtype.coe_eq_iff, mul_add, sum_add_distrib, add_mul]
-  · -- Associativity. Both sides are sums over chains `U ≤ W` of stable subspaces: those of `W`
-    -- are those of the whole space below `W`, those of a quotient are those above its kernel.
-    have h_sums_sub (W : StableSubspace g) :=
-      sum_comap (g := W.endOnSub) W.val.subtype (congrFun rfl)
-    have h_sums_quot (W : StableSubspace g) :=
-      sum_comap (g := g) (g' := W.endOnQuot) W.val.mkQ (by intro; rfl)
-    simp_all only [ker_subtype, bot_le, filter_true, range_subtype, Subtype.coe_le_coe, sum_filter,
-      Subtype.forall, ker_mkQ, range_mkQ, le_top, Hall.mul_simClassOf, finsum_eq_sum_of_fintype,
-      Subtype.coe_eta, simClassOf_endOnSub_comap, sum_mul, ite_mul, mul_assoc, zero_mul, sum_comm,
-      simClassOf_endOnQuot_comap, mul_sum]
-    -- For `U ≤ W`, the quotient of `W` by `U` is the image of `W` in the quotient by `U`.
-    congr!
-    apply simClassOf_endOnQuot ((mkQ _).submoduleComap _) ?h_comm _ ?h_surj
-    case h_comm => tauto
-    case h_surj =>
-      rintro ⟨⟨x⟩⟩
-      tauto
-    simp [submoduleComap, ker_restrict]
-    rfl
-  · -- Commutativity. Replace `g` by its transpose on the right. Taking annihilators matches the
-    -- stable subspaces of `g` and of its transpose, and exchanges restriction and quotient up to
-    -- transposition.
-    nth_rw 2 [simClassOf_eq_dualMap]
-    rw [Hall.mul_simClassOf, Hall.mul_simClassOf, finsum_eq_sum_of_fintype,
-      finsum_eq_sum_of_fintype]
-    refine sum_nbij' (⟨dualAnnihilator ·, by aesop⟩)
-      (⟨dualCoannihilator ·, by grind [mem_dualCoannihilator, g.dualMap_apply]⟩) ?_ ?_ ?_ ?_ ?_
-    all_goals simp_intro W [Subspace.dualCoannihilator_dualAnnihilator_eq]
-    rw [simClassOf_eq_dualMap, mul_comm, simClassOf_eq_dualMap,
-      simClassOf_endOnSub W.val.mkQ.dualMap, simClassOf_endOnQuot W.val.subtype.dualMap]
-    · -- The transpose of the inclusion of `W` intertwines the transposes.
-      aesop
-    · exact dualMap_surjective_of_injective (Submodule.injective_subtype _)
-    · -- The kernel of the transposed inclusion is the annihilator of `W`.
-      aesop
-    · -- The transpose of the quotient map intertwines the transposes.
-      aesop
-    · exact dualMap_injective_of_surjective (mkQ_surjective _)
-    · -- The image of the transposed quotient map is the annihilator of `W`.
-      aesop (add simp [range_dualMap_mkQ_eq])
+instance : CommRing (Hall k) where
+  mul_assoc a b c := hallEquiv.injective (by simp [mul_assoc])
+  one_mul a := hallEquiv.injective (by simp)
+  mul_one a := hallEquiv.injective (by simp)
+  left_distrib a b c := hallEquiv.injective (by simp [mul_add])
+  right_distrib a b c := hallEquiv.injective (by simp [add_mul])
+  zero_mul a := hallEquiv.injective (by simp)
+  mul_zero a := hallEquiv.injective (by simp)
+  mul_comm a b := hallEquiv.injective (by simp [mul_comm])
 
 /-! ### The constant function 1 is a unit -/
 
@@ -507,21 +484,9 @@ instance : Algebra ℂ (Hall k) := by
 /-- Over a finite field `k`, the constant function `𝟙` on similarity classes of square matrices of
 all sizes is invertible for the induction product. -/
 lemma Hall.isUnit_constOne : IsUnit (constOne : Hall k) := by
-  -- `(1 - constOne) ^ i` vanishes in dimensions below `i`, so the geometric series in
-  -- `1 - constOne` is a finite sum at each class; its sum inverts `constOne = 1 - (1 - constOne)`.
-  have h_sum : Summable fun i : ℕ ↦ (1 - constOne : Hall k) ^ i := by
-    refine Pi.summable.mpr fun c ↦ summable_of_ne_finset_zero (s := Finset.range (c.dim + 1))
-      fun i hi ↦ ?_
-    exact one_sub_constOne_pow_apply_eq_zero i c (by simpa [Nat.succ_le_iff] using hi)
-  -- The product is continuous: each of its values is a finite sum of products of values.
-  have h_topRing : IsTopologicalRing (Hall k) := by
-    refine { continuous_mul := continuous_pi fun c ↦ ?_ }
-    rw [← simClassOf_out c]
-    simp only [mul_simClassOf, finsum_eq_sum_of_fintype]
-    fun_prop
-  have h_geom : constOne * ∑' i : ℕ, (1 - constOne : Hall k) ^ i = 1 := by
-    simpa only [sub_sub_cancel] using h_sum.one_sub_mul_tsum_pow
-  exact .of_mul_eq_one _ h_geom
+  obtain ⟨g, hg⟩ := (TauCeti.HallAlgebra.isUnit_constOne (k := k)).exists_right_inv
+  refine .of_mul_eq_one (hallEquiv.symm g) (hallEquiv.injective ?_)
+  simpa only [hallEquiv_mul, hallEquiv_constOne, Equiv.apply_symm_apply, hallEquiv_one] using hg
 
 end
 
@@ -591,8 +556,21 @@ section MackeyFormula
 
 open Module Submodule.Quotient StableSubspace Free LinearMap Fintype QuotientAddGroup
 
-variable {k V W : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Module.Finite k V]
-  [AddCommGroup W] [Module k W] [Module.Finite k W]
+variable {k V W : Type*} [Field k] [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
+
+/-- Any maps `B → A` and `W ⧸ B → V ⧸ A` are induced by one map `W → V` that takes `B` into `A`. -/
+lemma exists_restrict_eq_and_mapQ_eq {A : Submodule k V} {B : Submodule k W} (α : B →ₗ[k] A)
+    (β : W ⧸ B →ₗ[k] V ⧸ A) :
+    ∃ (y : W →ₗ[k] V) (hy : ∀ w ∈ B, y w ∈ A), y.restrict hy = α ∧ B.mapQ A y hy = β := by
+  -- Extend `α` to `c : W → A`, lift `β` to `r : W ⧸ B → V`, and add.
+  obtain ⟨c, rfl⟩ : ∃ g : W →ₗ[k] A, g ∘ₗ B.subtype = α := α.exists_extend
+  obtain ⟨r, rfl⟩ := projective_lifting_property _ β A.mkQ_surjective
+  refine ⟨A.subtype ∘ₗ c + r ∘ₗ B.mkQ, fun w hw ↦ by simp [(mk_eq_zero _).mpr hw], ?_, ?_⟩
+  all_goals
+    ext w
+    simp [(mk_eq_zero _).mpr]
+
+variable [Finite k] [Module.Finite k V] [Module.Finite k W]
   (F H : Hall k) (a : End k V) (b : End k W)
 
 /-- The block average of `F` at the classes of `a` and `b` is the average of `F` over the block maps
@@ -609,19 +587,6 @@ lemma blockAverage_simClassOf :
       ∀ x, f ((simClassOf b).out.2 x) = b (f x) := exists_equiv_simClassOf_out b
   refine finMean_equiv (f.arrowCongr e).symm.toEquiv fun x ↦ congrArg F ?_
   exact simClassOf_eq_of_equiv (f.prodCongr e) (by simp [he, hf])
-
-omit [Finite k] [Module.Finite k V] [Module.Finite k W] in
-/-- Any maps `B → A` and `W ⧸ B → V ⧸ A` are induced by one map `W → V` that takes `B` into `A`. -/
-lemma exists_restrict_eq_and_mapQ_eq {A : Submodule k V} {B : Submodule k W} (α : B →ₗ[k] A)
-    (β : W ⧸ B →ₗ[k] V ⧸ A) :
-    ∃ (y : W →ₗ[k] V) (hy : ∀ w ∈ B, y w ∈ A), y.restrict hy = α ∧ B.mapQ A y hy = β := by
-  -- Extend `α` to `c : W → A`, lift `β` to `r : W ⧸ B → V`, and add.
-  obtain ⟨c, rfl⟩ : ∃ g : W →ₗ[k] A, g ∘ₗ B.subtype = α := α.exists_extend
-  obtain ⟨r, rfl⟩ := projective_lifting_property _ β A.mkQ_surjective
-  refine ⟨A.subtype ∘ₗ c + r ∘ₗ B.mkQ, fun w hw ↦ by simp [(mk_eq_zero _).mpr hw], ?_, ?_⟩
-  all_goals
-    ext w
-    simp [(mk_eq_zero _).mpr]
 
 /-- The right side of Mackey's formula written out: a sum over the pairs `P = (A, B)` of stable
 subspaces of `a` and `b` of the mean, over the maps `B → A` and `W ⧸ B → V ⧸ A`, of `F` at the block
@@ -793,15 +758,16 @@ open Module Pointwise LinearMap GeneralLinearGroup StableSubspace Submodule Fins
 
 attribute [local instance low] Fintype.ofFinite
 
-variable {k V ι : Type*} [Field k] [Finite k] [AddCommGroup V] [Module k V] [Module.Finite k V]
-  {F H : Hall k} {a : End k V} (n : ℕ) (X A B : Hall k) [Fintype ι]
+variable {k V ι : Type*} [Field k] [AddCommGroup V] [Module k V] [Module.Finite k V]
+  {F H : Hall k} {a : End k V}
 
-omit [Finite k] in
 /-- The chosen representative of the class of `a` is the identity if and only if `a` is. -/
 lemma simClassOf_out_eq_one_iff :
     (∀ x : Fin (Quot.out (simClassOf a)).fst → k, (simClassOf a).out.2 x = x) ↔ a = 1 := by
   obtain ⟨e, he⟩ := exists_equiv_simClassOf_out a
   simp [e.surjective.forall, ← he, LinearMap.ext_iff]
+
+variable [Finite k] (n : ℕ) (X A B : Hall k) [Fintype ι]
 
 /-- The pairing `New.Hall.rankInner` in rank `dim V` is the mean over the automorphisms of `V`. -/
 lemma rankInner_eq_classInner_simClassOf :
@@ -947,8 +913,16 @@ section SkewOperator
 
 open Module Finset
 
-variable {k : Type*} [Field k] [Finite k]
-  {F H c f : Hall k} {d n : ℕ} {o : SimClass k} (hc : c.IsCuspidal) (hd : d ≠ 0)
+variable {k : Type*} [Field k] {F H c f : Hall k} {d n : ℕ} {o : SimClass k}
+
+/-- The only class of dimension `0` is that of the zero map of the zero space. -/
+lemma eq_simClassOf_zero_of_dim_eq_zero (h_dim : o.dim = 0) :
+    o = simClassOf (0 : End k (Fin 0 → k)) := by
+  -- Both spaces are zero, so any isomorphism intertwines the maps.
+  rw [← simClassOf_out o]
+  exact simClassOf_eq_of_equiv (.funCongrLeft k k (finCongr h_dim.symm)) (by subsingleton)
+
+variable [Finite k] (hc : c.IsCuspidal) (hd : d ≠ 0)
 
 /-- Here `rankInner m F₁ F₂` is the average over g ∈ GL_m(k) of conj F₁(g)·F₂(g), and `skew d f F`
 sends a class a to the average over b ∈ GL_d(k) of conj f(b) times the block average
@@ -960,17 +934,9 @@ lemma rankInner_mul_eq_rankInner_skew (hf : ∀ c : SimClass k, c.dim ≠ d → 
   -- In the expansion `rankInner_mul_eq_sum_skew` over the sizes (p, q) of the two diagonal blocks
   -- only (p, q) = (n, d) survives, as `f` vanishes off dimension `d`.
   rw [mul_comm, rankInner_mul_eq_sum_skew, sum_eq_single_of_mem (n, d) (by simp [add_comm])]
-  intro p hp hne
+  intro p _ _
   have h_size : p.2 ≠ d := by grind [HasAntidiagonal.mem_antidiagonal]
   simp [hf, h_size, rankInner, skew]
-
-omit [Finite k] in
-/-- The only class of dimension `0` is that of the zero map of the zero space. -/
-lemma eq_simClassOf_zero_of_dim_eq_zero (h_dim : o.dim = 0) :
-    o = simClassOf (0 : End k (Fin 0 → k)) := by
-  -- Both spaces are zero, so any isomorphism intertwines the maps.
-  rw [← simClassOf_out o]
-  exact simClassOf_eq_of_equiv (.funCongrLeft k k (finCongr h_dim.symm)) (by subsingleton)
 
 @[simp]
 lemma mul_apply_of_dim_zero (h_dim : o.dim = 0) : (F * H) o = F o * H o := by
@@ -992,7 +958,7 @@ lemma rankInner_mul_of_isCuspidal :
   -- sizes (d, 0) and (0, d) contribute.
   have h_sum : rankInner d (F * H) c = rankInner d F (skew 0 H c) + rankInner 0 F (skew d H c) := by
     rw [rankInner_mul_eq_sum_skew, sum_eq_add (d, 0) (0, d) (by simp [hd]) _ (by simp) (by simp)]
-    rintro ⟨p, q⟩ h_mem ⟨h_ne_d0, h_ne_0d⟩
+    rintro ⟨p, q⟩ h_mem ⟨_, _⟩
     -- any other pair of sizes has both positive, and there `blockAverage` of `c` vanishes
     have h_add : p + q = d := HasAntidiagonal.mem_antidiagonal.1 h_mem
     have hp : p ≠ 0 := by grind
@@ -1082,7 +1048,7 @@ lemma exists_eq_evalGL {Y : GL n k → ℂ} (h_conj : IsClassFunction Y) :
     ∃ X : Hall k, Y = Hall.evalGL X := by
   -- Matrices in the same similarity class are conjugate, by the matrix of the intertwiner `e`.
   refine (factorsThrough_iff Y).1 fun g l h_cls ↦ ?_
-  obtain ⟨e, he⟩ := simClassOf_eq_iff.1 h_cls.symm
+  obtain ⟨e, _⟩ := simClassOf_eq_iff.1 h_cls.symm
   have h_g : g = toLin.symm (.ofLinearEquiv e) * l * (toLin.symm (.ofLinearEquiv e))⁻¹ := by
     simp_all [← toLin.injective.eq_iff, eq_mul_inv_iff_mul_eq, Units.ext_iff, DFunLike.ext_iff]
   rw [h_g, h_conj l]
@@ -1102,7 +1068,7 @@ lemma classInner_evalGL_prod [Finite k] {s : Finset ι} (hs : ∀ i : n, b i ∈
   -- Induction on the set of levels, removing the largest level `m`.
   induction s using induction_on_max generalizing n X with
   | empty => simp_all [← isEmpty_iff, classInner, Hall.evalGL, eq_simClassOf_zero_of_dim_eq_zero]
-  | insert m s hm ih => ?_
+  | insert m s _ ih => ?_
   -- With the indices of level `m` put first by `e`, the matrix `M g` of an element of `parabolic b`
   -- has a zero upper right block and invertible diagonal blocks.
   let e := sumCompl (b · = m)

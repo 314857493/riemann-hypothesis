@@ -87,7 +87,7 @@ lemma fockPairing_toPoly_nablaBasis_eq_mulVec (k : WeylIndexFamily n κ) :
   simp [Fintype.linearCombination_apply, mulVec.eq_1 _ (weylGramOver *ᵥ ξ), dotProduct, h_entry,
     mul_comm]
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- The kernel at the permutation array of the row numbering `rowEquivFin` is the product of the
 leading minors with the rows renamed, so its Fock pairing with itself is the hook number. -/
 lemma fockPairing_weylKernel_permArray_self :

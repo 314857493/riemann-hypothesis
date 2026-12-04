@@ -545,24 +545,20 @@ lemma sum_coeff_invOfUnit_smul_eq {R V : Type*} [CommRing R] [Algebra R ℂ] [Ad
 /-- Let `π` be a complex representation of the finite adelic unitary group `Gf E n` on `W`, and let
 `w` be a finite place of the CM field `E` that is split, so `star w ≠ w` (witnessed by `hw`). If a
 ℂ-linear subspace `N` of the endomorphisms of `W` contains the Hecke polynomial operator
-`heckePolyOp π hw X = ∑ i ≤ n, (-X)^i q^(i choose 2) T_{w,i}` for every `X : ℂ`, then `N` contains
-the Hecke operator `heckeSplit π hw i` (that is, `T_{w,i}`) for every `i`. -/
+`heckePolyOp π hw X = ∑ i ≤ n, (-X)^i q^(i choose 2) T_{w,i}` at the integers `X = 0, …, n`,
+then `N` contains the Hecke operator `heckeSplit π hw i` (that is, `T_{w,i}`) for every `i`. -/
 theorem heckeSplit_mem_of_heckePolyOp (N : Submodule ℂ (Module.End ℂ W))
-    (hN_mem : ∀ X : ℂ, heckePolyOp π hw X ∈ N) (i : ℕ) :
+    (hN_mem : ∀ j : Fin (Fintype.card n + 1), heckePolyOp π hw (j : ℕ) ∈ N) (i : ℕ) :
     heckeSplit π hw i ∈ N := by
   by_cases hi : i ∈ range (Fintype.card n + 1)
-  · -- modulo `N` the Hecke polynomial vanishes at every point, so its coefficients vanish
-    let a (j : ℕ) : Module.End ℂ W ⧸ N := (w.q ^ j.choose 2 : ℂ) • N.mkQ (heckeSplit π hw j)
-    have h_eval (U : ℂ) : ∑ j ∈ range (Fintype.card n + 1), U ^ j • a j = 0 := by
-      have h_zero : N.mkQ (heckePolyOp π hw (-U)) = 0 :=
-        (Submodule.Quotient.mk_eq_zero N).mpr (hN_mem (-U))
-      simpa [a, hw, mul_smul, heckePolyOp, heckePolyEval] using h_zero
-    have h_a_zero : a i = 0 :=
-      TauCeti.eq_zero_of_forall_sum_range_pow_smul_eq_zero h_eval (Finset.mem_range.mp hi)
-    -- the factor, a power of `q`, is nonzero
-    have h_mkQ : N.mkQ (heckeSplit π hw i) = 0 :=
-      (smul_eq_zero.mp h_a_zero).resolve_left (by simp [w.q_bounds])
-    rwa [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h_mkQ
+  · -- Evaluate at 0, …, n and interpolate the coefficients at the distinct points 0, …, −n.
+    have h_coeff : (w.q ^ i.choose 2 : ℂ) • heckeSplit π hw i ∈ N := by
+      apply TauCeti.mem_of_forall_sum_range_pow_smul_mem N
+        (x := fun j : Fin (Fintype.card n + 1) ↦ -(j.val : ℂ))
+        (neg_injective.comp (Nat.cast_injective.comp Fin.val_injective)) _ (Finset.mem_range.mp hi)
+      intro j
+      simpa [heckePolyOp, heckePolyEval, mul_smul] using hN_mem j
+    exact (N.smul_mem_iff (by simp [w.q_bounds] : (w.q ^ i.choose 2 : ℂ) ≠ 0)).1 h_coeff
   · -- for `i > card n` the double coset `basicDoubleCoset` is empty and the operator is zero
     have h_gt : Fintype.card n < i := by simpa [Nat.add_one_le_iff] using hi
     have h_empty : basicDoubleCoset n w i = ∅ :=
@@ -579,7 +575,7 @@ theorem exists_heckeSplit_eq_smul (p : ℂ → ℂ) :
       zero_mem' := ⟨0, by simp⟩
       add_mem' := fun ⟨c, hc⟩ ⟨d, hd⟩ ↦ ⟨c + d, by simp +contextual [hc, hd, add_smul]⟩
       smul_mem' := fun a _ ⟨c, hc⟩ ↦ ⟨a * c, by simp +contextual [hc, mul_smul]⟩ }
-  choose t ht using heckeSplit_mem_of_heckePolyOp N fun T ↦ ⟨p T, fun _ hy ↦ hy.2 T⟩
+  choose t ht using heckeSplit_mem_of_heckePolyOp N fun j ↦ ⟨p (j : ℕ), fun _ hy ↦ hy.2 (j : ℕ)⟩
   exact ⟨t, fun y hy i ↦ ht i y hy⟩
 
 end SphericalHecke

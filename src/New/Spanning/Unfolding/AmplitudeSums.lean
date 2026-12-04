@@ -135,7 +135,7 @@ lemma besselFn_mul_of_mem_classUnipotent {c : S.Classes} (u : S.classUnipotent c
     S.besselFn side (S.ratToInf u * y) = S.besselFn side y := by
   -- `besselFn` changes by the inverse of `unipotentChar`. The conjugate of `u` by the
   -- representative of `c` lies in `S.principalLevel`, so the character has at `u` its value at `1`.
-  obtain ⟨hu_besselU, hu_level⟩ := u.property
+  obtain ⟨hu_besselU, _⟩ := u.property
   have h_char : S.unipotentChar (S.ratToFin u) = 1 := by
     simp_all [unipotentChar_eq_of_mem_principalLevel (one_mem _) _ c.out]
   simp [besselFn_ratToInf_mul hu_besselU, h_char]
@@ -853,7 +853,7 @@ lemma amplitudeSum_besselU_mul (hT : S.IsStable T) {u u' : S.latticeStabilizer}
   have approx (d : S.Classes) {v : S.latticeStabilizer} (hv : v.val ∈ besselU) :
       ∃ x : S.G E, x ∈ besselU ∧ x ∈ S.termsOver d (S.reduction v) d ∧
         S.unipotentChar (S.ratToFin x) = S.unipotentChar v := by
-    obtain ⟨x, hx, ⟨k, hk⟩, hψ⟩ := exists_rat_approx_unipotentChar_eq d hv
+    obtain ⟨x, hx, ⟨k, _⟩, hψ⟩ := exists_rat_approx_unipotentChar_eq d hv
     exact ⟨x, hx, ⟨v * k, by simp_all⟩, hψ⟩
   obtain ⟨x, hx, hx_over, hψ⟩ := approx c hu
   obtain ⟨x', hx', hx'_over, hψ'⟩ := approx c' hu'

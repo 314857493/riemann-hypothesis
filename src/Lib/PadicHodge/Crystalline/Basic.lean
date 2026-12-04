@@ -562,7 +562,7 @@ lemma mono (h_le : F' ≤ F) : IsAdmissible ρ F' := by
 `F` (hypothesis `hf`). Then the map `1 ⊗ f` sends `Bmax ⊗ T` into the span of the periods of `ρ'`
 fixed along `F`. -/
 lemma periodTensorMap_mem_span_fixedPeriods
-    {f : T →ₗ[ℤ_[p]] T'} (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (ρ g x) = ρ' g (f x))
+    (hf : ∀ᶠ g : Γ in F, ∀ x : T, f (ρ g x) = ρ' g (f x))
     (x : Bmax ⊗[ℤ_[p]] T) :
     periodTensorMap Bmax Bmax f x ∈ span Bmax (fixedPeriods ρ' Bmax F) := by
   -- `x` is in the span of the periods of `ρ`, which `1 ⊗ f` maps to periods of `ρ'`

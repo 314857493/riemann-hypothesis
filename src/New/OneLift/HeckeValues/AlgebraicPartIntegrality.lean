@@ -361,7 +361,7 @@ lemma integralAlgebraicPart_mem_integralAway :
     AutChar.exists_classGroup_char_eq_of_hasWeight_zero ϑ.hasWeight ϑ.tamePart_eq_one
   rw [h ϑ rfl]
   refine sum_mem fun a _ ↦ mul_mem (hc a) ?_
-  intro l _ hl j
+  intro l _ _ j
   rw [← hχ]
   have horder := χ.isOfFinOrder (isOfFinOrder_of_finite (u a : AdelicU1ClassGroup ϑ.Q))
   exact (j.isOfFinOrder (Circle.coeHom.isOfFinOrder horder)).norm_eq_one.le

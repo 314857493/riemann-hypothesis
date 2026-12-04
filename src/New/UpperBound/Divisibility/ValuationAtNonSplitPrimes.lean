@@ -332,7 +332,7 @@ lemma IsMarked.ω_ofSplitPlaces_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.Twist) 
   -- entries. The count with charges bounds the jets, and the rest is counted by boxes.
   classical
   have hp_pos : 0 < (p : ℝ) := mod_cast hp.out.pos
-  obtain ⟨J, u, v, hJ, hu, hv, rfl⟩ : ∃ (J : FinPlace D.E → Finset (D.X (j + 1)))
+  obtain ⟨J, u, v, hJ, _, _, rfl⟩ : ∃ (J : FinPlace D.E → Finset (D.X (j + 1)))
       (u v : (l : Λ) → GL (D.X (j + 1)) (LocField l.val)),
       (∀ l ∈ Λ, #(J l) ≤ D.ceilLogLifts p) ∧ (∀ l : Λ, u l ∈ localIntGL (D.X (j + 1)) l.val) ∧
       (∀ l : Λ, v l ∈ localIntGL (D.X (j + 1)) l.val) ∧ g = u * neighborDiagonal p Λ J * v :=
@@ -384,7 +384,7 @@ lemma IsMarked.notMem_asIdeal (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
     algebraMap (NumberField.RingOfIntegers P.K) (NumberField.RingOfIntegers D.E) D.piMBar ∉
       l.asIdeal ∧
     ↑D.N ∉ l.asIdeal := by
-  obtain ⟨-, -, hp_notDvd⟩ : ¬p ∣ D.M ∧ p ≠ D.N ∧ ¬p ∣ D.M * D.N := hΛ.not_dvd_M_mul_N
+  obtain ⟨-, -, _⟩ : ¬p ∣ D.M ∧ p ≠ D.N ∧ ¬p ∣ D.M * D.N := hΛ.not_dvd_M_mul_N
   have h_level : ↑ϑ.normQ ∉ l.asIdeal := l.isPrime.notMem_of_isCoprime_of_mem hQ.cast
     (hΛ.natCast_mem_asIdeal hl)
   -- In the prime `l` above `p` the product `D.M * D.N = D.piM * star D.piM * D.N` is not contained.
@@ -401,7 +401,7 @@ by a power of the splitting character fixed by the rank, is unramified. -/
 lemma IsMarked.charUnramifiedAt_rankTwist (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
     {l : FinPlace D.E} (hl : l ∈ Λ) (j k : ℕ) :
     CharUnramifiedAt (rankTwist (D.chainChar ϑ j) (D.X k)).baseChange.finPart l := by
-  obtain ⟨h_level, h_piM, h_piMBar, h_N⟩ := hΛ.notMem_asIdeal hQ hl
+  obtain ⟨h_level, _, _, _⟩ := hΛ.notMem_asIdeal hQ hl
   have h_notMem_Q : l ∉ ϑ.Q ∧ star l ∉ ϑ.Q :=
     not_or.1 fun h_mem ↦ h_level (D.normQ_mem_and_notMem_of_mem_Q ϑ h_mem).left
   -- The tame part is trivial at `l` and `star l`: they are neither chosen places nor in `ϑ.Q`.
@@ -416,7 +416,7 @@ lemma IsWeakChainDatum.projOn_translateDatum_eq_self (H : IsWeakChainDatum ϑ Ψ
     (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
     {x : D.Translations} (hx : x ∈ Ψ.support) (j : ℕ) :
     Space.projOn (homX j) {l} (D.translateDatum x j).val = (D.translateDatum x j).val := by
-  obtain ⟨h_level, h_piM, h_piMBar, h_N⟩ := hΛ.notMem_asIdeal hQ hl
+  obtain ⟨_, _, _, _⟩ := hΛ.notMem_asIdeal hQ hl
   -- It suffices that `l` and `star l` avoid the level, and that neither is a chosen place.
   refine D.projOn_translateDatum (D.mem_integralAfter_of_mem_admissibleTranslations
     (H.support_subset _ hx) ?_)

@@ -136,7 +136,7 @@ open AlgebraTensorModule in
 /-- Let `f i : T' → S i` (`i : κ`, `κ` finite) be `ℤ_[p]`-linear maps that are jointly injective:
 only `0` is sent to `0` by all of them. Then the family of base changes `Bmax ⊗ T' → Bmax ⊗ S i`
 has a `Bmax`-linear left inverse. -/
-lemma exists_leftInverse_baseChange (f : ∀ i : κ, T' →ₗ[ℤ_[p]] S i)
+lemma exists_leftInverse_baseChange
     (h_inj : ∀ x : T', (∀ i : κ, f i x = 0) → x = 0) :
     ∃ Ψ : ((i : κ) → Bmax ⊗[ℤ_[p]] S i) →ₗ[Bmax] Bmax ⊗[ℤ_[p]] T',
       LeftInverse Ψ fun (x : Bmax ⊗[ℤ_[p]] T') (i : κ) ↦ (f i).baseChange Bmax x := by
@@ -398,7 +398,10 @@ lemma tensorAction_mem_Dpcris (n : ℕ) (t : Γ) {d : Bmax ⊗[ℤ_[p]] T}
         simp [← map_mul, mul_assoc]
     _ = tensorAction Bmax (ofAdd n, toGp t) (ρ t) d := congrArg _ hg
 
-include h hs in
+section LinearFrobProps
+
+include h hs
+
 /-- Multiplicativity of the linear Frobenius: for `ρ` potentially crystalline (`h`) and Weil pairs
 `(toGp s, m)` (`hs`) and `(toGp t, k)` (`ht`), one has `β_{st, m+k} = β_{s,m} β_{t,k}`, where
 `β_{s,m}` is `linearFrob ρ s m`. -/
@@ -410,7 +413,6 @@ lemma linearFrob_mul (ht : IsWeilPair (toGp t) k) :
     linearFrob_apply h hs (tensorAction_mem_Dpcris k t hd), tensorAction_tensorAction]
   simp
 
-include h hs in
 /-- For `ρ` potentially crystalline (`h`) and `(toGp s, m)` a Weil pair (`hs`),
 `β_{s^n, n m} = β_{s,m}^n` for every natural number `n`, where `β_{s,m}` is `linearFrob ρ s m`. -/
 lemma linearFrob_pow (n : ℕ) : linearFrob ρ (s ^ n) (n * m) = linearFrob ρ s m ^ n := by
@@ -423,7 +425,6 @@ lemma linearFrob_pow (n : ℕ) : linearFrob ρ (s ^ n) (n * m) = linearFrob ρ s
     exact mem_of_mem_nhds (mem_comap'.mp hd) toGp.map_one
   | succ n ih => rw [pow_succ s n, add_one_mul, linearFrob_mul h (hs.pow n) hs, ih, pow_succ]
 
-include h hs in
 /-- Let `ρ`, `ρ'` be potentially crystalline (`h`, `h'`) and let `(toGp s, m)` be a Weil pair
 (`hs`), meaning `toGp s` acts on the residue field of Q̄_p's valuation ring as
 `x ↦ x ^ (1 / p ^ m)`. Here `linearFrob ρ s m` is the `Bmax`-linear endomorphism of `Bmax ⊗ T` that
@@ -443,13 +444,11 @@ lemma baseChange_linearFrob (h' : IsPotentiallyCrystalline ρ') (f : T →ₗ[�
   simp_all [fixedPeriods.periodTensorMap_mem hf_near, tensorAction_periodTensorMap hf_s,
     baseChange_eq_periodTensorMap]
 
-include h hs in
 /-- For `ρ` potentially crystalline (`h`) and `(toGp s, m)` a Weil pair (`hs`), the action of `a` in
 `R` on `Bmax ⊗ T` (`coeffEnd`) commutes with `linearFrob ρ s m`. -/
 lemma commute_coeffEnd_linearFrob (a : R) : Commute (coeffEnd R T a) (linearFrob ρ s m) :=
   ext (baseChange_linearFrob h hs h _ (by simp))
 
-include h hs in
 /-- Let `ρ` be potentially crystalline (`h`), `(toGp s, m)` a Weil pair (`hs`), and let `σ` be the
 twist of `ρ` by the power `-d` of the cyclotomic character `χ = cyclotomicGp ∘ toGp` (`hσ`). Then
 the operator `β_{s,m} = linearFrob σ s m` of `σ` equals `p ^ (m d)` times that of `ρ`. -/
@@ -471,6 +470,8 @@ lemma linearFrob_twist_cyclotomicGp (d : ℕ)
   -- Cancel the unit `u` on both sides; `Bmax.pUnit` is `p`.
   change linearFrob σ s m y = (p : Bmax) ^ (m * d) • linearFrob ρ s m y
   simpa [mul_smul, zpow_mul, pow_mul, Bmax.coe_pUnit, h, hs, hy] using h_beta
+
+end LinearFrobProps
 
 end
 
@@ -780,7 +781,7 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
       (fun g hg ↦ ?_) fun s hs ↦ ?_)
   · -- Write `toGp g = i * toGp t` with `i` in inertia and `toGp t ∈ V`; both `t` and `g / t` fix
     -- `y`.
-    obtain ⟨i, hi, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
+    obtain ⟨i, _, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
     obtain ⟨t, ht, rfl⟩ := hV hv
     have h_weil : IsWeilPair (toGp (g / t)) 0 := by simpa [isWeilPair_zero_iff, ← h_eq]
     have h_t : tensorAction Bmax (toGp t) (ρ t) y = y := ht

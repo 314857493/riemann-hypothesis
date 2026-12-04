@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.PadicComparison.Descent.TestCategory
@@ -511,7 +512,8 @@ private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpa
     have := σ_ne x; have := σ_ne (x + y); have := σ_ne (x - y)
     have := σ_ne (l + (x + y)); have := σ_ne (l + (x - y))
     field_simp
-  obtain ⟨B, σ_add, hB_symm⟩ := exists_factor_of_automorphy (L := L) σ_ne h_log
+  obtain ⟨B, σ_add, hB_symm⟩ :=
+    TauCeti.exists_factor_of_automorphy (L := L) σ_ne h_log
   have σ_double_mem (l : V) (hl : l ∈ L) : σ (l + l) = σ l ^ 4 * exp (q l l) := by
     rw [σ_double, hL l hl, C_zero, mul_one]
   exact ⟨σ, B, σ_ne, σ_an, σ_add, isAppellHumbert_of_double_eq σ_ne σ_double_mem σ_add hB_symm⟩

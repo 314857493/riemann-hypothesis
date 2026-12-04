@@ -106,8 +106,8 @@ open CategoryTheory AlgebraicGeometry Ideal CommRingCat Finset Quotient Spec ULi
 /-- Let `φ` map `T` to a valuation ring, and let `x` be neither zero nor a unit. If the product of
 `n` ideals `𝔮 l` lies in `α` and `x ^ (n + 1)` divides `φ α`, then `x` divides `φ (𝔮 l)` for
 some `l`. -/
-lemma New.Variety.exists_factor_forall_dvd {T V J : Type*} [CommRing T] [CommRing V] [IsDomain V]
-    [ValuationRing V] [Fintype J] (φ : T →+* V) {α : Ideal T} {𝔮 : J → Ideal T}
+lemma New.Variety.exists_factor_forall_dvd {T V J : Type*} [CommSemiring T] [CommRing V]
+    [IsDomain V] [ValuationRing V] [Fintype J] (φ : T →+* V) {α : Ideal T} {𝔮 : J → Ideal T}
     (h𝔮 : ∏ l : J, 𝔮 l ≤ α) {x : V} (hx_ne : x ≠ 0) (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Fintype.card J + 1) ∣ φ r) :
     ∃ l : J, ∀ r ∈ 𝔮 l, x ∣ φ r := by

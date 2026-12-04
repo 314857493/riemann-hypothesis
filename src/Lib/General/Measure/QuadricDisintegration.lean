@@ -4,12 +4,8 @@ public import TauCeti.MeasureTheory.Constructions.Polish.Units
 import TauCeti.MeasureTheory.Measure.Disintegration.Continuous
 public import Aesop.BuiltinRules
 public import Mathlib.Order.CompletePartialOrder
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.Topology.Separation.CompletelyRegular
-import TauCeti.Topology.Algebra.Group.Units
 public import Lib.General.Groups.CongruenceSubgroups
 import Lib.Adelic.QuotientMeasure.Basic
-import Lib.Adelic.Witt.WittTheorem
 import Lib.Base
 import Lib.General.Measure.HaarModulus
 
@@ -308,7 +304,7 @@ lemma measurePreserving_mulVec_of_modulus_det_one
   ⟨by fun_prop, by rw [map_mulVec_volume ι T h_unit, h_modulus, inv_one, one_smul]⟩
 
 /-- A matrix T over a place A whose determinant d satisfies d̄d = 1 preserves the volume of A^ι. -/
-lemma measurePreserving_mulVec (T : Matrix ι ι A) (h_det_norm : star T.det * T.det = 1) :
+lemma measurePreserving_mulVec (h_det_norm : star T.det * T.det = 1) :
     MeasurePreserving (T *ᵥ ·) := by
   have h_sq : P.modulus T.det ^ 2 = 1 ^ 2 := by
     simpa [modulus_star, sq] using congrArg P.modulus h_det_norm
@@ -318,19 +314,19 @@ lemma measurePreserving_mulVec (T : Matrix ι ι A) (h_det_norm : star T.det * T
 variable {T b μ}
 
 @[simp]
-lemma modulus_inv (u : Aˣ) : P.modulus ↑u⁻¹ = (P.modulus u)⁻¹ :=
+lemma modulus_inv : P.modulus ↑u⁻¹ = (P.modulus u)⁻¹ :=
   ENNReal.eq_inv_of_mul_eq_one_left (by rw [← map_mul, Units.inv_mul, map_one])
 
 @[simp]
-lemma modulus_ne_zero_and_ne_top (u : Aˣ) : P.modulus u ≠ 0 ∧ P.modulus u ≠ ∞ :=
+lemma modulus_ne_zero_and_ne_top : P.modulus u ≠ 0 ∧ P.modulus u ≠ ∞ :=
   isUnit_iff.1 (u.isUnit.map P.modulus)
 
-lemma modulus_ne_zero (u : Aˣ) : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
+lemma modulus_ne_zero : P.modulus u ≠ 0 := (modulus_ne_zero_and_ne_top u).left
 
-lemma modulus_ne_top (u : Aˣ) : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
+lemma modulus_ne_top : P.modulus u ≠ ∞ := (modulus_ne_zero_and_ne_top u).right
 
 /-- Multiplication by a unit u maps the volume of A to (`modulus` u)⁻¹ times itself. -/
-lemma map_mul_volume (u : Aˣ) : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
+lemma map_mul_volume : volume.map (u.val * ·) = (P.modulus u)⁻¹ • volume := by
   -- The case of a `1 × 1` matrix in `map_mulVec_volume`, carried along `(Fin 1 → A) ≃ A`.
   let e : (Fin 1 → A) ≃ᵐ A := MeasurableEquiv.funUnique (Fin 1) A
   have h_eval : MeasurePreserving e := volume_preserving_funUnique (Fin 1) A

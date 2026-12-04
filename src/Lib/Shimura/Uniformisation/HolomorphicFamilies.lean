@@ -403,7 +403,6 @@ lemma lift {A : Over (Spec ⟨ℂ⟩)} {N : LineBundle A.left ι} (hN : N.IsProj
   have h_proper : IsProper A.hom := hN.isProper
   refine of_jointly_mono ![CartesianMonoidalCategory.fst A A, CartesianMonoidalCategory.snd A A]
     (h_emb := fun _ ↦ ⟨hN⟩)
-    (h_proper := inferInstanceAs (IsProper (pullback.fst A.hom A.hom ≫ A.hom)))
     (fun h_proj ↦ CartesianMonoidalCategory.hom_ext _ _ (h_proj 0) (h_proj 1))
     (Fin.forall_fin_two.mpr ⟨?_, ?_⟩) fun w ↦ Over.w (CartesianMonoidalCategory.lift (φ w) (ψ w))
   · simpa only [Matrix.cons_val_zero, ← comp_left, lift_fst] using hφ

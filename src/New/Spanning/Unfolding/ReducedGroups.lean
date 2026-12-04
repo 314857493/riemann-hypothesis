@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.ReductionCard
 public import New.Spanning.Unfolding.Setup
 import New.Spanning.Unfolding.Climbing
 
@@ -75,30 +76,20 @@ on each side and `m` the cardinality of `μ`. It has `(2ϱ choose 2) + 2ϱ m` fr
 lemma card_freeEntry_level (ϱ : ℕ) (μ : Type) [Fintype μ] :
     Nat.card (FreeEntry (BesselIndex.level (ϱ := ϱ) (μ := μ))) =
       (2 * ϱ).choose 2 + 2 * ϱ * Fintype.card μ := by
-  -- The row `i` has its free entries at the indices of higher level. Count them for `i` in each
-  -- of the three blocks of indices, of level `< ϱ`, `= ϱ` and `> ϱ`.
-  let row (i : SplitIndex ϱ μ) : ℕ :=
-    ∑ j : SplitIndex ϱ μ, if BesselIndex.level i < BesselIndex.level j then 1 else 0
-  have h_lt_high (b : Fin ϱ) {c : ℕ} (hc : c ≤ ϱ) : c < 2 * ϱ - b := by omega
-  have h_low (a : Fin ϱ) :
-      row (.inl a) = ∑ b : Fin ϱ, (if a < b then 1 else 0) + (Fintype.card μ + ϱ) := by
-    simp [row, BesselIndex.level, h_lt_high, -sum_boole]
-  have h_mid (x : μ) : row (.inr (.inl x)) = ϱ := by
-    simp [row, BesselIndex.level, fun b : Fin ϱ ↦ b.isLt.le.not_gt, h_lt_high, -sum_boole]
-  have h_high (a : Fin ϱ) : row (.inr (.inr a)) = ∑ b : Fin ϱ, if b < a then 1 else 0 := by
-    have h_high_iff (b : Fin ϱ) : 2 * ϱ - a < 2 * ϱ - b ↔ b < a := by omega
-    simp [row, BesselIndex.level, h_lt_high, lt_asymm, h_high_iff, -sum_boole]
-  have h_pairs_lt : ∑ a : Fin ϱ, ∑ b : Fin ϱ, (if a < b then 1 else 0) = ϱ.choose 2 := by
-    rw [← Fintype.sum_prod_type', ← card_filter, Fintype.card_product_filter_lt, Fintype.card_fin]
-  have h_pairs_gt : ∑ a : Fin ϱ, ∑ b : Fin ϱ, (if b < a then 1 else 0) = ϱ.choose 2 :=
-    sum_comm.trans h_pairs_lt
-  have h_choose : (2 * ϱ).choose 2 = ϱ.choose 2 + ϱ * ϱ + ϱ.choose 2 := by
-    simp [two_mul, Nat.add_choose_eq, Finset.Nat.antidiagonal_succ, add_assoc]
-  calc _ = ∑ i : SplitIndex ϱ μ, row i := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter, Fintype.sum_prod_type]
-    _ = ϱ.choose 2 + ϱ * (Fintype.card μ + ϱ) + Fintype.card μ * ϱ + ϱ.choose 2 := by
-        simp [h_low, h_mid, h_high, sum_add_distrib, h_pairs_lt, h_pairs_gt, add_assoc, -sum_boole]
-    _ = (2 * ϱ).choose 2 + 2 * ϱ * Fintype.card μ := by linarith [h_choose]
+  have h_lev (i : SplitIndex ϱ μ) : BesselIndex.level i = TauCeti.splitLevel i := by
+    rcases i with a | x | a <;> simp [BesselIndex.level]
+  have h_card : Nat.card (FreeEntry (BesselIndex.level (ϱ := ϱ) (μ := μ))) =
+      ϱ * (2 * Fintype.card μ + 2 * ϱ - 1) := by
+    simpa only [FreeEntry, h_lev, Nat.card_eq_fintype_card] using
+      TauCeti.natCard_subtype_splitLevel_lt ϱ μ
+  rw [h_card, Nat.choose_two_right, mul_assoc, Nat.mul_div_cancel_left _ two_pos]
+  cases ϱ with
+  | zero => simp
+  | succ r =>
+    have h₁ : 2 * (r + 1) - 1 = 2 * r + 1 := by omega
+    have h₂ : 2 * Fintype.card μ + 2 * (r + 1) - 1 = 2 * Fintype.card μ + 2 * r + 1 := by omega
+    rw [h₁, h₂]
+    ring
 
 end Unitriangular
 

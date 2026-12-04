@@ -169,7 +169,7 @@ lemma IsAutomorphic.conj (hF : V.IsAutomorphic F) : V.IsAutomorphic (star F) :=
 /-- A right translate g ↦ F(ga) of an automorphic function F by a point a of G is automorphic. -/
 lemma IsAutomorphic.comp_mul_right (hF : V.IsAutomorphic F) (a : G E s) :
     V.IsAutomorphic fun g : G E s ↦ F (g * a) := by
-  obtain ⟨h_cont, h_rat, K, hK⟩ := hF
+  obtain ⟨_, h_rat, K, hK⟩ := hF
   -- the translate by `a` has the level `K` conjugated by `a.2`
   let conjLevel : OpenSubgroup (Gf E n) :=
     K.comap (MulAut.conj a.2).symm (.mul_const (by fun_prop) _)
@@ -384,7 +384,7 @@ theorem comp_mul_right {x : G E s} :
     V.IsRapid fun g : G E s ↦ F (g * x) := by
   intro B
   obtain ⟨D, hD⟩ := hF B
-  obtain ⟨C, hC_one, hC⟩ := V.exists_height_le_mul (isCompact_singleton (x := x⁻¹))
+  obtain ⟨C, _, hC⟩ := V.exists_height_le_mul (isCompact_singleton (x := x⁻¹))
   refine ⟨C ^ B * D, fun g ↦ ?_⟩
   -- `(g * x)⁻¹ * g = x⁻¹`, so the heights of `g` and `g * x` are comparable.
   have h_ht : V.height g ≤ C * V.height (g * x) := hC 1 (g * x) g (by simp)

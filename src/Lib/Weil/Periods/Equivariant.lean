@@ -317,7 +317,7 @@ lemma isEquivariant_sourceFn (hs : Odd s) (t : (WeylIndex X κ → ℂ) →ₗ[�
     rw [sourceFn, h_mul, Y.unipotentChar_of_mem_Gamma (mul_mem hγ (inv_mem h_inclX_rat)), one_mul,
       map_mul, h_aut.rat_mul _ h_levi, sourceFn]
   · have h_levi : Y.leviPart u = 1 :=
-      Y.leviPart_eq_one_iff.mpr (Y.mem_unipotent.mpr fun b a h_lt ↦ hu b a (by omega))
+      Y.leviPart_eq_one_iff.mpr (Y.mem_unipotent.mpr fun b a _ ↦ hu b a (by omega))
     rw [sourceFn, h_mul, map_mul, h_levi, map_one, inv_one, mul_one, one_mul, mul_assoc, sourceFn]
 
 variable {Y t φ} in

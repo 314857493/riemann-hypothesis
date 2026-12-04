@@ -233,28 +233,34 @@ variable {K R : Type} [Field K] [EmbeddedNumberField K] [CommRing R]
   {M : DiscreteModule R Gal(Ω/K)} {m : ℕ} [NeZero m] (D : RelationSetting M m)
   {ℓ : ℕ}
 
+section TorsionAction
+
+variable [NeZero ℓ]
+
 variable (M ℓ) in
 /-- The action of the Galois group on `M[ℓ]` and on the `ℓ`-th roots of unity. -/
-def torsionAction [NeZero ℓ] : Gal(Ω/K) →* Multiplicative (AddAut (M.torsion ℓ)) × (ZMod ℓ)ˣ :=
+def torsionAction : Gal(Ω/K) →* Multiplicative (AddAut (M.torsion ℓ)) × (ZMod ℓ)ˣ :=
   ((DistribMulAction.toAddAut _ (M.torsion ℓ)).comp (M.torsion ℓ).ρ.asGroupHom).prod
     (cyclotomicCharMod Ω ℓ)
 
 /-- An element of the kernel of the action on `M[ℓ]` and `μ_ℓ` fixes the `ℓ`-th roots of unity. -/
-lemma cyclotomicCharMod_eq_one_of_mem_ker_torsionAction [NeZero ℓ] {g : Gal(Ω/K)}
+lemma cyclotomicCharMod_eq_one_of_mem_ker_torsionAction {g : Gal(Ω/K)}
     (hg : g ∈ (torsionAction M ℓ).ker) : cyclotomicCharMod Ω ℓ g = 1 :=
   congrArg Prod.snd (MonoidHom.mem_ker.1 hg)
 
 /-- The kernel of the action on `M[ℓ]` and `μ_ℓ` acts trivially on `M[ℓ]`. -/
-lemma trivialOn_ker_torsionAction [NeZero ℓ] :
+lemma trivialOn_ker_torsionAction :
     (M.torsion ℓ).TrivialOn (torsionAction M ℓ).ker := fun _ hg a ↦
   DFunLike.congr_fun (congrArg (fun p ↦ Multiplicative.toAdd p.1) (MonoidHom.mem_ker.1 hg)) a
 
 /-- If `ℓ ∣ m`, the subgroup `U` of the setting acts trivially on `M[ℓ]` and on the `ℓ`-th roots of
 unity. -/
-lemma le_ker_torsionAction [NeZero ℓ] (hm : ℓ ∣ m) :
+lemma le_ker_torsionAction (hm : ℓ ∣ m) :
     D.subgroup.toSubgroup ≤ (torsionAction M ℓ).ker := fun g hg ↦
   MonoidHom.mem_ker.2 <| Prod.ext (AddEquiv.ext fun a ↦ Subtype.ext (D.apply_eq_of_mem g hg a.val))
     (cyclotomicCharMod_eq_one_of_dvd hm (D.cyclotomicCharMod_eq_one g hg))
+
+end TorsionAction
 
 /-- If `M[ℓ]` has order `ℓ`, the kernel of the action on `M[ℓ]` and `μ_ℓ` has index prime to `ℓ`:
 the index divides `(ℓ - 1) ^ 2`. -/
@@ -304,7 +310,7 @@ variable [Fact ℓ.Prime]
 section Procyclic
 
 variable {κ : Gal(Ω/K) →* ℤ_[ℓ]ˣ} (hκ : Continuous κ)
-  (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1)
+  (hκ_four : ∀ g : Gal(Ω/K), 4 ∣ (κ g).val - 1) [Finite M]
 include hκ hκ_four
 
 /-- Let `κ` be continuous with values in `1 + 4 ℤ_ℓ`, so that the image of a closed subgroup `H` is
@@ -322,7 +328,7 @@ consists of the functions that vanish on the whole decomposition group if `v` is
 on its intersection with `ker κ` if `v` is above `ℓ`. Then there is at most one allowed local
 cocycle with values in `M[ℓ]` if `v` is not above `ℓ`, and at most `#M[ℓ]` if it is, as a cocycle
 that vanishes on the kernel of `κ` is determined by one value. -/
-lemma card_allowedTorsion_le [Finite M] (h_allowed : ∀ v : FinPlace K,
+lemma card_allowedTorsion_le (h_allowed : ∀ v : FinPlace K,
       D.allowed v = .pi {g : decompGroup Gal(Ω/K) (D.place v) | ↑ℓ ∈ v.asIdeal → κ g = 1} ⊥)
     (v : FinPlace K) :
     Nat.card ↥(D.allowedTorsion ℓ v ⊓
@@ -350,7 +356,7 @@ detect roots gives a family `s'` of split primes for some open normal subgroup `
 cocycles trivialised above the level and infinity and on the inertia groups of the other primes.
 That the Frobenius elements detect roots means that `U` fixes every `m`-th root of a `q`-unit of
 its field that they all fix. -/
-lemma exists_hasFewCocycles_torsion [Finite M] (hm : ℓ ∣ m) {c : Gal(Ω/K)}
+lemma exists_hasFewCocycles_torsion (hm : ℓ ∣ m) {c : Gal(Ω/K)}
     (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ D.subgroup ∨ g * c ∈ D.subgroup)
       (h_card : Nat.card (M.torsion ℓ) = ℓ)
     {q : ℕ} [NeZero q] {ι : Type} [Fintype ι] {I : Set Gal(Ω/K)}
@@ -405,7 +411,7 @@ the Frobenius elements of the split primes detect the roots of `q`-units: the nu
 points times `ℓ ^ (k + 1)` is at most `ℓ ^ #ι`, where `k` counts the primes of `S` that are not
 above `ℓ`. Indeed the bound `ℓ ^ (#ι + 3)` of `exists_hasFewCocycles_torsion` loses one factor `ℓ`
 for each of four infinite places and for each of these `k` primes. -/
-lemma card_torsionBy_cocycles_mul_pow_le [Finite M] (hm : ℓ ∣ m)
+lemma card_torsionBy_cocycles_mul_pow_le (hm : ℓ ∣ m)
     (h_places : 4 ≤ card (InfinitePlace K)) {c : Gal(Ω/K)}
     (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ D.subgroup ∨ g * c ∈ D.subgroup)
       (h_card : Nat.card (M.torsion ℓ) = ℓ)

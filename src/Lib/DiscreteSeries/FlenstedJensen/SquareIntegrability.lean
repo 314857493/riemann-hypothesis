@@ -180,10 +180,10 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
   -- stated once, so that the default `cfc_tac` does not search for it twice below
   have hz_nonneg : (0 : Matrix n n ℂ) ≤ z.val.val := by
     open ComplexOrder in exact hz.posSemidef.nonneg
-  obtain ⟨i, hi⟩ : ‖z.val.val‖ ∈ Set.range ev :=
+  obtain ⟨i, _⟩ : ‖z.val.val‖ ∈ Set.range ev :=
     h_spec.le (norm_mem_spectrum_of_nonneg _ hz_nonneg)
   -- `‖z⁻¹‖ = ‖z‖` lies in the spectrum of `z⁻¹`
-  obtain ⟨j, hj⟩ : ‖z.val.val‖⁻¹ ∈ Set.range ev := by
+  obtain ⟨j, _⟩ : ‖z.val.val‖⁻¹ ∈ Set.range ev := by
     rw [← h_spec, ← norm_inv z]
     exact spectrum.inv₀_mem
       (norm_mem_spectrum_of_nonneg _ (CFC.inv_nonneg_of_nonneg _ hz_nonneg))
@@ -197,7 +197,7 @@ theorem sq_le_norm_det_blockDiagPart (g : USign ε) [Nonempty n] :
     (‖z.val.val‖ / 2) ^ 2 ≤ ((‖z.val.val‖ + ‖z.val.val‖⁻¹) / 2) ^ 2 := by bound
     _ = ∏ x ∈ {i, j}, 2⁻¹ * |ev x + (ev x)⁻¹| := by
       -- if `i = j`, then `‖z‖ = ‖z‖⁻¹` and both sides are `1`
-      rcases eq_or_ne i j with rfl | h_ne <;> grind [Finset.prod_pair]
+      rcases eq_or_ne i j with rfl | _ <;> grind [Finset.prod_pair]
     _ ≤ ∏ x, 2⁻¹ * |ev x + (ev x)⁻¹| :=
       Finset.prod_le_prod_of_subset_of_one_le₀ (Finset.subset_univ _)
         (fun x _ ↦ zero_le_one.trans (h_factor x)) fun x _ _ ↦ h_factor x

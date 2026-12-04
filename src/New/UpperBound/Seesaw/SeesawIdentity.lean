@@ -4,7 +4,6 @@ public import New.UpperBound.Objects.PoincareMap
 public import New.UpperBound.Seesaw.Cut
 import Lib.Adelic.AutomorphicForms.BlockPeriods
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import New.UpperBound.Divisibility.ChainValuation
 import New.UpperBound.Seesaw.GoodDatum
 
@@ -433,7 +432,7 @@ private lemma exists_unfoldedPeriod_transposedLiftY_eq
   -- `a' ξ` is what the real part of the outer variable of index `k + 1` contributes.
   choose a' integral_eq using fun ξ : ∀ i : ℕ, GInf D.E (D.signsY i) ↦
     Y₀.exists_integral_eq_sum_over_cut (stdLevel D.E (D.Y (k + 1))) fun x ↦ a (update ξ (k + 1) x)
-  refine ⟨a', fun ϑ φ z S h_period ξ y hy_zero hy_top ↦ ?_⟩
+  refine ⟨a', fun ϑ φ z S h_period ξ y hy_zero _ ↦ ?_⟩
   let z' : D.ConjFormY (k + 1) := transposedLiftY ϑ (k + 1) z
   have hz' : (D.spaceY (k + 1)).IsAutomorphic z' := z'.property.toIsAutomorphic
   let f : New.G D.E (D.signsY (k + 1)) → ℂ := unfoldStage ϑ t φ ξ y k (by omega) Y₀ * z'.val

@@ -437,7 +437,7 @@ which puts this function there; it is applied to the integral vacuum
 `N^(2f|n|)` times this datum is a standard datum for `N` at the chosen place above `l`: a
 combination, with coefficients integral at that place, of translates of the integral vacuum by
 vectors `y` with `N y` integral above `l`. Here `f` is the number of infinite places of `E`. -/
-lemma smul_schrodingerOp_mem_standardData {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ}
+lemma smul_schrodingerOp_mem_standardData {ε : n → ℤˣ}
     (V : Space (E P s) n ε) {Ψ : (n → 𝔪.ResidueRing) → ℂ} {N q l : ℕ} [Fact l.Prime] [PadicPlace l]
     (hNq : ((N * q : ℕ) : 𝓞 (P.E s)) ∈ 𝔪.ideal) (hΨ : ∀ x : n → 𝔪.ResidueRing, Ψ x ∈ integralAway q)
     (hlq : ¬l ∣ q) :

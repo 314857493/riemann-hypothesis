@@ -1,7 +1,8 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
+public import Lib.Adelic.AutomorphicForms.PAdicGauge
 public import New.UpperBound.Divisibility.JetExponent
+public import New.UpperBound.Objects.Columns
 import New.Reduction.Data.Sizes
 
 /-!
@@ -125,7 +126,7 @@ lemma IsExceptional.odd_o₀ {p : ℕ} (h : D.IsExceptional p) : Odd (D.o₀ p) 
 /-- `D.ceilLogLifts p`, the least natural number `k` with `m ≤ p ^ k`, is at most `D.towerExp`, the
 exponent `s` with `2 ^ s = m ^ 22`. -/
 lemma ceilLogLifts_le_towerExp : D.ceilLogLifts p ≤ D.towerExp := by
-  obtain ⟨e, hm, hs⟩ := D.exists_m_eq_two_pow
+  obtain ⟨e, hm, _⟩ := D.exists_m_eq_two_pow
   refine clog_le_of_le_pow (hm.trans_le ?_)
   exact (Nat.pow_le_pow_right two_pos (by lia)).trans (Nat.pow_le_pow_left hq.out.two_le D.towerExp)
 
@@ -483,7 +484,7 @@ private lemma IsMarked.ceilLogLifts_mul_lowColumns_le (hj : j < D.m) [PadicPlace
     (hσ : σ ∈ placesInducing Λ) :
     D.ceilLogLifts p * (D.lowColumns j σ : ℝ) ≤
       D.a / p / D.m + ite (σ ∈ D.aPlaces) (D.a / D.x₁) 0 := by
-  obtain ⟨h_inert, -, h_odd, h_order⟩ := hΛ.isExceptional
+  obtain ⟨_, -, _, _⟩ := hΛ.isExceptional
   -- A place inducing a prime of `Λ` is not a b-place, so it has about `a / x₁` low columns.
   grw [lowColumns_le hj σ, hΛ.cast_weight_eq σ (.inl (by simpa using hσ))]
   obtain hpm | hmp := le_total p D.m

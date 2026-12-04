@@ -143,14 +143,14 @@ variable [StarRing R] {J : Matrix n n R}
 omit [DecidableEq n] in
 /-- A matrix `X` whose Gram matrix with respect to `J` is invertible has a left inverse. -/
 lemma HasLeftInv.of_isUnit_gram (h_gram : IsUnit (Xᴴ * J * X)) : HasLeftInv X :=
-  ⟨h_gram.unit⁻¹.val * (Xᴴ * J), by rw [Matrix.mul_assoc, h_gram.val_inv_mul]⟩
+  HasLeftInv.of_mul (Y := Xᴴ * J) ⟨_, h_gram.val_inv_mul⟩
 
 /-- Witt's theorem by quasi-reflections: over a field with involution having some z ≠ z̄, for
 invertible hermitian J and a subgroup H of the unitary group U(J) containing all quasi-reflections
 x ↦ x − v σ⁻¹ vᴴJx, left invertible X, Y with XᴴJX = YᴴJY satisfy gX = Y for some g in H.
 
 A variant of Witt's extension theorem for nondegenerate hermitian forms. -/
-lemma witt_of_quasiReflection_mem (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
+lemma witt_of_quasiReflection_mem (hz : ∃ z : R, IsUnit (z - star z))
     (hJ : Jᴴ = J) (hJ' : IsUnit J) (hX : HasLeftInv X) (hY : HasLeftInv Y)
     (h_gram : Xᴴ * J * X = Yᴴ * J * Y) (H : Subgroup (U J))
     (hH : ∀ (v : n → R) (σ : Rˣ) (hσ : (σ : R) + star (σ : R) = star v ⬝ᵥ J *ᵥ v),
@@ -195,7 +195,7 @@ be an invertible hermitian matrix. Left invertible `X`, `Y` with `Xᴴ * J * X =
 `g * X = Y` for some `g` in the unitary group `U J` of the `g` with `gᴴ * J * g = J`.
 
 Known result: Witt's extension theorem for hermitian forms. -/
-lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ = J) (hJ' : IsUnit J)
+lemma witt (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J)
     (hX : HasLeftInv X) (hY : HasLeftInv Y) (h_gram : Xᴴ * J * X = Yᴴ * J * Y) :
     ∃ g : U J, (g : Matrix n n R) * X = Y :=
   let ⟨g, _, hg⟩ := witt_of_quasiReflection_mem hz hJ hJ' hX hY h_gram ⊤ (by simp)
@@ -203,9 +203,8 @@ lemma witt (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R} (hJ : Jᴴ =
 
 /-- Witt's theorem for vectors: nonzero vectors with the same self-pairing are in the same
 unitary orbit. -/
-lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) {J : Matrix n n R}
-    (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R} (hx : x ≠ 0) (hy : y ≠ 0)
-    (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
+lemma witt_vec (hz : ∃ z : R, IsUnit (z - star z)) (hJ : Jᴴ = J) (hJ' : IsUnit J) {x y : n → R}
+    (hx : x ≠ 0) (hy : y ≠ 0) (h_pair : star x ⬝ᵥ J *ᵥ x = star y ⬝ᵥ J *ᵥ y) :
     ∃ g : U J, (g : Matrix n n R) *ᵥ x = y := by
   obtain ⟨g, hg⟩ := witt hz hJ hJ' (.of_ne_zero hx) (.of_ne_zero hy)
     (by rw [gram_replicateCol, gram_replicateCol, h_pair])
@@ -333,11 +332,8 @@ open Matrix NumberField
 
 namespace New
 
-variable {E n k : Type*} [Field E] [NumberField E] [IsCMField E]
-variable [Fintype n] [DecidableEq n]
-variable [Fintype k] [DecidableEq k]
+variable {E n k : Type*} [Field E] [NumberField E] [Fintype n] [DecidableEq k]
 
-omit [DecidableEq n] [Fintype k] in
 /-- A matrix that is primitive over the subring `O` (it and some left inverse have entries in `O`)
 comes from a left invertible matrix over the ring `O`. -/
 lemma IsPrimitiveMatrix.exists_map_subtype_eq {R : Type*} [CommRing R] {O : Subring R}
@@ -351,6 +347,8 @@ lemma IsPrimitiveMatrix.exists_map_subtype_eq {R : Type*} [CommRing R] {O : Subr
     rw [Matrix.map_mul, hLX, Matrix.map_one _ (map_zero _) (map_one _)]
   exact ⟨X', ⟨L', map_injective O.subtype_injective h_map⟩, rfl⟩
 
+variable [DecidableEq n]
+
 /-- A square matrix is primitive over the subring `O` (it and some left inverse have entries in `O`)
 iff it is invertible and both it and its inverse have entries in `O`. -/
 lemma isPrimitiveMatrix_iff {R : Type*} [CommRing R] {O : Subring R} {g : Matrix n n R} :
@@ -363,7 +361,6 @@ lemma isPrimitiveMatrix_iff {R : Type*} [CommRing R] {O : Subring R} {g : Matrix
     obtain ⟨hx_int, hx_inv_int⟩ := mem_intGL.1 hx
     exact ⟨hx_int, ↑x⁻¹, hx_inv_int, x.inv_mul⟩
 
-omit [IsCMField E] in
 /-- A square matrix over the ring `Ô E` of integral finite adeles is invertible if its reduction
 to the residue field at every finite place is invertible. -/
 lemma isUnit_of_forall_isUnit_reduceAt {M : Matrix n n (Ô E)}
@@ -374,7 +371,6 @@ lemma isUnit_of_forall_isUnit_reduceAt {M : Matrix n n (Ô E)}
     simpa [RingHom.map_det] using ((isUnit_iff_isUnit_det _).1 (hM w)).ne_zero
   exact (mem_Ô.1 M.det.property w).eq_of_not_lt (by rwa [← reduceAt_eq_zero])
 
-omit [IsCMField E] in
 /-- For square matrices `a`, `x`, `y` over the ring `Ô E` of integral finite adeles of a number
 field `E`, there is a matrix `c` such that `a + (1 - a * x) * c * (1 - y * a)` is invertible. -/
 lemma exists_isUnit_add_Ô (a x y : Matrix n n (Ô E)) :
@@ -401,6 +397,8 @@ lemma exists_isUnit_add_Ô (a x y : Matrix n n (Ô E)) :
   simp [D, e, r, diagonal_map (map_zero _), isUnit_iff_isUnit_det, Finset.prod_ne_zero_iff,
     -reduceAt_eq_zero]
   grind
+
+variable [IsCMField E] [Fintype k]
 
 /-- For left invertible matrices `X`, `Y` over the ring `Ô E` of integral finite adeles of a CM
 field `E` with `Xᴴ X = Yᴴ Y`, some invertible `a` sends `X` to `Y` while its adjoint sends `Y`

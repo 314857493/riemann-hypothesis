@@ -8,12 +8,12 @@ import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.Unfolding.TermStructure
 public import New.Spanning.RemainingTerms.Data
 public import New.Spanning.Unfolding.AmplitudeSums
+public import New.Spanning.Unfolding.CutoffIntegral
 import Lib.Adelic.Unitary.CongruenceLevels
 import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import New.Spanning.Bessel.OpenCellPairing
 import New.Spanning.RemainingTerms.SchurOrbit
 import New.Spanning.Unfolding.Climbing
-import New.Spanning.Unfolding.CutoffIntegral
 import New.Spanning.Unfolding.Packing
 
 /-!
@@ -254,7 +254,7 @@ lemma eq_one_of_mul_eq_mul_of_termDisc_ne_zero {c c' : S.Classes} {γ w p : S.G 
     rw [eq_inv_mul_iff_mul_eq, ← mul_assoc, ← h_eq, mul_inv_cancel_right]
   have h_det : (S.frameProducts γ⁻¹).det ≠ 0 := by
     rw [frameProducts, frameGram_inv, det_conjTranspose, star_ne_zero]
-    exact ((termDisc_pos_or_eq_zero γ).resolve_right hγ).2
+    exact mt termDisc_eq_zero_of_det_eq_zero hγ
   generalize γ⁻¹ = δ at h_conj h_det
   let toMatrix (g : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E := g.val.val
   have h_fix : toMatrix w * frameImage (toMatrix δ) = frameImage (toMatrix δ) := by
@@ -310,8 +310,6 @@ lemma tsum_ite_representative_eq_one {c c' : S.Classes}
   exact Prod.ext (Subtype.ext (Subtype.ext h_conj.symm))
     (Subtype.ext (eq_inv_of_mul_eq_one_right hw))
 
-variable [S.IsAdmissible]
-
 /-- **Open cell.** Let `W` be the cut Bessel vector on the archimedean points, so that the kernel
 `S.besselKernel .cut γ y` is the tensor `W(y) ⊗ W(γ⁻¹ y)^*`; with `.full` the uncut vector is meant.
 A point `y` lies in the cut at the place `v` (`InCut`) if its size `besselLength` is at most
@@ -325,7 +323,7 @@ the squared local pairing, in terms of the local value of `𝗀`, the radius `ρ
 the dimension of the Bessel system `S.besselSystem v`. Then the integral of `ω` times the cut kernel
 has norm at most `ε` plus the integral of `ω` times the norm of the difference of the full and the
 cut kernel. -/
-theorem enorm_integral_besselKernel_le {γ : S.G E} (h_near : S.IsNear γ)
+theorem enorm_integral_besselKernel_le [S.IsAdmissible] {γ : S.G E} (h_near : S.IsNear γ)
     (h_disc : S.termDisc γ ≠ 0) {ω : (NumberField.InfinitePlace E → 𝔰.G₁) → ℝ≥0∞}
     (ω_meas : Measurable ω) (ω_le : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁, ω y ≤ 1)
     (ω_inv : ∀ t y : NumberField.InfinitePlace E → 𝔰.G₁,
@@ -389,7 +387,7 @@ lie in a fixed set of representatives modulo `M 𝓞_E`, and boxed if moreover i
 is at most `b ^ (6 n + 2)` at every infinite place. If the cut Bessel kernel `W(y) ⊗ W(γ⁻¹ y)^*` of
 `γ` is nonzero at a reduced point `y`, then the double coset `U⁰_c γ U_c'` contains an element `δ`
 that is near and is the chosen element of its smaller double coset `U⁰_c δ U⁰_c'`. -/
-lemma exists_isNearRepresentative_of_besselKernel_ne_zero [HasPrimitiveRoot5040 E]
+lemma exists_isNearRepresentative_of_besselKernel_ne_zero [S.IsAdmissible] [HasPrimitiveRoot5040 E]
     {c c' : S.Classes} {γ : S.G E}
     {y : NumberField.InfinitePlace E → 𝔰.G₁} (hy : S.besselKernel .cut γ y ≠ 0)
     (h_reduced : S.reducedIndicator y ≠ 0) :
@@ -415,7 +413,6 @@ lemma exists_isNearRepresentative_of_besselKernel_ne_zero [HasPrimitiveRoot5040 
     ⟨h_near.mul_of_mem_besselU0 ha.2 hb_fix, by simp [← out_eq]⟩, ?_⟩
   exact ((DoubleCoset.eq ..).2 ⟨a, ha, u⁻¹ * b, mul_mem (inv_mem hu) hb_unip, by group⟩).symm
 
-omit [S.IsAdmissible] in
 /-- The element `𝗀(γ) = |D_{ϱ+1}|² - N² |D_ϱ|²` (`termDisc γ`), formed from the last two leading
 minors of the matrix of frame products, is an algebraic integer for a rational `γ` in
 `S.termsOver c s c'`. -/
@@ -431,7 +428,8 @@ lemma isIntegral_termDisc {c c' : S.Classes} {s : S.ResidueGL} {γ : S.G E}
 /-- If no element `δ` of the double coset `U⁰_c γ U_c'` is near and the chosen element of
 `U⁰_c δ U⁰_c'` (`IsNearRepresentative`), then the cut Bessel kernel of `γ` is zero at every reduced
 point `y`, that is, wherever `S.reducedIndicator y ≠ 0`. -/
-lemma toReal_smul_besselKernel_eq_zero [HasPrimitiveRoot5040 E] {c c' : S.Classes} {γ : S.G E}
+lemma toReal_smul_besselKernel_eq_zero [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+    {c c' : S.Classes} {γ : S.G E}
     (h_none : ∀ δ : S.G E, S.IsNearRepresentative c c' δ →
       DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent c') δ ≠
         DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent c') γ)
@@ -444,7 +442,6 @@ lemma toReal_smul_besselKernel_eq_zero [HasPrimitiveRoot5040 E] {c c' : S.Classe
   exact h_none δ hδ h_same
 
 open scoped Classical in
-omit [S.IsAdmissible] in
 /-- Let `T` be a set of rational elements with `𝗀 = termDisc ≠ 0` that is stable under the rational
 unipotent group on both sides, and let `ρ` choose a representative in each double coset
 `U⁰_c γ U_c'`, where `U_c = S.classUnipotent c` and `U⁰_c` is its subgroup fixing the frame. Let
@@ -476,7 +473,7 @@ lemma tsum_representative_weight_eq_one {c c' : S.Classes}
   rw [tsum_prod']
   simpa [repCount, repIndicator, ← ENNReal.tsum_mul_right] using h_sum
 
-variable [HasPrimitiveRoot5040 E]
+variable [S.IsAdmissible] [HasPrimitiveRoot5040 E]
 
 open scoped Classical in
 /-- The bound for a block through the open cell. Let `T` be a set of rational elements, invariant
@@ -557,19 +554,6 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
         DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent c') δ ≠ DoubleCoset.mk _ _ γ.val :=
       fun h_same ↦ h_nearRep (by simpa [h_rep] using h_maximal h_same (fun _ ↦ hδ) hδ)
     simp [ω, toReal_smul_besselKernel_eq_zero h_none]
-
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
-/-- If the majorant `S.amplitudeMajorant .cut c c' γ` of the amplitude of `γ` over the classes `c`,
-`c'` is nonzero, then `γ` is near (`S.IsNear γ`): some archimedean point `y` has both `y` and
-`γ⁻¹ y` in `S.boxedPoints`. -/
-lemma isNear_of_amplitudeMajorant_ne_zero {c c' : S.Classes} {γ : S.G E}
-    (hγ : S.amplitudeMajorant .cut c c' γ ≠ 0) : S.IsNear γ := by
-  by_contra h_far
-  apply hγ
-  rw [amplitudeMajorant, ← lintegral_zero]
-  refine lintegral_congr fun y ↦ ?_
-  by_contra hy
-  exact h_far ⟨y, mem_boxedPoints_of_cut_integrand_ne_zero hy⟩
 
 open scoped Classical in
 /-- The bound for a block by Schur's test. Write `D_l(γ)` for the leading minors of the matrix of

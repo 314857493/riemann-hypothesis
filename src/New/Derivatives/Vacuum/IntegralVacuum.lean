@@ -2,6 +2,7 @@ module
 
 import Mathlib.Tactic.PNatToNat
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.NumberField.InfinitePlace.NormPreservingLift
 public import New.Derivatives.Vacuum.TightFrames
 import Lib.Adelic.Adeles.StrongApproximation
 import Lib.CM.ChowlaSelberg
@@ -459,18 +460,11 @@ lemma norm_gal_intVacuum_le {x : n → 𝔸f (P.E s)} (σ : Gal(ℂ/K P)) :
   gcongr with i
   exact (P.isVacuumScale_vacuumScale s).norm_gal_le σ _
 
-open NumberField InfinitePlace in
 /-- Every automorphism of `ℂ` has the same absolute values as some automorphism over the
 imaginary quadratic field `K`. -/
 lemma exists_algEquiv_norm_eq (P : Parameters) (σ : ℂ ≃+* ℂ) :
-    ∃ σ' : Gal(ℂ/P.K), ∀ z : ℂ, ‖σ z‖ = ‖σ' z‖ := by
-  -- The field `P.K` has one infinite place: on it, `σ` or its complex conjugate is the inclusion.
-  let φ : P.K →+* ℂ := RingHom.domRestrict (σ : ℂ →+* ℂ) P.K
-  obtain h_fix | h_conj : φ = P.K.subtype ∨ ComplexEmbedding.conjugate φ = P.K.subtype :=
-    mk_eq_iff.1 (Subsingleton.elim _ _)
-  · exact ⟨.ofRingEquiv (f := σ) (RingHom.congr_fun h_fix), fun _ ↦ rfl⟩
-  · exact ⟨.ofRingEquiv (f := σ.trans starRingAut) (RingHom.congr_fun h_conj),
-      fun z ↦ (norm_star (σ z)).symm⟩
+    ∃ σ' : Gal(ℂ/P.K), ∀ z : ℂ, ‖σ z‖ = ‖σ' z‖ :=
+  (σ.exists_algEquiv_complex_norm_eq (K := P.K)).imp fun _ h z ↦ (h z).symm
 
 /-- All conjugates `σ (intVacuum V (finVec x))` under automorphisms `σ` of `ℂ` of the values at
 `finVec x` of the integral vacuum of the standard space `V` of rank `card n` have modulus at most

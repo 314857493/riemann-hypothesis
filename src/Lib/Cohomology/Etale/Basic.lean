@@ -629,7 +629,7 @@ lemma IsTest.exists_valuationSubring_atPrime (h : IsTest A) (p : Ideal A) [p.IsP
   have h_test_frac : IsTest (FractionRing L) := h_test_L.localization
   obtain ⟨h_aic, h_comp, h_red⟩ := h_test_L
   have h_total (x y : L) : x ∣ y ∨ y ∣ x := by
-    obtain ⟨e, he_idem, h_dvd_xy, h_dvd_yx⟩ := h_comp x y
+    obtain ⟨e, _, h_dvd_xy, h_dvd_yx⟩ := h_comp x y
     obtain h_unit | h_unit : IsUnit e ∨ IsUnit (1 - e) := isUnit_or_isUnit_one_sub_self e
     · exact Or.inl (h_unit.dvd_mul_left.mp h_dvd_xy)
     · exact Or.inr (h_unit.dvd_mul_left.mp h_dvd_yx)

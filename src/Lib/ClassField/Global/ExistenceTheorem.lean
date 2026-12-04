@@ -4,6 +4,7 @@ import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.GroupTheory.FiniteAbelian.Basic
 import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
+import TauCeti.GroupTheory.Index.Pi
 import TauCeti.NumberTheory.NumberField.Global.Places.PowerClasses
 import TauCeti.Topology.Algebra.Group.Units
 public import Lib.ClassField.GaloisCohomology.TateIndexFormula
@@ -15,7 +16,6 @@ import Lib.ClassField.Global.ArtinReciprocity
 import Lib.ClassField.Global.NormTheorems
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
-import Lib.General.Groups.IndexOfProduct
 import Lib.General.NumberTheory.SUnitsAndClassNumber
 import TauCeti.RingTheory.DedekindDomain.SInteger.Power
 
@@ -163,7 +163,7 @@ lemma index_idelesPowAt_eq_prod [Fintype S] :
   have h_pow : idelesPowAt S n = (Subgroup.pi Set.univ H).comap eval := by
     ext x
     simp [idelesPowAt, Subgroup.mem_pi, eval, H]
-  rw [h_pow, index_comap_of_surjective _ h_surj, Seesaw.index_pi_univ]
+  rw [h_pow, index_comap_of_surjective _ h_surj, TauCeti.subgroup_index_pi_univ]
 
 /-- For `n ≠ 0` and a finite set `S` of finite places of `K`, the ideles that are `n`-th powers at
 the places of `S` have finite index, at most `n ^ (2 |S| + [K : ℚ])`. -/
@@ -245,7 +245,7 @@ lemma QZChar.eq_zero_of_unramified_off (h_gen : principalIdele.range ⊔ idelesU
   -- Test `z g` against every `u : V →+ ℚ/ℤ`. The character `χ = u ∘ z` kills all Artin symbols by
   -- `sup_le_ker_abelianLift_artinMap` with `n = 1`, and `artinMap` is onto.
   refine eq_zero_of_forall_hom_eq_zero fun u ↦ ?_
-  obtain ⟨hz_cont, hz_add⟩ := z.property
+  obtain ⟨_, hz_add⟩ := z.property
   let χ : QZChar Γ := ⟨u ∘ z.val, by fun_prop, fun g h ↦ by simp [hz_add]⟩
   have hχ_apply (g : Γ) : χ.val g = u (z.val g) := rfl
   obtain ⟨a, ha⟩ : ∃ a : (𝔸f K)ˣ, artinMap Γ a = g := artinMap_surjective Γ g
@@ -445,12 +445,11 @@ lemma kummer_eq_zero_of_mem_inertiaGroup
 
 section Kummer
 
-variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] [NumberField K] {n : ℕ} [NeZero n]
+variable {Γ K : Type} [Group Γ] [TopologicalSpace Γ] [Field K] {n : ℕ} [NeZero n]
   [Algebra K Ω] [MulSemiringAction Γ Ω] [IsProGalois Γ K Ω]
 
 variable (K) in
 include K in
-omit [NumberField K] in
 /-- Let `Γ` be the Galois group of `Ω/K`, where `Ω` is the fixed algebraic closure of `ℚ`, and let
 `Γ` fix the `n`-th roots of unity. Let `ζ` be the root of unity of order `n` chosen in
 `New.rootPowHom`. There is an additive map `κ` from the invariants of `Ωˣ` to the characters
@@ -484,7 +483,6 @@ noncomputable def kummerChar (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1) 
       Z1 (Representation.trivial ℤ Γ (ZMod n)) :=
   (exists_kummer_hom K h_fix).choose
 
-omit [NumberField K] in
 /-- The defining property of the Kummer character `κ = kummerChar K h_fix`: if `a ^ n = x`, then
 `ζ ^ κ x g = g a / a`, where `ζ` is the root of unity of order `n` chosen in `New.rootPowHom`
 (written additively in `New.DiscreteUnits Ω`). -/
@@ -494,20 +492,21 @@ lemma rootPowHom_kummerChar (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
     (rootPowHom Ω n).val ((kummerChar K h_fix x).val g) = unitsRep g a - a :=
   (exists_kummer_hom K h_fix).choose_spec x a ha g
 
-omit [NumberField K] in
 /-- The Kummer character of `x` vanishes at `g` exactly when `g` fixes an `n`-th root of `x`. -/
 lemma kummerChar_apply_eq_zero_iff (h_fix : ∀ g : Γ, cyclotomicCharMod Ω n g = 1)
     (x : (unitsRep : Representation ℤ Γ (DiscreteUnits Ω)).invariants) {a : DiscreteUnits Ω}
     (ha : n • a = ↑x) (g : Γ) : (kummerChar K h_fix x).val g = 0 ↔ unitsRep g a = a :=
   kummerValue_eq_zero_iff_fixes_root (rootPowHom_kummerChar h_fix x a ha g)
 
-omit [NumberField K] [NeZero n] in
+omit [NeZero n] in
 /-- Let `x ∈ Kˣ` and let `r` be an `n`-th root of `x` in `Ωˣ` (both written additively). Then
 `r ^ n = x` in `Ω`. -/
 private lemma val_pow_eq_algebraMap_of_nsmul_eq_ofBase {x : Kˣ} {r : DiscreteUnits Ω}
     (hr : n • r = (ofBase Γ Ω (Additive.ofMul x)).val) :
     (r.toMul : Ω) ^ n = algebraMap K Ω x := by
   simpa [toMul_nsmul] using congrArg (fun z : DiscreteUnits Ω ↦ (z.toMul : Ω)) hr
+
+variable [NumberField K]
 
 /-- Let `Γ` fix the `n`-th roots of unity, and let `v` be a finite place of `K` at which `n` is a
 unit. If `x ∈ Kˣ` is a unit at `v`, its Kummer character vanishes on the inertia group at the

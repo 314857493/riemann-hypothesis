@@ -416,6 +416,55 @@ lemma norm_gluedFactor_le {i : ℕ} (hi : i ≤ D.ϱ) :
     _ ≤ (D.N : ℝ) ^ (2 * D.f * D.b) := by
       rw [mul_right_comm, rpow_mul_natCast (Nat.cast_nonneg _), prod_const, card_univ]
 
+/-- Pulling right multiplication by `diag (1, …, 1, N)` at `D.piNPlaces` out of the Schrödinger
+operator in the even step `2 * i` produces a `liftCharAtN` scalar and shifts the result by the
+inverse of `D.diagPointN (2 * i + 1)`. -/
+private lemma lift_schrodingerOpAt_mul_diagN (i : ℕ) (v : (D.homX (2 * i)).finitePart)
+    (f : Matrix (D.X (2 * i + 1)) (D.X (2 * i)) (D.nonInducedPlaces → ZMod D.N) → ℂ)
+    (φ : D.FormX (2 * i)) :
+    (D.liftKernel ϑ (2 * i)).lift (schrodingerOpAt (P := D.nonInducedPlaces) (fun T ↦ liftFn f
+        (T * (diagN (P := D.nonInducedPlaces) (N := D.N) (D.InitIndex (2 * i)) D.piNPlaces).val))
+        v) φ =
+      D.liftCharAtN ϑ (2 * i + 1) (D.n (2 * i + 1))
+        (diagN (N := D.N) (D.InitIndex (2 * i)) D.piNPlaces) •
+        smoothFormRep (stdSpace D.E (D.X (2 * i + 1))).embFin _ (D.diagPointN (2 * i + 1))⁻¹
+          (D.liftAtN ϑ (2 * i) v (liftFn f) φ) := by
+  let ρ : Representation ℂ (Gf D.E (D.X (2 * i + 1))) (D.FormX (2 * i + 1)) :=
+    smoothFormRep (stdSpace D.E (D.X (2 * i + 1))).embFin _
+  have h := D.lift_schrodingerOpAt_comp ϑ (2 * i) v f (diagN (N := D.N) _ D.piNPlaces) 1 φ
+  simp only [inv_one, Units.val_one, Matrix.one_mul, map_one, div_one, one_apply_eq_self] at h
+  -- Rewriting with `h` matches its two sides argument by argument; `exact h` would compare the
+  -- two scalar multiples of forms through their values.
+  rw [h, liftAtN_apply, ρ.inv_self_apply]
+
+/-- Pulling left multiplication by `diag (1, …, 1, N)` at `Σ_N \ D.piNPlaces` out of the
+Schrödinger operator in the odd step `2 * i + 1` produces a `liftCharAtN` scalar, an action of
+`diagNInv` on the target, and shifts the input by `D.diagPointN (2 * i + 1)`. -/
+private lemma lift_schrodingerOpAt_diagN_mul (i : ℕ) (v : (D.homX (2 * i + 1)).finitePart)
+    (f : Matrix (D.X (2 * i + 1 + 1)) (D.X (2 * i + 1)) (D.nonInducedPlaces → ZMod D.N) → ℂ)
+    (ψ : D.FormX (2 * i + 1)) :
+    (D.liftKernel ϑ (2 * i + 1)).lift (schrodingerOpAt (P := D.nonInducedPlaces)
+        (fun R ↦ liftFn f ((diagN (P := D.nonInducedPlaces) (N := D.N) (D.InitIndex (2 * i + 1 + 1))
+          (D.nonInducedPlaces \ D.piNPlaces)).val * R)) v) ψ =
+      D.liftCharAtN ϑ (2 * i + 2) (D.n (2 * i + 1))
+          (diagN (P := D.nonInducedPlaces) (N := D.N) (D.InitIndex (2 * i + 1 + 1))
+            (D.nonInducedPlaces \ D.piNPlaces)) •
+        (D.formRepAtN (2 * i + 1 + 1)).ρ (diagNInv (N := D.N))
+          (D.liftAtN ϑ (2 * i + 1) v (liftFn f)
+            (smoothFormRep (stdSpace D.E (D.X (2 * i + 1))).embFin _ (D.diagPointN (2 * i + 1))
+              ψ)) := by
+  let k₂ : GL (D.X (2 * i + 1 + 1)) (LocProd D.nonInducedPlaces) :=
+    diagN (N := D.N) (D.InitIndex (2 * i + 1 + 1)) (D.nonInducedPlaces \ D.piNPlaces)
+  -- The matrix `diagN` for all of `Σ_N` is the one moved here times the one of `δ_{2i+2}`.
+  have h := D.lift_schrodingerOpAt_comp ϑ (2 * i + 1) v f 1 k₂⁻¹ ψ
+  simp only [conjEmbedGL, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_comp,
+    MonoidHom.coe_ofClass, Function.comp_apply, map_inv,
+    diagN_eq_sdiff_mul (N := D.N) (P := D.nonInducedPlaces) D.piNPlaces, map_mul,
+    mul_inv_rev, MulAut.conj_apply, mul_inv_cancel_left, liftAtN_apply,
+    Representation.inv_self_apply, mul_apply_eq_comp, inv_inv, Units.val_one, Matrix.mul_one,
+    map_one, div_inv_eq_mul, one_mul, inv_one, one_apply_eq_self, k₂] at h ⊢
+  rw [h]
+
 /-- Let `D.liftKernel ϑ j` be the theta kernel from `X_j` to `X_{j+1}` for the tame character `ϑ`,
 and let `v j` be in the finite part of the Weil representation of `Hom (X_j, X_{j+1})`. Let `π` be
 the integer of `E` with `π π̄ = N`. The places `D.piNPlaces` dividing `π`, like those of
@@ -437,53 +486,17 @@ lemma liftInPairs_gluedDoubleLiftDatum (v : ∀ j : ℕ, (D.homX j).finitePart) 
           D.liftAtN ϑ (2 * i) (v (2 * i)) (lastColDatum y) := by
   -- Move the two matrices `diagN` out of the data, at the cost of one character value each. The
   -- points `δ_{2i+1}` then cancel between the two lifts.
-  let ρ : Representation ℂ (Gf D.E (D.X (2 * i + 1))) (D.FormX (2 * i + 1)) :=
-    smoothFormRep (stdSpace D.E (D.X (2 * i + 1))).embFin _
-  have h_first (f : Matrix (D.X (2 * i + 1)) (D.X (2 * i)) (D.nonInducedPlaces → ZMod D.N) → ℂ)
-      (φ : D.FormX (2 * i)) :
-      (D.liftKernel ϑ (2 * i)).lift (schrodingerOpAt (P := D.nonInducedPlaces) (fun T ↦ liftFn f
-          (T * (diagN (P := D.nonInducedPlaces) (N := D.N) (D.InitIndex (2 * i)) D.piNPlaces).val))
-          (v _)) φ =
-        D.liftCharAtN ϑ (2 * i + 1) (D.n (2 * i + 1))
-          (diagN (N := D.N) (D.InitIndex (2 * i)) D.piNPlaces) •
-          ρ (D.diagPointN (2 * i + 1))⁻¹ (D.liftAtN ϑ (2 * i) (v (2 * i)) (liftFn f) φ) := by
-    have h := D.lift_schrodingerOpAt_comp ϑ (2 * i) (v (2 * i)) f
-      (diagN (N := D.N) _ D.piNPlaces) 1 φ
-    simp only [inv_one, Units.val_one, Matrix.one_mul, map_one, div_one, one_apply_eq_self] at h
-    -- Rewriting with `h` matches its two sides argument by argument; `exact h` would compare the
-    -- two scalar multiples of forms through their values.
-    rw [h, liftAtN_apply, ρ.inv_self_apply]
-  let k₂ : GL (D.X (2 * i + 1 + 1)) (LocProd D.nonInducedPlaces) :=
-    diagN (N := D.N) (D.InitIndex (2 * i + 1 + 1)) (D.nonInducedPlaces \ D.piNPlaces)
-  have h_second
-      (f : Matrix (D.X (2 * i + 1 + 1)) (D.X (2 * i + 1)) (D.nonInducedPlaces → ZMod D.N) → ℂ)
-      (ψ : D.FormX (2 * i + 1)) :
-      (D.liftKernel ϑ (2 * i + 1)).lift (schrodingerOpAt (P := D.nonInducedPlaces)
-          (fun R ↦ liftFn f (k₂.val * R)) (v (2 * i + 1))) ψ =
-        D.liftCharAtN ϑ (2 * i + 2) (D.n (2 * i + 1)) k₂ •
-          (D.formRepAtN (2 * i + 1 + 1)).ρ (diagNInv (N := D.N))
-            (D.liftAtN ϑ (2 * i + 1) (v (2 * i + 1))
-              (liftFn f) (ρ (D.diagPointN (2 * i + 1)) ψ)) := by
-    -- The matrix `diagN` for all of `Σ_N` is the one moved here times the one of `δ_{2i+2}`.
-    have h := D.lift_schrodingerOpAt_comp ϑ (2 * i + 1) (v (2 * i + 1)) f 1 k₂⁻¹ ψ
-    simp only [ρ, conjEmbedGL, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_comp,
-      MonoidHom.coe_ofClass, Function.comp_apply, map_inv,
-      diagN_eq_sdiff_mul (N := D.N) (P := D.nonInducedPlaces) D.piNPlaces, map_mul,
-      mul_inv_rev, MulAut.conj_apply, mul_inv_cancel_left, liftAtN_apply,
-      Representation.inv_self_apply, mul_apply_eq_comp, inv_inv, Units.val_one, Matrix.mul_one,
-      map_one, div_inv_eq_mul, one_mul, inv_one, one_apply_eq_self, k₂] at h ⊢
-    rw [h]
-  -- The glued datum is a sum over `y` of tensors of the two kinds of data treated above.
   refine LinearMap.ext fun φ ↦ ?_
   rw [gluedDoubleLiftDatum,
     D.isSplitLevel_nonInducedPlaces.doubleLiftGluing_eq_sum_schrodingerOpAt
       D.isSplitLevel_piNPlaces]
   simp only [map_sum, LinearMap.sum_apply, LinearMap.smul_apply, LinearMap.comp_apply, smul_sum,
-    TensorChain.liftInPairs_tmul, lastColDatum, charDatum, h_first]
+    TensorChain.liftInPairs_tmul, lastColDatum, charDatum,
+    D.lift_schrodingerOpAt_mul_diagN ϑ i (v (2 * i))]
   refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [h_second]
-  simp only [ρ.self_inv_apply, smul_smul, Units.smul_def, map_smul, gluedFactor,
-    Units.val_mul, MonoidHom.coe_comp, Function.comp_apply, map_inv, k₂]
+  rw [D.lift_schrodingerOpAt_diagN_mul ϑ i (v (2 * i + 1))]
+  simp only [Representation.self_inv_apply, smul_smul, Units.smul_def, map_smul, gluedFactor,
+    Units.val_mul, MonoidHom.coe_comp, Function.comp_apply, map_inv]
 
 /-- **All lifts become direct.** Let `m = 2 (ϱ + 1)` be the number of lifts, `f` the number of
 infinite places of `E` and `b` the weight of the data `D`. There is a scalar `c` with

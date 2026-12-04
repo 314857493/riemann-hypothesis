@@ -13,14 +13,12 @@ import TauCeti.MeasureTheory.Constructions.Pi
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Separation.CompletelyRegular
-import Mathlib.Topology.Sheaves.Presheaf
 public import TauCeti.Topology.Instances.Matrix -- shake: keep (needed public by an exposed definition)
 public import Lib.General.LinearAlgebra.HermitianMatrices
 public import Lib.Weil.Construction.WeilOperators
 public import Lib.General.Analysis.GaussianIntegral
 import Lib.Base
 import Lib.General.Analysis.HolomorphicIntegrals
-import Lib.General.Measure.IntegralOperators
 import Lib.General.Topology
 
 /-!
