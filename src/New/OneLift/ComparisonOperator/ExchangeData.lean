@@ -771,7 +771,7 @@ private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n
       δ.prod f = α.prod fun c k ↦ f (⟨c.1, e c.2.1⟩, 0) k) :
     monomial δ (1 : R) ∈ nablaFamily R (fun _ ↦ n)
       (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) := by
-  refine mem_nabla.2 fun S _ _ b y ↦ ?_
+  refine mem_nabla.2 fun _ _ _ b _ ↦ ?_
   have weight_eq : (diagramWeight (rankAt fun _ ↦ n)
         (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus)).prod
       (fun p k ↦ b (p.1, p.2, p.2) ^ k) = α.prod fun c k ↦ b (c.1, 0, 0) ^ k := by
