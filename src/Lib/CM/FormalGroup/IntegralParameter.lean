@@ -1,11 +1,10 @@
 module
 
-public import Mathlib.Algebra.CubicDiscriminant
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Order.CompletePartialOrder
-import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PiTensorProduct
 public import TauCeti.RingTheory.PowerSeries.CongruencePart
+import TauCeti.RingTheory.PowerSeries.Cubic.Basic
 import TauCeti.RingTheory.PowerSeries.LubinTateEquation
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -255,22 +254,6 @@ lemma isSeriesGenerator_translatedY :
 
 variable [PrimeSevenModEight d]
 
-omit [PadicPlace p] in
-/-- For `a` in the valuation ring `𝔬` of `ℂ_[p]`, the cubic `Y³ + (1 - a X) Y - X²` over `𝔬[[X]]`
-has a root without constant term, by Hensel's lemma. -/
-lemma _root_.New.exists_isRoot_cubic_constantCoeff_eq_zero (a : valRingCp p) :
-    ∃ y : (valRingCp p)⟦X⟧,
-      (⟨1, 0, 1 - .C a * X, -X * X⟩ : Cubic (valRingCp p)⟦X⟧).toPoly.IsRoot y ∧
-      constantCoeff y = 0 := by
-  set F : Cubic (valRingCp p)⟦X⟧ := ⟨1, 0, 1 - .C a * X, -X * X⟩ with hF
-  have h_approx : F.toPoly.eval 0 ∈ Ideal.span {X} := by
-    simp [hF, Cubic.toPoly, Ideal.mem_span_singleton]
-  have h_simple : IsUnit (Ideal.Quotient.mk (Ideal.span {X}) (F.toPoly.derivative.eval 0)) := by
-    simp [hF, Cubic.toPoly]
-  obtain ⟨y, hy_root, hy_mem : y - 0 ∈ Ideal.span {X}⟩ :=
-    HenselianRing.is_henselian F.toPoly Cubic.monic_of_a_eq_one' 0 h_approx h_simple
-  exact ⟨y, hy_root, by simpa [Ideal.mem_span_singleton, X_dvd_iff] using hy_mem⟩
-
 /-- For a `CMLattice` `C`, consisting of a lattice `Λ`, a point `t` of order two modulo `Λ` and `a₁`
 with `a₁² = 12 ℘(t)`, let `x(z) = ℘(z + t) − ℘(t)` be `C.translatedX` and `y = C.translatedY` the
 companion coordinate, with Taylor series `y = X + ⋯` and `y' = 1 + 3 x² - a₁ y`, so that `(x, y)`
@@ -280,36 +263,11 @@ power series in the likewise expanded `y` with coefficients in the ring of integ
 `ℂ_[p]`. -/
 lemma taylorVia_translatedX_mem_integralSeriesRing :
     taylorVia ιₚ C.translatedX ∈ C.integralSeriesRing := by
-  -- The equation of the curve says that `x` is a root of `Y³ + (1 - a₁ y) Y - y²`. The cubic
-  -- `Y³ + (1 - a₁ X) Y - X²` has a root `r` in `X 𝔬[[X]]`, and `r(y)` is the same root: over a
-  -- local ring two roots that are congruent and simple modulo the maximal ideal agree.
   let a₁ : valRingCp p := ⟨ιₚ C.a₁, C.norm_a₁_le_one⟩
-  let F : Cubic (valRingCp p)⟦X⟧ := ⟨1, 0, 1 - .C a₁ * X, -X * X⟩
-  obtain ⟨r, hr_root : F.toPoly.IsRoot r, hr₀⟩ := exists_isRoot_cubic_constantCoeff_eq_zero a₁
-  set y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY with hy
-  set x : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedX with hx
-  have hy₀ : constantCoeff y = 0 := by simp [hy]
-  have hy_subst : HasSubst y := .of_constantCoeff_zero' hy₀
-  let Φ : (valRingCp p)⟦X⟧ →+* ℂ_[p]⟦X⟧ := (substAlgHom hy_subst).toRingHom.comp seriesToCp
-  have hΦ (g : (valRingCp p)⟦X⟧) : Φ g = subst y (seriesToCp g) := by simp [Φ, coe_substAlgHom]
-  have hΦr₀ : constantCoeff (Φ r) = 0 := by simp [hΦ, hy₀, constantCoeff_seriesToCp, hr₀]
-  have h_map : F.toPoly.map Φ =
-      Polynomial.X ^ 3 + .C (1 - .C (ιₚ C.a₁) * y) * Polynomial.X - .C (y * y) := by
-    have hΦ_C : Φ (.C a₁) = .C (ιₚ C.a₁) := by
-      rw [hΦ, seriesToCp_eq_map, map_C, subst_C]
-      rfl
-    have hΦ_X : Φ X = y := by rw [hΦ, seriesToCp_eq_map, map_X, subst_X hy_subst]
-    simp [F, Cubic.toPoly, hΦ_X, hΦ_C, sub_eq_add_neg]
-  have hx_root : (F.toPoly.map Φ).eval x = 0 := by
-    have h_curve : x ^ 3 + (1 - .C (ιₚ C.a₁) * y) * x - y * y = 0 := by
-      linear_combination -C.taylorVia_curve_eq ιₚ
-    simpa [h_map] using h_curve
-  have h_congr : ¬IsUnit (Φ r - x) := by simp [isUnit_iff_constantCoeff, hΦr₀, hx, translatedX]
-  have h_simple : IsUnit ((F.toPoly.map Φ).derivative.eval (Φ r)) := by
-    simp [h_map, isUnit_iff_constantCoeff, hΦr₀, hy₀]
-  have h_eq : Φ r = x :=
-    IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub (hr_root.map Φ) hx_root h_congr h_simple
-  exact C.mem_integralSeriesRing.2 ⟨r, by rw [← hΦ, h_eq]⟩
+  obtain ⟨g, _, _, hg⟩ := (valRingCp p).subtype.exists_map_subst_eq_of_cubic_series a₁
+    (x := taylorVia ιₚ C.translatedX) (y := taylorVia ιₚ C.translatedY)
+    (by simp [translatedX]) (by simp) (C.taylorVia_curve_eq ιₚ)
+  exact C.mem_integralSeriesRing.2 ⟨g, hg.symm⟩
 
 /-- For a `CMLattice` `C` (a lattice `Λ` with a point `t` of order two modulo `Λ`), let
 `y = C.translatedY` be the `y`-coordinate of the CM curve `y² + a₁ x y = x³ + x`, where
