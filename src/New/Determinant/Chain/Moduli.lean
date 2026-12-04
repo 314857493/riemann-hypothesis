@@ -205,6 +205,24 @@ def IsRamifiedRatio (F : D.MFoldTwist → ℝ) : Prop :=
   ∃ (p : D.CriticalPair) (n : D.LiftIndex), p.IsRamified ∧
     ∀ ϑ : D.MFoldTwist, F ϑ = D.lRatioProd p.character p.z (ϑ.pow n)
 
+/-- If `F` is a ramified ratio and `θ` has small ratios, then the inverse of `F (θ ι)` has height at
+most `D.t * D.x₁`. -/
+private lemma HasSmallRatios.heightLe_inv_of_isRamifiedRatio
+    {F : D.MFoldTwist → ℝ} {θ : PrimePadicIso → D.MFoldTwist}
+    (hθ : D.HasSmallRatios θ) (hF : D.IsRamifiedRatio F) :
+    HeightLe (fun ι : PrimePadicIso ↦ ((F (θ ι) : ℝ) : ℂ)⁻¹) (D.t * D.x₁) := by
+  obtain ⟨p, n, hp, h_eq⟩ := hF
+  have h_ratios : HeightLe
+      (∏ z ∈ Icc 1 p.z, fun ι : PrimePadicIso ↦
+        ((p.lowerPoint z).ratio ((θ ι).powTwist n) 1)⁻¹)
+      (∑ _z ∈ Icc 1 p.z, D.x₁) :=
+    .prod fun z _ ↦ hθ.height_le n (p.lowerPoint z) 1 hp
+  refine h_ratios.mono ?_ fun ι ↦ le_of_eq ?_
+  · rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
+    grw [p.z_mem.2]
+  · rw [h_eq, p.ofReal_lRatioProd, Finset.prod_apply, prod_inv_distrib]
+    rfl
+
 /-- Let `θ ι` be twists with small ratios: their moduli have norm `N ι = (θ ι).normQ` prime to `ℓ`,
 and the inverse ratios of L-values of ramified pairs at their powers have height at most the cut-off
 `D.x₁`. For `a` in a finite set `s`, let `F a` be a ramified ratio: `F a ϑ` is the product
@@ -216,18 +234,8 @@ theorem HasSmallRatios.heightLe_inv_rpow_mul_prod {A : Type} {s : Finset A}
     HeightLe (fun ι : PrimePadicIso ↦
       ((((θ ι).normQ : ℝ) ^ (e / 2 : ℝ) * ∏ a ∈ s, F a (θ ι) : ℝ) : ℂ)⁻¹) (#s * (D.t * D.x₁)) := by
   -- Each factor is a product of at most `t` ratios, whose inverses have height at most `x₁`.
-  have h_factor (a : A) (ha : a ∈ s) :
-      HeightLe (fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹) (D.t * D.x₁) := by
-    obtain ⟨p, n, hp, h_eq⟩ := hF a ha
-    have h_ratios : HeightLe
-        (∏ z ∈ Icc 1 p.z, fun ι : PrimePadicIso ↦ ((p.lowerPoint z).ratio ((θ ι).powTwist n) 1)⁻¹)
-        (∑ _z ∈ Icc 1 p.z, D.x₁) :=
-      .prod fun z _ ↦ hθ.height_le n (p.lowerPoint z) 1 hp
-    refine h_ratios.mono ?_ fun ι ↦ le_of_eq ?_
-    · rw [sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
-      grw [p.z_mem.2]
-    · rw [h_eq, p.ofReal_lRatioProd, Finset.prod_apply, prod_inv_distrib]
-      rfl
+  have h_factor (a : A) (ha : a ∈ s) :=
+    hθ.heightLe_inv_of_isRamifiedRatio (hF a ha)
   have h_prod : HeightLe (∏ a ∈ s, fun ι : PrimePadicIso ↦ ((F a (θ ι) : ℝ) : ℂ)⁻¹)
       (#s * (D.t * D.x₁)) :=
     (TauCeti.PrimePadicIso.HeightLe.prod h_factor).mono (by simp) fun _ ↦ le_rfl
