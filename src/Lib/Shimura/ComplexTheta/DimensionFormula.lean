@@ -229,7 +229,8 @@ section
 omit hB [IsFullRankLattice L]
 
 /-- Restrict the semicharacter to the lattice to obtain a bundled Appell–Humbert datum. -/
-def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) : TauCeti.AppellHumbertData L where
+def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) :
+    TauCeti.AppellHumbertData L where
   form := B
   re_form_comm := h.re_symm
   semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h.norm_eq_one l l.property)⟩
@@ -250,7 +251,8 @@ lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B 
   simp [IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.factor_def, Subtype.forall]
 
 /-- Positivity of the Riemann form gives positivity of the bundled datum. -/
-lemma IsAppellHumbert.isPositive_toAppellHumbertData (h : IsAppellHumbert B χ) (hp : IsPosRiemann B) :
+lemma IsAppellHumbert.isPositive_toAppellHumbertData (h : IsAppellHumbert B χ)
+    (hp : IsPosRiemann B) :
     h.toAppellHumbertData.IsPositive :=
   TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
     (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
