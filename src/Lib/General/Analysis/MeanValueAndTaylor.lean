@@ -187,11 +187,9 @@ evaluated at the Taylor series of `f`. -/
 @[simp]
 lemma taylorAtZero_eval {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (P : Polynomial ℂ) :
     taylorAtZero (fun z : ℂ ↦ P.eval (f z)) = Polynomial.aeval (taylorAtZero f) P := by
-  -- build `P` by adding constants and multiplying by `X`; `taylorAtZero` respects both
-  induction P using Polynomial.recOnHorner with
-  | M0 => simp
-  | MC P c _ _ ih => simp (disch := fun_prop) [ih]
-  | MX P _ ih => simp (disch := fun_prop) [ih]
+  have hPf : AnalyticAt ℂ (fun z ↦ P.eval (f z)) 0 := by fun_prop
+  rw [taylorAtZero_eq_taylorSeries hPf, taylorAtZero_eq_taylorSeries hf]
+  exact hf.taylorSeries_eval P
 
 /-- The Taylor series at 0 of `f ^ n` is the `n`-th power of that of `f`, for `f` analytic
 at 0. -/

@@ -134,11 +134,11 @@ lemma dvd_d_add_one_div_four_of_dvd_q₁ {p : ℕ} (hp : p.Prime) (hp_dvd : p �
 lemma sixty_four_lt_d : 64 < P.d := P.toTauCeti.sixty_four_lt_d
 
 variable {s} in
-/-- Let `P : Parameters` consist of the modulus `q₀` and the prime `d ≡ q₀/2 - 1 mod q₀`. For every
-prime `p` dividing `P.q₁ s = q₀ * towerDeg s`, the Legendre symbol `chiK d p = (p / d)` is `1`,
-which is the criterion for `p` to split in `K = ℚ(√-d)`. -/
-lemma chiK_eq_one_of_dvd {p : ℕ} (hp : p.Prime) (hp_dvd : p ∣ P.q₁ s) : chiK P.d p = 1 :=
-  have := hp; (chiK_eq_legendreSym P.d p).trans <|
+/-- For every natural divisor `p` of `P.q₁ s = q₀ * towerDeg s`, the Legendre symbol
+`chiK d p = (p / d)` is `1`. For prime `p`, this is the criterion for splitting in
+`K = ℚ(√-d)`. -/
+lemma chiK_eq_one_of_dvd {p : ℕ} (hp_dvd : p ∣ P.q₁ s) : chiK P.d p = 1 :=
+  (chiK_eq_legendreSym P.d p).trans <|
     P.toTauCeti.legendreSym_eq_one_of_dvd_q₁ (P.toTauCeti_q₁ s ▸ hp_dvd)
 
 /-- A prime that does not split in `K = ℚ(√-d)`, that is `χ_K(p) ≠ 1`, is at least `13`. -/

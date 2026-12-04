@@ -188,6 +188,34 @@ lemma PerfectAlg.isClosedUnderColimitsOfShape_widePushoutShape (J : Type*) :
   have : IsIso (τ.app A) := isIso_app_coconePt_of_preservesColimit _ τ _ c.isColimit
   exact perfectRing_of_bijective_frobPow (hp_alg A) (ConcreteCategory.bijective_of_isIso (τ.app A))
 
+/-- For a prime `p` with `p = 0` in the commutative ring `S` and any `S`-algebra `Q`, there is a
+perfection of `Q`: a perfect `S`-algebra `c` with an `S`-algebra map `ι : Q →ₐ[S] c.obj` such
+that (a) every `S`-algebra map from `Q` to a perfect `S`-algebra factors through `ι`;
+(b) `ι q₁ = ι q₂` implies `q₁ ^ p ^ n = q₂ ^ p ^ n` for some `n`; and (c) every `y` in `c` has
+some power `y ^ p ^ n` in the image of `ι`. -/
+private lemma exists_perfection (Q : Type) [CommRing Q] [Algebra S Q] :
+    ∃ (c : PerfectAlg p S) (ι : Q →ₐ[S] c.obj),
+      (∀ {d : PerfectAlg p S} (φ : Q →ₐ[S] d.obj),
+        ∃ ψ : c.obj →ₐ[S] d.obj, ψ.comp ι = φ) ∧
+      (∀ q₁ q₂ : Q, ι q₁ = ι q₂ → ∃ n : ℕ, q₁ ^ p ^ n = q₂ ^ p ^ n) ∧
+      ∀ y : c.obj, ∃ (n : ℕ) (q : Q), ι q = y ^ p ^ n := by
+  have hQ : (p : Q) = 0 := natCast_eq_zero_of_algebra hp Q
+  algebraize [(ColimitPerfection.of Q p hQ).comp (algebraMap S Q)]
+  let ι : Q →ₐ[S] ColimitPerfection Q p hQ := ⟨ColimitPerfection.of Q p hQ, fun _ ↦ rfl⟩
+  refine ⟨⟨.of S (ColimitPerfection Q p hQ), inferInstance⟩, ι, ?_, ?_, fun y ↦ ?_⟩
+  · -- (a) Every map from `Q` to a perfect ring lifts along `ColimitPerfection.of`.
+    intro d φ
+    refine ⟨⟨ColimitPerfection.lift hQ φ.toRingHom, fun s ↦ ?_⟩,
+      AlgHom.ext fun q ↦ ColimitPerfection.lift_of _ q⟩
+    exact (ColimitPerfection.lift_of _ (algebraMap S Q s)).trans (φ.commutes s)
+  · -- (b) Two elements of `Q` have the same image iff an iterate of Frobenius identifies them.
+    intro q₁ q₂ (hq : ColimitPerfection.of Q p hQ q₁ = ColimitPerfection.of Q p hQ q₂)
+    rw [← ColimitPerfection.mk_zero_eq_of] at hq
+    exact ColimitPerfection.mk_eq_mk_iff.1 hq
+  · -- (c) Every element of the colimit perfection has a `p ^ n`-th power in the image of `Q`.
+    obtain ⟨n, q, rfl⟩ := ColimitPerfection.exists_eq_mk y
+    exact ⟨n, q, (ColimitPerfection.mk_pow_pow n _).symm⟩
+
 /-- For a prime `p` (fixed by the class `ThePrime p`) with `p = 0` in the commutative ring `S`, an
 `S`-algebra `B` and an element `t ∈ B`, there is a perfection of `B/t`: a perfect `S`-algebra `c`
 (one on which x ↦ x^p is bijective) with an `S`-algebra map `e : B → c` such that (a) every
@@ -203,29 +231,20 @@ lemma exists_perfection_quotient (B : Type) [CommRing B] [Algebra S B] (t : B) :
       ∀ y : c.obj, ∃ (n : ℕ) (r : B), e r = y ^ p ^ n := by
   let Q : Type := B ⧸ span ({t} : Set B)
   let π : B →ₐ[S] Q := Ideal.Quotient.mkₐ S (span {t})
-  have hQ : (p : Q) = 0 := natCast_eq_zero_of_algebra hp Q
   have h_ker (r : B) : π r = 0 ↔ t ∣ r := Ideal.Quotient.eq_zero_iff_dvd t r
-  -- A map that kills `t` descends to the quotient `Q`.
-  let descend {d : PerfectAlg p S} (φ : B →ₐ[S] d.obj) (hφ : φ t = 0) : Q →ₐ[S] d.obj :=
-    liftₐ (span {t}) φ ((RingHom.ker φ).span_singleton_le_iff_mem.2 hφ)
-  algebraize [(ColimitPerfection.of Q p hQ).comp (algebraMap S Q)]
-  let ι : Q →ₐ[S] ColimitPerfection Q p hQ := ⟨ColimitPerfection.of Q p hQ, fun _ ↦ rfl⟩
-  refine ⟨⟨.of S (ColimitPerfection Q p hQ), inferInstance⟩, ι.comp π, ?_, ?_, ?_, fun y ↦ ?_⟩
-  · -- (a) Every map from `Q` to a perfect ring lifts along `ColimitPerfection.of`.
-    intro d φ hφ
-    refine ⟨⟨ColimitPerfection.lift hQ (descend φ hφ).toRingHom, fun s ↦ ?_⟩,
-      AlgHom.ext fun b ↦ ColimitPerfection.lift_of _ (π b)⟩
-    exact (ColimitPerfection.lift_of _ (algebraMap S Q s)).trans ((descend φ hφ).commutes s)
-  · -- (b) Two elements of `Q` have the same image iff an iterate of Frobenius identifies them.
-    intro r s (hrs : ColimitPerfection.of Q p hQ (π r) = ColimitPerfection.of Q p hQ (π s))
-    rw [← ColimitPerfection.mk_zero_eq_of] at hrs
-    obtain ⟨n, hn⟩ := ColimitPerfection.mk_eq_mk_iff.1 hrs
+  obtain ⟨c, ι, h_lift, h_eq, h_pow⟩ := exists_perfection hp Q
+  refine ⟨c, ι.comp π, fun φ hφ ↦ ?_, fun r s hrs ↦ ?_, ?_, fun y ↦ ?_⟩
+  · -- (a) A map killing `t` descends to `Q` and then lifts along `ι`.
+    let φ' : Q →ₐ[S] _ := liftₐ (span {t}) φ ((RingHom.ker φ).span_singleton_le_iff_mem.2 hφ)
+    obtain ⟨ψ, hψ⟩ := h_lift φ'
+    exact ⟨ψ, by rw [← AlgHom.comp_assoc, hψ]; exact AlgHom.ext fun _ ↦ rfl⟩
+  · -- (b) Apply `h_eq` in `Q = B / (t)`.
+    obtain ⟨n, hn⟩ := h_eq (π r) (π s) hrs
     exact ⟨n, (h_ker _).1 (by simp [hn])⟩
   · simp [(h_ker t).2 dvd_rfl]
-  · -- (d) Every element of the colimit perfection has a `p ^ n`-th power in the image of `Q`.
-    obtain ⟨n, q, rfl⟩ := ColimitPerfection.exists_eq_mk y
+  · obtain ⟨n, q, hq⟩ := h_pow y
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective q
-    exact ⟨n, r, (ColimitPerfection.mk_pow_pow n _).symm⟩
+    exact ⟨n, r, hq⟩
 
 /-- If p = 0 in the reduced ring S and every element is a p-th power, then S is perfect. -/
 lemma perfectRing_of_pow_surjective [IsReduced S]

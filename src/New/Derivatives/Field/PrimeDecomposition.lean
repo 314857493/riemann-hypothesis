@@ -718,7 +718,7 @@ lemma exists_smul_eq_or_star (hw : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
 lemma not_dvd_q₁_mul_d_of_inert (h_inert : chiK P.d p = -1) : ¬p ∣ P.q₁ s * P.d := by
   -- primes that divide `q₁` have character `1`, and `d` has character `0`
   refine hp.out.not_dvd_mul (fun hp_dvd_q₁ ↦ ?_) (fun hp_dvd_d ↦ ?_)
-  · simp [P.chiK_eq_one_of_dvd hp.out hp_dvd_q₁] at h_inert
+  · simp [P.chiK_eq_one_of_dvd hp_dvd_q₁] at h_inert
   · obtain rfl : p = P.d := (Nat.prime_dvd_prime_iff_eq hp.out P.d_prime).1 hp_dvd_d
     simp [natCast_self, MulChar.map_zero] at h_inert
 

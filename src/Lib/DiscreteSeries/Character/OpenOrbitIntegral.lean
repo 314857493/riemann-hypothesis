@@ -757,6 +757,28 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
           zpow_add₀, _root_.inv_zpow', _root_.zpow_neg, mul_pow, div_pow, fieldEq]
     _ ≤ _ := by gcongr
 
+/-- Linear independence of the exponentials `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)`: if a finite linear combination
+`∑ γ ∈ s, c γ * 2⁻¹ ^ (e ⬝ᵥ γ)` vanishes for every `e : n → ℤ`, then `c β = 0` for every `β ∈ s`. -/
+private lemma coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero {s : Finset (n → ℤ)} {c : (n → ℤ) → ℂ}
+    (h_sum : ∀ e : n → ℤ, ∑ γ ∈ s, c γ * (2⁻¹ : ℂ) ^ (e ⬝ᵥ γ) = 0) {β : n → ℤ} (hβ : β ∈ s) :
+    c β = 0 := by
+  -- the characters `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)` are distinct, hence independent
+  let χ (γ : n → ℤ) : Multiplicative (n → ℤ) →* ℂ :=
+    { toFun e := 2⁻¹ ^ (e.toAdd ⬝ᵥ γ)
+      map_one' := by simp only [toAdd_one, zero_dotProduct, zpow_ofNat, pow_zero]
+      map_mul' := by simp only [toAdd_mul, add_dotProduct, ne_eq, inv_eq_zero,
+        OfNat.ofNat_ne_zero, not_false_eq_true, zpow_add₀, _root_.inv_zpow', _root_.zpow_neg,
+        implies_true] }
+  have χ_inj : χ.Injective := fun a b hab ↦ funext fun i ↦ by
+    simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
+      toAdd_ofAdd, single_dotProduct, one_mul, norm_inv, norm_zpow, norm_ofNat, _root_.inv_inj,
+      Nat.ofNat_pos, ne_eq, OfNat.ofNat_ne_one, not_false_eq_true, zpow_right_inj₀, χ] using
+      congr_arg (fun φ ↦ ‖φ (.ofAdd (Pi.single i 1))‖) hab
+  have sum_zero : ∑ γ ∈ s, c γ • ⇑(χ γ) = 0 := funext fun e ↦ by
+    simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
+      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, χ] using h_sum e.toAdd
+  exact linearIndependent_iff'.1 ((linearIndependent_monoidHom _ ℂ).comp χ χ_inj) s c sum_zero β hβ
+
 /-- Let `l = 2λ` have gap `h`: its entries are distinct, congruent to `card n - 1` mod 2, and
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Let `P`, `Q` be Laurent polynomials with
 `P(x) = Q(x) · offOrbitIntegral l (J x)` at every torus point `x` where `J x` is accretive
@@ -824,28 +846,12 @@ lemma coeff_eq_zero_of_low_level (hg : l.HasGap h) {P Q : ℂ[n → ℤ]}
       rw [_root_.zero_zpow _ h_pos, mul_zero, zero_mul]
     simpa only [Set.mem_ofPred_eq, ofReal_zero, Q_zero, norm_zero, zero_mul, norm_le_zero_iff]
       using closed.mem_of_tendsto summable_geometric_two.tendsto_atTop_zero le_small
-  -- the characters `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)` are distinct, hence independent, so `P.coeff β = 0`
-  let χ (γ : n → ℤ) : Multiplicative (n → ℤ) →* ℂ :=
-    { toFun e := 2⁻¹ ^ (e.toAdd ⬝ᵥ γ)
-      map_one' := by simp only [toAdd_one, zero_dotProduct, zpow_ofNat, pow_zero]
-      map_mul' := by simp only [toAdd_mul, add_dotProduct, ne_eq, inv_eq_zero,
-        OfNat.ofNat_ne_zero, not_false_eq_true, zpow_add₀, _root_.inv_zpow', _root_.zpow_neg,
-        implies_true] }
-  have χ_inj : χ.Injective := fun a b hab ↦ funext fun i ↦ by
-    simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
-      toAdd_ofAdd, single_dotProduct, one_mul, norm_inv, norm_zpow, norm_ofNat, _root_.inv_inj,
-      Nat.ofNat_pos, ne_eq, OfNat.ofNat_ne_one, not_false_eq_true, zpow_right_inj₀, χ] using
-      congr_arg (fun φ ↦ ‖φ (.ofAdd (Pi.single i 1))‖) hab
-  -- the surviving terms at `t = 0` are those of level `o ⬝ᵥ β`
-  have sum_zero : ∑ γ ∈ P.coeff.support,
-      (P.coeff γ * weightMinors γ (signMatrix ε) * 0 ^ (o ⬝ᵥ γ - o ⬝ᵥ β)) • ⇑(χ γ) = 0 :=
-    funext fun e ↦ by
-      simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
-        Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_zero, χ, S] using
-        lowest_zero e.toAdd
+  -- the surviving terms at `t = 0` are those of level `o ⬝ᵥ β`, so `P.coeff β = 0`
   have coeff_zero : P.coeff β * weightMinors β (signMatrix ε) = 0 := by
-    simpa only [mul_eq_zero, sub_self, zpow_ofNat, pow_zero, mul_one] using
-      linearIndependent_iff'.1 ((linearIndependent_monoidHom _ ℂ).comp χ χ_inj) _ _ sum_zero β hβ
+    have h_zero := coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero
+      (c := fun γ ↦ P.coeff γ * weightMinors γ (signMatrix ε) * 0 ^ (o ⬝ᵥ γ - o ⬝ᵥ β))
+      (fun e ↦ by simpa only [S, sub_zero] using lowest_zero e) hβ
+    simpa only [sub_self, zpow_ofNat, pow_zero, mul_one] using h_zero
   simp only [signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero, not_false_eq_true,
     implies_true, weightMinors_diagonal, mul_eq_zero, Finsupp.mem_support_iff.1 hβ,
     prod_eq_zero_iff, mem_univ, zpow_ne_zero, and_false, exists_false, or_self] at coeff_zero
