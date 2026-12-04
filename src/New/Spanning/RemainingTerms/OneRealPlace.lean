@@ -66,10 +66,23 @@ def RealPlace.frameX₀Part : Matrix 𝔰.κ (Fin (𝔰.ϱ + 1)) ℂ :=
 `J₁ w = w`. -/
 lemma RealPlace.J₁_mulVec_eq_self {w : 𝔰.BesselIndex → ℂ}
     (hw : ((1 - 𝔰.J₁) * 𝔰.frameCols)ᴴ *ᵥ w = 0) : 𝔰.J₁ *ᵥ w = w := by
+  -- The columns of `(1 - J₁) * frameCols` give `w (e_a) = w (e*_a)` and `w z = 0`.
+  -- `J₁` swaps `e_a` with `e*_a` and sends `z` to `-z`.
   ext a
-  obtain a | (a | a) | a := a <;>
-    simp_all [inclMatrix, dotProduct, mulVec, Matrix.mul_apply,
-      funext_iff, forall_fin_succ', add_neg_eq_zero, J₁_eq, Matrix.one_apply]
+  have h0 := congr_fun hw
+  obtain a | (a | a) | a := a
+  · have h := h0 a.castSucc
+    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
+      eStar] at h ⊢
+    exact (add_neg_eq_zero.mp h).symm
+  · simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply]
+  · have h := h0 (Fin.last _)
+    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply] at h ⊢
+    simp [h]
+  · have h := h0 a.castSucc
+    simp [inclMatrix, dotProduct, mulVec, Matrix.mul_apply, J₁_eq, Matrix.one_apply,
+      eStar] at h ⊢
+    exact add_neg_eq_zero.mp h
 
 /-- The hermitian form `J₁` on the combination `frameCols *ᵥ x` of the frame vectors equals
 `-‖x top‖ ^ 2`, where `x top` is the coefficient of `z`. -/
@@ -1039,17 +1052,20 @@ to the part in `X₀` of the frame `γ f`. -/
 lemma RealPlace.frameX₀Part_unipotentOf_inv_mul (γ : 𝔰.G₁) (q : 𝔰.UnipotentParams) :
     frameX₀Part ((unipotentOf q)⁻¹ * γ) =
       frameX₀Part γ + q.1ᴴ * Filling.isotropicRows (realFrameGram γ) := by
-  -- `unipotentOf q` is unitary for `J₁`, which gives its inverse; then compare entries.
+  -- `unipotentOf q` is unitary for `J₁`, which gives its inverse. Cancel the block products
+  -- before comparing entries: what remains is one row of `q.1ᴴ`.
   have h_inv : (unipotentOf q).val.val⁻¹ = 𝔰.J₁ * (unipotentOf q).val.valᴴ * 𝔰.J₁ := by
     simpa using U.coe_inv mul_self (unipotentOf q)
   have h_coe : ((unipotentOf q)⁻¹ * γ).val.val =
       𝔰.J₁ * (unipotentOf q).val.valᴴ * 𝔰.J₁ * γ.val.val := by
     simp [← h_inv]
   rw [frameX₀Part, h_coe]
-  simp [← ext_iff, inclMatrix, splitGram, middleGram, val_unipotentOf_coe, frameX₀Part,
-    Matrix.mul_assoc, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_add, Matrix.add_mul,
-    fromBlocks_multiply, fromCols_mul_fromRows, fromCols_mul_fromBlocks, fromBlocks_mul_fromRows,
-    frameGram, Matrix.mul_apply, Matrix.one_apply]
+  simp [val_unipotentOf_coe, frameX₀Part, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_sub, Matrix.sub_mul, J₁_eq,
+    inclMatrix_gram_mul_eq_zero, inclMatrix_gram_mul_eq_self, realFrameGram, frameGram,
+    Filling.isotropicRows, splitGram, middleGram]
+  ext i j
+  simp [Matrix.submatrix_apply, Matrix.mul_apply, inclMatrix, Matrix.one_apply, eStar, add_comm]
 
 end New
 
