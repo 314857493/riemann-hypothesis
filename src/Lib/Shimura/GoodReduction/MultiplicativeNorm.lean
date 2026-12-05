@@ -956,6 +956,45 @@ section ArcReduction
 open NumberField IsLocalRing Valuation LinearMap Ideal IsPrime valuationSubring
   New.ThetaTori.PeriodMap
 
+/-- Given a prime `w` of `𝓞 E` containing `p`, `D.β - b` (coprime to `star D.β - b`), and an
+element `t` with `v (Φ v₀ t) = 1`, together with `v (conj (Φ v₀ D.β) - b) = 1`, for every `r > 0`
+there exist a nonzero `a : 𝓞 E` and `k : ℕ` such that `star a` is a non-unit coprime to `a`
+dividing `p ^ k`, every complex embedding satisfies `‖σ a‖⁻¹ < r`, and `v (σ a) = 1` at `Φ v₀`,
+its conjugate, and every `Φ u` (`u ≠ v₀`). -/
+private lemma New.ThetaTori.exists_expanding_generator {E : Type} [Field E] [CMBase E] {D : PEL E}
+    {v : Valuation ℂ NNReal} {w : FinPlace E} {p : ℕ} {b : ℤ} {t : 𝓞 E}
+    (hp_w : (p : 𝓞 E) ∈ w.asIdeal) (hb_w : D.β - b ∈ w.asIdeal)
+    (h_coprime : IsCoprime (D.β - b) (star D.β - b))
+    (ht_w : t ∈ w.asIdeal) (hvt : v (Φ v₀ t.val) = 1)
+    (hvβ : v (starRingEnd ℂ (Φ v₀ D.β.val) - b) = 1) {r : ℝ} (hr_pos : 0 < r) :
+    ∃ (a : 𝓞 E) (k : ℕ), a ≠ 0 ∧ ¬IsUnit (star a) ∧ IsCoprime (star a) a ∧
+      star a ∣ (p : 𝓞 E) ^ k ∧ (∀ σ : E →+* ℂ, ‖σ a‖⁻¹ < r) ∧
+      v (Φ v₀ a.val) = 1 ∧ v (star (Φ v₀) a.val) = 1 ∧
+      ∀ u : InfinitePlace E, u ≠ v₀ → v (Φ u a.val) = 1 := by
+  obtain ⟨a, ⟨k, ha⟩, ha_unit, ha_large⟩ :
+      ∃ a : 𝓞 E, (∃ k : ℕ, w.asIdeal ^ k = span {a}) ∧ ¬IsUnit a ∧ ∀ σ : E →+* ℂ, ‖σ a‖⁻¹ < r :=
+    exists_pow_eq_span_inv_lt w.one_lt_q hr_pos
+  have ha_ne : a ≠ 0 := by
+    intro ha_zero
+    exact pow_ne_zero k w.ne_bot (by simpa [ha_zero] using ha)
+  have dvd_pow {y : 𝓞 E} (hy : y ∈ w.asIdeal) : a ∣ y ^ k := by
+    simpa [ha, mem_span_singleton] using pow_mem_pow hy k
+  -- If `w` contains a unit at `σ`, then `a` divides a unit among `v`-integers, so it is a unit.
+  have unit_at (σ : E →+* ℂ) {y : 𝓞 E} (hy : y ∈ w.asIdeal) (hvy : v (σ y) = 1) : v (σ a) = 1 := by
+    obtain ⟨c, hc⟩ := dvd_pow hy
+    have v_le (z : 𝓞 E) : v (σ z) ≤ 1 :=
+      (integers (v.comap σ)).mem_of_integral (RingOfIntegers.isIntegral_coe z).tower_top
+    have h_prod : 1 ≤ v (σ a) * v (σ c) := by
+      simpa [hvy] using (congrArg (fun z : 𝓞 E ↦ v (σ z)) hc).le
+    exact eq_one_of_one_le_mul_left (v_le a) (v_le c) h_prod
+  have h_star_nonunit : ¬IsUnit (star a) := by simpa using ha_unit
+  have h_star_dvd : star a ∣ (p : 𝓞 E) ^ k := by simpa using map_dvd starRingAut (dvd_pow hp_w)
+  -- `a` divides a power of `β - b`, and `star a` a power of its conjugate.
+  have h_star : star a ∣ (star D.β - b) ^ k := by simpa using map_dvd starRingAut (dvd_pow hb_w)
+  have h_cop : IsCoprime (star a) a := (h_coprime.pow.mono (dvd_pow hb_w) h_star).symm
+  refine ⟨a, k, ha_ne, h_star_nonunit, h_cop, h_star_dvd, ha_large, unit_at _ ht_w hvt,
+    unit_at _ hb_w (by simpa), fun u hu ↦ unit_at _ hb_w (by simpa [D.emb_beta_eq_of_ne u hu])⟩
+
 /-- The average `(x.automorphyForm + i^* x.automorphyForm) / 2` of the form of the theta torus `x`
 over multiplication by `i` has the same Riemann form as `x.automorphyForm`. -/
 private lemma New.ThetaTori.ThetaTorus.riemannForm_smul_add_pullForm {E : Type} [Field E]
@@ -1040,37 +1079,14 @@ lemma New.ThetaTori.ThetaTorus.hasGoodReduction_and_val_card_eq_one {E : Type} [
     fun_prop
   refine (h_cont.tendsto' 0 _ (map_zero _)).frequently
     (Metric.nhds_basis_ball.frequently_iff.mpr fun r hr_pos ↦ ?_)
-  obtain ⟨a, ⟨k, ha⟩, ha_unit, ha_large⟩ :
-      ∃ a : 𝓞 E, (∃ k : ℕ, w.asIdeal ^ k = span {a}) ∧ ¬IsUnit a ∧ ∀ σ : E →+* ℂ, ‖σ a‖⁻¹ < r :=
-    exists_pow_eq_span_inv_lt w.one_lt_q hr_pos
-  have ha_ne : a ≠ 0 := by
-    intro ha_zero
-    exact pow_ne_zero k w.ne_bot (by simpa [ha_zero] using ha)
-  have dvd_pow {y : 𝓞 E} (hy : y ∈ w.asIdeal) : a ∣ y ^ k := by
-    simpa [ha, mem_span_singleton] using pow_mem_pow hy k
-  -- If `w` contains a unit at `σ`, then `a` divides a unit among `v`-integers, so it is a unit.
-  have unit_at (σ : E →+* ℂ) {y : 𝓞 E} (hy : y ∈ w.asIdeal) (hvy : v (σ y) = 1) : v (σ a) = 1 := by
-    obtain ⟨c, hc⟩ := dvd_pow hy
-    have v_le (z : 𝓞 E) : v (σ z) ≤ 1 :=
-      (integers (v.comap σ)).mem_of_integral (RingOfIntegers.isIntegral_coe z).tower_top
-    have h_prod : 1 ≤ v (σ a) * v (σ c) := by
-      simpa [hvy] using (congrArg (fun z : 𝓞 E ↦ v (σ z)) hc).le
-    exact eq_one_of_one_le_mul_left (v_le a) (v_le c) h_prod
-  have h_star_nonunit : ¬IsUnit (star a) := by simpa using ha_unit
-  have h_star_dvd : star a ∣ (p : 𝓞 E) ^ k := by simpa using map_dvd starRingAut (dvd_pow hp_w)
+  obtain ⟨a, k, ha_ne, h_star_nonunit, h_cop, h_star_dvd, ha_large, h_v₀, h_conj, h_other⟩ :=
+    New.ThetaTori.exists_expanding_generator hp_w hb_w h_coprime ht_w (v_eq_one ht_not) hvβ hr_pos
   refine ⟨fun u ↦ (Φ u (star a))⁻¹, by simp [pi_norm_lt_iff, hr_pos, ha_large], star a, k, ?_,
-    h_star_nonunit, ?_, h_star_dvd, ?_⟩
+    h_star_nonunit, by simpa using h_cop, h_star_dvd, ?_⟩
   · simp [intAction, ← x.realEquiv.eq_symm_apply, funext_iff, ha_ne]
-  · -- `a` divides a power of `β - b`, and `star a` a power of its conjugate.
-    have h_star : star a ∣ (star D.β - b) ^ k := by simpa using map_dvd starRingAut (dvd_pow hb_w)
-    simpa using (h_coprime.pow.mono (dvd_pow hb_w) h_star).symm
   · -- In the standard form of the action the determinant is a product of powers of `Φ v₀ a` (a unit
     -- by `t`), its conjugate and `Φ u a`, `u ≠ v₀` (units by `β - b`, using `D.emb_beta_eq_of_ne`).
     obtain ⟨ε, hε⟩ := x.exists_std_equiv
-    have h_v₀ : v (Φ v₀ a.val) = 1 := unit_at _ ht_w (v_eq_one ht_not)
-    have h_conj : v (star (Φ v₀) a.val) = 1 := unit_at _ hb_w (by simpa)
-    have h_other u (hu : u ≠ v₀) : v (Φ u a.val) = 1 :=
-      unit_at _ hb_w (by simpa [D.emb_beta_eq_of_ne u hu])
     simpa [← det_conj _ ε, det_prodMap, piMap, det_pi, hε, h_v₀,
       Subtype.forall'.mp h_other] using Or.inl h_conj
 
