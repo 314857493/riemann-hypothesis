@@ -252,6 +252,26 @@ theorem firstMinimum_mul_le_hom [Nonempty n] [Nonempty n']
     simp [field]
   all_goals simp [firstMinimum_pos, le_of_lt]
 
+/-- Let `u` and `u'` be families of matrices `u τ` in `U(diag s)` and `u' τ` in `U(diag s')`, one
+for each infinite place `τ` of `E` (`GInf`). The block diagonal matrix `pairHomInf (u, u')`, which
+acts on `n' × n` matrices by `x ↦ (u' τ) x (u τ)⁻¹` at `τ`, has ℓ² operator norm at most
+`maxOpNorm u * maxOpNorm u'`, where `maxOpNorm u` is the largest of the norms `‖u τ‖`. -/
+lemma norm_pairHomInf_le_mul (u : GInf E s) (u' : GInf E s') :
+    ‖(pairHomInf (u, u') :
+        Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖ ≤
+      maxOpNorm u * maxOpNorm u' := by
+  -- The block diagonal map is a star homomorphism, so it does not increase norms, and each block
+  -- is a Kronecker product.
+  let B : (InfinitePlace E → Matrix (n' × n) (n' × n) ℂ) →⋆ₙₐ[ℂ]
+      Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ :=
+    { blockMatrix with map_smul' := by simp [submatrix_smul], map_star' := by simp [star] }
+  refine (NonUnitalStarAlgHom.norm_apply_le B _).trans ((pi_norm_le_iff_of_nonempty _).2 fun τ ↦ ?_)
+  refine (norm_pairHom_le ..).trans ?_
+  change ‖(u τ : Matrix n n ℂ)‖ * ‖(u' τ : Matrix n' n' ℂ)‖ ≤ maxOpNorm u * maxOpNorm u'
+  gcongr
+  exacts [norm_le_pi_norm (fun w ↦ (u w : Matrix n n ℂ)) τ,
+    norm_le_pi_norm (fun w ↦ (u' w : Matrix n' n' ℂ)) τ]
+
 variable [WeilData E]
 
 /-- Let `S`, `T` be hermitian spaces over `E` with signs `s`, `s'` at the infinite places, and
@@ -311,27 +331,6 @@ lemma dataInner_traceChar {𝔪 : Modulus E} (t : Matrix n n' 𝔪.ResidueRing)
   · -- Otherwise `z_f` lies outside the support of the vacuum.
     have h_vac : vacuumFn zf = 0 := by simpa [zf, vacuumFn, finCoord] using hz
     simp [h_vac]
-
-omit [WeilData E] in
-/-- Let `u` and `u'` be families of matrices `u τ` in `U(diag s)` and `u' τ` in `U(diag s')`, one
-for each infinite place `τ` of `E` (`GInf`). The block diagonal matrix `pairHomInf (u, u')`, which
-acts on `n' × n` matrices by `x ↦ (u' τ) x (u τ)⁻¹` at `τ`, has ℓ² operator norm at most
-`maxOpNorm u * maxOpNorm u'`, where `maxOpNorm u` is the largest of the norms `‖u τ‖`. -/
-lemma norm_pairHomInf_le_mul (u : GInf E s) (u' : GInf E s') :
-    ‖(pairHomInf (u, u') :
-        Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖ ≤
-      maxOpNorm u * maxOpNorm u' := by
-  -- The block diagonal map is a star homomorphism, so it does not increase norms, and each block
-  -- is a Kronecker product.
-  let B : (InfinitePlace E → Matrix (n' × n) (n' × n) ℂ) →⋆ₙₐ[ℂ]
-      Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ :=
-    { blockMatrix with map_smul' := by simp [submatrix_smul], map_star' := by simp [star] }
-  refine (NonUnitalStarAlgHom.norm_apply_le B _).trans ((pi_norm_le_iff_of_nonempty _).2 fun τ ↦ ?_)
-  refine (norm_pairHom_le ..).trans ?_
-  change ‖(u τ : Matrix n n ℂ)‖ * ‖(u' τ : Matrix n' n' ℂ)‖ ≤ maxOpNorm u * maxOpNorm u'
-  gcongr
-  exacts [norm_le_pi_norm (fun w ↦ (u w : Matrix n n ℂ)) τ,
-    norm_le_pi_norm (fun w ↦ (u' w : Matrix n' n' ℂ)) τ]
 
 /-- Let `V` be a hermitian space over `E` with adelic point `x` (`Space`). Its lattice
 `V.baseLattice` consists of the rational vectors `y` whose adelic vector `V.vecAtPoint y = x⁻¹ y`
@@ -499,6 +498,96 @@ lemma modKernel_expect_traceChar {a b : AutChar E} {γ γ' : InfinitePlace E →
   simp [modKernel, pairTheta, mul_comm (conj _), h_real, expect, NNRat.smul_def, ← hv,
     div_eq_inv_mul, phase_cancel]
 
+/-- Let `S` and `T` be hermitian spaces over `E` with signs `s : n → ℤˣ` and `s' : n' → ℤˣ`, let
+`𝔪` be a modulus of `E`, let `p : G E (homSigns s s')`, and set `V = (S.hom T).move p`. Let `c : E`
+satisfy `c α z ∈ Ô E` for every `z : Ô E` with `𝔪.reduction z = 0` (`hc`), where `α` is the finite
+idele fixed by `WeilData E`. Let `m > 0` (`hm_pos`), let `q : ℕ`, let
+`L = {y : n' × n → E | c • y ∈ V.baseLattice ∧ y ≠ 0}`, and set
+`len y = ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖` for `y : n' × n → E`. Suppose `m ≤ len y`
+for all `y : L` (`h_far`) and `y ↦ (len y)⁻¹ ^ (2 * q)` is summable on `L` (`h_summable`). Let `Q`
+be a polynomial in `InfinitePlace E × n' × n` homogeneous of degree `d` under real scalings (`hQ`)
+with Fock vector `v` (`hv`), and let `γ γ' : InfinitePlace E → ℤ`, `u : GInf E s`, and
+`u' : GInf E s'`. Then the average over `t : Matrix n n' 𝔪.ResidueRing` of
+`θ(ω(p)(w ⊗ Ψ_t ⊗ vac)) * conj (θ(ω(p)(v ⊗ Ψ_t ⊗ vac)))`, where `θ = (S.hom T).θ`,
+`ω = (S.hom T).ω`, `Ψ_t = traceChar t`, and `w = realPairWeil γ γ' (u, u') v`, differs from
+`fockInner v w` in norm by at most
+`‖σ‖ ^ (dim + 2 * q) * (fockInner v v).re * (4 * (d + dim + q)) ^ q *`
+`∑' y : L, (len y)⁻¹ ^ (2 * q)`, where `dim = Fintype.card (InfinitePlace E × n' × n)` and
+`σ = pairHomInf (u, u')`. -/
+private lemma norm_mean_theta_sub_fockInner_le [Nonempty n] [Nonempty n'] {𝔪 : Modulus E}
+    (p : G E (homSigns s s')) {c : E}
+    (hc : ∀ z : Ô E, 𝔪.reduction z = 0 → (c : 𝔸f E) * (α.val * z.val) ∈ Ô E) {m : ℝ}
+    (hm_pos : 0 < m) {q : ℕ}
+    (h_far : ∀ y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0},
+      m ≤ ‖WithLp.toLp 2 (realCoord (((S.hom T).move p).vecAtPoint y))‖)
+    (h_summable :
+      Summable (fun y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0} ↦
+        ‖WithLp.toLp 2 (realCoord (((S.hom T).move p).vecAtPoint y))‖⁻¹ ^ (2 * q)))
+    {Q : MvPolynomial (InfinitePlace E × n' × n) ℂ} {v : fockSpace (realSigns E (homSigns s s'))}
+    (hv : v = polyVector (realSigns E (homSigns s s')) Q) {d : ℕ}
+    (hQ : ∀ (r : ℝ) (x : InfinitePlace E × n' × n → ℂ), Q.eval (r • x) = r ^ d * Q.eval x)
+    {γ γ' : InfinitePlace E → ℤ} (u : GInf E s) (u' : GInf E s') :
+    ‖(∑ t : Matrix n n' 𝔪.ResidueRing,
+          (S.hom T).θ ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) (realPairWeil γ γ' (u, u') v))) *
+          conj ((S.hom T).θ ((S.hom T).ω p (modDatum S T 𝔪 (traceChar t) v)))) /
+          card (Matrix n n' 𝔪.ResidueRing) -
+        fockInner v (realPairWeil γ γ' (u, u') v)‖ ≤
+      ‖(pairHomInf (u, u') :
+          Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖ ^
+          (card (InfinitePlace E × n' × n) + 2 * q) *
+        (fockInner v v).re * (4 * ((d + card (InfinitePlace E × n' × n) : ℕ) + q)) ^ q *
+        ∑' y : {y : n' × n → E | c • y ∈ ((S.hom T).move p).baseLattice ∧ y ≠ 0},
+          ‖WithLp.toLp 2 (realCoord (((S.hom T).move p).vecAtPoint y))‖⁻¹ ^ (2 * q) := by
+  classical
+  -- The mean over `t` of the products of thetas is a sum over rational vectors.
+  let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
+  let L : Set (n' × n → E) := {y | c • y ∈ V.baseLattice ∧ y ≠ 0}
+  let len (y : n' × n → E) : ℝ := ‖WithLp.toLp 2 (realCoord (V.vecAtPoint y))‖
+  let w : fockSpace (realSigns E (homSigns s s')) := realPairWeil γ γ' (u, u') v
+  let φ (t : Matrix n n' 𝔪.ResidueRing) (f : fockSpace (realSigns E (homSigns s s'))) :
+    𝒮 (S.hom T) :=
+    (S.hom T).ω p (modDatum S T 𝔪 (traceChar t) f)
+  let mean : ℂ := (∑ t, (S.hom T).θ (φ t w) * conj ((S.hom T).θ (φ t v))) /
+    card (Matrix n n' 𝔪.ResidueRing)
+  let term (y : n' × n → E) : ℂ :=
+    (∑ t, (S.hom T).dataInner (φ t v) ((S.hom T).ϱ ((S.hom T).vecAtPoint y) (φ t w))) /
+      card (Matrix n n' 𝔪.ResidueRing)
+  have h_sum : HasSum term mean :=
+    (hasSum_sum fun t _ ↦ hasSum_dataInner _ (φ t w) (φ t v)).div_const _
+  let x (y : n' × n → E) : n' × n → 𝔸 E := V.vecAtPoint y
+  let χ (y : n' × n → E) : Circle :=
+    ψf E ((traceOne * j / 2 : E) * ∑ i, star (x y i).2 * (x y i).2)
+  have term_eq (y : n' × n → E) : term y =
+      if ∃ hx : ∀ i, finCoord (x y) i ∈ Ô E, ∀ i, 𝔪.reduction ⟨finCoord (x y) i, hx i⟩ = 0 then
+        fockInner v (realHeisenbergOp (realCoord (x y)) w) * χ y
+      else 0 :=
+    sum_dataInner_traceChar_div_card T p v w y
+  -- By `hc`, the condition in `term_eq` puts `c • y` in the lattice.
+  have h_supp : Function.support (fun y ↦ if y = 0 then 0 else term y) ⊆ L := by
+    intro y hy
+    obtain ⟨y_ne, term_ne⟩ := ite_ne_left_iff.1 hy
+    obtain ⟨⟨_, hz_zero⟩, -⟩ := ite_ne_right_iff.1 ((term_eq y).symm.trans_ne term_ne.symm)
+    exact ⟨fun i ↦ by simpa [x, finCoord] using hc _ (hz_zero i), y_ne⟩
+  -- Removing the term `y = 0` leaves the difference to be bounded, as a sum over `L`.
+  have h_rest : HasSum (fun y : L ↦ if y.val = 0 then 0 else term y) (mean - term 0) :=
+    (hasSum_subtype_iff_of_support_subset h_supp).2 (hasSum_ite_sub_hasSum h_sum 0)
+  -- Each term decays like a Heisenberg matrix coefficient of the Fock vector `v`.
+  set dim : ℕ := card (InfinitePlace E × n' × n)
+  let σ : USign (realSigns E (homSigns s s')) := pairHomInf (u, u')
+  let normσ : ℝ := ‖(σ : Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖
+  have term_le (y : L) :
+      ‖if y.val = 0 then 0 else term y‖ ≤
+        normσ ^ (dim + 2 * q) * (fockInner v v).re * (4 * ((d + dim : ℕ) + q)) ^ q *
+          (len y)⁻¹ ^ (2 * q) := by
+    calc _ ≤ ‖fockInner v (realHeisenbergOp (realCoord (x y)) (realWeil σ v))‖ := by
+          rw [term_eq]
+          split_ifs <;> simp [w, σ, realPairWeil, prod_mul_distrib, norm_coe]
+      _ ≤ _ := norm_fockInner_realHeisenbergOp_le σ hv hQ le_rfl (hm_pos.trans_le (h_far y))
+  have h_zero : term 0 = fockInner v w := by
+    simp [term_eq, x, χ, finCoord, ← ZeroMemClass.zero_def, realCoord.eq_unfold, ← Pi.zero_def]
+  rw [← h_zero]
+  exact h_rest.norm_le_of_bounded (h_summable.hasSum.mul_left _) term_le
+
 /-- Let `S`, `T` be hermitian spaces over `E` with signs `s`, `s'`, let `g`, `h` be points of their
 adelic unitary groups, and let `a`, `b` be characters of the unitary adeles of `E` with weights `γ`,
 `γ'` and tame parts `ψ`, `ψ'` (`HasWeight`). The class `WeilData E` fixes an imaginary element `j`
@@ -535,9 +624,9 @@ theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
           maxOpNorm u ^ (3 * q) := by
   classical
   -- Take for `Ψ` the mean of the characters `traceChar t`, weighted by the conjugates of their
-  -- kernels at `(g, h)`. Its kernel is a mean of products of thetas, hence a sum of terms `term y`
-  -- over rational `y`. The term `y = 0` is the Fock coefficient; the others live on an
-  -- `m`-separated set and decay fast.
+  -- kernels at `(g, h)`. Its kernel is a mean of products of thetas;
+  -- `norm_mean_theta_sub_fockInner_le` bounds its distance from the Fock coefficient by a sum over
+  -- an `m`-separated lattice.
   refine ⟨𝔼 t, conj (modKernel S T a b 𝔪 (traceChar t) Q g h) • traceChar t, fun u u' ↦ ?_⟩
   let p : G E (homSigns s s') := G.onHom (g, h)
   let V : Space E (n' × n) (homSigns s s') := (S.hom T).move p
@@ -549,55 +638,15 @@ theorem exists_norm_modKernel_sub_fockInner_le [Nonempty n] [Nonempty n']
       Summable (fun y : L ↦ (len y)⁻¹ ^ (2 * q)) ∧
       ∑' y : L, (len y)⁻¹ ^ (2 * q) ≤ (5 / m) ^ (2 * q) :=
     tsum_inv_norm_realCoord_pow_le V hc_ne hm_pos hm hq
-  -- The mean over `t` of the products of thetas is a sum over rational vectors.
-  let w : fockSpace (realSigns E (homSigns s s')) := realPairWeil γ γ' (u, u') v
-  let φ (t : Matrix n n' 𝔪.ResidueRing) (f : fockSpace (realSigns E (homSigns s s'))) :
-    𝒮 (S.hom T) :=
-    (S.hom T).ω p (modDatum S T 𝔪 (traceChar t) f)
-  let mean : ℂ := (∑ t, (S.hom T).θ (φ t w) * conj ((S.hom T).θ (φ t v))) /
-    card (Matrix n n' 𝔪.ResidueRing)
-  let term (y : n' × n → E) : ℂ :=
-    (∑ t, (S.hom T).dataInner (φ t v) ((S.hom T).ϱ ((S.hom T).vecAtPoint y) (φ t w))) /
-      card (Matrix n n' 𝔪.ResidueRing)
-  have h_sum : HasSum term mean :=
-    (hasSum_sum fun t _ ↦ hasSum_dataInner _ (φ t w) (φ t v)).div_const _
-  let x (y : n' × n → E) : n' × n → 𝔸 E := V.vecAtPoint y
-  let χ (y : n' × n → E) : Circle :=
-    ψf E ((traceOne * j / 2 : E) * ∑ i, star (x y i).2 * (x y i).2)
-  have term_eq (y : n' × n → E) : term y =
-      if ∃ hx : ∀ i, finCoord (x y) i ∈ Ô E, ∀ i, 𝔪.reduction ⟨finCoord (x y) i, hx i⟩ = 0 then
-        fockInner v (realHeisenbergOp (realCoord (x y)) w) * χ y
-      else 0 :=
-    sum_dataInner_traceChar_div_card T p v w y
-  -- By `hc`, the condition in `term_eq` puts `c • y` in the lattice.
-  have h_supp : Function.support (fun y ↦ if y = 0 then 0 else term y) ⊆ L := by
-    intro y hy
-    obtain ⟨y_ne, term_ne⟩ := ite_ne_left_iff.1 hy
-    obtain ⟨⟨hz, hz_zero⟩, -⟩ := ite_ne_right_iff.1 ((term_eq y).symm.trans_ne term_ne.symm)
-    exact ⟨fun i ↦ by simpa [x, finCoord] using hc _ (hz_zero i), y_ne⟩
-  -- Removing the term `y = 0` leaves the difference to be bounded, as a sum over `L`.
-  have h_rest : HasSum (fun y : L ↦ if y.val = 0 then 0 else term y) (mean - term 0) :=
-    (hasSum_subtype_iff_of_support_subset h_supp).2 (hasSum_ite_sub_hasSum h_sum 0)
-  -- Each term decays like a Heisenberg matrix coefficient of the Fock vector `v`.
   set dim : ℕ := card (InfinitePlace E × n' × n)
   let σ : USign (realSigns E (homSigns s s')) := pairHomInf (u, u')
   let normσ : ℝ := ‖(σ : Matrix (InfinitePlace E × n' × n) (InfinitePlace E × n' × n) ℂ)‖
-  have term_le (y : L) :
-      ‖if y.val = 0 then 0 else term y‖ ≤
-        normσ ^ (dim + 2 * q) * (fockInner v v).re * (4 * ((d + dim : ℕ) + q)) ^ q *
-          (len y)⁻¹ ^ (2 * q) := by
-    calc _ ≤ ‖fockInner v (realHeisenbergOp (realCoord (x y)) (realWeil σ v))‖ := by
-          rw [term_eq]
-          split_ifs <;> simp [w, σ, realPairWeil, prod_mul_distrib, norm_coe]
-      _ ≤ _ := norm_fockInner_realHeisenbergOp_le σ hv hQ le_rfl (hm_pos.trans_le (h_far y))
-  have h_zero : term 0 = fockInner v w := by
-    simp [term_eq, x, χ, finCoord, ← ZeroMemClass.zero_def, realCoord.eq_unfold, ← Pi.zero_def]
-  rw [modKernel_expect_traceChar T ha hb g h Q hv u u', ← h_zero]
+  rw [modKernel_expect_traceChar T ha hb g h Q hv u u']
   -- Sum the bounds of the terms, use `dim ≤ q`, and collect the constants: `100 = 4 * 5 ^ 2`.
-  calc ‖mean - term 0‖
+  calc _
       ≤ normσ ^ (dim + 2 * q) * (fockInner v v).re * (4 * ((d + dim : ℕ) + q)) ^ q *
           ∑' y : L, (len y)⁻¹ ^ (2 * q) :=
-        h_rest.norm_le_of_bounded (h_summable.hasSum.mul_left _) term_le
+        norm_mean_theta_sub_fockInner_le T p hc hm_pos h_far h_summable hv hQ u u'
     _ ≤ (maxOpNorm u * maxOpNorm u') ^ (q + 2 * q) * ‖fockInner v v‖ * (4 * ((d + q : ℕ) + q)) ^ q *
         (5 / m) ^ (2 * q) := by
       have one_le : 1 ≤ normσ := U.one_le_norm σ
@@ -679,23 +728,25 @@ lemma two_pow_mul_pow_f_le_b_pow_nStar {P : Parameters} (D : Data P) :
     _ ≤ D.b ^ (D.f * D.t ^ 3) * D.b ^ (D.f * (D.t * D.t ^ 2)) := by gcongr
     _ = _ := by ring
 
-variable {P : Parameters} {D : Data P} {n : Type} [Fintype n] [DecidableEq n] [Nonempty n]
+variable {P : Parameters} {D : Data P} {n : Type} [Fintype n]
   {s : n → ℤˣ} {o : n → ℤ} {u u' : D.Φ → n → ℤ}
 
 attribute [fun_prop] IsHolOfWeight IsHolOfWeight.continuous
 
-omit [DecidableEq n] [Nonempty n] in
 /-- For admissible data `D` and rank `n ≤ t = D.t` we have `2 n³ ≤ n_*`,
 where `n_* = nStar D = 2 f t³`, since there are `f ≥ 1` infinite places. -/
 lemma two_mul_card_pow_three_le_nStar (h_rank : card n ≤ D.t) : 2 * card n ^ 3 ≤ nStar D :=
   (by gcongr : 2 * card n ^ 3 ≤ 2 * D.t ^ 3).trans (Nat.le_mul_of_pos_left _ card_pos)
 
-omit [DecidableEq n] in
+variable [Nonempty n]
+
 /-- In rank `n ≥ 1` the order of decay `10 n³` exceeds `8 n²`, the threshold for integrability on
 `U(diag s)`. -/
 lemma eight_mul_card_sq_lt : 8 * card n ^ 2 < 10 * card n ^ 3 := by
   linarith [Nat.pow_le_pow_right (card_pos (α := n)) (Nat.le_succ 2),
     Nat.pow_pos (n := 2) (card_pos (α := n))]
+
+variable [DecidableEq n]
 
 /-- In rank `1 ≤ n ≤ t = D.t` let the order `o` put the signs `+1` first, and let the weight `v` be
 dominant within each sign block, with gap `300 n_*` between the blocks, `n_* = nStar D`. Let
@@ -938,7 +989,7 @@ lemma norm_integral_mul_holMinorsPi_mul_le (h_rank : card n ≤ D.t) (ho : IsPos
       _ ≤ M * (δ * maxOpNorm h ^ (6 * nStar D) + δ * maxOpNorm h ^ (6 * nStar D)) := by
           grw [hK_close, hK'_close]
       _ = _ := by ring
-  obtain ⟨hdiff_int, hdiff⟩ : Integrable (W * (K - K') * holMinorsPi s u') ∧
+  obtain ⟨hdiff_int, _⟩ : Integrable (W * (K - K') * holMinorsPi s u') ∧
       ‖∫ h, (W * (K - K')) h * holMinorsPi s u' h‖ ≤
         2 * δ * M * D.b ^ nStar D * ∫ h, ‖holMinorsPi s u h‖ ^ 2 :=
     integrable_mul_holMinorsPi h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
@@ -982,6 +1033,55 @@ lemma integral_mul_norm_apply_one_mul_le (ho : IsPosFirstOrder s o)
         norm_integral_le_of_norm_le_const (h_int.prod_right_ae.mono h_le)
     _ = B := by simp [Measure.real]
 
+/-- Given a bounded function `K₀` and a family `K θ` of holomorphic functions of weight `u - u'`
+within `δ * maxOpNorm h ^ (6 * nStar D)` of `K₀`, together with a continuous family `W θ` bounded
+by `2 * ‖c‖` (with `c ≠ 0`) whose circle mean is `conj (holMinorsPi s u h * c)` and which is
+orthogonal to `K θ * holMinorsPi s u'`, we have `‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ`. -/
+private lemma norm_apply_one_le_of_circleMean_and_orth (h_rank : card n ≤ D.t)
+    (ho : IsPosFirstOrder s o) (hu_dom : ∀ τ : D.Φ, IsKDominant s o (u τ))
+    (hu'_dom : ∀ τ : D.Φ, IsKDominant s o (u' τ))
+    (hu_gap : ∀ τ : D.Φ, HasHolGap s (u τ) (300 * nStar D))
+    (hu'_gap : ∀ τ : D.Φ, HasHolGap s (u' τ) (300 * nStar D))
+    (hu_le : ∀ (τ : D.Φ) (i : n), |(u τ i : ℝ)| ≤ 5 * D.b)
+    {K₀ : GInf D.E s → ℂ} {K : UnitAddCircle → GInf D.E s → ℂ}
+    {W : UnitAddCircle → GInf D.E s → ℂ} {c : ℂ} {C δ : ℝ}
+    (hc : c ≠ 0) (hK₀_le : ∀ h : GInf D.E s, ‖K₀ h‖ ≤ C)
+    (hK_hol : ∀ θ, IsHolOfWeight s o (u - u') (K θ))
+    (hK_close : ∀ θ h, ‖K θ h - K₀ h‖ ≤ δ * maxOpNorm h ^ (6 * nStar D))
+    (hW_cont : Continuous W.uncurry)
+    (hW_orth : ∀ θ, ∫ h, W θ h * K θ h * holMinorsPi s u' h = 0)
+    (hW_mean : ∀ h, ∫ θ, W θ h = starRingEnd ℂ (holMinorsPi s u h * c))
+    (hW_le : ∀ θ h, ‖W θ h‖ ≤ 2 * ‖c‖) :
+    ‖K₀ 1‖ ≤ (4 * D.b ^ nStar D + 1) * δ := by
+  set I : ℝ := ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
+  have hI_pos : 0 < I := integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
+  have hK_le (h : GInf D.E s) : ‖K 0 h‖ ≤ (C + δ) * maxOpNorm h ^ (6 * nStar D) := by
+    grw [norm_le_insert' _ (K₀ h), hK_close, hK₀_le, add_mul,
+      ← le_mul_of_one_le_right ((norm_nonneg _).trans (hK₀_le h))
+        (one_le_pow₀ (one_le_maxOpNorm h))]
+  have hK_int : Integrable (K 0 * holMinorsPi s u') :=
+    (integrable_mul_holMinorsPi h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
+      (hK_hol 0).continuous hK_le).1
+  have hprod_int : Integrable
+      (Function.uncurry fun θ h ↦ (K 0 * holMinorsPi s u') h * W θ h) (volume.prod volume) :=
+    (hK_int.comp_snd volume).mul_bdd (g := W.uncurry) hW_cont.aestronglyMeasurable
+      (.of_forall fun x ↦ hW_le x.1 x.2)
+  have hslice (θ : UnitAddCircle) (hθ : Integrable fun h ↦ (K 0 * holMinorsPi s u') h * W θ h) :
+      ‖∫ h, (K 0 * holMinorsPi s u') h * W θ h‖ ≤ 2 * δ * (2 * ‖c‖) * D.b ^ nStar D * I :=
+    norm_integral_mul_holMinorsPi_mul_le h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
+      (hW_cont.comp (continuous_const.prodMk continuous_id)) (hK_hol 0).continuous
+      (hK_hol θ).continuous (hW_le θ) (hK_close 0) (hK_close θ) (hW_orth θ) hθ
+  -- `K 0 * m_u'` is holomorphic of weight `u`, and its value at `1` is `K 0 1`.
+  have hhol : IsHolOfWeight s o u (K 0 * holMinorsPi s u') := by
+    simpa using (hK_hol 0).mul ho.1 (isHolOfWeight_holMinorsPi ho hu'_dom)
+  have h_le : I * ‖K 0 1‖ * ‖c‖ ≤ 2 * δ * (2 * ‖c‖) * D.b ^ nStar D * I := by
+    simpa using
+      integral_mul_norm_apply_one_mul_le ho hu_dom hhol hc hW_mean hprod_int hslice
+  have hK_one : ‖K 0 1‖ ≤ 4 * δ * D.b ^ nStar D :=
+    le_of_mul_le_mul_right (by linarith) (mul_pos hI_pos (norm_pos_iff.2 hc))
+  have hK_diff : ‖K 0 1 - K₀ 1‖ ≤ δ := by simpa [maxOpNorm] using hK_close 0 1
+  linarith [norm_le_insert (K 0 1) (K₀ 1)]
+
 /-- Let `D` be admissible data (`Data`), of which only these are used: the CM field `E = D.E`, the
 set `D.Φ` of its `f` infinite places `τ`, the number `t = D.t`, the weight `b = D.b`, which is very
 large against `t`, and `n_* = nStar D = 2 f t³`. For signs `s` on `n` indices, `1 ≤ n ≤ t`, the
@@ -1013,8 +1113,6 @@ theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPos
   -- Rotate `z` by a circle `rot θ`: all `z * rot θ` are peaks, so `h_orth` gives functions `K θ`.
   -- Replacing `K θ` by `K 0` has a small cost, the mean over `θ` turns the translate of `F` into
   -- `F z * m_u`, and the reproducing formula evaluates the integral.
-  set I : ℝ := ∫ h : GInf D.E s, ‖holMinorsPi s u h‖ ^ 2
-  have hI_pos : 0 < I := integral_norm_holMinorsPi_sq_pos h_rank ho hu_dom hu_gap
   let rot (θ : UnitAddCircle) : GInf D.E s := fun _ ↦ diagTorus s fun i ↦ θ.toCircle ^ o i
   have hpeak (θ : UnitAddCircle) : IsPeak F (z * (rot θ, 1)) := by
     have hF_rot : F (z * (rot θ, 1)) = (∏ τ, ∏ i, (↑(θ.toCircle ^ o i) : ℂ) ^ u τ i) * F z := by
@@ -1041,32 +1139,8 @@ theorem norm_apply_one_le_of_forall_isPeak (h_rank : card n ≤ D.t) (ho : IsPos
       integral_conj]
   have hW_le (θ : UnitAddCircle) (h : GInf D.E s) : ‖W θ h‖ ≤ 2 * ‖F z‖ := by
     simpa [W, Circle.norm_coe] using hz.norm_le (z * (rot θ * h, 1))
-  have hK_le (h : GInf D.E s) : ‖K 0 h‖ ≤ (C + δ) * maxOpNorm h ^ (6 * nStar D) := by
-    grw [norm_le_insert' _ (K₀ h), hK_close, hK₀_le, add_mul,
-      ← le_mul_of_one_le_right ((norm_nonneg _).trans (hK₀_le h))
-        (one_le_pow₀ (one_le_maxOpNorm h))]
-  have hK_int : Integrable (K 0 * holMinorsPi s u') :=
-    (integrable_mul_holMinorsPi h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
-      (hK_hol 0).continuous hK_le).1
-  have hprod_int : Integrable
-      (Function.uncurry fun θ h ↦ (K 0 * holMinorsPi s u') h * W θ h) (volume.prod volume) :=
-    (hK_int.comp_snd volume).mul_bdd (g := W.uncurry) (by fun_prop)
-      (.of_forall fun x ↦ hW_le x.1 x.2)
-  have hslice (θ : UnitAddCircle) (hθ : Integrable fun h ↦ (K 0 * holMinorsPi s u') h * W θ h) :
-      ‖∫ h, (K 0 * holMinorsPi s u') h * W θ h‖ ≤ 2 * δ * (2 * ‖F z‖) * D.b ^ nStar D * I :=
-    norm_integral_mul_holMinorsPi_mul_le h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
-      (by fun_prop) (hK_hol 0).continuous (hK_hol θ).continuous (hW_le θ) (hK_close 0) (hK_close θ)
-      (hW_orth θ) hθ
-  -- `K 0 * m_u'` is holomorphic of weight `u`, and its value at `1` is `K 0 1`.
-  have hhol : IsHolOfWeight s o u (K 0 * holMinorsPi s u') := by
-    simpa using (hK_hol 0).mul ho.1 (isHolOfWeight_holMinorsPi ho hu'_dom)
-  have h_le : I * ‖K 0 1‖ * ‖F z‖ ≤ 2 * δ * (2 * ‖F z‖) * D.b ^ nStar D * I := by
-    simpa using
-      integral_mul_norm_apply_one_mul_le ho hu_dom hhol hz.ne_zero hW_mean hprod_int hslice
-  have hK_one : ‖K 0 1‖ ≤ 4 * δ * D.b ^ nStar D :=
-    le_of_mul_le_mul_right (by linarith) (mul_pos hI_pos (norm_pos_iff.2 hz.ne_zero))
-  have hK_diff : ‖K 0 1 - K₀ 1‖ ≤ δ := by simpa [maxOpNorm] using hK_close 0 1
-  linarith [norm_le_insert (K 0 1) (K₀ 1)]
+  exact norm_apply_one_le_of_circleMean_and_orth h_rank ho hu_dom hu'_dom hu_gap hu'_gap hu_le
+    hz.ne_zero hK₀_le hK_hol hK_close (by fun_prop) hW_orth hW_mean hW_le
 
 end New.Data
 

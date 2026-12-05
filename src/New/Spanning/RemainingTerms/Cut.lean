@@ -7,6 +7,7 @@ public import New.Spanning.RemainingTerms.LinkVectors
 public import New.Spanning.RemainingTerms.Data
 public import New.Spanning.Unfolding.Climbing
 import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # The cut: from the lattice of a link to the vectors common to two links
@@ -279,7 +280,7 @@ lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsO
     linkVectorPairs_mul_linkMetric_mul hy_le
   obtain ⟨ρ, hρ⟩ : ∃ ρ : Fin r → Unit ⊕ Unit,
       ((zRowBlockDiagonal (S.ratMiddle E) * y).submatrix ρ id).det ≠ 0 :=
-    not_forall.1 (det_eval_eq_zero_iff_not_linearIndependent.not_left.2
+    not_forall.1 (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.not_left.2
       (mulVec_injective_iff.1 hy_inv.injective_mulVec))
   have hρ_inj : ρ.Injective := by
     intro a b h_eq
@@ -317,6 +318,7 @@ lemma minorNorm_sq_le_linkDiscSq_mul (hs : S.Agrees s) (h_term : γ ∈ S.termsO
     positivity
   grw [h_liouville, mul_assoc, h_minor]
 
+omit [HasPrimitiveRoot5040 E] in
 /-- Let `V` be a subspace of `X₀` and let `Λ` be the lattice of the class `c`. Let the frame be
 `e₁, …, e_ϱ, z`, with isotropic part `A` spanned by `e₁, …, e_ϱ`, and let
 `k = S.translateByClassReps c c' γ`. The index of `Λ ∩ V ∩ L_γ` in the saturated lattice `Λ ∩ V`
@@ -352,12 +354,12 @@ matrix for `S.linkMetric` is the standard Gram matrix of their parts in `X₀`. 
 lemma gram_linkMetric_eq_gram_toRows₁ {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     (hm_link : colSpan m ≤ link γ) (hm_forms : zRowBlockDiagonal (S.ratMiddle E) * m = 0) :
     mᴴ * S.linkMetric * m = m.toRows₁.toRows₁ᴴ * m.toRows₁.toRows₁ := by
-  -- The two halves of `m` have equal Gram matrices and no `z`-coordinates, and `S.linkMetric` is
-  -- the mean of the forms on the two halves where the `z`-forms vanish.
-  classical
-  have h_isotropic : mᴴ * S.linkForm * m = 0 := gram_linkForm_eq_zero_of_le_link hm_link hm_link
-  simp_all [← ext_iff, linkMetric, Matrix.mul_apply, middleGram, add_neg_eq_zero, ← two_mul,
-    Nat.Prime.ne_zero, Matrix.one_apply, Matrix.mul_add, Matrix.add_mul]
+  -- The two Gram forms agree on the link, so their mean is the source Gram form.
+  ext i j
+  rw [conjTranspose_mul_mul_apply_eq_dotProduct, linkMetric_form_of_mem_link
+    (col_mem_of_colSpan_le hm_link i) (col_mem_of_colSpan_le hm_link j),
+    dotProduct_positiveGram_mulVec_eq_sum_add]
+  simp_all [← Matrix.ext_iff, linkSource, Matrix.mul_apply, middleGram, Nat.Prime.ne_zero]
 
 end
 
@@ -414,6 +416,43 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
   rw [← h_middle, ← h_products, ← h_col]
   exact smul_mem_pointwise_smul _ _ _ hu_mem
 
+/-- If the columns of `(finAdeleMatrix p) * a` lie in `S.termLattice c c' γ` and `p` has full rank
+`r` with nonsingular Gram matrix `pᴴ * p`, then `L = saturatedLattice (S.gram_classCoordX₀ c)
+(colSpan p) ⊓ S.termLattice c c' γ` has positive finite index in the saturated lattice `Λ`, and
+`(sublatticeDiscriminant * submoduleIndex L Λ) ^ 2` is bounded by
+`genIndex (det (pᴴ * p)) * genIndex (det a) ^ 2`. -/
+private lemma sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le
+    {c c' : S.Classes} {γ : S.G E} {r : ℕ} {p : Matrix 𝔰.κ (Fin r) E}
+    (h_rank : finrank E (colSpan p) = r) (h_det : (pᴴ * p).det ≠ 0) {a : GL (Fin r) (𝔸f E)}
+    (h_columns : colLattice (Ô E) (finAdeleMatrix p * a.val) ≤ S.termLattice c c' γ) :
+    let V : Submodule E (𝔰.κ → E) := colSpan p
+    let Λ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := saturatedLattice (S.gram_classCoordX₀ c) V
+    let L : Submodule (Ô E) (𝔰.κ → 𝔸f E) := Λ ⊓ S.termLattice c c' γ
+    (sublatticeDiscriminant (S.gram_classCoordX₀ c) V * submoduleIndex L Λ) ^ 2 ≤
+        genIndex (finAdeleMatrix (pᴴ * p)).det * genIndex a.val.det ^ 2 ∧
+      1 ≤ submoduleIndex L Λ := by
+  intro V Λ L
+  let k : S.GFin := S.translateByClassReps c c' γ
+  let T : 𝔰.Form (𝔸f E) := S.latticeMiddle (𝔸f E)
+  let Y : Matrix (Fin (𝔰.ϱ + 1)) 𝔰.MiddleIndex (𝔸f E) :=
+    (frameMiddle (k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ * T
+  have h_int := colLattice_le_preimageLattice_iff.mp (h_columns.trans inf_le_left)
+  have h_mem (i : Fin r) : (Y * (S.classCoordX₀ c * (finAdeleMatrix p * a.val))).col i ∈
+      S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ := by
+    have h_col : (Y * S.classCoordX₀ c) *ᵥ (finAdeleMatrix p * a.val).col i ∈
+        S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
+      (h_columns (col_mem_colLattice i)).2
+    rwa [← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc] at h_col
+  -- `L` has finite index in the saturated lattice `Λ` of `V`.
+  have h_index : submoduleIndex L Λ = sublatticeIndex (S.gram_classCoordX₀ c) V Y
+      (S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ) := by
+    rw [submoduleIndex_inf_of_le le_rfl, submoduleIndex_termLattice]
+  rw [h_index]
+  obtain ⟨h_le, -, h_finite⟩ :=
+    sublatticeDiscriminant_mul_index_sq_le (S.gram_classCoordX₀ c) V h_rank le_rfl h_det a
+      h_int Y h_mem
+  exact ⟨h_le, h_finite⟩
+
 /-- **The part in `X₀`.** Let `m` have a left inverse. Let its columns span a subspace of `link γ`
 on which both `z`-forms vanish: `zRowBlockDiagonal (S.ratMiddle E) * m = 0`, the rows indexed by `z`
 in each copy. Let `p = m.toRows₁.toRows₁` be the parts in `X₀`. Let the lattice with basis `m a` lie
@@ -442,36 +481,18 @@ lemma HasLevelLifts.discriminant_sq_le {c : S.Classes} {γ : S.G E} {r : ℕ}
     rw [← h_gram]
     exact det_gram_linkMetric_ne_zero hm
   have hp_inv : HasLeftInv p := ⟨(pᴴ * p)⁻¹ * pᴴ, by simp [h_det, Matrix.mul_assoc]⟩
-  have h_rank : r = finrank E V := by simpa using card_eq_finrank_colSpan hp_inv
+  have h_rank : r = finrank E V := by simpa using hp_inv.card_eq_finrank_colSpan
   have h_disc : S.linkDiscSq m a =
       genIndex (finAdeleMatrix (pᴴ * p)).det * genIndex a.val.det ^ 2 := by
     simp [← genIndex_algebraMap, RingHom.map_det, linkDiscSq, h_gram]
-  let k : S.GFin := S.translateByClassReps c c' γ
-  let T : 𝔰.Form (𝔸f E) := S.latticeMiddle (𝔸f E)
-  let Y : Matrix (Fin (𝔰.ϱ + 1)) 𝔰.MiddleIndex (𝔸f E) :=
-    (frameMiddle (k : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E)))ᴴ * T
   have h_columns : colLattice (Ô E) (finAdeleMatrix p * a.val) ≤ S.termLattice c c' γ :=
     h_lift.colLattice_le_termLattice hm_forms c'
-  have h_int := colLattice_le_preimageLattice_iff.mp (h_columns.trans inf_le_left)
-  have h_mem (i : Fin r) : (Y * (S.classCoordX₀ c * (finAdeleMatrix p * a.val))).col i ∈
-      S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ := by
-    have h_col : (Y * S.classCoordX₀ c) *ᵥ (finAdeleMatrix p * a.val).col i ∈
-        S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ :=
-      (h_columns (col_mem_colLattice i)).2
-    rwa [← Matrix.col_mul_eq_mulVec_col, Matrix.mul_assoc] at h_col
-  -- `L` has finite index in the saturated lattice `Λ` of `V`.
   let Λ : Submodule (Ô E) (𝔰.κ → 𝔸f E) := saturatedLattice (S.gram_classCoordX₀ c) V
-  have h_index : submoduleIndex L Λ = sublatticeIndex (S.gram_classCoordX₀ c) V Y
-      (S.ideleM • colLattice (Ô E) (isotropicRows (T.frameGram k))ᴴ) := by
-    rw [submoduleIndex_inf_of_le le_rfl, submoduleIndex_termLattice]
-  obtain ⟨h_le, -, h_finite⟩ :
+  obtain ⟨h_le, h_finite⟩ :
       (sublatticeDiscriminant (S.gram_classCoordX₀ c) V * submoduleIndex L Λ) ^ 2 ≤ S.linkDiscSq m a
-        ∧
-        0 < sublatticeDiscriminant (S.gram_classCoordX₀ c) V ∧ 1 ≤ submoduleIndex L Λ := by
-    rw [h_index, h_disc]
-    exact sublatticeDiscriminant_mul_index_sq_le (S.gram_classCoordX₀ c) V h_rank.symm le_rfl h_det
-      a
-      h_int Y h_mem
+        ∧ 1 ≤ submoduleIndex L Λ := by
+    rw [h_disc]
+    exact sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le h_rank.symm h_det h_columns
   obtain ⟨h_lattice, h_disc_eq⟩ : IsLatticeOfRank (finrank E V) L ∧
       discriminant (finrank E V) L = discriminant (finrank E V) Λ * submoduleIndex L Λ :=
     (isLatticeOfRank_saturatedLattice _ V).of_le_and_discriminant_eq_mul_index inf_le_left
@@ -555,7 +576,7 @@ Then the numbers of columns of `x` and `y` add up to the dimension of `L`. -/
 lemma IsKernelExtension.card_add_eq_finrank [Fintype τ] {P : Type} [Fintype P] [DecidableEq τ]
     {A : Matrix τ P E} {x : Matrix P τ E} {L : Submodule E (P → E)} {r : ℕ} {y : Matrix P (Fin r) E}
     (h_ext : IsKernelExtension A x L y) : Fintype.card τ + r = finrank E L := by
-  rw [← h_ext.colSpan_fromCols, ← card_eq_finrank_colSpan h_ext.hasLeftInv, card_sum,
+  rw [← h_ext.colSpan_fromCols, ← h_ext.hasLeftInv.card_eq_finrank_colSpan, card_sum,
     Fintype.card_fin]
 
 end
@@ -686,7 +707,6 @@ lemma HasIntegralLifts.isIntMatrix_linkForm {c c' : S.Classes} {s : S.ResidueGL}
   -- The matrix `k` of `δ = γ γ'⁻¹` in the basis of the lattice is congruent to `1` modulo `M`. The
   -- pairing is `-nᴴ J (k - 1) n' / M` for the integral lifts `n`, `n'` of `w`, `w'` and the Gram
   -- matrix `J` of the lattice.
-  classical
   obtain ⟨ρ, _, t, u, ht_orth, hn_int, rfl⟩ := h_lift
   obtain ⟨ρ', _, t', u', ht'_orth, hn'_int, rfl⟩ := h_lift'
   set n : Matrix 𝔰.BesselIndex τ (𝔸f E) := S.classCoord c * finAdeleMatrix t * u with hn

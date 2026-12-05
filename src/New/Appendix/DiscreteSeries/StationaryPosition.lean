@@ -3,7 +3,6 @@ module
 public import Mathlib.LinearAlgebra.Lagrange
 public import New.Appendix.DiscreteSeries.Positions
 import Lib.General.Algebra.ResidueSums
-import Lib.Shimura.Uniformisation.HolomorphicFamilies
 
 /-!
 # The stationary position
@@ -72,9 +71,12 @@ def isometryScale (μ : Fin L → ℝ) (μ' : Fin L' → ℝ) (j : Fin L') : ℝ
 def alternatingSignForm (x y : Fin L → ℝ) : ℝ :=
   ∑ i : Fin L, (-1) ^ (i : ℕ) * (x i * y i)
 
+/-- Multiplying the `i`-th coordinate of `polyVec μ μ' F` by `μ i` gives the
+`i`-th coordinate of `polyVec μ μ' (X * F)`. -/
 lemma mul_polyVec (F : ℝ[X]) (i : Fin L) : μ i * polyVec μ μ' F i = polyVec μ μ' (X * F) i := by
   rw [polyVec, polyVec, eval_mul, eval_X, mul_div_assoc]
 
+/-- Iterated scalar node multiplication corresponds to polynomial multiplication by `X ^ a`. -/
 lemma pow_mul_polyVec (F : ℝ[X]) (a : ℕ) (i : Fin L) :
     μ i ^ a * polyVec μ μ' F i = polyVec μ μ' (X ^ a * F) i := by
   simp [polyVec, mul_div_assoc]
@@ -95,29 +97,34 @@ lemma mul_polyVec_erase (j : Fin L') (i : Fin L) :
 
 namespace AreOppositeNodes
 
+variable (h : AreOppositeNodes μ μ')
+include h
+
 /-- As each `μ i` lies below the `L'` roots of `q = ∏ (t - μ' j)`, the number `q (μ i)` has the
 sign `(-1) ^ L'`. -/
-lemma neg_one_pow_mul_eval_nodal_pos (h : AreOppositeNodes μ μ') (i : Fin L) :
+lemma neg_one_pow_mul_eval_nodal_pos (i : Fin L) :
     0 < (-1) ^ L' * (nodal univ μ').eval (μ i) := by
   have h_neg : (-1) ^ L' * (nodal univ μ').eval (μ i) = ∏ j : Fin L', (μ' j - μ i) := by
     simp_rw [eval_nodal, ← neg_sub (μ i), prod_neg, card_fin]
   rw [h_neg]
   exact prod_pos fun j _ ↦ sub_pos.2 (h.lt i j)
 
-lemma eval_nodal_ne_zero (h : AreOppositeNodes μ μ') (i : Fin L) : (nodal univ μ').eval (μ i) ≠ 0 :=
+/-- Evaluating the nodal polynomial at opposite nodes produces nonzero values. -/
+lemma eval_nodal_ne_zero (i : Fin L) : (nodal univ μ').eval (μ i) ≠ 0 :=
   right_ne_zero_of_mul (h.neg_one_pow_mul_eval_nodal_pos i).ne'
 
 /-- If each `μ i` lies below each `μ' j`, then `nodal univ μ = ∏ i, (t - μ i)` takes a positive
 value at each `μ' j`. -/
-lemma eval_nodal_pos (h : AreOppositeNodes μ μ') (j : Fin L') : 0 < (nodal univ μ).eval (μ' j) := by
+lemma eval_nodal_pos (j : Fin L') : 0 < (nodal univ μ).eval (μ' j) := by
   simpa [eval_nodal] using prod_pos fun i (_ : i ∈ univ) ↦ sub_pos.2 (h.lt i j)
 
 /-- For opposite nodes no entry of the vector `[q] = polyVec μ μ' q` of `q = ∏ (t - μ' j)` is zero:
 it is `q (μ i)` divided by `|p' (μ i) q (μ i)| ^ (1 / 2)`, where `p = ∏ (t - μ i)`. -/
-lemma polyVec_nodal_ne_zero (h : AreOppositeNodes μ μ') (i : Fin L) :
+lemma polyVec_nodal_ne_zero (i : Fin L) :
     polyVec μ μ' (nodal univ μ') i ≠ 0 := by
   have h_deriv : (derivative (nodal univ μ)).eval (μ i) ≠ 0 :=
-    right_ne_zero_of_mul (derivative_nodal_sign_of_strictAnti h.strictAnti i).ne'
+    right_ne_zero_of_mul
+      (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti h.strictAnti i).ne'
   simp [polyVec, h_deriv, h.eval_nodal_ne_zero i]
 
 /-- Let the decreasing reals `μ i`, the roots of `p = nodal univ μ`, lie below the `L'` increasing
@@ -125,7 +132,7 @@ roots `μ' j` of `q = nodal univ μ'`. Here `polyVec μ μ' F` is the vector wit
 `F (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and `alternatingSignForm x y` is the alternating sum
 `∑ i, (-1) ^ i x i y i`. For the vectors of `F₁` and `F₂` it is `(-1) ^ L'` times the sum of the
 residues of `F₁ F₂ / (p q)` at the roots of `p`. -/
-lemma alternatingSignForm_polyVec (h : AreOppositeNodes μ μ') (F₁ F₂ : ℝ[X]) :
+lemma alternatingSignForm_polyVec (F₁ F₂ : ℝ[X]) :
     alternatingSignForm (polyVec μ μ' F₁) (polyVec μ μ' F₂) =
       (-1) ^ L' * ∑ i : Fin L, (F₁ * F₂).eval (μ i) /
         ((derivative (nodal univ μ)).eval (μ i) * (nodal univ μ').eval (μ i)) := by
@@ -135,11 +142,10 @@ lemma alternatingSignForm_polyVec (h : AreOppositeNodes μ μ') (F₁ F₂ : ℝ
   set w : ℝ := (derivative (nodal univ μ)).eval (μ i) * (nodal univ μ').eval (μ i) with hw
   have h_sign : 0 < (-1) ^ (i : ℕ) * (-1) ^ L' * w := by
     rw [hw, mul_mul_mul_comm]
-    exact mul_pos (derivative_nodal_sign_of_strictAnti h.strictAnti i)
+    exact mul_pos (neg_one_pow_mul_eval_derivative_nodal_pos_of_strictAnti h.strictAnti i)
       (h.neg_one_pow_mul_eval_nodal_pos i)
   have h_abs : |w| = (-1) ^ (i : ℕ) * (-1) ^ L' * w := by
     simpa [abs_mul] using abs_of_pos h_sign
-  have hw_ne : w ≠ 0 := right_ne_zero_of_mul h_sign.ne'
   calc
     (-1) ^ (i : ℕ) * (polyVec μ μ' F₁ i * polyVec μ μ' F₂ i)
         = (-1) ^ (i : ℕ) * ((F₁ * F₂).eval (μ i) / |w|) := by
@@ -154,7 +160,7 @@ of `q = nodal univ μ'`. Here `polyVec μ μ' G` is the vector with the entries
 `G (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and `alternatingSignForm x y` is the alternating sum
 `∑ i, (-1) ^ i x i y i`. For the vectors of `F` and `t ^ a q` it is `(-1) ^ L'` times the sum of
 the residues of `t ^ a F / p`. -/
-lemma alternatingSignForm_polyVec_X_pow_mul (h : AreOppositeNodes μ μ') (F : ℝ[X]) (a : ℕ) :
+lemma alternatingSignForm_polyVec_X_pow_mul (F : ℝ[X]) (a : ℕ) :
     alternatingSignForm (polyVec μ μ' F) (polyVec μ μ' (X ^ a * nodal univ μ')) =
       (-1) ^ L' *
         ∑ i : Fin L, (X ^ a * F).eval (μ i) / (derivative (nodal univ μ)).eval (μ i) := by
@@ -164,7 +170,7 @@ lemma alternatingSignForm_polyVec_X_pow_mul (h : AreOppositeNodes μ μ') (F : �
     rw [← mul_assoc, eval_mul, mul_div_mul_right _ _ (h.eval_nodal_ne_zero i), mul_comm F]
   simp_rw [h.alternatingSignForm_polyVec, h_quotient]
 
-private lemma alternatingSignForm_monic (h : AreOppositeNodes μ μ') {F : ℝ[X]} (hF : F.Monic)
+private lemma alternatingSignForm_monic {F : ℝ[X]} (hF : F.Monic)
     (a : ℕ) (hdeg : a + F.natDegree < L) :
     alternatingSignForm (polyVec μ μ' F) (polyVec μ μ' (X ^ a * nodal univ μ')) =
       if a + F.natDegree + 1 = L then (-1) ^ L' else 0 := by
@@ -178,7 +184,7 @@ private lemma alternatingSignForm_monic (h : AreOppositeNodes μ μ') {F : ℝ[X
 the entries `F (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and `alternatingSignForm x y` is the
 alternating sum `∑ i, (-1) ^ i x i y i`. For the vectors of `t ^ a q` and `t ^ b q` with
 `a + b ≤ 2 d` it is `(-1) ^ L'` if `a + b = 2 d` and `0` otherwise. -/
-lemma alternatingSignForm_polyVec_X_pow_mul_X_pow_mul (h : AreOppositeNodes μ μ')
+lemma alternatingSignForm_polyVec_X_pow_mul_X_pow_mul
     (hL : L = L' + 2 * d + 1) {a b : ℕ} (hab : a + b ≤ 2 * d) :
     alternatingSignForm (polyVec μ μ' (X ^ a * nodal univ μ'))
       (polyVec μ μ' (X ^ b * nodal univ μ')) =
@@ -195,7 +201,7 @@ lemma alternatingSignForm_polyVec_X_pow_mul_X_pow_mul (h : AreOppositeNodes μ �
 `alternatingSignForm x y` is the alternating sum `∑ i, (-1) ^ i x i y i`. For the vectors of `q_j`
 and `t ^ a q` with `a ≤ 2 d` it is `0`: the residues of `t ^ a q_j / p` add up to `0`, as the
 numerator has degree below `L - 1`. -/
-lemma alternatingSignForm_polyVec_erase_X_pow_mul (h : AreOppositeNodes μ μ')
+lemma alternatingSignForm_polyVec_erase_X_pow_mul
     (hL : L = L' + 2 * d + 1) (j : Fin L') {a : ℕ} (ha : a ≤ 2 * d) :
     alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
       (polyVec μ μ' (X ^ a * nodal univ μ')) =
@@ -206,12 +212,12 @@ lemma alternatingSignForm_polyVec_erase_X_pow_mul (h : AreOppositeNodes μ μ')
     ite_eq_right (by lia)]
 
 /-- Let the `L` decreasing roots `μ i` of `p = nodal univ μ` lie below the `L'` increasing roots
-`μ' j` of `q = nodal univ μ'`, where `L = L' + 2 d + 1`, and let `q_j = q / (t - μ' j)`. Here
+`μ' j` of `q = nodal univ μ'`, where `L' ≤ L`, and let `q_j = q / (t - μ' j)`. Here
 `polyVec μ μ' F` is the vector with the entries `F (μ i) |p' (μ i) q (μ i)| ^ (-1 / 2)`, and
 `alternatingSignForm x y` is the alternating sum `∑ i, (-1) ^ i x i y i`. For the vectors of `q_j`
 and `q_j'` it is `0` if `j ≠ j'`, and `(-1) ^ (L' + 1) q' (μ' j) / p (μ' j)` if `j = j'`: the
 quotient `q_j / ((t - μ' j') p)` has a pole besides the roots of `p` only when `j = j'`. -/
-lemma alternatingSignForm_polyVec_nodal_erase (h : AreOppositeNodes μ μ') (hL : L = L' + 2 * d + 1)
+lemma alternatingSignForm_polyVec_nodal_erase (hL : L' ≤ L)
     (j j' : Fin L') :
     alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
       (polyVec μ μ' (nodal (univ.erase j') μ')) =
@@ -225,8 +231,8 @@ lemma alternatingSignForm_polyVec_nodal_erase (h : AreOppositeNodes μ μ') (hL 
     rw [eval_mul, eval_nodal_eq_mul_erase j', ← mul_assoc,
       mul_div_mul_right _ _ (eval_nodal_not_at_node fun k _ ↦ (h.lt i k).ne), mul_comm]
   have h_degree : (nodal (univ.erase j) μ').natDegree < Fintype.card (Fin L) := by
-    rw [natDegree_nodal, card_erase_of_mem (mem_univ j), card_fin, Fintype.card_fin]
-    lia
+    rw [natDegree_nodal, Fintype.card_fin]
+    exact (card_erase_lt_of_mem (mem_univ j)).trans_le (by simpa using hL)
   simp_rw [h.alternatingSignForm_polyVec, h_quotient]
   rw [sum_eval_div_sub_mul_eval_derivative_nodal h.strictAnti.injective (fun i ↦ (h.lt i j').ne')
     h_degree]
@@ -235,10 +241,10 @@ lemma alternatingSignForm_polyVec_nodal_erase (h : AreOppositeNodes μ μ') (hL 
   · simp [eval_nodal_at_node (mem_erase_of_ne_of_mem (Ne.symm hj) (mem_univ j'))]
 
 /-- Let the `L` decreasing roots `μ i` of `p = nodal univ μ` lie below the `L'` increasing roots
-`μ' j` of `q = nodal univ μ'`, where `L = L' + 2 d + 1`, and let `q_j = q / (t - μ' j)`. The vectors
+`μ' j` of `q = nodal univ μ'`, where `L' ≤ L`, and let `q_j = q / (t - μ' j)`. The vectors
 of the `q_j`, each scaled by `isometryScale μ μ' j = |p (μ' j) / q' (μ' j)| ^ (1 / 2)`, are
 orthogonal for `alternatingSignForm`, and the vector of index `j` has the norm `(-1) ^ j`. -/
-lemma isometryScale_mul_alternatingSignForm (h : AreOppositeNodes μ μ') (hL : L = L' + 2 * d + 1)
+lemma isometryScale_mul_alternatingSignForm (hL : L' ≤ L)
     (j j' : Fin L') :
     isometryScale μ μ' j * isometryScale μ μ' j' *
       alternatingSignForm (polyVec μ μ' (nodal (univ.erase j) μ'))
@@ -252,7 +258,7 @@ lemma isometryScale_mul_alternatingSignForm (h : AreOppositeNodes μ μ') (hL : 
   set Q : ℝ := (derivative (nodal univ μ')).eval (μ' j) with hQ
   have hP_pos : 0 < P := h.eval_nodal_pos j
   have hQ_sign : 0 < (-1) ^ (L' - 1 - (j : ℕ)) * Q :=
-    derivative_nodal_sign_of_strictMono h.strictMono j
+    neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono h.strictMono j
   have hQ_ne : Q ≠ 0 := right_ne_zero_of_mul hQ_sign.ne'
   have hQ_abs : |Q| = (-1) ^ (L' - 1 - (j : ℕ)) * Q := by
     simpa [abs_mul] using abs_of_pos hQ_sign
@@ -383,8 +389,7 @@ section Matrices
 
 open Matrix ComplexConjugate
 
-variable {n m X : Type} [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X]
-  {ε : n → ℤˣ} {η : m → ℤˣ} {l : HCParam ε} {k : HCParam η} {L L' d : ℕ}
+variable {n m X : Type} {ε : n → ℤˣ} {η : m → ℤˣ} {L L' d : ℕ}
   {e : X ⊕ Fin L ≃ n} {e' : X ⊕ Fin L' ≃ m} {B D : ℝ} {μ : Fin L → ℝ} {μ' : Fin L' → ℝ}
 
 /-- The matrix with the columns `v_{a + 1} = [t ^ a q]`, `a ≤ d`, where `q = nodal univ μ'` and
@@ -404,12 +409,10 @@ def positionIsometry [DecidableEq X] (e : X ⊕ Fin L ≃ n) (e' : X ⊕ Fin L' 
     (↑(isometryScale μ μ' j * polyVec μ μ' (nodal (univ.erase j) μ') i) : ℂ))).submatrix
     e.symm e'.symm
 
-omit [Fintype n] [DecidableEq n] [Fintype X] in
 /-- The columns of `positionVec e μ μ' d` vanish on the coordinates in `X`. -/
 lemma positionVec_apply_inl (x : X) (a : Fin (d + 1)) :
     positionVec e μ μ' d (e (Sum.inl x)) a = 0 := by simp [positionVec]
 
-omit [Fintype n] [DecidableEq n] [Fintype X] in
 /-- At the coordinate `e (Sum.inr i)`, the column of index `a` of `positionVec e μ μ' d` equals the
 `i`th entry of the real vector `polyVec μ μ' (X ^ a * q)`, where `q = nodal univ μ'`. -/
 lemma positionVec_apply_inr (i : Fin L) (a : Fin (d + 1)) :
@@ -417,20 +420,17 @@ lemma positionVec_apply_inr (i : Fin L) (a : Fin (d + 1)) :
       (polyVec μ μ' (Polynomial.X ^ a.val * nodal univ μ') i : ℂ) := by
   simp [positionVec]
 
-omit [Fintype n] [Fintype m] [DecidableEq m] [Fintype X] in
 /-- The matrix `i₀ = positionIsometry e e' μ μ'` is the identity on `ℂ^X`: its column of index
 `e' (Sum.inl x)` is the basis vector of index `e (Sum.inl x)`. -/
-lemma positionIsometry_apply_inl [DecidableEq X] (i : n) (x : X) :
+lemma positionIsometry_apply_inl [DecidableEq X] [DecidableEq n] (i : n) (x : X) :
     positionIsometry e e' μ μ' i (e' (Sum.inl x)) = if i = e (Sum.inl x) then 1 else 0 := by
   obtain ⟨x' | i, rfl⟩ := e.surjective i <;> simp [positionIsometry, Matrix.one_apply]
 
-omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X] in
 /-- For `j : Fin L'`, the column of index `e' (Sum.inr j)` of `positionIsometry e e' μ μ'` vanishes
 on the coordinates `e (Sum.inl x)` with `x` in `X`. -/
 lemma positionIsometry_apply_inl_inr [DecidableEq X] (x : X) (j : Fin L') :
     positionIsometry e e' μ μ' (e (Sum.inl x)) (e' (Sum.inr j)) = 0 := by simp [positionIsometry]
 
-omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X] in
 /-- For `i : Fin L` and `j : Fin L'`, the entry of `positionIsometry e e' μ μ'` at
 `(e (Sum.inr i), e' (Sum.inr j))` is `isometryScale μ μ' j` times the `i`th coordinate of
 `polyVec μ μ' (nodal (univ.erase j) μ')`. -/
@@ -447,7 +447,6 @@ lemma alternatingSignForm_const_mul_right (c : ℝ) (x y : Fin L → ℝ) :
     alternatingSignForm x (fun i : Fin L ↦ c * y i) = c * alternatingSignForm x y := by
   simp [alternatingSignForm, mul_sum, mul_left_comm]
 
-omit [Fintype n] [DecidableEq n] [Fintype X] in
 /-- Let the nodes differ by at least `1`, with each `μ i` within `D ≥ 1` of `0` and of the `μ' j`,
 and let `L = L' + 2 d + 1`. The columns `[t ^ a q]`, `a ≤ d`, of `positionVec` have entries of norm
 at most `D ^ L`. -/
@@ -457,7 +456,6 @@ lemma AreSeparatedNodes.norm_positionVec_le (h : AreSeparatedNodes μ μ' D)
   · simpa [positionVec_apply_inl] using pow_nonneg (zero_le_one.trans h.one_le) L
   · simpa [positionVec_apply_inr] using h.abs_polyVec_le hL (a := a.val) (by lia) i
 
-omit [Fintype n] [DecidableEq n] [Fintype m] [DecidableEq m] [Fintype X] in
 /-- Let the nodes differ by at least `1`, with each `μ i` within `D ≥ 1` of `0` and of the `μ' j`,
 and let `L = L' + 2 d + 1`. The matrix `positionIsometry`, which is `1` on `ℂ^X` and has the scaled
 vectors `[q_j]` as its other columns, has entries of norm at most `D ^ L`. -/
@@ -472,6 +470,24 @@ lemma AreSeparatedNodes.norm_positionIsometry_le [DecidableEq X] (h : AreSeparat
   · obtain ⟨x | i, rfl⟩ := e.surjective i
     · rwa [positionIsometry_apply_inl_inr, norm_zero]
     · simpa [positionIsometry_apply_inr_inr] using h.abs_isometryScale_mul_le hL j i
+
+/-- If the nodes are opposite and `d < L`, the columns of `positionVec e μ μ' d` are linearly
+independent over `ℂ`. -/
+lemma AreOppositeNodes.linearIndependent_positionVec (h : AreOppositeNodes μ μ') (hd : d < L) :
+    LinearIndependent ℂ (positionVec e μ μ' d).col := by
+  refine Fintype.linearIndependent_iff.2 fun c hc ↦ ?_
+  suffices h_zero : c = 0 from congrFun h_zero
+  let node (j : Fin (d + 1)) : Fin L := j.castLE hd
+  have h_inj : Function.Injective fun j : Fin (d + 1) ↦ (μ (node j) : ℂ) :=
+    Complex.ofReal_injective.comp (h.strictAnti.injective.comp (Fin.castLE_injective hd))
+  refine eq_zero_of_forall_index_sum_mul_pow_eq_zero h_inj fun j ↦ ?_
+  have h_entry : (∑ a : Fin (d + 1), c a * (μ (node j) : ℂ) ^ a.val) *
+      polyVec μ μ' (nodal univ μ') (node j) = 0 := by
+    simpa [positionVec_apply_inr, ← pow_mul_polyVec, sum_mul, mul_assoc] using
+      congrFun hc (e (Sum.inr (node j)))
+  exact eq_zero_of_ne_zero_of_mul_right_eq_zero (mod_cast h.polyVec_nodal_ne_zero _) h_entry
+
+variable [Fintype n] [DecidableEq n] [Fintype X] {l : HCParam ε}
 
 /-- If `l` is steep, so that the signs `ε` are `+1` on `X` and alternate on `Fin L`, the hermitian
 form with the matrix `signMatrix ε = diag ε`, taken on a column of `A` and a column of `A'`, is the
@@ -498,23 +514,6 @@ lemma IsSteep.conjTranspose_mul_signMatrix_mul_apply_of_real {α β : Type} (hl 
   rw [hl.conjTranspose_mul_signMatrix_mul_apply]
   simp [alternatingSignForm, hA_inl, hA_inr, hA'_inr]
 
-omit [Fintype n] [Fintype X] [DecidableEq n] in
-/-- If the nodes are opposite and `d < L`, the columns of `positionVec e μ μ' d` are linearly
-independent over `ℂ`. -/
-lemma AreOppositeNodes.linearIndependent_positionVec (h : AreOppositeNodes μ μ') (hd : d < L) :
-    LinearIndependent ℂ (positionVec e μ μ' d).col := by
-  refine Fintype.linearIndependent_iff.2 fun c hc ↦ ?_
-  suffices h_zero : c = 0 from congrFun h_zero
-  let node (j : Fin (d + 1)) : Fin L := j.castLE hd
-  have h_inj : Function.Injective fun j : Fin (d + 1) ↦ (μ (node j) : ℂ) :=
-    Complex.ofReal_injective.comp (h.strictAnti.injective.comp (Fin.castLE_injective hd))
-  refine eq_zero_of_forall_index_sum_mul_pow_eq_zero h_inj fun j ↦ ?_
-  have h_entry : (∑ a : Fin (d + 1), c a * (μ (node j) : ℂ) ^ a.val) *
-      polyVec μ μ' (nodal univ μ') (node j) = 0 := by
-    simpa [positionVec_apply_inr, ← pow_mul_polyVec, sum_mul, mul_assoc] using
-      congrFun hc (e (Sum.inr (node j)))
-  exact eq_zero_of_ne_zero_of_mul_right_eq_zero (mod_cast h.polyVec_nodal_ne_zero _) h_entry
-
 /-- Let `l` be steep, so that the signs `ε` are `+1` on `X` and `+, -, …` on `Fin L`, let the
 decreasing nodes `μ` lie below the increasing nodes `μ'`, and let `L = L' + 2 d + 1`. For the form
 with the matrix `signMatrix ε = diag ε`, the products of the vectors `[t ^ a q]`, `a ≤ d`, vanish,
@@ -531,12 +530,11 @@ lemma IsSteep.gram_positionVec (hl : IsSteep l B e) (h : AreOppositeNodes μ μ'
   rw [h_real, h.alternatingSignForm_polyVec_X_pow_mul_X_pow_mul hL (by lia)]
   simp [apply_ite Complex.ofReal]
 
-omit [Fintype m] [DecidableEq m] in
-/-- If `l` is steep, the nodes are opposite and `L = L' + 2 d + 1`, the columns outside `X` of
+/-- If `l` is steep, the nodes are opposite and `L' ≤ L`, the columns outside `X` of
 `positionIsometry`, which are the scaled `[q_j] = polyVec μ μ' (q / (t - μ' j))`, are orthogonal
 with the norms `+1, -1, …` for the form with the matrix `signMatrix ε`. -/
 lemma IsSteep.gram_positionIsometry_inr [DecidableEq X]
-    (hl : IsSteep l B e) (h : AreOppositeNodes μ μ') (hL : L = L' + 2 * d + 1) (j j' : Fin L') :
+    (hl : IsSteep l B e) (h : AreOppositeNodes μ μ') (hL : L' ≤ L) (j j' : Fin L') :
     ((positionIsometry e e' μ μ')ᴴ * signMatrix ε * positionIsometry e e' μ μ')
       (e' (Sum.inr j)) (e' (Sum.inr j')) = if j = j' then (-1) ^ j.val else 0 := by
   let w (j : Fin L') : Fin L → ℝ := polyVec μ μ' (nodal (univ.erase j) μ')
@@ -549,6 +547,8 @@ lemma IsSteep.gram_positionIsometry_inr [DecidableEq X]
   rw [h_real, alternatingSignForm_const_mul_left, alternatingSignForm_const_mul_right, ← mul_assoc,
     h.isometryScale_mul_alternatingSignForm hL]
   simp [apply_ite Complex.ofReal]
+
+variable [Fintype m] [DecidableEq m] {k : HCParam η}
 
 /-- Let `l` be steep with respect to `B` and `e` (`IsSteep l B e`): the signs `ε` are `+1` on `X`,
 where the weight of the lowest `K`-type is `0`, and `+, -, …` on `Fin L`, where that weight
@@ -586,7 +586,7 @@ lemma IsSteep.isPosition [DecidableEq X]
     · obtain ⟨x' | j', rfl⟩ := e'.surjective j'
       · rw [hl.conjTranspose_mul_signMatrix_mul_apply]
         simp [positionIsometry_apply_inl, positionIsometry_apply_inl_inr, signMatrix]
-      · rw [hl.gram_positionIsometry_inr h hL]
+      · rw [hl.gram_positionIsometry_inr h (by lia)]
         simp [signMatrix, diagonal_apply, h_alt]
   orthogonal := by
     ext j a
@@ -681,14 +681,11 @@ lemma exists_intDiagonal_mul_positionIsometry
 lemma IsPosition.formAdjoint_mul_mul_eq {v : Matrix n (Fin (d + 1)) ℂ} {i₀ : Matrix n m ℂ}
     (h : IsPosition ε η d v i₀) {M : Matrix n n ℂ} {M' : Matrix m m ℂ}
     {C : Matrix (Fin (d + 1)) m ℂ} (hC : M * i₀ = i₀ * M' + v * C) :
-    formAdjoint ε η i₀ * M * i₀ = M' :=
-  calc
-    formAdjoint ε η i₀ * M * i₀
-        = signMatrix η * (i₀ᴴ * signMatrix ε * i₀) * M' +
-          signMatrix η * (i₀ᴴ * signMatrix ε * v) * C := by
-      simp only [formAdjoint, Matrix.mul_assoc, hC, Matrix.mul_add]
-    _ = M' := by simp [h.isometry, h.orthogonal, signMatrix_mul_self]
+    formAdjoint ε η i₀ * M * i₀ = M' := by
+  rw [Matrix.mul_assoc, hC]
+  simp [Matrix.mul_add, ← Matrix.mul_assoc, h.formAdjoint_mul_self, h.formAdjoint_mul_vec]
 
+omit [DecidableEq X] in
 /-- **The stationary position.** Let `l` be steep for `(X, L, B)` with `B ≥ 1`: on `X` the signs `ε`
 are `+1` and the weight `μ` of its lowest `K`-type is `0`, and on the other `L` coordinates the
 signs are `+, -, …` and `μ` decreases strictly in `[-3 B, -B]`. Let the weight `μ'` of the lowest
@@ -697,8 +694,7 @@ the other `L'` coordinates, where the signs are `+, -, …`. Let `B' ≥ 0` and 
 there is a stationary position `(v, i₀)` with `j₀ = d + 1` vectors. Moreover `v_{j₀}` has the norm
 `(-1) ^ L'`, and the entries of the `v_j`, of `i₀` and of `μ ^ a v₁` for `a ≤ 2 d` have modulus at
 most `(3 B + B') ^ L`. -/
-theorem IsSteep.exists_isStationary {l : HCParam ε} {k : HCParam η} {L L' d : ℕ}
-    {e : X ⊕ Fin L ≃ n} {e' : X ⊕ Fin L' ≃ m} {B B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ B)
+theorem IsSteep.exists_isStationary {B' : ℝ} (hl : IsSteep l B e) (hB : 1 ≤ B)
     (hL : L = L' + 2 * d + 1) (hX_sign : ∀ x : X, η (e' (Sum.inl x)) = 1)
     (hX_zero : ∀ x : X, k.lowestKType (e' (Sum.inl x)) = 0)
     (h_alt : ∀ j : Fin L', η (e' (Sum.inr j)) = (-1) ^ j.val)
@@ -711,6 +707,7 @@ theorem IsSteep.exists_isStationary {l : HCParam ε} {k : HCParam η} {L L' d : 
       (∀ (i : n) (j : m), ‖i₀ i j‖ ≤ (3 * B + B') ^ L) ∧
       ∀ a : ℕ, a ≤ 2 * d → ∀ i : n,
         ‖(intDiagonal l.lowestKType ^ a *ᵥ v.col 0) i‖ ≤ (3 * B + B') ^ L := by
+  classical
   let μ (i : Fin L) : ℝ := l.lowestKType (e (Sum.inr i))
   let μ' (j : Fin L') : ℝ := k.lowestKType (e' (Sum.inr j))
   have hμ (i : Fin L) : -3 * B ≤ μ i ∧ μ i ≤ -B := Set.mem_Icc.1 (hl.weight_mem i)

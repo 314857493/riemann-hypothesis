@@ -154,21 +154,26 @@ variable {W : Type*} [AddCommGroup W] [TopologicalSpace W] {H : Heisenberg W}
 
 attribute [fun_prop] cont Rep.cont
 
+/-- The cocycle coefficient `H.β x y` is nonzero for all elements `x, y`. -/
 @[simp]
 lemma beta_ne_zero : H.β x y ≠ 0 := by simp [← norm_pos_iff, norm_eq_one]
 
+/-- The cocycle `H.β 0 y` evaluated at zero on the left equals 1. -/
 @[simp]
 lemma beta_zero_left : H.β 0 y = 1 := by simpa using H.add_left 0 0 y
 
+/-- The product relation `H.β x y * H.β y x = 1` for the Heisenberg cocycle. -/
 @[simp]
 lemma beta_mul_beta : H.β x y * H.β y x = 1 := by
   -- Expand `β (x + y) (x + y) = 1` in both variables.
   have h_diag : H.β (x + y) (x + y) = 1 := H.self_eq_one _
   simpa [H.add_left, H.add_right, H.self_eq_one] using h_diag
 
+/-- The cocycle `H.β y 0` evaluated at zero on the right equals 1. -/
 @[simp]
 lemma beta_zero_right : H.β y 0 = 1 := by simpa using beta_mul_beta 0 y
 
+/-- Negating the first argument flips the multiplier: `H.β (-x) y = H.β y x`. -/
 @[simp]
 lemma beta_neg_left : H.β (-x) y = H.β y x := by
   -- Both sides are inverse to `β x y`.
@@ -179,6 +184,7 @@ lemma beta_neg_left : H.β (-x) y = H.β y x := by
 @[simp]
 lemma beta_neg_right : H.β x (-y) = H.β y x := by rw [← beta_neg_left, neg_neg]
 
+/-- Complex conjugation of `H.β x y` yields the transposed multiplier `H.β y x`. -/
 @[simp]
 lemma conj_beta : starRingEnd ℂ (H.β x y) = H.β y x := by
   rw [← Complex.inv_eq_conj (H.norm_eq_one x y)]
@@ -266,8 +272,7 @@ open MeasureTheory ComplexConjugate Subtype LinearMap DFunLike
 namespace New.Heisenberg
 
 variable {W : Type*} [AddCommGroup W] [TopologicalSpace W]
-  (H : Heisenberg W) [MeasurableSpace W] [IsTopologicalAddGroup W] [BorelSpace W]
-  [SecondCountableTopology W] {μ : Measure W}
+  (H : Heisenberg W) [MeasurableSpace W] {μ : Measure W}
   {e : W → ℂ} [he : IsVacuum H μ e]
   {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y]
@@ -275,7 +280,6 @@ variable {W : Type*} [AddCommGroup W] [TopologicalSpace W]
 /-! ### The space and its norm -/
 
 variable {H} in
-omit [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W] in
 include he in
 /-- The kernel β(y, x) e(x - y) of the reproducing identity of a vacuum e has norm at most one. -/
 lemma IsVacuum.norm_beta_mul_le_one (x y : W) : ‖H.β y x * e (x - y)‖ ≤ 1 := by
@@ -283,11 +287,12 @@ lemma IsVacuum.norm_beta_mul_le_one (x y : W) : ‖H.β y x * e (x - y)‖ ≤ 1
 
 variable {H} in
 include he in
-omit [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W] in
 /-- Multiplication by the kernel β(y, x) e(x - y) does not increase the absolute value. -/
 lemma IsVacuum.norm_mul_beta_mul_le (x y : W) (a : ℂ) : ‖a * (H.β y x * e (x - y))‖ ≤ ‖a‖ := by
   rw [norm_mul]
   exact mul_le_of_le_one_right (norm_nonneg a) (norm_beta_mul_le_one x y)
+
+variable [IsTopologicalAddGroup W] [BorelSpace W] [SecondCountableTopology W]
 
 /-- For an integrable f, the function y ↦ f(y) β(y, x) e(x - y) (f times the kernel of the
 reproducing identity) is integrable: the kernel is continuous and has norm at most one. -/

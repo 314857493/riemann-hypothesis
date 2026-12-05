@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Pi.Interval
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.NumberField.Discriminant.Archimedean
 public import New.Reduction.Data.Magnitudes
 
 /-!
@@ -56,6 +57,8 @@ Notions from other files:
 noncomputable section
 
 /-! ## Chosen places and characters of given weight -/
+
+open TauCeti.OneSidedBound (towerDeg)
 
 namespace New.Data
 
@@ -126,6 +129,7 @@ degree one. -/
 lemma q_eq_levelPrime (hw : ↑(D.levelPrime i) ∈ w.asIdeal) : w.q = D.levelPrime i :=
   q_eq_of_modEq_one (D.levelPrime_modEq_one i) hw
 
+/-- Only finitely many finite places of `D.E` divide `D.piM`. -/
 lemma finite_isChosen : {w : FinPlace D.E | D.IsChosen w}.Finite := by
   simp [IsChosen, ← dvd_span_singleton, finite_factors]
 
@@ -146,6 +150,7 @@ lemma exists_mulChar_orderOf_eq_sq_of_isChosen (hw : D.IsChosen w) :
 def chiMLocalRoot (h : D.IsChosen w) : MulChar (ResField w) ℂ :=
   (D.exists_mulChar_orderOf_eq_sq_of_isChosen h).choose
 
+/-- At a chosen place `w`, the character `D.chiMLocalRoot hw` has order `q₂ ^ 2`. -/
 lemma orderOf_chiMLocalRoot (hw : D.IsChosen w) :
     orderOf (D.chiMLocalRoot hw) = P.q₂ D.towerExp ^ 2 :=
   (D.exists_mulChar_orderOf_eq_sq_of_isChosen hw).choose_spec
@@ -161,10 +166,12 @@ q₂². -/
 lemma chiMLocal_of_isChosen (hw : D.IsChosen w) :
     D.chiMLocal w = D.chiMLocalRoot hw ^ P.q₂ D.towerExp := dite_eq_left hw
 
+/-- At a chosen place `w`, the residue character `D.chiMLocal w` has order `q₂`. -/
 lemma orderOf_chiMLocal (hw : D.IsChosen w) : orderOf (D.chiMLocal w) = P.q₂ D.towerExp := by
   rw [D.chiMLocal_of_isChosen hw, orderOf_pow' _ (NeZero.ne _), D.orderOf_chiMLocalRoot hw, sq,
     Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (NeZero.pos _)]
 
+/-- Outside the chosen places, the residue character `D.chiMLocal w` is trivial. -/
 @[simp]
 lemma chiMLocal_eq_one_of_not_isChosen (hw : ¬D.IsChosen w) : D.chiMLocal w = 1 := dite_eq_right hw
 
@@ -195,8 +202,7 @@ lemma chiMLocal_zpow_mul_pow_eq_one {ψ : (w : FinPlace D.E) → MulChar (ResFie
 Then γ is a power of ζ = `P.ζ D.towerExp`, the primitive root of unity of order q₁. -/
 lemma exists_zeta_pow_eq_of_isIntegral {γ : unitary D.E} (hγ : IsIntegral ℤ (γ : D.E)) :
     ∃ k : ℕ, P.ζ D.towerExp ^ k = γ :=
-  (exists_zeta_pow_eq <| isOfFinOrder_iff_pow_eq_one.2
-    ⟨_, NeZero.pos _, pow_torsionOrder_eq_one γ hγ⟩).imp fun _ hk ↦ hk.right
+  (exists_zeta_pow_eq (isOfFinOrder_of_isIntegral_unitary γ hγ)).imp fun _ hk ↦ hk.right
 
 /-- For every k, the product ∏_v γ_v^{w₀(v)} over the infinite places v of E is 1 at γ = ζ^k. Here
 γ_v = `New.Φ v γ` is the image of γ under the complex embedding chosen at v, and
@@ -251,10 +257,12 @@ def chiZero : AutChar D.E := (D.exists_char_hasWeight 1 0).choose
 (`New.Data.chiMLocal`). -/
 def chiM : AutChar D.E := (D.exists_char_hasWeight 0 1).choose
 
+/-- The character `D.chiZero` has weight `-D.liftWeight 0` and trivial tame part. -/
 lemma chiZero_hasWeight :
     D.chiZero.HasWeight (fun v : InfinitePlace D.E ↦ -D.liftWeight 0 v) 1 := by
   simpa [chiZero] using (D.exists_char_hasWeight 1 0).choose_spec
 
+/-- The character `D.chiM` has weight `0` and tame part `D.chiMLocal`. -/
 lemma chiM_hasWeight : D.chiM.HasWeight 0 D.chiMLocal := by
   simpa [chiM, Pi.zero_def] using (D.exists_char_hasWeight 0 1).choose_spec
 
@@ -320,8 +328,8 @@ instance New.Data.finite_criticalPair {P : Parameters} {D : Data P} : Finite D.C
     obtain ⟨hc, -, hψ⟩ := h_data hq
     exact hc ▸ hψ ▸ q.hasWeight
   · -- Two pairs with the same data and the same character agree; the other fields are proofs.
-    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ hν
-    obtain ⟨hc, hz, hψ⟩ := h_data (hq.trans hq'.symm)
+    rintro q ⟨-, hq⟩ q' ⟨-, hq'⟩ _
+    obtain ⟨hc, _, hψ⟩ := h_data (hq.trans hq'.symm)
     cases q
     cases q'
     congr
@@ -383,23 +391,18 @@ instance hasLogBound_deltaE (v : D.Φ) (u : Bool) :
   -- Instance search bounds the product `exp (log A) * towerDeg s * √d` factor by factor. The
   -- sum of the exponents is compared with `10 log x` and `12 log x` by `h_log` and
   -- `D.scale_inequalities`.
-  obtain ⟨h_log_ge, h_log_le⟩ := abs_le.mp h_log
+  obtain ⟨_, _⟩ := abs_le.mp h_log
   exact .of_lower_of_upper (by cases u <;> scale_arith D)
 
 /-- The root discriminant `rd_E = D.rootDisc` of the field `E = D.E` lies in `[x ^ 10, x ^ 12]`. -/
 lemma rootDisc_mem_Icc : D.rootDisc ∈ Set.Icc (D.x ^ 10) (D.x ^ 12) := by
-  have h_prod : D.rootDisc ^ D.f = ∏ v : D.Φ, v (P.deltaE D.towerExp) :=
-    prod_deltaE_eq_rootDiscr_pow.symm
-  have h_lower (v : D.Φ) : D.x ^ 10 ≤ v (P.deltaE D.towerExp) := by
-    simpa [← exp_natCast_mul] using D.hasLogLower_iff.1 (D.hasLogBound_deltaE v false)
-  have h_upper (v : D.Φ) : v (P.deltaE D.towerExp) ≤ D.x ^ 12 := by
-    simpa [← exp_natCast_mul] using le_of_abs_le (D.hasLogUpper_iff.1 (D.hasLogBound_deltaE v true))
-  -- Compare `f`-th powers, `f` the number of infinite places.
+  apply TauCeti.NumberField.rootDiscr_mem_Icc_of_different_generator
+    (P.differentIdeal_eq_span_deltaE (s := D.towerExp))
+  intro v
   constructor
-  · refine le_of_pow_le_pow_left₀ (ne D.f) (rootDiscr_pos D.E).le ?_
-    grw [h_prod, ← h_lower, prod_const, card_univ]
-  · refine le_of_pow_le_pow_left₀ (ne D.f) (by positivity) ?_
-    grw [h_prod, h_upper, prod_const, card_univ]
+  · simpa [← exp_natCast_mul] using D.hasLogLower_iff.1 (D.hasLogBound_deltaE v false)
+  · simpa [← exp_natCast_mul] using
+      le_of_abs_le (D.hasLogUpper_iff.1 (D.hasLogBound_deltaE v true))
 
 /-- The root discriminant of `E` has the upper exponent `12 log x` (`u = true`) and the lower
 exponent `10 log x` (`u = false`), where `log x = D.logX`. -/

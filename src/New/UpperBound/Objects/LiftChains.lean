@@ -1,6 +1,8 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.LogCard
 public import Lib.Adelic.Reduction.DefiniteClassSums
 public import Lib.Weil.CompactLift.ThetaKernelDefs
 public import New.UpperBound.Objects.LabelsAndIndexTypes
@@ -157,7 +159,7 @@ def doubleLiftChain (Φ : (j : ℕ) → S (2 * j) ⊗[ℂ] S (2 * j + 1)) :
 S_{2i} ⊗ S_{2i+1}. -/
 def twoKernelAction (a : ∀ j : ℕ, Gf E (n j)) (i : ℕ) :
     S (2 * i) ⊗[ℂ] S (2 * i + 1) →ₗ[ℂ] S (2 * i) ⊗[ℂ] S (2 * i + 1) :=
-  map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
+  TensorProduct.map ((k (2 * i)).ω (a (2 * i), a (2 * i + 1)))
     ((k (2 * i + 1)).ω (a (2 * i + 1), a (2 * i + 1 + 1)))
 
 /-- Fix `φ` and `g`. The value at `g` of the chain applied to `φ` is a linear function
@@ -289,7 +291,7 @@ lemma kernelProduct_induction (P : ∀ j : ℕ, Gf E (n j) → (WeylIndex (n j) 
     P m (g m) (kernelProduct k Φ φ g m) := by
   induction m with
   | zero => exact h_base (g 0)
-  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i hi ↦ h_step i (by omega))
+  | succ j ih => exact h_step j j.lt_succ_self _ _ _ (ih fun i _ ↦ h_step i (by omega))
 
 omit [∀ j, IsLevel (K j)] in
 /-- Let `size j g v` be a size of a vector `v` of the Weyl module of stage `j` at a point `g`, and
@@ -373,7 +375,7 @@ variable {P : Parameters} {D : Data P} (i : Fin 2) {w : FinPlace D.E} {n : Type}
 
 /-- The infinite places `D.Φ` of E are in bijection with the chosen places above the prime
 p_i = `D.levelPrime i`. -/
-lemma nonempty_infinitePlace_equiv_chosenPlace (i : Fin 2) : Nonempty (D.Φ ≃ D.ChosenPlace i) := by
+lemma nonempty_infinitePlace_equiv_chosenPlace : Nonempty (D.Φ ≃ D.ChosenPlace i) := by
   obtain ⟨c, h_norm, h_coprime⟩ := D.exists_piM_mul_star_eq_levelPrime_mul_coprime (i := i)
   exact nonempty_infinitePlace_equiv_finPlace (levelPrime_modEq_one D i) h_norm h_coprime
 
@@ -435,14 +437,9 @@ lemma prod_q_chosenPlace : ∏ x : (i : Fin 2) × D.ChosenPlace i,
 field at `w` has the same order as GL_l over the field with p_i elements. -/
 lemma card_GL_resField_eq_card_GL_zmod (w : D.ChosenPlace i) (l : ℕ) :
     Nat.card (GL (Fin l) (ResField w.val)) = Nat.card (GL (Fin l) (ZMod (D.levelPrime i))) := by
-  -- The residue field has p_i elements, and p_i is prime, so it is isomorphic to
-  -- `ZMod (D.levelPrime i)`.
-  let : Fintype (ResField w.val) := Fintype.ofFinite _
-  have h_card : Fintype.card (ResField w.val) = D.levelPrime i := by
-    rw [Fintype.card_eq_nat_card, card_ResField, D.q_eq_levelPrime w.property.right]
-  let e : ZMod (D.levelPrime i) ≃+* ResField w.val :=
-    ZMod.ringEquivOfPrime _ (D.levelPrime_prime i) h_card
-  exact Nat.card_congr (Units.mapEquiv e.symm.mapMatrix.toMulEquiv).toEquiv
+  -- The order of `GL_l` over a finite field depends only on the order of the field, here p_i.
+  rw [TauCeti.natCard_GL_fin, TauCeti.natCard_GL_fin, card_ResField,
+    D.q_eq_levelPrime w.property.right, Nat.card_zmod]
 
 variable (D) in
 /-- The product of the groups GL_l(𝔽_w) over the chosen places w above p₀ and p₁ has order
@@ -466,7 +463,7 @@ abbrev chosenLevel : Subgroup (Gf D.E n) := levelOf (n := n) D.chosenPlace ⊥
 variable {K : Subgroup (Gf D.E n)}
 
 /-- Of a place `w` above the prime `D.levelPrime i` and its conjugate, exactly one is chosen. -/
-lemma isChosen_star_iff {i : Fin 2} {w : FinPlace D.E} (hw : ↑(D.levelPrime i) ∈ w.asIdeal) :
+lemma isChosen_star_iff {i : Fin 2} (hw : ↑(D.levelPrime i) ∈ w.asIdeal) :
     D.IsChosen (star w) ↔ ¬D.IsChosen w := by
   obtain ⟨c, h_norm, h_coprime⟩ := D.exists_piM_mul_star_eq_levelPrime_mul_coprime (i := i)
   exact star_mem_iff_notMem (levelPrime_modEq_one D i) hw h_norm h_coprime
@@ -479,7 +476,7 @@ lemma card_GL_dvd_chosenGroupOrder (hn : Fintype.card n ≤ D.r * D.t) :
       D.chosenGroupOrder := by
   -- `g ↦ diag (g, 1)` embeds `GL n` in `GL (Fin (r * t))` at every chosen place.
   obtain ⟨u⟩ : Nonempty (n ↪ Fin (D.r * D.t)) := nonempty_of_card_le (by simpa)
-  exact card_dvd_of_injective (.piMap fun _ ↦ extendGL u) (.piMap fun _ ↦ extendGL_injective u)
+  exact card_dvd_of_injective (.piMap fun _ ↦ u.extendGL _) (.piMap fun _ ↦ u.extendGL_injective _)
 
 /-- The chosen places, indexed by the pairs (i, w) with w a chosen place above p_i, are pairwise
 distinct, and none is the conjugate of one of them. -/
@@ -603,20 +600,11 @@ variable (D) in
 /-- The logarithm of `D.chosenGroupOrder` is at most `D.x ^ 32`, where `D.x = exp D.logX` is a scale
 of the data `D`. -/
 lemma log_chosenGroupOrder_le : log D.chosenGroupOrder ≤ D.x ^ 32 := by
-  -- `GL n` over a field with `q` elements has at most `q ^ n²` elements.
-  have h_order : D.chosenGroupOrder ≤ D.M ^ ((D.r * D.t) ^ 2 * D.f) :=
-    calc _ = ∏ i : Fin 2, Nat.card (GL (Fin (D.r * D.t)) (ZMod (D.levelPrime i))) ^ D.f :=
-          D.card_pi_GL_chosenPlace (D.r * D.t)
-      _ ≤ ∏ i : Fin 2, (D.levelPrime i ^ (D.r * D.t) ^ 2) ^ D.f := by
-          gcongr with i
-          simpa using card_GL_le (n := Fin (D.r * D.t)) (ZMod (D.levelPrime i))
-      _ = D.M ^ ((D.r * D.t) ^ 2 * D.f) := by
-          simp only [← pow_mul, Fin.prod_univ_two, Data.M, mul_pow (D.levelPrime 0)]
-  calc log D.chosenGroupOrder ≤ log (D.M ^ ((D.r * D.t) ^ 2 * D.f) : ℕ) :=
-        log_le_log (Nat.cast_pos.2 (NeZero.pos _)) (Nat.cast_le.2 h_order)
-    _ = (D.r * D.t) ^ 2 * D.f * log D.M := by simp
-    _ ≤ exp (32 * D.logX) := D.le_of_hasLogBound
-    _ = D.x ^ 32 := exp_natCast_mul 32 D.logX
+  rw [show D.chosenGroupOrder = _ from D.card_pi_GL_chosenPlace (D.r * D.t), Finset.prod_pow,
+    ← Nat.card_pi, Nat.cast_pow, log_pow]
+  grw [TauCeti.log_natCard_pi_GL_le (fun i : Fin 2 ↦ ZMod (D.levelPrime i))]
+  simpa only [Nat.card_fin, Nat.card_zmod, Fin.prod_univ_two, ← Nat.cast_mul, Data.M] using
+    (D.le_of_hasLogBound : D.f * (((D.r * D.t : ℕ) : ℝ) ^ 2 * log D.M) ≤ D.x ^ 32)
 
 /-- The bound `log chosenGroupOrder ≤ D.x ^ 32 = exp (32 * D.logX)`, as a logarithmic upper
 bound. -/

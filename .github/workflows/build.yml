@@ -72,8 +72,8 @@ jobs:
           persist-credentials: false
 
       - name: Check whether the merge queue has built this commit
-        # The merge queue moves main to the exact commit it built, and that build's artifact is
-        # what gets published, so the push build of that commit has nothing left to do.
+        # The merge queue moves main to the exact commit it built. Skip the push build only
+        # while that build's artifact is available for publication.
         id: queue
         if: github.event_name == 'push'
         env:
@@ -102,18 +102,19 @@ jobs:
 
       - name: Restore Mathlib's cache
         if: steps.queue.outputs.tested != 'true'
-        # As in scripts/lake-cache-get.sh, which `lake exe cache get` runs.
+        # As in scripts/lake-cache-get.py, which `lake exe cache get` runs.
         env:
           MATHLIB_CACHE_GET_URL: https://cache.mathlib.org/mathlib4
         run: lake exe mathlib/cache get
 
       - name: Restore Tau Ceti's cache
         if: steps.queue.outputs.tested != 'true'
-        # As in scripts/lake-cache-get.sh: checks the Mathlib pins agree and that the statements
+        # As in scripts/lake-cache-get.py: checks the Mathlib pins agree and that the statements
         # import no Tau Ceti module, then fetches the oleans of the imported Tau Ceti modules.
         run: python3 scripts/tauceti-cache-get.py
 
       - name: Restore this project's cache
+        id: cache
         if: steps.queue.outputs.tested != 'true'
         # Exit 0: the exact build inputs were restored, and nothing should compile.
         # Exit 4: a baseline was restored, and lake build compiles what changed since.
@@ -123,16 +124,23 @@ jobs:
           status=0
           python3 scripts/ci-cache-get.py --baseline refs/ci/cache-baseline || status=$?
           case "$status" in
-            0) echo "::notice::Restored the cache for these exact build inputs." ;;
-            4) echo "::notice::Restored a baseline cache; lake build compiles the modules that changed since and the modules that import them." ;;
-            3) echo "::warning::No cache record matches these build inputs or any baseline; lake build compiles every module." ;;
+            0) kind=exact
+               echo "::notice::Restored the cache for these exact build inputs." ;;
+            4) kind=baseline
+               echo "::notice::Restored a baseline cache; lake build compiles the modules that changed since and the modules that import them." ;;
+            3) kind=none
+               echo "::warning::No cache record matches these build inputs or any baseline; lake build compiles every module." ;;
             *) exit "$status" ;;
           esac
+          printf 'kind=%s\n' "$kind" >> "$GITHUB_OUTPUT"
 
       - name: lake build
         if: steps.queue.outputs.tested != 'true'
+        env:
+          PROJECT_CACHE_KIND: ${{ steps.cache.outputs.kind }}
         run: |
           set -o pipefail
+          start=$SECONDS
           if [[ "$STAGE" == true ]]; then
             # As the hand publisher builds: -o writes Lake's map of every module's artifact, and
             # packs each module's .ltar under .lake/build/ir.
@@ -141,6 +149,15 @@ jobs:
           else
             lake build 2>&1 | tee build.log
           fi
+          build_seconds=$((SECONDS - start))
+          {
+            printf '### Lake build timing\n\n'
+            printf '| Commit | Toolchain | Runner pool | CPUs | Project cache | Lake wall seconds |\n'
+            printf '| --- | --- | --- | ---: | --- | ---: |\n'
+            printf '| `%s` | `%s` | %s | %s | %s | %s |\n' \
+              "$GITHUB_SHA" "$(cat lean-toolchain)" "${RH_RUNNER_LABEL:-unknown}" \
+              "$(nproc)" "$PROJECT_CACHE_KIND" "$build_seconds"
+          } >> "$GITHUB_STEP_SUMMARY"
           # Lake replays the saved messages of the modules it did not compile, so this covers
           # restored modules too.
           if grep -n -e 'declaration uses `sorry`' -e "declaration uses 'sorry'" build.log; then

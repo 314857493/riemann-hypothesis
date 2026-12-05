@@ -79,10 +79,6 @@ variable {E : Type _} [Field E] [CMType E] [WeilData E] {n n₀ p : Type} [Finty
   [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] {s : n → ℤˣ} {s₀ : n₀ → ℤˣ}
   {V : Space E n s} {V₀ : Space E n₀ s₀} {D : V.Splitting V₀ p} {t : GL p (𝔸 E)}
 
-@[simp]
-lemma scaleIdele_fst_apply_ne_zero (v : InfinitePlace E) : (scaleIdele E).val.1 v ≠ 0 :=
-  Units.ne_zero _
-
 /-- For a splitting adapted at `1`, the nonzero constant `c` such that the mixed term `D.slice x` at
 `x` of the vacuum of `V` is `c * ‖vacuumFn (tᴴ x)‖ ^ 2` times the vacuum of `V₀`
 (`slice_vacElem_eq_vacuumFactor_smul`). It is chosen from `IsAdapted.slice_omega_vacElem`. -/
@@ -277,9 +273,9 @@ section NamedSlices
 
 open Matrix MeasureTheory SemilocalField Space Splitting WeilData stdLattice
 
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r r' : Type} {p : Type _} [Fintype n]
+variable {E : Type} [Field E] [CMType E] {n n' r r' : Type} {p : Type _} [Fintype n]
   [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] [Fintype r']
-  [DecidableEq r'] [Fintype p] [DecidableEq p] {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ}
+  [DecidableEq r'] [Fintype p] {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ}
   {t' : r' → ℤˣ} {W : Space E n s} {W' : Space E n' s'} {T : Space E r t} {T' : Space E r' t'}
   {F : Type} [V : SemilocalField F] {S : Set (FinPlace E)} {π : 𝔸f E →+* F}
 
@@ -288,24 +284,27 @@ the idempotent of `𝔸f E` that is 1 at the places of `S` and 0 elsewhere
 (`ReadsAt.continuous_lift_and_apply_lift`). -/
 def ReadsAt.lift (h : ReadsAt S π) : F →+ 𝔸f E := h.exists_section.2.choose
 
-omit [WeilData E] in
+/-- The chosen section `h.lift` is continuous, satisfies `π (h.lift y) = y` for all `y`, and
+`h.lift (π x) = idem S * x` for all `x`. -/
 lemma ReadsAt.continuous_lift_and_apply_lift (h : ReadsAt S π) :
     Continuous h.lift ∧ (∀ y : F, π (h.lift y) = y) ∧ ∀ x : 𝔸f E, h.lift (π x) = idem S * x :=
   h.exists_section.2.choose_spec
 
-omit [WeilData E] in
 lemma ReadsAt.continuous_lift (h : ReadsAt S π) : Continuous h.lift :=
   h.continuous_lift_and_apply_lift.1
 
-omit [WeilData E] in
 lemma ReadsAt.apply_lift (h : ReadsAt S π) (y : F) : π (h.lift y) = y := by
   obtain ⟨-, h_section, -⟩ := h.continuous_lift_and_apply_lift
   exact h_section y
 
-omit [WeilData E] in
+/-- The lift of `π x` equals the multiplication `idem S * x`. -/
 lemma ReadsAt.lift_apply (h : ReadsAt S π) (x : 𝔸f E) : h.lift (π x) = idem S * x := by
   obtain ⟨-, -, h_idem⟩ := h.continuous_lift_and_apply_lift
   exact h_idem x
+
+section
+
+variable [WeilData E]
 
 /-- The additive character `y ↦ selfDualAddChar E (σ y)` of `F` (`selfDualAddChar E` is the
 character of `𝔸f E` for which `Ô E` is self-dual), where `σ = h.lift` is a chosen section of `π`
@@ -328,7 +327,8 @@ lemma ReadsAt.hasIntegralConductor_psi (h : ReadsAt S π) : HasIntegralConductor
     rw [← map_mul, h.psi_apply, ← idem_mul_self S, mul_mul_mul_comm]
     exact h_triv (idem S * h.lift s) ((h.mem_iff _).1 hs)
 
-omit [WeilData E] [DecidableEq p] in
+end
+
 /-- If `π : 𝔸f E →+* F` reads the components at `S`, then applying it coordinatewise carries the
 Haar measure of finite adelic vectors (mass one on the integral vectors), restricted to the
 vectors integral at the places outside `S`, to the volume on `p → F`. -/
@@ -355,6 +355,8 @@ lemma ReadsAt.measurePreserving_comp (h : ReadsAt S π) :
     exact measure_smul_map_restrict_eq_smul_neg (latticeMeasure E p) volume h_meas
       isOpen_integralBox.measurableSet h_lift (.univ_pi fun _ ↦ isCompact_O.measurableSet)
   simpa [volume_O, volume_pi, latticeMeasure_stdLattice] using h_proportional
+
+variable [WeilData E] [DecidableEq p]
 
 open scoped Classical in
 /-- Suppose that at the points with coordinates `(π x, z, y)` in the frame `D.frameAt 1 u` a
@@ -521,7 +523,8 @@ lemma IntegralFrame.blocks_mul_K (A : IntegralFrame F m n b) (k l : Matrix a b F
     A.blockRelations.dualL_mul_K,
     A.blockRelations.dualI_mul_K]
 
-open scoped Classical in
+open scoped Classical
+
 /-- At the matrix with blocks of coordinates `k`, `w`, `l` in the frame `A`, the function
 `A.stdDatum G` is `G (k, w)` if the three blocks are integral and `0` otherwise. -/
 lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b ⊕ n) F → ℂ)
@@ -539,7 +542,6 @@ lemma IntegralFrame.stdDatum_blocks (A : IntegralFrame F m n b) (G : Matrix a (b
     mul_fromCols,
     A.blocks_mul_K k l w, hI, hL]
 
-open scoped Classical in
 /-- Orthogonality of characters: the integral of `t ↦ h.ψ (c * t)` over `O` is `1` if `c` lies in
 `O` and `0` otherwise, since `h.ψ` has conductor `O` and `O` has volume one. -/
 lemma ReadsAt.setIntegral_psi_mul (h : ReadsAt S π) (c : F) :
@@ -562,7 +564,27 @@ lemma ReadsAt.mem_Ô_iff (h : ReadsAt S π) (c : 𝔸f E) :
   · exact hw.elim (h_on w) (h_conj w)
   · exact h_off w hw
 
-open scoped Classical in
+/-- Multiplying the indicator of integrality off `S.conjClosure` by the product of Fourier
+integrals of `h.ψ (π (star (y i)) * t)` over `O` (cut off to `π (y i) ∈ O`) collapses to the
+indicator of integrality of `y` everywhere. -/
+private lemma ReadsAt.ite_integral_psi_mul_eq_ite {ι : Type*} [Fintype ι] (h : ReadsAt S π)
+    (y : ι → 𝔸f E) (c : ℂ) :
+    (if ∀ i : ι, idem S.conjClosureᶜ * y i ∈ Ô E then c else 0) *
+        ∏ i : ι, ∫ t : F in (O : Subring F),
+          h.ψ (π (Star.star (y i)) * t) * (if π (y i) ∈ O then 1 else 0) =
+      if ∀ i : ι, y i ∈ Ô E then c else 0 := by
+  -- integrality off `S` and its conjugate, on the conjugate and on `S` is integrality everywhere
+  have h_int : (∀ i : ι, y i ∈ Ô E) ↔
+      (∀ i : ι, idem S.conjClosureᶜ * y i ∈ Ô E) ∧
+        ∀ i : ι, π (Star.star (y i)) ∈ O ∧ π (y i) ∈ O := by
+    simp [h.mem_Ô_iff (y _), forall_and]
+  have h_integral (i : ι) :
+      ∫ t : F in (O : Subring F),
+          h.ψ (π (Star.star (y i)) * t) * (if π (y i) ∈ O then 1 else 0) =
+        if π (Star.star (y i)) ∈ O ∧ π (y i) ∈ O then 1 else 0 := by
+    rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
+  simp only [h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
+
 /-- Let `Φ` be a Schwartz–Bruhat function, and write `y` for the finite part of `x`. Suppose that
 on the matrices `w` whose first block in the frame of `D` is `π y`, the function `Φ` is `G` of the
 first two blocks if `w` is integral and `0` otherwise (`stdDatum`). Then `D.homSlice` (translate
@@ -613,22 +635,15 @@ lemma ReadsAt.homSlice_localDatum [Fintype a] [DecidableEq a]
       simp [IsIntMatrix, forall_and, matrixToVec, vecToMatrix, and_comm]
     rw [h_std _ (A.blocks_mul_K (y.map π) (vecToMatrix z) w), A.stdDatum_blocks, h_prod]
     simp [Ψ, ← ite_and, and_assoc, and_comm]
-  -- integrality off `S` and its conjugate, on the conjugate and on `S` is integrality everywhere
   have h_scalar (c : ℂ) :
       (if ∀ i : a × b, idem S.conjClosureᶜ * (matrixToVec x i).2 ∈ Ô E then c else 0) *
           ∏ i : a × b,
             ∫ t : F in (O : Subring F), h.ψ (π (Star.star (matrixToVec x i).2) * t) * f i t =
         if IsIntMatrix (Ô E) y then c else 0 := by
     have h_coord (i : a × b) : (matrixToVec x i).2 = matrixToVec y i := rfl
-    have h_int : IsIntMatrix (Ô E) y ↔
-        (∀ i : a × b, idem S.conjClosureᶜ * matrixToVec y i ∈ Ô E) ∧
-          ∀ i : a × b, π (Star.star (matrixToVec y i)) ∈ O ∧ π (matrixToVec y i) ∈ O := by
-      simp [IsIntMatrix, h.mem_Ô_iff (y _ _), forall_and, matrixToVec]
-    have h_integral (i : a × b) :
-        ∫ t : F in (O : Subring F), h.ψ (π (Star.star (matrixToVec y i)) * t) * f i t =
-          if π (Star.star (matrixToVec y i)) ∈ O ∧ π (matrixToVec y i) ∈ O then 1 else 0 := by
-      rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
-    simp only [h_coord, h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
+    have h_mat : (∀ i : a × b, matrixToVec y i ∈ Ô E) ↔ IsIntMatrix (Ô E) y := by
+      simp [IsIntMatrix, matrixToVec]
+    simpa only [h_coord, f, h_mat] using h.ite_integral_psi_mul_eq_ite (matrixToVec y) c
   have h_scale : matrixToVec (scaleIdele E • x) = scaleIdele E • matrixToVec x := rfl
   have h_real : (isAdapted_homSource D V).mixedModel.slice
       (fun q : NumberField.InfinitePlace E × (a × b) ↦ (matrixToVec x q.2).1 q.1) v =

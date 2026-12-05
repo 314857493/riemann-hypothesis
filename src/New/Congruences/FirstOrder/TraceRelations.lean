@@ -7,6 +7,7 @@ import Mathlib.Data.Rat.Cast.OfScientific
 import Mathlib.Topology.Algebra.Module.Compact
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+public import New.Congruences.GaloisRepresentations.SelmerHypotheses
 public import New.Congruences.LocalLoss.LocalLattices
 public import New.Congruences.FirstOrder.EvenClasses
 public import New.Congruences.FirstOrder.FittingBlock
@@ -256,6 +257,19 @@ lemma ribetCocycles.mem_selmerModule [Fintype Y] {u : Y → AbsGal D →* Matrix
   ext
   simp [← hv]
 
+/-- For a conjugate self-dual representation `u` of twist `t`, a family `f : K → AbsGal D`, an
+index `j : K`, a natural number `i`, and a Galois element `g : AbsGal D`, duality expresses the
+trace of `u` at `withConjInv f (j, false) ^ i * g` as
+`cyclotomicInv ℓ D.E O (withConjInv f (j, false) ^ i * g) ^ (t - 1)` times the trace at
+`f j ^ i * (conjGal g)⁻¹`. -/
+private lemma IsConjSelfDual.trace_withConjInv_pow_mul {u : GalRep ℓ D.E n}
+    (hu : IsConjSelfDual t u) (f : K → AbsGal D) (j : K) (i : ℕ) (g : AbsGal D) :
+    (u (withConjInv f (j, false) ^ i * g)).val.trace =
+      cyclotomicInv ℓ D.E O (withConjInv f (j, false) ^ i * g) ^ (t - 1) •
+        (u (f j ^ i * (conjGal g)⁻¹)).val.trace := by
+  simpa [idOrConjInv, cyclotomicInv, trace_mul_comm _⁻¹, O.val.smul_def] using
+    hu.trace_conj ((f j)⁻¹ ^ i * conjGal g)
+
 /-- Let every `u x` be conjugate self-dual with twist `t`. Let `w j` be new places with tame
 generators `τ j` and elements `φ j` that fix the `ℓ ^ ν`-th roots of unity. Let `𝒥` be a trace
 ideal. Then `𝒥` is also a trace ideal for the doubled families `withConjInv τ`, `withConjInv φ`,
@@ -279,9 +293,8 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
   let χ : AbsGal D →* O := cyclotomicInv ℓ D.E O
   have h_dual (f : K → AbsGal D) (i : ℕ) (x : Y) :
       (u x (withConjInv f k ^ i * g)).val.trace =
-        χ (withConjInv f k ^ i * g) ^ (t - 1) • (u x (f j ^ i * g')).val.trace := by
-    simpa [k, g', χ, idOrConjInv, cyclotomicInv, trace_mul_comm _⁻¹, O.val.smul_def] using
-      (hu x).trace_conj ((f j)⁻¹ ^ i * conjGal g)
+        χ (withConjInv f k ^ i * g) ^ (t - 1) • (u x (f j ^ i * g')).val.trace :=
+    (hu x).trace_withConjInv_pow_mul (O := O) f j i g
   obtain ⟨hχτ : χ (withConjInv τ k) = 1, hχφ⟩ := hw.cyclotomicInv_withConjInv_eq_one_and_dvd O k
   have h_cong : ∀ i : ℕ, ∃ a : ↑O, χ (withConjInv φ k) ^ i - 1 = ℓ ^ ν * a := hχφ
   choose d hd using h_cong
@@ -473,15 +486,16 @@ lemma exists_blockDiagonal_lattice {ψ : AbsGal D →* PadicAlgCl ℓ} {R : GalR
   rw [h_map]
   simp [hZ, mul_assoc]
 
-/-- Let the representations `u x`, indexed by the type `Y`, have non-degenerate trace form
-(`IsTraceNondeg`) and have lattices over `O`, and for `x ∈ 𝓧` let the trace of `u x` be that of the
-twisted main summand `ψ (R x)` plus the characters `O(-e)`, `e < t`, where the twisted lattice
-`ψ' x R₀ x` spans all matrices. Then there are lattices in all these representations that, for
-`x ∈ 𝓧`, are block diagonal with the twisted lattice of the main summand and the characters. -/
-lemma exists_blockDiagonal_lattices {u : Y → GalRep ℓ D.E n}
-    (hu : ∀ x : Y, IsTraceNondeg (u x))
-    (h_lat : ∀ x : Y, ∃ v : AbsGal D →* Matrix n n O, IsLatticeIn (u x) v)
-    {ψ : AbsGal D →* PadicAlgCl ℓ} {𝓧 : Set Y} {R : 𝓧 → GalRep ℓ D.E r}
+/-- Let the representations `u x`, indexed by the type `Y`, have lattices over `O` off `𝓧`.
+For `x ∈ 𝓧`, assume non-degenerate trace form (`IsTraceNondeg`) and let the trace of `u x` be
+that of the twisted main summand `ψ (R x)` plus the characters `O(-e)`, `e < t`, where the
+twisted lattice `ψ' x R₀ x` spans all matrices. Then there are lattices in all these
+representations that, for `x ∈ 𝓧`, are block diagonal with the twisted lattice of the main summand
+and the characters. -/
+lemma exists_blockDiagonal_lattices {u : Y → GalRep ℓ D.E n} {𝓧 : Set Y}
+    (hu : ∀ x : 𝓧, IsTraceNondeg (u x))
+    (h_lat : ∀ x : ↥(𝓧ᶜ), ∃ v : AbsGal D →* Matrix n n O, IsLatticeIn (u x) v)
+    {ψ : AbsGal D →* PadicAlgCl ℓ} {R : 𝓧 → GalRep ℓ D.E r}
     (h_trace : ∀ (x : 𝓧) (g : AbsGal D), (u x g).val.trace =
       ψ g * (R x g).val.trace + ∑ e ∈ range t, cyclotomicInv ℓ D.E (PadicAlgCl ℓ) g ^ e)
     {R₀ : 𝓧 → AbsGal D →* Matrix r r O} (hR₀ : ∀ x : 𝓧, IsLatticeIn (R x) (R₀ x))
@@ -492,16 +506,14 @@ lemma exists_blockDiagonal_lattices {u : Y → GalRep ℓ D.E n}
       ∀ (x : 𝓧) (g : AbsGal D), u' x g = reindex ϵ ϵ (blockDiagonal'
         fun i : Option (Fin t) ↦ summandRep (twistRep (.id O) (ψ' x) (R₀ x)) i g) := by
   classical
-  have h_block (x : 𝓧) : ∃ v : AbsGal D →* Matrix n n O, IsLatticeIn (u x) v ∧
-      ∀ g : AbsGal D, v g = reindex ϵ ϵ (blockDiagonal'
-        fun i : Option (Fin t) ↦ summandRep (twistRep (.id O) (ψ' x) (R₀ x)) i g) :=
+  choose v hv hv_block using fun x : 𝓧 ↦
     exists_blockDiagonal_lattice (hu x) (h_trace x) (hR₀ x) (hψ' x) (h_span x) ϵ
-  choose v hv hv_block using h_block
   choose v' hv' using h_lat
-  refine ⟨fun x ↦ if hx : x ∈ 𝓧 then v ⟨x, hx⟩ else v' x, fun x ↦ ?_, by simpa using hv_block⟩
+  refine ⟨fun x ↦ if hx : x ∈ 𝓧 then v ⟨x, hx⟩ else v' ⟨x, hx⟩, fun x ↦ ?_,
+    by simpa using hv_block⟩
   by_cases hx : x ∈ 𝓧
   · simpa [hx] using hv ⟨x, hx⟩
-  · simpa [hx] using hv' x
+  · simpa [hx] using hv' ⟨x, hx⟩
 
 section Model
 
@@ -641,6 +653,28 @@ lemma hasTriangleCost_of_isCharacterCocycle [Fintype Y] [Fintype K] [LinearOrder
       (fun k ↦ hzs _ (by simp)) .rfl (fun _ _ ↦ tateTwist_eq_one_of_cyclotomicChar_eq_one)
   · exact fun g hg ↦ hzs g (mem_union_left _ hg)
 
+open Period Lift in
+/-- Ribet's cocycles above `ℓ`. At each place `v` above `ℓ`, let the restrictions of all `u x` and
+of `ρ` lie in the class `InClass (F v) (C v) (U v)` of local lattices. This means three things.
+Their periods are admissible along the filter `F v`. Their Hodge–Tate jumps lie in the sets `U v`.
+Each inertial `s` is killed by every polynomial `Q` with `C v s Q`. Take the cocycles of `ρ` modulo
+`ℓ ^ M` that obey the linear relations among the `u x g - 1`. Those that also obey the crystalline
+relations above `ℓ` have colength at most the sum over `v` of the `dualDefect`. This defect is the
+length of the crystalline cocycles of the Tate dual of `ρ`, modulo those orthogonal under cup
+product to the class. -/
+lemma crystallineColength_le_sum_dualDefect [Fintype Y] {u : Y → AbsGal D →* Matrix n n O}
+    {ρ : AbsGal D →* Matrix r r O}
+    {F : ∀ v : placesDividing D.E ℓ, Filter (decompGroup (AbsGal D) (placeOver v.val))}
+    {C : ∀ v : placesDividing D.E ℓ, decompGroup (AbsGal D) (placeOver v.val) → O[X] → Prop}
+    {U : placesDividing D.E ℓ → (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
+    (hu : ∀ (v : placesDividing D.E ℓ) (x : Y), InClass (F v) (C v) (U v) (localLattice (u x) v))
+    (hρ : ∀ v : placesDividing D.E ℓ, InClass (F v) (C v) (U v) (localLattice ρ v)) (M : ℕ) :
+    crystallineColength ρ u M ≤ ∑ v : placesDividing D.E ℓ,
+      dualDefect (InClass (F v) (C v) (U v)) (localLattice ρ v).tateDual := by
+  rw [crystallineColength, obeying_crysRelations]
+  exact (relLength_iInf_le _ _).trans (sum_le_sum fun v _ ↦
+    relLength_ribetCocycles_le (localChart ℓ D.E v).inducesPlace.2.1 (hu v) M (hρ v))
+
 variable [PadicIso ℓ]
 
 open Period Lift GaloisRep in
@@ -668,7 +702,7 @@ lemma isTameType_of_mem_placesAboveM {V : DescentPair D.E r n}
           IsKilledBy (decompRep R (placeOver v.val)) s 0 (Q.map O.val.val) := by
   let ⟨k, hk⟩ :
       ∃ k : Fin 2, (D.levelPrime k : NumberField.RingOfIntegers D.E) ∈ v.val.asIdeal := hv
-  have hℓ : D.levelPrime k = ℓ := (v.val.charP_quotient hk).eq _ (v.val.charP_quotient v.property)
+  have hℓ : D.levelPrime k = ℓ := (v.val.natCast_prime_mem_iff_eq hk).mp v.property
   refine ⟨k, hℓ.symm, fun s hs ↦ ?_⟩
   obtain ⟨γ, -, hγ⟩ := exists_inertiaGroup_isInertiaSpectrum n hc hk v.val.isPlaceOver_placeOver t
   obtain ⟨μ, hμ, -⟩ := hγ s ((localChart ℓ D.E v).isWeilPair_zero_iff.1 hs)
@@ -677,29 +711,6 @@ lemma isTameType_of_mem_placesAboveM {V : DescentPair D.E r n}
   -- `∏ (X - y)`, `y ∈ μ`, kills `s` on `R`, and `Q` vanishes on `μ`
   exact (hμ.polyKillsAt hR).isKilledBy_of_roots hs
     (by simpa [eval_multiset_prod, eval_map, sub_eq_zero] using! hQ)
-
-omit [PadicIso ℓ] in
-open Period Lift in
-/-- Ribet's cocycles above `ℓ`. At each place `v` above `ℓ`, let the restrictions of all `u x` and
-of `ρ` lie in the class `InClass (F v) (C v) (U v)` of local lattices. This means three things.
-Their periods are admissible along the filter `F v`. Their Hodge–Tate jumps lie in the sets `U v`.
-Each inertial `s` is killed by every polynomial `Q` with `C v s Q`. Take the cocycles of `ρ` modulo
-`ℓ ^ M` that obey the linear relations among the `u x g - 1`. Those that also obey the crystalline
-relations above `ℓ` have colength at most the sum over `v` of the `dualDefect`. This defect is the
-length of the crystalline cocycles of the Tate dual of `ρ`, modulo those orthogonal under cup
-product to the class. -/
-lemma crystallineColength_le_sum_dualDefect [Fintype Y] {u : Y → AbsGal D →* Matrix n n O}
-    {ρ : AbsGal D →* Matrix r r O}
-    {F : ∀ v : placesDividing D.E ℓ, Filter (decompGroup (AbsGal D) (placeOver v.val))}
-    {C : ∀ v : placesDividing D.E ℓ, decompGroup (AbsGal D) (placeOver v.val) → O[X] → Prop}
-    {U : placesDividing D.E ℓ → (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
-    (hu : ∀ (v : placesDividing D.E ℓ) (x : Y), InClass (F v) (C v) (U v) (localLattice (u x) v))
-    (hρ : ∀ v : placesDividing D.E ℓ, InClass (F v) (C v) (U v) (localLattice ρ v)) (M : ℕ) :
-    crystallineColength ρ u M ≤ ∑ v : placesDividing D.E ℓ,
-      dualDefect (InClass (F v) (C v) (U v)) (localLattice ρ v).tateDual := by
-  rw [crystallineColength, obeying_crysRelations]
-  exact (relLength_iInf_le _ _).trans (sum_le_sum fun v _ ↦
-    relLength_ribetCocycles_le (localChart ℓ D.E v).inducesPlace.2.1 (hu v) M (hρ v))
 
 open Period in
 /-- Let `R` be a main summand (`IsMainSummandLike`), in particular conjugate self-dual with
@@ -766,6 +777,14 @@ lemma sum_index_mul_defectBound_le (hr : 1 ≤ card r) (ht : t ≤ D.t) :
       push_cast
       ring
 
+section LiftSetting
+
+variable {V : DescentPair D.E r n}
+  {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
+  (hc : IsLiftSetting V c ϑ)
+
+include hc
+
 open Period Lift Function GaloisRep in
 /-- Let the descent pair `V`, with type polynomials `c i` at its chosen places, be a lift setting
 for the twist `ϑ` (`IsLiftSetting`). Let `R` be a main summand of rank `r' = card r`, and let the
@@ -779,9 +798,7 @@ summands of `u π`. The defect `dualDefect` of a summand at `v` is the length of
 cocycles of its Tate dual modulo those orthogonal to the class; the defects of the `t + 1` summands
 at all places above `ℓ`, scaled so that `O/ℓ` has length 1 (`normLength`), add up to at most
 `r' · localDefectBound D ℓ`. -/
-lemma eventually_exists_inClass_sum_dualDefect_le {V : DescentPair D.E r n}
-    {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
-    (hc : IsLiftSetting V c ϑ)
+lemma eventually_exists_inClass_sum_dualDefect_le
     {J J' : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {R : GalRep ℓ D.E r}
     {ρ : Y → GalRep ℓ D.E n} (h_summand : IsMainSummandLike D t J R)
     (h_type : ∀ x : Y,
@@ -808,7 +825,7 @@ lemma eventually_exists_inClass_sum_dualDefect_le {V : DescentPair D.E r n}
   filter_upwards [eventually_all.2 fun v : placesDividing D.E ℓ ↦
     normLength_dualDefect_le_of_isSummandClass h_summand.toIsMainSummandWeights
       (localChart ℓ D.E v).inducesPlace.2]
-    with O h_place T T₀ u hπ hu_lat hT₀ hTT₀
+    with O h_place T _ u hπ hu_lat hT₀ hTT₀
   -- `L v i`: the summands at `v`; `f`: the splitting of `u π` into its summands
   let G (v : placesDividing D.E ℓ) : Subgroup (AbsGal D) := decompGroup (AbsGal D) (placeOver v.val)
   let L (v : placesDividing D.E ℓ) (i : Option (Fin t)) : GalLattice O (G v) :=
@@ -874,9 +891,7 @@ open GaloisRep in
 representation of a type on which inertia at the chosen places acts through the roots of the scaled
 type polynomials times `(X - 1) ^ t`. Then each element `g` of inertia at a place above `p₀ p₁` and
 prime to `ℓ` acts on `R` with order dividing `D.chosenGroupOrder`. -/
-lemma pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove {V : DescentPair D.E r n}
-    {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
-    (hc : IsLiftSetting V c ϑ)
+lemma pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove
     {J : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {R : GalRep ℓ D.E n}
     (hR : IsRepOfType V t J (fun i : V.ChosenIndex ↦ scaledTypePoly V c i * (X - 1) ^ t) S R)
     {g : AbsGal D} (hg : g ∈ inertiaAbove (placesAboveM D \ placesDividing D.E ℓ)) :
@@ -884,23 +899,17 @@ lemma pow_chosenGroupOrder_eq_one_of_mem_inertiaAbove {V : DescentPair D.E r n}
   obtain ⟨v, ⟨⟨i, hvi⟩, hvℓ⟩, A, hA : IsPlaceOver A v, hgA⟩ := hg
   -- `R g` is killed by `∏ (X - y)`, `y ∈ μ`, and the order of each `y` divides some
   -- `D.levelPrime i ^ d - 1`, which divides `chosenGroupOrder`
-  obtain ⟨μ, h_roots, h_kill⟩ : ∃ μ : Multiset (PadicAlgCl ℓ),
-      (∀ y ∈ μ, ∃ d ∈ Set.Icc 1 D.r, y ^ (D.levelPrime i ^ d - 1) = 1) ∧
-      PolyKillsAt R A g (μ.map fun y ↦ X - C y).prod := by
-    obtain ⟨γ, -, hγ⟩ := exists_inertiaGroup_isInertiaSpectrum n hc hvi hA t
-    obtain ⟨μ, hμ, -⟩ := hγ g hgA
-    exact ⟨μ, hμ.exists_pow_eq_one, hμ.polyKillsAt hR⟩
+  obtain ⟨γ, -, hγ⟩ := exists_inertiaGroup_isInertiaSpectrum n hc hvi hA t
+  obtain ⟨μ, hμ, -⟩ := hγ g hgA
   have h_root (y : PadicAlgCl ℓ) (hy : y ∈ μ) : y ^ D.chosenGroupOrder = 1 := by
-    obtain ⟨d, ⟨hd_pos, hd_le⟩, hyd⟩ := h_roots y hy
+    obtain ⟨d, ⟨hd_pos, hd_le⟩, hyd⟩ := hμ.exists_pow_eq_one y hy
     obtain ⟨m, hm⟩ : D.levelPrime i ^ d - 1 ∣ D.chosenGroupOrder :=
       levelPrime_pow_sub_one_dvd_chosenGroupOrder D ⟨hd_pos, hd_le.trans D.nat_le_of_hasLogBound⟩
     rw [hm, pow_mul, hyd, one_pow]
   -- inertia acts through a finite group, so a polynomial that vanishes on `μ` kills `R g`
   have h_finite : IsFiniteTypeAt R A := (hR.local_conditions v (·.2 (.inr ⟨i, hvi⟩)) hA).1
-  have h_aeval : aeval (R g).val (X ^ D.chosenGroupOrder - 1 : (PadicAlgCl ℓ)[X]) = 0 :=
-    h_finite.aeval_eq_zero_of_roots (hA.valuation_natCast_eq_one_iff.2 hvℓ) hgA h_kill _
-      (by simpa [eval_multiset_prod, sub_eq_zero] using h_root)
-  simpa [sub_eq_zero] using h_aeval
+  exact h_finite.pow_eq_one_of_roots (hA.valuation_natCast_eq_one_iff.2 hvℓ) hgA
+    (hμ.polyKillsAt hR) h_root
 
 /-- Let `V` with type polynomials `c i` form a lift setting (`IsLiftSetting`), and let `ψ` be an
 auxiliary twist (`IsAuxTwist`): it comes from the norm-one torus with modulus `Q`, the places of `Q`
@@ -913,9 +922,7 @@ with tame generators `δ j`. For each `δ` among the `δ j` and the inverses of 
 (`withConjInv δ`) there is a polynomial `o` such that `o(δ) (δ - 1)` vanishes on every `u' x`, and
 the valuations of the `o(1)` add up to at most `2 ram + 8 f v_ℓ(N)`, where `f = D.f` is the number
 of infinite places of `E` and `N = D.chosenGroupOrder`. -/
-lemma exists_tame_relations {V : DescentPair D.E r n}
-    {c : ∀ i : V.ChosenIndex, (ResField (V.chosenPlace i))[X]} {ϑ : D.Twist}
-    (hc : IsLiftSetting V c ϑ) {ψ : AbsGal D →* PadicAlgCl ℓ}
+lemma exists_tame_relations {ψ : AbsGal D →* PadicAlgCl ℓ}
     {Q : Finset (FinPlace D.E)} {ram : ℝ≥0∞} (h_twist : IsAuxTwist (badPlaces D ℓ) Q ψ ram)
     {J : (D.E →+* ℂ) → Multiset ℤ} {S : Set (FinPlace D.E)} {u : Y → GalRep ℓ D.E n}
     (h_type : ∀ x : Y,
@@ -989,6 +996,8 @@ lemma exists_tame_relations {V : DescentPair D.E r n}
         ring
       _ ≤ 2 * ram + 2 * (4 * D.f) * padicValNat ℓ D.chosenGroupOrder := by gcongr
       _ = 2 * ram + 8 * D.f * padicValNat ℓ D.chosenGroupOrder := by ring
+
+end LiftSetting
 
 end RibetElement
 
