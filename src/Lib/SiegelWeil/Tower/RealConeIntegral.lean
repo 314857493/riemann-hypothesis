@@ -175,25 +175,28 @@ lemma fockMoment_coneIntegrand (z : ℝ) (v : PairFock E s' t') (N : ℕ)
   exact eNorm_eq_iff_norm_eq.2 (by simp)
 
 omit [WeilData E] in
+/-- The archimedean component of `(1, k)` in `U(Hom(W', V'))` for `k` in `maxCompact E t'`. -/
+private noncomputable abbrev compactPairHom (s' : n' → ℤˣ) (k : maxCompact E t') :
+    USign (realSigns E (homSigns s' t')) :=
+  pairHomInf ((1 : GInf E s'), (k : G E t').1)
+
+omit [WeilData E] in
 /-- For a Schwartz Fock vector `v` and any moment order `n`, the `n`-th moment of
-`realWeil (pairHomInf (1, k)) v` is bounded on the maximal compact subgroup `maxCompact E t'` by a
-continuous real-valued function of `k`. -/
+`realWeil (compactPairHom s' k) v` is bounded on `maxCompact E t'` by a continuous real-valued
+function of `k`. -/
 private lemma exists_continuous_fockMoment_realWeil_le {v : PairFock E s' t'}
     (hv : IsSchwartzVector v) (n : ℕ) :
     ∃ K : maxCompact E t' → ℝ, Continuous K ∧
-      ∀ k : maxCompact E t',
-        fockMoment n (realWeil (pairHomInf ((1 : GInf E s'), (k : G E t').1)) v) ≤ ‖K k‖ₑ := by
-  let u (k : maxCompact E t') : USign (realSigns E (homSigns s' t')) :=
-    pairHomInf ((1 : GInf E s'), (k : G E t').1)
+      ∀ k : maxCompact E t', fockMoment n (realWeil (compactPairHom s' k) v) ≤ ‖K k‖ₑ := by
   let m₀ : ℝ≥0∞ := fockMoment n (Fock.vacVector : PairFock E s' t')
   open Norms.Operator in
-  let K (k : maxCompact E t') : ℝ≥0∞ := ‖realMultiplier (u k)‖ₑ *
-    ((1 + ‖(u k).val.val‖ₑ) ^ n * m₀ * fockMoment n v)
+  let K (k : maxCompact E t') : ℝ≥0∞ := ‖realMultiplier (compactPairHom s' k)‖ₑ *
+    ((1 + ‖(compactPairHom s' k).val.val‖ₑ) ^ n * m₀ * fockMoment n v)
   have hK (k : maxCompact E t') : K k ≠ ⊤ := by
     simp [K, m₀, mul_eq_top, hv n, isSchwartzVector_vacVector n]
   have hK_cont : Continuous fun k : maxCompact E t' ↦ (K k).toReal := by
     -- In terms of the matrix entries of `k`, the multiplier is a product of minors.
-    simp [K, u, toReal_add, pairHomInf, realMultiplier, New.Fock.coe_pairHom]
+    simp [K, compactPairHom, toReal_add, pairHomInf, realMultiplier, New.Fock.coe_pairHom]
     fun_prop [kroneckerMap]
   refine ⟨fun k ↦ (K k).toReal, hK_cont, fun k ↦ ?_⟩
   rw [eNorm_toReal (hK k)]
@@ -228,15 +231,12 @@ lemma exists_integrable_fockMoment_coneIntegrand_le {z : ℝ} (hz : 0 < z)
     simpa [← toReal_le_toReal, mul_eq_top, toReal_add] using h_abs
   calc fockMoment N (coneIntegrand A X μ β z v (k, a))
       = ‖(∏ w, ‖a.val w‖ ^ 2) ^ z‖ₑ *
-          fockMoment N (lineTermReal A X β a
-            (realWeil (pairHomInf ((1 : GInf E s'), (k : G E t').1)) v)) :=
+          fockMoment N (lineTermReal A X β a (realWeil (compactPairHom s' k) v)) :=
         fockMoment_coneIntegrand A X μ β z v N k a
     _ ≤ (1 + ‖a.val‖ₑ) ^ M *
-          fockMoment N (lineTermReal A X β a
-            (realWeil (pairHomInf ((1 : GInf E s'), (k : G E t').1)) v)) * ‖L a‖ₑ := by
+          fockMoment N (lineTermReal A X β a (realWeil (compactPairHom s' k) v)) * ‖L a‖ₑ := by
         grw [h_enorm, mul_right_comm]
-    _ ≤ C * fockMoment (N + M)
-          (realWeil (pairHomInf ((1 : GInf E s'), (k : G E t').1)) v) * ‖L a‖ₑ := by grw [h_decay]
+    _ ≤ C * fockMoment (N + M) (realWeil (compactPairHom s' k) v) * ‖L a‖ₑ := by grw [h_decay]
     _ ≤ C * ‖K k‖ₑ * ‖L a‖ₑ := by grw [hK k]
     _ = ‖(C.toReal * K k) * L a‖ₑ := by
         rw [eNorm_mul (C.toReal * K k), eNorm_mul C.toReal, eNorm_toReal hC]
