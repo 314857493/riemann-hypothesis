@@ -394,6 +394,26 @@ lemma Modulus.finIdeleAbs_generator :
       Nat.card_eq_fintype_card]
   rw [← h_index, genIndex_eq_inv_finIdeleAbs, inv_inv]
 
+/-- Above `𝔪.places`, the determinant of `u = scalarFin m (divStar (star 𝔪.generator))` is the
+inverse of `𝔪.generator ^ card m`, so its idele norm is `card 𝔪.ResidueRing ^ card m`. -/
+private lemma Modulus.ideleAbs_detOn_scalarFin_divStar_generator {E m : Type} [Field E]
+    [NumberField E] [IsCMField E] [Fintype m] [DecidableEq m] (𝔪 : Modulus E) :
+    ideleAbs (detOn 𝔪.places (scalarFin m (divStar (star 𝔪.generator))).val) =
+      card 𝔪.ResidueRing ^ card m := by
+  let u : Gf E m := scalarFin m (divStar (star 𝔪.generator))
+  have h_det : detOn 𝔪.places u.val * finIdeleIncl (𝔪.generator ^ card m) = 1 := by
+    ext w
+    · simp
+    · have h_ne : 𝔪.generator.val w ≠ 0 := (𝔪.generator.isUnit.map (evalAt w)).ne_zero
+      rw [Units.val_mul, Prod.snd_mul, ← evalAt_apply, map_mul, evalAt_apply, detOn_apply]
+      split_ifs with hw
+      · simp [u, atPlace, scalarFin, coe_divStar, map_zero, map_mul, h_ne,
+          𝔪.generator_apply_of_notMem (𝔪.not_le_star w hw)]
+      · simp [𝔪.generator_apply_of_notMem hw]
+  rw [eq_inv_of_mul_eq_one_left h_det, map_inv]
+  change (finIdeleAbs (𝔪.generator ^ card m))⁻¹ = _
+  rw [map_pow, finIdeleAbs_generator, inv_pow, inv_inv]
+
 /-- Let u = ḡ / g for the generator g of 𝔪, as a scalar in the finite unitary group of rank m.
 For a space V of rank m with signs −t, a space S of rank n and characters a, b there is one
 constant C, with |C|² = N𝔪^(mn), such that ω_{a,b}(u, 1) sends the vacuum translate
@@ -417,19 +437,8 @@ private lemma Modulus.exists_pairWeil_vacTranslate (V : Space E m (-t)) (a b : A
       (b.spaceChar (card n)).val (detOn 𝔪.places u.val) *
     √(ideleAbs (detOn 𝔪.places u.val)) ^ card n /
     √(ideleAbs (detOn 𝔪.places (1 : Gf E n).val)) ^ card m
-  have h_det : detOn 𝔪.places u.val * finIdeleIncl (𝔪.generator ^ card m) = 1 := by
-    ext w
-    · simp
-    · have h_ne : 𝔪.generator.val w ≠ 0 := (𝔪.generator.isUnit.map (evalAt w)).ne_zero
-      rw [Units.val_mul, Prod.snd_mul, ← evalAt_apply, map_mul, evalAt_apply, detOn_apply]
-      split_ifs with hw
-      · simp [u, atPlace, scalarFin, coe_divStar, map_zero, map_mul, h_ne,
-          𝔪.generator_apply_of_notMem (𝔪.not_le_star w hw)]
-      · simp [𝔪.generator_apply_of_notMem hw]
-  have h_abs : ideleAbs (detOn 𝔪.places u.val) = card 𝔪.ResidueRing ^ card m := by
-    rw [eq_inv_of_mul_eq_one_left h_det, map_inv]
-    change (finIdeleAbs (𝔪.generator ^ card m))⁻¹ = _
-    rw [map_pow, finIdeleAbs_generator, inv_pow, inv_inv]
+  have h_abs : ideleAbs (detOn 𝔪.places u.val) = card 𝔪.ResidueRing ^ card m :=
+    𝔪.ideleAbs_detOn_scalarFin_divStar_generator
   have h_norm : ‖C‖ ^ 2 = card 𝔪.ResidueRing ^ (card m * card n) := by
     simp [C, h_abs, Circle.norm_coe, ← pow_mul, mul_comm _ 2, pow_mul _ 2]
   simp only [vacTranslate_eq_schrodingerOp_boxIndicator]
