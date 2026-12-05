@@ -1,9 +1,10 @@
 module
 
-import Mathlib.Analysis.Convex.Integral
+import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.MeasureTheory.Group.ModularCharacter
+import TauCeti.RepresentationTheory.Compact.InvariantFunctional
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 import TauCeti.LinearAlgebra.Matrix.OneSubVecMulVec
@@ -247,16 +248,14 @@ lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V Y : Type*} [Group 
     (l_inv : ∀ (g : G) (v : V), l (ρ g v) = l v) {v : V} (hv : v ∈ W)
     (h_cont : Continuous fun g : G ↦ ρ g v) : l v = 0 := by
   borelize G
-  let κ : Measure G := haarMeasure ⊤
-  have : IsProbabilityMeasure κ := ⟨haarMeasure_self⟩
-  have h_int : Integrable (fun g : G ↦ ρ g v) κ := integrable_of_compactSpace h_cont
-  have mean_mem : ∫ g : G, ρ g v ∂κ ∈ W :=
-    (W.restrictScalars ℝ).convex.integral_mem W.isClosed_of_finiteDimensional
-      (.of_forall fun g ↦ h_stable g v hv) h_int
-  have mean_fixed (k : G) : ρ k (∫ g : G, ρ g v ∂κ) = ∫ g : G, ρ g v ∂κ := by
-    simpa [← (ρ k).integral_comp_comm h_int] using integral_mul_left_eq_self (ρ · v) k
-  calc l v = l (∫ g : G, ρ g v ∂κ) := by simp [← l.integral_comp_comm h_int, l_inv]
-    _ = 0 := by rw [h_fixed _ mean_mem mean_fixed, map_zero]
+  let π := ContRepresentation.ofMonoidHom ρ
+  have h_invariants : W ⊓ π.invariants = ⊥ := by
+    refine le_antisymm (fun w hw ↦ ?_) bot_le
+    simpa only [Submodule.mem_bot] using h_fixed w hw.1 hw.2
+  -- Scalar-valued continuous functionals separate points of the target Banach space.
+  refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun f ↦ ?_
+  exact π.apply_eq_zero_of_forall_fixed_eq_zero h_stable h_invariants
+    (v := ⟨v, hv⟩) h_cont (f.comp l) (fun g ↦ congrArg f (l_inv g v))
 
 omit [DecidableEq b] in
 /-- Let the weight `μ τ` be less than the number `negCount (-t)` of positive signs of `t`. Let `s`
