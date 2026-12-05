@@ -234,6 +234,51 @@ lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matri
   -- `coe_units_inv` would turn the inverse units into matrix inverses and hide the cancellations.
   simp [matrixToVec, Matrix.mul_assoc, -coe_units_inv, h_cancel]
 
+/-- The finite adelic matrix `(V'.xFin * x'.2) * vecToMatrix l * (V.xFin * x.2)⁻¹` corresponding to
+a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`. -/
+private abbrev latticeMatrix (V : Space E ι ε) (V' : Space E ι' ε') (x : G E ε) (x' : G E ε')
+    (l : ι' × ι → 𝔸f E) : Matrix ι' ι (𝔸f E) :=
+  (V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val
+
+/-- Given a Witt splitting `D` of `Hom (V, V')` whose adjoint projection `J⁻¹ * D.k * D.kᴴ * J`
+picks out the entries of negative degree, if the finite coordinates of `Y.stringMap Y'` differ
+from `(star b⁻¹ • g) *ᵥ l` by a vector orthogonal to `D.isotropicBasisFin`, then
+`latticeMatrix V V' x x' l` agrees with `(star b / α) • (Y.stringMap Y').map Prod.snd` on all
+entries of negative degree. -/
+private lemma hasDegreeGe_latticeMatrix_sub_smul_stringMap
+    {m : ℕ} {s₀ : Fin m → ℤˣ} {V₀ : Space E (Fin m) s₀}
+    {D : (V.hom V').Splitting V₀ {r : ι' × ι // 0 < Y.mapDegree Y'.gradeOf r}}
+    (h_proj : (V.hom V').J⁻¹ * (D.k * (D.kᴴ * (V.hom V').J)) =
+      diagonal (fun r : ι' × ι ↦ if Y.mapDegree Y'.gradeOf r < 0 then 1 else 0))
+    {x : G E ε} {x' : G E ε'} (b : (𝔸f E)ˣ) {l : ι' × ι → 𝔸f E}
+    (h_supp : D.isotropicBasisFinᴴ *ᵥ
+      (finCoord (V.homAtPoint V' (Y.stringMap Y')) -
+        (star b⁻¹.val • (G.onHom (x, x')).2.val.val) *ᵥ l) = 0) :
+    HasDegreeGe Y'.gradeOf Y.gradeOf 0
+      (latticeMatrix V V' x x' l - (star b / α).val • (Y.stringMap Y').map Prod.snd) := by
+  set sh : Matrix ι' ι (𝔸f E) := (Y.stringMap Y').map Prod.snd
+  set W : Matrix ι' ι (𝔸f E) := latticeMatrix V V' x x' l
+  have h_rat : (V.hom V').xFin.val *ᵥ
+      (finCoord (V.homAtPoint V' (Y.stringMap Y')) -
+        (star b⁻¹.val • (G.onHom (x, x')).2.val.val) *ᵥ l) =
+      matrixToVec ((α : (𝔸f E)ˣ)⁻¹.val • sh - star b⁻¹.val • W) :=
+    xFin_mulVec_finCoord_homAtPoint_sub (Y.stringMap Y') l (star b⁻¹.val)
+  -- Applying `J⁻¹ * D.k` to `h_supp` keeps the entries of negative degree.
+  have h_neg :
+      (diagonal fun r : ι' × ι ↦ if Y.mapDegree Y'.gradeOf r < 0 then (1 : E) else 0).map
+        (algebraMap E (𝔸f E)) *ᵥ matrixToVec ((α : (𝔸f E)ˣ)⁻¹.val • sh - star b⁻¹.val • W) = 0 := by
+    rw [D.conjTranspose_isotropicBasisFin, ← mulVec_mulVec, h_rat] at h_supp
+    rw [← h_proj, Matrix.map_mul, Matrix.map_mul, ← mulVec_mulVec, ← mulVec_mulVec, h_supp,
+      mulVec_zero, mulVec_zero]
+  intro p q _
+  have h_entry : (α : (𝔸f E)ˣ)⁻¹.val * sh p q = star b⁻¹.val * W p q := by
+    have h_lt : Y'.gradeOf p < Y.gradeOf q := by lia
+    simpa [mulVec_diagonal, mapDegree, h_lt, matrixToVec, sub_eq_zero] using congrFun h_neg (p, q)
+  calc (W - (star b / α).val • sh) p q
+    _ = W p q - (star b).val * ((α : (𝔸f E)ˣ)⁻¹.val * sh p q) := by
+      simp [div_eq_mul_inv, mul_assoc]
+    _ = 0 := by simp [h_entry, ← mul_assoc, ← star_mul]
+
 section StringMapShift
 
 variable {μ : (n : Type) → [Fintype n] → AutChar E}
@@ -284,28 +329,10 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
       ∃ l ∈ stdLattice E (ι' × ι), D.isotropicBasisFinᴴ *ᵥ (z - (star b⁻¹.val • g.val.val) *ᵥ l) =
         0 :=
     exists_sub_orthogonal_of_zeroTermFin_ne_zero D _ _ h_zeroTerm h_unitary h_period
-  set sh : Matrix ι' ι (𝔸f E) := (Y.stringMap Y').map Prod.snd
-  let W : Matrix ι' ι (𝔸f E) := (V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val
-  have h_rat : (V.hom V').xFin.val *ᵥ (z - (star b⁻¹.val • g.val.val) *ᵥ l) =
-      matrixToVec ((α : (𝔸f E)ˣ)⁻¹.val • sh - star b⁻¹.val • W) :=
-    xFin_mulVec_finCoord_homAtPoint_sub (Y.stringMap Y') l (star b⁻¹.val)
-  -- Applying `J⁻¹ * D.k` to `h_supp` keeps the entries of negative degree.
-  have h_neg :
-      (diagonal fun r : ι' × ι ↦ if Y.mapDegree Y'.gradeOf r < 0 then (1 : E) else 0).map
-        (algebraMap E (𝔸f E)) *ᵥ matrixToVec ((α : (𝔸f E)ˣ)⁻¹.val • sh - star b⁻¹.val • W) = 0 := by
-    rw [D.conjTranspose_isotropicBasisFin, ← mulVec_mulVec, h_rat] at h_supp
-    rw [← h_proj, Matrix.map_mul, Matrix.map_mul, ← mulVec_mulVec, ← mulVec_mulVec, h_supp,
-      mulVec_zero, mulVec_zero]
-  refine ⟨W, fun y hy ↦ ?_, fun p q _ ↦ ?_⟩
-  · rw [mem_lattice, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_mulVec, Units.inv_mul, one_mulVec]
-    exact IsIntMatrix.mulVec (fun p q ↦ hl (p, q)) hy
-  · have h_entry : (α : (𝔸f E)ˣ)⁻¹.val * sh p q = star b⁻¹.val * W p q := by
-      have h_lt : Y'.gradeOf p < Y.gradeOf q := by lia
-      simpa [mulVec_diagonal, mapDegree, h_lt, matrixToVec, sub_eq_zero] using congrFun h_neg (p, q)
-    calc (W - (star b / α).val • sh) p q
-      _ = W p q - (star b).val * ((α : (𝔸f E)ˣ)⁻¹.val * sh p q) := by
-        simp [div_eq_mul_inv, mul_assoc]
-      _ = 0 := by simp [h_entry, ← mul_assoc, ← star_mul]
+  refine ⟨latticeMatrix V V' x x' l, fun y hy ↦ ?_,
+    hasDegreeGe_latticeMatrix_sub_smul_stringMap h_proj b h_supp⟩
+  rw [mem_lattice, ← mulVec_mulVec, ← mulVec_mulVec, mulVec_mulVec, Units.inv_mul, one_mulVec]
+  exact IsIntMatrix.mulVec (fun p q ↦ hl (p, q)) hy
 
 /-- The gradings `Y`, `Y'` split the bases of the Hermitian spaces `V`, `V'` (of signs `ε`, `ε'` at
 the infinite places) into blocks `X`, `X'` of grade `0` and strings of `s` and `s - 1` vectors,
