@@ -205,6 +205,44 @@ theorem inner_poincareAt (φ : D.SourceForm) (y : D.principalForms (D.spaceY 0))
         ∂(D.gradingY 0).besselMeasure := by
   rw [poincareAt, inner_rieszMap, besselPeriod_apply]
 
+/-- For a form `z` on `G₀` right invariant under `J` with archimedean type conjugate to
+`D.principalForms (D.spaceY 0)`, the conjugate of its level trace to `D.chosenLevel` lies in
+`D.principalForms (D.spaceY 0)`. -/
+private def levelTraceConj {J : Subgroup (Gf D.E (D.Y 0))}
+    [Fintype (D.chosenLevel ⧸ J.subgroupOf D.chosenLevel)]
+    (z : (D.spaceY 0).Form (star (typeKernel (D.paramY 0) (D.signsY 0))))
+    (hz_level : HasLevel z J) : D.principalForms (D.spaceY 0) :=
+  ⟨conjForm (star_star _).symm (z.levelTrace J D.chosenLevel),
+    Space.mem_levelSpace_formRep_iff.2 fun k hk x ↦
+      congrArg star (Space.Form.hasLevel_levelTrace D.chosenLevel hz_level k hk x)⟩
+
+/-- Conjugating `D.levelTraceConj z hz_level` recovers the level trace `z.levelTrace J
+D.chosenLevel`. -/
+private lemma conj_levelTraceConj_apply {J : Subgroup (Gf D.E (D.Y 0))}
+    [Fintype (D.chosenLevel ⧸ J.subgroupOf D.chosenLevel)]
+    (z : (D.spaceY 0).Form (star (typeKernel (D.paramY 0) (D.signsY 0))))
+    (hz_level : HasLevel z J) (x : New.G D.E (D.signsY 0)) :
+    conj ((D.levelTraceConj z hz_level).val x) = z.levelTrace J D.chosenLevel x :=
+  Complex.conj_conj _
+
+/-- Integrating a `J`-invariant form `z` against a principal form `y'` multiplies by
+`[J_M : J ∩ J_M]` to give the Petersson inner product `⟨D.levelTraceConj z hz_level, y'⟩`. -/
+private lemma relIndex_mul_integral_eq_inner_levelTraceConj {J : Subgroup (Gf D.E (D.Y 0))}
+    [Fintype (D.chosenLevel ⧸ J.subgroupOf D.chosenLevel)]
+    (z : (D.spaceY 0).Form (star (typeKernel (D.paramY 0) (D.signsY 0))))
+    (hz_level : HasLevel z J) (y' : D.principalForms (D.spaceY 0)) :
+    J.relIndex D.chosenLevel *
+        ∫ x : New.G D.E (D.signsY 0), z x * y'.val x ∂(D.spaceY 0).quotMeasure =
+      inner ℂ (D.levelTraceConj z hz_level) y' := by
+  have h_level : HasLevel y'.val D.chosenLevel := Space.mem_levelSpace_formRep_iff.1 y'.property
+  calc J.relIndex D.chosenLevel * ∫ x, z x * y'.val x ∂(D.spaceY 0).quotMeasure
+    _ = ∫ x, z.levelTrace J D.chosenLevel x * y'.val x ∂(D.spaceY 0).quotMeasure :=
+        (z.integral_levelTrace_mul D.chosenLevel h_level).symm
+    _ = ∫ x, conj ((D.levelTraceConj z hz_level).val x) * y'.val x ∂(D.spaceY 0).quotMeasure := by
+        simp only [conj_levelTraceConj_apply]
+    -- The inner product on `𝒜(Y₀)` is `⟨y, y'⟩ = ∫ conj y · y'` by definition.
+    _ = inner ℂ (D.levelTraceConj z hz_level) y' := rfl
+
 /-- Let `z` be a form on `G₀`, right invariant under `J`, whose archimedean type is conjugate to
 that of the values of `𝒫 = D.poincareAt g t`. Then `[J_M : J ∩ J_M] ∫_{[G₀]} z · 𝒫 φ` is the sum
 over representatives `γ` of `J_M / (J ∩ J_M)` of `∫_{[R₀]} 𝒲_φ (r) z (r g γ) dr`. -/
@@ -219,28 +257,14 @@ theorem integral_mul_poincareAt (φ : D.SourceForm)
         ∫ r : (D.gradingY 0).besselGroup,
           (D.gradingY 0).sourceFn t φ.val r * z (r.val * (g, q.out.val))
           ∂(D.gradingY 0).besselMeasure := by
-  -- The conjugate `y` of the sum of the translates of `z` lies in `𝒜(Y₀)`.
-  have h_trace : HasLevel (z.levelTrace J D.chosenLevel) D.chosenLevel :=
-    Space.Form.hasLevel_levelTrace D.chosenLevel hz_level
-  let y : D.principalForms (D.spaceY 0) :=
-    ⟨conjForm (star_star _).symm (z.levelTrace J D.chosenLevel),
-      Space.mem_levelSpace_formRep_iff.2 fun k hk x ↦ congrArg star (h_trace k hk x)⟩
-  have hy (x : New.G D.E (D.signsY 0)) : conj (y.val x) = z.levelTrace J D.chosenLevel x :=
-    Complex.conj_conj _
-  have h_level : HasLevel (D.poincareAt g t φ).val D.chosenLevel :=
-    Space.mem_levelSpace_formRep_iff.1 (D.poincareAt g t φ).property
   calc J.relIndex D.chosenLevel * ∫ x, z x * (D.poincareAt g t φ).val x ∂(D.spaceY 0).quotMeasure
-    _ = ∫ x, z.levelTrace J D.chosenLevel x * (D.poincareAt g t φ).1 x ∂(D.spaceY 0).quotMeasure :=
-        (z.integral_levelTrace_mul D.chosenLevel h_level).symm
-    _ = ∫ x, conj (y.val x) * (D.poincareAt g t φ).val x ∂(D.spaceY 0).quotMeasure := by
-        simp only [hy]
-    -- The inner product on `𝒜(Y₀)` is `⟨y, y'⟩ = ∫ conj y · y'` by definition.
-    _ = inner ℂ y (D.poincareAt g t φ) := rfl
+    _ = inner ℂ (D.levelTraceConj z hz_level) (D.poincareAt g t φ) :=
+        D.relIndex_mul_integral_eq_inner_levelTraceConj z hz_level (D.poincareAt g t φ)
     _ = ∫ r, ∑ q : D.chosenLevel ⧸ J.subgroupOf D.chosenLevel,
           (D.gradingY 0).sourceFn t φ.val r * z (r.val * (g, q.out.val))
           ∂(D.gradingY 0).besselMeasure := by
-        simp only [inner_poincareAt, hy, Space.Form.levelTrace_apply, Finset.mul_sum, mul_assoc,
-          Prod.mk_mul_mk, mul_one, one_mul]
+        simp only [inner_poincareAt, conj_levelTraceConj_apply, Space.Form.levelTrace_apply,
+          Finset.mul_sum, mul_assoc, Prod.mk_mul_mk, mul_one, one_mul]
     _ = ∑ q : D.chosenLevel ⧸ J.subgroupOf D.chosenLevel,
           ∫ r, (D.gradingY 0).sourceFn t φ.val r * z (r.val * (g, q.out.val))
             ∂(D.gradingY 0).besselMeasure :=
