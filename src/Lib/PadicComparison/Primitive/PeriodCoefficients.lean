@@ -379,6 +379,22 @@ private lemma nonempty_completion_wittOfMaxIdeal_iso {p : ℕ} [ThePrime p] {S K
   exact ⟨isoOfAppBijective (whiskerRight u G) fun b ↦
     ⟨.of_comp (h_tau _ _ (huv b)).injective, .of_comp (h_tau _ _ (hvu b)).surjective⟩⟩
 
+/-- Bijectivity of the coefficient comparison along `β` and `α` passes along an isomorphism
+`W : F ≅ F'` of coefficient functors. -/
+private lemma CoeffCompBijective.of_iso {C C' : Type 1} [Category C] [Category C']
+    {p : ℕ} [ThePrime p] {N : AbFunctor C} {N' : AbFunctor C'} {φ : C' ⥤ C}
+    {α : N' ⟶ φ ⋙ N}
+    {K : Type} [CommRing K] {ψ : C ⥤ CommAlg OFlat} {ψ' : C' ⥤ CommAlg OFlat}
+    {β : φ ⋙ ψ ⟶ ψ'} {F F' : CommAlg OFlat ⥤ ModuleCat K} (W : F ≅ F')
+    (h : CoeffCompBijective β α F) : CoeffCompBijective β α F' := by
+  let γ {D : Type 1} [Category.{0} D] (χ : D ⥤ CommAlg OFlat) :
+      moduleCoeff (χ ⋙ F) ≅ moduleCoeff (χ ⋙ F') :=
+    isoWhiskerRight (isoWhiskerRight (χ.isoWhiskerLeft W) (forget₂ _ Ab)) uliftFunctor
+  refine (isBijective_iff_of_coeff_iso
+      (c := ofModuleHom φ (Φ := ψ ⋙ F) (whiskerRight β F)) (γ ψ).hom (γ ψ').hom ?_).mp h
+  ext A x
+  exact congrArg ULift.up (ConcreteCategory.congr_hom (W.hom.naturality (β.app A)).symm x.down)
+
 /-- Let `ψ`, `ψ'` be functors to `O♭`-algebras with perfect values on which `pFlat` is regular,
 compared by `β` along `φ`, and let `α : N' ⟶ φ ⋙ N`. Let `S` be an `A_inf`-algebra and `K` a flat
 `S`-algebra that form a `New.Variety.IsPeriodRingPair`. Suppose that the cohomology of `N` commutes
@@ -415,22 +431,12 @@ lemma CoeffCompBijective.periodAlg_of_almostCoeff {C C' : Type 1} [Category C] [
         asModules (wittFunctor (k := OFlat) ⋙ algBaseChange S ⋙ Q') ⋙ tensorWith K K :=
     (B.isoWhiskerLeft (isoWhiskerRight ι (tensorWith K K)) :)
   let V : P ⋙ G ≅ asModules (periodAlg S) ⋙ tensorWith K K := U ≪≫ κ (moduleCompletionIso S p)
-  -- Bijectivity passes along an isomorphism `W` of coefficient functors `F` and `F'`.
-  have h_iso {F F' : CommAlg OFlat ⥤ ModuleCat K} (W : F ≅ F') (h : CoeffCompBijective β α F) :
-      CoeffCompBijective β α F' := by
-    let γ {D : Type 1} [Category.{0} D] (χ : D ⥤ CommAlg OFlat) :
-        moduleCoeff (χ ⋙ F) ≅ moduleCoeff (χ ⋙ F') :=
-      isoWhiskerRight (isoWhiskerRight (χ.isoWhiskerLeft W) (forget₂ _ Ab)) uliftFunctor
-    refine (isBijective_iff_of_coeff_iso
-      (c := ofModuleHom φ (Φ := ψ ⋙ F) (whiskerRight β F)) (γ ψ).hom (γ ψ').hom ?_).mp h
-    ext A x
-    exact congrArg ULift.up (ConcreteCategory.congr_hom (W.hom.naturality (β.app A)).symm x.down)
   -- By `hN` and `hN'`, `K ⊗ –` carries bijectivity from the coefficients `F ⋙ Q` to
   -- `F ⋙ Q ⋙ tensorWith K K`.
   have h_tensor (F : CommAlg OFlat ⥤ ModuleCat S) (Q : ModuleCat S ⥤ ModuleCat S)
       (h : CoeffCompBijective β α (F ⋙ Q)) : CoeffCompBijective β α (F ⋙ Q ⋙ tensorWith K K) :=
     (IsBijective.baseChangeMap_bijective_iff h hN).mp (hN' _)
-  exact h_iso V (h_tensor P (moduleCompletion S p) h_cpl)
+  exact CoeffCompBijective.of_iso V (h_tensor P (moduleCompletion S p) h_cpl)
 
 end PeriodLifting
 

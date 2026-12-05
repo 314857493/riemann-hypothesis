@@ -168,6 +168,22 @@ theorem HCParam.IsKHighest.E_self_word_eq_smul (hx : l.IsKHighest ρ ν x) (w : 
     rw [show ρ.word ((c, d) :: w) x = ρ.E c d (ρ.word w x) by simp [word], h_wt]
     exact E_self_E_apply_eq_smul ih c d
 
+/-- If a subspace `U` of `H` is stable under `ρ.E a b` with `ε a = ε b`, then so is the subspace
+of vectors `y` with `ρ.E c d y ∈ U` for all `(c, d)` whose signs `(ε c, ε d)` lie in `r`. -/
+private lemma invtSubmodule_comap_pi_E (r : Set (ℤˣ × ℤˣ)) {U : Submodule ℂ H}
+    {a b : n} (hab : ε a = ε b) (hU : U ∈ (ρ.E a b).invtSubmodule) :
+    ((pi (Prod.map ε ε ⁻¹' r) fun _ ↦ U).comap (.pi ρ.E.uncurry)) ∈ (ρ.E a b).invtSubmodule := by
+  rintro y hy ⟨c, d⟩ (hcd : (ε c, ε d) ∈ r)
+  -- Commute `ρ.E a b` past `ρ.E c d`; the matrix units in the commutator have the same pair of
+  -- signs as `(c, d)`.
+  change ρ.E c d (ρ.E a b y) ∈ U
+  rw [E_apply_E_apply]
+  refine add_mem (hU (hy ⟨c, d⟩ hcd)) (sub_mem ?_ ?_)
+  · split_ifs with hda
+    exacts [hy ⟨c, b⟩ (show (ε c, ε b) ∈ r by rwa [← hab, ← hda]), U.zero_mem]
+  · split_ifs with hbc
+    exacts [hy ⟨a, d⟩ (show (ε a, ε d) ∈ r by rwa [hab, hbc]), U.zero_mem]
+
 /-- Let l be a parameter of some gap (`New.HCParam.HasGap`) and x K-highest of weight ν. Let the
 subspace T be stable under the compact lowering operators (E_ab with ε_a = ε_b and l_a < l_b) and
 contain wx for all words w of length ≤ s in the E_ab. Then T contains the step M_s of
@@ -179,22 +195,14 @@ theorem HCParam.IsKHighest.filtration_le_of_word_mem (hx : l.IsKHighest ρ ν x)
   let IsStable (U : Submodule ℂ H) : Prop :=
     ∀ a b : n, ε a = ε b → l a < l b → U ∈ (ρ.E a b).invtSubmodule
   -- Stability passes from `U` to the space `preimage r U` of the `y` with `ρ.E c d y ∈ U` for all
-  -- `(c, d)` whose signs lie in `r`: commute the lowering operator past `ρ.E c d`; the matrix units
-  -- in the commutator have the same pair of signs as `(c, d)`.
+  -- `(c, d)` whose signs lie in `r`.
   let preimage (r : Set (ℤˣ × ℤˣ)) (U : Submodule ℂ H) : Submodule ℂ H :=
     (pi (Prod.map ε ε ⁻¹' r) fun _ ↦ U).comap (.pi ρ.E.uncurry)
   have mem_preimage (r : Set (ℤˣ × ℤˣ)) (U : Submodule ℂ H) (y : H) :
       y ∈ preimage r U ↔ ∀ c d : n, (ε c, ε d) ∈ r → ρ.E c d y ∈ U := by simp [preimage]
   have isStable_preimage (r : Set (ℤˣ × ℤˣ)) {U : Submodule ℂ H} (hU : IsStable U) :
-      IsStable (preimage r U) := fun a b hab hlt y hy ↦ by
-    have hy_mem : ∀ c d : n, (ε c, ε d) ∈ r → ρ.E c d y ∈ U := (mem_preimage r U y).1 hy
-    refine (mem_preimage r U _).2 fun c d hcd ↦ ?_
-    rw [E_apply_E_apply]
-    refine add_mem (hU a b hab hlt (hy_mem c d hcd)) (sub_mem ?_ ?_)
-    · split_ifs with hda
-      exacts [hy_mem c b (by rwa [← hab, ← hda]), U.zero_mem]
-    · split_ifs with hbc
-      exacts [hy_mem a d (by rwa [hab, hbc]), U.zero_mem]
+      IsStable (preimage r U) :=
+    fun a b hab hlt ↦ invtSubmodule_comap_pi_E r hab (hU a b hab hlt)
   induction s generalizing T with
   | zero =>
     -- The least stable subspace `T₀` that contains `x` lies in `T` and is stable under `𝔨`.

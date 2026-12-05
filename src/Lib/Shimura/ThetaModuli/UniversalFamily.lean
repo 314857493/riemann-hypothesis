@@ -92,6 +92,39 @@ def HasPeakCharts {S : Scheme} {A : CommRingCat}
   ∀ s : D.dualTorsion, ∃ o : D.dualTorsion, ∀ l k : D.dualTorsion,
     l + k ∈ [o, -o, s - o] → LandsIn t ((c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).opens k)
 
+/-- Along an arc `α` from the spectrum of a valuation ring of `ℂ` into `S`, if a linear system `L`
+has homogeneous coordinates `f : ι → ℂ` at the generic point of `α`, then choosing a chart `i`
+containing `α` yields integral coordinates `p : ι → v.valuationSubring` with `f i ≠ 0`,
+`(p j : ℂ) = f j / f i`, `IsIntegralCoords f p`, and residues giving homogeneous coordinates of the
+closed point of `α`. -/
+private lemma exists_integral_coords_at_closedPoint {ι : Type} {v : Valuation ℂ NNReal}
+    {S : Scheme} {α : Spec (.of v.valuationSubring) ⟶ S} {L : LineBundle S ι}
+    (hL : L.IsLinearSystem) {f : ι → ℂ}
+    (hf : L.IsHomogeneousCoords (specMap v.valuationSubring.subtype ≫ α) f) :
+    ∃ (i : ι) (p : ι → v.valuationSubring), f i ≠ 0 ∧ (∀ j, (p j : ℂ) = f j / f i) ∧
+      IsIntegralCoords f p ∧
+      L.IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
+        fun j ↦ residue v.valuationSubring (p j) := by
+  obtain ⟨i, hi⟩ := L.exists_landsIn α
+  let p (j : ι) : v.valuationSubring := L.transition i j (.of _) α
+  have hp_one : p i = 1 := L.transition_self _ _ _ hi
+  -- the complex point of the arc lands in the chart `i`, so its coordinate `i` is a unit
+  have h_ne : f i ≠ 0 := ((hf i).left.mp (hi.comp _)).ne_zero
+  have hp (j : ι) : (p j : ℂ) = f j / f i := by
+    -- `p j`, seen in `ℂ`, is the transition function at the complex point of the arc
+    have h_value :
+        L.transition i j (.of ℂ) (specMap v.valuationSubring.subtype ≫ α) = (p j : ℂ) :=
+      hL.isRegularOn_transition i j (CommRingCat.ofHom v.valuationSubring.subtype) α hi
+    simp [← h_value, (hf i).right j h_ne.isUnit, div_eq_mul_inv]
+  have h_red :
+      L.IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
+        fun j ↦ residue v.valuationSubring (p j) :=
+    -- at the closed point the transition functions are the residues of `p`
+    (hL.isHomogeneousCoords_transition hi).map hL
+      (show IsUnit (p i) by simp [hp_one]) (CommRingCat.ofHom (residue v.valuationSubring))
+  have hp_integral : IsIntegralCoords f p := ⟨f i, hp, i, by simp [hp_one]⟩
+  exact ⟨i, p, h_ne, hp, hp_integral, h_red⟩
+
 section GoodReductionArc
 
 variable {V : Type} [FinComplexSpace V] {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ}
@@ -159,26 +192,8 @@ lemma exists_isCutOutAt_and_hasPeakCharts {ρ : 𝓞 E →+* v.valuationSubring}
   -- Over the local ring each level point lies in one chart `i ω`. Its transition functions `p ω`
   -- are integral coordinates of the theta vector and reduce to coordinates of the closed point.
   obtain ⟨h_good, hvT⟩ := x.hasGoodReduction_and_val_card_eq_one hρ h_goodAt
-  choose i hi using fun ω : D.levelTorsion ↦ (c ω).exists_landsIn α
-  let p (ω : D.levelTorsion) (j : D.dualTorsion) : v.valuationSubring :=
-    (c ω).transition (i ω) j (.of _) α
-  have hp_one (ω : D.levelTorsion) : p ω (i ω) = 1 := (c ω).transition_self _ _ _ (hi ω)
-  -- the complex point of the arc lands in the chart `i ω`, so its coordinate `i ω` is a unit
-  have h_ne (ω : D.levelTorsion) : x.thetaCoord (i ω) (x.torsionLift ω) ≠ 0 :=
-    ((hx ω (i ω)).left.mp ((hi ω).comp _)).ne_zero
-  have hp (ω : D.levelTorsion) (j : D.dualTorsion) :
-      (p ω j : ℂ) = x.thetaCoord j (x.torsionLift ω) / x.thetaCoord (i ω) (x.torsionLift ω) := by
-    -- `p ω j`, seen in `ℂ`, is the transition function at the complex point of the arc
-    have h_value :
-        (c ω).transition (i ω) j (.of ℂ) (specMap v.valuationSubring.subtype ≫ α) = (p ω j : ℂ) :=
-      (hc ω).isRegularOn_transition (i ω) j (CommRingCat.ofHom v.valuationSubring.subtype) α (hi ω)
-    simp [← h_value, (hx ω (i ω)).right j (h_ne ω).isUnit, div_eq_mul_inv]
-  have h_red (ω : D.levelTorsion) :
-      (c ω).IsHomogeneousCoords (specMap (residue v.valuationSubring) ≫ α)
-        fun j ↦ residue v.valuationSubring (p ω j) := by
-    -- at the closed point the transition functions are the residues of `p ω`
-    exact ((hc ω).isHomogeneousCoords_transition (hi ω)).map (hc ω)
-      (show IsUnit (p ω (i ω)) by simp [hp_one]) (CommRingCat.ofHom (residue v.valuationSubring))
+  choose i p h_ne hp hp_integral h_red using
+    fun ω : D.levelTorsion ↦ exists_integral_coords_at_closedPoint (hc ω) (hx ω)
   -- Any theta vector is made integral by dividing by a coordinate `m z` of largest valuation.
   have h_max (z : V) : ∃ m : D.dualTorsion, ∀ t : D.dualTorsion,
     v (x.thetaCoord t z) ≤ v (x.thetaCoord m z) :=
@@ -191,9 +206,6 @@ lemma exists_isCutOutAt_and_hasPeakCharts {ρ : 𝓞 E →+* v.valuationSubring}
     ⟨x.thetaCoord j z / x.thetaCoord (m z) z, by simp [div_le_one_of_le₀, hm]⟩
   have hq (z : V) : IsIntegralCoords (fun t : D.dualTorsion ↦ x.thetaCoord t z) (q z) :=
     ⟨x.thetaCoord (m z) z, fun j ↦ rfl, m z, by simp [q, hm_ne]⟩
-  have hp_integral (ω : D.levelTorsion) :
-      IsIntegralCoords (fun t : D.dualTorsion ↦ x.thetaCoord t (x.torsionLift ω)) (p ω) :=
-    ⟨x.thetaCoord (i ω) (x.torsionLift ω), hp ω, i ω, by simp [hp_one]⟩
   exact ⟨⟨_, x.isCutOutAt_reduction residue_surjective h_good hq hp_integral h_red⟩,
     hasPeakCharts_of_hasGoodReduction x h_good hvT i p h_ne hp h_red⟩
 
