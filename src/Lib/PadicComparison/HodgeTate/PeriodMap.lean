@@ -221,6 +221,21 @@ private lemma ext_periodMapEquiv (Y : Over (Spec R)) {M : Type _} [AddCommMonoid
   | tmul a x => exact h a x
   | add x y hx hy => rw [LinearEquiv.map_add, f.map_add, g.map_add, hx, hy]
 
+/-- Naturality of `periodMapOf` in `Y`: it commutes with pull-back along `f : W ⟶ Y`. -/
+private lemma periodMapOf_natural
+    (γ : genericTest ⋙ asModules (wittLocConst p) ⋙ tensorWith K K ⟶ Ψ)
+    (W Y : Over (Spec R)) (f : W ⟶ Y) (x : K ⊗[ℤ_[p]] (ellAdicCohom R Ω n).obj ⟨Y⟩) :
+    periodMapOf he K n γ W
+        ((((ellAdicCohom R Ω n).map f.op).hom.restrictScalars ℤ_[p]).baseChange K x) =
+      H.map (moduleCoeff Ψ) (freeAb.map (testPoints.map f)) n (periodMapOf he K n γ Y x) := by
+  -- Naturality in `Y`, checked on pure tensors.
+  refine ext_periodMapEquiv K n Y ((periodMapOf he K n γ W).toAddMonoidHom.comp
+    ((((ellAdicCohom R Ω n).map f.op).hom.restrictScalars ℤ_[p]).baseChange K).toAddMonoidHom)
+    ((H.map _ _ n).comp (periodMapOf he K n γ Y).toAddMonoidHom) (fun a x ↦ ?_) x
+  simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, periodMapOf_tmul]
+  refine (periodMapOf_tmul he K n γ W a (x.map _ _ n)).trans (map_pull_eq_pull_map ?_ n x).symm
+  exact freeAb.hom_ext fun _ _ ↦ by rfl
+
 /-- Galois equivariance of `periodMapOf`: if `γ` sends `a ⊗ x` to `θ (a ⊗ 1 ⊗ w)` and `β` acts as
 `σ` on Frobenius-fixed elements, then `periodMapOf` intertwines `σ ⊗ g` with pull-back along `β`
 and the twist by `j g`. -/
@@ -278,26 +293,19 @@ lemma exists_period_map [Algebra ℤ_[p] S] [IsScalarTower ℤ_[p] Ainf S] [IsSc
   -- and finiteness (`hγ_bij`).
   obtain ⟨γ, hγ, hγ_bij⟩ := exists_primitive_period_comparison K θ hS
   algebraize [(algebraMap _ ℂ_[p]).comp e]
-  refine ⟨periodMapOf he K n γ, fun W Y f x ↦ ?_,
+  refine ⟨periodMapOf he K n γ, periodMapOf_natural he K n γ,
     fun Y g σ β hβ x ↦ periodMapOf_equivariant he K θ n hj γ hγ Y g σ β hβ x, fun Y _ _ ↦ ?_⟩
-  · -- Naturality in `Y`, checked on pure tensors.
-    refine ext_periodMapEquiv K n Y ((periodMapOf he K n γ W).toAddMonoidHom.comp
-      ((((ellAdicCohom R Ω n).map f.op).hom.restrictScalars ℤ_[p]).baseChange K).toAddMonoidHom)
-      ((H.map _ _ n).comp (periodMapOf he K n γ Y).toAddMonoidHom) (fun a x ↦ ?_) x
-    simp only [AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe, periodMapOf_tmul]
-    refine (periodMapOf_tmul he K n γ W a (x.map _ _ n)).trans (map_pull_eq_pull_map ?_ n x).symm
-    exact freeAb.hom_ext fun _ _ ↦ by rfl
-  · -- For `Y` proper and charted each of the three factors is bijective: `periodMapEquiv Y` as a
-    -- linear equivalence, `baseChangeMap` by flat base change, the pull-back by
-    -- `finite_and_primitive_comparison`. The acyclicity hypothesis of the latter is almost descent,
-    -- which applies since `p ∣ ξ` in `S`.
-    obtain ⟨h_geo, -, h_prim⟩ :=
-      finite_and_primitive_comparison Ω (isAcyclicOnPerfect_almostCoeff hS.pFlat_smul_eq_zero) Y
-    have h_pts : HasFlatBaseChange (freeAb (testPoints Y)) := by
-      apply (isAffinelyCovered_algPointsOf (ι := algFunctor) (fun c ↦ c.isTest.isComparableRing)
-        Y).hasFlatBaseChange
-    exact (hγ_bij h_geo h_pts finite_padic_cohomology (h_prim he) n).comp
-      ((h_geo ..).comp (periodMapEquiv K n Y).bijective)
+  -- For `Y` proper and charted each of the three factors is bijective: `periodMapEquiv Y` as a
+  -- linear equivalence, `baseChangeMap` by flat base change, the pull-back by
+  -- `finite_and_primitive_comparison`. The acyclicity hypothesis of the latter is almost descent,
+  -- which applies since `p ∣ ξ` in `S`.
+  obtain ⟨h_geo, -, h_prim⟩ :=
+    finite_and_primitive_comparison Ω (isAcyclicOnPerfect_almostCoeff hS.pFlat_smul_eq_zero) Y
+  have h_pts : HasFlatBaseChange (freeAb (testPoints Y)) := by
+    apply (isAffinelyCovered_algPointsOf (ι := algFunctor) (fun c ↦ c.isTest.isComparableRing)
+      Y).hasFlatBaseChange
+  exact (hγ_bij h_geo h_pts finite_padic_cohomology (h_prim he) n).comp
+    ((h_geo ..).comp (periodMapEquiv K n Y).bijective)
 
 end New.Variety
 

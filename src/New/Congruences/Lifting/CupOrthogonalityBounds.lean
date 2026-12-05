@@ -273,6 +273,29 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
   · exact fun i _ hu ↦ ((hU i).le_add le_rfl hu).trans (height_le i)
   · exact fun i _ hu ↦ ((hU' i).le_add le_rfl hu).trans (height_le i)
 
+/-- Passing to lengths over `ℤ_[p]`: if `V ≤ crysCocycles L.ρ` is a `ℤ_[p]`-submodule lying in
+`cupOrthogonal Q L` with colength at most `n * finrank ℤ_[p] O`, then `dualDefect Q L` is at most
+`n * length O (O ⧸ Ideal.span {(p : O)})`. -/
+private lemma dualDefect_le_of_exists_submodule_le_cupOrthogonal [TopologicalSpace Γ]
+    {Q : GalLattice O Γ → Prop} {L : GalLattice O Γ} {n : ℕ}
+    {V : Submodule ℤ_[p] (crysCocycles L.ρ)}
+    (hV_le : ∀ x ∈ V, (x : Γ → L) ∈ cupOrthogonal Q L)
+    (hV_len : relLength (⊤ : Submodule ℤ_[p] (crysCocycles L.ρ)) V ≤
+      (n : ℕ) * finrank ℤ_[p] O) :
+    dualDefect Q L ≤ (n : ℕ) * length O (O ⧸ Ideal.span {(p : O)}) := by
+  -- Pass to lengths over `ℤ_[p]`, where `O / p` has length `finrank ℤ_[p] O`.
+  rw [dualDefect, relLength]
+  refine (ENat.mul_le_mul_right_iff
+    (length_pos (R := ResidueField ℤ_[p]) (M := ResidueField O)).ne' length_ne_top).1 ?_
+  rw [← length_restrictScalars, mul_assoc, length_quotient_mul_length_residueField]
+  let T : Submodule ℤ_[p] (crysCocycles L.ρ) :=
+    ((cupOrthogonal Q L).submoduleOf (crysCocycles L.ρ)).restrictScalars ℤ_[p]
+  have V_le : V ≤ T := fun x hx ↦ hV_le x hx
+  calc length ℤ_[p] (crysCocycles L.ρ ⧸ T) = relLength ⊤ T := by
+        rw [relLength_eq_length_map_mkQ, Submodule.map_top, Submodule.range_mkQ, length_top]
+    _ ≤ relLength ⊤ V := relLength_mono le_rfl V_le
+    _ ≤ (n : ℕ) * finrank ℤ_[p] O := hV_len
+
 /-- Few low jumps. Let `Γ → Gp p` be an open embedding, let the chart be unramified, `p ≥ 5`,
 `η ≥ 1`, and at each letter `i` let `b i + W + η ≤ (p - 3) a`, `2 (a + η + W) < b i`, and let `p`
 divide no nonzero integer within `2 (a + η + W)` of `0` or `± b i` (`NoMultipleNear`). Let `L` be
@@ -296,12 +319,7 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
   classical
   -- `exists_relLength_le_and_isScaledCupCoboundary` gives a `ℤ_[p]`-submodule `V` of
   -- `crysCocycles L.ρ` of small colength that satisfies `Pairing.IsScaledCupCoboundary` with
-  -- exponent `0`, so `V` lies in `cupOrthogonal`. First pass to lengths over `ℤ_[p]`, where `O / p`
-  -- has length `finrank ℤ_[p] O`.
-  rw [dualDefect, relLength]
-  refine (ENat.mul_le_mul_right_iff
-    (length_pos (R := ResidueField ℤ_[p]) (M := ResidueField O)).ne' length_ne_top).1 ?_
-  rw [← length_restrictScalars, mul_assoc, length_quotient_mul_length_residueField]
+  -- exponent `0`, so `V` lies in `cupOrthogonal`.
   let S : k.PairingSide ⟨O, ζ⟩ := k.universalSide ζ le_top hL
   -- `S.jumpMultiplicity i u` sums the multiplicities of the jump `u` over the `d i` embeddings
   -- above the letter `i`.
@@ -313,21 +331,16 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
     S.exists_relLength_le_and_isScaledCupCoboundary hk hp h_height h_far h_gap hU'
       (n := fun i ↦ k.f * (d i * m)) (r := fun i ↦ k.f * (d i * finrank O L))
       (sum_le hm) (fun i ↦ sum_le (hL.sum_jump_le_finrank _) i) hη
-  let T : Submodule ℤ_[p] (crysCocycles L.ρ) :=
-    ((cupOrthogonal (InClass ⊤ ⊥ U) L).submoduleOf (crysCocycles L.ρ)).restrictScalars ℤ_[p]
-  have V_le : V ≤ T := fun (x : crysCocycles L.ρ) hx ↦
-    show (x : Γ → L) ∈ cupOrthogonal (InClass ⊤ ⊥ U) L by
-      simpa using k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL 0 x
-        fun Y _ P c ↦ V_cup _ P c hU x hx
-  calc length ℤ_[p] (crysCocycles L.ρ ⧸ T) = relLength ⊤ T := by
-        rw [relLength_eq_length_map_mkQ, Submodule.map_top, Submodule.range_mkQ, length_top]
-    _ ≤ relLength ⊤ V := relLength_mono le_rfl V_le
-    _ ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) * ∑ i : k.Letter, d i : ℕ) := by
-        refine V_length.trans_eq (congrArg _ ?_)
-        simp only [mul_sum]
-        exact sum_congr rfl fun i _ ↦ by ring
-    _ ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) : ℕ) * finrank ℤ_[p] O := by
-        exact_mod_cast Nat.mul_le_mul_left _ (k.sum_card_algHom_le_finrank ζ)
+  refine dualDefect_le_of_exists_submodule_le_cupOrthogonal (V := V) (fun x hx ↦ ?_) ?_
+  · simpa using k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL 0 x
+      fun Y _ P c ↦ V_cup _ P c hU x hx
+  · calc relLength ⊤ V
+        ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) * ∑ i : k.Letter, d i : ℕ) := by
+          refine V_length.trans_eq (congrArg _ ?_)
+          simp only [mul_sum]
+          exact sum_congr rfl fun i _ ↦ by ring
+      _ ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) : ℕ) * finrank ℤ_[p] O := by
+          exact_mod_cast Nat.mul_le_mul_left _ (k.sum_card_algHom_le_finrank ζ)
 
 /-- The defect at generic primes. Let `Γ → Gp p` be an open embedding, and let the root `ζ` assign
 the embeddings of `O` to the letters of the chart `k`. Let `k` be unramified, `p ≥ 5`, `η ≥ 1`, and
