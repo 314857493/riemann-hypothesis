@@ -880,10 +880,13 @@ lemma New.SiegelWeil.exists_zeroTerm_transferPoint_eq (hw : w.IsSplit) (L : Lagr
   obtain ⟨ρ, _, h_term⟩ := hv Ψ hΨ_nn
   have h_char : pairChar (1 * upsilonU1 ^ (Fintype.card n / 2)) 1
       (g * transferPoint s hw U, (1 : G E t)) = 1 := by simp [pairChar]
+  have h_translate : splitWeil S T (g * transferPoint s hw U, 1) (vacElem (S.hom T)) =
+      (S.hom T).ω (G.onHom (g, 1))
+        ((S.hom T).ω (G.onHom (transferPoint s hw U, (1 : G E t))) (vacElem (S.hom T))) := by
+    rw [pairWeil_apply, h_char, one_smul, ← Prod.mk_one_mul_mk_one, map_mul, ← rep_apply_apply]
   refine ⟨c * ρ, by positivity, ?_⟩
-  rw [zeroTerm_lagrangian_eq_theta, pairWeil_apply, h_char, one_smul, ← Prod.mk_one_mul_mk_one,
-    map_mul, ← rep_apply_apply, ← smul_eq_mul, ← map_smul, ← map_smul, ← map_smul, h_vac,
-    map_smul, map_smul, h_term, smul_smul, map_smul, smul_eq_mul, ofReal_mul]
+  rw [zeroTerm_lagrangian_eq_theta, h_translate, ← smul_eq_mul, ← map_smul, ← map_smul,
+    ← map_smul, h_vac, map_smul, map_smul, h_term, smul_smul, map_smul, smul_eq_mul, ofReal_mul]
 
 /-- For the zero term along a Lagrangian `L` of `S` and the vacuum vector `vacElem` translated by
 `g`, all summands of the Hecke operator at a split place `w` (weights `transferWeight`, points
