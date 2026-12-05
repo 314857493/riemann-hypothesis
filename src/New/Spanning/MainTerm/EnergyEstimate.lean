@@ -316,6 +316,36 @@ private lemma scaledSiegelConst_mul_error_le [S.IsAdmissible] {numSieved : ℕ}
         S.unipotentCovolume ^ 2) := by
       grw [pow_mul_identitySecondMoment_le_of_add_le h_exp]
 
+/-- Let `S` be admissible and `numSieved : ℕ`. The main mass term of the sieve,
+`(∏ v, (1 + b⁻¹⁰) / deg v) * ((1 + b⁻⁶) / b ^ (6 𝔰.k * numSieved))` times the constant of Siegel's
+step and of Poisson summation, is at most
+`(1 + b⁻⁹) * (1 + b⁻⁹) * (1 + b⁻⁶) * b ^ (-6 𝔰.k * numSieved) * mainSecondMoment *
+unipotentCovolume²`. -/
+private lemma scaledSiegelConst_mul_mass_le [S.IsAdmissible] (numSieved : ℕ) (hb : 1 ≤ S.b)
+    (h_main : 0 ≤ S.mainSecondMoment) :
+    S.scaledSiegelConst * (volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
+        𝔰.openCellConst ^ Core.numInfPlaces E) *
+        ((∏ v : NumberField.InfinitePlace E, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
+          ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
+      (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) *
+        ((S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment * S.unipotentCovolume ^ 2) := by
+  have h_deg : 0 < S.besselDegree := S.besselDegree_pos
+  have h_cell : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
+  have h_const : S.scaledSiegelConst *
+      (volÔ E ^ 𝔰.n * (Fintype.card S.BesselCoord / S.frameScaleProd) ^ 2 /
+        𝔰.openCellConst ^ Core.numInfPlaces E) ≤
+      (1 + S.b⁻¹ ^ 9) * S.mainSecondMoment * S.besselDegree * S.unipotentCovolume ^ 2 := by
+    have h_scale : 0 < S.frameScaleProd :=
+      prod_pos fun v _ ↦ prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _
+    grw [IsAdmissible.scaledSiegelConst_le]
+    refine le_of_eq ?_
+    field_simp [volÔ_ne_zero (E := E)]
+  grw [prod_div_distrib, prod_const, card_univ, ← besselDegree, h_const,
+    one_add_inv_pow_ten_pow_le]
+  refine le_of_eq ?_
+  simp only [inv_pow (S.b ^ (6 * 𝔰.k))]
+  field_simp
+
 /-- Let `S` be admissible with size parameter `b`, `kPred = 𝔰.k - 1`, and let the number `numSieved`
 of places at which vectors are fixed be at most `f`, the number of infinite places. The theorem
 `sieve` bounds a sum of last entry densities over pairs of heads by `(∏ i, poissonConst i) * ((∏ v,
@@ -341,30 +371,16 @@ lemma sieve_constant_le [S.IsAdmissible] {kPred numSieved : ℕ} (hk : 𝔰.k = 
   have hb : 1 ≤ S.b := S.one_le_b
   have h_main : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   have h_id : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
-  have h_deg : 0 < S.besselDegree := S.besselDegree_pos
-  have h_cell : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
   rw [prod_poissonConst_eq hk]
   set f : ℕ := Core.numInfPlaces E
   set r : ℝ := S.normalizingConst kPred
   set w : ℝ := volÔ E ^ 𝔰.n * (card S.BesselCoord / S.frameScaleProd) ^ 2 / 𝔰.openCellConst ^ f
   set y : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ numSieved * S.mainSecondMoment * S.unipotentCovolume ^ 2
   -- The masses: the constants make up the main second moment.
-  have h_const : S.scaledSiegelConst * w ≤
-      (1 + S.b⁻¹ ^ 9) * S.mainSecondMoment * S.besselDegree * S.unipotentCovolume ^ 2 := by
-    have h_scale : 0 < S.frameScaleProd :=
-      prod_pos fun v _ ↦ prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _
-    grw [IsAdmissible.scaledSiegelConst_le]
-    refine le_of_eq ?_
-    simp only [w, f]
-    field_simp [volÔ_ne_zero (E := E)]
   have h_mass : S.scaledSiegelConst * w * ((∏ v, (1 + S.b⁻¹ ^ 10) / (S.besselSystem v).deg) *
       ((1 + S.b⁻¹ ^ 6) / (S.b ^ (6 * 𝔰.k)) ^ numSieved)) ≤
-        (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * y := by
-    grw [prod_div_distrib, prod_const, card_univ, ← besselDegree, h_const,
-      one_add_inv_pow_ten_pow_le]
-    refine le_of_eq ?_
-    simp only [y, inv_pow (S.b ^ (6 * 𝔰.k))]
-    field_simp
+        (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 9) * (1 + S.b⁻¹ ^ 6) * y :=
+    scaledSiegelConst_mul_mass_le numSieved hb h_main
   -- The errors: they are at most `b ^ (O(n⁹ f))` times `dim` times the identity second moment,
   -- which is at most `b ^ (-11 𝔰.k f)` times the main second moment.
   have h_error : S.scaledSiegelConst * w * (S.b ^ (2403 * 𝔰.n ^ 9 * f) * S.decayConst) ≤
