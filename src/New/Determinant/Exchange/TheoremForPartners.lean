@@ -588,6 +588,7 @@ lemma thetaLargeVanishes_of_equalRankThetaRatio_eq_zero {μ : InfinitePlace E �
   obtain rfl : C = 0 := by simpa using hC
   rw [h_eq z hz, zero_smul, Pi.zero_apply]
 
+omit [DecidableEq m] in
 /-- Non-vanishing: let `X` have rank `2 k + 2 q`, where `q` is its number of negative signs, let
 `m` have `2 k` elements and let `k ≤ μ w` at every infinite place `w`. Let `𝔠` be a tame character:
 a character of `[U(1)]` of weight `μ`, tamely ramified exactly at a finite set of split places.
@@ -598,6 +599,7 @@ lemma exists_equalRankThetaRatio_ne_zero (μ : InfinitePlace E → ℤ) {k : ℕ
     (h_rank : card n = 2 * k + 2 * negCount s) (𝔠 : SplitTameChar E μ) :
     ∃ v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s),
       IsSchwartzVector v ∧ equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ≠ 0 := by
+  classical
   -- Otherwise the theta integral of `(H ^ (2 k) ⊕ Y, J⁻ ⊕ Y)`, `Y = H ⊕ X`, vanishes at every
   -- Schwartz vector and standard datum. Vanishing on determinant vectors descends to `(J, 0)`, but
   -- there the determinant vector is the vacuum, whose integral is a volume, not zero.
