@@ -955,6 +955,50 @@ lemma norm_last_sq_le (h : IsTriangularBasis hi y Z ω L) (hZ : realFrameGram γ
     rw [h_sub, mul_one]
     grw [h.norm_last_le hδ (hij.trans (min_eq_left h_top.le)) hθ, ← h_one_le, mul_one]
 
+/-- The Hua-integral bound for a triangular basis `(ω, L)` at `y ∈ frameBox ρ`: for any positive
+definite `G` with `‖L_last‖² ≤ θ ^ (2 e) ‖det G‖` and any shift `c`, integrating
+`((2 ^ (i + 1) ‖det L‖² / ‖det Z_block‖) / ‖det (G + (L₁ᴴ A + c)ᴴ (L₁ᴴ A + c))‖) ^ (k + i)` over
+`A : Fin i → 𝔰.κ → ℂ` gives at most
+`(2 ρ²) ^ ((i + 1) i) (2 ^ (i + 1) θ ^ (2 e)) ^ k / ‖det Z_block‖ ^ (k + i)`. -/
+private lemma lintegral_majorant_le (h : IsTriangularBasis hi y Z ω L) {ρ θ : ℝ}
+    (hρ : y ∈ frameBox ρ) (hδ : (subframeBlock hi Z).det ≠ 0) (hk : 7 ≤ 𝔰.k)
+    {G : Matrix 𝔰.κ 𝔰.κ ℂ} (hG : G.PosDef) (c : Matrix (Fin i) 𝔰.κ ℂ) {e : ℕ}
+    (h_last_sq : ‖L (last i) (last i)‖ ^ 2 ≤ θ ^ (2 * e) * ‖G.det‖) :
+    ∫⁻ A : Fin i → 𝔰.κ → ℂ,
+        ENNReal.ofReal
+          ((2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖(subframeBlock hi Z).det‖) ^ (𝔰.k + i) *
+            ‖(G + ((L.submatrix castSucc castSucc)ᴴ * of A + c)ᴴ *
+              ((L.submatrix castSucc castSucc)ᴴ * of A + c)).det‖⁻¹ ^ (𝔰.k + i)) ≤
+      ENNReal.ofReal ((2 * ρ ^ 2) ^ ((i + 1) * i) *
+        (2 ^ (i + 1) * θ ^ (2 * e)) ^ 𝔰.k / ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i)) := by
+  -- The integral is Hua's; it remains to bound `det L` and the last column.
+  let L₁ : Matrix (Fin i) (Fin i) ℂ := L.submatrix castSucc castSucc
+  let C : ℝ := (2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖(subframeBlock hi Z).det‖) ^ (𝔰.k + i)
+  have h_det : ‖L.det‖ = ‖L₁.det‖ * ‖L (last i) (last i)‖ := h.norm_det_eq_mul_norm_last
+  obtain ⟨hL₁, -⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
+    simpa [h_det] using norm_ne_zero_iff.2 h.det_ne_zero
+  have h_last_ratio : ‖L (last i) (last i)‖ ^ 2 / ‖G.det‖ ≤ θ ^ (2 * e) :=
+    div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ) h_last_sq
+  have h_hua : ∫⁻ A : Fin i → 𝔰.κ → ℂ, ENNReal.ofReal
+      (C * ‖(G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c)).det‖⁻¹ ^ (𝔰.k + i)) ≤
+      ENNReal.ofReal (C * (‖L₁.det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
+    have hC : 0 ≤ C := by positivity
+    have hL₁_star : L₁ᴴ.det ≠ 0 := by simpa using hL₁
+    simpa using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC hk
+  refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
+  calc
+    _ = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *
+        (2 ^ (i + 1) * (‖L (last i) (last i)‖ ^ 2 / ‖G.det‖)) ^ 𝔰.k /
+        ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i) := by
+      simp only [C, h_det, div_pow, inv_pow, mul_pow]
+      field_simp
+      ring
+    _ ≤ (2 ^ (i + 1) * (ρ ^ (i + 1)) ^ 2) ^ i * (2 ^ (i + 1) * θ ^ (2 * e)) ^ 𝔰.k /
+        ‖(subframeBlock hi Z).det‖ ^ (𝔰.k + i) := by
+      gcongr
+      exact h.norm_det_le hδ hρ
+    _ = _ := by ring
+
 end RealPlace.IsTriangularBasis
 
 /-- **One real place.** Let `y ∈ G₁`, let the vectors `y⁻¹ f_a` have length at most `ρ`, let `y`
@@ -996,31 +1040,7 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
   refine ⟨φ, ?_, ?_, fun γ A hZ hγ h_shift ↦ ENNReal.ofReal_mono ?_⟩
   · exact (((measurable_det_add_conjTranspose_mul L₁ᴴ c G).norm.inv.pow_const _).const_mul
       _).ennreal_ofReal
-  · -- The integral is Hua's; it remains to bound `det L` and the last column.
-    have h_det : ‖L.det‖ = ‖L₁.det‖ * ‖L (last i) (last i)‖ := h.norm_det_eq_mul_norm_last
-    obtain ⟨hL₁, -⟩ : L₁.det ≠ 0 ∧ L (last i) (last i) ≠ 0 := by
-      simpa [h_det] using norm_ne_zero_iff.2 h.det_ne_zero
-    have h_last_ratio : ‖L (last i) (last i)‖ ^ 2 / ‖G.det‖ ≤ θ ^ (2 * (j - i)) :=
-      div_le_of_le_mul₀ (norm_nonneg _) ((even_two_mul _).pow_nonneg θ)
-        (h.norm_last_sq_le hZ₀ hγ₀ hj hij hδ hθ)
-    have h_hua : ∫⁻ A, φ A ≤
-        ENNReal.ofReal (C * (‖L₁.det‖⁻¹ ^ (2 * 𝔰.k) * ‖G.det‖⁻¹ ^ 𝔰.k)) := by
-      have hC : 0 ≤ C := by positivity
-      have hL₁_star : L₁ᴴ.det ≠ 0 := by simpa using hL₁
-      simpa [φ] using lintegral_norm_det_add_inv_pow_le hL₁_star c hG hC hk
-    refine h_hua.trans (ENNReal.ofReal_le_ofReal ?_)
-    calc
-      _ = (2 ^ (i + 1) * ‖L.det‖ ^ 2) ^ i *
-          (2 ^ (i + 1) * (‖L (last i) (last i)‖ ^ 2 / ‖G.det‖)) ^ 𝔰.k /
-          ‖(subframeBlock hi_le Z).det‖ ^ (𝔰.k + i) := by
-        simp only [C, h_det, div_pow, inv_pow, mul_pow]
-        field_simp
-        ring
-      _ ≤ (2 ^ (i + 1) * (ρ ^ (i + 1)) ^ 2) ^ i * (2 ^ (i + 1) * θ ^ (2 * (j - i))) ^ 𝔰.k /
-          ‖(subframeBlock hi_le Z).det‖ ^ (𝔰.k + i) := by
-        gcongr
-        exact h.norm_det_le hδ hρ
-      _ = _ := by ring
+  · exact h.lintegral_majorant_le hρ hδ hk hG c (h.norm_last_sq_le hZ₀ hγ₀ hj hij hδ hθ)
   · -- At a translate, `1 + v vᴴ` splits off the last column.
     have h_lower : ‖(subframeBlock hi_le Z).det‖ *
         ‖(1 + differenceX₀ hi_le γ Z ω L * (differenceX₀ hi_le γ Z ω L)ᴴ).det‖ ≤
