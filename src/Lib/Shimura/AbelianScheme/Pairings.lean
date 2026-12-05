@@ -133,8 +133,10 @@ private lemma isFinite_of_isPullback_of_pull_picClass {A B X : Scheme} {R : Comm
     (hM : M.IsProjEmbedding f) (hf : Pic.pull f c = M.picClass)
     {p : X ⟶ A} {s : X ⟶ Spec R} {q : Spec R ⟶ B} (h_pb : IsPullback p s f q) :
     IsFinite s := by
-  -- The pullback `M.pull p` embeds `X` projectively over `Spec R`, and its class vanishes.
+  -- The pullback `M.pull p` embeds `X` projectively over `Spec R`.
   have h_emb : (M.pull p).IsProjEmbedding s := hM.of_isPullback h_pb
+  -- The class of `M.pull p` is pulled back from `Spec R`, whose Picard group is trivial, so it
+  -- vanishes.
   have h_class : (M.pull p).picClass = 0 := by
     simpa [c.pull_comp, eq_zero_of_isLocalRing, hf] using congrArg (fun g ↦ Pic.pull g c) h_pb.w
   exact h_emb.isFinite_of_picClass_eq_zero h_class
