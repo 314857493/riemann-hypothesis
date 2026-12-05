@@ -1,13 +1,13 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.NumberTheory.Padics.FourSquares
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.Derivatives.FormalGroup.Resolution
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -190,16 +190,6 @@ lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha :
   simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
 
 end copySubst
-
-/-- Every `p`-adic integer is a sum of four squares, by Lagrange's theorem and compactness. -/
-lemma padicInt_sum_four_squares {p : ℕ} [Fact p.Prime] (x : ℤ_[p]) :
-    ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = x := by
-  -- The range of the sum of four squares is closed and contains the dense set of naturals.
-  change x ∈ Set.range fun a : Fin 4 → ℤ_[p] ↦ ∑ i : Fin 4, a i ^ 2
-  refine PadicInt.denseRange_natCast.induction_on x
-    (isCompact_range (by fun_prop)).isClosed fun k : ℕ ↦ ?_
-  obtain ⟨a, b, c, e, h_sum⟩ := k.sum_four_squares
-  exact ⟨![a, b, c, e], by simp [Fin.sum_univ_four, ← h_sum]⟩
 
 namespace CMLattice
 
@@ -449,12 +439,11 @@ lemma exists_scaledThetaProd_mem_mul_eq_one (μ : J → X → ℂ_[p]) (m : J �
     (∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1) ∧
     constantCoeff (C.scaledThetaProd μ m δ) = 1 := by
   -- the squares of `1`, four numbers with square sum `-1`, and `0` add up to zero
-  obtain ⟨a, ha⟩ : ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = -1 := padicInt_sum_four_squares _
-  let δ : Fin 6 → ℤ_[p] := ![1, a 0, a 1, a 2, a 3, 0]
+  obtain ⟨a, b, c, d, h_sum⟩ := PadicInt.sum_four_squares (-1 : ℤ_[p])
+  let δ : Fin 6 → ℤ_[p] := ![1, a, b, c, d, 0]
   have hδ : ∑ c : Fin 6, δ c ^ 2 = 0 := by
-    rw [Fin.sum_univ_four] at ha
     simp only [δ, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.cons_val_zero, Matrix.cons_val_succ]
-    linear_combination ha
+    linear_combination h_sum
   exact ⟨δ, rfl, C.scaledThetaProd_mem μ m hδ, C.exists_scaledThetaProd_mul_eq_one μ m hδ,
     C.constantCoeff_scaledThetaProd μ m δ⟩
 
