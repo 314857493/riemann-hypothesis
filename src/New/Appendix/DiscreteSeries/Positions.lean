@@ -188,15 +188,6 @@ private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (sig
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
-forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along all the `v_j` and
-vanishes on the image of `i₀`: it satisfies `Z i₀ = 0` and `Z v = 1`. -/
-lemma exists_mul_eq_zero_and_mul_eq_one :
-    ∃ Z : Matrix (Fin (d + 1)) n ℂ, Z * i₀ = 0 ∧ Z * v = 1 := by
-  -- Project away from the image of `i₀` first.
-  exact hP.toUnitaryPosition.exists_mul_eq_zero_and_mul_eq_one (signMatrix_det_isUnit η)
-
-/-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
-`j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
 forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along the first `j₀ - 1` of
 these vectors, the columns of `initCols v`, and vanishes on the image of `i₀`. -/
 lemma exists_mul_eq_zero_and_mul_initCols_eq_one :

@@ -277,13 +277,11 @@ lemma exists_unitary_sub_one_eq_inclMatrix {u : Matrix X X ℂ} {Y : Type}
     ∃ s : USign ε, (s : Matrix n n ℂ) - 1 =
       inclMatrix ℂ (f ∘ .inl) * (u - 1) * (inclMatrix ℂ (f ∘ .inl))ᴴ := by
   set Q : Matrix n X ℂ := inclMatrix ℂ (f ∘ .inl) with hQ
-  have hQ_iso : Qᴴ * Q = 1 := by
-    ext; simp [hQ, inclMatrix, Matrix.mul_apply, Matrix.one_apply, eq_comm]
-  have hQ_sgn : signMatrix ε * Q = Q := by
-    ext i x
-    by_cases hi : i = f (.inl x) <;> simp [hQ, inclMatrix, signMatrix, Matrix.one_apply, hε, hi]
+  have hQ_iso : Qᴴ * Q = 1 := inclMatrix_gram_eq_one (by simp)
   have hQ_sgn' : Qᴴ * signMatrix ε = Qᴴ := by
-    rw [← conjTranspose_signMatrix, ← conjTranspose_mul, hQ_sgn]
+    simpa [formAdjoint] using formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε
+  have hQ_sgn : signMatrix ε * Q = Q := by
+    simpa [conjTranspose_signMatrix] using congrArg Matrix.conjTranspose hQ_sgn'
   have h_expand : (uᴴ - 1) + (u - 1) + (uᴴ - 1) * (u - 1) = uᴴ * u - 1 := by noncomm_ring
   suffices h_form : (1 + Q * (u - 1) * Qᴴ)ᴴ * signMatrix ε * (1 + Q * (u - 1) * Qᴴ) =
       signMatrix ε from
@@ -435,11 +433,10 @@ lemma diagonal_mul_sub_one_and_commute {R ι : Type*} [CommRing R] [StarRing R] 
     {A : Matrix n n R} (hA : A - 1 = inclMatrix R σ * (u * (inclMatrix R σ)ᴴ)) :
     diagonal f * (A - 1) = c • (A - 1) ∧ Commute (diagonal f) A := by
   have h_left : diagonal f * inclMatrix R σ = c • inclMatrix R σ := by
-    ext i x
-    by_cases h : i = σ x <;> simp [inclMatrix, Matrix.one_apply, diagonal_mul, h, hσ]
+    simp +contextual [← Matrix.ext_iff, inclMatrix, Matrix.one_apply, mul_ite, hσ]
   have h_right : (inclMatrix R σ)ᴴ * diagonal f = c • (inclMatrix R σ)ᴴ := by
-    ext x j
-    by_cases h : j = σ x <;> simp [inclMatrix, Matrix.one_apply, mul_diagonal, h, hσ, eq_comm]
+    simpa [inclMatrix, conjTranspose_submatrix, transpose_submatrix] using
+      congrArg Matrix.transpose h_left
   have h_mul_left : diagonal f * (A - 1) = c • (A - 1) := by
     simp only [hA, ← Matrix.mul_assoc, h_left, Matrix.smul_mul]
   have h_sub : Commute (diagonal f) (A - 1) := (commute_iff_eq _ _).2 <|
