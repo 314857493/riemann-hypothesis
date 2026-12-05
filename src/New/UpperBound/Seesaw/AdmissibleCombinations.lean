@@ -986,18 +986,11 @@ lemma New.Seesaw.IsAdmissibleCombination.pure {n : ℕ} {p : Prop} {α : ℕ →
     refine h_tensor.of_eq_isOfFinOrder_smul fun ⟨s, t⟩ ⟨hs, ht⟩ ↦ ?_
     let y : ∀ j : ℕ, α j := update (update s (2 * m) t.1) (2 * m + 1) t.2
     have h_init : w y = w s := TensorChain.pure_congr fun i hi ↦ by
-      have h1 : 2 * i ≠ 2 * m := by omega
-      have h2 : 2 * i ≠ 2 * m + 1 := by omega
-      have h3 : 2 * i + 1 ≠ 2 * m := by omega
-      have h4 : 2 * i + 1 ≠ 2 * m + 1 := by omega
-      simp only [y, Function.update_of_ne h2, Function.update_of_ne h1,
-        Function.update_of_ne h4, Function.update_of_ne h3]
-    have hy_mem : y ∈ {y | ∀ j : ℕ, y j ∈ A j} := fun j ↦ by
-      by_cases hj1 : j = 2 * m + 1
-      · subst hj1; simp only [y, update_self]; exact ht.2
-      · by_cases hj2 : j = 2 * m
-        · subst hj2; simp only [y, update_of_ne hj1, update_self]; exact ht.1
-        · simp only [y, update_of_ne hj1, update_of_ne hj2]; exact hs j
+      simp (disch := omega) only [y, update_of_ne]
+    have update_mem {x : ∀ j, α j} (hx : ∀ j, x j ∈ A j) {i : ℕ} {u : α i} (hu : u ∈ A i) :
+        ∀ j, update x i u j ∈ A j :=
+      (forall_update_iff x fun j z ↦ z ∈ A j).2 ⟨hu, fun j _ ↦ hx j⟩
+    have hy_mem : ∀ j, y j ∈ A j := update_mem (update_mem hs ht.1) ht.2
     refine ⟨1, .one, y, hy_mem, ?_⟩
     change v m t ⊗ₜ[ℂ] w s = (1 : ℂ) • v m (y (2 * m), y (2 * m + 1)) ⊗ₜ[ℂ] w y
     simp only [ne_eq, Nat.left_eq_add, one_ne_zero, not_false_eq_true, update_of_ne,
