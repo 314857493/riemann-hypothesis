@@ -247,11 +247,13 @@ variable {n n' E : Type} [Field E] [CMType E] {ι : Type*} [Fintype ι] {w : ι 
   (f : ((i : ι) → Matrix n' n (ResField (w i))) → ℂ) [Fintype n] [DecidableEq n] [Fintype n']
   [DecidableEq n'] {x : n' × n → 𝔸f E} {𝔪 : Modulus E}
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If no `w i` is conjugate to a `w j`, then `New.residueDatum w f` (`f` of the reductions at the
 `w i` on matrices integral there, `0` elsewhere) is Schwartz–Bruhat at the places `w i`: it depends
 only on the components there and, as a function of these, is locally constant of compact support. -/
 lemma isSchwartzBruhat_residueDatum (hw : ∀ i j : ι, star (w i) ≠ w j) :
     IsSchwartzBruhat (range w) (residueDatum w f) := by
+  classical
   obtain ⟨𝔪, h𝔪, -⟩ := exists_modulus_places_eq hw
   rw [← h𝔪, ← liftFn_eq_residueDatum h𝔪 f]
   exact isSchwartzBruhat_liftFn 𝔪 _
