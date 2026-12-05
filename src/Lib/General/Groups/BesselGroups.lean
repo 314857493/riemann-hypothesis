@@ -4,6 +4,7 @@ public import Aesop.BuiltinRules
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Lib.General.Groups.CongruenceSubgroups
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
 # Block indices, block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
@@ -14,8 +15,7 @@ index type is `New.SplitIndex ϱ μ`. The form `New.Shape.Form.splitGram T` cons
 planes and the middle Gram matrix `T`. In `New.Shape.BesselIndex` the middle block is `κ` and one
 more vector `z`.
 
-The file also defines the Kronecker product of a finite family of matrices and the character
-`New.wave` of `ℂ`.
+The file also defines the character `New.wave` of `ℂ`.
 
 * `New.BlockIndex` indexes an initial block followed by copies of a second block.
   `New.blockNumber` gives the block containing an index.
@@ -61,30 +61,9 @@ structure Shape where
 
 attribute [instance] Shape.fintypeIndex Shape.decEqIndex
 
-variable {R : Type*} [CommRing R] (𝔰 : Shape) {S : Type*} [Fintype S]
-  {a b c : S → Type} (A : ∀ s : S, Matrix (a s) (b s) R)
-  {R' : Type*} [CommRing R'] (φ : R →+* R')
+variable {R : Type*} [CommRing R] (𝔰 : Shape)
 
-/-! ### Tensor products of matrices and a character -/
-
-/-- The Kronecker product of a finite family of matrices A s: the entry at (β, α) is the product
-over s of the entries of A s at (β s, α s). -/
-def kroneckerPi : Matrix (∀ s : S, a s) (∀ s : S, b s) R := of fun β α ↦ ∏ s : S, A s (β s) (α s)
-
-/-- The Kronecker product of the products A s * B s is the product of the Kronecker product of the
-matrices A s and that of the matrices B s. -/
-lemma kroneckerPi_mul [DecidableEq S] [∀ s : S, Fintype (b s)]
-    (B : ∀ s : S, Matrix (b s) (c s) R) :
-    kroneckerPi (fun s : S ↦ A s * B s) = kroneckerPi A * kroneckerPi B := by
-  simp [kroneckerPi, ← ext_iff, Matrix.mul_apply, prod_univ_sum, prod_mul_distrib]
-
-@[simp]
-lemma kroneckerPi_one [∀ s : S, DecidableEq (a s)] :
-    kroneckerPi (fun s : S ↦ (1 : Matrix (a s) (a s) R)) = 1 := by
-  simp [kroneckerPi, ← ext_iff, prod_boole, funext_iff, Matrix.one_apply]
-
-lemma kroneckerPi_map : kroneckerPi (fun s : S ↦ (A s).map φ) = (kroneckerPi A).map φ := by
-  simp [kroneckerPi, ← ext_iff]
+/-! ### A character of the complex numbers -/
 
 /-- The function `c ↦ exp (c - conj c)`, a character of `ℂ` of absolute value `1`. -/
 def wave (c : ℂ) : ℂ := Complex.exp (c - starRingEnd ℂ c)

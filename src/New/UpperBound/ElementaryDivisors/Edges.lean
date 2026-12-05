@@ -341,7 +341,7 @@ lemma exists_isEdgePairing [IsDomain O] [ValuationRing O] [CharZero O] (hp : ¬I
   let u : O := (T.p : O) ^ ((k - 1) * k * (T.frobExp * N))
   refine ⟨fun β ↦ ∏ s, u * b₀ (β s).val, fun β ↦ ∏ s, ((β s).val.multinomial : O),
     fun g α β ↦ ?_, fun β ↦ ?_⟩
-  · simp only [letterRep_apply, kroneckerPi, of_apply, ← prod_mul_distrib]
+  · simp only [letterRep_apply, kroneckerPi_apply, ← prod_mul_distrib]
     refine prod_congr rfl fun s _ ↦ ?_
     have h_tr : T.letterMatrix s (transposeGL g) = (T.letterMatrix s g)ᵀ := by
       by_cases hs : T.isEven s <;>
