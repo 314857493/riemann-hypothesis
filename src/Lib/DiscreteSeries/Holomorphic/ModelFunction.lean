@@ -617,28 +617,18 @@ private lemma lowestKType_eq_of_order {n : Type} [Fintype n]
   ext i
   linarith [two_mul_lowestKType hl_gap i, hl_eq i, h_cancel i]
 
-/-- The holomorphic chamber. Let the order `o` on the `n` indices put the signs `1` first. Let `w`
-decrease weakly along `o` within each block of equal signs, and let `w i + γ ≤ w j` for `ε i = 1`,
-`ε j = -1`, where `γ > 500 n³ + A + n + 1`. Let `l = 2 w + 2 ρ`, where
-`2 ρ a = #{j | o a < o j} - #{j | o j < o a}`; so `l = 2 λ` with `λ a = w a + (n + 1) / 2 - r` for
-`r = 1, …, n` the rank of `a` in `o`. Then (a) `l` satisfies `HCParam.HasLargeGap A`, i.e. it is a
-parameter for the signs `ε` with gap `500 n³ + A`; (b) for every `g` in the unitary group
-`U(diag ε)`, the coefficient `New.HCParam.dsCoeff l g` equals `New.holMinors ε w g`.
-
-Here `dsCoeff` is the normalised integral of Flensted-Jensen and `holMinors` the quotient of
-principal minors of weight `w`. -/
-theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ}
-    (ho : IsPosFirstOrder ε o) (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
-    (hw_gap : HasHolGap ε w γ) (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) :
-    let l : HCParam ε := 2 * w + twoRho (-o) ⊤
-    l.HasLargeGap A ∧ ∀ g : USign ε, l.dsCoeff g = holMinors ε w g := by
-  -- Compute the gap and the lowest `K`-type; then `dsCoeff_eq_holMinors_lowestKType` applies.
-  intro l
+/-- Under `IsPosFirstOrder ε o`, `IsKDominant ε o w`, and `HasHolGap ε w γ` with
+`500 n³ + A + n + 1 < γ`, any parameter `l` satisfying
+`l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a})` has large gap `A`, decreases along `o`
+within each sign block, and increases from sign `1` to sign `-1`. -/
+private lemma hasLargeGap_and_order_of_hasHolGap {n : Type} [Fintype n] [DecidableEq n]
+    {ε : n → ℤˣ} {o : n → ℤ} (ho : IsPosFirstOrder ε o) {A γ : ℕ} {w : n → ℤ}
+    (hw_dom : IsKDominant ε o w) (hw_gap : HasHolGap ε w γ)
+    (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) {l : HCParam ε}
+    (hl_eq : ∀ a : n, l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ)) :
+    l.HasLargeGap A ∧ (∀ a b : n, ε a = ε b → o a < o b → l b < l a) ∧
+      (∀ a b : n, ε a = 1 → ε b = -1 → l a < l b) := by
   have h_inj : o.Injective := ho.1
-  have hl_eq (a : n) : l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ) := by
-    simp [l, twoRho]
-  -- From here only `hl_eq` is used; `grind` would otherwise unfold `l`.
-  clear_value l
   -- Along `o`, `l` decreases inside a block and jumps up by at least `2 (γ - n)` across the blocks.
   have h_same (a b : n) (h_sign : ε a = ε b) (hab : o a < o b) : l b < l a := by
     have h_rho : twoRho o ⊤ a < twoRho o ⊤ b := twoRho_lt_twoRho hab
@@ -665,6 +655,29 @@ theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → 
       rw [gapThreshold]
       grind
     exact ⟨h_distinct, h_parity, h_apart⟩
+  exact ⟨hl_gap, h_same, h_cross⟩
+
+/-- The holomorphic chamber. Let the order `o` on the `n` indices put the signs `1` first. Let `w`
+decrease weakly along `o` within each block of equal signs, and let `w i + γ ≤ w j` for `ε i = 1`,
+`ε j = -1`, where `γ > 500 n³ + A + n + 1`. Let `l = 2 w + 2 ρ`, where
+`2 ρ a = #{j | o a < o j} - #{j | o j < o a}`; so `l = 2 λ` with `λ a = w a + (n + 1) / 2 - r` for
+`r = 1, …, n` the rank of `a` in `o`. Then (a) `l` satisfies `HCParam.HasLargeGap A`, i.e. it is a
+parameter for the signs `ε` with gap `500 n³ + A`; (b) for every `g` in the unitary group
+`U(diag ε)`, the coefficient `New.HCParam.dsCoeff l g` equals `New.holMinors ε w g`.
+
+Here `dsCoeff` is the normalised integral of Flensted-Jensen and `holMinors` the quotient of
+principal minors of weight `w`. -/
+theorem dsCoeff_eq_holMinors {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {o : n → ℤ}
+    (ho : IsPosFirstOrder ε o) (A γ : ℕ) (w : n → ℤ) (hw_dom : IsKDominant ε o w)
+    (hw_gap : HasHolGap ε w γ) (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) :
+    let l : HCParam ε := 2 * w + twoRho (-o) ⊤
+    l.HasLargeGap A ∧ ∀ g : USign ε, l.dsCoeff g = holMinors ε w g := by
+  -- Compute the gap and the lowest `K`-type; then `dsCoeff_eq_holMinors_lowestKType` applies.
+  intro l
+  have hl_eq (a : n) : l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ) := by
+    simp [l, twoRho]
+  obtain ⟨hl_gap, h_same, h_cross⟩ :=
+    hasLargeGap_and_order_of_hasHolGap ho hw_dom hw_gap hγ hl_eq
   have h_type : l.lowestKType = w := lowestKType_eq_of_order ho hl_gap hl_eq h_same h_cross
   refine ⟨hl_gap, fun g ↦ ?_⟩
   rw [dsCoeff_eq_holMinors_lowestKType hl_gap ho h_same h_cross, h_type]
