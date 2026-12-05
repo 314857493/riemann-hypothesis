@@ -43,6 +43,13 @@ open Variety
 variable {E n : Type} [Field E] [NumberField E] [IsCMField E] [Fintype n] [DecidableEq n]
   {v w : FinPlace E}
 
+/-- If `K` contains the maximal compact subgroup at the split place `w`, it contains the image of
+`GL_n(𝒪_w)` under `ofSplitPlace`. -/
+lemma ofSplitPlace_mem_of_maxCompactAt_le (hw : w.IsSplit) {K : Subgroup (Gf E n)}
+    (hK : maxCompactAt n w ≤ K) {x : GL n (LocField w)} (hx : x ∈ localIntGL n w) :
+      ofSplitPlace hw x ∈ K :=
+  hK ((map_localIntGL_ofSplitPlace hw).le ⟨x, hx, rfl⟩)
+
 /-- The homomorphism that removes from an element its components at the split place `v` and at
 the conjugate of `v`. -/
 noncomputable def offPlace (hv : v.IsSplit) : Gf E n →* Gf E n :=
@@ -61,6 +68,12 @@ lemma offPlace_apply (hv : v.IsSplit) (g : Gf E n) :
 
 variable {K : Subgroup (Gf E n)} {J : Subgroup (GL n (LocField v))}
 
+section ConvIndicator
+
+variable {hK_open : IsOpen (K : Set (Gf E n))} {hK_compact : IsCompact (K : Set (Gf E n))}
+  {hK'_open : IsOpen (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
+  {hK'_compact : IsCompact (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
+
 open scoped Classical in
 /-- Let `v` be a split place, let `K` be a compact open subgroup of the adelic unitary group
 `Gf E n` that contains the maximal compact group at `v`, let `J` be a subgroup of `GL_n(E_v)`
@@ -70,12 +83,8 @@ the components of `a` at `v` and its conjugate and deepening the level to
 `K ⊓ J.comap (Gf.atPlace v)` gives the function of `a` of level `K`, cut off outside the points
 with component at `v` in `J`. Here `convIndicator` sends a group algebra element to its
 convolution with the characteristic function of the level. -/
-lemma convIndicator_mapDomain_offPlace {hK_open : IsOpen (K : Set (Gf E n))}
-    {hK_compact : IsCompact (K : Set (Gf E n))}
-    {hK'_open : IsOpen (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
-    {hK'_compact : IsCompact (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
-    (hv : v.IsSplit) (hK_max : maxCompactAt n v ≤ K) {a : ℂ[Gf E n]}
-    (ha : a ∈ spanOn ℂ {x : Gf E n | x.atPlace v ∈ localIntGL n v}) (g : Gf E n) :
+lemma convIndicator_mapDomain_offPlace (hv : v.IsSplit) (hK_max : maxCompactAt n v ≤ K)
+    {a : ℂ[Gf E n]} (ha : a ∈ spanOn ℂ {x : Gf E n | x.atPlace v ∈ localIntGL n v}) (g : Gf E n) :
     (convIndicator hK'_open hK'_compact (mapDomain (offPlace hv) a)).val g =
       if g.atPlace v ∈ J then (convIndicator hK_open hK_compact a).val g else 0 := by
   -- By linearity we may take `a` to be a single element `x` that is integral at `v`. Its part at
@@ -84,7 +93,7 @@ lemma convIndicator_mapDomain_offPlace {hK_open : IsOpen (K : Set (Gf E n))}
   | mem a ha =>
     obtain ⟨x, hx, rfl⟩ : ∃ x : Gf E n, x.atPlace v ∈ localIntGL n v ∧ of ℂ (Gf E n) x = a := ha
     have h_mem : ofSplitPlace hv (x.atPlace v) ∈ K :=
-      hK_max ⟨(ofSplitPlace_mem_stdLevel hv _).2 hx, ofSplitPlace_mem_supportedOn hv _⟩
+      ofSplitPlace_mem_of_maxCompactAt_le hv hK_max hx
     have h_coset : (offPlace hv x)⁻¹ * g ∈ K ⊓ J.comap (Gf.atPlace v) ↔
         g.atPlace v ∈ J ∧ x⁻¹ * g ∈ K := by
       simp [offPlace_apply, mul_assoc, K.mul_mem_cancel_left h_mem, and_comm]
@@ -100,12 +109,8 @@ let `a` be a combination (`spanOn`) of elements that are integral at `v` (compon
 `a ⋆ 1_K` (`convIndicator`) is cuspidal at `w` (its sums of translates over the cosets of each
 unipotent radical at `w` vanish), then so is the function of level `K ⊓ J.comap (Gf.atPlace v)`
 of `a` with the components at `v` and its conjugate removed (`offPlace`). -/
-lemma IsCuspidalAt.convIndicator_offPlace {hK_open : IsOpen (K : Set (Gf E n))}
-    {hK_compact : IsCompact (K : Set (Gf E n))}
-    {hK'_open : IsOpen (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
-    {hK'_compact : IsCompact (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
-    {hw : w.IsSplit} (hv : v.IsSplit) (h_ne : v ≠ w) (h_star_ne : star v ≠ w)
-    (hK_max : maxCompactAt n v ≤ K) {a : ℂ[Gf E n]}
+lemma IsCuspidalAt.convIndicator_offPlace {hw : w.IsSplit} (hv : v.IsSplit) (h_ne : v ≠ w)
+    (h_star_ne : star v ≠ w) (hK_max : maxCompactAt n v ≤ K) {a : ℂ[Gf E n]}
     (ha : a ∈ spanOn ℂ {x : Gf E n | x.atPlace v ∈ localIntGL n v})
     (h_cusp : IsCuspidalAt hw (convIndicator hK_open hK_compact a)) :
     IsCuspidalAt hw (convIndicator hK'_open hK'_compact (mapDomain (offPlace hv) a)) := by
@@ -125,10 +130,7 @@ group `Gf E n`. Form the product of `u`, placed at `v` by `ofSplitPlace`, with `
 (`offPlace`) its components at `v` and its conjugate, and take the function (`convIndicator`) of
 level `K ⊓ J.comap (Gf.atPlace v)` of this product. Where it is not zero, the component at `v`
 lies in `S J`. -/
-lemma exists_atPlace_eq_of_convIndicator_ne_zero
-    {hK'_open : IsOpen (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
-    {hK'_compact : IsCompact (↑(K ⊓ J.comap (Gf.atPlace v)) : Set (Gf E n))}
-    (hv : v.IsSplit) {S : Set (GL n (LocField v))}
+lemma exists_atPlace_eq_of_convIndicator_ne_zero (hv : v.IsSplit) {S : Set (GL n (LocField v))}
     {u : ℂ[GL n (LocField v)]} (hu : u ∈ spanOn ℂ S) (b : ℂ[Gf E n]) {g : Gf E n}
     (hg : (convIndicator hK'_open hK'_compact
       (mapDomain (ofSplitPlace hv) u * mapDomain (offPlace hv) b)).val g ≠ 0) :
@@ -139,16 +141,13 @@ lemma exists_atPlace_eq_of_convIndicator_ne_zero
     obtain ⟨x, hx, rfl⟩ := hu
     have h_notMem : x⁻¹ * g.atPlace v ∉ J := fun h_mem ↦
       hg x hx _ h_mem (mul_inv_cancel_left x _).symm
-    induction b using induction_linear with
-    | zero => simp
-    | add b b' hb hb' => simp_all [mapDomain_add, mul_add]
-    | single y c =>
-      have h_coset : (ofSplitPlace hv x * offPlace hv y)⁻¹ * g ∉ K ⊓ J.comap (Gf.atPlace v) := by
-        simp [mul_assoc, h_notMem]
-      -- `mul_inv_rev` would rewrite the element in the goal that `h_coset` is about.
-      simp [convIndicator_single, h_coset, -mul_inv_rev]
+    simp only [of_apply, mapDomain_single, convIndicator_single_mul, one_mul]
+    refine convIndicator_mapDomain_eq_zero hK'_open hK'_compact b fun y _ h_mem ↦ ?_
+    exact h_notMem (by simpa using h_mem.2)
   | zero => simp
   | add u u' _ _ hu hu' => simp [mapDomain_add, add_mul, hu, hu']
   | smul c u _ hu => simp [mapDomain_smul, hu]
+
+end ConvIndicator
 
 end New

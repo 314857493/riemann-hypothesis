@@ -37,27 +37,27 @@ noncomputable section
 namespace New.Exchange
 
 open Matrix NumberField MeasureTheory Measure Fock Fintype Finset Real ENNReal Space
-variable {E : Type} [Field E] [CMType E] [WeilData E] {n n' r r' : Type} [Fintype n] [DecidableEq n]
+variable {E : Type} [Field E] [CMType E] {n n' r r' : Type} [Fintype n] [DecidableEq n]
   [Fintype n'] [DecidableEq n'] [Fintype r] [DecidableEq r] [Fintype r'] [DecidableEq r']
   {s : n → ℤˣ} {s' : n' → ℤˣ} {t : r → ℤˣ} {t' : r' → ℤˣ} {W : Space E n s} {W' : Space E n' s'}
-  {V : Space E r t} {V' : Space E r' t'} (A : W'.Splitting W Unit) (X : V'.Splitting V Unit)
-  [IsBaseAdapted A] [IsBaseAdapted X] (μ : InfinitePlace E → ℤ)
+  {V : Space E r t} {V' : Space E r' t'}
 
 /-- The idele with archimedean component `a` and finite component `1`. -/
 abbrev realIdele (a : (InfinitePlace E → ℂ)ˣ) : (𝔸 E)ˣ :=
   a.map (MonoidHom.inl (InfinitePlace E → ℂ) (𝔸f E))
 
-omit [WeilData E] in
 /-- The idele norm of the idele with archimedean component `a` and finite component `1` is
 `∏ w, ‖a w‖ ^ 2`. -/
 lemma ideleAbs_realIdele_eq_prod (a : (InfinitePlace E → ℂ)ˣ) :
     ideleAbs (realIdele a) = ∏ w : InfinitePlace E, ‖a.val w‖ ^ 2 := by
   simp [ideleAbs]
 
-omit [WeilData E] in
 lemma continuous_ideleAbs_realIdele :
     Continuous fun a : (InfinitePlace E → ℂ)ˣ ↦ ideleAbs (realIdele a) :=
   continuous_ideleAbs.comp ((Continuous.prodMk_left (Y := 𝔸f E) 1).units_map _)
+
+variable [WeilData E] (A : W'.Splitting W Unit) (X : V'.Splitting V Unit) [IsBaseAdapted A]
+  [IsBaseAdapted X] (μ : InfinitePlace E → ℤ)
 
 /-- The integrand of the cone integral at `p = (k, a)`, with `k` in the maximal compact subgroup of
 `U(V')`: the line term `lineTermReal A X β a` of `k v`, times the character
@@ -110,20 +110,21 @@ lemma exists_sq_rpow_mul_one_add_log_sq_le {z : ℝ} (hz : 0 < z) :
         exacts [one_le_pow₀ h_one, by linarith]
     _ = (1 + z⁻¹ ^ 2) * (1 + y) ^ (k + 2) := by ring
 
-omit [WeilData E] in
-/-- For `z > 0` the power `(∏ w, ‖a w‖ ^ 2) ^ z` is at most a power of `1 + ‖a‖` times a constant
-multiple of `∏ w, (1 + log² ‖a w‖)⁻¹`, for `a` with nonzero coordinates. -/
-lemma exists_prod_norm_sq_rpow_le {z : ℝ} (hz : 0 < z) :
-    ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (InfinitePlace E → ℂ)ˣ,
-      (∏ w : InfinitePlace E, ‖a.val w‖ ^ 2) ^ z ≤
-        (1 + ‖a.val‖) ^ M * (c * ∏ w : InfinitePlace E, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
-  obtain ⟨c, m, hc, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
-  let d : ℕ := Fintype.card (InfinitePlace E)
+/-- For `z > 0`, a finite index type `ι` and a normed division ring `K`, the power
+`(∏ w, ‖a w‖ ^ 2) ^ z` is at most a power of `1 + ‖a‖` times a constant multiple of
+`∏ w, (1 + log² ‖a w‖)⁻¹`, for `a` with invertible coordinates. -/
+lemma exists_prod_norm_sq_rpow_le {ι K : Type*} [Fintype ι] [NormedDivisionRing K]
+    {z : ℝ} (hz : 0 < z) :
+    ∃ (c : ℝ) (M : ℕ), 0 ≤ c ∧ ∀ a : (ι → K)ˣ,
+      (∏ w : ι, ‖a.val w‖ ^ 2) ^ z ≤
+        (1 + ‖a.val‖) ^ M * (c * ∏ w : ι, (1 + Real.log ‖a.val w‖ ^ 2)⁻¹) := by
+  obtain ⟨c, m, _, h_log⟩ := exists_sq_rpow_mul_one_add_log_sq_le hz
+  let d : ℕ := Fintype.card ι
   refine ⟨c ^ d, m * d, by positivity, fun a ↦ ?_⟩
-  have h_place (w : InfinitePlace E) :
+  have h_place (w : ι) :
       (‖a.val w‖ ^ 2) ^ z ≤ (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
     rw [le_mul_inv_iff₀ (by positivity)]
-    grw [h_log _ (norm_pos_iff.2 (piUnits_val_apply_ne_zero a w)), norm_le_pi_norm, mul_comm]
+    grw [h_log _ (norm_pos_iff.2 (a.isUnit.apply w).ne_zero), norm_le_pi_norm, mul_comm]
   rw [← finsetProd_rpow _ _ (by simp) z]
   calc ∏ w, (‖a.val w‖ ^ 2) ^ z ≤ ∏ w, (1 + ‖a.val‖) ^ m * c * (1 + log ‖a.val w‖ ^ 2)⁻¹ := by
         gcongr with w
@@ -131,11 +132,13 @@ lemma exists_prod_norm_sq_rpow_le {z : ℝ} (hz : 0 < z) :
     _ = (1 + ‖a.val‖) ^ (m * d) * (c ^ d * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹) := by
         rw [prod_mul_distrib, prod_const, card_univ, mul_pow, ← pow_mul, mul_assoc]
 
+variable (β : Bool)
+
 /-- The line term `lineTermReal A X β a v`, the slice of the Fock vector `v` at the point `a` of the
 isotropic line, decays rapidly in `a`, in every moment: `(1 + ‖a‖) ^ M` times its `N`-th moment
 `fockMoment N` is at most a finite constant, independent of `a` and `v`, times the `(N + M)`-th
 moment of `v`. -/
-lemma exists_fockMoment_lineTermReal_le (β : Bool) (N M : ℕ) :
+lemma exists_fockMoment_lineTermReal_le (N M : ℕ) :
     ∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∀ (a : InfinitePlace E → ℂ) (v : PairFock E s' t'),
       (1 + ‖a‖ₑ) ^ M * fockMoment N (lineTermReal A X β a v) ≤ C * fockMoment (N + M) v := by
   -- The bound holds in the mixed model through which `lineTermReal` is defined, at the point `y`
@@ -161,7 +164,7 @@ of the line term at `a` of `k v`: the phases and determinants have modulus `1`. 
 archimedean component `(k : G E t').1` of `k`, paired with `1 : GInf E s'` on the `W'` side, acts on
 `Hom(W', V')` by composition (`pairHomInf`), and on the Fock space by the Weil representation
 `realWeil`. -/
-lemma fockMoment_coneIntegrand (β : Bool) (z : ℝ) (v : PairFock E s' t') (N : ℕ)
+lemma fockMoment_coneIntegrand (z : ℝ) (v : PairFock E s' t') (N : ℕ)
     (k : maxCompact E t') (a : (InfinitePlace E → ℂ)ˣ) :
     fockMoment N (coneIntegrand A X μ β z v (k, a)) =
       ‖(∏ w : InfinitePlace E, ‖a.val w‖ ^ 2) ^ z‖ₑ * fockMoment N
@@ -178,7 +181,7 @@ of `k v` (`k` acting through the Weil representation), times `∏ w, (a w / |a w
 `z`-th power of the idele norm of `a`. For `z > 0` and a Schwartz Fock vector `v` (all moments
 `fockMoment N v` finite), there is a function `φ` of `p`, integrable for the product Haar measure,
 such that the `N`-th moment of `coneIntegrand A X μ β z v p` is at most `‖φ p‖ₑ` for every `p`. -/
-lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 0 < z)
+lemma exists_integrable_fockMoment_coneIntegrand_le {z : ℝ} (hz : 0 < z)
     {v : PairFock E s' t'} (hv : IsSchwartzVector v) (N : ℕ) :
     ∃ φ : maxCompact E t' × (InfinitePlace E → ℂ)ˣ → ℝ, Integrable φ (haar.prod haar) ∧
       ∀ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
@@ -186,7 +189,7 @@ lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 
   -- The moment at `(k, a)` is at most a continuous function of `k`, which runs over a compact
   -- group, times `∏ w, (1 + log² ‖a w‖)⁻¹`: the scalar factor grows polynomially in `a` and the
   -- vector decays rapidly.
-  obtain ⟨c, M, hc, h_scalar⟩ := exists_prod_norm_sq_rpow_le (E := E) hz
+  obtain ⟨c, M, _, h_scalar⟩ := exists_prod_norm_sq_rpow_le (ι := InfinitePlace E) (K := ℂ) hz
   obtain ⟨C, hC, h_decay⟩ := exists_fockMoment_lineTermReal_le A X β N M
   let L (a : (InfinitePlace E → ℂ)ˣ) : ℝ := c * ∏ w, (1 + log ‖a.val w‖ ^ 2)⁻¹
   have hL : Integrable L haar := integrable_prod_inv_one_add_log_sq.const_mul c
@@ -218,8 +221,8 @@ lemma exists_integrable_fockMoment_coneIntegrand_le (β : Bool) {z : ℝ} (hz : 
     _ ≤ K k * ‖L a‖ₑ := by grw [fockMoment_realWeil_le]
     _ = ‖(K k).toReal * L a‖ₑ := by rw [eNorm_mul (K k).toReal, eNorm_toReal (hK k)]
 
-/-- For `z > 0` the cone integrand is continuous in `p = (k, a)`. -/
-lemma continuous_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) (v : PairFock E s' t') :
+/-- For every real exponent the cone integrand is continuous in `p = (k, a)`. -/
+lemma continuous_coneIntegrand (z : ℝ) (v : PairFock E s' t') :
     Continuous (coneIntegrand A X μ β z v) := by
   have h_coord (w : InfinitePlace E) :
       Continuous fun p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ ↦ p.2.val w :=
@@ -227,7 +230,10 @@ lemma continuous_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) (v : PairFock 
   -- Unfolded, the line term is a continuous linear map applied to a Heisenberg translate of `k v`.
   unfold coneIntegrand lineTermReal Splitting.IsAdapted.mixedModel
   dsimp
-  simp only [ideleAbs_realIdele_eq_prod]
+  have h_norm : Continuous fun p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ ↦
+      ideleAbs (realIdele p.2) ^ z :=
+    (continuous_ideleAbs_realIdele.comp continuous_snd).rpow_const fun p ↦
+      Or.inl ideleAbs_pos.ne'
   fun_prop (disch := simp)
 
 /-- Convergence of the cone integral. Let `A` and `X` be base-adapted splittings, by one hyperbolic
@@ -237,7 +243,7 @@ subgroup of `U(V')` and `a ∈ (InfinitePlace E → ℂ)ˣ`, `coneIntegrand A X 
 `∏ w, (a w / |a w|) ^ (2 μ w)` and the `z`-th power of the idele norm of `a`. For `z > 0` and a
 vector `v` all of whose moments are finite (`IsSchwartzVector v`), this integrand is integrable for
 the product Haar measure, and its integral over all `p` again has all moments finite. -/
-lemma integrable_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
+lemma integrable_coneIntegrand {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
     (hv : IsSchwartzVector v) :
     Integrable (coneIntegrand A X μ β z v) (haar.prod haar) ∧
       IsSchwartzVector (∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
@@ -246,12 +252,12 @@ lemma integrable_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) {v : PairFock 
       fockMoment N (coneIntegrand A X μ β z v p) ∂haar.prod haar ≠ ⊤ := by
     obtain ⟨φ, hφ, h_le⟩ := exists_integrable_fockMoment_coneIntegrand_le A X μ β hz hv N
     exact ((lintegral_mono h_le).trans_lt hφ.hasFiniteIntegral).ne
-  exact isSchwartzVector_integral (continuous_coneIntegrand A X μ β hz v).aestronglyMeasurable
+  exact isSchwartzVector_integral (continuous_coneIntegrand A X μ β z v).aestronglyMeasurable
     h_moment
 
 /-- For `z > 0` and a vector `v` all of whose moments are finite, all moments of the integral of the
 cone integrand are finite. -/
-lemma isSchwartzVector_integral_coneIntegrand (β : Bool) {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
+lemma isSchwartzVector_integral_coneIntegrand {z : ℝ} (hz : 0 < z) {v : PairFock E s' t'}
     (hv : IsSchwartzVector v) :
     IsSchwartzVector (∫ p : maxCompact E t' × (InfinitePlace E → ℂ)ˣ,
       coneIntegrand A X μ β z v p ∂haar.prod haar) :=

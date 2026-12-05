@@ -348,9 +348,8 @@ vector)), with θ the theta distribution, ϱ the Heisenberg translation and ω t
 with the two given characters. With characters α, αβ it is a product of two factors. The first is
 `New.Exchange.thetaOnRealData` for (W₁, V') with characters α, β at f, c, (g, u), φ. The second is
 the theta kernel `New.pairTheta` of (W₁, W₁) with characters α, α at (g, l), for the datum v ⊗ F. -/
-lemma thetaOnRealData_boxProd_eq_mul {E n b : Type} {s : n → ℤˣ} {t' : b → ℤˣ}
-    [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b]
-    {W₁ : Space E n s} (V' : Space E b t') (α β : AutChar E) (f : 𝒮 (W₁.hom V')) (F : 𝒮 (W₁.hom W₁))
+lemma thetaOnRealData_boxProd_eq_mul {t' : b → ℤˣ} {W₁ : Space E n s} (V' : Space E b t')
+    (α β : AutChar E) (f : 𝒮 (W₁.hom V')) (F : 𝒮 (W₁.hom W₁))
     (c : Matrix b n (𝔸 E)) (g : G E s) (u : G E t') (φ : PairFock E s t') (v : PairFock E s s)
     (l : G E s) :
     thetaOnRealData W₁ (V'.sum W₁) α (α * β) (boxProd (homSigns_sum_target signs_comp_refl) f F)
@@ -512,22 +511,19 @@ lemma exists_blockSumOne_mul_mem_stdLevel {Y : GL b (𝔸 E)} {k : GL b (𝔸f E
   let Yk : Gf E b := ⟨Y.map (RingHom.snd (NumberField.InfinitePlace E → ℂ) (𝔸f E)) * k, hY⟩
   let w : Gf E b × Gf E n := (y.2⁻¹ * Yk, y'.2⁻¹)
   let Z : Matrix (b ⊕ n) b (𝔸f E) := fun j i ↦ (u⁻¹ * U.blockSumOne w).val.val j (Sum.inl i)
-  let Z₀ : Matrix (b ⊕ n) b (𝔸f E) := fromRows 1 0
   have hZ_int : IsIntMatrix (Ô E) Z := by
     simpa [Z, w, Yk, G.sum, U.sum, blockGL, IsIntMatrix, ← fromCols_fromRows_eq_fromBlocks,
       Matrix.mul_assoc, fromRows_map, fromCols_mul_fromRows] using h_int.mul hk.isIntMatrix
-  have hZ_orth : Zᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z = 1 :=
-    (congrArg toBlocks₁₁ (mem_unitaryGroupOf_iff.1 (u⁻¹ * U.blockSumOne w).prop)).trans
-        (by simp [← fromBlocks_one])
-  have hZ₀_int : IsIntMatrix (Ô E) Z₀ := by simp [Z₀, IsIntMatrix, ite_mem, Matrix.one_apply]
-  have hZ₀_orth : Z₀ᴴ * (1 : Matrix (b ⊕ n) (b ⊕ n) (𝔸f E)) * Z₀ = 1 := by
-    simp [Z₀, conjTranspose_fromRows_eq_fromCols_conjTranspose, fromCols_mul_fromRows]
-  obtain ⟨g₀, hg₀, h_cols⟩ : ∃ g₀ ∈ stdLevel E (b ⊕ n), g₀.val.val * Z = Z₀ :=
-    witt_Ô_of_orthonormal hZ_orth hZ₀_orth hZ_int hZ₀_int
-  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = g₀ * (u⁻¹ * U.blockSumOne w) :=
+  obtain ⟨d, hd, hd_cols⟩ := exists_stdLevel_eq_columns (u⁻¹ * U.blockSumOne w)
+    (Function.Embedding.inl : b ↪ b ⊕ n) hZ_int
+  have h_cols : ((d⁻¹ * (u⁻¹ * U.blockSumOne w)).val.val).toCols₁ = fromRows 1 0 := by
+    change d⁻¹.val.val * Z = _
+    rw [show Z = d.val.val.toCols₁ from Matrix.ext fun i j ↦ (hd_cols i j).symm]
+    exact (congrArg toCols₁ d.val.inv_val).trans (by ext (i | i) j : 1 <;> simp [Matrix.one_apply])
+  obtain ⟨w', hw'⟩ : ∃ w' : Gf E n, U.blockSumOne (1, w') = d⁻¹ * (u⁻¹ * U.blockSumOne w) :=
     (New.U.mem_range_sum_right fromBlocks_one isUnit_one).mpr h_cols
   refine ⟨(1, w') / w, ?_⟩
-  rwa [map_div, hw', ← mul_assoc, mul_div_cancel_right, inv_mul_cancel_right]
+  simpa [map_div, hw', ← mul_assoc] using (inv_mem hd)
 
 open scoped Classical in
 /-- Let `x` in `GL_b(𝔸_f)` have integral entries. The vector of `𝒮(Hom(W₁, V' ⊕ W₁))` given at the
@@ -838,6 +834,15 @@ lemma adeleMatrix_inv_sum_mul_mul_fromRows (y : G E t') (y' : G E s) (k : G E (t
       k⁻¹.adeleMatrix * fromRows (y⁻¹.adeleMatrix * Y) (0 : Matrix n b (𝔸 E)) := by
   simp [← map_inv, Matrix.mul_assoc, fromBlocks_mul_fromRows]
 
+/-- For the pair `(W₁, V')`, the theta functional `thetaOnRealData` for the character `𝔠` and for
+its inverse differ by the factor `𝔠.character (det y) ^ 2`. -/
+private lemma thetaOnRealData_twist_of_character (y : G E t') (β : AutChar E)
+    (f : 𝒮 (W₁.hom V')) (c : Matrix b n (𝔸 E)) (g : G E s) (φ : PairFock E s t') :
+    thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c (g, y) φ =
+      (𝔠.character.val y.det : ℂ) ^ 2 *
+        thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c (g, y) φ := by
+  simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
+
 open scoped Classical in
 /-- Let `D` split `X` as `W₁`, of even rank `n`, plus a hyperbolic space, let `lFrame` be the
 L-block of the dual frame at the ramified places of `𝔠`, and let
@@ -948,35 +953,10 @@ lemma exists_integral_thetaTerm_eq_of_periods {σ' : b ⊕ b ⊕ n ≃ m} {v : P
       invOnUnits 𝔠.semilocalChar (evalPlaces 𝔠.ramifiedPlaces (star x.det)) :=
     eq_of_div_eq_one (𝔠.invOnUnits_mul_finPart_div_star_eq_one det_unit)
   -- the two functionals of `(W₁, V')` differ by the factor `ν (det y) ^ 2`
-  have h_twist (β : AutChar E) (f : 𝒮 (W₁.hom V')) (c' : Matrix b n (𝔸 E)) (φ : PairFock E s t') :
-      thetaOnRealData W₁ V' (rankTwist 𝔠.character n) β f c' (g, y) φ =
-        (𝔠.character.val y.det : ℂ) ^ 2 * thetaOnRealData W₁ V' (rankTwist 𝔠.character⁻¹ n) β f c'
-          (g, y) φ := by
-    simp [thetaOnRealData, rankTwist, pairWeil, sq, mul_assoc]
-  rw [abs_inf, det_inf, ← cut_star, h_twist]
-  simp only [AutChar.spaceChar, rankTwist, hN, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-    mul_div_cancel_left₀, map_mul, map_inv, map_pow, baseChange_upsilonU1, card_sum, inv_pow,
-    Subgroup.coe_mul, InvMemClass.coe_inv, SubmonoidClass.coe_pow,
-    ContinuousMonoidHom.mul_apply, circleChar_inv_apply, _root_.mul_inv_rev,
-    ContinuousMonoidHom.pow_apply, Circle.coe_mul, Circle.coe_inv, Circle.coe_pow, inv_inv,
-    ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul,
-    GeneralLinearGroup.val_det_apply, det_y, AutChar.baseChange_toUnits, Units.inv_eq_val_inv,
-    coe_units_inv, Matrix.mul_assoc, Units.val_mul, HeckeChar.finPart,
-    ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.mk'_apply, MonoidHom.coe_comp,
-    MonoidHom.coe_ofClass, Function.comp_apply, Circle.toUnits_apply, Units.val_mk0,
-    G.adeleMatrix, B, κ₀]
-  rw [div_eq_mul_inv, div_eq_mul_inv, mul_inv, mul_inv, mul_inv, mul_inv, inv_inv, inv_inv,
-    pow_add _ (card b), pow_add _ (card b), mul_pow, ← pow_mul]
-  refine (mul_inv_cancel_right₀ (Units.ne_zero (vacuumFactor (isAdapted_homSource D V')))
-    _).symm.trans ?_
-  refine .trans ?_ (mul_inv_cancel_right₀ (pow_ne_zero (2 * N)
-    (mul_ne_zero (Circle.coe_ne_zero (υ.val (scaleIdele E • V'.x).det))
-      (Circle.coe_ne_zero (υ.val Y.det)))) _)
-  refine .trans ?_ (mul_inv_cancel_right₀ (pow_ne_zero (2 * N)
-    (Complex.ofReal_ne_zero.2 (ne_of_gt (Real.sqrt_pos.2 (ideleAbs_pos (x := Y.det)))))) _)
-  refine .trans ?_ (mul_inv_cancel_right₀
-    (Circle.coe_ne_zero (𝔠.character.baseChange.val Y.det)) _)
-  ring
+  rw [abs_inf, det_inf, ← cut_star, thetaOnRealData_twist_of_character]
+  simp [HeckeChar.finPart, rankTwist, AutChar.spaceChar, AutChar.baseChange_toUnits, det_y, κ₀, hN,
+    B, G.adeleMatrix, Matrix.mul_assoc]
+  field (disch := simp)
 
 /-- Let `D` split `X` as `W₁` plus a hyperbolic space, let `𝔠` be a tame character, let `v` be a
 Schwartz vector in the real (Fock) data `PairFock` of `(X, V' ⊕ W₁)`, and take the row datum
@@ -1075,7 +1055,7 @@ lemma exists_centreCoeff_eq_mul_of_isPeriodIdentity {σ' : b ⊕ b ⊕ n ≃ m}
     simpa [ρ', apply_ite Complex.re] using ite_nonneg (hρ₀ g.1) le_rfl
   have hρ'_ne : ∀ᶠ g : G E (t' ⊕ᵥ s) in nhds 1, (ρ' g).re ≠ 0 := by
     refine (hρ_ne_near_one.prod_nhds (isOpen_stdLevel.mem_nhds (one_mem _))).mono
-      fun g ⟨hg_inf, hg_fin⟩ ↦ ?_
+      fun g ⟨_, _⟩ ↦ ?_
     unfold ρ'
     rwa [ite_eq_left ⟨1, by rwa [map_one, one_mul]⟩]
   -- `R ≠ 0` is the constant of unfolding in stages for `ρ'`
@@ -1115,7 +1095,7 @@ lemma exists_centreCoeff_eq_mul_of_isPeriodIdentity {σ' : b ⊕ b ⊕ n ≃ m}
   · -- Outside the real class both coefficients vanish: for the large side either by the support
     -- of the slices or, when `t' = -1`, by the signs (`centreCoeff_eq_zero_of_not_representedBy`).
     rw [zero_small T h_real, mul_zero]
-    obtain h_supp | ⟨ht', ⟨i, hi⟩, h_neg⟩ := h_vanish_or_signs
+    obtain h_supp | ⟨ht', ⟨i, hi⟩, _⟩ := h_vanish_or_signs
     · exact zero_large T h_real h_supp
     refine centreCoeff_eq_zero_of_not_representedBy (.inr i) (fun τ ↦ ?_) hi (by simp [ht'])
       (rankTwist_eq_mul_of_splitting D) h_unit (by rwa [← ht']) int_large
@@ -1207,7 +1187,7 @@ lemma rowColExchangeIdentity_of_periods [IsBaseAdapted D₁] {σ' : b ⊕ b ⊕ 
       t' = -1 ∧ (∃ i : n, s i = 1) ∧ 2 * negCount s ≤ card n) :
     RowColExchangeIdentity X (V'.sum W₁) V' μ σ' v v' fun 𝔠 : SplitTameChar E μ ↦
       ‖period 𝔠‖ ^ 2 / lValueProdInt 𝔠 (card n / 2) := by
-  obtain ⟨K, hK, h_identity⟩ :=
+  obtain ⟨K, _, h_identity⟩ :=
     exists_thetaLarge_eq_smul_of_isPeriodIdentity X D D₁ V' (μ := μ) (σ' := σ') hn hρ₀
       hρ_ne_near_one hv hv'
       h_vanish_or_signs

@@ -1,5 +1,7 @@
 module
 
+public import TauCeti.Analysis.Complex.AppellHumbert.Positive
+import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -70,13 +72,9 @@ open FourierTransform Complex Module MeasureTheory QuotientAddGroup Fintype Quot
 
 variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
-  {χ f : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B] (hf : f ∈ B.thetaSpace χ)
+  {χ f : V → ℂ} [hB : IsAppellHumbert B χ]
 
-include hB hf
-
-omit hp
-
-omit hf
+include hB
 
 /-! ### Convergence of theta series -/
 
@@ -154,9 +152,7 @@ lemma IsAppellHumbert.summable_and_analyticAt_tsum {P : Type*} {b : P} [FinCompl
     exact ⟨by fun_prop, hq l⟩
   have h_analytic_integral :
       AnalyticAt ℂ (fun q ↦ ∫ l, term q l ∂Measure.count) (b, p) :=
-    analyticAt_of_eventually_differentiableAt
-      (eventually_differentiableAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop)
-        dominated)
+    analyticAt_integral (integrable_count_iff.2 g_summable.abs) (by fun_prop) dominated
   simpa [integral_count_eq_tsum] using h_analytic_integral
 
 /-- Let `L` be a full-rank lattice in a finite-dimensional complex space `V`, and let (B, χ) be
@@ -228,37 +224,29 @@ lemma IsAppellHumbert.linearPart_symm (u v : V) :
     B (I • u) v + I * B u v = B (I • v) u + I * B v u := by
   simpa [Complex.ext_iff, hB.re_symm, add_comm] using hB.re_symm (I • u) (I • v)
 
+section
+
+omit hB [IsFullRankLattice L]
+
+/-- Positivity of the Riemann form gives positivity of the bundled datum. -/
+lemma IsAppellHumbert.isPositive_toAppellHumbertData (h : IsAppellHumbert B χ)
+    (hp : IsPosRiemann B) :
+    h.toAppellHumbertData.IsPositive :=
+  TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
+    (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
+      simpa [IsAppellHumbert.toAppellHumbertData, ContinuousLinearMap.riemannForm_apply,
+        riemannForm_def] using hp.riemannForm_pos u hu)
+
+end
+
+variable [hp : IsPosRiemann B]
 include hp
 
 /-- For Appell–Humbert data (B, χ) (instance `hB`) whose Riemann form is positive (instance `hp`)
 there is a nonzero theta function of type (B, χ). -/
 lemma IsAppellHumbert.exists_mem_thetaSpace_ne_zero : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := by
-  -- `T` is minus the part of `B` that is complex-linear in the first variable, so that `B + T` is
-  -- hermitian, with the same Riemann form. Its Poincaré series is not zero at some point `(w, w)`.
-  let T : RealComplexForm V := (I / 2) • (B ∘L .lsmul ℝ ℂ I + I • B)
-  have T_symm {u v : V} : T u v = T v u :=
-    congrArg (fun w : ℂ ↦ I / 2 * w) (hB.linearPart_symm u v)
-  -- As `T` is symmetric, its Riemann form vanishes, and `(B + T, χ)` are Appell–Humbert data.
-  have h_riem : (B + T).riemannForm = B.riemannForm := by
-    ext u v
-    simp [riemannForm_def, T_symm]
-  have hB' : IsAppellHumbert (B + T) χ :=
-    { re_symm := fun u v ↦ by simp [hB.re_symm u v, T_symm]
-      norm_eq_one := hB.norm_eq_one
-      semicharacter := by simpa [h_riem] using hB.semicharacter }
-  -- The real part of `(B + T) x x` is `π E(x, i x)`, positive for `x ≠ 0`.
-  have h_re (x : V) : ((B + T) x x).re = Real.pi * B.riemannForm x (I • x) := by
-    simp [T, riemannForm_def, field]
-    ring
-  have pos : ∀ x ≠ 0, 0 < ((B + T) x x).re := fun x hx ↦ by
-    rw [h_re x]
-    exact mul_pos Real.pi_pos (hp.riemannForm_pos x hx)
-  obtain ⟨-, -, series_mem, -, w, hw⟩ := hB'.poincareSeries_mem_thetaSpace_and_quotMean pos
-  -- A factor without zeros carries theta functions for `B + T` to theta functions for `B`.
-  have mem : (fun z ↦ ((B z z - (B + T) z z) / 2).exp * (B + T).poincareSeries χ w z) ∈
-      B.thetaSpace χ :=
-    hB'.exp_mul_mem_thetaSpace hB h_riem (fun _ _ ↦ rfl) (series_mem w)
-  exact ⟨_, mem, fun h_zero ↦ mul_ne_zero (exp_ne_zero _) hw (congrFun h_zero w)⟩
+  obtain ⟨g, hg, hg_ne⟩ := (hB.isPositive_toAppellHumbertData hp).exists_mem_thetaSpace_ne_zero
+  exact ⟨g, hB.mem_thetaSpace_toAppellHumbertData.mp hg, hg_ne⟩
 
 /-- For Appell–Humbert data (B, χ) with positive Riemann form (instances `hB`, `hp`), `L` has finite
 index in its dual lattice, as both are full lattices. -/
@@ -389,6 +377,52 @@ private lemma pairingMean_eq_zero_of_eq_zero {n : ℕ}
       (isBounded_iff_forall_norm_le.mpr ⟨1, Set.forall_mem_range.mpr h_bound⟩) b 0
   simpa [pairingMean_neg, h_zero, conj_mul', sq, norm_exp] using congrArg norm h_const
 
+omit hp in
+/-- Let `(B, χ)` be Appell–Humbert data for a full-rank lattice `L` in `V`, and let `s` and `t` be
+`n`-tuples of theta functions of type `(B, χ)`. If the pairing mean of the shift of `s` by each
+chosen coset representative of `B.dualLattice / L` with `t` vanishes at `0`, then for every `b : V`
+and `a ∈ B.dualLattice`, the Fourier coefficient of `pairingIntegrand t s b` at the character
+`x ↦ 𝐞 (B.riemannForm x a)` vanishes. -/
+private lemma IsAppellHumbert.quotMean_pairingIntegrand_eq_zero {n : ℕ}
+    {s t : Fin n → B.thetaSpace χ}
+    (ht : ∀ q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+      pairingMean (thetaShiftEnd q.out ∘ s) t 0 = 0)
+    (b : V) (a : B.dualLattice) :
+    quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
+  -- The chosen representative of the class of `a` is `a + l` with `l ∈ L`.
+  obtain ⟨⟨l, hl : (l : V) ∈ L⟩, out_eq⟩ := mk_out_eq_add (L.submoduleOf _).toAddSubgroup a
+  have inner_zero : pairingMean (thetaShiftEnd (a + l) ∘ s) t 0 = 0 := by
+    rw [← out_eq]
+    exact ht _
+  have shifted : pairingMean t (thetaShiftEnd (a + l) ∘ s) (b - a) = 0 :=
+    pairingMean_eq_zero_of_eq_zero inner_zero (b - a)
+  -- Translating `s i` by `a + l` gives `χ l`, a phase and the translate by `a`; moving that past
+  -- the translation by `x` gives the character `𝐞 (E(x, a))` (`thetaShift_comm`), and evaluating
+  -- at `b - a` moves the argument back to `b`.
+  have h_term (x : V) (i : Fin n) :
+      B.thetaShift x ((thetaShiftEnd (a + l) ∘ s) i : V → ℂ) (b - a) =
+        exp (-(Real.pi * I * B.riemannForm a l)) * χ l * 𝐞 (B.riemannForm x a) *
+          exp (-(B a (b - a) + B a a / 2)) * B.thetaShift x (s i) b := by
+    rw [Function.comp_apply, LinearMap.coe_restrict_apply, Submodule.coe_add,
+      hB.thetaShift_add_eq_smul_of_mem (s i).prop (a : V) hl, map_smul, Pi.smul_apply,
+      hB.thetaShift_comm x (a : V), Pi.smul_apply, thetaShift_apply_apply (a := (a : V)),
+      sub_add_cancel, smul_eq_mul, smul_eq_mul]
+    ring
+  -- So the integrand is `c` times `𝐞 (E(x, a))` times the integrand for `s` at `b`.
+  let c : ℂ := exp (linearPartForm B (b - a) (b - a) / 2) * exp (-(B a (b - a) + B a a / 2)) *
+      (exp (-(Real.pi * I * B.riemannForm a l)) * χ l) / exp (linearPartForm B b b / 2)
+  have hc_ne : c ≠ 0 := by simp [c, hB.ne_zero hl]
+  have h_integrand : pairingIntegrand t (thetaShiftEnd (a + l) ∘ s) (b - a) =
+      fun x ↦ c * (𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) := by
+    funext x
+    simp only [pairingIntegrand, h_term, c, mul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    field_simp
+  have h_mean : c * quotMean L.toAddSubgroup
+      (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
+    rwa [← quotMean_const_mul, ← h_integrand]
+  exact (mul_eq_zero.mp h_mean).resolve_left hc_ne
+
 /-- Upper bound for the dimension. Let `(B, χ)` be Appell–Humbert data with positive Riemann form
 for a full-rank lattice `L` in `V`. If there are `n` linearly independent theta functions `s i` of
 type `(B, χ)`, then there is an injective `ℂ`-linear map from `n`-tuples of such theta functions to
@@ -421,41 +455,8 @@ lemma IsAppellHumbert.exists_injective_to_dual_quotient {n : ℕ} {s : Fin n →
   -- coefficient of `pairingIntegrand t s b` at the character of `a`; changing `a` by an element of
   -- `L` only changes the factor.
   have coef_zero (b : V) (a : B.dualLattice) :
-      quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) =
-        0 := by
-    -- The chosen representative of the class of `a` is `a + l` with `l ∈ L`.
-    obtain ⟨⟨l, hl : (l : V) ∈ L⟩, out_eq⟩ := mk_out_eq_add (L.submoduleOf _).toAddSubgroup a
-    have inner_zero : pairingMean (thetaShiftEnd (a + l) ∘ s) t 0 = 0 := by
-      rw [← out_eq]
-      exact congrFun ht _
-    have shifted : pairingMean t (thetaShiftEnd (a + l) ∘ s) (b - a) = 0 :=
-      pairingMean_eq_zero_of_eq_zero inner_zero (b - a)
-    -- Translating `s i` by `a + l` gives `χ l`, a phase and the translate by `a`; moving that past
-    -- the translation by `x` gives the character `𝐞 (E(x, a))` (`thetaShift_comm`), and evaluating
-    -- at `b - a` moves the argument back to `b`.
-    have h_term (x : V) (i : Fin n) :
-        B.thetaShift x ((thetaShiftEnd (a + l) ∘ s) i : V → ℂ) (b - a) =
-          exp (-(Real.pi * I * B.riemannForm a l)) * χ l * 𝐞 (B.riemannForm x a) *
-            exp (-(B a (b - a) + B a a / 2)) * B.thetaShift x (s i) b := by
-      rw [Function.comp_apply, LinearMap.coe_restrict_apply, Submodule.coe_add,
-        hB.thetaShift_add_eq_smul_of_mem (s i).prop (a : V) hl, map_smul, Pi.smul_apply,
-        hB.thetaShift_comm x (a : V), Pi.smul_apply, thetaShift_apply_apply (a := (a : V)),
-        sub_add_cancel, smul_eq_mul, smul_eq_mul]
-      ring
-    -- So the integrand is `c` times `𝐞 (E(x, a))` times the integrand for `s` at `b`.
-    let c : ℂ := exp (linearPartForm B (b - a) (b - a) / 2) * exp (-(B a (b - a) + B a a / 2)) *
-        (exp (-(Real.pi * I * B.riemannForm a l)) * χ l) / exp (linearPartForm B b b / 2)
-    have hc_ne : c ≠ 0 := by simp [c, hB.ne_zero hl]
-    have h_integrand : pairingIntegrand t (thetaShiftEnd (a + l) ∘ s) (b - a) =
-        fun x ↦ c * (𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) := by
-      funext x
-      simp only [pairingIntegrand, h_term, c, mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      field_simp
-    have h_mean : c * quotMean L.toAddSubgroup
-        (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
-      rwa [← quotMean_const_mul, ← h_integrand]
-    exact (mul_eq_zero.mp h_mean).resolve_left hc_ne
+      quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 :=
+    hB.quotMean_pairingIntegrand_eq_zero (congrFun ht) b a
   -- So `pairingIntegrand t s` vanishes, which says that `∑ i, conj (t i y) • s i = 0`.
   ext i y
   have relation : ∑ i, conj ((t i : V → ℂ) y) • s i = 0 := by
@@ -752,11 +753,15 @@ lemma ThetaTori.mem_thetaSpace_iff_normalizedShift :
     fieldEq]
   exact forall₂_congr fun l _ ↦ forall_congr' fun z ↦ by rw [mul_right_comm (cexp _) (cexp (B l z))]
 
+section CanonicalMultiplier
+
+variable (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
+include adj
+
 /-- Let E be the Riemann form of `B`. If b + b* = 1 for E, that is E(bu, w) + E(u, bw) = E(u, w)
 (hypothesis `adj`), the real part of `B` is symmetric and E(b L, L) is integral, then `B` and the
 canonical multiplier are Appell–Humbert data for L. -/
 lemma ThetaTori.isAppellHumbert_canonicalMultiplier
-    (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
     (re_symm : ∀ u w : V, (B u w).re = (B w u).re)
     (h_int : ∀ l ∈ L, ∀ m ∈ L, ∃ n : ℤ, B.riemannForm (b l) m = n) :
     IsAppellHumbert B (canonicalMultiplier B b) := by
@@ -776,9 +781,7 @@ lemma ThetaTori.isAppellHumbert_canonicalMultiplier
 
 /-- Heisenberg law: if (L, B, χ) are Appell–Humbert data and E(bu, w) + E(u, bw) = E(u, w), the
 normalised translation by y followed by that by x is exp(2πi E(bx, y)) times that by x + y. -/
-lemma IsAppellHumbert.normalizedShift_normalizedShift
-    (adj : ∀ u w : V, B.riemannForm (b u) w = B.riemannForm u w - B.riemannForm u (b w))
-    {χ : V → ℂ} (h : IsAppellHumbert B χ) :
+lemma IsAppellHumbert.normalizedShift_normalizedShift {χ : V → ℂ} (h : IsAppellHumbert B χ) :
     normalizedShift B b x (normalizedShift B b y f) =
       B.riemannPhase (b x) y • normalizedShift B b (x + y) f := by
   -- The translations compose with the factor `exp (π i E(x, y))` (`thetaShift_thetaShift`); the
@@ -799,6 +802,8 @@ lemma IsAppellHumbert.normalizedShift_normalizedShift
     ring
   simp only [normalizedShift, LinearMap.smul_apply, map_smul, h.thetaShift_thetaShift x y,
     smul_smul, h_mult]
+
+end CanonicalMultiplier
 
 end New
 
