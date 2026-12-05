@@ -621,7 +621,7 @@ private lemma lowestKType_eq_of_order {n : Type} [Fintype n]
 `500 n³ + A + n + 1 < γ`, any parameter `l` satisfying
 `l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a})` has large gap `A`, decreases along `o`
 within each sign block, and increases from sign `1` to sign `-1`. -/
-private lemma hasLargeGap_and_order_of_hasHolGap {n : Type} [Fintype n] [DecidableEq n]
+private lemma hasLargeGap_and_order_of_hasHolGap {n : Type} [Fintype n]
     {ε : n → ℤˣ} {o : n → ℤ} (ho : IsPosFirstOrder ε o) {A γ : ℕ} {w : n → ℤ}
     (hw_dom : IsKDominant ε o w) (hw_gap : HasHolGap ε w γ)
     (hγ : 500 * Fintype.card n ^ 3 + A + Fintype.card n + 1 < γ) {l : HCParam ε}
