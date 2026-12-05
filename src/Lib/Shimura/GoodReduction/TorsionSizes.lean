@@ -9,6 +9,7 @@ public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Topology
 import Lib.Shimura.ComplexTheta.DimensionFormula
 import TauCeti.Analysis.Complex.AppellHumbert.Torsion.Sizes
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # Sizes of theta functions at torsion points: products, bounds and shift bounds
@@ -137,10 +138,6 @@ lemma sizeAt_pow : (n • B).sizeAt v (f ^ n) = B.sizeAt v f ^ n := by
   ext
   simp [sizeAt]
 
-/-- An `n`-th root of unity `ζ` in `ℂ`, with `n ≠ 0`, has valuation `v ζ = 1`. -/
-lemma valuation_eq_one_of_pow_eq_one {ζ : ℂ} (hn : n ≠ 0) (hζ : ζ ^ n = 1) : v ζ = 1 := by
-  simpa [hn] using congrArg v hζ
-
 /-- Let `B` carry an Appell–Humbert datum (`New.IsAppellHumbert`), with Riemann form `E`. At torsion
 points `a`, `b` the number `exp (π i E(a, b))` is a root of unity, so it has valuation `1`. -/
 lemma _root_.New.IsAppellHumbert.valuation_exp_riemannForm (hB : IsAppellHumbert B χ)
@@ -149,7 +146,7 @@ lemma _root_.New.IsAppellHumbert.valuation_exp_riemannForm (hB : IsAppellHumbert
   obtain ⟨n, hn, ha⟩ := mem_torsionPoints_iff.mp a.property
   obtain ⟨m, hm, hb⟩ := mem_torsionPoints_iff.mp b.property
   -- `n • a` and `m • b` lie in `L`, so the exponential is a root of unity
-  exact valuation_eq_one_of_pow_eq_one (n := 2 * n * m) (by simp [hn, hm])
+  exact v.map_eq_one_of_pow_eq_one (n := 2 * n * m) (by simp [hn, hm])
     (hB.exp_riemannForm_pow_eq_one ha hb)
 
 /-- The size at `x` of the translate `B.thetaShift w f` is the size of `f` at `x + w`, for torsion
@@ -171,7 +168,7 @@ lemma factorsThrough_mkQ_of_mem_sizes (hφ : φ ∈ B.sizes v) :
     B.sizeAt v f x = B.sizeAt v (B.thetaShift (x - y : torsionPoints L) f) y := by
       rw [hAH.sizeAt_thetaShift, add_sub_cancel]
     _ = B.sizeAt v f y := by
-      simp [thetaShift_of_mem hf hxy, valuation_eq_one_of_pow_eq_one hn (hχ _ hxy), sizeAt]
+      simp [thetaShift_of_mem hf hxy, v.map_eq_one_of_pow_eq_one hn (hχ _ hxy), sizeAt]
 
 /-- Let `φ` and `ψ` be sizes of degrees `B` and `B'`. For every torsion point `w` the function
 `x ↦ φ x * ψ (x + w)` is a size of degree `B + B'`. -/
