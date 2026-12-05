@@ -107,29 +107,37 @@ private lemma integrable_weilMatrixCoeff_vacElem [DecidableEq m] (h_rank : 2 * c
   rfl
 
 omit [WeilData E] [Fintype m] in
-/-- Decomposing `G E 1` into the left cosets of the subgroup `L` of elements whose finite part is
-integral at every place, the integrals of an integrable function `Φ` over the translated cosets
-`((cosetRep q).val : G E 1) * L` sum to `∫ g, Φ g`. -/
+/-- The subgroup of `G E 1` consisting of points whose finite part is integral at every place. -/
+private abbrev integralFinSubgroup : Subgroup (G E (1 : n → ℤˣ)) :=
+  (localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n))
+
+omit [WeilData E] [Fintype m] in
+/-- The subgroup `integralFinSubgroup` of points with everywhere-integral finite part is open. -/
+private lemma isOpen_integralFinSubgroup :
+    IsOpen (integralFinSubgroup (E := E) (n := n) : Set (G E (1 : n → ℤˣ))) :=
+  (isOpen_coe_localLevel (E := E) (n := n) Set.univ).preimage continuous_snd
+
+omit [WeilData E] [Fintype m] in
+/-- Decomposing `G E 1` into the left cosets of `integralFinSubgroup`, the integrals of an
+integrable function `Φ` over the translated cosets `((cosetRep q).val : G E 1) * L` sum to
+`∫ g, Φ g`. -/
 private lemma hasSum_setIntegral_cosetRep_mul {Φ : G E (1 : n → ℤˣ) → ℝ} (hΦ : Integrable Φ) :
     HasSum (fun q : Gf E n ⧸ localLevel n Set.univ ↦
-      ∫ g in ((localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n)) :
-        Set (G E (1 : n → ℤˣ))), Φ (((cosetRep q).val : G E 1) * g)) (∫ g, Φ g) := by
+      ∫ g in (integralFinSubgroup (E := E) (n := n) : Set (G E (1 : n → ℤˣ))),
+        Φ (((cosetRep q).val : G E 1) * g)) (∫ g, Φ g) := by
   classical
-  -- Cut the group into the cosets of `L`, the points whose finite part is integral everywhere.
-  let L : Subgroup (G E (1 : n → ℤˣ)) :=
-    (localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n))
+  -- Cut the group into the cosets of `integralFinSubgroup`.
   let r (q : Gf E n ⧸ localLevel n Set.univ) : G E (1 : n → ℤˣ) := ((cosetRep q).val : G E 1)
-  have hL_open : IsOpen (L : Set (G E (1 : n → ℤˣ))) :=
-    (isOpen_coe_localLevel (E := E) (n := n) Set.univ).preimage continuous_snd
   have mem_L (q : Gf E n ⧸ localLevel n Set.univ) (g : G E (1 : n → ℤˣ)) :
-      (r q)⁻¹ * g ∈ L ↔ q = (g.2 : Gf E n ⧸ localLevel n Set.univ) := by
-    have h_snd : (r q)⁻¹ * g ∈ L ↔ ((cosetRep q).val)⁻¹ * g.2 ∈ localLevel n Set.univ := by
-      simp [L, r]
+      (r q)⁻¹ * g ∈ integralFinSubgroup ↔ q = (g.2 : Gf E n ⧸ localLevel n Set.univ) := by
+    have h_snd : (r q)⁻¹ * g ∈ integralFinSubgroup ↔
+        ((cosetRep q).val)⁻¹ * g.2 ∈ localLevel n Set.univ := by
+      simp [integralFinSubgroup, r]
     rw [h_snd, ← QuotientGroup.eq, mk_cosetRep]
-  have hr (g : G E (1 : n → ℤˣ)) : ∃! q, (r q)⁻¹ * g ∈ L :=
+  have hr (g : G E (1 : n → ℤˣ)) : ∃! q, (r q)⁻¹ * g ∈ integralFinSubgroup :=
     ⟨g.2, (mem_L _ g).2 rfl, fun q hq ↦ (mem_L q g).1 hq⟩
   have := countable_quotient_localLevel (E := E) (n := n) Set.univ
-  exact hasSum_setIntegral_mul_of_existsUnique hL_open.measurableSet hr hΦ
+  exact hasSum_setIntegral_mul_of_existsUnique isOpen_integralFinSubgroup.measurableSet hr hΦ
 
 section Summability
 
@@ -148,20 +156,19 @@ lemma summable_norm_vacuumCoeff_univ :
   let f : 𝒮 (S.hom T) := (S.hom T).vacElem
   have h_coeff : Integrable fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g :=
     integrable_weilMatrixCoeff_vacElem h_rank
-  let L : Subgroup (G E (1 : n → ℤˣ)) :=
-    (localLevel n Set.univ).comap (MonoidHom.snd (GInf E (1 : n → ℤˣ)) (Gf E n))
-  have hL_open : IsOpen (L : Set (G E (1 : n → ℤˣ))) :=
-    (isOpen_coe_localLevel (E := E) (n := n) Set.univ).preimage continuous_snd
   have h_sum := hasSum_setIntegral_cosetRep_mul h_coeff.norm
-  -- On `L` the vacuum coefficient comes out of the modulus.
+  -- On `integralFinSubgroup` the vacuum coefficient comes out of the modulus.
   have hf_vac : projOn (S.hom T) Set.univ f = f := projOn_vacElem _
-  set I : ℝ := ∫ g in (L : Set (G E (1 : n → ℤˣ))), ‖weilMatrixCoeff 1 f f g‖
+  set I : ℝ :=
+    ∫ g in (integralFinSubgroup (E := E) (n := n) : Set (G E (1 : n → ℤˣ))),
+      ‖weilMatrixCoeff 1 f f g‖
   have h_terms (q : Gf E n ⧸ localLevel n Set.univ) :
-      ∫ g in (L : Set (G E (1 : n → ℤˣ))),
+      ∫ g in (integralFinSubgroup (E := E) (n := n) : Set (G E (1 : n → ℤˣ))),
           ‖weilMatrixCoeff 1 f f (((cosetRep q).val : G E 1) * g)‖ =
         ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ * I := by
     rw [← integral_const_mul]
-    refine setIntegral_congr_fun hL_open.measurableSet fun g (hg : g.2 ∈ localLevel n Set.univ) ↦ ?_
+    refine setIntegral_congr_fun isOpen_integralFinSubgroup.measurableSet
+      fun g (hg : g.2 ∈ localLevel n Set.univ) ↦ ?_
     simp only [weilMatrixCoeff_mul 1 hf_vac (by simp [Gf.mem_supportedOn]) hg, norm_mul]
   have h_pos : 0 < I := integral_norm_weilMatrixCoeff_localLevel_pos h_coeff
   exact (summable_mul_right_iff h_pos.ne').1 (h_sum.congr_fun fun q ↦ (h_terms q).symm).summable
