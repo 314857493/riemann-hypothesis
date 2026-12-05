@@ -90,32 +90,16 @@ lemma sum_moebius_simClassOf_endOnSub :
   rw [← moebius_mul_constOne]
   simp [mul_simClassOf, finsum_eq_sum_of_fintype]
 
+private lemma hallEquiv_moebius :
+    hallEquiv (moebius : Hall k) = TauCeti.HallAlgebra.moebius :=
+  TauCeti.HallAlgebra.isUnit_constOne.mul_right_cancel <| by
+    rw [TauCeti.HallAlgebra.moebius_mul_constOne, ← hallEquiv_constOne, ← hallEquiv_mul,
+      moebius_mul_constOne, hallEquiv_one]
+
 /-- An endomorphism at whose class `μ` does not vanish is semisimple. -/
 lemma isSemisimple_of_moebius_ne_zero (h_mu_ne : moebius (simClassOf g) ≠ 0) : g.IsSemisimple := by
-  classical
-  let : Fintype g.invtSubmodule := fintypeStableSubspace
-  let : LocallyFiniteOrder g.invtSubmodule := Fintype.toLocallyFiniteOrder
-  have h_inv := IncidenceAlgebra.moebius_inversion_bot (𝕜 := ℂ)
-    (fun U : g.invtSubmodule ↦ moebius (simClassOf (endOnSub U)))
-    (fun U ↦ if U = ⊥ then 1 else 0) (fun X ↦ ?_) ⊤
-  · have h_top : simClassOf (endOnSub (⊤ : g.invtSubmodule)) = simClassOf g :=
-      simClassOf_eq_of_equiv topEquiv fun _ ↦ rfl
-    rw [h_top] at h_inv
-    refine g.isSemisimple_of_moebius_ne_zero ?_
-    rw [g.moebius_ofEnd_eq_mu]
-    simpa [h_inv] using h_mu_ne
-  · have h_sub : ∀ v : (X : Submodule k V),
-        (X : Submodule k V).subtype (endOnSub X v) = g ((X : Submodule k V).subtype v) := by aesop
-    have h_reindex (F : StableSubspace (endOnSub X) → ℂ) :
-        ∑ W, F W = ∑ U : StableSubspace g, if (U : Submodule k V) ≤ X then
-          F (comap (X : Submodule k V).subtype h_sub U) else 0 := by
-      simpa [sum_filter] using sum_comap (g := endOnSub X) (X : Submodule k V).subtype h_sub F
-    rw [← Finset.filter_ge_eq_Iic]
-    change (if X = ⊥ then 1 else 0) =
-      ∑ U ∈ univ.filter fun U : StableSubspace g ↦ U.val ≤ X.val, moebius (simClassOf U.endOnSub)
-    by_cases hX : X = ⊥ <;>
-      simpa +contextual [hX, h_reindex, sum_filter] using
-        (sum_moebius_simClassOf_endOnSub (g := endOnSub X)).symm
+  apply Module.End.isSemisimple_of_moebius_ne_zero g
+  rwa [← hallEquiv_moebius, hallEquiv_apply, simClassEquiv_symm_ofEnd]
 
 /-- The Möbius value of an orbit of dimension 0 is 1. -/
 @[simp]
@@ -179,12 +163,6 @@ lemma blockAverage_mulMoebius (a b : SimClass k) :
   · -- and it conjugates the block triangular map to `b ⊕ a`; `↓`: membership in `⊥.prod ⊤` has
     -- to be split before the other lemmas act
     simp_all [Prod.ext_iff, ↓mem_prod, DFunLike.ext_iff, projection_apply_of_mem_left]
-
-private lemma hallEquiv_moebius :
-    hallEquiv (moebius : Hall k) = TauCeti.HallAlgebra.moebius :=
-  TauCeti.HallAlgebra.isUnit_constOne.mul_right_cancel <| by
-    rw [TauCeti.HallAlgebra.moebius_mul_constOne, ← hallEquiv_constOne, ← hallEquiv_mul,
-      moebius_mul_constOne, hallEquiv_one]
 
 /-- `μ` takes real values: each value is its own complex conjugate. -/
 @[simp]
