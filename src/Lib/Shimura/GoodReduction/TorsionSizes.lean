@@ -4,6 +4,7 @@ import Mathlib.Tactic.Linarith.NNRealPreprocessor -- shake: keep (`nlinarith` ov
 import Mathlib.Algebra.GroupWithZero.Torsion
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+public import TauCeti.Algebra.Module.Torsion.Int
 public import Lib.Shimura.ComplexTheta.AppellHumbertData
 import Lib.General.Topology
 import Lib.Shimura.ComplexTheta.DimensionFormula
@@ -53,11 +54,7 @@ variable {V : Type} [FinComplexSpace V] {L : Submodule ℤ V}
 
 /-! ### Definitions -/
 
-/-- The ℤ-submodule of the vectors a of V with na in L for some n ≠ 0: the preimage in V of the
-torsion subgroup of V/L. -/
-def torsionPoints (L : Submodule ℤ V) : Submodule ℤ V :=
-  ((torsion' ℤ (V ⧸ L) (nonZeroDivisors ℕ)).comap L.mkQ).copy {a : V | ∃ n ≠ (0 : ℕ), n • a ∈ L}
-    (by simp [← mk_smul])
+export Submodule (torsionPoints)
 
 variable (v : Valuation ℂ ℝ≥0) (B B' : LatticeForm L)
 
@@ -149,8 +146,8 @@ points `a`, `b` the number `exp (π i E(a, b))` is a root of unity, so it has va
 lemma _root_.New.IsAppellHumbert.valuation_exp_riemannForm (hB : IsAppellHumbert B χ)
     (a b : torsionPoints L) :
     v (exp (Real.pi * I * B.riemannForm a b)) = 1 := by
-  obtain ⟨a, n, hn, ha⟩ := a
-  obtain ⟨b, m, hm, hb⟩ := b
+  obtain ⟨n, hn, ha⟩ := mem_torsionPoints_iff.mp a.property
+  obtain ⟨m, hm, hb⟩ := mem_torsionPoints_iff.mp b.property
   -- `n • a` and `m • b` lie in `L`, so the exponential is a root of unity
   exact valuation_eq_one_of_pow_eq_one (n := 2 * n * m) (by simp [hn, hm])
     (hB.exp_riemannForm_pow_eq_one ha hb)
@@ -182,7 +179,7 @@ lemma mul_shift_mem_sizes (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v) (w 
     (fun x : ↥(torsionPoints L) ↦ φ x * ψ (x + w)) ∈ (B + B').sizes v := by
   obtain @⟨χ, f, ⟨hB, hB_pos, n, hn, hχ⟩, hf⟩ := hφ
   obtain @⟨χ', g, ⟨hB', hB'_pos, m, hm, hχ'⟩, hg⟩ := hψ
-  obtain ⟨w, r, hr, hrw⟩ := w
+  obtain ⟨r, hr, hrw⟩ := mem_torsionPoints_iff.mp w.property
   -- The product is the size of `f` times the translate of `g` by `w`. Translation twists the
   -- multiplier of `g` by `B'.riemannPhase l w`, a root of unity because a multiple `r • w` lies in
   -- `L`.
@@ -195,11 +192,11 @@ lemma mul_shift_mem_sizes (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v) (w 
     simpa [mul_pow, pow_mul, pow_right_comm _ n, ← exp_nsmul, hχ l hl, hχ' l hl, mul_assoc] using
       hB'.exp_riemannForm_pow_eq_one (nsmul_mem hl (n * m)) hrw
   have h_ample : IsAmpleType (B + B') (χ * fun l ↦ χ' l * B'.riemannPhase l w) :=
-    ⟨hB.add (.mul_riemannPhase w), h_pos, n * m * r, mul_ne_zero (mul_ne_zero hn hm) hr, h_order⟩
+    ⟨hB.add (.mul_riemannPhase (w : V)), h_pos, n * m * r, mul_ne_zero (mul_ne_zero hn hm) hr, h_order⟩
   have h_eq : (B + B').sizeAt v (f * B'.thetaShift w g) =
-      fun x : ↥(torsionPoints L) ↦ B.sizeAt v f x * B'.sizeAt v g (x + ⟨w, r, hr, hrw⟩) := by
+      fun x : ↥(torsionPoints L) ↦ B.sizeAt v f x * B'.sizeAt v g (x + w) := by
     funext x
-    rw [sizeAt_mul, Pi.mul_apply, hB'.sizeAt_thetaShift ⟨w, r, hr, hrw⟩ x]
+    rw [sizeAt_mul, Pi.mul_apply, hB'.sizeAt_thetaShift w x]
   exact h_eq.subst (IsSize.of_mem_thetaSpace h_ample (mul hf (hB'.thetaShift_mem hg w)))
 
 /-- If `(B, χ)` and `(B', ζ)` satisfy `New.ThetaTori.IsAmpleType` and the Riemann form of
@@ -222,10 +219,6 @@ lemma finite_range_nsmul_torsion {α : Type*} {p : torsionPoints L → α} (hn :
     (hp : p.FactorsThrough fun x : ↥(torsionPoints L) ↦ L.mkQ x) :
     (range fun x : L.comap (n • (torsionPoints L).subtype) ↦ p x).Finite := by
   have : HasUniqueDiv V := .of_isTorsionFree ℂ V
-  have hL : torsionPoints L = L.torsionPoints := by
-    ext a; exact Submodule.mem_torsionPoints_iff.symm
-  generalize hT : torsionPoints L = T at p hp ⊢
-  rw [hL] at hT; subst hT
   exact Submodule.finite_range_on_nsmul_torsionPoints_of_factorsThrough_mkQ hn hp
 
 /-- A full-rank lattice `L` in `V` is cocompact: some compact set meets every coset of `L`. -/
@@ -273,7 +266,7 @@ lemma dense_torsionPoints : Dense (torsionPoints L : Set V) := by
   -- For `d = n⁻¹ • 1`, the map `c = n • 1` is a left inverse.
   refine dense_of_small_mesh (L := L) <|
     h_mesh.frequently ((eventually_ne_atTop 0).frequently.mono fun n hn ↦ ?_)
-  refine ⟨n, fun y ↦ ?_, fun _ hy ↦ ⟨n, hn, hy⟩⟩
+  refine ⟨n, fun y ↦ ?_, fun _ hy ↦ mem_torsionPoints_iff.mpr ⟨n, hn, hy⟩⟩
   simp [← smul_assoc, hn]
 
 /-- A continuous function that vanishes on the torsion points is zero. -/
@@ -333,9 +326,8 @@ lemma bddAbove_of_mem_sizes : BddAbove (range φ) := by
   have hbdd := TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes (v := v) (B := B)
     (TauCeti.AppellHumbertData.mem_thetaSizes_iff.mpr ⟨D, rfl, hD, g,
       h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mpr hg, rfl⟩)
-  refine hbdd.mono ?_
-  rintro _ ⟨x, rfl⟩
-  refine ⟨⟨x.1, Submodule.mem_torsionPoints_iff.mpr x.2⟩, ?_⟩
+  convert hbdd using 2
+  ext x
   simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
 
 /-- Each value `φ x` of a size `φ` of degree `B` (an element of `LatticeForm.sizes`) is at most
@@ -372,7 +364,7 @@ lemma mul_le_iSup_of_hasShiftBound (hψ : ψ ∈ B'.sizes v)
   let ρ (k : ℕ) : ℝ≥0 := ⨆ z, φ z * ψ (z + (w + k • d))
   have h_le (k : ℕ) (z : torsionPoints L) : φ z * ψ (z + (w + k • d)) ≤ ρ k :=
     le_iSup_of_mem_sizes (mul_shift_mem_sizes hφ hψ _) z
-  obtain ⟨n, hn, hnd⟩ := d.property
+  obtain ⟨n, hn, hnd⟩ := mem_torsionPoints_iff.mp d.property
   -- `n • d` lies in the lattice, and sizes are periodic
   have h_per : ρ 0 = ρ n :=
     iSup_congr fun z ↦
@@ -429,11 +421,11 @@ lemma exists_torsion_thetaShift_mul_mem {ζ : V → ℂ} (hB : IsAppellHumbert B
   obtain ⟨N, hN, hNL⟩ := hB.exists_nsmul_mem_of_mem_dualLattice (hp := h_pos)
   let u₀ : V := (B.riemannForm.toDual h_pos.nondegenerate).symm (B'.riemannForm t)
   have hu₀ (y : V) : B.riemannForm u₀ y = B'.riemannForm t y := by simp [u₀]
-  obtain ⟨r, hr, hrt⟩ := t.property
+  obtain ⟨r, hr, hrt⟩ := mem_torsionPoints_iff.mp t.property
   have h_dual : r • u₀ ∈ B.dualLattice := fun l hl ↦ by
     simpa [hu₀] using hζ.le_dualLattice hrt l hl
-  let u : torsionPoints L := ⟨u₀, N * r, mul_ne_zero hN hr,
-    by simpa [mul_smul] using hNL _ h_dual⟩
+  let u : torsionPoints L := ⟨u₀, mem_torsionPoints_iff.mpr
+    ⟨N * r, mul_ne_zero hN hr, by simpa [mul_smul] using hNL _ h_dual⟩⟩
   refine ⟨u, ?_⟩
   -- The exponents `E'(l, u - t)` and `E(l, u) - E'(l, u)` that twist the multipliers cancel.
   suffices B'.thetaShift (u - t) f * (B + -B').thetaShift u g ∈ (B' + (B + -B')).thetaSpace χ by

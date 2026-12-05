@@ -945,13 +945,15 @@ form `B` on the lattice `x.periodLattice` (a norm other than `1` means every siz
 vanishes on the torsion points, hence everywhere). -/
 private lemma thetaNorm_one_eq_one (B : LatticeForm x.periodLattice) {f : V → ℂ}
     (hf : Differentiable ℂ f) (hf_ne : f ≠ 0) : B.thetaNorm 1 f = 1 := by
-  by_contra h_nm
-  have h_not_greatest : ¬IsGreatest (range (B.sizeAt 1 f)) 1 := mt IsGreatest.csSup_eq h_nm
-  have h_torsion_zero : ∀ w : torsionPoints x.periodLattice, f w = 0 := by
-    -- `-map_mul` keeps the valuation of each product in one piece.
-    simpa [IsGreatest, LatticeForm.sizeAt, upperBounds, -map_mul,
-      Valuation.one_apply_le_one, thetaShift_apply] using h_not_greatest
-  exact hf_ne (eq_zero_of_torsionPoints hf.continuous h_torsion_zero)
+  obtain ⟨w, hw⟩ : ∃ w : x.periodLattice.torsionPoints, f w ≠ 0 := by
+    by_contra! h_zero
+    exact hf_ne (eq_zero_of_torsionPoints hf.continuous h_zero)
+  apply IsGreatest.csSup_eq
+  refine ⟨⟨w, ?_⟩, ?_⟩
+  · rw [LatticeForm.sizeAt, Valuation.one_apply_eq_one_iff]
+    simpa [thetaShift_apply] using hw
+  · rintro _ ⟨u, rfl⟩
+    exact Valuation.one_apply_le_one _
 
 /-- At the trivial valuation `1` on ℂ, the form `x.automorphyForm` of the polarised period map `x`
 and its multiplier `x.multiplier` satisfy `HasGoodReduction` of level `D.paddedNorm`. This means the
