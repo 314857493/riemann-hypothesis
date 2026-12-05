@@ -250,6 +250,28 @@ theorem eventually_exists_norm_omega_le_mul_height_pow (g₀ : G E s) :
       (hC (1, y, 1) (by simp [h_factors y (by simp)])).trans ha]
     simp [pow_succ, mul_assoc]
 
+/-- At an archimedean point `((y, 1), (y', 1))`, the characters have modulus one and the Weil
+multiplier is a product of minors of size at most `card n * card n'`, so
+`‖pairWeil S T a b ((y, 1), (y', 1))‖ ≤ ‖(S.hom T).vacElem‖ * (‖y‖ ‖y'‖) ^ (card n * card n')`. -/
+private lemma norm_pairWeil_real_le [WeilData E] (S : Space E n s) (T : Space E n' t)
+    (a b : AutChar E) (y : GInf E s) (y' : GInf E t) :
+    ‖pairWeil S T a b ((y, 1), (y', 1))‖ ≤ ‖(S.hom T).vacElem‖ *
+      ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
+        ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
+          (Fintype.card n * Fintype.card n') := by
+  have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
+      ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
+    change ‖pairChar a b _ • (S.hom T).ω _‖ = _
+    simp [norm_smul, pairChar_apply, Circle.norm_coe]
+  have h_multiplier : weilMultiplier (G.onHom (((y, 1), (y', 1)) : G E s × G E t)) =
+      ∏ τ : InfinitePlace E, Fock.realMultiplier (Fock.pairHom t s (y τ, y' τ)) := by
+    simp [weilMultiplier, G.onHom_eq, Prod.mk_one_one, finMultiplier_eq_one_of_mem]
+  rw [← Finset.prod_mul_distrib, ← Finset.prod_pow]
+  grw [h_char, norm_omega_le, h_multiplier, norm_prod]
+  gcongr with τ
+  grw [Fock.norm_realMultiplier_le, Fock.norm_pairHom_le, Fintype.card_prod,
+    mul_comm (Fintype.card n')]
+
 /-- Let `S` and `T` be hermitian spaces of ranks `n` and `n'`, let `a` and `b` be automorphic
 characters, and let `pairWeil S T a b` be the resulting Weil representation of the product of the
 two adelic unitary groups. For a compact set `Ξ` of adelic points there is a constant `C`, depending
@@ -265,23 +287,12 @@ theorem _root_.New.exists_norm_pairWeil_mul_real_le [WeilData E] (S : Space E n 
         ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
           ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
             (Fintype.card n * Fintype.card n') := by
-  -- The operators are bounded on `Ξ`; at a real point the characters have modulus one and the
-  -- multiplier is a product of minors of size at most `n n'`.
+  -- The operators are bounded on `Ξ`, and `norm_pairWeil_real_le` bounds the archimedean factor.
   obtain ⟨C, hC⟩ := (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
   refine ⟨C * ‖(S.hom T).vacElem‖, fun z hz y y' ↦ ?_⟩
-  have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
-      ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
-    change ‖pairChar a b _ • (S.hom T).ω _‖ = _
-    simp [norm_smul, pairChar_apply, Circle.norm_coe]
-  have h_multiplier : weilMultiplier (G.onHom (((y, 1), (y', 1)) : G E s × G E t)) =
-      ∏ τ : InfinitePlace E, Fock.realMultiplier (Fock.pairHom t s (y τ, y' τ)) := by
-    simp [weilMultiplier, G.onHom_eq, Prod.mk_one_one, finMultiplier_eq_one_of_mem]
   have hC_nonneg : 0 ≤ C := (norm_nonneg _).trans (hC z hz)
-  rw [map_mul, ← Finset.prod_mul_distrib, ← Finset.prod_pow, mul_assoc]
-  grw [norm_mul_le, hC z hz, h_char, norm_omega_le, h_multiplier, norm_prod]
-  gcongr with τ
-  grw [Fock.norm_realMultiplier_le, Fock.norm_pairHom_le, Fintype.card_prod,
-    mul_comm (Fintype.card n')]
+  rw [map_mul, mul_assoc]
+  grw [norm_mul_le, hC z hz, norm_pairWeil_real_le]
 
 end New.ThetaKernel
 
