@@ -352,9 +352,10 @@ omit [q.IsMaximal] in
 /-- If `F` is Mayer–Vietoris exact on `a ≤ b₁, b₂ ≤ c` and `η : F → G` is a natural family of maps
 that is injective at `c`, then elements `f₁ ∈ F(b₁)` and `f₂ ∈ F(b₂)` whose images under `η` match
 the restrictions of a single `y ∈ G(a)` glue to an element `f ∈ F(a)`. -/
-private lemma New.Variety.IsMayerVietorisExact.exists_glue_of_injective {P' : Type*} [Preorder P']
+private lemma CategoryTheory.Functor.IsMayerVietorisExact.exists_glue_of_injective
+    {P' : Type*} [Preorder P']
     {F G : P' ⥤ Ab} {a b₁ b₂ c : P'} {l₁ : a ≤ b₁} {l₂ : a ≤ b₂} {h₁ : b₁ ≤ c} {h₂ : b₂ ≤ c}
-    (h_exact : IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x → G.obj x)
+    (h_exact : Functor.IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x → G.obj x)
     (h_nat : ∀ {x y : P'} (l : x ⟶ y) (f : F.obj x), G.map l (η x f) = η y (F.map l f))
     (h_inj : Function.Injective (η c)) {y : G.obj a} {f₁ : F.obj b₁} {f₂ : F.obj b₂}
     (hf₁ : η b₁ f₁ = G.map l₁.hom y) (hf₂ : η b₂ f₂ = G.map l₂.hom y) :
@@ -374,10 +375,10 @@ omit [q.IsMaximal] in
 /-- If `F` is Mayer–Vietoris exact on `a ≤ b₁, b₂ ≤ c` and `η : F → G` is a natural family of group
 homomorphisms that is surjective at `c`, then every element of `G(c)` is a difference of images from
 `G(b₁)` and `G(b₂)`. -/
-private lemma New.Variety.IsMayerVietorisExact.exists_eq_sub_of_surjective
+private lemma CategoryTheory.Functor.IsMayerVietorisExact.exists_eq_sub_of_surjective
     {P' : Type*} [Preorder P'] {F G : P' ⥤ Ab} {a b₁ b₂ c : P'}
     {l₁ : a ≤ b₁} {l₂ : a ≤ b₂} {h₁ : b₁ ≤ c} {h₂ : b₂ ≤ c}
-    (h_exact : IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x →+ G.obj x)
+    (h_exact : Functor.IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x →+ G.obj x)
     (h_nat : ∀ {x y : P'} (l : x ⟶ y) (f : F.obj x), G.map l (η x f) = η y (F.map l f))
     (h_surj : Function.Surjective (η c)) (w : G.obj c) :
     ∃ (x₁ : G.obj b₁) (x₂ : G.obj b₂), G.map h₁.hom x₁ - G.map h₂.hom x₂ = w := by
@@ -408,7 +409,7 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
     (h_anti : Antitone fun B : Subrings s ξ q ↦ placesFiniteOn z J B.val)
     {B B₁ B₂ B₃ : Subrings s ξ q}
     (h_split : IsSplitting B B₁ B₂ B₃)
-    (h_exact : IsMayerVietorisExact (quotientFunctor J _ ⋙ locConstSpec Λ)
+    (h_exact : Functor.IsMayerVietorisExact (quotientFunctor J _ ⋙ locConstSpec Λ)
       h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le)
     (n : ℕ) (h_inj₃ : Function.Injective (locConstClass (Λ := Λ) (mapOnTests (v B₃)) 0))
     (h_surj₃ : ∀ m, m + 1 = n → Function.Surjective (locConstClass (Λ := Λ) (mapOnTests (v B₃)) m))
