@@ -602,6 +602,36 @@ lemma schrodingerOpAtN_directDatum_mem_raises (ϑ : D.TameChar) (x : D.Translati
     Kernel.omega_mem_raises_iff]
   exact D.schrodingerOpAt_directDatum_mem_raises ϑ x hj
 
+/-- Rewrite the composite lift of a ramified source form `φ` by a finitely supported function `Ψ`
+supported on admissible translations as `D.restrictToY` of a scalar multiple of a direct-lift
+chain combination applied to `ψ = Up ^ (ϱ + 1) φ`, with `‖ιₚ c‖ ≤ N ^ (m f b)`. -/
+private lemma exists_compositeLift_eq_restrictToY_smul_direct {ϑ : D.Twist}
+    {Ψ : D.Translations →₀ ℂ} (hΨ : ∀ x ∈ Ψ.support, x ∈ D.admissibleTranslations ϑ.normQ)
+    {φ : D.SourceForm} (hφ_ramified : φ ∈ D.ramifiedSourceForms)
+    (h_source : (upOperator (D.formRepAtN 0) ^ (D.ϱ + 1)) φ ∈ D.SourceForm) :
+    let ψ : D.SourceForm := ⟨(upOperator (D.formRepAtN 0) ^ (D.ϱ + 1)) φ, h_source⟩
+    let direct (x : D.Translations) (j : ℕ) : (D.homX j).finitePart :=
+      D.schrodingerOpAtN ϑ j directDatum (D.translateDatum x j)
+    ∃ c : ℂ, ‖ιₚ c‖ ≤ D.N ^ (D.m * D.f * D.b) ∧
+      compositeLift ϑ Ψ φ = D.restrictToY (c • chainCombination ϑ Ψ direct D.m ψ) := by
+  intro ψ direct
+  -- All lifts become direct, at the cost of a scalar `c` and of replacing `φ` by `ψ`.
+  obtain ⟨c, hc, h_chain⟩ := D.doubleLiftChain_gluedDoubleLiftDatum_eq_smul_chain ϑ
+  have h_term (x : D.Translations) (hx : x ∈ Ψ.support) :
+      chainOfTensor ϑ φ (D.gluedVacuum x) =
+        c • chain (D.liftKernel ϑ) (direct x) (2 * (D.ϱ + 1)) ψ := by
+    rw [← h_chain (D.translateDatum x) φ hφ_ramified,
+      funext (D.vacuumProjFinPart_translateDatum ϑ (hΨ x hx)),
+      gluedVacuum, TensorChain.lift_pure]
+    dsimp only [doubleLiftChain]
+  have h_sum : chainOfTensor ϑ φ (gluedTensor Ψ) =
+      c • chainCombination ϑ Ψ direct (2 * (D.ϱ + 1)) ψ := by
+    simp +contextual only [gluedTensor, Finsupp.sum, map_sum, map_smul, LinearMap.sum_apply,
+      LinearMap.smul_apply, Finset.smul_sum, smul_comm c, h_term]
+  refine ⟨c, hc, ?_⟩
+  rw [compositeLift, h_sum]
+  exact restrictToYOfEq_apply (l := 2 * (D.ϱ + 1)) _ fun j ↦ c • chainCombination ϑ Ψ direct j ψ
+
 /-- **The prime `N`, valuation.** Let `m` be the number of lifts, `f` the number of infinite places
 of `E`, `b` the weight and `M` the principal level of the data `D`. Let `ϑ` be a twist, a character
 of `U(1)` of weight `0` whose tame part is non-trivial exactly on the finite set `ϑ.Q` of places,
@@ -618,35 +648,17 @@ lemma gaugeLe_compositeLift_at_N {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
     {φ : D.SourceForm} (hφ_ramified : φ ∈ D.ramifiedSourceForms)
     (hφ_integral : φ.val ∈ D.upIntegralForms) :
     GaugeLe (p := D.N) 1 (D.N ^ (2 * D.m * D.f * D.b)) (compositeLift ϑ Ψ φ) := by
-  let ψ₀ : D.FormX 0 := (upOperator (D.formRepAtN 0) ^ (D.ϱ + 1)) φ
-  obtain ⟨h_source, h_integral⟩ : ψ₀ ∈ D.SourceForm ∧ GaugeLe (D.diagPointN 0) 1 ψ₀ := hφ_integral
-  let ψ : D.SourceForm := ⟨ψ₀, h_source⟩
-  let direct (x : D.Translations) (j : ℕ) : (D.homX j).finitePart :=
-    D.schrodingerOpAtN ϑ j directDatum (D.translateDatum x j)
-  -- All lifts become direct, at the cost of a scalar `c` and of replacing `φ` by `ψ`.
-  obtain ⟨c, hc, h_chain⟩ := D.doubleLiftChain_gluedDoubleLiftDatum_eq_smul_chain ϑ
-  have h_term (x : D.Translations) (hx : x ∈ Ψ.support) :
-      chainOfTensor ϑ φ (D.gluedVacuum x) =
-        c • chain (D.liftKernel ϑ) (direct x) (2 * (D.ϱ + 1)) ψ := by
-    rw [← h_chain (D.translateDatum x) φ hφ_ramified,
-      funext (D.vacuumProjFinPart_translateDatum ϑ (hΨ.mem_admissibleTranslations hx)),
-      gluedVacuum, TensorChain.lift_pure]
-    dsimp only [doubleLiftChain]
-  have h_sum : chainOfTensor ϑ φ (gluedTensor Ψ) =
-      c • chainCombination ϑ Ψ direct (2 * (D.ϱ + 1)) ψ := by
-    simp +contextual only [gluedTensor, Finsupp.sum, map_sum, map_smul, LinearMap.sum_apply,
-      LinearMap.smul_apply, Finset.smul_sum, smul_comm c, h_term]
-  have h_compositeLift_eq :
-      compositeLift ϑ Ψ φ = D.restrictToY (c • chainCombination ϑ Ψ direct D.m ψ) := by
-    rw [compositeLift, h_sum]
-    exact restrictToYOfEq_apply (l := 2 * (D.ϱ + 1)) _ fun j ↦ c • chainCombination ϑ Ψ direct j ψ
+  have h_eq := D.exists_compositeLift_eq_restrictToY_smul_direct
+    (fun _ hx ↦ hΨ.mem_admissibleTranslations hx) hφ_ramified hφ_integral.1
+  extract_lets ψ direct at h_eq
+  obtain ⟨c, hc, h_compositeLift_eq⟩ := h_eq
   -- Each of the `m` direct lifts loses at most `f b`.
   have h_direct : GaugeLe (D.diagPointN D.m) (D.N ^ ∑ _ ∈ Finset.range D.m, D.f * D.b)
       (chainCombination ϑ Ψ direct D.m ψ) :=
     hΨ.isWeakChainDatum.gaugeLe_chain ϑ.coprime.coprime_mul_left
       (fun j ↦ D.schrodingerOpAtN ϑ j directDatum)
       (fun j _ _ a b hb ↦ D.omega_schrodingerOpAtN_directDatum ϑ j _ a ⟨b, hb⟩) D.diagPointN
-      (fun x _ _ hj ↦ D.schrodingerOpAtN_directDatum_mem_raises ϑ x hj) h_integral
+      (fun x _ _ hj ↦ D.schrodingerOpAtN_directDatum_mem_raises ϑ x hj) hφ_integral.2
   -- A bound at `D.diagPointN D.m`, which is `D.diagPoint D.m D.piNPlaces` as the `calc` writes it,
   -- gives the same bound for the restriction at `1`: the change of lattice cancels the normalising
   -- division in the restriction map.
