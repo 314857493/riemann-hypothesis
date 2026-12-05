@@ -297,6 +297,7 @@ private lemma one_le_laplace_scale {n m : Type*} [Fintype n] [Fintype m] [Nonemp
   rw [hT]
   exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ h_card) h_log_β
 
+omit [Nonempty n] [Nonempty m] in
 /-- Near the identity (`‖(j s).1 - 1‖ ≤ 2⁻¹` and `‖(j s).2 - 1‖ ≤ 2⁻¹`), the phase `φ s` equals
 the difference of the two matrix-logarithm traces, so `l.laplaceIntegrand k j φ s` factors as the
 product of the two normalised discrete-series coefficients. -/
