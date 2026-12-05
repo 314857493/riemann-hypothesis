@@ -103,6 +103,20 @@ section PeriodPairs
 
 open Algebra TensorProduct Period
 
+/-- If `θ : Φ ≅ Ψ` is a natural isomorphism of functors `𝒞 ⥤ ModuleCat K`, then for any morphisms
+`f : A ⟶ B₁` and `g : A ⟶ B₂`, the map `x ↦ (Φ.map f x, Φ.map g x)` is bijective if and only if
+`x ↦ (Ψ.map f x, Ψ.map g x)` is bijective. -/
+private lemma bijective_pair_iff_of_iso {𝒞 : Type*} [Category 𝒞] {K : Type*} [CommRing K]
+    {Φ Ψ : 𝒞 ⥤ ModuleCat K} (θ : Φ ≅ Ψ) {A B₁ B₂ : 𝒞} (f : A ⟶ B₁) (g : A ⟶ B₂) :
+    Function.Bijective (fun x : Φ.obj A ↦ (Φ.map f x, Φ.map g x)) ↔
+      Function.Bijective (fun x : Ψ.obj A ↦ (Ψ.map f x, Ψ.map g x)) := by
+  -- The square of `θ` with the two pairs of maps commutes, by naturality of `θ`.
+  have h_comm (x : Φ.obj A) : (Ψ.map f (θ.hom.app A x), Ψ.map g (θ.hom.app A x)) =
+      Prod.map (θ.hom.app B₁) (θ.hom.app B₂) (Φ.map f x, Φ.map g x) := by
+    simp
+  have hθ (X : 𝒞) : Function.Bijective (θ.hom.app X) := (θ.app X).toLinearEquiv.bijective
+  exact Comparison.bijective_iff_of_comm_sq h_comm (hθ A) ((hθ B₁).prodMap (hθ B₂))
+
 variable (p : ℕ) (S : Type) [CommRing S]
   (K : Type _) [CommRing K] [Algebra S K] [ThePrime p] [Algebra Ainf S]
   {Ψ : PadicTest ⥤ ModuleCat K}
@@ -131,13 +145,7 @@ lemma hasPartitions_periodAlg (θ : asModules (tilt ⋙ periodAlg S) ⋙ tensorW
     (Functor.isoWhiskerRight ((tilt ⋙ wittFunctor ⋙ algBaseChange S).isoWhiskerLeft ι)
       (tensorWith K K) :)
   let θ' : Φ ≅ Ψ := κ (moduleCompletionIso S p) ≪≫ θ
-  -- The square of `θ'` with the two pairs of maps commutes, by naturality of `θ'`.
-  have h_comm (x : Φ.obj A) : (Ψ.map f (θ'.hom.app A x), Ψ.map g (θ'.hom.app A x)) =
-      Prod.map (θ'.hom.app B₁) (θ'.hom.app B₂) (Φ.map f x, Φ.map g x) := by
-    simp
-  have hθ' (A : PadicTest) : Function.Bijective (θ'.hom.app A) := (θ'.app A).toLinearEquiv.bijective
-  exact ((Comparison.bijective_iff_of_comm_sq h_comm (hθ' A) ((hθ' B₁).prodMap (hθ' B₂))).mp
-    h_ten).map_prod (forget _ ⋙ uliftFunctor.{1})
+  exact ((bijective_pair_iff_of_iso θ' f g).mp h_ten).map_prod (forget _ ⋙ uliftFunctor.{1})
 
 end PeriodPairs
 
