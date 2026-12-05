@@ -179,7 +179,7 @@ lemma ThetaLargeVanishesOnDetVectors.congr_spaces {k : ℕ} {W : Space E n s} {V
   intro c F y hy g
   rw [h_eq_mul, h_zero c F y hy, mul_zero]
 
-variable [Fintype b] [DecidableEq b]
+variable [Fintype b]
 
 /-- Descent along one hyperbolic plane `H`. Let `A` and `X` be adapted splittings (orthonormal at
 the infinite and integral at the finite places) `W' = W ⊕ H` and `V' = V ⊕ H` of hermitian spaces.
@@ -199,6 +199,7 @@ theorem ThetaLargeVanishesOnDetVectors.of_add_plane {k : ℕ} {W : Space E n s} 
     (hk_le : ∀ w : InfinitePlace E, k ≤ μ w) (h_card : card n' = 2 * (k + negCount s'))
     (h_zero : ThetaLargeVanishesOnDetVectors 𝔠 k W' V' σ') :
     ThetaLargeVanishesOnDetVectors 𝔠 k W V σ := by
+  classical
   intro c F y hy g
   have hμ (w : InfinitePlace E) : μ w = k + ((μ w - k).toNat : ℕ) := by
     have h_le := hk_le w
