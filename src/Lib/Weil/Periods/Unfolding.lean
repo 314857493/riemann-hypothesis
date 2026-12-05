@@ -279,6 +279,7 @@ private lemma tsum_integral_classTerm_orbit_eq_zero
   have term_cont (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Continuous ↿(classTerm α Φ W w) :=
     continuous_classTerm Y' α Φ hW hd w
   -- `Y.ratBessel` acts on `S`, and embeds by `i` in the Bessel group; the terms are equivariant.
+  -- the action on `S`, given once so that instance search does not look for it again
   let : MulAction Y.ratBessel S := ratBesselMulAction S h_stable
   let i : Y.ratBessel →* Y.besselGroup := Subgroup.inclusion inf_le_right
   have term_smul (γ : Y.ratBessel) (w : S) (r : Y.besselGroup) :
