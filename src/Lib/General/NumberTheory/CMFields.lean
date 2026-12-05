@@ -2,11 +2,11 @@ module
 
 public import Aesop.BuiltinRules
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
-import Mathlib.RingTheory.IsAdjoinRoot
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
+import TauCeti.NumberTheory.NumberField.Global.Adeles.AdjoinRoot
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.IdeleModulus
 import Lib.Adelic.Adeles.StrongApproximation
@@ -31,8 +31,8 @@ extends to its finite adeles.
 * `New.isCMField_adjoinRoot_of_forall_root_mul_star_eq`: let `E` be a CM field and `P` an
   irreducible polynomial over `E`. If all complex roots of `P` have the same rational square
   absolute value `ν`, then `L = E[X]/(P)` is again CM.
-* `New.aeval_root_finAdele_surjective`, `New.aeval_root_finAdele_eq_zero_iff`: for monic `P`, the
-  finite adeles `𝔸f L` are obtained from `𝔸f E` by adjoining a root of `P`.
+* `New.aeval_root_finAdele_surjective`, `New.aeval_root_finAdele_eq_zero_iff`: for irreducible `P`,
+  the finite adeles `𝔸f L` are obtained from `𝔸f E` by adjoining a root of `P`.
 * `New.IsFinAdelePresentation`: a map from polynomials over `𝔸f E` presents `𝔸f L` as the quotient
   by `P`, compatibly with `E[X] → L` and with complex conjugation.
 * `New.adjoinRoot_cm_presentation`: these facts about `L` and `𝔸f L` in one statement.
@@ -121,47 +121,31 @@ lemma aeval_root_finAdele_map (q : E[X]) :
       (AdjoinRoot.mk P q : 𝔸f (AdjoinRoot P)) := by
   simp [← aeval_eq, aeval_eq_sum_range, smul_def, algebraMap_eq_finAdeleIncl]
 
-section MonicAdjoinRoot
+private lemma aeval_root_finAdele_eq_eval₂ (q : (𝔸f E)[X]) :
+    aeval (root P : 𝔸f (AdjoinRoot P)) q =
+      q.eval₂ (IsDedekindDomain.finiteAdeleExtension (𝓞 E) E (𝓞 (AdjoinRoot P)) (AdjoinRoot P))
+        (root P : 𝔸f (AdjoinRoot P)) := by
+  rw [Polynomial.aeval_def, algebraMap_eq_finAdeleIncl]
+  exact congrArg (fun f ↦ q.eval₂ f (root P : 𝔸f (AdjoinRoot P)))
+    (IsDedekindDomain.eq_finiteAdeleExtension_of_continuous
+      (𝓞 E) E (𝓞 (AdjoinRoot P)) (AdjoinRoot P)
+      (continuous_adeleMap _) (adeleMap_algebraMap _))
 
-variable (hP : P.Monic)
-include hP
-
-/-- For a monic irreducible `P`, the powers of its root below the degree of `P` are a basis of the
-finite adeles of `E[X]/(P)` over those of `E`. -/
-noncomputable def adjoinRootAdelePowerBasis :
-    PowerBasis (𝔸f E) (𝔸f (AdjoinRoot P)) where
-  gen := (root P : 𝔸f (AdjoinRoot P))
-  dim := (powerBasis' hP).dim
-  basis := adeleBasis (powerBasis' hP).basis
-  basis_eq_pow := by simp [adeleBasis]
-
-/-- For a monic irreducible `P`, every finite adele of `E[X]/(P)` is the value at the root of `P` of
-a polynomial over the finite adeles of `E`. -/
+/-- Every finite adele of `E[X]/(P)` is the value at the root of `P` of a polynomial over the
+finite adeles of `E`. -/
 lemma aeval_root_finAdele_surjective :
     Function.Surjective (aeval (R := 𝔸f E) (root P : 𝔸f (AdjoinRoot P))) := by
-  rw [← AlgHom.range_eq_top, ← adjoin_singleton_eq_range_aeval]
-  exact (adjoinRootAdelePowerBasis hP).adjoin_gen_eq_top
+  simpa only [Function.Surjective, Polynomial.aeval_def,
+    IsDedekindDomain.algebraMap_finiteAdeleExtensionAlgebra, ← aeval_root_finAdele_eq_eval₂] using
+    (AdjoinRoot.aeval_finiteAdele_surjective (P := P))
 
-/-- A polynomial over the finite adeles of `E` vanishes at the root of a monic irreducible `P` in
+/-- A polynomial over the finite adeles of `E` vanishes at the root of an irreducible `P` in
 the finite adeles of `E[X]/(P)` exactly when `P` divides it. -/
 lemma aeval_root_finAdele_eq_zero_iff (q : (𝔸f E)[X]) :
     aeval (root P : 𝔸f (AdjoinRoot P)) q = 0 ↔ P.map (algebraMap E (𝔸f E)) ∣ q := by
-  -- Both the minimal polynomial of the root and the image of `P` are monic of the same degree, and
-  -- the first divides the second.
-  let B : PowerBasis (𝔸f E) (𝔸f (AdjoinRoot P)) := adjoinRootAdelePowerBasis hP
-  let A : IsAdjoinRootMonic (𝔸f (AdjoinRoot P)) (minpoly (𝔸f E) B.gen) :=
-    IsAdjoinRootMonic.mkOfAdjoinEqTop' B.adjoin_gen_eq_top
-  have h_aeval : aeval B.gen (P.map (algebraMap E (𝔸f E))) = 0 := by
-    simp [B, adjoinRootAdelePowerBasis, aeval_root_finAdele_map]
-  have minpoly_eq : P.map (algebraMap E (𝔸f E)) = minpoly (𝔸f E) B.gen := by
-    refine eq_of_monic_of_dvd_of_natDegree_le A.monic (hP.map _) (A.mem_ker_map.1 h_aeval) ?_
-    rw [hP.natDegree_map, B.natDegree_minpoly]
-    exact (powerBasis'_dim hP).ge
-  rw [minpoly_eq]
-  -- The evaluation map of `A` is `aeval B.gen` by definition.
-  exact (A.mem_ker_map : A.map q = 0 ↔ minpoly (𝔸f E) B.gen ∣ q)
+  simpa only [Polynomial.aeval_def, IsDedekindDomain.algebraMap_finiteAdeleExtensionAlgebra,
+    ← aeval_root_finAdele_eq_eval₂] using (AdjoinRoot.aeval_finiteAdele_eq_zero_iff (P := P) q)
 
-end MonicAdjoinRoot
 
 variable [IsCMField E]
 
@@ -196,20 +180,20 @@ structure IsFinAdelePresentation (P : E[X]) [Fact (Irreducible P)] [IsCMField (A
   apply_map_conj_comp {c : E[X]} (hc : AdjoinRoot.mk P c = star (root P)) (q : (𝔸f E)[X]) :
     ε ((q.map conj).comp (c.map (algebraMap E (𝔸f E)))) = star (ε q)
 
-/-- Let `P` be a monic irreducible polynomial over the CM field `E` such that every complex root `r`
+/-- Let `P` be an irreducible polynomial over the CM field `E` such that every complex root `r`
 of `P`, under every embedding of `E`, satisfies `r * star r = ν` for a fixed rational `ν`. Then
 `L = E[X]/(P)` is a CM field, the root of `P` in `L` times its conjugate is `ν`, and evaluation at
 the root presents the finite adeles of `L` as the polynomials over `𝔸f E` modulo `P`, compatibly
 with `E[X] → L` and with complex conjugation. -/
-lemma adjoinRoot_cm_presentation (hP : P.Monic) {ν : ℚ}
+lemma adjoinRoot_cm_presentation {ν : ℚ}
     (hν : ∀ σ : E →+* ℂ, ∀ r ∈ (P.map σ).roots, r * star r = (ν : ℂ)) :
     ∃ _ : IsCMField (AdjoinRoot P),
       root P * star (root P) = ν ∧
       IsFinAdelePresentation P (aeval (root P : 𝔸f (AdjoinRoot P))) := by
   have cm : IsCMField (AdjoinRoot P) := isCMField_adjoinRoot_of_forall_root_mul_star_eq hν
   exact ⟨cm, adjoinRoot_root_mul_star hν,
-    { surjective := aeval_root_finAdele_surjective hP
-      eq_zero_iff := aeval_root_finAdele_eq_zero_iff hP
+    { surjective := aeval_root_finAdele_surjective
+      eq_zero_iff := aeval_root_finAdele_eq_zero_iff
       apply_map := aeval_root_finAdele_map
       apply_map_conj_comp := aeval_root_finAdele_map_conj_comp }⟩
 
