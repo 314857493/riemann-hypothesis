@@ -1,6 +1,6 @@
 module
 
-import TauCeti.NumberTheory.Padics.Coupling.NormalForm
+public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
 
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Topology.Connected.Separation
@@ -47,14 +47,14 @@ variable {p : ℕ} [Fact p.Prime] {Φ c : Type} [Fintype Φ] [Fintype c]
 
 /-- The coupling `Γ_e = ∑ z_(τ,i) ^ p ^ e * z_(τ',i)`, summed over all `(τ, i) : Φ × c`, where
 `τ' = pr e τ` is the partner of `τ`. -/
-noncomputable def coupling (pr : ℕ → Φ → Φ) (e : ℕ) : MvPowerSeries (Φ × c) (valRingCp p) :=
-  ∑ x : Φ × c, X x ^ p ^ e * X (pr e x.1, x.2)
+noncomputable abbrev coupling (pr : ℕ → Φ → Φ) (e : ℕ) : MvPowerSeries (Φ × c) (valRingCp p) :=
+  MvPowerSeries.coupling p pr e
 
 /-- The series `Ξ = ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`, where `λ_{e j} = l e j` and `Γ_e` is the
 coupling for the partner rule `pr`. -/
-noncomputable def couplingSum (S : Set ℕ) (pr : ℕ → Φ → Φ) (l : ℕ → ℕ → valRingCp p) :
+noncomputable abbrev couplingSum (S : Set ℕ) (pr : ℕ → Φ → Φ) (l : ℕ → ℕ → valRingCp p) :
     MvPowerSeries (Φ × c) (valRingCp p) :=
-  ∑' x : S × ℕ, l x.1 x.2 • coupling pr x.1 ^ p ^ x.2
+  MvPowerSeries.couplingSum p S pr l
 
 /-- `F` has the normal form with the given numbers `ϖ` and `λ_{e j} = l e j`:
 `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)` with `W` integral and
@@ -75,64 +75,25 @@ lemma subst_expSubst {σ τ : Type} {g : MvPowerSeries σ ℂ_[p]} (hg : constan
     (expSubst g).subst Z = expSubst (g.subst Z) :=
   subst_comp_subst_apply (PowerSeries.HasSubst.of_constantCoeff_zero hg).const hZ _
 
-/-- The coupling after a substitution: `Γ_e(Z) = ∑ Z_(τ,i) ^ p ^ e * Z_(pr e τ, i)`. -/
-lemma subst_coupling {τ : Type} {Z : Φ × c → MvPowerSeries τ (valRingCp p)} (hZ : HasSubst Z)
-    (e : ℕ) : (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).subst Z =
-      ∑ x : Φ × c, Z x ^ p ^ e * Z (pr e x.1, x.2) := by
-  simp only [coupling, ← coe_substAlgHom hZ, map_sum, map_mul, map_pow, substAlgHom_X]
-
-/-- The coupling `Γ_e` is homogeneous of degree `p ^ e + 1`. -/
-lemma rescale_coupling (α : valRingCp p) (e : ℕ) :
-    rescale (fun _ : Φ × c ↦ α) (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)) =
-      α ^ (p ^ e + 1) • coupling pr e := by
-  rw [rescale_eq_subst, subst_coupling (HasSubst.smul_X _), coupling, Finset.smul_sum]
-  simp only [Pi.smul_apply', smul_pow, smul_mul_smul_comm, pow_succ]
-
-/-- The coupling `Γ_e` has order at least `p ^ e + 1`. -/
-lemma le_order_coupling (e : ℕ) :
-    ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).order := by
-  refine le_order_sum fun x _ ↦ ?_
-  simp [order_mul, order_pow]
-
 /-- The sum `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j` that defines `couplingSum S pr l` converges, as the
 orders of its terms tend to infinity. -/
 lemma hasSum_couplingSum :
     HasSum (fun x : S × ℕ ↦ l x.1 x.2 • coupling pr x.1 ^ p ^ x.2)
       (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) :=
-  (summable_smul_pow_pow (Fact.out : p.Prime).one_lt le_order_coupling S l).hasSum
+  MvPowerSeries.hasSum_couplingSum (Fact.out : p.Prime).one_lt
 
 /-- The series `couplingSum S pr l = ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j` has no constant term. -/
 lemma constantCoeff_couplingSum :
-    constantCoeff (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) = 0 := by
-  refine ((hasSum_couplingSum (S := S) (pr := pr) (l := l)).map constantCoeff
-    (continuous_constantCoeff _)).unique ?_
-  simp [Function.comp_def, coupling, (Fact.out : p.Prime).ne_zero]
-
-/-- A substitution of series `Z_x` without constant term into
-`couplingSum S pr l = ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`, where `λ_{e j} = l e j` and
-`Γ_e = coupling pr e`, may be carried out term by term. -/
-lemma hasSum_subst_couplingSum {τ : Type} {Z : Φ × c → MvPowerSeries τ (valRingCp p)}
-    (hZ : ∀ x : Φ × c, constantCoeff (Z x) = 0) :
-    HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (coupling (p := p) pr x.1).subst Z ^ p ^ x.2)
-      ((couplingSum S pr l).subst Z) := by
-  have h_subst : HasSubst Z := hasSubst_of_constantCoeff_zero hZ
-  simpa only [Function.comp_def, coe_substAlgHom, subst_smul h_subst, subst_pow h_subst] using
-    (hasSum_couplingSum (S := S) (pr := pr) (l := l)).map (substAlgHom h_subst)
-      (by simpa only [coe_substAlgHom] using continuous_subst_of_constantCoeff_eq_zero hZ)
+    constantCoeff (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) = 0 :=
+  MvPowerSeries.constantCoeff_couplingSum (Fact.out : p.Prime).one_lt
 
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. As `Γ_e` is
 homogeneous of degree `p ^ e + 1`, the series `Ξ(α z)` is the same sum with `λ_{e j}` multiplied by
 `α ^ ((p ^ e + 1) p ^ j)`. -/
 lemma rescale_couplingSum (α : valRingCp p) :
     rescale (fun _ : Φ × c ↦ α) (couplingSum S pr l : MvPowerSeries (Φ × c) (valRingCp p)) =
-      couplingSum S pr fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j := by
-  let Z : Φ × c → MvPowerSeries (Φ × c) (valRingCp p) := (fun _ : Φ × c ↦ α) • X
-  have h_term (x : S × ℕ) : l x.1 x.2 • (coupling (p := p) pr x.1).subst Z ^ p ^ x.2 =
-      (α ^ ((p ^ (x.1 : ℕ) + 1) * p ^ x.2) * l x.1 x.2) • coupling pr x.1 ^ p ^ x.2 := by
-    rw [← rescale_eq_subst, rescale_coupling, smul_pow, smul_smul, ← pow_mul, mul_comm (l _ _)]
-  rw [rescale_eq_subst]
-  refine (hasSum_subst_couplingSum (Z := Z) fun x ↦ by simp [Z]).unique ?_
-  simpa only [h_term] using hasSum_couplingSum (l := fun e j ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j)
+      couplingSum S pr fun e j : ℕ ↦ α ^ ((p ^ e + 1) * p ^ j) * l e j :=
+  MvPowerSeries.rescale_couplingSum (Fact.out : p.Prime).one_lt α
 
 /-- If `‖a π‖ ≤ p ^ (-1 / (p - 1))` and the integral series `G` has no constant term and
 coefficients divisible by `π` in degrees at most `B`, then `exp (a G)` is integral in these
@@ -217,18 +178,10 @@ lemma dvd_coeff_subst_couplingSum {π : valRingCp p} {τ : Type}
       C π ∣ (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)).subst Z)
     {d : τ →₀ ℕ} (hd : d.degree ≤ B) : π ∣ coeff d ((couplingSum S pr l).subst Z) := by
   have hp : p.Prime := Fact.out
-  have h_coupling (e : ℕ) :
-      MvPowerSeries.coupling p pr e = (coupling pr e : MvPowerSeries (Φ × c) (valRingCp p)) := by
-    rw [MvPowerSeries.coupling_def, coupling]
-  have h_sum :
-      MvPowerSeries.couplingSum (c := c) p S pr l = couplingSum S pr l := by
-    simp only [MvPowerSeries.couplingSum_def, couplingSum, h_coupling]
   apply valRingCp.dvd_iff_norm_le.2
-  rw [← h_sum]
   refine MvPowerSeries.norm_coeff_subst_couplingSum_le (R := valRingCp p)
     hp.one_lt (norm_nonneg (π : valRingCp p)) π.property (fun e j ↦ (l e j).property) hZ ?_ hd
   intro e he hle d _
-  rw [h_coupling]
   exact valRingCp.dvd_iff_norm_le.1 ((C_dvd_iff_dvd_coeff _ _).1 (hΓ e he hle) d)
 
 /-- Let `F` have the normal form `F(ϖ z) = W exp (c_ϖ ∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j)`. Let
@@ -285,7 +238,7 @@ lemma dvd_pderiv_pow_pow {R σ : Type*} [CommSemiring R] (G : MvPowerSeries σ R
 `x = (τ, i)` whose partner `(pr e τ, i)` is `y`. -/
 lemma dvd_pderiv_coupling_sub {e : ℕ} (he : e ≠ 0) (y : Φ × c) :
     C (p : valRingCp p) ∣ pderiv y (coupling pr e) - partnerPowerSum pr e y := by
-  rw [coupling, map_sum, partnerPowerSum, Finset.sum_filter, ← Finset.sum_sub_distrib]
+  rw [coupling, MvPowerSeries.coupling_def, map_sum, partnerPowerSum, Finset.sum_filter, ← Finset.sum_sub_distrib]
   refine Finset.dvd_sum fun x _ ↦ ?_
   have h_linear : X x ^ p ^ e * pderiv y (X (pr e x.1, x.2)) =
       if (pr e x.1, x.2) = y then X (R := valRingCp p) x ^ p ^ e else 0 := by

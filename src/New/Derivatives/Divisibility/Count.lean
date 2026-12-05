@@ -281,7 +281,7 @@ lemma dvd_subst_coupling {α ι : Type} [Fintype α] [Fintype ι] (hπ : π ∣ 
     rw [h_expand]
     exact dvd_sum fun o _ ↦ dvd_sum fun q _ ↦ by
       simpa only [MvPowerSeries.smul_eq_C_mul] using (map_dvd _ (hz o q)).mul_right _
-  rw [subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
+  rw [MvPowerSeries.subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
     ← dvd_sub_left h_comb, ← sum_sub_distrib]
   simpa only [← sub_mul] using dvd_sum fun x (_ : x ∈ univ) ↦ (h_pow x).mul_right _
 
