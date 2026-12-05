@@ -276,6 +276,22 @@ lemma norm_coeff_comp_sub_charpoly_smul_lt_one {K n : Type*} [NormedField K] [Fi
     coeff_C_mul, comp_C_mul_X_coeff]
   simpa only [norm_neg, norm_mul, norm_pow, norm_inv, hu, inv_one, one_pow, one_mul, mul_one]
 
+/-- If `S : K[X]` mapped by an injective ring homomorphism `φ : K →+* L` annihilates a matrix
+`M : Matrix n n L`, and `(u • M).charpoly` has `1` as a root where `u : Lˣ` equals `φ a⁻¹`, then
+`a` is a root of `S`. -/
+private lemma isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul {K L n : Type*}
+    [Field K] [Field L] [Fintype n] [DecidableEq n] {φ : K →+* L} (hφ : Function.Injective φ)
+    {M : Matrix n n L} {S : K[X]} {u : Lˣ} {a : K} (hu : (u : L) = φ a⁻¹)
+    (h_kill : aeval M (S.map φ) = 0) (h_one : ((u : L) • M).charpoly.IsRoot 1) :
+    S.IsRoot a := by
+  have h_kill_twist : aeval ((u : L) • M) ((S.map φ).comp ((u : L)⁻¹ • X)) = 0 := by
+    rw [aeval_comp, map_smul, aeval_X, inv_smul_smul₀ u.ne_zero]
+    exact h_kill
+  have h_root_twist := isRoot_of_isRoot_charpoly h_kill_twist h_one
+  rw [hu, IsRoot, eval_comp, eval_smul, eval_X, smul_eq_mul, mul_one, map_inv₀, inv_inv]
+    at h_root_twist
+  exact .of_map h_root_twist hφ
+
 /-- If s⁻¹ is an arithmetic Frobenius at a place `A` of `Ω` over w ∤ ℓ, that is, s is a geometric
 one, then χ(s) = ι(X₀⁻¹), where X₀ = `O.charW.frobValue r w` and ι = `ιℓ` is the fixed isomorphism
 from ℂ to ℚ̄_ℓ. -/
@@ -321,17 +337,9 @@ lemma isRoot_hecke_chain {w : FinPlace D.E} {hw : star w ≠ w} {S : ℂ[X]} {i 
       (x.attached_galRep hf hf_ne) hS.1 hA
   have h_kill : aeval (x.galRep s⁻¹).val (S.map ιℓ.toRingHom) = 0 :=
     (h_compat.polyKillsAt hS (s := s⁻¹) hs_inv).1 (hA.valuation_natCast_eq_one_iff.2 hℓ)
-  have h_kill_twist : aeval (normalizedRep O x.galRep s⁻¹).val
-      ((S.map ιℓ.toRingHom).comp ((normalizingAvatar O s⁻¹).val⁻¹ • X)) = 0 := by
-    rw [aeval_comp, map_smul, aeval_X]
-    change aeval ((normalizingAvatar O s⁻¹).val⁻¹ •
-      (normalizingAvatar O s⁻¹).val • (x.galRep s⁻¹).val) (S.map ιℓ.toRingHom) = 0
-    rwa [inv_smul_smul₀ (normalizingAvatar O s⁻¹).ne_zero]
-  have h_root : S.IsRoot (O.charW.frobValue r w) := by
-    have h_root_twist := isRoot_of_isRoot_charpoly h_kill_twist (h_one s⁻¹)
-    rw [normalizingAvatar_eq_of_isFrob O hA hℓ hs_inv, IsRoot, eval_comp, eval_smul, eval_X,
-      smul_eq_mul, mul_one, map_inv₀, inv_inv] at h_root_twist
-    exact .of_map (f := ιℓ.toRingHom) h_root_twist ιℓ.toRingHom.injective
+  have h_root : S.IsRoot (O.charW.frobValue r w) :=
+    isRoot_of_aeval_map_eq_zero_of_isRoot_charpoly_smul ιℓ.toRingHom.injective
+      (normalizingAvatar_eq_of_isFrob O hA hℓ hs_inv) h_kill (h_one s⁻¹)
   have h_norm : ‖O.charW.frobValue r w‖ ^ 2 * w.q ^ O.rankDiff = w.q ^ card n := by
     simp [AutChar.frobValue, sq, ← mul_pow, ← pow_add, O.rank_lt.le]
   obtain ⟨h_sph, t, h_poly, h_eig⟩ := hasHeckePolyAt_iff_localFormRep.1 hS
