@@ -271,7 +271,8 @@ lemma piPrimeInt_dvd_sum_linearSeries_sub_coupling {n J : Type} [Fintype n] [Fin
   have h_coupling : coupling (P.partner s p) e =
       ∑ j, (m j : MvPowerSeries (P.Φ s × n) (valRingCp p)) *
         ((∑ x, ν j x • X x ^ p ^ e) * linearSeries (μ j)) := by
-    simp only [coupling, ← h_identity, mul_sum, sum_mul, smul_eq_C_mul, map_mul, map_natCast]
+    simp only [coupling, MvPowerSeries.coupling_def, ← h_identity, mul_sum, sum_mul, smul_eq_C_mul,
+      map_mul, map_natCast]
     rw [sum_comm]
     exact sum_congr rfl fun j _ ↦ sum_congr rfl fun x _ ↦ by ring
   rw [h_coupling, ← sum_sub_distrib]
