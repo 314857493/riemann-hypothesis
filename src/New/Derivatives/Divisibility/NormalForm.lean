@@ -5,6 +5,7 @@ public import TauCeti.NumberTheory.Padics.Coupling.NormalForm
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.Coupling.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Dvd
 import TauCeti.RingTheory.MvPowerSeries.Order
@@ -226,27 +227,6 @@ noncomputable def partnerPowerSum (pr : ℕ → Φ → Φ) (e : ℕ) (y : Φ × 
     MvPowerSeries (Φ × c) (valRingCp p) :=
   ∑ x : Φ × c with (pr e x.1, x.2) = y, X x ^ p ^ e
 
-/-- The derivatives of an `n ^ e`-th power vanish modulo `n`, for `e > 0`. -/
-lemma dvd_pderiv_pow_pow {R σ : Type*} [CommSemiring R] (G : MvPowerSeries σ R) {n e : ℕ}
-    (he : e ≠ 0) (y : σ) : C (n : R) ∣ pderiv y (G ^ n ^ e) := by
-  rw [Derivation.leibniz_pow, nsmul_eq_mul, Nat.cast_pow, map_natCast]
-  exact (dvd_pow_self _ he).mul_right _
-
-/-- For `e > 0`, only the linear factors of the coupling
-`Γ_e = coupling pr e = ∑_{(τ, i)} z_(τ,i) ^ p ^ e * z_(pr e τ, i)` have a derivative modulo `p`:
-`∂Γ_e / ∂z_y` is congruent to `partnerPowerSum pr e y`, the sum of the `z_x ^ p ^ e` over the
-`x = (τ, i)` whose partner `(pr e τ, i)` is `y`. -/
-lemma dvd_pderiv_coupling_sub {e : ℕ} (he : e ≠ 0) (y : Φ × c) :
-    C (p : valRingCp p) ∣ pderiv y (coupling pr e) - partnerPowerSum pr e y := by
-  rw [coupling, MvPowerSeries.coupling_def, map_sum, partnerPowerSum, Finset.sum_filter,
-    ← Finset.sum_sub_distrib]
-  refine Finset.dvd_sum fun x _ ↦ ?_
-  have h_linear : X x ^ p ^ e * pderiv y (X (pr e x.1, x.2)) =
-      if (pr e x.1, x.2) = y then X (R := valRingCp p) x ^ p ^ e else 0 := by
-        simp [pderiv_X, Pi.single_apply]
-  rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, h_linear, add_sub_cancel_left]
-  exact (dvd_pderiv_pow_pow (X x) he y).mul_left _
-
 /-- If `y` is the partner of `x` for `e`, then `z_x ^ p ^ e` has coefficient `1` in
 `partnerPowerSum pr e y`. -/
 lemma coeff_partnerPowerSum_self (e : ℕ) (x : Φ × c) :
@@ -291,22 +271,14 @@ modulo `p` only the linear factors in the terms `j = 0` count in the derivatives
 lemma dvd_pderiv_couplingSum_sub (y : Φ × c) :
     C (p : valRingCp p) ∣
       pderiv y (couplingSum S pr l) - ∑' e : S, l e 0 • partnerPowerSum pr e y := by
-  have h_deriv :
-      HasSum (fun x : S × ℕ ↦ pderiv y (l x.1 x.2 • coupling pr x.1 ^ p ^ x.2))
-        (pderiv y (couplingSum S pr l)) :=
-    hasSum_couplingSum.map (pderiv y).toLinearMap.toAddMonoidHom (continuous_pderiv y)
-  -- The second sum, written over the pairs `(e, j)` with zero terms for `j > 0`.
-  have h_main : HasSum (fun x : S × ℕ ↦ if x.2 = 0 then l x.1 0 • partnerPowerSum pr x.1 y else 0)
-      (∑' e : S, l e 0 • partnerPowerSum (p := p) pr e y) := by
-    refine ((Prod.mk_left_injective 0).hasSum_iff fun x hx ↦ ite_eq_right fun hj : x.2 = 0 ↦
-      hx ⟨x.1, Prod.ext rfl hj.symm⟩).1 ?_
-    simpa [Function.comp_def] using (summable_smul_partnerPowerSum y).hasSum
-  refine C_dvd_of_hasSum (h_deriv.sub h_main) ?_
-  rintro ⟨⟨e, he⟩, _ | j⟩
-  · simpa [← smul_sub, smul_eq_C_mul, ← mul_sub] using
-      (dvd_pderiv_coupling_sub (ne_of_mem_of_not_mem he hS) y).mul_left (C (l e 0))
-  · rw [ite_eq_right j.succ_ne_zero, sub_zero, Derivation.map_smul, smul_eq_C_mul]
-    exact (dvd_pderiv_pow_pow _ j.succ_ne_zero y).mul_left _
+  refine (C_dvd_iff_dvd_coeff _ _).2 fun d ↦ valRingCp.dvd_iff_norm_le.2 ?_
+  change ‖coeff d (pderiv y (couplingSum S pr l) -
+    ∑' e : S, l e 0 • partnerPowerSum pr e y)‖ ≤ ‖(p : valRingCp p)‖
+  have h_norm (e j : ℕ) : ‖l e j‖ ≤ 1 := (l e j).property
+  simpa only [couplingSum, coupling, partnerPowerSum, MvPowerSeries.couplingSum_def,
+    MvPowerSeries.coupling_def, MvPowerSeries.partnerPowerSum_def] using
+    MvPowerSeries.norm_coeff_pderiv_couplingSum_sub_le
+      (Fact.out : p.Prime).one_lt hS h_norm y d
 
 /-- Let `Ξ = couplingSum S pr l` be the series `∑_{e ∈ S} ∑_j λ_{e j} Γ_e ^ p ^ j`. If `0 ∉ S`, then
 modulo the maximal ideal of `valRingCp p` the coefficients of `∂Ξ / ∂z_y` are those of
