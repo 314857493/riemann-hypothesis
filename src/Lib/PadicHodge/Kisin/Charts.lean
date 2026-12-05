@@ -792,6 +792,37 @@ private lemma exists_thetaPhiInv_eq_of_smul_eq {a : ℤ_[p]} (ha : a ∈ ℤ_[p]
   rw [← algebraMap_smul ℚ_[p] a, ← algebraMap_smul ℚ_[p] a] at h_smul
   exact smul_right_injective ℂ_[p] (by simpa using ne_zero ha) h_smul
 
+/-- Any algebraic `p`-adic element `x` fixed by every `g ∈ G_p` fixing `c.S` pointwise has a
+nonzero `ℤ_[p]`-multiple that eventually lies in the image of `thetaPhiInv n` on `c.S`. -/
+private lemma eventually_exists_thetaPhiInv_eq_smul_of_fixed {x : PadicAlgCl p}
+    (x_fixed : ∀ g : fixingSubgroup (Gp p) c.S.carrier, g • x = x) :
+    ∃ a ∈ ℤ_[p]⁰, ∀ᶠ n : ℕ in Filter.atTop,
+      ∃ s : c.S, (thetaPhiInv n s.val : ℂ_[p]) = a • (x : ℂ_[p]) := by
+  -- The ranges increase, because `thetaPhiInvS (n + 1) (φ s) = thetaPhiInvS n s`.
+  have h_succ (n : ℕ) (s : c.S) : c.thetaPhiInvS (n + 1) (c.φ s) = c.thetaPhiInvS n s := by
+    simp [φ]
+  have mono : Monotone fun n ↦ (c.thetaPhiInvS n).range :=
+    monotone_nat_of_le_succ fun n y ⟨s, hs⟩ ↦ ⟨c.φ s, (h_succ n s).trans hs⟩
+  -- An element `g` that fixes all values `thetaPhiInvS n s` fixes `S`, since `g • s - s` is
+  -- killed by every `thetaPhiInv n`; hence `g` fixes `x`.
+  have x_mem : ↑x ∈ adjoin ℚ_[p] (SetLike.coe (⨆ n, (c.thetaPhiInvS n).range)) := by
+    refine c.mem_of_fixed_thetaPhiInvS fun g hg ↦
+      x_fixed ⟨g, fun s ↦ eq_of_sub_eq_zero (eq_zero_of_forall_thetaPhiInv_eq_zero fun n ↦ ?_)⟩
+    -- `g` fixes the value of `s` under `thetaPhiInvS n`, which lies in the adjoined algebra.
+    let s_S : c.S := ⟨s, s.property⟩
+    have h_fix_val : g • c.thetaPhiInvS n s_S = c.thetaPhiInvS n s_S :=
+      hg n _ ⟨s_S, rfl⟩ (subset_adjoin (mem_iSup_of_mem n ⟨s_S, rfl⟩))
+    simpa [s_S, Subtype.ext_iff, sub_eq_zero] using h_fix_val
+  -- Clear denominators: `a • x` lies in the `ℤ_[p]`-algebra, the increasing union of the ranges.
+  obtain ⟨⟨a, ha⟩, ax_mem⟩ : ∃ a : ℤ_[p]⁰,
+      a • (x : ℂ_[p]) ∈ adjoin ℤ_[p] (SetLike.coe (⨆ n, (c.thetaPhiInvS n).range)) :=
+    multiple_mem_adjoin_of_mem_localization_adjoin ℤ_[p]⁰ (hx := x_mem)
+  obtain ⟨n₀, hn₀⟩ : ∃ n₀ : ℕ, a • (x : ℂ_[p]) ∈ ((c.thetaPhiInvS n₀).range : Set ℂ_[p]) :=
+    mem_iUnion.mp ((Subalgebra.coe_iSup_of_directed mono.directed_le).le (adjoin_le le_rfl ax_mem))
+  refine ⟨a, ha, ?_⟩
+  filter_upwards [Filter.eventually_ge_atTop n₀] with n hn
+  exact mono hn hn₀
+
 /-- Let `c.S` be the image in A_inf of the chart's map Λ⟦X⟧ → A_inf, and let y ∈ O^♭ be fixed by
 every g ∈ G_p that fixes S pointwise. Then for every N and all large n, the N-th component of y in
 O_C/p equals the n-th component of the 0-th Witt component (an element of O^♭) of some s ∈ S. -/
@@ -810,29 +841,8 @@ lemma eventually_exists_coeff_eq_of_fixed {y : OFlat}
   obtain ⟨_, ⟨x, x_fixed, rfl⟩, x_near : ‖(t : ℂ_[p]) - x‖ < ‖(p : ℂ_[p])‖⟩ :=
     SeminormedAddCommGroup.mem_closure_iff.mp (ax_mem_closure_fixedField _ t_fixed) ‖(p : ℂ_[p])‖
       (by simp [Nat.pos_of_neZero])
-  -- The ranges increase, because `thetaPhiInvS (n + 1) (φ s) = thetaPhiInvS n s`.
-  have h_succ (n : ℕ) (s : c.S) : c.thetaPhiInvS (n + 1) (c.φ s) = c.thetaPhiInvS n s := by
-    simp [φ]
-  have mono : Monotone fun n ↦ (c.thetaPhiInvS n).range :=
-    monotone_nat_of_le_succ fun n x ⟨s, hs⟩ ↦ ⟨c.φ s, (h_succ n s).trans hs⟩
-  -- An element `g` that fixes all values `thetaPhiInvS n s` fixes `S`, since `g • s - s` is
-  -- killed by every `thetaPhiInv n`; hence `g` fixes `x`.
-  have x_mem : ↑x ∈ adjoin ℚ_[p] (SetLike.coe (⨆ n, (c.thetaPhiInvS n).range)) := by
-    refine c.mem_of_fixed_thetaPhiInvS fun g hg ↦
-      x_fixed ⟨g, fun s ↦ eq_of_sub_eq_zero (eq_zero_of_forall_thetaPhiInv_eq_zero fun n ↦ ?_)⟩
-    -- `g` fixes the value of `s` under `thetaPhiInvS n`, which lies in the adjoined algebra.
-    let s_S : c.S := ⟨s, s.property⟩
-    have h_fix_val : g • c.thetaPhiInvS n s_S = c.thetaPhiInvS n s_S :=
-      hg n _ ⟨s_S, rfl⟩ (subset_adjoin (mem_iSup_of_mem n ⟨s_S, rfl⟩))
-    simpa [s_S, Subtype.ext_iff, sub_eq_zero] using h_fix_val
-  -- Clear denominators: `a • x` lies in the `ℤ_[p]`-algebra, the increasing union of the ranges.
-  obtain ⟨⟨a, ha⟩, ax_mem⟩ : ∃ a : ℤ_[p]⁰,
-      a • (x : ℂ_[p]) ∈ adjoin ℤ_[p] (SetLike.coe (⨆ n, (c.thetaPhiInvS n).range)) :=
-    multiple_mem_adjoin_of_mem_localization_adjoin ℤ_[p]⁰ (hx := x_mem)
-  obtain ⟨n₀, hn₀⟩ : ∃ n₀ : ℕ, a • (x : ℂ_[p]) ∈ ((c.thetaPhiInvS n₀).range : Set ℂ_[p]) :=
-    mem_iUnion.mp ((Subalgebra.coe_iSup_of_directed mono.directed_le).le (adjoin_le le_rfl ax_mem))
-  filter_upwards [Filter.eventually_ge_atTop n₀] with n hn
-  obtain ⟨s, hs⟩ : ∃ s : c.S, (thetaPhiInv n s.val : ℂ_[p]) = a • (x : ℂ_[p]) := mono hn hn₀
+  obtain ⟨a, ha, h_ev⟩ := c.eventually_exists_thetaPhiInv_eq_smul_of_fixed x_fixed
+  filter_upwards [h_ev] with n ⟨s, hs⟩
   -- `x = t - (t - x)` is integral, so we may divide `a • x` by `a` inside `S`.
   let x_int : OC :=
     t - ⟨(t : ℂ_[p]) - x, mem_valRingCp.mpr (x_near.trans (PadicComplex.norm_p_lt_one p)).le⟩
