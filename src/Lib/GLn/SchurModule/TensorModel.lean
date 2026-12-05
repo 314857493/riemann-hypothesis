@@ -193,7 +193,7 @@ variable (R n κ) in
 abbrev fillingMatrixOver : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) R :=
   (fillingMatrix n κ).map (Int.cast : ℤ → R)
 
-/-- Over `ℤ`, the base-changed matrix `fillingMatrixOver ℤ n κ` coincides with `fillingMatrix n κ`. -/
+/-- Over `ℤ`, `fillingMatrixOver ℤ n κ` coincides with `fillingMatrix n κ`. -/
 lemma fillingMatrixOver_int : fillingMatrixOver ℤ n κ = fillingMatrix n κ := by
   ext T i
   simp
