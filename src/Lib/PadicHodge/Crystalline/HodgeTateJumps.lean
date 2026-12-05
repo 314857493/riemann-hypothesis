@@ -9,6 +9,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Twist
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.PadicHodge.TateSen
@@ -460,7 +461,7 @@ lemma exists_isHodgeTateFrame
         (∀ i : ι, b i ∈ hodgeTateMaps ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = P⁻¹ i l := by
   -- Lift `γ` to `δ` with algebraic values, and take a basis `U` of invariant vectors over `BdR`.
   obtain ⟨δ, hδ⟩ := exists_algHom_lift γ
-  obtain ⟨U, hU⟩ := exists_GL_col_mem_of_span _ (h.top_le_span_fixed e δ)
+  obtain ⟨U, hU⟩ := TauCeti.exists_gl_forall_col_mem_of_span (h.top_le_span_fixed e δ)
   -- The Hodge frame `hodgeMatrix W k` is still invariant, with `W` invertible over `BdRPlus`.
   obtain ⟨Y, W, k, h_hodge⟩ :=
     exists_isHodgeFrame Γ le_rfl U.isUnit ((eventually_all.2 hU).mono fun _ ↦ ext_col)

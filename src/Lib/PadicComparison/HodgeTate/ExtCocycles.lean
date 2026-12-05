@@ -319,7 +319,7 @@ private lemma map_snd_exteriorMap (x : ExteriorAlgebra T M) :
     ExteriorAlgebra.map (LinearMap.snd T' T' M') (exteriorMap φ x) = exteriorMapSnd φ x := by
   have h : (ExteriorAlgebra.map (LinearMap.snd T' T' M')).toRingHom.comp (exteriorMap φ) =
       exteriorMapSnd φ :=
-    exteriorRingHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one]) (fun _ ↦ by simp)
+    ExteriorAlgebra.ringHom_ext (fun _ ↦ by simp [Algebra.algebraMap_eq_smul_one]) (fun _ ↦ by simp)
   exact DFunLike.congr_fun h x
 
 /-- The recursion: contracting `m ∧ x` gives `φ₀ m` times the image of `x`, minus `φ₁ m ∧` the
@@ -343,7 +343,7 @@ lemma contraction_mul {s : M' →ₗ[T'] M'} (hs : ∀ m : M', s m = -m) (x y : 
   let proj := ExteriorAlgebra.map (LinearMap.snd T' T' M')
   -- Projection carries the grade involution to the exterior map induced by negation.
   have h_sign : proj.toRingHom.comp involute.toRingHom = (exteriorMap s).comp proj.toRingHom :=
-    exteriorRingHom_ext (fun _ ↦ by simp [proj, Algebra.algebraMap_eq_smul_one])
+    ExteriorAlgebra.ringHom_ext (fun _ ↦ by simp [proj, Algebra.algebraMap_eq_smul_one])
       (fun _ ↦ by simp [proj, hs, ExteriorAlgebra.ι])
   have h_sign_x : proj (involute (exteriorMap φ x)) = exteriorMap s (proj (exteriorMap φ x)) :=
     DFunLike.congr_fun h_sign _

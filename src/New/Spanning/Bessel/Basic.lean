@@ -339,14 +339,6 @@ lemma norm_realFrameGram_le_mul :
 
 /-! ### Gram–Schmidt for the frame -/
 
-/-- Gram–Schmidt gives the same vectors for `v` and `w` if each `v a - w a` is a combination of the
-`w b` with `b < a`. -/
-lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
-    (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
-    gramSchmidt ℂ v = gramSchmidt ℂ w :=
-  gramSchmidt_eq_iff_sub_mem_span_Iio.mpr h_sub
-
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
 noncomputable def orthoFrame : Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex :=
@@ -392,7 +384,7 @@ e_ϱ, z) to itself plus a combination of the earlier ones. -/
 theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselS) :
     orthoFrame (s * y) = orthoFrame y := by
   rw [orthoFrame, orthoFrame]
-  refine (gramSchmidt_eq_of_sub_mem_span fun a ↦ ?_).symm
+  refine (gramSchmidt_eq_iff_sub_mem_span_Iio.mpr fun a ↦ ?_).symm
   -- The frame matrix of `s` is unitriangular.
   rw [frameVector_eq_sum_of_mem_besselS a hs, ← add_sum_erase _ _ (mem_univ a),
     frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl, one_apply_eq, one_smul,

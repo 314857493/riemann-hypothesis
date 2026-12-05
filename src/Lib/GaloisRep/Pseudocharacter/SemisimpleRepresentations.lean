@@ -114,9 +114,11 @@ lemma sum_piMatrixUnit : ∑ i : Fin m, ∑ a : Fin (d i), (piMatrixUnit i a a :
   funext i
   simp_all [sum_eq_single i, sum_single_one]
 
+omit [DecidableEq n] [DecidableEq N] in
 /-- If `A'` has rank at most that of `A`, then `A' = U' * A * U` for some matrices `U`, `U'`. -/
 lemma exists_mul_mul_eq_of_rank_le {A : Matrix N N k} {A' : Matrix n n k} (h : A'.rank ≤ A.rank) :
     ∃ (U : Matrix N n k) (U' : Matrix n N k), U' * A * U = A' := by
+  classical
   -- The range of `A'` embeds by some `J` in the range of `A`. A lift of `J` through `A` gives `U`,
   -- and a left inverse of `J` gives `U'`.
   let R : Submodule k (N → k) := range A.mulVecLin

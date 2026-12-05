@@ -4,6 +4,7 @@ import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
 import TauCeti.RingTheory.MvPowerSeries.Rescale
@@ -175,12 +176,6 @@ lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
     rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
   simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
 
-/-- The exponent `γ.mapDomain Prod.fst` adds up the copies of each variable in `γ`. -/
-lemma mapDomain_fst_apply (γ : X × K →₀ ℕ) (x : X) :
-    γ.mapDomain Prod.fst x = ∑ k : K, γ (x, k) := by
-  classical simp [Finsupp.mapDomain, Finsupp.sum_fintype, Finsupp.single_apply,
-    Fintype.sum_prod_type]
-
 /-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
 `F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
 the copies of each variable. -/
@@ -301,7 +296,7 @@ lemma leastValLE_of_rescale {ν : X →₀ ℕ} {r : ℝ} {δ : Fin n → ℂ_[p
     C.LeastValLE μ m n ν r := by
   have h_deg : (ν.embDomain (Function.Embedding.sectL X ())).mapDomain Prod.fst = ν := by
     ext
-    simp [mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
+    simp [Finsupp.mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
   rw [← h_deg]
   -- substitute `z_c = δ_c z`, with a single new copy `z` of the variables
   refine leastValLE_of_copySubst (A := fun c _ ↦ δ c) (fun c _ ↦ hδ c) hH ?_
