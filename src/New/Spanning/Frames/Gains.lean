@@ -676,6 +676,7 @@ lemma Gauge.lintegral_heisenbergMeasure_le_of_heads (hk : F.IsCut W) {i : ℕ} (
       Γ.exists_floorGroup_smul_sub_one_mulVec_eStar_mem_vecsOfSize i hp g n₀ hn₀.2.1 hn₀.2.2
     refine ⟨t₀, ⟨mem_partialUnitriangularGroup_of_mem_floorGroup ht₀,
       floorGroup_anti i.val.le_succ ht₀⟩, n₀, hn₀.1.2, h_size₀, fun n hn ↦
+        -- The column is its own lift.
         ⟨_, fun _ _ ↦ rfl, by simpa only [inv_inv] using h_col n hn.2.1 hn.2.2⟩⟩
   have h_modulus : P.modulus (↑(-ξ * p i) * ↑(p i)⁻¹) = P.modulus ξ := by simp
   have h_exp : 100 * 𝔰.n * (99 * 𝔰.n ^ 2 + 999 * 𝔰.n ^ 2 + 31) ≤ 10 ^ 6 * 𝔰.n ^ 3 := by
