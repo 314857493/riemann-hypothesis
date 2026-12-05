@@ -56,23 +56,23 @@ open NumberField CategoryTheory AlgebraicGeometry IsLocalRing CommRingCat New.Va
   ULift QuotientGroup Category Function ReducedClosure Finset IncidenceAlgebra Filter Algebra
   RingHom Over Finsupp ModuliPoint UniversalFamily
 
-/-- The Möbius coefficients `(-1) ^ r * q ^ (r.choose 2)`, with `r = Module.finrank (ResField w) A`
-the dimension of `A`, of the subspaces `A` of `k ^ n`, `k` the residue field of `w`, cancel along
-every map that depends only on `A ⊔ W` for some `W ≠ ⊥`. -/
-lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*} [Field E]
-    [NumberField E] [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)}
-    (hW : W ≠ ⊥) {v : Submodule (ResField w) (n → ResField w) → X} (hv : v.FactorsThrough (· ⊔ W)) :
-    Cancels
-      (fun A : Submodule (ResField w) (n → ResField w) ↦
-        (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2)
-      v := by
-  classical
-  let μ (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
-    (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2
-  let F (B : Submodule (ResField w) (n → ResField w)) : ℤ := ∑ A with A ⊔ W = B, μ A
-  -- Summing `F` below `B` sums `μ` over the `A` with `A ⊔ W ≤ B`. This is empty unless `W ≤ B`;
-  -- then it is the product in `q_binomial_submodule` at `X = 1`, whose first factor `1 - q ^ 0` is
-  -- zero.
+/-- The Möbius coefficient `(-1) ^ r * q ^ (r.choose 2)` of a subspace `A` of `(ResField w) ^ n`,
+where `r = Module.finrank (ResField w) A` and `q = w.q`. -/
+private noncomputable def New.Variety.moebiusCoeff {E n : Type} [Field E] [NumberField E]
+    [Fintype n] {w : FinPlace E} (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
+  (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2
+
+open Classical in
+/-- For a nonzero subspace `W` of `(ResField w) ^ n` and any subspace `B`, the Möbius coefficients
+`moebiusCoeff A` sum to zero over all subspaces `A` with `A ⊔ W = B`. -/
+private lemma New.Variety.sum_moebius_sup_eq_zero {E n : Type} [Field E] [NumberField E]
+    [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)} (hW : W ≠ ⊥)
+    (B : Submodule (ResField w) (n → ResField w)) :
+    ∑ A : Submodule (ResField w) (n → ResField w) with A ⊔ W = B, moebiusCoeff A = 0 := by
+  let F (B : Submodule (ResField w) (n → ResField w)) : ℤ := ∑ A with A ⊔ W = B, moebiusCoeff A
+  -- Summing `F` below `B` sums `moebiusCoeff` over the `A` with `A ⊔ W ≤ B`. This is empty unless
+  -- `W ≤ B`; then it is the product in `q_binomial_submodule` at `X = 1`, whose first factor
+  -- `1 - q ^ 0` is zero.
   let : LocallyFiniteOrder (Submodule (ResField w) (n → ResField w)) := Fintype.toLocallyFiniteOrder
   have sum_F (B : Submodule (ResField w) (n → ResField w)) : 0 = ∑ B' ∈ Finset.Iic B, F B' := by
     refine .trans ?_ (sum_fiberwise_eq_sum_filter ..).symm
@@ -83,11 +83,11 @@ lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*}
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Iic, sup_le_iff, h,
           and_true]
       rw [hfilt, ← Int.cast_inj (α := ℂ), Int.cast_zero, Int.cast_sum]
-      have hcast : (∑ A ∈ Finset.univ.filter (· ≤ B), (μ A : ℂ)) =
+      have hcast : (∑ A ∈ Finset.univ.filter (· ≤ B), (moebiusCoeff A : ℂ)) =
           ∑ A ∈ Finset.univ.filter (· ≤ B), heckePolyCoeff 1 A :=
         Finset.sum_congr rfl fun A _ ↦ by
-          simp only [μ, heckePolyCoeff, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
-            Int.cast_natCast, card_ResField]
+          simp only [moebiusCoeff, heckePolyCoeff, Int.cast_mul, Int.cast_pow, Int.cast_neg,
+            Int.cast_one, Int.cast_natCast, card_ResField]
       rw [hcast, q_binomial_submodule, SiegelWeil.qPochhammer]
       have hpos : 0 < Module.finrank (ResField w) B :=
         pos_iff_ne_zero.mpr (mt Submodule.finrank_eq_zero.mp (ne_bot_of_le_ne_bot hW h))
@@ -99,18 +99,29 @@ lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*}
         intro A _ hle
         exact h (le_sup_right.trans (Finset.mem_Iic.mp hle))
       rw [hfilt, Finset.sum_empty]
-  have F_eq_zero (B : Submodule (ResField w) (n → ResField w)) : F B = 0 := by
-    simpa only [Pi.zero_apply, mul_zero, sum_const_zero] using moebius_inversion_bot F 0 sum_F B
+  simpa only [Pi.zero_apply, mul_zero, sum_const_zero] using moebius_inversion_bot F 0 sum_F B
+
+/-- The Möbius coefficients `(-1) ^ r * q ^ (r.choose 2)`, with `r = Module.finrank (ResField w) A`
+the dimension of `A`, of the subspaces `A` of `k ^ n`, `k` the residue field of `w`, cancel along
+every map that depends only on `A ⊔ W` for some `W ≠ ⊥`. -/
+lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*} [Field E]
+    [NumberField E] [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)}
+    (hW : W ≠ ⊥) {v : Submodule (ResField w) (n → ResField w) → X} (hv : v.FactorsThrough (· ⊔ W)) :
+    Cancels
+      (fun A : Submodule (ResField w) (n → ResField w) ↦
+        (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2)
+      v := by
+  classical
   -- Group by the common image and use the vanishing coefficient on each fibre.
   refine Cancels.mono (v := fun A ↦ A ⊔ W) ?_ hv
-  change ∑ A, μ A • FreeAddCommGroup.of (A ⊔ W) = 0
+  change ∑ A, moebiusCoeff A • FreeAddCommGroup.of (A ⊔ W) = 0
   rw [← Finset.sum_fiberwise univ (fun A ↦ A ⊔ W)]
   refine Finset.sum_eq_zero fun B _ ↦ ?_
   calc
-    _ = F B • FreeAddCommGroup.of B := by
-      simp only [F, Finset.sum_smul]
+    _ = (∑ A with A ⊔ W = B, moebiusCoeff A) • FreeAddCommGroup.of B := by
+      rw [Finset.sum_smul]
       exact Finset.sum_congr rfl fun A hA ↦ by rw [(mem_filter.mp hA).2]
-    _ = 0 := by rw [F_eq_zero, zero_smul]
+    _ = 0 := by rw [sum_moebius_sup_eq_zero hW B, zero_smul]
 
 /-- Suppose `D.β` is the image of (1 + √−d₀)/2, and `c` sends the complex point of each `a` in the
 closure `C` to `U.datumPoint 1 a`. Let `w` be a split finite place that is safe for `D.level` and at
