@@ -439,39 +439,34 @@ structure IsNoetherNormalization.GaloisClosure (Λ : Fin (d + 1) → homogeneous
   exists_shift {K : Type} [Field K] [IsAlgClosed K] [Algebra k K] (φ ψ : B →ₐ[k] K) (u : K) :
     u • φ ∘ f ∘ X = ψ ∘ f ∘ X → ∃ τ : G, ∀ σ : G, ψ ∘ b σ = u • φ ∘ b (τ * σ)
 
-/-- A Noether normalisation `Λ` of a finite tuple `g` with entries in a field `L`, over a field `k`
-of characteristic zero, has a Galois closure
-(`New.Variety.CutsOutLocus.IsNoetherNormalization.GaloisClosure`). -/
-lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalization Λ g) :
+omit [CharZero k] [Finite ι] in
+/-- Given a field `Ω` over `L`, a transcendental `t : Ω`, an `A`-algebra structure on `Ω` sending
+`X i` to `evalForms Λ (t • inc ∘ g) i`, and a Galois hull `(B, incA, x)` of `t • inc ∘ g` over
+`A = k[X₀, …, X_d]`, the Galois group `Gal(B/A)` and the conjugates of `x` form a Galois closure
+of the Noether normalisation `Λ`. -/
+private lemma IsNoetherNormalization.nonempty_galoisClosure_of_galoisHull
+    (hΛ : IsNoetherNormalization Λ g)
+    {Ω B : Type} [Field Ω] [Algebra L Ω] [Algebra k Ω] [IsScalarTower k L Ω] [CommRing B]
+    [Algebra (MvPolynomial (Fin (d + 1)) k) Ω] [IsScalarTower k (MvPolynomial (Fin (d + 1)) k) Ω]
+    [FaithfulSMul (MvPolynomial (Fin (d + 1)) k) Ω]
+    [Algebra (MvPolynomial (Fin (d + 1)) k) B] [Fintype Gal(B/MvPolynomial (Fin (d + 1)) k)]
+    {t : Ω} (ht : Transcendental L t) (ht_ne : t ≠ 0)
+    (h_eval : ∀ i : Fin (d + 1), algebraMap (MvPolynomial (Fin (d + 1)) k) Ω (X i) =
+      evalForms Λ (t • toAlgHom k L Ω ∘ g) i)
+    (incA : B →ₐ[MvPolynomial (Fin (d + 1)) k] Ω) (x : ι → B)
+    (hinv : Algebra.IsInvariant (MvPolynomial (Fin (d + 1)) k) B
+      Gal(B/MvPolynomial (Fin (d + 1)) k))
+    (hfin : (algebraMap (MvPolynomial (Fin (d + 1)) k) B).Finite)
+    (h_incA_inj : Injective incA) (h_incA_x : incA ∘ x = t • toAlgHom k L Ω ∘ g) :
     Nonempty (IsNoetherNormalization.GaloisClosure Λ g) := by
-  -- Take `t` transcendental over `L`. The values of `Λ` at `t • g` are algebraically independent,
-  -- so they embed `A = k[X]` in an algebraically closed field `Ω`, and `t • g` is integral over
-  -- `A`. `B` is a Galois hull of `t • g` over `A` and the `b σ` are the conjugates of `t • g`.
-  obtain ⟨h_no_rel, h_integral⟩ := hΛ
-  let Ω : Type := AlgebraicClosure (RatFunc L)
-  let inc : L →ₐ[k] Ω := toAlgHom k L Ω
   let A : Type := MvPolynomial (Fin (d + 1)) k
-  obtain ⟨t, ht⟩ : ∃ t : Ω, Transcendental L t :=
-    ⟨_, (transcendental_algebraMap_iff (algebraMap_injective _ Ω)).mpr RatFunc.transcendental_X⟩
-  have ht_ne : t ≠ 0 := by simpa using not_exists.mp ht .X
+  let inc : L →ₐ[k] Ω := toAlgHom k L Ω
   have h_tg : IsHomogeneousSolution k g (t • inc ∘ g) := .smul inc t .refl
-  algebraize [(aeval (R := k) (evalForms Λ (t • inc ∘ g))).toRingHom]
-  -- The values of `Λ` at `t • g` are `t` times those at `g`, which satisfy no nonzero homogeneous
-  -- relation. (`using!`: the algebra instance comes from `algebraize`.)
-  have h_faithful : FaithfulSMul A Ω := by
-    refine (faithfulSMul_iff_algebraMap_injective A Ω).mpr
-      (algebraicIndependent_iff.mpr fun F ↦ ?_)
-    simpa [aeval_X_left_apply] using! h_no_rel.aeval_eq_zero_of_transcendental ht
-  have h_forms_X : evalForms Λ (t • inc ∘ g) = aeval (R := k) (evalForms Λ (t • inc ∘ g)) ∘ X :=
-    funext fun l ↦ (aeval_X _ l).symm
-  have h_int (i : ι) : IsIntegral A ((t • inc ∘ g) i) := h_integral (aeval _) X _ h_tg h_forms_X i
-  -- `incA : B → Ω` is an injective `A`-algebra map with `incA ∘ x = t • inc ∘ g`
-  obtain ⟨B, fintypeGal, incA, x, hinv, hfin, h_incA_inj, h_incA_x⟩ := exists_galois_hull h_int
-  algebraize [(algebraMap A B).comp C]
+  algebraize [(algebraMap A B).comp MvPolynomial.C]
   let j : B →ₐ[k] Ω := incA.restrictScalars k
   let f : A →ₐ[k] B := toAlgHom k A B
   have hjf : j ∘ f ∘ X = evalForms Λ (t • inc ∘ g) :=
-    funext fun i ↦ (incA.commutes _).trans (aeval_X _ i)
+    funext fun i ↦ (incA.commutes _).trans (h_eval i)
   let b (σ : Gal(B/A)) : ι → B := σ.toAlgHom.restrictScalars k ∘ x
   -- `h_incA_x` with `j`, the form that the rewrites below need
   have h_jx : j ∘ x = t • inc ∘ g := h_incA_x
@@ -494,7 +489,7 @@ lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalizatio
     exists_shift := fun {K _ _ _} φ ψ u hu ↦ ?_ }⟩
   -- Dividing by `t`: `t⁻¹ • j ∘ b σ` is integral over `L`, since `Λ` has values in `L` there.
   have hw_int (σ : Gal(B/A)) (i : ι) : IsIntegral L ((t⁻¹ • j ∘ b σ) i) := by
-    refine h_integral inc (evalForms Λ g) _ ((hb σ).smul j t⁻¹) ?_ i
+    refine hΛ.2 inc (evalForms Λ g) _ ((hb σ).smul j t⁻¹) ?_ i
     simp [hΛb, hjf, ht_ne]
   -- So scaling `φ ∘ b` by `u` is induced by a map `χ` on `B`; it agrees with `ψ` on `A`.
   obtain ⟨χ, hχb⟩ : ∃ χ : B →ₐ[k] K, ∀ σ : Gal(B/A), χ ∘ b σ = u • φ ∘ b σ :=
@@ -507,6 +502,37 @@ lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalizatio
   refine ⟨τ, fun σ ↦ ?_⟩
   rw [← hχb (τ * σ)]
   exact funext fun i ↦ (RingHom.congr_fun hτ (b σ i)).symm
+
+/-- A Noether normalisation `Λ` of a finite tuple `g` with entries in a field `L`, over a field `k`
+of characteristic zero, has a Galois closure
+(`New.Variety.CutsOutLocus.IsNoetherNormalization.GaloisClosure`). -/
+lemma IsNoetherNormalization.nonempty_galoisClosure (hΛ : IsNoetherNormalization Λ g) :
+    Nonempty (IsNoetherNormalization.GaloisClosure Λ g) := by
+  -- Take `t` transcendental over `L`. The values of `Λ` at `t • g` are algebraically independent,
+  -- so they embed `A = k[X]` in an algebraically closed field `Ω`, and `t • g` is integral over
+  -- `A`. `B` is a Galois hull of `t • g` over `A` and the `b σ` are the conjugates of `t • g`.
+  have ⟨h_no_rel, h_integral⟩ := hΛ
+  let Ω : Type := AlgebraicClosure (RatFunc L)
+  let inc : L →ₐ[k] Ω := toAlgHom k L Ω
+  let A : Type := MvPolynomial (Fin (d + 1)) k
+  obtain ⟨t, ht⟩ : ∃ t : Ω, Transcendental L t :=
+    ⟨_, (transcendental_algebraMap_iff (algebraMap_injective _ Ω)).mpr RatFunc.transcendental_X⟩
+  have ht_ne : t ≠ 0 := by simpa using not_exists.mp ht .X
+  have h_tg : IsHomogeneousSolution k g (t • inc ∘ g) := .smul inc t .refl
+  algebraize [(aeval (R := k) (evalForms Λ (t • inc ∘ g))).toRingHom]
+  -- The values of `Λ` at `t • g` are `t` times those at `g`, which satisfy no nonzero homogeneous
+  -- relation. (`using!`: the algebra instance comes from `algebraize`.)
+  have h_faithful : FaithfulSMul A Ω := by
+    refine (faithfulSMul_iff_algebraMap_injective A Ω).mpr
+      (algebraicIndependent_iff.mpr fun F ↦ ?_)
+    simpa [aeval_X_left_apply] using! h_no_rel.aeval_eq_zero_of_transcendental ht
+  have h_forms_X : evalForms Λ (t • inc ∘ g) = aeval (R := k) (evalForms Λ (t • inc ∘ g)) ∘ X :=
+    funext fun l ↦ (aeval_X _ l).symm
+  have h_int (i : ι) : IsIntegral A ((t • inc ∘ g) i) := h_integral (aeval _) X _ h_tg h_forms_X i
+  -- `incA : B → Ω` is an injective `A`-algebra map with `incA ∘ x = t • inc ∘ g`
+  obtain ⟨B, fintypeGal, incA, x, hinv, hfin, h_incA_inj, h_incA_x⟩ := exists_galois_hull h_int
+  exact hΛ.nonempty_galoisClosure_of_galoisHull ht ht_ne (fun i ↦ aeval_X _ i) incA x hinv hfin
+    h_incA_inj h_incA_x
 
 /-- The Galois closure of a Noether normalisation `Λ` of a finite tuple `g` with entries in a field
 `L`, over a field `k` of characteristic zero. There are a finite group `G`, a map of `k`-algebras
