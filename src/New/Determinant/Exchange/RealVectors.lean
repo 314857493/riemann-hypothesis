@@ -791,12 +791,8 @@ lemma atRealPlace_inv_sum_mul_fromRows {t' : b → ℤˣ} (u : GInf E t') (q : G
   let φ : 𝔸 E →+* ℂ := (Pi.evalRingHom _ w).comp (RingHom.fst _ _)
   rw [h_sum, adeleMatrix_inv_sum_mul_mul_fromRows, Matrix.mul_assoc, fromRows_mul,
     Matrix.one_mul, Matrix.zero_mul]
-  have rows (M : Matrix b b (𝔸 E)) :
-      (fromRows (m₂ := n) M 0).map φ = fromRows (M.map φ) 0 := by
-    refine Matrix.ext fun i j ↦ ?_
-    cases i <;> rfl
   change Matrix.map _ φ = _
-  rw [Matrix.map_mul, rows, Matrix.map_mul]
+  rw [Matrix.map_mul, fromRows_map, Matrix.map_zero _ (map_zero φ), Matrix.map_mul]
   rfl
 
 /-- The Gram matrix of the frame `fromRows 1 0` of the first summand, for the form with signs
