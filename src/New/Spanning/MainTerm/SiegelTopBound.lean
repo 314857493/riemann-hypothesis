@@ -735,16 +735,18 @@ lemma orbitPoint_toPlaces_translateByClassReps {c c' : S.Classes} {γ : S.G E}
   simp [orbitPoint, h_map]
 
 omit [T.StarStable] in
-/-- For any nonnegative function `f : (𝔰.κ → 𝔸f E) → ℝ≥0`, norm `β : E`, and finite set
-`s : Finset (S.Classes × (𝔰.κ → E))` of pairs `(c, v)` with `star v ⬝ᵥ v = β`, the sum of
-`f (c.out⁻¹ *ᵥ v)` over `s` is bounded by the extended norm of the `S.sourceLevel` class sum of the
-`tsum` of `f` over vectors of norm `β`. -/
+/-- For nonnegative functions `f : (𝔰.κ → 𝔸f E) → ℝ≥0` and `g : S.Classes × (𝔰.κ → E) → ℝ≥0`, if
+every `z ∈ s` has `star z.2 ⬝ᵥ z.2 = β` and `g z ≤ f (z.1.out⁻¹ *ᵥ z.2)`, then the finite sum of
+`g` over `s` is bounded by the extended norm of the `S.sourceLevel` class sum of the `tsum` of `f`
+over vectors of norm `β`. -/
 private lemma sum_le_eNorm_classSum_tsum [DecidableEq E] {f : (𝔰.κ → 𝔸f E) → ℝ≥0} {β : E}
     (h_summable : ∀ h : Gf E 𝔰.κ,
       Summable fun v : 𝔰.κ → E ↦
         if star v ⬝ᵥ v = β then f (h⁻¹.val.val *ᵥ fun i ↦ (v i : 𝔸f E)) else 0)
-    {s : Finset (S.Classes × (𝔰.κ → E))} (h_norm : ∀ z ∈ s, star z.2 ⬝ᵥ z.2 = β) :
-    (∑ z ∈ s, (f (z.1.out⁻¹.val.val *ᵥ fun i ↦ (z.2 i : 𝔸f E)) : ℝ≥0∞)) ≤
+    {s : Finset (S.Classes × (𝔰.κ → E))} {g : S.Classes × (𝔰.κ → E) → ℝ≥0}
+    (h_norm : ∀ z ∈ s, star z.2 ⬝ᵥ z.2 = β)
+    (h_le : ∀ z ∈ s, g z ≤ f (z.1.out⁻¹.val.val *ᵥ fun i ↦ (z.2 i : 𝔸f E))) :
+    (∑ z ∈ s, (g z : ℝ≥0∞)) ≤
       ‖((classSum stdRatPoints S.sourceLevel fun h : Gf E 𝔰.κ ↦
           ((∑' v : 𝔰.κ → E, if star v ⬝ᵥ v = β then f (h⁻¹.val.val *ᵥ fun i ↦ (v i : 𝔸f E))
             else 0 : ℝ≥0) : ℝ) : ℝ) : ℂ)‖ₑ := by
@@ -752,7 +754,7 @@ private lemma sum_le_eNorm_classSum_tsum [DecidableEq E] {f : (𝔰.κ → 𝔸f
     nnNorm_eq, ofNNReal_finsetSum, ENNReal.coe_tsum (h_summable _)]
   grw [← tsum_prod.trans (tsum_fintype _), ← sum_le_tsum s]
   gcongr with z hz
-  exact (ite_eq_left (h_norm z hz)).ge
+  exact (h_le z hz).trans (ite_eq_left (h_norm z hz)).ge
 
 /-- Siegel's formula as an upper bound. Let `S` be admissible, with the inverse of the level
 `M = S.ideleM` integral off `T`, let `N⁻¹` be integral off `T`, where `N = S.N`, and let `F` be a
@@ -826,14 +828,11 @@ theorem IsFillingData.siegel_sum_le_lintegral_sphere [S.IsAdmissible]
   set I : ℝ≥0∞ := ∫⁻ y, (Ψ (vectorOfLastEntry π (ratToPlaces T t) y) : ℝ≥0∞)
     ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π (ratToPlaces T t))
   calc
-    _ ≤ ‖C * normDensity f β‖ₑ := by
+    _ ≤ ‖C * normDensity f β‖ₑ :=
       -- each pair `z ∈ s` has norm `β` and is integral off `T`, so it is a term of the class sum
-      rw [← h_siegel]
-      refine le_trans ?_ (sum_le_eNorm_classSum_tsum (f := f) (s := s) h_summable fun z hz ↦ by
-        simp [β, ← h_norm z hz, Nat.Prime.ne_zero])
-      gcongr with z hz
-      rw [← vectorOfLastEntry_evalPlaces]
-      exact (ite_eq_left (h_int z hz)).ge
+      h_siegel ▸ sum_le_eNorm_classSum_tsum h_summable
+        (fun z hz ↦ by simp [β, ← h_norm z hz, Nat.Prime.ne_zero])
+        (fun z hz ↦ by rw [← vectorOfLastEntry_evalPlaces]; exact (ite_eq_left (h_int z hz)).ge)
     _ ≤ ‖C‖ₑ * (.ofReal (1 + S.b⁻¹ ^ 6) * volÔ E ^ 𝔰.k * I) := by
       rw [eNorm_mul]
       gcongr
