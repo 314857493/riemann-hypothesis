@@ -348,6 +348,46 @@ private lemma New.Variety.ResiduePlace.isCohomDense_placesFiniteOn_sup_of_isSpli
   obtain hx | hx := h_split.le_or_le ⟨_, finiteValueSubring_mem_or_inv_mem _⟩ hx_finite
   exacts [⟨true, by tauto, hx_zero, hx⟩, ⟨false, by tauto, hx_zero, hx⟩]
 
+omit [q.IsMaximal] in
+/-- If `F` is Mayer–Vietoris exact on `a ≤ b₁, b₂ ≤ c` and `η : F → G` is a natural family of maps
+that is injective at `c`, then elements `f₁ ∈ F(b₁)` and `f₂ ∈ F(b₂)` whose images under `η` match
+the restrictions of a single `y ∈ G(a)` glue to an element `f ∈ F(a)`. -/
+private lemma New.Variety.IsMayerVietorisExact.exists_glue_of_injective {P' : Type*} [Preorder P']
+    {F G : P' ⥤ Ab} {a b₁ b₂ c : P'} {l₁ : a ≤ b₁} {l₂ : a ≤ b₂} {h₁ : b₁ ≤ c} {h₂ : b₂ ≤ c}
+    (h_exact : IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x → G.obj x)
+    (h_nat : ∀ {x y : P'} (l : x ⟶ y) (f : F.obj x), G.map l (η x f) = η y (F.map l f))
+    (h_inj : Function.Injective (η c)) {y : G.obj a} {f₁ : F.obj b₁} {f₂ : F.obj b₂}
+    (hf₁ : η b₁ f₁ = G.map l₁.hom y) (hf₂ : η b₂ f₂ = G.map l₂.hom y) :
+    ∃ f : F.obj a, F.map l₁.hom f = f₁ ∧ F.map l₂.hom f = f₂ := by
+  -- Both functions have the class of the restriction of `y` to `c`.
+  have h_agree : F.map h₁.hom f₁ = F.map h₂.hom f₂ := by
+    apply h_inj
+    calc η c (F.map h₁.hom f₁)
+        = G.map h₁.hom (η b₁ f₁) := (h_nat h₁.hom f₁).symm
+      _ = G.map h₂.hom (η b₂ f₂) := by
+        rw [hf₁, hf₂, ← Functor.map_comp_apply, ← Functor.map_comp_apply]
+        rfl
+      _ = η c (F.map h₂.hom f₂) := h_nat h₂.hom f₂
+  exact h_exact.exists_glue f₁ f₂ h_agree
+
+omit [q.IsMaximal] in
+/-- If `F` is Mayer–Vietoris exact on `a ≤ b₁, b₂ ≤ c` and `η : F → G` is a natural family of group
+homomorphisms that is surjective at `c`, then every element of `G(c)` is a difference of images from
+`G(b₁)` and `G(b₂)`. -/
+private lemma New.Variety.IsMayerVietorisExact.exists_eq_sub_of_surjective
+    {P' : Type*} [Preorder P'] {F G : P' ⥤ Ab} {a b₁ b₂ c : P'}
+    {l₁ : a ≤ b₁} {l₂ : a ≤ b₂} {h₁ : b₁ ≤ c} {h₂ : b₂ ≤ c}
+    (h_exact : IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x →+ G.obj x)
+    (h_nat : ∀ {x y : P'} (l : x ⟶ y) (f : F.obj x), G.map l (η x f) = η y (F.map l f))
+    (h_surj : Function.Surjective (η c)) (w : G.obj c) :
+    ∃ (x₁ : G.obj b₁) (x₂ : G.obj b₂), G.map h₁.hom x₁ - G.map h₂.hom x₂ = w := by
+  obtain ⟨g, rfl⟩ := h_surj w
+  obtain ⟨g₁, g₂, hg⟩ :
+      ∃ (g₁ : F.obj b₁) (g₂ : F.obj b₂), g = F.map h₁.hom g₁ - F.map h₂.hom g₂ :=
+    h_exact.exists_eq_sub g
+  refine ⟨η b₁ g₁, η b₂ g₂, ?_⟩
+  rw [hg, _root_.map_sub, ← h_nat, ← h_nat]
+
 /-- The step of the downward induction in `ResiduePlace.exists_isAcyclicOver_placesFiniteOn` at a
 ring `B` that splits into `B₁` and `B₂` (`IsSplitting`: both strictly contain `B`, and every
 valuation ring containing `B` contains one of them), which generate `B₃`, such that the locally
@@ -392,7 +432,6 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
       (Coh m).map l (locConstClass (σ B') m f) = locConstClass (σ B'') m (LC.map l f) :=
     antitoneFamily_map_locConstClass_eq_of_baseRingMap_eq hv h_anti m l f
   obtain ⟨l₁, l₂⟩ : B ≤ B₁ ∧ B ≤ B₂ := ⟨h_split.lt_left.le, h_split.lt_right.le⟩
-  obtain ⟨h₁, h₂⟩ : B₁ ≤ B₃ ∧ B₂ ≤ B₃ := ⟨h_split.left_le, h_split.right_le⟩
   obtain ⟨f₁, hf₁⟩ := h_above₁
   obtain ⟨f₂, hf₂⟩ := h_above₂
   -- A function `f` over `B` with the same classes as `f₁`, `f₂`: in degree `0` they agree over `B₃`
@@ -401,16 +440,8 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
       locConstClass (σ B₁) n (LC.map l₁.hom f) = locConstClass (σ B₁) n f₁ ∧
         locConstClass (σ B₂) n (LC.map l₂.hom f) = locConstClass (σ B₂) n f₂ := by
     cases n
-    · -- Both functions have the class of the restriction of `y` to `B₃`.
-      have h_agree : LC.map h₁.hom f₁ = LC.map h₂.hom f₂ := by
-        apply h_inj₃
-        calc locConstClass (σ B₃) 0 (LC.map h₁.hom f₁)
-            = (Coh 0).map h₁.hom (locConstClass (σ B₁) 0 f₁) := (h_nat 0 h₁.hom f₁).symm
-          _ = (Coh 0).map h₂.hom (locConstClass (σ B₂) 0 f₂) := by
-            rw [hf₁, hf₂, ← Functor.map_comp_apply, ← Functor.map_comp_apply]
-            rfl
-          _ = locConstClass (σ B₃) 0 (LC.map h₂.hom f₂) := h_nat 0 h₂.hom f₂
-      exact (h_exact.exists_glue f₁ f₂ h_agree).imp fun f hf ↦
+    · exact (h_exact.exists_glue_of_injective (G := Coh 0)
+        (fun B' f ↦ locConstClass (σ B') 0 f) (h_nat 0) h_inj₃ hf₁ hf₂).imp fun f hf ↦
         ⟨congrArg _ hf.left, congrArg _ hf.right⟩
     · exact ⟨0, rfl, rfl⟩
   -- The class of `f` and `y` have the same restrictions, so they are equal by Mayer–Vietoris.
@@ -423,12 +454,9 @@ private lemma New.Variety.ResiduePlace.exists_locConstClass_eq_of_isSplitting
   · exact isCohomDense_placesFiniteOn_sup_of_isSplitting h_split
   · exact placesFiniteOn_eq_inf_of_isSplitting h_split
   · -- In the preceding degree a class over `B₃` comes from a function, which is a difference.
-    refine fun m hm ↦ (h_surj₃ m hm).forall.mpr fun g ↦ ?_
-    obtain ⟨g₁, g₂, hg⟩ : ∃ (g₁ : LC.obj B₁) (g₂ : LC.obj B₂),
-        g = LC.map h₁.hom g₁ - LC.map h₂.hom g₂ := h_exact.exists_eq_sub g
-    refine ⟨locConstClass (σ B₁) m g₁, locConstClass (σ B₂) m g₂, ?_⟩
-    rw [hg, _root_.map_sub, ← h_nat, ← h_nat]
-    rfl
+    exact fun m hm g ↦
+      h_exact.exists_eq_sub_of_surjective (G := Coh m)
+        (fun B' ↦ locConstClass (σ B') m) (h_nat m) (h_surj₃ m hm) g
 
 end ValueMaps
 
