@@ -97,7 +97,7 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/New/Congruences/FirstOrder/OnePrime.lean` | `New.Patching.transfer_eq_prod_cosetComponent` | `MonoidHom.transfer_def`, `Subgroup.leftTransversals.diff` | `Mathlib/GroupTheory/Transfer.lean` |
 | `src/New/Congruences/Lifting/CupOrthogonalityBounds.lean` | `New.Lift.length_quotient_mul_length_residueField` | `Ideal.sum_ramification_inertia_eq_finrank_fiber` | `Mathlib/RingTheory/RamificationInertia/Basic.lean` |
 | `src/New/Congruences/Selmer/AuxiliaryPrimes.lean` | `pointChar` | `AddChar.zmodChar` | `Mathlib/NumberTheory/LegendreSymbol/AddCharacter.lean` |
-| `src/New/Congruences/Selmer/Mirror.lean` | `New.Selmer.SelmerDatum.exists_linearMap_apply_eq_dualSelmer_conj` | `Module.FinitePresentation.exists_lift_of_isLocalizedModule` | `Mathlib/Algebra/Module/FinitePresentation.lean` |
+| `src/New/Congruences/Selmer/Mirror.lean` | `New.Selmer.exists_linearMap_characterModule_of_span` | `Module.FinitePresentation.exists_lift_of_isLocalizedModule` | `Mathlib/Algebra/Module/FinitePresentation.lean` |
 | `src/New/Spanning/Bessel/GramSection.lean` | `IsBoundedInCell.isUnit_det_and_norm_inv_le` | `Units.add` | `Mathlib/Analysis/Normed/Ring/Units.lean` |
 | `src/New/Spanning/Bessel/GramSection.lean` | `New.RealPlace.norm_fderiv_sectionMatrix_le` | `Complex.norm_fderiv_le_div_of_mapsTo_ball` | `Mathlib/Analysis/Complex/Schwarz.lean` |
 | `src/New/Spanning/RemainingTerms/OneRealPlace.lean` | `New.RealPlace.norm_det_subframeBlock` | `Matrix.mulVec_cramer` | `Mathlib/LinearAlgebra/Matrix/Adjugate.lean` |
