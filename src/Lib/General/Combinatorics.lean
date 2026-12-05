@@ -300,7 +300,7 @@ lemma algebraicIndependent_embedding_two_mul {E : Type*} [Field E] [NumberField 
 /-- If `c : α → A → K` is algebraically independent over `K`, then the monomials
 `pt ↦ ∏ p, c p pt ^ (y p)` indexed by `y : α → Fin (a + 1)` are `K`-linearly independent. -/
 private lemma linearIndependent_prod_pow_of_algebraicIndependent {α A : Type*} [Fintype α]
-    [DecidableEq α] {c : α → A → K} (hc : AlgebraicIndependent K c) (a : ℕ) :
+    {c : α → A → K} (hc : AlgebraicIndependent K c) (a : ℕ) :
     LinearIndependent K fun (y : α → Fin a.succ) (pt : A) ↦ ∏ p : α, c p pt ^ (y p).val := by
   let expo (y : α → Fin a.succ) : α →₀ ℕ := equivFunOnFinite.symm (Fin.val ∘ y)
   have h_indep : LinearIndependent K fun y : α → Fin a.succ ↦
