@@ -339,21 +339,6 @@ lemma submoduleIndex_termLattice (V : Submodule E (𝔰.κ → E)) :
     ← Matrix.mul_assoc _ (S.classCoordX₀ c), mulVecLin_mul _ (sublatticeBasis _ V).val]
   rfl
 
-omit [Fintype τ] [HasPrimitiveRoot5040 E] in
-/-- If both `z`-forms vanish, the `z` row of each half of the matrix is zero. -/
-private lemma z_rows_eq_zero_of_zRowBlockDiagonal_mul_eq_zero
-    {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
-    (hm_forms : zRowBlockDiagonal (S.ratMiddle E) * m = 0) :
-    (∀ j, m (.inl (.inr ())) j = 0) ∧ ∀ j, m (.inr (.inr ())) j = 0 := by
-  have hN : (S.N : E) ≠ 0 := Nat.cast_ne_zero.2 S.N_prime.ne_zero
-  constructor
-  · intro j
-    have h := congr_fun (congr_fun hm_forms (.inl ())) j
-    simpa [zRowBlockDiagonal, Matrix.mul_apply, middleGram, hN] using h
-  · intro j
-    have h := congr_fun (congr_fun hm_forms (.inr ())) j
-    simpa [zRowBlockDiagonal, Matrix.mul_apply, middleGram, hN] using h
-
 omit [HasPrimitiveRoot5040 E] in
 /-- Let the columns of `m` be pairs of vectors of `X₀ ⊕ E z` on which both `z`-forms, the products
 with `z` on the two halves, vanish. Then the first half of any adelic combination `m a` of them
@@ -361,10 +346,7 @@ lies in `X₀`: its `z`-coordinate is zero. -/
 lemma toRows₁_mul_eq_fromRows_zero {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     (hm_forms : zRowBlockDiagonal (S.ratMiddle E) * m = 0) (a : Matrix τ τ (𝔸f E)) :
     (finAdeleMatrix m * a).toRows₁ = fromRows (finAdeleMatrix m.toRows₁.toRows₁ * a) 0 := by
-  have hz := (z_rows_eq_zero_of_zRowBlockDiagonal_mul_eq_zero hm_forms).1
-  ext (i | ⟨⟩) j
-  · rfl
-  · simp [Matrix.mul_apply, finAdeleMatrix, hz]
+  simp_all [← ext_iff, Matrix.mul_apply, middleGram, Nat.Prime.ne_zero]
 
 omit [HasPrimitiveRoot5040 E] in
 /-- Let the columns of `m` lie in the link of `γ`, and let both `z`-forms vanish on them. Their Gram
@@ -372,15 +354,12 @@ matrix for `S.linkMetric` is the standard Gram matrix of their parts in `X₀`. 
 lemma gram_linkMetric_eq_gram_toRows₁ {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     (hm_link : colSpan m ≤ link γ) (hm_forms : zRowBlockDiagonal (S.ratMiddle E) * m = 0) :
     mᴴ * S.linkMetric * m = m.toRows₁.toRows₁ᴴ * m.toRows₁.toRows₁ := by
-  classical
-  have hz := (z_rows_eq_zero_of_zRowBlockDiagonal_mul_eq_zero hm_forms).2
-  have h_mem (j : τ) : m.col j ∈ link γ := hm_link ⟨Pi.single j 1, m.mulVec_single_one j⟩
-  rw [Matrix.mul_assoc]
+  -- The two Gram forms agree on the link, so their mean is the source Gram form.
   ext i j
-  -- On the link the metric is the Gram form of the source coordinates, with zero z-coordinate.
-  change star (m.col i) ⬝ᵥ S.linkMetric *ᵥ m.col j = _
-  rw [linkMetric_form_of_mem_link (h_mem i) (h_mem j), dotProduct_positiveGram_mulVec_eq_sum_add]
-  simp [linkSource, Matrix.mul_apply, hz]
+  rw [conjTranspose_mul_mul_apply_eq_dotProduct, linkMetric_form_of_mem_link
+    (col_mem_of_colSpan_le hm_link i) (col_mem_of_colSpan_le hm_link j),
+    dotProduct_positiveGram_mulVec_eq_sum_add]
+  simp_all [← Matrix.ext_iff, linkSource, Matrix.mul_apply, middleGram, Nat.Prime.ne_zero]
 
 end
 
