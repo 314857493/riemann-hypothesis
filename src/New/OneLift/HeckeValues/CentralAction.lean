@@ -196,6 +196,27 @@ lemma normalizedCentralOp_inv_mem_integralForms {ℓ : ℕ} [Fact ℓ.Prime] (j 
         (weylGauge_mul_of_mem_integralAbove (hk := hk) ..).symm
     _ ≤ 1 := hΞ (g * k)
 
+/-- If all stabilisers `classAut` of `U(1)` at `Y.chosenLevel` are trivial and `s c` represents each
+class `c` modulo `Γf` and `Y.chosenLevel`, then summing the twisted central translates
+`Y.normalizedCentralOp (s c)⁻¹` of `Y.kernelForm g` recovers `Y.trivialLift`. -/
+private lemma sum_normalizedCentralOp_inv_kernelForm
+    (h_aut : ∀ g : Gf D.E Unit, classAut stdRatPoints Y.chosenLevel g = ⊥)
+    {s : StdClasses Y.chosenLevel → Gf D.E Unit}
+    (hs : ∀ c : StdClasses Y.chosenLevel,
+      DoubleCoset.mk (stdSpace D.E Unit).Γf Y.chosenLevel (s c) = c)
+    (g : Gf D.E Unit) :
+    ∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c)⁻¹ (Y.kernelForm g) =
+      Y.trivialLift := by
+  have h_rep (c : StdClasses Y.chosenLevel) : Y.kernelForm c.out = Y.kernelForm (s c) := by
+    simpa [hs] using Y.kernelForm_invariant.elim apply_doubleCoset_out (s c)
+  have h_lift : Y.trivialLift = ∑ c : StdClasses Y.chosenLevel, Y.kernelForm (s c) := by
+    rw [trivialLift, stdClassSum, classSum, finsum_eq_sum_of_fintype]
+    refine Finset.sum_congr rfl fun c _ ↦ ?_
+    rw [h_aut, h_rep]
+    simp
+  rw [← Y.normalizedCentralOp_trivialLift g⁻¹, h_lift, map_sum]
+  simp only [normalizedCentralOp_kernelForm, mul_comm' g]
+
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
 with space of algebraic forms `Y.descentPair.FormV` on `U(n)`, lift `Y.trivialLift`, and
 `T z = Y.normalizedCentralOp z` the translation by the scalar `z ∈ U(1)(𝔸_f) = Gf D.E Unit` times
@@ -215,24 +236,12 @@ lemma sum_normalizedCentralOp_mem_ker_normalizedDescent
   -- At `(x, g)` the descent is the inner product with `Y.kernelForm g`, and the translates of this
   -- kernel add up to `Y.trivialLift`.
   funext ⟨x, g⟩
-  have h_rep (c : StdClasses Y.chosenLevel) : Y.kernelForm c.out = Y.kernelForm (s c) := by
-    simpa [hs] using Y.kernelForm_invariant.elim apply_doubleCoset_out (s c)
-  have h_lift : Y.trivialLift = ∑ c : StdClasses Y.chosenLevel, Y.kernelForm (s c) := by
-    rw [trivialLift, stdClassSum, classSum, finsum_eq_sum_of_fintype]
-    refine Finset.sum_congr rfl fun c _ ↦ ?_
-    rw [h_aut, h_rep]
-    simp
-  have h_translate :
-      ∑ c : StdClasses Y.chosenLevel, Y.normalizedCentralOp (s c)⁻¹ (Y.kernelForm g) =
-        Y.trivialLift := by
-    rw [← Y.normalizedCentralOp_trivialLift g⁻¹, h_lift, map_sum]
-    simp only [normalizedCentralOp_kernelForm, mul_comm' g]
   calc Y.descentPair.normalizedDescent (∑ c, Y.normalizedCentralOp (s c) y) (x, g)
       = inner ℂ (∑ c, Y.normalizedCentralOp (s c)⁻¹ (Y.kernelForm g)) y := by
         simp only [normalizedDescent_eq_inner_kernelForm, inner_sum, sum_inner,
           inner_normalizedCentralOp]
     _ = 0 := by
-        rw [h_translate]
+        rw [Y.sum_normalizedCentralOp_inv_kernelForm h_aut hs g]
         exact mem_orthogonal_singleton_iff_inner_right.1 hy
 
 /-- Let `Y` be data for a theta lift from `U(1)` to the definite `U(n)` over the CM field `D.E`,
