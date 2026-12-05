@@ -84,22 +84,22 @@ private lemma det_realVecAction (B : Matrix n n E) :
   rw [det_toLin', ← RingHom.mapMatrix_apply, ← cmEmbedding.map_det]
   simp [TauCeti.Algebra.norm_pi]
 
-/-- If the rational matrix `z` is integral in the frame `x` and `β` is an integer of `E`, then
-`1 - 2 β z` maps `frameLattice x` into itself and has nonzero real determinant (an odd integer on
-the lattice). -/
+/-- If the rational matrix `z` is integral in the frame `x`, `β` is an integer of `E`, and
+`B = 1 - 2 β z`, then `B` maps `frameLattice x` into itself and has nonzero real determinant (an
+odd integer on the lattice). -/
 private lemma realVecAction_one_sub_two_smul_mem_and_det_ne_zero {x : GL n (𝔸f E)}
-    {z : Matrix n n E}
-    (hz : ∀ i k : n, (x⁻¹.val * z.map (algebraMap E (𝔸f E)) * x.val :) i k ∈ Ô E) (β : 𝓞 E) :
+    {z B : Matrix n n E}
+    (hz : ∀ i k : n, (x⁻¹.val * z.map (algebraMap E (𝔸f E)) * x.val :) i k ∈ Ô E) (β : 𝓞 E)
+    (hB : B = 1 - ((2 * β : 𝓞 E) : E) • z) :
     let F : (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ :=
-      (realVecAction (1 - ((2 * β : 𝓞 E) : E) • z)).restrictScalars ℂ
+      (realVecAction B).restrictScalars ℂ
     (∀ y : RealVectors E n, y ∈ frameLattice x → F y ∈ frameLattice x) ∧
       (F.restrictScalars ℝ).det ≠ 0 := by
-  -- On the lattice `Λ`, `1 - 2 β z` acts as `1 - 2 A` with `A` integral, so its real determinant
-  -- is an odd integer.
+  intro F
+  -- On the lattice `Λ`, `B` acts as `1 - 2 A` with `A` integral, so its real determinant is an odd
+  -- integer.
   let Λ : Submodule ℤ (RealVectors E n) := classLattice x ⊥ (.refl ℝ (RealVectors E n))
   let c : Module.Basis (Fin (Module.finrank ℤ ↥Λ)) ℤ ↥Λ := Module.finBasis ℤ Λ
-  let F : (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ :=
-    (realVecAction (1 - ((2 * β : 𝓞 E) : E) • z)).restrictScalars ℂ
   -- `β z` is integral in the frame `x`, so it acts on the lattice by a `ℤ`-linear map `A`.
   have hβz (i k : n) :
       (x⁻¹.val * ((β : E) • z).map (algebraMap E (𝔸f E)) * x.val :) i k ∈ Ô E := by
@@ -110,7 +110,7 @@ private lemma realVecAction_one_sub_two_smul_mem_and_det_ne_zero {x : GL n (𝔸
       realVecAction_mem_frameLattice hβz
   let G : Λ →ₗ[ℤ] Λ := 1 + -2 • A
   have hFG (y : Λ) : F y.val = G y := by
-    simp +zetaDelta [mul_smul, map_ofNat, Matrix.map_sub, map_smul', sub_mulVec, smul_mulVec]
+    simp +zetaDelta [hB, mul_smul, map_ofNat, Matrix.map_sub, map_smul', sub_mulVec, smul_mulVec]
     -- What is left is `y - 2 • (β z y) = y + -(2 * (β z y))`.
     rw [sub_eq_add_neg, two_smul, two_mul]
   have h_maps (y : RealVectors E n) (hy : y ∈ Λ) : F y ∈ Λ := by
@@ -136,16 +136,11 @@ lemma relIndex_comap_one_sub_two_smul {x : GL n (𝔸f E)} {z B : Matrix n n E}
       ∏ σ : E →+* ℂ, σ B.det := by
   -- `B` maps the lattice into itself with nonzero real determinant, its complex determinant is
   -- `∏ v, Φ v (det B)`, and the index is the norm of that.
-  let F : (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ :=
-    (realVecAction B).restrictScalars ℂ
-  obtain ⟨h_maps, h_ne⟩ : (∀ y : RealVectors E n, y ∈ frameLattice x → F y ∈ frameLattice x) ∧
-      (F.restrictScalars ℝ).det ≠ 0 := by
-    dsimp only [F]
-    rw [hB]
-    exact realVecAction_one_sub_two_smul_mem_and_det_ne_zero hz β
-  have h_det : F.det = ∏ v : InfinitePlace E, Φ v B.det := det_realVecAction B
+  obtain ⟨h_maps, h_ne⟩ := realVecAction_one_sub_two_smul_mem_and_det_ne_zero hz β hB
+  have h_det := det_realVecAction B
   refine ⟨h_maps, fun h0 ↦ h_ne ?_, ?_⟩
-  · simp [det_restrictScalars, h_det, h0]
+  · rw [det_restrictScalars, h_det, h0]
+    simp
   · -- The index is `det F * conj (det F)`; the embeddings pair off as `Φ v` and its conjugate.
     refine (relIndex_comap_eq_det_mul_conj_det h_maps (equivOfDetNeZero _ h_ne).injective).trans ?_
     simp [h_det, prod_embeddings_eq_prod_pairs, prod_mul_distrib]
