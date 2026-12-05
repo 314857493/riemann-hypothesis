@@ -297,6 +297,25 @@ private lemma one_le_laplace_scale {n m : Type*} [Fintype n] [Fintype m] [Nonemp
   rw [hT]
   exact one_le_mul_of_one_le_of_one_le (one_le_pow₀ h_card) h_log_β
 
+/-- Near the identity (`‖(j s).1 - 1‖ ≤ 2⁻¹` and `‖(j s).2 - 1‖ ≤ 2⁻¹`), the phase `φ s` equals
+the difference of the two matrix-logarithm traces, so `l.laplaceIntegrand k j φ s` factors as the
+product of the two normalised discrete-series coefficients. -/
+private lemma IsLaplaceDatum.laplaceIntegrand_eq_mul_div_cexp_of_near
+    (h_datum : IsLaplaceDatum l k j τ B e φ) (hk : k.HasLargeGap h) {s : S}
+    (h_fst : ‖((j s).1 : Matrix n n ℂ) - 1‖ ≤ 2⁻¹)
+    (h_snd : ‖((j s).2 : Matrix m m ℂ) - 1‖ ≤ 2⁻¹) :
+    l.laplaceIntegrand k j φ s =
+      (l.dsCoeff (j s).1 /
+        cexp (intDiagonal l.lowestKType * logOneAdd (subOnePair j s).1).trace) *
+      ((-k).dsCoeff (j s).2 /
+        cexp (intDiagonal (-k).lowestKType * logOneAdd (subOnePair j s).2).trace) := by
+  -- The phase at the matrix logarithms `logOneAdd` of the two components of `j s` is still `φ s`.
+  have h_phase : l.phase k ((subOnePair j s).map logOneAdd logOneAdd) = φ s :=
+    h_datum.phase_logOneAdd s h_fst h_snd
+  rw [laplaceIntegrand, ← h_phase, dsCoeff_neg hk]
+  -- Unfold the phase as a difference of traces and use `exp (x - y) = exp x / exp y`.
+  simp [phase, intDiagonal, field, ← diagonal_neg, Complex.exp_sub, Complex.exp_neg]
+
 /-- **The cone near the identity.** Let `j` and `φ` satisfy `IsLaplaceDatum`: in particular `φ` is
 additive, and for `(g, g') = j s` it is `φ s = tr (μ (g - 1)) - tr (μ' (g' - 1))`. Let both
 parameters have gap `500 · (dimension)³ + h` and entries bounded by `L`, let
@@ -327,16 +346,11 @@ lemma IsLaplaceDatum.norm_laplaceIntegrand_le_mul_re_add_of_near
   obtain ⟨hn_sq, hn_log⟩ := h_dim (card n) hn_pos (by linarith)
   obtain ⟨hm_sq, hm_log⟩ := h_dim (card m) hm_pos (by linarith)
   set ratio_l : ℂ := l.dsCoeff (j s).1 /
-    cexp (intDiagonal l.lowestKType * logOneAdd (subOnePair j s).1).trace with h_ratio_l
+    cexp (intDiagonal l.lowestKType * logOneAdd (subOnePair j s).1).trace
   set ratio_k : ℂ := (-k).dsCoeff (j s).2 /
-    cexp (intDiagonal (-k).lowestKType * logOneAdd (subOnePair j s).2).trace with h_ratio_k
-  -- The phase at the matrix logarithms `logOneAdd` of the two components of `j s` is still `φ s`.
-  have h_prod : l.laplaceIntegrand k j φ s = ratio_l * ratio_k := by
-    have h_phase : l.phase k ((subOnePair j s).map logOneAdd logOneAdd) = φ s :=
-      h_datum.phase_logOneAdd s (h_fst.trans hδ_half) (h_snd.trans hδ_half)
-    rw [h_ratio_l, h_ratio_k, laplaceIntegrand, ← h_phase, dsCoeff_neg hk]
-    -- Unfold the phase as a difference of traces and use `exp (x - y) = exp x / exp y`.
-    simp [phase, intDiagonal, field, ← diagonal_neg, Complex.exp_sub, Complex.exp_neg]
+    cexp (intDiagonal (-k).lowestKType * logOneAdd (subOnePair j s).2).trace
+  have h_prod : l.laplaceIntegrand k j φ s = ratio_l * ratio_k :=
+    h_datum.laplaceIntegrand_eq_mul_div_cexp_of_near hk (h_fst.trans hδ_half) (h_snd.trans hδ_half)
   obtain ⟨a, ha, ha_near⟩ : ∃ a ∈ Set.Icc (0 : ℝ) 1, ‖ratio_l - a‖ ≤ a / 10 + rexp (-100 * T) :=
     exists_norm_dsCoeff_div_cexp_sub_le hl hl_le h_fst hT_one hn_sq hn_log hδ
   obtain ⟨c, hc, hc_near⟩ : ∃ c ∈ Set.Icc (0 : ℝ) 1, ‖ratio_k - c‖ ≤ c / 10 + rexp (-100 * T) :=
