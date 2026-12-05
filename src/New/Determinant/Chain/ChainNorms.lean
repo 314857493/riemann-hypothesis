@@ -600,6 +600,47 @@ private lemma mem_triangleBase_of_eq_triangleTransposedLift
   obtain ⟨h_level, -⟩ := h_lift ϑ y
   exact h_level v h_pair
 
+/-- If the descents `d ϑ i n` and `d ϑ i (n + 1)` are given by `triangleTransposedLift` at left
+pairs `Φ₁`, `Φ₂` and consecutive edge data `e ϑ` and `nextDatum (e ϑ)`, then the `(i, n)` square
+commutes up to a scalar `β` whose modulus for `z = false` is `D.quotientRatio`. -/
+private lemma exists_squareCommutes_triangle (z : Bool)
+    {d : D.MFoldTwist → ∀ i n : ℕ, D.TriangleForm z i (n + 1) →ₗ[ℂ] D.TriangleForm z (i + 1) n}
+    {i n : ℕ} (h : i + (n + 1) < D.m)
+    {Φ₁ : D.EdgePoly z n (n + 1)} {Φ₂ : D.EdgePoly z (n + 1) (n + 1 + 1)}
+    (hΦ₁ : D.IsLeftPair z i n Φ₁) (hΦ₂ : D.IsLeftPair z i (n + 1) Φ₂)
+    (e : ∀ ϑ : D.MFoldTwist, D.EdgeDatum z ϑ n (n + 1))
+    (hd₁ : ∀ ϑ : D.MFoldTwist, d ϑ i n = D.triangleTransposedLift z ϑ i n Φ₁ (e ϑ))
+    (hd₂ : ∀ ϑ : D.MFoldTwist,
+      d ϑ i (n + 1) = D.triangleTransposedLift z ϑ i (n + 1) Φ₂ (nextDatum (e ϑ))) :
+    ∃ β : D.MFoldTwist → ℂ,
+      SquareCommutes (fun ϑ n ↦ (D.triangleGLCard z ϑ n : ℝ)) (D.triangleLift z) d i n β ∧
+      (z = false → D.HasAbsUpToNormPower β (D.quotientRatio (i + 1) (i + 1 + n + 1))) := by
+  obtain ⟨β, h_comm, hβ⟩ := D.exists_triangleLift_triangleTransposedLift_comm z h hΦ₁ hΦ₂
+  refine ⟨β, squareCommutes_iff.2 (fun ϑ y ↦ ext_inner_left ℂ fun x ↦ ?_), hβ⟩
+  rw [hd₁ ϑ, hd₂ ϑ, inner_smul_right, inner_smul_right, div_eq_inv_mul, ← map_inv₀]
+  simpa only [RCLike.ofReal_natCast] using! h_comm ϑ (e ϑ) y x
+
+/-- For `z = false`, if the descents `d ϑ i n` and `d ϑ i (n + 1)` are given by
+`triangleTransposedLift` at left pairs `Φ₁`, `Φ₂` and consecutive edge data `e ϑ` and
+`nextDatum (e ϑ)`, then the `(i, n)` square satisfies the adjoint commutation relation up to a
+constant `κ` of modulus `1` in the sense of `HasAbsUpToNormPower`. -/
+private lemma exists_squareAdjoint_triangle
+    {d : D.MFoldTwist → ∀ i n : ℕ,
+      D.TriangleForm false i (n + 1) →ₗ[ℂ] D.TriangleForm false (i + 1) n}
+    {i n : ℕ} (h : i + (n + 1) < D.m)
+    {Φ₁ : D.EdgePoly false n (n + 1)} {Φ₂ : D.EdgePoly false (n + 1) (n + 1 + 1)}
+    (hΦ₁ : D.IsLeftPair false i n Φ₁) (hΦ₂ : D.IsLeftPair false i (n + 1) Φ₂)
+    (e : ∀ ϑ : D.MFoldTwist, D.EdgeDatum false ϑ n (n + 1))
+    (hd₁ : ∀ ϑ : D.MFoldTwist, d ϑ i n = D.triangleTransposedLift false ϑ i n Φ₁ (e ϑ))
+    (hd₂ : ∀ ϑ : D.MFoldTwist,
+      d ϑ i (n + 1) = D.triangleTransposedLift false ϑ i (n + 1) Φ₂ (nextDatum (e ϑ))) :
+    ∃ κ : D.MFoldTwist → ℂ, D.HasAbsUpToNormPower κ 1 ∧
+      SquareAdjoint (D.triangleLift false) d i n κ := by
+  obtain ⟨κ, hκ, h_adj⟩ := D.exists_triangleTransposedLift_adjoint_comm h hΦ₁ hΦ₂
+  refine ⟨κ, hκ, squareAdjoint_iff.2 fun ϑ x ↦ ?_⟩
+  obtain ⟨x', hx'⟩ := D.exists_inner_triangleLift_eq false ϑ h x
+  exact ⟨x', hx', by simpa only [hd₁ ϑ, hd₂ ϑ] using h_adj ϑ (e ϑ) x x' hx'⟩
+
 /-- There are linear maps `d`, the descents, from `(i, n + 1)` to `(i + 1, n)` with the following
 properties. With the theta lifts `triangleLift` from `(i, n)` to `(i, n + 1)`, the group orders
 `triangleGLCard` as weights and the embeddings `triangleEmbedding` at `(i, 0)` of the forms at
@@ -637,14 +678,9 @@ theorem exists_isTriangle (z : Bool) :
   -- the first commutation relation
   have h_square (i n : ℕ) (h : i + (n + 1) < D.m) : ∃ β : D.MFoldTwist → ℂ,
       SquareCommutes (fun ϑ n ↦ (D.triangleGLCard z ϑ n : ℝ)) (D.triangleLift z) d i n β ∧
-      (z = false → D.HasAbsUpToNormPower β (D.quotientRatio (i + 1) (i + 1 + n + 1))) := by
-    obtain ⟨β, h_comm, hβ⟩ :=
-      D.exists_triangleLift_triangleTransposedLift_comm z h (h_left_pair i n h.le)
-        (h_left_pair i (n + 1) h)
-    refine ⟨β, squareCommutes_iff.2 (fun ϑ y ↦ ext_inner_left ℂ fun x ↦ ?_), hβ⟩
-    rw [inner_smul_right, inner_smul_right, div_eq_inv_mul, ← map_inv₀]
-    -- the datum `e ϑ i (n + 1)` is by definition `nextDatum (e ϑ i n)`
-    simpa only [RCLike.ofReal_natCast] using! h_comm ϑ (e ϑ i n) y x
+      (z = false → D.HasAbsUpToNormPower β (D.quotientRatio (i + 1) (i + 1 + n + 1))) :=
+    D.exists_squareCommutes_triangle z h (h_left_pair i n h.le) (h_left_pair i (n + 1) h)
+      (fun ϑ ↦ e ϑ i n) (fun _ ↦ rfl) (fun _ ↦ rfl)
   -- Nonzero weights, commuting squares, adjointness, return to the base and injectivity.
   refine ⟨d, ⟨fun ϑ n ↦ by exact_mod_cast (NeZero.ne (D.triangleGLCard z ϑ n)),
     fun i n h ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y ↦ ?_, fun i h ϑ y hy ↦ ?_⟩, ?_⟩
@@ -664,12 +700,8 @@ theorem exists_isTriangle (z : Bool) :
     · obtain ⟨β, h_comm, hβ⟩ := h_square i n h
       exact ⟨β, hβ rfl, h_comm⟩
     · -- the second commutation relation
-      obtain ⟨κ, hκ, h_adj⟩ :=
-        D.exists_triangleTransposedLift_adjoint_comm h (h_left_pair i n h.le)
-          (h_left_pair i (n + 1) h)
-      refine ⟨κ, hκ, squareAdjoint_iff.2 fun ϑ x ↦ ?_⟩
-      obtain ⟨x', hx'⟩ := D.exists_inner_triangleLift_eq false ϑ h x
-      exact ⟨x', hx', h_adj ϑ (e ϑ i n) x x' hx'⟩
+      exact D.exists_squareAdjoint_triangle h (h_left_pair i n h.le) (h_left_pair i (n + 1) h)
+        (fun ϑ ↦ e ϑ i n) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 end Data
 
