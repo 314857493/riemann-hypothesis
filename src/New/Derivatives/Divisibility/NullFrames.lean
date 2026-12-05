@@ -186,6 +186,56 @@ lemma sum_imposes_partner (h : ℕ) :
         ∑ _k : Fin h, if c.partnerEntries h then 1 else 0 := Fintype.sum_option _
     _ = c.partnerCount h := by rw [partnerCount, Fin.sum_const, smul_eq_mul]
 
+/-- The congruence choice for a pair of places determined by whether the source and partner are
+marked (`σMarked`, `σ'Marked`) and whether the two cost comparisons favour the source
+(`oneAtSource`, `neOneAtSource`). -/
+private def ofSides (σMarked σ'Marked oneAtSource neOneAtSource : Bool) :
+    CongruenceChoice where
+  sourceEntries h := if h = 1 then !σMarked && oneAtSource else neOneAtSource
+  sourcePairing h := decide (h ≠ 1)
+  partnerEntries h := decide (h ≠ 1) && !neOneAtSource
+  partnerPairing h := !oneAtSource && (!decide (h = 1) || !σ'Marked)
+
+/-- The weighted congruence count of `ofSides σMarked σ'Marked oneAtSource neOneAtSource` over
+heights `h < N`, in terms of the columns of height `1` (when unmarked) and the columns and boxes of
+height other than `1`. -/
+private lemma cost_ofSides (σMarked σ'Marked oneAtSource neOneAtSource : Bool)
+    (p e N : ℕ) (κ κ' : ℕ → ℕ) :
+    (ofSides σMarked σ'Marked oneAtSource neOneAtSource).cost p e N κ κ' =
+      (((if oneAtSource then ∑ h ∈ range N, if h = 1 ∧ !σMarked then κ h else 0 else 0) +
+        (∑ h ∈ range N, if h = 1 then 0 else κ h) +
+        if neOneAtSource then ∑ h ∈ range N, h * if h = 1 then 0 else κ h else 0 : ℕ) : ℝ) /
+        p ^ e +
+      (((if oneAtSource then 0 else
+          (∑ h ∈ range N, if h = 1 then 0 else κ' h) +
+          ∑ h ∈ range N, if h = 1 ∧ !σ'Marked then κ' h else 0) +
+        if neOneAtSource then 0 else
+          ∑ h ∈ range N, h * if h = 1 then 0 else κ' h : ℕ) : ℝ) := by
+  let c := ofSides σMarked σ'Marked oneAtSource neOneAtSource
+  -- The number of congruences on all columns at the source and at the partner, height by height.
+  have source_sum : ∑ h ∈ range N, c.sourceCount h * κ h =
+      (if oneAtSource then ∑ h ∈ range N, if h = 1 ∧ !σMarked then κ h else 0 else 0) +
+        (∑ h ∈ range N, if h = 1 then 0 else κ h) +
+        if neOneAtSource then ∑ h ∈ range N, h * if h = 1 then 0 else κ h else 0 := by
+    simp only [ite_sum_zero, ← sum_add_distrib]
+    refine sum_congr rfl fun h _ ↦ ?_
+    by_cases h_one : h = 1 <;> cases σMarked <;>
+      simp [c, ofSides, sourceCount, h_one, add_mul]
+  have partner_sum : ∑ h ∈ range N, c.partnerCount h * κ' h =
+      (if oneAtSource then 0 else
+        (∑ h ∈ range N, if h = 1 then 0 else κ' h) +
+        ∑ h ∈ range N, if h = 1 ∧ !σ'Marked then κ' h else 0) +
+        if neOneAtSource then 0 else ∑ h ∈ range N, h * if h = 1 then 0 else κ' h := by
+    simp only [ite_zero_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun h _ ↦ ?_
+    by_cases h_one : h = 1 <;> cases σ'Marked <;>
+      simp [c, ofSides, partnerCount, h_one, ← Bool.not_eq_true, ite_not, add_mul]
+  have h_cost : c.cost p e N κ κ' =
+      (∑ h ∈ range N, c.sourceCount h * κ h : ℕ) / p ^ e +
+        (∑ h ∈ range N, c.partnerCount h * κ' h : ℕ) := by
+    simp [cost, sum_add_distrib, Finset.sum_div]
+  rw [h_cost, source_sum, partner_sum]
+
 end New.CongruenceChoice
 
 /-- For a place `σ`, a partner `σ'` and an exponent `e` there is a choice of congruences
@@ -212,37 +262,21 @@ lemma New.exists_congruenceChoice_cost_eq_and_covers {Φ : Type*} [DecidableEq �
   -- the second between the entries of the heights other than one at `σ` and at `σ'`.
   let oneAtSource : Prop := (oneCols σ / p ^ e : ℝ) ≤ neOneCols σ' + oneCols σ'
   let neOneAtSource : Prop := (neOneBoxes σ / p ^ e : ℝ) ≤ neOneBoxes σ'
-  let c : CongruenceChoice :=
-    { sourceEntries h := decide (if h = 1 then σ ∉ marked ∧ oneAtSource else neOneAtSource)
-      sourcePairing h := decide (h ≠ 1)
-      partnerEntries h := decide (h ≠ 1 ∧ ¬neOneAtSource)
-      partnerPairing h := decide (¬oneAtSource ∧ (h = 1 → σ' ∉ marked)) }
-  -- The number of congruences on all columns at `σ` and at `σ'`, computed height by height.
-  have source_sum : ∑ h ∈ range N, c.sourceCount h * κ σ h =
-      (if oneAtSource then oneCols σ else 0) + neOneCols σ +
-        if neOneAtSource then neOneBoxes σ else 0 := by
-    simp only [oneCols, neOneCols, neOneBoxes, ite_sum_zero, ← sum_add_distrib]
-    refine sum_congr rfl fun h _ ↦ ?_
-    by_cases h_one : h = 1 <;> by_cases hσ : σ ∈ marked <;>
-      simp [c, CongruenceChoice.sourceCount, h_one, hσ, add_mul]
-  have partner_sum : ∑ h ∈ range N, c.partnerCount h * κ σ' h =
-      (if oneAtSource then 0 else neOneCols σ' + oneCols σ') +
-        if neOneAtSource then 0 else neOneBoxes σ' := by
-    simp only [oneCols, neOneCols, neOneBoxes, ite_zero_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun h _ ↦ ?_
-    by_cases h_one : h = 1 <;> simp [c, CongruenceChoice.partnerCount, h_one, ite_and, add_mul]
-  refine ⟨c, ?_, fun (h h' : ℕ) not_exempt ↦ ?_⟩
-  · have h_cost : c.cost p e N (κ σ) (κ σ') =
-        (∑ h ∈ range N, c.sourceCount h * κ σ h : ℕ) / p ^ e +
-          (∑ h ∈ range N, c.partnerCount h * κ σ' h : ℕ) := by
-      simp [CongruenceChoice.cost, sum_add_distrib, Finset.sum_div]
-    rw [h_cost, source_sum, partner_sum, h_deduction, min_def, min_def]
+  refine ⟨.ofSides (decide (σ ∈ marked)) (decide (σ' ∈ marked))
+      (decide oneAtSource) (decide neOneAtSource), ?_, fun (h h' : ℕ) not_exempt ↦ ?_⟩
+  · rw [CongruenceChoice.cost_ofSides, h_deduction, min_def, min_def]
+    simp only [Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq]
+    change (((if oneAtSource then oneCols σ else 0) + neOneCols σ +
+        if neOneAtSource then neOneBoxes σ else 0 : ℕ) : ℝ) / p ^ e +
+        (((if oneAtSource then 0 else neOneCols σ' + oneCols σ') +
+          if neOneAtSource then 0 else neOneBoxes σ' : ℕ) : ℝ) = _
     push_cast
     -- In each case of the two minima, both sides are the same sum.
     split_ifs <;> ring
   · -- A height `h = 1` is covered by the first minimum, since the places concerned are not marked;
     -- otherwise `h' = 1` is covered by the pairing at `σ`, and `h' ≠ 1` by the second minimum.
-    simp only [c, CongruenceChoice.Covers, decide_eq_true_eq]
+    simp only [CongruenceChoice.ofSides, CongruenceChoice.Covers, Bool.and_eq_true, Bool.or_eq_true,
+      Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq]
     grind [IsExemptPair]
 
 /-- The moduli of the congruences on the rows of height `h` at the place `τ`, when `c e σ` is the
