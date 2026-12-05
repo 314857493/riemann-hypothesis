@@ -81,9 +81,11 @@ Spec R. -/
 noncomputable def map : specOver R D ⟶ specOver R C :=
   homMk (Spec.map (ofHom φ)) (by simp [← Spec.map_comp, ← ofHom_comp])
 
+/-- Composing `map ψ` and `map φ` equals the morphism `map (ψ.comp φ)` induced by `ψ.comp φ`. -/
 @[reassoc]
 lemma map_comp : map ψ ≫ map φ = map (ψ.comp φ) := ext (Spec.map_comp ..).symm
 
+/-- The identity `R`-algebra endomorphism induces the identity morphism on `specOver R C`. -/
 @[simp]
 lemma map_id : map (AlgHom.id R C) = 𝟙 (specOver R C) := ext (Spec.map_id _)
 
@@ -316,6 +318,7 @@ lemma left_comp_hom (x : PointsIn W A) :
     x.down.left ≫ W.hom = specMap (algebraMap k A) ≫ specMap (algebraMap R k) :=
   x.down.w.trans (Spec.map_comp (CommRingCat.ofHom _) (CommRingCat.ofHom _))
 
+/-- Two `A`-points of `W` are equal if their underlying scheme morphisms `Spec A ⟶ W` coincide. -/
 lemma PointsIn.eq_of_left_eq {x y : PointsIn W A}
     (h_left : x.down.left = y.down.left) : x = y :=
   ULift.down_injective (OverMorphism.ext h_left)

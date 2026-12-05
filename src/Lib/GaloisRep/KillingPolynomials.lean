@@ -426,7 +426,7 @@ private lemma exists_surjective_comp_eq_of_powMinor_diagonal_eq_zero (he_inj : e
 `k[T;T⁻¹]`, and the `m`-th power minors of `φ (r g) = Q * r g * Q⁻¹` vanish on a neighbourhood of
 `x`, then they vanish on `diagonal (T ∘ κ) * φ (r x)`. -/
 private lemma powMinor_diagonal_mul_eq_zero_of_eventually_eq_zero {E : Type} [Field E]
-    [NumberField E] [Algebra E Ω] (r : Gal(Ω/E) →* GL N K) (Q : GL N k) (κ : N → ℤ)
+    [Algebra E Ω] (r : Gal(Ω/E) →* GL N K) (Q : GL N k) (κ : N → ℤ)
     (φ : Matrix N N K →ₐ[K] Matrix N N k)
     (h_φ : ∀ M : Matrix N N K,
       φ M = (Q : Matrix N N k) * (M.map (algebraMap K k) * (Q : Matrix N N k)⁻¹))

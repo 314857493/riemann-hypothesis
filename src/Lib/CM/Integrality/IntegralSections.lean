@@ -89,6 +89,7 @@ lemma exists_eq_theta_pow_mul_eval (hf : f ∈ C.sections m) :
     · refine ⟨0, .monomial k c, by simp, by grind [Polynomial.coeff_monomial], fun z hz ↦ ?_⟩
       simp [C.monomialSection_eq _ z hz, mul_comm, mul_assoc]
 
+/-- For every `c : ℂ`, there is `z : ℂ` with `z + C.t ∉ C.Λ` and `C.translatedX z = c`. -/
 lemma exists_translatedX_eq (c : ℂ) : ∃ z : ℂ, z + C.t ∉ C.Λ ∧ C.translatedX z = c := by
   obtain ⟨w, hw, hw_eq⟩ := C.periodPair.exists_weierstrassP_eq (c + C.weierstrassP C.t)
   exact ⟨w - C.t, by simpa using hw, by simp [translatedX, hw_eq]⟩
@@ -128,6 +129,8 @@ lemma exists_eq_theta_pow_mul_eval_of_even (hf : f ∈ C.sections m) (hf_even : 
   obtain rfl : P₁ = 0 := C.eq_zero_of_even_of_eq_theta_pow_mul_eval hf_even h_eq
   exact ⟨P₀, h_deg, fun z hz ↦ by simpa using h_eq z hz⟩
 
+/-- If `2 * i + 3 * e ≤ m`, then the triple `(m - 2 * i - 3 * e, i, e)` has monomial degree
+`m`. -/
 lemma monomialDeg_sub_sub {i e : ℕ} (h_le : 2 * i + 3 * e ≤ m) :
     monomialDeg (m - 2 * i - 3 * e, i, e) = m := by
   grind
