@@ -153,6 +153,7 @@ namespace Kernel
 variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
   (k : Kernel n n' κ e ea K S)
 
+/-- The representation `k.ω` of `Gf E n × Gf E n'` on `S` is multiplicative. -/
 @[local simp]
 lemma omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
   simp
@@ -216,6 +217,7 @@ lemma lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e)
 
 end Kernel
 
+/-- For a unitary matrix `u ∈ USign 1`, the entrywise complex conjugate of `u⁻¹` equals `uᵀ`. -/
 lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by
   -- For the identity form the inverse of `u` is its conjugate transpose.
