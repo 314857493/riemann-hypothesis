@@ -138,7 +138,7 @@ lemma lintegral_cutoff_mul_le_of_average {G Γ Y : Type*} [Group G] [MeasurableS
     [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (i : Γ →* G) {p F : G → ENNReal}
     (hi : Function.Injective i) (p_meas : Measurable p) (F_meas : Measurable F)
     (p_sum : ∀ u : G, ∑' k : Γ, p (i k * u) = 1)
-    (F_inv : ∀ (k : Γ) (u : G), F (i k * u) = F u) (m : Measure Y) [SFinite m]
+    (F_inv : ∀ (k : Γ) (u : G), F (i k * u) = F u) (m : Measure Y)
     {t : Y → G} (t_meas : Measurable t) {B : Set Y} (h_pos : m B ≠ 0) (h_finite : m B ≠ ⊤)
     {C : ENNReal} (h_bound : ∀ u : G, ∫⁻ x in B, F (u * t x) ∂m ≤ m B * C) :
     ∫⁻ u, p u * F u ∂ν ≤ ∫⁻ u, C * p u ∂ν := by
