@@ -152,12 +152,6 @@ private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
     copySubst a F = MvPowerSeries.copySubst a F :=
   (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
 
-/-- The chain rule: the derivative of `F (∑ a_l z_l)` in the `k`-th copy of the variable `x` is
-`a_k` times `(∂_x F) (∑ a_l z_l)`. -/
-lemma pderiv_copySubst (a : K → R) (F : MvPowerSeries X R) (x : X) (k : K) :
-    pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.pderiv_copySubst a F x k
-
 /-- The substitution of copies commutes with a change of coefficients along a ring map. -/
 lemma map_copySubst {S : Type} [CommRing S] (f : R →+* S) (a : K → R) (F : MvPowerSeries X R) :
     map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
