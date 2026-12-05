@@ -840,13 +840,14 @@ matrix of the embedding `mixedCartan n kp km` sends `cartanProduct ε 1 y η`, w
 inverse applied to the tensor product of these images, back to that tensor product (written
 `(vecMulVec _ _)ᵀ.vec`), so the left inverse loses nothing. -/
 lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
-    [DecidableEq n] [Fintype N] [DecidableEq N] [Fintype m] [DecidableEq m] {kp km : Φ → ℕ → ℕ}
+    [DecidableEq n] [Fintype N] [Fintype m] {kp km : Φ → ℕ → ℕ}
     (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
     (ε : N ⊕ m ≃ n) {K : Type} [Field K] [CharZero K] (y : WeylIndexFamily (fun _ : Φ ↦ N) kp → K)
     (η : WeylIndexFamily (fun _ : Φ ↦ m) km → K) :
     (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η =
       (vecMulVec (schur kp (fun _ : Φ ↦ inclMatrix K (ε ∘ inl)) *ᵥ y)
         (schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
+  classical
   -- Both sides are bilinear in `(y, η)`; `T` is the right side. By `ext_schur_weylEval` it suffices
   -- to take for `y` and `η` the translates of evaluation vectors by invertible `u` and `w`, where
   -- `exists_mixedCartan_mulVec_eq_tensor_weylEval` puts `T y η` in the image of `mixedCartan`.
@@ -884,6 +885,7 @@ lemma mixedCartan_mulVec_cartanProduct {Φ n N m : Type} [Fintype Φ] [Decidable
       = (mixedCartan n kp km).matrix.map (↑) *ᵥ cartanProduct ε 1 y η := rfl
     _ = T y η := by rw [h_one, h_range, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- The image of the Cartan product under the mixed Cartan embedding is the tensor product of the
 two Schur images. -/
 private lemma mixedCartan_mulVec_weylRep_mulVec_cartanProduct
@@ -905,10 +907,12 @@ private lemma mixedCartan_mulVec_weylRep_mulVec_cartanProduct
             schur km (fun _ : Φ ↦ inclMatrix K (ε ∘ inr)) *ᵥ η))ᵀ.vec := by
         rw [mixedCartan_mulVec_cartanProduct hkp hkm, kronecker_mulVec_vec_transpose_vecMulVec]
     _ = _ := by
+        classical
         -- `S(g) S(ι) = S(g ι)`, and `g ι` is the block of columns of `g` picked by the inclusion.
         simp only [mulVec_mulVec, ← schur_mul_left hkp.fitsRanks, ← schur_mul_left hkm.fitsRanks,
           mul_inclMatrix]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- Let `ε : N ⊕ m ≃ n` split the letters, suppose `kp` and `km` satisfy `HasColumnsBelow`
 (`card N ≤ card n` with `kp τ h = 0` for `card N ≤ h < card n`, likewise for `m`, `km`), and let `K`
 be a field of characteristic zero. Take `y` of weight `kp`, `η` of weight `km`, and
@@ -924,6 +928,7 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
   have h_image := mixedCartan_mulVec_weylRep_mulVec_cartanProduct hkp hkm ε y η g
   rw [cartanProduct_apply ε g, ← h_image, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- Let ε : N ⊕ m ≃ n split the letters, and let `kp`, `km` satisfy `HasColumnsBelow`: card N, card
 m ≤ card n, and there are no columns of height from card N (resp. card m) up to below card n. Then
 for y, η of weights kp, km, the squared Gram norm `New.weylNormSq` of their product
@@ -931,6 +936,7 @@ for y, η of weights kp, km, the squared Gram norm `New.weylNormSq` of their pro
 lemma weylNormSq_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
     (ε : N ⊕ m ≃ n) (y : WeylIndex N kp → ℂ) (η : WeylIndex m km → ℂ) :
     weylNormSq (cartanProduct ε 1 y η) = weylNormSq y * weylNormSq η := by
+  classical
   -- `mixedCartan` is an isometry (`gram_eq`) that sends the product to the tensor of the images
   -- `a` of `y` and `b` of `η` (`mixedCartan_mulVec_cartanProduct`). The Gram form of the tensor
   -- product factors, and the inclusions of the letters keep each squared norm.
