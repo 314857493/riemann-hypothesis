@@ -650,13 +650,14 @@ private noncomputable abbrev elimRowAtChar [DecidableEq G] (W : Type) {s₀ s : 
 /-- For any elimination matrix `B : Matrix s₀ s (MvPolynomial J O)`, reading the coordinate row of
 a generator `g : s` on a character `ξ` and eliminating the `s₀`-block by `B` differs from the
 standard basis vector `Pi.single g 1` by the image of a tied row. -/
-private lemma gen_sub_single_mem_map_tiedRows [Fintype W] [DecidableEq W] [DecidableEq G]
+private lemma gen_sub_single_mem_map_tiedRows [Fintype W] [DecidableEq G]
     {ξ : G →* O} {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
     (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} {c₁ : O}
     (B : Matrix s₀ s (MvPolynomial J O)) (g : s) :
     elimRowAtChar W ξ B (coordRows J (W ⊕ s₀ ⊕ s) (z g)) - Pi.single g (1 : MvPolynomial J O) ∈
       ((tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)).restrictScalars
         (MvPolynomial J O)).map (elimRowAtChar W ξ B) := by
+  classical
   have h_unit : elimRowAtChar W ξ B (Pi.single (inr (inr g)) 1) = Pi.single g 1 := by
     ext1
     simp [elimRowAtChar, elimBlock, evalRowAtChar_apply, vecMul_eq_sum, Pi.single_apply,
