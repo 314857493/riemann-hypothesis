@@ -160,6 +160,28 @@ private lemma inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff (j : ℕ)
     ← mapMatrix_apply, ← map_det]
   aesop
 
+/-- For a split place `w`, the homomorphism
+`φ = (atPlace w).comp (ofSplitPlace hw.star) : GL_n(E_w̄) →* GL_n(E_w)` is surjective, preserves
+the maximal compact subgroup `localIntGL`, and satisfies
+`ofSplitPlace hw.star g = ofSplitPlace hw (φ g)` for all `g`. -/
+private lemma atPlace_comp_ofSplitPlace_star_surjective_and_eq :
+    let φ : GL n (LocField (star w)) →* GL n (LocField w) :=
+      (atPlace w).comp (ofSplitPlace (n := n) hw.star)
+    Function.Surjective φ ∧
+    (∀ g : GL n (LocField (star w)), φ g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w)) ∧
+    ∀ g : GL n (LocField (star w)), ofSplitPlace hw.star g = ofSplitPlace hw (φ g) := by
+  intro φ
+  refine ⟨fun g ↦ ?_, fun g ↦ ?_, fun g ↦ ?_⟩
+  · -- `φ` is onto: the groups embedded at `w` and at `w̄` have the same image.
+    obtain ⟨a, ha⟩ := (range_ofSplitPlace hw.star).ge
+      (supportedOn_star.ge (ofSplitPlace_mem_supportedOn (n := n) hw g))
+    exact ⟨a, by simp [φ, ha]⟩
+  · -- `φ` matches the maximal compact subgroups.
+    simp [φ, ← atPlace_star_mem_iff]
+  · -- Both elements are supported at `w, w̄` with the same `w`-component.
+    exact eq_of_supportedOn (supportedOn_star.le (ofSplitPlace_mem_supportedOn hw.star g))
+      (ofSplitPlace_mem_supportedOn hw (φ g)) (by simp [φ])
+
 /-- For `w` split and `v` spherical at `w`, the vector `T_{w̄,j} v` is the action on `v`, through
 `GL_n(E_w)`, of the indicator function of the inverse of the double coset of `diag (ϖ 1_j, 1)`. -/
 lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
@@ -170,26 +192,10 @@ lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
   -- the conjugate transpose inverse; `heckeFun_comp` asks for the facts below.
   let φ : GL n (LocField (star w)) →* GL n (LocField w) :=
     (atPlace w).comp (ofSplitPlace (n := n) hw.star)
+  obtain ⟨h_surj, h_level, h_eq⟩ := atPlace_comp_ofSplitPlace_star_surjective_and_eq (n := n) hw
   have h_right_inv := indicator_basicDoubleCoset_mul_inv (A := A) (n := n) (w := w) j
   have h_finite : HasFiniteCosets (localIntGL n (star w))
     ((basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A)) := by simp
-  -- `φ` is onto: the groups embedded at `w` and at `w̄` have the same image.
-  have h_surj : Function.Surjective φ := by
-    intro g
-    obtain ⟨a, ha⟩ := (range_ofSplitPlace hw.star).ge
-      (supportedOn_star.ge (ofSplitPlace_mem_supportedOn (n := n) hw g))
-    exact ⟨a, by simp [φ, ha]⟩
-  -- `φ` matches the maximal compact subgroups.
-  have h_level (g : GL n (LocField (star w))) :
-    φ g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w) := by
-    simp [φ, ← atPlace_star_mem_iff]
-  -- The two actions agree: both elements are supported at `w, w̄` with the same `w`-component.
-  have h_act (g : GL n (LocField (star w))) :
-      π (ofSplitPlace hw.star g) v = π (ofSplitPlace hw (φ g)) v := by
-    have h_eq : ofSplitPlace hw.star g = ofSplitPlace hw (φ g) :=
-      eq_of_supportedOn (supportedOn_star.le (ofSplitPlace_mem_supportedOn hw.star g))
-        (ofSplitPlace_mem_supportedOn hw (φ g)) (by simp [φ])
-    rw [h_eq]
   -- The conditions defining `basicDoubleCoset` are stable under the conjugate transpose.
   have h_fun (g : GL n (LocField (star w))) :
       (basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A) g =
@@ -197,8 +203,8 @@ lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
     Set.indicator_eq_indicator
       (inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff hw j g).symm rfl
   rw [heckeSplit_eq_heckeFun]
-  exact heckeFun_comp φ h_right_inv ((mem_sphericalAt_iff hw).mp hv) h_finite h_surj h_level h_act
-    h_fun
+  exact heckeFun_comp φ h_right_inv ((mem_sphericalAt_iff hw).mp hv) h_finite h_surj h_level
+    (fun g ↦ congrArg (π · v) (h_eq g)) h_fun
 
 /-- For a uniformiser `ϖ` of `E_w`, `n = i + j` and `v` spherical at the split place `w`: applying
 `T_{w̄,i}` and then the scalar matrix `ϖ` embedded at `w` gives `T_{w,j} v`. -/
