@@ -551,18 +551,30 @@ namespace IntegralPlace.IsLargeLatticeData
 
 variable {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)} (Z : F.IntermediateGroup)
 
+/-- The integrand `e ↦ P.ψ (ξ * ⟨z, e⟩) * Φ e` integrated over the top quadric. -/
+private abbrev twistedFloorIntegrand (N : A) (ξ : A) (Φ : (𝔰.BesselIndex → A) → ℂ)
+    (e : 𝔰.BesselIndex → A) : ℂ :=
+  P.ψ (ξ * ((latticeMiddleGram 𝔰 N).splitGram *ᵥ e) 𝔰.z) * Φ e
+
+/-- The slice integral of `g` over the sphere of last entry `t`, scaled by `(P.modulus π)⁻¹`. -/
+private abbrev lastEntrySlice (π : Aˣ) (g : (𝔰.BesselIndex → A) → ℂ) (t : A) : ℂ :=
+  (P.modulus π)⁻¹.toReal *
+    ∫ x : 𝔰.κ → A, g (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)
+
+/-- The last entry density at the heads `p`, `q` with last entry set to `unitOrOne t`, twisted by
+`P.ψ (ξ * t)`. -/
+private abbrev twistedLastEntryDensity (π : Aˣ) (Z : F.IntermediateGroup) (p q : ℕ → Aˣ)
+    (ξ t : A) : ℂ :=
+  P.ψ (ξ * t) * lastEntryDensity π Z (update p 𝔰.ϱ (unitOrOne t)) (update q 𝔰.ϱ (unitOrOne t))
+
 /-- For any function `Φ` agreeing with `fiberPairing Z p q` on `lastVectorQuadric`, the slice
-integral of `P.ψ (ξ ⟨z, ·⟩) * Φ` over the sphere of `t` agrees almost everywhere in `t` with
-`P.ψ (ξ t) * lastEntryDensity` at the heads with last entry `unitOrOne t`. -/
+integral `lastEntrySlice π (twistedFloorIntegrand N ξ Φ)` agrees almost everywhere with
+`twistedLastEntryDensity π Z p q ξ`. -/
 private lemma slice_ae_eq_lastEntryDensity (p q : ℕ → Aˣ) [P.IsLargeLatticeData F]
     (hN : π * star ↑π = N) (ξ : A) {Φ : (𝔰.BesselIndex → A) → ℂ}
     (Φ_eq : ∀ e ∈ lastVectorQuadric (latticeMiddleGram 𝔰 N), Φ e = fiberPairing Z p q e) :
-    (fun t : A ↦ (P.modulus π)⁻¹.toReal *
-        ∫ x : 𝔰.κ → A, P.ψ (ξ * ((latticeMiddleGram 𝔰 N).splitGram *ᵥ
-            vectorOfLastEntry π t x) 𝔰.z) * Φ (vectorOfLastEntry π t x)
-          ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)) =ᵐ[volume]
-      fun t : A ↦ P.ψ (ξ * t) *
-        lastEntryDensity π Z (update p 𝔰.ϱ (unitOrOne t)) (update q 𝔰.ϱ (unitOrOne t)) := by
+    lastEntrySlice π (twistedFloorIntegrand N ξ Φ) =ᵐ[volume]
+      twistedLastEntryDensity π Z p q ξ := by
   -- Almost every `t` is a unit, and the fiber pairing does not see the entry `𝔰.ϱ` of the heads.
   filter_upwards [P.ae_isUnit] with _ ⟨t, ht⟩
   subst ht
@@ -578,8 +590,8 @@ private lemma slice_ae_eq_lastEntryDensity (p q : ℕ → Aˣ) [P.IsLargeLattice
   have h_last (x : 𝔰.κ → A) :
       ((latticeMiddleGram 𝔰 N).splitGram *ᵥ vectorOfLastEntry π (t : A) x) 𝔰.z = t :=
     (form_vectorOfLastEntry hN).2
-  simp only [lastEntryDensity, update_self, unitOrOne_val, h_last, integral_const_mul, h_heads,
-    h_sphere]
+  simp only [lastEntrySlice, twistedFloorIntegrand, twistedLastEntryDensity, lastEntryDensity,
+    update_self, unitOrOne_val, h_last, integral_const_mul, h_heads, h_sphere]
   ring
 
 /-- Descent from the last entry. Let `π` be a unit with `π * star π = N`, and `F` a large lattice
@@ -602,11 +614,9 @@ lemma integral_lastEntryDensity (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F]
   intro f
   obtain ⟨Φ, Φ_supp, Φ_unif, -, Φ_eq⟩ := exists_step_function_eqOn_fiberPairing Z p q
   have Φ_cont : Continuous Φ := (isLocallyConstant_of_eventually_add Φ_unif).continuous
-  let g (e : 𝔰.BesselIndex → A) : ℂ := P.ψ (ξ * ((latticeMiddleGram 𝔰 N).splitGram *ᵥ e) 𝔰.z) * Φ e
+  let g : (𝔰.BesselIndex → A) → ℂ := twistedFloorIntegrand N ξ Φ
   have g_cont : Continuous g := .mul (by fun_prop) Φ_cont
-  let slice (t : A) : ℂ :=
-    (P.modulus π)⁻¹.toReal * ∫ x, g (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
-      (lastEntrySphereIndex π t)
+  let slice : A → ℂ := lastEntrySlice π g
   obtain ⟨slice_int, slice_eq⟩ :
       Integrable slice ∧ ∫ t, slice t = ∫ e, g e ∂F.floorQuadricMeasure 𝔰.top :=
     F.integral_floorQuadricMeasure_top hN F.two_le_card g_cont Φ_supp.mul_left
