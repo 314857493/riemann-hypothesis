@@ -452,7 +452,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/Base` (7): The adjoint of a matrix for the Hermitian dot product
 - `Lib/Cite/Bib` (152): The BibTeX file
 - `Lib/Cite` (215): Citations
-- `Lib/Cite/Report` (90): The citations that a declaration depends on
+- `Lib/Cite/Report` (123): The citations that a declaration depends on
 - `Lib/Cite/Export` (184): Citations as Literature Links annotations
 
 ### Adelic: Adeles, unitary groups and automorphic forms

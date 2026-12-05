@@ -2,8 +2,8 @@ import Lib.Cite.Export
 import Lib.Cite.Report
 
 /-!
-Tests of `@[cite]`, `cite_source`, `#citations` and the export. Run them from the root of the
-repository, with `Lib.Cite.Export` and `Lib.Cite.Report` built:
+Tests of `@[cite]`, `cite_source`, `#citations`, `#uncited` and the export. Run them from the
+root of the repository, with `Lib.Cite.Export` and `Lib.Cite.Report` built:
 
     lake env lean scripts/cite/Test.lean
 
@@ -275,6 +275,24 @@ warning: The citation of `j` names `h` as its comparison, whose statement does n
 warning: The citation of `k` names `missing_thm` as its comparison, which is not a declaration.
 -/
 #guard_msgs in #citations uses
+
+/-! ### `#uncited` -/
+
+/-- An uncited definition for the tests. -/
+def uncitedDef : Nat := i + 1
+
+theorem usesUncited : uncitedDef = 3 ∧ True := ⟨rfl, t⟩
+
+/--
+info: 2 of the 4 declarations of scripts that `usesUncited` depends on have no citation:
+
+scripts.cite.Test
+  uncitedDef, usesUncited
+-/
+#guard_msgs in #uncited usesUncited in scripts
+
+/-- info: 0 of the 0 declarations of Lib, New that `usesUncited` depends on have no citation. -/
+#guard_msgs in #uncited usesUncited in Lib New
 
 /--
 error: Unknown form `close`; the forms are `same`, `equivalent`, `special case`, `generalisation`, `weaker` and `substitute`.
