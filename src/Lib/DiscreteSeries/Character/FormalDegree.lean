@@ -516,28 +516,37 @@ theorem formalDegree_eq_weylDimensionPoly [Nonempty n] {l : HCParam ε}
   rw [eq_inv_of_mul_eq_one_left (formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent hg).1]
   exact weyl_dimension_formula (HasGap.signs_one hg)
 
+/-- The Weyl denominator of the compact form of `l`. -/
+private noncomputable abbrev compactWeylDenom (l : HCParam ε) : ℂ[n → ℤ] :=
+  l.compactForm.rootProd Eq
+
+/-- The sign `(-1) ^ #(oppositePairs ε)` from the noncompact roots of `USign ε`. -/
+private noncomputable abbrev noncompactRootSign (ε : n → ℤˣ) : ℂ :=
+  (-1) ^ #(oppositePairs ε)
+
 /-- Divide the Laurent polynomial `D ^ N * alternant ε κ` of the orbital integral of `l` by `D ^ N`
-at a regular torus point `x ∘ τ` to express `torusEval x (l.compactForm.rootProd Eq) *
-(-1) ^ #(oppositePairs ε) * l.formalDegree * ∫ g, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g)` as
+at a regular torus point `x ∘ τ` to express `torusEval x (compactWeylDenom l) *
+noncompactRootSign ε * l.formalDegree * ∫ g, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g)` as
 `τ.sign * torusEval (x ∘ τ) (alternant ε (numeratorExponent l))`. -/
 private lemma torusEval_rootProd_mul_integral_dsCoeff [Nonempty n] {l : HCParam ε}
     (hg : l.HasLargeGap (10 * card n ^ 5)) {x : n → Circle} (x_inj : x.Injective) (τ : Perm n) :
-    torusEval x (l.compactForm.rootProd Eq) * (-1) ^ #(oppositePairs ε) * l.formalDegree *
+    torusEval x (compactWeylDenom l) * noncompactRootSign ε * l.formalDegree *
         ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g :) =
       τ.sign * torusEval (x ∘ τ) (alternant ε (numeratorExponent l)) := by
   let κ : n → ℤ := numeratorExponent l
   let N : ℕ := 4 * card n ^ 2
   let D : ℂ[n → ℤ] := (-l).rootProd Ne
-  let s : ℂ := (-1) ^ #(oppositePairs ε)
-  let V : ℂ[n → ℤ] := l.compactForm.rootProd Eq
   have hP : IsOrbitalLaurent l (D ^ (N + 1)) (D ^ N * alternant ε κ) :=
     (formalDegree_mul_kTypeNormSq_and_isOrbitalLaurent hg).2
-  have V_anti : torusEval (x ∘ τ) V = τ.sign * torusEval x V := by
-    simp only [V, weyl_denominator (HasGap.signs_one hg).injective]
+  have V_anti : torusEval (x ∘ τ) (compactWeylDenom l) =
+      τ.sign * torusEval x (compactWeylDenom l) := by
+    simp only [compactWeylDenom, weyl_denominator (HasGap.signs_one hg).injective]
     exact (torusEval_comp_eq_mul_iff τ).2 (isWeylAntisymm_alternant τ rfl) x
-  have D_eq : D = s • l.rootProd Ne := prod_noncompact_neg hg
-  have V_eq : V = l.rootProd Eq * l.rootProd Ne := (prod_compact_mul_prod_noncompact l).symm
-  have denom : l.rootProd Eq * D ^ (N + 1) = D ^ N * (s • V) := by
+  have D_eq : D = noncompactRootSign ε • l.rootProd Ne := prod_noncompact_neg hg
+  have V_eq : compactWeylDenom l = l.rootProd Eq * l.rootProd Ne :=
+    (prod_compact_mul_prod_noncompact l).symm
+  have denom : l.rootProd Eq * D ^ (N + 1) =
+      D ^ N * (noncompactRootSign ε • compactWeylDenom l) := by
     rw [V_eq, ← mul_smul_comm, ← D_eq, pow_succ, mul_left_comm]
   -- Evaluate at `x ∘ τ` and cancel `D ^ N`.
   set I : ℂ := ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g :)
@@ -549,7 +558,8 @@ private lemma torusEval_rootProd_mul_integral_dsCoeff [Nonempty n] {l : HCParam 
     torusEval_rootProd_ne_zero (-l) Ne (x_inj.comp τ.injective)
   simp only [denom, map_mul, map_pow, map_smul, smul_eq_mul, V_anti, mul_assoc] at eval_P
   rw [mul_left_cancel₀ (pow_ne_zero N D_ne) eval_P]
-  linear_combination -(torusEval x V * s * l.formalDegree * I) * sign_sq
+  linear_combination -(torusEval x (compactWeylDenom l) * noncompactRootSign ε *
+    l.formalDegree * I) * sign_sq
 
 /-- Let the Harish-Chandra parameter `l = 2λ` have gap `500 n³ + 10 n⁵`, and let `l.dsKernel g` be
 `l.formalDegree` (`deg_λ`) times the conjugate of the discrete series coefficient `l.dsCoeff g`
@@ -569,16 +579,16 @@ theorem neg_one_pow_mul_sum_integral_dsKernel [Nonempty n] {l : HCParam ε}
   -- Conjugate, multiply by the Weyl denominator, sum the orbital-integral identities over `τ`,
   -- and compare with Weyl's character formula.
   let κ : n → ℤ := numeratorExponent l
-  let s : ℂ := (-1) ^ #(oppositePairs ε)
-  let V : ℂ[n → ℤ] := l.compactForm.rootProd Eq
   have kernel (τ : Perm n) : star (∫ g : USign ε, l.dsKernel (g⁻¹ * diagTorus ε (x ∘ τ) * g)) =
       l.formalDegree * ∫ g : USign ε, l.dsCoeff (g⁻¹ * diagTorus ε (x ∘ τ) * g :) := by
     simp [dsKernel, integral_conj, MeasureTheory.integral_const_mul]
   refine star_injective (mul_left_cancel₀ (torusEval_rootProd_ne_zero l.compactForm Eq x_inj) ?_)
-  calc torusEval x V *
-        star (s * ∑ τ : Perm n, ∫ g : USign ε, l.dsKernel (g⁻¹ * diagTorus ε (x ∘ τ) * g))
+  calc torusEval x (compactWeylDenom l) *
+        star (noncompactRootSign ε *
+          ∑ τ : Perm n, ∫ g : USign ε, l.dsKernel (g⁻¹ * diagTorus ε (x ∘ τ) * g))
       = ∑ τ : Perm n, τ.sign * torusEval (x ∘ τ) (alternant ε κ) := by
-        simp only [star_mul', show star s = s by simp [s], star_sum, kernel, mul_sum, ← mul_assoc]
+        simp only [star_mul', show star (noncompactRootSign ε) = noncompactRootSign ε by
+          simp [noncompactRootSign], star_sum, kernel, mul_sum, ← mul_assoc]
         exact Finset.sum_congr rfl fun τ _ ↦ torusEval_rootProd_mul_integral_dsCoeff hg x_inj τ
     _ = #{σ : Perm n | ε ∘ σ = ε} * torusEval x (alternant 1 κ) :=
         sum_sign_mul_eval_alternant ε κ x
