@@ -392,11 +392,6 @@ def simClassEquiv : SimClass k ≃ TauCeti.SimilarityClass k where
   rw [← simClassOf_out c, simClassEquiv_simClassOf, TauCeti.SimilarityClass.dim_ofEnd,
     dim_simClassOf]
 
-@[simp] lemma charpoly_simClassEquiv (c : SimClass k) :
-    (simClassEquiv c).charpoly = c.charpoly := by
-  rw [← simClassOf_out c, simClassEquiv_simClassOf, TauCeti.SimilarityClass.charpoly_ofEnd,
-    charpoly_simClassOf]
-
 /-- Equivalence between `New.Hall k` and `TauCeti.HallAlgebra k` induced by `simClassEquiv`. -/
 def hallEquiv : Hall k ≃ TauCeti.HallAlgebra k :=
   Equiv.arrowCongr simClassEquiv (Equiv.refl ℂ)
@@ -412,9 +407,6 @@ def hallEquiv : Hall k ≃ TauCeti.HallAlgebra k :=
 @[simp] lemma hallEquiv_smul (a : ℂ) : hallEquiv (a • f) = a • hallEquiv f := rfl
 @[simp] lemma hallEquiv_constOne :
     hallEquiv (Hall.constOne : Hall k) = TauCeti.HallAlgebra.constOne := by ext c; simp
-@[simp] lemma hallEquiv_rankPart (n : ℕ) :
-    hallEquiv (f.rankPart n) = TauCeti.HallAlgebra.rankPart n (hallEquiv f) := by
-  ext c; simp [Hall.rankPart, ← dim_simClassEquiv]
 @[simp] lemma hallEquiv_one : hallEquiv (1 : Hall k) = 1 := by ext c; simp [← dim_simClassEquiv]
 
 variable [Finite k]
