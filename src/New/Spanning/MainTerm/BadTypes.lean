@@ -49,19 +49,12 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
     TauCeti.SecondMoment.isLabel_iff]
   tauto
 
-/-- The label predicate adds the degree to the usual primitive-polynomial condition. -/
+/-- Over a finite field, a primitive polynomial already has the label properties
+of monicity, squarefreeness and nonzero constant coefficient. -/
 private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r : ℕ} {c : k[X]} :
-    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r := by
-  constructor
-  · rintro ⟨⟨hm, -, hd, -⟩, hi, ξ, hξ, hp⟩
-    refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).2 ⟨hm, hi, ?_⟩, hd⟩
-    simpa only [hd] using IsPrimitiveRoot.iff_orderOf.mp hp
-  · rintro ⟨hc, rfl⟩
-    obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
-      (degree_pos_of_irreducible hc.irreducible).ne'
-    exact ⟨⟨hc.monic, hc.irreducible.squarefree, rfl, hc.coeff_zero_ne_zero⟩, hc.irreducible,
-      ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr
-        ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc).2.2⟩
+    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r :=
+  ⟨fun h ↦ ⟨h.2, h.natDegree_eq⟩, fun ⟨hc, hr⟩ ↦
+    ⟨⟨hc.monic, hc.irreducible.squarefree, hr, hc.coeff_zero_ne_zero⟩, hc⟩⟩
 
 open scoped Classical in
 /-- Over a field with `q` elements, `r` times the number of primitive polynomials of degree `r`
