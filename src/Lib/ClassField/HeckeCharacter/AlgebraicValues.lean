@@ -101,39 +101,52 @@ theorem prod_norm_map_embeddings_eq_inv_finIdeleAbs_pow {N : ℕ} {γ : Kˣ}
     finIdeleAbs_principalIdele, ← norm_prod, ← map_prod, h_prod]
   simp
 
+omit θ y in
+/-- For a CM field `K`, exponents `n : (K →+* ℂ) → ℤ` with `n τ + n (star τ) = j`, a nonzero
+`γ : Kˣ`, and any `σ : ℂ →+* ℂ`, the square of `∏ τ, ‖σ (τ γ)‖ ^ (-n τ)` equals
+`(∏ τ, ‖σ (τ γ)‖) ^ (-j)`. -/
+private lemma sq_prod_norm_map_zpow_eq [IsCMField K] {n : (K →+* ℂ) → ℤ} {j : ℤ}
+    (hj : ∀ τ : K →+* ℂ, n τ + n (star τ) = j) (γ : Kˣ) (σ : ℂ →+* ℂ) :
+    (∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-n τ)) ^ 2 = (∏ τ : K →+* ℂ, ‖σ (τ γ)‖) ^ (-j) := by
+  -- The embeddings `σ τ` and `σ τ̄` are complex conjugate, so pairing `τ` with `star τ` combines
+  -- the exponents into `-(n τ + n (star τ)) = -j`.
+  have h_conj (τ : K →+* ℂ) : ‖σ (star τ γ)‖ = ‖σ (τ γ)‖ := by
+    simpa using congrArg (fun φ : K →+* ℂ ↦ ‖φ γ‖) (RingHom.star_comp σ τ).symm
+  have h_star : ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-n τ) =
+      ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-n (star τ)) := by
+    rw [← Equiv.prod_comp (Function.Involutive.toPerm star star_involutive)]
+    simp only [Function.Involutive.coe_toPerm, h_conj]
+  calc (∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-n τ)) ^ 2
+      = (∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-n τ)) * ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-n (star τ)) := by
+        rw [sq, ← h_star]
+    _ = ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-j) := by
+        rw [← prod_mul_distrib]
+        exact prod_congr rfl fun τ _ ↦ by rw [← zpow_add₀ (by simp), ← neg_add, hj]
+    _ = (∏ τ : K →+* ℂ, ‖σ (τ γ)‖) ^ (-j) := prod_zpow ..
+
 /-- Let `K` be a CM field and `θ` an algebraic Hecke character whose exponents satisfy
 `n τ + n τ̄ = j` for all `τ`. Then every conjugate `σ (θ y)` of a value has modulus `|y| ^ (j / 2)`,
 where `|y|` is the norm of the finite idele `y`. -/
 theorem norm_map_eq_sqrt_finIdeleAbs_zpow [IsCMField K] {j : ℤ}
     (hj : ∀ τ : K →+* ℂ, θ.val.snd.toAdd τ + θ.val.snd.toAdd (star τ) = j) (σ : ℂ →+* ℂ) :
     ‖σ (θ.val.fst y)‖ = √(finIdeleAbs y) ^ j := by
-  -- The embeddings `σ τ` and `σ τ̄` are complex conjugate. So the square of the modulus of
-  -- `σ (θ(y) ^ N)` is `∏ τ, |σ τ γ| ^ (-j)`, and `∏ τ, |σ τ γ|`, the modulus of the norm of `γ`, is
+  -- The square of `‖σ (θ y)‖ ^ N` is `(∏ τ, ‖σ (τ γ)‖) ^ (-j)`, and `∏ τ, ‖σ (τ γ)‖` is
   -- `|y| ^ (-N)` by the product formula.
   obtain ⟨N, hN, γ, h_unit, h_pow⟩ : ∃ N > (0 : ℕ), ∃ γ : Kˣ,
       y ^ N / principalIdele γ ∈ idelesUnitOff ∅ ∧
       (θ.val.fst y : ℂ) ^ N = ∏ τ : K →+* ℂ, τ γ ^ (-θ.val.snd.toAdd τ) :=
     θ.exists_pow_eq_prod y
-  have h_conj (τ : K →+* ℂ) : ‖σ (star τ γ)‖ = ‖σ (τ γ)‖ := by
-    simpa using congrArg (fun φ : K →+* ℂ ↦ ‖φ γ‖) (RingHom.star_comp σ τ).symm
   have h_norm : ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ = (finIdeleAbs y ^ N)⁻¹ :=
     prod_norm_map_embeddings_eq_inv_finIdeleAbs_pow y h_unit σ
   have h_value : ‖σ (θ.val.fst y)‖ ^ N = ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-θ.val.snd.toAdd τ) := by
     simp [← norm_pow, ← map_pow, h_pow]
-  have h_value_conj :
-      ‖σ (θ.val.fst y)‖ ^ N = ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-θ.val.snd.toAdd (star τ)) := by
-    rw [h_value, ← Equiv.prod_comp (Function.Involutive.toPerm star star_involutive)]
-    simp only [Function.Involutive.coe_toPerm, h_conj]
   -- It is enough to compare the powers with exponent `N * 2`.
   refine (pow_left_inj₀ (norm_nonneg _) (by positivity) (mul_ne_zero hN.ne' two_ne_zero)).1 ?_
   calc ‖σ (θ.val.fst y)‖ ^ (N * 2)
-    _ = ∏ τ : K →+* ℂ, ‖σ (τ γ)‖ ^ (-j) := by
-      rw [pow_mul, sq]
-      nth_rw 1 [h_value]
-      rw [h_value_conj, ← prod_mul_distrib]
-      exact prod_congr rfl fun τ _ ↦ by rw [← zpow_add₀ (by simp), ← neg_add, hj]
+    _ = (∏ τ : K →+* ℂ, ‖σ (τ γ)‖) ^ (-j) := by
+      rw [pow_mul, h_value, sq_prod_norm_map_zpow_eq hj γ σ]
     _ = finIdeleAbs y ^ ((N : ℤ) * j) := by
-      rw [prod_zpow, h_norm, inv_zpow', neg_neg, zpow_mul, zpow_natCast]
+      rw [h_norm, inv_zpow', neg_neg, zpow_mul, zpow_natCast]
     _ = (√(finIdeleAbs y) ^ j) ^ (N * 2) := by
       rw [← zpow_natCast (_ ^ j), zpow_comm, zpow_natCast, pow_mul',
         Real.sq_sqrt (show 0 ≤ finIdeleAbs y from ideleAbs_pos.le), zpow_mul, zpow_natCast]
