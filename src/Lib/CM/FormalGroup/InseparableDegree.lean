@@ -192,7 +192,8 @@ lemma insepDegree_eq_one (hα_unit : ‖ιₚ α‖ = 1) : C.insepDegree α = 1 
   · simp [constantCoeff_rescale]
   · simp [coeff_rescale, hα_unit]
 
-/-- The inseparable degree of `α ^ n` is the `n`-th power of the inseparable degree of `α`. -/
+/-- For `α` in the ring of integers `quadInt d`, the inseparable degree of `α ^ n` is the `n`-th
+power of the inseparable degree of `α`. -/
 lemma insepDegree_pow (n : ℕ) : C.insepDegree (α ^ n) = C.insepDegree α ^ n := by
   induction n with
   | zero => simpa using C.insepDegree_eq_one (one_mem _) (by simp)
