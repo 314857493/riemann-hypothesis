@@ -295,7 +295,7 @@ private lemma relLength_selmerAtPoint_tied_le
     {d : FinPlace E → AuxPrimeData E (ℓ ^ N) × (ι → O)}
     (h_primes : IsTiedPrimes ℓ S₀ V W N P₀ J d) (hN₀ : N ≠ 0) (i : ι)
     (hV : ∀ g : Gal(Ω/E), V i g → reduceModPow ℓ M T.ρ g = 1) (hr : r ≤ 1) (hN : M ≤ N * r)
-    {O' : Type} [CommRing O'] [DVR O'] [CharZero O'] (e : O →+* O') (f : O' →+* intQpBar ℓ)
+    {O' : Type} [CommRing O'] [DVR O'] (e : O →+* O') (f : O' →+* intQpBar ℓ)
     (y : O') (hf_reflects : ∀ z z' : O', f z ∣ f z' → z ∣ z')
     (hy_val : (r : ℝ≥0) ≤ ellVal (f y).val) (S : Set (FinPlace E))
     (L : Set (Gal(Ω/E) →₀ Matrix n n O)) :
