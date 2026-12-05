@@ -473,21 +473,23 @@ theorem cayleyChart_injOn :
 Cayley chart and the chart sends it to g. -/
 theorem cayleyChart_cayleyChartInv (g : U J) (h_unit : IsUnit ((g : Matrix n n ℂ) + 1)) :
     (cayleyDenom J (cayleyChartInv g)).det ≠ 0 ∧ cayleyChart J (cayleyChartInv g) = g := by
-  -- With `N = (g + 1)⁻¹`, the matrix `J (1 - 2 N)` is skew-hermitian because `g N = 1 - N` and `g`
-  -- preserves `J`. Hence `cayleyDenom J (cayleyChartInv g) = 2 N`, whose inverse is `(g + 1) / 2`.
+  -- With `N = (g + 1)⁻¹`, the Cayley coordinate identifies `J (1 - 2 N)` as skew-Hermitian.
+  -- The denominator is therefore `2 N`, whose inverse is `(g + 1) / 2`.
   set N : Matrix n n ℂ := ((g : Matrix n n ℂ) + 1)⁻¹
-  have h_det : ((g : Matrix n n ℂ) + 1).det ≠ 0 := by simpa [isUnit_iff_isUnit_det] using h_unit
-  have hgN : (g : Matrix n n ℂ) * N = 1 - N :=
-    eq_sub_of_add_eq (by simpa [N, Matrix.add_mul] using mul_nonsing_inv _ h_det.isUnit)
-  have h_sum : J * N + Nᴴ * J = J := by
-    have h_gram : (1 - N)ᴴ * J * (1 - N) = Nᴴ * J * N := by
-      simpa [hgN] using U.gram_invariant g N N
-    simp only [conjTranspose_sub, conjTranspose_one, Matrix.sub_mul, Matrix.mul_sub, one_mul,
-      mul_one] at h_gram
-    linear_combination (norm := abel1) -h_gram
+  have h_det := ((isUnit_iff_isUnit_det _).1 h_unit).ne_zero
+  let X := TauCeti.cayleyCoord 1 (g : Matrix n n ℂ)
+  have hX : X = (2 : ℂ) • N - 1 := by
+    simpa only [X, N, add_comm (1 : Matrix n n ℂ), mul_one,
+      ← Matrix.nonsing_inv_eq_ringInverse, two_smul, two_mul] using
+      eq_sub_of_add_eq' (TauCeti.one_add_cayleyCoord (j := 1)
+        (J := (g : Matrix n n ℂ)) (by rwa [add_comm]))
+  have h_adj : (J * X)ᴴ = -(J * X) := by
+    simpa [X, Matrix.star_eq_conjTranspose, conjTranspose_mul, isHermitian.eq] using
+      eq_neg_of_add_eq_zero_left (Matrix.star_cayleyCoord_one_mul_add_mul_cayleyCoord_one
+        (mem_unitaryGroupOf_iff.1 g.property))
   have h_skew : ((2 : ℂ) • (J * (1 - (2 : ℂ) • N)))ᴴ = -((2 : ℂ) • (J * (1 - (2 : ℂ) • N))) := by
-    simp [isHermitian.eq, Matrix.mul_sub, eq_sub_of_add_eq' h_sum]
-    module
+    rw [show 1 - (2 : ℂ) • N = -X by rw [hX, neg_sub]]
+    simp [h_adj]
   have h_denom : cayleyDenom J (cayleyChartInv g) = (2 : ℂ) • N := by
     simp [cayleyDenom, cayleyChartInv, skewOfReal_skewCoords h_skew, smul_smul, det_ne_zero, N]
   refine ⟨by simp [h_denom, N, h_det], Subtype.ext <| Units.ext ?_⟩
