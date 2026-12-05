@@ -138,32 +138,20 @@ private lemma integral_trace_inv_one_add_smul_mul_sub_eq (hPX : ‖P * X‖ ≤ 
   norm_num
   ring
 
-/-- Let `P` and `Q` be orthogonal projections, and let `‖X‖ ≤ δ ≤ 1 / 2`, `tr ([P, Q] Y) = 0`,
-`‖[P, X] - Y‖ ≤ δ c`, `‖Y‖ ≤ c` and `‖Q - P‖ ≤ c`. Then
-`det (1 + P X) = exp (tr (Q logOneAdd X) - tr (Y ^ 2) / 4 + r)` with `|r| ≤ 100 δ c ^ 2`. -/
-lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsStarProjection Q)
-    (hδ : δ ≤ 2⁻¹) (hX : ‖X‖ ≤ δ) (h_comm : (⁅P, Q⁆ * Y).trace = 0)
-    (h_near : ‖⁅P, X⁆ - Y‖ ≤ δ * c) (hY : ‖Y‖ ≤ c) (hPQ : ‖Q - P‖ ≤ c) :
-    ∃ r : ℂ, (1 + P * X).det = cexp ((Q * logOneAdd X).trace - 4⁻¹ * (Y * Y).trace + r) ∧
-      ‖r‖ ≤ 100 * δ * c ^ 2 := by
+/-- Pointwise bound on the trace integrand in `exists_det_compress_eq_exp_logOneAdd`: for orthogonal
+projections `P`, `Q`, `‖X‖ ≤ δ ≤ 1 / 2`, `tr ([P, Q] Y) = 0`, `‖[P, X] - Y‖ ≤ δ c`, `‖Y‖ ≤ c`,
+`‖Q - P‖ ≤ c`, and `s ∈ [0, 1]`, we have
+`‖tr ((1 + s P X)⁻¹ P X) - tr (Q (1 + s X)⁻¹ X) + s tr (Y ^ 2) / 2‖ ≤ 100 δ c ^ 2`. -/
+private lemma norm_trace_inv_one_add_smul_mul_sub_le (hP : IsStarProjection P)
+    (hQ : IsStarProjection Q) (hδ : δ ≤ 2⁻¹) (hX : ‖X‖ ≤ δ) (h_comm : (⁅P, Q⁆ * Y).trace = 0)
+    (h_near : ‖⁅P, X⁆ - Y‖ ≤ δ * c) (hY : ‖Y‖ ≤ c) (hPQ : ‖Q - P‖ ≤ c) {s : ℝ}
+    (hs_mem : s ∈ Set.Icc (0 : ℝ) 1) :
+    ‖((1 + s • (P * X))⁻¹ * (P * X)).trace - (Q * ((1 + s • X)⁻¹ * X)).trace +
+        s * (2⁻¹ * (Y * Y).trace)‖ ≤ 100 * δ * c ^ 2 := by
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg X).trans hX
   have hc_nonneg : 0 ≤ c := (norm_nonneg Y).trans hY
   have hPX : ‖P * X‖ ≤ δ := norm_proj_mul_le hP hX
   have h_lie : ‖⁅P, X⁆‖ ≤ c + 2⁻¹ * c := (norm_le_insert' _ Y).trans (by grw [hY, h_near, hδ])
-  -- `log det (1 + P X)` is the integral over `[0, 1]` of `tr ((1 + s P X)⁻¹ P X)`, by
-  -- `det_one_add_eq_exp_trace_logOneAdd`, and `tr (Q logOneAdd X)` is that of
-  -- `tr (Q (1 + s X)⁻¹ X)`. So the remainder `r` is the integral of the difference, corrected by
-  -- `s tr (Y ^ 2) / 2`.
-  refine ⟨(logOneAdd (P * X)).trace - (Q * logOneAdd X).trace + 4⁻¹ * (Y * Y).trace, ?_, ?_⟩
-  · rw [det_one_add_eq_exp_trace_logOneAdd (hPX.trans hδ)]
-    congr 1
-    ring
-  -- It remains to bound the integrand at each `s ∈ (0, 1]`.
-  rw [← integral_trace_inv_one_add_smul_mul_sub_eq (Q := Q) (Y := Y) (hPX.trans hδ)
-    (hX.trans hδ)]
-  refine (norm_integral_le_of_norm_le_const (C := 100 * δ * c ^ 2) fun s _ ↦ ?_).trans_eq
-    (by simp)
-  have hs_mem : s ∈ Set.Icc (0 : ℝ) 1 := by grind
   have hs_half : s / 2 ∈ Set.Icc (0 : ℝ) 1 := by grind
   -- The resolvents `W = (1 + s X)⁻¹` and `V = (1 + s P X)⁻¹` are within `2 δ` of `1`.
   have hsX : ‖s • X‖ ≤ δ := norm_smul_le_of_le_one s hX hs_mem
@@ -189,7 +177,7 @@ lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsSta
   -- Rewrite the integrand as four traces, each of a product with one factor of size `δ` and two
   -- of size `c`. The identity uses `W (1 + s X) = 1`, `V (1 + s P X) = 1`, `P ^ 2 = P`,
   -- `Q ^ 2 = Q`, `tr ([P, Q] Y) = 0` and `tr (M M') = tr (M' M)`.
-  have h_split : (1 * (V * (P * X))).trace - (Q * (W * X)).trace + s * (2⁻¹ * (Y * Y).trace) =
+  have h_split : (V * (P * X)).trace - (Q * (W * X)).trace + s * (2⁻¹ * (Y * Y).trace) =
       trace ((P * D + Q * D - D) * (A - Y + Z * A - s • (N + A) * X)) -
         trace (s • (P * A) * ((N + A) * (V - 1) + N)) -
         trace ((D - P * D - P * D) * D * (X + Z * X)) -
@@ -213,6 +201,31 @@ lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsSta
   · have hδc := mul_nonneg hδ_nonneg (sq_nonneg c)
     linarith [mul_le_mul_of_nonneg_right hδ hδc,
       mul_le_mul_of_nonneg_right hδ (mul_nonneg hδ_nonneg hδc)]
+
+/-- Let `P` and `Q` be orthogonal projections, and let `‖X‖ ≤ δ ≤ 1 / 2`, `tr ([P, Q] Y) = 0`,
+`‖[P, X] - Y‖ ≤ δ c`, `‖Y‖ ≤ c` and `‖Q - P‖ ≤ c`. Then
+`det (1 + P X) = exp (tr (Q logOneAdd X) - tr (Y ^ 2) / 4 + r)` with `|r| ≤ 100 δ c ^ 2`. -/
+lemma exists_det_compress_eq_exp_logOneAdd (hP : IsStarProjection P) (hQ : IsStarProjection Q)
+    (hδ : δ ≤ 2⁻¹) (hX : ‖X‖ ≤ δ) (h_comm : (⁅P, Q⁆ * Y).trace = 0)
+    (h_near : ‖⁅P, X⁆ - Y‖ ≤ δ * c) (hY : ‖Y‖ ≤ c) (hPQ : ‖Q - P‖ ≤ c) :
+    ∃ r : ℂ, (1 + P * X).det = cexp ((Q * logOneAdd X).trace - 4⁻¹ * (Y * Y).trace + r) ∧
+      ‖r‖ ≤ 100 * δ * c ^ 2 := by
+  have hPX : ‖P * X‖ ≤ δ := norm_proj_mul_le hP hX
+  -- `log det (1 + P X)` is the integral over `[0, 1]` of `tr ((1 + s P X)⁻¹ P X)`, by
+  -- `det_one_add_eq_exp_trace_logOneAdd`, and `tr (Q logOneAdd X)` is that of
+  -- `tr (Q (1 + s X)⁻¹ X)`. So the remainder `r` is the integral of the difference, corrected by
+  -- `s tr (Y ^ 2) / 2`.
+  refine ⟨(logOneAdd (P * X)).trace - (Q * logOneAdd X).trace + 4⁻¹ * (Y * Y).trace, ?_, ?_⟩
+  · rw [det_one_add_eq_exp_trace_logOneAdd (hPX.trans hδ)]
+    congr 1
+    ring
+  -- It remains to bound the integrand at each `s ∈ (0, 1]`.
+  rw [← integral_trace_inv_one_add_smul_mul_sub_eq (Q := Q) (Y := Y) (hPX.trans hδ)
+    (hX.trans hδ)]
+  refine (norm_integral_le_of_norm_le_const (C := 100 * δ * c ^ 2) fun s hs ↦ ?_).trans_eq
+    (by simp)
+  simpa only [one_mul] using
+    norm_trace_inv_one_add_smul_mul_sub_le hP hQ hδ hX h_comm h_near hY hPQ (by grind)
 
 end New.DiscreteSeries
 
