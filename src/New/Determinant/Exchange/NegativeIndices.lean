@@ -30,7 +30,7 @@ Here `New.Exchange.negCount s` is the number of signs `-1`.
   unfolding, the coefficient is an integral modulo the stabiliser of a frame, and the mean of the
   integrand over a compact subgroup is an invariant functional on Fock space, which is zero.
 * `New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero`: let a compact group act by bounded operators
-  `ρ g` on a Banach space, and let `W` be a stable subspace of finite dimension in which only `0` is
+  `ρ g` on a normed space, and let `W` be a stable subspace of finite dimension in which only `0` is
   fixed. Then an invariant continuous `ℂ`-linear map `l` vanishes at every vector of `W` with
   continuous orbit: the mean of the orbit is a fixed vector of `W`.
 
@@ -235,13 +235,13 @@ lemma New.Exchange.eval_eq_zero_of_rotation_fixed {τ : InfinitePlace E}
         simp [h_circle, Circle.norm_coe, RCLike.mul_conj, Measure.real]
     _ = 0 := by simp [integral_comp_toCircle_eq_apply_zero g_diff.differentiableOn, g]
 
-/-- Let a compact group act by bounded operators `ρ g` on a Banach space `V`, and let `W` be a
+/-- Let a compact group act by bounded operators `ρ g` on a normed space `V`, and let `W` be a
 stable subspace of finite dimension in which only `0` is fixed. Then an invariant continuous
-`ℂ`-linear map `l` from `V` to a Banach space `Y` vanishes at every vector of `W` with
+`ℂ`-linear map `l` from `V` to a normed space `Y` vanishes at every vector of `W` with
 continuous orbit: the mean of the orbit is a fixed vector of `W`. -/
 lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V Y : Type*} [Group G]
     [TopologicalSpace G] [IsTopologicalGroup G] [CompactSpace G] [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [CompleteSpace V] [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    [NormedSpace ℂ V] [NormedAddCommGroup Y] [NormedSpace ℂ Y]
     (ρ : G →* V →L[ℂ] V) {W : Submodule ℂ V}
     [FiniteDimensional ℂ W] (h_stable : ∀ g : G, ∀ w ∈ W, ρ g w ∈ W)
     (h_fixed : ∀ w ∈ W, (∀ g : G, ρ g w = w) → w = 0) {l : V →L[ℂ] Y}
@@ -252,7 +252,7 @@ lemma New.Exchange.apply_eq_zero_of_forall_fixed_eq_zero {G V Y : Type*} [Group 
   have h_invariants : W ⊓ π.invariants = ⊥ := by
     refine le_antisymm (fun w hw ↦ ?_) bot_le
     simpa only [Submodule.mem_bot] using h_fixed w hw.1 hw.2
-  -- Scalar-valued continuous functionals separate points of the target Banach space.
+  -- Scalar-valued continuous functionals separate points of the target normed space.
   refine SeparatingDual.eq_zero_of_forall_dual_eq_zero (R := ℂ) fun f ↦ ?_
   exact π.apply_eq_zero_of_forall_fixed_eq_zero h_stable h_invariants
     (v := ⟨v, hv⟩) h_cont (f.comp l) (fun g ↦ congrArg f (l_inv g v))
