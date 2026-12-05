@@ -158,6 +158,32 @@ lemma GaloisRep.PolyKillsAt.of_mul_frob_pow [EmbeddedNumberField E] {r : GalRep 
   rw [← linearFrob_pow hpcr hφW, ← linearFrob_mul hpcr hs (hφW.pow m)]
   exact ((hpow m hm).2 (hs.mul (hφW.pow m))).2
 
+/-- For a unitary representation `ρ` of `GL m (LocField w)` with invariant scalar product `B`,
+a `localIntGL m w`-invariant vector `g`, and a bi-invariant Hecke function `c`, if
+`B g (T y) = μ * B g y` for every spherical vector `y`, then `T g = μ • g`. -/
+private lemma heckeFun_eq_smul_of_isUnitary {m : Type} [Fintype m] [DecidableEq m]
+    {ρ : Rep.{0, 0, 0} ℂ (GL m (LocField w))} {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ} (hB : IsUnitary ρ.ρ B)
+    {c : GL m (LocField w) → ℂ} (hbi : IsHeckeFunction (localIntGL m w) c) {g : ρ}
+    (hg : g ∈ levelSpace ρ.ρ (localIntGL m w)) {μ : ℂ}
+    (h_eigen : ∀ y ∈ levelSpace ρ.ρ (localIntGL m w),
+      B g (heckeFun ρ.ρ (localIntGL m w) c y) = μ * B g y) :
+    heckeFun ρ.ρ (localIntGL m w) c g = μ • g := by
+  let K : Subgroup (GL m (LocField w)) := localIntGL m w
+  let T : Module.End ℂ ρ := heckeFun ρ.ρ K c
+  let T' : Module.End ℂ ρ := heckeFun ρ.ρ K fun a ↦ starRingEnd ℂ (c a⁻¹)
+  have hbi' : IsHeckeFunction K _ := (hbi.heckeFun_adjoint B hg hB.map_map_eq hg).1
+  have adjoint (y : ρ) (hy : y ∈ levelSpace ρ.ρ K) : B (T g) y = B g (T' y) :=
+    (hbi.heckeFun_adjoint B hg hB.map_map_eq hy).2
+  have normal : B (T g) (T g) = μ * B (T g) g := by
+    rw [adjoint (T g) (hbi.heckeFun_mem hg), adjoint _ hg, ← h_eigen (T' g) (hbi'.heckeFun_mem hg)]
+    exact congrArg _ (hbi.heckeFun_comm hbi' hg).symm
+  have hTg : B g (T g) = μ * B g g := h_eigen g hg
+  -- Hence `T g - μ • g` is orthogonal to `T g` and to `g`, so to itself.
+  by_contra hne
+  refine (hB.pos _ (sub_ne_zero.mpr hne)).ne' ?_
+  change B (T g - μ • g) (T g - μ • g) = 0
+  simp [normal, hTg]
+
 namespace IsIwahoriEigen
 
 variable (hf_iwahori : IsIwahoriEigen (localFormRep (stdSpace E n) κ hw) (torusChar ξ) f)
@@ -201,27 +227,12 @@ lemma exists_hasHeckePolyAt {ϖ : (LocField w)ˣ} (he : IsEigenform f.val P)
       simp [roots, List.map_ofFn, Fin.prod_ofFn, Function.comp_def],
       Multiset.prod_X_sub_X_eq_sum_esymm]
     simp [roots, t, heckePoly, mul_div_cancel₀, mul_assoc, (zero_lt_one.trans w.one_lt_q).ne']
-  -- Let `T` be the `j`-th Hecke operator and `T'` its adjoint, which commutes with `T` on spherical
-  -- vectors. Satake's formula says that `B g (T y) = t j * B g y` for spherical `y`.
-  let T : Module.End ℂ ρ := heckeGL ρ.ρ j
-  let c : GL (Fin (card n)) (LocField w) → ℂ := (basicDoubleCoset (Fin (card n)) w j).indicator 1
-  let T' : Module.End ℂ ρ := heckeFun ρ.ρ K fun a ↦ starRingEnd ℂ (c a⁻¹)
-  have hbi : IsHeckeFunction K c := isHeckeFunction_basicDoubleCoset j
-  have hbi' : IsHeckeFunction K _ := (hbi.heckeFun_adjoint B hg hB.map_map_eq hg).1
-  have adjoint (y : ρ) (hy : y ∈ S) : B (T g) y = B g (T' y) :=
-    (hbi.heckeFun_adjoint B hg hB.map_map_eq hy).2
-  have satake (y : ρ) (hy : y ∈ S) : B g (T y) = t j * B g y := by
-    rw [B_g (T y) (hbi.heckeFun_mem hy), B_g y hy,
-      show T = partialHecke ρ.ρ 0 j from partialHecke_zero_eq_heckeGL.symm]
-    exact hexp.apply_partialHecke hϖ hy bot_le j
-  have normal : B (T g) (T g) = t j * B (T g) g := by
-    rw [adjoint (T g) (hbi.heckeFun_mem hg), adjoint _ hg, ← satake (T' g) (hbi'.heckeFun_mem hg)]
-    exact congrArg _ (hbi.heckeFun_comm hbi' hg).symm
-  -- Hence `T g - t j • g` is orthogonal to `T g` and to `g`, so to itself.
-  by_contra hne
-  refine (hB.pos _ (sub_ne_zero.mpr hne)).ne' ?_
-  change B (T g - t j • g) (T g - t j • g) = 0
-  simp [normal, satake g hg]
+  -- Satake's formula says that `B g (T y) = t j * B g y` for spherical `y`.
+  refine heckeFun_eq_smul_of_isUnitary hB (isHeckeFunction_basicDoubleCoset j) hg fun y hy ↦ ?_
+  change B g (heckeGL ρ.ρ j y) = t j * B g y
+  rw [B_g (heckeGL ρ.ρ j y) ((isHeckeFunction_basicDoubleCoset j).heckeFun_mem hy), B_g y hy,
+    ← partialHecke_zero_eq_heckeGL]
+  exact hexp.apply_partialHecke hϖ hy bot_le j
 
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`. If
 `‖ξ i (uniformizer w)‖` is antitone in `i`, so is `‖ξ i x‖` for `x` of order `k ≥ 0`. -/
