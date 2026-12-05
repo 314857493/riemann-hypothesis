@@ -192,7 +192,8 @@ lemma mul_shift_mem_sizes (hφ : φ ∈ B.sizes v) (hψ : ψ ∈ B'.sizes v) (w 
     simpa [mul_pow, pow_mul, pow_right_comm _ n, ← exp_nsmul, hχ l hl, hχ' l hl, mul_assoc] using
       hB'.exp_riemannForm_pow_eq_one (nsmul_mem hl (n * m)) hrw
   have h_ample : IsAmpleType (B + B') (χ * fun l ↦ χ' l * B'.riemannPhase l w) :=
-    ⟨hB.add (.mul_riemannPhase (w : V)), h_pos, n * m * r, mul_ne_zero (mul_ne_zero hn hm) hr, h_order⟩
+    ⟨hB.add (.mul_riemannPhase (w : V)), h_pos, n * m * r,
+      mul_ne_zero (mul_ne_zero hn hm) hr, h_order⟩
   have h_eq : (B + B').sizeAt v (f * B'.thetaShift w g) =
       fun x : ↥(torsionPoints L) ↦ B.sizeAt v f x * B'.sizeAt v g (x + w) := by
     funext x
