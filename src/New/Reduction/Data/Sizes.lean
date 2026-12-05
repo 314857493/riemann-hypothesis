@@ -57,18 +57,6 @@ lemma towerExp_ne_zero : D.towerExp ≠ 0 := by
     D.exists_m_eq_two_pow
   omega
 
-/-- The scales `x₁` and `b` of admissible data satisfy `x₁ ^ (3 l₀²) ≤ √b`, where `l₀` is the least
-power of `3` above `27 s` and `s` is the exponent of the tower. -/
-lemma x₁_pow_le_sqrt_b : D.x₁ ^ (3 * l₀ D.towerExp ^ 2) ≤ √D.b := by
-  have hl₀_le : (l₀ D.towerExp : ℝ) ≤ 81 * D.towerExp :=
-    mod_cast TauCeti.OneSidedBound.l₀_le D.towerExp_ne_zero
-  have h_logX₁_pos : 0 < D.logX₁ := HasLogBound.pos D
-  rw [x₁, b, ← exp_natCast_mul, ← exp_half, exp_le_exp]
-  push_cast
-  -- By sizes: `s ≤ 32 log x`, `log x ≤ log x₁`, `(log x₁) ^ 6 ≤ log b`, and `log x₁` is large.
-  calc 3 * (l₀ D.towerExp : ℝ) ^ 2 * D.logX₁ ≤ 3 * (81 * D.towerExp) ^ 2 * D.logX₁ := by gcongr
-    _ ≤ D.logB / 2 := D.le_of_hasLogBound
-
 /-! ### Ranks and invariants of the field
 
 The numbers `m`, `k` are even and `r`, `t` are odd by the imported lemmas `m_even`, `k_even`,

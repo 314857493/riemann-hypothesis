@@ -445,6 +445,33 @@ lemma frob_sub_one_smul_tie_eq_zero_of_selmerOnLine
   change (Φ - 1) • (z γ - e ((d v).2 i) • z φ) = 0
   rw [smul_sub, h_commute, smul_comm, h_slope, sub_self]
 
+omit [ThePrime ℓ] hp hN h_unr h_triv_of_V h_geom_sum in
+/-- The linear map sending a cocycle `z` to `z(γ_w) - e(s_v) z(φ_w)` at `p = (v, b) : I × Bool`,
+where `φ_w`, `γ_w` are the Frobenius and tame generator at `v` or their conjugate inverses. -/
+private abbrev tieMap {q : ℕ} {I : Finset (FinPlace E)}
+    (d : FinPlace E → AuxPrimeData E q × (ι → O)) (i : ι) (e : O →+* O')
+    (B : Type) [AddCommGroup B] [Module O' B] (p : I × Bool) :
+    (Gal(Ω/E) → n → B) →ₗ[O'] n → B :=
+  LinearMap.proj (idOrConjInv p.2 (d p.1).1.tameGenerator) -
+    e ((d p.1).2 i) • LinearMap.proj (idOrConjInv p.2 (d p.1).1.frob)
+
+omit [ThePrime ℓ] hp hN h_unr h_triv_of_V h_geom_sum in
+/-- Cocycles in `selmerModule ρ' S (mapRel e '' L) B` that lie in the kernel of `tieMap d i e B p`
+for every `p : I × Bool` obey the additional linear relations `tieRelations I d i`. -/
+private lemma selmerModule_inf_iInf_ker_tieMap_le {q : ℕ} {ρ' : Gal(Ω/E) → Matrix n n O'}
+    {B : Type} [AddCommGroup B] [Module O' B] (S : Set (FinPlace E))
+    (L : Set (Gal(Ω/E) →₀ Matrix n n O)) (I : Finset (FinPlace E))
+    (d : FinPlace E → AuxPrimeData E q × (ι → O)) (i : ι) (e : O →+* O') :
+    selmerModule ρ' S (mapRel e '' L) B ⊓ ⨅ p : I × Bool, (tieMap d i e B p).ker ≤
+      selmerModule ρ' S (mapRel e '' (L ∪ tieRelations I d i)) B := by
+  rintro z ⟨hz, hz_tie⟩
+  obtain ⟨h_cocycle, h_unram, hL, h_lc⟩ := mem_selmerModule_iff.1 hz
+  refine mem_selmerModule_iff.2 ⟨h_cocycle, h_unram, mem_obeying.2 ?_, h_lc⟩
+  rintro _ ⟨f, hf | ⟨p, rfl⟩, rfl⟩
+  · exact mem_obeying.1 hL _ ⟨f, hf, rfl⟩
+  · simpa [tieMap, mapRel, Finsupp.mapRange_sub', Matrix.map_smul'] using
+      (Submodule.mem_iInf _).1 hz_tie p
+
 /-- Let `J` be a finite set of primes of the CM field `E` that lie, with their conjugates, outside
 `S₀`. Let `d` attach to each `v ∈ J` a Frobenius element `φ_v`, a tame generator `γ_v` of inertia, a
 character to `ℤ / ℓ ^ N` and a slope `s_v = (d v).2 i` in `O` for the index `i : ι`. The hypothesis
@@ -471,18 +498,9 @@ lemma relLength_tied_le_sum_ker
   let B : Type := QuotSpan (ℓ ^ M : O')
   let Sel (L' : Set (Gal(Ω/E) →₀ Matrix n n O)) : Submodule O' (Gal(Ω/E) → n → B) :=
     selmerOnLine ℓ M ρ P₀ J d i e y S L'
-  let φ (p : I × Bool) : Gal(Ω/E) := idOrConjInv p.2 (d p.1).1.frob
-  let γ (p : I × Bool) : Gal(Ω/E) := idOrConjInv p.2 (d p.1).1.tameGenerator
-  let tie (p : I × Bool) : (Gal(Ω/E) → n → B) →ₗ[O'] n → B :=
-    LinearMap.proj (γ p) - e ((d p.1).2 i) • LinearMap.proj (φ p)
-  have h_tied : Sel L ⊓ ⨅ p, (tie p).ker ≤ Sel (L ∪ tieRelations I d i) := by
-    rintro z ⟨hz, hz_tie⟩
-    obtain ⟨h_cocycle, h_unram, hL, h_lc⟩ := mem_selmerModule_iff.1 hz
-    refine mem_selmerModule_iff.2 ⟨h_cocycle, h_unram, mem_obeying.2 ?_, h_lc⟩
-    rintro _ ⟨f, hf | ⟨p, rfl⟩, rfl⟩
-    · exact mem_obeying.1 hL _ ⟨f, hf, rfl⟩
-    · simpa [tie, mapRel, Finsupp.mapRange_sub', Matrix.map_smul'] using
-        (Submodule.mem_iInf _).1 hz_tie p
+  let tie : I × Bool → (Gal(Ω/E) → n → B) →ₗ[O'] n → B := tieMap d i e B
+  have h_tied : Sel L ⊓ ⨅ p, (tie p).ker ≤ Sel (L ∪ tieRelations I d i) :=
+    selmerModule_inf_iInf_ker_tieMap_le S L I d i e
   calc
     relLength (Sel L) (Sel (L ∪ tieRelations I d i)) ≤ relLength (Sel L) (⨅ p, (tie p).ker) :=
       relLength_anti_right_of_inf_le h_tied

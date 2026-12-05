@@ -185,15 +185,15 @@ def localAction :
 lemma coe_offAction_apply
     (a : levelAlgebra (offRep hw ρ) K) (y : levelSpace ρ (cutLevel K w J)) :
     (offAction hw ρ hK hJ a y : M) = (offRep hw ρ).asAlgebraHom a y := by
-  change ρ.asAlgebraHom (mapDomain (offPlace hw) (a : R[Gf E n])) y = _
-  rw [asAlgebraHom_mapDomain]
+  rw [offAction, AlgHom.comp_apply, coe_levelAction_apply]
+  exact LinearMap.congr_fun (asAlgebraHom_mapDomain ρ (offPlace hw) a) y
 
 /-- On the vectors of the cut level, `localAction` of `u` is the action of `u` at `w`. -/
 lemma coe_localAction_apply
     (u : levelAlgebra (localRep hw ρ) J) (y : levelSpace ρ (cutLevel K w J)) :
     (localAction hw ρ hK hJ u y : M) = (localRep hw ρ).asAlgebraHom u y := by
-  change ρ.asAlgebraHom (mapDomain (ofSplitPlace hw) (u : R[GL n (LocField w)])) y = _
-  rw [asAlgebraHom_mapDomain]
+  rw [localAction, AlgHom.comp_apply, coe_levelAction_apply]
+  exact LinearMap.congr_fun (asAlgebraHom_mapDomain ρ (ofSplitPlace hw) u) y
 
 /-- On the vectors of the cut level, the operators from the parts off `w` commute with those from
 the component at `w`. -/
