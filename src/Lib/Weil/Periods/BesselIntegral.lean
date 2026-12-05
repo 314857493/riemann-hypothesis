@@ -192,6 +192,7 @@ such that every g ∈ B has a rational γ ∈ B with γg ∈ C. -/
 lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).IsCocompact := by
   -- Reduce first the image of `g` in `U(X)`, which is compact modulo rational points, and then the
   -- unipotent part, which `exists_compact_cover_unipotent` moves into a compact set `K`.
+  -- `U(X)` is definite: the rational point `δ a` moves `a` into the compact set `D`.
   obtain ⟨D, hD, definite_cover⟩ : ∃ D : Set (G E (1 : X → ℤˣ)), IsCompact D ∧
       ∀ a : G E (1 : X → ℤˣ), ∃ γ ∈ (stdSpace E X).Γ, γ * a ∈ D :=
     (stdSpace E X).isCocompact_of_definite
