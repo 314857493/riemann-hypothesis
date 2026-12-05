@@ -158,10 +158,10 @@ include hd
 lemma continuous_classTerm (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :
     Continuous ↿(classTerm α Φ W w) := by
   -- The constant term is a continuous linear form of the datum.
-  obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
+  obtain ⟨m, s₀, U, D, hD⟩ := Y.exists_splitting_constTerm hd
   have W_cont : Continuous W := hW.continuous
   unfold classTerm
-  simp only [constTerm_eq_theta_zeroTerm D h_frame]
+  simp only [hD.2.2]
   fun_prop
 
 /-- For `W` equivariant and `d` odd, rational pairs permute the terms: the term of `(γ, δ) • w` at
@@ -188,7 +188,6 @@ lemma exists_tsum_enorm_classTerm_le :
   -- rational translate `γ * r` in the compact set `K`, and for `r` in `K` the datum
   -- `W r • twistedPairWeil α (r, 1) Φ` has norm at most `a`.
   have W_cont : Continuous W := hW.continuous
-  obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
   obtain ⟨b, hb⟩ : ∃ b : NNReal, ∀ Ψ : 𝒮 (V.hom V'),
       ∑' w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d, ‖Y.constTerm d Ψ w.out‖ₑ ≤ b * ‖Ψ‖ₑ :=
     Y.exists_tsum_enorm_constTerm_le hd
@@ -205,7 +204,7 @@ lemma exists_tsum_enorm_classTerm_le :
   -- The constant term is linear in the datum, and `(1, δ h) (γ r, 1) = (γ r, δ h)`.
   have term_eq (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :
       classTerm α Φ W w (δ * h) (γ * r) = Y.constTerm d (ρ Ψ) w.out := by
-    simp [hρ, hΨ, classTerm, constTerm_eq_theta_zeroTerm D h_frame, rep_apply_apply]
+    simp [hρ, hΨ, classTerm, constTerm, Space.smul_apply, quotMean_const_mul, rep_apply_apply]
   calc _ = ∑' w : S, ‖classTerm α Φ W ((γ₀, δ) • w.val) (δ * h) (γ * r)‖ₑ :=
         tsum_congr fun w ↦ congrArg _ (classTerm_smul Y' α Φ hW hd γ₀ δ w h r).symm
     _ ≤ ∑' w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d, ‖classTerm α Φ W w (δ * h) (γ * r)‖ₑ :=
