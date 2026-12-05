@@ -130,11 +130,12 @@ section SobolevChain
 
 open MeasureTheory Function Set ENNReal Fintype Measure
 
-/-- Pointwise derivative bound used in `sobolev_trace`: for `0 < ε ≤ 1`, `t ∈ [0, ε]`, and
+/-- Pointwise derivative bound used in `sobolev_trace`: for `ε ≤ 1`, `t ∈ [0, ε]`, and
 `‖v‖ ≤ b`, `|(2 ⟨x, v⟩ (t - ε) + ‖x‖²) ε⁻¹| ≤ (2 / ε) (‖x‖² + b²)`. -/
 private lemma abs_sobolev_trace_deriv_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {x v : E} {t ε b : ℝ} (hε : 0 < ε) (hε_le : ε ≤ 1) (ht : t ∈ Icc 0 ε) (hv : ‖v‖ ≤ b) :
+    {x v : E} {t ε b : ℝ} (hε_le : ε ≤ 1) (ht : t ∈ Icc 0 ε) (hv : ‖v‖ ≤ b) :
     |(2 * inner ℝ x v * (t - ε) + ‖x‖ ^ 2) * ε⁻¹| ≤ 2 / ε * (‖x‖ ^ 2 + b ^ 2) := by
+  have hε_nonneg : 0 ≤ ε := ht.1.trans ht.2
   -- Cauchy–Schwarz and `|t - ε| ≤ ε ≤ 1` bound the numerator; then `(u + v)² ≤ 2 (u² + v²)`.
   have numerator_le : |2 * inner ℝ x v * (t - ε) + ‖x‖ ^ 2| ≤ (‖x‖ + ‖v‖) ^ 2 :=
     calc _ ≤ 2 * |inner ℝ x v| * |t - ε| + ‖x‖ ^ 2 :=
@@ -144,7 +145,7 @@ private lemma abs_sobolev_trace_deriv_le {E : Type*} [NormedAddCommGroup E] [Inn
       _ ≤ (‖x‖ + ‖v‖) ^ 2 := by linarith [sq_nonneg ‖v‖]
   calc |(2 * inner ℝ x v * (t - ε) + ‖x‖ ^ 2) * ε⁻¹|
       = |2 * inner ℝ x v * (t - ε) + ‖x‖ ^ 2| / ε := by
-        simp [abs_mul, abs_of_pos hε, div_eq_mul_inv]
+        simp [abs_mul, abs_of_nonneg hε_nonneg, div_eq_mul_inv]
     _ ≤ 2 * (‖x‖ ^ 2 + b ^ 2) / ε := by grw [numerator_le, add_sq_le, hv]
     _ = 2 / ε * (‖x‖ ^ 2 + b ^ 2) := by ring
 
@@ -170,7 +171,7 @@ lemma sobolev_trace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
       simpa using addHaar_image_le_lintegral_abs_det_fderiv volume measurableSet_Icc φ_deriv
     _ ≤ _ := setLIntegral_mono' measurableSet_Icc fun t ht ↦
       ofReal_mono (by simpa only [φ', mul_one] using
-        abs_sobolev_trace_deriv_le hε hε_le ht (norm_g'_le t ht))
+        abs_sobolev_trace_deriv_le hε_le ht (norm_g'_le t ht))
 
 /-- The trace inequality integrated over a parameter `ω` with a measure `σ`. Let `g t ω` and the
 `h l t ω`, for `l` in a finite type `L`, take values in a real inner product space and be measurable
