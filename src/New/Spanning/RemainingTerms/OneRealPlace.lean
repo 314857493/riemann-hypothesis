@@ -965,8 +965,8 @@ private noncomputable def majorantConst (hi : i ≤ 𝔰.ϱ) (Z : 𝔰.FrameMatr
     (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) : ℝ :=
   (2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖(subframeBlock hi Z).det‖) ^ (𝔰.k + i)
 
-/-- The Hua majorant on `X₀ ^ i` attached to `(Z, L, G, c)`:
-`majorantConst hi Z L * ‖det (G + (L₁ᴴ A + c)ᴴ (L₁ᴴ A + c))‖⁻¹ ^ (k + i)`. -/
+/-- The Hua majorant on `X₀ ^ i` attached to `(Z, L, G, c)`, given at `A` by
+`majorantConst hi Z L * ‖det (G + Mᴴ M)‖⁻¹ ^ (k + i)` with `M = (leadingBlock L)ᴴ A + c`. -/
 private noncomputable def majorant (hi : i ≤ 𝔰.ϱ) (Z : 𝔰.FrameMatrix)
     (L : Matrix (Fin (i + 1)) (Fin (i + 1)) ℂ) (G : Matrix 𝔰.κ 𝔰.κ ℂ)
     (c : Matrix (Fin i) 𝔰.κ ℂ) (A : Fin i → 𝔰.κ → ℂ) : ENNReal :=
@@ -1051,26 +1051,24 @@ theorem RealPlace.exists_majorant_volumeRatio_inv_pow (hi_le : i ≤ 𝔰.ϱ) {�
   · exact (((measurable_det_add_conjTranspose_mul (IsTriangularBasis.leadingBlock L)ᴴ c
       G).norm.inv.pow_const _).const_mul _).ennreal_ofReal
   · -- At a translate, `1 + v vᴴ` splits off the last column.
+    let L₁ : Matrix (Fin i) (Fin i) ℂ := IsTriangularBasis.leadingBlock L
     have h_lower : ‖(subframeBlock hi_le Z).det‖ *
         ‖(1 + differenceX₀ hi_le γ Z ω L * (differenceX₀ hi_le γ Z ω L)ᴴ).det‖ ≤
           2 ^ (i + 1) * ‖L.det‖ ^ 2 * volumeRatio γ y :=
       h.norm_det_mul_le_volumeRatio hZ hγ hij hδ
     have h_split : 1 + differenceX₀ hi_le γ Z ω L * (differenceX₀ hi_le γ Z ω L)ᴴ =
-        G + ((IsTriangularBasis.leadingBlock L)ᴴ * of A + c)ᴴ *
-          ((IsTriangularBasis.leadingBlock L)ᴴ * of A + c) := by
+        G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c) := by
       rw [differenceX₀_eq_add hi_le hδ h_shift]
       ext a b
-      simp [G, c, IsTriangularBasis.leadingBlock, v₀, Matrix.mul_apply, vecMulVec_apply,
+      simp [G, c, L₁, IsTriangularBasis.leadingBlock, v₀, Matrix.mul_apply, vecMulVec_apply,
         sum_univ_castSucc, h_zero, add_comm, add_assoc]
     rw [h_split] at h_lower
-    have h_pos : 0 < ‖(G + ((IsTriangularBasis.leadingBlock L)ᴴ * of A + c)ᴴ *
-        ((IsTriangularBasis.leadingBlock L)ᴴ * of A + c)).det‖ := norm_pos_iff.2
+    have h_pos : 0 < ‖(G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c)).det‖ := norm_pos_iff.2
       (hG.add_posSemidef (posSemidef_conjTranspose_mul_self _)).det_pos.ne'
     have h_ratio : 0 < volumeRatio γ y := volumeRatio_pos γ y
     have h_inv_le : (volumeRatio γ y)⁻¹ ≤
         2 ^ (i + 1) * ‖L.det‖ ^ 2 / ‖(subframeBlock hi_le Z).det‖ *
-          ‖(G + ((IsTriangularBasis.leadingBlock L)ᴴ * of A + c)ᴴ *
-            ((IsTriangularBasis.leadingBlock L)ᴴ * of A + c)).det‖⁻¹ := by
+          ‖(G + (L₁ᴴ * of A + c)ᴴ * (L₁ᴴ * of A + c)).det‖⁻¹ := by
       rwa [← div_eq_mul_inv, div_div, inv_eq_one_div, div_le_div_iff₀ h_ratio (by positivity),
         one_mul]
     rw [IsTriangularBasis.majorantConst, ← mul_pow]
