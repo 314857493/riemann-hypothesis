@@ -237,6 +237,35 @@ variable {A W W' F : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W] [Add
 
 /-! ### Gelfand's trick -/
 
+/-- Let `O` be a valuation subring of a field `F`. A function `f` on `GL n F` that is left and right
+invariant under `K = GL n O` and supported on finitely many cosets `g K` takes the same value at `g`
+and at its transpose `invTransposeGL g⁻¹`. -/
+lemma IsHeckeFunction.apply_invTransposeGL_inv (hf : IsHeckeFunction (intGL n O.toSubring) f)
+    (g : GL n F) : f (invTransposeGL g⁻¹) = f g := by
+  obtain ⟨k, hk, hg⟩ := exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g
+  obtain ⟨-, hf_inv⟩ := hf
+  simp [hg, hf_inv, hk, -map_inv]
+
+/-- For a `GL n F`-invariant pairing `B` of representations `π`, `π'` and vectors `v`, `v'` fixed
+by `K = GL n O`, `B v (π' (invTransposeGL g) v') = B (π g v) v'`. -/
+private lemma pairing_invTransposeGL_right {σ : A →+* A}
+    {Z : Type*} [AddCommMonoid Z] [Module A Z] (B : W →ₛₗ[σ] W' →ₗ[A] Z) {v' : W'}
+    (hv : v ∈ levelSpace (A := A) π (intGL n O.toSubring))
+    (hB : ∀ (g : GL n F) (x : W) (y : W'), B (π g x) (π' g y) = B x y)
+    (hv' : v' ∈ levelSpace π' (intGL n O.toSubring)) (g : GL n F) :
+    B v (π' (invTransposeGL g) v') = B (π g v) v' := by
+  set K : Subgroup (GL n F) := intGL n O.toSubring
+  obtain ⟨k, hk, hg⟩ : ∃ k ∈ K, invTransposeGL g = invTransposeGL k * g⁻¹ * k := by
+    simpa using exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g⁻¹
+  have hk' : invTransposeGL k ∈ K := (invTransposeGL_mem_intGL k).2 hk
+  -- Move `invTransposeGL k` and `g⁻¹` to the left side of `B`; `k` fixes `v'` and
+  -- `(invTransposeGL k)⁻¹` fixes `v`.
+  have move (g : GL n F) (x : W) (y : W') : B x (π' g y) = B (π g⁻¹ x) y := by simp [← hB g⁻¹ x]
+  have fix_v : π (invTransposeGL k)⁻¹ v = v := by
+    simpa using mem_levelSpace.1 hv ⟨_, inv_mem hk'⟩
+  have fix_v' : π' k v' = v' := by simpa using mem_levelSpace.1 hv' ⟨k, hk⟩
+  simp only [hg, map_mul, mul_apply_eq_comp, fix_v', move, fix_v, inv_inv]
+
 /-- The adjoint of `f` is `g ↦ σ (f g⁻¹)`. Let `O` be a valuation subring of a field `F` and
 `K = GL n O` in `GL n F`. Let `π`, `π'` be representations of `GL n F` over a commutative semiring
 `A` on `W`, `W'`. For `f : GL n F → A`, `heckeFun π K f` is the operator `∑ f g • π g` over
@@ -255,39 +284,19 @@ lemma IsHeckeFunction.heckeFun_adjoint (hf : IsHeckeFunction (intGL n O.toSubrin
       B (heckeFun π K f v) v' = B v (heckeFun π' K (fun g : GL n F ↦ σ (f g⁻¹)) v') := by
   -- `invTransposeGL` permutes the cosets `g K` and sends `g` into `K g⁻¹ K`, so the
   -- `invTransposeGL g` serve as representatives in the sum for the adjoint.
+  have hf_trans (g : GL n F) : f (invTransposeGL g)⁻¹ = f g := by
+    rw [← map_inv, hf.apply_invTransposeGL_inv]
   obtain ⟨hf_fin, hf_inv⟩ := hf
   set K : Subgroup (GL n F) := intGL n O.toSubring
-  have transpose_term_eq (g : GL n F) :
-      f (invTransposeGL g)⁻¹ = f g ∧ B v (π' (invTransposeGL g) v') = B (π g v) v' := by
-    obtain ⟨k, hk, hg⟩ : ∃ k ∈ K, invTransposeGL g = invTransposeGL k * g⁻¹ * k := by
-      simpa using exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g⁻¹
-    have hk' : invTransposeGL k ∈ K := (invTransposeGL_mem_intGL k).2 hk
-    -- Move `invTransposeGL k` and `g⁻¹` to the left side of `B`; `k` fixes `v'` and
-    -- `(invTransposeGL k)⁻¹` fixes `v`.
-    have move (g : GL n F) (x : W) (y : W') : B x (π' g y) = B (π g⁻¹ x) y := by simp [← hB g⁻¹ x]
-    have fix_v : π (invTransposeGL k)⁻¹ v = v := by
-      simpa using mem_levelSpace.1 hv ⟨_, inv_mem hk'⟩
-    have fix_v' : π' k v' = v' := by simpa using mem_levelSpace.1 hv' ⟨k, hk⟩
-    exact ⟨by simp [hg, hf_inv, hk, hk'],
-      by simp only [hg, map_mul, mul_apply_eq_comp, fix_v', move, fix_v, inv_inv]⟩
   obtain ⟨adjoint_finite, sum_eq⟩ : HasFiniteCosets K (fun g : GL n F ↦ σ (f g⁻¹)) ∧
       heckeFun π' K (fun g : GL n F ↦ σ (f g⁻¹)) v' = ∑ q ∈ hf_fin.toFinset,
         σ (f (invTransposeGL q.out)⁻¹) • π' (invTransposeGL q.out) v' :=
     heckeFun_eq_sum_pullback (by simp [hf_inv]) hv' hf_fin.toFinset invTransposeGL
       (fun g _ ↦ ⟨invTransposeGL.symm g, by simp⟩)
       (fun a b ↦ by rw [← map_inv, ← map_mul, invTransposeGL_mem_intGL])
-      (by simp +contextual [transpose_term_eq])
+      (by simp +contextual [hf_trans])
   refine ⟨⟨adjoint_finite, fun g k hk ↦ by simp [hf_inv, hk]⟩, ?_⟩
-  simp [sum_eq, heckeFun_eq_sum_toFinset hf_fin, transpose_term_eq]
-
-/-- Let `O` be a valuation subring of a field `F`. A function `f` on `GL n F` that is left and right
-invariant under `K = GL n O` and supported on finitely many cosets `g K` takes the same value at `g`
-and at its transpose `invTransposeGL g⁻¹`. -/
-lemma IsHeckeFunction.apply_invTransposeGL_inv (hf : IsHeckeFunction (intGL n O.toSubring) f)
-    (g : GL n F) : f (invTransposeGL g⁻¹) = f g := by
-  obtain ⟨k, hk, hg⟩ := exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g
-  obtain ⟨-, hf_inv⟩ := hf
-  simp [hg, hf_inv, hk, -map_inv]
+  simp [sum_eq, heckeFun_eq_sum_toFinset hf_fin, hf_trans, pairing_invTransposeGL_right B hv hB hv']
 
 /-- Let `K` be a subgroup of `GL n F`, let `f`, `f'` be left and right `K`-invariant and supported
 on finitely many cosets `g K`, and let `v` be fixed by `K` in the representation `π`. The operator
