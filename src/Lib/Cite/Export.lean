@@ -8,22 +8,39 @@ public import Mathlib.Init
 /-!
 # Citations as Literature Links annotations
 
-`exportCitations` writes one
-[Literature Links](https://github.com/mathlib-initiative/literature-links) annotation per line
-(JSONL) for every citation that `@[cite]` recorded in the environment, sorted by `id` and then by
-declaration. An annotation's subject is the cited work and its object the declaration, at a commit
-of this repository. `scripts/cite/Export.lean` runs it with `Main` imported.
+`exportCitations` writes a
+[Literature Links](https://github.com/mathlib-initiative/literature-links) folder: the file
+`citations.jsonl` in the folder it is given, with one annotation per line for every citation that
+`@[cite]` recorded in the environment, sorted by `id` and then by declaration. Every line is
+complete, so the folder has no `_defaults.json`. `scripts/cite/Export.lean` runs it with `Main`
+imported.
 
-* The subject of a citation of a BibTeX entry carries the entry as a CSL-JSON `citation`, and the
-  locator as its `title`. Its address is the entry's `url`, else its DOI, arXiv identifier, zbMATH
-  number or MathSciNet number. The CSL-JSON fields are the BibTeX ones without their braces: LaTeX
-  in them, such as the accent in `P\'eriodes`, is kept as it is written.
-* The subject of a citation of a declared source is the entry's address. Its `type` is the source's
-  field `type`, which must be one of `endTypes`, and otherwise `html` when the entries have
-  addresses of their own and `generic` when they share the source's. A source's field `registry`
-  goes in `identifiers`.
-* The subject keeps the citation as recorded, with its comment, quote, checker, form and
-  comparison, in its `extensions`, under `citeExtension`.
+An annotation says that a declaration formalizes a place of a work.
+
+* `subject` is the work at the cited place. For a BibTeX entry it has the entry as a CSL-JSON
+  `citation`, with its DOI as `DOI`, and its arXiv identifier, zbMATH number and MathSciNet number
+  in `identifiers`, under `arxiv`, `zbl` and `mr`. Its `uri` is the entry's `url`, else the
+  address of its DOI, arXiv identifier, zbMATH number or MathSciNet number; an arXiv identifier
+  with a version, such as `2101.00001v2`, then gives the end's `version`, here `v2`. The CSL-JSON
+  fields are the BibTeX ones without their braces: LaTeX in them, such as the accent in
+  `P\'eriodes`, is kept as it is written.
+* The place is the locator. It is the subject's `title`, and its `location` under the profile
+  `numberedItem`, whose `label` is the place as the work prints it, such as `Theorem 14`, and
+  whose `part` narrows it: a locator that ends with a part, as `Theorem 14 (a)` does, gives both.
+* The subject of a citation of a declared source is the entry's address. Its `type` is the
+  source's field `type`, which must be one of `endTypes`, and otherwise `html` when the entries
+  have addresses of their own and `generic` when they share the source's; in that case the entry
+  is a place in the source and gets the `location` above. A source's field `registry` goes in
+  `identifiers`.
+* `object` is the declaration: its name and module, at the exported commit, `version`, of the
+  repository `uri`.
+* `note` is the comment.
+* `extensions`, under `citeExtension`, holds what the citation records and Literature Links has
+  no field for, under the names of the attribute's fields: `form`, the word; `checked`, who
+  compared the declaration with the work at that place; `quote`, the words of the work there, as
+  the citation gives them, which need not be the text of the document at `uri` that a Literature
+  Links quote selects; and `comparison`, the theorem that compares the declaration with the cited
+  form. A citation with none of them has no `extensions`.
 
 The export reads the BibTeX file again and checks every cited entry as `@[cite]` does, writing
 nothing if one fails. This catches a change to the file after which Lake did not rebuild a citing
@@ -51,12 +68,41 @@ def isIdentifiersKey (key : String) : Bool :=
 /-- `s`, unless it is empty. -/
 def nonempty? (s : String) : Option String := if s.isEmpty then none else some s
 
-/-- The extension key, on the subject end, for a citation as recorded. -/
+/-- The key, in an annotation's `extensions`, of what the citation records and Literature Links
+has no field for. -/
 def citeExtension : String := "org.leanprover-community.riemann-hypothesis.cite"
 
-/-- `title` followed by `comment` in parentheses, as the docstring line shows it. -/
-def withComment (title comment : String) : String :=
-  if comment.isEmpty then title else s!"{title} ({comment})"
+/-- The location profile of a numbered place of a work, such as `Theorem 14`. -/
+def numberedItem : String := "https://leanmachinelearning.org/LMLExplore/literature/#numbered-item"
+
+/-! ### Places -/
+
+/-- Whether `s` is the part of a numbered place, as `(a)` or `(i), (ii)`: short pieces in
+parentheses, separated by commas. -/
+def isPart (s : String) : Bool :=
+  (s.splitOn ", ").all fun piece =>
+    match piece.toList with
+    | '(' :: rest => rest.getLast? == some ')' && 2 ≤ rest.length && rest.length ≤ 5 &&
+      rest.dropLast.all fun c => c.isAlphanum || c == '.' || c == '\''
+    | _ => false
+
+/-- The label and the part of a locator: `Theorem 14` and `(a)` for `Theorem 14 (a)`. A locator
+has a part when it ends with one after a number, as here, or after a capital, as in
+`Theorem A (ii)`; otherwise the whole of it is the label, as for `Equation (8.2)`. -/
+def splitPart (locator : String) : String × Option String :=
+  match locator.splitOn " (" with
+  | label :: rest@(_ :: _) =>
+    let part := "(" ++ " (".intercalate rest
+    let number := ((label.splitOn " ").getLast?.getD "").toList
+    if isPart part && (number.any Char.isDigit ||
+        (!number.isEmpty && number.all fun c => c.isUpper || c == '.')) then (label, some part)
+    else (locator, none)
+  | _ => (locator, none)
+
+/-- The location of the place `locator` of a work, under the profile `numberedItem`. -/
+def placeLocation (locator : String) : Json :=
+  let (label, part) := splitPart locator
+  Json.mkObj <| [("profile", toJson numberedItem), ("label", toJson label)] ++ opt "part" part
 
 /-! ### CSL-JSON -/
 
@@ -131,13 +177,27 @@ def BibEntry.csl (e : BibEntry) : Json :=
     opt "DOI" (e.identifier? "doi") ++
     opt "URL" ((e.field? "url").map squash)
 
-/-- The address of a BibTeX entry: its `url`, else the address of one of its identifiers. -/
-def BibEntry.uri (e : BibEntry) : Option String :=
-  ((e.field? "url").map squash).orElse fun _ =>
-  ((e.identifier? "doi").map (s!"https://doi.org/{·}")).orElse fun _ =>
-  ((e.identifier? "eprint").map (s!"https://arxiv.org/abs/{·}")).orElse fun _ =>
-  ((e.identifier? "zbl").map (s!"https://zbmath.org/?q=an:{·}")).orElse fun _ =>
-  (e.identifier? "mrnumber").map (s!"https://mathscinet.ams.org/mathscinet-getitem?mr={·}")
+/-- The address of a BibTeX entry, its `url` or else the address of one of its identifiers, and
+the version of the work there, when the address is arXiv's and the identifier names one. -/
+def BibEntry.address (e : BibEntry) : Option (String × Option String) :=
+  let arxiv (id : String) : String × Option String :=
+    let bare := String.ofList (dropVersion id.toList)
+    (s!"https://arxiv.org/abs/{bare}", nonempty? (id.drop bare.length).toString)
+  let plain (uri : String) : String × Option String := (uri, none)
+  ((e.field? "url").map (plain <| squash ·)).orElse fun _ =>
+  ((e.identifier? "doi").map (plain s!"https://doi.org/{·}")).orElse fun _ =>
+  ((e.identifier? "eprint").map arxiv).orElse fun _ =>
+  ((e.identifier? "zbl").map (plain s!"https://zbmath.org/?q=an:{·}")).orElse fun _ =>
+  (e.identifier? "mrnumber").map (plain s!"https://mathscinet.ams.org/mathscinet-getitem?mr={·}")
+
+/-- The identifiers of a BibTeX entry other than its DOI, which its CSL-JSON item has, under
+their Literature Links keys: the arXiv identifier without its version, the zbMATH number and the
+MathSciNet number. -/
+def BibEntry.otherIdentifiers (e : BibEntry) : Option Json :=
+  let ids := opt "arxiv" ((e.identifier? "eprint").map fun id =>
+      String.ofList (dropVersion id.toList)) ++
+    opt "zbl" (e.identifier? "zbl") ++ opt "mr" (e.identifier? "mrnumber")
+  if ids.isEmpty then none else some (Json.mkObj ids)
 
 /-! ### Annotations -/
 
@@ -150,19 +210,17 @@ def leanEnd (decl : String) (module : Name) (repo commit : String) : Json :=
   json% { type : "lean", uri : $(repo), version : $(commit),
     location : { declaration : $(decl), module : $(module.toString) } }
 
-/-- The citation `c` as recorded, for the subject's `extensions`. -/
-def Citation.recorded (c : Citation) : Json :=
-  let src := match c.source with
-    | .bib key => [("key", toJson key), ("locator", toJson c.id)]
-    | .source name => [("source", toJson (name.toString (escape := false))), ("id", toJson c.id)]
-  Json.mkObj <| src ++ opt "comment" (nonempty? c.comment) ++ opt "quote" (nonempty? c.quote) ++
-    opt "checkedBy" (nonempty? c.checkedBy) ++ opt "form" (nonempty? c.form.word) ++
+/-- What the citation `c` records and Literature Links has no field for, under the names of the
+attribute's fields, if anything. -/
+def Citation.extension? (c : Citation) : Option Json :=
+  let fields := opt "form" (nonempty? c.form.word) ++ opt "checked" (nonempty? c.checkedBy) ++
+    opt "quote" (nonempty? c.quote) ++
     opt "comparison" (if c.comparison.isAnonymous then none
       else some (c.comparison.toString (escape := false)))
+  if fields.isEmpty then none else some (Json.mkObj fields)
 
 /-- The `id` and subject end of the citation `c`, given the BibTeX entries `bib`. -/
 def subject (bib : Array BibEntry) (c : Citation) : CoreM (String × Json) := do
-  let extensions := Json.mkObj [(citeExtension, c.recorded)]
   match c.source with
   | .source name =>
     let s ← findSource name
@@ -174,18 +232,19 @@ def subject (bib : Array BibEntry) (c : Citation) : CoreM (String × Json) := do
       unless isIdentifiersKey key do
         throwError "the registry `{key}` of the source `{name}` is not a valid identifiers key"
     let subjectEnd := json% { type : $(type), uri : $(s.entryUri c.id),
-      title : $(withComment s!"{s.title} {c.id}" c.comment), extensions : $(extensions) }
+      title : $(s!"{s.title} {c.id}") }
     return (s!"{name.toString (escape := false)}:{c.id}", subjectEnd.mergeObj <| Json.mkObj <|
+      opt "location" (if s.uri.contains "{id}" then none else some (placeLocation c.id)) ++
       opt "identifiers" ((s.field? "registry").map fun key => Json.mkObj [(key, toJson c.id)]))
   | .bib key =>
     let some e := bib.find? (·.key == key)
       | throwError "the BibTeX file has no entry `{key}`"
-    let some uri := e.uri
+    let some (uri, version) := e.address
       | throwError "the entry `{key}` has no `url` and no identifier with an address"
     let subjectEnd := json% { type : $(if uri.toLower.endsWith ".pdf" then "pdf" else "html"),
-      uri : $(uri), title : $(withComment c.id c.comment), citation : $(e.csl),
-      extensions : $(extensions) }
-    return (s!"{key}:{c.id}", subjectEnd)
+      uri : $(uri), title : $(c.id), location : $(placeLocation c.id), citation : $(e.csl) }
+    return (s!"{key}:{c.id}", subjectEnd.mergeObj <| Json.mkObj <|
+      opt "version" version ++ opt "identifiers" e.otherIdentifiers)
 
 /-- The annotations of every citation in the environment, one JSON line each, sorted by `id`, then
 by declaration. Every cited BibTeX entry is checked again, as `@[cite]` checks it. -/
@@ -209,8 +268,10 @@ def annotations (repo commit : String) : CoreM (Array String) := do
       let module := match env.getModuleIdxFor? c.declName with
         | some idx => env.allImportedModuleNames[idx.toNat]!
         | none => env.mainModule
-      let annotation := json% { id : $(id), subject : [$(subjectEnd)],
-        object : [$(leanEnd decl module repo commit)] }
+      let annotation := (json% { id : $(id), subject : [$(subjectEnd)],
+        object : [$(leanEnd decl module repo commit)] }).mergeObj <| Json.mkObj <|
+        opt "note" (nonempty? c.comment) ++
+        opt "extensions" (c.extension?.map fun fields => Json.mkObj [(citeExtension, fields)])
       lines := lines.push (id, decl, annotation.compress)
     catch e => errors := errors.push (← e.toMessageData.toString)
   unless errors.isEmpty do
@@ -220,11 +281,15 @@ def annotations (repo commit : String) : CoreM (Array String) := do
     (compare a.1 b.1 |>.then (compare a.2.1 b.2.1) |>.then (compare a.2.2 b.2.2)).isLT
   return sorted.map (·.2.2)
 
-/-- Write the annotations of every citation in the environment to the file `out`, one per line,
-with the Lean ends at `commit` of `repo`. -/
+/-- The file of the annotations in the folder that `exportCitations` writes. -/
+def citationsFile : String := "citations.jsonl"
+
+/-- Write the annotations of every citation in the environment to the file `citationsFile` of
+the folder `out`, one per line, with the Lean ends at `commit` of `repo`. -/
 def exportCitations (out : System.FilePath) (repo commit : String) : CoreM Unit := do
   let lines ← annotations repo commit
-  IO.FS.writeFile out (String.join (lines.toList.map (· ++ "\n")))
-  logInfo m!"Wrote {lines.size} Literature Links annotations to {out}"
+  IO.FS.createDirAll out
+  IO.FS.writeFile (out / citationsFile) (String.join (lines.toList.map (· ++ "\n")))
+  logInfo m!"Wrote {lines.size} Literature Links annotations to {out / citationsFile}"
 
 end Lib.Cite
