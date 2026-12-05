@@ -381,6 +381,44 @@ lemma New.Variety.rootCoeffEval_genericSchur_mul_det_zpow {a : ℕ} {r : Fin a �
   rw [← h_vandermonde, rootCoeffEval_genericSchur_mul_det, h_exponents, det_zpow_add h_ne,
     zpow_natCast]
 
+/-- Place-by-place factor of `New.Variety.mul_trace_weylRep_eq_prod_rootCoeffEval`: for odd `a`,
+nonzero tuples `r₁, r₂ : Fin a → ℂ`, and exponents `u : Fin a → ℤ`, the `m`-th power of
+`(∏ r₁) (∏ r₂)` times the alternant determinant in `(r₁ i.rev)⁻¹` (if `p`) or `r₂ i` (if `¬p`)
+equals the product of the two `rootCoeffEval` factors times the Vandermonde determinant. -/
+private lemma New.Variety.mul_det_alternant_eq_rootCoeffEval_mul_vandermonde {a : ℕ} [NeZero a]
+    (ha : Odd a) {p : Prop} [Decidable p] {r₁ r₂ : Fin a → ℂ} (hr₁ : ∀ i : Fin a, r₁ i ≠ 0)
+    (hr₂ : ∀ i : Fin a, r₂ i ≠ 0) {u : Fin a → ℤ} {q₁ q₂ : MvPolynomial (Fin a) ℤ}
+    {l₁ l₂ : Fin a → ℕ} {m : ℕ}
+    (hl_pos : p → ∀ j : Fin a, (l₁ j : ℤ) = m + (a - 1 - u j.rev))
+    (hq_pos : p → q₁ = genericSchur l₁) (hq_conj_pos : p → q₂ = (-.X 0) ^ m)
+    (hl_neg : ¬p → ∀ j : Fin a, (l₂ j : ℤ) = m + u j)
+    (hq_neg : ¬p → q₁ = (-.X 0) ^ m) (hq_conj_neg : ¬p → q₂ = genericSchur l₂) :
+    (univ.prod r₁ * univ.prod r₂) ^ m *
+        (of fun i j : Fin a ↦ (if p then (r₁ i.rev)⁻¹ else r₂ i) ^ u j).det =
+      rootCoeffEval (univ.val.map r₁) q₁ * rootCoeffEval (univ.val.map r₂) q₂ *
+        (vandermonde fun i : Fin a ↦ if p then (r₁ i.rev)⁻¹ else r₂ i).det := by
+  rw [show vandermonde (fun i : Fin a ↦ if p then (r₁ i.rev)⁻¹ else r₂ i) =
+      of fun i j : Fin a ↦ (if p then (r₁ i.rev)⁻¹ else r₂ i) ^ (j : ℤ) by simp [vandermonde]]
+  by_cases hv : p
+  · -- Both determinants in the inverted eigenvalues give the same factor `(∏ r) ^ (1 - a)`.
+    have h_bialternant : rootCoeffEval (univ.val.map r₁) (genericSchur l₁) *
+        (of fun i j : Fin a ↦ r₁ i ^ (j : ℤ)).det = univ.prod r₁ ^ m *
+        (of fun i j : Fin a ↦ r₁ i ^ (a - 1 - u j.rev)).det :=
+      rootCoeffEval_genericSchur_mul_det_zpow hr₁ (hl_pos hv)
+    have h_rev (j : Fin a) : (a - 1 - j.rev : ℤ) = j := by simp [Fin.val_rev]
+    simp only [hq_pos hv, hq_conj_pos hv, hv, ite_true, h_rev, map_pow, map_neg,
+      det_inv_rev_zpow hr₁, rootCoeffEval_X_zero_of_odd ha, neg_neg]
+    -- What is left is `h_bialternant` times the factors that the two sides share.
+    linear_combination -univ.prod r₂ ^ m * univ.prod r₁ ^ (1 - a : ℤ) * h_bialternant
+  · have h_bialternant :
+        rootCoeffEval (univ.val.map r₂) (genericSchur l₂) *
+        (of fun i j : Fin a ↦ r₂ i ^ (j : ℤ)).det = univ.prod r₂ ^ m *
+        (of fun i j : Fin a ↦ r₂ i ^ u j).det :=
+      rootCoeffEval_genericSchur_mul_det_zpow hr₂ (hl_neg hv)
+    simp only [hq_neg hv, hq_conj_neg hv, hv, ite_false, map_pow, map_neg,
+      rootCoeffEval_X_zero_of_odd ha, neg_neg]
+    linear_combination -univ.prod r₁ ^ m * h_bialternant
+
 open scoped Classical in
 /-- Weyl's character formula for a twist of `weylRep κ.1 κ.2`, for `a` odd. At the places `v` with
 `p v` the regular element `y` enters through `Φ v y⁻¹`, at the others through the transpose of
@@ -436,28 +474,9 @@ lemma New.Variety.mul_trace_weylRep_eq_prod_rootCoeffEval {E : Type} [Field E] [
   -- The other side is a product over the embeddings; they come in pairs `Φ v`, `star (Φ v)`.
   simp_rw [h_det, h_roots, prod_embeddings_eq_prod_pairs, ← prod_pow, ← prod_mul_distrib]
   refine prod_congr rfl fun v _ ↦ ?_
-  rw [show vandermonde (x v) = of fun i j : Fin a ↦ x v i ^ (j : ℤ) by simp [vandermonde]]
-  by_cases hv : p v
-  · -- Both determinants in the inverted eigenvalues give the same factor `(∏ r) ^ (1 - a)`.
-    have h_bialternant : rootCoeffEval (univ.val.map (r (Φ v))) (genericSchur (l (Φ v))) *
-        (of fun i j : Fin a ↦ r (Φ v) i ^ (j : ℤ)).det = univ.prod (r (Φ v)) ^ m *
-        (of fun i j : Fin a ↦ r (Φ v) i ^ (a - 1 - u v j.rev)).det :=
-      rootCoeffEval_genericSchur_mul_det_zpow (h_ne (Φ v)) (hl_pos v hv)
-    have h_rev (j : Fin a) : (a - 1 - j.rev : ℤ) = j := by simp [Fin.val_rev]
-    simp only [hq_pos v hv, hq_conj_pos v hv, x, hv, ite_true, Function.Embedding.coeFn_mk, h_rev,
-      map_pow, map_neg, det_inv_rev_zpow (h_ne (Φ v)), rootCoeffEval_X_zero_of_odd ha, neg_neg,
-      prod_mul_distrib]
-    -- What is left is `h_bialternant` times the factors that the two sides share.
-    linear_combination
-      -univ.prod (r (star (Φ v))) ^ m * univ.prod (r (Φ v)) ^ (1 - a : ℤ) * h_bialternant
-  · have h_bialternant :
-        rootCoeffEval (univ.val.map (r (star (Φ v)))) (genericSchur (l (star (Φ v)))) *
-        (of fun i j : Fin a ↦ r (star (Φ v)) i ^ (j : ℤ)).det = univ.prod (r (star (Φ v))) ^ m *
-        (of fun i j : Fin a ↦ r (star (Φ v)) i ^ u v j).det :=
-      rootCoeffEval_genericSchur_mul_det_zpow (h_ne (star (Φ v))) (hl_neg v hv)
-    simp only [hq_neg v hv, hq_conj_neg v hv, x, hv, ite_false, Function.Embedding.coeFn_mk,
-      map_pow, map_neg, rootCoeffEval_X_zero_of_odd ha, neg_neg, prod_mul_distrib]
-    linear_combination -univ.prod (r (Φ v)) ^ m * h_bialternant
+  simpa only [x, Function.Embedding.coeFn_mk, prod_mul_distrib] using
+    mul_det_alternant_eq_rootCoeffEval_mul_vandermonde ha (h_ne (Φ v)) (h_ne (star (Φ v)))
+      (hl_pos v) (hq_pos v) (hq_conj_pos v) (hl_neg v) (hq_neg v) (hq_conj_neg v)
 
 /-- In the representation `weylRep κ.1 κ.2` of weight `κ` (`New.weylRep`), a family whose component
 at `v` is the scalar `t ^ ε v` acts by a power of `t`: the exponent is the sum of the `ε v` times
