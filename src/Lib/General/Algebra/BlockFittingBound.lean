@@ -149,6 +149,7 @@ lemma exists_injective_quotSpan_torsionBy {z : X} (hz : a • z ≠ 0)
     (h_tors : ∃ d : O, d ≠ 0 ∧ d • z = 0) :
     ∃ f : QuotSpan a →ₗ[O] torsionBy O X a, Function.Injective f := by
   obtain ⟨w, h_ann⟩ := exists_torsionOf_eq_span hz h_tors
+  -- `t ↦ t w` embeds `O / a` in the `a`-torsion.
   let e := (quotEquivOfEq _ _ h_ann).trans (quotTorsionOfEquivSpanSingleton O _ w)
   exact ⟨(O ∙ w).subtype.comp e.toLinearMap, (O ∙ w).injective_subtype.comp e.injective⟩
 
