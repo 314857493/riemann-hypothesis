@@ -83,6 +83,7 @@ lemma spaceChar_rankTwist [WeilData E] {ν : AutChar E} (hn : 2 ∣ card n) :
     (rankTwist ν n).spaceChar (card n) = ν.baseChange := by
   rw [ν.spaceChar_rankTwist_eq_ite, ite_eq_left (even_iff_two_dvd.mpr hn)]
 
+/-- An element `k` of `Gf.trivialOn n P` has component `1` at the places of `P`. -/
 lemma atPlaces_eq_one_of_mem_trivialOn (hk : k ∈ Gf.trivialOn n P) : atPlaces P k = 1 := by
   -- The entries of `k` are those of `1` at every place of `P`, so are their components at `P`.
   have h_entry : ∀ w ∈ P, ∀ i j : n, (k.val.val i j) w = if i = j then 1 else 0 := by
@@ -189,10 +190,12 @@ lemma Rows.exists_reductionGL_eq :
 conjugates. -/
 def Rows.liftMod : stdLevel E n := (exists_reductionGL_eq g).choose
 
+/-- The chosen lift `liftMod g` reduces modulo `𝔪` to `g`. -/
 @[simp]
 lemma Rows.reductionGL_liftMod : 𝔪.reductionGL (liftMod g) = g :=
   (exists_reductionGL_eq g).choose_spec.right
 
+/-- Reduction modulo `𝔪` from `stdLevel E n` to `GL n 𝔪.ResidueRing` is surjective. -/
 @[simp]
 lemma Rows.reductionGL_surjective : Surjective (𝔪.reductionGL (n := n)) :=
   fun g ↦ ⟨liftMod g, reductionGL_liftMod g⟩
