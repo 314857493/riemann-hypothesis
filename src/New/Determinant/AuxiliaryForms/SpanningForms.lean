@@ -658,6 +658,18 @@ lemma lastPathToAlgForm_lastPathConjDelta :
     D.lastPathToAlgForm false (lastPathConjDelta ϑ x v) = (lastPathDelta ϑ x v).val :=
   (D.lastPathToAlgForm false).apply_symm_apply _
 
+/-- `lastPathLevel ϑ false 0` is the principal level of `gridModulus ϑ`, which lies in `levelY`. -/
+private lemma lastPathLevel_false_zero_le_levelY :
+    lastPathLevel ϑ false 0 ≤ D.levelY ϑ D.m := by
+  refine Subgroup.map_mono fun k hk ↦ funext fun i ↦ Units.ext ?_
+  -- Reduction modulo the place of index `i` factors through reduction modulo `gridModulus ϑ`.
+  have h_red : (gridModulus ϑ).reductionGL k = 1 := hk
+  have h_place : (D.levelPlaces ϑ.toTameChar).placeAt i ∈ (gridModulus ϑ).places :=
+    places_levelModulus.ge ⟨i, rfl⟩
+  exact (Rows.reductionGL_map_modulusResidue _ h_place k).symm.trans <| by
+    rw [h_red, Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
+    rfl
+
 /-- Let `ϑ` be an `m`-fold twist, `x` a finite point of `Y_m`, `v` a vector of the dual weight,
 `δ = lastPathConjDelta ϑ x v` the delta form on `Y_m` with value `v` on the class of `x`, and `φ` a
 form in `gridLevelForms`. Then the pair `(δ, φ)` satisfies `FixedByOuterLevels ϑ`: as algebraic
@@ -666,16 +678,7 @@ by the level `lastPathLevel ϑ true 0` of `Ỹ^m_0`, the integral points congrue
 part of that modulus that does not depend on `ϑ`. -/
 lemma fixedByOuterLevels_lastPathConjDelta (φ : D.gridLevelForms D.m) :
     FixedByOuterLevels ϑ fun z : Bool ↦ z.rec (lastPathConjDelta ϑ x v) φ.val := by
-  -- `lastPathLevel ϑ false 0` is the principal level of `gridModulus ϑ`, which lies in `levelY`.
-  have h_level : lastPathLevel ϑ false 0 ≤ D.levelY ϑ D.m := by
-    refine Subgroup.map_mono fun k hk ↦ funext fun i ↦ Units.ext ?_
-    -- Reduction modulo the place of index `i` factors through reduction modulo `gridModulus ϑ`.
-    have h_red : (gridModulus ϑ).reductionGL k = 1 := hk
-    have h_place : (D.levelPlaces ϑ.toTameChar).placeAt i ∈ (gridModulus ϑ).places :=
-      places_levelModulus.ge ⟨i, rfl⟩
-    exact (Rows.reductionGL_map_modulusResidue _ h_place k).symm.trans <| by
-      rw [h_red, Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
-      rfl
+  have h_level := lastPathLevel_false_zero_le_levelY ϑ
   let e := (D.gridSpace 0 true 0 D.m).algFormEquiv (D.isHCParam_lastPathColumns true zero_le)
     (principalLevel (D.LastPathIndex true 0) D.gridLevelGen)
   have h_symm : (e.symm φ).val = D.lastPathToAlgForm true φ.val := rfl
