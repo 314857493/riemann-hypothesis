@@ -1152,13 +1152,9 @@ isotropic frames `D.k` and `D.l` generate the rational unitary group of `V`. -/
 lemma siegelParabolic_sup_symm_eq_top [WeilData E] :
     D.siegelParabolic ⊔ D.symm.siegelParabolic = ⊤ := by
   have h₁ : D.siegelParabolic = D.toTauCeti.parabolic :=
-    Subgroup.ext fun _ ↦ by
-      change (∃ a : GL p E, _ * D.k = D.k * a.val) ↔ _
-      rw [TauCeti.IsotropicSplitting.mem_parabolic_iff]
-      rfl
+    Subgroup.ext fun _ ↦ D.toTauCeti.mem_parabolic_iff.symm
   have h₂ : D.symm.siegelParabolic = D.toTauCeti.swap.parabolic :=
     Subgroup.ext fun _ ↦ by
-      change (∃ a : GL p E, _ * D.l = D.l * a.val) ↔ _
       rw [TauCeti.IsotropicSplitting.mem_parabolic_iff, TauCeti.IsotropicSplitting.swap_k]
       rfl
   rw [h₁, h₂]
