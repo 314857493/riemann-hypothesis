@@ -412,14 +412,20 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
   -- `λ^ρ = paramAddRho l`.
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
+  let Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
   let q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4
   have hq_nonneg : 0 ≤ q := by positivity
   refine ⟨Real.exp (-q), ⟨Real.exp_nonneg _, Real.exp_le_one_iff.2 (by linarith)⟩, ?_⟩
   -- Step 1: a mean over `K`, at a matrix `y` whose products of minors are known.
   obtain ⟨y, h_dsCoeff_eq, hy, h_denom⟩ := exists_weightMinors_neg_paramAddRho_eq_cexp hl g hg hδ_le
   choose r hr_eq hr_le using h_denom
+  have h_mean : l.dsCoeff g / cexp (intDiagonal l.lowestKType * Z).trace - Real.exp (-q) =
+      (∫ k : maxCompactU ε,
+          (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
+        l.lowestKType.kTypeNormSq := by
+    rw [h_dsCoeff_eq, flenstedJensen_div_exp_sub hy hr_eq]
   -- Step 2: integrate the pointwise bound on the remainder and divide by `kTypeNormSq`.
-  rw [h_dsCoeff_eq, flenstedJensen_div_exp_sub hy hr_eq]
+  rw [h_mean]
   exact norm_integral_weightMinors_div_kTypeNormSq_le hl hL hT hT_card hT_log hδ_nonneg hδT
     hq_nonneg hr_le
 
