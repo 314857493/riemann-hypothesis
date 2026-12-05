@@ -513,6 +513,31 @@ lemma New.BesselSystem.lintegral_indicator_mul_enorm_sq_le
     (measurable_one.indicator hA) h_invariant h_fibre h_frame (one_le_mul_of_one_le_of_one_le hR hR)
   rwa [X.isCutPair.lintegral_sq_full_eq] at h_le
 
+/-- For a measurable set `A`, a measurable function `φ : α → ℂ`, and a measurable function
+`W : α → EuclideanSpace ℂ I`, summing `∫⁻ y, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ` over `j : I`
+equals `∫⁻ y, ‖φ y‖ₑ ^ 2` against `μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2`. -/
+private lemma New.sum_lintegral_enorm_indicator_mul_star_sq {α I : Type*} [MeasurableSpace α]
+    [Fintype I] {μ : Measure α} {A : Set α} (hA : MeasurableSet A) {φ : α → ℂ} (hφ : Measurable φ)
+    {W : α → EuclideanSpace ℂ I} (hW : Measurable W) :
+    ∑ j : I, ∫⁻ y : α, ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 ∂μ =
+      ∫⁻ y : α, ‖φ y‖ₑ ^ 2 ∂μ.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
+  have h_dens_meas : Measurable fun y : α ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    (measurable_one.indicator hA).mul ((continuous_eNorm.measurable.comp hW).pow_const 2)
+  have h_term_meas (j : I) : Measurable fun y : α ↦ ‖A.indicator φ y * star (W y j)‖ₑ ^ 2 :=
+    ((hφ.indicator hA).mul
+      (continuous_star.measurable.comp
+        ((PiLp.continuous_apply 2 _ j).measurable.comp hW))).eNorm.pow_const 2
+  rw [← lintegral_finsetSum _ fun j _ ↦ h_term_meas j,
+    lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
+  refine lintegral_congr fun y ↦ ?_
+  -- Pull out the scalar weight before summing the squared coordinates of W.
+  simp only [eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
+    ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
+  by_cases hy : y ∈ A
+  · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
+    exact mul_comm _ _
+  · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+
 /-- Let `W` be a continuous Bessel function on the unitary group `G₁`. Let `A` be compact, `g`
 measurable, and `s` and all `t x` in the Bessel subgroup `besselS`. Suppose that
 `∫_S ‖∫ β y • W (g x * y)‖² dμ(x) ≤ K ∫ ‖β‖²` for all measurable integrable weights `β` that vanish
@@ -548,21 +573,9 @@ lemma New.isL2Contraction_of_columns {I : Type*} [Fintype I] [DecidableEq I]
       ∫⁻ x in S, ‖∫ y, β j y • W (g x * y)‖ₑ ^ 2 ∂μ ≤ K * ∫⁻ y, ‖β j y‖ₑ ^ 2 :=
     h_bound (β j) (hβ_meas j) (hβ j) fun y hy ↦
       Set.mem_of_indicator_ne_zero (left_ne_zero_of_mul hy)
-  have h_dens_meas : Measurable fun y : 𝔰.G₁ ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
-    (measurable_one.indicator hA_meas).mul
-      ((continuous_eNorm.comp W.continuous).measurable.pow_const 2)
   have h_weight : ∑ j, ∫⁻ y, ‖β j y‖ₑ ^ 2 =
-      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 := by
-    rw [← lintegral_finsetSum' _ fun j _ ↦ (hβ j).aestronglyMeasurable.eNorm.pow_const 2,
-      lintegral_withDensity_eq_lintegral_mul _ h_dens_meas (hφ.eNorm.pow_const 2)]
-    refine lintegral_congr fun y ↦ ?_
-    -- Pull out the scalar weight before summing the squared coordinates of W.
-    simp only [β, eNorm_mul, mul_pow, Complex.star_def, RCLike.eNorm_conj, ← mul_sum,
-      ← euclidean_enorm_sq_eq_sum, Pi.mul_apply]
-    by_cases hy : y ∈ A
-    · simp only [Set.indicator_of_mem hy, Pi.one_apply, one_mul]
-      exact mul_comm _ _
-    · simp only [Set.indicator_of_notMem hy, eNorm_zero, zero_pow two_ne_zero, zero_mul]
+      ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂volume.withDensity fun y ↦ A.indicator 1 y * ‖W y‖ₑ ^ 2 :=
+    New.sum_lintegral_enorm_indicator_mul_star_sq hA_meas hφ W.continuous.measurable
   have h_col_meas (j : I) : Measurable fun x : T ↦ ‖∫ y : 𝔰.G₁, β j y • W (g x * y)‖ₑ ^ 2 :=
     (continuous_eNorm.measurable.comp <| New.measurable_integral <|
       ((hβ_meas j).comp measurable_snd).smul <|
