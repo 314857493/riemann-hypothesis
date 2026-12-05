@@ -924,10 +924,12 @@ lemma weylGauge_classSum_le_one (g : Gf E V) {e : InfinitePlace E → ℤ} {A : 
   rw [mul_comm, mul_smul, cast_smul_eq_nsmul]
   exact smul_classSum_mem S hA hf
 
+omit [DecidableEq V] in
 /-- If the conjugate by `σ` of every `f x` has norm at most `B`, that of the class sum of `f` has
 norm at most `B` times the number of double cosets. -/
 lemma sqrt_weylNormSq_classSum_le (σ : ℂ ≃+* ℂ) (hf : ∀ x : G, √(weylNormSq (σ ∘ f x)) ≤ B) :
     √(weylNormSq (σ ∘ classSum Γ K f)) ≤ Nat.card (DoubleCosets Γ K) * B := by
+  classical
   -- Triangle inequality over the classes; the rational weight `1 / #classAut` is fixed by `σ`,
   -- comes out of the norm as a factor, and is at most one.
   calc
