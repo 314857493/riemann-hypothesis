@@ -651,79 +651,48 @@ private lemma isKHighest_generatedModule {W : Type*} [AddCommGroup W] [Module �
 attribute [-simp] Complex.coe_smul coe_inner Subtype.forall in
 omit [CompleteSpace X] in
 include hg hd in
-/-- Analytic-vector step of `coeff_eq_dsCoeff_of_isKHighest`. Given an inner product space `H`
-realising `B` on `X` via `j`, a `gl n`-module `σ` on the range of `j ∘ ι`, an element `x` with
-value `j (ι v)`, and a componentwise unitary action `P` on `H₁ ⊕ l.DsModule` (where
-`H₁ = σ.filtration 1 x 0` and `x₀ = ⟨x, self_mem_filtration⟩`) for which `(x₀, l.dsGenerator)` is
-`K`-highest of weight `l.lowestKType` and `(x₀, -⟪x₀, x₀⟫ • l.dsGenerator)` is orthogonal to every
-step of its filtration, the matrix coefficient `B (ι v) (π g (ι v))` equals
-`B (ι v) (ι v) * l.dsCoeff g` for all `g`. -/
-private lemma coeff_eq_dsCoeff_of_prodL2_orthogonal {H : Type*} [NormedAddCommGroup H]
+/-- Given an inner product space `H` realising `B` on `X` via `j`, a `gl n`-module `σ` on the
+range of `j ∘ ι`, an element `x` in that range, and the componentwise action `P` on
+`H₁ ⊕ l.DsModule` (where `H₁ = σ.filtration 1 x 0`), the family of linear forms
+`coef g w = B (ι v) (π g (j.symm w.fst)) - ⟪x, x⟫ * w.snd g` is a coefficient map for `P`
+(`GlModule.IsCoeffMap`) uniformly bounded by `(‖j (ι v)‖ + ‖⟪x, x⟫‖) * ‖w‖`. -/
+private lemma exists_bounded_coeffMap_prodL2 {H : Type*} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] (j : X ≃ₗ[ℂ] H) (inner_j : ∀ x y : X, inner ℂ (j x) (j y) = B x y)
     (norm_j : ∀ (g : USign ε) (x : X), ‖j (π g x)‖ = ‖j x‖)
     {σ : GlModule n (j.toLinearMap ∘ₗ ι).range}
     (σ_apply : ∀ (Y : Matrix n n ℂ) (w : M), σ Y ((j.toLinearMap ∘ₗ ι).rangeRestrict w) =
       (j.toLinearMap ∘ₗ ι).rangeRestrict (ρ Y w))
-    {x : (j.toLinearMap ∘ₗ ι).range} (hx : (x : H) = j (ι v))
+    (x : (j.toLinearMap ∘ₗ ι).range)
     {P : GlModule n (WithLp 2 (σ.filtration 1 x 0 × l.DsModule))}
     (P_apply : ∀ (Y : Matrix n n ℂ) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)),
-      P Y w = toLp 2 (σ.generatedModule x Y w.fst, l.dsAction Y w.snd))
-    (P_unitary : IsUnitaryCasimirGe l P)
-    (h_highest : l.IsKHighest P l.lowestKType
-      (toLp 2 (⟨x, self_mem_filtration⟩, l.dsGenerator)))
-    (perp : ∀ s : ℕ,
-      let x₀ : σ.filtration 1 x 0 := ⟨x, self_mem_filtration⟩
-      toLp 2 (x₀, (-inner ℂ x₀ x₀) • l.dsGenerator) ∈
-        (P.filtration ε (toLp 2 (x₀, l.dsGenerator)) s)ᗮ)
-    (g : USign ε) :
-    B (ι v) (π g (ι v)) = B (ι v) (ι v) * l.dsCoeff g := by
+      P Y w = toLp 2 (σ.generatedModule x Y w.fst, l.dsAction Y w.snd)) :
+    ∃ coef : USign ε → WithLp 2 (σ.filtration 1 x 0 × l.DsModule) →ₗ[ℂ] ℂ,
+      (∀ (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)),
+        coef g w = B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g) ∧
+      P.IsCoeffMap coef ∧
+      ∀ (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)),
+        ‖coef g w‖ ≤ (‖j (ι v)‖ + ‖inner ℂ x x‖) * ‖w‖ := by
   let jι : M →ₗ[ℂ] H := j.toLinearMap ∘ₗ ι
   have gen_apply (Y : Matrix n n ℂ) (u : M) (hu_mem : jι.rangeRestrict u ∈ σ.filtration 1 x 0) :
       (σ.generatedModule x Y ⟨jι.rangeRestrict u, hu_mem⟩ : H) = j (ι (ρ Y u)) :=
     congrArg Subtype.val (σ_apply Y u)
-  let x₀ : σ.filtration 1 x 0 := ⟨x, self_mem_filtration⟩
-  let d₁ : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) := toLp 2 (x₀, l.dsGenerator)
-  have h_inner_x₀ : inner ℂ x₀ x₀ = inner ℂ x x := rfl
-  -- the coefficient map `(j (ι u), w) ↦ B (ι v) (π g (ι u)) - ⟪x, x⟫ * w g` is bounded, and by
-  -- `perp` it vanishes for `g = 1` on all that `d₁` generates; so it vanishes on `d₁` for every
-  -- `g` (analytic vectors, `coeffMap_eq_zero`)
   let coef (g : USign ε) : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) →ₗ[ℂ] ℂ :=
     { toFun w := B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g
       map_add' w w' := by simp [mul_add, add_sub_add_comm]
       map_smul' t w := by simp [mul_sub, mul_left_comm] }
   have coef_apply (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)) :
       coef g w = B (ι v) (π g (j.symm w.fst)) - inner ℂ x x * w.snd.val.val g := rfl
-  have is_coef : P.IsCoeffMap coef := by
-    rintro g Y ⟨⟨y, _⟩, w⟩ t
+  refine ⟨coef, coef_apply, ?_, fun g w ↦ ?_⟩
+  · rintro g Y ⟨⟨y, _⟩, w⟩ t
     obtain ⟨u, rfl⟩ := jι.surjective_rangeRestrict y
     simp only [coef_apply, P_apply, WithLp.toLp_fst, WithLp.toLp_snd, gen_apply]
     refine .sub ?_ (.const_mul _ (hasDerivAt_rightDeriv_expU ..))
     simpa [jι] using hd.isCoeffMap (B (ι v)) g Y u t
-  have bounded (g : USign ε) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule)) :
-      ‖coef g w‖ ≤ (‖j (ι v)‖ + ‖inner ℂ x x‖) * ‖w‖ := by
-    have h_fst : ‖B (ι v) (π g (j.symm w.fst))‖ ≤ ‖j (ι v)‖ * ‖w‖ := by
+  · have h_fst : ‖B (ι v) (π g (j.symm w.fst))‖ ≤ ‖j (ι v)‖ * ‖w‖ := by
       grw [← inner_j, norm_inner_le_norm, norm_j, j.apply_symm_apply, norm_coe, norm_coe,
         WithLp.norm_fst_le]
     grw [coef_apply, norm_sub_le, norm_mul, h_fst, hg.norm_apply_le_norm, WithLp.norm_snd_le,
       add_mul]
-  have at_one (s : ℕ) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule))
-      (hw : w ∈ P.filtration ε d₁ s) : coef 1 w = 0 := by
-    have h_inner : inner ℂ (toLp 2 (x₀, (-inner ℂ x₀ x₀) • l.dsGenerator)) w = coef 1 w := by
-      have inner_fst : inner ℂ x₀ w.fst = B (ι v) (j.symm w.fst) := by
-        rw [← inner_j, j.apply_symm_apply, coe_inner, coe_inner]
-        exact congrArg (inner ℂ · _) hx
-      have inner_snd : inner ℂ l.dsGenerator w.snd = w.snd.val.val 1 := by
-        rw [← hg.isDerivedAction_toL2_and_inner_toL2.2.1, map_one]
-        rfl
-      rw [h_inner_x₀]
-      simp [coef_apply, inner_fst, inner_snd, ↓inner_smul_left, sub_eq_add_neg]
-    rw [← h_inner]
-    exact inner_left_of_mem_orthogonal hw (perp s)
-  have h_zero : coef g d₁ = 0 :=
-    h_highest.coeffMap_eq_zero P_unitary is_coef bounded at_one g
-  have x_norm_sq : inner ℂ x x = B (ι v) (ι v) := by rw [coe_inner, hx, inner_j]
-  rw [coef_apply, x_norm_sq] at h_zero
-  simpa [d₁, x₀, hx, sub_eq_zero] using h_zero
 
 section
 include hg hu hd
@@ -759,8 +728,30 @@ theorem coeff_eq_dsCoeff_of_isKHighest (hv : l.IsKHighest ρ l.lowestKType v)
   -- the componentwise action `P` on the orthogonal sum of the two modules
   obtain ⟨P, P_apply, P_unitary, h_highest, perp⟩ :=
     gen_unitary.exists_prodL2_orthogonal_filtration hg hx₀
-  exact coeff_eq_dsCoeff_of_prodL2_orthogonal hg hd j inner_j norm_j σ_apply rfl P_apply P_unitary
-    h_highest perp g
+  let d₁ : WithLp 2 (σ.filtration 1 x 0 × l.DsModule) := toLp 2 (x₀, l.dsGenerator)
+  have h_inner_x₀ : inner ℂ x₀ x₀ = inner ℂ x x := rfl
+  -- the coefficient map `(j (ι u), w) ↦ B (ι v) (π g (ι u)) - ⟪x, x⟫ * w g` is bounded, and by
+  -- `perp` it vanishes for `g = 1` on all that `d₁` generates; so it vanishes on `d₁` for every
+  -- `g` (analytic vectors, `coeffMap_eq_zero`)
+  obtain ⟨coef, coef_apply, is_coef, bounded⟩ :=
+    exists_bounded_coeffMap_prodL2 (v := v) hg hd j inner_j norm_j σ_apply x P_apply
+  have at_one (s : ℕ) (w : WithLp 2 (σ.filtration 1 x 0 × l.DsModule))
+      (hw : w ∈ P.filtration ε d₁ s) : coef 1 w = 0 := by
+    have h_inner : inner ℂ (toLp 2 (x₀, (-inner ℂ x x) • l.dsGenerator)) w = coef 1 w := by
+      have inner_fst : inner ℂ x₀ w.fst = B (ι v) (j.symm w.fst) := by
+        rw [← inner_j, j.apply_symm_apply, coe_inner, coe_inner]
+        rfl
+      have inner_snd : inner ℂ l.dsGenerator w.snd = w.snd.val.val 1 := by
+        rw [← hg.isDerivedAction_toL2_and_inner_toL2.2.1, map_one]
+        rfl
+      simp [coef_apply, inner_fst, inner_snd, ↓inner_smul_left, sub_eq_add_neg]
+    rw [← h_inner]
+    exact inner_left_of_mem_orthogonal hw (by simpa only [h_inner_x₀] using perp s)
+  have h_zero : coef g d₁ = 0 :=
+    h_highest.coeffMap_eq_zero P_unitary is_coef bounded at_one g
+  have x_norm_sq : inner ℂ x x = B (ι v) (ι v) := inner_j (ι v) (ι v)
+  rw [coef_apply, x_norm_sq] at h_zero
+  simpa [d₁, x₀, x, jι, sub_eq_zero] using h_zero
 
 include hf in
 /-- Let `λ = l / 2` have gap `500 n³ + A`, let `π`, `B` be as in `New.IsUnitaryRep` with
