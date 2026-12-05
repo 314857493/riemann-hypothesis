@@ -382,7 +382,9 @@ private lemma New.Variety.IsMayerVietorisExact.exists_eq_sub_of_surjective
     (h_surj : Function.Surjective (η c)) (w : G.obj c) :
     ∃ (x₁ : G.obj b₁) (x₂ : G.obj b₂), G.map h₁.hom x₁ - G.map h₂.hom x₂ = w := by
   obtain ⟨g, rfl⟩ := h_surj w
-  obtain ⟨g₁, g₂, hg⟩ := h_exact.exists_eq_sub g
+  obtain ⟨g₁, g₂, hg⟩ :
+      ∃ (g₁ : F.obj b₁) (g₂ : F.obj b₂), g = F.map h₁.hom g₁ - F.map h₂.hom g₂ :=
+    h_exact.exists_eq_sub g
   refine ⟨η b₁ g₁, η b₂ g₂, ?_⟩
   rw [hg, _root_.map_sub, ← h_nat, ← h_nat]
 
