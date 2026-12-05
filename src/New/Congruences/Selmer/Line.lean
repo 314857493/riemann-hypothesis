@@ -386,44 +386,17 @@ lemma divisibleLength_pointChar_le {σ O' : Type} [Fintype σ] [CommRing O'] [DV
 end GeneralRing
 
 omit [EmbeddedNumberField E] [NumberField.IsCMField E] [Fintype n] [DecidableEq n] in
-/-- Given polynomials `p₀, p₁` over a coefficient ring `O` whose Gauss valuations of radius `r` in
-`ℤ̄_ℓ` are at most `B₀, B₁`, a direction `a : σ → O`, and a property `Q` such that at every point
-`(a_v y)_v` over a DVR `O'` with a divisibility-reflecting map `f : O' → ℤ̄_ℓ` and
-`ellVal (f y) ≥ r` some polynomial `P` satisfying `Q` divides `p₀(y) p₁(y)` in `ℤ̄_ℓ`, there exist
-`P` satisfying `Q` and a point `x₀ : σ → ℤ̄_ℓ` with coordinate valuations at least `r` such that
-`ellVal (P(x₀)) ≤ B₀ + B₁`. -/
-private lemma exists_eval_le_of_gaussVal_le {O : CoeffRing ℓ} {σ : Type}
-    {a : σ → O.val} {p₀ p₁ : O.val[X]} {B₀ B₁ : ℝ≥0∞} {Q : MvPolynomial σ O.val → Prop}
-    (h₀ : gaussVal r (p₀.map O.toIntQpBar) ≤ B₀) (h₁ : gaussVal r (p₁.map O.toIntQpBar) ≤ B₁)
-    (h_dvd : ∀ (O' : Type) [CommRing O'] [DVR O'] [CharZero O'] (e : O.val →+* O')
-      (f : O' →+* intQpBar ℓ) (y : O') (_hf_reflects : ∀ z z' : O', f z ∣ f z' → z ∣ z')
-      (_hy_val : (r : ℝ≥0) ≤ ellVal (f y).val),
-      ∃ P : MvPolynomial σ O.val, Q P ∧
-        MvPolynomial.eval (fun v : σ ↦ f.comp e (a v) * f y) (P.map (f.comp e)) ∣
-          (p₀.map (f.comp e)).eval (f y) * (p₁.map (f.comp e)).eval (f y)) :
-    ∃ (P : MvPolynomial σ O.val) (x₀ : σ → intQpBar ℓ),
-      (∀ v : σ, (r : ℝ≥0) ≤ ellVal (x₀ v).val) ∧
-      ellVal (MvPolynomial.eval x₀ (P.map O.toIntQpBar)).val ≤ B₀ + B₁ ∧
-      Q P := by
-  let q₀ : (intQpBar ℓ)[X] := p₀.map O.toIntQpBar
-  let q₁ : (intQpBar ℓ)[X] := p₁.map O.toIntQpBar
-  obtain ⟨y, hy, h_generic⟩ := exists_forall_ellVal_eval_eq_gaussVal r ![q₀, q₁]
-  have hy₀ : ellVal (q₀.eval y).val = gaussVal r q₀ := h_generic 0
-  have hy₁ : ellVal (q₁.eval y).val = gaussVal r q₁ := h_generic 1
+/-- For any coefficient ring `O` and two polynomials `p₀, p₁` over `ℤ̄_ℓ`, there exist a larger
+coefficient ring `O' ≥ O` and an element `y' ∈ O'` whose image in `ℤ̄_ℓ` has valuation at least `r`
+and attains the Gauss valuations of radius `r` of both `p₀` and `p₁`. -/
+private lemma exists_coeffRing_eval_eq_gaussVal (O : CoeffRing ℓ) (p₀ p₁ : (intQpBar ℓ)[X]) :
+    ∃ (O' : CoeffRing ℓ) (_ : O ≤ O') (y' : O'.val),
+      (r : ℝ≥0) ≤ ellVal (O'.toIntQpBar y').val ∧
+      ellVal (p₀.eval (O'.toIntQpBar y')).val = gaussVal r p₀ ∧
+      ellVal (p₁.eval (O'.toIntQpBar y')).val = gaussVal r p₁ := by
+  obtain ⟨y, hy, h_generic⟩ := exists_forall_ellVal_eval_eq_gaussVal r ![p₀, p₁]
   obtain ⟨O', hO, hy_mem⟩ := ((eventually_ge_atTop O).and (CoeffRing.eventually_mem y.2)).exists
-  let y' : O'.val := ⟨y, hy_mem⟩
-  have hy' : O'.toIntQpBar y' = y := rfl
-  let x₀ (v : σ) : intQpBar ℓ := O.toIntQpBar (a v) * y
-  obtain ⟨P, hP, h_eval_dvd⟩ : ∃ P : MvPolynomial σ O.val,
-      Q P ∧ MvPolynomial.eval x₀ (P.map O.toIntQpBar) ∣ q₀.eval y * q₁.eval y := by
-    simpa only [CoeffRing.toIntQpBar_comp_inclusion, hy'] using h_dvd O'.val
-      (inclusion hO).toRingHom O'.toIntQpBar y' O'.dvd_of_toIntQpBar_dvd (by rwa [hy'])
-  refine ⟨P, x₀, fun v ↦ hy.trans (dvd_iff_ellVal_le.1 (dvd_mul_left y _)), ?_, hP⟩
-  calc
-    _ ≤ ellVal (q₀.eval y).val + ellVal (q₁.eval y).val := by
-      simpa only [ellVal_val_mul] using dvd_iff_ellVal_le.1 h_eval_dvd
-    _ = gaussVal r q₀ + gaussVal r q₁ := by rw [hy₀, hy₁]
-    _ ≤ B₀ + B₁ := add_le_add h₀ h₁
+  exact ⟨O', hO, ⟨y, hy_mem⟩, hy, h_generic 0, h_generic 1⟩
 
 open scoped Classical in
 /-- The choice of the polynomial `P` of a Selmer datum `T` over a coefficient ring `O`, the ring of
@@ -457,15 +430,31 @@ theorem exists_boundsSelmer_ellVal_eval_le {O : CoeffRing ℓ} (T : SelmerDatum 
   -- attain their Gauss valuations of radius `r` at `y`. Then `v(P(x₀)) ≤ v_r(P⁰) + v_r(P¹)`.
   obtain ⟨lineBound, h_coeff_zero, h_bound_dvd⟩ :=
     T.exists_boundsSelmer_and_eval_dvd h_primes hN₀ i hV h_tied hr hN
-  have h_zero : gaussVal r (lineBound.map O.toIntQpBar) ≤ O.normLength T.β := by
-    refine (gaussVal_le_eval_zero _).trans ?_
+  set p₀ : (intQpBar ℓ)[X] := lineBound.map O.toIntQpBar
+  set p₁ : (intQpBar ℓ)[X] := (tiePolynomial T.ρ (J.erase P₀) d).map O.toIntQpBar
+  have h_zero : gaussVal r p₀ ≤ O.normLength T.β := by
+    refine (gaussVal_le_eval_zero p₀).trans ?_
     rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_map, CoeffRing.coe_toIntQpBar,
       ← CoeffRing.normLength_addVal]
     exact CoeffRing.normLength_mono h_coeff_zero
-  have h_tie : gaussVal r ((tiePolynomial T.ρ (J.erase P₀) d).map O.toIntQpBar) ≤ s₀ * (r : ℝ≥0) :=
+  have h_tie : gaussVal r p₁ ≤ s₀ * (r : ℝ≥0) :=
     gaussVal_tiePolynomial_le T.ρ _ d O.toIntQpBar r
       ((Nat.mul_le_mul_left _ card_erase_le).trans hs₀)
-  exact exists_eval_le_of_gaussVal_le h_zero h_tie h_bound_dvd
+  obtain ⟨O', hO, y', hy, hy₀, hy₁⟩ := exists_coeffRing_eval_eq_gaussVal (r := r) O p₀ p₁
+  let y : intQpBar ℓ := O'.toIntQpBar y'
+  let x₀ (v : J) : intQpBar ℓ := O.toIntQpBar (lineDirection P₀ J d i v) * y
+  obtain ⟨P, hP, h_eval_dvd⟩ : ∃ P : MvPolynomial J O.val,
+      BoundsSelmer ℓ M (fun v : J ↦ (d v).1.character) T.ρ (unionWithConj T.places J)
+        T.classRelations P ∧
+      MvPolynomial.eval x₀ (P.map O.toIntQpBar) ∣ p₀.eval y * p₁.eval y := by
+    simpa only [CoeffRing.toIntQpBar_comp_inclusion] using h_bound_dvd O'.val
+      (inclusion hO).toRingHom O'.toIntQpBar y' O'.dvd_of_toIntQpBar_dvd hy
+  refine ⟨P, x₀, fun v ↦ hy.trans (dvd_iff_ellVal_le.1 (dvd_mul_left y _)), ?_, hP⟩
+  calc
+    _ ≤ ellVal (p₀.eval y).val + ellVal (p₁.eval y).val := by
+      simpa only [ellVal_val_mul] using dvd_iff_ellVal_le.1 h_eval_dvd
+    _ = gaussVal r p₀ + gaussVal r p₁ := by rw [hy₀, hy₁]
+    _ ≤ O.normLength T.β + s₀ * (r : ℝ≥0) := add_le_add h_zero h_tie
 
 /-- Let `T` be a Selmer datum over a coefficient ring `O`, for the set `S₀` of places and the
 element `g₀`: a lattice with Galois action, unramified outside `S = T.places ⊆ S₀`. Let `P` bound,
