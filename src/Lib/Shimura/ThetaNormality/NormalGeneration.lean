@@ -399,14 +399,19 @@ lemma dualLattice_nsmul_le {L₀ : Submodule ℤ V} (hr : r ≠ 0) (h : ∀ u : 
 
 variable [IsFullRankLattice L]
 
+/-- Every point of the dual lattice of a positive Appell–Humbert form is torsion modulo `L`. -/
+private lemma dualLattice_le_torsionPoints {ζ : V → ℂ} (hB : IsAppellHumbert B ζ)
+    [IsPosRiemann B] : B.dualLattice ≤ L.torsionPoints := by
+  obtain ⟨n, hn, hL⟩ := hB.exists_nsmul_mem_of_mem_dualLattice
+  exact fun x hx ↦ Submodule.mem_torsionPoints_iff.mpr ⟨n, hn, hL x hx⟩
+
 /-- For (L, B, χ) of ample type (`New.ThetaTori.IsAmpleType`) and `u` in the dual lattice, the
 translate `New.RealComplexForm.thetaShift B u f` has the same theta norm as `f`. -/
 lemma IsAmpleType.thetaNorm_thetaShift (G : IsAmpleType B χ) (hu : u ∈ B.dualLattice) :
     B.thetaNorm v (B.thetaShift u f) = B.thetaNorm v f := by
   -- u is a torsion point, and shifting by it permutes the torsion points.
   have h_pos : IsPosRiemann B := G.isPosRiemann
-  obtain ⟨N, hN, h_kills⟩ := G.exists_nsmul_mem_of_mem_dualLattice
-  let u' : torsionPoints L := ⟨u, N, hN, h_kills u hu⟩
+  let u' : L.torsionPoints := ⟨u, dualLattice_le_torsionPoints G.isAppellHumbert hu⟩
   calc
     _ = ⨆ x, B.sizeAt v f (x + u') := iSup_congr (G.sizeAt_thetaShift u')
     _ = B.thetaNorm v f := (Equiv.addRight _).iSup_comp
@@ -539,11 +544,11 @@ lemma exists_smul_thetaNorm_eq (h_le : L ≤ L₀) [IsFullRankLattice L₀]
   have mem_N (x : V → ℂ) : x ∈ N ↔ ∀ b ∈ B.dualLattice (L := L₀), B.thetaShift b x ∈ M := by
     simp [N]
   have hN_stable : ∀ u ∈ B.dualLattice (L := L₀), ∀ x ∈ N, B.thetaShift u x ∈ N := by
-    obtain ⟨m, m0, hm_kills⟩ := hAH.exists_nsmul_mem_of_mem_dualLattice
+    have torsion := dualLattice_le_torsionPoints hAH
     intro u hu x hx
     refine (mem_N _).mpr fun b hb ↦ ?_
     have h_val : v (Complex.exp (Real.pi * Complex.I * B.riemannForm b u)) = 1 :=
-      hAH.valuation_exp_riemannForm ⟨b, m, m0, hm_kills b hb⟩ ⟨u, m, m0, hm_kills u hu⟩
+      hAH.valuation_exp_riemannForm ⟨b, torsion hb⟩ ⟨u, torsion hu⟩
     rw [hAH.thetaShift_thetaShift]
     exact M.smul_mem ⟨_, h_val.le⟩ ((mem_N x).mp hx (b + u) (add_mem hb hu))
   have h_in_N : γ • g ∈ N := (h_scale N hN_stable).mp ((mem_N f).mpr h_shift)

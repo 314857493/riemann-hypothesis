@@ -87,7 +87,8 @@ variable {V R : Type} [FinComplexSpace V] [CommRing R] [StarRing R]
 /-- The action of `a` on the points of `V` of finite order modulo `L`: `x ↦ F a x`, again of finite
 order because `F a` preserves `L`. -/
 abbrev torsionAction (a : R) (x : torsionPoints L) : torsionPoints L :=
-  ⟨F a x, x.property.imp (by grind [IsHermitianAction])⟩
+  ⟨F a x, Submodule.mem_torsionPoints_iff.mpr
+    ((Submodule.mem_torsionPoints_iff.mp x.property).imp (by grind [IsHermitianAction]))⟩
 
 include h
 
@@ -127,20 +128,23 @@ variable [IsDomain R] [IsFullRankLattice L] [Module.Finite ℤ R]
 /-- A point `a` of `c⁻¹ L` (the vectors that `F c` maps into `L`) has finite order modulo `L`. -/
 lemma mem_torsionPoints (a : divLattice L F c) : (a : V) ∈ torsionPoints L := by
   -- the index of `L` in `c⁻¹ L` is the order of the finite group `c⁻¹ L / L`
+  apply Submodule.mem_torsionPoints_iff.mpr
   exact ⟨L.toAddSubgroup.relIndex (divLattice L F c), (Nat.card_pos (α := h.MulKernel c)).ne',
     L.toAddSubgroup.nsmul_relIndex_mem a.prop⟩
 
 /-- For `c ≠ 0`, multiplication by `c` maps the points of finite order modulo `L` onto
 themselves. -/
 lemma torsionAction_surjective (c : R) [NeZero c] : Surjective (h.torsionAction c) := by
-  rintro ⟨y, n, hn, _⟩
+  rintro ⟨y, hy⟩
+  obtain ⟨n, hn, hny⟩ := Submodule.mem_torsionPoints_iff.mp hy
   -- The preimage is `x = (F c).inverse y`. Since `F c (n • x) = n • y ∈ L`, the point `n • x` is
   -- torsion by `mem_torsionPoints`, and hence so is `x`.
   have hnx : n • (F c).inverse y ∈ divLattice L F c := by simp_all [divLattice]
   obtain ⟨m, hm, _⟩ : ∃ m ≠ (0 : ℕ), m • n • (F c).inverse y ∈ L :=
-    h.mem_torsionPoints ⟨n • (F c).inverse y, hnx⟩
+    Submodule.mem_torsionPoints_iff.mp (h.mem_torsionPoints ⟨n • (F c).inverse y, hnx⟩)
   have hmnx : (m * n) • (F c).inverse y ∈ L := by rwa [mul_smul]
-  exact ⟨⟨(F c).inverse y, m * n, mul_ne_zero hm hn, hmnx⟩, Subtype.ext (by simp)⟩
+  exact ⟨⟨(F c).inverse y, Submodule.mem_torsionPoints_iff.mpr ⟨m * n, mul_ne_zero hm hn, hmnx⟩⟩,
+    Subtype.ext (by simp)⟩
 
 omit [IsFullRankLattice L] [NeZero d] in
 /-- Let `d = star c`. Translating `f ∘ F c ∘ (F d)⁻¹` by `d w` gives the translate of `f` by `c w`,
@@ -749,7 +753,8 @@ private lemma exists_finsupp_thetaShift_eval_eq_zero {w : torsionPoints L}
       have hc_inst : NeZero c := ⟨hc_ne⟩
       have h_sum : (w : V) + z ∈ torsionPoints L := add_mem w.property (h.mem_torsionPoints ⟨z, hz⟩)
       have mid_tors : midpoint ℝ (w : V) z ∈ torsionPoints L := by
-        refine h_sum.imp' (fun n ↦ n * 2) fun n hn ↦ ?_
+        apply Submodule.mem_torsionPoints_iff.mpr
+        refine (Submodule.mem_torsionPoints_iff.mp h_sum).imp' (fun n ↦ n * 2) fun n hn ↦ ?_
         simpa [two_smul, mul_smul] using hn
       let m : torsionPoints L := ⟨midpoint ℝ (w : V) z, mid_tors⟩
       exact hf_zero ⟨m, h_one _ _ (by simpa [m] using hz)⟩
@@ -830,7 +835,7 @@ lemma hasMultiplicativeNorm_of_frequently_hasShiftBound
   have hc_inst : NeZero c := ⟨hc_ne⟩
   let C : ℝ≥0 := (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
   have h_const (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w C := by
-    obtain ⟨n, hn, hw⟩ : ∃ n : ℕ, n ≠ 0 ∧ n • (w : V) ∈ L := w.property
+    obtain ⟨n, hn, hw⟩ := Submodule.mem_torsionPoints_iff.mp w.property
     -- It is enough to treat a degree `a • B` that exceeds `A`.
     obtain ⟨a, ha, h_exceeds⟩ := (h.isAmpleType.eventually_isPosRiemann_smul_sub A).exists
     have h_mul : IsHermitianAction L (a • B) F β := h.nsmul ha
