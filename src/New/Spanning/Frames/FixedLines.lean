@@ -419,6 +419,49 @@ theorem IsFillingData.massIntegral_mul_le_of_relIndex_eq (h : S.IsFillingData T 
     _ = μ K ^ 2 * μ F.congruenceSubgroup * μ Z := by ring
     _ ≤ F.massIntegral K * μ Z := by grw [h_lower]
 
+/-- For a filling datum `h : S.IsFillingData T F` with `T ⊆ S.chosenPlacesAndConj`, a place
+`w ∈ T` and a frame vector `v` at `w`, the image `Z` of `(S.vectorFixer w v).comap S.reduction`
+under `S.toPlaces T` is an intermediate group containing `S.toPlaces T k` whenever
+`S.reduction k ∈ S.vectorFixer w v`, and satisfies
+`F.massIntegral Z * F.groupMeasure K * S.b ^ (6 * 𝔰.k) ≤ F.massIntegral K * F.groupMeasure Z`,
+where `K = unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram`. -/
+private lemma IsFillingData.exists_intermediateGroup_of_mem [S.IsAdmissible]
+    (h : S.IsFillingData T F) (w : S.chosenPlaces 0) (hwT : (w : FinPlace E) ∈ T)
+    (hT_sub : T ⊆ S.chosenPlacesAndConj) (v : S.FrameVector w) :
+    ∃ Z : F.IntermediateGroup,
+      (∀ k : S.latticeStabilizer, S.reduction k ∈ S.vectorFixer w v → S.toPlaces T k ∈ Z.val) ∧
+      F.massIntegral Z *
+            F.groupMeasure (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
+          ENNReal.ofReal (S.b ^ (6 * 𝔰.k)) ≤
+        F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
+          F.groupMeasure Z := by
+  -- Take for `Z` the image of the group `H` of those `k` whose reduction at `w` fixes `v`;
+  -- its index in `K` is that of `H`.
+  let p : S.latticeStabilizer →* U (S.latticeMiddle (LocProd T)).splitGram :=
+    (S.toPlaces T).comp S.latticeStabilizer.subtype
+  have h_range : p.range = unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram :=
+    range_toPlaces_latticeStabilizer
+  let H : Subgroup S.latticeStabilizer := (S.vectorFixer w v).comap S.reduction
+  have h_cong : F.congruenceSubgroup.comap p ≤ H := by
+    intro k hk
+    have h_one : S.reduction k 0 w = 1 := h.reduction_eq_one hwT hk
+    simp [H, vectorFixer, h_one]
+  have h_lower : F.congruenceSubgroup ≤ H.map p := by
+    have h_le_range : F.congruenceSubgroup ≤ p.range :=
+      unitaryLevel_le_unitaryLevel_one.trans h_range.ge
+    rw [← map_comap_eq_self h_le_range]
+    exact map_mono h_cong
+  have h_upper : H.map p ≤ unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram :=
+    (H.map_le_range p).trans h_range.le
+  have h_index :
+      (H.map p).relIndex (unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram) =
+        S.levelPrime 0 ^ 𝔰.r - 1 := by
+    have h_ker : p.ker ≤ H := (p.ker_le_comap F.congruenceSubgroup).trans h_cong
+    rw [← h_range, ← index_comap, comap_map_eq_self h_ker]
+    exact index_comap_vectorFixer w v
+  let Z : F.IntermediateGroup := ⟨H.map p, h_lower, h_upper⟩
+  exact ⟨Z, fun k hk ↦ ⟨k, hk, rfl⟩, h.massIntegral_mul_le_of_relIndex_eq hT_sub Z h_index⟩
+
 /-- Let `S` be an admissible filling and `F` a filling datum at `T`, of modulus `g`. Let `Sg` be a
 set of chosen places above the first level prime, `d w` a nonzero vector modulo `w` or its
 conjugate, and let the inverse of the level `S.ideleM` be integral off `T₀`. Let `o` be `none`, or a
@@ -442,16 +485,11 @@ theorem IsFillingData.exists_intermediateGroup_one_place [S.IsAdmissible] (h : S
           o.elim 1 (fun _ : Sg ↦ ENNReal.ofReal (S.b ^ (6 * 𝔰.k))) ≤
         F.massIntegral (unitaryLevel P.integers 1 (S.latticeMiddle (LocProd T)).splitGram) *
           F.groupMeasure Z := by
-  -- Without a place take `Z = K`. At a place `w` take for `Z` the image of the group `H` of those
-  -- `k` whose reduction at `w` fixes the vector; its index in `K` is that of `H`.
-  let p : S.latticeStabilizer →* U (S.latticeMiddle (LocProd T)).splitGram :=
-    (S.toPlaces T).comp S.latticeStabilizer.subtype
-  have h_range : p.range = unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram :=
-    range_toPlaces_latticeStabilizer
+  -- Without a place take `Z = K`. At a place `w` apply `exists_intermediateGroup_of_mem`.
   obtain _ | ⟨w, hw⟩ := o
   · let K : F.IntermediateGroup := ⟨unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram,
       unitaryLevel_le_unitaryLevel_one, le_rfl⟩
-    exact ⟨K, fun k _ ↦ h_range.le ⟨k, rfl⟩, by simp [K]⟩
+    exact ⟨K, fun k _ ↦ range_toPlaces_latticeStabilizer.le ⟨k, rfl⟩, by simp [K]⟩
   replace h_places (j : FinPlace E) : j ∈ T ↔ j ∈ T₀ ∧ (j = w ∨ star j = w) :=
     h_places ⟨w, hw⟩ rfl j
   have hwT : (w : FinPlace E) ∈ T :=
@@ -460,27 +498,9 @@ theorem IsFillingData.exists_intermediateGroup_one_place [S.IsAdmissible] (h : S
     intro j hj
     have hjw : j = w ∨ star j = w := ((h_places j).1 hj).right
     exact mem_chosenPlacesAndConj.2 ⟨0, w, w.prop, hjw.imp_right fun h_star ↦ by simp [← h_star]⟩
-  let H : Subgroup S.latticeStabilizer := (S.vectorFixer w (d w)).comap S.reduction
-  have h_cong : F.congruenceSubgroup.comap p ≤ H := by
-    intro k hk
-    have h_one : S.reduction k 0 w = 1 := h.reduction_eq_one hwT hk
-    simp [H, vectorFixer, h_one]
-  have h_lower : F.congruenceSubgroup ≤ H.map p := by
-    have h_le_range : F.congruenceSubgroup ≤ p.range :=
-      unitaryLevel_le_unitaryLevel_one.trans h_range.ge
-    rw [← map_comap_eq_self h_le_range]
-    exact map_mono h_cong
-  have h_upper : H.map p ≤ unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram :=
-    (H.map_le_range p).trans h_range.le
-  have h_index :
-      (H.map p).relIndex (unitaryLevel integers 1 (S.latticeMiddle (LocProd T)).splitGram) =
-        S.levelPrime 0 ^ 𝔰.r - 1 := by
-    have h_ker : p.ker ≤ H := (p.ker_le_comap F.congruenceSubgroup).trans h_cong
-    rw [← h_range, ← index_comap, comap_map_eq_self h_ker]
-    exact index_comap_vectorFixer w (d w)
-  let Z : F.IntermediateGroup := ⟨H.map p, h_lower, h_upper⟩
-  refine ⟨Z, fun k hk ↦ ⟨k, mem_fixer.1 hk w hw, rfl⟩, ?_⟩
-  simpa only [Option.elim_some] using h.massIntegral_mul_le_of_relIndex_eq hT_sub Z h_index
+  obtain ⟨Z, hZ_mem, hZ_mass⟩ := h.exists_intermediateGroup_of_mem w hwT hT_sub (d w)
+  exact ⟨Z, fun k hk ↦ hZ_mem k (mem_fixer.1 hk w hw),
+    by simpa only [Option.elim_some] using hZ_mass⟩
 
 end OnePlace
 

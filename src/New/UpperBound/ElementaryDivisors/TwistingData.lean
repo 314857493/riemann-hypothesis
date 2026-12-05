@@ -34,7 +34,7 @@ Notions from other files:
 * `New.Monomials σ n`: the exponent vectors of degree `n` on the variables `σ`.
 * `New.exponentOf β`, `New.polyOfCoeffs F`: the exponent vector on the variables `(b, s)` that is
   `β s` in the letter `s`, and the polynomial `∑ β, F β • x ^ β`.
-* `New.symPowMatrix n`, `New.kroneckerPi`: the `n`-th symmetric power of a matrix, and the Kronecker
+* `New.symPowMatrix n`, `Matrix.kroneckerPi`: the symmetric power of a matrix and the Kronecker
   product of a family of matrices.
 * `New.levi W τ`, `New.parahoric W τ`: for a labelling `τ : Fin k → ℕ` of the indices, the matrices
   in `GL_k(W)` whose entry `(i, j)` is zero whenever `τ i ≠ τ j`, and those whose entry `(i, j)`
@@ -317,7 +317,7 @@ lemma diagonal_pow_depth (T : FrobeniusCycle N W R) {n r : ℕ} (t : R) :
       T.depth k n r β = ∑ s : ZMod N, ∑ b : Fin k, (β s).val b * δ (b, s) := by
     simp [depth, exponentOf, Finsupp.weight_eq_sum, sum_prod_type_right, hδ]
   ext α β
-  simp [h_letter, h_depth, kroneckerPi, diagonal_apply, Fintype.prod_ite_zero, funext_iff,
+  simp [h_letter, h_depth, diagonal_apply, Fintype.prod_ite_zero, _root_.funext_iff,
     prod_pow_eq_pow_sum]
 
 /-- For a Frobenius cycle `T`, an element `g` of `GL_k(W)` acts on polynomials in the variables
@@ -342,7 +342,7 @@ lemma polyAction_polyOfCoeffs (T : FrobeniusCycle N W R) {n : ℕ} {g : GL (Fin 
         simp [mono, monomial_eq, polyAction, linSubst, blockDiagonal, smul_eq_C_mul,
           sum_prod_type_right, polyOfCoeffs, exponentOf, prod_prod_type_right]
     _ = ∑ α, F α • ∑ β, T.letterRep n g β α • ∏ s, mono s (monomial (β s) 1) := by
-        simp [expand, mono, prod_univ_sum, prod_smul, letterRep, kroneckerPi, -univ_eq_attach]
+        simp [expand, mono, prod_univ_sum, prod_smul, letterRep, -univ_eq_attach]
     _ = polyOfCoeffs (T.letterRep n g *ᵥ F) := by
         simp [mono, monomial_eq, polyOfCoeffs, exponentOf, prod_prod_type_right, mulVec_eq_sum,
           smul_eq_C_mul, Finset.mul_sum]
@@ -350,7 +350,7 @@ lemma polyAction_polyOfCoeffs (T : FrobeniusCycle N W R) {n : ℕ} {g : GL (Fin 
 /-- The matrix of `g` on forms for the Frobenius cycle `T.map φ`, obtained from `T` along the ring
 map `φ : R →+* R'`, is the entrywise image under `φ` of the matrix of `g` for `T`. -/
 lemma letterRep_map : (T.map φ).letterRep n g = (T.letterRep n g).map φ := by
-  simp only [letterRep_apply, ← kroneckerPi_map, ← symPowMatrix_map]
+  simp only [letterRep_apply, map_kroneckerPi, ← symPowMatrix_map]
   rfl
 
 @[simp]

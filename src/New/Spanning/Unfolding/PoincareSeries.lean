@@ -804,7 +804,7 @@ lemma New.kroneckerPi_mulVec_prod {T : Type} [Fintype T] [DecidableEq T] {I : T 
     (i : ∀ v : T, I v) :
     (kroneckerPi M *ᵥ fun j : ∀ v : T, I v ↦ ∏ v : T, z v (j v)) i =
       ∏ v : T, (M v *ᵥ z v) (i v) := by
-  simp [kroneckerPi, mulVec, dotProduct, Finset.prod_univ_sum, Finset.prod_mul_distrib]
+  simp [mulVec, dotProduct, Finset.prod_univ_sum, Finset.prod_mul_distrib]
 
 namespace New.Filling.Fits
 
@@ -926,7 +926,7 @@ lemma exists_weylBesselEquiv :
         (kroneckerPi fun v ↦
           (schur (fun _ ↦ kw v) fun _ : Unit ↦ (g v : Matrix 𝔰.κ 𝔰.κ ℂ)ᵀ)ᵀ).submatrix e e := by
     ext i j
-    rw [transpose_apply, schur_apply_eq_prod .refl]
+    rw [transpose_apply, schur_apply_eq_prod .refl, submatrix_apply, kroneckerPi_apply]
     rfl
   have h_law (g : NumberField.InfinitePlace E → U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
       M * kroneckerPi (fun v ↦ ((S.besselSystem v).rep (g v)).val) =
