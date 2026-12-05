@@ -130,15 +130,6 @@ private lemma isGreatest_maxDerivNorm (n : ℕ) : IsGreatest
     exact y.norm_factorial_mul_coeff_subst_le_maxDerivNorm (by simp [y]) _ n
       (fun j _ ↦ mem_range_seriesToCp.1 ⟨G, rfl⟩ j)
 
-/-- Among the `g` in `C.integralSeriesRing`, the power series in `y` over the valuation ring of
-`ℂ_p`, the greatest norm of `g⁽ⁿ⁾(0) = n! · coeff n g` is attained by a power of `y`. -/
-lemma exists_isGreatest_norm_deriv (n : ℕ) : ∃ i : ℕ, IsGreatest
-    ((fun g : ℂ_[p]⟦X⟧ ↦ ‖n ! * coeff n g‖) '' C.integralSeriesRing)
-    ‖n ! * coeff n (taylorVia ιₚ C.translatedY ^ i)‖ := by
-  let y : ℂ_[p]⟦X⟧ := taylorVia ιₚ C.translatedY
-  obtain ⟨i, -, hi⟩ := y.exists_maxDerivNorm_eq n
-  exact ⟨i, hi ▸ C.isGreatest_maxDerivNorm n⟩
-
 /-- The supremum over integral series equals Tau Ceti's finite maximum over powers of `y`. -/
 private lemma maxDerivNorm_eq_finiteMax (n : ℕ) :
     C.maxDerivNorm (p := p) n = PowerSeries.maxDerivNorm (taylorVia ιₚ C.translatedY) n :=
@@ -147,16 +138,17 @@ private lemma maxDerivNorm_eq_finiteMax (n : ℕ) :
 /-- The greatest norm `C.maxDerivNorm n` of `g⁽ⁿ⁾(0) = n! · coeff n g` is attained by some `g` in
 `𝒪[[y]] = C.integralSeriesRing`. -/
 lemma exists_norm_deriv_eq_maxDerivNorm (n : ℕ) :
-    ∃ g ∈ C.integralSeriesRing, ‖n ! * coeff n g‖ = C.maxDerivNorm (p := p) n :=
-  (C.exists_isGreatest_norm_deriv n).elim fun _i hi ↦ hi.csSup_mem
+    ∃ g ∈ C.integralSeriesRing, ‖n ! * coeff n g‖ = C.maxDerivNorm (p := p) n := by
+  rw [C.maxDerivNorm_eq_finiteMax]
+  exact (C.isGreatest_maxDerivNorm n).1
 
 variable {C} in
 /-- For `g` in `𝒪[[y]] = C.integralSeriesRing`, the norm of `g⁽ⁿ⁾(0) = n! · coeff n g` is at most
 `C.maxDerivNorm n`. -/
 lemma norm_deriv_le_maxDerivNorm {g : ℂ_[p]⟦X⟧} (hg : g ∈ C.integralSeriesRing) (n : ℕ) :
-    ‖n ! * coeff n g‖ ≤ C.maxDerivNorm n :=
-  (C.exists_isGreatest_norm_deriv n).elim fun _i hi ↦
-    le_csSup hi.bddAbove (Set.mem_image_of_mem _ hg)
+    ‖n ! * coeff n g‖ ≤ C.maxDerivNorm n := by
+  rw [C.maxDerivNorm_eq_finiteMax]
+  exact (C.isGreatest_maxDerivNorm n).2 (Set.mem_image_of_mem _ hg)
 
 /-- The greatest norm `C.maxDerivNorm n` of the `n`-th derivatives at `0` is nonnegative. -/
 lemma maxDerivNorm_nonneg (n : ℕ) : 0 ≤ C.maxDerivNorm (p := p) n :=
