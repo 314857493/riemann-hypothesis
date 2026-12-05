@@ -343,35 +343,49 @@ lemma iwasawa_of_witt {wt : p → ℕ} {S : Type*} [CommRing S] [StarRing S] {A 
       = u.val.val * (κ.val.val * (k * (b 1).val)) * (b 1)⁻¹.val := by simp [Matrix.mul_assoc]
     _ = k * (b u * (b 1)⁻¹).val := by simp [h_frames, Matrix.mul_assoc]
 
+omit [Fintype p] [DecidableEq p] in
+/-- For a block-diagonal matrix `M ∈ blockDiagAlg s` and any matrix `A : Matrix n p ℂ`, the
+submatrix of `M * A` on the rows of sign `ε` equals the `ε`-block of `M` times the submatrix of
+`A` on the rows of sign `ε`. -/
+private lemma submatrix_mul_eq_toSquareBlock_mul {M : Matrix n n ℂ} (hM : M ∈ blockDiagAlg s)
+    (A : Matrix n p ℂ) (ε : ℤˣ) :
+    (M * A).submatrix (fun i : {i : n // s i = ε} ↦ (i : n)) id =
+      M.toSquareBlock s ε * A.submatrix (↑) id := by
+  apply submatrix_mul_of_eq_zero_outside _ _ _ _ _ Subtype.val_injective
+  intro i j t ht
+  have h_ne : s i ≠ s t := by simpa [i.property, eq_comm] using ht
+  rw [mem_blockDiagAlg.1 hM _ _ h_ne, zero_mul]
+
+/-- For orthonormal frames `A` and `B` isotropic for `signMatrix s`, on the rows of sign `ε`
+there is a unitary matrix carrying the `ε`-rows of `A` to those of `B`. -/
+private lemma exists_unitary_signRows_mul_eq {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1)
+    (hB : Bᴴ * B = 1) (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
+    (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) (ε : ℤˣ) :
+    ∃ g : U (1 : Matrix {i : n // s i = ε} {i : n // s i = ε} ℂ),
+      g.val.val * A.submatrix (↑) id = B.submatrix (↑) id := by
+  -- An isotropic subspace is the graph of an isometry between the coordinates of sign 1 and those
+  -- of sign -1: the rows of either sign of such a frame have the Gram matrix ½.
+  have ha := (twice_gram_signRows hA₀ ε).trans hA
+  have hb := (twice_gram_signRows hB₀ ε).trans hB
+  refine witt ⟨.I, by simp⟩ (by simp) isUnit_one ⟨_, ha⟩ ⟨_, hb⟩ ?_
+  simpa [Matrix.smul_mul, smul_right_inj (two_ne_zero' ℂ)] using ha.trans hb.symm
+
 /-- Witt's theorem in K = U(diag s) ∩ U(n): two frames that are orthonormal and isotropic for
 diag s differ by an element of K. -/
 lemma exists_unitary_mul_eq_of_isotropic {A B : Matrix n p ℂ} (hA : Aᴴ * A = 1) (hB : Bᴴ * B = 1)
     (hA₀ : Aᴴ * (signMatrix s : Matrix n n ℂ) * A = 0)
     (hB₀ : Bᴴ * (signMatrix s : Matrix n n ℂ) * B = 0) :
     ∃ κ ∈ (maxCompactU s : Set (USign s)), (κ : Matrix n n ℂ) * A = B := by
-  -- An isotropic subspace is the graph of an isometry between the coordinates of sign 1 and those
-  -- of sign -1: the rows of either sign of such a frame have the Gram matrix ½.
   let rows (ε : ℤˣ) (X : Matrix n p ℂ) : Matrix {i : n // s i = ε} p ℂ := X.submatrix (↑) id
-  -- So for each sign a unitary matrix carries the rows of A to the rows of B.
-  have h_witt (ε : ℤˣ) : ∃ g : U (1 : Matrix {i : n // s i = ε} {i : n // s i = ε} ℂ),
-      g.val.val * rows ε A = rows ε B := by
-    have ha := (twice_gram_signRows hA₀ ε).trans hA
-    have hb := (twice_gram_signRows hB₀ ε).trans hB
-    refine witt ⟨.I, by simp⟩ (by simp) isUnit_one ⟨_, ha⟩ ⟨_, hb⟩ ?_
-    simpa [rows, Matrix.smul_mul, smul_right_inj (two_ne_zero' ℂ)] using ha.trans hb.symm
-  choose g hg using h_witt
+  -- For each sign a unitary matrix carries the rows of A to the rows of B.
+  choose g hg using exists_unitary_signRows_mul_eq hA hB hA₀ hB₀
   -- The two matrices are the diagonal blocks of κ.
   obtain ⟨κ, -, h_blocks⟩ := Orbital.exists_maxCompactU_of_blocks (ε := s) (fun ε ↦ (g ε).val.val)
     fun ε ↦ by simpa [star_eq_conjTranspose] using mem_unitaryGroupOf_iff.1 (g ε).prop
   -- On the rows of sign ε, multiplication by κ is multiplication by its block g ε.
   have h_rows (ε : ℤˣ) : rows ε ((κ : Matrix n n ℂ) * A) = rows ε B := by
-    calc
-      _ = (κ : Matrix n n ℂ).toSquareBlock s ε * rows ε A := by
-        apply submatrix_mul_of_eq_zero_outside _ _ _ _ _ Subtype.val_injective
-        intro i j t ht
-        have h_ne : s i ≠ s t := by simpa [i.property, eq_comm] using ht
-        rw [mem_blockDiagAlg.1 (mem_maxCompactU.1 κ.property) _ _ h_ne, zero_mul]
-      _ = rows ε B := by rw [h_blocks, hg]
+    dsimp only [rows]
+    rw [submatrix_mul_eq_toSquareBlock_mul (mem_maxCompactU.1 κ.property) A ε, h_blocks, hg]
   exact ⟨κ.val, κ.property, Matrix.ext fun i j ↦ congrFun₂ (h_rows (s i)) ⟨i, rfl⟩ j⟩
 
 /-- Two normalised adelic frames isotropic for the signed standard form are carried to one
