@@ -8,6 +8,7 @@ public import New.Spanning.RemainingTerms.Data
 public import New.Spanning.Unfolding.Climbing
 import Lib.General.LinearAlgebra.MatrixPolynomials
 import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 
 /-!
 # The cut: from the lattice of a link to the vectors common to two links
@@ -356,7 +357,7 @@ lemma gram_linkMetric_eq_gram_toRows₁ {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.M
     mᴴ * S.linkMetric * m = m.toRows₁.toRows₁ᴴ * m.toRows₁.toRows₁ := by
   -- The two Gram forms agree on the link, so their mean is the source Gram form.
   ext i j
-  rw [conjTranspose_mul_mul_apply_eq_dotProduct, linkMetric_form_of_mem_link
+  rw [Matrix.conjTranspose_mul_mul_apply, linkMetric_form_of_mem_link
     (col_mem_of_colSpan_le hm_link i) (col_mem_of_colSpan_le hm_link j),
     dotProduct_positiveGram_mulVec_eq_sum_add]
   simp_all [← Matrix.ext_iff, linkSource, Matrix.mul_apply, middleGram, Nat.Prime.ne_zero]
