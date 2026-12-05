@@ -63,9 +63,11 @@ noncomputable def reducedOrder (f : ℂ_[p]⟦X⟧) : ℕ∞ :=
     Function.invFun (fun g ↦ subst (taylorVia ιₚ C.translatedY) (seriesToCp g)) f
   (expansion.map (residue (valRingCp p))).order
 
+/-- The Taylor series `taylorVia ιₚ C.translatedY` has constant coefficient zero. -/
 lemma constantCoeff_taylorVia_translatedY : constantCoeff (taylorVia ιₚ C.translatedY) = 0 :=
   C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
 
+/-- The Taylor series `taylorVia ιₚ C.translatedY` has linear coefficient one. -/
 lemma coeff_one_taylorVia_translatedY : coeff 1 (taylorVia ιₚ C.translatedY) = 1 :=
   C.isSeriesGenerator_translatedY.coeff_one
 
@@ -190,6 +192,7 @@ lemma insepDegree_eq_one (hα_unit : ‖ιₚ α‖ = 1) : C.insepDegree α = 1 
   · simp [constantCoeff_rescale]
   · simp [coeff_rescale, hα_unit]
 
+/-- The inseparable degree of `α ^ n` is the `n`-th power of the inseparable degree of `α`. -/
 lemma insepDegree_pow (n : ℕ) : C.insepDegree (α ^ n) = C.insepDegree α ^ n := by
   induction n with
   | zero => simpa using C.insepDegree_eq_one (one_mem _) (by simp)
