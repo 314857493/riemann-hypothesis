@@ -236,12 +236,7 @@ lemma tangentCoords_zero : tangentCoords z (0 : mk t ⟶ A) = 0 := sub_self _
 private lemma hasSignature_iff_tauCeti [Fintype ι] [DecidableEq ι]
     {ρ : O →+* B} {b b' : O} {m : O → Matrix ι ι B} :
     HasSignature ρ b b' m ↔ TauCeti.HasSignature ρ m b b' := by
-  rw [TauCeti.hasSignature_iff]
-  constructor
-  · rintro ⟨X, ξ, k, h_unit, h_eigen, h_rank⟩
-    exact ⟨X, ξ, ⟨k, h_unit⟩, h_eigen, h_rank⟩
-  · rintro ⟨X, ξ, ⟨k, h_unit⟩, h_eigen, h_rank⟩
-    exact ⟨X, ξ, k, h_unit, h_eigen, h_rank⟩
+  simp only [HasSignature, TauCeti.hasSignature_iff, exists_and_right]
 
 /-- Let `ρ : O → B` be a ring map, `b, b'` elements of `O`, and `m(a)` square matrices over `B`
 indexed by `ι`. `New.HasSignature` means that some vector `X` with a unit coordinate has
