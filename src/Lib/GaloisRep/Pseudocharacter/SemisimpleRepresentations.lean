@@ -16,7 +16,6 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Character.OfGL
-import TauCeti.LinearAlgebra.Matrix.Trace.Realization
 public import TauCeti.RepresentationTheory.Character.Twist
 import TauCeti.RepresentationTheory.Continuous.FromCharacter
 public import TauCeti.RepresentationTheory.OfGL
@@ -75,7 +74,6 @@ For a map `ρ : G →* B` into a finite-dimensional algebra, semisimplicity is u
 subgroup as an algebra map out of a product `New.PiMatrix` of matrix algebras. Maps out of such a
 product are compared through the matrix units `New.piMatrixUnit`.
 
-* `New.exists_rep_of_trace`: a tracial form with natural values at the matrix units is a character.
 * `New.IsTraceNondeg.comp`: restriction to a normal subgroup stays semisimple (Clifford).
 -/
 
@@ -180,26 +178,6 @@ lemma IsTraceNondeg.of_span_piMatrix [CharZero k]
   have idem_zero : f' (c * a) = 0 :=
     Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero (idem.map f') (trace_zero c)
   rw [← hb, map_mul, idem_zero, mul_zero]
-
-/-- Let `k` be an algebraically closed field of characteristic zero, and let `s : G →* PiMatrix k d`
-be a homomorphism into the product ∏_i M_{d_i}(k) of matrix algebras whose image spans the product.
-Let `τ` be a `k`-linear form on the product with `τ (x * y) = τ (y * x)`, taking a natural number
-value on `piMatrixUnit i` (the matrix unit E_00 in factor `i`, zero elsewhere) for each `i`, and
-with `τ 1 = card n`. Then there is a representation `r : G →* GL n k` with trace `τ ∘ s` whose trace
-form is non-degenerate on the span of the `r g`, meaning any `x` in that span with
-`tr (x * r g) = 0` for all `g` is zero. -/
-lemma exists_rep_of_trace [CharZero k]
-    {s : G →* PiMatrix k d} (h_span : span k (Set.range s) = ⊤)
-    (τ : PiMatrix k d →ₗ[k] k) (h_comm : ∀ x y : PiMatrix k d, τ (x * y) = τ (y * x))
-    (h_nat : ∀ i : Fin m, ∃ c : ℕ, τ (piMatrixUnit i) = c) (h_one : τ 1 = Fintype.card n) :
-    ∃ r : G →* GL n k, IsTraceNondeg r ∧ ∀ g : G, (r g).val.trace = τ (s g) := by
-  have h_diag (i : Fin m) (b : Fin (d i)) : ∃ c : ℕ, τ (Pi.single i (Matrix.single b b 1)) = c := by
-    obtain ⟨c, hc⟩ := h_nat i
-    refine ⟨c, ?_⟩
-    have h_swap := h_comm (piMatrixUnit i b 0) (piMatrixUnit i 0 b)
-    simpa [piMatrixUnit, ← single_mul_left, hc] using h_swap
-  obtain ⟨φ, hφ⟩ := τ.exists_algHom_trace_eq_pi_matrix h_comm h_diag h_one
-  exact ⟨.toHomUnits (.comp φ s), .of_span_piMatrix φ h_span (by simp), fun g ↦ by simp [hφ]⟩
 
 /-! ### Intertwiners between algebra maps -/
 
