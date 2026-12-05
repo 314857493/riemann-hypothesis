@@ -466,6 +466,83 @@ section PositiveType
 variable [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [WeilData E]
   (u : S.ResidueGL → V)
 
+open scoped Classical in
+/-- The finite set of elements of `S.ResidueGL` fixing the frame vector `d` at `w`. -/
+private noncomputable abbrev vectorFixerFinset (w : S.chosenPlaces 0) (d : S.FrameVector w) :
+    Finset S.ResidueGL :=
+  univ.filter (· ∈ S.vectorFixer w d)
+
+/-- The finite set of chosen places at which the partial assignment `v` specifies a frame vector. -/
+private abbrev fixedPlaces (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) :
+    Finset (S.chosenPlaces 0) :=
+  {w | (v w).isSome}
+
+/-- Extend a partial assignment `v` of frame vectors to all chosen places by a default vector. -/
+private noncomputable abbrev fixedVectors (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w))
+    (w : S.chosenPlaces 0) : S.FrameVector w :=
+  (v w).getD (true, ⟨1, one_ne_zero⟩)
+
+open scoped Classical in
+omit [S.IsAdmissible] [WeilData E] in
+/-- The partial intersection of `S.vectorFixerFinset` along a partial assignment `v` is the
+stabilizer subgroup `S.fixer (S.fixedPlaces v) (S.fixedVectors v)`. -/
+private lemma partialIntersection_vectorFixerFinset
+    (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) :
+    univ.partialIntersection S.vectorFixerFinset v =
+      univ.filter (· ∈ S.fixer (S.fixedPlaces v) (S.fixedVectors v)) := by
+  ext s
+  simp only [mem_partialIntersection, mem_filter, mem_univ, true_and, mem_fixer, vectorFixerFinset,
+    fixedPlaces, fixedVectors]
+  refine ⟨fun h w hw ↦ ?_, fun h w d hd ↦ ?_⟩
+  · cases hv : v w with
+    | none => simp [hv] at hw
+    | some d => simpa [hv] using h w d hv
+  · simpa [hd] using h w (by simp [hd])
+
+open scoped Classical in
+omit [S.IsAdmissible] [WeilData E] in
+/-- For a non-negative positive-type function `β` on `S.ResidueGL`, if every frame-vector stabilizer
+at `w` carries at most a `S.b ^ (-6 k)` share of `β` over a partial intersection `I`, then the
+non-open elements in `I` carry at most a `S.b ^ (-4)` share. -/
+private lemma sum_sdiff_isOpenElement_le_of_light {β : S.ResidueGL → ℝ}
+    (h_nonneg : ∀ s : S.ResidueGL, 0 ≤ β s)
+    (h_posType : ∀ a b : S.ResidueGL, ⟪u a, u b⟫_ℂ = β (a⁻¹ * b))
+    (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) (w : S.chosenPlaces 0)
+    (hlight : ∀ d : S.FrameVector w,
+      S.b ^ (6 * 𝔰.k) *
+          ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ S.vectorFixerFinset w d, β s ≤
+        ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s) :
+    ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v \ univ.filter S.IsOpenElement, β s ≤
+      (∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s) / S.b ^ 4 := by
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_sub : ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s =
+      ∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v), β s.val := by
+    rw [S.partialIntersection_vectorFixerFinset]
+    exact sum_subtype _ (by simp) β
+  have h_sdiff :
+      ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v \ univ.filter S.IsOpenElement, β s =
+        ∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v) with ¬S.IsOpenElement s.val,
+          β s.val := by
+    rw [S.partialIntersection_vectorFixerFinset]
+    refine (Finset.sum_congr
+      (s₂ := univ.filter fun s ↦
+        s ∈ S.fixer (S.fixedPlaces v) (S.fixedVectors v) ∧ ¬S.IsOpenElement s)
+      (by ext s; simp) fun _ _ ↦ rfl).trans ?_
+    convert (sum_subgroup_filter _ (fun s ↦ ¬S.IsOpenElement s) β).symm
+  have h_vf (d : S.FrameVector w) :
+      ∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v) with s.val ∈ S.vectorFixer w d, β s.val ≤
+        (∑ s : S.fixer (S.fixedPlaces v) (S.fixedVectors v), β s.val) / S.b ^ (6 * 𝔰.k) := by
+    rw [← h_sub, le_div_iff₀' (by positivity), sum_subgroup_filter]
+    have h_eq :
+        ∑ s with s ∈ S.fixer (S.fixedPlaces v) (S.fixedVectors v) ∧ s ∈ S.vectorFixer w d, β s =
+          ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ S.vectorFixerFinset w d, β s := by
+      rw [S.partialIntersection_vectorFixerFinset]
+      exact sum_congr (by ext s; simp [vectorFixerFinset]) fun _ _ ↦ rfl
+    rw [h_eq]
+    exact hlight d
+  rw [h_sdiff, h_sub, div_eq_inv_mul]
+  exact sum_not_isOpenElement_le h_nonneg h_posType h_vf
+
 /-- Let the filling `S` over the CM field `E` be admissible (`IsAdmissible`) and assume Weil data on
 `E`, which include a primitive `5040`-th root of unity. If `s ↦ ‖P_s‖²` has positive type, that is,
 `‖P_(x⁻¹ y)‖² = ⟪u x, u y⟫` for vectors `u x` of an inner product space, and `‖P_1‖² ≤ 2 D_X`, then
@@ -482,77 +559,43 @@ theorem sum_secondMoment_le
   let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
   have h_nonneg (s : S.ResidueGL) : 0 ≤ β s := secondMoment_nonneg
   set stabFactor : ℝ := S.b ^ (6 * 𝔰.k)
-  let A (w : S.chosenPlaces 0) (d : S.FrameVector w) : Finset S.ResidueGL :=
-    univ.filter (· ∈ S.vectorFixer w d)
   let U : Finset S.ResidueGL := univ.filter S.IsOpenElement
-  let places (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) : Finset (S.chosenPlaces 0) :=
-    {w | (v w).isSome}
-  let vectors (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w))
-      (w : S.chosenPlaces 0) : S.FrameVector w :=
-    (v w).getD (true, ⟨1, one_ne_zero⟩)
-  have h_part (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) :
-      univ.partialIntersection A v = univ.filter (· ∈ S.fixer (places v) (vectors v)) := by
-    ext s
-    simp only [mem_partialIntersection, mem_filter, mem_univ, true_and, mem_fixer, A, places,
-      vectors]
-    refine ⟨fun h w hw ↦ ?_, fun h w d hd ↦ ?_⟩
-    · cases hv : v w with
-      | none => simp [hv] at hw
-      | some d => simpa [hv] using h w d hv
-    · simpa [hd] using h w (by simp [hd])
-  refine TauCeti.Bessel.sum_secondMoment_le A U β (sum_nonneg fun s _ ↦ h_nonneg s)
+  refine TauCeti.Bessel.sum_secondMoment_le S.vectorFixerFinset U β
+    (sum_nonneg fun s _ ↦ h_nonneg s)
     (r := stabFactor) (b := S.b) (C := S.mainSecondMoment) (by positivity)
     (by grw [← hb]; norm_num) (fun v hv ↦ ?_) (fun v _ _ ↦ ?_) (fun v w _ hlight ↦ ?_)
   · -- If every place is fixed, positive type bounds each term by its value at the identity.
-    have h_univ : places v = univ :=
-      eq_univ_iff_forall.2 fun w ↦ by simpa [places] using Option.isSome_iff_ne_none.2 (hv w)
-    have h_le : ∑ s ∈ univ.partialIntersection A v, β s ≤
+    have h_univ : S.fixedPlaces v = univ :=
+      eq_univ_iff_forall.2 fun w ↦ by simpa [fixedPlaces] using Option.isSome_iff_ne_none.2 (hv w)
+    have h_le : ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s ≤
         stabFactor⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment := by
-      rw [h_part, h_univ, show ∑ s with s ∈ S.fixer univ (vectors v), β s =
-          secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ (vectors v)) from
+      rw [S.partialIntersection_vectorFixerFinset, h_univ,
+        show ∑ s with s ∈ S.fixer univ (S.fixedVectors v), β s =
+          secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ (S.fixedVectors v)) from
         (secondMoment_eq_sum_secondMoment_singleton _
-          (S.fixer univ (vectors v) : Set S.ResidueGL)).symm]
-      exact secondMoment_fixer_univ_le (vectors v) fun s ↦
+          (S.fixer univ (S.fixedVectors v) : Set S.ResidueGL)).symm]
+      exact secondMoment_fixer_univ_le (S.fixedVectors v) fun s ↦
         (le_apply_one_of_inner_eq (β := β) h_posType s).trans h_one
-    calc stabFactor ^ #(places v) * ∑ s ∈ univ.partialIntersection A v, β s
+    calc stabFactor ^ #(S.fixedPlaces v) * ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v, β s
         ≤ stabFactor ^ #(univ : Finset (S.chosenPlaces 0)) *
             (stabFactor⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment) := by
           rw [h_univ]; gcongr
       _ = S.mainSecondMoment := by rw [inv_pow]; field
   · -- On the open elements, use the open-cell second-moment estimate for `S.fixer`.
-    have h_open : ∑ s ∈ univ.partialIntersection A v ∩ U, β s ≤
-        (1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(places v) * S.mainSecondMoment) := by
-      refine le_trans (le_of_eq ?_) (secondMoment_fixer_isOpenElement_le (places v) (vectors v))
-      rw [h_part, secondMoment_eq_sum_secondMoment_singleton]
+    have h_open : ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ U, β s ≤
+        (1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(S.fixedPlaces v) * S.mainSecondMoment) := by
+      refine le_trans (le_of_eq ?_)
+        (secondMoment_fixer_isOpenElement_le (S.fixedPlaces v) (S.fixedVectors v))
+      rw [S.partialIntersection_vectorFixerFinset, secondMoment_eq_sum_secondMoment_singleton]
       refine sum_congr (by ext s; simp [U]) fun _ _ ↦ rfl
-    calc stabFactor ^ #(places v) * ∑ s ∈ univ.partialIntersection A v ∩ U, β s
-        ≤ stabFactor ^ #(places v) *
-            ((1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(places v) * S.mainSecondMoment)) := by gcongr
+    calc stabFactor ^ #(S.fixedPlaces v) *
+          ∑ s ∈ univ.partialIntersection S.vectorFixerFinset v ∩ U, β s
+        ≤ stabFactor ^ #(S.fixedPlaces v) *
+            ((1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(S.fixedPlaces v) * S.mainSecondMoment)) := by
+          gcongr
       _ = (1 + 4 / S.b ^ 4) * S.mainSecondMoment := by rw [inv_pow]; field
   · -- Off the open elements, bound the complement via the smallness of stabilizers at `w`.
-    have h_sub : ∑ s ∈ univ.partialIntersection A v, β s =
-        ∑ s : S.fixer (places v) (vectors v), β s.val := by
-      rw [h_part]
-      exact sum_subtype _ (by simp) β
-    have h_sdiff : ∑ s ∈ univ.partialIntersection A v \ U, β s =
-        ∑ s : S.fixer (places v) (vectors v) with ¬S.IsOpenElement s.val, β s.val := by
-      rw [h_part]
-      refine (Finset.sum_congr
-        (s₂ := univ.filter fun s ↦ s ∈ S.fixer (places v) (vectors v) ∧ ¬S.IsOpenElement s)
-        (by ext s; simp [U]) fun _ _ ↦ rfl).trans ?_
-      convert (sum_subgroup_filter _ (fun s ↦ ¬S.IsOpenElement s) β).symm
-    have h_vf (d : S.FrameVector w) :
-        ∑ s : S.fixer (places v) (vectors v) with s.val ∈ S.vectorFixer w d, β s.val ≤
-          (∑ s : S.fixer (places v) (vectors v), β s.val) / stabFactor := by
-      rw [← h_sub, le_div_iff₀' (by positivity), sum_subgroup_filter]
-      have h_eq : ∑ s with s ∈ S.fixer (places v) (vectors v) ∧ s ∈ S.vectorFixer w d, β s =
-          ∑ s ∈ univ.partialIntersection A v ∩ A w d, β s := by
-        rw [h_part]
-        exact sum_congr (by ext s; simp [A]) fun _ _ ↦ rfl
-      rw [h_eq]
-      exact hlight d
-    rw [h_sdiff, h_sub, div_eq_inv_mul]
-    exact sum_not_isOpenElement_le h_nonneg h_posType h_vf
+    exact S.sum_sdiff_isOpenElement_le_of_light u h_nonneg h_posType v w hlight
 
 end PositiveType
 
