@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Finsupp.Pointwise
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.InertPrimeCoupling
+import TauCeti.NumberTheory.Padics.Coupling.Degrees
 public import New.Derivatives.Sharpness.Couplings
 public import New.Derivatives.Sharpness.NearPairs
 import New.Reduction.Data.LevelAndTwists
@@ -432,29 +433,22 @@ lemma powerDegree_add_partnerDegree_le_of_isNearPair [hp : Fact p.Prime]
     {Φ₀ : Finset D.Φ} {e j : D.Φ → ℕ} (he : ∀ τ ∈ Φ₀, D.IsNearPair p τ (e τ))
     (hj : ∀ τ ∈ Φ₀, j τ = l (τ, ()) / p ^ e τ) :
     powerDegree p Φ₀ e j + partnerDegree (P.partner D.towerExp p) Φ₀ e j ≤ l := by
-  rintro ⟨t, ⟨⟩⟩
-  rw [Finsupp.add_apply]
-  let dest := fun τ ↦ P.partner D.towerExp p (e τ) τ
-  have inj : Set.InjOn dest Φ₀ := fun a ha b hb h ↦
-    ((he a ha).eq_and_eq_of_partner_eq hp.out hk (he b hb) h).1
-  by_cases reached : t ∈ Φ₀.image dest
-  · obtain ⟨τ, hτ, rfl⟩ := mem_image.1 reached
-    -- A partner is not a start, so its entire degree comes from its unique incoming pair.
-    have outside : dest τ ∉ Φ₀ := fun h ↦
-      (he τ hτ).end_ne_start hp.out hk (he _ h) rfl
-    rw [powerDegree_apply_of_notMem outside, zero_add, partnerDegree_apply_of_injOn inj hτ,
-      ← cast_le (α := ℝ)]
-    have h_pow : (2 : ℝ) ≤ p ^ e τ :=
-      mod_cast hp.out.two_le.trans (le_self_pow (he τ hτ).pos.ne' p)
-    -- At the partner, j τ ≤ 2 b / p ^ (e τ) ≤ b ≤ l (dest τ, ()).
-    calc (j τ : ℝ) ≤ 2 * D.b / 2 := by
-           grw [hj τ hτ, cast_div_le, D.le_two_mul_b hl, cast_pow, ← h_pow]
-      _ ≤ D.weight (dest τ) := by linarith [D.b_le_weight (he τ hτ).end_mem]
-      _ ≤ l (dest τ, ()) := hl.weight_le _
-  · rw [partnerDegree_apply_of_notMem_image reached, add_zero]
-    by_cases ht : t ∈ Φ₀
-    · simpa [powerDegree_apply_of_mem ht, hj t ht] using mul_div_le (l (t, ())) (p ^ e t)
-    · simp [powerDegree_apply_of_notMem ht]
+  let src : Φ₀ ↪ D.Φ × Unit := ⟨fun τ ↦ (τ.1, ()), fun _ _ h ↦ Subtype.ext (Prod.mk.inj h).1⟩
+  let dst : Φ₀ ↪ D.Φ × Unit := ⟨fun τ ↦ (P.partner D.towerExp p (e τ) τ, ()), fun a b h ↦
+    Subtype.ext ((he a a.2).eq_and_eq_of_partner_eq hp.out hk (he b b.2) (Prod.mk.inj h).1).1⟩
+  -- A partner is never a start, so its entire degree comes from its unique incoming pair.
+  have hdisj : Disjoint (Set.range src) (Set.range dst) := Set.disjoint_left.2 fun _ ⟨a, ha⟩
+    ⟨b, hb⟩ ↦ (he b b.2).end_ne_start hp.out hk (he a a.2) (Prod.mk.inj (hb.trans ha.symm)).1
+  rw [powerDegree, partnerDegree, ← sum_add_distrib, ← sum_coe_sort Φ₀,
+    sum_congr rfl fun τ _ ↦ by simp only [hj τ τ.2]; rfl]
+  -- Each start satisfies `l ≤ 2 b` and each partner satisfies `b ≤ l`, giving `j τ ≤ b ≤ l`.
+  exact TauCeti.sum_couplingDegrees_le_of_bounds src dst hdisj (fun τ ↦ p ^ e τ)
+    (fun τ ↦ hp.out.two_le.trans (le_self_pow (he τ τ.2).pos.ne' p)) l (b := D.natB)
+    (fun τ ↦ by have h := D.le_two_mul_b hl (src τ); rw [← D.cast_natB] at h; exact_mod_cast h)
+    (fun τ ↦ by
+      have h := (D.b_le_weight (he τ τ.2).end_mem).trans (hl.weight_le _)
+      rw [← D.cast_natB] at h
+      exact_mod_cast h)
 
 end NearWeights
 
