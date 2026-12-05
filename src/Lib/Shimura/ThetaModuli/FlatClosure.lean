@@ -383,19 +383,19 @@ private lemma flat_of_exists_restrictSupport_of_eq_zero {S : ℕ → Set (J →�
   exact ⟨n, a, mk T ∘ y, hx_sum, hy_b⟩
 
 omit [IsLocalHom φ] in
-/-- Let `S j` be finite sets of exponents such that every polynomial over `A` of total degree at
-most `j` is congruent modulo `T ⊓ φ⁻¹ I₀` to one supported on `S j`, every polynomial over `k` of
-total degree at most `j` is congruent modulo `T.map (map φ)` to one supported on `S j`, no nonzero
-polynomial over `A` supported on `S j` lies in `T`, and `#(S j)` is at most the `k`-dimension of
-the image of `restrictSupport k (S j)` modulo `I₀`. Then `I₀ = T.map (MvPolynomial.map φ)`. -/
-private lemma eq_map_of_exists_restrictSupport {I₀ : Ideal (MvPolynomial J k)}
-    {S : ℕ → Set (J →₀ ℕ)} (h_fin : ∀ j : ℕ, Finite (S j))
+/-- Let `T₀ ≤ T` be an ideal whose reduction along `φ` lies in `I₀`, and let `S j` be finite sets of
+exponents such that every polynomial over `A` of total degree at most `j` is congruent modulo `T₀`
+to one supported on `S j`, every polynomial over `k` of total degree at most `j` is congruent modulo
+`T.map (map φ)` to one supported on `S j`, no nonzero polynomial over `A` supported on `S j` lies in
+`T`, and `#(S j)` is at most the `k`-dimension of the image of `restrictSupport k (S j)` modulo
+`I₀`. Then `I₀ = T.map (MvPolynomial.map φ)`. -/
+private lemma eq_map_of_exists_restrictSupport {T₀ : Ideal (MvPolynomial J A)}
+    {I₀ : Ideal (MvPolynomial J k)} {S : ℕ → Set (J →₀ ℕ)} (h_fin : ∀ j : ℕ, Finite (S j))
+    (hT₀_le : T₀ ≤ T) (h_reduce₀ : ∀ f ∈ T₀, MvPolynomial.map φ f ∈ I₀)
     (h_span_T₀ : ∀ (j : ℕ) (x : MvPolynomial J A), x.totalDegree ≤ j →
-      ∃ s ∈ restrictSupport A (S j),
-        mkₐ A (T ⊓ I₀.comap (map φ)) s = mkₐ A (T ⊓ I₀.comap (map φ)) x)
+      ∃ s ∈ restrictSupport A (S j), mkₐ A T₀ s = mkₐ A T₀ x)
     (h_span_map : ∀ (j : ℕ) (x : MvPolynomial J k), x.totalDegree ≤ j →
-      ∃ s ∈ restrictSupport k (S j),
-        mkₐ k (T.map (map φ)) s = mkₐ k (T.map (map φ)) x)
+      ∃ s ∈ restrictSupport k (S j), mkₐ k (T.map (map φ)) s = mkₐ k (T.map (map φ)) x)
     (h_free : ∀ (j : ℕ) (s : MvPolynomial J A), s ∈ restrictSupport A (S j) → s ∈ T → s = 0)
     (h_card_le : ∀ j : ℕ, (S j).ncard ≤ finrank k (imageMod I₀ (restrictSupport k (S j)))) :
     I₀ = T.map (MvPolynomial.map φ) := by
@@ -403,10 +403,9 @@ private lemma eq_map_of_exists_restrictSupport {I₀ : Ideal (MvPolynomial J k)}
   have h_le : T.map (map φ) ≤ I₀ := by
     refine T.map_le_of_le_comap fun f hf ↦ ?_
     obtain ⟨s, hs, hsf⟩ := h_span_T₀ f.totalDegree f f.totalDegree.le_refl
-    have hs0 : s = 0 :=
-      h_free _ s hs ((T.sub_mem_iff_left hf).mp ((Ideal.mem_inf.mp (Ideal.Quotient.eq.mp hsf)).1))
+    have hs0 : s = 0 := h_free _ s hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
     rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
-    exact Ideal.mem_comap.mpr (Ideal.mem_comap.mp (Ideal.mem_inf.mp hsf).2)
+    exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
   refine h_le.antisymm' fun f hf ↦ ?_
   -- The remainder of `f ∈ I₀` modulo the image of `T` lies in `I₀`, so is zero.
   obtain ⟨s, hs, hsf⟩ := h_span_map f.totalDegree f f.totalDegree.le_refl
@@ -482,6 +481,7 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
     simp [← coeff_map, h_map]
   refine ⟨?_, ?_⟩
   · exact eq_map_of_exists_restrictSupport φ T (S := fun j ↦ std (r ^ j)) (fun _ ↦ h_fin _)
+      hT₀_le h_reduce₀
       (fun _ _ hx ↦ h_span (ρ := RingHom.id A) (N := T₀) (by simp [MvPolynomial.map_id]) hx)
       (fun _ _ hx ↦ h_span (N := T.map (map φ))
         (fun g hg ↦ T.mem_map_of_mem (map φ) (hT₀_le hg)) hx)
