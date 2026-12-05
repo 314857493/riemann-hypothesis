@@ -270,6 +270,14 @@ private lemma IsConjSelfDual.trace_withConjInv_pow_mul {u : GalRep ℓ D.E n}
   simpa [idOrConjInv, cyclotomicInv, trace_mul_comm _⁻¹, O.val.smul_def] using
     hu.trace_conj ((f j)⁻¹ ^ i * conjGal g)
 
+/-- An `S`-submodule `𝒥` of `Y → MvPolynomial K (PadicAlgCl ℓ)` is closed under scalar
+multiplication by elements of `O`. -/
+private lemma smul_mem_of_mem_submodule {S : Subalgebra O (Y → MvPolynomial K (PadicAlgCl ℓ))}
+    {𝒥 : Submodule S (Y → MvPolynomial K (PadicAlgCl ℓ))} (c : ↑O)
+    {f : Y → MvPolynomial K (PadicAlgCl ℓ)} (hf : f ∈ 𝒥) : c • f ∈ 𝒥 := by
+  rw [Algebra.smul_def]
+  exact 𝒥.smul_mem ⟨_, S.algebraMap_mem c⟩ hf
+
 /-- Expanding `G : O[X]` in powers, if each power trace `tr ((u x φ₁)^i * u x g)` equals
 `((1 + m * d i) * c) • tr ((u x φ₂)^i * u x g')` and every scaled trace
 `x ↦ C (m • tr (u x (φ₂^i * g')))` lies in the `S`-submodule `𝒥`, then
@@ -303,9 +311,7 @@ private lemma exists_trace_aeval_eq_smul_add
       funext x
       simp [err, Subalgebra.smul_def, MvPolynomial.smul_eq_C_mul]
     rw [h_expand]
-    refine sum_mem fun i _ ↦ ?_
-    rw [Algebra.smul_def]
-    exact 𝒥.smul_mem ⟨_, S.algebraMap_mem _⟩ (h_mem i)
+    exact sum_mem fun i _ ↦ smul_mem_of_mem_submodule _ (h_mem i)
 
 /-- Let every `u x` be conjugate self-dual with twist `t`. Let `w j` be new places with tame
 generators `τ j` and elements `φ j` that fix the `ℓ ^ ν`-th roots of unity. Let `𝒥` be a trace
@@ -343,10 +349,6 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
   have h_φ (i : ℕ) (x : Y) : ((u x (withConjInv φ k)).val ^ i * u x g).trace =
       ((1 + ℓ ^ ν * d ((t - 1) * i)) * χ g ^ (t - 1)) • ((u x (φ j)).val ^ i * u x g').trace := by
     simpa [mul_pow, ← pow_mul', ← hd] using h_dual φ i x
-  have h_smul (c : ↑O) {f : Y → MvPolynomial K (PadicAlgCl ℓ)} (hf : f ∈ 𝒥) :
-      c • f ∈ 𝒥 := by
-    rw [Algebra.smul_def]
-    exact 𝒥.smul_mem ⟨_, S.algebraMap_mem c⟩ hf
   let G : O[X] := (X - 1) * H j
   obtain ⟨err, h_G : ∀ x : Y, (aeval (u x (withConjInv φ k)).val G * u x g).trace =
       χ g ^ (t - 1) • ((aeval (u x (φ j)).val G * u x g').trace + err x),
@@ -366,7 +368,7 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
     ring
   change rel (withConjInv τ k) (withConjInv φ k) g ∈ 𝒥
   rw [h_new]
-  exact h_smul _ (sub_mem h_old h_X_err)
+  exact smul_mem_of_mem_submodule _ (sub_mem h_old h_X_err)
 
 /-- A subalgebra over the integers of `ℚ̄_ℓ`, read as a subalgebra over a coefficient ring. -/
 abbrev restrictToCoeffRing {A : Type} [CommRing A] [Algebra (PadicAlgCl ℓ) A]
