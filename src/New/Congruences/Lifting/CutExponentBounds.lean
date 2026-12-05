@@ -965,6 +965,23 @@ lemma _root_.New.Lift.KummerChart.Letter.IsNearestCut.hasSignBefore_or_isLongGap
     · rfl
     · exact by_contra fun h_sign ↦ h_opposite ⟨by omega, h_sign⟩
 
+/-- On an unramified chart with `p ≥ 5` and a two-size pattern `(T, b, G)` whose shifts are
+`b / p - 7 K` before a `b`-letter and `0` before a thin letter, every cut `s i < β i` is a killing
+cut for `J = 1`, `ω = G + W`, `s₀ = b / p + 12 K`, and any `κ ≥ 19 K`. -/
+private lemma isKillingCut_of_two_sizes {T : k.Letter → Prop} {s β : k.Letter → ℕ}
+    {W b G K κ : ℕ} (hk : k.IsUnramified) (hp : 5 ≤ p) (hβ_thin : ∀ i : k.Letter, ¬T i → β i = G)
+    (hs_thick_succ : ∀ i : k.Letter, T (k.letterFrob i) → s i = b / p - 7 * K)
+    (hs_thin_succ : ∀ i : k.Letter, ¬T (k.letterFrob i) → s i = 0) (hκ : 19 * K ≤ κ)
+    {i : k.Letter} (hi : s i < β i) :
+    i.IsKillingCut s β W 1 (G + W) (b / p + 12 * K) κ := by
+  by_cases h_thick : T (k.letterFrob i)
+  · refine .of_isUnramified hi hk (by omega) ?_
+    rw [hs_thick_succ i h_thick]
+    omega
+  · refine .of_thin (hs_thin_succ i h_thick) fun t ht ↦ ?_
+    obtain rfl : t = 1 := by simpa using ht
+    rw [pow_one, hβ_thin _ h_thick]
+
 /-- Let the Kummer chart `k` over `Γ` be unramified, and let the fixed prime `p` be at least `7`.
 Let the sides `S`, `S'`, paired by `h`, have their jumps at each letter `i` in `[-η, η]` and in
 opposite far windows of signs `∓ε i` and width `V`, which start at `b` at the b-letters (those with
@@ -1001,14 +1018,9 @@ lemma SidePairing.isScaledCupCoboundary_any_pattern {T : k.Letter → Prop} [Dec
       _ ≤ p * K := by omega
   -- A cut with a thin successor has shift `0`; one whose successor is a b-letter has
   -- `s₀ ≤ s i + 19 K`.
-  have h_killing (i : k.Letter) (hi : s i < β i) : i.IsKillingCut s β W 1 (G + W) s₀ κ := by
-    by_cases h_thick : T (k.letterFrob i)
-    · refine .of_isUnramified hi hk (by omega) ?_
-      simp only [s, ite_eq_left h_thick]
-      omega
-    · refine .of_thin (hs_thin_succ i h_thick) fun t ht ↦ ?_
-      obtain rfl : t = 1 := by simpa using ht
-      rw [pow_one, hβ_thin _ h_thick]
+  have h_killing (i : k.Letter) (hi : s i < β i) : i.IsKillingCut s β W 1 (G + W) s₀ κ :=
+    isKillingCut_of_two_sizes hk (by omega) hβ_thin (fun _ h ↦ ite_eq_left h) hs_thin_succ
+      (by omega) hi
   -- Thick letters are cuts, and so are the letters with a thin successor.
   have h_cut_thick (i : k.Letter) (hi : T i) : s i < β i :=
     calc s i ≤ b / p := (hs_le i).trans (Nat.sub_le _ _)
