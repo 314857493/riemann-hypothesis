@@ -82,7 +82,7 @@ theorem mem_blockDiagAlg_one {x : Matrix n n ℂ} : x ∈ blockDiagAlg 1 := by s
 
 /-- The block diagonal projection `blockDiagPart ε x` lies in `blockDiagAlg ε`. -/
 theorem blockDiagPart_mem (x : Matrix n n ℂ) : blockDiagPart ε x ∈ blockDiagAlg ε :=
-  mem_blockDiagAlg.mpr fun i j h_sign ↦ by simp [blockDiagPart, h_sign]
+  mem_blockDiagAlg.mpr fun _ _ h_sign ↦ by simp [blockDiagPart, h_sign]
 
 /-- The matrix inverse of an element `g` of `U(diag ε)` is `J * gᴴ * J`, where
 `J = signMatrix ε`. -/

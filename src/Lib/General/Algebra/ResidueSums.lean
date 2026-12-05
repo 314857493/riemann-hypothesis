@@ -43,6 +43,7 @@ lemma eval_derivative_nodal [CommRing R] (x : ι → R) (i : ι) :
 variable [Field K] {x : ι → K} {F : K[X]} (hx : Function.Injective x)
 include hx
 
+omit [DecidableEq ι] in
 /-- Let `p = nodal univ x` be the monic polynomial with the distinct roots `x i` and let `F` be
 monic of smaller degree. The residues `F (x i) / p' (x i)` of `F / p` add up to `1` if
 `deg F + 1 = deg p` and to `0` otherwise. -/
@@ -50,6 +51,7 @@ theorem sum_eval_div_eval_derivative_nodal (hF : F.Monic)
     (h_degree : F.natDegree < Fintype.card ι) :
     ∑ i : ι, F.eval (x i) / (derivative (nodal univ x)).eval (x i) =
       if F.natDegree + 1 = Fintype.card ι then 1 else 0 := by
+  classical
   -- By Lagrange's formula the sum is the coefficient of `F` in degree `deg p - 1`.
   simp_rw [eval_derivative_nodal]
   rw [← coeff_eq_sum hx.injOn (degree_le_natDegree.trans_lt (Nat.cast_lt.2 h_degree)), card_univ]

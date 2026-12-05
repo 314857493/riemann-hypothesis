@@ -519,7 +519,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n �
 lemma exists_isPeak_of_mem_rapidOfLevel {V : Space E n s} {a : 𝓞 E} {F : G E s → ℂ}
     (hF : F ∈ rapidOfLevel V a) (hF₀ : F ≠ 0) : ∃ g : G E s, IsPeak F g := by
   obtain ⟨h_rapid, _⟩ := Submodule.mem_inf.1 hF
-  obtain ⟨C, hC⟩ := h_rapid.2.bounded
+  obtain ⟨_, hC⟩ := h_rapid.2.bounded
   exact exists_isPeak hC hF₀
 
 /-- For positive `η i`, the product of `c i / √(1 + im z * η i)` over a nonempty finite type tends
@@ -803,7 +803,7 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
       h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
-      (fun h ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
+      (fun _ ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
   nlinarith [hg.half_lt,
     exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]

@@ -558,7 +558,7 @@ theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb 
     rwa [Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hb'.2), Matrix.mul_one] at h_prod
   have char_mul : diagChar u (t * b') = diagChar u b' * diagChar u t := by
     rw [diagChar, diagChar, diagChar, mul_comm]
-    exact (Finset.prod_congr rfl fun i _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
+    exact (Finset.prod_congr rfl fun _ _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
       prod_mul_distrib
   rw [hx.coef_mul_triangular ho hc h t ht, smul_smul, char_mul]
 
