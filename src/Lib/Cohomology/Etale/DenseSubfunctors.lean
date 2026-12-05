@@ -6,7 +6,9 @@ import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.CommSq
 import Mathlib.CategoryTheory.Limits.Types.Multicoequalizer
 import Mathlib.RingTheory.LocalProperties.Reduced
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 public import Lib.Cohomology.Etale.BijectiveComparisons
+import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 
 /-!
 # Dense subfunctors, Mayer–Vietoris and partitions along idempotents
@@ -17,9 +19,9 @@ equivalence for F (`New.Variety.IsCohomEquiv`) if it induces bijections on all E
 subfunctor U of Y is dense (`New.Variety.IsCohomDense`) if, over every point h_A → Y with h_A =
 Hom(A,−), the inclusion of the preimage of U is an equivalence. The Mayer–Vietoris sequence, the
 calculus of dense subfunctors and closed classes of functors are used to cut functors into pieces.
-When ι attaches commutative rings to objects and `New.Variety.HasPartitions ι F` holds, partitions
-along idempotents are dense. Locally constant coefficients on test rings satisfy
-`New.Variety.HasPartitions`.
+When ι attaches commutative rings to objects and `CategoryTheory.HasPartitions ι F` holds,
+partitions along idempotents are dense. Locally constant coefficients on test rings satisfy
+`CategoryTheory.HasPartitions`.
 
 ## Main definitions and results
 
@@ -27,9 +29,9 @@ along idempotents are dense. Locally constant coefficients on test rings satisfy
 * `New.Variety.IsCohomDense.isCohomEquiv`: the inclusion of a dense subfunctor is an equivalence.
 * `New.Variety.IsClosedClass.freeAb_iSup`: if a closed class contains ℤ[V] for all V in a set of
   subfunctors closed under intersection, it contains ℤ[-] of their finite unions (Mayer–Vietoris).
-* `New.Variety.HasPartitions.isCohomDense_partition`: for an idempotent `e`, the maps that kill `e`
-  or `1 - e` are dense.
-* `New.Variety.HasPartitions.hasZariskiDescent`: Zariski descent for rings `κ` that receive an
+* `CategoryTheory.HasPartitions.isCohomDense_partition`: for an idempotent `e`, the maps that kill
+  `e` or `1 - e` are dense.
+* `CategoryTheory.HasPartitions.hasZariskiDescent`: Zariski descent for rings `κ` that receive an
   injective map from `ι`, when any two elements of `κ` are comparable for divisibility after a cut
   along an idempotent of `ι`.
 * `New.Variety.IsCohomDense.isCohomEquiv_of_fromPreimage`: a map is an equivalence if it is one over
@@ -41,8 +43,9 @@ Notions from other files:
 * `New.Variety.IsClosedClass`: a class of functors C → Ab that contains every zero functor and, for
   a short exact sequence whose first term lies in it, contains the middle term exactly when it
   contains the last.
-* `New.Variety.HasPartitions`: Each idempotent e ≠ 1 of ι(A) has a `New.Variety.IsQuotientByElem`
-  A → B, and ι(A) ≅ ι(B₁) × ι(B₂) via maps A → B₁, B₂ implies F(A) ≅ F(B₁) × F(B₂).
+* `CategoryTheory.HasPartitions` (Tau Ceti): each idempotent e ≠ 1 of ι(A) is killed by a universal
+  map A → B with ι(B) = ι(A) ⧸ (e), and ι(A) ≅ ι(B₁) × ι(B₂) via maps A → B₁, B₂ implies
+  F(A) ≅ F(B₁) × F(B₂).
 
 ## Relation to the literature
 
@@ -59,6 +62,8 @@ open CategoryTheory Limits Subfunctor IsCohomEquiv Comparison Types biprod Short
 
 variable {C : Type _} [Category C] {F} {Y E : C ⥤ Type 1} {U V : Subfunctor Y} {g : E ⟶ Y}
 
+/-- If each component map `g A` is injective, then the natural transformation `g` is a
+monomorphism. -/
 lemma mono_of_app_injective (h : ∀ A : C, Function.Injective (g A)) : Mono g := by
   simpa [g.mono_iff_mono_app, mono_iff_injective] using h
 
@@ -72,20 +77,8 @@ lemma mayer_vietoris_shortExact :
         ⟨biprod.lift (freeAb.map ((U ⊓ V).homOfLe inf_le_left))
             (-freeAb.map (homOfLe inf_le_right)),
           biprod.desc (freeAb.map (homOfLe le_sup_left)) (freeAb.map (homOfLe le_sup_right)),
-          w⟩ := by
-  -- The square of `U ⊓ V`, `U`, `V`, `U ⊔ V` is a pushout at each object, and stays one after
-  -- passing to free abelian groups.
-  have h_push :
-      IsPushout (freeAb.map ((U ⊓ V).homOfLe inf_le_left)) (freeAb.map (homOfLe inf_le_right))
-        (freeAb.map (homOfLe le_sup_left)) (freeAb.map (homOfLe le_sup_right)) :=
-    of_forall_isPushout_app fun _ ↦ (isPushout_of_bicartSq ⟨rfl, rfl⟩).map AddCommGrpCat.free
-  refine ⟨h_push.shortComplex.zero, .mk' h_push.exact_shortComplex ?_ (epi_shortComplex_g h_push)⟩
-  -- the first map is a monomorphism, because its first component is
-  have h_mono : Mono (freeAb.map ((U ⊓ V).homOfLe inf_le_left)) := by
-    -- free abelian groups preserve injections; the instance is found once `freeAb` is unfolded
-    delta freeAb
-    infer_instance
-  exact mono_of_mono_fac (biprod.lift_fst _ _)
+          w⟩ :=
+  ⟨(U.mayerVietorisShortComplex V).zero, U.shortExact_mayerVietorisShortComplex V⟩
 
 /-- A monomorphism g : E → Y with image U is an equivalence for F exactly when the inclusion
 U → Y is one. -/
@@ -159,6 +152,8 @@ lemma of_preimage_le (h : IsCohomDense F U) (p : E ⟶ Y) {W : Subfunctor E}
     (hW : U.preimage p ≤ W) : IsCohomDense F W :=
   (h.preimage p).mono hW
 
+/-- The intersection `U ⊓ V` of two cohomologically dense subfunctors is
+cohomologically dense. -/
 lemma inf (h : IsCohomDense F U) (hV : IsCohomDense F V) : IsCohomDense F (U ⊓ V) := by
   -- in `U`, the preimage of `U ⊓ V` contains the preimage of `V`, which is dense
   exact h.trans (hV.of_preimage_le U.ι fun A x hx ↦ ⟨x.prop, hx⟩)
@@ -198,26 +193,9 @@ lemma IsClosedClass.freeAb_iSup (hP : IsClosedClass P) (S : Set (Subfunctor Y))
     (hPS : ∀ V ∈ S, P (freeAb V.toFunctor)) (hS : ∀ V ∈ S, ∀ W ∈ S, V ⊓ W ∈ S) {ι : Type}
     [Finite ι] {U : ι → Subfunctor Y} (hU : ∀ i : ι, U i ∈ S) :
     P (freeAb (iSup U).toFunctor) := by
-  obtain ⟨h_zero, h_ses⟩ : (∀ N : AbFunctor C, 𝟙 N = 0 → P N) ∧
-      ∀ S : ShortComplex (AbFunctor C), ShortExact S → P S.X₁ → (P S.X₂ ↔ P S.X₃) := hP
-  induction ι using Finite.induction_empty_option with
-  | of_equiv e ih => simpa only [iSup_comp e] using ih fun i ↦ hU (e i)
-  | h_empty =>
-    -- the empty union has no points, so its free abelian functor is zero
-    exact h_zero _ (freeAb.hom_ext nofun)
-  | h_option ih =>
-    -- Write the union as V ∪ W with V the union of the `U (some i)` and W = `U none`.
-    -- By induction `P` holds for ℤ[V] and for ℤ[V ∩ W], as V ∩ W is the union of the Uᵢ ∩ W.
-    have h_union : P (freeAb.obj (⨆ i, U (some i)).toFunctor) := ih fun i ↦ hU (some i)
-    have h_inter : P (freeAb.obj ((⨆ i, U (some i)) ⊓ U none).toFunctor) := by
-      simpa only [iSup_min] using ih fun i ↦ hS _ (hU (some i)) _ (hU none)
-    -- the split sequence ℤ[V] → ℤ[V] ⊕ ℤ[W] → ℤ[W] gives `P` for the direct sum
-    have h_sum : P (freeAb.obj (⨆ i, U (some i)).toFunctor ⊞ freeAb.obj (U none).toFunctor) :=
-      (h_ses _ (ofHasBinaryBiproduct _ _).shortExact h_union).mpr (hPS (U none) (hU none))
-    -- Mayer–Vietoris: ℤ[V ∩ W] → ℤ[V] ⊕ ℤ[W] → ℤ[V ∪ W] is short exact
-    obtain ⟨h_mv_comp, h_mv⟩ := mayer_vietoris_shortExact (U := ⨆ i, U (some i)) (V := U none)
-    rw [iSup_option, sup_comm]
-    exact (h_ses _ h_mv h_inter).mp h_sum
+  have : ObjectProperty.IsClosedClass P :=
+    ⟨fun hZ ↦ hP.1 _ (hZ.eq_of_src _ _), fun hS h₁ ↦ hP.2 _ hS h₁⟩
+  exact ObjectProperty.IsClosedClass.prop_free_iSup hS hPS hU
 
 /-- If P is a closed class of functors C → Ab and Φ is an exact functor from functors D → Ab to
 functors C → Ab, then the class of all N with Φ(N) in P is closed. -/
@@ -285,8 +263,8 @@ end Relations
 /-!
 ## Partitions along idempotents and Zariski descent
 
-Here `ι` attaches a commutative ring to each object of `C`, and `New.Variety.HasPartitions ι F` says
-that objects can be cut along idempotents and that `F` respects products of two rings.
+Here `ι` attaches a commutative ring to each object of `C`, and `CategoryTheory.HasPartitions ι F`
+says that objects can be cut along idempotents and that `F` respects products of two rings.
 -/
 
 section Partitions
@@ -360,16 +338,15 @@ lemma preimage_pointMap_elemKillingMaps_sup {B : C} (k : A ⟶ B) :
       ((pointMap (⟨k⟩ : (reprBy A).obj B)).app D f : (reprBy A).obj D).down = k ≫ f.down := rfl
   simp [h_point]
 
-/-- Let F satisfy `New.Variety.HasPartitions` for the rings ι(A). If ι(B) is the zero ring whenever
-Y(B) is non-empty, then H^n(Y,F) = 0 for all n. -/
-lemma HasPartitions.eq_zero_of_zero_ring (hF : HasPartitions ι F)
+/-- Let F satisfy `CategoryTheory.HasPartitions` for the rings ι(A). If ι(B) is the zero ring
+whenever Y(B) is non-empty, then H^n(Y,F) = 0 for all n. -/
+lemma _root_.CategoryTheory.HasPartitions.eq_zero_of_zero_ring (hF : HasPartitions ι F)
     (h_zero_ring : ∀ B : C, Y B → (0 : ι B) = 1) (n : ℕ) (x : H (freeAb Y) F n) :
     x = 0 := by
-  -- If the ring of `B` is zero, the diagonal of `F.obj B` is bijective, so `F.obj B` is trivial.
-  have h_triv (B : C) (y : Y.obj B) : Subsingleton (F.obj B) := by
-    constructor
-    simpa [h_zero_ring B y, bijective_iff_existsUnique, ExistsUnique,
-      subsingleton_of_zero_eq_one] using hF.bijective_prod (𝟙 B) (𝟙 B)
+  -- If the ring of `B` is zero, then so is `F.obj B` (`CategoryTheory.HasPartitions.subsingleton`).
+  have h_triv (B : C) (y : Y.obj B) : Subsingleton (F.obj B) :=
+    have := subsingleton_of_zero_eq_one (h_zero_ring B y)
+    hF.subsingleton
   -- Hence the zero map of `F` is bijective where `Y` has points, and so is injective on `H`.
   have h_zero_bij (B : C) (y : Y.obj B) : Bijective ((0 : F ⟶ F) B) :=
     have := h_triv B y
@@ -398,10 +375,10 @@ lemma bijective_map_prod_map_of_idempotent {B E : C} {π : A ⟶ B} {ρ : A ⟶ 
     refine (π_surj.prodMap ρ_surj).forall.mpr fun (x, y) ↦ ⟨x + e * (y - x), ?_⟩
     grind
 
-/-- Let F satisfy `New.Variety.HasPartitions` for the rings ι(A). For an idempotent e of ι(A), the
-maps out of A that kill e or kill 1 − e form a dense subfunctor of `reprBy A` for F. -/
-lemma HasPartitions.isCohomDense_partition (hF : HasPartitions ι F) (e : ι A)
-    (he : IsIdempotentElem e) :
+/-- Let F satisfy `CategoryTheory.HasPartitions` for the rings ι(A). For an idempotent e of ι(A),
+the maps out of A that kill e or kill 1 − e form a dense subfunctor of `reprBy A` for F. -/
+lemma _root_.CategoryTheory.HasPartitions.isCohomDense_partition (hF : HasPartitions ι F)
+    (e : ι A) (he : IsIdempotentElem e) :
     IsCohomDense F (elemKillingMaps e ⊔ elemKillingMaps (1 - e)) := by
   -- The preimage under a point `k` is the same subfunctor for the idempotent `ι.map k e`.
   suffices h_isCohomEquiv_of_idempotent : ∀ (A : C) (e : ι.obj A), IsIdempotentElem e →
@@ -416,11 +393,11 @@ lemma HasPartitions.isCohomDense_partition (hF : HasPartitions ι F) (e : ι A)
   obtain ⟨he_ne_one, he_ne_zero⟩ := not_or.mp h_trivial
   -- The two pieces are represented by the cuts `π` and `ρ`: they give projective functors, and a
   -- section on a piece is determined by its value at the cut. Here `π` kills `e` (`π_kill`),
-  -- every map that kills `e` factors uniquely through `π` (`π_univ`), `ι π` is onto (`π_surj`)
-  -- and its kernel lies in `(e)` (`π_ker`); likewise `ρ` for `1 - e`.
-  obtain ⟨B, π, π_kill, π_univ, π_surj, π_ker⟩ := hF.exists_quotient _ _ he he_ne_one
-  obtain ⟨E, ρ, ρ_kill, ρ_univ, ρ_surj, ρ_ker⟩ :=
-    hF.exists_quotient _ _ he.one_sub fun h_eq ↦ he_ne_zero (sub_eq_self.mp h_eq)
+  -- `ι π` is onto (`π_surj`), its kernel lies in `(e)` (`π_ker`), and every map that kills `e`
+  -- factors uniquely through `π` (`π_univ`); likewise `ρ` for `1 - e`.
+  obtain ⟨B, π, π_kill, π_surj, π_ker, π_univ⟩ := hF.exists_quotient he he_ne_one
+  obtain ⟨E, ρ, ρ_kill, ρ_surj, ρ_ker, ρ_univ⟩ :=
+    hF.exists_quotient he.one_sub fun h_eq ↦ he_ne_zero (sub_eq_self.mp h_eq)
   obtain ⟨hπ_proj, hπ_rep⟩ : Projective (freeAb (elemKillingMaps e).toFunctor) ∧
       Bijective fun s : freeAb (elemKillingMaps e).toFunctor ⟶ F ↦
         s B (FreeAddCommGroup.of ⟨⟨π⟩, π_kill⟩) :=
@@ -436,7 +413,7 @@ lemma HasPartitions.isCohomDense_partition (hF : HasPartitions ι F) (e : ι A)
     bijective_map_prod_map_of_idempotent e he π_kill π_surj π_ker ρ_kill ρ_surj ρ_ker
   -- Mayer–Vietoris: `0 → freeAb[U ∩ V] → freeAb[U] ⊕ freeAb[V] → freeAb[U ∪ V] → 0` for the two
   -- pieces `U`, `V`.
-  obtain ⟨h_mv_comp, h_mv⟩ :=
+  obtain ⟨_, h_mv⟩ :=
     mayer_vietoris_shortExact (U := elemKillingMaps e) (V := elemKillingMaps (1 - e))
   -- Degree zero: test a section on the union by its values at `π` and `ρ`.
   let ev (w : freeAb.obj (elemKillingMaps e ⊔ elemKillingMaps (1 - e)).toFunctor ⟶ F) :
@@ -469,15 +446,16 @@ lemma HasPartitions.isCohomDense_partition (hF : HasPartitions ι F) (e : ι A)
     exact (isCohomEquiv_quotient_of_acyclic h_mv (hF.eq_zero_of_zero_ring h_inter_zero)
       _).injective.subsingleton
 
-/-- Zariski descent. Let `F` satisfy `New.Variety.HasPartitions` for the rings `ι`: idempotents of
-ι(A) cut A into two pieces, and F of A is the product of F over the pieces. Let `η : ι ⟶ κ` be a map
-of ring-valued functors such that (a) each `η.app A` is injective (has trivial kernel) and (b) any
-`a`, `b` in `κ.obj A` have an idempotent `e` of `ι.obj A` with `a ∣ η e * b` and
+/-- Zariski descent. Let `F` satisfy `CategoryTheory.HasPartitions` for the rings `ι`: idempotents
+of ι(A) cut A into two pieces, and F of A is the product of F over the pieces. Let `η : ι ⟶ κ` be a
+map of ring-valued functors such that (a) each `η.app A` is injective (has trivial kernel) and (b)
+any `a`, `b` in `κ.obj A` have an idempotent `e` of `ι.obj A` with `a ∣ η e * b` and
 `b ∣ (1 - η e) * a`. Then every subfunctor that is Zariski-locally everything for the rings `κ` (for
 each point y ∈ Y(A) and maximal ideal m of κ(A), some g ∉ m such that every map A → B inverting g
 sends y into U) is dense for `F` (`New.Variety.HasZariskiDescent`): pulled back to any point, its
 inclusion is an equivalence for `F`. -/
-lemma HasPartitions.hasZariskiDescent (hF : HasPartitions ι F) {κ : C ⥤ CommRingCat} (η : ι ⟶ κ)
+lemma _root_.CategoryTheory.HasPartitions.hasZariskiDescent (hF : HasPartitions ι F)
+    {κ : C ⥤ CommRingCat} (η : ι ⟶ κ)
     (hη_inj : ∀ (A : C) (x : ι.obj A), η A x = 0 → x = 0)
     (h_compare : ∀ A : C, IsComparableRing (η A)) :
     HasZariskiDescent κ F := by
@@ -580,12 +558,13 @@ lemma IsTest.isRadical_span_idempotent {A : Type*} [CommRing A] (h : IsTest A) {
 /-- Here `testIncl` is the inclusion of the full category of test rings (commutative rings
 satisfying `IsTest`) into commutative rings. Test rings can be cut along idempotents, and locally
 constant functions on the spectrum of a product of two test rings are pairs of such functions. -/
-lemma hasPartitions_locConstCoeff {Λ : Ab} : HasPartitions testIncl (locConstCoeff Λ) := by
-  refine ⟨fun A e he _ ↦ ?_, fun {A B₁ B₂} π₁ π₂ h_bij ↦ ?_⟩
+lemma hasPartitions_locConstCoeff {Λ : Ab} :
+    CategoryTheory.HasPartitions testIncl (locConstCoeff Λ) := by
+  refine ⟨fun {A e} he _ ↦ ?_, fun {A B₁ B₂} π₁ π₂ h_bij ↦ ?_⟩
   · -- cut along `e` by the quotient `A ⧸ (e)`, a test ring because `(e)` is radical; it kills `e`,
-    -- is universal (shown below), is onto and has kernel `(e)`
+    -- is onto, has kernel `(e)` and is universal (shown below)
     refine ⟨⟨_, A.property.quotient (A.property.isRadical_span_idempotent he)⟩,
-      ⟨ofHom (mk (span {e}))⟩, mk_singleton_self _, fun B f hf ↦ ?_, exists_rep, by simp⟩
+      ⟨ofHom (mk (span {e}))⟩, mk_singleton_self _, exists_rep, by simp, fun B f _ ↦ ?_⟩
     -- `f` kills `e`, hence the ideal `(e)`, so it factors through the quotient
     exact ⟨⟨ofHom (lift _ f.hom.hom (by simp_all [mem_span_singleton']))⟩, by aesop⟩
   · -- the spectrum of `A ≃ B₁ × B₂` is the disjoint union of the two spectra

@@ -39,8 +39,6 @@ namespace New
 
 open Matrix Complex Module InnerProductSpace EuclideanSpace Finset Fintype
 
-attribute [local instance low] Fintype.ofFinite
-
 section Scalars
 
 variable {R n : Type} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n] (J : Matrix n n R)
@@ -95,16 +93,28 @@ lemma sum_subgroup_filter {G : Type*} [Group G] [Fintype G] (H : Subgroup G) (p 
     (β : G → ℝ) : ∑ s : H with p s.val, β s.val = ∑ s : G with s ∈ H ∧ p s, β s := by
   rw [← filter_filter, sum_filter, sum_filter p, sum_subtype (p := (· ∈ H)) _ (by simp)]
 
-/-- If row `j` of `M` vanishes before the index `b`, and `v` vanishes after `b` and is `1` at `b`,
-then the entry `j` of `M v` is `M j b`. -/
-lemma mulVec_apply_eq_of_eq_zero_of_lt {R m n : Type*} [Semiring R] [Fintype n] [LinearOrder n]
+/-- If row `j` of `M` vanishes before `b` and `v` vanishes after `b`, then only
+`M j b * v b` contributes to entry `j` of `M v`. -/
+lemma mulVec_apply_eq_mul_of_eq_zero_of_lt {R m n : Type*} [Semiring R] [Fintype n] [LinearOrder n]
     {M : Matrix m n R} {v : n → R} {j : m} {b : n} (hM : ∀ a : n, a < b → M j a = 0)
-    (hv : ∀ a : n, b < a → v a = 0) (hb : v b = 1) : (M *ᵥ v) j = M j b := by
-  rw [mulVec_apply_eq_sum, Fintype.sum_eq_single b, hb, mul_one]
+    (hv : ∀ a : n, b < a → v a = 0) : (M *ᵥ v) j = M j b * v b := by
+  rw [mulVec_apply_eq_sum, Fintype.sum_eq_single b]
   intro a ha
   obtain h | h := ha.lt_or_gt <;> simp [hM, hv, h]
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+
+/-- Let `(c, c')` occur at column `b` in the frame `f` and its image `γ f`. If row `j` vanishes
+on the earlier columns of both frames, then `(γ f) j b * c' = f j b * c`. -/
+lemma PairOccursAt.frameImage_mul_eq {R : Type} [CommRing R] [StarRing R] {T : 𝔰.Form R}
+    {γ : T.G} {c c' : R} {b : Fin (𝔰.ϱ + 1)} (h_pair : PairOccursAt γ c c' b)
+    {j : 𝔰.BesselIndex} (h_one : ∀ a < b, frameImage (R := R) 1 j a = 0)
+    (h_γ : ∀ a < b, frameImage γ.val.val j a = 0) :
+    frameImage γ.val.val j b * c' = frameImage (R := R) 1 j b * c := by
+  obtain ⟨x, y, hxy, rfl, rfl, h_zero⟩ := h_pair
+  -- In row `j` of the relation at index `b` only the two terms at `b` remain.
+  rw [← mulVec_apply_eq_mul_of_eq_zero_of_lt h_γ (fun a ha ↦ (h_zero a ha).2),
+    ← mulVec_apply_eq_mul_of_eq_zero_of_lt h_one (fun a ha ↦ (h_zero a ha).1), hxy]
 
 /-- Suppose that for every index `a` the frame and its image under `γ` have a common vector that is
 a combination of their vectors up to `a`, with coefficient `1` at `a` in both
@@ -115,15 +125,12 @@ lemma mem_besselS_of_pairOccursAt {γ : S.G E}
   have h_col (j : 𝔰.BesselIndex) (b : Fin (𝔰.ϱ + 1)) (hb : b.val ≤ BesselIndex.level j) :
       frameImage (γ : GL 𝔰.BesselIndex E).val j b = frameImage 1 j b := by
     induction b using WellFoundedLT.induction with | ind b ih
-    obtain ⟨x, y, hxy, hx, hy, h_zero⟩ := h_pairs b
-    -- In row `j` of the relation at index `b` only the two terms at `b` remain.
     have h_one (a : Fin (𝔰.ϱ + 1)) (ha : a < b) :
         frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) j a = 0 :=
       one_apply_ne fun hj : j = _ ↦ ha.not_ge (by rwa [hj, level_besselFrame] at hb)
     have h_γ (a : Fin (𝔰.ϱ + 1)) (ha : a < b) : frameImage (γ : GL _ E).val j a = 0 := by
       rw [ih a ha (le_trans ha.le hb), h_one a ha]
-    rw [← mulVec_apply_eq_of_eq_zero_of_lt h_γ (fun a ha ↦ (h_zero a ha).2) hy,
-      ← mulVec_apply_eq_of_eq_zero_of_lt h_one (fun a ha ↦ (h_zero a ha).1) hx, hxy]
+    simpa only [mul_one] using (h_pairs b).frameImage_mul_eq h_one h_γ
   exact Filling.mem_besselS_iff_frameImage.2 h_col
 
 /-- If the first frame vector satisfies `ζ e₁ = γ e₁` in the form of `PairOccursAt` at the
@@ -131,9 +138,8 @@ index `0`, then `ζ` is the diagonal entry of `γ` at `e₁`. -/
 lemma PairOccursAt.apply_besselFrame_zero {γ : S.G E} {ζ : E}
     (h_pair : PairOccursAt γ ζ 1 0) :
     (γ : GL 𝔰.BesselIndex E).val (𝔰.besselFrame 0) (𝔰.besselFrame 0) = ζ := by
-  obtain ⟨x, y, hxy, hx, hy, h_zero⟩ := h_pair
-  simpa [mulVec_eq_sum, Fin.sum_univ_succ, hx, hy, h_zero, Matrix.one_apply] using
-    congrFun hxy.symm (𝔰.besselFrame 0)
+  simpa [frameImage, Matrix.one_apply] using
+    h_pair.frameImage_mul_eq (j := 𝔰.besselFrame 0) (by simp) (by simp)
 
 /-- Let `ζ ζ̄ = 1`. If the frame and its image under `γ` have common vectors with leading
 coefficients `ζ` and `1` at every index, then `ζ⁻¹ γ` lies in the Bessel subgroup. -/
@@ -155,7 +161,7 @@ namespace Filling
 finite adelic element `h_c⁻¹ γ h_c'` lies in the Bessel subgroup. -/
 lemma translateByClassReps_mem_besselS {γ : S.G E} (hγ : γ ∈ besselS) (c c' : S.Classes) :
     S.translateByClassReps c c' γ ∈ besselS := by
-  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ S.isUnit_natCast_N
+  obtain ⟨u, hu, η, rfl⟩ := exists_besselU_mul_toBesselH hγ
   have h_rep (k : Gf E 𝔰.κ) : S.inclHFin k ∈ besselS :=
     mem_partialUnitriangularGroup_of_mem_floorGroup (inclHFin_mem_besselH k)
   -- The representatives `h_c`, `h_c'` are values of `inclHFin`.
@@ -228,7 +234,7 @@ lemma exists_scalar_mul_besselS {γ : S.G E} {c c' : S.Classes} {s : S.ResidueGL
     have hγ₀_val : (γ₀ : GL 𝔰.BesselIndex E).val = star ζ • (γ : GL 𝔰.BesselIndex E).val :=
       val_scalarIsometry_inv_mul _ hζ γ
     rw [hk₀_val, hk, coe_translateByClassReps, coe_translateByClassReps]
-    simp [hγ₀_val, Matrix.map_smul' _ _ _ (map_mul (algebraMap E (𝔸f E)))]
+    simp [hγ₀_val]
   have hk₀_mem : (k₀ : S.GFin) ∈ besselS := by
     simpa [hk₀] using translateByClassReps_mem_besselS hγ₀ c c'
   refine ⟨ζ, hζ, h_int, ⟨γ₀, hγ₀, (mul_inv_cancel_left _ γ).symm⟩, S.reduction k₀,
@@ -421,6 +427,30 @@ lemma exists_unitary_besselFn_mul {side : FullOrCut} {γ : S.G E} (hγ : γ ∈ 
     Complex.star_def, mul_conj', norm_inv, h_norm]
   simp [kroneckerPi_one]
 
+/-- If `σ` and `τ` act on the Bessel function by `M` and `N`, their translations on the two
+arguments of the Bessel kernel act by the Kronecker product of `M` and the conjugate of `N`. -/
+lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
+    {M N : Matrix S.BesselCoord S.BesselCoord ℂ}
+    (hM : ∀ y, S.besselFn side (S.ratToInf σ * y) = M *ᵥ S.besselFn side y)
+    (hN : ∀ y, S.besselFn side (S.ratToInf τ * y) = N *ᵥ S.besselFn side y)
+    (γ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
+    S.besselKernel side (σ * γ * τ⁻¹) (S.ratToInf σ * y) =
+      toEuclideanCLM (𝕜 := ℂ) (kronecker M (N.map star)) (S.besselKernel side γ y) := by
+  ext ⟨i, j⟩
+  -- Expand the product of the two translated coordinates as a sum over pairs.
+  trans (M *ᵥ S.besselFn side y) i * star ((N *ᵥ S.besselFn side ((S.ratToInf γ)⁻¹ * y)) j)
+  · simp [besselKernel, hM, hN, mul_assoc]
+  · simp only [besselKernel]
+    -- The identity holds for any two vectors; naming them keeps `simp` out of the arguments of
+    -- `besselFn`.
+    generalize S.besselFn side y = u
+    generalize S.besselFn side ((S.ratToInf γ)⁻¹ * y) = v
+    simp [mulVec, dotProduct, sum_prod_type, Fintype.sum_mul_sum, mul_mul_mul_comm]
+
+section Admissible
+
+variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). The classes `c` index the double cosets of the unitary group of `X₀`, with
@@ -432,8 +462,8 @@ indices `BesselCoord` are the coordinates of those values. Then the sum of ampli
 `unipotentCovolume • M` over this block and `0` over the blocks `(c, s, d)` with `d ≠ c'`; here
 `unipotentCovolume` is the positive constant that stands for the covolume of the unipotent lattice
 at a class. -/
-lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ : S.G E}
-    {c c' : S.Classes} {s : S.ResidueGL} (hγ : γ ∈ besselS) (hγ_over : γ ∈ S.termsOver c s c')
+lemma amplitudeSum_besselS_apply {γ : S.G E} {c c' : S.Classes} {s : S.ResidueGL}
+    (hγ : γ ∈ besselS) (hγ_over : γ ∈ S.termsOver c s c')
     {M : Matrix S.BesselCoord S.BesselCoord ℂ}
     (hM : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
       S.besselFn .full (S.ratToInf γ * y) = M *ᵥ S.besselFn .full y)
@@ -441,20 +471,13 @@ lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ :
     S.amplitudeSum .full (S.ratMiddle E).besselS c s d (i, j) =
       if c' = d then S.unipotentCovolume * M i j else 0 := by
   -- Translation by `γ` moves the block `(c', 1, d)` to `(c, s, d)` and acts by `M ⊗ 1`.
-  let L := toEuclideanCLM (n := S.BesselCoord × S.BesselCoord) (𝕜 := ℂ) (kronecker M 1)
-  have hL (x : EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)) (a b : S.BesselCoord) :
-      L x (a, b) = ∑ k : S.BesselCoord, M a k * x (k, b) := by
-    simp [L, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
-  have h_kernel (δ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
-      S.besselKernel .full (γ * δ * 1⁻¹) (S.ratToInf γ * y) = L (S.besselKernel .full δ y) := by
-    ext ⟨a, b⟩
-    simp [hL, besselKernel, mul_assoc, hM, mulVec, dotProduct, sum_mul]
-  have h_move : S.amplitudeSum .full (S.ratMiddle E).besselS c s d =
-      L (S.amplitudeSum .full (S.ratMiddle E).besselS c' 1 d) := by
+  have h_move : S.amplitudeSum .full (S.ratMiddle E).besselS c s d = toEuclideanCLM (𝕜 := ℂ)
+      (kronecker M 1) (S.amplitudeSum .full (S.ratMiddle E).besselS c' 1 d) := by
     simpa using amplitudeSum_mul_mul_inv isStable_besselS hγ hγ_over (one_mem _)
-      (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) L h_kernel 1
-  rw [h_move, hL]
-  split_ifs with h <;> simp [h, amplitudeSum_besselS_one_eq_ite, apply_ite, mul_comm]
+      (S.classUnipotent d).one_mem.2 (by simp [hγ, mul_mem_cancel_left]) _
+      (besselKernel_mul_mul_inv (τ := 1) hM (N := 1) (by simp)) 1
+  split_ifs with h <;> simp [h_move, h, amplitudeSum_besselS_one_eq_ite, apply_ite,
+    mulVec, dotProduct, Matrix.one_apply, sum_prod_type, mul_comm]
 
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
 (`IsAdmissible`). For classes `c`, `d` and `s` in `ResidueGL`, a term lies over the block
@@ -462,8 +485,7 @@ lemma amplitudeSum_besselS_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {γ :
 (`amplitudeSum`, for the full Bessel function) of the terms in the Bessel subgroup `besselS` over
 `(d, s⁻¹, c)` is the adjoint of that over `(c, s, d)`, as a matrix indexed by the coordinates of the
 Bessel function. -/
-lemma amplitudeSum_besselS_inv [HasPrimitiveRoot5040 E] [S.IsAdmissible] (c d : S.Classes)
-    (s : S.ResidueGL) (i j : S.BesselCoord) :
+lemma amplitudeSum_besselS_inv (c d : S.Classes) (s : S.ResidueGL) (i j : S.BesselCoord) :
     S.amplitudeSum .full (S.ratMiddle E).besselS d s⁻¹ c (j, i) =
       star (S.amplitudeSum .full (S.ratMiddle E).besselS c s d (i, j)) := by
   by_cases h : ∃ γ ∈ (S.ratMiddle E).besselS, γ ∈ S.termsOver c s d
@@ -479,7 +501,7 @@ lemma amplitudeSum_besselS_inv [HasPrimitiveRoot5040 E] [S.IsAdmissible] (c d : 
   · have h_empty : IsEmpty ↥(((S.ratMiddle E).besselS : Set (S.G E)) ∩ S.termsOver c s d) :=
       ⟨fun γ ↦ h ⟨γ, γ.property⟩⟩
     have h_empty_inv : IsEmpty ↥(((S.ratMiddle E).besselS : Set (S.G E)) ∩ S.termsOver d s⁻¹ c) :=
-      ⟨fun ⟨γ, hγ, hγ_over⟩ ↦ h ⟨γ⁻¹, inv_mem hγ, by simpa using termsOver.inv hγ_over⟩⟩
+      ⟨fun ⟨γ, hγ, hγ_over⟩ ↦ h ⟨γ⁻¹, inv_mem hγ, termsOver.inv hγ_over⟩⟩
     simp [amplitudeSum, tsum_empty]
 
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
@@ -487,8 +509,8 @@ lemma amplitudeSum_besselS_inv [HasPrimitiveRoot5040 E] [S.IsAdmissible] (c d : 
 full Bessel function by `N`, and let `T` be a set of terms that is stable with `T δ = T`. Then the
 sum of amplitudes of `T`, for the full function, over `(c, s t⁻¹, d)` is `A Nᴴ`, where `A` is that
 over `(c, s, d')`. -/
-lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : Set (S.G E)}
-    (hT : S.IsStable T) {δ : S.G E} {d d' : S.Classes} {t : S.ResidueGL} (hδ : δ ∈ besselS)
+lemma amplitudeSum_mul_inv_apply {T : Set (S.G E)} (hT : S.IsStable T) {δ : S.G E}
+    {d d' : S.Classes} {t : S.ResidueGL} (hδ : δ ∈ besselS)
     (hδ_over : δ ∈ S.termsOver d t d') (hT_mul_inv : ∀ γ : S.G E, γ ∈ T ↔ γ * δ⁻¹ ∈ T)
     {N : Matrix S.BesselCoord S.BesselCoord ℂ}
     (hN : ∀ y : NumberField.InfinitePlace E → 𝔰.G₁,
@@ -497,19 +519,11 @@ lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : 
     S.amplitudeSum .full T c (s * t⁻¹) d (i, j) =
       ∑ k : S.BesselCoord, star (N j k) * S.amplitudeSum .full T c s d' (i, k) := by
   -- Translation by `δ⁻¹` on the right acts on the kernel by `1 ⊗ conj N`.
-  let L := toEuclideanCLM (n := S.BesselCoord × S.BesselCoord) (𝕜 := ℂ) (kronecker 1 (N.map star))
-  have hL (x : EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord)) (a b : S.BesselCoord) :
-      L x (a, b) = ∑ k : S.BesselCoord, star (N b k) * x (a, k) := by
-    simp [L, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
-  have h_kernel (γ : S.G E) (y : NumberField.InfinitePlace E → 𝔰.G₁) :
-      S.besselKernel .full (1 * γ * δ⁻¹) (S.ratToInf 1 * y) = L (S.besselKernel .full γ y) := by
-    ext ⟨a, b⟩
-    simpa [hL, besselKernel, mul_assoc, hN, mulVec, dotProduct, mul_sum] using
-      Finset.sum_congr rfl fun _ _ ↦ mul_left_comm ..
-  have h_move : S.amplitudeSum .full T c (s * t⁻¹) d = L (S.amplitudeSum .full T c s d') := by
+  have h_move : S.amplitudeSum .full T c (s * t⁻¹) d =
+      toEuclideanCLM (𝕜 := ℂ) (kronecker 1 (N.map star)) (S.amplitudeSum .full T c s d') := by
     simpa using amplitudeSum_mul_mul_inv hT (one_mem _) (S.classUnipotent c).one_mem.2 hδ hδ_over
-      (by simpa using hT_mul_inv) L h_kernel s
-  rw [h_move, hL]
+      (by simpa using hT_mul_inv) _ (besselKernel_mul_mul_inv (σ := 1) (M := 1) (by simp) hN) s
+  simp [h_move, mulVec, dotProduct, Matrix.one_apply, sum_prod_type]
 
 /-! ### The expansion of the squares and the second moment near `R̄₀` -/
 
@@ -518,9 +532,8 @@ lemma amplitudeSum_mul_inv_apply [HasPrimitiveRoot5040 E] [S.IsAdmissible] {T : 
 Then over each block at `s` the terms off the Bessel subgroup `besselS` have the same sum of
 amplitudes as the terms of `Γ* = remainingTerms`. These are the `γ` with `termDisc γ ≠ 0`, and those
 with agreeing characters that move the span of the isotropic frame vectors `e₁, …, e_ϱ`. -/
-lemma AvoidsScalarCosets.amplitudeSum_compl_besselS_eq [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {side : FullOrCut} {Ω : Set S.ResidueGL} (hΩ : S.AvoidsScalarCosets Ω) {s : S.ResidueGL}
-    (hs : s ∈ Ω) (c c' : S.Classes) :
+lemma AvoidsScalarCosets.amplitudeSum_compl_besselS_eq {side : FullOrCut} {Ω : Set S.ResidueGL}
+    (hΩ : S.AvoidsScalarCosets Ω) {s : S.ResidueGL} (hs : s ∈ Ω) (c c' : S.Classes) :
     S.amplitudeSum side (S.ratMiddle E).besselSᶜ c s c' =
       S.amplitudeSum side S.remainingTerms c s c' := by
   -- The terms off `R₀` and `Γ*` whose characters do not agree (`CharsAgree` fails) form a stable
@@ -558,8 +571,8 @@ the second moment over `Ω` of the terms off the Bessel subgroup, for the full B
 square root at most `C^(1/2) + b⁻¹⁵ 𝒟_id^(1/2)`, where `b = S.b` and `𝒟_id = identitySecondMoment`
 is the order of the reduction of the Bessel subgroup times the number `sourceDim` of pairs of a
 class and a coordinate. -/
-theorem sqrt_secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {Ω : Set S.ResidueGL} (hΩ : S.AvoidsScalarCosets Ω) {C : ℝ} (hC : 0 ≤ C)
+theorem sqrt_secondMoment_compl_besselS_le {Ω : Set S.ResidueGL} (hΩ : S.AvoidsScalarCosets Ω)
+    {C : ℝ} (hC : 0 ≤ C)
     (h_links : linkSecondMoment {γ : S.G E | S.termDisc γ ≠ 0} Ω ≤ .ofReal
       (C * S.unipotentCovolume ^ 2)) :
     √(secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω) ≤
@@ -592,6 +605,8 @@ theorem sqrt_secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [S.IsAdmissi
       grw [secondMoment_sub_cut_le, h_pairs, Real.sqrt_add_le_add_sqrt, h_sqrt]
     _ = √C + 2 * (S.b ^ 5)⁻¹ * ((S.b ^ 15)⁻¹ * √S.identitySecondMoment) := by ring
     _ ≤ √C + (S.b ^ 15)⁻¹ * √S.identitySecondMoment := by grw [h_small, one_mul]
+
+end Admissible
 
 /-- Let `s` coincide at the chosen places above `p_i = levelPrime i` with an element `t` of
 `reducedImage besselS`, the reduction of the Bessel subgroup. Then the product of the norms
@@ -633,6 +648,35 @@ lemma M_div_b_le_levelPrime_sq (i : Fin 2) : S.M / S.b ≤ (S.levelPrime i : ℝ
   · grw [h_le 1]
   · grw [mul_comm, h_le 0]
 
+/-- For admissible filling data `S` of shape `𝔰` over a CM field `E` with `f` infinite places,
+parameter `b = S.b`, level `M = S.M`, and index `i : Fin 2`, let `meetBound` be the product of the
+level prime `p_i = S.levelPrime i` over the chosen places above `p_i` and their conjugates. Then
+`(b ^ (2 f) / meetBound) ^ k * 𝒟_main ≤ b⁻³⁰ 𝒟_id`, where `k = 𝔰.k`, `𝒟_main = S.mainSecondMoment`,
+and `𝒟_id = S.identitySecondMoment`. -/
+private lemma pow_div_prod_levelPrime_mul_mainSecondMoment_le [hS : S.IsAdmissible] (i : Fin 2) :
+    (S.b ^ (2 * Core.numInfPlaces E) /
+        (∏ _ : S.chosenPlaces i × Bool, S.levelPrime i : ℕ)) ^ 𝔰.k * S.mainSecondMoment ≤
+      (S.b ^ 30)⁻¹ * S.identitySecondMoment := by
+  -- With `m = k f`, `meetBound ≥ (M / b)^f` and `𝒟_main ≤ (M / b⁶)^m 𝒟_id`, the sums over links
+  -- give at most `(b³ / M)^m (M / b⁶)^m 𝒟_id = b^(-3m) 𝒟_id ≤ b⁻³⁰ 𝒟_id`.
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
+  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
+  have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
+  have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
+    grw [h_meetBound_def, prod_const, card_univ, Fintype.card_prod, S.card_chosenPlaces,
+        Fintype.card_bool,
+      Nat.cast_pow, pow_mul', M_div_b_le_levelPrime_sq]
+  have h_exp : 30 ≤ 3 * (𝔰.k * Core.numInfPlaces E) := by
+    linarith [S.forty_le_k_mul_numInfPlaces]
+  calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.M / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
+        ((S.M / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
+        grw [hS.mainSecondMoment_le, ← h_meetBound_ge]
+    _ = (S.b ^ (3 * (𝔰.k * Core.numInfPlaces E)))⁻¹ * S.identitySecondMoment := by
+      simp only [div_pow]
+      field
+    _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
+
 /-- The second moment near the Bessel subgroup. Let `E` contain a primitive `5040`-th root of unity
 and let the filling `S` be admissible (`IsAdmissible`). Let `Ω` be the set of `s` that coincide with
 an element of `R̄₀` at the chosen places above `p_i`. Then the second moment over `Ω` of the terms
@@ -650,30 +694,15 @@ theorem secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [hS : S.IsAdmissi
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   set Ω : Set S.ResidueGL := {s | ∃ t ∈ S.reducedImage besselS, s i = t i}
-  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i with h_meetBound_def
+  set meetBound : ℕ := ∏ _ : S.chosenPlaces i × Bool, S.levelPrime i
   have h_meetBound_ne : meetBound ≠ 0 :=
     prod_ne_zero_iff.2 fun _ _ ↦ (S.levelPrime_prime_and_ne i).1.ne_zero
   -- Every `s ∈ Ω` meets at the `f` chosen places above `p_i` and at their conjugates.
   have h_meet : ∀ s ∈ Ω, meetBound ≤ S.meetNorm s := fun s ⟨t, ht, hs⟩ ↦
     prod_levelPrime_le_meetNorm_of_eq ht hs
-  -- With `m = k f`, `meetBound ≥ (M / b)^f` and `𝒟_main ≤ (M / b⁶)^m 𝒟_id`, the sums over links
-  -- give at most `(b³ / M)^m (M / b⁶)^m 𝒟_id = b^(-3m) 𝒟_id ≤ b⁻³⁰ 𝒟_id`.
   have h_links : (S.b ^ (2 * Core.numInfPlaces E) / meetBound) ^ 𝔰.k * S.mainSecondMoment ≤
-      (S.b ^ 30)⁻¹ * S.identitySecondMoment := by
-    have hM : (0 : ℝ) < S.M := Nat.cast_pos.2 (two_pos.trans_le two_le_M)
-    have h_meetBound_ge : (S.M / S.b) ^ Core.numInfPlaces E ≤ meetBound := by
-      grw [h_meetBound_def, prod_const, card_univ, Fintype.card_prod, S.card_chosenPlaces,
-          Fintype.card_bool,
-        Nat.cast_pow, pow_mul', M_div_b_le_levelPrime_sq]
-    have h_exp : 30 ≤ 3 * (𝔰.k * Core.numInfPlaces E) := by
-      linarith [S.forty_le_k_mul_numInfPlaces]
-    calc _ ≤ (S.b ^ (2 * Core.numInfPlaces E) / (S.M / S.b) ^ Core.numInfPlaces E) ^ 𝔰.k *
-          ((S.M / S.b ^ 6) ^ (𝔰.k * Core.numInfPlaces E) * S.identitySecondMoment) := by
-          grw [hS.mainSecondMoment_le, ← h_meetBound_ge]
-      _ = (S.b ^ (3 * (𝔰.k * Core.numInfPlaces E)))⁻¹ * S.identitySecondMoment := by
-        simp only [div_pow]
-        field
-      _ ≤ (S.b ^ 30)⁻¹ * S.identitySecondMoment := by grw [pow_le_pow_right₀ S.one_le_b h_exp]
+      (S.b ^ 30)⁻¹ * S.identitySecondMoment :=
+    pow_div_prod_levelPrime_mul_mainSecondMoment_le i
   have h_sqrt : √(secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ) Ω) ≤
       2 * (S.b ^ 15)⁻¹ * √S.identitySecondMoment :=
     calc _ ≤ √((S.b ^ (2 * Core.numInfPlaces E) / meetBound) ^ 𝔰.k * S.mainSecondMoment) +

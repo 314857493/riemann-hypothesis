@@ -2,8 +2,11 @@ module
 
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Determinant.ComplementaryMinor
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 public import Aesop.BuiltinRules
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 import Mathlib.Algebra.Order.Archimedean.Real.Hom
@@ -23,9 +26,9 @@ hermitian involution `J` and its unitary group `New.U J`, the group of invertibl
 ## Main definitions and results
 
 * `New.norm_det_le_norm_det_of_posSemidef`: `0 ≤ P ≤ Q` implies `|det P| ≤ |det Q|`.
-* `New.norm_det_sq_le_of_posSemidef`: if the block matrix with rows `(P, A)` and `(B, Q)` is
-  positive semidefinite, then `|det A|² ≤ |det P| |det Q|`.
 * `New.principalMinor`: the principal minor on the indices satisfying a predicate `p`.
+* `New.principalMinor_blockDiagonal'`: principal minors factor over blocks of possibly
+  different sizes.
 * `New.jacobi_complementary_minor`: Jacobi's theorem, the principal minors of `x⁻¹` from the
   complementary principal minors of `x`.
 * `New.IsHermitianInvolution J`: `J` is hermitian and `J * J = 1`. Examples are `1` and the diagonal
@@ -51,32 +54,6 @@ the Loewner order, then `|det P| ≤ |det Q|`. -/
 lemma New.norm_det_le_norm_det_of_posSemidef (hP : P.PosSemidef) (h_le : (Q - P).PosSemidef) :
     ‖P.det‖ ≤ ‖Q.det‖ :=
   CStarAlgebra.norm_le_norm_of_le_of_nonneg (hP.det_le_det h_le) hP.det_nonneg
-
-/-- Cauchy–Schwarz inequality for determinants: if the complex block matrix with rows `(P, A)` and
-`(B, Q)`, all blocks square of the same size, is positive semidefinite, then
-`|det A|² ≤ |det P| * |det Q|`. -/
-lemma New.norm_det_sq_le_of_posSemidef {A B : Matrix ι ι ℂ} (h : (fromBlocks P A B Q).PosSemidef) :
-    ‖A.det‖ ^ 2 ≤ ‖P.det‖ * ‖Q.det‖ := by
-  by_cases hQ : Q.det = 0
-  · obtain ⟨v, hv, hQv⟩ := exists_mulVec_eq_zero_iff.2 hQ
-    have hAv : A *ᵥ v = 0 := by simpa using h.toBlocks₁₂_mulVec_eq_zero hQv
-    simp [hQ, exists_mulVec_eq_zero_iff.1 ⟨v, hv, hAv⟩]
-  -- Otherwise `Q` is positive definite and the Schur complement `P - A Q⁻¹ Aᴴ` is semidefinite.
-  have hQ_pos : Q.PosDef := (h.submatrix Sum.inr).posDef_iff_det_ne_zero.2 hQ
-  let : Invertible Q := hQ_pos.isUnit.invertible
-  obtain ⟨-, rfl, -, -⟩ := isHermitian_fromBlocks_iff.1 h.isHermitian
-  have h_schur : (P - A * Q⁻¹ * Aᴴ).PosSemidef := (hQ_pos.fromBlocks₂₂ P A).1 h
-  have h_det : ‖(A * Q⁻¹ * Aᴴ).det‖ ≤ ‖P.det‖ :=
-    norm_det_le_norm_det_of_posSemidef (hQ_pos.inv.posSemidef.mul_mul_conjTranspose_same A) h_schur
-  have h_left : ‖(A * Q⁻¹ * Aᴴ).det‖ = ‖A.det‖ ^ 2 / ‖Q.det‖ := by simp [field]
-  rwa [h_left, div_le_iff₀ (norm_pos_iff.2 hQ)] at h_det
-
-/-- Gram–Schmidt for a positive definite matrix `G`: there is a lower triangular matrix `Γ` whose
-columns are orthonormal for `G`. -/
-lemma New.exists_lowerTriangular_conjTranspose_mul_mul_eq_one {m : ℕ}
-    {G : Matrix (Fin m) (Fin m) ℂ} (hG : G.PosDef) :
-    ∃ Γ : Matrix (Fin m) (Fin m) ℂ, (∀ a b : Fin m, a < b → Γ a b = 0) ∧ Γᴴ * G * Γ = 1 :=
-  PosDef.exists_isUpperTriangular_conjTranspose_mul_mul_eq_one (n := OrderDual (Fin m)) hG
 
 end PosSemidefDet
 
@@ -107,20 +84,20 @@ noncomputable def principalMinor (y : Matrix n n ℂ) (p : n → Prop) [Decidabl
 
 variable {x b : Matrix n n ℂ} {p : n → Prop} [DecidablePred p] {ε : n → ℤˣ} (g : USign ε)
 
+/-- The norm of the determinant of a complex square matrix is at most its operator norm raised
+to the power of the number of indices. -/
+theorem norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ card n := by
+  simpa only [ContinuousLinearMap.det, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin,
+    LinearMap.det_toLpLin, finrank_euclideanSpace, l2_opNorm_toEuclideanCLM] using
+    (toEuclideanCLM (n := n) (𝕜 := ℂ) x).norm_det_le_opNorm_pow
+
 /-- The absolute value of the principal minor of a complex square matrix `x` on the indices
 satisfying `p` is at most `‖x‖ ^ k`, where `‖x‖` is the operator norm and `k` is the number of
 these indices. -/
 theorem norm_principalMinor_le_pow : ‖principalMinor x p‖ ≤ ‖x‖ ^ card {i // p i} := by
-  -- `Aᴴ * A ≤ ‖x‖ ^ 2` in the Loewner order; taking determinants gives the square of the claim.
-  have h_le :
-      (x.toBlock p p)ᴴ * x.toBlock p p ≤ (algebraMap ℝ (Matrix n n ℂ) (‖x‖ ^ 2)).toBlock p p :=
-    ((le_add_of_nonneg_right (posSemidef_conjTranspose_mul_self _).nonneg).trans_eq
-      (toBlock_mul_eq_add p p p (star x) x).symm).trans
-      ((star_mul_le_algebraMap_norm_sq (a := x)).submatrix _)
-  refine le_of_sq_le_sq ?_ (by positivity)
-  simpa [sq, mul_pow, principalMinor, toSquareBlockProp, algebraMap_eq_diagonal,
-    toBlock_diagonal_self] using
-    norm_det_le_norm_det_of_posSemidef (x.toBlock p p).posSemidef_conjTranspose_mul_self h_le
+  exact (norm_det_le_norm_pow (x := x.toSquareBlockProp p)).trans
+    (pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_submatrix_le x
+      Subtype.val_injective Subtype.val_injective) _)
 
 -- lets `aesop` reduce an equality of two determinants to an equality of the two matrices
 attribute [local aesop 1%] congr
@@ -134,7 +111,7 @@ satisfying `p`, the matrix `1 - D * (1 - x)` has the rows of `x` on `p` and the 
 theorem principalMinor_eq_det :
     principalMinor x p = (1 - diagonal (fun i : n ↦ if p i then 1 else 0) * (1 - x)).det := by
   -- The matrix is block triangular, with diagonal blocks the block of `x` on `p` and `1`.
-  set A : Matrix n n ℂ := 1 - diagonal (fun i ↦ if p i then 1 else 0) * (1 - x) with hA
+  set A : Matrix n n ℂ := 1 - diagonal (fun i ↦ if p i then 1 else 0) * (1 - x)
   have h_tri (i : n) (hi : ¬p i) (j : n) (hj : p j) : A i j = 0 := by
     aesop (add simp Matrix.one_apply)
   have h_on : A.toSquareBlockProp p = x.toSquareBlockProp p := by aesop
@@ -154,17 +131,22 @@ lemma principalMinor_fromBlocks {y : Matrix m m ℂ} {p : n ⊕ m → Prop} [Dec
   -- the two matrices agree entrywise
   aesop (add simp Matrix.one_apply)
 
-/-- A principal minor of the block diagonal matrix with blocks `u τ` is the product over `τ` of the
-principal minors of `u τ` on the indices `i` for which `(τ, i)` satisfies `p`. -/
-@[simp]
-theorem principalMinor_blockDiagonal (u : m → Matrix n n ℂ) (p : m × n → Prop) [DecidablePred p] :
-    principalMinor ((blockDiagonal u).submatrix Prod.swap Prod.swap) p =
-      ∏ τ : m, principalMinor (u τ) fun i : n ↦ p (τ, i) := by
-  -- by `principalMinor_eq_det` all minors are determinants; the left matrix is block diagonal
-  simp only [principalMinor_eq_det]
-  rw [← det_blockDiagonal, ← det_reindex_self (.prodComm m n)]
-  congr 1
-  aesop (add simp [Matrix.one_apply, blockDiagonal_apply, Matrix.ext_iff.symm])
+/-- A principal minor of a block diagonal matrix is the product of the principal minors on the
+selected indices in each block. The blocks may have different sizes. -/
+theorem principalMinor_blockDiagonal' {o : Type*} {κ : o → Type*}
+    [Fintype o] [DecidableEq o] [∀ t, Fintype (κ t)] [∀ t, DecidableEq (κ t)]
+    (u : ∀ t, Matrix (κ t) (κ t) ℂ) (p : (Σ t, κ t) → Prop) [DecidablePred p] :
+    principalMinor (blockDiagonal' u) p =
+      ∏ t, principalMinor (u t) (fun i ↦ p ⟨t, i⟩) := by
+  let D (t : o) : Matrix (κ t) (κ t) ℂ := diagonal fun i ↦ if p ⟨t, i⟩ then 1 else 0
+  have hD : blockDiagonal' D = diagonal (fun i : Σ t, κ t ↦ if p i then (1 : ℂ) else 0) :=
+    blockDiagonal'_diagonal _
+  have h_block : 1 - blockDiagonal' D * (1 - blockDiagonal' u) =
+      blockDiagonal' (fun t ↦ 1 - D t * (1 - u t)) := by
+    rw [← blockDiagonal'_one, ← blockDiagonal'_sub, ← blockDiagonal'_mul, ← blockDiagonal'_sub]
+    rfl
+  rw [principalMinor_eq_det, ← hD, h_block, det_blockDiagonal']
+  simp only [principalMinor_eq_det, D]
 
 /-- Jacobi's complementary minor theorem: for a complex square matrix `x` with `det x ≠ 0`, the
 principal minor of `x⁻¹` on the indices satisfying `p` equals the principal minor of `x` on the
@@ -176,6 +158,7 @@ theorem jacobi_complementary_minor (hx : x.det ≠ 0) :
   rw [eq_div_iff hx, mul_comm]
   simpa [principalMinor, toSquareBlockProp, toBlock, Function.comp_def] using h.symm
 
+/-- The principal minor map on complex matrices is continuous. -/
 @[fun_prop]
 theorem continuous_principalMinor : Continuous fun y : Matrix n n ℂ ↦ principalMinor y p := by
   simp only [principalMinor_eq_det]
@@ -183,19 +166,25 @@ theorem continuous_principalMinor : Continuous fun y : Matrix n n ℂ ↦ princi
 
 /-! ### Special cases, products and reindexing -/
 
+/-- When the predicate `p` holds for all indices, the principal minor equals the determinant. -/
 theorem principalMinor_of_forall (hp : ∀ i : n, p i) : principalMinor x p = x.det := by
   simp [principalMinor_eq_det, hp]
 
+/-- When the predicate `p` holds for no indices, the principal minor equals 1. -/
 theorem DiscreteSeries.principalMinor_of_forall_not (hp : ∀ i : n, ¬p i) :
     principalMinor x p = 1 := by
   simp [principalMinor_eq_det, hp]
 
+/-- Every principal minor of the identity matrix is `1`. -/
 @[simp]
 theorem principalMinor_one : principalMinor 1 p = 1 := by simp
 
+/-- A principal minor of the transpose equals the same principal minor of the matrix. -/
 @[simp]
 theorem principalMinor_transpose : principalMinor xᵀ p = principalMinor x p := det_transpose _
 
+/-- A principal minor of the conjugate transpose is the complex conjugate of the same principal
+minor of the matrix. -/
 @[simp]
 theorem principalMinor_conjTranspose : principalMinor xᴴ p = conj (principalMinor x p) :=
   det_conjTranspose _
@@ -211,11 +200,37 @@ theorem principalMinor_mul (h_zero : ∀ i j k : n, p i → ¬p j → p k → x 
     aesop (add simp [Matrix.mul_apply, Matrix.ext_iff.symm]) (add simp sum_eq_zero)
   simp [principalMinor, toBlock_mul_eq_add p p, ← det_mul, h_cross, toSquareBlockProp]
 
+/-- Principal minors are invariant under reindexing both rows and columns by an equivalence
+`e`. -/
 theorem principalMinor_submatrix (e : m ≃ n) :
     principalMinor (x.submatrix e e) (fun i : m ↦ p (e i)) = principalMinor x p :=
   det_submatrix_equiv_self e.subtypeEquivOfSubtype (x.toSquareBlockProp p)
 
+/-- A principal minor of the block diagonal matrix with blocks `u τ` is the product over `τ` of the
+principal minors of `u τ` on the indices `i` for which `(τ, i)` satisfies `p`. -/
+@[simp]
+theorem principalMinor_blockDiagonal (u : m → Matrix n n ℂ) (p : m × n → Prop) [DecidablePred p] :
+    principalMinor ((blockDiagonal u).submatrix Prod.swap Prod.swap) p =
+      ∏ τ : m, principalMinor (u τ) fun i : n ↦ p (τ, i) := by
+  let e : (Σ _ : m, n) ≃ m × n := Equiv.sigmaEquivProd m n
+  have h_block : ((blockDiagonal u).submatrix Prod.swap Prod.swap).submatrix e e =
+      blockDiagonal' u := by
+    rw [← blockDiagonal'_submatrix_eq_blockDiagonal]
+    rfl
+  rw [← principalMinor_submatrix e, h_block]
+  exact principalMinor_blockDiagonal' u (fun i ↦ p (e i))
+
 /-! ### Indefinite unitary groups, and the bound for the determinant -/
+
+/-- Multiplying on the left or right by a diagonal matrix `diagonal d` multiplies every principal
+minor on `p` by the principal minor of `diagonal d`. -/
+private lemma principalMinor_diagonal_mul_and_mul_diagonal (d : n → ℂ) (y : Matrix n n ℂ) :
+    principalMinor (diagonal d * y) p = principalMinor (diagonal d) p * principalMinor y p ∧
+      principalMinor (y * diagonal d) p = principalMinor y p * principalMinor (diagonal d) p := by
+  have h_off {i j : n} (hi : p i) (hj : ¬p j) : diagonal d i j = 0 ∧ diagonal d j i = 0 := by
+    aesop (add simp [diagonal_apply])
+  exact ⟨principalMinor_mul fun _ _ _ hi hj _ ↦ .inl (h_off hi hj).1,
+    principalMinor_mul fun _ _ _ _ hj hk ↦ .inr (h_off hk hj).2⟩
 
 /-- For `g` in `USign ε = U (signMatrix ε)`, the unitary group of the diagonal matrix of signs
 `ε i = ±1`, each principal minor of the inverse of `g` is the complex conjugate of the same
@@ -223,17 +238,13 @@ principal minor of `g`. -/
 theorem U.principalMinor_coe_inv : principalMinor ↑g⁻¹ p = conj (principalMinor g p) := by
   -- `g⁻¹ = J gᴴ J` with `J` diagonal, so the minor is multiplicative, and `J * J = 1`.
   set J : Matrix n n ℂ := signMatrix ε
-  have h_off {i j : n} (hi : p i) (hj : ¬p j) : J i j = 0 ∧ J j i = 0 := by
-    aesop (add simp [signMatrix, diagonal_apply])
-  have h_left (y : Matrix n n ℂ) :
-      principalMinor (J * y) p = principalMinor J p * principalMinor y p :=
-    principalMinor_mul fun _ _ _ hi hj _ ↦ .inl (h_off hi hj).1
-  have h_right (y : Matrix n n ℂ) :
-      principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
-    principalMinor_mul fun _ _ _ _ hj hk ↦ .inr (h_off hk hj).2
+  have h_mul (y : Matrix n n ℂ) :
+      principalMinor (J * y) p = principalMinor J p * principalMinor y p ∧
+        principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
+    principalMinor_diagonal_mul_and_mul_diagonal (fun i ↦ (ε i : ℂ)) y
   have h_sq : principalMinor J p * principalMinor J p = 1 := by
-    rw [← h_left, signMatrix_mul_self, principalMinor_one]
-  rw [coe_inv (signMatrix_mul_self _), h_right, h_left, principalMinor_conjTranspose]
+    rw [← (h_mul _).1, signMatrix_mul_self, principalMinor_one]
+  rw [coe_inv (signMatrix_mul_self _), (h_mul _).2, (h_mul _).1, principalMinor_conjTranspose]
   linear_combination conj (principalMinor g p) * h_sq
 
 /-- For `g` in `USign ε = U (signMatrix ε)`, the unitary group of the diagonal matrix of signs
@@ -245,9 +256,6 @@ theorem U.principalMinor_compl :
   have h_inv : principalMinor (g.val.val : Matrix n n ℂ)⁻¹ p = conj (principalMinor g p) := by
     rw [← coe_units_inv, ← InvMemClass.coe_inv, principalMinor_coe_inv]
   rw [← h_inv, jacobi_complementary_minor g.val.det_ne_zero, mul_div_cancel₀ _ g.val.det_ne_zero]
-
-theorem norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ card n := by
-  simpa using norm_principalMinor_le_pow (x := x) (p := fun _ ↦ True)
 
 end New
 
@@ -283,6 +291,7 @@ instance : IsHermitianInvolution (n := n) 1 where
   isHermitian := by simp
   mul_self := by simp
 
+/-- A hermitian involution has nonzero determinant. -/
 theorem IsHermitianInvolution.det_ne_zero [IsHermitianInvolution J] : J.det ≠ 0 :=
   det_ne_zero_of_left_inverse mul_self
 
@@ -344,8 +353,10 @@ theorem norm_fromBlocks_zero_zero {m : Type*} [Fintype m] [DecidableEq m]
 variable {J : Matrix n n ℂ}
   [IsHermitianInvolution (n := n) J] (g : U J)
 
+/-- A hermitian involution is a unit. -/
 theorem IsHermitianInvolution.isUnit : IsUnit J := .of_mul_eq_one _ mul_self
 
+/-- A hermitian involution is a unitary matrix. -/
 theorem IsHermitianInvolution.mem_unitary : J ∈ unitary (Matrix n n ℂ) := by
   simp [Unitary.mem_iff, isHermitian.star_eq, mul_self]
 

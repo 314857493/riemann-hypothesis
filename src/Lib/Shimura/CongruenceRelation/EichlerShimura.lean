@@ -112,6 +112,89 @@ lemma ellAdicPull_frobEnd (hU_char : ∀ B : CommRingCat, U B → (p : B) = 0) (
       (DFunLike.congr_fun (pull_whiskerRight η ..) x).symm
     _ = _ := congrArg (fun c ↦ pull ⟨_, c⟩ (freeAbMap tautologicalSection) n x) h_coef
 
+/-- The `R`-algebra structure on `A` induced by `hR : ∀ r, algebraMap R Ω r ∈ A`. -/
+private noncomputable abbrev valRingAlgebra (hR : ∀ r : R, algebraMap R Ω r ∈ A) : Algebra R A :=
+  (RingHom.codRestrict _ A hR).toAlgebra
+
+/-- The restriction of `g⁻¹ ^ k` to `A`, for a Frobenius `g` at `A`. -/
+private noncomputable abbrev frobInvPow {g : Γ} (hg : IsFrob A (p ^ f) g) (k : ℕ) : A →+* A :=
+  (MulSemiringAction.toRingHom ..).restrict A A fun a ↦
+    (mem_decompGroup_iff.mp (pow_mem (inv_mem hg.left) k) a).mpr
+
+/-- The special fibre of `W` over `A`: points of `W_A` whose base ring map kills the maximal ideal
+`{a : A | A.valuation a < 1}` of `A`. -/
+private noncomputable abbrev specialFibre [Algebra R A] (W : Over (Spec R)) :
+    Subfunctor (geomPoints R A W) :=
+  zeroPoints (fiberProd.snd (pointsToBase W.hom) (reprMap (ofHom (algebraMap R A))))
+    {a : A | A.valuation a < 1}
+
+omit [SMulCommClass Γ R Ω] [IsCharted Y R] in
+/-- On the special fibre `U₀ = specialFibre W` over `A` (with the `R`-algebra structure
+`valRingAlgebra hR`), suppose `g ∈ Γ` is a Frobenius for `p ^ f` at `A`, and the morphisms
+`u i : W → Y`, exponents `e i`, and weights `m i` satisfy `CongruenceRelation` modulo the preimage
+in `R` of `A.nonunits`. Writing `μ i` for `(geomPoints R A).map (u i)` followed by base change
+along `frobInvPow hg (e i)` (sending `(x, ω)` to `(u i x, ω ∘ frobInvPow hg (e i))`), and given
+`h_char` showing points of `U₀` have characteristic `p`, the locus where the Frobenius-twisted maps
+`frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i` cancel with weights `m` is cohomologically dense for
+`ℤ/ℓ`-coefficients. -/
+private lemma isCohomDense_relationLocus {g : Γ}
+    (hg : IsFrob A (p ^ f) g) {I : Type} [Fintype I] (u : I → (W ⟶ Y)) (e : I → ℕ) (m : I → ℤ)
+    (h_cong : CongruenceRelation m (algebraMap R Ω ⁻¹' A.nonunits) p (fun i : I ↦ e i * f) u) :
+    letI := valRingAlgebra hR
+    ∀ (h_σ_alg : ∀ i : I,
+        ofHom (algebraMap R A) ≫ ofHom (frobInvPow hg (e i)) = ofHom (algebraMap R A))
+      (h_char : ∀ (B : CommRingCat), (specialFibre (A := A) W).toFunctor.obj B → (p : B) = 0),
+    IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
+      (relationLocus m fun i ↦ mapOnTests
+        (frobEnd h_char (e i * f) ≫ (specialFibre (A := A) W).ι ≫
+          (geomPoints R A).map (u i) ≫
+            baseChangeTransition _ (ofHom (frobInvPow hg (e i))) (h_σ_alg i))) := by
+  let := valRingAlgebra hR
+  intro h_σ_alg h_char
+  let σ (i : I) : A →+* A := frobInvPow hg (e i)
+  let s₀ : geomPoints R A W ⟶ reprBy (of A) :=
+    fiberProd.snd (pointsToBase W.hom) (reprMap (ofHom (algebraMap R A)))
+  let U₀ : Subfunctor (geomPoints R A W) := specialFibre (A := A) W
+  let μ (i : I) : geomPoints R A W ⟶ geomPoints R A Y :=
+    (geomPoints R A).map (u i) ≫ baseChangeTransition _ (ofHom (σ i)) (h_σ_alg i)
+  let F (i : I) : U₀.toFunctor ⟶ geomPoints R A Y := frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i
+  -- By properness of `Y`, it is enough to treat points `x` at which the `F i` coincide
+  -- whenever they do at some geometric point `z` (`h_coinc`)
+  refine ((isProperOver_pointsToBase _).baseChange _).isCohomDense_of_coincidences F
+    fun {k} hk_field hk_closed z B x h_coinc ↦ ?_
+  -- at `z = (w, ω)`, with `w` the `W`-component `z.val.val.fst`:
+  -- `ω a = ω (σ i a) ^ p ^ (e i * f)`, as `g` is a Frobenius
+  let ω : of A ⟶ of k := baseRingMap s₀ z.val
+  have h_frob (i : I) (a : A) : ω a = ω (σ i a) ^ p ^ (e i * f) := by
+    have h_act : g ^ e i • (σ i a : Ω) = (a : Ω) := by
+      change g ^ e i • (g⁻¹ ^ e i • (a : Ω)) = (a : Ω)
+      rw [← mul_smul, inv_pow, mul_inv_cancel, one_smul]
+    have h_val : A.valuation ((a : Ω) - (σ i a : Ω) ^ (p ^ f) ^ e i) < 1 := by
+      have h' := (hg.pow (e i)).right (σ i a) (A.valuation_le_one (σ i a))
+      rwa [h_act] at h'
+    have h_zero : ω (a - σ i a ^ (p ^ f) ^ e i) = 0 := z.property _ <| by
+      change A.valuation ((a : Ω) - ((σ i a ^ (p ^ f) ^ e i : A) : Ω)) < 1
+      rw [Subring.coe_pow]
+      exact h_val
+    rw [map_sub, map_pow, sub_eq_zero, ← pow_mul'] at h_zero
+    exact h_zero
+  -- so `F i z = (Frob (u i w), ω)`, and these points cancel by the congruence relation
+  have hk_char : CharP k p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr (h_char _ z)
+  have h_fst (i : I) : ((F i).app (of k) z).val.fst =
+      ULift.up (Spec.map (ofHom (iterateFrobenius k p (e i * f))) ≫
+        z.val.val.fst.down ≫ (u i).left) :=
+    congrArg ULift.up (Category.assoc _ _ _)
+  have h_cancel : Cancels m fun i ↦
+      Spec.map (ofHom (iterateFrobenius k p (e i * f))) ≫ z.val.val.fst.down ≫ (u i).left :=
+    h_cong k _ fun r hr ↦
+      (congrArg (fun t ↦ t.down.hom r) z.val.property).trans (z.property _ hr)
+  refine h_cancel.mono fun i i' hij ↦
+    h_coinc i i' (baseChangeOf.ext ((h_fst i).trans ((congrArg ULift.up hij).trans (h_fst i').symm))
+      fun a ↦ ?_)
+  -- the ring map of `F i z` is `ω ∘ σ i` followed by the Frobenius of exponent `p ^ (e i * f)`
+  change ω (σ i a) ^ p ^ (e i * f) = ω (σ i' a) ^ p ^ (e i' * f)
+  rw [← h_frob i, ← h_frob i']
+
 include hR hℓ hp
 
 /-- The Eichler–Shimura relation. Let A ⊂ Ω (an algebraic closure of ℚ) be a valuation ring
@@ -131,13 +214,12 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
       m i • (ellAdicCohom R Ω n).map (u i).op (galoisAction R Ω Γ Y n (g⁻¹ ^ e i) x) = 0 := by
   -- Lift `x` to a class `y` over the valuation ring `A`, restrict to the special fibre `U₀`, where
   -- `g⁻¹ ^ e i` is undone by Frobenius, and use the relation at geometric points of `U₀`.
-  algebraize [RingHom.codRestrict _ A hR]
+  let := valRingAlgebra hR
   -- smooth base change: pull-back from `A` to `Ω` is bijective on the cohomology of `Y`
   obtain ⟨y, rfl⟩ := (isTestCohomEquiv_baseChangeTransition hp hℓ
     Y).bijective_ellAdicPull.surjective x
   -- `σ i` is `g⁻¹ ^ e i` on `A`, and `μ i` sends `(x, ω)` to `(u i x, ω ∘ σ i)`
-  let σ (i : I) : A →+* A := (MulSemiringAction.toRingHom ..).restrict A A fun a ↦
-    (mem_decompGroup_iff.mp (pow_mem (inv_mem hg.left) (e i)) a).mpr
+  let σ (i : I) : A →+* A := frobInvPow hg (e i)
   -- `σ i` fixes the image of `R`
   have h_σ_alg (i : I) : ofHom (algebraMap R A) ≫ ofHom (σ i) = ofHom (algebraMap R A) :=
     CommRingCat.hom_ext <| RingHom.ext fun r ↦ Subtype.ext <| smul_algebraMap _ r
@@ -175,16 +257,14 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
       (congrArg (m i • ·) (h_term i)).trans (map_zsmul pullToA ..).symm).trans <|
       (map_sum pullToA ..).symm.trans <| (congrArg pullToA h_sum).trans (map_zero pullToA)
   -- the special fibre: the points that kill the maximal ideal of `A`; they have characteristic `p`
-  let s₀ : geomPoints R A W ⟶ reprBy (of A) :=
-    fiberProd.snd (pointsToBase W.hom) (reprMap (ofHom (algebraMap R A)))
-  let U₀ : Subfunctor (geomPoints R A W) := zeroPoints s₀ {a | A.valuation a < 1}
+  let U₀ : Subfunctor (geomPoints R A W) := specialFibre (A := A) W
   have h_char (B : CommRingCat) (x : U₀.toFunctor.obj B) : (p : B) = 0 := by
     simpa using x.property p hp
   -- restriction to `U₀` is injective by proper base change
   have h_res : IsCohomEquiv (locConstCoeff ⟨ZMod ℓ⟩) (freeAb.map (mapOnTests U₀.ι)) := by
     have h_max : (IsLocalRing.maximalIdeal A : Set A) = {a : A | A.valuation a < 1} :=
       Set.ext A.valuation_lt_one_iff
-    unfold U₀
+    unfold U₀ specialFibre
     rw [← h_max]
     exact ((isProperOver_pointsToBase _).baseChange _).proper_base_change hℓ
   refine h_res.bijective_ellAdicPull.injective ?_
@@ -204,41 +284,11 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
     rw [hF, ← comp, ← comp, ellAdicPull_frobEnd, one_apply_eq_self]
   · -- the sum vanishes on the locus where the points `F i x` cancel; it is enough that this locus
     -- is dense
-    suffices h_dense : IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
-      (relationLocus m fun i ↦ mapOnTests (F i)) by
-      refine h_dense.isCohomEquiv.bijective_ellAdicPull.injective ((comp ..).trans ?_)
-      simp [relationLocus_sum_eq_zero]
-    -- by properness it is enough to treat points `x` at which the `F i` coincide whenever they do
-    -- at some geometric point `z` (`h_coinc`)
-    refine ((isProperOver_pointsToBase _).baseChange _).isCohomDense_of_coincidences F
-      fun {k} hk_field hk_closed z B x h_coinc ↦ ?_
-    -- at `z = (w, ω)`, with `w` the `W`-component `z.val.val.fst`:
-    -- `ω a = ω (σ i a) ^ p ^ (e i * f)`, as `g` is a Frobenius
-    let ω : of A ⟶ of k := baseRingMap s₀ z.val
-    have h_frob (i : I) (a : A) : ω a = ω (σ i a) ^ p ^ (e i * f) := by
-      have h_act : g ^ e i • (σ i a : Ω) = (a : Ω) := by
-        change g ^ e i • (g⁻¹ ^ e i • (a : Ω)) = (a : Ω)
-        rw [← mul_smul, inv_pow, mul_inv_cancel, one_smul]
-      have h_val : A.valuation ((a : Ω) - (σ i a : Ω) ^ (p ^ f) ^ e i) < 1 := by
-        have h' := (hg.pow (e i)).right (σ i a) (A.valuation_le_one (σ i a))
-        rwa [h_act] at h'
-      have h_zero : ω (a - σ i a ^ (p ^ f) ^ e i) = 0 := z.property _ <| by
-        change A.valuation ((a : Ω) - ((σ i a ^ (p ^ f) ^ e i : A) : Ω)) < 1
-        rw [Subring.coe_pow]
-        exact h_val
-      rw [map_sub, map_pow, sub_eq_zero, ← pow_mul'] at h_zero
-      exact h_zero
-    -- so `F i z = (Frob (u i w), ω)`, and these points cancel by the congruence relation
-    have hk_char : CharP k p := (CharP.charP_iff_prime_eq_zero Fact.out).mpr (h_char _ z)
-    have h_cancel : Cancels m fun i ↦
-        Spec.map (ofHom (iterateFrobenius k p (e i * f))) ≫ z.val.val.fst.down ≫ (u i).left :=
-      h_cong k _ fun r hr ↦
-        (congrArg (fun t ↦ t.down.hom r) z.val.property).trans (z.property _ hr)
-    refine h_cancel.mono fun i i' hij ↦
-      h_coinc i i' (baseChangeOf.ext (congrArg ULift.up hij) fun a ↦ ?_)
-    -- the ring map of `F i z` is `ω ∘ σ i` followed by the Frobenius of exponent `p ^ (e i * f)`
-    change ω (σ i a) ^ p ^ (e i * f) = ω (σ i' a) ^ p ^ (e i' * f)
-    rw [← h_frob i, ← h_frob i']
+    have h_dense : IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
+        (relationLocus m fun i ↦ mapOnTests (F i)) :=
+      isCohomDense_relationLocus hR hg u e m h_cong h_σ_alg h_char
+    refine h_dense.isCohomEquiv.bijective_ellAdicPull.injective ((comp ..).trans ?_)
+    simp [relationLocus_sum_eq_zero]
 
 /-- Inertia acts trivially. Let Ω be an algebraic closure of ℚ and an R-algebra, A ⊂ Ω a valuation
 ring that contains the image of R (`hR`), with a prime p in its maximal ideal (`hp`) and ℓ a unit
