@@ -311,9 +311,58 @@ lemma exists_pivot_mul_eq_one {R : Subring A} (hT : IsIntMatrix R T.splitGram) {
 
 section IntegralDecomp
 
-variable [IsHermitianUnit T.splitGram] [TraceOne A] {R : Subring A} [IsStarStable R]
-  (hT : IsUnimodular R T.splitGram)
+variable [IsHermitianUnit T.splitGram] [TraceOne A]
+
+/-- For a shape `𝔰` and a form `T : 𝔰.Form A` over a commutative ring with involution `A`
+satisfying `TraceOne A` whose Gram matrix `T.splitGram` is a Hermitian unit, the Heisenberg element
+`TraceOne.heisenbergElem j v` of floor `j : Fin 𝔰.ϱ` lies in the unipotent group `T.besselU` for
+every pair `v` of a vector on floors above `j` and a skew-adjoint scalar. -/
+private lemma heisenbergElem_mem_besselU (j : Fin 𝔰.ϱ)
+    (v : ({i : 𝔰.BesselIndex // j + 1 ≤ floorOf i} → A) × skewAdjoint A) :
+    TraceOne.heisenbergElem (T := T) j v ∈ T.besselU :=
+  unipotentBelow_le_besselU (heisenbergElem_mem_floorUnipotent j v).2
+
+variable {R : Subring A} [IsStarStable R] (hT : IsUnimodular R T.splitGram)
 include hT
+
+/-- If `T : 𝔰.Form A` is a form over a commutative ring with involution `A` satisfying
+`TraceOne A` whose Gram matrix `T.splitGram` is a Hermitian unit unimodular over a star-stable
+subring `R`, `σ ∈ T.floorGroup j` lies in `intGL 𝔰.BesselIndex R` for `j : Fin 𝔰.ϱ`, and
+`σ.val (eStar j) (inl j) = x.val` for a unit `x : Aˣ` with `(x⁻¹ : Aˣ).val ∈ R`, then there is
+`a ∈ T.besselU` in `T.floorGroup j` and `intGL 𝔰.BesselIndex R` such that
+`σ⁻¹ * (a * floorWeyl j x.val)` lies in `T.partialUnitriangularGroup (j + 1) ⊓ T.floorGroup j`. -/
+private lemma exists_besselU_mul_floorWeyl_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ floorGroup j)
+    (σ_int : σ.val ∈ intGL 𝔰.BesselIndex R) (x : Aˣ) (hx : σ.val (eStar j) (inl j) = x.val)
+    (hx_inv : (x⁻¹ : Aˣ).val ∈ R) :
+    ∃ a ∈ T.besselU, a ∈ T.floorGroup j ∧ a.val ∈ intGL 𝔰.BesselIndex R ∧
+      σ⁻¹ * (a * floorWeyl j x.val) ∈ T.partialUnitriangularGroup (j + 1) ⊓ T.floorGroup j := by
+  obtain ⟨v, hv⟩ : ∃ v, (σ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (inl j) ↑x⁻¹ =
+      (TraceOne.heisenbergElem (T := T) j v : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ
+        Pi.single (eStar j) 1 :=
+    exists_col_eq_heisenbergElem (inl j) _ hσ rfl (by rw [hx]; exact x.mul_inv)
+  let a : T.G := TraceOne.heisenbergElem j v
+  have a_int : a.val ∈ intGL 𝔰.BesselIndex R :=
+    heisenbergElem_mem_intGL hT <| Set.mem_of_eq_of_mem hv.symm <|
+      σ_int.isIntMatrix.mulVec fun i ↦ by
+        rw [Pi.single_apply]
+        split_ifs
+        exacts [hx_inv, zero_mem R]
+  have h_cols (i : 𝔰.BesselIndex) : σ.val i (inl j) = a.val i (eStar j) * x := by
+    have h1 := congrFun hv i
+    rw [mulVec_single, mulVec_single_one, Pi.smul_apply, op_smul_eq_mul, col_apply, col_apply] at h1
+    rw [← h1, mul_assoc, x.inv_mul, mul_one]
+  -- so `σ` and `a w_j(x)` send `e_j` to the same vector, and `σ⁻¹ (a w_j(x))` fixes `e_j`
+  have h_fix : σ⁻¹ * (a * floorWeyl j x.val) ∈
+      T.partialUnitriangularGroup (j + 1) ⊓ T.floorGroup j := by
+    refine inv_mul_mem_of_orbitPoint_eq (b := j.castSucc) hσ
+      (mul_mem (heisenbergElem_mem_floorUnipotent j v).1 floorWeyl_mem_floorGroup) ?_
+    funext i
+    simp only [orbitPoint, inv_inv]
+    rw [mulVec_single_one, mulVec_single_one, col_apply, col_apply,
+      Shape.besselFrame, snoc_castSucc, Subgroup.coe_mul, Units.val_mul, floorWeyl,
+      mul_weylOn_apply, h_cols i]
+    simp [BesselIndex.level]
+  exact ⟨a, heisenbergElem_mem_besselU j v, (heisenbergElem_mem_floorUnipotent j v).1, a_int, h_fix⟩
 
 /-- One step of the normal form. Let the form be unimodular over `R`, let `σ` lie in `GL(R)` and
 fix the first `j` hyperbolic pairs, and let its pivot `x`, the entry at `(e*_j, e_j)`, be a unit
@@ -328,51 +377,26 @@ lemma exists_eq_mul_floorWeyl_mul_of_mem_intGL {j : Fin 𝔰.ϱ} (hσ : σ ∈ f
       a.val ∈ intGL 𝔰.BesselIndex R ∧
       b.val ∈ intGL 𝔰.BesselIndex R ∧
       σ'.val ∈ intGL 𝔰.BesselIndex R := by
-  -- Heisenberg elements `ν(v)`, `ν(v')` correct the images of `e_j` and `e*_j`.
-  let ν (v : ({i : 𝔰.BesselIndex // j + 1 ≤ floorOf i} → A) × skewAdjoint A) : T.G :=
-    TraceOne.heisenbergElem j v
-  have hν (v : ({i : 𝔰.BesselIndex // j + 1 ≤ floorOf i} → A) × skewAdjoint A) :
-      ν v ∈ T.besselU :=
-    unipotentBelow_le_besselU (heisenbergElem_mem_floorUnipotent j v).2
-  obtain ⟨v, hv⟩ : ∃ v, (σ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (inl j) ↑x⁻¹ =
-      (ν v : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) *ᵥ Pi.single (eStar j) 1 :=
-    exists_col_eq_heisenbergElem (inl j) _ hσ rfl (by rw [hx]; exact x.mul_inv)
-  have v_int : (ν v).val ∈ intGL 𝔰.BesselIndex R :=
-    heisenbergElem_mem_intGL hT <| Set.mem_of_eq_of_mem hv.symm <|
-      σ_int.isIntMatrix.mulVec fun i ↦ by
-        rw [Pi.single_apply]
-        split_ifs
-        exacts [x_int.2, zero_mem R]
-  have h_cols (i : 𝔰.BesselIndex) : σ.val i (inl j) = (ν v).val i (eStar j) * x := by
-    have h1 := congrFun hv i
-    rw [mulVec_single, mulVec_single_one, Pi.smul_apply, op_smul_eq_mul, col_apply, col_apply] at h1
-    rw [← h1, mul_assoc, x.inv_mul, mul_one]
-  -- so `σ` and `ν(v) w_j(x)` send `e_j` to the same vector, and `g` fixes `e_j`
-  let g : T.G := σ⁻¹ * (ν v * floorWeyl j x.val)
-  have h_fix : g ∈ T.partialUnitriangularGroup (j + 1) ⊓ T.floorGroup j := by
-    refine inv_mul_mem_of_orbitPoint_eq (b := j.castSucc) hσ
-      (mul_mem (heisenbergElem_mem_floorUnipotent j v).1 floorWeyl_mem_floorGroup) ?_
-    funext i
-    simp only [orbitPoint, inv_inv]
-    rw [mulVec_single_one, mulVec_single_one, col_apply, col_apply,
-      Shape.besselFrame, snoc_castSucc, Subgroup.coe_mul, Units.val_mul, floorWeyl,
-      mul_weylOn_apply, h_cols i]
-    simp [BesselIndex.level]
+  -- Choose `a` via `exists_besselU_mul_floorWeyl_of_mem_intGL` so `g = σ⁻¹ (a w_j(x))` fixes
+  -- `e_j`, then choose a Heisenberg element `b` to correct `e*_j`.
+  obtain ⟨a, ha, ha_floor, a_int, h_fix⟩ :=
+    exists_besselU_mul_floorWeyl_of_mem_intGL hT hσ σ_int x hx x_int.2
+  let g : T.G := σ⁻¹ * (a * floorWeyl j x.val)
   have g_int : g.val ∈ intGL 𝔰.BesselIndex R :=
-    mul_mem (inv_mem σ_int) (mul_mem v_int (weylOn_mem_intGL hT fun _ _ ↦ by
+    mul_mem (inv_mem σ_int) (mul_mem a_int (weylOn_mem_intGL hT fun _ _ ↦ by
       rw [Ring.inverse_unit]; exact x_int))
-  obtain ⟨v', hv'⟩ : ∃ v', g⁻¹ * ν v' ∈ T.floorGroup (j + 1) :=
+  obtain ⟨v', hv'⟩ : ∃ v', g⁻¹ * TraceOne.heisenbergElem j v' ∈ T.floorGroup (j + 1) :=
     exists_heisenbergElem_mem_floorGroup h_fix
-  -- `g⁻¹ ν(v')` fixes `e*_j`, so `ν(v') e*_j = g e*_j` is integral
-  have v'_int : (ν v').val ∈ intGL 𝔰.BesselIndex R := by
+  let b : T.G := TraceOne.heisenbergElem j v'
+  -- `g⁻¹ b` fixes `e*_j`, so `b e*_j = g e*_j` is integral
+  have b_int : b.val ∈ intGL 𝔰.BesselIndex R := by
     refine heisenbergElem_mem_intGL hT ((mulVec_mem_intVectors_iff (inv_mem g_int)).1 fun i ↦ ?_)
     rw [mulVec_mulVec, mulVec_single_one, col_apply]
     exact Set.mem_of_eq_of_mem
       (apply_eq_one_apply_of_mem_floorGroup hv' i (eStar j) (.inr (Nat.lt_succ_self j.val)))
       (IsIntMatrix.one i (eStar j))
-  refine ⟨ν v, hν v, (heisenbergElem_mem_floorUnipotent j v).1, ν v', hν v', g⁻¹ * ν v', hv',
-    group_split_eq σ (ν v * floorWeyl j x.val) (ν v'), v_int, v'_int,
-    mul_mem (inv_mem g_int) v'_int⟩
+  refine ⟨a, ha, ha_floor, b, heisenbergElem_mem_besselU j v', g⁻¹ * b, hv',
+    group_split_eq σ (a * floorWeyl j x.val) b, a_int, b_int, mul_mem (inv_mem g_int) b_int⟩
 
 /-- The normal form on the big cell, with integrality. Let the form be unimodular over `R`, let
 `γ` lie in `GL(R)`, and let the leading minors `δ_1, …, δ_{n-1}` of `Z(γ)`, the matrix of
