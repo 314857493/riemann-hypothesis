@@ -2,10 +2,10 @@ module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.RingTheory.Valuation.InfiniteGalois
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.NumberTheory.RamificationInertia.Galois
-import Mathlib.RingTheory.Invariant.Profinite
 import Mathlib.RingTheory.Valuation.IsTrivialOn
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Connected.Separation
@@ -381,31 +381,10 @@ include h
 hypothesis `h : IsPlaceOver A v`) and so does `A'`, then `g • A = A'` for some `g` in `Γ`. Here
 `Γ` is a profinite Galois group of `Ω / K` (`G : IsProGalois Γ K Ω`). -/
 lemma IsPlaceOver.exists_smul (hA' : IsPlaceOver A' v) : ∃ g : Γ, g • A = A' := by
-  -- Some `g` carries the centre of `A` in `𝓞 Ω` to that of `A'`, both over `v`. Then `g • A` and
-  -- `A'` lie over the same prime of any finite extension `F` of `K` in `Ω`, so they agree on `F`.
-  -- Give `𝓞 Ω` the discrete uniformity; the action is then continuous as stabilisers are open.
-  let discreteUniformity : UniformSpace (𝓞 Ω) := ⊥
-  have h_cont : ContinuousSMul Γ (𝓞 Ω) := continuousSMul_iff_stabilizer_isOpen.mpr fun x ↦
-    Subgroup.isOpen_mono (fun σ hσ ↦ RingOfIntegers.ext hσ) (G.isOpen_stabilizer (x : Ω))
-  obtain ⟨g, hg⟩ : ∃ g : Γ, centerPrime Ω A' = g • centerPrime Ω A :=
-    IsInvariant.exists_smul_of_under_eq_of_profinite (A := 𝓞 K) _ _
-      (h.centerPrime_liesOver.over.symm.trans hA'.centerPrime_liesOver.over)
-  refine ⟨g, SetLike.ext fun x ↦ ?_⟩
-  -- `x` lies in the fixed field `F` of its open stabilizer, a number field.
-  have h_open : Fact (IsOpen (MulAction.stabilizer Γ x : Set Γ)) := ⟨G.isOpen_stabilizer x⟩
-  let F : IntermediateField K Ω := fixedFieldOf (MulAction.stabilizer Γ x)
-  obtain ⟨w, hw_A', -⟩ : ∃ w : FinPlace F, IsPlaceOver A' w ∧ w.below K = v := hA'.exists_above
-  have hw_gA : IsPlaceOver (g • A) w := fun y ↦ by
-    -- Both sides say that the image of `y` in `𝓞 Ω` lies in the centre of `A'`, which is the
-    -- centre of `A` moved by `g`.
-    have h_centre : algebraMap (𝓞 F) (𝓞 Ω) y ∈ g • centerPrime Ω A ↔
-        algebraMap (𝓞 F) (𝓞 Ω) y ∈ centerPrime Ω A' := by rw [hg]
-    have h_coe : ((algebraMap (𝓞 F) (𝓞 Ω) y : 𝓞 Ω) : Ω) = ((y : F) : Ω) := rfl
-    simpa [mem_centerPrime, ← hw_A' _, mem_pointwise_smul_iff_inv_smul_mem,
-      ← smul_apply_smul_lt_one_iff g (A := A), algebraMap.smul', valuationVia,
-      ← RingOfIntegers.coe_eq_algebraMap, h_coe] using h_centre
-  -- Both valuations restrict on `F` to one equivalent to that of `w`; compare `x` with `1`.
-  simpa using hw_gA.isEquiv.trans hw_A'.isEquiv.symm ⟨x, fun σ ↦ σ.property⟩ 1
+  apply ValuationSubring.exists_smul_eq_of_comap_eq_of_surjective (toAlgAut_surjective Γ)
+  -- Both valuation subrings restrict to the valuation of `v` on `K`.
+  refine SetLike.ext fun x ↦ ?_
+  simpa using h.isEquiv.trans hA'.isEquiv.symm x 1
 
 end New
 
