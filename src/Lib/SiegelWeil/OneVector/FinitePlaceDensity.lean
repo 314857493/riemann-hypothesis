@@ -201,12 +201,14 @@ theorem modulus_det_eq_one {V : GL ι A} (hV : V ∈ intGL ι P.integers) : modu
 
 /-! ### The content of a vector -/
 
+omit [DecidableEq ι] in
 /-- Content: if some entry of `p` is a unit of `A`, there are a unit `t` of `A` and a row `r` over
 `integers` with `r ⬝ᵥ p = t` such that `c • p` is integral exactly when `t * c ∈ integers`. -/
 theorem exists_content {p : ι → A} {i : ι} (h_unit : IsUnit (p i)) :
     ∃ t : Aˣ, ∃ r ∈ intVectors integers ι,
       r ⬝ᵥ p = t ∧
       ∀ c : A, (∀ j : ι, c * p j ∈ integers) ↔ t * c ∈ integers := by
+  classical
   -- Hermite form of the column `p`: there is `V` in `GL(O)` such that `p` is a scalar times column
   -- `i` of `V`, the scalar being the product of row `i` of `V⁻¹` with `p`.
   obtain ⟨V, (hV : V ∈ intGL ι P.integers), _, -,

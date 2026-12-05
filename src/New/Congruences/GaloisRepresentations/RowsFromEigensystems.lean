@@ -331,7 +331,7 @@ lemma neg_coeff_eq_of_hasLiftHeckePolynomial [DecidableEq n] (r_pos : 0 < Fintyp
 `(card r - O.rankDiff : ℤ) = 2 * a`, the values of `θ₀ = ϑ⁻¹(x / x̄)` and
 `θ = μ⁻¹(x / x̄) |x| ^ a` at a finite place `w` multiply to
 `w.q ^ V.rankDiff / V.charV.frobValue n w`. -/
-private lemma heckeCoeff_mul_heckeCoeff_eq_div_frobValue [DecidableEq n]
+private lemma heckeCoeff_mul_heckeCoeff_eq_div_frobValue
     {a : ℤ} (ha : (Fintype.card r - O.rankDiff : ℤ) = 2 * a) {ϑ : D.TameChar}
     {V : DescentPair D.E r n} (hμ : V.u1Char = O.u1Char * ϑ.toAutChar)
     (hn_even : 2 ∣ Fintype.card n) {θ₀ θ : AlgHeckeChar D.E}
