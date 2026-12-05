@@ -44,11 +44,15 @@ class IsFaithfulMulChar (K : Type*) [Field K] (T : outParam (MulChar K ℂ)) :
   /-- The character T is injective. -/
   injective : Injective T
 
+section WittLift
+
 open WittVector Algebra IsIntegral RingHom
+
+local instance : Fact (ringChar k).Prime := ⟨CharP.prime_ringChar k⟩
 
 /-- The Teichmüller lift of every element of `AlgebraicClosure k` is integral over `ℤ` in
 `WittVector (ringChar k) (AlgebraicClosure k)`. -/
-private lemma teichmuller_mem_integralClosure [Fact (ringChar k).Prime]
+private lemma teichmuller_mem_integralClosure
     (x : AlgebraicClosure k) :
     teichmuller (ringChar k) x ∈
       integralClosure ℤ (WittVector (ringChar k) (AlgebraicClosure k)) := by
@@ -70,7 +74,7 @@ private abbrev wittIntegralClosure [Fact (ringChar k).Prime] :
 
 /-- The Teichmüller lift gives an injective multiplicative character from `AlgebraicClosure k` to
 `wittIntegralClosure k`, the integral closure of `ℤ` in its Witt vectors. -/
-private lemma exists_injective_mulChar_integralClosure [Fact (ringChar k).Prime] :
+private lemma exists_injective_mulChar_integralClosure :
     ∃ lift : MulChar (AlgebraicClosure k) (wittIntegralClosure k), Injective lift := by
   let lift : MulChar (AlgebraicClosure k) (wittIntegralClosure k) :=
     { (teichmuller (ringChar k)).codRestrict (wittIntegralClosure k)
@@ -88,7 +92,6 @@ theorem exists_injective_mulChar :
     ∃ T : MulChar (AlgebraicClosure k) ℂ, Injective T := by
   -- Teichmüller lifts are integral over `ℤ`, and the ring of Witt vectors integral over `ℤ`
   -- (`wittIntegralClosure k`) is a domain of characteristic zero, so it embeds in `ℂ`.
-  have : Fact (ringChar k).Prime := ⟨CharP.prime_ringChar k⟩
   obtain ⟨lift, h_lift⟩ := exists_injective_mulChar_integralClosure k
   let emb : wittIntegralClosure k →ₐ[ℤ] ℂ := IsAlgClosed.lift
   -- The kernel of `emb` is a prime of `wittIntegralClosure k` lying over `(0)`, which is integral
@@ -96,6 +99,8 @@ theorem exists_injective_mulChar :
   have h_emb : Injective emb :=
     (injective_iff_ker_eq_bot emb).2 (Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap emb ⊥))
   exact ⟨lift.ringHomComp emb.toRingHom, fun _ _ h ↦ h_lift (h_emb h)⟩
+
+end WittLift
 
 /-- For a finite field `k` the character `faithfulChar k`, chosen among the multiplicative
 characters from the algebraic closure of `k` to `ℂ`, is injective, so it is faithful
