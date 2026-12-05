@@ -1194,6 +1194,45 @@ lemma unfoldStage_eq_zero_of_latticeSplitsAt (ϑ : D.TameChar)
   exact unfoldStage_eq_zero_of_scalingGenerator ϑ t φ ξ y hφ j hj w γ a
     (maxCompactAt_le_levelOf w_notMem (hx.conj_scalarFin_mem hw_ne hz_int hz_off))
 
+/-- One step of the lattice-bound propagation. Suppose the orbit of `g` at stage `k` has a graded
+lattice with the bounds for `k` (`HasBoundedOrbit`), the partial theta sum `constTermAtStringMap`
+of `datumY ϑ k` at `(g, (a, x))` is non-zero, and `r'` in the finite Bessel subgroup of stage
+`k + 1` makes the lattice of `r' * x` graded. Then either `r' * x` satisfies the lattice bounds
+for stage `k + 1`, or the string length `2 * D.ϱ + 1 - (k + 1)` is odd and the lattice of `r' * x`
+splits at a place of `D.piNPlaces`. -/
+private lemma hasLatticeBounds_or_latticeSplitsAt_of_constTermAtStringMap_ne_zero (ϑ : D.TameChar)
+    (k : ℕ) (hk : k + 1 ≤ 2 * D.ϱ + 1) (g : New.G D.E (D.signsY k))
+    (a : GInf D.E (D.signsY (k + 1))) (x : Gf D.E (D.Y (k + 1)))
+    (h_orbit : (D.gradingY k).HasBoundedOrbit (twistIdele ϑ).val k g.2)
+    (term_ne : (D.gradingY k).constTermAtStringMap (D.gradingY (k + 1) hk)
+      (rankTwist (D.chainChar ϑ (k + 1))) (datumY ϑ k) g (a, x) ≠ 0)
+    {r' : Gf D.E (D.Y (k + 1))} (hr' : r' ∈ (D.gradingY (k + 1) hk).besselFin)
+    (h_graded' : (D.gradingY (k + 1) hk).IsGraded ((D.spaceY (k + 1)).lattice (r' * x))) :
+    (D.gradingY (k + 1) hk).HasLatticeBounds (twistIdele ϑ).val (k + 1) (r' * x) ∨
+      Odd (2 * D.ϱ + 1 - (k + 1)) ∧
+        ∃ w ∈ D.piNPlaces, (D.gradingY (k + 1) hk).LatticeSplitsAt w (r' * x) := by
+  obtain ⟨r, hr, h_graded, h_bounds⟩ := h_orbit
+  -- Frequency: a non-zero term forces the shifted projection `Λ⁺`, scaled by
+  -- `star (twistIdele ϑ) / D.ideleA`, of the lattice at stage `k` into `latticeMinus` at stage
+  -- `k + 1`.
+  have h_freq : (star (twistIdele ϑ) / D.ideleA).val •
+      ((D.gradingY k).latticePlus (r * g.2)).map
+        (((D.gradingY k).stringMapFin (D.gradingY (k + 1) hk)).restrictScalars (Ô D.E)) ≤
+      (D.gradingY (k + 1) hk).latticeMinus (r' * x) := by
+    rw [ideleA, twistIdele, star_div, div_div_div_cancel_right]
+    exact smul_map_stringMapFin_latticePlus_le term_ne (D.twistModulus ϑ 1).generator
+      (fun _ ↦ finHeisenbergOp_generator_smul_pointDatumY ϑ k) hr h_graded hr' h_graded'
+  -- Sandwich: with the upper bound at stage `k` this gives the lower bound at stage `k + 1`.
+  have h_lower : star (twistIdele ϑ).val ^ (k + 1) • (D.gradingY (k + 1) hk).latticeMinus 1 ≤
+      (D.gradingY (k + 1) hk).latticeMinus (r' * x) :=
+    smul_latticeMinus_le_of_map_latticePlus (map_stringMapFin_latticePlus_gradingY k hk)
+      h_bounds.upper h_freq
+  have hq_unit (w : FinPlace D.E) (hw : w ∈ D.piNPlaces ∨ star w ∈ D.piNPlaces) :
+      Valued.v ((twistIdele ϑ).val w) = 1 := by
+    rw [valued_twistIdele, ite_eq_right (notMem_Q_of_mem_piNPlaces ϑ hw)]
+  exact (D.spansLattice_gradingY (k + 1) hk).hasLatticeBounds_or_latticeSplitsAt
+    D.isSplitSquarefree_piNIdele hq_unit h_lower
+
 /-- **Support**. Let `j = k + 1 ≤ 2 ϱ + 1`, so that `D.gradingY j` presents the hermitian space
 `Y_j` as a definite part `X_j` of grade zero plus a string of `2 ϱ + 1 - j` graded basis vectors.
 Let `𝒲_j` be the function `unfoldStage` on U(Y_j) that `j` unfolding steps leave. It is built from a
@@ -1223,7 +1262,7 @@ lemma hasLatticeBounds_of_unfoldStage_ne_zero (ϑ : D.TameChar)
         (D.gradingY k).constTermAtStringMap (D.gradingY (k + 1) hk)
           (rankTwist (D.chainChar ϑ (k + 1))) (movedDatum ϑ ξ y k) γ.val (a, x) ≠ 0 :=
     exists_ne_zero_of_integral_ne_zero h_ne
-  obtain ⟨r, hr, h_graded, h_bounds⟩ :
+  have h_orbit :
       (D.gradingY k).HasBoundedOrbit (twistIdele ϑ).val k (γ.val * (ξ k, y k)).2 := by
     cases k with
     | zero =>
@@ -1239,29 +1278,9 @@ lemma hasLatticeBounds_of_unfoldStage_ne_zero (ϑ : D.TameChar)
   have term_ne : (D.gradingY k).constTermAtStringMap (D.gradingY (k + 1) hk)
       (rankTwist (D.chainChar ϑ (k + 1))) (datumY ϑ k) (γ.val * (ξ k, y k)) (a, x) ≠ 0 := by
     simpa only [constTermAtStringMap, twistedPairWeil_movedDatum] using right_ne_zero_of_mul hγ
-  -- Frequency: a non-zero term forces the shifted projection `Λ⁺`, scaled by
-  -- `star (twistIdele ϑ) / D.ideleA`, of the lattice at stage `k` into `latticeMinus` at stage
-  -- `k + 1`.
-  have h_freq : (star (twistIdele ϑ) / D.ideleA).val •
-      ((D.gradingY k).latticePlus (r * (γ.val * (ξ k, y k)).2)).map
-        (((D.gradingY k).stringMapFin (D.gradingY (k + 1) hk)).restrictScalars (Ô D.E)) ≤
-      (D.gradingY (k + 1) hk).latticeMinus (r' * x) := by
-    rw [ideleA, twistIdele, star_div, div_div_div_cancel_right]
-    exact smul_map_stringMapFin_latticePlus_le term_ne (D.twistModulus ϑ 1).generator
-      (fun _ ↦ finHeisenbergOp_generator_smul_pointDatumY ϑ k) hr h_graded hr' h_graded'
-  -- Sandwich: with the upper bound at stage `k` this gives the lower bound at stage `k + 1`.
-  have h_lower : star (twistIdele ϑ).val ^ (k + 1) • (D.gradingY (k + 1) hk).latticeMinus 1 ≤
-      (D.gradingY (k + 1) hk).latticeMinus (r' * x) :=
-    smul_latticeMinus_le_of_map_latticePlus (map_stringMapFin_latticePlus_gradingY k hk)
-      h_bounds.upper
-      h_freq
-  have hq_unit (w : FinPlace D.E) (hw : w ∈ D.piNPlaces ∨ star w ∈ D.piNPlaces) :
-      Valued.v ((twistIdele ϑ).val w) = 1 := by
-    rw [valued_twistIdele, ite_eq_right (notMem_Q_of_mem_piNPlaces ϑ hw)]
   obtain h_bounds' | ⟨h_odd, w, hw, h_split⟩ :=
-    (D.spansLattice_gradingY (k + 1) hk).hasLatticeBounds_or_latticeSplitsAt
-      D.isSplitSquarefree_piNIdele
-      hq_unit h_lower
+    hasLatticeBounds_or_latticeSplitsAt_of_constTermAtStringMap_ne_zero ϑ k hk
+      (γ.val * (ξ k, y k)) a x h_orbit term_ne hr' h_graded'
   · exact h_bounds'
   -- Otherwise the lattice splits at a place above `π_N`, where ramification makes `𝒲_j` vanish.
   obtain ⟨j, rfl⟩ : Odd k := ⟨k / 2, h_odd.elim (by omega)⟩
