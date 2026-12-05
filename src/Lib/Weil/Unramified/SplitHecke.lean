@@ -396,6 +396,21 @@ open Gf
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
+/-- For an open subgroup `H` of the finite adelic unitary group there is a finite set `S` of places
+such that `H` contains all integral points (`stdLevel E n`) that are trivial at `S`: the compact
+set `stdLevel \ H` is covered by the open sets `{g | g.atPlace w ≠ 1}`, and a finite subcover
+gives `S`; the caller takes a minimal such `S`. -/
+private lemma exists_finset_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
+    ∃ S : Finset (FinPlace E), stdLevel E n ⊓ trivialOn n S ≤ H := by
+  have h_cover : (stdLevel E n : Set (Gf E n)) \ H ⊆ ⋃ w : FinPlace E, {g | g.atPlace w ≠ 1} := by
+    intro g hg
+    have hg_ne : g ≠ 1 := (H.one_mem.ne_of_notMem hg.right).symm
+    simpa using mt Gf.ext hg_ne
+  obtain ⟨S, hS⟩ := (isCompact_stdLevel.diff hH).elim_finite_subcover _
+    (fun w ↦ isOpen_ne_fun (continuous_atPlace w) continuous_const) h_cover
+  refine ⟨S, fun g ⟨hg, hoff⟩ ↦ by_contra fun hgH ↦ ?_⟩
+  simpa +contextual [mem_trivialOn.1 hoff] using hS ⟨hg, hgH⟩
+
 /-- For an open subgroup `H` of the finite adelic unitary group there is a finite set `S` of
 places such that (a) neither `w` nor its conjugate is in `S` when `H` contains `maxCompactAt n w`,
 the integral points supported at `w, w̄`, and (b) `H` contains all integral points (`stdLevel E n`)
@@ -404,17 +419,8 @@ lemma exists_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
     ∃ S : Finset (FinPlace E), (∀ w : FinPlace E, maxCompactAt n w ≤ H → w ∉ S ∧ star w ∉ S) ∧
       stdLevel E n ⊓ trivialOn n S ≤ H := by
   classical
-  -- The compact set `stdLevel \ H` is covered by the open sets `{g | g.atPlace w ≠ 1}`; a finite
-  -- subcover is a finite `S` with `stdLevel ⊓ trivialOn S ≤ H`. Take a minimal such `S`.
-  have hex : ∃ S : Finset (FinPlace E), stdLevel E n ⊓ trivialOn n S ≤ H := by
-    have h_cover : (stdLevel E n : Set (Gf E n)) \ H ⊆ ⋃ w : FinPlace E, {g | g.atPlace w ≠ 1} := by
-      intro g hg
-      have hg_ne : g ≠ 1 := (H.one_mem.ne_of_notMem hg.right).symm
-      simpa using mt Gf.ext hg_ne
-    obtain ⟨S, hS⟩ := (isCompact_stdLevel.diff hH).elim_finite_subcover _
-      (fun w ↦ isOpen_ne_fun (continuous_atPlace w) continuous_const) h_cover
-    refine ⟨S, fun g ⟨hg, hoff⟩ ↦ by_contra fun hgH ↦ ?_⟩
-    simpa +contextual [mem_trivialOn.1 hoff] using hS ⟨hg, hgH⟩
+  -- Take a minimal finite `S` with `stdLevel ⊓ trivialOn S ≤ H`.
+  have hex := exists_finset_inf_trivialOn_le hH
   obtain ⟨S, hS, hmin⟩ := exists_minimal_of_wellFoundedLT _ hex
   refine ⟨S, fun w hw ↦ ?_, hS⟩
   -- If `maxCompactAt n w ≤ H`, the places `w, w̄` can be dropped from `S`: write `g = a * b` with
