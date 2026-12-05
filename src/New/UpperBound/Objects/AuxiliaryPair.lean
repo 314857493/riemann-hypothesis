@@ -938,6 +938,7 @@ lemma FitsParams.isJointHighest_productOfMinors {O : DescentPair E r n}
       sum_add_distrib, negCount, rankAt]
     omega
 
+omit [DecidableEq n] in
 /-- If l fits O, the lowest K-type of −l_w on W is `New.staircaseWeight`, the column weight of the
 staircase, that is, of the product over both signs and all p < n of the leading p × p minors to the
 powers k⁺(p) = `O.colsPlus w p` (sign 1) and k⁻(p) = `O.colsMinus w p` (sign −1), for the weight
@@ -948,6 +949,7 @@ lemma FitsParams.lowestKType_eq_staircaseWeight {O : DescentPair E r n}
       staircaseWeight n O.signs O.numbering
         (fun η : ℤˣ ↦ if η = 1 then O.colsPlus w else O.colsMinus w)
         (-((Fintype.card n / 2 : ℕ) + O.weight w)) c := by
+  classical
   -- A joint harmonic `Q` for the two lowest K-types exists by `paramsCorrespond`, and it spans the
   -- polynomials with the properties of the product of minors. So both have the same column weight.
   let γ : ℤ := (card n / 2 : ℕ) + O.weight w

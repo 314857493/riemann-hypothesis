@@ -79,6 +79,21 @@ lemma norm_adeleExtension_le_one_iff {E F : Type} [Field E] [NumberField E] {p :
 
 namespace Parameters
 
+/-- If `finiteImage y` is integral at all finite places above `p`, then for every embedding
+`σ : P.E s →+* ℂ_[p]` and coordinate `i`, the extended adelic image
+`adeleExtension σ (finiteImage y i)` has norm at most one. -/
+private lemma norm_adeleExtension_finiteImage_le_one {P : Parameters} {s : ℕ} {n : Type} {p : ℕ}
+    [Fact p.Prime] {y : n → P.E s}
+    (h_integral :
+      finiteImage y ∈ integralAfter (1 : 𝓞 P.K) fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal)
+    (σ : P.E s →+* ℂ_[p]) (i : n) :
+    ‖adeleExtension σ (finiteImage y i)‖ ≤ 1 := by
+  have h_val : Valued.v (evalAt (placeOfEmb σ)
+      (algebraMap (P.E s) (𝔸f (P.E s)) (algebraMap P.K (P.E s) ((1 : 𝓞 P.K) : P.K)) *
+        finiteImage y i)) ≤ 1 := h_integral i _ (natCast_mem_placeOfEmb σ)
+  rw [RingOfIntegers.coe_eq_algebraMap, map_one, map_one, map_one, one_mul] at h_val
+  exact (norm_adeleExtension_le_one_iff σ).2 h_val
+
 /-- Let `y = u j` be a vector over the field `E = P.E s` of the parameters at the index `s`, a
 cyclotomic extension of `K = P.K = ℚ(i√d)`, and `α = P.α s` their idele. Let `ιₚ : ℂ → ℂ_p` be the
 ring homomorphism chosen by `PadicPlace p`. For a pair `x = (v, i)` of an infinite place of `E` and
@@ -94,12 +109,8 @@ lemma norm_periodFactor_mul_daggerForms_le_one {P : Parameters} {s : ℕ} {n : T
     ‖ιₚ (P.periodFactor s) * daggerForms u j x‖ ≤ 1 := by
   -- The norm in question is that of the coordinate `x.2` of `α⁻¹ y` at the place given by `x.1`.
   let σ : P.E s →+* ℂ_[p] := weightEmbedding ιₚ x.1
-  have h_int : ‖adeleExtension σ (finiteImage (u j) x.2)‖ ≤ 1 := by
-    have h_val : Valued.v (evalAt (placeOfEmb σ)
-        (algebraMap (P.E s) (𝔸f (P.E s)) (algebraMap P.K (P.E s) ((1 : 𝓞 P.K) : P.K)) *
-          finiteImage (u j) x.2)) ≤ 1 := h_integral x.2 _ (natCast_mem_placeOfEmb σ)
-    rw [RingOfIntegers.coe_eq_algebraMap, map_one, map_one, map_one, one_mul] at h_val
-    exact (norm_adeleExtension_le_one_iff σ).2 h_val
+  have h_int : ‖adeleExtension σ (finiteImage (u j) x.2)‖ ≤ 1 :=
+    norm_adeleExtension_finiteImage_le_one h_integral σ x.2
   have h_image : finiteImage (u j) x.2 =
       ((P.α s)⁻¹).val * algebraMap (P.E s) (𝔸f (P.E s)) (u j x.2) := rfl
   have h_form : daggerForms u j x = σ (u j x.2) := by
