@@ -194,7 +194,7 @@ private noncomputable def normalizedCellFactor (𝔰 : Shape) (I : Type) [Fintyp
 /-- When `1 < ‖z‖`, the product of the real normalising factors `normalizedCellFactor 𝔰 I q z` and
 `normalizedCellFactor 𝔰 I p z` equals `hF.formConst` times `headDensity`, `cellDensity`, and
 `hF.haarRatio ^ 2`. -/
-private lemma mul_normalizedCellFactor_eq [Nonempty I]
+private lemma mul_normalizedCellFactor_eq
     (p q : ℕ → ℂˣ) {z : ℂˣ} (norm_z : 1 < ‖z.val‖)
     (ratio_ne_zero : hF.haarRatio ≠ 0) (ratio_ne_top : hF.haarRatio ≠ ∞) :
     normalizedCellFactor 𝔰 I q z * normalizedCellFactor 𝔰 I p z =
