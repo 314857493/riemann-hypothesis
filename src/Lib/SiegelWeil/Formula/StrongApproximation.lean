@@ -184,6 +184,32 @@ lemma exists_torus_mul_rational_fixes (γ : U W₀.J) :
 
 end RadicalInvariant
 
+/-- If `D` is an automorphic function on `W` right invariant under the elements supported on
+`S ∪ S̄` for a nonempty set `S` of finite places, then `D` is left invariant under the unipotent
+radical of any splitting `H' : W.Splitting W₀ Unit`. -/
+private lemma IsAutFunction.apply_radicalElement_mul {S : Set (FinPlace E)}
+    {D : G E s → ℂ} (hD : IsAutFunction W D) (hS : S.Nonempty)
+    (h_on : HasLevel D (Gf.supportedOn n S)) (H' : W.Splitting W₀ Unit)
+    (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E)) (g : G E s) :
+    D (H'.radicalElement c z * g) = D g := by
+  -- First, `D` takes the same value at points that agree off `S ∪ S̄`.
+  have h_agree (a b : G E s) (hab : a.adeleMatrix =
+      idemAdele S.conjClosure • a.adeleMatrix + (1 - idemAdele S.conjClosure) • b.adeleMatrix) :
+        D a = D b := by
+    rw [show a = b * closurePart S (b⁻¹ * a) from ext_adeleMatrix
+      (by simpa [-map_mul, ← mul_assoc, ← adeleMatrix_mul b, Matrix.mul_add])]
+    exact h_on _ componentOn_mem_supportedOn b
+  -- In the radical of any splitting `H'` the parameters `(W₀.x⁻¹ Y + y, A + a)` are dense, with
+  -- `Y`, `A` rational and `y`, `a` supported on `S ∪ S̄`; off `S ∪ S̄` such a point is rational.
+  refine ((denseRange_rat_matrix_add (S := S.conjClosure) hS.inl W₀.x).prodMap
+      (denseRange_rat_matrix_add (S := S.conjClosure) hS.inl 1)).eq
+    (f := fun q ↦ D (H'.radicalElement q.1 q.2 * g)) (fun ⟨⟨Y, y⟩, A, a⟩ ↦ ?_)
+    (hD.1.comp (by fun_prop)) continuous_const (c, z)
+  refine (h_agree _ _ ?_).trans (hD.2 _ (H'.radicalElement_mem_Gamma Y ⟨A, rfl⟩) g)
+  simp [radicalElement, smul_sub, mul_left_comm (idemAdele S.conjClosure), Matrix.mul_add,
+    Matrix.add_mul, Matrix.mul_assoc, smul_smul, Matrix.sub_mul]
+  module
+
 /-- Let `H` split a hyperbolic plane off `W` with complement `W₀`, and let `D` be continuous on the
 adelic unitary group of `W` and left invariant under rational points (`IsAutFunction`). Let `S` be a
 nonempty set of finite places, and let `D` be right invariant (`HasLevel`) under the points
@@ -206,25 +232,9 @@ lemma IsAutFunction.apply_eq_apply_one {S : Set (FinPlace E)}
   -- Strong approximation makes `D` left invariant under both radicals. These generate, with the
   -- torus, the rational points of the Levi factor (Witt), also after cutting to a finite set `R` of
   -- places. Weak approximation and the Iwasawa decomposition reduce to such cut Levi elements.
-  -- First, `D` takes the same value at points that agree off `S ∪ S̄`.
-  have h_agree (a b : G E s) (hab : a.adeleMatrix =
-      idemAdele S.conjClosure • a.adeleMatrix + (1 - idemAdele S.conjClosure) • b.adeleMatrix) :
-        D a = D b := by
-    rw [show a = b * closurePart S (b⁻¹ * a) from ext_adeleMatrix
-      (by simpa [-map_mul, ← mul_assoc, ← adeleMatrix_mul b, Matrix.mul_add])]
-    exact h_on _ componentOn_mem_supportedOn b
-  -- In the radical of any splitting `H'` the parameters `(W₀.x⁻¹ Y + y, A + a)` are dense, with
-  -- `Y`, `A` rational and `y`, `a` supported on `S ∪ S̄`; off `S ∪ S̄` such a point is rational.
   have h_rad (H' : W.Splitting W₀ Unit) (c : Matrix m Unit (𝔸 E)) (z : Matrix Unit Unit (𝔸 E))
-      (g : G E s) : D (H'.radicalElement c z * g) = D g := by
-    refine ((denseRange_rat_matrix_add (S := S.conjClosure) hS.inl W₀.x).prodMap
-        (denseRange_rat_matrix_add (S := S.conjClosure) hS.inl 1)).eq
-      (f := fun q ↦ D (H'.radicalElement q.1 q.2 * g)) (fun ⟨⟨Y, y⟩, A, a⟩ ↦ ?_)
-      (hD.1.comp (by fun_prop)) continuous_const (c, z)
-    refine (h_agree _ _ ?_).trans (hD.2 _ (H'.radicalElement_mem_Gamma Y ⟨A, rfl⟩) g)
-    simp [radicalElement, smul_sub, mul_left_comm (idemAdele S.conjClosure), Matrix.mul_add,
-      Matrix.add_mul, Matrix.mul_assoc, smul_smul, Matrix.sub_mul]
-    module
+      (g : G E s) : D (H'.radicalElement c z * g) = D g :=
+    hD.apply_radicalElement_mul hS h_on H' c z g
   obtain ⟨F, hF⟩ := h_torus (h_rad H)
   have h_cut (R : Set (FinPlace E)) (t : GL Unit (𝔸 E)) (x : G E s₀) :
       closurePart R (H.levi (t, x)) =
