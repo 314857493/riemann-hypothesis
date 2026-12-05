@@ -1,6 +1,7 @@
 module
 
 public import Aesop.BuiltinRules
+public import TauCeti.NumberTheory.NumberField.AdjoinRoot
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.IsAdjoinRoot
 import Mathlib.RingTheory.PicardGroup
@@ -77,11 +78,6 @@ open Polynomial AdjoinRoot Algebra ComplexConjugate
 namespace New
 
 variable {E : Type*} [Field E] [NumberField E] {P : E[X]} [Fact (Irreducible P)]
-
-/-- Adjoining a root of an irreducible polynomial to a number field `E` gives a number field. -/
-instance : NumberField (AdjoinRoot P) :=
-  have : Module.Finite E (AdjoinRoot P) := (powerBasis (Fact.out : Irreducible P).ne_zero).finite
-  of_module_finite E (AdjoinRoot P)
 
 section RootMulStar
 
