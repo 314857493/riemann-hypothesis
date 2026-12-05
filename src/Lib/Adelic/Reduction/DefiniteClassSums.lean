@@ -1,8 +1,7 @@
 module
 
 import Mathlib.Dynamics.Ergodic.Action.Regular
-import Mathlib.Topology.Algebra.ProperConstSMul
-import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
+import TauCeti.Topology.Algebra.Group.FiniteType
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Adelic.Reduction.FiniteVolume
@@ -67,7 +66,7 @@ standard form. `V.ratEmbed γ = x⁻¹ γ x` embeds `U(J)(E)` in it with image `
 
 section MahlerSpace
 
-open Matrix NumberField QuotientGroup PiLp ConjAct
+open Matrix NumberField QuotientGroup PiLp
 open scoped Pointwise
 
 namespace New.Space
@@ -193,21 +192,19 @@ A special case of Borel's finiteness of class numbers. Only forms with an adelic
 are covered, at open subgroups of the standard level. -/
 instance hasFiniteType_of_isLevel {K : Subgroup (Gf E n)} [hK : IsLevel K] :
     HasFiniteType V.Γf K := by
-  refine ⟨?_, fun g ↦ ?_, hK.isOpen, hK.isCompact⟩
-  · -- A compact set `C` with `Γf C = Gf` meets finitely many cosets of the open group `K`.
-    obtain ⟨C, hC, hcover⟩ := V.isCocompact_finitePart
-    refine (hC.finite_image_mk ⟨K, hK.isOpen⟩).of_surjective
-      (fun c ↦ ⟦c.val.out⟧) (Quot.ind fun g ↦ ?_)
-    -- the class of `g` comes from the coset of `γ * g ∈ C`
-    obtain ⟨γ, hγ, (hγg : γ * g ∈ C)⟩ := hcover g
-    obtain ⟨k, hk⟩ := mk_out_eq_mul K (γ * g)
-    have h_class : DoubleCoset.mk V.Γf K g = DoubleCoset.mk V.Γf K (⟦γ * g⟧ : Gf E n ⧸ K).out :=
-      (DoubleCoset.eq ..).mpr ⟨γ, hγ, k, k.prop, hk⟩
-    exact ⟨⟨γ * g, γ * g, hγg, rfl⟩, h_class.symm⟩
-  · -- The discrete closed group `Γf` meets the compact set `g K g⁻¹` in a finite set.
-    exact ((hK.isCompact.preimage_smul (toConjAct g⁻¹)).inter_left
-      V.Γf.isClosed_of_discreteTopology).finite (IsDiscrete.mono ⟨mod_cast inferInstance⟩
-        inf_le_left)
+  -- A compact set `C` with `Γf C = Gf` has inverses `C⁻¹` covering `Gf ⧸ Γf`, giving compactness.
+  obtain ⟨C, hC, hcover⟩ := V.isCocompact_finitePart
+  have : CompactSpace (Gf E n ⧸ V.Γf) := ⟨by
+    have hsurj : ((↑) '' C⁻¹ : Set (Gf E n ⧸ V.Γf)) = Set.univ :=
+      Set.eq_univ_of_forall <| mk_surjective.forall.2 fun g ↦ by
+        obtain ⟨γ, hγ, hγg⟩ := hcover g⁻¹
+        exact ⟨g * γ⁻¹, by simpa using hγg, QuotientGroup.eq.2 (by simpa [mul_assoc] using hγ)⟩
+    exact hsurj ▸ hC.inv.image continuous_mk⟩
+  -- Apply Tau Ceti's finiteness theorem and identify its Mackey subgroup with `classAut`.
+  have h := V.Γf.hasFiniteType_of_compactSpace_quotient K hK.isOpen hK.isCompact
+  exact ⟨h.finite_doubleCoset, fun g ↦
+    (show TauCeti.mackeySubgroup g K V.Γf = classAut V.Γf K g from Subgroup.ext (by simp)) ▸
+      h.finite_mackeySubgroup g, hK.isOpen, hK.isCompact⟩
 
 end New.Space
 
