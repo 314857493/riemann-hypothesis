@@ -28,7 +28,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/ClassField/Grunwald.lean` | `New.exists_mem_ker_cyclotomicCharMod_smul_ne_of_forall_pow_ne` | `X_pow_sub_C_irreducible_of_prime` | `Mathlib/FieldTheory/KummerPolynomial.lean` |
 | `src/Lib/ClassField/Places/DecompositionCyclotomic.lean` | `New.cyclotomicCharMod_eq_of_isPrimitiveRoot` | `IsPrimitiveRoot.autToPow_eq_modularCyclotomicCharacter` | `Mathlib/NumberTheory/Cyclotomic/CyclotomicCharacter.lean` |
 | `src/Lib/ClassField/Places/ValuationSubrings.lean` | `New.FinPlace.ncard_mul_ramificationIdx_mul_inertiaDeg` | `Ideal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn` | `Mathlib/NumberTheory/RamificationInertia/Galois.lean` |
-| `src/Lib/Cohomology/Etale/Basic.lean` | `New.Variety.H.dimension_shift_induction` | `CategoryTheory.hasExt_of_enoughInjectives` | `Mathlib/Algebra/Homology/DerivedCategory/Ext/EnoughInjectives.lean` |
 | `src/Lib/Cohomology/Etale/Basic.lean` | `homReprEquiv` | `CategoryTheory.uliftCoyonedaEquiv` | `Mathlib/CategoryTheory/Yoneda.lean` |
 | `src/Lib/Cohomology/Etale/Basic.lean` | `restrictAlg` | `Algebra.restrictScalars`, `Algebra.compHom` | `Mathlib/Algebra/Algebra/RestrictScalars.lean`, `Mathlib/Algebra/Algebra/Defs.lean` |
 | `src/Lib/Cohomology/Etale/DenseSubfunctors.lean` | `New.Variety.mayer_vietoris_shortExact` | `CategoryTheory.CommSq.shortComplex` | `Mathlib/Algebra/Homology/CommSq.lean` |
