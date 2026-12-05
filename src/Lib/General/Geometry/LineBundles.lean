@@ -699,6 +699,32 @@ private lemma exists_ofSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [
     have h_same := h_fibre (i, b) B t t' h_image (by simp [hi, hb'])
     simpa [← h_image, ← h_same] using h_agree
 
+/-- Let `π : Y ⟶ X` be scheme-theoretically dominant and quasi-compact. A family `r` of functions
+regular on the charts `M.opens i` is a section of `M` if its pullback along `π` agrees with the
+product of a section `u` of the pullback of `M ⊗ L⁻¹` and the pullback of a section `s` of `L`. -/
+private lemma isSection_of_eq_mul (π : Y ⟶ X) [IsSchemeTheoreticallyDominant π] [QuasiCompact π]
+    {r : κ → PointFn X} (h_reg : ∀ i : κ, (r i).IsRegularOn (M.opens i))
+    {u : κ × ι → PointFn Y} (hu : ((M.mul L.inv).pull π).IsSection u) (hs : L.IsSection s)
+    (hr : ∀ (i : κ) (a : ι) (A : CommRingCat) (t : Spec A ⟶ Y),
+      LandsIn (t ≫ π) (M.opens i) → LandsIn (t ≫ π) (L.opens a) →
+        r i A (t ≫ π) = u (i, a) A t * s a A (t ≫ π)) :
+    M.IsSection r := by
+  have h_product := hu.mul (hs.pull π)
+  refine ⟨h_reg, fun i j A t hi hj ↦ ?_⟩
+  -- `r i = transition i j * r j` can be tested after composing with `π`, on the cover of
+  -- `L.pull π`
+  have h_right : (M.transition i j * r j).IsRegularOn (M.opens i ⊓ M.opens j) :=
+    ((M.regular i j).mul (h_reg j)).mono (by simp)
+  refine ((h_reg i).mono inf_le_left).ext_of_dominant_of_isOpenCover π h_right
+    (L.pull π).isOpenCover (fun a B x hx ha ↦ ?_) A t (landsIn_inf.2 ⟨hi, hj⟩)
+  obtain ⟨hxi, hxj⟩ := landsIn_inf.1 hx
+  have hxa : LandsIn (x ≫ π) (L.opens a) := by simpa using ha
+  -- With the chart of `L` fixed, only the transition from `M` remains.
+  have h_overlap := h_product.2 ((i, a), a) ((j, a), a) B x
+    (by simp [hxi, hxa]) (by simp [hxj, hxa])
+  rw [Pi.mul_apply, Pi.mul_apply, hr i a B x hxi hxa, hr j a B x hxj hxa]
+  simpa [PointFn.pull, L.transition_self a B _ hxa, mul_one] using h_overlap
+
 /-- Let `π : Y ⟶ X` be flat, surjective and quasi-compact, and let `u` be a section of the
 pullback of `M ⊗ L⁻¹` along `π` whose value at a point of `Y` depends only on its image in `X`.
 Then the product of `u` with a section `s` of `L` descends to a section `r` of `M`, with `r i`
@@ -713,26 +739,11 @@ lemma exists_isSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [QuasiCom
       ∀ (i : κ) (a : ι) (A : CommRingCat) (t : Spec A ⟶ Y),
         LandsIn (t ≫ π) (M.opens i) → LandsIn (t ≫ π) (L.opens a) →
           r i A (t ≫ π) = u (i, a) A t * s a A (t ≫ π) := by
-  have h_product := hu.mul (hs.pull π)
   -- For each `i`, the products `u (i, a) * s a` descend to a function `r i` over `M.opens i`.
   choose r hr using exists_ofSection_eq_mul π hu hs h_fibre
-  have r_sec : M.IsSection fun i : κ ↦ ofSection (r i) := by
-    refine ⟨fun i ↦ isRegularOn_ofSection _, fun i j A t hi hj ↦ ?_⟩
-    -- `r i = transition i j * r j` can be tested after composing with `π`, on the cover of
-    -- `L.pull π`
-    have h_right : (M.transition i j * ofSection (r j)).IsRegularOn (M.opens i ⊓ M.opens j) :=
-      ((M.regular i j).mul (isRegularOn_ofSection (r j))).mono (by simp)
-    refine ((isRegularOn_ofSection (r i)).mono inf_le_left).ext_of_dominant_of_isOpenCover π h_right
-      (L.pull π).isOpenCover (fun a B x hx ha ↦ ?_) A t (landsIn_inf.2 ⟨hi, hj⟩)
-    obtain ⟨hxi, hxj⟩ := landsIn_inf.1 hx
-    have hxa : LandsIn (x ≫ π) (L.opens a) := by simpa using ha
-    -- With the chart of `L` fixed, only the transition from `M` remains.
-    have h_overlap := h_product.2 ((i, a), a) ((j, a), a) B x
-      (by simp [hxi, hxa]) (by simp [hxj, hxa])
-    rw [Pi.mul_apply, Pi.mul_apply, hr i a B x hxi hxa, hr j a B x hxj hxa]
-    simpa [PointFn.pull,
-      L.transition_self a B _ hxa, mul_one] using h_overlap
-  exact ⟨fun i ↦ ofSection (r i), r_sec, fun i A t ht ↦ ofSection_eq_zero ht (r i), hr⟩
+  exact ⟨fun i ↦ ofSection (r i),
+    isSection_of_eq_mul π (fun i ↦ isRegularOn_ofSection (r i)) hu hs hr,
+    fun i A t ht ↦ ofSection_eq_zero ht (r i), hr⟩
 
 /-- Let `p : Y ⟶ X` be surjective. A section `r` of `M` is a frame if its pullback along `p` is
 the product of a frame `u` of the pullback of `M ⊗ L⁻¹` and the pullback of a frame `s` of `L`. -/
