@@ -237,12 +237,12 @@ private lemma principalMinor_diagonal_mul_and_mul_diagonal (d : n → ℂ) (y : 
 principal minor of `g`. -/
 theorem U.principalMinor_coe_inv : principalMinor ↑g⁻¹ p = conj (principalMinor g p) := by
   -- `g⁻¹ = J gᴴ J` with `J` diagonal, so the minor is multiplicative, and `J * J = 1`.
+  set J : Matrix n n ℂ := signMatrix ε
   have h_mul (y : Matrix n n ℂ) :
-      principalMinor (signMatrix ε * y) p = principalMinor (signMatrix ε) p * principalMinor y p ∧
-        principalMinor (y * signMatrix ε) p =
-          principalMinor y p * principalMinor (signMatrix ε) p :=
+      principalMinor (J * y) p = principalMinor J p * principalMinor y p ∧
+        principalMinor (y * J) p = principalMinor y p * principalMinor J p :=
     principalMinor_diagonal_mul_and_mul_diagonal (fun i ↦ (ε i : ℂ)) y
-  have h_sq : principalMinor (signMatrix ε) p * principalMinor (signMatrix ε) p = 1 := by
+  have h_sq : principalMinor J p * principalMinor J p = 1 := by
     rw [← (h_mul _).1, signMatrix_mul_self, principalMinor_one]
   rw [coe_inv (signMatrix_mul_self _), (h_mul _).2, (h_mul _).1, principalMinor_conjTranspose]
   linear_combination conj (principalMinor g p) * h_sq
