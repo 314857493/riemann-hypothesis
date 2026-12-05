@@ -642,13 +642,7 @@ is the product of `χ` and the Legendre character mod `d`, both changed to the l
 lemma legendreTwist_eq_mul {M d : ℕ} [Fact d.Prime] (χ : DirichletCharacter ℂ M) :
     χ.legendreTwist d = χ.changeLevel (dvd_mul_right M d) *
       changeLevel (dvd_mul_left d M) ((chiK d).ringHomComp (algebraMap ℤ ℂ)) := by
-  refine MulChar.ext fun u ↦ ?_
-  obtain ⟨n, hn⟩ := ZMod.intCast_surjective (u : ZMod (M * d))
-  have h_cop : IsCoprime n (M * d : ℕ) :=
-    ((ZMod.isUnit_intCast_iff_isCoprime n (M * d)).1 (hn ▸ u.isUnit)).symm
-  rw [← hn, legendreTwist_apply, MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ _ h_cop,
-    changeLevel_eq_cast_of_dvd' _ _ h_cop]
-  rfl
+  exact legendreTwist_def χ d
 
 /-- The number `d` is a prime, and the `L`-function of the twist `ψ (·/d)` (`ψ.legendreTwist d`) has
 a zero in the box `re s ≥ β`, `|im s| ≤ H`. -/
