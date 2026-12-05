@@ -385,6 +385,19 @@ lemma divisibleLength_pointChar_le {σ O' : Type} [Fintype σ] [CommRing O'] [DV
 
 end GeneralRing
 
+omit [EmbeddedNumberField E] [NumberField.IsCMField E] [Fintype n] [DecidableEq n] in
+/-- For any coefficient ring `O` and two polynomials `p₀, p₁` over `ℤ̄_ℓ`, there exist a larger
+coefficient ring `O' ≥ O` and an element `y' ∈ O'` whose image in `ℤ̄_ℓ` has valuation at least `r`
+and attains the Gauss valuations of radius `r` of both `p₀` and `p₁`. -/
+private lemma exists_coeffRing_eval_eq_gaussVal (O : CoeffRing ℓ) (p₀ p₁ : (intQpBar ℓ)[X]) :
+    ∃ (O' : CoeffRing ℓ) (_ : O ≤ O') (y' : O'.val),
+      (r : ℝ≥0) ≤ ellVal (O'.toIntQpBar y').val ∧
+      ellVal (p₀.eval (O'.toIntQpBar y')).val = gaussVal r p₀ ∧
+      ellVal (p₁.eval (O'.toIntQpBar y')).val = gaussVal r p₁ := by
+  obtain ⟨y, hy, h_generic⟩ := exists_forall_ellVal_eval_eq_gaussVal r ![p₀, p₁]
+  obtain ⟨O', hO, hy_mem⟩ := ((eventually_ge_atTop O).and (CoeffRing.eventually_mem y.2)).exists
+  exact ⟨O', hO, ⟨y, hy_mem⟩, hy, h_generic 0, h_generic 1⟩
+
 open scoped Classical in
 /-- The choice of the polynomial `P` of a Selmer datum `T` over a coefficient ring `O`, the ring of
 integers of a finite Galois extension of `ℚ_ℓ`, included in `ℤ̄_ℓ` by `O.toIntQpBar`. The datum is
@@ -417,35 +430,31 @@ theorem exists_boundsSelmer_ellVal_eval_le {O : CoeffRing ℓ} (T : SelmerDatum 
   -- attain their Gauss valuations of radius `r` at `y`. Then `v(P(x₀)) ≤ v_r(P⁰) + v_r(P¹)`.
   obtain ⟨lineBound, h_coeff_zero, h_bound_dvd⟩ :=
     T.exists_boundsSelmer_and_eval_dvd h_primes hN₀ i hV h_tied hr hN
-  set p₀ : (intQpBar ℓ)[X] := lineBound.map O.toIntQpBar with hp₀
-  set p₁ : (intQpBar ℓ)[X] := (tiePolynomial T.ρ (J.erase P₀) d).map O.toIntQpBar with hp₁
-  have h_zero : ellVal (p₀.eval 0).val ≤ O.normLength T.β := by
-    rw [← Polynomial.coeff_zero_eq_eval_zero, hp₀, Polynomial.coeff_map, CoeffRing.coe_toIntQpBar,
+  set p₀ : (intQpBar ℓ)[X] := lineBound.map O.toIntQpBar
+  set p₁ : (intQpBar ℓ)[X] := (tiePolynomial T.ρ (J.erase P₀) d).map O.toIntQpBar
+  have h_zero : gaussVal r p₀ ≤ O.normLength T.β := by
+    refine (gaussVal_le_eval_zero p₀).trans ?_
+    rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_map, CoeffRing.coe_toIntQpBar,
       ← CoeffRing.normLength_addVal]
     exact CoeffRing.normLength_mono h_coeff_zero
   have h_tie : gaussVal r p₁ ≤ s₀ * (r : ℝ≥0) :=
     gaussVal_tiePolynomial_le T.ρ _ d O.toIntQpBar r
       ((Nat.mul_le_mul_left _ card_erase_le).trans hs₀)
-  obtain ⟨y, hy, h_generic⟩ := exists_forall_ellVal_eval_eq_gaussVal r ![p₀, p₁]
-  have hy₀ : ellVal (p₀.eval y).val = gaussVal r p₀ := h_generic 0
-  have hy₁ : ellVal (p₁.eval y).val = gaussVal r p₁ := h_generic 1
-  obtain ⟨O', hO, hy_mem⟩ := ((eventually_ge_atTop O).and (CoeffRing.eventually_mem y.2)).exists
-  let y' : O'.val := ⟨y, hy_mem⟩
-  have hy' : O'.toIntQpBar y' = y := rfl
+  obtain ⟨O', hO, y', hy, hy₀, hy₁⟩ := exists_coeffRing_eval_eq_gaussVal (r := r) O p₀ p₁
+  let y : intQpBar ℓ := O'.toIntQpBar y'
   let x₀ (v : J) : intQpBar ℓ := O.toIntQpBar (lineDirection P₀ J d i v) * y
-  obtain ⟨P, hP, h_dvd⟩ : ∃ P : MvPolynomial J O.val,
+  obtain ⟨P, hP, h_eval_dvd⟩ : ∃ P : MvPolynomial J O.val,
       BoundsSelmer ℓ M (fun v : J ↦ (d v).1.character) T.ρ (unionWithConj T.places J)
         T.classRelations P ∧
       MvPolynomial.eval x₀ (P.map O.toIntQpBar) ∣ p₀.eval y * p₁.eval y := by
-    simpa only [CoeffRing.toIntQpBar_comp_inclusion, hy', ← hp₀, ← hp₁] using h_bound_dvd O'.val
-      (inclusion hO).toRingHom O'.toIntQpBar y' O'.dvd_of_toIntQpBar_dvd (by rwa [hy'])
+    simpa only [CoeffRing.toIntQpBar_comp_inclusion] using h_bound_dvd O'.val
+      (inclusion hO).toRingHom O'.toIntQpBar y' O'.dvd_of_toIntQpBar_dvd hy
   refine ⟨P, x₀, fun v ↦ hy.trans (dvd_iff_ellVal_le.1 (dvd_mul_left y _)), ?_, hP⟩
   calc
     _ ≤ ellVal (p₀.eval y).val + ellVal (p₁.eval y).val := by
-      simpa only [ellVal_val_mul] using dvd_iff_ellVal_le.1 h_dvd
+      simpa only [ellVal_val_mul] using dvd_iff_ellVal_le.1 h_eval_dvd
     _ = gaussVal r p₀ + gaussVal r p₁ := by rw [hy₀, hy₁]
-    _ ≤ O.normLength T.β + s₀ * (r : ℝ≥0) :=
-      add_le_add ((gaussVal_le_eval_zero p₀).trans h_zero) h_tie
+    _ ≤ O.normLength T.β + s₀ * (r : ℝ≥0) := add_le_add h_zero h_tie
 
 /-- Let `T` be a Selmer datum over a coefficient ring `O`, for the set `S₀` of places and the
 element `g₀`: a lattice with Galois action, unramified outside `S = T.places ⊆ S₀`. Let `P` bound,
