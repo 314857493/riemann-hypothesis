@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 public import New.Spanning.RemainingTerms.Cut
 import Lib.Base
 import Lib.General.LinearAlgebra.HermitianMatrices
@@ -166,7 +167,7 @@ lemma gram_linkMetric_eq_gram_sourceCols {i : ℕ}
     {y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin i) E} (hy : colSpan y ≤ link γ) :
     yᴴ * S.linkMetric * y = (sourceCols y)ᴴ * S.positiveGram * sourceCols y := by
   ext a a'
-  simp only [conjTranspose_mul_mul_apply_eq_dotProduct]
+  simp only [Matrix.conjTranspose_mul_mul_apply]
   exact linkMetric_form_of_mem_link (col_mem_of_colSpan_le hy a) (col_mem_of_colSpan_le hy a')
 
 /-- A pair of middle vectors `(y₀ + λ' z, y₀' + λ z)` has the source `y₀ + λ z⁺` and the target
@@ -181,7 +182,7 @@ lemma gram_linkForm_eq_gram_sourceCols_sub {i : ℕ}
     yᴴ * S.linkForm * y' = (sourceCols y)ᴴ * S.positiveGram * (sourceCols y' - b') := by
   rw [Matrix.mul_sub]
   ext l l'
-  simp only [Matrix.sub_apply, conjTranspose_mul_mul_apply_eq_dotProduct]
+  simp only [Matrix.sub_apply, Matrix.conjTranspose_mul_mul_apply]
   have h_col : (sourceCols y).col l = linkSource E 𝔰 (y.col l) := rfl
   have h_col' : (sourceCols y').col l' = linkSource E 𝔰 (y'.col l') := rfl
   rw [dotProduct_linkForm_mulVec_eq_sub, ← dotProduct_positiveGram_mulVec_linkIsometry γ _
@@ -212,7 +213,7 @@ lemma one_le_mul_linkDiscSq [HasPrimitiveRoot5040 E] {i : ℕ}
     (linkIsometry γ).apply_symm_apply _
   have h_isometry : ubᴴ * S.positiveGram * ub = bᴴ * S.positiveGram * b := by
     ext l l'
-    simp only [conjTranspose_mul_mul_apply_eq_dotProduct]
+    simp only [Matrix.conjTranspose_mul_mul_apply]
     rw [← dotProduct_positiveGram_mulVec_linkIsometry γ, h_ub, h_ub,
       dotProduct_positiveGram_mulVec_linkIsometry]
   have h_form : yᴴ * S.linkForm * y' = aᴴ * S.positiveGram * (b - ub) :=
