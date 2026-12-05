@@ -551,6 +551,37 @@ namespace IntegralPlace.IsLargeLatticeData
 
 variable {F : PlaceData ι (latticeMiddleGram 𝔰 N) (m + 1)} (Z : F.IntermediateGroup)
 
+/-- For any function `Φ` agreeing with `fiberPairing Z p q` on `lastVectorQuadric`, the slice
+integral of `P.ψ (ξ ⟨z, ·⟩) * Φ` over the sphere of `t` agrees almost everywhere in `t` with
+`P.ψ (ξ t) * lastEntryDensity` at the heads with last entry `unitOrOne t`. -/
+private lemma slice_ae_eq_lastEntryDensity (p q : ℕ → Aˣ) [P.IsLargeLatticeData F]
+    (hN : π * star ↑π = N) (ξ : A) {Φ : (𝔰.BesselIndex → A) → ℂ}
+    (Φ_eq : ∀ e ∈ lastVectorQuadric (latticeMiddleGram 𝔰 N), Φ e = fiberPairing Z p q e) :
+    (fun t : A ↦ (P.modulus π)⁻¹.toReal *
+        ∫ x : 𝔰.κ → A, P.ψ (ξ * ((latticeMiddleGram 𝔰 N).splitGram *ᵥ
+            vectorOfLastEntry π t x) 𝔰.z) * Φ (vectorOfLastEntry π t x)
+          ∂P.normFiberMeasure 𝔰.κ (lastEntrySphereIndex π t)) =ᵐ[volume]
+      fun t : A ↦ P.ψ (ξ * t) *
+        lastEntryDensity π Z (update p 𝔰.ϱ (unitOrOne t)) (update q 𝔰.ϱ (unitOrOne t)) := by
+  -- Almost every `t` is a unit, and the fiber pairing does not see the entry `𝔰.ϱ` of the heads.
+  filter_upwards [P.ae_isUnit] with _ ⟨t, ht⟩
+  subst ht
+  have h_heads (e : 𝔰.BesselIndex → A) :
+      fiberPairing Z (update p 𝔰.ϱ t) (update q 𝔰.ϱ t) e = fiberPairing Z p q e := by
+    simp [fiberPairing, scaledOrbitalIntegral, headDensity, prod_range, LT.lt.ne]
+  have h_sphere : ∫ x, Φ (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
+    (lastEntrySphereIndex π t) =
+      ∫ x, fiberPairing Z p q (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
+        (lastEntrySphereIndex π t) :=
+    integral_congr_ae ((ae_vectorOfLastEntry_mem_lastVectorQuadric hN F.two_le_card _).mono
+      fun _ ↦ Φ_eq _)
+  have h_last (x : 𝔰.κ → A) :
+      ((latticeMiddleGram 𝔰 N).splitGram *ᵥ vectorOfLastEntry π (t : A) x) 𝔰.z = t :=
+    (form_vectorOfLastEntry hN).2
+  simp only [lastEntryDensity, update_self, unitOrOne_val, h_last, integral_const_mul, h_heads,
+    h_sphere]
+  ring
+
 /-- Descent from the last entry. Let `π` be a unit with `π * star π = N`, and `F` a large lattice
 datum of `latticeMiddleGram 𝔰 N`. This is the Gram matrix in the lattice basis of the sum of the
 standard form on `𝔰.κ → A` and a line spanned by `z` of norm `-N`. The density
@@ -579,25 +610,7 @@ lemma integral_lastEntryDensity (p q : ℕ → Aˣ) [h : P.IsLargeLatticeData F]
   obtain ⟨slice_int, slice_eq⟩ :
       Integrable slice ∧ ∫ t, slice t = ∫ e, g e ∂F.floorQuadricMeasure 𝔰.top :=
     F.integral_floorQuadricMeasure_top hN F.two_le_card g_cont Φ_supp.mul_left
-  -- Almost every `t` is a unit, and the fiber pairing does not see the entry `𝔰.ϱ` of the heads.
-  have f_eq : slice =ᵐ[volume] f := by
-    filter_upwards [P.ae_isUnit] with _ ⟨t, ht⟩
-    subst ht
-    have h_heads (e : 𝔰.BesselIndex → A) :
-        fiberPairing Z (update p 𝔰.ϱ t) (update q 𝔰.ϱ t) e = fiberPairing Z p q e := by
-      simp [fiberPairing, scaledOrbitalIntegral, headDensity, prod_range, LT.lt.ne]
-    have h_sphere : ∫ x, Φ (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
-      (lastEntrySphereIndex π t) =
-        ∫ x, fiberPairing Z p q (vectorOfLastEntry π t x) ∂P.normFiberMeasure 𝔰.κ
-          (lastEntrySphereIndex π t) :=
-      integral_congr_ae ((ae_vectorOfLastEntry_mem_lastVectorQuadric hN F.two_le_card _).mono
-        fun _ ↦ Φ_eq _)
-    have h_last (x : 𝔰.κ → A) :
-        ((latticeMiddleGram 𝔰 N).splitGram *ᵥ vectorOfLastEntry π (t : A) x) 𝔰.z = t :=
-      (form_vectorOfLastEntry hN).2
-    simp only [slice, f, g, lastEntryDensity, update_self, unitOrOne_val, h_last,
-      integral_const_mul, h_heads, h_sphere]
-    ring
+  have f_eq : slice =ᵐ[volume] f := slice_ae_eq_lastEntryDensity Z p q hN ξ Φ_eq
   refine ⟨slice_int.congr f_eq, ?_⟩
   rw [← integral_congr_ae f_eq, slice_eq,
     floorForm_top_eq_integral_floorQuadric Z p q ξ Φ_cont Φ_eq]
