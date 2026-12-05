@@ -424,11 +424,7 @@ lemma gramForm_conjWeylRep {κ : T → ℕ → ℕ} {e : T → ℤ} (x : T → U
       conjWeylRep κ e x ζ = (∏ τ, (g τ).det ^ e τ) • schur κ g *ᵥ ζ := by
     change (((∏ τ, (GeneralLinearGroup.map conj (x τ).val).det ^ e τ : ℂˣ) : ℂ) •
         schur κ g) *ᵥ ζ = _
-    rw [smul_mulVec]
-    refine congrArg (· • _) ?_
-    rw [← Units.coeHom_apply, map_prod]
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    rw [Units.coeHom_apply, Units.val_zpow_eq_zpow_val]
+    simp only [smul_mulVec, Units.coe_prod, Units.val_zpow_eq_zpow_val]
     rfl
   -- The determinant factor has absolute value one.
   have h_factor : (∏ τ, (g τ).det ^ e τ) * ∏ τ, conj (g τ).det ^ e τ = 1 := by
