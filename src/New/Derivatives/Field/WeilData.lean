@@ -6,6 +6,7 @@ public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
 import Lib.ClassField.HeckeCharacter.AlgebraicValues
 import TauCeti.NumberTheory.NumberField.Cyclotomic.ConjugateQuotient
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 
 /-!
 # Weil data of the CM field E = K(ζ) and the number s₀
@@ -189,24 +190,21 @@ variable {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E))
 
 /-- The multiplicative map `E → 𝔸f E` that puts `x` at the places of `S` and `1` at the other
 places. With `e` the idempotent of `S` it is `x ↦ e x + (1 - e)`. -/
-noncomputable def diagonalAtPlaces : E →* 𝔸f E where
-  toFun x := idem S * algebraMap E (𝔸f E) x + (1 - idem S)
-  map_one' := by simp
-  map_mul' x y := by
-    rw [map_mul]
-    linear_combination
-      -(algebraMap E (𝔸f E) x - 1) * (algebraMap E (𝔸f E) y - 1) * idem_mul_self S
-
-/-- Unfolding lemma for `diagonalAtPlaces S x` in terms of the idempotent `idem S`. -/
-@[simp]
-lemma diagonalAtPlaces_eq (x : E) :
-    diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := rfl
+noncomputable def diagonalAtPlaces : E →* 𝔸f E :=
+  (FiniteAdeleRing.mulIndicator S).comp (algebraMap E (𝔸f E)).toMonoidHom
 
 open scoped Classical in
 /-- The component of `diagonalAtPlaces S x` at `w` is `x` if `w ∈ S` and `1` otherwise. -/
 lemma diagonalAtPlaces_apply (x : E) (w : FinPlace E) :
-    diagonalAtPlaces S x w = if w ∈ S then algebraMap E (𝔸f E) x w else 1 := by
-  by_cases hw : w ∈ S <;> simp [hw]
+    diagonalAtPlaces S x w = if w ∈ S then algebraMap E (𝔸f E) x w else 1 :=
+  FiniteAdeleRing.mulIndicator_apply S _ w
+
+/-- Unfolding lemma for `diagonalAtPlaces S x` in terms of the idempotent `idem S`. -/
+@[simp]
+lemma diagonalAtPlaces_eq (x : E) :
+    diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := by
+  ext w
+  by_cases hw : w ∈ S <;> simp [diagonalAtPlaces_apply, hw]
 
 end New
 
