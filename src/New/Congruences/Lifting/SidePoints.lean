@@ -686,6 +686,51 @@ lemma exists_isOperatorOfCost_mem_hodgeFil_succ (S : PairingSide O) (a : ℕ) (n
   have Bx_mem : (B x).val ∈ S.extensionLattice.kisinLocAinf := (B x).property.1
   exact valueAt_smul_sub_mem_hodgeFil_of_sub_const_mem Bx_mem hμ hB_const g
 
+/-- Induction step for `exists_isOperatorOfCost_and_mem_deepElements`: if `n` is maximal among the
+second coordinates in `I`, `y` is deep at `i` for every order function `low` whose steps from `o`
+are covered by `I`, and `B` is a cost operator that raises `hodgeFil n` to `hodgeFil (n + 1)` at
+level `a` on `y`, then `B y` is deep at `i` for every `o'` whose steps from `o` are covered by
+`insert ⟨a, n⟩ I`. -/
+private lemma mem_deepElements_of_insert_max {I : Finset ((_ : ℕ) × ℤ)}
+    {a : ℕ} {n : ℤ} (h_max : ∀ q ∈ I, q.2 ≤ n)
+    {e : ℕ} {B : S.extensionLattice.kisinLoc →+ S.extensionLattice.kisinLoc}
+    {y : S.extensionLattice.kisinLoc}
+    (hB_cost : S.IsOperatorOfCost e B)
+    (hB_step : ∀ μ ∈ S.extensionLattice.forms,
+      (∀ g : k.galMonoid, valueAt a μ (g • y.val - y.val) ∈ hodgeFil n) →
+      ∀ g : k.galMonoid, valueAt a μ (g • (B y).val - (B y).val) ∈ hodgeFil (n + 1))
+    {i : k.Letter} {o o' : ℕ → ℤ → ℤ}
+    (hy : ∀ low : ℕ → ℤ → ℤ,
+      (∀ b : ℕ, ∀ u ∈ S.jumpSet (i.stepBack b), ∀ m : ℤ,
+        o b u ≤ m → m < low b u → ⟨b, m⟩ ∈ I) →
+      y ∈ S.deepElements i low)
+    (cover : ∀ b : ℕ, ∀ u ∈ S.jumpSet (i.stepBack b), ∀ m : ℤ,
+      o b u ≤ m → m < o' b u → ⟨b, m⟩ ∈ insert ⟨a, n⟩ I) :
+    B y ∈ S.deepElements i o' := by
+  -- Lower `o' a u` from `n + 1` to `n`. Then `I` covers the rest.
+  let low (b : ℕ) (u : ℤ) : ℤ := if b = a ∧ o' b u = n + 1 then n else o' b u
+  have cover_low (b : ℕ) (u : ℤ) (hu : u ∈ S.jumpSet (i.stepBack b)) (m : ℤ) (h_le : o b u ≤ m)
+      (h_lt : m < low b u) : (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I := by
+    refine mem_of_mem_insert_of_ne (cover b u hu m h_le (h_lt.trans_le (by
+      simp only [low]; split_ifs with h; exacts [h.2 ▸ (lt_add_one n).le, le_rfl]))) fun h_eq ↦ ?_
+    obtain ⟨rfl, rfl⟩ : b = a ∧ m = n := by simpa using h_eq
+    -- here `m + 1 < o' b u`, so the pair `(b, m + 1)` contradicts the choice of `m`
+    have succ_mem : (⟨b, m + 1⟩ : Σ _ : ℕ, ℤ) ∈ I :=
+      mem_of_mem_insert_of_ne (cover b u hu (m + 1) (h_le.trans (lt_add_one m).le) (by
+        simp only [low, true_and] at h_lt; split_ifs at h_lt with h
+        exacts [(lt_irrefl m h_lt).elim, (Int.add_one_le_of_lt h_lt).lt_of_ne' h])) (by simp)
+    exact (lt_add_one m).not_ge (h_max _ succ_mem)
+  have deep_low : y ∈ S.deepElements i low := hy low cover_low
+  -- `B` keeps the depth `low`; it remains to raise the lowered orders
+  obtain ⟨B_const, B_deep⟩ : B y ∈ S.deepElements i low := hB_cost.mem_deepElements deep_low
+  refine ⟨B_const, fun g ↦ mem_withOrders_of_mem_hodgeFil (B_deep g) fun b u hu h_lt μ hμ ↦ ?_⟩
+  obtain ⟨rfl, eq_succ⟩ : b = a ∧ o' b u = n + 1 := by
+    simp only [low] at h_lt; split_ifs at h_lt with h; exacts [h, absurd h_lt (lt_irrefl _)]
+  rw [eq_succ]
+  refine hB_step μ hμ.1 (fun γ ↦ ?_) g
+  obtain ⟨-, low_values⟩ := deep_low.2 γ
+  simpa [low, eq_succ] using low_values b u hu μ hμ
+
 /-- Let `S` be a side of the chart `k` and `I` a finite set of steps `(a, n)`, of cost
 `cost a n = v_p(n) + k.differentBound + 3 a` each. Call `x` deep for orders `o` at the letter `i`
 (`deepElements`) if it lies over a constant at `i` and is fixed by `Γ'` modulo the vectors with
@@ -711,30 +756,8 @@ lemma exists_isOperatorOfCost_and_mem_deepElements (I : Finset ((_ : ℕ) × ℤ
     obtain ⟨a, n⟩ := q
     obtain ⟨A, A_cost, A_deep⟩ := ih
     obtain ⟨B, B_cost, B_step⟩ := S.exists_isOperatorOfCost_mem_hodgeFil_succ a n
-    refine ⟨B.comp A, by simpa [q_new] using B_cost.comp A_cost, fun i o x hx o' cover ↦ ?_⟩
-    -- Lower `o' a u` from `n + 1` to `n`. Then `I` covers the rest.
-    let low (b : ℕ) (u : ℤ) : ℤ := if b = a ∧ o' b u = n + 1 then n else o' b u
-    have cover_low (b : ℕ) (u : ℤ) (hu : u ∈ S.jumpSet (i.stepBack b)) (m : ℤ) (h_le : o b u ≤ m)
-        (h_lt : m < low b u) : (⟨b, m⟩ : Σ _ : ℕ, ℤ) ∈ I := by
-      refine mem_of_mem_insert_of_ne (cover b u hu m h_le (h_lt.trans_le (by
-        simp only [low]; split_ifs with h; exacts [h.2 ▸ (lt_add_one n).le, le_rfl]))) fun h_eq ↦ ?_
-      obtain ⟨rfl, rfl⟩ : b = a ∧ m = n := by simpa using h_eq
-      -- here `m + 1 < o' b u`, so the pair `(b, m + 1)` contradicts the choice of `m`
-      have succ_mem : (⟨b, m + 1⟩ : Σ _ : ℕ, ℤ) ∈ I :=
-        mem_of_mem_insert_of_ne (cover b u hu (m + 1) (h_le.trans (lt_add_one m).le) (by
-          simp only [low, true_and] at h_lt; split_ifs at h_lt with h
-          exacts [(lt_irrefl m h_lt).elim, (Int.add_one_le_of_lt h_lt).lt_of_ne' h])) (by simp)
-      exact (lt_add_one m).not_ge (q_max _ succ_mem)
-    have deep_low : A x ∈ S.deepElements i low := A_deep hx low cover_low
-    -- `B` keeps the depth `low`; it remains to raise the lowered orders
-    obtain ⟨B_const, B_deep⟩ : B (A x) ∈ S.deepElements i low := B_cost.mem_deepElements deep_low
-    refine ⟨B_const, fun g ↦ mem_withOrders_of_mem_hodgeFil (B_deep g) fun b u hu h_lt μ hμ ↦ ?_⟩
-    obtain ⟨rfl, eq_succ⟩ : b = a ∧ o' b u = n + 1 := by
-      simp only [low] at h_lt; split_ifs at h_lt with h; exacts [h, absurd h_lt (lt_irrefl _)]
-    rw [eq_succ]
-    refine B_step (A x) μ hμ.1 (fun γ ↦ ?_) g
-    obtain ⟨-, low_values⟩ := deep_low.2 γ
-    simpa [low, eq_succ] using low_values b u hu μ hμ
+    exact ⟨B.comp A, by simpa [q_new] using B_cost.comp A_cost, fun i o x hx o' cover ↦
+      S.mem_deepElements_of_insert_max q_max B_cost (B_step (A x)) (A_deep hx) cover⟩
 
 /-- Let `S.pointsOver c i e orders depth` be the points of the extension of the side `S` that
 project to `p ^ e` times the component of `1 ⊗ c` at the letter `i`, have the given orders, and are
