@@ -153,6 +153,42 @@ the twists `ϑ ^ j` and the indices `j`. The `j`-th one is the series of Rallis'
 def rallisProduct (ϑ : D.MFoldTwist) : End ℂ D.targetForms :=
   ((List.range D.m).map fun i : ℕ ↦ D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)).prod
 
+/-- The `i`-th Rallis operator on `D.targetForms` for the twist `ϑ ^ (i + 1)`, divided by the number
+of matrices modulo `D.twistModulus ϑ 1` indexed by `D.Y 1 × D.RowIndex`. -/
+private def scaledRallisFactor (ϑ : D.MFoldTwist) (i : ℕ) : End ℂ D.targetForms :=
+  (Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) : ℂ)⁻¹ •
+    D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)
+
+/-- By Rallis' formula, the Gram form of the first lift in place `i < D.m` of the triangle, times
+`triangleGLCard false ϑ 0`, is a constant `C i` times the Gram form of
+`D.scaledRallisFactor ϑ i`. -/
+private lemma exists_inner_triangleFirstLift_eq :
+    ∃ C : ℕ → ℂ, ∀ (i : ℕ), i < D.m → ∀ (ϑ : D.MFoldTwist)
+      (x : D.principalForms (D.spaceY 0)) (y : D.targetForms),
+      triangleGLCard false ϑ 0 *
+          inner ℂ (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i x.val))
+            (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i y.val.val)) =
+        C i * inner ℂ x (D.scaledRallisFactor ϑ i y).val := by
+  choose! C _ hC_sum using D.exists_hasSum_inner_triangleFirstLift false
+  refine ⟨C, fun i hi ϑ x y ↦ ?_⟩
+  have h_series := D.hasSum_inner_rallisOperator (ϑ.pow (i + 1)) (i + 1) (D.spaceY 0) x y.val
+  rw [(hC_sum i hi ϑ y.val x.val).unique
+      ((h_series.div_const _).mul_left (C i)),
+    div_eq_inv_mul, ← inner_smul_right]
+  rfl
+
+/-- The product of `D.scaledRallisFactor ϑ i` over `0 ≤ i < D.m` is `D.rallisProduct ϑ` scaled by
+the `(-m)`-th power of the matrix count modulo `D.twistModulus ϑ 1`. -/
+private lemma prod_scaledRallisFactor_eq (ϑ : D.MFoldTwist) :
+    ((List.range' 0 D.m).map (D.scaledRallisFactor ϑ)).prod =
+      (Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) : ℂ)⁻¹ ^ D.m •
+        D.rallisProduct ϑ := by
+  unfold scaledRallisFactor
+  simpa [rallisProduct, Function.comp_def, ← List.range_eq_range'] using
+    (List.smul_prod ((List.range D.m).map fun i ↦
+      D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1))
+      (Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) : ℂ)⁻¹).symm
+
 /-- The squared norm of the weighted chain of lifts. The triangle of lifts is a triangular array of
 spaces of forms, with theta lifts `triangleLift` from position `(i, n)` to position `(i, n + 1)`;
 the flag `false` picks one of the two triangles, the one whose characters are twisted by powers of
@@ -177,37 +213,17 @@ lemma exists_inner_weightedChain_eq :
             triangleGLCard false ϑ D.m) /
             Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) ^ D.m *
             inner ℂ x (D.rallisProduct ϑ y) := by
-  -- By Rallis' formula the Gram form of the first lift in place `i` of the triangle, times
-  -- `triangleGLCard false ϑ 0`, is a constant `C i` times the Gram form of the series
-  -- `rallisFactor ϑ i` divided by `matrixCard ϑ`. The triangle multiplies these Gram forms.
-  let matrixCard (ϑ : D.MFoldTwist) : ℂ := Fintype.card
-    (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
-  let rallisFactor (ϑ : D.MFoldTwist) (i : ℕ) : End ℂ D.targetForms :=
-    D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)
-  choose! C _ hC_sum using D.exists_hasSum_inner_triangleFirstLift false
-  have h_first (i : ℕ) (hi : i < D.m) (ϑ : D.MFoldTwist) (x : D.principalForms (D.spaceY 0))
-      (y : D.targetForms) :
-      triangleGLCard false ϑ 0 *
-          inner ℂ (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i x.val))
-            (D.triangleLift false ϑ i 0 (D.triangleNegEquiv false i y.val.val)) =
-        C i * inner ℂ x (((matrixCard ϑ)⁻¹ • rallisFactor ϑ i) y).val := by
-    have h_series := D.hasSum_inner_rallisOperator (ϑ.pow (i + 1)) (i + 1) (D.spaceY 0) x y.val
-    rw [(hC_sum i hi ϑ y.val x.val).unique
-        ((h_series.div_const (matrixCard ϑ)).mul_left (C i)),
-      div_eq_inv_mul, ← inner_smul_right]
-    rfl
+  -- The triangle multiplies the Gram forms of the first lifts from
+  -- `exists_inner_triangleFirstLift_eq`.
+  obtain ⟨C, h_first⟩ := D.exists_inner_triangleFirstLift_eq
   obtain ⟨d, h_triangle, h_moduli⟩ := D.exists_isTriangle false
   obtain ⟨κ, hκ, h_inner⟩ := h_triangle.exists_inner_weightedChain_eq
     (s := fun y : D.targetForms ↦ y.val) (h_moduli rfl)
-    (fun ϑ i ↦ (matrixCard ϑ)⁻¹ • rallisFactor ϑ i) (fun i ↦ HasAbsUpToNormPower.const (C i))
-      (by simpa only [RCLike.ofReal_natCast] using! h_first) D.m 0 (zero_add D.m)
+    D.scaledRallisFactor (fun i ↦ HasAbsUpToNormPower.const (C i))
+    (by simpa only [RCLike.ofReal_natCast] using! h_first) D.m 0 (zero_add D.m)
   refine ⟨κ, hκ, fun ϑ x y ↦ ?_⟩
-  have h_prod : ((List.range' 0 D.m).map fun i ↦ (matrixCard ϑ)⁻¹ • rallisFactor ϑ i).prod =
-      (matrixCard ϑ)⁻¹ ^ D.m • D.rallisProduct ϑ := by
-    simpa [rallisProduct, rallisFactor, Function.comp_def, ← List.range_eq_range'] using
-      (List.smul_prod ((List.range D.m).map (rallisFactor ϑ)) (matrixCard ϑ)⁻¹).symm
-  rw [div_eq_mul_inv _ (matrixCard ϑ ^ D.m), mul_assoc _ (matrixCard ϑ ^ D.m)⁻¹, ← inv_pow,
-    ← inner_smul_right, ← LinearMap.smul_apply, ← h_prod]
+  rw [div_eq_mul_inv _ ((Fintype.card _ : ℂ) ^ D.m), mul_assoc _ ((Fintype.card _ : ℂ) ^ D.m)⁻¹,
+    ← inv_pow, ← inner_smul_right, ← LinearMap.smul_apply, ← D.prod_scaledRallisFactor_eq ϑ]
   simpa using! h_inner ϑ x.val y
 
 /-- The Gram form of the chain. For an `m`-fold twist `ϑ` let `Θ = D.Θ ϑ` be the chain of lifts from
