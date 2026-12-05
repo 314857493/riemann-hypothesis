@@ -495,6 +495,31 @@ variable (hf : f ∈ B.thetaSpace χ) (hf_ne : f ≠ 0) {L₀ : Submodule ℤ V}
 
 /-! ### Modules containing the translates of f; normal generation -/
 
+/-- The submodule over `v.valuationSubring` of functions on `V` all of whose translates by
+`B.dualLattice (L := L₀)` lie in `M`. -/
+private noncomputable abbrev shiftStableSubmodule (B : RealComplexForm V) (L₀ : Submodule ℤ V)
+    (v : Valuation ℂ NNReal) (M : Submodule v.valuationSubring (V → ℂ)) :
+    Submodule v.valuationSubring (V → ℂ) :=
+  ⨅ b ∈ B.dualLattice (L := L₀), M.comap ((B.thetaShift b).restrictScalars v.valuationSubring)
+
+omit [IsFullRankLattice L] G in
+/-- For an Appell–Humbert datum `(L₀, B, ζ)` with `L₀` of full rank and `B` positive Riemann,
+`shiftStableSubmodule B L₀ v M` is stable under `B.thetaShift u` for every
+`u ∈ B.dualLattice (L := L₀)`: two shifts compose up to a factor of valuation `1`, as dual vectors
+are torsion. -/
+private lemma thetaShift_mem_shiftStableSubmodule [IsFullRankLattice L₀] [IsPosRiemann B]
+    (hAH : IsAppellHumbert (L := L₀) B ζ) {u : V} (hu : u ∈ B.dualLattice (L := L₀))
+    {x : V → ℂ} (hx : x ∈ shiftStableSubmodule B L₀ v M) :
+    B.thetaShift u x ∈ shiftStableSubmodule B L₀ v M := by
+  have torsion := dualLattice_le_torsionPoints hAH
+  simp only [shiftStableSubmodule, Submodule.mem_iInf, Submodule.mem_comap,
+    LinearMap.coe_restrictScalars] at hx ⊢
+  intro b hb
+  have h_val : v (Complex.exp (Real.pi * Complex.I * B.riemannForm b u)) = 1 :=
+    hAH.valuation_exp_riemannForm ⟨b, torsion hb⟩ ⟨u, torsion hu⟩
+  rw [hAH.thetaShift_thetaShift]
+  exact M.smul_mem ⟨_, h_val.le⟩ (hx (b + u) (add_mem hb hu))
+
 include G hf
 
 include hf_ne in
@@ -537,21 +562,13 @@ lemma exists_smul_thetaNorm_eq (h_le : L ≤ L₀) [IsFullRankLattice L₀]
     rw [← thetaNorm_smul]
     exact le_antisymm
       (G.mem_normBall.mp ((h_ball _).mpr (G.mem_normBall.mpr ⟨hγg_theta, le_rfl⟩))).right hγg_le
-  -- The functions all of whose shifts lie in M form a shift-stable lattice: two shifts compose
-  -- to one shift up to a factor of valuation 1, as dual vectors are torsion.
-  set N : Submodule v.valuationSubring (V → ℂ) :=
-    ⨅ b ∈ B.dualLattice (L := L₀), M.comap ((B.thetaShift b).restrictScalars v.valuationSubring)
+  -- The functions all of whose shifts lie in M form a shift-stable lattice.
+  let N : Submodule v.valuationSubring (V → ℂ) := shiftStableSubmodule B L₀ v M
   have mem_N (x : V → ℂ) : x ∈ N ↔ ∀ b ∈ B.dualLattice (L := L₀), B.thetaShift b x ∈ M := by
-    simp [N]
-  have hN_stable : ∀ u ∈ B.dualLattice (L := L₀), ∀ x ∈ N, B.thetaShift u x ∈ N := by
-    have torsion := dualLattice_le_torsionPoints hAH
-    intro u hu x hx
-    refine (mem_N _).mpr fun b hb ↦ ?_
-    have h_val : v (Complex.exp (Real.pi * Complex.I * B.riemannForm b u)) = 1 :=
-      hAH.valuation_exp_riemannForm ⟨b, torsion hb⟩ ⟨u, torsion hu⟩
-    rw [hAH.thetaShift_thetaShift]
-    exact M.smul_mem ⟨_, h_val.le⟩ ((mem_N x).mp hx (b + u) (add_mem hb hu))
-  have h_in_N : γ • g ∈ N := (h_scale N hN_stable).mp ((mem_N f).mpr h_shift)
+    simp [N, shiftStableSubmodule]
+  have h_in_N : γ • g ∈ N :=
+    (h_scale N fun u hu x hx ↦ thetaShift_mem_shiftStableSubmodule hAH hu hx).mp
+      ((mem_N f).mpr h_shift)
   have h_in_M : γ • g ∈ M := by simpa using (mem_N (γ • g)).mp h_in_N 0 (zero_mem _)
   exact ⟨γ⁻¹, γ • g, h_in_M, by simp [γ0], by simp [h_norm, γ0]⟩
 
