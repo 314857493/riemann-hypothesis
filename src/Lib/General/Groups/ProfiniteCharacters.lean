@@ -244,6 +244,18 @@ lemma isOfFinAddOrder_of_compactSpace (χ : QZChar G) : IsOfFinAddOrder χ := by
   rw [← _root_.toAdd_pow, ← map_pow, toAdd_eq_zero, ← mem_ker]
   exact (ker χ).pow_index_mem g
 
+/-- A subgroup `E` of the dual `T →+ ℚ/ℤ` of a finite abelian group `T` that separates points of
+`T` is the whole dual `⊤`. -/
+private lemma eq_top_of_separates_hom_QZ {T : Type*} [AddCommGroup T] [Finite T]
+    (E : AddSubgroup (T →+ QZ)) (h_sep : Function.Injective (E.subtype.flip : T →+ E →+ QZ)) :
+    E = ⊤ := by
+  -- As a finite group and its dual have the same order, `E` is all of the dual of `T`.
+  have h_card : Nat.card (T →+ QZ) ≤ Nat.card E :=
+    calc Nat.card (T →+ QZ) = Nat.card T := card_hom_QZ T
+      _ ≤ Nat.card (E →+ QZ) := card_le_card_of_injective _ h_sep
+      _ = Nat.card E := card_hom_QZ E
+  exact E.eq_top_of_le_card h_card
+
 /-- Let `G` be a compact group and `t` an additive map from the characters `G → ℚ/ℤ` to `ℚ/ℤ`. On
 a finite set `S` of characters, `t` is evaluation at some point of `G`. -/
 lemma exists_eval_eq_on_finset (t : QZChar G →+ QZ) (S : Finset (QZChar G)) :
@@ -256,19 +268,14 @@ lemma exists_eval_eq_on_finset (t : QZChar G →+ QZ) (S : Finset (QZChar G)) :
   let pair : QZChar G →+ Additive G →+ QZ := .mk' (fun χ ↦ toAdditiveLeft (toHom χ)) fun _ _ ↦ rfl
   let ev : Additive G →+ T →+ QZ := (pair.domRestrict T).flip
   let E : AddSubgroup (T →+ QZ) := ev.range
-  -- Evaluations separate characters, so `T` embeds in the dual of `E`. As a finite group and
-  -- its dual have the same order, `E` is all of the dual of `T`.
+  -- Evaluations separate characters, so `T` embeds in the dual of `E`.
   have h_inj : Function.Injective (E.subtype.flip : T →+ E →+ QZ) := by
     intro χ ψ h_eq
     ext g
     change ev (.ofMul g) χ = ev (.ofMul g) ψ
     exact DFunLike.congr_fun h_eq (ev.rangeRestrict (.ofMul g))
-  have h_card : Nat.card (T →+ QZ) ≤ Nat.card E :=
-    calc Nat.card (T →+ QZ) = Nat.card T := card_hom_QZ T
-      _ ≤ Nat.card (E →+ QZ) := card_le_card_of_injective _ h_inj
-      _ = Nat.card E := card_hom_QZ E
   obtain ⟨g, hg⟩ : ∃ g : Additive G, ev g = t.domRestrict T :=
-    AddMonoidHom.range_eq_top.1 (E.eq_top_of_le_card h_card) _
+    AddMonoidHom.range_eq_top.1 (eq_top_of_separates_hom_QZ E h_inj) _
   exact ⟨g.toMul, fun χ hχ ↦ DFunLike.congr_fun hg ⟨χ, AddSubgroup.subset_closure hχ⟩⟩
 
 /-- For a compact group `G`, an additive map `t` from the characters `G → ℚ/ℤ` to `ℚ/ℤ` is
