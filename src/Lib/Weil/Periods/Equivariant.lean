@@ -176,7 +176,7 @@ def unipotentChar (u : G E ε) : ℂ :=
   stdAddChar E (↑(WeilData.j / 2 : E) * (Y.shift * V.ratCoordMatrix u).trace)
 
 omit [Fintype X] in
-/-- The additive character `Y.unipotentChar` on `Y.unipotent` is continuous. -/
+/-- The function `Y.unipotentChar` on `G E ε` is continuous. -/
 @[fun_prop]
 lemma continuous_unipotentChar : Continuous Y.unipotentChar := by
   have h_mat : Continuous V.ratCoordMatrix := V.isEmbedding_ratCoordMatrix.continuous
