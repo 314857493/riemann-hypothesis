@@ -251,7 +251,7 @@ section LiftWeight
 variable (hκ : IsLiftWeight n n' κ eb e)
 include hκ
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
 along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
 series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
@@ -259,15 +259,17 @@ to the coefficients of `F`. -/
 lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
     (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
+  classical
   simp [schurJet, map_jetPairing, map_schur hκ.1]
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
 the matrices z_τ with entries z(τ, b, c). -/
 lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
     (ξ : WeylIndex n κ → ℂ) :
     eval z (schurCoeffPoly A ξ) =
       A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
+  classical
   simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ.1]
 
 /-- Let `E` be a CM field, and assume `IsLiftWeight n n' κ eb e`: `card n < card n'`,

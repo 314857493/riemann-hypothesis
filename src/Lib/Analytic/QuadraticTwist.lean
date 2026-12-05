@@ -702,11 +702,9 @@ lemma exists_card_zero_legendreTwist_le {δ : ℝ} (hδ : 0 < δ) (H : ℝ) {M :
     have : Fact d.Prime := h_twist.prime
     obtain ⟨s, h_re, h_im, h_zero⟩ := h_twist.exists_zero
     have h_par : ψ.legendreTwist d (-1) = (-1) ^ j.val := by
-      simpa [hj, legendreSym.at_neg_one (show d ≠ 2 by omega),
-        χ₄_nat_three_mod_four (show d % 4 = 3 by omega)] using legendreTwist_apply ψ d (-1)
-    have h_coeff (n : ℕ+) : ψ.legendreTwist d n = ψ n * J(-d | ordCompl[2] (n : ℕ)) := by
-      simp [legendreSym.to_jacobiSym,
-        TauCeti.jacobiSym_eq_jacobiSym_neg_ordCompl_two h8 n.ne_zero]
+      simpa [hj] using legendreTwist_apply_neg_one ψ d (show d % 4 = 3 by omega)
+    have h_coeff (n : ℕ+) : ψ.legendreTwist d n = ψ n * J(-d | ordCompl[2] (n : ℕ)) :=
+      legendreTwist_apply_natCast_eq_mul_jacobiSym ψ d h8 n.ne_zero
     simpa only [F, TauCeti.quadraticTwistGaussianThetaTailIntegral_def,
       TauCeti.gaussianThetaSeries_def, TauCeti.gaussianTheta_def, h_coeff] using
       h_lines (isPrimitive_legendreTwist hψ (by omega) hM) (legendreTwist_ne_one ψ d (by omega) hM)
