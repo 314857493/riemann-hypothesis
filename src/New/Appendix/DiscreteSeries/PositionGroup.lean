@@ -309,6 +309,37 @@ lemma exists_inducedHom_eq (y : USign η) :
 
 end IsPosition
 
+/-- Because `i₀ = 1` on `ℂ^X`, the image of `(subtype, hP.inducedHom)` on `positionGroup ε v`
+contains `U(X)` embedded diagonally via `e ∘ Sum.inl` and `e' ∘ Sum.inl`. -/
+private lemma IsStationary.exists_diagonal [Fintype X] [DecidableEq X] {l : HCParam ε}
+    {k : HCParam η} {M M' : ℕ} {e : X ⊕ Fin M ≃ n} {e' : X ⊕ Fin M' ≃ m}
+    (hP : IsStationary l k e e' d v i₀)
+    (h_sign_l : ∀ x : X, ε (e (Sum.inl x)) = 1)
+    (h_sign_r : ∀ x : X, η (e' (Sum.inl x)) = 1)
+    {u : Matrix X X ℂ} (hu : u ∈ unitaryGroup X ℂ) :
+    ∃ g : positionGroup ε v,
+      subOnePair ((positionGroup ε v).subtype.prod hP.inducedHom) g =
+        (inclMatrix ℂ (e ∘ Sum.inl) * (u - 1) * (inclMatrix ℂ (e ∘ Sum.inl))ᴴ,
+          inclMatrix ℂ (e' ∘ Sum.inl) * (u - 1) * (inclMatrix ℂ (e' ∘ Sum.inl))ᴴ) := by
+  -- As `i₀ = 1` on `ℂ^X`, the copy of `U(η)` contains `U(X)`, embedded diagonally.
+  obtain ⟨y, hy⟩ : ∃ y : USign η, (y : Matrix m m ℂ) - 1 =
+      inclMatrix ℂ (e' ∘ Sum.inl) * (u - 1) * (inclMatrix ℂ (e' ∘ Sum.inl))ᴴ :=
+    exists_unitary_sub_one_eq_inclMatrix e' h_sign_r (mem_unitaryGroup_iff'.1 hu)
+  obtain ⟨g, rfl, hg⟩ := hP.exists_inducedHom_eq y
+  have h_inc : i₀ * inclMatrix ℂ (e' ∘ Sum.inl) = inclMatrix ℂ (e ∘ Sum.inl) := by
+    rw [mul_inclMatrix]
+    ext i x
+    simp [inclMatrix, hP.apply_inl, Matrix.one_apply]
+  have h_inc_adj : (inclMatrix ℂ (e' ∘ Sum.inl))ᴴ * formAdjoint ε η i₀ =
+      (inclMatrix ℂ (e ∘ Sum.inl))ᴴ := by
+    rw [← formAdjoint_inclMatrix (τ := e' ∘ Sum.inl) h_sign_r, ← formAdjoint_mul, h_inc,
+      formAdjoint_inclMatrix (τ := e ∘ Sum.inl) h_sign_l]
+  refine ⟨g, Prod.ext ?_ hy⟩
+  change (g : Matrix n n ℂ) - 1 =
+    inclMatrix ℂ (e ∘ Sum.inl) * (u - 1) * (inclMatrix ℂ (e ∘ Sum.inl))ᴴ
+  rw [hg, hy, Matrix.mul_assoc, Matrix.mul_assoc, h_inc_adj, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+    h_inc]
+
 /-- Let `(v, i₀)` be a stationary position for the parameters `l` and `k`, where `e` and `e'` place
 the common coordinates `X` in `n` and `m`, and let `l` be steep: on `X` its sign is `+1` and its
 weight is `0`, and on the other coordinates the signs alternate and the weight decreases strictly in
@@ -347,25 +378,7 @@ theorem IsStationary.isLaplaceDatum [Fintype X] [DecidableEq X] {l : HCParam ε}
       re_phase_eq_zero := fun g ↦ by simp
       sign_weight_right := fun x ↦ ⟨h_sign_inl x, h_weight_inl x⟩
       weight_nonneg_and_le := fun i i' ↦ ⟨h_weight_nonneg i, h_weight_le i i'⟩
-      exists_diagonal := fun u hu ↦ ?_ }
-  -- As `i₀ = 1` on `ℂ^X`, the copy of `U(η)` contains `U(X)`, embedded diagonally.
-  obtain ⟨y, hy⟩ : ∃ y : USign η, (y : Matrix m m ℂ) - 1 =
-      inclMatrix ℂ (e' ∘ Sum.inl) * (u - 1) * (inclMatrix ℂ (e' ∘ Sum.inl))ᴴ :=
-    exists_unitary_sub_one_eq_inclMatrix e' h_sign_inl (mem_unitaryGroup_iff'.1 hu)
-  obtain ⟨g, rfl, hg⟩ := hP.exists_inducedHom_eq y
-  have h_inc : i₀ * inclMatrix ℂ (e' ∘ Sum.inl) = inclMatrix ℂ (e ∘ Sum.inl) := by
-    rw [mul_inclMatrix]
-    ext i x
-    simp [inclMatrix, hP.apply_inl, Matrix.one_apply]
-  have h_inc_adj : (inclMatrix ℂ (e' ∘ Sum.inl))ᴴ * formAdjoint ε η i₀ =
-      (inclMatrix ℂ (e ∘ Sum.inl))ᴴ := by
-    rw [← formAdjoint_inclMatrix (τ := e' ∘ Sum.inl) h_sign_inl, ← formAdjoint_mul, h_inc,
-      formAdjoint_inclMatrix (τ := e ∘ Sum.inl) h_steep.sign_inl]
-  refine ⟨g, Prod.ext ?_ hy⟩
-  change (g : Matrix n n ℂ) - 1 =
-    inclMatrix ℂ (e ∘ Sum.inl) * (u - 1) * (inclMatrix ℂ (e ∘ Sum.inl))ᴴ
-  rw [hg, hy, Matrix.mul_assoc, Matrix.mul_assoc, h_inc_adj, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-    h_inc]
+      exists_diagonal := fun _ hu ↦ hP.exists_diagonal h_steep.sign_inl h_sign_inl hu }
 
 section
 
