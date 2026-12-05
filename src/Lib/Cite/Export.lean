@@ -34,6 +34,13 @@ An annotation says that a declaration formalizes a place of a work.
   `identifiers`.
 * `object` is the declaration: its name and module, at the exported commit, `version`, of the
   repository `uri`.
+* `relation`, read "the cited place *relation* the declaration", is there only when the citation
+  states a form that one of Literature Links' relations says: `exactMatch` for `same`,
+  `narrowMatch` for `special case`, `broadMatch` for `generalisation` and `relatedMatch` for
+  `substitute`. The forms `equivalent` and `weaker` have none: two equivalent statements need not
+  state nearly the same thing, as `closeMatch` would say, and a weaker statement is narrower than
+  the cited one where a weaker definition is broader. A citation without a form says that the
+  declaration formalizes the place, not how the two stand, so it has no relation.
 * `note` is the comment.
 * `extensions`, under `citeExtension`, holds what the citation records and Literature Links has
   no field for, under the names of the attribute's fields: `form`, the word; `checked`, who
@@ -74,6 +81,15 @@ def citeExtension : String := "org.leanprover-community.riemann-hypothesis.cite"
 
 /-- The location profile of a numbered place of a work, such as `Theorem 14`. -/
 def numberedItem : String := "https://leanmachinelearning.org/LMLExplore/literature/#numbered-item"
+
+/-- The Literature Links relation, read "the cited place *relation* the declaration", that says
+what the form `f` says, when there is one. -/
+def Form.relation? : Form → Option String
+  | .same => some "exactMatch"
+  | .specialCase => some "narrowMatch"
+  | .generalisation => some "broadMatch"
+  | .substitute => some "relatedMatch"
+  | .unstated | .equivalent | .weaker => none
 
 /-! ### Places -/
 
@@ -270,7 +286,7 @@ def annotations (repo commit : String) : CoreM (Array String) := do
         | none => env.mainModule
       let annotation := (json% { id : $(id), subject : [$(subjectEnd)],
         object : [$(leanEnd decl module repo commit)] }).mergeObj <| Json.mkObj <|
-        opt "note" (nonempty? c.comment) ++
+        opt "relation" c.form.relation? ++ opt "note" (nonempty? c.comment) ++
         opt "extensions" (c.extension?.map fun fields => Json.mkObj [(citeExtension, fields)])
       lines := lines.push (id, decl, annotation.compress)
     catch e => errors := errors.push (← e.toMessageData.toString)
