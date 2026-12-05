@@ -188,18 +188,19 @@ private lemma hasDerivAt_convolve_bump_comp_frameEquiv {E : Type*} [NormedAddCom
 
 omit h_gap in
 /-- Right-derivative law for a family of kernels `X w = convolve idem (bump w ∘ frameEquiv)`,
-where `bump w` is the twisted word derivative of a bump `β` and `idem` is integrable. For any
-bounded measurable `F` fixed by right convolution with `idem`, and any curve `γ` with
+where `bump ((a, b) :: w) = (bumpDeriv.adTwist p.matrix⁻¹).E a b (bump w)` and `idem` is
+integrable.
+For any bounded measurable `F` fixed by right convolution with `idem`, and any curve `γ` with
 `γ' t = γ t * Z`, `convolve F (X w) ∘ γ` differentiates at `t` to
 `∑ a, ∑ b, Z a b • convolve F (X ((a, b) :: w)) (γ t)`. -/
 private lemma hasDerivAt_convolve_word_kernel {idem : 𝔰.G₁ → ℂ} (idem_int : Integrable idem)
-    (β : Bumps ε) {X : List (𝔰.BesselIndex × 𝔰.BesselIndex) → 𝔰.G₁ → ℂ}
+    (bump : List (𝔰.BesselIndex × 𝔰.BesselIndex) → Bumps ε)
+    (bump_cons : ∀ a b w', (bumpDeriv.adTwist p.matrix⁻¹).E a b (bump w') = bump ((a, b) :: w'))
+    {X : List (𝔰.BesselIndex × 𝔰.BesselIndex) → 𝔰.G₁ → ℂ}
     (bump_int : ∀ w' : List (𝔰.BesselIndex × 𝔰.BesselIndex),
-      Integrable ((((bumpDeriv.adTwist p.matrix⁻¹).word w' β : Bumps ε) : USign ε → ℂ) ∘
-        frameEquiv))
+      Integrable ((bump w' : USign ε → ℂ) ∘ frameEquiv))
     (X_eq : ∀ w' : List (𝔰.BesselIndex × 𝔰.BesselIndex),
-      convolve idem ((((bumpDeriv.adTwist p.matrix⁻¹).word w' β : Bumps ε) : USign ε → ℂ) ∘
-        frameEquiv) = X w')
+      convolve idem ((bump w' : USign ε → ℂ) ∘ frameEquiv) = X w')
     {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBoundedMeasurable F)
     (F_conv : convolve F idem = F)
     (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) {γ : ℝ → 𝔰.G₁}
@@ -212,12 +213,10 @@ private lemma hasDerivAt_convolve_word_kernel {idem : 𝔰.G₁ → ℂ} (idem_i
   -- `F * X w = F * bump w`; differentiate the pullback of `bump w` along `γ`, where `E a b`
   -- prepends `(a, b)` to `w`.
   have FX_eq (w' : List (𝔰.BesselIndex × 𝔰.BesselIndex)) :
-      convolve F (X w') =
-        convolve F ((((bumpDeriv.adTwist p.matrix⁻¹).word w' β : Bumps ε) : USign ε → ℂ) ∘
-          frameEquiv) := by
+      convolve F (X w') = convolve F ((bump w' : USign ε → ℂ) ∘ frameEquiv) := by
     rw [← X_eq w', ← hF.convolve_assoc idem_int (bump_int w'), F_conv]
-  simp_rw [FX_eq]
-  exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont _ hZ
+  simp_rw [FX_eq, ← bump_cons]
+  exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont (bump w) hZ
 
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap with entries bounded by `L`,
 `c_λ = l.dsCoeffInFrame` the coefficient on `G₁` of its discrete series, `deg = l.formalDegree` the
@@ -278,7 +277,8 @@ theorem exists_derivative_kernels
       simp [X, x_eq, field, mul_pow, integral_const_mul]
     grw [← norm_sq, x_le, pow_mul']
   · rw [X_nil] at F_conv
-    exact hasDerivAt_convolve_word_kernel idem_int β bump_int X_eq hF F_conv w hZ
+    exact hasDerivAt_convolve_word_kernel idem_int bump (fun _ _ _ ↦ rfl) bump_int X_eq hF F_conv w
+      hZ
 
 end Kernels
 
