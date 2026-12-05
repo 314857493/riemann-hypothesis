@@ -1031,7 +1031,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **PeriodRings**: Fontaine's period rings A_inf, A, B and B_dR
 
 - `Lib/PadicHodge/PeriodRings/AxTheorem` (309): Tilting, Fontaine's θ, the ring O_C and Ax's theorem on Galois invariants in ℂ_p
-- `Lib/PadicHodge/PeriodRings/Ainf` (605): The ring A_inf, the elements ε, μ, τ, ξ, the kernel of θ and adic completeness
+- `Lib/PadicHodge/PeriodRings/Ainf` (603): The ring A_inf, the elements ε, μ, τ, ξ, the kernel of θ and adic completeness
 - `Lib/PadicHodge/PeriodRings/CrystallineRings` (689): The period rings A, B⁺, B and B_dR⁺: θ, Frobenius, domains and contraction
 - `Lib/PadicHodge/PeriodRings/DeRhamPeriods` (242): The cyclotomic action on μ, the period t, and the de Rham field B_dR
 
