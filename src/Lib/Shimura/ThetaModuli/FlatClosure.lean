@@ -403,7 +403,8 @@ private lemma eq_map_of_exists_restrictSupport {T₀ : Ideal (MvPolynomial J A)}
   have h_le : T.map (map φ) ≤ I₀ := by
     refine T.map_le_of_le_comap fun f hf ↦ ?_
     obtain ⟨s, hs, hsf⟩ := h_span_T₀ f.totalDegree f f.totalDegree.le_refl
-    have hs0 : s = 0 := h_free _ s hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
+    have hs0 : s = 0 :=
+      h_free _ s hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
     rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
     exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
   refine h_le.antisymm' fun f hf ↦ ?_
