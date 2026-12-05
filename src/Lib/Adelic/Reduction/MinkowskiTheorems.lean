@@ -416,6 +416,64 @@ private lemma ideleAbs_det_mul_covolume_le :
   simpa [F, β, Measure.real] using (mul_inv_le_iff₀ (by positivity [rootDiscr_pos E])).1 h_vol
 
 open MeasureTheory in
+/-- Given any tuple `y : Fin (card n) → n → E` whose sup-norm product in `ArchSpace E n` satisfies
+`(∏ j, ‖archMap z (y j)‖) ^ finrank ℚ E ≤ ∏ i, successiveMin (archLattice z) (.closedUnitBall _) i`,
+comparing `frameLength` with the sup norm and applying Minkowski's second theorem to `archLattice z`
+gives `|det z| * ∏ j, frameLength z (y j) ^ (2 f) ≤ (2 f n rd) ^ (f n)`. -/
+private lemma ideleAbs_det_mul_prod_frameLength_le (y : Fin (Fintype.card n) → n → E)
+    (h_prod : (∏ j, ‖archMap z (y j)‖) ^ Module.finrank ℚ E ≤
+      ∏ i, ZLattice.successiveMin (archLattice z) (.closedUnitBall _) i) :
+    ideleAbs z.det * ∏ j : Fin (Fintype.card n), frameLength z (y j) ^ (2 * numInfPlaces E) ≤
+      (2 * (numInfPlaces E * Fintype.card n) * rootDiscr E) ^
+        (numInfPlaces E * Fintype.card n) := by
+  -- Compare `frameLength` with the sup norm and apply Minkowski's 2nd theorem to `archLattice z`.
+  let K : ConvexBody (ArchSpace E n) := .closedUnitBall _
+  set f := numInfPlaces E with hf
+  have h_l2 (ξ : n → E) : frameLength z ξ ^ 2 ≤ (f * card n : ℝ) * ‖archMap z ξ‖ ^ 2 := by
+    rw [frameLength, PiLp.norm_sq_eq_of_L2]
+    exact (Finset.sum_le_sum fun p _ ↦ pow_le_pow_left₀ (norm_nonneg _)
+      (by simpa [archMap_apply] using
+        (norm_le_pi_norm _ p.1).trans (norm_le_pi_norm (archMap z ξ) p.2))
+      2).trans_eq (by simp [f, mul_assoc])
+  have h_volK : 1 ≤ volume.real (K : Set (ArchSpace E n)) := by
+    simpa [K, Measure.real, ArchSpace, volume_pi, closedBall_pi _ zero_le_one,
+      NNReal.coe_real_pi] using one_le_pow₀ (one_le_pow₀ (by linarith [Real.two_le_pi]))
+  have h_two_pow : (2 : ℝ) ^ Module.finrank ℝ (ArchSpace E n) = 4 ^ (f * card n) := by
+    have h_rank : Module.finrank ℝ (ArchSpace E n) = 2 * (f * card n) := by
+      simp [ArchSpace, Module.finrank_pi_fintype, Complex.finrank_real_complex, f, numInfPlaces,
+        mul_comm, mul_assoc]
+    rw [h_rank, pow_mul]
+    norm_num
+  have h_symm : ∀ x ∈ K, -x ∈ K := fun x hx ↦ by
+    simpa [← SetLike.mem_coe, K] using hx
+  have h_min : ∏ i, ZLattice.successiveMin (archLattice z) K i ≤
+      4 ^ (f * card n) * ZLattice.covolume (archLattice z) :=
+    (le_mul_of_one_le_right (Finset.prod_nonneg fun i _ ↦ ZLattice.successiveMin_nonneg _ _ i)
+      h_volK).trans ((ZLattice.prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume
+      (archLattice z) volume h_symm).trans_eq (by rw [h_two_pow]))
+  have h_det_nonneg : 0 ≤ ideleAbs z.det := ideleAbs_pos.le
+  calc ideleAbs z.det * ∏ j, frameLength z (y j) ^ (2 * f)
+      ≤ ideleAbs z.det * ∏ j, ((f * card n : ℝ) * ‖archMap z (y j)‖ ^ 2) ^ f :=
+        mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
+          (fun _ _ ↦ pow_nonneg (norm_nonneg _) _) fun j _ ↦ by
+            rw [pow_mul]
+            exact pow_le_pow_left₀ (sq_nonneg _) (h_l2 _) f) h_det_nonneg
+    _ = (f * card n : ℝ) ^ (f * card n) *
+          (ideleAbs z.det * (∏ j, ‖archMap z (y j)‖) ^ (2 * f)) := by
+        simp only [mul_pow, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← pow_mul,
+          mul_comm f, prod_pow]
+        ring
+    _ ≤ (f * card n : ℝ) ^ (f * card n) *
+          (4 ^ (f * card n) * (ideleAbs z.det * ZLattice.covolume (archLattice z))) := by
+        rw [hf, ← finrank_eq_two_mul_card_infinitePlace]
+        grw [h_prod, h_min]
+        exact le_of_eq (by ring)
+    _ ≤ (2 * (f * card n) * rootDiscr E) ^ (f * card n) := by
+        grw [ideleAbs_det_mul_covolume_le]
+        rw [← hf, ← pow_mul, ← mul_pow, ← mul_pow]
+        exact le_of_eq (by ring)
+
+open MeasureTheory in
 /-- Minkowski's second theorem over `E`. For `z` in `GL n (𝔸 E)` the lattice `frameLattice z`, of
 the rational `ξ` with `z⁻¹ ξ` integral at the finite places, contains a basis `y 0, …, y (n - 1)`
 of `E ^ n`, ordered by length, with `|det z| * ∏ j, ‖y j‖ ^ (2 f) ≤ (2 f n rd) ^ (f n)`. Here
@@ -456,54 +514,10 @@ theorem minkowski_second_theorem :
   let σ := Tuple.sort fun j ↦ frameLength z (u (s j))
   refine ⟨u ∘ s ∘ σ, hs_indep.comp σ σ.injective, fun j i ↦ hu_mem (s (σ j)) i trivial,
     Tuple.monotone_sort fun k ↦ frameLength z (u (s k)), ?_⟩
-  -- Compare `frameLength` with the sup norm and apply Minkowski's 2nd theorem to `archLattice z`.
-  set f := numInfPlaces E with hf
-  have h_l2 (ξ : n → E) : frameLength z ξ ^ 2 ≤ (f * card n : ℝ) * ‖archMap z ξ‖ ^ 2 := by
-    rw [frameLength, PiLp.norm_sq_eq_of_L2]
-    exact (Finset.sum_le_sum fun p _ ↦ pow_le_pow_left₀ (norm_nonneg _)
-      (by simpa [archMap_apply] using
-        (norm_le_pi_norm _ p.1).trans (norm_le_pi_norm (archMap z ξ) p.2))
-      2).trans_eq (by simp [f, mul_assoc])
-  have h_volK : 1 ≤ volume.real (K : Set (ArchSpace E n)) := by
-    simpa [K, Measure.real, ArchSpace, volume_pi, closedBall_pi _ zero_le_one,
-      NNReal.coe_real_pi] using one_le_pow₀ (one_le_pow₀ (by linarith [Real.two_le_pi]))
-  have h_two_pow : (2 : ℝ) ^ Module.finrank ℝ (ArchSpace E n) = 4 ^ (f * card n) := by
-    rw [h_dim, finrank_eq_two_mul_card_infinitePlace, ← hf, mul_assoc 2, pow_mul]
-    norm_num
-  have h_symm : ∀ x ∈ K, -x ∈ K := fun x hx ↦ by
-    simpa [← SetLike.mem_coe, K] using hx
-  have h_min : ∏ i, ZLattice.successiveMin (archLattice z) K i ≤
-      4 ^ (f * card n) * ZLattice.covolume (archLattice z) :=
-    (le_mul_of_one_le_right (Finset.prod_nonneg fun i _ ↦ ZLattice.successiveMin_nonneg _ _ i)
-      h_volK).trans ((ZLattice.prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume
-      (archLattice z) volume h_symm).trans_eq (by rw [h_two_pow]))
   dsimp only [Function.comp_apply]
-  rw [Equiv.prod_comp σ fun j ↦ frameLength z (u (s j)) ^ (2 * f)]
-  have h_det_nonneg : 0 ≤ ideleAbs z.det := ideleAbs_pos.le
-  calc ideleAbs z.det * ∏ j, frameLength z (u (s j)) ^ (2 * f)
-      ≤ ideleAbs z.det * ∏ j, ((f * card n : ℝ) * ‖archMap z (u (s j))‖ ^ 2) ^ f :=
-        mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
-          (fun _ _ ↦ pow_nonneg (norm_nonneg _) _) fun j _ ↦ by
-            rw [pow_mul]
-            exact pow_le_pow_left₀ (sq_nonneg _) (h_l2 _) f) h_det_nonneg
-    _ = (f * card n : ℝ) ^ (f * card n) *
-          (ideleAbs z.det * (∏ j, ‖archMap z (u (s j))‖) ^ (2 * f)) := by
-        simp only [mul_pow, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← pow_mul,
-          mul_comm f, prod_pow]
-        ring
-    _ ≤ (f * card n : ℝ) ^ (f * card n) *
-          (4 ^ (f * card n) * (ideleAbs z.det * ZLattice.covolume (archLattice z))) := by
-        rw [hf, ← finrank_eq_two_mul_card_infinitePlace]
-        grw [hs_prod]
-        have h_reindex : (∏ l, ZLattice.successiveMin (archLattice z) K (e_dim l)) =
-            ∏ i, ZLattice.successiveMin (archLattice z) K i := e_dim.toEquiv.prod_comp _
-        rw [h_reindex]
-        grw [h_min]
-        exact le_of_eq (by ring)
-    _ ≤ (2 * (f * card n) * rootDiscr E) ^ (f * card n) := by
-        grw [ideleAbs_det_mul_covolume_le]
-        rw [← hf, ← pow_mul, ← mul_pow, ← mul_pow]
-        exact le_of_eq (by ring)
+  rw [Equiv.prod_comp σ fun j ↦ frameLength z (u (s j)) ^ (2 * numInfPlaces E)]
+  exact ideleAbs_det_mul_prod_frameLength_le z (u ∘ s)
+    (hs_prod.trans_eq (e_dim.toEquiv.prod_comp _))
 
 /-- Minkowski's second theorem with dyadic bounds. For `y` in `GL n (𝔸 E)` there are an invertible
 matrix `Y` over `E` and integers `x j` such that each row `Y j` lies in `frameLattice y` (the
