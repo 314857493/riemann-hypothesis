@@ -763,6 +763,53 @@ private lemma holomorphicAt_of_analyticAt_chart_comp [IsAbelianScheme A]
     rwa [hz_eq] at hz_in
   exact ⟨h_lands_e, h_an.congr (he_near.mono fun z hz ↦ by simp only [hz])⟩
 
+/-- An additive homomorphism `e` into the complex points of an abelian variety `A` whose image has
+finite index is surjective. -/
+private lemma surjective_of_finiteIndex_range [IsAbelianScheme A] {V : Type*} [AddCommGroup V]
+    (e : V →+ ComplexPoint A) (h_index : e.range.FiniteIndex) : Function.Surjective e := by
+  intro y
+  -- Multiplication by the index `m ≠ 0` of the image is surjective, so `y` lifts to a complex
+  -- point `x`; then `y = m • x` lies in the image.
+  obtain ⟨x, hx⟩ :
+      ∃ x : Spec (CommRingCat.of ℂ) ⟶ A.left, x ≫ (e.range.index • 𝟙 A).left = y.left :=
+    (Scheme.Hom.exists_comp_eq_iff_mem_range _ _).2
+      ((IsAbelianScheme.nsmul_surjective _ h_index.index_ne_zero).surj _)
+  have hxy : homMk x (by simp [← y.w, ← hx]) ≫ (e.range.index • 𝟙 A) = y := OverMorphism.ext hx
+  rw [← hxy]
+  simpa [comp_nsmul] using e.range.nsmul_index_mem _
+
+/-- An additive homomorphism `e : (Fin d → ℂ) →+ ComplexPoint A` that is holomorphic at `0` and has
+identity derivative at `0` in a holomorphic chart `φ` around `0` is a holomorphic immersion at
+every point `z`. -/
+private lemma isHolomorphicImmersionAt_of_holomorphicAt_zero [IsAbelianScheme A]
+    {φ : ComplexPoint A → Fin d → ℂ}
+    (h_chart : ∀ {W : Type} [FinComplexSpace W] {γ : W → ComplexPoint A} {w : W},
+      γ w = 0 → HolomorphicAt (fun p ↦ (γ p).left) w →
+      AnalyticAt ℂ (φ ∘ γ) w ∧ ∀ v : W, IsFirstOrderConst (fun p ↦ (γ p).left) w v →
+        fderiv ℂ (φ ∘ γ) w v = 0)
+    (e : (Fin d → ℂ) →+ ComplexPoint A) (he_hol : HolomorphicAt (fun z ↦ (e z).left) 0)
+    (he_deriv : HasFDerivAt (φ ∘ e) (.id ℂ _) 0) (z : Fin d → ℂ) :
+    IsHolomorphicImmersionAt (fun w ↦ (e w).left) z := by
+  -- Its shift `w ↦ e (-z + w)` is holomorphic at `z`.
+  have h_shift : HolomorphicAt (fun w ↦ (e (-z + w)).left) z := by
+    have he_hol_at : HolomorphicAt (fun w ↦ (e w).left) (-z + z) := by simpa using he_hol
+    exact .comp (φ := fun w ↦ (e w).left) he_hol_at (by fun_prop)
+  refine ⟨?_, fun v hv ↦ ?_⟩
+  · -- Holomorphic at `z`: `e w` is the translate of `e (-z + w)` by `e z`.
+    simpa [← comp_left, comp_translation] using h_shift.comp_hom (translation (e z)).left
+  · -- Immersive at `z`: the translate `w ↦ e (-z + w)` by `-e z` is still constant to first order
+    -- in the direction `v`, and in the chart it has derivative `1` at `z`.
+    have h_still : IsFirstOrderConst (fun w ↦ (e (-z + w)).left) z v := by
+      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_translation] using
+        hv.comp_hom (translation (-e z)).left
+    have he_deriv_at : HasFDerivAt (φ ∘ e) (.id ℂ _) (-z + z) := by simpa using he_deriv
+    have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=
+      (hasFDerivAt_comp_add_left (f := φ ∘ e) _).mpr he_deriv_at
+    have h_zero : fderiv ℂ (φ ∘ fun w ↦ e (-z + w)) z v = 0 :=
+      (h_chart (γ := fun w ↦ e (-z + w)) (w := z) (by simp) h_shift).right v h_still
+    rw [h_deriv.fderiv] at h_zero
+    simpa using h_zero
+
 /-- Uniformisation: an abelian variety A over ℂ, smooth of relative dimension d and embedded in
 projective space by a linear system N, admits a uniformisation ℂ^d/L ≅ A(ℂ), with L a lattice in
 ℂ^d. -/
@@ -798,41 +845,14 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
   -- Near `0` we have `e = ψ ∘ (φ ∘ e)`, so `e` is a holomorphic family of points at `0`.
   have he_hol : HolomorphicAt (fun z ↦ (e z).left) 0 :=
     holomorphicAt_of_analyticAt_chart_comp hφ0 hψ_hol e he_an he_near
-  -- So is its shift `w ↦ e (-z + w)` at `z`.
-  have h_shift (z : Fin d → ℂ) : HolomorphicAt (fun w ↦ (e (-z + w)).left) z := by
-    have he_hol_at : HolomorphicAt (fun w ↦ (e w).left) (-z + z) := by simpa using he_hol
-    exact .comp (φ := fun w ↦ (e w).left) he_hol_at (by fun_prop)
   refine ⟨{ expMap := e
             lattice := e.ker.toIntSubmodule
-            surjective := fun y ↦ ?_
+            surjective := surjective_of_finiteIndex_range e h_index
             eq_zero_iff := fun z ↦ by tauto
-            immersive := fun z ↦ ⟨?_, fun v hv ↦ ?_⟩
+            immersive := isHolomorphicImmersionAt_of_holomorphicAt_zero h_chart e he_hol he_deriv
             universal := fun γ hγ ↦ ?_ }⟩
-  · -- Onto: multiplication by the index `m ≠ 0` of the image is surjective, so `y` lifts to a
-    -- complex point `x`; then `y = m • x` lies in the image.
-    obtain ⟨x, hx⟩ :
-        ∃ x : Spec (CommRingCat.of ℂ) ⟶ A.left, x ≫ (e.range.index • 𝟙 A).left = y.left :=
-      (Scheme.Hom.exists_comp_eq_iff_mem_range _ _).2
-        ((IsAbelianScheme.nsmul_surjective _ h_index.index_ne_zero).surj _)
-    have hxy : homMk x (by simp [← y.w, ← hx]) ≫ (e.range.index • 𝟙 A) = y := OverMorphism.ext hx
-    rw [← hxy]
-    simpa [comp_nsmul] using e.range.nsmul_index_mem _
-  · -- Holomorphic at `z`: `e w` is the translate of `e (-z + w)` by `e z`.
-    simpa [← comp_left, comp_translation] using (h_shift z).comp_hom (translation (e z)).left
-  · -- Immersive at `z`: the translate `w ↦ e (-z + w)` by `-e z` is still constant to first order
-    -- in the direction `v`, and in the chart it has derivative `1` at `z`.
-    have h_still : IsFirstOrderConst (fun w ↦ (e (-z + w)).left) z v := by
-      simpa [IsFirstOrderConst, ← comp_left, add_comm, comp_translation] using
-        hv.comp_hom (translation (-e z)).left
-    have he_deriv_at : HasFDerivAt (φ ∘ e) (.id ℂ _) (-z + z) := by simpa using he_deriv
-    have h_deriv : HasFDerivAt (φ ∘ fun w ↦ e (-z + w)) (.id ℂ _) z :=
-      (hasFDerivAt_comp_add_left (f := φ ∘ e) _).mpr he_deriv_at
-    have h_zero : fderiv ℂ (φ ∘ fun w ↦ e (-z + w)) z v = 0 :=
-      (h_chart (γ := fun w ↦ e (-z + w)) (w := z) (by simp) (h_shift z)).right v h_still
-    rw [h_deriv.fderiv] at h_zero
-    simpa using h_zero
-  · -- Universal: a homomorphism holomorphic at `0` is continuous, and differentiable in the chart.
-    exact h_univ γ (continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
-      (hγ hf hU).imp_right AnalyticAt.continuousAt) (h_chart γ.map_zero hγ).left.differentiableAt
+  -- Universal: a homomorphism holomorphic at `0` is continuous, and differentiable in the chart.
+  exact h_univ γ (continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
+    (hγ hf hU).imp_right AnalyticAt.continuousAt) (h_chart γ.map_zero hγ).left.differentiableAt
 
 end New
