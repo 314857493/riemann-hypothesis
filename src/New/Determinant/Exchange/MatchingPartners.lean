@@ -433,6 +433,56 @@ lemma exists_finset_isPrimitiveMatrix_mul_inv_commonCosetRep {Φ : Matrix a n F 
       (existsUnique_isPrimitiveMatrix_mul_inv_commonCosetRep (hΦ_supp hx)).exists
   exact ⟨t, fun x hx ↦ by simpa [U] using ht hx⟩
 
+/-- Restrict `Φ` to matrices `x` whose transpose becomes primitive after right multiplication by
+`(commonCosetRep F a n q)⁻¹`. -/
+private abbrev primitivePiece (Φ : Matrix a n F → ℂ) (q : GL a F ⧸ intGL a O)
+    (x : Matrix a n F) : ℂ :=
+  open Classical in
+  if IsPrimitiveMatrix O (xᵀ * (commonCosetRep F a n q).val⁻¹) then Φ x else 0
+
+/-- A Schwartz–Bruhat function `Φ` supported on matrices with left-invertible transpose splits into
+finitely many pieces `primitivePiece Φ q`, each in the same Schwartz–Bruhat space, and the local
+section of `y ↦ Φ yᵀ` at any primitive `xᵀ` is the corresponding finite sum over the same cosets. -/
+private lemma exists_finset_primitivePiece_decomposition (χ : MulChar F ℂ) {Φ : Matrix a n F → ℂ}
+    (hΦ : Φ ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ}) :
+    ∃ t : Finset (GL a F ⧸ intGL a O),
+      (∀ q : GL a F ⧸ intGL a O,
+        primitivePiece Φ q ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ}) ∧
+      Φ = ∑ q ∈ t, primitivePiece Φ q ∧
+      ∀ (x : Matrix a n F), IsPrimitiveMatrix O xᵀ →
+        localSection χ xᵀ (fun y ↦ Φ yᵀ) =
+          ∑ q ∈ t, χ (commonCosetRep F a n q).val.det * Φ ((commonCosetRep F a n q).valᵀ * x) := by
+  classical
+  have ⟨hΦ_const, hΦ_compact, hΦ_supp⟩ := hΦ
+  let r : GL a F ⧸ intGL a O → GL a F := commonCosetRep F a n
+  have piece_mem (q : GL a F ⧸ intGL a O) :
+      primitivePiece Φ q ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ} := by
+    have h_const : IsLocallyConstant (primitivePiece Φ q) :=
+      (LocallyConstant.indicator ⟨Φ, hΦ_const⟩ <| isClopen_setOf_isPrimitiveMatrix.preimage
+        (f := fun x : Matrix a n F ↦ xᵀ * (r q).val⁻¹) (by fun_prop)).isLocallyConstant
+    have h_support : (primitivePiece Φ q).support ⊆ Φ.support := by simp [primitivePiece]
+    exact ⟨h_const, hΦ_compact.mono h_support, h_support.trans hΦ_supp⟩
+  have h_coset (x : Matrix a n F) (hx : Φ x ≠ 0) :
+      ∃! q : GL a F ⧸ intGL a O, IsPrimitiveMatrix O (xᵀ * (r q).val⁻¹) :=
+    existsUnique_isPrimitiveMatrix_mul_inv_commonCosetRep (hΦ_supp hx)
+  obtain ⟨t, ht⟩ := exists_finset_isPrimitiveMatrix_mul_inv_commonCosetRep hΦ
+  have h_pieces : Φ = ∑ q ∈ t, primitivePiece Φ q := by
+    ext x
+    by_cases hx : Φ x = 0
+    · simp [primitivePiece, hx]
+    obtain ⟨q, hq, h_prim⟩ := ht x hx
+    rw [Finset.sum_apply, Finset.sum_eq_single_of_mem q hq
+      fun q' _ hq' ↦ ite_eq_right fun h ↦ hq' ((h_coset x hx).unique h h_prim)]
+    simp [r, h_prim]
+  -- The section of `Φ` at a primitive `xᵀ` is a sum over the same cosets.
+  have h_section (x : Matrix a n F) (hx : IsPrimitiveMatrix O xᵀ) :
+      localSection χ xᵀ (fun y ↦ Φ yᵀ) = ∑ q ∈ t, χ (r q).val.det * Φ ((r q).valᵀ * x) := by
+    rw [localSection_eq_sum χ xᵀ (fun y ↦ Φ yᵀ) t fun q h_ne ↦ ?_]
+    · simp only [r, transpose_mul, transpose_transpose]
+    · obtain ⟨q', hq', h_prim⟩ := ht _ h_ne
+      rwa [(h_coset _ h_ne).unique (y₁ := q) (by simpa [r] using hx) h_prim]
+  exact ⟨t, piece_mem, h_pieces, h_section⟩
+
 /-- Let `χ` be a character of `F`, and let `Λ` be a linear map on functions of `a × n` matrices with
 `χ (det g) • Λ (x ↦ Φ (g * x)) = Λ Φ` for all `g` in `GL a F` and all locally constant `Φ` with
 compact support in the `x` such that `xᵀ` has a left inverse. Then on same-section pairs `(Φ, Ψ)`
@@ -456,39 +506,11 @@ lemma sameSectionPairs.exists_linear_factor (χ : MulChar F ℂ) (e : b ⊕ a �
     if IsPrimitiveMatrix O xᵀ then χ (k x).det • localSection χ (firstCols e (k x)) else 0
   refine ⟨Λ ∘ₗ recover, fun Φ Ψ h_pair ↦ ?_⟩
   obtain ⟨hΦ, -, h_match⟩ := mem_sameSectionPairs_iff.1 h_pair
-  have ⟨hΦ_const, hΦ_compact, hΦ_supp⟩ := hΦ
+  obtain ⟨t, piece_mem, h_pieces, h_section⟩ := exists_finset_primitivePiece_decomposition χ hΦ
   let r : GL a F ⧸ intGL a O → GL a F := commonCosetRep F a n
-  let piece (q : GL a F ⧸ intGL a O) (x : Matrix a n F) : ℂ :=
-    if IsPrimitiveMatrix O (xᵀ * (r q).val⁻¹) then Φ x else 0
-  have piece_mem (q : GL a F ⧸ intGL a O) :
-      piece q ∈ schwartzBruhat {x : Matrix a n F | HasLeftInv xᵀ} := by
-    have h_const : IsLocallyConstant (piece q) :=
-      (LocallyConstant.indicator ⟨Φ, hΦ_const⟩ <| isClopen_setOf_isPrimitiveMatrix.preimage
-        (f := fun x : Matrix a n F ↦ xᵀ * (r q).val⁻¹) (by fun_prop)).isLocallyConstant
-    have h_support : (piece q).support ⊆ Φ.support := by simp [piece]
-    exact ⟨h_const, hΦ_compact.mono h_support, h_support.trans hΦ_supp⟩
-  have h_coset (x : Matrix a n F) (hx : Φ x ≠ 0) :
-      ∃! q : GL a F ⧸ intGL a O, IsPrimitiveMatrix O (xᵀ * (r q).val⁻¹) :=
-    existsUnique_isPrimitiveMatrix_mul_inv_commonCosetRep (hΦ_supp hx)
-  obtain ⟨t, ht⟩ := exists_finset_isPrimitiveMatrix_mul_inv_commonCosetRep hΦ
-  have h_pieces : Φ = ∑ q ∈ t, piece q := by
-    ext x
-    by_cases hx : Φ x = 0
-    · simp [piece, hx]
-    obtain ⟨q, hq, h_prim⟩ := ht x hx
-    rw [Finset.sum_apply, Finset.sum_eq_single_of_mem q hq
-      fun q' _ hq' ↦ ite_eq_right fun h ↦ hq' ((h_coset x hx).unique h h_prim)]
-    simp [r, h_prim]
-  -- The section of `Φ` at a primitive `xᵀ` is a sum over the same cosets.
-  have h_section (x : Matrix a n F) (hx : IsPrimitiveMatrix O xᵀ) :
-      localSection χ xᵀ (fun y ↦ Φ yᵀ) = ∑ q ∈ t, χ (r q).val.det * Φ ((r q).valᵀ * x) := by
-    rw [localSection_eq_sum χ xᵀ (fun y ↦ Φ yᵀ) t fun q h_ne ↦ ?_]
-    · simp only [r, transpose_mul, transpose_transpose]
-    · obtain ⟨q', hq', h_prim⟩ := ht _ h_ne
-      rwa [(h_coset _ h_ne).unique (y₁ := q) (by simpa [r] using hx) h_prim]
   -- The recovered function is the sum of the pieces, each moved to primitive `xᵀ` and weighted by
   -- `χ (det (r q))`: `moved q x` is `Φ ((r q)ᵀ * x)` if `xᵀ` is primitive, and `0` otherwise.
-  let moved (q : GL a F ⧸ intGL a O) (x : Matrix a n F) : ℂ := piece q ((r q).valᵀ * x)
+  let moved (q : GL a F ⧸ intGL a O) (x : Matrix a n F) : ℂ := primitivePiece Φ q ((r q).valᵀ * x)
   have h_recover : recover Ψ = ∑ q ∈ t, χ (transposeGL (r q)).val.det • moved q := by
     ext x
     by_cases hx : IsPrimitiveMatrix O xᵀ
@@ -496,11 +518,11 @@ lemma sameSectionPairs.exists_linear_factor (χ : MulChar F ℂ) (e : b ⊕ a �
         _ = χ (k x).val.det * localSection χ (firstCols e (k x)) Ψ := by simp [recover, hx]
         _ = localSection χ xᵀ (fun y ↦ Φ yᵀ) := by rw [← h_match, ← hk x hx]
         _ = (∑ q ∈ t, χ (transposeGL (r q)).val.det • moved q) x := by
-          simp [h_section x hx, moved, piece, hx]
-    · simp [recover, moved, piece, hx]
+          simp [h_section x hx, moved, primitivePiece, r, hx]
+    · simp [recover, moved, primitivePiece, r, hx]
   calc Λ (recover Ψ)
     _ = ∑ q ∈ t, χ (transposeGL (r q)).val.det • Λ (moved q) := by simp [h_recover]
-    _ = ∑ q ∈ t, Λ (piece q) := Finset.sum_congr rfl fun q _ ↦ hΛ _ _ (piece_mem q)
+    _ = ∑ q ∈ t, Λ (primitivePiece Φ q) := Finset.sum_congr rfl fun q _ ↦ hΛ _ _ (piece_mem q)
     _ = Λ Φ := by rw [← map_sum, ← h_pieces]
 
 end New
