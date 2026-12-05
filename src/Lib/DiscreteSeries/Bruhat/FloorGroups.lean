@@ -816,14 +816,13 @@ lemma frameGram_floorWeyl (c : Aˣ) :
 
 /-! ### Leading minors of the products of the frame vectors -/
 
-/-- An element `s` of `Q_l` changes each frame vector of index below `l` by a combination of the
-earlier ones. So a right factor `s` keeps the leading minors of order `j ≤ l` of the block of a
-matrix `M` on the frame. -/
-lemma leadingMinor_submatrix_mul_of_mem_partialUnitriangularGroup {l : ℕ} {s : T.G}
+/-- Right multiplication by an element of `Q_l` preserves every minor on the first
+`j ≤ l` frame columns, with arbitrary rows. -/
+lemma det_frameColumns_mul_of_mem_partialUnitriangularGroup {l : ℕ} {s : T.G}
     (hs : s ∈ partialUnitriangularGroup l) {j : Fin (𝔰.n + 1)} (hj : j.val ≤ l)
-    (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :
-    leadingMinor ((M * s.val.val).submatrix 𝔰.besselFrame 𝔰.besselFrame) j =
-      leadingMinor (M.submatrix 𝔰.besselFrame 𝔰.besselFrame) j := by
+    (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (R : Fin j → 𝔰.BesselIndex) :
+    ((M * s.val.val).submatrix R fun b ↦ 𝔰.besselFrame (b.castLE j.is_le)).det =
+      (M.submatrix R fun b ↦ 𝔰.besselFrame (b.castLE j.is_le)).det := by
   let f (a : Fin j) : 𝔰.BesselIndex := 𝔰.besselFrame (a.castLE j.is_le)
   have f_injective : Function.Injective f := besselFrame_injective.comp (Fin.castLE_injective _)
   have f_level (a : Fin j) : level (f a) = a := level_besselFrame _
@@ -839,14 +838,25 @@ lemma leadingMinor_submatrix_mul_of_mem_partialUnitriangularGroup {l : ℕ} {s :
     have h_floor : floorOf i = level i := by
       have := floorOf_level_cases i; have := b.is_lt; lia
     exact hi ⟨⟨level i, h_lt.trans b.is_lt⟩, (eq_besselFrame_of_floorOf_eq h_floor le_rfl).symm⟩
-  have h_block : (M * s.val.val).submatrix f f = M.submatrix f f * s.val.val.submatrix f f := by
-    refine submatrix_mul_of_eq_zero_outside _ _ f f f f_injective fun _ b i hi ↦ ?_
+  have h_block : (M * s.val.val).submatrix R f = M.submatrix R f * s.val.val.submatrix f f := by
+    refine submatrix_mul_of_eq_zero_outside _ _ R f f f_injective fun _ b i hi ↦ ?_
     rw [h_column i b (h_level i hi b), one_apply_ne fun h_eq ↦ hi ⟨b, h_eq.symm⟩, mul_zero]
   have h_det : (s.val.val.submatrix f f).det = 1 := by
     refine det_eq_one_of_unitriangular (lev := Fin.val) fun a b hba ↦ ?_
     rw [← submatrix_one f f_injective]
     exact h_column (f a) b (hba.trans_eq (f_level a).symm)
   exact det_eq_of_eq_mul_det_one _ h_det h_block
+
+/-- An element `s` of `Q_l` changes each frame vector of index below `l` by a combination of the
+earlier ones. So a right factor `s` keeps the leading minors of order `j ≤ l` of the block of a
+matrix `M` on the frame. -/
+lemma leadingMinor_submatrix_mul_of_mem_partialUnitriangularGroup {l : ℕ} {s : T.G}
+    (hs : s ∈ partialUnitriangularGroup l) {j : Fin (𝔰.n + 1)} (hj : j.val ≤ l)
+    (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) :
+    leadingMinor ((M * s.val.val).submatrix 𝔰.besselFrame 𝔰.besselFrame) j =
+      leadingMinor (M.submatrix 𝔰.besselFrame 𝔰.besselFrame) j := by
+  exact det_frameColumns_mul_of_mem_partialUnitriangularGroup hs hj M
+    (fun b ↦ 𝔰.besselFrame (b.castLE j.is_le))
 
 /-- The leading minors of order `j ≤ l` of the matrix `T.frameGram γ` of the products
 `h(f_a, γ f_b)` of the frame vectors, h being the form `splitGram T`, do not change when `γ` is
