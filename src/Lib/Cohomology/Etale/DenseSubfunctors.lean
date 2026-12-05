@@ -25,7 +25,8 @@ partitions along idempotents are dense. Locally constant coefficients on test ri
 
 ## Main definitions and results
 
-* `Subfunctor.shortExact_mayerVietorisShortComplex`: 0 → ℤ[U ∩ V] → ℤ[U] ⊕ ℤ[V] → ℤ[U ∪ V] → 0 is short exact.
+* `Subfunctor.shortExact_mayerVietorisShortComplex`: the sequence
+  0 → ℤ[U ∩ V] → ℤ[U] ⊕ ℤ[V] → ℤ[U ∪ V] → 0 is short exact.
 * `New.Variety.IsCohomDense.isCohomEquiv`: the inclusion of a dense subfunctor is an equivalence.
 * `New.Variety.IsClosedClass.freeAb_iSup`: if a closed class contains ℤ[V] for all V in a set of
   subfunctors closed under intersection, it contains ℤ[-] of their finite unions (Mayer–Vietoris).
