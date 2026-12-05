@@ -252,31 +252,13 @@ private lemma det_submatrix_mul_of_mem_partialUnitriangularGroup {u : T.G}
     (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) (R : Fin (a + 1) → 𝔰.BesselIndex) :
     ((M * u.val.val).submatrix R fun d ↦ inl (Fin.castLE a.is_lt d)).det =
       (M.submatrix R fun d ↦ inl (Fin.castLE a.is_lt d)).det := by
-  -- The block of `M u` factors as `(block of M) * C`, where `C` is the block of `u` on
-  -- `e_0, …, e_a`, which is unitriangular since `u ∈ R^(j)`.
-  let ι : Fin (a + 1) → Fin 𝔰.ϱ := Fin.castLE a.is_lt
-  let f (d : Fin (a + 1)) : 𝔰.BesselIndex := inl (ι d)
-  let C : Matrix (Fin (a + 1)) (Fin (a + 1)) A := u.val.val.submatrix f f
-  have column (m : 𝔰.BesselIndex) (d : Fin (a + 1)) (hm : d ≤ level m) :
-      u.val.val m (inl (ι d)) = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) m (inl (ι d)) :=
-    mem_partialUnitriangularGroup.mp hu m _ hm (by simp [ι, ha, level, val_lt_of_le])
-  have det_C : C.det = 1 := det_eq_one_of_unitriangular (lev := id) fun b d hbd ↦
-    (column (inl (ι b)) d hbd).trans (by simp [ι, Matrix.one_apply])
-  have h_block : (M * u.val.val).submatrix R f = M.submatrix R f * C := by
-    have h_f : Function.Injective f := inl_injective.comp (Fin.castLE_injective _)
-    -- Rows other than e_0, …, e_a have level at least d, so the column e_d of u vanishes there.
-    have h_zero (d : Fin (a + 1)) (m : 𝔰.BesselIndex) (hm : m ∉ Set.range f) :
-        u.val.val m (f d) = 0 := by
-      change u.val.val m (inl (ι d)) = 0
-      have h_level : ↑d ≤ level m := by
-        obtain e | (e | e) := m
-        · exact le_of_not_gt fun he ↦ hm ⟨⟨e, Nat.lt_trans he d.is_lt⟩, rfl⟩
-        · exact (ι d).is_lt.le
-        · exact (ι d).is_lt.le.trans (le_level_eStar e)
-      rw [column m d h_level, one_apply_ne fun h_eq ↦ hm ⟨d, h_eq.symm⟩]
-    exact submatrix_mul_of_eq_zero_outside _ _ R f f h_f
-      fun _ d m hm ↦ by rw [h_zero d m hm, mul_zero]
-  exact det_eq_of_eq_mul_det_one C det_C h_block
+  let k : Fin (𝔰.n + 1) := ⟨a.val + 1, Nat.succ_lt_succ (Nat.lt_succ_of_le a.is_lt.le)⟩
+  have hcol : (fun d : Fin k ↦ 𝔰.besselFrame (d.castLE k.is_le)) =
+      (fun d : Fin (a + 1) ↦ inl (Fin.castLE a.is_lt d)) := by
+    funext d
+    exact besselFrame_castSucc (Fin.castLE a.is_lt d)
+  simpa only [hcol] using
+    det_frameColumns_mul_of_mem_partialUnitriangularGroup hu (j := k) ha M R
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let `ϱ = 𝔰.ϱ` be the number of hyperbolic pairs `e_b, e*_b` (indexed by `inl b` and
