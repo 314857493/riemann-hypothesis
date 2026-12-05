@@ -717,11 +717,12 @@ private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
         a c ⟨discTwist epsPow i ≫ t.down⟩ = a c t) :
     oneSub (discTwist epsPow) ≫ discsToLineSubInfty a = 0 := by
   refine oneSub_discTwist_comp_eq_zero _ fun c t ↦ ?_
-  refine (discsToLineSubInfty_apply a c t).trans
-    (Eq.trans ?_ (discsToLineSubInfty_apply a c _).symm)
-  refine congrArg (fun x ↦ FreeAddCommGroup.of x - _) ?_
-  exact congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
-    (genericOver.obj c)) (ha_twist c t.fst t.snd).symm
+  let t' : twoDiscs.obj c := ⟨t.fst, ⟨discTwist epsPow t.fst ≫ t.snd.down⟩⟩
+  have h_eq : discsToLine a c t = discsToLine a c t' :=
+    congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
+      (genericOver.obj c)) (ha_twist c t.fst t.snd).symm
+  exact (discsToLineSubInfty_apply a c t).trans ((congrArg (fun x ↦ FreeAddCommGroup.of x - _)
+    h_eq).trans (discsToLineSubInfty_apply a c t').symm)
 
 /-- A unit `v` gives the point `[1 : v]` of the chart `0` of `ℙ¹`, other than `[1 : 0]`: the map
 from `ℤ[𝔸¹] / ℤ[𝔸¹ ∖ 0]` to the chains of the chart relative to the complement of `[1 : 0]`
