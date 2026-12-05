@@ -104,6 +104,22 @@ lemma fockPairing_monomial_monomial_le {σ : Type} (α β : σ →₀ ℕ) (ε �
   have h_coeff : (ε : ℤ) * (monomial β (ε' : ℤ)).coeff α ≤ 1 := by grind [coeff_monomial]
   grw [fockPairing_monomial, h_coeff, mul_one, h_factorial]
 
+/-- The Fock pairing of a sum of at most `d !` signed monomials of degree `d` with itself is at
+most `(d !) ^ 3`. -/
+private lemma fockPairing_sum_monomial_le {σ S : Type} [Fintype S] {d : ℕ}
+    {α : S → σ →₀ ℕ} {ε : S → ℤˣ} (h_deg : ∀ s : S, (α s).degree = d)
+    (h_card : Fintype.card S ≤ d !) :
+    fockPairing ℤ (∑ s : S, monomial (α s) (ε s : ℤ)) (∑ s : S, monomial (α s) (ε s : ℤ)) ≤
+      (d ! : ℤ) ^ 3 := by
+  calc
+    _ = ∑ s : S, ∑ t : S, fockPairing ℤ (monomial (α s) (ε s : ℤ)) (monomial (α t) (ε t : ℤ)) := by
+      simp_rw [LinearMap.map_sum₂, map_sum]
+    _ ≤ ∑ _s : S, ∑ _t : S, (d ! : ℤ) := by
+      gcongr with s _ t
+      grw [fockPairing_monomial_monomial_le, h_deg]
+    _ = Fintype.card S * (Fintype.card S * (d ! : ℤ)) := by simp
+    _ ≤ (d ! : ℤ) ^ 3 := by grw [h_card, h_card, pow_three]
+
 /-- Take at each place `τ` a filling `T τ` with `κ τ h` columns of height `h` for `h < N τ`, and
 multiply the minors of all columns. If the degree `∑ τ, ∑ h < N τ, h * κ τ h` of this product is at
 most `L`, then its Fock pairing with itself is at most `L ^ (3 * L)`. -/
@@ -133,13 +149,7 @@ lemma fockPairing_tableauPoly_le {n : Φ → Type} (T : ∀ τ : Φ, Tableau (n 
   have h_d_le : d ≤ L := by simpa only [d, sum_range, mul_comm] using h_degree
   rw [h_expand]
   calc
-    _ = ∑ s : S, ∑ t : S, fockPairing ℤ (monomial (α s) (ε s : ℤ)) (monomial (α t) (ε t : ℤ)) := by
-      simp_rw [LinearMap.map_sum₂, map_sum]
-    _ ≤ ∑ _s : S, ∑ _t : S, (d ! : ℤ) := by
-      gcongr with s _ t
-      grw [fockPairing_monomial_monomial_le, h_degree_eq]
-    _ = Fintype.card S * (Fintype.card S * (d ! : ℤ)) := by simp
-    _ ≤ (d ! : ℤ) ^ 3 := by grw [h_card, h_card, pow_three]
+    _ ≤ (d ! : ℤ) ^ 3 := fockPairing_sum_monomial_le h_degree_eq h_card
     _ ≤ ((L : ℤ) ^ L) ^ 3 := by grw [h_d_le, factorial_le_pow, cast_pow]
     _ = (L : ℤ) ^ (3 * L) := by rw [← pow_mul, mul_comm]
 
