@@ -648,7 +648,7 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     rw [f_eq, norm_mul, norm_prod, mul_comm]
     gcongr with w
     exacts [le_sup _, b_le z w]
-  obtain ⟨f_bdd, f_zero⟩ :=
+  obtain ⟨f_bdd, f_zero⟩ : (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f :=
     bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le C_pos η_pos η_sum f_le
   -- periodicity and holomorphy along the complexified transvection
   obtain ⟨f_per, f_hol⟩ :=
