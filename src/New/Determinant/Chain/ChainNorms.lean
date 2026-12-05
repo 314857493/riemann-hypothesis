@@ -675,7 +675,8 @@ theorem exists_isTriangle (z : Bool) :
   let d (ϑ : D.MFoldTwist) (i n : ℕ) : D.TriangleForm z i (n + 1) →ₗ[ℂ] D.TriangleForm z (i + 1)
     n :=
     D.triangleTransposedLift z ϑ i n (Φ i n) (e ϑ i n)
-  -- the first commutation relation
+  -- the first commutation relation; the datum `e ϑ i (n + 1)` is by definition
+  -- `nextDatum (e ϑ i n)`
   have h_square (i n : ℕ) (h : i + (n + 1) < D.m) : ∃ β : D.MFoldTwist → ℂ,
       SquareCommutes (fun ϑ n ↦ (D.triangleGLCard z ϑ n : ℝ)) (D.triangleLift z) d i n β ∧
       (z = false → D.HasAbsUpToNormPower β (D.quotientRatio (i + 1) (i + 1 + n + 1))) :=
@@ -699,7 +700,7 @@ theorem exists_isTriangle (z : Bool) :
     refine ⟨.one, .mul, fun i n h ↦ ?_, fun i n h ↦ ?_⟩
     · obtain ⟨β, h_comm, hβ⟩ := h_square i n h
       exact ⟨β, hβ rfl, h_comm⟩
-    · -- the second commutation relation
+    · -- the second commutation relation; `e ϑ i (n + 1)` is by definition `nextDatum (e ϑ i n)`
       exact D.exists_squareAdjoint_triangle h (h_left_pair i n h.le) (h_left_pair i (n + 1) h)
         (fun ϑ ↦ e ϑ i n) (fun _ ↦ rfl) (fun _ ↦ rfl)
 
