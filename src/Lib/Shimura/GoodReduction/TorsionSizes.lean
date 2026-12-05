@@ -385,8 +385,10 @@ lemma mul_le_iSup_of_hasShiftBound (hψ : ψ ∈ B'.sizes v)
         rw [h1, h2]
         ring
       _ ≤ ρ k * ρ (k + 1 + 1) := ciSup_le' fun z ↦ mul_le_mul' (h_le k (z + d)) (h_le _ z)
-  have h_one : φ x * ψ y ≤ ρ 1 := by simpa [ρ, hd] using h_le 1 x
-  simpa [ρ] using
+  have h_one : φ x * ψ y ≤ ρ 1 := by
+    have last : x + (w + (1 : ℕ) • d) = y := by rw [one_nsmul, hd]; abel
+    simpa only [last] using h_le 1 x
+  simpa only [ρ, zero_smul, add_zero] using
     h_one.trans (apply_one_le_apply_zero_of_periodic_of_logConvex hn h_per h_convex)
 
 end SizeBounds
