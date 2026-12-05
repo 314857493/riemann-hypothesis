@@ -1228,7 +1228,8 @@ private lemma nsmul_mem_vanishingCocycles_of_isTight {a m : ℕ} [NeZero a] (ha 
 /-- Suppose no `m` points detect the cocycles in `component l e ψ ν` (`m ≠ 0`), `cyc ^ e ψ` is odd,
 and `a ≡ 1 mod N` is prime to `l` with `2`, `φ (N l)`, `a ^ e - 1` units. Then for any finite set
 `Q` of primes, there exist a nonzero `l`-torsion cocycle `z` in `component l e ψ ν`, a prime
-`p ≡ 1 mod N l ^ m ∏ r ∈ Q, r`, and a place `B` over `p` such that `{p}` is tight. -/
+`p ≡ 1 mod N l ^ m ∏ r ∈ Q, r` (hence `p ≡ 1 mod N l`), and a place `B` over `p` such that `{p}` is
+tight. -/
 private lemma exists_prime_isTight_singleton {a m : ℕ} (hm : m ≠ 0) (ha : a ≡ 1 [MOD N])
     (hla : l.Coprime a) (hc : cyclotomicPowDirichlet l e ψ cmConj = -1)
     (h_two : IsUnit (2 : O)) (h_totient : IsUnit (φ (N * l) : O)) (h_pow : IsUnit (a ^ e - 1 : O))
@@ -1237,7 +1238,7 @@ private lemma exists_prime_isTight_singleton {a m : ℕ} (hm : m ≠ 0) (ha : a 
     (Q : Finset Primes) :
     ∃ (z : Gal(Ω/ℚ) → QuotSpan (l ^ ν : O)) (p : Primes) (B : ClosurePlace),
       z ∈ component l e ψ ν ∧ z ≠ 0 ∧ l • z = 0 ∧ p ≡ 1 [MOD N * l ^ m * ∏ r ∈ Q, (r : ℕ)] ∧
-      B.valuation (p : Ω) < 1 ∧ IsTight l e ψ m (insert p ∅) := by
+      p ≡ 1 [MOD N * l] ∧ B.valuation (p : Ω) < 1 ∧ IsTight l e ψ m (insert p ∅) := by
   have h_level : N * l ∣ N * l ^ m := mul_dvd_mul_left N (dvd_pow_self l hm)
   -- Choose `z ≠ 0` killed by `l`, and a prime `p ≡ 1` modulo `N l ^ m` and all of `Q` at which `z`
   -- is not trivial.
@@ -1254,7 +1255,7 @@ private lemma exists_prime_isTight_singleton {a m : ℕ} (hm : m ≠ 0) (ha : a 
   have hp_tight : IsTight l e ψ m (insert p ∅) :=
     h_tight_empty.insert ha hla h_two h_totient h_pow hp_split hz hz_tors (by simp)
       fun h_triv ↦ hzτ (h_triv B hB τ hτ.mem_decompGroup)
-  exact ⟨z, p, B, hz, hz_ne, hz_tors, hp, hB, hp_tight⟩
+  exact ⟨z, p, B, hz, hz_ne, hz_tors, hp, hp_split, hB, hp_tight⟩
 
 /-- The Kolyvagin–Rubin bound, from the Euler system of Gauss sums. Let `X ≠ 0` satisfy
 `IsStickelbergerBound N e X`, a divisibility for each prime plus a congruence for the Stickelberger
@@ -1289,9 +1290,8 @@ lemma exists_detecting_points_component (h_bound : IsStickelbergerBound N e X)
   have hγ_unit : IsUnit (cyclotomicPowDirichlet l (e + 1) ψ γ - 1 : O) := by rwa [hγ]
   obtain ⟨Q, hQ_mod, hQ_frob⟩ :=
     exists_finset_forall_exists_isFrob (ν := ν) hc h_two m (a * (N * l ^ m))
-  obtain ⟨z, p, B, -, hz_ne, hz_tors, hp, hB, hp_tight⟩ :=
+  obtain ⟨z, p, B, -, hz_ne, hz_tors, hp, hp_split, hB, hp_tight⟩ :=
     exists_prime_isTight_singleton (NeZero.ne m) ha hla hc h_two h_totient h_pow h_blind Q
-  have hp_split : p ≡ 1 [MOD N * l] := hp_tight.modEq_one p (mem_insert_self p ∅)
   -- Kolyvagin's cocycles `κ S` for `S ⊆ Q`; if `κ ∅` is unramified at `B`, then
   -- `cyc ^ (e + 1) ψ (γ) - 1` kills the Stickelberger sum (`h_value`).
   obtain ⟨κ, hκ : IsKolyvaginSystem (cyclotomicPowDirichlet l (e + 1) ψ) γ N l p Q κ, h_value⟩ :=
