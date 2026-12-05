@@ -163,14 +163,15 @@ private lemma exists_maximalIdeal_smul_one_of_valuation_lt_one {y : CFlat}
   rw [hc] at h_inv
   exact h_lt ⟨hu.unit.inv, h_inv⟩
 
+section
+
+local instance : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
+  Valued.mk' (ValuationRing.valuation OFlat CFlat)
+
 /-- For the valuation topology on `C^♭`, each Witt coefficient of `(g • a - a) * d` depends
 continuously on `g : Gp p`. -/
 private lemma WittCFlat.continuous_coeff_smul_sub_mul (a d : WittCFlat) (i : ℕ) :
-    letI : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-      Valued.mk' (ValuationRing.valuation OFlat CFlat)
     Continuous fun g : Gp p ↦ ((g • a - a) * d).coeff i := by
-  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    Valued.mk' (ValuationRing.valuation OFlat CFlat)
   -- Unfold `WittCFlat` to the Witt vectors of `CFlat`.
   unfold WittCFlat at *
   -- `Z` is `(g • a - a) * d` as a Witt vector of continuous functions of `g`.
@@ -192,8 +193,6 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
   -- `b` is built from these.
   -- Unfold `WittCFlat` to the Witt vectors of `CFlat`, which the rest of the proof uses.
   unfold WittCFlat at *
-  let h_valued : Valued CFlat (ValuationRing.ValueGroup OFlat CFlat) :=
-    Valued.mk' (ValuationRing.valuation OFlat CFlat)
   -- The maximal ideal is the open unit ball, a neighbourhood of `0`.
   have near_one (i : ℕ) : ∀ᶠ g : Gp p in nhds 1, ∃ c : maximalIdeal OFlat,
       c.val • (1 : CFlat) = ((g • a - a) * d).coeff i := by
@@ -211,6 +210,8 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) (m : ℕ) :
     (hc i (Finset.mem_range.mpr hi)).symm
   -- Both sides are now the image of `c i` in `C^♭`.
   simpa [algebraMap_toAlgebra, Algebra.cast, Algebra.smul_def] using h_eq
+
+end
 
 end New.Lift
 
