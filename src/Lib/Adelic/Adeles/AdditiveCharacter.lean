@@ -335,6 +335,17 @@ variable [IsTotallyComplex E] [Fintype n] [IsTopologicalAddGroup B]
 
 /-! ### From a fundamental domain to a lattice -/
 
+omit [MeasureSpace B] [IsTopologicalAddGroup B] in
+/-- If every point of `B` can be translated by an element of `H` into a compact set `C`, then the
+quotient `B ⧸ H` is compact. -/
+private lemma compactSpace_quotient_of_exists_add_mem {H : AddSubgroup B} {C : Set B}
+    (hC : IsCompact C) (h_cover : ∀ x : B, ∃ γ ∈ H, γ + x ∈ C) : CompactSpace (B ⧸ H) := by
+  have h_image : ((↑) : B → B ⧸ H) '' C = Set.univ := top_unique fun q _ ↦
+    let ⟨γ, hγ, h_mem⟩ := h_cover q.out
+    ⟨γ + q.out, h_mem, by simp [hγ]⟩
+  rw [← isCompact_univ_iff, ← h_image]
+  exact hC.image continuous_mk
+
 section
 
 variable [SecondCountableTopology B] [LocallyCompactSpace B] [(volume (α := B)).IsAddHaarMeasure]
@@ -351,6 +362,20 @@ lemma HasFundDomain.pi (h : HasFundDomain f C) :
   choose a ha ha_uniq using fun i : n ↦ h_uniq (x i)
   exact ⟨a, fun i _ ↦ ha i, fun b hb ↦ funext fun i ↦ ha_uniq i (b i) (hb i trivial)⟩
 
+/-- If `f : I →+ B` has a measurable fundamental domain of volume one (`HasFundDomain f C`), then
+its image `f.range` is discrete. -/
+private lemma HasFundDomain.discreteTopology_range [BorelSpace B]
+    (h : HasFundDomain f C) : DiscreteTopology f.range := by
+  obtain ⟨-, D, -, hD_meas, hD_vol, h_uniq⟩ := h
+  -- Discreteness: `D - D` is a neighbourhood of `0` (Steinhaus) and meets the image only in `0`.
+  have h_nhds : D - D ∈ nhds (0 : B) :=
+    volume.sub_mem_nhds_zero_of_addHaar_pos D hD_meas (by simp [hD_vol])
+  refine discreteTopology_of_isOpen_singleton_zero ((⊥ : AddSubgroup f.range).isOpen_of_mem_nhds
+    ((mem_nhds_induced ((↑) : f.range → B) 0 _).2 ⟨D - D, h_nhds, ?_⟩))
+  rintro ⟨_, a, rfl⟩ ⟨x, _, y, _, hxy : x - y = f a⟩
+  have ha_mem : f a + y ∈ D := by rwa [← hxy, sub_add_cancel]
+  simp [(h_uniq y).unique ha_mem (show f 0 + y ∈ D by simpa)]
+
 variable [T2Space B] in
 /-- Let `f : I →+ B` be additive, `B` a second countable locally compact Hausdorff abelian group
 with Haar measure. If the compact set `C` contains a measurable `D` of volume one whose translates
@@ -358,25 +383,12 @@ by the `f a` partition `B` (`HasFundDomain f C`), then the image of `f` is a lat
 one: it is discrete and cocompact, with quotient measure of mass one. -/
 lemma HasFundDomain.isCovolOneLattice [BorelSpace B]
     (h : HasFundDomain f C) : IsCovolOneLattice f.range := by
+  have h_disc : DiscreteTopology f.range := HasFundDomain.discreteTopology_range h
   obtain ⟨hC, D, hDC, hD_meas, hD_vol, h_uniq⟩ := h
-  -- Discreteness: `D - D` is a neighbourhood of `0` (Steinhaus) and meets the image only in `0`.
-  have h_disc : DiscreteTopology f.range := by
-    have h_nhds : D - D ∈ nhds (0 : B) :=
-      volume.sub_mem_nhds_zero_of_addHaar_pos D hD_meas (by simp [hD_vol])
-    refine discreteTopology_of_isOpen_singleton_zero ((⊥ : AddSubgroup f.range).isOpen_of_mem_nhds
-      ((mem_nhds_induced ((↑) : f.range → B) 0 _).2 ⟨D - D, h_nhds, ?_⟩))
-    rintro ⟨_, a, rfl⟩ ⟨x, _, y, _, hxy : x - y = f a⟩
-    have ha_mem : f a + y ∈ D := by rwa [← hxy, sub_add_cancel]
-    simp [(h_uniq y).unique ha_mem (show f 0 + y ∈ D by simpa)]
   -- Every point is moved into `C` by the image; hence the quotient is the image of `C`.
   have h_cover (x : B) : ∃ γ ∈ f.range, γ + x ∈ C := by
     simpa using (h_uniq x).exists.imp fun a ha ↦ hDC ha
-  have h_cpt : CompactSpace (B ⧸ f.range) := by
-    have h_image : ((↑) : B → B ⧸ f.range) '' C = Set.univ := top_unique fun q _ ↦
-      let ⟨γ, hγ, h_mem⟩ := h_cover q.out
-      ⟨γ + q.out, h_mem, by simp [hγ]⟩
-    rw [← isCompact_univ_iff, ← h_image]
-    exact hC.image continuous_mk
+  have h_cpt : CompactSpace (B ⧸ f.range) := compactSpace_quotient_of_exists_add_mem hC h_cover
   -- Each orbit meets `D` exactly once.
   have h_once (x : B) : ∫⁻ γ : f.range, D.indicator 1 (γ +ᵥ x) ∂.count = 1 := by
     obtain ⟨a, ha, ha_uniq⟩ := h_uniq x
