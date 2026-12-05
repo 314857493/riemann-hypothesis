@@ -71,6 +71,42 @@ noncomputable abbrev matrixLattice (ρ : Γ →* Matrix n n R) : GalLattice R Γ
   ρ := actionRep R (n → R) ρ
 
 open scoped Classical in
+/-- Double counting of a `Gp ℓ`-equivariant function on embeddings. If
+`K : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → M` and `J : (E →+* ℂ) → M` take values in an additive commutative
+monoid `M` and satisfy `K (coefficientEmbedding O g) = J (complexEmbeddingOf e g)` for all
+`g : Gp ℓ`, then
+`𝒥.toGp.range.index • ∑ φ, K φ = finrank ℤ_[ℓ] O • ∑ σ : range (complexEmbeddingOf e), J σ`. -/
+private lemma index_smul_sum_eq_finrank_smul_sum {E : Type*} [Field E] [CMFieldWithRoot5040 E]
+    {M : Type*} [AddCommMonoid M] {e : E →+* PadicAlgCl ℓ} [PadicIso ℓ]
+    (h_group : IsCompletionGroup e 𝒥.toGp) {K : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → M} {J : (E →+* ℂ) → M}
+    (hKJ : ∀ g : Gp ℓ, K (coefficientEmbedding O g) = J (complexEmbeddingOf e g)) :
+    𝒥.toGp.range.index • ∑ φ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ], K φ =
+      finrank ℤ_[ℓ] O • ∑ σ : range (complexEmbeddingOf e), J σ := by
+  -- Every embedding `φ` of `O` is `coefficientEmbedding O (s φ)`.
+  choose s hs using coefficientEmbedding_surjective (O := O)
+  -- `φ ↦ coefficientEmbedding O (g * s φ)` permutes the embeddings of `O`.
+  have sum_K (g : Gp ℓ) : ∑ φ, K (coefficientEmbedding O (g * s φ)) = ∑ φ, K φ := by
+    refine (Function.Injective.bijective_of_finite fun φ ψ h_eq ↦ ?_).sum_comp K
+    -- Both sides are `g` applied to the values of `s φ` and `s ψ`, and `g` is injective.
+    rw [← hs φ, ← hs ψ]
+    simpa [coefficientEmbedding, ext_iff] using h_eq
+  -- Left translation by `g⁻¹` permutes the cosets. Under the embedding equivalence this
+  -- sends the embedding represented by `q.out⁻¹` to the one represented by `q.out⁻¹ * g`.
+  let emb := h_group.cosetEquivEmbeddings
+  let := Fintype.ofEquiv _ emb.symm
+  have sum_J (g : Gp ℓ) :
+      ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, J (complexEmbeddingOf e (q.out⁻¹ * g)) =
+        ∑ σ : range (complexEmbeddingOf e), J σ := by
+    refine Fintype.sum_equiv ((MulAction.toPerm g⁻¹).trans emb) _ _ fun q ↦ ?_
+    change _ = J (emb (g⁻¹ • q))
+    simp [emb, h_group.cosetEquivEmbeddings_smul]
+  -- Sum over the coefficient embeddings first, then over the cosets.
+  calc _ = ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, ∑ φ, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := by
+        simp [sum_K, Subgroup.index]
+    _ = ∑ φ, ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := sum_comm
+    _ = _ := by simp [hKJ, sum_J, card_algHom_eq_finrank]
+
+open scoped Classical in
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, `e` an embedding of `E`
 into `ℚ̄_ℓ`, and let `𝒥.toGp : Γ → G_ℓ` be an open embedding onto the elements of
 `G_ℓ = Gal(ℚ̄_ℓ / ℚ_ℓ)` that fix `e E` (`h_group`). Let `O` be the ring of integers of a finite
@@ -92,8 +128,7 @@ lemma finrank_crysCocycles_eq_add_neg_jumps {E : Type*} [Field E] [CMFieldWithRo
         (J σ).countP (· < 0) := by
   -- Apply the rank formula over `ℤ_ℓ`, count the jumps in two ways, and divide by `[O : ℤ_ℓ]`.
   have : Module.Finite O (crysCocycles L.ρ) := fg h_crys
-  -- Every embedding `φ` of `O` is `coefficientEmbedding O (s φ)`; `K φ` are the jumps at `φ`.
-  choose s hs using coefficientEmbedding_surjective (O := O)
+  -- `K φ` are the jumps at `φ`.
   choose K hK using fun φ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ] ↦
     (h_crys.exists_hasJumps φ).imp fun _ h_jumps ↦ h_jumps.2
   -- Over `ℤ_ℓ` the jumps are those at all the embeddings of `O` together.
@@ -102,29 +137,9 @@ lemma finrank_crysCocycles_eq_add_neg_jumps {E : Type*} [Field E] [CMFieldWithRo
       sum_congr rfl fun φ _ ↦ hK φ u
   have K_eq (g : Gp ℓ) : K (coefficientEmbedding O g) = J (complexEmbeddingOf e g) :=
     ext' fun u ↦ (hK (coefficientEmbedding O g) u).symm.trans (hJ g u)
-  -- `φ ↦ coefficientEmbedding O (g * s φ)` permutes the embeddings of `O`.
-  have sum_K (g : Gp ℓ) : ∑ φ, K (coefficientEmbedding O (g * s φ)) = ∑ φ, K φ := by
-    refine (Function.Injective.bijective_of_finite fun φ ψ h_eq ↦ ?_).sum_comp K
-    -- Both sides are `g` applied to the values of `s φ` and `s ψ`, and `g` is injective.
-    rw [← hs φ, ← hs ψ]
-    simpa [coefficientEmbedding, ext_iff] using h_eq
-  -- Left translation by `g⁻¹` permutes the cosets. Under the embedding equivalence this
-  -- sends the embedding represented by `q.out⁻¹` to the one represented by `q.out⁻¹ * g`.
-  let emb := h_group.cosetEquivEmbeddings
-  let := Fintype.ofEquiv _ emb.symm
-  have sum_J (g : Gp ℓ) :
-      ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, J (complexEmbeddingOf e (q.out⁻¹ * g)) =
-        ∑ σ : range (complexEmbeddingOf e), J σ := by
-    refine Fintype.sum_equiv ((MulAction.toPerm g⁻¹).trans emb) _ _ fun q ↦ ?_
-    change _ = J (emb (g⁻¹ • q))
-    simp [emb, h_group.cosetEquivEmbeddings_smul]
-  -- Sum over the coefficient embeddings first, then over the cosets.
   have double_count :
       𝒥.toGp.range.index • ∑ φ, K φ = finrank ℤ_[ℓ] O • ∑ σ : range (complexEmbeddingOf e), J σ :=
-    calc _ = ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, ∑ φ, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := by
-          simp [sum_K, Subgroup.index]
-      _ = ∑ φ, ∑ q : Gp ℓ ⧸ 𝒥.toGp.range, K (coefficientEmbedding O (q.out⁻¹ * s φ)) := sum_comm
-      _ = _ := by simp [K_eq, sum_J, card_algHom_eq_finrank]
+    index_smul_sum_eq_finrank_smul_sum h_group K_eq
   -- Multiplied by `[O : ℤ_ℓ]`, the ranks become ranks over `ℤ_ℓ`. There `crysCocycles.finrank_eq`
   -- gives the rank of `L` plus the index times the number of negative jumps, which `double_count`
   -- evaluates.
