@@ -230,6 +230,30 @@ lemma detPeriod_mul_upsilonU1_insert {p : D.CriticalPair} {ϑ ϑ' : D.TameChar} 
   simpa [hχ, hψ] using
     detPeriod_insert (n := Fin 2) (h := hasWeight_mul_upsilonU1 p ϑ') h_off v h_notMem h_places
 
+/-- For a character `χ` of weight `-c` with tame part `ψ` and a scaling constant `N` from
+`IsModKernelScale`, the scaled determinant kernel `N * detKernel (Fin 2) χ c (D.twistModulus ϑ 2)
+(Pi.single 1 1) g` is integral away from `ϑ.normQ`. -/
+private lemma mul_detKernel_mem_integralAway {c : D.Φ → ℕ} {χ : AutChar D.E} {ψ}
+    (hχ : χ.HasWeight (-c ·) ψ) {ϑ : D.TameChar} {N : ℂ}
+    (ker_int : IsModKernelScale (Fin 2) (Fin 2) D (univ.sum c * 2) N) (g : Gf D.E (Fin 2)) :
+    N * detKernel (Fin 2) χ c (D.twistModulus ϑ 2) (Pi.single 1 1) g ∈
+      Seesaw.integralAway ϑ.normQ := by
+  -- The polynomial `∏ τ, det ^ c τ` of the kernel is homogeneous of degree `2 * ∑ c`.
+  have h_homog : (∏ τ, (variableMinor τ id id : MvPolynomial (D.Φ × Fin 2 × Fin 2) ℂ) ^ c τ)
+      |>.IsHomogeneous (univ.sum c * 2) := by
+    rw [isHomogeneous_iff_aeval_smul_X]
+    simp [variableMinor, det_apply', prod_pow_eq_pow_sum, prod_smul, ← smul_sum, smul_pow,
+      pow_mul, sq, mul_smul]
+  intro l _ hl j
+  -- Move `g` by a rational point until it is integral at `l`.
+  obtain ⟨r, hr, -⟩ := exists_mul_mem_integralAbove l g 1
+  rw [← detKernel_stdEmbFin_mul _ r g]
+  let _ : PadicPlace l := ⟨j⟩
+  refine ker_int.norm_le_one hχ hχ D.normQ_mul_M_pow_mem_modulus
+    (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
+    ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
+  simp [variableMinor, det_apply]
+
 /-- For a critical pair `p = (ν, z)` with `ν = p.character` of weight `-c` and `υ = upsilonU1`,
 there is `N ≠ 0` such that `F ϑ' = ‖D.chosenGroupOrder * N * Λ ϑ'‖ ^ 2` is an integral measure at
 the modulus of every tame character `ϑ`: on the characters `ϑ'` with `ϑ'.Q = ϑ.Q` it is a sum
@@ -250,12 +274,6 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
   have weight (ϑ : D.TameChar) :
       (p.character * ϑ.toAutChar * upsilonU1 ^ 1).HasWeight (-c ·) (p.tamePart * ϑ.tamePart) :=
     hasWeight_mul_upsilonU1 p ϑ
-  -- The polynomial `∏ τ, det ^ c τ` of the kernel is homogeneous of degree `2 * ∑ c`.
-  have h_homog : (∏ τ, (variableMinor τ id id : MvPolynomial (D.Φ × Fin 2 × Fin 2) ℂ) ^ c τ)
-      |>.IsHomogeneous (univ.sum c * 2) := by
-    rw [isHomogeneous_iff_aeval_smul_X]
-    simp [variableMinor, det_apply', prod_pow_eq_pow_sum, prod_smul, ← smul_sum, smul_pow, pow_mul,
-      sq, mul_smul]
   obtain ⟨N, hN, ker_int⟩ := exists_ne_zero_isModKernelScale (Fin 2) (Fin 2) D (univ.sum c * 2)
   refine ⟨N, hN, fun ϑ ↦ ?_⟩
   let g (x : StdClasses (stdLevel D.E (Fin 2)) × GL (Fin 2) (D.twistModulus ϑ 2).ResidueRing) :
@@ -271,19 +289,11 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     D.chosenGroupOrder / Nat.card (classAut stdRatPoints (stdLevel _ (Fin 2)) x.1.out) *
       (N * θ (g x))
   have h_coeff : ∀ x, coeff x ∈ Seesaw.integralAway ϑ.normQ := by
-    refine fun x ↦ mul_mem ?_ fun l _ hl j ↦ ?_
-    · -- Minkowski's lemma: `chosenGroupOrder` over the order of the group is an integer.
-      exact Seesaw.div_mem_integralAway
-        ((D.card_classAut_dvd_chosenGroupOrder (by simpa using D.nat_le_of_hasLogBound) le_rfl
-          x.1.out).mul_right (_ ^ 0))
-    -- Move `g x` by a rational point until it is integral at `l`.
-    obtain ⟨r, hr, -⟩ := exists_mul_mem_integralAbove l (g x) 1
-    simp_rw [θ, ← detKernel_stdEmbFin_mul _ r (g x)]
-    let _ : PadicPlace l := ⟨j⟩
-    refine ker_int.norm_le_one (weight .one) (weight .one) D.normQ_mul_M_pow_mem_modulus
-      (by simp [ite_mem, Pi.single_apply]) h_homog hl (by simp) hr
-      ⟨∏ τ, det (of (.X ⟨τ, ·, ·⟩)) ^ c τ, ?_⟩
-    simp [variableMinor, det_apply]
+    refine fun x ↦ mul_mem ?_ (mul_detKernel_mem_integralAway (weight .one) ker_int (g x))
+    -- Minkowski's lemma: `chosenGroupOrder` over the order of the group is an integer.
+    exact Seesaw.div_mem_integralAway
+      ((D.card_classAut_dvd_chosenGroupOrder (by simpa using D.nat_le_of_hasLogBound) le_rfl
+        x.1.out).mul_right (_ ^ 0))
   have h_twist (μ : AutChar D.E) (x : Gf D.E (Fin 2)) :
       detKernel (Fin 2) (p.character * μ * upsilonU1 ^ 1) c (D.twistModulus ϑ 2) (Pi.single 1 1) x =
         μ.val (detFin 1 x) * θ x := by
