@@ -356,6 +356,7 @@ private lemma New.Variety.exists_finite_isCompact_isFrameFor {E n : Type} [Field
           β ∈ F ∧ y ∈ Cf ∧ IsFrameFor β y ∧ x = toFinGL Y * y := by
   obtain ⟨B, hB, h_gram_mem⟩ := exists_isCompact_gram_mkAdelicGL_mem E n
   obtain ⟨F, C, Cf, hF, -, hCf, h_mahler⟩ := exists_isBoundedDualBasis hB
+  -- `x` is a signed frame for the rational form `J₀`
   refine ⟨F, Cf, hF, hCf, fun x _ℓ ⟨J₀, h_frame, h_sig⟩ ↦ ?_⟩
   -- The form `J₀` is positive definite at a place `v ≠ v₀`, so it is an invertible matrix `J`.
   obtain ⟨v, hv⟩ : ∃ v : NumberField.InfinitePlace E, v ≠ v₀ := exists_ne v₀
@@ -417,6 +418,7 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
   obtain ⟨hr, hr_coset⟩ :
       IsFrameFor β (rep β y) ∧ (rep β y : GL n (𝔸f E) ⧸ V) = (y : GL n (𝔸f E) ⧸ V) :=
     Classical.epsilon_spec (p := fun x ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = y) ⟨y, hy, rfl⟩
+  -- `x = Y y`, so `x` and `r` lie in one double coset.
   exact ⟨β, hβ_mem, y, ⟨y, hy_mem, rfl⟩, doubleCoset_mk_eq_of_isFrameFor hr hy hr_coset Y⟩
 
 end FiniteClasses
