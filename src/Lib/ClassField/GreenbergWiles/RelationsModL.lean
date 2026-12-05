@@ -369,7 +369,7 @@ private lemma frobeniiDetectRoots_of_add_two_primes {U O : OpenNormalSubgroup Ga
     (hm : ℓ ∣ m) (hUO : U.1.1 ≤ O.1.1) {c : Gal(Ω/K)}
     (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ U ∨ g * c ∈ U)
     {γ : O} (hγ : ∀ F ≥ (κ.domRestrict O.1.1).ker, F.IsOpen → γ ∈ F → ∀ g : O, g ∈ F)
-    {q : ℕ} [NeZero q] {ι : Type} {I I' : Set Gal(Ω/K)}
+    {q : ℕ} {ι : Type} {I I' : Set Gal(Ω/K)}
     {s : SplitPlaces (K := K) m q I U ι} (h_detect : s.FrobeniiDetectRoots)
     {s' : SplitPlaces (K := K) ℓ q I' O (ι ⊕ Bool)}
     (φ_eq : ∀ i : ι, s'.φ (.inl i) = s.φ i)

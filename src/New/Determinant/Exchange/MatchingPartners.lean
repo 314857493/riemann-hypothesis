@@ -565,7 +565,7 @@ lemma isPrimitiveMatrix_of_apply_transpose_ne_zero (hΦΨ : AreMatched O e χ Φ
     (hy : Φ yᵀ ≠ 0) : IsPrimitiveMatrix O y :=
   hΦΨ.transpose.isPrimitiveMatrix_of_apply_ne_zero y hy
 
-omit [Fintype b] in
+omit [DecidableEq a] [Fintype b] in
 /-- Let `F` be a semilocal field with ring of integers `O` (`SemilocalField.O`), and `χ` a tame
 character of `F`. Let `e : b ⊕ a ≃ n` mark `b` as the first and `a` as the last indices. Let `Φ` and
 `Ψ` be matched functions over `O` (`AreMatched`): they vanish off the rows `a` of `k⁻¹`
@@ -573,6 +573,7 @@ character of `F`. Let `e : b ⊕ a ≃ n` mark `b` as the first and `a` as the l
 (invLastRows e k) = χ (det k) * Ψ (firstCols e k)`. If `Ψ` is locally constant, so is `y ↦ Φ yᵀ`. -/
 lemma isLocallyConstant_comp_transpose (hχ : TameLocalChar χ) (hΦΨ : AreMatched O e χ Φ Ψ)
     (hΨ : IsLocallyConstant Ψ) : IsLocallyConstant fun y : Matrix n a F ↦ Φ yᵀ := by
+  classical
   -- The function vanishes off the primitive matrices. These form an open set, the image of the
   -- compact `intGL n O` under `k ↦ (invLastRows e k)ᵀ`, and the pullback of the function to
   -- `intGL n O` is the locally constant `G`.
