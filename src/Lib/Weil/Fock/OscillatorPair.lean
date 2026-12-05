@@ -5,6 +5,7 @@ import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import Mathlib.Topology.Algebra.Group.Matrix
+import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.RingTheory.MvPolynomial.PoincareLemma
 public import Lib.Weil.Fock.PolynomialVectors
@@ -89,6 +90,13 @@ on the positive and negative coordinates and ū the entrywise conjugate of u (wr
 noncomputable def complexLinearPart : Matrix ι ι ℂ :=
   posProj ε * u * posProj ε + posProj (-ε) * (u : Matrix ι ι ℂ)ᴴᵀ * posProj (-ε)
 
+private lemma complexLinearPart_eq_library :
+    complexLinearPart u = TauCeti.Fock.complexLinearPart ε (u : Matrix ι ι ℂ) := by
+  have neg : posProj (-ε) = diagonal (fun i ↦ if ε i = -1 then (1 : ℂ) else 0) := by
+    simp [posProj, neg_eq_iff_eq_neg]
+  rw [complexLinearPart, neg, TauCeti.Fock.complexLinearPart_eq]
+  rfl
+
 /-- The entry of `complexLinearPart u` at (i, j) is u_ij if both signs are positive, its conjugate
 if both are negative, and zero if the signs differ. -/
 lemma complexLinearPart_apply (i j : ι) :
@@ -96,37 +104,19 @@ lemma complexLinearPart_apply (i j : ι) :
       if ε i = ε j then
         (if ε i = 1 then (u : Matrix ι ι ℂ) i j else star ((u : Matrix ι ι ℂ) i j))
       else 0 := by
-  obtain hi | hi := units_eq_one_or (ε i) <;> obtain hj | hj := units_eq_one_or (ε j) <;>
-    simp [complexLinearPart, posProj, hi, hj]
-
-/-- The determinant of `complexLinearPart u` is the conjugate of the determinant of the negative
-block of u (`New.Fock.realMultiplier`) times the principal minor of u on the indices whose sign is
-not −1, that is, the determinant of the positive block. -/
-lemma det_complexLinearPart :
-    (complexLinearPart u).det =
-      realMultiplier u * principalMinor (u : Matrix ι ι ℂ) fun i : ι ↦ ¬ε i = -1 := by
-  have h_block (i : ι) (hi : ¬ε i = -1) (j : ι) (hj : ε j = -1) : complexLinearPart u i j = 0 := by
-    simp [complexLinearPart_apply, hj, hi]
-  rw [twoBlockTriangular_det _ _ h_block, realMultiplier, principalMinor, principalMinor,
-    RingHom.map_det]
-  congr 2 <;> ext ⟨i, hi⟩ ⟨j, hj⟩
-  · simp [toSquareBlockProp, complexLinearPart_apply, hi, hj]
-  · simp [toSquareBlockProp, complexLinearPart_apply, units_ne_iff_eq_neg.1 hi,
-      units_ne_iff_eq_neg.1 hj]
-
-/-- For u in U(ε), the conjugate `realMultiplier u` of the determinant of the negative block of u is
-not zero. -/
-lemma realMultiplier_ne_zero : realMultiplier u ≠ 0 := fun h_zero ↦ by
-  -- The cocycle identity at `(u, u)` writes `1` as a product with the factor `realMultiplier u`.
-  simpa [realAction, h_zero] using (realAction ε).cocycle u u
+  rw [complexLinearPart_eq_library]
+  exact TauCeti.Fock.complexLinearPart_apply ε _ i j
 
 /-- The matrix `complexLinearPart u` is invertible, since both diagonal blocks of u are. -/
-noncomputable instance : Invertible (complexLinearPart u) :=
-  invertibleOfIsUnitDet (complexLinearPart u) <| by
-    have h_pos : principalMinor (u : Matrix ι ι ℂ) (fun i : ι ↦ ¬ε i = -1) =
-        (u : Matrix ι ι ℂ).det * realMultiplier u := U.principalMinor_compl u
-    rw [det_complexLinearPart, h_pos]
-    simp [realMultiplier_ne_zero, GeneralLinearGroup.det_ne_zero]
+lemma isUnit_complexLinearPart : IsUnit (complexLinearPart u) := by
+  let g : TauCeti.Fock.unitaryGroup ε := ⟨u.val, by
+    change u.val ∈ Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε)
+    rw [TauCeti.Fock.signMatrix_eq_diagonal]
+    exact u.property⟩
+  rw [complexLinearPart_eq_library]
+  exact TauCeti.Fock.isUnit_complexLinearPart ε g
+
+noncomputable instance : Invertible (complexLinearPart u) := (isUnit_complexLinearPart u).invertible
 
 omit [DecidableEq ι] in
 /-- Induction for polynomials P over a field K of characteristic zero with ∂_i∂_j P = 0 whenever

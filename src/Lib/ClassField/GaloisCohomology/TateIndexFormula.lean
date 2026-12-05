@@ -342,6 +342,37 @@ private lemma New.Tate.exists_unit_sub_one_pow_mul_eq_natCast {M : Type} [AddCom
     (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
       (hζ.integralPowerBasis.lift τ minpoly_kills)
 
+/-- If `cokerKerIndex t ≠ 0` and `u` is a unit of `End ℤ N`, then `cokerKerIndex (t ^ m * u)`
+equals `cokerKerIndex t ^ m`. -/
+private lemma New.Tate.cokerKerIndex_pow_mul_unit {N : Type} [AddCommGroup N] (t : End ℤ N)
+    (ht : cokerKerIndex t ≠ 0) (u : (End ℤ N)ˣ) (m : ℕ) :
+    cokerKerIndex (t ^ m * (u : End ℤ N)) = cokerKerIndex t ^ m := by
+  -- The index is multiplicative once one factor is nonzero, and a unit has index `1`.
+  induction m with
+  | zero =>
+    have hu_eq : (u : End ℤ N) = (toLinearEquiv u).toLinearMap := rfl
+    simp [cokerKerIndex, hu_eq]
+  | succ m ih =>
+    rw [pow_succ', mul_assoc, Module.End.mul_eq_comp,
+      (cokerKerIndex_comp (t ^ m * (u : End ℤ N)) t).right (.inr ht), ih, pow_succ]
+
+/-- If `σ : End ℤ B` satisfies `σ ^ l = 1` for a prime `l`, then on `N = (σ - 1).range`
+multiplication by `l` equals `t ^ (l - 1)` times a unit of `End ℤ N`, where `t` is the restriction
+of `σ - 1` to `N`. -/
+private lemma New.Tate.exists_unit_rangeRestrict_pow_mul_eq {B : Type} [AddCommGroup B] {l : ℕ}
+    [Fact l.Prime] (σ : End ℤ B) (hσ : σ ^ l = 1) :
+    ∃ u : (End ℤ (σ - 1).range)ˣ,
+      ((σ - 1).rangeRestrict ∘ₗ (σ - 1).range.subtype) ^ (l - 1) * u = l := by
+  set N : Submodule ℤ B := (σ - 1).range
+  let σN : End ℤ N := σ.restrict (show ∀ x ∈ N, σ x ∈ N by simp [N])
+  set t : End ℤ N := (σ - 1).rangeRestrict ∘ₗ N.subtype
+  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`; so `l`
+  -- is `t ^ (l - 1)` times a unit of `End ℤ N`.
+  rw [show t = σN - 1 by ext; simp [σN, t]]
+  refine exists_unit_sub_one_pow_mul_eq_natCast ?_
+  ext ⟨_, x, hx⟩
+  simpa [σN, hσ, ← hx, pow_restrict _ _] using LinearMap.congr_fun (geom_sum_mul σ l) x
+
 /-- Tate's index formula. Let `l` be prime, let `σ ^ l = 1` on `B`, let the sequence
 `C → B → B → C` with maps `j`, `σ - 1`, `s` be exact with `j` injective, and let `s ∘ j = l`. So
 `C` is the group of fixed points of `σ`, and `s` plays the role of the norm. With
@@ -356,15 +387,9 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
   -- and `q_N = cokerKerIndex t ^ (l - 1)` since `l` is `t ^ (l - 1)` times a unit on `N`; finally
   -- `q_B = q_C * q_N` along `0 → C → B → N → 0`.
   let N : Submodule ℤ B := (σ - 1).range
-  let σN : End ℤ N := σ.restrict (show ∀ x ∈ N, σ x ∈ N by simp [N])
   let t : End ℤ N := (σ - 1).rangeRestrict ∘ₗ N.subtype
-  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`; so `l`
-  -- is `t ^ (l - 1)` times a unit of `End ℤ N`.
-  obtain ⟨u, hu⟩ : ∃ u : (End ℤ N)ˣ, t ^ (l - 1) * u = l := by
-    rw [show t = σN - 1 by ext; simp [σN, t]]
-    refine exists_unit_sub_one_pow_mul_eq_natCast ?_
-    ext ⟨_, x, hx⟩
-    simpa [σN, hσ, ← hx, pow_restrict _ _] using LinearMap.congr_fun (geom_sum_mul σ l) x
+  obtain ⟨u, hu⟩ : ∃ u : (End ℤ N)ˣ, t ^ (l - 1) * u = l :=
+    exists_unit_rangeRestrict_pow_mul_eq σ hσ
   -- Both `cokerKerIndex (s ∘ₗ j)` and `cokerKerIndex t` unfold, by `cokerKerIndex_comp`, to the
   -- index of `ker (σ - 1) + N` in `B` over the order of `ker (σ - 1) ∩ N`; the first has the extra
   -- factor `[C : s B]`.
@@ -373,17 +398,8 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
       (cokerKerIndex_comp N.subtype (σ - 1).rangeRestrict).left]
     simp [N, ker_eq_bot.mpr hj, exact_iff.mp exact_j, exact_iff.mp exact_s, sup_comm, inf_comm]
   have ht : cokerKerIndex t ≠ 0 := right_ne_zero_of_mul (by rwa [← index_C])
-  -- The index is multiplicative once one factor is nonzero, and a unit has index `1`.
-  have index_pow_mul (m : ℕ) : cokerKerIndex (t ^ m * (u : End ℤ N)) = cokerKerIndex t ^ m := by
-    induction m with
-    | zero =>
-      have hu_eq : (u : End ℤ N) = (toLinearEquiv u).toLinearMap := rfl
-      simp [cokerKerIndex, hu_eq]
-    | succ m ih =>
-      rw [pow_succ', mul_assoc, Module.End.mul_eq_comp,
-        (cokerKerIndex_comp (t ^ m * (u : End ℤ N)) t).right (.inr ht), ih, pow_succ]
   have index_N : cokerKerIndex (l : End ℤ N) = cokerKerIndex t ^ (l - 1) := by
-    rw [← hu, index_pow_mul]
+    rw [← hu, cokerKerIndex_pow_mul_unit t ht u]
   have index_B :
       cokerKerIndex (l : End ℤ B) = cokerKerIndex (l : End ℤ C) * cokerKerIndex (l : End ℤ N) :=
     cokerKerIndex_mul_of_exact j _ hj (by simpa [exact_iff] using exact_j)

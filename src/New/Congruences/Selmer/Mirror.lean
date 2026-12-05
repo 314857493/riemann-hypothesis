@@ -20,7 +20,7 @@ the Cartier dual of `T / a` with `g` acting through `g^c`. The proof shows that 
   prime.
 * `New.Selmer.SelmerDatum.mirrorForm_self_eq_zero`: first step, `Ψ(h, h) = 0` by reciprocity.
 * `New.Selmer.SelmerDatum.mirrorForm_eq_zero`: second step, `Ψ = 0` by conjugation with `γ_*`.
-* `New.Selmer.SelmerDatum.exists_linearMap_apply_eq_dualSelmer_conj`: third step, the map `η`.
+* `New.Selmer.exists_linearMap_characterModule_of_span`: third step, the map `η`.
 * `New.Selmer.SelmerDatum.length_dualSelmer_le`: the dual group has length at most `globalTerm(T)`.
 
 Notions from other files:
@@ -83,6 +83,39 @@ lemma characterModule_eq_zero_of_span {O X : Type*} [Semiring O] [AddCommGroup X
   ext u
   obtain ⟨c, rfl⟩ := (Finsupp.mem_span_iff_linearCombination O s u).1 (hs ▸ Submodule.mem_top)
   simp [Finsupp.linearCombination_apply, map_finsuppSum, hf]
+
+/-- Let `z : α → X` and `y : α → CharacterModule X` be maps from `α` into an `O`-module `X` and its
+character module, and let `σ : α → α` be an involution mapping `s : Set α` into itself. If `z '' s`
+spans `X` and `y h' (t • z h) = y (σ h) (t • z (σ h'))` for all `t : O` and `h, h' ∈ s`, then there
+is an `O`-linear map `η : X →ₗ[O] CharacterModule X` with `η (z h) = y (σ h)` for all `h ∈ s`. -/
+lemma exists_linearMap_characterModule_of_span {O X α : Type*} [CommRing O]
+    [AddCommGroup X] [Module O X] {s : Set α} {σ : α → α} (hσ : ∀ h ∈ s, σ h ∈ s)
+    (hσ_inv : ∀ h ∈ s, σ (σ h) = h) {z : α → X} {y : α → CharacterModule X}
+    (hz_span : Submodule.span O (z '' s) = ⊤)
+    (h_symm : ∀ (t : O), ∀ h ∈ s, ∀ h' ∈ s, y h' (t • z h) = y (σ h) (t • z (σ h'))) :
+    ∃ η : X →ₗ[O] CharacterModule X, ∀ h ∈ s, η (z h) = y (σ h) := by
+  let π : (s →₀ O) →ₗ[O] X := Finsupp.linearCombination O fun h : s ↦ z h
+  let θ : (s →₀ O) →ₗ[O] CharacterModule X := Finsupp.linearCombination O fun h : s ↦ y (σ h)
+  have hπ : Function.Surjective π := by
+    simpa [← LinearMap.range_eq_top, π, Finsupp.range_linearCombination, Set.image_eq_range] using
+      hz_span
+  -- The symmetry relation on `s × s`, extended linearly in the first argument.
+  have h_pair (c : s →₀ O) (t : O) {h' : α} (hh' : h' ∈ s) :
+      θ c (t • z (σ h')) = y h' (t • π c) := by
+    induction c using Finsupp.induction_linear with
+    | zero => simp
+    | add c₁ c₂ h₁ h₂ => simp [h₁, h₂]
+    | single h r =>
+      simpa [π, θ, smul_smul, mul_comm r] using (h_symm (t * r) h h.property h' hh').symm
+  -- If `π c = 0`, then `θ c` kills all multiples of the `z (σ h')`, and these span.
+  have h_ker : LinearMap.ker π ≤ LinearMap.ker θ := by
+    intro c hc
+    refine characterModule_eq_zero_of_span hz_span ?_
+    rintro t _ ⟨h', hh', rfl⟩
+    simpa [LinearMap.mem_ker.1 hc, hσ_inv h' hh'] using h_pair c t (hσ h' hh')
+  -- So `θ` factors through the surjection `π`.
+  refine ⟨π.liftOfSurjective hπ ⟨θ, h_ker⟩, fun h hh ↦ ?_⟩
+  simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ h_ker (m := Finsupp.single ⟨h, hh⟩ 1)
 
 namespace SelmerDatum
 
@@ -587,44 +620,6 @@ lemma mirrorForm_eq_zero (t : O) {h h' : Gal(Ω/E)} (hh : h ∈ T.sahGroup) (hh'
 
 /-! ### Third step: the map `η` -/
 
-include hz hz_frobInTameImage in
-/-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
-auxiliary prime `P` for datum `i` the values of `z` at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of
-a member of the tied Selmer group with ramification also allowed at `P, P̄` (`frobInTameImage`);
-here `φ` is the Frobenius element and `γ` the tame generator at `P`. Suppose also that `z(H)` spans
-`(O / a) ^ n`. Then there is a linear map `η` from `(O / a) ^ n` to its character module with
-`η(z(h)) = y(h^c)` for `h ∈ H`. -/
-lemma exists_linearMap_apply_eq_dualSelmer_conj
-    (hz_span : Submodule.span O (z '' T.sahGroup) = ⊤) :
-    ∃ η : (n → QuotSpan a) →ₗ[O] CharacterModule (n → QuotSpan a),
-      ∀ h ∈ T.sahGroup, η (z h) = y (conjGal h) := by
-  let π : (T.sahGroup →₀ O) →ₗ[O] n → QuotSpan a :=
-    Finsupp.linearCombination O fun h : T.sahGroup ↦ z h
-  let θ : (T.sahGroup →₀ O) →ₗ[O] CharacterModule (n → QuotSpan a) :=
-    Finsupp.linearCombination O fun h : T.sahGroup ↦ y (conjGal h)
-  have hπ : Function.Surjective π := by
-    simpa [← LinearMap.range_eq_top, π, Finsupp.range_linearCombination, Set.image_eq_range] using
-      hz_span
-  -- The vanishing of `mirrorForm` on `H × H`, extended linearly in the first argument.
-  have h_pair (α : T.sahGroup →₀ O) (t : O) {h' : Gal(Ω/E)} (hh' : h' ∈ T.sahGroup) :
-      θ α (t • z (conjGal h')) = y h' (t • π α) := by
-    induction α using Finsupp.induction_linear with
-    | zero => simp
-    | add α β hα hβ => simp [hα, hβ]
-    | single h s =>
-      have h_form := mirrorForm_eq_zero hy hz hz_frobInTameImage (t * s) h.property hh'
-      rw [mirrorForm, sub_eq_zero] at h_form
-      simpa [π, θ, smul_smul, mul_comm s] using h_form.symm
-  -- If `π α = 0`, then `θ α` kills all multiples of the `z(h'^c)`, and these span.
-  have h_ker : LinearMap.ker π ≤ LinearMap.ker θ := by
-    intro α hα
-    refine characterModule_eq_zero_of_span hz_span ?_
-    rintro t _ ⟨h', hh', rfl⟩
-    simpa [LinearMap.mem_ker.1 hα] using h_pair α t (conjGal_mem_sahGroup hh')
-  -- So `θ` factors through the surjection `π`.
-  refine ⟨π.liftOfSurjective hπ ⟨θ, h_ker⟩, fun h hh ↦ ?_⟩
-  simpa [π, θ] using LinearMap.equivOfSurjective_apply hπ h_ker (m := Finsupp.single ⟨h, hh⟩ 1)
-
 /-- Let `y` lie in the dual Selmer group, let `z` be a cocycle such that `z(H)` spans `(O / a) ^ n`,
 and let `η` be linear with `η(z(h)) = y(h^c)` on `H`. Then `η` lies in `conjDualHom ℓ T.ρ a`: it
 satisfies `η(g u)(m) = η(u)(cyc(g^c) • (g^c)⁻¹ m)` for all `g, u, m`, where `g` acts by `T.ρ` and
@@ -675,7 +670,9 @@ theorem length_dualSelmer_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
   have h_span : Submodule.span O (z '' T.sahGroup) = ⊤ :=
     span_image_sahGroup_eq_top hz_coc (T.apply_γ_eq_zero hz) hz_unit
   choose η hη using fun y : T.dualSelmer hp hV hN ha A R ↦
-    exists_linearMap_apply_eq_dualSelmer_conj y.property hz hz_frobInTameImage h_span
+    exists_linearMap_characterModule_of_span (fun _ hh ↦ conjGal_mem_sahGroup hh)
+      (fun h _ ↦ conjGal_conjGal h) h_span fun t _ hh _ hh' ↦
+        sub_eq_zero.1 (mirrorForm_eq_zero y.property hz hz_frobInTameImage t hh hh')
   let Φ : T.dualSelmer hp hV hN ha A R →ₗ[O] conjDualHom ℓ T.ρ a :=
     { toFun y := ⟨η y, mem_conjDualHom_of_apply_eq y.property hz_coc h_span (hη y)⟩
       map_add' y y' := Subtype.ext <| LinearMap.ext_on h_span <|
