@@ -112,6 +112,7 @@ private lemma matrixToVec_fromRows_comp_inr {R m₁ m₂ k : Type*} (A : Matrix 
     matrixToVec (fromRows A B) ∘ (Equiv.sumProdDistrib m₁ m₂ k).symm ∘ Sum.inr = matrixToVec B :=
   rfl
 
+/-- The rational coordinate matrix of `g.neg` on `flipSpace V` equals that of `g` on `V`. -/
 @[simp]
 lemma ratCoordMatrix_flipSpace : (flipSpace V).ratCoordMatrix g.neg = V.ratCoordMatrix g := by
   simp [ratCoordMatrix_eq, ← star_mul, flipSpace_x, ← smul_eq_diagonal_mul, ← map_inv,
@@ -188,6 +189,8 @@ lemma finHeisenbergOp_arrowProduct (y : (ι ⊕ ι'') × ι' → 𝔸f E) :
   rw [h_vec, semichar_arrowProduct]
   rfl -- The second-block vectors agree by the definition of `finVec`.
 
+/-- Joining the vacuum elements of `V.hom V'` and `V'.hom V''` via `arrowProduct` yields the
+vacuum element of `V'.hom (flipSum V V'')`. -/
 @[simp]
 lemma arrowProduct_vacElem :
     arrowProduct (V.hom V').vacElem (V'.hom V'').vacElem = (V'.hom (flipSum V V'')).vacElem := by
@@ -233,6 +236,7 @@ lemma injective_arrowTensor :
   simp_all [Function.comp_def, ← Finset.mul_sum, arrowProduct, arrowTensor, rho_boxProd,
     ← CoordChange.map_rho]
 
+/-- `arrowTensor.leftInverse` is a left inverse to `arrowTensor`. -/
 lemma leftInverse_arrowTensor : arrowTensor.leftInverse (arrowTensor t) = t :=
   leftInverse_apply_of_inj (LinearMap.ker_eq_bot.mpr injective_arrowTensor) t
 
