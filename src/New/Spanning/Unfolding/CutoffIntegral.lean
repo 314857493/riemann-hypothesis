@@ -5,8 +5,10 @@ import Mathlib.Topology.UniformSpace.Uniformizable
 public import Lib.General.NumberTheory.LatticeCovolumes
 public import New.Spanning.RemainingTerms.SiegelLemma
 public import New.Spanning.Unfolding.BesselLevelStructure
+public import New.Spanning.Unfolding.Terms
 import Lib.Cohomology.Etale.Basic
 import Lib.DiscreteSeries.Bessel.UnipotentHaarMeasure
+import Lib.Weil.Construction.FiniteMultiplier
 import New.Spanning.Unfolding.Packing
 import New.Spanning.Unfolding.ReducedPoints
 
@@ -48,6 +50,8 @@ Notions from other files:
 
 @[expose] public section
 
+open Fintype NumberField
+
 /-!
 ## Continuity of the Bessel kernel and the bound of an amplitude
 
@@ -58,8 +62,6 @@ against the cutoffs `New.Filling.classCutoff`, is bounded by the integral of the
 -/
 
 section AmplitudeBounds
-
-open Fintype NumberField
 
 namespace New.Filling
 
@@ -91,6 +93,25 @@ lemma enorm_besselKernel (y : InfinitePlace E → 𝔰.G₁) :
   simp [EuclideanSpace.nnNorm_eq, besselKernel, besselFn, mul_pow, ← Finset.prod_pow, sum_prod_type,
     prod_sum, sum_mul_sum]
 
+/-- Let `S` be data of the filling theorem over the CM field `E`, let `γ` be a rational element of
+the unitary group and `y` a point at the infinite places. If the cut Bessel kernel of `γ`, the
+tensor of the cut Bessel functions at `y` and at `γ⁻¹ y`, is nonzero, then at every infinite place
+`v` both components lie in the cut. By definition `InCut g b` says exactly that
+`besselLength g ≤ b ^ (6 * 𝔰.n + 2)`. -/
+lemma inCut_of_besselKernel_ne_zero {y : NumberField.InfinitePlace E → 𝔰.G₁}
+    (h_kernel : S.besselKernel .cut γ y ≠ 0) (v : NumberField.InfinitePlace E) :
+    InCut (y v) S.b ∧ InCut (((S.ratToInf γ)⁻¹ * y) v) S.b := by
+  -- All local factors at `y` and at `γ⁻¹ y` are nonzero, and each vanishes outside the cut.
+  rw [← eNorm_ne_zero, enorm_besselKernel, mul_ne_zero_iff, Finset.prod_ne_zero_iff,
+    Finset.prod_ne_zero_iff] at h_kernel
+  obtain ⟨h_at_y, h_at_γy⟩ := h_kernel
+  have h_factors : (S.besselSystem v).besselFn .cut (y v) ≠ 0 ∧
+      (S.besselSystem v).besselFn .cut (((S.ratToInf γ)⁻¹ * y) v) ≠ 0 :=
+    ⟨eNorm_ne_zero.1 (h_at_y v (Finset.mem_univ v)),
+      eNorm_ne_zero.1 (h_at_γy v (Finset.mem_univ v))⟩
+  exact h_factors.imp ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
+    ((S.besselSystem v).isCutPair.inCut_of_ne_zero _)
+
 /-- The norm of the amplitude `∫ β_c(y) β_c'(γ⁻¹ y) W(y) ⊗ W(γ⁻¹ y)^* dy` is at most the integral of
 the norm of its integrand. -/
 lemma enorm_amplitude_le (c c' : S.Classes) :
@@ -101,6 +122,43 @@ lemma enorm_amplitude_le (c c' : S.Classes) :
 end New.Filling
 
 end AmplitudeBounds
+
+section CutSupport
+
+namespace New.Filling
+
+variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+
+/-- Where the cut amplitude integrand is nonzero, both points lie in the boxed set. -/
+lemma mem_boxedPoints_of_cut_integrand_ne_zero {c c' : S.Classes} {γ : S.G E}
+    {y : NumberField.InfinitePlace E → 𝔰.G₁}
+    (h : S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y) *
+      ‖S.besselKernel .cut γ y‖ₑ ≠ 0) :
+    y ∈ S.boxedPoints ∧ (S.ratToInf γ)⁻¹ * y ∈ S.boxedPoints := by
+  obtain ⟨h_cutoffs, h_norm⟩ := mul_ne_zero_iff.mp h
+  obtain ⟨hc, hc'⟩ := mul_ne_zero_iff.mp h_cutoffs
+  have h_kernel := eNorm_ne_zero.mp h_norm
+  exact ⟨mem_boxedPoints_of_classCutoff_ne_zero hc
+      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).1),
+    mem_boxedPoints_of_classCutoff_ne_zero hc'
+      (fun v ↦ (inCut_of_besselKernel_ne_zero h_kernel v).2)⟩
+
+open MeasureTheory in
+/-- If the majorant `S.amplitudeMajorant .cut c c' γ` of the amplitude of `γ` over the classes `c`,
+`c'` is nonzero, then `γ` is near (`S.IsNear γ`): some archimedean point `y` has both `y` and
+`γ⁻¹ y` in `S.boxedPoints`. -/
+lemma isNear_of_amplitudeMajorant_ne_zero {c c' : S.Classes} {γ : S.G E}
+    (hγ : S.amplitudeMajorant .cut c c' γ ≠ 0) : S.IsNear γ := by
+  by_contra h_far
+  apply hγ
+  rw [amplitudeMajorant, ← lintegral_zero]
+  refine lintegral_congr fun y ↦ ?_
+  by_contra hy
+  exact h_far ⟨y, mem_boxedPoints_of_cut_integrand_ne_zero hy⟩
+
+end New.Filling
+
+end CutSupport
 
 /-!
 ## Integral of a class cutoff over the real unipotent group
@@ -122,7 +180,7 @@ section UnipotentCovolume
 
 namespace New.Filling
 
-open NumberField MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function Fintype
+open MeasureTheory Matrix Complex Finset RealPlace Sum ENNReal Function
 
 /-- Additivity of an entry in the row of e_a, for x and u in the Bessel unipotent group of G₁. Let
 the column j be e*_a or free for the row (`IsFreeEntry`: e_b or e*_b with b > a, or a column of the
@@ -177,16 +235,16 @@ lemma besselU_mul_apply_eq_add {𝔰 : Shape} (x u : (𝔰.middleGram (1 : ℂ))
   · -- For c ≠ d one of the two entries is free, hence zero; for c = d the entry is real.
     have h_skew : starRingEnd ℂ (U' (inl c) (eStar d)) + U' (inl d) (eStar c) = 0 := by
       simpa [h_col] using h_unitary
-    have had : a < d := by simpa [BesselIndex.level] using hk
     suffices U' (inl d) (eStar c) = 0 by simpa
     grind [conj_eq_iff_im, IsFreeEntry]
   · simpa [h_col] using h_unitary
   · simpa [h_col, Matrix.one_apply] using h_unitary
 
-/-- Let `E` contain a primitive 5040th root of unity and let `S` be admissible. The basis matrix
-`classBasis c` of the lattice of the class `c` differs from the identity only in its middle block
-`M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is `N ^ (-f)`.
-Here `N = S.N` is the prime `π π̄` of `S` and `f` is the number of infinite places of `E`. -/
+/-- Let `S` be a filling over a CM field `E` containing a primitive 5040th root of unity. The basis
+matrix `classBasis c` of the lattice of the class `c` differs from the identity only in its middle
+block `M`, and the generalised index (`genIndex`, the inverse Haar modulus) of `det M` is
+`N ^ (-f)`. Here `N = S.N` is the prime `π π̄` of `S` and `f` is the number
+of infinite places of `E`. -/
 lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
     {𝔰 : Shape} {S : Filling E 𝔰} (c : S.Classes) :
     ∃ M : Matrix 𝔰.MiddleIndex 𝔰.MiddleIndex (𝔸f E),
@@ -197,14 +255,10 @@ lemma exists_classBasis_eq_fromBlocks {E : Type} [Field E] [CMType E] [HasEnough
     simp [Matrix.fromBlocks_multiply, classBasis, toBesselH, besselLatticeBasis]
     rfl
   -- det M is the determinant of the unitary representative of c over the conjugate of `S.piN`.
-  -- Apply `genIndex` to the unitarity relation and to `piN_mul_star`, and take positive square
-  -- roots.
   have h_unitary : genIndex c.out.val.val.det = 1 := by
-    have h_sq : genIndex c.out.val.val.det ^ 2 = 1 := by
-      simpa [← sq] using congrArg (fun A ↦ genIndex (det A))
-          (show c.out.val.valᴴ * 1 * c.out.val.val = 1 from
-        mem_unitaryGroupOf_iff.1 c.out.property)
-    exact (pow_eq_one_iff_of_nonneg (genIndex_pos c.out.val.det).le two_ne_zero).1 h_sq
+    simpa only [GeneralLinearGroup.val_det_apply, Gf.finIdeleAbs_det c.out, inv_one] using
+      genIndex_eq_inv_finIdeleAbs c.out.val.det
+  -- Apply the index to π π̄ = N and take the positive square root.
   have h_norm : genIndex (S.piN : 𝔸f E) = S.N ^ numInfPlaces E := by
     have h_sq : genIndex (S.piN * star S.piN.val : 𝔸f E) = genIndex (S.N : 𝔸f E) :=
       congrArg genIndex S.piN_mul_star
@@ -731,7 +785,7 @@ lemma exists_box_existsUnique_rowCoords_mem [HasEnoughRootsOfUnity E 5040]
     rintro (a | a) l hl
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_fst_eq c a hl
       refine ⟨⟨_, γ, rfl⟩, hγ, ?_⟩
-      rintro (d | d) h_ne h_deg
+      rintro (d | d) h_ne _
       · exact (h_free d (by grind)).trans (h_coord_one_inl d).symm
       · exact (h_im d (by grind)).trans (h_coord_one_inr d).symm
     · obtain ⟨γ, hγ, h_free, h_im⟩ := exists_rowCoords_snd_eq c a hl

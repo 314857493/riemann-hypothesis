@@ -15,7 +15,7 @@ public import Lib.General.Analysis.GaussianIntegral
 # Matrices near the identity: Jacobi's formula and norm estimates
 
 This file collects known facts on complex matrices near the identity.
-It proves Jacobi's formula for the derivative of the determinant at the identity.
+It applies Jacobi's formula at the identity to real curves of complex matrices.
 Estimates in the Hilbert–Schmidt norm, which is the norm of all matrices in this file, control the
 inverse and the logarithm of `1 + X`.
 A matrix at distance less than `1` from the identity is accretive.
@@ -42,14 +42,9 @@ noncomputable section
 lemma New.hasDerivAt_det_of_eq_one {n : Type*} [Fintype n] [DecidableEq n] {γ : ℝ → Matrix n n ℂ}
     {Y : Matrix n n ℂ} {s : ℝ} (hγ_one : γ s = 1) (hγ_deriv : HasDerivAt γ Y s) :
     HasDerivAt (fun t : ℝ ↦ (γ t).det) Y.trace s := by
-  -- The determinant is a continuous multilinear function `D` of the rows.
-  let D : ContinuousMultilinearMap ℝ (fun _ : n ↦ n → ℂ) ℂ :=
-    ⟨(Matrix.detRowAlternating (n := n) (R := ℂ)).toMultilinearMap.restrictScalars ℝ,
-      continuous_id.matrix_det⟩
-  refine ((D.hasFDerivAt _).comp_hasDerivAt s hγ_deriv).congr_deriv ?_
-  -- Its derivative at `1` replaces one row of `1` at a time by that row of `Y`; this gives `Y i i`.
-  calc D.linearDeriv (γ s) Y = ∑ i, ((γ s).updateRow i (Y i)).det := sum_apply ..
-    _ = Y.trace := by simp [hγ_one, ← Matrix.cramer_transpose_apply, Matrix.trace]
+  open scoped Matrix.Norms.Frobenius in
+  have hdet := (Matrix.hasFDerivAt_det_one (n := n) (𝕜 := ℂ)).restrictScalars ℝ
+  exact hdet.comp_hasDerivAt_of_eq s hγ_deriv hγ_one.symm
 
 /-!
 ## Matrices near the identity in the Hilbert–Schmidt norm
@@ -66,6 +61,11 @@ open Matrix Finset Norms.Frobenius Complex intervalIntegral ComplexConjugate Mat
 
 namespace New.DiscreteSeries
 
+/-- If `‖x‖ ≤ σ` in a real seminormed space and `ρ ∈ [0, 1]`, then `‖ρ • x‖ ≤ σ`. -/
+lemma norm_smul_le_of_le_one {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+    {x : E} {σ : ℝ} (ρ : ℝ) (hx : ‖x‖ ≤ σ) (hρ : ρ ∈ Set.Icc (0 : ℝ) 1) : ‖ρ • x‖ ≤ σ := by
+  grw [norm_smul_of_nonneg hρ.1, hρ.2, one_mul, hx]
+
 variable {n : Type*} [Fintype n] [DecidableEq n] {P X Y : Matrix n n ℂ} {ρ : ℝ}
 
 /-- An integral weight as a diagonal matrix. -/
@@ -74,14 +74,11 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {P X Y : Matrix n n ℂ} {ρ : 
 /-- The Cauchy–Schwarz inequality for the trace form: `‖tr (X * Y)‖` is at most the product of the
 Hilbert–Schmidt norms of `X` and `Y`. -/
 lemma norm_trace_mul_le_norm_mul_norm (X Y : Matrix n n ℂ) : ‖(X * Y).trace‖ ≤ ‖X‖ * ‖Y‖ := by
-  -- The trace is the inner product of `Xᴴ` and `Y` as vectors of entries.
-  let vec (M : Matrix n n ℂ) : PiLp 2 fun _ : n ↦ EuclideanSpace ℂ n :=
-    WithLp.toLp 2 fun i ↦ WithLp.toLp 2 (M i)
-  have h_vec (M : Matrix n n ℂ) : ‖vec M‖ = ‖M‖ := rfl
-  calc ‖(X * Y).trace‖ = ‖inner ℂ (vec (star X)) (vec Y)‖ := by
-        rw [trace_mul_comm]
-        simp [vec, inner, trace, Matrix.mul_apply]
-    _ ≤ ‖X‖ * ‖Y‖ := by grw [norm_inner_le_norm, h_vec, h_vec, norm_star]
+  -- The trace is the Frobenius inner product of Xᴴ and Y.
+  calc ‖(X * Y).trace‖ = ‖inner ℂ Xᴴ Y‖ := by
+        rw [frobenius_inner_eq_trace_conjTranspose_mul, conjTranspose_conjTranspose]
+    _ ≤ ‖Xᴴ‖ * ‖Y‖ := norm_inner_le_norm (𝕜 := ℂ) Xᴴ Y
+    _ = ‖X‖ * ‖Y‖ := by rw [frobenius_norm_conjTranspose]
 
 /-- If `‖X‖ ≤ ρ` and `‖Y‖ ≤ σ`, then `‖(X * Y).trace‖ ≤ ρ * σ`. -/
 lemma norm_trace_mul_le {X Y : Matrix n n ℂ} {ρ σ : ℝ} (hX : ‖X‖ ≤ ρ) (hY : ‖Y‖ ≤ σ) :
@@ -91,19 +88,14 @@ lemma norm_trace_mul_le {X Y : Matrix n n ℂ} {ρ σ : ℝ} (hX : ‖X‖ ≤ �
 
 /-- The trace of `Xᴴ * X` equals the squared Hilbert–Schmidt norm of `X`. -/
 lemma trace_star_mul_self_eq_norm_sq : (Xᴴ * X).trace = ((‖X‖ ^ 2 : ℝ) : ℂ) := by
-  rw [frobenius_norm_sq_eq_sum_norm_sq, Finset.sum_comm]
-  simp [trace, Matrix.mul_apply, conj_mul']
+  rw [← frobenius_inner_eq_trace_conjTranspose_mul, inner_self_eq_norm_sq_to_K, Complex.ofReal_pow]
+  rfl
 
 /-- Left multiplication by a unitary matrix preserves the Hilbert–Schmidt norm. -/
 lemma frobenius_norm_mul_of_unitary (hX : Xᴴ * X = 1) (Y : Matrix n n ℂ) : ‖X * Y‖ = ‖Y‖ := by
   have h_gram : (X * Y)ᴴ * (X * Y) = Yᴴ * Y := by simp [mul_assoc, ← mul_assoc Xᴴ, hX]
   rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← ofReal_inj, ← trace_star_mul_self_eq_norm_sq,
     h_gram, trace_star_mul_self_eq_norm_sq]
-
-/-- If `‖X‖ ≤ σ` and `ρ ∈ [0, 1]`, then `‖ρ • X‖ ≤ σ`. -/
-lemma norm_smul_le_of_le_one {X : Matrix n n ℂ} {σ : ℝ} (ρ : ℝ) (hX : ‖X‖ ≤ σ)
-    (hρ : ρ ∈ Set.Icc (0 : ℝ) 1) : ‖ρ • X‖ ≤ σ := by
-  grw [norm_smul_of_nonneg hρ.1, hρ.2, one_mul, hX]
 
 /-- If `‖X‖ < 1`, then the determinant of `1 + X` is nonzero. -/
 lemma det_one_add_ne_zero (hX : ‖X‖ < 1) : (1 + X).det ≠ 0 := by
@@ -127,64 +119,24 @@ lemma norm_inv_one_add_sub_one_le (hX : ‖X‖ ≤ 2⁻¹) : ‖(1 + X)⁻¹ - 
   rw [← norm_neg, ← h_eq] at h_bound
   linarith
 
-/-- The logarithm of `1 + X`, as the integral of `(1 + s • X)⁻¹ * X` over `[0, 1]`. -/
-def logOneAdd (X : Matrix n n ℂ) : Matrix n n ℂ := ∫ s : ℝ in 0..1, (1 + s • X)⁻¹ * X
-
-/-- For `‖X‖ ≤ 1 / 2` and `s ∈ [0, 1]`, `(1 + s • X).det` is nonzero. -/
-lemma det_one_add_smul_ne_zero (hX : ‖X‖ ≤ 2⁻¹) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    (1 + s • X).det ≠ 0 :=
-  det_one_add_ne_zero ((norm_smul_le_of_le_one s hX hs).trans_lt two_inv_lt_one)
-
-/-- For `‖X‖ ≤ 1 / 2` the integrand of `logOneAdd X` is continuous at every point of `[0, 1]`. -/
-lemma continuousAt_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    ContinuousAt (fun t : ℝ ↦ (1 + t • X)⁻¹ * X) s := by
-  simp only [Matrix.inv_def, Ring.inverse_eq_inv']
-  fun_prop (disch := exact det_one_add_smul_ne_zero hX hs)
-
-/-- For `‖X‖ ≤ 1 / 2` the integrand of `logOneAdd X` is continuous on `[0, 1]`. -/
-lemma continuousOn_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) :
-    ContinuousOn (fun s : ℝ ↦ (1 + s • X)⁻¹ * X) (Set.uIcc 0 1) :=
-  fun _ hs ↦ (continuousAt_inv_one_add_smul_mul hX (by simpa using hs)).continuousWithinAt
-
-/-- For `‖X‖ ≤ 1 / 2` and `0 ≤ s ≤ 1` the integral of `(1 + u • X)⁻¹ * X` over `[0, t]` has
-derivative `(1 + s • X)⁻¹ * X` at `t = s`. -/
-lemma hasDerivAt_integral_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) {s : ℝ}
-    (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    HasDerivAt (fun t : ℝ ↦ ∫ u : ℝ in 0..t, (1 + u • X)⁻¹ * X) ((1 + s • X)⁻¹ * X) s := by
-  have h_meas : MeasureTheory.AEStronglyMeasurable (fun u : ℝ ↦ (1 + u • X)⁻¹ * X) := by
-    simp only [Matrix.inv_def, Ring.inverse_eq_inv']
-    fun_prop
-  exact integral_hasDerivAt_right ((continuousOn_inv_one_add_smul_mul hX).mono
-      (Set.uIcc_subset_uIcc_left (by simpa using hs))).intervalIntegrable
-    ⟨Set.univ, Filter.univ_mem, h_meas.restrict⟩ (continuousAt_inv_one_add_smul_mul hX hs)
-
 lemma commute_inv_one_add_smul (hY : Commute Y X) (s : ℝ) : Commute Y (1 + s • X)⁻¹ := by
   simpa using Matrix.Commute.zpow_right ((Commute.one_right Y).add_right (hY.smul_right s)) (-1)
 
-/-- A matrix that commutes with all values of a continuous function `G` commutes with its
-integral. -/
-lemma commute_intervalIntegral {G : ℝ → Matrix n n ℂ} {a b : ℝ}
-    (hG : ContinuousOn G (Set.uIcc a b)) (hY : ∀ s : ℝ, Commute Y (G s)) :
-    Commute Y (∫ s in a..b, G s) :=
-  calc Y * ∫ s in a..b, G s = ∫ s in a..b, Y * G s :=
-        ((ContinuousLinearMap.mul ℝ _ Y).intervalIntegral_comp_comm hG.intervalIntegrable).symm
-    _ = ∫ s in a..b, G s * Y := by simp only [(hY _).eq]
-    _ = (∫ s in a..b, G s) * Y :=
-        ((ContinuousLinearMap.mul ℝ _).flip Y).intervalIntegral_comp_comm hG.intervalIntegrable
-
-/-- For `‖X‖ ≤ 1 / 2` the function `s ↦ tr (D * (1 + s • X)⁻¹ * X)` is integrable on `[0, 1]`. -/
-lemma intervalIntegrable_trace_mul_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) (D : Matrix n n ℂ) :
-    IntervalIntegrable (fun s : ℝ ↦ (D * ((1 + s • X)⁻¹ * X)).trace) MeasureTheory.volume 0 1 :=
-  (continuous_id.matrix_trace.comp_continuousOn'
-    (continuousOn_const.mul (continuousOn_inv_one_add_smul_mul hX))).intervalIntegrable
-
-/-- For `‖X‖ ≤ 1 / 2` the integral of `s ↦ tr (D * (1 + s • X)⁻¹ * X)` over `[0, 1]` is
-`tr (D * logOneAdd X)`, where `logOneAdd X` is the integral of `(1 + s • X)⁻¹ * X`. -/
-lemma integral_trace_mul_inv_one_add_smul_mul (hX : ‖X‖ ≤ 2⁻¹) (D : Matrix n n ℂ) :
-    ∫ s : ℝ in 0..1, (D * ((1 + s • X)⁻¹ * X)).trace = (D * logOneAdd X).trace :=
-  -- The continuous linear form `M ↦ tr (D * M)` commutes with the integral.
-  (traceLinearMap n ℂ ℂ ∘ₗ .mulLeft ℂ D).toContinuousLinearMap.intervalIntegral_comp_comm
-    (continuousOn_inv_one_add_smul_mul hX).intervalIntegrable
+open MeasureTheory in
+/-- An element commuting with the values of an algebra-valued function almost everywhere on an
+interval commutes with its integral. -/
+lemma commute_intervalIntegral {A : Type*} [NormedRing A] [NormedAlgebra ℝ A] [CompleteSpace A]
+    {c : A} {G : ℝ → A} {a b : ℝ}
+    (hc : ∀ᵐ s ∂volume.restrict (Set.uIoc a b), Commute c (G s)) :
+    Commute c (∫ s in a..b, G s) := by
+  by_cases hG : IntervalIntegrable G volume a b
+  · calc c * ∫ s in a..b, G s = ∫ s in a..b, c * G s :=
+          ((ContinuousLinearMap.mul ℝ _ c).intervalIntegral_comp_comm hG).symm
+      _ = ∫ s in a..b, G s * c := intervalIntegral.integral_congr_ae_restrict hc
+      _ = (∫ s in a..b, G s) * c :=
+          ((ContinuousLinearMap.mul ℝ _).flip c).intervalIntegral_comp_comm hG
+  · rw [intervalIntegral.integral_undef hG]
+    exact Commute.zero_right c
 
 /-- If `L` has derivative `L'` at `s` and `L s` commutes with `L t` for all `t ∈ S`, then
 `exp (-L t)` has derivative `exp (-L s) * -L'` at `s` within `S`. -/
@@ -202,30 +154,74 @@ lemma hasDerivWithinAt_exp_neg_of_commute {L : ℝ → Matrix n n ℂ} {L' : Mat
   rw [← Matrix.exp_add_of_commute _ _ ((Commute.refl _).sub_right (h_comm t ht)).neg_left,
     neg_add_eq_sub, sub_sub_cancel_left]
 
+/-- The logarithm of `1 + X`, as the integral of `(1 + s • X)⁻¹ * X` over `[0, 1]`. -/
+def logOneAdd (X : Matrix n n ℂ) : Matrix n n ℂ := ∫ s : ℝ in 0..1, (1 + s • X)⁻¹ * X
+
+section LogOneAdd
+
+variable (hX : ‖X‖ ≤ 2⁻¹)
+include hX
+
+/-- For `‖X‖ ≤ 1 / 2` and `s ∈ [0, 1]`, `(1 + s • X).det` is nonzero. -/
+lemma det_one_add_smul_ne_zero {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) : (1 + s • X).det ≠ 0 :=
+  det_one_add_ne_zero ((norm_smul_le_of_le_one s hX hs).trans_lt two_inv_lt_one)
+
+/-- For `‖X‖ ≤ 1 / 2` the integrand of `logOneAdd X` is continuous at every point of `[0, 1]`. -/
+lemma continuousAt_inv_one_add_smul_mul {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    ContinuousAt (fun t : ℝ ↦ (1 + t • X)⁻¹ * X) s := by
+  simp only [Matrix.inv_def, Ring.inverse_eq_inv']
+  fun_prop (disch := exact det_one_add_smul_ne_zero hX hs)
+
+/-- For `‖X‖ ≤ 1 / 2` the integrand of `logOneAdd X` is continuous on `[0, 1]`. -/
+lemma continuousOn_inv_one_add_smul_mul :
+    ContinuousOn (fun s : ℝ ↦ (1 + s • X)⁻¹ * X) (Set.uIcc 0 1) :=
+  fun _ hs ↦ (continuousAt_inv_one_add_smul_mul hX (by simpa using hs)).continuousWithinAt
+
+/-- For `‖X‖ ≤ 1 / 2` and `0 ≤ s ≤ 1` the integral of `(1 + u • X)⁻¹ * X` over `[0, t]` has
+derivative `(1 + s • X)⁻¹ * X` at `t = s`. -/
+lemma hasDerivAt_integral_inv_one_add_smul_mul {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    HasDerivAt (fun t : ℝ ↦ ∫ u : ℝ in 0..t, (1 + u • X)⁻¹ * X) ((1 + s • X)⁻¹ * X) s := by
+  have h_meas : MeasureTheory.AEStronglyMeasurable (fun u : ℝ ↦ (1 + u • X)⁻¹ * X) := by
+    simp only [Matrix.inv_def, Ring.inverse_eq_inv']
+    fun_prop
+  exact integral_hasDerivAt_right ((continuousOn_inv_one_add_smul_mul hX).mono
+      (Set.uIcc_subset_uIcc_left (by simpa using hs))).intervalIntegrable
+    ⟨Set.univ, Filter.univ_mem, h_meas.restrict⟩ (continuousAt_inv_one_add_smul_mul hX hs)
+
+/-- For `‖X‖ ≤ 1 / 2` the function `s ↦ tr (D * (1 + s • X)⁻¹ * X)` is integrable on `[0, 1]`. -/
+lemma intervalIntegrable_trace_mul_inv_one_add_smul_mul (D : Matrix n n ℂ) :
+    IntervalIntegrable (fun s : ℝ ↦ (D * ((1 + s • X)⁻¹ * X)).trace) MeasureTheory.volume 0 1 :=
+  (continuous_id.matrix_trace.comp_continuousOn'
+    (continuousOn_const.mul (continuousOn_inv_one_add_smul_mul hX))).intervalIntegrable
+
+/-- For `‖X‖ ≤ 1 / 2` the integral of `s ↦ tr (D * (1 + s • X)⁻¹ * X)` over `[0, 1]` is
+`tr (D * logOneAdd X)`, where `logOneAdd X` is the integral of `(1 + s • X)⁻¹ * X`. -/
+lemma integral_trace_mul_inv_one_add_smul_mul (D : Matrix n n ℂ) :
+    ∫ s : ℝ in 0..1, (D * ((1 + s • X)⁻¹ * X)).trace = (D * logOneAdd X).trace :=
+  -- The continuous linear form `M ↦ tr (D * M)` commutes with the integral.
+  (traceLinearMap n ℂ ℂ ∘ₗ .mulLeft ℂ D).toContinuousLinearMap.intervalIntegral_comp_comm
+    (continuousOn_inv_one_add_smul_mul hX).intervalIntegrable
+
 /-- For `‖X‖ ≤ 1 / 2` and `0 ≤ s ≤ 1` the matrix `(1 + s • X)⁻¹ * X` times `1 + s • X` is `X`. -/
-lemma inv_one_add_smul_mul_mul_one_add_smul (hX : ‖X‖ ≤ 2⁻¹) {s : ℝ}
-    (hs : s ∈ Set.Icc (0 : ℝ) 1) : (1 + s • X)⁻¹ * X * (1 + s • X) = X := by
+lemma inv_one_add_smul_mul_mul_one_add_smul {s : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) :
+    (1 + s • X)⁻¹ * X * (1 + s • X) = X := by
   rw [← (commute_inv_one_add_smul (.refl X) s).eq, mul_assoc,
     nonsing_inv_mul _ (det_one_add_smul_ne_zero hX hs).isUnit, mul_one]
 
 /-- If the Hilbert–Schmidt norm of `X` is at most `1 / 2`, then `logOneAdd X`, the integral of
 `(1 + s • X)⁻¹ * X` over `[0, 1]`, is a logarithm of `1 + X`. -/
-lemma exp_logOneAdd (hX : ‖X‖ ≤ 2⁻¹) : NormedSpace.exp (logOneAdd X) = 1 + X := by
+lemma exp_logOneAdd : NormedSpace.exp (logOneAdd X) = 1 + X := by
   -- Put `G s = (1 + s X)⁻¹ X` and `L t = ∫ G over [0, t]`. All these matrices commute, so
   -- `exp (-L t) * (1 + t X)` has derivative zero on `[0, 1]`.
   let G (s : ℝ) : Matrix n n ℂ := (1 + s • X)⁻¹ * X
   let L (t : ℝ) : Matrix n n ℂ := ∫ s in 0..t, G s
-  have hL_comm {Y : Matrix n n ℂ} (hY : Commute Y X) {t : ℝ} (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-      Commute Y (L t) :=
-    commute_intervalIntegral ((continuousOn_inv_one_add_smul_mul hX).mono
-      (Set.uIcc_subset_uIcc_left (by simpa using ht)))
-      fun s ↦ (commute_inv_one_add_smul hY s).mul_right hY
-  have hLL {s t : ℝ} (hs : s ∈ Set.Icc (0 : ℝ) 1) (ht : t ∈ Set.Icc (0 : ℝ) 1) :
-      Commute (L s) (L t) := hL_comm (hL_comm (.refl X) hs).symm ht
+  have hL_comm {Y : Matrix n n ℂ} (hY : Commute Y X) (t : ℝ) : Commute Y (L t) :=
+    commute_intervalIntegral (.of_forall fun s ↦ (commute_inv_one_add_smul hY s).mul_right hY)
+  have hLL (s t : ℝ) : Commute (L s) (L t) := hL_comm (hL_comm (.refl X) s).symm t
   have h_exp (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) : HasDerivWithinAt
       (fun t ↦ NormedSpace.exp (-L t)) (NormedSpace.exp (-L s) * -G s) (Set.Icc 0 1) s :=
     hasDerivWithinAt_exp_neg_of_commute (hasDerivAt_integral_inv_one_add_smul_mul hX hs)
-      fun _ ht ↦ hLL hs ht
+      fun t _ ↦ hLL s t
   have h_deriv (s : ℝ) (hs : s ∈ Set.Icc (0 : ℝ) 1) : HasDerivWithinAt
       (fun t ↦ NormedSpace.exp (-L t) * (1 + t • X)) 0 (Set.Icc 0 1) s := by
     have h_line : HasDerivAt (fun t : ℝ ↦ 1 + t • X) X s := by
@@ -241,19 +237,20 @@ lemma exp_logOneAdd (hX : ‖X‖ ≤ 2⁻¹) : NormedSpace.exp (logOneAdd X) = 
     simp [← Matrix.exp_add_of_commute _ _ (Commute.refl (logOneAdd X)).neg_right]
   exact left_inv_eq_right_inv h_exp_inv (by simpa [L, G, logOneAdd] using h_const)
 
-lemma det_one_add_eq_exp_trace_logOneAdd (hX : ‖X‖ ≤ 2⁻¹) :
-    (1 + X).det = cexp (logOneAdd X).trace := by
+lemma det_one_add_eq_exp_trace_logOneAdd : (1 + X).det = cexp (logOneAdd X).trace := by
   rw [← exp_logOneAdd hX, Matrix.det_exp, ← Complex.exp_eq_exp_ℂ]
 
 /-- If `X` has Hilbert–Schmidt norm at most `1 / 2`, then `logOneAdd X`, the integral of
 `(1 + s • X)⁻¹ * X` over `[0, 1]`, has norm at most `2 * ‖X‖`. -/
-lemma norm_logOneAdd_le (hX : ‖X‖ ≤ 2⁻¹) : ‖logOneAdd X‖ ≤ 2 * ‖X‖ := by
+lemma norm_logOneAdd_le : ‖logOneAdd X‖ ≤ 2 * ‖X‖ := by
   have h_integrand (s : ℝ) (hs : s ∈ Set.uIoc (0 : ℝ) 1) : ‖(1 + s • X)⁻¹ * X‖ ≤ 2 * ‖X‖ := by
     have h_smul : ‖s • X‖ ≤ 2⁻¹ := norm_smul_le_of_le_one s hX (by grind)
     have h_near : ‖(1 + s • X)⁻¹ - 1‖ ≤ 1 := by linarith [norm_inv_one_add_sub_one_le h_smul]
     calc ‖(1 + s • X)⁻¹ * X‖ = ‖X + ((1 + s • X)⁻¹ - 1) * X‖ := by simp [sub_one_mul]
       _ ≤ 2 * ‖X‖ := by grw [norm_add_le, norm_mul_le, h_near, one_mul, two_mul]
   simpa [logOneAdd] using norm_integral_le_of_norm_le_const h_integrand
+
+end LogOneAdd
 
 /-- If `P` is an orthogonal projection and `X` has Hilbert–Schmidt norm at most `ρ`, then so has
 `P * X`. -/

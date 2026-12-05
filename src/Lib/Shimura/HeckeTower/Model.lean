@@ -63,6 +63,8 @@ See also `Lib.Shimura.IntegralModel.TowerExistence`, `Lib.Shimura.Uniformisation
 
 noncomputable section
 
+open NumberField CategoryTheory Module
+
 /-!
 ## The tower of varieties and its required properties
 
@@ -75,7 +77,7 @@ vectors), with isomorphisms `New.Variety.ModuliPoint.IsLevelIso` and the action 
 
 section Model
 
-open NumberField CategoryTheory AlgebraicGeometry Fintype Module
+open AlgebraicGeometry Fintype
 
 /-- The tower of Kuga–Sato varieties over `R`, given by a list of properties. A level `i` is a
 finite set of pairs (non-zero integer of `E`, element of `New.Variety.GUPlus`), ordered by
@@ -176,7 +178,7 @@ end Model
 
 section LocalHecke
 
-open NumberField Matrix CategoryTheory Set Module WithZero Valued
+open Matrix Set WithZero Valued
 
 namespace New.Variety
 
@@ -306,7 +308,7 @@ lemma conjAtSplit_dualComponent_mem_levelGU (h_notMem : 𝔑 ∉ (star w.val).as
     conjAtSplit_mem_intGL_iff.mpr ((invTransposeGL_mem_intGL _).mpr (mem_intGL_Ô.mp hκ_int _))
   -- At a place `u` containing `𝔑` the element agrees with `κ` (if `u = w`) or with `1`, since
   -- `u ≠ star w` by `h_notMem`.
-  refine mem_levelGU_of_map_evalAt_eq (conjAtSplit_mem_GU _) h_int fun u hu ↦ ?_
+  refine mem_levelGU_of_map_evalAt_eq (conjAtSplit_mem_GU _) h_int fun u _ ↦ ?_
   by_cases huw : w = u
   · subst huw
     exact ⟨κ, hκ, evalAt_conjAtSplit _⟩
@@ -450,7 +452,7 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
       (hg : ∀ i j : n, v (a w * g i j) ≤ 1) (i j : n) :
       a * singleGL _ g i j ∈ Ô E := by
     rw [mem_Ô, ← and_forall_ne w.val]
-    by_cases h_ij : i = j <;> simp_all [singleGL, mem_Ô]
+    by_cases i = j <;> simp_all [singleGL, mem_Ô]
   -- `q` is integral, and its image in the adeles of `E` is not a unit at `w`.
   have h_loc_mem : ((locIdele w.val (uniformizer w.val) : (𝔸f E)ˣ) : 𝔸f E) ∈ Ô E := by
     simp +decide +contextual [mem_Ô, ← and_forall_ne w.val]
@@ -751,8 +753,8 @@ the group of its sections. `New.AdelicTorsion E n` is the module `(𝔸f E / Ô 
 
 namespace New
 
-open CategoryTheory AlgebraicGeometry AddSubgroup NumberField Submodule Variety FractionalIdeal
-  Module LinearMap Ideal Nat MonoidalCategory
+open AlgebraicGeometry AddSubgroup Submodule Variety FractionalIdeal LinearMap Ideal Nat
+  MonoidalCategory
 
 section
 
@@ -842,7 +844,7 @@ end New
 
 section TowerLevels
 
-open NumberField Subgroup Submodule nonZeroDivisors
+open Subgroup Submodule nonZeroDivisors
 
 namespace New.Variety
 
@@ -864,7 +866,7 @@ lemma exists_level_conj_mem (h𝔑 : 𝔑 ≠ 0) (s : Finset ((𝓞 E)⁰ × GUP
       (x.2 : GL n (𝔸f E))⁻¹ * k * x.2 ∈ levelGU n 𝔑 ⊓ levelGU n x.1 := by
   -- Each condition on `k` is open and holds at `k = 1`, so the finitely many of them hold on a
   -- congruence subgroup of some non-zero integer level `M`.
-  obtain ⟨M, hM, hL⟩ := exists_congruenceGL_subset <| (insert 1 s).eventually_all.mpr fun x _ ↦
+  obtain ⟨M, _, hL⟩ := exists_congruenceGL_subset <| (insert 1 s).eventually_all.mpr fun x _ ↦
     ContinuousAt.preimage_mem_nhds (f := fun k : GL n (𝔸f E) ↦ (x.2 : GL n (𝔸f E))⁻¹ * k * x.2)
       (by fun_prop) <| ((isOpen_congruenceGL_span h𝔑).inter
         (isOpen_congruenceGL_span (show (x.1 : 𝓞 E) ≠ 0 by simp))).mem_nhds (by simp)

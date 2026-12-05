@@ -79,12 +79,12 @@ abbrev gridModulus : Modulus D.E := D.twistModulus ϑ D.natB
 
 lemma gridModulus_one_ideal : (D.gridModulus 1).ideal = span {D.gridLevelGen} := by
   -- the trivial twist has no places, so its modulus is the untwisted one
-  rw [show (D.gridModulus 1).ideal = (D.untwistedModulus D.natB).ideal by rfl',
+  rw [show (D.gridModulus 1).ideal = (D.untwistedModulus D.natB).ideal from mul_one _,
     D.ideal_untwistedModulus_eq_span]
 
 /-- The twist whose places divide `New.Data.triangleModulus`: `ϑ` in the grid `false`, the trivial
 twist in the grid `true`. -/
-abbrev triangleTwist (ϑ : D.MFoldTwist) : Bool → D.MFoldTwist
+abbrev triangleTwist : Bool → D.MFoldTwist
   | false => ϑ
   | true => 1
 
@@ -111,7 +111,7 @@ abbrev triangleModulus (z : Bool) (ϑ : D.MFoldTwist) : Modulus D.E :=
 product of the chosen places, and `b = D.natB ≥ 1`. The triangle modulus of grid `z`, which is
 `ϖ Q` for `z = false` (grid `Y`) and `ϖ ^ b` for `z = true` (grid `Ỹ`), divides the grid modulus
 `ϖ ^ b Q`; this is stated as an inclusion of ideals. -/
-lemma gridModulus_ideal_le_triangleModulus_ideal (ϑ : D.MFoldTwist) (z : Bool) :
+lemma gridModulus_ideal_le_triangleModulus_ideal (z : Bool) :
     (gridModulus ϑ).ideal ≤ (triangleModulus z ϑ).ideal := by
   let M : Ideal (NumberField.RingOfIntegers D.E) :=
     ∏ i : (k : Fin 2) × D.ChosenPlace k, (D.chosenPlace i).asIdeal
@@ -246,7 +246,7 @@ instance gridChar_hasWeight :
 `ϑ x` of `m`-fold twists, is an edge family (`IsEdgeFamily`). The real Schwartz datum is the Fock
 vector of `gridHarmonic`, a harmonic polynomial that is a highest weight vector for the lowest
 `K`-types of both parameters. -/
-lemma isEdgeFamily_grid_succ_left {z : Bool} {i j : ℕ} {I : Type} (ϑ : I → D.MFoldTwist)
+lemma isEdgeFamily_grid_succ_left {I : Type} (ϑ : I → D.MFoldTwist)
     (hi : i + 1 ≤ D.m) (hj : j ≤ D.m) :
     IsEdgeFamily (fun x : I ↦ gridChar (ϑ x) z i) (D.gridKernel z i j)
       (D.gridKernel z (i + 1) j) true (D.gridHarmonic 0 true z i z i j (i + 1) j) :=
@@ -257,7 +257,7 @@ lemma isEdgeFamily_grid_succ_left {z : Bool} {i j : ℕ} {I : Type} (ϑ : I → 
 
 /-- The step from the node `(i, j)` to `(i, j + 1)` of grid `z`, for `i, j + 1 ≤ m` and a family
 `ϑ x` of `m`-fold twists, is an edge family (`IsEdgeFamily`). -/
-lemma isEdgeFamily_grid_succ_right {z : Bool} {i j : ℕ} {I : Type} (ϑ : I → D.MFoldTwist)
+lemma isEdgeFamily_grid_succ_right {I : Type} (ϑ : I → D.MFoldTwist)
     (hi : i ≤ D.m) (hj : j + 1 ≤ D.m) :
     IsEdgeFamily (fun x : I ↦ gridChar (ϑ x) (!z) j) (D.gridKernel z i j)
       (D.gridKernel z i (j + 1)) false (D.gridHarmonic 0 false (!z) j z i j i (j + 1)) :=
@@ -370,8 +370,7 @@ the places of the twist `ϑ`. The family `ψ = gridTamePart ϑ c l` of character
 fields is `ω ^ (l + 1)`, times the tame part of `ϑ ^ (l + 1)` if `c` is true, where
 `ω = D.chiMLocal` is a fixed family that is trivial outside the chosen places. The index type `n`
 of the character is unrelated to `n'` and does not affect the value. -/
-lemma gridChar_det {ϑ : D.MFoldTwist} (c : Bool) (l : ℕ) (n : Type) [Fintype n]
-    {n' : Type} [Fintype n'] [DecidableEq n'] (s : n' → ℤˣ) (k : stdLevel D.E n') :
+lemma gridChar_det {n' : Type} [Fintype n'] [DecidableEq n'] (s : n' → ℤˣ) (k : stdLevel D.E n') :
     (gridChar ϑ c l n).val (G.det (s := s) (1, k.val)) =
       (gridModulus ϑ).charOfTamePart (gridTamePart ϑ c l)
         ((gridModulus ϑ).reductionGL k).val.det := by
@@ -387,8 +386,7 @@ the trivial twist, and let `n` be the basis index set of the node `(z, a, b)`. T
 `levelIndex ϑ z a b` is the index in `GL_n(O_E / 𝔪)` of the level `nodeLevel` of the node. In the
 grid `Ỹ` (`z = true`), and in the grid `Y` for `a ≠ 0`, this level is the kernel of reduction modulo
 `𝔟`, and the index is the order of `GL_n(O_E / 𝔟)`. -/
-lemma levelIndex_eq_card_GL_untwisted {ϑ : D.MFoldTwist} {z : Bool} {a b : ℕ}
-    (h_node : z = true ∨ a ≠ 0) :
+lemma levelIndex_eq_card_GL_untwisted (h_node : z = true ∨ a ≠ 0) :
     levelIndex ϑ z a b = card (GL (D.GridIndex z a b) (D.gridModulus 1).ResidueRing) := by
   -- away from the `Y_b` the level is the kernel of reduction modulo `𝔟`, which is onto,
   -- so the index is the order of the target
@@ -420,18 +418,20 @@ namespace New
 
 open Fintype Finset Function
 
-/-- `z` is a sum of at most `N` roots of unity. -/
-def IsSumOfRootsOfUnity (N : ℕ) (z : ℂ) : Prop :=
-  ∃ s : Multiset ℂ, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = z
+/-- `z` is a sum of at most `N` roots of unity (elements of finite multiplicative order). -/
+def IsSumOfRootsOfUnity {R : Type*} [Semiring R] (N : ℕ) (z : R) : Prop :=
+  ∃ s : Multiset R, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = z
 
 namespace IsSumOfRootsOfUnity
 
-variable {N N' : ℕ} {z u : ℂ}
+section
+
+variable {R : Type*} [Semiring R] {N N' : ℕ} {z u : R}
 
 /-- Zero is a sum of at most `N` roots of unity. -/
-lemma zero : IsSumOfRootsOfUnity N 0 := ⟨0, by simp, by simp, rfl⟩
+lemma zero : IsSumOfRootsOfUnity (R := R) N 0 := ⟨0, by simp, by simp, rfl⟩
 
-/-- A number of finite order is a sum of at most `1` root of unity. -/
+/-- An element of finite order is a sum of at most `1` root of unity. -/
 lemma of_isOfFinOrder (hu : IsOfFinOrder u) : IsSumOfRootsOfUnity 1 u :=
   ⟨{u}, by simp, by simpa using hu, by simp⟩
 
@@ -439,21 +439,12 @@ lemma of_isOfFinOrder (hu : IsOfFinOrder u) : IsSumOfRootsOfUnity 1 u :=
 lemma mono (hz : IsSumOfRootsOfUnity N z) (hN : N ≤ N') : IsSumOfRootsOfUnity N' z :=
   hz.imp fun _ hs ↦ ⟨hs.1.trans hN, hs.2⟩
 
-/-- Multiplying a sum of at most `N` roots of unity by a number of finite order gives a sum of at
-most `N` roots of unity. -/
-lemma mul_left (hz : IsSumOfRootsOfUnity N z) (hu : IsOfFinOrder u) :
-    IsSumOfRootsOfUnity N (u * z) := by
-  obtain ⟨s, h_card, h_root, rfl⟩ := hz
-  refine ⟨s.map (u * ·), by simpa using h_card, ?_, by
-    rw [Multiset.sum_map_mul_left, Multiset.map_id']⟩
-  simpa using fun d hd ↦ hu.mul (h_root d hd)
-
-/-- A sum over a finite type `X` of numbers that are sums of at most `N` roots of unity is a sum of
-at most `card X * N` roots of unity. -/
-lemma sum {X : Type*} [Fintype X] {f : X → ℂ} (hf : ∀ x : X, IsSumOfRootsOfUnity N (f x)) :
+/-- A sum over a finite type `X` of elements that are sums of at most `N` roots of unity is a sum
+of at most `card X * N` roots of unity. -/
+lemma sum {X : Type*} [Fintype X] {f : X → R} (hf : ∀ x : X, IsSumOfRootsOfUnity N (f x)) :
     IsSumOfRootsOfUnity (card X * N) (∑ x : X, f x) := by
   have h_exists : ∀ x : X,
-      ∃ s : Multiset ℂ, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = f x := hf
+      ∃ s : Multiset R, s.card ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = f x := hf
   choose s h_card h_root h_sum using h_exists
   refine ⟨∑ x : X, s x, ?_, fun c hc ↦ ?_, by simp [Multiset.sum_sum, h_sum]⟩
   · simpa [Multiset.card_sum] using sum_le_card_nsmul univ _ N fun x _ ↦ h_card x
@@ -463,17 +454,25 @@ lemma sum {X : Type*} [Fintype X] {f : X → ℂ} (hf : ∀ x : X, IsSumOfRootsO
 open Pointwise in
 /-- Let `z` be a sum of at most `N` roots of unity. If a set contains `0` and all multiples of `a`
 by roots of unity, then `z * a` is a sum of `N` of its elements. -/
-lemma mul_mem_nsmul (hz : IsSumOfRootsOfUnity N z) {a : ℂ} {A : Set ℂ} (h_zero : 0 ∈ A)
-    (ha : ∀ c : ℂ, IsOfFinOrder c → c * a ∈ A) : z * a ∈ N • A := by
+lemma mul_mem_nsmul (hz : IsSumOfRootsOfUnity N z) {a : R} {A : Set R} (h_zero : 0 ∈ A)
+    (ha : ∀ c : R, IsOfFinOrder c → c * a ∈ A) : z * a ∈ N • A := by
   obtain ⟨s, h_card, h_root, rfl⟩ := hz
-  have h_mem (t : Multiset ℂ) (ht : ∀ c ∈ t, IsOfFinOrder c) : t.sum * a ∈ t.card • A := by
-    induction t using Multiset.induction_on with
-    | empty => simp
-    | cons c t ih =>
-      obtain ⟨hc, ht'⟩ := Multiset.forall_mem_cons.1 ht
-      rw [Multiset.sum_cons, add_mul, Multiset.card_cons, succ_nsmul']
-      exact Set.add_mem_add (ha c hc) (ih ht')
-  exact Set.nsmul_subset_nsmul_right h_zero h_card (h_mem s h_root)
+  have h_mem : s.sum * a ∈ s.card • A := by
+    simpa [Multiset.sum_map_mul_right, Multiset.sum_replicate] using
+      Set.multiset_sum_mem_multiset_sum s (fun _ ↦ A) (· * a) fun c hc ↦ ha c (h_root c hc)
+  exact Set.nsmul_subset_nsmul_right h_zero h_card h_mem
+
+end
+
+/-- Multiplying a sum of at most `N` roots of unity by an element of finite order gives a sum of at
+most `N` roots of unity. -/
+lemma mul_left {R : Type*} [CommSemiring R] {N : ℕ} {z u : R} (hz : IsSumOfRootsOfUnity N z)
+    (hu : IsOfFinOrder u) :
+    IsSumOfRootsOfUnity N (u * z) := by
+  obtain ⟨s, h_card, h_root, rfl⟩ := hz
+  refine ⟨s.map (u * ·), by simpa using h_card, ?_, by
+    rw [Multiset.sum_map_mul_left, Multiset.map_id']⟩
+  simpa using fun d hd ↦ hu.mul (h_root d hd)
 
 end IsSumOfRootsOfUnity
 

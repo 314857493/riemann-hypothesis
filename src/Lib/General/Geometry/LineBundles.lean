@@ -291,7 +291,7 @@ lemma LandsIn.exists_lift {t : Y ⟶ X} (ht : LandsIn t U) : ∃ t' : Y ⟶ U, t
   ⟨Y.topIso.inv ≫ t.resLE U ⊤ ht, by
     rw [assoc, t.resLE_comp_ι ht, Scheme.toIso_inv_ι_assoc]⟩
 
-lemma landsIn_iInf {V : κ → X.Opens} (p : Y ⟶ X) [Finite κ] :
+lemma landsIn_iInf {V : κ → X.Opens} [Finite κ] :
     LandsIn p (iInf V) ↔ ∀ a : κ, LandsIn p (V a) := by simp [LandsIn, ← coe_inj, coe_iInf]
 
 /-! ### Testing and gluing on a cover -/
@@ -548,23 +548,26 @@ namespace IsRegularOn
 
 /-! ### Regular functions -/
 
+variable (hf : f.IsRegularOn U)
+include hf
+
 /-- A function that is regular on `U` agrees, at the points of `U`, with the function of a section
 over `U`. -/
-lemma exists_ofSection (hf : f.IsRegularOn U) :
+lemma exists_ofSection :
     ∃ s : Γ(X, U), ∀ (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t U → ofSection s A t = f A t := by
   -- this is descent along the identity of `X`, with the cover of `X` by one open
   simpa using exists_ofSection_glue (𝟙 X) isOpenCover_top (fun _ ↦ f)
     (fun _ ↦ by simpa [IsRegularOn] using hf) (by simp +contextual)
 
 /-- If `f` is regular on `U`, its pull-back along `p : Y ⟶ X` is regular on the preimage of `U`. -/
-lemma pull (hf : f.IsRegularOn U) : (f.pull p).IsRegularOn (p ⁻¹ᵁ U) := by aesop_cat
+lemma pull : (f.pull p).IsRegularOn (p ⁻¹ᵁ U) := by aesop_cat
 
 /-- A function that is regular on `U` is regular on every smaller open `V ≤ U`. -/
-lemma mono (hf : f.IsRegularOn U) {V : X.Opens} (h_le : V ≤ U) : f.IsRegularOn V :=
+lemma mono {V : X.Opens} (h_le : V ≤ U) : f.IsRegularOn V :=
   fun _ _ φ t ht ↦ hf φ t (ht.mono h_le)
 
 /-- The product of a function regular on `U` and one regular on `V` is regular on `U ⊓ V`. -/
-lemma mul (hf : f.IsRegularOn U) {V : X.Opens} (hg : g.IsRegularOn V) :
+lemma mul {V : X.Opens} (hg : g.IsRegularOn V) :
     (f * g).IsRegularOn (U ⊓ V) := by
   intro A B φ t ht
   obtain ⟨htU, htV⟩ : LandsIn t U ∧ LandsIn t V := landsIn_inf.1 ht
@@ -573,8 +576,8 @@ lemma mul (hf : f.IsRegularOn U) {V : X.Opens} (hg : g.IsRegularOn V) :
 /-- Let `p : Y ⟶ X` be quasi-compact and scheme-theoretically dominant, and let `V` be an open
 cover of `Y`. Functions `f`, `g` regular on `U` agree at the points of `U` if their pull-backs
 agree at the points of each `p ⁻¹ᵁ U ⊓ V a`. -/
-lemma ext_of_dominant_of_isOpenCover (p : Y ⟶ X) [IsSchemeTheoreticallyDominant p]
-    [QuasiCompact p] (hf : f.IsRegularOn U) (hg : g.IsRegularOn U)
+lemma ext_of_dominant_of_isOpenCover [IsSchemeTheoreticallyDominant p]
+    [QuasiCompact p] (hg : g.IsRegularOn U)
     {V : κ → Y.Opens} (hV : IsOpenCover V)
     (h : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Y), LandsIn (t ≫ p) U → LandsIn t (V a) →
       f A (t ≫ p) = g A (t ≫ p))
@@ -590,14 +593,15 @@ lemma ext_of_dominant_of_isOpenCover (p : Y ⟶ X) [IsSchemeTheoreticallyDominan
     -- germs are values at the point `Spec 𝒪_x → Y`, where `h` applies
     change Y.presheaf.germ (p ⁻¹ᵁ U) x hx (p.app U s) = Y.presheaf.germ (p ⁻¹ᵁ U) x hx (p.app U s')
     rw [← ofSection_fromSpecStalk hx, ← ofSection_fromSpecStalk hx, app_eq_appLE,
-      ofSection_appLE p le_rfl s in_U, ofSection_appLE p le_rfl s' in_U, hs _ _ in_U, hs' _ _ in_U]
+      ofSection_appLE p le_rfl s in_U, ofSection_appLE p le_rfl s' in_U,
+      hs _ (Y.fromSpecStalk x ≫ p) in_U, hs' _ (Y.fromSpecStalk x ≫ p) in_U]
     exact h a _ _ in_U ha
   rw [← hs A t ht, ← hs' A t ht, sections_eq]
 
 /-- Let `p : Y ⟶ X` be quasi-compact and scheme-theoretically dominant, and let `M` be a line
 bundle on `Y`. Functions `f`, `g` regular on `U` agree at the points of `U` if their pull-backs
 agree at the points of each `p ⁻¹ᵁ U ⊓ M.opens a`. -/
-lemma ext_of_dominant (p : Y ⟶ X) (hf : f.IsRegularOn U) (hg : g.IsRegularOn U)
+lemma ext_of_dominant (hg : g.IsRegularOn U)
     (M : LineBundle Y κ) [IsSchemeTheoreticallyDominant p] [QuasiCompact p]
     (h : ∀ (a : κ) (A : CommRingCat) (t : Spec A ⟶ Y), LandsIn (t ≫ p) U → LandsIn t (M.opens a) →
       f A (t ≫ p) = g A (t ≫ p))
@@ -627,17 +631,23 @@ variable {X Y Z : Scheme} {ι κ : Type}
 
 namespace LineBundle
 
+section Transition
+
+variable {i j : ι} {t : Spec A ⟶ X} (hi : LandsIn t (K.opens i)) (hj : LandsIn t (K.opens j))
+
+include hi hj
+
 /-- At the points of `K.opens i ⊓ K.opens j` the transition functions `K.transition i j` and
 `K.transition j i` of a line bundle are inverse to each other. -/
-lemma transition_mul_transition {i j : ι} {t : Spec A ⟶ X} (hi : LandsIn t (K.opens i))
-    (hj : LandsIn t (K.opens j)) : K.transition i j A t * K.transition j i A t = 1 := by
+lemma transition_mul_transition : K.transition i j A t * K.transition j i A t = 1 := by
   rw [K.transition_trans i j i A t hi hj hi, K.transition_self i A t hi]
 
 /-- A transition function `K.transition i j` of a line bundle is a unit at the points of
 `K.opens i ⊓ K.opens j`. -/
-lemma isUnit_transition {i j : ι} {t : Spec A ⟶ X} (hi : LandsIn t (K.opens i))
-    (hj : LandsIn t (K.opens j)) : IsUnit (K.transition i j A t) :=
+lemma isUnit_transition : IsUnit (K.transition i j A t) :=
   IsUnit.of_mul_eq_one (K.transition j i A t) (transition_mul_transition K hi hj)
+
+end Transition
 
 /-- Pulling back along `q ≫ p` is pulling back along `p`, then along `q`. -/
 @[simp]
@@ -726,7 +736,7 @@ lemma exists_isSection_eq_mul (π : Y ⟶ X) [Flat π] [Surjective π] [QuasiCom
 
 /-- Let `p : Y ⟶ X` be surjective. A section `r` of `M` is a frame if its pullback along `p` is
 the product of a frame `u` of the pullback of `M ⊗ L⁻¹` and the pullback of a frame `s` of `L`. -/
-lemma IsSection.isFrame_of_eq_mul (p : Y ⟶ X) [Surjective p] {r : κ → PointFn X}
+lemma IsSection.isFrame_of_eq_mul [Surjective p] {r : κ → PointFn X}
     (hr : M.IsSection r) {u : κ × ι → PointFn Y} (hu : ((M.mul L.inv).pull p).IsFrame u)
     (hs : L.IsFrame s)
     (h_eq : ∀ (i : κ) (a : ι) (A : CommRingCat) (t : Spec A ⟶ Y),
@@ -807,13 +817,18 @@ lemma IsIsomorphic.exists_isFrame (h_iso : L.IsIsomorphic M)
   obtain ⟨r, r_sec, -, r_eq⟩ := exists_isSection_eq_mul (𝟙 X) hu.1 hs.1 (h_fibre := by simp)
   exact ⟨r, r_sec.isFrame_of_eq_mul (𝟙 X) hu hs r_eq⟩
 
+namespace IsFrame
+
+variable (hu : L.IsFrame u)
+include hu
+
 /-- Pulling back a frame of a line bundle gives a frame of the pulled-back bundle. -/
-lemma IsFrame.pull (hu : L.IsFrame u) (p : Y ⟶ X) :
+lemma pull (p : Y ⟶ X) :
     (L.pull p).IsFrame fun i : ι ↦ (u i).pull p :=
   ⟨hu.1.pull p, fun i A t ht ↦ hu.2 i A (t ≫ p) (landsIn_preimage.1 ht)⟩
 
 /-- The pointwise inverse of a frame `u` of `L` is a frame of the dual bundle `L.inv`. -/
-lemma IsFrame.inv (hu : L.IsFrame u) :
+lemma inv :
     L.inv.IsFrame fun (i : ι) (A : CommRingCat) (t : Spec A ⟶ X) ↦ inverse (u i A t) := by
   obtain ⟨⟨u_regular, u_eq⟩, u_unit⟩ := hu
   refine ⟨⟨fun i A B φ t ht ↦ ?_, fun i j A t hi hj ↦ ?_⟩,
@@ -829,7 +844,7 @@ lemma IsFrame.inv (hu : L.IsFrame u) :
       -(u j A t * inverse (u j A t)) * transition_mul_transition L hi hj - hj_inv
 
 /-- The products of the values of a frame of `L` and a frame of `M` form a frame of `L.mul M`. -/
-lemma IsFrame.mul (hu : L.IsFrame u) {v : κ → PointFn X} (hv : M.IsFrame v) :
+lemma mul {v : κ → PointFn X} (hv : M.IsFrame v) :
     (L.mul M).IsFrame fun i : ι × κ ↦ u i.1 * v i.2 := by
   refine ⟨hu.1.mul hv.1, ?_⟩
   rintro ⟨a, b⟩ A t hi
@@ -839,7 +854,7 @@ lemma IsFrame.mul (hu : L.IsFrame u) {v : κ → PointFn X} (hv : M.IsFrame v) :
 /-- Let `e : κ → ι` send each open of `M` into an open of `L`, and let the transition function
 `M.transition a b` agree with `L.transition (e a) (e b)` at the points of
 `M.opens a ⊓ M.opens b`. Then a frame `u` of `L` restricts to the frame `u ∘ e` of `M`. -/
-lemma IsFrame.comp_of_le (hu : L.IsFrame u) (e : κ → ι)
+lemma comp_of_le (e : κ → ι)
     (h_le : ∀ a : κ, M.opens a ≤ L.opens (e a))
     (h_transition : ∀ (a b : κ) (A : CommRingCat) (t : Spec A ⟶ X),
       LandsIn t (M.opens a) → LandsIn t (M.opens b) →
@@ -851,22 +866,9 @@ lemma IsFrame.comp_of_le (hu : L.IsFrame u) (e : κ → ι)
   rw [h_transition a b A t ha hb]
   exact u_eq (e a) (e b) A t (ha.mono (h_le a)) (hb.mono (h_le b))
 
-/-- Isomorphism of line bundles is compatible with tensor products: if `L ≅ M` and `N ≅ P`, then
-`L.mul N` is isomorphic to `M.mul P`. -/
-lemma IsIsomorphic.mul {μ ν : Type} {N : LineBundle X μ} {P : LineBundle X ν}
-    (hLM : L.IsIsomorphic M) (hNP : N.IsIsomorphic P) : (L.mul N).IsIsomorphic (M.mul P) := by
-  obtain ⟨u, hu⟩ : ∃ u : ι × κ → PointFn X, (L.mul M.inv).IsFrame u := hLM
-  obtain ⟨v, hv⟩ : ∃ v : μ × ν → PointFn X, (N.mul P.inv).IsFrame v := hNP
-  -- `(L ⊗ N) ⊗ (M ⊗ P)⁻¹` is `(L ⊗ M⁻¹) ⊗ (N ⊗ P⁻¹)` up to reindexing the cover
-  refine ⟨_, (hu.mul hv).comp_of_le (Equiv.prodProdProdComm ι μ κ ν) ?_ ?_⟩
-  · rintro ⟨⟨a, b⟩, c, d⟩
-    simp [inf_inf_inf_comm (L.opens a)]
-  · rintro ⟨⟨a, b⟩, c, d⟩ ⟨⟨a', b'⟩, c', d'⟩ A t - -
-    simp [mul_mul_mul_comm]
-
 /-- If `u` is a frame of `L`, every section `s` of `L` is `c * u` at the points of the cover, for a
 global function `c` on `X`. -/
-lemma IsFrame.exists_eq_mul (hu : L.IsFrame u) (hs : L.IsSection s) :
+lemma exists_eq_mul (hs : L.IsSection s) :
     ∃ c : Γ(X, ⊤), ∀ (i : ι) (A : CommRingCat) (t : Spec A ⟶ X), LandsIn t (L.opens i) →
       s i A t = (ofSection c * u i) A t := by
   -- the quotients `s i / u i` agree on overlaps, so they glue to a global function `c`
@@ -887,6 +889,21 @@ lemma IsFrame.exists_eq_mul (hu : L.IsFrame u) (hs : L.IsSection s) :
   refine ⟨c, fun i A t hi ↦ ?_⟩
   rw [Pi.mul_apply, Pi.mul_apply, hc i A t hi, mul_right_comm,
     inverse_mul_cancel _ (hu.2 i A t hi), one_mul]
+
+end IsFrame
+
+/-- Isomorphism of line bundles is compatible with tensor products: if `L ≅ M` and `N ≅ P`, then
+`L.mul N` is isomorphic to `M.mul P`. -/
+lemma IsIsomorphic.mul {μ ν : Type} {N : LineBundle X μ} {P : LineBundle X ν}
+    (hLM : L.IsIsomorphic M) (hNP : N.IsIsomorphic P) : (L.mul N).IsIsomorphic (M.mul P) := by
+  obtain ⟨u, hu⟩ : ∃ u : ι × κ → PointFn X, (L.mul M.inv).IsFrame u := hLM
+  obtain ⟨v, hv⟩ : ∃ v : μ × ν → PointFn X, (N.mul P.inv).IsFrame v := hNP
+  -- `(L ⊗ N) ⊗ (M ⊗ P)⁻¹` is `(L ⊗ M⁻¹) ⊗ (N ⊗ P⁻¹)` up to reindexing the cover
+  refine ⟨_, (hu.mul hv).comp_of_le (Equiv.prodProdProdComm ι μ κ ν) ?_ ?_⟩
+  · rintro ⟨⟨a, b⟩, c, d⟩
+    simp [inf_inf_inf_comm (L.opens a)]
+  · rintro ⟨⟨a, b⟩, c, d⟩ ⟨⟨a', b'⟩, c', d'⟩ A t - -
+    simp [mul_mul_mul_comm]
 
 end LineBundle
 

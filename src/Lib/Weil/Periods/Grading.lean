@@ -231,7 +231,7 @@ lemma HasDegreeGe.mul {R ι κ : Type*} [NonUnitalNonAssocSemiring R]
     {d d' : ℤ} {y : Matrix ι' ι R} {x : Matrix κ ι' R} (hx : HasDegreeGe w'' w' d x)
     (hy : HasDegreeGe w' w d' y) {e : ℤ} (he : e ≤ d + d') :
     HasDegreeGe w'' w e (x * y) := by
-  refine fun c a hca ↦ Finset.sum_eq_zero fun b _ ↦ ?_
+  refine fun c a _ ↦ Finset.sum_eq_zero fun b _ ↦ ?_
   -- In each term `x c b * y b a` of the entry, one of the two factors vanishes.
   obtain hcb | hcb := lt_or_ge (w'' c) (w' b + d)
   · simp [hx c b hcb]
@@ -281,7 +281,7 @@ lemma hasDegreeGe_two_of_odd {g : G E ε} (hs : Odd s) (hg : g ∈ Y.unipotent) 
     HasDegreeGe Y.gradeOf Y.gradeOf 2 (V.ratCoordMatrix g - 1) := by
   have h_even (i : ι) : Even (Y.gradeOf i) := by
     obtain ⟨x | a, rfl⟩ := Y.indexEquiv.surjective i <;> simp [hs, parity_simps]
-  exact fun i k hik ↦ Y.mem_unipotent.1 hg i k (by grind [h_even i, h_even k])
+  exact fun i k _ ↦ Y.mem_unipotent.1 hg i k (by grind [h_even i, h_even k])
 
 omit [Fintype X] in
 /-- Membership in the Bessel subgroup, by the vanishing of entries of `g - 1`. The vectors of `X`
@@ -305,7 +305,7 @@ unipotent subgroup `Y.unipotent` is contained in the Bessel (Fourier–Jacobi) s
 `Y.besselGroup`. Here `Y.unipotent` consists of the `g` whose matrix in rational coordinates minus 1
 strictly raises grades. -/
 lemma unipotent_le_besselGroup : Y.unipotent ≤ Y.besselGroup := fun _ hg ↦
-  Y.mem_besselGroup_iff_sub_one.2 fun i k _ h_le ↦ Y.mem_unipotent.1 hg i k (by lia)
+  Y.mem_besselGroup_iff_sub_one.2 fun i k _ _ ↦ Y.mem_unipotent.1 hg i k (by lia)
 
 /-- The Bessel group `Y.besselGroup` is closed. -/
 instance isClosed_besselGroup : IsClosed (Y.besselGroup : Set (G E ε)) := by
@@ -415,22 +415,26 @@ variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq �
   [DecidableEq ι'] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] {s s' : ℕ} {ε : ι → ℤˣ}
   {ε' : ι' → ℤˣ} {N : E} (V : Space E ι ε) (V' : Space E ι' ε')
 
+namespace Space
+
 /-- The adjoint J⁻¹yᴴJ' of an adelic map y from the space with Gram matrix J to the space with
 Gram matrix J'. -/
-noncomputable def Space.formAdjoint (y : Matrix ι' ι (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
+noncomputable def formAdjoint (y : Matrix ι' ι (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
   V.J⁻¹.map toAdele * yᴴ * V'.J.map toAdele
 
 /-- Taking the adjoint `formAdjoint` from `V'` to `V` of the adjoint from `V` to `V'` returns
 `x`. -/
-lemma Space.formAdjoint_formAdjoint (x : Matrix ι' ι (𝔸 E)) :
+lemma formAdjoint_formAdjoint (x : Matrix ι' ι (𝔸 E)) :
     V'.formAdjoint V (V.formAdjoint V' x) = x := by
   simp [conjTranspose_nonsing_inv, conjTranspose_J, ← Matrix.mul_assoc, x.mul_assoc, formAdjoint,
     map_J_inv_mul_map_J]
 
 /-- The adjoint of `g y` is the adjoint of `y` times `g⁻¹`, because `g` preserves the form. -/
-lemma Space.formAdjoint_ratCoordMatrix_mul (g : G E ε) (y : Matrix ι ι' (𝔸 E)) :
+lemma formAdjoint_ratCoordMatrix_mul (g : G E ε) (y : Matrix ι ι' (𝔸 E)) :
     V'.formAdjoint V (V.ratCoordMatrix g * y) = V'.formAdjoint V y * V.ratCoordMatrix g⁻¹ := by
   simp [ratCoordMatrix, ← U.form_mul_inv_eq, formAdjoint, Matrix.mul_assoc]
+
+end Space
 
 variable {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s) (Y' : Grading V' N X' s')
 
@@ -445,7 +449,7 @@ lemma gradeOf_stringReversal : ∀ i : ι, Y.gradeOf (Y.stringReversal i) = -Y.g
 /-- For the graded Gram matrix `Gr` over `E` with any constant `M`, a ring homomorphism
 `f : E →+* R` and a matrix `A` over `R`, the entry (i, p) of f(Gr) times `A` is
 f(Gr(i, σi)) · A(σi, p), where σ is the dual index `New.Grading.stringReversal`. -/
-lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [CommRing R] (f : E →+* R) (A : Matrix ι κ R) :
+lemma map_gradedGram_mul_apply {R κ : Type} {M : E} [Semiring R] (f : E →+* R) (A : Matrix ι κ R) :
     ∀ (i : ι) (p : κ), ((gradedGram Y.indexEquiv M).map f * A) i p =
       f (gradedGram Y.indexEquiv M i (Y.stringReversal i)) * A (Y.stringReversal i) p := by
   simp [gradedGram, Matrix.mul_apply, reindex_equiv Y.indexEquiv, apply_ite f, ← Fin.rev_eq_iff,
@@ -523,7 +527,7 @@ lemma mem_besselGroup_iff {g : G E ε} :
 weights: its entry (i, k) is zero when weight(i) < weight(k). -/
 lemma hasDegreeGe_zero_of_mem_besselGroup {g : G E ε} (hg : g ∈ Y.besselGroup) :
     HasDegreeGe Y.gradeOf Y.gradeOf 0 (V.ratCoordMatrix g) := by
-  intro i k hlt
+  intro i k _
   -- Indices of `X` have weight `0`, so they cannot both occur.
   have h_string : (Y.indexEquiv.symm i).isRight ∨ (Y.indexEquiv.symm k).isRight := by
     cases hi : Y.indexEquiv.symm i <;> cases hk : Y.indexEquiv.symm k <;> simp_all [gradeOf]
@@ -797,7 +801,7 @@ class DiscreteSeries.SignFrame (J : outParam (Matrix n n ℂ)) (ε : outParam (n
   gram_eq : matrix.valᴴ * J * matrix.val = signMatrix ε
 
 variable {ε : n → ℤˣ} {A : ℕ} {J : Matrix n n ℂ}
-  {l : HCParam (n := n) ε} [p : SignFrame J ε] [IsHermitianInvolution J]
+  {l : HCParam (n := n) ε} [p : SignFrame J ε]
 
 /-- The isomorphism of topological groups U(J) → U(diag ε), g ↦ p⁻¹gp, for the frame p of
 `New.DiscreteSeries.SignFrame J ε`, so that pᴴJp = diag(ε). -/
@@ -810,10 +814,11 @@ def DiscreteSeries.frameEquiv : U J ≃ₜ* USign ε :=
 `New.DiscreteSeries.SignFrame J ε`, so that pᴴJp = diag(ε). -/
 def HCParam.dsCoeffInFrame (l : HCParam ε) (g : U J) : ℂ := l.dsCoeff (frameEquiv g)
 
-omit [IsHermitianInvolution J] in
 @[fun_prop]
 theorem continuous_dsCoeffInFrame : Continuous l.dsCoeffInFrame := by
   fun_prop [HCParam.dsCoeffInFrame]
+
+variable [IsHermitianInvolution J]
 
 /-- The isomorphism g ↦ P⁻¹gP from U(J) to U(diag ε), for the matrix P of a frame, carries the
 measure `New.haarU` of U(J), which is the `volume` there, to that of U(diag ε). -/
@@ -875,13 +880,13 @@ lemma degreePart_eq_zero {d d' : ℤ} {A : Matrix ι ι (𝔸 E)}
     (hA : HasDegreeGe Y.gradeOf Y.gradeOf d' A) (hd : d < d') : Y.degreePart d A = 0 := by
   refine Matrix.ext fun b a ↦ ?_
   rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ hA b a (by omega)
+  exact fun _ ↦ hA b a (by omega)
 
 omit [Fintype X] in
 lemma degreePart_one {d : ℤ} (hd : d ≠ 0) : Y.degreePart d 1 = 0 := by
   refine Matrix.ext fun b a ↦ ?_
   rw [degreePart_apply, Matrix.zero_apply, ite_eq_right_iff]
-  exact fun h_grade ↦ one_apply_ne (by rintro rfl; omega)
+  exact fun _ ↦ one_apply_ne (by rintro rfl; omega)
 
 omit [Fintype X] in
 /-- If the matrices of `u` and `u'` in rational coordinates differ from `1` by terms raising

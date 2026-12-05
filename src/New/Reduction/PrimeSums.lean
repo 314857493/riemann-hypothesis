@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Bounds
 public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.LevelAndTwists
 import New.Reduction.Data.Sizes
@@ -19,8 +20,8 @@ Notions from other files:
   otherwise; `Λ` is the von Mangoldt function and `chiK d` is the Legendre symbol `(·/d)`.
 * `primeRemainder d q z` is `R_q(z) = ∑_{n ≤ z} λ(n) (1 / n - 1 / z) - log z / φ(q) - c_q` with
   `λ = lambdaKResidueClass d q` and `c_q = (logDerivMean d q 1).re`. The function `logDerivMean d q`
-  is `(∑_ψ (L'/L(quadTwist ψ d) - L'/L(ψ)) - 1) / φ(q)`, summed over the Dirichlet characters `ψ`
-  modulo `q`, where `L = entireL` is the `L`-function made entire.
+  is `(∑_ψ (L'/L(ψ.legendreTwist d) - L'/L(ψ)) - 1) / φ(q)`, summed over the Dirichlet characters
+  `ψ` modulo `q`, where `L = entireL` is the `L`-function made entire.
 * `D.Φ` is the group of the `D.f` infinite places; `D.aPlaces` (`Φ_a`, the `a`-places) are those
   `≡ 1` modulo `q₀`, and `D.bPlaces` (`Φ_b`, the `b`-places) is a set of places `≡ -1` modulo `q₀`.
   The class of a place modulo `q₀` is its image under `P.placeClass`, and `-n τ` stands for
@@ -35,6 +36,8 @@ Notions from other files:
 noncomputable section
 
 open Real Finset
+
+open TauCeti.OneSidedBound (towerDeg)
 
 namespace New
 
@@ -83,7 +86,7 @@ def totalRemainder : ℝ := ∑ τ ∈ D.aPlaces, (D.primeSum D.a τ - D.mainPri
 `E = P.E towerExp`, and `q₁ = P.q₁ towerExp` is the order of the root of unity that generates `E`
 over `K`. -/
 lemma card_aPlaces : #D.aPlaces = towerDeg D.towerExp :=
-  card_placeClass_eq_one_eq_towerDeg (P.q₀.dvd_mul_right (towerDeg D.towerExp))
+  card_placeClass_eq_one_eq_towerDeg (P.q₀_dvd_q₁ _)
 
 /-- The number `f` of all places is the number of `a`-places times `φ(q₀)`. -/
 lemma f_eq_card_aPlaces_mul : D.f = #D.aPlaces * P.q₀.totient := by
@@ -95,7 +98,7 @@ only if `n ≡ 1` modulo `q₀`. -/
 lemma mem_aPlaces_iff_of_mul_mem_bPlaces {n : ℕ} {τ : D.Φ}
     (hτ : D.placeOfInt (-n) * τ ∈ D.bPlaces) :
     τ ∈ D.aPlaces ↔ (n : ZMod P.q₀) = 1 := by
-  have h_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀.dvd_mul_right (towerDeg D.towerExp)
+  have h_dvd : P.q₀ ∣ P.q₁ D.towerExp := P.q₀_dvd_q₁ D.towerExp
   have h_class : P.placeClass h_dvd (D.placeOfInt (-n)) * P.placeClass h_dvd τ = -1 :=
     (map_mul _ _ _).symm.trans (D.placeClass_of_mem_bPlaces _ hτ)
   calc τ ∈ D.aPlaces ↔ P.placeClass h_dvd τ = 1 := by rw [aPlaces, mem_filter_univ]
@@ -188,38 +191,26 @@ lemma totalRemainder_eq :
   rw [totalRemainder, sum_sub_distrib, sum_const, nsmul_eq_mul, sum_aPlaces_primeSum,
     card_aPlaces_mul_mainPrimeSum, add_sub_cancel_right]
 
-/-- For `0 ≤ y ≤ a = D.a`, `n ≥ 1` and a place `σ` (an element of `D.Φ`) of weight
-`κ(σ) = D.weight σ`, the term `Λ_K(n) (y / n - κ(σ))₊` is at most `2 y Λ(n) / n` for `n` up to the
-integer cut-off `x₁ = D.natX₁`, and at most `0` for `n > x₁` because `κ(σ) ≥ a / x₁`. -/
-lemma lambdaKResidueClass_mul_posPart_le_ite {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (σ : D.Φ) {n : ℕ}
-    (hn : 0 < n) :
-    lambdaKResidueClass P.d 1 n * (y / n - D.weight σ : ℝ)⁺ ≤
-      if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 := by
-  split_ifs with h_mem
-  · have h_part : (y / n - D.weight σ : ℝ)⁺ ≤ y / n :=
-      sup_le (sub_le_self _ (Nat.cast_nonneg _)) (by positivity)
-    calc _ ≤ 2 * ArithmeticFunction.vonMangoldt n * (y / n) :=
-          mul_le_mul (lambdaKResidueClass_le_two_mul_vonMangoldt n) h_part (posPart_nonneg _)
-            (by positivity)
-      _ = 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by ring
-  · have h_cutoff : D.natX₁ < n := lt_of_not_ge fun h ↦ h_mem (mem_Ioc.2 ⟨hn, h⟩)
-    have hxn : D.x₁ ≤ n := D.exp_logX₁.trans_le (by exact_mod_cast h_cutoff.le)
-    rw [D.posPart_div_sub_weight_eq_zero hya hxn σ, mul_zero]
+/-- Between orders `z ≤ y ≤ a`, the finite prime sum increases by at most `4 (y - z) log x₁`.
+The lower bound on each translated weight cuts off contributions above `x₁` at both orders. -/
+lemma primeSum_sub_primeSum_mem_Icc {z y : ℝ} (hzy : z ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
+    D.primeSum y τ - D.primeSum z τ ∈ Set.Icc 0 (4 * (y - z) * D.logX₁) := by
+  let w (n : ℕ) : ℝ := D.weight (D.placeOfInt (-(n : ℤ)) * τ)
+  have hcap (n : ℕ) : y ≤ D.x₁ * w n := by
+    rw [mul_comm]
+    exact hya.trans ((div_le_iff₀ (exp_pos _)).mp (D.weight_mem_Icc _).1)
+  have h_sum := TauCeti.sum_prime_weight_mul_max_sub_mem_Icc (a := lambdaKResidueClass P.d 1)
+    (N := D.a) (w := w) hzy (show 1 ≤ D.x₁ from D.le_of_hasLogBound)
+    (fun n _ ↦ ⟨lambdaKResidueClass_nonneg P.d 1 n, lambdaKResidueClass_le_two_mul_vonMangoldt n⟩)
+    (fun n _ ↦ Nat.cast_nonneg _) (fun n _ ↦ hcap n)
+  simpa only [primeSum, w, posPart_def, ← Icc_add_one_left_eq_Ioc, zero_add, log_exp] using h_sum
 
 /-- For `0 ≤ y ≤ a = D.a` and every place `τ` (an element of `D.Φ`) the prime sum `s_fin(y,
 τ) = ∑_{1 ≤ n ≤ a} Λ_K(n) (y / n - κ(-n τ))₊` is at most `4 y log x₁`, as only `n ≤ x₁` count. -/
 lemma primeSum_le {y : ℝ} (hy : 0 ≤ y) (hya : y ≤ D.a) (τ : D.Φ) :
     D.primeSum y τ ≤ 4 * y * D.logX₁ := by
-  have h_log : log D.natX₁ = D.logX₁ := by rw [← D.exp_logX₁, log_exp]
-  calc D.primeSum y τ
-      ≤ ∑ n ∈ Icc 1 D.a,
-          if n ∈ Ioc 0 D.natX₁ then 2 * y * (ArithmeticFunction.vonMangoldt n / n) else 0 :=
-        sum_le_sum fun n hn ↦ D.lambdaKResidueClass_mul_posPart_le_ite hy hya _ (mem_Icc.1 hn).1
-    _ ≤ ∑ n ∈ Ioc 0 D.natX₁, 2 * y * (ArithmeticFunction.vonMangoldt n / n) := by
-        rw [sum_ite_mem]
-        exact sum_le_sum_of_subset_of_nonneg inter_subset_right fun n _ _ ↦ by positivity
-    _ ≤ 2 * y * (2 * D.logX₁) := by grw [← mul_sum, sum_vonMangoldt_div_le, h_log]
-    _ = 4 * y * D.logX₁ := by ring
+  have h₀ : D.primeSum 0 τ = 0 := by simp [primeSum]
+  simpa only [h₀, sub_zero] using (D.primeSum_sub_primeSum_mem_Icc hy hya τ).2
 
 /-- For `0 ≤ y ≤ a` and every place `τ` the prime sum `D.primeSum y τ = ∑_{1 ≤ n ≤ a} Λ_K(n)
 (y / n - κ(-n τ))₊` lies between `0` and `y log b`. -/

@@ -77,36 +77,34 @@ private lemma pi_mul_inv_apply {ι G : Type*} [Group G] (a b : ι → G) (w : ι
     (a * b)⁻¹ w = b⁻¹ w * a⁻¹ w := by
   rw [_root_.mul_inv_rev, Pi.mul_apply]
 
-variable {E n a b m : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
+variable {E n a b m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
   {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
 
-/-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
-vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
-whose slice at each `x` is `τ x • κ` times `realWeil 1 v`, and whose slice at `0` for `D.symm`, the
-splitting with the two isotropic frames exchanged, is `v`. -/
-lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D] {t' : a → ℤˣ}
-    (V' : Space E a t') (τ : (InfinitePlace E × a × b → ℂ) → ℝ) (hτ : ContDiff ℝ ∞ τ)
-    {v : fockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
-    (hsupp : HasCompactSupport τ) (hτ₀ : 0 ≤ τ) (y : InfinitePlace E × a × b → ℂ) (hy : τ y ≠ 0) :
-    ∃ (κ : ℂ) (Λ : fockSpace (realSigns E (homSigns r t'))),
-      IsSchwartzVector Λ ∧
-      realSlice D.symm V' 0 Λ = v ∧
-      ∀ x : InfinitePlace E × a × b → ℂ,
-        (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v := by
-  -- Choose `κ` so that `τ κ` and the Gaussian slices of the vacuum have the same integral. The
-  -- slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives `v`.
-  have hpos : 0 < ∫ x, τ x ∂normalizedVolume _ :=
-    hτ.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hsupp hτ₀ hy
+section
+
+variable [WeilData E]
+
+/-- For a CM field `E` with Weil data, finite index types `a`, `b`, `m`, `n`, Hermitian spaces
+`X : Space E m r`, `W₁ : Space E n s`, and `V' : Space E a t'` with sign vectors `r`, `s`, and
+`t'`, a base-adapted splitting `D : X.Splitting W₁ b`, a function
+`τ : (InfinitePlace E × a × b → ℂ) → ℝ`, a scalar `κ : ℂ`, and Fock vectors `v` for `(W₁, V')` and
+`Λ` for `(X, V')`, let `𝓜` be the mixed model of `isAdapted_homSource D V'`. If
+`∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ` and
+`𝓜.slice x Λ = (τ x • κ) • realWeil 1 v` for every `x`, then `realSlice D.symm V' 0 Λ = v`, where
+`D.symm` is the splitting with the two isotropic frames exchanged. -/
+private lemma realSlice_symm_zero_eq_of_slice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D]
+    {t' : a → ℤˣ} (V' : Space E a t') {τ : (InfinitePlace E × a × b → ℂ) → ℝ} {κ : ℂ}
+    {v : fockSpace (realSigns E (homSigns s t'))} {Λ : fockSpace (realSigns E (homSigns r t'))}
+    (hκ : ∫ x, (isAdapted_homSource D V').mixedModel.slice x Fock.vacVector 0
+        ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) * κ)
+    (hslice : ∀ x : InfinitePlace E × a × b → ℂ,
+      (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v) :
+    realSlice D.symm V' 0 Λ = v := by
+  -- The slice at `0` for `D.symm` is the integral of all slices, so the section `τ κ • v` gives
+  -- `v`. It is enough to compare the two vectors after tensoring with zero terms.
   set 𝓜 := (isAdapted_homSource D V').mixedModel
-  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ,
-      ∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) *
-        κ :=
-    ⟨_, (mul_div_cancel₀ _ (ofReal_ne_zero.2 hpos.ne')).symm⟩
-  obtain ⟨Λ, hΛ, hslice⟩ := 𝓜.exists_isSchwartzVector_slice_eq (hτ.smul_const κ) hsupp.smul_right
-    (u := fun _ ↦ 1) contDiff_const hv
-  -- It is enough to compare the two vectors after tensoring with zero terms.
-  refine ⟨κ, Λ, hΛ, eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_, hslice⟩
+  refine eq_of_integrated_zeroTerm_eq (isAdapted_homSource D.symm V') fun f ↦ ?_
   -- Both sides are integrals of slices for `volume`, which is a multiple of the Haar measure
   -- `vacuumMeasure` moved by `star g`, for the change of frame `g`.
   let g : GL (a × b) (𝔸 E) := adaptedHomBasis b V'
@@ -172,6 +170,32 @@ lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapt
     simp [ψ, g, adelicSum]
   simp only [h_lhs, h_rhs]
   exact h
+
+/-- Let `τ ≥ 0` be smooth, compactly supported and nonzero at some `y`, and let `v` be a Schwartz
+vector for `(W₁, V')`. Then there are a complex number `κ` and a Schwartz vector `Λ` for `(X, V')`
+whose slice at each `x` is `τ x • κ` times `realWeil 1 v`, and whose slice at `0` for `D.symm`, the
+splitting with the two isotropic frames exchanged, is `v`. -/
+lemma exists_isSchwartzVector_realSlice_eq (D : X.Splitting W₁ b) [IsBaseAdapted D] {t' : a → ℤˣ}
+    (V' : Space E a t') (τ : (InfinitePlace E × a × b → ℂ) → ℝ) (hτ : ContDiff ℝ ∞ τ)
+    {v : fockSpace (realSigns E (homSigns s t'))} (hv : IsSchwartzVector v)
+    (hsupp : HasCompactSupport τ) (hτ₀ : 0 ≤ τ) (y : InfinitePlace E × a × b → ℂ) (hy : τ y ≠ 0) :
+    ∃ (κ : ℂ) (Λ : fockSpace (realSigns E (homSigns r t'))),
+      IsSchwartzVector Λ ∧
+      realSlice D.symm V' 0 Λ = v ∧
+      ∀ x : InfinitePlace E × a × b → ℂ,
+        (isAdapted_homSource D V').mixedModel.slice x Λ = (τ x • κ) • realWeil 1 v := by
+  -- Choose `κ` so that `τ κ` and the Gaussian slices of the vacuum have the same integral. Then
+  -- `realSlice_symm_zero_eq_of_slice_eq` gives the slice at `0` for `D.symm`.
+  have hpos : 0 < ∫ x, τ x ∂normalizedVolume _ :=
+    hτ.continuous.integral_pos_of_hasCompactSupport_nonneg_ne_zero hsupp hτ₀ hy
+  set 𝓜 := (isAdapted_homSource D V').mixedModel
+  obtain ⟨κ, hκ⟩ : ∃ κ : ℂ,
+      ∫ x, 𝓜.slice x Fock.vacVector 0 ∂normalizedVolume _ = (∫ x, τ x ∂normalizedVolume _ : ℝ) *
+        κ :=
+    ⟨_, (mul_div_cancel₀ _ (ofReal_ne_zero.2 hpos.ne')).symm⟩
+  obtain ⟨Λ, hΛ, hslice⟩ := 𝓜.exists_isSchwartzVector_slice_eq (hτ.smul_const κ) hsupp.smul_right
+    (u := fun _ ↦ 1) contDiff_const hv
+  exact ⟨κ, Λ, hΛ, realSlice_symm_zero_eq_of_slice_eq D V' hκ hslice, hslice⟩
 
 /-- Taking the slice at `0` is onto on Schwartz vectors. Every Schwartz vector `v` (all moments
 finite) in the Fock space `PairFock E s t'` of `(W₁, V')` is the slice at `0` of a Schwartz vector
@@ -300,30 +324,31 @@ lemma isSchwartzVector_realBoxProd {ι ι₁ ι₂ : Type*} [Fintype ι] [Decida
 
 /-- Matrix inversion agrees, near a matrix `A₀` of nonzero determinant, with a function that is
 smooth on all matrices. -/
-lemma exists_contDiff_eventuallyEq_inv {A₀ : Matrix b b ℂ} (hdet : A₀.det ≠ 0) :
-    ∃ γ : Matrix b b ℂ → Matrix b b ℂ,
-      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b ℂ ↦ A⁻¹ := by
+lemma exists_contDiff_eventuallyEq_inv {𝕜 : Type*} [RCLike 𝕜] {A₀ : Matrix b b 𝕜}
+    (hdet : A₀.det ≠ 0) :
+    ∃ γ : Matrix b b 𝕜 → Matrix b b 𝕜,
+      ContDiff ℝ ∞ γ ∧ γ =ᶠ[nhds A₀] fun A : Matrix b b 𝕜 ↦ A⁻¹ := by
   obtain ⟨u, rfl⟩ := (isUnit_iff_isUnit_det A₀).2 hdet.isUnit
   apply exists_contDiff_eventuallyEq
   simp only [nonsing_inv_eq_ringInverse]
   -- Transport smoothness of ring inversion from the operator norm to the entrywise norm.
   open Norms.Operator in
   exact
-    let e : (b → b → ℂ) ≃L[ℝ] Matrix b b ℂ := .refl ..
-    let x : b → b → ℂ := (u : Matrix b b ℂ)
+    let e : (b → b → 𝕜) ≃L[ℝ] Matrix b b 𝕜 := .refl ..
+    let x : b → b → 𝕜 := (u : Matrix b b 𝕜)
     show ContDiffAt ℝ ω (e.symm ∘ Ring.inverse ∘ e) x from
       e.symm.contDiff.comp_contDiffAt x ((contDiffAt_ringInverse ℝ u).comp x e.contDiff.contDiffAt)
 
 /-- If `x * A` has an invertible Gram matrix for `J` and equals `g * x₀ * c` with `g` in the unitary
 group `U J`, then `x` has the same form `g * x₀ * c'`, and `c'` carries the Gram matrix of `x₀` to
 that of `x`. -/
-lemma exists_mul_mul_eq_and_gram_eq {J : Matrix m m ℂ} (g : U J) {x₀ x : Matrix m b ℂ}
-    {A c : Matrix b b ℂ}
-    (hc : (g : Matrix m m ℂ) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
-    ∃ c' : Matrix b b ℂ,
-      (g : Matrix m m ℂ) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
+lemma exists_mul_mul_eq_and_gram_eq {K : Type*} [Field K] [StarRing K] {J : Matrix m m K}
+    (g : U J) {x₀ x : Matrix m b K} {A c : Matrix b b K}
+    (hc : (g : Matrix m m K) * x₀ * c = x * A) (hdet : ((x * A)ᴴ * J * (x * A)).det ≠ 0) :
+    ∃ c' : Matrix b b K,
+      (g : Matrix m m K) * x₀ * c' = x ∧ c'ᴴ * (x₀ᴴ * J * x₀) * c' = xᴴ * J * x := by
   rw [gram_mul, det_mul] at hdet
-  have hx : (g : Matrix m m ℂ) * x₀ * (c * A⁻¹) = x := by
+  have hx : (g : Matrix m m K) * x₀ * (c * A⁻¹) = x := by
     rw [← Matrix.mul_assoc, hc, Matrix.mul_assoc,
       mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (right_ne_zero_of_mul hdet)), Matrix.mul_one]
   exact ⟨c * A⁻¹, hx, by conv_rhs => rw [← hx, gram_mul, U.gram_invariant]⟩
@@ -514,6 +539,36 @@ lemma exists_isSchwartzVector_realSlice_bump (D : X.Splitting W₁ b) [IsBaseAda
     rw [realSlice_eq_slice_placeMatrices_symm, hΛ_slice, Function.comp_apply, C.apply_symm_apply,
       map_one, one_apply_eq_self]⟩
 
+omit [WeilData E] in
+/-- If `g : Y → GInf E t` is smooth on a real normed space `Y` at every infinite place, then
+`x ↦ (pairHomInf (1, g x) : USign (realSigns E (homSigns s t))).val.val` is smooth. -/
+private lemma contDiff_pairHomInf_one_left {Y a : Type} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    [Fintype a] [DecidableEq a] {t : a → ℤˣ} {g : Y → GInf E t}
+    (hg : ∀ w : InfinitePlace E, ContDiff ℝ ∞ fun x : Y ↦ (g x w : Matrix a a ℂ)) :
+    ContDiff ℝ ∞ fun x : Y ↦
+      (pairHomInf (1, g x) : USign (realSigns E (homSigns s t))).val.val := by
+  refine contDiff_pi' fun p ↦ contDiff_pi' fun q ↦ ?_
+  have h_eq : (fun x : Y ↦ (pairHomInf (1, g x) :
+        USign (realSigns E (homSigns s t))).val.val p q) = fun x : Y ↦
+      if p.1 = q.1 then
+        if p.2.2 = q.2.2 then (g x p.1 : Matrix a a ℂ) p.2.1 q.2.1 else 0
+      else 0 := by
+    funext x
+    change blockDiagonal (fun w ↦ (pairHom t s (1, g x w) :
+      Matrix (a × n) (a × n) ℂ)) (p.2, p.1) (q.2, q.1) = _
+    rw [blockDiagonal_apply]
+    by_cases h1 : p.1 = q.1
+    · rw [ite_eq_left h1, ite_eq_left h1, coe_pairHom, kroneckerMap_apply]
+      have h_one : (1 : Matrix n n ℂ)⁻¹ = 1 := Matrix.inv_eq_left_inv (Matrix.one_mul 1)
+      simp only [Subgroup.coe_one, Units.val_one, h_one, transpose_one,
+        Matrix.one_apply, mul_ite, mul_one, mul_zero]
+    · rw [ite_eq_right h1, ite_eq_right h1]
+  rw [h_eq]
+  split_ifs
+  · exact contDiff_pi.1 (contDiff_pi.1 (hg p.1) p.2.1) q.2.1
+  · exact contDiff_const
+  · exact contDiff_const
+
 /-- Let `σ` be smooth with compact support, `z` and `k` smooth maps on frames, and `v`, `v₁`
 Schwartz vectors (all moments finite) in the Fock spaces `PairFock` of `(W₁, V')` and `(W₁, W₁)`.
 Then some Schwartz vector `Φ` in the Fock space of `(X, V' ⊕ W₁)` has slice
@@ -583,27 +638,8 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
       ← Subgroup.coe_mul, mul_inv_cancel, Subgroup.coe_one, Units.val_one, Matrix.one_mul]
   -- The entries of the unitary matrix are entries of `k (z x)` or `0`.
   have u_smooth : ContDiff ℝ ∞ fun x ↦ (pairHomInf (1, k ∘ z ∘ C x) : USign
-      (realSigns E (homSigns s (t' ⊕ᵥ s)))).val.val := by
-    refine contDiff_pi' fun p ↦ contDiff_pi' fun q ↦ ?_
-    have h_eq : (fun x ↦ (pairHomInf (1, k ∘ z ∘ C x) : USign
-        (realSigns E (homSigns s (t' ⊕ᵥ s)))).val.val p q) = fun x ↦
-        if p.1 = q.1 then if p.2.2 = q.2.2 then S (z (C x p.1)) p.2.1 q.2.1 else 0 else 0 := by
-      funext x
-      change blockDiagonal (fun w ↦ (pairHom (t' ⊕ᵥ s) s (1, k (z (C x w))) :
-        Matrix ((b ⊕ n) × n) ((b ⊕ n) × n) ℂ)) (p.2, p.1) (q.2, q.1) = _
-      rw [blockDiagonal_apply]
-      by_cases h1 : p.1 = q.1
-      · rw [ite_eq_left h1, ite_eq_left h1, coe_pairHom, kroneckerMap_apply]
-        have h_one : (1 : Matrix n n ℂ)⁻¹ = 1 := Matrix.inv_eq_left_inv (Matrix.one_mul 1)
-        simp only [S, Subgroup.coe_one, Units.val_one, h_one, transpose_one,
-          Matrix.one_apply, mul_ite, mul_one, mul_zero]
-      · rw [ite_eq_right h1, ite_eq_right h1]
-    rw [h_eq]
-    split_ifs
-    · exact contDiff_pi.1 (contDiff_pi.1
-        (hk.comp (hz.comp (contDiff_pi.1 C.contDiff p.1))) p.2.1) q.2.1
-    · exact contDiff_const
-    · exact contDiff_const
+      (realSigns E (homSigns s (t' ⊕ᵥ s)))).val.val :=
+    contDiff_pairHomInf_one_left fun w ↦ hk.comp (hz.comp (contDiff_pi.1 C.contDiff w))
   obtain ⟨Φ, hΦ, hΦ_slice⟩ := exists_isSchwartzVector_slice_eq
     (isAdapted_homSource D (V'.sum W₁)).mixedModel
     τ_smooth τ_cpt u_smooth (isSchwartzVector_realBoxProd _ hv hv₁)
@@ -611,7 +647,8 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
   rw [realSlice_eq_slice_placeMatrices_symm, hΦ_slice, section_eq, Function.comp_apply,
     C.apply_symm_apply]
 
-omit [WeilData E] in
+end
+
 /-- For families `y`, `x` of frames, one for each infinite place `w`, and vectors `v₀`, `v₁` in the
 Fock spaces `PairFock` of the signs `(s, t')` and `(s, s)`, the value `exchangeSection σ k j M κ v₀
 v₁ y x` is `(σ y * σ x' * κ * ∏ w, conj (det (x' w)₁) ^ (2 * M w)) • ω (1, k ∘ y) (v₀ ⊠ v₁)`, where
@@ -646,7 +683,7 @@ lemma exchangeSection_frameProjection_mul {t' : b → ℤˣ}
   simp only [Function.comp_apply, frameProjection, hγA, hγx, A]
   exact mul_gram_inv_mul_of_isUnit_det _ (x w) _ (isUnits_det_units _)
 
-omit [CMType E] [WeilData E] in
+omit [CMType E] in
 /-- If each frame `(h v)⁻¹ * fromRows 1 0` is `k v * fromRows 1 0 * c` with `c` carrying the form
 with signs `t'` to its Gram matrix, then `c` is a unitary `u v`, and for some unitary `q v` one has
 `diag(u v, (q v)⁻¹) * h v * k v = 1`. -/
@@ -675,7 +712,6 @@ lemma exists_unitary_pair_of_frame {t' : b → ℤˣ}
   simp only [Prod.inv_mk, Prod.mk_mul_mk, one_mul, inv_one, mul_one, mul_inv_cancel,
     inv_mul_cancel, Prod.mk_one_one, φ.map_one]
 
-omit [WeilData E] in
 /-- Let `𝔠` be a tame character (`SplitTameChar`) of weight `μ ≥ 0` with automorphic character
 `ν = 𝔠.character` of the norm-one ideles, so that `ν` has weight `μ w` at each infinite place `w`,
 and let `z` be the idele with infinite part `ζ` and finite part 1. Then the product of the
@@ -713,7 +749,6 @@ lemma prod_conj_pow_eq_norm_div {μ : InfinitePlace E → ℕ}
   push_cast [h_lhs, h_char, h_abs, h_num, h_conj, norm_mul, norm_pow]
   field
 
-omit [WeilData E] in
 /-- For families `y`, `x` of frames, one for each infinite place `w`, and vectors `v`, `v₁` in the
 Fock spaces `PairFock` of the signs `(s, t')` and `(s, s)`, the value `exchangeSection σ k j M κ v
 v₁ y x` is `(σ y * σ x' * κ * ∏ w, conj (det (x' w)₁) ^ (2 * M w)) • ω (1, k ∘ y) (v ⊠ v₁)`, where
@@ -741,7 +776,23 @@ lemma realPairWeil_exchangeSection {t' : b → ℤˣ} {σ : (InfinitePlace E →
     one_mul, hg hσ, Prod.mk_one_one, ρ.map_one, one_apply_eq_self]
   simp only [toRows₁_fromRows, det_conjTranspose]
 
-omit [WeilData E] in
+/-- For signs `t' ⊕ᵥ s` at the infinite place `w`, the adelic inverse of
+`(G.sum ((u,1),q,1)).1 * h` is `h⁻¹ w` times the inverse block matrix. -/
+private lemma atRealPlace_adeleMatrix_inv_sum_mul {t' : b → ℤˣ}
+    (u : GInf E t') (q : GInf E s) (h : GInf E (t' ⊕ᵥ s)) (w : InfinitePlace E) :
+    atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w =
+      (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
+        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
+  have h_sum : (((G.sum ((u, 1), q, 1)).1)⁻¹ w : Matrix (b ⊕ n) (b ⊕ n) ℂ) =
+      fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
+    change (↑((U.sum (signMatrix_sum t' s) (u w, q w))⁻¹) : Matrix (b ⊕ n) (b ⊕ n) ℂ) = _
+    rw [← (U.sum (signMatrix_sum t' s)).map_inv]
+    rfl
+  refine Matrix.ext fun i j ↦ ?_
+  rw [atRealPlace, Matrix.map_apply, G.adeleMatrix_fst, Prod.inv_mk]
+  dsimp only
+  rw [pi_mul_inv_apply, Subgroup.coe_mul, Units.val_mul, h_sum]
+
 /-- Let `h` be a point of `GInf E (t' ⊕ᵥ s)`, the unitary group for the signs `t' ⊕ᵥ s` at the
 infinite places. Let `u`, `q` be points of `GInf E t'` and `GInf E s`. All three are completed by
 `1` at the finite places to adelic points, and `G.sum` is the block sum of `u` and `q`. At each
@@ -758,18 +809,7 @@ lemma atRealPlace_inv_sum_mul_fromRows {t' : b → ℤˣ} (u : GInf E t') (q : G
       atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w *
         atRealPlace (fromRows (m₂ := n) B 0) w :=
     Matrix.map_mul (f := φ)
-  have h_g : atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w =
-      (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
-        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-    have h_sum : (((G.sum ((u, 1), q, 1)).1)⁻¹ w : Matrix (b ⊕ n) (b ⊕ n) ℂ) =
-        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-      change (↑((U.sum (signMatrix_sum t' s) (u w, q w))⁻¹) : Matrix (b ⊕ n) (b ⊕ n) ℂ) = _
-      rw [← (U.sum (signMatrix_sum t' s)).map_inv]
-      rfl
-    refine Matrix.ext fun i j ↦ ?_
-    rw [atRealPlace, Matrix.map_apply, G.adeleMatrix_fst, Prod.inv_mk]
-    dsimp only
-    rw [pi_mul_inv_apply, Subgroup.coe_mul, Units.val_mul, h_sum]
+  have h_g := atRealPlace_adeleMatrix_inv_sum_mul u q h w
   have h_rows : atRealPlace (fromRows (m₂ := n) B 0) w = fromRows (atRealPlace B w) 0 := by
     refine Matrix.ext fun i j ↦ ?_
     cases i <;> rfl
@@ -788,19 +828,21 @@ lemma gram_signMatrix_fromRows_one_zero (t' : b → ℤˣ) (s : n → ℤˣ) :
   simp [← signMatrix_sum, conjTranspose_fromRows_eq_fromCols_conjTranspose,
     fromCols_mul_fromBlocks, fromCols_mul_fromRows]
 
-omit [WeilData E] in
+namespace IsWittBump
+
+variable {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
+  {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
+  {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
+  (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
+include hW
+
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` for the form with signs `t' ⊕ᵥ s`
 (`IsWittBump`): for each member `z` of a family of frames where the bump function `σ` is nonzero,
 `γ` inverts the Gram matrix of `z` and `z` lies in the span of `k z * x₀`, with `k z` unitary. Let
 `y w = frameProjection γ (x w)` be the projection of `x₀` to the span of the frame `x w`, with `γ`
 in the place of the inverse Gram matrix. If `σ y ≠ 0`, then `x w = k (y w) * x₀ * c` for a matrix
 `c` that carries the form with signs `t'` to the Gram matrix of `x w`. -/
-lemma IsWittBump.exists_mul_fromRows_mul_eq_of_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
+lemma exists_mul_fromRows_mul_eq_of_ne_zero {x : InfinitePlace E → Matrix (b ⊕ n) b ℂ}
     (hx : σ (frameProjection (t' := t') (s := s) γ ∘ x) ≠ 0) (w : InfinitePlace E) :
     ∃ c : Matrix b b ℂ,
       (k (frameProjection (t' := t') (s := s) γ (x w)) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
@@ -810,18 +852,13 @@ lemma IsWittBump.exists_mul_fromRows_mul_eq_of_ne_zero
   rw [← gram_signMatrix_fromRows_one_zero t' s]
   exact exists_mul_mul_eq_and_gram_eq _ hc (hW.det_gram_ne_zero _ hx w)
 
-omit [WeilData E] in
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` for the form with signs `t' ⊕ᵥ s`
 (`IsWittBump`); in particular `γ` inverts the Gram matrix of `x₀` and the bump function `σ` is `1`
 at the constant family `x₀`. For `h` near `1` in `GInf`, the product of the unitary groups of the
 form over the infinite places, `σ` does not vanish at the family of projections `frameProjection γ`
 of `x₀` to the spans of the frames `(h w)⁻¹ * x₀`, formed with `γ` in the place of the inverse Gram
 matrix. -/
-lemma IsWittBump.eventually_bump_frameProjection_ne_zero
-    {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ) :
+lemma eventually_bump_frameProjection_ne_zero :
     ∀ᶠ h : GInf E (t' ⊕ᵥ s) in nhds 1,
       σ (frameProjection (t' := t') (s := s) γ ∘ fun w : InfinitePlace E ↦
         (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) * (fromRows 1 0 : Matrix (b ⊕ n) b ℂ)) ≠ 0 := by
@@ -851,6 +888,8 @@ lemma IsWittBump.eventually_bump_frameProjection_ne_zero
   rw [h_at_one, hW.bump_base]
   exact one_ne_zero
 
+variable [WeilData E]
+
 /-- Let `γ`, `k`, `σ` be smooth Witt data near `x₀ = fromRows 1 0` (`IsWittBump`): for frames `y`
 where the bump function `σ` is nonzero, `y` lies in the span of `k y * x₀` with `k y` unitary, and
 `γ` inverts the Gram matrix of `y`; `frameProjection γ x` is the projection of `x₀` to the span of
@@ -871,11 +910,7 @@ Here `z` is the idele with infinite part `det B` and finite part 1, `ρ h` is `�
 of `x₀` to the spans of `(h w)⁻¹ * x₀`, and the period `I₀` is the value at `1` of the theta
 integral `thetaLarge` over `U W₁` with real part `v₁` and, at the ramified places of `𝔠`, the
 function `stdColDatum`. -/
-lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Matrix b b ℂ}
-    {k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ)}
-    {σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ}
-    (hW : IsWittBump (signMatrix (t' ⊕ᵥ s)) (fromRows 1 0) γ k σ)
-    (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
+lemma isPeriodIdentity (D : X.Splitting W₁ b) [IsBaseAdapted D] {t : a → ℤˣ} {W : Space E a t}
     (D₁ : W₁.Splitting W Unit) [IsBaseAdapted D₁] (V' : Space E b t') {j : ℕ}
     (hj : Fintype.card n = 2 * j) {μ : InfinitePlace E → ℕ}
     (𝔠 : SplitTameChar E fun w : InfinitePlace E ↦ (μ w : ℤ)) {κ : ℂ} {v : PairFock E s t'}
@@ -944,6 +979,10 @@ lemma IsWittBump.isPeriodIdentity {t' : b → ℤˣ} {γ : Matrix b b ℂ → Ma
     real_smul, fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
   push_cast
   ring
+
+end IsWittBump
+
+variable [WeilData E]
 
 /-- Let `D` be an adapted Witt decomposition of the Hermitian space `X` (signs `r`) as `W₁` (signs
 `s`) plus `card b` hyperbolic planes, where `W₁` has even rank and an adapted splitting `D₁` along

@@ -2,6 +2,7 @@ module
 
 import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.LinearAlgebra.Matrix.CharP
+import TauCeti.MeasureTheory.Measure.Count.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Determinant.Exchange.LargeTriple
@@ -183,7 +184,7 @@ lemma exists_circle_thetaIntegral_localDatum_eq_mul (W W₁ : Space E n s) (V V�
     (pairThetaKer W₁ V₁ α β).swap.theta_rat_mul γ γ.property h
   have same_distrib : ProbabilityTheory.IdentDistrib (fun h : G E t ↦ kernel₁ (k' * h)) kernel₁
       V.quotMeasure V₁.quotMeasure :=
-    identDistrib_orbitMeasure_comp (measurePreserving_count ((MulAut.conj k').subtypeEquiv Γ_conj))
+    identDistrib_orbitMeasure_comp ((MulAut.conj k').subtypeEquiv Γ_conj).measurePreserving_count
       (measurePreserving_mul_left _ k') (by simp [Subgroup.smul_def, mul_assoc]) kernel₁_inv
   calc thetaIntegral W V α β (localDatum W V v Φ hπ) g
     _ = ∫ h, u * kernel₁ (k' * h) ∂V.quotMeasure := congrArg _ (funext kernel_eq)
@@ -277,10 +278,14 @@ lemma exists_isBaseAdapted (t : r → ℤˣ) (h_rank : card r = card n + 2 * car
   simp [W', A, ← ext_iff, Matrix.mul_apply, lAdelic, kAdelic, iAdelic, Space.ratMap, removePlanes,
     splittingOfGram, Space.reindex, val_reindexGL_apply, reindex_equiv ε.symm, Matrix.one_apply]
 
+section
+
+variable (U : Space E b u)
+
 /-- Let `A`, `B` be adapted splittings of `W'` over `W`, and suppose that (`hBA`) the isotropic
 frame `B.k` consists of the columns `e` of `A.k` and the inclusions `B.i`, `A.i` of `W` are equal.
 Then `A`, `B` have the same zero term (`realSlice` at `0`) on real vectors for `(W', U)`. -/
-lemma realSlice_zero_congr (U : Space E b u) (A : W'.Splitting W p) [IsBaseAdapted A]
+lemma realSlice_zero_congr (A : W'.Splitting W p) [IsBaseAdapted A]
     {B : W'.Splitting W r} {e : r → p} (hBA : B.k = A.k.submatrix id e ∧ B.i = A.i)
     [IsBaseAdapted B] :
     realSlice A U 0 = realSlice B U 0 := by
@@ -296,7 +301,7 @@ lemma realSlice_zero_congr (U : Space E b u) (A : W'.Splitting W p) [IsBaseAdapt
 `card r` planes off `W`, with complement `V'`, both adapted. For a vector `y` of the Fock space of
 `(W', U)`, the zero term along the composite splitting is the zero term along `B` of its zero term
 along `A`. -/
-lemma realSlice_zero_comp (U : Space E b u) (V' : Space E r' t') (A : W'.Splitting W p)
+lemma realSlice_zero_comp (V' : Space E r' t') (A : W'.Splitting W p)
     (B : W.Splitting V' r) [IsBaseAdapted A] [IsBaseAdapted B] (y : PairFock E s' u) :
     realSlice (A.comp B) U 0 y = realSlice B U 0 (realSlice A U 0 y) := by
   -- Compare the adelic data with these real parts; for adelic data zero terms compose.
@@ -338,7 +343,7 @@ slice along `A` at `WeilData.scaleIdele E • x` vanishes unless the finite part
 In that case it is the nonzero constant `vacuumFactor` of `A`, by which slices multiply the vacuum,
 times the datum for `(W, U)` with real part the slice of `y` at `x` and the standard datum of `z`,
 read in the same way. -/
-lemma homSlice_localDatum_stdColDatum (U : Space E b u) (A : W'.Splitting W Unit)
+lemma homSlice_localDatum_stdColDatum (A : W'.Splitting W Unit)
     [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ)
     (y : PairFock E s' u) {z : Matrix b n (LocProd 𝔠.ramifiedPlaces)}
     (hz : IsIntMatrix SemilocalField.O z) (x : Matrix b Unit (𝔸 E)) :
@@ -378,7 +383,7 @@ for `(W, U)` with real part `v` and this function on transposes, read at the con
 `β`. The theta functional of `Hom(W, U₀)` vanishes on its zero term along the isotropic line `X.k`,
 the datum for `(W, U₀)` whose theta function is the mean over adelic translations along this line,
 modulo rational ones. -/
-lemma theta_zeroTerm_stdColDatum_eq_zero (U : Space E b u) {μ : NumberField.InfinitePlace E → ℤ}
+lemma theta_zeroTerm_stdColDatum_eq_zero {μ : NumberField.InfinitePlace E → ℤ}
     {m : Type} [Fintype m] [DecidableEq m] {u₀ : m → ℤˣ} {U₀ : Space E m u₀}
     (X : U.Splitting U₀ Unit) (𝔠 : SplitTameChar E μ) {z : Matrix b n (LocProd 𝔠.ramifiedPlaces)}
     (hz : IsIntMatrix SemilocalField.O z) (α β : AutChar E) (g : G E s) (h : G E u)
@@ -413,7 +418,7 @@ lemma theta_zeroTerm_stdColDatum_eq_zero (U : Space E b u) {μ : NumberField.Inf
         (vecToMatrix w * (1 : Matrix n n (𝔸 E)).map (RingHom.snd _ _)) ≠ 0 := by
     obtain ⟨-, -, h_subset⟩ := h_mem
     have h_ne : X.k ≠ 0 := fun h_zero ↦ by simpa [h_zero] using X.gram_lk
-    exact U.coordMatrix_mul_ne_zero (by simpa using h_ne) 1 (h_subset hw)
+    exact U.coordMatrix_mul_ne_zero h_ne 1 (h_subset hw)
   have h_kill (f : 𝒮 (W.hom U)) :
       ℓ (Space.schrodingerOp (W.hom U) (star ⁻¹' 𝔠.ramifiedPlaces) Ψ f) = 0 :=
     map_schrodingerOp_eq_zero_of_invariant hπ.disjoint_star (hΨ := hπ.isSchwartzBruhat h_mem) x 1
@@ -430,7 +435,7 @@ of `𝔠`. The constant term along `A`, at the point `(1, g)` of the Levi subgro
 integral for `(W', U)` of `y` and the standard datum of `z ∘ pr_W` is the constant `vacuumFactor`
 times the theta integral for `(W, U)` of the zero term `realSlice A U 0 y` and the standard datum of
 `z`. -/
-lemma integral_thetaSmall_lineRadical_eq_mul_thetaSmall (U : Space E b u) (A : W'.Splitting W Unit)
+lemma integral_thetaSmall_lineRadical_eq_mul_thetaSmall (A : W'.Splitting W Unit)
     [IsBaseAdapted A]
     {μ : NumberField.InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ) {y : PairFock E s' u}
     (hy : IsSchwartzVector y) {z : Matrix b n (LocProd 𝔠.ramifiedPlaces)}
@@ -489,7 +494,7 @@ that of `(W, U)` at `y` on standard data (rows ordered by the bijection `σ`), w
 `D |c| ^ 2 = L(rk V - rk W / 2) ℓ(𝔠)` and `L = lValueProdInt 𝔠` is a product of `L`-values of `𝔠`.
 It depends on `V` only through its signs: the theta integrals of two spaces `V`, `V₁` with the same
 signs differ by a factor of modulus one. -/
-lemma RowColExchangeIdentity.congr_second_space (U : Space E b u)
+lemma RowColExchangeIdentity.congr_second_space
     {μ : NumberField.InfinitePlace E → ℤ}
     {ℓ : SplitTameChar E μ → ℝ} {V : Space E r t} (V₁ : Space E r t) {σ : b ⊕ r ≃ n}
     {x : PairFock E s t} {y : PairFock E s u} (h_rel : RowColExchangeIdentity W V U μ σ x y ℓ) :
@@ -524,7 +529,7 @@ datum of `w dualI` (`dualI` is the projection to `W`) at `(1, g)`, the other sid
 at `g`, for integral matrices `w` and adelic unitary `g`. Then the identity for `(W', V', U)` at
 `x`, `y` gives the identity for `(W, V, U)`, with the same `ℓ`, at the cone integral of `x` and the
 zero term `realSlice A U 0 y`, the value of `y` at `0` in the mixed model of `A`. -/
-lemma RowColExchangeIdentity.of_planeConstantTerm_eq (U : Space E b u) {V' : Space E r' t'}
+lemma RowColExchangeIdentity.of_planeConstantTerm_eq {V' : Space E r' t'}
     (A : W'.Splitting W Unit) [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ}
     {ℓ : SplitTameChar E μ → ℝ} {V : Space E r t}
     (X : V'.Splitting V Unit) [IsBaseAdapted X] (σ : b ⊕ r ≃ n) {σ' : b ⊕ r' ≃ n'} {β : Bool}
@@ -574,7 +579,7 @@ lemma RowColExchangeIdentity.of_planeConstantTerm_eq (U : Space E b u) {V' : Spa
         field
 
 -- Both sides of Poisson's formula descend by the same constant-term argument.
-private theorem RowColExchangeIdentity.descendCone (U : Space E b u) {V' : Space E r' t'}
+private theorem RowColExchangeIdentity.descendCone {V' : Space E r' t'}
     (A : W'.Splitting W Unit) [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ}
     {ℓ : SplitTameChar E μ → ℝ} {V : Space E r t} (X : V'.Splitting V Unit) [IsBaseAdapted X]
     (σ : b ⊕ r ≃ n) {σ' : b ⊕ r' ≃ n'} (hn : 2 ∣ card n) (β : Bool) {z : ℕ}
@@ -605,7 +610,7 @@ private theorem RowColExchangeIdentity.descendCone (U : Space E b u) {V' : Space
 `rk V - rk W / 2 = z` be a natural number. The identity for `(W', V', U)` at `x`, `y` gives the
 identity for `(W, V, U)`, with the same `ℓ`, at the cone integral of `x` with exponent `z + 1` and
 the zero term of `y`, its value at `0` in the mixed model of `A`. -/
-theorem RowColExchangeIdentity.cone (U : Space E b u) {V' : Space E r' t'} (A : W'.Splitting W Unit)
+theorem RowColExchangeIdentity.cone {V' : Space E r' t'} (A : W'.Splitting W Unit)
     [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ} {ℓ : SplitTameChar E μ → ℝ}
     {V : Space E r t} (X : V'.Splitting V Unit) [IsBaseAdapted X] (σ : b ⊕ r ≃ n)
     {σ' : b ⊕ r' ≃ n'} (hn_even : 2 ∣ card n) {z : ℕ} (h_rank : (card r - card n / 2 : ℤ) = z)
@@ -619,7 +624,7 @@ rank, let `A`, `X` be splittings `W' = W ⊕ H`, `V' = V ⊕ H` with a hyperboli
 adapted, and let `rk V - rk W / 2 = -z - 1 < 0`. The identity for `(W', V', U)` at `x`, `y` gives
 the identity for `(W, V, U)`, with the same `ℓ`, at `dualCone A X μ (z + 1) x` and the zero term
 `realSlice A U 0 y` of `y`, its value at `0` in the mixed model of `A`. -/
-theorem RowColExchangeIdentity.dualCone (U : Space E b u) {V' : Space E r' t'}
+theorem RowColExchangeIdentity.dualCone {V' : Space E r' t'}
     (A : W'.Splitting W Unit) [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ}
     {ℓ : SplitTameChar E μ → ℝ} {V : Space E r t} (X : V'.Splitting V Unit) [IsBaseAdapted X]
     (σ : b ⊕ r ≃ n) {σ' : b ⊕ r' ≃ n'} (hn_even : 2 ∣ card n) {z : ℕ}
@@ -634,7 +639,7 @@ plane `H` that is adapted, let `V'` have one negative sign more than `V`, and le
 `rk U + rk V' = rk W'`. The identity for `(W', V', U)` at `x`, `y` gives the identity for
 `(W, V, U)`, with the same `ℓ`, at some `x₀` and the zero term of `y`, its value at `0` in the mixed
 model of `A`. -/
-lemma exists_rowColExchangeIdentity_removing_plane (U : Space E b u) (V' : Space E r' t')
+lemma exists_rowColExchangeIdentity_removing_plane (V' : Space E r' t')
     (A : W'.Splitting W Unit) [IsBaseAdapted A] {μ : NumberField.InfinitePlace E → ℤ}
     {ℓ : SplitTameChar E μ → ℝ} (V : Space E r t) (σ : b ⊕ r ≃ n) {σ' : b ⊕ r' ≃ n'}
     (h_negCount : negCount t' = 1 + negCount t) (hn_even : 2 ∣ card n) {x : PairFock E s' t'}
@@ -645,13 +650,15 @@ lemma exists_rowColExchangeIdentity_removing_plane (U : Space E b u) (V' : Space
     grind [A.card_eq, card_congr σ, card_congr σ', card_sum]
   obtain ⟨V₁, X, _⟩ := exists_isBaseAdapted Unit V t' h_card (by simp [h_negCount])
   -- The sign of `rk V - rk W / 2` decides on which side of Poisson's formula the cone is formed.
-  obtain ⟨z, hz | hz⟩ : ∃ z : ℕ,
-      (card r - card n / 2 : ℤ) = z ∨ (card r - card n / 2 : ℤ) = -(z + 1) := by
-    cases (card r - card n / 2 : ℤ) <;> simp [Int.negSucc_eq]
-  · exact ⟨_, (h_rel.congr_second_space U V₁).cone U A X σ hn_even hz⟩
-  · exact ⟨_, (h_rel.congr_second_space U V₁).dualCone U A X σ hn_even hz⟩
+  cases hz : (card r - card n / 2 : ℤ) with
+  | ofNat z => exact ⟨_, (h_rel.congr_second_space U V₁).cone U A X σ hn_even hz⟩
+  | negSucc z =>
+    have hz_neg : (card r - card n / 2 : ℤ) = -(z + 1) := hz.trans (Int.negSucc_eq z)
+    exact ⟨_, (h_rel.congr_second_space U V₁).dualCone U A X σ hn_even hz_neg⟩
 
 end OnePlane
+
+end
 
 /-- Removing `card p ≥ 1` planes. Let `W` have even rank, let `A` split `W'` as `W` plus `card p`
 hyperbolic planes and be adapted, let `V'` have `card p` more negative signs than `V`, and let the

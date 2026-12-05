@@ -52,11 +52,14 @@ instance : DiscreteTopology (principalAdeleUnits E) := by
   exact (h_discrete.mono h_subset).to_subtype
 
 @[simp]
-lemma piUnits_val_apply_ne_zero (a : (ι → ℂ)ˣ) (x : ι) : a.val x ≠ 0 := (a.isUnit.apply x).ne_zero
+lemma piUnits_val_apply_ne_zero {R : Type*} [MonoidWithZero R] [Nontrivial R] (a : (ι → R)ˣ)
+    (x : ι) : a.val x ≠ 0 := (a.isUnit.apply x).ne_zero
+
+variable [Fintype ι]
 
 /-- The coordinatewise logarithmic moduli send Haar measure on the complex torus to
 an additive Haar measure. -/
-lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] :
+lemma isAddHaarMeasure_map_log_norm (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] :
     IsAddHaarMeasure (μ.map fun a : (ι → ℂ)ˣ ↦ fun x ↦ Real.log ‖a.val x‖) := by
   let L : Additive (ι → ℂ)ˣ →+ (ι → ℝ) :=
     { toFun := fun a x ↦ Real.log ‖a.toMul.val x‖
@@ -91,32 +94,32 @@ lemma isAddHaarMeasure_map_log_norm [Fintype ι] (μ : Measure (ι → ℂ)ˣ) [
     (isProperMap_iff_tendsto_cocompact.1 h_proper).2
 
 /-- An almost everywhere strongly measurable function on the real logarithmic coordinates is
-Lebesgue integrable if and only if its pullback by the coordinatewise logarithmic modulus is
-integrable for Haar measure on the complex torus. -/
-lemma integrable_comp_log_norm_iff [Fintype ι] {B : Type*} [NormedAddCommGroup B]
-    (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] {F : (ι → ℝ) → B}
-    (hF : AEStronglyMeasurable F volume) :
+integrable for an additive Haar measure `ν` if and only if its pullback by the coordinatewise
+logarithmic modulus is integrable for a Haar measure `μ` on the complex torus. -/
+lemma integrable_comp_log_norm_iff {B : Type*} [SeminormedAddCommGroup B]
+    (μ : Measure (ι → ℂ)ˣ) [IsHaarMeasure μ] {ν : Measure (ι → ℝ)} [IsAddHaarMeasure ν]
+    {F : (ι → ℝ) → B} (hF : AEStronglyMeasurable F ν) :
     Integrable (fun a : (ι → ℂ)ˣ ↦ F (fun x ↦ Real.log ‖a.val x‖)) μ ↔
-      Integrable F volume := by
+      Integrable F ν := by
   let L (a : (ι → ℂ)ˣ) (x : ι) : ℝ := Real.log ‖a.val x‖
   have hL : Measurable L := measurable_pi_iff.2 fun _ ↦ .log (.norm (.eval (by fun_prop)))
   let _ : IsAddHaarMeasure (μ.map L) := isAddHaarMeasure_map_log_norm μ
-  let c := addHaarScalarFactor (μ.map L) volume
-  have h_scale : μ.map L = c • volume := (μ.map L).isAddLeftInvariant_eq_smul volume
-  have hc : 0 < c := addHaarScalarFactor_pos_of_isAddHaarMeasure (μ.map L) volume
+  let c := addHaarScalarFactor (μ.map L) ν
+  have h_scale : μ.map L = c • ν := (μ.map L).isAddLeftInvariant_eq_smul ν
+  have hc : 0 < c := addHaarScalarFactor_pos_of_isAddHaarMeasure (μ.map L) ν
   have hF_map : AEStronglyMeasurable F (μ.map L) := by
     rw [h_scale]
     exact hF.smul_measure c
-  change Integrable (F ∘ L) μ ↔ Integrable F volume
+  change Integrable (F ∘ L) μ ↔ Integrable F ν
   rw [← integrable_map_measure hF_map hL.aemeasurable, h_scale]
   exact integrable_smul_measure (ENNReal.coe_ne_zero.2 hc.ne') ENNReal.coe_ne_top
 
 /-- For a finite index type `ι`, the function `a ↦ ∏ x, (1 + (log |a x|) ^ 2)⁻¹` on the group
-`(ι → ℂ)ˣ` is integrable for Haar measure. -/
-lemma integrable_prod_inv_one_add_log_sq [Fintype ι] :
-    Integrable (fun a : (ι → ℂ)ˣ ↦ ∏ x : ι, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹) haar := by
+`(ι → ℂ)ˣ` is integrable for any Haar measure `μ`. -/
+lemma integrable_prod_inv_one_add_log_sq {μ : Measure (ι → ℂ)ˣ} [IsHaarMeasure μ] :
+    Integrable (fun a : (ι → ℂ)ˣ ↦ ∏ x : ι, (1 + Real.log ‖a.val x‖ ^ 2)⁻¹) μ := by
   have hF : Integrable (fun t : ι → ℝ ↦ ∏ x, (1 + t x ^ 2)⁻¹) volume :=
     Integrable.fintype_prod fun _ ↦ integrable_inv_one_add_sq
-  exact (integrable_comp_log_norm_iff haar hF.aestronglyMeasurable).2 hF
+  exact (integrable_comp_log_norm_iff μ hF.aestronglyMeasurable).2 hF
 
 end New

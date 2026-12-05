@@ -1,17 +1,17 @@
 module
 
 public import Mathlib.RingTheory.RegularLocalRing.Defs
-import Mathlib.Algebra.GroupWithZero.Submonoid.CancelMulZero
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import Mathlib.CategoryTheory.ExtremalEpi
 import Mathlib.RingTheory.Artinian.Instances
 import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.RingTheory.Invariant.Free
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.Topology.Baire.BaireMeasurable
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.Analysis.Analytic.Uniqueness
+import TauCeti.RingTheory.Smooth.IntegralClosure
 public import Lib.LocalGL.Green.FaithfulCharacter
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 public import Lib.Cohomology.Etale.Basic
@@ -19,7 +19,6 @@ public import Lib.General.Geometry.DenseComplexPoints
 import Lib.General.Algebra.ComplexEmbeddings
 import Lib.General.Geometry.GeometricPoints
 import Lib.General.Geometry.PointsOfProperSchemes
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Complex points over countable rings, Zariski generic members and Galois coverings
@@ -79,10 +78,13 @@ section GenericPoint
 
 open CategoryTheory AlgebraicGeometry IsLocalRing PointFn Algebra Spec
 
+variable {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R] [LocallyOfFiniteType s]
+
+include s
+
 /-- If `X` is locally of finite type over a countable ring, the ring of sections of `X` over an
 affine open `W` is countable. -/
-lemma countable_sections {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R]
-    [LocallyOfFiniteType s] {W : X.Opens} (h : IsAffineOpen W) : Countable Γ(X, W) := by
+lemma countable_sections {W : X.Opens} (h : IsAffineOpen W) : Countable Γ(X, W) := by
   -- The ring of sections is of finite type over `R`, so a quotient of a polynomial ring in finitely
   -- many variables, whose elements are finitely supported families of coefficients.
   have h_ring : (preimage (h.fromSpec ≫ s)).hom.FiniteType := by
@@ -94,8 +96,7 @@ lemma countable_sections {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Coun
   exact hf.countable
 
 /-- Every residue field of a scheme locally of finite type over a countable ring is countable. -/
-lemma countable_residueField {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R]
-    [LocallyOfFiniteType s] (z : X) : Countable (X.residueField z) := by
+lemma countable_residueField (z : X) : Countable (X.residueField z) := by
   -- In an affine neighbourhood of z, its stalk is a localisation of the ring of sections.
   obtain ⟨_, ⟨W, hW, rfl⟩, hz, -⟩ :=
     X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ z) isOpen_univ
@@ -109,14 +110,14 @@ lemma countable_residueField {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [
 values in a field `K` factors through the residue field of a point `z` of `X`, as `Spec` of a ring
 map `φ` (written `specMap φ`) followed by the canonical map to `X`, and this residue field is
 countable. -/
-lemma exists_countable_residue_point {X : Scheme} {R : CommRingCat} (s : X ⟶ Spec R) [Countable R]
-    [LocallyOfFiniteType s] {K : Type} [Field K] (t : Spec (CommRingCat.of K) ⟶ X) :
+lemma exists_countable_residue_point {K : Type} [Field K] (t : Spec (CommRingCat.of K) ⟶ X) :
     ∃ z : X, ∃ φ : X.residueField z →+* K,
       specMap φ ≫ X.fromSpecResidueField z = t ∧ Countable (X.residueField z) := by
   let z : X := t (closedPoint K)
   exact ⟨z, (X.SpecToEquivOfField K t).2.hom, (X.SpecToEquivOfField K).left_inv t,
     countable_residueField s z⟩
 
+omit s in
 /-- For countably many analytic functions on a connected open set `N` and an open set `V` meeting
 `N`, some point of `N ∩ V` is a zero only of those functions that vanish on all of `N`. -/
 lemma exists_mem_forall_ne_zero_of_analyticOnNhd {P : Type} [FinComplexSpace P] {ι : Type*}
@@ -143,8 +144,7 @@ lemma exists_mem_forall_ne_zero_of_analyticOnNhd {P : Type} [FinComplexSpace P] 
 (`HolomorphicAt`: regular functions pull back to analytic ones). If `c ∈ U` lies in the closure of
 an open set `V`, there is `b ∈ V` such that the image point of `φ b` specialises to that of `φ e`
 for all `e` near `c`. -/
-lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set P} {X : Scheme}
-    {R : CommRingCat} (s : X ⟶ Spec R) [Countable R] [LocallyOfFiniteType s]
+lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set P}
     {φ : P → (Spec (CommRingCat.of ℂ) ⟶ X)} (hU : IsOpen U) (hφ : ∀ b ∈ U, HolomorphicAt φ b)
     {V : Set P} (hV : IsOpen V) {c : P} (hcV : c ∈ closure V) (hcU : c ∈ U) :
     ∃ b ∈ V, ∀ᶠ e in nhds c, φ b (closedPoint ℂ) ⤳ φ e (closedPoint ℂ) := by
@@ -181,8 +181,7 @@ lemma exists_mem_eventually_specializes {P : Type} [FinComplexSpace P] {U : Set 
 `X`, parametrised by a finite-dimensional complex space and holomorphic (regular functions pull back
 to analytic ones) on a connected open set `U`. There is `b ∈ U` such that the image point of
 `φ b` specialises to the image point of `φ c` for every `c ∈ U`. -/
-lemma exists_generic_member {P : Type} [FinComplexSpace P] {U : Set P} {X : Scheme}
-    {R : CommRingCat} (s : X ⟶ Spec R) [Countable R] [LocallyOfFiniteType s]
+lemma exists_generic_member {P : Type} [FinComplexSpace P] {U : Set P}
     {φ : P → (Spec (CommRingCat.of ℂ) ⟶ X)} (hU : IsOpen U)
     (h_conn : IsConnected U) (hφ : ∀ b ∈ U, HolomorphicAt φ b) :
     ∃ b ∈ U, ∀ c ∈ U, φ b (closedPoint ℂ) ⤳ φ c (closedPoint ℂ) := by
@@ -232,26 +231,29 @@ structure ReducedClosure {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Fi
 
 attribute [instance] ReducedClosure.isClosedImmersion
 
+namespace ReducedClosure
+
 -- `S` is the base scheme, `b` a complex point of it, and `F j a` a complex point of the factor
 -- `Z j` over `b`, for `j` in the finite set `J` and `a` in the index set `A`.
 variable {S : Scheme} {b : Spec (of ℂ) ⟶ S} {J A : Type} [Finite J] {Z : J → Over S}
-  {F : (j : J) → A → (Over.mk b ⟶ Z j)}
+  {F : (j : J) → A → (Over.mk b ⟶ Z j)} (C : ReducedClosure F)
 
 /-- A reduced closure is a reduced scheme. -/
-instance (C : ReducedClosure F) : AlgebraicGeometry.IsReduced C.scheme.left :=
+instance _root_.New.Variety.instIsReducedLeftSchemeScheme :
+    AlgebraicGeometry.IsReduced C.scheme.left :=
   C.isSeparatingFamily.1
 
 /-- The morphism from the closure `C.scheme` to the factor `Z j`: the inclusion into the product
 followed by the `j`-th projection. -/
-def ReducedClosure.proj (C : ReducedClosure F) (j : J) : C.scheme ⟶ Z j := C.incl ≫ Pi.π Z j
+def proj (j : J) : C.scheme ⟶ Z j := C.incl ≫ Pi.π Z j
 
 @[simp]
-lemma ReducedClosure.point_comp_proj (C : ReducedClosure F) (a : A) (j : J) :
+lemma point_comp_proj (a : A) (j : J) :
     C.point a ≫ C.proj j = F j a := by
   simp [proj, reassoc_of% point_incl]
 
 /-- Every family of tuples of complex points has a reduced closure. -/
-instance : Nonempty (ReducedClosure F) := by
+instance _root_.New.Variety.instNonemptyReducedClosure : Nonempty (ReducedClosure F) := by
   obtain ⟨Y, i, e, h_closed, he, h_sep⟩ :=
     exists_reduced_closure fun a : A ↦ (Pi.lift fun j : J ↦ F j a).left
   exact ⟨{ scheme := .mk (i ≫ (∏ᶜ Z).hom), incl := homMk i
@@ -261,7 +263,7 @@ instance : Nonempty (ReducedClosure F) := by
 
 /-- Two morphisms over `S` to a reduced closure `C.scheme` agree as soon as their composites with
 all projections `C.proj j` to the factors agree. -/
-lemma ReducedClosure.hom_ext (C : ReducedClosure F) {T : Over S} {f g : T ⟶ C.scheme}
+lemma hom_ext {T : Over S} {f g : T ⟶ C.scheme}
     (h : ∀ j : J, f ≫ C.proj j = g ≫ C.proj j) : f = g :=
   (mono_of_mono_left C.incl).right_cancellation f g (Pi.hom_ext _ _ h)
 
@@ -271,7 +273,7 @@ same set `A`. Maps `f j` from `C'` to the factors `Z j` that send the point `a` 
 `F j (σ a)` come from a map `g` to the closure `C`, and `g` sends the point `a` to the point
 `σ a`. Here `S` is the base scheme and `F j a` is a complex point of `Z j` over the fixed complex
 point `b` of `S`, with `j` in the finite set `J` and `a` in `A`. -/
-lemma ReducedClosure.exists_lift (C : ReducedClosure F) {J' : Type} [Finite J'] {Z' : J' → Over S}
+lemma exists_lift {J' : Type} [Finite J'] {Z' : J' → Over S}
     {F' : (j : J') → A → (Over.mk b ⟶ Z' j)} {C' : ReducedClosure F'}
     (σ : A → A) (f : (j : J) → (C'.scheme ⟶ Z j))
     (h : ∀ (a : A) (j : J), C'.point a ≫ f j = F j (σ a)) :
@@ -290,73 +292,43 @@ lemma ReducedClosure.exists_lift (C : ReducedClosure F) {J' : Type} [Finite J'] 
   have h_proj (j : J) : g' ≫ C.proj j = f j := by simp [proj, reassoc_of% h_incl]
   exact ⟨g', h_proj, fun a ↦ C.hom_ext fun j ↦ by simp [h_proj, h]⟩
 
-/-- Chase–Harrison–Rosenberg. Let `B` be a finite `A`-algebra with `A → B` injective and `G` a
-finite group. Assume: (a) `σ` is a right action of `G` on `B` by `A`-algebra maps, that is
-`σ 1 = id` and `σ (g * h) = σ h ∘ σ g`; (b) for every field `k` over `A` and any two `A`-algebra
-maps `x y : B → k` there is exactly one `g` with `x ∘ σ g = y`; (c) every element of `B` fixed
-by all `σ g` comes from `A`. Then `B` is étale over `A`. -/
+end ReducedClosure
+
+/-- Chase–Harrison–Rosenberg. Let `A → B` be injective and `G` a finite group. Assume: (a) `σ` is
+a right action of `G` on `B` by `A`-algebra maps, that is `σ 1 = id` and `σ (g * h) = σ h ∘ σ g`;
+(b) for every field `k` over `A` and any two `A`-algebra maps `x y : B → k` there is exactly one `g`
+with `x ∘ σ g = y`; (c) every element of `B` fixed by all `σ g` comes from `A`. Then `B` is étale
+over `A`: by (b), the action `g ↦ σ g⁻¹` is free, so Tau Ceti's `TauCeti.MulSemiringAction.etale`
+applies. -/
 lemma etale_of_simply_transitive {A : Type*} {B : Type} {G : Type*} [CommRing A] [CommRing B]
-    [Algebra A B] [Module.Finite A B] [Group G] [Finite G]
+    [Algebra A B] [Group G] [Finite G]
     (h_inj : Function.Injective (algebraMap A B)) (σ : G →* (B →ₐ[A] B)ᵐᵒᵖ)
     (h_points : ∀ (k : Type) [Field k] [Algebra A k] (x y : B →ₐ[A] k),
       ∃! g : G, ∀ b : B, x ((σ g).unop b) = y b)
     (h_invariant : ∀ s : B, (∀ g : G, (σ g).unop s = s) → ∃ a : A, algebraMap A B a = s) :
     Algebra.Etale A B := by
-  classical
-  -- Find `x i`, `y i` in `B` with `∑ i, σ g (y i) * x i = if g = 1 then 1 else 0`. With the trace
-  -- `t` they form a dual basis, so `B` is projective; and `∑ i, y i ⊗ x i` is a separability
-  -- element, so `B` is unramified.
-  let tr : B →ₗ[A] B := ∑ g : G, (σ g).unop.toLinearMap
-  let t : B →ₗ[A] A := tr.codRestrictOfInjective (Algebra.linearMap A B) h_inj fun s ↦
-    h_invariant (tr s) fun g ↦ by
-      simpa [tr] using Equiv.sum_comp (.mulRight g) fun h ↦ (σ h).unop s
-  have ht (s : B) : algebraMap A B (t s) = ∑ g : G, (σ g).unop s := by
-    simpa [tr] using tr.codRestrictOfInjective_comp_apply (Algebra.linearMap A B) h_inj _ s
-  -- The kernels of the maps `b ⊗ b' ↦ σ g b * b'` are pairwise coprime: a maximal ideal over two
-  -- of them gives two points of `B` in its residue field, related by both group elements.
-  let 𝔞 (g : G) : Ideal (B ⊗[A] B) := ker (productMap (σ g).unop (.id A B))
-  have h_coprime : Pairwise (IsCoprime on 𝔞) := by
-    refine fun g g' h_ne ↦ isCoprime_iff_sup_eq.2 (by_contra fun h_sup ↦ h_ne ?_)
-    obtain ⟨𝔪, h𝔪, h_le⟩ := exists_le_maximal _ h_sup
-    let : Field (B ⊗[A] B ⧸ 𝔪) := Quotient.field 𝔪
-    let left : B →ₐ[A] B ⊗[A] B ⧸ 𝔪 := (mkₐ A 𝔪).comp includeLeft
-    let right : B →ₐ[A] B ⊗[A] B ⧸ 𝔪 := (mkₐ A 𝔪).comp includeRight
-    have h_rel (g : G) (hg : 𝔞 g ≤ 𝔪) (b : B) : right ((σ g).unop b) = left b :=
-      Ideal.Quotient.eq.2 (hg (show 1 ⊗ₜ[A] (σ g).unop b - b ⊗ₜ[A] 1 ∈ 𝔞 g by simp [𝔞]))
-    exact (h_points _ right left).unique (h_rel g (le_sup_left.trans h_le))
-      (h_rel g' (le_sup_right.trans h_le))
-  -- Chinese remainder theorem: `u = ∑ i, y i ⊗ x i` is `1` modulo `𝔞 1` and `0` modulo the others.
-  obtain ⟨u, hu⟩ : ∃ u : B ⊗[A] B, ∀ g : G, u - Pi.single (M := fun _ ↦ B ⊗[A] B) 1 1 g ∈ 𝔞 g :=
-    exists_forall_sub_mem_ideal h_coprime _
-  obtain ⟨r, y, x, rfl⟩ := exists_sum_tmul_eq u
-  have h_delta (g : G) : ∑ i, (σ g).unop (y i) * x i = if g = 1 then 1 else 0 := by
-    simpa [𝔞, sub_eq_zero, single_apply, apply_ite] using hu g
-  have h_dual (z : B) : ∑ i, t (z * y i) • x i = z :=
-    calc ∑ i, t (z * y i) • x i
-      _ = ∑ g : G, (σ g).unop z * ∑ i, (σ g).unop (y i) * x i := by
-        simp [Algebra.smul_def, ht, sum_mul, mul_sum, sum_comm (s := univ (α := G)), mul_assoc]
-      _ = z := by simp [h_delta]
-  -- Expand both sides in the dual basis and move the scalars across `⊗`.
-  have h_swap (s : B) : ∑ i, (s * y i) ⊗ₜ[A] x i = ∑ i, x i ⊗ₜ[A] (s * y i) :=
-    calc ∑ j, (s * y j) ⊗ₜ[A] x j
-      _ = ∑ j, (∑ i, t (s * y j * y i) • x i) ⊗ₜ[A] x j := by simp only [h_dual]
-      _ = ∑ i, x i ⊗ₜ[A] ∑ j, t (s * y i * y j) • x j := by
-        simp only [sum_tmul, tmul_sum, smul_tmul]
-        exact sum_comm.trans (by simp only [mul_right_comm])
-      _ = ∑ i, x i ⊗ₜ[A] (s * y i) := by simp only [h_dual]
-  have h_unramified : FormallyUnramified A B := by
-    refine iff_exists_tensorProduct.2 ⟨∑ i, y i ⊗ₜ x i, fun s ↦ ?_, by simpa using h_delta 1⟩
-    have h_symm : ∑ i, y i ⊗ₜ[A] x i = ∑ i, x i ⊗ₜ[A] y i := by simpa using h_swap 1
-    rw [sub_mul, sub_eq_zero]
-    calc (1 : B) ⊗ₜ[A] s * ∑ i, y i ⊗ₜ[A] x i
-      _ = (1 : B) ⊗ₜ[A] s * ∑ i, x i ⊗ₜ[A] y i := by rw [h_symm]
-      _ = s ⊗ₜ[A] (1 : B) * ∑ i, y i ⊗ₜ[A] x i := by simp [mul_sum, h_swap]
-  have h_projective : Projective A B :=
-    .of_split (.pi fun i ↦ t.comp (.mulRight A (y i))) (Fintype.linearCombination A x)
-      (LinearMap.ext h_dual)
-  -- finite and projective, hence flat and finitely presented
-  have : Module.FinitePresentation A B := finitePresentation_of_projective A B
-  exact .of_formallyUnramified_of_flat
+  -- `G` acts on the left on `B` by `g • b = σ g⁻¹ b`, with invariant ring `A`.
+  let : MulSemiringAction G B :=
+    { smul g b := (σ g⁻¹).unop b
+      one_smul b := show (σ 1⁻¹).unop b = b by simp
+      mul_smul g h b := show (σ (g * h)⁻¹).unop b = (σ g⁻¹).unop ((σ h⁻¹).unop b) by simp
+      smul_zero g := map_zero _
+      smul_add g := map_add _
+      smul_one g := map_one _
+      smul_mul g := map_mul _ }
+  have : SMulCommClass G A B := ⟨fun g a b ↦ map_smul (σ g⁻¹).unop a b⟩
+  have : Algebra.IsInvariant A B G :=
+    ⟨fun b hb ↦ h_invariant b fun g ↦ by simpa using show (σ g⁻¹⁻¹).unop b = b from hb g⁻¹⟩
+  have : FaithfulSMul A B := (faithfulSMul_iff_algebraMap_injective A B).mpr h_inj
+  -- The action is free: if the elements `g • b - b` lie in a maximal ideal `m`, the point
+  -- `B → B ⧸ m` is fixed by `g⁻¹`, so `g⁻¹ = 1` by (b).
+  refine TauCeti.MulSemiringAction.etale (G := G) fun g hg ↦ by_contra fun h_ne ↦ hg ?_
+  obtain ⟨m, hm, h_le⟩ := Ideal.exists_le_maximal _ h_ne
+  let : Field (B ⧸ m) := Ideal.Quotient.field m
+  let x : B →ₐ[A] B ⧸ m := Ideal.Quotient.mkₐ A m
+  have h_fix (b : B) : x ((σ g⁻¹).unop b) = x b :=
+    Ideal.Quotient.eq.2 (h_le (Ideal.subset_span ⟨b, rfl⟩))
+  exact inv_eq_one.mp ((h_points _ x x).unique h_fix fun b ↦ by simp)
 
 /-- Let `R` be a countable domain, with a given map to `ℂ`, all of whose ring maps to fields of
 characteristic 0 are injective. Let `W` be proper over `R`, `Z` separated, and `c : W ⟶ Z`
@@ -521,21 +493,6 @@ lemma exists_algebraMap_pi_eq {z : ∀ m : MaximalSpectrum N, Ω m}
 
 end ProductOfFields
 
-/-- If `A` is a smooth algebra over a normal domain `P`, then `A` is integrally closed in
-`A ⊗[P] Frac P`. -/
-lemma exists_algebraMap_eq_of_isIntegral_of_smooth {P A : Type} [CommRing P]
-    [IsIntegrallyClosed P] [CommRing A] [Algebra P A] [Algebra.Smooth P A]
-    {v : A ⊗[P] FractionRing P} (hv : IsIntegral A v) :
-    ∃ x : A, algebraMap A (A ⊗[P] FractionRing P) x = v := by
-  -- Integral closure commutes with smooth base change, and `P` is its own integral closure.
-  let F : Type := FractionRing P
-  have h_normal : Function.Surjective (algebraMap P (integralClosure P F)) :=
-    fun z ↦ (isIntegral_iff.mp z.prop).imp fun _ ↦ Subtype.ext
-  obtain ⟨w, hw⟩ : ∃ w : A ⊗[P] integralClosure P F, toIntegralClosure P A F w = ⟨v, hv⟩ :=
-    toIntegralClosure_bijective_of_smooth.surjective _
-  obtain ⟨x, rfl⟩ := includeLeft_surjective A A h_normal w
-  exact ⟨x, congrArg Subtype.val hw⟩
-
 /-- Let `Spec B` be the pull-back of a Galois covering `c : W ⟶ Z` with group `Δ` along
 `u : Spec A ⟶ Z`. Assume `K` has characteristic zero for every field-valued point
 `Spec K ⟶ Spec A`, `B` is integral over `A`, and `p : Spec B ⟶ W` is a monomorphism.
@@ -568,7 +525,7 @@ lemma IsGaloisCovering.isNilpotent_of_forall_mem {R : CommRingCat} {W Z : Over (
 
 /-- Let `Ω` be a Galois extension of a field `K`, both algebras over `A`. If all `A`-algebra maps
 `B → Ω` take the same value at `z`, this value lies in `K`. -/
-lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommRing A] [CommRing B]
+lemma mem_range_algebraMap_of_forall_apply_eq {A B K Ω : Type*} [CommSemiring A] [Semiring B]
     [Algebra A B] [Field K] [Field Ω] [Algebra K Ω] [IsGalois K Ω] [Algebra A K] [Algebra A Ω]
     [IsScalarTower A K Ω] (χ : B →ₐ[A] Ω) {z : B} (hz : ∀ x : B →ₐ[A] Ω, x z = χ z) :
     χ z ∈ Set.range (algebraMap K Ω) :=
@@ -630,11 +587,11 @@ lemma IsGaloisCovering.etale_of_isPullback {R : CommRingCat} {W Z : Over (Spec R
     simpa [hz] using hg z
   obtain ⟨v, hv⟩ : ∃ v : N, algebraMap N (∀ m : MaximalSpectrum N, Ω m) v = χ z :=
     exists_algebraMap_pi_eq h_mem
-  -- `v` is integral over `A`, and `A` is integrally closed in `N`, being smooth over normal `P`.
+  -- `v` is integral over `A`, and `A` is integrally closed in `N`, being smooth over normal `P`
+  -- (`TauCeti.Algebra.Smooth.isIntegrallyClosedIn_tensorProduct`).
   have hχz_int : IsIntegral A (χ z) := .map χ (.of_finite A z)
   have hv_int : IsIntegral A v := .tower_bot hN_inj (by rwa [hv])
-  obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v :=
-    exists_algebraMap_eq_of_isIntegral_of_smooth hv_int
+  obtain ⟨x, rfl⟩ : ∃ x : A, algebraMap A N x = v := IsIntegrallyClosedIn.isIntegral_iff.mp hv_int
   -- The invariant `x - z` and its conjugates lie in `ker χ`, so it is nilpotent, hence zero.
   have h_ker (g : Δ) : (σ g).unop (algebraMap A B x - z) ∈ RingHom.ker χ := by
     rw [map_sub, AlgHom.commutes, hz, mem_ker, map_sub, hχ, hv, sub_self]

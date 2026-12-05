@@ -4,7 +4,6 @@ public import New.UpperBound.Objects.PoincareMap
 public import New.UpperBound.Seesaw.Cut
 import Lib.Adelic.AutomorphicForms.BlockPeriods
 import Lib.Adelic.Unitary.WeakApproximation
-import Lib.DiscreteSeries.Bruhat.ComplexPlace
 import New.UpperBound.Divisibility.ChainValuation
 import New.UpperBound.Seesaw.GoodDatum
 
@@ -172,17 +171,18 @@ open Seesaw Space TensorChain
 
 section Unfolding
 
-variable {P : Parameters} {D : Data P}
+variable {P : Parameters} {D : Data P} (ϑ : D.TameChar)
 
 /-! ### Iterated unfolding -/
 
+variable (D) in
 /-- Forms on `Y_j` of the conjugate type; they are paired with the forms of the lower chain. -/
-abbrev ConjFormY (D : Data P) (j : ℕ) : Type :=
+abbrev ConjFormY (j : ℕ) : Type :=
   (D.spaceY j).Form (star (typeKernel (D.paramY j) (D.signsY j)))
 
 /-- The transposed lift, or descent, from `Y_{j+1}` to `Y_j`, times the index `[J° : J_ξ(Y_j)]`
 that normalises the lift `liftY ϑ j`. -/
-def transposedLiftY (ϑ : D.TameChar) (j : ℕ) : D.ConjFormY (j + 1) →ₗ[ℂ] D.ConjFormY j :=
+def transposedLiftY (j : ℕ) : D.ConjFormY (j + 1) →ₗ[ℂ] D.ConjFormY j :=
   (stdLevelIndex (levelY ϑ j) : ℂ) • formLift (thetaKernelY ϑ j).swap
     (star (typeKernel (D.paramY (j + 1)) (D.signsY (j + 1))))
     (star (typeKernel (D.paramY j) (D.signsY j))) (datumY ϑ j)
@@ -195,7 +195,7 @@ defines the lift, `θ` is the theta functional, `G_j = U(Y_j)`, and `ω` is the 
 `G_j × G_(j+1)` whose character on a space of rank `n` is `rankTwist` of `D.chainChar ϑ (j + 1)`:
 this character of `U(1)`, formed from `ϑ ^ (j + 1)`, times `υ ^ ⌊n / 2⌋`, with `υ` the fixed
 character `upsilonU1`. -/
-lemma transposedLiftY_apply (ϑ : D.TameChar) {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1))
+lemma transposedLiftY_apply {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1))
     (g : New.G D.E (D.signsY j)) :
     transposedLiftY ϑ j z g = stdLevelIndex (levelY ϑ j) *
       ∫ h : New.G D.E (D.signsY (j + 1)),
@@ -210,7 +210,7 @@ lemma transposedLiftY_apply (ϑ : D.TameChar) {j : ℕ} (hj : j < D.m) (z : D.Co
 maps, let `j < m`, and let `f` be a form on `Y_j` and `z` a conjugate form on `Y_(j+1)`. Then the
 integral over `[G_(j+1)]` of `z` times the lift `liftY ϑ j f` is the integral over `[G_j]` of the
 descent `transposedLiftY ϑ j z` times `f`. Here `G_j` is the unitary group of `Y_j`. -/
-lemma integral_mul_liftY (ϑ : D.TameChar) {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1))
+lemma integral_mul_liftY {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1))
     (f : D.FormY j) :
     ∫ h : New.G D.E (D.signsY (j + 1)), z h * liftY ϑ j f h ∂(D.spaceY (j + 1)).quotMeasure =
       ∫ g : New.G D.E (D.signsY j), transposedLiftY ϑ j z g * f g ∂(D.spaceY j).quotMeasure := by
@@ -232,7 +232,7 @@ modulus `ϑ.Q`. Let `datumY ϑ j` be the Schwartz function on `Hom(Y_j, Y_(j+1))
 lift from `Y_j` to `Y_(j+1)`. In the Weil representation of `G_j × G_(j+1)` for this lift, with
 characters given by `rankTwist` of `D.chainChar ϑ (j + 1)`, the pair of the point `(1, u)` of `G_j`,
 with archimedean part `1` and finite part `u`, and the identity of `G_(j+1)` fixes this datum. -/
-lemma twistedPairWeil_datumY_of_mem_levelY (ϑ : D.TameChar) {j : ℕ} {u : Gf D.E (D.Y j)}
+lemma twistedPairWeil_datumY_of_mem_levelY {j : ℕ} {u : Gf D.E (D.Y j)}
     (hu : u ∈ levelY ϑ j) :
     twistedPairWeil (rankTwist (D.chainChar ϑ (j + 1))) ((1, u), 1) (datumY ϑ j) =
       datumY ϑ j := by
@@ -252,7 +252,7 @@ lemma twistedPairWeil_datumY_of_mem_levelY (ϑ : D.TameChar) {j : ℕ} {u : Gf D
 /-- Let `ϑ` be a tame character, `j < m` and `z` a conjugate form on `Y_(j+1)`. The descent
 `transposedLiftY ϑ j z` is fixed by right translation by the level `levelY ϑ j` (`HasLevel`),
 because the datum of the lift is. -/
-lemma hasLevel_transposedLiftY (ϑ : D.TameChar) {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1)) :
+lemma hasLevel_transposedLiftY {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1)) :
     HasLevel (transposedLiftY ϑ j z) (levelY ϑ j) := by
   intro u hu g
   rw [transposedLiftY_apply ϑ hj, transposedLiftY_apply ϑ hj]
@@ -268,18 +268,23 @@ lemma isRapid_conjFormY {j : ℕ} (hj : j < D.m) (z : D.ConjFormY (j + 1)) :
   obtain ⟨⟨-, h_rapid⟩, -⟩ := isArrow_swap_thetaKernelY_datumY (D := D) .one hj z
   exact h_rapid
 
+section UnfoldedPeriod
+
+variable (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
+  (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
+
 /-- The integral `Ξ_{k+1}` of the product `𝒲_{k+1} z` over `R_{k+1}(F) \ G_{k+1}(𝔸)`, where
 `𝒲_{k+1} = unfoldStage ϑ t φ ξ y k hk Y` is the function on `G_{k+1}` left by the first `k + 1`
 steps of unfolding for the source form `φ`, the linear form `t` and the outer variables
 `g_i = (ξ i, y i)`, and `R_{k+1}(F) = Y.ratBessel` consists of the rational points of the Bessel
 group of `Y`. -/
-def unfoldedPeriod (ϑ : D.TameChar)
-    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
-    (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
-    (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1) {X : Type} {s : ℕ} [DecidableEq X]
+def unfoldedPeriod (k : ℕ) (hk : k ≤ 2 * D.ϱ + 1) {X : Type} {s : ℕ} [DecidableEq X]
     (Y : Grading (D.spaceY (k + 1)) D.N X s) (z : D.ConjFormY (k + 1)) : ℂ :=
   ∫ h : New.G D.E (D.signsY (k + 1)),
     (unfoldStage ϑ t φ ξ y k hk Y * z.val) h ∂Y.ratBessel.quotMeasure
+
+variable {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X] [DecidableEq X]
+  (Y : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1))) (z : D.ConjFormY (k + 1))
 
 /-- The integral `Ξ_{k+1}` converges absolutely. Let `k ≤ 2 ϱ + 1`, let `ϑ` be a tame character,
 `φ` a form on `X_0`, `t` a linear form on its values and `(ξ i, y i)` the archimedean and finite
@@ -288,12 +293,7 @@ function `unfoldStage` on `G_{k+1} = U(Y_{k+1})` that is left after `k + 1` step
 a grading `Y` of `Y_{k+1}`, whose Bessel group has rational points `R_{k+1}(F) = Y.ratBessel`, and a
 conjugate form `z` on `Y_{k+1}`, its product with `z` is integrable over
 `R_{k+1}(F) \ G_{k+1}(𝔸)`. -/
-lemma integrable_unfoldStage_mul (ϑ : D.TameChar)
-    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
-    (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
-    {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X]
-    [DecidableEq X] (Y : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1)))
-    (z : D.ConjFormY (k + 1)) :
+lemma integrable_unfoldStage_mul :
     Integrable (unfoldStage ϑ t φ ξ y k hk Y * z.val) Y.ratBessel.quotMeasure := by
   exact (integral_unfoldStageOn ϑ t φ ξ y k hk Y z.property.toIsAutomorphic
     (isRapid_conjFormY (lt_m_of_le hk) z)).1
@@ -308,11 +308,7 @@ translated by `g_k`. Integrate it at `r ∈ [R_k]` times the descent of `z` at `
 the index of `levelY ϑ k` in the lattice stabiliser times `Ξ_{k+1}` (`unfoldedPeriod`): the integral
 of `z` times the function left by `k + 1` steps over the quotient of `U(Y_{k+1})` by the rational
 Bessel group of `Y`. -/
-lemma integral_unfoldStageOn_mul_transposedLiftY (ϑ : D.TameChar)
-    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ) (φ : D.SourceForm)
-    (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) (y : ∀ i : ℕ, Gf D.E (D.Y i))
-    {k : ℕ} (hk : k ≤ 2 * D.ϱ + 1) {X : Type} [Fintype X] [DecidableEq X]
-    (Y : Grading (D.spaceY (k + 1)) D.N X (2 * D.ϱ + 1 - (k + 1))) (z : D.ConjFormY (k + 1)) :
+lemma integral_unfoldStageOn_mul_transposedLiftY :
     ∫ r : (gradingY k hk).besselGroup,
       unfoldStageOn ϑ t φ ξ y k hk r * transposedLiftY ϑ k z (r.val * (ξ k, y k))
         ∂(D.gradingY k hk).besselMeasure =
@@ -324,11 +320,13 @@ lemma integral_unfoldStageOn_mul_transposedLiftY (ϑ : D.TameChar)
   congr with r
   rw [transposedLiftY_apply ϑ (lt_m_of_le hk), mul_left_comm]
 
+end UnfoldedPeriod
+
 /-- Let `ϑ` be a tame character and `J = levelY ϑ 0` its level on `Y_0`, a subgroup of
 `J_M = D.chosenLevel`. Let `f` be a function on the finite adelic unitary group of `Y_0` that is
 fixed by right translation by `J`. Then the sum of `f` over representatives of `J_M / J` is its sum
 over representatives of `Ω_0 = cutPoints ϑ 0`, the classes modulo `J` of the elements of `J_M`. -/
-lemma sum_quotient_chosenLevel_eq_sum_cutPoints (ϑ : D.TameChar)
+lemma sum_quotient_chosenLevel_eq_sum_cutPoints
     [Fintype (D.chosenLevel ⧸ (levelY ϑ 0).subgroupOf D.chosenLevel)] {f : Gf D.E (D.Y 0) → ℂ}
     (hf : ∀ x : Gf D.E (D.Y 0), ∀ u ∈ levelY ϑ 0, f (x * u) = f x) :
     ∑ q : D.chosenLevel ⧸ (levelY ϑ 0).subgroupOf D.chosenLevel, f q.out =
@@ -359,8 +357,7 @@ consists of the classes modulo `levelY ϑ 0` of the elements of `J_M`. The perio
 (`unfoldedPeriod`) is the integral, over the quotient of `U(Y_1)` by the rational Bessel group of
 `Y`, of `z` times the function left by one step of unfolding of `φ` at the outer variable
 `(g, c.out)` of index `0`; the others are `1`. -/
-lemma integral_mul_liftY_poincareAt (ϑ : D.TameChar)
-    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ)
+lemma integral_mul_liftY_poincareAt (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ)
     (φ : D.SourceForm) (g : GInf D.E (D.signsY 0)) {X : Type} [Fintype X] [DecidableEq X]
     (Y : Grading (D.spaceY 1) D.N X (2 * D.ϱ)) (z : D.ConjFormY 1) :
     ∫ h : New.G D.E (D.signsY 1),
@@ -404,7 +401,7 @@ lemma integral_mul_liftY_poincareAt (ϑ : D.TameChar)
 
 /-- Taking cosets modulo `levelY ϑ` commutes with updating one coordinate of a tuple of finite
 adelic points. -/
-private lemma mk_update_levelY (ϑ : D.TameChar) (y : ∀ i : ℕ, Gf D.E (D.Y i)) (j : ℕ)
+private lemma mk_update_levelY (y : ∀ i : ℕ, Gf D.E (D.Y i)) (j : ℕ)
     (x : Gf D.E (D.Y j)) :
     (fun i ↦ (update y j x i : Gf D.E (D.Y i) ⧸ levelY ϑ i)) =
       update (fun i ↦ ↑(y i)) j ↑x :=
@@ -435,7 +432,7 @@ private lemma exists_unfoldedPeriod_transposedLiftY_eq
   -- `a' ξ` is what the real part of the outer variable of index `k + 1` contributes.
   choose a' integral_eq using fun ξ : ∀ i : ℕ, GInf D.E (D.signsY i) ↦
     Y₀.exists_integral_eq_sum_over_cut (stdLevel D.E (D.Y (k + 1))) fun x ↦ a (update ξ (k + 1) x)
-  refine ⟨a', fun ϑ φ z S h_period ξ y hy_zero hy_top ↦ ?_⟩
+  refine ⟨a', fun ϑ φ z S h_period ξ y hy_zero _ ↦ ?_⟩
   let z' : D.ConjFormY (k + 1) := transposedLiftY ϑ (k + 1) z
   have hz' : (D.spaceY (k + 1)).IsAutomorphic z' := z'.property.toIsAutomorphic
   let f : New.G D.E (D.signsY (k + 1)) → ℂ := unfoldStage ϑ t φ ξ y k (by omega) Y₀ * z'.val
@@ -518,25 +515,25 @@ lemma exists_integral_mul_lowerChainUpTo_eq_cutSum
 
 /-- The tensor product of the evaluated data (`evaluatedDatum`) of all double lifts, translated by
 representatives of the classes `c j` of the outer variables of the lower chain. -/
-def evaluatedTensor (ϑ : D.TameChar) (c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) :
+def evaluatedTensor (c : ∀ i : ℕ, Gf D.E (D.Y i) ⧸ levelY ϑ i) :
     D.ChainTensor :=
   pure (evaluatedDatum ϑ fun i ↦ (c i).out) (D.ϱ + 1)
 
 /-- At the classes of a tuple `y` of points of `G_f`, `evaluatedTensor ϑ` is the pure tensor
 `pure (evaluatedDatum ϑ y) (D.ϱ + 1)`, built from the first `D.ϱ + 1` evaluated data. -/
-lemma evaluatedTensor_mk (ϑ : D.TameChar) (y : ∀ i : ℕ, Gf D.E (D.Y i)) :
+lemma evaluatedTensor_mk (y : ∀ i : ℕ, Gf D.E (D.Y i)) :
     (evaluatedTensor ϑ fun i : ℕ ↦ y i) = pure (evaluatedDatum ϑ y) (D.ϱ + 1) := by
   rw [evaluatedTensor, evaluatedDatum_out]
 
 /-- The tensor `φ_ξ` of finite data for the upper chain: the weighted sum `cutSum` over the cuts of
 the lower chain of the evaluated translates `evaluatedTensor` of its data. -/
-def seesawDatum (ϑ : D.TameChar) : D.ChainTensor :=
+def seesawDatum : D.ChainTensor :=
   cutSum ϑ (2 * D.ϱ + 2) le_rfl (evaluatedTensor ϑ)
 
 /-- The tensor `φ_ξ = seesawDatum ϑ` of finite data for the chain of lifts `X_0 → ⋯ → X_m`, where
 `ϑ` is a tame character and `m = 2 ϱ + 2`, is jointly invariant for `ϑ` (`IsInvariant`): it is fixed
 by every tuple `b` with `b j` in the level `D.levelX j` of `X_j` and `b m = 1`. -/
-lemma isInvariant_seesawDatum (ϑ : D.TameChar) : (seesawDatum ϑ).IsInvariant ϑ := by
+lemma isInvariant_seesawDatum : (seesawDatum ϑ).IsInvariant ϑ := by
   -- Translating the cut variables by the images of the tuple `b` does not change the weighted sum,
   -- and evaluation turns this translation into the joint action of `b`.
   intro b hb_top
@@ -610,6 +607,7 @@ lemma exists_lowerChainUpTo_poincareAt_eq (t : (WeylIndex (D.X 0) D.columnCount 
     _ = c₀ * L (seesawDatum ϑ) := by rw [seesawDatum, map_cutSum]
     _ = _ := by simp [L, inner_smul_right]
 
+variable (D) in
 /-- The tensor `φ_ξ = seesawDatum ϑ` of data for the upper chain is a combination of translated
 vacuum data, with bounds. There is one number `C` as follows for every tame character `ϑ`. Let `ϑ.Q`
 be its modulus, a finite set of finite places, and `q = ϑ.normQ` the product of their norms. Let
@@ -620,7 +618,7 @@ integral vacuum data translated by `x`. Then `φ_ξ` is a finite sum `∑ r x �
 with coefficients `r x`, over `x` in `admissibleTranslations q`. Each `B ^ (2 m) * r x` is integral
 at the primes not dividing `q`. If `ϑ.Q = ∅`, then `∑ ‖σ (r x)‖ ≤ B ^ (2 ϱ + 2)` for every
 automorphism `σ` of `ℂ`. -/
-lemma exists_isAdmissibleCombination_seesawDatum (D : Data P) :
+lemma exists_isAdmissibleCombination_seesawDatum :
     ∃ C : ℂ, ∀ ϑ : D.TameChar,
       IsAdmissibleCombination (fun x : Translations (P := P) (D := D) ↦ C • D.gluedVacuum x)
         (admissibleTranslations ϑ.normQ)

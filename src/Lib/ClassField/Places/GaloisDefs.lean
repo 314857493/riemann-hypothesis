@@ -162,11 +162,15 @@ lemma smul_apply_smul_lt_one_iff (g : Γ) {x : Ω} : (g • A) (g • x) < 1 ↔
   rw [pointwise_smul_eq_comap, comap_apply_lt_one_iff]
   simp
 
+section EquivariantMap
+
+variable (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x) {s : Γ'}
+include h_equivariant
+
 /-- Let `j : Ω → Ω'` be a ring map and `φ : Γ' → Γ` a map with `j (φ g • x) = g • j x`
 (`h_equivariant`). If `s` stabilises `A'`, then `φ s` stabilises the pulled-back subring
 `A'.comap j`. -/
-lemma decompGroup.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
-    {A' : ValuationSubring Ω'} {s : Γ'} (hs : s ∈ decompGroup Γ' A') :
+lemma decompGroup.map (hs : s ∈ decompGroup Γ' A') :
     φ s ∈ decompGroup Γ (A'.comap j) := by
   rw [mem_decompGroup_iff] at hs ⊢
   intro x
@@ -175,8 +179,7 @@ lemma decompGroup.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = 
 /-- Let `j : Ω → Ω'` be a ring map and `φ : Γ' → Γ` a map with `j (φ g • x) = g • j x`
 (`h_equivariant`). If `s` is a Frobenius element for `q` at `A'`, then `φ s` is one at the
 pulled-back subring `A'.comap j`. -/
-lemma IsFrob.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g • j x)
-    {A' : ValuationSubring Ω'} {s : Γ'} (hs_frob : IsFrob A' q s) :
+lemma IsFrob.map (hs_frob : IsFrob A' q s) :
     IsFrob (A'.comap j) q (φ s) := by
   refine ⟨decompGroup.map h_equivariant hs_frob.mem_decompGroup, fun x hx ↦ ?_⟩
   have hjx : A'.valuation (j x) ≤ 1 := by
@@ -185,6 +188,8 @@ lemma IsFrob.map (h_equivariant : ∀ (g : Γ') (x : Ω), j (φ g • x) = g •
     rw [map_sub, map_pow, h_equivariant s x]
   rw [comap_apply_lt_one_iff, h_image]
   exact hs_frob.valuation_sub_pow_lt_one hjx
+
+end EquivariantMap
 
 /-! ### The calculus of Frobenius elements -/
 
@@ -258,7 +263,7 @@ def inertiaGroup : Subgroup Γ where
 lemma mem_inertiaGroup_iff : σ ∈ inertiaGroup Γ A ↔ IsFrob A 1 σ := Iff.rfl
 
 /-- An element that stabilises the place conjugates its inertia group into itself. -/
-lemma conj_mem_inertiaGroup_of_mem_decompGroup {g : Γ} (hg : g ∈ decompGroup Γ A)
+lemma conj_mem_inertiaGroup_of_mem_decompGroup (hg : g ∈ decompGroup Γ A)
     (hσ : σ ∈ inertiaGroup Γ A) : g * σ * g⁻¹ ∈ inertiaGroup Γ A := by
   have h := hσ.conj g
   rwa [MulAction.mem_stabilizer_iff.mp hg] at h

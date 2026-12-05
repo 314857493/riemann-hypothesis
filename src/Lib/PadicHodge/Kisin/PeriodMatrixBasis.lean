@@ -348,9 +348,12 @@ structure IsPeriodBasis (c : Chart) (U : Matrix d d BPlus) (h : ℕ) (Q : Matrix
 
 namespace IsPeriodMatrix
 
+variable (hU : c.IsPeriodMatrix U h v)
+include hU
+
 /-- A period matrix acts injectively on vectors over `B⁺`, since it has a right inverse up to a
 nonzero scalar. -/
-lemma mulVec_injective (hU : c.IsPeriodMatrix U h v) : Injective U.mulVec := by
+lemma mulVec_injective : Injective U.mulVec := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
   have h_scalar : ainfToBPlus ((c.E.val * tau) ^ h) ≠ 0 := by
     simp [c.E_ne_zero, tau_ne_zero]
@@ -359,7 +362,7 @@ lemma mulVec_injective (hU : c.IsPeriodMatrix U h v) : Injective U.mulVec := by
 
 /-- The field `exists_mul_eq_smul_one` read on vectors: there is a matrix `W` over `B⁺` with
 `U (W x) = (E τ) ^ h x` for every vector `x`. -/
-lemma exists_mulVec_mulVec_eq_smul (hU : c.IsPeriodMatrix U h v) :
+lemma exists_mulVec_mulVec_eq_smul :
     ∃ W : Matrix d d BPlus, ∀ x : d → BPlus, U *ᵥ W *ᵥ x = (c.E * tau) ^ h • x := by
   obtain ⟨W, hW⟩ := hU.exists_mul_eq_smul_one
   exact ⟨W, fun x ↦ by rw [mulVec_mulVec, hW, smul_mulVec, one_mulVec]⟩
@@ -367,7 +370,7 @@ lemma exists_mulVec_mulVec_eq_smul (hU : c.IsPeriodMatrix U h v) :
 /-- A single power `p ^ m` puts every vector `w` with `U (c.extendToBPlus f ∘ y) = E ^ h w` into
 `amaxImage`, where `y` over `B⁺` runs through the solutions of `U y = E ^ h x` with `x` over
 `A_inf`, and `f` through the `S`-linear maps `A_inf → A_inf`. -/
-lemma exists_pow_mul_mem_amaxImage (hU : c.IsPeriodMatrix U h v) :
+lemma exists_pow_mul_mem_amaxImage :
     ∃ m : ℕ, ∀ {x : d → Ainf} {y w : d → BPlus} {f : Ainf →ₗ[c.S] Ainf},
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
       U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w →
@@ -399,7 +402,7 @@ the chart `c` (`IsPeriodMatrix`), and let `f` be a `c.S`-linear map of `A_inf`. 
 `U y = E ^ h x` with `x` over `A_inf`, and `U (c.extendToBPlus f ∘ y) = E ^ h w`. Then there are
 `x'`, `y'`, `w'`, `f'` satisfying the same two equations with `φ w' = v E ^ h w`, where `φ` is
 `frobEnd`. The proof takes `x' = φ⁻¹ (v E ^ h x)` and `f' = φ⁻¹ f φ`. -/
-lemma exists_frobenius_preimage (hU : c.IsPeriodMatrix U h v) {x : d → Ainf} {y w : d → BPlus}
+lemma exists_frobenius_preimage {x : d → Ainf} {y w : d → BPlus}
     {f : Ainf →ₗ[c.S] Ainf} (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x)
     (hw : U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w) :
     ∃ (x' : d → Ainf) (y' w' : d → BPlus) (f' : Ainf →ₗ[c.S] Ainf),
@@ -457,7 +460,7 @@ lemma exists_frobenius_preimage (hU : c.IsPeriodMatrix U h v) {x : d → Ainf} {
 `U (c.extendToBPlus f ∘ y) = E ^ h w`, for every `c.S`-linear map `f` of `A_inf` and every `y` over
 `BPlus` with `U y = E ^ h x`, `x` over `A_inf`. These vectors lie in `amaxImage` after one power of
 `p` and are closed under descent along Frobenius, so `exists_Ainf_eq_of_contraction` applies. -/
-lemma exists_ainfToBPlus_eq_pow_mul (hU : c.IsPeriodMatrix U h v) :
+lemma exists_ainfToBPlus_eq_pow_mul :
     ∃ N : ℕ, ∀ {x : d → Ainf} {y w : d → BPlus} {f : Ainf →ₗ[c.S] Ainf},
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
       U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w →
@@ -484,11 +487,73 @@ lemma exists_ainfToBPlus_eq_pow_mul (hU : c.IsPeriodMatrix U h v) :
   choose a ha using h_lift
   exact ⟨a, fun i ↦ by rw [ha, pow_add _ _ m, mul_assoc]⟩
 
+omit [DecidableEq d] hU in
+/-- For a prime `p` (`ThePrime p`), a chart `c` (`Chart`), a finite index type `d`, a matrix
+`U : Matrix d d BPlus`, and an `Ainf`-linear map `g : (d → Ainf) →ₗ[Ainf] d → BPlus`, if
+`x, b : d → Ainf` satisfy `c.z • x = (p : c.S) • b` and `U *ᵥ Subtype.val ∘ y₀ = g x` for some
+`y₀ : d → c.bicommutant`, then `x = (p : c.S) • w` for some `w : d → Ainf` admitting a vector
+`y₁ : d → c.bicommutant` with `U *ᵥ Subtype.val ∘ y₁ = g w`. -/
+private lemma exists_p_smul_of_z_smul_eq (g : (d → Ainf) →ₗ[Ainf] d → BPlus) {x b : d → Ainf}
+    (hx_mem : ∃ y₀ : d → c.bicommutant, U *ᵥ Subtype.val ∘ y₀ = g x)
+    (hab : c.z • x = (p : c.S) • b) :
+    ∃ w : d → Ainf,
+      (∃ y₁ : d → c.bicommutant, U *ᵥ Subtype.val ∘ y₁ = g w) ∧ x = (p : c.S) • w := by
+  -- in `Ainf` the prime `p` does not divide `z`, and the solution set of `g` is `p`-saturated
+  -- because `p` is a unit of `c.bicommutant`
+  obtain ⟨u, hu, hup⟩ : ∃ u ∈ c.bicommutant, u * p = 1 :=
+    c.exists_bicommutant_mul_p_eq_one
+  obtain ⟨y₀, hx⟩ : ∃ y₀ : d → c.bicommutant, U *ᵥ Subtype.val ∘ y₀ = g x := hx_mem
+  have h_entry (i : d) : (c.z : Ainf) * x i = p * b i := congrFun hab i
+  obtain ⟨w, rfl⟩ : (p : d → Ainf) ∣ x :=
+    pi_dvd_iff.mpr fun i ↦
+      (prime_p.dvd_or_dvd ⟨_, h_entry i⟩).resolve_left c.not_p_dvd_z
+  refine ⟨w, ⟨fun i ↦ ⟨u, hu⟩ * y₀ i, ?_⟩, rfl⟩
+  -- `u` inverts `p` in `S_B`, so `u y₀` solves the equation for `w`
+  change U *ᵥ (u • Subtype.val ∘ y₀) = g w
+  rw [mulVec_smul, hx, ← nsmul_eq_mul, map_nsmul, ← Nat.cast_smul_eq_nsmul BPlus, smul_smul, hup,
+    one_smul]
+
+omit [DecidableEq d] hU in
+/-- For a prime `p` (`ThePrime p`), a chart `c` (`Chart`), a finite index type `d`, a matrix
+`U : Matrix d d BPlus`, and a natural number `h`, suppose `P` is a `c.S`-submodule of `d → Ainf`
+with a `c.S`-basis `b` indexed by `κ`, rank `Module.rank c.S P ≤ card d`, and a family
+`y : P → d → c.bicommutant` satisfying `U *ᵥ Subtype.val ∘ y j = c.E.val ^ h • ainfToBPlus ∘ j`
+for every `j : P`. Then there exist matrices `Q : Matrix d d Ainf` and `Z : Matrix d d BPlus` such
+that every entry of `Z` lies in `c.bicommutant`, `U * Z = c.E.val ^ h • Q.map ainfToBPlus`, and
+every `j : P` equals `Q *ᵥ (↑) ∘ s` for some `s : d → c.S`. -/
+private lemma exists_spanning_matrix_of_basis {P : Submodule c.S (d → Ainf)} {κ : Type}
+    (b : Module.Basis κ c.S P) (h_rank : Module.rank c.S P ≤ card d)
+    (y : P → d → c.bicommutant)
+    (hy : ∀ j : P, U *ᵥ Subtype.val ∘ y j = c.E.val ^ h • ainfToBPlus ∘ (j : d → Ainf)) :
+    ∃ (Q : Matrix d d Ainf) (Z : Matrix d d BPlus),
+      (∀ i j : d, Z i j ∈ c.bicommutant) ∧
+      U * Z = c.E.val ^ h • Q.map ainfToBPlus ∧
+      ∀ j : P, ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = j.val := by
+  -- pad the basis `b` of `P` to a family `q` indexed by `d`
+  obtain ⟨e⟩ : Nonempty (κ ↪ d) := by
+    rwa [← Cardinal.le_def, b.mk_eq_rank'', Cardinal.mk_fintype]
+  obtain ⟨q, hq⟩ : ∃ q : d → P, q ∘ e = b := e.injective.surjective_comp_right b
+  have hZ_mem : ∀ i j : d, (of fun j i ↦ (y (q j) i).val)ᵀ i j ∈ c.bicommutant := by simp
+  refine ⟨(of fun j ↦ (q j).val)ᵀ, (of fun j i ↦ (y (q j) i).val)ᵀ, hZ_mem,
+    ext_col fun j ↦ hy (q j), fun j ↦ ?_⟩
+  -- the basis `b = q ∘ e` spans `P`, so the columns `q` do
+  have h_span_b : j ∈ Submodule.span c.S (Set.range (q ∘ e)) := by
+    simp [hq]
+  have h_span : j ∈ Submodule.span c.S (Set.range q) :=
+    Submodule.span_mono (Set.range_comp_subset_range e q) h_span_b
+  obtain ⟨s, hs⟩ : ∃ s : d → c.S, ∑ i : d, s i • q i = j :=
+    (Submodule.mem_span_range_iff_exists_fun _).mp h_span
+  have h_vals : ∑ i : d, s i • ((q i : P) : d → Ainf) = j.val := by
+    simpa using congrArg Subtype.val hs
+  refine ⟨s, funext fun k ↦ ?_⟩
+  simpa [mulVec, dotProduct, Finset.sum_apply, Subalgebra.smul_def, mul_comm] using
+    congrFun h_vals k
+
 /-- Let `U` over `B⁺` be a period matrix of height `h` with Frobenius factor `v`. The `x` over
 `A_inf` for which `U y = E ^ h x` has a solution `y` with entries in `S_B` (`c.bicommutant`) form
 an `S`-module spanned by the columns of a square matrix `Q` over `A_inf`; moreover `U Z = E ^ h Q`
 for a matrix `Z` with entries in `S_B`. -/
-lemma exists_spanning_matrix (hU : c.IsPeriodMatrix U h v) :
+lemma exists_spanning_matrix :
     ∃ (Q : Matrix d d Ainf) (Z : Matrix d d BPlus),
       (∀ i j : d, Z i j ∈ c.bicommutant) ∧
       U * Z = c.E.val ^ h • Q.map ainfToBPlus ∧
@@ -496,7 +561,6 @@ lemma exists_spanning_matrix (hU : c.IsPeriodMatrix U h v) :
         (∀ i : d, y i ∈ c.bicommutant) →
         U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
         ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x := by
-  obtain ⟨u, hu, hup⟩ : ∃ u ∈ c.bicommutant, u * p = 1 := c.exists_bicommutant_mul_p_eq_one
   let g : (d → Ainf) →ₗ[Ainf] d → BPlus := c.E.val ^ h • (Algebra.linearMap Ainf BPlus).compLeft d
   let P : Submodule c.S (d → Ainf) :=
     (mulVecBilin ℕ _ U ∘ₗ c.bicommutant.val.toLinearMap.compLeft d).range.comap
@@ -507,53 +571,41 @@ lemma exists_spanning_matrix (hU : c.IsPeriodMatrix U h v) :
   -- members of `P` and their solutions `y` have the same `Ainf`-relations
   have h_rel {b : Finset P} {a : b → Ainf} :
       ∑ j : b, a j • Subtype.val ∘ y j = 0 ↔ ∑ j : b, a j • ((j : P) : d → Ainf) = 0 := by
-    have hg : Injective g := fun a₁ a₂ ↦ by simp [g, smul_def, funext_iff, c.E_ne_zero']
+    have hg : Injective g := fun _ _ ↦ by simp [g, smul_def, funext_iff, c.E_ne_zero']
     rw [← hU.mulVec_injective.eq_iff, ← g.map_eq_zero_iff hg]
     simp [hy, mulVec_sum, mulVec_smul]
   -- the coordinates `c.extendedCoord i` bound the rank of `P` by `card d`
   have h_rank : Module.rank c.S P ≤ card d := rank_le_card_of_sum_smul_eq_zero_iff y h_rel
-  -- `z` is injective on `P / p P`: in `Ainf` the prime `p` does not divide `z`, and `P` is
-  -- `p`-saturated because `p` is a unit of `c.bicommutant`
-  have h_sat (a b : P) (hab : c.z • a.val = (p : c.S) • b.val) :
-      ∃ w : P, a.val = (p : c.S) • w.val := by
-    obtain ⟨x, hx_mem⟩ := a
-    obtain ⟨y₀, hx⟩ : ∃ y₀ : d → c.bicommutant, U *ᵥ Subtype.val ∘ y₀ = g x := hx_mem
-    have h_entry (i : d) : (c.z : Ainf) * x i = p * (b : d → Ainf) i := congrFun hab i
-    obtain ⟨w, rfl⟩ : (p : d → Ainf) ∣ x :=
-      pi_dvd_iff.mpr fun i ↦ (prime_p.dvd_or_dvd ⟨_, h_entry i⟩).resolve_left c.not_p_dvd_z
-    refine ⟨⟨w, fun i ↦ ⟨u, hu⟩ * y₀ i, ?_⟩, rfl⟩
-    -- `u` inverts `p` in `S_B`, so `u y₀` solves the equation for `w`
-    change U *ᵥ (u • Subtype.val ∘ y₀) = g w
-    rw [mulVec_smul, hx, ← nsmul_eq_mul, map_nsmul, ← Nat.cast_smul_eq_nsmul BPlus, smul_smul, hup,
-      one_smul]
+  -- `z` is injective on `P / p P`, using `exists_p_smul_of_z_smul_eq` with `g`
+  have h_sat_P (a b : P) (hab : c.z • a = (p : c.S) • b) : ∃ w : P, a = (p : c.S) • w := by
+    obtain ⟨w, hw_mem, hw⟩ := exists_p_smul_of_z_smul_eq g a.2 (congrArg Subtype.val hab)
+    exact ⟨⟨w, hw_mem⟩, Subtype.ext hw⟩
   -- `P` is also `(p, z)`-adically separated, `p`-torsion free and of bounded rank, hence free
   -- over the complete ring `c.S`
-  have h_sat_P (a b : P) (hab : c.z • a = (p : c.S) • b) : ∃ w : P, a = (p : c.S) • w :=
-    (h_sat a b (congrArg Subtype.val hab)).imp fun _ hw ↦ Subtype.ext hw
   have h_torsion : ∀ a : P, (p : c.S) • a = 0 → (p : c.S) = 0 ∨ a = 0 := by simp
   obtain ⟨⟨κ, b⟩, -⟩ : Module.Free c.S P ∧ Module.Finite c.S P :=
     free_finite_of_rank_le rfl
-      (isHausdorff_of_injective_pi c.maxIdeal P.subtype P.injective_subtype)
+      (IsHausdorff.of_injective c.maxIdeal P.subtype P.injective_subtype)
       h_sat_P (card d) h_rank h_torsion
-  -- pad the basis `b` of `P` to a family `q` indexed by `d`
-  obtain ⟨e⟩ : Nonempty (κ ↪ d) := by
-    rwa [← Cardinal.le_def, b.mk_eq_rank'', Cardinal.mk_fintype]
-  obtain ⟨q, hq⟩ : ∃ q : d → P, q ∘ e = b := e.injective.surjective_comp_right b
-  have hZ_mem : ∀ i j : d, (of fun j i ↦ (y (q j) i).val)ᵀ i j ∈ c.bicommutant := by simp
-  refine ⟨(of fun j ↦ (q j).val)ᵀ, (of fun j i ↦ (y (q j) i).val)ᵀ, hZ_mem,
-    ext_col fun j ↦ hy (q j), fun x y₀ hy₀ hx ↦ ?_⟩
-  -- the basis `b = q ∘ e` spans `P`, so the columns `q` do
-  have h_span_b : ⟨x, fun i : d ↦ ⟨y₀ i, hy₀ i⟩, hx⟩ ∈ Submodule.span c.S (Set.range (q ∘ e)) := by
-    simp [hq]
-  have h_span : ⟨x, fun i : d ↦ ⟨y₀ i, hy₀ i⟩, hx⟩ ∈ Submodule.span c.S (Set.range q) :=
-    Submodule.span_mono (Set.range_comp_subset_range e q) h_span_b
-  obtain ⟨s, hs⟩ : ∃ s : d → c.S, ∑ i : d, s i • q i = ⟨x, fun i : d ↦ ⟨y₀ i, hy₀ i⟩, hx⟩ :=
-  (Submodule.mem_span_range_iff_exists_fun _).mp h_span
-  have h_vals : ∑ i : d, s i • ((q i : P) : d → Ainf) = x := by
-    simpa using congrArg Subtype.val hs
-  refine ⟨s, funext fun k ↦ ?_⟩
-  simpa [mulVec, dotProduct, Finset.sum_apply, Subalgebra.smul_def, mul_comm] using
-    congrFun h_vals k
+  obtain ⟨Q, Z, hZ, hUZ, hQ⟩ := exists_spanning_matrix_of_basis b h_rank y hy
+  exact ⟨Q, Z, hZ, hUZ, fun x y₀ hy₀ hx ↦ hQ ⟨x, fun i : d ↦ ⟨y₀ i, hy₀ i⟩, hx⟩⟩
+
+omit [Fintype d] [DecidableEq d] hU in
+/-- If `u * p = 1` in `B⁺` and `p ^ k * (u ^ (m + k) * ainfToBPlus t)` lies in `amaxImage`,
+then `p ^ m` divides `t` in `Amax`, so `t` lies in `(p, ξ) ^ m` in `A_inf`. -/
+private lemma mem_span_pow_of_p_pow_mul_mem_amaxImage {m k : ℕ} {u : BPlus}
+    (hup : u * p = 1) {t : Ainf}
+    (ht : (p : BPlus) ^ k * (u ^ (m + k) * ainfToBPlus t) ∈ amaxImage) :
+    t ∈ span {(p : Ainf), xi} ^ m := by
+  obtain ⟨a, ha⟩ := ht
+  -- multiply `ha` by `p ^ m`: as `u p = 1`, the image of `p ^ m a` in `B⁺` is that of `t`
+  have h_t : ainfToBPlus t =
+      (p : BPlus) ^ m * (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom a := by
+    rw [ha]
+    simp [← pow_add, ← mul_assoc, ← mul_pow, hup, mul_comm _ u]
+  refine mem_span_pow_of_p_pow_dvd ⟨a, injective_Amax_BPlus ?_⟩
+  change ainfToBPlus t = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
+  rwa [map_mul, map_pow, map_natCast]
 
 /-- The approximation step of `dvd_dotProduct_of_spanning`. Let `U` be a period matrix of height `h`
 with Frobenius factor `v` for `c` (`IsPeriodMatrix`). Let `Q` over `A_inf` be such that every `x`
@@ -561,8 +613,7 @@ with `U y = E ^ h x` for some `y` over `S_B = c.bicommutant` equals `Q s` with `
 `U y = E ^ h x` with `x` over `A_inf` and `y` over `BPlus`, and let `l Q = δ g` over `A_inf`. Then
 for some `N` and every `m`, some `z` has `l · (p ^ N x) - δ z` in the ideal `(p, ξ) ^ m` of
 `A_inf`. -/
-lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow (hU : c.IsPeriodMatrix U h v)
-    {Q : Matrix d d Ainf}
+lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
     (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
       (∀ i : d, y i ∈ c.bicommutant) →
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
@@ -570,7 +621,6 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow (hU : c.IsPeriodMatrix U h
     (x : d → Ainf) (y : d → BPlus) (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x) (δ : Ainf)
     (l g : d → Ainf) (hl : l ᵥ* Q = δ • g) :
     ∃ N : ℕ, ∀ m : ℕ, ∃ z : Ainf, l ⬝ᵥ p ^ N • x - δ * z ∈ span {(p : Ainf), xi} ^ m := by
-  classical
   obtain ⟨u, -, hup⟩ := c.exists_bicommutant_mul_p_eq_one
   obtain ⟨N, hN⟩ := hU.exists_ainfToBPlus_eq_pow_mul
   obtain ⟨k, hk⟩ :=
@@ -611,26 +661,17 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow (hU : c.IsPeriodMatrix U h
     simp [ht, hy, hw, hx', hs, G.mul_sum, G.smul_sum, smul_comm (c.E.val ^ h), ← smul_def,
       mulVec_smul, mulVec_sum, smul_sub, funext_iff]
   -- entry by entry, it suffices that `p ^ m` divides `t i` in `Amax`
-  refine sum_mem fun i _ ↦ mul_mem_left _ _ (mem_span_pow_of_p_pow_dvd ?_)
   have h_mem (j : d) :
       (u ^ (m + k) • (y - ∑ i ∈ G, c.adicBasis.b i • c.extendedCoord i ∘ y)) j ∈ amaxImage := by
     simp [hyr, hr, hup, ← mul_assoc, ← mul_pow]
-  obtain ⟨a, ha⟩ : p ^ k * (u ^ (m + k) • ainfToBPlus ∘ t) i ∈ amaxImage :=
-    hk h_error (fun j ↦ nsmul_mem (h_mem j) _) i
-  -- multiply `ha` by `p ^ m`: as `u p = 1`, the image of `p ^ m a` in `B⁺` is that of `t i`
-  have h_t : ainfToBPlus (t i) =
-      (p : BPlus) ^ m * (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom a := by
-    rw [ha]
-    simp [← pow_add, ← mul_assoc, ← mul_pow, hup, mul_comm _ u]
-  refine ⟨a, injective_Amax_BPlus ?_⟩
-  change ainfToBPlus (t i) = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
-  rwa [map_mul, map_pow, map_natCast]
+  refine sum_mem fun i _ ↦ mul_mem_left _ _
+    (mem_span_pow_of_p_pow_mul_mem_amaxImage hup (hk h_error (fun j ↦ nsmul_mem (h_mem j) _) i))
 
 /-- Let `U` be a period matrix of height `h` (`hU`), and let `Q` span the solutions over
 `c.bicommutant` (`hQ`): every `x` over `A_inf` with `U y = E ^ h x` for some `y` over
 `c.bicommutant` is `Q s` with `s` over `c.S`. Let `U y = E ^ h x` with `y` over `B⁺` only. If `δ`,
 not divisible by `p`, divides the row `l Q` (`l Q = δ g`), then `δ` divides `l · x`. -/
-lemma dvd_dotProduct_of_spanning (hU : c.IsPeriodMatrix U h v) {Q : Matrix d d Ainf}
+lemma dvd_dotProduct_of_spanning {Q : Matrix d d Ainf}
     (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
       (∀ i : d, y i ∈ c.bicommutant) →
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
@@ -649,7 +690,7 @@ lemma dvd_dotProduct_of_spanning (hU : c.IsPeriodMatrix U h v) {Q : Matrix d d A
 /-- Every period matrix `U` has a basis `Q`, `Z` in the sense of `New.Lift.Chart.IsPeriodBasis`:
 the nonsingular `Q` over `A_inf` spans the `x` with `U y = E ^ h x` solvable over `c.bicommutant`,
 and `U Z = E ^ h Q`. -/
-lemma exists_basis (hU : c.IsPeriodMatrix U h v) :
+lemma exists_basis :
     ∃ (Q : Matrix d d Ainf) (Z : Matrix d d BPlus), c.IsPeriodBasis U h Q Z := by
   obtain ⟨Q, Z, hZ, hUZ, hQ⟩ := hU.exists_spanning_matrix
   have h_dvd := hU.dvd_dotProduct_of_spanning hQ
@@ -702,7 +743,7 @@ variable {p : ℕ} [ThePrime p] {T Γ ι : Type} [AddCommGroup T] [Module ℤ_[p
 `ρ(g) * g M = M`, where `ρ(g)` is the matrix of `ρ g` in `e` and `g` acts on entries through
 `toGp`. -/
 def _root_.New.Period.HasInvariantColumns (ρ : Representation ℤ_[p] Γ T) (e : Basis ι ℤ_[p] T)
-    {B : Type} [CommRing B] [Algebra ℤ_[p] B] [SMul (Gp p) B] (M : Matrix ι ι B) : Prop :=
+    {B : Type} [Semiring B] [Algebra ℤ_[p] B] [SMul (Gp p) B] (M : Matrix ι ι B) : Prop :=
   ∀ g : Γ, (repMatrix ρ e g).map (algebraMap ℤ_[p] B) * M.map (toGp g • ·) = M
 
 /-- `U` over `BPlus` is the period matrix of `ρ` in the basis `e` made from the matrix `M` over
@@ -816,7 +857,7 @@ lemma exists_map_eq_pow_smul_of_hasInvariantColumns (c : Chart) {e : Basis ι �
     (∃ U : Matrix ι ι BPlus, U.map (algebraMap BPlus Bmax) = (c.E * tau) ^ a • M.val) ∧
       ∃ U' : Matrix ι ι BPlus, U'.map (algebraMap BPlus Bmax) = (c.E * tau) ^ b • M.inv := by
   -- Hodge frames `φ ^ n M * Y n = W n * t ^ k n` for every Frobenius twist; the `k n i` are jumps.
-  choose Y W k h_fix h_hodge h_inv using fun n ↦ (hM.frobTwist n).exists_hodge_frame
+  choose Y W k _ h_hodge h_inv using fun n ↦ (hM.frobTwist n).exists_hodge_frame
   have hk (n : ℕ) (i : ι) : -(a : ℤ) ≤ k n i ∧ k n i ≤ b := hab _ ((h_inv n).jump_ne_zero i)
   refine ⟨c.exists_map_eq_pow_smul _ a fun n ↦ ?_, c.exists_map_eq_pow_smul _ b fun n ↦ ?_⟩
   · exact mem_hodgeFil_of_mul_eq_hodgeMatrix (.map _ (Y n).toGL) (fun i ↦ (hk n i).left) (h_hodge n)
@@ -991,6 +1032,51 @@ private lemma IsChartOf.exists_map_mul_smul_eq (hc : IsChartOf c 𝒥.toGp) {e :
   -- the two sides agree up to unfolding instances
   rfl
 
+/-- Let `c` be a chart of `𝒥.toGp : Γ → G_p` (`hc`), let `M` over `Bmax` have invariant columns in
+the basis `e`, let `U` over `BPlus` be `(E τ) ^ a M`, let the map of matrices over `BPlus` to
+matrices over `Bmax` be injective (`h_inj`) and let `v = μ / (E τ)`. Then
+`φ U = v ^ a • (U * F)` for a matrix `F` with entries in `c.bicommutant` that has a left inverse:
+`F` is `(φ E) ^ a` times the transition matrix `M⁻¹ φ M`. -/
+private lemma IsChartOf.exists_frob_of_hasInvariantColumns (hc : IsChartOf c 𝒥.toGp)
+    {e : Basis ι ℤ_[p] T} {M : GL ι Bmax} (hM : HasInvariantColumns ρ e M.val)
+    {U : Matrix ι ι BPlus} (hU : (ofId BPlus Bmax).mapMatrix U = (c.E * tau) ^ a • M.val)
+    (h_inj : Injective
+      ((ofId BPlus Bmax).mapMatrix : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax))
+    {v : Ainfˣ} (hv : c.E * tau * v = mu) :
+    ∃ F F' : Matrix ι ι BPlus, (∀ i j : ι, F i j ∈ c.bicommutant) ∧
+      F' * F = 1 ∧ U.map frobEnd = v ^ a • (U * F) := by
+  let incl : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax := (ofId BPlus Bmax).mapMatrix
+  have incl_inj : Injective incl := h_inj
+  replace hU : incl U = (c.E * tau) ^ a • M.val := hU
+  obtain ⟨w, _, hw⟩ : ∃ w ∈ c.bicommutant, w * Chart.ainfToBPlus (c.φ c.E) = 1 :=
+    c.exists_bicommutant_mul_phi_E_eq_one
+  -- The Frobenius matrix of `U` is `φ E ^ a • X`, with `X = M⁻¹ φ M` and left inverse
+  -- `w ^ a • X'`.
+  obtain ⟨X, hX_mem, hX⟩ :
+      ∃ X : Matrix ι ι BPlus, (∀ i l : ι, X i l ∈ c.bicommutant) ∧
+        incl X = M.val⁻¹ * (frobTwist 1 M).val :=
+    hc.exists_transition_matrix hM (hM.frobTwist 1)
+  obtain ⟨X', -, hX'⟩ :
+      ∃ X' : Matrix ι ι BPlus, (∀ i l : ι, X' i l ∈ c.bicommutant) ∧
+        incl X' = (frobTwist 1 M).val⁻¹ * M.val :=
+    hc.exists_transition_matrix (hM.frobTwist 1) hM
+  have hX'X : X' * X = 1 := incl_inj <| by
+    rw [map_mul, map_one, hX, hX', mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units M),
+      nonsing_inv_mul _ (isUnits_det_units _)]
+  refine ⟨Chart.ainfToBPlus (c.φ c.E) ^ a • X, w ^ a • X', ?_, ?_, incl_inj ?_⟩
+  · simp [hX_mem, mul_mem, pow_mem]
+  · rw [smul_mul_smul, ← mul_pow, hw, hX'X, one_pow, one_smul]
+  · -- `φ (E τ) = φ E * μ = φ E * v * E τ`
+    refine (map_smul_eq_pow_smul_matrixAction a hU _).trans ?_
+    -- both sides are `(φ E · E τ v) ^ a` times `φ M`
+    suffices h : (frobEnd c.E.val * (c.E.val * (tau * v.val))) ^ a •
+          matrixAction (.ofAdd 1, 1) M.val =
+        v.val ^ a • Chart.ainfToBPlus (frobEnd c.E.val) ^ a • (c.E.val * tau) ^ a •
+          matrixAction (.ofAdd 1, 1) M.val by
+      simpa [Units.smul_def, hU, hX, ← hv, φ, FrobGal.smul_def, mul_assoc,
+        AlgHom.map_smul_of_tower] using h
+    module
+
 /-- Let `c` be a chart of `𝒥.toGp : Γ → G_p` (`hc`), let `ρ` be crystalline with Hodge–Tate jumps at
 the identity embedding in `[-a, b]`, and let `e` be a `ℤ_p`-basis of `T`. Then there are an
 invertible matrix `M` over `Bmax`, whose columns (in the basis `e`) are invariant under
@@ -1011,50 +1097,20 @@ lemma IsChartOf.exists_isPeriodMatrixOf (hc : IsChartOf c 𝒥.toGp) (h : IsCrys
   let incl : Matrix ι ι BPlus →ₐ[BPlus] Matrix ι ι Bmax := (ofId BPlus Bmax).mapMatrix
   have incl_inj : Injective incl := map_injective injective_BPlus_Bmax
   obtain ⟨v, hv⟩ : ∃ v : Ainfˣ, c.E * tau * v = mu := c.associated_E_mul_tau_mu
-  obtain ⟨w, hw_mem, hw⟩ : ∃ w ∈ c.bicommutant, w * Chart.ainfToBPlus (c.φ c.E) = 1 :=
-    c.exists_bicommutant_mul_phi_E_eq_one
   obtain ⟨M, hM⟩ := h.exists_hasInvariantColumns e
   obtain ⟨⟨U, hU⟩, U', hU'⟩ :
       (∃ U : Matrix ι ι BPlus, incl U = (c.E * tau) ^ a • M.val) ∧
         ∃ U' : Matrix ι ι BPlus, incl U' = (c.E * tau) ^ b • M.inv :=
     c.exists_map_eq_pow_smul_of_hasInvariantColumns a b hM hab
-  -- The Frobenius matrix of `U` is `φ E ^ a • X`, with `X = M⁻¹ φ M` and left inverse
-  -- `w ^ a • X'`.
-  obtain ⟨X, hX_mem, hX⟩ :
-      ∃ X : Matrix ι ι BPlus, (∀ i l : ι, X i l ∈ c.bicommutant) ∧
-        incl X = M.val⁻¹ * (frobTwist 1 M).val :=
-    hc.exists_transition_matrix hM (hM.frobTwist 1)
-  obtain ⟨X', -, hX'⟩ :
-      ∃ X' : Matrix ι ι BPlus, (∀ i l : ι, X' i l ∈ c.bicommutant) ∧
-        incl X' = (frobTwist 1 M).val⁻¹ * M.val :=
-    hc.exists_transition_matrix (hM.frobTwist 1) hM
-  have hX'X : X' * X = 1 := incl_inj <| by
-    rw [map_mul, map_one, hX, hX', mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units M),
-      nonsing_inv_mul _ (isUnits_det_units _)]
   -- The four fields of `IsPeriodMatrix`, then those of `IsPeriodMatrixOf`.
   have h_exists_inv : ∃ W : Matrix ι ι BPlus, U * W = (c.E * tau) ^ (a + b) • 1 :=
     ⟨U', incl_inj <| by simp [hU, hU', pow_add, mul_comm, smul_smul, AlgHom.map_smul_of_tower]⟩
-  have h_exists_frob : ∃ F F' : Matrix ι ι BPlus, (∀ i j : ι, F i j ∈ c.bicommutant) ∧
-      F' * F = 1 ∧ U.map frobEnd = v ^ a • (U * F) := by
-    refine ⟨Chart.ainfToBPlus (c.φ c.E) ^ a • X, w ^ a • X', ?_, ?_, incl_inj ?_⟩
-    · simp [hX_mem, mul_mem, pow_mem]
-    · rw [smul_mul_smul, ← mul_pow, hw, hX'X, one_pow, one_smul]
-    · -- `φ (E τ) = φ E * μ = φ E * v * E τ`
-      refine (map_smul_eq_pow_smul_matrixAction a hU _).trans ?_
-      -- both sides are `(φ E · E τ v) ^ a` times `φ M`
-      suffices h : (frobEnd c.E.val * (c.E.val * (tau * v.val))) ^ a •
-            matrixAction (.ofAdd 1, 1) M.val =
-          v.val ^ a • Chart.ainfToBPlus (frobEnd c.E.val) ^ a • (c.E.val * tau) ^ a •
-            matrixAction (.ofAdd 1, 1) M.val by
-        simpa [Units.smul_def, hU, hX, ← hv, φ, FrobGal.smul_def, mul_assoc,
-          AlgHom.map_smul_of_tower] using h
-      module
   exact ⟨M, U, v,
     { hasInvariantColumns := hM
       E_mul_tau_mul := hv
       isPeriodMatrix :=
         { exists_mul_eq_smul_one := h_exists_inv
-          exists_frob := h_exists_frob
+          exists_frob := IsChartOf.exists_frob_of_hasInvariantColumns a hc hM hU incl_inj hv
           exists_gal := IsChartOf.exists_map_mul_smul_eq a hc hM hU
           extendToBPlus_stable := fun f y ↦ hc.exists_mulVec_extendToBPlus_eq_smul a hM hU f }
       map_eq_smul := hU }⟩

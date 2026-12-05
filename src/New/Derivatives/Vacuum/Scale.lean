@@ -39,7 +39,7 @@ namespace New
 
 /-- Scaling all variables of a power series `F` by `a` multiplies the derivative `jetPairing Q F` at
 zero along a homogeneous polynomial `Q` of degree `l` by `a ^ l`. -/
-lemma jet_rescale {R X : Type} [CommRing R] {Q : MvPolynomial X R} {l : ℕ}
+lemma jet_rescale {R X : Type*} [CommSemiring R] {Q : MvPolynomial X R} {l : ℕ}
     (hQ : Q.IsHomogeneous l) (a : R) (F : MvPowerSeries X R) :
     jetPairing Q (MvPowerSeries.rescale (fun (_ : X) ↦ a) F) = a ^ l * jetPairing Q F := by
   rw [jetPairing_eq_sum, jetPairing_eq_sum, Finset.mul_sum]

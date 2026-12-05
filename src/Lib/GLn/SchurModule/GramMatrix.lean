@@ -87,7 +87,7 @@ lemma fockPairing_toPoly_nablaBasis_eq_mulVec (k : WeylIndexFamily n κ) :
   simp [Fintype.linearCombination_apply, mulVec.eq_1 _ (weylGramOver *ᵥ ξ), dotProduct, h_entry,
     mul_comm]
 
-omit [DecidableEq Φ] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- The kernel at the permutation array of the row numbering `rowEquivFin` is the product of the
 leading minors with the rows renamed, so its Fock pairing with itself is the hook number. -/
 lemma fockPairing_weylKernel_permArray_self :
@@ -108,6 +108,28 @@ lemma fockPairing_weylKernel_permArray_self :
       simpa [f, hookNumber] using (map_fockPairing (Int.castRingHom R) (highestPoly ℤ κ (rankAt n))
         (highestPoly ℤ κ (rankAt n))).symm
 
+/-- Let `n` be the family of row types and `κ` the weight, and let `T` be a complex matrix on
+`WeylIndexFamily n κ` whose product with a vector `ξ` has `k`-th coordinate equal to the Fock
+pairing of `toPoly n κ ξ` with `nablaBasis ℂ n κ k`, for every `ξ` and `k`. Then `T` commutes with
+the Schur matrix `schur κ g` of every tuple `g` of square matrices. -/
+private lemma mul_schur_comm_of_mulVec_eq
+    {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
+    (hT : ∀ (ξ : WeylIndexFamily n κ → ℂ) (k : WeylIndexFamily n κ),
+      (T *ᵥ ξ) k = fockPairing ℂ (toPoly n κ ξ) (nablaBasis ℂ n κ k))
+    (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : T * schur κ g = schur κ g * T := by
+  -- Both Fock pairings make `schur κ g` adjoint to the substitution by `g`.
+  refine ext_iff_mulVec.2 fun ξ ↦ funext fun k ↦ ?_
+  have h_expand : rowSubst g (nablaBasis ℂ n κ k) =
+      ∑ j : WeylIndexFamily n κ, schur κ g k j • nablaBasis ℂ n κ j := by
+    simp [← sum_schur_smul_nablaBasis FitsRanks.refl, detPow]
+  calc ((T * schur κ g) *ᵥ ξ) k
+    _ = fockPairing ℂ (rowSubst (fun τ : Φ ↦ (g τ)ᵀ) (toPoly n κ ξ)) (nablaBasis ℂ n κ k) := by
+      simp [← mulVec_mulVec, hT, toPoly_schur FitsRanks.refl, detPow]
+    _ = fockPairing ℂ (toPoly n κ ξ) (rowSubst g (nablaBasis ℂ n κ k)) :=
+      fockPairing_rowSubst _ _ _
+    _ = ((schur κ g * T) *ᵥ ξ) k := by
+      simp [h_expand, ← hT, ← mulVec_mulVec, mulVec.eq_1 (schur κ g), dotProduct]
+
 /-- The Gram matrix `weylGram n κ` has as entries the integer coefficients of the generic kernel
 `weylKernel` in the products b_i(x)·b_j(y), where b = `nablaBasis` are the basis minor products. It
 times the matrix of Fock pairings ⟨b_i,b_j⟩ = b_i(∂)b_j(0) equals the hook number
@@ -124,18 +146,8 @@ lemma weylGram_mul_fockPairing :
   have hT (ξ : WeylIndexFamily n κ → ℂ) (k : WeylIndexFamily n κ) :
       (T *ᵥ ξ) k = fockPairing ℂ (toPoly n κ ξ) (nablaBasis ℂ n κ k) :=
     (fockPairing_toPoly_nablaBasis_eq_mulVec ξ k).symm
-  have h_comm (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : T * schur κ g = schur κ g * T := by
-    refine ext_iff_mulVec.2 fun ξ ↦ funext fun k ↦ ?_
-    have h_expand : rowSubst g (nablaBasis ℂ n κ k) =
-        ∑ j : WeylIndexFamily n κ, schur κ g k j • nablaBasis ℂ n κ j := by
-      simp [← sum_schur_smul_nablaBasis FitsRanks.refl, detPow]
-    calc ((T * schur κ g) *ᵥ ξ) k
-      _ = fockPairing ℂ (rowSubst (fun τ : Φ ↦ (g τ)ᵀ) (toPoly n κ ξ)) (nablaBasis ℂ n κ k) := by
-        simp [← mulVec_mulVec, hT, toPoly_schur FitsRanks.refl, detPow]
-      _ = fockPairing ℂ (toPoly n κ ξ) (rowSubst g (nablaBasis ℂ n κ k)) :=
-        fockPairing_rowSubst _ _ _
-      _ = ((schur κ g * T) *ᵥ ξ) k := by
-        simp [h_expand, ← hT, ← mulVec_mulVec, mulVec.eq_1 (schur κ g), dotProduct]
+  have h_comm (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) : T * schur κ g = schur κ g * T :=
+    mul_schur_comm_of_mulVec_eq hT g
   obtain ⟨c, hc⟩ : T ∈ Set.range (scalar (WeylIndexFamily n κ)) :=
     mem_range_scalar_of_commute_schur fun g _ ↦ h_comm g
   -- The frame vector `v` has the polynomial `K` with `v(K) = 1` and `⟨K, K⟩` the hook number.
@@ -355,6 +367,35 @@ lemma weylNormSq_weylEval_permArray (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ)
   change re (star (weylEval n κ y) ⬝ᵥ weylGramOver *ᵥ weylEval n κ y) = 1
   rw [h_form, one_re]
 
+/-- If integral vectors `η T` satisfy `weylGram n κ *ᵥ η T = c • fillingMatrix n κ T` for an
+integer `c` and every basis tensor `T`, then they form a tight frame of scale `c²` for the Gram
+form `⟨ξ, ξ'⟩ = star ξ ⬝ᵥ weylGramOver *ᵥ ξ'`. -/
+private lemma sum_tightFrame_eq_sq_smul {c : ℤ} {η : ColumnFilling n κ → WeylIndexFamily n κ → ℤ}
+    (hη : ∀ T : ColumnFilling n κ, weylGram n κ *ᵥ η T = c • fillingMatrix n κ T)
+    (ξ : WeylIndexFamily n κ → ℂ) :
+    ∑ T : ColumnFilling n κ, (star (Int.cast ∘ η T) ⬝ᵥ weylGramOver *ᵥ ξ) • (Int.cast ∘ η T) =
+      (c : ℂ) ^ 2 • ξ := by
+  let F : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) ℂ := fillingMatrixOver ℂ n κ
+  have h_gram (T : ColumnFilling n κ) : weylGramOver *ᵥ (Int.cast ∘ η T) = (c : ℂ) • F T := by
+    funext i
+    simpa [F, mulVec, dotProduct] using congrArg (Int.cast : ℤ → ℂ) (congrFun (hη T) i)
+  have h_pair (T : ColumnFilling n κ) :
+      star (Int.cast ∘ η T) ⬝ᵥ weylGramOver *ᵥ ξ = c * F T ⬝ᵥ ξ := by
+    have h_real : star (Int.cast ∘ η T : WeylIndexFamily n κ → ℂ) = Int.cast ∘ η T :=
+      funext fun i ↦ by simp
+    rw [h_real, dotProduct_mulVec, ← mulVec_transpose, (weylGram_isSymm.map _).eq, h_gram,
+      smul_dotProduct, smul_eq_mul]
+  refine mulVec_injective_iff_isUnit.2 weylGramOver_posDef.isUnit ?_
+  calc weylGramOver *ᵥ ∑ T : ColumnFilling n κ,
+        (star (Int.cast ∘ η T) ⬝ᵥ weylGramOver *ᵥ ξ) • (Int.cast ∘ η T : WeylIndexFamily n κ → ℂ)
+    _ = ∑ T : ColumnFilling n κ, (c * F T ⬝ᵥ ξ) • (c : ℂ) • F T := by
+      simp only [mulVec_sum, mulVec_smul, h_pair, h_gram]
+    _ = (c : ℂ) ^ 2 • Fᵀ *ᵥ F *ᵥ ξ := by
+      rw [mulVec_transpose, vecMul_eq_sum, Finset.smul_sum]
+      simp only [smul_smul, mul_right_comm (c : ℂ), ← sq, mulVec]
+    _ = weylGramOver *ᵥ ((c : ℂ) ^ 2 • ξ) := by
+      rw [mulVec_smul, mulVec_mulVec, ← weylGramOver_eq_transpose_mul]
+
 /-- A tight frame of integral vectors. Let `hk` be the hook number and `⟨ξ, ξ'⟩ = ξ* G ξ'` the form
 of the Gram matrix. There are integral vectors `η T`, one for each basis tensor `T`
 (`New.ColumnFilling`), with `∑ T, ⟨η T, ξ⟩ η T = hk² ξ` for all `ξ` and of norm at most `hk`. -/
@@ -367,44 +408,23 @@ lemma exists_tightFrame : ∃ η : ColumnFilling n κ → WeylIndexFamily n κ �
   -- Take for `η T` the hook number times the orthogonal projection of `T` to the Weyl module.
   -- With `F` the embedding into tensors and `G = Fᵀ F`, this means `G (η T) = hk Fᵀ T`, so
   -- `⟨η T, ξ⟩` is `hk` times the coordinate `T` of the tensor `F ξ`.
-  classical
   set hk : ℤ := hookNumber κ (rankAt n)
-  let F : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) ℂ := fillingMatrixOver ℂ n κ
   have h_exists (T : ColumnFilling n κ) :
       ∃ η : WeylIndexFamily n κ → ℤ, weylGram n κ *ᵥ η = hk • fillingMatrix n κ T := by
     simpa [hk, row] using exists_weylGram_mulVec_eq_hookNumber_smul (Pi.single T 1)
   choose η hη using h_exists
-  refine ⟨η, fun ξ ↦ ?_, fun T ↦ ?_⟩
-  · have h_gram (T : ColumnFilling n κ) : weylGramOver *ᵥ (Int.cast ∘ η T) = (hk : ℂ) • F T := by
-      funext i
-      simpa [F, mulVec, dotProduct] using congrArg (Int.cast : ℤ → ℂ) (congrFun (hη T) i)
-    have h_pair (T : ColumnFilling n κ) :
-        star (Int.cast ∘ η T) ⬝ᵥ weylGramOver *ᵥ ξ = hk * F T ⬝ᵥ ξ := by
-      have h_real : star (Int.cast ∘ η T : WeylIndexFamily n κ → ℂ) = Int.cast ∘ η T :=
-        funext fun i ↦ by simp
-      rw [h_real, dotProduct_mulVec, ← mulVec_transpose, (weylGram_isSymm.map _).eq, h_gram,
-        smul_dotProduct, smul_eq_mul]
-    refine mulVec_injective_iff_isUnit.2 weylGramOver_posDef.isUnit ?_
-    calc weylGramOver *ᵥ ∑ T : ColumnFilling n κ,
-          (star (Int.cast ∘ η T) ⬝ᵥ weylGramOver *ᵥ ξ) • (Int.cast ∘ η T : WeylIndexFamily n κ → ℂ)
-      _ = ∑ T : ColumnFilling n κ, (hk * F T ⬝ᵥ ξ) • (hk : ℂ) • F T := by
-        simp only [mulVec_sum, mulVec_smul, h_pair, h_gram]
-      _ = (hk : ℂ) ^ 2 • Fᵀ *ᵥ F *ᵥ ξ := by
-        rw [mulVec_transpose, vecMul_eq_sum, Finset.smul_sum]
-        simp only [smul_smul, mul_right_comm (hk : ℂ), ← sq, mulVec]
-      _ = weylGramOver *ᵥ ((hk : ℂ) ^ 2 • ξ) := by
-        rw [mulVec_smul, mulVec_mulVec, ← weylGramOver_eq_transpose_mul]
-  · -- The squared norm is `hk * w T` and also `w ⬝ᵥ w ≥ w T ^ 2`, for the tensor `w` of `η T`.
-    let w : ColumnFilling n κ → ℤ := fillingMatrix n κ *ᵥ η T
-    have h_coord : η T ⬝ᵥ weylGram n κ *ᵥ η T = hk * w T := by
-      rw [hη, dotProduct_smul, smul_eq_mul, dotProduct_comm]
-      rfl
-    have h_sum : η T ⬝ᵥ weylGram n κ *ᵥ η T = w ⬝ᵥ w := by
-      rw [← fillingMatrix_transpose_mul_self, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
-    have h_single : w T * w T ≤ w ⬝ᵥ w :=
-      Finset.single_le_sum (fun S _ ↦ mul_self_nonneg (w S)) (Finset.mem_univ T)
-    have h_le : η T ⬝ᵥ weylGram n κ *ᵥ η T ≤ hk ^ 2 := by linarith [sq_nonneg (hk - w T)]
-    simpa [weylNormSq, dotProduct, mulVec] using (Int.cast_le (R := ℝ)).2 h_le
+  refine ⟨η, sum_tightFrame_eq_sq_smul hη, fun T ↦ ?_⟩
+  -- The squared norm is `hk * w T` and also `w ⬝ᵥ w ≥ w T ^ 2`, for the tensor `w` of `η T`.
+  let w : ColumnFilling n κ → ℤ := fillingMatrix n κ *ᵥ η T
+  have h_coord : η T ⬝ᵥ weylGram n κ *ᵥ η T = hk * w T := by
+    rw [hη, dotProduct_smul, smul_eq_mul, dotProduct_comm]
+    rfl
+  have h_sum : η T ⬝ᵥ weylGram n κ *ᵥ η T = w ⬝ᵥ w := by
+    rw [← fillingMatrix_transpose_mul_self, ← mulVec_mulVec, dotProduct_mulVec, vecMul_transpose]
+  have h_single : w T * w T ≤ w ⬝ᵥ w :=
+    Finset.single_le_sum (fun S _ ↦ mul_self_nonneg (w S)) (Finset.mem_univ T)
+  have h_le : η T ⬝ᵥ weylGram n κ *ᵥ η T ≤ hk ^ 2 := by linarith [sq_nonneg (hk - w T)]
+  simpa [weylNormSq, dotProduct, mulVec] using (Int.cast_le (R := ℝ)).2 h_le
 
 omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] in
 /-- If all ranks are at most `t ≥ 1` and the diagrams have at most `L` boxes in total, there are at

@@ -496,28 +496,30 @@ entries in the subring this implies `u Λ = Λ ∩ g⁻¹ Λ`. -/
 def IsSaturating (S : Subring B) (g u : Bˣ) : Prop :=
   ↑u ∈ S ∧ g.val * u ∈ S ∧ ∃ l ∈ S, ∃ m ∈ S, ↑u⁻¹ = l + m * g
 
+namespace IsSaturating
+
 /-- If `u` saturates `g` over `S` (`New.IsSaturating`), and `x` and `g x` lie in `S`, then
 `u⁻¹ x` lies in `S`. -/
-lemma IsSaturating.inv_mul_mem (h : IsSaturating S g u) {x : B} (hx : x ∈ S)
+lemma inv_mul_mem (h : IsSaturating S g u) {x : B} (hx : x ∈ S)
     (hgx : g.val * x ∈ S) : u⁻¹.val * x ∈ S := by
   obtain ⟨-, -, l, hl, m, hm, hlm⟩ := h
   simpa [hlm, add_mul, mul_assoc] using add_mem (mul_mem hl hx) (mul_mem hm hgx)
 
 /-- A ring homomorphism `f` that maps the subring `S` into `S'` carries a unit `u` that saturates
 `g` over `S` (`New.IsSaturating`) to a unit that saturates `f g` over `S'`. -/
-lemma IsSaturating.map_of_le_comap (h : IsSaturating S g u) (f : B →+* B') {S' : Subring B'}
+lemma map_of_le_comap (h : IsSaturating S g u) (f : B →+* B') {S' : Subring B'}
     (h_le : S ≤ Subring.comap f S') : IsSaturating S' (g.map f) (u.map f) := by
   obtain ⟨hu, hgu, l, hl, m, hm, hlm⟩ := h
   exact ⟨h_le hu, by simpa using h_le hgu, f l, h_le hl, f m, h_le hm, by simp [hlm]⟩
 
 /-- If `u` saturates `g`, then `g u` saturates `g⁻¹`: for lattices, `g (Λ ∩ g⁻¹ Λ) = Λ ∩ g Λ`. -/
-lemma IsSaturating.inv (h : IsSaturating S g u) : IsSaturating S g⁻¹ (g * u) := by
+lemma inv (h : IsSaturating S g u) : IsSaturating S g⁻¹ (g * u) := by
   obtain ⟨hu, hgu, l, hl, m, hm, hlm⟩ := h
   exact ⟨hgu, by simpa using hu, m, hm, l, hl, by simp [hlm, add_mul, add_comm]⟩
 
 /-- If `u` saturates `g`, and `k`, `k'` and their inverses lie in `S`, then `k'⁻¹ u` saturates
 `k g k'`. -/
-lemma IsSaturating.mul_of_mem (h : IsSaturating S g u) {k k' : Bˣ} (hk : k.val ∈ S)
+lemma mul_of_mem (h : IsSaturating S g u) {k k' : Bˣ} (hk : k.val ∈ S)
     (hk_inv : k⁻¹.val ∈ S) (hk' : k'.val ∈ S) (hk'_inv : k'⁻¹.val ∈ S) :
     IsSaturating S (k * g * k') (k'⁻¹ * u) := by
   obtain ⟨hu, hgu, l, hl, m, hm, hlm⟩ := h
@@ -526,14 +528,16 @@ lemma IsSaturating.mul_of_mem (h : IsSaturating S g u) {k k' : Bˣ} (hk : k.val 
 
 /-- If a unit `g` lies in the subring `S`, then `1` saturates `g` over `S`
 (`New.IsSaturating`). -/
-lemma IsSaturating.of_mem (hg : ↑g ∈ S) : IsSaturating S g 1 :=
+lemma of_mem (hg : ↑g ∈ S) : IsSaturating S g 1 :=
   ⟨one_mem S, by simpa using hg, 1, one_mem S, 0, zero_mem S, by simp⟩
 
 /-- If `u` saturates `g` over `S` (`New.IsSaturating`), then `u` lies in `S`. -/
-lemma IsSaturating.val_mem (h : IsSaturating S g u) : u.val ∈ S := h.1
+lemma val_mem (h : IsSaturating S g u) : u.val ∈ S := h.1
 
 /-- If `u` saturates `g` over `S` (`New.IsSaturating`), then `g u` lies in `S`. -/
-lemma IsSaturating.mul_val_mem (h : IsSaturating S g u) : g.val * u.val ∈ S := h.2.1
+lemma mul_val_mem (h : IsSaturating S g u) : g.val * u.val ∈ S := h.2.1
+
+end IsSaturating
 
 open MeasureTheory Matrix ComplexConjugate NumberField GeneralLinearGroup WeilData stdLattice Valued
   IsSaturating
@@ -655,7 +659,7 @@ def saturatingElem : Subtype (IsSaturating (Ô E).matrix g) :=
 /-- Let u be the matrix `New.saturatingElem` chosen for b, with uÔ^ι = Ô^ι ∩ b⁻¹Ô^ι. If y saturates
 the component of b at w over O_w (`New.IsSaturating`), then det u at w and det y have the same
 valuation. -/
-lemma IsSaturating.v_det_saturatingElem {b : GL ι (𝔸f E)} {w : FinPlace E} {y : GL ι (LocField w)}
+lemma IsSaturating.v_det_saturatingElem {y : GL ι (LocField w)}
     (h : IsSaturating (LocInt w).matrix (b.map (evalAt w)) y) :
     v ((saturatingElem b).val.val.det w) = v y.val.det := by
   simpa [← evalAt_apply, RingHom.map_det] using

@@ -249,17 +249,8 @@ monomials, so it is not zero. -/
 lemma _root_.New.det_X_pow_ne_zero {ι σ R : Type*} [Fintype ι] [DecidableEq ι] [CommRing R]
     [Nontrivial R] {v : ι → ι → σ} (hv_index : ∀ u u' b b' : ι, v u b = v u' b' → b = b')
     {e : ι → ℕ} (he_inj : Function.Injective e) :
-    (of fun u b : ι ↦ (X (v u b) : MvPolynomial σ R) ^ e u).det ≠ 0 := by
-  classical
-  -- Collapse each column's variables `X (v u b)` to `X b` to get the alternant `det (X b ^ e u)`.
-  let φ : MvPolynomial σ R →ₐ[R] MvPolynomial ι R :=
-    aeval fun s ↦ if h : ∃ b u, v u b = s then X h.choose else 0
-  have hφ (u b : ι) : φ (X (v u b)) = X b := by
-    have h : ∃ b' u', v u' b' = v u b := ⟨b, u, rfl⟩
-    simpa [φ, h] using congrArg (X (R := R)) (hv_index _ _ _ _ h.choose_spec.choose_spec)
-  refine fun h_zero ↦ TauCeti.alternant_ne_zero_of_injective (R := R) he_inj ?_
-  rw [TauCeti.alternant_def, ← det_transpose, ← map_zero φ, ← h_zero, AlgHom.map_det]
-  exact congrArg det (Matrix.ext fun b u ↦ by simp [hφ])
+    (of fun u b : ι ↦ (X (v u b) : MvPolynomial σ R) ^ e u).det ≠ 0 :=
+  TauCeti.det_X_pow_ne_zero v hv_index e he_inj
 
 end DeepForms
 
@@ -293,23 +284,28 @@ noncomputable def entryCoeff {r m : ℕ} (hm : 2 * r + m = k) (v : Fin k × ZMod
   (if T.rootVar (entryRow hm t) (entryCol hm t) v.2 = v then
     X (T.rootVar (entryCol hm t) (entryRow hm t) v.2) else 0) * if T.isEven v.2 then 1 else -1
 
+section LowPowerForms
+
+variable {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
+
 /-- The span over `L` of the vectors `t ↦ x (T.entryCoeff hm v t) ^ P ^ j`, for the variables
 `v = (b, s)` and the `j` with `s + j = i` and `P ^ j < T.deepOrder r v`. Let `A` be a matrix over
 `W` supported on the positions `t`, and `ι_s = T.embedding s`. In characteristic `p`, the `P ^ j`-th
 power of the linear form with coefficients `T.entryCoeff hm v` in the entries of `ι_s(A)` is a
 linear form in the entries of `ι_i(A)`, and such a vector holds its coefficients, read in `L`
 through `x`. -/
-noncomputable def lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    (x : MvPolynomial (Fin k × ZMod N) K →+* L) (i : ZMod N) :
+noncomputable def lowPowerForms (x : MvPolynomial (Fin k × ZMod N) K →+* L) (i : ZMod N) :
     Submodule L (Fin r × Fin (m + 1) → L) :=
   .span L {u : Fin r × Fin (m + 1) → L | ∃ (v : Fin k × ZMod N) (j : ℕ),
     v.2 + j = i ∧ T.P ^ j < T.deepOrder r v ∧ (x ∘ T.entryCoeff hm v) ^ T.P ^ j = u}
 
+variable {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
+include hx
+
 /-- If `x` embeds the polynomials over `K` in a field `L` and `l ≠ 0`, the space
 `T.lowPowerForms hm x i` contains the unit vector at `(b, l)`. -/
-lemma single_mem_lowPowerForms_of_ne_zero {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
-    (b : Fin r) {l : Fin (m + 1)} (hl : l ≠ 0) : Pi.single (b, l) 1 ∈ T.lowPowerForms hm x i := by
+lemma single_mem_lowPowerForms_of_ne_zero (b : Fin r) {l : Fin (m + 1)} (hl : l ≠ 0) :
+    Pi.single (b, l) 1 ∈ T.lowPowerForms hm x i := by
   -- The positions `(b', l)` give an `r × r` system, with one equation for each of the `r` integers
   -- `j = J u < 2 r` such that the letter `i - j` is even.
   choose J hJ_div hJ_even using T.exists_div_two_eq_and_isEven_sub i
@@ -344,7 +340,7 @@ lemma single_mem_lowPowerForms_of_ne_zero {r m : ℕ} (hm : 2 * r + m = k) {L : 
         constructor <;> intro h <;> lia
     dsimp only [row, Pi.pow_apply, Function.comp_apply, entryCoeff, rootVar, M, Matrix.of_apply]
     simp only [hJ_even, ↓reduceIte, mul_one, Prod.mk.injEq, and_true, h_same_col]
-    split_ifs with ht
+    split_ifs
     · rw [map_pow]
       rfl
     · rw [RingHom.map_zero, zero_pow (pow_ne_zero _ (pow_ne_zero _ T.prime.ne_zero))]
@@ -358,9 +354,7 @@ lemma single_mem_lowPowerForms_of_ne_zero {r m : ℕ} (hm : 2 * r + m = k) {L : 
 
 /-- If `x` embeds the polynomials over `K` in a field `L`, the space `T.lowPowerForms hm x i`
 contains the unit vector at `(b, 0)`. -/
-lemma single_zero_mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
-    (b : Fin r) : Pi.single (b, 0) 1 ∈ T.lowPowerForms hm x i := by
+lemma single_zero_mem_lowPowerForms (b : Fin r) : Pi.single (b, 0) 1 ∈ T.lowPowerForms hm x i := by
   -- Take `j = 0` and one deep variable `v` of the letter `i`: its vector is non-zero at `(b, 0)`,
   -- and its other non-zero entries lie at positions `(b', l)` with `l ≠ 0`.
   let v : Fin k × ZMod N := T.rootVar (entryRow hm (b, 0)) (entryCol hm (b, 0)) i
@@ -398,19 +392,19 @@ lemma single_zero_mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} 
 
 /-- If `x` embeds the polynomials over `K` in a field `L`, the space `T.lowPowerForms hm x i`
 contains every vector. -/
-lemma mem_lowPowerForms {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
-    {x : MvPolynomial (Fin k × ZMod N) K →+* L} (hx : Function.Injective x) (i : ZMod N)
-    (u : Fin r × Fin (m + 1) → L) : u ∈ T.lowPowerForms hm x i := by
+lemma mem_lowPowerForms (u : Fin r × Fin (m + 1) → L) : u ∈ T.lowPowerForms hm x i := by
   rw [pi_eq_sum_univ' u]
   refine Submodule.sum_mem _ fun ⟨b, l⟩ _ ↦ Submodule.smul_mem _ _ ?_
   obtain rfl | hl := eq_or_ne l 0
   exacts [T.single_zero_mem_lowPowerForms hm hx i b,
     T.single_mem_lowPowerForms_of_ne_zero hm hx i b hl]
 
+end LowPowerForms
+
 /-- The point attached to the matrix `A` whose entries `(y t).out` at the positions `t` lift the
 residues `y t`: its coordinate `v = (b, s)` is the linear form with coefficients `T.entryCoeff hm v`
 in the entries of `ι_s(A)`, where `ι_s = T.embedding s`, read in `L` through `x`. -/
-noncomputable def entryFormValue {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
+noncomputable def entryFormValue {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Semiring L]
     (x : MvPolynomial (Fin k × ZMod N) K →+* L) (y : Fin r × Fin (m + 1) → ResidueField W)
     (v : Fin k × ZMod N) : L :=
   (fun t : Fin r × Fin (m + 1) ↦ x (C (T.embedding v.2 (y t).out))) ⬝ᵥ x ∘ T.entryCoeff hm v
@@ -423,7 +417,7 @@ The Frobenius cycle `T` gives a power `P = T.P` of the prime `p = T.p`, ring map
 `T.isEven s` that alternates with `s`. For `k = 2 r + m`, a pair `t = (a, l)` in
 `Fin r × Fin (m + 1)` names the position of a `k × k` matrix in the row `a` and the column `a + r`
 if `l = 0` and `k - l` otherwise. -/
-lemma entryFormValue_pow {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [Field L]
+lemma entryFormValue_pow {r m : ℕ} (hm : 2 * r + m = k) {L : Type} [CommSemiring L]
     {x : MvPolynomial (Fin k × ZMod N) K →+* L} [CharP K T.p] [CharP L T.p]
     (y : Fin r × Fin (m + 1) → ResidueField W) (v : Fin k × ZMod N) (j : ℕ) :
     T.entryFormValue hm x y v ^ T.P ^ j =
@@ -755,23 +749,28 @@ lemma New.FrobeniusCycle.divisorConstant_map {N : ℕ} {W R R' : Type} [CommRing
     (T.map f).divisorConstant k n r = T.divisorConstant k n r :=
   rfl
 
+/-- The sum over all exponents (`New.Exponents`) of the entry at the variable `(a, s)` equals
+the sum of the entries at `(b, s)`: swapping the rows `a` and `b` permutes the monomials. -/
+private lemma New.sum_exponentOf_eq_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (a b : Fin k)
+    (s : ZMod N) :
+    ∑ β : Exponents N k n, (exponentOf β (a, s) : ℝ) =
+      ∑ β : Exponents N k n, (exponentOf β (b, s) : ℝ) := by
+  let swapRows : Equiv.Perm (Monomials (Fin k) n) :=
+    Equiv.Perm.subtypePerm (equivCongrLeft (Equiv.swap a b)).symm fun α ↦ by
+      simp only [mem_finsuppAntidiag']
+      simp
+  have h_swap (β : Exponents N k n) : exponentOf (swapRows ∘ β) (a, s) = exponentOf β (b, s) := by
+    simp [swapRows, exponentOf]
+  rw [← swapRows.bijective.comp_left.sum_comp]
+  simp only [h_swap]
+
 /-- By symmetry in the variables, the entry at any variable `x = (b, s)` has the mean `n / k` over
 all exponents (`New.Exponents`: `N`-tuples of exponents of monomials of degree `n` in `k` variables,
 read at `x` by `New.exponentOf`). -/
 lemma New.mul_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (x : Fin k × ZMod N) :
     k * ∑ β : Exponents N k n, (exponentOf β x : ℝ) =
       Fintype.card (Monomials (Fin k) n) ^ N * n := by
-  -- Swapping two rows permutes the monomials.
-  have h_symm (a b : Fin k) (s : ZMod N) : ∑ β : Exponents N k n, (exponentOf β (a, s) : ℝ) =
-      ∑ β : Exponents N k n, (exponentOf β (b, s) : ℝ) := by
-    let swapRows : Equiv.Perm (Monomials (Fin k) n) :=
-      Equiv.Perm.subtypePerm (equivCongrLeft (Equiv.swap a b)).symm fun α ↦ by
-        simp only [mem_finsuppAntidiag']
-        simp
-    have h_swap (β : Exponents N k n) : exponentOf (swapRows ∘ β) (a, s) = exponentOf β (b, s) := by
-      simp [swapRows, exponentOf]
-    rw [← swapRows.bijective.comp_left.sum_comp]
-    simp only [h_swap]
+  have h_symm := New.sum_exponentOf_eq_sum_exponentOf (N := N) n (k := k)
   calc k * ∑ β : Exponents N k n, (exponentOf β x : ℝ)
       = ∑ b : Fin k, ∑ β : Exponents N k n, (exponentOf β (b, x.2) : ℝ) := by
         simp [h_symm _ x.1]
@@ -782,7 +781,7 @@ lemma New.mul_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (x : Fin k × ZMod
 
 /-- If every nonzero vector of a subspace `S` of functions on `ι` is nonzero at some point of a
 finite set `s`, then `dim S ≤ #s`. -/
-lemma New.finrank_le_card_of_forall_exists_ne_zero {K ι : Type*} [Field K]
+lemma New.finrank_le_card_of_forall_exists_ne_zero {K ι : Type*} [DivisionRing K]
     {S : Submodule K (ι → K)} {s : Finset ι} (hS : ∀ F ∈ S, F ≠ 0 → ∃ β ∈ s, F β ≠ 0) :
     finrank K S ≤ #s := by
   rw [← Fintype.card_coe, ← finrank_fintype_fun_eq_card K]

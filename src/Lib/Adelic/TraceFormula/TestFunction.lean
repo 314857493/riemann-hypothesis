@@ -124,18 +124,20 @@ end Group
 
 section Radical
 
-variable {n k : Type} [Fintype n] [DecidableEq n] [CommRing k] (T : Finset n)
-
 /-- The diagonal projector on the coordinates in `T`. -/
-noncomputable def coordProjector : Matrix n n k := diagonal fun i : n ↦ if i ∈ T then 1 else 0
+noncomputable def coordProjector {n k : Type*} [DecidableEq n] [Zero k] [One k] (T : Finset n) :
+    Matrix n n k :=
+  diagonal fun i : n ↦ if i ∈ T then 1 else 0
 
-lemma isIdempotentElem_coordProjector : IsIdempotentElem (coordProjector (k := k) T) := by
+lemma isIdempotentElem_coordProjector {n k : Type*} [Fintype n] [DecidableEq n] [NonAssocSemiring k]
+    (T : Finset n) : IsIdempotentElem (coordProjector (k := k) T) := by
   simp [IsIdempotentElem, coordProjector, ← ite_and]
 
 /-- A ring homomorphism `f`, applied entrywise, takes the element `1 + ε Z (1 - ε)` of the unipotent
 radical (`radicalHom`), with `ε` the diagonal projector on the coordinates in `T`, to the element
 attached in the same way to `T` and `f(Z)`. -/
-lemma map_radicalHom_coordProjector {k' : Type} [CommRing k'] (f : k →+* k') (Z : Matrix n n k) :
+lemma map_radicalHom_coordProjector {n k k' : Type} [Fintype n] [DecidableEq n] [CommRing k]
+    [CommRing k'] (T : Finset n) (f : k →+* k') (Z : Matrix n n k) :
     GeneralLinearGroup.map f (radicalHom (isIdempotentElem_coordProjector T) (ofAdd Z)) =
       radicalHom (isIdempotentElem_coordProjector T) (ofAdd (Z.map f)) := by
   ext1
@@ -265,7 +267,7 @@ lemma HasSimpleZero.charpoly_ne_pow {g : GL n (LocField w)} (hg : HasSimpleZero 
       (g.val.map residueOrZero).charpoly.rootMultiplicity 0 = 1 := hg
   let M : Matrix n n (LocInt w) := of fun a b : n ↦ ⟨g a b, h_int a b⟩
   have h_red : g.val.map residueOrZero = M.map (residue (LocInt w)) :=
-    Matrix.ext fun a b : n ↦ residueOrZero_coe (M a b)
+    map_subtype_residueOrZero M
   have h_map : M.charpoly.map (algebraMap (LocInt w) (LocField w)) = Q ^ j := by
     rw [← charpoly_map, show M.map (algebraMap (LocInt w) (LocField w)) = g.val from rfl, h_pow]
   have h_multiplicity : (M.charpoly.map (residue (LocInt w))).rootMultiplicity 0 = 1 := by

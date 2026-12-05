@@ -43,7 +43,7 @@ variable {R F a N : Type*} [CommRing R]
 `{x | g * x ∈ O}` (`hπ`), and `ψ` an additive character of `F` such that `ψ (t * ·)` is
 trivial on `O` exactly when `t ∈ O` (`hψ`). Then `π x ↦ ψ (g * x)` is a well-defined primitive
 character of `R`. -/
-lemma exists_primitive_residue_addChar [CommRing F] {O : Subring F} {π : O →+* R} {g : F}
+lemma exists_primitive_residue_addChar [Ring F] {O : Subring F} {π : O →+* R} {g : F}
     {ψ : AddChar F ℂ} (hπ : Surjective π ∧ ∀ x : O, π x = 0 ↔ g * x.val ∈ O)
     (hψ : ∀ t : F, (∀ s ∈ O, ψ (t * s) = 1) ↔ t ∈ O) :
     ∃ φ : AddChar R ℂ, φ.IsPrimitive ∧ ∀ x : O, φ (π x) = ψ (g * x) := by
@@ -84,29 +84,34 @@ for no nonzero `a` is `χ` trivial on the units congruent to `1` modulo `a`. -/
 def Exchange.IsPrimitiveMulChar : Prop :=
   ∀ a ≠ (0 : R), ∃ c : R, χ (1 + c * a) ≠ 0 ∧ χ (1 + c * a) ≠ 1
 
-variable {χ : MulChar R ℂ} {ψ : AddChar R ℂ}
+variable {χ : MulChar R ℂ} {ψ : AddChar R ℂ} (hψ : ψ.IsPrimitive)
+
+include hψ
 
 /-- Orthogonality of characters along a linear form: for a primitive additive character `ψ` of `R`
 and a vector `z` in `R^a`, the sum of `ψ (z ⬝ᵥ x)` over all `x` in `R^a` is the number of such `x`
 if `z = 0` and `0` otherwise. -/
-lemma sum_addChar_dotProduct (hψ : ψ.IsPrimitive) (z : a → R) :
+lemma sum_addChar_dotProduct (z : a → R) :
     ∑ x : a → R, ψ (z ⬝ᵥ x) = if z = 0 then Fintype.card (a → R) else 0 := by
   simpa [Fintype.card_fun] using AddChar.sum_apply_dotProduct hψ z
 
 /-- Orthogonality of characters on matrices: for a primitive additive character `ψ` of `R` and an
 `a × N` matrix `ρ`, the sum of `ψ (tr (ρ v))` over all `N × a` matrices `v` is the number of such
 matrices if `ρ = 0` and `0` otherwise. -/
-lemma sum_addChar_trace_mul (hψ : ψ.IsPrimitive) (ρ : Matrix a N R) :
+lemma sum_addChar_trace_mul (ρ : Matrix a N R) :
     ∑ v : Matrix N a R, ψ (ρ * v).trace = if ρ = 0 then Fintype.card (Matrix N a R) else 0 := by
   -- `tr (ρ v)` is the dot product of the matrices `ρᵀ` and `v` read as vectors
   simpa [← vec_bijective.sum_comp, vec_dotProduct_vec, card_of_bijective vec_bijective]
     using sum_addChar_dotProduct hψ ρᵀ.vec
 
+section MatrixInversion
+
+variable (f : Matrix N a R → ℂ)
+
 /-- Fourier inversion for matrices over a finite commutative ring R with a primitive additive
 character ψ: applying the transform `New.Exchange.matrixFourier` twice to f gives y ↦ f(−y) times
 the number of matrices. -/
-lemma Exchange.matrixFourier_matrixFourier (hψ : ψ.IsPrimitive) (f : Matrix N a R → ℂ)
-    (y : Matrix N a R) :
+lemma Exchange.matrixFourier_matrixFourier (y : Matrix N a R) :
     matrixFourier ψ (matrixFourier ψ f) y = f (-y) * Fintype.card (Matrix a N R) := by
   -- Exchange the two sums: by `sum_addChar_trace_mul` the inner sum `∑ u, ψ (tr ((v + y) u))`
   -- vanishes unless `v = -y`.
@@ -129,13 +134,15 @@ lemma Exchange.matrixFourier_matrixFourier (hψ : ψ.IsPrimitive) (f : Matrix N 
 /-- For a primitive additive character ψ of a finite commutative ring R, every complex function
 f on N × a matrices over R is a linear combination of the characters y ↦ ψ(tr(yu)), for u
 ranging over the a × N matrices. -/
-lemma exists_sum_smul_addChar_trace_eq (hψ : ψ.IsPrimitive) (f : Matrix N a R → ℂ) :
+lemma exists_sum_smul_addChar_trace_eq :
     ∃ c : Matrix a N R → ℂ,
       ∑ u : Matrix a N R, c u • (fun y : Matrix N a R ↦ ψ (y * u).trace) = f := by
   -- Fourier inversion: the coefficients are the transform of `t ↦ f (-t)`, normalised.
   refine ⟨Exchange.matrixFourier ψ fun t ↦ f (-t) / card (Matrix a N R), funext fun y ↦ ?_⟩
   simpa [Exchange.matrixFourier, card_ne_zero] using
     Exchange.matrixFourier_matrixFourier hψ (fun t ↦ f (-t) / card (Matrix a N R)) y
+
+end MatrixInversion
 
 /-- Gauss sums of square matrices over a finite ring `R`. Let `ψ` be primitive and `χ` primitive in
 the sense of `New.Exchange.IsPrimitiveMulChar`, and let `n` be the cardinality of `a`. There is a
@@ -144,8 +151,7 @@ number `γ` with `|γ|² = #R ^ (n²)` such that every function `S` on `n × n` 
 which is zero where `y` is not invertible.
 
 TauCeti’s determinant Gauss sum theorem supplies the Fourier identity and the norm of `γ`. -/
-lemma Exchange.exists_matrixFourier_eq_mul_inv_det (hψ : ψ.IsPrimitive)
-    (hχ : IsPrimitiveMulChar χ) :
+lemma Exchange.exists_matrixFourier_eq_mul_inv_det (hχ : IsPrimitiveMulChar χ) :
     ∃ γ : ℂ,
       ‖γ‖ ^ 2 = (Fintype.card R : ℝ) ^ Fintype.card a ^ 2 ∧
       ∀ S : Matrix a a R → ℂ,

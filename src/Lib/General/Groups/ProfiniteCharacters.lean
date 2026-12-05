@@ -4,6 +4,7 @@ public import TauCeti.Algebra.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import Mathlib.GroupTheory.FiniteAbelian.Duality
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Compactness.Paracompact
@@ -12,7 +13,9 @@ import Mathlib.Topology.Separation.CompletelyRegular
 import Mathlib.Topology.Separation.Connected
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
 public import Lib.General.Topology
+import TauCeti.Algebra.Group.Hom.Instances
 import TauCeti.Algebra.Module.CharacterModule
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # ℚ/ℤ, characters of profinite groups, and extension of homomorphisms
@@ -36,9 +39,9 @@ induced by `χ` on the abelianisation, with values written multiplicatively.
   point from a closed subgroup of the abelianisation, and hence separate points.
 * `New.QZChar.exists_hom_abelianLift_eq`: every additive map from characters to `ℚ/ℤ` is evaluation
   at a point of the abelianisation, in a form that is multiplicative in a parameter.
-* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative topological
-  group to the abelianisation is continuous exactly when its composite with each character has open
-  kernel.
+* `New.QZChar.continuous_iff_forall_isOpen_ker_comp`: a homomorphism from a commutative group with
+  continuous multiplication to the abelianisation is continuous exactly when its composite with each
+  character has open kernel.
 * `New.exists_monoidHom_extend`, deduced from `New.QZ.exists_extend`: a homomorphism
   `θ` from a commutative group into a divisible commutative group, trivial on the preimage of a
   subgroup `H` under a homomorphism `f` of commutative groups, factors through `f` by a homomorphism
@@ -61,15 +64,8 @@ section RatModInt
 
 open Nat Function QuotientAddGroup AddCircle CharacterModule ZMod NeZero AddMonoidHom AddMonoid
 
-variable {n : ℕ}
-  {G H A B W : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Monoid H]
-  [TopologicalSpace H] [ContinuousMul H] [AddCommGroup A] [AddCommGroup B] [AddCommGroup W]
-
-/-- A homomorphism from a topological group to a topological monoid is continuous as soon as its
-kernel is open. -/
-lemma Continuous.of_isOpen_ker (f : G →* H) (h_open : f.ker.IsOpen) : Continuous f :=
-  continuous_of_tendsto_nhds_one f (tendsto_nhds_of_eventually_eq (h_open.mem_nhds f.map_one))
-
+variable {n : ℕ} {G A B W : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [AddCommGroup A] [AddCommGroup B] [AddCommGroup W]
 
 namespace New.QZ
 
@@ -127,15 +123,9 @@ lemma exists_ofZMod {a : QZ} (ha : n • a = 0) : ∃ b : ZMod n, ofZMod n b = a
 /-- If `A` is killed by `n`, composing with `New.QZ.ofZMod n` is a bijection from the
 homomorphisms `A →+ ZMod n` to the homomorphisms `A →+ ℚ/ℤ`. -/
 lemma bijective_ofZMod_comp (h_exp : ∀ a : A, n • a = 0) :
-    Bijective ((ofZMod n).comp (M := A)) := by
-  refine ⟨fun g g' h ↦ (cancel_left ofZMod_injective).1 h, fun f ↦ ?_⟩
-  -- Each value `f a` is killed by `n`, so it is `ofZMod n (g a)` for some `g a`.
-  have h_lift (a : A) : ∃ b : ZMod n, ofZMod n b = f a :=
-    exists_ofZMod (by rw [← map_nsmul, h_exp, map_zero])
-  choose g hg using h_lift
-  -- `g` is additive because `ofZMod n` is injective.
-  have h_add (a b : A) : g (a + b) = g a + g b := ofZMod_injective (by simp [hg])
-  exact ⟨.mk' g h_add, ext hg⟩
+    Bijective ((ofZMod n).comp (M := A)) :=
+  AddMonoidHom.compHom_bijective_of_forall_nsmul_eq_zero ofZMod_injective h_exp
+    (fun _ ha ↦ exists_ofZMod ha)
 
 end QZ
 
@@ -175,7 +165,7 @@ namespace New
 
 open Nat Subgroup Fact QuotientGroup MonoidHom QZ DFunLike
 
-variable {G C : Type*} [Group G] [CommGroup C] [TopologicalSpace G] [IsTopologicalGroup G]
+variable {G C : Type*} [Group G] [CommGroup C] [TopologicalSpace G]
 
 attribute [instance] isClosed_topologicalClosure
 
@@ -188,26 +178,21 @@ noncomputable abbrev ofZModCocycle (n : ℕ) :
     Z1 (Representation.trivial ℤ G (ZMod n)) →+ QZChar G :=
   pairMapZ1 (ContinuousMonoidHom.id G) (ofZMod n).toIntLinearMap
 
-omit [IsTopologicalGroup G] in
-lemma continuous_val (χ : QZChar G) : Continuous χ.val :=
+section Character
+
+variable (χ : QZChar G)
+
+lemma continuous_val : Continuous χ.val :=
   χ.prop.1
 
-instance (χ : QZChar G) : Fact (toHom χ).ker.IsOpen :=
+instance : Fact (toHom χ).ker.IsOpen :=
   ⟨(continuous_val χ).isOpen_preimage {0} (isOpen_discrete _)⟩
 
-@[simp]
-theorem abelianLift_mk (χ : QZChar G) (g : G) :
-    abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
-
-@[fun_prop]
-lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
-  (continuous_val χ).quotient_lift _
-
-omit [IsTopologicalGroup G] in
 /-- The kernel of a character `χ : G → ℚ/ℤ` is open. -/
-lemma isOpen_ker (χ : QZChar G) : (ker χ).IsOpen := out
+lemma isOpen_ker : (ker χ).IsOpen := out
 
-omit [IsTopologicalGroup G] in
+end Character
+
 /-- Let `G` be a nonarchimedean group and `f : G →* C` a homomorphism to a commutative group
 with closed kernel. If `σ` is not in the kernel, some continuous character of `G` vanishes on
 the kernel but not at `σ`. -/
@@ -231,10 +216,20 @@ lemma exists_apply_ne_zero_of_notMem_ker [NonarchimedeanGroup G] (f : G →* C) 
     intro g hg
     have h_one : π (f g) = 1 := (QuotientGroup.eq_one_iff (f g)).2 (mem_map_of_mem f hg)
     simp [ψ, h_one]
-  have h_cont : Continuous ψ := .of_isOpen_ker ψ (isOpen_mono h_le V.isOpen)
+  have h_cont : Continuous ψ := ψ.continuous_of_isOpen_ker (isOpen_mono h_le V.isOpen)
   let χ : QZChar G := ⟨fun g ↦ (ψ g).toAdd, continuous_toAdd.comp h_cont, by simp⟩
   have χ_apply (g : G) : χ.val g = u (.ofMul (π (f g))) := rfl
   exact ⟨χ, fun g hg ↦ by simp [χ_apply, mem_ker.1 hg], by rwa [χ_apply]⟩
+
+variable [IsTopologicalGroup G]
+
+@[simp]
+theorem abelianLift_mk (χ : QZChar G) (g : G) :
+    abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
+
+@[fun_prop]
+lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
+  (continuous_val χ).quotient_lift _
 
 variable [CompactSpace G]
 
@@ -249,6 +244,18 @@ lemma isOfFinAddOrder_of_compactSpace (χ : QZChar G) : IsOfFinAddOrder χ := by
   rw [← _root_.toAdd_pow, ← map_pow, toAdd_eq_zero, ← mem_ker]
   exact (ker χ).pow_index_mem g
 
+/-- A subgroup `E` of the dual `T →+ ℚ/ℤ` of a finite abelian group `T` that separates points of
+`T` is the whole dual `⊤`. -/
+private lemma eq_top_of_separates_hom_QZ {T : Type*} [AddCommGroup T] [Finite T]
+    (E : AddSubgroup (T →+ QZ)) (h_sep : Function.Injective (E.subtype.flip : T →+ E →+ QZ)) :
+    E = ⊤ := by
+  -- As a finite group and its dual have the same order, `E` is all of the dual of `T`.
+  have h_card : Nat.card (T →+ QZ) ≤ Nat.card E :=
+    calc Nat.card (T →+ QZ) = Nat.card T := card_hom_QZ T
+      _ ≤ Nat.card (E →+ QZ) := card_le_card_of_injective _ h_sep
+      _ = Nat.card E := card_hom_QZ E
+  exact E.eq_top_of_le_card h_card
+
 /-- Let `G` be a compact group and `t` an additive map from the characters `G → ℚ/ℤ` to `ℚ/ℤ`. On
 a finite set `S` of characters, `t` is evaluation at some point of `G`. -/
 lemma exists_eval_eq_on_finset (t : QZChar G →+ QZ) (S : Finset (QZChar G)) :
@@ -261,19 +268,14 @@ lemma exists_eval_eq_on_finset (t : QZChar G →+ QZ) (S : Finset (QZChar G)) :
   let pair : QZChar G →+ Additive G →+ QZ := .mk' (fun χ ↦ toAdditiveLeft (toHom χ)) fun _ _ ↦ rfl
   let ev : Additive G →+ T →+ QZ := (pair.domRestrict T).flip
   let E : AddSubgroup (T →+ QZ) := ev.range
-  -- Evaluations separate characters, so `T` embeds in the dual of `E`. As a finite group and
-  -- its dual have the same order, `E` is all of the dual of `T`.
+  -- Evaluations separate characters, so `T` embeds in the dual of `E`.
   have h_inj : Function.Injective (E.subtype.flip : T →+ E →+ QZ) := by
     intro χ ψ h_eq
     ext g
     change ev (.ofMul g) χ = ev (.ofMul g) ψ
     exact DFunLike.congr_fun h_eq (ev.rangeRestrict (.ofMul g))
-  have h_card : Nat.card (T →+ QZ) ≤ Nat.card E :=
-    calc Nat.card (T →+ QZ) = Nat.card T := card_hom_QZ T
-      _ ≤ Nat.card (E →+ QZ) := card_le_card_of_injective _ h_inj
-      _ = Nat.card E := card_hom_QZ E
   obtain ⟨g, hg⟩ : ∃ g : Additive G, ev g = t.domRestrict T :=
-    AddMonoidHom.range_eq_top.1 (E.eq_top_of_le_card h_card) _
+    AddMonoidHom.range_eq_top.1 (eq_top_of_separates_hom_QZ E h_inj) _
   exact ⟨g.toMul, fun χ hχ ↦ DFunLike.congr_fun hg ⟨χ, AddSubgroup.subset_closure hχ⟩⟩
 
 /-- For a compact group `G`, an additive map `t` from the characters `G → ℚ/ℤ` to `ℚ/ℤ` is
@@ -288,11 +290,8 @@ lemma exists_eval_eq (t : QZChar G →+ QZ) : ∃ g : G, ∀ χ : QZChar G, χ.v
 variable [TotallyDisconnectedSpace G]
 
 instance : NonarchimedeanGroup G where
-  -- The clopen neighbourhoods of `1` form a basis, and each of them contains an open subgroup.
-  is_nonarchimedean U hU := by
-    obtain ⟨W, ⟨h_clopen, h_one⟩, hWU⟩ := (nhds_basis_isClopen (1 : G)).mem_iff.1 hU
-    obtain ⟨V, hVW⟩ := IsTopologicalGroup.exist_openSubgroup_sub_clopen_nhds_of_one h_clopen h_one
-    exact ⟨V, hVW.trans hWU⟩
+  is_nonarchimedean :=
+    TauCeti.IsTopologicalGroup.nonarchimedeanGroup_of_weaklyLocallyCompactSpace.is_nonarchimedean
 
 /-! ### Duality for profinite groups -/
 
@@ -347,10 +346,10 @@ lemma exists_hom_abelianLift_eq {X : Type*} [Group X] (s : Additive X →+ QZCha
       AddMonoidHom.add_apply, ofAdd_add]
   exact ⟨.mk' (fun x ↦ g x) h_mul, h_ab⟩
 
-/-- Let `G` be a profinite group and `C` a commutative topological group. A homomorphism `f` from
-`C` to the topological abelianisation of `G` is continuous exactly when its composite with the map
-`abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
-lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [IsTopologicalGroup C]
+/-- Let `G` be a profinite group and `C` a commutative group with continuous multiplication. A
+homomorphism `f` from `C` to the topological abelianisation of `G` is continuous exactly when its
+composite with the map `abelianLift χ` induced by each character `χ : G → ℚ/ℤ` has open kernel. -/
+lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [ContinuousMul C]
     {f : C →* TopologicalAbelianization G} :
     Continuous f ↔ ∀ χ : QZChar G, ((abelianLift χ).comp f).ker.IsOpen := by
   -- Characters separate points, so they embed the compact abelianisation in a product of
@@ -361,7 +360,7 @@ lemma continuous_iff_forall_isOpen_ker_comp [TopologicalSpace C] [IsTopologicalG
       abelianization_ext (congrFun h_eq)
   rw [h_emb.continuous_iff, continuous_pi_iff]
   exact forall_congr' fun χ ↦ ⟨fun h_cont ↦ h_cont.isOpen_preimage {1} (isOpen_discrete _),
-    .of_isOpen_ker ((abelianLift χ).comp f)⟩
+    ((abelianLift χ).comp f).continuous_of_isOpen_ker⟩
 
 end QZChar
 

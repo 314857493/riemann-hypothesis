@@ -44,6 +44,8 @@ noncomputable section
 
 open Real Set Finset Nat NeZero
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Data
 
 variable {P : Parameters} (D : Data P) {F G l l' c : ℝ} {A B : ℕ} {u : Bool}
@@ -77,13 +79,13 @@ lemma le_constantBound :
   exact ⟨by linarith, by linarith, by linarith, by linarith⟩
 
 /-- The five inequalities between the scales of the data, as one statement. They say that
-`10¹² P.constantBound ≤ log log b`, `(log b) ^ 100 ≤ x`, `x ^ 10⁶ ≤ x₁`, `x₁ ^ 10⁶ ≤ b` and
+`100 P.constantBound ≤ log log b`, `(log b) ^ 100 ≤ x`, `x ^ 1000 ≤ x₁`, `x₁ ^ 100 ≤ b` and
 `(log x₁) ^ 6 ≤ log b`. -/
 lemma scale_inequalities :
-    1e12 * P.constantBound ≤ log D.logB ∧
+    100 * P.constantBound ≤ log D.logB ∧
     100 * log D.logB ≤ D.logX ∧
-    1e6 * D.logX ≤ D.logX₁ ∧
-    1e6 * D.logX₁ ≤ D.logB ∧
+    1000 * D.logX ≤ D.logX₁ ∧
+    100 * D.logX₁ ≤ D.logB ∧
     6 * log D.logX₁ ≤ log D.logB :=
   ⟨D.constantBound_le, D.mul_log_logB_le_logX, D.logX_le_logX₁, D.logX₁_le_logB,
     D.log_logX₁_le_log_logB⟩
@@ -173,10 +175,10 @@ attribute [grind! .] le_constantBound r_odd m_even
 lemma scale_inequalities' :
     (64 ≤ P.constantBound ∧ P.q₀ ≤ P.constantBound ∧ P.d ≤ P.constantBound ∧
       φ P.q₀ ≤ P.constantBound) ∧
-    1e12 * P.constantBound ≤ log D.logB ∧
+    100 * P.constantBound ≤ log D.logB ∧
     100 * log D.logB ≤ D.logX ∧
-    1e6 * D.logX ≤ D.logX₁ ∧
-    1e6 * D.logX₁ ≤ D.logB ∧
+    1000 * D.logX ≤ D.logX₁ ∧
+    100 * D.logX₁ ≤ D.logB ∧
     6 * log D.logX₁ ≤ log D.logB :=
   ⟨le_constantBound, D.scale_inequalities⟩
 
@@ -198,9 +200,9 @@ macro_rules
 /-- The inequalities of `New.Data.scale_inequalities'` that `scale_grind` uses, with numerals of
 at most `1000`. -/
 lemma scale_inequalities_small :
-    64 ≤ P.constantBound ∧ 1000 * P.constantBound ≤ log D.logB ∧ 100 * log D.logB ≤ D.logX ∧
-      1000 * D.logX ≤ D.logX₁ ∧ 1000 * D.logX₁ ≤ D.logB := by
-  obtain ⟨⟨h64, -, -, -⟩, hc, hL, hX, hX₁, -⟩ := D.scale_inequalities'
+    64 ≤ P.constantBound ∧ 100 * P.constantBound ≤ log D.logB ∧ 100 * log D.logB ≤ D.logX ∧
+      1000 * D.logX ≤ D.logX₁ ∧ 100 * D.logX₁ ≤ D.logB := by
+  obtain ⟨⟨h64, -, -, -⟩, _, hL, _, _, -⟩ := D.scale_inequalities'
   exact ⟨h64, by linarith, hL, by linarith, by linarith⟩
 
 /-- `scale_grind D` proves an inequality between exponents of the data `D` that `scale_arith` does
@@ -391,7 +393,7 @@ instance : HasLogBound D u D.logX₁ (Real.log D.logX₁) := by
     (inferInstance : HasLogBound D u (exp (Real.log D.logX₁)) (Real.log D.logX₁))
 
 /-- The exponent `s = D.towerExp`, which satisfies `2 ^ s = m ^ 22`, is at most `log x₁`, since
-`s ≤ 32 log x` and `10⁶ log x ≤ log x₁`. -/
+`s ≤ 32 log x` and `1000 log x ≤ log x₁`. -/
 instance : D.HasLogUpper D.towerExp (Real.log D.logX₁) := by
   have h_pos : 0 < D.logX₁ := by scale_arith D
   refine D.hasLogUpper_iff.2 ?_
@@ -507,7 +509,7 @@ instance : HasLogBound D u D.r (5 * D.logX + (if u then 3 else 0)) :=
   .of_mem_Icc (exp (5 * D.logX)) (3 * exp (5 * D.logX)) D.r_mem
     (by cases u <;> grind [D.scale_inequalities])
 
-/-- The constant `P.constantBound` is at most `log b`, since `10¹² P.constantBound ≤ log log b`. -/
+/-- The constant `P.constantBound` is at most `log b`, since `100 P.constantBound ≤ log log b`. -/
 instance : D.HasLogUpper P.constantBound (Real.log D.logB) := by
   have h_pos : 0 < D.logB := by scale_arith D
   refine D.hasLogUpper_iff.2 ?_
@@ -563,7 +565,7 @@ instance :
   have h_pow : D.HasLogUpper (3 ^ Nat.log 3 D.towerExp : ℕ) (max (Real.log D.logX₁) 1 + 1) :=
     D.hasLogUpper_of_le (pow_log_le_add_one 3 D.towerExp)
   -- so instance search has an exponent for each factor of `3 ^ (Nat.log 3 s + 5) * 2 ^ s`
-  rw [towerDeg, pow_add]
+  rw [TauCeti.OneSidedBound.towerDeg_eq, pow_add]
   exact .of_lower_of_upper (by cases u <;> scale_arith D)
 
 /-- `x¹¹ ≤ f ≤ exp P.constantBound * x¹¹ (log b)^{1/5}` for the number `f` of infinite places of
@@ -662,7 +664,7 @@ lemma k_pos : 0 < D.k := by
   exact h_one
 
 /-- The ranks `n j = k + j (t + 1)` increase with `j`. -/
-lemma n_mono : Monotone D.n := fun i j hij ↦ by
+lemma n_mono : Monotone D.n := fun i j _ ↦ by
   simp only [n]
   gcongr
 

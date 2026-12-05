@@ -5,6 +5,7 @@ public import New.Derivatives.Field.PrimeDecomposition
 public import Lib.Weil.Construction.FiniteMultiplier
 public import Lib.ClassField.Global.CMSplittingCharacters -- shake: keep (needed public by an exposed definition)
 import Lib.ClassField.HeckeCharacter.AlgebraicValues
+import TauCeti.NumberTheory.NumberField.Cyclotomic.ConjugateQuotient
 
 /-!
 # Weil data of the CM field E = K(ζ) and the number s₀
@@ -46,6 +47,8 @@ open IsDedekindDomain (FiniteAdeleRing)
 
 noncomputable section
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Parameters
 
 /-!
@@ -60,19 +63,22 @@ open NumberField IsDedekindDomain HeightOneSpectrum Ideal
 
 variable {P : Parameters} {s p : ℕ} [hp : Fact p.Prime]
 
+section SplitPlace
+
+variable {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
+  (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
+include hp_mod hp_mem
+
 /-- Let `p ≡ 1` modulo `q₁ d` be prime and `w` a place of `E` above `p`. An infinite place `v`, read
 as an element of `Gal(E/K)`, fixes `w` if and only if it is the identity. -/
-lemma smul_eq_self_iff_eq_one {v : P.Φ s} {w : FinPlace (P.E s)}
-    (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d]) (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) :
-    v • w = w ↔ v = 1 := by
+lemma smul_eq_self_iff_eq_one {v : P.Φ s} : v • w = w ↔ v = 1 := by
   rw [smul_eq_self_iff_exists_frobElem_pow hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_mod),
     frobElem_eq_one hp_mod]
   simp
 
 /-- If `p ≡ 1` modulo `q₁ d` is prime, every finite place `w` of `E` above `p` has absolute norm
 `w.q = p`. -/
-lemma q_eq_of_modEq_one {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
-    (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) : w.q = p := by
+lemma q_eq_of_modEq_one : w.q = p := by
   rw [q_eq_pow_orderOf_frobElem hp_mem (not_dvd_q₁_mul_d_of_modEq_one hp_mod),
     frobElem_eq_one hp_mod, orderOf_one, pow_one]
 
@@ -80,8 +86,7 @@ lemma q_eq_of_modEq_one {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s *
 be a finite place of `E` above a prime `p ≡ 1` modulo `P.q₁ s * P.d`. Let `a` in `𝓞 E` satisfy
 `a * star a = p * c`, with `c` a natural number prime to `p`. Then `w` contains exactly one of `a`
 and `star a`. -/
-lemma star_mem_iff_notMem {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
-    (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) {a : 𝓞 (P.E s)} {c : ℕ}
+lemma star_mem_iff_notMem {a : 𝓞 (P.E s)} {c : ℕ}
     (h_norm : a * star a = p * c) (h_coprime : p.Coprime c) :
     star a ∈ w.asIdeal ↔ a ∉ w.asIdeal := by
   have norm_mem : a * star a ∈ w.asIdeal := by simpa [h_norm] using mul_mem_right _ _ hp_mem
@@ -97,8 +102,7 @@ lemma star_mem_iff_notMem {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s
 Let `p ≡ 1` modulo `P.q₁ s * P.d` be prime. Let `a` in `𝓞 E` satisfy `a * star a = p * c`, with `c`
 a natural number prime to `p`. A finite place `w` of `E` above `p` that divides `a` divides it
 exactly once: `w.intValuation a = exp (-1)`. -/
-lemma intValuation_eq_of_mul_star {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d])
-    (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal) {a : 𝓞 (P.E s)} {c : ℕ}
+lemma intValuation_eq_of_mul_star {a : 𝓞 (P.E s)} {c : ℕ}
     (h_norm : a * star a = p * c) (h_coprime : p.Coprime c) (ha_mem : a ∈ w.asIdeal) :
     w.intValuation a = WithZero.exp (-1) := by
   -- in `a * star a = p * c`, both `star a` and `c` are units at `w`
@@ -115,8 +119,7 @@ lemma intValuation_eq_of_mul_star {w : FinPlace (P.E s)} (hp_mod : p ≡ 1 [MOD 
 be a finite place of `E` above a prime `p ≡ 1` modulo `P.q₁ s * P.d`. Let `u` and `v` be infinite
 places in `P.Φ s`, read as elements of `Gal(E/K)`. If `v • w` is `u • w` or its conjugate
 `star (u • w)`, then `u = v`. -/
-lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s} {w : FinPlace (P.E s)}
-    (hp_mod : p ≡ 1 [MOD P.q₁ s * P.d]) (hp_mem : (p : 𝓞 (P.E s)) ∈ w.asIdeal)
+lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s}
     (huv : v • w = u • w ∨ v • w = star (u • w)) : u = v := by
   -- `u⁻¹ * v` sends `u • w` to `v • w`; it cannot conjugate `u • w`, and fixes it only if trivial
   have hp_mem_smul : (p : 𝓞 (P.E s)) ∈ (u • w).asIdeal :=
@@ -125,6 +128,8 @@ lemma eq_of_smul_eq_or_smul_eq_star {u v : P.Φ s} {w : FinPlace (P.E s)}
     simp [HeightOneSpectrum.ext_iff, Ideal.ext_iff, galOfPlaceInt, smul_smul]
   rw [← inv_mul_smul_smul, smul_eq_self_iff_eq_one hp_mod hp_mem_smul, inv_mul_eq_one] at huv
   exact huv.resolve_right (smul_ne_star hp_mod hp_mem_smul)
+
+end SplitPlace
 
 /-- Let `E = P.E s`, and let `p ≡ 1` modulo `P.q₁ s * P.d` be prime. Let `a` in `𝓞 E` satisfy
 `a * star a = p * c`, where `star` is complex conjugation and `c` is a natural number prime to `p`.
@@ -180,10 +185,11 @@ open Ideal NumberField RingOfIntegers Polynomial IsDedekindDomain.HeightOneSpect
 
 namespace New
 
+variable {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E))
+
 /-- The multiplicative map `E → 𝔸f E` that puts `x` at the places of `S` and `1` at the other
 places. With `e` the idempotent of `S` it is `x ↦ e x + (1 - e)`. -/
-noncomputable def diagonalAtPlaces {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E)) :
-    E →* 𝔸f E where
+noncomputable def diagonalAtPlaces : E →* 𝔸f E where
   toFun x := idem S * algebraMap E (𝔸f E) x + (1 - idem S)
   map_one' := by simp
   map_mul' x y := by
@@ -192,13 +198,12 @@ noncomputable def diagonalAtPlaces {E : Type*} [Field E] [NumberField E] (S : Se
       -(algebraMap E (𝔸f E) x - 1) * (algebraMap E (𝔸f E) y - 1) * idem_mul_self S
 
 @[simp]
-lemma diagonalAtPlaces_eq {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E)) (x : E) :
+lemma diagonalAtPlaces_eq (x : E) :
     diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := rfl
 
 open scoped Classical in
 /-- The component of `diagonalAtPlaces S x` at `w` is `x` if `w ∈ S` and `1` otherwise. -/
-lemma diagonalAtPlaces_apply {E : Type*} [Field E] [NumberField E] (S : Set (FinPlace E)) (x : E)
-    (w : FinPlace E) :
+lemma diagonalAtPlaces_apply (x : E) (w : FinPlace E) :
     diagonalAtPlaces S x w = if w ∈ S then algebraMap E (𝔸f E) x w else 1 := by
   by_cases hw : w ∈ S <;> simp [hw]
 
@@ -250,10 +255,11 @@ lemma betaKInE_mem_or_star_mem {w : FinPlace (P.E s)} (h_mem : P.relDifferentGen
     exact relDifferentGen_dvd_q₁.trans (cast_dvd_cast h_q₁_dvd)
   exact w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ (mem_of_dvd _ h_dvd h_mem))
 
+variable (P s) in
 /-- The finite idele `α` of `E`: its component is the inverse of the generator `relDifferentGen` of
 the different of `E / K` at the places dividing `betaKInE = (1 + √-d) / 2`, and `1` at the other
 places. -/
-noncomputable def α (P : Parameters) (s : ℕ) : (𝔸f (P.E s))ˣ :=
+noncomputable def α : (𝔸f (P.E s))ˣ :=
   Units.map (diagonalAtPlaces {w : FinPlace (P.E s) | P.betaKInE s ∈ w.asIdeal})
     (Units.mk0 (P.relDifferentGen s).val (P.relDifferentGen_ne_zero s))⁻¹
 
@@ -343,25 +349,14 @@ lemma q₁_mul_alpha_mem : P.q₁ s * (P.α s).val ∈ Ô (P.E s) := by
 lemma twelve_dvd_q₁ : 12 ∣ P.q₁ s :=
   (show 12 ∣ 18480 by norm_num).trans (P.dvd_q₀.mul_right (towerDeg s))
 
-/-- The powers of `ζ`, that is the roots of unity of `E` (see `exists_zeta_pow_eq`), have norm `1`
-over `K`. -/
-lemma norm_zeta_pow_eq_one (k : ℕ) : Algebra.norm P.K (P.ζ s ^ k) = 1 := by
-  rw [map_pow, norm_zeta_eq_one, one_pow]
-
-/-- For the chosen primitive `q₁`-th root of unity `ζ` of `E = K(ζ)`, the element `ζ - 1` has norm
-`1` over `K`. -/
-lemma norm_zeta_sub_one_eq_one : Algebra.norm P.K (P.ζ s - 1) = 1 := by
-  -- The norm is the value at 1 of the cyclotomic polynomial, which is 1 because `q₁`, a multiple
-  -- of 2 and of 3, is no prime power.
-  have h_dvd : 12 ∣ P.q₁ s := twelve_dvd_q₁
-  have h_two_lt : 2 < P.q₁ s := lt_of_lt_of_le (by norm_num) (le_of_dvd (NeZero.pos _) h_dvd)
-  have h_not_prime_pow {p : ℕ} (hp : p.Prime) (k : ℕ) : p ^ k ≠ P.q₁ s := fun h_eq ↦ by
-    rw [← h_eq] at h_dvd
-    have h_two : 2 = p := prime_eq_prime_of_dvd_pow prime_two hp (.trans (by norm_num) h_dvd)
-    have h_three : 3 = p := prime_eq_prime_of_dvd_pow prime_three hp (.trans (by norm_num) h_dvd)
-    omega
-  rw [isPrimitiveRoot_zeta.sub_one_norm_eq_eval_cyclotomic h_two_lt (P.irreducible_cyclotomic s),
-    eval_one_cyclotomic_not_prime_pow h_not_prime_pow, Int.cast_one]
+/-- `q₁` is divisible by `2` and `3`, so it is not a prime power. -/
+private lemma not_isPrimePow_q₁ : ¬ IsPrimePow (P.q₁ s) := by
+  rw [isPrimePow_nat_iff]
+  rintro ⟨p, k, hp, -, heq⟩
+  have h_dvd : 12 ∣ p ^ k := heq.symm ▸ twelve_dvd_q₁
+  have h_two : 2 = p := prime_eq_prime_of_dvd_pow prime_two hp (.trans (by norm_num) h_dvd)
+  have h_three : 3 = p := prime_eq_prime_of_dvd_pow prime_three hp (.trans (by norm_num) h_dvd)
+  omega
 
 /-- For parameters `P` and a level `s`, every root of unity of the CM field `E = P.E s = K(ζ)`,
 with `K = ℚ(√-d)`, is `δ / δ̄` for a unit `δ` of norm `1` over `K`. Here `star` is complex
@@ -370,27 +365,15 @@ images of `δ` under the embeddings `Φ w : E → ℂ` over `K` chosen at these 
 lemma exists_unit_prod_phi_eq_one_and_mul_star_eq (y : P.E s) (hy : IsOfFinOrder y) :
     ∃ δ : (𝓞 (P.E s))ˣ, ∏ w : InfinitePlace (P.E s), Φ w (δ : P.E s) = 1 ∧
       y * star (δ : P.E s) = δ := by
-  -- With `y = ζ ^ k` take `δ = η ^ k`, where `η = i (ζ - 1)`, `i = ζ ^ m` and `q₁ = 4 m`.
-  obtain ⟨k, -, rfl⟩ := exists_zeta_pow_eq hy
-  obtain ⟨m, hm⟩ : 4 ∣ P.q₁ s := (show 4 ∣ 12 by norm_num).trans twelve_dvd_q₁
-  let η : 𝓞 (P.E s) := P.zetaInt s ^ m * (P.zetaInt s - 1)
-  have hη_val : η.val = P.ζ s ^ m * (P.ζ s - 1) := rfl
-  have hη_norm : Algebra.norm P.K η.val = 1 := by
-    rw [hη_val, map_mul, norm_zeta_pow_eq_one, norm_zeta_sub_one_eq_one, one_mul]
-  have hη_norm_int : NumberField.RingOfIntegers.norm P.K η = 1 := ext hη_norm
-  have hη_unit : IsUnit η := (NumberField.RingOfIntegers.isUnit_norm P.K).1 (by simp [hη_norm_int])
-  have hi_sq : P.ζ s ^ m * P.ζ s ^ m = -1 := by
-    rw [← pow_add]
-    exact (isPrimitiveRoot_zeta.pow (NeZero.pos _) (by omega)).eq_neg_one_of_two_right
-  have hi_star : star (P.ζ s ^ m) = -P.ζ s ^ m := by
-    rw [star_pow, star_zeta, inv_pow]
-    exact inv_eq_of_mul_eq_one_right (by linear_combination -hi_sq)
-  have hη_star : P.ζ s * star η.val = η.val := by
-    rw [hη_val, star_mul', hi_star, star_sub, star_one, star_zeta]
-    linear_combination -P.ζ s ^ m * mul_inv_cancel₀ (isPrimitiveRoot_zeta.ne_zero (ne (P.q₁ s)))
-  have hδ_val : ((hη_unit.unit ^ k : (𝓞 (P.E s))ˣ) : P.E s) = η.val ^ k := by simp
-  refine ⟨hη_unit.unit ^ k, ?_, by rw [hδ_val, star_pow, ← mul_pow, hη_star]⟩
-  rw [prod_phi_eq_norm, hδ_val, map_pow, hη_norm, one_pow, OneMemClass.coe_one]
+  have hy_pow : y ^ P.q₁ s = 1 := by
+    obtain ⟨k, -, rfl⟩ := exists_zeta_pow_eq hy
+    rw [pow_right_comm, isPrimitiveRoot_zeta.pow_eq_one, one_pow]
+  obtain ⟨δ, hnorm, hdiv⟩ := IsCMField.exists_unit_norm_eq_one_and_div_complexConj_eq
+    (P.irreducible_cyclotomic s) ((show 4 ∣ 12 by norm_num).trans twelve_dvd_q₁)
+    not_isPrimePow_q₁ hy_pow
+  refine ⟨δ, by rw [prod_phi_eq_norm, hnorm, OneMemClass.coe_one], ?_⟩
+  rw [IsCMField.star_eq_complexConj, ← hdiv]
+  exact div_mul_cancel₀ _ (by simp)
 
 /-- Let `α = P.α s` be the finite idele of `E` whose component is `1 / P'(ζ)` at the places dividing
 `betaKInE = (1 + √-d) / 2` and `1` elsewhere. At every finite place `w` of `E`, the order of
@@ -421,7 +404,7 @@ noncomputable instance instWeilDataE : WeilData (P.E s) :=
   letI : SplittingChar (P.E s) :=
     (nonempty_splittingChar exists_unit_prod_phi_eq_one_and_mul_star_eq).some
   { j := -(P.sqrtNegDInE s).val⁻¹
-    star_j := by simp [← map_star_CM]
+    star_j := by simp [-IsCMField.star_eq_complexConj, ← map_star_CM]
     im_pos := by simp [pos]
     α := P.α s
     self_dual := v_neg_inv_sqrtNegDInE_mul_alpha_mul_star
@@ -463,26 +446,28 @@ namespace New.Parameters
 
 open NumberField Finset Circle InfinitePlace
 
+variable (P : Parameters) (s : ℕ)
+
 /-- The principal f-th root of the complex number (chiFin α)⁻¹ = υ(α)⁻¹|α|^(1/2), where
 α = `New.Parameters.α`, υ is the splitting character of the Weil data of E, |α| is the idele norm
 and f is the number of infinite places of E. -/
-noncomputable def vacuumRoot (P : Parameters) (s : ℕ) : ℂ :=
+noncomputable def vacuumRoot : ℂ :=
   (chiFin (α P s))⁻¹ ^ (Core.numInfPlaces (P.E s) : ℂ)⁻¹
 
 /-- The power of `s₀ = vacuumRoot P s` by the number of infinite places of `E` is `(chiFin α)⁻¹`,
 where `chiFin α = υ(α) |α|^(-1/2)` for the idele `α` and the splitting character `υ` of `E`. -/
-lemma vacuumRoot_pow_numInfPlaces (P : Parameters) (s : ℕ) :
+lemma vacuumRoot_pow_numInfPlaces :
     vacuumRoot P s ^ Core.numInfPlaces (P.E s) = (chiFin (P.α s))⁻¹ := by
   rw [vacuumRoot, Complex.cpow_nat_inv_pow _ Fintype.card_ne_zero]
 
 /-- A positive power of `chiFin α` lies in `K`: it is the norm to `K` of an element of `E`. -/
-lemma exists_chiFin_alpha_pow_mem (P : Parameters) (s : ℕ) :
+lemma exists_chiFin_alpha_pow_mem :
     ∃ k : ℕ, 0 < k ∧ chiFin (P.α s) ^ k ∈ K P := by
   obtain ⟨k, hk, y, -, hy⟩ := WeilData.exists_chiFin_pow_eq_prod (P.α s)
   exact ⟨k, hk, by simp [hy, prod_phi_eq_norm]⟩
 
 /-- A positive power of `s₀ = vacuumRoot P s`, a root of `(chiFin α)⁻¹`, lies in `K = ℚ(√-d)`. -/
-lemma exists_vacuumRoot_pow_mem (P : Parameters) (s : ℕ) :
+lemma exists_vacuumRoot_pow_mem :
     ∃ n : ℕ, 0 < n ∧ vacuumRoot P s ^ n ∈ K P := by
   obtain ⟨k, hk, h_mem⟩ := exists_chiFin_alpha_pow_mem P s
   refine ⟨Core.numInfPlaces (P.E s) * k, Nat.mul_pos Fintype.card_pos hk, ?_⟩
@@ -491,7 +476,7 @@ lemma exists_vacuumRoot_pow_mem (P : Parameters) (s : ℕ) :
 /-- The idele norm of the finite idele `α = P.α s`, extended by `1` at infinity, is the product of
 the absolute values of the generator `relDifferentGen` of the different of `E/K` at all infinite
 places `v` of `E` (the type `P.Φ s`). -/
-lemma ideleAbs_alpha_eq_prod (P : Parameters) (s : ℕ) :
+lemma ideleAbs_alpha_eq_prod :
     ideleAbs (finIdeleIncl (P.α s)) = ∏ v : P.Φ s, v (P.relDifferentGen s).val := by
   -- `α * star α * relDifferentGen` is a unit at all finite places, so its idele norm comes from the
   -- infinite places, while `relDifferentGen` has idele norm one (product formula).
@@ -511,7 +496,7 @@ lemma ideleAbs_alpha_eq_prod (P : Parameters) (s : ℕ) :
 `(1 + √-d) / 2` and `1` elsewhere. The number `s₀ = vacuumRoot P s` is the principal `f`-th root of
 `υ(α)⁻¹ |α|^(1/2)`, with `|α|` the idele norm. For every automorphism `σ` of `ℂ` over `K`, the
 square `‖σ s₀‖ ^ 2` is the root discriminant of `E` divided by `√d`. -/
-lemma norm_gal_vacuumRoot (P : Parameters) (s : ℕ) (σ : Gal(ℂ/K P)) :
+lemma norm_gal_vacuumRoot (σ : Gal(ℂ/K P)) :
     ‖σ (vacuumRoot P s)‖ ^ 2 = rootDiscr (P.E s) / √P.d := by
   -- A power of `s₀` lies in `K`, so `σ` fixes it and preserves the absolute value of `s₀`.
   have h_norm : ‖σ (vacuumRoot P s)‖ = ‖vacuumRoot P s‖ := by

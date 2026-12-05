@@ -315,10 +315,10 @@ namespace New.Patching.BaseLevel
 
 open NumberField Module Filter LinearMap Submodule Gf DFinsupp
 
-variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+variable {ℓ : ℕ} [ThePrime ℓ]
   {E : Type} [Field E] [CMType E] {n : Type} [Fintype n] [DecidableEq n]
   {V : Space E n 1} {κ : Weight E} {c : ℕ} {D : BaseLevel (n := n) V κ c} {J : Type} [Finite J]
-  {L : J → FinPlace E} (t : D.Eigensystem L → PadicAlgCl ℓ)
+  {L : J → FinPlace E}
 
 open scoped Classical in
 /-- The forms of level `L` make up a finite-dimensional space: an open subgroup acts on them by a
@@ -377,7 +377,6 @@ lemma _root_.New.Patching.Isotypic.eventually_le_eigenformsAt_of_fg (x : Isotypi
   simp only [span_le] at h_le ⊢
   exact s.eventually_all.mpr fun f hf ↦ Isotypic.mem_iff_eventually.mp (h_le hf)
 
-omit [PadicIso ℓ] in
 /-- Almost every finite place is off the level `L`: it avoids `D.places`, its conjugates and the
 places above `ℓ`, and each system of level `L` has its eigenvalues there. -/
 lemma eventually_isOffLevel : ∀ᶠ w : FinPlace E in cofinite, D.IsOffLevel (ℓ := ℓ) L w := by
@@ -412,6 +411,8 @@ lemma formsOfLevel_le_levelSpace :
     _ = _ := by simp
 
 /-! ### Functions on systems as operators -/
+
+variable [PadicIso ℓ] (t : D.Eigensystem L → PadicAlgCl ℓ)
 
 open scoped Classical in
 /-- For a function `t` from systems to `PadicAlgCl ℓ`, a chosen endomorphism of the space of forms
@@ -635,7 +636,7 @@ lemma mem_formsOfLevel_empty_iff_residueRep_fixed {y : ↥(formsOfLevel Q.place)
     simpa using
       mem_levelSpace.1 (Submodule.mem_inf.1 hy).2 ⟨_, hk_level⟩
   · -- an element `k` of `stdLevel` acts on `y` as its reduction at the auxiliary places does
-    rintro ⟨_, k, hk, rfl⟩
+    rintro ⟨_, k, _, rfl⟩
     have h_red : (D.residueRep Q ((reindexResidueGL Q).symm (reduceFamily Q.place k))).val y =
       D.repOff k y :=
       apply_liftResidue_eq (χ := 1) ⟨_, hy_level⟩ k ((reindexResidueGL Q).right_inv _).symm
@@ -782,6 +783,29 @@ lemma exists_localOperators_aeval_hecke (hQ : ∀ j : J, D.IsOffLevel (ℓ := �
   refine ⟨b, ⟨⟨T, T_local⟩ * a', fun y ↦ ?_⟩, fun y ↦ rfl⟩
   exact congrArg T (ha' y)
 
+/-- Let `m` be a multiple of the orders of all the groups `classAut Γ K g`, let `π` be a
+homomorphism on `K` and `ψ` an injective homomorphism. For a point `p` of `G ⧸ Γ`, the order of
+the preimage under `ψ` of the image under `π` of the stabiliser of `p` in `K` divides `m`. -/
+private lemma card_comap_map_stabilizer_dvd {G H Δ : Type*} [Group G] [Group H] [Group Δ]
+    {Γ K : Subgroup G} (π : K →* H) {ψ : Δ →* H} (hψ : Function.Injective ψ) {m : ℕ}
+    (h_aut : ∀ g : G, Nat.card (classAut Γ K g) ∣ m) (p : G ⧸ Γ) :
+    Nat.card (((stabilizer K p).map π).comap ψ) ∣ m := by
+  -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
+  have h_stab : Nat.card (stabilizer K p) ∣ m := by
+    obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
+    have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
+      ext δ
+      simp
+    have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
+    rw [inv_inv, h_classAut] at h_card
+    rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
+    exact h_aut g⁻¹
+  calc Nat.card (((stabilizer K p).map π).comap ψ)
+    _ ∣ Nat.card ((stabilizer K p).map π) :=
+      ((stabilizer K p).map π).card_comap_dvd_of_injective _ hψ
+    _ ∣ Nat.card (stabilizer K p) := (stabilizer K p).card_map_dvd π
+    _ ∣ m := h_stab
+
 /-- Let `Γ`, `K` be subgroups of `G`, let `π` map `K` and let `ψ` embed a finite group `Δ` into
 `H`, and let `c` be a multiple of the orders of all the groups `classAut Γ K g` = Γ ∩ gKg⁻¹. Then
 there are weights `u q d` in ℕ, for `q` in `G ⧸ Γ` and `d` in `Δ`, such that
@@ -813,21 +837,8 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
       simp [mul_smul, h_point, division_def]
     have h_mem : π (x (y⁻¹ • q) * y⁻¹ / x q) ∈ A q := mem_map_of_mem π h_stab_mem
     simp [hy, h_point, A, ← mul_mem_cancel_left (y := π (x q) / ψ d) h_mem]
-  · -- The stabiliser of `g Γ` in `K` has the same order as `classAut Γ K g⁻¹` by conjugation.
-    have h_stab (p : G ⧸ Γ) : Nat.card (stabilizer K p) ∣ c := by
-      obtain ⟨g, rfl⟩ : ∃ a : G, (a : G ⧸ Γ) = p := QuotientGroup.mk_surjective p
-      have h_classAut : TauCeti.mackeySubgroup g⁻¹ K Γ = classAut Γ K g⁻¹ := by
-        ext δ
-        simp
-      have h_card := TauCeti.natCard_mackeySubgroup_inv_subgroupOf Γ K g⁻¹
-      rw [inv_inv, h_classAut] at h_card
-      rw [TauCeti.stabilizer_eq_mackeySubgroup_subgroupOf, h_card]
-      exact h_aut g⁻¹
-    have h_dvd : Nat.card ((A q).comap ψ) ∣ c :=
-      calc Nat.card ((A q).comap ψ)
-        _ ∣ Nat.card (A q) := (A q).card_comap_dvd_of_injective _ hψ
-        _ ∣ Nat.card (stabilizer K ((x q).val • q)) := (stabilizer K _).card_map_dvd π
-        _ ∣ c := h_stab _
+  · have h_dvd : Nat.card ((A q).comap ψ) ∣ c :=
+      card_comap_map_stabilizer_dvd π hψ h_aut _
     -- with `ψ k = π (x q)`, substitute `d⁻¹ * k` for `d`: the coset becomes `ψ⁻¹ (A q)`
     obtain ⟨k, hk⟩ : ∃ k : Δ, ψ k = π (x q) := (x q).prop
     have h_cond (d : Δ) : π (x q) / ψ ((Equiv.divLeft k).symm d) ∈ A q ↔ d ∈ (A q).comap ψ := by
@@ -836,6 +847,46 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
     simp_rw [h_cond]
     -- the weight `c / #(ψ⁻¹ (A q))` is summed over `ψ⁻¹ (A q)`, which has order dividing `c`
     simpa [Finset.sum_ite, Fintype.card_subtype] using Nat.mul_div_cancel' h_dvd
+
+/-- Pointwise multiplication by a `levelOf Q.place ⊥`-invariant weight `w : Gf E n ⧸ V.Γf → ℕ`
+preserves the space of integral forms of level `Q.place`, defining an element `Ψ` of
+`D.integralEnd Q.place` with `(Ψ.val y) g = w ↑g⁻¹ • y g`. -/
+private lemma exists_weightMulEnd (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
+    (h_cut : ∀ x : stdLevel E n,
+      reduceFamily Q.place ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ) x.prop⟩ =
+        reduceFamily Q.place x)
+    (w : Gf E n ⧸ V.Γf → ℕ)
+    (h_inv : ∀ (q : Gf E n ⧸ V.Γf) (x : Gf E n), x ∈ levelOf Q.place ⊥ → w (x⁻¹ • q) = w q) :
+    ∃ Ψ : D.integralEnd Q.place, ∀ (y : D.formsOfLevel Q.place) (g : Gf E n),
+      ((Ψ.val y : V.forms κ) : Gf E n → WeylIndex n κ.fst → ℂ) g =
+        w ↑g⁻¹ • ((y : V.forms κ) : Gf E n → WeylIndex n κ.fst → ℂ) g := by
+  -- for `x` in the principal level that fixes `f`, the weighted `f` has at `g x` its value at `g`
+  have h_weight_mul (f : Gf E n → WeylIndex n κ.fst → ℂ) (x : Gf E n)
+      (hx_stab : ∀ g : Gf E n, f (g * x) = f g) (hx_level : x ∈ levelOf Q.place ⊥) (g : Gf E n) :
+      w (x⁻¹ • ↑g⁻¹) • f (g * x) = w ↑g⁻¹ • f g := by
+    rw [h_inv ↑g⁻¹ x hx_level, hx_stab g]
+  -- multiplication by the weight keeps forms: the weight ignores rational points, and the product
+  -- is fixed by the stabiliser of `f` intersected with the principal level, which is open
+  let T : End ℂ (V.forms κ) :=
+    .restrict ((fun g : Gf E n ↦ w ↑g⁻¹) • 1) fun f hf ↦
+      ⟨(rightStabilizer _ ⊓ levelOf Q.place ⊥).isOpen_mono
+          (fun x hx g ↦ h_weight_mul f x hx.left hx.right g) (.and hf.left isOpen_levelOf),
+        by simp [hf.right _, -nsmul_eq_mul]⟩
+  have h_comm (k : Gf E n) (hk : k ∈ levelOf Q.place ⊥) : Commute (V.formTranslation κ k) T := by
+    refine LinearMap.ext fun f ↦ Subtype.ext (funext fun g ↦ ?_)
+    -- at `g` the sides are the weights at `g k` and at `g` times `f (g k)`; they agree by `h_inv`
+    exact congrArg (fun m : ℕ ↦ m • (f : Gf E n → WeylIndex n κ.fst → ℂ) (g * k)) (h_inv ↑g⁻¹ k hk)
+  -- so `T` keeps the type at `D.places` and the principal level
+  have hT : ∀ f ∈ D.formsOfLevel Q.place, T f ∈ D.formsOfLevel Q.place := by
+    intro f hf
+    obtain ⟨hf_Y, hf_level⟩ := Submodule.mem_inf.1 hf
+    refine ⟨D.map_mem_forms T (fun k ↦ h_comm _ ?_) hf_Y, map_mem_levelSpace_of_commute hf_level ?_⟩
+    · -- the part of `k` at `D.places` is trivial at the places `w j`, which are off `D.places`
+      exact inf_trivialOn_le_levelOf ⟨componentOn_mem_stdLevel k.prop, by simp [forall_and.1 hQ]⟩
+    · rintro ⟨_, x, hx, rfl⟩
+      exact h_comm _ ⟨_, (h_cut x).trans hx, rfl⟩
+  -- at `g`, `T f` agrees with an integer multiple of `f`, so `T` keeps the integral forms
+  exact ⟨⟨FormEnd.ofEnd (T.restrict hT), fun f hf g ↦ nsmul_mem hf (w ↑g⁻¹) g⟩, fun _ _ ↦ rfl⟩
 
 /-- Higman's criterion up to c, for auxiliary places `w j` off the base level: for a finite group Δ
 embedded by φ in ∏_j GL_N(k_{w_j}), N = |n|, some operator Ψ on forms of principal level that keeps
@@ -860,38 +911,13 @@ lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.p
   have h_inv (q : Gf E n ⧸ V.Γf) (x : Gf E n) (hx : x ∈ levelOf Q.place ⊥) :
       u (x⁻¹ • q) 1 = u q 1 :=
     h_shift q ⟨x, (mem_levelOf.1 hx).1⟩ 1 (by simpa using (mem_levelOf.1 hx).2)
-  -- for `x` in the principal level that fixes `f`, the weighted `f` has at `g x` its value at `g`
-  have h_weight_mul (f : Gf E n → WeylIndex n κ.fst → ℂ) (x : Gf E n)
-      (hx_stab : ∀ g : Gf E n, f (g * x) = f g) (hx_level : x ∈ levelOf Q.place ⊥) (g : Gf E n) :
-      u (x⁻¹ • ↑g⁻¹) 1 • f (g * x) = u ↑g⁻¹ 1 • f g := by
-    rw [h_inv ↑g⁻¹ x hx_level, hx_stab g]
-  -- multiplication by the weight keeps forms: the weight ignores rational points, and the product
-  -- is fixed by the stabiliser of `f` intersected with the principal level, which is open
-  let T : End ℂ (V.forms κ) :=
-    .restrict ((fun g : Gf E n ↦ u ↑g⁻¹ 1) • 1) fun f hf ↦
-      ⟨(rightStabilizer _ ⊓ levelOf Q.place ⊥).isOpen_mono
-          (fun x hx g ↦ h_weight_mul f x hx.left hx.right g) (.and hf.left isOpen_levelOf),
-        by simp [hf.right _, -nsmul_eq_mul]⟩
-  have h_comm (k : Gf E n) (hk : k ∈ levelOf Q.place ⊥) : Commute (V.formTranslation κ k) T := by
-    refine LinearMap.ext fun f ↦ Subtype.ext (funext fun g ↦ ?_)
-    -- at `g` the sides are the weights at `g k` and at `g` times `f (g k)`; they agree by `h_inv`
-    exact congrArg (fun w : ℕ ↦ w • (f : Gf E n → WeylIndex n κ.fst → ℂ) (g * k)) (h_inv ↑g⁻¹ k hk)
-  -- so `T` keeps the type at `D.places` and the principal level
-  have hT : ∀ f ∈ D.formsOfLevel Q.place, T f ∈ D.formsOfLevel Q.place := by
-    intro f hf
-    obtain ⟨hf_Y, hf_level⟩ := Submodule.mem_inf.1 hf
-    refine ⟨D.map_mem_forms T (fun k ↦ h_comm _ ?_) hf_Y, map_mem_levelSpace_of_commute hf_level ?_⟩
-    · -- the part of `k` at `D.places` is trivial at the places `w j`, which are off `D.places`
-      exact inf_trivialOn_le_levelOf ⟨componentOn_mem_stdLevel k.prop, by simp [forall_and.1 hQ]⟩
-    · rintro ⟨_, x, hx, rfl⟩
-      exact h_comm _ ⟨_, (h_cut x).trans hx, rfl⟩
-  -- at `g`, `T f` agrees with an integer multiple of `f`, so `T` keeps the integral forms
-  use ⟨FormEnd.ofEnd (T.restrict hT), fun f hf g ↦ nsmul_mem hf (u ↑g⁻¹ 1) g⟩
+  obtain ⟨Ψ, hΨ⟩ := D.exists_weightMulEnd hQ h_cut (fun q ↦ u q 1) h_inv
+  refine ⟨Ψ, ?_⟩
   ext y g i
   -- evaluate at `y`, `g`, `i`, write `c` as `∑ d, u g⁻¹ d`, and compare term by term
   let f : Gf E n → WeylIndex n κ.fst → ℂ := (y : V.forms κ)
   suffices h_terms : ∑ d : Δ,
-      (((D.residueRep Q (φ d⁻¹)).val (T.restrict hT ((D.residueRep Q (φ d)).val y)) : V.forms κ) :
+      (((D.residueRep Q (φ d⁻¹)).val (Ψ.val ((D.residueRep Q (φ d)).val y)) : V.forms κ) :
         Gf E n → WeylIndex n κ.fst → ℂ) g i = ∑ d : Δ, u ↑g⁻¹ d • f g i by
     simpa [f, ← h_sum ↑g⁻¹, -CharP.cast_eq_zero] using h_terms
   refine Finset.sum_congr rfl fun d _ ↦ ?_
@@ -902,9 +928,10 @@ lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.p
     (liftResidue (((reindexResidueGL Q).toMonoidHom.comp φ) d⁻¹)).prop⟩
   have h_weight : u (k⁻¹ • ↑g⁻¹) 1 = u ↑g⁻¹ d :=
     h_shift ↑g⁻¹ k d ((h_cut _).trans (reduceFamily_liftResidue _))
-  -- by definition of `T` the left side is the weight at `g k` times the value of the composite
+  -- by definition of `Ψ` the left side is the weight at `g k` times the value of the composite
   calc _ = u (k⁻¹ • ↑g⁻¹) 1 • ((((D.residueRep Q (φ d⁻¹) * D.residueRep Q (φ d)).val y :
-          V.forms κ) : Gf E n → WeylIndex n κ.fst → ℂ) g i) := rfl
+          V.forms κ) : Gf E n → WeylIndex n κ.fst → ℂ) g i) :=
+        congrFun (hΨ ((D.residueRep Q (φ d)).val y) (g * k)) i
     _ = u ↑g⁻¹ d • f g i := by
       rw [h_weight, h_cancel]
       rfl

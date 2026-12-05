@@ -253,7 +253,7 @@ lemma lintegral_heisenbergElem_skewMeasure_le {Φ : T.G → ℝ≥0∞} {Ψ : (�
       Φ (heisenbergElem a (u.val • v, β)) ≤ C * Ψ (inclMatrix A Subtype.val *ᵥ v) := by
     obtain ⟨⟨w, h_congr, h_short⟩, h_le⟩ := hΦ (u.val • v, β) hβ
     rw [heisenbergElem_inv] at h_congr
-    obtain ⟨h_vec, h_skew⟩ :
+    obtain ⟨h_vec, _⟩ :
         u⁻¹.val • inclMatrix A Subtype.val *ᵥ (-(u.val • v)) ∈ Γ.vecsOfSize j ∧
         u⁻¹ * ((skewPart (Q (u.val • v)) - β).val - Q (-(u.val • v))) ∈ Γ.ofSize j :=
       -- `(… :)`: matching this term against the stated type unfolds `Finset.sum`
@@ -391,20 +391,8 @@ p_a e*_a, so the coordinate of w_p v at e*_a (index `eStar a`) is p_a times the 
 e_a (index `inl a`). -/
 lemma weylElem_mulVec_eStar {l : ℕ} (ha : a < l) (v : 𝔰.BesselIndex → A) :
     ((weylElem l p : T.G).val.val *ᵥ v) (eStar a) = p a * v (inl a) := by
-  -- The row of `w_p` at `e*_a` has its only nonzero entry in the column of `e_a`.
-  have h_zero (k : 𝔰.BesselIndex) (hk : k ≠ inl a) :
-      (weylElem l p : T.G).val.val (eStar a) k = 0 := by
-    have h_ne : eStar a ≠ if floorOf k < l ∧ floorOf k < 𝔰.ϱ then oppositeIndex k else k := by
-      split_ifs with h_swap
-      · intro h
-        have h_opp : oppositeIndex (oppositeIndex k) = oppositeIndex (eStar a) := by rw [← h]
-        exact hk (by simpa [oppositeIndex_involutive_and_floorOf_level] using h_opp)
-      · exact fun h ↦ h_swap (by simp [← h, ha])
-    simp [weylElem, weylOn, h_ne]
-  have h_entry : (weylElem l p : T.G).val.val (eStar a) (inl a) = p a := by
-    simp [weylElem, weylOn, level, ha]
-  rw [mulVec_apply_eq_sum, Fintype.sum_eq_single (inl a) fun k hk ↦ by rw [h_zero k hk, zero_mul],
-    h_entry]
+  simpa [weylElem, ha, level, a.isLt] using
+    weylOn_mulVec_apply (T := T) (· < l) (fun k ↦ (p k : A)) v (eStar a)
 
 open BesselIndex in
 /-- For the Weyl element w_p = `weylElem (a + 1) p` of the first a + 1 hyperbolic pairs and an
@@ -412,12 +400,11 @@ isometry σ, the point (w_p σ)⁻¹ e_a of the orbit of e_a is (star p_a) σ⁻
 lemma orbitPoint_weylElem_mul (σ : T.G) :
     orbitPoint a.castSucc (weylElem (a + 1) p * σ) =
       star (p a).val • σ⁻¹.val.val *ᵥ Pi.single (eStar a) 1 := by
-  have h_weyl : (weylElem (a + 1) p : T.G)⁻¹.val.val *ᵥ Pi.single (inl a) 1 =
+  have h_weyl : orbitPoint a.castSucc (weylElem (a + 1) p : T.G) =
       star (p a).val • Pi.single (eStar a) 1 := by
     ext k
-    simp [weylElem, weylOn, level, Pi.single_apply]
-  simp [orbitPoint, ← mulVec_mulVec, -mulVec_single, mulVec_smul, -Subgroup.coe_inv,
-    -InvMemClass.coe_inv, h_weyl]
+    simp [orbitPoint, weylElem, weylOn, level, Pi.single_apply]
+  rw [orbitPoint_mul, h_weyl, mulVec_smul]
 
 /-- For n in G^(a) = `floorGroup a`, ν in U_(<a) = `unipotentBelow a` and the Weyl element
 w_p = `weylElem (a + 1) p`, the vector (w_p n ν)⁻¹ e_a is congruent to
@@ -432,7 +419,7 @@ lemma congrBelow_sectionPoint_orbitPoint {n ν : T.G} (hn : n ∈ floorGroup a)
   rw [h_lift]
   have h_orth (b : Fin 𝔰.ϱ) (hb : b.val < a.val) :
       sectionPoint a (star (p a).val) n (eStar b) = 0 :=
-    sectionPoint_apply_eq_zero_of_floorOf_lt hn (by simpa using hb)
+    sectionPoint_apply_eq_zero_of_floorOf_lt hn hb
   exact IsOrthogonalBelow.congrBelow_mulVec h_orth (inv_mem hν)
 
 end
@@ -469,6 +456,39 @@ lemma Gauge.sectionPoint_mem_vecsOfSize_of_isNear {y n ν : T.G} (hp : Γ.IsHead
   rw [orbitPoint_weylElem_mul, mulVec_single_one]
   exact mem_ofSize_mono (Γ.mul_mem_ofSize h_unit (h_col k))
 
+/-- If φ is measurable and has integral at most B over the vectors of size j + 5 of X', then for a
+unit c the integral of φ(y_X) for `heisenbergMeasure a` over the n for which
+y = `sectionPoint a c n` has size j is at most |c⁻¹|^(r + 1/2) Λ^(j+3) Λ^(99 𝔰.n (j+7)) B. Here
+y_X = `F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y` is the vector of the products of the basis vectors
+of X' with y; |c⁻¹|^(r + 1/2) is `F.floorModulus a c⁻¹`, with |c| = `modulus c` and r the rank of
+the vector part of the Heisenberg group of floor a; Λ = `Γ.loss`; and `𝔰.n` = ϱ + 1 is the number
+of vectors in the frame (e_1, …, e_ϱ, z). -/
+lemma Gauge.lintegral_indicator_sectionPoint_le {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
+    (hB : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (j + 5), φ w ≤ B)
+    (hφ : Measurable φ := by fun_prop) :
+    ∫⁻ n : T.G, (Γ.vecsOfSize j).indicator
+      (fun y ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y)) (sectionPoint a c.val n)
+        ∂heisenbergMeasure a ≤
+      1 * (F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B))) := by
+  -- Integrate over the Heisenberg group at the scale `-1 / c`.
+  refine lintegral_heisenbergMeasure_le (j := j + 1) (-c)⁻¹
+    (setLIntegral_orthonormalPart_le (.inl rfl) hB) (fun t h_ne ↦ ?_) (by simp [floorModulus])
+  obtain ⟨μ, hμ⟩ := exists_sectionPoint_heisenbergElem_eq (T := T) c.val t
+  have h_size : sectionPoint a c.val (heisenbergElem (T := T) a t) ∈ Γ.vecsOfSize j :=
+    mem_of_indicator_ne_zero h_ne
+  have hc : c.val ∈ Γ.ofSize j := by simpa [hμ, inclMatrix_val_mulVec] using h_size (eStar a)
+  have h_coord :
+      F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ sectionPoint a c.val (heisenbergElem (T := T) a t) =
+        F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ (-c).val • inclMatrix A Subtype.val *ᵥ t.1 := by
+    simp [hμ, mulVec_add, mulVec_sub, mulVec_smul, -mulVec_mulVec, mulVec_neg, splitGram_col,
+      funext_iff]
+  have h_short : (-c)⁻¹⁻¹.val • ((heisenbergElem (T := T) a t)⁻¹.val.val - 1) *ᵥ
+      Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (j + 1) := fun k ↦ by
+    simpa [sectionPoint, mul_sub, neg_add_eq_sub] using sub_mem_ofSize
+      (Γ.mul_mem_ofSize hc (HasMatrixSize.one (i := 0) k (eStar a))) (h_size k)
+  refine ⟨⟨_, .refl _ _, h_short⟩, ?_⟩
+  rw [indicator_of_mem h_size, h_coord, one_mul, inv_inv]
+
 /-- Integration over a section. If φ is measurable and has integral at most B over the vectors of
 size j + 5 of X', then φ(y_X) has integral at most |c|^(-1/2) Λ^(j+3) Λ^(99 n (j+7)) B over the
 points y of size j of the section ⟨e_a, y⟩ = c, for a unit c. Here
@@ -481,32 +501,16 @@ lemma Gauge.setLIntegral_sectionMeasure_le {φ : (F.FreeIndex → A) → ℝ≥0
     ∫⁻ y : 𝔰.BesselIndex → A in Γ.vecsOfSize j,
         φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y) ∂sectionMeasure T a c ≤
       modulus c⁻¹.val ^ (2⁻¹ : ℝ) * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B)) := by
-  -- Integrate over the Heisenberg group at the scale `-1 / c`. The power of `|c|` in
-  -- `sectionMeasure` cancels against that in `F.floorModulus a c⁻¹`, leaving `|c|^(-1/2)`.
   have h_heisenberg : ∫⁻ n : T.G, (Γ.vecsOfSize j).indicator
       (fun y ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ y)) (sectionPoint a c.val n)
         ∂heisenbergMeasure a ≤
-      1 * (F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B))) := by
-    refine lintegral_heisenbergMeasure_le (j := j + 1) (-c)⁻¹
-      (setLIntegral_orthonormalPart_le (.inl rfl) hB) (fun t h_ne ↦ ?_) (by simp [floorModulus])
-    obtain ⟨μ, hμ⟩ := exists_sectionPoint_heisenbergElem_eq (T := T) c.val t
-    have h_size : sectionPoint a c.val (heisenbergElem (T := T) a t) ∈ Γ.vecsOfSize j :=
-      mem_of_indicator_ne_zero h_ne
-    have hc : c.val ∈ Γ.ofSize j := by simpa [hμ, inclMatrix_val_mulVec] using h_size (eStar a)
-    have h_coord :
-        F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ sectionPoint a c.val (heisenbergElem (T := T) a t) =
-          F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ (-c).val • inclMatrix A Subtype.val *ᵥ t.1 := by
-      simp [hμ, mulVec_add, mulVec_sub, mulVec_smul, -mulVec_mulVec, mulVec_neg, splitGram_col,
-        funext_iff]
-    have h_short : (-c)⁻¹⁻¹.val • ((heisenbergElem (T := T) a t)⁻¹.val.val - 1) *ᵥ
-        Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (j + 1) := fun k ↦ by
-      simpa [sectionPoint, mul_sub, neg_add_eq_sub] using sub_mem_ofSize
-        (Γ.mul_mem_ofSize hc (HasMatrixSize.one (i := 0) k (eStar a))) (h_size k)
-    refine ⟨⟨_, .refl _ _, h_short⟩, ?_⟩
-    rw [indicator_of_mem h_size, h_coord, one_mul, inv_inv]
+      1 * (F.floorModulus a c⁻¹ * (Γ.loss ^ (j + 3) * (Γ.loss ^ (99 * 𝔰.n * (j + 7)) * B))) :=
+    lintegral_indicator_sectionPoint_le c hB hφ
   rw [← lintegral_indicator measurableSet_vecsOfSize, sectionMeasure, lintegral_smul_measure,
     lintegral_map (.indicator (by fun_prop) measurableSet_vecsOfSize) (by fun_prop)]
   grw [h_heisenberg]
+  -- The power of `|c|` in `sectionMeasure` cancels against that in `F.floorModulus a c⁻¹`,
+  -- leaving `|c|^(-1/2)`.
   simp [floorModulus, ← mul_assoc, ← mul_pow, ENNReal.mul_inv_cancel]
 
 end New.Floors

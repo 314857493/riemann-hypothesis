@@ -124,10 +124,6 @@ noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
     (LocallyConstant.indicator 1 ⟨hV_compact.isClosed, hV_open⟩).isLocallyConstant,
     HasCompactSupport.intro hV_compact fun _ hy ↦ indicator_of_notMem hy _, subset_univ _⟩
 
-/-- The characteristic function of `V`, as a test function, is `V.indicator 1`. -/
-lemma TestFunction.setIndicator_apply {V : Set Y} (hV_open : IsOpen V) (hV_compact : IsCompact V)
-    (y : Y) : (setIndicator hV_open hV_compact).val y = V.indicator 1 y := rfl
-
 end Space
 
 /-- A test function on a closed subset `C` of a locally compact Hausdorff non-archimedean group is
@@ -192,25 +188,23 @@ end Mean
 
 section Haar
 
-variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [T2Space Γ]
-  {Y : Type} [TopologicalSpace Y]
+variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] {Y : Type}
+  [TopologicalSpace Y]
 
-omit [T2Space Γ] in
 /-- There is an open subgroup of `Γ` whose elements fix a given test function `Ψ` on `Γ × Y` under
 right translation in the first variable. -/
 lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction (Γ × Y)) :
     ∃ S : Subgroup Γ, IsOpen (S : Set Γ) ∧
       ∀ o ∈ S, ∀ (g : Γ) (y : Y), Ψ.val (g * o, y) = Ψ.val (g, y) := by
-  let S : Subgroup Γ :=
-    { carrier := {o : Γ | ∀ (g : Γ) (y : Y), Ψ.val (g * o, y) = Ψ.val (g, y)}
-      one_mem' := fun g y ↦ by rw [mul_one]
-      mul_mem' := fun ha hb g y ↦ by rw [← mul_assoc, hb, ha]
-      inv_mem' := fun {a} ha g y ↦ by rw [← ha, inv_mul_cancel_right] }
+  let S := rightStabilizer fun (g : Γ) (y : Y) ↦ Ψ.val (g, y)
   have h_const : IsLocallyConstant fun (o : Γ) (p : Γ × Y) ↦ Ψ.val (p.1 * o, p.2) :=
     schwartzBruhat.isLocallyConstant_curry Ψ.property (fun (o : Γ) (p : Γ × Y) ↦ (p.1 * o, p.2))
       (fun (o : Γ) (p : Γ × Y) ↦ (p.1 * o⁻¹, p.2)) (fun o p ↦ by rw [mul_inv_cancel_right])
-  refine ⟨S, S.isOpen_of_mem_nhds (g := 1) ?_, fun o ho ↦ ho⟩
-  filter_upwards [h_const.eventually_eq 1] with o ho g y using by simpa using congrFun ho (g, y)
+  refine ⟨S, S.isOpen_of_mem_nhds (g := 1) ?_, fun _ ho g ↦ congrFun (ho g)⟩
+  filter_upwards [h_const.eventually_eq 1] with o ho g using
+    funext fun y ↦ by simpa using congrFun ho (g, y)
+
+variable [T2Space Γ]
 
 /-- If `Γ` has a compact open subgroup `K`, every test function on `Γ × Y` is a finite sum of
 products `(g, y) ↦ 1_{a O} g * ψ y`, for one compact open subgroup `O`, cosets `a O` and test
@@ -251,13 +245,14 @@ lemma TestFunction.exists_eq_sum_tensor {K : Subgroup Γ} (hK_open : IsOpen (K :
     h_notMem (h_finite.mem_toFinset.2 ⟨(g, y), hp, rfl⟩)).symm
 
 /-- **Uniqueness of Haar measure, with a parameter.** Let the group `Γ` have a compact open subgroup
-`K`, and let `Λ` be a linear form on the test functions (locally constant, of compact support) on
-`Γ × Y` that is invariant under left translations in the first variable and kills the functions
-that vanish on `Γ × X`. Then `Λ Ψ = 0` if the integral of `Ψ (·, y)` for a left Haar measure `μ`
-vanishes for each `y ∈ X`. -/
+`K`, and let `Λ` be a `ℂ`-linear map from the test functions (locally constant, of compact support)
+on `Γ × Y` to a `ℂ`-module `N` that is invariant under left translations in the first variable and
+kills the functions that vanish on `Γ × X`. Then `Λ Ψ = 0` if the integral of `Ψ (·, y)` for a left
+Haar measure `μ` vanishes for each `y ∈ X`. -/
 theorem TestFunction.map_eq_zero_of_integral_eq_zero [MeasurableSpace Γ] [BorelSpace Γ]
     {K : Subgroup Γ} (hK_open : IsOpen (K : Set Γ)) (hK_compact : IsCompact (K : Set Γ))
-    (μ : Measure Γ) [μ.IsHaarMeasure] {X : Set Y} {Λ : TestFunction (Γ × Y) →ₗ[ℂ] ℂ}
+    (μ : Measure Γ) [μ.IsHaarMeasure] {X : Set Y} {N : Type*} [AddCommGroup N] [Module ℂ N]
+    {Λ : TestFunction (Γ × Y) →ₗ[ℂ] N}
     (h_left : ∀ (a : Γ) (Ψ Ψ' : TestFunction (Γ × Y)),
       (∀ (g : Γ) (y : Y), Ψ'.val (g, y) = Ψ.val (a⁻¹ * g, y)) → Λ Ψ' = Λ Ψ)
     (h_zero : ∀ Ψ : TestFunction (Γ × Y), (∀ g : Γ, ∀ y ∈ X, Ψ.val (g, y) = 0) → Λ Ψ = 0)
@@ -491,7 +486,7 @@ theorem IsSlice.exists_isImage (hX : IsSlice j H C X) (ν : Measure H) [ν.IsHaa
   let F' : TestFunction C :=
     ⟨F, hX.isLocallyConstant_fiberIntegral_conj Ψ hg, hF_compact, subset_univ _⟩
   obtain ⟨f, hf⟩ : ∃ f : TestFunction G, ∀ x : C, f.val x = F x := exists_extension hX.isClosed F'
-  refine ⟨f, fun a y hy ↦ ?_⟩
+  refine ⟨f, fun a y _ ↦ ?_⟩
   have h_conj : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a = y := by group
   have h_mem : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a ∈ X := by rwa [h_conj]
   let x : C := ⟨j a * y * (j a)⁻¹, (hX.mem_iff _).2 ⟨a, h_mem⟩⟩

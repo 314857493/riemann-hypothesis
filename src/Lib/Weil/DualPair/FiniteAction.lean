@@ -45,6 +45,8 @@ noncomputable section
 
 namespace New
 
+open NumberField Matrix Fintype G Space
+
 /-!
 ## Action of finite points of a pair on named data
 
@@ -59,7 +61,7 @@ Hom(S, T).
 
 section PairFinite
 
-open NumberField Matrix GeneralLinearGroup Kronecker Unitary Fintype Gf G Space
+open GeneralLinearGroup Kronecker Unitary Gf
 
 section
 
@@ -76,11 +78,14 @@ lemma Exchange.detOn_preimage_star (g : Gf E n) :
   ext <;> simp [detOn, cutGL, star_idem, ← det_conjTranspose, star_eq_conjTranspose,
       inv_eq_left_inv (mem_unitaryGroupOf_iff.1 g.prop)]
 
+/-- Multiplying `x` by the inverse of the second component of `G.onHom p` is
+`x ↦ p.2.2⁻¹ * x * p.1.2` on the underlying matrix. -/
 @[simp↓]
 lemma onHom_snd_inv_mulVec {p : G E s × G E s'} (x : n' × n → 𝔸f E) :
     (G.onHom p).2⁻¹.val.val *ᵥ x = matrixToVec (p.2.2⁻¹.val.val * vecToMatrix x * p.1.2.val.val) :=
   kronecker_mulVec_eq_matrixToVec ..
 
+/-- Local place evaluation commutes with the dual pair group action `onHom`. -/
 @[simp]
 lemma G.onHom_atPlace {p : G E s × G E s'} {w : FinPlace E} :
     ((onHom p).2.atPlace w).val = (p.2.2.atPlace w).val ⊗ₖ (p.1.2⁻¹.atPlace w).valᵀ := rfl
@@ -289,7 +294,7 @@ end PairFinite
 
 section PairSumNegation
 
-open NumberField Matrix WeilData Space Equiv CoordChange Fintype G Fock ComplexConjugate Weil Int
+open WeilData Equiv CoordChange Fock ComplexConjugate Weil Int
 
 variable {E : Type} [Field E] [CMType E] [WeilData E]
   {n n' n₁ n₂ : Type} [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n'] [Fintype n₁]
@@ -419,6 +424,7 @@ noncomputable def negSource : CoordChange E conj (homSigns s s') (homSigns (-s) 
       ContinuousAddEquiv.mk']
 
 omit [WeilData E] in
+/-- The second group component is invariant under the negation automorphism `g.neg`. -/
 lemma G.neg_snd : g.neg.2 = g.2 := by
   -- Comparing matrix entries, rather than `rfl`, keeps the kernel from unfolding the groups.
   refine Subtype.ext (Units.ext (Matrix.ext fun i j ↦ ?_))

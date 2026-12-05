@@ -161,7 +161,6 @@ lemma firstBlockHom_conj_mem_descentResidueLevel (s : S.ChosenGL r)
 end
 
 variable (E r n : Type) [Field E] [CMType E] [Fintype r] [DecidableEq r] [Fintype n] [DecidableEq n]
-  [WeilData E]
 
 /-! ### Descent pairs and their forms on V -/
 
@@ -241,7 +240,6 @@ def residueLevelChar : descentResidueLevel O.toLevelPlaces O.incl →* ℂ where
     obtain ⟨-, h_parabolic⟩ := (mem_descentResidueLevel_iff O.toLevelPlaces O.incl).1 g.prop
     simp [submatrix_mul_of_mem_rangeParabolic _ (h_parabolic _), Finset.prod_mul_distrib, -elim_inr]
 
-omit [WeilData E] in
 /-- `O.residueLevelChar g` is the product over the places w = `O.placeAt (inr i)` of Q of
 `O.tamePart⁻¹` at w, applied to the determinant of the block of the component of g at w on the basis
 vectors indexed by `O.incl`. -/
@@ -249,7 +247,6 @@ lemma residueLevelChar_apply (g : descentResidueLevel O.toLevelPlaces O.incl) :
     O.residueLevelChar g = ∏ i : O.TwistIndex,
       O.tamePart⁻¹ (O.placeAt (inr i)) ((g.val (Sum.inr i)).val.submatrix O.incl O.incl).det := rfl
 
-omit [WeilData E] in
 /-- The character `New.DescentPair.residueLevelChar` is invariant under conjugation by the image of
 `New.firstBlockHom`, as it only reads the components at the places of Q. -/
 lemma residueLevelChar_firstBlockHom_conj (s : O.ChosenGL r)
@@ -265,7 +262,6 @@ followed by `New.DescentPair.residueLevelChar`. -/
 abbrev levelChar : levelOf O.placeAt (descentResidueLevel O.toLevelPlaces O.incl) →* ℂ :=
   O.residueLevelChar.comp (levelOf.reduction O.placeAt (descentResidueLevel O.toLevelPlaces O.incl))
 
-omit [WeilData E] in
 /-- The weight action of a rational unitary element, multiplied by the level character at `k`,
 preserves the Gram pairing on weight vectors. -/
 lemma gramForm_levelChar_smul_weightRep (γ : U (stdSpace E n).J) (k : O.levelGroup)
@@ -316,7 +312,6 @@ def tensorPoly : (WeylIndex n O.colsPlus × WeylIndex n O.colsMinus → ℂ) →
     letterPoly O.signs O.numbering 1 O.colsPlus (Pi.single p.1 1) *
       letterPoly O.signs O.numbering (-1) O.colsMinus (Pi.single p.2 1)
 
-omit [WeilData E] in
 /-- The value of `New.DescentPair.tensorPoly` at a pure tensor a ⊗ b, the vector with entry a_i b_j
 at (i, j) (that is, `(vecMulVec b a).vec`), is the product of the polynomials (`New.letterPoly`) of
 a and b in the variables of the positive, resp. negative, sign. -/
@@ -337,6 +332,8 @@ reads the resulting tensor as a polynomial in the Fock variables by `New.Descent
 def fockPoly : (WeylIndex n (mixedWeight n O.colsPlus O.colsMinus) → ℂ) →ₗ[ℂ]
     MvPolynomial (InfinitePlace E × n × r) ℂ :=
   O.tensorPoly ∘ₗ ((mixedCartan n O.colsPlus O.colsMinus).matrix.map (↑)).mulVecLin
+
+variable [WeilData E]
 
 /-- The character ν_W of U(1)(𝔸) attached to W: `upsilonU1` raised to the number r₋ of basis
 vectors of W with sign −1. It belongs to the standard splitting character υ^{2r₋ − r} of W, with υ
@@ -464,41 +461,47 @@ abbrev LevelPlaces.TwistGL (n : Type*) [Fintype n] [DecidableEq n] : Type _ :=
 /-- The group ∏_{w ∈ Q} GL_n(k_w) is finite. -/
 instance : Fintype (S.TwistGL n) := .ofFinite _
 
+namespace LevelPlaces
+
+variable (A : TwistGL S n)
+
 /-- For A in the product of GL_n(k_w) over Q, the family of residue matrices that is 1 at the places
 of M and the inverse of the component of A at each place of Q. -/
-def LevelPlaces.twistResidue (A : TwistGL S n) :
+def twistResidue :
     ∀ i : S.ChosenIndex ⊕ S.TwistIndex, GL n (ResField (S.placeAt i))
   | .inl _ => 1
   | .inr i => (A i)⁻¹
 
 /-- The family `twistResidue A` is 1 at the places of M. -/
-lemma LevelPlaces.twistResidue_inl (A : TwistGL S n) (i : S.ChosenIndex) :
+lemma twistResidue_inl (i : S.ChosenIndex) :
     S.twistResidue A (.inl i) = 1 := rfl
 
 /-- For an index `i : S.TwistIndex` of a place of the twist, the family `S.twistResidue A` at
 `.inr i` is `(A i)⁻¹`, the inverse of the component of `A` at that place. -/
-lemma LevelPlaces.twistResidue_inr (A : TwistGL S n) (i : S.TwistIndex) :
+lemma twistResidue_inr (i : S.TwistIndex) :
     S.twistResidue A (.inr i) = (A i)⁻¹ := rfl
 
 /-- For A in the product of GL_n(k_w) over Q, a chosen element of K₀ reducing to A⁻¹ at the
 places in Q and to 1 at those in M. -/
-def LevelPlaces.twistResidueLift (A : TwistGL S n) : stdLevel E n := liftResidue (S.twistResidue A)
+def twistResidueLift : stdLevel E n := liftResidue (S.twistResidue A)
 
 /-- The lift `twistResidueLift A` reduces to the family `twistResidue A`. -/
-lemma LevelPlaces.reduceFamily_twistResidueLift (A : TwistGL S n) :
+lemma reduceFamily_twistResidueLift :
     reduceFamily S.placeAt (S.twistResidueLift A) = S.twistResidue A :=
   reduceFamily_liftResidue (S.twistResidue A)
 
 /-- The lift `twistResidueLift A` reduces to 1 at each chosen place `S.placeAt (.inl i)`. -/
-lemma LevelPlaces.reduceAt_twistResidueLift_inl (A : TwistGL S n) (i : S.ChosenIndex) :
+lemma reduceAt_twistResidueLift_inl (i : S.ChosenIndex) :
     stdLevel.reduceAt (S.placeAt (.inl i)) (S.twistResidueLift A) = 1 :=
   (congrFun (S.reduceFamily_twistResidueLift A) (.inl i)).trans (S.twistResidue_inl A i)
 
 /-- The lift `twistResidueLift A` reduces to `(A i)⁻¹` at each place of the twist
 `S.placeAt (.inr i)`. -/
-lemma LevelPlaces.reduceAt_twistResidueLift_inr (A : TwistGL S n) (i : S.TwistIndex) :
+lemma reduceAt_twistResidueLift_inr (i : S.TwistIndex) :
     stdLevel.reduceAt (S.placeAt (.inr i)) (S.twistResidueLift A) = (A i)⁻¹ :=
   (congrFun (S.reduceFamily_twistResidueLift A) (.inr i)).trans (S.twistResidue_inr A i)
+
+end LevelPlaces
 
 variable [WeilData E]
 
@@ -786,6 +789,10 @@ lemma _root_.New.realPairWeil_fockLetters
           F) := by
   rw [realPairWeil_one_polyVector, fockRowSubst_fockLetters]
 
+section FockPoly
+
+variable (O : DescentPair E r n)
+
 open scoped Kronecker in
 /-- Let O be a descent pair with signs `O.signs` and column numbers k⁺ = `O.colsPlus` and
 k⁻ = `O.colsMinus`. Let y lie in `GInf E 1`, the compact group U(n)(ℝ). Let v be a tensor in
@@ -793,7 +800,7 @@ V_{k⁺} ⊗ V_{k⁻}, given by its coordinates at pairs of indices of the Weyl 
 (`New.WeylIndex`). The substitution `New.fockRowSubst O.signs y` sends the Fock polynomial
 `O.tensorPoly v` of v to the polynomial of (S_{k⁺}(y) ⊗ S_{k⁻}(y⁻ᵀ)) v. Here S_k is the Schur matrix
 `New.schur k`, the action on the Weyl module V_k. -/
-lemma fockRowSubst_tensorPoly (O : DescentPair E r n) (y : GInf E (1 : n → ℤˣ))
+lemma fockRowSubst_tensorPoly (y : GInf E (1 : n → ℤˣ))
     (v : WeylIndex n O.colsPlus × WeylIndex n O.colsMinus → ℂ) :
     fockRowSubst O.signs y (O.tensorPoly v) =
       O.tensorPoly (schur O.colsPlus (fun τ : InfinitePlace E ↦ (y τ).val.val) ⊗ₖ
@@ -810,7 +817,7 @@ lemma fockRowSubst_tensorPoly (O : DescentPair E r n) (y : GInf E (1 : n → ℤ
 vector of the polynomial `O.fockPoly (star ξ)` to that of `O.fockPoly (star (ρ(y)ξ))`. Here
 ρ = `New.conjWeylRep` is the action through the conjugate matrices, by which algebraic forms
 transform, so that conj(ρ(y)ξ) is the image of conj(ξ) under y. -/
-lemma realPairWeil_fockPoly (O : DescentPair E r n) {γ' : InfinitePlace E → ℤ} (y : GInf E 1)
+lemma realPairWeil_fockPoly {γ' : InfinitePlace E → ℤ} (y : GInf E 1)
     (ξ : WeylIndex n O.columnCount → ℂ) :
     realPairWeil (s := O.signs) (s' := 1) (fun _ ↦ negCount O.signs) γ' (1, y)
         (O.fockPoly (star ξ)) =
@@ -833,8 +840,7 @@ l' = `O.paramV w`, and the columns of sign η by `O.numbering`. It is the produc
 p < n of the minor (the determinant of `New.staircaseBlock`) on the first p rows and columns for η,
 raised to the power k⁺(w, p) = `O.colsPlus w p` for η = 1 and k⁻(w, p) = `O.colsMinus w p` for
 η = −1. -/
-noncomputable def productOfMinors (O : DescentPair E r n) (w : InfinitePlace E) :
-    MvPolynomial (n × r) ℂ :=
+noncomputable def productOfMinors (w : InfinitePlace E) : MvPolynomial (n × r) ℂ :=
   ∏ η : ℤˣ, ∏ p : Fin (Fintype.card n),
     (staircaseBlock O.signs O.numbering (O.paramV w) η p).det ^
       (if η = 1 then O.colsPlus w else O.colsMinus w) p
@@ -843,7 +849,7 @@ omit [DecidableEq n] in
 /-- For each place `w` and index `a`, the position `decreasingPosition` of `a` in `O.paramV w` (the
 number of entries larger than the one at `a`) is `Fintype.equivFin n a`. Its position in
 `-O.paramV w` is the reversed index `(Fintype.equivFin n a).rev`. -/
-lemma decreasingPosition_paramV (O : DescentPair E r n) (w : InfinitePlace E) (a : n) :
+lemma decreasingPosition_paramV (w : InfinitePlace E) (a : n) :
     decreasingPosition (O.paramV w) a = Fintype.equivFin n a ∧
       decreasingPosition (-O.paramV w) a = (Fintype.equivFin n a).rev := by
   obtain ⟨f, hf⟩ : ∃ f : n ≃ Fin (Fintype.card n), ∀ a : n,
@@ -857,7 +863,7 @@ lemma decreasingPosition_paramV (O : DescentPair E r n) (w : InfinitePlace E) (a
 /-- The Fock polynomial `O.fockPoly` of `highestVector O.columnCount O.paramV` (the highest vector
 of weight `O.columnCount` for the parameter `O.paramV`) is the product over the infinite places w of
 the products of minors `O.productOfMinors w`, each in the variables of w. -/
-lemma fockPoly_highestVector (O : DescentPair E r n) :
+lemma fockPoly_highestVector :
     O.fockPoly (highestVector O.columnCount O.paramV) =
       ∏ w : InfinitePlace E, (O.productOfMinors w).rename (w, ·) := by
   -- An evaluation vector gives a product of powers of minors.
@@ -873,6 +879,8 @@ lemma fockPoly_highestVector (O : DescentPair E r n) :
   -- `MixedCartanEmbedding.top` sends the highest vector to a tensor of two evaluation vectors.
   simp [productOfMinors, staircaseBlock, decreasingPosition_paramV, fockPoly, highestVector,
     MixedCartanEmbedding.top, prod_mul_distrib, h_minors]
+
+end FockPoly
 
 /-- If l fits O, consider the standard Fock dual pair on the variables n × r with signs 1 on the
 rows and `O.signs` on the columns and weights r₋ (the number of minus signs) and
@@ -899,7 +907,7 @@ lemma FitsParams.isJointHighest_productOfMinors {O : DescentPair E r n}
     have h_signs : card {c // O.signs c = 1} + negCount O.signs = card r := by
       simpa [Fintype.card_subtype, negCount] using card_congr (.sigmaFiberEquiv O.signs)
     have h_rank : card r < card n := O.rank_lt
-    intro i j hij
+    intro i j _
     by_cases hi : card {c // O.signs c = 1} < i
     · exact Or.inl (h_fits.colsPlus_eq_zero w i hi)
     · exact Or.inr (h_fits.colsMinus_eq_zero w j (by omega))

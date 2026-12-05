@@ -51,11 +51,14 @@ section Dimension
 
 open Norms.L2Operator
 
+variable [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L)
+include hl hL
+
 /-- Let the parameter `l = 2λ` have gap `500 n ^ 3 + A` (the entries of `λ` are distinct, and those
 with different signs `ε` are this far apart) and `|l i| ≤ L`. Then the mean `μ.kTypeNormSq` over
 `K = maxCompactU ε` of the squared modulus of the highest weight coefficient `weightMinors μ`, for
 `μ = l.lowestKType`, is at least `1 / (4 (2000 (n + L + 1) ^ 6) ^ (2 n ^ 2))`. -/
-lemma one_le_pow_mul_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L) :
+lemma one_le_pow_mul_kTypeNormSq :
     1 ≤ (2000 * (card n + L + 1) ^ 6) ^ (2 * card n ^ 2) * (4 * l.lowestKType.kTypeNormSq) := by
   -- Compare volume and integral on `K`, which has mass one: all of `K` lies in the unit ball for
   -- the operator norm (opened in this section), and `l.dsCoeff k = weightMinors μ k` there.
@@ -75,8 +78,7 @@ lemma one_le_pow_mul_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i
 the squared modulus of the highest weight coefficient `weightMinors μ`, for `μ = l.lowestKType`, is
 at least `exp (-5000 T)`. The inverse of `μ.kTypeNormSq` plays the part of the dimension of the
 lowest `K`-type, so this takes the place of the bound from Weyl's dimension formula. -/
-lemma exp_neg_le_kTypeNormSq [Nonempty n] (hl : l.HasLargeGap A) (hL : ∀ i : n, |l i| ≤ L)
-    (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
+lemma exp_neg_le_kTypeNormSq (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
     (hT_log : card n ^ 2 * Real.log (card n + L + 1) ≤ T) :
     Real.exp (-(5000 * T)) ≤ l.lowestKType.kTypeNormSq := by
   have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
@@ -332,14 +334,14 @@ lemma flenstedJensen_div_exp_sub {y : Matrix n n ℂ} {θ : ℂ} {r : maxCompact
   rw [h_int, h_def, sub_div,
     mul_div_cancel_left₀ _ (ofReal_ne_zero.2 (kTypeNormSq_pos l.lowestKType).ne'), div_right_comm]
 
-/-- Let `δ T ≤ 10 ^ (-12)`, `T ≥ 1`, `0 ≤ N ≤ T`, `0 ≤ m ≤ exp (-Q / 2)` and
-`|r| ≤ 10 ^ 6 δ (q + Q + N)`, with `δ`, `q`, `Q` nonnegative. Then `m exp (-q) |exp r - 1|` is at
+/-- Let `δ T ≤ 10 ^ (-12)`, `T ≥ 1`, `N ≤ T`, `0 ≤ m ≤ exp (-Q / 2)` and
+`|r| ≤ 10 ^ 6 δ (q + Q + N)`, with `δ` and `q` nonnegative. Then `m exp (-q) |exp r - 1|` is at
 most `exp (-q) m / 10 + exp (-5100 T)`: either `r` is small, or `m exp (-q)` is. -/
 lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg : 0 ≤ δ)
-    (hδT : δ * T ≤ 1e-12) (hq : 0 ≤ q) (hQ : 0 ≤ Q) (hN_nonneg : 0 ≤ N) (hN : N ≤ T)
+    (hδT : δ * T ≤ 1e-12) (hq : 0 ≤ q) (hN : N ≤ T)
     (hm_nonneg : 0 ≤ m) (hm : m ≤ Real.exp (-(Q / 2))) (hr : ‖r‖ ≤ 10 ^ 6 * δ * (q + Q + N)) :
     m * Real.exp (-q) * ‖cexp r - 1‖ ≤ Real.exp (-q) / 10 * m + Real.exp (-(5100 * T)) := by
-  set s : ℝ := q + Q + N with hs
+  set s : ℝ := q + Q + N
   rcases le_total s (50000 * T) with h_small | h_large
   · have hr_small : ‖r‖ ≤ 1 / 20 := by linarith [mul_le_mul_of_nonneg_left h_small hδ_nonneg]
     calc m * Real.exp (-q) * ‖cexp r - 1‖ ≤ m * Real.exp (-q) * (2 * (1 / 20)) := by
@@ -347,7 +349,7 @@ lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg
       _ ≤ _ := by linarith [Real.exp_nonneg (-(5100 * T))]
   · have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
     have hr_quarter : ‖r‖ ≤ s / 4 := by
-      linarith [mul_le_mul_of_nonneg_right hδ_le (show 0 ≤ s by positivity)]
+      linarith [mul_le_mul_of_nonneg_right hδ_le (show 0 ≤ s by linarith)]
     have h_exp : ‖cexp r - 1‖ ≤ Real.exp ‖r‖ - 1 := by
       simpa using r.norm_exp_sub_sum_le_exp_norm_sub_sum 1
     calc m * Real.exp (-q) * ‖cexp r - 1‖
@@ -357,6 +359,42 @@ lemma mul_norm_exp_sub_one_le {m Q N : ℝ} {r : ℂ} (hT : 1 ≤ T) (hδ_nonneg
           rw [← Real.exp_add, ← Real.exp_add, Real.exp_le_exp]
           linarith
       _ ≤ Real.exp (-q) / 10 * m + Real.exp (-(5100 * T)) := le_add_of_nonneg_left (by positivity)
+
+/-- For any `q ≥ 0` and any remainder function `r : maxCompactU ε → ℂ` satisfying
+`‖r k‖ ≤ 10 ^ 6 * δ * (q + gapWeightedNormSq l.lowestKType k + card n ^ 2)`, integrating
+`mul_norm_exp_sub_one_le` over `maxCompactU ε` and dividing by `l.lowestKType.kTypeNormSq` gives
+at most `exp (-q) / 10 + exp (-100 * T)`. -/
+private lemma norm_integral_weightMinors_div_kTypeNormSq_le [Nonempty n] (hl : l.HasLargeGap A)
+    (hL : ∀ i : n, |l i| ≤ L) (hT : 1 ≤ T) (hT_card : card n ^ 2 ≤ T)
+    (hT_log : card n ^ 2 * Real.log (card n + L + 1) ≤ T) (hδ_nonneg : 0 ≤ δ)
+    (hδT : δ * T ≤ 1e-12) (hq_nonneg : 0 ≤ q) {r : maxCompactU ε → ℂ}
+    (hr_le : ∀ k : maxCompactU ε,
+      ‖r k‖ ≤ 10 ^ 6 * δ * (q + gapWeightedNormSq l.lowestKType k + card n ^ 2)) :
+    ‖(∫ k : maxCompactU ε,
+        (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
+      l.lowestKType.kTypeNormSq‖ ≤ Real.exp (-q) / 10 + Real.exp (-100 * T) := by
+  -- The integrand is small where `r k` is not.
+  have h_point (k : maxCompactU ε) :
+      ‖(‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1)‖ ≤
+        Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 + Real.exp (-(5100 * T)) := by
+    rw [norm_mul, Complex.norm_of_nonneg (by positivity)]
+    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg hT_card (sq_nonneg _)
+      (norm_weightMinors_sq_le_exp l.lowestKType k) (hr_le k)
+  -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
+  have h_sq : Integrable (fun k : maxCompactU ε ↦
+      Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=
+    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
+  have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
+  rw [norm_div, Complex.norm_of_nonneg h_pos.le, div_le_iff₀ h_pos]
+  calc _ ≤ ∫ k : maxCompactU ε, Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 +
+          Real.exp (-(5100 * T)) ∂haarK ε :=
+        norm_integral_le_of_norm_le (h_sq.fun_add (integrable_const _)) (.of_forall h_point)
+    _ = Real.exp (-q) / 10 * l.lowestKType.kTypeNormSq +
+          Real.exp (-100 * T) * Real.exp (-(5000 * T)) := by
+        rw [← Real.exp_add, show -100 * T + -(5000 * T) = -(5100 * T) by ring]
+        simp [integral_add h_sq (integrable_const _), integral_const_mul]
+    _ ≤ (Real.exp (-q) / 10 + Real.exp (-100 * T)) * l.lowestKType.kTypeNormSq := by
+        grw [exp_neg_le_kTypeNormSq hl hL hT hT_card hT_log, add_mul]
 
 /-- **Gaussian shape.** Let the parameter `l = 2λ` have gap `500 n ^ 3 + A` and `|l i| ≤ L`, let `T`
 be at least `1`, `n ^ 2` and `n ^ 2 log (n + L + 1)`, and let `δ T ≤ 10 ^ (-12)`. For `g` in the
@@ -374,8 +412,8 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
   -- `λ^ρ = paramAddRho l`.
   have hδ_nonneg : 0 ≤ δ := (norm_nonneg _).trans hg
   have hδ_le : δ ≤ 1e-12 := (le_mul_of_one_le_right hδ_nonneg hT).trans hδT
-  set Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
-  set q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4 with hq
+  let Z : Matrix n n ℂ := logOneAdd ((g : Matrix n n ℂ) - 1)
+  let q : ℝ := gapWeightedNormSq (-paramAddRho l) ((g : Matrix n n ℂ) - 1) / 4
   have hq_nonneg : 0 ≤ q := by positivity
   refine ⟨Real.exp (-q), ⟨Real.exp_nonneg _, Real.exp_le_one_iff.2 (by linarith)⟩, ?_⟩
   -- Step 1: a mean over `K`, at a matrix `y` whose products of minors are known.
@@ -386,28 +424,9 @@ lemma exists_norm_dsCoeff_div_cexp_sub_le [Nonempty n] (hl : l.HasLargeGap A)
           (‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1) ∂haarK ε) /
         l.lowestKType.kTypeNormSq := by
     rw [h_dsCoeff_eq, flenstedJensen_div_exp_sub hy hr_eq]
-  -- Step 2: the integrand is small where `r k` is not.
-  have h_point (k : maxCompactU ε) :
-      ‖(‖weightMinors l.lowestKType k‖ ^ 2 * Real.exp (-q) : ℝ) * (cexp (r k) - 1)‖ ≤
-        Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 + Real.exp (-(5100 * T)) := by
-    rw [norm_mul, Complex.norm_of_nonneg (by positivity)]
-    exact mul_norm_exp_sub_one_le hT hδ_nonneg hδT hq_nonneg (gapWeightedNormSq_nonneg _ _)
-      (sq_nonneg _) hT_card (sq_nonneg _) (norm_weightMinors_sq_le_exp l.lowestKType k)
-      (hr_le k)
-  -- Integrate this bound, and use the lower bound for `l.lowestKType.kTypeNormSq`.
-  have h_sq : Integrable (fun k : maxCompactU ε ↦
-      Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2) (haarK ε) :=
-    integrable_of_compactSpace (by fun_prop (disch := simp [GeneralLinearGroup.det_ne_zero]))
-  have h_pos : 0 < l.lowestKType.kTypeNormSq := kTypeNormSq_pos l.lowestKType
-  rw [h_mean, norm_div, Complex.norm_of_nonneg h_pos.le, div_le_iff₀ h_pos]
-  calc _ ≤ ∫ k : maxCompactU ε, Real.exp (-q) / 10 * ‖weightMinors l.lowestKType k‖ ^ 2 +
-          Real.exp (-(5100 * T)) ∂haarK ε :=
-        norm_integral_le_of_norm_le (h_sq.fun_add (integrable_const _)) (.of_forall h_point)
-    _ = Real.exp (-q) / 10 * l.lowestKType.kTypeNormSq +
-          Real.exp (-100 * T) * Real.exp (-(5000 * T)) := by
-        rw [← Real.exp_add, show -100 * T + -(5000 * T) = -(5100 * T) by ring]
-        simp [integral_add h_sq (integrable_const _), integral_const_mul]
-    _ ≤ (Real.exp (-q) / 10 + Real.exp (-100 * T)) * l.lowestKType.kTypeNormSq := by
-        grw [exp_neg_le_kTypeNormSq hl hL hT hT_card hT_log, add_mul]
+  -- Step 2: integrate the pointwise bound on the remainder and divide by `kTypeNormSq`.
+  rw [h_mean]
+  exact norm_integral_weightMinors_div_kTypeNormSq_le hl hL hT hT_card hT_log hδ_nonneg hδT
+    hq_nonneg hr_le
 
 end New.DiscreteSeries

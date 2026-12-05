@@ -6,10 +6,12 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Data.Setoid.Basic
+import TauCeti.GroupTheory.DoubleCoset.ClassSum
 import TauCeti.GroupTheory.DoubleCoset.Map
 import TauCeti.GroupTheory.DoubleCoset.Mass
 public import Lib.Adelic.Hecke.Basic
 public import Lib.Adelic.QuotientMeasure.Basic
+public import TauCeti.RepresentationTheory.Smooth.Averaging
 
 /-!
 # Class sums as integrals over Γ\G, orbit unfolding and means over compact subgroups
@@ -452,42 +454,14 @@ the preimages of `Γ` and `K` in `H`.
 
 section OrbitClassSum
 
-open MulAction DoubleCoset Function Finset New.HasFiniteType
+namespace New
 
-open Classical in
-/-- Let `ι` embed `H` with image the stabiliser of `e`, let `Δ`, `L` be the preimages of `Γ`, `K`,
-with `(Δ, L)` of finite type (finitely many classes, finite stabilisers, `L` compact open), and let
-`ι h = a⁻¹ g k` with `a ∈ Γ`, `k ∈ K`. Among the `γ ∈ Γ` with `g⁻¹ γ (ι d) ∈ K`, those with
-`γ • e = a • e` are as many as the elements of `Δ ∩ h L h⁻¹` if `Δ h L = Δ d L`, and there are none
-otherwise. -/
-lemma New.card_filter_smul_eq_ite_card_classAut {G H X : Type*} [Group G] [Group H] [MulAction G X]
-    [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H} [HasFiniteType Δ L] {e : X}
-    {ι : H →* G} (hι : Injective ι) (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι)
-    (hL : L = K.comap ι) {g a k : G} {h d : H} (ha : a ∈ Γ) (hk : k ∈ K) (hh : ι h = a⁻¹ * g * k)
-    {T : Finset G} (mem_T : ∀ γ : G, γ ∈ T ↔ γ ∈ Γ ∧ g⁻¹ * γ * ι d ∈ K) :
-    #{γ ∈ T | a • e = γ • e} =
-      if DoubleCoset.mk Δ L h = DoubleCoset.mk Δ L d then Nat.card (classAut Δ L h) else 0 := by
-  -- These `γ` are the `a * ι δ` with `δ ∈ Δ` and `h⁻¹ * δ * d ∈ L`.
-  obtain ⟨s, mem_s, card_s⟩ := exists_transporter Δ injective_id (by simp) L h d
-  have mem_s_iff (δ : H) : δ ∈ s ↔ a * ι δ ∈ T := by
-    have h_eq : ι (h⁻¹ * δ * d) = k⁻¹ * (g⁻¹ * (a * ι δ) * ι d) := by simp [hh, mul_assoc]
-    simp only [mem_s, id_eq, mem_T, hΔ, hL, Subgroup.mem_comap, h_eq,
-      K.mul_mem_cancel_left (inv_mem hk), Γ.mul_mem_cancel_left ha]
-  have fibre_eq :
-      {γ ∈ T | a • e = γ • e} = s.map ⟨fun δ ↦ a * ι δ, (mul_right_injective a).comp hι⟩ := by
-    ext γ
-    obtain ⟨x, rfl⟩ : ∃ x : G, a * x = γ := mul_left_surjective a γ
-    have smul_eq_iff : a • e = (a * x) • e ↔ ∃ δ : H, ι δ = x := by
-      rw [mul_smul, smul_left_cancel_iff, eq_comm, ← mem_stabilizer_iff, he, MonoidHom.mem_range]
-    suffices (a * x ∈ T ∧ ∃ δ : H, ι δ = x) ↔ ∃ δ : H, a * ι δ ∈ T ∧ ι δ = x by
-      simpa [smul_eq_iff, mem_s_iff]
-    grind
-  rw [fibre_eq, card_map, card_s]
+open MulAction DoubleCoset Function Finset HasFiniteType
 
 open Classical in
 /-- The class sum of the function that is `#(Γ ∩ g K g⁻¹)` on the double coset `Γ g₀ K` and `0`
 elsewhere is `1`: only the class of `g₀` contributes, and its weight cancels. -/
-lemma New.classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
+lemma classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] {Γ K : Subgroup G}
     [HasFiniteType Γ K] (g₀ : G) :
     classSum Γ K (fun g : G ↦ ((if DoubleCoset.mk Γ K g = DoubleCoset.mk Γ K g₀ then
       Nat.card (classAut Γ K g) else 0 : ℕ) : ℝ)) = 1 := by
@@ -495,41 +469,13 @@ lemma New.classSum_ite_card_classAut {G : Type*} [Group G] [TopologicalSpace G] 
     out_eq', ite_eq_left rfl, Rat.smul_def, Rat.cast_inv, Rat.cast_natCast,
     inv_mul_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
 
-open Classical in
-/-- Let `ι` embed `H` with image the stabiliser of `e`, let `Δ`, `L` be the preimages of `Γ`, `K`,
-with `(Δ, L)` of finite type (finitely many classes, finite stabilisers, `L` compact open), and let
-`S = Γ e ∩ g K e`. Let `T h` be the set of `γ ∈ Γ` with `g⁻¹ γ (ι h) ∈ K`. Then the indicator of
-`S` is the sum, over the classes `d` of `(Δ, L)` and the `γ ∈ T d`, of point masses
-`1 / #(Δ ∩ d L d⁻¹)` at `γ • e`. -/
-lemma New.indicator_orbit_eq_sum {G H X : Type*} [Group G] [Group H] [MulAction G X]
-    [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H} [HasFiniteType Δ L] {e : X}
-    {ι : H →* G} (hι : Injective ι) (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι)
-    (hL : L = K.comap ι) {g : G} {S : Set X}
-    (hS : ∀ y : X, y ∈ S ↔ y ∈ orbit Γ e ∧ g⁻¹ • y ∈ orbit K e) {T : H → Finset G}
-    (mem_T : ∀ (h : H) (γ : G), γ ∈ T h ↔ γ ∈ Γ ∧ g⁻¹ * γ * ι h ∈ K) (y : X) :
-    S.indicator 1 y = ∑ d : DoubleCosets Δ L, ∑ γ ∈ T d.out,
-      if y = γ • e then (Nat.card (classAut Δ L d.out) : ℝ)⁻¹ else 0 := by
-  have mem_S (z : X) : z ∈ S ↔ (∃ a ∈ Γ, a • e = z) ∧ ∃ k ∈ K, k • e = g⁻¹ • z := by
-    simp [hS, orbit]
-  rw [Set.indicator_apply]
-  split_ifs with hy
-  · obtain ⟨⟨a, ha, rfl⟩, k, hk, hka⟩ := (mem_S y).1 hy
-    obtain ⟨h, hh⟩ : a⁻¹ * g * k ∈ ι.range := by simp [← he, mul_smul, hka]
-    -- Only the class of `h` contributes, with `#(Δ ∩ h L h⁻¹)` terms of the inverse size.
-    have inner_eq (d : DoubleCosets Δ L) :
-        (∑ γ ∈ T d.out, if a • e = γ • e then (Nat.card (classAut Δ L d.out) : ℝ)⁻¹ else 0) =
-          if DoubleCoset.mk Δ L h = d then 1 else 0 := by
-      rw [← sum_filter, sum_const, nsmul_eq_mul,
-        card_filter_smul_eq_ite_card_classAut hι he hΔ hL ha hk hh (mem_T _), out_eq']
-      split_ifs with hd
-      · rw [card_classAut_out h, hd, mul_inv_cancel₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne')]
-      · simp
-    simp only [inner_eq, sum_ite_eq, mem_univ, ite_true, Pi.one_apply]
-  · -- If `y = γ • e` with `γ ∈ T d`, then `y ∈ S`, so every term vanishes.
-    refine (sum_eq_zero fun d _ ↦ sum_eq_zero fun γ hγ ↦ ite_eq_right fun hyγ ↦ hy ?_).symm
-    obtain ⟨hγΓ, hγK⟩ := (mem_T _ γ).1 hγ
-    have h_fix : ι d.out • e = e := by simp [← mem_stabilizer_iff, he]
-    exact (mem_S y).2 ⟨⟨γ, hγΓ, hyγ.symm⟩, _, hγK, by rw [mul_smul, mul_smul, h_fix, hyγ]⟩
+private lemma classAut_eq_mackeySubgroup {G : Type*} [Group G] (Γ K : Subgroup G) (g : G) :
+    classAut Γ K g = TauCeti.mackeySubgroup g K Γ := Subgroup.ext (by simp)
+
+private lemma doubleCosetClassSum_eq_classSum {G W : Type*} [Group G] [AddCommGroup W]
+    [Module ℚ W] (Γ K : Subgroup G) (f : G → W) :
+    TauCeti.doubleCosetClassSum Γ K f = classSum Γ K f := by
+  simp only [TauCeti.doubleCosetClassSum_def, classSum, classAut_eq_mackeySubgroup]
 
 open Pointwise in
 /-- Let `G` act on `X`, let `ι` embed `H` with image the stabiliser of `e`, and let `Δ`, `L` be the
@@ -537,41 +483,35 @@ preimages of `Γ`, `K`; both pairs have finite type (finitely many classes, fini
 compact open levels). Then the class sum for `(Γ, K)` of the number of points of `Γ e ∩ g K e`,
 that is `∑ #(Γ e ∩ g K e) / #(Γ ∩ g K g⁻¹)` over `Γ \ G / K`, is the class sum of `1` for
 `(Δ, L)`. -/
-lemma New.classSum_card_orbit (G H : Type*) {X : Type*} [Group G] [Group H] [MulAction G X]
+lemma classSum_card_orbit (G H : Type*) {X : Type*} [Group G] [Group H] [MulAction G X]
     [TopologicalSpace G] [TopologicalSpace H] {Γ K : Subgroup G} {Δ L : Subgroup H}
     [HasFiniteType Γ K] [HasFiniteType Δ L] (e : X) (ι : H →* G) (hι : Injective ι)
     (he : stabilizer G e = ι.range) (hΔ : Δ = Γ.comap ι) (hL : L = K.comap ι) :
     classSum Γ K (fun g : G ↦ ((orbit Γ e ∩ g • orbit K e).ncard : ℝ)) = classSum Δ L 1 := by
-  classical
-  -- By `indicator_orbit_eq_sum`, summing over all points counts `S g` as `∑ d, #(T g (ι d)) * w d`;
-  -- summing that over the classes of `g` leaves `∑ d, w d`, since each `ι d` lies in one class.
-  let S (g : G) : Set X := orbit Γ e ∩ g • orbit K e
-  let w (d : DoubleCosets Δ L) : ℝ := (Nat.card (classAut Δ L d.out) : ℝ)⁻¹
-  -- `T g h` is the set of `γ ∈ Γ` with `g⁻¹ * γ * h ∈ K`; it has `#(Γ ∩ g K g⁻¹)` elements if `g`
-  -- and `h` lie in one class and is empty otherwise.
-  choose T mem_T card_T using exists_transporter Γ injective_id (by simp) K
-  have card_S (g : G) : ((S g).ncard : ℝ) = ∑ d : DoubleCosets Δ L, #(T g (ι d.out)) * w d :=
-    calc ((S g).ncard : ℝ) = ∑' y : X, (S g).indicator 1 y := by simp [← _root_.tsum_subtype]
-      _ = ∑' y : X, ∑ d : DoubleCosets Δ L, ∑ γ ∈ T g (ι d.out), if y = γ • e then w d else 0 :=
-        tsum_congr <| indicator_orbit_eq_sum hι he hΔ hL
-          (by simp [S, Set.mem_smul_set_iff_inv_smul_mem]) fun h ↦ mem_T g (ι h)
-      _ = ∑ d : DoubleCosets Δ L, ∑ γ ∈ T g (ι d.out), w d :=
-        (hasSum_sum fun d _ ↦ hasSum_sum fun γ _ ↦ hasSum_ite_eq (γ • e) _).tsum_eq
-      _ = _ := by simp
-  calc classSum Γ K (fun g ↦ ((S g).ncard : ℝ))
-      = ∑ d : DoubleCosets Δ L, classSum Γ K (fun g ↦ (#(T g (ι d.out)) : ℝ)) * w d := by
-        simp only [classSum, finsum_eq_sum_of_fintype, card_S, smul_sum, sum_mul, smul_mul_assoc]
-        exact sum_comm
-    _ = ∑ d : DoubleCosets Δ L, w d := by simp only [card_T, classSum_ite_card_classAut, one_mul]
-    _ = classSum Δ L 1 := by simp [classSum, finsum_eq_sum_of_fintype, w, Rat.smul_def]
+  subst Δ
+  subst L
+  have finite_stabilizer (h : H) : Finite (TauCeti.mackeySubgroup (ι h) K Γ) := by
+    rw [← classAut_eq_mackeySubgroup]
+    infer_instance
+  -- Apply the rational-valued unfolding formula and then pass to real coefficients.
+  have h_sum :=
+    (TauCeti.doubleCosetClassSum_ncard_orbit_inter Γ K e ι hι he finite_stabilizer).trans
+      (TauCeti.doubleCosetClassSum_one (Γ := Γ.comap ι) (K := K.comap ι)).symm
+  have h_real := congrArg (Rat.castHom ℝ).toAddMonoidHom h_sum
+  rw [TauCeti.map_doubleCosetClassSum, TauCeti.map_doubleCosetClassSum] at h_real
+  have cast_rat (q : ℚ) : (Rat.castHom ℝ).toAddMonoidHom q = (q : ℝ) := rfl
+  simpa only [Function.comp_def, cast_rat, Rat.cast_natCast, Rat.cast_one,
+    doubleCosetClassSum_eq_classSum, Pi.one_def] using h_real
+
+end New
 
 end OrbitClassSum
 
 /-!
 ## Smooth and unitary representations and the mean over a compact subgroup
 
-Averaging a smooth representation over a compact subgroup, without Haar measure: the mean is the
-finite average `New.classIntegral` of a function that is fixed by a subgroup of finite index.
+Averaging a smooth representation over a compact subgroup, without Haar measure, via Tau Ceti's
+`Representation.smoothAverage`.
 
 * `New.map_compactMean_of_const`: a semilinear map that is constant on the `H`-orbit of `x` takes
   the same value at the mean of `x`.
@@ -605,7 +545,15 @@ lemma IsUnitary.adjoint_eq_inv {B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ} (hB : Is
 end Unitary
 
 variable {G V W : Type*} [Group G] [AddCommGroup V] [Module ℂ V] [AddCommGroup W] [Module ℂ W]
-  (ρ : Representation ℂ G V) (H : Subgroup G) {x : V} [TopologicalSpace G]
+  (ρ : Representation ℂ G V) (H : Subgroup G) {x : V}
+
+/-- `New.levelSpace ρ H 1` equals Tau Ceti's `Representation.invariants (ρ.comp H.subtype)`. -/
+lemma levelSpace_one_eq_invariants :
+    levelSpace ρ H 1 = Representation.invariants (ρ.comp H.subtype) := by
+  ext x
+  simp [Representation.mem_invariants]
+
+variable [TopologicalSpace G]
 
 /-- The representation `ρ` is smooth: every vector is fixed by all `g` in some neighbourhood
 of `1`. -/
@@ -613,87 +561,58 @@ class IsSmoothRep (ρ : Representation ℂ G V) : Prop where
   /-- The vector `x` is fixed by all `g` in some neighbourhood of `1`. -/
   eventually_fixed (x : V) : ∀ᶠ g : G in 𝓝 1, ρ g x = x
 
-/-- A complex vector space is a rational vector space, so class integrals can take values in it. -/
-local instance : Module ℚ V := .restrictScalars ℚ ℂ V
+/-- `New.IsSmoothRep ρ` is equivalent to Tau Ceti's `Representation.IsSmooth ρ`. -/
+lemma isSmoothRep_iff_isSmooth [IsTopologicalGroup G] : IsSmoothRep ρ ↔ ρ.IsSmooth :=
+  ⟨fun h ↦ ⟨fun x ↦ Subgroup.isOpen_of_mem_nhds _ (g := 1) (h.eventually_fixed x)⟩,
+   fun h ↦ ⟨fun x ↦ (h.isOpen_stabilizer x).mem_nhds (ρ.stabilizer x).one_mem⟩⟩
 
-/-- There is one double coset `{1} \ G / G`. -/
-instance : Unique (DoubleCoset.Quotient ({1} : Set G) (Set.univ : Set G)) where
-  default := ⟦1⟧
-  uniq q := q.out_eq.symm.trans ((eq (H := ⊥) (K := ⊤)).2 (by simp)).symm
+/-- Every `New.IsSmoothRep` representation is smooth in the sense of Tau Ceti. -/
+instance IsSmoothRep.isSmooth [IsTopologicalGroup G] [IsSmoothRep ρ] : ρ.IsSmooth :=
+  (isSmoothRep_iff_isSmooth ρ).1 ‹_›
 
 variable [IsTopologicalGroup G] [IsSmoothRep ρ] [CompactSpace H]
 
-/-- For a compact group `G` the pair `({1}, G)` has finite type. -/
-instance [CompactSpace G] : HasFiniteType (⊥ : Subgroup G) ⊤ where
-  finite_classes := by simp [Fintype.finite]
-  finite_aut g := by simp [Fintype.finite]
-  isOpen := isOpen_univ
-  isCompact := isCompact_univ
+/-- The mean of `ρ` over a compact subgroup `H`, given by Tau Ceti's averaging projector
+`Representation.smoothAverage`. -/
+@[irreducible] def compactMean : Module.End ℂ V :=
+  Representation.smoothAverage (ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ)
 
-/-- For `ρ` smooth and `H` compact, the function `(a, b) ↦ ρ (a⁻¹ b) x` on `H × H` lies in
-`smoothInvariants ⊥`: its stabiliser under right translation is open. -/
-lemma orbit_mem_smoothInvariants (x : V) :
-    (fun p : H × H ↦ ρ (p.1⁻¹ * p.2) x) ∈ smoothInvariants ⊥ := by
-  -- Invariance under `⊥` is trivial. The stabiliser is a subgroup, so it is open as soon as it is
-  -- a neighbourhood of `1`.
-  refine ⟨by simp, isOpen_of_mem_nhds _ (g := 1) ?_⟩
-  let f : H × H → G := fun p ↦ p.1⁻¹ * p.2
-  -- For `(k, q)` near `(1, p)` the element `(f q)⁻¹ * f (q * k)` is near `1`, so it fixes `x`.
-  have h_local (p : H × H) :
-      ∀ᶠ z : (H × H) × H × H in 𝓝 (1, p), ρ (f (z.2 * z.1)) x = ρ (f z.2) x := by
-    have h_cont : Continuous fun z : (H × H) × H × H ↦ (f z.2)⁻¹ * f (z.2 * z.1) := by fun_prop
-    filter_upwards [h_cont.tendsto' (1, p) 1 (by simp) (IsSmoothRep.eventually_fixed (ρ := ρ) x)]
-      with z hz
-    rwa [← ρ.inv_apply_eq_iff, ← mul_apply_eq_comp, ← map_mul]
-  -- By compactness one neighbourhood of `1` serves for all `q`.
-  exact (isCompact_univ.eventually_forall_of_forall_eventually fun p _ ↦ h_local p).mono
-    fun k hk q ↦ hk q (Set.mem_univ q)
-
-/-- The mean of `ρ` over a compact subgroup `H`: the mean of `ρ (a⁻¹ b)` over `(a, b) ∈ H × H`.
-Invariance of class integrals under right translation (`classIntegral_map_mul_right`) then gives
-both sides: right translation in `a` multiplies `a⁻¹ b` on the left, and in `b` on the right. -/
-@[irreducible] def compactMean : Module.End ℂ V where
-  toFun x := classIntegral ⊥ ⊤ fun p : H × H ↦ ρ (p.1⁻¹ * p.2) x
-  map_add' x y := by
-    rw [← classIntegral_add (orbit_mem_smoothInvariants ρ H x) (orbit_mem_smoothInvariants ρ H y)]
-    simp only [map_add, Pi.add_def]
-  map_smul' c x := classIntegral_map_mul_right (DistribSMul.toAddMonoidHom V c) 1
-    (orbit_mem_smoothInvariants ρ H x) (by simp)
+/-- `New.compactMean ρ H` agrees with Tau Ceti's `Representation.smoothAverage` on `H`. -/
+lemma compactMean_eq_smoothAverage :
+    compactMean ρ H =
+      Representation.smoothAverage (ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ) := by
+  unfold compactMean; rfl
 
 variable {ρ H}
-/-- An additive map `L` applied to the mean of `x` over `H` is the mean of
-`L (ρ (h⁻¹ a⁻¹ b k) x)` over `(a, b) ∈ H × H`, for any `h, k ∈ H`. -/
-lemma map_compactMean (L : V →+ W) (h k : H) {F : H × H → W}
-    (hF : ∀ p : H × H, F p = L (ρ ((p.1 * h)⁻¹ * (p.2 * k)) x)) :
-    L (compactMean ρ H x) = classIntegral ⊥ ⊤ F := by
-  unfold compactMean
-  exact (classIntegral_map_mul_right L (h, k) (orbit_mem_smoothInvariants ρ H x) hF).symm
 
 /-! ### Properties of the mean -/
 
 /-- The mean over `H` of any vector is fixed by `H`. -/
 @[simp] lemma apply_compactMean {h : G} (hh : h ∈ H) (x : V) :
-    ρ h (compactMean ρ H x) = compactMean ρ H x :=
-  calc _ = classIntegral ⊥ ⊤ fun p : H × H ↦ ρ (p.1⁻¹ * p.2) x :=
-        map_compactMean (ρ h).toAddMonoidHom ⟨h, hh⟩ 1 (by simp)
-    _ = compactMean ρ H x := (map_compactMean (.id V) 1 1 (by simp)).symm
+    ρ h (compactMean ρ H x) = compactMean ρ H x := by
+  rw [compactMean_eq_smoothAverage]
+  exact Representation.apply_smoothAverage_apply (ρ.comp H.subtype) _ ⟨h, hh⟩ x
 
 /-- Vectors in one `H`-orbit have the same mean over `H`. -/
 @[simp] lemma compactMean_apply {h : G} (hh : h ∈ H) (x : V) :
-    compactMean ρ H (ρ h x) = compactMean ρ H x :=
-  calc _ = classIntegral ⊥ ⊤ fun p : H × H ↦ ρ (p.1⁻¹ * p.2) (ρ h x) :=
-        map_compactMean (.id V) 1 1 (by simp)
-    _ = compactMean ρ H x := (map_compactMean (.id V) 1 ⟨h, hh⟩ (by simp)).symm
+    compactMean ρ H (ρ h x) = compactMean ρ H x := by
+  rw [compactMean_eq_smoothAverage]
+  exact Representation.smoothAverage_apply_apply (ρ.comp H.subtype) _ ⟨h, hh⟩ x
 
 /-- A semilinear map `φ` that takes the value `c` on the whole `H`-orbit of `x` takes the value `c`
 at the mean of `x` over `H`. -/
 lemma map_compactMean_of_const {σ : ℂ →+* ℂ} (φ : V →ₛₗ[σ] W) {c : W}
-    (h_const : ∀ k ∈ H, φ (ρ k x) = c) : φ (compactMean ρ H x) = c :=
-  calc φ (compactMean ρ H x) = classIntegral ⊥ ⊤ fun _ : H × H ↦ c :=
-        map_compactMean φ.toAddMonoidHom 1 1 fun p ↦ (h_const _ (by simp [mul_mem])).symm
-    _ = classSum ⊥ ⊤ fun _ : H × H ↦ c := classIntegral_eq_classSum fun k _ ↦ by simp
-    -- There is a single double coset, and its weight is `1`.
-    _ = c := by simp [classSum, finsum_unique]
+    (h_const : ∀ k ∈ H, φ (ρ k x) = c) : φ (compactMean ρ H x) = c := by
+  have hH : TauCeti.HasUnitProOrder ℂ H := TauCeti.hasUnitProOrder_of_algebra ℂ
+  have hS := Representation.IsSmooth.isOpen_stabilizer (ρ := ρ.comp H.subtype) x
+  have := (Representation.stabilizer (ρ.comp H.subtype) x).quotient_finite_of_isOpen hS
+  have := Fintype.ofFinite (H ⧸ Representation.stabilizer (ρ.comp H.subtype) x)
+  rw [compactMean_eq_smoothAverage,
+    Representation.smoothAverage_apply_of_le (ρ.comp H.subtype) hH hS le_rfl,
+    map_smulₛₗ, finsum_eq_sum_of_fintype, map_sum, Ring.inverse_eq_inv', map_inv₀, map_natCast]
+  simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, h_const _ (Subtype.prop _),
+    Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, ← Nat.cast_smul_eq_nsmul ℂ]
+  exact inv_smul_smul₀ (Nat.cast_ne_zero.2 Nat.card_pos.ne') c
 
 /-- If `φ` is `K`-invariant and `H ⊆ (g⁻¹ K g) · Stab x`, then `φ ∘ ρ g` takes the same value on `x`
 and on its mean over `H`. -/
@@ -710,22 +629,18 @@ lemma map_compactMean_of_factor {K : Subgroup G} {φ : V →ₗ[ℂ] W} {g : G}
 /-- The mean over `H` lies in `levelSpace ρ H`, the space of `H`-fixed vectors. -/
 lemma compactMean_mem_levelSpace (x : V) : compactMean ρ H x ∈ levelSpace ρ H := by simp
 
-@[simp] lemma compactMean_eq_self (x : V) (hx : x ∈ levelSpace ρ H 1) : compactMean ρ H x = x :=
-  map_compactMean_of_const .id fun k hk ↦ by simpa using hx ⟨k, hk⟩
+@[simp] lemma compactMean_eq_self (x : V) (hx : x ∈ levelSpace ρ H 1) : compactMean ρ H x = x := by
+  rw [compactMean_eq_smoothAverage]
+  exact Representation.smoothAverage_apply_of_mem_invariants (ρ.comp H.subtype) _
+    (levelSpace_one_eq_invariants ρ H ▸ hx)
 
 /-- For `ρ` smooth with invariant scalar product `B`, the mean of `ρ` over a compact subgroup `H`
 is self-adjoint for `B`. -/
 lemma IsUnitary.compactMean_adjoint {B : V →ₗ⋆[ℂ] V →ₗ[ℂ] ℂ} (hB : IsUnitary ρ B) (x y : V) :
     B (compactMean ρ H x) y = B x (compactMean ρ H y) := by
-  -- Both sides equal `B` of the two means: in each variable, `B` against an `H`-fixed vector is
-  -- constant on `H`-orbits.
-  have h_right : ∀ h ∈ H, B (compactMean ρ H x) (ρ h y) = B (compactMean ρ H x) y := fun h hh ↦ by
-    rw [← hB.map_map_eq h _ y, apply_compactMean hh]
-  have h_left : ∀ h ∈ H, B (ρ h x) (compactMean ρ H y) = B x (compactMean ρ H y) := fun h hh ↦ by
-    rw [← hB.map_map_eq h x, apply_compactMean hh]
-  calc B (compactMean ρ H x) y = B (compactMean ρ H x) (compactMean ρ H y) :=
-        (map_compactMean_of_const (B (compactMean ρ H x)) h_right).symm
-    _ = B x (compactMean ρ H y) := map_compactMean_of_const (B.flip (compactMean ρ H y)) h_left
+  rw [compactMean_eq_smoothAverage]
+  exact (Representation.isSelfAdjoint_smoothAverage (ρ.comp H.subtype) _ B
+    (fun k ↦ hB.map_map_eq k) y x).symm
 
 end New
 
@@ -759,9 +674,9 @@ namespace New
 
 open HasFiniteType Finset Nat
 
-variable {G G' W W' : Type*} [Group G] [Group G'] {Γ K : Subgroup G} {Γ' K' : Subgroup G'}
-  [AddCommGroup W] [Module ℚ W] [TopologicalSpace G] [TopologicalSpace G'] [HasFiniteType Γ K]
-  [HasFiniteType Γ' K'] {A : Type*} [Ring A] [Algebra ℚ A]
+variable {G G' W : Type*} [Group G] [Group G'] {Γ K : Subgroup G} {Γ' K' : Subgroup G'}
+  [AddCommMonoid W] [Module ℚ W] [TopologicalSpace G] [TopologicalSpace G'] [HasFiniteType Γ K]
+  [HasFiniteType Γ' K'] {A : Type*} [Semiring A] [Algebra ℚ A]
 
 /-- Class sums over `Γ \ G / K` and over `Γ' \ G' / K'` commute. -/
 lemma classSum_comm (f : G → G' → W) :

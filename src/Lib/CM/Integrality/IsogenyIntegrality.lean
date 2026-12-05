@@ -43,6 +43,7 @@ open PowerSeries ComplexConjugate
 namespace New.CMLattice
 
 variable {d : ℕ} [PrimeSevenModEight d] (C : CMLattice d) {p : ℕ} [Fact p.Prime] [PadicPlace p]
+  {C' : CMLattice d} {a : ℂ}
 
 /-- Let multiplication by `a` be an isogeny of degree `N` from the lattice `Λ` of `C` to the lattice
 `Λ'` of `C'`, and let `G` be a section of degree `n` for `C'` (a theta function of that degree)
@@ -50,7 +51,7 @@ with `‖ιₚ (G w)‖ ≤ h'(w) ^ n` for all `w`, where `h'` is the naive heig
 of `G(a z)` (Taylor series at `0`, mapped to `ℂ_[p]` by `ιₚ`) is the `N n`-th power of that of
 `θ_Λ = C.θ` times an element of `C.integralSeriesRing`, the ring of integral power series in the
 series of `y_Λ = C.translatedY`. -/
-lemma exists_rescale_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ} {G : ℂ → ℂ}
+lemma exists_rescale_eq_theta_pow_mul {N n : ℕ} {G : ℂ → ℂ}
     (h_isog : C.IsIsogeny C'.periodPair a N) (hG_mem : G ∈ C'.sections n)
     (hG_le : ∀ w : ℂ, ‖ιₚ (G w)‖ ≤ C'.naiveHeight w ^ n) :
     ∃ u ∈ C.integralSeriesRing, (taylorVia ιₚ G).rescale (ιₚ a) = (taylorVia ιₚ C.θ ^ N) ^ n *
@@ -58,9 +59,7 @@ lemma exists_rescale_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ} {
   -- The pull-back `G(a z)` is a section of degree `n N`; the height comparison bounds it by
   -- `h ^ (n N)`.
   have h_le (z : ℂ) : ‖ιₚ (G (a * z))‖ ≤ C.naiveHeight z ^ (n * N) :=
-    (hG_le (a * z)).trans <| by
-      rw [mul_comm n N, pow_mul]
-      exact pow_le_pow_left₀ (C'.naiveHeight_pos _).le (C.naiveHeight_mul_le h_isog z) n
+    C.norm_comp_mul_le_naiveHeight_pow h_isog hG_le z
   simpa only [taylorVia, taylorAtZero_comp_mul, rescale_map, pow_mul'] using
     C.exists_taylorVia_eq_theta_pow_mul (C.comp_mul_mem_sections h_isog hG_mem) h_le
 
@@ -70,7 +69,7 @@ lemma exists_rescale_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N n : ℕ} {
 times an element of `C.integralSeriesRing`. That ring consists of the integral power series in the
 series of `y_Λ = C.translatedY`, where `y(z) = ½(℘′(z + t) − a₁ x(z))`, `x(z) = ℘(z + t) − ℘(t)` and
 `t` is the chosen point of order two. -/
-lemma exists_rescale_theta_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N : ℕ}
+lemma exists_rescale_theta_eq_theta_pow_mul {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) :
     ∃ v ∈ C.integralSeriesRing, (taylorVia ιₚ C'.θ).rescale (ιₚ a) = taylorVia ιₚ C.θ ^ N * v := by
   simpa only [pow_one] using
@@ -82,7 +81,7 @@ lemma exists_rescale_theta_eq_theta_pow_mul {C' : CMLattice d} {a : ℂ} {N : �
 `x(z) = ℘(z + t) − ℘(t)` for the chosen point `t` of order two of each lattice. Then the series of
 `y_Λ'(a z)` (Taylor series at `0`, mapped to `ℂ_[p]` by `ιₚ`) lies in `C.integralSeriesRing`, the
 ring of integral power series in the series of `y_Λ`. -/
-lemma rescale_translatedY_mem_integralSeriesRing {C' : CMLattice d} {a : ℂ} {N : ℕ}
+lemma rescale_translatedY_mem_integralSeriesRing {N : ℕ}
     (h_isog : C.IsIsogeny C'.periodPair a N) :
     (taylorVia ιₚ C'.translatedY).rescale (ιₚ a) ∈ C.integralSeriesRing := by
   -- The series of `θ_Λ'(a z)` is `θ_Λ ^ N R₁` and that of `(y θ³)_Λ'(a z)` is `θ_Λ ^ (3 N) R₃`,
@@ -117,7 +116,7 @@ lemma rescale_translatedY_mem_integralSeriesRing {C' : CMLattice d} {a : ℂ} {N
 integral at `p`: its image under the embedding `ιₚ : ℂ →+* ℂ_[p]` has norm at most `1`. This relies
 on both lattices carrying the normalisation of `CMLattice`, namely `℘''(t) = 2` at the chosen point
 `t` of order two, with `d` a prime congruent to 7 mod 8. -/
-lemma norm_le_one_of_mapsTo_lattice {C' : CMLattice d} {a : ℂ} (h_maps : ∀ x ∈ C.Λ, a * x ∈ C'.Λ) :
+lemma norm_le_one_of_mapsTo_lattice (h_maps : ∀ x ∈ C.Λ, a * x ∈ C'.Λ) :
     ‖ιₚ a‖ ≤ 1 := by
   -- The coefficient of `z` in the series of `y_Λ'(a z)`, which lies in `𝒪[[y_Λ]]`, is `ιₚ a`.
   obtain ⟨N, hN⟩ : ∃ N : ℕ, C.IsIsogeny C'.periodPair a N :=
@@ -139,10 +138,8 @@ lemma exists_rescale_twistedTranslate_eq_theta_pow_mul {δ v : ℂ} {N : ℕ}
       taylorVia ιₚ C.θ ^ N * R := by
   -- The function is a section of degree `N = δ δ̄`. It is a pull-back of a translate of `θ` by a
   -- torsion point, so the height comparison bounds it by `h ^ N`.
-  have hN : conj δ * δ = N := by simpa using h_isog.mul_conj_eq
   have h_torsion : C.IsTorsion v :=
-    ⟨N, fun hN₀ ↦ by simp [hN₀, hδ₀] at hN,
-      by simpa only [← hN, mul_assoc] using h_isog.1 (δ * v) hv⟩
+    C.isTorsion_of_isTorsion_mul h_isog hδ₀ ⟨1, one_ne_zero, by simpa using hv⟩
   have h_le (z : ℂ) : ‖ιₚ (C.twistedTranslate 1 v C.θ (conj δ * z))‖ ≤ C.naiveHeight z ^ N := by
     simpa only [one_mul] using C.norm_twistedTranslate_mul_le (m := 1) h_isog h_torsion
       (fun w ↦ by simpa only [pow_one] using C.norm_theta_le_naiveHeight w) z

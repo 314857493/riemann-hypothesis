@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.MvPolynomial.Degrees
+import TauCeti.RingTheory.MvPolynomial.GaussFiltration
 import TauCeti.RingTheory.LocalRing.ResidueField.RootCount
 public import Mathlib.LinearAlgebra.Matrix.Swap
 import Mathlib.Algebra.Order.Star.Int
@@ -93,14 +94,12 @@ power `max(⌈t⌉, 0)`. -/
 lemma mem_adicFiltration_iff {w : R} {t : ℝ} {x : R} : x ∈ adicFiltration w t ↔ w ^ ⌈t⌉₊ ∣ x :=
   Iff.rfl
 
+private lemma adicFiltration_eq (w : R) : adicFiltration w = TauCeti.adicFiltration w :=
+  funext fun _ ↦ AddSubgroup.ext fun _ ↦ TauCeti.mem_adicFiltration_iff.symm
+
 instance (w : R) : IsRealFiltration (adicFiltration w) where
-  one_mem := by simp only [adicFiltration, ceil_zero, pow_zero, isUnit_one, IsUnit.dvd,
-    Set.ofPred_true, AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-    Set.mem_univ]
-  mul_mem s t x y hx hy :=
-    calc w ^ ⌈s + t⌉₊ ∣ w ^ (⌈s⌉₊ + ⌈t⌉₊) := pow_dvd_pow w (ceil_add_le s t)
-      _ ∣ x • y := by simpa only [pow_add, smul_eq_mul] using mul_dvd_mul hx hy
-  antitone s t hst x hx := (pow_dvd_pow w (ceil_mono hst)).trans hx
+  toGradedMonoid := (adicFiltration_eq w).symm ▸ TauCeti.adicFiltration.gradedMonoid w
+  antitone := (adicFiltration_eq w).symm ▸ TauCeti.antitone_adicFiltration w
 
 /-- The Gauss filtration: for subgroups `F t` of `R` and weights `c` of the variables, the additive
 group of polynomials whose coefficient at each `x ^ α` lies in `F (t - c · α)`. -/
@@ -117,88 +116,65 @@ def gaussFiltration (F : ℝ → AddSubgroup R) (c : σ → ℝ) (t : ℝ) :
     simp only [Set.mem_ofPred_eq, AddMonoidAlgebra.coeff_neg, Finsupp.coe_neg,
       Pi.neg_apply, neg_mem_iff, imp_self, implies_true]
 
+private lemma gaussFiltration_eq (F : ℝ → AddSubgroup R) (c : σ → ℝ) :
+    gaussFiltration F c = TauCeti.gaussFiltration F c :=
+  funext fun _ ↦ AddSubgroup.ext fun _ ↦ TauCeti.mem_gaussFiltration_iff.symm
+
 variable {F : ℝ → AddSubgroup R} {c : σ → ℝ} {w : R} {t : ℝ}
 
 /-- Membership criterion for the Gauss filtration on multivariate polynomials. -/
 lemma mem_gaussFiltration_iff {f : MvPolynomial σ R} :
     f ∈ gaussFiltration F c t ↔ ∀ α : σ →₀ ℕ, f.coeff α ∈ F (t - weight c α) := Iff.rfl
 
+/-- If `t ≤ 0` whenever `x ≠ 0`, then `x ∈ adicFiltration w t`. -/
 lemma mem_adicFiltration_of_nonpos {x : R} (h_nonpos : x ≠ 0 → t ≤ 0) :
     x ∈ adicFiltration w t := by
-  by_cases hx : x = 0
-  · subst hx; exact zero_mem _
-  · rw [mem_adicFiltration_iff, ceil_eq_zero.2 (h_nonpos hx), pow_zero]; exact one_dvd x
+  rw [adicFiltration_eq]
+  exact TauCeti.mem_adicFiltration_of_nonpos h_nonpos
 
 /-- The term `x * X ^ α` lies in the level `t` of the Gauss filtration if `x` lies in
 `F (t - c · α)`. -/
 lemma monomial_mem_gaussFiltration {α : σ →₀ ℕ} {x : R} (hx : x ∈ F (t - weight c α)) :
     monomial α x ∈ gaussFiltration F c t := by
-  classical
-  intro β
-  by_cases h : β = α
-  · subst h; rwa [coeff_monomial, ite_eq_left rfl]
-  · rw [coeff_monomial, ite_eq_right fun heq ↦ h heq.symm]; exact zero_mem _
+  rw [gaussFiltration_eq]
+  exact TauCeti.monomial_mem_gaussFiltration hx
 
+/-- If `x ∈ F t`, then `C x ∈ gaussFiltration F c t`. -/
 lemma C_mem_gaussFiltration {x : R} (hx : x ∈ F t) :
-    (C x : MvPolynomial σ R) ∈ gaussFiltration F c t :=
-  monomial_mem_gaussFiltration (by simpa only [map_zero, sub_zero])
+    (C x : MvPolynomial σ R) ∈ gaussFiltration F c t := by
+  rw [gaussFiltration_eq]
+  exact TauCeti.C_mem_gaussFiltration hx
 
-open scoped Classical in
 instance {σ R : Type} [CommRing R] {F : ℝ → AddSubgroup R} {c : σ → ℝ} [IsRealFiltration F] :
     IsRealFiltration (gaussFiltration F c) where
-  one_mem := monomial_mem_gaussFiltration (by simp only [map_zero, sub_self, one_mem_graded])
-  mul_mem s t f g hf hg α := by
-    -- The coefficient at `α` is a sum of products of coefficients at `β`, `γ` with `β + γ = α`.
-    rw [coeff_mul]
-    refine sum_mem fun (β, γ) hβγ ↦ ?_
-    obtain rfl : β + γ = α := by simpa only [Finset.HasAntidiagonal.mem_antidiagonal] using hβγ
-    simpa only [map_add, add_sub_add_comm] using mul_mem_graded (hf β) (hg γ)
-  antitone s t hst f hf α := antitone (sub_le_sub_right hst _) (hf α)
+  toGradedMonoid := (gaussFiltration_eq F c).symm ▸ TauCeti.gaussFiltration.gradedMonoid
+  antitone := (gaussFiltration_eq F c).symm ▸
+    TauCeti.antitone_gaussFiltration IsRealFiltration.antitone
 
-/-- Substitution respects weights. Let `G` be a filtration of the `R`-algebra `A` such that the
+/-- Substitution preserves any nonnegative gain `δ`.
+Let `G` be a filtration of the `R`-algebra `A` such that the
 algebra map sends `F t` into `G t`, and let `f` lie in the level `t` of the Gauss filtration for
 `F` and the weights `c` of the variables. Let `χ`, `ψ` be substitutions with `χ X_i` in `G (c i)`
-and `ψ X_i - χ X_i` in `G (c i + 1 / 20)`. Then `ψ f` lies in `G t` and `ψ f - χ f` in
-`G (t + 1 / 20)`. -/
+and `ψ X_i - χ X_i` in `G (c i + δ)`. Then `ψ f` lies in `G t` and `ψ f - χ f` in
+`G (t + δ)`. -/
+lemma algHom_sub_mem_gaussFiltration_of_gain {δ : ℝ} (hδ : 0 ≤ δ)
+    (χ : MvPolynomial σ R →ₐ[R] A) (G : ℝ → AddSubgroup A)
+    [IsRealFiltration G] {f : MvPolynomial σ R} (hf : f ∈ gaussFiltration F c t)
+    (hχ : ∀ i : σ, χ (X i) ∈ G (c i)) (ψ : MvPolynomial σ R →ₐ[R] A)
+    (hψ : ∀ i : σ, ψ (X i) - χ (X i) ∈ G (c i + δ))
+    (hF : ∀ {s : ℝ} {x : R}, x ∈ F s → algebraMap R A x ∈ G s) :
+    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + δ) :=
+  TauCeti.algHom_sub_mem_of_mem_gaussFiltration χ G IsRealFiltration.antitone
+    (TauCeti.mem_gaussFiltration_iff.mpr (mem_gaussFiltration_iff.mp hf)) hχ ψ hδ hψ hF
+
+/-- The `1 / 20` gain for the substitutions used at the root and at its finite translates. -/
 lemma algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] A) (G : ℝ → AddSubgroup A)
     [IsRealFiltration G] {f : MvPolynomial σ R} (hf : f ∈ gaussFiltration F c t)
     (hχ : ∀ i : σ, χ (X i) ∈ G (c i)) (ψ : MvPolynomial σ R →ₐ[R] A)
     (hψ : ∀ i : σ, ψ (X i) - χ (X i) ∈ G (c i + 20⁻¹))
     (hF : ∀ {s : ℝ} {x : R}, x ∈ F s → algebraMap R A x ∈ G s) :
-    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + 20⁻¹) := by
-  classical
-  -- Induction on `f`: degrees in the filtration add in products, so a gain of `20⁻¹` on one
-  -- factor is a gain of `20⁻¹` on the product.
-  induction f using induction_on'' generalizing t with
-  | C x => simpa only [algHom_C, sub_self, zero_mem, and_true, map_zero, sub_zero, coeff_C,
-      ↓reduceIte] using hF (hf 0)
-  | monomial_add α x f hα _ ih_f ih_monomial =>
-    -- both summands lie in `gaussFiltration F c t`, since `α` is not in the support of `f`
-    have h_monomial : monomial α x ∈ gaussFiltration F c t :=
-      monomial_mem_gaussFiltration (by
-        simpa only [AddMonoidAlgebra.coeff_add, Finsupp.coe_add, Pi.add_apply,
-          coeff_monomial, ↓reduceIte, f.notMem_support_iff.1 hα, add_zero] using hf α)
-    have h_rest : f ∈ gaussFiltration F c t := (add_mem_cancel_left h_monomial).1 hf
-    have h_sum1 : ψ (monomial α x) + ψ f ∈ G t :=
-      add_mem (ih_monomial h_monomial).1 (ih_f h_rest).1
-    simpa only [map_add, h_sum1, add_sub_add_comm, true_and] using
-      add_mem (ih_monomial h_monomial).2 (ih_f h_rest).2
-  | mul_X p i ih =>
-    have hp : p ∈ gaussFiltration F c (t - c i) := fun α ↦ by
-      have h_level : t - c i - weight c α = t - weight c (α + .single i 1) := by
-        simp only [map_add, weight_single, one_smul, sub_add_eq_sub_sub_swap]
-      simpa only [h_level, coeff_mul_X α i p] using hf (α + .single i 1)
-    obtain ⟨hψp, h_diff⟩ : ψ p ∈ G (t - c i) ∧ ψ p - χ p ∈ G (t - c i + 20⁻¹) := ih hp
-    have hψX : ψ (X i) ∈ G (c i) := by
-      simpa only [add_sub_cancel] using add_mem (hχ i)
-        (antitone (by simp only [le_add_iff_nonneg_right, inv_nonneg, ofNat_nonneg]) (hψ i))
-    refine ⟨by simpa only [map_mul, sub_add_cancel] using mul_mem_graded hψp hψX, ?_⟩
-    rw [show ψ (p * X i) - χ (p * X i) =
-      (ψ p - χ p) * χ (X i) + ψ p * (ψ (X i) - χ (X i)) by
-        simp only [map_mul, sub_mul, mul_sub, sub_add_sub_cancel']]
-    exact add_mem
-      (by simpa only [add_right_comm, sub_add_cancel] using mul_mem_graded h_diff (hχ i))
-      (by simpa only [← add_assoc, sub_add_cancel] using mul_mem_graded hψp (hψ i))
+    ψ f ∈ G t ∧ ψ f - χ f ∈ G (t + 20⁻¹) :=
+  algHom_sub_mem_gaussFiltration_of_gain (by norm_num) χ G hf hχ ψ hψ hF
 
 end Filtration
 
@@ -217,6 +193,7 @@ def rootSL (W : Type) [CommRing W] (a a' : Fin k) : Subgroup (GL (Fin k) W) :=
     (fun _ _ _ hij ↦ hij.imp .inl .inr) ⊓ GeneralLinearGroup.det.ker
 
 omit [IsLocalRing W] in
+/-- Under `τ a = τ a'`, the subgroup `rootSL W a a'` lies in the Levi subgroup `levi W τ`. -/
 lemma rootSL_le_levi {τ : Fin k → ℕ} (hτ : τ a = τ a') : rootSL W a a' ≤ levi W τ :=
   fun _ hg i j hij ↦ (hg.1 i j <| by
     by_cases hi : i = a ∨ i = a'
@@ -288,6 +265,7 @@ def crossSign (z : Fin k × ZMod N) : R :=
 private lemma one_lt_cast_card [NeZero N] : (1 : ℝ) < D.card := by
   simpa only [card, cast_pow] using T.one_lt_q
 
+/-- `D.card = q`, as a real number, is positive. -/
 lemma cast_card_pos [NeZero N] : (0 : ℝ) < D.card :=
   one_pos.trans D.one_lt_cast_card
 
@@ -381,29 +359,30 @@ lemma sign_varY_eq_one_or_neg_one (s : ZMod N) :
 
 namespace IsFixed
 
-variable {D}
+variable {D} (hz : D.IsFixed z)
+include hz
 
-lemma swapVar_eq (hz : D.IsFixed z) : D.swapVar z = z := by
+lemma swapVar_eq : D.swapVar z = z := by
   rw [swapVar, Equiv.swap_apply_of_ne_of_ne hz.1 hz.2]
 
-lemma ne_varX (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varX s := by
+lemma ne_varX (s : ZMod N) : z ≠ D.varX s := by
   rintro rfl
   exact D.varY_ne_varX s s (D.swapVar_varX.symm.trans hz.swapVar_eq)
 
-lemma ne_varY (hz : D.IsFixed z) (s : ZMod N) : z ≠ D.varY s := by
+lemma ne_varY (s : ZMod N) : z ≠ D.varY s := by
   intro h
   apply hz.ne_varX s
   simpa only [hz.swapVar_eq, swapVar_varY] using congrArg D.swapVar h
 
-lemma merge_eq (hz : D.IsFixed z) : D.merge z = z := ite_eq_right (hz.ne_varY D.letter)
+lemma merge_eq : D.merge z = z := ite_eq_right (hz.ne_varY D.letter)
 
-lemma sign_eq_zero (hz : D.IsFixed z) : D.sign z = 0 := ite_eq_right (hz.ne_varY z.2)
+lemma sign_eq_zero : D.sign z = 0 := ite_eq_right (hz.ne_varY z.2)
 
-lemma poleOrder_eq_zero (hz : D.IsFixed z) : D.poleOrder z = 0 := ite_eq_right (hz.ne_varX z.2)
+lemma poleOrder_eq_zero : D.poleOrder z = 0 := ite_eq_right (hz.ne_varX z.2)
 
-lemma zeroOrder_eq_zero (hz : D.IsFixed z) : D.zeroOrder z = 0 := ite_eq_right (hz.ne_varY z.2)
+lemma zeroOrder_eq_zero : D.zeroOrder z = 0 := ite_eq_right (hz.ne_varY z.2)
 
-lemma crossSign_eq_zero (hz : D.IsFixed z) : D.crossSign z = 0 := by
+lemma crossSign_eq_zero : D.crossSign z = 0 := by
   simp only [crossSign, hz.sign_eq_zero, Int.cast_zero, hz.swapVar_eq, add_zero, ite_self]
 
 end IsFixed
@@ -489,7 +468,7 @@ lemma swapTransvection_mem_rootSL {T : FrobeniusCycle N W R} (D : T.RootAt k) (r
         Finset.prod_update_of_mem, Pi.one_apply, Finset.prod_const_one, mul_one,
         Units.val_neg, Units.val_one]
     rw [swapTransvection, Units.val_mul, det_mul, h_diag]
-    simp only [transvectionGL, Units.val_mul, GeneralLinearGroup.val_swap, swap, det_mul,
+    simp only [val_transvectionGL, Units.val_mul, GeneralLinearGroup.val_swap, swap, det_mul,
       det_permutation, Equiv.Perm.sign_swap D.ne, Units.val_neg, Units.val_one,
       Int.reduceNeg, Int.cast_neg, Int.cast_one, det_transvection_of_ne _ _ D.ne, mul_one,
       mul_neg, neg_neg]
@@ -523,9 +502,9 @@ lemma polyAction_swapTransvection_X [NeZero N] {T : FrobeniusCycle N W R} (D : T
     if T.isEven z.2 then transvection D.fst D.snd x else (transvection D.fst D.snd (-x))ᵀ
   have h_column : T.polyAction (.swap W D.fst D.snd * transvectionGL D.ne x) (X z) =
       ∑ b : Fin k, C (T.embedding z.2 (M b z.1)) * X (Equiv.swap D.fst D.snd b, z.2) := by
-    simp only [GeneralLinearGroup.swap, swap, transvectionGL, map_mul, AlgHom.mul_apply,
-      polyAction_X, letterMatrix_apply, Units.inv_mk, map_apply, map_sum, algHom_C,
-      MvPolynomial.algebraMap_eq, transpose_permMatrix, Equiv.swap_inv, ite_self,
+    simp only [GeneralLinearGroup.swap, swap, val_transvectionGL, val_inv_transvectionGL, map_mul,
+      AlgHom.mul_apply, polyAction_X, letterMatrix_apply, Units.inv_mk, map_apply, map_sum,
+      algHom_C, MvPolynomial.algebraMap_eq, transpose_permMatrix, Equiv.swap_inv, ite_self,
       PEquiv.toMatrix_apply, Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq,
       Equiv.swap_apply_eq_iff, MonoidWithZeroHom.map_ite_one_zero, ite_mul, one_mul,
       zero_mul, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, M]
@@ -929,9 +908,8 @@ lemma pow_dvd_coeff_mergedCoeff {T : FrobeniusCycle N W R} {D : T.RootAt k} {c :
   have h_coeff : T.sqrtPrime ^ ⌈b - (weight c α - weight v α * ρ) - j * ρ⌉₊ ∣
     (D.mergedCoeff α p).coeff j := by
     rw [mergedCoeff, coeff_uniqueAlgEquiv]
-    simpa only [PUnit.default_eq_unit, adicFiltration, h_weight, weight_single, nsmul_eq_mul,
-      AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk,
-      Set.mem_ofPred_eq] using hp (mapDomain D.merge α) (single () j)
+    simpa only [PUnit.default_eq_unit, mem_adicFiltration_iff, h_weight, weight_single,
+      nsmul_eq_mul] using hp (mapDomain D.merge α) (single () j)
   exact (pow_dvd_pow T.sqrtPrime (lt_ceil.2 hj)).trans h_coeff
 
 /-- Let `i = D.letter`. The map of variables `D.merge` sends `Y_i = D.varY i` to `X_i = D.varX i`
@@ -993,17 +971,60 @@ lemma coeff_mergedCoeff_aeval_mainSubst {T : FrobeniusCycle N W R} {D : T.RootAt
         weight D.poleOrder β = weight D.poleOrder α ↔ β = α :=
       ⟨fun h ↦ eq_of_mapDomain_merge_eq h.left h.right, fun h ↦ by simp only [h, and_self]⟩
     rw [h_image, mergedCoeff, coeff_uniqueAlgEquiv, coeff_monomial, coeff_monomial]
-    by_cases h_m : mapDomain D.merge β = mapDomain D.merge α <;> by_cases hβα : β = α
-    · subst hβα; rw [ite_eq_left rfl, ite_eq_left rfl, coeff_monomial, ite_eq_left rfl]
-    · rw [ite_eq_left h_m, ite_eq_right hβα, coeff_monomial, ite_eq_right fun h ↦ hβα <|
-        h_iff.1 ⟨h_m, by have h' := Finsupp.ext_iff.1 h (); simpa only [single_eq_same] using
-          h'⟩]
-    · exact absurd (congrArg (mapDomain D.merge) hβα) h_m
-    · rw [ite_eq_right h_m, ite_eq_right hβα, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-        Pi.zero_apply]
+    rw [apply_ite (fun f : MvPolynomial Unit R ↦ f.coeff (single () (weight D.poleOrder α))),
+      coeff_monomial, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [(Finsupp.single_injective ()).eq_iff, ← ite_and, h_iff]
   | add p p' hp hp' =>
     simp only [map_add, mergedCoeff_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add,
       Pi.add_apply, hp, hp']
+
+/-- Let the weights `c` have bounded increments along the root `D`, with slope `D.slope c > 0`,
+let each term of `f` have `w`-adic order plus `c`-weight at least `l + c · α` for
+`w = T.sqrtPrime`, and suppose that `w ^ (l + 1)` does not divide the coefficient of `x ^ α` in
+`f`. Then the reduction modulo `w ^ (l + 1)` of `D.mergedCoeff α` of the image of `f` under
+`D.mainSubst - D.crossSubst` is not zero and has degree at most the weight of `α` for
+`D.poleOrder`. -/
+private lemma HasBoundedIncrements.map_mergedCoeff_ne_zero_and_natDegree_le [NeZero N]
+    {T : FrobeniusCycle N W R} {D : T.RootAt k} {c : Fin k × ZMod N → ℝ}
+    (hc : D.HasBoundedIncrements c) (h_slope : 0 < D.slope c)
+    {f : MvPolynomial (Fin k × ZMod N) R} {α : Fin k × ZMod N →₀ ℕ} {l : ℕ}
+    (hf : f ∈ gaussFiltration (adicFiltration T.sqrtPrime) c (l + weight c α))
+    (h_not_dvd : ¬T.sqrtPrime ^ (l + 1) ∣ f.coeff α) :
+    (D.mergedCoeff α (aeval (D.mainSubst - D.crossSubst) f)).map
+        (Ideal.Quotient.mk (Ideal.span {T.sqrtPrime ^ (l + 1)})) ≠ 0 ∧
+      ((D.mergedCoeff α (aeval (D.mainSubst - D.crossSubst) f)).map
+        (Ideal.Quotient.mk (Ideal.span {T.sqrtPrime ^ (l + 1)}))).natDegree ≤
+          weight D.poleOrder α := by
+  let p : MvPolynomial (Fin k × ZMod N) (MvPolynomial Unit R) :=
+    aeval (D.mainSubst - D.crossSubst) f
+  let Φ : Polynomial (R ⧸ Ideal.span {T.sqrtPrime ^ (l + 1)}) :=
+    (D.mergedCoeff α p).map (Ideal.Quotient.mk _)
+  change Φ ≠ 0 ∧ Φ.natDegree ≤ weight D.poleOrder α
+  obtain ⟨h_infinity, h_cross⟩ :
+      p ∈ T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α) ∧ p - aeval
+        D.mainSubst f ∈
+        T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α + 20⁻¹) :=
+    hc.aeval_mem_and_sub_mem_iteratedGaussFiltration hf
+  have h_merge_weight : c (D.varX D.letter) - D.poleOrder (D.varX D.letter) * -D.slope c =
+      c (D.varY D.letter) - D.poleOrder (D.varY D.letter) * -D.slope c := by
+    simp only [poleOrder_varX, frobPower_letter, mul_one, mul_neg, card_mul_slope, neg_sub,
+      sub_sub_cancel, poleOrder_varY, cast_zero, zero_mul, neg_zero, sub_zero]
+  -- Modulo `w ^ (l + 1)` the coefficient of `t ^ (q ν')` is the coefficient of `x ^ α` in `f`.
+  have h_top : T.sqrtPrime ^ (l + 1) ∣ (D.mergedCoeff α p).coeff (weight D.poleOrder α) - f.coeff
+    α := by
+    rw [← coeff_mergedCoeff_aeval_mainSubst (D := D), ← Polynomial.coeff_sub, ← mergedCoeff_sub]
+    exact pow_dvd_coeff_mergedCoeff _ h_cross h_merge_weight (by linarith)
+  have Φ_ne : Φ ≠ 0 := by
+    refine fun hΦ ↦ h_not_dvd ((dvd_sub_right ?_).1 h_top)
+    rw [← eq_zero_iff_dvd, ← Polynomial.coeff_map]
+    exact (congrArg (fun q : Polynomial _ ↦ q.coeff (weight D.poleOrder α)) hΦ).trans
+      (Polynomial.coeff_zero _)
+  have Φ_deg : Φ.natDegree ≤ weight D.poleOrder α := by
+    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j _ ↦ ?_
+    have h_gap : weight D.poleOrder α * D.slope c < j * D.slope c := by gcongr
+    rw [Polynomial.coeff_map, eq_zero_iff_dvd]
+    exact pow_dvd_coeff_mergedCoeff j h_infinity h_merge_weight (by linarith)
+  exact ⟨Φ_ne, Φ_deg⟩
 
 /-- Zeros against degree. Let `w = T.sqrtPrime`, a square root of the prime `T.p` in `R`, let
 `i = D.letter` and let `q = D.card = P ^ N` be the number of residue classes of `W`. In each letter
@@ -1032,34 +1053,12 @@ lemma HasBoundedIncrements.weight_zeroOrder_mul_card_le [NeZero N]
   let Φ : Polynomial (R ⧸ Ideal.span {T.sqrtPrime ^ (l + 1)}) :=
     (D.mergedCoeff α p).map (Ideal.Quotient.mk _)
   have h_slope : 0 < D.slope c := hc.slope_pos
-  obtain ⟨h_infinity, h_cross⟩ :
-      p ∈ T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α) ∧ p - aeval
-        D.mainSubst f ∈
-        T.iteratedGaussFiltration c (-D.slope c) D.poleOrder (l + weight c α + 20⁻¹) :=
-    hc.aeval_mem_and_sub_mem_iteratedGaussFiltration
-      (by simpa only [map_one, AlgHom.one_apply] using h_least 1 (one_mem _))
-  have h_merge_weight : c (D.varX D.letter) - D.poleOrder (D.varX D.letter) * -D.slope c =
-      c (D.varY D.letter) - D.poleOrder (D.varY D.letter) * -D.slope c := by
-    simp only [poleOrder_varX, frobPower_letter, mul_one, mul_neg, card_mul_slope, neg_sub,
-      sub_sub_cancel, poleOrder_varY, cast_zero, zero_mul, neg_zero, sub_zero]
-  -- Modulo `w ^ (l + 1)` the coefficient of `t ^ (q ν')` is the coefficient of `x ^ α` in `f`.
-  have h_top : T.sqrtPrime ^ (l + 1) ∣ (D.mergedCoeff α p).coeff (weight D.poleOrder α) - f.coeff
-    α := by
-    rw [← coeff_mergedCoeff_aeval_mainSubst (D := D), ← Polynomial.coeff_sub, ← mergedCoeff_sub]
-    exact pow_dvd_coeff_mergedCoeff _ h_cross h_merge_weight (by linarith)
-  have Φ_ne : Φ ≠ 0 := by
-    refine fun hΦ ↦ h_not_dvd ((dvd_sub_right ?_).1 h_top)
-    rw [← eq_zero_iff_dvd, ← Polynomial.coeff_map]
-    exact (congrArg (fun q : Polynomial _ ↦ q.coeff (weight D.poleOrder α)) hΦ).trans
-      (Polynomial.coeff_zero _)
-  have Φ_deg : Φ.natDegree ≤ weight D.poleOrder α := by
-    refine Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun j hj ↦ ?_
-    have h_gap : weight D.poleOrder α * D.slope c < j * D.slope c := by gcongr
-    rw [Polynomial.coeff_map, eq_zero_iff_dvd]
-    exact pow_dvd_coeff_mergedCoeff j h_infinity h_merge_weight (by linarith)
+  obtain ⟨Φ_ne, Φ_deg⟩ : Φ ≠ 0 ∧ Φ.natDegree ≤ weight D.poleOrder α :=
+    hc.map_mergedCoeff_ne_zero_and_natDegree_le h_slope
+      (by simpa only [map_one, AlgHom.one_apply] using h_least 1 (one_mem _)) h_not_dvd
   have Φ_zero (r : W) : Polynomial.X ^ weight D.zeroOrder α ∣
       Φ.taylor (((Ideal.Quotient.mk _).comp (T.embedding D.letter)) r) := by
-    refine Polynomial.X_pow_dvd_iff.2 fun j hj ↦ ?_
+    refine Polynomial.X_pow_dvd_iff.2 fun j _ ↦ ?_
     have h_gap : j * D.slope c < weight D.zeroOrder α * D.slope c := by gcongr
     have h_shift : shiftCoeff _ (T.embedding D.letter r) p ∈
         T.iteratedGaussFiltration c (D.slope c) D.zeroOrder (l + weight c α) :=
@@ -1136,6 +1135,37 @@ lemma FrobeniusCycle.weight_sub_defectWeight_div_three (T : FrobeniusCycle N W R
   simp only [weight_eq_sum, nsmul_eq_mul, mul_sub, mul_div, Finset.sum_sub_distrib,
     ← Finset.sum_div]
 
+/-- If the weights `depth` rise by `1` along the root `(a, a')` in the letter `s`, then the weights
+`depth - T.defectWeight i a a' / 3` rise there by an amount in `[1 / 2, 1]`. -/
+private lemma FrobeniusCycle.sub_defectWeight_div_three_sub_mem_Icc (T : FrobeniusCycle N W R)
+    {a a' : Fin k} (i : ZMod N) {depth : Fin k × ZMod N → ℝ} (s : ZMod N)
+    (h_step : depth (T.rootVar a a' s) - depth (T.rootVar a' a s) = 1) :
+    depth (T.rootVar a a' s) - T.defectWeight i a a' (T.rootVar a a' s) / 3 -
+        (depth (T.rootVar a' a s) - T.defectWeight i a a' (T.rootVar a' a s) / 3) ∈
+      Set.Icc 2⁻¹ 1 := by
+  have h_rise : T.defectWeight i a a' (T.rootVar a a' s) -
+      T.defectWeight i a a' (T.rootVar a' a s) ∈ Set.Icc 0 (3 / 2) :=
+    T.defectWeight_sub_mem_Icc s
+  -- The new rise is one minus a third of the defect-weight rise.
+  exact ⟨by linarith [h_rise.2], by linarith [h_rise.1]⟩
+
+/-- Let `t ≤ v₀`. If every term `x ^ α` of `p` whose coefficient is not divisible by `w ^ (l + 1)`,
+with `l + ω · α < v₀`, satisfies `t ≤ l + ω · α`, then `p` lies at level `t` of the Gauss
+filtration of the `w`-adic filtration for the weights `ω`. -/
+private lemma mem_gaussFiltration_of_forall_not_dvd {ι : Type*} {w : R} {ω : ι → ℝ} {t v₀ : ℝ}
+    {p : MvPolynomial ι R} (ht : t ≤ v₀)
+    (h_low : ∀ (α : ι →₀ ℕ) (l : ℕ), (l : ℝ) + weight ω α < v₀ → ¬w ^ (l + 1) ∣ p.coeff α →
+      t ≤ l + weight ω α) :
+    p ∈ gaussFiltration (adicFiltration w) ω t := by
+  intro α
+  rw [mem_adicFiltration_iff]
+  cases h : ⌈t - weight ω α⌉₊ with
+  | zero => simp
+  | succ l =>
+    by_contra h_not
+    have hl : l + weight ω α < t := lt_sub_iff_add_lt.1 (lt_ceil.1 (by simp [h]))
+    exact hl.not_ge (h_low α l (hl.trans_le ht) h_not)
+
 /-- A large defect forces a divisible coefficient. In each letter `s ∈ ℤ/N` let
 `Y_s = T.rootVar a a' s` be the variable `(a', s)` for even and `(a, s)` for odd `s`, and
 `X_s = T.rootVar a' a s` the other of the two. Let `depth` be weights of the variables that rise by
@@ -1156,34 +1186,17 @@ theorem FrobeniusCycle.mem_gaussFiltration_sub_defect_div_three (T : FrobeniusCy
   -- `defect_nonpos_of_extreme_term` its defect is at most `0`, so its order plus depth is below
   -- `v₀` as well, against the hypothesis.
   set ω : Fin k × ZMod N → ℝ := fun x ↦ depth x - T.defectWeight i a a' x / 3
-  have ω_step (s : ZMod N) : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1 := by
-    have h_rise : T.defectWeight i a a' (T.rootVar a a' s) -
-        T.defectWeight i a a' (T.rootVar a' a s) ∈ Set.Icc 0 (3 / 2) :=
-      T.defectWeight_sub_mem_Icc s
-    have h_diff : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) =
-        1 - (T.defectWeight i a a' (T.rootVar a a' s) -
-          T.defectWeight i a a' (T.rootVar a' a s)) / 3 := by
-      simp only [ω]
-      linarith [h_step s]
-    rw [h_diff]
-    exact ⟨by linarith [h_rise.2], by linarith [h_rise.1]⟩
+  have ω_step (s : ZMod N) : ω (T.rootVar a a' s) - ω (T.rootVar a' a s) ∈ Set.Icc 2⁻¹ 1 :=
+    T.sub_defectWeight_div_three_sub_mem_Icc i s (h_step s)
   -- `(α, l) ∈ low`: in some translate the term at `α` has order at most `l`, and `l + ω · α < v₀`.
   let low : Set ((Fin k × ZMod N →₀ ℕ) × ℕ) := {x | x.2 + weight ω x.1 < v₀ ∧
     ∃ g ∈ rootSL W a a', ¬T.sqrtPrime ^ (x.2 + 1) ∣ (T.polyAction g f).coeff x.1}
   -- A lower bound `t ≤ v₀` for `l + ω · α` on `low` is a level of all translates.
   have mem_of_forall {t : ℝ} (ht : t ≤ v₀) (h_low : ∀ x ∈ low, t ≤ x.2 + weight ω x.1)
       {g : GL (Fin k) W} (hg : g ∈ rootSL W a a') :
-      T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) ω t := by
-    intro α
-    by_contra h_not
-    obtain ⟨l, hl⟩ : ∃ l : ℕ, ⌈t - weight ω α⌉₊ = l + 1 :=
-      exists_eq_succ_of_ne_zero fun h_zero ↦ h_not (by
-        simp only [adicFiltration, h_zero, pow_zero, isUnit_one, IsUnit.dvd, Set.ofPred_true,
-          AddSubgroup.mem_mk, AddSubmonoid.mem_mk, AddSubsemigroup.mem_mk, Set.mem_univ])
-    have h_lt : l < t - weight ω α := lt_ceil.1 (by lia)
-    linarith [h_low (α, l) ⟨by linarith, g, hg, by
-      simpa only [adicFiltration, hl, AddSubgroup.mem_mk, AddSubmonoid.mem_mk,
-        AddSubsemigroup.mem_mk, Set.mem_ofPred_eq] using h_not⟩]
+      T.polyAction g f ∈ gaussFiltration (adicFiltration T.sqrtPrime) ω t :=
+    mem_gaussFiltration_of_forall_not_dvd ht fun α l h_lt h_not ↦
+      h_low (α, l) ⟨h_lt, g, hg, h_not⟩
   suffices h_empty : ¬low.Nonempty by
     simpa only [map_one, AlgHom.one_apply] using
       mem_of_forall le_rfl (fun x hx ↦ absurd ⟨x, hx⟩ h_empty) (one_mem _)

@@ -190,6 +190,44 @@ lemma zeroTermFin_finHeisenbergOp_finFrameVector (D : V.Splitting V₀ p) (b : p
       mulVec_finVec, mulVec_add, ← Matrix.map_mul]
   simp [finHeisenbergOp, zeroTermFin, h_char, h_real, h_law]
 
+/-- Let `D` be a splitting of `V`, `k = D.kAdelic.map snd` the finite part of its isotropic frame,
+`t : GL p (𝔸f E)` and `y : n → 𝔸f E`; let `M * M'ᴴ = 1` with `M'ᴴ * k * t` integral, and let `f`
+be fixed by the finite Heisenberg operators of all `M x` with `x` in the standard lattice. If
+`zeroTermFin D` does not vanish at the translate of `f` by `y`, then `(k * t)ᴴ *ᵥ y` lies in the
+standard lattice. -/
+private lemma star_mulVec_mem_stdLattice_of_zeroTermFin_ne_zero (D : V.Splitting V₀ p)
+    {M M' : Matrix n n (𝔸f E)} {t : GL p (𝔸f E)} {f : 𝒮 V} {y : n → 𝔸f E}
+    (h_ne : zeroTermFin D (V.finHeisenbergOp y f) ≠ 0) (hM : M * M'ᴴ = 1)
+    (hf : ∀ x ∈ stdLattice E n, V.finHeisenbergOp (M *ᵥ x) f = f)
+    (h_int : IsIntMatrix (Ô E) (M'ᴴ * D.kAdelic.map snd * t.val)) :
+    star t.val *ᵥ (D.kAdelic.map snd)ᴴ *ᵥ y ∈ stdLattice E p := by
+  set k : Matrix n p (𝔸f E) := D.kAdelic.map snd with hk
+  set v : p → 𝔸f E := star t.val *ᵥ kᴴ *ᵥ y with hv
+  -- The lattice is its own dual: it suffices that `selfDualAddChar E (star x ⬝ᵥ v) = 1` for
+  -- integral `x`.
+  refine mem_stdLattice_iff_selfDualAddChar.2 fun x hx ↦ ?_
+  -- The isotropic vector `z` is a period of `f` and of `zeroTermFin D`, so its commutator with
+  -- `y` fixes the nonzero vector `zeroTermFin D (V.finHeisenbergOp y f)`.
+  set z : n → 𝔸f E := k *ᵥ t.val *ᵥ x with hz
+  have h_period : V.finHeisenbergOp z f = f := by
+    simpa [hz, ← M.mul_assoc, hM] using hf _ (h_int.mulVec hx)
+  have hz_frame : z = D.finFrameVector 1 1 0 0 (t.val *ᵥ x) := by
+    simp [hz, hk, frameAt, finFrameVector, fromCols_map]
+  have h_zeroTermFin_invariant (f' : 𝒮 V) :
+      zeroTermFin D (V.finHeisenbergOp z f') = zeroTermFin D f' := by
+    rw [zeroTermFin_finHeisenbergOp_finFrameVector D _ hz_frame]
+    simp [finHeisenbergOp, semichar]
+  have h_comm : V.finHeisenbergOp y f = selfDualAddChar E (star z ⬝ᵥ y) • V.finHeisenbergOp z
+    (V.finHeisenbergOp y f) := by
+    rw [← V.finHeisenbergOp_comm, h_period]
+  have h_dot : star x ⬝ᵥ v = star z ⬝ᵥ y := by
+    simp [hv, hz, star_mulVec, ← dotProduct_mulVec, star_eq_conjTranspose]
+  have h_fixed : selfDualAddChar E (star x ⬝ᵥ v) • zeroTermFin D (V.finHeisenbergOp y f) =
+      (1 : ℂ) • zeroTermFin D (V.finHeisenbergOp y f) := by
+    rw [h_dot, one_smul]
+    conv_rhs => rw [h_comm, map_smul, h_zeroTermFin_invariant]
+  exact smul_left_injective ℂ h_ne h_fixed
+
 /-- Let `D` be a splitting of `V`, `k = D.kAdelic.map snd` the finite part of its isotropic frame
 and `k^⊥` the kernel of `kᴴ`. Let `M * M'ᴴ = 1` and let `f` be fixed by the finite Heisenberg
 operators of all `M x` with `x` in the standard lattice `Ô ^ n`. If `zeroTermFin D`, the finite part
@@ -209,31 +247,8 @@ lemma exists_sub_orthogonal_of_zeroTermFin_ne_zero (D : V.Splitting V₀ p) (M M
         ∃ L : Matrix p n (𝔸f E), IsIntMatrix (Ô E) L ∧ L * (M'ᴴ * k * t.val) = 1 :=
     isValuationPair_Ô.exists_isPrimitiveMatrix_mul ⟨D.kCoord.map snd * M, h_left⟩
   set v : p → 𝔸f E := star t.val *ᵥ kᴴ *ᵥ y with hv
-  have hv_mem : v ∈ stdLattice E p := by
-    -- The lattice is its own dual: it suffices that `selfDualAddChar E (star x ⬝ᵥ v) = 1` for
-    -- integral `x`.
-    refine mem_stdLattice_iff_selfDualAddChar.2 fun x hx ↦ ?_
-    -- The isotropic vector `z` is a period of `f` and of `zeroTermFin D`, so its commutator with
-    -- `y` fixes the nonzero vector `zeroTermFin D (V.finHeisenbergOp y f)`.
-    set z : n → 𝔸f E := k *ᵥ t.val *ᵥ x with hz
-    have h_period : V.finHeisenbergOp z f = f := by
-      simpa [hz, ← M.mul_assoc, hM] using hf _ (h_int.mulVec hx)
-    have hz_frame : z = D.finFrameVector 1 1 0 0 (t.val *ᵥ x) := by
-      simp [hz, hk, frameAt, finFrameVector, fromCols_map]
-    have h_zeroTermFin_invariant (f' : 𝒮 V) :
-        zeroTermFin D (V.finHeisenbergOp z f') = zeroTermFin D f' := by
-      rw [zeroTermFin_finHeisenbergOp_finFrameVector D _ hz_frame]
-      simp [finHeisenbergOp, semichar]
-    have h_comm : V.finHeisenbergOp y f = selfDualAddChar E (star z ⬝ᵥ y) • V.finHeisenbergOp z
-      (V.finHeisenbergOp y f) := by
-      rw [← V.finHeisenbergOp_comm, h_period]
-    have h_dot : star x ⬝ᵥ v = star z ⬝ᵥ y := by
-      simp [hv, hz, star_mulVec, ← dotProduct_mulVec, star_eq_conjTranspose]
-    have h_fixed : selfDualAddChar E (star x ⬝ᵥ v) • zeroTermFin D (V.finHeisenbergOp y f) =
-        (1 : ℂ) • zeroTermFin D (V.finHeisenbergOp y f) := by
-      rw [h_dot, one_smul]
-      conv_rhs => rw [h_comm, map_smul, h_zeroTermFin_invariant]
-    exact smul_left_injective ℂ h_ne h_fixed
+  have hv_mem : v ∈ stdLattice E p :=
+    star_mulVec_mem_stdLattice_of_zeroTermFin_ne_zero D h_ne hM hf h_int
   have h_solve : star t.val *ᵥ kᴴ *ᵥ M' *ᵥ Lᴴ *ᵥ v = v := by
     have h_adjoint : star t.val * (kᴴ * (M' * Lᴴ)) = 1 := by
       simpa [Matrix.mul_assoc, star_eq_conjTranspose] using congrArg conjTranspose h_inv
@@ -401,13 +416,14 @@ section
 
 omit [WeilData E]
 
+variable {D : V.Splitting V₀ p} {g : Gf E n₀} {c : Matrix p n₀ (𝔸f E)} {B : Matrix n n₀ (𝔸f E)}
+  (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin * c)
+
+include hB_def
+
 /-- Let `i = D.iFin` be the embedding of `V₀` and `k = D.isotropicBasisFin` the isotropic frame. For
 `B = i g + k c` with `g` unitary, the adjoint of `B` sends `i w + k b` to `g⁻¹ w`. -/
-lemma conjTranspose_mulVec_iFin_add_isotropicBasisFin {D : V.Splitting V₀ p} {g : Gf E n₀}
-  {c : Matrix p n₀ (𝔸f E)}
-    {B : Matrix n n₀ (𝔸f E)} (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin
-      * c)
-    (w : n₀ → 𝔸f E) (b : p → 𝔸f E) :
+lemma conjTranspose_mulVec_iFin_add_isotropicBasisFin (w : n₀ → 𝔸f E) (b : p → 𝔸f E) :
     Bᴴ *ᵥ (D.iFin *ᵥ w + D.isotropicBasisFin *ᵥ b) = (↑g⁻¹ : Matrix n₀ n₀ (𝔸f E)) *ᵥ w := by
   obtain ⟨h_perp, h_class⟩ : D.isotropicBasisFinᴴ *ᵥ D.finFrameVector 1 1 0 w b = 0 ∧
       D.iFinᴴ *ᵥ D.finFrameVector 1 1 0 w b = w :=
@@ -418,10 +434,7 @@ lemma conjTranspose_mulVec_iFin_add_isotropicBasisFin {D : V.Splitting V₀ p} {
 /-- Let `D` be a splitting of `V` over `V₀`, with finite parts `i = D.iFin` of the embedding of `V₀`
 and `k = D.isotropicBasisFin` of the isotropic frame. If `g` is unitary and `B = i g + k c` has
 entries in `Ô`, then `zeroTermLattice D` contains `g Ô ^ n₀`. -/
-lemma map_stdLattice_le_zeroTermLattice {D : V.Splitting V₀ p} {g : Gf E n₀}
-    {c : Matrix p n₀ (𝔸f E)} {B : Matrix n n₀ (𝔸f E)}
-    (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin * c)
-      (hB : IsIntMatrix (Ô E) B) :
+lemma map_stdLattice_le_zeroTermLattice (hB : IsIntMatrix (Ô E) B) :
     (stdLattice E n₀).map (DistribSMul.toAddMonoidHom (n₀ → 𝔸f E) g) ≤ zeroTermLattice D := by
   -- For `x` integral, `B x` is a lattice vector of class `g x`.
   rintro _ ⟨x, hx, rfl⟩
@@ -433,10 +446,7 @@ lemma map_stdLattice_le_zeroTermLattice {D : V.Splitting V₀ p} {g : Gf E n₀}
 and `k = D.isotropicBasisFin` of the isotropic frame. The lattice `zeroTermLattice D` consists of
 the `w` with `i w + k b ∈ Ô ^ n` for some `b`. If `g` is unitary and `B = i g + k c` has entries in
 `Ô`, then this lattice is `g Ô ^ n₀`: a vector `w` lies in it if and only if `g⁻¹ w ∈ Ô ^ n₀`. -/
-lemma mem_zeroTermLattice_iff {D : V.Splitting V₀ p} {g : Gf E n₀} {c : Matrix p n₀ (𝔸f E)}
-    {B : Matrix n n₀ (𝔸f E)} (hB_def : B = D.iFin * (g : Matrix n₀ n₀ (𝔸f E)) + D.isotropicBasisFin
-      * c)
-    (hB : IsIntMatrix (Ô E) B) {w : n₀ → 𝔸f E} :
+lemma mem_zeroTermLattice_iff (hB : IsIntMatrix (Ô E) B) {w : n₀ → 𝔸f E} :
     w ∈ zeroTermLattice D ↔ (↑g⁻¹ : Matrix n₀ n₀ (𝔸f E)) *ᵥ w ∈ stdLattice E n₀ := by
   constructor
   · -- The integral matrix `Bᴴ` sends a lattice vector of class `w` to `g⁻¹ w`.
@@ -516,17 +526,12 @@ lemma zeroTermLattice_eq_map_of_le (D : V.Splitting V₀ p) {g : Gf E n₀}
   le_antisymm (fun _ hw ↦ (mem_map_stdLattice_iff_selfDualAddChar g).2 fun x hx ↦
     (mem_zeroTermLattice_iff_selfDualAddChar D).1 hw x (h_le hx)) h_le
 
+omit [WeilData E] in
 /-- For `g` unitary and `Λ` the standard lattice, `g Λ ∩ Λ` has finite index in `g Λ`. -/
 lemma relIndex_map_stdLattice_ne_zero (g : Gf E n) :
     (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 := by
-  -- The index is the squared norm of the nonzero number `finMultiplier g`.
-  intro h_zero
-  have h_norm : ‖finMultiplier g‖ ^ 2 = (stdLattice E n).relIndex
-      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) := by
-    rw [norm_finMultiplier_sq, AddSubgroup.relIndex_comap]
-    rfl
-  simp [h_zero, finMultiplier_ne_zero] at h_norm
+      ((stdLattice E n).map (DistribSMul.toAddMonoidHom (n → 𝔸f E) g)) ≠ 0 :=
+  (isCompact_stdLattice.image (continuous_const_smul g)).relIndex_ne_zero_add isOpen_stdLattice
 
 /-- Let `D` be a splitting of `V` over `V₀`, with embedding `i = D.iFin` and isotropic frame
 `k = D.isotropicBasisFin`. Let `L' = zeroTermLattice D` be the lattice of the `w` with
@@ -595,7 +600,7 @@ section EdgePair
 
 open Matrix Kronecker Space Fintype Function Exchange Grading Splitting
 
-variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [WeilData E] [Fintype ι]
+variable {E ι ι' ι'' X X' X'' X₀ q : Type} [Field E] [CMType E] [Fintype ι]
   [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [Fintype ι''] [DecidableEq ι''] [Fintype X]
   [DecidableEq X] [Fintype X'] [DecidableEq X'] [Fintype X''] [DecidableEq X''] [Fintype X₀]
   [DecidableEq X₀] [Fintype q] [DecidableEq q] {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {ε'' : ι'' → ℤˣ}
@@ -619,7 +624,6 @@ structure GradeZeroPart (wt : ι → ℤ) where
   /-- The Gram matrix of `V` pairs two basis vectors only if their grades add up to zero. -/
   grade_add_eq_zero (a b : ι) : V.J a b ≠ 0 → wt a + wt b = 0
 
-omit [WeilData E] in
 /-- In rational coordinates, a pair of unitary points acts on `V ⊕ V'` by a block diagonal
 matrix. -/
 lemma ratCoordMatrix_sum (g : G E ε × G E ε') :
@@ -628,10 +632,6 @@ lemma ratCoordMatrix_sum (g : G E ε × G E ε') :
   simp [ratCoordMatrix_eq, sum, blockGL, fromBlocks_multiply]
 
 variable {w : ι → ℤ} (X'' q)
-
-section
-
-omit [WeilData E]
 
 /-- The Gram matrix of `V` vanishes at two indices whose weights are not opposite. -/
 lemma GradeZeroPart.J_eq_zero_of_add_ne_zero (Z : GradeZeroPart V V'' w) {a b : ι}
@@ -664,8 +664,6 @@ lemma GradeZeroPart.card_weight_eq_card_neg_weight (Z : GradeZeroPart V V'' w) (
   have h := congrArg trace (Z.diagonal_eq_conj (fun t ↦ if p t then 1 else 0))
   simpa [Matrix.trace_conj V.isUnit_J, card_subtype] using h
 
-end
-
 /-- The splitting of `V` over its weight-zero part `V''` whose isotropic frame `k` consists of the
 basis vectors of positive weight; `inclMatrix E u` has the basis vectors `e_{u j}` as columns. -/
 def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
@@ -678,7 +676,7 @@ def GradeZeroPart.splitting (Z : GradeZeroPart V V'' w) :
     grind [→ Z.grade_add_eq_zero]
   gram_ll := by
     simpa [Matrix.mul_assoc, V.isHermitian_J.inv.eq, ← ext_iff, inclMatrix, Matrix.mul_apply,
-      Matrix.one_apply] using fun a ha b hb ↦
+      Matrix.one_apply] using fun a _ b _ ↦
         Z.inv_J_apply_eq_zero_of_add_ne_zero (a := a) (b := b) (by omega)
   gram_lk := by
     simp [Matrix.mul_assoc, V.isHermitian_J.inv.eq, inclMatrix, ← Matrix.ext_iff, Matrix.mul_apply,
@@ -729,12 +727,12 @@ def GradeZeroPart.hom (Z : GradeZeroPart V V'' w) (hs' : Even s') (hw : ∀ i : 
 def stackedStringMap : Matrix (ι ⊕ ι'') ι' (𝔸 E) :=
   fromRows (V.formAdjoint V' (Y.stringMap Y')) (Y'.stringMap Y'')
 
+variable [WeilData E] in
 /-- The finite part of `New.Seesaw.stackedStringMap`, in the frame coordinates of Hom(V', V⁻ ⊕ V''),
 multiplied by α⁻¹. -/
 def stackedStringMapFin : (ι ⊕ ι'') × ι' → 𝔸f E :=
   finCoord (V'.homAtPoint (flipSum V V'') (stackedStringMap Y Y' Y''))
 
-omit [WeilData E] in
 /-- The map `Y.stringMap Y'` kills `X` and has image in the string, so the groups of `X`, `X'` fix
 it. -/
 lemma inclX_mul_stringMap_mul_inclX_inv (g : G E (1 : X → ℤˣ)) (g' : G E (1 : X' → ℤˣ)) :
@@ -755,6 +753,8 @@ structure HasConsecutiveStrings (Y : Grading V N X s) (Y' : Grading V' N X' s')
   length_last : s'' = s' - 1
   /-- The gradings `Y` and `Y'` have the same constant for the generic character. -/
   c_eq : Y'.genericConst = Y.genericConst
+
+variable [WeilData E]
 
 /-- Data for two consecutive lifts Y → Y' → Y'' with consecutive strings
 (`New.Seesaw.HasConsecutiveStrings`) and `card ι + card ι''` even. It identifies the grade-zero part
@@ -803,7 +803,7 @@ omit [Fintype X'] in
 length or is empty. -/
 lemma even_gradeOf (D : DoubleLiftData X'' q Y Y' Y'') (i : ι ⊕ ι'') :
     Even ((Y.gradeOf ⊕ᵥ Y''.gradeOf) i) := by
-  obtain ⟨h_odd, h_middle, h_last⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
+  obtain ⟨_, _, _⟩ : Odd s ∧ s' = s - 1 ∧ s'' = s' - 1 :=
     ⟨D.odd_length, D.length_middle, D.length_last⟩
   revert i
   simp [reindex_equiv Y.indexEquiv, reindex_equiv Y''.indexEquiv]
@@ -938,7 +938,7 @@ lemma zeroTerm_splitting_tripleWeil (D : DoubleLiftData X'' q Y Y' Y'') (a b : A
     have h_rank : card (ι ⊕ ι'') = card ((q ⊕ q) ⊕ X ⊕ X'') +
         2 * card {i // 0 < (Y.gradeOf ⊕ᵥ Y''.gradeOf) i} := D.zeroPart.splitting.card_eq
     have h_rank' : card (X' ⊕ Fin s') = card ι' := card_congr Y'.indexEquiv
-    obtain ⟨h_odd, h_middle, h_last, -⟩ := D.toHasConsecutiveStrings
+    obtain ⟨h_odd, _, -, -⟩ := D.toHasConsecutiveStrings
     have h_par : Even (card ι + card ι'') := D.even_card_add
     simp [smul_smul, D.det_embX, rankTwist, Odd, Even, Fintype.card_subtype,
       det_inclX] at h_rank h_rank' h_odd h_par ⊢

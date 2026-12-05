@@ -80,16 +80,11 @@ lemma pow_p_pow_sub_mem_of_xi_dvd {x y : Ainf} (h_xi_dvd : xi ∣ x - y) (m : �
     pow_pow_add_one (subset_span (by simp)) h_mod m
   exact Ideal.pow_le_pow_right m.le_succ (SModEq.sub_mem.mp h_pow)
 
-/-- Let `g` be an element of the Galois group `G_p` and `χ(g)` in `ℤ_[p]ˣ` its cyclotomic
-character. Then `μ ^ 2` divides `g μ - χ(g) μ` in `A_inf`, where `μ = [ε] - 1`: the element `g`
-sends `μ` to `χ(g) μ` modulo `μ ^ 2`. -/
-lemma mu_sq_dvd_smul_mu_sub (g : Gp p) : mu ^ 2 ∣ g • mu - (cyclotomicGp g : ℤ_[p]) • mu := by
-  -- As `p` does not divide `μ ^ 2`, it suffices (`dvd_of_forall_exists_sub_mem_span_pow`) to prove
-  -- the divisibility modulo `(p, ξ) ^ m` for every `m`.
-  have hp_not_dvd : ¬(p : Ainf) ∣ mu ^ 2 := by
-    simp [Witt.p_dvd_iff, -constantCoeff_apply, constantCoeff_mu_ne_zero]
-  refine dvd_of_forall_exists_sub_mem_span_pow prime_p.not_isUnit prime_xi.not_isUnit hp_not_dvd
-    fun m ↦ ?_
+/-- Letting `a = (cyclotomicCharMod ℂ_[p] (p ^ m) g).val`, we have
+`1 + g • μ - (1 + μ) ^ a ∈ (p, ξ) ^ m` in `A_inf`, where `μ = [ε] - 1`. -/
+private lemma one_add_smul_mu_sub_pow_mem_span_pow (g : Gp p) (m : ℕ) :
+    1 + g • mu - (1 + mu) ^ (cyclotomicCharMod ℂ_[p] (p ^ m) g : ZMod (p ^ m)).val ∈
+      span {(p : Ainf), xi} ^ m := by
   -- Let `u = [ε^{1/p^m}]` and let `a` be the cyclotomic character of `g` modulo `p ^ m`.
   let u : Ainf := teichmuller p ((frobeniusEquiv _ p).symm^[m] epsTilt)
   let a : ℕ := (cyclotomicCharMod ℂ_[p] (p ^ m) g : ZMod (p ^ m)).val
@@ -102,8 +97,21 @@ lemma mu_sq_dvd_smul_mu_sub (g : Gp p) : mu ^ 2 ∣ g • mu - (cyclotomicGp g :
     smul_eq_pow_cyclotomicCharMod g (mod_cast h_root)
   have h_xi : xi ∣ g • u - u ^ a := by
     simpa [← theta_eq_zero_iff_xi_dvd, u, Subtype.ext_iff, sub_eq_zero] using h_act
-  have h_pow : 1 + g • mu - (1 + mu) ^ a ∈ span {↑p, xi} ^ m := by
-    simpa [← smul_pow', pow_right_comm u a, hu] using pow_p_pow_sub_mem_of_xi_dvd h_xi m
+  simpa [← smul_pow', pow_right_comm u a, hu] using pow_p_pow_sub_mem_of_xi_dvd h_xi m
+
+/-- Let `g` be an element of the Galois group `G_p` and `χ(g)` in `ℤ_[p]ˣ` its cyclotomic
+character. Then `μ ^ 2` divides `g μ - χ(g) μ` in `A_inf`, where `μ = [ε] - 1`: the element `g`
+sends `μ` to `χ(g) μ` modulo `μ ^ 2`. -/
+lemma mu_sq_dvd_smul_mu_sub (g : Gp p) : mu ^ 2 ∣ g • mu - (cyclotomicGp g : ℤ_[p]) • mu := by
+  -- As `p` does not divide `μ ^ 2`, it suffices (`dvd_of_forall_exists_sub_mem_span_pow`) to prove
+  -- the divisibility modulo `(p, ξ) ^ m` for every `m`.
+  have hp_not_dvd : ¬(p : Ainf) ∣ mu ^ 2 := by
+    simp [Witt.p_dvd_iff, -constantCoeff_apply, constantCoeff_mu_ne_zero]
+  refine dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit prime_xi.not_isUnit
+    hp_not_dvd fun m ↦ ?_
+  let a : ℕ := (cyclotomicCharMod ℂ_[p] (p ^ m) g : ZMod (p ^ m)).val
+  have h_pow : 1 + g • mu - (1 + mu) ^ a ∈ span {↑p, xi} ^ m :=
+    one_add_smul_mu_sub_pow_mem_span_pow g m
   -- The cyclotomic characters of the algebraic closure and of its completion agree.
   have h_chi : (p : ℤ_[p]) ^ m ∣ (cyclotomicGp g).val - a := by
     rw [cyclotomicGp,
@@ -164,6 +172,58 @@ lemma Amax.existsUnique_sub_mul_frobEnd_eq {u : Amax} (hp_dvd : (p : Amax) ∣ u
     rw [h_diff, pow_succ']
     exact mul_dvd_mul hp_dvd h_phi
 
+/-- Let `u` be a unit of `Amax` with `φ μ = p u μ`, for `μ = [ε] - 1` and `φ = frobEnd`. If `δ` is
+divisible by `μ ^ 2` and `φ δ = p δ`, then `δ = 0`. -/
+private lemma eq_zero_of_frobEnd_eq_mul_of_mu_sq_dvd {u : Amaxˣ}
+    (phi_μ : frobEnd (mu : Amax) = p * u * (mu : Amax)) {δ : Amax}
+    (phi_δ : frobEnd δ = p * δ) (hδ : (mu : Amax) ^ 2 ∣ δ) : δ = 0 := by
+  set μ : Amax := ↑mu with hμ
+  obtain ⟨z, hz⟩ := hδ
+  have h_mu_ne : μ ≠ 0 := by
+    intro h_zero
+    apply BPlus.mu_ne_zero (p := p)
+    simpa [hμ, ← IsScalarTower.algebraMap_apply] using congrArg (algebraMap Amax BPlus) h_zero
+  have h_z : z - p * u ^ 2 * frobEnd z = 0 := by
+    apply (mul_left_cancel₀ (mul_ne_zero (ne (p : Amax)) (pow_ne_zero 2 h_mu_ne)))
+    rw [mul_zero]
+    rw [hz, map_mul, map_pow, phi_μ] at phi_δ
+    linear_combination -phi_δ
+  have hz_zero : z = 0 :=
+    (existsUnique_sub_mul_frobEnd_eq (dvd_mul_right _ _) (0 : Amax)).unique h_z (by simp)
+  simpa [hz_zero] using hz
+
+/-- Let `u` be a unit of `Amax` with `φ μ = p u μ`, for `μ = [ε] - 1` and `φ = frobEnd`. If
+`t = μ * (p + μ * c)` satisfies `φ t = p * t`, then every `g ∈ G_p` acts on `t` by `χ(g)`, where
+`χ = cyclotomicGp` is the `p`-adic cyclotomic character. -/
+private lemma smul_eq_cyclotomicGp_of_frobEnd_eq {u : Amaxˣ} {c : Amax}
+    (phi_μ : frobEnd (mu : Amax) = p * u * (mu : Amax))
+    (phi_t : frobEnd ((mu : Amax) * (p + (mu : Amax) * c)) =
+      p * ((mu : Amax) * (p + (mu : Amax) * c)))
+    (g : Gp p) :
+    g • ((mu : Amax) * (p + (mu : Amax) * c)) =
+      (cyclotomicGp g : ℤ_[p]) • ((mu : Amax) * (p + (mu : Amax) * c)) := by
+  -- After removing the factor `μ²`, the Galois defect satisfies the homogeneous equation.
+  set μ : Amax := ↑mu
+  set t : Amax := μ * (p + μ * c)
+  set χ : ℤ_[p] := ↑(cyclotomicGp g)
+  set δ : Amax := g • t - χ • t with hδ
+  have phi_δ : frobEnd δ = p * δ := by
+    have phi_smul : frobEnd (χ • t) = χ • frobEnd t := by
+      let φ : FrobGal := (Multiplicative.ofAdd 1, 1)
+      exact smul_comm φ χ t
+    simp [hδ, ← smul_frobEnd, phi_smul, phi_t, mul_sub]
+  have hδ_dvd : μ ^ 2 ∣ δ := by
+    -- `g μ = μ² d + χ(g) μ` and `t = μ (p + μ c)`; expand `g t - χ(g) t`.
+    obtain ⟨d, hd⟩ : mu ^ 2 ∣ g • mu - χ • mu := Lift.mu_sq_dvd_smul_mu_sub g
+    have h_gμ : g • μ = μ ^ 2 * d + algebraMap ℤ_[p] Amax χ * μ := by
+      simp [μ, χ, eq_add_of_sub_eq hd, Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
+    have h_gt : g • t = g • μ * (p + g • μ * g • c) := by simp [t, smul_mul', smul_add]
+    refine ⟨p * d + (algebraMap ℤ_[p] Amax χ + μ * d) ^ 2 * g • c - χ • c, ?_⟩
+    rw [hδ, h_gt, h_gμ, Algebra.smul_def χ c, Algebra.smul_def χ t]
+    ring
+  -- A multiple of `μ²` with `φ δ = p δ` vanishes.
+  exact sub_eq_zero.mp (eq_zero_of_frobEnd_eq_mul_of_mu_sq_dvd phi_μ phi_δ hδ_dvd)
+
 /-- There is an element `t` of Colmez's period ring `Amax` (the p-adic completion of
 `A_inf[X]/(pX − ξ)`) that is a unit multiple of `μ p`, where `μ = [ε] − 1` is the element `mu` of
 `A_inf`. It satisfies `φ t = p t` and `g t = χ(g) t` for all `g` in `G_p = Gal(Q̄_p/Q_p)`, where `χ`
@@ -198,36 +258,7 @@ lemma exists_tPeriod : ∃ t : Amax,
   have h_p_dvd : (p : Amax) ∣ u + μ * u ^ 2 * frobEnd c - u := by
     simp [μ, ← xi_mul_tau, mul_assoc]
   have h_unit : IsUnit (u + μ * u ^ 2 * frobEnd c) := isUnit_of_dvd_sub u.isUnit h_p_dvd
-  refine ⟨t, ⟨h_unit.unit, t_eq⟩, phi_t, fun g ↦ ?_⟩
-  -- After removing the factor `μ²`, the Galois defect satisfies the homogeneous equation.
-  set χ : ℤ_[p] := ↑(cyclotomicGp g)
-  set δ : Amax := g • t - χ • t with hδ
-  have phi_δ : frobEnd δ = p * δ := by
-    have phi_smul : frobEnd (χ • t) = χ • frobEnd t := by
-      let φ : FrobGal := (Multiplicative.ofAdd 1, 1)
-      exact smul_comm φ χ t
-    simp [hδ, ← smul_frobEnd, phi_smul, phi_t, mul_sub]
-  obtain ⟨z, hz⟩ : μ ^ 2 ∣ δ := by
-    -- `g μ = μ² d + χ(g) μ` and `t = μ (p + μ c)`; expand `g t - χ(g) t`.
-    obtain ⟨d, hd⟩ : mu ^ 2 ∣ g • mu - χ • mu := Lift.mu_sq_dvd_smul_mu_sub g
-    have h_gμ : g • μ = μ ^ 2 * d + algebraMap ℤ_[p] Amax χ * μ := by
-      simp [μ, χ, eq_add_of_sub_eq hd, Algebra.smul_def, ← IsScalarTower.algebraMap_apply]
-    have h_gt : g • t = g • μ * (p + g • μ * g • c) := by simp [t, smul_mul', smul_add]
-    refine ⟨p * d + (algebraMap ℤ_[p] Amax χ + μ * d) ^ 2 * g • c - χ • c, ?_⟩
-    rw [hδ, h_gt, h_gμ, Algebra.smul_def χ c, Algebra.smul_def χ t]
-    ring
-  have h_mu_ne : μ ≠ 0 := by
-    intro h_zero
-    apply BPlus.mu_ne_zero (p := p)
-    simpa [hμ, ← IsScalarTower.algebraMap_apply] using congrArg (algebraMap Amax BPlus) h_zero
-  have h_z : z - p * u ^ 2 * frobEnd z = 0 := by
-    apply (mul_left_cancel₀ (mul_ne_zero (ne (p : Amax)) (pow_ne_zero 2 h_mu_ne)))
-    rw [mul_zero]
-    rw [hz, map_mul, map_pow, phi_μ] at phi_δ
-    linear_combination -phi_δ
-  have hz_zero : z = 0 :=
-    (existsUnique_sub_mul_frobEnd_eq (dvd_mul_right _ _) (0 : Amax)).unique h_z (by simp)
-  exact sub_eq_zero.mp (by simpa [hz_zero] using hz)
+  exact ⟨t, ⟨h_unit.unit, t_eq⟩, phi_t, smul_eq_cyclotomicGp_of_frobEnd_eq phi_μ phi_t⟩
 
 /-- A chosen element `t` of `Amax` with the three properties of `exists_tPeriod`. These properties
 are unchanged when `t` is multiplied by a unit of `ℤ_[p]`, so they do not fix a normalisation. -/
@@ -376,7 +407,7 @@ lemma BdR.smul_algebraMap_padicAlgCl (g : Gp p) (x : PadicAlgCl p) : g • (x : 
   -- The action of `g` on `BdR` is a `ℚ_[p]`-algebra map, so it restricts to some endomorphism `σ`
   -- of the normal extension `PadicAlgCl p`.
   let act : BdR (p := p) →ₐ[ℚ_[p]] BdR :=
-    (toAlgHom ℤ_[p] BdR g).extendScalarsOfIsLocalization ℚ_[p] ℤ_[p]⁰
+    (MulSemiringAction.toAlgHom ℤ_[p] BdR g).extendScalarsOfIsLocalization ℚ_[p] ℤ_[p]⁰
   let σ : PadicAlgCl p →ₐ[ℚ_[p]] PadicAlgCl p := act.restrictNormal (PadicAlgCl p)
   have hσ : (σ x : BdR) = g • (x : BdR) := act.restrictNormal_commutes _ x
   -- This holds already in `BdRPlus`; applying the equivariant map `thetaBdR` gives `σ x = g x`.

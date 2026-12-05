@@ -395,6 +395,12 @@ lemma star_mem_of_starStable [IsCMField E] [hS : S.StarStable] {w : FinPlace E} 
     star w ∈ S :=
   hS.out w hw
 
+variable {S} in
+/-- Conjugation preserves and reflects membership in a conjugation-stable set of places. -/
+lemma star_mem_iff_of_starStable [IsCMField E] [S.StarStable] {w : FinPlace E} :
+    star w ∈ S ↔ w ∈ S :=
+  ⟨fun hw ↦ by simpa using star_mem_of_starStable hw, star_mem_of_starStable⟩
+
 variable [IsCMField E] [S.StarStable]
 
 /-- The involution of `LocProd S`: the component of `star x` at `w` is the conjugate of the
@@ -416,7 +422,7 @@ lemma adeleOfLocal_star (x : LocProd S) : adeleOfLocal S (star x) = star (adeleO
   -- Write `x = evalPlaces S y`. The map `adeleOfLocal S ∘ evalPlaces S` multiplies by `idem S`,
   -- which `star` fixes because `S` is stable under `star`.
   have hS : star ⁻¹' (S : Set (FinPlace E)) = S :=
-    Set.ext fun w ↦ ⟨fun hw ↦ by simpa using star_mem_of_starStable hw, star_mem_of_starStable⟩
+    Set.ext fun _ ↦ star_mem_iff_of_starStable
   obtain ⟨y, rfl⟩ : ∃ y : 𝔸f E, evalPlaces S y = x := ⟨_, evalPlaces_adeleOfLocal S x⟩
   rw [star_evalPlaces, adeleOfLocal_evalPlaces, adeleOfLocal_evalPlaces, star_mul', star_idem, hS]
 

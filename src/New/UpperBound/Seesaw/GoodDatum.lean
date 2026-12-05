@@ -59,8 +59,13 @@ lemma chosenRatio_mul_star : D.chosenRatio * star D.chosenRatio = 1 :=
       ring
     _ = 1 := by rw [Units.mul_inv, star_one, mul_one]
 
+section AboveN
+
+variable {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal)
+include hw
+
 /-- The adele `D.chosenRatio = c / c̄` has component `1` at every place above the prime `D.N`. -/
-lemma chosenRatio_apply_of_N_mem {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal) :
+lemma chosenRatio_apply_of_N_mem :
     D.chosenRatio w = 1 := by
   obtain ⟨h_self, h_conj⟩ : ¬D.IsChosen w ∧ ¬D.IsChosen (star w) := D.not_isChosen_of_N_mem hw
   simp [chosenRatio, idele_inv_apply_and_ne_zero, D.chosenIdele_apply_of_not_isChosen, h_self,
@@ -68,9 +73,11 @@ lemma chosenRatio_apply_of_N_mem {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal) 
 
 /-- The integer `D.piM`, whose prime divisors are the chosen places, is a unit at the places
 above the prime `D.N`. -/
-lemma v_piM_eq_one_of_N_mem {w : FinPlace D.E} (hw : ↑D.N ∈ w.asIdeal) :
+lemma v_piM_eq_one_of_N_mem :
     Valued.v ((algebraMap (𝓞 D.E) (Ô D.E) D.piM : 𝔸f D.E) w) = 1 := by
   rw [← v_chosenIdele, D.chosenIdele_apply_of_not_isChosen (D.not_isChosen_of_N_mem hw).1, map_one]
+
+end AboveN
 
 /-- For `β = D.piM` and `δ = D.chosenRatio`, the adeles `β̄ δ` and `β` have the same valuation
 at every finite place: `δ = c / c̄` for an idele `c` with the valuations of `β`. -/
@@ -180,7 +187,7 @@ lemma isAdmissibleEval_doubleLiftEvalY (i : ℕ) (hi : i ≤ D.ϱ) :
       star (normNegOne (E := D.E) : 𝔸f D.E) * D.chosenRatio * D.latticeScale (2 * i + 2) := by
     rw [D.latticeScale_two_mul hi, Submonoid.coe_mul, ← mul_assoc, D.flipScale_mul_divStar_ideleA]
   unfold doubleLiftEvalY
-  split_ifs with h_middle h_last
+  split_ifs with _ h_last
   · apply isAdmissibleEval_finEval (hP := D.isSplitLevel_piNPlaces) (hκ := D.isScalingAtM_one)
       (hπ := D.isSplitSquarefree_piNIdele) (hL := D.spansLattice_gradingY (2 * i + 1) _)
     · apply liftsNeighbours_middleDoubleLift (h_scale := h_scale) <;> apply D.spansLattice_gradingY
@@ -315,12 +322,12 @@ namespace New.Data
 
 open NumberField TensorProduct Seesaw Space Ideal Matrix Finset TensorChain
 
-variable {P : Parameters} (D : Data P)
+variable {P : Parameters} (D : Data P) (ϑ : D.TameChar)
 
 /-- Let `ϑ` be a tame character of `U(1)(𝔸)`, with tame part supported on the finite set of places
 `ϑ.Q`. The modulus `D.twistModulus ϑ 1`, the product of the chosen places and of the places of
 `ϑ.Q`, divides `D.piM` times the product `ϑ.normQ` of the norms of the places of `ϑ.Q`. -/
-lemma piM_mul_normQ_mem_ideal (ϑ : D.TameChar) :
+lemma piM_mul_normQ_mem_ideal :
     D.piM * (ϑ.normQ : 𝓞 D.E) ∈ (D.twistModulus ϑ 1).ideal := by
   have h_twist : (ϑ.normQ : 𝓞 D.E) ∈ ∏ w : ϑ.Q, (w : FinPlace D.E).asIdeal := by
     rw [Nat.cast_prod, prod_coe_sort ϑ.Q fun w ↦ w.asIdeal]
@@ -341,7 +348,7 @@ a finite combination of Heisenberg translates of the vacuum by adelic matrices `
 multiplication by the number of matrices modulo `D.piM`, and the absolute sum of their images under
 any automorphism of `ℂ` is at most `1`, so this bound holds whatever the proposition `p` under which
 it is asked for. -/
-lemma isAdmissibleCombination_pointDatumY (ϑ : D.TameChar) (k : ℕ) (p : Prop) :
+lemma isAdmissibleCombination_pointDatumY (k : ℕ) (p : Prop) :
     IsAdmissibleCombination
       (fun x : D.Y (k + 1) × D.Y k → 𝔸f D.E ↦
         ((D.spaceY k).hom (D.spaceY (k + 1))).finHeisenbergOp x
@@ -375,7 +382,7 @@ representation, is a finite combination of Heisenberg translates of the vacuum b
 `star D.piM * x` integral away from `q`. The coefficients become integral away from `q` after
 multiplication by the number of matrices modulo `D.piM`, and if `ϑ.Q` is empty the absolute sum of
 their images under any automorphism of `ℂ` is at most `1`. -/
-lemma isAdmissibleCombination_translatedPointDatumY (ϑ : D.TameChar) {y : ∀ k : ℕ, Gf D.E (D.Y k)}
+lemma isAdmissibleCombination_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.Y k)}
     (hy : ∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) (k : ℕ) :
     IsAdmissibleCombination
       (fun x : D.Y (k + 1) × D.Y k → 𝔸f D.E ↦
@@ -464,8 +471,7 @@ multiplication by `D.piM` on the rows of `Y k` and by its conjugate on those of 
 coefficients become integral away from `q` after multiplication by the numbers of matrices modulo
 `D.piM` of the two shapes, and if `ϑ.Q` is empty the absolute sum of their images under any
 automorphism of `ℂ` is at most `1`. -/
-lemma isAdmissibleCombination_arrowProduct_translatedPointDatumY (ϑ : D.TameChar)
-    {y : ∀ k : ℕ, Gf D.E (D.Y k)}
+lemma isAdmissibleCombination_arrowProduct_translatedPointDatumY {y : ∀ k : ℕ, Gf D.E (D.Y k)}
     (hy : ∀ k : ℕ, y k ∈ localLevel (D.Y k) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal}) (k : ℕ) :
     IsAdmissibleCombination
       (fun z : (D.Y k ⊕ D.Y (k + 2)) × D.Y (k + 1) → 𝔸f D.E ↦

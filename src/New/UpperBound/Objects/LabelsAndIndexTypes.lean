@@ -1,5 +1,6 @@
 module
 
+public import Lib.General.Groups.BesselGroups
 public import Lib.LocalGL.Green.LabelCharacters
 public import New.Reduction.Data.LevelAndTwists
 import Lib.General.NumberTheory.FrobeniusOrbits
@@ -30,6 +31,7 @@ X_j, Y_j and W_j.
   `l ≠ 0`, `χ ^ q₂ = 1`.
 
 Notions from other files:
+* `New.BlockIndex` and `New.blockNumber` are defined in `Lib.General.Groups.BesselGroups`.
 * `New.Data`: the data D, with m lifts, block size t and ranks k, n_j = k + j (t + 1) and
   r = k + m − 1; s is its parameter `D.towerExp`, and q₂ = q₂(s) the integer `New.Parameters.q₂`.
 * `New.Data.ChosenPlace`: the chosen places above the level prime p_i (i = 0, 1), the finite places
@@ -58,8 +60,10 @@ def IsPrimitivePolynomial (r : ℕ) (c : k[X]) : Prop :=
   IsLabel r c ∧ Irreducible c ∧
     ∃ ξ : AlgebraicClosure k, c.aeval ξ = 0 ∧ IsPrimitiveRoot ξ (Nat.card k ^ r - 1)
 
+namespace IsPrimitivePolynomial
+
 /-- If there is a primitive polynomial of degree `r` over `k`, then `|k| ^ r ≥ 2`. -/
-lemma IsPrimitivePolynomial.two_le_card_pow (hc : IsPrimitivePolynomial r c) :
+lemma two_le_card_pow (hc : IsPrimitivePolynomial r c) :
     2 ≤ Nat.card k ^ r := by
   obtain ⟨⟨-, -, h_deg, h_coeff⟩, h_irr, ξ, h_root, -⟩ := hc
   obtain ⟨-, h_two_le⟩ := root_pow_card_pow_pred_eq_one h_irr h_coeff h_root
@@ -70,7 +74,7 @@ irreducible polynomial of degree `r` with `c(0) ≠ 0` that has a root of order 
 algebraic closure of `k`. If `M ^ 2` divides `|k| - 1` and `a` is an `M`-th root of unity of `k`,
 then `c.scaleRoots a`, whose roots are those of `c` multiplied by `a`, is again a primitive
 polynomial of degree `r`. -/
-lemma IsPrimitivePolynomial.scaleRoots {c : k[X]} (a : kˣ) {r M : ℕ} (ha : (a : k) ^ M = 1)
+lemma scaleRoots (a : kˣ) {M : ℕ} (ha : (a : k) ^ M = 1)
     (hM : M ^ 2 ∣ Nat.card k - 1) (hc : IsPrimitivePolynomial r c) :
     IsPrimitivePolynomial r (c.scaleRoots a) := by
   have h_two_le : 2 ≤ Nat.card k ^ r := hc.two_le_card_pow
@@ -91,7 +95,7 @@ lemma IsPrimitivePolynomial.scaleRoots {c : k[X]} (a : kˣ) {r M : ℕ} (ha : (a
 
 /-- With `q = |k|`, the product of the roots of a primitive polynomial of degree `r` is
 `ξ ^ (1 + q + ⋯ + q ^ (r - 1))` for each root `ξ`. -/
-lemma IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynomial r c)
+lemma pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynomial r c)
     {ξ : AlgebraicClosure k} (hξ : c.aeval ξ = 0) :
     ξ ^ ∑ i ∈ range r, Nat.card k ^ i = (c.aroots (AlgebraicClosure k)).prod := by
   -- The roots of `c` are the conjugates `ξ ^ q ^ i` for `i < r`.
@@ -101,7 +105,7 @@ lemma IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynom
 
 /-- The norm of a generator is a generator: the product of the roots of a primitive polynomial has
 order `|k| - 1`. -/
-lemma IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynomial r c) :
+lemma isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynomial r c) :
     IsPrimitiveRoot (c.aroots (AlgebraicClosure k)).prod (Nat.card k - 1) := by
   -- With `q = |k|`, the product is `ξ ^ e` for a root `ξ` of order `q ^ r - 1` and the
   -- geometric sum `e`, and `e * (q - 1) = q ^ r - 1`.
@@ -113,12 +117,14 @@ lemma IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynom
 /-- The product of the roots of a primitive polynomial has order `|k| - 1`, and it is one and the
 same power of every root. This power is the norm from the field with `|k| ^ r` elements to `k`; see
 `New.IsPrimitivePolynomial.pow_geom_sum_eq_prod_aroots` for the exponent. -/
-lemma IsPrimitivePolynomial.isPrimitiveRoot_prod_aroots_and_exists_pow_eq
+lemma isPrimitiveRoot_prod_aroots_and_exists_pow_eq
     (hc : IsPrimitivePolynomial r c) :
     IsPrimitiveRoot (c.aroots (AlgebraicClosure k)).prod (Nat.card k - 1) ∧
     ∃ e : ℕ, ∀ ξ ∈ c.aroots (AlgebraicClosure k), ξ ^ e = (c.aroots (AlgebraicClosure k)).prod :=
   ⟨hc.isPrimitiveRoot_prod_aroots, ∑ i ∈ range r, Nat.card k ^ i,
     fun _ hξ ↦ hc.pow_geom_sum_eq_prod_aroots (mem_aroots.1 hξ).2⟩
+
+end IsPrimitivePolynomial
 
 /-- The polynomial `c` is an allowed polynomial: a label of degree `r` over `k` that has no root `x`
 in `k` with `x ^ M = 1`. -/
@@ -126,6 +132,8 @@ def IsAllowedPolynomial (M r : ℕ) (c : k[X]) : Prop :=
   IsLabel r c ∧ ∀ x : k, x ^ M = 1 → ¬c.IsRoot x
 
 omit [Finite k] in
+/-- If `c` is an allowed polynomial for `r` (`IsAllowedPolynomial M r c`),
+then `c` is a label: `IsLabel r c`. -/
 lemma IsAllowedPolynomial.isLabel {M : ℕ} (hc : IsAllowedPolynomial M r c) : IsLabel r c := hc.1
 
 omit [Finite k] in
@@ -178,12 +186,6 @@ variable {S T α : Type}
 
 /-! ### A block followed by j equal blocks -/
 
-/-- The disjoint union of S and j copies of T, the index type of Y_j. -/
-@[instance_reducible]
-def BlockIndex (S T : Type) : ℕ → Type
-  | 0 => S
-  | j + 1 => BlockIndex S T j ⊕ T
-
 /-- The inclusion of the first block S into the union of S and j copies of T. -/
 def BlockIndex.firstBlock : ∀ j : ℕ, S ↪ BlockIndex S T j
   | 0 => Function.Embedding.refl S
@@ -191,7 +193,7 @@ def BlockIndex.firstBlock : ∀ j : ℕ, S ↪ BlockIndex S T j
 
 /-- If `S` is in bijection with `α`, then `BlockIndex S T j` is in bijection with
 `α ⊕ Fin j × T`. -/
-lemma BlockIndex.nonempty_equiv_sum {S T α : Type} (ν : S ≃ α) (j : ℕ) :
+lemma BlockIndex.nonempty_equiv_sum (ν : S ≃ α) (j : ℕ) :
     Nonempty (BlockIndex S T j ≃ α ⊕ Fin j × T) := by
   induction j with
   | zero => exact ⟨ν.trans (Equiv.sumEmpty α (Fin 0 × T)).symm⟩
@@ -215,22 +217,9 @@ def BlockIndex.equivSum (ν : S ≃ α) : (j : ℕ) → BlockIndex S T j ≃ α 
   | 0 => ν.trans (Equiv.sumEmpty α (Fin 0 × T)).symm
   | j + 1 => (nonempty_equiv_sum ν (j + 1)).some
 
-variable [Fintype S] [Fintype T]
-
-/-- The index type `BlockIndex S T j` is finite. -/
-instance instFintypeBlockIndex : ∀ j : ℕ, Fintype (BlockIndex S T j)
-  | 0 => ‹Fintype S›
-  | j + 1 => @instFintypeSum (BlockIndex S T j) T (instFintypeBlockIndex j) ‹Fintype T›
-
-/-- Equality in `BlockIndex S T j` is decidable if it is in `S` and `T`, by recursion on `j`. -/
-instance decEqBlockIndex [DecidableEq S] [DecidableEq T] :
-    ∀ j : ℕ, DecidableEq (BlockIndex S T j)
-  | 0 => ‹DecidableEq S›
-  | j + 1 => @instDecidableEqSum (BlockIndex S T j) T (decEqBlockIndex j) ‹DecidableEq T›
-
 /-- The union of `S` and `j` copies of `T` has `|S| + j |T|` elements. -/
 @[simp]
-lemma BlockIndex.card {S T : Type} [Fintype S] [Fintype T] (j : ℕ) :
+lemma BlockIndex.card [Fintype S] [Fintype T] (j : ℕ) :
     card (BlockIndex S T j) = card S + j * card T := by
   simp [card_congr (equivSum (.refl S) j)]
 
