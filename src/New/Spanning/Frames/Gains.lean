@@ -589,6 +589,43 @@ lemma Gauge.sub_one_mulVec_eStar_mem_vecsOfSize {a : Fin 𝔰.ϱ} {s : ℕ} {t�
       h_prod c (eStar a)
   exact Γ.mem_ofSize_mono (by simpa using h_col)
 
+/-- Let `p` be a head of length `i + 1` and let both `weylElem (i + 1) p * (n₀ * g)` and `n₀ * g`
+be near at floor `i + 1`. Then some `t₀ ∈ floorGroup (i + 1)` moves `n₀ * g` to matrix size
+`99 n²`, and for every `n` with both `weylElem (i + 1) p * (n * g)` and `n * g` near at `i + 1`,
+`p i` times the `eStar i`-column of `t₀ n₀ (t₀ n)⁻¹ - 1` has size `999 n²`. -/
+private lemma Gauge.exists_floorGroup_smul_sub_one_mulVec_eStar_mem_vecsOfSize (i : Fin 𝔰.ϱ)
+    (hp : Γ.IsHead (i + 1) p) (g n₀ : T.G)
+    (h_weyl₀ : F.IsNear (i + 1) (weylElem (i + 1) p * (n₀ * g)))
+    (h_near₀ : F.IsNear (i + 1) (n₀ * g)) :
+    ∃ t₀ ∈ floorGroup (i + 1), Γ.HasMatrixSize (99 * 𝔰.n ^ 2) (t₀ * n₀ * g).val.val ∧
+      ∀ n : T.G, F.IsNear (i + 1) (weylElem (i + 1) p * (n * g)) → F.IsNear (i + 1) (n * g) →
+        (p i).val • (((t₀ * n₀ * (t₀ * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar i) 1) ∈
+          Γ.vecsOfSize (999 * 𝔰.n ^ 2) := by
+  -- For any such `n`, some `t` in `floorGroup (i + 1)` moves `n g` to size `99 n²`, and the entry
+  -- `p_i` of the head has size `10 n`.
+  have h_move (n : T.G) (h_weyl : F.IsNear (i + 1) (weylElem (i + 1) p * (n * g)))
+      (h_near : F.IsNear (i + 1) (n * g)) :
+      ∃ t ∈ floorGroup (i + 1), Γ.HasMatrixSize (99 * 𝔰.n ^ 2) (t * n * g).val.val := by
+    obtain ⟨t, ht, -, h_size⟩ :=
+      Γ.exists_hasMatrixSize_of_isNear i.isLt hp h_weyl (by simpa using h_near)
+    exact ⟨t, ht, by simpa only [inv_mul_cancel_left, mul_assoc] using h_size⟩
+  have h_head (n : T.G) (h_weyl : F.IsNear (i + 1) (weylElem (i + 1) p * (n * g)))
+      (h_near : F.IsNear (i + 1) (n * g)) : (p i).val ∈ Γ.ofSize (10 * 𝔰.n) := by
+    obtain ⟨s, h_box⟩ := h_weyl
+    have h_near' :
+        F.IsNear (i + 1) ((weylElem (i + 1) p)⁻¹ * (weylElem (i + 1) p * (n * g))) := by
+      simpa using h_near
+    exact (Size.head_entries_mem_ofSize Γ.hasMatrixSize_boxSet i.isLt h_near' h_box hp .refl).1
+  obtain ⟨t₀, ht₀, h_size₀⟩ := h_move n₀ h_weyl₀ h_near₀
+  refine ⟨t₀, ht₀, h_size₀, fun n h_weyl h_near ↦ ?_⟩
+  obtain ⟨t, ht, h_size⟩ := h_move n h_weyl h_near
+  -- The column has size `198 n² + 6`, so `p_i` times it has size `999 n²`.
+  have hv : ((t₀ * n₀ * (t₀ * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar i) 1 ∈
+      Γ.vecsOfSize (2 * (99 * 𝔰.n ^ 2) + 6) :=
+    Γ.sub_one_mulVec_eStar_mem_vecsOfSize ht₀ ht h_size₀ h_size
+  intro c
+  exact Γ.mem_ofSize_mono (Γ.mul_mem_ofSize (h_head n h_weyl h_near) (hv c))
+
 /-- Parseval's inequality along the last vector of two heads. Let `W` be a cut Bessel function, `p`
 a head of length i + 1 ≤ ϱ, `q` a second sequence of units, and
 `ξ = (1 / p_i - 1 / q_i) / F.levelUnit` a unit. On the Heisenberg group of floor `i` the characters
@@ -630,38 +667,17 @@ lemma Gauge.lintegral_heisenbergMeasure_le_of_heads (hk : F.IsCut W) {i : ℕ} (
     have h_up : F.partialCorrelation (i + 1) k (n * g) (n * y) ≠ 0 :=
       fun h ↦ h_ne (by simpa [h] using h_le)
     exact ⟨⟨hn, h_near, ker₂.isNear_of_partialCorrelation_ne_zero h_up⟩, by rwa [pow_one]⟩
-  -- For `n` in `S`, some `t` in `floorGroup (i + 1)` moves `n g` to size `99 n²`, and the entry
-  -- `p_i` of the head has size `10 n`.
-  have h_move (n : T.G) (hn : n ∈ S) : ∃ t ∈ floorGroup (i + 1),
-      Γ.HasMatrixSize (99 * 𝔰.n ^ 2) (t * n * g).val.val := by
-    obtain ⟨-, h_weyl, h_near⟩ := hn
-    obtain ⟨t, ht, -, h_size⟩ :=
-      Γ.exists_hasMatrixSize_of_isNear i.isLt hp h_weyl (by simpa using h_near)
-    exact ⟨t, ht, by simpa only [inv_mul_cancel_left, mul_assoc] using h_size⟩
-  have h_head (n : T.G) (hn : n ∈ S) : (p i).val ∈ Γ.ofSize (10 * 𝔰.n) := by
-    obtain ⟨-, ⟨s, h_box⟩, h_near⟩ := hn
-    have h_near' :
-        F.IsNear (i + 1) ((weylElem (i + 1) p)⁻¹ * (weylElem (i + 1) p * (n * g))) := by
-      simpa using h_near
-    exact (Size.head_entries_mem_ofSize Γ.hasMatrixSize_boxSet i.isLt h_near' h_box hp .refl).1
   have h_centre (n₀ : T.G) (hn₀ : n₀ ∈ S) : ∃ t₀ ∈ partialUnitriangularGroup (i + 1) ⊓ floorGroup i,
       ∃ u ∈ unipotentBelow (i + 1), Γ.HasMatrixSize (99 * 𝔰.n ^ 2) (t₀ * u * g).val.val ∧
         ∀ n ∈ S, ∃ v : 𝔰.BesselIndex → A,
           CongrBelow i (((t₀ * n₀ * (t₀ * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar i) 1) v ∧
           (p i)⁻¹⁻¹.val • v ∈ Γ.vecsOfSize (999 * 𝔰.n ^ 2) := by
-    obtain ⟨t₀, ht₀, h_size₀⟩ := h_move n₀ hn₀
-    obtain ⟨⟨-, hn₀_low⟩, -⟩ := hn₀
-    have ht₀_mem : t₀ ∈ partialUnitriangularGroup (i + 1) ⊓ floorGroup i :=
-      ⟨mem_partialUnitriangularGroup_of_mem_floorGroup ht₀, floorGroup_anti i.val.le_succ ht₀⟩
-    refine ⟨t₀, ht₀_mem, n₀, hn₀_low, h_size₀, fun n hn ↦ ?_⟩
-    obtain ⟨t, ht, h_size⟩ := h_move n hn
-    -- The column is its own lift; it has size `198 n² + 6`, so `p_i` times it has size `999 n²`.
-    let v : 𝔰.BesselIndex → A := ((t₀ * n₀ * (t₀ * n)⁻¹).val.val - 1) *ᵥ Pi.single (eStar i) 1
-    have hv : v ∈ Γ.vecsOfSize (2 * (99 * 𝔰.n ^ 2) + 6) :=
-      Γ.sub_one_mulVec_eStar_mem_vecsOfSize ht₀ ht h_size₀ h_size
-    refine ⟨v, fun _ _ ↦ rfl, fun c ↦ ?_⟩
-    rw [inv_inv]
-    exact Γ.mem_ofSize_mono (Γ.mul_mem_ofSize (h_head n hn) (hv c))
+    obtain ⟨t₀, ht₀, h_size₀, h_col⟩ :=
+      Γ.exists_floorGroup_smul_sub_one_mulVec_eStar_mem_vecsOfSize i hp g n₀ hn₀.2.1 hn₀.2.2
+    refine ⟨t₀, ⟨mem_partialUnitriangularGroup_of_mem_floorGroup ht₀,
+      floorGroup_anti i.val.le_succ ht₀⟩, n₀, hn₀.1.2, h_size₀, fun n hn ↦
+        -- The column is its own lift.
+        ⟨_, fun _ _ ↦ rfl, by simpa only [inv_inv] using h_col n hn.2.1 hn.2.2⟩⟩
   have h_modulus : P.modulus (↑(-ξ * p i) * ↑(p i)⁻¹) = P.modulus ξ := by simp
   have h_exp : 100 * 𝔰.n * (99 * 𝔰.n ^ 2 + 999 * 𝔰.n ^ 2 + 31) ≤ 10 ^ 6 * 𝔰.n ^ 3 := by
     have h_cube : 𝔰.n ≤ 𝔰.n ^ 3 := Nat.le_self_pow three_ne_zero _
