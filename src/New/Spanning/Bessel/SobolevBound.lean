@@ -318,6 +318,34 @@ private lemma New.RealPlace.lintegral_fixerHaar_indicator_mul
   simp_rw [mul_assoc]
   rw [lintegral_mul_const _ h_χ, χ_orbit, one_mul]
 
+/-- The integrand of `∫ f` in the open-cell coordinates `γ_Z` at `Z`. -/
+private noncomputable def New.RealPlace.openCellIntegrand (f : 𝔰.G₁ → ENNReal)
+    (Z : 𝔰.FrameMatrix) : ENNReal :=
+  ENNReal.ofReal (𝔰.openCellConst * gramDiscReal Z ^ (𝔰.k - 1)) *
+    ∫⁻ s', ∫⁻ s, f (s' * gramSection Z * s) ∂fixerHaar 𝔰 ∂fixerHaar 𝔰
+
+/-- If `0 < c ≤ gramDiscReal Z` and `f : 𝔰.G₁ → ENNReal` is measurable with left-orbit integral
+`∫⁻ s, f (s * gramSection Z * r) ∂fixerHaar 𝔰 = w (gramSection Z * r)` for every
+`r ∈ besselFixer`, then the integral of `w (γ_Z (u h)⁻¹)` over `fixerMeasure c` is bounded by
+`openCellIntegrand f Z`. -/
+private lemma New.RealPlace.lintegral_fixerMeasure_le {c : ℝ} (hc : 0 < c)
+    {f w : 𝔰.G₁ → ENNReal} (hf : Measurable f) {Z : 𝔰.FrameMatrix} (hcZ : c ≤ gramDiscReal Z)
+    (h_orbit : ∀ {r : 𝔰.G₁}, r ∈ besselFixer →
+      ∫⁻ s, f (s * gramSection Z * r) ∂fixerHaar 𝔰 = w (gramSection Z * r)) :
+    ∫⁻ ω : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ) × (𝔰.middleGram (1 : ℂ)).besselU0,
+        w (gramSection Z * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹) ∂𝔰.fixerMeasure c ≤
+      openCellIntegrand f Z := by
+  rw [openCellIntegrand]
+  have h_prod_meas : Measurable fun p : 𝔰.G₁ × 𝔰.G₁ ↦ f (p.1 * gramSection Z * p.2) :=
+    hf.comp ((measurable_fst.mul_const _).mul measurable_snd)
+  have h_r : Measurable fun r : 𝔰.G₁ ↦ ∫⁻ s, f (s * gramSection Z * r) ∂fixerHaar 𝔰 :=
+    (h_prod_meas.comp measurable_swap).lintegral_prod_right'
+  rw [lintegral_lintegral_swap h_prod_meas.aemeasurable, lintegral_fixerHaar_eq_inv h_r]
+  simp_rw [h_orbit (inv_mem (mul_embedH_mem_besselFixer (Subtype.prop _) _))]
+  -- The density of the open cell at `Z` is at least that of `fixerMeasure c`.
+  grw [Shape.fixerMeasure, lintegral_smul_measure, smul_eq_mul, ← hcZ, lintegral_prod_le]
+  exact 𝔰.openCellConst_pos.le
+
 /-- Let `1 ≤ P` and let `Q` be a measurable set of invertible complex matrices `Z` of size
 `n = ϱ + 1` with |ξ| < 1 and with ‖Z‖, ‖Z⁻¹‖ and (1 − |ξ|²)^{−1/2} at most `P`, ξ the last diagonal
 entry of `Z⁻¹` (`IsBoundedInCell`), and with `0 < c ≤ gramDiscReal Z` = |det Z|² − |det Z₀|², Z₀ the
@@ -352,29 +380,13 @@ lemma New.RealPlace.lintegral_lintegral_gramSection_le {P c : ℝ} (hP : 1 ≤ P
     lintegral_mul_le_of_frameMatrix_le hw χQ_meas hw_inv χQ_orbit (fun y hy s hs hsy ↦
       norm_frameMatrix_le_of_isBoundedInCell hs (χQ_cell y hy) (χQ_cell _ hsy)) (one_le_pow₀ hP)
   -- The integrand of `∫ χQ w` in the coordinates `γ_Z` of the open cell.
-  let J (Z : 𝔰.FrameMatrix) : ENNReal := .ofReal (𝔰.openCellConst * gramDiscReal Z ^ (𝔰.k - 1)) *
-    ∫⁻ s', ∫⁻ s, χQ (s' * gramSection Z * s) * w (s' * gramSection Z * s)
-      ∂fixerHaar 𝔰 ∂fixerHaar 𝔰
+  let J : 𝔰.FrameMatrix → ENNReal := openCellIntegrand fun γ ↦ χQ γ * w γ
   have h_xw : Measurable fun γ : 𝔰.G₁ ↦ χQ γ * w γ := χQ_meas.mul hw
+  -- Along an orbit of the fixer only `χ` changes, and its integral over `𝖴⁰` is `1`.
   have le_J (Z : 𝔰.FrameMatrix) (hZ : Z ∈ Q) :
-      ∫⁻ ω, w (gramSection Z * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹) ∂𝔰.fixerMeasure c ≤ J Z := by
-    -- Along an orbit of the fixer only `χ` changes, and its integral over `𝖴⁰` is `1`.
-    have h_orbit {r : 𝔰.G₁} (hr : r ∈ besselFixer) :
-        ∫⁻ s, χQ (s * gramSection Z * r) * w (s * gramSection Z * r) ∂fixerHaar 𝔰 =
-          w (gramSection Z * r) :=
+      ∫⁻ ω, w (gramSection Z * ((ω.2 : 𝔰.G₁) * embedH ω.1)⁻¹) ∂𝔰.fixerMeasure c ≤ J Z :=
+    lintegral_fixerMeasure_le hc h_xw (h_disc Z hZ) fun hr ↦
       lintegral_fixerHaar_indicator_mul χ_meas χQ_meas χ_orbit hw hw_inv hZ (Q_subset hZ) hr
-    unfold J
-    have h_prod_meas : Measurable fun p : 𝔰.G₁ × 𝔰.G₁ ↦
-        χQ (p.1 * gramSection Z * p.2) * w (p.1 * gramSection Z * p.2) :=
-      h_xw.comp ((measurable_fst.mul_const _).mul measurable_snd)
-    have h_r : Measurable fun r : 𝔰.G₁ ↦
-        ∫⁻ s, χQ (s * gramSection Z * r) * w (s * gramSection Z * r) ∂fixerHaar 𝔰 :=
-      (h_prod_meas.comp measurable_swap).lintegral_prod_right'
-    rw [lintegral_lintegral_swap h_prod_meas.aemeasurable, lintegral_fixerHaar_eq_inv h_r]
-    simp_rw [h_orbit (inv_mem (mul_embedH_mem_besselFixer (Subtype.prop _) _))]
-    -- On `Q` the density of the open cell is at least the one of `fixerMeasure c`.
-    grw [Shape.fixerMeasure, lintegral_smul_measure, smul_eq_mul, ← h_disc Z hZ, lintegral_prod_le]
-    exact 𝔰.openCellConst_pos.le
   calc _ ≤ ∫⁻ Z in Q, J Z := setLIntegral_mono' hQ le_J
     _ ≤ ∫⁻ Z in 𝔰.openCell, J Z := lintegral_mono_set Q_subset
     _ ≤ ∫⁻ γ, χQ γ * w γ := lintegral_gramSection_le (f := fun γ ↦ χQ γ * w γ) h_xw
