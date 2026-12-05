@@ -296,4 +296,12 @@ lemma gram_linkVectorPairs (γ : S.G E) :
     linkSource_col_linkVectorPairs,
     mulVec_neg, Pi.neg_apply, neg_neg]
 
+/-- The entries of `yᴴ Q y'` are the values of the form with matrix `Q` on the columns of `y` and
+`y'`. -/
+lemma conjTranspose_mul_mul_apply_eq_dotProduct {m σ : Type} [Fintype m] (Q : Matrix m m E)
+    (y y' : Matrix m σ E) (a a' : σ) :
+    (yᴴ * Q * y') a a' = star (y.col a) ⬝ᵥ Q *ᵥ y'.col a' := by
+  rw [Matrix.mul_assoc]
+  rfl
+
 end New.Filling
