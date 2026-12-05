@@ -695,6 +695,33 @@ private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     _ ≤ L ^ (2 * (99 * n * (j + 1))) := pow_le_pow_right₀ (by linarith) h_exp
     _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
 
+/-- If `Q` is a unitary matrix on `ι` with `card ι ≤ L`, `D : Finset ι`, `0 ≤ M`, and `u : ι → ℂ`
+has entries of modulus at most `M`, then `‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ ≤ L * (L * M) ^ 2` (for
+`O = Q.val.submatrix id (↑)`) and the complementary coordinates `(Q.valᴴ *ᵥ u) i` (`i ∉ D`) lie in
+`closedBall 0 (L * M)`. -/
+private lemma unitary_coord_mem_Iic_prod_closedBall {ι : Type} [Fintype ι] [DecidableEq ι]
+    (Q : unitaryGroup ι ℂ) (D : Finset ι) {M : ℝ} (hL : card ι ≤ L) (hM : 0 ≤ M)
+    {u : ι → ℂ} (hu : ∀ i : ι, ‖u i‖ ≤ M) :
+    (‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
+          (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖,
+        fun i : {i : ι // i ∉ D} ↦ (Q.valᴴ *ᵥ u) i) ∈
+      Iic (L * (L * M) ^ 2) ×ˢ closedBall (0 : {i : ι // i ∉ D} → ℂ) (L * M) := by
+  have hL_nonneg : 0 ≤ L := (Nat.cast_nonneg _).trans hL
+  have coord_le (i : ι) : ‖(Q.valᴴ *ᵥ u) i‖ ≤ L * M := by
+    grw [norm_unitary_conjTranspose_mulVec_le Q hu i, hL]
+  refine ⟨?_, mem_closedBall_zero_iff.2
+    ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ coord_le i)⟩
+  calc ‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
+          (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖
+      = ∑ i : D, ‖(Q.valᴴ *ᵥ u) i‖ ^ 2 := by
+        rw [star_dotProduct_self_eq_norm_sq, norm_pow, norm_real, norm_norm, norm_sq_eq]
+        rfl
+    _ ≤ ∑ _i : D, (L * M) ^ 2 := by
+        gcongr with i
+        exact coord_le i
+    _ = D.card * (L * M) ^ 2 := by simp
+    _ ≤ L * (L * M) ^ 2 := by grw [D.card_le_univ, hL]
+
 /-- Let `Q` be a unitary matrix and `O` the matrix of its columns in a set `D` of `s + 1` indices,
 out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
 over the `u` with entries of modulus at most `L^j` is at most `(L²)^(99 n (j+1))`. -/
@@ -723,18 +750,8 @@ private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq �
     simpa only [Φ, μ, h_coord, card_coe, D_card] using measurePreserving_normSq_prod_compl Q D
   let R : ℝ := L * (L * L ^ j) ^ 2
   let B : Set ({i : ι // i ∉ D} → ℂ) := closedBall 0 (L * L ^ j)
-  have box_subset : {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j} ⊆ Φ ⁻¹' Iic R ×ˢ B := fun u hu ↦ by
-    have coord_le (i : ι) : ‖(Q.valᴴ *ᵥ u) i‖ ≤ L * L ^ j := by
-      grw [norm_unitary_conjTranspose_mulVec_le Q hu i, hL]
-    refine ⟨?_, mem_closedBall_zero_iff.2
-      ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ coord_le i)⟩
-    calc ‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ = ∑ i : D, ‖(Q.valᴴ *ᵥ u) i‖ ^ 2 := by
-          rw [star_dotProduct_self_eq_norm_sq, norm_pow, norm_real, norm_norm, norm_sq_eq, h_coord]
-      _ ≤ ∑ _i : D, (L * L ^ j) ^ 2 := by
-          gcongr with i
-          exact coord_le i
-      _ = D.card * (L * L ^ j) ^ 2 := by simp
-      _ ≤ L * (L * L ^ j) ^ 2 := by grw [D.card_le_univ, hL]
+  have box_subset : {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j} ⊆ Φ ⁻¹' Iic R ×ˢ B := fun _ hu ↦
+    unitary_coord_mem_Iic_prod_closedBall Q D hL (by positivity) hu
   have hB : volume B = ENNReal.ofReal ((π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n)) := by
     have h_compl : card {i : ι // i ∉ D} = 3 * 𝔰.n := by simp [hcard, D_card]
     rw [New.volume_closedBall_pi_complex (by positivity), h_compl]
