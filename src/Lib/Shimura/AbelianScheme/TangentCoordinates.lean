@@ -166,15 +166,15 @@ lemma IsSqZeroExt.landsIn_of_comp (hψ : IsSqZeroExt ψ) {y : Spec C ⟶ X} {V :
   hψ.surjective_specMap.surj.forall.mpr h_in
 
 open MvPolynomial Algebra RingHom in
-/-- If f : X → S is smooth of relative dimension d, every point x of X has an open neighbourhood
-V on which some d functions are étale coordinates for f. -/
-lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f) :
-    ∃ V : X.Opens, ∃ z : Fin d → Γ(X, V), x ∈ V ∧ IsEtaleChart f V z := by
-  -- On affine opens `V` over `U` the map is étale over a polynomial ring; the images of the
-  -- variables are the coordinates, and étale means unique lifting along `ψ`.
-  obtain ⟨U, hU, V, hV, hx, hVU, h_smooth⟩ := hf.exists_isStandardSmoothOfRelativeDimension x
-  obtain ⟨g, hg, h_etale⟩ := h_smooth.exists_etale_mvPolynomial
-  refine ⟨V, g ∘ .X, hx, fun C C' ψ hψ t y l hy hyt hl ↦ ?_⟩
+/-- If an affine open `V` of `X` over an affine open `U` of `S` has its ring map factored through
+an étale homomorphism `g` from the polynomial ring in `d` variables over `Γ(S, U)`, then the images
+`g (.X i)` of the variables form an étale chart for `f` on `V`. -/
+private lemma isEtaleChart_of_etale_mvPolynomial {d : ℕ} {U : S.Opens} (hU : IsAffineOpen U)
+    {V : X.Opens} (hV : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U)
+    {g : MvPolynomial (Fin d) Γ(S, U) →+* Γ(X, V)}
+    (hg : g.comp MvPolynomial.C = (f.appLE U V hVU).hom) (h_etale : g.Etale) :
+    IsEtaleChart f V (g ∘ .X) := by
+  intro C C' ψ hψ t y l hy hyt hl
   -- A point `ρ` of `V` lies over `σ` and has coordinates `l` iff `ρ ∘ g` is evaluation at `(σ, l)`.
   have h_point_iff {C : CommRingCat} (ρ : Γ(X, V) ⟶ C) (σ : Γ(S, U) ⟶ C) (l : Fin d → C) :
       (map ρ ≫ hV.fromSpec) ≫ f = map σ ≫ hU.fromSpec ∧
@@ -216,6 +216,16 @@ lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f)
   obtain rfl : ⟨ρ'.hom, RingHom.congr_fun h_alg⟩ = ρ :=
     h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
   rfl
+
+/-- If f : X → S is smooth of relative dimension d, every point x of X has an open neighbourhood
+V on which some d functions are étale coordinates for f. -/
+lemma exists_isEtaleChart (x : X) {d : ℕ} (hf : SmoothOfRelativeDimension d f) :
+    ∃ V : X.Opens, ∃ z : Fin d → Γ(X, V), x ∈ V ∧ IsEtaleChart f V z := by
+  -- On affine opens `V` over `U` the map is étale over a polynomial ring; the images of the
+  -- variables are the coordinates, and étale means unique lifting along `ψ`.
+  obtain ⟨U, hU, V, hV, hx, hVU, h_smooth⟩ := hf.exists_isStandardSmoothOfRelativeDimension x
+  obtain ⟨g, hg, h_etale⟩ := h_smooth.exists_etale_mvPolynomial
+  exact ⟨V, g ∘ .X, hx, isEtaleChart_of_etale_mvPolynomial hU hV hVU hg h_etale⟩
 
 /-- The tangent coordinates `tangentCoords z` of the zero `C`-point of `A` are all zero. -/
 @[simp]
