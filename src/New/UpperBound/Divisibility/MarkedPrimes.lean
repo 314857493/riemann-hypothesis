@@ -154,19 +154,15 @@ lemma IsExceptional.m_dvd_orderOf (h : D.IsExceptional p) : D.m ∣ orderOf (D.p
   obtain ⟨e, (hm : D.m = 2 ^ (e + 1)), (hs : D.towerExp = (e + 1) * 22)⟩ := D.exists_m_eq_two_pow
   obtain ⟨(h_inert : chiK P.d p = -1), (h_not_pm_one : ¬D.IsPlusMinusOneModLifts p), -⟩ := h
   have h_not_dvd : ¬p ∣ P.q₁ 0 := by grind [not_dvd_q₁_mul_d_of_inert h_inert (s := 0)]
-  have h_pow : (-(p : ZMod (2 ^ (D.towerExp + 1)))) ^
-      orderOf (D.placeOfInt (-p)) = 1 := by
-    rw [← Int.cast_natCast, ← Int.cast_neg,
-      ← placeClass_placeOfInt (h_dvd := two_pow_dvd_q₁)
-        (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left,
-      ← Units.val_pow_eq_pow_val, ← map_pow, pow_orderOf_eq_one, map_one, Units.val_one]
   obtain ⟨h_sub, h_add⟩ : ¬2 ^ (e + 1) ∣ p - 1 ∧ ¬2 ^ (e + 1) ∣ p + 1 := by
     simpa [IsPlusMinusOneModLifts, hm] using h_not_pm_one
   -- Reduce to a power of two large enough for the dyadic order bound.
   have h_level : 2 ^ (e + 1 + e) ∣ 2 ^ (D.towerExp + 1) := pow_dvd_pow 2 (by omega)
   rw [hm]
-  exact (ZMod.two_pow_succ_dvd_orderOf_neg_natCast h_level h_sub h_add).trans
-    (orderOf_dvd_of_pow_eq_one h_pow)
+  refine dvd_trans ?_ (orderOf_map_dvd (P.placeClass two_pow_dvd_q₁) (D.placeOfInt (-p)))
+  rw [← orderOf_units, placeClass_placeOfInt (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left,
+    Int.cast_neg, Int.cast_natCast]
+  exact ZMod.two_pow_succ_dvd_orderOf_neg_natCast h_level h_sub h_add
 
 /-- For an exceptional prime `p`, no prime `w` of `E` above `p` is equal to its complex
 conjugate. -/
