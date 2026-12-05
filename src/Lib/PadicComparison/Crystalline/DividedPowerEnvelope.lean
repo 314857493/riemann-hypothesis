@@ -328,6 +328,75 @@ private lemma exists_algHom_dividedPower_succ_eq (E : CrysTest A) [Algebra B E] 
     map_natCast, map_neg] at hk ⊢
   linear_combination hk
 
+/-- For a prime `p`, a commutative ring `A`, `p`-torsion-free, `p`-complete `A`-algebras `B` and
+`E` with `E` a `B`-algebra, and a `B`-algebra `T` with `B`-basis `b` indexed by `I × ℕ` (with
+`0 : I`), if `j : T → E` is `B`-linear and bijective on `p`-adic completions with
+`j (b (a, n)) = u a * y n`, `u 0 = 1`, `(t - v) ^ n = n ! * y n` (`t ∈ B`, `v ∈ E`), and `q ∈ A`,
+`η, c : I → A` satisfy `q = p * η a * c a` for `a ≠ 0`, then `y 0 = 1`, restricting a `B`-linear
+endomorphism of `E` to `j (b (a, n))` is a bijection `End B E → (I × ℕ → E)`, and there exist a
+`B`-linear left inverse `κ : E → B` of `Algebra.linearMap B E` and `B`-linear endomorphisms `S`,
+`G` of `E`. Specifically, `S` sends `j (b (0, n))` to `-y (n + 1)` and scales `j (b (a, n))`
+(`a ≠ 0`) by `p * c a • v`, and `Algebra.linearMap B E ∘ (q • t • κ) - q • v • 1 = S ∘ G`. -/
+private lemma exists_shift_pd_line_factor (E : CrysTest A) [Algebra B E] [IsScalarTower A B E]
+    [Zero I] {b : Basis (I × ℕ) B T} {j : T →ₗ[B] E} (hj : IsCompletionBijective p j) {u : I → E}
+    {y : ℕ → E} {v : E.obj} {t : B.obj} {q : A} {η c : I → A}
+    (hb : ∀ (a : I) (n : ℕ), j (b (a, n)) = u a * y n)
+    (hy : ∀ n : ℕ, (algebraMap B E t - v) ^ n = n ! * y n) (hu_zero : u 0 = 1)
+    (hη : ∀ a : I, a ≠ 0 → q = p * η a * c a) :
+    y 0 = 1 ∧
+      Bijective (fun (f : End B E) (k : I × ℕ) ↦ f (j (b k))) ∧
+      ∃ (κ : E →ₗ[B] B) (S G : End B E), κ ∘ₗ Algebra.linearMap B E = .id ∧
+        (∀ n : ℕ, S (j (b (0, n))) = -y n.succ) ∧
+        (∀ (a : I) (n : ℕ), a ≠ 0 → S (j (b (a, n))) = p * c a • v * j (b (a, n))) ∧
+        Algebra.linearMap B E ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
+  classical
+  -- the completeness instances that `hj.linearMap_comp_bijective` needs below
+  have hE_complete : IsAdicComplete (Ideal.span {(p : B)}) E :=
+    isAdicComplete_over_base E.property.complete
+  have hB_complete : IsAdicComplete (Ideal.span {(p : B)}) B := B.property.complete
+  have hy_zero : y 0 = 1 := by simpa using (hy 0).symm
+  -- Linear maps from `T` to a complete module extend uniquely along `j`. `F g` is the endomorphism
+  -- of `E` with the values `g` on the basis; `κ` is the coefficient of `u 0 * y 0 = 1`.
+  have h_bij : Bijective (fun (f : End B E) (k : I × ℕ) ↦ f (j (b k))) :=
+    (b.constr B).symm.bijective.comp hj.linearMap_comp_bijective
+  choose F hF using h_bij.surjective
+  replace hF (g : I × ℕ → E) (k : I × ℕ) : F g (j (b k)) = g k := congrFun (hF g) k
+  obtain ⟨κ, hκ⟩ : ∃ κ : E →ₗ[B] B, ∀ x, κ (j x) = b.repr x (0, 0) := by
+    simpa [LinearMap.ext_iff] using hj.linearMap_comp_bijective.surjective (b.coord (0, 0))
+  let m : B →ₗ[B] E := Algebra.linearMap B E
+  -- `S` sends `y n` to `-y (n + 1)` and multiplies `u a * y n` by `(q / η a) * v` for `a ≠ 0`.
+  let S : End B E := F fun (a, n) ↦ if a = 0 then -y n.succ else p * c a • v * j (b (a, n))
+  -- `G` is read off from the identity `hG` below.
+  let G : End B E := F fun (a, n) ↦
+    if a = 0 then
+      -q • j ((n + 1 : B) • b (a, n) - match n with
+        | 0 => 0
+        | k + 1 => t • b (a, k))
+    else -η a • j (b (a, n))
+  have hκ_comp : κ ∘ₗ m = .id := by
+    simpa [hb, hu_zero, hy_zero, m, LinearMap.ext_ring_iff] using hκ (b (0, 0))
+  have hS_zero (n : ℕ) : S (j (b (0, n))) = -y n.succ := by simp [S, hF]
+  have hS_ne (a : I) (n : ℕ) (ha : a ≠ 0) : S (j (b (a, n))) = p * c a • v * j (b (a, n)) := by
+    simp [S, hF, ha]
+  -- Checked on the basis: for `a = 0` this rests on `v * y n = t * y n - (n + 1) * y (n + 1)`,
+  -- which `hy` gives after multiplying by `n !`; for `n = 0` the term `t` is supplied by `m`
+  -- instead of `S`.
+  have hG : m ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
+    refine h_bij.injective (funext fun (a, n) ↦ nsmul_right_injective n.factorial_ne_zero ?_)
+    have hy_succ : (algebraMap B E t - v) ^ (n + 1) = (n + 1) * n ! * y (n + 1) := by
+      simpa [factorial] using hy n.succ
+    -- for `a = 0` the identity uses `hy` and `hy_succ`; for `a ≠ 0` it is a ring identity
+    rcases n with _ | n <;> simp +zetaDelta [hF, hκ, apply_ite (F _)] <;> split_ifs with ha
+    · simp [smul_def', ha, hb, hu_zero, hy_zero]
+      grind
+    · simp [smul_def', hη a, ha, hb, hy_zero]
+      ring
+    · simp [smul_def', ha, hb, hu_zero]
+      grind
+    · simp [smul_def', hη a, ha, hb]
+      ring
+  exact ⟨hy_zero, h_bij, κ, S, G, hκ_comp, hS_zero, hS_ne, hG⟩
+
 /-- Let `E` have the topological `B`-basis `u a * y n` (via `j`), where `y n = (t - v) ^ n / n !`
 and `u 0 = 1`. Let `p ^ 3 ∣ q`, and let `γ` scale `v` by `q + 1` and each `u a` (`a ≠ 0`) by
 `η + 1` with `p η ∣ q`. Then there are a left inverse `κ` of the structure map `m : B → E` and
@@ -347,66 +416,27 @@ private lemma exists_shift_pd_line (E : CrysTest A) [Algebra B E] [IsScalarTower
   -- For `a ≠ 0`: `γ (u a) = (η a + 1) * u a` and `q = p * η a * c a`.
   choose! η hγu c hη using hγu
   obtain ⟨d, hd⟩ := hq_dvd
-  -- the completeness instances that `hj.linearMap_comp_bijective` needs below
-  have hE_complete : IsAdicComplete (Ideal.span {(p : B)}) E :=
-    isAdicComplete_over_base E.property.complete
-  have hB_complete : IsAdicComplete (Ideal.span {(p : B)}) B := B.property.complete
-  have hy_zero : y 0 = 1 := by simpa using (hy 0).symm
-  -- Linear maps from `T` to a complete module extend uniquely along `j`. `F g` is the endomorphism
-  -- of `E` with the values `g` on the basis; `κ` is the coefficient of `u 0 * y 0 = 1`.
-  have h_extend (g : I × ℕ → E) : ∃ f : E →ₗ[B] E, ∀ x, f (j x) = b.constr B g x := by
-    simpa [LinearMap.ext_iff] using hj.linearMap_comp_bijective.surjective (b.constr B g)
-  choose F hF using h_extend
-  obtain ⟨κ, hκ⟩ : ∃ κ : E →ₗ[B] B, ∀ x, κ (j x) = b.repr x (0, 0) := by
-    simpa [LinearMap.ext_iff] using hj.linearMap_comp_bijective.surjective (b.coord (0, 0))
-  let m : B →ₗ[B] E := Algebra.linearMap B E
-  -- `S` sends `y n` to `-y (n + 1)` and multiplies `u a * y n` by `(q / η a) * v` for `a ≠ 0`.
-  let S : End B E := F fun (a, n) ↦ if a = 0 then -y n.succ else p * c a • v * j (b (a, n))
-  -- `W` and `G` are read off from the identities `hS` and `hG` below.
-  let W : End B E := -F fun (a, n) ↦
-    if a = 0 then w n
-    else
-      c a • γ (u a) * (y n - γ v * match n with
-        | 0 => 0
-        | k + 1 => y k + p • w k)
-  let G : End B E := F fun (a, n) ↦
-    if a = 0 then
-      -q • j ((n + 1 : B) • b (a, n) - match n with
-        | 0 => 0
-        | k + 1 => t • b (a, k))
-    else -η a • j (b (a, n))
-  have hκ_comp : κ ∘ₗ m = .id := by
-    simpa [hb, hu_zero, hy_zero, m, LinearMap.ext_ring_iff] using hκ (b (0, 0))
-  -- Both identities below are checked on the basis. The first uses `hw`, and
-  -- `q = p * η a * c a` for `a ≠ 0`.
+  obtain ⟨hy_zero, h_bij, κ, S, G, hκ_comp, hS_zero, hS_ne, hG⟩ :=
+    exists_shift_pd_line_factor B E hj hb hy hu_zero hη
+  -- `W` is read off from the identity `hS` below, extending its basis values along `j`.
+  obtain ⟨W, hW⟩ := h_bij.surjective fun (a, n) ↦
+    -(if a = 0 then w n
+      else
+        c a • γ (u a) * (y n - γ v * match n with
+          | 0 => 0
+          | k + 1 => y k + p • w k))
+  -- Checked on the basis using `hw`, and `q = p * η a * c a` for `a ≠ 0`.
   have hS : γ.toLinearMap ∘ₗ S - S = q • v • (1 - (p : B) • W) := by
-    refine hj.linearMap_comp_bijective.injective (b.ext fun (a, n) ↦ ?_)
+    refine h_bij.injective (funext fun (a, n) ↦ ?_)
     -- four cases, `n = 0` or not and `a = 0` or not, each an identity in the ring `E`
-    rcases n with _ | n <;> simp +zetaDelta [hF] <;> split_ifs with ha
-    · simp [smul_def', hw, hd, hy_zero, ha, hb, hu_zero]
+    rcases n with _ | n <;> by_cases ha : a = 0 <;> simp [ha, congrFun hW, hS_zero, hS_ne]
+    · simp [smul_def', hw, hd, hy_zero, hb, hu_zero]
       ring
     · simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu]
       ring
-    · simp [smul_def', hw, hd, ha, hb, hu_zero]
+    · simp [smul_def', hw, hd, hb, hu_zero]
       ring
     · simp [smul_def', hη a, hb, hγv, ha, hγu, hw]
-      ring
-  -- For `a = 0` the second rests on `v * y n = t * y n - (n + 1) * y (n + 1)`, which `hy` gives
-  -- after multiplying by `n !`; for `n = 0` the term `t` is supplied by `m` instead of `S`.
-  have hG : m ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
-    refine hj.linearMap_comp_bijective.injective
-      (b.ext fun (a, n) ↦ nsmul_right_injective n.factorial_ne_zero ?_)
-    have hy_succ : (algebraMap B E t - v) ^ (n + 1) = (n + 1) * n ! * y (n + 1) := by
-      simpa [factorial] using hy n.succ
-    -- for `a = 0` the identity uses `hy` and `hy_succ`; for `a ≠ 0` it is a ring identity
-    rcases n with _ | n <;> simp +zetaDelta [hF, hκ, apply_ite (F _)] <;> split_ifs with ha
-    · simp [smul_def', hd, ha, hb, hu_zero, hy_zero]
-      grind
-    · simp [smul_def', hη a, ha, hb, hy_zero]
-      ring
-    · simp [smul_def', hd, ha, hb, hu_zero]
-      grind
-    · simp [smul_def', hη a, ha, hb]
       ring
   exact ⟨κ, S, W, G, hκ_comp, hS, hG⟩
 
