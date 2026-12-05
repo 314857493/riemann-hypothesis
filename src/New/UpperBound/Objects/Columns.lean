@@ -263,11 +263,14 @@ lemma liftFn_eq_residueDatum (f : Matrix n' n (P → ZMod N) → ℂ) :
   · congr!
     exact congrArg _ (dite_eq_left _)
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- The composite of `h.liftFn f` with the map sending `T` to the entrywise image of `vecToMatrix T`
 under `evalPlaces P` is a Schwartz–Bruhat function at `P`. -/
-instance isSchwartzBruhat_liftFn (f : Matrix n' n (P → ZMod N) → ℂ) :
+@[instance]
+theorem isSchwartzBruhat_liftFn (f : Matrix n' n (P → ZMod N) → ℂ) :
     IsSchwartzBruhat P (h.liftFn f ∘ fun T : n' × n → 𝔸f E ↦
       (vecToMatrix T).map (evalPlaces P)) := by
+  classical
   simpa [liftFn_eq_residueDatum] using
     isSchwartzBruhat_residueDatum (w := fun w : P ↦ w.val) _ (by grind [star_notMem])
 
