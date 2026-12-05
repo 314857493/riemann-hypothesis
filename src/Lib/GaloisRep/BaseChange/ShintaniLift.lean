@@ -59,6 +59,37 @@ at the reduction of `g` modulo `w`, and is `0` outside `GL n 𝒪_w`. -/
 noncomputable def inflateConj (χ : GL n (ResField w) → ℂ) (g : GL n (LocField w)) : ℂ :=
   if h : g ∈ intGL n Valued.v.integer then conj (χ (reduceGL ⟨g, h⟩)) else 0
 
+open scoped Classical in
+/-- For a representation `π` of `GL n (LocField w)` on a complex vector space `V` and a vector `v`
+fixed by the congruence subgroup `localCongruence n w 0`, the Hecke operator of `inflateConj χ`
+acts on `v` as the sum `∑ x, conj (χ x) • π (lift x) v` over lifts of `GL n (ResField w)`. -/
+private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (π : Representation ℂ (GL n (LocField w)) V) (χ : GL n (ResField w) → ℂ) {v : V}
+    (hv : v ∈ levelSpace π (localCongruence n w 0)) :
+    heckeFun π (localCongruence n w 0) (inflateConj χ) v =
+      ∑ x : GL n (ResField w),
+        conj (χ x) • π (Subtype.val (surjInv reduceGL_surjective x)) v := by
+  let lift : GL n (ResField w) → GL n (LocField w) := Subtype.val ∘ surjInv reduceGL_surjective
+  -- The cosets of the lifts modulo `localCongruence n w 0` are distinct and cover `GL n 𝒪_w`,
+  -- off which `inflateConj χ` is zero.
+  have h_right : ∀ (g : GL n (LocField w)) (k : localCongruence n w 0),
+      inflateConj χ (g * k) = inflateConj χ g := by
+    simp +contextual [inflateConj, mem_localCongruence_zero, mul_mem_cancel_right,
+      ← MulMemClass.mk_mul_mk]
+  have h_inj : Set.InjOn (fun x ↦ (lift x : GL n (LocField w) ⧸ localCongruence n w 0))
+      (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
+    simp +contextual [lift, surjInv_eq, Set.InjOn, inv_mul_eq_one, QuotientGroup.eq,
+      ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
+      mul_mem_cancel_left]
+  have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
+      ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
+        (lift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
+    simp +contextual [lift, surjInv_eq, inv_mul_eq_one, QuotientGroup.eq,
+      ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
+      mul_mem_cancel_left, inflateConj]
+  obtain ⟨-, h_eq⟩ := heckeFun_eq_sum (r := lift) (s := ⊤) h_right hv h_inj h_cover
+  simpa [lift, surjInv_eq, inflateConj] using h_eq
+
 /-- Let `K` be the forms of weight `κ` in `stdSpace E n` that are fixed by the kernel of reduction
 at the split place `w`. On `K ⊓ W`, for each subrepresentation `W`, the finite group
 `GL n (ResField w)` acts by some `ρ` such that the following holds for every `χ` and `v`, with `x`
@@ -107,25 +138,7 @@ lemma exists_representation_heckeFun_inflateConj (hw : w.IsSplit) {κ : Weight E
       rightRegular ℂ (Gf E n) (WeylIndex n κ.1 → ℂ) (ofSplitPlace hw k.val) v.val.val = v.val.val :=
     fun k hk ↦ congrArg Subtype.val (hK.le hv_K ⟨k, hk⟩)
   refine ⟨?_, (and_iff_right h_fixed).trans ?_⟩
-  · -- The cosets of the lifts modulo `localCongruence n w 0` are distinct and cover `GL n 𝒪_w`,
-    -- off which `inflateConj χ` is zero.
-    have h_right : ∀ (g : GL n (LocField w)) (k : localCongruence n w 0),
-        inflateConj χ (g * k) = inflateConj χ g := by
-      simp +contextual [inflateConj, mem_localCongruence_zero, mul_mem_cancel_right,
-        ← MulMemClass.mk_mul_mk]
-    have h_inj : Set.InjOn (fun x ↦ (lift x : GL n (LocField w) ⧸ localCongruence n w 0))
-        (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
-      simp +contextual [lift, surjInv_eq, Set.InjOn, inv_mul_eq_one, QuotientGroup.eq,
-        ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
-        mul_mem_cancel_left]
-    have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
-        ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
-          (lift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
-      simp +contextual [lift, surjInv_eq, inv_mul_eq_one, QuotientGroup.eq,
-        ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
-        mul_mem_cancel_left, inflateConj]
-    obtain ⟨-, h_eq⟩ := heckeFun_eq_sum (r := lift) (s := ⊤) h_right hv_K h_inj h_cover
-    simp [h_eq, lift, surjInv_eq, h_sum, inflateConj]
+  · simpa [lift, h_sum] using heckeFun_inflateConj_eq_sum π χ hv_K
   · simp [Subtype.ext_iff, h_sum, finsum_eq_sum_of_fintype]
     -- `π (lift x)` is right translation by `ofSplitPlace hw (lift x)` (definition of
     -- `formTranslation`)
