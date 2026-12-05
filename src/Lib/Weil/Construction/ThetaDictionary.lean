@@ -324,15 +324,18 @@ variable {b : (InfinitePlace E × n → ℂ) →L[ℂ] InfinitePlace E × n → 
 
 include hb
 
+omit [DecidableEq n] in
 /-- If `b` multiplies the coordinates at the place `w` by `conj (Φ w traceOne)`, the canonical
 multiplier `exp (π i R (b u, u))`, with `R` the Riemann form, at the real image `u` of `γ` is the
 inverse of the semicharacter at the finite image; `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. -/
 lemma canonicalMultiplier_realImage :
     canonicalMultiplier (fockForm (InfinitePlace E × n)) b (realImage γ) =
       (semichar (finiteImage γ))⁻¹ := by
+  classical
   rw [← neg_neg γ, map_neg, semichar_neg, realImage_neg,
     semichar_finiteImage (-γ) hb fockForm_apply, inv_inv]
 
+omit [DecidableEq n] in
 /-- If `b` multiplies the coordinates at the place `w` by `conj (Φ w traceOne)`, the normalized
 translation (the inverse of the canonical multiplier of `fockForm` times `thetaShift`) by the real
 image of `γ` is the signed translation. -/
@@ -459,6 +462,7 @@ lemma Space.isThetaFunction_vacElem :
   rw [← neg_neg γ, ← V.entireTheta_finHeisenbergOp,
     finHeisenbergOp_vacElem (mem_idealLattice.1 (neg_mem hγ))]
 
+omit [DecidableEq n] in
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by
 `conj (Φ w traceOne)`, where `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. A function `G` on
 `ℂ^(Φ × n)` is a theta function for the image `realLattice E n` of the lattice `𝔞₀ⁿ`, the standard

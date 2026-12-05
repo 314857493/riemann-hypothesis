@@ -909,6 +909,7 @@ private lemma resolutionLinearForm_realImage_smul_mem {I : Type} {w : I → P.E 
   rw [h_image, map_smul, resolutionLinearForm_realImage, smul_eq_mul, mul_left_comm, ← mul_assoc]
   exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
 
+omit [DecidableEq n] in
 /-- If continuous linear forms `A i` pull back the weighted Hermitian forms
 `m i.1 • C.hermitianForm` to the standard Fock form and map the real image of every `γ ∈ L` into
 the CM lattice `C.Λ`, then `∏ i, C.monomialSection (x i) ∘ A i` (with `monomialDeg (x i) = m i.1`)
