@@ -186,6 +186,43 @@ private lemma hasDerivAt_convolve_bump_comp_frameEquiv {E : Type*} [NormedAddCom
     simp only [h_conv, Function.comp_apply, LinearMap.sum_apply, LinearMap.smul_apply, map_sum,
       map_smul, Finset.sum_apply, Pi.smul_apply]
 
+omit h_gap in
+/-- Right-derivative law for the smeared bump kernels in `exists_derivative_kernels`. Given
+integrability of `idem g = l.formalDegree * l.dsCoeffInFrame g`, for any bump `β`, any bounded
+measurable `F` fixed by right convolution with `idem`, and any curve `γ` with `γ' t = γ t * Z`,
+the convolution `convolve F (X w) ∘ γ` differentiates at `t` to
+`∑ a, ∑ b, Z a b • convolve F (X ((a, b) :: w)) (γ t)`, where `X w` is `l.formalDegree` times the
+pullback along `frameEquiv` of `smear l.dsCoeffSmooth.val` applied to the word derivative of `β`. -/
+private lemma hasDerivAt_convolve_smear_word
+    (idem_int : Integrable (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g))
+    (β : Bumps ε) {F : 𝔰.G₁ → EuclideanSpace ℂ I} (hF : IsBoundedMeasurable F)
+    (F_conv : convolve F (fun g : 𝔰.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F)
+    (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) {γ : ℝ → 𝔰.G₁}
+    {Z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ} {t : ℝ}
+    (hZ : HasDerivAt (fun s : ℝ ↦ (γ s : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)) (γ t * Z) t) :
+    let X (w' : List (𝔰.BesselIndex × 𝔰.BesselIndex)) (g : 𝔰.G₁) : ℂ :=
+      l.formalDegree * (smear l.dsCoeffSmooth.val : Bumps ε →ₗ[ℂ] USign ε → ℂ)
+        ((bumpDeriv.adTwist p.matrix⁻¹).word w' β) (frameEquiv g)
+    HasDerivAt (convolve F (X w) ∘ γ)
+      (∑ a : 𝔰.BesselIndex, ∑ b : 𝔰.BesselIndex,
+        Z a b • convolve F (X ((a, b) :: w)) (γ t)) t := by
+  intro X
+  let idem : 𝔰.G₁ → ℂ := fun g ↦ l.formalDegree * l.dsCoeffInFrame g
+  let bump (w' : List (𝔰.BesselIndex × 𝔰.BesselIndex)) : Bumps ε :=
+    (bumpDeriv.adTwist p.matrix⁻¹).word w' β
+  have F_cont : Continuous F := F_conv ▸ hF.continuous_convolve idem_int
+  -- `F * X w = F * bump w`; differentiate the pullback of `bump w` along `γ`, where `E a b`
+  -- prepends `(a, b)` to `w`.
+  have FX_eq (w' : List (𝔰.BesselIndex × 𝔰.BesselIndex)) :
+      convolve F (X w') = convolve F ((bump w' : USign ε → ℂ) ∘ frameEquiv) := by
+    have h_int : Integrable ((bump w' : USign ε → ℂ) ∘ frameEquiv) :=
+      measurePreserving_frameEquiv.integrable_comp_of_integrable (bump w').prop.integrable
+    have hX_eq : convolve idem ((bump w' : USign ε → ℂ) ∘ frameEquiv) = X w' :=
+      convolve_formalDegree_mul_dsCoeffInFrame_comp_frameEquiv l (bump w')
+    rw [← hX_eq, ← hF.convolve_assoc idem_int h_int, F_conv]
+  simp_rw [FX_eq]
+  exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont (bump w) hZ
+
 /-- Let `l = 2λ` be a doubled Harish-Chandra parameter of large gap with entries bounded by `L`,
 `c_λ = l.dsCoeffInFrame` the coefficient on `G₁` of its discrete series, `deg = l.formalDegree` the
 formal degree, and `r = 𝔰.r` the size of the matrices of `G₁`. To each word `w` in the matrix units
@@ -244,16 +281,8 @@ theorem exists_derivative_kernels
       rw [h_gap.norm_sq_eq_formalDegree_mul_integral, ← integral_comp_frameEquiv (J := 𝔰.J₁)]
       simp [X, x_eq, field, mul_pow, integral_const_mul]
     grw [← norm_sq, x_le, pow_mul']
-  · -- `F * X w = F * bump w`; differentiate the pullback of `bump w` along `γ`, where `E a b`
-    -- prepends `(a, b)` to `w`.
-    rw [X_nil] at F_conv
-    have F_cont : Continuous F := by
-      simpa only [F_conv] using hF.continuous_convolve idem_int
-    have FX_eq (w : List (𝔰.BesselIndex × 𝔰.BesselIndex)) :
-        convolve F (X w) = convolve F ((bump w : USign ε → ℂ) ∘ π) := by
-      rw [← X_eq, ← hF.convolve_assoc idem_int (bump_int w), F_conv]
-    simp_rw [FX_eq]
-    exact hasDerivAt_convolve_bump_comp_frameEquiv F_cont (bump w) hZ
+  · rw [X_nil] at F_conv
+    exact hasDerivAt_convolve_smear_word idem_int β hF F_conv w hZ
 
 end Kernels
 
