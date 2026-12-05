@@ -147,11 +147,6 @@ lemma exists_riemannForm_periods_eq_sign :
   have abs_im : |(conj L.ω₁ * L.ω₂).im| = L.area := rfl
   simpa [riemannForm_hermitianForm, div_eq_iff (area_pos L).ne'] using eq_or_eq_neg_of_abs_eq abs_im
 
-/-- A half-lattice vector `(m ω₁ + n ω₂)/2` lies in `L.lattice` iff both `m` and `n` are even. -/
-lemma half_mem_lattice_iff_even (m n : ℤ) :
-    (m * L.ω₁ + n * L.ω₂) / 2 ∈ L.lattice ↔ Even m ∧ Even n := by
-  simp [even_iff_two_dvd]
-
 variable {L}
 
 open scoped Classical in
@@ -173,7 +168,7 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
       ring
     have h_sum : (a * L.ω₁ + b * L.ω₂ + (c * L.ω₁ + d * L.ω₂)) / 2 ∈ L.lattice ↔
         Even (a + c) ∧ Even (b + d) := by
-      rw [← half_mem_lattice_iff_even]
+      rw [← L.div_two_mem_lattice_iff]
       push_cast
       ring_nf
     have h_parity : ((if Even (a + c) ∧ Even (b + d) then 1 else -1) : ℂ) =
@@ -181,7 +176,7 @@ instance isAppellHumbert_hermitianForm : IsAppellHumbert L.hermitianForm (sigmaS
           (if Even ((c * b - d * a) * k) then 1 else -1) := by
       grind [Int.even_add, Int.even_sub]
     rw [h_det, ofReal_intCast, mul_comm (_ * I), exp_intCast_mul, exp_pi_mul_I]
-    simpa only [sigmaSign, h_sum, half_mem_lattice_iff_even, neg_one_zpow_eq_ite] using h_parity
+    simpa only [sigmaSign, h_sum, L.div_two_mem_lattice_iff, neg_one_zpow_eq_ite] using h_parity
 
 /-- If multiplication by the complex number a maps the lattice of L into the lattice of M, then
 a·ā·area(L) = N·area(M) for some natural number N. -/
@@ -430,7 +425,7 @@ lemma theta_half_period_eq_neg (hf : f ∈ L.hermitianForm.thetaSpace (sigmaSign
   set l : ℂ := m * L.ω₁ + L.ω₂
   have l_mem : l ∈ L.lattice := mem_lattice.2 ⟨m, 1, by simp [l]⟩
   have half_notMem : l / 2 ∉ L.lattice := by
-    simpa [l] using (half_mem_lattice_iff_even L m 1).not
+    simpa [l] using (L.div_two_mem_lattice_iff m 1).not
   have exponent_eq : L.hermitianForm l (-(l / 2)) + L.hermitianForm l l / 2 = 0 := by simp; ring
   have functional_eq : f (l / 2) = sigmaSign L l *
       exp (L.hermitianForm l (-(l / 2)) + L.hermitianForm l l / 2) * f (-(l / 2)) := by
