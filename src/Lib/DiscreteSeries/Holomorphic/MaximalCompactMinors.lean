@@ -301,18 +301,12 @@ private lemma weightMinors_eq_principalMinorProd {x : Matrix n n ℂ} (hx : x.de
   have h_bound (a : n) : -(N : ℤ) ≤ w a ∧ w a ≤ N := by
     have ha : (w a).natAbs ≤ N := le_sup (f := fun a ↦ (w a).natAbs) (mem_univ a)
     omega
-  have h_supp :
-      (fun t : ℤ ↦ New.principalMinor x (t ≤ w ·) / if t ≤ 0 then x.det else 1).mulSupport ⊆
-        (Ioc (-(N : ℤ)) N : Finset ℤ) := by
-    refine Function.mulSupport_subset_iff'.2 fun t ht ↦ ?_
-    simp only [mem_coe, mem_Ioc, not_and_or, not_lt, not_le] at ht
-    rcases ht with ht | ht
-    · rw [principalMinor_of_forall fun a ↦ ht.trans (h_bound a).1]
-      simp [show t ≤ 0 by omega, hx]
-    · rw [principalMinor_of_forall_not fun a ↦ not_le.2 ((h_bound a).2.trans_lt ht)]
-      simp [show ¬(t ≤ 0) by omega]
-  rw [weightMinors, finprod_eq_prod_of_mulSupport_subset _ h_supp, principalMinorProd_def]
-  exact prod_congr rfl fun t _ ↦ by rw [h_minor]
+  -- The nonpositive levels contribute exactly N factors of the determinant.
+  rw [weightMinors_eq_det_zpow_mul_prod hx _ _ h_bound, principalMinorProd_def,
+    prod_div_distrib, ← prod_filter, Ioc_filter_le_of_le_right (Int.natCast_nonneg N), prod_const]
+  rw [Int.card_Ioc, sub_neg_eq_add, zero_add, Int.toNat_natCast, _root_.zpow_neg,
+    zpow_natCast, div_eq_mul_inv, mul_comm]
+  exact congrArg (· * (x.det ^ N)⁻¹) (prod_congr rfl fun t _ ↦ h_minor t)
 
 /-- Let `o` be injective and `w` dominant within each block of `ε` (`New.IsKDominant ε o w`:
 `w j ≤ w i` whenever `ε i = ε j` and `o i < o j`). Here `weightMinors w g` is the product over
