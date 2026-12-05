@@ -169,6 +169,8 @@ private lemma heckeFun_eq_smul_of_isUnitary {m : Type} [Fintype m] [DecidableEq 
       B g (heckeFun ρ.ρ (localIntGL m w) c y) = μ * B g y) :
     heckeFun ρ.ρ (localIntGL m w) c g = μ • g := by
   let K : Subgroup (GL m (LocField w)) := localIntGL m w
+  -- Let `T` be the Hecke operator of `c` and `T'` its adjoint, which commutes with `T` on
+  -- spherical vectors.
   let T : Module.End ℂ ρ := heckeFun ρ.ρ K c
   let T' : Module.End ℂ ρ := heckeFun ρ.ρ K fun a ↦ starRingEnd ℂ (c a⁻¹)
   have hbi' : IsHeckeFunction K _ := (hbi.heckeFun_adjoint B hg hB.map_map_eq hg).1
@@ -228,10 +230,10 @@ lemma exists_hasHeckePolyAt {ϖ : (LocField w)ˣ} (he : IsEigenform f.val P)
       Multiset.prod_X_sub_X_eq_sum_esymm]
     simp [roots, t, heckePoly, mul_div_cancel₀, mul_assoc, (zero_lt_one.trans w.one_lt_q).ne']
   -- Satake's formula says that `B g (T y) = t j * B g y` for spherical `y`.
-  refine heckeFun_eq_smul_of_isUnitary hB (isHeckeFunction_basicDoubleCoset j) hg fun y hy ↦ ?_
+  have hbi : IsHeckeFunction (A := ℂ) K _ := isHeckeFunction_basicDoubleCoset j
+  refine heckeFun_eq_smul_of_isUnitary hB hbi hg fun y hy ↦ ?_
   change B g (heckeGL ρ.ρ j y) = t j * B g y
-  rw [B_g (heckeGL ρ.ρ j y) ((isHeckeFunction_basicDoubleCoset j).heckeFun_mem hy), B_g y hy,
-    ← partialHecke_zero_eq_heckeGL]
+  rw [B_g (heckeGL ρ.ρ j y) (hbi.heckeFun_mem hy), B_g y hy, ← partialHecke_zero_eq_heckeGL]
   exact hexp.apply_partialHecke hϖ hy bot_le j
 
 /-- Let `f` be a pro-`p` Iwahori eigenvector at `w` with eigencharacter `torusChar ξ`. If
