@@ -909,48 +909,42 @@ private lemma resolutionLinearForm_realImage_smul_mem {I : Type} {w : I → P.E 
   rw [h_image, map_smul, resolutionLinearForm_realImage, smul_eq_mul, mul_left_comm, ← mul_assoc]
   exact mul_sum_mul_conj_mem_lattice ha (hγ i.2) (hw i.1)
 
-/-- If the linear forms `A i = resolutionLinearForm (b / P.areaScale) w i` pull back the weighted
-Hermitian forms `m i.1 • C.hermitianForm` to the standard Fock form, and `b δ̄ ∈ C.Λ` with each
-`w j` integral, then `∏ i, C.monomialSection (x i) ∘ A i` is a theta function for the lattice
-`δ̄ 𝔞₀ⁿ`. -/
-private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {w : I → P.E s}
-    {m : I → ℕ} {δ : 𝓞 P.K} (hw : ∀ j : I, finiteImage w j ∈ Ô (P.E s))
+/-- If continuous linear forms `A i` pull back the weighted Hermitian forms
+`m i.1 • C.hermitianForm` to the standard Fock form and map the real image of every `γ ∈ L` into
+the CM lattice `C.Λ`, then `∏ i, C.monomialSection (x i) ∘ A i` (with `monomialDeg (x i) = m i.1`)
+is a theta function for `L`. -/
+private lemma isThetaFunction_prod_monomialSection {I : Type} [Fintype I] {m : I → ℕ}
     {x : I × n → ℕ × ℕ × ℕ} (hx : ∀ i : I × n, CMLattice.monomialDeg (x i) = m i.1)
-    {C : CMLattice P.d} {b : ℂ} (ha : b * conj (δ : ℂ) ∈ C.Λ)
+    {C : CMLattice P.d} {L : AddSubgroup (n → P.E s)}
+    (A : I × n → (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ)
     (hB : ∀ u v : InfinitePlace (P.E s) × n → ℂ,
-      (∑ i : I × n, pullForm (resolutionLinearForm (b / P.areaScale) w i)
-        (m i.1 • C.hermitianForm)) u v = star u ⬝ᵥ v) :
-    IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n)
-      (∏ i : I × n, C.monomialSection (x i) ∘ resolutionLinearForm (b / P.areaScale) w i) := by
-  let A (i : I × n) : (InfinitePlace (P.E s) × n → ℂ) →L[ℂ] ℂ :=
-    resolutionLinearForm (b / P.areaScale) w i
-  let B : RealComplexForm (InfinitePlace (P.E s) × n → ℂ) :=
-    ∑ i, pullForm (A i) (m i.1 • C.hermitianForm)
-  let S : (InfinitePlace (P.E s) × n → ℂ) → ℂ := ∏ i, C.monomialSection (x i) ∘ A i
+      (∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm)) u v = star u ⬝ᵥ v)
+    (hA : ∀ γ ∈ L, ∀ i : I × n, A i (realImage γ) ∈ C.Λ) :
+    IsThetaFunction L (∏ i : I × n, C.monomialSection (x i) ∘ A i) := by
   have h_shift (i : I × n) (l : ℂ) (hl : l ∈ C.Λ) :
       C.twistedTranslate (m i.1) l (C.monomialSection (x i)) =
         C.multiplier l ^ m i.1 • C.monomialSection (x i) := by
     rw [← hx]
     exact thetaShift_of_mem (C.monomialSection_mem (x i)) hl
-  have hS_diff : Differentiable ℂ S := by
-    have hS : S = fun z ↦ ∏ i, C.monomialSection (x i) (A i z) := by
+  have hS_diff : Differentiable ℂ (∏ i : I × n, C.monomialSection (x i) ∘ A i) := by
+    have hS : (∏ i : I × n, C.monomialSection (x i) ∘ A i) =
+        fun z ↦ ∏ i : I × n, C.monomialSection (x i) (A i z) := by
       ext z
-      simp [S]
+      simp
     rw [hS]
     fun_prop
-  have h_form : fockForm (InfinitePlace (P.E s) × n) = B :=
+  have h_form : fockForm (InfinitePlace (P.E s) × n) =
+      ∑ i : I × n, pullForm (A i) (m i.1 • C.hermitianForm) :=
     ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ (hB u v).symm
-  refine ⟨hS_diff, ?_⟩
-  rintro - ⟨γ, hγ, rfl⟩
+  refine ⟨hS_diff, fun γ hγ ↦ ?_⟩
   have h_traceOne (v : P.Φ s) : Φ v (WeilData.traceOne : P.E s) = quadGen P.d := by
     rw [P.traceOne_eq_betaKInE]
     exact P.phi_algebraMap s v _
   rw [← normalizedShift_realImage (b := conj (quadGen P.d) • 1) (fun u x ↦ by
     rw [h_traceOne, _root_.smul_apply, one_apply_eq_self, Pi.smul_apply, smul_eq_mul]),
     h_form]
-  -- The forms `A i` take the real image of `δ̄ 𝔞₀ⁿ` to periods.
-  exact normalizedShift_prod_comp_of_mem_lattice h_shift A
-    (resolutionLinearForm_realImage_smul_mem hw ha hγ)
+  -- The forms `A i` take the real image of `L` to periods.
+  exact normalizedShift_prod_comp_of_mem_lattice h_shift A (hA γ hγ)
 
 /-- Let `V` be a standard space (signs `1`, point the identity). Let `δ δ̄ = N ≠ 0` for an integer
 `δ` of `K`, and let `w` be a tight frame of length `M` with multiplicities `m`. Let
@@ -995,7 +989,9 @@ lemma exists_isResolutionProduct_of_isTightFrame (V : Space (P.E s) n ε) [hV : 
   let S : (InfinitePlace (P.E s) × n → ℂ) → ℂ := ∏ i, C.monomialSection (x i) ∘ A i
   have hS_theta :
       IsThetaFunction (star (algebraMap P.K (P.E s) δ) • idealLattice (P.E s) n) S :=
-    isThetaFunction_prod_monomialSection hw.finiteImage_mem hx ha hB
+    isThetaFunction_prod_monomialSection hx A hB <| by
+      rintro - ⟨γ, hγ, rfl⟩
+      exact resolutionLinearForm_realImage_smul_mem hw.finiteImage_mem ha hγ
   have hN_E : algebraMap P.K (P.E s) δ * star (algebraMap P.K (P.E s) δ) = N :=
     (Φ 1).injective <| by
       rw [map_mul, ← map_star_CM, P.phi_algebraMap s 1, P.phi_algebraMap s 1, coe_star_eq_conj,
