@@ -920,23 +920,6 @@ private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
       _ = 1 := by rw [h_sq, sub_zero]
   rw [← mul_assoc, h_cancel, one_mul]
 
-/-- The twist fixes the origin of the disc `true`: `1 - twist` kills the map sending the point to
-that origin. -/
-private lemma PerfectLine.origin_comp_oneSub_discTwist_eq_zero [ThePrime p] :
-    origin ⟨true⟩ ≫ oneSub (discTwist (epsPow (p := p))) = 0 := by
-  refine freeAb.hom_ext fun c t ↦ ?_
-  let z : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
-  let z' : twoDiscs.obj c :=
-    ⟨⟨true⟩, ⟨discTwist epsPow ⟨true⟩ ≫ evalZero (tilt.obj c)⟩⟩
-  have ho : ((origin ⟨true⟩).app c).hom (.of t) = .of z := freeAb.desc_of ..
-  have hd : ((oneSub (discTwist epsPow)).app c).hom (.of z) = .of z - .of z' :=
-    freeAb.desc_of ..
-  have hz : z' = z := by
-    exact congrArg (fun w ↦ (⟨⟨true⟩, ⟨w⟩⟩ : twoDiscs.obj c))
-      (charTwist_comp_evalZero ..)
-  change ((oneSub (discTwist epsPow)).app c).hom (((origin ⟨true⟩).app c).hom (.of t)) = 0
-  erw [ho, hd, hz, sub_self]
-
 /-- Let `one : ℤ[disc] → R[1/p]` send every point of the disc to `1`. Then the map from the point to
 `R[1/p]` through the origin of the disc `true` and `one` is a unit for the multiplication of
 `R[1/p]`. -/
@@ -1148,7 +1131,7 @@ private lemma projSpace.exists_isTodaCancellation_unitsExtClass
   -- of the disc `true`, `f = projFirst ≫ ℤ[a]` and `α` minus `torusMap` read in the units; the last
   -- of its four squares says that `Gm.ofCoord` commutes with `proj`.
   obtain ⟨B, K, j, y, ω, h_toda⟩ := exists_isTodaCancellation (oneSub_comp_gluing epsPow)
-    (origin ⟨true⟩) origin_comp_oneSub_discTwist_eq_zero
+    (origin ⟨true⟩) (origin_comp_oneSub_discTwist_eq_zero epsPow ⟨true⟩)
     ((relFreeAb.shortExact unimodular).2.map_of_exact (restrictAlong _)) shortExact_oneSubMu.2
     (f := projFirst ≫ freeAb.map (A ≫ whiskerRight proj _))
     (α := (-torusMap A hA_inv) ≫ whiskerLeft _ Gm.ofCoord) (κ := κ)

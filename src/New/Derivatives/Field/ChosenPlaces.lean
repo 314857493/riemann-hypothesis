@@ -129,6 +129,7 @@ degree one. -/
 lemma q_eq_levelPrime (hw : ↑(D.levelPrime i) ∈ w.asIdeal) : w.q = D.levelPrime i :=
   q_eq_of_modEq_one (D.levelPrime_modEq_one i) hw
 
+/-- Only finitely many finite places of `D.E` divide `D.piM`. -/
 lemma finite_isChosen : {w : FinPlace D.E | D.IsChosen w}.Finite := by
   simp [IsChosen, ← dvd_span_singleton, finite_factors]
 
@@ -149,6 +150,7 @@ lemma exists_mulChar_orderOf_eq_sq_of_isChosen (hw : D.IsChosen w) :
 def chiMLocalRoot (h : D.IsChosen w) : MulChar (ResField w) ℂ :=
   (D.exists_mulChar_orderOf_eq_sq_of_isChosen h).choose
 
+/-- At a chosen place `w`, the character `D.chiMLocalRoot hw` has order `q₂ ^ 2`. -/
 lemma orderOf_chiMLocalRoot (hw : D.IsChosen w) :
     orderOf (D.chiMLocalRoot hw) = P.q₂ D.towerExp ^ 2 :=
   (D.exists_mulChar_orderOf_eq_sq_of_isChosen hw).choose_spec
@@ -164,10 +166,12 @@ q₂². -/
 lemma chiMLocal_of_isChosen (hw : D.IsChosen w) :
     D.chiMLocal w = D.chiMLocalRoot hw ^ P.q₂ D.towerExp := dite_eq_left hw
 
+/-- At a chosen place `w`, the residue character `D.chiMLocal w` has order `q₂`. -/
 lemma orderOf_chiMLocal (hw : D.IsChosen w) : orderOf (D.chiMLocal w) = P.q₂ D.towerExp := by
   rw [D.chiMLocal_of_isChosen hw, orderOf_pow' _ (NeZero.ne _), D.orderOf_chiMLocalRoot hw, sq,
     Nat.gcd_mul_left_left, Nat.mul_div_cancel _ (NeZero.pos _)]
 
+/-- Outside the chosen places, the residue character `D.chiMLocal w` is trivial. -/
 @[simp]
 lemma chiMLocal_eq_one_of_not_isChosen (hw : ¬D.IsChosen w) : D.chiMLocal w = 1 := dite_eq_right hw
 
@@ -253,10 +257,12 @@ def chiZero : AutChar D.E := (D.exists_char_hasWeight 1 0).choose
 (`New.Data.chiMLocal`). -/
 def chiM : AutChar D.E := (D.exists_char_hasWeight 0 1).choose
 
+/-- The character `D.chiZero` has weight `-D.liftWeight 0` and trivial tame part. -/
 lemma chiZero_hasWeight :
     D.chiZero.HasWeight (fun v : InfinitePlace D.E ↦ -D.liftWeight 0 v) 1 := by
   simpa [chiZero] using (D.exists_char_hasWeight 1 0).choose_spec
 
+/-- The character `D.chiM` has weight `0` and tame part `D.chiMLocal`. -/
 lemma chiM_hasWeight : D.chiM.HasWeight 0 D.chiMLocal := by
   simpa [chiM, Pi.zero_def] using (D.exists_char_hasWeight 0 1).choose_spec
 
