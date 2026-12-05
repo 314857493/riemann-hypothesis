@@ -392,13 +392,12 @@ private lemma hasSchurBound_and_exists_hasLocalBounds (v : D.Φ)
     {I : Type} [Fintype I] [DecidableEq I] [Nonempty I]
     {rep : U (1 : Matrix D.shape.κ D.shape.κ ℂ) →* unitaryGroup I ℂ}
     (h_irred : ∀ M : Matrix I I ℂ, (∀ h : U 1, Commute M (rep h).val) → M ∈ Set.range (scalar I))
-    {F : C(D.shape.G₁, EuclideanSpace ℂ I)}
+    {F : C(D.shape.G₁, EuclideanSpace ℂ I)} (hF : IsBesselFunction rep F)
     (hF_fix : convolve F (fun g : D.shape.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F)
     (h_tail : IsCutPair D.b D.f rep (FullOrCut.select F (besselCut D.b F))) :
     (∀ (P : ℝ), D.b ^ 5 ≤ P → HasSchurBound F rep P (.ofReal l.formalDegree⁻¹ * card I)) ∧
       ∃ J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ,
         HasLocalBounds D.b (besselCut D.b F) l.formalDegree J := by
-  have hF : IsBesselFunction rep F := h_tail.isBesselFunction .full
   have hF_int : Integrable F besselQuotMeasure := h_tail.integrable .full
   have hF_norm : ∫⁻ y : D.shape.G₁, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I :=
     h_tail.lintegral_sq_full_eq
@@ -462,8 +461,9 @@ lemma exists_besselSystem (v : D.Φ) :
       (hb_large := D.le_of_hasLogBound) (hr := D.nat_le_of_hasLogBound)
       (hm := D.exponent_add_le_mul_sq_r) (hL_le := D.le_of_hasLogBound)
       (hf := D.nat_le_of_hasLogBound)
+  have hF : IsBesselFunction rep F := h_tail.isBesselFunction .full
   obtain ⟨h_schur, J, h_band⟩ :=
-    D.hasSchurBound_and_exists_hasLocalBounds v rfl h_abs h_gap h_deg_pos h_deg h_irred hF_fix
+    D.hasSchurBound_and_exists_hasLocalBounds v rfl h_abs h_gap h_deg_pos h_deg h_irred hF hF_fix
       h_tail
   refine ⟨{
       Index := I, besselFn := FullOrCut.select F (besselCut D.b F),
@@ -473,8 +473,7 @@ lemma exists_besselSystem (v : D.Φ) :
       deg_eq := h_deg, exists_conj_rep_eq_schur := ⟨C.val, C⁻¹.val, C.mul_inv, C.inv_mul, hC⟩,
       exists_eq_besselAverage :=
         ⟨c, x, e, fun y ↦ ⟨integrable_besselIntegrand x h_cont he h_gap y, hF_eq y⟩⟩,
-      integral_dsKernel_mul :=
-        (h_tail.isBesselFunction .full).integral_dsKernel_mul_eq_of_convolve_eq h_gap hF_fix }⟩
+      integral_dsKernel_mul := hF.integral_dsKernel_mul_eq_of_convolve_eq h_gap hF_fix }⟩
 
 end BesselSystemExists
 
