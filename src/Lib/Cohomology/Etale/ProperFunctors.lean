@@ -136,6 +136,8 @@ lemma TestCohomology.mayer_vietoris_injective_of_sub_surjective (hUW : U ≤ W) 
   have h_le : U.whisker testIncl ⊔ V.whisker testIncl ≤ W.whisker testIncl :=
     sup_le (fun A ↦ hUW (testIncl.obj A)) fun A ↦ hVW (testIncl.obj A)
   have h_exact := (U.whisker testIncl).shortExact_mayerVietorisShortComplex (V.whisker testIncl)
+  change ShortComplex.ShortExact ⟨Limits.biprod.lift (freeAb.map _) (-freeAb.map _),
+    Limits.biprod.desc (freeAb.map _) (freeAb.map _), _⟩ at h_exact
   -- Surjectivity in the preceding degree makes the connecting map into degree `n` vanish.
   have h_inj : Injective ((contravariant h_exact (locConstCoeff Λ)).f n) := by
     refine h_exact.precomp_mk₀_g_injective (locConstCoeff Λ) fun m hm z ↦ ?_
