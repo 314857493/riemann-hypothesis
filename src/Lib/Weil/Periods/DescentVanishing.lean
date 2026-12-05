@@ -558,6 +558,7 @@ lemma exists_movedFrame_eq [WeilData E] {h : G E (1 : n → ℤˣ)}
     exact Matrix.ext fun i j ↦ Prod.ext rfl (hdX i j)
   exact ⟨γInv⁻¹, inv_mem hd_mem, by rw [movedFrame, inv_inv, h_frame, movedFrame]⟩
 
+omit [DecidableEq n] [DecidableEq n₁] in
 /-- The characters `ψ_u` separate frames away from `T` and its conjugates: two frames with the same
 values `frameChar T` agree once their components at these places are removed, that is, after
 multiplying by `1 - idemAdele T.conjClosure`, where `idemAdele T.conjClosure` is `1` at these places
@@ -565,6 +566,7 @@ and `0` elsewhere. -/
 lemma smul_eq_of_frameChar_eq [WeilData E] {T : Set (FinPlace E)} {x x' : Matrix n n₁ (𝔸 E)}
     (h_char_eq : frameChar T x = frameChar T x') :
     (1 - idemAdele T.conjClosure) • x = (1 - idemAdele T.conjClosure) • x' := by
+  classical
   ext p q : 1
   set e : 𝔸 E := 1 - idemAdele T.conjClosure with he
   -- Test with the `u` supported at the entry `(p, q)`, and use that `ψ` is non-degenerate.
