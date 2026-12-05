@@ -372,12 +372,8 @@ lemma weylRep_map {κ : T → ℕ → ℕ} {e : T → ℤ} (f : R →+* S) (g : 
   rw [Matrix.map_smul' (hf := map_mul f), schur_map .refl]
   refine congrArg (· • _) ?_
   change ((∏ τ, (GeneralLinearGroup.map f (g τ)).det ^ e τ : Sˣ) : S) =
-    ((Units.map f.toMonoidHom (∏ τ, (g τ).det ^ e τ) : Sˣ) : S)
-  refine congrArg Units.val ?_
-  rw [map_prod]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [map_zpow]
-  exact congrArg (· ^ e τ) (Units.ext (f.map_det (g τ).val).symm)
+    ((Units.map f (∏ τ, (g τ).det ^ e τ) : Sˣ) : S)
+  simp only [GeneralLinearGroup.map_det, map_prod, map_zpow]
 
 /-- Integrality: if every g_τ is an invertible matrix over the subring A (with inverse over A,
 `New.intGL`), then every entry of `New.weylRep` κ e g lies in A. -/

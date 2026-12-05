@@ -671,6 +671,25 @@ lemma IsLaplaceDatum.norm_snd_sq (hj : IsLaplaceDatum l k j τ B e φ) (s : S) :
   linarith [norm_sub_one_sq (j s).1, norm_sub_one_sq (j s).2,
     congrArg Complex.re (hj.trace_eq s)]
 
+/-- If at `t : S` the noncompact parts of `j t` satisfy `‖y‖² + ‖y'‖² ≤ r²` and the `X`-block of
+`(subOnePair j t).1` has norm at most `r`, then both components of `subOnePair j t` have Frobenius
+norm at most `4 r`. -/
+private lemma IsLaplaceDatum.norm_subOnePair_le_four_mul
+    (hj : IsLaplaceDatum l k j τ B e φ) {r : ℝ} (hB : 1 ≤ B) (hr : 0 ≤ r) (t : S)
+    (ht : ‖noncompactPart ε (j t).1‖ ^ 2 + ‖noncompactPart η (j t).2‖ ^ 2 ≤ r ^ 2)
+    (h_block : ‖onBlock e (subOnePair j t).1‖ ≤ r) :
+    ‖(subOnePair j t).1‖ ≤ 4 * r ∧ ‖(subOnePair j t).2‖ ≤ 4 * r := by
+  -- The rows and the columns off `X` contribute `6 r²` each, the block on `X` contributes `r²`.
+  have h_fst : ‖(subOnePair j t).1‖ ^ 2 ≤ 13 * r ^ 2 := by
+    have h_block_le : ‖onBlock e (subOnePair j t).1‖ ^ 2 ≤ r ^ 2 := by gcongr
+    linarith [norm_sq_le_rows_add_columns_add_block e (subOnePair j t).1,
+      hj.norm_intDiagonal_mul_subOnePair_sq_le hB t, hj.norm_subOnePair_mul_intDiagonal_sq_le hB t]
+  have h_snd : ‖(subOnePair j t).2‖ ^ 2 ≤ 15 * r ^ 2 := by
+    linarith [hj.norm_snd_sq t, sq_nonneg ‖noncompactPart ε (j t).1‖]
+  have h_root {x : ℝ} (hx : x ^ 2 ≤ 15 * r ^ 2) : x ≤ 4 * r :=
+    le_of_sq_le_sq (by linarith [sq_nonneg r]) (by positivity)
+  exact ⟨h_root (by linarith [sq_nonneg r]), h_root h_snd⟩
+
 /-- **Localization.** Let `l`, `k` be doubled Harish-Chandra parameters for the signs `ε`, `η`, with
 weights `μ`, `μ'` of the lowest `K`-types, and let `j : S →* U(ε) × U(η)` satisfy `IsLaplaceDatum`:
 its image contains `U(X)` diagonally on indices of weight `0`; for `(g, g') = j s` the traces of
@@ -711,16 +730,7 @@ lemma IsLaplaceDatum.exists_laplaceIntegrand_eq_and_norm_subOnePair_le
       _ = k₁ᴴ * (k₁ * z₁) - 1 := by rw [h_block, ← h_polar, star_eq_conjTranspose]
       _ = z₁ - 1 := by rw [← mul_assoc, hk₁_inv, one_mul]
   rw [← hy, ← hy'] at hs
-  -- The rows and the columns off `X` contribute `6 r²` each, the block on `X` contributes `r²`.
-  have h_fst : ‖(subOnePair j t).1‖ ^ 2 ≤ 13 * r ^ 2 := by
-    have h_block_le : ‖onBlock e (subOnePair j t).1‖ ^ 2 ≤ r ^ 2 := by rw [h_on]; gcongr
-    linarith [norm_sq_le_rows_add_columns_add_block e (subOnePair j t).1,
-      hj.norm_intDiagonal_mul_subOnePair_sq_le hB t, hj.norm_subOnePair_mul_intDiagonal_sq_le hB t]
-  have h_snd : ‖(subOnePair j t).2‖ ^ 2 ≤ 15 * r ^ 2 := by
-    linarith [hj.norm_snd_sq t, sq_nonneg ‖noncompactPart ε (j t).1‖]
-  have h_root {x : ℝ} (hx : x ^ 2 ≤ 15 * r ^ 2) : x ≤ 4 * r :=
-    le_of_sq_le_sq (by linarith [sq_nonneg r]) (by positivity)
-  exact ⟨t, h_value, h_root (by linarith [sq_nonneg r]), h_root h_snd⟩
+  exact ⟨t, h_value, hj.norm_subOnePair_le_four_mul hB hr_pos.le t hs (by rwa [h_on])⟩
 
 end New.DiscreteSeries
 
