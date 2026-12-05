@@ -197,6 +197,7 @@ noncomputable def diagonalAtPlaces : E →* 𝔸f E where
     linear_combination
       -(algebraMap E (𝔸f E) x - 1) * (algebraMap E (𝔸f E) y - 1) * idem_mul_self S
 
+/-- Unfolding lemma for `diagonalAtPlaces S x` in terms of the idempotent `idem S`. -/
 @[simp]
 lemma diagonalAtPlaces_eq (x : E) :
     diagonalAtPlaces S x = idem S * algebraMap E (𝔸f E) x + (1 - idem S) := rfl
