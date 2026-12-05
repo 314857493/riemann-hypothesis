@@ -454,6 +454,33 @@ private lemma apply_mem_of_forall_apply_sectionLift_mem (hx : x.IsPullbackAlong 
   obtain ⟨t, _, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
   rwa [← hΘ.injective h_eq]
 
+/-- If `c ≠ 0` and `z : ι → (𝟙_ _ ⟶ x.groupScheme)` is a finite family of `c`-torsion sections,
+and the pull-back of `w` along `[c]` equals the sum of the translates by `z i` of the pull-back of
+`σ` along `[c]`, then `w = (Fintype.card ι : B) • σ`. -/
+private lemma eq_card_smul_of_pullSections_eq_sum_translation [IsLocalRing B] {ι : Type*}
+    [Fintype ι] {c : ℕ} (hc0 : c ≠ 0)
+    {z : ι → (𝟙_ (Over (Spec (CommRingCat.of B))) ⟶ x.groupScheme)} (hz : ∀ i, c • z i = 0)
+    (h_transl : ∀ i, x.lineBundle.pull (c • 𝟙 x.groupScheme).left =
+      (x.lineBundle.pull (c • 𝟙 x.groupScheme).left).pull (translation (z i)).left)
+    {w σ : x.lineBundle.H0 B}
+    (hws : pullSections (.id B) (by simp) (refl (x.lineBundle.pull (c • 𝟙 x.groupScheme).left)) w =
+      (∑ i, pullSections (.id B) (by simp) (h_transl i))
+        (pullSections (.id B) (by simp)
+          (refl (x.lineBundle.pull (c • 𝟙 x.groupScheme).left)) σ)) :
+    w = (Fintype.card ι : B) • σ := by
+  -- The pull-back along `[c]` is invariant under `c`-torsion translations, and injective because
+  -- `[c]` is an isogeny (finite, flat, surjective).
+  let M : LineBundle x.groupScheme.left D.dualTorsion :=
+    x.lineBundle.pull (c • 𝟙 x.groupScheme).left
+  let Λ : x.lineBundle.H0 B →ₗ[B] M.H0 B := pullSections (.id B) (by simp) (refl M)
+  have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
+    mod_cast x.isIsogeny_smul_id (cast_ne_zero.mpr hc0)
+  have hΛ_lift : IsSectionLift M x.lineBundle (c • 𝟙 x.groupScheme).left Λ :=
+    isSectionLift_pullSections ..
+  refine hΛ_lift.injective (hws.trans ?_)
+  ext
+  simp [Λ, ← comp_nsmul _, hz, ← Over.comp_left, comp_nsmul, H0_smul]
+
 /-- Let `y` over `O` be modelled by `a` on a complex torus, and let `x` over a local ring `B` be the
 pull-back of `y` along `b`, with global functions on `x.groupScheme` constant on fibres. Let `c`
 be a natural number whose image in `B` is a unit. Suppose that the coordinates of the pull-back to
@@ -518,16 +545,11 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
       (isSectionLift_pullSections _ hx.schemeMap.w hM_pull) _ (S x)
       (fun s ↦ mem_of_eq_of_mem (h_comm s) (hQS (h_trace s))) (Λ x σ)
   -- `Λ x σ` is invariant under `c`-torsion translations, and `Λ x` is injective because `[c]` is
-  -- an isogeny (finite, flat, surjective). Hence `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
-  have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
-    mod_cast x.isIsogeny_smul_id (cast_ne_zero.mpr hc0)
-  have hΛ_lift : IsSectionLift (M x) x.lineBundle (c • 𝟙 x.groupScheme).left (Λ x) :=
-    isSectionLift_pullSections ..
+  -- an isogeny, so `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
   have hwσ : w = (c : B) ^ (Module.finrank ℂ W * 2) • σ := by
-    refine hΛ_lift.injective (hws.trans ?_)
-    ext
-    simp [trace, Λ, ← comp_nsmul _, (F _).prop, h_card, ← Over.comp_left, comp_nsmul, ← map_nsmul,
-      H0_smul]
+    have h := eq_card_smul_of_pullSections_eq_sum_translation hc0
+      (fun i ↦ by rw [← map_nsmul, (F i).prop, map_zero]) (h_transl _) hws
+    simpa [h_card] using h
   rwa [hwσ, SetLike.mem_coe, smul_mem_iff_of_isUnit _ (hc_unit.pow _)] at hw
 
 /-- Rigidity of geometric fibres: let `O` be a valuation ring with fraction field ℂ, and `a` a model
