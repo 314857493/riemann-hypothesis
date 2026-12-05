@@ -489,8 +489,8 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
     obtain ⟨hk_triv, -⟩ : (k : Gf E n) ∈ trivialOn n S ∧ (k : Gf E n) ∈ L := k.prop
     exact (commute_supportedOn_trivialOn (h_on g) hk_triv).symm.map π
   -- It is trivial at the places `u x`, so it commutes with the spherical operators there.
-  have h_sph_mixed (x : X) (i : ℕ) :=
-    commute_heckeSplit_of_supportedOn (π := π) (L₀ := L₀) a (hu x) h_on (h_off x) i
+  have h_sph (g : A) (x : X) (i : ℕ) : Commute (heckeSplit π (hu x) i) (π (a g)) :=
+    (commute_heckeSplit_of_supportedOn (π := π) (L₀ := L₀) a (hu x) h_on (h_off x) i).1 g
   have h_stable : ∀ i : J ⊕ X × ℕ,
       ∀ v ∈ levelSpace π L, heckeFamily π a L₀ F hu i v ∈ levelSpace π L := by
     rintro (j | ⟨x, i⟩) v hv
@@ -500,14 +500,18 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
       refine Submodule.mem_inf.2 ⟨(hF j).heckeFun_mem hv_local, ?_⟩
       simp [hF, sum_mem, V.smul_mem, fun g : A ↦ h_apply_mem g v hv_off, heckeFun_eq_sum_toFinset]
     · exact heckeSplit_mem_levelSpace (hu x) i (levelSpace_anti (h_max x) hv) hK hv
-  refine ⟨h_fixed, h_apply_mem, fun g x i ↦ (h_sph_mixed x i).1 g, h_stable, ?_⟩
+  have h_mixed (j : J) (x : X) (i : ℕ) (v : W) :
+      heckeSplit π (hu x) i (heckeFun ρ L₀ (F j) v) =
+        heckeFun ρ L₀ (F j) (heckeSplit π (hu x) i v) :=
+    (commute_heckeSplit_of_supportedOn (π := π) (L₀ := L₀) a (hu x) h_on (h_off x) i).2 (hF j) v
+  refine ⟨h_fixed, h_apply_mem, h_sph, h_stable, ?_⟩
   rintro (i | ⟨x, m⟩) (j | ⟨y, m'⟩)
   · ext ⟨v, hv⟩
     exact h_comm i j v (h_le_local hv)
   · ext ⟨v, hv⟩
-    exact ((h_sph_mixed y m').2 (hF i) v).symm
+    exact (h_mixed i y m' v).symm
   · ext ⟨v, hv⟩
-    exact (h_sph_mixed x m).2 (hF j) v
+    exact h_mixed j x m v
   · ext ⟨v, hv⟩
     exact heckeSplit_comm (hu x) (hu y) m m'
       (levelSpace_anti (h_max x) hv) (levelSpace_anti (h_max y) hv)
