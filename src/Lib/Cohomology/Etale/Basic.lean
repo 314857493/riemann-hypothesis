@@ -58,8 +58,6 @@ congruence relations with Frobenius.
   constant Spec A → Λ} on test rings, and pull-back on cohomology.
 * `New.Variety.IsTest.pi`, `New.Variety.IsTest.localization`, `New.Variety.IsTest.quotient`:
   products, localisations and quotients by radical ideals of test rings are test rings.
-* `New.Variety.H.dimension_shift_induction`: induction on classes by dimension shifting. Identities
-  between maps of `Ext` groups are checked in degree zero and on connecting maps.
 
 Notions from other files:
 * `New.Variety.IsAbsIntegrallyClosed`: A is absolutely integrally closed: every monic polynomial
@@ -699,32 +697,6 @@ variable (R)
 instance : IsGrothendieckAbelian.{1} (AbFunctor C) :=
   { ab5OfSize := { ofShape := fun _ ↦ inferInstance }
     hasSeparator := .of_equivalence (opOpEquivalence C).congrLeft }
-
-/-- Induction on Ext classes out of `N`: a property `P` holds for every class `x` in `Ext^n(N,F)` if
-it holds for the classes `mk₀ f` of morphisms `f : N ⟶ F` (`h₀`) and, for each short exact
-sequence `S` of functors `0 → S.X₁ → S.X₂ → S.X₃ → 0` and each `y` in `Ext^n(N,S.X₃)`, passes from
-`y` to its image in `Ext^{n+1}(N,S.X₁)` under the connecting class (`h`). -/
-@[induction_eliminator]
-lemma H.dimension_shift_induction {P : ∀ {F : AbFunctor C} {n : ℕ}, H N F n → Prop}
-    (h₀ : ∀ (F : AbFunctor C) (f : N ⟶ F), P (F := F) (n := 0) (mk₀ f))
-    (h : ∀ (S : ShortComplex (AbFunctor C)) (hS : ShortExact S) (n : ℕ) (y : H N S.X₃ n),
-      P y → P (y.comp hS.extClass rfl)) :
-    P x := by
-  -- Dimension shifting: induction on the degree `n`, for all coefficients `F` at once.
-  induction n generalizing F with
-  | zero =>
-    obtain ⟨f, rfl⟩ := (mk₀_bijective N F).surjective x
-    exact h₀ F f
-  | succ n ih =>
-    -- Embed `F` in an injective object `I`; `x` dies in `Ext^{n+1}(N,I)`, so it is the image of a
-    -- class on the cokernel `I/F` under the connecting map.
-    let S : ShortComplex (AbFunctor C) :=
-      ShortComplex.mk (Injective.ι F) (cokernel.π (Injective.ι F)) (cokernel.condition _)
-    have hS : ShortExact S := ⟨exact_cokernel (Injective.ι F)⟩
-    obtain ⟨y, rfl⟩ : ∃ y : H N S.X₃ n, y.comp hS.extClass rfl = x :=
-      x.covariant_sequence_exact₁ N hS (eq_zero_of_injective _) rfl
-    exact h S hS n y (ih y)
-
 
 /-- Transfer along `Φ` and then `Θ` is transfer along `Φ ⋙ Θ`. -/
 lemma mapExactFunctor_mapExactFunctor :
