@@ -112,16 +112,16 @@ structure IsTwistedRoot (τ : O →+* O) (p : ℕ) (m : O) (k : ℕ) {A : Type w
     aeval B (1 + m • (X ^ (1 - k) * y)) ^ (1 - k) * (1 + m • B) *
       star (aeval B (1 + m • (X ^ (1 - k) * y))) = aeval B (1 + m • (X ^ (1 - k) * y)) ^ k
 
-omit [StarRing O] in
-/-- On the generators of `O[X]/Q`, mapping coefficients by `g` and substituting `s` acts by
-`g` on constants and sends the root to the class of `s`. -/
-private lemma adjoinRoot_map_comp_generators {Q : O[X]} {φ : AdjoinRoot Q →+* AdjoinRoot Q}
-    (g : O →+* O) (s : O[X]) (hφ : ∀ q : O[X], φ (mk Q q) = mk Q ((q.map g).comp s)) :
-    (∀ a : O, φ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (g a)) ∧ φ (root Q) = mk Q s := by
+/-- The endomorphism induced by coefficientwise conjugation and the substitution
+`X ↦ X * (-w) ^ k` conjugates the constants and sends the root to `root Q * (-mk Q w) ^ k`. -/
+private lemma adjoinRoot_star_generators {Q w : O[X]} {k : ℕ} {ρ : AdjoinRoot Q →+* AdjoinRoot Q}
+    (hρ : ∀ q : O[X], ρ (mk Q q) = mk Q ((q.map (starRingEnd O)).comp (X * (-w) ^ k))) :
+    (∀ a : O, ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a)) ∧
+      ρ (root Q) = root Q * (-mk Q w) ^ k := by
   constructor
   · intro a
-    rw [← mk_C, hφ, Polynomial.map_C, C_comp, mk_C]
-  · rw [← mk_X, hφ, Polynomial.map_X, X_comp]
+    rw [← mk_C, hρ, Polynomial.map_C, C_comp, starRingEnd_apply, mk_C]
+  · rw [← mk_X, hρ, Polynomial.map_X, X_comp, map_mul, map_pow, map_neg, mk_X]
 
 omit [StarRing O] in
 /-- If `θ` applies `τ` to the coefficients of `O[X]/Q` and `τ` is tame at level `x`, then `θ` is
@@ -160,14 +160,10 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
   obtain ⟨ρ, hρ⟩ := exists_adjoinRoot_map_comp (starRingEnd O) (X * (-w) ^ k) hQ_dvd
   have hw : mk Q w * (1 + AdjoinRoot.of Q m * root Q) = 1 := by
     simpa [smul_eq_C_mul] using congrArg (mk Q) hw₀
-  obtain ⟨hθ_of, hθ_root⟩ :
-      (∀ a : O, θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a)) ∧ θ (root Q) = root Q :=
-    adjoinRoot_map_comp_generators (φ := θ) τ X (by simpa only [comp_X] using hθ)
-  obtain ⟨hρ_of, hρ_root⟩ :
-      (∀ a : O, ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a)) ∧
-        ρ (root Q) = root Q * (-mk Q w) ^ k := by
-    simpa only [starRingEnd_apply, map_mul, map_pow, map_neg, mk_X] using
-      adjoinRoot_map_comp_generators (starRingEnd O) _ hρ
+  have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) := by simp [hθ, ← mk_C]
+  have hθ_root : θ (root Q) = root Q := by simp [hθ, ← mk_X]
+  obtain ⟨hρ_of, hρ_root⟩ : (∀ a : O, ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a)) ∧
+      ρ (root Q) = root Q * (-mk Q w) ^ k := adjoinRoot_star_generators hρ
   have h_comm : Commute θ ρ := by
     have hθw : θ (mk Q w) = mk Q w := by
       refine left_inv_eq_right_inv ?_ ((mul_comm _ _).trans hw)
@@ -213,14 +209,10 @@ private lemma exists_mk_one_add_smul_mul_eq_pow {Q : O[X]}
         (g : AdjoinRoot Q) ^ k := by
   have hw : mk Q w * (1 + AdjoinRoot.of Q m * root Q) = 1 := by
     simpa [smul_eq_C_mul] using congrArg (mk Q) hw₀
-  obtain ⟨hθ_of, hθ_root⟩ :
-      (∀ a : O, θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a)) ∧ θ (root Q) = root Q :=
-    adjoinRoot_map_comp_generators (φ := θ) τ X (by simpa only [comp_X] using hθ)
-  obtain ⟨hρ_of, hρ_root⟩ :
-      (∀ a : O, ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a)) ∧
-        ρ (root Q) = root Q * (-mk Q w) ^ k := by
-    simpa only [starRingEnd_apply, map_mul, map_pow, map_neg, mk_X] using
-      adjoinRoot_map_comp_generators (starRingEnd O) _ hρ
+  have hθ_of (a : O) : θ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (τ a) := by simp [hθ, ← mk_C]
+  have hθ_root : θ (root Q) = root Q := by simp [hθ, ← mk_X]
+  obtain ⟨hρ_of, hρ_root⟩ : (∀ a : O, ρ (AdjoinRoot.of Q a) = AdjoinRoot.of Q (star a)) ∧
+      ρ (root Q) = root Q * (-mk Q w) ^ k := adjoinRoot_star_generators hρ
   let F : Subring (AdjoinRoot Q) := θ.eqLocus 1
   have hρ_mem (x : AdjoinRoot Q) (hx : x ∈ F) : ρ x ∈ F :=
     (RingHom.congr_fun h_comm.eq x).trans (congrArg ρ hx)
