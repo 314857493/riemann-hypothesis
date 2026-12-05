@@ -859,7 +859,8 @@ lemma continuous_unfoldStep (hW : Y.IsEquivariant W) : Continuous (Y.unfoldStep 
   -- `Y.unfoldStep Y' α f W h` is a fixed bounded functional, the strong integral of `F`, applied to
   -- `ω(1, h) f`.
   obtain ⟨m, s₀, U, D, hD⟩ := Y.exists_splitting_constTerm Y'.gradeOf_stringReversal
-  have const_eq := hD.2.2
+  have const_eq (Ψ : 𝒮 (V.hom V')) (w : Matrix ι' ι (𝔸 E)) :
+      Y.constTerm Y'.gradeOf Ψ w = U.θ (D.zeroTerm (homHeisenbergOp w Ψ)) := hD.2.2 Ψ w
   have W_cont : Continuous W := hW.continuous
   let F (r : Y.besselGroup) : 𝒮 (V.hom V') →L[ℂ] ℂ :=
     W r • U.θ ∘L D.zeroTerm ∘L homHeisenbergOp (Y.stringMap Y') ∘L twistedPairWeil α (r.val, 1)
