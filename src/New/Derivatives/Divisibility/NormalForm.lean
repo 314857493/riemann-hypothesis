@@ -238,7 +238,8 @@ lemma dvd_pderiv_pow_pow {R σ : Type*} [CommSemiring R] (G : MvPowerSeries σ R
 `x = (τ, i)` whose partner `(pr e τ, i)` is `y`. -/
 lemma dvd_pderiv_coupling_sub {e : ℕ} (he : e ≠ 0) (y : Φ × c) :
     C (p : valRingCp p) ∣ pderiv y (coupling pr e) - partnerPowerSum pr e y := by
-  rw [coupling, MvPowerSeries.coupling_def, map_sum, partnerPowerSum, Finset.sum_filter, ← Finset.sum_sub_distrib]
+  rw [coupling, MvPowerSeries.coupling_def, map_sum, partnerPowerSum, Finset.sum_filter,
+    ← Finset.sum_sub_distrib]
   refine Finset.dvd_sum fun x _ ↦ ?_
   have h_linear : X x ^ p ^ e * pderiv y (X (pr e x.1, x.2)) =
       if (pr e x.1, x.2) = y then X (R := valRingCp p) x ^ p ^ e else 0 := by
