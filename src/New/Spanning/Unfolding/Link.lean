@@ -650,9 +650,11 @@ def linkTargetEquiv (γ : S.G E) : link γ ≃ₗ[E] (𝔰.MiddleIndex → E) :=
     (bijective_domRestrict_link fun _ hp h ↦
       eq_zero_of_linkSource_or_linkTarget_eq_zero hp (.inr h))
 
+/-- Evaluation of `linkSourceEquiv γ` on a link element `p` gives `linkSource E 𝔰 p`. -/
 lemma linkSourceEquiv_apply (γ : S.G E) (p : link γ) : linkSourceEquiv γ p = linkSource E 𝔰 p :=
   rfl
 
+/-- Evaluation of `linkTargetEquiv γ` on a link element `p` gives `linkTarget E 𝔰 p`. -/
 lemma linkTargetEquiv_apply (γ : S.G E) (p : link γ) : linkTargetEquiv γ p = linkTarget E 𝔰 p :=
   rfl
 
@@ -690,6 +692,7 @@ theorem dotProduct_positiveGram_mulVec_linkIsometry (γ : S.G E) (a b : 𝔰.Mid
 def perpToPositive (γ : S.G E) : isotropicPerp γ →ₗ[E] (𝔰.MiddleIndex → E) :=
   (linkSource E 𝔰 ∘ₗ (linkMatrix γ).mulVecLin).domRestrict (isotropicPerp γ)
 
+/-- Evaluation of `perpToPositive γ` at `y` gives `linkSource E 𝔰 (linkMatrix γ *ᵥ y)`. -/
 lemma perpToPositive_apply (γ : S.G E) (y : isotropicPerp γ) :
     perpToPositive γ y = linkSource E 𝔰 (linkMatrix γ *ᵥ y) :=
   rfl
@@ -875,7 +878,8 @@ lemma termDisc_eq_zero_iff_exists {γ : S.G E} :
     rwa [h_multiple, mulVec_smul, Pi.smul_comp,
       smul_eq_zero_iff_right fun ht ↦ hy (by rw [h_multiple, ht, zero_smul])] at h_zero
 
-/-- The vectors `γ e_1, …, γ e_ϱ, γ z`, the columns of `frameImage γ`, are linearly independent. -/
+/-- A linear combination `frameImage γ *ᵥ y` of the columns `γ e_1, …, γ e_ϱ, γ z` vanishes if
+and only if `y = 0`. -/
 lemma frameImage_mulVec_eq_zero_iff {γ : S.G E} {y : Fin (𝔰.ϱ + 1) → E} :
     frameImage (𝔰 := 𝔰) γ *ᵥ y = 0 ↔ y = 0 := by
   simpa only [mulVec_zero] using
