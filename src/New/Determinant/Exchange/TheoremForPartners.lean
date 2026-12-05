@@ -69,8 +69,11 @@ at 1,…,e. Equal theta lifts of characters of complementary groups are known fo
 (Siegel–Weil) and for O(3), O(1) to Mp(2). Related work: Snitz, Theta correspondence of automorphic
 characters, J. Number Theory 122 (2007), arXiv math/0509486, Main Theorem (§1.1); Erez, Matchings of
 theta lifts associated to non-trivial automorphic characters of odd orthogonal groups, arXiv
-2401.13469, 2024; Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second term identity) and the
-Rallis inner product formula, 2014.
+2401.13469, 2024, Theorem 1.1 (§1.2); Gan–Qiu–Takeda, The regularized Siegel–Weil formula (second
+term identity) and the Rallis inner product formula, Invent. Math. 198 (2014), arXiv 1207.4709v3,
+Theorem 8.1(ii) (§8.1, p. 35). That is for trivial characters: modulo the image of A₋₁, the
+constant term A₀ of the Siegel–Eisenstein series is the coefficient B₋₁ of the regularized theta
+integral over V minus a constant times the coefficient B₀ of the one over the complementary V'.
 -/
 
 @[expose] public section
@@ -94,7 +97,17 @@ section ExchangeCore
 open Matrix MeasureTheory NumberField Fintype Fock CoordChange Weil Seesaw
 
 variable {E : Type} [Field E] [CMType E] [WeilData E] {n r b : Type} [Fintype n] [DecidableEq n]
-  [Fintype r] [DecidableEq r] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : r → ℤˣ} {u : b → ℤˣ}
+  [Fintype r] [Fintype b] [DecidableEq b] {s : n → ℤˣ} {t : r → ℤˣ} {u : b → ℤˣ}
+
+variable [DecidableEq r] in
+/-- For spaces `W` and `V`, characters `a` and `b`, a Schwartz function `f` on `W.hom V`, and
+`g ∈ G`, the theta integral of `f` at `g` for `(a, b)` is `b(det g)⁻¹` times that for `(a, 1)`. -/
+private lemma thetaIntegral_eq_inv_mul (W : Space E n s) (V : Space E r t) (a b : AutChar E)
+    (f : 𝒮 (W.hom V)) (g : G E s) :
+    thetaIntegral W V a b f g = (b.val g.det : ℂ)⁻¹ * thetaIntegral W V a 1 f g := by
+  rw [thetaIntegral, thetaIntegral, ← integral_const_mul]
+  congr with h
+  simpa using pairTheta_twist W V a 1 1 b f g h
 
 variable (E s u) in
 /-- Passing to adjoint maps: the change of coordinates that carries data for the pair `(U, W)` to
@@ -145,18 +158,22 @@ lemma neg_mem_flipSpace_Gamma_iff (U : Space E b u) (g : G E u) :
   simp [flipSpace, Space.mem_Gamma_iff_range, ← map_inv, ← smul_one_eq_diagonal, ← mul_assoc,
     ← star_mul]
 
-omit [DecidableEq r] in
+omit [Fintype r] [DecidableEq b] in
 /-- Multiplying the argument by a unit `ε` of `O` divides the second of two matched functions by
 `χ ε ^ card b`, the value of `χ` at the determinant of the scalar matrix `ε` of size `b`. -/
 lemma _root_.New.AreMatched.right_eq_pow_mul_apply_smul {R : Type} [CommRing R] {O : Subring R}
     {σ : b ⊕ r ≃ n} {χ : MulChar R ℂ} {Φ : Matrix r n R → ℂ} {Ψ : Matrix n b R → ℂ}
     (h : AreMatched O σ χ Φ Ψ) (ε : Oˣ) (X : Matrix n b R) :
     Ψ X = χ ε ^ card b * Ψ ((ε.val : R) • X) := by
+  classical
   have h_smul : (ε.val : R) • X = X * scalar b (ε.val : R) := by simp [← ext_iff, mul_comm]
   rw [h_smul, mul_comm]
   simpa [eq_comm] using h.right_mul _ ⟨.scalar b ε, rfl⟩ X
 
-omit [DecidableEq r] in
+section
+variable (W : Space E n s)
+
+omit [Fintype r] in
 /-- Let `σ` split `n` into `b` and `r`, let `𝔠` be a tame character: a character `ν = 𝔠.character`
 of `[U(1)]` of weight `μ`, tamely ramified exactly at a finite set `S = 𝔠.ramifiedPlaces` of split
 places, and let `y` lie in the real Fock space of `(U, W)`. There is a number `a` of modulus one
@@ -168,7 +185,7 @@ passage to adjoint maps from `(U, W)` to `(W, U⁻)`, and `y^ad = adjointDatum y
 Then the datum with real part `y^ad`, the function `x ↦ Ψ xᵀ` at the conjugates of `S`
 (`𝔠.readsAt.star`) and the vacuum elsewhere is `a` times the image of the datum with real part `y`,
 the function `Ψ` at `S` (`𝔠.readsAt`) and the vacuum elsewhere. -/
-lemma exists_localDatum_adjointDatum_eq_smul (W : Space E n s) (U : Space E b u) (σ : b ⊕ r ≃ n)
+lemma exists_localDatum_adjointDatum_eq_smul (U : Space E b u) (σ : b ⊕ r ≃ n)
     {μ : InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ) (y : PairFock E u s) :
     ∃ a : ℂ, ‖a‖ = 1 ∧ ∀ (Φ : Matrix r n (LocProd 𝔠.ramifiedPlaces) → ℂ)
       (Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ),
@@ -207,7 +224,7 @@ lemma exists_localDatum_adjointDatum_eq_smul (W : Space E n s) (U : Space E b u)
         ((vecToMatrix (f.finEquiv x)).map (evalPlaces 𝔠.ramifiedPlaces))) _)
   simp only [h_scale]
 
-omit [DecidableEq r] in
+omit [Fintype r] in
 /-- Let `W` have even rank, split by `σ` into `b` and `r`, let `𝔠` be a tame character: a character
 `ν = 𝔠.character` of `[U(1)]` of weight `μ`, tamely ramified exactly at a finite set
 `S = 𝔠.ramifiedPlaces` of split places, and put `γ = rankTwist ν⁻¹ n = ν⁻¹ υ ^ (rk W / 2)`. There is
@@ -220,8 +237,7 @@ group `U(W) = G E s`, `γ (det g)` times `thetaSmall`, the theta integral of `(W
 with characters `ν υ ^ (rk W / 2)`, `υ ^ rk U`, real part `y^ad` and `x ↦ Ψ xᵀ` at the conjugates of
 `S`, is `d` times the integral over the quotient `[U(U)]` of the theta kernel `pairTheta` of
 `(U, W)` with characters `γ`, `γ`, real part `y` and `Ψ` at `S`. -/
-lemma exists_mul_thetaSmall_adjointDatum_eq_mul_integral (W : Space E n s) (U : Space E b u)
-    (σ : b ⊕ r ≃ n)
+lemma exists_mul_thetaSmall_adjointDatum_eq_mul_integral (U : Space E b u) (σ : b ⊕ r ≃ n)
     (h_even : 2 ∣ card n) {μ : InfinitePlace E → ℤ} (𝔠 : SplitTameChar E μ) (y : PairFock E u s) :
     ∃ d : ℂ, ‖d‖ = 1 ∧ ∀ (Φ : Matrix r n (LocProd 𝔠.ramifiedPlaces) → ℂ)
       (Ψ : Matrix n b (LocProd 𝔠.ramifiedPlaces) → ℂ),
@@ -250,6 +266,8 @@ lemma exists_mul_thetaSmall_adjointDatum_eq_mul_integral (W : Space E n s) (U : 
   simp [pairTheta, pairWeil, pairChar_apply, circleChar_inv_apply, G.det_neg, rankTwist, hk,
     pow_mul', field]
 
+variable [DecidableEq r]
+
 /-- Let `W` have even rank `rk U + rk V` (`σ`, `h_even`), let `𝔠` be a tame character: a character
 `ν = 𝔠.character` of `[U(1)]` of weight `μ`, tamely ramified exactly at a finite set
 `S = 𝔠.ramifiedPlaces` of split places, put `χ = 𝔠.semilocalChar`, and let `v`, `y` be real Schwartz
@@ -257,7 +275,7 @@ vectors. The standard functions `stdRowDatum σ χ z`, `stdColDatum χ z` send `
 determinant of `z` stacked on `x`, resp. of `z * x`. Suppose that `thetaLarge` is `c` times
 `thetaSmall` on them for all `z` with integral entries. Then the same holds for all matched `Φ`, `Ψ`
 with `Ψ` locally constant, and `Ψ` has compact support in the left invertible matrices. -/
-lemma thetaLarge_eq_smul_of_areMatched (W : Space E n s) (V : Space E r t) (U : Space E b u)
+lemma thetaLarge_eq_smul_of_areMatched (V : Space E r t) (U : Space E b u)
     (σ : b ⊕ r ≃ n) (h_even : 2 ∣ card n) {μ : InfinitePlace E → ℤ} {𝔠 : SplitTameChar E μ}
     {v : PairFock E s t} {y : PairFock E s u} (hv : IsSchwartzVector v) (hy : IsSchwartzVector y)
     {c : ℂ}
@@ -303,7 +321,7 @@ where `I(z)` is the theta integral of `(W₀, W₀)` at `z` and `χ⁻¹(det)`, 
 On the standard functions `stdRowDatum σ χ`, `stdColDatum χ` of each integral matrix (`χ⁻¹` of the
 determinant that it completes), `thetaLarge` over `[U(V)]` at `v` is `c` times `thetaSmall` over
 `[U(U)]` at `y`. -/
-lemma exists_rowColExchangeIdentity_of_even_rank (W : Space E n s) (U : Space E b u)
+lemma exists_rowColExchangeIdentity_of_even_rank (U : Space E b u)
     (μ : InfinitePlace E → ℤ) (V : Space E r t) (σ : b ⊕ r ≃ n) {n₁ p : Type} [Fintype n₁]
     [DecidableEq n₁] [Fintype p] [DecidableEq p] [Nonempty p] {s₁ : n₁ → ℤˣ} (X : Space E n₁ s₁)
     (A : (hyperbolicSum Unit X).Splitting W p) [IsBaseAdapted A]
@@ -351,7 +369,7 @@ the theta integral of `(W₀, W₀)` at `z` and `χ⁻¹(det)`, `L_*(e) = ∏_{w
 functions `Φ`, `Ψ` with `Ψ` locally constant, the integral over `[U(V)]` of the theta kernel of
 `(W, V)` with characters `γ`, `1` at `(v, Φ)` is `c` times the integral over `[U(U)]` of the theta
 kernel of `(U, W)` with characters `γ`, `γ` at `(y, Ψ)`, as functions on `U(W) = G E s`. -/
-lemma exchange_of_matches (W : Space E n s) (U : Space E b u) (μ : InfinitePlace E → ℤ)
+lemma exchange_of_matches (U : Space E b u) (μ : InfinitePlace E → ℤ)
     (V : Space E r t) (σ : b ⊕ r ≃ n) {n₁ p : Type} [Fintype n₁] [DecidableEq n₁] [Fintype p]
     [DecidableEq p] [Nonempty p] {s₁ : n₁ → ℤˣ} (X : Space E n₁ s₁)
     (A : (hyperbolicSum Unit X).Splitting W p) [IsBaseAdapted A]
@@ -388,15 +406,15 @@ lemma exchange_of_matches (W : Space E n s) (U : Space E b u) (μ : InfinitePlac
   -- In `thetaLarge` the second character enters as its inverse at `det g`.
   calc thetaIntegral W V (rankTwist 𝔠.character⁻¹ n) 1 (localDatum W V v Φ 𝔠.readsAt) g
       = (rankTwist 𝔠.character⁻¹ n).val g.det * thetaLarge W V 𝔠 v Φ g := by
-        rw [thetaLarge, thetaIntegral, thetaIntegral, ← integral_const_mul]
-        congr with h
-        simp [pairTheta, pairWeil, pairChar_apply, field]
+        simp [thetaLarge, thetaIntegral_eq_inv_mul W V _ (rankTwist 𝔠.character⁻¹ n)]
     _ = c * ((rankTwist 𝔠.character⁻¹ n).val g.det *
           thetaSmall W (flipSpace U) 𝔠 (adjointDatum y) Ψ g) := by
         rw [h_eq, Pi.smul_apply, smul_eq_mul, mul_left_comm]
     _ = c * d * ∫ h : G E u, pairTheta U W (rankTwist 𝔠.character⁻¹ n) (rankTwist 𝔠.character⁻¹ n)
           (localDatum U W y Ψ 𝔠.readsAt) (h, g) ∂U.quotMeasure := by
         rw [h_form Φ Ψ hΨ_mem hΦΨ g, mul_assoc]
+
+end
 
 end ExchangeCore
 
@@ -570,6 +588,7 @@ lemma thetaLargeVanishes_of_equalRankThetaRatio_eq_zero {μ : InfinitePlace E �
   obtain rfl : C = 0 := by simpa using hC
   rw [h_eq z hz, zero_smul, Pi.zero_apply]
 
+omit [DecidableEq m] in
 /-- Non-vanishing: let `X` have rank `2 k + 2 q`, where `q` is its number of negative signs, let
 `m` have `2 k` elements and let `k ≤ μ w` at every infinite place `w`. Let `𝔠` be a tame character:
 a character of `[U(1)]` of weight `μ`, tamely ramified exactly at a finite set of split places.
@@ -580,6 +599,7 @@ lemma exists_equalRankThetaRatio_ne_zero (μ : InfinitePlace E → ℤ) {k : ℕ
     (h_rank : card n = 2 * k + 2 * negCount s) (𝔠 : SplitTameChar E μ) :
     ∃ v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s),
       IsSchwartzVector v ∧ equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ≠ 0 := by
+  classical
   -- Otherwise the theta integral of `(H ^ (2 k) ⊕ Y, J⁻ ⊕ Y)`, `Y = H ⊕ X`, vanishes at every
   -- Schwartz vector and standard datum. Vanishing on determinant vectors descends to `(J, 0)`, but
   -- there the determinant vector is the vacuum, whose integral is a volume, not zero.
@@ -626,6 +646,14 @@ lemma eq_mul_of_integral_pairTheta (J : Space E n 1) (γ : AutChar E) (f : 𝒮 
   exact mul_left_cancel₀ (Complex.ofReal_ne_zero.2 measureReal_univ_ne_zero)
     (by linear_combination h_mean)
 
+section EqualRankExchange
+
+variable (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k) (J : Space E m 1) {p : Type}
+  [Fintype p] [DecidableEq p] (X : Space E n s) (A : (hyperbolicSum Unit X).Splitting J p)
+  [IsBaseAdapted A] (h_planes : 1 + negCount s = card p)
+  {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
+include hm J A h_planes
+
 /-- The exchange identity for `(J, J, 0)`. Let `J` be positive definite of rank `2 k`, let
 `Y = H ⊕ X`, with `H` a hyperbolic plane, split adaptedly over `J` with `1 + q` planes, where `q`
 is the number of negative signs of `X`, and let `v` be a Schwartz vector for `(Y, Y)`. There are
@@ -636,17 +664,13 @@ times the volume of `[U(0)]`, where `B |c| ^ 2` is `L_*(k)` times the equal rank
 `|I(v)(1)| ^ 2 / L_*(rk Y / 2)`. Here `I(v)` is the theta integral at `v` and `χ⁻¹(det)`, and
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2` for `ν = 𝔠.character` and
 `S = 𝔠.ramifiedPlaces`. -/
-lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p] (X : Space E n s)
-    (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
-    (h_planes : 1 + negCount s = card p)
-    {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
-    (hv : IsSchwartzVector v) :
+lemma exists_thetaLarge_eq_mul_quotMeasure (hv : IsSchwartzVector v) :
     ∃ (B : ℝ) (y : PairFock E (1 : m → ℤˣ) 1), IsSchwartzVector y ∧
       ∀ 𝔠 : SplitTameChar E μ, ∃ c : ℂ,
         B * ‖c‖ ^ 2 = lValueProdInt 𝔠 k * equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ∧
         ∀ g : G E (1 : m → ℤˣ), thetaLarge J J 𝔠 y (stdColDatum 𝔠.semilocalChar 1) g =
           c * (stdSpace E Empty).quotMeasure.real Set.univ := by
+  have : Nonempty p := Fintype.card_pos_iff.mp (by omega)
   let Z : Space E Empty 1 := stdSpace E Empty
   obtain ⟨B, y, hy, h_all⟩ := exchange_of_matches J Z μ J (emptySum Empty m) X A hv
     isSchwartzVector_vacVector (by simp [negCount_one_and_neg_one]) ⟨k, hm⟩ (by simp [h_planes])
@@ -661,15 +685,9 @@ lemma exists_thetaLarge_eq_mul_quotMeasure (μ : InfinitePlace E → ℤ) {k : �
     h_exchange (stdColDatum 𝔠.semilocalChar 1) (stdColDatum 𝔠.semilocalChar 0) (.of_discrete _)
       (areMatched_stdRowDatum_stdColDatum (emptySum Empty m) (s := 0) nofun) g
   -- The second character enters both sides as its inverse at `det g`.
-  refine mul_left_cancel₀ (γ.val g.det).coe_ne_zero ?_
-  calc γ.val g.det * thetaIntegral J J γ γ f g = thetaIntegral J J γ 1 f g := by
-        rw [thetaIntegral, thetaIntegral, ← integral_const_mul]
-        congr with h
-        simp [pairTheta, pairWeil_apply, pairChar_apply, field]
-    _ = γ.val g.det * (c * Z.quotMeasure.real Set.univ) := by
-        rw [h_identity]
-        simp [pairTheta_source_zero, stdColDatum, IsIntMatrix, invOnUnits, IsIntegralUnit, Z, γ,
-          field]
+  change thetaIntegral J J γ γ f g = c * Z.quotMeasure.real Set.univ
+  rw [thetaIntegral_eq_inv_mul, h_identity]
+  simp [pairTheta_source_zero, stdColDatum, IsIntMatrix, invOnUnits, IsIntegralUnit, Z, γ, field]
 
 /-- The exchange identity for `(J, 0, J)`. Let `J` be positive definite of rank `2 k`, let
 `Y = H ⊕ X`, with `H` a hyperbolic plane, split adaptedly over `J` with `1 + q` planes, where `q`
@@ -683,13 +701,8 @@ theta kernel of `(J, J)` with both characters `γ = ν⁻¹ υ ^ k` and datum `y
 `ν = 𝔠.character`, `S = 𝔠.ramifiedPlaces`, `χ = 𝔠.semilocalChar`, `υ` is the splitting character of
 the Weil data on norm-one ideles, `I(v)` is the theta integral at `v` and `χ⁻¹(det)`, and
 `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i, ν)| ^ 2`. -/
-lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E → ℤ) {k : ℕ}
-    (hm : card m = 2 * k) (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p]
-    (X : Space E n s)
-    (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
-    (h_planes : 1 + negCount s = card p)
-    {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
-    {y : PairFock E (1 : m → ℤˣ) 1} (hv : IsSchwartzVector v) (hy : IsSchwartzVector y) :
+lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta {y : PairFock E (1 : m → ℤˣ) 1}
+    (hv : IsSchwartzVector v) (hy : IsSchwartzVector y) :
     ∃ (C : ℝ) (ξ : ℂ), ∀ 𝔠 : SplitTameChar E μ,
       let γ : AutChar E := rankTwist 𝔠.character⁻¹ m
       ∃ c : ℂ,
@@ -697,6 +710,7 @@ lemma exists_quotMeasure_mul_eq_mul_integral_pairTheta (μ : InfinitePlace E →
         ∀ g : G E (1 : m → ℤˣ), (stdSpace E Empty).quotMeasure.real Set.univ * ξ =
           c * ∫ h : G E (1 : m → ℤˣ), pairTheta J J γ γ
             (localDatum J J y (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt) (h, g) ∂J.quotMeasure := by
+  have : Nonempty p := Fintype.card_pos_iff.mp (by omega)
   let Z : Space E Empty 1 := stdSpace E Empty
   obtain ⟨C, x, -, h_all⟩ := exchange_of_matches J J μ Z
     (sumEmpty m Empty) X A hv hy (by simp [negCount_one_and_neg_one]) ⟨k, hm⟩ (by simp [h_planes])
@@ -732,12 +746,7 @@ is one number `D`. Here
 `I(v)` is the theta integral `thetaLarge` with real part `v` and the function `χ⁻¹(det)` at the
 ramified places, `χ = 𝔠.semilocalChar`, and `L_*(e) = ∏_{w ∈ S} q_w ^ (e ^ 2) ∏_{1 ≤ i ≤ e} |L^S(i,
 ν)| ^ 2` for `ν = 𝔠.character` and `S = 𝔠.ramifiedPlaces`. -/
-lemma exists_equalRankThetaRatio_sq_eq (μ : InfinitePlace E → ℤ) {k : ℕ} (hm : card m = 2 * k)
-    (J : Space E m 1) {p : Type} [Fintype p] [DecidableEq p] [Nonempty p] (X : Space E n s)
-    (A : (hyperbolicSum Unit X).Splitting J p) [IsBaseAdapted A]
-    (h_planes : 1 + negCount s = card p)
-    {v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s)}
-    (hv : IsSchwartzVector v) :
+lemma exists_equalRankThetaRatio_sq_eq (hv : IsSchwartzVector v) :
     ∃ D : ℝ, ∀ 𝔠 : SplitTameChar E μ, equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v ^ 2 = D := by
   let ratio (𝔠 : SplitTameChar E μ) : ℝ := equalRankThetaRatio (hyperbolicSum Unit X) 𝔠 v
   let vol : ℝ := (stdSpace E Empty).quotMeasure.real Set.univ
@@ -770,6 +779,8 @@ lemma exists_equalRankThetaRatio_sq_eq (μ : InfinitePlace E → ℤ) {k : ℕ} 
         simp only [ratio, ← hc₁, ← hc₂, h_exchange_product, norm_mul]
         ring
 
+end EqualRankExchange
+
 /-- The value for a space that splits over a definite one. Let `J` be the standard positive
 definite space of rank `2 k`, with `k ≤ μ` at every infinite place, let `X` have rank
 `2 k + 2 q`, where `q` is its number of negative signs, and let `A` be an adapted splitting of
@@ -777,7 +788,7 @@ definite space of rank `2 k`, with `k ≤ μ` at every infinite place, let `X` h
 an equal rank ratio that is one number `C ≠ 0` for all tame characters of weight `μ`. -/
 lemma exists_equalRankThetaRatio_const_ne_zero (μ : InfinitePlace E → ℤ) {k : ℕ}
     (hm : card m = 2 * k) (hμ : ∀ w : InfinitePlace E, k ≤ μ w) {p : Type} [Fintype p]
-    [DecidableEq p] [Nonempty p] (X : Space E n s)
+    [DecidableEq p] (X : Space E n s)
     (A : (hyperbolicSum Unit X).Splitting (stdSpace E m) p) [IsBaseAdapted A]
     (h_planes : 1 + negCount s = card p) (h_rank : card n = 2 * k + 2 * negCount s) :
     ∃ v : PairFock E (Sum.elim (hyperbolicSigns Unit) s) (Sum.elim (hyperbolicSigns Unit) s),
@@ -847,7 +858,8 @@ finite data given by functions on matrices over `O_E / 𝔪`. It is deduced from
 
 section ExchangeTheorem
 
-open RingHom Fintype Rows Modulus IsLinearMap
+open RingHom Fintype Rows Modulus
+open IsLinearMap hiding map_zero
 
 /-- The space character `α.spaceChar p` is the Hecke character `x ↦ α (x / x̄) υ x ^ (-p)`. In even
 rank `card N = p + q` those of `α` in rank `p` and of `α'` in rank `q` multiply to the inverse of
@@ -1054,7 +1066,7 @@ lemma exchange_theorem (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount t +
   replace hc : C * ‖c‖ ^ 2 = lValueProd 𝔪.places ν e * C₀ := by
     rw [hc, show (card a - card n / 2 : ℤ) = e by omega, hL, h_value]
   have hL_ne : lValueProd 𝔪.places ν e ≠ 0 := hL.symm.trans_ne (lValueProdInt_pos 𝔠 e).ne'
-  obtain ⟨hC, hc_ne⟩ : C ≠ 0 ∧ c ≠ 0 := by simpa using hc.trans_ne (mul_ne_zero hL_ne hC₀)
+  obtain ⟨_, hc_ne⟩ : C ≠ 0 ∧ c ≠ 0 := by simpa using hc.trans_ne (mul_ne_zero hL_ne hC₀)
   have h_size : ‖c‖ ^ 2 = C₀ / C * lValueProd 𝔪.places ν e := by
     field_simp
     linear_combination hc
@@ -1120,18 +1132,12 @@ theorem exchange_identity (σ : b ⊕ a ≃ n) (h_signs : negCount s = negCount 
   have h_char' : γ * α⁻¹ = α' := by rw [← h_char, mul_inv_cancel_comm]
   -- The twist law on both kernels, with the factor `d = α (det g)⁻¹`.
   let d : ℂ := (α.val g.det : ℂ)⁻¹
-  have h_left (h : G E t) : pairTheta W V γ α (modDatum W V 𝔪 Φ x) (g, h) =
-      d * pairTheta W V γ 1 (modDatum W V 𝔪 Φ x) (g, h) := by
-    simpa using pairTheta_twist W V γ 1 1 α (modDatum W V 𝔪 Φ x) g h
   have h_right (h : G E t') : pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g) =
       d * pairTheta V' W γ γ (modDatum V' W 𝔪 Ψ v) (h, g) := by
     simpa [h_char', circleChar_inv_apply] using
       pairTheta_twist V' W γ γ α⁻¹ 1 (modDatum V' W 𝔪 Ψ v) h g
-  calc thetaIntegral W V γ α (modDatum W V 𝔪 Φ x) g
-      = d * thetaIntegral W V γ 1 (modDatum W V 𝔪 Φ x) g := by
-        simp only [thetaIntegral, h_left, MeasureTheory.integral_const_mul]
-    _ = c * ∫ h : G E t', pairTheta V' W α' γ (modDatum V' W 𝔪 Ψ v) (h, g) ∂V'.quotMeasure := by
-        simp only [h_base Φ Ψ h_matched g, h_right, MeasureTheory.integral_const_mul, mul_left_comm]
+  rw [thetaIntegral_eq_inv_mul W V γ α, h_base Φ Ψ h_matched g, mul_left_comm]
+  simp only [h_right, MeasureTheory.integral_const_mul, d]
 
 end ExchangeTheorem
 

@@ -191,7 +191,6 @@ lemma IsMarked.exists_eq_mul_neighborDiagonal_mul (hΛ : D.IsMarked Λ) {ι : Ty
       (∀ l : Λ, a l ∈ localIntGL ι l.val) ∧
       (∀ l : Λ, b l ∈ localIntGL ι l.val) ∧
       g = a * neighborDiagonal p Λ J * b := by
-  classical
   choose i hi hg using hg
   have h_subset (l : FinPlace D.E) (hl : l ∈ Λ) : ∃ J ⊆ (univ : Finset ι), #J = i ⟨l, hl⟩ :=
     exists_subset_card_eq (le_card_of_mem_basicDoubleCoset (hg ⟨l, hl⟩))
@@ -333,7 +332,7 @@ lemma IsMarked.ω_ofSplitPlaces_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.Twist) 
   -- entries. The count with charges bounds the jets, and the rest is counted by boxes.
   classical
   have hp_pos : 0 < (p : ℝ) := mod_cast hp.out.pos
-  obtain ⟨J, u, v, hJ, hu, hv, rfl⟩ : ∃ (J : FinPlace D.E → Finset (D.X (j + 1)))
+  obtain ⟨J, u, v, hJ, _, _, rfl⟩ : ∃ (J : FinPlace D.E → Finset (D.X (j + 1)))
       (u v : (l : Λ) → GL (D.X (j + 1)) (LocField l.val)),
       (∀ l ∈ Λ, #(J l) ≤ D.ceilLogLifts p) ∧ (∀ l : Λ, u l ∈ localIntGL (D.X (j + 1)) l.val) ∧
       (∀ l : Λ, v l ∈ localIntGL (D.X (j + 1)) l.val) ∧ g = u * neighborDiagonal p Λ J * v :=
@@ -378,14 +377,14 @@ lemma IsMarked.ω_ofSplitPlaces_mem_raises (hΛ : D.IsMarked Λ) (ϑ : D.Twist) 
 /-- Let `p` be coprime to the level `ϑ.normQ` of the twist. A prime of a marked set `Λ` above
 `p` contains none of this level, the element `D.piMBar` of norm `D.M`, its conjugate `D.piM`
 and the prime `D.N`: it contains `p`, which is prime to `ϑ.normQ` and to `D.M * D.N`. -/
-lemma IsMarked.notMem_asIdeal (hQ : p.Coprime ϑ.normQ) {Λ : Finset (FinPlace D.E)}
-    (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ) :
+lemma IsMarked.notMem_asIdeal (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
+    {l : FinPlace D.E} (hl : l ∈ Λ) :
     ↑ϑ.normQ ∉ l.asIdeal ∧
     D.piM ∉ l.asIdeal ∧
     algebraMap (NumberField.RingOfIntegers P.K) (NumberField.RingOfIntegers D.E) D.piMBar ∉
       l.asIdeal ∧
     ↑D.N ∉ l.asIdeal := by
-  obtain ⟨-, -, hp_notDvd⟩ : ¬p ∣ D.M ∧ p ≠ D.N ∧ ¬p ∣ D.M * D.N := hΛ.not_dvd_M_mul_N
+  obtain ⟨-, -, _⟩ : ¬p ∣ D.M ∧ p ≠ D.N ∧ ¬p ∣ D.M * D.N := hΛ.not_dvd_M_mul_N
   have h_level : ↑ϑ.normQ ∉ l.asIdeal := l.isPrime.notMem_of_isCoprime_of_mem hQ.cast
     (hΛ.natCast_mem_asIdeal hl)
   -- In the prime `l` above `p` the product `D.M * D.N = D.piM * star D.piM * D.N` is not contained.
@@ -399,10 +398,10 @@ lemma IsMarked.notMem_asIdeal (hQ : p.Coprime ϑ.normQ) {Λ : Finset (FinPlace D
 /-- Let `Λ` be a marked set of primes above a prime `p` coprime to the level of `ϑ`. At `l ∈ Λ` the
 base change `x ↦ ν(x/x̄)` of the twist `ν = rankTwist` of the character of each lift of the chain,
 by a power of the splitting character fixed by the rank, is unramified. -/
-lemma IsMarked.charUnramifiedAt_rankTwist (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ) (j k : ℕ) :
+lemma IsMarked.charUnramifiedAt_rankTwist (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
+    {l : FinPlace D.E} (hl : l ∈ Λ) (j k : ℕ) :
     CharUnramifiedAt (rankTwist (D.chainChar ϑ j) (D.X k)).baseChange.finPart l := by
-  obtain ⟨h_level, h_piM, h_piMBar, h_N⟩ := hΛ.notMem_asIdeal hQ hl
+  obtain ⟨h_level, _, _, _⟩ := hΛ.notMem_asIdeal hQ hl
   have h_notMem_Q : l ∉ ϑ.Q ∧ star l ∉ ϑ.Q :=
     not_or.1 fun h_mem ↦ h_level (D.normQ_mem_and_notMem_of_mem_Q ϑ h_mem).left
   -- The tame part is trivial at `l` and `star l`: they are neither chosen places nor in `ϑ.Q`.
@@ -413,12 +412,11 @@ lemma IsMarked.charUnramifiedAt_rankTwist (hQ : p.Coprime ϑ.normQ)
 coprime to the norm of `ϑ.Q`, and let `x` be in the support of `Ψ`. At a prime `l` of `Λ` the data
 `D.translateDatum x j` of the lifts are the vacuum: the projection to the vacuum at `l` fixes
 them. -/
-lemma IsWeakChainDatum.projOn_translateDatum_eq_self (H : IsWeakChainDatum ϑ Ψ) {p : ℕ}
-    [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ) {Λ : Finset (FinPlace D.E)}
-    (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
+lemma IsWeakChainDatum.projOn_translateDatum_eq_self (H : IsWeakChainDatum ϑ Ψ)
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
     {x : D.Translations} (hx : x ∈ Ψ.support) (j : ℕ) :
     Space.projOn (homX j) {l} (D.translateDatum x j).val = (D.translateDatum x j).val := by
-  obtain ⟨h_level, h_piM, h_piMBar, h_N⟩ := hΛ.notMem_asIdeal hQ hl
+  obtain ⟨_, _, _, _⟩ := hΛ.notMem_asIdeal hQ hl
   -- It suffices that `l` and `star l` avoid the level, and that neither is a chosen place.
   refine D.projOn_translateDatum (D.mem_integralAfter_of_mem_admissibleTranslations
     (H.support_subset _ hx) ?_)
@@ -467,8 +465,7 @@ the Hecke polynomial `heckePolyOp`. Let `Θ` be the theta lift from forms on `X_
 numbers integral at the `p`-adic place), such that `Θ` takes each form `φ` spherical at `l` to a
 form spherical at `l`, and `T(U) (Θ φ) = R(U) • Θ (T(z ^ (t + 1) U) φ)` for all complex `U`. -/
 lemma IsWeakChainDatum.exists_heckePolyOp_lift (H : IsWeakChainDatum ϑ Ψ)
-    {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
     (hl_split : star l ≠ l) {z : ℕ} (hq : l.q = z ^ 2) (e : ℕ) :
     ∃ R : embValRing[X], R.coeff 0 = 1 ∧ ∀ x ∈ Ψ.support,
       ∀ φ ∈ sphericalAt (algFormRep D.columnCount (D.lastEntry e) (n := D.X e)) l,
@@ -542,8 +539,7 @@ and for `i ≤ n_e` the number `z ^ ((t + 1) i) * q ^ i.choose 2`, with `t = D.t
 combination of the `T_{i'} Θ` with `i' ≤ i` and coefficients that are independent of `x` and
 `p`-integral. -/
 lemma IsWeakChainDatum.exists_sum_heckeSplit_lift_eq_smul (H : IsWeakChainDatum ϑ Ψ)
-    {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
     (hl_split : star l ≠ l) {z : ℕ} (hq : l.q = z ^ 2) (e : ℕ) :
     ∃ c : ℕ → ℕ → embValRing, ∀ x ∈ Ψ.support,
       ∀ φ ∈ sphericalAt (algFormRep D.columnCount (D.lastEntry e) (n := D.X e)) l,
@@ -626,8 +622,7 @@ split prime `l`. On forms spherical at `l`, the values of `Θ` are spherical, an
 operator `p ^ (f 𝔯 t) Θ T_i` is a combination of the `T_{i'} Θ` with `i' ≤ i` and coefficients that
 are independent of `x` and `p`-integral. -/
 lemma IsWeakChainDatum.exists_sum_heckeSplit_lift_eq_pow_smul (H : IsWeakChainDatum ϑ Ψ)
-    {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
     (hl_split : star l ≠ l) (e : ℕ) :
     ∃ c : ℕ → ℕ → embValRing, ∀ x ∈ Ψ.support,
       ∀ φ ∈ sphericalAt (algFormRep D.columnCount (D.lastEntry e) (n := D.X e)) l,
@@ -671,8 +666,7 @@ split prime `l`. On forms spherical at `l`, the values of `F` are spherical, and
 `p ^ (e f 𝔯 t) F T_𝔯` is a combination of the `T_i F` with `i ≤ 𝔯` and coefficients that are
 independent of `x` and `p`-integral. -/
 lemma IsWeakChainDatum.exists_sum_heckeSplit_chain_eq_pow_smul (H : IsWeakChainDatum ϑ Ψ)
-    {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
     (hl_split : star l ≠ l) (e : ℕ) :
     ∃ c : ℕ → embValRing, ∀ x ∈ Ψ.support,
       ∀ φ ∈ sphericalAt (algFormRep D.columnCount (D.lastEntry 0) (n := D.X 0)) l,
@@ -733,8 +727,8 @@ theta lift `D.liftKernel ϑ j` from `X_j` to `X_{j+1}` is spherical at `l` for t
 unitary group `Gf` of `X_{j+1}`: under the twisted Weil action, `ω (1, b)` fixes it for every `b` in
 the maximal compact group at `l`. -/
 lemma IsWeakChainDatum.liftKernel_omega_translateDatum_of_mem_maxCompactAt
-    (H : IsWeakChainDatum ϑ Ψ) {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {l : FinPlace D.E} (hl : l ∈ Λ)
+    (H : IsWeakChainDatum ϑ Ψ) (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
+    {l : FinPlace D.E} (hl : l ∈ Λ)
     {x : D.Translations} (hx : x ∈ Ψ.support) (j : ℕ) {b : Gf D.E (D.X (j + 1))}
     (hb : b ∈ maxCompactAt (D.X (j + 1)) l) :
     (D.liftKernel ϑ j).ω (1, b) (D.translateDatum x j) = D.translateDatum x j := by
@@ -761,8 +755,8 @@ operator of the double coset of `diag(ϖ 1_i, 1)` at the split prime `l`.
 * There are numbers `c i`, independent of `x` and `p`-integral if `j < m`, such that on forms
   spherical at `l` the operator `∑ i ≤ 𝔯, c i • T_i` after the composite `chain` of the first
   `j + 1` lifts is `p ^ D.transferExponent p` times the chain after `T_𝔯`. -/
-lemma IsWeakChainDatum.exists_hecke_transfer (H : IsWeakChainDatum ϑ Ψ) {p : ℕ} [hp : Fact p.Prime]
-    [PadicPlace p] (hQ : p.Coprime ϑ.normQ) {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ)
+lemma IsWeakChainDatum.exists_hecke_transfer (H : IsWeakChainDatum ϑ Ψ)
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ)
     (l : FinPlace D.E) (hl : l ∈ Λ) (hl_split : star l ≠ l) (j : ℕ) :
     (∀ x ∈ Ψ.support, ∀ b ∈ maxCompactAt (D.X (j + 1)) l,
       (D.liftKernel ϑ j).ω (1, b) (D.translateDatum x j) = D.translateDatum x j) ∧
@@ -880,8 +874,7 @@ the data with three properties for every `x` in the support of `Ψ`, where
   (D.transferExponent p - heckeScalingExponent l)`, `∑ l ∈ Λ, heckeScalingExponent l` and
   `liftLoss Λ j`. -/
 lemma IsWeakChainDatum.exists_lift_eq_chain_scaledHeckeOperator (H : IsWeakChainDatum ϑ Ψ)
-    {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) (j : ℕ) {L : List Λ} (hL : L.Nodup) :
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) (j : ℕ) {L : List Λ} (hL : L.Nodup) :
     ∃ t : Module.End ℂ (D.homX j).finitePart, ∀ x ∈ Ψ.support,
       let newDatum : (D.homX j).finitePart := t (D.translateDatum x j)
       let k : Kernel (D.X j) (D.X (j + 1)) D.columnCount (D.lastEntry j) (D.lastEntry (j + 1))
@@ -976,12 +969,10 @@ let `v` be an integral source form. Apply to `Y ^ m v` the combination `Ψ` of t
 Its gauge at the base point `1` is everywhere at most `p ^ c` (`GaugeLe`), where `c` is the sum over
 `j < m` of `#Λ * D.transferExponent p + liftLoss Λ j`. -/
 theorem IsWeakChainDatum.gaugeLe_scaledHeckeOperator_pow (H : IsWeakChainDatum ϑ Ψ)
-    {p : ℕ} [hp : Fact p.Prime] [PadicPlace p] (hQ : p.Coprime ϑ.normQ)
-    {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {v : D.SourceForm}
+    (hQ : p.Coprime ϑ.normQ) (hΛ : D.IsMarked Λ) {v : D.SourceForm}
     (hv : v ∈ D.integralSourceForms) :
     GaugeLe 1 (p ^ ∑ j ∈ range D.m, (#Λ * D.transferExponent p + liftLoss Λ j))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
-  classical
   -- Move one of the `m` copies of `Y` into the datum of each lift, then bound the chain by the
   -- bounds for the new data.
   let Y : Module.End embValRing D.SourceForm := (Λ.attach.toList.map hΛ.scaledHeckeOperator).prod

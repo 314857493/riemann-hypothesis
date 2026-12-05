@@ -45,11 +45,15 @@ open Matrix Space ComplexConjugate ComplexOrder
 variable {E r n : Type} [Field E] [CMType E] [WeilData E] [Fintype r] [DecidableEq r] [Fintype n]
   [DecidableEq n] (O : DescentPair E r n)
 
+section KernelPoint
+
+variable (g : G E O.signs) (h : Gf E n)
+
 /-- The value at `ξ` of the linear form `O.conjKernel g h` is the conjugate of the theta kernel at
 `(g, h)` of `O.fockDatum (star ξ)`. The kernel `New.pairTheta` is formed with the characters
 `O.charW` and `O.charV` at the point `(g, 1, h)`, whose component `(1, h)` in `U(V)(𝔸)` is trivial
 at the infinite places. -/
-lemma conjKernel_apply (g : G E O.signs) (h : Gf E n) (ξ : WeylIndex n O.columnCount → ℂ) :
+lemma conjKernel_apply (ξ : WeylIndex n O.columnCount → ℂ) :
     O.conjKernel g h ξ =
       conj (pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum (star ξ)) (g, 1, h)) := rfl
 
@@ -57,13 +61,13 @@ lemma conjKernel_apply (g : G E O.signs) (h : Gf E n) (ξ : WeylIndex n O.column
 `(O.columnCount, O.detExp)`, for `g` in `U(W)(𝔸)` and a finite point `h` of `U(V)`. It is the vector
 whose pairing with `ζ` is the theta kernel of the datum `O.fockDatum (star ζ)` at `(g, h)`
 (`New.DescentPair.gramForm_vectorKernel`). -/
-def vectorKernel (g : G E O.signs) (h : Gf E n) : WeylIndex n O.columnCount → ℂ :=
+def vectorKernel : WeylIndex n O.columnCount → ℂ :=
   weylGramOver⁻¹ *ᵥ fun i : WeylIndex n O.columnCount ↦ conj (O.conjKernel g h (Pi.single i 1))
 
 /-- For every coordinate vector `ζ` of the representation of weight `(O.columnCount, O.detExp)`, the
 Gram pairing `⟨ζ, θ_W(g, h)⟩` is the theta kernel `New.pairTheta` of `O.fockDatum (star ζ)` at
 `(g, 1, h)`. -/
-lemma gramForm_vectorKernel (g : G E O.signs) (h : Gf E n) (ζ : WeylIndex n O.columnCount → ℂ) :
+lemma gramForm_vectorKernel (ζ : WeylIndex n O.columnCount → ℂ) :
     gramForm ζ (O.vectorKernel g h) =
       pairTheta O.W (stdSpace E n) O.charW O.charV (O.fockDatum (star ζ)) (g, 1, h) := by
   have isUnit_det_gram : IsUnit (weylGramOver : Matrix (WeylIndex n O.columnCount)
@@ -81,10 +85,15 @@ lemma gramForm_vectorKernel (g : G E O.signs) (h : Gf E n) (ζ : WeylIndex n O.c
 /-- The pairing of the kernel vector `θ_W(g, h) = O.vectorKernel g h` with `ξ` in the Gram form,
 conjugate linear in its first argument, is `O.conjKernel g h ξ`, the conjugate of the theta kernel
 at `(g, h)` of `O.fockDatum (star ξ)`. -/
-lemma gramForm_vectorKernel_left (g : G E O.signs) (h : Gf E n)
-    (ξ : WeylIndex n O.columnCount → ℂ) :
+lemma gramForm_vectorKernel_left (ξ : WeylIndex n O.columnCount → ℂ) :
     gramForm (O.vectorKernel g h) ξ = O.conjKernel g h ξ := by
   rw [← conj_gramForm, gramForm_vectorKernel, conjKernel_apply]
+
+end KernelPoint
+
+section RationalAction
+
+variable (γ : U (stdSpace E n).J)
 
 /-- Let `O` be a descent pair over a CM field `E` with Weil data, let `g` be an adelic point of the
 unitary group of `W`, whose signs are `O.signs`, and `x` a finite point of `U(V)`. For rational `γ`
@@ -98,8 +107,7 @@ infinite place `τ` the weight with `O.columnCount τ i = k⁺(τ, i) + k⁻(τ,
 at `w`, and `k_w` is the diagonal block of the reduction of `k` at `w` whose rows and columns are
 indexed by the image of `O.incl : r ↪ n`, the embedding of the basis indices of `W` in those of
 `V`. -/
-lemma vectorKernel_equivariant (γ : U (stdSpace E n).J) (k : O.levelGroup) (g : G E O.signs)
-    (x : Gf E n) :
+lemma vectorKernel_equivariant (k : O.levelGroup) (g : G E O.signs) (x : Gf E n) :
     O.vectorKernel g (stdEmbFin γ * x * k.val) =
       O.levelChar k • (stdSpace E n).weightRep O.columnCount O.detExp γ (O.vectorKernel g x) := by
   -- The operator `c(k) ρ(γ)` is unitary for the Gram form and onto, so it is enough to pair both
@@ -120,10 +128,12 @@ lemma vectorKernel_equivariant (γ : U (stdSpace E n).J) (k : O.levelGroup) (g :
 and `N` the rank of `V`, the representation `ρ` has at an infinite place `τ` the weight with
 `O.columnCount τ i = k⁺(τ, i) + k⁻(τ, N - i)` columns of height `i` and the power
 `O.detExp τ = -∑_{1 ≤ i < N} k⁻(τ, i)` of the determinant. -/
-lemma vectorKernel_rational_mul (γ : U (stdSpace E n).J) (g : G E O.signs) (x : Gf E n) :
+lemma vectorKernel_rational_mul (g : G E O.signs) (x : Gf E n) :
     O.vectorKernel g (stdEmbFin γ * x) =
       (stdSpace E n).weightRep O.columnCount O.detExp γ (O.vectorKernel g x) := by
   simpa using O.vectorKernel_equivariant γ 1 g x
+
+end RationalAction
 
 /-- For `g` in `U(W)(𝔸)`, the kernel `θ_W(g, ·) = O.vectorKernel g` transforms under right
 translation by the level `O.levelGroup` of `U(V)` by the character `O.levelChar`. -/

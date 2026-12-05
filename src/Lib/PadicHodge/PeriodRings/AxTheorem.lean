@@ -3,8 +3,6 @@ module
 public import Lib.General.Algebra.AbsIntegrallyClosed
 public import Lib.General.Algebra.AdicCompletion
 public import TauCeti.Analysis.Normed.Ring.Ultra
-
-import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.ClassField.Places.GaloisDefs
 public import Mathlib.RingTheory.Perfectoid.FontaineTheta
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
@@ -115,9 +113,10 @@ abbrev OC {p : ℕ} [ThePrime p] : Type := ↥(valRingCp p)
 abbrev intQpBar (p : ℕ) [Fact p.Prime] : ValuationSubring (PadicAlgCl p) :=
   (PadicAlgCl.valued p).v.valuationSubring
 
-/-- On an ultrametric normed field, the condition that `f x` is congruent to `x ^ q` modulo the
-open unit ball whenever `x` is integral defines a closed set. -/
-lemma isClosed_frobenius_congruence {F : Type*} [NormedField F] [IsUltrametricDist F]
+/-- On an ultrametric seminormed ring, for a continuous map `f : F → F` and `q : ℕ`, the set of
+`x` such that `f x - x ^ q` lies in the open unit ball whenever `x` lies in the closed unit ball is
+closed. -/
+lemma isClosed_frobenius_congruence {F : Type*} [SeminormedRing F] [IsUltrametricDist F]
     {f : F → F} (hf : Continuous f) (q : ℕ) :
     IsClosed {x : F | x ∈ Metric.closedBall 0 1 → f x - x ^ q ∈ Metric.ball 0 1} :=
   isClosed_imp (IsUltrametricDist.isOpen_closedBall _ one_ne_zero)
@@ -143,7 +142,7 @@ instance : UniformContinuousConstSMul ℤ_[p] (PadicAlgCl p) :=
   ⟨fun a ↦ uniformContinuous_const_smul a.val⟩
 
 /-- The absolute Galois group of `ℚ_p` stabilises the valuation ring of `ℚ̄_p`. -/
-lemma mem_decompGroup_intQpBar (g : Gp p) : g ∈ decompGroup (Gp p) (intQpBar p) :=
+lemma mem_decompGroup_intQpBar : g ∈ decompGroup (Gp p) (intQpBar p) :=
   mem_decompGroup_iff.mpr fun x ↦ by simp [← nndist_zero_right, ← nndist_smul g x]
 
 /-- On `ℚ̄_p`, the Frobenius congruence for `q` is the norm bound `‖g • x - x ^ q‖ < 1` on
@@ -212,13 +211,6 @@ open Polynomial Finset IsAlgClosed IsPrimitiveRoot IsUltrametricDist Multiset Na
 namespace New.Period
 
 variable {p : ℕ} [Fact p.Prime]
-  {F : Type*} [NormedField F] [IsUltrametricDist F] {ζ : F}
-
-/-- If `ζ` is a primitive `p ^ (m + 1)`-th root of unity in an ultrametric normed field `F`, then
-`‖ζ - 1‖ ^ φ (p ^ (m + 1)) = ‖p‖`, where `φ (p ^ (m + 1)) = p ^ m (p - 1)`. -/
-lemma norm_zeta_sub_one_pow {m : ℕ} (hζ : IsPrimitiveRoot ζ (p ^ (m + 1))) :
-    ‖ζ - 1‖ ^ φ (p ^ (m + 1)) = ‖(p : F)‖ :=
-  hζ.norm'_sub_one_pow_totient_prime_pow
 
 /-- The norm of the value of a split polynomial is the norm of its leading coefficient times
 the product of the distances from the evaluation point to its roots, counted with multiplicity. -/

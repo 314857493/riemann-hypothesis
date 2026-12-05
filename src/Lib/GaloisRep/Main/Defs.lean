@@ -79,9 +79,9 @@ variable (E) in
 of height `h` of a Young diagram, and `κ.2 v` is an integer exponent of the determinant. -/
 abbrev Weight : Type := (InfinitePlace E → ℕ → ℕ) × (InfinitePlace E → ℤ)
 
-/-- For natural numbers q, N and a sequence t in a commutative ring, the polynomial Σ_{j=0}^{N}
+/-- For natural numbers q, N and a sequence t in a ring, the polynomial Σ_{j=0}^{N}
 (−1)^j q^{j(j−1)/2} t_j X^{N−j}. -/
-def heckePoly {R : Type} [CommRing R] (q N : ℕ) (t : ℕ → R) : R[X] :=
+def heckePoly {R : Type*} [Ring R] (q N : ℕ) (t : ℕ → R) : R[X] :=
   ∑ j ∈ Finset.range (N + 1), C ((-1) ^ j * q ^ j.choose 2 * t j) * X ^ (N - j)
 
 /-- `f` is spherical at the split place `w` with Hecke polynomial `P`: the maximal compact subgroup
@@ -152,7 +152,7 @@ variable {E n : Type} {M : Type} [Field E] [New.CMType E] [Fintype n]
 /-- The coefficient of `X ^ j` in `heckePoly q N t` is
 `(-1) ^ (N - j) q ^ (N - j choose 2) t (N - j)` for `j ≤ N`, and `0` otherwise. -/
 @[simp]
-lemma New.coeff_heckePoly {R : Type} [CommRing R] (q N : ℕ) (t : ℕ → R) (j : ℕ) :
+lemma New.coeff_heckePoly {R : Type*} [Ring R] (q N : ℕ) (t : ℕ → R) (j : ℕ) :
     (heckePoly q N t).coeff j =
       (if j ≤ N then (-1) ^ (N - j) * q ^ (N - j).choose 2 else 0 : ℤ) * t (N - j) := by
   rw [heckePoly, finsetSum_coeff]

@@ -1,15 +1,15 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
-import TauCeti.Analysis.SpecialFunctions.Log.Factorial
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetExcess
 public import New.Reduction.PrimeSums
-public import New.Spanning.Unfolding.FillingAdmissible
 public import New.UpperBound.Objects.RowChain
 public import New.UpperBound.Size.Estimates
 import Lib.General.LinearAlgebra.MatrixNormBounds
 import New.Reduction.Data.Sizes
 import New.UpperBound.Divisibility.ChainDatumExpansion
 import New.UpperBound.Divisibility.ChainValuation
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowSizes
 
 /-!
 # Archimedean size of the composite lift, and passage to target forms by the good projection
@@ -67,34 +67,23 @@ section SizeBound
 
 open Finset Real
 
+open TauCeti.OneSidedBound (towerDeg)
+
 namespace New.Data
 
 open Parameters
 
+variable {P : Parameters} (D : Data P)
+
 /-! ### The level compensates the excess -/
 
-/-- The excess of one lift: `s_∞(a) - s_main ≤ a log (κ̄ M rd_E / 2π) + 1 + (log a) / 2`. Here
-`a = D.a` is the product `x b` of the integer scales `x` and `b` of the data `D`, `M = D.M` is the
-product of the two primes of the principal level, `rd_E` is the root discriminant of the CM field
-`E = D.E`, and `log κ̄` is the mean of `log κ(τ)`, with `κ = D.weight`, over the set `D.Φ` of the
-`f = D.f` infinite places of `E`. Further `s_∞(a) = D.jetSize a = log a! + a log (M / Ω)`, with the
-period `Ω = P.bigOmega D.towerExp`, and `s_main = D.mainPrimeSum = a (log (a / κ̄) + c₁)`, with `c₁`
-the real part of `logDerivMean P.d 1 1`. -/
-lemma jetSize_sub_mainPrimeSum_le {P : Parameters} (D : Data P) :
-    D.jetSize D.a - D.mainPrimeSum ≤
-      D.a * ((∑ τ : D.Φ, log (D.weight τ)) / D.f + log (D.M * D.rootDisc / (2 * Real.pi))) +
-        (1 + log D.a / 2) := by
-  have stirling := Real.log_factorial_le D.a
-  -- We have `log Ω = -1 - c₁ + log (2π / rd_E)`, with `c₁` the real part of `logDerivMean P.d 1 1`.
-  have period : log (D.M / P.bigOmega D.towerExp) =
-      1 + (logDerivMean P.d 1 1).re + log (D.M * D.rootDisc / (2 * Real.pi)) := by
-    rw [re_logDerivMean_one, bigOmega]
-    -- Expand both logarithms; the terms in `c₁`, `M`, `π` and `rd_E` agree.
-    simp [log_div, log_mul, (HasLogBound.pos D).ne']
-    ring
-  -- The constant `c₁` cancels.
-  rw [jetSize, mainPrimeSum, period]
-  linarith
+/-- Express the logarithmic period factor using the constant term of the modulus-one prime sum. -/
+private lemma log_M_div_bigOmega_eq :
+    log (D.M / P.bigOmega D.towerExp) =
+      log (D.M * D.rootDisc / (2 * Real.pi)) + 1 + (logDerivMean P.d 1 1).re := by
+  rw [re_logDerivMean_one, bigOmega]
+  simp [log_div, log_mul, (HasLogBound.pos D).ne']
+  ring
 
 /-- The level compensates the excess of the `m` lifts:
 `m (s_∞(a) - s_main) - a log N ≤ 32 a log b`. Here `m = D.m` is the number of theta lifts in the
@@ -104,32 +93,30 @@ chain, `a = D.a` is the product `x b` of the integer scales `x` and `b` of the d
 principal level and `Ω` the period `New.Parameters.bigOmega` of the field `D.E`, and
 `s_main = D.mainPrimeSum` is the expected mean of the prime sums `D.primeSum a τ` over the infinite
 places `τ ∈ D.aPlaces`. -/
-lemma mul_jetSize_sub_mainPrimeSum_sub_le {P : Parameters} (D : Data P) :
+lemma mul_jetSize_sub_mainPrimeSum_sub_le :
     D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N ≤ 32 * (D.a * D.logB) := by
-  set w : ℝ := (∑ τ : D.Φ, log (D.weight τ)) / D.f
-  set G : ℝ := log (D.M * D.rootDisc / (2 * Real.pi))
+  let w : ℝ := (∑ τ : D.Φ, log (D.weight τ)) / D.f
+  let G : ℝ := log (D.M * D.rootDisc / (2 * Real.pi))
   -- The lower end of the window for `log N`.
-  have level : D.m * (w + G) - (G + 15 / 2 * D.logB) ≤ log D.N := by
-    grw [← D.log_N_mem_Icc_logLevelTarget.1, logLevelTarget, New.Parameters.logLevelMin]
-    linarith
-  have h_stirling : D.m * (1 + log D.a / 2) ≤ D.a * D.logB := D.le_of_hasLogBound
-  have h_size : G ≤ 23 * D.logB := D.log_M_mul_rootDisc_mem_Icc.2
-  have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
-  calc D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N
-      ≤ D.m * (D.a * (w + G) + (1 + log D.a / 2)) -
-          D.a * (D.m * (w + G) - (G + 15 / 2 * D.logB)) := by
-        grw [D.jetSize_sub_mainPrimeSum_le, ← level]
-    -- The terms `m a (w + G)` cancel.
-    _ = D.m * (1 + log D.a / 2) + D.a * (G + 15 / 2 * D.logB) := by ring
-    _ ≤ D.a * D.logB + D.a * (23 * D.logB + 8 * D.logB) := by
-        grw [h_stirling, h_size, show (15 / 2 : ℝ) ≤ 8 by norm_num]
-    _ = 32 * (D.a * D.logB) := by ring
+  have level : D.m * w + ((D.m : ℝ) - 1) * G - 15 / 2 * D.logB ≤ log D.N :=
+    D.log_N_mem_Icc_logLevelTarget.1
+  have hm : D.m ≤ D.a := D.nat_le_of_hasLogBound
+  have hlogB : 2 ≤ D.logB := D.le_of_hasLogBound
+  have hlogA : log D.a ≤ 2 * D.logB := by
+    have ha : (D.a : ℝ) ≤ D.b ^ 2 := D.le_of_hasLogBound
+    calc log D.a ≤ log (D.b ^ 2) := log_le_log (HasLogBound.pos D) ha
+      _ = 2 * D.logB := by simp
+  have hsize : G ≤ 23 * D.logB := D.log_M_mul_rootDisc_mem_Icc.2
+  -- The library bound cancels the shared prime-sum constant and pays the excess with the level.
+  rw [jetSize, mainPrimeSum, D.log_M_div_bigOmega_eq]
+  simpa only [mul_assoc] using
+    TauCeti.OneSidedBound.mul_jetSize_sub_mainPrimeSum_sub_le hm hlogB hlogA hsize level
 
 /-- The level compensates the excess at all `a`-places together:
 `#Φ_a (m (s_∞(a) - s_main) - a log N) ≤ 32 f a log b`. Here `Φ_a = D.aPlaces` is a set of infinite
 places of `D.E`, `f = D.f` is the number of all infinite places, `s_∞ = D.jetSize` and
 `s_main = D.mainPrimeSum`. -/
-lemma card_aPlaces_mul_excess_le {P : Parameters} (D : Data P) :
+lemma card_aPlaces_mul_excess_le :
     #D.aPlaces * (D.m * (D.jetSize D.a - D.mainPrimeSum) - D.a * log D.N) ≤
       32 * (D.f * D.a * D.logB) := by
   have h_log : 0 ≤ D.logB := (HasLogBound.pos D).le
@@ -145,7 +132,7 @@ the divisibility at `p` asked of the chain of `m = D.m` theta lifts, `k = D.k` i
 source of the chain, `κ(τ) = D.weight τ` is the weight at the infinite place `τ` of `D.E`, and
 `Φ_a = D.aPlaces` is the set of places `≡ 1` modulo `P.q₀`. The prime sum `D.primeSum y τ` is
 `s_fin(y, τ) = ∑_{1 ≤ ν ≤ a} Λ(ν) (1 - χ_K(ν)) (y / ν - κ(-ν τ))₊`, with `a = D.a`. -/
-lemma two_mul_sum_gain_mul_log {P : Parameters} (D : Data P) :
+lemma two_mul_sum_gain_mul_log :
     2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p =
       D.m * ∑ τ ∈ D.aPlaces, D.primeSum D.a τ +
         D.m * D.k * ∑ τ : D.Φ, D.primeSum (D.weight τ) τ := by
@@ -177,7 +164,7 @@ and `κ(τ) = D.weight τ` for the weight at an infinite place `τ`. Then the ma
 the source, the total remainder is `rem = ∑_{τ ∈ Φ_a} (s_fin(a, τ) - s_main)`, and
 `gain_p = D.gain p` is the divisibility asked at a prime `p < x₁` that does not split in
 `ℚ(√-d)`. -/
-lemma mainAmount_sub_add_two_mul_sum_gain {P : Parameters} (D : Data P) :
+lemma mainAmount_sub_add_two_mul_sum_gain :
     D.mainAmount - D.m * D.totalRemainder + 2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p =
       D.m * #D.aPlaces * D.mainPrimeSum + D.m * D.k * ∑ τ : D.Φ, D.jetSize (D.weight τ) := by
   simp only [two_mul_sum_gain_mul_log, mainAmount, directionAmount, totalRemainder, sum_sub_distrib,
@@ -190,7 +177,7 @@ lemma mainAmount_sub_add_two_mul_sum_gain {P : Parameters} (D : Data P) :
 length plus the slack is at most `2 a`, where `a = D.a` is the product `x b` of two scales. The main
 length is `a` or `0` for `i = 0`, the weight `D.weight τ` for `0 < i < D.k`, and `0` otherwise; the
 slack is the number of boxes by which the row may exceed its main length. -/
-lemma rowMainLength_add_rowSlack_le {P : Parameters} (D : Data P) (τ : D.Φ) (i : ℕ) :
+lemma rowMainLength_add_rowSlack_le (τ : D.Φ) (i : ℕ) :
     D.rowMainLength τ i + D.rowSlack i ≤ 2 * D.a := by
   have h_slack : D.natB + D.offWeight + D.halfGap ^ 2 ≤ D.a := D.nat_le_of_hasLogBound
   have h_weight : D.weight τ ≤ D.natB + D.offWeight := D.weight_le_natB_add_offWeight τ
@@ -206,14 +193,14 @@ lemma rowMainLength_add_rowSlack_le {P : Parameters} (D : Data P) (τ : D.Φ) (i
 /-- The sum of `s_∞ = D.jetSize` over the lengths of the first `n_j = D.n j` rows, at all infinite
 places `τ`, of the Young diagrams of the weight of the lift from `X_j` to `X_{j+1}`. The diagram at
 `τ` has `D.columnCount τ h` columns of height `h`. -/
-noncomputable def rowSizeSum {P : Parameters} (D : Data P) (j : ℕ) : ℝ :=
+noncomputable def rowSizeSum (j : ℕ) : ℝ :=
   ∑ τ : D.Φ, ∑ i ∈ range (D.n j),
     D.jetSize (diagramWeight (rankAt fun _ : D.Φ ↦ D.X (j + 1)) D.columnCount (τ, i))
 
 /-- The main term `m (#Φ_a s_∞(a) + k ∑ τ, s_∞(κ(τ)))` of the size of the chain of `m` lifts, where
 `s_∞ = D.jetSize`, `κ = D.weight`, `k` is the rank of the source and `Φ_a = D.aPlaces` is the set of
 `a`-places, the places at which the diagrams have `a` columns of height `1`. -/
-noncomputable def chainSize {P : Parameters} (D : Data P) : ℝ :=
+noncomputable def chainSize : ℝ :=
   D.m * (#D.aPlaces * D.jetSize D.a + D.k * ∑ τ : D.Φ, D.jetSize (D.weight τ))
 
 /-- **One kernel.** Let `j < m`, let `X_j` be the definite hermitian space over `E = D.E` with basis
@@ -225,7 +212,7 @@ into a linear map between the Weyl modules with column numbers `D.columnCount`, 
 are indexed by `WeylIndex`. For `σ ∈ Aut ℂ`, this map multiplies the norm √`weylNormSq` of
 `σ`-conjugates by at most `exp (x ^ 50 + rowSizeSum j / 2)`. Here `x = D.x` is the scale and
 `rowSizeSum j` is the sum of `D.jetSize` over the row lengths of the weight. -/
-lemma sqrt_weylNormSq_jetMap_le {P : Parameters} (D : Data P) (σ : ℂ ≃+* ℂ) (t : D.Translations)
+lemma sqrt_weylNormSq_jetMap_le (σ : ℂ ≃+* ℂ) (t : D.Translations)
     {j : ℕ} (hj : j < D.m) (g : Gf D.E (D.X j)) (g' : Gf D.E (D.X (j + 1)))
     (ξ : WeylIndex (D.X j) D.columnCount → ℂ) :
     √(weylNormSq (σ ∘ (D.liftKernel TameChar.one j).jetMap
@@ -264,74 +251,53 @@ lemma sqrt_weylNormSq_jetMap_le {P : Parameters} (D : Data P) (σ : ℂ ≃+* �
 
 /-! ### The rows -/
 
-lemma jetSize_zero {P : Parameters} (D : Data P) : D.jetSize 0 = 0 := by simp [jetSize]
-
-/-- Sum, over the `n_j = D.n j` rows of the Young diagram of lift `j` at the infinite place `τ`, the
-size `s_∞ = D.jetSize` of the main length of the row plus `25 log b` times its slack. The main
-lengths are `D.columnCount τ 1` for the first row, the weight `κ(τ) = D.weight τ` for the next
-`k - 1` rows, with `k = D.k` the rank of the source, and `0` otherwise. The slacks add up to
-`b + offWeight + n_j halfGap ^ 2`, where `b = D.natB` and `offWeight` are the two values of `κ` and
-`halfGap = D.r ^ 8`. -/
-lemma sum_range_jetSize_add_eq {P : Parameters} (D : Data P) (τ : D.Φ) (j : ℕ) :
-    ∑ i ∈ range (D.n j), (D.jetSize (D.rowMainLength τ i) + 25 * D.logB * D.rowSlack i) =
-      D.jetSize (D.columnCount τ 1) + (D.k - 1) * D.jetSize (D.weight τ) +
-        25 * D.logB * (D.natB + D.offWeight + D.n j * D.halfGap ^ 2) := by
-  have h_main : ∑ i ∈ range (D.n j), D.jetSize (D.rowMainLength τ i) =
-      D.jetSize (D.columnCount τ 1) + (D.k - 1) * D.jetSize (D.weight τ) := by
-    -- Split off the row `0`, then the rows `0 < i < k`; the other rows have `s_∞(0) = 0`.
-    simp [rowMainLength, apply_ite D.jetSize, D.jetSize_zero, sum_ite, filter_eq', filter_ne',
-      ← Nat.Ico_zero_eq_range, n]
-  have h_slack :
-      ∑ i ∈ range (D.n j), D.rowSlack i = D.natB + D.offWeight + D.n j * D.halfGap ^ 2 := by
-    simp [rowSlack, sum_add_distrib, n]
-  rw [sum_add_distrib, ← mul_sum, ← Nat.cast_sum, h_main, h_slack]
-  norm_cast
-
 /-- The chain has `m = D.m` lifts, and `rowSizeSum j` adds the sizes `s_∞ = D.jetSize` of the row
 lengths of the Young diagrams of the weight of lift `j`. The sum over `j < m` is at most
 `chainSize = m (#Φ_a s_∞(a) + k ∑ τ, s_∞(κ(τ)))` plus half of `errorUnit = f a log³ b`. Here
 `Φ_a = D.aPlaces`, `k = D.k` is the rank of the source, `κ(τ) = D.weight τ` is the weight at the
 infinite place `τ`, `f` is the number of infinite places, and `a = x b` for the scales `x`, `b`. -/
-lemma sum_rowSizeSum_le {P : Parameters} (D : Data P) :
+lemma sum_rowSizeSum_le :
     ∑ j ∈ range D.m, D.rowSizeSum j ≤ D.chainSize + D.errorUnit / 2 := by
-  -- Compare each row with its main length; each box of the slack costs at most `25 log b`.
-  have h_log : 0 < D.logB := HasLogBound.pos D
-  have h_box : log ((2 * D.a : ℕ) + 1) + log (D.M / P.bigOmega D.towerExp) ≤ 25 * D.logB := by
-    grw [show ((2 * D.a : ℕ) + 1 : ℝ) ≤ D.b ^ 2 from D.le_of_hasLogBound,
-      D.log_M_div_bigOmega_mem_Icc.2, log_pow, log_exp]
-    exact le_of_eq (by ring)
-  have h_row (j : ℕ) (hj : j < D.m) (τ : D.Φ) (i : ℕ) :
-      D.jetSize (diagramWeight (rankAt fun _ : D.Φ ↦ D.X (j + 1)) D.columnCount (τ, i)) ≤
-        D.jetSize (D.rowMainLength τ i) + 25 * D.logB * D.rowSlack i := by
-    grw [D.jetSize_le_add (D.diagramWeight_le_rowMainLength_add_rowSlack hj τ i),
-      D.rowMainLength_add_rowSlack_le τ i, h_box]
-  have h_first : ∑ τ : D.Φ, D.jetSize (D.columnCount τ 1) = #D.aPlaces * D.jetSize D.a := by
-    simp [columnCount, apply_ite D.jetSize, D.jetSize_zero, Finset.univ_inter]
-  let main : ℝ :=
-    ∑ τ : D.Φ, D.jetSize (D.columnCount τ 1) + (D.k - 1) * ∑ τ : D.Φ, D.jetSize (D.weight τ)
-  let slack : ℝ := D.f * (25 * D.logB * (D.natB + D.offWeight + D.n D.m * D.halfGap ^ 2))
-  have h_lift (j : ℕ) (hj : j ∈ range D.m) : D.rowSizeSum j ≤ main + slack := by
-    calc D.rowSizeSum j
-      _ ≤ ∑ τ : D.Φ, ∑ i ∈ range (D.n j),
-          (D.jetSize (D.rowMainLength τ i) + 25 * D.logB * D.rowSlack i) := by
-        grw [rowSizeSum, h_row j (mem_range.mp hj)]
-      _ ≤ main + slack := by
-        simp only [D.sum_range_jetSize_add_eq]
-        grw [D.n_mono (mem_range.mp hj).le]
-        simp [main, slack, sum_add_distrib, mul_sum]
-  -- A lift has `k - 1` further rows with main length `κ(τ)`; as `s_∞ ≥ 0`, we may count `k`.
-  have h_nonneg : 0 ≤ ∑ τ : D.Φ, D.jetSize (D.weight τ) := by
-    refine sum_nonneg fun τ _ ↦ ?_
-    calc (0 : ℝ) ≤ 20 * D.weight τ * D.logB := by positivity
-      _ ≤ D.jetSize (D.weight τ) := (D.jetSize_mem_Icc D.nat_le_of_hasLogBound).1
-  -- The error is `O(b log b)` for each of the `m f` pairs `(j, τ)`, and `m b ≤ a`.
-  have h_error : D.m * slack ≤ D.errorUnit / 2 := D.le_of_hasLogBound
-  calc ∑ j ∈ range D.m, D.rowSizeSum j
-      ≤ D.m * (main + slack) := by grw [sum_le_sum h_lift, sum_const, card_range, nsmul_eq_mul]
-    _ ≤ D.chainSize + D.errorUnit / 2 := by
-        grw [mul_add, h_error]
-        simp only [main]
-        grw [h_first, sub_le_self (D.k : ℝ) zero_le_one, chainSize]
+  have h_log : log (D.natB : ℝ) = D.logB := by rw [← D.exp_logB, log_exp]
+  have h_logB : 13 ≤ log (D.natB : ℝ) := by
+    rw [h_log]
+    scale_arith D
+  have hm : D.m ≤ D.natX := by
+    have hm' : (D.m : ℝ) ≤ D.x := D.le_of_hasLogBound
+    rw [show D.x = (D.natX : ℝ) from D.exp_logX] at hm'
+    exact_mod_cast hm'
+  have hx₁ : D.natX ≤ D.natX₁ := by
+    exact_mod_cast (by
+      rw [← D.exp_logX, ← D.exp_logX₁]
+      exact exp_le_exp.mpr (by scale_arith D) : (D.natX : ℝ) ≤ D.natX₁)
+  have hxb : D.natX ≤ D.natB := by
+    exact_mod_cast (by
+      rw [← D.exp_logX, ← D.exp_logB]
+      exact exp_le_exp.mpr (by scale_arith D) : (D.natX : ℝ) ≤ D.natB)
+  have h_pos : 0 < D.logB := HasLogBound.pos D
+  have h_period : 0 ≤ log (D.M / P.bigOmega D.towerExp) :=
+    (by positivity : 0 ≤ 20 * D.logB).trans D.log_M_div_bigOmega_mem_Icc.1
+  -- The actual row length is bounded by the reference length plus its slack.
+  have h_row (j : ℕ) (hj : j < D.m) (τ : D.Φ) (i : ℕ) :=
+    D.diagramWeight_le_rowMainLength_add_rowSlack hj τ i
+  have h_cap (j : ℕ) (hj : j < D.m) (τ : D.Φ) (i : ℕ) :
+      diagramWeight (rankAt fun _ : D.Φ ↦ D.X (j + 1)) D.columnCount (τ, i) ≤ 2 * D.a :=
+    (h_row j hj τ i).trans (D.rowMainLength_add_rowSlack_le τ i)
+  -- Tau Ceti sums the row costs and absorbs the resulting slack into half the error unit.
+  simpa only [rowSizeSum, jetSize, chainSize, errorUnit, f, a, h_log, Core.numInfPlaces,
+    Nat.card_eq_fintype_card] using
+    Finset.sum_row_size_sum_le D.aPlaces D.weight D.n
+      (fun j τ i ↦ diagramWeight (rankAt fun _ : D.Φ ↦ D.X (j + 1)) D.columnCount (τ, i))
+      (x := D.natX) (x₁ := D.natX₁) (b := D.natB) (g := D.halfGap) (k := D.k)
+      hm hx₁ hxb
+      h_logB h_period (by rw [h_log]; exact D.log_M_div_bigOmega_mem_Icc.2)
+      (fun j hj ↦ by
+        have h_upper := D.hasLogUpper_of_le (D.n_mono hj.le)
+        exact D.nat_le_of_hasLogBound)
+      (fun j hj τ i _ ↦ h_cap j hj τ i)
+      (fun j hj τ i _ ↦ by
+        simpa only [rowMainLength, columnCount_one, firstRowExcess, rowSlack, offWeight, a]
+          using h_row j hj τ i)
 
 /-- The main term `chainSize = m (#Φ_a s_∞(a) + k ∑ τ, s_∞(κ(τ)))` of the size of the chain of `m`
 lifts, less the saving `#Φ_a a log N` from the restriction, is at most
@@ -340,7 +306,7 @@ lifts, less the saving `#Φ_a a log N` from the restriction, is at most
 for the scales `x`, `b`. With `s_fin = D.primeSum`, the main amount is
 `h_main = m k ∑_τ (s_∞(κ(τ)) - s_fin(κ(τ), τ))` and the total remainder is
 `rem = ∑_{τ ∈ Φ_a} (s_fin(a, τ) - D.mainPrimeSum)`. -/
-lemma chainSize_sub_le {P : Parameters} (D : Data P) :
+lemma chainSize_sub_le :
     D.chainSize - #D.aPlaces * D.a * log D.N ≤
       D.mainAmount - D.m * D.totalRemainder + 2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p +
         32 * (D.f * D.a * D.logB) := by
@@ -351,7 +317,7 @@ lemma chainSize_sub_le {P : Parameters} (D : Data P) :
 
 /-- The number of tuples of standard classes at the levels of a chain is at most
 `exp (D.x ^ 30) ^ D.m`: each lift has at most `exp (D.x ^ 30)` standard classes. -/
-private lemma card_chainStdClasses_le {P : Parameters} (D : Data P) :
+private lemma card_chainStdClasses_le :
     (Fintype.card (∀ j : Fin D.m, StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) ^ D.m := by
   have h_classes (j : Fin D.m) :
       (Fintype.card (StdClasses (D.levelX j)) : ℝ) ≤ exp (D.x ^ 30) := by
@@ -359,6 +325,8 @@ private lemma card_chainStdClasses_le {P : Parameters} (D : Data P) :
     exact D.card_stdClasses_le_exp (principalLevel_le_levelX ..)
       (by grw [card_X, D.n_mono j.isLt.le])
   grw [Fintype.card_pi, Nat.cast_prod, h_classes, prod_const, card_univ, Fintype.card_fin]
+
+variable {D}
 
 /-- Let `X_j`, `Y_m` be the hermitian spaces over the CM field `E = D.E` of the chain of `m = D.m`
 theta lifts; `Gf` denotes finite adelic points of their unitary groups and `D.FormX j` the forms on
@@ -372,7 +340,7 @@ of archimedean sizes and prime sums, and `rem = D.totalRemainder` one of prime s
 expected mean `D.mainPrimeSum`, `gain_p` is the divisibility asked at a prime `p < D.x₁` that does
 not split in `ℚ(√-d)`, `f` is the number of infinite places of `E`, and `a = x b` for the scales
 `x`, `b`. -/
-lemma weylNormSq_restrictedChain_le {P : Parameters} {D : Data P} {Ψ : D.Translations →₀ ℂ}
+lemma weylNormSq_restrictedChain_le {Ψ : D.Translations →₀ ℂ}
     (hΨ : D.IsWeakChainDatum 1 Ψ) {σ : ℂ ≃+* ℂ} {φ : D.SourceForm} {B : ℝ}
     (hB : ∀ g : Gf D.E (D.X 0), weylNormSq (σ ∘ (φ : D.FormX 0).val g) ≤ exp B)
     (y : Gf D.E (D.Y D.m)) :
@@ -442,8 +410,8 @@ difference of archimedean sizes and prime sums, and `rem = D.totalRemainder` one
 their expected mean `D.mainPrimeSum`, `gain_p` is the divisibility asked at a prime `p < D.x₁` that
 does not split in `ℚ(√-d)`, `f` is the number of infinite places of `E`, and `a = x b` for the
 scales `x`, `b`. -/
-theorem weylNormSq_compositeLift_le {P : Parameters} {D : Data P}
-    {Ψ : D.Translations →₀ ℂ} (hΨ : D.IsChainDatum 1 Ψ) {σ : ℂ ≃+* ℂ} {φ : D.SourceForm} {B : ℝ}
+theorem weylNormSq_compositeLift_le {Ψ : D.Translations →₀ ℂ} (hΨ : D.IsChainDatum 1 Ψ)
+    {σ : ℂ ≃+* ℂ} {φ : D.SourceForm} {B : ℝ}
     (hB : ∀ g : Gf D.E (D.X 0), weylNormSq (σ ∘ (φ : D.FormX 0).val g) ≤ exp B)
     (y : Gf D.E (D.Y D.m)) :
     weylNormSq (σ ∘ (compositeLift TameChar.one Ψ φ).val y) ≤
@@ -476,7 +444,9 @@ open Finset Real LevelPlaces.LevelForm
 
 attribute [local instance low] Fintype.ofFinite
 
-lemma coe_lowerChainAtLevel_apply {P : Parameters} {D : Data P} (ϑ : D.TameChar)
+variable {P : Parameters} {D : Data P}
+
+lemma coe_lowerChainAtLevel_apply (ϑ : D.TameChar)
     (z : ↥(D.principalForms (D.spaceY 0))) :
     ((lowerChainAtLevel ϑ z).val : AlgForm (E := D.E) (D.Y D.m) D.columnsY (D.lastEntry D.m)) =
       lowerChain ϑ z := rfl
@@ -486,7 +456,7 @@ lemma coe_lowerChainAtLevel_apply {P : Parameters} {D : Data P} (ϑ : D.TameChar
 of the `m` lifts from `Y₀` to `Y_m` for the tame character `ϑ`. For `s ∈ 𝖦` and a form `z` of
 principal level on `Y₀`, the value at `g` of `ι (|𝖦| e₀ s z)` is the sum over `t ∈ 𝖦` of `|𝖦| e₀(t)`
 times the value of `ι z` at `g * firstBlockLift ϑ (t * s)`. -/
-lemma lowerChain_goodProjTranslate_apply {P : Parameters} {D : Data P} (ϑ : D.TameChar)
+lemma lowerChain_goodProjTranslate_apply (ϑ : D.TameChar)
     (s : D.chosenGL) (z : ↥(D.principalForms (D.spaceY 0))) (g : Gf D.E (D.Y D.m)) :
     (lowerChain ϑ (D.goodProjTranslate s z).val).val g =
       ∑ t : D.chosenGL, (Nat.card D.chosenGL * D.e₀.coeff t) • (lowerChain ϑ z).val
@@ -503,7 +473,7 @@ absolute value at most `1`. Let `ι = lowerChainAtLevel ϑ` be the composite of 
 Let `𝖦 = D.chosenGL` be a finite product of groups `GL_r` over residue fields and `e₀ = D.e₀` the
 central idempotent of `ℂ[𝖦]` that cuts out the good part. For `c ∈ ℂ`, `s ∈ 𝖦` and `z` of principal
 level on `Y₀`, if `c • ι z` is integral at `j`, so is `c • ι (|𝖦| e₀ s z)`. -/
-lemma goodProjTranslate_mem_integralForms {P : Parameters} {D : Data P} {l : ℕ} [Fact l.Prime]
+lemma goodProjTranslate_mem_integralForms {l : ℕ} [Fact l.Prime]
     (j : PadicPlace l) {ϑ : D.TameChar} {c : ℂ} {z : ↥(D.principalForms (D.spaceY 0))}
     (h_integral : c • lowerChainAtLevel ϑ z ∈ integralForms j) (s : D.chosenGL) :
     c • lowerChainAtLevel ϑ (D.goodProjTranslate s z).val ∈ integralForms j := by
@@ -532,12 +502,11 @@ then the lift `φ` of `D.goodProjTranslate s z`, that is of `|𝖦| e₀ s z`, h
 `normSqAt φ σ ≤ exp (x ^ 99 + B)`. Here `x = D.x` is the scale, `𝖦 = D.chosenGL` is a finite product
 of groups `GL_r` over residue fields and `e₀ = D.e₀` is the central idempotent of `ℂ[𝖦]` that cuts
 out the good part. -/
-lemma normSqAt_goodProjTranslate_le {P : Parameters} {D : Data P} {σ : ℂ ≃+* ℂ}
+lemma normSqAt_goodProjTranslate_le {σ : ℂ ≃+* ℂ}
     {z : ↥(D.principalForms (D.spaceY 0))} {s : D.chosenGL} {B : ℝ}
     (hB : ∀ g : Gf D.E (D.Y D.m), weylNormSq (σ ∘ (D.lowerChain TameChar.one z).val g) ≤ exp B) :
     (D.lowerChainAtLevel TameChar.one (D.goodProjTranslate s z).val).normSqAt σ ≤
       exp (D.x ^ 99 + B) := by
-  classical
   -- The coefficients of the central idempotent `σ e₀` have norm at most `1`, since `|𝖦| σ e₀` is
   -- the character of a representation of dimension at most `|𝖦|`.
   have h_coeff (t : D.chosenGL) : ‖σ (D.e₀.coeff t)‖ ≤ 1 := by

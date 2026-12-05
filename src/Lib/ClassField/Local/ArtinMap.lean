@@ -16,6 +16,7 @@ import Lib.ClassField.Local.InvariantMap
 import Lib.ClassField.LocalDuality.DualityInequality
 import Lib.ClassField.Places.LocalFields
 import Lib.ClassField.Places.TameInertia
+import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 
 /-!
 # Local and global Artin maps, algebraic Hecke characters and tame inertia
@@ -743,18 +744,24 @@ lemma valuation_eq_of_localArtin_eq {x y : (LocField w)ˣ}
   rw [← exp_log (v.ne_zero_iff.2 (Units.ne_zero x)), ← exp_log (v.ne_zero_iff.2 (Units.ne_zero y)),
     sub_eq_zero.mp same]
 
+section LocalArtinValuation
+
+variable {x : (LocField w)ˣ} {g : decompGroup Γ A}
+
 /-- If the local symbol of `x` is the class of `g` and `g⁻¹` acts by the `q ^ m` power map on
 residues, then `x` has order `m`. -/
-lemma valuation_eq_of_localArtin_frob_pow {x : (LocField w)ˣ} {g : decompGroup Γ A} {m : ℕ}
+lemma valuation_eq_of_localArtin_frob_pow {m : ℕ}
     (hg : IsFrob A (w.q ^ m) g.val⁻¹) (hx : localArtin Γ A w x = g) :
     v x.val = exp (-(m : ℤ)) := by
   obtain ⟨y, hy, art_y⟩ := h.exists_localArtin_eq_of_isFrob_pow hg
   exact (h.valuation_eq_of_localArtin_eq (hx.trans art_y.symm)).trans hy
 
 /-- An element whose local Artin symbol is the class of an inertial element is a unit. -/
-lemma valuation_eq_one_of_localArtin_inertia {x : (LocField w)ˣ} {g : decompGroup Γ A}
+lemma valuation_eq_one_of_localArtin_inertia
     (hg : g.val ∈ inertiaGroup Γ A) (hx : localArtin Γ A w x = g) : v x.val = 1 := by
   simpa using h.valuation_eq_of_localArtin_frob_pow (m := 0) (inv_mem hg) hx
+
+end LocalArtinValuation
 
 /-! ### The map to the abelianised global group -/
 
@@ -916,7 +923,7 @@ lemma valuation_smul_div_sub_lt_one {G k E : Type} [Group G] [TopologicalSpace G
   -- and the products `φ ^ m * i` with `i` in inertia are dense.
   have h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1 := by
     refine (L.denseRange_frob_pow_mul_inertia hφ).eq ?_
-      (.of_isOpen_ker _ isOpen_ker_cyclotomicCharMod.out)
+      ((cyclotomicCharMod E n).continuous_of_isOpen_ker isOpen_ker_cyclotomicCharMod.out)
     simp [cyclotomicCharMod_eq_one_of_mem_inertiaGroup _ hn_unit, hφ.cyclotomicCharMod_eq hn_unit,
       hq, ← val_inj, ZMod.natCast_self]
   -- Choose an `n`-th root of `u` and compare its Frobenius action with the Kummer ratio at `y`.
@@ -990,9 +997,37 @@ open Valuation
 
 variable {K : Type} [Field K] [NumberField K] {w : FinPlace K}
 variable [Algebra K Ω] {A : ClosurePlace}
-variable (h : IsPlaceOver A w) [IsGalois K Ω]
+variable (h : IsPlaceOver A w)
 
 include h
+
+/-- Given a uniformiser `π` of `K` at `A`, a family of `n`-th roots `y n` of `π` for all `n` prime
+to `A`, and a finite set `T` of such exponents, some element of the inertia group of `A` acts on
+every `y n` (`n ∈ T`) by a primitive `n`-th root of unity. -/
+private lemma exists_mem_inertiaGroup_isPrimitiveRoot {π : Kˣ} (hπ : IsUniformizer A π.val)
+    {y : {n : ℕ // A.valuation n = 1} → Ω}
+    (hy : ∀ n : {n : ℕ // A.valuation n = 1}, y n ^ n.val = algebraMap K Ω π)
+    (T : Finset {n : ℕ // A.valuation n = 1}) :
+    ∃ s ∈ inertiaGroup Gal(Ω/K) A, ∀ n ∈ T, IsPrimitiveRoot (s • y n / y n) n.val := by
+  let N : {n : ℕ // A.valuation n = 1} := ⟨∏ n ∈ T, n.val, by
+    rw [Nat.cast_prod, map_prod, T.prod_eq_one fun n _ ↦ n.property]⟩
+  obtain ⟨hyN_ne, hN_ne⟩ := ne_zero_of_tame_root N.property (hy N)
+  have hN_pos : 0 < N.val := Nat.pos_of_ne_zero hN_ne.out
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ N.val := HasEnoughRootsOfUnity.prim
+  -- Inertia permutes the `N`-th roots of `π` transitively.
+  obtain ⟨s, hs, hs_root⟩ : ∃ s ∈ inertiaGroup (decompGroup Gal(Ω/K) A) A, s • y N = ζ * y N :=
+    (h.isLocalGalois_decompGroup Gal(Ω/K)).exists_inertia_smul_eq_of_pow_eq
+      (h.isUniformizer_map_fixedFieldOf_decompGroup Gal(Ω/K) hπ) hN_pos (hy N)
+      (by rw [mul_pow, hζ.pow_eq_one, one_mul])
+  refine ⟨s, hs, fun n hn ↦ ?_⟩
+  -- With `N = k n`, `y N ^ k` is another `n`-th root of `π`, and `s` multiplies both by `ζ ^ k`.
+  obtain ⟨k, hk⟩ : ∃ k : ℕ, N.val = k * n.val := exists_eq_mul_left_of_dvd (T.dvd_prod_of_mem _ hn)
+  have hy_ne : y n ≠ 0 := (ne_zero_of_tame_root n.property (hy n)).1
+  have h_move : s • y n = s • y N ^ k / y N ^ k * y n :=
+    smul_root_eq_ratio_mul hs n.property (by rw [← pow_mul, ← hk, hy N]) (hy n)
+  have h_ratio : s • y n / y n = ζ ^ k := by simp [h_move, hs_root, mul_pow, hy_ne, hyN_ne]
+  change IsPrimitiveRoot (s • y n / y n) n.val
+  simpa only [h_ratio] using hζ.pow hN_pos hk
 
 /-- A tame generator exists: if `A` lies over `w`, some `γ` in the inertia group of `A` has the
 following property for every `n` that is a unit at `A` (prime to the residue characteristic): there
@@ -1008,37 +1043,21 @@ lemma exists_tameGenerator :
   -- Fix a uniformiser `π` and, for each `n` prime to `w`, a root `y n ^ n = π`. The condition that
   -- `g • y n / y n` be a primitive `n`-th root of unity is closed and inertia is compact, so it
   -- is enough to meet finitely many conditions; one element for the product of the `n` does this.
-  obtain ⟨π, hπ_val, hπ_unif⟩ := h.exists_uniformizer Gal(Ω/K)
+  obtain ⟨π, hπ_val, -⟩ := h.exists_uniformizer Gal(Ω/K)
+  have hπ : IsUniformizer A π.val := h.isUniformizer_iff.mpr hπ_val
   -- The exponents `n` that are units at `A`.
   let I : Type := {n : ℕ // A.valuation n = 1}
   have h_pos (n : I) : 0 < n.val := Nat.pos_of_ne_zero fun hn ↦ by simpa [hn] using n.property
   choose y hy using fun n : I ↦ IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω π) (h_pos n)
-  have hy_ne (n : I) : y n ≠ 0 := (ne_zero_of_tame_root n.property (hy n)).1
-  let good (n : I) : Set Gal(Ω/K) := {g | IsPrimitiveRoot (g • y n / y n) n}
+  let good (n : I) : Set Gal(Ω/K) := {g | IsPrimitiveRoot (g • y n / y n) n.val}
   have h_closed (n : I) : IsClosed (good n) :=
     isClosed_setOf_smul (y n) fun z ↦ IsPrimitiveRoot (z / y n) n.val
   have h_finite (T : Finset I) : (↑(inertiaGroup Gal(Ω/K) A) ∩ ⋂ n ∈ T, good n).Nonempty := by
-    let N : I := ⟨∏ n ∈ T, n.val, by
-      rw [Nat.cast_prod, map_prod, T.prod_eq_one fun n _ ↦ n.property]⟩
-    have hN_ne : NeZero N.val := ⟨(h_pos N).ne'⟩
-    obtain ⟨ζ, hζ⟩ : ∃ ζ : Ω, IsPrimitiveRoot ζ N := HasEnoughRootsOfUnity.prim
-    -- Inertia permutes the `N`-th roots of `π` transitively.
-    obtain ⟨s, hs, hs_root⟩ : ∃ s ∈ inertiaGroup (decompGroup Gal(Ω/K) A) A, s • y N = ζ * y N :=
-      (h.isLocalGalois_decompGroup _).exists_inertia_smul_eq_of_pow_eq hπ_unif (h_pos N) (hy N)
-        (by rw [mul_pow, hζ.pow_eq_one, one_mul])
-    refine ⟨s, hs, Set.mem_iInter₂.mpr fun n hn ↦ ?_⟩
-    -- With `N = k n`, `y N ^ k` is another `n`-th root of `π`, and `s` multiplies both by `ζ ^ k`.
-    obtain ⟨k, hk⟩ : ∃ k : ℕ, N.val = k * n.val :=
-      exists_eq_mul_left_of_dvd (T.dvd_prod_of_mem _ hn)
-    have h_move : s • y n = s • y N ^ k / y N ^ k * y n :=
-      smul_root_eq_ratio_mul hs n.property (by rw [← pow_mul, ← hk, hy]) (hy n)
-    have h_ratio : s • y n / y n = ζ ^ k := by simp [h_move, hs_root, mul_pow, hy_ne]
-    change IsPrimitiveRoot (s • y n / y n) n.val
-    simpa only [h_ratio] using hζ.pow (h_pos N) hk
+    obtain ⟨s, hs, h_prim⟩ := h.exists_mem_inertiaGroup_isPrimitiveRoot hπ hy T
+    exact ⟨s, hs, Set.mem_iInter₂.mpr h_prim⟩
   obtain ⟨g, hg, hgood⟩ :=
     isClosed_inertiaGroup.isCompact.inter_iInter_nonempty good h_closed h_finite
-  exact ⟨⟨g, hg⟩, fun n hn ↦ ⟨π, y ⟨n, hn⟩, h.isUniformizer_iff.mpr hπ_val, hy ⟨n, hn⟩,
-    Set.mem_iInter.mp hgood ⟨n, hn⟩⟩⟩
+  exact ⟨⟨g, hg⟩, fun n hn ↦ ⟨π, y ⟨n, hn⟩, hπ, hy ⟨n, hn⟩, Set.mem_iInter.mp hgood ⟨n, hn⟩⟩⟩
 
 /-- A chosen generator of tame inertia at the place `A` above `w`, as an element of the inertia
 group. Its defining property is `New.IsPlaceOver.exists_isPrimitiveRoot_tameGenerator_smul_div`. -/

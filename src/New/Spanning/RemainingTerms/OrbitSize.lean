@@ -72,12 +72,11 @@ variable {S} {γ : S.G E}
 products of the frame with its image under `γ`, and `n = ϱ + 1`. -/
 lemma norm_map_termDisc_le (v : NumberField.InfinitePlace E) :
     ‖Φ v (S.termDisc γ)‖ ≤ ‖Φ v (leadingMinor (S.frameProducts γ) ⊤)‖ ^ 2 := by
-  change _ ≤ ‖Φ v (S.frameProducts γ).det‖ ^ 2
-  have h_eq : ‖Φ v (S.termDisc γ)‖ = ‖Φ v (S.frameProducts γ).det‖ ^ 2 -
-      (S.N * ‖Φ v (leadingMinor (S.frameProducts γ) 𝔰.top.castSucc)‖) ^ 2 := by
-    rw [← Complex.ofReal_inj, ← map_termDisc_eq_norm]
-    simp [frameDisc, Complex.mul_conj', mul_pow]
-  exact h_eq.le.trans (sub_le_self _ (sq_nonneg _))
+  have h_eq :
+      ‖Φ v (S.termDisc γ)‖ + (S.N * ‖Φ v (leadingMinor (S.frameProducts γ) 𝔰.top.castSucc)‖) ^ 2 =
+        ‖Φ v (S.frameProducts γ).det‖ ^ 2 :=
+    norm_map_termDisc_add_sq_eq_norm_det_sq v
+  exact (le_add_of_nonneg_right (sq_nonneg _)).trans_eq h_eq
 
 /-- For admissible data with size parameter `b = S.b` and a near term `γ` (see `IsNear`), the
 product of the absolute values of `S.termDisc γ` over the `f` infinite places is at most
@@ -261,7 +260,6 @@ with `s = (S.realM v) ^ (2 (ϱ - a)) / N` the squared scale of the frame vector 
 lemma pairingBoundConst_le_mul [S.IsAdmissible] :
     S.pairingBoundConst ≤ 2 ^ (𝔰.k * numInfPlaces E) * S.tailScale * (card S.BesselCoord ^ 2 /
       (S.besselDegree * 𝔰.openCellConst ^ numInfPlaces E * S.frameScaleProd ^ 2)) := by
-  have hb : 1 ≤ S.b := S.one_le_b
   have h_const : 0 < 𝔰.openCellConst := 𝔰.openCellConst_pos
   have h_radius : 0 < S.frameBoxRadius := pow_pos b_pos _
   have h_degree : 0 < ∏ v : NumberField.InfinitePlace E, (S.besselSystem v).deg :=
@@ -293,17 +291,20 @@ lemma two_pow_mul_pairCountScale_mul_le :
   -- `2`, `k` and `rd`, and `unipotentOrder` is at least `M ^ (2 ϱ f k)`.
   set f : ℕ := numInfPlaces E with hf_eq
   set rd : ℝ := NumberField.rootDiscr E
-  set x : ℝ := 200 * (f * 𝔰.k) * rd with hx
+  set x : ℝ := 200 * (f * 𝔰.k) * rd
   have h_discr : (1 : ℝ) ≤ |(NumberField.discr E : ℝ)| :=
     mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
-  have h_rd : 1 ≤ rd := New.one_le_rootDiscr E
+  have h_rd : 1 ≤ rd := TauCeti.NumberField.one_le_rootDiscr E
   have hf : (1 : ℝ) ≤ f := Nat.one_le_cast.2 NeZero.one_le
   have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 (by grind [S.pow_le_k])
   have hN : (0 : ℝ) < S.N := Nat.cast_pos.2 S.N_prime.pos
   have hM : (1 : ℝ) ≤ S.M := Nat.one_le_cast.2 (one_le_two.trans two_le_M)
-  have h_two : 2 ≤ x := by nlinarith [mul_le_mul hf hk zero_le_one (by positivity)]
-  have h_k_le : 𝔰.k ≤ x := by nlinarith [mul_le_mul hf h_rd zero_le_one (by positivity)]
-  have h_rd_le : rd ≤ x := by nlinarith [mul_le_mul hf hk zero_le_one (by positivity)]
+  have h_two : 2 ≤ x := by
+    nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
+  have h_k_le : 𝔰.k ≤ x := by
+    nlinarith only [mul_le_mul hf h_rd zero_le_one (by positivity), hk]
+  have h_rd_le : rd ≤ x := by
+    nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
   have hτ : 1 ≤ S.tailScale := one_le_tailScale
   have h_tail : x ^ (4 * (𝔰.k * f)) ≤ S.tailScale := by
     refine le_of_pow_le_pow_left₀ (by norm_num : 250 ≠ 0) (by positivity) ?_

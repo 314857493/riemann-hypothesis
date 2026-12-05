@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Bessel.FrameFibre
@@ -118,20 +119,24 @@ point of `Unit` to `Fin.last j`. -/
 def splitLast (j : ℕ) : Fin j ⊕ Unit ≃ Fin (j + 1) :=
   (Equiv.optionEquivSumPUnit _).symm.trans finSuccEquivLast.symm
 
+section SplitLast
+
+variable {l : Type} {j : ℕ} (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l)
+
 /-- The matrix `joinCol (splitLast j) p`, made of the `j` columns of `p.1` followed by the vector
 `p.2`, agrees with `p.1` in each column before the last. -/
 @[simp]
-theorem joinCol_castSucc {l : Type} {j : ℕ}
-    (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l) (b : Fin j) :
+theorem joinCol_castSucc (b : Fin j) :
     joinCol (splitLast j) p i b.castSucc = p.1 i b := by
   simpa [splitLast] using joinCol_inl (splitLast j) p i b
 
 /-- The matrix `joinCol (splitLast j) p`, made of the `j` columns of `p.1` followed by the vector
 `p.2`, has the last column `p.2`. -/
 @[simp]
-theorem joinCol_last {l : Type} {j : ℕ}
-    (p : Matrix l (Fin j) ℂ × (l → ℂ)) (i : l) : joinCol (splitLast j) p i (last j) = p.2 i := by
+theorem joinCol_last : joinCol (splitLast j) p i (last j) = p.2 i := by
   simpa [splitLast] using joinCol_inr (splitLast j) p i
+
+end SplitLast
 
 /-- For a hermitian matrix `T` of size `ϱ + 1` (a `FrameMatrix`), the tuple of the vectors
 `e*_b + ½ ∑_a T_{ab} e_a`, `b < ϱ`, and `-z + ∑_a T_{a,last} e_a + √(1 + T_{last,last}) x_{k₀}`,
@@ -366,14 +371,15 @@ theorem lintegral_eq_dualFrameOfGram_mul {Z : 𝔰.FrameMatrix} (hZ : Z.det ≠ 
   calc
     _ = ‖Z.det‖ₑ ^ (2 * card (Fin 𝔰.ϱ ⊕ 𝔰.κ)) * ∫⁻ p : Matrix (Fin 𝔰.ϱ ⊕ 𝔰.κ) (Fin (𝔰.ϱ + 1)) ℂ,
           K ((𝔰.J₁ * 𝔰.frameCols + 𝔰.freeCols * p) * Z) := by
-      rw [lintegral_eq_det_mul_comp_mul_mul (P := 1) (by simp) hZ (by fun_prop)]
+      rw [lintegral_eq_enorm_det_pow_mul_enorm_det_pow_mul_lintegral_comp_matrix_mul_mul (P := 1)
+        (by simp) hZ]
       simp [Matrix.add_mul, Matrix.mul_assoc]
     _ = ‖Z.det‖ₑ ^ (2 * card (Fin 𝔰.ϱ ⊕ 𝔰.κ)) * ∫⁻ t, dualIntegrand (hermOfReal t) := by
       rw [lintegral_eq_lintegral_sphereMass_mul_dualFrameOfGram (K := fun y ↦ K (y * Z))
         (by fun_prop)]
     _ = ‖Z.det‖ₑ ^ (2 * (𝔰.k - 1)) * ∫⁻ t, dualIntegrand (Z⁻¹ᴴ * hermOfReal t * Z⁻¹) := by
-      rw [lintegral_eq_det_mul_comp_congruence hZ (G := fun T ↦ dualIntegrand (Z⁻¹ᴴ * T * Z⁻¹))
-        (by fun_prop), h_exp, pow_add, mul_assoc]
+      rw [lintegral_eq_det_mul_comp_congruence hZ (G := fun T ↦ dualIntegrand (Z⁻¹ᴴ * T * Z⁻¹)),
+        h_exp, pow_add, mul_assoc]
       simp [← Matrix.mul_assoc, ← conjTranspose_mul, hZ]
     _ = _ := by simp (disch := finiteness) only [dualIntegrand, mul_assoc, lintegral_const_mul']
 

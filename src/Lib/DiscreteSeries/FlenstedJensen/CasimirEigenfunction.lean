@@ -90,10 +90,10 @@ open Matrix MeasureTheory Finset ComplexConjugate ComplexOrder DiscreteSeries No
 variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam ε}
 
 @[fun_prop]
-theorem DiscreteSeries.analyticAt_matrix_inv {s : Matrix n n ℂ} (hs : s.det ≠ 0) :
-    AnalyticAt ℂ (·⁻¹) s := by
+theorem DiscreteSeries.analyticAt_matrix_inv {𝕜 : Type*} [RCLike 𝕜] {s : Matrix n n 𝕜}
+    (hs : s.det ≠ 0) : AnalyticAt 𝕜 (·⁻¹) s := by
   obtain ⟨u, rfl⟩ : IsUnit s := (isUnit_iff_isUnit_det s).2 hs.isUnit
-  simpa only [funext nonsing_inv_eq_ringInverse] using analyticAt_inverse (𝕜 := ℂ) u
+  simpa only [funext nonsing_inv_eq_ringInverse] using analyticAt_inverse (𝕜 := 𝕜) u
 
 /-- The derivative of an equivariant function in an elementary direction. Let `f` have derivative
 `D` at `s`. Suppose that `f (c b) = diagChar w b * f s`, with `diagChar w b = ∏ a, b a a ^ w a`,
@@ -177,24 +177,28 @@ section
 
 omit [DecidableEq n]
 
+variable {h : ℕ} (hl : l.HasGap h)
+
+include hl
+
 /-- For a parameter `l = 2λ` of gap `h`, the entries of `λ + ρ = paramAddRho l`, with ρ the half sum
 of the roots positive for `l`, are ordered as those of `l`. -/
-theorem HCParam.HasGap.paramAddRho_lt_iff {h : ℕ} (hl : l.HasGap h) {i j : n} :
+theorem HCParam.HasGap.paramAddRho_lt_iff {i j : n} :
     paramAddRho l i < paramAddRho l j ↔ l i < l j := by
   grind [paramAddRho, HasGap]
 
 /-- For a parameter `l = 2λ` of gap `h`, the weight `-(λ + ρ)` is dominant for the order `l` with
 all signs equal: its entries decrease as those of `l` increase. -/
-theorem HCParam.HasGap.isKDominant_neg_paramAddRho {h : ℕ} (hl : l.HasGap h) :
+theorem HCParam.HasGap.isKDominant_neg_paramAddRho :
     IsKDominant 1 l (-paramAddRho l) := by
   simp_all [IsKDominant, hl.paramAddRho_lt_iff, le_of_lt]
 
 /-- For a parameter l = 2λ of gap h, the weight Λ = λ+ρ−2ρ_c, with 2ρ_c the sum of the roots
 e_i − e_j with ε_i = ε_j that are positive for l, is K-dominant for the order −l: Λ_j ≤ Λ_i whenever
 ε_i = ε_j and l_j < l_i. -/
-theorem HCParam.HasGap.isKDominant_lowestKType {h : ℕ} (hl : l.HasGap h) :
+theorem HCParam.HasGap.isKDominant_lowestKType :
     IsKDominant ε (-l) l.lowestKType := by
-  intro i j h_sign (h_lt : -l i < -l j)
+  intro i j h_sign (_ : -l i < -l j)
   -- The entries of `l` are distinct and of one parity, so the numbers `l a` and `l a - 1` are all
   -- distinct, and at most `l i - l j` of them lie in `Ico (l j) (l i)`.
   let s : Finset (n × Fin 2) := {x | l x.1 - x.2 ∈ Ico (l j) (l i)}

@@ -1,7 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
-public import New.Congruences.GaloisRepresentations.SelmerHypotheses
+public import New.Congruences.GaloisRepresentations.LocalData
 public import New.Congruences.Selmer.AuxiliaryPrimes
 public import New.OneLift.HeckeValues.AlgebraicPartIntegrality
 public import New.OneLift.HeckeValues.PeriodAtOne
@@ -64,7 +64,8 @@ namespace New.Data.CriticalPair
 
 variable {P : Parameters} {D : Data P}
 
-open scoped Classical in
+open scoped Classical
+
 /-- The properties of a family `F` of values, one for each tame character, by which it interpolates
 ratios of twisted and untwisted `L`-values (`p.ratio`). The set `I` holds the exponents of the
 inverse Euler factors that a new place in the modulus contributes. At a twist the ratio occurs to
@@ -93,7 +94,6 @@ lemma tamePart_mul_tamePart_apply_eq_one_of_notMem (p : D.CriticalPair) (ϑ : D.
     ∀ w ∉ (D.twistModulus ϑ 2).places, (p.tamePart * ϑ.tamePart) w = 1 := by
   simp_all [places_twistModulus, p.tamePart_eq_one, ϑ.tamePart_eq_one]
 
-open scoped Classical in
 /-- For a critical pair `p = (ν, z)`, with `ν = p.character`, let `H` say that `n` has `2 z`
 elements and `z ≥ 2`. Let `ϑ` and `ϑ'` be the same tame character, with moduli `Q` and `Q ∪ {v}`.
 Then `integralAlgebraicPart H`, a fixed multiple of `L(z, (ν ϑ)⁻¹)` without the chosen places, the
@@ -202,7 +202,6 @@ lemma exists_mul_norm_sq_detPeriod_eq {p : D.CriticalPair} (h_ram : p.IsRamified
     simpa [places_twistModulus, inv_mul_cancel_comm] using norm_γ
   grind [norm_zero]
 
-open scoped Classical in
 /-- Let `p = (ν, z)` be a critical pair with `ν = p.character` of weight `-c`. Let `ϑ'` be the tame
 character `ϑ` (same `toAutChar` and `tamePart`) with modulus `Q ∪ {v}` instead of `Q`, where
 `v ∉ Q`. Let `υ = upsilonU1` be the restriction to the norm-one ideles of the fixed splitting Hecke
@@ -308,7 +307,6 @@ lemma exists_isIntegralMeasure_norm_sq_detPeriod (p : D.CriticalPair) :
     division_def, ↓finsum_eq_sum_of_fintype]
   ac_rfl
 
-open scoped Classical in
 /-- Let `p = (ν, 1)` be a critical pair, that is, a character `ν` of U(1) with the point `1`, whose
 tame part is nontrivial exactly at the chosen places, those dividing `D.piM` (`IsRamified`). There
 is a function `F` of tame characters with the properties of `IsTwistMeasure {0, 1} 1`: it is nonzero
@@ -353,7 +351,7 @@ theorem exists_isTwistMeasure_of_z_eq_one {p : D.CriticalPair} (h_ram : p.IsRami
             (Exchange.lValueProd {w : FinPlace D.E | D.IsChosen w} p.character⁻¹ p.z *
               ∏ k ∈ Icc 1 p.z, (p.lowerPoint k).ratio ϑ.toTameChar 1 ^ 2) :=
         p.lValueProd_eq_mul_prod_ratio_sq 1 ϑ.toTameChar
-      obtain ⟨-, hC, h_one⟩ := Λ_twist 1
+      obtain ⟨-, _, h_one⟩ := Λ_twist 1
       obtain ⟨-, -, h_ϑ⟩ := Λ_twist ϑ
       -- With `z = 1` the product has one factor, the square of the ratio; divide by `C` after
       -- casting the identities for `ϑ` and `1` to `ℝ`.

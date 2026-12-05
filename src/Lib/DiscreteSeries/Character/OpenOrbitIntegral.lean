@@ -129,6 +129,38 @@ private lemma principalMinor_single_twoPowDiagConj_neg (u : GL n ℂ) (f : n →
     star_def, of_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, mul_right_comm,
     ofReal_sum, ofReal_mul, ofReal_pow, ← conj_mul', ofReal_inv, ofReal_zpow, ofReal_ofNat]
 
+/-- Let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever `l k < t`, where
+`l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. For each `k`, exactly one of the three
+conditions `t ≤ l k`, `l i - h < t ≤ l i` with `k = j`, and the rest of `l k < t` holds, and
+the factor it selects is `2 ^ (f k ⊓ f c)`, so the product of the quotients is `1`. -/
+private lemma prod_ite_mul_ite_mul_ite_div_eq_one {h : ℕ} {l : n → ℤ} {i j c : n} {m t : ℤ}
+    (hf : ∀ k : n, l c < l k → f k + |m| ≤ f c) (hct : l c < t)
+    (hmin : ∀ k : n, l k < t → f c ≤ f k) (h_gap : h ≤ |l i - l j|) (hij : l j ≤ l i) :
+    ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
+        (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
+        (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
+          2 ^ (f ⊓ fun _ : n ↦ f c) k = 1 := by
+  have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
+  refine prod_eq_one fun k _ ↦ ?_
+  have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
+  by_cases htl : t ≤ l k
+  · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
+      ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
+    have hle : f k ≤ f c :=
+      le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
+    rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
+      mul_one, mul_one, Pi.inf_apply, inf_of_le_left hle,
+      div_self (zpow_ne_zero _ h2)]
+  · have hlt : l k < t := not_le.1 htl
+    have hfc : f c ≤ f k := hmin k hlt
+    by_cases hqk : t ∈ Ioc (l i - h) (l i) ∧ k = j
+    · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
+        one_mul, mul_one, Pi.inf_apply, inf_of_le_right hfc,
+        div_self (zpow_ne_zero _ h2)]
+    · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
+        one_mul, one_mul, Pi.inf_apply, inf_of_le_right hfc,
+        div_self (zpow_ne_zero _ h2)]
+
 /-- Let `u` be unitary, let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever
 `l k < t`, where `l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. Then the minor of
 `diag(2^f)` on `{k | t ≤ l k}`, the factor `2 ^ f c` at `j` when `l i - h < t ≤ l i`, and the
@@ -144,7 +176,6 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
         ‖principalMinor (twoPowDiagConj u fun _ ↦ f c)
           (fun k ↦ l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j))‖ /
       ‖(twoPowDiagConj 1 (f ⊓ fun _ : n ↦ f c)).det‖ = 1 := by
-  have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
   calc _ = ∏ k : n, (if t ≤ l k then (2 : ℝ) ^ f k else 1) *
         (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
         (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
@@ -157,25 +188,48 @@ private lemma norm_principalMinor_mul_div_det_eq_one {h : ℕ} {l : n → ℤ}
           Algebra.smul_mul_assoc, inv_mul_of_invertible, ← diagonal_smul, Pi.smul_apply,
           smul_eq_mul, mul_zero, Pi.inf_apply, div_eq_inv_mul, ← prod_inv_distrib,
           ← mul_assoc]
-    _ = 1 := prod_eq_one fun k _ ↦ by
-        have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
-        by_cases htl : t ≤ l k
-        · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
-            ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
-          have hle : f k ≤ f c :=
-            le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
-          rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
-            mul_one, mul_one, Pi.inf_apply, inf_of_le_left hle,
-            div_self (zpow_ne_zero _ h2)]
-        · have hlt : l k < t := not_le.1 htl
-          have hfc : f c ≤ f k := hmin k hlt
-          by_cases hqk : t ∈ Ioc (l i - h) (l i) ∧ k = j
-          · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
-              one_mul, mul_one, Pi.inf_apply, inf_of_le_right hfc,
-              div_self (zpow_ne_zero _ h2)]
-          · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
-              one_mul, one_mul, Pi.inf_apply, inf_of_le_right hfc,
-              div_self (zpow_ne_zero _ h2)]
+    _ = 1 := prod_ite_mul_ite_mul_ite_div_eq_one f hf hct hmin h_gap hij
+
+/-- For unitary `u`, exponents `f`, an integer `b`, and a decidable proposition `P` implying
+`m ≤ b - f i`, the gain factor `|u i j|² 2^m` (when `P` holds, and `1` otherwise) is at most
+`(∏ k, if P ∧ k = j then 2 ^ b else 1)` times the `{k | P ∧ k = j}`-minor of
+`(u* diag(2^f) u)⁻¹`. -/
+private lemma gain_le_norm_principalMinor_inv {i j : n} {b m : ℤ} {P : Prop} [Decidable P]
+    (hu : uᴴ = u.val⁻¹) (h_exp : P → m ≤ b - f i) :
+    (if P then ‖u i j‖ ^ 2 * 2 ^ m else 1) ≤
+      (∏ k : n, if P ∧ k = j then (2 : ℝ) ^ b else 1) *
+        ‖principalMinor (twoPowDiagConj u f)⁻¹ (fun k ↦ P ∧ k = j)‖ := by
+  grw [inv_twoPowDiagConj u f hu, ← re_le_norm]
+  split_ifs with hsep
+  · -- the `(j, j)` entry of the inverse is at least its term `‖u i j‖ ^ 2 * 2 ^ (-f i)`
+    have h_entry := principalMinor_single_twoPowDiagConj_neg u f j
+    have h_le : m ≤ b + -f i := by rw [← sub_eq_add_neg]; exact h_exp hsep
+    simp only [hsep, true_and, Fintype.prod_ite_eq', h_entry, ofReal_re]
+    grw [← single_le_sum (fun _ _ ↦ by positivity) (mem_univ i), mul_left_comm,
+      ← zpow_add₀ two_ne_zero, ← zpow_le_zpow_right₀ one_le_two h_le]
+  · simp only [hsep, false_and, ite_false, prod_const_one, one_mul]
+    simp only [principalMinor, twoPowDiagConj, Pi.neg_apply, _root_.zpow_neg,
+      coe_det_isEmpty, Function.const_apply, one_re, Std.le_refl]
+
+/-- For unitary `u`, if `g ≤ f₁` and `g ≤ f₂`, and the complement of `q` is the disjoint union of
+`p` and `r`, then Jacobi's complementary minor formula and Fischer's inequality bound the `q`-minor
+of `(u* diag(2^g) u)⁻¹` by the product of the `p`-minor of `u* diag(2^f₁) u` and the `r`-minor of
+`u* diag(2^f₂) u`, divided by `|det(diag(2^g))|`. -/
+private lemma norm_principalMinor_inv_le_mul_div_det {g f₁ f₂ : n → ℤ}
+    {q p r : n → Prop} [DecidablePred q] [DecidablePred p] [DecidablePred r]
+    (hu : uᴴ = u.val⁻¹) (hg₁ : g ≤ f₁) (hg₂ : g ≤ f₂) (h_disj : ∀ k, p k → ¬r k)
+    (h_compl : ∀ k, ¬q k ↔ p k ∨ r k) :
+    ‖principalMinor (twoPowDiagConj u g)⁻¹ q‖ ≤
+      ‖principalMinor (twoPowDiagConj u f₁) p‖ *
+        ‖principalMinor (twoPowDiagConj u f₂) r‖ / ‖(twoPowDiagConj 1 g).det‖ := by
+  -- Jacobi: the minor of the inverse on `q` is the minor on the complement over the determinant.
+  -- Fischer: split the complement into `p` and `r`, then use `g ≤ f₁` and `g ≤ f₂`.
+  rw [jacobi_complementary_minor (det_twoPowDiagConj_ne_zero u g), norm_div,
+    det_twoPowDiagConj u g hu]
+  gcongr
+  exact (fischer_inequality (posSemidef_twoPowDiagConj u g) p r h_disj h_compl).trans
+    (mul_le_mul (norm_principalMinor_twoPowDiagConj_mono u hg₁ p)
+      (norm_principalMinor_twoPowDiagConj_mono u hg₂ r) (norm_nonneg _) (norm_nonneg _))
 
 /-- Let `u` be unitary, let `f a + |m| ≤ f c` whenever `l c < l a`, let `h ≤ |l i - l j|` and
 `l j ≤ l i`, and let `t` exceed some value of `l`. The minor of `u* diag(2^f) u` on `{k | t ≤ l k}`
@@ -195,42 +249,19 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
   -- `q` is `{j}` if `l i - h < t ≤ l i` and empty otherwise; `p` is the rest outside the minor
   let q (k : n) : Prop := t ∈ Ioc (l i - h) (l i) ∧ k = j
   let p (k : n) : Prop := l k < t ∧ ¬q k
-  have gain : (if t ∈ Ioc (l i - h) (l i) then ‖u i j‖ ^ 2 * 2 ^ m else 1) ≤
-      (∏ k : n, if q k then (2 : ℝ) ^ f c else 1) *
-        ‖principalMinor (twoPowDiagConj u g)⁻¹ q‖ := by
-    grw [inv_twoPowDiagConj u g hu, ← re_le_norm]
-    split_ifs with hsep
-    · -- the `(j, j)` entry of the inverse is at least its term `‖u i j‖ ^ 2 * 2 ^ (-g i)`,
-      -- and `m ≤ f c - g i` because `i` lies inside the minor
-      have h_entry := principalMinor_single_twoPowDiagConj_neg u g j
+  have gain := gain_le_norm_principalMinor_inv u g (i := i) (j := j) (b := f c) (m := m)
+    (P := t ∈ Ioc (l i - h) (l i)) hu fun hsep ↦ by
       have h_inside : f i + |m| ≤ f c :=
         inside i ((mem_filter.1 hc.1).2.trans_le (mem_Ioc.1 hsep).2)
-      have h_exp : m ≤ f c + -g i := by
-        calc m ≤ |m| := le_abs_self m
-          _ ≤ f c - f i := le_sub_iff_add_le'.2 h_inside
-          _ ≤ f c - g i := sub_le_sub_left inf_le_left _
-          _ = f c + -g i := sub_eq_add_neg _ _
-      simp only [q, hsep, true_and, Fintype.prod_ite_eq', h_entry, ofReal_re]
-      grw [← single_le_sum (fun _ _ ↦ by positivity) (mem_univ i), mul_left_comm,
-        ← zpow_add₀ two_ne_zero, ← zpow_le_zpow_right₀ one_le_two h_exp]
-    · simp only [q, hsep, false_and, ite_false, prod_const_one, one_mul]
-      simp only [principalMinor, twoPowDiagConj, Pi.neg_apply, _root_.zpow_neg,
-        coe_det_isEmpty, Function.const_apply, one_re, Std.le_refl]
-  -- Jacobi: the minor of the inverse on `q` is the minor on the complement over the determinant.
-  -- Fischer: split the complement into `p` and `{k | t ≤ l k}`. Then use `g ≤ f c` and `g ≤ f`.
-  have jacobi : ‖principalMinor (twoPowDiagConj u g)⁻¹ q‖ ≤
-      ‖principalMinor (twoPowDiagConj u fun _ ↦ f c) p‖ *
-        ‖principalMinor (twoPowDiagConj u f) (t ≤ l ·)‖ / ‖(twoPowDiagConj 1 g).det‖ := by
-    grw [jacobi_complementary_minor (det_twoPowDiagConj_ne_zero u g), norm_div,
-      fischer_inequality (posSemidef_twoPowDiagConj u g) p (t ≤ l ·)
-        (fun k hk hle ↦ hk.1.not_ge hle)
-        (fun k ↦ ⟨fun hnq ↦ (lt_or_ge (l k) t).imp (fun hlt ↦ ⟨hlt, hnq⟩) id,
-          fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦ by
-            have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
-            exact ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩),
-      norm_principalMinor_twoPowDiagConj_mono u (f := g) (g := fun _ ↦ f c) inf_le_right p,
-      norm_principalMinor_twoPowDiagConj_mono u (f := g) (g := f) inf_le_left (t ≤ l ·),
-      det_twoPowDiagConj u g hu]
+      exact (le_abs_self m).trans ((le_sub_iff_add_le'.2 h_inside).trans
+        (sub_le_sub_left inf_le_left _))
+  have jacobi := norm_principalMinor_inv_le_mul_div_det u (g := g) (f₁ := fun _ ↦ f c) (f₂ := f)
+    (q := q) (p := p) (r := (t ≤ l ·)) hu inf_le_right inf_le_left
+    (fun k hk hle ↦ hk.1.not_ge hle)
+    (fun k ↦ ⟨fun hnq ↦ (lt_or_ge (l k) t).imp (fun hlt ↦ ⟨hlt, hnq⟩) id,
+      fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦ by
+        have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
+        exact ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩)
   -- `u` is unitary, so the remaining factors are products of powers of `2`; they cancel index by
   -- index, as `g` is `f` inside the minor and `f c` outside
   have cancel : ‖principalMinor (twoPowDiagConj 1 f) (t ≤ l ·)‖ *
@@ -302,7 +333,16 @@ namespace New.Orbital
 open Matrix MeasureTheory Finset Complex DiscreteSeries ComplexOrder Norms.L2Operator Filter
   AddMonoidAlgebra
 
-variable {n : Type} [Fintype n] [DecidableEq n] {ε : n → ℤˣ} {l : HCParam (n := n) ε} {h : ℕ}
+variable {n : Type} [Fintype n] {ε : n → ℤˣ} {l : HCParam (n := n) ε} {h : ℕ}
+
+/-- For `l = 2λ` with a gap (see `HCParam.HasGap`), the weight
+`-l.compactForm.lowestKType = -(λ - ρ)` is dominant for `U(n)` when the coordinates are listed with
+`l` increasing: it is antitone along `l`, as `IsKDominant` asks with all signs `1`. -/
+lemma isKDominant_neg_compactForm_lowestKType (hg : l.HasGap h) :
+    IsKDominant 1 l (-l.compactForm.lowestKType) := by
+  simpa only [neg_neg, lowestKType_neg hg.signs_one] using hg.signs_one.neg.isKDominant_lowestKType
+
+variable [DecidableEq n]
 
 /-- For `l = 2λ` and `J = diag ε`, the integral of `m_{-(λ-ρ)}(kᴴ J k) / m_{-(λ+ρ)}(kᴴ A k)` over
 the `k` in `U(n)` outside `New.openOrbit ε l` (the open orbit `G B`), for the Haar
@@ -311,14 +351,6 @@ noncomputable def offOrbitIntegral (l : HCParam (n := n) ε) (A : Matrix n n ℂ
   ∫ k : USign (1 : n → ℤˣ) in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε l}ᶜ,
     weightMinors (-l.compactForm.lowestKType) ((k : Matrix n n ℂ)ᴴ * signMatrix ε * k) /
       weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * A * k)
-
-omit [DecidableEq n] in
-/-- For `l = 2λ` with a gap (see `HCParam.HasGap`), the weight
-`-l.compactForm.lowestKType = -(λ - ρ)` is dominant for `U(n)` when the coordinates are listed with
-`l` increasing: it is antitone along `l`, as `IsKDominant` asks with all signs `1`. -/
-lemma isKDominant_neg_compactForm_lowestKType (hg : l.HasGap h) :
-    IsKDominant 1 l (-l.compactForm.lowestKType) := by
-  simpa only [neg_neg, lowestKType_neg hg.signs_one] using hg.signs_one.neg.isKDominant_lowestKType
 
 /-- The orbital integral as an integral over `G = U(diag ε)`: let `l = 2λ` have gap `h` (distinct
 entries congruent to `card n - 1` mod 2, with `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let `x`
@@ -485,18 +517,13 @@ lemma weightMinors_conjTranspose_mul_mul_borel (hl : l.Injective) {w : n → ℤ
     (hM_det : M.det ≠ 0) :
     weightMinors w (((y : Matrix n n ℂ) * b)ᴴ * M * (y * b)) =
       ‖diagChar w b‖ ^ 2 * weightMinors w ((y : Matrix n n ℂ)ᴴ * M * y) := by
-  have hb' : IsBorelMatrix (-l) bᴴ :=
-    ⟨fun i j hij ↦ by rw [conjTranspose_apply, hb.1 (neg_lt_neg_iff.1 hij), star_zero],
-      by rw [det_conjTranspose]; exact star_ne_zero.2 hb.2⟩
+  have hb' : IsBorelMatrix (-l) bᴴ := isBorelMatrix_conjTranspose (by simpa using hb)
+  have hz : ((y : Matrix n n ℂ)ᴴ * M * y).det ≠ 0 := by
+    simp [GeneralLinearGroup.det_ne_zero, hM_det]
   have h_conj : diagChar w bᴴ * diagChar w b = ‖diagChar w b‖ ^ 2 := by
     simp only [diagChar, conjTranspose_apply, star_def, ↓← conj_mul', map_prod, map_zpow₀]
-  calc _ = diagChar w bᴴ * (weightMinors w ((y : Matrix n n ℂ)ᴴ * M * y) * diagChar w b) := by
-        simp only [conjTranspose_mul, mul_assoc bᴴ, ← mul_assoc _ (y : Matrix n n ℂ), det_mul,
-          det_conjTranspose, star_def, ne_eq, mul_eq_zero, map_eq_zero,
-          GeneralLinearGroup.det_ne_zero, hM_det, or_self, hb.2, not_false_eq_true,
-          mem_blockDiagAlg_one, hb', hw.weightMinors_oppBorel_mul (ε := 1) hl, hb,
-          hw.weightMinors_mul_borel (ε := 1) hl]
-    _ = _ := by linear_combination weightMinors w ((y : Matrix n n ℂ)ᴴ * M * y) * h_conj
+  simpa only [conjTranspose_mul, Matrix.mul_assoc, h_conj] using
+    hw.weightMinors_mul_mul_of_isBorelMatrix hl hb' hz hb
 
 /-- For injective `l` and invertible `b` upper triangular for `l`, the quotient of
 `diagChar w b = ∏ k, b k k ^ w k` at the weights `-l.compactForm.lowestKType` and `-paramAddRho l`
@@ -730,6 +757,30 @@ lemma exists_norm_offOrbitIntegral_le (hg : l.HasGap h) {o : n → ℤ}
           zpow_add₀, _root_.inv_zpow', _root_.zpow_neg, mul_pow, div_pow, fieldEq]
     _ ≤ _ := by gcongr
 
+omit [DecidableEq n] in
+/-- Linear independence of the exponentials `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)`: if a finite linear combination
+`∑ γ ∈ s, c γ * 2⁻¹ ^ (e ⬝ᵥ γ)` vanishes for every `e : n → ℤ`, then `c β = 0` for every `β ∈ s`. -/
+private lemma coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero {s : Finset (n → ℤ)} {c : (n → ℤ) → ℂ}
+    (h_sum : ∀ e : n → ℤ, ∑ γ ∈ s, c γ * (2⁻¹ : ℂ) ^ (e ⬝ᵥ γ) = 0) {β : n → ℤ} (hβ : β ∈ s) :
+    c β = 0 := by
+  let : DecidableEq n := Classical.decEq n
+  -- the characters `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)` are distinct, hence independent
+  let χ (γ : n → ℤ) : Multiplicative (n → ℤ) →* ℂ :=
+    { toFun e := 2⁻¹ ^ (e.toAdd ⬝ᵥ γ)
+      map_one' := by simp only [toAdd_one, zero_dotProduct, zpow_ofNat, pow_zero]
+      map_mul' := by simp only [toAdd_mul, add_dotProduct, ne_eq, inv_eq_zero,
+        OfNat.ofNat_ne_zero, not_false_eq_true, zpow_add₀, _root_.inv_zpow', _root_.zpow_neg,
+        implies_true] }
+  have χ_inj : χ.Injective := fun a b hab ↦ funext fun i ↦ by
+    simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
+      toAdd_ofAdd, single_dotProduct, one_mul, norm_inv, norm_zpow, norm_ofNat, _root_.inv_inj,
+      Nat.ofNat_pos, ne_eq, OfNat.ofNat_ne_one, not_false_eq_true, zpow_right_inj₀, χ] using
+      congr_arg (fun φ ↦ ‖φ (.ofAdd (Pi.single i 1))‖) hab
+  have sum_zero : ∑ γ ∈ s, c γ • ⇑(χ γ) = 0 := funext fun e ↦ by
+    simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
+      Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, χ] using h_sum e.toAdd
+  exact linearIndependent_iff'.1 ((linearIndependent_monoidHom _ ℂ).comp χ χ_inj) s c sum_zero β hβ
+
 /-- Let `l = 2λ` have gap `h`: its entries are distinct, congruent to `card n - 1` mod 2, and
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Let `P`, `Q` be Laurent polynomials with
 `P(x) = Q(x) · offOrbitIntegral l (J x)` at every torus point `x` where `J x` is accretive
@@ -797,28 +848,12 @@ lemma coeff_eq_zero_of_low_level (hg : l.HasGap h) {P Q : ℂ[n → ℤ]}
       rw [_root_.zero_zpow _ h_pos, mul_zero, zero_mul]
     simpa only [Set.mem_ofPred_eq, ofReal_zero, Q_zero, norm_zero, zero_mul, norm_le_zero_iff]
       using closed.mem_of_tendsto summable_geometric_two.tendsto_atTop_zero le_small
-  -- the characters `e ↦ 2⁻¹ ^ (e ⬝ᵥ γ)` are distinct, hence independent, so `P.coeff β = 0`
-  let χ (γ : n → ℤ) : Multiplicative (n → ℤ) →* ℂ :=
-    { toFun e := 2⁻¹ ^ (e.toAdd ⬝ᵥ γ)
-      map_one' := by simp only [toAdd_one, zero_dotProduct, zpow_ofNat, pow_zero]
-      map_mul' := by simp only [toAdd_mul, add_dotProduct, ne_eq, inv_eq_zero,
-        OfNat.ofNat_ne_zero, not_false_eq_true, zpow_add₀, _root_.inv_zpow', _root_.zpow_neg,
-        implies_true] }
-  have χ_inj : χ.Injective := fun a b hab ↦ funext fun i ↦ by
-    simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
-      toAdd_ofAdd, single_dotProduct, one_mul, norm_inv, norm_zpow, norm_ofNat, _root_.inv_inj,
-      Nat.ofNat_pos, ne_eq, OfNat.ofNat_ne_one, not_false_eq_true, zpow_right_inj₀, χ] using
-      congr_arg (fun φ ↦ ‖φ (.ofAdd (Pi.single i 1))‖) hab
-  -- the surviving terms at `t = 0` are those of level `o ⬝ᵥ β`
-  have sum_zero : ∑ γ ∈ P.coeff.support,
-      (P.coeff γ * weightMinors γ (signMatrix ε) * 0 ^ (o ⬝ᵥ γ - o ⬝ᵥ β)) • ⇑(χ γ) = 0 :=
-    funext fun e ↦ by
-      simpa only [_root_.inv_zpow', _root_.zpow_neg, MonoidHom.coe_mk, OneHom.coe_mk,
-        Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, sub_zero, χ, S] using
-        lowest_zero e.toAdd
+  -- the surviving terms at `t = 0` are those of level `o ⬝ᵥ β`, so `P.coeff β = 0`
   have coeff_zero : P.coeff β * weightMinors β (signMatrix ε) = 0 := by
-    simpa only [mul_eq_zero, sub_self, zpow_ofNat, pow_zero, mul_one] using
-      linearIndependent_iff'.1 ((linearIndependent_monoidHom _ ℂ).comp χ χ_inj) _ _ sum_zero β hβ
+    have h_zero := coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero
+      (c := fun γ ↦ P.coeff γ * weightMinors γ (signMatrix ε) * 0 ^ (o ⬝ᵥ γ - o ⬝ᵥ β))
+      (fun e ↦ by simpa only [S, sub_zero] using lowest_zero e) hβ
+    simpa only [sub_self, zpow_ofNat, pow_zero, mul_one] using h_zero
   simp only [signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero, not_false_eq_true,
     implies_true, weightMinors_diagonal, mul_eq_zero, Finsupp.mem_support_iff.1 hβ,
     prod_eq_zero_iff, mem_univ, zpow_ne_zero, and_false, exists_false, or_self] at coeff_zero

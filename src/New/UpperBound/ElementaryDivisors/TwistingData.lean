@@ -104,6 +104,11 @@ structure FrobeniusCycle (N : ℕ) (W R : Type) [CommRing W] [IsLocalRing W] [Co
 
 namespace FrobeniusCycle
 
+/-- The Frobenius exponent is positive because the corresponding prime power is at least five. -/
+lemma frobExp_pos {N : ℕ} {W R : Type} [CommRing W] [IsLocalRing W] [CommRing R]
+    (T : FrobeniusCycle N W R) : 0 < T.frobExp :=
+  Nat.pos_of_ne_zero fun h ↦ by simpa [h] using T.five_le_P
+
 variable {k N : ℕ} {W R R' : Type} [CommRing W] [IsLocalRing W] [CommRing R] [CommRing R']
   (φ : R →+* R') [NeZero N] (T : FrobeniusCycle N W R) (n r : ℕ) (i : ZMod N) (a a' : Fin k)
   (g : GL (Fin k) W) (s : ZMod N) (x : Fin k × ZMod N)
@@ -243,37 +248,40 @@ lemma p_dvd_embedding_of_mem_maximalIdeal {y : W} (hy_mem : y ∈ maximalIdeal W
   rw [← (h_unit.map (T.embedding s)).dvd_mul_right, h_factor]
   simpa [ZMod.natCast_self] using T.frobenius_pow_congr N s y
 
+section
+
+variable {τ : Fin k → ℕ} {g : GL (Fin k) W} (hg : g ∈ parahoric W τ)
+include hg
+
 /-- An entry forced into the maximal ideal by the parahoric condition has image divisible by `p`. -/
-private lemma p_dvd_embedding_of_mem_parahoric {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) {i j : Fin k} (hij : τ i < τ j) :
+private lemma p_dvd_embedding_of_mem_parahoric {i j : Fin k} (hij : τ i < τ j) :
     (T.p : R) ∣ T.embedding s (g i j) :=
   T.p_dvd_embedding_of_mem_maximalIdeal s ((residue_eq_zero_iff _).1 (hg hij))
 
 /-- The predicate `T.isEven` marks neighbouring letters differently. At an even letter,
 `letterMatrix` embeds `g` entrywise. If `τ i < τ j` and `g` is parahoric, then `p` divides the
 entry `(i, j)`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric_of_isEven {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) (hs : T.isEven s = true) {i j : Fin k} (hij : τ i < τ j) :
-    (T.p : R) ∣ T.letterMatrix s g i j := by
+lemma p_dvd_letterMatrix_of_mem_parahoric_of_isEven (hs : T.isEven s = true) {i j : Fin k}
+    (hij : τ i < τ j) : (T.p : R) ∣ T.letterMatrix s g i j := by
   simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s hg hij
 
 /-- The predicate `T.isEven` marks neighbouring letters differently. At an odd letter,
 `letterMatrix` embeds the transpose of `g⁻¹`. If `τ j < τ i` and `g` is parahoric, then `p` divides
 the entry `(i, j)`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) (hs : T.isEven s = false) {i j : Fin k} (hji : τ j < τ i) :
-    (T.p : R) ∣ T.letterMatrix s g i j := by
+lemma p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven (hs : T.isEven s = false) {i j : Fin k}
+    (hji : τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
   -- The entry comes from `(j, i)` of `g⁻¹`, which is parahoric too.
   simpa [letterMatrix_apply, hs] using T.p_dvd_embedding_of_mem_parahoric s (inv_mem hg) hji
 
 /-- Let `g` lie in the parahoric subgroup of `τ`. Suppose that `τ i < τ j` if `s` is even, and
 `τ j < τ i` if it is odd. Then `p` divides the entry `(i, j)` of `T.letterMatrix s g`. -/
-lemma p_dvd_letterMatrix_of_mem_parahoric {τ : Fin k → ℕ} {g : GL (Fin k) W}
-    (hg : g ∈ parahoric W τ) (i j : Fin k) (h_even : T.isEven s = true → τ i < τ j)
+lemma p_dvd_letterMatrix_of_mem_parahoric (i j : Fin k) (h_even : T.isEven s = true → τ i < τ j)
     (h_odd : T.isEven s = false → τ j < τ i) : (T.p : R) ∣ T.letterMatrix s g i j := by
   cases hs : T.isEven s with
   | true => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_isEven s hg hs (h_even hs)
   | false => exact T.p_dvd_letterMatrix_of_mem_parahoric_of_not_isEven s hg hs (h_odd hs)
+
+end
 
 /-- Under `T.polyAction`, an element `g` of GL_k(W) sends the variable `X x`, where `x = (c, s)`, to
 `∑ b, (g_s) b c • X (b, s)`, where `g_s = T.letterMatrix s g`. -/
@@ -403,6 +411,25 @@ lemma sum_P_pow_le (T : FrobeniusCycle N W R) (i : ZMod N) :
   have hP : 5 * S ≤ T.P * S := mul_le_mul_of_nonneg_right (mod_cast T.five_le_P) (by positivity)
   linarith [T.one_lt_q]
 
+/-- For a Frobenius cycle `T` of length `N` with prime power `P = T.P` and residue field size
+`q = T.q = P ^ N`, a letter `i`, rows `a` and `a'`, and a variable `x = (b, s)`, the defect weight
+`T.defectWeight i a a' x` has absolute value at most `P ^ (1 + (s - 1 - i).val) / (q - 1)`. -/
+private lemma abs_defectWeight_le :
+    |T.defectWeight i a a' x| ≤ T.P ^ (1 + (x.2 - 1 - i).val) / (T.q - 1) := by
+  have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
+  have h_exp : (x.2 - i).val ≤ 1 + (x.2 - 1 - i).val := by
+    rw [one_add_val_sub_one_sub]
+    split_ifs
+    exacts [(ZMod.val_lt (x.2 - i)).le, le_rfl]
+  have h_pow_nonneg : 0 ≤ (T.P : ℝ) ^ (x.2 - i).val := by positivity
+  have h_pow_le : (T.P : ℝ) ^ (x.2 - i).val ≤ (T.P : ℝ) ^ (1 + (x.2 - 1 - i).val) :=
+    pow_le_pow_right₀ T.one_lt_P.le h_exp
+  -- The numerator is a difference of two numbers in `[0, P ^ (1 + (s - 1 - i))]`.
+  rw [defectWeight, abs_div, abs_of_pos q_sub_one_pos]
+  refine div_le_div_of_nonneg_right (abs_sub_le_iff.2 ⟨?_, ?_⟩) q_sub_one_pos.le
+  · split_ifs <;> linarith
+  · split_ifs <;> linarith
+
 /-- The defect of an exponent vector `α` at the letter `i` along the root `(a, a')` is the sum of
 `α x * T.defectWeight i a a' x` over the variables `x = (b, s)`. If `α` has degree at most `d` in
 each letter, then its defect has absolute value at most `2 d`. -/
@@ -412,19 +439,8 @@ lemma abs_weight_defectWeight_le (T : FrobeniusCycle N W R) {i : ZMod N} {a a' :
   have q_sub_one_pos : (0 : ℝ) < T.q - 1 := sub_pos.2 T.one_lt_q
   have hd : 0 ≤ d := le_trans (by positivity) (hα i)
   let bound (s : ZMod N) : ℝ := T.P ^ (1 + (s - 1 - i).val) / (T.q - 1)
-  have h_var (x : Fin k × ZMod N) : |T.defectWeight i a a' x| ≤ bound x.2 := by
-    have h_exp : (x.2 - i).val ≤ 1 + (x.2 - 1 - i).val := by
-      rw [one_add_val_sub_one_sub]
-      split_ifs
-      exacts [(ZMod.val_lt (x.2 - i)).le, le_rfl]
-    have h_pow_nonneg : 0 ≤ (T.P : ℝ) ^ (x.2 - i).val := by positivity
-    have h_pow_le : (T.P : ℝ) ^ (x.2 - i).val ≤ (T.P : ℝ) ^ (1 + (x.2 - 1 - i).val) :=
-      pow_le_pow_right₀ T.one_lt_P.le h_exp
-    -- The numerator is a difference of two numbers in `[0, P ^ (1 + (s - 1 - i))]`.
-    rw [defectWeight, abs_div, abs_of_pos q_sub_one_pos]
-    refine div_le_div_of_nonneg_right (abs_sub_le_iff.2 ⟨?_, ?_⟩) q_sub_one_pos.le
-    · split_ifs <;> linarith
-    · split_ifs <;> linarith
+  have h_var (x : Fin k × ZMod N) : |T.defectWeight i a a' x| ≤ bound x.2 :=
+    T.abs_defectWeight_le
   calc |α.weight (T.defectWeight i a a')|
       ≤ ∑ x : Fin k × ZMod N, α x * |T.defectWeight i a a' x| := by
         simpa [Finsupp.weight_eq_sum, abs_mul] using

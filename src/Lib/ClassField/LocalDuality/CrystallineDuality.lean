@@ -189,9 +189,12 @@ def Pairing.modPairing : Y.Carrier →ₗ[ℤ_[p]] L.Carrier →ₗ[ℤ_[p]] Quo
     (Qₗ := QuotSpan (p ^ P.exponent : ℤ_[p]))
       (mkQ (Ideal.span {(p : ℤ_[p]) ^ P.exponent}) ∘ₗ P.toZp)
 
+section
+variable [TopologicalSpace Γ]
+
 /-- The cup product (g, h) ↦ b(a(g), g·c(h)) for b = `P.modPairing`, with Z/p^m(1) embedded in
 Q̄_p^×, is the coboundary of a continuous cochain Γ → Q̄_p^×. -/
-def Pairing.IsCupCoboundary [TopologicalSpace Γ] (a : Γ → Y.Carrier) (c : Γ → L.Carrier) : Prop :=
+def Pairing.IsCupCoboundary (a : Γ → Y.Carrier) (c : Γ → L.Carrier) : Prop :=
   (fun q : Γ × Γ ↦ zmodPowToUnits P.exponent (P.modPairing (a q.fst) (L.ρ q.fst (c q.snd)))) ∈
     B2 (unitsRep.comp toGp)
 
@@ -200,7 +203,7 @@ def Pairing.IsCupCoboundary [TopologicalSpace Γ] (a : Γ → Y.Carrier) (c : Γ
 `P : Y × L → ℤ/p^m(1)` (`New.Lift.Pairing`) and every crystalline cocycle `a` of `Y`
 (`New.Period.crysCocycles`), the cup product of `a` and `c` under `P` is a coboundary
 (`New.Lift.Pairing.IsCupCoboundary`). -/
-def cupOrthogonal [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) :
+def cupOrthogonal (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) :
     Submodule O (Γ → L.Carrier) where
   carrier := {c : Γ → L | ∀ (Y : GalLattice O Γ) (P : Pairing Y L), 𝒬 Y →
     ∀ a ∈ crysCocycles Y.ρ, P.IsCupCoboundary a c}
@@ -212,25 +215,27 @@ def cupOrthogonal [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : G
 
 /-- The defect on the dual side: the length over `O`, not normalised, of the crystalline cocycles of
 `L` modulo those in the annihilator `cupOrthogonal 𝒬 L` of the class `𝒬` under cup products. -/
-def dualDefect [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) : ℕ∞ :=
+def dualDefect (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) : ℕ∞ :=
   relLength (crysCocycles L.ρ) (cupOrthogonal 𝒬 L)
 
 /-- The defect vanishes exactly when all crystalline cocycles of `L` are orthogonal to `𝒬`. -/
-lemma dualDefect_eq_zero_iff [TopologicalSpace Γ] {𝒬 : GalLattice O Γ → Prop}
+lemma dualDefect_eq_zero_iff {𝒬 : GalLattice O Γ → Prop}
     {L : GalLattice O Γ} : dualDefect 𝒬 L = 0 ↔ crysCocycles L.ρ ≤ cupOrthogonal 𝒬 L :=
   relLength_eq_zero
 
 /-- The power `p ^ e` carries every crystalline cocycle of `L` into the annihilator
 `cupOrthogonal 𝒬 L` of the class `𝒬` under cup products. -/
-def HasCupExponent [TopologicalSpace Γ] (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) (e : ℕ) :
+def HasCupExponent (𝒬 : GalLattice O Γ → Prop) (L : GalLattice O Γ) (e : ℕ) :
     Prop := ∀ x : Γ → L, x ∈ crysCocycles L.ρ → (p : O) ^ e • x ∈ cupOrthogonal 𝒬 L
 
 /-- A larger power of `p` also carries the crystalline cocycles into `cupOrthogonal 𝒬 L`. -/
-lemma HasCupExponent.mono [TopologicalSpace Γ] {𝒬 : GalLattice O Γ → Prop} {L : GalLattice O Γ}
+lemma HasCupExponent.mono {𝒬 : GalLattice O Γ → Prop} {L : GalLattice O Γ}
     {e e' : ℕ} (h : HasCupExponent 𝒬 L e) (h_le : e ≤ e') : HasCupExponent 𝒬 L e' := by
   intro x hx
   rw [← Nat.sub_add_cancel h_le, pow_add, mul_smul]
   exact smul_mem _ _ (h x hx)
+
+end
 
 variable [Free ℤ_[p] O]
 
@@ -530,7 +535,7 @@ lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {
     rw [h_ker_iff, h_mult_iff]
     refine ⟨fun hx ↦ ?_, fun ⟨f, hf⟩ y ↦ ⟨f y, hf y⟩⟩
     -- divide `b x` by `ℓᵐ`: multiplication by `ℓᵐ ≠ 0` is injective on `ℤ_[ℓ]`
-    have h_inj : Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
+    have h_inj : Function.Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
     exact ⟨(b x).codRestrictOfInjective _ h_inj hx, codRestrictOfInjective_comp_apply _ _ h_inj hx⟩
   refine ⟨r, hr, hr_ker, r.range_eq_top.mp (eq_top_of_card_eq _ ?_)⟩
   -- `L' / ℓᵐ` and the dual of `V` both have the order of `V`
@@ -617,6 +622,14 @@ lemma Period.IsPotentiallyCrystalline.exists_twist_jump_pos (hL : IsPotentiallyC
     obtain ⟨h_bound, -⟩ : -(a : ℤ) ≤ k - N ∧ k - N ≤ a := ha (k - N) (h_shift.trans_ne hk)
     nlinarith [Nat.card_pos (α := Perm V)]
 
+namespace Period.IsPotentiallyCrystalline
+
+variable [IsTopologicalGroup Γ] (hj : IsOpenEmbedding 𝒥.toGp)
+  (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
+  (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
+  (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
+include hj hL hL' b hb
+
 /-- Suppose `𝒥.toGp` is an open embedding, `L` and `L'` are potentially crystalline, and `b`
 identifies `L'` with the `ℤ_[ℓ]`-dual of `L` so that `b (g x) (g y) = χ g • b x y`. If every
 Hodge–Tate jump `k` of `L'` with nonzero multiplicity (over `ℤ_[ℓ]`, at the inclusion into `ℂ_[ℓ]`)
@@ -625,11 +638,7 @@ crystalline cocycle `w` of `L` is a 2-coboundary. Here the cup product is the ma
 `(g, h) ↦ ζ^(b (c g) (g • w h))`, with the pairing reduced modulo `ℓ^m` and `ζ` the chosen primitive
 `ℓ^m`-th root of unity (`zmodPowToUnits m`), and the coboundary is for `Γ` acting on the units of
 Q̄_ℓ through `𝒥.toGp`. -/
-lemma Period.IsPotentiallyCrystalline.cup_mem_B2_of_jump_pos [IsTopologicalGroup Γ]
-    (hj : IsOpenEmbedding 𝒥.toGp)
-    (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
-    (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
-    (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
+lemma cup_mem_B2_of_jump_pos
     (h_pos : ∀ k : ℤ, jump (overZp L'.ρ) (ofId ℤ_[ℓ] ℂ_[ℓ]) k ≠ 0 → 0 < k) (m : ℕ)
     {c : Γ → L'} (hc : c ∈ crysCocycles L'.ρ) {w : Γ → L} (hw : w ∈ crysCocycles L.ρ) :
     (fun x : Γ × Γ ↦ zmodPowToUnits m
@@ -654,13 +663,8 @@ and `r : L' → V'` be `Γ`-equivariant additive maps into discrete modules, wit
 `ℓ^m L'`. Then the number of cocycles `q ∘ c` (for `c` a crystalline cocycle of `L`) times the
 number of cocycles `r ∘ c'` (for `c'` a crystalline cocycle of `L'`) equals `((ℓ^m)^n)^(2 + i)`,
 where `n` is the `ℤ_[ℓ]`-rank of `L` and `i` is the index of the range of `𝒥.toGp`. -/
-lemma Period.IsPotentiallyCrystalline.card_range_reducedCocycle_mul [IsTopologicalGroup Γ]
-    (hj : IsOpenEmbedding 𝒥.toGp)
-    (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
-    (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)
-    (hb : ∀ (g : Γ) (x : L') (y : L), b (L'.ρ g x) (L.ρ g y) = χ g • b x y)
-    {m : ℕ} {S S' : Type} [CommRing S] [CommRing S'] {V : DiscreteModule S Γ}
-    {V' : DiscreteModule S' Γ} {q : L →+ V} {r : L' →+ V'}
+lemma card_range_reducedCocycle_mul {m : ℕ} {S S' : Type} [CommRing S] [CommRing S']
+    {V : DiscreteModule S Γ} {V' : DiscreteModule S' Γ} {q : L →+ V} {r : L' →+ V'}
     (hq_equivariant : ∀ (g : Γ) (x : L), q (L.ρ g x) = V.ρ g (q x))
     (hq_ker : q.ker = pPowMultiples L m)
     (hr_equivariant : ∀ (g : Γ) (x : L'), r (L'.ρ g x) = V'.ρ g (r x))
@@ -670,6 +674,8 @@ lemma Period.IsPotentiallyCrystalline.card_range_reducedCocycle_mul [IsTopologic
       ((ℓ ^ m) ^ finrank ℤ_[ℓ] L) ^ (2 + 𝒥.toGp.range.index) := by
   rw [← index_ker, ker_reducedCocycle, ← index_ker, ker_reducedCocycle,
     hL.index_mul_index_dual hL' b hb]
+
+end Period.IsPotentiallyCrystalline
 
 omit [TopologicalSpace Γ] in
 /-- In the local field cut out by `toGp`, of degree `n` over `ℚ_ℓ` (`n` is the index of the image of
@@ -683,7 +689,7 @@ lemma Period.card_quotient_span_localFieldOf :
 
 /-- For an additive map `f` and a subgroup `H` of its source, the size of the range of `f` divides
 the size of the image of `H` times the index of `H`. -/
-lemma Period.card_range_dvd_card_map_mul_index {A B : Type} [AddCommGroup A] [AddCommGroup B]
+lemma Period.card_range_dvd_card_map_mul_index {A B : Type*} [AddGroup A] [AddGroup B]
     (f : A →+ B) (H : AddSubgroup A) : Nat.card f.range ∣ Nat.card (H.map f) * H.index := by
   calc Nat.card f.range = f.ker.index := (index_ker f).symm
     _ ∣ (f.ker ⊓ H).index := index_dvd_of_le inf_le_left
@@ -799,7 +805,7 @@ elements of `A` and of `S` are continuous cocycles orthogonal to `H` under the c
 from `b` modulo `ℓᵐ`, then `[S : S ∩ A]` divides `[Z_f(L') : H ∩ Z_f(L')]`.
 
 One divisibility in Bloch–Kato duality for crystalline classes. -/
-lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal [IsTopologicalGroup Γ]
+lemma Period.IsPotentiallyCrystalline.relIndex_dvd_of_orthogonal
     (hj : IsOpenEmbedding 𝒥.toGp)
     (hL : IsPotentiallyCrystalline L.ρ) (hL' : IsPotentiallyCrystalline L'.ρ)
     (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L)

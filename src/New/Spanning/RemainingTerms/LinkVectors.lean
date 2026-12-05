@@ -38,14 +38,18 @@ namespace New.Filling
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰} {γ : S.G E}
   {j : Fin (𝔰.ϱ + 2)}
 
+section LinkVectors
+
+variable (γ)
+
 /-- The two vectors `z⁺` and `Υ_γ⁻¹ z⁺` of the positive space `X₀ ⊥ E z⁺`, as columns. Here
 `Υ_γ = linkIsometry γ` is the link isometry of `γ`, and `inr ()` is the index of `z⁺`. -/
-def linkVectors (γ : S.G E) : Matrix 𝔰.MiddleIndex (Fin 2) E :=
+def linkVectors : Matrix 𝔰.MiddleIndex (Fin 2) E :=
   (of ![Pi.single (inr ()) 1, (linkIsometry γ).symm (Pi.single (inr ()) 1)])ᵀ
 
 /-- The products of a vector `a` of `X₀ ⊥ E z⁺` with `z⁺` and `Υ_γ⁻¹ z⁺` are `N` times the
 `z⁺`-coordinates of `a` and of `Υ_γ a`, where `Υ_γ` is the link isometry of `γ`. -/
-lemma linkVectors_mulVec (γ : S.G E) (a : 𝔰.MiddleIndex → E) :
+lemma linkVectors_mulVec (a : 𝔰.MiddleIndex → E) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a =
       ![S.N * a (inr ()), S.N * linkIsometry γ a (inr ())] := by
   have h_single (b : 𝔰.MiddleIndex → E) :
@@ -63,7 +67,7 @@ lemma linkVectors_mulVec (γ : S.G E) (a : 𝔰.MiddleIndex → E) :
 
 /-- Vectors in the image under `inclPositive E 𝔰` of `X₀^γ = X₀ ∩ Υ_γ⁻¹ X₀` (`linkedX₀ γ`) are
 orthogonal, for `S.positiveGram`, to `z⁺` and `Υ_γ⁻¹ z⁺` in `X₀ ⊥ E z⁺`. -/
-theorem linkVectors_mulVec_eq_zero_of_mem_map (γ : S.G E) {a : 𝔰.MiddleIndex → E}
+theorem linkVectors_mulVec_eq_zero_of_mem_map {a : 𝔰.MiddleIndex → E}
     (ha : a ∈ (linkedX₀ γ).map (inclPositive E 𝔰)) :
     ((linkVectors γ)ᴴ * S.positiveGram) *ᵥ a = 0 := by
   obtain ⟨v, hv, rfl⟩ := ha
@@ -72,7 +76,7 @@ theorem linkVectors_mulVec_eq_zero_of_mem_map (γ : S.G E) {a : 𝔰.MiddleIndex
 
 /-- A vector `y` is orthogonal to the frame `(γ e₁, …, γ e_ϱ, γ z)` if and only if the coordinates
 of `γ⁻¹ y` at the dual basis vectors `e*_a` and at `z` vanish. -/
-lemma frameImage_conjTranspose_mulVec_eq_zero_iff (γ : S.G E) (y : 𝔰.BesselIndex → E) :
+lemma frameImage_conjTranspose_mulVec_eq_zero_iff (y : 𝔰.BesselIndex → E) :
     ((frameImage (γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E))ᴴ * S.ratGram) *ᵥ y = 0 ↔
       (∀ a : Fin 𝔰.ϱ,
         ((↑(γ⁻¹ : S.G E) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) *ᵥ y) (eStar a) = 0) ∧
@@ -91,6 +95,8 @@ lemma frameImage_conjTranspose_mulVec_eq_zero_iff (γ : S.G E) (y : 𝔰.BesselI
   rw [h_move, funext_iff, Fin.forall_fin_succ']
   simp only [Function.comp_apply, h_dual, h_z]
   simp [S.N_prime.ne_zero]
+
+end LinkVectors
 
 /-- Let `γ` have a cell rank `j` (`HasCellRank`): it is in the normal form
 `NormOnePairOccursFrom j γ`, the leading minor of order `j` of the products of the frame with its
@@ -116,6 +122,27 @@ theorem HasCellRank.exists_linkIsometry_symm_eq_smul (hγ : S.HasCellRank j γ)
     simp [h_coord]
   · simp
 
+/-- For a filling `S` of shape `𝔰` over `E` and a rational point `γ` in `S.G E` whose frame-product
+matrix `S.frameProducts γ` has nonzero determinant `δ`, the `z⁺`-coordinate (`inr ()`) of
+`Υ_γ⁻¹ z⁺`, where `Υ_γ = linkIsometry γ` is the link isometry of `γ` and
+`z⁺ = Pi.single (inr ()) 1`, equals `-(S.N / δ)` times the leading minor
+`leadingMinor (S.frameProducts γ) 𝔰.top.castSucc`. -/
+private lemma linkIsometry_symm_single_inr_eq (γ : S.G E) (hδ : (S.frameProducts γ).det ≠ 0) :
+    (linkIsometry γ).symm (Pi.single (inr ()) 1) (inr ()) =
+      -(S.N / (S.frameProducts γ).det) * leadingMinor (S.frameProducts γ) 𝔰.top.castSucc := by
+  -- Let `δ` be the determinant of the products and `δ'` the minor before it. The link sends
+  -- `y₀ + δ' z⁺` to `-(δ / N) z⁺` for some `y₀` in `X₀`, so `Υ_γ⁻¹ z⁺ = -(N / δ) (y₀ + δ' z⁺)`.
+  obtain ⟨y, hy, hy_top⟩ : ∃ y : Fin (𝔰.ϱ + 1) → E,
+      S.frameProducts γ *ᵥ y = Pi.single 𝔰.top (S.frameProducts γ).det ∧
+      y 𝔰.top = leadingMinor (S.frameProducts γ) 𝔰.top.castSucc :=
+    exists_mulVec_eq_single_det (S.frameProducts γ)
+  have h_image : linkIsometry γ (-(S.N / (S.frameProducts γ).det) •
+      (((frameImage γ *ᵥ y) ∘ 𝔰.indexX₀) ⊕ᵥ fun _ : Unit ↦ y 𝔰.top)) = Pi.single (inr ()) 1 := by
+    rw [map_smul, linkIsometry_frameImage_mulVec hy]
+    ext (i | i) <;> simp [Nat.cast_ne_zero.2 S.N_prime.ne_zero, hδ]
+  rw [← h_image, LinearEquiv.symm_apply_apply, ← hy_top]
+  rfl
+
 /-- Let `γ` have the cell rank `j`: it is in the normal form `NormOnePairOccursFrom j γ`, the
 leading minor `δ_j` of order `j` of the products of the frame with its image under `γ` is not zero,
 and `j` is the top index exactly if the discriminant `𝗀` of these two frames is not zero. Then
@@ -138,22 +165,11 @@ lemma HasCellRank.termDisc_eq_mul_linkIsometry_symm (hγ : S.HasCellRank j γ) :
       simp
     rw [hμ, dotProduct_positiveGram_mulVec_eq_sum_add] at h_norm
     simp [h_disc, hμ, show star μ * μ = 1 by simpa [hN] using h_norm]
-  · -- Let `δ` be the determinant of the products and `δ'` the minor before it. The link sends
-    -- `y₀ + δ' z⁺` to `-(δ / N) z⁺` for some `y₀` in `X₀`, so `w = -(N / δ) (y₀ + δ' z⁺)`.
-    obtain rfl : j = ⊤ := Fin.eq_last_of_not_lt (not_lt.2 (hγ.lt_iff_termDisc_ne_zero.2 h_disc))
-    have hδ : (S.frameProducts γ).det ≠ 0 := ((termDisc_pos_or_eq_zero γ).resolve_right h_disc).2
-    obtain ⟨y, hy, hy_top⟩ : ∃ y : Fin (𝔰.ϱ + 1) → E,
-        S.frameProducts γ *ᵥ y = Pi.single 𝔰.top (S.frameProducts γ).det ∧
-        y 𝔰.top = leadingMinor (S.frameProducts γ) 𝔰.top.castSucc :=
-      exists_mulVec_eq_single_det (S.frameProducts γ)
-    have h_image : linkIsometry γ (-(S.N / (S.frameProducts γ).det) •
-        (((frameImage γ *ᵥ y) ∘ 𝔰.indexX₀) ⊕ᵥ fun _ : Unit ↦ y 𝔰.top)) = Pi.single (inr ()) 1 := by
-      rw [map_smul, linkIsometry_frameImage_mulVec hy]
-      ext (i | i) <;> simp [hN, hδ]
+  · obtain rfl : j = ⊤ := Fin.eq_last_of_not_lt (not_lt.2 (hγ.lt_iff_termDisc_ne_zero.2 h_disc))
+    have hδ : (S.frameProducts γ).det ≠ 0 := mt termDisc_eq_zero_of_det_eq_zero h_disc
     have h_coord : w (inr ()) = -(S.N / (S.frameProducts γ).det) *
-        leadingMinor (S.frameProducts γ) 𝔰.top.castSucc := by
-      rw [hw, ← h_image, LinearEquiv.symm_apply_apply, ← hy_top]
-      rfl
+        leadingMinor (S.frameProducts γ) 𝔰.top.castSucc :=
+      linkIsometry_symm_single_inr_eq γ hδ
     have h_minor : leadingMinor (S.frameProducts γ) ⊤ = (S.frameProducts γ).det := rfl
     rw [h_coord, h_minor, termDisc, frameDisc, star_mul', star_neg, star_div₀, star_natCast]
     field_simp [star_ne_zero.2 hδ]
@@ -210,6 +226,7 @@ lemma HasCellRank.norm_det_gram_linkVectors (hγ : S.HasCellRank j γ) (v : Infi
 this is the product with `γ z` before the pair is formed. -/
 def zFormIndex : Unit ⊕ Unit → Fin 2 := Sum.elim (fun _ ↦ 1) fun _ ↦ 0
 
+/-- The index map `zFormIndex` from `Unit ⊕ Unit` to `Fin 2` is injective. -/
 lemma zFormIndex_injective : zFormIndex.Injective := by decide
 
 /-- The two pairs in the link of `γ` (the graph of `Υ_γ`) with the sources `-Υ_γ⁻¹ z⁺` (column
@@ -218,9 +235,12 @@ def linkVectorPairs (γ : S.G E) : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex
   (of fun a : Unit ⊕ Unit ↦
     ((linkSourceEquiv γ).symm (-(linkVectors γ).col (zFormIndex a))).val)ᵀ
 
+/-- Each column `(linkVectorPairs γ).col a` belongs to the link subspace `link γ`. -/
 lemma col_linkVectorPairs_mem (γ : S.G E) (a : Unit ⊕ Unit) : (linkVectorPairs γ).col a ∈ link γ :=
   ((linkSourceEquiv γ).symm (-(linkVectors γ).col (zFormIndex a))).prop
 
+/-- `linkSource E 𝔰` sends the column `a` of `linkVectorPairs γ` to
+`-(linkVectors γ).col (zFormIndex a)`, the negated column of `linkVectors γ` at `zFormIndex a`. -/
 lemma linkSource_col_linkVectorPairs (γ : S.G E) (a : Unit ⊕ Unit) :
     linkSource E 𝔰 ((linkVectorPairs γ).col a) = -(linkVectors γ).col (zFormIndex a) :=
   (linkSourceEquiv γ).apply_symm_apply _

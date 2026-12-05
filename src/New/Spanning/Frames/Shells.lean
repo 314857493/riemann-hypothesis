@@ -70,26 +70,26 @@ structure Gauge.IsShell (Γ : Gauge F) (j : ℕ) (p q : ℕ → Aˣ) (W : T.G �
     height →
     F.HasDeepVector j p q W x (σ ^ 2)⁻¹
 
+section IsShellBasic
+
+variable {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {S : Set T.G}
+  {height : ℝ≥0∞} (hS : Γ.IsShell j p q W S height)
+include hS
+
 /-- A shell lies in the set `F.positions` of positions of the level. -/
-lemma Gauge.IsShell.subset_positions {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ}
-    {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) : S ⊆ F.positions := by
+lemma Gauge.IsShell.subset_positions : S ⊆ F.positions := by
   obtain ⟨𝒢, -, h_subset, -⟩ := hS.exists_cover
   exact h_subset.trans (Set.iUnion₂_subset fun Γ' _ ↦ Set.sep_subset _ _)
 
 /-- The height of a shell is finite and not zero, so it cancels against its inverse. -/
-lemma Gauge.IsShell.inv_height_mul_height {Γ : Gauge F} {j : ℕ} {p q : ℕ → Aˣ}
-    {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) : height⁻¹ * height = 1 :=
+lemma Gauge.IsShell.inv_height_mul_height : height⁻¹ * height = 1 :=
   ENNReal.inv_mul_cancel (one_pos.trans_le hS.one_le_height).ne' hS.height_ne_top
 
 /-- Let `S` be a shell of height `height`, let `e ≤ 1` and `9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤
 F.volumeExponent`. If `a` is bounded with the gain `V * g ^ F.volumeExponent` for some `g ≤ e` such
 that `g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4)` pays for `height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2)`, then `a` is at most
 `height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W)`. -/
-private lemma Gauge.IsShell.le_inv_height_of_exists_gain {Γ : Gauge F} {j r : ℕ}
-    {p q : ℕ → Aˣ} {W : T.G → EuclideanSpace ℂ I} {S : Set T.G} {height V e a : ℝ≥0∞}
-    (hS : Γ.IsShell j p q W S height) (he : e ≤ 1)
+private lemma Gauge.IsShell.le_inv_height_of_exists_gain {r : ℕ} {V e a : ℝ≥0∞} (he : e ≤ 1)
     (hr : 9 * 10 ^ 7 * 𝔰.n ^ 4 + r ≤ F.volumeExponent)
     (h_split : ∃ g : ℝ≥0∞, g ≤ e ∧
       g ^ (9 * 10 ^ 7 * 𝔰.n ^ 4) * height ^ (1 + 10 ^ 5 * 𝔰.n ^ 2) ≤
@@ -113,6 +113,8 @@ private lemma Gauge.IsShell.le_inv_height_of_exists_gain {Γ : Gauge F} {j r : �
         exact le_of_eq (by ring)
     _ ≤ height⁻¹ * (V * e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W) := by
         grw [h_pay, h_scale]
+
+end IsShellBasic
 
 variable [F.groupMeasure.IsHaarMeasure] {Γ : Gauge F} {j r : ℕ} {p q : ℕ → Aˣ}
   {W : T.G → EuclideanSpace ℂ I} {f : T.G → ℝ≥0∞} {e V : ℝ≥0∞}
@@ -238,6 +240,23 @@ theorem Gauge.IsShell.setLIntegral_le_inv_height {S : Set T.G} {height : ℝ≥0
     · grw [le_of_not_gt h_le, hτ_pay]
       exact one_le_pow₀ Γ.one_le_loss
 
+omit f in
+/-- Combining a pointwise majorant bound `y ≤ F.formMajorant j p q W x` with the gain bound
+when `e < 1` gives
+`y ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x`,
+unconditionally in `e`. -/
+private lemma Gauge.sq_le_weightedSquareProduct_min_one (hW : F.IsCut W) (hj : j ≤ 𝔰.ϱ)
+    (hp : Γ.IsHead j p) (h_mass : F.FloorMassLe j V 1) {x : T.G} (hx : x ∈ F.positions)
+    {y : ℝ≥0∞} (hy : y ≤ F.formMajorant j p q W x)
+    (h_gain : e < 1 →
+      y ^ 2 ≤ (V * e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x) :
+    y ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x := by
+  obtain he_lt | he_ge := lt_or_ge e 1
+  · rw [min_eq_right he_lt.le]
+    exact h_gain he_lt
+  · grw [min_eq_left he_ge, one_pow, mul_one, hy]
+    exact Γ.formMajorant_sq_le_of_floorMassLe hW hj hp hx h_mass
+
 /-- **The sum over the shells.** Let each `S i` be a shell of height `2 ^ i` for the gauge `Γ` and
 `p`, `q`. Let the `S i` cover the support of `f`. Let `j ≤ 𝔰.ϱ`, and let `p`, `q` be heads of length
 `j` (`Γ.IsHead`). Let `W` be a cut Bessel function (`F.IsCut W`), and let `V ≥ 1` with
@@ -259,17 +278,13 @@ theorem Gauge.lintegral_le_of_shells {S : ℕ → Set T.G}
   have h_sum : ∑' i : ℕ, ((2 : ℝ≥0∞) ^ i)⁻¹ ≤ 2 := by
     simp [ENNReal.inv_pow, ENNReal.tsum_geometric]
   set B : ℝ≥0∞ := V * min 1 e ^ r * Γ.loss ^ (3 * 10 ^ 8 * 𝔰.n ^ 4) * F.shellNormalization W with hB
+  have h_gain_min (x : T.G) (hx : x ∈ F.positions) :
+      f x ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x :=
+    Γ.sq_le_weightedSquareProduct_min_one hW hj hp h_mass hx (hf x) (fun he ↦ h_gain he x hx)
   have h_shell (i : ℕ) :
-      F.headDensity j p q * ∫⁻ x in S i, f x ∂F.groupMeasure ≤ (2 ^ i)⁻¹ * B := by
-    have h_gain_min : ∀ x ∈ S i,
-        f x ^ 2 ≤ (V * min 1 e ^ F.volumeExponent) ^ 2 * Γ.weightedSquareProduct j p q W x := by
-      intro x hx
-      obtain he_lt | he_ge := lt_or_ge e 1
-      · rw [min_eq_right he_lt.le]
-        exact h_gain he_lt x ((hS i).subset_positions hx)
-      · grw [min_eq_left he_ge, one_pow, mul_one, hf]
-        exact Γ.formMajorant_sq_le_of_floorMassLe hW hj hp ((hS i).subset_positions hx) h_mass
-    exact (hS i).setLIntegral_le_inv_height hW hj hp hq h_mass hV (min_le_left 1 e) hf h_gain_min hr
+      F.headDensity j p q * ∫⁻ x in S i, f x ∂F.groupMeasure ≤ (2 ^ i)⁻¹ * B :=
+    (hS i).setLIntegral_le_inv_height hW hj hp hq h_mass hV (min_le_left 1 e) hf
+      (fun x hx ↦ h_gain_min x ((hS i).subset_positions hx)) hr
   calc F.headDensity j p q * ∫⁻ x : T.G, f x ∂F.groupMeasure
       = F.headDensity j p q * ∫⁻ x in ⋃ i, S i, f x ∂F.groupMeasure := by
         rw [setLIntegral_eq_of_support_subset h_cover]

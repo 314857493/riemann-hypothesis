@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Ring.IsFormallyReal
 import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 import Mathlib.LinearAlgebra.Matrix.Module
+import TauCeti.RepresentationTheory.Automorphic.Bessel.MomentConcentration
 public import New.Spanning.RemainingTerms.Size
 public import New.Spanning.Unfolding.Climbing
 import Lib.General.LinearAlgebra.BlockEmbeddings
@@ -214,7 +215,6 @@ private lemma secondMoment_non_coset_le [HasPrimitiveRoot5040 E] [S.IsAdmissible
         (S.levelPrime 0 ^ Core.numInfPlaces E : ℕ)) ^ 𝔰.k * S.mainSecondMoment +
         (S.b ^ 15)⁻¹ ^ 2 * S.identitySecondMoment) := by
   have hb : 1 ≤ S.b := S.one_le_b
-  have hb_pos : 0 < S.b := zero_lt_one.trans_le hb
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   let linkBound : ℝ := (S.b ^ (2 * Core.numInfPlaces E) /
@@ -311,7 +311,7 @@ lemma secondMoment_fixer_isOpenElement_le [S.IsAdmissible] [WeilData E]
   have h_target_nonneg : 0 ≤ target := identitySecondMoment_nonneg.trans h_id
   set Ω : Set S.ResidueGL := {s | s ∈ S.fixer places vectors ∧ S.IsOpenElement s}
   have h_avoid : S.AvoidsScalarCosets Ω :=
-    fun ζ h_int _ _ s hs h_coset ↦ h_coset.not_isOpenElement hs.2
+    fun ζ _ _ _ s hs h_coset ↦ h_coset.not_isOpenElement hs.2
   have h_off : ∀ s ∈ Ω, s ∉ S.reducedImage besselS :=
     fun s hs h ↦ (inScalarCoset_one h).not_isOpenElement hs.2
   -- With `x = b⁻⁴` we have `(1 + x)^(1/2) ≤ 1 + x / 2` and `b⁻¹⁵ ≤ x / 2`.
@@ -413,7 +413,8 @@ lemma sum_leadingMinor_eq_zero_le {V : Type*} [NormedAddCommGroup V]
   rw [le_div_iff₀' (by positivity)]
   calc _ ≤ card (ResField w.val) * ∑ s with ((J * e)ᵀ * (π s).val * e).det = 0, β s.val := by
         simp only [h_det, h_card]
-        exact mul_le_mul_of_nonneg_right (S.le_levelPrime 0) (sum_nonneg fun s _ ↦ h_nonneg s)
+        exact mul_le_mul_of_nonneg_right (S.le_levelPrime 0)
+          (Finset.sum_nonneg fun s _ ↦ h_nonneg s)
     _ ≤ 2 * total + card (ResField w.val) ^ card (Fin l.castSucc) *
         √(card (ResField w.val) ^ card 𝔰.BesselIndex) * (total / stabFactor) :=
       card_mul_sum_det_eq_zero_le π e (J * e) (fun s ↦ h_nonneg s) (fun a b ↦ h_posType a b) _
@@ -460,21 +461,16 @@ lemma sum_not_isOpenElement_le {V : Type*} [NormedAddCommGroup V]
       grw [Fintype.card_fin, nsmul_eq_mul, S.succ_le_b, h_three]
       exact le_of_eq (by field)
 
-/-- If `M ≤ (1 + 4 x) C + x M` with `0 ≤ x ≤ 1/10` and `C ≥ 0`, then `M ≤ (1 + 9 x) C`. -/
-lemma le_one_add_nine_mul_of_le_add {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
-    {x C M : R} (hx₀ : 0 ≤ x) (hx : x ≤ 1 / 10) (hC : 0 ≤ C)
-    (h : M ≤ (1 + 4 * x) * C + x * M) : M ≤ (1 + 9 * x) * C := by
-  -- `(1 - x) (1 + 9 x) - (1 + 4 x) = x (4 - 9 x)`
-  have h_gain : 0 ≤ x * (4 - 9 * x) * C := mul_nonneg (mul_nonneg hx₀ (by linarith)) hC
-  have h_mul : (1 - x) * M ≤ (1 - x) * ((1 + 9 * x) * C) := by linarith
-  exact le_of_mul_le_mul_left h_mul (by linarith)
+section PositiveType
+
+variable [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [WeilData E]
+  (u : S.ResidueGL → V)
 
 /-- Let the filling `S` over the CM field `E` be admissible (`IsAdmissible`) and assume Weil data on
 `E`, which include a primitive `5040`-th root of unity. If `s ↦ ‖P_s‖²` has positive type, that is,
 `‖P_(x⁻¹ y)‖² = ⟪u x, u y⟫` for vectors `u x` of an inner product space, and `‖P_1‖² ≤ 2 D_X`, then
 `∑ ‖P_s‖² ≤ (1 + 9 b⁻⁴) 𝒟_main`. -/
-theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
-    [InnerProductSpace ℂ V] [WeilData E] (u : S.ResidueGL → V)
+theorem sum_secondMoment_le
     (h_posType : ∀ a b : S.ResidueGL,
       ⟪u a, u b⟫_ℂ = (secondMoment (S.amplitudeSum .full Set.univ) {a⁻¹ * b} :
       ℝ))
@@ -482,72 +478,83 @@ theorem sum_secondMoment_le [S.IsAdmissible] {V : Type*} [NormedAddCommGroup V]
     ∑ s : S.ResidueGL, secondMoment (S.amplitudeSum .full Set.univ) {s} ≤
       (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
   classical
-  -- Choose places and vectors maximizing `stabFactor ^ #places` times the sum over the fixer.
-  -- Comparison with the empty set of places shows that it suffices to bound the sum for this
-  -- choice.
   have hb : 1000 ≤ S.b := S.thousand_le_b
-  have h_main_nonneg : 0 ≤ S.mainSecondMoment := mainSecondMoment_nonneg
   let β (s : S.ResidueGL) : ℝ := secondMoment (S.amplitudeSum .full Set.univ) {s}
   have h_nonneg (s : S.ResidueGL) : 0 ≤ β s := secondMoment_nonneg
   set stabFactor : ℝ := S.b ^ (6 * 𝔰.k)
-  let fixerMass (places : Finset (S.chosenPlaces 0))
-      (vectors : ∀ w : S.chosenPlaces 0, S.FrameVector w) : ℝ :=
-    ∑ s : S.ResidueGL with s ∈ S.fixer places vectors, β s
-  have : Nonempty (∀ w : S.chosenPlaces 0, S.FrameVector w) := ⟨fun _ ↦ (true, ⟨1, one_ne_zero⟩)⟩
-  obtain ⟨places, vectors, h_max_weighted⟩ : ∃ places vectors, ∀ places' vectors',
-      stabFactor ^ #places' * fixerMass places' vectors' ≤
-        stabFactor ^ #places * fixerMass places vectors := by
-    simpa only [Prod.exists, Prod.forall, Function.uncurry_apply_pair] using Finite.exists_max
-      (Function.uncurry fun places vectors ↦ stabFactor ^ #places * fixerMass places vectors)
-  suffices h_fixer_bound : fixerMass places vectors ≤
-      (1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) by
-    calc _ = stabFactor ^ #(∅ : Finset (S.chosenPlaces 0)) * fixerMass ∅ vectors := by
-          simp [fixerMass, β, mem_fixer]
-      _ ≤ stabFactor ^ #places * fixerMass places vectors := h_max_weighted ∅ vectors
-      _ ≤ stabFactor ^ #places *
-          ((1 + 9 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment)) := by gcongr
-      _ = (1 + 9 / S.b ^ 4) * S.mainSecondMoment := by
-        rw [inv_pow]
-        field
-  -- If every place is fixed, positive type bounds each term by its value at the identity.
-  obtain rfl | h_places := eq_or_ne places univ
-  · calc _ = secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ vectors) :=
-          (secondMoment_eq_sum_secondMoment_singleton _
-            (S.fixer univ vectors : Set S.ResidueGL)).symm
-      _ ≤ stabFactor⁻¹ ^ #univ * S.mainSecondMoment := secondMoment_fixer_univ_le vectors fun s ↦
+  let A (w : S.chosenPlaces 0) (d : S.FrameVector w) : Finset S.ResidueGL :=
+    univ.filter (· ∈ S.vectorFixer w d)
+  let U : Finset S.ResidueGL := univ.filter S.IsOpenElement
+  let places (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) : Finset (S.chosenPlaces 0) :=
+    {w | (v w).isSome}
+  let vectors (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w))
+      (w : S.chosenPlaces 0) : S.FrameVector w :=
+    (v w).getD (true, ⟨1, one_ne_zero⟩)
+  have h_part (v : ∀ w : S.chosenPlaces 0, Option (S.FrameVector w)) :
+      univ.partialIntersection A v = univ.filter (· ∈ S.fixer (places v) (vectors v)) := by
+    ext s
+    simp only [mem_partialIntersection, mem_filter, mem_univ, true_and, mem_fixer, A, places,
+      vectors]
+    refine ⟨fun h w hw ↦ ?_, fun h w d hd ↦ ?_⟩
+    · cases hv : v w with
+      | none => simp [hv] at hw
+      | some d => simpa [hv] using h w d hv
+    · simpa [hd] using h w (by simp [hd])
+  refine TauCeti.Bessel.sum_secondMoment_le A U β (sum_nonneg fun s _ ↦ h_nonneg s)
+    (r := stabFactor) (b := S.b) (C := S.mainSecondMoment) (by positivity)
+    (by grw [← hb]; norm_num) (fun v hv ↦ ?_) (fun v _ _ ↦ ?_) (fun v w _ hlight ↦ ?_)
+  · -- If every place is fixed, positive type bounds each term by its value at the identity.
+    have h_univ : places v = univ :=
+      eq_univ_iff_forall.2 fun w ↦ by simpa [places] using Option.isSome_iff_ne_none.2 (hv w)
+    have h_le : ∑ s ∈ univ.partialIntersection A v, β s ≤
+        stabFactor⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment := by
+      rw [h_part, h_univ, show ∑ s with s ∈ S.fixer univ (vectors v), β s =
+          secondMoment (S.amplitudeSum .full Set.univ) (S.fixer univ (vectors v)) from
+        (secondMoment_eq_sum_secondMoment_singleton _
+          (S.fixer univ (vectors v) : Set S.ResidueGL)).symm]
+      exact secondMoment_fixer_univ_le (vectors v) fun s ↦
         (le_apply_one_of_inner_eq (β := β) h_posType s).trans h_one
-      _ ≤ _ := le_mul_of_one_le_left (by positivity) (le_add_of_nonneg_right (by positivity))
-  -- Take `w ∉ places`. Stabilizers of vectors at `w` are fixers for `insert w places`, so they are
-  -- small by maximality.
-  obtain ⟨w, hw⟩ : ∃ w : S.chosenPlaces 0, w ∉ places :=
-    not_forall.1 (mt eq_univ_iff_forall.2 h_places)
-  have fixerMass_eq : fixerMass places vectors = ∑ s : S.fixer places vectors, β s.val :=
-    sum_subtype _ (by simp) β
-  have h_vector_fixer (d : S.FrameVector w) :
-      ∑ s : S.fixer places vectors with s.val ∈ S.vectorFixer w d, β s.val ≤
-        fixerMass places vectors / stabFactor := by
-    have h_le := h_max_weighted (insert w places) (Function.update vectors w d)
-    rw [card_insert_of_notMem hw, pow_succ, mul_assoc, mul_le_mul_iff_right₀ (by positivity),
-      ← le_div_iff₀' (by positivity)] at h_le
-    rw [sum_subgroup_filter _ (· ∈ S.vectorFixer w d)]
-    simpa only [fixerMass, mem_fixer_insert hw] using h_le
-  have h_nonopen : ∑ s : S.fixer places vectors with ¬S.IsOpenElement s.val, β s.val ≤
-      (S.b ^ 4)⁻¹ * fixerMass places vectors := by
-    rw [fixerMass_eq] at h_vector_fixer ⊢
-    exact sum_not_isOpenElement_le h_nonneg h_posType h_vector_fixer
-  have h_open : ∑ s : S.fixer places vectors with S.IsOpenElement s.val, β s.val ≤
-      (1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) := by
-    refine le_trans (le_of_eq ?_) (secondMoment_fixer_isOpenElement_le places vectors)
-    rw [sum_subgroup_filter, secondMoment_eq_sum_secondMoment_singleton]
-    congr!
-  -- Absorb the non-open contribution, at most b⁻⁴ of the fixer mass itself.
-  have h_open_nonopen : fixerMass places vectors ≤
-      (1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #places * S.mainSecondMoment) +
-        (S.b ^ 4)⁻¹ * fixerMass places vectors := by
-    grw [← h_open, ← h_nonopen, sum_filter_add_sum_filter_not, fixerMass_eq]
-  simp only [div_eq_mul_inv _ (S.b ^ 4)] at h_open_nonopen ⊢
-  exact le_one_add_nine_mul_of_le_add (by positivity) (by grw [← hb]; norm_num) (by positivity)
-    h_open_nonopen
+    calc stabFactor ^ #(places v) * ∑ s ∈ univ.partialIntersection A v, β s
+        ≤ stabFactor ^ #(univ : Finset (S.chosenPlaces 0)) *
+            (stabFactor⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment) := by
+          rw [h_univ]; gcongr
+      _ = S.mainSecondMoment := by rw [inv_pow]; field
+  · -- On the open elements, use the open-cell second-moment estimate for `S.fixer`.
+    have h_open : ∑ s ∈ univ.partialIntersection A v ∩ U, β s ≤
+        (1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(places v) * S.mainSecondMoment) := by
+      refine le_trans (le_of_eq ?_) (secondMoment_fixer_isOpenElement_le (places v) (vectors v))
+      rw [h_part, secondMoment_eq_sum_secondMoment_singleton]
+      refine sum_congr (by ext s; simp [U]) fun _ _ ↦ rfl
+    calc stabFactor ^ #(places v) * ∑ s ∈ univ.partialIntersection A v ∩ U, β s
+        ≤ stabFactor ^ #(places v) *
+            ((1 + 4 / S.b ^ 4) * (stabFactor⁻¹ ^ #(places v) * S.mainSecondMoment)) := by gcongr
+      _ = (1 + 4 / S.b ^ 4) * S.mainSecondMoment := by rw [inv_pow]; field
+  · -- Off the open elements, bound the complement via the smallness of stabilizers at `w`.
+    have h_sub : ∑ s ∈ univ.partialIntersection A v, β s =
+        ∑ s : S.fixer (places v) (vectors v), β s.val := by
+      rw [h_part]
+      exact sum_subtype _ (by simp) β
+    have h_sdiff : ∑ s ∈ univ.partialIntersection A v \ U, β s =
+        ∑ s : S.fixer (places v) (vectors v) with ¬S.IsOpenElement s.val, β s.val := by
+      rw [h_part]
+      refine (Finset.sum_congr
+        (s₂ := univ.filter fun s ↦ s ∈ S.fixer (places v) (vectors v) ∧ ¬S.IsOpenElement s)
+        (by ext s; simp [U]) fun _ _ ↦ rfl).trans ?_
+      convert (sum_subgroup_filter _ (fun s ↦ ¬S.IsOpenElement s) β).symm
+    have h_vf (d : S.FrameVector w) :
+        ∑ s : S.fixer (places v) (vectors v) with s.val ∈ S.vectorFixer w d, β s.val ≤
+          (∑ s : S.fixer (places v) (vectors v), β s.val) / stabFactor := by
+      rw [← h_sub, le_div_iff₀' (by positivity), sum_subgroup_filter]
+      have h_eq : ∑ s with s ∈ S.fixer (places v) (vectors v) ∧ s ∈ S.vectorFixer w d, β s =
+          ∑ s ∈ univ.partialIntersection A v ∩ A w d, β s := by
+        rw [h_part]
+        exact sum_congr (by ext s; simp [A]) fun _ _ ↦ rfl
+      rw [h_eq]
+      exact hlight d
+    rw [h_sdiff, h_sub, div_eq_inv_mul]
+    exact sum_not_isOpenElement_le h_nonneg h_posType h_vf
+
+end PositiveType
 
 end Filling
 

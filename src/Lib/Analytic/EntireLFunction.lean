@@ -2,9 +2,7 @@ module
 
 import TauCeti.Analysis.Contour.Residue.LogDeriv
 import TauCeti.Analysis.LaplaceTransform.Elementary
-import TauCeti.NumberTheory.DirichletCharacter.Conductor
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
-import TauCeti.NumberTheory.DirichletCharacter.Quadratic
 public import Mathlib.Analysis.Meromorphic.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
@@ -15,19 +13,15 @@ public import Mathlib.Analysis.Meromorphic.TrailingCoefficient
 import TauCeti.Analysis.Contour.Residue.SimplePole
 
 /-!
-# Quadratic twists, polar functions and logarithmic derivatives of Dirichlet L-functions
+# Polar functions and logarithmic derivatives of Dirichlet L-functions
 
-This part shows that the twist of a Dirichlet character by the Legendre symbol of an odd prime not
-dividing the modulus is not principal. It defines `New.IsPolar`, the condition that a Laplace-type
-transform of an error term continues meromorphically with at most simple poles in the right
-half-plane. It also expresses `∑ χ(n) Λ(n) n^{-s}` through the logarithmic derivative of
-`New.entireL χ` and identifies the residues of that logarithmic derivative with the orders of the
-zeros of `New.entireL χ`.
+This part defines `New.IsPolar`, the condition that a Laplace-type transform of an error term
+continues meromorphically with at most simple poles in the right half-plane. It also expresses
+`∑ χ(n) Λ(n) n^{-s}` through the logarithmic derivative of `New.entireL χ` and identifies the
+residues of that logarithmic derivative with the orders of the zeros of `New.entireL χ`.
 
 ## Main definitions and results
 
-* `New.quadTwist_ne_one`: the twist of a character modulo `N` by the Legendre symbol `(·/d)`, for an
-  odd prime `d` prime to `N`, is not principal.
 * `New.IsPolar`: `∫₀^∞ E(v) e^{(1-s)v} dv` (the Laplace transform `TauCeti.HasLaplace` of
   `E(v) e^v`) converges for `re s > 2` and continues to a function of `s` meromorphic on `re s > 0`
   with at most simple poles of residue (trailing coefficient) `r ρ` there.
@@ -53,40 +47,7 @@ open ArithmeticFunction DirichletCharacter Complex Set Filter MeasureTheory Metr
 
 namespace New
 
-variable {N : ℕ} (χ : DirichletCharacter ℂ N) (d : ℕ) [Fact d.Prime]
-
-/-! ### The quadratic twist of a character -/
-
-/-- The twist of `χ` by the Legendre symbol takes the value `χ(n) (n/d)` at an integer `n`. -/
-lemma quadTwist_apply (n : ℤ) : quadTwist χ d n = χ n * legendreSym d n := by
-  -- Both sides vanish unless `n` is prime to `N` and to `d`; then the change of level keeps values.
-  rw [show (legendreSym d n : ℂ) = (chiK d).ringHomComp (algebraMap ℤ ℂ) n from rfl]
-  by_cases h_cop : IsCoprime n (N * d : ℕ)
-  · rw [quadTwist, MulChar.mul_apply, changeLevel_eq_cast_of_dvd' _ _ h_cop,
-      changeLevel_eq_cast_of_dvd' _ _ h_cop]
-  · rw [(apply_eq_zero_iff (quadTwist χ d) n).2 h_cop, zero_eq_mul, apply_eq_zero_iff,
-      apply_eq_zero_iff]
-    rwa [Nat.cast_mul, IsCoprime.mul_right_iff, not_and_or] at h_cop
-
-/-- Twisting by the Legendre character of an odd prime coprime to the conductor multiplies the
-conductor by that prime. -/
-lemma conductor_quadTwist (hd : d ≠ 2) (hχ : χ.conductor.Coprime d) :
-    (quadTwist χ d).conductor = χ.conductor * d := by
-  obtain rfl | hN := eq_zero_or_neZero N
-  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
-  have hε : (changeLevel (dvd_mul_left d N)
-      ((chiK d).ringHomComp (algebraMap ℤ ℂ))).conductor = d :=
-    conductor_changeLevel_quadraticChar (by norm_num) hd _
-  rw [quadTwist, conductor_mul_of_coprime, conductor_changeLevel, hε]
-  simpa only [conductor_changeLevel χ, hε] using hχ
-
-/-- For a Dirichlet character `χ` mod `N` and an odd prime `d` coprime to `N`, the twist of `χ` by
-the Legendre symbol `(·/d)`, a character mod `N * d`, is not principal. -/
-lemma quadTwist_ne_one (hd : d ≠ 2) (hN : N.Coprime d) : quadTwist χ d ≠ 1 := by
-  have : NeZero N := ⟨fun h ↦ (Fact.out : d.Prime).ne_one (by simpa [h] using hN)⟩
-  rw [ne_eq, eq_one_iff_conductor_eq_one,
-    conductor_quadTwist χ d hd (hN.of_dvd_left χ.conductor_dvd_level)]
-  simp [(Fact.out : d.Prime).ne_one]
+variable {N : ℕ} (χ : DirichletCharacter ℂ N)
 
 /-! ### Polar functions and Laplace integrals -/
 
@@ -120,25 +81,19 @@ lemma integrableOn_laplace_of_abs_le {C : ℝ} (hE : Measurable E)
       rw [mul_assoc, ← Real.exp_add]
       ring_nf
 
-/-- `IsPolar E r` from the residues, the constructor from the hypotheses that defined `IsPolar`
-before it was stated in Tau Ceti's terms: let `E` be measurable with `|E v| ≤ C e^v` for `v ≥ 0`,
-and let `Φ`, meromorphic on `re s > 0`, be the transform `∫₀^∞ E(v) e^{(1-s)v} dv` for `re s > 2`.
-If `(z - ρ) Φ(z) → r ρ` at every `ρ` with `re ρ > 0`, then `IsPolar E r`. (`TauCeti.HasLaplace`
-includes the integrability of the integrand, so in `IsPolar` measurability and the growth bound
-are weakened to integrability of `E(v) e^{(1-s)v}` on `(0, ∞)` for `re s > 2`, not dropped.) -/
-lemma isPolar_of_tendsto {C : ℝ} {r Φ : ℂ → ℂ} (hE : Measurable E)
-    (hE_growth : ∀ v ≥ (0 : ℝ), |E v| ≤ C * Real.exp v) (hΦ : MeromorphicOn Φ {s | 0 < s.re})
-    (hΦ_eq : ∀ s : ℂ, 2 < re s → Φ s = ∫ v : ℝ in Ioi 0, E v * Complex.exp ((1 - s) * v))
-    (hΦ_res : ∀ ρ : ℂ, 0 < re ρ → Tendsto (fun z ↦ (z - ρ) * Φ z) (𝓝[≠] ρ) (𝓝 (r ρ))) :
+/-- Let `Φ` be meromorphic on `re s > 0`. If its value at `s` is the Laplace transform of `E`
+at `s - 1` for `re s > 2`, and `(z - ρ) Φ(z) → r ρ` at every `ρ` with positive real part, then
+`IsPolar E r`. The transform hypothesis includes absolute convergence. -/
+lemma isPolar_of_tendsto {r Φ : ℂ → ℂ} (hΦ : MeromorphicOn Φ {s | 0 < s.re})
+    (h_transform : ∀ s : ℂ, 2 < s.re →
+      TauCeti.HasLaplace (fun v : ℝ ↦ (E v : ℂ)) (s - 1) (Φ s))
+    (hΦ_res : ∀ ρ : ℂ, 0 < ρ.re → Tendsto (fun z ↦ (z - ρ) * Φ z) (𝓝[≠] ρ) (𝓝 (r ρ))) :
     IsPolar E r := by
-  have h_integrand (s : ℂ) (v : ℝ) :
-      Complex.exp (-s * v) • ((E v * Real.exp v : ℝ) : ℂ) = E v * Complex.exp ((1 - s) * v) := by
-    push_cast
-    rw [smul_eq_mul, show (1 - s) * v = -s * v + v by ring, Complex.exp_add]
-    ring
   refine ⟨Φ, hΦ, fun s hs ↦ ?_, fun ρ hρ ↦ ?_⟩
-  · simp only [TauCeti.hasLaplace_iff, h_integrand]
-    exact ⟨integrableOn_laplace_of_abs_le hE hE_growth hs, (hΦ_eq s hs).symm⟩
+  · convert (h_transform s hs).cexp_mul_smul (s := s) (w := 1) using 1
+    funext v
+    simp only [one_mul, smul_eq_mul, Complex.ofReal_mul, Complex.ofReal_exp]
+    exact mul_comm _ _
   -- Tau Ceti's residue API: the limit bounds the order below by `-1` and is the residue.
   have h_order : -1 ≤ meromorphicOrderAt Φ ρ :=
     TauCeti.Contour.neg_one_le_meromorphicOrderAt_of_tendsto_sub_mul (hΦ_res ρ hρ)
@@ -147,12 +102,8 @@ lemma isPolar_of_tendsto {C : ℝ} {r Φ : ℂ → ℂ} (hE : Measurable E)
   rw [← h_res]
   split_ifs with h_neg
   · -- A pole of order at least `-1` is simple, and there the residue is the trailing coefficient.
-    obtain ⟨n, hn⟩ := WithTop.ne_top_iff_exists.1 h_neg.ne_top
-    have h_one : meromorphicOrderAt Φ ρ = (-1 : ℤ) := by
-      rw [← hn] at h_neg h_order ⊢
-      have h_lt : n < 0 := by exact_mod_cast h_neg
-      have h_ge : (-1 : ℤ) ≤ n := WithTop.coe_le_coe.1 h_order
-      exact congrArg _ (show n = -1 by omega)
+    have h_cover : (-1 : WithTop ℤ) ⋖ 0 := WithTop.coe_covBy_coe.2 (Order.covBy_succ (-1 : ℤ))
+    have h_one : meromorphicOrderAt Φ ρ = (-1 : ℤ) := (h_cover.le_of_lt h_neg).antisymm h_order
     exact TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one h_one
   · exact TauCeti.Contour.residue_eq_zero_of_meromorphicOrderAt_nonneg (not_lt.1 h_neg)
 
@@ -186,7 +137,9 @@ lemma analyticAt_entireL (s : ℂ) : AnalyticAt ℂ (entireL χ) s := by
   split_ifs with hχ
   exacts [differentiable_LFunctionTrivChar₁ N, differentiable_LFunction hχ]
 
-/-- Away from `s = 1`, removing the possible pole preserves nonvanishing. -/
+/-- Away from `s = 1`, removing the possible pole preserves nonvanishing: for a Dirichlet character
+`χ` and a complex number `s ≠ 1`, the entire function `entireL χ`, which is `L(s, χ)` or
+`(s - 1) L(s, χ)`, is nonzero at `s` if and only if `L(s, χ)` is. -/
 lemma entireL_ne_zero_iff (hs : s ≠ 1) : entireL χ s ≠ 0 ↔ χ.LFunction s ≠ 0 := by
   rw [entireL]
   split_ifs with hχ

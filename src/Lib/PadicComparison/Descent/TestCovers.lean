@@ -9,6 +9,7 @@ import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Pi
+import TauCeti.RingTheory.WittVector.AdicLift
 public import Lib.Cohomology.Etale.FilteredLimits
 public import Lib.General.Algebra.CohomologyBaseChange
 public import Lib.General.Geometry.EtaleCharts
@@ -73,8 +74,8 @@ namespace New.Variety
 /-!
 ## Tilts of tests and the kernel of Fontaine's map
 
-* `New.Variety.PadicTest.exists_isQuotientByElem`: the quotient of S by an idempotent e ≠ 1 is again
-  a test.
+* `New.Variety.PadicTest.exists_quotient`: the quotient of S by an idempotent e ≠ 1 is again
+  a test, as `CategoryTheory.HasPartitions` asks.
 -/
 
 section TestProperties
@@ -172,10 +173,13 @@ lemma ker_theta :
         -- modulo `p`, `a₀♯` is `θ a = 0`
         simpa [mem_ker.mp ha] using WittVector.natCast_dvd_fontaineTheta_sub_untilt a
 
+variable {c} in
 /-- For an idempotent e ≠ 1 in the ring of a p-adic test c, there is a map of tests f: c → d
-that is universal among maps killing e and is the quotient by the ideal (e). -/
-lemma exists_isQuotientByElem (e : c.ProdRing) (he : IsIdempotentElem e) (he_ne : e ≠ 1) :
-    ∃ (d : PadicTest) (f : c ⟶ d), IsQuotientByElem (B := d) ringFunctor e f := by
+that kills e, is the quotient by the ideal (e) and is universal among maps killing e. -/
+lemma exists_quotient {e : c.ProdRing} (he : IsIdempotentElem e) (he_ne : e ≠ 1) :
+    ∃ (d : PadicTest) (f : c ⟶ d), ringFunctor.map f e = 0 ∧ Surjective (ringFunctor.map f) ∧
+      RingHom.ker (ringFunctor.map f).hom ≤ span {e} ∧
+      ∀ ⦃d' : PadicTest⦄ (g : c ⟶ d'), ringFunctor.map g e = 0 → ∃! h : d ⟶ d', f ≫ h = g := by
   -- project onto the cells where `e i ≠ 1`, that is, where the idempotent `e i` is `0`
   let d := cellPoint (.of OC c.ProdRing) (I := {i // e i ≠ 1})
     (n := nonempty_subtype.mpr (ne_iff.mp he_ne)) fun i ↦ Pi.evalRingHom c.Cell i
@@ -188,7 +192,7 @@ lemma exists_isQuotientByElem (e : c.ProdRing) (he : IsIdempotentElem e) (he_ne 
     refine fun x hx ↦ mem_span_singleton'.mpr ⟨x, ?_⟩
     have hx_zero (i : c.Index) (hi : e i ≠ 1) : x i = 0 := congrFun hx ⟨i, hi⟩
     simpa [funext_iff, mul_right_eq_self₀, or_iff_not_imp_left] using hx_zero
-  refine ⟨d.fst, f, hf_zero, fun d' (g : c.ProdRing →ₐ[OC] d'.ProdRing) hg ↦ ?_, hf_surj, hf_ker⟩
+  refine ⟨d.fst, f, hf_zero, hf_surj, hf_ker, fun d' (g : c.ProdRing →ₐ[OC] d'.ProdRing) hg ↦ ?_⟩
   -- a map `g` that kills `e` kills `ker f`, so factors uniquely through the surjection `f`
   obtain ⟨g₀, h_fac⟩ : ∃ g₀ : d.fst.ProdRing →ₐ[OC] d'.ProdRing, g₀.comp f = g :=
     ⟨_, f.liftOfSurjective_comp hf_surj g (hf_ker.trans ((span_singleton_le_iff_mem _).mpr hg))⟩
@@ -248,32 +252,23 @@ is Fontaine's map. -/
 lemma theta_comp_bijective {R : Type*} {c : PadicTest} [CommRing R] [CharP R p] [PerfectRing R p] :
     Bijective fun f : R →+* PreTilt c.ProdRing p ↦
       (fontaineTheta c.ProdRing p).comp (WittVector.map f) := by
-  constructor
-  · -- Modulo `p`, the value at the Teichmüller lift of `x` is the zeroth coordinate of `f x`, and a
-    -- map from a perfect ring to the tilt is determined by its zeroth coordinate.
-    intro f g h_eq
-    refine hom_ext p fun x ↦ ?_
-    -- `θ [y]` reduces modulo `p` to the zeroth coordinate of `y`
-    change PreTilt.coeff 0 (f x) = PreTilt.coeff 0 (g x)
-    simpa using
-      congrArg (algebraMap c.ProdRing (ModP c.ProdRing p))
-        (RingHom.congr_fun h_eq (teichmuller p x))
-  · -- Reduce `g` modulo `p` to a map `g₀` on `R = W(R) / p` and lift `g₀` to the tilt.
-    intro g
-    let g₀ : R →+* ModP c.ProdRing p := constantCoeff.liftOfRightInverse (teichmuller p) .refl
-      ⟨.comp (algebraMap _ _) g, by simp [cast_eq_zero, ker_constantCoeff]⟩
-    -- It is enough to compare values at Teichmüller lifts
-    -- (`WittVector.ringHom_ext_teichmuller`).
-    refine ⟨Perfection.lift p R _ g₀, WittVector.ringHom_ext_teichmuller fun x ↦ ?_⟩
-    rw [RingHom.comp_apply]
-    -- `Perfection.lift` lands in `Perfection (ModP _) p`, which is `PreTilt` only after unfolding,
-    -- so `map_teichmuller` is applied through `congrArg`.
-    refine (congrArg (fontaineTheta c.ProdRing p) (map_teichmuller _ _ x)).trans ?_
-    -- `θ [y]` is the untilt of `y`, the Teichmüller map of `c.ProdRing`: its value is fixed by
-    -- `teichmuller_spec`, as the `n`-th coordinate lifts to `g [x ^ (1 / p ^ n)]`, whose
-    -- `p ^ n`-th power is `g [x]`.
-    rw [fontaineTheta_teichmuller]
-    exact teichmuller_spec fun n ↦ ⟨_, rfl, by simp [← map_pow]⟩
+  -- Both maps are determined by the residue map to S/p.
+  let tilt := Perfection.lift p R (ModP c.ProdRing p)
+  let witt := TauCeti.WittVector.adicLiftEquiv (Ideal.span {(p : c.ProdRing)})
+    (Ideal.mem_span_singleton_self (p : c.ProdRing)) (k := R)
+  have h_apply : ⇑(tilt.symm.trans witt) =
+      fun f ↦ (fontaineTheta c.ProdRing p).comp (WittVector.map f) := by
+    funext f
+    apply witt.symm.injective
+    change witt.symm (witt (tilt.symm f)) = _
+    rw [witt.symm_apply_apply]
+    ext x
+    rw [show tilt.symm f x = PreTilt.coeff 0 (f x) from rfl]
+    simp only [witt, TauCeti.WittVector.adicLiftEquiv_symm_apply, RingHom.comp_apply,
+      WittVector.mk_fontaineTheta]
+    exact congrArg (PreTilt.coeff 0) <| ((WittVector.map_coeff f _ 0).trans
+      (congrArg f (WittVector.teichmuller_coeff_zero p x))).symm
+  exact h_apply ▸ (tilt.symm.trans witt).bijective
 
 /-- For a perfect algebra `b` over the tilt `OFlat` of `OC`: algebra maps `b → c.TiltRing` over
 `OFlat` correspond to algebra maps `OC ⊗ W(b) → c.ProdRing` over `OC` (tensor product over
@@ -341,9 +336,13 @@ open CategoryTheory Ideal ValuationRing Pi Filter Germ Envelope Quot Adic IsLoca
 
 variable {p : ℕ}
 
+section HyperfilterGerm
+
+variable {R : Type} [CommRing R]
+
 /-- An ultrapower of a ring in which divisibility is total, along the hyperfilter on `ℕ`, is again
 such a ring (`PreValuationRing`): of two germs, one divides the other at almost all indices. -/
-lemma preValuationRing_hyperfilter_germ {R : Type} [CommRing R] [PreValuationRing R] :
+lemma preValuationRing_hyperfilter_germ [PreValuationRing R] :
     PreValuationRing ((hyperfilter ℕ).Germ R) := by
   let γ : (ℕ → R) →+* (hyperfilter ℕ).Germ R := coeRingHom _
   have hγ : Surjective γ := exists_rep
@@ -355,7 +354,7 @@ lemma preValuationRing_hyperfilter_germ {R : Type} [CommRing R] [PreValuationRin
 
 /-- In an ultrapower along the hyperfilter on `ℕ`, every system `x j - a * x (j + 1) = c j` is
 solvable (`shiftDiff`), for a natural number `a`. -/
-lemma surjective_shiftDiff_hyperfilter_germ {R : Type} [CommRing R] (a : ℕ) :
+lemma surjective_shiftDiff_hyperfilter_germ (a : ℕ) :
     Surjective (shiftDiff ((hyperfilter ℕ).Germ R) (a : (hyperfilter ℕ).Germ R)) := by
   let γ : (ℕ → R) →+* (hyperfilter ℕ).Germ R := coeRingHom _
   have hγ : Surjective γ := exists_rep
@@ -366,7 +365,40 @@ lemma surjective_shiftDiff_hyperfilter_germ {R : Type} [CommRing R] (a : ℕ) :
   refine ⟨fun j ↦ γ (x j), funext fun j ↦ sound (Nat.hyperfilter_le_atTop ?_)⟩
   exact (eventually_gt_atTop j).mono fun k hk ↦ by simp [x, List.Ico.eq_cons hk]
 
+end HyperfilterGerm
+
 /-! ### Cells and universal covers -/
+
+/-- Let `p : ℕ` and let `G` be a commutative ring with total divisibility (`PreValuationRing G`)
+that is absolutely integrally closed and `p`-torsion-free, in which `p` does not divide `1`, and
+such that the canonical map from `G` to its `p`-adic completion `PrincipalCompletion G p` is
+surjective. Then `PrincipalCompletion G p` is a cell (`IsCell p`). -/
+private lemma isCell_principalCompletion {G : Type} [CommRing G] [PreValuationRing G]
+    (hG_reg : IsSMulRegular G p) (hp_not_dvd : ¬ (p : G) ∣ 1)
+    (hG_aic : IsAbsIntegrallyClosed G)
+    (hπ : Surjective (algebraMap G (PrincipalCompletion G p))) :
+    IsCell p (PrincipalCompletion G p) := by
+  let W : Type := PrincipalCompletion G p
+  let π : G →+* W := algebraMap G W
+  have h_reg : IsSMulRegular W p := isSMulRegular_completion (R := G) hG_reg
+  -- `W` is nontrivial: `π p = 1` would make `p` divide `1` in `G`.
+  have hW_nontrivial : Nontrivial W :=
+    nontrivial_of_ne (π p ^ 1) (π 1) fun h_eq ↦ hp_not_dvd (by simpa using pow_dvd_iff.mp h_eq.dvd)
+  have hW_val : PreValuationRing W := hπ.preValuationRing π.toMulHom
+  -- Let `a * b = 0`, `b ≠ 0`. If `a ∣ p ^ n` then `p ^ n * b = 0`, which is impossible; so all
+  -- powers of `p` divide `a`, and `a = 0` in the completion.
+  have hW_nzd : NoZeroDivisors W := by
+    refine ⟨fun {a b} hab ↦ or_iff_not_imp_right.mpr fun hb ↦ eq_zero_of_forall_pow_dvd fun n ↦ ?_⟩
+    refine (dvd_total _ a).resolve_right ?_
+    rintro ⟨d, _⟩
+    refine hb (h_reg.pow n ?_)
+    have h_pow : (p : W) ^ n = a * d := by rwa [← map_natCast π]
+    simp [h_pow, mul_right_comm, hab]
+  have hW_domain : IsDomain W := NoZeroDivisors.to_isDomain W
+  exact
+    { toIsAdicComplete := isAdicComplete
+      toIsAbsIntegrallyClosed := hG_aic.of_surjective hπ
+      p_ne_zero := by simpa using h_reg.ne one_ne_zero }
 
 /-- If B is p-torsion-free and m is a prime ideal of B containing p, there are a cell W
 (`New.Variety.IsCell`) and a ring map B → W sending every element of m to a non-unit. -/
@@ -413,27 +445,10 @@ lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsP
     refine hγ.forall₂.mpr fun a b hab ↦ sound ((coe_eq.mp hab).mono fun n hn ↦ ?_)
     -- In `K`, cancel the unit `p`.
     exact Subtype.ext (hp_unit.mul_left_cancel (by simpa using congrArg Subtype.val hn))
-  have h_reg : IsSMulRegular W p := isSMulRegular_completion (R := G) hG_reg
-  -- `W` is nontrivial: `π p = 1` would make `φ p` divide `1`.
-  have hW_nontrivial : Nontrivial W :=
-    nontrivial_of_ne (π p ^ 1) (π 1) fun h_eq ↦ hφ p hp (by simpa using pow_dvd_iff.mp h_eq.dvd)
-  have hW_val : PreValuationRing W := hπ.preValuationRing π.toMulHom
-  -- Let `a * b = 0`, `b ≠ 0`. If `a ∣ p ^ n` then `p ^ n * b = 0`, which is impossible; so all
-  -- powers of `p` divide `a`, and `a = 0` in the completion.
-  have hW_nzd : NoZeroDivisors W := by
-    refine ⟨fun {a b} hab ↦ or_iff_not_imp_right.mpr fun hb ↦ eq_zero_of_forall_pow_dvd fun n ↦ ?_⟩
-    refine (dvd_total _ a).resolve_right ?_
-    rintro ⟨d, hd⟩
-    refine hb (h_reg.pow n ?_)
-    have h_pow : (p : W) ^ n = a * d := by rwa [← map_natCast π]
-    simp [h_pow, mul_right_comm, hab]
-  have hW_domain : IsDomain W := NoZeroDivisors.to_isDomain W
   -- `U` is absolutely integrally closed as `K` is; so are `ℕ → U` and its quotients
   have h_test : IsTest (ℕ → U) := IsTest.pi fun _ ↦ isTest_of_preValuationRing
   have h_cell : IsCell p W :=
-    { toIsAdicComplete := isAdicComplete
-      toIsAbsIntegrallyClosed := (h_test.of_surjective hγ).of_surjective hπ
-      p_ne_zero := by simpa using h_reg.ne one_ne_zero }
+    isCell_principalCompletion hG_reg (by simpa using hφ p hp) (h_test.of_surjective hγ) hπ
   -- the elements of `m` go to non-units, as `π` is local
   exact ⟨W, inferInstance, h_cell, π.comp φ,
     fun z hz hu ↦ hφ z hz (hπ.isLocalHom.map_nonunit _ hu).dvd⟩
@@ -522,49 +537,46 @@ lemma isAffinelyCovered_reprBy (B : CommAlg A) : IsAffinelyCovered ι (reprBy B)
   refine ⟨⨆ a, span {x.down.hom a - y.down.hom a}, fun _ _ ↦ ULift.up_inj.trans ?_⟩
   simp [ConcreteCategory.hom_ext_iff, sub_eq_zero]
 
-variable [ι.Full] [ι.Faithful] [HasCoveringPoints ι] {Y : CommAlg A ⥤ Type 1}
-
 open Limits CommAlgCat Quotient Subfunctor ShortComplex
 
-omit [ι.Full] [ι.Faithful] [HasCoveringPoints ι] in
 /-- Let `ι` be any functor from `C` to `A`-algebras, and let `X` be a separated functor on
 `A`-algebras, meaning that for any two points of X(B) there is an ideal J of B such that a map φ :
-B → B' makes them equal exactly when φ kills J. Let `y` be a point of `X` over `B` and `η : B ⟶ T`.
-Then the fibre powers (`New.Variety.cech`, `m + 1` factors) of the composite h_T → h_B → X, given by
-`η` and `y`, are affinely covered relative to `ι`: each is separated and has a single point over
-some `A`-algebra from which every point over every `ι c` is obtained by some map
-(`New.Variety.IsAffinelyCovered`). -/
-lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor X) {T B : CommAlg A}
-    (η : B ⟶ T) (y : X.obj B) (m : ℕ) :
-    IsAffinelyCovered ι (cech (reprMap η ≫ pointMap y) m) := by
+B → B' makes them equal exactly when φ kills J. For a map `p : h_T ⟶ X`, its `(m + 1)`-fold fibre
+power is affinely covered relative to `ι`: it is separated and has a point over an `A`-algebra
+from which every point over every `ι c` is obtained by a map. The quotient of the tensor power
+that equates each later image with the first supplies this covering point. -/
+lemma isAffinelyCovered_cech {X : CommAlg A ⥤ Type 1} (hX : IsSeparatedFunctor X) {T : CommAlg A}
+    (p : reprBy T ⟶ X) (m : ℕ) : IsAffinelyCovered ι (cech p m) := by
   constructor
   · -- two tuples agree exactly where the differences of their coordinates vanish
     refine ⟨fun _ x x' ↦ ⟨⨆ (i) (a), span {(x.val i).down.hom a - (x'.val i).down.hom a}, ?_⟩⟩
-    simp +instances [cech, funext_iff, reprFunctor, ConcreteCategory.hom_ext_iff, sub_eq_zero]
-  -- On the tensor power of `T`, with coprojections `e i`, the images of `y` along `e i` and `e j`
-  -- become equal exactly when an ideal `J i j` is killed, because `X` is separated.
+    simp +instances [cech, funext_iff, reprBy, reprFunctor, ConcreteCategory.hom_ext_iff,
+      sub_eq_zero]
   let e : Fin (m + 1) → (T ⟶ ∐ fun _ ↦ T) := Sigma.ι fun _ ↦ T
-  choose J hJ_raw using fun i j ↦ hX.exists_ideal _ (X.map (η ≫ e i) y) (X.map (η ≫ e j) y)
-  have hJ : ∀ (i j : Fin (m + 1)) (B' : CommAlg A) (φ : (∐ fun _ ↦ T) ⟶ B'),
-      X.map (η ≫ Sigma.ι (fun _ ↦ T) i ≫ φ) y = X.map (η ≫ Sigma.ι (fun _ ↦ T) j ≫ φ) y ↔
-        J i j ≤ RingHom.ker φ.hom := by
-    simpa [e, ← X.map_comp_apply, -Functor.map_comp] using hJ_raw
-  -- so the universal tuple over the quotient by all `J i j` lies in the fibre power
-  let π : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ of A ((↑(∐ fun _ ↦ T) : Type) ⧸ iSup (uncurry J)) :=
-    ofHom (mkₐ A (iSup J.uncurry))
-  refine ⟨_, ⟨fun i ↦ ⟨e i ≫ π⟩, fun i j ↦ ?_⟩, fun d x ↦ ?_⟩
-  · exact (hJ i j _ π).mpr ((le_iSup J.uncurry (i, j)).trans mk_ker.ge)
-  -- and every point `x` of the fibre power kills all `J i j`, so it factors through the quotient
+  -- By separatedness and naturality, a later image agrees with the first exactly when its
+  -- comparison ideal is killed.
+  choose J hJ using fun i : Fin m ↦ hX.exists_ideal _ (p.app _ ⟨e i.succ⟩) (p.app _ ⟨e 0⟩)
+  have eq_iff_ker {S : CommAlg A} (φ : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ S) (i : Fin m) :
+      p.app S ⟨e i.succ ≫ φ⟩ = p.app S ⟨e 0 ≫ φ⟩ ↔ J i ≤ RingHom.ker φ.hom := by
+    have natural (j : Fin (m + 1)) : p.app S ⟨e j ≫ φ⟩ = X.map φ (p.app _ ⟨e j⟩) :=
+      types_congr_hom (p.naturality φ) ⟨e j⟩
+    simpa only [natural] using hJ i S φ
+  -- The quotient kills all comparison ideals, so its universal tuple lies in the fibre power.
+  let π : (∐ fun _ : Fin (m + 1) ↦ T) ⟶ of A ((↑(∐ fun _ ↦ T) : Type) ⧸ iSup J) :=
+    ofHom (mkₐ A (iSup J))
+  have eq_first (i : Fin (m + 1)) : p.app _ ⟨e i ≫ π⟩ = p.app _ ⟨e 0 ≫ π⟩ :=
+    Fin.cases rfl (fun j ↦ (eq_iff_ker π j).2 ((le_iSup J j).trans mk_ker.ge)) i
+  refine ⟨_, ⟨fun i ↦ ⟨e i ≫ π⟩, fun i j ↦ (eq_first i).trans (eq_first j).symm⟩, fun d x ↦ ?_⟩
+  -- A compatible tuple kills every defining ideal and factors through the quotient.
   let σ : (∐ fun _ ↦ T) ⟶ ι.obj d := Limits.Sigma.desc fun i : Fin (m + 1) ↦ (x.val i).down
-  have h_agree (i j : Fin (m + 1)) :
-      X.map (η ≫ Sigma.ι (fun _ ↦ T) i ≫ σ) y = X.map (η ≫ Sigma.ι (fun _ ↦ T) j ≫ σ) y := by
-    -- `using!`: the maps `pointMap y` and `reprMap η` unfold to `X.map` only by definition.
-    simpa [σ, -Functor.map_comp] using! x.prop i j
-  have h_kill : iSup J.uncurry ≤ RingHom.ker σ.hom :=
-    iSup_le fun ⟨i, j⟩ ↦ (hJ i j (ι.obj d) σ).mp (h_agree i j)
+  have h_kill : iSup J ≤ RingHom.ker σ.hom := iSup_le fun i ↦ (eq_iff_ker σ i).1 (by
+    -- `using!` unfolds the represented coordinates to the components of the compatible tuple.
+    simpa [e, σ] using! x.prop i.succ 0)
   -- coordinate `i` of the factored tuple is `Sigma.ι i ≫ σ`, which is `x.val i`
   exact ⟨⟨ofHom (liftₐ _ _ h_kill)⟩, Subtype.ext <| funext fun i ↦
     congrArg ULift.up (Sigma.ι_comp_desc (fun i ↦ (x.val i).down) i)⟩
+
+variable [ι.Full] [ι.Faithful] [HasCoveringPoints ι] {Y : CommAlg A ⥤ Type 1}
 
 /-- Let ι from C to A-algebras be fully faithful, and suppose that each A-algebra B with a point in
 some ι(c) has one point through which all its points factor (`New.Variety.HasCoveringPoints`). Let
@@ -604,7 +616,7 @@ lemma IsAffinelyCovered.devissage_bijective {M N : C ⥤ Ab → ℕ → Type _}
       h.isClosedClass.freeAb_of_bijective _ (pointMap_id_bijective_of_fullyFaithful ι c) (h_rep c)
     have h_range : BijectiveUpTo (f (freeAb.obj Q.toFunctor)) (r + 1) :=
       cech_descent_step _ h.toStepwiseFourLemma (allBijective_iff_forall_bijectiveUpTo.mp h_cover _)
-        fun m ↦ ih (isAffinelyCovered_cech hY_sep η y m)
+        fun m ↦ ih (isAffinelyCovered_cech hY_sep q m)
     -- pass along the isomorphism from the image, whose kernel is zero
     have h_ker : AllBijective (f (kernel (freeAb.map Q.ι))) :=
       h.isClosedClass.1 _ ((isZero_kernel_of_mono _).eq_of_src _ _)

@@ -91,8 +91,12 @@ class ValuativeArc (O : Type) [CommRing.{0} O] extends
   /-- The generic point is the morphism induced by the algebra map `O → ℂ`. -/
   genericPt_eq : genericPt = specMap algebraMap := by rfl
 
--- The projection ranks low, so that other algebra structures on `ℂ` are found first.
+-- The projections rank low, so that other instances on `ℂ` are found first. Those to classes of
+-- propositions rank below Mathlib's fallback instances (priority 100), such as
+-- `ValuationRing.of_field`.
 attribute [instance 100] ValuativeArc.toAlgebra
+attribute [instance 10] ValuativeArc.toIsDomain ValuativeArc.toValuationRing
+  ValuativeArc.toIsLocalization'
 
 instance : ValuativeArc ℂ where
   genericPt := 𝟙 _
@@ -399,7 +403,6 @@ lemma lift {A : Over (Spec ⟨ℂ⟩)} {N : LineBundle A.left ι} (hN : N.IsProj
   have h_proper : IsProper A.hom := hN.isProper
   refine of_jointly_mono ![CartesianMonoidalCategory.fst A A, CartesianMonoidalCategory.snd A A]
     (h_emb := fun _ ↦ ⟨hN⟩)
-    (h_proper := inferInstanceAs (IsProper (pullback.fst A.hom A.hom ≫ A.hom)))
     (fun h_proj ↦ CartesianMonoidalCategory.hom_ext _ _ (h_proj 0) (h_proj 1))
     (Fin.forall_fin_two.mpr ⟨?_, ?_⟩) fun w ↦ Over.w (CartesianMonoidalCategory.lift (φ w) (ψ w))
   · simpa only [Matrix.cons_val_zero, ← comp_left, lift_fst] using hφ
@@ -599,6 +602,35 @@ lemma HolomorphicAt.isFirstOrderConst_of_nsmul {v : P} {𝒜 : Over X} [AddObj �
   have y_eq : y = y₀ := sub_eq_zero.mp (h_inj h_unit h_nsmul_sub)
   rwa [show τ = τ₀ from congrArg CommaMorphism.left y_eq] at hτ
 
+/-- Let `u` uniformise a group scheme `A` over `ℂ` with an `O`-module structure by a
+finite-dimensional complex vector space `V`, and let `F : O → V →L[ℂ] V` lift the `O`-action along
+`u.expMap`, so that `u.expMap (F a w) = a • u.expMap w` for all `a` in `O` and `w` in `V`. If `t₁`
+and `t₂` are dual-number points of `A` that are the jets of `u.expMap` at `0` in the directions `v`
+and `F a v` respectively, then `t₂ = a • t₁`. -/
+private lemma Uniformisation.isJet_apply_eq_smul {O : Type} [CommRing O] [ModuleObj O A]
+    {F : O → V →L[ℂ] V} (hF : ∀ (a : O) (w : V), u.expMap (F a w) = a • u.expMap w) {a : O} {v : V}
+    {t₁ t₂ : specOver ℂ (TrivSqZeroExt ℂ ℂ) ⟶ A}
+    (ht₁ : IsJet (M := ℂ) (atGeneric u.expMap) 0 (.applyₗ v) t₁.left)
+    (ht₂ : IsJet (M := ℂ) (atGeneric u.expMap) 0 (.applyₗ (F a v)) t₂.left) :
+    t₂ = a • t₁ := by
+  -- Both sides are the jet at `0` of `w ↦ u.expMap (F a w) = a • u.expMap w` in the direction `v`.
+  have h_jet_F :
+      IsJet (M := ℂ) (atGeneric u.expMap) (F a 0) (.applyₗ (F a v)) t₂.left := by
+    simpa using ht₂
+  have chain : IsJet (fun w ↦ atGeneric u.expMap (F a w)) 0 (.applyₗ v) t₂.left :=
+    (isJet_comp_iff (F a).hasFDerivAt (u.immersive (F a 0)).1).mpr h_jet_F
+  refine OverMorphism.ext (chain.unique ?_)
+  have h_jet_smul := ht₁.comp_hom (τ := t₁.left) (a • 𝟙 A).left
+  have h_fn : (fun w ↦ atGeneric u.expMap w ≫ (a • 𝟙 A).left) =
+      fun w ↦ atGeneric u.expMap (F a w) :=
+    funext fun w ↦ by
+      change (u.expMap w).left ≫ (a • 𝟙 A).left = (u.expMap (F a w)).left
+      rw [← Over.comp_left, ModuleObj.comp_smul, Category.comp_id, ← hF]
+  have h_τ : t₁.left ≫ (a • 𝟙 A).left = (a • t₁).left := by
+    rw [← Over.comp_left, ModuleObj.comp_smul, Category.comp_id]
+  rw [h_fn, h_τ] at h_jet_smul
+  exact h_jet_smul
+
 /-- The derivative linear equivalence `V ≃ₗ[ℂ] Fin d → ℂ` of a uniformisation `u` along a
 Lie chart `h_lieChart` on `𝒜`, intertwining `F a` with left-multiplication by `m a` (`m a *ᵥ ·`). -/
 private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type} {d : ℕ}
@@ -660,24 +692,8 @@ private noncomputable def Uniformisation.chartLinearEquivOfIsLieChart {O : Type}
       (jet v).comp_hom p.left
     rwa [const] at h_jet_p
   let D : V ≃ₗ[ℂ] Fin d → ℂ := D₀.linearEquivOfInjective D₀_inj (by simpa using hd)
-  -- Both sides are the jet at `0` of `w ↦ u.expMap (F a w) = a • u.expMap w` in the direction `v`.
-  have τ_F (a : O) (v : V) : τ (F a v) = a • τ v := by
-    have h_jet_F :
-        IsJet (M := ℂ) (atGeneric u.expMap) (F a 0) (.applyₗ (F a v)) (τ₀ (F a v)) := by
-      simpa using jet (F a v)
-    have chain : IsJet (fun w ↦ atGeneric u.expMap (F a w)) 0 (.applyₗ v) (τ₀ (F a v)) :=
-      (isJet_comp_iff (F a).hasFDerivAt (u.immersive (F a 0)).1).mpr h_jet_F
-    refine OverMorphism.ext (chain.unique ?_)
-    have h_jet_smul := (jet v).comp_hom (τ := (τ v).left) (a • 𝟙 A).left
-    have h_fn : (fun w ↦ atGeneric u.expMap w ≫ (a • 𝟙 A).left) =
-        fun w ↦ atGeneric u.expMap (F a w) :=
-      funext fun w ↦ by
-        change (u.expMap w).left ≫ (a • 𝟙 A).left = (u.expMap (F a w)).left
-        rw [← Over.comp_left, ModuleObj.comp_smul, Category.comp_id, ← hF]
-    have h_τ : (τ v).left ≫ (a • 𝟙 A).left = (a • τ v).left := by
-      rw [← Over.comp_left, ModuleObj.comp_smul, Category.comp_id]
-    rw [h_fn, h_τ] at h_jet_smul
-    exact h_jet_smul
+  have τ_F (a : O) (v : V) : τ (F a v) = a • τ v :=
+    u.isJet_apply_eq_smul hF (jet v) (jet (F a v))
   -- Take the `ε`-part of the equation `tangentCoords z (a • y) = m a *ᵥ tangentCoords z y` of the
   -- chart, for the image `y` of `τ v` in `𝒜`.
   refine ⟨D, fun a v ↦ ?_⟩

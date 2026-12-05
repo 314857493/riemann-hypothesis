@@ -178,7 +178,7 @@ lemma SidePairing.isScaledCupCoboundary_of_gap (P : S.SidePairing S') {a κ η H
     (fun i ↦ mem_standardPoints_of_plainDepth (hx i))
     (fun i ↦ mem_standardPoints_of_plainDepth (hx' i)) (fun i ↦ ?_) (by omega)
   have h_sign : ∀ j < 1, ε (i.stepBack j) = ε i ∨ b (i.stepBack j) + W ≤ η := by
-    intro j hj
+    intro j _
     obtain rfl : j = 0 := by omega
     exact .inl (by rw [stepBack_zero])
   exact P.exists_stop_of_aligned_windows h_window h_window' one_pos (h_kill_tateDual i) h_sign
@@ -285,6 +285,10 @@ lemma pointsOver_stopOrders_nonempty {a η : ℕ} {i : k.Letter} {c' : S'.paramL
       split_ifs <;> omega
   exact pointsOver_nonempty_of_near_steps hk hβ_gap ⟨_, h_frob⟩ h_steps h_exponent
 
+namespace SidePairing
+
+variable (P : S.SidePairing S')
+
 /-- On an unramified chart `k` with Frobenius `φ = FrobGroup.φ` and distinguished element `E`, let
 `P` be a pairing of the sides `S` and `S'`. At a letter `i`, let `p ^ κ * E ^ a` kill the cokernel
 of `P.tateDualSide`, let `p` divide no nonzero integer within `n ≥ a + t + η` of `0` or `±β`, where
@@ -296,7 +300,7 @@ lie in `S.pointsOver` over `p ^ κ • c` with orders `raisedOrdersAtZero (-t)` 
 Then either `S` has a stop `q ∈ S.stopPoints c i κ t 1` with
 `P.IsSafeMoveSnd κ q (φ ^ 1 • x₀' - x')`, or `S'` has a stop `q' ∈ S'.stopPoints c' i 0 t 1` with
 `P.IsSafeMoveFst κ (φ ^ 1 • x₀ - x) q'`. -/
-private lemma SidePairing.exists_stop_of_jumps_nonpos (P : S.SidePairing S') {a κ η t W n β : ℕ}
+private lemma exists_stop_of_jumps_nonpos {a κ η t W n β : ℕ}
     {σ : ℤˣ} {i : k.Letter} {c : S.paramLattice.Carrier} {c' : S'.paramLattice.Carrier}
     {d₀ d' : ℕ → ℤ → ℤ} {x₀ x : S.extensionLattice.Ambient} {x₀' x' : S'.extensionLattice.Ambient}
     (hk : k.IsUnramified) (h_kill_tateDual : P.tateDualSide.KillsCokernel i κ a)
@@ -337,7 +341,7 @@ the cokernels of `S` and of `P.tateDualSide`, and let `p` divide no nonzero inte
 `-ε i • [b i, b i + W]` for a sign `ε i = ±1`, and let the jumps of `S'` lie in `[-η, 0]`. Then for
 `H ≥ 2 κ` the cup product of the cocycles that `S` and `S'` attach to `c` and `p ^ H • c'` is a
 continuous coboundary. -/
-lemma SidePairing.isScaledCupCoboundary_of_jumps_nonpos (P : S.SidePairing S') {a κ η H W n : ℕ}
+lemma isScaledCupCoboundary_of_jumps_nonpos {a κ η H W n : ℕ}
     {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ} (hk : k.IsUnramified)
     (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
     (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
@@ -367,6 +371,64 @@ lemma SidePairing.isScaledCupCoboundary_of_jumps_nonpos (P : S.SidePairing S') {
       (h_window i) h_nonpos (hx i) (hx' i) (hx (i.stepBack 1)) (hx'_no_pole (i.stepBack 1)))
     (by omega)
 
+/-- Given a gap radius `n ≥ a + max a η + max η W` with `NoMultipleNear p n β` for every `β`,
+there is a finite step set `steps β σ` (depending on the sign `σ = ±1` of the far window) that
+covers `[-u - a, a + η - u)` for every jump `u` in any set satisfying `FitsWindows η σ β W` and
+has total level-zero cost at most `(4 * a + 4 * η + W) * k.differentBound`. -/
+private lemma exists_steps_fitsWindows_cost_le {a η W n : ℕ} (hn : a + max a η + max η W ≤ n) :
+    ∃ steps : ℕ → ℤˣ → Finset ℤ,
+      (∀ {σ : ℤˣ} {β : ℕ} {U : Finset ℤ}, FitsWindows η σ β W U →
+        ∀ u ∈ U, Ico (-u - a) (a + η - u) ⊆ steps β σ) ∧
+      ∀ {β : ℕ} (σ : ℤˣ), NoMultipleNear p n β →
+        ∑ y ∈ steps β σ, k.cost 0 y ≤ (4 * a + 4 * η + W) * k.differentBound := by
+  -- Each side has the low interval and only one of the two far intervals.
+  let far (β : ℤ) (σ : ℤˣ) := if (σ : ℤ) = 1 then -β - W else β
+  let steps (β : ℕ) (σ : ℤˣ) := Ico (-(a : ℤ) - η) (a + 2 * (η : ℤ)) ∪
+    Ico (far β σ - a) (far β σ + W + a + η)
+  refine ⟨steps, fun {σ β U} hU u hu y hy ↦ ?_, fun {β} σ hβ_gap ↦ ?_⟩
+  · have h := hU u hu
+    simp only [steps, mem_union, mem_Ico] at hy ⊢
+    by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] <;> omega
+  · rw [sum_cost_eq_card_mul hβ_gap (by
+      intro y hy
+      rw [mem_twoWindows_union_iff]
+      simp only [steps, mem_union, mem_Ico] at hy
+      by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] at hy <;>
+        omega : steps β σ ⊆ _)]
+    apply Nat.mul_le_mul_right
+    dsimp only [steps]
+    grw [card_union_le]
+    simp only [Int.card_Ico]
+    omega
+
+/-- For a prime `p`, let `P` be a pairing of the lattices of the sides `S` and `S'`, and
+`P.tateDualSide` the side on the Tate dual of their tensor product that carries the pairing. At
+every letter `i` of the chart `k` let `p ^ κ * E ^ a`, with `E` the distinguished element of `k`,
+kill the cokernels of `S`, `S'` and `P.tateDualSide`, let `p` divide no nonzero integer within
+`n ≥ a + max a η + max η W` of `0` or `± b i`, let the jumps of `S` and `S'` lie in `[-η, η]` or
+in the opposite far windows `∓ε i • [b i, b i + W]` for `ε i = ±1`, and suppose no jump of `S` or
+`S'` lies in `[-a, 0)`. Then for `H ≥ 3 κ + 2 (4 a + 4 η + W) k.differentBound` and elements `c`
+and `c'` of the parameter lattices of `S` and `S'`, the cup product of the cocycles that `S` and
+`S'` attach to `c` and `p ^ H • c'` is a continuous coboundary. -/
+private lemma isScaledCupCoboundary_of_no_gap_jump
+    {a κ η H W n : ℕ} {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
+    (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
+    (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
+    (h_kill' : ∀ i : k.Letter, S'.KillsCokernel i κ a)
+    (hb_gap : ∀ i : k.Letter, NoMultipleNear p n (b i))
+    (hn : a + max a η + max η W ≤ n)
+    (h_window : ∀ i : k.Letter, FitsWindows η (-ε i) (b i) W (S.jumpSet i))
+    (h_window' : ∀ i : k.Letter, FitsWindows η (ε i) (b i) W (S'.jumpSet i))
+    (h_gap : ∀ (i : k.Letter) (u : ℤ), u ∈ S.jumpSet i ∨ u ∈ S'.jumpSet i → u ∉ Ico (-a : ℤ) 0)
+    (hH : 3 * κ + 2 * ((4 * a + 4 * η + W) * k.differentBound) ≤ H)
+    (c : S.paramLattice.Carrier) (c' : S'.paramLattice.Carrier) :
+    P.IsScaledCupCoboundary H c c' := by
+  obtain ⟨steps, h_steps, h_cost⟩ := exists_steps_fitsWindows_cost_le (k := k) (W := W) hn
+  exact P.isScaledCupCoboundary_of_gap h_kill_tateDual h_kill h_kill' h_window h_window'
+    (fun i u hu ↦ h_gap i u (.inl hu)) (fun i u hu ↦ h_gap i u (.inr hu))
+    (fun i ↦ steps (b i)) (fun i ↦ h_steps (h_window i)) (fun i ↦ h_steps (h_window' i))
+    (fun i σ ↦ h_cost σ (hb_gap i)) hH c c'
+
 /-- Let `P` be a pairing of the lattices of the sides `S` and `S'`, and `P.tateDualSide` the side on
 the Tate dual of their tensor product that carries the pairing. At every letter `i` let
 `p ^ κ * E ^ a`, with `E` the distinguished element of the chart, kill the cokernels of `S`, `S'`
@@ -376,7 +438,7 @@ and `P.tateDualSide`, let `p` divide no nonzero integer within `n ≥ a + max a 
 is unramified and the jumps of `S'` lie in `[-η, 0]`. Then for
 `H ≥ 3 κ + 2 (4 a + 4 η + W) k.differentBound` the cup product of the cocycles of `c` and
 `p ^ H • c'` is a continuous coboundary. -/
-lemma SidePairing.isScaledCupCoboundary_of_killsCokernel (P : S.SidePairing S') {a κ η H W n : ℕ}
+lemma isScaledCupCoboundary_of_killsCokernel {a κ η H W n : ℕ}
     {b : k.Letter → ℕ} {ε : k.Letter → ℤˣ}
     (h_kill_tateDual : ∀ i : k.Letter, P.tateDualSide.KillsCokernel i κ a)
     (h_kill : ∀ i : k.Letter, S.KillsCokernel i κ a)
@@ -394,34 +456,11 @@ lemma SidePairing.isScaledCupCoboundary_of_killsCokernel (P : S.SidePairing S') 
     (c : S.paramLattice.Carrier) (c' : S'.paramLattice.Carrier) :
       P.IsScaledCupCoboundary H c c' := by
   obtain h_gap | ⟨hk, h_nonpos⟩ := h_gap_or_nonpos
-  · -- Each side has the low interval and only one of the two far intervals.
-    let far (β : ℤ) (σ : ℤˣ) := if (σ : ℤ) = 1 then -β - W else β
-    let steps (β : ℤ) (σ : ℤˣ) := Ico (-(a : ℤ) - η) (a + 2 * (η : ℤ)) ∪
-      Ico (far β σ - a) (far β σ + W + a + η)
-    have h_steps {σ : ℤˣ} {β : ℕ} {U : Finset ℤ} (hU : FitsWindows η σ β W U) :
-        ∀ u ∈ U, Ico (-u - a) (a + η - u) ⊆ steps β σ := by
-      intro u hu y hy
-      have h := hU u hu
-      simp only [steps, mem_union, mem_Ico] at hy ⊢
-      by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] <;> omega
-    have h_cost (i : k.Letter) (σ : ℤˣ) : ∑ y ∈ steps (b i) σ, k.cost 0 y ≤
-        (4 * a + 4 * η + W) * k.differentBound := by
-      rw [sum_cost_eq_card_mul (hb_gap i) (by
-        intro y hy
-        rw [mem_twoWindows_union_iff]
-        simp only [steps, mem_union, mem_Ico] at hy
-        by_cases hs : (σ : ℤ) = 1 <;> simp only [far, hs, ite_true, ite_false] at hy <;>
-          omega : steps (b i) σ ⊆ _)]
-      apply Nat.mul_le_mul_right
-      dsimp only [steps]
-      grw [card_union_le]
-      simp only [Int.card_Ico]
-      omega
-    exact P.isScaledCupCoboundary_of_gap h_kill_tateDual h_kill h_kill' h_window h_window'
-      (fun i u hu ↦ h_gap i u (.inl hu)) (fun i u hu ↦ h_gap i u (.inr hu))
-      (fun i ↦ steps (b i)) (fun i ↦ h_steps (h_window i)) (fun i ↦ h_steps (h_window' i))
-      h_cost hH c c'
+  · exact P.isScaledCupCoboundary_of_no_gap_jump h_kill_tateDual h_kill h_kill' hb_gap hn
+      h_window h_window' h_gap hH c c'
   · exact P.isScaledCupCoboundary_of_jumps_nonpos hk h_kill_tateDual h_kill hb_gap hn h_window
       h_nonpos (by omega) c c'
+
+end SidePairing
 
 end New.Lift.KummerChart.PairingSide

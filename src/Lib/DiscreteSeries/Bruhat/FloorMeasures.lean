@@ -546,7 +546,8 @@ lemma Place.measurePreserving_mulVec_of_gram_sq [DecidableEq n] {B : Matrix n k 
   have h_md : P.modulus M.det = 1 := by
     have h_det : P.modulus ((Mᴴ * T * M) ^ 2).det = 1 := by simp [gram_sq]
     simpa [hT, ← sq, toNNReal_eq_one_iff] using congrArg ENNReal.toNNReal h_det
-  have h_vol : volume.map (M *ᵥ ·) = volume := by simp [P.map_mulVec_volume _ M h_unit, h_md]
+  have h_vol : volume.map (M *ᵥ ·) = volume :=
+    (P.measurePreserving_mulVec_of_modulus_det_one M h_unit h_md).map_eq
   refine ⟨by fun_prop, ?_⟩
   simpa (disch :=
     fun_prop) [← (measurePreserving_inclMatrix e).map_eq, Measure.map_map, ↓ comp_def] using h_vol
@@ -608,21 +609,18 @@ variable [H : IsHermitianUnit T.splitGram] in
 instance : SFinite (heisenbergMeasure l : Measure T.G) := by
   fun_cases heisenbergMeasure <;> infer_instance
 
-/-- The unitary group is closed in the space of matrices, with the subspace topology. -/
-lemma isClosedEmbedding_unitary_coe [H : IsHermitianUnit T.splitGram] :
-    Topology.IsClosedEmbedding fun g : T.G ↦ (g : GL 𝔰.BesselIndex A).val :=
-  Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit
-
 /-- A function with values in the unitary group is measurable if it is measurable as a function
 with values in matrices. -/
 lemma measurable_unitary_of_coe [H : IsHermitianUnit T.splitGram] {f : Z → T.G}
     (hf : Measurable fun z : Z ↦ (f z : GL 𝔰.BesselIndex A).val) : Measurable f :=
-  isClosedEmbedding_unitary_coe.measurableEmbedding.measurable_comp_iff.1 hf
+  (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit)
+    |>.measurableEmbedding.measurable_comp_iff.1 hf
 
 @[fun_prop]
 lemma continuous_weylElem [H : IsHermitianUnit T.splitGram] :
     Continuous (weylElem 𝔰.ϱ : (ℕ → Aˣ) → T.G) := by
-  refine isClosedEmbedding_unitary_coe.continuous_iff.2 (continuous_matrix fun i j ↦ ?_)
+  refine (Matrix.unitaryGroupOf.isClosedEmbedding_val H.isUnit).continuous_iff.2
+    (continuous_matrix fun i j ↦ ?_)
   simp only [Function.comp_apply, weylElem, weylOn, Units.isUnit, and_true, and_self,
     ↓inverse_star_unit, Pi.star_apply, isUnit_star, star_star, Ring.inverse_invertible, invOf_units,
     of_apply]
@@ -839,19 +837,20 @@ lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermitianUnit T.splitG
   rw [hμ, ← F.map_floorBasis_volume b]
   exact (isDisintegration_quadricMeasure (by simp [conjTranspose_hyperbolicGram])).map gram left_inv
 
-/-- Let `b ≤ ϱ` and let `Z` be a nonempty standard Borel space. Let `Φ : T.G → Z` be a measurable
+/-- Let `b ≤ ϱ` and let `Z` be a standard Borel space. Let `Φ : T.G → Z` be a measurable
 function that is left invariant under `Q_(b+1) ∩ G_b`, where `Q_(b+1)` is the partially
 unitriangular group `partialUnitriangularGroup (b + 1)` and `G_b = floorGroup b` is the group of
 isometries fixing every basis vector of floor below `b`. Then there is a measurable `Ψ` on vectors
 with `Φ σ = Ψ (orbitPoint b σ)` for every `σ ∈ G_b`, where `orbitPoint b σ = σ⁻¹ f_b` and `f_b` is
 the vector of index `b` in the frame `(e_0, …, e_{ϱ-1}, z)`. -/
-lemma exists_factor_orbitPoint [StandardBorelSpace Z] [Nonempty Z] {Φ : T.G → Z} (hΦ : Measurable Φ)
+lemma exists_factor_orbitPoint [StandardBorelSpace Z] {Φ : T.G → Z} (hΦ : Measurable Φ)
     (h_inv : (partialUnitriangularGroup (b + 1) ⊓ floorGroup b).FixesLeft Φ) :
     ∃ Ψ : (𝔰.BesselIndex → A) → Z, Measurable Ψ ∧ ∀ σ ∈ floorGroup b, Φ σ = Ψ (orbitPoint b σ) := by
   -- On `floorGroup b` the invariant function `Φ` factors through `orbitPoint b`, as
   -- `Ψ ∘ orbitPoint b`. The source is standard Borel and the range of `orbitPoint b` is countably
   -- separated, so `Ψ` is measurable on that range; it extends measurably to all vectors because `Z`
-  -- is standard Borel and nonempty.
+  -- is standard Borel and contains the value `Φ 1`.
+  have : Nonempty Z := ⟨Φ 1⟩
   have : StandardBorelSpace (T.floorGroup b) := measurableSet_floorGroup.standardBorel
   have h_factors : FactorsThrough (Φ ∘ (↑)) fun σ : T.floorGroup b ↦ orbitPoint b σ.val :=
     fun σ τ h ↦ by simpa using h_inv _ (inv_mul_mem_of_orbitPoint_eq σ⁻¹.property τ⁻¹.property h) τ

@@ -104,6 +104,34 @@ lemma measurableSet_coordinateBox (κ : Type) [Finite κ] (u : Aˣ) :
   rw [h_eq]
   exact .iInter fun i ↦ isCompact_O.measurableSet.preimage (by fun_prop)
 
+/-- The displacement `star (τ * δ⁻¹ * x * c⁻¹) • star r`, where `τ = P.element` and
+`δ = P.skewUnit`. -/
+private def quadricShift (c : Aˣ) (r : σ → A) (x : skewAdjoint A) : σ → A :=
+  star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r
+
+omit [DecidableEq σ] in
+/-- If `r ⬝ᵥ v = c`, then
+`star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x = δ⁻¹ * x`,
+where `δ = P.skewUnit`. -/
+private lemma quadricShift_hermitian_pair (c : Aˣ) (v r : σ → A) (hrv : r ⬝ᵥ v = c.val)
+    (x : skewAdjoint A) :
+    star (quadricShift c r x) ⬝ᵥ v + star v ⬝ᵥ quadricShift c r x =
+      P.skewUnit⁻¹.val * x.val := by
+  let y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
+  have h_star : star (quadricShift c r x) = y • r := by
+    ext j
+    simp [quadricShift, y]
+  have hx : star x.val = -x.val := skewAdjoint.star_val_eq
+  have hy : y * c = P.element * P.skewUnit⁻¹.val * x.val := by
+    simp only [y]
+    linear_combination (P.element * P.skewUnit⁻¹.val * x.val) * c.inv_mul
+  have h_conj : star v ⬝ᵥ quadricShift c r x = star (y * c) := by
+    rw [quadricShift, dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
+    exact (star_mul' _ _).symm
+  rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul,
+    P.star_skewUnit_inv, hx]
+  linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
+
 omit [DecidableEq ν] in
 /-- Moving the first hyperbolic block `w₁` along `e = star (τ δ⁻¹ x c⁻¹) • star r`, where `r` is
 integral with `r ⬝ᵥ v = c` (the content of the paired block `v` of `w'`), shifts the quadric from
@@ -119,25 +147,14 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
     flatChart (hyperbolicGram σ T) b ((t, w₁ ⊕ᵥ w'), a) ∈
         coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {z : A | u.val * z ∈ P.integers} ↔
       flatChart (hyperbolicGram σ T) (b + x)
-          ((t, (w₁ + star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r) ⊕ᵥ w'), a) ∈
+          ((t, (w₁ + quadricShift c r x) ⊕ᵥ w'), a) ∈
         coordinateBox (Fin 2 ⊕ σ ⊕ ν ⊕ σ) {z : A | u.val * z ∈ P.integers} := by
+  unfold quadricShift
   let v : σ → A := fun j ↦ w' (inr j)
   set y : A := P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val
   set e : σ → A := star y • star r
-  have h_e : star e ⬝ᵥ v + star v ⬝ᵥ e = P.skewUnit⁻¹.val * x.val := by
-    have h_star : star e = y • r := by
-      ext j
-      simp [e]
-    have hx_star : star x.val = -x.val := skewAdjoint.star_val_eq
-    have hy : y * c = P.element * P.skewUnit⁻¹.val * x.val := by
-      simp only [y]
-      linear_combination (P.element * P.skewUnit⁻¹.val * x.val) * c.inv_mul
-    have h_conj : star v ⬝ᵥ e = star (y * c) := by
-      rw [dotProduct_smul, star_dotProduct_star, hrv, smul_eq_mul]
-      exact (star_mul' _ _).symm
-    rw [h_star, smul_dotProduct, hrv, smul_eq_mul, h_conj, hy, star_mul, star_mul,
-      P.star_skewUnit_inv, hx_star]
-    linear_combination (P.skewUnit⁻¹.val * x.val) * P.element_add_star
+  have h_e : star e ⬝ᵥ v + star v ⬝ᵥ e = P.skewUnit⁻¹.val * x.val :=
+    quadricShift_hermitian_pair c v r hrv x
   have h_value : P.skewUnit⁻¹.val * (b + x : skewAdjoint A).val -
         star ((w₁ + e) ⊕ᵥ w') ⬝ᵥ hyperbolicGram σ T *ᵥ ((w₁ + e) ⊕ᵥ w') =
       P.skewUnit⁻¹.val * b.val -
@@ -152,29 +169,27 @@ private lemma flatChart_hyperbolicGram_add_shift_mem_coordinateBox_iff
           ∀ k, u.val * w' k ∈ P.integers := by
     simp [Fin.forall_fin_two]
   rw [h_mem, h_mem]
-  refine and_congr_right fun _ ↦ ⟨fun h ↦ ⟨?_, h.2⟩, fun h ↦ ⟨?_, h.2⟩⟩
-  all_goals
-    have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ h.2 (inr j)
-    have hu_e (j : σ) : u.val * e j ∈ P.integers := by
-      let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
-      have hρ : ρ ∈ P.integers := hx
-      have hx_eq : x.val = ((c * star c : Aˣ) : A) * ρ :=
-        (Units.mul_inv_cancel_left (c * star c) x.val).symm
-      have hy : y = P.element * P.skewUnit⁻¹.val * star c.val * ρ := by
-        simp only [y, hx_eq, Units.val_mul, Units.coe_star]
-        linear_combination (P.element * P.skewUnit⁻¹.val * star c.val * ρ) * c.mul_inv
-      have h_eq : u.val * e j = c.val * u.val *
-          (star P.element * star P.skewUnit⁻¹.val * star ρ * star (r j)) := by
-        simp only [e, Pi.smul_apply, Pi.star_apply, smul_eq_mul, hy, star_mul, star_star]
-        ring
-      rw [h_eq]
-      have h_star {z : A} (hz : z ∈ P.integers) : star z ∈ P.integers :=
-        P.isAdelic.toIsStarStable.star_mem hz
-      exact mul_mem hcu (mul_mem (mul_mem (mul_mem (h_star P.element_mem)
-        (h_star P.skewUnit_inv_mem)) (h_star hρ)) (h_star (hr j)))
-    intro j
-  · simpa [mul_add] using add_mem (h.1 j) (hu_e j)
-  · simpa [mul_add] using (add_mem_cancel_right (hu_e j)).1 (by simpa [mul_add] using h.1 j)
+  refine and_congr_right fun _ ↦ and_congr_left fun hw' ↦ ?_
+  have hcu : c.val * u.val ∈ P.integers := (hc u).1 fun j ↦ hw' (inr j)
+  have hu_e (j : σ) : u.val * e j ∈ P.integers := by
+    let ρ : A := ((c * star c)⁻¹ : Aˣ).val * x.val
+    have hρ : ρ ∈ P.integers := hx
+    have hx_eq : x.val = ((c * star c : Aˣ) : A) * ρ :=
+      (Units.mul_inv_cancel_left (c * star c) x.val).symm
+    have hy : y = P.element * P.skewUnit⁻¹.val * star c.val * ρ := by
+      simp only [y, hx_eq, Units.val_mul, Units.coe_star]
+      linear_combination (P.element * P.skewUnit⁻¹.val * star c.val * ρ) * c.mul_inv
+    have h_eq : u.val * e j = c.val * u.val *
+        (star P.element * star P.skewUnit⁻¹.val * star ρ * star (r j)) := by
+      simp only [e, Pi.smul_apply, Pi.star_apply, smul_eq_mul, hy, star_mul, star_star]
+      ring
+    rw [h_eq]
+    have h_star {z : A} (hz : z ∈ P.integers) : star z ∈ P.integers :=
+      P.isAdelic.toIsStarStable.star_mem hz
+    exact mul_mem hcu (mul_mem (mul_mem (mul_mem (h_star P.element_mem)
+      (h_star P.skewUnit_inv_mem)) (h_star hρ)) (h_star (hr j)))
+  exact forall_congr' fun j ↦ by
+    simp [mul_add, add_mem_cancel_right (hu_e j)]
 
 omit [DecidableEq ν] in
 /-- For a fixed unit `t` and a fixed vector `w'` whose paired block has a unit entry `w' (inr i₀)`,
@@ -223,7 +238,7 @@ private lemma lintegral_quadricFibre_coordinateBox_le
     simp [modulus_inv, ← sq, ← rpow_natCast_mul]
   have h_shift : ∀ x ∈ K, ∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w') =
       ∫⁻ w₁ : σ → A, F (b + x) (↑t, w₁ ⊕ᵥ w') := fun x hx ↦ by
-    let e : σ → A := star (P.element * P.skewUnit⁻¹.val * x.val * c⁻¹.val) • star r
+    let e : σ → A := quadricShift c r x
     calc ∫⁻ w₁ : σ → A, F b (↑t, w₁ ⊕ᵥ w')
         = ∫⁻ w₁ : σ → A, F (b + x) (↑t, (w₁ + e) ⊕ᵥ w') := by
           refine lintegral_congr fun w₁ ↦ lintegral_congr fun a ↦ ?_
@@ -355,8 +370,7 @@ lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] 
     [Fintype ν] [DecidableEq ν] :
     ∃ C : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A,
       Cᴴ * C = hyperbolicGram σ 1 ∧ IsIntMatrix P.integers C := by
-  obtain ⟨c, hc_mem, hc⟩ := P.isAdelic.exists_norm_neg_one
-  have hτ := P.element_add_star
+  obtain ⟨c, hc_mem, _⟩ := P.isAdelic.exists_norm_neg_one
   -- For each index in `σ`, replace the orthonormal vectors `x`, `y` by
   -- `x + c y`, `τ̄ x - τ c y`, where `τ = P.element` has trace one.
   let C' : Matrix (σ ⊕ ν ⊕ σ) (σ ⊕ ν ⊕ σ) A :=
@@ -365,7 +379,7 @@ lemma IntegralPlace.exists_integral_hyperbolicBlock (σ ν : Type) [Fintype σ] 
   have hC' : C'ᴴ * C' = hyperbolicGram σ 1 := by
     ext (i | i | i) (j | j | j) <;>
       simp [C', hyperbolicGram, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
-    all_goals obtain rfl | hij := eq_or_ne j i <;> simp_all <;> grind
+    all_goals obtain rfl | _ := eq_or_ne j i <;> simp_all <;> grind
   refine ⟨C', hC', ?_⟩
   rintro (i | i | i) (j | j | j) <;>
     simp [C', Matrix.one_apply, ite_mem, mul_mem, hc_mem, P.element_mem,

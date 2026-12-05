@@ -345,9 +345,8 @@ vector)), with θ the theta distribution, ϱ the Heisenberg translation and ω t
 with the two given characters. With characters α, αβ it is a product of two factors. The first is
 `New.Exchange.thetaOnRealData` for (W₁, V') with characters α, β at f, c, (g, u), φ. The second is
 the theta kernel `New.pairTheta` of (W₁, W₁) with characters α, α at (g, l), for the datum v ⊗ F. -/
-lemma thetaOnRealData_boxProd_eq_mul {E n b : Type} {s : n → ℤˣ} {t' : b → ℤˣ}
-    [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] [Fintype b] [DecidableEq b]
-    {W₁ : Space E n s} (V' : Space E b t') (α β : AutChar E) (f : 𝒮 (W₁.hom V')) (F : 𝒮 (W₁.hom W₁))
+lemma thetaOnRealData_boxProd_eq_mul {t' : b → ℤˣ} {W₁ : Space E n s} (V' : Space E b t')
+    (α β : AutChar E) (f : 𝒮 (W₁.hom V')) (F : 𝒮 (W₁.hom W₁))
     (c : Matrix b n (𝔸 E)) (g : G E s) (u : G E t') (φ : PairFock E s t') (v : PairFock E s s)
     (l : G E s) :
     thetaOnRealData W₁ (V'.sum W₁) α (α * β) (boxProd (homSigns_sum_target signs_comp_refl) f F)
@@ -1053,7 +1052,7 @@ lemma exists_centreCoeff_eq_mul_of_isPeriodIdentity {σ' : b ⊕ b ⊕ n ≃ m}
     simpa [ρ', apply_ite Complex.re] using ite_nonneg (hρ₀ g.1) le_rfl
   have hρ'_ne : ∀ᶠ g : G E (t' ⊕ᵥ s) in nhds 1, (ρ' g).re ≠ 0 := by
     refine (hρ_ne_near_one.prod_nhds (isOpen_stdLevel.mem_nhds (one_mem _))).mono
-      fun g ⟨hg_inf, hg_fin⟩ ↦ ?_
+      fun g ⟨_, _⟩ ↦ ?_
     unfold ρ'
     rwa [ite_eq_left ⟨1, by rwa [map_one, one_mul]⟩]
   -- `R ≠ 0` is the constant of unfolding in stages for `ρ'`
@@ -1093,7 +1092,7 @@ lemma exists_centreCoeff_eq_mul_of_isPeriodIdentity {σ' : b ⊕ b ⊕ n ≃ m}
   · -- Outside the real class both coefficients vanish: for the large side either by the support
     -- of the slices or, when `t' = -1`, by the signs (`centreCoeff_eq_zero_of_not_representedBy`).
     rw [zero_small T h_real, mul_zero]
-    obtain h_supp | ⟨ht', ⟨i, hi⟩, h_neg⟩ := h_vanish_or_signs
+    obtain h_supp | ⟨ht', ⟨i, hi⟩, _⟩ := h_vanish_or_signs
     · exact zero_large T h_real h_supp
     refine centreCoeff_eq_zero_of_not_representedBy (.inr i) (fun τ ↦ ?_) hi (by simp [ht'])
       (rankTwist_eq_mul_of_splitting D) h_unit (by rwa [← ht']) int_large
@@ -1185,7 +1184,7 @@ lemma rowColExchangeIdentity_of_periods [IsBaseAdapted D₁] {σ' : b ⊕ b ⊕ 
       t' = -1 ∧ (∃ i : n, s i = 1) ∧ 2 * negCount s ≤ card n) :
     RowColExchangeIdentity X (V'.sum W₁) V' μ σ' v v' fun 𝔠 : SplitTameChar E μ ↦
       ‖period 𝔠‖ ^ 2 / lValueProdInt 𝔠 (card n / 2) := by
-  obtain ⟨K, hK, h_identity⟩ :=
+  obtain ⟨K, _, h_identity⟩ :=
     exists_thetaLarge_eq_smul_of_isPeriodIdentity X D D₁ V' (μ := μ) (σ' := σ') hn hρ₀
       hρ_ne_near_one hv hv'
       h_vanish_or_signs

@@ -65,7 +65,7 @@ lemma exists_auxiliary_place {K : Subgroup (Gf E n)} (hK : K.IsOpen) (a : ℂ[Gf
   exact (h_split.and_eventually (h_avoid.and ((eventually_maxCompactAt_le hK).and
     (eventually_mem_spanOn_atPlace_mem_localIntGL a)))).exists
 
-variable [Nonempty n] {s s' : n → ℤˣ}
+variable {s s' : n → ℤˣ}
 
 /-- Comparison of traces without the condition at a second place. Let the CM field `E` contain the
 5040th roots of unity and have an even number of infinite places, let `V`, `V'` be hermitian spaces
@@ -92,6 +92,7 @@ theorem trace_eq_of_isCuspidalAt (hE : Even (Core.numInfPlaces E)) (hn : 2 ≤ c
       (T' y).val = (V'.formRep (typeKernel l s')).asAlgebraHom a y.val) :
     trace ℂ (levelSpace (V.formRep (typeKernel l s)) K) T =
       trace ℂ (levelSpace (V'.formRep (typeKernel l s')) K) T' := by
+  have : Nonempty n := Fintype.card_pos_iff.mp (by omega)
   -- Cut the level at an auxiliary split place `v` down to the stabiliser of a line. There the
   -- positive powers of `T⁺ = lineHecke v i` make `0` a simple root modulo `v` of the
   -- characteristic polynomial on the support, so `trace_comparison` applies.

@@ -95,7 +95,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/Objects/LiftChains` (361): Chains of theta lifts, jointly invariant combinations, and free levels
 - `New/UpperBound/Objects/Parameters` (669): Index sets, signs and parameters of the grids; the parameters of every step correspond
 - `New/UpperBound/Objects/Columns` (566): Levels of the chain, chain data, and the composite lift
-- `New/UpperBound/Objects/Rows` (549): Spaces Y_j and W_j, the forms on them, and the target parameter
+- `New/UpperBound/Objects/Rows` (564): Spaces Y_j and W_j, the forms on them, and the target parameter
 - `New/UpperBound/Objects/RowChain` (290): The chain of theta lifts ι_μ along the spaces Y_j: level, character and 𝖦-equivariance
 - `New/UpperBound/Objects/PoincareMap` (157): The Poincaré map
 - `New/UpperBound/Objects/CharactersAtLevel` (102): Characters of the lifts of the chain above the level N
@@ -134,10 +134,11 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Size of the composite lift; short source forms**
 
-- `New/UpperBound/Size/ShortColumns` (626): Prime-by-prime divisibility measures; short forms span the ramified source forms
+- `New/UpperBound/Size/PrimeMeasures` (31): Prime-by-prime divisibility measures
+- `New/UpperBound/Size/ShortColumns` (608): Short forms span the ramified source forms
 - `New/UpperBound/Size/ClassCount` (127): Explicit bound for the number of classes in the genus
 - `New/UpperBound/Size/Estimates` (244): Numerical inequalities between the parameters of the data
-- `New/UpperBound/Size/ArchimedeanSize` (321): Archimedean size of the composite lift, and passage to target forms by the good projection
+- `New/UpperBound/Size/ArchimedeanSize` (328): Archimedean size of the composite lift, and passage to target forms by the good projection
 
 **Elementary divisors of a Hecke operator**
 
@@ -147,7 +148,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/UpperBound/ElementaryDivisors/Edges` (492): Edges, halfway lattices and duality
 - `New/UpperBound/ElementaryDivisors/Depth` (502): Few forms have only deep translates
 - `New/UpperBound/ElementaryDivisors/FrobeniusFactors` (516): The substitution by Frobenius powers of generic matrices; weight and defect
-- `New/UpperBound/ElementaryDivisors/AveragingMap` (365): Averaging: removing the terms of large defect in all Levi translates at once
+- `New/UpperBound/ElementaryDivisors/AveragingMap` (356): Averaging: removing the terms of large defect in all Levi translates at once
 - `New/UpperBound/ElementaryDivisors/DefectCount` (635): The dimension of the forms of bounded defect
 - `New/UpperBound/ElementaryDivisors/ElementaryDivisorTheorem` (818): Elementary divisors of the edge Hecke operator
 
@@ -156,7 +157,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **The second moment and the spanning theorem**
 
 - `New/Spanning/SecondMoment/PositiveType` (31): Functions of positive type and singular minors
-- `New/Spanning/SecondMoment/FewTranslates` (404): Few translates fill
+- `New/Spanning/SecondMoment/FewTranslates` (147): Few translates fill
 - `New/Spanning/SecondMoment/SpanningTheorem` (202): The dimension of the target and one good translate of the Poincaré map
 
 **Equality of multiplicities**
@@ -198,7 +199,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `New/Spanning/Unfolding/PoincareSeries` (620): Poincaré series of fitting spaces, unfolding, Petersson products and source form coordinates
 - `New/Spanning/Unfolding/BesselFormula` (236): The Bessel function as an integral over `R(F_∞)`
 - `New/Spanning/Unfolding/FrameMass` (239): Masses of spheres and of frames
-- `New/Spanning/Unfolding/FillingAdmissible` (529): Filling data for admissible data: fit to Y₀, Bessel bounds, standing hypotheses
+- `New/Spanning/Unfolding/FillingAdmissible` (493): Filling data for admissible data: fit to Y₀, Bessel bounds, standing hypotheses
 - `New/Spanning/Unfolding/SeriesPeriod` (503): The Poincaré map as a Poincaré series of the Bessel function
 
 **The remaining terms**
@@ -359,7 +360,8 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **Congruences and Galois representations**
 
-- `New/Congruences/GaloisRepresentations/SelmerHypotheses` (372): Bad places, ℓ-adic avatars and hypotheses on conjugate self-dual representations
+- `New/Congruences/GaloisRepresentations/LocalData` (74): Galois data and local conditions for Selmer bounds
+- `New/Congruences/GaloisRepresentations/SelmerHypotheses` (307): ℓ-adic avatars and hypotheses on conjugate self-dual representations
 - `New/Congruences/GaloisRepresentations/AttachedRepresentations` (440): Lift settings and conjugate self-duality of attached Galois representations
 - `New/Congruences/GaloisRepresentations/RowsAndColumnsFromLabels` (490): Main summands and conjugate self-dual representations from type polynomials
 - `New/Congruences/GaloisRepresentations/BaseLevelOfLabel` (415): Base data whose forms contain those with given labels in a lift setting
@@ -694,7 +696,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 **ProperBaseChange**: Proper base change for ℤ/ℓ-cohomology on test rings
 
-- `Lib/Cohomology/ProperBaseChange/LineCharts` (459): Mayer–Vietoris for two charts of a line modulo an ideal
 - `Lib/Cohomology/ProperBaseChange/PlaceSpace` (344): The space of places of residue fields and its properness over the base
 - `Lib/Cohomology/ProperBaseChange/SubringSplitting` (349): Splitting absolutely integrally closed subrings with a Mayer–Vietoris sequence
 - `Lib/Cohomology/ProperBaseChange/Theorem` (791): Proper base change over AIC valuation rings and its consequences for ℤ/ℓ-cohomology
@@ -751,7 +752,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Haar**: Haar measure on unitary groups
 
 - `Lib/DiscreteSeries/Haar/CayleyChart` (508): Cayley chart and an explicit Haar measure on the unitary group U(J)
-- `Lib/DiscreteSeries/Haar/GramCoordinates` (300): Coordinates for the Gram map
+- `Lib/DiscreteSeries/Haar/GramCoordinates` (289): Coordinates for the Gram map
 - `Lib/DiscreteSeries/Haar/GramPolar` (302): The polar formula for the Gram map on bases
 - `Lib/DiscreteSeries/Haar/TotalMass` (323): Haar measure on U(J): U(n) has mass one, covering bounds for norm balls
 - `Lib/DiscreteSeries/Haar/GramFibre` (261): The fibre measure of the Gram map
@@ -772,7 +773,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Theta**: Local theta correspondence for unitary dual pairs
 
 - `Lib/DiscreteSeries/Theta/FockDualPair` (398): Fock space oscillator actions, joint harmonics and Fischer decomposition
-- `Lib/DiscreteSeries/Theta/BlockRule` (298): The block rule for corresponding parameters
+- `Lib/DiscreteSeries/Theta/BlockRule` (290): The block rule for corresponding parameters
 - `Lib/DiscreteSeries/Theta/FockJointHarmonics` (442): Weights of matched pairs and uniqueness of joint harmonics in Fock space
 - `Lib/DiscreteSeries/Theta/CasimirComparison` (289): The Casimir elements of an oscillator pair
 - `Lib/DiscreteSeries/Theta/LocalCorrespondence` (499): Existence of joint harmonics, Howe's argument and the local theta correspondence
@@ -798,7 +799,7 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 
 ### GaloisRep: Galois representations
 
-- `Lib/GaloisRep/Hilbert90/TameActions` (500): Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
+- `Lib/GaloisRep/Hilbert90/TameActions` (486): Hilbert 90 for GL_n and units under tame actions on Artinian, finite or profinite rings
 - `Lib/GaloisRep/Hilbert90/UnitaryGroups` (348): Hilbert 90 for unitary groups over profinite rings and for finite ideles
 - `Lib/GaloisRep/Pseudocharacter/SemisimpleRepresentations` (410): Semisimple representations: conjugacy, continuity, cancellation and stable lattices
 - `Lib/GaloisRep/Pseudocharacter/Pseudorepresentations` (464): Spanning criteria, limits of traces and pseudorepresentations
@@ -860,7 +861,6 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 - `Lib/General/Algebra/FittingIdealsAndLengths` (424): Relations, relative lengths and Fitting ideals for Selmer group estimates
 - `Lib/General/Algebra/BlockFittingBound` (115): A matrix of relations with small block determinant valuation
 - `Lib/General/Algebra/SeriesBounds` (271): Integrality of exponentials, logarithms and roots of power series
-- `Lib/General/Algebra/SharpMinors` (181): Maximal minors and lengths
 - `Lib/General/Algebra/LevelModulus` (229): Level moduli, residue data as Schwartz–Bruhat functions, and descent in positive degree
 - `Lib/General/Algebra/ValuativeIntegrality` (18): The valuative criterion for integrality
 - `Lib/General/Algebra/IntegerPowerProducts` (20): Products of integer powers of a nonzero field element
@@ -889,21 +889,20 @@ The heads of these files give an overview of a theory: `Lib/ClassField/Global/Ar
 **Groups**: Matrix groups, characters and group algebras
 
 - `Lib/General/Groups/CongruenceSubgroups` (254): Integral, congruence and unitary matrix groups over a ring, with their topology
-- `Lib/General/Groups/IndexOfProduct` (9): The index of a product of subgroups is the product of the indices
-- `Lib/General/Groups/BesselGroups` (143): Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
+- `Lib/General/Groups/BesselGroups` (222): Block indices, block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
 - `Lib/General/Groups/ProfiniteCharacters` (234): ℚ/ℤ, characters of profinite groups, and extension of homomorphisms
 - `Lib/General/Groups/CharacterTheory` (495): Characters of finite groups: averages, virtual characters and central projections
 
 **LinearAlgebra**: Linear algebra and matrix analysis
 
-- `Lib/General/LinearAlgebra/TensorChains` (173): Chains of linear maps, tensor products of their data, and separation by forms
+- `Lib/General/LinearAlgebra/TensorChains` (166): Chains of linear maps, tensor products of their data, and separation by forms
 - `Lib/General/LinearAlgebra/Eigenvalues` (507): Eigenvalues: traces of powers, common eigenvectors, Amitsur's theorem, Sylvester's law
 - `Lib/General/LinearAlgebra/HermitianMatrices` (216): Determinants of positive semidefinite matrices, principal minors and hermitian involutions
 - `Lib/General/LinearAlgebra/IntegralLattices` (455): Integral matrices over subrings: Smith normal form, Gelfand's condition and lattices
 - `Lib/General/LinearAlgebra/MatricesNearIdentity` (262): Matrices near the identity: Jacobi's formula and norm estimates
 - `Lib/General/LinearAlgebra/MinorProducts` (296): Products of principal minors, Fischer's inequality and the Cauchy–Binet formula
 - `Lib/General/LinearAlgebra/GramDeterminant` (78): Gram determinants
-- `Lib/General/LinearAlgebra/MatrixPolynomials` (125): Minors, polynomials of matrices and twisted norms
+- `Lib/General/LinearAlgebra/MatrixPolynomials` (123): Minors, polynomials of matrices and twisted norms
 - `Lib/General/LinearAlgebra/IdempotentRadical` (123): The unipotent radical attached to an idempotent matrix
 - `Lib/General/LinearAlgebra/HermiteForm` (139): Hermite forms over valuation pairs and integral matrices over valued fields
 - `Lib/General/LinearAlgebra/MatrixNormBounds` (80): Auerbach's lemma, ultrametric matrix bounds and Gram norms

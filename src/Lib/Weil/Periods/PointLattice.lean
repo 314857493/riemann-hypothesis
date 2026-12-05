@@ -2,6 +2,7 @@ module
 
 public import Lib.Weil.Periods.Grading
 import Lib.Adelic.Adeles.IdeleModulus
+import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.GramMatrix
 import Lib.Adelic.Witt.WittTheorem
 import Lib.General.LinearAlgebra.HermiteForm
@@ -49,14 +50,15 @@ namespace New
 
 section
 
-variable {E ι : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι]
+variable {E ι : Type} [Field E] [CMType E]
 
-omit [Fintype ι] [DecidableEq ι] in
 /-- An inclusion `c • A ≤ B` of lattices of finite adelic vectors can be checked on the vectors of
 `A`. -/
 lemma smul_le_iff_forall {c : 𝔸f E} {A B : Submodule (Ô E) (ι → 𝔸f E)} :
     c • A ≤ B ↔ ∀ y ∈ A, c • y ∈ B :=
   Submodule.map_le_iff_le_comap
+
+variable [Fintype ι] [DecidableEq ι]
 
 namespace Space
 
@@ -152,14 +154,6 @@ lemma conj_mem_stdLevel_of_mapsTo_lattice
   obtain ⟨y, rfl⟩ : ∃ y, V.ratCoordMatrixFin g *ᵥ y = z :=
     ⟨V.ratCoordMatrixFin g⁻¹ *ᵥ z, by simp [ratCoordMatrixFin, Gf.coe_inv, mul_assoc]⟩
   exact h y (mulVec_mem_lattice_mul.1 hz)
-
-/-- The matrix of a finite point `g` in rational coordinates preserves the Gram matrix of `V`. -/
-lemma ratCoordMatrixFin_isometry (g : Gf E ι) :
-    (V.ratCoordMatrixFin g)ᴴ * V.J.map (algebraMap E (𝔸f E)) * V.ratCoordMatrixFin g =
-      V.J.map (algebraMap E (𝔸f E)) :=
-  -- By definition this matrix is `(V.xFin * g) * V.xFin⁻¹`.
-  gram_mul_of_gram_eq (x := V.xFin * g.val) (gram_xFin_mul_eq_one g)
-    (gram_inv_of_gram_eq V.gram_xFin)
 
 end Space
 
@@ -387,41 +381,33 @@ group of `X`. -/
 lemma exists_inclXFin_eq_of_mulVec_eq {g : Gf E ι}
     (hg : ∀ y : ι → 𝔸f E, Y.stringProj y = y → V.ratCoordMatrixFin g *ᵥ y = y) :
     ∃ a : Gf E X, Y.inclXFin a = g := by
-  -- The matrix `M` of `g` is an isometry and is the identity on `X^⊥`, so it is block diagonal
-  -- with an isometry `A` of `X` in the first block.
-  let M : Matrix ι ι (𝔸f E) := V.ratCoordMatrixFin g
-  -- For `y` in `X^⊥` we have `⟨y, M z⟩ = ⟨M y, M z⟩ = ⟨y, z⟩`, so `M z - z` lies in `X`.
-  have h_proj (z : ι → 𝔸f E) : Y.stringProj (M *ᵥ z) = Y.stringProj z := by
-    refine stringProj_eq_of_formFin_eq fun y hy ↦ ?_
-    calc V.formFin y (M *ᵥ z) = V.formFin (M *ᵥ y) (M *ᵥ z) := by rw [hg y hy]
-      _ = V.formFin y z := by
-        rw [Space.formFin, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec,
-          Space.ratCoordMatrixFin_isometry, Space.formFin]
-  let A : Matrix X X (𝔸f E) := of fun a b ↦ M (Y.indexEquiv (.inl a)) (Y.indexEquiv (.inl b))
-  have h_row (a : Fin s) (j : ι) :
-      M (Y.indexEquiv (.inr a)) j = (1 : Matrix ι ι (𝔸f E)) (Y.indexEquiv (.inr a)) j := by
-    simpa [stringProj_apply_inr, Matrix.one_apply, Pi.single_apply] using
-      congrFun (h_proj (Pi.single j 1)) (Y.indexEquiv (.inr a))
-  have h_col (i : ι) (b : Fin s) :
-      M i (Y.indexEquiv (.inr b)) = (1 : Matrix ι ι (𝔸f E)) i (Y.indexEquiv (.inr b)) := by
-    simpa [Matrix.one_apply, Pi.single_apply] using congrFun
-      (hg (Pi.single (Y.indexEquiv (.inr b)) 1) (stringProj_eq_self_iff.2 (by simp))) i
-  have h_blocks : M = gradedBlocks Y.indexEquiv Y.indexEquiv A 1 := by
-    ext1 i j
-    obtain ⟨i' | i', rfl⟩ := Y.indexEquiv.surjective i <;>
-      obtain ⟨j' | j', rfl⟩ := Y.indexEquiv.surjective j <;>
-      simp [A, h_row, h_col, Matrix.one_apply]
-  have hA : Aᴴ * 1 * A = 1 := by
-    have h_isom := Space.ratCoordMatrixFin_isometry (V := V) g
-    rw [show V.ratCoordMatrixFin g = _ from h_blocks, Y.gram_eq] at h_isom
-    -- Read off the block of `X`, on which the form is standard (the Gram matrix is `1`).
-    simpa [gradedGram, ← submatrix_map, fromBlocks_map, submatrix_mul_equiv, fromBlocks_multiply,
-      fromBlocks_conjTranspose] using
-      congrArg (fun Z ↦ (Z.submatrix Y.indexEquiv Y.indexEquiv).toBlocks₁₁) h_isom
-  let a : Gf E X := ⟨(Units.mkOfMulEqOne (Aᴴ * 1) A hA)⁻¹, mem_unitaryGroupOf_iff.2 hA⟩
+  -- In the graded basis the rational-coordinate isometry preserves the block sum of forms.
+  let e := Y.indexEquiv
+  let J := (V.J.map (algebraMap E (𝔸f E))).submatrix e e
+  have hJ : fromBlocks 1 0 0 J.toBlocks₂₂ = J := by
+    simp [J, e, Y.gram_eq, gradedGram, ← submatrix_map, fromBlocks_map]
+  have h_unit : IsUnit J.toBlocks₂₂ := by
+    have h := (isUnit_submatrix_equiv e e).2 (V.isUnit_J.map (algebraMap E (𝔸f E)).mapMatrix)
+    exact (isUnit_fromBlocks_zero₂₁.1 (hJ.symm ▸ (show IsUnit J from h))).2
+  let u : U J := U.reindex e.symm rfl (U.conj V.xFin V.gram_xFin g)
+  have hu : u.val.val = (V.ratCoordMatrixFin g).submatrix e e := rfl
+  -- The fixed string vectors are exactly the second block of columns of the identity.
+  have h_cols : u.val.val.toCols₂ = fromRows 0 1 := by
+    rw [hu]
+    ext i j : 1
+    have h := congrFun (hg (Pi.single (e (.inr j)) 1)
+      (stringProj_eq_self_iff.2 (by simp [e]))) (e i)
+    cases i <;> simpa [e, Matrix.one_apply, Pi.single_apply] using h
+  obtain ⟨a, ha⟩ := (U.mem_range_sum_left hJ h_unit).2 h_cols
+  -- Return the block equality to the original basis.
+  have h_blocks : gradedBlocks e e a.val.val 1 = V.ratCoordMatrixFin g := by
+    have h := congrArg (fun k : U J ↦ k.val.val) ha
+    change fromBlocks a.val.val 0 0 1 = u.val.val at h
+    simpa only [gradedBlocks, hu, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
+      using congrArg (fun M ↦ M.submatrix e.symm e.symm) h
   -- The points have the same matrix, and conjugation by `V.xFin` is injective.
   exact ⟨a, Subtype.ext (mul_left_cancel (mul_right_cancel (b := V.xFin⁻¹) (Units.ext
-    ((Y.ratCoordMatrixFin_inclXFin a).trans h_blocks.symm))))⟩
+    ((Y.ratCoordMatrixFin_inclXFin a).trans h_blocks))))⟩
 
 /-- Assume that `E` contains a primitive root of unity of order 5040
 (`[HasPrimitiveRoot5040 E]`). If the lattices of two points have the same intersection with
@@ -450,7 +436,7 @@ lemma exists_lattice_inclXFin_mul_eq [HasPrimitiveRoot5040 E]
     exact h_int c
   have h_gram (u : Gf E ι) : (T u)ᴴ * T u = Bᴴ * V.J.map (algebraMap E (𝔸f E)) * B := by
     simp only [T, ← Space.gram_frame_inv u, conjTranspose_mul, Matrix.mul_assoc]
-  obtain ⟨k, hk, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
+  obtain ⟨k, _, hkB⟩ : ∃ k ∈ stdLevel E ι, k.val.val * T x = T x' :=
     witt_Ô hB hB' ((h_gram x).trans (h_gram x').symm)
   have h_fix : V.ratCoordMatrixFin (x' * k * x⁻¹) * B = B :=
     calc V.ratCoordMatrixFin (x' * k * x⁻¹) * B = (V.xFin * x'.val).val * (k.val.val * T x) := by

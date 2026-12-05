@@ -60,6 +60,11 @@ open NumberField Measure Matrix Polynomial Module Subgroup Complex MulAction New
   Equiv Real ConjAct ENNReal
 open scoped Norms.L2Operator InnerProductSpace ComplexOrder
 
+/-- A matrix with irreducible characteristic polynomial has positive dimension. -/
+lemma Matrix.nonempty_of_irreducible_charpoly {n F : Type*} [Field F] [Fintype n] [DecidableEq n]
+    {A : Matrix n n F} (h : Irreducible A.charpoly) : Nonempty n :=
+  card_pos_iff.mp (by simpa using h.natDegree_pos)
+
 namespace New
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
@@ -98,7 +103,8 @@ def signedClasses (R : E[X]) (ε : InfinitePlace E → n → ℤˣ) : Set (Frame
 
 namespace Space
 
-variable {s : n → ℤˣ} (V : Space E n s) {B : ℕ} {k e : GInf E s → ℂ}
+variable {s : n → ℤˣ} (V : Space E n s) {B : ℕ} {k e : GInf E s → ℂ} {K : Subgroup (Gf E n)}
+  [hK : IsLevel K]
 
 /-- The term `(k ⊗ φ)(x⁻¹ γ x)` of a rational point `γ`. -/
 def orbitalIntegrand (k : GInf E s → ℂ) (φ : Gf E n → ℂ) (γ : U V.J) (x : G E s) : ℂ :=
@@ -202,7 +208,7 @@ lemma exists_frameClass_eq_of_classIntegral_ne_zero {φ : Gf E n → ℂ} {R : E
 /-- Let `e` be a cusp kernel, `K` a level, and `F` the form of type `e` and level `K` whose
 conjugate is the kernel of `e ⊗ 1_K` at `g`. The inner product of `F` with a form `v` of this type
 and level is `vol K` times the value of `v` at `g`. -/
-lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKernel B e)
+lemma inner_kernel_form (he : IsCuspKernel B e)
     {g : G E s} {F : levelSpace (V.formRep e) K}
     (hF : ∀ g' : G E s, starRingEnd ℂ ((F : V.Form e).val g') =
       ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2)
@@ -211,10 +217,9 @@ lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKer
   classical
   -- Unfold the sum over `V.Γ`, and use that `K` and `e` fix `v`.
   let χ : Gf E n → ℂ := Set.indicator K 1
-  have hχ : ∫ y, χ y = volume.real (K : Set (Gf E n)) := by
-    simp [χ, Pi.one_def, integral_indicator_const, hK.isOpen.measurableSet]
   have hχ_int : Integrable χ :=
-    .of_integral_ne_zero (hχ.trans_ne (ofReal_ne_zero.2 (measureReal_pos_of_isLevel K).ne'))
+    (integrableOn_const (C := (1 : ℂ)) hK.isCompact.measure_ne_top).integrable_indicator
+      hK.isOpen.measurableSet
   have h_int : Integrable fun y : G E s ↦ e (g⁻¹ * y).1 * χ (g⁻¹ * y).2 * v.val.val y :=
     v.val.property.isBoundedMeasurable.integrable_mul_comp
       (.comp_mul_left (μ := volume) (he.integrable.mul_prod hχ_int) g⁻¹) id measurable_id
@@ -224,22 +229,18 @@ lemma inner_kernel_form {K : Subgroup (Gf E n)} [hK : IsLevel K] (he : IsCuspKer
         have h_rat (γ : V.Γ) (y : G E s) : v.1.1 (γ * y) = v.1.1 y := v.1.2.rat_mul γ γ.2 y
         -- Insert the kernel for the conjugate of `F` in the Petersson product.
         simp [χ, inner_eq_petersson, petersson, hF, h_rat, mul_assoc, ← tsum_mul_right]
-    _ = ∫ y : G E s, e y.1 * v.val.val (g * (y.1, 1)) * χ y.2 := by
+    _ = ∫ y : G E s, e y.1 * Set.indicator K 1 y.2 * v.val.val (g * y) := by
         rw [← integral_mul_left_eq_self _ g]
-        congr with y
-        -- Where `χ` is not `0`, right translation by the finite part fixes `v`, of level `K`.
-        have h_level (hy : y.2 ∈ K) : v.val.val (g * y) = v.val.val (g * (y.1, 1)) := by
-          simpa [Prod.mul_def] using mem_levelSpace_formRep_iff.1 v.property y.2 hy (g.1 * y.1, g.2)
-        simp +contextual [χ, Set.indicator, h_level]
-    _ = realConv e v.1.1 g * ∫ y, χ y := integral_prod_mul (fun y ↦ e y * v.1.1 (g * (y, 1))) _
+        simp [χ]
     _ = volume.real (K : Set (Gf E n)) * v.val.val g := by
-        rw [v.val.property.realConv_eq he.integrable, hχ, mul_comm]
+        rw [integral_mul_indicator_mul_eq_smul_realConv hK.isOpen.measurableSet
+          (mem_levelSpace_formRep_iff.1 v.property), v.val.property.realConv_eq he.integrable]
+        exact Complex.real_smul
 
 /-- The kernel for the characteristic function of the level: if `e` is a cusp kernel, `K` a level
 and `b` an orthonormal basis of the forms of type `e` and level `K`, then
 `∑_γ (e ⊗ 1_K)(g⁻¹ γ g') = vol K ∑_i b_i(g) conj(b_i(g'))`. -/
-theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
-    (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
+theorem tsum_kernel_eq_sum (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (g g' : G E s) :
     ∑' γ : V.Γ, e (g⁻¹ * γ * g').1 * Set.indicator K 1 (g⁻¹ * γ * g').2 =
       volume.real (K : Set (Gf E n)) *
@@ -258,12 +259,16 @@ theorem tsum_kernel_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
     _ = volume.real (K : Set (Gf E n)) * ∑ i : ι, (b i).val.val g * starRingEnd ℂ (ev (b i)) := by
         simp only [V.inner_kernel_form he hF, Finset.mul_sum, mul_assoc]
 
+section CuspKernelTrace
+
+variable [Nonempty n] (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e)
+include hB he
+
 /-- The kernel: let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`, `K` a level, `b` an orthonormal
 basis of the forms of type `e` and level `K`, and `a` an element of the group algebra of `G_f`. Then
 the kernel `∑_γ (e ⊗ (a ⋆ 1_K))(g⁻¹ γ g')`, the sum over all rational points, is
 `vol K ∑_i (a b_i)(g) conj(b_i(g'))`. Here `convIndicator` forms `a ⋆ 1_K`. -/
-theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
+theorem partialKernel_convIndicator_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (a : MonoidAlgebra ℂ (Gf E n))
     (g g' : G E s) :
     V.partialKernel e (convIndicator hK.isOpen hK.isCompact a) .univ g g' =
@@ -296,8 +301,7 @@ theorem partialKernel_convIndicator_eq_sum {K : Subgroup (Gf E n)} [hK : IsLevel
 the element `a` of the group algebra on the forms of type `e` and level `K`. Then `vol K` times the
 trace of `T` is `V.geometricSide` of all polynomials at `a ⋆ 1_K`, that is, the integral over `[G]`
 of the kernel of `e ⊗ (a ⋆ 1_K)` on the diagonal. -/
-theorem volume_mul_trace_eq {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {a : MonoidAlgebra ℂ (Gf E n)}
+theorem volume_mul_trace_eq {a : MonoidAlgebra ℂ (Gf E n)}
     {T : End ℂ (levelSpace (V.formRep e) K)}
     (hT : ∀ y : levelSpace (V.formRep e) K, (T y : V.Form e) = (V.formRep e).asAlgebraHom a y) :
     volume.real (K : Set (Gf E n)) * LinearMap.trace ℂ (levelSpace (V.formRep e) K) T =
@@ -316,6 +320,8 @@ theorem volume_mul_trace_eq {K : Subgroup (Gf E n)} [hK : IsLevel K] [Nonempty n
   rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ h_int (b i),
     LinearMap.trace_eq_sum_inner T b]
   simp only [Submodule.coe_inner, inner_eq_petersson, petersson, mul_comm]
+
+end CuspKernelTrace
 
 /-! ### Unfolding -/
 
@@ -362,13 +368,14 @@ irreducible characteristic polynomial, then its term `(k ⊗ φ)(x⁻¹ γ x)` i
 modulo the rational centraliser. Moreover, its orbital integral equals the sum of the integrals over
 `Γ \ G` of the terms of the rational points `γ'` whose pair `(V.xFin, γ')` lies in the class of
 `(V.xFin, γ)`. Here `V.xFin` is the finite part of the frame of `V`. -/
-theorem orbitalIntegral_unfold [Nonempty n] (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
+theorem orbitalIntegral_unfold (hB : 13 * card n ^ 3 ≤ B) (φ : TestFunction (Gf E n))
     (hk : ∃ C : ℝ, ∀ g : GInf E s,
       ‖k g‖ * (∏ w : InfinitePlace E, ‖(g w : Matrix n n ℂ)‖) ^ B ≤ C)
     (hk_meas : Measurable k) {γ : U V.J} (hγ : Irreducible (γ : Matrix n n E).charpoly) :
     Integrable (V.orbitalIntegrand k φ γ) ((centralizer {γ}).map V.ratEmbed).quotMeasure ∧
     V.classIntegral k φ (γ : Matrix n n E).charpoly (frameClass (V.xFin, (γ : GL n E))) =
       V.orbitalIntegral k φ γ := by
+  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- The fibre of `frameClass` through `γ` is its conjugacy class, an orbit of `ConjAct`.
   have h_equivariant (t : ConjAct (U V.J)) (δ : U V.J) (x : G E s) :
       V.polyTerm k φ {γ.val.val.charpoly} (t • δ) (V.ratEmbed (ofConjAct t) * x) =
@@ -510,7 +517,7 @@ norm being the product over the infinite places of the operator norms. Then `a` 
 taken modulo the rational centraliser of `γ`). Here `V.tripleKernel e φ γ` is the integrand of `I_γ`
 with `e` written as a triple convolution; its factor at infinity is
 `p(x, x y) p(x y, x y u) p(x y u, γ x)` for `p(a, b) = e(a⁻¹ b)`. -/
-lemma integrable_mul_tripleKernel [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
+lemma integrable_mul_tripleKernel (hB : 13 * card n ^ 3 ≤ B)
     (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
     (hγ : Irreducible (γ : Matrix n n E).charpoly) {a : G E s × GInf E s × GInf E s → ℝ}
     (ha_meas : Measurable a)
@@ -519,6 +526,7 @@ lemma integrable_mul_tripleKernel [Nonempty n] (hB : 13 * card n ^ 3 ≤ B)
         ∏ w : InfinitePlace E, ‖(u w : Matrix n n ℂ)‖) :
     Integrable (fun p : G E s × GInf E s × GInf E s ↦ a p * V.tripleKernel e φ γ p)
       (V.tripleMeasure γ) := by
+  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- Compare with the integrand of `I_γ` for the kernel `‖·‖ ^ (-B)`, times the moments of order
   -- `B + 1` of `e` in `y` and in `u`.
   let N (y : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖

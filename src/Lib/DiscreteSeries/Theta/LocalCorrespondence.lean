@@ -87,9 +87,9 @@ namespace New
 open Matrix MvPolynomial Finset Units DiscreteSeries Function Fischer
 
 variable {L : Type*} [Fintype L] {I : L → Type} [∀ t : L, Fintype (I t)]
-  [∀ t : L, DecidableEq (I t)] {R C : Type} [Fintype C] [DecidableEq C]
-  {ε : R → ℤˣ} {ε' : C → ℤˣ} {ι : Type} [Fintype ι] {T : FockDualPair ε ε' ι} {l ν : HCParam ε}
-  {l' ν' : HCParam ε'} {ρ : (t : L) → I t → R} {κ : (t : L) → I t → C}
+  [∀ t : L, DecidableEq (I t)] {R C : Type} {ε : R → ℤˣ} {ε' : C → ℤˣ} {ι : Type}
+  {T : FockDualPair ε ε' ι} {l ν : HCParam ε} {l' ν' : HCParam ε'} {ρ : (t : L) → I t → R}
+  {κ : (t : L) → I t → C}
 
 /-- If a derivation `D` acts on the columns of each matrix `M t` over a commutative algebra
 through the matrix `N t` (column `i` goes to `∑ j, N t i j •` column `j`), then it multiplies
@@ -105,11 +105,13 @@ theorem derivation_prod_det {𝕜 A : Type*} [CommSemiring 𝕜] [CommRing A] [A
       simpa [Matrix.mul_apply, smul_eq_mul, mul_comm] using h_col t i k
   induction (univ : Finset L) using cons_induction with
   | empty => simp
-  | cons t s ht ih =>
+  | cons t s _ ih =>
     simp only [prod_cons, D.leibniz, ih, h_det, sum_cons, _root_.smul_eq_mul]
     ring
 
-variable [DecidableEq R]
+section
+
+variable [Fintype C] [DecidableEq C] [DecidableEq R]
 
 /-- Finitely many layers `t`, each pairing distinct rows `ρ t` with columns `κ t`. Layers that share
 a row have columns of one sign. With each of its rows a layer contains all rows of the same sign as
@@ -131,7 +133,7 @@ structure IsLayering (T : FockDualPair ε ε' ι) (l ν : HCParam ε) (ρ : (t :
   weight_eq (r : R) :
       ν r = T.vacuumWeight (ε r) + ∑ t : L, ∑ i : I t with ρ t i = r, (T.varSign (r, κ t i)).val
 
-omit [Fintype ι] in
+omit [DecidableEq C] in
 /-- Let `(ρ, κ)` be layers and let `P` be the product of their minors, with the matrices transposed.
 If `a = b`, or `a` has the sign of `b` and lies further out than `b` in the direction `s`, then the
 polarisation `∑ X (a, c) * ∂P/∂X (b, c)`, over the columns `c` where the variable `(b, c)` has sign
@@ -166,7 +168,6 @@ theorem IsLayering.polarization_prod_det (H : IsLayering T l ν ρ κ) {P : MvPo
 
 variable [Fintype R]
 
-omit [Fintype ι] in
 /-- Let `(ρ, κ)` be a layering of weight `ν` for `l`: finitely many layers `t`, each pairing
 distinct rows `ρ t` with columns `κ t`, such that layers sharing a row have columns of one sign,
 each layer contains with each of its rows all rows of the same sign lying further out in `l` in the
@@ -211,7 +212,6 @@ theorem IsLayering.isKHighest_and_isTermwiseHarmonic (H : IsLayering T l ν ρ �
         map_zero]
     · rw [h_absent (c, b) fun t i j h_eq ↦ h_occurs ⟨t, i, j, h_eq⟩, map_zero]
 
-omit [Fintype ι] in
 /-- Let `(ρ, κ)` be layers of weight `ν` for the rows and `(κ, ρ)` layers of weight `ν'` for the
 columns. Then the product over `t` of the minors of the variables with rows `ρ t` and columns `κ t`
 is nonzero, highest of weight `ν` for the rows and `ν'` for the columns, and harmonic both ways. -/
@@ -236,7 +236,6 @@ theorem IsLayering.isJointHighest_prod_det (H : IsLayering T l ν ρ κ)
     H.isKHighest_and_isTermwiseHarmonic (P := P) (by simp only [hP, det_transpose])
   exact ⟨h_ne, h_col_highest, h_col_harmonic, h_row_highest, h_row_harmonic⟩
 
-omit [Fintype ι] in
 /-- Version of `IsLayering.isJointHighest_prod_det` for a polynomial `P` that is given as the
 product of the minors: `P` is nonzero, highest of weight `ν` for the rows and `ν'` for the columns,
 and harmonic both ways. -/
@@ -247,7 +246,12 @@ theorem IsLayering.isJointHighest_of_eq_prod_det (H : IsLayering T l ν ρ κ)
   subst hP
   exact H.isJointHighest_prod_det h_swap
 
-omit [DecidableEq R] [DecidableEq C] [Fintype ι] in
+end
+
+section
+
+variable [Fintype C] [Fintype R]
+
 /-- Let the parameters `l` and `l'` match: each row and each column is either matched, that is, its
 centred parameter (`l r - 2 γ + card C` for a row) is large and opposite to that of its partner, or
 has a small one. Then a row `r` of nonzero weight `T.relWeight l r` (the lowest `K`-type relative to
@@ -266,7 +270,6 @@ theorem IsMatch.exists_isMatchedPair_of_relWeight_ne_zero (hm : IsMatch T l l') 
     have h2 := hm.sign_mul_relWeight_nonneg r (-1) (by grind [Units.val_neg, val_one])
     grind [Units.val_neg, val_one]
 
-omit [DecidableEq R] [DecidableEq C] [Fintype ι] in
 /-- Let the row `r` be matched with the column `c` and have nonzero weight `T.relWeight l r`. A row
 `r'` of the same sign that lies further out in `l`, in the direction of the sign of the variable
 `(r, c)`, is matched with a column of the sign of `c`, and its weight is at least as large in
@@ -291,6 +294,10 @@ theorem IsMatch.exists_isMatchedPair_of_outer (hm : IsMatch T l l') {r r' : R} {
     Units.ext (h_sign'.trans (h_same_sign.trans h_sign.symm))
   exact ⟨c', h_pair', by simpa [pairSign, h_row] using h_var, by grind⟩
 
+end
+
+variable [Fintype ι]
+
 namespace FockDualPair
 
 variable (T) (s : Equiv.Perm (ℤˣ × ℤˣ)) (w : ι → ℕ) (t : Fin (univ.sup w) × ℤˣ × ℤˣ)
@@ -309,19 +316,97 @@ def layerCol (x : T.Layer s w t) : C := (T.varEquiv.symm x).2
 
 variable {T s w t}
 
-omit [Fintype R] [DecidableEq R] [Fintype C] [DecidableEq C] in
 theorem varEquiv_layerRow_layerCol (x : T.Layer s w t) :
     T.varEquiv (T.layerRow s w t x, T.layerCol s w t x) = x :=
   T.varEquiv.apply_symm_apply x
 
-omit [Fintype R] [DecidableEq R] [Fintype C] [DecidableEq C] in
 theorem sign_layerCol_eq (x y : T.Layer s w t) :
     ε' (T.layerCol s w t x) = ε' (T.layerCol s w t y) :=
   congrArg Prod.snd (s.injective (x.property.right.trans y.property.right.symm))
 
 end FockDualPair
 
-omit [DecidableEq C] in
+variable [Fintype C] [DecidableEq R] [Fintype R]
+
+omit [DecidableEq R] in
+/-- A variable `x` in layer `t` with row `r` has its column matched with `r` and layer level below
+`|T.relWeight l r|`. -/
+private lemma isMatchedPair_layerCol_and_lt {w : ι → ℕ}
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t : Fin (univ.sup w) × ℤˣ × ℤˣ} (x : T.Layer s w t) {r : R}
+    (h_row : T.layerRow s w t x = r) :
+    T.IsMatchedPair l l' r (T.layerCol s w t x) ∧ t.1 < (T.relWeight l r).natAbs := by
+  have h_lt : t.1 < w (T.varEquiv (r, T.layerCol s w t x)) := by
+    rw [← h_row, FockDualPair.varEquiv_layerRow_layerCol]
+    exact x.property.left
+  grind
+
+omit [DecidableEq R] in
+/-- Two layer variables with the same row have the same matched column. -/
+private lemma IsMatch.layerCol_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
+    {x : T.Layer s w t} {y : T.Layer s w u}
+    (h_row : T.layerRow s w t x = T.layerRow s w u y) :
+    T.layerCol s w t x = T.layerCol s w u y :=
+  hm.col_eq_of_isMatchedPair (isMatchedPair_layerCol_and_lt hw x h_row).left
+    (isMatchedPair_layerCol_and_lt hw y rfl).left
+
+omit [DecidableEq R] in
+/-- Two layer variables with the same row come from the same matched pair and hence are equal as
+variables. -/
+private lemma IsMatch.layer_val_eq_of_layerRow_eq (hm : IsMatch T l l') {w : ι → ℕ}
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    {s : Equiv.Perm (ℤˣ × ℤˣ)} {t u : Fin (univ.sup w) × ℤˣ × ℤˣ}
+    {x : T.Layer s w t} {y : T.Layer s w u}
+    (h_row : T.layerRow s w t x = T.layerRow s w u y) : (x : ι) = y := by
+  have h_col := hm.layerCol_eq_of_layerRow_eq hw h_row
+  grind [FockDualPair.varEquiv_layerRow_layerCol]
+
+/-- For matched parameters `l`, `l'` and layer heights `w` given by `|T.relWeight l r|` on matched
+pairs and `0` elsewhere, the vacuum weight plus the layer variable signs at row `r` equals
+`l.lowestKType r`. -/
+private lemma IsMatch.layer_weight_eq (hm : IsMatch T l l') (s : Equiv.Perm (ℤˣ × ℤˣ)) (w : ι → ℕ)
+    (hw : ∀ (r : R) (c : C),
+      w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0)
+    (r : R) :
+    l.lowestKType r = T.vacuumWeight (ε r) +
+      ∑ t : Fin (univ.sup w) × ℤˣ × ℤˣ, ∑ x : T.Layer s w t with T.layerRow s w t x = r,
+        (T.varSign (r, T.layerCol s w t x)).val := by
+  -- The indices with row `r` correspond, by their level, to the numbers below
+  -- `|T.relWeight l r|`, and each adds the sign of `T.relWeight l r`.
+  trans T.vacuumWeight (ε r) + ∑ _m ∈ range (T.relWeight l r).natAbs, (T.relWeight l r).sign
+  · rw [sum_const, card_range, nsmul_eq_mul, mul_comm, Int.sign_mul_natAbs, add_sub_cancel]
+  rw [add_right_inj, sum_sigma', eq_comm]
+  refine sum_of_injOn (fun ⟨t, _⟩ ↦ (t.1 : ℕ)) ?_ ?_ ?_ ?_
+  · -- the level determines the index
+    rintro ⟨t, x⟩ hx ⟨u, y⟩ hy h_eq
+    simp only [Finset.mem_coe, mem_sigma, mem_filter, mem_univ, true_and] at hx hy
+    have h_xy : (x : ι) = y := hm.layer_val_eq_of_layerRow_eq hw (hx.trans hy.symm)
+    obtain rfl : t = u :=
+      Prod.ext (Fin.ext h_eq) (by rw [← x.property.right, ← y.property.right, h_xy])
+    rw [Subtype.ext h_xy]
+  · -- the level lies below `|T.relWeight l r|`
+    exact fun ⟨t, x⟩ hx ↦ by
+      simpa using (isMatchedPair_layerCol_and_lt hw x (r := r) (by simpa using hx)).right
+  · -- every level below `|T.relWeight l r|` occurs, at the column matched with `r`
+    intro m h_range h_missing
+    obtain ⟨c, h_pair, -⟩ :=
+      hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by grind)
+    have h_height : m < w (T.varEquiv (r, c)) := by grind [mem_range.1 h_range]
+    let x : T.Layer s w (⟨m, h_height.trans_le (le_sup (mem_univ _))⟩, s (ε r, ε' c)) :=
+      ⟨T.varEquiv (r, c), h_height, by simp⟩
+    have h_row : T.layerRow s w _ x = r := by simp [x, FockDualPair.layerRow]
+    exact absurd ⟨⟨_, x⟩, by simpa using h_row, rfl⟩ h_missing
+  · -- the sign of the variable is that of the weight
+    rintro ⟨t, x⟩ hx
+    obtain ⟨h_pair, _⟩ := isMatchedPair_layerCol_and_lt hw x (r := r) (by simpa using hx)
+    obtain ⟨c, h_pair', h_sign⟩ := hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by lia)
+    rwa [hm.col_eq_of_isMatchedPair h_pair' h_pair] at h_sign
+
 /-- Let `l = 2λ`, `l' = 2λ'` match (`IsMatch`): with `n = card R` and `n' = card C` both have gap
 `500(n+n')³`, and with `ξ r = λ r − γ + n'/2` and `ξ' c = λ' c − γ' + n/2`, rows and columns pair
 off as `ξ r = −ξ' c` with `σ ε r ε' c ξ r > |n−n'|/2`, the rest having small `|ξ|`. Let the height
@@ -333,65 +418,23 @@ theorem IsMatch.isLayering (hm : IsMatch T l l') (s : Equiv.Perm (ℤˣ × ℤˣ
     (hw : ∀ (r : R) (c : C),
       w (T.varEquiv (r, c)) = if T.IsMatchedPair l l' r c then (T.relWeight l r).natAbs else 0) :
     IsLayering T l l.lowestKType (T.layerRow s w) (T.layerCol s w) := by
-  -- The variable `(r, c)` lies in a layer of level `m` exactly when the pair is matched and
-  -- `m < |T.relWeight l r|`.
-  have h_level (r : R) (c : C) (m : ℕ) :
-      m < w (T.varEquiv (r, c)) ↔ T.IsMatchedPair l l' r c ∧ m < (T.relWeight l r).natAbs := by
-    grind
-  have h_mem {t : Fin (univ.sup w) × ℤˣ × ℤˣ} (x : T.Layer s w t) {r : R}
-      (h_row : T.layerRow s w t x = r) :
-      T.IsMatchedPair l l' r (T.layerCol s w t x) ∧ t.1 < (T.relWeight l r).natAbs := by
-    rw [← h_level, ← h_row, FockDualPair.varEquiv_layerRow_layerCol]
-    exact x.property.left
-  -- Variables of layers with the same row have the same column, so they are equal.
-  have h_col {t u : Fin (univ.sup w) × ℤˣ × ℤˣ} {x : T.Layer s w t} {y : T.Layer s w u}
-      (h_row : T.layerRow s w t x = T.layerRow s w u y) :
-      T.layerCol s w t x = T.layerCol s w u y :=
-    hm.col_eq_of_isMatchedPair (h_mem x h_row).left (h_mem y rfl).left
-  have h_var {t u : Fin (univ.sup w) × ℤˣ × ℤˣ} {x : T.Layer s w t} {y : T.Layer s w u}
-      (h_row : T.layerRow s w t x = T.layerRow s w u y) : (x : ι) = y := by
-    grind [FockDualPair.varEquiv_layerRow_layerCol]
-  refine ⟨fun t x y h_row ↦ Subtype.ext (h_var h_row), fun t u x y x' y' h_row ↦ by
-    rw [FockDualPair.sign_layerCol_eq x' x, h_col h_row, FockDualPair.sign_layerCol_eq y y'],
-    ?_, fun r ↦ ?_⟩
-  · -- A row further out is matched with a column of the same sign and reaches the same level.
-    intro t x r' h_row h_out
-    obtain ⟨h_pair, h_lt⟩ := h_mem x rfl
-    obtain ⟨c', h_pair', h_sign, h_le⟩ :=
-      hm.exists_isMatchedPair_of_outer h_pair (by lia) h_row h_out
-    exact ⟨⟨T.varEquiv (r', c'), (h_level r' c' t.1).2 ⟨h_pair', h_lt.trans_le h_le⟩, by
-      simpa [h_row, h_sign, FockDualPair.layerRow, FockDualPair.layerCol, Prod.map] using
-        x.property.right⟩,
-      by simp [FockDualPair.layerRow]⟩
-  · -- The indices with row `r` correspond, by their level, to the numbers below
-    -- `|T.relWeight l r|`, and each adds the sign of `T.relWeight l r`.
-    trans T.vacuumWeight (ε r) + ∑ _m ∈ range (T.relWeight l r).natAbs, (T.relWeight l r).sign
-    · rw [sum_const, card_range, nsmul_eq_mul, mul_comm, Int.sign_mul_natAbs, add_sub_cancel]
-    rw [add_right_inj, sum_sigma', eq_comm]
-    refine sum_of_injOn (fun ⟨t, _⟩ ↦ (t.1 : ℕ)) ?_ ?_ ?_ ?_
-    · -- the level determines the index
-      rintro ⟨t, x⟩ hx ⟨u, y⟩ hy h_eq
-      simp only [Finset.mem_coe, mem_sigma, mem_filter, mem_univ, true_and] at hx hy
-      have h_xy : (x : ι) = y := h_var (hx.trans hy.symm)
-      obtain rfl : t = u :=
-        Prod.ext (Fin.ext h_eq) (by rw [← x.property.right, ← y.property.right, h_xy])
-      rw [Subtype.ext h_xy]
-    · -- the level lies below `|T.relWeight l r|`
-      exact fun ⟨t, x⟩ hx ↦ by simpa using (h_mem x (r := r) (by simpa using hx)).right
-    · -- every level below `|T.relWeight l r|` occurs, at the column matched with `r`
-      intro m h_range h_missing
-      obtain ⟨c, h_pair, -⟩ :=
-        hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by grind)
-      have h_height : m < w (T.varEquiv (r, c)) := (h_level r c m).2 ⟨h_pair, mem_range.1 h_range⟩
-      let x : T.Layer s w (⟨m, h_height.trans_le (le_sup (mem_univ _))⟩, s (ε r, ε' c)) :=
-        ⟨T.varEquiv (r, c), h_height, by simp⟩
-      have h_row : T.layerRow s w _ x = r := by simp [x, FockDualPair.layerRow]
-      exact absurd ⟨⟨_, x⟩, by simpa using h_row, rfl⟩ h_missing
-    · -- the sign of the variable is that of the weight
-      rintro ⟨t, x⟩ hx
-      obtain ⟨h_pair, h_lt⟩ := h_mem x (r := r) (by simpa using hx)
-      obtain ⟨c, h_pair', h_sign⟩ := hm.exists_isMatchedPair_of_relWeight_ne_zero (r := r) (by lia)
-      rwa [hm.col_eq_of_isMatchedPair h_pair' h_pair] at h_sign
+  refine ⟨fun t x y h_row ↦ Subtype.ext (hm.layer_val_eq_of_layerRow_eq hw h_row),
+    fun t u x y x' y' h_row ↦ by
+      rw [FockDualPair.sign_layerCol_eq x' x, hm.layerCol_eq_of_layerRow_eq hw h_row,
+        FockDualPair.sign_layerCol_eq y y'],
+    ?_, hm.layer_weight_eq s w hw⟩
+  -- A row further out is matched with a column of the same sign and reaches the same level.
+  intro t x r' h_row h_out
+  obtain ⟨h_pair, _⟩ := isMatchedPair_layerCol_and_lt hw x rfl
+  obtain ⟨c', h_pair', h_sign, _⟩ :=
+    hm.exists_isMatchedPair_of_outer h_pair (by lia) h_row h_out
+  have h_height : t.1 < w (T.varEquiv (r', c')) := by grind
+  exact ⟨⟨T.varEquiv (r', c'), h_height, by
+    simpa [h_row, h_sign, FockDualPair.layerRow, FockDualPair.layerCol, Prod.map] using
+      x.property.right⟩,
+    by simp [FockDualPair.layerRow]⟩
+
+variable [DecidableEq C]
 
 /-- If the parameters `l = 2λ`, `l' = 2λ'` match, there is a joint harmonic. With `n = card R` and
 `n' = card C`, matching means that both have gap `500(n+n')³`, and the entries
@@ -431,10 +474,9 @@ section HoweArgument
 
 open New MvPolynomial Submodule Int Fischer DiscreteSeries Fock
 
-variable {R C ι : Type} [Fintype R] [Fintype C] {ε : R → ℤˣ} {ε' : C → ℤˣ}
+variable {R C ι : Type} [Fintype C] {ε : R → ℤˣ} {ε' : C → ℤˣ}
   {T : FockDualPair ε ε' ι} {l : HCParam ε} {l' : HCParam ε'}
 
-omit [Fintype R] in
 /-- For rows `a` and `b` with `ε a ≠ ε b`: if row `b` of `Q` has no variable of sign `1`, or row `a`
 has none of sign `-1`, then the Laplacian `T.fockLaplacian a b` kills `Q`. It is a sum, over the
 columns `c` with `T.varSign (a, c) = -1`, of terms built from `∂/∂X(a,c) ∂/∂X(b,c)`. -/
@@ -443,17 +485,16 @@ theorem New.Fischer.fockLaplacian_eq_zero_of_pderiv_eq_zero {Q : MvPolynomial ι
     (h_pure : (∀ c : C, T.varSign (b, c) = 1 → pderiv (T.varEquiv (b, c)) Q = 0) ∨
       ∀ c : C, T.varSign (a, c) = -1 → pderiv (T.varEquiv (a, c)) Q = 0) :
     T.fockLaplacian a b Q = 0 := by
-  rw [FockDualPair.fockLaplacian, LinearMap.sum_apply]
+  rw [T.fockLaplacian_apply_eq_neg_sum_pderiv hab, neg_eq_zero]
   refine Finset.sum_eq_zero fun c hc ↦ ?_
   have ha : T.varSign (a, c) = -1 := (Finset.mem_filter.1 hc).2
-  have hb : T.varSign (b, c) = 1 := by
-    rw [← neg_neg (1 : ℤˣ), ← ha]
-    simp [units_ne_iff_eq_neg.1 hab, pairSign]
-  suffices pderiv (T.varEquiv (a, c)) (pderiv (T.varEquiv (b, c)) Q) = 0 by
-    simpa [glOp, ha, hb, raiseOp, lowerOp]
   rcases h_pure with h_row_b | h_row_a
-  · rw [h_row_b c hb, map_zero]
+  · have hb : T.varSign (b, c) = 1 := by
+      simpa [pairSign, units_ne_iff_eq_neg.1 hab] using ha
+    rw [h_row_b c hb, map_zero]
   · rw [pderiv_comm, h_row_a c ha, map_zero]
+
+variable [Fintype R]
 
 /-- For matched parameters (each row is matched with a column or has a small centred parameter) and
 `l b ≤ l a`, the centred parameter `l b - 2γ + card C` of row `b` is below `card R - card C` or that
@@ -470,18 +511,15 @@ theorem New.IsMatch.centeredParam_lt_or_lt (hm : IsMatch T l l') {a b : R} (h_le
     · exact .inl (by linarith)
   · exact .inr (by linarith [(abs_lt.1 h_free).1])
 
-variable [Fintype ι]
-
 /-- If `G` does not contain all polynomials of degree at most `j`, then some nonzero one of them is
 orthogonal to those in `G` for the Fischer inner product. -/
-theorem New.Fischer.perpInDegree_ne_bot {j : ℤ} {G : Submodule ℂ (MvPolynomial ι ℂ)}
+theorem New.Fischer.perpInDegree_ne_bot [Fintype ι] {j : ℤ} {G : Submodule ℂ (MvPolynomial ι ℂ)}
     (hj : ¬ polyDegreeLE j ≤ G) : perpInDegree j G ≠ ⊥ := by
   intro h_bot
   have h_split : polyDegreeLE j ⊓ G ⊔ perpInDegree j G = polyDegreeLE j :=
     sup_orthogonal_inf_of_hasOrthogonalProjection inf_le_left
   exact hj (by simpa [h_bot] using h_split)
 
-omit [Fintype ι] in
 /-- Let `Q` be highest of the weight `Λ` of the lowest `K`-type for the rows and harmonic for the
 columns (each `T.swap.fockLaplacian c d` with `ε' c ≠ ε' d` kills `Q`). If `s` times the centred
 parameter `l r - 2γ + card C` of row `r` exceeds `card C - card R`, then `Q` has no variable of sign
@@ -494,6 +532,8 @@ theorem New.IsMatch.pderiv_eq_zero_of_lt_centeredParam [DecidableEq C] [Decidabl
   obtain ⟨h_weight, h_row⟩ := h_highest
   exact (polarization_self_eq_smul_of_isCompactPrimitive hm.hasGap_row.injective h_row h_harm
     (h_weight r) (hm.sign_mul_relWeight_nonneg r s hr)).2 c hc
+
+variable [Fintype ι]
 
 /-- Howe's argument: a column-stable subspace that contains a joint harmonic and the images (a)–(c)
 below is the whole space.
@@ -523,7 +563,7 @@ theorem New.IsJointHarmonic.howe_argument [DecidableEq C] [DecidableEq R] {Φ : 
   -- and `Q = 0`.
   suffices h_deg : ∀ j : ℤ, polyDegreeLE j ≤ G by
     exact eq_top_iff'.2 fun P ↦ h_deg P.totalDegree fun d hd ↦ ofNat_le.2 (le_totalDegree hd)
-  refine Int.strongRec (m := 0) (fun j hj_neg ↦ ?_) fun j _ ih ↦ ?_
+  refine Int.strongRec (m := 0) (fun j _ ↦ ?_) fun j _ ih ↦ ?_
   · have h_empty : {d : ι →₀ ℕ | (d.degree : ℤ) ≤ j} = ∅ := by ext; simp; lia
     simp [polyDegreeLE, restrictSupport_eq_span, h_empty]
   by_contra hj
@@ -695,6 +735,46 @@ theorem integratedRep_oscRows_eq_zero (hp : OscillatorPair T π π') [Nonempty R
   rw [eq_unitaryLiePart_add_I_smul ε Y]
   simp [h_unitary]
 
+/-- Let `π`, `π'` be an oscillator pair for dual-pair data `T` on nonempty finite index sets `R`
+and `C` with variables `I` and signs `η : I → ℤˣ`, `ε : R → ℤˣ`, `ε' : C → ℤˣ`: commuting
+representations of `U(ε)` and `U(ε')` on `fockSpace η`, acting on the rows and columns. Let
+`Φ : MvPolynomial I ℂ` be a joint harmonic for `l : HCParam ε` and `l' : HCParam ε'`, and let
+`v : fockSpace η`. Write `smear_v α` for `smear (fun g ↦ π' g v) _ α 1`, the smearing of the orbit
+of `v` by `α : Bumps ε'` evaluated at `1`, and `proj y` for
+`integratedRep π l.dsKernel (polyVector η y)`. If a polynomial `y : MvPolynomial I ℂ` and a bump
+function `β : Bumps ε'` satisfy `smear_v β = proj y` and
+`integratedRep π' (fun g ↦ β.val.val g⁻¹) v = smear_v β`, then for every `Y : Matrix C C ℂ`,
+`smear_v (bumpDeriv Y β) = proj (T.swap.oscRows Y y)`. -/
+private lemma smear_bumpDeriv_eq_integratedRep_oscRows_swap (hp : OscillatorPair T π π')
+    [Nonempty R] [Nonempty C] (hΦ : IsJointHarmonic T l l' Φ) (v : fockSpace η)
+    (Y : Matrix C C ℂ) (y : MvPolynomial I ℂ) (β : Bumps ε')
+    (hβ : smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1 =
+      integratedRep π l.dsKernel (polyVector η y))
+    (h_smear : integratedRep π' (fun g : USign ε' ↦ β.val.val g⁻¹) v =
+      smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) β 1) :
+    smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v) (bumpDeriv Y β) 1 =
+      integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Y y)) := by
+  -- Differentiate `π'(exp tZ) (π(e_λ) y)` at `t = 0` in two ways using `hβ` and `h_smear`; the
+  -- derivative moves onto `β` (`hasDerivAt_smear`). A general `Y` is `Z₁ + i Z₂` by
+  -- `eq_unitaryLiePart_add_I_smul`.
+  have hZ (Z : unitaryLie (signMatrix ε')) :
+      integratedRep π l.dsKernel (polyVector η (T.swap.oscRows Z y)) =
+        smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v)
+          (bumpDeriv (Z : Matrix C C ℂ) β) 1 := by
+    have h_orbit (g : USign ε') : π' g (integratedRep π l.dsKernel (polyVector η y)) =
+        smear (fun x : USign ε' ↦ π' x v) (hp.column_rep.unitary_rep.continuous v) β g := by
+      simp [← hβ, ← h_smear,
+        map_integratedRep hp.column_rep.unitary_rep (integrable_bump_inv_smul ..) (π' g)]
+    have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z))
+        (integratedRep π l.dsKernel (polyVector η y)))
+        (smear (fun g : USign ε' ↦ π' g v) (hp.column_rep.unitary_rep.continuous v)
+          (bumpDeriv Z.val β) 1) 0 := by
+      simpa [h_orbit] using
+        hasDerivAt_smear _ β (hp.column_rep.unitary_rep.continuous v) (hasDerivAt_expU Z 1 0)
+    exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
+  rw [eq_unitaryLiePart_add_I_smul ε' Y]
+  simp [map_add, hZ, -smear_apply]
+
 /-- Let `π`, `π'` be an oscillator pair for `T`: commuting representations of `U(ε)` and `U(ε')` on
 one Fock space, acting on the rows and columns. Let `R`, `C` be nonempty. Let `Φ` be a joint
 harmonic: `l`, `l'` match, and `Φ ≠ 0` is `K`-highest of the lowest `K`-type weights and termwise
@@ -736,23 +816,10 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
     obtain ⟨α, hα⟩ := h_top.ge (x := P) trivial
     exact ⟨α, hα.symm.trans (h_smear α).symm⟩
   refine hΦ.howe_argument _ ?_ ?_ ?_ ?_ ?_
-  · -- Stable under the columns: if `proj y = smearΦ β`, differentiate `π'(exp tZ) (proj y)` at
-    -- `t = 0` in two ways; the derivative moves onto `β` (`hasDerivAt_smear`). A general `Y` is
-    -- `Z₁ + i Z₂` by `eq_unitaryLiePart_add_I_smul`.
+  · -- Stable under the columns, by `smear_bumpDeriv_eq_integratedRep_oscRows_swap`.
     rintro Y y ⟨β, hβ⟩
-    have hZ (Z : unitaryLie (signMatrix ε')) :
-        proj (T.swap.oscRows Z y) = smearΦ (bumpDeriv (Z : Matrix C C ℂ) β) := by
-      have h_orbit (g : USign ε') : π' g (proj y) =
-          smear (fun x : USign ε' ↦ π' x (proj Φ)) (hrep.continuous (proj Φ)) β g := by
-        simp [← hβ, ← h_smear β, map_integratedRep hrep (integrable_bump_inv_smul ..) (π' g)]
-      have h_right : HasDerivAt (fun t : ℝ ↦ π' (expU (t • Z)) (proj y))
-          (smearΦ (bumpDeriv Z.val β)) 0 := by
-        simpa [smearΦ, h_orbit] using
-          hasDerivAt_smear _ β (hrep.continuous (proj Φ)) (hasDerivAt_expU Z 1 0)
-      exact (hp.isDerivedAction_integratedRep hΦ Z y).unique h_right
-    refine ⟨bumpDeriv Y β, ?_⟩
-    rw [eq_unitaryLiePart_add_I_smul ε' Y]
-    simp [map_add, hZ]
+    exact ⟨bumpDeriv Y β,
+      hp.smear_bumpDeriv_eq_integratedRep_oscRows_swap hΦ (proj Φ) Y y β hβ (h_smear β)⟩
   · -- Contains `Φ`: a bump function that reproduces `e_{λ'}` fixes `proj Φ`.
     obtain ⟨α, hα⟩ : ∃ α : Bumps ε', ∀ g : USign ε',
         ∫ x : USign ε', α.val.val x⁻¹ * l'.dsKernel (x⁻¹ * g) = l'.dsKernel g :=

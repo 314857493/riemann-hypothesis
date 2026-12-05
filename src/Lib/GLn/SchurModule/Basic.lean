@@ -4,7 +4,8 @@ public import Mathlib.Algebra.Module.LinearMap.Polynomial
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.RingTheory.MvPowerSeries.Derivative
 import TauCeti.Algebra.MvPolynomial.PDeriv
-public import TauCeti.RingTheory.MvPolynomial.JetPairing
+public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
+import TauCeti.RingTheory.MvPolynomial.JetPairing.LinearSubstitution
 public import Lib.Speed
 
 /-!
@@ -380,42 +381,28 @@ variable [Fintype m] (z : Matrix m σ R) {R' : Type _} [CommRing R'] [Fintype σ
 those indexed by m sending X_b to ∑_t z_{tb} X_t. -/
 def linSubst : MvPolynomial σ R →ₐ[R] MvPolynomial m R := aeval fun s ↦ ∑ t : m, z t s • X t
 
-/-- The chain rule for a linear substitution: the derivative of `p(zᵀx)` in `x_i` is
-`Σ_a z_{ia} (∂p/∂x_a)(zᵀx)`. -/
-lemma pderiv_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
-    (p : MvPolynomial σ R) (i : m) :
-    (linSubst z p).pderiv i = ∑ a : σ, z i a • linSubst z (p.pderiv a) := by
-  classical
-  rw [linSubst, pderiv_aeval]
-  simp [pderiv_X, Pi.single_apply, smul_eq_C_mul, mul_comm]
+omit [Fintype σ] [DecidableEq σ] in
+/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
+lemma linSubst_eq_bind₁ (A : Matrix m σ R) : linSubst A = aeval Aᵀ.toMvPolynomial := by
+  ext s : 1
+  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
 
 /-- For an `m × σ` matrix `z` over the commutative ring `R`, the substitutions by `z` and by `zᵀ`
 (`New.linSubst`) are adjoint for the Fock form `⟨p, q⟩ = p(∂) q (0)`. -/
 lemma fockPairing_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
     (f : MvPolynomial m R) (g : MvPolynomial σ R) :
     fockPairing R f (linSubst z g) = fockPairing R (linSubst zᵀ f) g := by
-  classical
-  -- A factor `X i` of `f` moves across the Fock form as `pderiv i` (`fockPairing_mul_X`), and
-  -- both sides then agree by the chain rule; for constants only the constant terms matter.
-  induction f using MvPolynomial.induction_on generalizing g with
-  | C c => simp [linSubst, fockPairing_C, -fockPairing]
-  | add p q hp hq => simp [hp, hq, -fockPairing]
-  | mul_X p i hp =>
-    have h_subst : linSubst zᵀ (p * X i) = ∑ a : σ, z i a • (linSubst zᵀ p * X a) := by
-      simp [linSubst, univ.mul_sum]
-    simp [fockPairing_mul_X, pderiv_linSubst, h_subst, hp, -fockPairing]
+  rw [linSubst_eq_bind₁, linSubst_eq_bind₁]
+  change jetPairing f (coeToMvPowerSeries.algHom R (aeval zᵀ.toMvPolynomial g)) = _
+  rw [comp_aeval_apply]
+  simpa only [MvPowerSeries.subst_coe] using!
+    jetPairing_subst_toMvPolynomial f zᵀ (g : MvPowerSeries σ R)
 
 variable {n} (a : ℕ) (ψ : R →+* R') (A B : Matrix σ σ R)
 
 variable (σ) in
 /-- The exponents of the monomials of degree `a` in variables indexed by `σ`. -/
 abbrev Monomials : Type := ↥((univ : Finset σ).finsuppAntidiag a)
-
-omit [DecidableEq σ] in
-/-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
-lemma linSubst_eq_bind₁ : linSubst A = aeval Aᵀ.toMvPolynomial := by
-  ext s : 1
-  simp [linSubst, Matrix.toMvPolynomial, smul_eq_C_mul, C_mul_X_eq_monomial]
 
 @[simp]
 lemma linSubst_one : linSubst 1 f = f := by
@@ -623,31 +610,44 @@ lemma map_fockPairing :
     simp [coeff_map]
   simp [fockPairing, map_jetPairing, h_coe]
 
+/-- For a commutative ring `R`, index type `Φ`, finite row types `n τ` and `n' τ`, a family `z` of
+`n' τ × n τ` matrices over `R`, a polynomial `Q` in the rows `n' τ`, an index `τ` in `Φ`, a row
+`a` of `n τ`, and a column `k`, the partial derivative of `rowSubst z Q` with respect to
+`(⟨τ, a⟩, k)` is `∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k))`. -/
+private lemma pderiv_rowSubst (Q : MatrixPoly ((τ : Φ) × n' τ) R) (τ : Φ) (a : n τ) (k : ℕ) :
+    (rowSubst z Q).pderiv (⟨τ, a⟩, k) =
+      ∑ b : n' τ, z τ b a • rowSubst z (Q.pderiv (⟨τ, b⟩, k)) := by
+  classical
+  -- By induction on `Q` (Leibniz rule).
+  induction Q using MvPolynomial.induction_on with
+  | C r => simp [rowSubst]
+  | add Q₁ Q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
+  | mul_X Q j h_Q =>
+    -- The Leibniz rule for `rowSubst z Q * rowSubst z (X j)`; the derivative of `rowSubst z (X j)`
+    -- is an entry of `z`.
+    obtain ⟨⟨τ', b'⟩, k'⟩ := j
+    have h_X : rowSubst z (X (⟨τ', b'⟩, k')) = ∑ d : n τ', z τ' b' d • X (⟨τ', d⟩, k') := by
+      simp [rowSubst]
+    -- Both sides are `z τ b' a • rowSubst z Q` if `τ' = τ` and `k' = k`, and `0` otherwise;
+    -- `aesop` matches the dependent pairs.
+    suffices h : (rowSubst z Q * ∑ x : n τ',
+          if (τ' = τ ∧ x ≍ a) ∧ k' = k then z τ' b' x • 1 else 0) =
+        ∑ x : n' τ, if (τ' = τ ∧ b' ≍ x) ∧ k' = k then z τ x a • rowSubst z Q else 0 by
+      simpa [h_Q, mul_sum (ι := n' _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add, h_X]
+        using h
+    aesop (add simp ite_and)
+
 /-- The adjoint of substitution by `z` for the Fock pairing is substitution by the transposes. -/
-lemma fockPairing_rowSubst [∀ τ : Φ, DecidableEq (n τ)] (p : MatrixPoly ((τ : Φ) × n' τ) R) :
+lemma fockPairing_rowSubst (p : MatrixPoly ((τ : Φ) × n' τ) R) :
     ∀ q : MvPolynomial (((τ : Φ) × n τ) × ℕ) R,
       fockPairing R (rowSubst z p) q = fockPairing R p (rowSubst (fun τ : Φ ↦ (z τ)ᵀ) q) := by
   classical
   set w : MatrixPoly ((τ : Φ) × n τ) R →ₐ[R] MatrixPoly ((τ : Φ) × n' τ) R :=
     rowSubst fun τ ↦ (z τ)ᵀ
-  -- The chain rule for the transposed substitution `w`, by induction on `q` (Leibniz rule).
+  -- The chain rule for the transposed substitution `w`.
   have h_chain (q : MatrixPoly ((τ : Φ) × n τ) R) (τ : Φ) (b : n' τ) (k : ℕ) :
-      (w q).pderiv (⟨τ, b⟩, k) = ∑ a : n τ, z τ b a • w (q.pderiv (⟨τ, a⟩, k)) := by
-    induction q using MvPolynomial.induction_on with
-    | C a => simp [w, rowSubst]
-    | add q₁ q₂ h₁ h₂ => simp [h₁, h₂, sum_add_distrib, smul_add]
-    | mul_X q j h_q =>
-      -- The Leibniz rule for `w q * w (X j)`; the derivative of `w (X j)` is an entry of `z`.
-      obtain ⟨⟨τ', a'⟩, k'⟩ := j
-      have h_X : w (X (⟨τ', a'⟩, k')) = ∑ d : n' τ', z τ' d a' • X (⟨τ', d⟩, k') := by
-        simp [w, rowSubst]
-      -- Both sides are `z τ b a' • w q` if `τ' = τ` and `k' = k`, and `0` otherwise; `aesop`
-      -- matches the dependent pairs.
-      suffices h : (w q * ∑ x : n' τ', if (τ' = τ ∧ x ≍ b) ∧ k' = k then z τ' x a' • 1 else 0) =
-          ∑ x : n τ, if (τ' = τ ∧ a' ≍ x) ∧ k' = k then z τ b x • w q else 0 by
-        simpa [h_q, mul_sum (ι := n _), apply_ite, sum_add_distrib, Pi.single_apply, smul_add, h_X]
-          using h
-      aesop (add simp ite_and)
+      (w q).pderiv (⟨τ, b⟩, k) = ∑ a : n τ, z τ b a • w (q.pderiv (⟨τ, a⟩, k)) :=
+    pderiv_rowSubst (z := fun τ ↦ (z τ)ᵀ) q τ b k
   -- Induction on `p`: multiplication by a variable is adjoint to the partial derivative.
   induction p using MvPolynomial.induction_on with
   | C a => simp [w, fockPairing_C, rowSubst]

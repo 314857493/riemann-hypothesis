@@ -118,10 +118,14 @@ noncomputable abbrev goodLift (ϑ : D.TameChar) (j : ℕ) :
     D.goodForms (D.spaceW j) →ₗ[ℂ] (D.descentPair ϑ j).FormV :=
   D.singleLift ϑ j ∘ₗ (D.goodForms (D.spaceW j)).subtype
 
+namespace CriticalPair
+
+variable {D}
+
 /-- A pair `p = (ν, z)` is ramified if the tame part `ψ` of `ν`, a character `ψ_w` of the residue
 field at each finite place `w` of `E`, is nontrivial exactly at the chosen places, those dividing
 the integer `D.piM` of norm `p₀ p₁` of the imaginary quadratic field `K`. -/
-def CriticalPair.IsRamified {D : Data P} (p : D.CriticalPair) : Prop :=
+def IsRamified (p : D.CriticalPair) : Prop :=
   ∀ w : FinPlace D.E, p.tamePart w ≠ 1 ↔ D.IsChosen w
 
 /-- The pair `p = (ν, z)`, with `ν` of weight `-c`, is a main pair for `j`: the type
@@ -130,7 +134,7 @@ part of `ν` is `D.chiMLocal ^ j`, and `w_j + r - t ≤ c ≤ w_j` at every infi
 `m = D.m` is the number of lifts, `r = D.r` the rank of the spaces `W_j` and `t = D.t = 5 r`;
 `D.chiMLocal` is the fixed family of residue characters that is trivial off the chosen places, and
 `w_j = D.liftWeight j` is minus the weight of the character of the `j`-th lift. -/
-structure CriticalPair.IsMainPair {D : Data P} (p : D.CriticalPair) (j : ℕ) : Prop where
+structure IsMainPair (p : D.CriticalPair) (j : ℕ) : Prop where
   /-- The type `RankOneIndex z` has `2 z` elements, and `2 ≤ z`. -/
   hasLiftRank : p.HasLiftRank (RankOneIndex p.z)
   /-- The point satisfies `m < z ≤ r`. -/
@@ -148,12 +152,14 @@ structure CriticalPair.IsMainPair {D : Data P} (p : D.CriticalPair) (j : ℕ) : 
 main pair for `j`, so in particular `1 ≤ j ≤ m` and the tame part is `ω ^ j` for the fixed family
 `ω = D.chiMLocal` of residue characters, trivial off the chosen places and of order above `8 m` at
 them, then `p` is ramified: its tame part is nontrivial exactly at the chosen places. -/
-lemma CriticalPair.IsMainPair.isRamified {D : Data P} {p : D.CriticalPair} {j : ℕ}
+lemma IsMainPair.isRamified {p : D.CriticalPair} {j : ℕ}
     (hp : p.IsMainPair j) :
     p.IsRamified := by
   obtain ⟨hj_pos, hj_le⟩ : 1 ≤ j ∧ j ≤ D.m := hp.j_mem
-  rw [CriticalPair.IsRamified, hp.tamePart_eq]
+  rw [IsRamified, hp.tamePart_eq]
   exact D.chiMLocal_zpow_ne_one_iff_isChosen j (by omega) (by omega)
+
+end CriticalPair
 
 /-- The bound `denominatorBudget = f a log³ b / (m k)` for the sum over all primes of the
 logarithmic denominator bounds. The numerator is `D.errorUnit`, with `f` the number of infinite

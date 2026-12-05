@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
 public import Lib.General.Algebra.CohomologyBaseChange
 import Lib.Cohomology.Etale.DenseSubfunctors
 import Lib.PadicComparison.Completion
@@ -171,6 +172,15 @@ lemma mul_eq_zero_of_mem_ker_thickeningProj {a b : c.Thickening}
     (pow_two (ker c.thickeningProj)).symm.trans c.ker_thickeningProj_sq
   exact h_sq.le (mul_mem_mul ha hb)
 
+/-- The projection of the thickening respects the action of the p-adic integers. -/
+lemma thickeningProj_padicInt (a : ℤ_[p]) :
+    c.thickeningProj (algebraMap ℤ_[p] c.Thickening a) =
+      c.genericStructureMap (algebraMap ℤ_[p] (PadicAlgCl p) a) := by
+  -- There is only one ring map `ℤ_p → OC`.
+  rw [IsScalarTower.algebraMap_apply ℤ_[p] Ainf c.Thickening]
+  exact (c.thetaGeneric_algebraMap_ainf _).trans
+    (congrArg c.genericStructureMap ((OC.toPadicIntAlgHom _).commutes a))
+
 /-- The structure map `ℚ̄_p → ℂ_p → R[1/p]` lifts uniquely along `thickeningProj` to a
 `ℤ_p`-algebra map into the thickening, since `ℚ̄_p` is formally étale over `ℤ_p`. -/
 lemma existsUnique_lift_thickening :
@@ -185,13 +195,7 @@ lemma existsUnique_lift_thickening :
   -- The structure map `ℚ̄_p → ℂ_p → R[1/p]` as a `ℤ_p`-algebra map.
   let s : PadicAlgCl p →ₐ[ℤ_[p]] c.GenericRing :=
     ⟨c.genericStructureMap.comp (algebraMap (PadicAlgCl p) ℂ_[p]), fun _ ↦ rfl⟩
-  -- `thickeningProj` is `ℤ_p`-linear, as there is only one ring map `ℤ_p → OC`.
-  have h_linear (a : ℤ_[p]) :
-      c.thickeningProj (algebraMap ℤ_[p] c.Thickening a) = algebraMap ℤ_[p] c.GenericRing a := by
-    rw [IsScalarTower.algebraMap_apply ℤ_[p] Ainf c.Thickening]
-    exact (c.thetaGeneric_algebraMap_ainf _).trans
-      (congrArg c.genericStructureMap ((OC.toPadicIntAlgHom _).commutes a))
-  let π : c.Thickening →ₐ[ℤ_[p]] c.GenericRing := ⟨c.thickeningProj, h_linear⟩
+  let π : c.Thickening →ₐ[ℤ_[p]] c.GenericRing := ⟨c.thickeningProj, c.thickeningProj_padicInt⟩
   change ∃! ρ : PadicAlgCl p →ₐ[ℤ_[p]] c.Thickening, ∀ z, π (ρ z) = s z
   simpa only [AlgHom.ext_iff, AlgHom.comp_apply] using
     New.Variety.existsUnique_algHom_lift s π c.thickeningProj_surjective h_nil
@@ -303,7 +307,7 @@ lemma exists_periodAlg_iso_genericAlg :
   -- inverse of `ProdRing ≅ ProdRing^`, and `ℂ_p ⊗ ProdRing ≅ ProdRing[1/p]`.
   let toCpl : algFunctor ≅ algFunctor ⋙ algCompletion OC p :=
     isoOfAppBijective (algFunctor.whiskerLeft (algCompletion.of OC p)) fun c ↦
-      AdicCompletion.of_bijective_iff.mpr c.isAdicComplete_prodRing
+      AdicCompletion.of_bijective_iff.mpr (IsAdicComplete.pi_span_natCast p)
   let θ : tilt ⋙ periodAlg OC ≅ algFunctor :=
     isoWhiskerRight thetaIso (algCompletion OC p) ≪≫ toCpl.symm
   have hθ (c : PadicTest) (w : (wittFunctor (WittVector p OFlat)).obj (tilt.obj c)) :
@@ -356,7 +360,7 @@ def thickeningOver : PadicTest ⥤ CommAlg k where
     exact congrArg (⟦·⟧) (by simpa using! .symm (IsLocalization.map_map ..))
 
 /-- Let `Θ : C ⥤ PadicTest` and let `F : AbFunctor C`, a functor from `C` to abelian groups, be
-additive on idempotent partitions (`New.Variety.HasPartitions`) for the rings `R` of the tests
+additive on idempotent partitions (`CategoryTheory.HasPartitions`) for the rings `R` of the tests
 `Θ(X)`. Then `F` satisfies Zariski descent (`New.Variety.HasZariskiDescent`) for the rings
 `R[1/p]`. -/
 lemma hasZariskiDescent_genericOver {C : Type 1} [Category C] (Θ : C ⥤ PadicTest) {F : AbFunctor C}

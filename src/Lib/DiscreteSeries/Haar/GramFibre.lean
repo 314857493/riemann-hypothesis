@@ -70,50 +70,56 @@ theorem IsGramSection.continuousOn_mul_inv {V : Set (Matrix ι ι ℝ)}
     {σ : Matrix ι ι ℝ → Matrix ι ι ℂ} (hσ : IsGramSection J V σ) :
     ContinuousOn (fun Y : Matrix ι ι ℂ ↦ Y * (σ (gramCoords J Y))⁻¹) (gramCoords J ⁻¹' V) := by
   intro Y hY
-  have h_inv : ContinuousAt (fun Z : Matrix ι ι ℂ ↦ Z⁻¹) (σ (gramCoords J Y)) :=
-    continuousAt_matrix_inv _
-      (NormedRing.inverse_continuousAt ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).unit)
   have h_section :=
     (hσ.differentiableAt hY).continuousAt.comp (continuous_gramCoords J).continuousAt
-  exact (continuousAt_id.mul (h_inv.comp_of_eq h_section rfl)).continuousWithinAt
+  have h_inv := h_section.matrix_inv ((isUnit_iff_isUnit_det _).1 (hσ.isUnit hY)).ne_zero
+  exact (continuousAt_id.mul h_inv).continuousWithinAt
+
+/-- On every open set `O` of `U(J)`, a measure `m` that is at most the fibre measure `dY / dT` of
+the Gram map at `1` is at most `vol U(r) / 2 ^ r` times the Haar measure of `O`. -/
+private lemma LeGramFiber.apply_le_of_isOpen {m : Measure (U J)}
+    (h_fibre : LeGramFiber J (1 : Matrix ι ι ℂ) m) {O : Set (U J)} (hO : IsOpen O) :
+    m O ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * volume O := by
+  -- Test against the indicator function of the open set `W` of the `γ σ(T)` with `γ` in `O` and
+  -- `T` in `V`.
+  obtain ⟨V, σ, hσ, h_base, hσ_base⟩ := exists_isGramSection J
+  obtain ⟨O', hO', hO_eq⟩ := isClosedEmbedding_U.isInducing.isOpen_iff.1 hO
+  let W : Set (Matrix ι ι ℂ) :=
+    gramCoords J ⁻¹' V ∩ (fun Y ↦ Y * (σ (gramCoords J Y))⁻¹) ⁻¹' O'
+  have hW : IsOpen W := hσ.continuousOn_mul_inv.isOpen_inter_preimage
+    (hσ.isOpen.preimage (continuous_gramCoords J)) hO'
+  let K : Matrix ι ι ℂ → ℝ≥0∞ := W.indicator fun _ ↦ 1
+  have hK : Measurable K := measurable_const.indicator hW.measurableSet
+  have h_slice (μ : Measure (U J)) (t : Matrix ι ι ℝ) (ht : t ∈ V) :
+      ∫⁻ g : U J, K (g.val.val * σ t) ∂μ = μ O := by
+    have h_pre : (fun g : U J ↦ g.val.val * σ t) ⁻¹' W = O := Set.ext fun g ↦ by
+      simp [W, ← hO_eq, gramCoords_U_mul, hσ.gramCoords_eq ht, ht,
+        mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 (hσ.isUnit ht))]
+    rw [← lintegral_indicator_one hO.measurableSet, ← h_pre]
+    exact lintegral_congr fun g ↦ (Set.indicator_comp_right _).symm
+  calc m O = ∫⁻ g : U J, K (g.val.val * 1) ∂m := by rw [← h_slice m _ h_base, hσ_base]
+    _ = ∫⁻ Y, K Y ∂m.map (fun g : U J ↦ g.val.val * 1) := (lintegral_map hK (by fun_prop)).symm
+    _ ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) * volume O := by
+      refine h_fibre _ (hW.lowerSemicontinuous_indicator zero_le_one) _ ?_
+      filter_upwards [eventually_smallSets_subset.2 (hσ.isOpen.mem_nhds h_base)]
+        with S hS hS_open
+      rw [(hσ.mono hS_open hS).lintegral_eq hK,
+        setLIntegral_congr_fun hS_open.measurableSet fun t ht ↦ h_slice volume t (hS ht),
+        setLIntegral_const, mul_assoc]
 
 /-- A measure `m` on `U(J)` that is at most the fibre measure `dY / dT` of the Gram map on the bases
 with Gram matrix `J` is at most `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is
 the `volume` of `U(J)`. Here `r` is the size of `J` and `vol U(r) = volU r`. -/
 theorem LeGramFiber.le_haar {m : Measure (U J)} (h_fibre : LeGramFiber J (1 : Matrix ι ι ℂ) m) :
     m ≤ ENNReal.ofReal (volU (card ι) / 2 ^ card ι) • volume := by
-  -- Test against the indicator function of the open set `W` of the `γ σ(T)` with `γ` in an open
-  -- set `O` and `T` in `V`; then use the outer regularity of Haar measure.
-  obtain ⟨V, σ, hσ, h_base, hσ_base⟩ := exists_isGramSection J
+  -- Pass from open sets (`apply_le_of_isOpen`) to arbitrary sets by outer regularity of Haar
+  -- measure.
   set c : ℝ≥0∞ := ENNReal.ofReal (volU (card ι) / 2 ^ card ι)
-  have h_open (O : Set (U J)) (hO : IsOpen O) : m O ≤ c * volume O := by
-    obtain ⟨O', hO', hO_eq⟩ := isClosedEmbedding_U.isInducing.isOpen_iff.1 hO
-    let W : Set (Matrix ι ι ℂ) :=
-      gramCoords J ⁻¹' V ∩ (fun Y ↦ Y * (σ (gramCoords J Y))⁻¹) ⁻¹' O'
-    have hW : IsOpen W := hσ.continuousOn_mul_inv.isOpen_inter_preimage
-      (hσ.isOpen.preimage (continuous_gramCoords J)) hO'
-    let K : Matrix ι ι ℂ → ℝ≥0∞ := W.indicator fun _ ↦ 1
-    have hK : Measurable K := measurable_const.indicator hW.measurableSet
-    have h_slice (μ : Measure (U J)) (t : Matrix ι ι ℝ) (ht : t ∈ V) :
-        ∫⁻ g : U J, K (g.val.val * σ t) ∂μ = μ O := by
-      have h_pre : (fun g : U J ↦ g.val.val * σ t) ⁻¹' W = O := Set.ext fun g ↦ by
-        simp [W, ← hO_eq, gramCoords_U_mul, hσ.gramCoords_eq ht, ht,
-          mul_nonsing_inv_cancel_right _ _ ((isUnit_iff_isUnit_det _).1 (hσ.isUnit ht))]
-      rw [← lintegral_indicator_one hO.measurableSet, ← h_pre]
-      exact lintegral_congr fun g ↦ (Set.indicator_comp_right _).symm
-    calc m O = ∫⁻ g : U J, K (g.val.val * 1) ∂m := by rw [← h_slice m _ h_base, hσ_base]
-      _ = ∫⁻ Y, K Y ∂m.map (fun g : U J ↦ g.val.val * 1) := (lintegral_map hK (by fun_prop)).symm
-      _ ≤ c * volume O := by
-          refine h_fibre _ (hW.lowerSemicontinuous_indicator zero_le_one) _ ?_
-          filter_upwards [eventually_smallSets_subset.2 (hσ.isOpen.mem_nhds h_base)]
-            with S hS hS_open
-          rw [(hσ.mono hS_open hS).lintegral_eq hK,
-            setLIntegral_congr_fun hS_open.measurableSet fun t ht ↦ h_slice volume t (hS ht),
-            setLIntegral_const, mul_assoc]
   have h_regular : (c • (volume : Measure (U J))).OuterRegular := .smul _ ofReal_ne_top
   refine Measure.le_iff.2 fun A _ ↦ ?_
   rw [A.measure_eq_iInf_isOpen (c • volume)]
-  exact le_iInf₂ fun O hAO ↦ le_iInf fun hO ↦ (measure_mono hAO).trans (h_open O hO)
+  exact le_iInf₂ fun O hAO ↦ le_iInf fun hO ↦
+    (measure_mono hAO).trans (h_fibre.apply_le_of_isOpen hO)
 
 /-- The measure `vol U(r) / 2 ^ r` times the compact dual Haar measure, which is the `volume` of
 `U(J)`, is at most the fibre measure `dY / dT` of the Gram map on the bases with Gram matrix `J`
@@ -200,7 +206,7 @@ theorem leFiberMeasure_conjTranspose_mul_mul {E : Matrix ι n₁ ℂ} {R : Matri
   exact .of_measurePreserving (measurePreserving_mul_mul_add_mul hE hR h_orth h_card)
     (by fun_prop) h_proj fun _ ↦ Continuous.continuousAt (by fun_prop)
 
-omit [DecidableEq n] [DecidableEq n₁] in
+omit [Fintype n] [DecidableEq n] [DecidableEq n₁] in
 /-- Choosing `g` with law `m` and completing `g E₁` by further columns with the Lebesgue measure, in
 the places given by `e` (`joinCols`), is the same as completing `E₁` first and then moving all
 columns by `g`. -/
@@ -209,6 +215,7 @@ theorem map_joinCols_prod_volume (e : n₁ ⊕ n₂ ≃ n) (E₁ : Matrix ι n�
     (volume.prod (m.map fun g : U J ↦ g.val.val * E₁)).map
         (fun p : Matrix ι n₂ ℂ × Matrix ι n₁ ℂ ↦ joinCols e p.swap) =
       (m.prod volume).map fun p : U J × Matrix ι n₂ ℂ ↦ p.1.val.val * joinCols e (E₁, p.2) := by
+  let : Fintype n := Fintype.ofEquiv (n₁ ⊕ n₂) e
   have h_first : MeasurePreserving (fun g : U J ↦ g.val.val * E₁) m
       (m.map fun g : U J ↦ g.val.val * E₁) := ⟨by fun_prop, rfl⟩
   -- For each fixed `g`, multiplication by `g` preserves the volume of the further columns.
@@ -220,7 +227,7 @@ theorem map_joinCols_prod_volume (e : n₁ ⊕ n₂ ≃ n) (E₁ : Matrix ι n�
   rw [← h_swap.map_eq, Measure.map_map (by fun_prop) h_swap.measurable]
   simp [Function.comp_def, mul_joinCols]
 
-omit [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] [IsHermitianInvolution J] in
+omit [Fintype n] [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] [IsHermitianInvolution J] in
 /-- Let `E = joinCols e (E₁, E₂)` have the columns of `E₁` and `E₂`. If `m'` is carried by the
 elements that fix `E₁`, then the law of `g (E₁, g' E₂)` under `m × m'` is the law of `g E` under
 the convolution `m ∗ₘ m'`. -/
@@ -230,6 +237,7 @@ theorem map_mul_joinCols_prod_eq_map_mconv {E : Matrix ι n ℂ} {E₁ : Matrix 
     (m.prod (m'.map fun g : U J ↦ g.val.val * E₂)).map
         (fun p : U J × Matrix ι n₂ ℂ ↦ p.1.val.val * joinCols e (E₁, p.2)) =
       (m ∗ₘ m').map fun g : U J ↦ g.val.val * E := by
+  let : Fintype n := Fintype.ofEquiv (n₁ ⊕ n₂) e
   have h_prod : m.prod (m'.map fun g : U J ↦ g.val.val * E₂) =
       (m.prod m').map (Prod.map id fun g : U J ↦ g.val.val * E₂) := by
     rw [← map_prod_map _ _ measurable_id (by fun_prop), m.map_id]

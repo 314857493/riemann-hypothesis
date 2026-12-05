@@ -7,7 +7,6 @@ import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ResidueField
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import Lib.Adelic.Unitary.Defs
 public import Lib.General.LinearAlgebra.IntegralLattices
 import Lib.Adelic.Unitary.ComponentsAndBlockSums
@@ -84,6 +83,8 @@ lemma New.exists_congruenceGL_subset {E : Type*} [Field E] [NumberField E] {n : 
 
 namespace New
 
+open NumberField Ideal Subgroup stdLevel algebraMap
+
 /-!
 ## Reduction at places, principal levels and levels defined by reductions
 
@@ -103,6 +104,21 @@ lemma isIntMatrix_scaleAt_mul_iff {κ m R : Type*} [Fintype κ] [DecidableEq κ]
     IsIntMatrix O (scaleAt a o * l) ↔ (∀ j : m, a * l o j ∈ O) ∧ ∀ i ≠ o, ∀ j : m, l i j ∈ O := by
   simp only [IsIntMatrix, diagonal_mul]
   grind
+
+/-- Dividing row `o` by a unit `p` of `A` with value in `O` gives an integral matrix if and only if
+the original matrix is integral and every entry of row `o` is an `O`-multiple of `p`. -/
+lemma isIntMatrix_scaleAt_inv_mul_iff {κ m A : Type*} [Fintype κ] [DecidableEq κ] [CommRing A]
+    {O : Subring A} {p : Aˣ} (hp : p.val ∈ O) {o : κ} {l : Matrix κ m A} :
+    IsIntMatrix O (scaleAt p⁻¹.val o * l) ↔ IsIntMatrix O l ∧ ∀ j, l o j ∈ O ∙ p.val := by
+  rw [isIntMatrix_scaleAt_mul_iff]
+  constructor
+  · rintro ⟨h_div, h_other⟩
+    refine ⟨fun i j ↦ ?_, fun j ↦ mem_span_unit_iff.2 (h_div j)⟩
+    obtain rfl | hi := eq_or_ne i o
+    · simpa using mul_mem hp (h_div j)
+    · exact h_other i hi j
+  · rintro ⟨h_int, h_row⟩
+    exact ⟨fun j ↦ mem_span_unit_iff.1 (h_row j), fun i _ j ↦ h_int i j⟩
 
 variable {E : Type} [Field E] [CMType E]
 
@@ -140,7 +156,7 @@ end Filling
 
 section Levels
 
-open Function Matrix NumberField IsLocalRing Subgroup stdLevel Gf Ideal Valued algebraMap
+open Function Matrix IsLocalRing Gf Valued
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [Field E]
   [NumberField E] {w : FinPlace E} {a b : 𝓞 E}
@@ -291,7 +307,7 @@ end Levels
 
 section LevelsAtPlaces
 
-open Function NumberField IsLocalRing Subgroup stdLevel Gf Ideal algebraMap
+open Function IsLocalRing Gf
 
 variable {n ι R S E : Type*} [Fintype n] [DecidableEq n] [Field E] [NumberField E] {a : 𝓞 E}
   [IsCMField E]
@@ -334,7 +350,7 @@ def levelOf.reduction (w : ι → FinPlace E) (H : Subgroup (∀ i : ι, GL n (R
 
 lemma inf_trivialOn_le_levelOf : stdLevel E n ⊓ trivialOn n (Set.range w) ≤ levelOf w H :=
   -- An element of the left side has component `1` at each `w i`, so it reduces to `1 ∈ H`.
-  fun _ ⟨hg, h_trivial⟩ ↦ mem_levelOf.2 ⟨hg, H.ker_le_comap _ <| funext fun i ↦
+  fun _ ⟨hg, _⟩ ↦ mem_levelOf.2 ⟨hg, H.ker_le_comap _ <| funext fun i ↦
     reduceAt_eq_one_of_atPlace (by simp_all [trivialOn])⟩
 
 /-- If the integer a lies in every w_i, the principal level of a is contained in
@@ -418,19 +434,17 @@ end LevelsAtPlaces
 
 * `New.relIndex_principalLevel_le`: the principal level of `a ≠ 0` has index at most
   `N(a) ^ (n ^ 2)` in K₀.
-* `New.bijective_quot_Ô`, `New.card_Ô_quot_span`: `𝓞 / J ≃ Ô / I` when the ideal `I` of `Ô`
-  contracts to `J` and `J` contains a nonzero integer. For `a ≠ 0`, `Ô / a Ô` has `N(a)` elements.
 * Further lemmas on characters of nonarchimedean groups, on divisibility by an integer in `Ô` and
   on products of distinct places.
 -/
 
 section CongruenceLevel
 
-open Nat Circle NumberField Ideal Quotient RingOfIntegers Subgroup stdLevel algebraMap
+open Nat Circle Quotient RingOfIntegers
   IsDedekindDomain
 
 variable {E : Type*} [Field E] [NumberField E] {n : Type*} [Fintype n] [DecidableEq n]
-  {a b : 𝓞 E} {ι : Type*} [Fintype ι] {w : ι → FinPlace E}
+  {a : 𝓞 E} {ι : Type*} [Fintype ι] {w : ι → FinPlace E}
 
 /-- A continuous character χ : G → S¹ of a nonarchimedean topological group G is trivial on a
 neighbourhood of 1. -/
@@ -443,8 +457,8 @@ lemma char_eventually_eq_one {G : Type*} [Group G] [TopologicalSpace G] [Nonarch
   filter_upwards [K.mem_nhds_one] with k hk
   exact eq_one_of_forall_pow_mem_centeredArc_pi_div_two fun m _ ↦ by simpa using hK (pow_mem hk m)
 
-/-- For a finite commutative ring R, the group GL_n(R) has at most |R|^(n²) elements. -/
-lemma card_GL_le (R : Type*) [CommRing R] [Finite R] :
+/-- For a finite semiring R, the group GL_n(R) has at most |R|^(n²) elements. -/
+lemma card_GL_le (R : Type*) [Semiring R] [Finite R] :
     Nat.card (GL n R) ≤ Nat.card R ^ Fintype.card n ^ 2 :=
   (card_le_card_of_injective (β := Matrix n n R) _ Units.val_injective).trans_eq
     (by simp [Matrix, card_pi, sq, pow_mul])
@@ -472,45 +486,6 @@ lemma mem_prod_finPlace_iff (hw : w.Injective) {x : 𝓞 E} :
   -- Distinct places are coprime, so their product is their intersection.
   rw [prod_eq_iInf_of_pairwise_isCoprime fun i _ j _ hij ↦ (w i).isCoprime_of_ne _ (hw.ne hij)]
   simp
-
-/-- For integers a ≠ 0 and b of E, a divides b in Ô if and only if it does so in 𝓞_E. -/
-lemma dvd_iff_Ô (ha_ne : a ≠ 0) : (a : Ô E) ∣ b ↔ a ∣ b := by
-  have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
-  have h := FiniteAdeleRing.algebraMap_mem_completedIdeal_iff (K := E) hI (r := b)
-  simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton,
-    mem_span_singleton] at h
-  exact h
-
-/-- If an ideal I of Ô contracts to the ideal J of 𝓞_E and J contains a nonzero element a, then
-𝓞_E/J → Ô/I is bijective. -/
-lemma bijective_quot_Ô (ha_ne : a ≠ 0) {I : Ideal (Ô E)} {J : Ideal (𝓞 E)}
-    (hJ : Ideal.comap (algebraMap (𝓞 E) (Ô E)) I = J) (ha : a ∈ J) :
-    Function.Bijective (quotientMap I (algebraMap (𝓞 E) (Ô E)) hJ.ge) := by
-  refine ⟨quotientMap_injective' hJ.le, Quot.ind fun x ↦ ?_⟩
-  -- Every `x ∈ Ô` is congruent to an integer `b` modulo `a`, hence modulo `I`.
-  obtain ⟨b, hb⟩ := exists_dvd_algebraMap_sub ha_ne x
-  exact ⟨b, SModEq.sub_mem.2 (mem_of_dvd _ hb (hJ.ge ha))⟩
-
-/-- An ideal I of Ô that contains a nonzero element a of 𝓞_E is generated by its contraction to
-𝓞_E. -/
-lemma map_under_Ô (ha_ne : a ≠ 0) {I : Ideal (Ô E)} (hI : algebraMap (𝓞 E) (Ô E) a ∈ I) :
-    (under (𝓞 E) I).map (algebraMap (𝓞 E) (Ô E)) = I := by
-  refine map_comap_le.antisymm fun x hx ↦ ?_
-  -- Write `x = b - (b - x)` with `b` an integer and `a ∣ b - x`; then `b ∈ I`, as `x, a ∈ I`.
-  obtain ⟨b, h_dvd⟩ := exists_dvd_algebraMap_sub ha_ne x
-  have hb : b ∈ under (𝓞 E) I := by simpa using add_mem (mem_of_dvd _ h_dvd hI) hx
-  simpa using Ideal.sub_mem _ (mem_map_of_mem _ hb) (mem_of_dvd _ h_dvd (mem_map_of_mem _ hI))
-
-/-- For a nonzero integer a of E, the quotient Ô/aÔ has N(a) elements, where N(a) is the absolute
-norm of (a). -/
-lemma card_Ô_quot_span (ha_ne : a ≠ 0) :
-    Nat.card (Ô E ⧸ span {(a : Ô E)}) = absNorm (span {a}) := by
-  have hI : span ({a} : Set (𝓞 E)) ≠ ⊥ := span_singleton_eq_bot.not.mpr ha_ne
-  rw [Ideal.absNorm_eq_natCard]
-  have e := FiniteAdeleRing.quotientEquivQuotientCompletedIdeal (K := E) hI
-  have h := Nat.card_congr e.toEquiv.symm
-  simp only [FiniteAdeleRing.completedIdeal_def, map_span, Set.image_singleton] at h
-  exact h
 
 /-- For a CM field `E` and an integer `a` of `E`, the principal level K(a) (the g in K₀ with g -
 1 ≡ 0 mod aÔ) is the kernel of reduction K₀ → GL_n(Ô/aÔ). Here K₀ = `stdLevel E n` is G_f ∩ GL_n(Ô),

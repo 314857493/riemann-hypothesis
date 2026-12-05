@@ -253,6 +253,7 @@ private lemma charpoly_sum_kronecker_eq_of_perm {ι κ L : Type} [Fintype ι] [D
   have : Module.Finite ℝ (L →ₗ[ℤ] ℝ) := Module.Finite.of_basis γ
   rw [h_mat_b, h_mat_γ, Φ.charpoly_toMatrix, Φ.charpoly_toMatrix]
 
+omit [NeZero l] in
 /-- Let the finite `𝔽_l[Δ]`-module `V` be projective in Higman's sense: some additive `τ` has
 `∑ g, g τ g⁻¹ = 1`. Let `A` be a finitely generated `ℤ[Δ]`-module of rank at most `#Z` with real
 linear forms `Λ z` that are linearly independent over `ℝ` and permuted by `Δ` as `Z` is. Then there
@@ -320,6 +321,58 @@ section TateIndex
 
 open LinearMap Module End Polynomial Function GeneralLinearGroup IsCyclotomicExtension
 
+/-- Let `l` be prime and let `τ` be an endomorphism of an abelian group `M` with
+`1 + τ + ⋯ + τ ^ (l - 1) = 0`. Then `l` is `(τ - 1) ^ (l - 1)` times a unit of `End ℤ M`. -/
+private lemma New.Tate.exists_unit_sub_one_pow_mul_eq_natCast {M : Type} [AddCommGroup M] {l : ℕ}
+    [Fact l.Prime] {τ : End ℤ M} (hτ : ∑ i ∈ Finset.range l, τ ^ i = 0) :
+    ∃ u : (End ℤ M)ˣ, (τ - 1) ^ (l - 1) * (u : End ℤ M) = (l : End ℤ M) := by
+  have : NeZero (l : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)⟩
+  have : IsCyclotomicExtension {l} ℚ (CyclotomicField l ℚ) :=
+    CyclotomicField.isCyclotomicExtension l ℚ
+  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField l ℚ, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
+  -- The sum `1 + X + ⋯ + X ^ (l - 1)` is the minimal polynomial of `ζ`, so `M` is a
+  -- `ℤ[ζ]`-module with `ζ` acting as `τ`.
+  have minpoly_eq : cyclotomic l ℤ = minpoly ℤ hζ.toInteger := by
+    rw [cyclotomic_eq_minpoly hζ Fin.pos', ← hζ.toInteger.minpoly_coe]
+    exact congrArg (minpoly ℤ) hζ.coe_toInteger.symm
+  have minpoly_kills : aeval τ (minpoly ℤ hζ.integralPowerBasis.gen) = 0 := by
+    simpa [← minpoly_eq, cyclotomic_prime] using hτ
+  -- In `ℤ[ζ]`, `l` is associated to `(ζ - 1) ^ (l - 1)`; transport this to `End ℤ M`.
+  simpa [Associated, ← IsPrimitiveRoot.integralPowerBasis_gen] using
+    (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
+      (hζ.integralPowerBasis.lift τ minpoly_kills)
+
+/-- If `cokerKerIndex t ≠ 0` and `u` is a unit of `End ℤ N`, then `cokerKerIndex (t ^ m * u)`
+equals `cokerKerIndex t ^ m`. -/
+private lemma New.Tate.cokerKerIndex_pow_mul_unit {N : Type} [AddCommGroup N] (t : End ℤ N)
+    (ht : cokerKerIndex t ≠ 0) (u : (End ℤ N)ˣ) (m : ℕ) :
+    cokerKerIndex (t ^ m * (u : End ℤ N)) = cokerKerIndex t ^ m := by
+  -- The index is multiplicative once one factor is nonzero, and a unit has index `1`.
+  induction m with
+  | zero =>
+    have hu_eq : (u : End ℤ N) = (toLinearEquiv u).toLinearMap := rfl
+    simp [cokerKerIndex, hu_eq]
+  | succ m ih =>
+    rw [pow_succ', mul_assoc, Module.End.mul_eq_comp,
+      (cokerKerIndex_comp (t ^ m * (u : End ℤ N)) t).right (.inr ht), ih, pow_succ]
+
+/-- If `σ : End ℤ B` satisfies `σ ^ l = 1` for a prime `l`, then on `N = (σ - 1).range`
+multiplication by `l` equals `t ^ (l - 1)` times a unit of `End ℤ N`, where `t` is the restriction
+of `σ - 1` to `N`. -/
+private lemma New.Tate.exists_unit_rangeRestrict_pow_mul_eq {B : Type} [AddCommGroup B] {l : ℕ}
+    [Fact l.Prime] (σ : End ℤ B) (hσ : σ ^ l = 1) :
+    ∃ u : (End ℤ (σ - 1).range)ˣ,
+      ((σ - 1).rangeRestrict ∘ₗ (σ - 1).range.subtype) ^ (l - 1) * u = l := by
+  set N : Submodule ℤ B := (σ - 1).range
+  let σN : End ℤ N := σ.restrict (show ∀ x ∈ N, σ x ∈ N by simp [N])
+  set t : End ℤ N := (σ - 1).rangeRestrict ∘ₗ N.subtype
+  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`; so `l`
+  -- is `t ^ (l - 1)` times a unit of `End ℤ N`.
+  rw [show t = σN - 1 by ext; simp [σN, t]]
+  refine exists_unit_sub_one_pow_mul_eq_natCast ?_
+  ext ⟨_, x, hx⟩
+  simpa [σN, hσ, ← hx, pow_restrict _ _] using LinearMap.congr_fun (geom_sum_mul σ l) x
+
 /-- Tate's index formula. Let `l` be prime, let `σ ^ l = 1` on `B`, let the sequence
 `C → B → B → C` with maps `j`, `σ - 1`, `s` be exact with `j` injective, and let `s ∘ j = l`. So
 `C` is the group of fixed points of `σ`, and `s` plays the role of the norm. With
@@ -334,27 +387,9 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
   -- and `q_N = cokerKerIndex t ^ (l - 1)` since `l` is `t ^ (l - 1)` times a unit on `N`; finally
   -- `q_B = q_C * q_N` along `0 → C → B → N → 0`.
   let N : Submodule ℤ B := (σ - 1).range
-  let σN : End ℤ N := σ.restrict (show ∀ x ∈ N, σ x ∈ N by simp [N])
   let t : End ℤ N := (σ - 1).rangeRestrict ∘ₗ N.subtype
-  have : NeZero (l : ℚ) := ⟨Nat.cast_ne_zero.mpr (Nat.Prime.ne_zero Fact.out)⟩
-  have : IsCyclotomicExtension {l} ℚ (CyclotomicField l ℚ) :=
-    CyclotomicField.isCyclotomicExtension l ℚ
-  obtain ⟨ζ, hζ⟩ : ∃ ζ : CyclotomicField l ℚ, IsPrimitiveRoot ζ l := ⟨_, zeta_spec l ℚ _⟩
-  -- `1 + σ + ⋯ + σ ^ (l - 1)` kills `N`, as its product with `σ - 1` is `σ ^ l - 1 = 0`. This is
-  -- the minimal polynomial of `ζ`, so `N` is a `ℤ[ζ]`-module with `ζ` acting as `σ`.
-  have minpoly_eq : cyclotomic l ℤ = minpoly ℤ hζ.toInteger := by
-    rw [cyclotomic_eq_minpoly hζ Fin.pos', ← hζ.toInteger.minpoly_coe]
-    exact congrArg (minpoly ℤ) hζ.coe_toInteger.symm
-  have minpoly_kills : aeval σN (minpoly ℤ hζ.integralPowerBasis.gen) = 0 := by
-    ext ⟨_, x, hx⟩
-    simpa [σN, ← minpoly_eq, cyclotomic_prime, hσ, ← hx, pow_restrict _ _] using
-      LinearMap.congr_fun (geom_sum_mul σ l) x
-  -- In `ℤ[ζ]`, `l` is associated to `(ζ - 1) ^ (l - 1)`; transport this to `End ℤ N`.
-  obtain ⟨u, hu⟩ : ∃ u : (End ℤ N)ˣ, t ^ (l - 1) * u = l := by
-    rw [show t = σN - 1 by ext; simp [σN, t]]
-    simpa [Associated, ← IsPrimitiveRoot.integralPowerBasis_gen] using
-      (Rat.associated_zeta_sub_one_pow_prime _ hζ).map
-        (hζ.integralPowerBasis.lift σN minpoly_kills)
+  obtain ⟨u, hu⟩ : ∃ u : (End ℤ N)ˣ, t ^ (l - 1) * u = l :=
+    exists_unit_rangeRestrict_pow_mul_eq σ hσ
   -- Both `cokerKerIndex (s ∘ₗ j)` and `cokerKerIndex t` unfold, by `cokerKerIndex_comp`, to the
   -- index of `ker (σ - 1) + N` in `B` over the order of `ker (σ - 1) ∩ N`; the first has the extra
   -- factor `[C : s B]`.
@@ -363,17 +398,8 @@ lemma New.Tate.index_formula {B C : Type} [AddCommGroup B] [AddCommGroup C] (s :
       (cokerKerIndex_comp N.subtype (σ - 1).rangeRestrict).left]
     simp [N, ker_eq_bot.mpr hj, exact_iff.mp exact_j, exact_iff.mp exact_s, sup_comm, inf_comm]
   have ht : cokerKerIndex t ≠ 0 := right_ne_zero_of_mul (by rwa [← index_C])
-  -- The index is multiplicative once one factor is nonzero, and a unit has index `1`.
-  have index_pow_mul (m : ℕ) : cokerKerIndex (t ^ m * (u : End ℤ N)) = cokerKerIndex t ^ m := by
-    induction m with
-    | zero =>
-      have hu_eq : (u : End ℤ N) = (toLinearEquiv u).toLinearMap := rfl
-      simp [cokerKerIndex, hu_eq]
-    | succ m ih =>
-      rw [pow_succ', mul_assoc, Module.End.mul_eq_comp,
-        (cokerKerIndex_comp (t ^ m * (u : End ℤ N)) t).right (.inr ht), ih, pow_succ]
   have index_N : cokerKerIndex (l : End ℤ N) = cokerKerIndex t ^ (l - 1) := by
-    rw [← hu, index_pow_mul]
+    rw [← hu, cokerKerIndex_pow_mul_unit t ht u]
   have index_B :
       cokerKerIndex (l : End ℤ B) = cokerKerIndex (l : End ℤ C) * cokerKerIndex (l : End ℤ N) :=
     cokerKerIndex_mul_of_exact j _ hj (by simpa [exact_iff] using exact_j)
@@ -388,11 +414,19 @@ section TateNormIndex
 
 open Module Algebra MonoidHom Units Set IsGalois groupCohomology
 
+namespace New
+
+variable {K L : Type} [Field K] [Field L] [Algebra K L] [IsGalois K L]
+
+section GaloisStable
+
+variable (U : Subgroup Lˣ) (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U)
+
+include hU
+
 /-- The norm of an element of a Galois-stable subgroup `U ≤ Lˣ` is the product of its conjugates,
 so it lies in `U ∩ Kˣ`. -/
-private lemma New.norm_range_le_comap {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
-    (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U) :
+private lemma norm_range_le_comap [FiniteDimensional K L] :
     ((Units.map (norm K : L →* K)).domRestrict U).range ≤
       U.comap (Units.map (algebraMap K L : K →* L)) := by
   rintro _ ⟨y, rfl⟩
@@ -402,9 +436,7 @@ private lemma New.norm_range_le_comap {K L : Type} [Field K] [Field L] [Algebra 
 
 /-- For a Galois-stable subgroup `U ≤ Lˣ` and a generator `g` of `Gal(L/K)`, an element of `U` is
 fixed by `g` (hence by the whole Galois group) if and only if it comes from `U ∩ Kˣ`. -/
-private lemma New.exact_subgroupComap_sub_one {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
-    (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U) {g : Gal(L/K)}
+private lemma exact_subgroupComap_sub_one {g : Gal(L/K)}
     (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
     Function.Exact
       (subgroupComap (Units.map (algebraMap K L : K →* L)) U).toAdditive.toIntLinearMap
@@ -424,9 +456,7 @@ private lemma New.exact_subgroupComap_sub_one {K L : Type} [Field K] [Field L] [
 /-- For a Galois-stable subgroup `U ≤ Lˣ` with `H¹(Gal(L/K), U) = 0` and a generator `g` of
 `Gal(L/K)`, the kernel of the norm `U → U ∩ Kˣ` consists of the elements `g • w / w` with
 `w ∈ U`. -/
-private lemma New.exact_sub_one_norm {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (U : Subgroup Lˣ)
-    (hU : ∀ g' : Gal(L/K), ∀ y ∈ U, g' • y ∈ U)
+private lemma exact_sub_one_norm [FiniteDimensional K L]
     (hH1 : ∀ z : Lˣ, (∀ g' : Gal(L/K), g' • z / z ∈ U) →
       ∃ x : Kˣ, x.map (algebraMap K L) / z ∈ U)
     {g : Gal(L/K)} (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
@@ -471,13 +501,15 @@ private lemma New.exact_sub_one_norm {K L : Type} [Field K] [Field L] [Algebra K
     rw [← hz]
     simp [w, field]
 
+end GaloisStable
+
 /-- Tate's index formula for the norm `N` of a Galois extension `L / K` of prime degree `l`.
 Let `U ≤ Lˣ` be Galois-stable, `V = U ∩ Kˣ`, and suppose that every Galois-fixed class of
 `Lˣ / U` comes from `Kˣ` (by Hilbert 90 this says `H¹(Gal(L/K), U) = 0`). With
 `q_A = #(A / A ^ l) / #A[l]` and `q_V ≠ 0`, one has `[V : N U] ^ (l - 1) * q_U = q_V ^ l`. -/
-lemma New.tate_index_formula_norm {K L : Type} [Field K] [Field L] [Algebra K L]
-    [FiniteDimensional K L] [IsGalois K L] (l : ℕ) (hL : finrank K L = l) [Fact l.Prime]
-    (U : Subgroup Lˣ) (V : Subgroup Kˣ) (hV : V = U.comap (Units.map (algebraMap K L)))
+lemma tate_index_formula_norm [FiniteDimensional K L] (l : ℕ) (hL : finrank K L = l)
+    [Fact l.Prime] (U : Subgroup Lˣ) (V : Subgroup Kˣ)
+    (hV : V = U.comap (Units.map (algebraMap K L)))
     (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U)
     (hH1 : ∀ z : Lˣ, (∀ g : Gal(L/K), g • z / z ∈ U) → ∃ x : Kˣ, x.map (algebraMap K L) / z ∈ U)
     (hqV : cokerKerIndex (l : End ℤ (Additive V)) ≠ 0) :
@@ -505,5 +537,7 @@ lemma New.tate_index_formula_norm {K L : Type} [Field K] [Field L] [Algebra K L]
   exact Tate.index_formula N.toAdditive.toIntLinearMap j.toAdditive.toIntLinearMap (σ g) hqV
     pow_eq_one j_inj (exact_subgroupComap_sub_one U hU hg) (exact_sub_one_norm U hU hH1 hg)
     norm_incl
+
+end New
 
 end TateNormIndex

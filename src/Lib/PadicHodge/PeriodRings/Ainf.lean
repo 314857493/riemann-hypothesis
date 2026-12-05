@@ -1,7 +1,9 @@
 module
 
 public import TauCeti.NumberTheory.Padics.Cardinality
-import TauCeti.RingTheory.WittVector.ArtinSchreier
+import TauCeti.RingTheory.Perfectoid.Ainf
+import TauCeti.RingTheory.Perfectoid.UniformTilt.IsAlgClosed
+import TauCeti.RingTheory.WittVector.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.Complete
 public import Mathlib.FieldTheory.IsAlgClosed.Classification
 public import Mathlib.RingTheory.WittVector.Compare
@@ -20,7 +22,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Perfectoid.Cyclotomic.Basic
-import TauCeti.RingTheory.Perfectoid.Cyclotomic.SpecializationKernel
+import TauCeti.RingTheory.Perfectoid.Cyclotomic.Specialization.Kernel
 import TauCeti.RingTheory.Perfectoid.Padic
 public import Lib.PadicHodge.PeriodRings.AxTheorem
 
@@ -55,7 +57,6 @@ Notions from other files:
   f(m) with f(1) the identity and f(ab) = f(a)∘f(b).
 * `PreTilt.map` (Tau Ceti): For a ring homomorphism f: R → R', the induced ring homomorphism
   between the inverse limits of R/p and R'/p along x ↦ x^p.
-* `New.shiftDiff`: For π in R, the operator (x_j) ↦ (x_j − π x_{j+1}) on sequences in an R-module.
 * `New.Variety.IsAbsIntegrallyClosed`: A ring is absolutely integrally closed if every monic
   polynomial of positive degree over it has a root.
 * `PreTilt.untilt`: The multiplicative map x ↦ x^♯ from the tilt of a ring R to R.
@@ -232,89 +233,11 @@ lemma xi_eq_sum : xi = ∑ i ∈ Finset.range p, WittVector.teichmuller p epsRoo
 brackets denoting Teichmüller lifts. -/
 lemma xi_mul_tau : xi * tau = mu := by rw [xi_eq_sum, tau, geom_sum_mul, mu_eq, epsTilt, map_pow]
 
-/-- Let `g` be a monic polynomial of degree `d` over `O_C / p`, and let `w`, `b` be in `O^♭`. Then
-some `a` in `O^♭` is near `w`, in that `g (w.coeff n)` divides `(w - a).coeff n ^ d`, and either
-the `n`-th coordinate of `a` is a root of `g`, or `d = 0` and `a = b`. -/
-lemma OFlat.exists_coeff_root_near (n : ℕ) (w : OFlat) {d : ℕ} (b : OFlat) {g : (ModP OC p)[X]}
-    (hg : IsMonicOfDegree g d) :
-    ∃ a : OFlat, ((d = 0 ∧ a = b) ∨ g.IsRoot (a.coeff n)) ∧
-      g.eval (w.coeff n) ∣ (w - a).coeff n ^ d := by
-  induction d generalizing b g with
-  | zero =>
-    -- a monic polynomial of degree `0` is `1`; take `a = b`
-    obtain rfl : g = 1 := by simpa using hg
-    exact ⟨b, .inl ⟨rfl, rfl⟩, by simp⟩
-  | succ d ih =>
-    obtain ⟨h_deg, h_monic⟩ := hg
-    -- Split off a root: monic polynomials of positive degree over `O_C / p` have roots, so its
-    -- Frobenius is onto and every element is the `n`-th coordinate of some `b`.
-    have h_aic : IsAbsIntegrallyClosed (OC ⧸ Ideal.span {(p : OC)}) := .of_surjective mk_surjective
-    obtain ⟨r, hr⟩ := h_aic.exists_root g h_monic (by omega)
-    obtain ⟨b, rfl⟩ : ∃ b : OFlat, b.coeff n = r := coeff_surjective (h_aic.exists_pow_eq p) n r
-    obtain ⟨q, rfl⟩ : X - C (b.coeff n) ∣ g := dvd_iff_isRoot.mpr hr
-    -- By induction `q` has a root `a` near `w` (or `d = 0` and `a = b`).
-    obtain ⟨a, ha, h_dvd⟩ :=
-      ih b ((isMonicOfDegree_X_sub_one _).of_mul_left ⟨by omega, h_monic⟩)
-    have h_eval :
-        ((X - C (b.coeff n)) * q).eval (w.coeff n) ∣ (w - b).coeff n * (w - a).coeff n ^ d := by
-      simpa [← map_sub] using mul_dvd_mul_left _ h_dvd
-    -- Both `b` and `a` give roots of `(X - b) * q`.
-    have h_root_a : ((X - C (b.coeff n)) * q).IsRoot (a.coeff n) := by
-      obtain ⟨-, rfl⟩ | h_root := ha
-      · simp
-      · simp [h_root.eq_zero]
-    -- As `OFlat` is a valuation ring, keep whichever of `a`, `b` is nearer to `w`.
-    obtain h_near | h_near : w - a ∣ w - b ∨ w - b ∣ w - a := dvd_total (w - a) (w - b)
-    · exact ⟨b, .inr (by simp), by grw [h_eval, h_near, pow_succ']⟩
-    · exact ⟨a, .inr h_root_a, by grw [h_eval, h_near, pow_succ']⟩
-
-/-- The sequence `s` with `s 0 = 0` and `s (m + 1) = a m (s m)`, for a family of maps `a m` of
-`O^♭`. -/
-private def OFlat.iterateSeq (a : ℕ → OFlat → OFlat) : ℕ → OFlat
-  | 0 => 0
-  | m + 1 => a m (OFlat.iterateSeq a m)
-
-private lemma OFlat.coeff_add_pow_pow (x : OFlat) (m n : ℕ) :
-    x.coeff (m + n) ^ p ^ n = x.coeff m := coeffMonoidHom_pow_p_pow' x m n
-
-/-- The tilt O^♭ is absolutely integrally closed: every monic polynomial of positive degree over
-it has a root. The root is built coordinate by coordinate from roots modulo `p`. -/
+/-- The tilt `O^♭` is absolutely integrally closed: every monic polynomial of positive degree over
+it has a root. -/
 lemma OFlat.isAbsIntegrallyClosed : IsAbsIntegrallyClosed OFlat := by
-  refine ⟨fun f hf h_deg ↦ ?_⟩
-  -- Choose `s (m + 1)` near `s m` such that `f (s (m + 1))` has `m`-th coordinate `0`. The root has
-  -- as its `n`-th coordinate that of `s (n + d + 1)`, where `d` is the degree of `f`.
-  set d : ℕ := f.natDegree
-  have key (n : ℕ) (w : OFlat) :
-      ∃ a : OFlat, (f.eval a).coeff n = 0 ∧ (f.eval w).coeff n ∣ (w - a).coeff n ^ d := by
-    simpa [hf.natDegree_map, d, h_deg.ne'] using
-      exists_coeff_root_near n w 0 ⟨rfl, hf.map (coeff n)⟩
-  choose a h_root h_near using key
-  let s : ℕ → OFlat := OFlat.iterateSeq a
-  have h_s_succ (m : ℕ) : s (m + 1) = a m (s m) := rfl
-  have h_root_s (m : ℕ) : (f.eval (s (m + 1))).coeff m = 0 := by rw [h_s_succ, h_root]
-  have h_near_s (m : ℕ) : (f.eval (s m)).coeff m ∣ (s m - s (m + 1)).coeff m ^ d := by
-    rw [h_s_succ]
-    exact h_near m (s m)
-  -- with `m = n + d`, the `(m + 1)`-th coordinate of `s (m + 1) - s (m + 2)` is killed by the power
-  -- `d * p`, so by the power `p ^ (d + 1)`, which moves it `d + 1` coordinates down
-  have h_stable (n : ℕ) : (s (n + d + 1) - s (n + d + 2)).coeff n = 0 := by
-    set δ : OFlat := s (n + d + 1) - s (n + d + 2)
-    refine zero_dvd_iff.mp ?_
-    calc
-      0 = (f.eval (s (n + d + 1))).coeff (n + d + 1) ^ p := by rw [PreTilt.coeff_pow_p, h_root_s]
-      _ ∣ (δ.coeff (n + d + 1) ^ d) ^ p := pow_dvd_pow_of_dvd (h_near_s (n + d + 1)) p
-      _ ∣ (δ.coeff (n + d + 1) ^ p ^ d) ^ p := by grw [← Nat.lt_pow_self out]
-      _ = δ.coeff n := by rw [← pow_mul, ← pow_succ, add_assoc, coeff_add_pow_pow]
-  have h_compat (n : ℕ) : (s (n + 1 + d + 1)).coeff (n + 1) ^ p = (s (n + d + 1)).coeff n := by
-    rw [PreTilt.coeff_pow_p, add_right_comm n 1, eq_comm, ← sub_eq_zero, ← map_sub, h_stable]
-  let root : OFlat := ⟨fun n ↦ (s (n + d + 1)).coeff n, h_compat⟩
-  refine ⟨root, Perfection.ext fun n ↦ ?_⟩
-  -- the `n`-th coordinate of the root is that of `s (n + d + 1)`, and the `n`-th coordinate of
-  -- `f (s (n + d + 1))` is a power of the `(n + d)`-th one, which is `0`
-  calc (f.eval root).coeff n
-    _ = (f.eval (s (n + d + 1))).coeff n := by simp only [← eval₂_hom]; rfl
-    _ = (f.eval (s (n + d + 1))).coeff (n + d) ^ p ^ d := (coeff_add_pow_pow _ n d).symm
-    _ = (0 : OFlat).coeff n := by simp [h_root_s, NeZero.ne p]
+  have hp_nonunit : Fact ¬IsUnit (p : OC) := inferInstance
+  exact ⟨(@PreTilt.instIsAbsolutelyIntegrallyClosed p _ ℂ_[p] _ _ _ hp_nonunit _).exists_root⟩
 
 variable {A R N S : Type*} [CommRing A] [MulSemiringAction FrobGal A] [SMul N A] [CommRing R]
   [CharP R p] [CommRing S] {M : Type*} [Monoid M] (n : ℕ) (g : Gp p) (x : OFlat)
@@ -467,20 +390,21 @@ applies the residue map O^♭ → k to each Witt coordinate. -/
 noncomputable def toWittResidue : Ainf →ₐ[ℤ_[p]] WittVector p (ResidueField OFlat) :=
   ⟨map (residue OFlat), wittVector_map_algebraMap (residue OFlat)⟩
 
-variable {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p] {a c : WittVector p k}
+variable {k : Type*} [CommRing k] [CharP k p] {a c : WittVector p k}
 
 /-! ### Witt vectors over a perfect ring: lifting from the reduction modulo `p` -/
+
+/-- A Witt vector `a` in W(k), for `k` of characteristic `p`, is a unit if and only if its zeroth
+coordinate is a unit in k. -/
+lemma Ainf.isUnit_iff_isUnit_constantCoeff : IsUnit a ↔ IsUnit (constantCoeff a) :=
+  ⟨fun h ↦ h.map constantCoeff, fun h ↦ ⟨mkUnit h.unit_spec.symm, rfl⟩⟩
+
+variable [PerfectRing k p]
 
 /-- For k perfect of characteristic p, the prime p divides a Witt vector `a` in W(k) if and only
 if its zeroth coordinate vanishes. -/
 lemma Witt.p_dvd_iff : ↑p ∣ a ↔ constantCoeff a = 0 := by
   simp [← Ideal.mem_span_singleton, ← ker_constantCoeff]
-
-omit [PerfectRing k p] in
-/-- A Witt vector `a` in W(k), for `k` of characteristic `p`, is a unit if and only if its zeroth
-coordinate is a unit in k. -/
-lemma Ainf.isUnit_iff_isUnit_constantCoeff : IsUnit a ↔ IsUnit (constantCoeff a) :=
-  ⟨fun h ↦ h.map constantCoeff, fun h ↦ ⟨mkUnit h.unit_spec.symm, rfl⟩⟩
 
 open Ideal Period.Witt Function RingHom PadicComplex Pi OFlat NeZero Fact SModEq IsUltrametricDist
 
@@ -595,7 +519,7 @@ instance : FaithfulSMul ℤ_[p] (WittVector p k) := by
 
 /-- Let c ∈ A_inf with θ(c) = 0, and let c₀ ∈ O^♭ be its reduction modulo p. If c₀^♯ divides p
 in the integers of C_p, then c generates the kernel of θ. -/
-lemma dvd_of_theta_eq_zero_of_untilt_dvd {c a : Ainf} (hc : theta c = 0)
+lemma dvd_of_theta_eq_zero_of_untilt_dvd (hc : theta c = 0)
     (hc_dvd : (constantCoeff c).untilt ∣ (p : OC)) (ha : theta a = 0) :
     c ∣ a := by
   -- Apply `dvd_of_mem_of_constantCoeff_dvd` to the ideal `ker θ`, saturated for `p` as `p ≠ 0` in
@@ -755,61 +679,34 @@ zero. -/
 /-- The zeroth Witt coefficient of `ξ`, its reduction modulo `p`, is nonzero. -/
 lemma constantCoeff_xi_ne_zero : constantCoeff xi ≠ 0 := not_p_dvd_xi ∘ Witt.p_dvd_iff.mpr
 
+namespace OFlat
+
 /-- In `O^♭` every non-zero element divides a power of any given non-unit. -/
-lemma OFlat.exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n : ℕ, t ∣ u ^ n := by
-  -- Units, zero and divisibility in `OFlat` can be read on the untilts in `OC`.
-  simp_all [OFlat, ← zero_dvd_iff, ← PreTilt.untilt_dvd_untilt_iff, OC.exists_dvd_pow,
-    ← theta_teichmuller, isUnit_iff_dvd_one]
+lemma exists_dvd_pow {u : OFlat} (hu : ¬IsUnit u) (ht : t ≠ 0) : ∃ n : ℕ, t ∣ u ^ n := by
+  have hp_nonunit : Fact ¬IsUnit (p : OC) := inferInstance
+  have hcomplete : IsAdicComplete (span {(p : OC)}) OC := inferInstance
+  exact @PreTilt.exists_dvd_pow_of_not_isUnit p _ ℂ_[p] _ _ hp_nonunit hcomplete u t hu ht
 
 /-! ### Adic separation of `O^♭` and divisibility by `μ` and `τ` -/
 
-/-- If `t ∈ O^♭` is not a unit, then each coordinate `PreTilt.coeff k t` of `t` in `O_C / p` is
-nilpotent. -/
-lemma OFlat.exists_pow_coeff_eq_zero (h : ¬IsUnit t) (k : ℕ) :
-    ∃ N : ℕ, PreTilt.coeff k t ^ N = 0 := by
-  -- The untilt of a nonunit is a nonunit, so a power of it is divisible by `p`.
-  have h_untilt : ¬IsUnit t.untilt := by
-    simpa [OFlat, isUnit_iff_dvd_one, ← PreTilt.untilt_dvd_untilt_iff] using h
-  obtain ⟨N, hN⟩ := OC.exists_dvd_pow h_untilt
-    (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero)
-  have h_zero : PreTilt.coeff 0 t ^ N = 0 := by
-    rw [← PreTilt.mk_untilt_eq_coeff_zero, ← map_pow (Ideal.Quotient.mk _)]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hN)
-  -- The `p ^ k`-th power of coordinate `k` is the zeroth coordinate.
-  have h_pow : PreTilt.coeff k t ^ p ^ k = PreTilt.coeff 0 t := by
-    simpa only [zero_add, iterate_frobenius, map_pow] using
-      (PreTilt.coeff_iterate_frobenius 0 k t)
-  exact ⟨p ^ k * N, by rwa [pow_mul, h_pow]⟩
-
 /-- The tilt is complete for a nonunit: a power has vanishing zeroth coordinate and defines
 the same adic topology. -/
-lemma OFlat.isAdicComplete_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
+lemma isAdicComplete_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
     IsAdicComplete (span {t}) OFlat := by
-  obtain ⟨n, hn⟩ := exists_pow_coeff_eq_zero h 0
-  have : IsAdicComplete (span {t} ^ (n + 1)) OFlat := by
-    rw [span_singleton_pow]
-    apply Perfection.isAdicComplete_span_singleton_of_coeff_zero_eq_zero
-    change PreTilt.coeff 0 (t ^ (n + 1)) = 0
-    rw [map_pow, pow_succ, hn, zero_mul]
-  exact .of_pow_le_of_pow_le (I := span {t} ^ (n + 1)) (k := n + 1) (l := 1)
-    le_rfl ((pow_one _).trans_le (Ideal.pow_le_self n.succ_ne_zero))
+  have hp_nonunit : Fact ¬IsUnit (p : OC) := inferInstance
+  have hcomplete : IsAdicComplete (span {(p : OC)}) OC := inferInstance
+  exact @PreTilt.isAdicComplete_span_singleton_of_not_isUnit p _ ℂ_[p] _ _ hp_nonunit hcomplete
+    (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) t h
 
 /-- If `t ∈ O^♭` is not a unit, then `O^♭` is `t`-adically separated. -/
-lemma OFlat.isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
+lemma isHausdorff_span_singleton_of_not_isUnit (h : ¬IsUnit t) :
     IsHausdorff (span {t}) OFlat :=
   (isAdicComplete_span_singleton_of_not_isUnit h).toIsHausdorff
 
-/-- If `t ∈ O^♭` is not a unit, then the map `(x_j) ↦ (x_j - t x_{j+1})` on sequences in `O^♭` is
-surjective. -/
-lemma OFlat.shiftDiff_surjective_of_not_isUnit (h : ¬IsUnit t) :
-    Surjective (shiftDiff OFlat t) := by
-  have : IsAdicComplete (span {t}) OFlat := isAdicComplete_span_singleton_of_not_isUnit h
-  -- AdicCompletion gives the shift-difference map on a t-adically complete module as surjective.
-  exact (inferInstance : Fact (shiftDiff OFlat t).Surjective).out
+end OFlat
 
 /-- If a ∈ A_inf satisfies θ(φ^j a) = 0 for all j ≥ 0, then μ divides a in A_inf. -/
-lemma mu_dvd_of_theta_frobEnd {a : Ainf} (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0) :
-    mu ∣ a := by
+lemma mu_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j] a) = 0) : mu ∣ a := by
   have hε : IsPrimitiveRoot
       (PreTilt.untilt ((frobeniusEquiv OFlat p).symm epsTilt)) p := by
     rw [frobeniusEquiv_symm_epsTilt]
@@ -848,12 +745,9 @@ lemma Ainf.prime_p : Prime (p : Ainf) :=
 /-- If `p` does not divide `δ`, every non-unit of `A_inf` lies in the radical of `(p, δ)`. -/
 lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :
     a ∈ radical (span {↑p, δ}) := by
-  -- The constant coefficient `a₀` of `a` is a non-unit of `O^♭` and that of `δ` is not zero, so
-  -- `δ₀ ∣ a₀ ^ n` for some `n`, which says `a ^ n ∈ (p, δ)`.
-  have h_a0 : ¬IsUnit (constantCoeff a) := mt isUnit_iff_isUnit_constantCoeff.mpr h
-  have h_δ0 : constantCoeff δ ≠ 0 := mt p_dvd_iff.mpr hδ
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, constantCoeff δ ∣ constantCoeff a ^ n := OFlat.exists_dvd_pow h_a0 h_δ0
-  exact ⟨n, by rwa [mem_span_pair_iff, map_pow]⟩
+  have hp_nonunit : Fact ¬IsUnit (p : OC) := inferInstance
+  have hcomplete : IsAdicComplete (span {(p : OC)}) OC := inferInstance
+  exact @PreTilt.mem_radical_span_pair_of_not_dvd p _ ℂ_[p] _ _ hp_nonunit hcomplete δ a hδ h
 
 /-- For every `n : ℕ` and `x ∈ A_inf` the equation `φ c - ξ ^ n * c = x` has a solution `c ∈ A_inf`,
 by the Artin–Schreier–Witt equations over the absolutely integrally closed ring `O^♭`. -/
@@ -908,25 +802,6 @@ lemma dvd_of_forall_exists_sub_mem_span_pow (ha : ¬IsUnit a) (hc : ¬IsUnit c) 
     have h_δx : δ * x ∈ span {↑(p ^ m), δ} := mul_mem_right x _ (subset_span (by simp))
     exact (Submodule.sub_mem_iff_left _ h_δx).mp (hN hx)
 
-/-- For a non-unit `a`, the map `(x j) ↦ (x j - a * x (j + 1))` on sequences in `A_inf` is onto. -/
-lemma Ainf.shiftDiff_surjective (h : ¬IsUnit a) : Surjective (shiftDiff Ainf a) := by
-  -- View sequences in `Ainf` as Witt vectors over `ℕ → OFlat`. TauCeti lifts the solution of
-  -- the shift equation modulo `p` from `OFlat.shiftDiff_surjective_of_not_isUnit`.
-  intro b
-  have h_perfect : PerfectRing (ℕ → OFlat) p := ⟨(bijective_frobenius _ p).comp_left⟩
-  let shift : (ℕ → OFlat) →+* (ℕ → OFlat) := .pi fun n ↦ evalRingHom _ (n + 1)
-  have h_mod_p : Surjective (shiftDiff OFlat (constantCoeff a)) :=
-    OFlat.shiftDiff_surjective_of_not_isUnit (mt isUnit_iff_isUnit_constantCoeff.mpr h)
-  -- the Witt vector over `ℕ → O^♭` whose `i`-th coordinate is `n ↦ (b n).coeff i`
-  let B : WittVector p (ℕ → OFlat) := WittVector.mk p fun i n ↦ (b n).coeff i
-  obtain ⟨y, hy⟩ := WittVector.surjective_map_sub_mul_map
-    (algebraMap Ainf (WittVector p (ℕ → OFlat)) a) 1 shift h_mod_p B
-  -- the components of the solution `y` form the required sequence
-  refine ⟨fun n ↦ y.map (evalRingHom _ n), funext fun n ↦ ?_⟩
-  -- the `n`-th component of `hy` is the `n`-th equation `y n - a * y (n + 1) = b n`; the two sides
-  -- agree only after unfolding `WittVector.map` coordinatewise, hence `using!`
-  simpa [B] using! congrArg (WittVector.map (evalRingHom _ n)) hy
-
 /-- `ξ` is a prime element of `A_inf`: it generates the kernel of `θ`, whose target `O_C` is a
 domain. -/
 lemma Ainf.prime_xi : Prime xi :=
@@ -954,30 +829,17 @@ lemma smul_xi_mem_span : m • xi ∈ span {↑p, xi} := by
 topology of the ideal (a, c). -/
 lemma Ainf.isAdicComplete_span_pair (ha : ¬IsUnit a) (hc : ¬IsUnit c) :
     IsAdicComplete (span {a, c}) Ainf := by
-  -- Limits exist because `shiftDiff` is onto for both generators.
-  refine { isPrecomplete_of_shiftDiff_surjective
-    (shiftDiff_surjective ha) (shiftDiff_surjective hc) with haus' := fun x hx ↦ ?_ }
-  -- Separation: write a nonzero `x` in all powers of `(a, c)` as `p ^ n * y` with `p ∤ y`.
-  by_contra hx₀
-  obtain ⟨n, y, hy, rfl⟩ : ∃ (n : ℕ) (y : Ainf), y.coeff 0 ≠ 0 ∧ x = ↑p ^ n * y :=
-    exists_eq_pow_p_mul x hx₀
-  have hy_p : ¬↑p ∣ y := by rwa [p_dvd_iff]
-  have hδ : ¬↑p ∣ xi * y := prime_p.not_dvd_mul not_p_dvd_xi hy_p
-  -- `0` approximates `x` to every order, so any `δ` with `p ∤ δ` divides `x`; take `δ = ξ * y`
-  have h_mem (m : ℕ) : ↑p ^ n * y - xi * y * 0 ∈ span {a, c} ^ m := by simpa [zero] using hx m
-  have h_dvd : xi * y ∣ ↑p ^ n * y := dvd_of_forall_exists_sub_mem_span_pow ha hc hδ fun m ↦
-    ⟨0, h_mem m⟩
-  -- cancelling `y` gives `ξ ∣ p ^ n`, that is `θ (p ^ n) = 0`, which is false
-  have h_xi : xi ∣ ↑p ^ n := (mul_dvd_mul_iff_right (right_ne_zero_of_mul hx₀)).mp h_dvd
-  have h_theta : theta (↑p ^ n) = 0 := theta_eq_zero_iff_xi_dvd.mpr h_xi
-  exact pow_ne_zero n (NeZero.ne (p : OC)) (by simpa using h_theta)
+  have hp_nonunit : Fact ¬IsUnit (p : OC) := inferInstance
+  have hcomplete : IsAdicComplete (span {(p : OC)}) OC := inferInstance
+  exact @PreTilt.isAdicComplete_span_pair_of_not_isUnit p _ ℂ_[p] _ _ hp_nonunit hcomplete
+    (Nat.cast_ne_zero.mpr (Fact.out : Nat.Prime p).ne_zero) a c ha hc
 
 lemma Ainf.isAdicComplete_span_singleton (h : ¬IsUnit a) : IsAdicComplete (span {a}) Ainf := by
   simpa using isAdicComplete_span_pair h h
 
 /-- `A_inf` is complete and separated for the `(p, ξ)`-adic topology. -/
 instance : IsAdicComplete (span {↑p, xi}) Ainf :=
-  Ainf.isAdicComplete_span_pair prime_p.not_isUnit prime_xi.not_isUnit
+  Ainf.isAdicComplete_span_pair Ainf.prime_p.not_isUnit prime_xi.not_isUnit
 
 end ThetaKernel
 

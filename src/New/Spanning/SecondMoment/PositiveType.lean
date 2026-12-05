@@ -3,6 +3,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Mathlib.Analysis.InnerProductSpace.TensorProduct
 public import Lib.General.LinearAlgebra.IntegralLattices
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.RepresentationTheory.SingularMinor
 
 /-!
@@ -50,11 +51,8 @@ lemma card_mul_sum_det_eq_zero_le [DecidableEq m] [Fintype k] [DecidableEq k] (�
         Fintype.card k ^ Fintype.card m * √(Fintype.card k ^ Fintype.card n) * Y := by
   have h_row (g : GL n k) (x : n → k) :
       x ᵥ* (g : Matrix n n k) = x ↔ x = invTransposeGL g • x := by
-    have hinv : (invTransposeGL g • x) = x ᵥ* (g⁻¹ : Matrix n n k) := by
-      simp [invTransposeGL, transposeGL, Units.smul_def, mulVec_transpose]
-    rw [hinv]
-    exact ⟨fun h ↦ by simpa [vecMul_vecMul] using congrArg (· ᵥ* (g⁻¹ : Matrix n n k)) h,
-      fun h ↦ by simpa [vecMul_vecMul] using congrArg (· ᵥ* (g : Matrix n n k)) h⟩
+    simpa [invTransposeGL_apply, Units.smul_def, mulVec_transpose] using
+      GeneralLinearGroup.vecMul_eq_iff_eq_vecMul_inv g x x
   simpa only [Nat.cast_pow] using TauCeti.PositiveType.card_mul_sum_det_eq_zero_le π A₀ A₁ hΘ hu hY
     (fun v hv ↦ by simpa only [Units.smul_def, Matrix.smul_eq_mulVec, eq_comm] using h_fix₀ v hv)
     (fun v hv ↦ by simpa only [h_row] using h_fix₁ v hv)

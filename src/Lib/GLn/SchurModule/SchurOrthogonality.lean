@@ -102,9 +102,8 @@ open NumberField Space in
 (κ, e), through its components at the infinite places and `New.conjWeylRep`. A component acts
 through its entrywise conjugate, which for signs all 1 is its inverse transpose. -/
 @[simps! -isSimp apply]
-def Space.weightRep {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
-    (κ : InfinitePlace E → ℕ → ℕ) (e : InfinitePlace E → ℤ) {s : n → ℤˣ}
-    (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
+def Space.weightRep {E : Type} [Field E] [CMType E] (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) (V : Space E n s) : Representation ℂ (U V.J) (WeylIndex n κ → ℂ) :=
   (conjWeylRep κ e).comp ((MonoidHom.fst (InfinitePlace E → USign s) (Gf E n)).comp V.ratEmbed)
 
 /-! ### Highest vector and Harish-Chandra parameter -/
@@ -193,16 +192,22 @@ open MeasureTheory Matrix ComplexConjugate Finset Fintype Fin Norms.Operator New
 
 namespace New
 
-variable {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
+variable {Φ n : Type} [Fintype Φ] [Fintype n]
   {κ : Φ → ℕ → ℕ} {e : Φ → ℤ} {l : Φ → n → ℤ} {s : n → ℤˣ}
 
-/-- The index type `WeylIndex n κ` is never empty: it indexes the coordinates of a vector of norm
-one. -/
-instance : Nonempty (WeylIndex n κ) := by
-  by_contra! h_empty
-  simpa [weylNormSq] using weylNormSq_weylEval_permArray (κ := κ) (rowEquivFin fun _ ↦ n)
+/-- For injective l, the position in decreasing order is a bijection onto {0, …, |n| − 1}, and
+that for −l is the reversed one. -/
+lemma exists_equiv_decreasingPosition {l : n → ℤ} (hl : l.Injective) :
+    ∃ e : n ≃ Fin (Fintype.card n), ∀ a : n,
+      decreasingPosition l a = e a ∧ decreasingPosition (-l) a = (e a).rev := by
+  -- Enumerate `n` by `e` in the decreasing order of `l`; then `a` indices precede `e a` and
+  -- `card n - 1 - a` follow it.
+  obtain ⟨e, he⟩ : ∃ e : Fin (card n) ≃ n, ∀ a b, l (e b) < l (e a) ↔ a < b := by
+    simpa using exists_equiv_fin_lt_iff (neg_injective.comp hl)
+  refine ⟨e.symm, e.forall_congr_right.1 fun a ↦ ?_⟩
+  simp [decreasingPosition, card_filter, ← e.sum_comp, filter_gt_eq_Iio, he, filter_lt_eq_Ioi,
+    Nat.sub_sub, add_comm 1]
 
-omit [DecidableEq Φ] [DecidableEq n] in
 /-- For any integer labels `l w : n → ℤ` of the rows at each place `w`, `highestVector κ l` is the
 complex evaluation vector of weight `κ` at the array whose block `w` has entry 1 in row `a` exactly
 at column `#{j : l w j > l w a}`, and 0 elsewhere. This highest vector has real (integer)
@@ -211,6 +216,14 @@ lemma star_highestVector : star (highestVector κ l) = highestVector κ l := by
   refine (star_weylEval _).trans ?_
   rcongr
   simp [permArray]
+
+variable [DecidableEq Φ] [DecidableEq n]
+
+/-- The index type `WeylIndex n κ` is never empty: it indexes the coordinates of a vector of norm
+one. -/
+instance : Nonempty (WeylIndex n κ) := by
+  by_contra! h_empty
+  simpa [weylNormSq] using weylNormSq_weylEval_permArray (κ := κ) (rowEquivFin fun _ ↦ n)
 
 /-- The form `gramForm` is hermitian: swapping the arguments conjugates the value. -/
 lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ :=
@@ -224,20 +237,6 @@ lemma ext_gramForm_left {ξ η : WeylIndex n κ → ℂ}
     rw [← gramForm_apply, map_sub, h, sub_self]
   by_contra h_ne
   exact (weylGramOver_posDef.dotProduct_mulVec_pos (sub_ne_zero.2 h_ne)).ne' h_self
-
-omit [DecidableEq n] in
-/-- For injective l, the position in decreasing order is a bijection onto {0, …, |n| − 1}, and
-that for −l is the reversed one. -/
-lemma exists_equiv_decreasingPosition {l : n → ℤ} (hl : l.Injective) :
-    ∃ e : n ≃ Fin (Fintype.card n), ∀ a : n,
-      decreasingPosition l a = e a ∧ decreasingPosition (-l) a = (e a).rev := by
-  -- Enumerate `n` by `e` in the decreasing order of `l`; then `a` indices precede `e a` and
-  -- `card n - 1 - a` follow it.
-  obtain ⟨e, he⟩ : ∃ e : Fin (card n) ≃ n, ∀ a b, l (e b) < l (e a) ↔ a < b := by
-    simpa using exists_equiv_fin_lt_iff (neg_injective.comp hl)
-  refine ⟨e.symm, e.forall_congr_right.1 fun a ↦ ?_⟩
-  simp [decreasingPosition, card_filter, ← e.sum_comp, filter_gt_eq_Iio, he, filter_lt_eq_Ioi,
-    Nat.sub_sub, add_comm 1]
 
 /-- For each vector `ξ`, the map `g ↦ conjWeylRep κ e g ξ` is continuous on the product of unitary
 groups of signs `s`. -/
@@ -253,25 +252,25 @@ lemma continuous_conjWeylRep (ξ : WeylIndex n κ → ℂ) :
 /-- For matrix representations S, R of a compact group with a Haar measure ν and a matrix M such
 that g ↦ S(g)MR(g⁻¹) is continuous, there is B with BR(y) = S(y)B for all y and ∫ L(S(g) M R(g⁻¹))
 dν = L(B) for every linear L. -/
-lemma exists_intertwining_mean {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-    [CompactSpace G] [MeasurableSpace G] [BorelSpace G] (ν : Measure G) [Measure.IsHaarMeasure ν]
-    (S : G →* Matrix Φ Φ ℂ) (R : G →* Matrix n n ℂ) (M : Matrix Φ n ℂ)
+lemma exists_intertwining_mean {𝕜 G : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [CompactSpace G] [MeasurableSpace G] [BorelSpace G] (ν : Measure G)
+    [Measure.IsHaarMeasure ν] (S : G →* Matrix Φ Φ 𝕜) (R : G →* Matrix n n 𝕜) (M : Matrix Φ n 𝕜)
     (h_cont : Continuous fun g : G ↦ S g * M * R g⁻¹) :
-    ∃ B : Matrix Φ n ℂ,
+    ∃ B : Matrix Φ n 𝕜,
       (∀ y : G, B * R y = S y * B) ∧
-      ∀ L : Matrix Φ n ℂ →ₗ[ℂ] ℂ, ∫ g : G, L (S g * M * R g⁻¹) ∂ν = L B := by
-  let B : Matrix Φ n ℂ := ∫ g, S g * M * R g⁻¹ ∂ν
+      ∀ L : Matrix Φ n 𝕜 →ₗ[𝕜] 𝕜, ∫ g : G, L (S g * M * R g⁻¹) ∂ν = L B := by
+  let B : Matrix Φ n 𝕜 := ∫ g, S g * M * R g⁻¹ ∂ν
   -- Linear maps commute with the integral of a continuous function on a compact group.
-  have h_lin (L : Matrix Φ n ℂ →ₗ[ℂ] Matrix Φ n ℂ) : ∫ g, L (S g * M * R g⁻¹) ∂ν = L B :=
+  have h_lin (L : Matrix Φ n 𝕜 →ₗ[𝕜] Matrix Φ n 𝕜) : ∫ g, L (S g * M * R g⁻¹) ∂ν = L B :=
     L.toContinuousLinearMap.integral_comp_comm DiscreteSeries.integrable_of_compactSpace
   refine ⟨B, fun y ↦ ?_,
     fun L ↦ L.toContinuousLinearMap.integral_comp_comm DiscreteSeries.integrable_of_compactSpace⟩
   -- Substitute `y * g` for `g`: then `S y` comes out on the left and `R y⁻¹ * R y` cancels.
   calc
-    B * R y = ∫ g, S g * M * R g⁻¹ * R y ∂ν := (h_lin (mulRightLinearMap _ ℂ (R y))).symm
+    B * R y = ∫ g, S g * M * R g⁻¹ * R y ∂ν := (h_lin (mulRightLinearMap _ 𝕜 (R y))).symm
     _ = ∫ g, S (y * g) * M * R (y * g)⁻¹ * R y ∂ν := (integral_mul_left_eq_self _ y).symm
     _ = ∫ g, S y * (S g * M * R g⁻¹) ∂ν := by simp [Matrix.mul_assoc, ← R.map_mul y⁻¹]
-    _ = S y * B := h_lin (mulLinearMap ℂ (S y))
+    _ = S y * B := h_lin (mulLinearMap 𝕜 (S y))
 
 /-- The function `weightMinors` for the weight `c + ∑ h ∈ t, k h • 1_{p < h}` at an invertible
 matrix `x`: `x.det ^ c` times the product of the principal minors on `{i | p i < h}` to the powers

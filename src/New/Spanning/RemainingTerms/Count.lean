@@ -118,6 +118,40 @@ def boundedDiscNearPairs (l : ℕ) (c c' : S.Classes) : Set (S.G E × S.G E) :=
     finrank E (commonLink q.1 q.2) + l = 𝔰.k ∧
     S.pairDiscriminant c c' q.1 q.2 ≤ S.discriminantBound}
 
+section AdmissibleCount
+
+variable [S.IsAdmissible]
+
+section FixedRank
+
+variable {c : S.Classes} {r l : ℕ} (hl_le : l ≤ 𝔰.n ^ 3) (h_rank : r + l = 𝔰.k)
+include hl_le h_rank
+
+/-- For admissible filling data `S` of shape `𝔰` over a CM field `E` with a primitive 5040th root
+of unity, a class `c`, a label `t` in `S.reducedImage besselS`, and a bounded-discriminant lattice
+`L` in `S.ClassBoundedDiscLattice c r` of rank `r` and corank `l ≤ 𝔰.n ^ 3` (`r + l = 𝔰.k`), the
+square of the set of near terms of class `c` and label `t` whose lattice `S.termLattice` contains
+`L` has cardinality at most `S.tailScale`. -/
+private lemma encard_prod_nearTerms_le (t : S.reducedImage besselS)
+    (L : S.ClassBoundedDiscLattice c r) :
+    (({p : S.Classes × S.G E | S.IsNearTermAt c t p ∧ L.val ≤ S.termLattice c p.1 p.2} ×ˢ
+        {p : S.Classes × S.G E | S.IsNearTermAt c t p ∧ L.val ≤ S.termLattice c p.1 p.2}).encard :
+      ℝ≥0∞) ≤ ENNReal.ofReal S.tailScale := by
+  obtain ⟨L, hL, h_le, h_disc⟩ := L
+  let termsOverL : Set (S.Classes × S.G E) :=
+    {p | S.IsNearTermAt c t p ∧ L ≤ S.termLattice c p.1 p.2}
+  let exponent : ℕ := 2000 * 𝔰.n ^ 6 * (l + 1) * numInfPlaces E
+  have h_exponent : 2 * exponent ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E :=
+    two_mul_count_exponent_le 𝔰.ϱ.succ_pos hl_le
+  have h_terms : termsOverL.encard ≤ ENNReal.ofReal (S.b ^ exponent) :=
+    encard_setOf_isNearTermAt_and_le_termLattice_le t h_rank hL h_le h_disc
+  calc ((termsOverL ×ˢ termsOverL).encard : ℝ≥0∞)
+      ≤ .ofReal (S.b ^ exponent) * .ofReal (S.b ^ exponent) := by
+        grw [Set.encard_prod, ENat.toENNReal_mul, h_terms]
+    _ = .ofReal (S.b ^ (2 * exponent)) := by
+        rw [← ofReal_mul (pow_nonneg (zero_le_one.trans S.one_le_b) exponent), ← pow_add, two_mul]
+    _ ≤ .ofReal S.tailScale := ofReal_le_ofReal (pow_le_tailScale h_exponent)
+
 /-- Let `E` be a CM field with a primitive 5040th root of unity and `f` infinite places, `S`
 admissible filling data of shape `𝔰` over `E` with size parameter `b = S.b`, and `c` a class, with
 adelic lattice `Λ`. Let `n = 𝔰.n`, let `k = 𝔰.k` be the dimension of the definite space `X₀`, and
@@ -128,8 +162,7 @@ subspace of `X₀` that the terms share, and corank `l` if this rank is `r`. The
 most `S.discriminantBound = b ^ (n³ f)` is at most the number of labels, times the sum of
 `(disc L) ^ (-k)` over the lattices `L ⊆ Λ ∩ X₀` of rank `r` with the same bound on the
 discriminant, times `S.tailScale = b ^ (k f / 4)`. -/
-lemma sum_pairDiscriminant_inv_le_tsum [S.IsAdmissible] {c : S.Classes} {r l : ℕ}
-    (hl_le : l ≤ 𝔰.n ^ 3) (h_rank : r + l = 𝔰.k) :
+lemma sum_pairDiscriminant_inv_le_tsum :
     ∑ c' : S.Classes, ∑' q : S.boundedDiscNearPairs l c c',
         ENNReal.ofReal (S.pairDiscriminant c c' q.val.fst q.val.snd ^ 𝔰.k)⁻¹ ≤
       Nat.card (S.reducedImage besselS) *
@@ -163,22 +196,14 @@ lemma sum_pairDiscriminant_inv_le_tsum [S.IsAdmissible] {c : S.Classes} {r l : �
     have h_right : (c', γ') ∈ terms (t, L) := ⟨ht.isNearTermAt_right, ht.le_termLattice_right⟩
     exact ⟨(t, L), Set.mk_mem_prod h_left h_right, rfl⟩
   · -- The number of choices for both terms is at most the square of the count over a lattice.
-    rintro ⟨t, L, hL, h_le, h_disc⟩
-    let termsOverL : Set (S.Classes × S.G E) := terms (t, ⟨L, hL, h_le, h_disc⟩)
-    let exponent : ℕ := 2000 * 𝔰.n ^ 6 * (l + 1) * numInfPlaces E
-    have h_exponent : 2 * exponent ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E :=
-      two_mul_count_exponent_le 𝔰.ϱ.succ_pos hl_le
-    have h_terms : termsOverL.encard ≤ ENNReal.ofReal (S.b ^ exponent) :=
-      encard_setOf_isNearTermAt_and_le_termLattice_le t h_rank hL h_le h_disc
-    calc ((termPair ⁻¹' (termsOverL ×ˢ termsOverL)).encard : ℝ≥0∞)
-        ≤ (termsOverL ×ˢ termsOverL).encard := mod_cast Set.encard_le_encard_of_injOn
-          (Set.mapsTo_preimage termPair (termsOverL ×ˢ termsOverL)) h_inj.injOn
-      _ ≤ .ofReal (S.b ^ exponent) * .ofReal (S.b ^ exponent) := by
-          grw [Set.encard_prod, ENat.toENNReal_mul, h_terms]
-      _ = .ofReal (S.b ^ (2 * exponent)) := by
-          rw [← ofReal_mul (pow_nonneg (zero_le_one.trans S.one_le_b) exponent), ← pow_add, two_mul]
-      _ ≤ .ofReal S.tailScale := ofReal_le_ofReal (pow_le_tailScale h_exponent)
+    rintro ⟨t, L⟩
+    calc ((termPair ⁻¹' (terms (t, L) ×ˢ terms (t, L))).encard : ℝ≥0∞)
+        ≤ (terms (t, L) ×ˢ terms (t, L)).encard := mod_cast Set.encard_le_encard_of_injOn
+          (Set.mapsTo_preimage termPair (terms (t, L) ×ˢ terms (t, L))) h_inj.injOn
+      _ ≤ .ofReal S.tailScale := encard_prod_nearTerms_le hl_le h_rank t L
   · simp [tsum_prod', ENat.card_eq_coe_natCard]
+
+end FixedRank
 
 /-- **Count.** Let `E` be a CM field with a primitive 5040th root of unity and `f` infinite places,
 and let `S` be admissible filling data of shape `𝔰` over `E`, with size parameter `b = S.b` and
@@ -190,14 +215,14 @@ subspace that the terms share, and has corank `l` if this rank is `k - l`. The s
 `S.discriminantBound = b ^ (n³ f)` is at most `tailScale ^ (l + 2) * pairCountScale`. Here
 `tailScale = b ^ (k f / 4)`, and `pairCountScale` is the number of labels times the number of
 classes, divided by `N ^ (k f)`. -/
-theorem sum_pairDiscriminant_inv_le [S.IsAdmissible] {l : ℕ} (hl_le : l ≤ 𝔰.n ^ 3) :
+theorem sum_pairDiscriminant_inv_le {l : ℕ} (hl_le : l ≤ 𝔰.n ^ 3) :
     ∑ c : S.Classes, ∑ c' : S.Classes, ∑' q : S.boundedDiscNearPairs l c c',
         ENNReal.ofReal (S.pairDiscriminant c c' q.val.fst q.val.snd ^ 𝔰.k)⁻¹ ≤
       ENNReal.ofReal (S.tailScale ^ (l + 2) * S.pairCountScale) := by
   obtain h_corank_gt | h_corank_le := lt_or_ge 𝔰.k l
   · -- No lattice has corank above `k`, so the sum is empty.
     have h_empty (c c' : S.Classes) : IsEmpty (S.boundedDiscNearPairs l c c') := by
-      refine ⟨fun ⟨q, h_pair, h_link, h_disc⟩ ↦ ?_⟩
+      refine ⟨fun ⟨q, _, h_link, _⟩ ↦ ?_⟩
       have h_le : l ≤ 𝔰.k := Nat.le_of_add_left_le h_link.le
       exact h_corank_gt.not_ge h_le
     simp only [tsum_empty, Finset.sum_const_zero, zero_le]
@@ -216,5 +241,7 @@ theorem sum_pairDiscriminant_inv_le [S.IsAdmissible] {l : ℕ} (hl_le : l ≤ �
           pairCountScale]
         congr 1
         ring
+
+end AdmissibleCount
 
 end New.Filling

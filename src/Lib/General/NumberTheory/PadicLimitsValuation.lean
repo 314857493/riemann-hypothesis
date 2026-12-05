@@ -1,19 +1,14 @@
 module
 
 public import Mathlib.NumberTheory.Padics.AddChar
-import Mathlib.Algebra.Polynomial.Basis
 import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.Topology.Algebra.Ring.Compact -- shake: keep (needed public by an exposed definition)
-import Mathlib.Topology.Connected.Separation
-import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.RingTheory.Huber.Normed
 public import Lib.ClassField.Places.ValuationSubrings
 public import Lib.General.NumberTheory.CoefficientRings
 public import Lib.PadicHodge.PeriodRings.AxTheorem
 public import Lib.Cohomology.Etale.Basic
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
-import Lib.PadicComparison.Descent.TestCategory
-import Lib.PadicHodge.Crystalline.Basic
 
 /-!
 # Roots of unity as limits and the ℓ-adic valuation
@@ -78,8 +73,13 @@ lemma tendsto_pow_pow_of_norm_sub_one_lt {u : ℂ_[p]} (hu : ‖u - 1‖ < 1) {q
   simpa [Function.comp_def, ← hκ] using (κ.prop.tendsto 0).comp
     (tendsto_pow_atTop_nhds_zero_of_norm_lt_one (norm_natCast_lt_one_iff.mpr hq))
 
+section PowerLimit
+
+variable {q : ℕ} (hq : p ∣ q)
+include hq
+
 /-- A nonzero fixed point of the `q`-th power map, with `p ∣ q`, has norm one. -/
-private lemma norm_eq_one_of_pow_eq_self_of_dvd {q : ℕ} (hq : p ∣ q) {y : ℂ_[p]}
+private lemma norm_eq_one_of_pow_eq_self_of_dvd {y : ℂ_[p]}
     (hy_ne : y ≠ 0) (hy : y ^ q = y) : ‖y‖ = 1 := by
   have hq_one : q ≠ 1 := fun h ↦ hp.out.not_dvd_one (h ▸ hq)
   by_contra h_norm
@@ -89,7 +89,7 @@ private lemma norm_eq_one_of_pow_eq_self_of_dvd {q : ℕ} (hq : p ∣ q) {y : �
 
 /-- If `x` and `y` have the same residue in the valuation ring of `ℂ_p`, `p ∣ q`, and `y ^ q = y`,
 then the powers `x ^ (q ^ n)` tend to `y`. -/
-lemma tendsto_pow_pow_of_residue_eq {q : ℕ} (hq : p ∣ q) {x y : valRingCp p}
+lemma tendsto_pow_pow_of_residue_eq {x y : valRingCp p}
     (hxy : residue (valRingCp p) x = residue (valRingCp p) y) (hy : y.val ^ q = y.val) :
     Filter.Tendsto (fun n : ℕ ↦ x.val ^ q ^ n) Filter.atTop (nhds y.val) := by
   have h_sub : ‖x.val - y.val‖ < 1 := residue_eq_iff_valuation_sub_lt_one.1 hxy
@@ -108,32 +108,29 @@ lemma tendsto_pow_pow_of_residue_eq {q : ℕ} (hq : p ∣ q) {x y : valRingCp p}
   simpa [div_pow, hy_fixed, hy_val] using
     (tendsto_pow_pow_of_norm_sub_one_lt h_div hq).mul_const y.val
 
+end PowerLimit
+
+/-- A fixed point of Frobenius in a field of characteristic `p` lies in the prime field, so it is
+the image of an integer. -/
+private lemma exists_intCast_eq_of_frobenius_eq {k : Type*} [Field k] [CharP k p]
+    {x : k} (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
+  (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
+
 variable (d : ℕ) [PrimeSevenModEight d]
 
 /-- The element `I * √d` lies in `quadInt d`. -/
 lemma I_mul_sqrt_mem_quadInt : I * √d ∈ quadInt d := ⟨sqrtNegDInt d, by simp [two_mul]⟩
 
-/-- Let `p` be a prime, `d` a prime congruent to 7 modulo 8, and let `φ` map the integers of
-`K = ℚ(√-d)` to a field of characteristic `p`. An element `z` with `z ^ q_p = z`, where
-`q_p = primeNorm d p` is `p ^ 2` if the Legendre symbol `chiK d p = (p/d)` is `-1` and `p`
-otherwise, is the image of an integer whose conjugate has the image `z ^ p`. -/
-lemma QuadField.exists_map_eq_and_map_star_eq_pow {k : Type*} [Field k] [CharP k p]
-    (φ : 𝓞 (QuadField d) →+* k) (z : k) (hz_pow : z ^ primeNorm d p = z) :
-    ∃ a : 𝓞 (QuadField d), φ a = z ∧ φ (star a) = z ^ p := by
-  -- The fixed points of Frobenius lie in the prime field, so they are images of integers.
-  have prime_field (x : k) (hx : frobenius k p x = x) : ∃ n : ℤ, n = x :=
-    (mem_bot_iff_intCast p k).1 ((Subfield.mem_bot_iff_pow_eq_self _ p).2 hx)
-  rw [← frobenius_def]
-  obtain h_not_inert | h_inert := em' (chiK d p = -1)
-  · -- `q_p = p`: Frobenius fixes `z`, so a rational integer will do.
-    obtain ⟨n, rfl⟩ := prime_field z (by simpa [h_not_inert, frobenius_def] using hz_pow)
-    exact ⟨n, by simp⟩
-  -- `q_p = p²`: Frobenius applied twice fixes `z`, and it acts as conjugation on `e = φ betaK`,
-  -- where `betaK = (1 + √-d) / 2`. We write `z = m + n e` with `m`, `n` fixed by Frobenius and take
-  -- `a = m + n betaK`.
+/-- Inert case of `QuadField.exists_map_eq_and_map_star_eq_pow`: when `chiK d p = -1`, an element
+`z` fixed by the square of Frobenius is the image of an integer of `ℚ(√-d)` whose conjugate maps
+to `frobenius k p z`. -/
+private lemma QuadField.exists_map_eq_and_map_star_eq_pow_of_inert {k : Type*} [Field k] [CharP k p]
+    (φ : 𝓞 (QuadField d) →+* k) {z : k} (h_inert : chiK d p = -1)
+    (hz : frobenius k p (frobenius k p z) = z) :
+    ∃ a : 𝓞 (QuadField d), φ a = z ∧ φ (star a) = frobenius k p z := by
+  -- Frobenius acts as conjugation on `e = φ betaK`, where `betaK = (1 + √-d) / 2`. We write
+  -- `z = m + n e` with `m`, `n` fixed by Frobenius and take `a = m + n betaK`.
   have hp_ne_two : p ≠ 2 := fun h_two ↦ by simp [h_two, chiK_two] at h_inert
-  have hz : frobenius k p (frobenius k p z) = z := by
-    simpa [h_inert, frobenius_def, sq, pow_mul] using hz_pow
   have he : frobenius k p (φ (betaK d)) = 1 - φ (betaK d) := by
     rw [frobenius_def, ← pow_one p, eq_comm, eq_map_betaK_pow_iff hp_ne_two, h_inert,
       show φ (sqrtNegDInt d) = 2 * φ (betaK d) - 1 by simp [map_ofNat]]
@@ -147,15 +144,34 @@ lemma QuadField.exists_map_eq_and_map_star_eq_pow {k : Type*} [Field k] [CharP k
     rw [map_sub, map_mul, map_one, he, map_ofNat]
     ring
   obtain ⟨n, hn⟩ : ∃ n : ℤ, n = (z - frobenius k p z) / (2 * φ (betaK d) - 1) :=
-    prime_field _ (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
+    exists_intCast_eq_of_frobenius_eq
+      (by rw [map_div₀, map_sub, hz, hδ_frob, div_neg, ← neg_div, neg_sub])
   rw [eq_div_iff hδ_ne] at hn
   -- Frobenius sends `z - n e` to `z ^ p - n (1 - e)`, and `z - z ^ p = n (2 e - 1)`.
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * φ (betaK d) := prime_field _ <| by
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, m = z - n * φ (betaK d) := exists_intCast_eq_of_frobenius_eq <| by
     rw [map_sub, map_mul, map_intCast, he]
     linear_combination hn
   -- Frobenius sends `z` to `z - n (2 e - 1)`, which is `m + n (1 - e)`, the image of `star a`.
   have h_frob_z : frobenius k p z = m + n * (1 - φ (betaK d)) := by linear_combination hn - hm
   exact ⟨m + n * betaK d, by simp [hm], by simp [h_frob_z, star_add, star_mul']⟩
+
+/-- Let `p` be a prime, `d` a prime congruent to 7 modulo 8, and let `φ` map the integers of
+`K = ℚ(√-d)` to a field of characteristic `p`. An element `z` with `z ^ q_p = z`, where
+`q_p = primeNorm d p` is `p ^ 2` if the Legendre symbol `chiK d p = (p/d)` is `-1` and `p`
+otherwise, is the image of an integer whose conjugate has the image `z ^ p`. -/
+lemma QuadField.exists_map_eq_and_map_star_eq_pow {k : Type*} [Field k] [CharP k p]
+    (φ : 𝓞 (QuadField d) →+* k) (z : k) (hz_pow : z ^ primeNorm d p = z) :
+    ∃ a : 𝓞 (QuadField d), φ a = z ∧ φ (star a) = z ^ p := by
+  rw [← frobenius_def]
+  obtain h_not_inert | h_inert := em' (chiK d p = -1)
+  · -- `q_p = p`: Frobenius fixes `z`, so a rational integer will do.
+    have hz : frobenius k p z = z := by simpa [h_not_inert, frobenius_def] using hz_pow
+    obtain ⟨n, rfl⟩ := exists_intCast_eq_of_frobenius_eq hz
+    exact ⟨n, by simp⟩
+  · -- `q_p = p²`: Frobenius applied twice fixes `z`.
+    have hz : frobenius k p (frobenius k p z) = z := by
+      simpa [h_inert, frobenius_def, sq, pow_mul] using hz_pow
+    exact QuadField.exists_map_eq_and_map_star_eq_pow_of_inert d φ h_inert hz
 
 variable [PadicPlace p]
 
@@ -236,6 +252,10 @@ lemma ellVal_le_add_iff (hy : ‖y‖ ≤ 1) :
 lemma ellVal_le_iff : ellVal x ≤ c ↔ ℓ ^ (-c.toReal) ≤ ‖x‖ := by
   simpa [ellVal] using ellVal_le_add_iff norm_one.le
 
+/-- The truncated valuation of `x` vanishes exactly when its norm is at least one. -/
+lemma ellVal_eq_zero_iff : ellVal x = 0 ↔ 1 ≤ ‖x‖ := by
+  simpa using (ellVal_le_iff (x := x) (c := 0))
+
 /-- An upper bound `c` for the normalised valuation of `x` gives the lower bound
 `exp (-(c * log ℓ))` for its norm. -/
 lemma exp_neg_mul_log_le_norm_of_ellVal_le (h : ellVal x ≤ c) :
@@ -249,9 +269,7 @@ When `‖y‖ ≥ 1` its valuation is zero, so the comparison asks whether `‖x
 lemma ellVal_le_ellVal_iff : ellVal x ≤ ellVal y ↔ min ‖y‖ 1 ≤ ‖x‖ := by
   obtain hy | hy := le_total ‖y‖ 1
   · simpa [min_eq_left hy] using (ellVal_le_add_iff (x := x) (c := 0) hy)
-  have zero_iff (z : PadicAlgCl ℓ) : ellVal z = 0 ↔ 1 ≤ ‖z‖ := by
-    simpa using (ellVal_le_iff (x := z) (c := 0))
-  simp [min_eq_right hy, (zero_iff y).2 hy, zero_iff]
+  simp [min_eq_right hy, ellVal_eq_zero_iff.2 hy, ellVal_eq_zero_iff]
 
 /-- For `x`, `y` in `intQpBar ℓ`, the valuation ring of ℚ̄_ℓ, `x` divides `y` exactly if
 v(x) ≤ v(y), where v = `ellVal` is the normalised valuation. -/

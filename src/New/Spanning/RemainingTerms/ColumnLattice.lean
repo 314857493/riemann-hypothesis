@@ -145,12 +145,17 @@ instance {S : Filling E 𝔰} {c : S.Classes} :
 
 end Columns
 
+variable {E : Type} [Field E] [CMType E]
+
+section LatticeSpan
+
+variable {𝔰 : Shape} {ι : Type} [Fintype ι] {S : Filling E 𝔰} {c : S.Classes}
+
 /-- Let `S` be filling data of shape `𝔰` over the CM field `E`, let `c` be a class, and let `ι` be a
 finite set. The image under `conjColumnsAtInfinity` of every `ι`-tuple of vectors of `X₀` lies in
 the `ℝ`-span of `S.columnLattice ι c`, as a nonzero integer multiple of the tuple has integral
 coordinates. -/
-private lemma range_conjColumnsAtInfinity_subset_span {E : Type} [Field E] [CMType E]
-    {𝔰 : Shape} {ι : Type} [Fintype ι] {S : Filling E 𝔰} {c : S.Classes} :
+private lemma range_conjColumnsAtInfinity_subset_span :
     Set.range (conjColumnsAtInfinity E 𝔰 ι) ⊆
       Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) := by
   rintro _ ⟨q, rfl⟩
@@ -173,8 +178,7 @@ unitary group of `X₀ = E ^ 𝔰.κ`, with lattice `Λ`, and let `ι` be a fini
 `S.columnLattice ι c` is the image of the `ι`-tuples of vectors of `Λ ∩ X₀`, under the conjugates
 of the chosen complex embeddings of `E`, in the product over the infinite places of `E` of the
 spaces of `ι`-tuples of vectors of `ℂ ^ 𝔰.κ`. It spans this product over `ℝ`. -/
-lemma span_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape} {ι : Type} [Fintype ι]
-    {S : Filling E 𝔰} {c : S.Classes} :
+lemma span_columnLattice :
     Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) = ⊤ := by
   -- The span is closed and contains the dense image of the rational columns.
   refine Submodule.eq_top_iff'.2 fun x ↦ denseRange_conjColumnsAtInfinity.induction_on x
@@ -182,10 +186,12 @@ lemma span_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape} {ι : Ty
   -- Every tuple of vectors of `X₀` has a nonzero integer multiple in `Λ ∩ X₀`.
   exact fun q ↦ range_conjColumnsAtInfinity_subset_span ⟨q, rfl⟩
 
+end LatticeSpan
+
 /-- For an algebraic integer `y` of the CM field `E`, the sum over the infinite places `v` of twice
 the real parts of the images `Φ v y` under the chosen embeddings is the trace of `y`, so it is an
 integer. -/
-lemma exists_int_eq_sum_two_mul_re {E : Type} [Field E] [CMType E] {y : E} (hy : IsIntegral ℤ y) :
+lemma exists_int_eq_sum_two_mul_re {y : E} (hy : IsIntegral ℤ y) :
     ∃ n : ℤ, ∑ v : InfinitePlace E, 2 * (Φ v y).re = n := by
   obtain ⟨n, hn⟩ : ∃ n : ℤ, algebraMap ℤ ℚ n = Algebra.trace ℚ E y :=
     IsIntegrallyClosed.isIntegral_iff.1 (Algebra.isIntegral_trace hy)
@@ -195,8 +201,8 @@ lemma exists_int_eq_sum_two_mul_re {E : Type} [Field E] [CMType E] {y : E} (hy :
 algebraic integer `x : E`, an element `i : 𝓞 E` with `i * i = -1`, and integers `p` and `q` equal
 to `∑ v, 2 * (Φ v x).re` and `∑ v, 2 * (Φ v (i * x)).re`, the complex number
 `((p : ℂ) - q * Complex.I) / 2` is integral over `ℤ`. -/
-private lemma isIntegral_sub_mul_I_div_two_of_sum_re {E : Type} [Field E] [CMType E] {x : E}
-    (hx : IsIntegral ℤ x) {i : 𝓞 E} (hi : i * i = -1) {p q : ℤ}
+private lemma isIntegral_sub_mul_I_div_two_of_sum_re {x : E} (hx : IsIntegral ℤ x) {i : 𝓞 E}
+    (hi : i * i = -1) {p q : ℤ}
     (hp : ∑ v : InfinitePlace E, 2 * (Φ v x).re = p)
     (hq : ∑ v : InfinitePlace E, 2 * (Φ v (i * x)).re = q) :
     IsIntegral ℤ (((p : ℂ) - q * Complex.I) / 2) := by
@@ -248,8 +254,7 @@ private lemma even_of_isIntegral_sub_mul_I_div_two {p q : ℤ}
 /-- Let the CM field `E` contain a primitive root of unity of order `5040`, hence a square root of
 `-1`. For an algebraic integer `x` of `E`, the sum over the infinite places `v` of the real parts of
 the images `Φ v x` under the chosen embeddings, which is half the trace of `x`, is an integer. -/
-lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {x : E}
-    (hx : IsIntegral ℤ x) :
+lemma exists_int_eq_sum_re [HasPrimitiveRoot5040 E] {x : E} (hx : IsIntegral ℤ x) :
     ∃ n : ℤ, ∑ v : InfinitePlace E, (Φ v x).re = n := by
   -- Let `i² = -1` in `E`. For the traces `p` of `x` and `q` of `i x`, the number `(p - q I) / 2`
   -- is an algebraic integer, so `p` is even.
@@ -270,9 +275,8 @@ lemma exists_int_eq_sum_re {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040
 be filling data over `E`. The subgroup `S.columnLattice ι c` is the image of the `ι`-tuples of
 vectors of `Λ ∩ X₀` under the conjugates of the chosen complex embeddings, one for each infinite
 place. It has a measurable fundamental domain whose Lebesgue measure is finite and at least `1`. -/
-theorem exists_isAddFundamentalDomain_columnLattice {E : Type} [Field E] [CMType E] {𝔰 : Shape}
-    (ι : Type) [Fintype ι] (S : Filling E 𝔰) (c : S.Classes)
-    [HasPrimitiveRoot5040 E] :
+theorem exists_isAddFundamentalDomain_columnLattice {𝔰 : Shape} (ι : Type) [Fintype ι]
+    (S : Filling E 𝔰) (c : S.Classes) [HasPrimitiveRoot5040 E] :
     ∃ D : Set (InfinitePlace E → ι → 𝔰.κ → ℂ),
       MeasurableSet D ∧
       IsAddFundamentalDomain (S.columnLattice ι c) D volume ∧
