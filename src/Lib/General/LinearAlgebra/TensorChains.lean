@@ -51,9 +51,11 @@ section
 variable {M : ℕ → Type*} [∀ j : ℕ, AddCommGroup (M j)] [∀ j : ℕ, Module R (M j)]
   (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1))
 
+/-- Composing zero linear maps in a chain is the identity. -/
 lemma New.compUpTo_zero_apply (x : M 0) : compUpTo L 0 x = x :=
   rfl
 
+/-- Composing `j + 1` linear maps in a chain applies `L j` after the first `j` maps. -/
 lemma New.compUpTo_succ_apply (j : ℕ) (x : M 0) : compUpTo L (j + 1) x = L j (compUpTo L j x) :=
   rfl
 
@@ -147,9 +149,11 @@ def pure (j : ℕ) : TensorChain S j :=
   compUpTo (M := fun i : ℕ ↦ TensorChain S i)
     (fun i : ℕ ↦ TensorProduct.mk ℂ (S i) (TensorChain S i) (f i)) j (1 : ℂ)
 
+/-- The pure tensor of length `0` in `TensorChain S 0` is `1 : ℂ`. -/
 lemma pure_zero : pure f 0 = (1 : ℂ) :=
   rfl
 
+/-- The pure tensor of length `j + 1` is `f j ⊗ₜ pure f j`. -/
 lemma pure_succ (j : ℕ) : pure f (j + 1) = f j ⊗ₜ[ℂ] pure f j :=
   rfl
 
@@ -160,6 +164,7 @@ def lift (x : M 0) : ∀ j : ℕ, TensorChain S j →ₗ[ℂ] M j
   | 0 => toSpanSingleton ℂ (M 0) x
   | j + 1 => TensorProduct.lift ((b j).compl₂ (lift x j))
 
+/-- On `TensorChain S 0 = ℂ`, `lift b x 0` acts by scalar multiplication on `x`. -/
 lemma lift_zero_apply (x : M 0) (c : ℂ) : lift b x 0 c = c • x :=
   rfl
 
