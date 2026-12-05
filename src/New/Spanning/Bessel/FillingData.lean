@@ -380,6 +380,46 @@ private lemma exists_stationary_besselBallVolume_le (v : D.Φ) {l : HCParam (D.s
   rw [pow_mul]
   exact besselBallVolume_le_of_period x h_cont h_gap (by positivity) h_coef h_period
 
+/-- A cut pair `(F, besselCut D.b F)` for an irreducible representation `rep`, fixed by convolution
+with the discrete-series kernel of `l = toHCParam (D.signsY 0 ·) (D.paramW v)`, satisfies the Schur
+bound for all `P ≥ D.b ^ 5` and admits local bounds (`Floors.HasLocalBounds`). -/
+private lemma hasSchurBound_and_exists_hasLocalBounds (v : D.Φ)
+    {l : HCParam (fun i : D.shape.BesselIndex ↦ D.signsY 0 i)}
+    (hl : l = toHCParam _ (D.paramW v))
+    (h_abs : ∀ i : D.RowIndex, |D.paramW v i| ≤ ↑(3 * D.a))
+    (h_gap : l.HasLargeGap (D.r ^ 7)) (h_deg_pos : 0 < l.formalDegree)
+    (h_deg : l.formalDegree = weylDimensionPoly (D.paramW v))
+    {I : Type} [Fintype I] [DecidableEq I] [Nonempty I]
+    {rep : U (1 : Matrix D.shape.κ D.shape.κ ℂ) →* unitaryGroup I ℂ}
+    (h_irred : ∀ M : Matrix I I ℂ, (∀ h : U 1, Commute M (rep h).val) → M ∈ Set.range (scalar I))
+    {F : C(D.shape.G₁, EuclideanSpace ℂ I)}
+    (hF_fix : convolve F (fun g : D.shape.G₁ ↦ l.formalDegree * l.dsCoeffInFrame g) = F)
+    (h_tail : IsCutPair D.b D.f rep (FullOrCut.select F (besselCut D.b F))) :
+    (∀ (P : ℝ), D.b ^ 5 ≤ P → HasSchurBound F rep P (.ofReal l.formalDegree⁻¹ * card I)) ∧
+      ∃ J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ,
+        HasLocalBounds D.b (besselCut D.b F) l.formalDegree J := by
+  have hF : IsBesselFunction rep F := h_tail.isBesselFunction .full
+  have hF_int : Integrable F besselQuotMeasure := h_tail.integrable .full
+  have hF_norm : ∫⁻ y : D.shape.G₁, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I :=
+    h_tail.lintegral_sq_full_eq
+  have h_abs' : ∀ i : D.shape.BesselIndex, |l i| ≤ ↑(3 * D.a) := by simpa [hl] using h_abs
+  have h_schur (P : ℝ) (hP : D.b ^ 5 ≤ P) :
+      HasSchurBound F rep P (.ofReal l.formalDegree⁻¹ * card I) := by
+    rw [← hF_norm]
+    exact hF.hasSchurBound_of_convolve_eq h_gap h_abs' hF_int P hF_fix
+      (D.le_of_hasLogBound.trans hP)
+  have h_const : l.formalDegree * D.shape.scaledVolumeRatio ≤ D.b ^ (4 * D.shape.r ^ 2) := by
+    grw [h_deg, D.weylDimensionPoly_mul_scaledVolumeRatio_le v h_abs]
+  -- The local bounds use the norm of the matrix coefficient of `F` and the volume of balls.
+  refine ⟨h_schur, ?_⟩
+  have h_coeff : ∫⁻ g : D.shape.G₁, ‖Floors.quotientPairing F F g‖ₑ ^ 2 =
+      .ofReal l.formalDegree⁻¹ * card I ^ 2 := by
+    rw [← hF_norm]
+    exact hF.lintegral_enorm_sq_integral_inner_translate h_gap hF_int hF_fix
+  exact Floors.exists_hasLocalBounds_of_isCutBessel ⟨h_tail, D.realPlaceSizes, h_irred⟩ h_deg_pos
+    h_coeff.le h_const (fun _ ↦ formalDegree_mul_volume_ball_le h_gap h_abs' D.le_of_hasLogBound
+      D.le_of_hasLogBound) D.nat_le_of_hasLogBound
+
 /-- **Bessel functions at a real place**: for each infinite place `v : D.Φ` of the field of `D`
 there is a Bessel system `B : BesselSystem D.shape D.b D.f`. Such a system is a full Bessel function
 on the group G₁, the unitary group of the hermitian form of the shape `D.shape`, together with a cut
@@ -422,27 +462,9 @@ lemma exists_besselSystem (v : D.Φ) :
       (hb_large := D.le_of_hasLogBound) (hr := D.nat_le_of_hasLogBound)
       (hm := D.exponent_add_le_mul_sq_r) (hL_le := D.le_of_hasLogBound)
       (hf := D.nat_le_of_hasLogBound)
-  have hF : IsBesselFunction rep F := h_tail.isBesselFunction .full
-  have hF_int : Integrable F besselQuotMeasure := h_tail.integrable .full
-  have hF_norm : ∫⁻ y : D.shape.G₁, ‖F y‖ₑ ^ 2 ∂besselQuotMeasure = card I :=
-    h_tail.lintegral_sq_full_eq
-  have h_schur (P : ℝ) (hP : D.b ^ 5 ≤ P) :
-      HasSchurBound F rep P (.ofReal l.formalDegree⁻¹ * card I) := by
-    rw [← hF_norm]
-    exact hF.hasSchurBound_of_convolve_eq h_gap h_abs hF_int P hF_fix
-      (D.le_of_hasLogBound.trans hP)
-  have h_const : l.formalDegree * D.shape.scaledVolumeRatio ≤ D.b ^ (4 * D.shape.r ^ 2) := by
-    grw [h_deg, D.weylDimensionPoly_mul_scaledVolumeRatio_le v h_abs]
-  -- The local bounds use the norm of the matrix coefficient of `F` and the volume of balls.
-  obtain ⟨J, h_band⟩ : ∃ J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ,
-      HasLocalBounds D.b (besselCut D.b F) l.formalDegree J := by
-    have h_coeff : ∫⁻ g : D.shape.G₁, ‖Floors.quotientPairing F F g‖ₑ ^ 2 =
-        .ofReal l.formalDegree⁻¹ * card I ^ 2 := by
-      rw [← hF_norm]
-      exact hF.lintegral_enorm_sq_integral_inner_translate h_gap hF_int hF_fix
-    exact Floors.exists_hasLocalBounds_of_isCutBessel ⟨h_tail, D.realPlaceSizes, h_irred⟩ h_deg_pos
-      h_coeff.le h_const (fun _ ↦ formalDegree_mul_volume_ball_le h_gap h_abs D.le_of_hasLogBound
-        D.le_of_hasLogBound) D.nat_le_of_hasLogBound
+  obtain ⟨h_schur, J, h_band⟩ :=
+    D.hasSchurBound_and_exists_hasLocalBounds v rfl h_abs h_gap h_deg_pos h_deg h_irred hF_fix
+      h_tail
   refine ⟨{
       Index := I, besselFn := FullOrCut.select F (besselCut D.b F),
       deg := l.formalDegree, deg_pos := h_deg_pos, rep := rep, isCutPair := h_tail,
@@ -451,7 +473,8 @@ lemma exists_besselSystem (v : D.Φ) :
       deg_eq := h_deg, exists_conj_rep_eq_schur := ⟨C.val, C⁻¹.val, C.mul_inv, C.inv_mul, hC⟩,
       exists_eq_besselAverage :=
         ⟨c, x, e, fun y ↦ ⟨integrable_besselIntegrand x h_cont he h_gap y, hF_eq y⟩⟩,
-      integral_dsKernel_mul := hF.integral_dsKernel_mul_eq_of_convolve_eq h_gap hF_fix }⟩
+      integral_dsKernel_mul :=
+        (h_tail.isBesselFunction .full).integral_dsKernel_mul_eq_of_convolve_eq h_gap hF_fix }⟩
 
 end BesselSystemExists
 
