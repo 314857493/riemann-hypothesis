@@ -63,6 +63,16 @@ noncomputable def inflateConj (χ : GL n (ResField w) → ℂ) (g : GL n (LocFie
 private noncomputable def reduceGLLift : GL n (ResField w) → GL n (LocField w) :=
   Subtype.val ∘ surjInv reduceGL_surjective
 
+/-- Every lifted matrix `reduceGLLift x` lies in `GL n 𝒪_w`. -/
+private lemma reduceGLLift_mem (x : GL n (ResField w)) :
+    reduceGLLift x ∈ intGL n Valued.v.integer :=
+  (surjInv reduceGL_surjective x).property
+
+/-- Reducing `reduceGLLift x` modulo `w` recovers `x`. -/
+private lemma reduceGL_reduceGLLift (x : GL n (ResField w)) :
+    reduceGL ⟨reduceGLLift x, reduceGLLift_mem x⟩ = x :=
+  surjInv_eq reduceGL_surjective x
+
 open scoped Classical in
 /-- For a representation `π` of `GL n (LocField w)` on a complex vector space `V` and a vector `v`
 fixed by the congruence subgroup `localCongruence n w 0`, the Hecke operator of `inflateConj χ`
@@ -81,17 +91,30 @@ private lemma heckeFun_inflateConj_eq_sum {V : Type*} [AddCommGroup V] [Module �
       ← MulMemClass.mk_mul_mk]
   have h_inj : Set.InjOn (fun x ↦ (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0))
       (SetLike.coe (⊤ : Finset (GL n (ResField w)))) := by
-    simp +contextual [reduceGLLift, surjInv_eq, Set.InjOn, inv_mul_eq_one, QuotientGroup.eq,
-      ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
-      mul_mem_cancel_left]
+    intro x _ y _ hxy
+    simp only [QuotientGroup.eq, mem_localCongruence_zero] at hxy
+    obtain ⟨h_mem, h_red⟩ := hxy
+    have h_eq : x⁻¹ * y = 1 := by
+      have : (⟨(reduceGLLift x)⁻¹ * reduceGLLift y, h_mem⟩ : intGL n Valued.v.integer) =
+          ⟨reduceGLLift x, reduceGLLift_mem x⟩⁻¹ * ⟨reduceGLLift y, reduceGLLift_mem y⟩ := rfl
+      simpa [this, reduceGL_reduceGLLift] using h_red
+    exact inv_mul_eq_one.1 h_eq
   have h_cover : ∀ g : GL n (LocField w), inflateConj χ g ≠ 0 →
       ∃ x ∈ (⊤ : Finset (GL n (ResField w))),
         (reduceGLLift x : GL n (LocField w) ⧸ localCongruence n w 0) = g := by
-    simp +contextual [reduceGLLift, surjInv_eq, inv_mul_eq_one, QuotientGroup.eq,
-      ← InvMemClass.coe_inv, -Subgroup.coe_inv, mem_localCongruence_zero, ← MulMemClass.mk_mul_mk,
-      mul_mem_cancel_left, inflateConj]
+    intro g hg
+    have hg_mem : g ∈ intGL n Valued.v.integer := by
+      by_contra h
+      simp [inflateConj, h] at hg
+    refine ⟨reduceGL ⟨g, hg_mem⟩, by simp, ?_⟩
+    simp only [QuotientGroup.eq, mem_localCongruence_zero]
+    refine ⟨mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem, ?_⟩
+    have : (⟨(reduceGLLift (reduceGL ⟨g, hg_mem⟩))⁻¹ * g,
+        mul_mem (inv_mem (reduceGLLift_mem _)) hg_mem⟩ : intGL n Valued.v.integer) =
+        ⟨reduceGLLift (reduceGL ⟨g, hg_mem⟩), reduceGLLift_mem _⟩⁻¹ * ⟨g, hg_mem⟩ := rfl
+    simp [this, reduceGL_reduceGLLift]
   obtain ⟨-, h_eq⟩ := heckeFun_eq_sum (r := reduceGLLift) (s := ⊤) h_right hv h_inj h_cover
-  simpa [reduceGLLift, surjInv_eq, inflateConj] using h_eq
+  simpa [inflateConj, reduceGLLift_mem, reduceGL_reduceGLLift] using h_eq
 
 /-- Let `K` be the forms of weight `κ` in `stdSpace E n` that are fixed by the kernel of reduction
 at the split place `w`. On `K ⊓ W`, for each subrepresentation `W`, the finite group
