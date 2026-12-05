@@ -608,6 +608,20 @@ lemma New.Variety.ResiduePlace.isZeroLocusFamily_killingPlaces {Y : PointFunctor
   subsingleton_of_mem_top {A x} hx :=
     subsingleton_of_zero_eq_one (placeGraph_unique (hx 1 Submodule.mem_top) (one_mem _))
 
+/-- Let `z` be a valuative lift of `ξ ∈ Y(P)` along `s : Y ⟶ reprBy D`, so that `P` is absolutely
+flat, and let `q` be a proper ideal of `P` that contains `e` or `1 - e` for every idempotent `e`.
+Then `q` is maximal: for `t ∉ q` and `y * t * t = t`, the idempotent `y * t` is not in `q`, so
+`1 - y * t ∈ q`, and an ideal that contains `q` and `t` contains `1`. -/
+private lemma New.Variety.ResiduePlace.isMaximal_of_idempotent_mem {Y : PointFunctor}
+    {D P : CommRingCat} {s : Y ⟶ reprBy D} {ξ : Y.obj P} (z : ValuativeLift s ξ) {q : Ideal P}
+    (hq_ne : q ≠ ⊤) (hq : ∀ e : P, IsIdempotentElem e → e ∈ q ∨ 1 - e ∈ q) : q.IsMaximal := by
+  refine isMaximal_iff.mpr ⟨q.ne_top_iff_one.mp hq_ne, fun J t hqJ htq htJ ↦ ?_⟩
+  obtain ⟨y, hy⟩ : ∃ y : P, y * t * t = t := z.absolutely_flat t
+  have h_notMem : y * t ∉ q := fun h ↦ htq (by simpa [hy] using q.mul_mem_right t h)
+  have h_idem : IsIdempotentElem (y * t) := by grind [IsIdempotentElem]
+  have h_compl : 1 - y * t ∈ q := (hq (y * t) h_idem).resolve_left h_notMem
+  simpa using J.add_mem (hqJ h_compl) (J.mul_mem_left y htJ)
+
 /-- Proper base change for the space of places of `z`, which is the source of `placeSpaceMap z`. Let
 `A` be an absolutely integrally closed local domain in which one of any two elements divides the
 other and the prime `ℓ` is a unit; let `s : Y → h_A` and let `z` be a valuative lift of `ξ ∈ Y(P)`.
@@ -639,15 +653,7 @@ lemma New.Variety.ResiduePlace.isTestCohomEquiv_closedFiber {ℓ : ℕ} [ThePrim
     -- The piece for `b` is one of the two pieces of the union.
     cases b
     exacts [fun _C _x hx ↦ Or.inr hx, fun _C _x hx ↦ Or.inl hx]
-  · -- Such a `q` is maximal: for `t ∉ q` and `y * t * t = t`, the idempotent `y * t` is not in `q`,
-    -- so `1 - y * t ∈ q`, and an ideal that contains `q` and `t` contains `1`.
-    have hq_max : q.IsMaximal := by
-      refine isMaximal_iff.mpr ⟨q.ne_top_iff_one.mp hq_ne, fun J t hqJ htq htJ ↦ ?_⟩
-      obtain ⟨y, hy⟩ : ∃ y : P, y * t * t = t := z.absolutely_flat t
-      have h_notMem : y * t ∉ q := fun h ↦ htq (by simpa [hy] using q.mul_mem_right t h)
-      have h_idem : IsIdempotentElem (y * t) := by grind [IsIdempotentElem]
-      have h_compl : 1 - y * t ∈ q := (hq (y * t) h_idem).resolve_left h_notMem
-      simpa using J.add_mem (hqJ h_compl) (J.mul_mem_left y htJ)
+  · have hq_max : q.IsMaximal := isMaximal_of_idempotent_mem z hq_ne hq
     exact isTestCohomEquiv_closedFiber_killingPlaces z hℓ q
 
 /-- Proper base change. Let `A` be an absolutely integrally closed local domain that is a valuation

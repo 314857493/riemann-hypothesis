@@ -1155,12 +1155,12 @@ private def crysBaseChangeAdj [Module.Flat S Amax] :
   exact congrArg _ (toCrysBaseChange.naturality_apply f (1 ⊗ₜ _))
 
 omit h in
-/-- Let `S` be a `p`-torsion-free `p`-complete discrete valuation ring with uniformiser `p` over
-which `A_max` is flat, let `M` be a derived `p`-complete `S`-module, and let `φ : A_max ⊗_S M → Q`
+/-- Let `S` be a `p`-torsion-free `p`-complete discrete valuation ring with uniformiser `p`,
+let `M` be a derived `p`-complete `S`-module, and let `φ : A_max ⊗_S M → Q`
 be an `A_max`-linear map whose kernel is `p`-divisible. Then `z ↦ φ (1 ⊗ z)` carries every
 `S`-linearly independent subset of `M` to an `A_max`-linearly independent family in `Q`. -/
 private lemma linearIndependent_comp_one_tmul_of_divisible_ker [IsDomain S]
-    [IsDiscreteValuationRing S] [Module.Flat S Amax] (hS : IsCompleteTorsionFree S)
+    [IsDiscreteValuationRing S] (hS : IsCompleteTorsionFree S)
     (hp : Irreducible (p : S)) {M Q : Type*} [AddCommGroup M] [Module S M]
     (hM : IsDerivedComplete (p : S) M) [AddCommGroup Q] [Module Amax Q]
     (φ : Amax ⊗[S] M →ₗ[Amax] Q) (h_div : ∀ x : φ.ker, ∃ y : φ.ker, (p : Amax) • y = x)
