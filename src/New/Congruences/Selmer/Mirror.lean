@@ -20,7 +20,7 @@ the Cartier dual of `T / a` with `g` acting through `g^c`. The proof shows that 
   prime.
 * `New.Selmer.SelmerDatum.mirrorForm_self_eq_zero`: first step, `Ψ(h, h) = 0` by reciprocity.
 * `New.Selmer.SelmerDatum.mirrorForm_eq_zero`: second step, `Ψ = 0` by conjugation with `γ_*`.
-* `New.Selmer.SelmerDatum.exists_linearMap_apply_eq_dualSelmer_conj`: third step, the map `η`.
+* `New.Selmer.exists_linearMap_characterModule_of_span`: third step, the map `η`.
 * `New.Selmer.SelmerDatum.length_dualSelmer_le`: the dual group has length at most `globalTerm(T)`.
 
 Notions from other files:
@@ -88,7 +88,7 @@ lemma characterModule_eq_zero_of_span {O X : Type*} [Semiring O] [AddCommGroup X
 character module, and let `σ : α → α` be an involution mapping `s : Set α` into itself. If `z '' s`
 spans `X` and `y h' (t • z h) = y (σ h) (t • z (σ h'))` for all `t : O` and `h, h' ∈ s`, then there
 is an `O`-linear map `η : X →ₗ[O] CharacterModule X` with `η (z h) = y (σ h)` for all `h ∈ s`. -/
-private lemma exists_linearMap_characterModule_of_span {O X α : Type*} [CommRing O]
+lemma exists_linearMap_characterModule_of_span {O X α : Type*} [CommRing O]
     [AddCommGroup X] [Module O X] {s : Set α} {σ : α → α} (hσ : ∀ h ∈ s, σ h ∈ s)
     (hσ_inv : ∀ h ∈ s, σ (σ h) = h) {z : α → X} {y : α → CharacterModule X}
     (hz_span : Submodule.span O (z '' s) = ⊤)
@@ -620,21 +620,6 @@ lemma mirrorForm_eq_zero (t : O) {h h' : Gal(Ω/E)} (hh : h ∈ T.sahGroup) (hh'
 
 /-! ### Third step: the map `η` -/
 
-include hz hz_frobInTameImage in
-/-- Let `y` lie in the dual Selmer group and `z` in the tied Selmer group. Suppose that at every new
-auxiliary prime `P` for datum `i` the values of `z` at `φ, φ^{-c}` are the values at `γ, γ^{-c}` of
-a member of the tied Selmer group with ramification also allowed at `P, P̄` (`frobInTameImage`);
-here `φ` is the Frobenius element and `γ` the tame generator at `P`. Suppose also that `z(H)` spans
-`(O / a) ^ n`. Then there is a linear map `η` from `(O / a) ^ n` to its character module with
-`η(z(h)) = y(h^c)` for `h ∈ H`. -/
-lemma exists_linearMap_apply_eq_dualSelmer_conj
-    (hz_span : Submodule.span O (z '' T.sahGroup) = ⊤) :
-    ∃ η : (n → QuotSpan a) →ₗ[O] CharacterModule (n → QuotSpan a),
-      ∀ h ∈ T.sahGroup, η (z h) = y (conjGal h) :=
-  exists_linearMap_characterModule_of_span (fun _ hh ↦ conjGal_mem_sahGroup hh)
-    (fun h _ ↦ conjGal_conjGal h) hz_span fun t _ hh _ hh' ↦
-      sub_eq_zero.1 (mirrorForm_eq_zero hy hz hz_frobInTameImage t hh hh')
-
 /-- Let `y` lie in the dual Selmer group, let `z` be a cocycle such that `z(H)` spans `(O / a) ^ n`,
 and let `η` be linear with `η(z(h)) = y(h^c)` on `H`. Then `η` lies in `conjDualHom ℓ T.ρ a`: it
 satisfies `η(g u)(m) = η(u)(cyc(g^c) • (g^c)⁻¹ m)` for all `g, u, m`, where `g` acts by `T.ρ` and
@@ -685,7 +670,9 @@ theorem length_dualSelmer_le (hp : IsTiedPrimes ℓ S₀ V W N P₀ J x)
   have h_span : Submodule.span O (z '' T.sahGroup) = ⊤ :=
     span_image_sahGroup_eq_top hz_coc (T.apply_γ_eq_zero hz) hz_unit
   choose η hη using fun y : T.dualSelmer hp hV hN ha A R ↦
-    exists_linearMap_apply_eq_dualSelmer_conj y.property hz hz_frobInTameImage h_span
+    exists_linearMap_characterModule_of_span (fun _ hh ↦ conjGal_mem_sahGroup hh)
+      (fun h _ ↦ conjGal_conjGal h) h_span fun t _ hh _ hh' ↦
+        sub_eq_zero.1 (mirrorForm_eq_zero y.property hz hz_frobInTameImage t hh hh')
   let Φ : T.dualSelmer hp hV hN ha A R →ₗ[O] conjDualHom ℓ T.ρ a :=
     { toFun y := ⟨η y, mem_conjDualHom_of_apply_eq y.property hz_coc h_span (hη y)⟩
       map_add' y y' := Subtype.ext <| LinearMap.ext_on h_span <|
