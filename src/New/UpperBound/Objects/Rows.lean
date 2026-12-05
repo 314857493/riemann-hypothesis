@@ -176,6 +176,37 @@ def indexEquivY : ∀ j < D.m, D.X j ⊕ Fin (2 * D.ϱ + 1 - j) ≃ D.Y j
       simp
       grind [n]
 
+/-- If the finite Gram matrix `Lᴴ * J * L` is unimodular, there is an integral change of basis `u`
+reducing to `1` at every chosen place such that `L * u` is an invertible matrix orthonormal for `J`.
+-/
+private lemma exists_orthonormal_intGL_reduce_one {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {J : Matrix ι ι D.E} {L : Matrix ι ι (𝔸f D.E)}
+    (hL : IsUnimodular (Ô D.E) (L.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * L)) :
+    ∃ (g : GL ι (𝔸f D.E)) (u : intGL ι (Ô D.E)),
+      g.val = L * (u : GL ι (𝔸f D.E)).val ∧
+      (∀ x : Σ i : Fin 2, D.ChosenPlace i, intGL.map (reduceAt (D.chosenPlace x)) u = 1) ∧
+      g.val.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * g.val = 1 := by
+  -- The lattice with basis `L` is unimodular, so it has an orthonormal basis `L * l` with `l`
+  -- integral.
+  obtain ⟨l, hl, hl_orth⟩ : ∃ l ∈ intGL ι (Ô D.E),
+      l.val.conjTranspose * (L.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * L) * l.val = 1 :=
+    exists_orthonormal_Ô hL
+  have hL_unit : IsUnit L :=
+    isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_right (.of_mul_eq_one _ hl_orth))
+  -- Correct `l` by an integral unitary `k` with the inverse reductions at the chosen places.
+  obtain ⟨k, hk⟩ : ∃ k : stdLevel D.E ι,
+      stdLevel.reduceFamily D.chosenPlace k = fun x ↦
+        (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
+    ⟨liftResidue _, reduceFamily_liftResidue _⟩
+  let k' : intGL ι (Ô D.E) := ⟨k.val.val, k.prop⟩
+  refine ⟨hL_unit.unit * (l * k'.val), ⟨l, hl⟩ * k', by simp, fun x ↦ ?_,
+    gram_mul_of_gram_eq rfl (gram_mul_of_gram_eq hl_orth
+      (Matrix.mem_unitaryGroupOf_iff.1 k.val.prop))⟩
+  have hk' : intGL.map (reduceAt (D.chosenPlace x)) k' =
+      (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
+    congrFun hk x
+  rw [map_mul, hk', mul_inv_cancel]
+
 /-- There is a hermitian space with the signs of `Y_j` that is standard for `D.m ≤ j` and that, for
 `j < D.m`, has the Gram matrix `gradedGram` (identity on `X_j`, antidiagonal on the string) and, up
 to an integral change of basis that is trivial at the chosen places, the lattice basis
@@ -215,30 +246,14 @@ lemma exists_space_isStd_of_le_and_gram_eq_of_lt :
     exact ⟨hy_unit.unit, hy⟩
   choose y hy using h_frame
   -- At the finite places, the lattice with basis `L` is unimodular, so has an orthonormal basis
-  -- `L * l` with `l` integral.
-  obtain ⟨l, hl, hl_orth⟩ : ∃ l ∈ intGL (D.Y j) (Ô D.E),
-      l.val.conjTranspose * (L.conjTranspose * J.map (algebraMap D.E (𝔸f D.E)) * L) * l.val = 1 :=
-    exists_orthonormal_Ô
-      (isUnimodular_gradedLatticeBasis_gram _ D.isSplitSquarefree_piNIdele.algebraMap_eq_mul_star)
-  have hL_unit : IsUnit L :=
-    isUnit_of_mul_isUnit_right (isUnit_of_mul_isUnit_right (.of_mul_eq_one _ hl_orth))
-  -- Correct `l` by an integral unitary `k` with the inverse reductions at the chosen places.
-  obtain ⟨k, hk⟩ : ∃ k : stdLevel D.E (D.Y j),
-      stdLevel.reduceFamily D.chosenPlace k = fun x ↦
-        (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
-    ⟨liftResidue _, reduceFamily_liftResidue _⟩
-  let k' : intGL (D.Y j) (Ô D.E) := ⟨k.val.val, k.prop⟩
+  -- `L * u` with `u` integral and reducing to `1` at the chosen places.
+  obtain ⟨g, u, hg_val, hu_red, hg_gram⟩ := D.exists_orthonormal_intGL_reduce_one (J := J) (L := L)
+    (isUnimodular_gradedLatticeBasis_gram _ D.isSplitSquarefree_piNIdele.algebraMap_eq_mul_star)
   let V : Space D.E (D.Y j) (D.signsY j) :=
     { J
-      x := mkAdelicGL (y, hL_unit.unit * (l * k'.val))
-      gram_point :=
-        gram_mkAdelicGL hy (gram_mul_of_gram_eq rfl (gram_mul_of_gram_eq hl_orth
-            (Matrix.mem_unitaryGroupOf_iff.1 k.val.prop))) }
-  refine ⟨V, fun h_le ↦ absurd h_le hj.not_ge, fun _ ↦ ⟨rfl, ⟨l, hl⟩ * k', fun x ↦ ?_, by rfl⟩⟩
-  have hk' : intGL.map (reduceAt (D.chosenPlace x)) k' =
-      (intGL.map (reduceAt (D.chosenPlace x)) ⟨l, hl⟩)⁻¹ :=
-    congrFun hk x
-  rw [map_mul, hk', mul_inv_cancel]
+      x := mkAdelicGL (y, g)
+      gram_point := gram_mkAdelicGL hy hg_gram }
+  exact ⟨V, fun h_le ↦ absurd h_le hj.not_ge, fun _ ↦ ⟨rfl, u, hu_red, hg_val⟩⟩
 
 /-- The hermitian space `Y_j` with its lattice `𝖬_j`, chosen as in
 `exists_space_isStd_of_le_and_gram_eq_of_lt`. Its properties are `isStd_spaceY_of_le`,

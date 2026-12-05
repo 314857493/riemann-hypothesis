@@ -599,6 +599,34 @@ lemma lintegral_weylRatio_mul {p q : ℕ → Aˣ} (hj : j ≤ 𝔰.ϱ) (hΦ : Me
   | succ j ih =>
     rw [lintegral_weylRatio_succ_mul hj hΦ, ih (by lia), Finset.prod_range_succ_comm, mul_assoc]
 
+/-- If `f ≥ 0` is measurable and left invariant under `R^(l+1) ∩ G^(l)`, its integral for the
+measure `F.floorMeasure l` on `G^(l)` is invariant under right translation by any `γ ∈ G^(l)`. -/
+private lemma lintegral_floorMeasure_mul_right_of_mem_floorGroup
+    (hf_inv : (partialUnitriangularGroup (l + 1) ⊓ floorGroup l).FixesLeft f)
+    {γ : T.G} (hγ : γ ∈ floorGroup l) (hf : Measurable f := by fun_prop) :
+    ∫⁻ x : T.G, f (x * γ) ∂F.floorMeasure l = ∫⁻ x : T.G, f x ∂F.floorMeasure l := by
+  obtain h | rfl | h := lt_trichotomy l 𝔰.n
+  · -- On G^(l), `f = f₀ ∘ orbitPoint b`; the points of `x` and of `x γ` differ by the action of
+    -- `γ⁻¹`, and both maps carry the floor measure to the same quadric measure.
+    let b : Fin 𝔰.n := ⟨l, h⟩
+    obtain ⟨f₀, hf₀, hf_eq⟩ : ∃ f₀ : (𝔰.BesselIndex → A) → ℝ≥0∞,
+        Measurable f₀ ∧ ∀ x ∈ floorGroup l, f x = f₀ (orbitPoint b x) :=
+      exists_factor_orbitPoint b hf hf_inv
+    calc ∫⁻ x : T.G, f (x * γ) ∂F.floorMeasure l
+        = ∫⁻ x : T.G, f₀ ((γ⁻¹ : T.G) *ᵥ orbitPoint b x) ∂F.floorMeasure l := by
+          refine lintegral_floorMeasure_congr rfl fun x hx ↦ ?_
+          rw [hf_eq _ (mul_mem hx hγ), orbitPoint_mul]
+      _ = ∫⁻ v : 𝔰.BesselIndex → A, f₀ v ∂F.floorQuadricMeasure b :=
+          (measurePreserving_mulVec_orbitPoint b (inv_mem hγ)).lintegral_comp hf₀
+      _ = ∫⁻ x : T.G, f₀ (orbitPoint b x) ∂F.floorMeasure l :=
+          ((measurePreserving_orbitPoint b).lintegral_comp hf₀).symm
+      _ = ∫⁻ x : T.G, f x ∂F.floorMeasure l := (lintegral_floorMeasure_congr rfl hf_eq).symm
+  · -- on the last floor G^(l) is H, under which `F.measureH` is right invariant
+    rw [floorMeasure_top, ← lintegral_mconv_dirac, F.measureH_mconv_dirac hγ]
+  · -- above the last floor the group G^(l) is trivial
+    have hγ_one : γ = 1 := by simpa [floorGroup_eq_bot h] using hγ
+    simp [hγ_one]
+
 /-- Let S be a subgroup that contains G^(l) = `floorGroup l`, the isometries fixing the basis
 vectors of floor below l, and let R^(l) = `partialUnitriangularGroup l` be the group of the
 isometries unitriangular on the first l frame vectors. If f ≥ 0 is measurable and left invariant
@@ -621,27 +649,8 @@ lemma lintegral_floorMeasure_mul_right (hS : floorGroup l ≤ S)
           rw [inv_mul_cancel_right, mul_assoc]
       _ = f (x * γ) := hf_inv _ ⟨h_unitri, h_mem⟩ (x * γ)
   rw [lintegral_floorMeasure_congr rfl h_drop]
-  obtain h | rfl | h := lt_trichotomy l 𝔰.n
-  · -- On G^(l), `f = f₀ ∘ orbitPoint b`; the points of `x` and of `x γ` differ by the action of
-    -- `γ⁻¹`, and both maps carry the floor measure to the same quadric measure.
-    let b : Fin 𝔰.n := ⟨l, h⟩
-    obtain ⟨f₀, hf₀, hf_eq⟩ : ∃ f₀ : (𝔰.BesselIndex → A) → ℝ≥0∞,
-        Measurable f₀ ∧ ∀ x ∈ floorGroup l, f x = f₀ (orbitPoint b x) :=
-      exists_factor_orbitPoint b hf fun t ⟨ht_unitri, ht⟩ ↦ hf_inv t ⟨ht_unitri, hS ht⟩
-    calc ∫⁻ x : T.G, f (x * γ) ∂F.floorMeasure l
-        = ∫⁻ x : T.G, f₀ ((γ⁻¹ : T.G) *ᵥ orbitPoint b x) ∂F.floorMeasure l := by
-          refine lintegral_floorMeasure_congr rfl fun x hx ↦ ?_
-          rw [hf_eq _ (mul_mem hx hγ), orbitPoint_mul]
-      _ = ∫⁻ v : 𝔰.BesselIndex → A, f₀ v ∂F.floorQuadricMeasure b :=
-          (measurePreserving_mulVec_orbitPoint b (inv_mem hγ)).lintegral_comp hf₀
-      _ = ∫⁻ x : T.G, f₀ (orbitPoint b x) ∂F.floorMeasure l :=
-          ((measurePreserving_orbitPoint b).lintegral_comp hf₀).symm
-      _ = ∫⁻ x : T.G, f x ∂F.floorMeasure l := (lintegral_floorMeasure_congr rfl hf_eq).symm
-  · -- on the last floor G^(l) is H, under which `F.measureH` is right invariant
-    rw [floorMeasure_top, ← lintegral_mconv_dirac, F.measureH_mconv_dirac hγ]
-  · -- above the last floor the group G^(l) is trivial
-    have hγ_one : γ = 1 := by simpa [floorGroup_eq_bot h] using hγ
-    simp [hγ_one]
+  exact lintegral_floorMeasure_mul_right_of_mem_floorGroup
+    (fun t ⟨ht_unitri, ht⟩ ↦ hf_inv t ⟨ht_unitri, hS ht⟩) hγ hf
 
 /-- The convolution `F.partialGroupMeasure l i` of the Heisenberg and floor measures of the `i`
 floors from `l` on is carried by G^(l) = `floorGroup l`, the isometries fixing the basis vectors of
