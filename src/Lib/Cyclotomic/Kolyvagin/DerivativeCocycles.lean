@@ -734,6 +734,31 @@ private lemma derivativeSum_commutatorLog_mul_eq_of_isJacobiFamily
     h_shift]
   abel
 
+/-- Away from `l`, `p`, and `I`, an inertia element `g` over `ℚ(ζ_N)` fixes `μ_M` and the values
+`y x` are units on `M`-torsion, so the exponent `commutatorLog (l ^ n) γ (y x) g` vanishes. -/
+private lemma commutatorLog_eq_zero_of_mem_inertiaOff
+    (hJ : IsJacobiFamily p B c M (l ^ n • y)) {I : Finset Nat.Primes}
+    (hM_eq : N * l ^ n * ∏ q ∈ I, (q : ℕ) = M) (hM : N * l ^ n ∣ M)
+    {g : Gal(Ω/ℚ)} (hg : g ∈ inertiaOff N l (insert p I)) {x : QZ} (hx : M • x = 0) :
+    commutatorLog (l ^ n) γ (y x) g = 0 := by
+  -- Away from `l`, `p` and `I` the `y x` are units, and inertia fixing `μ_N` fixes `μ_M`; so
+  -- every exponent is zero (`nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob` with `b = 0` and
+  -- `r = 0`, the unit `1` of `Ω^×` written additively).
+  obtain ⟨A, ⟨hgN, hlA, hgA⟩, hA⟩ := hg
+  obtain ⟨hpA, hIA⟩ : A.valuation p = 1 ∧ ∀ q ∈ I, A.valuation (q : Ω) = 1 := by
+    simpa [LE.le.ge_iff_eq] using hA
+  have h_cofactor : A.valuation ((l ^ n * ∏ q ∈ I, (q : ℕ) : ℕ) : Ω) = 1 := by
+    simp +contextual [hlA, hIA]
+  have hgM : g ∈ cycloGalGroup M :=
+    mem_cycloGalGroup_of_mem_inertiaGroup hgA h_cofactor (by rw [← hM_eq, mul_assoc]) hgN
+  obtain ⟨a, ha⟩ : ∃ a : ℕ, (cyclotomicCharMod Ω M γ).val = a :=
+    ⟨_, (ZMod.natCast_zmod_val _).symm⟩
+  have h_unit {x' : QZ} (hx' : M • x' = 0) :
+      A.valuation (l ^ n • (y x' - floorDiff c x' • (0 : DiscreteUnits Ω))).toMul.val = 1 := by
+    simpa using hJ.valuation_eq_one hx' A hpA
+  simpa using nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob hJ (dvd_of_mul_left_dvd hM) ha
+    hgM hgA (by simp [hlA]) (b := 0) (by simp) h_unit hx
+
 /-- The cocycles at the level `M = N lⁿ ∏_{r ∈ I} r`, when `lⁿ • y` is a Jacobi family at level `M`
 and the primes of `I` are `≡ 1 mod c N lⁿ`: `g ↦ derivativeSum e ψ L I 0 F_g`, where `F_g x` is the
 exponent `commutatorLog (l ^ n) γ (y x) g`, is a locally constant cocycle for `Υ = cyc^(e+1) ψ` that
@@ -760,25 +785,9 @@ private lemma derivativeSum_commutatorLog_mem_vanishingCocycles_of_isJacobiFamil
     refine h_congr fun hx ↦ ?_
     obtain ⟨b, rfl⟩ := exists_ofZMod hx
     exact hg' b
-  · -- Away from `l`, `p` and `I` the `y x` are units, and inertia fixing `μ_N` fixes `μ_M`; so
-    -- every exponent is zero (`nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob` with `b = 0` and
-    -- `r = 0`, the unit `1` of `Ω^×` written additively).
-    rintro g ⟨A, ⟨hgN, hlA, hg⟩, hA⟩
-    obtain ⟨hpA, hIA⟩ : A.valuation p = 1 ∧ ∀ q ∈ I, A.valuation (q : Ω) = 1 := by
-      simpa [LE.le.ge_iff_eq] using hA
-    have h_cofactor : A.valuation ((l ^ n * ∏ q ∈ I, (q : ℕ) : ℕ) : Ω) = 1 := by
-      simp +contextual [hlA, hIA]
-    have hgM : g ∈ cycloGalGroup M :=
-      mem_cycloGalGroup_of_mem_inertiaGroup hg h_cofactor (by rw [← hM_eq, mul_assoc]) hgN
-    obtain ⟨a, ha⟩ : ∃ a : ℕ, (cyclotomicCharMod Ω M γ).val = a :=
-      ⟨_, (ZMod.natCast_zmod_val _).symm⟩
-    have h_unit {x : QZ} (hx : M • x = 0) :
-        A.valuation (l ^ n • (y x - floorDiff c x • (0 : DiscreteUnits Ω))).toMul.val = 1 := by
-      simpa using hJ.valuation_eq_one hx A hpA
-    have h_exponent_zero {x : QZ} (hx : M • x = 0) : commutatorLog (l ^ n) γ (y x) g = 0 := by
-      simpa using nsmul_floorDiff_mul_sub_commutatorLog_eq_of_isFrob hJ (dvd_of_mul_left_dvd hM) ha
-        hgM hg (by simp [hlA]) (b := 0) (by simp) h_unit hx
-    exact (h_congr (G' := 0) h_exponent_zero).trans (map_zero _)
+  · intro g hg
+    exact (h_congr (G' := 0) fun hx ↦
+      commutatorLog_eq_zero_of_mem_inertiaOff hJ hM_eq hM hg hx).trans (map_zero _)
 
 /-- Frobenius and inertia for the exponents at one `x` killed by `M`: for a Frobenius `φ` at a place
 `A` above `q` and `τ` in the inertia group of `A` whose cyclotomic character mod `q M` fixes the
