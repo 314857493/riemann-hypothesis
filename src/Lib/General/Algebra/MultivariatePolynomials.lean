@@ -336,17 +336,6 @@ section MultivariateHensel
 
 open IsLocalization.Away IsLocalRing MvPolynomial Algebra Localization PreSubmersivePresentation
 
-/-- An absolutely integrally closed local domain is Henselian, since every residual root
-of a monic polynomial lifts to the domain. -/
-lemma New.Variety.IsAbsIntegrallyClosedLocal.henselianLocalRing {A : Type*} [CommRing A]
-    [IsAbsIntegrallyClosedLocal A] : HenselianLocalRing A where
-  is_henselian f hf a₀ ha _ := by
-    have h_root : f.eval₂ (residue A) (residue A a₀) = 0 := by
-      rw [Polynomial.eval₂_at_apply]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr ha
-    obtain ⟨a, ha_root, ha_residue⟩ := IsAbsIntegrallyClosed.exists_root_map_eq hf h_root
-    exact ⟨a, ha_root, Ideal.Quotient.eq.mp ha_residue⟩
-
 /-- Hensel's lemma in several variables. Over a Henselian local ring `A`, if the polynomials
 `p i` in finitely many variables have all their coefficients in the maximal ideal, the system
 `x i = p i (x)` has a solution. -/
