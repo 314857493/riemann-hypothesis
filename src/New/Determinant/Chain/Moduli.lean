@@ -313,6 +313,24 @@ lemma isRamifiedRatio_quotientRatio {i j : ℕ} (hij : i < j) (hj : j ≤ D.m) :
 
 end Moduli
 
+/-- For any modulus `𝔪`, place `w ∈ 𝔪.places`, residue `a` nonzero at `w`, and target value
+`x : ResField w`, there is `c : 𝔪.ResidueRing` such that `1 + c * a` reduces to `x` at `w` and to
+`1` at every other place of `𝔪`. -/
+private lemma exists_modulusResidue_one_add_mul_eq {𝔪 : Modulus D.E} {w : FinPlace D.E}
+    (hw : w ∈ 𝔪.places) {a : 𝔪.ResidueRing} (ha : modulusResidue 𝔪 hw a ≠ 0) (x : ResField w) :
+    ∃ c : 𝔪.ResidueRing,
+      modulusResidue 𝔪 hw (1 + c * a) = x ∧
+      ∀ v : 𝔪.places, v ≠ ⟨w, hw⟩ → modulusResidue 𝔪 v.property (1 + c * a) = 1 := by
+  obtain ⟨b, hb⟩ : ∃ b : NumberField.RingOfIntegers D.E,
+      modulusResidue 𝔪 hw (Ideal.Quotient.mk 𝔪.ideal b) = (x - 1) / modulusResidue 𝔪 hw a :=
+    algebraMap_ResField_surjective w ((x - 1) / modulusResidue 𝔪 hw a)
+  -- `c` is `b` times the idempotent that is `1` at `w` and `0` elsewhere.
+  let c : 𝔪.ResidueRing :=
+    Modulus.reduction 𝔪 ⟨idem {w}, idem_mem_Ô {w}⟩ * Ideal.Quotient.mk 𝔪.ideal b
+  refine ⟨c, by simp [c, hb, ha], fun v hv ↦ ?_⟩
+  have h_ne : v.val ≠ w := fun h ↦ hv (Subtype.ext h)
+  simp [c, h_ne]
+
 /-- Let ν be tame for the squarefree modulus 𝔪₀ = ϖQ with weight γ and character χ of O_E/𝔪₀: ν has
 weight γ and a tame part (ψ_w) that is non-trivial exactly at the w ∣ 𝔪₀, and χ = ∏_{w ∣ 𝔪₀} ψ_w.
 Then χ is primitive: for each a ≠ 0 in O_E/𝔪₀ some χ(1 + ca) is neither 0 nor 1. -/
@@ -329,19 +347,7 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
     exact (eq_iff_modulusResidue_eq (D.levelPlaces ϑ).apart.injective
       (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun i ↦ by simp [ha]
   obtain ⟨x, hx⟩ : ∃ x : (ResField w)ˣ, ψ w x ≠ 1 := ne_one_iff.1 ((hψ w).2 hw)
-  obtain ⟨b, hb⟩ : ∃ b : NumberField.RingOfIntegers D.E,
-      modulusResidue (D.twistModulus ϑ 1) hw (Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b) =
-        (x - 1) / modulusResidue (D.twistModulus ϑ 1) hw a :=
-    algebraMap_ResField_surjective w ((x - 1) / modulusResidue (D.twistModulus ϑ 1) hw a)
-  -- `c` is `b` times the idempotent that is `1` at `w` and `0` elsewhere.
-  let c : (D.twistModulus ϑ 1).ResidueRing :=
-    Modulus.reduction (D.twistModulus ϑ 1) ⟨idem {w}, idem_mem_Ô {w}⟩ *
-      Ideal.Quotient.mk (D.twistModulus ϑ 1).ideal b
-  have h_self : modulusResidue (D.twistModulus ϑ 1) hw (1 + c * a) = x := by simp [c, hb, ha']
-  have h_other (v : (D.twistModulus ϑ 1).places) (hv : v ≠ ⟨w, hw⟩) :
-      modulusResidue (D.twistModulus ϑ 1) v.property (1 + c * a) = 1 := by
-    have h_ne : v.val ≠ w := fun h ↦ hv (Subtype.ext h)
-    simp [c, h_ne]
+  obtain ⟨c, h_self, h_other⟩ := exists_modulusResidue_one_add_mul_eq hw ha' x
   have h_apply : χ (1 + c * a) = ψ w x := by
     rw [hχ, charOfTamePart_apply, finprod_eq_single _ (Subtype.mk w hw), h_self]
     intro v hv
