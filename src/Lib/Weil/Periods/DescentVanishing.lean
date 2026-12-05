@@ -639,8 +639,8 @@ lemma mem_map_Gamma_secondBlock (k : G E (1 : n → ℤˣ)) :
   have h_fix (γ : U (stdSpace E n).J) : (stdSpace E n).ratEmbed γ ∈ (secondBlock o).range ↔
       (γ : Matrix n n E) * inclMatrix E (o ∘ .inl) = inclMatrix E (o ∘ .inl) := by
     rw [mem_range_secondBlock]
-    simp [adeleMatrix_ratEmbed, firstFrame, inclMatrix, Matrix.mul_apply, ← ext_iff,
-      ← (toAdele (E := E)).injective.eq_iff]
+    simp [adeleMatrix_ratEmbed, firstFrame, ← Matrix.map_mul,
+      (Matrix.map_injective (toAdele (E := E)).injective).eq_iff]
   rw [← comap_Gamma_secondBlock o, map_comap_eq, mem_inf]
   constructor
   · rintro ⟨hk, γ, rfl⟩
