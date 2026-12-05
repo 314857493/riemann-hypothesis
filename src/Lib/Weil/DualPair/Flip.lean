@@ -394,20 +394,25 @@ lemma Modulus.finIdeleAbs_generator :
       Nat.card_eq_fintype_card]
   rw [← h_index, genIndex_eq_inv_finIdeleAbs, inv_inv]
 
-/-- Above `𝔪.places`, the determinant of `u = scalarFin m (divStar (star 𝔪.generator))` is the
-inverse of `𝔪.generator ^ card m`, so its idele norm is `card 𝔪.ResidueRing ^ card m`. -/
-private lemma Modulus.ideleAbs_detOn_scalarFin_divStar_generator {E m : Type} [Field E]
+/-- The scalar `ḡ / g` for the generator `g` of `𝔪`, in the finite unitary group of rank `m`. -/
+private noncomputable abbrev Modulus.vacTranslateScalar {E : Type} [Field E] [NumberField E]
+    [IsCMField E] (𝔪 : Modulus E) (m : Type) [Fintype m] [DecidableEq m] : Gf E m :=
+  scalarFin m (divStar (star 𝔪.generator))
+
+/-- Above `𝔪.places`, the determinant of `𝔪.vacTranslateScalar m` is the inverse of
+`𝔪.generator ^ card m`, so its idele norm is `card 𝔪.ResidueRing ^ card m`. -/
+private lemma Modulus.ideleAbs_detOn_vacTranslateScalar {E m : Type} [Field E]
     [NumberField E] [IsCMField E] [Fintype m] [DecidableEq m] (𝔪 : Modulus E) :
-    ideleAbs (detOn 𝔪.places (scalarFin m (divStar (star 𝔪.generator))).val) =
+    ideleAbs (detOn 𝔪.places (𝔪.vacTranslateScalar m).val) =
       card 𝔪.ResidueRing ^ card m := by
-  let u : Gf E m := scalarFin m (divStar (star 𝔪.generator))
-  have h_det : detOn 𝔪.places u.val * finIdeleIncl (𝔪.generator ^ card m) = 1 := by
+  have h_det : detOn 𝔪.places (𝔪.vacTranslateScalar m).val *
+      finIdeleIncl (𝔪.generator ^ card m) = 1 := by
     ext w
     · simp
     · have h_ne : 𝔪.generator.val w ≠ 0 := (𝔪.generator.isUnit.map (evalAt w)).ne_zero
       rw [Units.val_mul, Prod.snd_mul, ← evalAt_apply, map_mul, evalAt_apply, detOn_apply]
       split_ifs with hw
-      · simp [u, atPlace, scalarFin, coe_divStar, map_zero, map_mul, h_ne,
+      · simp [Modulus.vacTranslateScalar, atPlace, scalarFin, coe_divStar, map_zero, map_mul, h_ne,
           𝔪.generator_apply_of_notMem (𝔪.not_le_star w hw)]
       · simp [𝔪.generator_apply_of_notMem hw]
   rw [eq_inv_of_mul_eq_one_left h_det, map_inv]
@@ -422,15 +427,16 @@ point mass at the class of w modulo 𝔪, applied to the vacuum. Here ω_{a,b} i
 pair (V, S), and N𝔪 is the number of elements of O_E/𝔪. -/
 private lemma Modulus.exists_pairWeil_vacTranslate (V : Space E m (-t)) (a b : AutChar E) :
     ∃ C : ℂ, ‖C‖ ^ 2 = card 𝔪.ResidueRing ^ (card m * card n) ∧ ∀ w : n × m → Ô E,
-      pairWeil V S a b ((1, scalarFin m (divStar (star 𝔪.generator))), 1, 1)
+      pairWeil V S a b ((1, 𝔪.vacTranslateScalar m), 1, 1)
           (𝔪.vacTranslate (V.hom S) w) =
         C • (V.hom S).schrodingerOp 𝔪.places (𝔪.liftFn (Pi.single (𝔪.reduction ∘ w) 1))
           (V.hom S).vacElem := by
   classical
   have h_disj : 𝔪.places.IsConjDisjoint := 𝔪.isConjDisjoint_places
-  let u : Gf E m := scalarFin m (divStar (star 𝔪.generator))
+  let u : Gf E m := 𝔪.vacTranslateScalar m
   have hu : u ∈ supportedOn m 𝔪.places := by
-    simp_all [u, atPlace, scalarFin, generator_spec, map_mul, Units.ext_iff, map_zero, coe_divStar]
+    simp_all [u, Modulus.vacTranslateScalar, atPlace, scalarFin, generator_spec, map_mul,
+      Units.ext_iff, map_zero, coe_divStar]
   -- `C` is the factor in `pairWeil_schrodingerOp_of_mem_supportedOn`. Above `𝔪` the determinant of
   -- `u` is `g⁻¹ ^ m`, of module `N𝔪 ^ m`.
   let C : ℂ := (a.spaceChar (card m)).val (detOn 𝔪.places (1 : Gf E n).val) /
@@ -438,7 +444,7 @@ private lemma Modulus.exists_pairWeil_vacTranslate (V : Space E m (-t)) (a b : A
     √(ideleAbs (detOn 𝔪.places u.val)) ^ card n /
     √(ideleAbs (detOn 𝔪.places (1 : Gf E n).val)) ^ card m
   have h_abs : ideleAbs (detOn 𝔪.places u.val) = card 𝔪.ResidueRing ^ card m :=
-    𝔪.ideleAbs_detOn_scalarFin_divStar_generator
+    𝔪.ideleAbs_detOn_vacTranslateScalar
   have h_norm : ‖C‖ ^ 2 = card 𝔪.ResidueRing ^ (card m * card n) := by
     simp [C, h_abs, Circle.norm_coe, ← pow_mul, mul_comm _ 2, pow_mul _ 2]
   simp only [vacTranslate_eq_schrodingerOp_boxIndicator]
@@ -451,8 +457,8 @@ private lemma Modulus.exists_pairWeil_vacTranslate (V : Space E m (-t)) (a b : A
   -- (x − w) / 𝔪.generator being integral above 𝔪, and `generator_spec` matches the two conditions.
   rw [𝔪.liftFn_single]
   ext
-  simp [u, boxIndicator, mem_integralBox, mem_Ô, vecToMatrix, scalarFin, idem_apply, coe_divStar,
-    matrixToVec]
+  simp [u, Modulus.vacTranslateScalar, boxIndicator, mem_integralBox, mem_Ô, vecToMatrix, scalarFin,
+    idem_apply, coe_divStar, matrixToVec]
   congr! 6
   split_ifs with hw
   · rw [𝔪.generator_apply_of_notMem (𝔪.not_le_star _ hw), map_one]
