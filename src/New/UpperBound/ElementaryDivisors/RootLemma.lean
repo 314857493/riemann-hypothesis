@@ -923,15 +923,17 @@ lemma eq_of_mapDomain_merge_eq {T : FrobeniusCycle N W R} {D : T.RootAt k}
   have h_merge_add (γ : Fin k × ZMod N →₀ ℕ) :
       mapDomain D.merge γ + single (D.varY D.letter) (γ (D.varY D.letter)) =
         γ + single (D.varX D.letter) (γ (D.varY D.letter)) := by
-    -- Away from the one variable sent to X, merging is the identity.
-    have h_fix : mapDomain D.merge (γ.erase (D.varY D.letter)) = γ.erase (D.varY D.letter) := by
-      refine (mapDomain_congr rfl ?_).trans mapDomain_id
-      intro z hz
-      rw [support_erase] at hz
-      exact ite_eq_right (Finset.mem_erase.mp hz).1
-    conv_lhs => lhs; rw [← erase_add_single (D.varY D.letter) γ]
-    rw [mapDomain_add, h_fix, mapDomain_single, merge, ite_eq_left rfl, add_right_comm,
-      erase_add_single]
+    induction γ using induction_linear with
+    | zero => simp only [mapDomain_zero, Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_zero,
+        add_zero]
+    | add γ γ' hγ hγ' =>
+      simp only [mapDomain_add, Finsupp.add_apply, Finsupp.single_add]
+      rw [add_add_add_comm, hγ, hγ', add_add_add_comm]
+    | single z n =>
+      by_cases hz : z = D.varY D.letter
+      · simp only [hz, merge, mapDomain_single, ↓reduceIte, single_eq_same, add_comm]
+      · simp only [merge, mapDomain_single, hz, ↓reduceIte, ne_eq, not_false_eq_true,
+          Ne.symm, single_eq_of_ne, Finsupp.single_zero, add_zero]
   have h_pole_merge (γ : Fin k × ZMod N →₀ ℕ) : weight D.poleOrder (mapDomain D.merge γ) =
       weight D.poleOrder γ + γ (D.varY D.letter) * D.card := by
     simpa only [map_add, weight_single, poleOrder_varY, nsmul_zero, mul_zero, add_zero,
@@ -969,14 +971,9 @@ lemma coeff_mergedCoeff_aeval_mainSubst {T : FrobeniusCycle N W R} {D : T.RootAt
         weight D.poleOrder β = weight D.poleOrder α ↔ β = α :=
       ⟨fun h ↦ eq_of_mapDomain_merge_eq h.left h.right, fun h ↦ by simp only [h, and_self]⟩
     rw [h_image, mergedCoeff, coeff_uniqueAlgEquiv, coeff_monomial, coeff_monomial]
-    by_cases h_m : mapDomain D.merge β = mapDomain D.merge α <;> by_cases hβα : β = α
-    · subst hβα; rw [ite_eq_left rfl, ite_eq_left rfl, coeff_monomial, ite_eq_left rfl]
-    · rw [ite_eq_left h_m, ite_eq_right hβα, coeff_monomial, ite_eq_right fun h ↦ hβα <|
-        h_iff.1 ⟨h_m, by have h' := Finsupp.ext_iff.1 h (); simpa only [single_eq_same] using
-          h'⟩]
-    · exact absurd (congrArg (mapDomain D.merge) hβα) h_m
-    · rw [ite_eq_right h_m, ite_eq_right hβα, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-        Pi.zero_apply]
+    rw [apply_ite (fun f : MvPolynomial Unit R ↦ f.coeff (single () (weight D.poleOrder α))),
+      coeff_monomial, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    simp only [(Finsupp.single_injective ()).eq_iff, ← ite_and, h_iff]
   | add p p' hp hp' =>
     simp only [map_add, mergedCoeff_add, AddMonoidAlgebra.coeff_add, Finsupp.coe_add,
       Pi.add_apply, hp, hp']
