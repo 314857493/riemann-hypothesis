@@ -354,12 +354,12 @@ matrix for `S.linkMetric` is the standard Gram matrix of their parts in `X₀`. 
 lemma gram_linkMetric_eq_gram_toRows₁ {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     (hm_link : colSpan m ≤ link γ) (hm_forms : zRowBlockDiagonal (S.ratMiddle E) * m = 0) :
     mᴴ * S.linkMetric * m = m.toRows₁.toRows₁ᴴ * m.toRows₁.toRows₁ := by
-  -- The two halves of `m` have equal Gram matrices and no `z`-coordinates, and `S.linkMetric` is
-  -- the mean of the forms on the two halves where the `z`-forms vanish.
-  classical
-  have h_isotropic : mᴴ * S.linkForm * m = 0 := gram_linkForm_eq_zero_of_le_link hm_link hm_link
-  simp_all [← ext_iff, linkMetric, Matrix.mul_apply, middleGram, add_neg_eq_zero, ← two_mul,
-    Nat.Prime.ne_zero, Matrix.one_apply, Matrix.mul_add, Matrix.add_mul]
+  -- The two Gram forms agree on the link, so their mean is the source Gram form.
+  ext i j
+  rw [conjTranspose_mul_mul_apply_eq_dotProduct, linkMetric_form_of_mem_link
+    (col_mem_of_colSpan_le hm_link i) (col_mem_of_colSpan_le hm_link j),
+    dotProduct_positiveGram_mulVec_eq_sum_add]
+  simp_all [← Matrix.ext_iff, linkSource, Matrix.mul_apply, middleGram, Nat.Prime.ne_zero]
 
 end
 
