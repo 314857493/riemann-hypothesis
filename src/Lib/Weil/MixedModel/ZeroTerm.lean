@@ -586,6 +586,24 @@ private lemma IsAdapted.sliceDatum_schrodingerAct_boxIndicator
   simp [mul_add]
   grind [star_dotProduct, idem_mul_self, idem_conjClosure_eq_add_star, idem_mul_star]
 
+/-- The partial Fourier transform `D.sliceDatum S g t` is linear on finite linear combinations of
+Schwartz–Bruhat functions above `S`. -/
+private lemma sliceDatum_sum_smul {ι : Type*} (I : Finset ι) (c : ι → ℂ)
+    (Ψ : ι → (n → 𝔸f E) → ℂ) (hΨ : ∀ y ∈ I, IsSchwartzBruhat S (Ψ y)) (x : p → 𝔸f E) :
+    D.sliceDatum S g t (∑ y ∈ I, c y • Ψ y) x =
+      ∑ y ∈ I, c y • D.sliceDatum S g t (Ψ y) x := by
+  ext v
+  simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
+  refine integral_finsetSum _ fun y hy ↦ ?_
+  have : IsSchwartzBruhat S (Ψ y) := hΨ y hy
+  -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
+  simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
+    (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
+      (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
+      (by fun_prop)
+
 /-- Let `S` be disjoint from its conjugate `S̄`, `Ψ` Schwartz–Bruhat above `S` and `g` adapted to
 `t`. The value of `ω(g) (Ψ ⊗ f)` at the finite point `x` is `Ψ_x ⊗` applied to the value of
 `ω(g) P f` at the part of `x` off `S ∪ S̄`. Here `⊗` is `New.Space.schrodingerOp`, and
@@ -609,24 +627,13 @@ lemma IsAdapted.omega_schrodingerOp_of_isMixedLaw
   obtain ⟨c, rfl⟩ : ∃ c : (n → 𝔸f E) →₀ ℂ,
       (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) = Ψ :=
     mem_range_schrodingerCombination hS hΨ
-  have h_lin : D.sliceDatum S g t (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) x =
-      ∑ y ∈ c.support, c y • D.sliceDatum S g t (schrodingerAct S y (boxIndicator n S)) x := by
-    ext v
-    simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
-    refine integral_finsetSum _ fun y _ ↦ ?_
-    -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
-    simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
-      (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
-        (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
-        (by fun_prop)
   have h_off (a : p → 𝔸f E) :
       idem S.conjClosureᶜ • (x + idem S.conjClosure • a) = idem S.conjClosureᶜ • x := by
     have h_zero : idem S.conjClosureᶜ * idem S.conjClosure = 0 := by
       simp [↓idem_compl, sub_mul, idem_mul_self]
     rw [smul_add, smul_smul, h_zero, zero_smul, add_zero]
-  rw [h_lin]
+  rw [D.sliceDatum_sum_smul S g t c.support c (fun y ↦ schrodingerAct S y (boxIndicator n S))
+    (fun _ _ ↦ inferInstance) x]
   simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
     schrodingerOp_schrodingerAct_boxIndicator hS]
   congr! with y
