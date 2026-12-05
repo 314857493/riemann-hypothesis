@@ -1070,8 +1070,8 @@ lemma depthStepOperator_singleton (e : ℕ) (υ : Ainf) (t : k.galMonoid) (x : L
 `y = valueAt a μ x - c`. If `k.zTau * X = u - 1` and `t • y - phiInvToBdR a u * y ∈ hodgeFil m`,
 then cancelling `k.zTau` gives
 `valueAt a μ (k.zTauUnit⁻¹ • (t • x - x)) - phiInvToBdR a X * y ∈ hodgeFil m`. -/
-private lemma valueAt_zTauUnit_inv_smul_sub_mem_hodgeFil {a : ℕ} {m : ℤ} {t : k.galMonoid}
-    {u X : Ainf} {x : L.Ambient} (hx : x ∈ L.kisinLoc) {μ : L.Ambient →ₗ[Ainf] BdR}
+private lemma valueAt_zTauUnit_inv_smul_sub_mem_hodgeFil {m : ℤ} {t : k.galMonoid}
+    {u X : Ainf} (hx : x ∈ L.kisinLoc) {μ : L.Ambient →ₗ[Ainf] BdR}
     (hμ : μ ∈ L.forms) (c : localFieldOf k.subgroup) (hX : k.zTau * X = u - 1)
     (h_eigen : t • (valueAt a μ x - c) - phiInvToBdR a u * (valueAt a μ x - c) ∈ hodgeFil m) :
     valueAt a μ (k.zTauUnit⁻¹ • (t • x - x)) - phiInvToBdR a X * (valueAt a μ x - c) ∈
