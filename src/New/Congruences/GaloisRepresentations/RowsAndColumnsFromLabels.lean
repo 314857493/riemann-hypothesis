@@ -222,7 +222,9 @@ lemma IsLiftSetting.exists_isCommonRootPower_of_isPrimitivePolynomial (hc : IsLi
       IsPrimitiveRoot roots.prod (Nat.card (ResField (O.chosenPlace i)) - 1) ∧
       ∃ e : ℕ, ∀ ξ ∈ roots, ξ ^ e = roots.prod :=
     h_twisted.isPrimitiveRoot_prod_aroots_and_exists_pow_eq
-  obtain ⟨⟨-, -, h_deg, -⟩, h_irred, η, hη, hη_order⟩ := h_twisted
+  obtain ⟨η, hη, hη_order⟩ := h_twisted.exists_primitiveRoot
+  have h_irred := h_twisted.2.irreducible
+  have h_deg := h_twisted.natDegree_eq
   refine ⟨e, roots.prod,
     { pow_eq := h_pow
       pow_q_pow_card_eq := fun ξ hξ ↦ ?_

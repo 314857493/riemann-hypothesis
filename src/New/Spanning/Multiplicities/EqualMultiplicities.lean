@@ -258,7 +258,7 @@ lemma trace_mul_tupleIdem_eq
       ∀ {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (y : D.principalForms W),
         (T.val W y).val = (W.formRep (typeKernel D.paramW s)).asAlgebraHom
           (mapDomain D.offLevelGroup.subtype a) y := T.prop
-  obtain ⟨x, h_label, h_irr, -⟩ := D.exists_isPrimitivePolynomial hc
+  obtain ⟨x, h_label, h_prim⟩ := D.exists_isPrimitivePolynomial hc
   -- The element `f` of the group algebra of the finite points acts as `T e_c` on every space.
   let f : ℂ[Gf D.E D.RowIndex] :=
     mapDomain D.offLevelGroup.subtype a * D.liftGroupAlgebra (tupleIdem D.RowIndex c)
@@ -273,7 +273,7 @@ lemma trace_mul_tupleIdem_eq
     D.nat_le_of_hasLogBound
   have h_cusp : IsCuspidalAt (D.isConjApart_chosenPlace.star_ne x x)
       (convIndicator isOpen_levelOf (IsLevel.isCompact (K := D.chosenLevel)) f) :=
-    isCuspidalAt_convIndicator_tupleIdem h_label h_irr _
+    isCuspidalAt_convIndicator_tupleIdem h_label h_prim.irreducible _
   exact trace_eq_of_isCuspidalAt D.f_even h_rank V V' (fun v ↦ (hs v).mono h_gap)
     (fun v ↦ (hs' v).mono h_gap) hf_mem _ h_cusp (hf_acts V) (hf_acts V')
 
