@@ -388,6 +388,21 @@ private lemma periodic_and_mdifferentiable_transvection {u : InfinitePlace E →
     exact (φ_analytic.differentiableAt.comp _ (by fun_prop)).comp_mdifferentiableAt
       z.mdifferentiable_coe
 
+/-- If `f : ℍ → ℂ` satisfies `‖f z‖ ≤ C * ∏ w, exp (2 A η w) / √(1 + z.im * η w)` with
+`0 < C`, `0 < η w` for every infinite place `w`, and `A * ∑ w, η w ≤ 1`, then `‖f z‖ ≤ C * exp 2`
+for all `z : ℍ` and `f` vanishes at `i∞` (`IsZeroAtImInfty`). -/
+private lemma bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le {f : ℍ → ℂ} {A C : ℝ}
+    {η : InfinitePlace E → ℝ} (C_pos : 0 < C) (η_pos : ∀ w : InfinitePlace E, 0 < η w)
+    (η_sum : A * ∑ w : InfinitePlace E, η w ≤ 1)
+    (f_le : ∀ z : ℍ, ‖f z‖ ≤ C * ∏ w : InfinitePlace E, (2 * A * η w).exp / √(1 + z.im * η w)) :
+    (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f := by
+  -- the product is at most `exp (2 A ∑ η) ≤ e ^ 2`, and tends to `0` as `im z → ∞`
+  refine ⟨fun z ↦ ?_, ?_⟩
+  · grw [f_le, ← mul_pos z.im_pos (η_pos _)]
+    simpa [C_pos, mul_assoc, ← exp_sum, ← mul_sum] using η_sum
+  · refine squeeze_zero_norm f_le ?_
+    simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
+
 /-- The analytic part of `IsPeak.le_firstMinimum`. Let the order `o` put the signs `+1` first. Let
 `F` on the real group `GInf E s` be holomorphic of a weight `u` for `o` (`IsHolOfWeight`: `F` times
 the weight-`u` character of invertible `o`-triangular `b` extends analytically to products `h b`).
@@ -444,13 +459,8 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     rw [f_eq, norm_mul, norm_prod, mul_comm]
     gcongr with w
     exacts [le_sup _, b_le z w]
-  -- the product is at most `exp (2 A ∑ η) ≤ e ^ 2`, and tends to `0` as `im z → ∞`
-  have f_bdd (z : ℍ) : ‖f z‖ ≤ C * exp 2 := by
-    grw [f_le, ← mul_pos z.im_pos (η_pos _)]
-    simpa [C_pos, mul_assoc, ← exp_sum, ← mul_sum] using η_sum
-  have f_zero : IsZeroAtImInfty f := by
-    refine squeeze_zero_norm f_le ?_
-    simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
+  obtain ⟨f_bdd, f_zero⟩ : (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f :=
+    bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le C_pos η_pos η_sum f_le
   -- periodicity and holomorphy along the complexified transvection
   obtain ⟨f_per, f_hol⟩ :=
     periodic_and_mdifferentiable_transvection iso t_eq t_fix h b x_eq
