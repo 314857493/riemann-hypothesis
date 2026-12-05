@@ -924,44 +924,47 @@ private lemma hasCohomDenseImage_envelope {J : Type} {T : CommRingCat} {q : repr
     (ULift.map_surjective.mpr (h_univ o A)) ⟨(x, y), hx⟩
   exact ⟨z, congrArg (fun w ↦ w.val.snd) hz⟩
 
+/-- The canonical projection `h_T ×_Y D ⟶ D` as a natural transformation from
+`pullbackOver q ⋙ Over.forget (reprBy T)` to `Over.forget Y`. -/
+private def pullbackSnd {T : CommRingCat} (q : reprBy T ⟶ Y) :
+    pullbackOver q ⋙ Over.forget (reprBy T) ⟶ Over.forget Y where
+  app D := fiberProd.snd q D.hom
+
 /-- For a limit cone `c` over a diagram `D` in `Over Y`, an isomorphism `e` representing the
 pull-back of `D` along `q : reprBy T ⟶ Y` by a ring diagram `B`, and a natural transformation
 `θ : 𝟭 ⟶ E`, any morphism `aHom : reprBy (colimit (B ⋙ E)) ⟶ c.pt` compatible with the
 projections of `c` makes the envelope cover of `colimit B` factor through `aHom` via `post B E`. -/
 private lemma reprMap_envelope_eq_post_comp {J : Type} [SmallCategory J] [IsConnected J]
-    {T : CommRingCat}
-    {q : reprBy T ⟶ Y} {D : Jᵒᵖ ⥤ Over Y} {c : Cone D}
+    {T : CommRingCat} {q : reprBy T ⟶ Y} {D : Jᵒᵖ ⥤ Over Y} {c : Cone D}
     (hc : IsLimit ((Over.forget Y).mapCone c)) {B : J ⥤ CommRingCat}
     (e : .op B ⋙ uliftCoyoneda ≅ D ⋙ pullbackOver q ⋙ Over.forget (reprBy T))
     (E : CommRingCat ⥤ CommRingCat) (θ : 𝟭 CommRingCat ⟶ E)
     {aHom : reprBy (colimit (B ⋙ E)) ⟶ (Over.forget Y).obj c.pt}
     (h_a : ∀ j : Jᵒᵖ, aHom ≫ (Over.forget Y).map (c.π.app j) =
       reprMap (colimit.ι (B ⋙ E) j.unop) ≫ reprMap (θ.app (B.obj j.unop)) ≫
-        e.hom.app j ≫ fiberProd.snd q (D.obj j).hom) :
+        e.hom.app j ≫ (pullbackSnd q).app (D.obj j)) :
     ∃ e' : reprBy (colimit B) ≅ ((pullbackOver q ⋙ Over.forget (reprBy T)).mapCone c).pt,
-      reprMap (θ.app (colimit B)) ≫ e'.hom ≫ fiberProd.snd q c.pt.hom =
+      reprMap (θ.app (colimit B)) ≫ e'.hom ≫ (pullbackSnd q).app c.pt =
         reprMap (post B E) ≫ aHom := by
-  let ε : pullbackOver q ⋙ Over.forget (reprBy T) ⟶ Over.forget Y :=
-    { app D := fiberProd.snd q D.hom }
   let e' : reprBy (colimit B) ≅ ((pullbackOver q ⋙ Over.forget (reprBy T)).mapCone c).pt :=
     (isLimitOfPreserves uliftCoyoneda (isColimit B).op).conePointsIsoOfNatIso
       (isLimitOfPreserves (pullbackOver q ⋙ Over.forget (reprBy T))
         (isLimitOfReflects (Over.forget Y) hc)) e
   refine ⟨e', hc.hom_ext fun j ↦ ?_⟩
-  -- compare the projections to `D j`: both sides come down to `e` and `ε` at `j` after a map
-  -- of rings `B j → E (colimit B)`, and the two ring maps agree by naturality of `θ`
-  have h_nat : ε.app c.pt ≫ (Over.forget Y).map (c.π.app j) =
-      (pullbackOver q ⋙ Over.forget (reprBy T)).map (c.π.app j) ≫ ε.app (D.obj j) :=
-    (ε.naturality (c.π.app j)).symm
+  -- compare the projections to `D j`: both sides come down to `e` and `pullbackSnd q` at `j`
+  -- after a map of rings `B j → E (colimit B)`, and the two ring maps agree by naturality of `θ`
+  have h_nat : (pullbackSnd q).app c.pt ≫ (Over.forget Y).map (c.π.app j) =
+      (pullbackOver q ⋙ Over.forget (reprBy T)).map (c.π.app j) ≫
+        (pullbackSnd q).app (D.obj j) :=
+    ((pullbackSnd q).naturality (c.π.app j)).symm
   have h_iso : e'.hom ≫ (pullbackOver q ⋙ Over.forget (reprBy T)).map (c.π.app j) ≫
-      ε.app (D.obj j) = reprMap (colimit.ι B j.unop) ≫ e.hom.app j ≫ ε.app (D.obj j) :=
-    IsLimit.conePointsIsoOfNatIso_hom_comp_assoc _ _ e j (ε.app (D.obj j))
+      (pullbackSnd q).app (D.obj j) =
+        reprMap (colimit.ι B j.unop) ≫ e.hom.app j ≫ (pullbackSnd q).app (D.obj j) :=
+    IsLimit.conePointsIsoOfNatIso_hom_comp_assoc _ _ e j ((pullbackSnd q).app (D.obj j))
   simp only [Functor.mapCone_π_app, Category.assoc]
-  change reprMap (θ.app (colimit B)) ≫ e'.hom ≫ ε.app c.pt ≫ (Over.forget Y).map (c.π.app j) = _
   rw [h_nat, h_iso, h_a j]
   simp only [← reprFunctor.map_comp_assoc, ← op_comp, Category.assoc, ι_post,
     ← θ.naturality, Functor.id_map]
-  rfl
 
 /-- Let `q : h_T → Y` be relatively affine: its pull-back along every point h_A → Y is
 representable. Suppose the image of `q` on test rings is cohomologically dense in `Y` for the
@@ -991,7 +994,7 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
     -- ring from some `B j` or from `colimit B` factors through `θ` (`h_univ`)
     obtain ⟨E, θ, h_test, h_univ⟩ := Envelope.exists_natTrans_isTest_and_factors R'
     -- the cover `p j` is `h_{E (B j)} → h_{B j} ≅ h_T ×_Y D j → D j`; `ε` is the last projection
-    let ε : pullbackOver q ⋙ forget (reprBy T) ⟶ forget Y := { app D := fiberProd.snd q D.hom }
+    let ε : pullbackOver q ⋙ forget (reprBy T) ⟶ forget Y := pullbackSnd q
     let p : (B ⋙ E).op ⋙ uliftCoyoneda ⟶ D ⋙ forget Y :=
       whiskerRight (NatTrans.op (B.whiskerLeft θ)) _ ≫ e.hom ≫ D.whiskerLeft ε
     have hp (j : Jᵒᵖ) : IsRelAffine (p.app j) := .comp (.map uliftCoyoneda _)
