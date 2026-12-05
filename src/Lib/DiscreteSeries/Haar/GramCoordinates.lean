@@ -355,14 +355,12 @@ private lemma measurePreserving_prodMap_trans_skewAddHerm
     Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
   linarith
 
-/-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
-has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
-hermitian one with coordinates `t`. -/
-theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : Measurable K) :
-    ∫⁻ Z : Matrix n n ℂ, K Z =
-      (2 ^ card n)⁻¹ * ∫⁻ p : Matrix n n ℝ × Matrix n n ℝ, K (skewAddHerm p) := by
-  -- After scaling the entries of `t` by `2 / d` and those of `s` by `1 / d`, with `d = 1` on the
-  -- diagonal and `d = √2` off it, the map is an isometry for the sums of squares of the entries.
+/-- There is a linear map `T` on `Matrix n n ℝ × Matrix n n ℝ` of determinant `2 ^ card n` whose
+composition with `skewAddHerm` preserves volume: scaling the entries of `t` by `2 / d` and `s` by
+`1 / d` (`d = 1` on the diagonal, `√2` off it) turns `skewAddHerm` into a Euclidean isometry. -/
+private lemma exists_det_eq_two_pow_measurePreserving_skewAddHerm :
+    ∃ (T : (Matrix n n ℝ × Matrix n n ℝ) →ₗ[ℝ] Matrix n n ℝ × Matrix n n ℝ) (hT : T.det ≠ 0),
+      T.det = 2 ^ card n ∧ MeasurePreserving ((T.equivOfDetNeZero hT).trans skewAddHerm) := by
   let d (a b : n) : ℝ := if a = b then 1 else √2
   obtain ⟨T₁, hT₁, hT₁_det⟩ := exists_linearMap_scale_entries fun a b : n ↦ 2 / d a b
   obtain ⟨T₂, hT₂, hT₂_det⟩ := exists_linearMap_scale_entries fun a b : n ↦ 1 / d a b
@@ -372,9 +370,16 @@ theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : 
     simp only [LinearMap.det_prodMap, hT₁_det, hT₂_det, ← Finset.prod_mul_distrib, h_entry]
     simp
   have h_ne : (T₁.prodMap T₂).det ≠ 0 := h_det.trans_ne (by positivity)
-  have h_iso : MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) :=
-    measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂ h_ne
-  have h_subst : ∫⁻ Z : Matrix n n ℂ, K Z = ∫⁻ p, K (skewAddHerm (T₁.prodMap T₂ p)) :=
+  exact ⟨T₁.prodMap T₂, h_ne, h_det, measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂ h_ne⟩
+
+/-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
+has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
+hermitian one with coordinates `t`. -/
+theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : Measurable K) :
+    ∫⁻ Z : Matrix n n ℂ, K Z =
+      (2 ^ card n)⁻¹ * ∫⁻ p : Matrix n n ℝ × Matrix n n ℝ, K (skewAddHerm p) := by
+  obtain ⟨T, h_ne, h_det, h_iso⟩ := exists_det_eq_two_pow_measurePreserving_skewAddHerm (n := n)
+  have h_subst : ∫⁻ Z : Matrix n n ℂ, K Z = ∫⁻ p, K (skewAddHerm (T p)) :=
     (h_iso.lintegral_comp hK).symm
   simp [h_subst, lintegral_eq_abs_det_mul_comp volume h_ne fun p ↦ K (skewAddHerm p), h_det,
     ENNReal.ofReal_pow, ← mul_assoc, ENNReal.inv_mul_cancel]
