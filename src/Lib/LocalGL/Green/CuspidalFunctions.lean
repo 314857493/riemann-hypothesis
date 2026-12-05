@@ -6,7 +6,6 @@ public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.Algebra.AffineMonoid.UniqueSums
 import Mathlib.Algebra.Module.StablyFree.Basic
-import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Comp
 import TauCeti.LinearAlgebra.End.FiniteField
@@ -299,25 +298,6 @@ lemma card_GL_eq_prod {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] :
   push_cast [Nat.cast_sub (Nat.one_le_pow _ _ (Nat.card_pos (α := k)))]
   rw [prod_mul_distrib, prod_pow_eq_pow_sum, sum_range_id, Nat.choose_two_right]
 
-open Classical in
-/-- Let `g` be an endomorphism of a finite space `V` and `U ≠ V` a `g`-stable subspace. The sum of
-μ at the classes of `g` on `V/W`, over the `g`-stable subspaces `W ⊇ U`, is `0`. -/
-private lemma sum_moebius_endOnQuot_eq_zero_of_ne_top {g : Module.End k V}
-    (U : StableSubspace g) (hU : (U : Submodule k V) ≠ ⊤) :
-    ∑ W : StableSubspace g with (U : Submodule k V) ≤ W.val,
-      moebius (simClassOf W.endOnQuot) = 0 := by
-  -- The stable subspaces above `U` are those of `V/U`, so this sum is
-  -- `(constOne * moebius)(V/U) = 0`.
-  have h_mkQ_comm (x : V) :
-      (U : Submodule k V).mkQ (g x) = U.endOnQuot ((U : Submodule k V).mkQ x) := rfl
-  have h_quo : ∑ W : StableSubspace g with (U : Submodule k V).mkQ.ker ≤ W.val,
-      moebius (simClassOf W.endOnQuot) =
-        (constOne * moebius : Hall k) (simClassOf U.endOnQuot) := by
-    refine (sum_comap (U : Submodule k V).mkQ (g' := U.endOnQuot) h_mkQ_comm _).trans ?_
-    simp [mul_simClassOf, finsum_eq_sum_of_fintype]
-  rw [mul_comm constOne, moebius_mul_constOne] at h_quo
-  simpa [hU, finrank_zero_iff] using h_quo
-
 /-- Let `F = k[z]` be a finite field extension of the finite field `k`, given by a power basis `z`,
 and let `Q` be the number of elements of `F`. Let `V` be an `F`-space of dimension `d`, let
 `N = ∏_{0≤i<d} (X − Q^i)`, and let `g` be multiplication by `z` on `V`, viewed as a `k`-linear
@@ -331,71 +311,14 @@ lemma moebius_and_greenCuspidal_lsmul (η : K → ℂ) :
     moebius (simClassOf g) = N.eval 0 ∧
     greenCuspidal k η (simClassOf g) =
       -(((minpoly k z.gen).aroots K).map η).sum * N.derivative.eval 1 := by
-  classical
-  -- With `m = finrank F V`, `Q = |F|`: the polynomial `M = ∑_W μ(V/W) X ^ dim W` is monic of degree
-  -- `m` and vanishes at `Q ^ j`, `j < m`, so `M = N`; both values are read off from `M`.
-  intro N g
-  have h_finite_V : Finite V := finite_of_finite k
-  -- As `z.gen` generates `F`, a `g`-stable `k`-subspace is an `F`-subspace.
-  let S (W : StableSubspace g) : Submodule F V :=
-    { toAddSubmonoid := (W : Submodule k V).toAddSubmonoid
-      smul_mem' := fun c x hx ↦ by
-        obtain ⟨p, rfl⟩ : ∃ p : k[X], c = aeval z.gen p := z.exists_eq_aeval' c
-        exact aeval_apply_smul_mem_of_le_comap' hx _ _ W.property }
-  let M : ℂ[X] := ∑ W, monomial (finrank F (S W)) (moebius (simClassOf W.endOnQuot))
-  -- `M` and `N` agree in degrees `≥ m`: there only `W = ⊤` contributes to `M`, giving `X ^ m`.
-  have h_coeff (n : ℕ) (hn : finrank F V ≤ n) : (N - M).coeff n = 0 := by
-    let W_top : StableSubspace g := ⟨⊤, fun _ _ ↦ Submodule.mem_top⟩
-    have hS_top : S W_top = ⊤ := Submodule.ext fun _ ↦ by simp [S, W_top]
-    have hN_monic : N.IsMonicOfDegree (finrank F V) := ⟨by simp [N], nodal_monic⟩
-    rw [coeff_sub, ← (isMonicOfDegree_monomial_one _).coeff_eq hN_monic hn, finsetSum_coeff,
-      Fintype.sum_eq_single W_top, hS_top, finrank_top]
-    · simp [coeff_monomial, finrank_zero_iff, W_top]
-    · exact fun W hW ↦ coeff_monomial_of_ne _
-        (((S W).finrank_lt fun h ↦ hW (Subtype.ext (top_unique h.ge))).trans_le hn).ne'
-  -- `|W| ^ j` counts the `j`-tuples `v` in `W`; for `j < m` no `v` spans `V`.
-  have h_root (j : ℕ) (hj : j < finrank F V) : M.eval ((Nat.card F ^ j : ℕ) : ℂ) = 0 := by
-    have h_count (W : StableSubspace g) : ((Nat.card F ^ j : ℕ) : ℂ) ^ finrank F (S W) =
-        ∑ v : Fin j → V, if span F (.range v) ≤ S W then 1 else 0 := by
-      rw [← Nat.cast_pow, pow_right_comm, ← natCard_eq_pow_finrank]
-      simp_rw [Nat.card_eq_fintype_card, Nat.cast_pow, Fintype.card_subtype, ← sum_boole,
-        Fintype.sum_pow, Fintype.prod_boole, span_le, Set.range_subset_iff, SetLike.mem_coe]
-      congr!
-    simp_rw [M, eval_finsetSum, eval_monomial, h_count, mul_sum]
-    rw [sum_comm]
-    refine Finset.sum_eq_zero fun v _ ↦ ?_
-    -- The span `U` of `v` is a stable subspace other than `V`, as `j < m`.
-    let U : StableSubspace g := ⟨(span F (.range v)).restrictScalars k, by aesop⟩
-    have hU_ne : (U : Submodule k V) ≠ ⊤ := by simp [U, mt finrank_le_of_span_eq_top, hj]
-    have h_le_iff (W) : span F (.range v) ≤ S W ↔ (U : Submodule k V) ≤ W := Iff.rfl
-    simpa [sum_filter, h_le_iff] using sum_moebius_endOnQuot_eq_zero_of_ne_top U hU_ne
-  -- `N - M` has degree `< m` and vanishes at the `m` distinct points `Q ^ j`.
-  have hN : N = M := eq_of_degree_sub_lt_of_eval_index_eq _
-    (Nat.cast_injective.comp (Nat.pow_right_injective Finite.one_lt_card)).injOn
-    (by simpa [Finset.card_range, degree_lt_iff_coeff_zero] using h_coeff)
-    fun j hj ↦ (eval_nodal_at_node hj).trans (h_root j (mem_range.mp hj)).symm
-  rw [hN]
-  constructor
-  · -- In `moebius = 1 * moebius` and in `M(0)` only `W = ⊥` contributes.
-    have hS_subsingleton (W) : Subsingleton (S W) ↔ Subsingleton (W : Submodule k V) := Iff.rfl
-    rw [← one_mul moebius]
-    simp [M, zero_pow_eq, finrank_zero_iff, mul_simClassOf, finsum_eq_sum_of_fintype,
-      eval_finsetSum, hS_subsingleton]
-  · -- On `W` the characteristic polynomial is the `dim W`-th power of the minimal polynomial.
-    have h_brauer (W : StableSubspace g) : brauerLift k η (simClassOf W.endOnSub) =
-        finrank F (S W) * (((minpoly k z.gen).aroots K).map η).sum := by
-      change brauerLift k η (simClassOf (lsmul k k (S W) z.gen)) = _
-      simp [z.finrank, ← finrank_mul_finrank k F, z.dim_pos.ne', monic z.isIntegral_gen,
-        charpoly_eq_pow_of_isNilpotent (irreducible z.isIntegral_gen), Multiset.map_nsmul,
-        Multiset.sum_nsmul]
-    -- `moebius` is inverse to `constOne`; expand the product over `W` and compare with `M'(1)`.
-    have h_cusp : greenCuspidal k η = -brauerLift k η * moebius := by
-      grind [moebius_mul_constOne, greenCuspidal_mul_constOne η]
-    -- `h_brauer` is applied before `simp` unfolds `brauerLift` (hence `↓`).
-    simp [M, h_cusp, ↓h_brauer, derivative_monomial, mul_sum, mul_simClassOf,
-      finsum_eq_sum_of_fintype, eval_finsetSum]
-    -- The two sums agree term by term up to the order of the factors.
-    ac_rfl
+  dsimp only
+  refine ⟨?_, ?_⟩
+  · simpa [← Hall.hallEquiv_moebius] using
+      TauCeti.HallAlgebra.moebius_ofEnd_lsmul (k := k) (V := V) z.adjoin_gen_eq_top
+  · have h :=
+      TauCeti.HallAlgebra.greenCuspidal_ofEnd_lsmul (k := k) (V := V) z.adjoin_gen_eq_top η
+    rw [neg_mul, mul_comm, ← neg_mul] at h
+    simpa [← Hall.hallEquiv_greenCuspidal] using h
 
 /-- Let F = k[z] have Q elements and let V be an F-space of dimension d. At multiplication by z
 on V, μ = 𝟙⁻¹ takes the value N(0), where N = ∏_{0≤i<d} (X − Q^i). -/
