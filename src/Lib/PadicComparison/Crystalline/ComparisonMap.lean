@@ -1236,8 +1236,9 @@ private lemma bijective_pullₗ_toCrysBaseChange [IsDomain S] [IsDiscreteValuati
     refine ⟨⟨(flatEquiv m).symm y, ?_⟩, Subtype.ext ?_⟩
     · simpa [φ] using hy
     · exact (flatEquiv m).injective (by simpa using congrArg Subtype.val hxy)
-  have h_indep := linearIndependent_comp_one_tmul_of_divisible_ker hS hp
-    (IsDerivedComplete.cohomology (fun D ↦ D.property.isDerivedComplete) ..) φ hφ_div hs
+  have h_indep : LinearIndependent Amax fun z : s ↦ φ (1 ⊗ₜ z.val) :=
+    linearIndependent_comp_one_tmul_of_divisible_ker hS hp
+      (IsDerivedComplete.cohomology (fun D ↦ D.property.isDerivedComplete) ..) φ hφ_div hs
   -- The instance that `lt_aleph0_of_finite` needs.
   have h_fin_m : Module.Finite Bmax
       (Bmax ⊗[Amax] H N (moduleCoeff (asModules (crysBaseChange ⋙ ι _))) m) := h_fin m
