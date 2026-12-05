@@ -11,6 +11,7 @@ import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Algebra.Ring.SubOnePow
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.RingTheory.Valuation.Basic
 public import Lib.Shimura.GoodReduction.GaussSums
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -473,7 +474,7 @@ omit h in
 of unity. Then `v (ζ - 1) ^ p ^ n ≤ v p`. -/
 theorem _root_.Valuation.map_sub_one_pow_le_of_pow_eq_one {v : Valuation ℂ ℝ≥0} {p n : ℕ}
     (hp : p.Prime) {ζ : ℂ} (hζ : ζ ^ p ^ n = 1) : v (ζ - 1) ^ p ^ n ≤ v p := by
-  let ζ₀ : v.integer := ⟨ζ, (valuation_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ).le⟩
+  let ζ₀ : v.integer := ⟨ζ, (v.map_eq_one_of_pow_eq_one (pow_ne_zero n hp.ne_zero) hζ).le⟩
   have dvd : (p : v.integer) ∣ (ζ₀ - 1) ^ p ^ n :=
     hp.dvd_sub_one_pow_of_pow_eq_one (Subtype.ext (by simpa [ζ₀] using hζ))
   simpa [ζ₀, Algebra.algebraMap_ofSubring] using (Valuation.integer.integers v).le_of_dvd dvd
@@ -708,7 +709,7 @@ lemma hasShiftBound_of_torsionAction
       h_ker _ _ (by simp [a, b, sub_sub, add_right_comm, sub_mem])
     refine (mul_le_iSup_of_hasShiftBound hφ hφ h_one).trans_eq' ?_
     simp [a, b, ← map_add, T, φ_def, h_transl, h_pull.sizeAt_add,
-      valuation_eq_one_of_pow_eq_one (orderOf_pos ξ).ne', ← pow_apply ξ]
+      v.map_eq_one_of_pow_eq_one (orderOf_pos ξ).ne', ← pow_apply ξ]
   have h_card_pos : 0 < v (Nat.card (h.MulKernel c)) := by simp [v.pos_iff]
   -- Take square roots and move the order of the kernel to the left.
   suffices h_main : φ x * v (Nat.card (h.MulKernel c)) ≤ NNReal.sqrt (D * ⨆ z, φ z * φ (z + w)) by
