@@ -6,7 +6,6 @@ public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.Deriv.Second
-import TauCeti.Analysis.Matrix.Exponential.ContDiff
 import Mathlib.Analysis.Complex.MeanValue
 import Mathlib.Analysis.Complex.TaylorSeries
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
@@ -263,11 +262,6 @@ lemma contDiff_matrix_mul [Fintype o] :
 @[fun_prop]
 lemma contDiff_conjTranspose : ContDiff ℝ N (conjTranspose : Matrix l m ℂ → Matrix m l ℂ) :=
   (conjTransposeLinearEquiv l m ℝ ℂ).toContinuousLinearEquiv.contDiff
-
-/-- The exponential of complex square matrices is smooth over `ℝ` for the elementwise norm. -/
-@[fun_prop]
-lemma contDiff_matrix_exp [DecidableEq m] : ContDiff ℝ N (NormedSpace.exp (𝔸 := Matrix m m ℂ)) :=
-  TauCeti.contDiff_matrix_exp
 
 end New
 

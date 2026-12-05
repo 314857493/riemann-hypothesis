@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 import TauCeti.RingTheory.Henselian.Section
 public import Lib.Cohomology.Etale.Basic
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
 # Multivariate polynomials: cost of vanishing, homogenization, Nullstellensatz, Hensel
@@ -132,13 +133,6 @@ lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
     New.coeff_translate_eq_zero_of_mem_vanishingIdeal_pow (hp t) (hΓ γ γ.property)
   simpa [q, comp_aeval_apply, coeff_sum, sub_eq_zero, aeval_X, aeval_X_left] using h_jet
 
-/-- A submodule that contains the monomials occurring in `p` contains `p`. -/
-lemma New.mem_of_forall_monomial_mem {K ι : Type} [CommSemiring K]
-    {N : Submodule K (MvPolynomial ι K)}
-    {p : MvPolynomial ι K} (h_monomial : ∀ α ∈ p.support, monomial α 1 ∈ N) : p ∈ N := by
-  rw [p.as_sum]
-  exact N.sum_mem fun α hα ↦ by simpa [smul_monomial] using N.smul_mem _ (h_monomial α hα)
-
 /-- Comparing exponents by a monotone real function is well founded (Dickson's lemma). -/
 lemma New.wellFounded_lt_of_monotone_finsupp {ι : Type} [Fintype ι] {c : (ι →₀ ℕ) → ℝ}
     (hc : Monotone c) : WellFounded fun α β : ι →₀ ℕ ↦ c α < c β := by
@@ -183,7 +177,7 @@ lemma New.monomial_mul_bind₁_mem_of_weight_le {K ι : Type} [Field K] [Fintype
   rw [h_split]
   refine add_mem (ih β (by simp) _ (by simpa [add_assoc, add_comm, add_left_comm] using h_le)) ?_
   suffices g u ∈ N.comap (LinearMap.mulRight K (b β γ)) by simpa
-  refine New.mem_of_forall_monomial_mem fun δ hδ ↦ ?_
+  refine MvPolynomial.mem_submodule_of_support fun δ hδ ↦ ?_
   have h_lt : cost (δ + β) < 1 + cost β := by simpa using hg u δ hδ
   simpa [b, ← mul_assoc] using ih (δ + β) h_lt γ (by linarith)
 
@@ -225,7 +219,7 @@ theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K]
       (New.bind₁_monomial_mem_vanishingIdeal_pow (fun u ↦ by simp [hg_eval]) hγ)
   -- By division, every polynomial lies in the span of the `v x` modulo the kernel of `J`.
   have mem_sup (p : MvPolynomial ι K) : p ∈ span K (Set.range v) ⊔ J.ker := by
-    refine New.mem_of_forall_monomial_mem fun α _ ↦ ?_
+    refine MvPolynomial.mem_submodule_of_support fun α _ ↦ ?_
     suffices b α 0 ∈ span K (Set.range v) ⊔ J.ker by simpa [b]
     refine New.monomial_mul_bind₁_mem_of_weight_le hκ hg_cost (fun β γ hβ _ ↦ ?_) α 0 le_rfl
     obtain hγ | hγ := lt_or_ge γ.degree d
@@ -240,7 +234,7 @@ theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K]
       (by simpa using Nat.mul_le_mul_right Γ.card h_card)
   -- If all monomials of `f` cost less than `d`, division stays in the span of the `v x`.
   by_contra! h_low
-  have hf_span : f ∈ span K (Set.range v) := New.mem_of_forall_monomial_mem fun α hα ↦ by
+  have hf_span : f ∈ span K (Set.range v) := MvPolynomial.mem_submodule_of_support fun α hα ↦ by
     suffices b α 0 ∈ span K (Set.range v) by simpa [b]
     refine New.monomial_mul_bind₁_mem_of_weight_le hκ hg_cost (fun β γ hβ h_le ↦ ?_) α 0 le_rfl
     have h_nonneg : 0 ≤ weight (fun u : ι ↦ (κ u : ℝ))⁻¹ β := by
