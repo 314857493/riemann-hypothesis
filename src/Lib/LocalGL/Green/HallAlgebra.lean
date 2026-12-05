@@ -40,8 +40,8 @@ subgroups.
   indicator of size `0`. The constant function with value `1` is `New.Hall.constOne`.
 * `New.Hall.blockAverage`, `New.Hall.IsCuspidal`: the average over block triangular maps;
   cuspidality.
-* `New.Hall.blockAverage_mul`: Mackey's formula, `δ(F * H) = δF * δH`, by a bijection between the
-  stable subspaces of the block maps and triples (pair of stable subspaces, map, shear).
+* `New.Hall.blockAverage_mul`: Mackey's formula, `δ(F * H) = δF * δH`, transported from
+  `TauCeti.HallAlgebra.blockAverage_mul` along the equivalence of Hall algebras.
 * `New.Hall.rankInner_mul_eq_rankInner_skew`: for `f` supported in dimension `d`,
   `New.Hall.skew d f` is adjoint to multiplication by `f`.
 * `New.Hall.skew_mul`: for cuspidal `c` and `d ≠ 0`, `New.Hall.skew d c` is a derivation. It follows
