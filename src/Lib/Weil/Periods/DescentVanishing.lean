@@ -23,6 +23,7 @@ import Lib.Adelic.Unitary.RationalPoints
 import Lib.Adelic.Unitary.WeakApproximation
 import Lib.Adelic.Witt.WittTheorem
 import Lib.DiscreteSeries.Haar.TotalMass
+import Lib.General.LinearAlgebra.BlockEmbeddings
 import Lib.General.Measure.IntegralOperators
 import Lib.Weil.Construction.CanonicalTheta
 import Lib.Weil.DualPair.FiniteAction
@@ -545,15 +546,13 @@ lemma exists_movedFrame_eq [WeilData E] {h : G E (1 : n → ℤˣ)}
     ∃ γ : G E (1 : n → ℤˣ), γ.2 ∈ stdLevel E n ∧ movedFrame o γ = movedFrame o h := by
   obtain ⟨d, hd_mem, hdX⟩ := exists_stdLevel_eq_columns h⁻¹.2
     (Function.Embedding.inl.trans o.toEmbedding) (by
-      simpa [movedFrame, firstFrame, IsIntMatrix, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+      simpa [movedFrame, firstFrame, IsIntMatrix, map_inclMatrix, mul_inclMatrix]
         using frameWeight_ne_zero_iff.1 h_weight)
   -- Take `γ⁻¹` with the infinite part of `h⁻¹` and the finite part `d`.
   let γInv : G E (1 : n → ℤˣ) := (h⁻¹.1, d)
   have h_frame : γInv.adeleMatrix * firstFrame E o = h⁻¹.adeleMatrix * firstFrame E o := by
-    ext i j : 1
-    simpa [firstFrame, inclMatrix, Matrix.mul_apply, Matrix.one_apply] using
-      (show γInv.adeleMatrix i (o (.inl j)) = h⁻¹.adeleMatrix i (o (.inl j)) from
-        Prod.ext rfl (hdX i j))
+    rw [firstFrame, map_inclMatrix, mul_inclMatrix, mul_inclMatrix]
+    exact Matrix.ext fun i j ↦ Prod.ext rfl (hdX i j)
   exact ⟨γInv⁻¹, inv_mem hd_mem, by rw [movedFrame, inv_inv, h_frame, movedFrame]⟩
 
 /-- The characters `ψ_u` separate frames away from `T` and its conjugates: two frames with the same
