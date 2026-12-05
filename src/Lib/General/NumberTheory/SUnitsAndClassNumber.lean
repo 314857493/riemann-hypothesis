@@ -1,6 +1,5 @@
 module
 
-import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
 import TauCeti.NumberTheory.NumberField.Units.SUnit.Basic
 import TauCeti.RingTheory.ClassGroup.Basic
 public import Mathlib.NumberTheory.NumberField.ClassNumber
@@ -9,7 +8,7 @@ import Mathlib.NumberTheory.NumberField.House
 public import Lib.General.NumberTheory.ImaginaryQuadraticField
 
 /-!
-# Principal ideal powers, S-units and a class number bound
+# Principal ideal powers and S-units
 
 For every ideal `I` of a ring of integers of a number field some power `I ^ n` with `n ≠ 0` is
 principal. For ideals of norm greater than 1 the generators can be chosen large at every complex
@@ -30,11 +29,6 @@ embedding.
 * `New.eq_zero_of_forall_norm_lt_one`: an algebraic integer of absolute value below `1` at every
   infinite place is `0`. Here `Φ v`, from an instance of `New.PlaceEmbedding`, is a chosen complex
   embedding that induces the infinite place `v`.
-* `New.classNumber_le`: a number field of degree `n` and discriminant `d` has class number at most
-  `(2 ^ n * |d|) ^ (n + 1)`.
-
-This follows from Tau Ceti's effective class number bound `classNumber_le_nat_of_abs_discr_le`.
-
 * `New.conj_mem_quadInt`: for a prime `d ≡ 7` mod `8`, the ring `New.quadInt d`, the image of the
   ring of integers of ℚ(√−d) in ℂ, is stable under complex conjugation.
 
@@ -187,29 +181,3 @@ lemma New.eq_zero_of_forall_norm_lt_one {E : Type*} [Field E] [NumberField E] [P
     simpa only [PlaceEmbedding.norm_mk_eq σ x] using h_small (.mk σ)
   have h_house : house x < 1 := by simpa [house, pi_norm_lt_iff] using h_embedding
   exact by_contra fun hx ↦ (one_le_house_of_isIntegral hx_int hx).not_gt h_house
-
-/-! ## A crude upper bound for the class number -/
-
-section ClassNumberBound
-
-open Module
-
-/-- A number field of degree `n` and discriminant `d` has class number at most
-`(2 ^ n * |d|) ^ (n + 1)`.
-
-Follows from Tau Ceti's effective class-number bound `classNumber F ≤ |discr F| * 4 ^ n`. -/
-lemma New.classNumber_le (F : Type*) [Field F] [NumberField F] :
-    classNumber F ≤ (2 ^ finrank ℚ F * (discr F).natAbs) ^ (finrank ℚ F + 1) := by
-  set n : ℕ := finrank ℚ F
-  set d : ℕ := (discr F).natAbs
-  have hn : 1 ≤ n := Module.finrank_pos
-  calc classNumber F
-      ≤ d * 4 ^ n := classNumber_le_nat_of_abs_discr_le F (Int.abs_eq_natAbs _).le
-    _ = d * (2 ^ n) ^ 2 := by rw [← pow_mul, mul_comm n 2, pow_mul]; norm_num
-    _ ≤ d ^ (n + 1) * (2 ^ n) ^ (n + 1) := by
-        gcongr
-        · exact Nat.le_self_pow (Nat.succ_ne_zero n) d
-        · omega
-    _ = (2 ^ n * d) ^ (n + 1) := by rw [← mul_pow, mul_comm]
-
-end ClassNumberBound

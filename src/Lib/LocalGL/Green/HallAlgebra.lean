@@ -182,34 +182,38 @@ variable {k V V' : Type*} [Field k] [AddCommGroup V] [Module k V] [Module.Finite
 
 /-! ### Similarity classes and stable subspaces -/
 
+/-- Endomorphisms conjugate by a linear isomorphism `e` (that is, `e ∘ g = g' ∘ e`)
+have the same similarity class. -/
+lemma simClassOf_eq_of_equiv (e : V ≃ₗ[k] V') (he : ∀ x : V, e (g x) = g' (e x)) :
+    simClassOf g = simClassOf g' := by
+  unfold simClassOf
+  generalize (finBasis k V).equivFun = b, (finBasis k V').equivFun = c
+  exact Quot.sound ⟨b.symm ≪≫ₗ e ≪≫ₗ c, by simp [DFunLike.ext_iff, he]⟩
+
+/-- Equivalence between `New.SimClass k` and `TauCeti.SimilarityClass k`. -/
+def simClassEquiv : SimClass k ≃ TauCeti.SimilarityClass k where
+  toFun := Quot.lift (fun a ↦ TauCeti.SimilarityClass.ofEnd a.2) fun _ _ ⟨e, he⟩ ↦
+    TauCeti.SimilarityClass.ofEnd_eq_of_apply_eq e fun x ↦ by simp [← he]
+  invFun c := simClassOf c.rep
+  left_inv c := Quot.inductionOn c fun a ↦ by
+    obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.1
+      (TauCeti.SimilarityClass.ofEnd_rep (TauCeti.SimilarityClass.ofEnd a.2))
+    exact (simClassOf_eq_of_equiv e he).trans (sound ⟨_, rfl⟩).symm
+  right_inv c := by
+    change TauCeti.SimilarityClass.ofEnd ((finBasis k _).equivFun.conj c.rep) = c
+    rw [TauCeti.SimilarityClass.ofEnd_conj, TauCeti.SimilarityClass.ofEnd_rep]
+
+@[simp] lemma simClassEquiv_simClassOf :
+    simClassEquiv (simClassOf g) = TauCeti.SimilarityClass.ofEnd g := by
+  change TauCeti.SimilarityClass.ofEnd ((finBasis k V).equivFun.conj g) = _
+  exact TauCeti.SimilarityClass.ofEnd_conj _ _
+
 /-- Two endomorphisms `g` and `g'` have the same similarity class if and only if a linear
 isomorphism intertwines them. -/
 lemma simClassOf_eq_iff :
     simClassOf g = simClassOf g' ↔ ∃ e : V ≃ₗ[k] V', ∀ x : V, e (g x) = g' (e x) := by
-  unfold simClassOf
-  generalize (finBasis k V).equivFun = b, (finBasis k V').equivFun = c
-  -- Similarity is an equivalence relation, so equality of classes is similarity of the matrices.
-  have h_equiv : Equivalence fun A B : Σ n, End k (Fin n → k) ↦
-      ∃ e : (Fin A.fst → k) ≃ₗ[k] Fin B.fst → k, e.conj A.snd = B.snd := by
-    refine ⟨fun A ↦ ⟨LinearEquiv.refl k _, rfl⟩, ?_, ?_⟩
-    · rintro A B ⟨e, he⟩
-      exact ⟨e.symm, by simp [← he]⟩
-    · rintro A B C ⟨e, he⟩ ⟨e', he'⟩
-      exact ⟨e.trans e', by simp [← he', ← he, DFunLike.ext_iff]⟩
-  refine (h_equiv.quot_mk_eq_iff _ _).trans ?_
-  -- Transport an intertwiner along the coordinate maps `b` and `c`, in either direction.
-  constructor
-  · rintro ⟨e, he⟩
-    refine ⟨b ≪≫ₗ e ≪≫ₗ c.symm, fun x ↦ ?_⟩
-    simpa [symm_apply_eq] using LinearMap.congr_fun he (e (b x))
-  · rintro ⟨e, he⟩
-    exact ⟨b.symm ≪≫ₗ e ≪≫ₗ c, by simp [DFunLike.ext_iff, he]⟩
-
-/-- Endomorphisms conjugate by a linear isomorphism `e` (that is, `e ∘ g = g' ∘ e`)
-have the same similarity class. -/
-lemma simClassOf_eq_of_equiv (e : V ≃ₗ[k] V') (he : ∀ x : V, e (g x) = g' (e x)) :
-    simClassOf g = simClassOf g' :=
-  simClassOf_eq_iff.mpr ⟨e, he⟩
+  rw [← simClassEquiv.injective.eq_iff, simClassEquiv_simClassOf, simClassEquiv_simClassOf,
+    TauCeti.SimilarityClass.ofEnd_eq_iff]
 
 /-- The chosen representative of the class of `g`, an endomorphism of `k^d` with `d` the dimension
 of `V`, is conjugate to `g` by a linear isomorphism `e : k^d ≃ V`. -/
@@ -350,24 +354,6 @@ lemma simClassOf_endOnQuot_comap (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) =
     simp [StableSubspace.comap, LinearMap.ker_comp]
   exact simClassOf_endOnQuot (U.val.mkQ ∘ₗ p) h_comm _
     (U.val.mkQ_surjective.comp (LinearMap.range_eq_top.mp h_range)) h_ker
-
-/-- Equivalence between `New.SimClass k` and `TauCeti.SimilarityClass k`. -/
-def simClassEquiv : SimClass k ≃ TauCeti.SimilarityClass k where
-  toFun := Quot.lift (fun a ↦ TauCeti.SimilarityClass.ofEnd a.2) fun _ _ ⟨e, he⟩ ↦
-    TauCeti.SimilarityClass.ofEnd_eq_of_apply_eq e fun x ↦ by simp [← he]
-  invFun c := simClassOf c.rep
-  left_inv c := Quot.inductionOn c fun a ↦ by
-    obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.1
-      (TauCeti.SimilarityClass.ofEnd_rep (TauCeti.SimilarityClass.ofEnd a.2))
-    exact (simClassOf_eq_of_equiv e he).trans (sound ⟨_, rfl⟩).symm
-  right_inv c := by
-    change TauCeti.SimilarityClass.ofEnd ((finBasis k _).equivFun.conj c.rep) = c
-    rw [TauCeti.SimilarityClass.ofEnd_conj, TauCeti.SimilarityClass.ofEnd_rep]
-
-@[simp] lemma simClassEquiv_simClassOf :
-    simClassEquiv (simClassOf g) = TauCeti.SimilarityClass.ofEnd g := by
-  change TauCeti.SimilarityClass.ofEnd ((finBasis k V).equivFun.conj g) = _
-  exact TauCeti.SimilarityClass.ofEnd_conj _ _
 
 @[simp] lemma simClassEquiv_symm_ofEnd :
     simClassEquiv.symm (TauCeti.SimilarityClass.ofEnd g) = simClassOf g :=

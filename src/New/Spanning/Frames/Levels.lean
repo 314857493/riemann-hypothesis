@@ -545,6 +545,28 @@ lemma weylRatio_succ_mul_floorWeyl_inv (hj : j < 𝔰.ϱ) (p q : ℕ → Aˣ) (c
   simp [coe_weylRatio, floorWeyl, weylOn, division_def, Ring.mul_inverse_rev]
   grind [Units.inv_mul, =_ star_mul, oppositeIndex_involutive_and_floorOf_level]
 
+/-- The convolution of all floor measures of `F` except the Weyl factor `weylLaw j` of floor `j`.
+-/
+private abbrev quotientMeasureExceptWeyl (F : PlaceData ι T m) (j : ℕ) : Measure T.G :=
+  descConv F.floorMeasure (j + 1) (𝔰.ϱ - j + 1) ∗ₘ heisenbergMeasure j ∗ₘ
+    descConv F.floorMeasure 0 j
+
+/-- For `j < 𝔰.ϱ`, integrating a measurable function `Ψ : T.G → ℝ≥0∞` against
+`F.quotientMeasureFrom 0` splits off the Weyl parameter `c : A` of floor `j` weighted by
+`P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1)))`, with the remaining floors collected in
+`quotientMeasureExceptWeyl F j`. -/
+private lemma lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl (hj : j < 𝔰.ϱ)
+    {Ψ : T.G → ℝ≥0∞} (hΨ : Measurable Ψ) :
+    ∫⁻ x : T.G, Ψ x ∂F.quotientMeasureFrom 0 =
+      ∫⁻ c : A, P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1))) *
+        ∫⁻ y : T.G, Ψ ((floorWeyl j c)⁻¹ * y) ∂quotientMeasureExceptWeyl F j := by
+  have hμ : F.quotientMeasureFrom 0 = weylLaw j ∗ₘ quotientMeasureExceptWeyl F j := by
+    rw [quotientMeasureFrom, show 𝔰.ϱ + 2 - 0 = j + (𝔰.ϱ - j + 1 + 1) by lia,
+      descConv_add, zero_add, descConv_floorMeasure_succ hj, mconv_assoc, mconv_assoc]
+  rw [hμ, lintegral_mconv hΨ, lintegral_map (by fun_prop) (by fun_prop),
+    lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
+  simp only [Pi.mul_apply]
+
 /-- For `j < 𝔰.ϱ`, passing from `weylRatio j p q` to `weylRatio (j + 1) p q` in the integral
 against `F.quotientMeasureFrom 0` extracts the factor
 `modulus (p j / q j) ^ (𝔰.k + 2 * (𝔰.ϱ - j))` by rescaling the Weyl parameter of floor `j`. -/
@@ -552,21 +574,6 @@ private lemma lintegral_weylRatio_succ_mul {p q : ℕ → Aˣ} (hj : j < 𝔰.ϱ
     ∫⁻ x : T.G, Φ (weylRatio (j + 1) p q * x) ∂F.quotientMeasureFrom 0 =
       modulus (p j / q j).val ^ (𝔰.k + 2 * (𝔰.ϱ - j)) *
         ∫⁻ x : T.G, Φ (weylRatio j p q * x) ∂F.quotientMeasureFrom 0 := by
-  -- split off the Weyl element of floor `j`; `μ` is the rest of the convolution
-  let μ : Measure T.G :=
-    descConv F.floorMeasure (j + 1) (𝔰.ϱ - j + 1) ∗ₘ heisenbergMeasure j ∗ₘ
-      descConv F.floorMeasure 0 j
-  have hμ : F.quotientMeasureFrom 0 = weylLaw j ∗ₘ μ := by
-    rw [quotientMeasureFrom, show 𝔰.ϱ + 2 - 0 = j + (𝔰.ϱ - j + 1 + 1) by lia,
-      descConv_add, zero_add, descConv_floorMeasure_succ hj, mconv_assoc, mconv_assoc]
-  -- integrate first over the parameter `c` of that Weyl element
-  have h_split (Ψ : T.G → ℝ≥0∞) (hΨ : Measurable Ψ) :
-      ∫⁻ x : T.G, Ψ x ∂F.quotientMeasureFrom 0 =
-        ∫⁻ c : A, P.modulus c ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1))) *
-          ∫⁻ y : T.G, Ψ ((floorWeyl j c)⁻¹ * y) ∂μ := by
-    rw [hμ, lintegral_mconv hΨ, lintegral_map (by fun_prop) (by fun_prop),
-      lintegral_withDensity_eq_lintegral_mul _ (by fun_prop) (by fun_prop)]
-    simp only [Pi.mul_apply]
   -- rescaling the parameter of the Weyl element by `r` absorbs the new factor
   set r : Aˣ := p j / q j with hr
   have h_shift (c : Aˣ) :
@@ -575,7 +582,8 @@ private lemma lintegral_weylRatio_succ_mul {p q : ℕ → Aˣ} (hj : j < 𝔰.ϱ
     weylRatio_succ_mul_floorWeyl_inv hj p q c
   have h_exp : 𝔰.k + 2 * (𝔰.ϱ - j) = 𝔰.k + 1 + 2 * (𝔰.ϱ - (j + 1)) + 1 := by lia
   have hΦ_shift (n : ℕ) : Measurable fun x : T.G ↦ Φ (weylRatio n p q * x) := by fun_prop
-  rw [h_split _ (hΦ_shift (j + 1)), h_split _ (hΦ_shift j)]
+  rw [lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift (j + 1)),
+    lintegral_quotientMeasureFrom_zero_eq_lintegral_floorWeyl hj (hΦ_shift j)]
   -- substitute `r * c` for `c` on the left, which costs the factor `modulus r`
   rw [lintegral_eq_mul_lintegral_map (map_mul_volume r) (modulus_ne_zero r) (modulus_ne_top r),
     lintegral_map (by fun_prop) (by fun_prop), ← lintegral_const_mul _ (by fun_prop),
