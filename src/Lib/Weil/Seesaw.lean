@@ -716,6 +716,31 @@ def Exchange.IsSeesawMatched {J : Type*} {X : J → Type} {𝔪 : J → Modulus 
         (M o i).weightFn x *
           modKernel S T (a o n) (a o m) (𝔪 o) (Ψ o i) Q g ((M o i).comparisonMap x)
 
+/-- Translating a transposed theta lift `modTransposedLift` by a real point `(r, 1)` equals the
+lift integral over `S'` with the real Fock vector of its datum moved by `realPairWeil γ γ' (r, 1)`
+(`pairWeil_integrated`, using the weights `hγ`, `hγ'`). -/
+private lemma modTransposedLift_mul_real_eq_integral {a' : ∀ (n : Type) [Fintype n], AutChar E}
+    {𝔪 : Modulus E} {e₁ : GInf E s' → ℂ} {e₂ : GInf E t' → ℂ}
+    {Φ' : MvPolynomial (NumberField.InfinitePlace E × n' × m') ℂ}
+    {Ψ' : Matrix n' m' 𝔪.ResidueRing → ℂ} {γ γ' : NumberField.InfinitePlace E → ℤ}
+    {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
+    (hγ : (a' m').HasWeight γ ψ) (hγ' : (a' n').HasWeight γ' ψ)
+    (h_arrow : IsArrow (pairThetaKer T' S' (a' m') (a' n')).swap e₁ e₂
+      (modDatum T' S' 𝔪 Ψ' (polyVector (realSigns E (homSigns t' s')) Φ')))
+    (f : S'.Form e₁) (r : GInf E t') (g : G E t') :
+    (modTransposedLift T' S' a' Φ' Ψ' e₁ e₂ f).val (g * (r, 1)) =
+      ∫ x : G E s', (T'.hom S').θ (pairWeil T' S' (a' m') (a' n') (g, x)
+        (modDatum T' S' 𝔪 Ψ' (realPairWeil γ γ' (r, 1)
+          (polyVector (realSigns E (homSigns t' s')) Φ')))) *
+          f x ∂S'.quotMeasure := by
+  rw [h_arrow.coe_formLift, lift_mul_right]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  change (T'.hom S').θ (pairWeil T' S' (a' m') (a' n') (g, x)
+    (pairWeil T' S' (a' m') (a' n') ((r, 1), 1, 1)
+      (modDatum T' S' 𝔪 Ψ' (polyVector _ Φ')))) * f x = _
+  rw [modDatum, pairWeil_integrated]
+  rfl
+
 /-- Seesaw, for families indexed by `o : J` and `i : X o`. Take two edge families
 (`New.Exchange.IsEdgeFamily`): characters `a` with polynomial `Φ` for `S → T`, and characters `a'`
 with polynomial `Φ'` for `T' → S'`. Take forms `y o i` on `S` and `f o i` on `S'`, moderate weights
@@ -796,19 +821,9 @@ lemma Exchange.seesaw_periods (J : Type*) {X : J → Type}
       periodPairing hk (N o i) r (y o i)
           (modTransposedLift T' S' (a' o) Φ' (Ψ' o i) (k' !d') (l' !d') (f o i)) =
         Lᵢ o i (realPairWeil γ γ' (r, 1) (polyVector _ Φ')) := by
-    have h_translate (g : G E t') :
-        (modTransposedLift T' S' (a' o) Φ' (Ψ' o i) (k' !d') (l' !d') (f o i)).val (g * (r, 1)) =
-          ∫ x : G E s', (T'.hom S').θ (pairWeil T' S' (a' o m') (a' o n') (g, x)
-            (modDatum T' S' (𝔪 o) (Ψ' o i) (realPairWeil γ γ' (r, 1) (polyVector _ Φ')))) *
-              f o i x ∂S'.quotMeasure := by
-      rw [(h_edge'.isArrow_swap T' S' (Ψ' o i) o).coe_formLift, lift_mul_right]
-      refine integral_congr_ae (.of_forall fun x ↦ ?_)
-      change (T'.hom S').θ (pairWeil T' S' (a' o m') (a' o n') (g, x)
-        (pairWeil T' S' (a' o m') (a' o n') ((r, 1), 1, 1)
-          (modDatum T' S' (𝔪 o) (Ψ' o i) (polyVector _ Φ')))) * f o i x = _
-      rw [modDatum, pairWeil_integrated]
-      rfl
-    simp only [hLᵢ, periodPairing, LinearMap.mk₂_apply, h_translate, integral_const_mul]
+    simp only [hLᵢ, periodPairing, LinearMap.mk₂_apply,
+      modTransposedLift_mul_real_eq_integral (hγ o) (hγ' o)
+        (h_edge'.isArrow_swap T' S' (Ψ' o i) o), integral_const_mul]
   obtain ⟨β, hβ⟩ := mem_span_singleton.1 (h_line (realPairWeil γ γ' (r, 1) (polyVector _ Φ')))
   refine ⟨β, fun o ↦ ?_⟩
   rw [← smul_eq_mul, ← Pi.smul_apply, hβ, L_apply]
