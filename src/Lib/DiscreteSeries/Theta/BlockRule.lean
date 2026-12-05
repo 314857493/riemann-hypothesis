@@ -201,12 +201,6 @@ theorem shift (u u' : ℤ) :
       (toHCParam t fun r : n' ↦ l' r + 2 * u) :=
   isBlockRule_iff_tauCeti.2 ((isBlockRule_iff_tauCeti.1 h).shift u u')
 
-/-- If the block rule holds with n ≤ n', no shifted entry of λ is zero: it is matched with one of
-λ', and a matched entry is nonzero. -/
-lemma shiftedEntry_ne_zero (hle : card n ≤ card n')
-    (c : n) : shiftedEntry γ' (card n') l c ≠ 0 :=
-  (isBlockRule_iff_tauCeti.1 h).shiftedEntry_ne_zero hle c
-
 end IsBlockRule
 
 /-- The block rule for n ≤ n', recentred at an integer e, with offsets p = n − 2γ + 2e and
