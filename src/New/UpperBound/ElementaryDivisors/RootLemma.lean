@@ -923,17 +923,15 @@ lemma eq_of_mapDomain_merge_eq {T : FrobeniusCycle N W R} {D : T.RootAt k}
   have h_merge_add (γ : Fin k × ZMod N →₀ ℕ) :
       mapDomain D.merge γ + single (D.varY D.letter) (γ (D.varY D.letter)) =
         γ + single (D.varX D.letter) (γ (D.varY D.letter)) := by
-    induction γ using induction_linear with
-    | zero => simp only [mapDomain_zero, Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_zero,
-        add_zero]
-    | add γ γ' hγ hγ' =>
-      simp only [mapDomain_add, Finsupp.add_apply, Finsupp.single_add]
-      rw [add_add_add_comm, hγ, hγ', add_add_add_comm]
-    | single z n =>
-      by_cases hz : z = D.varY D.letter
-      · simp only [hz, merge, mapDomain_single, ↓reduceIte, single_eq_same, add_comm]
-      · simp only [merge, mapDomain_single, hz, ↓reduceIte, ne_eq, not_false_eq_true,
-          Ne.symm, single_eq_of_ne, Finsupp.single_zero, add_zero]
+    -- Away from the one variable sent to X, merging is the identity.
+    have h_fix : mapDomain D.merge (γ.erase (D.varY D.letter)) = γ.erase (D.varY D.letter) := by
+      refine (mapDomain_congr rfl ?_).trans mapDomain_id
+      intro z hz
+      rw [support_erase] at hz
+      exact ite_eq_right (Finset.mem_erase.mp hz).1
+    conv_lhs => lhs; rw [← erase_add_single (D.varY D.letter) γ]
+    rw [mapDomain_add, h_fix, mapDomain_single, merge, ite_eq_left rfl, add_right_comm,
+      erase_add_single]
   have h_pole_merge (γ : Fin k × ZMod N →₀ ℕ) : weight D.poleOrder (mapDomain D.merge γ) =
       weight D.poleOrder γ + γ (D.varY D.letter) * D.card := by
     simpa only [map_add, weight_single, poleOrder_varY, nsmul_zero, mul_zero, add_zero,
