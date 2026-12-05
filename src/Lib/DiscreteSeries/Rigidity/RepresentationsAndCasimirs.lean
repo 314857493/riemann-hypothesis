@@ -1,6 +1,7 @@
 module
 
 import TauCeti.Algebra.Lie.GeneralLinear.Casimir.Relation
+import TauCeti.RepresentationTheory.DiscreteSeries.CasimirBound
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
 public import Lib.DiscreteSeries.FlenstedJensen.Defs
 
@@ -406,25 +407,6 @@ theorem HCParam.IsKHighest.casimirK_eq_smul {x : M} [hg : l.HasGap g] (hx : l.Is
   simp [h_raising, h_weight, casimirKValue, mul_add, add_smul, mul_comm, smul_smul,
     sum_add_distrib, sum_smul]
 
-omit [DecidableEq n] in
-/-- Entrywise comparison between the shifted Casimir eigenvalue and `l.casimirValue`: writing
-`μ = l.lowestKType a + v`, we have
-`4 * (2ρ_n(-l)_a μ + μ (μ + 2ρ_c(l)_a)) - (l_a² - (2ρ_G)_a²) ≤ 4 (|n|² + v (v + l_a))`, using
-`2ρ_c - 2ρ_n = l - 2Λ` (`two_mul_lowestKType`), `4Λ(l - Λ) ≤ l²` and `|2ρ_G| ≤ |n|`. -/
-private lemma casimir_entry_sub_le [hg : l.HasGap g] (a : n) (v : ℤ) :
-    let μ : ℤ := l.lowestKType a + v
-    4 * (twoRho (-l) (ε · ≠ ε ·) a * μ + μ * (μ + twoRho l (ε · = ε ·) a)) -
-        (l a ^ 2 - twoRho l ⊤ a ^ 2) ≤
-      4 * (Fintype.card n ^ 2 + v * (v + l a)) := by
-  intro μ
-  have h_c_eq : twoRho (-l) (ε · ≠ ε ·) a * μ + μ * (μ + twoRho l (ε · = ε ·) a) =
-      v * (v + l a) + l.lowestKType a * (l a - l.lowestKType a) := by
-    simp only [μ, twoRho_neg]
-    linear_combination (l.lowestKType a + v) * two_mul_lowestKType hg a
-  have h_twoRho_sq : twoRho l ⊤ a ^ 2 ≤ Fintype.card n ^ 2 := by
-    grw [(sq_abs _).ge, abs_twoRho_le]
-  linarith [sq_nonneg (l a - 2 * l.lowestKType a), sq_nonneg (Fintype.card n : ℤ)]
-
 section UnitaryCasimir
 
 variable {x : H} (h_unitary : IsUnitaryCasimirGe l ρ)
@@ -437,6 +419,7 @@ theorem IsUnitaryCasimirGe.inner_casimir (r : n → n → Prop) [DecidableRel r]
       ∑ a : n, ∑ b : n with r a b, ((ε a * ε b).val * ‖ρ.E b a x‖ ^ 2 : ℝ) := by
   simp [casimir, ← inner_conj_symm x, sum_inner, h_unitary.inner_E_left]
 
+attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- Casimir bound. Let l = 2λ satisfy `l.HasGap g`: distinct entries of the parity of n − 1, at
 least 2g apart where the signs differ. Let ρ be a module with an invariant inner product such that
 Re⟨y, Ωy⟩ ≥ κ_λ‖y‖² for all y (together these are `New.IsUnitaryCasimirGe`); Ω is the full
@@ -446,38 +429,27 @@ x ≠ 0 be K-highest of weight Λ + ν, with Λ = `l.lowestKType` = λ + ρ_G �
 theorem HCParam.IsKHighest.sum_card_sq_add_mul_nonneg [hg : l.HasGap g]
     (hx_high : l.IsKHighest ρ (l.lowestKType + ν) x) (hx_ne : x ≠ 0) :
     0 ≤ ∑ a : n, (Fintype.card n ^ 2 + ν a * (ν a + l a)) := by
-  -- Write Ω = Ω_𝔭 + Ω_K and order Ω_𝔭 by `casimir_eq_diag_add_twoRho_add` for −l. On x this is
-  -- ∑ c a plus a remainder with Re⟨x, remainder x⟩ ≤ 0, so κ_λ ≤ ∑ c a. Compare entry by entry.
-  let μ (a : n) : ℤ := l.lowestKType a + ν a
-  let c (a : n) : ℤ := twoRho (-l) (ε · ≠ ε ·) a * μ a + μ a * (μ a + twoRho l (ε · = ε ·) a)
-  let remainder : Module.End ℂ H := ρ.casimir fun a b : n ↦ ε a ≠ ε b ∧ l b < l a
-  have h_split : ρ.casimirK 1 = ρ.casimir (ε · ≠ ε ·) + ρ.casimirK ε := by
-    simp [casimir, ← sum_add_distrib, sum_filter_not_add_sum_filter]
-  have h_noncompact : ρ.casimir (ε · ≠ ε ·) =
-      ∑ a : n, (twoRho (-l) (ε · ≠ ε ·) a : ℂ) • ρ.E a a + 2 * remainder := by
-    simp [remainder,
-      ρ.casimir_eq_diag_add_twoRho_add hg.neg.injective (ε · ≠ ε ·) ⟨fun _ _ ↦ Ne.symm⟩]
-  have h_casimir : ρ.casimirK 1 x = (∑ a : n, c a : ℂ) • x + (remainder x + remainder x) := by
-    simp [h_split, h_noncompact, hx_high.casimirK_eq_smul, two_mul, c, μ, hx_high.1, casimirKValue,
-      ← add_smul, smul_smul, ← sum_smul, sum_add_distrib, add_right_comm]
-  have h_remainder_nonpos : re ⟪x, remainder x⟫_ℂ ≤ 0 := by
-    rw [h_unitary.inner_casimir, ofReal_re]
-    refine sum_nonpos fun a _ ↦ sum_nonpos fun b _ ↦ ?_
-    have h_sign : ε a = -ε b := Int.units_ne_iff_eq_neg.1 (by grind)
-    simp [h_sign]
-  have h_value_le : l.casimirValue ≤ ∑ a : n, (c a : ℝ) := by
-    have h_lower : l.casimirValue * ‖x‖ ^ 2 ≤
-        (∑ a : n, c a : ℝ) * ‖x‖ ^ 2 + (re ⟪x, remainder x⟫_ℂ + re ⟪x, remainder x⟫_ℂ) := by
-      simpa [h_casimir, ← ofReal_pow] using h_unitary.casimirValue_mul_le x
-    exact le_of_mul_le_mul_right (a := ‖x‖ ^ 2) (by linarith) (by positivity)
-  have h_entry_le (a : n) : 4 * c a - (l a ^ 2 - twoRho l ⊤ a ^ 2) ≤
-      4 * (Fintype.card n ^ 2 + ν a * (ν a + l a)) :=
-    casimir_entry_sub_le a (ν a)
-  rify at h_entry_le ⊢
-  calc (0 : ℝ) ≤ ∑ a : n, (c a : ℝ) - l.casimirValue := sub_nonneg.2 h_value_le
-    _ ≤ ∑ a : n, ((Fintype.card n : ℝ) ^ 2 + ν a * (ν a + l a)) := by
-      rw [casimirValue, ← sum_sub_distrib]
-      exact sum_le_sum fun a _ ↦ by linarith [h_entry_le a]
+  let ρ' : Matrix n n ℂ →ₗ⁅ℂ⁆ Module.End ℂ H := { ρ.ρ with map_lie' := ρ.map_bracket _ _ }
+  have hE (a b : n) : ρ' (Matrix.single a b 1) = ρ.E a b := rfl
+  let εb (a : n) : Bool := decide (ε a = 1)
+  have hε (a b : n) : (εb a = εb b) ↔ ε a = ε b := by
+    rcases Int.units_eq_one_or (ε a) with ha | ha <;>
+      rcases Int.units_eq_one_or (ε b) with hb | hb <;> simp [εb, ha, hb]
+  have htop (a : n) : TauCeti.twoRhoOn l (fun _ _ ↦ True) a = twoRho l ⊤ a := by
+    simp [twoRho, TauCeti.twoRhoOn_def]
+  have hΛ (a : n) : 2 * l.lowestKType a = l a + TauCeti.twoRhoOn l (fun _ _ ↦ True) a -
+      2 * TauCeti.twoRhoOn l (fun a b ↦ εb a = εb b) a := by
+    rw [htop, lowestKType, mul_sub, two_mul_paramAddRho hg]
+    simp [twoRho, TauCeti.twoRhoOn_def, hε]
+  have h_cas : TauCeti.glRelationCasimir ρ' (fun _ _ ↦ True) = ρ.casimirK 1 := by
+    simp [TauCeti.glRelationCasimir_def, casimirK, casimir, hE]
+  exact TauCeti.IsKHighest.sum_card_sq_add_mul_nonneg (ρ := ρ') (ε := εb) hg.injective hΛ
+    ⟨TauCeti.isSignatureAdjointOn_iff.2 fun a b _ v w ↦ by
+        rw [hE, hE, h_unitary.inner_E_left]
+        rcases Int.units_eq_one_or (ε a) with ha | ha <;>
+          rcases Int.units_eq_one_or (ε b) with hb | hb <;> simp [εb, ha, hb],
+      by simpa [h_cas, htop, casimirValue] using h_unitary.casimirValue_mul_le x⟩
+    (TauCeti.isKHighest_iff.2 ⟨hx_high.1, fun a b hab ↦ hx_high.2 a b ((hε a b).1 hab)⟩) hx_ne
 
 end UnitaryCasimir
 

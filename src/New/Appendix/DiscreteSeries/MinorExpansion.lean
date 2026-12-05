@@ -1,9 +1,9 @@
 module
 
 import Mathlib.Algebra.Order.Star.Real
-import Mathlib.Analysis.Matrix.PosDef
 import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.General.LinearAlgebra.MatricesNearIdentity
 import Lib.DiscreteSeries.FlenstedJensen.CasimirEigenfunction
@@ -31,7 +31,9 @@ noncomputable section
 
 section SizeOfOneMinor
 
-open Matrix Finset Norms.Frobenius Complex
+open Matrix hiding principalMinor
+open Finset Norms.Frobenius Complex
+open scoped ComplexOrder
 
 namespace New.DiscreteSeries
 
@@ -39,24 +41,6 @@ variable {n : Type} [Fintype n] [DecidableEq n] {P k : Matrix n n ℂ} {p : n �
   [DecidablePred p]
 
 /-! ### The size of one minor -/
-
-/-- The square of `|det Y|` is at most `exp (tr (Yᴴ Y - 1))`; this trace is real. -/
-lemma norm_det_sq_le_exp (Y : Matrix n n ℂ) :
-    ‖Y.det‖ ^ 2 ≤ Real.exp (Yᴴ * Y - 1).trace.re := by
-  -- Use `x ≤ exp (x - 1)` on the eigenvalues `x ≥ 0` of `Yᴴ Y`.
-  have hY : (Yᴴ * Y).IsHermitian := isHermitian_conjTranspose_mul_self Y
-  have nonneg : ∀ i, 0 ≤ hY.eigenvalues i := eigenvalues_conjTranspose_mul_self_nonneg Y
-  have trace_eq : (Yᴴ * Y - 1).trace.re = ∑ i, (hY.eigenvalues i - 1) := by
-    rw [trace_sub, hY.trace_eq_sum_eigenvalues]
-    simp
-  calc ‖Y.det‖ ^ 2 = ‖(Yᴴ * Y).det‖ := by
-        rw [det_mul, det_conjTranspose, norm_mul, norm_star, sq]
-    _ = ∏ i, hY.eigenvalues i := by
-        simp [hY.det_eq_prod_eigenvalues, abs_of_nonneg (nonneg _)]
-    _ ≤ ∏ i, Real.exp (hY.eigenvalues i - 1) :=
-        prod_le_prod₀ (fun i _ ↦ nonneg i) fun i _ ↦ by
-          linarith only [Real.add_one_le_exp (hY.eigenvalues i - 1)]
-    _ = Real.exp (Yᴴ * Y - 1).trace.re := by rw [trace_eq, Real.exp_sum]
 
 /-- The entry `(i, j)` of the commutator of `X` with the diagonal projection to the indices
 satisfying `p` has the norm of `X i j` if exactly one of `p i`, `p j` holds, else it is `0`. -/
@@ -66,43 +50,23 @@ lemma norm_lie_coordProj_apply (X : Matrix n n ℂ) (i j : n) :
 
 variable (p)
 
-/-- The squared Frobenius norm of the commutator with the coordinate projection is the sum of the
-squared Frobenius norms of the two off-diagonal blocks. -/
-private lemma norm_lie_coordProj_sq_eq_blocks (X : Matrix n n ℂ) :
-    ‖⁅coordProj p, X⁆‖ ^ 2 =
-      ‖X.toBlock p (fun i ↦ ¬p i)‖ ^ 2 + ‖X.toBlock (fun i ↦ ¬p i) p‖ ^ 2 := by
-  have hp (i : {i // p i}) : p i := i.property
-  have hn (i : {i // ¬p i}) : ¬p i := i.property
-  simp [frobenius_norm_sq_eq_sum_norm_sq, ← Fintype.sum_subtype_add_sum_subtype p,
-    norm_lie_coordProj_apply, hp, hn]
-
-/-- The two blocks of a unitary matrix on the columns indexed by `p` have total squared Frobenius
-norm equal to the number of those columns. -/
-private lemma norm_sq_add_norm_sq_block {k : Matrix n n ℂ} (hk : kᴴ * k = 1) :
-    ‖k.toBlock p p‖ ^ 2 + ‖k.toBlock (fun i ↦ ¬p i) p‖ ^ 2 = Fintype.card {i // p i} := by
-  have h : (k.toBlock p p)ᴴ * k.toBlock p p +
-      (k.toBlock (fun i ↦ ¬p i) p)ᴴ * k.toBlock (fun i ↦ ¬p i) p = 1 :=
-    (toBlock_mul_eq_add p p p kᴴ k).symm.trans (by rw [hk, toBlock_one_self])
-  have hs {m : Type} [Fintype m] (X : Matrix m {i // p i} ℂ) :
-      (Xᴴ * X).trace.re = ‖X‖ ^ 2 := by
-    rw [← frobenius_inner_eq_trace_conjTranspose_mul]
-    exact inner_self_eq_norm_sq (𝕜 := ℂ) X
-  simpa [hs] using congrArg (fun M ↦ M.trace.re) h
-
 /-- Size of one minor: let `k` be a unitary matrix, `S` the set of indices satisfying `p`, and
 `P = coordProj p` the diagonal projection to `S`. Then the principal minor of `k` on `S` satisfies
 `|det_S k|² ≤ exp (-‖[P, k]‖² / 2)`. -/
 theorem norm_principalMinor_sq_le_exp (hk : kᴴ * k = 1) :
     ‖principalMinor k p‖ ^ 2 ≤ Real.exp (-(‖⁅coordProj p, k⁆‖ ^ 2 / 2)) := by
-  -- Apply the column identity to the matrix and its adjoint to account for both crossing blocks.
-  have hcol := norm_sq_add_norm_sq_block p hk
-  have hrow := norm_sq_add_norm_sq_block p (k := kᴴ) (by simpa using mul_eq_one_symm hk)
-  change ‖(k.toBlock p p)ᴴ‖ ^ 2 + ‖(k.toBlock p (fun i ↦ ¬p i))ᴴ‖ ^ 2 = _ at hrow
-  simp only [frobenius_norm_conjTranspose] at hrow
-  refine (norm_det_sq_le_exp (k.toBlock p p)).trans_eq (congrArg Real.exp ?_)
-  rw [trace_sub, sub_re, trace_star_mul_self_eq_norm_sq, ofReal_re, trace_one,
-    norm_lie_coordProj_sq_eq_blocks, natCast_re]
-  linarith only [hcol, hrow]
+  let s : Finset n := univ.filter p
+  have h_eq : principalMinor k p = k.principalMinor s := by
+    let e : {i : n // p i} ≃ {i : n // i ∈ s} :=
+      Equiv.subtypeEquivRight fun i ↦ (mem_filter.trans (and_iff_right (mem_univ i))).symm
+    rw [principalMinor, Matrix.principalMinor_def, toSquareBlockProp,
+      ← det_submatrix_equiv_self e]
+    rfl
+  have h_proj : coordProj p = diagonal fun i ↦ if i ∈ s then (1 : ℂ) else 0 := by
+    simp [coordProj, s]
+  have hk_mem : k ∈ unitaryGroup n ℂ := mem_unitaryGroup_iff'.mpr hk
+  simpa [h_eq, h_proj, neg_div] using
+    k.norm_principalMinor_sq_le_exp_neg_frobenius_norm_lie_sq_div_two_of_mem_unitaryGroup hk_mem s
 
 end New.DiscreteSeries
 
@@ -233,7 +197,8 @@ end DeterminantOfCompression
 
 section MinorExpansion
 
-open Ring Matrix Norms.Frobenius Complex ComplexConjugate
+open Matrix hiding principalMinor
+open Ring Norms.Frobenius Complex ComplexConjugate
 
 namespace New.DiscreteSeries
 

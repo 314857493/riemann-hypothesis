@@ -127,25 +127,10 @@ lemma gramDiscReal_div_two_le_and_isBoundedInCell {M P : ℝ} {Z' : 𝔰.FrameMa
     (hZ : ∀ a b : Fin (𝔰.ϱ + 1), ‖Z a b‖ ≤ M ^ 2) (hP : M ^ (9 * 𝔰.n) ≤ P)
     (hZ' : Z' ∈ ball Z (P ^ 6)⁻¹) :
     gramDiscReal Z / 2 ≤ gramDiscReal Z' ∧ IsBoundedInCell Z' P := by
-  -- The number `P / 2` bounds the sizes at `Z`, and `Z'` is a small perturbation of `Z`.
-  have hnM : 𝔰.n ≤ M := (Nat.cast_succ 𝔰.ϱ).trans_le (by linarith)
-  have hM_one : 1 ≤ M := by linarith
-  have h_pow : M ^ (8 * 𝔰.n) ≤ P / 2 := by
-    have h_succ : M ^ (8 * 𝔰.n + 1) ≤ P :=
-      (pow_le_pow_right₀ hM_one (by dsimp only [Shape.n]; omega)).trans hP
-    nlinarith [pow_pos (one_pos.trans_le hM_one) (8 * 𝔰.n), pow_succ M (8 * 𝔰.n)]
-  have hM_half : M ≤ P / 2 :=
-    (le_self_pow₀ hM_one (by dsimp only [Shape.n]; omega)).trans h_pow
-  have h_cell : IsBoundedInCell Z (P / 2) :=
-    isBoundedInCell_of_inv_le_gramDiscReal h_disc hnM hZ h_pow
-  have hP_pos : 0 < P := by linarith
-  have h_near : Z' ∈ ball Z ((P / 2) ^ 6)⁻¹ :=
-    ball_subset_ball
-      (inv_anti₀ (pow_pos (half_pos hP_pos) 6)
-        (pow_le_pow_left₀ (half_pos hP_pos).le (half_le_self hP_pos.le) 6))
-      hZ'
-  refine ⟨h_cell.gramDiscReal_div_two_le (by linarith) (hnM.trans hM_half) h_near, ?_⟩
-  simpa only [mul_div_cancel₀ P two_ne_zero] using h_cell.of_mem_ball (by linarith) h_near
+  obtain ⟨h_disc', h_cell⟩ := Matrix.gramDisc_div_two_le_and_isBoundedInCell hZ
+    (h_disc.trans_eq (gramDiscReal_eq_gramDisc Z)) hM hP (mem_ball_iff_norm.1 hZ').le
+  rw [gramDiscReal_eq_gramDisc, gramDiscReal_eq_gramDisc]
+  exact ⟨h_disc', isBoundedInCell_of_matrix h_cell⟩
 
 theorem euclidean_enorm_sq_eq_sum {I : Type*} [Fintype I] (u : EuclideanSpace ℂ I) :
     ‖u‖ₑ ^ 2 = ∑ i : I, ‖u i‖ₑ ^ 2 := by

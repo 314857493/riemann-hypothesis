@@ -187,7 +187,7 @@ private lemma pull_mk₀_comp_contractionPow_one_eq_pull_extClass_oneSubMu
   let D : Cocycle (HodgeTatePair.pairAlg ⋙ N) HodgeTatePair.formCoeff :=
     ⟨fun {c d} f ↦ α.app c ≫ HodgeTatePair.contractionCocycle.component f,
       -- `↓`: without it, simp leaves the naturality square of `α` open.
-      by simp [Cocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
+      by simp [TauCeti.FunctorCocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
   -- `α` carries `D` to the contraction cocycle (`New.Variety.Cocycle.cohomClass_naturality`).
   have h_nat : D.cohomClass.comp (TotalH.homClass (𝟙 _)) =
       pullbackAlong α HodgeTatePair.contractionCocycle.cohomClass :=
