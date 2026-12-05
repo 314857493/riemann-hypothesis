@@ -763,38 +763,25 @@ private lemma holomorphicAt_of_analyticAt_chart_comp [IsAbelianScheme A]
     rwa [hz_eq] at hz_in
   exact ⟨h_lands_e, h_an.congr (he_near.mono fun z hz ↦ by simp only [hz])⟩
 
-/-- Uniformisation: an abelian variety A over ℂ, smooth of relative dimension d and embedded in
-projective space by a linear system N, admits a uniformisation ℂ^d/L ≅ A(ℂ), with L a lattice in
-ℂ^d. -/
-lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
-    (hN : N.IsProjEmbedding A.hom) (hd : SmoothOfRelativeDimension d A.hom) :
+/-- Given a holomorphic chart `(φ, ψ)` at `0` of an abelian variety `A` over `ℂ` and a Lie
+exponential `e : (Fin d → ℂ) →+ ComplexPoint A` with full-rank lattice kernel, finite-index image,
+`φ ∘ e` analytic at `0` with derivative `1`, `ψ ∘ φ ∘ e = e` near `0`, and the universal property
+for homomorphisms differentiable in the chart, `e` defines a uniformisation of `A`. -/
+private lemma nonempty_uniformisation_of_lie_exponential [IsAbelianScheme A]
+    {φ : ComplexPoint A → Fin d → ℂ} {ψ : (Fin d → ℂ) → ComplexPoint A} (hφ0 : φ 0 = 0)
+    (hψ_hol : HolomorphicAt (fun z : Fin d → ℂ ↦ (ψ z).left) 0)
+    (h_chart : ∀ {P : Type} [FinComplexSpace P] {γ : P → ComplexPoint A} {w : P}, γ w = 0 →
+      HolomorphicAt (fun z : P ↦ (γ z).1) w →
+      AnalyticAt ℂ (φ ∘ γ) w ∧
+      ∀ v : P, IsFirstOrderConst (fun z : P ↦ (γ z).1) w v → fderiv ℂ (φ ∘ γ) w v = 0)
+    (e : (Fin d → ℂ) →+ ComplexPoint A) (h_lat : IsFullRankLattice e.ker.toIntSubmodule)
+    (he_near : ψ ∘ φ ∘ e =ᶠ[𝓝 0] e) (he_an : AnalyticAt ℂ (φ ∘ e) 0)
+    (he_deriv : HasFDerivAt (φ ∘ e) (ContinuousLinearMap.id ℂ (Fin d → ℂ)) 0)
+    (h_index : e.range.FiniteIndex)
+    (h_univ : ∀ {P : Type} [FinComplexSpace P] (γ : P →+ ComplexPoint A), ContinuousAt γ 0 →
+      DifferentiableAt ℂ (φ ∘ γ) 0 →
+      ∃ F : P →L[ℂ] (Fin d → ℂ), ∀ z : P, e (F z) = γ z) :
     Nonempty (Uniformisation A (Fin d → ℂ)) := by
-  -- `A(ℂ)` is a compact commutative topological group with a holomorphic chart at `0` in which
-  -- addition is analytic, so it has an exponential map `e` (`exists_lie_exponential`). It remains
-  -- to see that `e` is onto, holomorphic and immersive; translations carry the last two from `0` to
-  -- any point.
-  obtain ⟨φ, ψ, hφ0, hψφ, hφψ, hψ_hol, h_chart⟩ := exists_holomorphic_chart hd 0
-  -- Addition and negation are morphisms of schemes, hence continuous on complex points.
-  have h_group : IsTopologicalAddGroup (ComplexPoint A) := isTopologicalAddGroup_complexPoint hN
-  have h_compact : CompactSpace (ComplexPoint A) := hN.compactSpace_complexPoint
-  have hψ_cont : ContinuousAt ψ 0 := continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
-    (hψ_hol hf hU).imp_right AnalyticAt.continuousAt
-  have hψ0 : ψ 0 = 0 := by simpa [hφ0] using hψφ.self_of_nhds.left
-  -- Addition read in the chart is analytic: it is a holomorphic family of points through `0`.
-  have h_fst : HolomorphicAt (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ (ψ p.1).left) 0 :=
-    .comp (φ := fun w ↦ (ψ w).left) hψ_hol analyticAt_fst
-  have h_snd : HolomorphicAt (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ (ψ p.2).left) 0 :=
-    .comp (φ := fun w ↦ (ψ w).left) hψ_hol analyticAt_snd
-  have h_add_hol : HolomorphicAt (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ (ψ p.1 + ψ p.2).left) 0 :=
-    (HasGermAt.lift hN h_fst h_snd).comp_hom _
-  have h_add : AnalyticAt ℂ (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ φ (ψ p.1 + ψ p.2)) 0 :=
-    (h_chart (γ := fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ ψ p.1 + ψ p.2) (w := 0) (by simp [hψ0])
-      h_add_hol).left
-  -- `e` has a lattice as kernel and image of finite index, `φ ∘ e` is analytic at `0` with
-  -- derivative `1`, and homomorphisms differentiable in the chart factor linearly through `e`.
-  obtain ⟨e, h_lat, he_near, he_an, he_deriv, h_index, h_univ⟩ :=
-    exists_lie_exponential hφ0 (hψφ.mono fun _ ↦ And.left) (hψφ.mono fun _ ↦ And.right) hφψ hψ_cont
-      h_add
   -- Near `0` we have `e = ψ ∘ (φ ∘ e)`, so `e` is a holomorphic family of points at `0`.
   have he_hol : HolomorphicAt (fun z ↦ (e z).left) 0 :=
     holomorphicAt_of_analyticAt_chart_comp hφ0 hψ_hol e he_an he_near
@@ -834,5 +821,40 @@ lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
   · -- Universal: a homomorphism holomorphic at `0` is continuous, and differentiable in the chart.
     exact h_univ γ (continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
       (hγ hf hU).imp_right AnalyticAt.continuousAt) (h_chart γ.map_zero hγ).left.differentiableAt
+
+/-- Uniformisation: an abelian variety A over ℂ, smooth of relative dimension d and embedded in
+projective space by a linear system N, admits a uniformisation ℂ^d/L ≅ A(ℂ), with L a lattice in
+ℂ^d. -/
+lemma LineBundle.IsProjEmbedding.nonempty_uniformisation [IsAbelianScheme A]
+    (hN : N.IsProjEmbedding A.hom) (hd : SmoothOfRelativeDimension d A.hom) :
+    Nonempty (Uniformisation A (Fin d → ℂ)) := by
+  -- `A(ℂ)` is a compact commutative topological group with a holomorphic chart at `0` in which
+  -- addition is analytic, so it has an exponential map `e` (`exists_lie_exponential`). It remains
+  -- to see that `e` is onto, holomorphic and immersive; translations carry the last two from `0` to
+  -- any point.
+  obtain ⟨φ, ψ, hφ0, hψφ, hφψ, hψ_hol, h_chart⟩ := exists_holomorphic_chart hd 0
+  -- Addition and negation are morphisms of schemes, hence continuous on complex points.
+  have h_group : IsTopologicalAddGroup (ComplexPoint A) := isTopologicalAddGroup_complexPoint hN
+  have h_compact : CompactSpace (ComplexPoint A) := hN.compactSpace_complexPoint
+  have hψ_cont : ContinuousAt ψ 0 := continuousAt_complexPoint_iff.mpr fun U f hf hU ↦
+    (hψ_hol hf hU).imp_right AnalyticAt.continuousAt
+  have hψ0 : ψ 0 = 0 := by simpa [hφ0] using hψφ.self_of_nhds.left
+  -- Addition read in the chart is analytic: it is a holomorphic family of points through `0`.
+  have h_fst : HolomorphicAt (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ (ψ p.1).left) 0 :=
+    .comp (φ := fun w ↦ (ψ w).left) hψ_hol analyticAt_fst
+  have h_snd : HolomorphicAt (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ (ψ p.2).left) 0 :=
+    .comp (φ := fun w ↦ (ψ w).left) hψ_hol analyticAt_snd
+  have h_add_hol : HolomorphicAt (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ (ψ p.1 + ψ p.2).left) 0 :=
+    (HasGermAt.lift hN h_fst h_snd).comp_hom _
+  have h_add : AnalyticAt ℂ (fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ φ (ψ p.1 + ψ p.2)) 0 :=
+    (h_chart (γ := fun p : (Fin d → ℂ) × (Fin d → ℂ) ↦ ψ p.1 + ψ p.2) (w := 0) (by simp [hψ0])
+      h_add_hol).left
+  -- `e` has a lattice as kernel and image of finite index, `φ ∘ e` is analytic at `0` with
+  -- derivative `1`, and homomorphisms differentiable in the chart factor linearly through `e`.
+  obtain ⟨e, h_lat, he_near, he_an, he_deriv, h_index, h_univ⟩ :=
+    exists_lie_exponential hφ0 (hψφ.mono fun _ ↦ And.left) (hψφ.mono fun _ ↦ And.right) hφψ hψ_cont
+      h_add
+  exact nonempty_uniformisation_of_lie_exponential hφ0 hψ_hol h_chart e h_lat he_near he_an
+    he_deriv h_index h_univ
 
 end New
