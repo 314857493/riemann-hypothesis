@@ -34,8 +34,7 @@ integer `(1 + √-d) / 2`. A finite place of `K` (`New.FinPlace`) is a nonzero p
 integers. Below, `w` is a finite place that contains the rational prime `p`, and `w.q` is its
 absolute norm. For `d ≡ 3 mod 4` the file describes the ideal decomposition of rational primes in
 `K` and, when `d` is prime, determines the ring of integers and the different. For a prime
-`d ≡ 7 mod 8` it identifies the residue degree using the Legendre symbol. It also proves a
-consequence of lifting the exponent at `2` for integers, which does not involve `K`.
+`d ≡ 7 mod 8` it identifies the residue degree using the Legendre symbol.
 
 ## Main definitions and results
 
@@ -463,36 +462,6 @@ lemma chiK_cases (d p : ℕ) [hp : Fact p.Prime] [Fact d.Prime] :
   obtain rfl | hne := eq_or_ne p d
   · exact .inl ⟨rfl, by rw [chiK, natCast_self, quadraticChar_apply, quadraticCharFun_zero]⟩
   · exact .inr ⟨hne, quadraticChar_dichotomy (prime_ne_zero d p hne.symm)⟩
-
-/-! ### Lifting the exponent at `2` -/
-
-/-- If `q ^ o ≡ 1 mod 2 ^ (s + 1)`, then `2 ^ s` divides `(q - 1) o` or `(q + 1) o`.
-This follows from lifting the exponent at `2`. -/
-lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ}
-    (h_pow : (q : ZMod (2 ^ (s + 1))) ^ o = 1) : 2 ^ s ∣ (q - 1) * o ∨ 2 ^ s ∣ (q + 1) * o := by
-  rcases Nat.eq_zero_or_pos o with rfl | ho
-  · simp
-  -- Let `e = ±1` be congruent to `q` modulo `4`. Lifting the exponent for `q ^ (2 o) - e ^ (2 o)`
-  -- gives `s + 1 ≤ v₂ (q - e) + v₂ o + 1`.
-  have h_dvd : (2 : ℤ) ^ (s + 1) ∣ q ^ (o * 2) - 1 :=
-    (intCast_eq_intCast_iff_dvd_sub 1 (q ^ (o * 2)) (2 ^ (s + 1))).1 (by simp [h_pow, pow_mul])
-  have h_odd : Odd q := by
-    simpa [isUnit_intCast_iff_isCoprime, IsCoprime.pow_left_iff] using
-      IsUnit.of_pow_eq_one h_pow ho.ne'
-  have lte {e : ℤ} (he : e ^ (o * 2) = 1) (h_four : 4 ∣ q - e) : 2 ^ s ∣ (q - e) * o := by
-    have h_lte : emultiplicity 2 (q ^ (o * 2) - e ^ (o * 2)) =
-        emultiplicity 2 (q - e) + emultiplicity (2 : ℤ) ((o * 2 : ℕ) : ℤ) :=
-      Int.two_pow_sub_pow' (o * 2) h_four (by grind)
-    have h_two : emultiplicity (2 : ℤ) ((o * 2 : ℕ) : ℤ) = emultiplicity 2 (o : ℤ) + 1 := by
-      simp [emultiplicity_mul Int.prime_two, Int.finiteMultiplicity_iff]
-    have h_le : ((s + 1 : ℕ) : ℕ∞) ≤ emultiplicity 2 ((q - e) * o) + 1 := by
-      rw [emultiplicity_mul Int.prime_two, add_assoc, ← h_two, ← h_lte, he]
-      exact pow_dvd_iff_le_emultiplicity.1 h_dvd
-    rw [pow_dvd_iff_le_emultiplicity]
-    exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 (by simpa using h_le)
-  obtain h_four | h_four : 4 ∣ q - 1 ∨ 4 ∣ q - -1 := by grind
-  · exact .inl (lte (one_pow _) h_four)
-  · exact .inr (by simpa using lte (by simp) h_four)
 
 end New
 
