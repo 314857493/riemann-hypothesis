@@ -493,23 +493,20 @@ lemma conjHolomorphicWeight_eq_add_kernelWeight :
         (-((card (D.RowIndex ⊕ Fin D.t) / 2 : ℕ) + -D.liftWeight j τ)) c :=
     (D.fitsParams_descentPair .one j).lowestKType_eq_staircaseWeight τ c
   rw [eq_staircaseWeight, Pi.add_apply]
+  have extend_sum (k : ℕ) (f : ℕ → ℕ) (hk : k ≤ 6 * D.r) (hf : ∀ x, k ≤ x → f x = 0) :
+      ∑ x ∈ Finset.Ioo (O.numbering c) k, (f x : ℤ) =
+        ∑ x ∈ Finset.Ioo (O.numbering c) (6 * D.r), (f x : ℤ) :=
+    Finset.sum_subset (Finset.Ioo_subset_Ioo_right hk) (by grind)
   obtain pos | neg := units_eq_one_or (D.signsW j c)
-  · have cols_zero (x : ℕ) (hx : card (FirstFactorIndex j) ≤ x) : O.colsPlus τ x = 0 := by
-      grind [descentPair, card_firstFactorIndex j]
-    have h_sum : ∑ x ∈ .Ioo (O.numbering c) (card (FirstFactorIndex j)), (O.colsPlus τ x : ℤ) =
-        ∑ x ∈ .Ioo (O.numbering c) (6 * D.r), (O.colsPlus τ x : ℤ) :=
-      Finset.sum_subset (Finset.Ioo_subset_Ioo_right (by grind [card_firstFactorIndex j]))
-        (by grind)
+  · have h_sum := extend_sum (card (FirstFactorIndex j)) (O.colsPlus τ)
+      (by grind [card_firstFactorIndex j]) (by grind [descentPair, card_firstFactorIndex j])
     simp only [staircaseWeight_of_eq_one pos, kernelWeight_of_eq_one j τ pos,
       Pi.single_eq_same, ite_true, h_sum, card_eq]
     grind
   · have card_small : card D.SecondFactorIndex = D.t - 9 * D.m - 1 := by
       grind [card_sum, card_fin, card_rowIndex]
-    have cols_zero (x : ℕ) (hx : card D.SecondFactorIndex ≤ x) : O.colsMinus τ x = 0 := by
-      grind [descentPair]
-    have h_sum : ∑ x ∈ .Ioo (O.numbering c) (card D.SecondFactorIndex), (O.colsMinus τ x : ℤ) =
-        ∑ x ∈ .Ioo (O.numbering c) (6 * D.r), (O.colsMinus τ x : ℤ) :=
-      Finset.sum_subset (Finset.Ioo_subset_Ioo_right (by grind)) (by grind)
+    have h_sum := extend_sum (card D.SecondFactorIndex) (O.colsMinus τ)
+      (by grind) (by grind [descentPair])
     simp only [staircaseWeight_of_eq_neg_one neg, kernelWeight_of_eq_neg_one j τ neg, ← hO, h_sum,
       Pi.single_eq_of_ne (units_ne_neg_self 1).symm, ite_eq_right (units_ne_neg_self 1).symm,
       card_eq, Pi.zero_apply, Finset.sum_const]
