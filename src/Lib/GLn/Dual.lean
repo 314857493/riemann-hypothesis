@@ -928,6 +928,7 @@ lemma weylRep_mulVec_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColu
   have h_image := mixedCartan_mulVec_weylRep_mulVec_cartanProduct hkp hkm ε y η g
   rw [cartanProduct_apply ε g, ← h_image, mixedCartanLeftInv_mulVec_mixedCartan_mulVec]
 
+omit [DecidableEq N] [DecidableEq m] in
 /-- Let ε : N ⊕ m ≃ n split the letters, and let `kp`, `km` satisfy `HasColumnsBelow`: card N, card
 m ≤ card n, and there are no columns of height from card N (resp. card m) up to below card n. Then
 for y, η of weights kp, km, the squared Gram norm `New.weylNormSq` of their product
@@ -935,6 +936,7 @@ for y, η of weights kp, km, the squared Gram norm `New.weylNormSq` of their pro
 lemma weylNormSq_cartanProduct (hkp : HasColumnsBelow n N kp) (hkm : HasColumnsBelow n m km)
     (ε : N ⊕ m ≃ n) (y : WeylIndex N kp → ℂ) (η : WeylIndex m km → ℂ) :
     weylNormSq (cartanProduct ε 1 y η) = weylNormSq y * weylNormSq η := by
+  classical
   -- `mixedCartan` is an isometry (`gram_eq`) that sends the product to the tensor of the images
   -- `a` of `y` and `b` of `η` (`mixedCartan_mulVec_cartanProduct`). The Gram form of the tensor
   -- product factors, and the inclusions of the letters keep each squared norm.
