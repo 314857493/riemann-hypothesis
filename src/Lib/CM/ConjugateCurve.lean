@@ -225,18 +225,16 @@ lemma exists_conjugate_point (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
   · obtain ⟨u, μ, hμ, h_values⟩ := exists_conjugate_point_of_notMem σ ha₁ hz
     exact ⟨u, μ, hμ, fun hθ ↦ absurd (C'.theta_eq_zero_iff.1 hθ) hz, h_values⟩
 
-/-- If the invariant `a₁` of `C'` is the `σ`-conjugate of that of `C`, a point `z` of `C'` has a
-matching point `u` of `C` and a factor `μ ≠ 0`: every section `f` of degree `m` of `C` (a theta
-function for its lattice) has a conjugate section `g` of `C'`, with Taylor series
-`(θ' / σ θ) ^ m * σ f`, where `θ' / σ θ` is `New.thetaQuotient`, and value `g z = μ ^ m * σ (f u)`.
-If `θ'` vanishes at `z`, then `u` is the point `t` of order two of `C`. -/
-lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
-    ∃ u : ℂ, ∃ μ ≠ (0 : ℂ),
-      (C'.θ z = 0 → u = C.t) ∧
-      ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ C.sections m → ∃ g ∈ C'.sections m,
-        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
-  obtain ⟨u, μ, hμ, hu, hθ, hσ, hG⟩ := exists_conjugate_point σ ha₁ z
-  refine ⟨u, μ, hμ, hu, fun {m f} hf ↦ ?_⟩
+/-- Given points `z` of `C'` and `u` of `C` and a factor `μ` such that the three generators `θ`,
+`σ ^ 2` and `translatedYThetaCube` of `C'` at `z` are `μ`, `μ ^ 2`, `μ ^ 3` times the
+`σ`-conjugates of those of `C` at `u`, every section `f ∈ C.sections m` has a conjugate section
+`g ∈ C'.sections m` with Taylor series `(θ' / σ θ) ^ m * σ f` and value `g z = μ ^ m * σ (f u)`. -/
+private lemma exists_conjugate_section_of_point (ha₁ : C'.a₁ = σ C.a₁) {z u μ : ℂ}
+    (hθ : C'.θ z = μ * σ (C.θ u)) (hσ : C'.σ z ^ 2 = μ ^ 2 * σ (C.σ u ^ 2))
+    (hG : C'.translatedYThetaCube z = μ ^ 3 * σ (C.translatedYThetaCube u))
+    {m : ℕ} {f : ℂ → ℂ} (hf : f ∈ C.sections m) :
+    ∃ g ∈ C'.sections m,
+      taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
   -- Sections are spanned by monomials; differentiability is carried along for `taylorAtZero`.
   suffices h_both : Differentiable ℂ f ∧ ∃ g ∈ C'.sections m,
       taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) from
@@ -247,7 +245,9 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     obtain ⟨j, ⟨-, rfl⟩, rfl⟩ := hf
     refine ⟨C.differentiable_monomialSection j, C'.monomialSection j, C'.monomialSection_mem j,
       taylorAtZero_monomialSection σ ha₁ j, ?_⟩
-    simp [monomialSection, hθ, hσ, hG, pow_add, mul_pow, pow_mul', field]
+    simp only [monomialSection, Pi.mul_apply, Pi.pow_apply, pow_mul', hθ, hσ, hG, map_mul, map_pow,
+      pow_add, mul_pow]
+    ring
   | zero => exact ⟨by fun_prop, 0, by simp, by simp [Pi.zero_def]⟩
   | add f₁ f₂ _ _ ih₁ ih₂ =>
     obtain ⟨_, g₁, hg₁, hg₁_ser, hg₁_val⟩ := ih₁
@@ -261,6 +261,19 @@ lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
     have hg_diff : Differentiable ℂ g := hg.1
     refine ⟨by fun_prop, σ c • g, smul_mem _ _ hg, ?_, by simp [mul_left_comm, hg_val]⟩
     simp (disch := fun_prop) [Pi.smul_def, taylorVia, mul_left_comm, hg_ser]
+
+/-- If the invariant `a₁` of `C'` is the `σ`-conjugate of that of `C`, a point `z` of `C'` has a
+matching point `u` of `C` and a factor `μ ≠ 0`: every section `f` of degree `m` of `C` (a theta
+function for its lattice) has a conjugate section `g` of `C'`, with Taylor series
+`(θ' / σ θ) ^ m * σ f`, where `θ' / σ θ` is `New.thetaQuotient`, and value `g z = μ ^ m * σ (f u)`.
+If `θ'` vanishes at `z`, then `u` is the point `t` of order two of `C`. -/
+lemma exists_conjugate_section (ha₁ : C'.a₁ = σ C.a₁) (z : ℂ) :
+    ∃ u : ℂ, ∃ μ ≠ (0 : ℂ),
+      (C'.θ z = 0 → u = C.t) ∧
+      ∀ {m : ℕ} {f : ℂ → ℂ}, f ∈ C.sections m → ∃ g ∈ C'.sections m,
+        taylorAtZero g = thetaQuotient C σ C' ^ m * taylorVia σ f ∧ g z = μ ^ m * σ (f u) := by
+  obtain ⟨u, μ, hμ, hu, hθ, hσ, hG⟩ := exists_conjugate_point σ ha₁ z
+  exact ⟨u, μ, hμ, hu, fun hf ↦ exists_conjugate_section_of_point σ ha₁ hθ hσ hG hf⟩
 
 end New
 
