@@ -54,14 +54,14 @@ open NumberField (InfinitePlace)
 
 variable {E L N : Type} [Field E] [CMType E] [Fintype L] [DecidableEq L] [Fintype N] [DecidableEq N]
 
-/-- For definite standard spaces, the real Weil action of the infinite parts of rational points
-`γ⁻¹`, `γ'⁻¹` on the Fock vector of `Q` substitutes `x_τ ↦ (Φ τ γ'⁻¹)ᵀ x_τ (Φ τ γ)ᵀ` in `Q`
+/-- For definite standard spaces, the real Weil action of the infinite parts `x`, `y` of rational
+points `γ⁻¹`, `γ'⁻¹` on the Fock vector of `Q` substitutes `x_τ ↦ (Φ τ γ'⁻¹)ᵀ x_τ (Φ τ γ)ᵀ` in `Q`
 (`twoSidedSubst`) and multiplies by `∏ τ, Φ τ (det γ') ^ (-e τ) * Φ τ (det γ) ^ e' τ`. -/
 private lemma realPairWeil_stdSpace_ratEmbed_inv_polyVector (e e' : InfinitePlace E → ℤ)
     (Q : MvPolynomial (InfinitePlace E × N × L) ℂ) (γ : U (stdSpace E L).J)
-    (γ' : U (stdSpace E N).J) :
-    realPairWeil e e' (((stdSpace E L).ratEmbed γ⁻¹).1, ((stdSpace E N).ratEmbed γ'⁻¹).1)
-        (Fock.polyVector (realSigns E (homSigns 1 1)) Q) =
+    (γ' : U (stdSpace E N).J) {x : GInf E (1 : L → ℤˣ)} {y : GInf E (1 : N → ℤˣ)}
+    (hx : x = ((stdSpace E L).ratEmbed γ⁻¹).1) (hy : y = ((stdSpace E N).ratEmbed γ'⁻¹).1) :
+    realPairWeil e e' (x, y) (Fock.polyVector (realSigns E (homSigns 1 1)) Q) =
       (∏ τ : InfinitePlace E,
           Φ τ (γ' : Matrix N N E).det ^ (-e τ) * Φ τ (γ : Matrix L L E).det ^ e' τ) •
         Fock.polyVector _ (twoSidedSubst
@@ -69,12 +69,11 @@ private lemma realPairWeil_stdSpace_ratEmbed_inv_polyVector (e e' : InfinitePlac
           (fun τ : InfinitePlace E ↦ (γ : Matrix L L E).map (Φ τ)) Q) := by
   -- All signs are `1`: every matrix is block diagonal, and the principal minors are `det` or `1`.
   -- At the place `τ` the points `x`, `y` and `x⁻¹` are the images of `γ⁻¹`, `γ'⁻¹` and `γ`.
-  let x : GInf E (1 : L → ℤˣ) := ((stdSpace E L).ratEmbed γ⁻¹).1
-  let y : GInf E (1 : N → ℤˣ) := ((stdSpace E N).ratEmbed γ'⁻¹).1
   have hx_inv (τ : InfinitePlace E) : (↑(x τ)⁻¹ : GL L ℂ) = (Φ τ).mapMatrix (γ : Matrix L L E) := by
-    simp [← stdSpace_ratEmbed_apply γ τ, x]
+    simp [← stdSpace_ratEmbed_apply γ τ, hx]
   rw [realPairWeil_polyVector e e' (x := x) (y := y) (by simp) (by simp)]
-  simp only [hx_inv, x, y, stdSpace_ratEmbed_apply]
+  simp only [hx_inv]
+  simp only [hx, hy, stdSpace_ratEmbed_apply]
   simp [← map_det, ← mapMatrix_apply, principalMinor_of_forall,
     DiscreteSeries.principalMinor_of_forall_not]
 
@@ -111,7 +110,7 @@ lemma modKernelStdSpace_embFin_mul {a b : AutChar E} {e e' : InfinitePlace E →
     rw [← hx, ← hy]
     exact (pairThetaKer S T a b).rat_mul ⟨γ⁻¹, rfl⟩ ⟨γ'⁻¹, rfl⟩ ..
   rw [modKernelStdSpace, modKernel, ← h_inv, pairTheta, modDatum, pairWeil_integrated_all,
-    realPairWeil_stdSpace_ratEmbed_inv_polyVector]
+    realPairWeil_stdSpace_ratEmbed_inv_polyVector e e' Q γ γ' rfl rfl]
   simp [modKernel, pairTheta, modDatum, pairWeil_integrated_fin, S, T]
 
 /-- If the finite adelic points `g`, `g'` have integral invertible components at all primes above
