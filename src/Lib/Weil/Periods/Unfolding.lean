@@ -158,10 +158,10 @@ include hd
 lemma continuous_classTerm (w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :
     Continuous ↿(classTerm α Φ W w) := by
   -- The constant term is a continuous linear form of the datum.
-  obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix hd
+  obtain ⟨m, s₀, U, D, hD⟩ := Y.exists_splitting_constTerm hd
   have W_cont : Continuous W := hW.continuous
   unfold classTerm
-  simp only [constTerm_eq_theta_zeroTerm D h_frame]
+  simp only [hD.2.2]
   fun_prop
 
 /-- For `W` equivariant and `d` odd, rational pairs permute the terms: the term of `(γ, δ) • w` at
