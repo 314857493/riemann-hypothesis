@@ -695,6 +695,59 @@ private lemma vanishesAlong_of_map_pow_card_eq_zero [Algebra V k] {J : Type} [Fi
     exact zero_dvd_iff.mp (h_pow.symm.dvd.trans (map_dvd G h_dvd))
   simpa [VanishesAlong, eq_zero_iff_factors_zero_section, hz'] using (hI _).mp h_kill
 
+/-- Given a closed immersion `ι : Spec S → y.groupScheme` with `S` finite and flat over `V`, a point
+`z'` given by `γ : S → B` over a local `k`-algebra `B` with `k`-point `π`, a function `T : S`
+detecting tangent vectors at `o = π ∘ γ`, and an injective family `c` whose torsion sections factor
+through `Spec S`, the element `t = o T - γ T` gives a local equation `t ^ N` at `z' ≫ ι` for `c`,
+where `N` is `sectionCount e c` at the closed point of `z' ≫ ι`. -/
+private lemma isLocalEquation_pow_sectionCount_of_detecting [Algebra V k]
+    (hφ : ∀ a : V, algebraMap V k a = φ a) {S : CommAlgCat V} [Module.Finite V S] [Module.Flat V S]
+    {ι : specOver V S ⟶ y.groupScheme} [IsClosedImmersion ι.left]
+    {B : Type} [CommRing B] [IsLocalRing B] [Algebra k B]
+    {z' : (Over.map (specMap φ)).obj (specOver k B) ⟶ specOver V S}
+    {γ : of S ⟶ of B} (hγ : ∀ a : V, γ.hom (algebraMap V S a) = algebraMap k B (φ a))
+    (hz' : z'.left = Spec.map γ) {π : B →ₐ[k] k} {o : S →ₐ[V] k}
+    (ho_eq : ∀ a : S, o a = π (γ.hom a)) {T : S}
+    (hT : ∀ v : S →ₐ[V] k[ε], (∀ a : S, (v a).fst = o a) → (v T).snd = 0 → ∀ a : S, (v a).snd = 0)
+    {t : B} (ht : t = algebraMap k B (o T) - γ T)
+    {J : Type} {c : J → AdelicTorsion E D.Index} (c_inj : c.Injective)
+    (h_sections : ∀ i : J,
+      ∃ θ : S →ₐ[V] V, Spec.map (ofHom θ) ≫ ι.left = (e.torsionPoint (c i)).left) :
+    IsLocalEquation e c (z' ≫ ι)
+      (t ^ sectionCount e c ((Over.map (specMap φ)).map (specOver.map π) ≫ z' ≫ ι)) := by
+  choose θ hθ using h_sections
+  have θ_inj : θ.Injective := fun i j h_eq ↦
+    c_inj (e.injective (by simp [← hθ, h_eq, OverMorphism.ext_iff]))
+  -- there are finitely many, as `S` is finite and flat, so free, over the local ring `V`
+  have hS_free : Module.Free V S := free_of_flat_of_isLocalRing
+  have hJ_finite : Finite J := .of_injective θ θ_inj
+  have h_count : sectionCount e c ((Over.map (specMap φ)).map (specOver.map π) ≫ z' ≫ ι) =
+      Nat.card {i : J // ∀ a : S, algebraMap V k (θ i a) = o a} := by
+    -- `Spec.map_comp` is left out: with `← Spec.map_comp_assoc` it loops.
+    simp [sectionCount, ho_eq, hφ, ← hθ, hz', specOver.map, OverMorphism.ext_iff,
+      ← Spec.map_comp_assoc, cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff,
+      -Spec.map_comp]
+  rw [h_count]
+  have hπ_local : IsLocalHom (π : B →+* k) :=
+    .of_surjective π fun r : k ↦ ⟨algebraMap k B r, π.commutes r⟩
+  have γ_unit (a : S) (ha : o a ≠ 0) : IsUnit (γ.hom a) :=
+    hπ_local.map_nonunit (γ a) (by simpa [← ho_eq a] using ha.isUnit)
+  have γ_t (i : J) (hi : ∀ a : S, algebraMap V k (θ i a) = o a) :
+      γ.hom (algebraMap V S (θ i T) - T) = t := by
+    simp [ht, hγ, ← hφ, hi]
+  constructor
+  · -- `map_eq_zero`: some `F` vanishes at all `θ i` and divides `t ^ N` on `z`; by density of
+    -- the torsion sections in `ker ψ`, `G` kills it.
+    intro A hA ψ hψ υ u hu h_sec B' hB' G h_van
+    obtain ⟨F, hF_zero, hF_dvd⟩ :=
+      exists_dvd_pow_card_of_sections θ γ_unit fun i hi ↦ (γ_t i hi).dvd
+    have hF_kill : G (γ.hom F) = 0 :=
+      map_eq_zero_of_vanishesAlong_of_sections e hθ ψ h_sec hz' hu h_van hF_zero
+    exact zero_dvd_iff.mp (hF_kill.symm.dvd.trans (map_dvd G hF_dvd))
+  · -- `vanishesAlong`: the equations of `ker ψ` are multiples of `t ^ N` on `z`.
+    intro A hA ψ hψ h_ker B' hB' G h_pow
+    exact vanishesAlong_of_map_pow_card_eq_zero e hθ θ_inj hT hz' γ_unit γ_t ψ h_ker h_pow
+
 /-- A local equation for the closure of torsion sections. Let `x` over `k` be the pull-back of `y`
 (`ho`), let `β - b ∈ w = ker x.baseHom` be coprime to `star β - b`, and let `z` be a point of
 `y.groupScheme` killed by `(β - b) ^ M` over a local `k`-algebra `B` with `k`-point `π`. Some
@@ -740,35 +793,8 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
     have h_killed : (D.β - b) ^ (M + 1) • c i = 0 := by
       rw [pow_succ, mul_smul, (mem_torsionBySet_iff _ _).mp (c_mem i) ⟨_, hb⟩, smul_zero]
     exact exists_spec_map_comp_eq_torsionPoint_of_smul_eq_zero e ι_lift h_killed
-  choose θ hθ using h_sections
-  have θ_inj : θ.Injective := fun i j h_eq ↦
-    c_inj (e.injective (by simp [← hθ, h_eq, OverMorphism.ext_iff]))
-  -- there are finitely many, as `S` is finite and flat, so free, over the local ring `V`
-  have hS_free : Module.Free V S := free_of_flat_of_isLocalRing
-  have hJ_finite : Finite J := .of_injective θ θ_inj
-  have h_count : sectionCount e c ((Over.map (specMap φ)).map (specOver.map π) ≫ z' ≫ ι) =
-      Nat.card {i : J // ∀ a : S, φ (θ i a) = o a} := by
-    -- `Spec.map_comp` is left out: with `← Spec.map_comp_assoc` it loops.
-    simp [sectionCount, o, ← hθ, hz', specOver.map, OverMorphism.ext_iff, ← Spec.map_comp_assoc,
-      cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff, -Spec.map_comp]
-  rw [h_count]
-  have hπ_local : IsLocalHom (π : B →+* k) :=
-    .of_surjective π fun r : k ↦ ⟨algebraMap k B r, π.commutes r⟩
-  have γ_unit (a : S) (ha : o a ≠ 0) : IsUnit (γ.hom a) := hπ_local.map_nonunit (γ a) ha.isUnit
-  have γ_t (i : J) (hi : ∀ a : S, φ (θ i a) = o a) : γ.hom (algebraMap V S (θ i T) - T) = t := by
-    simp [t, hγ, hi]
-  constructor
-  · -- `map_eq_zero`: some `F` vanishes at all `θ i` and divides `t ^ N` on `z`; by density of
-    -- the torsion sections in `ker ψ`, `G` kills it.
-    intro A hA ψ hψ υ u hu h_sec B' hB' G h_van
-    obtain ⟨F, hF_zero, hF_dvd⟩ :=
-      exists_dvd_pow_card_of_sections θ γ_unit fun i hi ↦ (γ_t i hi).dvd
-    have hF_kill : G (γ.hom F) = 0 :=
-      map_eq_zero_of_vanishesAlong_of_sections e hθ ψ h_sec hz' hu h_van hF_zero
-    exact zero_dvd_iff.mp (hF_kill.symm.dvd.trans (map_dvd G hF_dvd))
-  · -- `vanishesAlong`: the equations of `ker ψ` are multiples of `t ^ N` on `z`.
-    intro A hA ψ hψ h_ker B' hB' G h_pow
-    exact vanishesAlong_of_map_pow_card_eq_zero e hθ θ_inj hT hz' γ_unit γ_t ψ h_ker h_pow
+  exact isLocalEquation_pow_sectionCount_of_detecting e (fun _ ↦ rfl) hγ hz' (fun _ ↦ rfl) hT rfl
+    c_inj h_sections
 
 /-- Reduction of torsion sections. Let `x` over `k` be the pull-back of `y` over `V` along `φ`
 (`ho`), and let `e` be a full structure on `y`. A `w`-torsion vector `s`, for `w = ker x.baseHom`,
