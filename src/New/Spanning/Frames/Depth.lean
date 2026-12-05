@@ -890,6 +890,22 @@ lemma hasMatrixSize_sub_one_of_forall_stableProducts
       (fun a ha ↦ (isBalanced_of_isNear h_near_y ha).inducedLengthLe) fun a _ ↦ h_dual a
   exact (h_differ.hasMatrixSize_sub_one F.star_levelUnit).mono
 
+/-- If `r` is an adapted head of length `j` (`Γ.IsHead`), `a < j`, and both `z` and
+`(weylElem j r)⁻¹ * z` are near at `j` (`F.IsNear`), then the dual basis vector `e*_a` has length
+at most `8 * 𝔰.ϱ + 7` at `z` (`Γ.LengthLeAt`). -/
+private lemma lengthLeAt_dual_of_isHead {z : T.G} {r : ℕ → Aˣ} (hr : Γ.IsHead j r)
+    (hz : F.IsNear j z) (h_near : F.IsNear j ((weylElem j r)⁻¹ * z)) (ha : a < j) :
+    Γ.LengthLeAt z (8 * 𝔰.ϱ + 7) (Pi.single (eStar a) 1) := by
+  obtain ⟨s, hs, h_box⟩ : ∃ s ∈ partialUnitriangularGroup j, s * z ∈ F.boxSet := hz
+  have h_col : s.val.val *ᵥ Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 1) :=
+    dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet h_near ⟨hs, h_box⟩ hr ha
+  have h_eq : z⁻¹.val.val *ᵥ Pi.single (eStar a) 1 =
+      (s * z)⁻¹.val.val *ᵥ s.val.val *ᵥ Pi.single (eStar a) 1 := by
+    rw [mulVec_mulVec]
+    simp [mul_assoc]
+  rw [LengthLeAt, h_eq]
+  exact mem_vecsOfSize_mono ((Γ.hasMatrixSize_boxSet h_box).inv.mulVec h_col)
+
 /-- Let the heads p, q of length j be adapted (`Γ.IsHead`), and let the inverse of the
 level `F.levelUnit` have size 1 (`Γ.ofSize 1`). Let x, x y, w_p⁻¹ x and w_q⁻¹ x y be near at j
 (`F.IsNear`), where w_p = `weylElem j p` and w_q = `weylElem j q`. Then for a < j the set
@@ -902,18 +918,6 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hp : Γ.IsHead
     ∃ c : Aˣ, ↑c ∈ F.stableProducts a x y ∧ ↑c⁻¹ ∈ Γ.ofSize (10 * 𝔰.n) := by
   -- At `z = x` and `z = x y` the vector `z⁻¹ e*_a` has size `8 ϱ + 7`, so a small multiple of
   -- `e*_a` is short from both points.
-  have h_len {z : T.G} {r : ℕ → Aˣ} (hr : Γ.IsHead j r) (hz : F.IsNear j z)
-      (h_near : F.IsNear j ((weylElem j r)⁻¹ * z)) :
-      Γ.LengthLeAt z (8 * 𝔰.ϱ + 7) (Pi.single (eStar a) 1) := by
-    obtain ⟨s, hs, h_box⟩ : ∃ s ∈ partialUnitriangularGroup j, s * z ∈ F.boxSet := hz
-    have h_col : s.val.val *ᵥ Pi.single (eStar a) 1 ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 1) :=
-      dual_mem_vecsOfSize Γ.hasMatrixSize_boxSet h_near ⟨hs, h_box⟩ hr ha
-    have h_eq : z⁻¹.val.val *ᵥ Pi.single (eStar a) 1 =
-        (s * z)⁻¹.val.val *ᵥ s.val.val *ᵥ Pi.single (eStar a) 1 := by
-      rw [mulVec_mulVec]
-      simp [mul_assoc]
-    rw [LengthLeAt, h_eq]
-    exact mem_vecsOfSize_mono ((Γ.hasMatrixSize_boxSet h_box).inv.mulVec h_col)
   obtain ⟨c, hc_size, hc⟩ : ∃ c : Aˣ, ↑c⁻¹ ∈ Γ.ofSize (8 * 𝔰.ϱ + 7 + 2) ∧
       ∀ ω₁ ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 7), ∀ ω₂ ∈ Γ.vecsOfSize (8 * 𝔰.ϱ + 7),
         (c.val • ω₁, c.val • ω₂) ∈ F.closePairs :=
@@ -921,7 +925,8 @@ lemma exists_unit_mem_stableProducts_of_isHead {q : ℕ → Aˣ} (hp : Γ.IsHead
   let ω : 𝔰.BesselIndex → A := c.val • Pi.single (eStar a) 1
   have h_short : F.IsShortFrom x (x * y) ω := by
     simpa only [ω, IsShortFrom, mulVec_smul] using
-      hc _ (h_len hp hx h_near_x) _ (h_len hq hy h_near_y)
+      hc _ (Γ.lengthLeAt_dual_of_isHead hp hx h_near_x ha) _
+        (Γ.lengthLeAt_dual_of_isHead hq hy h_near_y ha)
   have h_orth : IsOrthogonalBelow a ω := fun b hb ↦ by
     have h_ne : b ≠ a := Fin.ne_of_lt hb
     simp [ω, h_ne]

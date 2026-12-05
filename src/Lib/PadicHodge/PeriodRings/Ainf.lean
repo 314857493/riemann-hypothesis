@@ -738,9 +738,7 @@ lemma tau_dvd_of_theta_frobEnd (h_theta : ∀ j : ℕ, theta (frobEnd^[j + 1] a)
 
 /-- `p` is a prime element of `A_inf`, because `A_inf / p = O^♭` is a domain. -/
 lemma Ainf.prime_p : Prime (p : Ainf) :=
-  -- `p ∣ x` means that the constant coefficient of `x` in the domain `O^♭` is zero
-  (span_singleton_prime (p_ne_zero p OFlat)).mp
-    (ker_constantCoeff (k := OFlat) ▸ ker_isPrime constantCoeff)
+  WittVector.prime_p
 
 /-- If `p` does not divide `δ`, every non-unit of `A_inf` lies in the radical of `(p, δ)`. -/
 lemma Ainf.mem_radical_of_not_isUnit (h : ¬IsUnit a) (hδ : ¬↑p ∣ δ) :
