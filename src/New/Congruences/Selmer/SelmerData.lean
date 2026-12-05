@@ -214,6 +214,7 @@ abbrev localTerms : ℕ∞ := T.placesTerm + T.firstPrimeTerm
 /-- The number `β_T`: the global term of the datum `T` plus all its local terms. -/
 def β : ℕ∞ := T.globalTerm + T.localTerms
 
+/-- For a Selmer datum `T`, the number `T.β = T.globalTerm + T.localTerms` is finite. -/
 lemma β_ne_top : T.β ≠ ⊤ := WithTop.add_ne_top.2 ⟨T.congruenceTerm_ne_top, T.localTerms_ne_top⟩
 
 /-- Invertibility of `T.ζ - 1` in the coefficient ring: since `T.ζ^2 - 1` is a unit,
