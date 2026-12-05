@@ -747,6 +747,41 @@ def perfectAlgAlong (φ : b ⟶ d) : PerfectAlg p b.obj :=
   letI : Algebra b.obj d.obj := φ.hom.hom.toRingHom.toAlgebra
   ⟨CommAlgCat.of b.obj d.obj, d.property⟩
 
+/-- For an exact sequence `M₁ →[k] M₂ →[j] B₀ → 0` of `S`-modules with `B₀` a perfect `S`-algebra
+and `j` surjective, if `k.rTensor D.obj` is injective for a perfect `S`-algebra `D`, then
+`k.rTensor (perfectAlmostCoeff N D)` is injective as well. -/
+private lemma rTensor_perfectAlmostCoeff_injective [PerfectRing S p]
+    {M₁ M₂ : Type} [AddCommGroup M₁] [Module OFlat M₁] [Module S M₁] [IsScalarTower OFlat S M₁]
+    [AddCommGroup M₂] [Module OFlat M₂] [Module S M₂] [IsScalarTower OFlat S M₂]
+    {B₀ : PerfectAlg p S} (k : M₁ →ₗ[S] M₂) (j : M₂ →ₗ[S] B₀.obj)
+    (h_surj : Function.Surjective j) (h_exact : Exact k j) (D : PerfectAlg p S)
+    (h_inj : Function.Injective (k.rTensor D.obj)) :
+    Function.Injective (k.rTensor (perfectAlmostCoeff N D)) := by
+  -- Tensoring with `D` and the flat module `𝔪` gives a short exact sequence whose last term
+  -- `𝔪 ⊗ B₀ ⊗ D` is torsion-free, so flat, as `B₀ ⊗ D` is reduced; so it stays exact on the left
+  -- after tensoring with `N`.
+  have hB₀D_reduced : IsReduced (B₀.obj ⊗[S] D.obj) :=
+    isReduced_of_perfectRing (perfectRing_tensor natCast_eq_zero_of_algebra_oFlat B₀ D)
+  have h_flat : Module.Flat OFlat (MaxIdealFlat ⊗[OFlat] (B₀.obj ⊗[S] D.obj)) :=
+    flat_iff_torsion_eq_bot_of_isBezout.2 (Submodule.isTorsionFree_iff_torsion_eq_bot.1
+      MaxIdealTensor.isTorsionFree_of_isReduced)
+  let kD : M₁ ⊗[S] D.obj →ₗ[OFlat] M₂ ⊗[S] D.obj := (k.rTensor D.obj).restrictScalars OFlat
+  let jD : M₂ ⊗[S] D.obj →ₗ[OFlat] B₀.obj ⊗[S] D.obj := (j.rTensor D.obj).restrictScalars OFlat
+  -- `0 → 𝔪 ⊗ (M₁ ⊗ D) → 𝔪 ⊗ (M₂ ⊗ D) → 𝔪 ⊗ (B₀ ⊗ D) → 0` is exact, with a flat last term.
+  have h_surj_D : Function.Surjective (jD.lTensor MaxIdealFlat) :=
+    lTensor_surjective MaxIdealFlat (rTensor_surjective _ h_surj)
+  have h_inj_D : Function.Injective (kD.lTensor MaxIdealFlat) :=
+    lTensor_preserves_injective_linearMap kD h_inj
+  have h_exact_D : Exact (kD.lTensor MaxIdealFlat) (jD.lTensor MaxIdealFlat) :=
+    lTensor_exact _ (rTensor_exact (f := k) D.obj h_exact h_surj :)
+  have h_ten_N : Function.Injective ((kD.lTensor MaxIdealFlat).lTensor N) :=
+    lTensor_injective_of_exact_of_flat _ h_surj_D _ h_inj_D h_exact_D N
+  have h_ten : Function.Injective (kD.rTensor (N ⊗[OFlat] MaxIdealFlat)) := by
+    simpa [lTensor_tensor, ← lTensor_inj_iff_rTensor_inj] using h_ten_N
+  change Function.Injective (k.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)))
+  rw [rTensor_tensor]
+  exact (assoc ..).injective.comp (h_ten.comp (assoc ..).symm.injective)
+
 /-- Let S be a perfect O^♭-algebra, φ: b → d a map of perfect S-algebras, a a perfect
 S-algebra, and z ≠ 0 a class in H^n(ℤ[h_b]/ℤ[im h_d], D ↦ a ⊗_S D ⊗ N ⊗ 𝔪)
 (`New.Variety.relFreeAbOfHom φ`). Suppose that these groups vanish in every degree m < n for every
@@ -771,33 +806,9 @@ lemma exists_tensorPush_ne_zero_and_dvd_total [PerfectRing S p]
   obtain ⟨B₁, B₂, B₀, i₁, i₂, j, h₁ : i₁ (ψ g) ∣ i₁ (ψ f), h₂ : i₂ (ψ f) ∣ i₂ (ψ g), h_surj,
     h_exact, h_inj⟩ := exists_perfect_blowup_charts natCast_eq_zero_of_algebra_oFlat B (ψ f) (ψ g)
   let k : B.obj →ₗ[S] B₁.obj × B₂.obj := i₁.toLinearMap.prod i₂.toLinearMap
-  -- `k` stays injective on the coefficients `D ⊗ N ⊗ 𝔪`. Tensoring with `D` and the flat module
-  -- `𝔪` gives a short exact sequence whose last term `𝔪 ⊗ B₀ ⊗ D` is torsion-free, so flat, as
-  -- `B₀ ⊗ D` is reduced; so it stays exact on the left after tensoring with `N`.
-  have h_coeff (D : PerfectAlg p S) : Function.Injective (k.rTensor (perfectAlmostCoeff N D)) := by
-    have hB₀D_reduced : IsReduced (B₀.obj ⊗[S] D.obj) :=
-      isReduced_of_perfectRing (perfectRing_tensor natCast_eq_zero_of_algebra_oFlat B₀ D)
-    have h_flat : Module.Flat OFlat (MaxIdealFlat ⊗[OFlat] (B₀.obj ⊗[S] D.obj)) :=
-      flat_iff_torsion_eq_bot_of_isBezout.2 (Submodule.isTorsionFree_iff_torsion_eq_bot.1
-        MaxIdealTensor.isTorsionFree_of_isReduced)
-    let kD : B.obj ⊗[S] D.obj →ₗ[OFlat] (B₁.obj × B₂.obj) ⊗[S] D.obj :=
-      (k.rTensor D.obj).restrictScalars OFlat
-    let jD : (B₁.obj × B₂.obj) ⊗[S] D.obj →ₗ[OFlat] B₀.obj ⊗[S] D.obj :=
-      (j.rTensor D.obj).restrictScalars OFlat
-    -- `0 → 𝔪 ⊗ (B ⊗ D) → 𝔪 ⊗ ((B₁ × B₂) ⊗ D) → 𝔪 ⊗ (B₀ ⊗ D) → 0` is exact, with a flat last term.
-    have h_surj_D : Function.Surjective (jD.lTensor MaxIdealFlat) :=
-      lTensor_surjective MaxIdealFlat (rTensor_surjective _ h_surj)
-    have h_inj_D : Function.Injective (kD.lTensor MaxIdealFlat) :=
-      lTensor_preserves_injective_linearMap kD (h_inj D)
-    have h_exact_D : Exact (kD.lTensor MaxIdealFlat) (jD.lTensor MaxIdealFlat) :=
-      lTensor_exact _ (rTensor_exact (f := k) D.obj h_exact h_surj :)
-    have h_ten_N : Function.Injective ((kD.lTensor MaxIdealFlat).lTensor N) :=
-      lTensor_injective_of_exact_of_flat _ h_surj_D _ h_inj_D h_exact_D N
-    have h_ten : Function.Injective (kD.rTensor (N ⊗[OFlat] MaxIdealFlat)) := by
-      simpa [lTensor_tensor, ← lTensor_inj_iff_rTensor_inj] using h_ten_N
-    change Function.Injective (k.rTensor (D.obj ⊗[OFlat] (N ⊗[OFlat] MaxIdealFlat)))
-    rw [rTensor_tensor]
-    exact (assoc ..).injective.comp (h_ten.comp (assoc ..).symm.injective)
+  -- `k` stays injective on the coefficients `D ⊗ N ⊗ 𝔪`.
+  have h_coeff (D : PerfectAlg p S) : Function.Injective (k.rTensor (perfectAlmostCoeff N D)) :=
+    rTensor_perfectAlmostCoeff_injective k j h_surj h_exact D (h_inj D)
   -- If the class died on both charts, it would die in `B₁ × B₂`, hence in `B` by
   -- `eq_of_tensorPush_eq`.
   have h_chart :
