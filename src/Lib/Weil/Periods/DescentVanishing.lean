@@ -950,6 +950,37 @@ lemma integral_continuousMap_frameChar_eq_zero {T : Set (FinPlace E)} {Z : Type}
   have Λ_zero : Λ = 0 := Λ.ext_on dense fun χ ⟨u, hu⟩ ↦ by simpa [Λ_apply, hu] using hw_zero u
   exact ⟨integrable χ, by simp [← Λ_apply, Λ_zero]⟩
 
+/-- Let `g₀ = definiteBlockEmb o (h₁, 1)` and `x g = movedFrame o (g₀⁻¹ * g)`. If a continuous
+function `I` on `G E (1 : n → ℤˣ)` depends only on `x g` and `frameWeight (x g) * ‖I g‖ ^ 2` is
+integrable with integral `0` over `blockQuotMeasure o`, then `I g₀ = 0`. -/
+private lemma apply_definiteBlockEmb_eq_zero_of_integral_frameWeight_mul_sq_eq_zero
+    (o : n₁ ⊕ n₂ ≃ n) (h₁ : G E (1 : n₁ → ℤˣ)) {I : G E (1 : n → ℤˣ) → ℂ}
+    (hI_cont : Continuous I)
+    (hI_frame : ∀ g₁ g₂, movedFrame o ((definiteBlockEmb o (h₁, 1))⁻¹ * g₁) =
+      movedFrame o ((definiteBlockEmb o (h₁, 1))⁻¹ * g₂) → I g₁ = I g₂)
+    (h_int : Integrable (fun g ↦ frameWeight (movedFrame o ((definiteBlockEmb o (h₁, 1))⁻¹ * g)) *
+      ‖I g‖ ^ 2) (blockQuotMeasure o))
+    (h_zero : ∫ g, frameWeight (movedFrame o ((definiteBlockEmb o (h₁, 1))⁻¹ * g)) *
+      ‖I g‖ ^ 2 ∂blockQuotMeasure o = 0) :
+    I (definiteBlockEmb o (h₁, 1)) = 0 := by
+  let g₀ : G E (1 : n → ℤˣ) := definiteBlockEmb o (h₁, 1)
+  let x (g : G E (1 : n → ℤˣ)) : Matrix n n₁ (𝔸 E) := movedFrame o (g₀⁻¹ * g)
+  let ρ (g : G E (1 : n → ℤˣ)) : ℝ := frameWeight (x g) * ‖I g‖ ^ 2
+  have ρ_inv (v : G E (1 : n₂ → ℤˣ)) (g : G E (1 : n → ℤˣ)) :
+      ρ (secondBlock o v * g) = ρ g := by
+    have x_inv : x (secondBlock o v * g) = x g := by
+      simp only [x, g₀, inv_definiteBlockEmb_mul_secondBlock_mul, movedFrame_secondBlock_mul]
+    simp only [ρ, x_inv, hI_frame _ _ x_inv]
+  have ρ_zero : ρ = 0 := eq_zero_of_integral_cosetMeasure_eq_zero volume volume
+    (isClosedEmbedding_secondBlock o) (by fun_prop)
+    (fun g ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _)) ρ_inv h_int h_zero
+  -- At `g₀` the frame is `o₁`, which is integral.
+  have weight_ne : frameWeight (x g₀) ≠ 0 := by
+    simp only [x, inv_mul_cancel]
+    exact frameWeight_ne_zero_iff.2
+      (by simp [movedFrame, firstFrame, inclMatrix, Matrix.one_apply, apply_ite])
+  simpa [ρ, weight_ne] using congrFun ρ_zero g₀
+
 /-- From descents to periods. Let `Y` be a continuous function on `[U(n)]` that is right invariant
 (`HasLevel`) under the elements of `stdLevel E n` with component 1 at every place outside `T` and
 its conjugate places, and split the basis as `n₁ ⊕ n₂`. Suppose the integrals over `[U(n)]` of `Y`
@@ -987,31 +1018,19 @@ lemma integral_definiteBlockEmb_eq_zero_of_descentsVanish {T : Set (FinPlace E)}
       Integrable F (blockQuotMeasure o) ∧ ∫ g, F g ∂blockQuotMeasure o = 0 :=
     integral_continuousMap_frameChar_eq_zero (by fun_prop) (fun u ↦ (h_orth u).left)
       (fun u ↦ (h_orth u).right) χ
-  let ρ (g : G E (1 : n → ℤˣ)) : ℝ := frameWeight (x g) * ‖I g‖ ^ 2
-  have F_eq : F = fun g ↦ (ρ g : ℂ) := by
+  have F_eq : F = fun g ↦ ((frameWeight (x g) * ‖I g‖ ^ 2 : ℝ) : ℂ) := by
     funext g
     obtain hg | hg := eq_or_ne (frameWeight (x g)) 0
-    · simp [F, ρ, hg]
+    · simp [F, hg]
     · have hχg : χ (frameChar T (x g)) = star (I g) := hχ (g₀⁻¹ * g) hg
       calc F g = frameWeight (x g) • (star (I g) * I g) := by simp only [F, hχg, mul_smul_comm]
-        _ = ρ g := by simp [ρ, Complex.conj_mul']
-  have ρ_inv (v : G E (1 : n₂ → ℤˣ)) (g : G E (1 : n → ℤˣ)) :
-      ρ (secondBlock o v * g) = ρ g := by
-    have x_inv : x (secondBlock o v * g) = x g := by
-      simp only [x, g₀, inv_definiteBlockEmb_mul_secondBlock_mul, movedFrame_secondBlock_mul]
-    simp only [ρ, x_inv, I, blockPeriod_eq_of_movedFrame_eq o hY_cont hY_inv h₁ x_inv]
-  have ρ_int : Integrable ρ (blockQuotMeasure o) := by simpa [F_eq] using F_int.re
-  have ρ_integral : ∫ g, ρ g ∂blockQuotMeasure o = 0 := by
-    simpa [F_eq, integral_complex_ofReal] using F_zero
-  have ρ_zero : ρ = 0 := eq_zero_of_integral_cosetMeasure_eq_zero volume volume
-    (isClosedEmbedding_secondBlock o) (by fun_prop)
-    (fun g ↦ mul_nonneg (sq_nonneg _) (sq_nonneg _)) ρ_inv ρ_int ρ_integral
-  -- At `g₀` the frame is `o₁`, which is integral.
-  have weight_ne : frameWeight (x g₀) ≠ 0 := by
-    simp only [x, inv_mul_cancel]
-    exact frameWeight_ne_zero_iff.2
-      (by simp [movedFrame, firstFrame, inclMatrix, Matrix.one_apply, apply_ite])
-  have I_zero : I g₀ = 0 := by simpa [ρ, weight_ne] using congrFun ρ_zero g₀
+        _ = (frameWeight (x g) * ‖I g‖ ^ 2 : ℝ) := by simp [Complex.conj_mul']
+  have I_zero : I g₀ = 0 := by
+    rw [F_eq] at F_int F_zero
+    exact apply_definiteBlockEmb_eq_zero_of_integral_frameWeight_mul_sq_eq_zero o h₁ I_cont
+      (fun _ _ ↦ blockPeriod_eq_of_movedFrame_eq o hY_cont hY_inv h₁)
+      (by simpa only [RCLike.re_to_complex, Complex.ofReal_re] using F_int.re)
+      (by simpa only [integral_complex_ofReal, Complex.ofReal_eq_zero] using F_zero)
   simpa [I, blockPeriod] using I_zero
 
 end New.SiegelWeil
