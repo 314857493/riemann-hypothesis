@@ -441,6 +441,39 @@ lemma toReal_smul_besselKernel_eq_zero [S.IsAdmissible] [HasPrimitiveRoot5040 E]
     h_kernel fun h_zero ↦ hy (by simp [h_zero])
   exact h_none δ hδ h_same
 
+/-- For a near term `γ ∈ S.termsOver c s c'` with `S.termDisc γ ≠ 0`, a box partition of unity
+`ω` for `c` whose cut-removal tail is at most `S.unipotentCovolume * (S.b ^ (k³ f))⁻¹ / 2` gives an
+integral of `ω • S.besselKernel .cut γ` of norm at most
+`S.unipotentCovolume * S.orbitBound ⊤ (S.termDiscNorm γ)`. -/
+private lemma enorm_integral_besselKernel_le_orbitBound_top [S.IsAdmissible] {c c' : S.Classes}
+    {s : S.ResidueGL} {γ : S.G E} (hγ_over : γ ∈ S.termsOver c s c') (h_disc : S.termDisc γ ≠ 0)
+    (h_near : S.IsNear γ) {ω : (NumberField.InfinitePlace E → 𝔰.G₁) → ℝ≥0∞}
+    (hω_partition : S.IsBoxPartitionOfUnity c ω)
+    (h_tail : ∫⁻ y, ω y * ‖S.besselKernel .full γ y - S.besselKernel .cut γ y‖ₑ ≤
+      ENNReal.ofReal (S.unipotentCovolume * (S.b ^ (𝔰.k ^ 3 * numInfPlaces E))⁻¹ / 2)) :
+    ‖∫ y, (ω y).toReal • S.besselKernel .cut γ y‖ₑ ≤
+      ENNReal.ofReal (S.unipotentCovolume * S.orbitBound ⊤ (S.termDiscNorm γ)) := by
+  have ω_box (y : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
+      (hy : ω y ≠ 0) (h_cut : InCut (y v) S.b) : y v ∈ frameBox S.frameBoxRadius := by
+    simpa only [mul_one] using
+      hω_partition.mem_frameBox hy (h_cut.trans_eq (mul_one _).symm)
+  obtain ⟨ω_meas, -, -, ω_le, ω_inv⟩ := hω_partition
+  -- `𝗀(γ)` is a nonzero algebraic integer, so its norm is at least `1`. The pairing bound and the
+  -- cost of removing the cut are each at most half of the covolume times the orbit bound.
+  have hν : 0 < S.unipotentCovolume := S.unipotentCovolume_pos
+  set ε : ℝ := S.unipotentCovolume * S.orbitBound ⊤ (S.termDiscNorm γ) / 2 with h_eps
+  have h_one_le : 1 ≤ S.termDiscNorm γ :=
+    one_le_prod_norm_Φ (isIntegral_termDisc hγ_over) h_disc
+  have hε : 0 ≤ ε := by simp only [h_eps, orbitBound]; positivity
+  calc
+    _ ≤ .ofReal ε + ∫⁻ y, ω y * ‖S.besselKernel .full γ y - S.besselKernel .cut γ y‖ₑ :=
+      enorm_integral_besselKernel_le h_near h_disc ω_meas ω_le ω_inv ω_box hε
+        (prod_pairingBoundSq_le h_one_le)
+    _ ≤ .ofReal ε + .ofReal (S.unipotentCovolume * (S.b ^ (𝔰.k ^ 3 * numInfPlaces E))⁻¹ / 2) := by
+      gcongr
+    _ ≤ .ofReal ε + .ofReal ε := by grw [h_near.inv_pow_le_orbitBound h_one_le]
+    _ = _ := by rw [← ofReal_add hε hε, add_halves]
+
 open scoped Classical in
 /-- Let `T` be a set of rational elements with `𝗀 = termDisc ≠ 0` that is stable under the rational
 unipotent group on both sides, and let `ρ` choose a representative in each double coset
@@ -495,10 +528,6 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
   -- `ω y`, the indicator of the reduced points. The open cell bounds its integral.
   let ω : (NumberField.InfinitePlace E → 𝔰.G₁) → ℝ≥0∞ := S.reducedIndicator
   have hω_partition : S.IsBoxPartitionOfUnity c ω := isBoxPartitionOfUnity_reducedIndicator c
-  have ω_box (y : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
-      (hy : ω y ≠ 0) (h_cut : InCut (y v) S.b) : y v ∈ frameBox S.frameBoxRadius := by
-    simpa only [mul_one] using
-      hω_partition.mem_frameBox hy (h_cut.trans_eq (mul_one _).symm)
   -- In each double coset choose a representative, one with `IsNearRepresentative` if there is one.
   choose ρ hρ using fun q : DoubleCoset.Quotient (G := S.G E) (S.classUnipotent₀ c)
     (S.classUnipotent c') ↦
@@ -512,7 +541,7 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
       ∑' u : S.classUnipotent c × S.classUnipotent c',
         φ (u.1 * γ * u.2⁻¹) (S.ratToInf u.1 * y) = 1 :=
     tsum_representative_weight_eq_one (fun q ↦ (hρ q).1) hω_partition hT h_disc hγ.1 y
-  obtain ⟨ω_meas, -, -, ω_le, ω_inv⟩ := hω_partition
+  have ω_meas : Measurable ω := hω_partition.measurable
   have h_cut_sum : HasSum (fun γ : ↥(T ∩ S.termsOver c s c') ↦
       ∫ y, (φ γ y).toReal • S.besselKernel .cut γ y) (S.amplitudeSum .cut T c s c') :=
     (hasSum_amplitudeSum_of_cutoff hT c s c' φ φ_sum (by fun_prop)).1
@@ -530,23 +559,8 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
     simp [φ, repIndicator, h_rep]
   simp only [φ_eq]
   split_ifs with h_nearRep
-  · -- `𝗀(γ)` is a nonzero algebraic integer, so its norm is at least `1`. The pairing bound and the
-    -- cost of removing the cut are each at most half of the covolume times the orbit bound.
-    have hν : 0 < S.unipotentCovolume := S.unipotentCovolume_pos
-    obtain ⟨h_near, -⟩ := h_nearRep
-    set ε : ℝ := S.unipotentCovolume * S.orbitBound ⊤ (S.termDiscNorm γ) / 2 with h_eps
-    have h_one_le : 1 ≤ S.termDiscNorm γ :=
-      one_le_prod_norm_Φ (isIntegral_termDisc hγ_over) (h_disc γ hγT)
-    have hε : 0 ≤ ε := by simp only [h_eps, orbitBound]; positivity
-    calc
-      _ ≤ .ofReal ε + ∫⁻ y, ω y * ‖S.besselKernel .full γ y - S.besselKernel .cut γ y‖ₑ :=
-        enorm_integral_besselKernel_le h_near (h_disc γ hγT) ω_meas ω_le ω_inv ω_box hε
-          (prod_pairingBoundSq_le h_one_le)
-      _ ≤ .ofReal ε + .ofReal (S.unipotentCovolume * (S.b ^ (𝔰.k ^ 3 * numInfPlaces E))⁻¹ / 2) := by
-        gcongr
-        simpa only [φ_eq] using (le_tsum _ γ).trans h_tail
-      _ ≤ .ofReal ε + .ofReal ε := by grw [h_near.inv_pow_le_orbitBound h_one_le]
-      _ = _ := by rw [← ofReal_add hε hε, add_halves]
+  · exact enorm_integral_besselKernel_le_orbitBound_top hγ_over (h_disc γ hγT) h_nearRep.1
+      hω_partition (by simpa only [φ_eq] using (le_tsum _ γ).trans h_tail)
   · -- The representative `γ` is maximal for `IsNearRepresentative` in its double coset and fails
     -- it, so no element of the double coset satisfies it, and the integrand vanishes.
     obtain ⟨-, h_maximal⟩ := hρ ⟦γ⟧
