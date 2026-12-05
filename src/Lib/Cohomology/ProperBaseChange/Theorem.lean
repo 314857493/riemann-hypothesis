@@ -352,7 +352,8 @@ omit [q.IsMaximal] in
 /-- If `F` is Mayer–Vietoris exact on `a ≤ b₁, b₂ ≤ c` and `η : F → G` is a natural family of maps
 that is injective at `c`, then elements `f₁ ∈ F(b₁)` and `f₂ ∈ F(b₂)` whose images under `η` match
 the restrictions of a single `y ∈ G(a)` glue to an element `f ∈ F(a)`. -/
-private lemma CategoryTheory.Functor.IsMayerVietorisExact.exists_glue_of_injective {P' : Type*} [Preorder P']
+private lemma CategoryTheory.Functor.IsMayerVietorisExact.exists_glue_of_injective
+    {P' : Type*} [Preorder P']
     {F G : P' ⥤ Ab} {a b₁ b₂ c : P'} {l₁ : a ≤ b₁} {l₂ : a ≤ b₂} {h₁ : b₁ ≤ c} {h₂ : b₂ ≤ c}
     (h_exact : Functor.IsMayerVietorisExact F l₁ l₂ h₁ h₂) (η : ∀ x : P', F.obj x → G.obj x)
     (h_nat : ∀ {x y : P'} (l : x ⟶ y) (f : F.obj x), G.map l (η x f) = η y (F.map l f))
