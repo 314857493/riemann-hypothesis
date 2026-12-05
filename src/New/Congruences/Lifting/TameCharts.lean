@@ -179,7 +179,8 @@ lemma sum_coeff_smul_conjForm_apply_eq_zero {O : d.Coeffs} {L : d.JumpLattice O}
   -- The conjugates of `μ` induce `Bmax`-linear forms `conjBmaxForm l g` satisfying the relation
   -- `hℓ_rel`; carrying it back to `1 ⊗ L` gives agreement on `kisinAinf`.
   obtain ⟨hμ_equiv, l, hl⟩ := hμ_crys
-  have hℓ_rel := sum_coeff_smul_conjBmaxForm_eq_zero hq_kills hμ_equiv hl
+  have hℓ_rel : ∑ k ∈ range (q.natDegree + 1), q.coeff k • conjBmaxForm l (d.tameGen ^ k) = 0 :=
+    sum_coeff_smul_conjBmaxForm_eq_zero hq_kills hμ_equiv hl
   have hℓ_tmul (g : Γ) (t : L.Carrier) :
       algebraMap Bmax BdR (conjBmaxForm l g (1 ⊗ₜ t)) = conjForm μ g (DiagTensor.mk 1 t) := by
     simp [conjBmaxForm, hl]
