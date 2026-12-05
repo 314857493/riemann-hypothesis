@@ -333,6 +333,33 @@ private lemma isOrthogonalBelow_weylElem_mul_mulVec {κ : Type} [Fintype κ] {n 
   rw [h_assoc, weylElem_mulVec_eStar (hb.trans a.val.lt_succ_self),
     mulVec_apply_inl_of_mem_floorGroup hn_floor hb, h_zero, mul_zero]
 
+/-- For any unit `c : Aˣ` and measurable `φ : (F.FreeIndex → A) → ℝ≥0∞` whose `F.volumeExponent`-th
+power has integral at most `Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))` over
+`Γ.vecsOfSize (20 * 𝔰.n + 5)`, integrating the `Γ.vecsOfSize (20 * 𝔰.n)` indicator of
+`φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ sectionPoint a c.val n) ^ F.volumeExponent` over
+`heisenbergMeasure a` gives at most `F.floorModulus a c⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n))`. -/
+private lemma lintegral_indicator_sectionPoint_pow_le {φ : (F.FreeIndex → A) → ℝ≥0∞} (c : Aˣ)
+    (hφ_meas : Measurable φ)
+    (hφ_int : ∫⁻ w : F.FreeIndex → A in Γ.vecsOfSize (20 * 𝔰.n + 5),
+      φ w ^ F.volumeExponent ≤ Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))) :
+    ∫⁻ n : T.G, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
+        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent)
+        (sectionPoint a c.val n) ∂heisenbergMeasure a ≤
+      F.floorModulus a c⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
+  have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
+      10 ^ 6 * (𝔰.n * 𝔰.n) := by nlinarith
+  have h_bound : ∫⁻ n : T.G, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
+        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent)
+        (sectionPoint a c.val n) ∂heisenbergMeasure a ≤
+      1 * (F.floorModulus a c⁻¹ *
+        (Γ.loss ^ (20 * 𝔰.n + 3) *
+          (Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 7)) * Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))))) :=
+    Γ.lintegral_indicator_sectionPoint_le (a := a) (j := 20 * 𝔰.n) c
+      hφ_int (hφ_meas.pow_const _)
+  refine h_bound.trans ?_
+  rw [one_mul, ← pow_add, ← pow_add]
+  grw [pow_le_pow_right₀ Γ.one_le_loss h_exp]
+
 section FloorStep
 
 variable {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.positions) (hy : y ∈ F.boxSet)
@@ -357,7 +384,6 @@ lemma lintegral_depth_pow_section_le :
   obtain ⟨φ, hφ⟩ : ∃ φ : (F.FreeIndex → A) → ℝ≥0∞,
       F.IsCommonBound Γ.toSize Γ.loss (F.commonVectors y x forms) φ :=
         Γ.exists_commonBound y hy x hx forms
-  have hφ_meas : Measurable φ := hφ.measurable
   let c : Aˣ := star (p a)
   have h_depth (n : T.G) (hn : n ∈ floorUnipotent a) :
       F.depth a (weylElem (a + 1) p * (n * ν) * y) x ≤
@@ -378,18 +404,9 @@ lemma lintegral_depth_pow_section_le :
     simp only [Ψ, indicator_of_mem h_size]
     exact pow_le_pow_left' (h_depth n hn) _
   have h_modulus : F.floorModulus a c⁻¹ = F.floorModulus a (p a)⁻¹ := by simp [floorModulus, c]
-  have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
-      10 ^ 6 * (𝔰.n * 𝔰.n) := by nlinarith
-  refine (lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point).trans ?_
-  have h_bound : ∫⁻ n : T.G, Ψ (sectionPoint a c.val n) ∂heisenbergMeasure a ≤
-      1 * (F.floorModulus a c⁻¹ *
-        (Γ.loss ^ (20 * 𝔰.n + 3) *
-          (Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 7)) * Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))))) :=
-    Γ.lintegral_indicator_sectionPoint_le (a := a) (j := 20 * 𝔰.n) c
-      (hφ.lintegral_le (20 * 𝔰.n + 5)) (hφ_meas.pow_const _)
-  refine h_bound.trans ?_
-  rw [one_mul, h_modulus, ← pow_add, ← pow_add]
-  grw [pow_le_pow_right₀ Γ.one_le_loss h_exp]
+  rw [← h_modulus]
+  exact (lintegral_le_of_ae_imp ae_mem_floorUnipotent h_point).trans
+    (Γ.lintegral_indicator_sectionPoint_pow_le a c hφ.measurable (hφ.lintegral_le (20 * 𝔰.n + 5)))
 
 /-- For z near at j, `F.invDepthWeight j x z` is the product over the floors l < j of the s-th
 powers, s = `F.volumeExponent`, of the depths of e_l at z and z x. Let the head p of length a + 1 be
