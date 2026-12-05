@@ -293,7 +293,6 @@ lemma chosenGroupOrder_nsmul_typeProjection_mem_ellIntegralForms {ϑ : D.Twist}
   -- `D.chosenGroupOrder` clears the denominator `Nat.card (O.ChosenGL r)` of the idempotent. Each
   -- remaining term is a natural number times an algebraic integer, a root of unity and a value of
   -- `y` at a point that is integral above `ℓ`.
-  intro x hx i
   obtain ⟨t, ht⟩ : Nat.card (O.ChosenGL r) ∣ D.chosenGroupOrder := by
     rw [h_lift.toLevelPlaces_eq]
     exact D.card_GL_dvd_chosenGroupOrder (h_lift.rank_le.left.trans D.nat_le_of_hasLogBound)
@@ -302,25 +301,17 @@ lemma chosenGroupOrder_nsmul_typeProjection_mem_ellIntegralForms {ϑ : D.Twist}
       ((isCentralProj_tupleIdem c).isChar_card_mul_coeff.isIntegral g)
   have h_root (g : O.ChosenGL r) : ‖ιℓ (∏ j, O.tamePart (O.chosenPlace j) (g j).val.det)‖ ≤ 1 :=
     (ιℓ.toRingHom.isOfFinOrder (O.isOfFinOrder_prod_tamePart_det g)).norm_eq_one.le
-  -- `val g` is the value at `x`, `i` of the translate of `y` by the components of `g`.
-  let val (g : stdLevel D.E n) : ℂ := ((stdSpace D.E n).formTranslation (O.columnCount, O.detExp)
-    (componentOn n O.places.toFinset g) y.toSmoothForm).val x i
-  have h_val (g : stdLevel D.E n) : ‖ιℓ (val g)‖ ≤ 1 :=
-    hy _ (mul_mem hx (stdLevel_le_localLevel (componentOn_mem_stdLevel g.property))) i
-  have h_sum : ιℓ ((D.chosenGroupOrder • (typeProjection O c y).toSmoothForm).val x i) =
-      ∑ g ∈ (tupleIdem r c).coeff.support,
-        t * (ιℓ (Nat.card (O.ChosenGL r) * (tupleIdem r c).coeff g) *
-          (ιℓ (∏ j : O.ChosenIndex, O.tamePart (O.chosenPlace j) (g j).val.det) *
-            ιℓ (val (liftResidue (firstBlockHom O.toLevelPlaces O.incl g))))) := by
-    simp only [ht, toSmoothForm_typeProjection, Sum.elim_range, toFinset_union, toFinset_range,
-      Finset.coe_union, Finset.coe_image, Finset.coe_univ, image_univ, SetLike.val_smul_of_tower,
-      AddSubmonoidClass.coe_finsetSum, formTranslation_apply_apply_coe,
-      Pi.smul_apply, Finset.sum_apply, rightRegular_apply_apply, smul_eq_mul, nsmul_eq_mul,
-      Nat.cast_mul, Finset.mul_sum, mul_assoc, mul_left_comm _ (t : ℂ), map_sum, map_mul,
-      map_natCast, map_prod, val]
-  rw [h_sum]
-  exact NormedField.valuation.integer.sum_mem fun g _ ↦
-    mul_mem (natCast_mem _ t) (mul_mem (h_coef g) (mul_mem (h_root g) (h_val _)))
+  rw [ht, mul_nsmul]
+  apply nsmul_mem
+  rw [toSmoothForm_typeProjection, Finset.smul_sum]
+  apply Submodule.sum_mem
+  intro g _
+  rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
+  intro x hx i
+  simp only [SetLike.val_smul_of_tower, Pi.smul_apply, smul_eq_mul, map_mul] at h_coef ⊢
+  exact mul_mem (h_coef g) (mul_mem (h_root g)
+    (hy _ (mul_mem hx (stdLevel_le_localLevel (componentOn_mem_stdLevel
+      (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)).property))) i))
 
 /-- The jumps of a normalised representation (`normalizedRep`) attached to a form of weight
 `(O.columnCount, O.detExp)`: the jumps of the weight minus the infinity type of the algebraic Hecke
