@@ -234,6 +234,15 @@ lemma xFin_mulVec_finCoord_homAtPoint_sub {x : G E ε} {x' : G E ε'} (M : Matri
   -- `coe_units_inv` would turn the inverse units into matrix inverses and hide the cancellations.
   simp [matrixToVec, Matrix.mul_assoc, -coe_units_inv, h_cancel]
 
+/-- The finite component of `(x, x')` acting on `Hom (V, V')`. -/
+private abbrev onHomFin (x : G E ε) (x' : G E ε') : Gf E (ι' × ι) :=
+  (G.onHom (x, x')).2
+
+/-- The finite coordinates of `Y.stringMap Y'` in `Hom (V, V')`. -/
+private abbrev stringMapFinCoord (Y : Grading V N X s) (Y' : Grading V' N X' (s - 1)) :
+    ι' × ι → 𝔸f E :=
+  finCoord (V.homAtPoint V' (Y.stringMap Y'))
+
 /-- The finite adelic matrix `(V'.xFin * x'.2) * vecToMatrix l * (V.xFin * x.2)⁻¹` corresponding to
 a coordinate vector `l : ι' × ι → 𝔸f E` in the lattice bases at `(x, x')`. -/
 private abbrev latticeMatrix (V : Space E ι ε) (V' : Space E ι' ε') (x : G E ε) (x' : G E ε')
@@ -241,8 +250,8 @@ private abbrev latticeMatrix (V : Space E ι ε) (V' : Space E ι' ε') (x : G E
   (V'.xFin * x'.2.val).val * vecToMatrix l * (V.xFin * x.2.val)⁻¹.val
 
 /-- Given a Witt splitting `D` of `Hom (V, V')` whose adjoint projection `J⁻¹ * D.k * D.kᴴ * J`
-picks out the entries of negative degree, if the finite coordinates of `Y.stringMap Y'` differ
-from `(star b⁻¹ • g) *ᵥ l` by a vector orthogonal to `D.isotropicBasisFin`, then
+picks out the entries of negative degree, if `stringMapFinCoord Y Y'` differs from
+`(star b⁻¹ • onHomFin x x') *ᵥ l` by a vector orthogonal to `D.isotropicBasisFin`, then
 `latticeMatrix V V' x x' l` agrees with `(star b / α) • (Y.stringMap Y').map Prod.snd` on all
 entries of negative degree. -/
 private lemma hasDegreeGe_latticeMatrix_sub_smul_stringMap
@@ -252,15 +261,13 @@ private lemma hasDegreeGe_latticeMatrix_sub_smul_stringMap
       diagonal (fun r : ι' × ι ↦ if Y.mapDegree Y'.gradeOf r < 0 then 1 else 0))
     {x : G E ε} {x' : G E ε'} (b : (𝔸f E)ˣ) {l : ι' × ι → 𝔸f E}
     (h_supp : D.isotropicBasisFinᴴ *ᵥ
-      (finCoord (V.homAtPoint V' (Y.stringMap Y')) -
-        (star b⁻¹.val • (G.onHom (x, x')).2.val.val) *ᵥ l) = 0) :
+      (stringMapFinCoord Y Y' - (star b⁻¹.val • (onHomFin x x').val.val) *ᵥ l) = 0) :
     HasDegreeGe Y'.gradeOf Y.gradeOf 0
       (latticeMatrix V V' x x' l - (star b / α).val • (Y.stringMap Y').map Prod.snd) := by
   set sh : Matrix ι' ι (𝔸f E) := (Y.stringMap Y').map Prod.snd
   set W : Matrix ι' ι (𝔸f E) := latticeMatrix V V' x x' l
   have h_rat : (V.hom V').xFin.val *ᵥ
-      (finCoord (V.homAtPoint V' (Y.stringMap Y')) -
-        (star b⁻¹.val • (G.onHom (x, x')).2.val.val) *ᵥ l) =
+      (stringMapFinCoord Y Y' - (star b⁻¹.val • (onHomFin x x').val.val) *ᵥ l) =
       matrixToVec ((α : (𝔸f E)ˣ)⁻¹.val • sh - star b⁻¹.val • W) :=
     xFin_mulVec_finCoord_homAtPoint_sub (Y.stringMap Y') l (star b⁻¹.val)
   -- Applying `J⁻¹ * D.k` to `h_supp` keeps the entries of negative degree.
@@ -312,7 +319,7 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
         ∀ (F : 𝒮 (V.hom V')) (w : Matrix ι' ι (𝔸 E)),
           Y.constTerm Y'.gradeOf F w = V₀.θ (D.zeroTerm (homHeisenbergOp w F)) :=
     Y.exists_splitting_constTerm Y'.gradeOf_stringReversal
-  let g : Gf E (ι' × ι) := (G.onHom (x, x')).2
+  let g : Gf E (ι' × ι) := onHomFin x x'
   have h_period (y : ι' × ι → 𝔸f E) (hy : y ∈ stdLattice E (ι' × ι)) :
       (V.hom V').finHeisenbergOp ((b.val • g.val.val) *ᵥ y) ((V.hom V').ω (1, g) f) =
         (V.hom V').ω (1, g) f := by
@@ -321,8 +328,8 @@ lemma exists_mapsTo_lattice_hasDegreeGe_sub_smul_stringMap :
   have h_unitary : (b.val • g.val.val) * (star b⁻¹.val • g.val.val)ᴴ = 1 := by
     simp [← U.inv_val_eq_conjTranspose, smul_smul]
   -- The finite coordinates `z` of `sh` are, up to the orthogonal of `D.k`, a vector `b̄⁻¹ g l` of
-  -- the dual lattice. In rational coordinates `l` becomes the matrix `W`.
-  let z : ι' × ι → 𝔸f E := finCoord (V.homAtPoint V' (Y.stringMap Y'))
+  -- the dual lattice. In rational coordinates `l` becomes `latticeMatrix`.
+  let z : ι' × ι → 𝔸f E := stringMapFinCoord Y Y'
   have h_zeroTerm : zeroTermFin D ((V.hom V').finHeisenbergOp z ((V.hom V').ω (1, g) f)) ≠ 0 :=
     zeroTermFin_finHeisenbergOp_stringMap_ne_zero h_theta h_ne
   obtain ⟨l, hl, h_supp⟩ :
