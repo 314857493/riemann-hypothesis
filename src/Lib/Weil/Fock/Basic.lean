@@ -10,6 +10,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.Analysis.MvPolynomial.L1Norm
 import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Separation.CompletelyRegular
@@ -295,23 +296,13 @@ omit [DecidableEq ι] in
 in ℝ with ‖P(l)‖ ≤ |C| exp(k ‖l‖) for every l in ℂ^ι, where ‖l‖ is the maximum norm. -/
 lemma exists_norm_eval_le_exp (P : MvPolynomial ι ℂ) :
     ∃ (k : ℕ) (C : ℝ), ∀ l : ι → ℂ, ‖eval l P‖ ≤ |C| * Real.exp (k * ‖l‖) := by
-  -- Take `k` the sum of the degrees in the variables, `C` the sum of the norms of the coefficients.
-  refine ⟨∑ i, P.degreeOf i, ∑ d ∈ P.support, ‖P.coeff d‖, fun l ↦ ?_⟩
-  -- Each monomial is at most `exp ‖l‖ ^ k`, as `‖l i‖ ≤ exp ‖l‖` and `1 ≤ exp ‖l‖`.
-  have h_coord (i : ι) : ‖l i‖ ≤ Real.exp ‖l‖ := by
-    grw [norm_le_pi_norm l, lt_add_one ‖l‖, Real.add_one_le_exp]
-  have h_mono (d : ι →₀ ℕ) (hd_support : d ∈ P.support) :
-      ∏ i, ‖l i‖ ^ d i ≤ Real.exp ‖l‖ ^ ∑ i, P.degreeOf i := by
-    grw [← prod_pow_eq_pow_sum, h_coord, P.monomial_le_degreeOf _ hd_support]
-    simp
-  calc
-    ‖eval l P‖ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ * ∏ i, ‖l i‖ ^ d i := by
-      simpa [eval_eq', norm_prod] using
-        norm_sum_le P.support fun d ↦ P.coeff d * ∏ i, l i ^ d i
-    _ ≤ ∑ d ∈ P.support, ‖P.coeff d‖ * Real.exp ‖l‖ ^ ∑ i, P.degreeOf i := by
-      gcongr with d hd_support
-      exact h_mono d hd_support
-    _ ≤ _ := by grw [← sum_mul, ← le_abs_self, Real.exp_natCast_mul]
+  refine ⟨P.totalDegree, P.l1Norm, fun l ↦ ?_⟩
+  have h_exp : max 1 ‖l‖ ≤ Real.exp ‖l‖ :=
+    max_le (by simp)
+      ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp _))
+  rw [abs_of_nonneg P.l1Norm_nonneg, Real.exp_natCast_mul]
+  exact (P.norm_eval_le_l1Norm_mul_max_one_pow l).trans
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) h_exp _) P.l1Norm_nonneg)
 
 end New.Fock
 
