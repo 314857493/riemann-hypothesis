@@ -146,7 +146,10 @@ private lemma prod_riemannPhase_intAction (ht : ∑ l : K, star (a l) • μ l =
       simp [intAction, ← toRealVectors_smul]
     simp only [torsionLift, h_smul, ← map_sum]
     exact x.sub_mem_periodLattice_iff.mpr h_class
-  have h := Real.fourierChar_eq_one_iff.mpr (x.dualLattice_periodLattice.ge hy_mem _ h_mem)
+  -- The phases agree because the period difference pairs integrally with `y`.
+  have h : Real.fourierChar (x.automorphyForm.riemannForm y
+      (∑ l, x.intAction (star (a l)) (x.torsionLift (μ l)) - x.torsionLift t)) = 1 :=
+    Real.fourierChar_eq_one_iff.mpr (x.dualLattice_periodLattice.ge hy_mem _ h_mem)
   rw [map_sub, AddChar.map_sub_eq_div, div_eq_one] at h
   simpa [riemannForm_def, adjoint, ← exp_sum, ← mul_sum]
     using congrArg (fun z : Circle ↦ (z : ℂ)) h
