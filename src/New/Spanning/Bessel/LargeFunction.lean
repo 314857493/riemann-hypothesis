@@ -549,6 +549,49 @@ lemma mul_sqrt_mul_pow_le_pow {B b : ℝ} {a : ℕ} (hB : 1 ≤ B) (hb : 3 * B +
     _ ≤ b ^ (5 * 𝔰.n) :=
         (pow_succ' b _).ge.trans (pow_le_pow_right₀ hb_one (by dsimp only [Shape.n]; omega))
 
+/-- Reindex `X ⊕ Unit ≃ κ` as `X ⊕ Fin 1 ≃ κ` via `finOneEquiv`. -/
+private abbrev finOneTrans {X κ : Type} (τ : X ⊕ Unit ≃ κ) : X ⊕ Fin 1 ≃ κ :=
+  ((Equiv.refl X).sumCongr finOneEquiv).trans τ
+
+/-- Geometric step of `IsSteep.exists_stationary_point`. Under the steepness and growth hypotheses
+on `l`, `u`, `B`, `b`, there exist a stationary position `(v, i₀)` for `(l, u)` and a point
+`x : 𝔰.G₁` carrying `(i₀, v)` to `(𝔰.definiteCols, 𝔰.frameCols)` with
+`besselLength x ≤ b ^ (5 * 𝔰.n)`. -/
+private lemma IsSteep.exists_stationary_point_with_frame {X : Type} [Fintype X] [Nonempty 𝔰.κ]
+    {l : HCParam ε} {u : HCParam (1 : 𝔰.κ → ℤˣ)}
+    {e : X ⊕ Fin (2 * 𝔰.ϱ + 2) ≃ 𝔰.BesselIndex} {B b : ℝ} {a : ℕ}
+    (h_steep : IsSteep l B e) (τ : X ⊕ Unit ≃ 𝔰.κ)
+    (ha : ∀ i : 𝔰.κ, u.lowestKType i = if i = τ (Sum.inr ()) then (a : ℤ) else 0)
+    (hB : 1 ≤ B) (hb : 3 * B + a ≤ b ^ 2) (hb_rank : 8 * 𝔰.n * 𝔰.r ≤ b)
+    (hX_sign : ∀ y : X, (1 : 𝔰.κ → ℤˣ) (finOneTrans τ (Sum.inl y)) = 1)
+    (hX_zero : ∀ y : X, u.lowestKType (finOneTrans τ (Sum.inl y)) = 0) :
+    ∃ (v : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ) (i₀ : Matrix 𝔰.BesselIndex 𝔰.κ ℂ) (x : 𝔰.G₁),
+      IsStationary l u e (finOneTrans τ) 𝔰.ϱ v i₀ ∧
+      (x.val * p.matrix).val * i₀ = 𝔰.definiteCols ∧
+      (x.val * p.matrix).val * v = 𝔰.frameCols ∧
+      besselLength x ≤ b ^ (5 * 𝔰.n) := by
+  classical
+  -- The stationary position with `n` vectors, where the weight of `u` lies in `[0, a]`; there are
+  -- `2 n` coordinates of `G₁` and one coordinate of `H` outside `X`.
+  obtain ⟨v, i₀, hP, h_norm, -, -, h_pow_le⟩ :=
+    h_steep.exists_isStationary (k := u) (e' := finOneTrans τ) (d := 𝔰.ϱ) (B' := a) hB (by omega)
+      hX_sign hX_zero (fun j ↦ by simp only [Fin.eq_zero j, Fin.val_zero, pow_zero, Pi.one_apply])
+      (Subsingleton.strictMono _) a.cast_nonneg
+      (fun j ↦ by
+        simp only [finOneTrans, ha, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr,
+          Subsingleton.elim (finOneEquiv j) (), ↓reduceIte, Int.cast_natCast, Set.mem_Icc,
+          a.cast_nonneg, le_rfl, and_self])
+  -- The point: with `μ` the weight of the lowest `K`-type of `l` as a diagonal matrix, the vectors
+  -- `μ ^ c v₁` continue `v₁, …, v_n`.
+  have h_one_le : 1 ≤ 3 * B + a := by linarith [a.cast_nonneg (α := ℝ)]
+  rw [pow_one] at h_norm
+  obtain ⟨x, h_isometry, h_frame, h_len⟩ : ∃ x : 𝔰.G₁,
+      (x.val * p.matrix).val * i₀ = 𝔰.definiteCols ∧ (x.val * p.matrix).val * v = 𝔰.frameCols ∧
+        besselLength x ≤ 8 * 𝔰.n * (√𝔰.r * (3 * B + a) ^ (2 * 𝔰.ϱ + 2)) :=
+    hP.exists_mul_eq_frameCols_and_besselLength_le h_norm (one_le_pow₀ h_one_le)
+      hP.pow_mulVec_col_zero h_pow_le fun c c' hc ↦ by rw [hP.gram_pow_mulVec hc, h_norm]
+  exact ⟨v, i₀, x, hP, h_isometry, h_frame, h_len.trans (mul_sqrt_mul_pow_le_pow hB hb hb_rank)⟩
+
 /-- Split the coordinates of `G₁` into `X` and `2 n` more (by `e`), and those of `H` into `X` and
 one more (by `τ`). Let the parameter `l` of `U(ε)` be steep with bound `B ≥ 1` (its lowest `K`-type
 has weight `0` on `X` and decreasing weight in `[-3 B, -B]` on the others, where the signs
@@ -582,31 +625,13 @@ theorem IsSteep.exists_stationary_point {X : Type} [Fintype X] {l : HCParam ε}
             ∂𝔰.besselGraphMeasure‖ := by
   classical
   have : Nonempty 𝔰.κ := ⟨τ (Sum.inr ())⟩
-  -- The stationary position with `n` vectors, where the weight of `u` lies in `[0, a]`; there are
-  -- `2 n` coordinates of `G₁` and one coordinate of `H` outside `X`.
-  let e' : X ⊕ Fin 1 ≃ 𝔰.κ := ((Equiv.refl X).sumCongr finOneEquiv).trans τ
-  have hX_sign (y : X) : (1 : 𝔰.κ → ℤˣ) (e' (Sum.inl y)) = 1 := Pi.one_apply _
-  have hX_zero (y : X) : u.lowestKType (e' (Sum.inl y)) = 0 := by
-    simp only [e', ha, Equiv.trans_apply, Equiv.sumCongr_apply, Equiv.refl_apply, Sum.map_inl,
-      EmbeddingLike.apply_eq_iff_eq, reduceCtorEq, ↓reduceIte]
-  obtain ⟨v, i₀, hP, h_norm, -, -, h_pow_le⟩ :=
-    h_steep.exists_isStationary (k := u) (e' := e') (d := 𝔰.ϱ) (B' := a) hB (by omega) hX_sign
-      hX_zero (fun j ↦ by simp only [Fin.eq_zero j, Fin.val_zero, pow_zero, Pi.one_apply])
-      (Subsingleton.strictMono _) a.cast_nonneg
-      (fun j ↦ by
-        simp only [e', ha, Equiv.trans_apply, Equiv.sumCongr_apply, Sum.map_inr,
-          Subsingleton.elim (finOneEquiv j) (), ↓reduceIte, Int.cast_natCast, Set.mem_Icc,
-          a.cast_nonneg, le_rfl, and_self])
-  -- The point: with `μ` the weight of the lowest `K`-type of `l` as a diagonal matrix, the vectors
-  -- `μ ^ c v₁` continue `v₁, …, v_n`.
-  have h_one_le : 1 ≤ 3 * B + a := by linarith [a.cast_nonneg (α := ℝ)]
-  rw [pow_one] at h_norm
-  obtain ⟨x, h_isometry, h_frame, h_len⟩ : ∃ x : 𝔰.G₁,
-      (x.val * p.matrix).val * i₀ = 𝔰.definiteCols ∧ (x.val * p.matrix).val * v = 𝔰.frameCols ∧
-        besselLength x ≤ 8 * 𝔰.n * (√𝔰.r * (3 * B + a) ^ (2 * 𝔰.ϱ + 2)) :=
-    hP.exists_mul_eq_frameCols_and_besselLength_le h_norm (one_le_pow₀ h_one_le)
-      hP.pow_mulVec_col_zero h_pow_le fun c c' hc ↦ by rw [hP.gram_pow_mulVec hc, h_norm]
-  refine ⟨x, h_len.trans (mul_sqrt_mul_pow_le_pow hB hb hb_rank), ?_⟩
+  have hX_sign (y : X) : (1 : 𝔰.κ → ℤˣ) (finOneTrans τ (Sum.inl y)) = 1 := Pi.one_apply _
+  have hX_zero (y : X) : u.lowestKType (finOneTrans τ (Sum.inl y)) = 0 := by
+    simp only [finOneTrans, ha, Equiv.trans_apply, Equiv.sumCongr_apply, Equiv.refl_apply,
+      Sum.map_inl, EmbeddingLike.apply_eq_iff_eq, reduceCtorEq, ↓reduceIte]
+  obtain ⟨v, i₀, x, hP, h_isometry, h_frame, h_len⟩ :=
+    h_steep.exists_stationary_point_with_frame τ ha hB hb hb_rank hX_sign hX_zero
+  refine ⟨x, h_len, ?_⟩
   -- The group of the position is `x⁻¹ R x`. The period over it bounds the volume of the set where
   -- both components have norm at most `β + 1`.
   let Large : Set 𝔰.besselGraph := {s : 𝔰.besselGraph |

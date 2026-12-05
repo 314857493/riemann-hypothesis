@@ -73,10 +73,6 @@ private lemma contDiff_mat_det {X k : Type*} {N : ℕ∞ω} [NormedAddCommGroup 
     ContDiff ℝ N fun x ↦ (f x).det :=
   ContDiff.matrix_det fun i j ↦ contDiff_pi.1 (contDiff_pi.1 hf i) j
 
-private lemma pi_mul_inv_apply {ι G : Type*} [Group G] (a b : ι → G) (w : ι) :
-    (a * b)⁻¹ w = b⁻¹ w * a⁻¹ w := by
-  rw [_root_.mul_inv_rev, Pi.mul_apply]
-
 variable {E n a b m : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype m] [DecidableEq m]
   {s : n → ℤˣ} {r : m → ℤˣ} {X : Space E m r} {W₁ : Space E n s}
@@ -776,23 +772,6 @@ lemma realPairWeil_exchangeSection {t' : b → ℤˣ} {σ : (InfinitePlace E →
     one_mul, hg hσ, Prod.mk_one_one, ρ.map_one, one_apply_eq_self]
   simp only [toRows₁_fromRows, det_conjTranspose]
 
-/-- For signs `t' ⊕ᵥ s` at the infinite place `w`, the adelic inverse of
-`(G.sum ((u,1),q,1)).1 * h` is `h⁻¹ w` times the inverse block matrix. -/
-private lemma atRealPlace_adeleMatrix_inv_sum_mul {t' : b → ℤˣ}
-    (u : GInf E t') (q : GInf E s) (h : GInf E (t' ⊕ᵥ s)) (w : InfinitePlace E) :
-    atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w =
-      (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
-        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-  have h_sum : (((G.sum ((u, 1), q, 1)).1)⁻¹ w : Matrix (b ⊕ n) (b ⊕ n) ℂ) =
-      fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-    change (↑((U.sum (signMatrix_sum t' s) (u w, q w))⁻¹) : Matrix (b ⊕ n) (b ⊕ n) ℂ) = _
-    rw [← (U.sum (signMatrix_sum t' s)).map_inv]
-    rfl
-  refine Matrix.ext fun i j ↦ ?_
-  rw [atRealPlace, Matrix.map_apply, G.adeleMatrix_fst, Prod.inv_mk]
-  dsimp only
-  rw [pi_mul_inv_apply, Subgroup.coe_mul, Units.val_mul, h_sum]
-
 /-- Let `h` be a point of `GInf E (t' ⊕ᵥ s)`, the unitary group for the signs `t' ⊕ᵥ s` at the
 infinite places. Let `u`, `q` be points of `GInf E t'` and `GInf E s`. All three are completed by
 `1` at the finite places to adelic points, and `G.sum` is the block sum of `u` and `q`. At each
@@ -803,22 +782,22 @@ lemma atRealPlace_inv_sum_mul_fromRows {t' : b → ℤˣ} (u : GInf E t') (q : G
     atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹ * fromRows (m₂ := n) B 0) w =
       (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) * fromRows (1 : Matrix b b ℂ) (0 : Matrix n b ℂ) *
         ((↑(u⁻¹ w) : Matrix b b ℂ) * atRealPlace B w) := by
+  -- Apply the adelic block identity before evaluating at the infinite place.
+  have h_sum : ((G.sum ((u, 1), q, 1)).1 * h, 1) =
+      G.sum ((u, 1), q, 1) * (h, 1) := by
+    refine Prod.ext rfl ?_
+    rw [Prod.snd_mul, mul_one]
+    exact (U.sum (by simp)).map_one.symm
   let φ : 𝔸 E →+* ℂ := (Pi.evalRingHom _ w).comp (RingHom.fst _ _)
-  have h_mul : atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹ *
-      fromRows (m₂ := n) B 0) w =
-      atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w *
-        atRealPlace (fromRows (m₂ := n) B 0) w :=
-    Matrix.map_mul (f := φ)
-  have h_g := atRealPlace_adeleMatrix_inv_sum_mul u q h w
-  have h_rows : atRealPlace (fromRows (m₂ := n) B 0) w = fromRows (atRealPlace B w) 0 := by
+  rw [h_sum, adeleMatrix_inv_sum_mul_mul_fromRows, Matrix.mul_assoc, fromRows_mul,
+    Matrix.one_mul, Matrix.zero_mul]
+  have rows (M : Matrix b b (𝔸 E)) :
+      (fromRows (m₂ := n) M 0).map φ = fromRows (M.map φ) 0 := by
     refine Matrix.ext fun i j ↦ ?_
     cases i <;> rfl
-  have h_from : fromRows ((↑(u⁻¹ w) : Matrix b b ℂ) * atRealPlace B w) (0 : Matrix n b ℂ) =
-      fromRows (1 : Matrix b b ℂ) 0 * ((↑(u⁻¹ w) : Matrix b b ℂ) * atRealPlace B w) := by
-    rw [fromRows_mul, Matrix.one_mul, Matrix.zero_mul]
-  rw [h_mul, h_g, h_rows, Matrix.mul_assoc]
-  simp only [fromBlocks_mul_fromRows, Matrix.mul_zero, Matrix.zero_mul, add_zero]
-  rw [h_from, ← Matrix.mul_assoc]
+  change Matrix.map _ φ = _
+  rw [Matrix.map_mul, rows, Matrix.map_mul]
+  rfl
 
 /-- The Gram matrix of the frame `fromRows 1 0` of the first summand, for the form with signs
 `t' ⊕ᵥ s`, is the form with signs `t'`. -/

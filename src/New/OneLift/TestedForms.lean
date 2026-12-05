@@ -188,6 +188,7 @@ noncomputable def pointLift
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) : stdLevel E n :=
   (exists_isPointLift hY e).choose
 
+/-- The chosen element `pointLift hY e` of `New.stdLevel` satisfies `IsPointLift Y e`. -/
 lemma isPointLift_pointLift
     (hY : ∀ i : O.ChosenIndex, (Y i).mulVec.Injective) (e : r ↪ n) :
     IsPointLift Y e (pointLift hY e) :=
