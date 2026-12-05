@@ -455,7 +455,7 @@ lemma X_mem_colon_nonDivisorIdeal [Fintype J] {t : ℕ} {ty : J → Fin t} {i : 
 /-- If each `ζ e` is multiplied into `nonDivisorIdeal O J` by `∏ j with ty j < e, X j` and
 `d e + ζ e = Γ e * ∏ j with ty j = e, X j`, then the difference
 `(∏ e, (d e + ζ e)) - ∏ e, d e` lies in `nonDivisorIdeal O J`. -/
-private lemma prod_add_sub_prod_mem_nonDivisorIdeal [Fintype J] [DecidableEq J] {t : ℕ}
+private lemma prod_add_sub_prod_mem_nonDivisorIdeal [Fintype J] {t : ℕ}
     (ty : J → Fin t) {d ζ Γ : Fin t → MvPolynomial J O}
     (hζ : ∀ e : Fin t, ζ e ∈ (nonDivisorIdeal O J).colon {∏ j : J with ty j < e, MvPolynomial.X j})
     (hdζ : ∀ e : Fin t, d e + ζ e = Γ e * ∏ j : J with ty j = e, MvPolynomial.X j) :
