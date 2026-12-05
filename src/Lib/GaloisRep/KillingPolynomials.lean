@@ -422,6 +422,45 @@ private lemma exists_surjective_comp_eq_of_powMinor_diagonal_eq_zero (he_inj : e
   choose c hc using exists_eq_of_powMinor_diagonal_eq_zero he_inj hl h_minor
   exact ⟨c, fun i ↦ ⟨l i, he_inj ((hc (l i)).trans (hl i))⟩, funext hc⟩
 
+/-- If a polynomial relation on `Q * r g` near `1` extends to `diagonal (T ∘ κ) * Q` over
+`k[T;T⁻¹]`, and the `m`-th power minors of `φ (r g) = Q * r g * Q⁻¹` vanish on a neighbourhood of
+`x`, then they vanish on `diagonal (T ∘ κ) * φ (r x)`. -/
+private lemma powMinor_diagonal_mul_eq_zero_of_eventually_eq_zero {E : Type} [Field E]
+    [NumberField E] [Algebra E Ω] (r : Gal(Ω/E) →* GL N K) (Q : GL N k) (κ : N → ℤ)
+    (φ : Matrix N N K →ₐ[K] Matrix N N k)
+    (h_φ : ∀ M : Matrix N N K,
+      φ M = (Q : Matrix N N k) * (M.map (algebraMap K k) * (Q : Matrix N N k)⁻¹))
+    (h_torus : ∀ h : MvPolynomial (N × N) k,
+      (∀ᶠ g : Gal(Ω/E) in nhds 1,
+        h.aeval ((Q : Matrix N N k) * (r g : Matrix N N K).map (algebraMap K k)).uncurry = 0) →
+      h.aeval (diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C).uncurry = 0)
+    {m : ℕ} (x : Gal(Ω/E)) (h : ∀ᶠ g : Gal(Ω/E) in nhds x, powMinor (φ (r g)) m = 0)
+    (a : Fin m → N × N) :
+    powMinor (diagonal (T ∘ κ) * (φ (r x)).map LaurentPolynomial.C) m a = 0 := by
+  -- Apply `h_torus` to the polynomial `Y ↦ powMinor (Y * Q⁻¹ * φ (r x)) m a`.
+  set M : Matrix N N (MvPolynomial (N × N) k) :=
+    mvPolynomialX N N k * ((Q : Matrix N N k)⁻¹ * φ (r x)).map MvPolynomial.C
+  rw [← map_mul_right_nhds_one x, eventually_map] at h
+  have h_poly : (powMinor M m a).aeval
+      (diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C).uncurry = 0 :=
+    h_torus (powMinor M m a) <| h.mono fun g hg ↦ by
+      have h_eval (A : Matrix N N k) :
+          (mvPolynomialX N N k).map (MvPolynomial.eval A.uncurry) = A :=
+        mvPolynomialX_map_eval₂ (RingHom.id k) A
+      have h_eq : (Q : Matrix N N k) * (r g : Matrix N N K).map (algebraMap K k) *
+          ((Q : Matrix N N k)⁻¹ * φ (r x)) = φ (r (g * x)) := by
+        rw [map_mul, Units.val_mul, map_mul, h_φ (r g)]; simp only [mul_assoc]
+      simpa [M, h_eval, h_eq, comp_def] using congrFun hg a
+  simp only [M, map_powMinor, AlgHom.mapMatrix_apply, Matrix.map_mul, Matrix.map_map, comp_def,
+    MvPolynomial.aeval_C] at h_poly
+  let B := diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C
+  have h_eval : (mvPolynomialX N N k).map (MvPolynomial.aeval B.uncurry) = B :=
+    mvPolynomialX_map_eval₂ (algebraMap k k[T;T⁻¹]) B
+  let C := (Q : Matrix N N k)⁻¹.map LaurentPolynomial.C * (φ (r x)).map LaurentPolynomial.C
+  have h_minor : powMinor (B * C) m a = 0 :=
+    (congrArg (fun X ↦ powMinor (X * C) m a) h_eval).symm.trans h_poly
+  simpa [B, C, mul_assoc, ← Matrix.map_mul] using h_minor
+
 /-- Let `E` be a number field inside `Ω`, a fixed algebraic closure of `ℚ`, let `r` be a continuous
 representation of `Gal(Ω/E)` on `K ^ N`, and let `k` be a normed field over `K`. Suppose:
 * the span of the image of `r` contains every diagonal matrix;
@@ -458,30 +497,10 @@ lemma card_eq_and_charpoly_eq [NeZero n] {E : Type} [Field E] [NumberField E] [A
     refine isClosed_eq ?_ continuous_zero
     simp only [h_φ]
     fun_prop [flip]
-  -- Minors that vanish near `x` vanish on the translate of the torus: apply `h_torus` to the
-  -- polynomial `Y ↦ powMinor (Y * Q⁻¹ * ρ x) m a`.
   have h_near {m : ℕ} (x : Gal(Ω/E)) (h : ∀ᶠ g : Gal(Ω/E) in nhds x, powMinor (φ (r g)) m = 0)
       (a : Fin m → N × N) :
-      powMinor (diagonal (T ∘ κ) * (ρ x : Matrix N N k).map LaurentPolynomial.C) m a = 0 := by
-    set M : Matrix N N (MvPolynomial (N × N) k) :=
-      mvPolynomialX N N k * ((Q⁻¹ * ρ x : GL N k) : Matrix N N k).map MvPolynomial.C
-    rw [← map_mul_right_nhds_one x, eventually_map] at h
-    have h_poly : (powMinor M m a).aeval
-        (diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C).uncurry = 0 :=
-      h_torus (powMinor M m a) <| h.mono fun g hg ↦ by
-        have h_eval (A : Matrix N N k) :
-            (mvPolynomialX N N k).map (MvPolynomial.eval A.uncurry) = A :=
-          mvPolynomialX_map_eval₂ (RingHom.id k) A
-        simpa [M, φ, ρ, h_eval, units_smul_def, mul_assoc, ofId, comp_def] using congrFun hg a
-    simp only [M, map_powMinor, AlgHom.mapMatrix_apply, Matrix.map_mul, Matrix.map_map, comp_def,
-      MvPolynomial.aeval_C] at h_poly
-    let B := diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C
-    have h_eval : (mvPolynomialX N N k).map (MvPolynomial.aeval B.uncurry) = B :=
-      mvPolynomialX_map_eval₂ (algebraMap k k[T;T⁻¹]) B
-    let C := ((Q⁻¹ * ρ x : GL N k) : Matrix N N k).map LaurentPolynomial.C
-    have h_minor : powMinor (B * C) m a = 0 :=
-      (congrArg (fun X ↦ powMinor (X * C) m a) h_eval).symm.trans h_poly
-    simpa [B, C, mul_assoc, ← Matrix.map_mul] using h_minor
+      powMinor (diagonal (T ∘ κ) * (ρ x : Matrix N N k).map LaurentPolynomial.C) m a = 0 :=
+    powMinor_diagonal_mul_eq_zero_of_eventually_eq_zero r Q κ φ h_φ h_torus x h a
   -- The minors of order `n + 1` vanish at most Frobenius elements, hence everywhere.
   have h_all (g : Gal(Ω/E)) : powMinor (φ (r g)) (n + 1) = 0 := by
     refine (h_closed (n + 1)).closure_subset (dense_of_mostFrobenii (hP.mono ?_) g)
