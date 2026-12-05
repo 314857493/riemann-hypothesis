@@ -56,17 +56,16 @@ open NumberField CategoryTheory AlgebraicGeometry IsLocalRing CommRingCat New.Va
   ULift QuotientGroup Category Function ReducedClosure Finset IncidenceAlgebra Filter Algebra
   RingHom Over Finsupp ModuliPoint UniversalFamily
 
-/-- The Möbius coefficients `(-1) ^ r * q ^ (r.choose 2)`, with `r = Module.finrank (ResField w) A`
-the dimension of `A`, of the subspaces `A` of `k ^ n`, `k` the residue field of `w`, cancel along
-every map that depends only on `A ⊔ W` for some `W ≠ ⊥`. -/
-lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*} [Field E]
-    [NumberField E] [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)}
-    (hW : W ≠ ⊥) {v : Submodule (ResField w) (n → ResField w) → X} (hv : v.FactorsThrough (· ⊔ W)) :
-    Cancels
-      (fun A : Submodule (ResField w) (n → ResField w) ↦
-        (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2)
-      v := by
-  classical
+open Classical in
+/-- For a nonzero subspace `W` of `(ResField w) ^ n` and any subspace `B`, the Möbius coefficients
+`(-1) ^ r * q ^ (r.choose 2)`, with `r = Module.finrank (ResField w) A`, sum to zero over all
+subspaces `A` with `A ⊔ W = B`. -/
+private lemma New.Variety.sum_moebius_sup_eq_zero {E n : Type} [Field E] [NumberField E]
+    [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)} (hW : W ≠ ⊥)
+    (B : Submodule (ResField w) (n → ResField w)) :
+    ∑ A : Submodule (ResField w) (n → ResField w) with A ⊔ W = B,
+      ((-1 : ℤ) ^ Module.finrank (ResField w) A *
+        w.q ^ (Module.finrank (ResField w) A).choose 2) = 0 := by
   let μ (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
     (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2
   let F (B : Submodule (ResField w) (n → ResField w)) : ℤ := ∑ A with A ⊔ W = B, μ A
@@ -99,18 +98,31 @@ lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*}
         intro A _ hle
         exact h (le_sup_right.trans (Finset.mem_Iic.mp hle))
       rw [hfilt, Finset.sum_empty]
-  have F_eq_zero (B : Submodule (ResField w) (n → ResField w)) : F B = 0 := by
-    simpa only [Pi.zero_apply, mul_zero, sum_const_zero] using moebius_inversion_bot F 0 sum_F B
+  simpa only [Pi.zero_apply, mul_zero, sum_const_zero] using moebius_inversion_bot F 0 sum_F B
+
+/-- The Möbius coefficients `(-1) ^ r * q ^ (r.choose 2)`, with `r = Module.finrank (ResField w) A`
+the dimension of `A`, of the subspaces `A` of `k ^ n`, `k` the residue field of `w`, cancel along
+every map that depends only on `A ⊔ W` for some `W ≠ ⊥`. -/
+lemma New.Variety.cancels_moebius_of_factorsThrough_sup {E n : Type} {X : Type*} [Field E]
+    [NumberField E] [Fintype n] {w : FinPlace E} {W : Submodule (ResField w) (n → ResField w)}
+    (hW : W ≠ ⊥) {v : Submodule (ResField w) (n → ResField w) → X} (hv : v.FactorsThrough (· ⊔ W)) :
+    Cancels
+      (fun A : Submodule (ResField w) (n → ResField w) ↦
+        (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2)
+      v := by
+  classical
+  let μ (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
+    (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2
   -- Group by the common image and use the vanishing coefficient on each fibre.
   refine Cancels.mono (v := fun A ↦ A ⊔ W) ?_ hv
   change ∑ A, μ A • FreeAddCommGroup.of (A ⊔ W) = 0
   rw [← Finset.sum_fiberwise univ (fun A ↦ A ⊔ W)]
   refine Finset.sum_eq_zero fun B _ ↦ ?_
   calc
-    _ = F B • FreeAddCommGroup.of B := by
-      simp only [F, Finset.sum_smul]
+    _ = (∑ A with A ⊔ W = B, μ A) • FreeAddCommGroup.of B := by
+      rw [Finset.sum_smul]
       exact Finset.sum_congr rfl fun A hA ↦ by rw [(mem_filter.mp hA).2]
-    _ = 0 := by rw [F_eq_zero, zero_smul]
+    _ = 0 := by rw [New.Variety.sum_moebius_sup_eq_zero hW B, zero_smul]
 
 /-- Suppose `D.β` is the image of (1 + √−d₀)/2, and `c` sends the complex point of each `a` in the
 closure `C` to `U.datumPoint 1 a`. Let `w` be a split finite place that is safe for `D.level` and at
