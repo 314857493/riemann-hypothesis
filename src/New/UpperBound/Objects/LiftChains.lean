@@ -257,6 +257,7 @@ private lemma IsJointlyInvariant.le_rightStabilizer_sum_lastIntegrand {X : Type*
     (hφ : φ ∈ levelSpace (algFormRep κ (e 0)) (K 0)) (b : Gf E (n (j + 1))) :
     K j ≤ rightStabilizer fun a ↦ ∑ x ∈ s, L x (lastIntegrand k j (Φ x) φ b a) := by
   intro c hc a
+  -- `β` is the linear map that gives the value at `a` of the chain of length `j`.
   obtain ⟨β, hβ⟩ := exists_linearMap_chain_eq_apply_pure k j φ a
   have h_eq := h_inv (Pi.mulSingle j ⟨c, hc⟩) (by simp +contextual [ne_of_gt])
     (liftLastKernel k j a b β)
