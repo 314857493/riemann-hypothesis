@@ -205,6 +205,14 @@ variable (K) in
 def diagonalEmbedding : K →+ mixedSpace K × 𝔸f K :=
   ((mixedEmbedding K).prod (algebraMap K (𝔸f K))).toAddMonoidHom
 
+/-- The product volume on `mixedSpace K × 𝔸f K` is an additive Haar measure. -/
+private local instance : IsAddHaarMeasure (volume : Measure (mixedSpace K × 𝔸f K)) :=
+  prod.instIsAddHaarMeasure ..
+
+/-- The image of `K` under `diagonalEmbedding K` is countable. -/
+private local instance : Countable (diagonalEmbedding K).range :=
+  (countable_range (diagonalEmbedding K)).to_subtype
+
 /-- Blichfeldt's lemma for ideles. Let `F` be a fundamental domain for `K` in
 `mixedSpace K × 𝔸f K`, and suppose the preimage, under multiplication by `a`, of the box
 `ball 0 ρ ×ˢ d⁻¹ Ô` has more volume than `F`. Then for some principal idele `γ` the idele `a * γ`
@@ -216,8 +224,6 @@ lemma exists_principal_mul_mem_box {F : Set (mixedSpace K × 𝔸f K)} {ρ : ℝ
     ∃ γ : principalIdeles K,
       ‖((a * γ.val).map val val).fst‖ < 2 * ρ ∧ d.val * ((a * γ.val).map val val).snd ∈ Ô K := by
   let j := diagonalEmbedding K
-  have : IsAddHaarMeasure (volume : Measure (mixedSpace K × 𝔸f K)) := prod.instIsAddHaarMeasure ..
-  have : Countable j.range := (countable_range j).to_subtype
   let S : Set (mixedSpace K × 𝔸f K) := (a.map val val * ·) ⁻¹' adelicBox d ρ
   have hS : MeasurableSet S :=
     (measurePreserving_idele_mul a).measurable (isOpen_adelicBox d ρ).measurableSet
@@ -335,7 +341,6 @@ lemma norm_setIntegral_vadd_sub_adelicTent_le {R t : ℝ} (hR : 0 < R) (ht : 0 <
         adelicTent (r / 3) d (c.map val val * y)‖ ≤
       R * t * adelicTent r d (c.map val val * y) := by
   -- The mean of a function over a cell lies in a closed ball if the function does at each point.
-  have : IsAddHaarMeasure (volume : Measure (mixedSpace K × 𝔸f K)) := prod.instIsAddHaarMeasure ..
   have : IsProbabilityMeasure (volume.restrict (y +ᵥ F)) :=
     ⟨by rw [Measure.restrict_apply_univ, AddSubgroup.vadd_def, measure_vadd, hF_vol]⟩
   have h_int : Integrable fun x ↦ adelicTent ((r - R * t * r) / 3) d (c.map val val * x) :=
@@ -401,8 +406,6 @@ private lemma abs_integral_sub_thetaSum_le {R t l : ℝ} (hr_pos : 0 < r) (hr : 
     |(∫ x, adelicTent ((r - R * t * r) / 3) d x ∂(ENNReal.ofReal l⁻¹ • volume)) -
         thetaSum d (r / 3) b| ≤ R * t * |thetaSum d r b| := by
   let j := diagonalEmbedding K
-  have : IsAddHaarMeasure (volume : Measure (mixedSpace K × 𝔸f K)) := prod.instIsAddHaarMeasure ..
-  have : Countable j.range := (countable_range j).to_subtype
   -- `f ρ'` is the tent of radius `ρ'` after multiplication by `b * γ`. For `ρ' ≤ 1` the term of
   -- `0` vanishes, so `thetaSum d ρ' b` is the sum of `f ρ'` over `j.range`; and the integral of
   -- `f ρ` is the sum of its integrals over the cells.
@@ -444,7 +447,6 @@ lemma exists_abs_sub_thetaSum_le (hr_pos : 0 < r) (hr : r < 1) :
   -- by a principal idele `γ` to a small `b * γ`; then `thetaSum d (r / 3) b` is a Riemann sum, over
   -- the cells `y +ᵥ F`, for an integral of `adelicTent` that depends only on `ideleModule b`.
   let j := diagonalEmbedding K
-  have : IsAddHaarMeasure (volume : Measure (mixedSpace K × 𝔸f K)) := prod.instIsAddHaarMeasure ..
   obtain ⟨R, hR, h_fund⟩ :
       ∃ R > (0 : ℝ), HasFundDomain j (closedBall (0 : mixedSpace K) R ×ˢ (Ô K : Set (𝔸f K))) :=
     exists_hasFundDomain (mixedEmbedding K) (.refl ℝ (mixedSpace K)) (.id volume) fun _ ↦ rfl
