@@ -348,8 +348,15 @@ private lemma lintegral_indicator_sectionPoint_pow_le {φ : (F.FreeIndex → A) 
       F.floorModulus a c⁻¹ * Γ.loss ^ (10 ^ 6 * (𝔰.n * 𝔰.n)) := by
   have h_exp : 20 * 𝔰.n + 3 + (99 * 𝔰.n * (20 * 𝔰.n + 7) + 99 * 𝔰.n * (20 * 𝔰.n + 5 + 1)) ≤
       10 ^ 6 * (𝔰.n * 𝔰.n) := by nlinarith
-  refine (Γ.lintegral_indicator_sectionPoint_le (a := a) (j := 20 * 𝔰.n) c
-    hφ_int (hφ_meas.pow_const _)).trans ?_
+  have h_bound : ∫⁻ n : T.G, (Γ.vecsOfSize (20 * 𝔰.n)).indicator
+        (fun z ↦ φ (F.orthonormalPartᴴ *ᵥ T.splitGram *ᵥ z) ^ F.volumeExponent)
+        (sectionPoint a c.val n) ∂heisenbergMeasure a ≤
+      1 * (F.floorModulus a c⁻¹ *
+        (Γ.loss ^ (20 * 𝔰.n + 3) *
+          (Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 7)) * Γ.loss ^ (99 * 𝔰.n * (20 * 𝔰.n + 5 + 1))))) :=
+    Γ.lintegral_indicator_sectionPoint_le (a := a) (j := 20 * 𝔰.n) c
+      hφ_int (hφ_meas.pow_const _)
+  refine h_bound.trans ?_
   rw [one_mul, ← pow_add, ← pow_add]
   grw [pow_le_pow_right₀ Γ.one_le_loss h_exp]
 
