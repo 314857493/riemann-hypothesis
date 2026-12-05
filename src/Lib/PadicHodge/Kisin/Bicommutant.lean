@@ -321,6 +321,34 @@ lemma extendedCoord_oneIndex_eq_self {y : BPlus} (hy : y ∈ c.bicommutant) :
           c.adicBasis.coord c.oneIndex) hy 1
     _ = y := by rw [h_ext_one, mul_one]
 
+/-- For a fixed finite index set `F`, if `p ^ k * y = a + p ^ (k + m) * w` with `a ∈ A_inf` and
+`w ∈ amaxImage`, and `p ^ (k + m)` divides `a - ∑ i ∈ F, coord i a • b i` in `A_max`, then
+`y - ∑ i ∈ F, b i • extendedCoord i y` is `p ^ m` times an element of `amaxImage`. -/
+private lemma exists_approx_sum_extendedCoord_of_dvd {y : BPlus} {k m : ℕ} {a : Ainf} {w : BPlus}
+    (hw : w ∈ amaxImage) (hy : (p : BPlus) ^ k * y = ainfToBPlus a + (p : BPlus) ^ (k + m) * w)
+    {F : Finset c.adicBasis.Index}
+    (h_dvd : (p : Amax) ^ (k + m) ∣
+      algebraMap Ainf Amax (a - ∑ i ∈ F, c.adicBasis.coord i a • c.adicBasis.b i)) :
+    ∃ w' ∈ amaxImage, y - ∑ i ∈ F, c.adicBasis.b i • c.extendedCoord i y = p ^ m * w' := by
+  obtain ⟨b, hb⟩ := h_dvd
+  have h_sum_mem : ∑ i ∈ F, ainfToBPlus (c.adicBasis.b i) * c.extendedCoord i w ∈ amaxImage :=
+    sum_mem fun i _ ↦ mul_mem (amaxImage.algebraMap_mem (c.adicBasis.b i))
+      (c.extendToBPlus_mem_amaxImage _ w hw)
+  refine ⟨w - ∑ i ∈ F, ainfToBPlus (c.adicBasis.b i) * c.extendedCoord i w +
+      algebraMap Amax BPlus b, add_mem (sub_mem hw h_sum_mem) ⟨b, rfl⟩, ?_⟩
+  -- Apply `T = 1 - ∑ b i • extendedCoord i` to `hy`, insert `hb` for the part of `a`, cancel
+  -- `p ^ k`.
+  let T : BPlus →ₗ[c.S] BPlus := 1 - ∑ i ∈ F, c.adicBasis.b i • c.extendedCoord i
+  have h_applied : T ((p : BPlus) ^ k * y) - algebraMap Amax BPlus ((p : Amax) ^ (k + m) * b) =
+      T (ainfToBPlus a + (p : BPlus) ^ (k + m) * w) -
+        algebraMap Amax BPlus
+          (algebraMap Ainf Amax (a - ∑ i ∈ F, c.adicBasis.coord i a • c.adicBasis.b i)) := by
+    rw [hy, hb]
+  -- `↓commutes`: without it the products `b i * coord i a` are left in two orders.
+  simpa [T, ← mul_add, map_add, ← algebraMap_apply, ↓commutes (R := c.S), sub_eq_iff_eq_add,
+    smul_def, map_p_pow_mul, pow_add, mul_assoc, extendToBPlus_ainfToBPlus, IsUnit.ne_zero] using
+    h_applied
+
 /-- For `y` in B^+ and `m : ℕ`, for all large enough finite sets `F` of indices,
 `y - ∑ i ∈ F, b i • c.extendedCoord i y` is `p ^ m` times an element of `amaxImage`, the image of
 the period ring A_max in B^+. Here `b i = c.adicBasis.b i` is the topological basis of A_inf
@@ -332,32 +360,14 @@ lemma eventually_approx_sum_extendedCoord (y : BPlus) (m : ℕ) :
   obtain ⟨k, a, w, hw, hy⟩ : ∃ (k : ℕ) (a : Ainf), ∃ w ∈ amaxImage,
       (p : BPlus) ^ k * y = ainfToBPlus a + (p : BPlus) ^ (k + m) * ainfToBPlus mu ^ 0 * w :=
     y.exists_Ainf_approx m 0
+  simp only [pow_zero, mul_one] at hy
   -- The remainder lies in `(p, z) ^ N ⊆ (p, ξ) ^ (k + m)`, so `p ^ (k + m)` divides it in `Amax`.
   obtain ⟨N, hN⟩ : ∃ N : ℕ,
       c.maxIdeal ^ N • (⊤ : Submodule c.S Ainf) ≤
         (span {(p : Ainf), xi} ^ (k + m)).restrictScalars c.S :=
     c.exists_maxIdeal_pow_le (k + m)
   filter_upwards [c.adicBasis.eventually_sub_sum_mem a N] with F hF
-  obtain ⟨b, hb⟩ : (p : Amax) ^ (k + m) ∣
-      algebraMap Ainf Amax (a - ∑ i ∈ F, c.adicBasis.coord i a • c.adicBasis.b i) :=
-    p_pow_dvd_of_mem_pow (hN hF)
-  have h_sum_mem : ∑ i ∈ F, ainfToBPlus (c.adicBasis.b i) * c.extendedCoord i w ∈ amaxImage :=
-    sum_mem fun i _ ↦ mul_mem (amaxImage.algebraMap_mem (c.adicBasis.b i))
-      (c.extendToBPlus_mem_amaxImage _ w hw)
-  refine ⟨w - ∑ i ∈ F, ainfToBPlus (c.adicBasis.b i) * c.extendedCoord i w +
-      algebraMap Amax BPlus b, add_mem (sub_mem hw h_sum_mem) ⟨b, rfl⟩, ?_⟩
-  -- Apply `T = 1 - ∑ b i • extendedCoord i` to `hy`, insert `hb` for the part of `a`, cancel
-  -- `p ^ k`.
-  let T : BPlus →ₗ[c.S] BPlus := 1 - ∑ i ∈ F, c.adicBasis.b i • c.extendedCoord i
-  have h_applied : T ((p : BPlus) ^ k * y) - algebraMap Amax BPlus ((p : Amax) ^ (k + m) * b) =
-      T (ainfToBPlus a + (p : BPlus) ^ (k + m) * ainfToBPlus mu ^ 0 * w) -
-        algebraMap Amax BPlus
-          (algebraMap Ainf Amax (a - ∑ i ∈ F, c.adicBasis.coord i a • c.adicBasis.b i)) := by
-    rw [hy, hb]
-  -- `↓commutes`: without it the products `b i * coord i a` are left in two orders.
-  simpa [T, ← mul_add, map_add, ← algebraMap_apply, ↓commutes (R := c.S), sub_eq_iff_eq_add,
-    smul_def, map_p_pow_mul, pow_add, mul_assoc, extendToBPlus_ainfToBPlus, IsUnit.ne_zero] using
-    h_applied
+  exact c.exists_approx_sum_extendedCoord_of_dvd hw hy (p_pow_dvd_of_mem_pow (hN hF))
 
 /-- The Frobenius of B^+ maps S_B = `c.bicommutant` into itself. -/
 lemma frobEnd_mem_bicommutant {y : BPlus} (hy : y ∈ c.bicommutant) :
