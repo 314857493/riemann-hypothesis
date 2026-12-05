@@ -487,6 +487,32 @@ lemma New.Orbital.sq_norm_mul_norm_prod_sub_le [Nonempty n] (u : USign ε) (t : 
       grw [norm_principalMinor_le_pow, Fintype.card_subtype, norm_prod, ← two_mul, ← pow_mul]
       simp [oppositePairs, mul_comm]
 
+/-- Pointwise decay bound for `integrable_mul_dsCoeff_conj`. For `n` nonempty, `l = 2λ` with large
+gap `10 (card n)⁵`, `N = 4 (card n)² + 1`, `u ∈ U(diag ε)`, and `t` on the torus,
+`‖∏ (t_a - t_b)‖ ^ N * ‖l.dsCoeff (u⁻¹ * diag(t) * u)‖ ≤ 4^(mN) * (2 / ‖u‖)^(2N)` where
+`m = #(oppositePairs ε)`. -/
+private lemma New.Orbital.norm_prod_sub_pow_mul_norm_dsCoeff_conj_le [Nonempty n]
+    (hg : l.HasLargeGap (10 * card n ^ 5)) (u : USign ε) (t : n → Circle) :
+    let N : ℕ := 4 * card n ^ 2 + 1
+    ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ^ N *
+        ‖l.dsCoeff (u⁻¹ * diagTorus ε t * u).val.val‖ ≤
+      ((2 ^ #(oppositePairs ε)) ^ N) ^ 2 * ((2 / ‖u.val.val‖) ^ 2) ^ N := by
+  intro N
+  let g : USign ε := u⁻¹ * diagTorus ε t * u
+  have gap : #(oppositePairs ε) * N ≤ gapThreshold n (10 * card n ^ 5) := by
+    grw [card_le_univ]
+    simp only [N, gapThreshold, Fintype.card_prod]
+    have card_pow (k : ℕ) : 1 ≤ card n ^ k := Nat.one_le_pow k _ Fintype.card_pos
+    nlinarith [card_pow 1, card_pow 2, card_pow 3, card_pow 4]
+  have minor : ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ≤
+      (2 * ‖g.val.val‖) ^ #(oppositePairs ε) / (‖u.val.val‖ / 2) ^ 2 :=
+    (le_div_iff₀' (by simp)).2 (sq_norm_mul_norm_prod_sub_le u t)
+  calc
+    _ ≤ ((2 * ‖g.val.val‖) ^ #(oppositePairs ε) / (‖u.val.val‖ / 2) ^ 2) ^ N *
+        (2 / ‖g.val.val‖) ^ (#(oppositePairs ε) * N) := by
+      grw [minor, DiscreteSeries.norm_dsCoeff_le_pow hg gap]
+    _ = _ := by simp [div_pow, field, mul_pow, ← pow_mul]
+
 /-- Let `n` be nonempty, let `l = 2λ` have a large gap for `A = 10 (card n)⁵`, and let
 `K = U(diag ε) ∩ U(n)`. Let `d` be a continuous class function on `K` whose value at `diag(x)` is
 `D(x)^N`, with `N = 4 (card n)² + 1` and `D(x) = ((-l).rootProd Ne)(x) = ∏ (x_a - x_b)` over the
@@ -511,29 +537,17 @@ lemma New.Orbital.integrable_mul_dsCoeff_conj [Nonempty n] (hg : l.HasLargeGap (
     (.of_forall fun x ↦ (norm_le_of_nonempty _).2 fun k ↦ ?_)
   obtain ⟨y, t, rfl⟩ := exists_conj_diagTorusK k
   let u : USign ε := y⁻¹ * x
-  let g : USign ε := u⁻¹ * diagTorus ε t * u
-  have gap : #(oppositePairs ε) * N ≤ gapThreshold n (10 * card n ^ 5) := by
-    grw [card_le_univ]
-    simp only [N, gapThreshold, Fintype.card_prod]
-    have card_pow (k : ℕ) : 1 ≤ card n ^ k := Nat.one_le_pow k _ Fintype.card_pos
-    nlinarith [card_pow 1, card_pow 2, card_pow 3, card_pow 4]
-  have minor : ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ≤
-      (2 * ‖g.val.val‖) ^ #(oppositePairs ε) / (‖u.val.val‖ / 2) ^ 2 :=
-    (le_div_iff₀' (by simp)).2 (sq_norm_mul_norm_prod_sub_le u t)
   have norm_u : ‖u.val.val‖ = ‖x.val.val‖ := by
     simp [u, norm_mem_unitary_mul, Unitary.mem_iff, star, ← maxCompactU.coe_inv,
       conjTranspose_nonsing_inv]
   have g_eq : x.val.val⁻¹ * (y.val.val.val * (diagTorus ε t).val.val * y.val.val.val⁻¹) *
-      x.val.val = g.val.val := by simp [g, u, mul_assoc]
-  suffices key : ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ^ N * ‖l.dsCoeff g.val.val‖ ≤
-      ((2 ^ #(oppositePairs ε)) ^ N) ^ 2 * ((2 / ‖x.val.val‖) ^ 2) ^ N by
-    simpa [g_eq, hd, hψ, pow_mul, torusEval_rootProd_noncompact hg.neg.injective, -norm_prod,
-      prod_ite] using key
-  calc
-    _ ≤ ((2 * ‖g.val.val‖) ^ #(oppositePairs ε) / (‖u.val.val‖ / 2) ^ 2) ^ N *
-        (2 / ‖g.val.val‖) ^ (#(oppositePairs ε) * N) := by
-      grw [minor, DiscreteSeries.norm_dsCoeff_le_pow hg gap]
-    _ = _ := by simp [norm_u, div_pow, field, mul_pow, ← pow_mul]
+      x.val.val = (u⁻¹ * diagTorus ε t * u).val.val := by simp [u, mul_assoc]
+  have key : ‖∏ p ∈ oppositePairs ε, (t p.1 - t p.2 : ℂ)‖ ^ N *
+      ‖l.dsCoeff (u⁻¹ * diagTorus ε t * u).val.val‖ ≤
+      ((2 ^ #(oppositePairs ε)) ^ N) ^ 2 * ((2 / ‖x.val.val‖) ^ 2) ^ N := by
+    simpa only [norm_u] using norm_prod_sub_pow_mul_norm_dsCoeff_conj_le l hg u t
+  simpa [g_eq, hd, hψ, pow_mul, torusEval_rootProd_noncompact hg.neg.injective, -norm_prod,
+    prod_ite] using key
 
 /-- If all coefficients of a vector against an orthonormal family are integers, only finitely many
 are not zero: they tend to zero by Bessel's inequality. -/
