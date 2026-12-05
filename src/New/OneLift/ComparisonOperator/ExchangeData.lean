@@ -761,7 +761,7 @@ lemma New.schur_mulVec_coeff_nablaBasis {Φ : Type} [Fintype Φ] [DecidableEq Φ
 /-- A monomial in column `0` whose variables lie in the rows `e` with total degree `X.rowLength τ`
 at each place `τ` belongs to `nablaFamily R (fun _ ↦ n)` for the single-row mixed weight of `X`. -/
 private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n R : Type}
-    [Fintype n] [DecidableEq n] [CommRing R] (X : LValueData D.E n) {r : ℕ} (e : Fin r ↪ n)
+    [Fintype n] [CommRing R] (X : LValueData D.E n) {r : ℕ} (e : Fin r ↪ n)
     {α : D.Φ × Fin r × Unit →₀ ℕ} (hα : ∀ τ : D.Φ, ∑ i : Fin r, α (τ, i, ()) = X.rowLength τ)
     {δ : (Σ _ : D.Φ, n) × ℕ →₀ ℕ}
     (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : D.Φ, n) × ℕ → ℕ → M),

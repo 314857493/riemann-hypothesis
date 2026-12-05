@@ -301,7 +301,7 @@ private lemma exists_unit_eq_mul_of_isTranslationLift {a : V} {p : κ}
 `Φ`-stable `O`-submodule of `L.H0 O` containing all `r j` also contains all coordinate sections
 `coordSection h.isLinearSystem k`, then at every field-valued point `t` of `A` some component of
 some `r j` is nonzero at some `B.dualLattice`-translate of `t`. -/
-private lemma exists_dualLattice_apply_ne_zero [IsPosRiemann B]
+private lemma exists_dualLattice_apply_ne_zero
     {Φ : V → Module.End O ↥(L.H0 O)}
     (hΦ : ∀ a ∈ B.dualLattice, IsTranslationLift L (u.expMap a) (Φ a)) {r : ι → L.H0 O}
     (h_gen : ∀ M : Submodule O (L.H0 O), (∀ a ∈ B.dualLattice, ∀ s ∈ M, Φ a s ∈ M) →
