@@ -499,7 +499,8 @@ lemma big_cell_column_eq {τ y y' : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (hτ 
   -- On and below the diagonal use unipotence of `y`; above it use the column of `y'`.
   obtain h | h := le_or_gt (BesselIndex.level (eStar b)) (BesselIndex.level i)
   · rw [mem_besselU.1 hy i (eStar b) h, Matrix.one_apply]
-  rw [ite_eq_right (ne_of_apply_ne BesselIndex.level h.ne), ← (q b).isUnit.mul_left_eq_zero, h_entry]
+  rw [ite_eq_right (ne_of_apply_ne BesselIndex.level h.ne),
+    ← (q b).isUnit.mul_left_eq_zero, h_entry]
   obtain a | m | a := i
   · rfl
   · rfl
