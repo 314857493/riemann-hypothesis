@@ -310,46 +310,68 @@ section SizeBounds
 variable (hφ : φ ∈ B.sizes v)
 include hφ
 
-/-- Let `L` be a full lattice in a finite-dimensional complex space `V`, and let `v` be an
-ℝ≥0-valued valuation on ℂ. A size φ of degree `B` is the function `sizeAt` of `f` on the torsion
-points of `V/L`, where `f` is a theta function of type (`B`, χ) for some χ with `IsAmpleType B χ`.
-Every such φ is bounded above. -/
-lemma bddAbove_of_mem_sizes : BddAbove (range φ) := by
-  obtain @⟨χ, g, h_ample, hg⟩ := hφ
-  let D := h_ample.isAppellHumbert.toAppellHumbertData
-  have hD : D.IsAmpleType :=
-    { isPositive := h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann
-      isOfFinOrder_semichar := by
-        obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
-        exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦ by
-          rw [Pi.pow_apply, Pi.one_apply]
-          exact Subtype.ext (by rw [Circle.coe_pow, Circle.coe_one]; exact hχ l l.property)⟩ }
-  have hbdd := TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes (v := v) (B := B)
-    (TauCeti.AppellHumbertData.mem_thetaSizes_iff.mpr ⟨D, rfl, hD, g,
-      h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mpr hg, rfl⟩)
-  convert hbdd using 2
-  ext x
-  simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
+omit [IsFullRankLattice L] hφ in
+/-- The two size predicates measure the same theta functions on the torsion points of `V/L`.
+The local multiplier is a function on `V`, while the bundled semicharacter is defined on `L`. -/
+private lemma mem_sizes_iff_mem_thetaSizes :
+    φ ∈ B.sizes v ↔ φ ∈ TauCeti.AppellHumbertData.thetaSizes L v B := by
+  have size_eq (g : V → ℂ) :
+      B.sizeAt v g = TauCeti.AppellHumbertData.thetaSize L v B g := by
+    ext x
+    simp [sizeAt, thetaShift_apply, TauCeti.AppellHumbertData.thetaSize_apply]
+  rw [TauCeti.AppellHumbertData.mem_thetaSizes_iff]
+  constructor
+  · intro h
+    obtain @⟨χ, g, h_ample, hg⟩ := h
+    let D := h_ample.isAppellHumbert.toAppellHumbertData
+    have hD : D.IsAmpleType :=
+      { isPositive :=
+          h_ample.isAppellHumbert.isPositive_toAppellHumbertData h_ample.isPosRiemann
+        isOfFinOrder_semichar := by
+          obtain ⟨n, hn, hχ⟩ := h_ample.finite_order
+          exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, Nat.pos_of_ne_zero hn, funext fun l ↦ by
+            rw [Pi.pow_apply, Pi.one_apply]
+            exact Subtype.ext (by rw [Circle.coe_pow, Circle.coe_one]; exact hχ l l.property)⟩ }
+    exact ⟨D, rfl, hD, g, h_ample.isAppellHumbert.mem_thetaSpace_toAppellHumbertData.mpr hg,
+      size_eq g⟩
+  · rintro ⟨D, rfl, hD, g, hg, rfl⟩
+    -- The translation law only evaluates the multiplier at lattice points.
+    let χ : V → ℂ := Function.extend (Subtype.val : L → V) (fun l ↦ ↑(D.semichar l)) 1
+    have hχ (l : L) : χ l = D.semichar l := Subtype.val_injective.extend_apply _ _ l
+    have h_ample : IsAmpleType (L := L) D.form χ :=
+      { isAppellHumbert :=
+          { re_symm := D.re_form_comm
+            norm_eq_one := fun l hl ↦ by rw [hχ ⟨l, hl⟩]; exact Circle.norm_coe _
+            semicharacter := fun l hl m hm ↦ by
+              rw [hχ ⟨l + m, L.add_mem hl hm⟩, hχ ⟨l, hl⟩, hχ ⟨m, hm⟩]
+              have h_sum : (⟨l, hl⟩ : L) + ⟨m, hm⟩ = ⟨l + m, L.add_mem hl hm⟩ :=
+                Subtype.ext rfl
+              have h_add := congrArg ((↑) : Circle → ℂ)
+                (D.semichar_add_eq_circleExp_mul ⟨l, hl⟩ ⟨m, hm⟩)
+              simpa only [h_sum, Circle.coe_mul, Circle.coe_exp,
+                TauCeti.AppellHumbertData.riemannForm_apply,
+                riemannForm_def, Complex.ofReal_mul, mul_assoc, mul_left_comm, mul_comm]
+                using h_add }
+        isPosRiemann := ⟨fun u hu ↦ by
+          simpa [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def] using
+            hD.isPositive.pos hu⟩
+        finite_order := by
+          obtain ⟨n, hn, hn_pow⟩ := hD.exists_semichar_pow_eq_one
+          exact ⟨n, hn, fun l hl ↦ by
+            rw [hχ ⟨l, hl⟩, ← Circle.coe_pow, hn_pow, Circle.coe_one]⟩ }
+    rw [← size_eq]
+    obtain ⟨hg_diff, hg_translate⟩ := D.mem_thetaSpace_iff.mp hg
+    refine .of_mem_thetaSpace h_ample ⟨hg_diff, fun l hl z ↦ ?_⟩
+    simpa [TauCeti.AppellHumbertData.factor_def, hχ ⟨l, hl⟩] using hg_translate ⟨l, hl⟩ z
+
+/-- Each size of a twisted theta function on a full lattice is bounded above. -/
+lemma bddAbove_of_mem_sizes : BddAbove (range φ) :=
+  TauCeti.AppellHumbertData.bddAbove_of_mem_thetaSizes (mem_sizes_iff_mem_thetaSizes.mp hφ)
 
 /-- Each value `φ x` of a size `φ` of degree `B` (an element of `LatticeForm.sizes`) is at most
 the supremum of `φ` over the torsion points. -/
 lemma le_iSup_of_mem_sizes (x : ↥(torsionPoints L)) : φ x ≤ iSup φ :=
   le_ciSup (bddAbove_of_mem_sizes hφ) x
-
-omit hφ in
-/-- A periodic log-convex sequence `ρ : ℕ → ℝ≥0` — satisfying `ρ 0 = ρ n` for some `n ≠ 0` and
-`ρ (k + 1) * ρ (k + 1) ≤ ρ k * ρ (k + 2)` for all `k` — satisfies `ρ 1 ≤ ρ 0`. -/
-private lemma apply_one_le_apply_zero_of_periodic_of_logConvex {ρ : ℕ → ℝ≥0} (hn : n ≠ 0)
-    (h_per : ρ 0 = ρ n) (h_convex : ∀ k : ℕ, ρ (k + 1) * ρ (k + 1) ≤ ρ k * ρ (k + 1 + 1)) :
-    ρ 1 ≤ ρ 0 := by
-  -- If `ρ 0 < ρ 1`, log-convexity forces `ρ` to be strictly increasing, against `ρ n = ρ 0`.
-  by_contra! h_lt
-  have h_step (k : ℕ) : ρ k < ρ (k + 1) := by
-    induction k with
-    | zero => exact h_lt
-    -- `ρ k * ρ (k + 1) < ρ (k + 1) ^ 2 ≤ ρ k * ρ (k + 2)`
-    | succ k ih => nlinarith [h_convex k, (zero_le : 0 ≤ ρ k)]
-  exact (strictMono_nat_of_lt_succ h_step hn.pos).ne h_per
 
 /-- Let `L` be a full-rank lattice in `V`, `v` a valuation on ℂ, `x`, `y`, `w` torsion points, and
 φ, ψ sizes of degrees `B`, `B'` (`sizes`: functions x ↦ v(exp(−B(x, x)/2)·f(x)) on the torsion
@@ -359,37 +381,12 @@ points, for f a twisted theta function of degree B). Suppose every size ρ of de
 lemma mul_le_iSup_of_hasShiftBound (hψ : ψ ∈ B'.sizes v)
     (h_shift : (B + B').HasShiftBound v (y - x - w) 1) :
     φ x * ψ y ≤ ⨆ z : ↥(torsionPoints L), φ z * ψ (z + w) := by
-  -- With `d = y - x - w`, let `ρ k` be the sup of `φ · ψ (· + w + k d)`. Then `ρ n = ρ 0` for
-  -- some `n ≠ 0` and `ρ` is log-convex, so `ρ 1 ≤ ρ 0`.
-  set d : torsionPoints L := y - x - w with hd
-  let ρ (k : ℕ) : ℝ≥0 := ⨆ z, φ z * ψ (z + (w + k • d))
-  have h_le (k : ℕ) (z : torsionPoints L) : φ z * ψ (z + (w + k • d)) ≤ ρ k :=
-    le_iSup_of_mem_sizes (mul_shift_mem_sizes hφ hψ _) z
-  obtain ⟨n, hn, hnd⟩ := mem_torsionPoints_iff.mp d.property
-  -- `n • d` lies in the lattice, and sizes are periodic
-  have h_per : ρ 0 = ρ n :=
-    iSup_congr fun z ↦
-      congrArg _ (factorsThrough_mkQ_of_mem_sizes hψ (by simpa [← mk_smul] using hnd))
-  -- log-convexity: the hypothesis for the size `F = φ · ψ (· + w + (k + 1) d)`, with the four
-  -- factors of `F z * F (z + d)` regrouped
-  have h_convex (k : ℕ) : ρ (k + 1) * ρ (k + 1) ≤ ρ k * ρ (k + 1 + 1) := by
-    let F (z : torsionPoints L) : ℝ≥0 := φ z * ψ (z + (w + (k + 1) • d))
-    calc ρ (k + 1) * ρ (k + 1) = ⨆ z, F z ^ 2 := by rw [← sq, iSup_pow]
-      _ ≤ 1 * ⨆ z, F z * F (z + d) := ciSup_le' (h_shift _ (mul_shift_mem_sizes hφ hψ _))
-      _ = ⨆ z, φ (z + d) * ψ (z + d + (w + k • d)) * (φ z * ψ (z + (w + (k + 1 + 1) • d))) := by
-        rw [one_mul]
-        refine iSup_congr fun z ↦ ?_
-        dsimp only [F]
-        have h1 : z + d + (w + k • d) = z + (w + (k + 1) • d) := by rw [succ_nsmul]; abel
-        have h2 : z + (w + (k + 1 + 1) • d) = z + d + (w + (k + 1) • d) := by rw [succ_nsmul]; abel
-        rw [h1, h2]
-        ring
-      _ ≤ ρ k * ρ (k + 1 + 1) := ciSup_le' fun z ↦ mul_le_mul' (h_le k (z + d)) (h_le _ z)
-  have h_one : φ x * ψ y ≤ ρ 1 := by
-    have last : x + (w + (1 : ℕ) • d) = y := by rw [one_nsmul, hd]; abel
-    simpa only [last] using h_le 1 x
-  simpa only [ρ, zero_smul, add_zero] using
-    h_one.trans (apply_one_le_apply_zero_of_periodic_of_logConvex hn h_per h_convex)
+  -- For d = y - x - w, Tau Ceti proves that the suprema of φ · ψ (· + w + k d)
+  -- form a periodic log-convex sequence, so the supremum at k = 1 is at most that at k = 0.
+  refine TauCeti.AppellHumbertData.mul_le_iSup_of_hasShiftBound
+    (mem_sizes_iff_mem_thetaSizes.mp hφ) (mem_sizes_iff_mem_thetaSizes.mp hψ) ?_
+  apply TauCeti.AppellHumbertData.hasShiftBound_iff.mpr
+  exact fun ρ hρ _ ↦ h_shift ρ (mem_sizes_iff_mem_thetaSizes.mpr hρ)
 
 end SizeBounds
 
