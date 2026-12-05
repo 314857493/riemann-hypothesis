@@ -189,9 +189,8 @@ private lemma hasDerivAt_convolve_bump_comp_frameEquiv {E : Type*} [NormedAddCom
 omit h_gap in
 /-- Right-derivative law for a family of kernels `X w = convolve idem (bump w ∘ frameEquiv)`,
 where `bump ((a, b) :: w) = (bumpDeriv.adTwist p.matrix⁻¹).E a b (bump w)` and `idem` is
-integrable.
-For any bounded measurable `F` fixed by right convolution with `idem`, and any curve `γ` with
-`γ' t = γ t * Z`, `convolve F (X w) ∘ γ` differentiates at `t` to
+integrable. For any bounded measurable `F` fixed by right convolution with `idem`, and any curve `γ`
+with `γ' t = γ t * Z`, `convolve F (X w) ∘ γ` differentiates at `t` to
 `∑ a, ∑ b, Z a b • convolve F (X ((a, b) :: w)) (γ t)`. -/
 private lemma hasDerivAt_convolve_word_kernel {idem : 𝔰.G₁ → ℂ} (idem_int : Integrable idem)
     (bump : List (𝔰.BesselIndex × 𝔰.BesselIndex) → Bumps ε)
