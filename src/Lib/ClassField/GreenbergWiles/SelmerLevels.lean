@@ -170,12 +170,12 @@ lemma selmerZ1.mono : Monotone (selmerZ1 V S A L) := by
 
 end SelmerZ1
 
-/-- Let `U ≤ G` be an open subgroup acting trivially on the finite discrete `G`-module `V` and
+/-- Let `U ≤ G` be an open subgroup acting trivially on the discrete `G`-module `V` and
 fixing the cube roots of unity, and let `T` be a set of primes of `fixedFieldOf U` above `S` whose
 unit ideles together with principal ideles generate all finite ideles. A continuous 1-cocycle `z`
 unramified outside `S` that vanishes on coset representatives modulo `U` and on the decomposition
 groups of `U` at `T` is zero. -/
-private lemma eq_zero_of_unramified_outside (V : DiscreteModule R G) [Finite V]
+private lemma eq_zero_of_unramified_outside (V : DiscreteModule R G)
     {S : Set (FinPlace K)} (U : OpenSubgroup G)
     (h_act : ∀ (u : U.toSubgroup) (y : V), V.ρ u y = y)
     (h_cyc : ∀ u : U.toSubgroup, cyclotomicCharMod Ω 3 (u : G) = 1)
