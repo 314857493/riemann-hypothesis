@@ -75,6 +75,27 @@ lemma norm_inv_le_exp_of_ellVal_le {ι : PadicIso ℓ} {x : ℂ} {c : ℝ≥0}
   rw [map_inv₀, norm_inv]
   exact inv_le_of_inv_le₀ (exp_pos _) h_norm
 
+omit [ThePrime ℓ] in
+/-- An `O`-linear form `l : O' →ₗ[O] O` commutes with multiplication by a matrix whose entries are
+mapped from `O` to `O'`. -/
+private lemma linearMap_map_mulVec {O O' n : Type*} [CommRing O] [CommRing O'] [Algebra O O']
+    [Fintype n] (l : Dual O O') (A : Matrix n n O) (x : n → O') (j : n) :
+    l ((A.map (algebraMap O O') *ᵥ x) j) = (A *ᵥ (l ∘ x)) j := by
+  have h_linear (a : O) (y : O') : l (algebraMap O O' a * y) = a * l y := by
+    rw [← Algebra.smul_def, l.map_smul, smul_eq_mul]
+  simp only [mulVec, dotProduct, Matrix.map_apply, map_sum, h_linear, Function.comp_apply]
+
+omit [ThePrime ℓ] in
+/-- An `O`-linear form `l : O' →ₗ[O] O` intertwines `relEval O' (mapRel (algebraMap O O') f)`
+with `relEval O f` applied to `g ↦ l ∘ z g`. -/
+private lemma linearMap_relEval_mapRel {O O' Γ n : Type*} [CommRing O] [CommRing O']
+    [Algebra O O'] [Fintype n] [DecidableEq n] (l : Dual O O') (f : Γ →₀ Matrix n n O)
+    (z : Γ → n → O') (i : n) :
+    l (relEval O' (mapRel (algebraMap O O') f) z i) = relEval O f (fun g ↦ l ∘ z g) i := by
+  rw [relEval_apply, relEval_apply, mapRel, sum_mapRange_index (by simp), sum, sum,
+    Finset.sum_apply, Finset.sum_apply, map_sum]
+  exact sum_congr rfl fun g _ ↦ linearMap_map_mulVec l (f g) (z g) i
+
 section General
 
 variable {E n : Type} [Field E] [CMFieldWithRoot5040 E] [Fintype n] {O : CoeffRing ℓ}
@@ -104,10 +125,6 @@ lemma mapRel_crysRelations_subset [DecidableEq n] {O' : CoeffRing ℓ} (hO : O �
       l (relEval O' (mapRel (inclusion hO).toRingHom f) z i) = 0 from
     funext fun i ↦ (forall_dual_apply_eq_zero_iff O _).1 (h_dual i)
   intro i l
-  have h_mulVec (A : Matrix n n O) (x : n → ↑O') (j : n) :
-      l ((A.map (inclusion hO) *ᵥ x) j) = (A *ᵥ (l ∘ x)) j := by
-    have h_linear (a : ↑O) (y : ↑O') : l (inclusion hO a * y) = a * l y := l.map_smul a y
-    simp only [mulVec, dotProduct, Matrix.map_apply, map_sum, h_linear, Function.comp_apply]
   let lz : decompGroup Gal(Ω/E) (placeOver v.val) → n → ↑O :=
     (l.restrictScalars ℤ_[ℓ]).compLeft n ∘ z
   -- `ψ` is trivial on the decomposition group, so `l` is equivariant there and `l ∘ z` is a
@@ -116,13 +133,10 @@ lemma mapRel_crysRelations_subset [DecidableEq n] {O' : CoeffRing ℓ} (hO : O �
     refine Period.crysCocycles.comp_mem hz _ fun g x ↦ funext fun j ↦ ?_
     have hψg : ψ g = 1 := hψ v v.property g g.property
     have h_comp : (l.restrictScalars ℤ_[ℓ]).compLeft n x = l ∘ x := rfl
-    simpa [twistRep, hψg, h_comp] using h_mulVec (u g) x j
-  calc
-    l (relEval O' (mapRel (inclusion hO).toRingHom f) z i) = relEval O f lz i := by
-      rw [relEval_apply, relEval_apply, mapRel, sum_mapRange_index (by simp), sum, sum,
-        Finset.sum_apply, Finset.sum_apply, map_sum]
-      exact sum_congr rfl fun g _ ↦ h_mulVec (f g) (z g) i
-    _ = 0 := congrFun (hf lz h_mem) i
+    have h_mv : l (((u g).map (inclusion hO) *ᵥ x) j) = (u g *ᵥ (l ∘ x)) j :=
+      linearMap_map_mulVec l (u g) x j
+    simpa [twistRep, hψg, h_comp] using h_mv
+  exact (linearMap_relEval_mapRel l f z i).trans (congrFun (hf lz h_mem) i)
 
 /-- Let `Q` be auxiliary for a finite set `S₀` of places of `E`, and let `ψ` satisfy
 `IsSmallTwist T Y ε Q ψ`. The character is ramified at every place in `Q` and trivial on the
