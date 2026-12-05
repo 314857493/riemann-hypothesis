@@ -695,6 +695,22 @@ private lemma vanishesAlong_of_map_pow_card_eq_zero [Algebra V k] {J : Type} [Fi
     exact zero_dvd_iff.mp (h_pow.symm.dvd.trans (map_dvd G h_dvd))
   simpa [VanishesAlong, eq_zero_iff_factors_zero_section, hz'] using (hI _).mp h_kill
 
+/-- If the torsion sections `e.torsionPoint (c i)` factor through the closed immersion
+`ι : Spec S → y.groupScheme` as `θ i : S →ₐ[V] V` and `z'` is given by `γ : S → B`, then
+`sectionCount` at the closed point `π ∘ γ` equals the number of `θ i` with `φ ∘ θ i = π ∘ γ`. -/
+private lemma sectionCount_eq_card_eq_comp {S : CommAlgCat V}
+    {ι : specOver V S ⟶ y.groupScheme} [IsClosedImmersion ι.left]
+    {B : Type} [CommRing B] [Algebra k B] (π : B →ₐ[k] k)
+    {z' : (Over.map (specMap φ)).obj (specOver k B) ⟶ specOver V S}
+    {γ : of S ⟶ of B} (hz' : z'.left = Spec.map γ) {J : Type}
+    {c : J → AdelicTorsion E D.Index} {θ : J → S →ₐ[V] V}
+    (hθ : ∀ i : J, Spec.map (ofHom (θ i)) ≫ ι.left = (e.torsionPoint (c i)).left) :
+    sectionCount e c ((Over.map (specMap φ)).map (specOver.map π) ≫ z' ≫ ι) =
+      Nat.card {i : J // ∀ a : S, φ (θ i a) = π (γ.hom a)} := by
+  -- `Spec.map_comp` is left out: with `← Spec.map_comp_assoc` it loops.
+  simp [sectionCount, ← hθ, hz', specOver.map, OverMorphism.ext_iff, ← Spec.map_comp_assoc,
+    cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff, -Spec.map_comp]
+
 /-- A local equation for the closure of torsion sections. Let `x` over `k` be the pull-back of `y`
 (`ho`), let `β - b ∈ w = ker x.baseHom` be coprime to `star β - b`, and let `z` be a point of
 `y.groupScheme` killed by `(β - b) ^ M` over a local `k`-algebra `B` with `k`-point `π`. Some
@@ -747,10 +763,8 @@ lemma exists_isLocalEquation_pow_sectionCount (ho : x.IsPullbackAlong (specMap �
   have hS_free : Module.Free V S := free_of_flat_of_isLocalRing
   have hJ_finite : Finite J := .of_injective θ θ_inj
   have h_count : sectionCount e c ((Over.map (specMap φ)).map (specOver.map π) ≫ z' ≫ ι) =
-      Nat.card {i : J // ∀ a : S, φ (θ i a) = o a} := by
-    -- `Spec.map_comp` is left out: with `← Spec.map_comp_assoc` it loops.
-    simp [sectionCount, o, ← hθ, hz', specOver.map, OverMorphism.ext_iff, ← Spec.map_comp_assoc,
-      cancel_mono, Spec.map_inj, CommRingCat.hom_ext_iff, RingHom.ext_iff, -Spec.map_comp]
+      Nat.card {i : J // ∀ a : S, φ (θ i a) = o a} :=
+    sectionCount_eq_card_eq_comp e π hz' hθ
   rw [h_count]
   have hπ_local : IsLocalHom (π : B →+* k) :=
     .of_surjective π fun r : k ↦ ⟨algebraMap k B r, π.commutes r⟩
