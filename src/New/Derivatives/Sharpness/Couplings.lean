@@ -1,7 +1,7 @@
 module
 
+import TauCeti.NumberTheory.Padics.Coupling.Substitution
 import TauCeti.RingTheory.Derivation.Basic
-import TauCeti.RingTheory.MvPowerSeries.Derivative
 public import New.Derivatives.Sharpness.LeastValuation
 public import New.Derivatives.Divisibility.NormalForm
 
@@ -313,12 +313,11 @@ lemma pderiv_prod_copySubst_couplingSubst {X R : Type} [Fintype X] [CommRing R] 
       copySubst 1 L * ∏ c : Fin (n + 1), copySubst (couplingSubst δ c) F := by
   have h_first : couplingSubst δ 0 = 1 := by
     simp [funext_iff, Fin.forall_fin_two, couplingSubst, hδ]
-  have h_rest : pderiv (x, 1) (∏ c : Fin n, copySubst (couplingSubst δ c.succ) F) = 0 := by
-    simp [Derivation.leibniz_prod, pderiv_copySubst, couplingSubst]
-  have h_deriv : pderiv (x, (1 : Fin 2)) (copySubst 1 F) = copySubst 1 L * copySubst 1 F := by
-    simp [pderiv_copySubst, hF]
-  rw [Fin.prod_univ_succ, Derivation.leibniz, h_rest, h_first, h_deriv, smul_zero, zero_add,
-    smul_eq_mul, mul_comm, mul_assoc]
+  rw [← h_first]
+  simpa only [TauCeti.couplingSubst_def, couplingSubst,
+    New.copySubst_apply, MvPowerSeries.copySubst_apply] using
+    TauCeti.pderiv_prod_copySubst_couplingSubst_of_pderiv_eq_mul δ
+      (Finset.mem_univ (0 : Fin (n + 1))) (F := fun _ ↦ F) hF
 
 /-- Scaling the variables by `ϖ` in each factor of `∏ F(∑ A c k z_k)` (product over `c`) multiplies
 the coefficient of `z ^ γ` by `ϖ ^ γ.degree`, the total degree of `γ`. -/

@@ -276,7 +276,8 @@ theorem HCParam.IsKHighest.finite_filtration (hx : l.IsKHighest ρ ν x) [hg : l
       have h_sq : 0 ≤ l ⬝ᵥ l + 2 * (l ⬝ᵥ wordWeight ν w) + wordWeight ν w ⬝ᵥ wordWeight ν w := by
         simpa [dotProduct_comm (wordWeight ν w) l, two_mul, add_assoc, star_trivial] using
           dotProduct_self_star_nonneg (l + wordWeight ν w)
-      grind [dotProduct_add]
+      simp only [N, dotProduct_add]
+      exact Int.ofNat_le.mp (by rw [Int.toNat_of_nonneg (by omega)]; omega)
     exact .of_fg ((fg_span h_fin).of_le h_span)
 
 end HighestVectors
@@ -678,8 +679,9 @@ theorem New.sum_norm_sq_le_sum_re_inner_lie {n : Type} [Fintype n] [DecidableEq 
       mul_le_mul_iff_right₀] using h_NC
   -- On `M 1 ⊖ M 0`, `Ω_K` gains at least `4 n + 2`: `casimirKValue_lowestKType_add_le` gives this
   -- on highest vectors, and `casimirK_bound_of_highest` extends it to all vectors.
-  have hU_stable : ∀ c d : n, ε c = ε d → M 1 ⊓ (M 0)ᗮ ∈ (ρ.E c d).invtSubmodule := by
-    simp_all [← P_eq_zero, M, Module.End.mem_invtSubmodule_iff_forall_mem_of_mem, E_mem_filtration]
+  have hU_stable : ∀ c d : n, ε c = ε d → M 1 ⊓ (M 0)ᗮ ∈ (ρ.E c d).invtSubmodule :=
+    fun c d h _ hv ↦
+      ⟨E_mem_filtration hv.1 h, P_eq_zero.mp (by rw [P_comm c d h, P_eq_zero.mpr hv.2, map_zero])⟩
   have lower : (l.casimirKValue l.lowestKType + 4 * Fintype.card n + 2) * N ≤
       ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d, ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2 := by
     have h_form : ∑ p : n, ∑ q : n, re ⟪P (ρ.E q p y), P (ρ.E q p (ρ.casimirK ε y))⟫_ℂ =
@@ -951,8 +953,10 @@ theorem HCParam.IsKHighest.coeffMap_eq_zero [InnerProductSpace ℂ H] {ρ : GlMo
           simp only [decay, neg_mul, exp_le_one_iff, Left.neg_nonpos_iff]; positivity]
     -- `‖Y v‖ ≤ growth * (R + 1 + s) * ‖v‖`, and `R + 1 + s` is below `m * decay t`
     have h_deriv_lt : |D| * ‖ρ Y v‖ + 1 < (growth + 1) * (m * decay t) * (|D| * ‖v‖ + 1) := by
-      grw [hYv_le, ← h_lt, ← sub_nonneg]
-      simp only [growth]
+      have hYv1 : ‖ρ Y v‖ ≤ growth * (R + 1 + s) * ‖v‖ := by
+        simpa only [growth, mul_right_comm ((card n + 1 : ℝ) ^ 4)] using hYv_le
+      have : 0 ≤ growth := by positivity
+      grw [hYv1, ← h_lt, ← sub_nonneg]
       ring_nf
       positivity
     -- as `s < m` the induction hypothesis bounds `f_v' = f_{Y v}` below the barrier's derivative
