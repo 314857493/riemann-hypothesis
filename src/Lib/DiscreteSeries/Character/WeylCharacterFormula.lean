@@ -404,10 +404,12 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
     _ = (ν' + δ) j := by rw [← h_eq, Function.comp_apply, hj]
     _ < (ν' + δ) i := h_strict hν' (by simpa [hj] using congrFun hw j) hji
 
+omit [DecidableEq n] in
 /-- Let `l` be injective. Every exponent `γ` can be sorted by a permutation `w` that preserves the
 signs `ε`: the exponent `γ ∘ w` is monotone in `l` on each class of `ε`. -/
 lemma exists_perm_comp_eq_and_apply_le_apply {l : HCParam ε} (hl : l.Injective) (γ : n → ℤ) :
     ∃ w : Perm n, ε ∘ w = ε ∧ ∀ a b : n, ε a = ε b → l a ≤ l b → γ (w a) ≤ γ (w b) := by
+  classical
   -- Order the indices by `l` and let `w` make `γ ∘ w` lexicographically least. An inversion
   -- could be removed by a swap, which makes `γ ∘ w` smaller.
   let : LinearOrder n := LinearOrder.lift' l hl
