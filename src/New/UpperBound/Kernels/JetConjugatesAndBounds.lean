@@ -854,6 +854,7 @@ noncomputable def schurGrowthExponent (n n' : Type) [Fintype n] [Fintype n'] {Φ
       log (diagramWeight (rankAt fun _ : Φ ↦ n') κ (τ, i)).factorial +
       diagramWeight (rankAt fun _ : Φ ↦ n') κ (τ, i) * u)) / 2
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Growth of the matrix coefficients `z ↦ y ⬝ᵥ schur κ z *ᵥ ξ` of the Schur matrix of a lift weight
 `κ`. If the conjugate by `σ` of the covector `y` has dual norm at most one for the Gram norm
 `√(weylNormSq ·)`, the conjugated values are at most that norm of the conjugate of `ξ` times
@@ -868,6 +869,7 @@ lemma Parameters.hasConjugateGrowth_schurCoeffPoly {κ : P.Φ s → ℕ → ℕ}
     (ξ : WeylIndex n κ → ℂ) (L : ℕ+) (u : ℝ) :
     HasConjugateGrowth σ (schurCoeffPoly y ξ) (exp u) L (schurGrowthExponent n n' κ L u)
       √(weylNormSq (σ ∘ ξ)) := by
+  classical
   intro z R hz
   have h_fits : FitsRanks (fun _ : P.Φ s ↦ n) (fun _ : P.Φ s ↦ n') κ := hκ.1
   set l : P.Φ s × ℕ →₀ ℕ := diagramWeight (rankAt fun _ : P.Φ s ↦ n') κ
