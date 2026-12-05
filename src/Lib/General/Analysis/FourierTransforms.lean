@@ -124,9 +124,11 @@ include hχ
 lemma apply_ne_zero (i : I) (x : B) : χ i x ≠ 0 := by
   simp [← norm_pos_iff, hχ.norm_eq_one]
 
+/-- The trivial character `χ 0` of a dual family is identically `1`. -/
 lemma zero_apply (x : B) : χ 0 x = 1 :=
   (left_eq_mul₀ (hχ.apply_ne_zero 0 x)).1 (by simpa using hχ.add_left 0 0 x)
 
+/-- The complex conjugate of a character `χ i` of a dual family equals `χ (-i)`. -/
 lemma conj_apply (i : I) (x : B) :
     starRingEnd ℂ (χ i x) = χ (-i) x := by
   rw [← RCLike.inv_eq_conj (hχ.norm_eq_one i x), inv_eq_of_mul_eq_one_left]
