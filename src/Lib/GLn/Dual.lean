@@ -212,11 +212,13 @@ private lemma fillingComplement_injective
 
 variable [Fintype Φ] [DecidableEq Φ]
 
+omit [DecidableEq Φ] in
 /-- For complementary diagrams `κ`, `κ'`, replacing every column by its complement
 (`New.fillingComplement`) is a bijection from the fillings of `κ` to those of `κ'`. -/
 lemma fillingComplement_bijective
     (hκ : ∀ τ : Φ, ∀ h ∈ Ico 1 (rankAt n τ), κ' τ h = κ τ (rankAt n τ - h)) :
     (fillingComplement hκ).Bijective := by
+  classical
   -- It is injective, and so is the map in the other direction; both sets are finite.
   refine (Fintype.bijective_iff_injective_and_card _).2 ⟨fillingComplement_injective hκ,
     le_antisymm ?_ ?_⟩
