@@ -419,8 +419,8 @@ private lemma HasLevelLifts.colLattice_le_termLattice {c : S.Classes} {γ : S.G 
 /-- If the columns of `(finAdeleMatrix p) * a` lie in `S.termLattice c c' γ` and `p` has full rank
 `r` with nonsingular Gram matrix `pᴴ * p`, then `L = saturatedLattice (S.gram_classCoordX₀ c)
 (colSpan p) ⊓ S.termLattice c c' γ` has positive finite index in the saturated lattice `Λ`, and
-`(sublatticeDiscriminant * submoduleIndex L Λ) ^ 2 ≤ genIndex (det (pᴴ * p)) * genIndex (det a) ^ 2`.
--/
+`(sublatticeDiscriminant * submoduleIndex L Λ) ^ 2` is bounded by
+`genIndex (det (pᴴ * p)) * genIndex (det a) ^ 2`. -/
 private lemma sublatticeDiscriminant_mul_submoduleIndex_termLattice_sq_le
     {c c' : S.Classes} {γ : S.G E} {r : ℕ} {p : Matrix 𝔰.κ (Fin r) E}
     (h_rank : finrank E (colSpan p) = r) (h_det : (pᴴ * p).det ≠ 0) {a : GL (Fin r) (𝔸f E)}
