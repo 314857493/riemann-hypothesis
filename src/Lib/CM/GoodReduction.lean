@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.NumberTheory.SUnitsAndClassNumber
+import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Discriminant
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.HalfPeriod
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
@@ -345,21 +346,8 @@ at most one. Otherwise the successor of a point of least norm above one would ha
 still above one. -/
 lemma norm_le_one_of_finite_descent {ι : Type*} [Finite ι] (next : ι → ι) {s s' s₀ : ι → K}
     (h_sum : ∀ c : ι, ‖s c + s' c + s₀ c‖ ≤ 1) (h_dual : ∀ c : ι, ‖s c * s' (next c)‖ ≤ 1)
-    (h_step : ∀ c : ι, s (next c) * s₀ (next c) = -s c) (c : ι) : ‖s c‖ ≤ 1 := by
-  have halve (c : ι) (hc : 1 < ‖s c‖) : ‖s (next c)‖ ^ 2 = ‖s c‖ := by
-    have hs' : ‖s' (next c)‖ ≤ 1 := by
-      nlinarith [norm_mul (s c) (s' (next c)), h_dual c, norm_nonneg (s' (next c))]
-    have h_add : ‖s (next c) + s₀ (next c)‖ ≤ 1 := by
-      simpa [add_right_comm _ (s' _)] using norm_sub_le_one (h_sum (next c)) hs'
-    have h_mul : 1 < ‖s (next c) * s₀ (next c)‖ := by rwa [h_step, norm_neg]
-    rw [IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one h_add h_mul, h_step, norm_neg]
-  by_contra! hc
-  obtain ⟨i, hi, hmin⟩ := Set.exists_min_image {j | 1 < ‖s j‖} (fun j ↦ ‖s j‖)
-    (Set.toFinite _) ⟨c, hc⟩
-  have hsq := halve i hi
-  have hnext : 1 < ‖s (next i)‖ :=
-    lt_of_pow_lt_pow_left₀ 2 (norm_nonneg _) (by rwa [one_pow, hsq])
-  exact (hmin _ hnext).not_gt (hsq ▸ lt_self_pow₀ hnext (by decide : 1 < 2))
+    (h_step : ∀ c : ι, s (next c) * s₀ (next c) = -s c) (c : ι) : ‖s c‖ ≤ 1 :=
+  IsUltrametricDist.norm_le_one_of_step next h_sum h_dual (fun c ↦ by rw [h_step, norm_neg]) c
 
 namespace CMLattice
 variable {d : ℕ} (C : CMLattice d) {D : CMLattice d} {b : ℂ}
