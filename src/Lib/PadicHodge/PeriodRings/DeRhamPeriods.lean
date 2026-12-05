@@ -65,6 +65,8 @@ open Period Ideal WittVector SModEq Ainf
 
 variable {p : ℕ} [ThePrime p]
 
+/-- Applying the Frobenius endomorphism `frobEnd` `n` times to the Teichmüller lift of `x : OFlat`
+raises it to the `p ^ n`-th power. -/
 @[simp]
 lemma iterate_frobEnd_teichmuller (x : OFlat) (n : ℕ) :
     frobEnd^[n] (teichmuller p x) = teichmuller p x ^ p ^ n := by
@@ -381,6 +383,7 @@ lemma thetaBdR_algebraMap_padicAlgCl (x : PadicAlgCl p) : thetaBdR x = .coe' x :
   thetaEquiv.eq_symm_apply.mp
     (AlgHom.congr_fun (exists_adicCompletionEvalOneₐ_comp_eq _).choose_spec x)
 
+/-- Fontaine's map `thetaBdR : B_dR⁺ → ℂ_p` is `G_p`-equivariant. -/
 @[simp]
 lemma thetaBdR_smul (g : Gp p) (x : BdRPlus) : thetaBdR (g • x) = g • thetaBdR x := by
   -- Modulo `xi`, which `thetaBdR` kills, `p ^ n * x` is an element `r` of `Ainf`, and on `Ainf` the
