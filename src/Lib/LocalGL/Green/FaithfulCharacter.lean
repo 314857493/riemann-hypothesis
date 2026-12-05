@@ -63,6 +63,22 @@ private lemma teichmuller_mem_integralClosure [Fact (ringChar k).Prime]
   exact ⟨Polynomial.X ^ Nat.card F - Polynomial.X,
     Polynomial.monic_X_pow_sub (by simp [Finite.one_lt_card]), by simp [← map_pow, h_pow]⟩
 
+/-- The Teichmüller lift gives an injective multiplicative character from `AlgebraicClosure k` to
+the integral closure of `ℤ` in its Witt vectors. -/
+private lemma exists_injective_mulChar_integralClosure [Fact (ringChar k).Prime] :
+    ∃ lift : MulChar (AlgebraicClosure k)
+        (integralClosure ℤ (WittVector (ringChar k) (AlgebraicClosure k))),
+      Injective lift := by
+  let R := integralClosure ℤ (WittVector (ringChar k) (AlgebraicClosure k))
+  let lift : MulChar (AlgebraicClosure k) R :=
+    { (teichmuller (ringChar k)).codRestrict R (teichmuller_mem_integralClosure k) with
+      map_nonunit' := by simp [Subtype.ext_iff] }
+  refine ⟨lift, fun x y h_lift ↦ ?_⟩
+  -- The coefficient `0` of the Teichmüller lift of `x` is `x`.
+  have h_coeff : (teichmuller (ringChar k) x).coeff 0 = (teichmuller (ringChar k) y).coeff 0 :=
+    congrArg (fun w : R ↦ (w : WittVector (ringChar k) (AlgebraicClosure k)).coeff 0) h_lift
+  simpa only [teichmuller_coeff_zero] using h_coeff
+
 /-- The algebraic closure of a finite field has an injective multiplicative character to `ℂ`. -/
 theorem exists_injective_mulChar :
     ∃ T : MulChar (AlgebraicClosure k) ℂ, Injective T := by
@@ -70,19 +86,12 @@ theorem exists_injective_mulChar :
   -- `ℤ` is a domain of characteristic zero, so it embeds in `ℂ`.
   have : Fact (ringChar k).Prime := ⟨CharP.prime_ringChar k⟩
   let R := integralClosure ℤ (WittVector (ringChar k) (AlgebraicClosure k))
-  let lift : MulChar (AlgebraicClosure k) R :=
-    { (teichmuller (ringChar k)).codRestrict R (teichmuller_mem_integralClosure k) with
-      map_nonunit' := by simp [Subtype.ext_iff] }
+  obtain ⟨lift, h_lift⟩ := exists_injective_mulChar_integralClosure k
   let emb : R →ₐ[ℤ] ℂ := IsAlgClosed.lift
   -- The kernel of `emb` is a prime of `R` lying over `(0)`, and `R` is integral over `ℤ`.
   have h_emb : Injective emb :=
     (injective_iff_ker_eq_bot emb).2 (Ideal.eq_bot_of_liesOver_bot ℤ (Ideal.comap emb ⊥))
-  refine ⟨lift.ringHomComp emb.toRingHom, fun x y h ↦ ?_⟩
-  -- The coefficient `0` of the Teichmüller lift of `x` is `x`.
-  have h_lift : lift x = lift y := h_emb h
-  have h_coeff : (teichmuller (ringChar k) x).coeff 0 = (teichmuller (ringChar k) y).coeff 0 :=
-    congrArg (fun w : R ↦ (w : WittVector (ringChar k) (AlgebraicClosure k)).coeff 0) h_lift
-  simpa only [teichmuller_coeff_zero] using h_coeff
+  exact ⟨lift.ringHomComp emb.toRingHom, fun _ _ h ↦ h_lift (h_emb h)⟩
 
 /-- For a finite field `k` the character `faithfulChar k`, chosen among the multiplicative
 characters from the algebraic closure of `k` to `ℂ`, is injective, so it is faithful
