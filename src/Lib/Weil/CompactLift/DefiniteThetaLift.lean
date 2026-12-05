@@ -244,6 +244,30 @@ lemma New.exists_smul_schurCoeffPoly_eq_jointHarmonic {E : Type} [Field E] [CMTy
   simp only [jointHarmonic, hu, M, map_prod, eval_rename, Function.comp_def, smul_eq_C_mul,
     map_mul, eval_C, prod_mul_distrib, map_pow, det_transpose]
 
+/-- The rescaled coefficient `β / c ^ boxes κ (card n')` relating the harmonic and algebraic
+theta lifts at jet scale `c`. -/
+private noncomputable abbrev New.liftScale {E : Type} [Field E] [CMType E] (n' : Type) [Fintype n']
+    (κ : InfinitePlace E → ℕ → ℕ) (β c : ℂ) : ℂ :=
+  β / c ^ boxes κ (card n')
+
+/-- The Schwartz vector obtained by pairing `jointHarmonic ea eb l l' 1 1` with the finite datum
+`f`. -/
+private noncomputable abbrev New.jointHarmonicVec {E : Type} [Field E] [CMType E]
+    [DecidableEq n] [DecidableEq n'] [WeilData E] (ea eb : InfinitePlace E → ℤ)
+    (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ)
+    (f : ((stdSpace E n).hom (stdSpace E n')).finitePart) :
+    𝒮 ((stdSpace E n).hom (stdSpace E n')) :=
+  integrated ((stdSpace E n).hom (stdSpace E n')) (jointHarmonic ea eb l l' 1 1) f
+
+/-- The theta function of `jointHarmonicVec ea eb l l' f` in the first variable, with second
+variable `(y, z)`. -/
+private noncomputable abbrev New.jointHarmonicTheta {E : Type} [Field E] [CMType E]
+    [DecidableEq n] [DecidableEq n'] [WeilData E] (ea eb : InfinitePlace E → ℤ)
+    (l : InfinitePlace E → n → ℤ) (l' : InfinitePlace E → n' → ℤ) (a b : AutChar E)
+    (f : ((stdSpace E n).hom (stdSpace E n')).finitePart)
+    (y : GInf E (1 : n' → ℤˣ)) (z : Gf E n') (g : G E (1 : n → ℤˣ)) : ℂ :=
+  θ _ (pairWeil (stdSpace E n) (stdSpace E n') a b (g, y, z) (jointHarmonicVec ea eb l l' f))
+
 /-- The linear form `d • gramForm (highestVector κ l') ∘ₗ conjWeylRep κ ea y⁻¹` on the target
 Weyl space `WeylIndex n' κ → ℂ`. -/
 private noncomputable abbrev New.liftGramForm {E : Type} [Field E] [CMType E] [DecidableEq n']
@@ -252,9 +276,8 @@ private noncomputable abbrev New.liftGramForm {E : Type} [Field E] [CMType E] [D
   d • gramForm (highestVector κ l') ∘ₗ conjWeylRep κ ea y⁻¹
 
 /-- When `jointHarmonic ea eb l l' 1 1` is `β` times `schurCoeffPoly` at the two highest vectors,
-the theta function of `(jointHarmonic) ⊗ f` at `((x, g), (y, z))` equals the matrix coefficient
-`liftGramForm κ l' ea (β / c ^ boxes κ (card n')) y` applied to `(thetaKernel hκ c ha hb K).jetMap`
-at `conjWeylRep κ ec x (highestVector κ l)`. -/
+`jointHarmonicTheta` at `(x, g)` equals `liftGramForm κ l' ea (liftScale n' κ β c) y` applied to
+`(thetaKernel hκ c ha hb K).jetMap` at `conjWeylRep κ ec x (highestVector κ l)`. -/
 private lemma New.theta_pairWeil_jointHarmonic_eq {E : Type} [Field E] [CMType E]
     {κ : InfinitePlace E → ℕ → ℕ} {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → n' → ℤ}
     {ea eb ec : InfinitePlace E → ℤ} [DecidableEq n'] [DecidableEq n] [WeilData E]
@@ -265,36 +288,32 @@ private lemma New.theta_pairWeil_jointHarmonic_eq {E : Type} [Field E] [CMType E
     (ha : a.HasWeight ea ψ) (hb : b.HasWeight eb ψ') (K : Subgroup (Gf E n)) [IsLevel K]
     (f : ((stdSpace E n).hom (stdSpace E n')).finitePart)
     (x : GInf E (1 : n → ℤˣ)) (g : Gf E n) (y : GInf E (1 : n' → ℤˣ)) (z : Gf E n') :
-    θ ((stdSpace E n).hom (stdSpace E n'))
-        (pairWeil (stdSpace E n) (stdSpace E n') a b ((x, g), y, z)
-          (integrated ((stdSpace E n).hom (stdSpace E n')) (jointHarmonic ea eb l l' 1 1) f)) =
-      (liftGramForm κ l' ea (β / c ^ boxes κ (card n')) y ∘ₗ
+    jointHarmonicTheta ea eb l l' a b f y z (x, g) =
+      (liftGramForm κ l' ea (liftScale n' κ β c) y ∘ₗ
         (thetaKernel hκ c ha hb K).jetMap ((thetaKernel hκ c ha hb K).ω (g, z) f))
         (conjWeylRep κ ec x (highestVector κ l)) := by
   have h_th := theta_pairWeil_schurCoeffPoly hκ c ha hb x g y z
     (highestVector κ l' ᵥ* weylGramOver) (highestVector κ l) f
-  have h_val : θ ((stdSpace E n).hom (stdSpace E n'))
-      (pairWeil (stdSpace E n) (stdSpace E n') a b ((x, g), y, z)
-        (integrated ((stdSpace E n).hom (stdSpace E n')) (jointHarmonic ea eb l l' 1 1) f)) =
+  have h_val : jointHarmonicTheta ea eb l l' a b f y z (x, g) =
       β * ((stdSpace E n).hom (stdSpace E n')).θ
         (pairWeil (stdSpace E n) (stdSpace E n') a b ((x, g), y, z)
           (integrated ((stdSpace E n).hom (stdSpace E n'))
             (Fock.polyVector (realSigns E (homSigns 1 1))
               (schurCoeffPoly (highestVector κ l' ᵥ* weylGramOver) (highestVector κ l))) f)) := by
-    simp only [← hβ, LinearMap.map_smul, ContinuousLinearMap.map_smul, _root_.smul_apply,
-      smul_eq_mul]
+    simp only [jointHarmonicTheta, jointHarmonicVec, ← hβ, LinearMap.map_smul,
+      ContinuousLinearMap.map_smul, _root_.smul_apply, smul_eq_mul]
   have h_rhs :
-      (liftGramForm κ l' ea (β / c ^ boxes κ (card n')) y ∘ₗ
+      (liftGramForm κ l' ea (liftScale n' κ β c) y ∘ₗ
         (thetaKernel hκ c ha hb K).jetMap ((thetaKernel hκ c ha hb K).ω (g, z) f))
         (conjWeylRep κ ec x (highestVector κ l)) =
-      (β / c ^ boxes κ (card n')) * (highestVector κ l' ᵥ* weylGramOver ⬝ᵥ
+      liftScale n' κ β c * (highestVector κ l' ᵥ* weylGramOver ⬝ᵥ
         conjWeylRep κ ea y⁻¹ (schurJet κ (jetSeries ((stdSpace E n).hom (stdSpace E n')) c
           (pairWeil (stdSpace E n) (stdSpace E n') a b ((1, g), 1, z) f)) *ᵥ
             conjWeylRep κ ec x (highestVector κ l))) := by
     simp only [liftGramForm, thetaKernel, LinearMap.comp_apply, LinearMap.smul_apply, smul_eq_mul,
       gramForm_apply, star_highestVector, dotProduct_mulVec, pairWeilFinite]
     rfl
-  rw [h_val, h_rhs, ← h_th, ← mul_assoc, div_mul_cancel₀ _ (pow_ne_zero _ hc)]
+  rw [h_val, h_rhs, ← h_th, liftScale, ← mul_assoc, div_mul_cancel₀ _ (pow_ne_zero _ hc)]
 
 /-- The harmonic theta lift is a multiple of the algebraic lift. Let the weight `(κ, ec)` of rank
 `n` go up to rank `n'` along `eb`, let `l`, `l'` be the parameters (twice the Harish-Chandra
@@ -321,15 +340,15 @@ lemma New.exists_lift_ofAlgForm_eq_smul {E : Type} [Field E] [CMType E]
   -- theta function is a matrix coefficient in the real variable, and
   -- `integral_mul_eq_classIntegral` turns the integral into a mean over the finite points.
   obtain ⟨β, hβ⟩ := exists_smul_schurCoeffPoly_eq_jointHarmonic hl hl' hκ
-  let d : ℂ := β / c ^ boxes κ (card n')
+  let d : ℂ := liftScale n' κ β c
   -- The factor `(card (WeylIndex n κ))⁻¹` comes from `integral_mul_eq_classIntegral`.
   refine ⟨d / card (WeylIndex n κ), fun {a b ψ ψ'} ha hb K _ f φ ↦ ?_⟩
   set k : Kernel n n' κ ec ea K ((stdSpace E n).hom (stdSpace E n')).finitePart :=
     thetaKernel hκ c ha hb K with hk
   ext ⟨y, z⟩
   -- The theta function `Θ` of the first variable is automorphic, as `f` has a level `J`.
-  let Φ := integrated ((stdSpace E n).hom (stdSpace E n')) (jointHarmonic ea eb l l' 1 1) f
-  let Θ (g : G E 1) : ℂ := θ _ (pairWeil (stdSpace E n) (stdSpace E n') a b (g, y, z) Φ)
+  let Φ := jointHarmonicVec ea eb l l' f
+  let Θ : G E 1 → ℂ := jointHarmonicTheta ea eb l l' a b f y z
   obtain ⟨J, J', hJ⟩ : ∃ (J : OpenSubgroup (Gf E n)) (J' : OpenSubgroup (Gf E n')),
       ∀ g ∈ J, ∀ g' ∈ J', pairWeil (stdSpace E n) (stdSpace E n') a b ((1, g), 1, g') f = f :=
     exists_level_pairWeil a b f.property
