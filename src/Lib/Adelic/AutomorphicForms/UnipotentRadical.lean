@@ -386,9 +386,11 @@ noncomputable def radicalElem (J T : Matrix n n R) : Matrix n n R :=
 -- In this namespace `simp` unfolds `New.Reduction.radicalElem`.
 attribute [scoped simp] radicalElem
 
+omit [DecidableEq n] in
 /-- If `J` is hermitian and `aᴴ J w = 0`, then `aᴴ J w z = 0` and `wᴴ J a z = 0` for all `z`. -/
 lemma form_mul_eq_zero (hJ : Jᴴ = J) {w : Matrix n n R} (hw : aᴴ * (J * w) = 0)
     (z : Matrix n n R) : aᴴ * (J * (w * z)) = 0 ∧ wᴴ * (J * (a * z)) = 0 := by
+  classical
   have hw_adj : wᴴ * (J * a) = 0 := gram_eq_zero_symm hJ hw
   simp [← mul_assoc, hw, hw_adj]
 
