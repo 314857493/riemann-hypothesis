@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Algebra.Order.Star.Int
+import TauCeti.LinearAlgebra.Matrix.GramSize.Lengths
 public import New.Spanning.Frames.Lengths
 
 /-!
@@ -221,25 +222,19 @@ size i + 4. Size i means entries in `S.ofSize i`, for the scale L of `S`. -/
 lemma GaugesDifferLe.hasMatrixSize_sub_one (hr_star : star r.val = r)
     (h : S.GaugesDifferLe r g (g * x) 0 i) :
     S.HasMatrixSize (i + 4) (r⁻¹.val • ((x : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) - 1)) := by
-  -- On the whole space a class has one lift, so the columns of g give those of (1 - x⁻¹) / r. The
-  -- matrix (x - 1) / r is the adjoint, for the form, of N = (x⁻¹ - 1) / r.
-  set N : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A := r⁻¹.val • (x⁻¹.val.val - 1) with hN
-  have h_col (k n : 𝔰.BesselIndex) : N n k ∈ S.ofSize i := by
-    set ω : 𝔰.BesselIndex → A := g.val.val *ᵥ Pi.single k 1 with hω
-    have hω_len : S.LengthLeAt g 0 ω := lengthLeAt_mulVec_iff.mpr (single_mem_vecsOfSize k)
-    obtain ⟨ω', h_congr, h_agree⟩ : S.AgreesModulo r g (g * x) 0 (0 + i) ω :=
-      h 0 ω (fun b hb ↦ absurd hb b.val.not_lt_zero) hω_len
-    obtain rfl : ω = ω' := funext fun m ↦ (h_congr m (Nat.zero_le _)).symm
-    have h_entry : N n k = -(r⁻¹.val • (g⁻¹.val.val *ᵥ ω - (g * x)⁻¹.val.val *ᵥ ω)) n := by
-      simp only [hN, hω, mulVec_mulVec]
-      simp [mul_sub, Matrix.mul_assoc]
-    rw [h_entry, ← zero_add i]
-    exact neg_mem_ofSize (h_agree n)
-  have h_adj : T.splitGram * (r⁻¹.val • (x.val.val - 1)) = Nᴴ * T.splitGram := by
-    have h_inv : T.splitGram * x.val.val = x⁻¹.val.valᴴ * T.splitGram := by
-      simpa only [inv_inv] using U.form_mul_inv_eq x⁻¹
-    simp [hN, hr_star, ← inverse_star_unit, h_inv, mul_sub, Matrix.sub_mul]
-  exact fun a b ↦ adjoint_apply_mem_ofSize h_adj a b fun n _ k ↦ h_col k n
+  -- At level zero the flag span is trivial and each class has a unique lift.
+  have h_lengths : S.toGramSize.LengthsDifferLe (fun _ ↦ 0) 0 r g.val (g * x).val i := by
+    apply TauCeti.GramSize.lengthsDifferLe_iff.mpr
+    intro k ω _ hω
+    obtain ⟨ω', h_congr, h_agree⟩ :=
+      h k ω (fun b hb ↦ (Nat.not_lt_zero b.val hb).elim)
+        (S.toGramSize.mem_vecsOfSize.mp (TauCeti.GramSize.lengthLeAt_iff.mp hω))
+    have h_eq : ω' = ω := funext fun a ↦ h_congr a (Nat.zero_le _)
+    subst ω'
+    exact TauCeti.GramSize.agreesWithLift_iff.mpr
+      ⟨ω, by simp, S.toGramSize.mem_vecsOfSize.mpr h_agree⟩
+  exact S.toGramSize.mem_matsOfSize.mp
+    (h_lengths.smul_sub_one_mem_matsOfSize IsHermitianUnit.isUnit x.property hr_star)
 
 omit [IsHermitianUnit T.splitGram] in
 /-- Let `ϱ = 𝔰.ϱ` be the number of hyperbolic pairs `e_b, e*_b` (indexed by `inl b` and
