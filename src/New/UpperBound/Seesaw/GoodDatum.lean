@@ -537,6 +537,27 @@ lemma exists_isAdmissibleCombination_evaluatedDatum {i : ℕ} (hi : i ≤ D.ϱ) 
     (D.absNorm_pow_mul_card_dvd_residueMatrixCount_pow hi)
     fun _ ↦ by simp
 
+/-- Rescaling each factor `gluedTranslate` at step `i` by `C i` and taking the pure tensor over
+`i ≤ D.ϱ` equals a scalar multiple of `D.gluedVacuum t`, after dividing out the vacuum-scale powers
+relating the integral vacuum to the vacuum. -/
+private lemma exists_pure_smul_gluedTranslate_eq_smul_gluedVacuum (C : ℕ → ℂ) :
+    ∃ c : ℂ, ∀ t : D.Translations,
+      pure (fun i ↦ C i • gluedTranslate D.N D.piNPlaces (t (2 * i), t (2 * i + 1))) (D.ϱ + 1) =
+        c • D.gluedVacuum t := by
+  -- `translateDatum t j` translates the integral vacuum, which is `κ j` times the vacuum.
+  let κ (j : ℕ) : ℂ := P.vacuumScale D.towerExp ^ Fintype.card (D.X (j + 1) × D.X j)
+  have h_datum (t : D.Translations) (j : ℕ) : D.translateDatum t j =
+      κ j • (D.homX j).heisenbergFinPart (t j) ⟨vacElem _, vacElem_mem_finitePart⟩ :=
+    ((D.homX j).heisenbergFinPart (t j)).map_smul (κ j) ⟨vacElem _, vacElem_mem_finitePart⟩
+  let c (i : ℕ) : ℂ := C i / (κ (2 * i) * κ (2 * i + 1))
+  have h_factor (t : D.Translations) (i : ℕ) :
+      C i • gluedTranslate D.N D.piNPlaces (t (2 * i), t (2 * i + 1)) =
+        c i • D.gluedDoubleLiftDatum (D.translateDatum t) i := by
+    have h_const : c i * (κ (2 * i) * κ (2 * i + 1)) = C i := div_mul_cancel₀ _ (by simp [κ])
+    simp only [gluedTranslate, gluedDoubleLiftDatum, h_datum, smul_tmul_smul, map_smul,
+      smul_smul, h_const]
+  exact ⟨∏ i ∈ range (D.ϱ + 1), c i, fun t ↦ pure_smul _ c _ fun i _ ↦ h_factor t i⟩
+
 /-- The chain of spaces `Y j = D.spaceY j` ends at `j = D.m = 2 D.ϱ + 2`. There is a constant `C`
 with the following property. Let `ϑ` be a tame character of `U(1)(𝔸)`, with tame part supported on
 the finite set of places `ϑ.Q`, let `q = ϑ.normQ` be the product of their norms, and let the points
@@ -555,35 +576,16 @@ lemma exists_isAdmissibleCombination_gluedVacuum :
           (pure (evaluatedDatum ϑ y) (D.ϱ + 1)) := by
   -- Tensor the combinations of the pairs, and divide each constant by the factors `κ` that relate
   -- the integral vacuum to the vacuum.
-  let glued (i : ℕ) (t : D.Translations) :
-      (D.homX (2 * i)).finitePart ⊗[ℂ] (D.homX (2 * i + 1)).finitePart :=
-    gluedTranslate D.N D.piNPlaces (t (2 * i), t (2 * i + 1))
   choose! C hC using fun (i : ℕ) (hi : i ≤ D.ϱ) ↦ D.exists_isAdmissibleCombination_evaluatedDatum hi
-  -- `translateDatum t j` translates the integral vacuum, which is `κ j` times the vacuum.
-  let κ (j : ℕ) : ℂ := P.vacuumScale D.towerExp ^ Fintype.card (D.X (j + 1) × D.X j)
-  have h_datum (t : D.Translations) (j : ℕ) : D.translateDatum t j =
-      κ j • (D.homX j).heisenbergFinPart (t j) ⟨vacElem _, vacElem_mem_finitePart⟩ :=
-    ((D.homX j).heisenbergFinPart (t j)).map_smul (κ j) ⟨vacElem _, vacElem_mem_finitePart⟩
-  let c (i : ℕ) : ℂ := C i / (κ (2 * i) * κ (2 * i + 1))
-  have h_factor (t : D.Translations) (i : ℕ) :
-      C i • glued i t = c i • D.gluedDoubleLiftDatum (D.translateDatum t) i := by
-    have h_const : c i * (κ (2 * i) * κ (2 * i + 1)) = C i := div_mul_cancel₀ _ (by simp [κ])
-    simp only [glued, gluedTranslate, gluedDoubleLiftDatum, h_datum, smul_tmul_smul, map_smul,
-      smul_smul, h_const]
-  have h_pure (t : D.Translations) : pure (fun i ↦ C i • glued i t) (D.ϱ + 1) =
-      (∏ i ∈ range (D.ϱ + 1), c i) • D.gluedVacuum t :=
-    pure_smul _ c _ fun i _ ↦ h_factor t i
+  obtain ⟨c, h_pure⟩ := D.exists_pure_smul_gluedTranslate_eq_smul_gluedVacuum C
   have h_den : (D.residueMatrixCount ^ 4) ^ (D.ϱ + 1) = D.residueMatrixCount ^ (2 * D.m) := by
     rw [← pow_mul, D.m_eq_two_mul_varrho_add_two]
     ring
-  refine ⟨∏ i ∈ range (D.ϱ + 1), c i, fun ϑ y hy ↦ ?_⟩
-  have h_tensor :
-      IsAdmissibleCombination (fun t : D.Translations ↦ pure (fun i ↦ C i • glued i t) (D.ϱ + 1))
-        (admissibleTranslations ϑ.normQ) ϑ.normQ ((D.residueMatrixCount ^ 4) ^ (D.ϱ + 1)) (ϑ.Q = ∅)
-        (|1| ^ (D.ϱ + 1)) (pure (evaluatedDatum ϑ y) (D.ϱ + 1)) :=
-    .pure (v := fun i x ↦ C i • gluedTranslate D.N D.piNPlaces x)
-      (A := fun j ↦ translations (D.X (j + 1) × D.X j) ϑ.normQ (star (D.piM : 𝔸f D.E)))
-      (D.residueMatrixCount ^ 4) 1 (D.ϱ + 1) fun i hi ↦ hC i (Nat.le_of_lt_succ hi) ϑ y hy
-  simpa only [h_pure, h_den, abs_one, one_pow] using h_tensor
+  refine ⟨c, fun ϑ y hy ↦ ?_⟩
+  have h_tensor := IsAdmissibleCombination.pure
+    (v := fun i x ↦ C i • gluedTranslate D.N D.piNPlaces x)
+    (A := fun j ↦ translations (D.X (j + 1) × D.X j) ϑ.normQ (star (D.piM : 𝔸f D.E)))
+    (D.residueMatrixCount ^ 4) 1 (D.ϱ + 1) fun i hi ↦ hC i (Nat.le_of_lt_succ hi) ϑ y hy
+  simpa only [admissibleTranslations, h_pure, h_den, abs_one, one_pow] using h_tensor
 
 end New.Data
