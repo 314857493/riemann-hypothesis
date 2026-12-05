@@ -309,6 +309,52 @@ private lemma sum_coeff_smul_eq_mul_of_eval_one {A : Type*} [CommRing A] [Algebr
           r • ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • v' j) := by
         simp [← mul_sum, ← sum_smul, h_coeff, aeval_eq_sum_range, sum_mul, smul_sum, -nsmul_eq_mul]
 
+/-- If `d` is a tame chart for a group `Γ` over `G_p` (for a prime `p`, with structure map
+`toGp`) with coordinate `z = d.z` and tame generator `s = d.tameGen`, `S` is a pairing side over
+a coefficient ring `O`, and `Q` is a polynomial over `ℤ_p` killing
+`linearFrob S.extensionLattice.ρ s 0`, then for any letter `i`, element `c` of `S.paramLattice`,
+scalars `m, b ∈ A_inf`, and `x ∈ S.extensionLattice.stdOrdersPart 0 i` satisfying
+`S.projTrivial.wittMap x = m • S.constantAt i c` and
+`∑ j ∈ range (Q.natDegree + 1), Q.coeff j • (toGp (s ^ j) • m) = z * b`, there exists
+`y ∈ S.extensionLattice.withOrders i (stdOrders 0)` with
+`S.projTrivial.wittMap y = b • S.constantAt i c`. -/
+private lemma exists_withOrders_wittMap_eq_of_sum_smul {O : d.Coeffs} {Q : ℤ_[p][X]}
+    {S : d.PairingSide O}
+    (hQ_kills : aeval (linearFrob S.extensionLattice.ρ d.tameGen 0) Q = 0)
+    {i : d.Letter} {c : S.paramLattice.Carrier} {m b : Ainf}
+    {x : S.extensionLattice.Ambient} (hx_std : x ∈ S.extensionLattice.stdOrdersPart 0 i)
+    (hx_proj : S.projTrivial.wittMap x = m • S.constantAt i c)
+    (h_sum : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • (toGp (d.tameGen ^ j) • m) = d.z * b) :
+    ∃ y ∈ S.extensionLattice.withOrders i (stdOrders 0),
+      S.projTrivial.wittMap y = b • S.constantAt i c := by
+  obtain ⟨hx_loc, hx_exp⟩ := hx_std
+  have hx : x ∈ S.extensionLattice.kisinModule :=
+    ⟨frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx_exp).1, hx_loc.2⟩
+  -- `z • y` is the image of `x` under `Q(s)`.
+  obtain ⟨y, hy, hzy⟩ := exists_z_smul_eq_sum_tameGen hQ_kills hx
+  -- `s ^ j` fixes the constant `c`, so it acts on the projection through `m`.
+  have h_act (j : ℕ) :
+      S.trivialLattice.letterProj i (S.projTrivial.wittMap (FrobGroup.inr (d.tameGen ^ j) • x)) =
+        (toGp (d.tameGen ^ j) • m) • S.constantAt i c := by
+    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c := by
+      simp [constantAt, smul_letterProj (m := inr _) (d.fixesLambda_tameGen_pow j _), -map_pow]
+    have h_letter : S.trivialLattice.letterProj i (S.constantAt i c) = S.constantAt i c :=
+      mem_letterPart_iff_letterProj.1 letterProj_mem_letterPart
+    simp [hx_proj, frobGroup_smul_smul, h_fix, h_letter, -map_pow]
+  refine ⟨S.extensionLattice.letterProj i y, letterProj_mem_withOrders (frobKisinAinf_zero.ge hy),
+    ?_⟩
+  -- Cancel `z`, which is a unit of `W(C^♭)`.
+  suffices h : d.z.val • S.projTrivial.wittMap (S.extensionLattice.letterProj i y) =
+      d.z.val • b • S.constantAt i c from
+    (isUnit_algebraMap_wittCFlat_of_not_p_dvd d.not_p_dvd_z).smul_left_cancel.1
+      (by simpa using h)
+  calc d.z.val • S.projTrivial.wittMap (S.extensionLattice.letterProj i y)
+      = S.trivialLattice.letterProj i (S.projTrivial.wittMap (d.z.val • y)) := by simp
+    _ = (∑ j ∈ range (Q.natDegree + 1), Q.coeff j • (toGp (d.tameGen ^ j) • m)) •
+          S.constantAt i c := by
+      simp only [hzy, map_sum, LinearMap.map_smul_of_tower, h_act, sum_smul, smul_assoc]
+    _ = d.z.val • b • S.constantAt i c := by simp [h_sum, mul_smul, -map_pow]
+
 /-- Let `d` be a tame chart. It gives a coordinate `z = d.z ∈ A_inf` and a tame generator `s`, an
 element of inertia that multiplies `z` by the constant
 `ξ = d.tameMultiplier ∈ W(𝔽_{p^f}) = WittFq d.f`. Let `Ỹ` be the extension of `C` by `Y` given by
@@ -328,7 +374,8 @@ lemma aeval_tameMultiplier_pow_mul_mem_liftIdeal {O : d.Coeffs} {Q : ℤ_[p][X]}
     {r t k : ℕ} {i : d.Letter} (h_mem : p ^ t * d.z.val ^ (k + 1) ∈ S.liftIdeal r 0 i) :
     algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q) * (p ^ t * d.z.val ^ k) ∈
       S.liftIdeal r 0 i := by
-  -- Lift `(p ^ t * z ^ (k + 1) - r * u) * c` to the extension, apply `Q(s)` and divide by `z`.
+  -- Lift `(p ^ t * z ^ (k + 1) - r * u) * c` to the extension and divide by `z` via
+  -- `exists_withOrders_wittMap_eq_of_sum_smul`.
   obtain ⟨u, hu⟩ := S.exists_lift_of_mem_liftIdeal (f := p ^ t * d.z ^ (k + 1)) h_mem
   -- Write `u = w + z * v` with `w ∈ Λ`; then `s ^ j` sends `u` to `w + ξ ^ j * z * s ^ j v`.
   obtain ⟨w, v, rfl⟩ := d.exists_eq_const_add_z_mul u
@@ -340,43 +387,22 @@ lemma aeval_tameMultiplier_pow_mul_mem_liftIdeal {O : d.Coeffs} {Q : ℤ_[p][X]}
   let b : Ainf :=
     algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q) * (p ^ t * d.z.val ^ k) -
       r • ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • v' j
+  -- `s ^ j` fixes `w` and multiplies `z` by `ξ ^ j`.
+  have h_scalar (j : ℕ) : toGp (d.tameGen ^ j) •
+      (p ^ t * d.z ^ (k + 1) - r • (algebraMap (WittFq d.f) d.S w + d.z * v)).val = a j := by
+    have hz : toGp (d.tameGen ^ j) • d.z.val = ξ ^ j * d.z := by
+      simpa [ξ, -map_pow, ← map_pow (algebraMap (WittFq d.f) Ainf)] using
+        d.tameGen_pow_smul_z j
+    simp [a, v', w', -map_pow, hz, fixesLambda_tameGen_pow, smul_sub, mul_assoc, mul_comm]
   -- The terms in `w` cancel because `Q(1) = 0`.
   have h_sum : ∑ j ∈ range (Q.natDegree + 1), Q.coeff j • a j = d.z * b := by
     simpa [a, b, ξ, aeval_eq_sum_range, algebraMap.smul, -nsmul_eq_mul] using
       sum_coeff_smul_eq_mul_of_eval_one hQ_one ξ d.z.val w' v' r t k
   refine mem_liftIdeal_iff.2 ⟨∑ j ∈ range (Q.natDegree + 1), Q.coeff j • v' j, fun c ↦ ?_⟩
-  obtain ⟨x, ⟨hx_loc, hx_exp⟩, hx_proj⟩ := hu _ (constantAt_mem_stdOrdersPart c)
-  have hx : x ∈ S.extensionLattice.kisinModule :=
-    ⟨frobKisinAinf_zero.le (mem_withOrders_stdOrders_iff.1 hx_exp).1, hx_loc.2⟩
-  -- `z • y` is the image of `x` under `Q(s)`.
-  obtain ⟨y, hy, hzy⟩ := exists_z_smul_eq_sum_tameGen hQ_kills hx
-  -- `s ^ j` fixes the constant `c` and `w`, and multiplies `z` by `ξ ^ j`.
-  have h_act (j : ℕ) :
-      S.trivialLattice.letterProj i (S.projTrivial.wittMap (FrobGroup.inr (d.tameGen ^ j) • x)) =
-        a j • S.constantAt i c := by
-    have h_fix : FrobGroup.inr (d.tameGen ^ j) • S.constantAt i c = S.constantAt i c := by
-      simp [constantAt, smul_letterProj (m := inr _) (d.fixesLambda_tameGen_pow j _), -map_pow]
-    have hz : toGp (d.tameGen ^ j) • d.z.val = ξ ^ j * d.z := by
-      simpa [ξ, -map_pow, ← map_pow (algebraMap (WittFq d.f) Ainf)] using
-        d.tameGen_pow_smul_z j
-    have h_scalar : toGp (d.tameGen ^ j) •
-        (p ^ t * d.z ^ (k + 1) - r • (algebraMap (WittFq d.f) d.S w + d.z * v)).val = a j := by
-      simp [a, v', w', -map_pow, hz, fixesLambda_tameGen_pow, smul_sub, mul_assoc, mul_comm]
-    have h_letter : S.trivialLattice.letterProj i (S.constantAt i c) = S.constantAt i c :=
-      mem_letterPart_iff_letterProj.1 letterProj_mem_letterPart
-    simp [hx_proj, frobGroup_smul_smul, h_fix, ← h_scalar, h_letter, -map_pow]
-  refine ⟨S.extensionLattice.letterProj i y, letterProj_mem_withOrders (frobKisinAinf_zero.ge hy),
-    ?_⟩
-  -- Cancel `z`, which is a unit of `W(C^♭)`.
-  suffices h : d.z.val • S.projTrivial.wittMap (S.extensionLattice.letterProj i y) =
-      d.z.val • b • S.constantAt i c from
-    (isUnit_algebraMap_wittCFlat_of_not_p_dvd d.not_p_dvd_z).smul_left_cancel.1
-      (by simpa [b] using h)
-  calc d.z.val • S.projTrivial.wittMap (S.extensionLattice.letterProj i y)
-      = S.trivialLattice.letterProj i (S.projTrivial.wittMap (d.z.val • y)) := by simp
-    _ = (∑ j ∈ range (Q.natDegree + 1), Q.coeff j • a j) • S.constantAt i c := by
-      simp only [hzy, map_sum, LinearMap.map_smul_of_tower, h_act, sum_smul, smul_assoc]
-    _ = d.z.val • b • S.constantAt i c := by simp [h_sum, mul_smul]
+  obtain ⟨x, hx_std, hx_proj⟩ := hu _ (constantAt_mem_stdOrdersPart c)
+  -- Transfer the lift of `(p ^ t * z ^ (k + 1) - r * u) * c` to a lift of `b * c`.
+  exact exists_withOrders_wittMap_eq_of_sum_smul hQ_kills hx_std hx_proj
+    (by simpa only [h_scalar] using h_sum)
 
 /-- Let `Γ` be a group over `G_p = Gal(ℚ̄_p/ℚ_p)`. Let `d` be a tame chart for it: a coordinate
 `z ∈ A_inf` of exponent `e` prime to `p`, with an element `s` of inertia that multiplies `z` by a

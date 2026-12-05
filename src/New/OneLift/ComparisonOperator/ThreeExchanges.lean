@@ -884,7 +884,7 @@ lemma exists_mul_thirdExchangeLeftSide_eq_choiceFn : ∃ (C : ℂ) (c : D.Twist 
     rw [← integral_carrierForm_mul_eq_card_mul_choiceFn ϑ]
     refine mul_stdClassSum_eq_integral_mul_modKernel _ (enlargedSpace j) (h_tame ϑ).1
       (h_carrier (h_tame ϑ))
-      (invariantTraceChar_mul ϑ j i.matrix) (K := thirdExchangeKernel ϑ j i g) fun Φ Ψ hΦΨ h' ↦ ?_
+      (invariantTraceChar_mul ϑ j i.matrix) (K := thirdExchangeKernel ϑ j i g) fun Φ Ψ hΦΨ _ ↦ ?_
     rw [← matchedPoly_constantRows, eq_div_of_mul_eq'' (firstFactorChar_mul_upsilonU1_pow ϑ j)]
     exact h_third (h_tame₃ ϑ) (constantRows j i.rowChoice (D.shortRows i.rowChoice)) hΦΨ _ _
 
@@ -1171,7 +1171,7 @@ lemma exists_choiceFn_eq_mul_kernelClassSum (i : ChoiceIndex j) :
     ∃ c : ℂ, choiceFn j i = fun g : New.G D.E (D.signsW j) ↦
       c * kernelClassSum (D.descentPair (1 : D.Twist) j) (firstFactorChar (1 : D.Twist) j) i.matrix
         (.trans .inl .inl) (leftSideSeries (1 : D.Twist) j i) g := by
-  obtain ⟨C, c, h_third⟩ := exists_mul_thirdExchangeLeftSide_eq_choiceFn j
+  obtain ⟨_, c, h_third⟩ := exists_mul_thirdExchangeLeftSide_eq_choiceFn j
   refine ⟨c 1, funext fun g ↦ ?_⟩
   rw [← (h_third 1).2 i g, thirdExchangeLeftSide_eq_kernelClassSum 1 j i.matrix.one_mul]
 
@@ -1180,7 +1180,7 @@ is automorphic of level `D.piM ^ 2` and rapidly decreasing. -/
 lemma mul_choiceFn_mem_rapidOfLevel (F : D.goodForms (D.spaceW j)) (i : ChoiceIndex j) :
     (F : New.G D.E (D.signsW j) → ℂ) * choiceFn j i ∈ rapidOfLevel (D.spaceW j) (D.piM ^ 2) := by
   -- `𝖥_i` is a finite combination of kernels of `(W_j, V″)` with data modulo `ϖ²`.
-  obtain ⟨c, h_series⟩ := exists_choiceFn_eq_mul_kernelClassSum i
+  obtain ⟨_, h_series⟩ := exists_choiceFn_eq_mul_kernelClassSum i
   simp only [h_series, kernelClassSum, classSum, finsum_eq_sum_of_fintype,
     Rat.smul_def, Finset.mul_sum, ← mul_assoc]
   refine mul_sum_mem_rapidOfLevel fun _ ↦ mul_modKernel_mem_rapidOfLevel
@@ -1195,7 +1195,7 @@ lemma isAdelicHol_choiceFn (i : ChoiceIndex j) :
     IsAdelicHol (orderW j) (conjHolomorphicWeight j - kernelWeight j) (choiceFn j i) := by
   -- `𝖥_i` is a finite combination of kernels of `(W_j, V″)` with polynomials in the positive
   -- letters, and each of these kernels is holomorphic.
-  obtain ⟨c, h_series⟩ := exists_choiceFn_eq_mul_kernelClassSum i
+  obtain ⟨_, h_series⟩ := exists_choiceFn_eq_mul_kernelClassSum i
   simp only [h_series, kernelClassSum, classSum, finsum_eq_sum_of_fintype,
     Rat.smul_def, Finset.mul_sum, ← mul_assoc]
   exact fun g ↦ .sum _ fun _ ↦ isAdelicHol_pairTheta (polyVector_letterPoly_mem_holomorphicData _) g

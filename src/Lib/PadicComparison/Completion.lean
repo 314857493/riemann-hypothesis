@@ -243,6 +243,24 @@ lemma IsDerivedComplete.eq_zero_of_mem_of_isSMulDivisible (hX : IsDerivedComplet
   obtain ⟨e, he⟩ := hX.exists_apply_eq_of_approx hX 0 K.subtype h_approx ⟨x, hx⟩
   simpa using he.symm
 
+/-- Given a morphism `(f₁, f₂, g)` of long exact sequences where `g` is bijective in every degree,
+every element in the kernel of `f₂ n` is the image under `L.f n` of an element in the kernel of
+`f₁ n`. -/
+private lemma LongExactSeq.Hom.exists_mem_ker_of_bijective.{u} {L L' : LongExactSeq.{u}}
+    {f₁ : ∀ n, L.A n →+ L'.A n} {f₂ : ∀ n, L.B n →+ L'.B n} {g : ∀ n, L.C n →+ L'.C n}
+    (h : L.Hom L' f₁ f₂ g) (hg : ∀ n, Bijective (g n)) (n : ℕ) {b : L.B n} (hb : f₂ n b = 0) :
+    ∃ z : L.A n, f₁ n z = 0 ∧ L.f n z = b := by
+  -- In the rotated sequences `g` becomes `L.f n`, so lifting `b` over `0` needs surjectivity in
+  -- degree `n - 1` (and the identity in degree `-1`).
+  refine h.rotate.exists_preimage (n := n) ?_ (hg n).injective 0 b (hb.trans (map_zero _).symm)
+  cases n with
+  | zero =>
+    -- degree `-1`: the rotated comparison map is the identity
+    exact fun y ↦ ⟨y, rfl⟩
+  | succ m =>
+    -- degree `n - 1`: `g m` is surjective
+    exact (hg m).surjective
+
 /-- The adic step. Let `α : N' ⟶ φ ⋙ N`, let `0 → Φ → Φ → G → 0` and `0 → Φ' → Φ' → G' → 0` be exact
 with first maps multiplication by `a`, and let `β : φ ⋙ Φ ⟶ Φ'` induce `γ : φ ⋙ G ⟶ G'` on the
 quotients (`β` followed by `q'` equals `q` followed by `γ`); with `α`, these induce comparison maps
@@ -271,21 +289,10 @@ lemma Comparison.IsBijective.of_mod {q' : moduleCoeff Φ' ⟶ G'} {γ : φ ⋙ G
     pull_hom_covariant h_short h_short' ⟨coeffMap β, coeffMap β, γ, h_linear.symm, h_comm⟩ α
   -- The kernel is `a`-divisible, as the comparison mod `a` is injective in degree `n` and
   -- surjective in degree `n - 1`.
-  have ker_div (n : ℕ) : IsSMulDivisible (pullₗ β α n).ker a := by
-    -- In the rotated sequences the map `g` is multiplication by `a`: an element of the kernel
-    -- that maps to `g 0 = 0` is `a` times an element of the kernel.
-    have h_preimage :
-        ∀ x : (LongExactSeq.covariant h_short N).rotate.C n,
-          (ofModuleHom φ β).pull α n x = (LongExactSeq.covariant h_short' N').rotate.g n 0 →
-            ∃ z, (ofModuleHom φ β).pull α n z = 0 ∧
-              (LongExactSeq.covariant h_short N).rotate.g n z = x := by
-      refine ladder.rotate.exists_preimage (n := n) ?_ (hγ n).injective 0
-      -- the comparison mod `a` is surjective in degree `n - 1`, and the identity in degree `-1`
-      cases n with
-      | zero => exact fun b ↦ ⟨b, rfl⟩
-      | succ m => exact (hγ m).surjective
-    intro b
-    obtain ⟨z, hz_ker, hz⟩ := h_preimage b.val (b.prop.trans (map_zero _).symm)
+  have ker_div (n : ℕ) : IsSMulDivisible (pullₗ β α n).ker a := fun b ↦ by
+    -- In the rotated sequences the map `g` is multiplication by `a`, so lifting `b` in the kernel
+    -- writes it as `a` times an element of the kernel.
+    obtain ⟨z, hz_ker, hz⟩ := ladder.exists_mem_ker_of_bijective hγ n b.prop
     exact ⟨⟨z, hz_ker⟩, Subtype.ext hz⟩
   have complete (n : ℕ) : IsDerivedComplete a (H N (moduleCoeff Φ) n) := h_source n (ker_div n)
   -- The kernel is a divisible submodule of a complete module, hence zero.

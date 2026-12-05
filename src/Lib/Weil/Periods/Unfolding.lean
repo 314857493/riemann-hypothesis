@@ -548,6 +548,51 @@ private lemma integral_besselGroup_integral_swap {y : G E ε' → ℂ} (hy : V'.
   simp only [← integral_const_mul, ← mul_assoc, ← integral_integral_swap product_integrable,
     integral_mul_const]
 
+omit [Fintype X'] [WeilData E] hW in
+/-- Let `F : G E ε' → ℂ` be continuous and left-invariant under `Y'.ratBessel`, and let `y` be
+automorphic on `U(V')(𝔸)`. If the `tsum` over cosets `q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ` of
+`‖F ((q.out : G E ε')⁻¹ * h) * y h‖ₑ` has finite integral over `V'.quotMeasure`, then `F * y` is
+integrable over `Y'.ratBessel.quotMeasure` and its integral equals the integral over
+`V'.quotMeasure` of `∑' q, F ((q.out : G E ε')⁻¹ * h) * y h`. -/
+private lemma integral_tsum_ratBessel_quot {F y : G E ε' → ℂ} (hF_cont : Continuous F)
+    (hF_rat : ∀ δ ∈ Y'.ratBessel, ∀ h : G E ε', F (δ * h) = F h) (hy : V'.IsAutomorphic y)
+    (h_fin : ∫⁻ h : G E ε',
+      ∑' q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ, ‖F ((q.out : G E ε')⁻¹ * h) * y h‖ₑ
+        ∂V'.quotMeasure < ∞) :
+    Integrable (fun h : G E ε' ↦ F h * y h) Y'.ratBessel.quotMeasure ∧
+    ∫ h : G E ε', (∑' q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ, F ((q.out : G E ε')⁻¹ * h) * y h)
+        ∂V'.quotMeasure =
+      ∫ h : G E ε', F h * y h ∂Y'.ratBessel.quotMeasure := by
+  have y_cont : Continuous y := hy.continuous
+  let k (q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) (h : G E ε') : ℂ :=
+    F ((q.out : G E ε')⁻¹ * h) * y h
+  have k_meas (q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) : Measurable (k q) :=
+    Continuous.measurable (by fun_prop)
+  -- The term of a coset may be read at any representative, so `V'.Γ` permutes the terms.
+  have k_eq (δ : V'.Γ) (h : G E ε') : k δ h = F ((δ : G E ε')⁻¹ * h) * y h := by
+    have h_mem : (δ : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ).out⁻¹ * δ ∈
+        Y'.ratBessel.subgroupOf V'.Γ := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
+    simpa [k, mul_assoc] using congrArg (· * y h) (hF_rat _ h_mem ((δ : G E ε')⁻¹ * h))
+  have k_smul (δ : V'.Γ) (q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) (h : G E ε') :
+      k (δ • q) (δ * h) = k q h := by
+    rw [← Quotient.mk_smul_out, k_eq]
+    simp [k, mul_assoc, hy.rat_mul _ δ.property]
+  have k_one : k (1 : V'.Γ) = fun h : G E ε' ↦ F h * y h :=
+    funext fun h ↦ by rw [k_eq, OneMemClass.coe_one, inv_one, one_mul]
+  have stab_eq : (stabilizer V'.Γ ((1 : V'.Γ) : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ)).map
+      V'.Γ.subtype = Y'.ratBessel := by
+    rw [stabilizer_quotient, subgroupOf_map_subtype, inf_of_le_left inf_le_left]
+  have : Countable (V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) := Quotient.countable
+  obtain ⟨integrable, unfolded, -⟩ := integral_tsum_orbit_of_lt_top_or_integrable (μ := volume)
+    (D := univ)
+    val_injective V'.Γ.range_subtype k_meas k_smul stab_eq (fun q ↦ by simp [orbit_eq_univ])
+    (.inl h_fin)
+  have k_sum (h : G E ε') : ∑' q : (univ : Set (V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ)), k q h =
+      ∑' q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ, F ((q.out : G E ε')⁻¹ * h) * y h :=
+    tsum_univ fun q ↦ k q h
+  simp only [k_sum, k_one] at integrable unfolded
+  exact ⟨integrable, unfolded⟩
+
 /-- Let `W` be a `ψ_U`-equivariant function on the Bessel group of `Y`, and let `y` be an
 automorphic function of rapid decay on `U(V')(𝔸)`. Write `Y.unfoldStep Y' α Φ W h` for the integral
 of `W r * Y.constTermAtStringMap Y' α Φ r h` over the Bessel group of `Y` modulo its rational
@@ -562,43 +607,21 @@ lemma integral_besselGroup_unfold {y : G E ε' → ℂ} (hy : V'.IsAutomorphic y
       ∫ h : G E ε', Y.unfoldStep Y' α Φ W h * y h ∂Y'.ratBessel.quotMeasure := by
   -- Exchange the two integrals, write the period over the Bessel group as a sum over cosets
   -- (`hasSum_unfoldStep`), and unfold that sum.
-  have y_cont : Continuous y := hy.continuous
-  have unfold_cont : Continuous (Y.unfoldStep Y' α Φ W) := continuous_unfoldStep hW
-  let k (q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) (h : G E ε') : ℂ :=
-    Y.unfoldStep Y' α Φ W ((q.out : G E ε')⁻¹ * h) * y h
-  have k_meas (q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) : Measurable (k q) :=
-    Continuous.measurable (by fun_prop)
-  have k_sum (h : G E ε') : ∑' q : (univ : Set (V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ)), k q h =
-      (∫ r : Y.besselGroup, W r * θ (V.hom V') (twistedPairWeil α (r.val, h) Φ)
-        ∂Y.besselMeasure) * y h :=
-    (tsum_univ fun q ↦ k q h).trans ((hasSum_unfoldStep Y' α Φ hW h).mul_right (y h)).tsum_eq
-  -- The term of a coset may be read at any representative, so `V'.Γ` permutes the terms.
-  have k_eq (δ : V'.Γ) (h : G E ε') :
-      k δ h = Y.unfoldStep Y' α Φ W ((δ : G E ε')⁻¹ * h) * y h := by
-    have h_mem : (δ : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ).out⁻¹ * δ ∈
-        Y'.ratBessel.subgroupOf V'.Γ := QuotientGroup.eq.1 (QuotientGroup.out_eq' _)
-    simpa [k, mul_assoc] using
-      congrArg (· * y h) (unfoldStep_rat_mul _ h_mem ((δ : G E ε')⁻¹ * h))
-  have k_smul (δ : V'.Γ) (q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) (h : G E ε') :
-      k (δ • q) (δ * h) = k q h := by
-    rw [← Quotient.mk_smul_out, k_eq]
-    simp [k, mul_assoc, hy.rat_mul _ δ.property]
-  have k_one : k (1 : V'.Γ) = fun h : G E ε' ↦ Y.unfoldStep Y' α Φ W h * y h :=
-    funext fun h ↦ by rw [k_eq, OneMemClass.coe_one, inv_one, one_mul]
-  have stab_eq : (stabilizer V'.Γ ((1 : V'.Γ) : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ)).map
-      V'.Γ.subtype = Y'.ratBessel := by
-    rw [stabilizer_quotient, subgroupOf_map_subtype, inf_of_le_left inf_le_left]
-  have finite : ∫⁻ h, ∑' q, ‖k q h‖ₑ ∂V'.quotMeasure < ∞ := by
+  have h_sum (h : G E ε') :
+      ∑' q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ,
+          Y.unfoldStep Y' α Φ W ((q.out : G E ε')⁻¹ * h) * y h =
+        (∫ r : Y.besselGroup, W r * θ (V.hom V') (twistedPairWeil α (r.val, h) Φ)
+          ∂Y.besselMeasure) * y h :=
+    ((hasSum_unfoldStep Y' α Φ hW h).mul_right (y h)).tsum_eq
+  have finite : ∫⁻ h, ∑' q : V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ,
+      ‖Y.unfoldStep Y' α Φ W ((q.out : G E ε')⁻¹ * h) * y h‖ₑ ∂V'.quotMeasure < ∞ := by
     obtain ⟨c, bound⟩ := exists_tsum_enorm_unfoldStep_mul_le Y' α Φ hW hy_rapid
     grw [bound]
     -- `withDensity_apply` would unfold the quotient measure, whose total mass is finite.
     simp [mul_lt_top_iff, -withDensity_apply]
-  have : Countable (V'.Γ ⧸ Y'.ratBessel.subgroupOf V'.Γ) := Quotient.countable
-  obtain ⟨integrable, unfolded, -⟩ := integral_tsum_orbit_of_lt_top_or_integrable (μ := volume)
-    (D := univ)
-    val_injective V'.Γ.range_subtype k_meas k_smul stab_eq (fun q ↦ by simp [orbit_eq_univ])
-    (.inl finite)
-  simp only [k_sum, k_one] at integrable unfolded
+  obtain ⟨integrable, unfolded⟩ := integral_tsum_ratBessel_quot Y' (continuous_unfoldStep hW)
+    (fun δ hδ h ↦ unfoldStep_rat_mul (Y := Y) (Y' := Y') δ hδ h) hy finite
+  simp only [h_sum] at unfolded
   exact ⟨integrable, (integral_besselGroup_integral_swap Y' α Φ hW hy hy_rapid).trans unfolded⟩
 
 end New.Grading

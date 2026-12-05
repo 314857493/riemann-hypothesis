@@ -776,6 +776,23 @@ lemma realPairWeil_exchangeSection {t' : b → ℤˣ} {σ : (InfinitePlace E →
     one_mul, hg hσ, Prod.mk_one_one, ρ.map_one, one_apply_eq_self]
   simp only [toRows₁_fromRows, det_conjTranspose]
 
+/-- For signs `t' ⊕ᵥ s` at the infinite place `w`, the adelic inverse of
+`(G.sum ((u,1),q,1)).1 * h` is `h⁻¹ w` times the inverse block matrix. -/
+private lemma atRealPlace_adeleMatrix_inv_sum_mul {t' : b → ℤˣ}
+    (u : GInf E t') (q : GInf E s) (h : GInf E (t' ⊕ᵥ s)) (w : InfinitePlace E) :
+    atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w =
+      (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
+        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
+  have h_sum : (((G.sum ((u, 1), q, 1)).1)⁻¹ w : Matrix (b ⊕ n) (b ⊕ n) ℂ) =
+      fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
+    change (↑((U.sum (signMatrix_sum t' s) (u w, q w))⁻¹) : Matrix (b ⊕ n) (b ⊕ n) ℂ) = _
+    rw [← (U.sum (signMatrix_sum t' s)).map_inv]
+    rfl
+  refine Matrix.ext fun i j ↦ ?_
+  rw [atRealPlace, Matrix.map_apply, G.adeleMatrix_fst, Prod.inv_mk]
+  dsimp only
+  rw [pi_mul_inv_apply, Subgroup.coe_mul, Units.val_mul, h_sum]
+
 /-- Let `h` be a point of `GInf E (t' ⊕ᵥ s)`, the unitary group for the signs `t' ⊕ᵥ s` at the
 infinite places. Let `u`, `q` be points of `GInf E t'` and `GInf E s`. All three are completed by
 `1` at the finite places to adelic points, and `G.sum` is the block sum of `u` and `q`. At each
@@ -792,18 +809,7 @@ lemma atRealPlace_inv_sum_mul_fromRows {t' : b → ℤˣ} (u : GInf E t') (q : G
       atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w *
         atRealPlace (fromRows (m₂ := n) B 0) w :=
     Matrix.map_mul (f := φ)
-  have h_g : atRealPlace (G.adeleMatrix ((G.sum ((u, 1), q, 1)).1 * h, 1)⁻¹) w =
-      (↑(h⁻¹ w) : Matrix (b ⊕ n) (b ⊕ n) ℂ) *
-        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-    have h_sum : (((G.sum ((u, 1), q, 1)).1)⁻¹ w : Matrix (b ⊕ n) (b ⊕ n) ℂ) =
-        fromBlocks (↑(u⁻¹ w) : Matrix b b ℂ) 0 0 (↑(q⁻¹ w) : Matrix n n ℂ) := by
-      change (↑((U.sum (signMatrix_sum t' s) (u w, q w))⁻¹) : Matrix (b ⊕ n) (b ⊕ n) ℂ) = _
-      rw [← (U.sum (signMatrix_sum t' s)).map_inv]
-      rfl
-    refine Matrix.ext fun i j ↦ ?_
-    rw [atRealPlace, Matrix.map_apply, G.adeleMatrix_fst, Prod.inv_mk]
-    dsimp only
-    rw [pi_mul_inv_apply, Subgroup.coe_mul, Units.val_mul, h_sum]
+  have h_g := atRealPlace_adeleMatrix_inv_sum_mul u q h w
   have h_rows : atRealPlace (fromRows (m₂ := n) B 0) w = fromRows (atRealPlace B w) 0 := by
     refine Matrix.ext fun i j ↦ ?_
     cases i <;> rfl

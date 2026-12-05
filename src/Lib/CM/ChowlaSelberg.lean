@@ -619,6 +619,79 @@ lemma QuadField.exists_mk_eq_and_prod_eq_one :
   refine ⟨fun 𝒞 ↦ 𝔟 (𝒞 ^ 2) / 𝔟 𝒞, fun 𝒞 ↦ by simp [h𝔟, sq], ?_⟩
   rw [prod_div_distrib, classGroup_sq_bijective.prod_comp 𝔟, div_self']
 
+/-- Given a CM lattice `C` for `K = ℚ(√-d)` with `C.latticeModule = scaledIdeal d x`, fractional
+ideals `𝔠 𝒞` representing every ideal class with `∏ 𝒞, 𝔠 𝒞 = 1`, CM lattices `E 𝒞` with
+`(E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x)`, and a complex number `v` with
+`v ^ (12 h) = ∏ 𝒞, (μ 𝒞)¹² ((E 𝒞).a₁ ^ 4 - 64)`, the scaled area `C.area * ‖v‖ ^ 2` equals
+`π * rexp (chowlaSelbergConst d) * (2 * π / √d)`. -/
+private lemma CMLattice.area_mul_norm_sq_eq_of_pow_eq (C : CMLattice d)
+    {x : ℂˣ × (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
+    (hx : C.latticeModule = scaledIdeal d x)
+    {𝔠 : ClassGroup (𝓞 (QuadField d)) →
+      (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
+    (h_class : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)), ClassGroup.mk (QuadField d) (𝔠 𝒞) = 𝒞)
+    (h_prod : ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), 𝔠 𝒞 = 1)
+    {E : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
+    {μ : ClassGroup (𝓞 (QuadField d)) → ℂˣ}
+    (hE : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)),
+      (E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x))
+    {v : ℂ} (hv : v ^ (12 * classNumber (QuadField d)) =
+      ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), (μ 𝒞 : ℂ) ^ 12 * ((E 𝒞).a₁ ^ 4 - 64)) :
+    C.area * ‖v‖ ^ 2 = π * rexp (chowlaSelbergConst d) * (2 * π / √d) := by
+  have h_kronecker : ∑ 𝒞, (2 * eulerMascheroniConstant -
+      Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) - Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
+        classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) :=
+    sum_kronecker_terms hE (by simp [h_class, ← eq_mul_inv_iff_mul_eq])
+  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is `log (area C * ‖v‖ ^ 2)`
+  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
+    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
+  have h_norm_ne (𝒞 : ClassGroup (𝓞 (QuadField d))) : (absNorm (𝔠 𝒞).val : ℝ) ≠ 0 :=
+    prod_ne_zero_iff.1 (h_norm.trans_ne one_ne_zero) 𝒞 (mem_univ 𝒞)
+  have h_log_norm : ∑ 𝒞, Real.log (absNorm (𝔠 𝒞).val : ℝ) = 0 := by
+    rw [← Real.log_prod fun 𝒞 _ ↦ h_norm_ne 𝒞, h_norm, Real.log_one]
+  have h_log_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
+      Real.log (E 𝒞).area = 2 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log (absNorm (𝔠 𝒞).val : ℝ) +
+        Real.log C.area := by
+    have h_area : (E 𝒞).area = ‖(μ 𝒞 : ℂ)‖ ^ 2 * absNorm (𝔠 𝒞).val * C.area := by
+      simp [area_eq_of_eq_scaledIdeal (hE 𝒞), area_eq_of_eq_scaledIdeal hx, field]
+    rw [h_area, Real.log_mul (mul_ne_zero (by simp) (h_norm_ne 𝒞)) (area_pos _).ne',
+      Real.log_mul (by simp) (h_norm_ne 𝒞), Real.log_pow, Nat.cast_ofNat]
+  have h_log_v : 12 * (classNumber (QuadField d) : ℝ) * Real.log ‖v‖ =
+      ∑ 𝒞, (12 * Real.log ‖(μ 𝒞 : ℂ)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
+    have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
+      norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
+    have h_root : ‖v‖ ^ (12 * classNumber (QuadField d)) =
+        ∏ 𝒞, ‖(μ 𝒞 : ℂ)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
+      rw [← norm_pow, hv]
+      simp
+    have h_log_root := congrArg Real.log h_root
+    rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
+    simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
+  have h_mean : ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
+      classNumber (QuadField d) * (Real.log C.area + 2 * Real.log ‖v‖) := by
+    simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
+      Finset.card_univ, classNumber, h_log_norm] at h_log_v ⊢
+    linear_combination -h_log_v / 6
+  have hd_pos : 0 < d := NeZero.pos d
+  have h_log : Real.log C.area + 2 * Real.log ‖v‖ =
+      chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by
+    have h_term (𝒞 : ClassGroup (𝓞 (QuadField d))) : Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) =
+        Real.log (E 𝒞).area - Real.log (2 / √d) - 2 * Real.log π := by
+      simp [log_div, (area_pos _).ne', hd_pos.ne', pi_ne_zero]
+    refine mul_left_cancel₀ (Nat.cast_ne_zero.2 (classNumber_ne_zero (QuadField d))) ?_
+    rw [← h_mean]
+    simp only [h_term, sum_sub_distrib, sum_add_distrib, sum_const, nsmul_eq_mul,
+      Finset.card_univ, classNumber] at h_kronecker ⊢
+    linear_combination -h_kronecker
+  have hv_pos : 0 < ‖v‖ := by
+    refine norm_pos_iff.2 ?_
+    rintro rfl
+    simpa [classNumber_ne_zero, prod_eq_zero_iff, ← disc_eq, ↓weierstrass_disc_ne_zero] using
+      hv.symm
+  rw [← Real.exp_log (area_pos _), ← Real.exp_log (pow_pos hv_pos 2), ← Real.exp_add,
+    Real.log_pow, Nat.cast_ofNat, h_log]
+  simp [field, Real.exp_add, two_mul, Real.exp_log, hd_pos, pi_pos, one_add_one_eq_two]
+
 /-- The formula of Chowla and Selberg, with a unit: for a CM lattice `C` for `K = ℚ(√-d)` there is
 a number `u`, a unit at every `p`-adic place `ιₚ : ℂ → ℂ_p`, such that for the automorphisms `σ` of
 `ℂ` over `K` the lattices `σ(u) Λ^σ`, `Λ^σ` the lattice of `C.galConjugate σ`, all have the area
@@ -649,57 +722,10 @@ lemma CMLattice.chowla_selberg (C : CMLattice d) :
   have hE (𝒞 : ClassGroup (𝓞 (QuadField d))) :
       (E 𝒞).latticeModule = scaledIdeal d (((μ 𝒞).map σ, 𝔠 𝒞) * x) := by
     rw [latticeModule_galConjugate_eq_mul σ (hD 𝒞), hx, map_mul]
-  have h_kronecker : ∑ 𝒞, (2 * eulerMascheroniConstant -
-      Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) - Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
-        classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) :=
-    sum_kronecker_terms hE (by simp [h_class, ← eq_mul_inv_iff_mul_eq])
-  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is `log (area (Λ^σ) * ‖σ u‖ ^ 2)`
-  have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
-    simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
-  have h_norm_ne (𝒞 : ClassGroup (𝓞 (QuadField d))) : (absNorm (𝔠 𝒞).val : ℝ) ≠ 0 :=
-    prod_ne_zero_iff.1 (h_norm.trans_ne one_ne_zero) 𝒞 (mem_univ 𝒞)
-  have h_log_norm : ∑ 𝒞, Real.log (absNorm (𝔠 𝒞).val : ℝ) = 0 := by
-    rw [← Real.log_prod fun 𝒞 _ ↦ h_norm_ne 𝒞, h_norm, Real.log_one]
-  have h_log_area (𝒞 : ClassGroup (𝓞 (QuadField d))) :
-      Real.log (E 𝒞).area = 2 * Real.log ‖σ (μ 𝒞)‖ + Real.log (absNorm (𝔠 𝒞).val : ℝ) +
-        Real.log (C.galConjugate σ).area := by
-    have h_area : (E 𝒞).area = ‖σ (μ 𝒞)‖ ^ 2 * absNorm (𝔠 𝒞).val * (C.galConjugate σ).area := by
-      simp [area_eq_of_eq_scaledIdeal (hE 𝒞), area_eq_of_eq_scaledIdeal hx, field]
-    rw [h_area, Real.log_mul (mul_ne_zero (by simp) (h_norm_ne 𝒞)) (area_pos _).ne',
-      Real.log_mul (by simp) (h_norm_ne 𝒞), Real.log_pow, Nat.cast_ofNat]
-  have h_log_u : 12 * (classNumber (QuadField d) : ℝ) * Real.log ‖σ u‖ =
-      ∑ 𝒞, (12 * Real.log ‖σ (μ 𝒞)‖ + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖) := by
-    have h_disc (𝒞 : ClassGroup (𝓞 (QuadField d))) : ‖(E 𝒞).a₁ ^ 4 - 64‖ ≠ 0 :=
-      norm_ne_zero_iff.2 (by simpa [← disc_eq] using weierstrass_disc_ne_zero _)
-    have h_root : ‖σ u‖ ^ (12 * classNumber (QuadField d)) =
-        ∏ 𝒞, ‖σ (μ 𝒞)‖ ^ 12 * ‖(E 𝒞).a₁ ^ 4 - 64‖ := by
-      rw [← norm_pow, ← map_pow, hu]
-      simp [E, galConjugate_a₁, map_ofNat]
-    have h_log_root := congrArg Real.log h_root
-    rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
-    simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
-  have h_mean : ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
-      classNumber (QuadField d) * (Real.log (C.galConjugate σ).area + 2 * Real.log ‖σ u‖) := by
-    simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
-      Finset.card_univ, classNumber, h_log_norm] at h_log_u ⊢
-    linear_combination -h_log_u / 6
-  have hd_pos : 0 < d := NeZero.pos d
-  have h_log : Real.log (C.galConjugate σ).area + 2 * Real.log ‖σ u‖ =
-      chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by
-    have h_term (𝒞 : ClassGroup (𝓞 (QuadField d))) : Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) =
-        Real.log (E 𝒞).area - Real.log (2 / √d) - 2 * Real.log π := by
-      simp [log_div, (area_pos _).ne', hd_pos.ne', pi_ne_zero]
-    refine mul_left_cancel₀ (Nat.cast_ne_zero.2 (classNumber_ne_zero (QuadField d))) ?_
-    rw [← h_mean]
-    simp only [h_term, sum_sub_distrib, sum_add_distrib, sum_const, nsmul_eq_mul,
-      Finset.card_univ, classNumber] at h_kronecker ⊢
-    linear_combination -h_kronecker
-  have hu_pos : 0 < ‖σ u‖ := by
-    refine norm_pos_iff.2 ((map_ne_zero σ).2 ?_)
-    rintro rfl
-    simpa [h_pos.ne', prod_eq_zero_iff, ← disc_eq, ↓weierstrass_disc_ne_zero] using hu.symm
-  rw [← Real.exp_log (area_pos _), ← Real.exp_log (pow_pos hu_pos 2), ← Real.exp_add,
-    Real.log_pow, Nat.cast_ofNat, h_log]
-  simp [field, Real.exp_add, two_mul, Real.exp_log, hd_pos, pi_pos, one_add_one_eq_two]
+  have hv : σ u ^ (12 * classNumber (QuadField d)) =
+      ∏ 𝒞, (((μ 𝒞).map σ : ℂˣ) : ℂ) ^ 12 * ((E 𝒞).a₁ ^ 4 - 64) := by
+    rw [← map_pow, hu]
+    simp [E, galConjugate_a₁, map_ofNat]
+  exact (C.galConjugate σ).area_mul_norm_sq_eq_of_pow_eq hx h_class h_prod hE hv
 
 end New

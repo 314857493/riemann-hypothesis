@@ -172,7 +172,7 @@ private lemma averagedPullback_mem_thetaSpace (hd : star c = d) {t : V → ℂ}
     h.averagedPullback c d t ∈ B.thetaSpace h.multiplier := by
   -- The pull-back `t ∘ F c ∘ (F d)⁻¹` is fixed by the normalised translations by `d L`, so a
   -- translation by `d x ∈ L` only permutes the terms of the sum over the kernel of `d`.
-  obtain ⟨t_diff, t_fixed⟩ : Differentiable ℂ t ∧ ∀ l ∈ L, h.normShift l t = t :=
+  obtain ⟨_, t_fixed⟩ : Differentiable ℂ t ∧ ∀ l ∈ L, h.normShift l t = t :=
     mem_thetaSpace_iff_normalizedShift.mp ht
   have pullback_fixed (l : V) (hl : l ∈ L) :
       h.normShift (F d l) (t ∘ F c ∘ (F d).inverse) = t ∘ F c ∘ (F d).inverse := by
@@ -577,7 +577,7 @@ lemma hasShiftBound_one_of_ker {A : LatticeForm L} {w : torsionPoints L} (hd : s
   obtain ⟨μ, hμ, identity⟩ := h.exists_theta_identity hd hc_dual hd_dual hc_ne_d hc
   have v_μ : v μ = 1 := by simpa [h_det] using congrArg v hμ
   have hφ : B.sizeAt v f ∈ B.sizes v := .of_mem_thetaSpace h.isAmpleType hf
-  set φ : torsionPoints L → ℝ≥0 := B.sizeAt v f with φ_def
+  set φ : torsionPoints L → ℝ≥0 := B.sizeAt v f
   have hP : p ^ n ≠ 0 := pow_ne_zero n hp.ne_zero
   -- `ρ` is the `p ^ n`-th root of `v p`
   let ρ : ℝ≥0 := (powOrderIso _ hP).symm (v p)
@@ -780,7 +780,7 @@ lemma eventually_hasShiftBound
   filter_upwards [mem_atTop (g.support.sup (v ∘ g))] with C hC φ hφ x
   obtain @⟨χ, f, h_ample, hf⟩ := hφ
   have hφ : B.sizeAt v f ∈ B.sizes v := .of_mem_thetaSpace h_ample hf
-  obtain ⟨hf_diff, hf_per⟩ : Differentiable ℂ f ∧
+  obtain ⟨_, hf_per⟩ : Differentiable ℂ f ∧
       ∀ l ∈ L, ∀ z : V, f (z + l) = χ l * Complex.exp (B l z + B l l / 2) * f z := hf
   -- `y ↦ f (x - y) f (x + y)` lies in `Θ` whatever the multiplier of `f`, and once normalised its
   -- size at `y` is `φ (x - y) φ (x + y)`, where `φ` is the size of `f`.

@@ -133,6 +133,7 @@ structure IsLayering (T : FockDualPair ε ε' ι) (l ν : HCParam ε) (ρ : (t :
   weight_eq (r : R) :
       ν r = T.vacuumWeight (ε r) + ∑ t : L, ∑ i : I t with ρ t i = r, (T.varSign (r, κ t i)).val
 
+omit [DecidableEq C] in
 /-- Let `(ρ, κ)` be layers and let `P` be the product of their minors, with the matrices transposed.
 If `a = b`, or `a` has the sign of `b` and lies further out than `b` in the direction `s`, then the
 polarisation `∑ X (a, c) * ∂P/∂X (b, c)`, over the columns `c` where the variable `(b, c)` has sign

@@ -222,7 +222,7 @@ lemma isPrecomplete_of_shiftDiff_surjective (hx : (shiftDiff R x).Surjective)
     have h_mem : f (n + n) - f (n + n + 2) ∈ (span {x} ⊔ span {y}) ^ (n + n) := by
       simp [← span_insert, hf]
     simpa [span_singleton_pow, ← span_insert, mem_span_pair] using sup_pow_add_le_pow_sup_pow h_mem
-  choose u v huv using h_step
+  choose u v _ using h_step
   obtain ⟨U, hU⟩ : ∃ U : ℕ → R, shiftDiff R x U = u := hx u
   obtain ⟨V, hV⟩ : ∃ V : ℕ → R, shiftDiff R y V = v := hy v
   have h_const (n : ℕ) : f 0 - U 0 - V 0 = f (n + n) - U n * x ^ n - V n * y ^ n := by
@@ -472,7 +472,7 @@ lemma exists_adic_extension (I : Ideal S) [IsAdicComplete I C] (β : F →ₗ[S]
       AdicCompletion I M := LinearMap.quotKerEquivOfSurjective _ hsurj
   let G : AdicCompletion I M →ₗ[AdicCompletion I S] AdicCompletion I C :=
     liftQ _ (AdicCompletion.map I g) hker ∘ₗ e.symm.toLinearMap
-  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun f ↦ by
+  exact ⟨(ofLinearEquiv I C).symm.toLinearMap ∘ₗ G.restrictScalars S ∘ₗ of I M, fun _ ↦ by
     simp [G, e, ← map_of, LinearEquiv.symm_apply_eq]⟩
 
 /-- An element lies in `(a, b) M` if and only if it has the form `a • u + b • v`. -/
@@ -520,7 +520,7 @@ lemma eq_zero_or_exists_pow_smul_eq {p z : S}
     have h_zero : p • (y - z • c) = 0 := by rw [smul_sub, ← h_eq, hc, smul_comm, sub_self]
     obtain h | h := hp _ h_zero
     · exact .inl h
-    exact (ih c w hc).imp_right fun ⟨c', hc'⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
+    exact (ih c w hc).imp_right fun ⟨c', _⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
 
 /-- A topological basis of `M` over `S` for the `I`-adic topology: vectors `b i` whose finite
 combinations are dense, with linear forms `coord i` on `M` that read off the coefficients of a
@@ -552,7 +552,7 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
   -- `M / I M`, and a combination in `I ^ (n + n) M` has coefficients in `I ^ n`, so the coordinates
   -- extend.
   let : Field (S ⧸ I) := Quotient.field I
-  obtain ⟨s, -, hts, h_span, h_indep⟩ := exists_linearIndepOn_extension ht le_top
+  obtain ⟨s, -, _, h_span, h_indep⟩ := exists_linearIndepOn_extension ht le_top
   let β : (s →₀ S) →ₗ[S] M := linearCombination S (↑)
   have dense : Surjective (mkQ (I • ⊤) ∘ₗ β) := ind fun y ↦ by
     -- A span over `S ⧸ I` is the span over `S`, as `S → S ⧸ I` is onto.

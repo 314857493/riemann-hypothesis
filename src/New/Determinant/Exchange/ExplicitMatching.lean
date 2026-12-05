@@ -276,6 +276,7 @@ lemma stackedDet_standardFrame (τ : InfinitePlace E) :
     rintro (i | i) (k | k) <;> simp [standardFrame, Matrix.one_apply, apply_ite C]
   · simp [variableMinor]
 
+omit [DecidableEq p] in
 variable [NumberField E] in
 /-- The determinant-normalized circle action on a polynomial Fock vector fixes the variables in
 the columns `j ∘ inl ∘ e ∘ inr` and multiplies every other variable by `z`. -/
@@ -287,6 +288,7 @@ private lemma frameTorus_polyVector_eq {γ : InfinitePlace E → ℤ}
         (polyVector _ P) =
       polyVector _ (aeval (fun (τ, i, k) ↦
         (z : ℂ) ^ extend (j ∘ inl ∘ e ∘ inr) 0 1 k • X (R := ℂ) (τ, i, k)) P) := by
+  classical
   simp [hγ, principalMinor_of_forall, DiscreteSeries.principalMinor_of_forall_not,
     ↓coe_inv_posBlockEmb, ↓posBlockEmb_mem_blockDiagAlg, ↓principalMinor_posBlockEmb_eq_det,
     ↓principalMinor_posBlockEmb_eq_one, ↓realPairWeil_polyVector, ↓prod_pair,
@@ -421,7 +423,7 @@ lemma exists_mul_eq_circle_mean (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
   obtain ⟨κ, hκ⟩ := exists_mul_eq_circle_mean_polyVector j e hγ P
   exact ⟨κ, funext fun ⟨ℓ, hℓ⟩ ↦ hκ ℓ hℓ⟩
 
-omit [NumberField E] in
+omit [NumberField E] [DecidableEq m] in
 /-- At each point `x` there are an `m × p` matrix `Y` and a number `d` with
 `det (ξ; x τ) = d * det (ξ * Y)` for all `p × m` matrices `ξ`; here `ξ` is stacked over `x τ`, with
 columns ordered by `e`. -/
@@ -429,6 +431,7 @@ lemma exists_eval_stackedDet_eq (e : p ⊕ a ≃ m) (τ : InfinitePlace E)
     (x : InfinitePlace E × a × m → ℂ) :
     ∃ (Y : m → p → ℂ) (d : ℂ), ∀ ξ : Matrix p m ℂ,
       (stackedDet τ ξ e).eval x = d * (ξ * of Y).det := by
+  let : DecidableEq m := Classical.decEq m
   obtain ⟨Z, d, hZ⟩ := exists_det_fromCols_eq_mul_det e.symm fun i k ↦ x (τ, k, i)
   refine ⟨of.symm Zᵀ, d, fun ξ ↦ ?_⟩
   have h_eval : (stackedDet τ ξ e).eval x =
@@ -476,6 +479,7 @@ lemma exists_stackedDetProd_eq_sum_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ 
   · -- `matchedPoly f j` is a fixed polynomial times the product for the matrices of variables.
     simp only [matchedPoly, hc, Finsupp.mul_sum, mul_smul_comm]
 
+omit [DecidableEq m] in
 /-- Let `a` be non-empty, fix `f : p ⊕ l ≃ b`, `j : m ⊕ l ≃ n`, which give signs `+1` on `p`, `m`
 and `-1` on `l` (`blockSigns`), and `e : p ⊕ a ≃ m`, and let `γ τ = card l - card (ι τ)`.
 
@@ -504,6 +508,7 @@ lemma exists_mul_apply_eq_apply_matchedPoly (f : p ⊕ l ≃ b) (j : m ⊕ l ≃
         ℓ x v = ℓ' Q) →
       ∀ η : (τ : InfinitePlace E) → ι τ → Matrix p m ℂ,
         κ * ℓ 1 (posFockVector j (stackedDetProd e η)) = ℓ' (matchedPoly (ι := ι) f j η) := by
+  let : DecidableEq m := Classical.decEq m
   -- Take `Q₀ = matchedPoly η` for the standard frame `η`. On functionals invariant under the second
   -- group, the circle mean of `Ω v` is a multiple `κ` of the value at `stackedDetProd η`. This
   -- gives the identity for the unitary translates of `η`, and polarisation
@@ -906,14 +911,8 @@ lemma exists_mul_stdClassSum_eq_integral_modKernel {s : n → ℤˣ} (W : Space 
     simp [div_eq_inv_mul, mul_assoc]
   simp only [h_left, h_right, ← mul_classSum, integral_const_mul]
   -- By `hc₀` the class sum, times `c'`, is `c₀ α₀ (det g)` times the integral, and `c₀` cancels.
-  calc
-    _ = (β.val g.det : ℂ)⁻¹ / c₀ * (c' * classSum (stdSpace E a).Γf (stdLevel E a) fun h : Gf E a ↦
-          α₀.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W (upsilonU1 ^ card l) 1 𝔪 Φ
-            (renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)) g h) := by ring
-    _ = (β.val g.det : ℂ)⁻¹ / c₀ * (c₀ * α₀.val g.det * ∫ x : G E (blockSigns f),
-          (α₀.val x.det : ℂ)⁻¹ * modKernel V' W (upsilonU1 ^ card l) (upsilonU1 ^ card l) 𝔪 Ψ
-            (matchedPoly f j η) x g ∂V'.quotMeasure) := by rw [hc₀ η g Φ Ψ h_matched]
-    _ = _ := by field_simp
+  rw [mul_left_comm, div_mul_eq_mul_div, hc₀ η g Φ Ψ h_matched, mul_assoc c₀,
+    mul_div_cancel_left₀ _ hc₀_ne, mul_assoc]
 
 omit [Fintype b] [DecidableEq b] in
 /-- Let `b` be empty, so that `σ` identifies `a` with `n`. The functions `χ ∘ det` on `a × n`

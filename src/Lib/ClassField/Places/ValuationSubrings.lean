@@ -2,11 +2,11 @@ module
 
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
+import TauCeti.NumberTheory.NumberField.PlacesOver.ValuationSubring
 import TauCeti.RingTheory.Valuation.ValuationSubring
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.NumberTheory.RamificationInertia.Galois
 import Mathlib.RingTheory.Invariant.Profinite
-import Mathlib.RingTheory.Valuation.IsTrivialOn
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
@@ -14,6 +14,7 @@ public import Lib.Adelic.Adeles.Basic
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Topology
 public import Lib.ClassField.GaloisCohomology.ContinuousCocycles
+import Lib.ClassField.Places.AbsoluteValuesOverPrime
 import Lib.ClassField.Places.ProfiniteGalois
 
 /-!
@@ -244,14 +245,12 @@ end IsPlaceOver
 /-- The chosen place `placeOver v` of `New.Ω`, the algebraic closure of `ℚ`, lies over `v`. -/
 lemma FinPlace.isPlaceOver_placeOver [NumberField K] [Algebra K New.Ω] (v : FinPlace K) :
     IsPlaceOver (placeOver v) v := by
-  -- It is enough to find one valuation subring over `v`.
-  suffices h_ex : ∃ A : ClosurePlace, IsPlaceOver A v from
-    isPlaceOver_placeOver_of_exists v h_ex
-  obtain ⟨A, hA⟩ := (v.valuation K).valuationSubring.exists_comap_eq (algebraMap K New.Ω)
-  -- The restricted valuation has the same strict unit ball as the valuation at `v`.
-  have h_equiv : (A.valuation.comap (algebraMap K New.Ω)).IsEquiv (v.valuation K) :=
-    (isEquiv_iff_valuationSubring _ _).mpr (by simpa [SetLike.ext_iff] using hA)
-  exact ⟨A, fun x ↦ h_equiv.lt_one_iff_lt_one.trans (v.valuation_lt_one_iff_mem x)⟩
+  obtain ⟨w, hw⟩ := AbsoluteValue.Place.exists_under_eq (L := New.Ω) (FinitePlace.mk v).toPlace
+  have hn : IsNonarchimedean w.val := by
+    apply (AbsoluteValue.isNonarchimedean_iff_of_liesOver w.val (w.under K).val).2
+    rw [hw]
+    exact (FinitePlace.mk v).isNonarchimedean_toPlace
+  exact isPlaceOver_placeOver_of_exists v ⟨_, (isPlaceOver_valuationSubring_iff_under_eq hn v).2 hw⟩
 
 section RatPlace
 
@@ -324,16 +323,15 @@ variable [Algebra.IsAlgebraic K Ω] in
 lies over a prime of `K`. -/
 lemma exists_isPlaceOver_of_val_ne_one {x : Ω} (hx : x ≠ 0) (hx_val : A x ≠ 1) :
     ∃ v : FinPlace K, IsPlaceOver A v := by
-  -- The place is the centre of `A`, once that prime is known to be nonzero.
-  refine ⟨{ asIdeal := centerPrime K A, isPrime := inferInstance, ne_bot := fun h_cen ↦ ?_ },
-    .of_le_centerPrime le_rfl⟩
-  -- If the centre is zero, every nonzero integer is a unit of `A`; a valuation trivial on `𝓞 K`
-  -- is `1` on nonzero algebraic elements.
-  have h_trivial : A.valuation.IsTrivialOn (𝓞 K) := ⟨fun y hy ↦ by
-    have hy_unit : IsUnit (⟨algebraMap K Ω y, algebraMap_ringOfIntegers_mem A y⟩ : A) :=
-      by_contra fun hy_cen ↦ hy (h_cen.le hy_cen)
-    exact (A.valuation_eq_one_iff _).mp hy_unit⟩
-  exact transcendental_of_ne_one (𝓞 K) x hx hx_val (IsAlgebraic.isAlgebraic x)
+  let := charZero_of_injective_algebraMap (algebraMap K Ω).injective
+  have : Algebra.IsAlgebraic ℚ Ω := .trans ℚ K Ω
+  have proper : A ≠ ⊤ := fun h ↦ (A.eq_top_iff.mp h) ⟨x, by simpa using hx, hx_val⟩
+  obtain ⟨w, hw, rfl⟩ := AbsoluteValue.Place.exists_valuationSubring_eq proper
+  have restricted : IsNonarchimedean (w.under K).val :=
+    (AbsoluteValue.isNonarchimedean_iff_of_liesOver w.val (w.under K).val).mp hw
+  obtain ⟨u, hu⟩ := FinitePlace.exists_toPlace_eq restricted
+  exact ⟨u.maximalIdeal, (isPlaceOver_valuationSubring_iff_under_eq hw _).2
+    (by simpa only [FinitePlace.mk_maximalIdeal] using hu.symm)⟩
 
 variable {K}
 
@@ -504,7 +502,8 @@ private lemma exists_norm_eq_completion_norm_rpow :
       ‖algebraMap E (LocField (placeOfEmb σ)) x‖ ^ c := by
   have h_equiv : (place (algebraMap E (LocField (placeOfEmb σ)))).IsEquiv (place σ) := by
     intro x y
-    simpa [Valued.toNormedField.norm_le_iff, v_algebraMap_eq_valuation, ← coe_le_coe]
+    simpa [Valued.toNormedField.norm_le_iff, v_algebraMap_eq_valuation, ← coe_le_coe,
+      -FinitePlace.norm_algebraMap_adicCompletion]
       using (isEquiv_placeOfEmb σ).symm x y
   obtain ⟨c, hc, h_pow⟩ := AbsoluteValue.isEquiv_iff_exists_rpow_eq.mp h_equiv
   exact ⟨c, hc, fun x ↦ (congrFun h_pow x).symm⟩

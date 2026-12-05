@@ -534,6 +534,44 @@ lemma Gauge.lintegral_cutSquare_le {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ}
       ← hK.pivotL1Norm_sq_le_of_floorMassLe_one h_vol, ← hK.enorm_partialCorrelation_le]
     simp
 
+/-- Single-floor descent step of `Gauge.exists_factor_cutSquare_le`: for a measure `ρ` with
+`F.groupMeasure = ascConv heisenbergMeasure (l + 1) ∗ₘ ρ` and `g : T.G`, integrating
+`Γ.cutSquare k l g` against `heisenbergMeasure l ∗ₘ ρ` is at most `Γ.climbConst l` times the
+double integral of `Γ.cutSquare k (l + 1) (σ * g) y` against `ρ` and `F.floorMeasure (l + 1)`. -/
+private lemma Gauge.lintegral_cutSquare_mconv_le [F.groupMeasure.IsHaarMeasure]
+    {k : T.G → T.G → ℂ} {d : T.G} {l : ℕ} (hK : F.IsPairingKernel j k d) (hjl : j ≤ l)
+    (hl : l ≤ 𝔰.ϱ) {ρ : Measure T.G} [SFinite ρ]
+    (h_factor_succ : F.groupMeasure = ascConv heisenbergMeasure (l + 1) ∗ₘ ρ) (g : T.G) :
+    ∫⁻ y, Γ.cutSquare k l g y ∂heisenbergMeasure l ∗ₘ ρ ≤
+      Γ.climbConst l *
+        ∫⁻ σ, ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) y ∂ρ ∂F.floorMeasure (l + 1) := by
+  -- `Γ.cutSquare k (l + 1) g'` is left invariant under `unipotentBelow (l + 1)`, so
+  -- `lintegral_mul_left_eq_of_factor` lets `y` move by `σ`.
+  have h_shift (σ : T.G) (hσ : σ ∈ floorGroup (l + 1)) :
+      ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂ρ =
+        ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) y ∂ρ := by
+    refine lintegral_mul_left_eq_of_factor h_factor_succ ae_ascConv_mem_unipotentBelow
+      (fun ν hν ↦ (ascConv_heisenbergMeasure_invariant hν).1)
+      (ascConv_heisenbergMeasure_dirac_comm _ hσ) (by fun_prop) fun ν hν y ↦ ?_
+    have h_closeMass :
+        Γ.closeMass (l + 1) (σ * g) (ν * y) = Γ.closeMass (l + 1) (σ * g) y := by
+      simpa using Γ.closeMass_mul_mul (σ := 1) (g := σ * g) (y := y)
+        (by simp [ascConv_heisenbergMeasure_invariant hν])
+    simp [cutSquare, h_closeMass, hK.enorm_partialCorrelation_mul_of_mem_unipotentBelow hν]
+  -- Apply `lintegral_cutSquare_le` for each `y`, swap the integrals and undo the shift.
+  calc ∫⁻ y, Γ.cutSquare k l g y ∂heisenbergMeasure l ∗ₘ ρ
+      = ∫⁻ y, ∫⁻ n, Γ.cutSquare k l g (n * y) ∂heisenbergMeasure l ∂ρ :=
+        lintegral_mconv_symm (by fun_prop)
+    _ ≤ ∫⁻ y, Γ.climbConst l *
+          ∫⁻ σ, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂F.floorMeasure (l + 1) ∂ρ :=
+        lintegral_mono fun y ↦ Γ.lintegral_cutSquare_le hK hjl hl g y
+    _ = Γ.climbConst l *
+          ∫⁻ σ, ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂ρ ∂F.floorMeasure (l + 1) := by
+        rw [lintegral_const_mul _ (by fun_prop), lintegral_lintegral_swap (by fun_prop)]
+    _ = Γ.climbConst l *
+          ∫⁻ σ, ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) y ∂ρ ∂F.floorMeasure (l + 1) := by
+        rw [lintegral_floorMeasure_congr rfl h_shift]
+
 /-- All floors above `l`. Let `k` be a pairing kernel at floor `j` and `j ≤ l ≤ ϱ + 1`. The Haar
 measure `F.groupMeasure` factors as the convolution of `ascConv heisenbergMeasure l`, the measure of
 the unipotent group of the first `l` floors, with an s-finite measure `ρ`; and the integral of the
@@ -570,32 +608,7 @@ lemma Gauge.exists_factor_cutSquare_le [F.groupMeasure.IsHaarMeasure]
     grw [prod_range_succ, mul_assoc, descConv_succ (l + 1), lintegral_mconv_symm (by fun_prop),
       ← lintegral_const_mul (Γ.climbConst l) (by fun_prop)]
     gcongr with g
-    -- `Γ.cutSquare k (l + 1) g'` is left invariant under `unipotentBelow (l + 1)`, so
-    -- `lintegral_mul_left_eq_of_factor` lets `y` move by `σ`.
-    have h_shift (σ : T.G) (hσ : σ ∈ floorGroup (l + 1)) :
-        ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂ρ =
-          ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) y ∂ρ := by
-      refine lintegral_mul_left_eq_of_factor h_factor_succ ae_ascConv_mem_unipotentBelow
-        (fun ν hν ↦ (ascConv_heisenbergMeasure_invariant hν).1)
-        (ascConv_heisenbergMeasure_dirac_comm _ hσ) (by fun_prop) fun ν hν y ↦ ?_
-      have h_closeMass :
-          Γ.closeMass (l + 1) (σ * g) (ν * y) = Γ.closeMass (l + 1) (σ * g) y := by
-        simpa using Γ.closeMass_mul_mul (σ := 1) (g := σ * g) (y := y)
-          (by simp [ascConv_heisenbergMeasure_invariant hν])
-      simp [cutSquare, h_closeMass, hK.enorm_partialCorrelation_mul_of_mem_unipotentBelow hν]
-    -- Apply `lintegral_cutSquare_le` for each `y`, swap the integrals and undo the shift.
-    calc ∫⁻ y, Γ.cutSquare k l g y ∂heisenbergMeasure l ∗ₘ ρ
-        = ∫⁻ y, ∫⁻ n, Γ.cutSquare k l g (n * y) ∂heisenbergMeasure l ∂ρ :=
-          lintegral_mconv_symm (by fun_prop)
-      _ ≤ ∫⁻ y, Γ.climbConst l *
-            ∫⁻ σ, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂F.floorMeasure (l + 1) ∂ρ :=
-          lintegral_mono fun y ↦ Γ.lintegral_cutSquare_le hK hjl hl.le_pred g y
-      _ = Γ.climbConst l *
-            ∫⁻ σ, ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) (σ * y) ∂ρ ∂F.floorMeasure (l + 1) := by
-          rw [lintegral_const_mul _ (by fun_prop), lintegral_lintegral_swap (by fun_prop)]
-      _ = Γ.climbConst l *
-            ∫⁻ σ, ∫⁻ y, Γ.cutSquare k (l + 1) (σ * g) y ∂ρ ∂F.floorMeasure (l + 1) := by
-          rw [lintegral_floorMeasure_congr rfl h_shift]
+    exact Γ.lintegral_cutSquare_mconv_le hK hjl hl.le_pred h_factor_succ g
 
 /-- One frame, one pivot. Let `k` be a pairing kernel at floor `j` and `j ≤ l ≤ ϱ`. Over the
 position ball `Γ.positionsOfSize`, the squared modulus of the correlation above floor `l`, weighted

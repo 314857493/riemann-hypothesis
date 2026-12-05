@@ -389,21 +389,16 @@ lemma isClassFunction_labelIdem_coeff (c : Polynomial k) :
     IsClassFunction (labelIdem n c).coeff := by
   aesop (add simp [labelIdem, isClassFunction_evalGL])
 
-/-- For a finite field `k`, a finite type `n`, an algebraically closed extension `K` of `k` with
-an injective multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label
-`c : Polynomial k` of degree `|n|` (`New.IsLabel`), a multiplicative character `χ : MulChar k ℂ`
-whose name `charName T χ` is not a root of `c`, and a nonzero vector `l : n → k`, the average over
-the hyperplane subgroup `hyperplaneGroup l` of invertible matrices `g = 1 + u lᵀ` (`u : n → k`) of
-`(labelChar T c).evalGL g * χ⁻¹ (det g)` is zero. -/
-private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K] [Algebra k K]
-    (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : Polynomial k} (hc : IsLabel (Fintype.card n) c)
-    {χ : MulChar k ℂ} (hχ : ¬c.IsRoot (charName T χ)) {l : n → k} (hl : l ≠ 0) :
-    finMean (fun g : hyperplaneGroup l ↦
-      (labelChar T c).evalGL g.val * χ⁻¹ g.val.val.det) = 0 := by
-  -- In a suitable basis `N` consists of the block triangular matrices with diagonal blocks a
-  -- scalar and `1`, so the average is a value of the skew function, which vanishes by
-  -- `skew_detChar_labelChar_eq_zero`.
-  let N := hyperplaneGroup l
+/-- For a nonzero vector `l : n → k`, there exist a subspace `L` of `n → k` and an equivalence
+`e : (Module.End k k)ˣ × (k →ₗ[k] (n → k) ⧸ L) ≃ hyperplaneGroup l` preserving determinants and
+sending `(g, x)` into the similarity class of `blockTriangularEnd 1 g.val x`. -/
+private lemma exists_hyperplaneGroup_equiv {l : n → k} (hl : l ≠ 0) :
+    ∃ (L : Submodule k (n → k))
+      (e : (Module.End k k)ˣ × (k →ₗ[k] (n → k) ⧸ L) ≃ hyperplaneGroup l),
+      (∀ (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L),
+        (e (g, x)).val.val.det = g.val.det) ∧
+      ∀ (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L),
+        simClassOf (e (g, x)).val.val.toLin' = simClassOf (blockTriangularEnd 1 g.val x) := by
   -- Split `n → k` as `k` times a copy of the hyperplane `l ⬝ᵥ u = 0`.
   obtain ⟨L, hL⟩ := (ker (dotProductEquiv k n l)).exists_isCompl
   have h_range_dot : LinearMap.range (dotProductEquiv k n l) = ⊤ := by
@@ -419,8 +414,9 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
   have h_cls (u : n → k) : simClassOf (.id + (vecMulVec u l).toLin') =
       simClassOf (blockTriangularEnd 1 (1 + (E u).1) (E u).2) :=
     simClassOf_eq_of_equiv e (by simp [E, e, vecMulVec_mulVec, add_comm])
-  -- `N` is parametrized by an invertible scalar block `g` and an arbitrary off-diagonal block `x`.
-  let param (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) : N :=
+  -- `hyperplaneGroup l` is parametrized by an invertible scalar block `g` and an arbitrary
+  -- off-diagonal block `x`.
+  let param (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) : hyperplaneGroup l :=
     ⟨.mk'' (1 + vecMulVec (E.symm (g.val - 1, x)) l)
       (by simpa [h_det] using g.isUnit.map LinearMap.det), _, rfl⟩
   have h_param : Bijective (uncurry param) := by
@@ -435,6 +431,25 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
         (sub_eq_zero.mp ((vecMulVec_eq_zero.mp h_zero).resolve_right hl))
     · apply Subtype.ext
       simp_all [param, E, Units.smul_def, Units.ext_iff]
+  refine ⟨L, .ofBijective _ h_param, fun g x ↦ ?_, fun g x ↦ ?_⟩
+  · simp [param, h_det]
+  · simpa [param] using h_cls (E.symm (g.val - 1, x))
+
+/-- For a finite field `k`, a finite type `n`, an algebraically closed extension `K` of `k` with
+an injective multiplicative character `T : MulChar K ℂ` (`New.IsFaithfulMulChar`), a label
+`c : Polynomial k` of degree `|n|` (`New.IsLabel`), a multiplicative character `χ : MulChar k ℂ`
+whose name `charName T χ` is not a root of `c`, and a nonzero vector `l : n → k`, the average over
+the hyperplane subgroup `hyperplaneGroup l` of invertible matrices `g = 1 + u lᵀ` (`u : n → k`) of
+`(labelChar T c).evalGL g * χ⁻¹ (det g)` is zero. -/
+private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K] [Algebra k K]
+    (T : MulChar K ℂ) [IsFaithfulMulChar K T] {c : Polynomial k} (hc : IsLabel (Fintype.card n) c)
+    {χ : MulChar k ℂ} (hχ : ¬c.IsRoot (charName T χ)) {l : n → k} (hl : l ≠ 0) :
+    finMean (fun g : hyperplaneGroup l ↦
+      (labelChar T c).evalGL g.val * χ⁻¹ g.val.val.det) = 0 := by
+  -- In a suitable basis `N` consists of the block triangular matrices with diagonal blocks a
+  -- scalar and `1`, so the average is a value of the skew function, which vanishes by
+  -- `skew_detChar_labelChar_eq_zero`.
+  obtain ⟨L, param, h_det, h_cls⟩ := exists_hyperplaneGroup_equiv hl
   -- Through `param`, the mean over `N` becomes the mean over the scalar block `g` of `χ⁻¹(det g)`
   -- times the block average over `x`: a value of the skew function of `χ ∘ det`.
   have h_skew : skew (Module.finrank k k) ((detChar χ).rankPart (Module.finrank k k))
@@ -447,14 +462,14 @@ private lemma finMean_labelChar_mul_inv_det_hyperplaneGroup {K : Type*} [Field K
     simpa only [skew, rankInner_eq_classInner_simClassOf, classInner, blockAverage_simClassOf,
       Hall.zero_apply] using congrFun h_skew (simClassOf (1 : Module.End k ((n → k) ⧸ L)))
   have h_term (g : (Module.End k k)ˣ) (x : k →ₗ[k] (n → k) ⧸ L) :
-      (labelChar T c).evalGL (param g x).val * χ⁻¹ (param g x).val.val.det =
+      (labelChar T c).evalGL (param (g, x)).val * χ⁻¹ (param (g, x)).val.val.det =
         starRingEnd ℂ ((detChar χ).rankPart (Module.finrank k k) (simClassOf g.val)) *
           labelChar T c (simClassOf (blockTriangularEnd 1 g.val x)) := by
     have h_const : g.val 1 = -(LinearMap.charpoly g.val).coeff 0 := by
       simp [← LinearMap.det_ring, LinearMap.det_eq_sign_charpoly_coeff]
-    simp [param, mul_comm (labelChar _ c _), h_det, h_cls, ← χ.star_apply', Hall.evalGL,
+    simp [mul_comm (labelChar _ c _), h_det, h_cls, ← χ.star_apply', Hall.evalGL,
       h_const, detChar]
-  rw [finMean_equiv (.ofBijective _ h_param) (fun p ↦ h_term p.1 p.2), finMean_prod]
+  rw [finMean_equiv param (fun p ↦ h_term p.1 p.2), finMean_prod]
   simpa only [finMean_const_mul] using h_skew_at
 
 /-- Let χ be a multiplicative character of k whose name x_χ ∈ kˣ (`New.charName`) is not a root of

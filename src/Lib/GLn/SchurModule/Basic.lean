@@ -381,15 +381,6 @@ variable [Fintype m] (z : Matrix m σ R) {R' : Type _} [CommRing R'] [Fintype σ
 those indexed by m sending X_b to ∑_t z_{tb} X_t. -/
 def linSubst : MvPolynomial σ R →ₐ[R] MvPolynomial m R := aeval fun s ↦ ∑ t : m, z t s • X t
 
-/-- The chain rule for a linear substitution: the derivative of `p(zᵀx)` in `x_i` is
-`Σ_a z_{ia} (∂p/∂x_a)(zᵀx)`. -/
-lemma pderiv_linSubst {σ m R : Type} [CommRing R] [Fintype m] (z : Matrix m σ R) [Fintype σ]
-    (p : MvPolynomial σ R) (i : m) :
-    (linSubst z p).pderiv i = ∑ a : σ, z i a • linSubst z (p.pderiv a) := by
-  classical
-  rw [linSubst, pderiv_aeval]
-  simp [pderiv_X, Pi.single_apply, smul_eq_C_mul, mul_comm]
-
 omit [Fintype σ] [DecidableEq σ] in
 /-- `linSubst A` substitutes for each variable the linear form of the matching row of `Aᵀ`. -/
 lemma linSubst_eq_bind₁ (A : Matrix m σ R) : linSubst A = aeval Aᵀ.toMvPolynomial := by

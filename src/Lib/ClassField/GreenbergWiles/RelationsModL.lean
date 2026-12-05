@@ -112,6 +112,27 @@ private lemma exists_relation_sum_eq_of_ker {ι : Type} [Fintype ι] {φ γ : ι
   simp only [y_val]
   exact (ν_sum x).trans (hη x)
 
+/-- If `X` is a subgroup of `M ^ ι` killed by `ℓ`, `N` is a subgroup of `X`, and every character
+`χ` of `X / N` is given by `x ↦ ∑ i, y (φ i) (x i)` for some relation `y ∈ D.relations T`, then
+`#(X / N →+ ℚ / ℤ)` is at most `#(D.reductions ℓ T)`. -/
+private lemma card_hom_le_card_reductions [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
+    {φ : ι → Gal(Ω/K)} {T : Finset (FinPlace K)} {X : AddSubgroup (ι → M)}
+    (hX : ∀ x : X, ℓ • (x : ι → M) = 0) {N : AddSubgroup X}
+    (h_rel : ∀ χ : X ⧸ N →+ QZ, ∃ y ∈ D.relations T, ∀ x : X, ∑ i, y (φ i) (x.1 i) = χ x) :
+    Nat.card (X ⧸ N →+ QZ) ≤ Nat.card (D.reductions ℓ T) := by
+  classical
+  -- The map from `χ` to the reduction of a representing relation `y χ` is injective.
+  choose y hy y_sum using h_rel
+  refine Nat.card_le_card_of_injective
+    (fun χ ↦ ⟨_, Submodule.mem_map_of_mem (hy χ)⟩) fun χ χ' h ↦ ?_
+  ext x
+  have h_mk (g : Gal(Ω/K)) : (Submodule.Quotient.mk (y χ g) :
+      QuotSMulTop (ℓ : R) (CharacterModule M)) = Submodule.Quotient.mk (y χ' g) :=
+    congrFun (Subtype.ext_iff.1 h) g
+  have h_sum : ∑ i, y χ (φ i) (x.val i) = ∑ i, y χ' (φ i) (x.val i) :=
+    sum_congr rfl fun i _ ↦ apply_eq_of_mkQ_eq (h_mk (φ i)) (congrFun (hX x) i)
+  exact (y_sum χ x).symm.trans (h_sum.trans (y_sum χ' x))
+
 /-- In the relation setting `D` with `M` finite, let `P` be a finite set of finite places, and let
 `γ` and `φ` be families of Galois elements indexed by `ι`. Let `D.cocycles P` be the cocycles
 allowed at `S`, vanishing at complex conjugations and unramified outside `S ∪ P`. Suppose every
@@ -140,18 +161,8 @@ lemma pow_le_card_reductions_mul [Finite M] (ℓ : ℕ) {ι : Type} [Fintype ι]
       (χ.comp (QuotientAddGroup.mk' _)) fun x hx ↦ by
         have hx_ker : x ∈ f.ker := AddMonoidHom.mem_ker.2 ((QuotientAddGroup.eq_zero_iff _).2 hx)
         simp [(QuotientAddGroup.eq_zero_iff x).2 hx_ker]
-  choose y hy y_sum using h_rel
-  have h_chars : Nat.card (X ⧸ f.ker →+ QZ) ≤ Nat.card (D.reductions ℓ T) := by
-    -- The map from `χ` to the reduction of `y χ` is injective.
-    refine Nat.card_le_card_of_injective
-      (fun χ ↦ ⟨_, Submodule.mem_map_of_mem (hy χ)⟩) fun χ χ' h ↦ ?_
-    ext x
-    have h_mk (g : Gal(Ω/K)) : (Submodule.Quotient.mk (y χ g) :
-        QuotSMulTop (ℓ : R) (CharacterModule M)) = Submodule.Quotient.mk (y χ' g) :=
-      congrFun (Subtype.ext_iff.1 h) g
-    have h_sum : ∑ i, y χ (φ i) (x.val i) = ∑ i, y χ' (φ i) (x.val i) :=
-      sum_congr rfl fun i _ ↦ apply_eq_of_mkQ_eq (h_mk (φ i)) (congrFun x.property i)
-    exact (y_sum χ x).symm.trans (h_sum.trans (y_sum χ' x))
+  have h_chars : Nat.card (X ⧸ f.ker →+ QZ) ≤ Nat.card (D.reductions ℓ T) :=
+    D.card_hom_le_card_reductions ℓ (fun x ↦ x.property) h_rel
   have h_ker : Nat.card f.ker ≤ Nat.card (Submodule.torsionBy ℕ values.range ℓ) := by
     have h_range (x : f.ker) : (x : X).1 ∈ values.range := (QuotientAddGroup.eq_zero_iff _).1 x.2
     have h_torsion (x : f.ker) : ℓ • (x : X).val = 0 := (x : X).property

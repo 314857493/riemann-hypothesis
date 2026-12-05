@@ -761,6 +761,27 @@ lemma New.schur_mulVec_coeff_nablaBasis {Φ : Type} [Fintype Φ] [DecidableEq Φ
   rw [fockPairing_monomial, fockPairing_monomial, ← sum_schur_smul_nablaBasis (by simp)] at pairing
   simpa [coeff_sum, mulVec, dotProduct, factorial_ne_zero] using pairing
 
+/-- A monomial in column `0` whose variables lie in the rows `e` with total degree `X.rowLength τ`
+at each place `τ` belongs to `nablaFamily R (fun _ ↦ n)` for the single-row mixed weight of `X`. -/
+private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n R : Type}
+    [Fintype n] [DecidableEq n] [CommRing R] (X : LValueData D.E n) {r : ℕ} (e : Fin r ↪ n)
+    {α : D.Φ × Fin r × Unit →₀ ℕ} (hα : ∀ τ : D.Φ, ∑ i : Fin r, α (τ, i, ()) = X.rowLength τ)
+    {δ : (Σ _ : D.Φ, n) × ℕ →₀ ℕ}
+    (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : D.Φ, n) × ℕ → ℕ → M),
+      δ.prod f = α.prod fun c k ↦ f (⟨c.1, e c.2.1⟩, 0) k) :
+    monomial δ (1 : R) ∈ nablaFamily R (fun _ ↦ n)
+      (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) := by
+  refine mem_nabla.2 fun _ _ _ b _ ↦ ?_
+  have weight_eq : (diagramWeight (rankAt fun _ ↦ n)
+        (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus)).prod
+      (fun p k ↦ b (p.1, p.2, p.2) ^ k) = α.prod fun c k ↦ b (c.1, 0, 0) ^ k := by
+    -- `pow_add` applies before the exponents are simplified
+    simp [diagramWeight, X.one_lt_card, mixedWeight, ← hα,
+      ← Finsupp.prod_finsetSum_index, prod_prod_type, ← prod_pow_eq_pow_sum, Pi.single_apply,
+      ↓ pow_add]
+  rw [weight_eq, aeval_monomial, aeval_monomial, hδ, hδ]
+  simpa [borelMul, mul_pow] using mul_comm _ _
+
 /-- Let `X` be lift data from `U(1)` to a definite unitary group with index set `n`. They give a
 natural number `X.rowLength τ` for each infinite place `τ`, and the weight of the lift at `τ` is the
 partition with one row of that length. Let `α` be the exponent of a monomial in `r` rows, placed in
@@ -795,16 +816,8 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
   refine ⟨(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ, ?_, fun {R _ _ g} hg ↦ ?_⟩
   · -- the variables lie in column `0` and the degree at `τ` is `X.rowLength τ`, so the monomial is
     -- semi-invariant
-    have mem : monomial δ (1 : ℂ) ∈ nablaFamily ℂ (fun _ ↦ n) κ := by
-      refine mem_nabla.2 fun S _ _ b y ↦ ?_
-      have weight_eq : (diagramWeight (rankAt fun _ ↦ n) κ).prod
-          (fun p k ↦ b (p.1, p.2, p.2) ^ k) = α.prod fun c k ↦ b (c.1, 0, 0) ^ k := by
-        -- `pow_add` applies before the exponents are simplified
-        simp [κ, diagramWeight, X.one_lt_card, mixedWeight, ← hα,
-          ← Finsupp.prod_finsetSum_index, prod_prod_type, ← prod_pow_eq_pow_sum, Pi.single_apply,
-          ↓ pow_add]
-      rw [weight_eq, aeval_monomial, aeval_monomial, prod_δ, prod_δ]
-      simpa [borelMul, mul_pow] using mul_comm _ _
+    have mem : monomial δ (1 : ℂ) ∈ nablaFamily ℂ (fun _ ↦ n) κ :=
+      monomial_mem_nablaFamily X e hα prod_δ
     have star_eq (v : WeylIndex n κ → ℤ) : star (Int.cast ∘ v) = (Int.cast ∘ v : _ → ℂ) := by
       ext; simp
     -- `fockPoly` is determined by `toPoly` through the injective renaming `ι`

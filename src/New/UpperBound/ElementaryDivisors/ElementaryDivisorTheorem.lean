@@ -903,7 +903,6 @@ lemma IsLargeDegree.exists_basis_det_dvd {r : ℕ} {θ : ℝ} (h_large : T.IsLar
       Q * d = T.edgeRestriction n r src g ∧
       d.det ∣ T.sqrtPrime ^ (Fintype.card X * ⌊T.divisorConstant k n r * Fintype.card
         (Exponents N k n)⌋₊) := by
-  let : DecidableEq E := Classical.decEq E
   have h_char : CharP (ResidueField O) (T.map (residue O)).p := T.charP_residueField hp
   obtain ⟨x, hx : ∀ β : Exponents N k n, T.depth k n r β ≤ x⟩ := Finite.exists_le (T.depth k n r)
   obtain ⟨Q, R, d, hQ : ∀ φ : X × Exponents N k n → O, Q *ᵥ φ ∈ T.originFunctions n r src g,

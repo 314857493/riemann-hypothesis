@@ -316,6 +316,47 @@ lemma norm_apply_twist (ξ : D.Twist) (hξ : IsAuxiliary (badPlaces D ℓ) ξ.Q)
     -Nat.cast_prod,
     -map_div₀]
 
+/-- Given data `D` (with number field `E` and primes `p₀`, `p₁`, `N`), a prime `ℓ` with an
+isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), a ramified pair `p`, a twist measure `F` of `p`
+with Euler exponents `K` and parameter `m`, a sign `δ` and a chosen place `w` of `E` not above `ℓ`,
+there exists a Stickelberger system `Y` for `badPlaces D ℓ` (the places of `E` dividing
+`ℓ p₀ p₁ N`) and the tame generator of `w` with `Y.twistChar = p.stickelbergerChar δ` and
+`Y.exponents = K.toList.map Nat.cast`. Moreover, for every twist `ξ` whose modulus `ξ.Q` is
+auxiliary for `badPlaces D ℓ` and whose `ℓ`-adic Galois character `ξ.invAvatar` satisfies
+`IsFromU1 (placesDividing D.E ℓ) ξ.Q`, `‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖` equals
+`‖groupRingEval 1 (Y.element ∅)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1)`. -/
+private lemma exists_stickelbergerSystem_of_isTwistMeasure {w : FinPlace D.E} (hw : D.IsChosen w)
+    (hℓ : w ∉ placesDividing D.E ℓ) (hp : p.IsRamified) :
+    ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator,
+      Y.twistChar = p.stickelbergerChar δ ∧ Y.exponents = K.toList.map Nat.cast ∧
+      ∀ ξ : D.Twist, IsAuxiliary (badPlaces D ℓ) ξ.Q →
+        IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
+        ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖ =
+          ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖ *
+            ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1) := by
+  classical
+  -- The elements come from the integral measure `F`, the norm relation from its Euler factors and
+  -- the norms at twists from its values there.
+  obtain ⟨Θ, hΘ_one, hΘ⟩ := exists_groupRingEval_eq_of_isIntegralMeasure (ℓ := ℓ)
+    hF.isIntegralMeasure δ
+  refine ⟨{
+    twistChar := p.stickelbergerChar δ
+    continuous_twistChar := continuous_avatar _
+    twistChar_apply_ne_one := (stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one hw hℓ hp δ).1
+    exponents := K.toList.map Nat.cast
+    element := Θ
+    one_element_empty_ne_zero := by simpa [hΘ_one] using hF.apply_one_ne_zero
+    element_insert := fun Q v hv hQ_insert ψ hψ A hA φ hφ ↦ ?_ }, rfl, rfl, fun ξ hξ hψ ↦ ?_⟩
+  · -- The norm relation.
+    have hQ : IsAuxiliary (badPlaces D ℓ) Q := hQ_insert.mono (subset_insert v Q)
+    obtain ⟨τ, rfl, rfl⟩ := exists_tameChar_invAvatar_eq hQ hψ
+    have hτ : ∀ u ∉ insert v τ.Q, τ.tamePart u = 1 := by simp +contextual [τ.tamePart_eq_one]
+    rw [hΘ _ hQ_insert τ hτ (hψ.mono (coe_subset.2 (subset_insert v τ.Q))),
+      hΘ _ hQ τ τ.tamePart_eq_one hψ]
+    exact apply_insert_eq_mul_eulerFactor hF δ τ hv hQ hQ_insert hτ hA hφ
+  · -- The norms at twists.
+    simp only [hΘ_one, hΘ ξ.Q hξ ξ ξ.tamePart_eq_one hψ, norm_apply_twist hF δ ξ hξ]
+
 end TwistMeasure
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), `δ`
@@ -344,35 +385,21 @@ theorem exists_stickelbergerSystem_β_le_and_norm_eq {w : FinPlace D.E} (hw : D.
         ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖ =
           ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖ *
             ‖ιℓ (p.ratio ξ δ)‖ ^ (if p.z = 1 then 2 else 1) := by
-  classical
-  -- The elements come from an integral measure `F`, the norm relation from its Euler factors and
-  -- the norms at twists from its values there.
+  -- The Stickelberger system comes from the twist measure of `p` via
+  -- `exists_stickelbergerSystem_of_isTwistMeasure`.
   set K : Finset ℕ := if p.z = 1 then {0, 1} else {p.z} with hK
   obtain ⟨F, -, hF : p.IsTwistMeasure K (if p.z = 1 then 1 else 0) F⟩ :=
     CriticalPair.exists_isTwistMeasure hp
-  obtain ⟨Θ, hΘ_one, hΘ⟩ := exists_groupRingEval_eq_of_isIntegralMeasure (ℓ := ℓ)
-    hF.isIntegralMeasure δ
-  refine ⟨{
-    twistChar := p.stickelbergerChar δ
-    continuous_twistChar := continuous_avatar _
-    twistChar_apply_ne_one := (stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one hw hℓ hp δ).1
-    exponents := K.toList.map Nat.cast
-    element := Θ
-    one_element_empty_ne_zero := by simpa [hΘ_one] using hF.apply_one_ne_zero
-    element_insert := fun Q v hv hQ_insert ψ hψ A hA φ hφ ↦ ?_ }, ?_, fun ξ hξ hψ ↦ ?_⟩
-  · -- The norm relation.
-    have hQ : IsAuxiliary (badPlaces D ℓ) Q := hQ_insert.mono (subset_insert v Q)
-    obtain ⟨τ, rfl, rfl⟩ := exists_tameChar_invAvatar_eq hQ hψ
-    have hτ : ∀ u ∉ insert v τ.Q, τ.tamePart u = 1 := by simp +contextual [τ.tamePart_eq_one]
-    rw [hΘ _ hQ_insert τ hτ (hψ.mono (coe_subset.2 (subset_insert v τ.Q))),
-      hΘ _ hQ τ τ.tamePart_eq_one hψ]
-    exact apply_insert_eq_mul_eulerFactor hF δ τ hv hQ hQ_insert hτ hA hφ
+  obtain ⟨Y, hY_char, hY_exp, hY_norm⟩ :=
+    exists_stickelbergerSystem_of_isTwistMeasure hF δ hw hℓ hp
+  refine ⟨Y, ?_, fun ξ hξ hψ ↦ ?_⟩
   · -- The bound for `β`: there are at most two exponents.
     have h_card : #K ≤ 2 := by
       rw [hK]
       split_ifs
       · exact card_le_two
       · simp
+    rw [StickelbergerSystem.β, hY_exp, hY_char]
     refine add_le_add le_rfl ?_
     calc ((K.toList.map (Nat.cast : ℕ → ℤ)).length : ENNReal) *
           (2 * ellVal (p.stickelbergerChar δ w.isPlaceOver_placeOver.tameGenerator - 1 :
@@ -383,7 +410,7 @@ theorem exists_stickelbergerSystem_β_le_and_norm_eq {w : FinPlace D.E} (hw : D.
           · exact ellVal_stickelbergerChar_tameGenerator_sub_one_le hw hℓ hp δ
       _ = 4 * ellVal (w.q - 1 : PadicAlgCl ℓ) := by ring
   · -- The norms at twists.
-    simp only [hΘ_one, hΘ ξ.Q hξ ξ ξ.tamePart_eq_one hψ, norm_apply_twist hF δ ξ hξ]
+    rw [hY_norm ξ hξ hψ]
     split_ifs <;> rfl
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), and

@@ -402,11 +402,11 @@ lemma addedDatum_mem_integralAway
     addedDatum ϑ j u x ∈ Seesaw.integralAway n := by
   -- The values of an additive character of a finite group are roots of unity.
   have h_char (y : Matrix (FirstFactorIndex j) D.CarrierIndex (D.untwistedModulus 2).ResidueRing) :
-      traceChar u y ∈ Seesaw.integralAway n := fun l _ _ ι ↦
+      traceChar u y ∈ Seesaw.integralAway n := fun _ _ _ ι ↦
     ((ι.compAddChar _).norm_apply _).le
   rw [addedDatum]
   split
-  · exact sum_mem fun g _ ↦ h_char _
+  · exact sum_mem fun _ _ ↦ h_char _
   · exact zero_mem _
 
 /-- Every conjugate of a value of `New.Data.addedDatum`, for a matrix `u` modulo ϖ², has absolute
@@ -469,13 +469,14 @@ automorphism of ℂ. Suppose that the `σ`-conjugates of the values of `v` on a 
 most `B`. Suppose also that a linear form `θ` has `‖σ (θ Q)‖ ≤ C` for every homogeneous `Q` of
 degree `n` with `‖σ (Q z)‖ ≤ B` on `S`. Then the `σ`-conjugate of `θ ∘ v` has norm at most `C`. -/
 lemma sqrt_weylNormSq_comp_le_of_eval_le {T N ι : Type} [Fintype T] [DecidableEq T] [Fintype N]
-    [DecidableEq N] {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ) (θ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ)
+    {κ : T → ℕ → ℕ} (σ : ℂ ≃+* ℂ) (θ : MvPolynomial ι ℂ →ₗ[ℂ] ℂ)
     {v : WeylIndex N κ → MvPolynomial ι ℂ} {n : ℕ} {S : Set (ι → ℂ)} {B C : ℝ}
     (hv_hom : ∀ l : WeylIndex N κ, (v l).IsHomogeneous n)
     (hv_le : ∀ z ∈ S, √(weylNormSq (σ ∘ eval z ∘ v)) ≤ B)
     (hθ : ∀ Q : MvPolynomial ι ℂ, Q.IsHomogeneous n → (∀ z ∈ S, ‖σ (Q.eval z)‖ ≤ B) →
       ‖σ (θ Q)‖ ≤ C) :
     √(weylNormSq (σ ∘ θ ∘ v)) ≤ C := by
+  classical
   -- Test against a functional f of norm at most one, and apply `hθ` to Q = ∑ f l • v l.
   refine sqrt_weylNormSq_le_of_dual σ fun f hf ↦ ?_
   have hQ_hom : (∑ l, f l • v l).IsHomogeneous n :=

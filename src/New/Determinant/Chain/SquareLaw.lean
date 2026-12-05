@@ -187,6 +187,26 @@ lemma card_mul_apply_fromRows_eq {σ : b ⊕ a ≃ n} {L : Matrix a n R → ℂ}
       _ = _ := hL.left_mul g _
   rwa [sum_inv_det_mul_eq_card_mul χ h_rows, sum_inv_det_mul_eq_card_mul χ h_cols] at h_sums
 
+/-- For the split `n ⊕ a ⊕ b` via `swapFirstTwo`: evaluate `L'` on `(-η; 1)`, and evaluate `L` on
+`(1; 0)` and `(η s; 0 1)`. -/
+private lemma card_mul_apply_fromRows_neg_eq
+    {L : Matrix (n ⊕ b) (n ⊕ a ⊕ b) R → ℂ}
+    {L' : Matrix (n ⊕ a ⊕ b) a R → ℂ}
+    (hL : SquareLaw χ (swapFirstTwo : a ⊕ n ⊕ b ≃ n ⊕ a ⊕ b) c L L')
+    (η : Matrix n a R) (s : Matrix n b R) :
+    card (GL a R) * L' (fromRows (-η) (inclMatrix R .inl)) =
+      c * (card (GL (n ⊕ b) R) * L (fromCols (inclMatrix R .inl) (fromBlocks η s 0 1))) := by
+  let w : Matrix (n ⊕ b) a R := fromRows η 0
+  let u : GL (n ⊕ b) R := .mk'' (fromBlocks 1 s 0 1) (by simp)
+  have h_rows : fromRows (-η) (inclMatrix R .inl) =
+      (fromRows 1 (-w)).submatrix (swapFirstTwo (b := b)).symm id := by
+    simp [← ext_iff, w, swapFirstTwo, inclMatrix, Matrix.one_apply]
+  have h_cols : fromCols (inclMatrix R .inl) (fromBlocks η s 0 1) =
+      u.val * (fromCols w 1).submatrix id swapFirstTwo.symm := by
+    simp [← ext_iff, u, w, swapFirstTwo, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
+  have h_det : u.val.det = 1 := by simp [u]
+  rw [h_rows, h_cols, hL.left_mul u, h_det, map_one, one_mul, hL.card_mul_apply_fromRows_eq w]
+
 /-- Split `n ⊕ a ⊕ b` into `a` and `n ⊕ b` (`swapFirstTwo`). Let `L`, `L'` satisfy the square law
 with constant `c`: they transform by `χ ∘ det` on the left, resp. right, and `∑ Ψ L' = c ∑ Φ L`
 whenever `Φ`, `Ψ` vanish off the rows `n ⊕ b` of `γ⁻¹`, resp. the columns `a` of `γ`, for invertible
@@ -203,17 +223,8 @@ lemma sum_eq_nextDatum {L : Matrix (n ⊕ b) (n ⊕ a ⊕ b) R → ℂ} {L' : Ma
   -- `(1 s; 0 1)`, and sum over `η` with the weights `p (-η)` and average over `s`.
   have h_shear (η : Matrix n a R) (s : Matrix n b R) :
       card (GL a R) * L' (fromRows (-η) (inclMatrix R .inl)) =
-        c * (card (GL (n ⊕ b) R) * L (fromCols (inclMatrix R .inl) (fromBlocks η s 0 1))) := by
-    let w : Matrix (n ⊕ b) a R := fromRows η 0
-    let u : GL (n ⊕ b) R := .mk'' (fromBlocks 1 s 0 1) (by simp)
-    have h_rows : fromRows (-η) (inclMatrix R .inl) =
-        (fromRows 1 (-w)).submatrix (swapFirstTwo (b := b)).symm id := by
-      simp [← ext_iff, w, swapFirstTwo, inclMatrix, Matrix.one_apply]
-    have h_cols : fromCols (inclMatrix R .inl) (fromBlocks η s 0 1) =
-        u.val * (fromCols w 1).submatrix id swapFirstTwo.symm := by
-      simp [← ext_iff, u, w, swapFirstTwo, inclMatrix, Matrix.mul_apply, Matrix.one_apply]
-    have h_det : u.val.det = 1 := by simp [u]
-    rw [h_rows, h_cols, hL.left_mul u, h_det, map_one, one_mul, hL.card_mul_apply_fromRows_eq w]
+        c * (card (GL (n ⊕ b) R) * L (fromCols (inclMatrix R .inl) (fromBlocks η s 0 1))) :=
+    hL.card_mul_apply_fromRows_neg_eq η s
   rw [← neg_bijective.sum_comp, sum_nextDatum_mul, sum_comm, mul_sum, mul_sum]
   refine sum_congr rfl fun η _ ↦ ?_
   calc _ = ∑ _s : Matrix n b R, p (-η) / card (Matrix n b R) *
@@ -269,9 +280,10 @@ omit [DecidableEq a] [Fintype b] [DecidableEq b] in
 /-- If `Φ` and `Φ'` are both matched with `Ψ` (`AreMatched ⊤ e χ`), then `Φ = Φ'`. Both vanish off
 the matrices `invLastRows e γ` (the rows `a` of `γ⁻¹`), for invertible `γ`. There both take the
 value `χ (det γ) * Ψ (firstCols e γ)`. -/
-lemma _root_.New.AreMatched.unique [DecidableEq R]
+lemma _root_.New.AreMatched.unique
     (hΦ : AreMatched ⊤ e χ Φ Ψ) (hΦ' : AreMatched ⊤ e χ Φ' Ψ) :
     Φ = Φ' := by
+  classical
   funext x
   by_cases hx : ∃ γ ∈ intGL n ⊤, x = invLastRows e γ
   · obtain ⟨γ, hγ, rfl⟩ := hx

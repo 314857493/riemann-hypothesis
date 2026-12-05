@@ -395,6 +395,28 @@ private lemma heckeScalingExponent_eq_mul_card_isEven {P : Parameters} {D : Data
       exact ⟨((ht_range (t i)).1 ⟨i, rfl⟩).1, hi⟩
   rw [heckeScalingExponent, h_image, card_image_of_injective _ ht_inj]
 
+/-- When `D.o₀ p` is odd and `p` is inert in `K = ℚ(√-d)` (`chiK P.d p = -1`), letting `N` be the
+order of `D.placeOfInt (-p) ^ D.o₀ p`, we have `orderOf (D.placeOfInt (-p)) = D.o₀ p * N`, and for
+every `τ ∈ D.aPlaces` the elements of `D.aPlaces` inducing `inducedPlace τ` or its conjugate form a
+single orbit of size `N` under multiplication by `D.placeOfInt (-p ^ D.o₀ p)`. -/
+private lemma exists_aPlaces_orbit_of_odd_o₀ {P : Parameters} {p : ℕ} (D : Data P) [Fact p.Prime]
+    [PadicPlace p] (h_odd : Odd (D.o₀ p)) (h_chi : chiK P.d p = -1) {τ : D.Φ} (hτ : τ ∈ D.aPlaces) :
+    let N : ℕ := orderOf (D.placeOfInt (-p) ^ D.o₀ p)
+    orderOf (D.placeOfInt (-p)) = D.o₀ p * N ∧
+      ∃ t : ZMod N → D.Φ, t.Injective ∧
+        (∀ i : ZMod N, t (i + 1) = D.placeOfInt (-p ^ D.o₀ p) * t i) ∧
+        ∀ σ : D.Φ, σ ∈ Set.range t ↔
+          σ ∈ D.aPlaces ∧ (inducedPlace σ = inducedPlace τ ∨
+            inducedPlace σ = star (inducedPlace τ)) := by
+  intro N
+  have hN : orderOf (D.placeOfInt (-p)) = D.o₀ p * N := by
+    have h_dvd : D.o₀ p ∣ orderOf (D.placeOfInt (-p)) := orderOf_map_dvd _ _
+    dsimp only [N]
+    rw [orderOf_pow_of_dvd h_odd.pos.ne' h_dvd, Nat.mul_div_cancel' h_dvd]
+  refine ⟨hN, ?_⟩
+  simpa only [Parameters.placeOfInt_pow, h_odd.neg_pow] using
+    D.exists_orbit_of_mem_aPlaces h_chi hτ
+
 /-- Let `Λ` be a marked set of finite places above `p`, let `l ∈ Λ`, and let `j₀` be a natural
 number. The scaled Hecke operator at `l` acts on `D.SourceForm`, the forms of weight `D.columnCount`
 and level `D.levelX 0`; it is `p ^ A` times the Hecke operator of index `r` at `l`, where
@@ -414,20 +436,13 @@ theorem IsMarked.isOntoUpToColength_scaledHeckeOperator {P : Parameters} {p : �
   -- The a-places that induce `l` or `star l` form one orbit `t` under the place named by `-p ^ o₀`.
   -- Apply the bound for the edge Hecke operator to the Frobenius cycle of this orbit.
   have h_orbits : D.HasExceptionalOrbits p := hΛ.isExceptional.hasExceptionalOrbits
-  have h_odd : Odd (D.o₀ p) := h_orbits.odd_o₀
   obtain ⟨hp_lt, h_nonsplit⟩ : D.IsSmallNonsplit p := hΛ.isSmallNonsplit
   obtain ⟨τ, hτ, hτl⟩ : ∃ τ ∈ D.aPlaces, inducedPlace τ = l := hΛ.induced_by_aPlace l hl
-  set N : ℕ := orderOf (D.placeOfInt (-p) ^ D.o₀ p) with hN_def
-  have hN : orderOf (D.placeOfInt (-p)) = D.o₀ p * N := by
-    have h_dvd : D.o₀ p ∣ orderOf (D.placeOfInt (-p)) := orderOf_map_dvd _ _
-    rw [hN_def, orderOf_pow_of_dvd h_odd.pos.ne' h_dvd, Nat.mul_div_cancel' h_dvd]
+  set N : ℕ := orderOf (D.placeOfInt (-p) ^ D.o₀ p)
   have : NeZero N := .of_pos (orderOf_pos _)
-  obtain ⟨t, ht_inj, ht_succ, ht_range⟩ : ∃ t : ZMod N → D.Φ, t.Injective ∧
-      (∀ i : ZMod N, t (i + 1) = D.placeOfInt (-p ^ D.o₀ p) * t i) ∧
-      ∀ σ : D.Φ, σ ∈ Set.range t ↔
-        σ ∈ D.aPlaces ∧ (inducedPlace σ = l ∨ inducedPlace σ = star l) := by
-    simpa only [Parameters.placeOfInt_pow, h_odd.neg_pow, hτl] using
-      D.exists_orbit_of_mem_aPlaces hΛ.isExceptional.chiK_eq_neg_one hτ
+  obtain ⟨hN, t, ht_inj, ht_succ, ht_range⟩ :=
+    D.exists_aPlaces_orbit_of_odd_o₀ h_orbits.odd_o₀ hΛ.isExceptional.chiK_eq_neg_one hτ
+  rw [hτl] at ht_range
   have ht_ind (i : ZMod N) : inducedPlace (t i) = l ∨ inducedPlace (t i) = star l :=
     ((ht_range _).1 ⟨i, rfl⟩).2
   obtain ⟨T, hT_p, hT_o₀, hT_even, hT_ι⟩ :

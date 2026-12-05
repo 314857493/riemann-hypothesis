@@ -809,7 +809,7 @@ lemma isFiniteLerayHirsch_offClosedFiber_sup_testUnitLocus_preimage
 
 /-- Locally every point `x` of `Spec R[X][1 / g]` either lies in the image of the second projection
 `rootPairs P ⟶ Spec R[X][1 / g]` or lies in `offClosedFiber ⊔ testUnitLocus P.f`. -/
-private lemma isZariskiLocallyTop_range_rootPairs_snd_sup (P : StandardEtalePair R) :
+private lemma isZariskiLocallyTop_range_rootPairs_snd_sup :
     IsZariskiLocallyTop (ringOf (𝟭 (TestOver A)))
       (.range ((rootPairs P).ι ≫ snd ..) ⊔
         (offClosedFiber _ ⊔ testUnitLocus P.f).preimage (testUnitLocus P.g).ι) := by
@@ -838,7 +838,7 @@ private lemma isZariskiLocallyTop_range_rootPairs_snd_sup (P : StandardEtalePair
 /-- The second projection `u : rootPairs P ⟶ Spec R[X][1 / g]` is locally injective modulo
 `U = (offClosedFiber ⊔ testUnitLocus P.f).preimage (testUnitLocus P.g).ι`: two roots `y`, `y'`
 paired with the same `x` agree near `m`, unless `f x ∉ m`, when both pairs lie in `U`. -/
-private lemma isZariskiLocallyTop_sameClassLocus_rootPairs_snd (P : StandardEtalePair R) :
+private lemma isZariskiLocallyTop_sameClassLocus_rootPairs_snd :
     IsZariskiLocallyTop (ringOf (𝟭 (TestOver A)))
       (sameClassLocus ((rootPairs P).ι ≫ snd ..)
         ((offClosedFiber _ ⊔ testUnitLocus P.f).preimage (testUnitLocus P.g).ι)) := by

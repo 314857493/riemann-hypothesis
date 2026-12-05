@@ -659,16 +659,13 @@ lemma sum_tsum_discWeightIfRowVanishes_le [HasPrimitiveRoot5040 E]
       exact S.tsum_index_saturatedLattice_le u V
     _ ≤ _ := by
       gcongr
-      -- The weight vanishes off the subspaces of codimension `l`.
-      have h_support : Function.support (subspaceDiscWeight u l) ⊆
-          {V : Submodule E (𝔰.κ → E) | finrank E V + l = Fintype.card 𝔰.κ} :=
-        fun V hV ↦ of_not_not fun h_codim ↦ hV (ite_eq_right h_codim)
-      have h_weight (V : {V : Submodule E (𝔰.κ → E) // finrank E V + l = Fintype.card 𝔰.κ}) :
-          subspaceDiscWeight u l V.val = ENNReal.ofReal
-            (sublatticeDiscriminant u.val.val_inv V.val ^ (𝔰.k + 1))⁻¹ :=
-        ite_eq_left V.property
-      rw [← tsum_subtype_eq_of_support_subset h_support]
-      exact (tsum_congr h_weight).trans_le (tsum_sublatticeDiscriminant_inv_le u l)
+      have h_weight : subspaceDiscWeight u l =
+          Set.indicator {V : Submodule E (𝔰.κ → E) | finrank E V + l = 𝔰.k}
+            (fun V ↦ ENNReal.ofReal (sublatticeDiscriminant u.val.val_inv V ^ (𝔰.k + 1))⁻¹) := by
+        funext V
+        simp only [subspaceDiscWeight, Set.indicator, Set.mem_ofPred_eq]
+      rw [h_weight, ← _root_.tsum_subtype]
+      exact tsum_sublatticeDiscriminant_inv_le u l
 
 end Forms
 
