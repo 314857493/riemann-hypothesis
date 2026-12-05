@@ -53,6 +53,20 @@ lemma _root_.Function.Bijective.map_prod {S : Type*} [Ring S] {X Y Z : ModuleCat
   exact ((mapIsLimitOfPreservesOfIsLimit U _ _ h_prod).conePointUniqueUpToIso
     (Types.binaryProductLimit (U.obj Y) (U.obj Z))).toEquiv.bijective
 
+/-- If ring maps `f : R →+* S` and `g : R →+* S'` identify `R` with `S × S'`, then the
+perfection of `R` at `p` is equivalent to the product of the perfections of `S` and `S'`. -/
+private def perfectionProdEquiv {p : ℕ} {R S S' : Type*} [CommSemiring R] [CommSemiring S]
+    [CommSemiring S'] (f : R →+* S) (g : R →+* S')
+    (hfg : Bijective fun x : R ↦ (f x, g x)) :
+    Perfection R p ≃ Perfection S p × Perfection S' p :=
+  let seqs : (ℕ → R) ≃ (ℕ → S) × (ℕ → S') :=
+    (ofBijective _ hfg.comp_left).trans (arrowProdEquivProdArrow ℕ (fun _ ↦ S) (fun _ ↦ S'))
+  have compatible_iff (x : ℕ → R) : (∀ n : ℕ, x (n + 1) ^ p = x n) ↔
+      (∀ n : ℕ, (seqs x).fst (n + 1) ^ p = (seqs x).fst n) ∧
+        ∀ n : ℕ, (seqs x).snd (n + 1) ^ p = (seqs x).snd n := by
+    simp [seqs, forall_and, ← hfg.injective.eq_iff]
+  (seqs.subtypeEquiv compatible_iff).trans subtypeProdEquivProd
+
 /-- Tilting keeps the product of two tests: if maps of `p`-adic tests `f : c ⟶ d` and `g : c ⟶ d'`
 present the ring of `c` as the product of the rings of `d` and `d'`, then the induced maps present
 the tilt of `c`, read as an `O♭`-module (`asModules tilt`), as the product of the tilts of `d` and
@@ -65,15 +79,8 @@ lemma bijective_prod_tilt {p : ℕ} [ThePrime p] {c d d' : PadicTest} (f : c ⟶
   -- `x (n + 1) ^ p = x n`, and such sequences in a product are pairs of such sequences.
   let e {b : PadicTest} : Perfection b.ProdRing p ≃ tilt.obj b :=
     (quotientMulEquiv p (Ideal.span {(p : b.ProdRing)})).toEquiv
-  let seqs : (ℕ → c.ProdRing) ≃ (ℕ → d.ProdRing) × (ℕ → d'.ProdRing) :=
-    (ofBijective _ hfg.comp_left).trans
-      (arrowProdEquivProdArrow ℕ (fun _ ↦ d.ProdRing) (fun _ ↦ d'.ProdRing))
-  have compatible_iff (x : ℕ → c.ProdRing) : (∀ n : ℕ, x (n + 1) ^ p = x n) ↔
-      (∀ n : ℕ, (seqs x).fst (n + 1) ^ p = (seqs x).fst n) ∧
-        ∀ n : ℕ, (seqs x).snd (n + 1) ^ p = (seqs x).snd n := by
-    simp [seqs, forall_and, ← hfg.injective.eq_iff]
   let perf : Perfection c.ProdRing p ≃ Perfection d.ProdRing p × Perfection d'.ProdRing p :=
-    (seqs.subtypeEquiv compatible_iff).trans subtypeProdEquivProd
+    perfectionProdEquiv f.toRingHom g.toRingHom hfg
   -- The map in question composed with `e` is `perf` followed by `e × e`: coordinatewise, the map of
   -- tilts reduces the map of rings modulo `p` (`PreTilt.coeff_map`).
   have h_eq : (fun x ↦ ((asModules tilt).map f x, (asModules tilt).map g x)) ∘ e =
