@@ -360,6 +360,38 @@ lemma card_allowedTorsion_le (h_allowed : ∀ v : FinPlace K,
   · exact (Nat.card_eq_one_iff_exists.2 ⟨0, fun ⟨z, hz, _⟩ ↦
       Subtype.ext (funext fun g ↦ h_zero hz g fun h ↦ absurd h hv)⟩).le
 
+omit hκ hκ_four [Finite M] in
+/-- Let `U ≤ O` be open normal subgroups of `Gal(Ω/K)` with `ker κ ⊆ U ∪ U c⁻¹`, and let `γ ∈ O`
+generate `O` topologically modulo `O ⊓ ker κ`. If `s` detects `m`-th roots of `q`-units for `U`
+(`ℓ ∣ m`) and `s'` extends `s` over `O` by two primes whose Frobenius elements match `γ` and
+`c` (when `c ∈ O`) modulo `U`, then `s'` detects `ℓ`-th roots of `q`-units for `O`. -/
+private lemma frobeniiDetectRoots_of_add_two_primes {U O : OpenNormalSubgroup Gal(Ω/K)}
+    (hm : ℓ ∣ m) (hUO : U.1.1 ≤ O.1.1) {c : Gal(Ω/K)}
+    (hU : ∀ g : Gal(Ω/K), κ g = 1 → g ∈ U ∨ g * c ∈ U)
+    {γ : O} (hγ : ∀ F ≥ (κ.domRestrict O.1.1).ker, F.IsOpen → γ ∈ F → ∀ g : O, g ∈ F)
+    {q : ℕ} [NeZero q] {ι : Type} {I I' : Set Gal(Ω/K)}
+    {s : SplitPlaces (K := K) m q I U ι} (h_detect : s.FrobeniiDetectRoots)
+    {s' : SplitPlaces (K := K) ℓ q I' O (ι ⊕ Bool)}
+    (φ_eq : ∀ i : ι, s'.φ (.inl i) = s.φ i)
+    {x : Bool → O} (hx_true : x true = γ) (hx_false : c ∈ O → (x false).val = c)
+    (φ_mem : ∀ j : Bool, (x j).val * s'.φ (.inr j) ∈ U) :
+    s'.FrobeniiDetectRoots := by
+  -- An `ℓ`-th root `y` of a `q`-unit that the Frobenius elements of `s'` fix is fixed by `O`: its
+  -- stabiliser `F` is open and contains `U`, `γ` and `O ⊓ ker κ`.
+  intro y hy h_frob g hg
+  let F := MulAction.stabilizer Gal(Ω/K) y.toMul
+  have hUF : U.1.1 ≤ F := s.le_stabilizer h_detect hm hUO hy fun i ↦ by
+    rw [← φ_eq i, h_frob]
+  have hxF (j : Bool) : (x j).val ∈ F :=
+    (F.mul_mem_cancel_right (h_frob (.inr j))).1 (hUF (φ_mem j))
+  have h_ker : (κ.domRestrict O.1.1).ker ≤ F.subgroupOf O.1.1 := by
+    refine fun g hg ↦ (hU g hg).elim (fun hgU ↦ hUF hgU) fun hgc ↦ ?_
+    -- `g c ∈ U` forces `c ∈ O`, so `c = x false ∈ F`.
+    have hcO : c ∈ O := (mul_mem_cancel_left g.property).1 (hUO hgc)
+    exact (F.mul_mem_cancel_right (by simpa [hx_false hcO] using hxF false)).1 (hUF hgc)
+  exact hγ _ h_ker (isOpen_mono hUF U.toOpenSubgroup.isOpen').preimage_val
+    (hx_true ▸ hxF true) ⟨g, hg⟩
+
 /-- Let `κ` be continuous with values in `1 + 4 ℤ_ℓ`, let `ℓ ∣ m`, let `M[ℓ]` have order `ℓ`, and
 let `ker κ` lie in `U ∪ U c⁻¹`. Adding two split primes to a family `s` whose Frobenius elements
 detect roots gives a family `s'` of split primes for some open normal subgroup `O`. The primes of
@@ -386,21 +418,9 @@ lemma exists_hasFewCocycles_torsion (hm : ℓ ∣ m) {c : Gal(Ω/K)}
   obtain ⟨I', s', v_eq, φ_eq, φ_mem⟩ := s.exists_add_two_primes (O := O) hm hUO
     (fun _ ↦ cyclotomicCharMod_eq_one_of_mem_ker_torsionAction) x
   refine ⟨O, I', s', Set.range_subset_iff.2 fun i ↦ ⟨.inl i, v_eq i⟩, ?_⟩
-  -- An `ℓ`-th root `y` of a `q`-unit that the Frobenius elements of `s'` fix is fixed by `O`: its
-  -- stabiliser `F` is open and contains `U`, `γ` and `O ⊓ ker κ`.
-  have fixed (y : DiscreteUnits Ω) (hy : ℓ • y ∈ fixedSUnits q O)
-      (h_frob : ∀ i, unitsRep (s'.φ i) y = y) (g : O) : unitsRep g.val y = y := by
-    let F := MulAction.stabilizer Gal(Ω/K) y.toMul
-    have hUF : D.subgroup.1.1 ≤ F := s.le_stabilizer h_detect hm hUO hy fun i ↦ by
-      rw [← φ_eq i, h_frob]
-    have hxF (j : Bool) : (x j).val ∈ F :=
-      (F.mul_mem_cancel_right (h_frob (.inr j))).1 (hUF (φ_mem j))
-    have h_ker : (κ.domRestrict O.1.1).ker ≤ F.subgroupOf O.1.1 := by
-      refine fun g hg ↦ (hU g hg).elim (fun hgU ↦ hUF hgU) fun hgc ↦ ?_
-      -- `g c ∈ U` forces `c ∈ O`, so `c = x false ∈ F`.
-      have hcO : c ∈ O := (mul_mem_cancel_left g.property).1 (hUO hgc)
-      exact (F.mul_mem_cancel_right (by simpa [x, hcO] using hxF false)).1 (hUF hgc)
-    exact hγ _ h_ker (isOpen_mono hUF D.subgroup.toOpenSubgroup.isOpen').preimage_val (hxF true) g
+  have h_detect' : s'.FrobeniiDetectRoots :=
+    frobeniiDetectRoots_of_add_two_primes hm hUO hU hγ h_detect φ_eq rfl
+      (fun hc ↦ by simp [x, hc]) φ_mem
   -- `M[ℓ]` is finite, killed by `ℓ`, fixed by `O`, and `ρ 1 - 0` is injective on it.
   have hV : (M.torsion ℓ).FiniteKilledFixedInj ℓ O 1 0 :=
     ⟨inferInstance, fun a ↦ Subtype.ext a.2, trivialOn_ker_torsionAction, by simp [Injective]⟩
@@ -409,7 +429,7 @@ lemma exists_hasFewCocycles_torsion (hm : ℓ ∣ m) {c : Gal(Ω/K)}
     (hV.isHigmanProjective_of_coprime (coprime_index_ker_torsionAction h_card))
     fun y hy h_frob g ↦ by
       simp only [map_one, one_apply_eq_self, zero_smul, sub_zero]
-      exact fixed y hy h_frob g
+      exact h_detect' y hy h_frob g.val g.property
   -- The family `s'` has `#ι + 2` primes and the bound has one further factor `#M[ℓ]`.
   simpa using h_few
 
