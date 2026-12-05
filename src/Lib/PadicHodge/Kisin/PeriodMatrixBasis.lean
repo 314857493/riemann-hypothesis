@@ -607,6 +607,41 @@ private lemma mem_span_pow_of_p_pow_mul_mem_amaxImage {m k : ℕ} {u : BPlus}
   change ainfToBPlus t = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
   rwa [map_mul, map_pow, map_natCast]
 
+/-- For each topological-basis coordinate `i` of the chart `c`, if `U y = E ^ h x` and `Q` spans
+the solutions over `c.bicommutant` (`hQ`), then after clearing denominators by `p ^ N` (where `N`
+is given by `hN`), the `i`-th coordinate vector `p ^ N • c.extendedCoord i ∘ y` maps under `U` to
+`E ^ h • Q s_i` for some `s_i` over `c.S`. -/
+private lemma exists_extendedCoord_span {Q : Matrix d d Ainf}
+    (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
+      (∀ i : d, y i ∈ c.bicommutant) →
+      U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
+      ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
+    {x : d → Ainf} {y : d → BPlus} (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x)
+    {N : ℕ} (hN : ∀ {x : d → Ainf} {y w : d → BPlus} {f : Ainf →ₗ[c.S] Ainf},
+      U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
+      U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w →
+      ∃ a : d → Ainf, ∀ i : d, ainfToBPlus (a i) = p ^ N * w i) :
+    ∃ s : c.adicBasis.Index → d → c.S, ∀ i : c.adicBasis.Index,
+      U *ᵥ (p ^ N • c.extendedCoord i ∘ y) =
+        c.E.val ^ h • ainfToBPlus ∘ (Q *ᵥ Subtype.val ∘ s i) := by
+  -- the vectors `x' i = p ^ N E ^ (-h) U (c.extendedCoord i ∘ y)` lie over `Ainf`, and in `Q S ^ d`
+  have h_stable : ∀ i : c.adicBasis.Index,
+      ∃ w : d → BPlus, U *ᵥ c.extendedCoord i ∘ y = c.E.val ^ h • w :=
+    fun i ↦ hU.extendToBPlus_stable _ y ⟨ainfToBPlus ∘ x, hy⟩
+  choose w hw using h_stable
+  have h_int : ∀ i : c.adicBasis.Index,
+      ∃ a : d → Ainf, ∀ j : d, ainfToBPlus (a j) = p ^ N * w i j :=
+    fun i ↦ hN hy (hw i)
+  choose x' hx' using h_int
+  have hx'_eq (i : c.adicBasis.Index) :
+      U *ᵥ (p ^ N • c.extendedCoord i ∘ y) = c.E.val ^ h • ainfToBPlus ∘ x' i := by
+    have h_vec : p ^ N • w i = ainfToBPlus ∘ x' i := funext fun j ↦ by simp [hx']
+    rw [mulVec_smul, hw, smul_comm, h_vec]
+  have h_span : ∀ i : c.adicBasis.Index, ∃ s : d → c.S, Q *ᵥ Subtype.val ∘ s = x' i :=
+    fun i ↦ hQ (x' i) _ (fun _ ↦ nsmul_mem (c.extendedCoord_mem_bicommutant i _) _) (hx'_eq i)
+  choose s hs using h_span
+  exact ⟨s, fun i ↦ by rw [hx'_eq i, hs i]⟩
+
 /-- The approximation step of `dvd_dotProduct_of_spanning`. Let `U` be a period matrix of height `h`
 with Frobenius factor `v` for `c` (`IsPeriodMatrix`). Let `Q` over `A_inf` be such that every `x`
 with `U y = E ^ h x` for some `y` over `S_B = c.bicommutant` equals `Q s` with `s` over `c.S`. Let
@@ -625,23 +660,8 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
   obtain ⟨N, hN⟩ := hU.exists_ainfToBPlus_eq_pow_mul
   obtain ⟨k, hk⟩ :=
     exists_p_pow_mul_mem_amaxImage U h (dvd_of_mul_right_dvd c.associated_E_mul_tau_mu.dvd)
+  obtain ⟨s, hs⟩ := hU.exists_extendedCoord_span hQ hy hN
   refine ⟨N, fun m ↦ ?_⟩
-  -- the vectors `x' i = p ^ N E ^ (-h) U (c.extendedCoord i ∘ y)` lie over `Ainf`, and in `Q S ^ d`
-  have h_stable : ∀ i : c.adicBasis.Index,
-      ∃ w : d → BPlus, U *ᵥ c.extendedCoord i ∘ y = c.E.val ^ h • w :=
-    fun i ↦ hU.extendToBPlus_stable _ y ⟨ainfToBPlus ∘ x, hy⟩
-  choose w hw using h_stable
-  have h_int : ∀ i : c.adicBasis.Index,
-      ∃ a : d → Ainf, ∀ j : d, ainfToBPlus (a j) = p ^ N * w i j :=
-    fun i ↦ hN hy (hw i)
-  choose x' hx' using h_int
-  have hx'_eq (i : c.adicBasis.Index) :
-      U *ᵥ (p ^ N • c.extendedCoord i ∘ y) = c.E.val ^ h • ainfToBPlus ∘ x' i := by
-    have h_vec : p ^ N • w i = ainfToBPlus ∘ x' i := funext fun j ↦ by simp [hx']
-    rw [mulVec_smul, hw, smul_comm, h_vec]
-  have h_span : ∀ i : c.adicBasis.Index, ∃ s : d → c.S, Q *ᵥ Subtype.val ∘ s = x' i :=
-    fun i ↦ hQ (x' i) _ (fun _ ↦ nsmul_mem (c.extendedCoord_mem_bicommutant i _) _) (hx'_eq i)
-  choose s hs using h_span
   -- expand `y` in the topological basis up to `p ^ (m + k)`
   obtain ⟨G, hG⟩ : ∃ G : Finset c.adicBasis.Index, ∀ i : d, ∃ r ∈ amaxImage,
       y i - ∑ j ∈ G, c.adicBasis.b j • c.extendedCoord j (y i) = p ^ (m + k) * r :=
@@ -657,9 +677,13 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
   have h_error :
       U *ᵥ (p ^ N • u ^ (m + k) • (y - ∑ j ∈ G, c.adicBasis.b j • c.extendedCoord j ∘ y)) =
         c.E.val ^ h • u ^ (m + k) • ainfToBPlus ∘ t := by
-    rw [mulVec_smul, mulVec_smul, mulVec_sub]
-    simp [ht, hy, hw, hx', hs, G.mul_sum, G.smul_sum, smul_comm (c.E.val ^ h), ← smul_def,
-      mulVec_smul, mulVec_sum, smul_sub, funext_iff]
+    have h_coord (j : c.adicBasis.Index) :
+        p ^ N • (U *ᵥ c.extendedCoord j ∘ y) =
+          c.E.val ^ h • ainfToBPlus ∘ (Q *ᵥ Subtype.val ∘ s j) := by
+      simpa only [mulVec_smul] using hs j
+    rw [mulVec_smul, mulVec_smul, mulVec_sub, smul_comm (p ^ N) (u ^ (m + k))]
+    simp [ht, hy, h_coord, G.mul_sum, G.smul_sum, smul_comm (c.E.val ^ h), smul_comm (p ^ N),
+      ← smul_def, mulVec_smul, mulVec_sum, smul_sub, funext_iff]
   -- entry by entry, it suffices that `p ^ m` divides `t i` in `Amax`
   have h_mem (j : d) :
       (u ^ (m + k) • (y - ∑ i ∈ G, c.adicBasis.b i • c.extendedCoord i ∘ y)) j ∈ amaxImage := by
