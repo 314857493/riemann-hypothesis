@@ -441,19 +441,17 @@ variable [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
   (h_rank : 2 ≤ card 𝔰.κ)
 include hN h_rank
 
-/-- Let `π π̄ = N`, let `X₀` have rank at least two and let `B` be a basis of `X₀` with Gram matrix
-`planeSumGram 1`. Send a pair `(t, p)` to the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`, where
-`x` is the point with coordinates `p` in the flat chart of the sphere `x* x = t t̄ / N - N`. This
-map carries `(modulus π)⁻¹ dt` times the measure of the chart to `F.floorQuadricMeasure 𝔰.top`, the
-measure, defined by a hyperbolic basis `F` of `X₀ ⊕ A z`, of the quadric of vectors of norm
-`⟨z, z⟩ = -N`. -/
-lemma measurePreserving_vectorOfLastEntry_flatChart
+/-- For a hyperbolic basis `B` of `X₀` with `Bᴴ * B = planeSumGram 1`, the flat chart composed with
+`middleChartBasis π B` and embedded into `𝔰.BesselIndex → A` preserves `volume × P.skewMeasure`
+onto `F.floorQuadricMeasure 𝔰.top`. -/
+private lemma measurePreserving_middleChartBasis_flatChart
     {B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) :
     MeasurePreserving
-      (fun p : A × (A × (Fin (card 𝔰.κ - 2) → A)) × skewAdjoint A ↦
-        vectorOfLastEntry π p.1 (B *ᵥ flatChart 1 (lastEntrySphereIndex π p.1) p.2))
-      (((P.modulus π)⁻¹ • volume).prod (volume.prod P.skewMeasure))
-        (F.floorQuadricMeasure 𝔰.top) := by
+      (fun p : (A × (Fin (card 𝔰.κ - 2) ⊕ Unit → A)) × skewAdjoint A ↦
+        inclMatrix A (inr ∘ inl) *ᵥ middleChartBasis π B *ᵥ
+          flatChart (fromBlocks (1 : Matrix (Fin (card 𝔰.κ - 2)) _ A) 0 0 (-1))
+            (P.skewUnitMul (-N) (by simp [← hN, mul_comm])) p)
+      (volume.prod P.skewMeasure) (F.floorQuadricMeasure 𝔰.top) := by
   let restGram : Matrix (Fin (card 𝔰.κ - 2) ⊕ Unit) (Fin (card 𝔰.κ - 2) ⊕ Unit) A :=
     fromBlocks 1 0 0 (-1)
   have restGram_herm : restGramᴴ = restGram := by simp [restGram, fromBlocks_conjTranspose]
@@ -469,15 +467,26 @@ lemma measurePreserving_vectorOfLastEntry_flatChart
     simp [splitGram, latticeMiddleGram]
   have h_level : F.floorQuadricMeasure 𝔰.top = F.floorQuadricMeasure 𝔰.top level := by
     simp only [level, norm_z]
-  have h_chart : MeasurePreserving
-      (fun p : (A × (Fin (card 𝔰.κ - 2) ⊕ Unit → A)) × skewAdjoint A ↦
-        inclMatrix A (inr ∘ inl) *ᵥ middleChartBasis π B *ᵥ flatChart restGram level p)
-      (volume.prod P.skewMeasure) (F.floorQuadricMeasure 𝔰.top) := by
-    rw [h_level]
-    exact F.measurePreserving_inclMatrix_flatChart (gram_middleChartBasis hN hB) h_card
-      restGram_herm restGram_sq level
+  rw [h_level]
+  exact F.measurePreserving_inclMatrix_flatChart (gram_middleChartBasis hN hB) h_card
+    restGram_herm restGram_sq level
+
+/-- Let `π π̄ = N`, let `X₀` have rank at least two and let `B` be a basis of `X₀` with Gram matrix
+`planeSumGram 1`. Send a pair `(t, p)` to the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`, where
+`x` is the point with coordinates `p` in the flat chart of the sphere `x* x = t t̄ / N - N`. This
+map carries `(modulus π)⁻¹ dt` times the measure of the chart to `F.floorQuadricMeasure 𝔰.top`, the
+measure, defined by a hyperbolic basis `F` of `X₀ ⊕ A z`, of the quadric of vectors of norm
+`⟨z, z⟩ = -N`. -/
+lemma measurePreserving_vectorOfLastEntry_flatChart
+    {B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) :
+    MeasurePreserving
+      (fun p : A × (A × (Fin (card 𝔰.κ - 2) → A)) × skewAdjoint A ↦
+        vectorOfLastEntry π p.1 (B *ᵥ flatChart 1 (lastEntrySphereIndex π p.1) p.2))
+      (((P.modulus π)⁻¹ • volume).prod (volume.prod P.skewMeasure))
+        (F.floorQuadricMeasure 𝔰.top) := by
   rw [← modulus_neg_star_inv π]
-  exact (h_chart.comp (measurePreserving_append_last P.skewMeasure (-(star π)⁻¹))).congr
+  exact ((F.measurePreserving_middleChartBasis_flatChart hN h_rank hB).comp
+      (measurePreserving_append_last P.skewMeasure (-(star π)⁻¹))).congr
     (by fun_prop)
     (.of_forall fun ⟨t, ⟨s, w⟩, a⟩ ↦ middleChartBasis_mulVec_flatChart hN rfl B t s w a)
 
