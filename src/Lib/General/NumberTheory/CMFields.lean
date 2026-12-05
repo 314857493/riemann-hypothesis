@@ -5,7 +5,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.IsAdjoinRoot
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
-import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
+import TauCeti.NumberTheory.NumberField.CMField.SimpleExtension
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealOrCMSubfield
 public import Lib.Adelic.Adeles.Basic
 import Lib.Adelic.Adeles.IdeleModulus
@@ -97,31 +97,13 @@ lemma adjoinRoot_embedding_root_mul_star (φ : AdjoinRoot P →+* ℂ) :
   hν (φ.comp (of P)) (φ (root P))
     (by simp [← map_map, (Fact.out : Irreducible P).ne_zero, eval_map])
 
-omit [NumberField E] in
-/-- If every complex root `r` of `P` under every embedding of `E` has
-`r * star r = ν`, then `ν / φ (root P) = conj (φ (root P))` for every
-embedding `φ` of `E[X]/(P)`. -/
-private lemma div_embedding_root_eq_conj (φ : AdjoinRoot P →+* ℂ) :
-    (ν : ℂ) / φ (root P) = conj (φ (root P)) := by
-  have h_mul : φ (root P) * conj (φ (root P)) = ν :=
-    adjoinRoot_embedding_root_mul_star hν φ
-  rcases eq_or_ne (φ (root P)) 0 with h_zero | h_ne
-  · simp [h_zero]
-  · rw [← h_mul, mul_div_cancel_left₀ _ h_ne]
-
 /-- If all complex roots of the irreducible polynomial `P` over the CM field `E` have the same
  rational square absolute value `ν`, then `E[X]/(P)` is a CM field. -/
 lemma isCMField_adjoinRoot_of_forall_root_mul_star_eq [IsCMField E] :
-    IsCMField (AdjoinRoot P) := by
-  -- The conjugate of `q (root P)` under every embedding is the image of `q̄ (ν / root P)`.
-  refine isCMField_of_forall_exists_conj E fun x ↦ ?_
-  induction x using AdjoinRoot.induction_on with | ih q => ?_
-  refine ⟨(q.map conj).aeval (ν / root P), fun φ ↦ ?_⟩
-  have h_coeff (a : E) : φ (of P (conj a)) = conj (φ (of P a)) :=
-    map_star_complex (φ.comp (of P)) a
-  -- Both sides are sums over the coefficients of `q` times powers of the root.
-  simp [← aeval_eq, aeval_eq_sum_range, smul_def, h_coeff,
-    div_embedding_root_eq_conj hν φ]
+    IsCMField (AdjoinRoot P) :=
+  IsCMField.of_aeval_eq_zero_of_forall_star_mul_self_eq (a := (ν : E))
+    (Fact.out : Irreducible P).ne_zero (by rw [aeval_eq, mk_self]) adjoinRoot_eq_top
+    fun σ r hr ↦ by rw [mul_comm, map_ratCast]; exact hν σ r hr
 
 /-- If all complex roots of the irreducible polynomial `P` have the rational square absolute value
 `ν`, then the root of `P` in the CM field `E[X]/(P)` times its conjugate is `ν`. -/
