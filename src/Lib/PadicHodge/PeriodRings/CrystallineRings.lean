@@ -590,6 +590,36 @@ lemma dvd_of_dvd_prime_pow_mul {q y a : Ainf} {k : ℕ} (hq : Prime q) (hy : ¬q
     rw [pow_succ', mul_assoc] at h_dvd
     exact ih ((hq.left_dvd_or_dvd_right_of_dvd_mul h_dvd).resolve_left hy)
 
+/-- `A_inf ∩ y Amax = y A_inf`. Let `y` in `A_inf` not be divisible by `p`, and let `ξ` lie in the
+ideal `(p, y)`, that is, `y ∣ ξ - p b` for some `b`. If `a` is in `A_inf` and `y` divides `a` in
+`Amax`, then `y` divides `a` in `A_inf`. -/
+private lemma dvd_of_algebraMap_Amax_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y)
+    (hy_xi : ∃ b : Ainf, y ∣ xi - p * b)
+    (h_amax : algebraMap Ainf Amax y ∣ algebraMap Ainf Amax a) : y ∣ a := by
+  -- Reduce through `Amax` modulo `(y, p ^ n)`: there `y` vanishes, hence so does `a`.
+  obtain ⟨w, hw⟩ := h_amax
+  obtain ⟨b, hb⟩ := hy_xi
+  have h_mem (n : ℕ) : a ∈ span {y, (p : Ainf) ^ n} := by
+    obtain ⟨F, hF⟩ := Amax.exists_lift_quotient hb n
+    have hy_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) y = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (subset_span (Set.mem_insert y _))
+    have h_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) a = 0 := by
+      rw [← hF, hw, map_mul, hF, hy_zero, zero_mul]
+    exact Ideal.Quotient.eq_zero_iff_mem.mp h_zero
+  -- So `a` is approximated by multiples of `y` to every order in `p`; the ideal `y A_inf`
+  -- is `p`-adically closed (`dvd_of_forall_exists_sub_mem_span_pow`).
+  have h_approx (m : ℕ) : ∃ x : Ainf, a - y * x ∈ span {(p : Ainf), (p : Ainf)} ^ m := by
+    obtain ⟨u, u', huu'⟩ : ∃ u u' : Ainf, u * y + u' * (p : Ainf) ^ m = a :=
+      mem_span_pair.mp (h_mem m)
+    have h_eq : a - y * u = (p : Ainf) ^ m * u' := by
+      rw [← huu']
+      ring
+    refine ⟨u, ?_⟩
+    rw [Set.pair_eq_singleton, span_singleton_pow, Ideal.mem_span_singleton]
+    exact ⟨u', h_eq⟩
+  exact dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit Ainf.prime_p.not_isUnit hy_p
+    h_approx
+
 /-- `A_inf ∩ y B⁺ = y A_inf`. Let `y` in `A_inf` not be divisible by `p`, and let `ξ` lie in the
 ideal `(p, y)`, that is, `y ∣ ξ - p b` for some `b`. If `a` is in `A_inf` and `y` divides `a` in
 `B⁺ = Amax[1/p]`, then `y` divides `a` in `A_inf`. -/
@@ -607,30 +637,8 @@ lemma dvd_of_algebraMap_BPlus_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y)
     ring
   have h_amax : algebraMap Ainf Amax ((p : Ainf) ^ k * a) = algebraMap Ainf Amax y * w :=
     injective_Amax_BPlus h_bplus
-  -- Reduce through `Amax` modulo `(y, p ^ n)`: there `y` vanishes, hence so does `p ^ k * a`.
-  obtain ⟨b, hb⟩ := hy_xi
-  have h_mem (n : ℕ) : (p : Ainf) ^ k * a ∈ span {y, (p : Ainf) ^ n} := by
-    obtain ⟨F, hF⟩ := Amax.exists_lift_quotient hb n
-    have hy_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) y = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (subset_span (Set.mem_insert y _))
-    have h_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) ((p : Ainf) ^ k * a) = 0 := by
-      rw [← hF, h_amax, map_mul, hF, hy_zero, zero_mul]
-    exact Ideal.Quotient.eq_zero_iff_mem.mp h_zero
-  -- So `p ^ k * a` is approximated by multiples of `y` to every order in `p`; the ideal `y A_inf`
-  -- is `p`-adically closed (`dvd_of_forall_exists_sub_mem_span_pow`), and `p ^ k` cancels.
-  have h_approx (m : ℕ) :
-      ∃ x : Ainf, (p : Ainf) ^ k * a - y * x ∈ span {(p : Ainf), (p : Ainf)} ^ m := by
-    obtain ⟨u, u', huu'⟩ : ∃ u u' : Ainf, u * y + u' * (p : Ainf) ^ m = (p : Ainf) ^ k * a :=
-      mem_span_pair.mp (h_mem m)
-    have h_eq : (p : Ainf) ^ k * a - y * u = (p : Ainf) ^ m * u' := by
-      rw [← huu']
-      ring
-    refine ⟨u, ?_⟩
-    rw [Set.pair_eq_singleton, span_singleton_pow, Ideal.mem_span_singleton]
-    exact ⟨u', h_eq⟩
-  have h_dvd_pow : y ∣ (p : Ainf) ^ k * a :=
-    dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit Ainf.prime_p.not_isUnit hy_p
-      h_approx
+  -- `y` divides `p ^ k * a` in `Amax`, hence in `A_inf`, and `p ^ k` cancels.
+  have h_dvd_pow : y ∣ (p : Ainf) ^ k * a := dvd_of_algebraMap_Amax_dvd hy_p hy_xi ⟨w, h_amax⟩
   exact dvd_of_dvd_prime_pow_mul Ainf.prime_p hy_p h_dvd_pow
 
 /-! ### Approximation by `A_inf` and the kernel of `θ` on `B⁺` -/

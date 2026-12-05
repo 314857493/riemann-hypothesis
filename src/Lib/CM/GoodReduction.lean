@@ -271,11 +271,6 @@ structure IsOrderTwo (L : PeriodPair) (u : ℂ) : Prop where
 discriminant of the lattice after the scaling that makes `℘''(u) = 2`. -/
 noncomputable def scaledDisc (L : PeriodPair) (u : ℂ) : ℂ := 288 * ℘[L] u ^ 2 / deriv ℘'[L] u - 64
 
-/-- Off the lattice, `℘''(u)` is six times the sum of `(l - u)⁻⁴` over the lattice. -/
-lemma deriv_derivWeierstrassP_eq_sumInvPow (hu : u ∉ L.lattice) :
-    deriv ℘'[L] u = 6 * L.sumInvPow u 4 := by
-  rw [← L.derivWeierstrassPExcept_of_notMem u hu, deriv_derivWeierstrassPExcept_self]
-
 lemma weierstrassP_congr (h_sub : u₁ - u₂ ∈ L.lattice) : ℘[L] u₁ = ℘[L] u₂ := by
   simpa only [add_sub_cancel] using L.weierstrassP_add_coe u₂ ⟨u₁ - u₂, h_sub⟩
 
