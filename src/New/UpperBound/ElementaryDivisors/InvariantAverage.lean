@@ -431,9 +431,8 @@ lemma schurMap_aeval {k : ℕ} {W O : Type} [CommRing W] [CommRing O] (τ : Fin 
 lemma leviGeneric_map_eval {k : ℕ} {W : Type} [CommRing W] (τ : Fin k → ℕ) (a : levi W τ) :
     (leviGeneric W τ).map (eval (vec (a.val : Matrix (Fin k) (Fin k) W))) = a.val := by
   ext i j
-  by_cases hij : τ i = τ j
-  · simp [leviGeneric, hij]
-  · simp [leviGeneric, hij, a.prop i j hij]
+  simp [leviGeneric, apply_ite (eval _), ite_eq_left_iff]
+  exact fun h ↦ (a.prop i j h).symm
 
 /-- The image in the Schur algebra of a point `a` of the Levi subgroup (`leviMonomialValues` lists
 the values of the monomials at `a`) is the `d`-th tensor power of `ι(a)`. -/

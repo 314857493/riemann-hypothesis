@@ -228,8 +228,9 @@ lemma frobContraction_evalAtOne (r ℓ : ℕ) (z : O) :
     eval fun v : ZMod N × Fin k × Fin k ↦ vec (1 : Matrix (Fin k) (Fin k) O) v.2
   have h_factor (s : ZMod N) (d : ℕ) : (T.frobGenericMatrix s d).map ev = 1 := by
     ext b c
-    simp [ev, frobGenericMatrix, vec, Matrix.one_apply, ite_pow, eq_comm,
-      zero_pow (pow_ne_zero d (pow_ne_zero _ T.prime.ne_zero))]
+    simp only [Matrix.map_apply, frobGenericMatrix, of_apply, map_pow, ev, eval_X, vec,
+      Matrix.one_apply, ite_pow, one_pow, zero_pow (pow_ne_zero d (pow_ne_zero _ T.prime.ne_zero)),
+      eq_comm]
   have h_one : (T.substitutionOperator (k := k) r ℓ n T.frobGenericMatrix).map ev = 1 := by
     -- `substitutionOperator_map_eq_conj` at `g = 1` moves `ev` into the factors.
     rw [T.substitutionOperator_map_eq_conj ev (one_mem _), inv_one, MonoidHom.map_one,

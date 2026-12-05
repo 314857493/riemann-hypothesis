@@ -495,25 +495,18 @@ lemma big_cell_column_eq {τ y y' : T.G} (hσ : σ ∈ floorGroup 𝔰.ϱ) (hτ 
       mem_besselU.1 hy' (inl b) (inl b) le_rfl, Matrix.one_apply_eq, Matrix.one_apply_eq,
       one_mul, mul_one] at h1
     exact Units.ext h1.symm
-  have h_zero {c : A} (hc : c * (q b).val = 0) : c = 0 := by
-    rw [← mul_one c, ← (q b).mul_inv, ← mul_assoc, hc, zero_mul]
   refine ⟨fun i ↦ ?_, h_pq⟩
+  -- On and below the diagonal use unipotence of `y`; above it use the column of `y'`.
+  obtain h | h := le_or_gt (BesselIndex.level (eStar b)) (BesselIndex.level i)
+  · rw [mem_besselU.1 hy i (eStar b) h, Matrix.one_apply]
+  rw [ite_eq_right (ne_of_apply_ne BesselIndex.level h.ne),
+    ← (q b).isUnit.mul_left_eq_zero, h_entry]
   obtain a | m | a := i
-  · have h1 := h_entry (inl a)
-    dsimp only [z] at h1
-    rw [Sum.elim_inl, Pi.zero_apply] at h1
-    rw [h_zero h1, ite_eq_right Sum.inl_ne_inr]
-  · have h1 := h_entry (inr (inl m))
-    dsimp only [z] at h1
-    rw [Sum.elim_inr, Sum.elim_inl, Pi.zero_apply] at h1
-    rw [h_zero h1, ite_eq_right (fun h ↦ Sum.inl_ne_inr (Sum.inr.inj h))]
-  obtain h_le | h_lt := le_or_gt a b
-  · rw [mem_besselU.1 hy (eStar a) (eStar b) (Nat.sub_le_sub_left h_le _), Matrix.one_apply]
-  · have h1 := h_entry (eStar a)
-    dsimp only [z] at h1
-    rw [Sum.elim_inr, Sum.elim_inr, mem_besselU.1 hy' (inl a) (inl b) h_lt.le,
-      Matrix.one_apply_ne (fun h ↦ h_lt.ne' (Sum.inl.inj h)), mul_zero] at h1
-    rw [h_zero h1, ite_eq_right (fun h ↦ h_lt.ne' (Sum.inr.inj (Sum.inr.inj h)))]
+  · rfl
+  · rfl
+  have hba : b < a := lt_of_not_ge fun hab ↦ h.not_ge (Nat.sub_le_sub_left hab _)
+  simp only [z, Sum.elim_inr, mem_besselU.1 hy' (inl a) (inl b) hba.le,
+    Matrix.one_apply_ne (fun he ↦ hba.ne' (Sum.inl.inj he)), mul_zero]
 
 /-- The factors of the normal form on the big cell are unique: if `u⁻¹ w_p σ u' = v⁻¹ w_q τ v'` with
 `u`, `u'`, `v`, `v'` in the unipotent group `𝖴` and `σ`, `τ` fixing all hyperbolic pairs (`w_p`

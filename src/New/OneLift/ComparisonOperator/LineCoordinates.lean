@@ -62,7 +62,7 @@ noncomputable section
 
 section SemiInvariantNorm
 
-variable {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n] [DecidableEq n]
+variable {Φ n : Type} [Fintype Φ] [DecidableEq Φ] [Fintype n]
 
 /-- `F` is the polynomial (`toPoly`) of a coordinate vector `ξ` of weight `κ` whose squared norm for
 the Gram matrix of `κ` (`weylNormSq`) is at most `b`. -/
@@ -72,6 +72,7 @@ def New.HasWeightNormSqLe (κ : Φ → ℕ → ℕ) (F : MatrixPoly (Σ _ : Φ, 
 /-- A bound on the squared norm of a coordinate vector is nonnegative. -/
 lemma New.HasWeightNormSqLe.nonneg {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ _ : Φ, n) ℂ} {b : ℝ}
     (hF : HasWeightNormSqLe κ F b) : 0 ≤ b := by
+  classical
   obtain ⟨ξ, -, hξ_le⟩ := hF
   exact (weylNormSq_nonneg ξ).trans hξ_le
 
@@ -79,6 +80,7 @@ lemma New.HasWeightNormSqLe.nonneg {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ
 bound `1`. -/
 lemma New.HasWeightNormSqLe.one :
     HasWeightNormSqLe (0 : Φ → ℕ → ℕ) (1 : MatrixPoly (Σ _ : Φ, n) ℂ) 1 := by
+  classical
   -- The coordinate vector is evaluation at `0`; its polynomial is an empty product of minors.
   have h_kernel : weylKernel (fun _ : Φ ↦ n) 0 (0 : (Σ _ : Φ, n) × ℕ → ℂ) = 1 := by
     simp [weylKernel, highestPoly, tableauPoly]
@@ -91,6 +93,7 @@ weight `κ + κ'` and squared norm at most `b * c`. -/
 lemma New.HasWeightNormSqLe.mul {κ κ' : Φ → ℕ → ℕ} {F G : MatrixPoly (Σ _ : Φ, n) ℂ} {b c : ℝ}
     (hF : HasWeightNormSqLe κ F b) (hG : HasWeightNormSqLe κ' G c) :
     HasWeightNormSqLe (κ + κ') (F * G) (b * c) := by
+  classical
   obtain ⟨ξ, hξ, hξ_le⟩ := hF
   obtain ⟨η, hη, hη_le⟩ := hG
   -- The product of two semi-invariants is a semi-invariant of the sum of the weights.
@@ -118,7 +121,6 @@ def New.HasWeightNormSqLeIf (p : Prop) (κ : Φ → ℕ → ℕ) (F : MatrixPoly
     Prop :=
   ∃ ξ : WeylIndex n κ → ℂ, toPoly (fun _ : Φ ↦ n) κ ξ = F ∧ (p → weylNormSq ξ ≤ b)
 
-omit [DecidableEq n] in
 /-- `F` has weight `κ` and, under `p`, squared norm at most `b` exactly when it has weight `κ` and
 squared norm at most some `c` with `c ≤ b` under `p`. -/
 lemma New.hasWeightNormSqLeIf_iff {p : Prop} {κ : Φ → ℕ → ℕ} {F : MatrixPoly (Σ _ : Φ, n) ℂ}
