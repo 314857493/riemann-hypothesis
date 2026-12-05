@@ -312,50 +312,59 @@ open Finset Real Filling Subgroup MulAction Fintype Shape NeZero NumberField
 
 variable {P : Parameters} (D : Data P)
 
+/-- At a place `w` of `D.piNPlaces`, the subgroup of `GL (D.X 0) (ResField w.val)` fixing the
+unit vector `e_{k₀}` under inverse transpose, i.e. the matrices whose row `k₀` is `e_{k₀}`. -/
+private def reducedRowStabilizer (w : D.piNPlaces) : Subgroup (GL (D.X 0) (ResField w.val)) :=
+  (stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.1)).comap invTransposeGL.toMonoidHom
+
+/-- The preimage under `New.Filling.inclHFin` of `New.Filling.latticeStabilizer` is the congruence
+level subgroup of `U(X₀)` cut out modulo `D.piNPlaces` by `reducedRowStabilizer`: an integral
+element lies in it iff its row `k₀` is the unit vector modulo every place of `D.piNPlaces`. -/
+private lemma comap_inclHFin_latticeStabilizer_eq_levelOf :
+    D.filling.latticeStabilizer.comap D.filling.inclHFin =
+      levelOf Subtype.val (pi ⊤ D.reducedRowStabilizer) := by
+  ext x
+  rw [Subgroup.mem_comap, mem_levelOf, D.filling.inclHFin_mem_latticeStabilizer_iff]
+  -- Both sides say that `x` is integral, with a condition on its row `k₀`.
+  change (x.val ∈ intGL D.shape.κ (Ô D.E) ∧ ∀ (_ : Unit) (j : D.shape.κ),
+    (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val) ↔ _
+  refine exists_prop.symm.trans (exists_congr fun hx : x.val ∈ intGL D.shape.κ (Ô D.E) ↦ ?_)
+  -- π divides an integral adele iff it reduces to zero at every place of `D.piNPlaces`, and
+  -- `reducedRowStabilizer w` says that the entries `r j` of row `k₀` of `x - 1` reduce to zero at
+  -- `w`.
+  let r (j : D.shape.κ) : Ô D.E :=
+    ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ - if j = D.shape.k₀ then 1 else 0
+  have h_mem (j : D.shape.κ) : (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val ↔
+      algebraMap (RingOfIntegers D.E) (Ô D.E) D.piN ∣ r j := by
+    by_cases hj : j = D.shape.k₀ <;>
+      simp [hj, Ne.symm, r, Submodule.mem_span_singleton, dvd_def, Subtype.ext_iff,
+        Subring.smul_def, piNIdele] <;>
+      exact exists_congr fun _ ↦ and_congr_right' (by rw [mul_comm, eq_comm])
+  have h_fix (w : D.piNPlaces) :
+      stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w ∈ D.reducedRowStabilizer w ↔
+        ∀ j : D.shape.κ, reduceAt w.val (r j) = 0 := by
+    -- The inverse transpose fixes the unit vector iff row `k₀` of the reduction is that vector.
+    have h_mem_H (M : GL (D.X 0) (ResField w.val)) : M ∈ D.reducedRowStabilizer w ↔
+        (transposeGL M)⁻¹ ∈ stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.val) := .rfl
+    rw [h_mem_H]
+    have h_entry (j : D.shape.κ) : (stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w).1 D.shape.k₀ j =
+        reduceAt w.val ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ := rfl
+    simp [r, h_entry, funext_iff, Units.smul_def, -reduceAt_eq_zero, sub_eq_zero]
+  simp only [Subgroup.mem_pi, h_mem, dvd_iff_reduceAt_eq_zero D.intValuation_piN, h_fix,
+    forall_const, ← mem_piNPlaces]
+  exact ⟨fun h w _ j ↦ h j w.val w.property, fun h j w hw ↦ h ⟨w, hw⟩ trivial j⟩
+
 /-- The finite points of `U(X₀)` that `New.Filling.inclHFin` sends into the integral group
 `New.Filling.latticeStabilizer` have index `(N^k - 1)^f` in the group `New.stdLevel` of integral
 points, `N` being the prime level, `k` the rank of `X₀` and `f` the number of infinite places. -/
 lemma relIndex_latticeStabilizer :
     (D.filling.latticeStabilizer.comap D.filling.inclHFin).relIndex (stdLevel D.E D.shape.κ) =
       (D.N ^ D.k - 1 : ℝ) ^ D.f := by
-  -- An integral x lies in this preimage iff its row `k₀` is the unit vector modulo every place
-  -- of `D.piNPlaces`; each such stabiliser has index N ^ k - 1, and there are f places.
-  -- `H w` fixes the unit vector under the inverse transpose: row `k₀` is the unit vector.
-  let H (w : D.piNPlaces) : Subgroup (GL (D.X 0) (ResField w.val)) :=
-    (stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.1)).comap invTransposeGL.toMonoidHom
-  have h_level :
-      D.filling.latticeStabilizer.comap D.filling.inclHFin = levelOf Subtype.val (pi ⊤ H) := by
-    ext x
-    rw [Subgroup.mem_comap, mem_levelOf, D.filling.inclHFin_mem_latticeStabilizer_iff]
-    -- Both sides say that `x` is integral, with a condition on its row `k₀`.
-    change (x.val ∈ intGL D.shape.κ (Ô D.E) ∧ ∀ (_ : Unit) (j : D.shape.κ),
-      (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val) ↔ _
-    refine exists_prop.symm.trans (exists_congr fun hx : x.val ∈ intGL D.shape.κ (Ô D.E) ↦ ?_)
-    -- π divides an integral adele iff it reduces to zero at every place of `D.piNPlaces`, and `H w`
-    -- says that the entries `r j` of row `k₀` of `x - 1` reduce to zero at `w`.
-    let r (j : D.shape.κ) : Ô D.E :=
-      ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ - if j = D.shape.k₀ then 1 else 0
-    have h_mem (j : D.shape.κ) : (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val ↔
-        algebraMap (RingOfIntegers D.E) (Ô D.E) D.piN ∣ r j := by
-      by_cases hj : j = D.shape.k₀ <;>
-        simp [hj, Ne.symm, r, Submodule.mem_span_singleton, dvd_def, Subtype.ext_iff,
-          Subring.smul_def, piNIdele] <;>
-        exact exists_congr fun _ ↦ and_congr_right' (by rw [mul_comm, eq_comm])
-    have h_fix (w : D.piNPlaces) : stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w ∈ H w ↔
-        ∀ j : D.shape.κ, reduceAt w.val (r j) = 0 := by
-      -- The inverse transpose fixes the unit vector iff row `k₀` of the reduction is that vector.
-      have h_mem_H (M : GL (D.X 0) (ResField w.val)) : M ∈ H w ↔
-          (transposeGL M)⁻¹ ∈ stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.val) := .rfl
-      rw [h_mem_H]
-      have h_entry (j : D.shape.κ) : (stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w).1 D.shape.k₀ j =
-          reduceAt w.val ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ := rfl
-      simp [r, h_entry, funext_iff, Units.smul_def, -reduceAt_eq_zero, sub_eq_zero]
-    simp only [Subgroup.mem_pi, h_mem, dvd_iff_reduceAt_eq_zero D.intValuation_piN, h_fix,
-      forall_const, ← mem_piNPlaces]
-    exact ⟨fun h w _ j ↦ h j w.val w.property, fun h j w hw ↦ h ⟨w, hw⟩ trivial j⟩
-  -- The index of a preimage under reduction is the product of the indices of the stabilisers.
-  rw [h_level, relIndex_levelOf (h := ⟨by simp, by simp [D.isSplitLevel_piNPlaces.star_notMem]⟩)]
-  simp [TauCeti.subgroup_index_pi_univ, H, index_comap,
+  -- The index of a preimage under reduction is the product of the indices of the stabilisers;
+  -- each such stabiliser has index `N ^ k - 1`, and there are `f` places.
+  rw [D.comap_inclHFin_latticeStabilizer_eq_levelOf,
+    relIndex_levelOf (h := ⟨by simp, by simp [D.isSplitLevel_piNPlaces.star_notMem]⟩)]
+  simp [TauCeti.subgroup_index_pi_univ, reducedRowStabilizer, index_comap,
     TauCeti.index_stabilizer_vector_eq_card_pow_sub_one, card_ResField,
     D.isSplitLevel_piNPlaces.q_eq, ↓card_X₀, Fin.pos', card_piNPlaces]
 
