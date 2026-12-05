@@ -751,6 +751,21 @@ private lemma norm_floorForm_le_of_isHead [Nonempty I]
         t ^ (10 ^ 8 * 𝔰.n ^ 4) / t ^ s) := by
       grw [hF.formConst_mul_lintegral_le hj hp hq one_le_t h_major h_gain]
 
+/-- If some partial product of `p` or `q` of length `l ≤ j` has norm strictly larger than
+`b ^ (60 * 𝔰.n ^ 2)`, then `floorForm j p q F ω` vanishes. -/
+private lemma floorForm_eq_zero_of_lt_headRadius (hj : j ≤ 𝔰.ϱ) {ω : 𝔰.G₁ → ℂ}
+    (hω : ∀ x : 𝔰.G₁, ‖ω x‖ ≤ 1)
+    (h_big : ∃ l ≤ j,
+      b ^ (60 * 𝔰.n ^ 2) < ‖(∏ a ∈ range l, p a).val‖ ∨
+        b ^ (60 * 𝔰.n ^ 2) < ‖(∏ a ∈ range l, q a).val‖) :
+    hF.complexData.floorForm j p q F ω = 0 := by
+  obtain ⟨l, hl, h_gt⟩ := h_big
+  have pow_le_R : ρ ^ (9 * 𝔰.n) ≤ b ^ (60 * 𝔰.n ^ 2) := by
+    have three_le_n : 3 ≤ 𝔰.n := Nat.succ_le_succ (le_trans (by norm_num) hF.ten_pow_le_varrho)
+    rw [hF.rho_eq, ← pow_mul]
+    exact pow_le_pow_right₀ (one_le_two.trans hF.two_le_b) (by nlinarith)
+  exact hF.floorForm_eq_zero_of_lt hj hl (h_gt.imp pow_le_R.trans_lt pow_le_R.trans_lt) hω
+
 /-- Let `F` be a cut Bessel function with base `b`, let `j ≤ ϱ` be a floor, `p`, `q` lists of units,
 `y` a unit and `ω` a weight of modulus at most one on G₁. At a position `x`, `formIntegrandL1Norm`
 is the integral of the modulus of the integrand of the form `floorForm j p q F ω` of floor `j`, and
@@ -774,25 +789,18 @@ lemma norm_floorForm_le [Nonempty I] (hj : j ≤ 𝔰.ϱ) (y : ℂˣ)
   -- `shell_bound_le_dampedPower`. The weights of the heads pay the size `L` of the gauge if their
   -- partial products are at most `R`; if not, the form is `0` (`floorForm_eq_zero_of_lt`).
   have one_le_ρ : 1 ≤ ρ := by linarith [hF.four_le]
-  have one_le_b : 1 ≤ b := one_le_two.trans hF.two_le_b
   have y_pos : 0 < ‖(y : ℂ)‖ := y.norm_pos
   set R : ℝ := b ^ (60 * 𝔰.n ^ 2)
   set H : ℝ := headWeight R (𝔰.n ^ 6) j p * headWeight R (𝔰.n ^ 6) j q
   have H_nonneg : 0 ≤ H := mul_nonneg (headWeight_nonneg ..) (headWeight_nonneg ..)
   by_cases! h_minors :
       ∃ l ≤ j, R < ‖(∏ a ∈ range l, p a).val‖ ∨ R < ‖(∏ a ∈ range l, q a).val‖
-  · obtain ⟨l, hl, h_big⟩ := h_minors
-    have pow_le_R : ρ ^ (9 * 𝔰.n) ≤ R := by
-      have three_le_n : 3 ≤ 𝔰.n := Nat.succ_le_succ (le_trans (by norm_num) hF.ten_pow_le_varrho)
-      rw [hF.rho_eq, ← pow_mul]
-      exact pow_le_pow_right₀ one_le_b (by nlinarith)
-    have form_eq : hF.complexData.floorForm j p q F ω = 0 :=
-      hF.floorForm_eq_zero_of_lt hj hl (h_big.imp pow_le_R.trans_lt pow_le_R.trans_lt) hω
-    have bound_nonneg : 0 ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) *
+  · have bound_nonneg : 0 ≤ 𝔰.scaledVolumeRatio * b ^ (2000 * 𝔰.n ^ 9) *
         dampedPower (𝔰.k - 𝔰.n ^ 7) ‖(y : ℂ)‖⁻¹ * H := by
+      have : 0 ≤ b := by linarith [hF.two_le_b]
       unfold scaledVolumeRatio volU dampedPower
       positivity
-    rwa [form_eq, mul_zero, norm_zero, mul_zero]
+    rwa [hF.floorForm_eq_zero_of_lt_headRadius hj hω h_minors, mul_zero, norm_zero, mul_zero]
   obtain ⟨L, hL, hp, hq, h_pay⟩ : ∃ L : ℝ, ∃ hL : ρ ≤ L, (hF.gauge hL).IsHead j p ∧
       (hF.gauge hL).IsHead j q ∧
       ∀ R : ℝ, (∀ l ≤ j, ‖(∏ a ∈ range l, p a).val‖ ≤ R ∧ ‖(∏ a ∈ range l, q a).val‖ ≤ R) →
