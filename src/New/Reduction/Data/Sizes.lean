@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.NumberTheory.EffectiveBounds.ClassNumber.Basic
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SearchModulus
 public import New.Reduction.Data.AdmissibleData
 import New.Reduction.Data.LevelAndTwists
 
@@ -114,20 +115,17 @@ lemma f_even : Even D.f := by
 `18480`, and the prime `d` with `K = ℚ(√-d)` are the fixed parameters, `s` is the exponent of the
 tower and `x = exp logX` is the length of the prime sum. -/
 lemma q₂_le : (P.q₂ D.towerExp : ℝ) ≤ D.x ^ (33 * (P.q₀ * P.d)) := by
-  have h_exponent : (D.towerExp + 6 : ℝ) ≤ 33 * D.logX := by
-    linarith [D.towerExp_le, D.constantBound_le, D.mul_log_logB_le_logX,
-      (le_constantBound (P := P)).1]
-  refine pow_le_of_le_log (exp_pos D.logX) ?_
-  calc log (P.q₂ D.towerExp : ℝ) = (D.towerExp + 6 : ℝ) * log (P.q₀ * P.d) := by
-        simp [q₂, log_pow]
-    _ ≤ (D.towerExp + 6 : ℝ) * (P.q₀ * P.d) :=
-      mul_le_mul_of_nonneg_left (log_le_self (by positivity)) (by positivity)
-    _ ≤ 33 * D.logX * (P.q₀ * P.d) :=
-      mul_le_mul_of_nonneg_right h_exponent (by positivity)
-    _ = ((33 * (P.q₀ * P.d) : ℕ) : ℝ) * log D.x := by
-      rw [log_exp]
-      push_cast
-      ring
+  have hx : 1 < D.natX := by
+    exact_mod_cast (show (1 : ℝ) < D.natX by
+      rw [← D.exp_logX]
+      exact Real.one_lt_exp_iff.mpr (by
+        have ht : (0 : ℝ) < D.towerExp := by exact_mod_cast D.towerExp_ne_zero.bot_lt
+        linarith [D.towerExp_le]))
+  have hs : (D.towerExp : ℝ) ≤ 32 * log (D.natX : ℝ) := by
+    rw [← D.exp_logX, log_exp]
+    exact D.towerExp_le
+  rw [Data.x, D.exp_logX, Parameters.q₂]
+  exact_mod_cast (TauCeti.OneSidedBound.primeSearchModulus_le (a := P.q₀ * P.d) hx hs)
 
 /-- The class number `h_E` of the CM field `E` of admissible data satisfies `log h_E ≤ x ^ 30`,
 where `x = exp logX` is the length of the prime sum. -/
