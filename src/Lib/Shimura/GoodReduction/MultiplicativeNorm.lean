@@ -1079,7 +1079,9 @@ lemma New.ThetaTori.ThetaTorus.hasGoodReduction_and_val_card_eq_one {E : Type} [
     fun_prop
   refine (h_cont.tendsto' 0 _ (map_zero _)).frequently
     (Metric.nhds_basis_ball.frequently_iff.mpr fun r hr_pos ↦ ?_)
-  obtain ⟨a, k, ha_ne, h_star_nonunit, h_cop, h_star_dvd, ha_large, h_v₀, h_conj, h_other⟩ :=
+  obtain ⟨a, k, ha_ne, h_star_nonunit, h_cop, h_star_dvd, ha_large,
+      (h_v₀ : v (Φ v₀ a.val) = 1), (h_conj : v (star (Φ v₀) a.val) = 1),
+      (h_other : ∀ u : InfinitePlace E, u ≠ v₀ → v (Φ u a.val) = 1)⟩ :=
     New.ThetaTori.exists_expanding_generator hp_w hb_w h_coprime ht_w (v_eq_one ht_not) hvβ hr_pos
   refine ⟨fun u ↦ (Φ u (star a))⁻¹, by simp [pi_norm_lt_iff, hr_pos, ha_large], star a, k, ?_,
     h_star_nonunit, by simpa using h_cop, h_star_dvd, ?_⟩
