@@ -154,7 +154,7 @@ namespace New
 open Matrix schwartzBruhat SemilocalField Finsupp
 
 variable {F : Type} [SemilocalField F]
-  {a b n : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n]
+  {a b n : Type} [Fintype a] [DecidableEq a] [Fintype b] [DecidableEq b] [Fintype n]
 
 /-- On the complex functions on a type `ι` there is a linear functional equal to `f ↦ ∑ i, f i` on
 the functions with finitely many nonzero values. -/
@@ -186,6 +186,7 @@ variable (F b n) in
 one `q` makes `y * r q` primitive and exactly one makes `y * (r q)⁻¹` primitive
 (`IsCommonCosetRep n r`). -/
 lemma exists_isCommonCosetRep : ∃ r : GL b F ⧸ intGL b O → GL b F, IsCommonCosetRep n r := by
+  classical
   -- Each left coset has a symmetric representative `r q` (`exists_invTransposeGL_inv_eq`). On
   -- these, inversion agrees with the inverse transpose `invTransposeGL`, which permutes the left
   -- cosets.
@@ -234,15 +235,17 @@ variable (F b n) in
 /-- A linear functional on all functions on `GL b F`, chosen from
 `exists_linearMap_eq_sum_and_isCommonCosetRep`. It extends the finite sum of the values at the
 chosen matrices `commonCosetRep F b n q` (`commonCosetSum_eq_sum`). -/
-def commonCosetSum : (GL b F → ℂ) →ₗ[ℂ] ℂ :=
+def commonCosetSum [DecidableEq n] : (GL b F → ℂ) →ₗ[ℂ] ℂ :=
   (exists_linearMap_eq_sum_and_isCommonCosetRep (F := F) (b := b) (n := n)).choose
 
 variable (F b n) in
 /-- The family `r` of matrices indexed by `GL_b(F)/GL_b(O)` chosen together with `commonCosetSum`.
 For every `y` with a left inverse, exactly one index `q` makes `y * r q` primitive, and exactly
 one makes `y * (r q)⁻¹` primitive (`isCommonCosetRep_commonCosetRep`). -/
-def commonCosetRep : GL b F ⧸ intGL b O → GL b F :=
+def commonCosetRep [DecidableEq n] : GL b F ⧸ intGL b O → GL b F :=
   (exists_linearMap_eq_sum_and_isCommonCosetRep (F := F) (b := b) (n := n)).choose_spec.choose
+
+variable [DecidableEq n]
 
 /-- `commonCosetSum f` is the sum of the values of `f` at the chosen matrices, when the nonzero
 values are indexed by a finite set `t` of cosets. -/
