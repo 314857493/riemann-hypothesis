@@ -717,6 +717,39 @@ private lemma New.Exchange.tsum_poincareKernel_mul_eq_cosets {E n : Type} {s : n
     V.tsum_eq_tsum_cosets hC p_supp
   simpa [hF.rat_mul, p, mul_assoc] using cosets
 
+/-- If `term γ` unfolds over cosets `supp × V.Γ` (`h_unfold`), each `term (toGamma γ)` is integrable
+with `∫ ‖term (toGamma γ)‖ ≤ C * bound γ` (`C ≥ 0`), and `bound` is summable off `base` with sum at
+most `B`, then the integral of `∑' γ, term γ` over `V.quotMeasure` differs from the `base`-term
+integral by at most `C * B`. -/
+private lemma New.Exchange.norm_integral_tsum_sub_main_le {E n : Type} {s : n → ℤˣ} [Field E]
+    [CMType E] [Fintype n] [DecidableEq n] {V : Space E n s} {Γ supp : Type*} [Countable supp]
+    (base : supp) {term : Γ → G E s → ℂ} {toGamma : supp → Γ} {bound : supp → ℝ} {C B : ℝ}
+    (hC : 0 ≤ C)
+    (h_term : ∀ γ : supp,
+      Integrable (term (toGamma γ)) ∧ ∫ h, ‖term (toGamma γ) h‖ ≤ C * bound γ)
+    (h_unfold : ∀ h : G E s,
+      ∑' γ : Γ, term γ h = ∑' q : supp × V.Γ, term (toGamma q.1) (q.2 * h))
+    (h_summable : Summable fun γ : Elem {base}ᶜ ↦ bound γ)
+    (h_bound_le : ∑' γ : Elem {base}ᶜ, bound γ ≤ B) :
+    ‖∫ h : G E s, ∑' γ : Γ, term γ h ∂V.quotMeasure - ∫ h : G E s, term (toGamma base) h‖ ≤
+      C * B := by
+  -- Unfolding over `V.Γ` turns the period into the sum of the integrals of `term γ` over the group.
+  have summable_norm : Summable fun γ : supp ↦ ∫ h, ‖term (toGamma γ) h‖ :=
+    .compl_add (s := {base}) (.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
+      (fun γ ↦ (h_term γ).2) (h_summable.mul_left C)) .of_finite
+  have period : HasSum (fun γ : supp ↦ ∫ h, term (toGamma γ) h)
+      (∫ h, ∑' γ : Γ, term γ h ∂V.quotMeasure) := by
+    simp_rw [h_unfold]
+    exact V.hasSum_integral_of_summable_integral_norm (fun γ ↦ (h_term γ).1) summable_norm
+  have rest : HasSum (fun γ : Elem {base}ᶜ ↦ ∫ h, term (toGamma γ) h)
+      (∫ h, ∑' γ : Γ, term γ h ∂V.quotMeasure - ∫ h, term (toGamma base) h) :=
+    (hasSum_singleton ..).hasSum_iff_compl.1 period
+  calc
+    _ ≤ C * ∑' γ : Elem {base}ᶜ, bound γ :=
+      rest.norm_le_of_bounded (h_summable.hasSum.mul_left C)
+        fun γ ↦ (norm_integral_le_integral_norm _).trans (h_term γ).2
+    _ ≤ C * B := mul_le_mul_of_nonneg_left h_bound_le hC
+
 /-- Main term of the Poincaré series period: for `F` of principal level `a ≠ 0`, the integral of the
 identity-coset term equals the volume of `principalLevel n a` times the right convolution of `F`
 with the slice `r ↦ φ (r ⊕ 1)` at `x`. -/
@@ -819,28 +852,14 @@ lemma New.Exchange.norm_poincare_period_sub_le {E n : Type} {s : n → ℤˣ} [F
   -- the sum over `Z.Γ` is a sum over cosets in `supp` and elements of `V.Γ`
   have tsum_eq (h : G E s) : ∑' γ : Z.Γ, term γ h = ∑' q : supp × V.Γ, term q.1 (q.2 * h) :=
     tsum_poincareKernel_mul_eq_cosets hF (translatedCoeff l α ω) a x hC h
-  -- unfolding over `V.Γ` turns the period into the sum of the integrals of `term γ` over the group
-  have summable_norm : Summable fun γ : supp ↦ ∫ h, ‖term γ h‖ :=
-    .compl_add (s := {base}) (.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _)
-      (fun γ ↦ (term_bound γ).2) (summable.mul_left _)) .of_finite
-  have period : HasSum (fun γ : supp ↦ ∫ h, term γ h)
-      (∫ h, ∑' γ : Z.Γ, term γ h ∂V.quotMeasure) := by
-    simp_rw [tsum_eq]
-    exact V.hasSum_integral_of_summable_integral_norm (fun γ ↦ (term_bound γ).1) summable_norm
   -- at `base`, translate by `x`: as `F` has level `a`, the integral is `vol` times the convolution
   have main_term : ∫ h, term base h =
       vol • realConv (fun r : GInf E s ↦ translatedCoeff l α ω (inl s 1 ∘ r)) F x := by
     simpa only [term, kernel, transl, base, OneMemClass.coe_one, mul_one] using
       integral_poincareKernel_inlLine_mul_eq_smul_realConv ha hF_level (translatedCoeff l α ω) x
-  have rest : HasSum (fun γ : Elem {base}ᶜ ↦ ∫ h, term γ h)
-      (∫ h, ∑' γ : Z.Γ, term γ h ∂V.quotMeasure - ∫ h, term base h) :=
-    (hasSum_singleton ..).hasSum_iff_compl.1 period
   have const_nonneg : 0 ≤ sliceConst A α ω := Finset.prod_nonneg fun w _ ↦ by positivity
   rw [← main_term]
-  calc
-    _ ≤ vol * sliceConst A α ω * S * ∑' γ : Elem {base}ᶜ, (d / ‖col γ‖) ^ A :=
-      rest.norm_le_of_bounded (summable.hasSum.mul_left _)
-        fun γ ↦ (norm_integral_le_integral_norm _).trans (term_bound γ).2
-    _ ≤ vol * sliceConst A α ω * S * (10 / d) := by grw [tsum_le]
+  exact norm_integral_tsum_sub_main_le (toGamma := fun γ : supp ↦ (γ.val.val : Z.Γ)) base
+    (by positivity) term_bound tsum_eq summable tsum_le
 
 end DeepLevelPeriod
