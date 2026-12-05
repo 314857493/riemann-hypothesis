@@ -345,6 +345,36 @@ private lemma exists_matrix_det_eq_eval_div {T : Type} [AddCommGroup T] [Module 
         rw [LinearMap.toMatrix'_mulVec, ← map_sub, sub_sub_cancel_left]
         simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
 
+/-- If `P` is a tangent polynomial of `c`, `u` at `w` with `P 1 ≠ 0` and `W` is covered by
+`d`-dimensional étale charts, then there is a jet `v` above `w` in a `d`-dimensional tangent
+space `T` whose tangent vectors exhaust the tangent vectors of `W` at `w`, with `dc` injective
+on them and `du = dc ∘ (1 - S)` for an invertible endomorphism `S : T ≃ₗ[k] T` satisfying
+`P r = P 0 * det (1 - r (1 - S))`. -/
+private lemma IsTangentPoly.exists_jet_equiv {X : CommAlg k ⥤ Type 1} {c u : W ⟶ X}
+    {w : W.obj (CommAlgCat.of k k)} {P : Polynomial k} (hP : IsTangentPoly d c u w P)
+    (hW : IsChartCovered d W) (hP_one : P.eval 1 ≠ 0) :
+    ∃ (T : FGModuleCat k) (v : W.obj (CommAlgCat.of k (TrivSqZeroExt k (Dual k T))))
+      (S : T ≃ₗ[k] T),
+      finrank k T = d ∧ W.map SqZeroExt.fst v = w ∧
+      (∀ x : W.obj (CommAlgCat.of k k[ε]), W.map SqZeroExt.fst x = W.map SqZeroExt.fst v →
+        x ∈ range (jetTangent v)) ∧
+      Function.Injective (fun φ : T ↦ c.app (CommAlgCat.of k k[ε]) (jetTangent v φ)) ∧
+      (∀ φ : T, u.app (CommAlgCat.of k k[ε]) (jetTangent v φ) =
+        c.app (CommAlgCat.of k k[ε]) (jetTangent v (φ - S φ))) ∧
+      ∀ r : k, P.eval r = P.eval 0 * (1 - r • (1 - S.toLinearMap)).det := by
+  -- The tangent vectors at `w` are the `jetTangent v φ`, `φ ∈ T`, with `dc` injective and
+  -- `du = dc ∘ B`. As `P 1 ≠ 0`, `S = 1 - B` is invertible.
+  obtain ⟨T, v, B, hT, rfl, hc_inj, hu, hP_eval⟩ := hP
+  have hB_det : (1 - B).det ≠ 0 := fun h_zero ↦
+    hP_one (by rw [hP_eval 1, one_smul, h_zero, mul_zero])
+  obtain ⟨S, rfl⟩ : ∃ S : T ≃ₗ[k] T, 1 - S.toLinearMap = B :=
+    ⟨(1 - B).equivOfDetNeZero hB_det, by simp⟩
+  have h_tangent : ∀ x : W.obj (CommAlgCat.of k k[ε]), W.map fst x = W.map fst v →
+      x ∈ range (jetTangent v) := by
+    obtain ⟨A, hA⟩ := hW.exists_chart _ (Field.toIsField k) (W.map fst v)
+    exact EtaleChart.mem_range_jetTangent_of_injective (E := k) A hT v hA hc_inj.of_comp
+  exact ⟨T, v, S, hT, rfl, h_tangent, hc_inj, hu, hP_eval⟩
+
 /-- Let every field-valued point of `W` lie in a chart with `d` coordinates. Let `P` be a tangent
 polynomial of `c`, `u` at `w`, that is `P t = P 0 * det (1 - t (dc)⁻¹ du)`, with `P 1 ≠ 0`. Then for
 every `t : k`, `HasJacobianRatio u c d t (P t / P 1) w` holds: in every chart of `X` containing
@@ -354,19 +384,9 @@ lemma IsTangentPoly.hasJacobianRatio_eval_div {X : CommAlg E ⥤ Type 1}
     {c u : W ⟶ restrictAlg E k ⋙ X} {w : W.obj (CommAlgCat.of k k)} {P : Polynomial k}
     (hP : IsTangentPoly d c u w P) (hW : IsChartCovered d W) (hP_one : P.eval 1 ≠ 0) (t : k) :
     HasJacobianRatio u c d t (P.eval t / P.eval 1) w := by
-  -- The tangent vectors at `w` are the `jetTangent v φ`, `φ ∈ T`, with `dc` injective and
-  -- `du = dc ∘ B`. As `P 1 ≠ 0`, `S = 1 - B` is invertible, and
-  -- `t du - dc = (1 - t B) S⁻¹ (du - dc)` when `dc` identifies `T` with the coordinates of a chart.
-  obtain ⟨T, v, B, hT, rfl, hc_inj, hu, hP_eval⟩ := hP
-  have hB_det : (1 - B).det ≠ 0 := fun h_zero ↦
-    hP_one (by rw [hP_eval 1, one_smul, h_zero, mul_zero])
-  obtain ⟨S, rfl⟩ : ∃ S : T ≃ₗ[k] T, 1 - S.toLinearMap = B :=
-    ⟨(1 - B).equivOfDetNeZero hB_det, by simp⟩
-  have hu_sub (φ : T) : u.app _ (jetTangent v φ) = c.app _ (jetTangent v (φ - S φ)) := hu φ
-  have h_tangent : ∀ x : W.obj (CommAlgCat.of k k[ε]), W.map fst x = W.map fst v →
-      x ∈ range (jetTangent v) := by
-    obtain ⟨A, hA⟩ := hW.exists_chart _ (Field.toIsField k) (W.map fst v)
-    exact EtaleChart.mem_range_jetTangent_of_injective (E := k) A hT v hA hc_inj.of_comp
+  -- With `du = dc ∘ (1 - S)` and `S` invertible, `t du - dc = (1 - t (1 - S)) S⁻¹ (du - dc)`
+  -- when `dc` identifies `T` with the coordinates of a chart.
+  obtain ⟨T, v, S, hT, rfl, h_tangent, hc_inj, hu_sub, hP_eval⟩ := hP.exists_jet_equiv hW hP_one
   -- In a chart `A` around `c w` the tangent vector `c (jetTangent v φ)` has coordinates `D φ`.
   intro A hw ξ
   have hc_nat (φ : T) : jetTangent (c.app _ v) φ = c.app _ (jetTangent v φ) :=
@@ -396,21 +416,12 @@ lemma IsTangentPoly.constIfCoincident {c u : W ⟶ X} {w : W.obj (CommAlgCat.of 
     {P : Polynomial k} (hP : IsTangentPoly d c u w P) (hW : IsChartCovered d W)
     (hP_one : P.eval 1 ≠ 0) {x : W.obj (CommAlgCat.of k k[ε])} (hx : W.map SqZeroExt.fst x = w) :
     ConstIfCoincident u c x := by
-  -- The tangent vectors at `w` are the `jetTangent v φ`, `φ ∈ T`, with `dc` injective and
-  -- `du = dc ∘ B`. As `P 1 ≠ 0`, the map `1 - B` is injective.
-  obtain ⟨T, v, B, hT, rfl, hc_inj, hu, hP_eval⟩ := hP
-  have hB_det : (1 - B).det ≠ 0 := fun h_zero ↦
-    hP_one (by rw [hP_eval 1, one_smul, h_zero, mul_zero])
-  have hB_inj : Function.Injective (1 - B : Module.End k T) :=
-    ((1 - B).equivOfDetNeZero hB_det).injective
-  obtain ⟨A, hA⟩ := hW.exists_chart _ (Field.toIsField k) (W.map fst v)
-  obtain ⟨φ, rfl⟩ := EtaleChart.mem_range_jetTangent_of_injective (E := k) A hT v hA hc_inj.of_comp
-    x hx
-  -- A coincidence `jetTangent v φ` has `φ = B φ` by injectivity of `dc`, so `φ = 0`.
+  obtain ⟨T, v, S, -, rfl, h_tangent, hc_inj, hu_sub, -⟩ := hP.exists_jet_equiv hW hP_one
+  obtain ⟨φ, rfl⟩ := h_tangent x hx
+  -- A coincidence `jetTangent v φ` has `φ = φ - S φ` by injectivity of `dc`, so `φ = 0`.
   intro (h_coin : c.app _ (jetTangent v φ) = u.app _ (jetTangent v φ))
-  have h_fixed : φ = B φ := hc_inj (h_coin.trans (hu φ))
-  have h_ker : (1 - B) φ = (1 - B) 0 := by simpa [sub_eq_zero] using h_fixed
-  obtain rfl : φ = 0 := hB_inj h_ker
+  have h_fixed : φ = φ - S φ := hc_inj (h_coin.trans (hu_sub φ))
+  obtain rfl : φ = 0 := S.injective (by simpa [sub_eq_self] using h_fixed.symm)
   -- `jetTangent v 0` is constant: both sides are images of `v` under the same map
   -- `k ⊕ T* → k → k[ε]`.
   have h_map : ofHom (TrivSqZeroExt.map (Dual.eval k T 0)) = SqZeroExt.fst ≫ structureMap := by
