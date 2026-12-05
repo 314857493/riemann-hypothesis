@@ -207,6 +207,25 @@ lemma mem_natCongruentSet {M : Matrix d d BPlus} {A : ℕ} {y : d → c.S} :
 
 variable [DecidableEq d]
 
+omit [Fintype d] [DecidableEq d] in
+/-- Modulo `E ^ A`, each `p ^ (2 * δ) * ev G` is congruent to an element of `S` when `ev` evaluates
+at `X = z ^ N / p ^ 2` with values in `Amax` and `e * A ≤ N * δ`. -/
+private lemma exists_E_pow_dvd_sub_pow_mul_ev {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →ₐ[c.S] Amax}
+    {ev : c.S⟦X⟧ →ₐ[c.S] BPlus} (h_ev : ∀ G : c.S⟦X⟧, ev G = algebraMap Amax BPlus (ev₀ G))
+    (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) {A δ : ℕ} (h_le : c.e * A ≤ N * δ) (G : c.S⟦X⟧) :
+    ∃ s : c.S, ainfToBPlus c.E ^ A ∣ ainfToBPlus s - p ^ (2 * δ) * ev G := by
+  -- The tail of the truncation lies in `p ^ A * Amax` and is fixed by the projection, and `p ^ A`
+  -- times the projection of an element of `Amax` lies in `S + E ^ A * S_B`
+  -- (`exists_pow_mul_extendedCoord_eq_add`).
+  obtain ⟨y, hy⟩ := exists_z_pow_eq h_le
+  obtain ⟨s, G', hs⟩ := exists_p_pow_mul_ev_eq_add_z_pow_mul hX δ G
+  obtain ⟨a, w, -, ha⟩ :=
+    c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul (y * ev₀ G') A
+  have h_tail : ainfToBPlus c.z ^ (N * δ) * ev G' = ainfToBPlus a + ainfToBPlus c.E ^ A * w := by
+    rw [← extendedCoord_oneIndex_ev hN hX G', ← c.extendToBPlus_mul _ (by simp [pow_mem]), hy]
+    simpa [mul_assoc, map_p_pow_mul, h_ev] using ha
+  exact ⟨s + a, by simp [hs, h_tail]⟩
+
 /-- Let `ev` evaluate at `X = z ^ N / p ^ 2` with values in `Amax`, and let `V` be a unit over
 `S⟦X⟧`. For `e * A ≤ N * δ`, the `y` with `ev V y` congruent to a vector in `ℕ ^ d` modulo `E ^ A`
 span a submodule that contains `p ^ (4 * δ) • S ^ d`. -/
@@ -215,21 +234,8 @@ lemma pow_smul_mem_span_of_unit {N : ℕ} (hN : 0 < N) {ev₀ : c.S⟦X⟧ →�
     (hX : ainfToBPlus c.z ^ N = p ^ 2 * ev X) (V : (Matrix d d c.S⟦X⟧)ˣ) {A δ : ℕ}
     (h_le : c.e * A ≤ N * δ) (x : d → c.S) :
     p ^ (4 * δ) • x ∈ Submodule.span c.S (natCongruentSet c (V.val.map ev) A) := by
-  -- Modulo `E ^ A`, each `p ^ (2 * δ) * ev G` is congruent to an element `s G` of `S`: the tail of
-  -- the truncation lies in `p ^ A * Amax` and is fixed by the projection, and `p ^ A` times the
-  -- projection of an element of `Amax` lies in `S + E ^ A * S_B`
-  -- (`exists_pow_mul_extendedCoord_eq_add`).
-  have h_approx (G : c.S⟦X⟧) :
-      ∃ s : c.S, ainfToBPlus c.E ^ A ∣ ainfToBPlus s - p ^ (2 * δ) * ev G := by
-    obtain ⟨y, hy⟩ := exists_z_pow_eq h_le
-    obtain ⟨s, G', hs⟩ := exists_p_pow_mul_ev_eq_add_z_pow_mul hX δ G
-    obtain ⟨a, w, -, ha⟩ :=
-      c.exists_pow_mul_extendedCoord_eq_add c.E c.exists_E_dvd_xi_sub_p_mul (y * ev₀ G') A
-    have h_tail : ainfToBPlus c.z ^ (N * δ) * ev G' = ainfToBPlus a + ainfToBPlus c.E ^ A * w := by
-      rw [← extendedCoord_oneIndex_ev hN hX G', ← c.extendToBPlus_mul _ (by simp [pow_mem]), hy]
-      simpa [mul_assoc, map_p_pow_mul, h_ev] using ha
-    exact ⟨s + a, by simp [hs, h_tail]⟩
-  choose s hs using h_approx
+  -- Modulo `E ^ A`, each `p ^ (2 * δ) * ev G` is congruent to an element `s G` of `S`.
+  choose s hs using exists_E_pow_dvd_sub_pow_mul_ev hN h_ev hX h_le
   refine Submodule.mem_span.mpr fun L hL ↦ ?_
   simp_rw [natCongruentSet, ← mem_span_singleton, ← Ideal.Quotient.eq] at hs hL
   -- `f` evaluates matrices modulo `E ^ A`, and `g` reduces matrices over `S`.

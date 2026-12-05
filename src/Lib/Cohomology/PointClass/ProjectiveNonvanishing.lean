@@ -697,6 +697,17 @@ private lemma projSpace.gluing_comp_discsToLineSubInfty
       (discsToLineSubInfty_apply a c u₁)).trans ?_
     rw [h_eq, sub_self]
 
+/-- A map invariant on disc generators kills one minus the twist. -/
+private lemma oneSub_discTwist_comp_eq_zero [ThePrime p] {F : PadicTest ⥤ Type 1}
+    (f : freeAb twoDiscs ⟶ freeAb F)
+    (h : ∀ (c : PadicTest) (u : twoDiscs.obj c), (f.app c).hom (.of u) =
+      (f.app c).hom (.of ⟨u.fst, ⟨discTwist epsPow u.fst ≫ u.snd.down⟩⟩)) :
+    oneSub (discTwist (epsPow (p := p))) ≫ f = 0 := by
+  refine freeAb.hom_ext fun c u ↦ ?_
+  change (f.app c).hom (((oneSub (discTwist epsPow)).app c).hom (.of u)) = 0
+  exact (congrArg (f.app c).hom (freeAb.desc_of ..)).trans
+    ((_root_.map_sub (f.app c).hom _ _).trans (sub_eq_zero.mpr (h c u)))
+
 /-- `New.Variety.projSpace.discsToLineSubInfty a` kills `1 - twist` if `a` is invariant under the
 twists of the two discs. -/
 private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
@@ -705,20 +716,13 @@ private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
       ∀ (c : PadicTest) (i : ULift.{1} Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c),
         a c ⟨discTwist epsPow i ≫ t.down⟩ = a c t) :
     oneSub (discTwist epsPow) ≫ discsToLineSubInfty a = 0 := by
-  let F := discsToLineSubInfty a
-  refine hom_ext fun c t ↦ ?_
+  refine oneSub_discTwist_comp_eq_zero _ fun c t ↦ ?_
   let t' : twoDiscs.obj c := ⟨t.fst, ⟨discTwist epsPow t.fst ≫ t.snd.down⟩⟩
-  have h_twist : ((oneSub (discTwist epsPow)).app c).hom (.of t) =
-      .of t - .of t' := freeAb.desc_of ..
-  have h_eq : discsToLine a c t = discsToLine a c t' := by
-    exact congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
+  have h_eq : discsToLine a c t = discsToLine a c t' :=
+    congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
       (genericOver.obj c)) (ha_twist c t.fst t.snd).symm
-  change (F.app c).hom (((oneSub (discTwist epsPow)).app c).hom (.of t)) = 0
-  refine (congrArg (F.app c).hom h_twist).trans ?_
-  refine (_root_.map_sub (F.app c).hom _ _).trans ?_
-  refine (congrArg₂ (· - ·) (discsToLineSubInfty_apply a c t)
-    (discsToLineSubInfty_apply a c t')).trans ?_
-  rw [h_eq, sub_self]
+  exact (discsToLineSubInfty_apply a c t).trans ((congrArg (fun x ↦ FreeAddCommGroup.of x - _)
+    h_eq).trans (discsToLineSubInfty_apply a c t').symm)
 
 /-- A unit `v` gives the point `[1 : v]` of the chart `0` of `ℙ¹`, other than `[1 : 0]`: the map
 from `ℤ[𝔸¹] / ℤ[𝔸¹ ∖ 0]` to the chains of the chart relative to the complement of `[1 : 0]`
@@ -965,16 +969,10 @@ private lemma oneSub_discTwist_comp_projFirst_map_eq_zero [ThePrime p] {F : Padi
     (ha : ∀ (c : PadicTest) (i : ULift.{1} Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c),
       a c ⟨discTwist (epsPow (p := p)) i ≫ t.down⟩ = a c t) :
     oneSub (discTwist (epsPow (p := p))) ≫ projFirst ≫ freeAb.map a = 0 := by
-  refine freeAb.hom_ext fun c u ↦ ?_
-  let u' : twoDiscs.obj c := ⟨u.fst, ⟨discTwist epsPow u.fst ≫ u.snd.down⟩⟩
-  have hd : ((oneSub (discTwist epsPow)).app c).hom (.of u) = .of u - .of u' :=
-    freeAb.desc_of ..
-  change ((projFirst ≫ freeAb.map a).app c).hom
-    (((oneSub (discTwist epsPow)).app c).hom (.of u)) = 0
-  erw [hd, _root_.map_sub]
+  refine oneSub_discTwist_comp_eq_zero _ fun c u ↦ ?_
   obtain ⟨⟨_ | _⟩, t⟩ := u
-  · erw [projFirst_comp_map_app_false, sub_zero]
-  · erw [projFirst_comp_map_app_true, projFirst_comp_map_app_true, ha, sub_self]
+  · erw [projFirst_comp_map_app_false]
+  · erw [projFirst_comp_map_app_true, projFirst_comp_map_app_true, ha]
 
 section TorusMap
 
