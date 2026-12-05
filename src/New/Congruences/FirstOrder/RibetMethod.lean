@@ -1,11 +1,10 @@
 module
-import TauCeti.RepresentationTheory.GroupAlgebra.RibetElement
-
 public import Lib.Speed
 import Lib.General.LinearAlgebra.Eigenvalues
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Ribet
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 import TauCeti.LinearAlgebra.Matrix.Trace.Ideal
+import TauCeti.RepresentationTheory.GroupAlgebra.RibetElement
 
 /-!
 # Amitsur's formula and Ribet's method for matrices over an algebra
