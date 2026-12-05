@@ -650,6 +650,31 @@ lemma tie_mem_map_tiedRows {t : ℕ} {ξ : Fin t → G →* O} [Fintype W] {δ :
       y₁ - x * ((1 + p' * c') * y₂) + p' * (x * (c' * y₂)) = y₁ - x * y₂ := by ring
   simp [h_ε, h_ring, coordRows, polyChar_single, evalRowAtChar_apply, MvPolynomial.smul_eq_C_mul]
 
+/-- For any elimination matrix `B : Matrix s₀ s (MvPolynomial J O)`, reading the coordinate row of
+a generator `g : s` on a character `ξ` and eliminating the `s₀`-block by `B` differs from the
+standard basis vector `Pi.single g 1` by the image of a tied row. -/
+private lemma gen_sub_single_mem_map_tiedRows [Fintype W] [DecidableEq W] [DecidableEq G]
+    {ξ : G →* O} {δ : W → G} {s₀ s : Finset G} {z : G → W ⊕ s₀ ⊕ s → O}
+    (hz : AreCoordinates u (ribetGenerators δ s₀ s) z) {γ a : G} {c₁ : O}
+    (B : Matrix s₀ s (MvPolynomial J O)) (g : s) :
+    let A : (s₀ ⊕ s → MvPolynomial J O) →ₗ[MvPolynomial J O] s → MvPolynomial J O :=
+      vecMulLinear (fromRows B (1 : Matrix s s (MvPolynomial J O)))
+    let F : (W ⊕ s₀ ⊕ s → (MvPolynomial J O)[G]) →ₗ[MvPolynomial J O] s → MvPolynomial J O :=
+      A ∘ₗ evalRowAtChar J ξ W (s₀ ⊕ s)
+    F (coordRows J (W ⊕ s₀ ⊕ s) (z g)) - Pi.single g (1 : MvPolynomial J O) ∈
+      ((tiedRows u (ribetGenerators δ s₀ s) p τ φ ε (tiedNormalizer J γ a c₁)).restrictScalars
+        (MvPolynomial J O)).map F := by
+  intro A F
+  have h_unit : F (Pi.single (inr (inr g)) 1) = Pi.single g 1 := by
+    ext1
+    simp [F, A, evalRowAtChar_apply, vecMul_eq_sum, Pi.single_apply, Matrix.one_apply,
+      ite_apply, eq_comm]
+  have h_row : F (coordRows J (W ⊕ s₀ ⊕ s) (z g)) - Pi.single g 1 =
+      F (coordRows J (W ⊕ s₀ ⊕ s) (z g) - Pi.single (inr (inr g)) 1) := by
+    simp [h_unit]
+  rw [h_row]
+  exact mem_map_of_mem (coordRows_gen_sub_single_mem_tiedRows u hz (inr (inr g)))
+
 /-- The Fitting block of one character `ξ e`. Let `u x` (`x : Y`) be matrix representations of the
 group `G` over `O`, a discrete valuation ring with valuation `v`, let `gen` list the `δ w` and the
 members of `s₀` and of `s` (`ribetGenerators`), with `u x g - 1 = ∑ z g i (u x (gen i) - 1)` for all
@@ -703,15 +728,8 @@ lemma exists_mem_fittingIdeal_character [DVR O] [Fintype J] [LinearOrder J] [Dec
     isCharacterCocycle_of_tiedRows u hz (hξγ e) c₁ A le_sup_left
   have h_smul (w : W ⊕ s₀ ⊕ s → O) : Φ (p • w) ∈ K :=
     mem_sup_left ⟨p • v w, smul_mem_tiedRows u (v w), by simp [Φ]⟩
-  have h_gen (g : s) : Φ (z g) - Pi.single g (1 : Λ) ∈ K := by
-    have h_unit : F (Pi.single (inr (inr g)) 1) = Pi.single g 1 := by
-      ext1
-      simp [Λ, F, A, evalRowAtChar_apply, vecMul_eq_sum, Pi.single_apply, Matrix.one_apply,
-        ite_apply, eq_comm]
-    have h_row : Φ (z g) - Pi.single g 1 = F (v (z g) - Pi.single (inr (inr g)) 1) := by
-      simp [Φ, h_unit]
-    rw [h_row]
-    exact mem_sup_left (mem_map_of_mem (coordRows_gen_sub_single_mem_tiedRows u hz (inr (inr g))))
+  have h_gen (g : s) : Φ (z g) - Pi.single g (1 : Λ) ∈ K :=
+    mem_sup_left (gen_sub_single_mem_map_tiedRows u hz _ g)
   have h_tie (k : J × Bool) : Φ (z (τ k)) - (MvPolynomial.X k.1 : Λ) • Φ (z (φ k)) ∈ K :=
     mem_sup_left (tie_mem_map_tiedRows u hz e A k (hε k))
   refine exists_mul_prod_X_mem_fittingIdeal hp (h_cost _ h_cocycle) h_smul h_gen
