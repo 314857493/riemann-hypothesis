@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.Algebra.Group.Units.UnitOrOne
 import TauCeti.Algebra.GroupWithZero.Basic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
@@ -259,7 +260,7 @@ def placeMulEquiv : P.Φ s ≃* (ZMod (P.q₁ s))ˣ :=
 /-- The infinite place of E named by the class of the integer ν modulo q₁ if ν is prime to q₁, and
 the identity place otherwise. -/
 def placeOfInt (ν : ℤ) : P.Φ s :=
-  if h : IsUnit (Int.cast ν) then (P.placeMulEquiv s).symm h.unit else 1
+  (P.placeMulEquiv s).symm (Units.unitOrOne (ν : ZMod (P.q₁ s)))
 
 variable {s} in
 /-- For a divisor m of q₁, the homomorphism from the group of infinite places of E, identified with
@@ -371,10 +372,7 @@ lemma two_pow_dvd_q₁ : 2 ^ (s + 1) ∣ P.q₁ s :=
 /-- The `i`-th power of the place named by `ν` is the place named by `ν ^ i`. This holds also for
 `ν` not prime to `q₁`, when both sides are the identity place. -/
 lemma placeOfInt_pow {ν : ℤ} (i : ℕ) : P.placeOfInt s ν ^ i = P.placeOfInt s (ν ^ i) := by
-  by_cases h_unit : IsUnit (ν : ZMod (P.q₁ s))
-  · have h_eq : (h_unit.pow i).unit = h_unit.unit ^ i := Units.ext (by simp)
-    simp [placeOfInt, h_unit, h_unit.pow i, h_eq]
-  · cases i <;> simp [placeOfInt, h_unit]
+  simp [placeOfInt]
 
 /-- For `ν` prime to `q₀`, the place named by `ν` (`New.Parameters.placeOfInt`) corresponds to the
 residue of `ν` under the isomorphism of the group of places with `(ℤ/q₁)ˣ`. -/
@@ -414,11 +412,11 @@ lemma placeClass_placeOfInt_eq_neg_one_iff {ν : ℤ} (h_dvd : P.q₀ ∣ P.q₁
     P.placeClass h_dvd (P.placeOfInt s ν) = -1 ↔ (ν : ZMod P.q₀) = -1 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · -- If `ν` is no unit mod `q₁` then `P.placeOfInt s ν = 1`, whose class is `1 ≠ -1`.
-    have h_val : (if IsUnit (ν : ZMod (P.q₁ s)) then (ν : ZMod P.q₀) else 1) = -1 := by
-      simpa [placeOfInt, apply_dite, placeClass, Units.ext_iff, unitsMap_val] using h
-    split_ifs at h_val
-    · exact h_val
-    · exact absurd h_val (by simpa using P.d_pow_ne_neg_one 0)
+    by_cases h_unit : IsUnit (ν : ZMod (P.q₁ s))
+    · simpa [placeOfInt, placeClass, Units.ext_iff, unitsMap_val, h_unit] using h
+    · have h_one : (1 : ZMod P.q₀) = -1 := by
+        simpa [placeOfInt, placeClass, Units.ext_iff, Units.unitOrOne_of_not_isUnit h_unit] using h
+      exact absurd h_one (by simpa using P.d_pow_ne_neg_one 0)
   · have h_cop : IsCoprime ν P.q₀ := ((isUnit_intCast_iff_isCoprime ..).1 (by simp [h])).symm
     simp [Units.ext_iff, placeClass_placeOfInt h_cop, h]
 
