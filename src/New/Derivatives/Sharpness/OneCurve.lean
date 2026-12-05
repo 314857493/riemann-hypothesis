@@ -235,16 +235,12 @@ lemma pow_le_maxDerivNorm_of_eq_primeNorm_pow :
 
 end PrimeNormPow
 
-/-- The limit on Katz's divisibility of derivatives: no divisibility better than the rate `γ_p`
-holds for all series.
-
-For every `n` there is `f` in `C.integralSeriesRing`, the power series in `y` over the valuation
-ring of `ℂ_p`, whose derivative `f⁽ⁿ⁾(0) = n! · coeff n f` has norm at least `p ^ (-n γ_p)`. -/
-lemma katz_divisibility_limit (n : ℕ) : ∃ f ∈ C.integralSeriesRing (p := p),
-    ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ ‖n ! * coeff n f‖ := by
+/-- The supremum `C.maxDerivNorm n` of `‖n! · coeff n f‖` over `C.integralSeriesRing` is at least
+`(p ^ (-γ_p)) ^ n`, obtained by propagating the bound from powers of `primeNorm d p` via
+submultiplicativity. -/
+private lemma pow_le_maxDerivNorm (n : ℕ) :
+    ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ C.maxDerivNorm n := by
   have hp : (1 : ℝ) < p := mod_cast (Fact.out : p.Prime).one_lt
-  -- With `b = p ^ (-γ_p)`, the bound `b ^ q ≤ C.maxDerivNorm q` holds at the powers of
-  -- `primeNorm d p`, and submultiplicativity carries it to every `n`.
   set b : ℝ := p ^ (-gammaPrime d p)
   have hb_pos : 0 < b := by positivity
   have hb_le : b ≤ 1 :=
@@ -255,11 +251,18 @@ lemma katz_divisibility_limit (n : ℕ) : ∃ f ∈ C.integralSeriesRing (p := p
     refine ⟨m + 1, hM.le.trans hm.ge, ?_⟩
     calc b ^ (m + 1) ≤ b ^ m := pow_le_pow_of_le_one hb_pos.le hb_le m.le_succ
       _ ≤ C.maxDerivNorm (m + 1) := C.pow_le_maxDerivNorm_of_eq_primeNorm_pow hm
-  have h_le : b ^ n ≤ C.maxDerivNorm n :=
-    pow_le_of_submultiplicative hb_pos C.maxDerivNorm_nonneg C.maxDerivNorm_add_le h_large n
+  exact pow_le_of_submultiplicative hb_pos C.maxDerivNorm_nonneg C.maxDerivNorm_add_le h_large n
+
+/-- The limit on Katz's divisibility of derivatives: no divisibility better than the rate `γ_p`
+holds for all series.
+
+For every `n` there is `f` in `C.integralSeriesRing`, the power series in `y` over the valuation
+ring of `ℂ_p`, whose derivative `f⁽ⁿ⁾(0) = n! · coeff n f` has norm at least `p ^ (-n γ_p)`. -/
+lemma katz_divisibility_limit (n : ℕ) : ∃ f ∈ C.integralSeriesRing (p := p),
+    ((p : ℝ) ^ (-gammaPrime d p)) ^ n ≤ ‖n ! * coeff n f‖ := by
   obtain ⟨f, hf, h_eq⟩ : ∃ f ∈ C.integralSeriesRing (p := p),
       ‖n ! * coeff n f‖ = C.maxDerivNorm n := C.exists_norm_deriv_eq_maxDerivNorm n
-  exact ⟨f, hf, h_le.trans h_eq.ge⟩
+  exact ⟨f, hf, (C.pow_le_maxDerivNorm n).trans h_eq.ge⟩
 
 end CMLattice
 
