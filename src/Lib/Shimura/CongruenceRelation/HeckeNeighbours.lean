@@ -689,7 +689,7 @@ private lemma frobeniusTwist_comp_smul_eq_zero [IsAlgClosed k] {V : ValuationSub
     (h_kills : ∀ i : ι', e.torsionPoint (c' i) ≫ ψ' = 0)
     (h_count : ∀ a : (Over.map (specMap π)).obj (specOver k k) ⟶ y.groupScheme,
       l ^ f * sectionCount e c a = l ^ f' * sectionCount e c' a)
-    {B : Type} [CommRing B] [IsLocalRing B] [Algebra k B] [Module.Finite k B] [IsNoetherianRing B]
+    {B : Type} [CommRing B] [IsLocalRing B] [Algebra k B] [Module.Finite k B]
     {u₀ : (Over.map (specMap π)).obj (specOver k B) ⟶ y.groupScheme}
     (ha_killed : (D.β - b) ^ n • (υ • u₀) = 0)
     (h_frob_zero : (frobeniusTwist π l f).app (specOver k B) ≫ u₀ ≫ ψ = 0) :

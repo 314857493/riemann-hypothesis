@@ -45,15 +45,6 @@ Known; see `Lib.Cohomology.Hodge.FixedPointFormula` for sources.
 open CategoryTheory Function TensorProduct Ideal RingTheory.Sequence MvPolynomial Functor RingHom
   IsLocalization.Away ConcreteCategory TrivSqZeroExt IsLocalizedModule LinearMap Localization Fin
 
-/-- Let `N` be an `R`-module, `B` an `R`-algebra and `a ∈ R`. The map `N ⊗ B → N ⊗ B[1/a]`, induced
-by the localization of `B` at the image of `a`, becomes bijective after tensoring with `R[1/a]`. -/
-lemma bijective_lTensor_lTensor_toAlgHom_away {R B : Type*} [CommRing R] [CommRing B]
-    [Algebra R B] (N : Type*) [AddCommGroup N] [Module R N] (a : R) :
-    Bijective
-      (((IsScalarTower.toAlgHom R B (Away (algebraMap R B a))).toLinearMap.lTensor N).lTensor
-        (Away a)) :=
-  TauCeti.IsLocalization.Away.bijective_lTensor_lTensor_toAlgHom N a
-
 namespace New.Variety
 
 variable {A k ι : Type} [CommRing A] [CommRing k] {c : HodgeTest k} {n d : ℕ} [Fintype ι]
@@ -196,7 +187,8 @@ lemma DepthVanishing.subsingleton_of_isWeaklyRegular {f : ι → c.baseAlg} (l :
     -- the only point of `h_A` at `B` is the structure map `A → B`
     obtain rfl : y = structureMap := by ext
     exact (Comparison.isBijective_of_repr _ (bijective_pointMap_flatToAway B _)
-      (ULift.map_bijective.2 (bijective_lTensor_lTensor_toAlgHom_away (B := B.obj) N a))).eqv
+      (ULift.map_bijective.2
+        (TauCeti.IsLocalization.Away.bijective_lTensor_lTensor_toAlgHom (B := B.obj) N a))).eqv
   -- So `HN n N` localized at `f i` is zero, by flat base change: a power of `f i` kills each class.
   have le_radical_torsionOf (n : ℕ) (N : ModuleCat c.baseAlg) (x : HN n N) :
       span (.range f) ≤ (torsionOf c.baseAlg (HN n N) x).radical := by

@@ -133,6 +133,44 @@ lemma apply_vecAtPoint (f : 𝒮 S) (γ : n → E) : f (S.vecAtPoint γ) = f 0 :
 
 /-! ### Supports -/
 
+/-- By self-duality of `Ô E`, every nonzero finite adele `x` has a multiple on which
+`stdLattice.selfDualAddChar E` is not `1`. -/
+private lemma exists_selfDualAddChar_mul_ne_one {E : Type*} [Field E] [CMType E] [WeilData E]
+    {x : 𝔸f E} (hx : x ≠ 0) :
+    ∃ c : 𝔸f E, stdLattice.selfDualAddChar E (c * x) ≠ 1 := by
+  by_contra! h_one
+  refine hx <| eq_zero_of_forall_mul_integral fun a ↦
+    (stdLattice.forall_selfDualAddChar_mul_eq_one_iff _).1 fun b _ ↦ ?_
+  convert h_one (a * b) using 2
+  ring
+
+/-- If `A` is invariant under the Heisenberg operator `V.ϱ` of the part of `v` above the conjugate
+of `P`, and the character `x ↦ selfDualAddChar (star v ⬝ᵥ (idem P • x))` takes a constant value
+`μ ≠ 1` on the coset of `cosetIndicator P t w`, then `A` kills `cosetIndicator P t w ⊗ f`. -/
+private lemma Space.map_schrodingerOp_cosetIndicator_eq_zero {E n X : Type*} [Field E] [CMType E]
+    [WeilData E] [Fintype n] [DecidableEq n] [NormedAddCommGroup X] [NormedSpace ℂ X] {s : n → ℤˣ}
+    {V : Space E n s} {P : Set (FinPlace E)} (hP : Set.IsConjDisjoint P) {A : 𝒮 V →L[ℂ] X}
+    {v : n → 𝔸f E}
+    (h_inv : ∀ F : 𝒮 V, A (V.ϱ (finVec (idem P.conjClosure • star (idem P) • v)) F) = A F)
+    {t : (𝔸f E)ˣ} {w : n → 𝔸f E} {μ : ℂ} (hμ : μ ≠ 1)
+    (h_coset : ∀ x : n → 𝔸f E, t⁻¹.val • (x - w) ∈ integralBox n P →
+      stdLattice.selfDualAddChar E (star v ⬝ᵥ (idem P • x)) = μ)
+    (f : 𝒮 V) :
+    A (V.schrodingerOp P (cosetIndicator P t w) f) = 0 := by
+  have h_const :
+      (fun x : n → 𝔸f E ↦
+        stdLattice.selfDualAddChar E (star v ⬝ᵥ (idem P • x)) * cosetIndicator P t w x) =
+      μ • cosetIndicator P t w :=
+    funext fun x ↦ mul_eq_mul_right_iff.2 (or_not.imp (h_coset x) fun hx ↦ ite_eq_right hx)
+  -- That operator multiplies the function in `schrodingerOp` by the character above.
+  let F : 𝒮 V := V.schrodingerOp P (cosetIndicator P t w) f
+  have h_eigen : μ • A F = A F := by
+    nth_rw 2 [← h_inv]
+    rw [rho_schrodingerOp hP, IsSchwartzBruhat.schrodingerAct_star_idem_smul hP, h_const]
+    simp [F]
+  have h_sub : (μ - 1) • A F = 0 := by rw [sub_smul, h_eigen, one_smul, sub_self]
+  exact (smul_eq_zero_iff_right (sub_ne_zero.2 hμ)).1 h_sub
+
 /-- Let `Ψ` be Schwartz–Bruhat above a set `P` of finite places disjoint from its conjugate, `I` a
 submodule of the adelic vectors of `V`, and `A` a bounded linear map on `𝒮 V` that is invariant
 under the Heisenberg operators `ϱ z` for `z` in `I`. If no `y` with `Ψ y ≠ 0` is orthogonal to the
@@ -149,36 +187,23 @@ theorem Space.map_eq_zero_of_support_not_orthogonal {E n X : Type*} [Field E] [C
   -- `1`, while `A` is invariant under it.
   refine hΨ.mem_of_cosets ((A ∘L .apply ℂ _ f).ker.comap (V.schrodingerOp P)) fun y hy ↦ ?_
   obtain ⟨z, hz, h_ne⟩ := h_supp y hy
-  let u (k : n) : 𝔸f E := (z k).2
   -- By self-duality of `Ô E`, the character is not trivial on the multiples of `u* y`.
-  let χ (c : 𝔸f E) (x : n → 𝔸f E) : ℂ := stdLattice.selfDualAddChar E (star (c • u) ⬝ᵥ x)
-  obtain ⟨c, hc⟩ : ∃ c : 𝔸f E, χ c y ≠ 1 := by
-    by_contra! h_one
-    refine h_ne <| eq_zero_of_forall_mul_integral fun a ↦
-      (stdLattice.forall_selfDualAddChar_mul_eq_one_iff _).1 fun b _ ↦ ?_
-    simpa [χ, mul_right_comm] using h_one (star (a * b))
-  -- The part of `c • u` above the conjugate of `P` comes from a multiple of `z`.
-  have h_inv (F : 𝒮 V) : A (V.ϱ (finVec (idem P.conjClosure • star (idem P) • c • u)) F) = A F := by
-    let a : 𝔸 E := (0, α.val * idem P.conjClosure * star (idem P) * c)
-    have h_vec : finVec (idem P.conjClosure • star (idem P) • c • u) = a • z := by
+  obtain ⟨c, hc⟩ := exists_selfDualAddChar_mul_ne_one h_ne
+  let v : n → 𝔸f E := star c • fun k : n ↦ (z k).2
+  have hv_ne : stdLattice.selfDualAddChar E (star v ⬝ᵥ y) ≠ 1 := by
+    simpa [v, star_smul] using hc
+  -- The part of `v` above the conjugate of `P` comes from a multiple of `z`.
+  have h_inv (F : 𝒮 V) : A (V.ϱ (finVec (idem P.conjClosure • star (idem P) • v)) F) = A F := by
+    let a : 𝔸 E := (0, α.val * idem P.conjClosure * star (idem P) * star c)
+    have h_vec : finVec (idem P.conjClosure • star (idem P) • v) = a • z := by
       ext1 k
-      ext1 <;> simp [a, u, finVec, mul_assoc]
+      ext1 <;> simp [a, v, finVec, mul_assoc]
     rw [h_vec, hA _ (I.smul_mem a hz)]
   -- The neighbourhood of `y` is where the locally constant multiplier keeps its value.
-  refine ⟨{x : n → 𝔸f E | χ c x = χ c y},
+  refine ⟨{x : n → 𝔸f E | stdLattice.selfDualAddChar E (star v ⬝ᵥ x) =
+      stdLattice.selfDualAddChar E (star v ⬝ᵥ y)},
     (isLocallyConstant_selfDualAddChar.comp_continuous (by fun_prop)).eventually_eq y,
-      fun t w _ h_coset ↦ ?_⟩
-  have h_const : (fun x : n → 𝔸f E ↦ χ c (idem P • x) * cosetIndicator P t w x) =
-      χ c y • cosetIndicator P t w :=
-    funext fun x ↦ mul_eq_mul_right_iff.2 (or_not.imp (h_coset x) fun hx ↦ ite_eq_right hx)
-  -- That operator multiplies the function in `schrodingerOp` by the character above.
-  let F : 𝒮 V := V.schrodingerOp P (cosetIndicator P t w) f
-  have h_eigen : χ c y • A F = A F := by
-    nth_rw 2 [← h_inv]
-    rw [rho_schrodingerOp hP, IsSchwartzBruhat.schrodingerAct_star_idem_smul hP, h_const]
-    simp [F]
-  have h_sub : (χ c y - 1) • A F = 0 := by rw [sub_smul, h_eigen, one_smul, sub_self]
-  exact (smul_eq_zero_iff_right (sub_ne_zero.2 hc)).1 h_sub
+    fun t w _ h_coset ↦ Space.map_schrodingerOp_cosetIndicator_eq_zero hP h_inv hv_ne h_coset f⟩
 
 section Supports
 

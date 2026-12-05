@@ -466,7 +466,7 @@ characters `ψ i l`. Whenever `P_pred Pw` holds, `Pw` times `∏ l, (X - c i l)`
 `ρ i` for both `i`, and the two sets of roots `c 0 l`, `c 1 l'` are disjoint, so `Pw` itself kills
 Frobenius on `r`. -/
 private lemma New.GaloisRep.localConditions_of_trace_eq_sub_pair {ℓ t : ℕ} {E n n' : Type}
-    [ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [CMType E]
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E]
     [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
     {A : ValuationSubring Ω} {J : (E →+* ℂ) → Multiset ℤ}
     {r : GalRep ℓ E n} (hr_cont : Continuous r) (hr_nondeg : IsTraceNondeg r)

@@ -598,7 +598,7 @@ end
 /-- If `o` puts the signs `1` first and `l` has a gap `h`, satisfies
 `l a = 2 w a + (#{j | o a < o j} - #{j | o j < o a})`, decreases along `o` within each sign block,
 and increases from sign `1` to sign `-1`, then `l.lowestKType = w`. -/
-private lemma lowestKType_eq_of_order {n : Type} [Fintype n] [DecidableEq n]
+private lemma lowestKType_eq_of_order {n : Type} [Fintype n]
     {ε : n → ℤˣ} {o w : n → ℤ} {l : HCParam ε} {h : ℕ} (ho : IsPosFirstOrder ε o)
     (hl_gap : l.HasGap h)
     (hl_eq : ∀ a : n, l a = 2 * w a + (#{j | o a < o j} - #{j | o j < o a} : ℤ))

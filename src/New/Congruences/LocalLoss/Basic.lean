@@ -195,6 +195,38 @@ lemma map_zeta_eq_zpow_cmSign (σ : D.E →+* ℂ) :
     rw [← hσ]
     simp [cmSign, ← RCLike.star_def, ← map_star_complex]
 
+/-- If `z` is a primitive `q`-th root of unity in a field, `m ∣ q` is coprime to `d`,
+`u ^ d = (z ^ d) ^ r`, and `u ^ s = (z ^ s') ^ k` for signs `s, s' : ℤˣ`, then
+`k ≡ s * s' * r (mod m)`. -/
+private lemma natCast_eq_units_mul_of_isPrimitiveRoot {K : Type*} [Field K] {z u : K}
+    {q m d r k : ℕ} [NeZero q] {s s' : ℤˣ} (hz : IsPrimitiveRoot z q) (hm : m ∣ q)
+    (h_coprime : d.Coprime m) (h_act : u ^ d = (z ^ d) ^ r)
+    (h_eq : u ^ s.val = (z ^ s'.val) ^ k) :
+    (k : ZMod m) = (s * s' : ℤ) * r := by
+  -- raise to the power `d`, where `h_act` applies
+  have h_pow : z ^ ((r : ℤ) * s * d) = z ^ ((s' : ℤ) * k * d) :=
+    calc
+      z ^ ((r : ℤ) * s * d) = ((z ^ d) ^ r) ^ s.val := by
+        simp only [← zpow_natCast, ← zpow_mul, mul_rotate (d : ℤ)]
+      _ = (u ^ s.val) ^ d := by
+        rw [← h_act, ← zpow_natCast, ← zpow_natCast, zpow_comm]
+      _ = z ^ ((s' : ℤ) * k * d) := by
+        simp only [h_eq, ← zpow_natCast, ← zpow_mul]
+  have h_dvd : (q : ℤ) ∣ (r * s - s' * k) * d := by
+    have z_ne : z ≠ 0 := hz.ne_zero (NeZero.ne _)
+    rw [← hz.zpow_eq_one_iff_dvd, sub_mul, zpow_sub₀ z_ne, h_pow,
+      div_self (zpow_ne_zero _ z_ne)]
+  -- modulo `m` the factor `d` cancels
+  have h_dvd_sub : (m : ℤ) ∣ r * s - s' * k :=
+    h_coprime.symm.cast.dvd_of_dvd_mul_right (mod_cast hm.natCast.trans h_dvd)
+  have h_mod : ((s' : ℤ) * k : ZMod m) = r * (s : ℤ) :=
+    mod_cast (intCast_eq_intCast_iff_dvd_sub (s' * k) (r * s) m).2 h_dvd_sub
+  -- multiply by the sign `s'`, whose square is `1`
+  calc
+    (k : ZMod m) = (s' : ℤ) * ((s' : ℤ) * k) := by
+      simp [← mul_assoc, ← Int.cast_mul]
+    _ = (s * s' : ℤ) * r := by simp [h_mod, mul_comm, mul_left_comm, mul_assoc]
+
 variable [PadicIso ℓ]
 
 /-- Let `P` be the parameters of the data `D`, `ζ = P.ζ D.towerExp` the root of unity of order `q₁`
@@ -229,29 +261,9 @@ lemma placeClass_eq_cmSign_mul_pow (e : D.E →+* PadicAlgCl ℓ) (g g' : Gp ℓ
   -- carry the equation over to `PadicAlgCl ℓ` by `ιℓ`, then apply `g'`
   have h_padic : (g' * g⁻¹) z ^ s.val = (z ^ s'.val) ^ k := by
     simpa [complexEmbeddingOf] using congrArg (fun w : ℂ ↦ g' (ιℓ w)) h_places
-  -- raise to the power `ℓ ^ a`, where `h_act` applies
-  have h_pow : z ^ ((ℓ : ℤ) ^ n * s * ℓ ^ a) = z ^ ((s' : ℤ) * k * ℓ ^ a) :=
-    calc
-      z ^ ((ℓ : ℤ) ^ n * s * ℓ ^ a) = ((z ^ ℓ ^ a) ^ ℓ ^ n) ^ s.val := by
-        simp only [← zpow_natCast, ← zpow_mul, Nat.cast_pow, mul_rotate ((ℓ : ℤ) ^ a)]
-      _ = ((g' * g⁻¹) z ^ s.val) ^ ℓ ^ a := by
-        rw [← h_act, map_pow, ← zpow_natCast, ← zpow_natCast, zpow_comm]
-      _ = z ^ ((s' : ℤ) * k * ℓ ^ a) := by
-        simp only [h_padic, ← zpow_natCast, ← zpow_mul, Nat.cast_pow]
-  have h_dvd : (P.q₁ D.towerExp : ℤ) ∣ (ℓ ^ n * s - s' * k) * ℓ ^ a := by
-    have z_ne : z ≠ 0 := z_prim.ne_zero (NeZero.ne _)
-    rw [← z_prim.zpow_eq_one_iff_dvd, sub_mul, zpow_sub₀ z_ne, h_pow,
-      div_self (zpow_ne_zero _ z_ne)]
-  -- modulo `m` the factor `ℓ ^ a` cancels
-  have h_dvd_sub : (m : ℤ) ∣ ℓ ^ n * s - s' * k :=
-    h_coprime.symm.cast.dvd_of_dvd_mul_right (mod_cast hm.natCast.trans h_dvd)
-  have h_mod : ((s' : ℤ) * k : ZMod m) = ℓ ^ n * (s : ℤ) :=
-    mod_cast (intCast_eq_intCast_iff_dvd_sub (s' * k) (ℓ ^ n * s) m).2 h_dvd_sub
-  -- multiply by the sign `s'`, whose square is `1`
-  calc
-    (P.placeClass hm y).val = (s' : ℤ) * ((s' : ℤ) * k) := by
-      simp [k, placeClass, unitsMap, ← mul_assoc, ← Int.cast_mul]
-    _ = (s * s' : ℤ) * ℓ ^ n := by simp [h_mod, mul_comm, mul_left_comm, mul_assoc]
+  have h_mod := natCast_eq_units_mul_of_isPrimitiveRoot z_prim hm h_coprime
+    (by rwa [← map_pow]) h_padic
+  simpa [k, placeClass, unitsMap, Nat.cast_pow] using h_mod
 
 /-- Spacing of the b-places `D.bPlaces`, the sparse set of infinite places of `E` of weight `b` in
 the data `D`. Let `e : E → ℚ̄_ℓ` for a prime `ℓ ≤ D.k * D.t = (D.r + 1 - D.m) * (5 * D.r)`, and let
