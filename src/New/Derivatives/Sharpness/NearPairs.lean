@@ -223,18 +223,14 @@ lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a
   rw [Nat.padicValNat_def, Nat.padicValNat_def]
   exact (multiplicity_dvd_iff_le hb).1 ((pow_multiplicity_dvd p a).trans hab)
 
-/-- One step of Legendre's formula: for the `p`-adic valuation `v = padicValNat p`,
-`v(n!) = ⌊n / p⌋ + v(⌊n / p⌋!)`. -/
-lemma padicValNat_factorial_eq_div_add {p : ℕ} [Fact p.Prime] (n : ℕ) :
-    padicValNat p n ! = n / p + padicValNat p (n / p)! := by
-  simpa [add_comm] using TauCeti.padicValNat_factorial_eq_add_sum p n 1
-
 /-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
 `v = padicValNat p` and `n / p` taken as real division. -/
 lemma div_sub_one_le_padicValNat_factorial {p : ℕ} [Fact p.Prime] (n : ℕ) :
     (n / p - 1 : ℝ) ≤ padicValNat p n ! := by
-  grw [sub_one_lt_floor (n / p : ℝ), floor_div_eq_div, padicValNat_factorial_eq_div_add n,
-    ← Nat.le_add_right]
+  have h_div : n / p ≤ padicValNat p n ! := by
+    rw [TauCeti.padicValNat_factorial_eq_add_sum p n 1]
+    simp
+  grw [sub_one_lt_floor (n / p : ℝ), floor_div_eq_div, h_div]
 
 namespace Data
 
