@@ -345,26 +345,18 @@ private lemma New.Variety.doubleCoset_mk_eq_of_isFrameFor {E n : Type} [Field E]
   have h_V : r⁻¹ * y ∈ V := QuotientGroup.eq.mp h_coset
   exact (DoubleCoset.eq ..).mpr ⟨toFinGL Y, ⟨Y, rfl⟩, r⁻¹ * y, ⟨h_GU, h_V⟩, by simp [mul_assoc]⟩
 
-/-- Let `V` be an open subgroup of `GL_n(𝔸f E)`. The elements `x` that are signed frames for some
-complex matrix `ℓ` (`New.Variety.IsSignedFrame`: `x` is a frame for some form `β` over `E` with
-positivity conditions) lie in finitely many double cosets `GL_n(E) x (GU E n ⊓ V)`. Here `GU E n` is
-the unitary similitudes `g` with `gᴴ g` a scalar finite idele of `ℚ`, and `GL_n(E)` acts on the left
-through its diagonal embedding `toFinGL`. -/
-lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E] [Fintype n]
-    [DecidableEq n] {V : Subgroup (GL n (𝔸f E))} (hV : V.IsOpen) :
-    (DoubleCoset.mk toFinGL.range (GU E n ⊓ V) ''
-      {x : GL n (𝔸f E) | ∃ ℓ : Matrix n n ℂ, IsSignedFrame x ℓ}).Finite := by
-  -- Mahler's criterion moves a frame by a rational matrix so that its form lies in a finite set
-  -- `F`, and the frame lies in a compact set, which meets finitely many cosets of `V`. Two frames
-  -- for one form in one coset of `V` differ by an element of `GU E n ⊓ V`. `rep β q` is a frame
-  -- for `β` in the coset `q`, if there is one.
-  let rep (β : Matrix n n E) (q : GL n (𝔸f E) ⧸ V) : GL n (𝔸f E) :=
-    Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
+/-- There are a finite set `F` of rational forms and a compact set `Cf` of finite adelic matrices
+such that every signed frame `x` is a left `GL_n(E)`-translate of a frame `y ∈ Cf` for some
+`β ∈ F`. -/
+private lemma New.Variety.exists_finite_isCompact_isFrameFor {E n : Type} [Field E] [CMBase E]
+    [Fintype n] [DecidableEq n] :
+    ∃ (F : Set (Matrix n n E)) (Cf : Set (GL n (𝔸f E))), F.Finite ∧ IsCompact Cf ∧
+      ∀ (x : GL n (𝔸f E)) (ℓ : Matrix n n ℂ), IsSignedFrame x ℓ →
+        ∃ (Y : GL n E) (β : Matrix n n E) (y : GL n (𝔸f E)),
+          β ∈ F ∧ y ∈ Cf ∧ IsFrameFor β y ∧ x = toFinGL Y * y := by
   obtain ⟨B, hB, h_gram_mem⟩ := exists_isCompact_gram_mkAdelicGL_mem E n
   obtain ⟨F, C, Cf, hF, -, hCf, h_mahler⟩ := exists_isBoundedDualBasis hB
-  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
-  -- `x` is a signed frame for the rational form `J₀`
-  rintro _ ⟨x, ⟨_ℓ, J₀, h_frame, h_sig⟩, rfl⟩
+  refine ⟨F, Cf, hF, hCf, fun x _ℓ ⟨J₀, h_frame, h_sig⟩ ↦ ?_⟩
   -- The form `J₀` is positive definite at a place `v ≠ v₀`, so it is an invertible matrix `J`.
   obtain ⟨v, hv⟩ : ∃ v : NumberField.InfinitePlace E, v ≠ v₀ := exists_ne v₀
   have h_pos : (J₀.map (Φ v)).PosDef := by simpa [hv] using h_sig v
@@ -387,8 +379,7 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
         RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
         conjTranspose_map _ (map_star_complex (Φ v))]
     exact (congr_fun₂ h_mat i i).symm.trans h0
-  -- With the dual basis `Y`, `y = Y⁻¹ x` lies in `Cf` and is a frame for the form `β ∈ F`, and so
-  -- is the representative `r = rep β y` of its coset.
+  -- With the dual basis `Y`, `y = Y⁻¹ x` lies in `Cf` and is a frame for the form `β ∈ F`.
   let Y : GL n E := formDual J Z
   let β : Matrix n n E := Y.valᴴ * J.val * Y.val
   let y : GL n (𝔸f E) := toFinGL Y⁻¹ * x
@@ -402,14 +393,31 @@ lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E]
     rw [← h_finite_part]
     exact hZ.finitePart_mem
   have hy : IsFrameFor β y := (IsFrameFor.conj_iff y Y).mpr (by simpa [y] using h_frame)
+  exact ⟨Y, β, y, hβ_mem, hy_mem, hy, by simp [y]⟩
+
+/-- Let `V` be an open subgroup of `GL_n(𝔸f E)`. The elements `x` that are signed frames for some
+complex matrix `ℓ` (`New.Variety.IsSignedFrame`: `x` is a frame for some form `β` over `E` with
+positivity conditions) lie in finitely many double cosets `GL_n(E) x (GU E n ⊓ V)`. Here `GU E n` is
+the unitary similitudes `g` with `gᴴ g` a scalar finite idele of `ℚ`, and `GL_n(E)` acts on the left
+through its diagonal embedding `toFinGL`. -/
+lemma New.Variety.finite_isSignedFrame_classes {E n : Type} [Field E] [CMBase E] [Fintype n]
+    [DecidableEq n] {V : Subgroup (GL n (𝔸f E))} (hV : V.IsOpen) :
+    (DoubleCoset.mk toFinGL.range (GU E n ⊓ V) ''
+      {x : GL n (𝔸f E) | ∃ ℓ : Matrix n n ℂ, IsSignedFrame x ℓ}).Finite := by
+  -- Mahler's criterion moves a frame by a rational matrix so that its form lies in a finite set
+  -- `F`, and the frame lies in a compact set, which meets finitely many cosets of `V`. Two frames
+  -- for one form in one coset of `V` differ by an element of `GU E n ⊓ V`. `rep β q` is a frame
+  -- for `β` in the coset `q`, if there is one.
+  let rep (β : Matrix n n E) (q : GL n (𝔸f E) ⧸ V) : GL n (𝔸f E) :=
+    Classical.epsilon fun x : GL n (𝔸f E) ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = q
+  obtain ⟨F, Cf, hF, hCf, h_red⟩ := exists_finite_isCompact_isFrameFor (E := E) (n := n)
+  refine (hF.image2 (fun β q ↦ ⟦rep β q⟧) (hCf.finite_image_mk ⟨V, hV⟩)).subset ?_
+  rintro _ ⟨x, ⟨ℓ, hx⟩, rfl⟩
+  obtain ⟨Y, β, y, hβ_mem, hy_mem, hy, rfl⟩ := h_red x ℓ hx
   obtain ⟨hr, hr_coset⟩ :
       IsFrameFor β (rep β y) ∧ (rep β y : GL n (𝔸f E) ⧸ V) = (y : GL n (𝔸f E) ⧸ V) :=
     Classical.epsilon_spec (p := fun x ↦ IsFrameFor β x ∧ (x : GL n (𝔸f E) ⧸ V) = y) ⟨y, hy, rfl⟩
-  -- `x = Y y`, so `x` and `r` lie in one double coset.
-  refine ⟨β, hβ_mem, y, ⟨y, hy_mem, rfl⟩, ?_⟩
-  have hx : x = toFinGL Y * y := by simp [y]
-  rw [hx]
-  exact doubleCoset_mk_eq_of_isFrameFor hr hy hr_coset Y
+  exact ⟨β, hβ_mem, y, ⟨y, hy_mem, rfl⟩, doubleCoset_mk_eq_of_isFrameFor hr hy hr_coset Y⟩
 
 end FiniteClasses
 
