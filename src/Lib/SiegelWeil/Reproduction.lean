@@ -312,6 +312,17 @@ lemma letterPoly_highestVector_mem_holomorphicData (hO : IsPosFirstOrder s O) {o
 
 /-! ### The reproducing formula -/
 
+/-- The indicator function of the inclusion matrix `inclMatrix 𝔪.ResidueRing e` modulo `𝔪`. -/
+private noncomputable abbrev inclIndicator (𝔪 : Modulus E) (e : n ↪ n') :
+    Matrix n' n 𝔪.ResidueRing → ℂ :=
+  Pi.single (inclMatrix 𝔪.ResidueRing e) 1
+
+/-- The theta datum for a Fock vector `v` paired with `inclIndicator 𝔪 e` on
+`Hom(S, stdSpace E n')`. -/
+private noncomputable abbrev inclModDatum [WeilData E] (S : Space E n s) (𝔪 : Modulus E)
+    (e : n ↪ n') (v : PairFock E s (1 : n' → ℤˣ)) : 𝒮 (S.hom (stdSpace E n')) :=
+  modDatum S (stdSpace E n') 𝔪 (inclIndicator 𝔪 e) v
+
 /-- Let `S` have signs `s` and let the order `O` put the sign `+1` first. Let `u` be `K`-dominant
 for `O`, with `holMinorsPi s u` integrable; this is the function on the real points `h` given by the
 product over the infinite places `τ` of the quotients of minors of weight `u τ` at `h τ`. Let
@@ -337,19 +348,20 @@ lemma realConv_holMinorsPi_eq_zero_of_lift_eq_zero (ho : IsPosFirstOrder s O) [W
   -- The matrix coefficient `φ` of `v₀` is holomorphic and hermitian, so it is a multiple of
   -- `holMinorsPi s u`; the vanishing of the lift kills the convolution of `ψ` with `φ`.
   let v₀ : PairFock E s (1 : n' → ℤˣ) := polyVector _ Q₀
-  let Ψ : Matrix n' n 𝔪.ResidueRing → ℂ := Pi.single (inclMatrix 𝔪.ResidueRing e) 1
   let φ (h : GInf E s) : ℂ := fockInner v₀ (realPairWeil γ' γ (h, 1) v₀)
   have hermitian (h : GInf E s) : φ h⁻¹ = conj (φ h) := by
     rw [conj_modelInner, ← modelInner_weilRep (realAction _) (pairHomInf (h⁻¹, 1))]
     simp [φ, realPairWeil, rep_apply_apply, ← map_mul, inv_eq_conj, Prod.mk_one_one]
   have coeff (h : GInf E s) : φ h = holMinorsPi s u h * fockInner v₀ v₀ := by
     simpa [Prod.mk_one_one] using (hQ₀_hol (fockInner v₀)).eq_holMinorsPi_mul ho h_dom hermitian h
-  -- The finite datum of `Ψ` is sharp for the level `1 mod 𝔪`, under which `ψ` is invariant.
-  have sharp : IsSharp b 𝔪.places.conjClosure (vacuumDatum S (stdSpace E n') 𝔪 Ψ).val
-      (𝔪.levelOfSubgroup ⊥) (star Ψ ⬝ᵥ Ψ / card (n' × n → 𝔪.ResidueRing) / card
-        (GL n 𝔪.ResidueRing)) :=
+  -- The finite datum of `inclIndicator 𝔪 e` is sharp for the level `1 mod 𝔪`, under which `ψ` is
+  -- invariant.
+  have sharp : IsSharp b 𝔪.places.conjClosure (vacuumDatum S (stdSpace E n') 𝔪
+      (inclIndicator 𝔪 e)).val (𝔪.levelOfSubgroup ⊥)
+      (star (inclIndicator 𝔪 e) ⬝ᵥ inclIndicator 𝔪 e / card (n' × n → 𝔪.ResidueRing) /
+        card (GL n 𝔪.ResidueRing)) :=
     isSharp_vacuumDatum_of_mul_eq_one _ b (.inr h𝔪) (inclMatrix 𝔪.ResidueRing e)ᵀ
-      (by simp [Ψ, Pi.single_apply]) (by simp) (by simp [Ψ])
+      (by simp [inclIndicator, Pi.single_apply]) (by simp) (by simp [inclIndicator])
   obtain ⟨h_rapid, h_inv⟩ := Submodule.mem_inf.1 hψ
   have level : HasLevel ψ (𝔪.levelOfSubgroup ⊥) :=
     forall_mem_image.2 fun k hk ↦ congrFun (h_inv ⟨k, (𝔪.mem_principalLevel_iff hN k).2 hk⟩)
@@ -360,17 +372,6 @@ lemma realConv_holMinorsPi_eq_zero_of_lift_eq_zero (ho : IsPosFirstOrder s O) [W
     simp [realConv, coeff, ← integral_const_mul, mul_assoc, mul_left_comm (holMinorsPi s u _)]
   have inner_ne : fockInner v₀ v₀ ≠ 0 := eq_zero_of_modelInner_self.mt (by simp [v₀, hQ₀_ne])
   exact (smul_eq_zero_iff_right inner_ne).1 (h_scale.symm.trans conv_zero)
-
-/-- The indicator function of the inclusion matrix `inclMatrix 𝔪.ResidueRing e` modulo `𝔪`. -/
-private noncomputable abbrev inclIndicator (𝔪 : Modulus E) (e : n ↪ n') :
-    Matrix n' n 𝔪.ResidueRing → ℂ :=
-  Pi.single (inclMatrix 𝔪.ResidueRing e) 1
-
-/-- The theta datum for a Fock vector `v` paired with `inclIndicator 𝔪 e` on
-`Hom(S, stdSpace E n')`. -/
-private noncomputable abbrev inclModDatum [WeilData E] (S : Space E n s) (𝔪 : Modulus E)
-    (e : n ↪ n') (v : PairFock E s (1 : n' → ℤˣ)) : 𝒮 (S.hom (stdSpace E n')) :=
-  modDatum S (stdSpace E n') 𝔪 (inclIndicator 𝔪 e) v
 
 /-- Let the characters `c` and `b` define the theta kernel of a hermitian space `S` of signs `s` and
 the standard definite space of rank `card n'`, let `c` have weight `γ'` and trivial tame part
