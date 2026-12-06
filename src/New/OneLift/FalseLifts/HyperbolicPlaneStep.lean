@@ -284,9 +284,7 @@ lemma subspaceMean_theta_sub_zeroTerm_eq_zero (D : W'.Splitting W Unit) {d : Mat
   set D' : (W'.hom V).Splitting (W.hom V) (n × Unit) := D.homSource V
   have h_sum (b : n × Unit → 𝔸 E) :
       ∑ i : n × Unit, b i • (W'.hom V).vecAtPoint (D'.k.col i) = D'.kAdelic *ᵥ b := by
-    have h_col (i : n × Unit) : (W'.hom V).vecAtPoint (D'.k.col i) = D'.kAdelic.col i := rfl
-    ext1 j
-    simp [h_col, mulVec, dotProduct, mul_comm]
+    exact (vecMul_eq_sum b D'.kAdelicᵀ).symm.trans (vecMul_transpose _ _)
   have h_int : Integrable (fun b : (n × Unit → 𝔸 E) ⧸ New.ratVectors E (n × Unit) ↦
       φ (D'.kAdelic *ᵥ b.out)) (Measure.addHaarMeasure ⊤) := by
     simpa using (D'.isContPeriodic_along_k φ 0).integrable_out
