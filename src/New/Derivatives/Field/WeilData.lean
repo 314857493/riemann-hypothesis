@@ -244,14 +244,9 @@ lemma valuation_star_relDifferentGen (w : FinPlace (P.E s)) :
 lemma betaKInE_mem_or_star_mem {w : FinPlace (P.E s)} (h_mem : P.relDifferentGen s ∈ w.asIdeal) :
     P.betaKInE s ∈ w.asIdeal ∨ star (P.betaKInE s) ∈ w.asIdeal := by
   -- `relDifferentGen` divides `q₁`, whose primes divide `(d + 1) / 4 = betaKInE * star betaKInE`
-  have h_q₁_dvd : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-    have h_ne : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-    refine (Nat.dvd_pow_self_iff (NeZero.ne _) h_ne).2 fun q hq ↦ ?_
-    obtain ⟨hq_prime, hq_dvd, -⟩ := mem_primeFactors.1 hq
-    exact hq_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ hq_prime hq_dvd) h_ne
   have h_dvd : P.relDifferentGen s ∣ (P.betaKInE s * star (P.betaKInE s)) ^ P.q₁ s := by
     rw [star_betaKInE, betaKInE_mul_one_sub, ← cast_pow]
-    exact relDifferentGen_dvd_q₁.trans (cast_dvd_cast h_q₁_dvd)
+    exact relDifferentGen_dvd_q₁.trans (cast_dvd_cast (P.q₁_dvd_pow_q₁ s))
   exact w.isPrime.mem_or_mem (w.isPrime.mem_of_pow_mem _ (mem_of_dvd _ h_dvd h_mem))
 
 variable (P s) in
