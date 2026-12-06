@@ -2,6 +2,7 @@ module
 
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.LDL
+import TauCeti.Analysis.Matrix.DeterminantBound.L2OpNorm
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
 import TauCeti.LinearAlgebra.Matrix.Block
@@ -84,18 +85,11 @@ noncomputable def principalMinor (y : Matrix n n ℂ) (p : n → Prop) [Decidabl
 
 variable {x b : Matrix n n ℂ} {p : n → Prop} [DecidablePred p] {ε : n → ℤˣ} (g : USign ε)
 
-/-- The norm of the determinant of a complex square matrix is at most its operator norm raised
-to the power of the number of indices. -/
-theorem norm_det_le_norm_pow : ‖x.det‖ ≤ ‖x‖ ^ card n := by
-  simpa only [ContinuousLinearMap.det, coe_toEuclideanCLM_eq_toEuclideanLin, toEuclideanLin,
-    LinearMap.det_toLpLin, finrank_euclideanSpace, l2_opNorm_toEuclideanCLM] using
-    (toEuclideanCLM (n := n) (𝕜 := ℂ) x).norm_det_le_opNorm_pow
-
 /-- The absolute value of the principal minor of a complex square matrix `x` on the indices
 satisfying `p` is at most `‖x‖ ^ k`, where `‖x‖` is the operator norm and `k` is the number of
 these indices. -/
 theorem norm_principalMinor_le_pow : ‖principalMinor x p‖ ≤ ‖x‖ ^ card {i // p i} := by
-  exact (norm_det_le_norm_pow (x := x.toSquareBlockProp p)).trans
+  exact (x.toSquareBlockProp p).norm_det_le_l2_opNorm_pow.trans
     (pow_le_pow_left₀ (norm_nonneg _) (l2_opNorm_submatrix_le x
       Subtype.val_injective Subtype.val_injective) _)
 
