@@ -1025,6 +1025,37 @@ private lemma norm_inv_ratio_le_four_factor {p : D.CriticalPair}
   rw [map_mul, norm_mul, map_natCast]
   exact mul_le_of_le_one_left (norm_nonneg _) (norm_natCast_le_one ..)
 
+/-- For a regular family of twists `θ`, a main pair `p` for `j`, and test forms `Ξ`, `Ξ'` at each
+`ι : PrimePadicIso`, the inner product of their orthogonal projections onto the line of
+`CriticalPair.trivialLift h_rank ((θ ι).powTwist j)` has height at most `D.denominatorBudget`. -/
+private lemma heightLe_inner_starProjection_trivialLift {θ : PrimePadicIso → D.MFoldTwist}
+    (hθ : D.IsRegularFamily θ) {j : D.LiftIndex} {p : D.CriticalPair} (hp : p.IsMainPair j)
+    (h_rank : p.HasLiftRank (RankOneIndex p.z))
+    {Ξ Ξ' : ∀ ι : PrimePadicIso, (lValueData h_rank ((θ ι).powTwist j)).descentPair.FormV}
+    (hΞ : ∀ ι, (lValueData h_rank ((θ ι).powTwist j)).descentPair.IsTestForm ι.prime (Ξ ι))
+    (hΞ' : ∀ ι, (lValueData h_rank ((θ ι).powTwist j)).descentPair.IsTestForm ι.prime (Ξ' ι)) :
+    HeightLe (fun ι ↦
+        inner ℂ ((ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j)).starProjection (Ξ ι))
+          ((ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j)).starProjection (Ξ' ι)))
+      D.denominatorBudget := by
+  obtain ⟨γ, hγ⟩ := hθ.exists_denominator_bound j
+  refine .of_le hγ.sum_le fun ι ↦ ?_
+  have h_line : (ℂ ∙ (lValueData h_rank ((θ ι).powTwist j)).trivialLift) =
+      ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j) :=
+    (span_singleton_smul_eq
+      (left_ne_zero_of_smul (trivialLift_ne_zero h_rank .one)).isUnit _).symm
+  have h_proj_eq :
+      (ℂ ∙ (lValueData h_rank ((θ ι).powTwist j)).trivialLift).starProjection =
+        (ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j)).starProjection := by
+    have h_aux : ∀ {K₁ K₂ : Submodule ℂ (lValueData h_rank ((θ ι).powTwist j)).descentPair.FormV}
+        [K₁.HasOrthogonalProjection] [K₂.HasOrthogonalProjection],
+        K₁ = K₂ → K₁.starProjection = K₂.starProjection := by
+      rintro K _ _ _ rfl
+      rfl
+    exact h_aux h_line
+  rw [← h_proj_eq]
+  exact (hγ.hasDenominatorsLe ι).mainPair p hp (hΞ ι) (hΞ' ι)
+
 /-- Let `θ` be a regular family of twists and `p = (ν, z)` a main pair for `j`. The inverse ratio
 of the twisted to the untwisted absolute `L`-value, with the Euler factors at the level omitted,
 has height at most `D.mainPairHeightBound`. The two test embeddings contribute the cost of the
@@ -1076,25 +1107,10 @@ theorem heightLe_inv_ratio_mainPairHeightBound {θ : PrimePadicIso → D.MFoldTw
     have h_ne : ι.iso (c₀ * star c₀ * ρ ι ^ 2) ≠ 0 := by simp [hc₀_ne, hρ]
     exact lt_of_lt_of_le (by have := ι.fact_prime.out.pos; positivity) (h_both ι)
   -- The second factor: few congruences.
-  obtain ⟨γ, hγ⟩ := hθ.exists_denominator_bound j
   have h_proj : HeightLe (fun ι ↦
       inner ℂ ((ℂ ∙ φ ι).starProjection (Ξ ι)) ((ℂ ∙ φ ι).starProjection (Ξ' ι)))
-      D.denominatorBudget := by
-    refine .of_le hγ.sum_le fun ι ↦ ?_
-    have h_line : (ℂ ∙ (lValueData h_rank ((θ ι).powTwist j)).trivialLift) = ℂ ∙ φ ι :=
-      (span_singleton_smul_eq
-        (left_ne_zero_of_smul (trivialLift_ne_zero h_rank .one)).isUnit _).symm
-    have h_proj_eq :
-        (ℂ ∙ (lValueData h_rank ((θ ι).powTwist j)).trivialLift).starProjection =
-          (ℂ ∙ φ ι).starProjection := by
-      have h_aux : ∀ {K₁ K₂ : Submodule ℂ (lValueData h_rank ((θ ι).powTwist j)).descentPair.FormV}
-          [K₁.HasOrthogonalProjection] [K₂.HasOrthogonalProjection],
-          K₁ = K₂ → K₁.starProjection = K₂.starProjection := by
-        rintro K _ _ _ rfl
-        rfl
-      exact h_aux h_line
-    rw [← h_proj_eq]
-    exact (hγ.hasDenominatorsLe ι).mainPair p hp (hΞ ι) (hΞ' ι)
+      D.denominatorBudget :=
+    heightLe_inner_starProjection_trivialLift hθ hp h_rank hΞ hΞ'
   -- The fourth factor: small pairings, with the multiplier `c₀ * star c₀`.
   have h_pair : HeightLe (fun ι ↦ ρ ι ^ 2 / (inner ℂ (Ξ ι) (φ ι) * inner ℂ (φ ι) (Ξ' ι)))
       (2 * C + ∑ τ, D.primeSum (D.weight τ) τ) := by
