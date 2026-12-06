@@ -869,6 +869,11 @@ lemma eventually_exists_isCircleFactorization (ho : o.Injective) {w : n → ℤ}
       weightMinors_eq := minors_x
       diagonal_mul_eq := on_circle }, hx_near⟩
 
+omit [DecidableEq n] in
+/-- The product of diagonal characters `∏ τ, diagChar (u τ) (b τ)` over all places `τ`. -/
+private noncomputable abbrev prodDiagChar (u : Φ → n → ℤ) (b : Φ → Matrix n n ℂ) : ℂ :=
+  ∏ τ : Φ, diagChar (u τ) (b τ)
+
 /-- Evaluating a block-diagonal Borel-equivariant extension `F'` of `F` along a circle
 factorisation `A` at a point `s` of the unit circle recovers `F (diag (s ^ o) * g)` up to the
 diagonal characters of `b` and `diag (s ^ o)`. -/
@@ -876,11 +881,11 @@ private lemma apply_isCircleFactorization_on_circle (ho : o.Injective) {u : Φ �
     {F : (Φ → USign ε) → ℂ} {F' : (Φ → Matrix n n ℂ) → ℂ}
     (hF' : ∀ (h : Φ → USign ε) (b : Φ → Matrix n n ℂ), (∀ τ : Φ, IsBorelMatrix o (b τ)) →
       (∀ τ : Φ, (h τ : Matrix n n ℂ) ∈ blockDiagAlg ε' ∧ b τ ∈ blockDiagAlg ε') →
-      F' (fun τ : Φ ↦ h τ * b τ) = (∏ τ : Φ, diagChar (u τ) (b τ)) * F h)
+      F' (fun τ : Φ ↦ h τ * b τ) = prodDiagChar u b * F h)
     {g : Φ → USign ε} (hg : ∀ τ : Φ, (g τ : Matrix n n ℂ) ∈ blockDiagAlg ε')
     {A : Φ → ℂ → Matrix n n ℂ} {b : Φ → Matrix n n ℂ}
     (h_factor : ∀ τ : Φ, IsCircleFactorization ε' o (u τ) (g τ) (A τ) (b τ)) (s : Circle) :
-    F' (fun τ ↦ A τ s) = (∏ τ : Φ, diagChar (u τ) (b τ))⁻¹ *
+    F' (fun τ ↦ A τ s) = (prodDiagChar u b)⁻¹ *
       (∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ *
       F fun τ ↦ diagTorus ε (fun i ↦ s ^ o i) * g τ := by
   -- With `d = diag (s ^ o)` we have `A s = (d g) (d b)⁻¹`, and `d b` is triangular.
@@ -902,7 +907,7 @@ private lemma apply_isCircleFactorization_on_circle (ho : o.Injective) {u : Φ �
     rw [(db_tri τ).inv_apply_diag ho i]
     dsimp only [db]
     rw [diagonal_mul, _root_.mul_inv_rev, mul_zpow, _root_.inv_zpow, _root_.inv_zpow]
-  simpa only [A_eq, char_inv, prod_mul_distrib, prod_inv_distrib] using
+  simpa only [prodDiagChar, A_eq, char_inv, prod_mul_distrib, prod_inv_distrib] using
     hF' dg (fun τ ↦ (db τ)⁻¹) (fun τ ↦ (db_tri τ).inv) blocks
 
 /-- The circle mean at a point with a circle factorisation, for injective `o`. Let `F'` extend `F`
@@ -926,7 +931,7 @@ theorem circle_mean_of_isCircleFactorization (ho : o.Injective) {u : Φ → n �
         F (fun τ : Φ ↦ diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * g τ) *
           ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle) =
       q 0 * (∏ τ : Φ, weightMinors (u τ) (g τ)) * F 1 := by
-  let β : ℂ := ∏ τ : Φ, diagChar (u τ) (b τ)
+  let β : ℂ := prodDiagChar u b
   have β_ne : β ≠ 0 := Finset.prod_ne_zero_iff.2 fun τ _ ↦
     Finset.prod_ne_zero_iff.2 fun i _ ↦
       zpow_ne_zero _ ((h_factor τ).isBorelMatrix.diag_ne_zero ho i)
