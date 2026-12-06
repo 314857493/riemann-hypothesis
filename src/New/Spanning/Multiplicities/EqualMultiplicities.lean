@@ -147,7 +147,7 @@ lemma exists_rallisTerm_eq_inner (ϑ : D.TameChar) (j : ℕ)
     simp [γ, mem_supportedOn.1 (SiegelWeil.cosetRep i).prop, hw]
   obtain ⟨p, hp⟩ := D.exists_heckeAlgebra_inner_eq_inner_translate h_off
   let coeff : ℂ := SiegelWeil.vacuumCoeff (Fintype.card (D.Y 1)) (D.descentPair ϑ j).charV γ /
-    Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+    D.matrixCount ϑ
   refine ⟨coeff • p, fun {s} W z y ↦ ?_⟩
   calc D.rallisTerm ϑ j W z y i
       = coeff * inner ℂ z.val (W.formRep (typeKernel D.paramW s) γ y) := by
@@ -316,7 +316,7 @@ residue ring of `D.twistModulus ϑ 1` with rows `D.Y 1` and columns `D.RowIndex`
 theorem exists_hecke_eq_rallisOperator :
     ∃ p : D.heckeAlgebra,
       p.val V = D.rallisOperator ϑ j V ∧ p.val V' = D.rallisOperator ϑ j V' := by
-  let N : ℂ := Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+  let N : ℂ := D.matrixCount ϑ
   -- The terms `rallisTerm` are those of the series divided by `N`.
   have h_sum {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (z y : D.principalForms W) :
       HasSum (fun i ↦ N * D.rallisTerm ϑ j W z y i) (inner ℂ z (D.rallisOperator ϑ j W y)) :=
