@@ -424,6 +424,83 @@ lemma exists_arc_centre_eq (C : U.GraphClosure γ ν)
     _ = specMap φ ≫ specMap ρ ≫ C.scheme.left.fromSpecResidueField s := by rw [h_centre_ρ]
     _ = t.left := by simpa [specMap] using hφ₀
 
+omit [NeZero ν] in
+/-- Componentwise identification along an arc: given an arc `α` centred at `t` through `φ` whose
+base object `y` has pullback `x` over `ℂ` with torus model `m` on `(g, ℓ)` and marked-vector lifts
+`P`, the candidate point `(g, ℓ, P ∘ b.markedPoint)` agrees with `t` on component `i` of `C`. -/
+private lemma point_comp_proj_eq_of_arc (C : U.GraphClosure γ ν)
+    {t : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R ℂ))) ⟶ C.scheme}
+    {V : ValuationSubring ℂ} {α : Spec (CommRingCat.of V) ⟶ C.scheme.left}
+    {b : ModuliPoint E D.Index ν} {φ : ResidueField V →+* ℂ}
+    (h_centre : specMap (φ.comp (residue V)) ≫ α = t.left)
+    {y : ThetaObject U.family (Spec (CommRingCat.of V))} {V_y : Type} [FinComplexSpace V_y]
+    {Y_y : ThetaTori.PeriodMap D b.frame b.reflection V_y} (e : y.TorusModel Y_y)
+    {x : ThetaObject U.family (Spec (CommRingCat.of ℂ))}
+    (h_pb : IsPullbackAlong (specMap (φ.comp (residue V))) x y)
+    {g : GL D.Index (𝔸f E)} {ℓ : Matrix D.Index D.Index ℂ} {d : ℕ}
+    {Y : ThetaTori.PeriodMap D g ℓ (Fin d → ℂ)} (m : x.TorusModel Y)
+    (hm : m.fullStructure.torsionPoint =
+      h_pb.isGroupBaseChange.pullSection ∘ₗ e.fullStructure.torsionPoint)
+    (h_refl : IsReflection ℓ)
+    {P : RealVectors E D.Index → RealVectors E D.Index}
+    (hP : ∀ w, m.π (P w) = h_pb.isGroupBaseChange.pullSection (e.π w))
+    (i : J) (h_comp : U.family.IsPointOf (γ i).1 (b.act (γ i).2)
+      (α ≫ (ReducedClosure.proj C i).left)) :
+    C.point { frame := g, reflection := ℓ, markedPoint := P ∘ b.markedPoint,
+              isSignedFrame := ⟨_, Y.isSignedFrameFor⟩, isReflection := h_refl } ≫
+        ReducedClosure.proj C i =
+      t ≫ ReducedClosure.proj C i := by
+  -- `(γ i).2` is a frame for a positive scalar `μ`, an integer since `(γ i).2⁻¹` is integral.
+  obtain ⟨⟨c₀, h_pos, h_frame⟩, h_inv_int⟩ :
+      (γ i).2.val ∈ GU E D.Index ∧ ∀ k l : D.Index, (γ i).2.val⁻¹ k l ∈ Ô E :=
+    (γ i).2.prop
+  obtain ⟨μ, rfl⟩ := h_frame.exists_intCast_eq (γ i).2.prop
+  lift μ to ℕ using mod_cast h_pos.le
+  -- Along the arc an isogeny `χ` inducing `(γ i).2⁻¹` on torsion maps `y` to the component `y'`.
+  -- Its pull-back `ψ` comes from a rational matrix `z` between the models.
+  obtain @⟨y', V_y', h_V_y', Y_y', e', he'⟩ := h_comp
+  obtain ⟨x', h_pb'⟩ :=
+    exists_isPullbackAlong (X := U.family) (specMap (φ.comp (residue V))) y'
+  obtain ⟨f', hf'⟩ := FullLevelStructure.exists_pullback h_pb' e'.fullStructure
+  have h_refl_b : ratConj (1 : GL D.Index E) b.reflection = (b.act (γ i).2).reflection := by
+    simp [ratConj, act]
+  have h_level : (b.act (γ i).2).frame⁻¹ * toFinGL 1 * b.frame = (γ i).2.val⁻¹ := by simp [act]
+  have h_scalar : IsScalarFrame (γ i).2.val⁻¹⁻¹ μ := by simpa using And.intro h_pos h_frame
+  obtain ⟨hρ, χ, hχ_isog, hχ_lin, h_cls, h_tor, hχ⟩ :=
+    exists_isogeny (μ := μ) 1 h_refl_b e e' h_level h_inv_int h_scalar
+  obtain ⟨ψ, hψ_pt, hψ_lin, hψ_sec⟩ :=
+    h_pb.isGroupBaseChange.exists_hom_baseChange h_pb'.isGroupBaseChange (𝟙 _) χ
+  have h_struct' (r : 𝓞 E) : x'.baseHom r = Φ v₀ r.val := by
+    simp [h_pb'.baseHom_eq_comp, h_pb.baseHom_eq_comp, hρ, ← m.baseHom_eq]
+  obtain ⟨g', ℓ', d', Y', m', hm', h_refl'⟩ := exists_torusModel f' h_struct'
+  have hψ_cls : x'.lineBundle.picClass.pull ψ.left = μ • x.lineBundle.picClass := by
+    -- Over the centre, `ψ` followed by the pull-back map of `y'` is the pull-back map of `y`
+    -- followed by `χ`.
+    have h_left : ψ.left ≫ h_pb'.schemeMap.left = h_pb.schemeMap.left ≫ χ.left := by
+      simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))
+    rw [h_pb.lineBundle_eq_pull, h_pb'.lineBundle_eq_pull, ← Pic.pull_picClass,
+      ← Pic.pull_picClass, ← Pic.pull_comp, h_left, Pic.pull_comp, h_cls, map_nsmul]
+  obtain ⟨z, hz_π, -, hz_ℓ⟩ := exists_matrix_of_hom m m' ψ (mod_cast h_pos.ne') hψ_cls
+  -- Both descriptions of `ψ` on torsion agree, and torsion determines an adelic matrix.
+  have h_matrix : (γ i).2.val⁻¹ = g'⁻¹ * toFinGL z * g := by
+    refine eq_of_forall_torsionClass_mulVec_eq fun w ↦ m'.fullStructure.injective ?_
+    refine .trans ?_ (torsionPoint_comp _ _ hz_π w)
+    simp [hm, hm', hf', h_tor, hψ_sec]
+  -- The component `i` of `t` is the point with frame `g'`, reflection `ℓ'` and the images under `z`
+  -- of the marked vectors `P ∘ b.markedPoint`. By `z` it is isomorphic to the translate of our
+  -- candidate by `(γ i).2`.
+  have h_pt :
+      U.family.IsPointOf (γ i).1
+        ⟨g', ℓ', fun j ↦ realVecAction z (P (b.markedPoint j)), ⟨_, Y'.isSignedFrameFor⟩, h_refl'⟩
+        (t ≫ ReducedClosure.proj C i).left := by
+    refine ⟨m', ?_⟩
+    rw [comp_left, ← reassoc_of% h_centre, he']
+    -- `↓`: `hz_π` must rewrite before the other lemmas
+    simp [fibrePower_ext_iff, ← h_pb'.comp_toFamily, ↓← hz_π, pullSection_comp_assoc, act,
+      hm', hf', hP, hψ_sec, hχ, h_pb']
+  refine (C.point_comp_proj _ i).trans (ext ((isPointOf_datumPoint.eq_iff h_pt).mpr ⟨z, ?_⟩))
+  exact isLevelIso_act_of_inv_eq _ h_matrix hz_ℓ fun j ↦ rfl
+
 /-- Let `C` be the graph closure for the pairs γ_j = (𝔪_j, g_j) and ν. Here `C.scheme` is the
 reduced closure, in a product of fibre powers of the universal family `U`, of the tuples over j of
 `U.datumPoint 𝔪_j (a.act g_j)`, and `C.point a` is its complex point for a point a = (x, ℓ, P) at
@@ -444,72 +521,26 @@ lemma point_surjective (C : U.GraphClosure γ ν)
   obtain ⟨V, α, b, φ, h_centre, h_arc⟩ := C.exists_arc_centre_eq t
   -- Along the arc `α ≫ c` is the point of an object `y` with a model `e`.
   obtain @⟨y, V_y, h_V_y, Y_y, e, he⟩ := h_arc (hc b)
-  -- Pull objects and full structures back to the centre; there `y` is modelled on some `(g, ℓ)`.
-  choose x h_pb using fun y' : ThetaObject U.family (Spec (CommRingCat.of V)) ↦
-    exists_isPullbackAlong (X := U.family) (specMap (φ.comp (residue V))) y'
-  choose f hf using fun y' e' ↦ FullLevelStructure.exists_pullback (h_pb y') e'
-  -- The structure map of `x y` on `𝓞 E` is that of `R` followed by the embedding `Φ v₀` in `ℂ`.
-  have h_struct (r : 𝓞 E) : (x y).baseHom r = Φ v₀ r.val := by
-    calc (x y).baseHom r = algebraMap R ℂ (algebraMap (𝓞 E) R r) := by
+  -- Pull `y` and its full structure back to the centre; there `y` is modelled on some `(g, ℓ)`.
+  obtain ⟨x, h_pb⟩ :=
+    exists_isPullbackAlong (X := U.family) (specMap (φ.comp (residue V))) y
+  obtain ⟨f, hf⟩ := FullLevelStructure.exists_pullback h_pb e.fullStructure
+  -- The structure map of `x` on `𝓞 E` is that of `R` followed by the embedding `Φ v₀` in `ℂ`.
+  have h_struct (r : 𝓞 E) : x.baseHom r = Φ v₀ r.val := by
+    calc x.baseHom r = algebraMap R ℂ (algebraMap (𝓞 E) R r) := by
           have h_base : y ≫ U.base.hom = α ≫ C.scheme.hom := by simp [← c.w, reassoc_of% he]
-          simp [baseHom, ← h_pb y, reassoc_of% h_centre, reassoc_of% h_base]
+          simp [baseHom, ← h_pb, reassoc_of% h_centre, reassoc_of% h_base]
       -- The embedding of `R` in `ℂ` is `Φ v₀` by definition.
       _ = Φ v₀ r.val := rfl
-  obtain ⟨g, ℓ, d, Y, m, hm, h_refl⟩ := exists_torusModel (f y e.fullStructure) h_struct
+  obtain ⟨g, ℓ, d, Y, m, hm, h_refl⟩ := exists_torusModel f h_struct
   have h_onto : m.π.Surjective := m.uniformisation.surjective.comp Y.realEquiv.surjective
   choose P hP using fun w : RealVectors E D.Index ↦
-    h_onto ((h_pb y).isGroupBaseChange.pullSection (e.π w))
+    h_onto (h_pb.isGroupBaseChange.pullSection (e.π w))
   -- The candidate is `(g, ℓ, P ∘ b.markedPoint)`; compare it with `t` on each component `i`.
-  refine ⟨{ frame := g, reflection := ℓ, markedPoint := P ∘ b.markedPoint,
-            isSignedFrame := ⟨_, Y.isSignedFrameFor⟩, isReflection := h_refl },
-    C.hom_ext fun i ↦ ?_⟩
-  -- `(γ i).2` is a frame for a positive scalar `μ`, an integer since `(γ i).2⁻¹` is integral.
-  obtain ⟨⟨c₀, h_pos, h_frame⟩, h_inv_int⟩ :
-      (γ i).2.val ∈ GU E D.Index ∧ ∀ k l : D.Index, (γ i).2.val⁻¹ k l ∈ Ô E :=
-    (γ i).2.prop
-  obtain ⟨μ, rfl⟩ := h_frame.exists_intCast_eq (γ i).2.prop
-  lift μ to ℕ using mod_cast h_pos.le
-  -- Along the arc an isogeny `χ` inducing `(γ i).2⁻¹` on torsion maps `y` to the component `y'`.
-  -- Its pull-back `ψ` comes from a rational matrix `z` between the models.
-  obtain @⟨y', V_y', h_V_y', Y_y', e', he'⟩ := h_arc (C.point_comp_proj b i)
-  have h_refl_b : ratConj (1 : GL D.Index E) b.reflection = (b.act (γ i).2).reflection := by
-    simp [ratConj, act]
-  have h_level : (b.act (γ i).2).frame⁻¹ * toFinGL 1 * b.frame = (γ i).2.val⁻¹ := by simp [act]
-  have h_scalar : IsScalarFrame (γ i).2.val⁻¹⁻¹ μ := by simpa using And.intro h_pos h_frame
-  obtain ⟨hρ, χ, hχ_isog, hχ_lin, h_cls, h_tor, hχ⟩ :=
-    exists_isogeny (μ := μ) 1 h_refl_b e e' h_level h_inv_int h_scalar
-  obtain ⟨ψ, hψ_pt, hψ_lin, hψ_sec⟩ :=
-    (h_pb y).isGroupBaseChange.exists_hom_baseChange (h_pb y').isGroupBaseChange (𝟙 _) χ
-  have h_struct' (r : 𝓞 E) : (x y').baseHom r = Φ v₀ r.val := by
-    simp [(h_pb _).baseHom_eq_comp, hρ, ← m.baseHom_eq]
-  obtain ⟨g', ℓ', d', Y', m', hm', h_refl'⟩ := exists_torusModel (f y' e'.fullStructure) h_struct'
-  have hψ_cls : (x y').lineBundle.picClass.pull ψ.left = μ • (x y).lineBundle.picClass := by
-    -- Over the centre, `ψ` followed by the pull-back map of `y'` is the pull-back map of `y`
-    -- followed by `χ`.
-    have h_left : ψ.left ≫ (h_pb y').schemeMap.left = (h_pb y).schemeMap.left ≫ χ.left := by
-      simpa [pointEquiv_apply] using congrArg Hom.left (hψ_pt (𝟙 _))
-    rw [(h_pb _).lineBundle_eq_pull, (h_pb _).lineBundle_eq_pull, ← Pic.pull_picClass,
-      ← Pic.pull_picClass, ← Pic.pull_comp, h_left, Pic.pull_comp, h_cls, map_nsmul]
-  obtain ⟨z, hz_π, -, hz_ℓ⟩ := exists_matrix_of_hom m m' ψ (mod_cast h_pos.ne') hψ_cls
-  -- Both descriptions of `ψ` on torsion agree, and torsion determines an adelic matrix.
-  have h_matrix : (γ i).2.val⁻¹ = g'⁻¹ * toFinGL z * g := by
-    refine eq_of_forall_torsionClass_mulVec_eq fun w ↦ m'.fullStructure.injective ?_
-    refine .trans ?_ (torsionPoint_comp _ _ hz_π w)
-    simp [hm, hm', hf, h_tor, hψ_sec]
-  -- The component `i` of `t` is the point with frame `g'`, reflection `ℓ'` and the images under `z`
-  -- of the marked vectors `P ∘ b.markedPoint`. By `z` it is isomorphic to the translate of our
-  -- candidate by `(γ i).2`.
-  have h_pt :
-      U.family.IsPointOf (γ i).1
-        ⟨g', ℓ', fun j ↦ realVecAction z (P (b.markedPoint j)), ⟨_, Y'.isSignedFrameFor⟩, h_refl'⟩
-        (t ≫ ReducedClosure.proj C i).left := by
-    refine ⟨m', ?_⟩
-    rw [comp_left, ← reassoc_of% h_centre, he']
-    -- `↓`: `hz_π` must rewrite before the other lemmas
-    simp [fibrePower_ext_iff, ← (h_pb _).comp_toFamily, ↓← hz_π, pullSection_comp_assoc, act,
-      hm', hf, hP, hψ_sec, hχ, h_pb]
-  refine (C.point_comp_proj _ i).trans (ext ((isPointOf_datumPoint.eq_iff h_pt).mpr ⟨z, ?_⟩))
-  exact isLevelIso_act_of_inv_eq _ h_matrix hz_ℓ fun j ↦ rfl
+  exact ⟨{ frame := g, reflection := ℓ, markedPoint := P ∘ b.markedPoint,
+           isSignedFrame := ⟨_, Y.isSignedFrameFor⟩, isReflection := h_refl },
+    C.hom_ext fun i ↦ point_comp_proj_eq_of_arc C h_centre e h_pb m (hm.trans hf) h_refl hP i
+      (h_arc (C.point_comp_proj b i))⟩
 
 end UniversalFamily.GraphClosure
 
