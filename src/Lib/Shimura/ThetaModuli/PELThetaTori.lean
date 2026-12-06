@@ -810,6 +810,8 @@ lemma thetaCoord_mem_thetaSpace_lagrangian :
       fun l : V ↦ x.multiplier l * x.automorphyForm.riemannPhase l (x.torsionLift t) :=
   smul_mem _ _ (thetaShift_mem x.lagrangianTheta_mem_thetaSpace_lagrangian (x.torsionLift t))
 
+/-- Ensures that the theta coordinates `x.thetaCoord t` are nonzero, so they define
+homogeneous projective coordinates. -/
 lemma thetaCoord_ne_zero : x.thetaCoord t ≠ 0 := by
   -- Translating back by `-x.torsionLift t` gives a nonzero multiple of `x.lagrangianTheta`.
   refine ne_of_apply_ne (x.automorphyForm.thetaShift (-x.torsionLift t)) ?_
