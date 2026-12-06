@@ -180,17 +180,13 @@ private lemma New.eval_detPow_mul_eval_schurCoeffPoly {E : Type} [Field E] [CMTy
     schur_mulVec_weylEval hκ.1, highestVector, ← dotProduct_mulVec, ← GL.eval_toPoly,
     toPoly_weylEval, weylKernel, highestPoly, map_prod, map_prod]
   refine prod_congr rfl fun w _ ↦ ?_
-  rw [tableauPoly, map_prod, map_prod]
+  rw [GL.eval_rowSubst, tableauPoly, map_prod]
   refine prod_congr rfl fun p _ ↦ ?_
-  rw [prod_const, Finset.card_fin, map_pow, map_pow, minor, AlgHom.map_det, RingHom.map_det,
+  rw [prod_const, Finset.card_fin, map_pow, minor, RingHom.map_det,
     RingHom.map_det]
   congr 2
   ext i j
-  simp only [staircaseBlock, Units.val_one, one_smul, Pi.one_apply, true_and,
-    RingHom.mapMatrix_apply, AlgHom.mapMatrix_apply, Matrix.map_apply,
-    Matrix.transpose_apply, of_apply, Function.comp_apply, rowSubst, aeval_X, map_sum, eval_X,
-    smul_eq_C_mul, map_mul, eval_C, permArray, Fin.val_castLE, sum_mul, mul_ite, mul_one,
-    mul_zero, apply_ite (eval _), map_zero, ite_and]
+  simp [staircaseBlock, permArray, mul_ite, ite_and, apply_ite (eval _)]
 
 /-- The joint harmonic is a multiple of the Fock polynomial of two highest vectors. Let `E` be a CM
 field with Weil data, let the weight `(κ, ec)` of rank `n` go up to rank `n'` along `eb`, and let
