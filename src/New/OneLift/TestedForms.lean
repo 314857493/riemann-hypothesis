@@ -449,14 +449,10 @@ lemma innerAt_formAction (σ : ℂ ≃+* ℂ) (g : O.ChosenGL r) (x y : O.FormV)
 lemma range_groupAlgAction_mem_invtSubmodule {e₀ : MonoidAlgebra ℂ (O.ChosenGL r)}
     {f : End ℂ O.FormV} (h_comm : ∀ g : O.ChosenGL r, Commute f (O.formAction g)) :
     (O.groupAlgAction e₀).range ∈ End.invtSubmodule f := by
-  let : Fintype (O.ChosenGL r) := Fintype.ofFinite _
+  -- Commutation with the group action extends to the whole group algebra.
+  have h := Representation.commute_asAlgebraHom_of_forall_commute O.formAction h_comm e₀
   rintro _ ⟨y, rfl⟩
-  have h_apply (g : O.ChosenGL r) : f (O.formAction g y) = O.formAction g (f y) :=
-    LinearMap.congr_fun (h_comm g).eq y
-  -- `O.groupAlgAction e₀` is a linear combination of the `O.formAction g`.
-  have h_alg : O.groupAlgAction e₀ (f y) = f (O.groupAlgAction e₀ y) := by
-    simp [Representation.asAlgebraHom_eq_sum, h_apply]
-  exact ⟨f y, h_alg⟩
+  exact ⟨f y, LinearMap.congr_fun h.symm.eq y⟩
 
 /-- The Hecke polynomial operators `New.DescentPair.heckePolyOnForms` at two split places w and u
 off the level commute: H_w(X) H_u(Y) y = H_u(Y) H_w(X) y for all complex X, Y and all forms y on V.
