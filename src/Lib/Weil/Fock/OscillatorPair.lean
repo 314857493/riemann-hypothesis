@@ -180,6 +180,23 @@ lemma fockMatrixCoeff_pderiv (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ}
     · simpa [complexLinearPart_apply, lowerOp, hi, hk] using h_other k
     · simp [complexLinearPart_apply, lowerOp, hi, hk]
 
+/-- For `u ∈ U(diag ε)` block diagonal with respect to `d`, the inverse of `(complexLinearPart u)ᴴ`
+vanishes at `(j, i)` whenever `i` does not have the same label and sign as `j`. -/
+private lemma conjTranspose_complexLinearPart_inv_eq_zero {j i : ι}
+    (hi : ¬(d i = d j ∧ ε i = ε j)) :
+    (complexLinearPart u)ᴴ⁻¹ j i = 0 := by
+  -- The indices that are not in `b` do not enter row `j` of the inverse: `(complexLinearPart u)ᴴ`
+  -- is block triangular for `b`, with the order `False < True` on propositions.
+  let b (k : ι) : Prop := d k = d j ∧ ε k = ε j
+  let := Prop.linearOrder
+  have h_block : (complexLinearPart u)ᴴ.BlockTriangular b := fun k l hkl ↦ by
+    obtain ⟨⟨hk_label, hk_sign⟩, hl⟩ : b k ∧ ¬b l := by simpa [lt_iff_le_not_ge] using hkl.not_ge
+    by_cases h_label : d l = d k
+    · have h_sign : ε l ≠ ε k := fun h_eq ↦ hl ⟨h_label.trans hk_label, h_eq.trans hk_sign⟩
+      simp [complexLinearPart_apply, h_sign]
+    · simp [complexLinearPart_apply, hd l k h_label]
+  exact blockTriangular_inv_of_blockTriangular h_block (by simp [b, lt_iff_le_not_ge, hi])
+
 /-- Let u ∈ U(diag ε) satisfy u_ij = 0 whenever d_i ≠ d_j. Let A = (`New.Fock.complexLinearPart`
 u)⁻¹, where `complexLinearPart u` = P₊ u P₊ + P₋ ū P₋, with P₊ and P₋ the projections onto the
 positive and negative coordinates and ū the entrywise conjugate of u. If ∂_i Q = 0 for all i with
@@ -199,17 +216,8 @@ lemma fockMatrixCoeff_X_mul (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} 
     rw [fockMatrixCoeff_pderiv u hd P fun k hk_label hk_sign ↦
       hQ k (hk_label.trans hi_label) (hk_sign.trans_eq hi_sign)]
     simp [mulVec, dotProduct, w]
-  -- The indices that are not in `b` do not enter row `j` of the inverse: `(complexLinearPart u)ᴴ`
-  -- is block triangular for `b`, with the order `False < True` on propositions.
-  let := Prop.linearOrder
-  have h_block : (complexLinearPart u)ᴴ.BlockTriangular b := fun i k hik ↦ by
-    obtain ⟨⟨hi_label, hi_sign⟩, hk⟩ : b i ∧ ¬b k := by simpa [lt_iff_le_not_ge] using hik.not_ge
-    by_cases h_label : d k = d i
-    · have h_sign : ε k ≠ ε i := fun h_eq ↦ hk ⟨h_label.trans hi_label, h_eq.trans hi_sign⟩
-      simp [complexLinearPart_apply, h_sign]
-    · simp [complexLinearPart_apply, hd k i h_label]
   have h_zero (i : ι) (hi : ¬b i) : (complexLinearPart u)ᴴ⁻¹ j i = 0 :=
-    blockTriangular_inv_of_blockTriangular h_block (by simp [b, lt_iff_le_not_ge, hi])
+    conjTranspose_complexLinearPart_inv_eq_zero u hd hi
   calc w j = ((complexLinearPart u)ᴴ⁻¹ *ᵥ (complexLinearPart u)ᴴ *ᵥ w) j := by simp
     _ = ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
       refine sum_congr rfl fun i _ ↦ ?_
