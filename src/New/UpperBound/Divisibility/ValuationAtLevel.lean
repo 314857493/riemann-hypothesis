@@ -121,6 +121,20 @@ lemma norm_detCharAt_diagN_le {i : ℕ} (hi : i ≤ 2 * D.m) (k j : ℕ) (S : Fi
   exact prod_le_prod₀ (by simp) fun τ _ ↦ by
     simpa using D.norm_adeleExtension_det_diagPoint_zpow_le hi j S τ
 
+/-- If a ring homomorphism `q : 𝓞 P.K →+* F` into an integral domain sends `betaK P.d` to `c : ℕ`
+and does not kill `P.d`, then it does not kill `star (betaK P.d - c) * P.d`. -/
+private lemma map_star_sub_natCast_mul_d_ne_zero {F : Type*} [CommRing F] [IsDomain F]
+    (q : 𝓞 P.K →+* F) {c : ℕ} (hc : (c : F) = q (betaK P.d)) (h_qd : q P.d ≠ 0) :
+    q (star (betaK P.d - c) * P.d) ≠ 0 := by
+  -- The conjugate `1 - betaK P.d - c` reduces to `1 - 2 q (betaK P.d)`, whose square is `-d`.
+  suffices 1 - q (betaK P.d) - c ≠ 0 ∧ q P.d ≠ 0 by simpa using this
+  refine ⟨fun h ↦ h_qd ?_, h_qd⟩
+  have hsq : (-q (sqrtNegDInt P.d)) ^ 2 = (1 - q (betaK P.d) - c) ^ 2 := by
+    rw [hc, sqrtNegDInt, map_sub, map_mul, map_ofNat, map_one]
+    ring
+  rw [neg_sq, map_sqrtNegDInt_sq q, ← map_natCast q P.d, h, sq, mul_zero, neg_eq_zero] at hsq
+  exact hsq
+
 /-- Let `K = ℚ(√(-d))` with `d = P.d`, let `E ⊇ K` be the CM field and `N` the level prime of the
 admissible data `D` for `P`, and let `ιₚ : ℂ →+* ℂ_[N]` be the chosen embedding. There is an
 integer `δ` of `K` with `1 ≤ ‖ιₚ (δ̄ d)‖` that lies in every prime `D.inducedPlace σ` of `E`, the
@@ -144,23 +158,13 @@ lemma exists_mem_inducedPlace_one_le_norm : ∃ δ : 𝓞 P.K, 1 ≤ ‖ιₚ (s
   obtain ⟨c, hc⟩ : ∃ c : ℕ, c • 1 = q (betaK P.d) := mem_multiples_of_prime_card h_card one_ne_zero
   let δ : 𝓞 P.K := betaK P.d - c
   refine ⟨δ, ?_, fun σ ↦ ?_⟩
-  · -- The conjugate `1 - betaK P.d - c` reduces to `1 - 2 q (betaK P.d)`, whose square is `-d`. As
-    -- `N` does not divide `d`, neither this nor the image of `d` is zero.
-    have h_ne : q (star δ * P.d) ≠ 0 := by
-      suffices 1 - q (betaK P.d) - c ≠ 0 ∧ q P.d ≠ 0 by simpa [δ] using this
-      have hc' : (c : 𝓞 D.E ⧸ (D.inducedPlace 1).asIdeal) = q (betaK P.d) := by
-        simpa using hc
-      have h_qd : q P.d ≠ 0 := by
-        rw [map_natCast, Ne,
-          (FinPlace.charP_quotient _ (D.p_mem_inducedPlace 1)).cast_eq_zero_iff]
-        exact fun h ↦ not_dvd_q₁_mul_d_of_modEq_one D.N_modEq_one (dvd_mul_of_dvd_right h _)
-      refine ⟨fun h ↦ h_qd ?_, h_qd⟩
-      have hsq : (-q (sqrtNegDInt P.d)) ^ 2 = (1 - q (betaK P.d) - c) ^ 2 := by
-        rw [hc', sqrtNegDInt, map_sub, map_mul, map_ofNat, map_one]
-        ring
-      rw [neg_sq, map_sqrtNegDInt_sq q, ← map_natCast q P.d, h, sq, mul_zero,
-        neg_eq_zero] at hsq
-      exact hsq
+  · -- `N` does not divide `d`, so `q (star δ * P.d) ≠ 0`.
+    have h_qd : q P.d ≠ 0 := by
+      rw [map_natCast, Ne,
+        (FinPlace.charP_quotient _ (D.p_mem_inducedPlace 1)).cast_eq_zero_iff]
+      exact fun h ↦ not_dvd_q₁_mul_d_of_modEq_one D.N_modEq_one (dvd_mul_of_dvd_right h _)
+    have h_ne : q (star δ * P.d) ≠ 0 :=
+      map_star_sub_natCast_mul_d_ne_zero q (by simpa using hc) h_qd
     simpa using (h_ker _).2.mt h_ne
   · -- On `K` all the induced primes give the kernel of `q`.
     apply (h_mem σ δ).mpr ((h_ker δ).mp ?_)
