@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
+import TauCeti.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Calculus.Bilinear
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
@@ -655,13 +656,11 @@ identically zero, then g is identically zero. -/
 lemma New.ThetaTori.eq_zero_of_differentiable_of_mul_eq_zero {f g : V → ℂ} (hf : Differentiable ℂ f)
     (hg : Differentiable ℂ g) (h : f * g = 0) (hf_ne : f ≠ 0) :
     g = 0 := by
-  -- `g` vanishes near a point where `f` does not, hence everywhere by the identity theorem.
-  obtain ⟨z, hz⟩ : ∃ z : V, f z ≠ 0 := Function.ne_iff.mp hf_ne
-  have h_near : g =ᶠ[nhds z] 0 := by
-    filter_upwards [(hf z).continuousAt.eventually_ne hz] with w hw
-    exact (mul_eq_zero.mp (congrFun h w)).resolve_left hw
-  exact AnalyticOnNhd.eq_of_eventuallyEq
-    (fun w _ ↦ analyticAt_of_eventually_differentiableAt (.of_forall hg)) analyticOnNhd_const h_near
+  have hor := AnalyticOnNhd.eqOn_zero_or_eqOn_zero_of_mul_eq_zero
+    (fun _ _ ↦ analyticAt_of_eventually_differentiableAt (.of_forall hf))
+    (fun _ _ ↦ analyticAt_of_eventually_differentiableAt (.of_forall hg))
+    isPreconnected_univ isOpen_univ fun x _ ↦ congrFun h x
+  exact (by simpa only [Set.eqOn_univ] using hor : f = 0 ∨ g = 0).resolve_left hf_ne
 
 omit [IsFullRankLattice L] in
 /-- A nonzero theta function of type `(B, χ)` supplies, for each `z` and `n ≥ 2`, a theta function
