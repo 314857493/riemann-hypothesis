@@ -801,10 +801,10 @@ lemma exists_squareLaw_grid_hasAbsUpToNormPower :
           (fun y : Matrix (D.GridIndex z a (b + 1) ⊕ D.GridIndex z (a + 1) b)
               (D.GridIndex z a b) (gridModulus ϑ).ResidueRing ↦
             l (liftMove y.toRows₂ (transposedMove y.toRows₁ f))) := by
-  -- The character of the square is `(ν * ϑ.toAutChar ^ n)⁻¹` for `ν = pair.character`, with
-  -- `n = a + 1` if `z` and `n = b + 1` otherwise. It is tame, and a function `c` of `ϑ` with
-  -- `‖c ϑ‖ ^ 2` a constant times `lValueProd` of this character has the absolute value
-  -- `turnRatio` up to a constant and a power of the norm.
+  -- The character of the square is `(ν * ϑ.toAutChar ^ n)⁻¹` for
+  -- `ν = (squarePair ha hb).character`, with `n = a + 1` if `z` and `n = b + 1` otherwise. It is
+  -- tame, and a function `c` of `ϑ` with `‖c ϑ‖ ^ 2` a constant times `lValueProd` of this
+  -- character has the absolute value `turnRatio` up to a constant and a power of the norm.
   have h_ratio :
       (fun ϑ : D.MFoldTwist ↦
         D.lRatioProd (squarePair ha hb).character (squarePair ha hb).z
