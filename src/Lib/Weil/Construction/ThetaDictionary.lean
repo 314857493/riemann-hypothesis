@@ -483,6 +483,7 @@ lemma mem_thetaSpace_iff_isThetaFunction
   · obtain ⟨γ, hγ, rfl⟩ := mem_realLattice.1 hl
     simpa only [normalizedShift_realImage hb] using h_fix γ hγ
 
+omit [DecidableEq n] in
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by
 `conj (Φ w traceOne)`, where `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. The standard Hermitian
 form `fockForm` and the canonical multiplier `χ u = exp (π i R (b u, u))`, with `R` the Riemann
@@ -494,6 +495,7 @@ lemma isAppellHumbert_realLattice
       b u x = conj (Φ x.1 (traceOne : E)) * u x) :
     IsAppellHumbert (L := realLattice E n) (fockForm (InfinitePlace E × n))
       (canonicalMultiplier (fockForm (InfinitePlace E × n)) b) := by
+  classical
   refine ⟨re_fockForm_comm, fun l _ ↦ by simp [canonicalMultiplier, norm_exp], ?_⟩
   intro l hl m hm
   obtain ⟨γ, hγ, rfl⟩ := mem_realLattice.1 hl
@@ -504,6 +506,7 @@ lemma isAppellHumbert_realLattice
   simp only [← realImage_add, canonicalMultiplier_realImage hb, semichar_finiteImage_add hγ hγ',
     mul_inv, ratRiemannForm_swap γ γ', ofReal_neg, mul_neg, exp_neg]
 
+omit [DecidableEq n] in
 /-- The image `realLattice E n` of `𝔞₀ⁿ` in `ℂ^(Φ × n)` is unimodular: if some multiplier `χ`
 makes the standard Hermitian form `fockForm` an Appell–Humbert datum for it, it contains its dual
 lattice, that is, every vector whose Riemann form with each element of the image is an integer. -/
@@ -511,6 +514,7 @@ lemma dualLattice_fockForm_le_realLattice {χ : (InfinitePlace E × n → ℂ) �
     (h_AH : IsAppellHumbert (L := realLattice E n) (fockForm (InfinitePlace E × n)) χ) :
     RealComplexForm.dualLattice (L := realLattice E n) (fockForm (InfinitePlace E × n)) ≤
       realLattice E n := by
+  classical
   -- A point of the dual lattice has a multiple in the lattice, so it is rational.
   intro a ha
   -- The instance needed to find the multiple.
@@ -527,6 +531,7 @@ lemma dualLattice_fockForm_le_realLattice {χ : (InfinitePlace E × n → ℂ) �
   rw [ratPhase, ratRiemannForm, h_rat, hk, exp_eq_one_iff]
   exact ⟨k, by simp [mul_comm, mul_left_comm]⟩
 
+omit [DecidableEq n] in
 /-- Suppose that the linear map `b` multiplies the coordinates at the place `w` by
 `conj (Φ w traceOne)`, where `traceOne` is `c₀ : E` with `c₀ + c̄₀ = 1`. The theta functions for
 the image `realLattice E n` of `𝔞₀ⁿ` in `ℂ^(Φ × n)`, the standard Hermitian form and the canonical
@@ -538,6 +543,7 @@ lemma finrank_thetaSpace_realLattice
     Module.finrank ℂ (RealComplexForm.thetaSpace (L := realLattice E n)
       (canonicalMultiplier (fockForm (InfinitePlace E × n)) b)
       (fockForm (InfinitePlace E × n))) = 1 := by
+  classical
   let B : LatticeForm (realLattice E n) := fockForm (InfinitePlace E × n)
   have h_AH : IsAppellHumbert B (canonicalMultiplier B b) := isAppellHumbert_realLattice hb
   -- The instance needed for Frobenius' dimension formula.
