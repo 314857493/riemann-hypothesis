@@ -254,6 +254,18 @@ lemma isIntMatrix_kAdelic_and_lCoord :
 
 variable [WeilData E]
 
+/-- The rational frame matrix `(l, k, i)` of a splitting `D` of `V'` over `V`. -/
+private abbrev ratFrame : Matrix m ((p ⊕ p) ⊕ n) E :=
+  (D.l.fromCols D.k).fromCols D.i
+
+omit hD in
+/-- The Gram matrix of the columns of `ratFrame D` reindexed along `ε` is the reindexed Gram matrix
+of `hyperbolicSum p V`. -/
+private lemma gram_submatrix_ratFrame {l : Type} (ε : l → (p ⊕ p) ⊕ n) :
+    ((ratFrame D).submatrix id ε)ᴴ * V'.J * (ratFrame D).submatrix id ε =
+      (hyperbolicSum p V).J.submatrix ε ε := by
+  rw [← Matrix.submatrix_conjTranspose_mul_mul, D.gram_eq_hyperbolicSum]
+
 /-- Let `D` be an adapted splitting of `V'` over `V` with a single hyperbolic plane, given by
 `e : Unit ≃ p`. Then there is an adapted splitting indexed by `Unit` with the same embedding `i`,
 whose frame `k` is that of `D` reindexed by `e`. -/
@@ -261,12 +273,13 @@ lemma exists_isBaseAdapted_reindex (e : Unit ≃ p) :
     ∃ A' : V'.Splitting V Unit, IsBaseAdapted A' ∧ A'.k = D.k.submatrix id e ∧ A'.i = D.i := by
   -- Reindex the columns of the frame `(l, k, i)` of `D` along `e`.
   let ε : (Unit ⊕ Unit) ⊕ n ≃ (p ⊕ p) ⊕ n := (e.sumCongr e).sumCongr (.refl n)
-  let M : Matrix m ((p ⊕ p) ⊕ n) E := (D.l.fromCols D.k).fromCols D.i
-  have h_gram : (M.submatrix id ε)ᴴ * V'.J * M.submatrix id ε = (hyperbolicSum Unit V).J := by
-    rw [← Matrix.submatrix_conjTranspose_mul_mul, D.gram_eq_hyperbolicSum]
+  have h_gram :
+      ((ratFrame D).submatrix id ε)ᴴ * V'.J * (ratFrame D).submatrix id ε =
+        (hyperbolicSum Unit V).J := by
+    rw [gram_submatrix_ratFrame]
     aesop (add simp hyperbolicSum)
   let A' : V'.Splitting V Unit :=
-    splittingOfGram (M.submatrix id ε) h_gram (by rw [card_congr e, D.card_eq])
+    splittingOfGram ((ratFrame D).submatrix id ε) h_gram (by rw [card_congr e, D.card_eq])
   refine ⟨A', ⟨?_⟩, rfl, rfl⟩
   convert hD.isOrthoIntegral.submatrix_cols ε using 1
   aesop
@@ -284,15 +297,16 @@ splitting of `V'` over `hyperbolicSum q V` with `n₁` planes obtained by regrou
 the frame `(l, k, i)` of `D` along `stageColEquiv e`. -/
 private noncomputable def stageSplitting (e : n₁ ⊕ q ≃ p) :
     V'.Splitting (hyperbolicSum q V) n₁ := by
-  let M : Matrix m ((p ⊕ p) ⊕ n) E := (D.l.fromCols D.k).fromCols D.i
-  have h_gram : (M.submatrix id (stageColEquiv e))ᴴ * V'.J * M.submatrix id (stageColEquiv e) =
-      (hyperbolicSum n₁ (hyperbolicSum q V)).J := by
+  have h_gram :
+      ((ratFrame D).submatrix id (stageColEquiv e))ᴴ * V'.J *
+          (ratFrame D).submatrix id (stageColEquiv e) =
+        (hyperbolicSum n₁ (hyperbolicSum q V)).J := by
     -- It is the Gram matrix of `(l, k, i)`, with rows and columns reordered by `stageColEquiv e`.
-    rw [← Matrix.submatrix_conjTranspose_mul_mul, D.gram_eq_hyperbolicSum]
+    rw [gram_submatrix_ratFrame]
     simp [← ext_iff, stageColEquiv, sum, hyperbolicSum, Matrix.one_apply]
   have h_card : card m = card ((q ⊕ q) ⊕ n) + 2 * card n₁ := by
     simp +arith [D.card_eq, ← card_congr e]
-  exact splittingOfGram (M.submatrix id (stageColEquiv e)) h_gram h_card
+  exact splittingOfGram ((ratFrame D).submatrix id (stageColEquiv e)) h_gram h_card
 
 /-- If `D` is adapted, then the staged splitting `stageSplitting D e` of `V'` over
 `hyperbolicSum q V` is adapted. -/
