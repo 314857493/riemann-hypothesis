@@ -561,24 +561,30 @@ lemma exists_section_of_hasThetaCoords (π : A' ⟶ A) [IsAdditive π] {f : V �
       simp only [Category.assoc, reassoc_of% (he' z), h_lift, Category.comp_id]⟩
 
 omit [Finite κ] [Finite ι] h [IsPosRiemann B] hs' hn h_tors_lift hM in
+/-- The product line bundle `(snd)^* M ⊗ (fst)^* (N ^ k)` on `A × A'`. -/
+private noncomputable abbrev prodBundle (N : LineBundle A.left ι) (M : LineBundle A'.left κ)
+    (k : ℕ) :=
+  (M.pull (snd A A').1).mul ((N.pow k).pull (fst A A').1)
+
+omit [Finite κ] [Finite ι] h [IsPosRiemann B] hs' hn h_tors_lift hM in
 /-- If the Picard classes of `N` on `A` and `M` on `A'` obey the parallelogram law, then on
-`A × A'` the bundles `N' = (fst)^* (N ^ (μ + k))` and `Q = (snd)^* M ⊗ (fst)^* (N ^ k)` satisfy
+`A × A'` the bundles `N' = (fst)^* (N ^ (μ + k))` and `Q = prodBundle N M k` satisfy
 `[ν^* N' ⊗ Q ^ (d ^ 2)] = [ν^* Q ⊗ (N') ^ (d ^ 2)]`, where `ν` is multiplication by `d` on
 `A × A'`. -/
 private lemma picClass_pull_nsmul_mul_pow_eq (hN_par : N.picClass.ParallelogramLaw)
     (hM_par : M.picClass.ParallelogramLaw) (μ k d : ℕ) :
-    let Q := (M.pull (snd A A').1).mul ((N.pow k).pull (fst A A').1)
     let N' := (N.pow (μ + k)).pull (fst A A').1
     let ν := (d • 𝟙 (MonoidalCategoryStruct.tensorObj A A')).left
-    ((N'.pull ν).mul (Q.pow (d ^ 2))).picClass =
-      ((Q.pull ν).mul (N'.pow (d ^ 2))).picClass := by
-  intro Q N' ν
+    ((N'.pull ν).mul ((prodBundle N M k).pow (d ^ 2))).picClass =
+      (((prodBundle N M k).pull ν).mul (N'.pow (d ^ 2))).picClass := by
+  intro N' ν
   -- By `pull_nsmul_eq_sq_smul`, pulling back along multiplication by `d` multiplies the classes of
   -- `N` and `M` by `d ^ 2`.
   have hN_sq := congrArg (·.pull (fst A A').1) (pull_nsmul_eq_sq_smul hN_par d)
   have hM_sq := congrArg (·.pull (snd A A').1) (pull_nsmul_eq_sq_smul hM_par d)
-  linear_combination (norm := (simp [Q, N', ν, ← Pic.pull_picClass, ← Pic.pull_comp, ← comp_left,
-    nsmul_comp, comp_nsmul, sub_eq_zero, -fst_left, -snd_left]; module)) μ • hN_sq - hM_sq
+  linear_combination (norm := (simp [prodBundle, N', ν, ← Pic.pull_picClass, ← Pic.pull_comp,
+    ← comp_left, nsmul_comp, comp_nsmul, sub_eq_zero, -fst_left, -snd_left]; module))
+    μ • hN_sq - hM_sq
 
 omit [Finite κ] [Finite ι] h [IsPosRiemann B] hs' hn h_tors_lift hM in
 /-- A morphism `ψ : A ⟶ A'` that intertwines `u.expMap` with the additive map `s'` is additive,
@@ -629,11 +635,10 @@ lemma exists_hom_of_hasThetaCoords (hN : N.IsProjEmbedding A.hom)
   have : NeZero (μ + k) := ⟨by omega⟩
   let S := AddMonoidHom.mk' (fun z ↦ lift (u.expMap z) (s' z)) fun a b ↦ by
     ext1 <;> simp [add_comp]
-  let Q := (M.pull (snd A A').1).mul ((N.pow k).pull (fst A A').1)
-  have hQ : Q.IsProjEmbedding ((fst A A').1 ≫ A.hom) :=
+  have hQ : (prodBundle N M k).IsProjEmbedding ((fst A A').1 ≫ A.hom) :=
     (hM.of_isPullback (.flip (.of_hasPullback ..))).mul (hN.pow hk)
-  have hQ_theta : HasThetaCoords u.lattice (atGeneric S) Q ((μ + k) • B) (χ ^ (μ + k))
-      fun z i ↦ θ' z i.1 * ∏ a, θ z (i.2 a) := by
+  have hQ_theta : HasThetaCoords u.lattice (atGeneric S) (prodBundle N M k) ((μ + k) • B)
+      (χ ^ (μ + k)) fun z i ↦ θ' z i.1 * ∏ a, θ z (i.2 a) := by
     rw [add_smul, pow_add]
     exact (h'.pull 1 (by simp [atGeneric, S, ← comp_left, -snd_left, -lift_left]) fun _ ↦ id).mul
       ((h.pow k).pull 1 (by simp [atGeneric, S, ← comp_left, -fst_left, -lift_left]) fun _ ↦ id)
@@ -650,7 +655,7 @@ lemma exists_hom_of_hasThetaCoords (hN : N.IsProjEmbedding A.hom)
     exists_section_of_hasThetaCoords u (h.pow _) hS (mod_cast hμk.mul hn) h_dual hQ (fst ..) rfl
       (by simp [S]) hQ_theta rfl (picClass_pull_nsmul_mul_pow_eq hN_par hM_par μ k _)
   have hψ (z) : u.expMap z ≫ e ≫ snd A A' = s' z := by simp [reassoc_of% he, S]
-  exact ⟨e ≫ snd .., isAdditive_of_expMap_comp_eq u hψ, hψ, by simpa [Q, add_smul, he_fst,
+  exact ⟨e ≫ snd .., isAdditive_of_expMap_comp_eq u hψ, hψ, by simpa [prodBundle, add_smul, he_fst,
     ← Pic.pull_picClass, ← Pic.pull_comp, ← comp_left, -snd_left, -fst_left] using he_cls⟩
 
 end ArcExtension
