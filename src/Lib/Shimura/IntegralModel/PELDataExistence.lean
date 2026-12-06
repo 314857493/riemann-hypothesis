@@ -349,6 +349,24 @@ lemma ψf_xiForm_eq_one_of_torsionClass_eq_zero [IsCMField E] {m : Type} [Fintyp
   rw [heq]
   exact hξ _ h_int
 
+/-- If a subgroup `T` of `AdelicTorsion E m` is killed by `κ : 𝓞 E`, then every prime dividing
+`Nat.card T` divides `Ideal.absNorm (span {κ})`. -/
+private lemma dvd_absNorm_of_dvd_card_of_le_torsionBySet {m : Type} [Fintype m] {κ : 𝓞 E}
+    {T : AddSubgroup (AdelicTorsion E m)}
+    (hT : T ≤ (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m) (span {κ})).toAddSubgroup)
+    {p : ℕ} (hp : p.Prime) (hpT : p ∣ Nat.card T) :
+    p ∣ Ideal.absNorm (span {κ}) := by
+  by_cases h_bot : span {κ} = ⊥
+  · simp [h_bot]
+  · have h_dvd0 : Nat.card T ∣ Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
+        (span {κ})).toAddSubgroup := T.card_dvd_of_le hT
+    have h_eq : Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
+        (span {κ})).toAddSubgroup = Ideal.absNorm (span {κ}) ^ Fintype.card m :=
+      (congrArg Nat.card (rfl : ↥(Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
+        (span {κ})).toAddSubgroup = _)).trans (card_torsionBySet_adelicTorsion h_bot)
+    rw [h_eq] at h_dvd0
+    exact hp.dvd_of_dvd_pow (hpT.trans h_dvd0)
+
 /-- A group of torsion vectors killed by `(s c - 1) (s + 1) ^ 2` has order prime to `s`. -/
 lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞 E}
     {T : AddSubgroup (AdelicTorsion E m)}
@@ -359,17 +377,8 @@ lemma coprime_card_of_le_torsionBySet {m : Type} [Fintype m] {s : ℕ} {c : 𝓞
   -- The order of `T` divides a power of the norm of `κ`, and that norm is prime to `s`.
   set κ : 𝓞 E := (s * c - 1) * (s.succ : 𝓞 E) ^ 2 with hκ
   refine coprime_of_dvd fun p hp hps hpT ↦ ?_
-  have h_norm : p ∣ Ideal.absNorm (span {κ}) := by
-    by_cases h_bot : span {κ} = ⊥
-    · simp [h_bot]
-    · have h_dvd0 : Nat.card T ∣ Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-          (span {κ})).toAddSubgroup := T.card_dvd_of_le hT
-      have h_eq : Nat.card (Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-          (span {κ})).toAddSubgroup = Ideal.absNorm (span {κ}) ^ Fintype.card m :=
-        (congrArg Nat.card (rfl : ↥(Submodule.torsionBySet (𝓞 E) (AdelicTorsion E m)
-          (span {κ})).toAddSubgroup = _)).trans (card_torsionBySet_adelicTorsion h_bot)
-      rw [h_eq] at h_dvd0
-      exact hp.dvd_of_dvd_pow (hpT.trans h_dvd0)
+  have h_norm : p ∣ Ideal.absNorm (span {κ}) :=
+    dvd_absNorm_of_dvd_card_of_le_torsionBySet hT hp hpT
   -- Take a prime `P ∣ κ` over `p`. As `p ∣ s`, `s ∈ P`, so `κ ≡ -1` modulo `P`; yet `κ ∈ P`.
   obtain ⟨P, hP_max, hP_under, hPκ⟩ : ∃ P : Ideal (𝓞 E), P.IsMaximal ∧ under ℤ P = span {(p : ℤ)} ∧
     P ∣ span {κ} := exists_isMaximal_dvd_of_dvd_absNorm' hp _ h_norm
