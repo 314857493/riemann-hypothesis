@@ -711,38 +711,34 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
     _ = H.map _ e d (m • HodgeH.map τ symbolClass) :=
       (congrArg _ (map_comp ..)).trans (map_push ..).symm
 
-/-- Let `X` be a functor on algebras over a field `k` of characteristic `0`, let `d : ℕ`, and let
-`δ` be a degree-`d` Hodge class on `X × X` relative to `offDiagonal X`. Over a field `E` extending
-`k`, let `V` be a separated functor on `E`-algebras covered by charts of dimension `d`, let
-`u c : V ⟶ restrictAlg k E ⋙ X` have reduced coincidence set `s` (`IsCoincidenceSet`), let `t : E`,
-and let `n : V(E) → E` give the Jacobian ratio (`HasJacobianRatio`) at each `w ∈ s`. Assume
-`scaledGraph t u c` sends `offPoints s` into `offDiagonal X`, and for every `w ∈ s` there exist a
-chart `A` of `X` and an open `O` of `X × X` containing `(c w, c w)` on which `δ` is the diagonal
-symbol (`IsDiagonalSymbolOn`). Then the pull-back of `δ.baseChange` along `scaledGraph t u c`
-satisfies `IsPointSum s n`. -/
-private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
+/-- Given a coincidence `w ∈ s` of `u, c : V ⟶ restrictAlg k E ⋙ X` with reduced coincidence set `s`
+and a chart `A` of `X` and open `O` of `X × X` containing `(c w, c w)` on which `δ` is the diagonal
+symbol, there exists a chart `a` of `V` at `w = V.map ζ a.point` mapping into `O`, morphisms
+`φ, ψ : A.coordRing ⟶ (restrictAlg k E).obj a.coordRing` expressing `u` and `c` on `a`, and
+coordinate differences `f` generating `ker ζ` and cutting out `w` inside `a`, with points avoiding
+`w` also avoiding `s`. -/
+private lemma exists_chart_at_coincidence {E : Type} [Field E] [Algebra k E]
     {V : CommAlg E ⥤ Type 1} [IsSeparatedFunctor V] [IsChartCovered d V]
-    {u c : V ⟶ restrictAlg k E ⋙ X} {s : Finset (V.obj (of E E))} {t : E}
-    {n : V.obj (of E E) → E} {δ : HodgeH (relFreeAb (offDiagonal X)) d}
-    (hs : IsCoincidenceSet u c s) (hJ : ∀ w ∈ s, HasJacobianRatio u c d t (n w) w)
-    (off_le : (offPoints (s : Set (V.obj (of E E)))).whisker sqZeroExt ≤
-      (((offDiagonal X).whisker (restrictAlg k E)).whisker sqZeroExt).preimage (scaledGraph t u c))
-    (hδ : ∀ w ∈ s, ∃ (A : EtaleChart d X) (O : Subfunctor (X ⊗ X)),
-      IsOpenSubfunctor O ∧
-      (c.app (of E E) w, c.app (of E E) w) ∈ O.obj ((restrictAlg k E).obj (of E E)) ∧
-      IsDiagonalSymbolOn δ A O) :
-    IsPointSum s n (U := offPoints s)
-      (H.map hodgeCoeff ((relFreeAb.map (scaledGraph t u c) off_le :) :
-        sqZeroExt ⋙ relFreeAb (offPoints (X := V) s) ⟶
-          sqZeroExt ⋙ restrictAlg k E ⋙ relFreeAb (offDiagonal X)) d δ.baseChange) := by
-  -- Near `w` the differences `f` of the coordinates of `u` and `c` cut out `w`, and the
-  -- transformation law `symbolClass_transformation` gives the multiplicity `n w`.
+    {u c : V ⟶ restrictAlg k E ⋙ X} {s : Finset (V.obj (of E E))}
+    {δ : HodgeH (relFreeAb (offDiagonal X)) d} {w : V.obj (of E E)}
+    (hs : IsCoincidenceSet u c s) (hw : w ∈ s) {A : EtaleChart d X} {O : Subfunctor (X ⊗ X)}
+    (hO : IsOpenSubfunctor O)
+    (hc_mem_O : (c.app (of E E) w, c.app (of E E) w) ∈ O.obj ((restrictAlg k E).obj (of E E)))
+    (h_near : IsDiagonalSymbolOn δ A O) :
+    ∃ (a : EtaleChart d V) (ζ : a.coordRing ⟶ of E E)
+      (φ ψ : A.coordRing ⟶ (restrictAlg k E).obj a.coordRing)
+      (f : Fin d → a.coordRing),
+      V.map ζ a.point = w ∧
+      (lift u c).app a.coordRing a.point ∈ (O.whisker (restrictAlg k E)).obj a.coordRing ∧
+      X.map φ A.point = u.app a.coordRing a.point ∧
+      X.map ψ A.point = c.app a.coordRing a.point ∧
+      f = (φ ∘ A.coordinate : _ → a.coordRing) - (ψ ∘ A.coordinate : _ → a.coordRing) ∧
+      ker ζ.hom ≤ span (.range f) ∧
+      CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f ∧
+      (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
+        (offPoints s).preimage (pointMap a.point) := by
   obtain ⟨h_red, h_coin, h_field⟩ := hs
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
-  intro w hw
-  -- A chart `A` of `X` and an open `O ∋ (c w, c w)`: by `h_near` every point of `O` comes from `A`,
-  -- the differences of its coordinates cut out the diagonal, and `δ` is their symbol.
-  obtain ⟨A, O, hO, hc_mem_O, h_near⟩ := hδ w hw
   -- A chart `a` of `V` at `w = ζ a.point` that `lift u c` maps into `O` and that avoids `s \ {w}`.
   have h_open : IsOpenSubfunctor ((O.whisker r).preimage (lift u c :) ⊓ offPoints
     (s \ {w} : Set _)) :=
@@ -778,9 +774,43 @@ private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
     intro C p hp K κ hK ⟨z, hz, hκz⟩
     exact (offPoints _).map p.down ha_off K κ hK
       ⟨z, ⟨hz, fun hzw ↦ hp K κ hK ⟨z, hzw, hκz⟩⟩, hκz⟩
+  exact ⟨a, ζ, φ, ψ, f, rfl, ha_O, hφ, hψ, rfl, ker_le, f_cut, V_le⟩
+
+/-- Let `X` be a functor on algebras over a field `k` of characteristic `0`, let `d : ℕ`, and let
+`δ` be a degree-`d` Hodge class on `X × X` relative to `offDiagonal X`. Over a field `E` extending
+`k`, let `V` be a separated functor on `E`-algebras covered by charts of dimension `d`, let
+`u c : V ⟶ restrictAlg k E ⋙ X` have reduced coincidence set `s` (`IsCoincidenceSet`), let `t : E`,
+and let `n : V(E) → E` give the Jacobian ratio (`HasJacobianRatio`) at each `w ∈ s`. Assume
+`scaledGraph t u c` sends `offPoints s` into `offDiagonal X`, and for every `w ∈ s` there exist a
+chart `A` of `X` and an open `O` of `X × X` containing `(c w, c w)` on which `δ` is the diagonal
+symbol (`IsDiagonalSymbolOn`). Then the pull-back of `δ.baseChange` along `scaledGraph t u c`
+satisfies `IsPointSum s n`. -/
+private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
+    {V : CommAlg E ⥤ Type 1} [IsSeparatedFunctor V] [IsChartCovered d V]
+    {u c : V ⟶ restrictAlg k E ⋙ X} {s : Finset (V.obj (of E E))} {t : E}
+    {n : V.obj (of E E) → E} {δ : HodgeH (relFreeAb (offDiagonal X)) d}
+    (hs : IsCoincidenceSet u c s) (hJ : ∀ w ∈ s, HasJacobianRatio u c d t (n w) w)
+    (off_le : (offPoints (s : Set (V.obj (of E E)))).whisker sqZeroExt ≤
+      (((offDiagonal X).whisker (restrictAlg k E)).whisker sqZeroExt).preimage (scaledGraph t u c))
+    (hδ : ∀ w ∈ s, ∃ (A : EtaleChart d X) (O : Subfunctor (X ⊗ X)),
+      IsOpenSubfunctor O ∧
+      (c.app (of E E) w, c.app (of E E) w) ∈ O.obj ((restrictAlg k E).obj (of E E)) ∧
+      IsDiagonalSymbolOn δ A O) :
+    IsPointSum s n (U := offPoints s)
+      (H.map hodgeCoeff ((relFreeAb.map (scaledGraph t u c) off_le :) :
+        sqZeroExt ⋙ relFreeAb (offPoints (X := V) s) ⟶
+          sqZeroExt ⋙ restrictAlg k E ⋙ relFreeAb (offDiagonal X)) d δ.baseChange) := by
+  -- Near `w` the differences `f` of the coordinates of `u` and `c` cut out `w`, and the
+  -- transformation law `symbolClass_transformation` gives the multiplicity `n w`.
+  intro w hw
+  -- A chart `A` of `X` and an open `O ∋ (c w, c w)`: by `h_near` every point of `O` comes from `A`,
+  -- the differences of its coordinates cut out the diagonal, and `δ` is their symbol.
+  obtain ⟨A, O, hO, hc_mem_O, h_near⟩ := hδ w hw
+  obtain ⟨a, ζ, φ, ψ, f, rfl, ha_O, hφ, hψ, hf, ker_le, f_cut, V_le⟩ :=
+    exists_chart_at_coincidence hs hw hO hc_mem_O h_near
   -- On the chart `a`, the class is `n w` times the symbol of `f`.
   exact ⟨a, f, ⟨_, rfl⟩, f_cut, V_le,
-    map_pointMap_map_scaledGraph_eq_smul_symbolClass hO h_near off_le ha_O hφ hψ rfl ker_le f_cut
+    map_pointMap_map_scaledGraph_eq_smul_symbolClass hO h_near off_le ha_O hφ hψ hf ker_le f_cut
       V_le (hJ _ hw) hc_mem_O⟩
 
 /-- The local terms of the diagonal class. If `X` has an atlas of dimension `d`, some `δ` in
