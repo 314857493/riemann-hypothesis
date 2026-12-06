@@ -496,6 +496,31 @@ lemma New.Selmer.CrystallineSizes.noMultipleNear {ℓ Q m h G b δ η W v a : �
   have h_lt : G + δ + 2 * (2 * (v + 1) + η + W) < ℓ := by omega
   exact noMultipleNear_of_forall_not_dvd h_lt (by omega) h_not ha
 
+/-- Under `CrystallineSizes`, if `h / 5 ≤ v`, `2 * v < K * Q + Q`, and `1 ≤ m`, then the defect
+bound `μ * (8 * (2 * (v + 1)) + 1) + r * (3 * (W + 1))` is at most
+`3200 * (r * (K * m)) + 33 * (μ * v)` for any `μ, r : ℕ`. -/
+private lemma New.Selmer.CrystallineSizes.defect_bound_le {Q m h μ G b δ η W v K r : ℕ}
+    (h_sizes : CrystallineSizes Q m h G b δ η W) (hv_large : h / 5 ≤ v)
+    (hK : 2 * v < K * Q + Q) (hm_pos : 1 ≤ m) :
+    μ * (8 * (2 * (v + 1)) + 1) + r * (3 * (W + 1)) ≤ 3200 * (r * (K * m)) + 33 * (μ * v) := by
+  have ⟨hQ_pos, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), _, _, _, _, _⟩ := h_sizes
+  have hW_lt_K : W + 1 ≤ K := Nat.le_of_mul_le_mul_right (by omega) hQ_pos
+  grw [show 8 * (2 * (v + 1)) + 1 ≤ 33 * v by omega, ← hm_pos, hW_lt_K]
+  ring_nf
+  omega
+
+omit [TopologicalSpace Γ] in
+/-- If `HasFewLowJumps L h μ η U U'` holds and `v < h / 5`, then `h / 2 > 2 * (v + 1)`, so no jump
+in `U g` or `U' g` lies in `[-2 * (v + 1), 0)`. -/
+private lemma New.Selmer.HasFewLowJumps.notMem_Ico_of_lt_div_five {h μ η v : ℕ}
+    {U U' : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ} (h_low : HasFewLowJumps L h μ η U U')
+    (hv_small : v < h / 5) (g : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (u : ℤ) (h_mem : u ∈ U g ∨ u ∈ U' g) :
+    u ∉ Ico (-(2 * (v + 1) : ℕ) : ℤ) 0 := by
+  intro hu
+  obtain ⟨hu_ge, hu_neg⟩ : -(2 * (v + 1) : ℕ) ≤ u ∧ u < 0 := mem_Ico.1 hu
+  have hu_le : 2 * u ≤ -h := h_low.two_mul_le g u hu_neg h_mem
+  omega
+
 /-- Let `Γ → G_ℓ` be an open embedding, `ℓ ≥ 7`, and `O` the ring of integers of a finite Galois
 extension of `ℚ_ℓ`. The hypothesis `h_sizes` is the list of inequalities `Q² ≪ h`, `m ≪ h`,
 `W Q ≪ h`, `h³ ≪ G`, `h³ G ≪ b`, `Q η ≪ h³`, `2 log (4 b) < m` and `δ < η`. `InClass ⊤ ⊥ U` is the
@@ -532,8 +557,8 @@ lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {Q m h μ G b δ η 
       NoMultipleNear ℓ (2 * (2 * (v + 1) + η + W)) (if T i then b + δ else G + δ : ℕ))
     {y : NNReal} (hy : (3200 * (finrank O L * (K * m)) + 33 * (μ * v) : ℕ) ≤ y) :
     O.normLength (dualDefect (InClass ⊤ ⊥ U) L) ≤ Γ.overGp.toGp.range.index * y := by
-  have ⟨hQ_pos, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), (hG : 99 * h ^ 3 ≤ G),
-    (hb : 99 * (G * h ^ 3 + G) ≤ b), h_log, (hδ : δ < η),
+  have ⟨_, (hQ : 99 * (Q * Q + (W + 1) * Q + Q + W + m) ≤ h), (hG : 99 * h ^ 3 ≤ G),
+    (hb : 99 * (G * h ^ 3 + G) ≤ b), _, (hδ : δ < η),
     (hη : 99 * ((η + W) * Q + η + h) ≤ h ^ 3)⟩ := h_sizes
   have h_height (i : k.Letter) :
       (if T i then b + δ else G + δ) + W + η ≤ (ℓ - 3) * (2 * (v + 1)) := by
@@ -552,25 +577,19 @@ lemma New.Selmer.normLength_dualDefect_le_of_noMultipleNear {Q m h μ G b δ η 
   · -- At most `μ` low jumps, and `⌊h / 5⌋ ≤ v`: the bound `h_defect_le` is at most
     -- `f (33 μ v + 3 rank L · K)` times the length of `O / ℓ`, and `f` is the index.
     obtain ⟨hv_large, h_low⟩ := h_few
-    have hW_lt_K : W + 1 ≤ K := Nat.le_of_mul_le_mul_right (by omega) hQ_pos
     have hm_pos : 1 ≤ m :=
-      Nat.zero_lt_of_lt (natLog_lt_of_two_mul_log_lt (ℓ := ℓ) h_log (Nat.zero_le _))
+      Nat.zero_lt_of_lt (natLog_lt_of_two_mul_log_lt (ℓ := ℓ) h_sizes.log_lt (Nat.zero_le _))
     have h_bound : k.f * (μ * (8 * (2 * (v + 1)) + 1) + finrank O L * (3 * (W + 1))) ≤
-        k.f * (3200 * (finrank O L * (K * m)) + 33 * (μ * v)) := by
-      grw [show 8 * (2 * (v + 1)) + 1 ≤ 33 * v by omega, ← hm_pos, hW_lt_K]
-      ring_nf
-      omega
+        k.f * (3200 * (finrank O L * (K * m)) + 33 * (μ * v)) :=
+      Nat.mul_le_mul_left k.f (h_sizes.defect_bound_le hv_large hK hm_pos)
     -- The normalised length of `O / ℓ` is `1`.
     grw [h_defect_le μ h_low.sum_jump_le, O.normLength_natCast_mul, ← hy, ← h_index, h_bound]
     simp
   · -- Otherwise `U` and `U'` avoid `[-2 (v + 1), 0)`, since `h / 2 > 2 (v + 1)`, or `U'` lies in
     -- `[-η, 0]`; in both cases the defect vanishes.
-    have h_vanish : dualDefect (InClass ⊤ ⊥ U) L = 0 := by
-      refine h_zero (h_jumps.imp_left fun h_low g u h_mem hu ↦ ?_)
-      have hv_small : v < h / 5 := not_le.1 fun hv' ↦ h_few ⟨hv', h_low⟩
-      obtain ⟨hu_ge, hu_neg⟩ : -(2 * (v + 1) : ℕ) ≤ u ∧ u < 0 := mem_Ico.1 hu
-      have hu_le : 2 * u ≤ -h := h_low.two_mul_le g u hu_neg h_mem
-      omega
+    have h_vanish : dualDefect (InClass ⊤ ⊥ U) L = 0 :=
+      h_zero (h_jumps.imp_left fun h_low ↦
+        h_low.notMem_Ico_of_lt_div_five (not_le.1 fun hv' ↦ h_few ⟨hv', h_low⟩))
     simp [h_vanish]
 
 open scoped Classical in

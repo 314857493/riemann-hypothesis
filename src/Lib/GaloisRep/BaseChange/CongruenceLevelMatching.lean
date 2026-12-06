@@ -986,6 +986,54 @@ lemma exists_isTameAtLevel_intAdeleMap :
   rw [← map_under_Ô hC (I := RingHom.ker (reduceAt u)) ((h_ker _).2 hC_mem)] at hm_red
   exact map_le_of_le_comap (fun a ha ↦ (h_ker a).1 ha) hm_red
 
+omit hσ hμ in
+/-- For a set `S` of finite places of `E`, if `x` is fixed by `star`, then
+`adeleOneOn (placesAbove E' S) x` is fixed by `star`. -/
+private lemma star_adeleOneOn_placesAbove {S : Set (FinPlace E)} {x : 𝔸f E'} (hx : star x = x) :
+    star (adeleOneOn (placesAbove E' S) x) = adeleOneOn (placesAbove E' S) x := by
+  have hA_star : star ⁻¹' placesAbove E' S = placesAbove E' S :=
+    Set.ext fun _ ↦ by rw [Set.mem_preimage]; exact star_mem_placesAbove
+  rw [adeleOneOn, star_add, star_mul', star_sub, star_one, star_idem, hA_star, hx]
+
+omit hσ hμ in
+/-- For a set `S` of finite places of `E`, if `x` is fixed by `adeleMap σ`, then
+`adeleOneOn (placesAbove E' S) x` is fixed by `adeleMap σ`. -/
+private lemma adeleMap_adeleOneOn_placesAbove {S : Set (FinPlace E)} {x : 𝔸f E'}
+    (hx : adeleMap (σ : E' →+* E') x = x) :
+    adeleMap (σ : E' →+* E') (adeleOneOn (placesAbove E' S) x) =
+      adeleOneOn (placesAbove E' S) x := by
+  rw [adeleOneOn, map_add, map_mul, map_sub, map_one, adeleMap_idem_placesAbove, hx]
+
+omit hσ hμ in
+/-- If `m : Ô E'` agrees with `adeleOneOn A (N * C)` where every place in `A` is unramified for
+`μ`, and `σ` is tame at every fixed integral level vanishing modulo all totally ramified places
+dividing `C`, then `σ` is tame at `e * m` for every fixed `e : Ô E'`. -/
+private lemma isTameAtLevel_mul_adeleOneOn {A : Set (FinPlace E')} {N C : ℕ} {m : Ô E'}
+    (hA_unram : ∀ u ∈ A, IsStepUnramifiedPlace μ u)
+    (h_tame : ∀ m' : Ô E', intAdeleMap σ m' = m' →
+      (∀ u : FinPlace E', (C : 𝓞 E') ∈ u.asIdeal →
+        (∀ g : Gal(E'/E), g ∈ u.asIdeal.inertia Gal(E'/E)) → reduceAt u m' = 0) →
+      IsTameAtLevel (intAdeleMap σ) (finrank E E') m')
+    (hm : adeleOneOn A (N * C) = m) (hm_fixed : intAdeleMap σ m = m)
+    {e : Ô E'} (he_fixed : intAdeleMap σ e = e) :
+    IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) := by
+  -- A totally ramified place is off `A`, so `m = N * C` there, which vanishes modulo a place
+  -- dividing `C`.
+  have hem_fixed : intAdeleMap σ (e * m) = e * m := Subtype.ext <| by
+    change adeleMap (σ : E' →+* E') (e.val * m.val) = e.val * m.val
+    rw [map_mul, show adeleMap (σ : E' →+* E') e.val = e.val from congrArg Subtype.val he_fixed,
+      show adeleMap (σ : E' →+* E') m.val = m.val from congrArg Subtype.val hm_fixed]
+  refine h_tame (e * m) hem_fixed fun u hCu h_inertia ↦ ?_
+  have huA : u ∉ A := fun hu ↦
+    (hA_unram u hu).exists_notMem_inertia.elim fun τ hτ ↦ hτ (h_inertia τ)
+  rw [reduceAt_eq_zero, MulMemClass.coe_mul, FiniteAdeleRing.mul_apply, map_mul]
+  have hm_u : m.val u = (N : LocField u) * (C : LocField u) := by
+    rw [← hm, adeleOneOn]
+    change evalAt u ((N : 𝔸f E') * C) + idem A u * evalAt u (1 - (N : 𝔸f E') * C) = _
+    rw [idem_of_notMem huA, zero_mul, add_zero, map_mul, map_natCast, map_natCast]
+  rw [hm_u, map_mul]
+  exact valuation_mul_natCast_mul_lt_one e N hCu
+
 /-- Let `E'/E` be a step with character `μ` (`IsStep`): `E` contains a primitive 5040th root of
 unity, and `E'` is a CM field Galois over `E` of prime degree. Let `σ ≠ 1` in `Gal(E'/E)` and let
 `H` be an open subgroup of the finite adelic unitary group over `E`. Then some family `K` of
@@ -1026,37 +1074,18 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
       congrArg (algebraMap E' (𝔸f E')) (mul_inv_cancel₀ h_ne)
   have hm_star : star m = m := Subtype.ext <| by
     change star (m : 𝔸f E') = (m : 𝔸f E')
-    rw [← hm, adeleOneOn, star_add, star_mul', star_mul', star_sub, star_one, star_mul',
-      star_natCast, star_natCast, star_idem]
-    have hA_star : star ⁻¹' A = A :=
-      Set.ext fun _ ↦ by rw [Set.mem_preimage]; exact star_mem_placesAbove
-    rw [hA_star]
-  have hk_fixed : adeleMap (σ : E' →+* E') k = k := by
-    dsimp only [k, adeleOneOn]
-    rw [map_add, map_mul, map_sub, map_one, adeleMap_idem_placesAbove,
-      adeleMap_algebraMap, map_inv₀, map_mul, map_natCast, map_natCast]
+    rw [← hm]
+    exact star_adeleOneOn_placesAbove (by rw [star_mul', star_natCast, star_natCast])
+  have hk_fixed : adeleMap (σ : E' →+* E') k = k :=
+    adeleMap_adeleOneOn_placesAbove
+      (by rw [adeleMap_algebraMap, map_inv₀, map_mul, map_natCast, map_natCast])
   have hm_fixed : intAdeleMap σ m = m := Subtype.ext <| by
     change adeleMap (σ : E' →+* E') (m : 𝔸f E') = (m : 𝔸f E')
-    rw [← hm, adeleOneOn, map_add, map_mul, map_mul, map_sub, map_one, map_mul, map_natCast,
-      map_natCast, adeleMap_idem_placesAbove]
-  -- `σ` is tame at `e * m` for every fixed `e`: a totally ramified place is off `A`, so `m = N * C`
-  -- there, which vanishes modulo a place dividing `C`.
+    rw [← hm]
+    exact adeleMap_adeleOneOn_placesAbove (by rw [map_mul, map_natCast, map_natCast])
   have h_tame_m (e : Ô E') (he_fixed : intAdeleMap σ e = e) :
-      IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) := by
-    have hem_fixed : intAdeleMap σ (e * m) = e * m := Subtype.ext <| by
-      change adeleMap (σ : E' →+* E') (e.val * m.val) = e.val * m.val
-      rw [map_mul, show adeleMap (σ : E' →+* E') e.val = e.val from congrArg Subtype.val he_fixed,
-        show adeleMap (σ : E' →+* E') m.val = m.val from congrArg Subtype.val hm_fixed]
-    refine h_tame (e * m) hem_fixed fun u hCu h_inertia ↦ ?_
-    have huA : u ∉ A := fun hu ↦
-      (hA_unram u hu).exists_notMem_inertia.elim fun τ hτ ↦ hτ (h_inertia τ)
-    rw [reduceAt_eq_zero, MulMemClass.coe_mul, FiniteAdeleRing.mul_apply, map_mul]
-    have hm_u : m.val u = (N : LocField u) * (C : LocField u) := by
-      rw [← hm, adeleOneOn]
-      change evalAt u ((N : 𝔸f E') * C) + idem A u * evalAt u (1 - (N : 𝔸f E') * C) = _
-      rw [idem_of_notMem huA, zero_mul, add_zero, map_mul, map_natCast, map_natCast]
-    rw [hm_u, map_mul]
-    exact valuation_mul_natCast_mul_lt_one e N hCu
+      IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) :=
+    isTameAtLevel_mul_adeleOneOn hA_unram h_tame hm hm_fixed he_fixed
   refine ⟨congruenceLevel n k,
     { le_localIntGL := fun u g hg ↦ (mem_congruenceLevel.1 hg).left
       isMatchingLevel := isMatchingLevel_congruenceLevel hmk hm_star hk_fixed h_tame_m h_idele
