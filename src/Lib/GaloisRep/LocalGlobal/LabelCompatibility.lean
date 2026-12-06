@@ -414,7 +414,7 @@ omit [ThePrime ℓ] [PadicIso ℓ] [Nonempty n] [CMType E] [Fintype n] [Decidabl
 /-- Mapping the product label polynomial `c * ∏ l, (X - C (charName T (χ l)).val) ^ t l` along
 `j : ResField w →+* k'` transports each character `χ l` along `j`. -/
 private lemma map_mul_prod_X_sub_C_charName {k' : Type} [Field k'] [Finite k']
-    [Algebra (ResField w) k'] [Algebra k' K] [IsScalarTower (ResField w) k' K] :
+    [Algebra (ResField w) k'] [Algebra k' K] :
     let j : ResField w →+* k' := algebraMap (ResField w) k'
     c.map j * ∏ l : Fin s, (X - C (charName T ((charName T).symm
         (Units.map j.toMonoidHom (charName T (χ l))))).val) ^ t l =
