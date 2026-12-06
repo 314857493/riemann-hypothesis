@@ -475,11 +475,8 @@ private lemma frobGal_smul_eq_pow_nsmul {τ : Amax} (h_phi : frobEnd τ = p * τ
     ((ofAdd n, g) : FrobGal) • τ = p ^ n • (g • τ) := by
   -- `φ` commutes with `g` and with multiplication by `p`, so `φ ^ n (g τ) = p ^ n • g τ`.
   have h_frob_smul : frobEnd (g • τ) = p • (g • τ) := by simp [← smul_frobEnd, h_phi]
-  induction n with
-  | zero => rw [FrobGal.smul_def]; simp
-  | succ n ih =>
-    rw [FrobGal.smul_def, Function.iterate_succ_apply', ← FrobGal.smul_def, ih, map_nsmul,
-      h_frob_smul, ← mul_nsmul, pow_succ']
+  rw [FrobGal.smul_def, ← smul_iterate_apply]
+  exact Commute.iterate_eq_of_map_eq (map_nsmul frobEnd p) n h_frob_smul
 
 /-- There is a unit `u` of `Bmax` on which the action of `(ofAdd n, g)` (`φ ^ n ∘ g`) equals
 multiplication by `p ^ n * cyclotomicGp g`, with `p` the unit `Bmax.pUnit`. -/
