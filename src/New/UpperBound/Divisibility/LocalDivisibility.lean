@@ -280,7 +280,7 @@ private lemma liftCost_le_of_isMarked {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMa
   let C := D.collisionSum p (placesInducing Λ)
   have h_bound : -D.divisibilityBound p j (placesInducing Λ) ≤
       C + (D.loss p - D.gain p) / D.m - #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) := by
-    have h_ne : p ≠ P.d := ne_of_chiK_ne_zero (by simp [hΛ.isExceptional.chiK_eq_neg_one])
+    have h_ne : p ≠ P.d := ne_of_chiK_eq_neg_one hΛ.isExceptional.chiK_eq_neg_one
     simpa only [C, piPrimeValuation_of_ne h_ne, one_mul] using
       neg_divisibilityBound_le hj hΛ.isSmallNonsplit (placesInducing Λ)
   have h_low : #Λ * D.transferExponent p + D.ceilLogLifts p * ∑ σ ∈ placesInducing Λ,

@@ -370,7 +370,7 @@ lemma insepDegree_piPrime_le : C.insepDegree (p := p) (piPrime d p) ≤ primeNor
         C.insepDegree_mul hα (conj_mem_quadInt hα)]
     _ = C.insepDegree α := by rw [C.insepDegree_eq_one (conj_mem_quadInt hα) h_unit, mul_one]
     _ ≤ (p : ℕ∞) ^ h := by exact_mod_cast C.insepDegree_le hα hα₀ (by rw [h_norm, Nat.cast_pow])
-  have hpd : p ≠ d := by grind [chiK_cases d p]
+  have hpd : p ≠ d := ne_of_chiK_eq_one hp
   rw [show primeNorm d p = p by simp [primeNorm, hp], piPrime, ite_eq_right hpd]
   by_contra! h_lt
   exact (WithTop.pow_lt_pow_left h_lt h_ne).not_ge h_pow

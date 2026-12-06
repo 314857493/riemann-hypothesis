@@ -282,9 +282,7 @@ lemma mem_ramified_of_mem_ramifiedSourceForms {φ : D.SourceForm} (hφ : φ ∈ 
   have h_conj : D.conjEmbedGL 0 (inclGL (GeneralLinearGroup.scalar (D.X 0) x)) =
       scalarFin (D.X 0) (D.scalingGenerator u) := by
     simp [conjEmbedGL, hx, ← (Seesaw.commute_scalarFin _).eq]
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : D.SourceForm, φ.val = ψ.val -
-      algFormRep D.columnCount (D.lastEntry 0) (scalarFin (D.X 0) (D.scalingGenerator u)) ψ :=
-    D.exists_eq_sub_scalingGenerator u hφ
+  obtain ⟨ψ, hψ⟩ := D.exists_eq_sub_scalingGenerator u hφ
   exact ⟨x, hx_one, ψ, by simp [h_conj, hψ]⟩
 
 /-- For a matrix `a` over the completions at `Σ_N = D.nonInducedPlaces`, the adelic point

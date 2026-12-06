@@ -384,9 +384,7 @@ lemma index_sup_idelesPowAt_le [IsTotallyComplex K] {S : Set (FinPlace K)} (hS_f
       relIndex_mul_index_sup h_gen principalIdele_mem_idelesUnitOff
     _ ∣ N.index := relIndex_dvd_index_of_normal N (idelesUnitOff S)
   -- Dirichlet: `E` is finitely generated, and `rank E + 1 = |S| + #(infinite places)`.
-  obtain ⟨hE_fg, h_rank⟩ : Module.Finite ℤ (Additive (S.unit K)) ∧
-      finrank ℤ (Additive (S.unit K)) + 1 = S.ncard + Fintype.card (InfinitePlace K) :=
-    SUnit.dirichlet_unit_theorem hS_fin
+  obtain ⟨hE_fg, h_rank⟩ := SUnit.dirichlet_unit_theorem hS_fin
   -- `[E : E ^ n] = n ^ rank E * #E[n]`.
   obtain ⟨hEn, hEn_eq⟩ : En.index ≠ 0 ∧ En.index =
       n ^ finrank ℤ (Additive (S.unit K)) * Nat.card (powMonoidHom n : S.unit K →* S.unit K).ker :=

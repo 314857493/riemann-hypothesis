@@ -168,6 +168,9 @@ attribute [scoped simp] N_prime levelPrime_prime_and_ne
 lemma thousand_mul_le_k (S : Filling E 𝔰) : 1000 * (2 * 𝔰.ϱ + 2) ≤ 𝔰.k :=
   Nat.le_trans (Nat.mul_le_mul_left 1000 (Nat.le_self_pow (by decide : 9 ≠ 0) _)) S.pow_le_k
 
+/-- 0 < k. -/
+lemma k_pos (S : Filling E 𝔰) : 0 < 𝔰.k := by grind [S.thousand_mul_le_k]
+
 /-- With n = ϱ + 1: 10¹⁰ n⁴ ≤ n⁶, 3 n⁶ + 12 ≤ n⁷ and n⁷ ≤ k. -/
 lemma pow_chain (S : Filling E 𝔰) :
     10 ^ 10 * 𝔰.n ^ 4 ≤ 𝔰.n ^ 6 ∧ 3 * 𝔰.n ^ 6 + 12 ≤ 𝔰.n ^ 7 ∧ 𝔰.n ^ 7 ≤ 𝔰.k := by

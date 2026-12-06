@@ -473,8 +473,6 @@ lemma isTurn_diagonalCorner (hj : j < D.m) (q : Bool → GridPath 0 D.m j (j + 1
     rintro ⟨u, v⟩ _
     grind [→ GridPath.eq_and_le_of_mem_edges, Prod.le_def]
   vertical := by simp [IsVerticalEdge]
-  edgeChar_fst := by simp [edgeChar, IsVerticalEdge]
-  edgeChar_snd := by simp [edgeChar, IsVerticalEdge]
   apply_highExt _ := fun ⟨_, h_diag⟩ ↦ h_diag (j + 1)
   exists_eq_low g hg k := by
     obtain ⟨h_end, h_diag⟩ := hg
