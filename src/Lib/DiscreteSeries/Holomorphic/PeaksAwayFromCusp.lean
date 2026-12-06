@@ -406,8 +406,8 @@ private lemma exists_transvection_of_isotropic {V : Space E n s} {g : G E s} {y 
 /-- For a CM field `E`, finite index type `n`, signs `s : n → ℤˣ`, hermitian space
 `V : Space E n s`, and `g : G E s`, a short nonzero vector `y` of `(V.move g).baseLattice` yields
 a real transvection fixing `h ↦ F (g * (h, 1))` when `F : G E s → ℂ` is left invariant under the
-rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` and `A'`
-are positive with `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
+rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` is
+positive, `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
 `(Φ w p.val).im ∈ (0, A']` for the embedding `Φ w` at every infinite place `w` of `E`, and
 `‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`, purely imaginary
 scalars `a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n → ℂ` isotropic for
