@@ -783,6 +783,54 @@ theorem apply_casimirK_rightDeriv_of_lowest_weight [DecidableEq n] {l : HCParam 
     simp [GlModule.casimir, hσ]
   exact congrArg (fun v : germ.range ↦ v.val.value) h_germ
 
+/-- The integrand of Flensted-Jensen's integral with its block diagonal factor frozen at
+`blockDiagPart ε g`, as a function of `x : Matrix n n ℂ` and `k : maxCompactU ε`. -/
+private noncomputable def flenstedJensenIntegrandAt [DecidableEq n] (l : HCParam (n := n) ε)
+    (g : USign ε) (x : Matrix n n ℂ) (k : maxCompactU ε) : ℂ :=
+  weightMinors l.lowestKType (blockDiagPart ε g * k) *
+    starRingEnd ℂ (weightMinors l.lowestKType k) /
+    weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * ((blockDiagPart ε g)⁻¹ * x) * k)
+
+/-- Near `g`, `flenstedJensenIntegrandAt l g` agrees with a globally smooth map
+`F : Matrix n n ℂ → C(maxCompactU ε, ℂ)` that is complex analytic at every `y` near `g` in
+`USign ε`, while `(blockDiagPart ε g)⁻¹ * y` remains accretive. -/
+private lemma exists_smooth_flenstedJensenIntegrandAt [DecidableEq n] (l : HCParam (n := n) ε)
+    (g : USign ε) :
+    ∃ F : Matrix n n ℂ → C(maxCompactU ε, ℂ), ContDiff ℝ (⊤ : ℕ∞) F ∧
+      ∀ᶠ y : USign ε in nhds g,
+        (∀ᶠ x in nhds (y : Matrix n n ℂ), F x = flenstedJensenIntegrandAt l g x) ∧
+        AnalyticAt ℂ F y ∧ ((blockDiagPart ε g)⁻¹ * y).IsAccretive := by
+  obtain ⟨F₀, F₀_an, F₀_eq⟩ :
+      DiscreteSeries.IsAnalyticFamily (flenstedJensenIntegrandAt l g) g :=
+    isAnalyticFamily_flenstedJensen l analyticAt_const (isAccretive_blockDiagPart_inv_mul g).2
+  obtain ⟨F, F_smooth, F_eq⟩ := exists_contDiff_eventuallyEq F₀_an.restrictScalars.contDiffAt
+  have F_Φ : ∀ᶠ x : Matrix n n ℂ in nhds (g : Matrix n n ℂ),
+      F x = flenstedJensenIntegrandAt l g x := by
+    filter_upwards [F₀_eq, F_eq] with x hx₀ hx using by rw [hx, hx₀]
+  exact ⟨F, F_smooth, continuous_mat.tendsto g <| F_Φ.eventually_nhds.and <|
+    (F₀_an.congr F_eq.symm).eventually_analyticAt.and <|
+      eventually_isAccretive_inv_mul (isAccretive_blockDiagPart_inv_mul g).2⟩
+
+/-- If a smooth map `F : Matrix n n ℂ → C(maxCompactU ε, ℂ)` agrees locally with
+`flenstedJensenIntegrandAt l g` and is complex analytic at points `y` near `g` in `USign ε` where
+`(blockDiagPart ε g)⁻¹ * y` is accretive, then its restriction to `USign ε` satisfies the Casimir
+eigenvalue equation at `g`. -/
+private lemma casimirK_smooth_flenstedJensenIntegrandAt [DecidableEq n] {l : HCParam (n := n) ε}
+    (hl : l.HasGap h) (g : USign ε) {F : Matrix n n ℂ → C(maxCompactU ε, ℂ)}
+    (F_smooth : ContDiff ℝ (⊤ : ℕ∞) F)
+    (near : ∀ᶠ y : USign ε in nhds g,
+      (∀ᶠ x in nhds (y : Matrix n n ℂ), F x = flenstedJensenIntegrandAt l g x) ∧
+      AnalyticAt ℂ F y ∧ ((blockDiagPart ε g)⁻¹ * y).IsAccretive) :
+    let f : SmoothU ε C(maxCompactU ε, ℂ) := ⟨fun y : USign ε ↦ F y, ⟨F, F_smooth⟩, rfl⟩
+    ((rightDeriv ε C(_, ℂ)).casimirK 1 f).val g = (l.casimirValue : ℂ) • f.val g := by
+  intro f
+  ext k
+  refine apply_casimirK_rightDeriv_of_lowest_weight hl f (evalCLM ℂ k) k g fun i j hij ↦ ?_
+  filter_upwards [near] with y ⟨hy, y_an, y_acc⟩
+  rw [rightDeriv_apply_eq_of_hasFDerivAt (f := f) y_an.differentiableAt.hasFDerivAt fun _ ↦ rfl]
+  exact fderiv_flenstedJensen_integrand_single hl k (hy.mono fun x hx ↦ congrFun hx k)
+    y_an.differentiableAt y_acc hij
+
 /-- Let `l = 2λ` be a parameter of gap `h`: its entries are distinct and congruent to `card n - 1`
 mod 2, and `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Then the Casimir operator Ω = Σ_{a,b} E_ab E_ba
 of gl_n, acting on smooth functions on U(diag ε) by complexified right derivatives, satisfies
@@ -795,41 +843,21 @@ This proves the Casimir eigenvalue formula of Harish-Chandra's discrete series i
 explicit function c_λ on U(p,q) (Flensted-Jensen's function), for any gap. -/
 theorem casimir_dsCoeffSmooth [DecidableEq n] {l : HCParam (n := n) ε} [hl : l.HasGap h] :
     (rightDeriv ε ℂ).casimirK 1 l.dsCoeffSmooth = (l.casimirValue : ℂ) • l.dsCoeffSmooth := by
-  -- Near `g`, `l.dsCoeffSmooth` is the average over `k` of the integrand `Φ · k` of
-  -- `flenstedJensen`, with the block diagonal factor frozen at `blockDiagPart ε g`. For fixed
-  -- `k` the germ of `Φ · k` is a lowest weight vector in the basis `k E_ij k⁻¹`.
+  -- Near `g`, `l.dsCoeffSmooth` is the average over `k` of the integrand of `flenstedJensen`,
+  -- with the block diagonal factor frozen at `blockDiagPart ε g`. For fixed `k` its germ is a
+  -- lowest weight vector in the basis `k E_ij k⁻¹`.
   ext g
-  let Φ (x : Matrix n n ℂ) (k : maxCompactU ε) : ℂ :=
-    weightMinors l.lowestKType (blockDiagPart ε g * k) *
-      starRingEnd ℂ (weightMinors l.lowestKType k) /
-      weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * ((blockDiagPart ε g)⁻¹ * x) * k)
-  -- Near `g`, `Φ` is given by an analytic map `F₀` into `C(K, ℂ)`, so by a globally smooth `F`.
-  obtain ⟨F₀, F₀_an, F₀_eq⟩ : DiscreteSeries.IsAnalyticFamily Φ g :=
-    isAnalyticFamily_flenstedJensen l analyticAt_const (isAccretive_blockDiagPart_inv_mul g).2
-  obtain ⟨F, F_smooth, F_eq⟩ := exists_contDiff_eventuallyEq F₀_an.restrictScalars.contDiffAt
-  have F_Φ : ∀ᶠ x : Matrix n n ℂ in nhds (g : Matrix n n ℂ), F x = Φ x := by
-    filter_upwards [F₀_eq, F_eq] with x hx₀ hx using by rw [hx, hx₀]
-  have near : ∀ᶠ y : USign ε in nhds g, (∀ᶠ x in nhds (y : Matrix n n ℂ), F x = Φ x) ∧
-      AnalyticAt ℂ F y ∧ ((blockDiagPart ε g)⁻¹ * y).IsAccretive :=
-    continuous_mat.tendsto g <| F_Φ.eventually_nhds.and <|
-      (F₀_an.congr F_eq.symm).eventually_analyticAt.and <|
-        eventually_isAccretive_inv_mul (isAccretive_blockDiagPart_inv_mul g).2
-  -- `f` is the restriction of `F` to the group.
+  obtain ⟨F, F_smooth, near⟩ := exists_smooth_flenstedJensenIntegrandAt l g
   let f : SmoothU ε C(maxCompactU ε, ℂ) := ⟨fun y : USign ε ↦ F y, ⟨F, F_smooth⟩, rfl⟩
   have f_eigen :
-      ((rightDeriv ε C(_, ℂ)).casimirK 1 f).val g = (l.casimirValue : ℂ) • f.val g := by
-    ext k
-    refine apply_casimirK_rightDeriv_of_lowest_weight hl f (evalCLM ℂ k) k g fun i j hij ↦ ?_
-    filter_upwards [near] with y ⟨hy, y_an, y_acc⟩
-    rw [rightDeriv_apply_eq_of_hasFDerivAt (f := f) y_an.differentiableAt.hasFDerivAt fun _ ↦ rfl]
-    exact fderiv_flenstedJensen_integrand_single hl k (hy.mono fun x hx ↦ congrFun hx k)
-      y_an.differentiableAt y_acc hij
+      ((rightDeriv ε C(_, ℂ)).casimirK 1 f).val g = (l.casimirValue : ℂ) • f.val g :=
+    casimirK_smooth_flenstedJensenIntegrandAt hl g F_smooth near
   -- `L` is the normalised integral over `K`; it commutes with right derivatives.
   obtain ⟨L, psi_eq⟩ : ∃ L : C(maxCompactU ε, ℂ) →L[ℂ] ℂ,
       l.dsCoeffSmooth.val =ᶠ[nhds g] L ∘ f.val := by
     refine ⟨l.lowestKType.kTypeNormSq⁻¹ • strongIntegral (haarK ε) (evalCLM ℂ), ?_⟩
     filter_upwards [near] with y ⟨hy, _, y_acc⟩
-    simp [f, Φ, strongIntegral_eval, hy.self_of_nhds,
+    simp [f, flenstedJensenIntegrandAt, strongIntegral_eval, hy.self_of_nhds,
       dsCoeff_eq_flenstedJensen hl (blockDiagPart_mem g), y_acc, flenstedJensen, field]
   -- Right derivatives are local and commute with `L`.
   have h_casimir : ((rightDeriv ε ℂ).casimirK 1 l.dsCoeffSmooth).val g =
