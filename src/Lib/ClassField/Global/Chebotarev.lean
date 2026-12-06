@@ -55,6 +55,35 @@ private lemma IsFrob.isArithFrobAt_restrictNormal {L : IntermediateField K Ω} [
     w.isPlaceOver_placeOver.sub_pow_mem_asIdeal hτ (by simp [AlgEquiv.restrictNormal_commutes])
   simpa [← w.asIdeal.over_def v.asIdeal, FinPlace.q, Ideal.absNorm_eq_natCard] using h_mem
 
+/-- Let `U` be an open subgroup of `Gal(Ω/K)` whose fixed field `L = fixedFieldOf U` is normal over
+`K`, and let `Q` be an unramified prime of `𝓞 L` over `v : FinPlace K` at which
+`g.restrictNormal L` is an arithmetic Frobenius. Then some place `A` of `Ω` lies over `v` and every
+arithmetic Frobenius `τ : Gal(Ω/K)` at `A` for `v.q` satisfies `g⁻¹ * τ ∈ U`. -/
+private lemma exists_isPlaceOver_and_inv_mul_mem_of_isArithFrobAt {U : Subgroup Gal(Ω/K)}
+    [Fact U.IsOpen] [Normal K (fixedFieldOf U)] {g : Gal(Ω/K)} (v : FinPlace K)
+    {Q : Ideal (𝓞 (fixedFieldOf U))} [Q.IsPrime] [Q.LiesOver v.asIdeal]
+    [Algebra.IsUnramifiedAt (𝓞 K) Q]
+    (hgL_frob : IsArithFrobAt (𝓞 K) (g.restrictNormal (fixedFieldOf U)) Q) :
+    ∃ A : ClosurePlace, IsPlaceOver A v ∧
+      ∀ τ : Gal(Ω/K), IsFrob A v.q τ → g⁻¹ * τ ∈ U := by
+  let L : IntermediateField K Ω := fixedFieldOf U
+  let w : FinPlace L := ⟨Q, inferInstance, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩
+  have hw_below : w.below K = v :=
+    IsDedekindDomain.HeightOneSpectrum.ext (Q.over_def v.asIdeal).symm
+  have hA : IsPlaceOver (placeOver w) v := by
+    rw [← hw_below]
+    exact w.isPlaceOver_placeOver.isPlaceOver_below
+  -- Every Frobenius `τ` at `placeOver w` restricts to an arithmetic Frobenius at `Q`, hence agrees
+  -- with `g|_L` on `L` by unramifiedness; so `g⁻¹ * τ ∈ U`.
+  refine ⟨placeOver w, hA, fun τ hτ ↦ ?_⟩
+  have hτL : IsArithFrobAt (𝓞 K) (τ.restrictNormal L) Q := hτ.isArithFrobAt_restrictNormal
+  have h_eq : τ.restrictNormal L = g.restrictNormal L :=
+    NumberField.isArithFrobAt_eq_of_isUnramifiedAt hτL hgL_frob
+  rw [← fixingSubgroup_fixedFieldOf (Γ := Gal(Ω/K)) (K := K) (H := U)]
+  change g⁻¹ * τ ∈ L.fixingSubgroup
+  rw [← L.restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
+  exact h_eq.symm
+
 /-- Chebotarev's theorem, existence form (no density is given). Let `W` be a nonempty open subset of
 the absolute Galois group `Gal(Ω/K)` of the number field `K`, and `S` a finite set of finite places
 of `K`. Then (a) some place `v ∉ S` has prime norm `v.q` (the size of its residue field), with a
@@ -92,31 +121,15 @@ lemma chebotarev {W : Set Gal(Ω/K)} (hW : IsOpen W) (hW_ne : W.Nonempty) {S : S
     rw [FinPlace.q, TauCeti.absNorm_eq_rationalPrimeBelow_pow, hv_deg, pow_one]
     exact TauCeti.prime_rationalPrimeBelow v
   -- Realise `gL` as the arithmetic Frobenius at a prime `Q` of `𝓞 L` over `v`, and lift `Q` to a
-  -- place `A = placeOver w` of `Ω`.
+  -- place `A` of `Ω`.
   obtain ⟨⟨Q, hQ_prime, hQ_over⟩, hgL_frob⟩ :=
     NumberField.Chebotarev.exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hv_frob
   have : Algebra.IsUnramifiedAt (𝓞 K) Q :=
     NumberField.Chebotarev.isUnramifiedAt_of_mem_frobeniusPrimeSet hv_frob Q
-  let w : FinPlace L := ⟨Q, hQ_prime, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩
-  have hw_below : w.below K = v :=
-    IsDedekindDomain.HeightOneSpectrum.ext (Q.over_def v.asIdeal).symm
-  have hA : IsPlaceOver (placeOver w) v := by
-    rw [← hw_below]
-    exact w.isPlaceOver_placeOver.isPlaceOver_below
-  -- Every Frobenius `τ` at `placeOver w` restricts to an arithmetic Frobenius at `Q`, hence agrees
-  -- with `gL` on `L` by unramifiedness; so `g⁻¹ * τ ∈ U` and `τ ∈ W`.
-  have h_all (τ : Gal(Ω/K)) (hτ : IsFrob (placeOver w) v.q τ) : τ ∈ W := by
-    have hτL : IsArithFrobAt (𝓞 K) (τ.restrictNormal L) Q := hτ.isArithFrobAt_restrictNormal
-    have h_eq : τ.restrictNormal L = gL :=
-      NumberField.isArithFrobAt_eq_of_isUnramifiedAt hτL hgL_frob
-    have h_mem : g⁻¹ * τ ∈ U.toSubgroup := by
-      rw [← fixingSubgroup_fixedFieldOf (Γ := Gal(Ω/K)) (K := K) (H := U.toSubgroup)]
-      change g⁻¹ * τ ∈ L.fixingSubgroup
-      rw [← L.restrictNormalHom_ker, MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one]
-      exact h_eq.symm
-    simpa using hU _ h_mem
+  obtain ⟨A, hA, h_mem⟩ := exists_isPlaceOver_and_inv_mul_mem_of_isArithFrobAt v hgL_frob
+  have h_all (τ : Gal(Ω/K)) (hτ : IsFrob A v.q τ) : τ ∈ W := by simpa using hU _ (h_mem τ hτ)
   obtain ⟨σ, hσ⟩ := hA.exists_isFrob Gal(Ω/K)
-  exact ⟨v, hv_notMem, hv_prime, placeOver w, hA, σ, h_all σ hσ, hσ, h_all⟩
+  exact ⟨v, hv_notMem, hv_prime, A, hA, σ, h_all σ hσ, hσ, h_all⟩
 
 /-- Choose distinct finite primes outside `S` whose Frobenius elements lie in prescribed nonempty
 open subsets of the absolute Galois group, one prime for each index in a finite family. -/

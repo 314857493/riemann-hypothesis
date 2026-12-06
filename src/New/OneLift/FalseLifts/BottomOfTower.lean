@@ -927,6 +927,47 @@ lemma translatedBlockFn_eq_one_of_hasIntegralBlockRatio {A : Gf E r} {z : n × r
   rw [translatedBlockFn, residueDatum_of_eq_map _ u hu, residueBlockDatum, ite_eq_left h_chosen]
   exact prod_eq_one fun i _ ↦ by rw [h_res_top, det_one, map_one]
 
+/-- The residue-field family equal to `diag (s (.inl i), 1)` at each chosen place and `1` at each
+twist place. -/
+private def chosenFirstBlock
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))) :
+    ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)) :=
+  firstBlockHom O.toLevelPlaces O.incl fun i ↦ s (.inl i)
+
+/-- At a twist place `i`, `(O.chosenFirstBlock s)⁻¹ * τ` agrees with `τ`. -/
+private lemma inv_chosenFirstBlock_mul_inr
+    (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)))
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j)))
+    (i : O.TwistIndex) :
+    ((O.chosenFirstBlock s)⁻¹ * τ) (.inr i) = τ (.inr i) := by
+  rw [Pi.mul_apply, Pi.inv_apply, show O.chosenFirstBlock s (.inr i) = 1 from rfl,
+    inv_one, one_mul]
+
+/-- If a residue-field family `τ` acts on the image of `O.incl` at each chosen place as `s (.inl i)`
+and its transpose acts at each twist place as `(s (.inr i))ᵀ`, then `(O.chosenFirstBlock s)⁻¹ * τ`
+lies in `descentResidueLevel O.toLevelPlaces O.incl`. -/
+private lemma inv_chosenFirstBlock_mul_mem_descentResidueLevel
+    (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)))
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j)))
+    (h_upper : ∀ i : O.ChosenIndex, (τ (.inl i)).val *
+      inclMatrix (ResField (O.placeAt (.inl i))) O.incl =
+        inclMatrix (ResField (O.placeAt (.inl i))) O.incl * (s (.inl i)).val)
+    (h_lower : ∀ i : O.TwistIndex, (τ (.inr i)).valᵀ *
+      inclMatrix (ResField (O.placeAt (.inr i))) O.incl =
+        inclMatrix (ResField (O.placeAt (.inr i))) O.incl * (s (.inr i)).valᵀ) :
+    (O.chosenFirstBlock s)⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl := by
+  rintro (i | i) -
+  · -- At a chosen place both `τ` and `O.chosenFirstBlock s` send `(1, 0)ᵀ` to its product with `s`.
+    let e : Matrix n r (ResField (O.placeAt (.inl i))) := inclMatrix _ O.incl
+    have h_eq : (τ (.inl i)).val * e = (O.chosenFirstBlock s (.inl i)).val * e :=
+      (h_upper i).trans (extendGL_mul_inclMatrix O.incl (s (.inl i))).symm
+    have h_fix : (O.chosenFirstBlock s (.inl i))⁻¹.val * (τ (.inl i)).val * e = e := by
+      rw [Matrix.mul_assoc, h_eq, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+    exact mem_stabilizer_col_iff.2 h_fix
+  · rw [O.inv_chosenFirstBlock_mul_inr τ s i]
+    exact (mem_rangeParabolic_iff O.incl).2 fun a b hb ↦
+      apply_eq_zero_of_transpose_mul_inclMatrix (h_lower i) a hb
+
 /-- Let `π` be a representation of `Gf E n`, the unitary group in `n` variables over the finite
 adeles, and `y` a vector on which the group `O.levelGroup` acts by `O.levelChar`. Let `k` be in the
 maximal level `stdLevel E n`, and let its reductions `τ_w` at the places of `O` be block triangular
@@ -950,22 +991,9 @@ lemma smul_chosenGLRep_eq_apply_of_triangular {V : Type*} [AddCommGroup V] [Modu
   -- places and `1` at `Q`. Then `σ⁻¹ * τ` lies in the level, so for the lift `k₀` of `σ` the
   -- element `k₀⁻¹ * k` acts on `y` by the level character.
   let τ : ∀ j, GL n (ResField (O.placeAt j)) := reduceFamily O.placeAt k
-  let σ : ∀ j, GL n (ResField (O.placeAt j)) :=
-    firstBlockHom O.toLevelPlaces O.incl fun i ↦ s (.inl i)
-  have h_twist (i : O.TwistIndex) : (σ⁻¹ * τ) (.inr i) = τ (.inr i) := by
-    rw [Pi.mul_apply, Pi.inv_apply, show σ (.inr i) = 1 from rfl, inv_one, one_mul]
-  have h_level : σ⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl := by
-    rintro (i | i) -
-    · -- At a chosen place both `τ` and `σ` send `(1, 0)ᵀ` to its product with `s`.
-      let e : Matrix n r (ResField (O.placeAt (.inl i))) := inclMatrix _ O.incl
-      have h_eq : (τ (.inl i)).val * e = (σ (.inl i)).val * e :=
-        (h_upper i).trans (extendGL_mul_inclMatrix O.incl (s (.inl i))).symm
-      have h_fix : (σ (.inl i))⁻¹.val * (τ (.inl i)).val * e = e := by
-        rw [Matrix.mul_assoc, h_eq, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-      exact mem_stabilizer_col_iff.2 h_fix
-    · rw [h_twist]
-      exact (mem_rangeParabolic_iff O.incl).2 fun a b hb ↦
-        apply_eq_zero_of_transpose_mul_inclMatrix (h_lower i) a hb
+  let σ : ∀ j, GL n (ResField (O.placeAt j)) := O.chosenFirstBlock s
+  have h_level : σ⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl :=
+    O.inv_chosenFirstBlock_mul_mem_descentResidueLevel τ s h_upper h_lower
   let k₀ : stdLevel E n := liftResidue σ
   let c : ℂ := ∏ i : O.TwistIndex, (O.tamePart (O.placeAt (.inr i)))⁻¹ (s (.inr i)).val.det
   have h_char : O.residueLevelChar ⟨σ⁻¹ * τ, h_level⟩ = c := by
@@ -974,7 +1002,7 @@ lemma smul_chosenGLRep_eq_apply_of_triangular {V : Type*} [AddCommGroup V] [Modu
       submatrix_eq_of_transpose_mul_inclMatrix (h_lower i)
     change (O.tamePart (O.placeAt (.inr i)))⁻¹
       (((σ⁻¹ * τ) (.inr i)).val.submatrix O.incl O.incl).det = _
-    rw [h_twist, h_first]
+    rw [O.inv_chosenFirstBlock_mul_inr τ s i, h_first]
   have h_act : π (k₀⁻¹ * k).val y = O.residueLevelChar ⟨σ⁻¹ * τ, h_level⟩ • y.val :=
     levelSpace_levelOf_apply y.prop _ _ (by simp [k₀, τ, reduceFamily_liftResidue])
   -- The factors at the chosen places cancel the scalar `d` in the definition of `chosenGLRep`.

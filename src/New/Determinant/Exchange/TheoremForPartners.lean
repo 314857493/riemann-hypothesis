@@ -873,6 +873,35 @@ lemma spaceChar_mul_spaceChar_eq_iff {E : Type} [Field E] [CMType E] [WeilData E
   rw [h_mul, ← map_inv, ← spaceChar_rankTwist h_even]
   simp only [AutChar.spaceChar, mul_left_inj, AutChar.baseChange_injective.eq_iff]
 
+/-- A ring homomorphism `π : SemilocalField.O →+* 𝔪.ResidueRing` that is compatible with the
+residue maps at the ramified places of `𝔠` is a local homomorphism and intertwines
+`𝔠.semilocalChar` with `𝔪.charOfTamePart 𝔠.tamePart` on units. -/
+private lemma isLocalHom_and_semilocalChar_eq_of_modulusResidue {E : Type} [Field E] [CMType E]
+    {μ : NumberField.InfinitePlace E → ℤ} (𝔪 : Modulus E) (𝔠 : SplitTameChar E μ)
+    (h_ramified : (𝔠.ramifiedPlaces : Set (FinPlace E)) = 𝔪.places)
+    (π : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces) →+* 𝔪.ResidueRing)
+    (h_res : ∀ (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O),
+      modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u) :
+    IsLocalHom π ∧
+    ∀ u : SemilocalField.O (F := LocProd 𝔠.ramifiedPlaces), IsUnit u →
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := by
+  -- `π` is compatible with the residue maps, so it detects units.
+  have h_local : IsLocalHom π := by
+    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
+    rw [← h_res]
+    exact (hu.map _).ne_zero
+  -- On units both characters are the product of the residue characters `𝔠.tamePart`.
+  have h_char (u : SemilocalField.O) (hu : IsUnit u) :
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
+    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
+        𝔠.localChar_apply_of_isUnit _ u hu
+    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
+        simp only [h_res, finprod_eq_prod_of_fintype]
+    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
+        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
+          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
+  exact ⟨h_local, h_char⟩
+
 /-- For a modulus `𝔪` and a tame character `𝔠` ramified exactly at `𝔪.places`, there is a
 reduction ring homomorphism `π : SemilocalField.O →+* 𝔪.ResidueRing` that is local, onto,
 compatible with `𝔠.semilocalChar` and `𝔪.reduction`, together with a continuous right inverse `ρ`
@@ -905,28 +934,18 @@ private lemma exists_semilocalModReduction {E : Type} [Field E] [CMType E]
     exact 𝔪.reduction_congr fun w hw ↦
       congrFun (congrArg Subtype.val hy) ⟨w, h_ramified.ge hw⟩
   let π : SemilocalField.O →+* 𝔪.ResidueRing := ev.liftOfRightInverse sec h_sec ⟨𝔪.reduction, h_ker⟩
-  -- `π` is compatible with the residue maps, so it detects units; it is onto since
-  -- `𝔪.reduction` is onto.
+  -- `π` is compatible with the residue maps, so it is local and intertwines the tame characters;
+  -- it is onto since `𝔪.reduction` is onto.
   have π_res (i : 𝔠.ramifiedPlaces) (u : SemilocalField.O) :
       modulusResidue 𝔪 (h_ramified.le i.property) (π u) = residueAt i u :=
     (modulusResidue_reduction 𝔪 (h_ramified.le i.property) (sec u)).trans
       (congrArg (IsLocalRing.residue (LocInt i.val)) (Subtype.ext (congrFun (ev_ρ u) i)))
-  have π_local : IsLocalHom π := by
-    refine ⟨fun u hu ↦ isUnit_iff_residueAt_ne_zero.2 fun i ↦ ?_⟩
-    rw [← π_res]
-    exact (hu.map _).ne_zero
+  obtain ⟨π_local : IsLocalHom π,
+    π_char : ∀ u : SemilocalField.O, IsUnit u →
+      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u)⟩ :=
+    isLocalHom_and_semilocalChar_eq_of_modulusResidue 𝔪 𝔠 h_ramified π π_res
   have π_surj : Function.Surjective π :=
     𝔪.reduction_surjective.forall.2 fun y ↦ ⟨ev y, liftOfRightInverse_comp_apply ..⟩
-  -- On units both characters are the product of the residue characters `𝔠.tamePart`.
-  have π_char (u : SemilocalField.O) (hu : IsUnit u) :
-      𝔠.semilocalChar u.val = 𝔪.charOfTamePart 𝔠.tamePart (π u) := calc
-    _ = ∏ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (residueAt i u) :=
-        𝔠.localChar_apply_of_isUnit _ u hu
-    _ = ∏ᶠ i : 𝔠.ramifiedPlaces, 𝔠.tamePart i (modulusResidue 𝔪 (h_ramified.le i.2) (π u)) := by
-        simp only [π_res, finprod_eq_prod_of_fintype]
-    _ = ∏ᶠ w : 𝔪.places, 𝔠.tamePart w (modulusResidue 𝔪 w.property (π u)) :=
-        finprod_comp_equiv (f := fun w : 𝔪.places ↦ 𝔠.tamePart w (modulusResidue 𝔪 w.2 (π u)))
-          (.subtypeEquivRight (Set.ext_iff.1 h_ramified))
   refine ⟨π, ρ, hρ_cont, ev_ρ, π_local, π_surj, π_char, fun z hz ↦ ?_⟩
   exact congrArg 𝔪.reduction (Subtype.ext (ρ_ev z))
 
