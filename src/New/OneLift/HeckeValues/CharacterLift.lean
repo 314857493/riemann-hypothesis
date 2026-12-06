@@ -802,21 +802,26 @@ lemma LValueData.map_pairWeilFinite_blockDatum {P : Parameters} {s : ℕ} {n : T
     (multiplierRatio σ (G.onHom (s := (1 : Unit → ℤˣ)) (s' := 1) (1, 1, h)).snd * l) *
       X.map_pairChar_mul_multiplierRatio (σ := σ) hm Y hY_char g h z
 
-/-- Conjugating `X.kernelForm g h i` (scaled by `P.jetScale s ^ ∑ τ, X.rowLength τ`) by `σ`
-under a jet conjugation `L` turns it into the Schur jet of `L` applied to
-`pairWeilFinite ... (g, h) X.descentPair.blockDatum`, with infinite places permuted by `e`. -/
+/-- Conjugating `X.kernelForm g h i` (scaled by `P.jetScale s ^ D`, where `D = ∑ τ, X.rowLength τ`)
+by `σ` under a jet conjugation `L` turns it into the Schur jet of `L` applied to
+`pairWeilFinite ... (g, h) X.descentPair.blockDatum`, evaluated at the permuted index `i'`. -/
 private lemma LValueData.map_kernelForm_eq_schurJet {P : Parameters} {s : ℕ} {n : Type}
     [Fintype n] [DecidableEq n] {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (P.E s)}
     {L : 𝒮 (stdLineHom (P.E s) n) →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 (stdLineHom (P.E s) n)}
     (hL : IsJetConjugation (stdLineHom (P.E s) n) σ t b L)
     (X : LValueData (P.E s) n) {e : Equiv.Perm (InfinitePlace (P.E s))} (he : placePerm s σ = e)
-    (g : Gf (P.E s) Unit) (h : Gf (P.E s) n) (i : WeylIndex n X.descentPair.columnCount) :
-    σ (P.jetScale s) ^ (∑ τ : InfinitePlace (P.E s), X.rowLength τ) * σ (X.kernelForm g h i) =
+    (g : Gf (P.E s) Unit) (h : Gf (P.E s) n) {D : ℕ}
+    (hD : D = ∑ τ : InfinitePlace (P.E s), X.rowLength τ)
+    (i : WeylIndex n X.descentPair.columnCount)
+    (i' : WeylIndex n (X.descentPair.columnCount ∘ e.symm))
+    (hi' : i' = fun τ : InfinitePlace (P.E s) ↦ i (e.symm τ)) :
+    σ (P.jetScale s) ^ D * σ (X.kernelForm g h i) =
       (schurJet (X.descentPair.columnCount ∘ e.symm)
         (jetSeries (stdLineHom (P.E s) n) t
           (L (pairWeilFinite (stdSpace (P.E s) Unit) (stdSpace (P.E s) n)
             X.descentPair.charW X.descentPair.charV (g, h) X.descentPair.blockDatum))) *ᵥ 1)
-        fun τ ↦ i (e.symm τ) := by
+        i' := by
+  subst hD hi'
   obtain ⟨-, -, hL_jet⟩ := hL
   rw [he] at hL_jet
   let V : Space (P.E s) (n × Unit) (homSigns 1 1) := stdLineHom (P.E s) n
@@ -891,9 +896,8 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   obtain ⟨t, b, L, hL⟩ := exists_isJetConjugation (stdLineHom (P.E s) n) σ
   obtain ⟨l, hl : l ≠ 0, z, -, hL_schrodinger⟩ :=
     hL.exists_map_schrodingerOp S.isConjDisjoint_places
-  obtain ⟨ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹, hL_scale, -⟩ := id hL
   refine ⟨t, l, detFin 1 (scalarFin Unit z⁻¹), ?_, hl, ?_⟩
-  · rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
+  · rw [← Real.sqrt_sq (norm_nonneg t), hL.1, Real.sqrt_inv]
   rintro X e μ ψ m hμ_weight hψ_unramified rfl Y hm he hμ h i
   set D : ℕ := ∑ τ : InfinitePlace (P.E s), X.rowLength τ
   set c : ℂ := t ^ D * (l * Y.descentPair.charV.val (detFin 1 (scalarFin Unit z⁻¹))) *
@@ -913,10 +917,11 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   intro g
   -- The jets of `ω(g, h) blockDatum` are the kernel of `X`; its image under `L` is a multiple of
   -- the datum of `Y` at `(g z⁻¹, h)`.
-  rw [X.map_kernelForm_eq_schurJet hL he g h i,
-    X.map_pairWeilFinite_blockDatum hL_scale h_no_twist hL_schrodinger hm Y rfl hμ g h]
+  rw [X.map_kernelForm_eq_schurJet hL he g h rfl i i' rfl]
+  obtain ⟨-, hL_scale, -⟩ := hL
+  rw [X.map_pairWeilFinite_blockDatum hL_scale h_no_twist hL_schrodinger hm Y rfl hμ g h]
   simp only [map_smul, smul_mulVec, Pi.smul_apply, smul_eq_mul]
-  rw [show (schurJet (X.descentPair.columnCount ∘ e.symm) _ *ᵥ 1) (fun τ ↦ i (e.symm τ)) =
+  rw [show (schurJet (X.descentPair.columnCount ∘ e.symm) _ *ᵥ 1) i' =
       t ^ (∑ τ, Y.rowLength τ) * Y.kernelForm (g * scalarFin Unit z⁻¹) h i' from
     Y.schurJet_jetSeries_eq_kernelForm .., Equiv.sum_comp e.symm X.rowLength]
   ring
