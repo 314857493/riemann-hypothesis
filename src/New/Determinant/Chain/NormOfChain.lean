@@ -324,8 +324,9 @@ private lemma end_eq_zero_of_inner_chain_one_eq_zero
     (S : End ℂ D.targetForms) : S = 0 := by
   have h_injective : Function.Injective (D.Θ 1) :=
     (D.lowerChainAtLevel_injective 1).comp D.targetForms.injective_subtype
-  have h_forms_zero (y : D.targetForms) : y = 0 :=
-    (map_eq_zero_iff (D.Θ 1) h_injective).1 (inner_self_eq_zero.1 (h_zero y))
+  have h_forms_zero (y : D.targetForms) : y = 0 := by
+    have h_image : D.Θ 1 y = 0 := inner_self_eq_zero.1 (h_zero y)
+    exact (map_eq_zero_iff (D.Θ 1) h_injective).1 h_image
   exact LinearMap.ext fun y ↦ h_forms_zero (S y)
 
 /-- If `D.Θ ϑ` satisfies `inner ℂ (D.Θ ϑ x) (D.Θ ϑ y) = a * inner ℂ x (D.rallisProduct ϑ y)` for
@@ -334,8 +335,11 @@ private lemma adjoint_chain_comp_eq_smul_rallisProduct (ϑ : D.MFoldTwist) {a : 
     (h_gram : ∀ x y : D.targetForms,
       inner ℂ (D.Θ ϑ x) (D.Θ ϑ y) = a * inner ℂ x (D.rallisProduct ϑ y)) :
     (D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ = a • D.rallisProduct ϑ := by
-  refine LinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ ?_
-  rw [comp_apply, adjoint_inner_right, h_gram, LinearMap.smul_apply, inner_smul_right]
+  have h_inner (x y : D.targetForms) :
+      inner ℂ x (((D.Θ ϑ).adjoint ∘ₗ D.Θ ϑ) y) =
+        inner ℂ x ((a • D.rallisProduct ϑ) y) := by
+    rw [comp_apply, adjoint_inner_right, h_gram, LinearMap.smul_apply, inner_smul_right]
+  exact LinearMap.ext fun y ↦ ext_inner_left ℂ fun x ↦ h_inner x y
 
 /-- **Norm of the chain.** For an `m`-fold twist `ϑ` let `Θ = D.Θ ϑ` be the chain of lifts from
 forms on `Y₀` to forms on `Y_m`, restricted to the target forms. There are a constant `C > 0`, an
