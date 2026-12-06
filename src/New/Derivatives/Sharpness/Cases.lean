@@ -322,7 +322,7 @@ lemma padicValNat_factorial_sub_min_le [Fact p.Prime] {l : D.Φ × Unit →₀ �
     simpa [w, partner] using hl.weight_le (P.partner D.towerExp p 1 τ)
   have h_legendre : legendreSym P.d p = -1 := by
     rwa [← chiK_eq_legendreSym]
-  have h_unramified : p ≠ P.d := ne_of_chiK_ne_zero (by simp [h_inert])
+  have h_unramified : p ≠ P.d := ne_of_chiK_eq_neg_one h_inert
   -- At an inert prime both local sums run over the odd exponents.
   have h_localSum :
       TauCeti.OneSidedBound.localPrimeSum P.d p (fun a ↦ ((D.weight τ : ℝ) / a - w a)⁺) =
