@@ -110,14 +110,21 @@ noncomputable def New.cosetMeasure (i : H →* G) : Measure G :=
 
 variable [ν.IsMulRightInvariant]
 
+/-- For a closed embedding `i : H →* G`, the left translation action `compHom G i` preserves `μ`,
+is proper, and admits a cutoff function for `ν`. -/
+private lemma New.cosetMeasure_action_props {i : H →* G} (hi : IsClosedEmbedding i) :
+    letI : MulAction H G := compHom G i
+    SMulInvariantMeasure H G μ ∧ ProperSMul H G ∧ HasCutoff ν G := by
+  let : MulAction H G := compHom G i
+  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
+  exact ⟨⟨by simp [compHom_smul_def]⟩, this, hasCutoff_of_proper⟩
+
 /-- For a closed embedding, the coset measure is s-finite and unfolds to Haar measure. -/
 private lemma New.cosetMeasure_unfold {i : H →* G} (hi : IsClosedEmbedding i) :
     SFinite (cosetMeasure μ ν i) ∧ MeasurePreserving (fun p : G × H ↦ i p.2 * p.1)
       ((cosetMeasure μ ν i).prod ν) μ := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact ⟨inferInstanceAs (SFinite (orbitMeasure ν μ)), measurePreserving_orbitMeasure⟩
 
 /-- Integration in stages. Let `i : H → G` be a closed embedding, `Λ` a discrete subgroup of the
@@ -150,9 +157,7 @@ lemma dense_eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ_nonne
     (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
     (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : Dense {g : G | ρ g = 0} := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact dense_eq_zero_of_integral_orbitMeasure_eq_zero hρ_nonneg hρ_inv hρ_int h_zero
 
 /-- Let `i : H → G` be a closed embedding of a unimodular group and `ρ ≥ 0` a continuous function
