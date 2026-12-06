@@ -129,48 +129,45 @@ private noncomputable abbrev specialFibre [Algebra R A] (W : Over (Spec R)) :
     {a : A | A.valuation a < 1}
 
 /-- The restriction to test rings of the base-change map from `Ω`-points to `A`-points of `X`,
-using the `R`-algebra structure `valRingAlgebra hR` on `A`. -/
-private noncomputable abbrev baseChangeFromValRing (hR : ∀ r : R, algebraMap R Ω r ∈ A)
+given an `R`-algebra structure on `A` compatible with `A.subtype : A →+* Ω`. -/
+private noncomputable abbrev baseChangeFromValRing (A : ClosurePlace) [Algebra R A]
+    (h_sub : ofHom (algebraMap R A) ≫ ofHom A.subtype = ofHom (algebraMap R Ω))
     (X : Over (Spec R)) :
-    letI := valRingAlgebra hR
     testIncl ⋙ geomPoints R Ω X ⟶ testIncl ⋙ geomPoints R A X :=
-  letI := valRingAlgebra hR
   mapOnTests (X := geomPoints R Ω X) (Y := geomPoints R A X)
-    (baseChangeTransition (pointsToBase X.hom) (ofHom A.subtype) rfl)
+    (baseChangeTransition (pointsToBase X.hom) (ofHom A.subtype) h_sub)
 
 omit [IsCharted Y R] [IsProper Y.hom] [Fact p.Prime] in
 /-- For a morphism `u : W ⟶ Y`, a Frobenius `g` for `p ^ f` at `A`, and `k : ℕ`, pulling back a
 class `y` on `Y_A` from `A` to `Ω`, acting by `g⁻¹ ^ k`, and pulling back along `u` equals pulling
 back along the Frobenius-twisted map `μ = (geomPoints R A).map u ≫ baseChangeTransition _ (ofHom
 (frobInvPow hg k)) h_σ_alg` over `A` and then passing from `A` to `Ω`. -/
-private lemma ellAdicCohom_map_galoisAction_ellAdicPull {g : Γ} (hg : IsFrob A (p ^ f) g)
-    (u : W ⟶ Y) (k : ℕ) :
-    letI := valRingAlgebra hR
-    ∀ (h_σ_alg : ofHom (algebraMap R A) ≫ ofHom (frobInvPow hg k) = ofHom (algebraMap R A))
-      {μ : geomPoints R A W ⟶ geomPoints R A Y}
-      (_ : μ = (geomPoints R A).map u ≫ baseChangeTransition _ (ofHom (frobInvPow hg k)) h_σ_alg)
-      (y : TensorProduct ℤ_[ℓ] ℚ_[ℓ]
-        (H (freeAb.obj (testIncl ⋙ geomPoints R A Y)) ellAdicCoeff n)),
-      (ellAdicCohom R Ω n).map u.op (galoisAction R Ω Γ Y n (g⁻¹ ^ k)
-          (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) =
-        ellAdicPull n (freeAb.map (baseChangeFromValRing hR W))
-          (ellAdicPull n (freeAb.map (mapOnTests μ)) y) := by
-  let := valRingAlgebra hR
-  intro h_σ_alg μ hμ y
+private lemma ellAdicCohom_map_galoisAction_ellAdicPull [Algebra R A]
+    (h_sub : ofHom (algebraMap R A) ≫ ofHom A.subtype = ofHom (algebraMap R Ω))
+    {g : Γ} (hg : IsFrob A (p ^ f) g) (u : W ⟶ Y) (k : ℕ)
+    (h_σ_alg : ofHom (algebraMap R A) ≫ ofHom (frobInvPow hg k) = ofHom (algebraMap R A))
+    {μ : geomPoints R A W ⟶ geomPoints R A Y}
+    (hμ : μ = (geomPoints R A).map u ≫ baseChangeTransition _ (ofHom (frobInvPow hg k)) h_σ_alg)
+    (y : TensorProduct ℤ_[ℓ] ℚ_[ℓ]
+      (H (freeAb.obj (testIncl ⋙ geomPoints R A Y)) ellAdicCoeff n)) :
+    (ellAdicCohom R Ω n).map u.op (galoisAction R Ω Γ Y n (g⁻¹ ^ k)
+        (ellAdicPull n (freeAb.map (baseChangeFromValRing A h_sub Y)) y)) =
+      ellAdicPull n (freeAb.map (baseChangeFromValRing A h_sub W))
+        (ellAdicPull n (freeAb.map (mapOnTests μ)) y) := by
   let g_aut := MulSemiringAction.toAlgAut Γ R Ω (g⁻¹ ^ k)
   let fm := mapOnTests ((geomPoints R Ω).map u)
   let tr := mapOnTests (X := geomPoints R Ω Y) (Y := geomPoints R Ω Y)
     (baseChangeTransition (pointsToBase Y.hom) (ofHom g_aut) (by ext r; exact g_aut.commutes r))
-  have h_lhs : (ellAdicCohom R Ω n).map u.op (galoisAction R Ω Γ Y n (g⁻¹ ^ k)
-        (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) =
-      ellAdicPull n (freeAb.map fm) (ellAdicPull n (freeAb.map tr)
-        (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) := rfl
-  have h_eq : (fm ≫ tr) ≫ baseChangeFromValRing hR Y =
-      baseChangeFromValRing hR W ≫ mapOnTests μ := by
+  have h_eq : (fm ≫ tr) ≫ baseChangeFromValRing A h_sub Y =
+      baseChangeFromValRing A h_sub W ≫ mapOnTests μ := by
     subst hμ
     ext B p
     exact baseChangeOf.ext rfl fun _ ↦ rfl
-  rw [h_lhs, comp, ← freeAb.map_comp, comp, ← freeAb.map_comp, h_eq, freeAb.map_comp, ← comp]
+  have h_free : freeAb.map fm ≫ freeAb.map tr ≫ freeAb.map (baseChangeFromValRing A h_sub Y) =
+      freeAb.map (baseChangeFromValRing A h_sub W) ≫ freeAb.map (mapOnTests μ) := by
+    rw [← freeAb.map_comp, ← freeAb.map_comp, ← Category.assoc, h_eq, freeAb.map_comp]
+  exact ((comp ..).trans ((comp ..).trans
+    ((congrArg (fun α ↦ ellAdicPull (ℓ := ℓ) n α y) h_free).trans (comp ..).symm)))
 
 omit [Algebra R Ω] [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] in
 /-- By proper base change, for `W` proper over `Spec R` and `ℓ` a unit in `A`, restriction of
@@ -316,13 +313,13 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
   -- it suffices that the sum vanishes over `A`, before passing to `Ω`
   suffices h_sum : ∑ i, m i • ellAdicPull n (freeAb.map (mapOnTests (μ i))) y = 0 by
     let pullToA : _ →ₗ[ℚ_[ℓ]] ((ellAdicCohom R Ω n).obj (Opposite.op W)) :=
-      ellAdicPull (ℓ := ℓ) n (freeAb.map (baseChangeFromValRing hR W))
+      ellAdicPull (ℓ := ℓ) n (freeAb.map (baseChangeFromValRing A rfl W))
     -- each term is the pull-back along `pullToA` of the matching term over `A`
     have h_term (i : I) :
         (ellAdicCohom R Ω n).map (u i).op (galoisAction R Ω Γ Y n (g⁻¹ ^ e i)
-            (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) =
+            (ellAdicPull n (freeAb.map (baseChangeFromValRing A rfl Y)) y)) =
           pullToA (ellAdicPull n (freeAb.map (mapOnTests (μ i))) y) :=
-      ellAdicCohom_map_galoisAction_ellAdicPull hR hg (u i) (e i) (h_σ_alg i) rfl y
+      ellAdicCohom_map_galoisAction_ellAdicPull rfl hg (u i) (e i) (h_σ_alg i) (μ := μ i) rfl y
     exact (Finset.sum_congr rfl fun i _ ↦
       (congrArg (m i • ·) (h_term i)).trans (map_zsmul pullToA ..).symm).trans <|
       (map_sum pullToA ..).symm.trans <| (congrArg pullToA h_sum).trans (map_zero pullToA)
@@ -335,7 +332,7 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
   -- `F i` is `μ i` after the Frobenius of exponent `p ^ (e i * f)` on `U₀`, which acts trivially
   let F (i : I) : U₀.toFunctor ⟶ geomPoints R A Y := frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i
   trans ellAdicPull n (∑ i, m i • freeAb.map (mapOnTests (F i))) y
-  · exact ellAdicPull_specialFibre_sum_eq m (fun i ↦ e i * f) h_char μ (fun _ ↦ rfl) y
+  · exact ellAdicPull_specialFibre_sum_eq m (fun i ↦ e i * f) h_char μ (F := F) (fun _ ↦ rfl) y
   · -- the sum vanishes on the locus where the points `F i x` cancel; it is enough that this locus
     -- is dense
     have h_dense : IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
