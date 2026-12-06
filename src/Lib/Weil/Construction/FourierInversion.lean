@@ -488,7 +488,8 @@ lemma Space.norm_map_finHeisenbergOp_rho_finVec_apply {ε : n → ℤˣ} (V : Sp
   rw [V.finHeisenbergOp_rho_finVec_apply, map_mul, norm_mul, h_root, one_mul]
 
 /-- If a multiple `c • vac` of the vacuum `V.vacElem` is a sum of translates
-`V.finHeisenbergOp (a j)` of a vector, then its value at a finite point is the sum of their values. -/
+`V.finHeisenbergOp (a j)` of a vector, then its value at a finite point is the sum of their
+values. -/
 lemma Space.mul_vacElem_finVec_of_eq_sum {ε : n → ℤˣ} (V : Space E n ε) {c : ℂ} {J : Type}
     [Fintype J] {a : J → n → 𝔸f E} {ψ : 𝒮 V}
     (hc : c • V.vacElem = ∑ j : J, V.finHeisenbergOp (a j) ψ) (x : n → 𝔸f E) :
