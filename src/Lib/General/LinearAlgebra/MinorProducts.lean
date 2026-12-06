@@ -187,8 +187,7 @@ theorem weightMinors_add_ite (hx : x.det ≠ 0) (hc : 0 ≤ c)
       ∏ t ∈ Ioc (-B) B, principalMinor x (t ≤ w ·) :=
     prod_principalMinor_sdiff_Ioc_add_ite hc h_top (by simpa using hm)
       (fun i hi ↦ h_min i (by simpa using hi)) hB
-  change weightMinors w' x = _
-  rw [    weightMinors_eq_det_zpow_mul_prod hx (-B) (B + c) (by grind),
+  rw [weightMinors_eq_det_zpow_mul_prod hx (-B) (B + c) (by grind),
     weightMinors_eq_det_zpow_mul_prod hx (-B) B (by grind),
     ← prod_sdiff (by grind : Ioc (w m) (w m + c) ⊆ Ioc (-B) (B + c)), h_rest, h_middle, mul_assoc]
 
