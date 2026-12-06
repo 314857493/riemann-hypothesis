@@ -1075,13 +1075,14 @@ lemma exists_isBaseChangeLevel {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
   have hm_star : star m = m := Subtype.ext <| by
     change star (m : 𝔸f E') = (m : 𝔸f E')
     rw [← hm]
-    exact star_adeleOneOn_placesAbove (by simp)
+    exact star_adeleOneOn_placesAbove (by rw [star_mul', star_natCast, star_natCast])
   have hk_fixed : adeleMap (σ : E' →+* E') k = k :=
-    adeleMap_adeleOneOn_placesAbove (by simp [adeleMap_algebraMap])
+    adeleMap_adeleOneOn_placesAbove
+      (by rw [adeleMap_algebraMap, map_inv₀, map_mul, map_natCast, map_natCast])
   have hm_fixed : intAdeleMap σ m = m := Subtype.ext <| by
     change adeleMap (σ : E' →+* E') (m : 𝔸f E') = (m : 𝔸f E')
     rw [← hm]
-    exact adeleMap_adeleOneOn_placesAbove (by simp)
+    exact adeleMap_adeleOneOn_placesAbove (by rw [map_mul, map_natCast, map_natCast])
   have h_tame_m (e : Ô E') (he_fixed : intAdeleMap σ e = e) :
       IsTameAtLevel (intAdeleMap σ) (finrank E E') (e * m) :=
     isTameAtLevel_mul_adeleOneOn hA_unram h_tame hm hm_fixed he_fixed
