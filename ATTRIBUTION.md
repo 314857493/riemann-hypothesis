@@ -11,8 +11,6 @@ Each declaration below adapts or closely follows, in whole or in part and with c
 | `src/Lib/Adelic/Hecke/Basic.lean` | `New.levelSpace` | `Representation.invariants` | `Mathlib/RepresentationTheory/Invariants.lean` |
 | `src/Lib/Adelic/QuotientMeasure/MovingTheQuotient.lean` | `New.integrable_mul_comp_inv_mul` | `MeasureTheory.measurePreserving_prod_mul` | `Mathlib/MeasureTheory/Group/Prod.lean` |
 | `src/Lib/Adelic/TraceFormula/LineCount.lean` | `New.KeepsLine.rootMultiplicity_charpoly` | `Matrix.charmatrix_toSquareBlock` | `Mathlib/LinearAlgebra/Matrix/Charpoly/Basic.lean` |
-| `src/Lib/Adelic/TraceFormula/LineDeterminant.lean` | `New.trace_pow_mul_eq_sum` | `LinearMap.trace_comp_eq_zero_of_commute_of_trace_restrict_eq_zero` | `Mathlib/Algebra/DirectSum/LinearMap.lean` |
-| `src/Lib/Adelic/TraceFormula/LineDeterminant.lean` | `New.trace_restrictGenEigenspace_mul` | `LinearMap.trace_comp_eq_zero_of_commute_of_trace_restrict_eq_zero` | `Mathlib/Algebra/DirectSum/LinearMap.lean` |
 | `src/Lib/Adelic/TraceFormula/TestFunction.lean` | `TestFunction.translate` | `Representation.coind` | `Mathlib/RepresentationTheory/Coinduced.lean` |
 | `src/Lib/Analytic/EntireLFunction.lean` | `New.LSeriesHasSum_mul_vonMangoldt` | `ArithmeticFunction.vonMangoldt.eqOn_LFunctionResidueClassAux` | `Mathlib/NumberTheory/LSeries/PrimesInAP.lean` |
 | `src/Lib/Analytic/EntireLFunction.lean` | `New.entireL_ne_zero` | `DirichletCharacter.continuousOn_neg_logDeriv_LFunctionTrivChar₁` | `Mathlib/NumberTheory/LSeries/DirichletContinuation.lean` |

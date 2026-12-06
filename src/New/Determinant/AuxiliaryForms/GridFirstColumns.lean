@@ -266,7 +266,7 @@ private lemma diagonalPeriodForm_conjForm_formRep_eq (D : Data P)
 family `L` of linear functionals on smooth forms, there is a `ℂ`-linear map
 `repr : W →ₗ[ℂ] levelSpace (V.formRep e) K` representing `L` on `K`-fixed forms: whenever `L w`
 takes the constant value `star c` on the `K`-orbit of `y`, `V.petersson y (repr w) = c`. -/
-private lemma exists_petersson_eq_of_const_on_level {E n : Type} [Field E] [CMType E] [WeilData E]
+private lemma exists_petersson_eq_of_const_on_level {E n : Type} [Field E] [CMType E]
     [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ}
     (he_cusp : IsCuspKernel 0 e) (K : Subgroup (Gf E n)) [CompactSpace K]
     (hK_open : IsOpen (K : Set (Gf E n))) {W : Type*} [AddCommGroup W] [Module ℂ W]

@@ -611,7 +611,7 @@ private noncomputable abbrev entryIntIndicator {a b : Type} (O : Subring F) (y�
 /-- If `Φ` agrees with `A.stdDatum G` on matrices whose first block `w' * A.K` equals `y₀`, then on
 the dual-frame point `y₀ * A.dualK + vecToMatrix z * A.dualL + w * A.dualI` it factors into the
 entrywise integrality indicators of `y₀` and `z` times `G (fromCols y₀ w)` on integral `w`. -/
-private lemma IntegralFrame.eval_blocks_of_stdDatum [Fintype a] [DecidableEq a]
+private lemma IntegralFrame.eval_blocks_of_stdDatum [Fintype a]
     (A : IntegralFrame F m n b) {G : Matrix a (b ⊕ n) F → ℂ} {Φ : Matrix a m F → ℂ}
     {y₀ : Matrix a b F} (h_std : ∀ w' : Matrix a m F, w' * A.K = y₀ → Φ w' = A.stdDatum G w')
     (w : Matrix a n F) (z : a × b → F) :

@@ -637,7 +637,7 @@ private lemma bigCellMap_injective {σ : S.G E} (hσ : σ ∈ floorGroup 𝔰.ϱ
 /-- For `γ = w_p σ` with `σ` fixing the `ϱ` hyperbolic pairs (`floorGroup 𝔰.ϱ`), the double coset
 `𝖴 γ 𝖴 = range (S.bigCellMap γ)` is stable under left and right multiplication by `𝖴`, and
 `amplitudeSum` over it equals `cosetAmplitude` at `γ`. -/
-private lemma isStable_and_amplitudeSum_bigCell [WeilData E] {side : FullOrCut} {σ : S.G E}
+private lemma isStable_and_amplitudeSum_bigCell {side : FullOrCut} {σ : S.G E}
     (hσ : σ ∈ floorGroup 𝔰.ϱ) (p : ℕ → Eˣ) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) :
     S.IsStable (range (S.bigCellMap (weylElem 𝔰.ϱ p * σ))) ∧
       S.amplitudeSum side (range (S.bigCellMap (weylElem 𝔰.ϱ p * σ))) c s c' =

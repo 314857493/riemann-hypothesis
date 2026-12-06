@@ -59,7 +59,7 @@ open NumberField CategoryTheory AlgebraicGeometry IsLocalRing CommRingCat New.Va
 /-- The Möbius coefficient `(-1) ^ r * q ^ (r.choose 2)` of a subspace `A` of `(ResField w) ^ n`,
 where `r = Module.finrank (ResField w) A` and `q = w.q`. -/
 private noncomputable def New.Variety.moebiusCoeff {E n : Type} [Field E] [NumberField E]
-    [Fintype n] {w : FinPlace E} (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
+    {w : FinPlace E} (A : Submodule (ResField w) (n → ResField w)) : ℤ :=
   (-1) ^ Module.finrank (ResField w) A * w.q ^ (Module.finrank (ResField w) A).choose 2
 
 open Classical in
