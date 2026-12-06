@@ -897,7 +897,8 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   obtain ⟨l, hl : l ≠ 0, z, -, hL_schrodinger⟩ :=
     hL.exists_map_schrodingerOp S.isConjDisjoint_places
   refine ⟨t, l, detFin 1 (scalarFin Unit z⁻¹), ?_, hl, ?_⟩
-  · rw [← Real.sqrt_sq (norm_nonneg t), hL.1, Real.sqrt_inv]
+  · have ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹ := hL.1
+    rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
   rintro X e μ ψ m hμ_weight hψ_unramified rfl Y hm he hμ h i
   set D : ℕ := ∑ τ : InfinitePlace (P.E s), X.rowLength τ
   set c : ℂ := t ^ D * (l * Y.descentPair.charV.val (detFin 1 (scalarFin Unit z⁻¹))) *
