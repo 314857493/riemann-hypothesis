@@ -285,7 +285,7 @@ private lemma New.theta_pairWeil_jointHarmonic_eq {E : Type} [Field E] [CMType E
     (hβ : β • schurCoeffPoly (highestVector κ l' ᵥ* weylGramOver) (highestVector κ l) =
       jointHarmonic ea eb l l' 1 1)
     {a b : AutChar E} {ψ ψ' : (w : FinPlace E) → MulChar (ResField w) ℂ}
-    (ha : a.HasWeight ea ψ) (hb : b.HasWeight eb ψ') (K : Subgroup (Gf E n)) [IsLevel K]
+    (ha : a.HasWeight ea ψ) (hb : b.HasWeight eb ψ') (K : Subgroup (Gf E n))
     (f : ((stdSpace E n).hom (stdSpace E n')).finitePart)
     (x : GInf E (1 : n → ℤˣ)) (g : Gf E n) (y : GInf E (1 : n' → ℤˣ)) (z : Gf E n') :
     jointHarmonicTheta ea eb l l' a b f y z (x, g) =

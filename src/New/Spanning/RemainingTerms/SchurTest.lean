@@ -231,7 +231,7 @@ with components in `besselU0` and all boxed points `y` the integral of `F (u * s
 `S.besselCutNormSq`, the product of the squared norms of the local cut Bessel functions, is at most
 `C` times `S.unipotentCovolume` times the cardinality of `S.BesselCoord`. -/
 lemma lintegral_boxCutoff_le_of_average [HasPrimitiveRoot5040 E] {X : Type*} [MeasurableSpace X]
-    [S.IsAdmissible] (c : S.Classes) (m : Measure X) [SFinite m]
+    [S.IsAdmissible] (c : S.Classes) (m : Measure X)
     {s : X → NumberField.InfinitePlace E → 𝔰.G₁} (s_meas : Measurable s)
     (hs : ∀ (x : X) (v : NumberField.InfinitePlace E), s x v ∈ besselU0)
     {F : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal} (F_meas : Measurable F)
