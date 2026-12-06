@@ -624,6 +624,35 @@ theorem unipotentOf_mul_dualCols_add (q : 𝔰.UnipotentParams) (a : Matrix (Fin
     Matrix.mul_assoc, inclMatrix_gram_eq_one, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
   abel
 
+/-- If the columns of `C` span an isotropic subspace for `𝔰.J₁` and are dual to `𝔰.frameCols`, then
+the `e*_a` rows of `C` form the identity matrix, the `z` row vanishes, and the hermitian part of the
+`e_a` rows is determined by the `x_k` rows. -/
+private theorem entries_of_frameCols_dual_and_isotropic {C : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ}
+    (h_dual : 𝔰.frameColsᴴ * 𝔰.J₁ * C = inclMatrix ℂ castSucc)
+    (h_isotropic : Cᴴ * 𝔰.J₁ * C = 0) :
+    (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧
+      (∀ b : Fin 𝔰.ϱ, C 𝔰.z b = 0) ∧
+      (∀ a b : Fin 𝔰.ϱ, 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
+        2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b) := by
+  -- Duality fixes the rows of `C` at `e*_a` and `z`.
+  have h_dual_eStar (a b : Fin 𝔰.ϱ) : C (eStar a) b = if a = b then 1 else 0 := by
+    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
+      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply] using congr_fun₂ h_dual a.castSucc b
+  have h_dual_z (b : Fin 𝔰.ϱ) : C 𝔰.z b = 0 := by
+    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
+      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply, Fin.ne_of_gt (Fin.castSucc_lt_last b)]
+      using congr_fun₂ h_dual (Fin.last 𝔰.ϱ) b
+  -- Isotropy then says that the hermitian part of the rows at `e_a` is determined by the `x_k`
+  -- rows.
+  have h_block (a b : Fin 𝔰.ϱ) : star (C (Sum.inl b) a) + C (Sum.inl a) b +
+      ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = 0 := by
+    have h := congr_fun₂ h_isotropic a b
+    simp [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_apply, Matrix.one_apply,
+      h_dual_eStar, h_dual_z] at h ⊢
+    linear_combination h
+  refine ⟨h_dual_eStar, h_dual_z, fun a b ↦ ?_⟩
+  linear_combination (-2⁻¹ : ℂ) * h_block a b
+
 /-- Let h be the form `J₁`, and let the `ϱ` columns `C_b` of `C` span an isotropic space and be dual
 to the frame (`frameCols`): h(e_a, C_b) = δ_ab and h(z, C_b) = 0. Then C = u (e*_0, …, e*_{ϱ-1})
 for some u = `New.RealPlace.unipotentOf` q: the first coordinate of q is read off the rows of `C`
@@ -634,24 +663,12 @@ private theorem exists_unipotentOf_mul_dualCols_eq {C : Matrix 𝔰.BesselIndex 
     ∃ q : 𝔰.UnipotentParams, (unipotentOf q).val.val * 𝔰.dualCols = C := by
   let q : 𝔰.UnipotentParams := (-Cᴴ * 𝔰.definiteCols, skewCoords (skewAdjointPart ℝ C.toRows₁))
   refine ⟨q, ?_⟩
-  -- Duality fixes the rows of `C` at `e*_a` and `z`.
-  have h_dual_eStar (a b : Fin 𝔰.ϱ) : C (eStar a) b = if a = b then 1 else 0 := by
-    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
-      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply] using congr_fun₂ h_dual a.castSucc b
-  have h_dual_z (b : Fin 𝔰.ϱ) : C 𝔰.z b = 0 := by
-    simpa [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.sub_mul, Matrix.add_mul,
-      Matrix.mul_assoc, Matrix.mul_apply, Matrix.one_apply, Fin.ne_of_gt (Fin.castSucc_lt_last b)]
-      using congr_fun₂ h_dual (Fin.last 𝔰.ϱ) b
-  -- Isotropy then says that the hermitian part of the rows at `e_a` is `-q.1 * q.1ᴴ / 2`.
-  have h_block (a b : Fin 𝔰.ϱ) : star (C (Sum.inl b) a) + C (Sum.inl a) b +
-      ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = 0 := by
-    have h := congr_fun₂ h_isotropic a b
-    simp [J₁_eq, inclMatrix, Matrix.mul_sub, Matrix.mul_add, Matrix.mul_apply, Matrix.one_apply,
-      h_dual_eStar, h_dual_z] at h ⊢
-    linear_combination h
-  have h_top (a b : Fin 𝔰.ϱ) : 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
-      2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b := by
-    linear_combination (-2⁻¹ : ℂ) * h_block a b
+  obtain ⟨h_dual_eStar, h_dual_z, h_top⟩ :
+      (∀ a b : Fin 𝔰.ϱ, C (eStar a) b = if a = b then 1 else 0) ∧
+      (∀ b : Fin 𝔰.ϱ, C 𝔰.z b = 0) ∧
+      (∀ a b : Fin 𝔰.ϱ, 2⁻¹ * (C (Sum.inl a) b - star (C (Sum.inl b) a)) -
+        2⁻¹ * ∑ k : 𝔰.κ, star (C (𝔰.indexX₀ k) a) * C (𝔰.indexX₀ k) b = C (Sum.inl a) b) :=
+    entries_of_frameCols_dual_and_isotropic h_dual h_isotropic
   -- Simplify `(unipotentOf q).val.val * 𝔰.dualCols` using column orthogonality, then match entries.
   have h_skew : skewOfReal q.2 = (skewAdjointPart ℝ C.toRows₁ : Matrix _ _ ℂ) :=
     skewOfReal_skewCoords (by
