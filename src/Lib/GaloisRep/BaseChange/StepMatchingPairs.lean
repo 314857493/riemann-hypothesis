@@ -414,27 +414,30 @@ private lemma comap_mem_iff_eq_of_isMatched {μ : (𝔸f E)ˣ →* ℂˣ} {V : S
   -- by `IsMatched`, only `d = 1` fixes the place `u.comap g`
   exact (((h_matched _ hg).2 _ rfl).2 d).mtr h_fixed
 
+variable (E n) in
+/-- The subgroup of elements integral at all places of `E'` above the places below `V` and their
+conjugates. -/
+private noncomputable abbrev matchingLevel (V : Set (FinPlace E')) : Subgroup (Gf E' n) :=
+  localLevel n (placesAbove E' (FinPlace.below E '' V))
+
 /-- If `F` is bi-invariant at `V`, then `1_K * F`, where `K = localLevel n (otherConjugates E V)`,
-is twisted-invariant under `B = localLevel n (placesAbove E' (FinPlace.below E '' V))`: for every
-`k ∈ B` and `δ`, `(1_K * F) (k⁻¹ * δ * galoisGf σ k) = (1_K * F) δ`. -/
+is twisted-invariant under `matchingLevel E n V`: for every `k ∈ matchingLevel E n V` and `δ`,
+`(1_K * F) (k⁻¹ * δ * galoisGf σ k) = (1_K * F) δ`. -/
 private lemma indicator_otherConjugates_mul_twisted_conj {V : Set (FinPlace E')} {F : Gf E' n → ℂ}
-    (hF : IsBiInvariantAt V F) {k : Gf E' n}
-    (hk : k ∈ localLevel n (placesAbove E' (FinPlace.below E '' V))) (δ : Gf E' n) :
+    (hF : IsBiInvariantAt V F) {k : Gf E' n} (hk : k ∈ matchingLevel E n V) (δ : Gf E' n) :
     ((localLevel n (otherConjugates E V) : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ)
         (k⁻¹ * δ * galoisGf σ k) =
       ((localLevel n (otherConjugates E V) : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ) δ := by
   classical
-  -- `B` is stable under `σ`, and membership in `B` splits into membership at `V` and at
-  -- `otherConjugates E V`.
-  have hσk : galoisGf σ k ∈ localLevel n (placesAbove E' (FinPlace.below E '' V)) := by
+  -- `matchingLevel E n V` is stable under `σ`, and `mem_localLevel_placesAbove_image` splits
+  -- membership in it into membership at `V` and at `otherConjugates E V`.
+  have hσk : galoisGf σ k ∈ matchingLevel E n V := by
     intro u hu
     have hu_comap : u.comap ↑(σ ^ 1) ∈ placesAbove E' (FinPlace.below E '' V) := by
       simpa [placesAbove] using hu
     exact atPlace_iterate_galoisGf_mem_localIntGL 1 (hk _ hu_comap)
-  have hB {g : Gf E' n} :
-      g ∈ localLevel n (placesAbove E' (FinPlace.below E '' V)) ↔
-        g ∈ localLevel n V ∧ g ∈ localLevel n (otherConjugates E V) :=
-    mem_localLevel_placesAbove_image
+  obtain ⟨hkV, hkA⟩ := mem_localLevel_placesAbove_image.1 hk
+  obtain ⟨hσkV, hσkA⟩ := mem_localLevel_placesAbove_image.1 hσk
   simp_all [IsBiInvariantAt, indicator, leftTranslation, funext_iff, mul_mem_cancel_left,
     mul_mem_cancel_right]
 
@@ -455,9 +458,8 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   classical
   -- The root is `X` at `V` and `1` elsewhere. Write `A` for the other conjugates.
   obtain ⟨F, hF, rfl⟩ := hx
-  set B := localLevel n (placesAbove E' (FinPlace.below E '' V))
   set A := otherConjugates E V with hA
-  have hB {g : Gf E' n} : g ∈ B ↔ g ∈ localLevel n V ∧ g ∈ localLevel n A :=
+  have hB {g : Gf E' n} : g ∈ matchingLevel E n V ↔ g ∈ localLevel n V ∧ g ∈ localLevel n A :=
     mem_localLevel_placesAbove_image
   have h_bij : Function.Bijective (fun i : Fin (finrank E E') ↦ σ ^ i.val) :=
     bijective_pow_of_ne_one_of_prime_finrank hσ
