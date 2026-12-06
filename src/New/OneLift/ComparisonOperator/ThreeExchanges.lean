@@ -446,18 +446,13 @@ private lemma modKernelStdSpace_mem_rapidOfLevel {m : ℕ} {𝔪 : Modulus E} {c
   have h_level :
       HasLevel (carrierTheta c χ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
     intro k hk x
-    change modKernel (carrierSpace E m) (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪
-        (fun y ↦ χ y.det) 1 (x * (1, k)) (1, g) =
-      modKernel (carrierSpace E m) (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪
-        (fun y ↦ χ y.det) 1 x (1, g)
+    unfold carrierTheta modKernelStdSpace
     rw [modKernel_mul_stdLevel_left (k := ⟨k, hk⟩)]
     congr 1
     ext y
-    simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul]
-    have hne : ((c.val (detFin (1 ⊕ᵥ -1) k) : Circle) : ℂ) ≠ 0 := Circle.coe_ne_zero _
-    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩] at hne
-    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩, mul_comm (χ y.det), ← mul_assoc,
-      inv_mul_cancel₀ hne, one_mul]
+    simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul,
+      ← h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩]
+    rw [mul_left_comm, inv_mul_cancel₀ (Circle.coe_ne_zero _), mul_one]
   -- Rapid decay: `χ (det y) ≠ 0` makes `y` invertible.
   have h_rapid : (carrierSpace E m).IsRapid (carrierTheta c χ g) := isRapid_modKernel _ _ _ _ h𝔪
     (fun y hy ↦ ⟨y⁻¹, y.nonsing_inv_mul (χ.apply_ne_zero_iff.1 hy)⟩) _ _
