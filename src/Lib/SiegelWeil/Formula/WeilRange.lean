@@ -138,6 +138,52 @@ lemma exists_compact_parabolic_normal_form :
     simp [hδ, ← (adeleMatrix _).mul_assoc, Matrix.mul_assoc, actsOnFrame_levi,
       actsOnFrame_radicalElement]
 
+/-- The basis dual to `Y` for `S.J` projected off the column set `I`. -/
+private noncomputable abbrev projectedDual (S : Space E n s) (Y : GL n E) (I : Finset n) :
+    Matrix n n E :=
+  (formDual S.isUnit_J.unit Y).val * projectionOff E I
+
+/-- The Gram matrix of `projectedDual S Y I` for the hermitian form `S.J`. -/
+private noncomputable abbrev projectedGram (S : Space E n s) (Y : GL n E) (I : Finset n) :
+    Matrix n n E :=
+  (projectedDual S Y I)ᴴ * S.J * projectedDual S Y I
+
+/-- An `n × p` matrix `R` whose projection off `I` is left invertible and which is isotropic for
+the hermitian matrix `A`. -/
+private abbrev IsProjectedFrame (I : Finset n) (A : Matrix n n E) (R : Matrix n p E) : Prop :=
+  HasLeftInv (projectionOff E I * R) ∧ Rᴴ * A * R = 0
+
+include P in
+/-- Let the columns of the rational basis `Y` indexed by `I` span an isotropic subspace for `S.J`,
+let `W` be the basis dual to `Y` for `S.J` (`formDual`) and `D = projectionOff E I`. Then some
+`n × p` matrix `R` satisfies `IsProjectedFrame I (projectedGram S Y I) R`, i.e. `D R` is left
+invertible and `R` is isotropic for the Gram matrix of `W D`. -/
+private lemma exists_hasLeftInv_projectionOff_mul_isotropic {Y : GL n E} {I : Finset n}
+    (h_isotropic : ∀ i ∈ I, ∀ j ∈ I, (Y.valᴴ * S.isUnit_J.unit.val * Y.val) i j = 0) :
+    ∃ R : Matrix n p E, IsProjectedFrame I (projectedGram S Y I) R := by
+  let W : GL n E := formDual S.isUnit_J.unit Y
+  let D : Matrix n n E := projectionOff E I
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
+  -- `γ k`, which is then fixed by `W D W⁻¹`.
+  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
+  have hA_inv : HasLeftInv A :=
+    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
+  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ h_isotropic i i.property j j.property
+  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
+  let γk : Matrix n p E := γ.val.val * P.k
+  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
+    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
+    ext i j
+    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
+    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
+  -- So `R = W⁻¹ γ k` serves.
+  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
+    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
+      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
+  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
+  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
+  exact ⟨_, left_inv, isotropic⟩
+
 /-- Siegel sets for a hermitian space `S` with complete splitting `P`: there is a compact `Ω` such
 that every adelic point `g` of the unitary group is a rational point (embedded by `S.ratEmbed`)
 times the Levi element of `dyadicDiag x`, the diagonal matrix with entries `2 ^ x i` at infinity and
@@ -154,10 +200,10 @@ lemma exists_siegel_set :
   obtain ⟨F, C, Cf, hF, hC, -, mahler⟩ :=
     exists_isBoundedDualBasis ((toFinite {stdForm E s}).preimage
       Units.val_injective.injOn).isCompact
-  -- For each `I` and `A`, fix once and for all an `R` with `projectionOff E I * R` left invertible
-  -- and `Rᴴ A R = 0`, if there is one (`hr` has its existence as a hypothesis).
+  -- For each `I` and `A`, fix once and for all an `R` satisfying `IsProjectedFrame I A R`, if
+  -- there is one (`hr` has its existence as a hypothesis).
   choose! r hr using fun (I : Finset n) (A : Matrix n n E)
-    (h : ∃ R : Matrix n p E, HasLeftInv (projectionOff E I * R) ∧ Rᴴ * A * R = 0) ↦ h
+    (h : ∃ R : Matrix n p E, IsProjectedFrame I A R) ↦ h
   let entries (i : p) : Set (𝔸 E) := ⋃ G ∈ F, ⋃ (I : Finset n), ⋃ (j : p),
     (fun q : (Matrix p p (𝔸 E) × _) × Matrix n n (𝔸 E) ↦
       (P.kCoord * q.1.2.adeleMatrix * q.2 * (r I G).map toAdele) i j) '' (Ω ×ˢ C)
@@ -170,39 +216,23 @@ lemma exists_siegel_set :
     fun g ↦ ?_⟩
   obtain ⟨Y, I, hY⟩ := mahler S.isUnit_J.unit _ (S.move g).gram_point
   let W : GL n E := formDual S.isUnit_J.unit Y
-  let D : Matrix n n E := projectionOff E I
-  have mem_F : (W.val * D)ᴴ * S.J * (W.val * D) ∈ F := hY.gram_mem
-  have mem_C : (S.move g).x⁻¹.val * (W.val * D).map toAdele ∈ C := hY.frame_mem
-  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
-  -- `γ k`, which is then fixed by `W D W⁻¹`.
-  let A : Matrix n I E := Y.val.submatrix id ((↑) : I → n)
-  have hA_inv : HasLeftInv A :=
-    ⟨_, (congrArg (submatrix · _ _) Y.inv_val).trans (submatrix_one _ (by simp))⟩
-  have hA_isotropic : Aᴴ * S.J * A = 0 := funext₂ fun i j ↦ hY.isotropic i i.property j j.property
-  obtain ⟨γ, hγ⟩ := exists_isometry_orthogonal P hA_inv hA_isotropic
-  let γk : Matrix n p E := γ.val.val * P.k
-  have fix : W.val * (D * (⅟W.val * γk)) = γk := by
-    suffices h : D * (⅟W.val * γk) = ⅟W.val * γk by rw [h, Matrix.mul_invOf_cancel_left]
-    ext i j
-    simp only [D, projectionOff, diagonal_mul, ite_mul, zero_mul, one_mul, ite_eq_right_iff]
-    exact fun hi ↦ (congrFun₂ hγ ⟨i, hi⟩ j).symm
-  -- So `W⁻¹ γ k` has the property asked of `r`; hence so does the value `R` of `r`, and by Witt's
-  -- theorem `W D R = a k` for a rational isometry `a`.
-  have left_inv : HasLeftInv (D * (⅟W.val * γk)) :=
-    ⟨(γ.val.val * P.l)ᴴ * S.J * W.val, by
-      rw [Matrix.mul_assoc, fix, U.gram_invariant, P.gram_lk]⟩
-  have isotropic : γkᴴ * S.J * γk = 0 := by rw [U.gram_invariant, P.gram_kk]
-  rw [← fix, ← W.val.mul_assoc, gram_mul] at isotropic
-  obtain ⟨⟨L, hL⟩, R_iso⟩ := hr I _ ⟨_, left_inv, isotropic⟩
-  let R : Matrix n p E := r I ((W.val * D)ᴴ * S.J * (W.val * D))
-  have frame_left_inv : L * W.val⁻¹ * (W.val * D * R) = 1 := by
-    simpa [R, D, Matrix.mul_assoc] using hL
-  have frame_gram : P.kᴴ * S.J * P.k = (W.val * D * R)ᴴ * S.J * (W.val * D * R) :=
+  have mem_F : projectedGram S Y I ∈ F := hY.gram_mem
+  have mem_C : (S.move g).x⁻¹.val * (projectedDual S Y I).map toAdele ∈ C := hY.frame_mem
+  -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so `W⁻¹ γ k` has the property asked
+  -- of `r` for a rational isometry `γ` (`exists_hasLeftInv_projectionOff_mul_isotropic`); hence so
+  -- does the value `R` of `r`, and by Witt's theorem `W D R = a k` for a rational isometry `a`.
+  obtain ⟨⟨L, hL⟩, R_iso⟩ :=
+    hr I _ (exists_hasLeftInv_projectionOff_mul_isotropic P hY.isotropic)
+  let R : Matrix n p E := r I (projectedGram S Y I)
+  have frame_left_inv : L * W.val⁻¹ * (projectedDual S Y I * R) = 1 := by
+    simpa [R, W, Matrix.mul_assoc] using hL
+  have frame_gram :
+      P.kᴴ * S.J * P.k = (projectedDual S Y I * R)ᴴ * S.J * (projectedDual S Y I * R) :=
     P.gram_kk.trans ((gram_mul ..).trans R_iso).symm
   obtain ⟨a, ha⟩ := S.witt ⟨_, P.gram_lk⟩ ⟨L * W.val⁻¹, frame_left_inv⟩ frame_gram
   obtain ⟨δ, x, y, ν, hκ, hy⟩ := normal g a
   -- In standard coordinates `δ⁻¹` carries the frame `W D R = a k` to `k y`.
-  have h_act : (S.ratEmbed δ)⁻¹.adeleMatrix * (S.x⁻¹.val * (W.val * D * R).map toAdele) =
+  have h_act : (S.ratEmbed δ)⁻¹.adeleMatrix * (S.x⁻¹.val * (projectedDual S Y I * R).map toAdele) =
       P.kAdelic * y.val.map toAdele := by
     simpa [← ha, kAdelic, adeleMatrix_ratEmbed, Matrix.map_mul, map_inv, Matrix.mul_assoc] using hy
   -- The entries `2 ^ x i * y i j` lie in the compact set that defines `c i`, and row `i` of `y` is
@@ -279,8 +309,9 @@ lemma lagrangian_isometrySplitting_comp_eq (L : Lagrangian S) {γ δ : U S.J} {y
   rintro _ ⟨v, rfl⟩
   have h_zero : L.chosenSplitting.kᴴ * S.J * (δ.val.val * P.k) = 0 := by
     -- Cancel the invertible `y` in `γ k = δ k y`.
-    rw [← Matrix.mul_one (_ * (δ.val.val * P.k)), ← y.mul_inv, ← Matrix.mul_assoc,
-      Matrix.mul_assoc _ _ y.val, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth, Matrix.zero_mul]
+    apply Matrix.mul_left_injective_of_inv y.val y⁻¹.val y.mul_inv
+    change _ * y.val = 0 * y.val
+    rw [Matrix.zero_mul, Matrix.mul_assoc, Matrix.mul_assoc δ.val.val, ← h_frame, h_orth]
   have h_dot : L.chosenSplitting.kᴴ *ᵥ S.J *ᵥ
       ((isometrySplitting δ).comp P).k.mulVecLin v = 0 := by
     simpa [Splitting.comp, isometrySplitting, Matrix.mul_assoc]
@@ -308,7 +339,8 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- `f = Core.numInfPlaces E`, while only `O(2 ^ (2 f ∑ t i * card p))` Lagrangians have a given
   -- `t`; the geometric series converges as `2 * card p < card m`.
   obtain ⟨Ω, hΩ, normal⟩ := exists_compact_parabolic_normal_form P
-  obtain ⟨N, hN, hN_cover⟩ := IsCovolOneLattice.exists_compact_cover (ratMatrices E p p)
+  obtain ⟨N, hN, hN_cover⟩ :=
+    IsCovolOneLattice.exists_compact_cover_of_range (ratMatrices E p p) rfl
   -- The columns of `γ L * k` are orthogonal to `L`.
   choose γ hγ using fun L : Lagrangian S ↦
     exists_isometry_orthogonal P ⟨_, gram_lk _⟩ L.chosenSplitting.gram_kk
@@ -350,9 +382,7 @@ lemma exists_summable_zeroTerm_bound (hm : 2 * Fintype.card p < Fintype.card m) 
   -- The unipotent of a rational `b L` moves `P.levi (dyadicDiag (t L), 1) * (δ L)⁻¹` into `K`;
   -- `InK L ρ` says this with `ρ` for `δ L`.
   let diagT (L : Lagrangian S) : GL p (𝔸 E) := dyadicDiag fun i ↦ t L i
-  choose b b_mem using fun L ↦ show ∃ a : Matrix p p E,
-      a.map toAdele + (diagT L).val * ν L * (diagT L).valᴴ ∈ N by
-    simpa [ratMatrices] using hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
+  choose b b_mem using fun L ↦ hN_cover ((diagT L).val * ν L * (diagT L).valᴴ)
   let InK (L : Lagrangian S) (ρ : U S.J) : Prop :=
     P.radicalElement 0 ((b L).map toAdele) * P.levi (diagT L, 1) * S.ratEmbed ρ⁻¹ ∈ K
   have h_inK (L : Lagrangian S) : InK L (δ L) :=
@@ -537,6 +567,19 @@ lemma New.SiegelWeil.tendsto_integral_theta_zeroTerm_sub
     _ ≤ B h * ‖translate h y f - f‖ₑ := h_theta h x _
     _ ≤ B h * modulus (Prod.swap (M * 1, z (x ι)), h) := mul_right_mono h_mem
 
+omit [WeilData E] in
+/-- Extend the coordinate map of the Lagrangian to a left inverse of its frame `P.k` that
+annihilates a given vector outside the Lagrangian. -/
+private lemma exists_leftInv_k_mulVec_eq_zero {v : n → E} (hv : v ∉ P.lagrangian.val) :
+    ∃ Y : Matrix p n E, Y * P.k = 1 ∧ Y *ᵥ v = 0 := by
+  obtain ⟨φ, hφ, hvφ⟩ :=
+    ((P.lᴴ * S.J).toLin'.domRestrict P.lagrangian.val).exists_extend_of_notMem hv 0
+  have hY (w : n → E) (hw : w ∈ P.lagrangian.val) :
+      φ.toMatrix' *ᵥ w = (P.lᴴ * S.J) *ᵥ w := by
+    simpa using LinearMap.congr_fun hφ ⟨w, hw⟩
+  refine ⟨φ.toMatrix', ext_iff_mulVec.mpr fun u ↦ ?_, by simpa using hvφ⟩
+  simpa [← Matrix.mul_assoc] using hY _ ⟨u, rfl⟩
+
 /-- Let `T` have nonzero rank, and let the Lagrangian `L` of `S` not contain the column `ι` of
 `P.k`, where `P` is a complete splitting `S = l E ^ p ⊕ k E ^ p` with isotropic frame `P.k`. Then
 the zero term along `L` of `normalisedTorus T P x f` tends to `0` as `x ι → ∞`, uniformly for `f` in
@@ -548,16 +591,9 @@ lemma New.SiegelWeil.tendsto_zeroTerm_of_notMem (hm : card m ≠ 0) {L : Lagrang
     (h_norm_le : ∀ f ∈ C, ‖f‖ ≤ R) :
     Tendsto (fun z : (p → ℕ) × C ↦ Lagrangian.zeroTerm T L (normalisedTorus T P z.1 z.2))
       (atTop.comap fun z : (p → ℕ) × C ↦ z.1 ι) (nhds 0) := by
-  -- Write `L = k' E^r` and extend `l'* J` from `L` to a rational `Y` that kills column `ι` of `k`.
+  -- Take a left inverse of the frame of `L` that kills column `ι` of `P.k`.
   obtain ⟨⟨r, P'⟩, rfl⟩ := L.completeSplitting
-  obtain ⟨Y, hY, hYι⟩ : ∃ Y : Matrix (Fin r) n E,
-      (∀ v ∈ P'.lagrangian.val, Y *ᵥ v = (P'.lᴴ * S.J) *ᵥ v) ∧ Y *ᵥ P.k.col ι = 0 := by
-    obtain ⟨φ, hφ, hφι⟩ :=
-      ((P'.lᴴ * S.J).toLin'.domRestrict P'.lagrangian.val).exists_extend_of_notMem hL_notMem 0
-    exact ⟨LinearMap.toMatrix' φ, fun v hv ↦ by simpa using LinearMap.congr_fun hφ ⟨v, hv⟩,
-      by simpa using hφι⟩
-  have hYk : Y * P'.k = 1 :=
-    ext_iff_mulVec.mpr fun v ↦ by simpa [← Matrix.mul_assoc] using hY _ ⟨v, rfl⟩
+  obtain ⟨Y, hYk, hYι⟩ := exists_leftInv_k_mulVec_eq_zero P' hL_notMem
   have h_left_inv : Y.map (toAdele : E → 𝔸 E) * (S.x : Matrix n n (𝔸 E)) * kAdelic P' = 1 := by
     simp [kAdelic, ← Matrix.mul_assoc, ← Matrix.map_mul, hYk]
   obtain ⟨c, hc⟩ := exists_zeroTerm_normalisedTorus_le T P P' (Y.map toAdele * S.x.val) h_left_inv
@@ -724,7 +760,7 @@ lemma New.SiegelWeil.integrable_theta_splitWeil (P : SiegelWeil.CompleteSplittin
     (hm : 2 * card p < card m) (f : 𝒮 (S.hom T)) :
     Integrable (fun h : G E t ↦ θ (S.hom T) (splitWeil S T (1, h) f)) T.quotMeasure := by
   -- It is dominated by `N h * ‖f‖ₑ`: this is `theta_normalisedTorus_le` at `x = 0`.
-  obtain ⟨N, mN, hN, h_theta⟩ := theta_normalisedTorus_le T P hm
+  obtain ⟨N, mN, _, h_theta⟩ := theta_normalisedTorus_le T P hm
   refine ⟨by fun_prop, ?_⟩
   calc ∫⁻ h, ‖θ _ (splitWeil S T (1, h) f)‖ₑ ∂T.quotMeasure ≤ ∫⁻ h, N h * ‖f‖ₑ ∂T.quotMeasure :=
       lintegral_mono fun h ↦ by simpa [normalisedTorus_zero, -theta_apply] using h_theta h 0 f

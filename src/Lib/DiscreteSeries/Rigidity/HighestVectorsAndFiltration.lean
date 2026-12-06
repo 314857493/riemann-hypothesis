@@ -71,6 +71,8 @@ vectors, Ann. of Math. 70 (1959) 572-615.
 
 @[expose] public section
 
+open Finset Submodule
+
 namespace New
 
 /-!
@@ -82,7 +84,7 @@ An integer vector `l` orders the indices, so that `E_ab` is raising if `l_b < l_
 
 section HighestVectors
 
-open Finset Pi Submodule Module GlModule LinearMap End
+open Pi Module GlModule LinearMap End
 
 variable {n : Type} [Fintype n] [DecidableEq n]
   {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
@@ -128,7 +130,7 @@ theorem HCParam.exists_highest_vector (W : Submodule ℂ H) [Module.Finite ℂ W
       fun _ ⟨_, hv⟩ ↦ hv
   obtain ⟨μ, ⟨v, hv, hv0, hμ⟩, h_max⟩ :=
     S.exists_max_image (fun μ : n → ℂ ↦ ((↑) ∘ l ⬝ᵥ μ).re) h_fin h_ne
-  refine ⟨μ, v, hv, hv0, hμ, fun a b hab hlt ↦ by_contra fun h_raise ↦ ?_⟩
+  refine ⟨μ, v, hv, hv0, hμ, fun a b hab _ ↦ by_contra fun h_raise ↦ ?_⟩
   -- A nonzero `ρ.E a b v` has weight `μ + e_a - e_b`, whose pairing is larger by `l a - l b > 0`.
   have h_mem : μ + (single a 1 - single b 1) ∈ S :=
     ⟨ρ.E a b v, hW_stable a b hab hv, h_raise, fun c ↦ E_self_E_apply_eq_smul (hμ c) a b⟩
@@ -166,6 +168,22 @@ theorem HCParam.IsKHighest.E_self_word_eq_smul (hx : l.IsKHighest ρ ν x) (w : 
     rw [show ρ.word ((c, d) :: w) x = ρ.E c d (ρ.word w x) by simp [word], h_wt]
     exact E_self_E_apply_eq_smul ih c d
 
+/-- If a subspace `U` of `H` is stable under `ρ.E a b` with `ε a = ε b`, then so is the subspace
+of vectors `y` with `ρ.E c d y ∈ U` for all `(c, d)` whose signs `(ε c, ε d)` lie in `r`. -/
+private lemma invtSubmodule_comap_pi_E (r : Set (ℤˣ × ℤˣ)) {U : Submodule ℂ H}
+    {a b : n} (hab : ε a = ε b) (hU : U ∈ (ρ.E a b).invtSubmodule) :
+    ((pi (Prod.map ε ε ⁻¹' r) fun _ ↦ U).comap (.pi ρ.E.uncurry)) ∈ (ρ.E a b).invtSubmodule := by
+  rintro y hy ⟨c, d⟩ (hcd : (ε c, ε d) ∈ r)
+  -- Commute `ρ.E a b` past `ρ.E c d`; the matrix units in the commutator have the same pair of
+  -- signs as `(c, d)`.
+  change ρ.E c d (ρ.E a b y) ∈ U
+  rw [E_apply_E_apply]
+  refine add_mem (hU (hy ⟨c, d⟩ hcd)) (sub_mem ?_ ?_)
+  · split_ifs with hda
+    exacts [hy ⟨c, b⟩ (show (ε c, ε b) ∈ r by rwa [← hab, ← hda]), U.zero_mem]
+  · split_ifs with hbc
+    exacts [hy ⟨a, d⟩ (show (ε a, ε d) ∈ r by rwa [hab, hbc]), U.zero_mem]
+
 /-- Let l be a parameter of some gap (`New.HCParam.HasGap`) and x K-highest of weight ν. Let the
 subspace T be stable under the compact lowering operators (E_ab with ε_a = ε_b and l_a < l_b) and
 contain wx for all words w of length ≤ s in the E_ab. Then T contains the step M_s of
@@ -177,22 +195,14 @@ theorem HCParam.IsKHighest.filtration_le_of_word_mem (hx : l.IsKHighest ρ ν x)
   let IsStable (U : Submodule ℂ H) : Prop :=
     ∀ a b : n, ε a = ε b → l a < l b → U ∈ (ρ.E a b).invtSubmodule
   -- Stability passes from `U` to the space `preimage r U` of the `y` with `ρ.E c d y ∈ U` for all
-  -- `(c, d)` whose signs lie in `r`: commute the lowering operator past `ρ.E c d`; the matrix units
-  -- in the commutator have the same pair of signs as `(c, d)`.
+  -- `(c, d)` whose signs lie in `r`.
   let preimage (r : Set (ℤˣ × ℤˣ)) (U : Submodule ℂ H) : Submodule ℂ H :=
     (pi (Prod.map ε ε ⁻¹' r) fun _ ↦ U).comap (.pi ρ.E.uncurry)
   have mem_preimage (r : Set (ℤˣ × ℤˣ)) (U : Submodule ℂ H) (y : H) :
       y ∈ preimage r U ↔ ∀ c d : n, (ε c, ε d) ∈ r → ρ.E c d y ∈ U := by simp [preimage]
   have isStable_preimage (r : Set (ℤˣ × ℤˣ)) {U : Submodule ℂ H} (hU : IsStable U) :
-      IsStable (preimage r U) := fun a b hab hlt y hy ↦ by
-    have hy_mem : ∀ c d : n, (ε c, ε d) ∈ r → ρ.E c d y ∈ U := (mem_preimage r U y).1 hy
-    refine (mem_preimage r U _).2 fun c d hcd ↦ ?_
-    rw [E_apply_E_apply]
-    refine add_mem (hU a b hab hlt (hy_mem c d hcd)) (sub_mem ?_ ?_)
-    · split_ifs with hda
-      exacts [hy_mem c b (by rwa [← hab, ← hda]), U.zero_mem]
-    · split_ifs with hbc
-      exacts [hy_mem a d (by rwa [hab, hbc]), U.zero_mem]
+      IsStable (preimage r U) :=
+    fun a b hab hlt ↦ invtSubmodule_comap_pi_E r hab (hU a b hab hlt)
   induction s generalizing T with
   | zero =>
     -- The least stable subspace `T₀` that contains `x` lies in `T` and is stable under `𝔨`.
@@ -266,7 +276,8 @@ theorem HCParam.IsKHighest.finite_filtration (hx : l.IsKHighest ρ ν x) [hg : l
       have h_sq : 0 ≤ l ⬝ᵥ l + 2 * (l ⬝ᵥ wordWeight ν w) + wordWeight ν w ⬝ᵥ wordWeight ν w := by
         simpa [dotProduct_comm (wordWeight ν w) l, two_mul, add_assoc, star_trivial] using
           dotProduct_self_star_nonneg (l + wordWeight ν w)
-      grind [dotProduct_add]
+      simp only [N, dotProduct_add]
+      exact Int.ofNat_le.mp (by rw [Int.toNat_of_nonneg (by omega)]; omega)
     exact .of_fg ((fg_span h_fin).of_le h_span)
 
 end HighestVectors
@@ -280,7 +291,7 @@ end HighestVectors
 
 section FiltrationNormBound
 
-open Finset InnerProductSpace Complex Module ComplexOrder Fintype Submodule Int GlModule
+open InnerProductSpace Complex Module ComplexOrder Fintype Int GlModule
   Matrix.Norms.L2Operator End
 
 variable {n : Type} [Fintype n] [DecidableEq n]
@@ -409,19 +420,22 @@ theorem GlModule.apply_mem_filtration_succ (hy : y ∈ ρ.filtration ε x s) (X 
   simpa [ρ.apply_eq_sum X] using
     sum_mem fun a _ ↦ sum_mem fun b _ ↦ smul_mem _ (X a b) (E_mem_filtration_succ hy)
 
-/-- Let the inner product of `H` be invariant under 𝔲(diag ε) and satisfy Re⟨y, Ωy⟩ ≥ κ_λ‖y‖² for
-all y, with Ω = `ρ.casimirK 1` and κ_λ = `l.casimirValue` (`New.IsUnitaryCasimirGe`). Let `l` be a
-parameter of some gap `A`, and let `x` be a `K`-highest vector of weight `ν` with `|ν_a| ≤ L`. Let
-`M_s` be the filtration generated by `x`, where `M_0` is the least subspace containing `x` stable
-under the `E a b` with `ε a = ε b`, and `M_{s+1} = M_s + Σ_{a,b} E_ab M_s`; then for `y ∈ M_s` and
-every matrix `X`, `‖ρ X y‖ ≤ (card n + 1)⁴ (L + 1 + s) ‖X‖ ‖y‖`, with `‖X‖` the `L²` operator
-norm. -/
-theorem HCParam.IsKHighest.norm_apply_le_mul_norm (hx : l.IsKHighest ρ ν x)
-    (hρ : IsUnitaryCasimirGe l ρ) [hg : l.HasGap A] (hL : ∀ a : n, |ν a| ≤ L)
-    (hy : y ∈ ρ.filtration ε x s) (X : Matrix n n ℂ) :
-    ‖ρ X y‖ ≤ (Fintype.card n + 1) ^ 4 * (L + 1 + s) * ‖X‖ * ‖y‖ := by
+/-- The bound `2 * (c * (N * (N + c))) + c ^ 3 / 4` on the squared basis-operator norm sum for
+index cardinality `c` and filtration weight bound `N`. -/
+private noncomputable abbrev energyBound (c N : ℝ) : ℝ :=
+  2 * (c * (N * (N + c))) + c ^ 3 / 4
+
+/-- For a finite index type `n`, signs `ε : n → ℤˣ`, a parameter `l : New.HCParam ε` of gap `A`,
+a `gl n`-module `ρ : New.GlModule n H` on a complex inner product space `H` satisfying
+`New.IsUnitaryCasimirGe l ρ`, and a `K`-highest vector `x : H` of weight `ν : n → ℤ` with
+`|ν a| ≤ L` for all `a : n`, every vector `y` in step `s` (`y ∈ ρ.filtration ε x s`) satisfies
+`∑ p : n × n, ‖ρ.E p.1 p.2 y‖ ^ 2 ≤ energyBound (Fintype.card n) (L + s) * ‖y‖ ^ 2`. -/
+private lemma HCParam.IsKHighest.sum_norm_E_sq_le (hx : l.IsKHighest ρ ν x)
+    (hρ : IsUnitaryCasimirGe l ρ) [l.HasGap A] (hL : ∀ a : n, |ν a| ≤ L)
+    (hy : y ∈ ρ.filtration ε x s) :
+    ∑ p : n × n, ‖ρ.E p.1 p.2 y‖ ^ 2 ≤ energyBound (card n) (L + s) * ‖y‖ ^ 2 := by
   -- ∑ ‖E_ab y‖² = ⟨y, (2Ω_K − Ω) y⟩, where Ω_K ≤ n N (N + n) on M_s, N = L + s, and
-  -- −Ω ≤ −κ_λ ≤ n³/4. Cauchy–Schwarz in X = ∑ X_ab E_ab then gives the bound.
+  -- −Ω ≤ −κ_λ ≤ n³/4.
   let N : ℝ := L + s
   have : Module.Finite ℂ (ρ.filtration ε x s) := hx.finite_filtration hρ s
   -- The weights of words of length ≤ s have entries of size ≤ L + s, which bounds their `c_K`.
@@ -456,34 +470,44 @@ theorem HCParam.IsKHighest.norm_apply_le_mul_norm (hx : l.IsKHighest ρ ν x)
       nlinarith [abs_le.1 h_abs, sq_nonneg (l a : ℝ)]
     grw [HCParam.casimirValue, ← term]
     simp [pow_succ', mul_div_assoc]
-  let C : ℝ := 2 * (card n * (N * (N + card n))) + card n ^ 3 / 4
-  have sum_le : ∑ p : n × n, ‖ρ.E p.1 p.2 y‖ ^ 2 ≤ C * ‖y‖ ^ 2 := by
-    unfold C
-    nlinarith [sq_nonneg ‖y‖, hρ.casimirValue_mul_le y]
-  -- Bound each `‖X a b‖` by `‖X‖`, square, and apply Cauchy–Schwarz over the pairs `(a, b)`.
+  unfold energyBound
+  nlinarith [sq_nonneg ‖y‖, hρ.casimirValue_mul_le y]
+
+/-- Let the inner product of `H` be invariant under 𝔲(diag ε) and satisfy Re⟨y, Ωy⟩ ≥ κ_λ‖y‖² for
+all y, with Ω = `ρ.casimirK 1` and κ_λ = `l.casimirValue` (`New.IsUnitaryCasimirGe`). Let `l` be a
+parameter of some gap `A`, and let `x` be a `K`-highest vector of weight `ν` with `|ν_a| ≤ L`. Let
+`M_s` be the filtration generated by `x`, where `M_0` is the least subspace containing `x` stable
+under the `E a b` with `ε a = ε b`, and `M_{s+1} = M_s + Σ_{a,b} E_ab M_s`; then for `y ∈ M_s` and
+every matrix `X`, `‖ρ X y‖ ≤ (card n + 1)⁴ (L + 1 + s) ‖X‖ ‖y‖`, with `‖X‖` the `L²` operator
+norm. -/
+theorem HCParam.IsKHighest.norm_apply_le_mul_norm (hx : l.IsKHighest ρ ν x)
+    (hρ : IsUnitaryCasimirGe l ρ) [hg : l.HasGap A] (hL : ∀ a : n, |ν a| ≤ L)
+    (hy : y ∈ ρ.filtration ε x s) (X : Matrix n n ℂ) :
+    ‖ρ X y‖ ≤ (Fintype.card n + 1) ^ 4 * (L + 1 + s) * ‖X‖ * ‖y‖ := by
+  -- Bound each `‖X a b‖` by `‖X‖`, square, apply Cauchy–Schwarz over the pairs `(a, b)`, and
+  -- substitute `sum_norm_E_sq_le`.
   have h_norm : ‖ρ X y‖ ≤ ‖X‖ * ∑ p : n × n, ‖ρ.E p.1 p.2 y‖ := by
     simp only [ρ.apply_eq_sum X, LinearMap.sum_apply, LinearMap.smul_apply]
     grw [← sum_prod_type', norm_sum_le, norm_smul_le, Matrix.norm_apply_le_l2_opNorm, ← mul_sum]
   refine (sq_le_sq₀ (norm_nonneg _) (by positivity)).1 ?_
   calc ‖ρ X y‖ ^ 2 ≤ ‖X‖ ^ 2 * (∑ p : n × n, ‖ρ.E p.1 p.2 y‖) ^ 2 := by grw [h_norm, mul_pow]
-    _ ≤ ‖X‖ ^ 2 * (#(univ : Finset (n × n)) * (C * ‖y‖ ^ 2)) := by
-        grw [sq_sum_le_card_mul_sum_sq, sum_le]
+    _ ≤ ‖X‖ ^ 2 * (#(univ : Finset (n × n)) * (energyBound (card n) (L + s) * ‖y‖ ^ 2)) := by
+        grw [sq_sum_le_card_mul_sum_sq, hx.sum_norm_E_sq_le hρ hL hy]
     _ ≤ ((card n + 1) ^ 4 * (L + 1 + s) * ‖X‖ * ‖y‖) ^ 2 := by
-        -- In `c = card n` and `N`, the difference of the two sides is a polynomial with
+        -- In `c = card n` and `N = L + s`, the difference of the two sides is a polynomial with
         -- nonnegative coefficients; the factor `(‖X‖ * ‖y‖) ^ 2` is common to both.
         have key (c N : ℝ) (hc : 0 ≤ c) (hN : 0 ≤ N) :
-            c * c * (2 * (c * (N * (N + c))) + c ^ 3 / 4) ≤ ((c + 1) ^ 4 * (N + 1)) ^ 2 := by
+            c * c * energyBound c N ≤ ((c + 1) ^ 4 * (N + 1)) ^ 2 := by
           rw [← sub_nonneg]
           ring_nf
           positivity
         rw [card_univ, card_prod, Nat.cast_mul]
-        calc ‖X‖ ^ 2 * (card n * card n * (C * ‖y‖ ^ 2))
-            = card n * card n * C * (‖X‖ * ‖y‖) ^ 2 := by ring
-          _ ≤ ((card n + 1) ^ 4 * (N + 1)) ^ 2 * (‖X‖ * ‖y‖) ^ 2 :=
-            mul_le_mul_of_nonneg_right (key _ N (by positivity) (by positivity)) (sq_nonneg _)
-          _ = ((card n + 1) ^ 4 * (L + 1 + s) * ‖X‖ * ‖y‖) ^ 2 := by
-            unfold N
-            ring
+        calc ‖X‖ ^ 2 * (card n * card n * (energyBound (card n) (L + s) * ‖y‖ ^ 2))
+            = card n * card n * energyBound (card n) (L + s) * (‖X‖ * ‖y‖) ^ 2 := by ring
+          _ ≤ ((card n + 1) ^ 4 * ((L + s : ℝ) + 1)) ^ 2 * (‖X‖ * ‖y‖) ^ 2 :=
+            mul_le_mul_of_nonneg_right (key _ (L + s) (by positivity) (by positivity))
+              (sq_nonneg _)
+          _ = ((card n + 1) ^ 4 * (L + 1 + s) * ‖X‖ * ‖y‖) ^ 2 := by ring
 
 /-- Let the inner product be invariant and satisfy the Casimir lower bound
 (`New.IsUnitaryCasimirGe`), `l` be a parameter of some gap, and `x` a `K`-highest vector of weight
@@ -512,7 +536,12 @@ assumed where the growth is proved.
 
 section CasimirGrowth
 
-open Finset InnerProductSpace Submodule Fintype Complex New.GlModule Ring
+open InnerProductSpace Fintype Complex New.GlModule Ring
+
+namespace New
+
+variable {n : Type} [Fintype n] [DecidableEq n] {H : Type*}
+  [NormedAddCommGroup H] [InnerProductSpace ℂ H] {ε : n → ℤˣ}
 
 /-- Let `ρ` be a gl_n-module structure on the inner product space `H`, let `l` have gap
 `500 n³ + A`, and let `Λ = l.lowestKType`. Let the inner product be `𝔲(diag ε)`-invariant with
@@ -521,8 +550,7 @@ Suppose a `K`-highest vector `z` of weight `wordWeight Λ w` (`Λ` plus `Σ (e_a
 orthogonal to step 0, `U(𝔨) x`, of the filtration generated by `x ∈ H`, but not to `ρ.word w x`.
 Then the value `casimirKValue` of the compact Casimir operator at the weight of `z` exceeds its
 value at `Λ` by at least `4 card n + 2`. -/
-theorem New.casimirKValue_lowestKType_add_le {n : Type} [Fintype n] [DecidableEq n] {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] {ε : n → ℤˣ} {A : ℕ} {l : HCParam ε}
+theorem casimirKValue_lowestKType_add_le {A : ℕ} {l : HCParam ε}
     {ρ : GlModule n H} {x z : H} [hl : l.HasLargeGap A] (hρ : IsUnitaryCasimirGe l ρ)
     (hz_perp : z ∈ (ρ.filtration ε x 0)ᗮ) {w : List (n × n)} (hw : w.length ≤ 1)
     (hz_high : l.IsKHighest ρ (wordWeight l.lowestKType w) z) (h_inner : ⟪ρ.word w x, z⟫_ℂ ≠ 0) :
@@ -559,8 +587,7 @@ theorem New.casimirKValue_lowestKType_add_le {n : Type} [Fintype n] [DecidableEq
 /-- Under `New.IsUnitaryCasimirGe l ρ` (only the invariance of the inner product is used), every
 operator `ρ X` maps the orthogonal complement of step `k + 1` of the filtration into that of step
 `k`. -/
-theorem New.map_mem_orthogonal_filtration {n : Type} [Fintype n] [DecidableEq n] {H : Type*}
-    [NormedAddCommGroup H] [InnerProductSpace ℂ H] {ε : n → ℤˣ} {l : HCParam ε} {ρ : GlModule n H}
+theorem map_mem_orthogonal_filtration {l : HCParam ε} {ρ : GlModule n H}
     {x : H} (h : IsUnitaryCasimirGe l ρ) {k : ℕ} {a : H} {X : Matrix n n ℂ}
     (ha : a ∈ (ρ.filtration ε x (k + 1))ᗮ) : ρ X a ∈ (ρ.filtration ε x k)ᗮ := by
   -- The adjoint of `ρ.E c d` is `± ρ.E d c`, which raises the filtration by one step.
@@ -569,6 +596,60 @@ theorem New.map_mem_orthogonal_filtration {n : Type} [Fintype n] [DecidableEq n]
   rw [ρ.apply_eq_sum X]
   simp only [LinearMap.sum_apply, LinearMap.smul_apply]
   exact sum_mem fun c _ ↦ sum_mem fun d _ ↦ smul_mem _ (X c d) (h_unit c d)
+
+/-- The squared commutator terms for compact matrix units cost at most `4 card n` times the
+sum of squared norms of the images of the matrix units. -/
+private theorem sum_norm_sq_lie_E_le (ρ : GlModule n H) (P : Module.End ℂ H) (y : H) :
+    (∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d, ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2) ≤
+      4 * Fintype.card n * ∑ p : n, ∑ q : n, ‖P (ρ.E q p y)‖ ^ 2 := by
+  -- Each term in the difference defining the commutator survives for at most `n` pairs `(c, d)`.
+  calc
+    _ ≤ ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n,
+        2 * (‖P ((if c = q then ρ.E d p else 0) y)‖ ^ 2 +
+          ‖P ((if p = d then ρ.E q c else 0) y)‖ ^ 2) := by
+        simp only [lie_def, ← map_bracket, map_sub, map_single_mul_single, LinearMap.sub_apply]
+        grw [filter_subset, norm_sub_le, add_sq_le]
+    _ = _ := by
+        simp [DFunLike.ite_apply, apply_ite (‖P ·‖), sum_add_distrib, ← mul_sum, mul_add,
+          sum_comm (f := fun p q : n ↦ ‖P (ρ.E p q y)‖ ^ 2)]
+        ring
+
+end New
+
+/-- Expanding the squared norms after commuting the compact matrix unit past the other one
+gives a Casimir term, the real cross terms, and the squared commutator terms. -/
+private theorem New.sum_norm_sq_compact_comp_eq {n : Type} [Fintype n] [DecidableEq n] {H : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℂ H] {ε : n → ℤˣ}
+    (ρ : GlModule n H) (P : Module.End ℂ H)
+    (P_comm : ∀ c d : n, ε c = ε d → ∀ v : H, P (ρ.E c d v) = ρ.E c d (P v))
+    (κ : ℝ)
+    (casimir_zero : ∀ a : H,
+      (∑ c : n, ∑ d : n, if ε c = ε d then ‖ρ.E d c (P a)‖ ^ 2 else 0) = κ * ‖P a‖ ^ 2)
+    (y : H) :
+    (∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d, ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2) =
+      κ * (∑ p : n, ∑ q : n, ‖P (ρ.E q p y)‖ ^ 2) +
+        2 * (∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d,
+          re ⟪ρ.E d c (P (ρ.E q p y)), P (⁅ρ.E q p, ρ.E d c⁆ y)⟫_ℂ) +
+        ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d, ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2 := by
+  -- Expand the square of `P (E_qp E_dc y) = E_dc (P (E_qp y)) + P (⁅E_qp, E_dc⁆ y)`.
+  have h_square (p q c d : n) (hcd : ε d = ε c) : ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2 =
+      ‖ρ.E d c (P (ρ.E q p y))‖ ^ 2 +
+        2 * re ⟪ρ.E d c (P (ρ.E q p y)), P (⁅ρ.E q p, ρ.E d c⁆ y)⟫_ℂ +
+        ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2 := by
+    simp [lie_def, P_comm d c hcd, norm_sub_sq (𝕜 := ℂ), ← ofReal_pow]
+    ring
+  -- Sum `h_square` over the compact pairs `(c, d)`. The first terms add up to `casimir_zero`.
+  have h_inner (p q : n) :
+      (∑ c : n, ∑ d : n with ε c = ε d, ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2) =
+        κ * ‖P (ρ.E q p y)‖ ^ 2 +
+          2 * (∑ c : n, ∑ d : n with ε c = ε d,
+            re ⟪ρ.E d c (P (ρ.E q p y)), P (⁅ρ.E q p, ρ.E d c⁆ y)⟫_ℂ) +
+          ∑ c : n, ∑ d : n with ε c = ε d, ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2 := by
+    rw [← casimir_zero, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun c _ ↦ ?_
+    rw [← sum_filter, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
+    exact sum_congr rfl fun d hd ↦ h_square p q c d (mem_filter.1 hd).2.symm
+  simp only [h_inner, sum_add_distrib, mul_sum]
 
 /-- Let `l` have a large gap, the inner product be invariant with the lower bound for the Casimir
 operator (`New.IsUnitaryCasimirGe l ρ`), and `x` be `K`-highest of weight
@@ -611,8 +692,9 @@ theorem New.sum_norm_sq_le_sum_re_inner_lie {n : Type} [Fintype n] [DecidableEq 
       mul_le_mul_iff_right₀] using h_NC
   -- On `M 1 ⊖ M 0`, `Ω_K` gains at least `4 n + 2`: `casimirKValue_lowestKType_add_le` gives this
   -- on highest vectors, and `casimirK_bound_of_highest` extends it to all vectors.
-  have hU_stable : ∀ c d : n, ε c = ε d → M 1 ⊓ (M 0)ᗮ ∈ (ρ.E c d).invtSubmodule := by
-    simp_all [← P_eq_zero, M, Module.End.mem_invtSubmodule_iff_forall_mem_of_mem, E_mem_filtration]
+  have hU_stable : ∀ c d : n, ε c = ε d → M 1 ⊓ (M 0)ᗮ ∈ (ρ.E c d).invtSubmodule :=
+    fun c d h _ hv ↦
+      ⟨E_mem_filtration hv.1 h, P_eq_zero.mp (by rw [P_comm c d h, P_eq_zero.mpr hv.2, map_zero])⟩
   have lower : (l.casimirKValue l.lowestKType + 4 * Fintype.card n + 2) * N ≤
       ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d, ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2 := by
     have h_form : ∑ p : n, ∑ q : n, re ⟪P (ρ.E q p y), P (ρ.E q p (ρ.casimirK ε y))⟫_ℂ =
@@ -628,39 +710,10 @@ theorem New.sum_norm_sq_le_sum_re_inner_lie {n : Type} [Fintype n] [DecidableEq 
         inf_le_left hU_stable (P_adj.mul_E h) ⟨hy, ha⟩ fun w ⟨u, hu, hu_high, h_inner⟩ hw ↦ by
           simpa using Int.cast_mono (R := ℝ)
             (casimirKValue_lowestKType_add_le h hu.2 hw hu_high h_inner)
-  -- By `map_single_mul_single` a commutator is a difference of two terms, each zero for all but
-  -- `n` pairs `(c, d)`.
-  have upper : R ≤ 4 * Fintype.card n * N := by
-    calc R ≤ ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n,
-          2 * (‖P ((if c = q then ρ.E d p else 0) y)‖ ^ 2 +
-            ‖P ((if p = d then ρ.E q c else 0) y)‖ ^ 2) := by
-          simp only [R, lie_def, ← map_bracket, map_sub, map_single_mul_single,
-            LinearMap.sub_apply]
-          grw [filter_subset, norm_sub_le, add_sq_le]
-      _ = 4 * Fintype.card n * N := by
-          simp [N, DFunLike.ite_apply, apply_ite (‖P ·‖), sum_add_distrib, ← mul_sum, mul_add,
-            sum_comm (f := fun p q : n ↦ ‖P (ρ.E p q y)‖ ^ 2)]
-          ring
-  -- Expand the square of `P (E_qp E_dc y) = E_dc (P (E_qp y)) + P (⁅E_qp, E_dc⁆ y)`.
-  have h_square (p q c d : n) (hcd : ε d = ε c) : ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2 =
-      ‖ρ.E d c (P (ρ.E q p y))‖ ^ 2 +
-        2 * re ⟪ρ.E d c (P (ρ.E q p y)), P (⁅ρ.E q p, ρ.E d c⁆ y)⟫_ℂ +
-        ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2 := by
-    simp [lie_def, P_comm d c hcd, norm_sub_sq (𝕜 := ℂ), ← ofReal_pow]
-    ring
+  have upper : R ≤ 4 * Fintype.card n * N := sum_norm_sq_lie_E_le (ε := ε) ρ P y
   have expand : (∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d,
-      ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2) = l.casimirKValue l.lowestKType * N + 2 * C + R := by
-    -- Sum `h_square` over the compact pairs `(c, d)`; the first terms add up to `casimir_zero`.
-    have h_inner (p q : n) : ∑ c : n, ∑ d : n with ε c = ε d, ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2 =
-        l.casimirKValue l.lowestKType * ‖P (ρ.E q p y)‖ ^ 2 +
-          2 * ∑ c : n, ∑ d : n with ε c = ε d,
-            re ⟪ρ.E d c (P (ρ.E q p y)), P (⁅ρ.E q p, ρ.E d c⁆ y)⟫_ℂ +
-          ∑ c : n, ∑ d : n with ε c = ε d, ‖P (⁅ρ.E d c, ρ.E q p⁆ y)‖ ^ 2 := by
-      rw [← casimir_zero, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
-      refine sum_congr rfl fun c _ ↦ ?_
-      rw [← sum_filter, mul_sum, ← sum_add_distrib, ← sum_add_distrib]
-      exact sum_congr rfl fun d hd ↦ h_square p q c d (mem_filter.1 hd).2.symm
-    simp only [N, C, R, h_inner, sum_add_distrib, mul_sum]
+      ‖P (ρ.E q p (ρ.E d c y))‖ ^ 2) = l.casimirKValue l.lowestKType * N + 2 * C + R :=
+    sum_norm_sq_compact_comp_eq ρ P P_comm _ casimir_zero y
   linarith
 
 /-- A finite family `J` of operators detects step `k` of the filtration
@@ -689,6 +742,51 @@ structure New.IsDetectingFamily {n : Type} [Fintype n] [DecidableEq n] {H : Type
       ∑ i : I, ∑ c : n, ∑ d : n with ε c = ε d,
         (‖J i (ρ.E d c a)‖ ^ 2 - ‖⁅ρ.E d c, J i⁆ a‖ ^ 2)
 
+/-- Write `c_K(Λ)` for `l.casimirKValue l.lowestKType` and `Ω_K` for `ρ.casimirK ε`. Let the
+family `J i` detect step `k` of the filtration `ρ.filtration ε x` (`hJ`), let `a` be orthogonal to
+the steps up to `k` (`ha`), and let every `ρ.E q p a` be orthogonal to the steps before `k`
+(`h_lower`). Then `c_K(Λ) + 2 (k + 1)` bounds the form of the products `J i * ρ.E q p` at `Ω_K`
+from below at `a`, after the squares of the commutator terms are subtracted. -/
+private theorem New.IsDetectingFamily.casimirK_bound_mul_E {n : Type} [Fintype n] [DecidableEq n]
+    {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] {ε : n → ℤˣ} {l : HCParam ε}
+    {ρ : GlModule n H} {x : H} {k : ℕ} {I : Type} [Fintype I] {J : I → Module.End ℂ H}
+    (hJ : IsDetectingFamily l ρ x k J) {a : H}
+    (ha : ∀ m < k + 1, a ∈ (ρ.filtration ε x m)ᗮ)
+    (h_lower : ∀ p q : n, ∀ m < k, ρ.E q p a ∈ (ρ.filtration ε x m)ᗮ) :
+    (l.casimirKValue l.lowestKType + 2 * ((k + 1 : ℕ) : ℝ)) *
+        ∑ p : n, ∑ q : n, ∑ i : I, ‖(J i * ρ.E q p) a‖ ^ 2 ≤
+      ∑ p : n, ∑ q : n, ∑ i : I, ∑ c : n, ∑ d : n with ε c = ε d,
+        (‖(J i * ρ.E q p) (ρ.E d c a)‖ ^ 2 - ‖⁅ρ.E d c, J i * ρ.E q p⁆ a‖ ^ 2) := by
+  -- The bound at level `k` for each `ρ.E q p a`, plus the cross-term bound for `a`.
+  have h_level :
+      ∑ p : n, ∑ q : n,
+          (l.casimirKValue l.lowestKType + 2 * k) * ∑ i : I, ‖J i (ρ.E q p a)‖ ^ 2 ≤
+        ∑ p : n, ∑ q : n, ∑ i : I, ∑ c : n, ∑ d : n with ε c = ε d,
+          (‖J i (ρ.E d c (ρ.E q p a))‖ ^ 2 - ‖⁅ρ.E d c, J i⁆ (ρ.E q p a)‖ ^ 2) :=
+    sum_mono fun p ↦ sum_mono fun q ↦ hJ.casimirK_bound (ρ.E q p a) (h_lower p q)
+  have h_cross :
+      ∑ i : I, ∑ p : n, ∑ q : n, 2 * ‖J i (ρ.E q p a)‖ ^ 2 ≤
+        ∑ i : I, ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d,
+          2 * re ⟪ρ.E d c (J i (ρ.E q p a)), J i (⁅ρ.E q p, ρ.E d c⁆ a)⟫_ℂ :=
+    sum_mono fun i ↦ hJ.cross_term_bound a (ha k k.lt_succ_self) i
+  -- Expand the square of `⁅E_dc, J_i E_qp⁆ a = ⁅E_dc, J_i⁆ (E_qp a) + J_i ⁅E_dc, E_qp⁆ a`.
+  have h_expand (i : I) (p q c d : n) :
+      ‖J i (ρ.E q p (ρ.E d c a))‖ ^ 2 - ‖⁅ρ.E d c, J i * ρ.E q p⁆ a‖ ^ 2 =
+        ‖J i (ρ.E d c (ρ.E q p a))‖ ^ 2 - ‖⁅ρ.E d c, J i⁆ (ρ.E q p a)‖ ^ 2 +
+          2 * re ⟪ρ.E d c (J i (ρ.E q p a)), J i (⁅ρ.E q p, ρ.E d c⁆ a)⟫_ℂ := by
+    simp [lie_def, norm_sub_sq (𝕜 := ℂ)]
+    ring
+  simp only [mul_apply_eq_comp, h_expand, sum_add_distrib]
+  -- Add the two bounds, after moving the sum over `i` in `h_cross` inside.
+  have h_comm (f : I → n → n → ℝ) : ∑ i, ∑ p, ∑ q, f i p q = ∑ p, ∑ q, ∑ i, f i p q := by
+    rw [sum_comm]
+    exact sum_congr rfl fun p _ ↦ sum_comm
+  rw [h_comm, h_comm] at h_cross
+  refine (le_of_eq ?_).trans (add_le_add h_level h_cross)
+  simp only [← mul_sum]
+  push_cast
+  ring
+
 /-- Assume the inner product on `H` is invariant under 𝔲(diag ε) and the Casimir operator
 `ρ.casimirK 1` is bounded below by `l.casimirValue` (`New.IsUnitaryCasimirGe l ρ`). If a finite
 family `J i` detects step `k` of the filtration `ρ.filtration ε x` generated by `x`, in the sense of
@@ -702,7 +800,7 @@ theorem New.IsDetectingFamily.mul_E {n : Type} [Fintype n] [DecidableEq n] {H : 
   -- Each `ρ.E q p` lowers orthogonality to the steps of the filtration by one step.
   have h_lower {a : H} (ha : ∀ m < k + 1, a ∈ (ρ.filtration ε x m)ᗮ) (p q : n) :
       ∀ m < k, ρ.E q p a ∈ (ρ.filtration ε x m)ᗮ :=
-    fun m hm ↦ map_mem_orthogonal_filtration h (ha (m + 1) (by omega))
+    fun m _ ↦ map_mem_orthogonal_filtration h (ha (m + 1) (by omega))
   refine { isKInvariantForm := hJ.isKInvariantForm.mul_E h,
            apply_eq_zero := fun a ha ⟨p, q, i⟩ ↦
              hJ.apply_eq_zero (ρ.E q p a) (map_mem_orthogonal_filtration h ha) i,
@@ -722,35 +820,7 @@ theorem New.IsDetectingFamily.mul_E {n : Type} [Fintype n] [DecidableEq n] {H : 
       simp [h.inner_E_left,
         hJ.mem_orthogonal (ρ.E q p a) (h_lower ha p q) (fun i ↦ h_zero (p, q, i)) u hu]
     simp [filtration, ← inf_orthogonal, ← iInf_orthogonal, ha k k.lt_succ_self, h_image]
-  · -- The bound at level `k` for each `ρ.E q p a`, plus the cross-term bound for `a`.
-    have h_level :
-        ∑ p : n, ∑ q : n,
-            (l.casimirKValue l.lowestKType + 2 * k) * ∑ i : I, ‖J i (ρ.E q p a)‖ ^ 2 ≤
-          ∑ p : n, ∑ q : n, ∑ i : I, ∑ c : n, ∑ d : n with ε c = ε d,
-            (‖J i (ρ.E d c (ρ.E q p a))‖ ^ 2 - ‖⁅ρ.E d c, J i⁆ (ρ.E q p a)‖ ^ 2) :=
-      sum_mono fun p ↦ sum_mono fun q ↦ hJ.casimirK_bound (ρ.E q p a) (h_lower ha p q)
-    have h_cross :
-        ∑ i : I, ∑ p : n, ∑ q : n, 2 * ‖J i (ρ.E q p a)‖ ^ 2 ≤
-          ∑ i : I, ∑ p : n, ∑ q : n, ∑ c : n, ∑ d : n with ε c = ε d,
-            2 * re ⟪ρ.E d c (J i (ρ.E q p a)), J i (⁅ρ.E q p, ρ.E d c⁆ a)⟫_ℂ :=
-      sum_mono fun i ↦ hJ.cross_term_bound a (ha k k.lt_succ_self) i
-    -- Expand the square of `⁅E_dc, J_i E_qp⁆ a = ⁅E_dc, J_i⁆ (E_qp a) + J_i ⁅E_dc, E_qp⁆ a`.
-    have h_expand (i : I) (p q c d : n) :
-        ‖J i (ρ.E q p (ρ.E d c a))‖ ^ 2 - ‖⁅ρ.E d c, J i * ρ.E q p⁆ a‖ ^ 2 =
-          ‖J i (ρ.E d c (ρ.E q p a))‖ ^ 2 - ‖⁅ρ.E d c, J i⁆ (ρ.E q p a)‖ ^ 2 +
-            2 * re ⟪ρ.E d c (J i (ρ.E q p a)), J i (⁅ρ.E q p, ρ.E d c⁆ a)⟫_ℂ := by
-      simp [lie_def, norm_sub_sq (𝕜 := ℂ)]
-      ring
-    simp only [sum_prod_type, mul_apply_eq_comp, h_expand, sum_add_distrib]
-    -- Add the two bounds, after moving the sum over `i` in `h_cross` inside.
-    have h_comm (f : I → n → n → ℝ) : ∑ i, ∑ p, ∑ q, f i p q = ∑ p, ∑ q, ∑ i, f i p q := by
-      rw [sum_comm]
-      exact sum_congr rfl fun p _ ↦ sum_comm
-    rw [h_comm, h_comm] at h_cross
-    refine (le_of_eq ?_).trans (add_le_add h_level h_cross)
-    simp only [← mul_sum]
-    push_cast
-    ring
+  · simpa only [sum_prod_type] using casimirK_bound_mul_E hJ ha (h_lower ha)
 
 /-- Let `l` be a parameter for the signs `ε` with gap `500 n³ + A` (`l.HasLargeGap A`). Assume the
 inner product is invariant under 𝔲(diag ε) and the Casimir operator is bounded below by
@@ -896,8 +966,10 @@ theorem HCParam.IsKHighest.coeffMap_eq_zero [InnerProductSpace ℂ H] {ρ : GlMo
           simp only [decay, neg_mul, exp_le_one_iff, Left.neg_nonpos_iff]; positivity]
     -- `‖Y v‖ ≤ growth * (R + 1 + s) * ‖v‖`, and `R + 1 + s` is below `m * decay t`
     have h_deriv_lt : |D| * ‖ρ Y v‖ + 1 < (growth + 1) * (m * decay t) * (|D| * ‖v‖ + 1) := by
-      grw [hYv_le, ← h_lt, ← sub_nonneg]
-      simp only [growth]
+      have hYv1 : ‖ρ Y v‖ ≤ growth * (R + 1 + s) * ‖v‖ := by
+        simpa only [growth, mul_right_comm ((card n + 1 : ℝ) ^ 4)] using hYv_le
+      have : 0 ≤ growth := by positivity
+      grw [hYv1, ← h_lt, ← sub_nonneg]
       ring_nf
       positivity
     -- as `s < m` the induction hypothesis bounds `f_v' = f_{Y v}` below the barrier's derivative

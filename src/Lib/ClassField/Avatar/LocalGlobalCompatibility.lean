@@ -125,6 +125,35 @@ lemma New.GaloisRep.exists_eigenform_rank_one {E : Type} [Field E] [CMType E]
   filter_upwards [eventually_notMem_star_notMem 1 {v}] with u ⟨hu, hu_star, _⟩ hq
   exact ⟨isSplit_of_q_prime hq, hf_poly u _ hu hu_star⟩
 
+/-- Let `E` be a CM field with CM type `Φ`, `w` a split finite place of `E`, and `f` a nonzero
+rank-one automorphic form spherical at `w` with Hecke polynomial `Q`, associated to an algebraic
+Hecke character `θ₁` (`IsRankOneCharacter k f θ₁`). Let `r` be a 1-dimensional ℓ-adic
+representation of `Gal(Ω/E)` compatible with `f` at a place `A` of `Ω` over `w`. Then for
+`m = 0` or `1`, every `s ∈ Gal(Ω/E)` whose inverse is a Frobenius for `q^m` at `A`, and every
+`x ∈ E_w^×` of order `m`, the polynomial `X - ι(θ₁(x))` kills `s` at `A`. -/
+private lemma New.GaloisRep.polyKillsAt_of_isRankOneCharacter {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ]
+    {E : Type} [Field E] [EmbeddedNumberField E] [CMType E] {w : FinPlace E}
+    (hw : w.IsSplit) {k : InfinitePlace E → ℤ}
+    {f : Gf E (Fin 1) → WeylIndex (Fin 1) (0 : InfinitePlace E → ℕ → ℕ) → ℂ}
+    (hf_ne : f ≠ 0) {Q : ℂ[X]} (hQ : HasHeckePolyAt f w hw Q) {θ₁ : AlgHeckeChar E}
+    (hθ₁ : IsRankOneCharacter k f θ₁) {r : GalRep ℓ E (Fin 1)} {A : ValuationSubring Ω}
+    (h_compat : IsCompatibleAt (κ := (0, k)) f 1 w r A) {s : Gal(Ω/E)} {m : ℕ} (hm : m ≤ 1)
+    (hs : IsFrob A (w.q ^ m) s⁻¹) {x : (w.adicCompletion E)ˣ}
+    (hx_val : Valued.v x.val = .exp (-m)) :
+    PolyKillsAt r A s (X - C (ιℓ (θ₁.val.1 (locIdele w x)))) := by
+  obtain ⟨h_good, -, h_frob⟩ := h_compat
+  have h_inertia := (isGoodAt_iff.1 h_good).2
+  interval_cases m
+  · -- `s` is in the inertia group and the unit `x` fixes the spherical form `f`.
+    have hx_mem : ofSplitPlace hw (Matrix.GeneralLinearGroup.scalar (Fin 1) x) ∈
+        maxCompactAt (Fin 1) w := by simp [mem_intGL, mem_LocInt, hx_val]
+    simpa [hθ₁.apply_locIdele hw x (hQ.1 ⟨_, hx_mem⟩)] using h_inertia s (inv_mem_iff.1 hs)
+  · -- `s` is a geometric Frobenius and `θ₁ x = -t` is the root of the Hecke polynomial `X + t`.
+    obtain ⟨t, ht⟩ : ∃ t : ℂ, Q = X + C t :=
+      isMonicOfDegree_one_iff.1 (by simpa using hQ.isMonicOfDegree hf_ne)
+    simpa [hθ₁.apply_uniformizer hw x hx_val hQ, ht] using
+      h_frob hw Q hQ s (by rwa [pow_one] at hs)
+
 /-- Let `E` be a CM field containing a primitive root of unity of order `5040`, `θ` an algebraic
 Hecke character of `E` with infinity type `n`, and `w` a finite place of `E` that is split
 (`star w ≠ w`). Then the ℓ-adic avatar `r` of `θ`, taken through the chosen isomorphism
@@ -147,11 +176,9 @@ lemma New.GaloisRep.avatarCompatAt_of_isSplit {ℓ : ℕ} [ThePrime ℓ] [PadicI
     if inducedPrime σ = w then θ.val.2.toAdd σ else -θ.val.2.toAdd (star σ)
   obtain ⟨f, hf, P, h_eig, hP⟩ := exists_eigenform_rank_one hw (0, k ∘ Φ)
   obtain ⟨⟨r, hr⟩, h_local⟩ := sphericalCompat_of_odd odd_one w hf h_eig
-  obtain ⟨h_good, h_jump, h_frob⟩ : IsCompatibleAt (κ := (0, k ∘ Φ)) f 1 w r A :=
-    h_local hr hP.1 A hA
-  obtain ⟨h_fin, h_inertia⟩ :
-      IsFiniteTypeAt r A ∧ ∀ s ∈ inertiaGroup Gal(Ω/E) A, PolyKillsAt r A s (X - 1) :=
-    isGoodAt_iff.1 h_good
+  have h_compat : IsCompatibleAt (κ := (0, k ∘ Φ)) f 1 w r A := h_local hr hP.1 A hA
+  have ⟨h_good, h_jump, _⟩ := h_compat
+  have h_fin : IsFiniteTypeAt r A := (isGoodAt_iff.1 h_good).1
   -- `det r` is the avatar of a character `θ₁` whose type at `Φ v` and its conjugate is `± k (Φ v)`
   -- and whose values at `w` are read off from `f`.
   obtain ⟨θ₁, hθ₁, h_det⟩ : ∃ θ₁ : AlgHeckeChar E, IsRankOneCharacter (k ∘ Φ) f θ₁ ∧
@@ -181,19 +208,10 @@ lemma New.GaloisRep.avatarCompatAt_of_isSplit {ℓ : ℕ} [ThePrime ℓ] [PadicI
       simp [h_jumps, sub_eq_add_neg]
     simpa only [HasJumpsAt, h_add] using twist_jump h_jump quot_jump
   obtain ⟨x, hx_val, hx_art, hx_poly⟩ := quot_poly s m hm hs
-  suffices h_kill : PolyKillsAt r A s (X - C (ιℓ (θ₁.val.1 (locIdele w x)))) from
-    ⟨x, hx_val, hx_art, twist_poly
-      (h_kill.of_dvd (by simp [dvd_iff_isRoot, AlgHeckeChar.character])) hx_poly⟩
-  interval_cases m
-  · -- `s` is in the inertia group and the unit `x` fixes the spherical form `f`.
-    have hx_mem : ofSplitPlace hw (Matrix.GeneralLinearGroup.scalar (Fin 1) x) ∈
-        maxCompactAt (Fin 1) w := by simp [mem_intGL, mem_LocInt, hx_val]
-    simpa [hθ₁.apply_locIdele hw x (hP.1 ⟨_, hx_mem⟩)] using h_inertia s (inv_mem_iff.1 hs)
-  · -- `s` is a geometric Frobenius and `θ₁ x = -t` is the root of the Hecke polynomial `X + t`.
-    obtain ⟨t, ht⟩ : ∃ t : ℂ, P w = X + C t :=
-      isMonicOfDegree_one_iff.1 (by simpa using hP.isMonicOfDegree h_eig.1)
-    simpa [hθ₁.apply_uniformizer hw x hx_val hP, ht] using
-      h_frob hw (P w) hP s (by rwa [pow_one] at hs)
+  have h_kill : PolyKillsAt r A s (X - C (ιℓ (θ₁.val.1 (locIdele w x)))) :=
+    New.GaloisRep.polyKillsAt_of_isRankOneCharacter hw h_eig.1 hP hθ₁ h_compat hm hs hx_val
+  exact ⟨x, hx_val, hx_art, twist_poly
+    (h_kill.of_dvd (by simp [dvd_iff_isRoot, AlgHeckeChar.character])) hx_poly⟩
 
 /-- Let `E` be a CM field containing a primitive root of unity of order `5040`, and `θ` an algebraic
 Hecke character of `E` with infinity type `n`. Then at every finite place `w` the ℓ-adic avatar `r`
