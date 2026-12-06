@@ -855,6 +855,22 @@ private lemma hookNumber_smul_stackedDetProdCoords_mem_range (j : D.LiftIndex) (
   change H • stackedDetProdCoords j i Y l ∈ (map A.subtype).range
   simpa [← diagonal_intCast] using h_mem
 
+/-- For a finite family of weights `κ : ι → ℕ → ℕ` and a bound `N : ℕ`, the hook number of the
+complementary weights `h ↦ κ τ (N - h)` at `N` is at most `(d ^ d) ^ 3`, where
+`d = ∑ τ : ι, ∑ h ∈ range N, (N - h) * κ τ h`. -/
+private lemma hookNumber_rev_le {ι : Type} [Fintype ι] (κ : ι → ℕ → ℕ) (N : ℕ) :
+    let d : ℕ := ∑ τ : ι, ∑ h ∈ range N, (N - h) * κ τ h
+    hookNumber (fun τ h ↦ κ τ (N - h)) (fun _ ↦ N) ≤ (d ^ d) ^ 3 := by
+  -- Count the boxes at each place, reversing the order of summation.
+  refine hookNumber_le (sum_mono fun τ ↦ ?_)
+  calc
+    _ ≤ ∑ h ∈ range (N + 1), h * κ τ (N - h) := by
+      grw [range_mono le_self_add]
+    _ = ∑ h ∈ range (N + 1), (N - h) * κ τ (N - (N - h)) := by
+      rw [← sum_flip]
+    _ ≤ ∑ h ∈ range N, (N - h) * κ τ h := by
+      grind only [sum_range_succ]
+
 /-- There are a degree `d`, at most `10 m + 1` times the number of determinants over the infinite
 places `D.Φ` of the CM field `D.E`, and an integer `0 < H ≤ (d ^ d) ^ 3`, both independent of `i`
 and `Y`, such that every `H • stackedDetProdCoords j i Y l` is homogeneous of degree `d` and has its
@@ -879,16 +895,7 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
   have hd_le : d ≤ (10 * D.m + 1) * ∑ τ : D.Φ, card (DetIndex j τ) := by
     simp only [↓card_detIndex_eq_sum, mul_sum]
     exact sum_le_sum fun τ _ ↦ sum_le_sum fun h _ ↦ h_factor τ h
-  have hH_le : H ≤ (d ^ d) ^ 3 := by
-    -- Count the boxes at each place, reversing the order of summation.
-    refine hookNumber_le (sum_mono fun τ ↦ ?_)
-    calc
-      _ ≤ ∑ h ∈ range (N + 1), h * κ τ (N - h) := by
-        grw [range_mono le_self_add]
-      _ = ∑ h ∈ range (N + 1), (N - h) * κ τ (N - (N - h)) := by
-        rw [← sum_flip]
-      _ ≤ ∑ h ∈ range N, (N - h) * κ τ h := by
-        grind only [sum_range_succ]
+  have hH_le : H ≤ (d ^ d) ^ 3 := hookNumber_rev_le κ N
   refine ⟨d, hd_le, H, hookNumber_pos, hH_le, fun i Y l ↦ ⟨fun c hc ↦ ?_, fun _ hA ↦ ?_⟩⟩
   · -- Homogeneity.
     rw [map_zsmul, aeval_smul_X_stackedDetProdCoords j i Y l hc, smul_comm]
