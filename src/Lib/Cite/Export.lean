@@ -23,7 +23,9 @@ An annotation says that a declaration formalizes a place of a work.
   address of its DOI, arXiv identifier, zbMATH number or MathSciNet number; an arXiv identifier
   with a version, such as `2101.00001v2`, then gives the end's `version`, here `v2`. The CSL-JSON
   fields are the BibTeX ones without their braces: LaTeX in them, such as the accent in
-  `P\'eriodes`, is kept as it is written.
+  `P\'eriodes`, is kept as it is written. The entry's `edition`, `address` and `note` are the
+  item's `edition`, `publisher-place` and `note`, so a note that says which copy of the work
+  was read is exported with it.
 * The place is the locator. It is the subject's `title`, and its `location` under the profile
   `numberedItem`, whose `label` is the place as the work prints it, such as `Theorem 14`, and
   whose `part` narrows it: a locator that ends with a part, as `Theorem 14 (a)` does, gives both.
@@ -188,7 +190,10 @@ def BibEntry.csl (e : BibEntry) : Json :=
     opt "volume" ((e.field? "volume").map squash) ++
     opt (cslNumber e.type) ((e.field? "number").map squash) ++
     opt "page" ((e.field? "pages").map fun p => (squash p).replace "--" "–") ++
+    opt "edition" ((e.field? "edition").map fun t => squash (unbrace t)) ++
     opt "publisher" ((e.field? "publisher").map fun t => squash (unbrace t)) ++
+    opt "publisher-place" ((e.field? "address").map fun t => squash (unbrace t)) ++
+    opt "note" ((e.field? "note").map fun t => squash (unbrace t)) ++
     opt "issued" (year.map fun y => json% { "date-parts" : [[$(y.toNat!)]] }) ++
     opt "DOI" (e.identifier? "doi") ++
     opt "URL" ((e.field? "url").map squash)
