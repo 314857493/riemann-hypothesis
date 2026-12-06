@@ -352,7 +352,7 @@ private lemma exists_isNonvanishingIndex_of_hasPeakCharts {S : Scheme}
 point produces a point `t : Spec (.of K) ⟶ C.scheme.left` over an algebraically closed field `K` to
 which `z` specialises, such that `C.coordBundle` cuts out a closed subset with ranks `thetaRanks`
 and has peak charts at `t`. -/
-private lemma exists_residuePoint_isCutOutAt_and_hasPeakCharts [IsLocallyNoetherian C.scheme.left]
+private lemma exists_residuePoint_isCutOutAt_and_hasPeakCharts
     (hR_good : IsGoodOver D R) (h_dense : IsDenseFamily fun i : κ ↦ C.complexPoint (j i))
     (h_base : ∀ (b : B) (c : 𝓞 E),
       (Spec.preimage (C.complexPoint b ≫ C.toIntegers)).hom c = Φ v₀ c.val)
