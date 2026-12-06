@@ -366,6 +366,7 @@ lemma schur_orthogonality (e : Φ → ℤ) (f : (WeylIndex n κ → ℂ) →ₗ[
         h_mean (f ∘ₗ toLin'.toLinearMap.flip b)
     _ = _ := by simp [hz, inv_mul_eq_div, -Fintype.card_pi]
 
+omit [DecidableEq n] in
 /-- For integer labels `l w : n → ℤ` of the rows at each place `w`, `highestVector κ l` is the
 complex evaluation vector of weight `κ` at the array whose block `w` has entry 1 in row `a` exactly
 at column `#{j : l w j > l w a}`, and 0 elsewhere. If each `l w` is injective, this highest vector
@@ -373,6 +374,7 @@ v⁺ is a unit vector for `gramForm`, the form `(ξ, η) ↦ ξ* G η` with `G` 
 ⟨v⁺, v⁺⟩ = 1. -/
 lemma gramForm_highestVector_self (hl : ∀ w : Φ, (l w).Injective) :
     gramForm (highestVector κ l) (highestVector κ l) = 1 := by
+  classical
   -- The highest vector is the evaluation at a permutation array, and these have norm one.
   choose p hp using fun w : Φ ↦ exists_equiv_decreasingPosition (hl w)
   simp [← coe_weylNormSq, highestVector, hp, weylNormSq_weylEval_permArray, gramForm_apply]
