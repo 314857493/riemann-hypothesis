@@ -859,16 +859,15 @@ lemma besselHaar₀_homogeneousBall_add_le {t : ℝ} (ht : 0 < t) :
   -- The radius grows by the factor `1 + 1 / r ^ 2`, and the exponent `d` is at most `r ^ 2`.
   set d : ℕ := 2 * 𝔰.ϱ * (𝔰.k + 𝔰.ϱ) with hd_def
   have hd : d ≤ 𝔰.r ^ 2 := by
-    rw [hd_def, show 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) by simp]
+    rw [hd_def, 𝔰.r_eq]
     nlinarith
-  have h_factor : ((𝔰.r ^ 2 : ℝ)⁻¹ + 1) ^ d ≤ 3 :=
-    calc ((𝔰.r ^ 2 : ℝ)⁻¹ + 1) ^ d ≤ Real.exp (d * (𝔰.r ^ 2 : ℝ)⁻¹) := by
-          grw [Real.add_one_le_exp, Real.exp_natCast_mul]
-      _ ≤ Real.exp 1 := Real.exp_le_exp.2 (mul_inv_le_one_of_le₀ (mod_cast hd) (by positivity))
-      _ ≤ 3 := Real.exp_one_lt_three.le
+  have h_factor : (1 + 1 / (𝔰.r ^ 2 : ℝ)) ^ d ≤ 3 := by
+    grw [hd, ← Nat.cast_pow]
+    · exact (Real.one_add_div_pow_le_exp (by bound)).trans Real.exp_one_lt_three.le
+    · exact le_add_of_nonneg_right (by positivity)
   rw [besselHaar₀_homogeneousBall (by positivity),
     besselHaar₀_homogeneousBall (ρ := 𝔰.r ^ 2 * t) (by positivity), ← mul_assoc]
-  grw [show 𝔰.r ^ 2 * t + t = ((𝔰.r ^ 2 : ℝ)⁻¹ + 1) * (𝔰.r ^ 2 * t) by field, mul_pow, h_factor,
+  grw [show 𝔰.r ^ 2 * t + t = (1 + 1 / (𝔰.r ^ 2 : ℝ)) * (𝔰.r ^ 2 * t) by field, mul_pow, h_factor,
     ENNReal.ofReal_mul zero_le_three, ENNReal.ofReal_ofNat]
 
 open scoped Pointwise in
