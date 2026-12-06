@@ -279,14 +279,17 @@ private lemma exists_norm_fourier_smul_coherent_le {d : EuclideanSpace ℂ p →
     (d_smooth : ContDiff ℝ ∞ d) (d_supp : HasCompactSupport d)
     {A : EuclideanSpace ℂ p → (ι → ℂ) →L[ℝ] ι' → ℂ} (A_smooth : ContDiff ℝ ∞ A)
     (k : EuclideanSpace ℂ p →L[ℂ] WithLp ⊤ (ι' → ℂ)) (N r r' : ℕ) :
+    let m : ℕ := 2 * (r' + ⌈‖k‖⌉₊ * N) + (r + N)
     ∃ C : ℝ, ∀ (c : ℂ) (y : ι → ℂ) (b : EuclideanSpace ℂ p) (w : ι' → ℂ),
       (1 + ‖k b‖) ^ N * (1 + ‖w‖) ^ N *
           ‖FourierTransform.fourier
             (fun x : EuclideanSpace ℂ p ↦
               d x • c • (realHeisenbergOp (A x y) vacVector : fockSpace ε')) b w‖ ≤
-        |C| * (1 + ‖y‖) ^ (2 * (r' + ⌈‖k‖⌉₊ * N) + (r + N)) * ‖c‖ *
+        |C| * (1 + ‖y‖) ^ m * ‖c‖ *
           ((1 + ‖b‖) ^ r')⁻¹ * ((1 + ‖w‖) ^ r)⁻¹ := by
+  intro m
   let M : ℕ := r' + ⌈‖k‖⌉₊ * N
+  -- Non-stationary phase bounds the Fourier transform of the values of the coherent states.
   obtain ⟨C, hC⟩ := exists_norm_fourier_coherent_le (ε' := ε') d_smooth d_supp A_smooth M (r + N)
   refine ⟨C, fun c y b w ↦ ?_⟩
   let f : ℂ := FourierTransform.fourier
@@ -326,10 +329,11 @@ lemma lintegral_fockMoment_realHeisenbergOp_fourier_ne_top {d : EuclideanSpace �
   -- The weights `(1 + ‖w‖) ^ (-r)` and `(1 + ‖b‖) ^ (-r')` are integrable.
   obtain ⟨r, int_w⟩ : (normalizedVolume ι').HasTemperateGrowth := inferInstance
   obtain ⟨r', int_b⟩ : (volume : Measure (EuclideanSpace ℂ p)).HasTemperateGrowth := inferInstance
-  let m : ℕ := 2 * (r' + ⌈‖k‖⌉₊ * N) + (r + N)
-  -- Pointwise bound for the integrand of `(1 + ‖k b‖) ^ N * fockMoment N (Ĝ y b)`.
-  obtain ⟨C, h_point⟩ :=
+  -- Pointwise bound for the integrand of `(1 + ‖k b‖) ^ N` times the `N`-th Fock moment.
+  have h_bound :=
     exists_norm_fourier_smul_coherent_le (ε' := ε') d_smooth d_supp A_smooth k N r r'
+  extract_lets m at h_bound
+  obtain ⟨C, h_point⟩ := h_bound
   -- The right side of `h_point` (with `C`) is integrable in `((y, b), w)`, since `ξ` is a Schwartz
   -- vector and the weights are integrable; it dominates the integrand.
   have int_y : Integrable (fun y : ι → ℂ ↦ ((1 + ‖y‖ₑ) ^ m * ‖ξ y‖ₑ).toReal) (normalizedVolume ι) :=
