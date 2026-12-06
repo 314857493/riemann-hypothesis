@@ -394,6 +394,8 @@ lemma IsUniformizer.ordRat_eq_one (L : IsLocalGalois Γ k A) {π : kˣ} (h : IsU
       valuationVia k A π := rfl
   simpa using (h.valuation_pow_eq_zpow_iff_mul_ordRat_eq L 1 1).mp (by simpa using h_val)
 
+/-- Obtains a uniformizer of `k` for `A` from `L.isDiscreteValuationRing` (an irreducible
+element of `A ∩ k`), used to normalize `ordRat` and compare local extensions. -/
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
