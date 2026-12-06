@@ -1065,11 +1065,13 @@ lemma thetaCoord_vector_ne_zero (z : V) : (x.thetaCoord · z) ≠ 0 := by
   -- Some theta function of degree `D.paddedNorm` does not vanish at `z`; by `formSpan_eq_normBall`
   -- it lies in the span of degree-`D.paddedNorm` monomials in `x.thetaCoord`, contradiction.
   intro h_zero
+  have hθ := x.thetaCoord_mem_thetaSpace 0
+  have hθ_ne := x.thetaCoord_ne_zero 0
   obtain ⟨f, hf, hfz⟩ :=
-    x.isAppellHumbert_periodLattice.exists_mem_thetaSpace_nsmul_apply_ne_zero z D.paddedNorm
-      x.hasGoodReduction_one.one_lt
+    x.isAppellHumbert_periodLattice.exists_mem_thetaSpace_nsmul_apply_ne_zero_of_ne_zero
+      hθ hθ_ne z D.paddedNorm x.hasGoodReduction_one.one_lt
   obtain ⟨c, f₀, h_ball, rfl, -⟩ := (x.hasGoodReduction_one.pow 1).exists_eq_smul_normBall
-    (pow (x.thetaCoord_mem_thetaSpace 0) (D.paddedNorm ^ 1)) (by simp [thetaCoord_ne_zero])
+    (pow hθ (D.paddedNorm ^ 1)) (by simp [hθ_ne])
     (g := f) (by simpa using hf)
   rw [← x.formSpan_eq_normBall 1 x.hasGoodReduction_one] at h_ball
   set ev := mapHom (Pi.evalAlgHom (1 : Valuation ℂ NNReal).valuationSubring (fun _ : V ↦ ℂ) z)
