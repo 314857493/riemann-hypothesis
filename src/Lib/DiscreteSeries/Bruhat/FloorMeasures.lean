@@ -937,15 +937,17 @@ lemma ae_ascConv_mem_unipotentBelow :
 
 omit [DecidableEq ι] in
 /-- Expand `‖∫ w, ψ (ξ * v* · w) * f w‖² * ∏ i, G (v i)` as a double integral over `(w, w')`. -/
-private lemma Place.norm_integral_psi_mul_sq_mul_prod_eq (ξ : A) (G : A → ℝ) (f : (ι → A) → ℂ)
+private lemma Place.norm_integral_psi_mul_sq_mul_prod_eq {ξ : A} {G : A → ℝ} {f : (ι → A) → ℂ}
+    {g : (ι → A) → (ι → A) × (ι → A) → ℂ}
+    (hg : ∀ v x, g v x =
+      P.ψ (ξ * star v ⬝ᵥ (x.2 - x.1)) * ((∏ i, G (v i)) * (star (f x.1) * f x.2)))
     (v : ι → A) :
     (‖∫ w : ι → A, P.ψ (ξ * star v ⬝ᵥ w) * f w‖ ^ 2 * ∏ i : ι, G (v i) : ℂ) =
-      ∫ x : (ι → A) × (ι → A),
-        P.ψ (ξ * star v ⬝ᵥ (x.2 - x.1)) * ((∏ i, G (v i)) * (star (f x.1) * f x.2)) := by
+      ∫ x : (ι → A) × (ι → A), g v x := by
   push_cast
   rw [← Complex.conj_mul', ← integral_conj, ← integral_prod_mul, ← integral_mul_const]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp [mul_sub, P.ψ.map_sub_eq_div, division_def, Complex.inv_eq_conj]
+  simp [hg, mul_sub, P.ψ.map_sub_eq_div, division_def, Complex.inv_eq_conj]
   ring
 
 omit [DecidableEq ι] in
@@ -989,10 +991,9 @@ lemma Place.lintegral_damped_fourier_le (ξ : A) {G : A → ℝ} (hG : Continuou
         (Place.lintegral_enorm_mul_comp_add_right_le hf z)
   have h_nonneg (v : ι → A) :
       (‖∫ x : (ι → A) × (ι → A), g v x‖ : ℂ) = ∫ x : (ι → A) × (ι → A), g v x := by
-    dsimp only [g]
-    rw [← Place.norm_integral_psi_mul_sq_mul_prod_eq]
+    rw [← Place.norm_integral_psi_mul_sq_mul_prod_eq (fun _ _ ↦ rfl)]
     simp [abs_of_nonneg (hG_pos _)]
-  simp only [Place.norm_integral_psi_mul_sq_mul_prod_eq]
+  simp only [Place.norm_integral_psi_mul_sq_mul_prod_eq (g := g) (fun _ _ ↦ rfl)]
   calc ∫⁻ v, ‖∫ x, g v x‖ₑ
     _ ≤ ‖∫ v, ∫ x, g v x‖ₑ := by
       -- The inner integrals are non-negative reals.
