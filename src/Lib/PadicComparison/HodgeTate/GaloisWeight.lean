@@ -213,10 +213,15 @@ private lemma mapThickening_twist {c d : PadicTest (p := p)} (u : c ⟶ d) :
   exact Ideal.Quotient.mk_surjective.forall.2 fun y ↦
     (h_can u y).trans (h_can ((PadicTest.twist g).map u) y).symm
 
+/-- The pair algebra functor `pairAlg` viewed as taking values in `E`-algebras. -/
+private abbrev pairAlgE (k E : Type) [Field k] [EmbeddedInQpBar p k] [Field E] [Algebra E k] :
+    HodgeTatePair (p := p) (k := k) ⥤ CommAlg E :=
+  pairAlg ⋙ restrictAlg E k
+
 /-- When `g` fixes `E` and `t : k` maps to `χ(g⁻¹)`, any natural `E`-algebra map `S` from the
 square-zero extension functor to its `g`-twist that fixes the base ring and scales the module by
-`t` lifts via the identity on `thickeningOver` to a natural transformation `T` from
-`pairAlg ⋙ restrictAlg E k` to its `g`-twist. -/
+`t` lifts via the identity on `thickeningOver` to a natural transformation `T` from `pairAlgE k E`
+to its `g`-twist. -/
 private lemma exists_pairAlg_galTwist_natTrans
     (hg : ∀ z : E, g (algebraMap k (PadicAlgCl p) (algebraMap E k z)) =
       algebraMap k (PadicAlgCl p) (algebraMap E k z))
@@ -230,19 +235,18 @@ private lemma exists_pairAlg_galTwist_natTrans
       (r : TrivSqZeroExt X.GenericRing (Fin X.rank → X.GenericRing)), (S X r).fst = r.fst)
     (hS_snd : ∀ (X : HodgeTatePair)
       (r : TrivSqZeroExt X.GenericRing (Fin X.rank → X.GenericRing)), (S X r).snd = t • r.snd) :
-    let A : HodgeTatePair ⥤ CommAlg E := pairAlg ⋙ restrictAlg E k
-    ∃ T : A ⟶ galTwist g ⋙ A,
-      ∀ (X : HodgeTatePair) (x : A.obj X), (T X x).val.snd = S X x.val.snd := by
-  intro A
+    ∃ T : pairAlgE k E ⟶ galTwist g ⋙ pairAlgE k E,
+      ∀ (X : HodgeTatePair) (x : (pairAlgE k E).obj X), (T X x).val.snd = S X x.val.snd := by
   -- The components of `T`: the identity on `thickeningOver` and `S` on the square-zero extension.
   -- They are `E`-linear because `g` fixes `E`.
-  let T₀ (X : HodgeTatePair) : A.obj X ⟶ (galTwist g ⋙ A).obj X := CommAlg.homOfRingHom
-    ((RingHom.prodMap (.id _) (S X).hom.toRingHom).restrict _ _ fun _ hx ↦
-      hx.trans (hS_fst X _).symm) fun z ↦
-      Subtype.ext (Prod.ext ((congrArg _ (hg z).symm).trans (DFunLike.congr_fun
-        (PadicTest.uniqueLift_comp_eq_uniqueLift_twist g X.test) _)) ((S X).hom.commutes' z))
+  let T₀ (X : HodgeTatePair) : (pairAlgE k E).obj X ⟶ (galTwist g ⋙ pairAlgE k E).obj X :=
+    CommAlg.homOfRingHom
+      ((RingHom.prodMap (.id _) (S X).hom.toRingHom).restrict _ _ fun _ hx ↦
+        hx.trans (hS_fst X _).symm) fun z ↦
+        Subtype.ext (Prod.ext ((congrArg _ (hg z).symm).trans (DFunLike.congr_fun
+          (PadicTest.uniqueLift_comp_eq_uniqueLift_twist g X.test) _)) ((S X).hom.commutes' z))
   have h_nat (X Y : HodgeTatePair) (f : X ⟶ Y) :
-      A.map f ≫ T₀ Y = T₀ X ≫ (galTwist g ⋙ A).map f := by
+      (pairAlgE k E).map f ≫ T₀ Y = T₀ X ≫ (galTwist g ⋙ pairAlgE k E).map f := by
     -- The factor `t` from `hS_snd` is the factor `cyclotomicGp g⁻¹` by which the twist changes
     -- `mulMu` (`thickeningOver.mulMu_twist`).
     have h_scal (m : Fin X.rank → X.GenericRing) :
@@ -264,12 +268,12 @@ private lemma exists_pairAlg_galTwist_natTrans
 whenever `T` agrees with `τ` on the base ring component of `pairAlg`. -/
 private lemma restrictToPairs_pull_galTwist {N : AbFunctor (CommAlg E)} {n : ℕ}
     (τ : genericOver ⋙ restrictAlg E k ⟶ PadicTest.twist g ⋙ genericOver ⋙ restrictAlg E k)
-    (T : pairAlg ⋙ restrictAlg E k ⟶ galTwist g ⋙ pairAlg ⋙ restrictAlg E k)
-    (hT : ∀ (X : HodgeTatePair) (z : (pairAlg ⋙ restrictAlg E k).obj X),
+    (T : pairAlgE k E ⟶ galTwist g ⋙ pairAlgE k E)
+    (hT : ∀ (X : HodgeTatePair) (z : (pairAlgE k E).obj X),
       (T X z).val.snd.fst = τ X.test z.val.snd.fst)
     (ξ : H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n) :
-    let A : HodgeTatePair ⥤ CommAlg E := pairAlg ⋙ restrictAlg E k
-    let α : TotalH (A ⋙ N) (galTwist g ⋙ A ⋙ N) := homClass (whiskerRight T N)
+    let α : TotalH (pairAlgE k E ⋙ N) (galTwist g ⋙ pairAlgE k E ⋙ N) :=
+      homClass (whiskerRight T N)
     let β : TotalH (galTwist g ⋙ scalarCoeff) scalarCoeff :=
       homClass (toTest.whiskerLeft (twistGenericCoeff g))
     restrictToPairs
@@ -277,7 +281,7 @@ private lemma restrictToPairs_pull_galTwist {N : AbFunctor (CommAlg E)} {n : ℕ
           H (genericOver ⋙ restrictAlg E k ⋙ N) genericCoeff n) =
       TotalH.comp α
         (TotalH.comp (TotalH.map (restrictAlong (galTwist g)) (restrictToPairs ξ)) β) := by
-  intro A α β
+  intro α β
   -- The classes live over `(restrictAlong F).obj G` on one side and `F ⋙ G` on the other,
   -- which agree only up to unfolding, so `M` is given and the lemmas are applied by unification
   refine .trans ?_ ((pullbackAlong_of _).symm.trans (congrArg _
@@ -325,12 +329,12 @@ theorem hodgeTateMap_galois_twist
   let S : (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt ⟶
       galTwist g ⋙ (toHodgeTest ⋙ φ) ⋙ HodgeTest.sqZeroExt :=
     whiskerRight σ HodgeTest.sqZeroExt
-  let A : HodgeTatePair ⥤ CommAlg E := pairAlg ⋙ restrictAlg E k
   obtain ⟨T, hT⟩ := exists_pairAlg_galTwist_natTrans hg ht (S := S) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
-  let y : H (A ⋙ N) (toHodgeTest ⋙ hodgeCoeff) q :=
+  let y : H (pairAlgE k E ⋙ N) (toHodgeTest ⋙ hodgeCoeff) q :=
     (Comparison.restrict toHodgeTest _).pull (whiskerRight toSqZero (restrictAlg E k ⋙ N)) q
       x.baseChange
-  let α : TotalH (A ⋙ N) (galTwist g ⋙ A ⋙ N) := homClass (whiskerRight T N)
+  let α : TotalH (pairAlgE k E ⋙ N) (galTwist g ⋙ pairAlgE k E ⋙ N) :=
+    homClass (whiskerRight T N)
   let β : TotalH (galTwist g ⋙ scalarCoeff) scalarCoeff :=
     homClass (toTest.whiskerLeft (twistGenericCoeff g))
   let u : TotalH (galTwist g ⋙ formCoeff) scalarCoeff :=
