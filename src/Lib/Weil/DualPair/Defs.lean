@@ -625,6 +625,27 @@ lemma rho_star_idem_smul_projOn {s : n → ℤˣ} (V : Space E n s) (f : 𝒮 V)
         (V.schrodingerOp_schrodingerAct_boxIndicator 𝔪.isConjDisjoint_places _ f).symm
     _ = _ := by rw [IsSchwartzBruhat.schrodingerAct_star_idem_smul 𝔪.isConjDisjoint_places]
 
+omit [DecidableEq n] in
+/-- The lift of the character `x ↦ 𝔪.primAddChar (x ⬝ᵥ 𝔪.reduction ∘ u)` to `n → 𝔸f E` is the
+adelic character `selfDualAddChar E ((𝔪.generator⁻¹ • u) ⬝ᵥ idem 𝔪.places • x)` times
+`boxIndicator n 𝔪.places x`. -/
+private lemma liftFn_primAddChar_dotProduct (u : n → Ô E) :
+    (𝔪.liftFn fun x : n → 𝔪.ResidueRing ↦ 𝔪.primAddChar (x ⬝ᵥ 𝔪.reduction ∘ u)) =
+      fun x : n → 𝔸f E ↦
+        selfDualAddChar E ((𝔪.generator⁻¹.val • (↑) ∘ u) ⬝ᵥ idem 𝔪.places • x) *
+          boxIndicator n 𝔪.places x := by
+  ext x
+  by_cases hx : ∀ i : n, idem 𝔪.places * x i ∈ Ô E
+  · have h_dot : (fun i : n ↦ 𝔪.reduction ⟨idem 𝔪.places * x i, hx i⟩) ⬝ᵥ 𝔪.reduction ∘ u =
+        𝔪.reduction (∑ i : n, ⟨idem 𝔪.places * x i, hx i⟩ * u i) := by
+      simp [dotProduct]
+    have h_arg : 𝔪.generator⁻¹.val * ↑(∑ i : n, (⟨idem 𝔪.places * x i, hx i⟩ * u i : Ô E)) =
+        (𝔪.generator⁻¹.val • (↑) ∘ u : n → 𝔸f E) ⬝ᵥ idem 𝔪.places • x := by
+      simp [dotProduct, mul_sum, mul_assoc, mul_comm, mul_left_comm]
+    rw [liftFn_apply, dite_eq_left hx, h_dot, primAddChar_reduction, h_arg, boxIndicator_apply,
+      ite_eq_left (mem_integralBox.2 hx), mul_one]
+  · simp [liftFn_apply, hx, mem_integralBox]
+
 /-- Let `u` be an integral vector, and let `Ψ x = ψ′(x ⬝ᵥ (u mod 𝔪))`, where ψ′(x mod 𝔪) = ψ₀(t⁻¹x)
 is `𝔪.primAddChar` and `t = 𝔪.generator`. Then the operator `V.schrodingerOp` on 𝒮(V) attached to
 the lift `𝔪.liftFn Ψ` sends `f` to `V.ϱ` applied to `V.projOn 𝔪.places f`. Here `V.ϱ` is taken at
@@ -637,23 +658,9 @@ lemma schrodingerOp_char_eq_translate_projOn {s : n → ℤˣ} (V : Space E n s)
     V.schrodingerOp 𝔪.places (𝔪.liftFn fun x : n → 𝔪.ResidueRing ↦
       𝔪.primAddChar (x ⬝ᵥ 𝔪.reduction ∘ u)) f =
       V.ϱ (finVec (star (idem 𝔪.places • 𝔪.generator⁻¹.val • (↑) ∘ u))) (V.projOn 𝔪.places f) := by
-  -- the lift of the character is an adelic character times the box function
-  have h_lift : (𝔪.liftFn fun x ↦ 𝔪.primAddChar (x ⬝ᵥ 𝔪.reduction ∘ u)) =
-      fun x : n → 𝔸f E ↦ selfDualAddChar E ((𝔪.generator⁻¹.val • (↑) ∘ u) ⬝ᵥ idem 𝔪.places • x) *
-        boxIndicator n 𝔪.places x := by
-    ext x
-    by_cases hx : ∀ i : n, idem 𝔪.places * x i ∈ Ô E
-    · have h_dot : (fun i : n ↦ 𝔪.reduction ⟨idem 𝔪.places * x i, hx i⟩) ⬝ᵥ 𝔪.reduction ∘ u =
-          𝔪.reduction (∑ i : n, ⟨idem 𝔪.places * x i, hx i⟩ * u i) := by
-        simp [dotProduct]
-      have h_arg : 𝔪.generator⁻¹.val * ↑(∑ i : n, (⟨idem 𝔪.places * x i, hx i⟩ * u i : Ô E)) =
-          (𝔪.generator⁻¹.val • (↑) ∘ u : n → 𝔸f E) ⬝ᵥ idem 𝔪.places • x := by
-        simp [dotProduct, mul_sum, mul_assoc, mul_comm, mul_left_comm]
-      rw [liftFn_apply, dite_eq_left hx, h_dot, primAddChar_reduction, h_arg, boxIndicator_apply,
-        ite_eq_left (mem_integralBox.2 hx), mul_one]
-    · simp [liftFn_apply, hx, mem_integralBox]
-  -- a translation above the conjugate places multiplies the box function by the character
-  rw [h_lift, star_smul, 𝔪.rho_star_idem_smul_projOn V, star_star]
+  -- The lift of the character is an adelic character times the box function, and a translation
+  -- above the conjugate places multiplies the box function by the character.
+  rw [liftFn_primAddChar_dotProduct, star_smul, 𝔪.rho_star_idem_smul_projOn V, star_star]
 
 /-- The operator named by the indicator of a class `a` modulo `𝔪` is a weighted mean of translates.
 Choose for every class `b` of vectors modulo `𝔪` an integral vector `u b` in it, and let `y b` be
