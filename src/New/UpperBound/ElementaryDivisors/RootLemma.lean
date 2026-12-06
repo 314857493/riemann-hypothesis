@@ -912,6 +912,26 @@ lemma pow_dvd_coeff_mergedCoeff {T : FrobeniusCycle N W R} {D : T.RootAt k} {c :
       nsmul_eq_mul] using hp (mapDomain D.merge α) (single () j)
   exact (pow_dvd_pow T.sqrtPrime (lt_ceil.2 hj)).trans h_coeff
 
+/-- Merging `D.varY D.letter` into `D.varX D.letter` shifts the `D.varY D.letter`-coordinate of
+`γ` onto `D.varX D.letter`:
+`mapDomain D.merge γ + single (D.varY D.letter) (γ (D.varY D.letter)) =
+  γ + single (D.varX D.letter) (γ (D.varY D.letter))`. -/
+private lemma mapDomain_merge_add_single_varY {T : FrobeniusCycle N W R} (D : T.RootAt k)
+    (γ : Fin k × ZMod N →₀ ℕ) :
+    mapDomain D.merge γ + single (D.varY D.letter) (γ (D.varY D.letter)) =
+      γ + single (D.varX D.letter) (γ (D.varY D.letter)) := by
+  induction γ using induction_linear with
+  | zero => simp only [mapDomain_zero, Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_zero,
+      add_zero]
+  | add γ γ' hγ hγ' =>
+    simp only [mapDomain_add, Finsupp.add_apply, Finsupp.single_add]
+    rw [add_add_add_comm, hγ, hγ', add_add_add_comm]
+  | single z n =>
+    by_cases hz : z = D.varY D.letter
+    · simp only [hz, merge, mapDomain_single, ↓reduceIte, single_eq_same, add_comm]
+    · simp only [merge, mapDomain_single, hz, ↓reduceIte, ne_eq, not_false_eq_true,
+        Ne.symm, single_eq_of_ne, Finsupp.single_zero, add_zero]
+
 /-- Let `i = D.letter`. The map of variables `D.merge` sends `Y_i = D.varY i` to `X_i = D.varX i`
 and fixes the others, and the weights `D.poleOrder` are `D.card * D.frobPower s` at `X_s` and `0`
 at the other variables, in particular non-zero at `X_i` and `0` at `Y_i`. An exponent is determined
@@ -922,18 +942,8 @@ lemma eq_of_mapDomain_merge_eq {T : FrobeniusCycle N W R} {D : T.RootAt k}
     (h_weight : weight D.poleOrder β = weight D.poleOrder α) : β = α := by
   have h_merge_add (γ : Fin k × ZMod N →₀ ℕ) :
       mapDomain D.merge γ + single (D.varY D.letter) (γ (D.varY D.letter)) =
-        γ + single (D.varX D.letter) (γ (D.varY D.letter)) := by
-    induction γ using induction_linear with
-    | zero => simp only [mapDomain_zero, Finsupp.coe_zero, Pi.zero_apply, Finsupp.single_zero,
-        add_zero]
-    | add γ γ' hγ hγ' =>
-      simp only [mapDomain_add, Finsupp.add_apply, Finsupp.single_add]
-      rw [add_add_add_comm, hγ, hγ', add_add_add_comm]
-    | single z n =>
-      by_cases hz : z = D.varY D.letter
-      · simp only [hz, merge, mapDomain_single, ↓reduceIte, single_eq_same, add_comm]
-      · simp only [merge, mapDomain_single, hz, ↓reduceIte, ne_eq, not_false_eq_true,
-          Ne.symm, single_eq_of_ne, Finsupp.single_zero, add_zero]
+        γ + single (D.varX D.letter) (γ (D.varY D.letter)) :=
+    mapDomain_merge_add_single_varY D γ
   have h_pole_merge (γ : Fin k × ZMod N →₀ ℕ) : weight D.poleOrder (mapDomain D.merge γ) =
       weight D.poleOrder γ + γ (D.varY D.letter) * D.card := by
     simpa only [map_add, weight_single, poleOrder_varY, nsmul_zero, mul_zero, add_zero,
