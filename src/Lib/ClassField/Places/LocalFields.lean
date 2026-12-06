@@ -301,6 +301,7 @@ private lemma exists_addMonoidHom_of_pow_eq_zpow {G Γ₀ : Type*} [AddCommMonoi
     ∃ f : G →+ ℚ, ∀ (x : G) (n : ℕ) (a : ℤ), v x ^ n = t ^ a ↔ n * f x = a := by
   choose m b hm hb using h_pow
   have hm_ne (x : G) : (m x : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (hm x)
+  -- In both steps clear denominators and use that `a ↦ t ^ a` is injective, as `0 < t ≠ 1`.
   have h_inj : Function.Injective fun a : ℤ ↦ t ^ a := zpow_right_injective₀ ht_pos ht_ne
   have h_add (x y : G) : (b (x + y) / m (x + y) : ℚ) = b x / m x + b y / m y := by
     suffices h_int : b (x + y) * m x * m y = m (x + y) * (m y * b x + m x * b y) by
@@ -308,6 +309,7 @@ private lemma exists_addMonoidHom_of_pow_eq_zpow {G Γ₀ : Type*} [AddCommMonoi
         exact_mod_cast h_int
       field_simp [hm_ne]
       linear_combination h_int_ℚ
+    -- both sides give `v (x + y) ^ (m (x + y) * m x * m y)`
     apply h_inj
     change t ^ (b (x + y) * m x * m y) = t ^ (m (x + y) * (m y * b x + m x * b y) : ℤ)
     simp [zpow_add₀ ht_pos.ne', zpow_mul, ← hb, hv_mul, mul_comm, pow_right_comm, ← mul_pow]
@@ -317,6 +319,7 @@ private lemma exists_addMonoidHom_of_pow_eq_zpow {G Γ₀ : Type*} [AddCommMonoi
     rw [show f x = b x / m x from rfl, ← mul_div_assoc, div_eq_iff (hm_ne x), mul_comm (a : ℚ)]
     exact_mod_cast Iff.rfl
   rw [h_iff_ℚ, ← h_inj.eq_iff, ← pow_left_inj₀ zero_le zero_le (hm x), pow_right_comm, hb x]
+  -- both sides now compare powers of `t`
   simp [zpow_mul, mul_comm]
 
 /-- Let `Γ` be the Galois group of `Ω / k`, where `Ω` is algebraically closed of characteristic 0,
