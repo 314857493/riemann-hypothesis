@@ -145,8 +145,8 @@ lemma range_columnComplement {N a b : ℕ} (hab : a + b = N) (I : IncreasingMap 
     Set.range (columnComplement hab I).val = (Set.range I.val)ᶜ := by
   simp [columnComplement]
 
-/-- Injectivity of `columnComplement hab` (from `range_columnComplement` and
-`compl_injective`), showing distinct `a`-subsets give distinct complementary `b`-subsets. -/
+/-- Used in `fillingComplement_injective` in this file to show that the induced
+complement map on fillings is injective. -/
 lemma columnComplement_injective {N a b : ℕ} (hab : a + b = N) :
     (columnComplement hab : IncreasingMap N a → IncreasingMap N b).Injective := by
   intro I I' h_eq
