@@ -228,17 +228,22 @@ lemma exists_col_k_mem_latticeBall (D : W'.Splitting W Unit) (g : G E t) :
 
 open IsDualFamily in
 omit [WeilData E] in
+/-- A vector `γ : n × m → E` lies in the `E`-span of the columns of `(D.homSource V).k` if and only
+if it has the form `matrixToVec (z * (D.kᴴ * W'.J))` for some `z : Matrix n Unit E`. -/
+private lemma mem_span_homSource_k_iff (D : W'.Splitting W Unit) (γ : n × m → E) :
+    γ ∈ Submodule.span E (Set.range (D.homSource V).k.col) ↔
+      ∃ z : Matrix n Unit E, matrixToVec (z * (D.kᴴ * W'.J)) = γ :=
+  mem_span_rankOneMaps_iff (isUnit_nonsing_inv_iff.2 V.isUnit_J) γ
+
+open IsDualFamily in
+omit [WeilData E] in
 /-- For any invertible `d : Matrix n n E`, the rank-one maps `W'.rankOneMaps d D.k` span the same
 `E`-subspace of `n × m → E` as the columns of the isotropic frame `(D.homSource V).k`. -/
 private lemma span_rankOneMaps_eq_span_homSource_k (D : W'.Splitting W Unit) {d : Matrix n n E}
     (hd : IsUnit d) :
     Submodule.span E (Set.range (W'.rankOneMaps d D.k).col) =
-      Submodule.span E (Set.range (D.homSource V).k.col) := by
-  have h_frame : Submodule.span E (Set.range (D.homSource V).k.col) =
-      Submodule.span E (Set.range (W'.rankOneMaps V.J⁻¹ D.k).col) := rfl
-  rw [h_frame]
-  exact Submodule.ext fun γ ↦ (mem_span_rankOneMaps_iff hd γ).trans
-    (mem_span_rankOneMaps_iff (isUnit_nonsing_inv_iff.2 V.isUnit_J) γ).symm
+      Submodule.span E (Set.range (D.homSource V).k.col) :=
+  Submodule.ext fun γ ↦ (mem_span_rankOneMaps_iff hd γ).trans (mem_span_homSource_k_iff D γ).symm
 
 open IsDualFamily in
 /-- For a splitting `D` of one hyperbolic plane off `W'`, the translate `x ↦ (θ - θ₀) (ϱ x φ)` is
@@ -251,20 +256,15 @@ private lemma isContPeriodic_theta_sub_zeroTerm_homSource (D : W'.Splitting W Un
         (θ (W'.hom V) - θ (W.hom V) ∘L (D.homSource V).zeroTerm) (ϱ (W'.hom V) x φ) := by
   let D' : (W'.hom V).Splitting (W.hom V) (n × Unit) := D.homSource V
   let L : Submodule E (n × m → E) := .span E (.range D'.k.col)
-  have h_frame : L = .span E (.range (W'.rankOneMaps V.J⁻¹ D.k).col) := rfl
-  have h_mem (γ : n × m → E) :
-      γ ∈ L ↔ ∃ z : Matrix n Unit E, matrixToVec (z * (D.kᴴ * W'.J)) = γ := by
-    rw [h_frame]
-    exact mem_span_rankOneMaps_iff (isUnit_nonsing_inv_iff.2 V.isUnit_J) γ
   have h_inv : ∀ γ ∈ L, ∀ f : 𝒮 (W'.hom V),
       (θ (W'.hom V) - θ (W.hom V) ∘L D'.zeroTerm) (ϱ (W'.hom V) ((W'.hom V).vecAtPoint γ) f) =
         (θ (W'.hom V) - θ (W.hom V) ∘L D'.zeroTerm) f := by
     intro γ hγ f
-    obtain ⟨z, rfl⟩ := (h_mem γ).1 hγ
+    obtain ⟨z, rfl⟩ := (mem_span_homSource_k_iff D γ).1 hγ
     rw [vecAtPoint_hom, ← Matrix.mul_assoc]
     exact theta_sub_zeroTerm_rho_ratMap D z f
-  have h_iso : ∀ γ ∈ L, ∀ η ∈ L, star γ ⬝ᵥ (W'.hom V).J *ᵥ η = 0 := by
-    simpa only [h_frame] using isotropic_span_rankOneMaps (.inr D.gram_kk)
+  have h_iso : ∀ γ ∈ L, ∀ η ∈ L, star γ ⬝ᵥ (W'.hom V).J *ᵥ η = 0 :=
+    isotropic_span_rankOneMaps (.inr D.gram_kk)
   exact isContPeriodic_ratPoints h_iso h_inv φ
 
 open IsDualFamily in
