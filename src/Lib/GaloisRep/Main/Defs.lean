@@ -330,6 +330,7 @@ lemma dense_of_mostFrobenii {p : Gal(Ω/E) → Prop}
     Dense {s : Gal(Ω/E) | p s} := by
   rw [mostFrobenii_eq] at h
   refine h.dense_of_mostFrobeniiOf fun hO hO_ne hR ↦ ?_
+  -- By Chebotarev, a place of prime norm outside `R` has an arithmetic Frobenius in `O⁻¹`.
   obtain ⟨w, hw, hp, A, hA, σ, hσ, h_frob, -⟩ := chebotarev hO.inv hO_ne.inv hR
   exact ⟨⟨w, A, σ⁻¹, hp, hA, by rwa [inv_inv]⟩, not_not.mp hw, hσ⟩
 
