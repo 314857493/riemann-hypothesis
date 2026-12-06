@@ -400,14 +400,17 @@ private lemma isCell_principalCompletion {G : Type} [CommRing G] [PreValuationRi
       toIsAbsIntegrallyClosed := hG_aic.of_surjective hπ
       p_ne_zero := by simpa using h_reg.ne one_ne_zero }
 
-/-- If `f : Localization.AtPrime m →+* U` is a local ring homomorphism, then for every `z ∈ m` the
-constant germ of `f (algebraMap B _ z)` in the ultrapower `(hyperfilter ℕ).Germ U` does not divide
-`1`. -/
+/-- If `f : Localization.AtPrime m →+* U` is a local ring homomorphism and `φ` is the constant-germ
+composite `(coeRingHom ↑(hyperfilter ℕ)).comp (.pi fun _ ↦ f.comp (algebraMap B _))`, then for
+every `z ∈ m` the image `φ z` does not divide `1` in `(hyperfilter ℕ).Germ U`. -/
 private lemma not_dvd_one_hyperfilter_germ_of_isLocalHom {B U : Type*} [CommRing B] [CommRing U]
-    {m : Ideal B} [m.IsPrime] {f : Localization.AtPrime m →+* U} [IsLocalHom f] {z : B}
-    (hz : z ∈ m) :
-    ¬((coeRingHom (↑(hyperfilter ℕ))).comp (.pi fun _ : ℕ ↦ f.comp (algebraMap B _)) z ∣ 1) := by
+    {m : Ideal B} [m.IsPrime] {f : Localization.AtPrime m →+* U} [IsLocalHom f]
+    {φ : B →+* (hyperfilter ℕ).Germ U}
+    (hφ : φ = (coeRingHom (↑(hyperfilter ℕ))).comp (.pi fun _ : ℕ ↦ f.comp (algebraMap B _)))
+    {z : B} (hz : z ∈ m) :
+    ¬(φ z ∣ 1) := by
   -- An inverse in the ultrapower gives an inverse in `U` at some index, and `f` is local.
+  subst hφ
   intro h_dvd
   let γ : (ℕ → U) →+* (hyperfilter ℕ).Germ U := coeRingHom _
   have hγ : Surjective γ := exists_rep
@@ -456,7 +459,8 @@ lemma exists_cell_over {B : Type} [CommRing.{0} B] {m : Ideal B} (hm_prime : IsP
   let γ : (ℕ → U) →+* G := coeRingHom _
   have hγ : Surjective γ := exists_rep
   let φ : B →+* G := γ.comp (.pi fun _ ↦ .comp (.codRestrict _ U.toSubring hU) (algebraMap B L))
-  have hφ (z : B) (hz : z ∈ m) : ¬φ z ∣ 1 := not_dvd_one_hyperfilter_germ_of_isLocalHom hz
+  have hφ (z : B) (hz : z ∈ m) : ¬φ z ∣ 1 :=
+    not_dvd_one_hyperfilter_germ_of_isLocalHom (φ := φ) rfl hz
   have hG_val : PreValuationRing G := preValuationRing_hyperfilter_germ
   have h_precomplete : IsPrecomplete (span {(p : G)}) G := by
     simpa using isPrecomplete_of_shiftDiff_surjective (surjective_shiftDiff_hyperfilter_germ p)
