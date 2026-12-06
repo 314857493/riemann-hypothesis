@@ -1025,9 +1025,16 @@ private lemma norm_inv_ratio_le_four_factor {p : D.CriticalPair}
   rw [map_mul, norm_mul, map_natCast]
   exact mul_le_of_le_one_left (norm_nonneg _) (norm_natCast_le_one ..)
 
+/-- The twisted trivial lift `CriticalPair.trivialLift h_rank ((θ ι).powTwist j)` at `ι`. -/
+private noncomputable abbrev twistedTrivialLift {p : D.CriticalPair}
+    (h_rank : p.HasLiftRank (RankOneIndex p.z)) (θ : PrimePadicIso → D.MFoldTwist)
+    (j : D.LiftIndex) (ι : PrimePadicIso) :
+    (lValueData h_rank ((θ ι).powTwist j)).descentPair.FormV :=
+  CriticalPair.trivialLift h_rank ((θ ι).powTwist j)
+
 /-- For a regular family of twists `θ`, a main pair `p` for `j`, and test forms `Ξ`, `Ξ'` at each
 `ι : PrimePadicIso`, the inner product of their orthogonal projections onto the line of
-`CriticalPair.trivialLift h_rank ((θ ι).powTwist j)` has height at most `D.denominatorBudget`. -/
+`twistedTrivialLift h_rank θ j ι` has height at most `D.denominatorBudget`. -/
 private lemma heightLe_inner_starProjection_trivialLift {θ : PrimePadicIso → D.MFoldTwist}
     (hθ : D.IsRegularFamily θ) {j : D.LiftIndex} {p : D.CriticalPair} (hp : p.IsMainPair j)
     (h_rank : p.HasLiftRank (RankOneIndex p.z))
@@ -1035,18 +1042,18 @@ private lemma heightLe_inner_starProjection_trivialLift {θ : PrimePadicIso → 
     (hΞ : ∀ ι, (lValueData h_rank ((θ ι).powTwist j)).descentPair.IsTestForm ι.prime (Ξ ι))
     (hΞ' : ∀ ι, (lValueData h_rank ((θ ι).powTwist j)).descentPair.IsTestForm ι.prime (Ξ' ι)) :
     HeightLe (fun ι ↦
-        inner ℂ ((ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j)).starProjection (Ξ ι))
-          ((ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j)).starProjection (Ξ' ι)))
+        inner ℂ ((ℂ ∙ twistedTrivialLift h_rank θ j ι).starProjection (Ξ ι))
+          ((ℂ ∙ twistedTrivialLift h_rank θ j ι).starProjection (Ξ' ι)))
       D.denominatorBudget := by
   obtain ⟨γ, hγ⟩ := hθ.exists_denominator_bound j
   refine .of_le hγ.sum_le fun ι ↦ ?_
   have h_line : (ℂ ∙ (lValueData h_rank ((θ ι).powTwist j)).trivialLift) =
-      ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j) :=
+      ℂ ∙ twistedTrivialLift h_rank θ j ι :=
     (span_singleton_smul_eq
       (left_ne_zero_of_smul (trivialLift_ne_zero h_rank .one)).isUnit _).symm
   have h_proj_eq :
       (ℂ ∙ (lValueData h_rank ((θ ι).powTwist j)).trivialLift).starProjection =
-        (ℂ ∙ CriticalPair.trivialLift h_rank ((θ ι).powTwist j)).starProjection := by
+        (ℂ ∙ twistedTrivialLift h_rank θ j ι).starProjection := by
     have h_aux : ∀ {K₁ K₂ : Submodule ℂ (lValueData h_rank ((θ ι).powTwist j)).descentPair.FormV}
         [K₁.HasOrthogonalProjection] [K₂.HasOrthogonalProjection],
         K₁ = K₂ → K₁.starProjection = K₂.starProjection := by
@@ -1082,7 +1089,7 @@ theorem heightLe_inv_ratio_mainPairHeightBound {θ : PrimePadicIso → D.MFoldTw
       D.chiMLocal_zpow_ne_one_iff_isChosen 1 one_ne_zero (by omega)
   obtain ⟨c₀, hc₀_ne, hc₀_small, h_test⟩ := exists_isTestForm_le_norm_inner_trivialLift hp hq₂
   let C : ℝ := D.f * D.m / D.k * D.b + 3 * D.x ^ 34
-  let φ (ι : PrimePadicIso) := CriticalPair.trivialLift h_rank ((θ ι).powTwist j)
+  let φ := twistedTrivialLift h_rank θ j
   let ρ (ι : PrimePadicIso) : ℂ := q₂.ratio ((θ ι).powTwist j)
   -- Multiply the bounds at `ι` and at its conjugate; `ρ` is real.
   have exists_tests (ι : PrimePadicIso) :
