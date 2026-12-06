@@ -105,14 +105,7 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
       semichar_add_eq_circleExp_mul_mul l m := by
         ext
         simp only [Submodule.coe_add, hB.semicharacter l l.property m m.property, riemannForm_def]
-        rw [mul_comm (χ l * χ m), ← mul_assoc]
-        congr 2
-        congr 1
-        push_cast
-        have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-        calc (Real.pi : ℂ) * Complex.I * (↑((B m l - B l m).im) / (2 * Real.pi))
-            = ((Real.pi : ℂ) / Real.pi) * (↑((B m l - B l m).im) / 2 * Complex.I) := by ring
-          _ = ↑((B m l - B l m).im) / 2 * Complex.I := by rw [div_self hpi, one_mul] }
+        rw [mul_comm (χ l * χ m), ← mul_assoc]; congr 2; push_cast; field_simp [Real.pi_ne_zero] }
   have hD : D.IsPositive := D.isPositive_iff.mpr fun u hu ↦ by
     simpa only [D, TauCeti.AppellHumbertData.riemannForm_eq_form_riemannForm,
       ContinuousLinearMap.riemannForm_apply, riemannForm_def] using hp.riemannForm_pos u hu
