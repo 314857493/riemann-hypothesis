@@ -13,9 +13,9 @@ Mathlib's cache and before the project's, does four things:
    compile every imported Tau Ceti module from source;
 2. downloads Tau Ceti's input-to-output mappings for the pinned revision
    (`lake cache get --mappings-only`; about 135 MB the first time);
-3. runs `lake build` on the Tau Ceti modules that `src` needs: those imported anywhere under
-   `src`, together with every Tau Ceti module they import in turn, publicly or not. Lake restores
-   a cached module without the modules it imports only privately, but a later
+3. runs `lake build` on the Tau Ceti modules that `src` needs, in batches of 50: those imported
+   anywhere under `src`, together with every Tau Ceti module they import in turn, publicly or
+   not. Lake restores a cached module without the modules it imports only privately, but a later
    `lake build --no-build` checks those too, so they are fetched explicitly. This downloads and
    unpacks exactly the oleans needed, without compiling.
 
@@ -31,6 +31,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 # An import line may end in a comment, such as `-- shake: keep`.
 IMPORT = re.compile(r"^\s*(?:(?:public|private|meta)\s+)*import\s+(?:all\s+)?(TauCeti(?:\.[\w']+)+)\s*(?:--.*)?$")
+BATCH_SIZE = 50
 
 
 def say(message):
@@ -127,11 +128,14 @@ def main():
     if not modules:
         say("no Tau Ceti module is imported under src; nothing more to fetch")
         return 0
-    say(f"fetching oleans for those {len(modules)} Tau Ceti module(s)")
-    code = run_lake(["-q", "build", *modules], env)
-    if code:
-        say("fetching Tau Ceti oleans failed")
-    return code
+    for start in range(0, len(modules), BATCH_SIZE):
+        batch = modules[start:start + BATCH_SIZE]
+        say(f"fetching {start + BATCH_SIZE} oleans for those {len(modules)} Tau Ceti module(s)")
+        code = run_lake(["-q", "build", *batch], env)
+        if code:
+            say("fetching Tau Ceti oleans failed")
+            return code
+    return 0
 
 
 if __name__ == "__main__":

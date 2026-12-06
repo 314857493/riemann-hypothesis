@@ -179,8 +179,9 @@ cache:
 - stops if `src/Statements.lean`, `src/Main.lean` or `Challenge.lean` imports a Tau Ceti module,
   so that the five statements keep depending on Mathlib alone;
 - downloads Tau Ceti's mappings for the pinned revision (about 135 MB the first time);
-- runs `lake build` on the Tau Ceti modules imported under `src` together with every Tau Ceti
-  module they import in turn, publicly or privately, which downloads exactly those oleans into
+- runs `lake build` in batches of 50 modules on the Tau Ceti modules imported under `src`, together
+  with every Tau Ceti module they import in turn, publicly or privately, which downloads exactly
+  those oleans into
   `.lake/packages/TauCeti`. Lake restores a cached module without the modules it imports only
   privately, but a later `lake build --no-build` checks them too.
 
