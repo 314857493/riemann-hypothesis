@@ -71,19 +71,6 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
 
 namespace New.Rows
 
-/-- If `v` is isotropic for `J = diag s`, then `M = 1 - t v v^* J` has the Gram matrix
-`Mᴴ J M = J - 2 re t J v v^* J`. -/
-lemma transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {v : n → ℂ}
-    (t : ℂ) (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0) :
-    (1 - t • vecMulVec v (star v) * signMatrix s)ᴴ * signMatrix s *
-        (1 - t • vecMulVec v (star v) * signMatrix s) =
-      signMatrix s -
-        ((2 * t.re : ℝ) : ℂ) • (signMatrix s * vecMulVec v (star v) * signMatrix s) := by
-  -- expand the product; the term quadratic in `t` has the factor `v^* J v = 0`
-  simp [hv, t.re_eq_add_conj, vecMulVec_mul, sub_mul, star_vecMul, mul_sub,
-    mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec, mul_div]
-  module
-
 /-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
 `x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
 Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
