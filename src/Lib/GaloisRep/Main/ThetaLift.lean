@@ -206,6 +206,37 @@ private lemma mem_inf_stabilizer_of_integral {m : Type} [Fintype m] [DecidableEq
     -- the three side conditions of `pairWeil_eq_smul_of_projOn_eq`
     all_goals simp [hg]
 
+omit [WeilData E] in
+/-- If row `ρ p` of `x` is the `p`-th unit vector, `g` is integral wherever `z` is integral,
+`D = g⁻¹ - 1`, and for an integral vector `u` every entry of
+`-z • x + z • (1 ⊗ g⁻¹ᵀ) x + (1 ⊗ g⁻¹ᵀ) u` is integral, then `g` is integral (`g ∈ stdLevel E n`)
+and every entry `z * D i j` is integral. -/
+private lemma mem_stdLevel_and_mul_mem_Ô_of_kroneckerMap_mem_Ô {m : Type} [Fintype m]
+    [DecidableEq m] {x : Matrix m n (𝔸f E)} {ρ : n ↪ m} (hρ : ∀ i : n, x (ρ i) = Pi.single i 1)
+    {z : 𝔸f E} {g : Gf E n} (hg : g ∈ localLevel n {w : FinPlace E | 1 < v (z w)}ᶜ)
+    {D : Matrix n n (𝔸f E)} (hD_def : D = g⁻¹.val.val - 1)
+    {u : m × n → 𝔸f E} (hu : ∀ (a : m) (b : n), u (a, b) ∈ Ô E)
+    (h_int : ∀ (a : m) (b : n),
+      -(z * x a b) +
+          z * (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ matrixToVec x) (a, b) +
+        (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ u) (a, b) ∈ Ô E) :
+    g ∈ stdLevel E n ∧ ∀ i j : n, z * D i j ∈ Ô E := by
+  have hD : (g.val.val)⁻¹ = D + 1 := by simp [hD_def]
+  -- The condition at row `ρ p`, where `x` has the unit vector at `p`.
+  replace h_int (p j : n) : z * D p j + ∑ k : n, u (ρ p, k) * D k j ∈ Ô E := by
+    simpa [hρ, hD, hu, mulVec_eq_sum, sum_prod_type, mul_add, ← add_assoc, Pi.single_apply,
+      matrixToVec, Matrix.one_apply, Finset.sum_add_distrib,
+        add_mem_cancel_right] using h_int (ρ p) j
+  -- `D` is integral, since `g⁻¹` is integral wherever `z` is
+  have hD_int (i j : n) : D i j ∈ Ô E :=
+    mem_Ô_of_mul_add_sum_mem_Ô (u := fun p k ↦ u (ρ p, k)) hg hD_def (fun p k ↦ hu (ρ p) k)
+      h_int i j
+  have hzD (i j : n) : z * D i j ∈ Ô E := by
+    simpa (disch := simp [hu, hD_int, mul_mem, sum_mem]) [add_mem_cancel_right] using h_int i j
+  have hg_int : g ∈ stdLevel E n := inv_mem_iff.mp <| mem_stdLevel.mpr <| by
+    simp [hD, hD_int, Matrix.one_apply, ite_mem, add_mem_cancel_right]
+  exact ⟨hg_int, hzD⟩
+
 /-- Let the row `ρ p` of `x` be the unit vector at `p`, let `g` be integral at every place where
 the finite adele `z` is integral, and let `D = g⁻¹ - 1`. Unless `g` is integral with every
 entry `z * D i j` integral, the Weil matrix coefficient at `g` of `F`, the vacuum translated by
@@ -222,7 +253,6 @@ private lemma weilMatrixCoeff_finHeisenbergOp_eq_zero {m : Type} [Fintype m] [De
   -- The coefficient at `g` is an average over integral `u` of terms that vanish unless
   -- `z • x * (g⁻¹ - 1) + u * g⁻¹` is integral, and that forces `g` and `z • D` to be integral.
   subst hF_def
-  have hD : (g.val.val)⁻¹ = D + 1 := by simp [hD_def]
   -- Write `ω(g) vacElem` through the projection on vacua (`omega_vacElem`) and translate both
   -- vectors by `-z • x`, so that the left one is the vacuum.
   -- The point of the product group is `((1, g), 1, 1)`, the form that `onHom_fin` takes.
@@ -246,26 +276,8 @@ private lemma weilMatrixCoeff_finHeisenbergOp_eq_zero {m : Type} [Fintype m] [De
   simp [rep_apply_apply, stdLattice.mem_stdLattice, onHom_snd, Prod.mk_one_one,
     finHeisenbergOp_finHeisenbergOp, matrixToVec, projOn_finHeisenbergOp, mem_integralBox,
     Set.conjClosure, idem_univ]
-  change ∀ u : m × n → 𝔸f E, (∀ (a : m) (b : n), u (a, b) ∈ Ô E) →
-    (∀ (a : m) (b : n),
-      -(z * x a b) +
-          z * (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ matrixToVec x) (a, b) +
-        (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ u) (a, b) ∈ Ô E) → _
   intro u hu h_int
-  -- The condition at row `ρ p`, where `x` has the unit vector at `p`.
-  replace h_int (p j : n) : z * D p j + ∑ k : n, u (ρ p, k) * D k j ∈ Ô E := by
-    simpa [hρ, hD, hu, mulVec_eq_sum, sum_prod_type, mul_add, ← add_assoc, Pi.single_apply,
-      matrixToVec, Matrix.one_apply, Finset.sum_add_distrib,
-        add_mem_cancel_right] using h_int (ρ p) j
-  -- `D` is integral, since `g⁻¹` is integral wherever `z` is
-  have hD_int (i j : n) : D i j ∈ Ô E :=
-    mem_Ô_of_mul_add_sum_mem_Ô (u := fun p k ↦ u (ρ p, k)) hg hD_def (fun p k ↦ hu (ρ p) k)
-      h_int i j
-  have hzD (i j : n) : z * D i j ∈ Ô E := by
-    simpa (disch := simp [hu, hD_int, mul_mem, sum_mem]) [add_mem_cancel_right] using h_int i j
-  have hg_int : g ∈ stdLevel E n := inv_mem_iff.mp <| mem_stdLevel.mpr <| by
-    simp [hD, hD_int, Matrix.one_apply, ite_mem, add_mem_cancel_right]
-  exact absurd ⟨hg_int, hzD⟩ hg_not
+  exact absurd (mem_stdLevel_and_mul_mem_Ô_of_kroneckerMap_mem_Ô hρ hg hD_def hu h_int) hg_not
 
 /-- Let `H` be an open subgroup of `Gf E n`, let `b` be a character of `U(1)` of weight `c` with
 trivial tame part, and let `2 * card n ≤ card m`. Then there exist a set `S` of finite places
