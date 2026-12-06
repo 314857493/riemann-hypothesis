@@ -249,6 +249,62 @@ lemma exists_norm_fourier_coherent_le {d : EuclideanSpace ℂ p → ℂ} (d_smoo
     _ ≤ C * (D / ρ ^ m) * ρ ^ m := by gcongr
     _ = _ := by simp [D, field]
 
+/-- For `d` continuous of compact support, `A` continuous, `c : ℂ` and `y : ι → ℂ`, evaluating at
+`w` the Fourier transform of `x ↦ d x • c • realHeisenbergOp (A x y) vacVector` pulls out `c` and
+commutes with the Fourier integral. -/
+private lemma fourier_smul_realHeisenbergOp_apply {d : EuclideanSpace ℂ p → ℂ}
+    (d_cont : Continuous d) (d_supp : HasCompactSupport d)
+    {A : EuclideanSpace ℂ p → (ι → ℂ) →L[ℝ] ι' → ℂ} (A_cont : Continuous A)
+    (c : ℂ) (y : ι → ℂ) (b : EuclideanSpace ℂ p) (w : ι' → ℂ) :
+    FourierTransform.fourier
+        (fun x : EuclideanSpace ℂ p ↦
+          d x • c • (realHeisenbergOp (A x y) vacVector : fockSpace ε')) b w =
+      c * FourierTransform.fourier
+        (fun x : EuclideanSpace ℂ p ↦
+          d x * (realHeisenbergOp (A x y) vacVector : fockSpace ε') w) b := by
+  let G (x : EuclideanSpace ℂ p) : fockSpace ε' :=
+    d x • c • realHeisenbergOp (A x y) vacVector
+  have h_int : Integrable G :=
+    integrable_of_hasCompactSupport (by fun_prop) d_supp.smul_right
+  -- The value at `w` is a continuous linear functional, so it passes under the integral.
+  change valueAt w (FourierTransform.fourier G b) = _
+  rw [fourier_eq, ← integral_comp_comm _ (by simp [h_int])]
+  simp [G, fourier_eq, ← integral_const_mul, Circle.smul_def, mul_left_comm]
+
+/-- Pointwise decay of the Fourier transform of
+`x ↦ d x • c • realHeisenbergOp (A x y) vacVector` weighted by `(1 + ‖k b‖) ^ N * (1 + ‖w‖) ^ N`:
+for all `N`, `r`, `r'`, with `m = 2 * (r' + ⌈‖k‖⌉₊ * N) + (r + N)`, it is bounded by
+`|C| * (1 + ‖y‖) ^ m * ‖c‖ * ((1 + ‖b‖) ^ r')⁻¹ * ((1 + ‖w‖) ^ r)⁻¹`. -/
+private lemma exists_norm_fourier_smul_coherent_le {d : EuclideanSpace ℂ p → ℂ}
+    (d_smooth : ContDiff ℝ ∞ d) (d_supp : HasCompactSupport d)
+    {A : EuclideanSpace ℂ p → (ι → ℂ) →L[ℝ] ι' → ℂ} (A_smooth : ContDiff ℝ ∞ A)
+    (k : EuclideanSpace ℂ p →L[ℂ] WithLp ⊤ (ι' → ℂ)) (N r r' : ℕ) :
+    ∃ C : ℝ, ∀ (c : ℂ) (y : ι → ℂ) (b : EuclideanSpace ℂ p) (w : ι' → ℂ),
+      (1 + ‖k b‖) ^ N * (1 + ‖w‖) ^ N *
+          ‖FourierTransform.fourier
+            (fun x : EuclideanSpace ℂ p ↦
+              d x • c • (realHeisenbergOp (A x y) vacVector : fockSpace ε')) b w‖ ≤
+        |C| * (1 + ‖y‖) ^ (2 * (r' + ⌈‖k‖⌉₊ * N) + (r + N)) * ‖c‖ *
+          ((1 + ‖b‖) ^ r')⁻¹ * ((1 + ‖w‖) ^ r)⁻¹ := by
+  let M : ℕ := r' + ⌈‖k‖⌉₊ * N
+  obtain ⟨C, hC⟩ := exists_norm_fourier_coherent_le (ε' := ε') d_smooth d_supp A_smooth M (r + N)
+  refine ⟨C, fun c y b w ↦ ?_⟩
+  let f : ℂ := FourierTransform.fourier
+    (fun x ↦ d x * (realHeisenbergOp (A x y) vacVector : fockSpace ε') w) b
+  have hf : FourierTransform.fourier
+      (fun x : EuclideanSpace ℂ p ↦
+        d x • c • (realHeisenbergOp (A x y) vacVector : fockSpace ε')) b w = c * f :=
+    fourier_smul_realHeisenbergOp_apply d_smooth.continuous d_supp A_smooth.continuous c y b w
+  -- `M` is chosen so that the powers of `1 + ‖b‖` match.
+  calc
+    _ ≤ ((1 + ‖b‖) ^ ⌈‖k‖⌉₊) ^ N * (1 + ‖w‖) ^ N * (‖c‖ * ‖f‖) := by
+      grw [hf, norm_mul, k.le_opNorm, Nat.le_ceil ‖k‖,
+        one_add_le_pow_of_two_add_nonneg (by bound)]
+    _ = (1 + ‖b‖) ^ M * (1 + ‖w‖) ^ (r + N) * ‖f‖ * ‖c‖ * ((1 + ‖b‖) ^ r')⁻¹ *
+        ((1 + ‖w‖) ^ r)⁻¹ := by
+      simp [M, field, pow_add, pow_mul]
+    _ ≤ _ := by grw [hC y w b, le_abs_self C]
+
 variable [DecidableEq ι]
 
 /-- Finite moments of the superposition that `MixedModel.exists_isSchwartzVector_slice_eq`
@@ -267,43 +323,13 @@ lemma lintegral_fockMoment_realHeisenbergOp_fourier_ne_top {d : EuclideanSpace �
           (fun x : EuclideanSpace ℂ p ↦
             d x • ξ z.1 • (realHeisenbergOp (A x z.1) vacVector : fockSpace ε')) z.2))
         ∂(normalizedVolume ι).prod volume ≠ ⊤ := by
-  let G (y : ι → ℂ) (x : EuclideanSpace ℂ p) : fockSpace ε' :=
-    d x • ξ y • realHeisenbergOp (A x y) vacVector
-  have G_int (y : ι → ℂ) : Integrable (G y) :=
-    integrable_of_hasCompactSupport (by fun_prop) d_supp.smul_right
-  let Ĝ (y : ι → ℂ) : EuclideanSpace ℂ p → fockSpace ε' := FourierTransform.fourier (G y)
   -- The weights `(1 + ‖w‖) ^ (-r)` and `(1 + ‖b‖) ^ (-r')` are integrable.
   obtain ⟨r, int_w⟩ : (normalizedVolume ι').HasTemperateGrowth := inferInstance
   obtain ⟨r', int_b⟩ : (volume : Measure (EuclideanSpace ℂ p)).HasTemperateGrowth := inferInstance
-  let M : ℕ := r' + ⌈‖k‖⌉₊ * N
-  let m : ℕ := 2 * M + (r + N)
-  -- Non-stationary phase bounds the Fourier transform of the values of the coherent states.
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, ∀ (y : ι → ℂ) (w : ι' → ℂ) (b : EuclideanSpace ℂ p),
-      (1 + ‖b‖) ^ M * (1 + ‖w‖) ^ (r + N) * ‖FourierTransform.fourier (fun x : EuclideanSpace ℂ p ↦
-        d x * (realHeisenbergOp (A x y) vacVector : fockSpace ε') w) b‖ ≤
-        C * (1 + ‖y‖) ^ (2 * M + (r + N)) :=
-    exists_norm_fourier_coherent_le d_smooth d_supp A_smooth M (r + N)
-  -- A pointwise bound for the integrand of `(1 + ‖k b‖) ^ N * fockMoment N (Ĝ y b)`, which bounds
-  -- the `N`-th moment of `realHeisenbergOp (k b) (Ĝ y b)`.
-  have h_point (y : ι → ℂ) (b : EuclideanSpace ℂ p) (w : ι' → ℂ) :
-      (1 + ‖k b‖) ^ N * (1 + ‖w‖) ^ N * ‖Ĝ y b w‖ ≤
-      |C| * (1 + ‖y‖) ^ m * ‖ξ y‖ * ((1 + ‖b‖) ^ r')⁻¹ * ((1 + ‖w‖) ^ r)⁻¹ := by
-    let f : ℂ := FourierTransform.fourier
-      (fun x ↦ d x * (realHeisenbergOp (A x y) vacVector : fockSpace ε') w) b
-    have hf : Ĝ y b w = ξ y * f := by
-      -- the value at `w` is a continuous linear functional, so it passes under the integral
-      change valueAt w (FourierTransform.fourier (G y) b) = ξ y * f
-      rw [fourier_eq, ← integral_comp_comm _ (by simp [G_int])]
-      simp [f, G, fourier_eq, ← integral_const_mul, Circle.smul_def, mul_left_comm]
-    -- `M` is chosen so that the powers of `1 + ‖b‖` match.
-    calc
-      _ ≤ ((1 + ‖b‖) ^ ⌈‖k‖⌉₊) ^ N * (1 + ‖w‖) ^ N * (‖ξ y‖ * ‖f‖) := by
-        grw [hf, norm_mul, k.le_opNorm, Nat.le_ceil ‖k‖,
-          one_add_le_pow_of_two_add_nonneg (by bound)]
-      _ = (1 + ‖b‖) ^ M * (1 + ‖w‖) ^ (r + N) * ‖f‖ * ‖ξ y‖ * ((1 + ‖b‖) ^ r')⁻¹ *
-          ((1 + ‖w‖) ^ r)⁻¹ := by
-        simp [M, field, pow_add, pow_mul]
-      _ ≤ _ := by grw [hC y w b, le_abs_self C]
+  let m : ℕ := 2 * (r' + ⌈‖k‖⌉₊ * N) + (r + N)
+  -- Pointwise bound for the integrand of `(1 + ‖k b‖) ^ N * fockMoment N (Ĝ y b)`.
+  obtain ⟨C, h_point⟩ :=
+    exists_norm_fourier_smul_coherent_le (ε' := ε') d_smooth d_supp A_smooth k N r r'
   -- The right side of `h_point` (with `C`) is integrable in `((y, b), w)`, since `ξ` is a Schwartz
   -- vector and the weights are integrable; it dominates the integrand.
   have int_y : Integrable (fun y : ι → ℂ ↦ ((1 + ‖y‖ₑ) ^ m * ‖ξ y‖ₑ).toReal) (normalizedVolume ι) :=
@@ -320,7 +346,7 @@ lemma lintegral_fockMoment_realHeisenbergOp_fourier_ne_top {d : EuclideanSpace �
   gcongr with ⟨y, b⟩ w
   -- (`↓` moves the comparison to real numbers, where `h_point` lives, before the other lemmas)
   simpa (disch := finiteness) [↓← toReal_le_toReal, toReal_add, abs_of_pos, ← mul_assoc] using
-    h_point y b w
+    h_point (ξ y) y b w
 
 variable [DecidableEq p] (h : MixedModel ε' ε p)
 
