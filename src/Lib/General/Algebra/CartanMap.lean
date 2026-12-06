@@ -149,6 +149,35 @@ lemma FiniteKilledFixedInj.isHigmanProjective_of_coprime {n : ℕ} {Q : Subgroup
 
 /-! ### Dévissage and Sylow subgroups -/
 
+/-- If `B` is a finite discrete `G`-module whose cardinality is divisible by a prime `l`, `Q` acts
+trivially on `B`, and every element of a normal subgroup `P` has an `l`-power power in `Q`, then
+`B` has a nonzero `G`-stable submodule fixed by `P` and killed by `l`. -/
+private lemma exists_submodule_ne_bot_fixed_killed {l : ℕ} [hl : Fact l.Prime]
+    {P Q : Subgroup G} [P.Normal] {B : DiscreteModule R G} [Finite B]
+    (h_triv : B.TrivialOn Q) (h_pow : ∀ g ∈ P, ∃ i : ℕ, g ^ l ^ i ∈ Q) (h_dvd : l ∣ Nat.card B) :
+    ∃ (W : Submodule R B) (_ : ∀ g : G, W ≤ W.comap (B.ρ g)),
+      W ≠ ⊥ ∧ (∀ x ∈ W, l • x = 0) ∧ ∀ g ∈ P, ∀ x ∈ W, B.ρ g x = x := by
+  -- `P` acts through an `l`-group, as `Q` acts trivially. So `l` divides the number of fixed
+  -- vectors, and by Cauchy's theorem one of them, `b`, has order `l`.
+  have h_image : IsPGroup l (P.map B.ρ.toHomUnits) := by
+    rintro ⟨_, g, hg, rfl⟩
+    obtain ⟨i, hi⟩ := h_pow g hg
+    exact ⟨i, by simp [Subtype.ext_iff, Units.ext_iff, LinearMap.ext_iff, ← map_pow, h_triv _ hi]⟩
+  have h_fixed : l ∣ Nat.card (FixedPoints.addSubgroup (P.map B.ρ.toHomUnits) B) :=
+    ((h_image.card_modEq_card_fixedPoints B).dvd_iff dvd_rfl).1 h_dvd
+  obtain ⟨⟨b, hb_fixed⟩, hb_order⟩ := exists_prime_addOrderOf_dvd_card' l h_fixed
+  rw [AddSubgroup.addOrderOf_mk] at hb_order
+  let W : Submodule R B := (B.restrictTo P).H0 ⊓ (l • LinearMap.id : B →ₗ[R] B).ker
+  have mem_W {x : B} : x ∈ W ↔ (∀ g : P, B.ρ g x = x) ∧ l • x = 0 := Iff.rfl
+  -- `W` is stable under `G` because `P` is normal.
+  have hW_stable (g : G) : W ≤ W.comap (B.ρ g) := fun x hx ↦
+    mem_W.2 ⟨B.ρ.le_comap_invariants P g (mem_W.1 hx).1, by simp [← map_nsmul, (mem_W.1 hx).2]⟩
+  have hb_mem : b ∈ W :=
+    mem_W.2 ⟨fun g ↦ hb_fixed ⟨_, P.mem_map_of_mem _ g.property⟩, by simp [← hb_order]⟩
+  have hb_ne : b ≠ 0 := fun hb ↦ hl.out.ne_one (by rw [← hb_order, hb, addOrderOf_zero])
+  exact ⟨W, hW_stable, W.ne_bot_iff.2 ⟨b, hb_mem, hb_ne⟩,
+    fun x hx ↦ (mem_W.1 hx).2, fun g hg x hx ↦ (mem_W.1 hx).1 ⟨g, hg⟩⟩
+
 /-- Dévissage. Let `l` be prime, `n = l ^ j`, and let `p` be a property of the modules that are
 finite, killed by `n`, fixed by `Q` and on which `ρ z - m` is injective. Let `P` be a normal
 subgroup each of whose elements `g` has a power `g ^ l ^ i` in `Q`. If `p` holds for the modules
@@ -175,30 +204,14 @@ lemma devissage_induction {l n : ℕ} [hl : Fact l.Prime] {z : G} {m j : ℕ} (h
   · -- The zero module is a base case.
     have : Subsingleton B := card_le_one_iff_subsingleton.1 h_one.le
     exact h_base B _ ⟨h_fin, fun _ ↦ Subsingleton.elim .., fun _ _ _ ↦ Subsingleton.elim .., h_inj⟩
-  -- `P` acts through an `l`-group, as `Q` acts trivially. So `l` divides the number of fixed
-  -- vectors, and by Cauchy's theorem one of them, `b`, has order `l`.
-  have h_image : IsPGroup l (P.map B.ρ.toHomUnits) := by
-    rintro ⟨_, g, hg, rfl⟩
-    obtain ⟨i, hi⟩ := h_pow g hg
-    exact ⟨i, by simp [Subtype.ext_iff, Units.ext_iff, LinearMap.ext_iff, ← map_pow, h_triv _ hi]⟩
-  have h_fixed : l ∣ Nat.card (FixedPoints.addSubgroup (P.map B.ρ.toHomUnits) B) :=
-    ((h_image.card_modEq_card_fixedPoints B).dvd_iff dvd_rfl).1 h_dvd
-  obtain ⟨⟨b, hb_fixed⟩, hb_order⟩ := exists_prime_addOrderOf_dvd_card' l h_fixed
-  rw [AddSubgroup.addOrderOf_mk] at hb_order
-  let W : Submodule R B := (B.restrictTo P).H0 ⊓ (l • LinearMap.id : B →ₗ[R] B).ker
-  have mem_W {x : B} : x ∈ W ↔ (∀ g : P, B.ρ g x = x) ∧ l • x = 0 := Iff.rfl
-  -- `W` is stable under `G` because `P` is normal.
-  have hW_stable (g : G) : W ≤ W.comap (B.ρ g) := fun x hx ↦
-    mem_W.2 ⟨B.ρ.le_comap_invariants P g (mem_W.1 hx).1, by simp [← map_nsmul, (mem_W.1 hx).2]⟩
+  obtain ⟨W, hW_stable, hW_ne, hW_killed, hW_fixed⟩ :=
+    exists_submodule_ne_bot_fixed_killed h_triv h_pow h_dvd
   have hW_base : (B.submodule W hW_stable).FiniteKilledFixedInj l P z m :=
-    ⟨inferInstance, fun x ↦ Subtype.ext (mem_W.1 x.property).2,
-      fun g hg x ↦ Subtype.ext ((mem_W.1 x.property).1 ⟨g, hg⟩),
+    ⟨inferInstance, fun x ↦ Subtype.ext (hW_killed x x.property),
+      fun g hg x ↦ Subtype.ext (hW_fixed g hg x x.property),
       fun x y hxy ↦ Subtype.ext (h_inj (by simpa using Subtype.ext_iff.1 hxy))⟩
-  have hb_mem : b ∈ W :=
-    mem_W.2 ⟨fun g ↦ hb_fixed ⟨_, P.mem_map_of_mem _ g.property⟩, by simp [← hb_order]⟩
-  have hb_ne : b ≠ 0 := fun hb ↦ hl.out.ne_one (by rw [← hb_order, hb, addOrderOf_zero])
   exact h_ext (B.isShortExact_submodule W hW_stable) _ (h_base _ _ hW_base)
-    (ih _ (W.length_quotient_lt (W.ne_bot_iff.2 ⟨b, hb_mem, hb_ne⟩)) _)
+    (ih _ (W.length_quotient_lt hW_ne) _)
 
 /-- For a prime `l` and `U` open normal in a compact group there is an open subgroup `P ≥ U` of
 index prime to `l` each of whose elements `g` has a power `g ^ l ^ k` in `U`. -/
