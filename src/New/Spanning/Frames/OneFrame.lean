@@ -739,7 +739,7 @@ lemma Gauge.sq_lintegral_le_weightedSquareIntegral_mul
         rw [lintegral_const_mul _ (by fun_prop), lintegral_const_mul _ hN₁]
 
 /-- The left-translation modulus of `weylRatio j p q` on the quotient measure. -/
-private abbrev PlaceData.weylRatioModulus (F : PlaceData ι T m) (j : ℕ) (p q : ℕ → Aˣ) : ℝ≥0∞ :=
+private abbrev PlaceData.weylRatioModulus (_ : PlaceData ι T m) (j : ℕ) (p q : ℕ → Aˣ) : ℝ≥0∞ :=
   ∏ a ∈ range j, P.modulus (p a / q a).val ^ (𝔰.k + 2 * (𝔰.ϱ - a))
 
 /-- The product of the floor costs `Γ.floorConst l` over the floors `l < 𝔰.ϱ`. -/
