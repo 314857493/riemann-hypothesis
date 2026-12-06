@@ -259,18 +259,6 @@ lemma exists_firstCols_eq_mul (O : Subring R) (g : GL b R) (hg : g ∈ intGL b O
   refine ⟨k * d, mul_mem hk hd, ?_, ?_, by simp [d, mul_assoc, Ring.inverse_mul_cancel]⟩ <;>
     simp [d, Matrix.mul_apply, reindex_equiv e, ← map_inv, ← ext_iff]
 
-omit [Fintype b] [DecidableEq b] in
-/-- The set of the matrices `invLastRows e k` (rows `a` of `k⁻¹`) with `k ∈ GL n O` is stable under
-left multiplication by `GL a O`. -/
-lemma exists_eq_invLastRows_of_mul_eq {f : GL a R} (hf : f ∈ intGL a O)
-    {x : Matrix a n R} (h : ∃ k ∈ intGL n O, f.val * x = invLastRows e k) :
-    ∃ k ∈ intGL n O, x = invLastRows e k := by
-  classical
-  let : Fintype b := fintypeLeft e
-  obtain ⟨k, hk, hx⟩ := h
-  obtain ⟨j, hj, -, hj_rows, -⟩ := exists_firstCols_eq_mul e k O 1 (one_mem _) _ (inv_mem hf) hk
-  exact ⟨j, hj, by simp [hj_rows, ← hx]⟩
-
 omit [Fintype a] [DecidableEq a] in
 /-- The set of the matrices `firstCols e k` (columns `b` of `k`) with `k ∈ GL n O` is stable under
 right multiplication by `GL b O`. -/
@@ -284,6 +272,16 @@ lemma exists_mul_eq_firstCols_iff {g : GL b R} (hg : g ∈ intGL b O) :
   · rintro ⟨k, hk, rfl⟩
     obtain ⟨j, hj, hj_cols, -⟩ := exists_firstCols_eq_mul e k O g hg 1 (one_mem _) hk
     exact ⟨j, hj, hj_cols.symm⟩
+
+omit [Fintype b] [DecidableEq b] in
+/-- The set of the matrices `invLastRows e k` (rows `a` of `k⁻¹`) with `k ∈ GL n O` is stable under
+left multiplication by `GL a O`. -/
+lemma exists_eq_invLastRows_of_mul_eq {f : GL a R} (hf : f ∈ intGL a O)
+    {x : Matrix a n R} (h : ∃ k ∈ intGL n O, f.val * x = invLastRows e k) :
+    ∃ k ∈ intGL n O, x = invLastRows e k := by
+  rw [exists_invLastRows_iff_transpose] at h ⊢
+  exact (exists_mul_eq_firstCols_iff _ ((transposeGL_mem_intGL_iff f).2 hf)).1
+    (by simpa only [val_transposeGL, Matrix.transpose_mul] using h)
 
 omit [Fintype a] [Fintype b] [DecidableEq a] in
 /-- If the subring `O` of `R` satisfies `New.IsValuationPair` (any two elements `u`, `v` of `R` are
