@@ -170,13 +170,6 @@ private theorem isProfiniteRing_iff_tauCeti {S : Type*} [CommRing S] :
     IsProfiniteRing S ↔ TauCeti.IsProfiniteRing S :=
   ⟨fun h ↦ ⟨h⟩, fun h ↦ h.existsUnique_ultralim⟩
 
-/-- If `R` is profinite (`New.IsProfiniteRing`) and `B` is an additive retract of `R`, through
-additive maps `i : B → R` and `r : R → B` with `r (i x) = x`, then `B` is profinite. -/
-lemma IsProfiniteRing.of_retract (hR : IsProfiniteRing R) (i : B →+ R) (r : R →+ B)
-    (hri : ∀ x : B, r (i x) = x) : IsProfiniteRing B := by
-  have : TauCeti.IsProfiniteRing R := isProfiniteRing_iff_tauCeti.mp hR
-  exact isProfiniteRing_iff_tauCeti.mpr (TauCeti.IsProfiniteRing.of_retract i r hri)
-
 /-- If `R` is profinite (`New.IsProfiniteRing`), so is every ring `B` that is isomorphic as an
 additive group to `n → R`, through `coords`, for a finite type `n`. -/
 lemma IsProfiniteRing.of_addEquiv_pi (hR : IsProfiniteRing R) (coords : B ≃+ (n → R)) :

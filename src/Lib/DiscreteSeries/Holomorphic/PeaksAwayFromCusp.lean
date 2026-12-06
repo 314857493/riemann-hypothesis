@@ -92,116 +92,6 @@ lemma transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
     mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec, mul_div]
   module
 
-/-- The real column scaling factor
-`exp (-((p (o k + 1)).log - (p (o k)).log) / 2) / p (o k)` built from the log-ratio of consecutive
-leading minors `p (o k + 1)` and `p (o k)` for `New.Rows.transvectionBorelInv`. -/
-private noncomputable def transvectionBorelScale {n : Type} (o : n → ℤ) (p : ℤ → ℝ)
-    (k : n) : ℝ :=
-  -- `L` is the logarithm of the ratio of consecutive minors.
-  let L : ℝ := (p (o k + 1)).log - (p (o k)).log
-  (-L / 2).exp / p (o k)
-
-/-- The entry `s l * conj (v l) * transvectionBorelScale o p l` at index `l` of the vector
-appearing in the strictly upper-triangular entries of `New.Rows.transvectionBorelInv`. -/
-private noncomputable def transvectionBorelVec {n : Type} (s : n → ℤˣ) (o : n → ℤ)
-    (v : n → ℂ) (p : ℤ → ℝ) (l : n) : ℂ :=
-  s l * conj (v l) * transvectionBorelScale o p l
-
-/-- The upper-triangular matrix for `o` built from signs `s`, vector `v`, real parameter `τ`, and
-leading-minor sequence `p`, whose inverse gives the Borel factor in
-`New.Rows.exists_unitary_mul_triangular_of_pos`. -/
-private noncomputable def transvectionBorelInv {n : Type} [DecidableEq n]
-    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) : Matrix n n ℂ :=
-  -- When `p (o l) ≠ 0`, the diagonal entry is `exp (-((p (o l + 1)).log - (p (o l)).log) / 2)`.
-  of fun k l ↦
-    if o k < o l then v k * τ * transvectionBorelVec s o v p l
-    else if k = l then transvectionBorelScale o p l * p (o l)
-    else 0
-
-/-- The matrix `New.Rows.transvectionBorelInv` is block-triangular for `o`. -/
-private lemma blockTriangular_transvectionBorelInv {n : Type} [DecidableEq n]
-    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) :
-    (transvectionBorelInv s o v τ p).BlockTriangular o := by
-  unfold transvectionBorelInv
-  grind [BlockTriangular, of_apply]
-
-/-- For an injective order `o`, `x k = conj (v k) * (s k * v k)`, positive `p` satisfying
-`p (o k + 1) = p (o k) - τ * x k`, and `o i ≤ o l`, the `(i, l)` entry of
-`cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β))` equals `signMatrix s i l`, where
-`c = transvectionBorelInv s o v τ p` and `β = transvectionBorelVec s o v p`. -/
-private lemma transvectionBorelInv_gram_apply_of_le {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {τ : ℝ} {x : n → ℝ} {p : ℤ → ℝ} {i l : n}
-    (o_inj : Injective o) (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
-    (p_succ : ∀ k : n, p (o k + 1) = p (o k) - τ * x k) (p_pos : ∀ a : ℤ, 0 < p a)
-    (hil : o i ≤ o l) :
-    let c : Matrix n n ℂ := transvectionBorelInv s o v τ p
-    let β : n → ℂ := transvectionBorelVec s o v p
-    (cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β))) i l = signMatrix s i l := by
-  intro c β
-  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v τ p
-  -- `cᴴ` and `c - τ v β` are lower triangular, so for `o i ≤ o l` only the term `l` of the
-  -- product can survive; it is `0` for `i ≠ l` and `s l` for `i = l`.
-  have right_apply (j : n) : (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) j l =
-      s j * (c j l - τ * (v j * β l)) := by
-    simp [signMatrix, vecMulVec_apply]
-  rw [Matrix.mul_apply, sum_eq_single l]
-  · rw [right_apply, conjTranspose_apply]
-    obtain rfl | hne := eq_or_ne i l
-    · let r : ℝ := transvectionBorelScale o p i
-      -- `L` is the logarithm of the ratio of consecutive minors, and the diagonal entry is
-      -- `c i i = exp (-L / 2)`.
-      have diag : r * p (o i) * r * (p (o i) - τ * x i) = 1 := by
-        simp [r, transvectionBorelScale, exp_sub, p_pos, ← p_succ, ne_of_gt, mul_div, ← exp_add,
-          exp_log, div_mul_eq_mul_div]
-      calc star (c i i) * (s i * (c i i - τ * (v i * β i)))
-          = (s i : ℂ) * (r * p (o i) * r * (p (o i) - τ * x i) : ℝ) := by
-            simp [c, transvectionBorelInv, β, transvectionBorelVec, r, hx]
-            ring
-        _ = signMatrix s i i := by simp [diag, signMatrix]
-    · simp [c_block (hil.lt_of_ne (o_inj.ne hne) : o i < o l), signMatrix, hne]
-  · intro j _ hj
-    obtain h_lt | h_gt := (o_inj.ne hj).lt_or_gt
-    · rw [right_apply]
-      simp [c, transvectionBorelInv, β, h_lt, mul_assoc, mul_left_comm]
-    · simp [c_block (hil.trans_lt h_gt : o i < o j)]
-  · simp
-
-/-- For an injective order `o`, isotropic `v` for `signMatrix s`, `x k = s k * |v k|²`, and
-positive leading minors `p a = 1 - 2 * t.re * ∑ (x l, o l < a)`, multiplying the transvection
-`1 - t • vecMulVec v (star v) * signMatrix s` on the right by
-`transvectionBorelInv s o v (2 * t.re) p` preserves the Gram matrix `signMatrix s`. -/
-private lemma transvection_mul_transvectionBorelInv_gram {n : Type} [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {t : ℂ} {x : n → ℝ} {p : ℤ → ℝ}
-    (o_inj : Injective o) (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0)
-    (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
-    (hp : ∀ a : ℤ, p a = 1 - 2 * t.re * ∑ l : n with o l < a, x l) (p_pos : ∀ a : ℤ, 0 < p a) :
-    let M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-    let c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
-    (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s := by
-  let τ : ℝ := 2 * t.re
-  replace hp (a : ℤ) : p a = 1 - τ * ∑ l with o l < a, x l := hp a
-  have p_succ (k : n) : p (o k + 1) = p (o k) - τ * x k := by
-    rw [hp, hp, sum_filter_lt_add_one o_inj]
-    ring
-  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-  set c : Matrix n n ℂ := transvectionBorelInv s o v τ p
-  let β : n → ℂ := transvectionBorelVec s o v p
-  have row : star v ᵥ* (signMatrix s * c) = β := by
-    ext
-    simp [vecMul, dotProduct, signMatrix, c, transvectionBorelInv, β, transvectionBorelVec, hp,
-      ← mul_assoc, hx, mul_sub, sum_ite, ← sum_mul]
-    ring
-  have gram : (M * c)ᴴ * signMatrix s * (M * c) =
-      cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) := by
-    rw [show (M * c)ᴴ * signMatrix s * (M * c) = cᴴ * (Mᴴ * signMatrix s * M) * c by
-      simp [mul_assoc], transvection_gram t hv]
-    simp [τ, ← row, mul_sub, sub_mul, mul_assoc, vecMulVec_mul]
-  ext i l
-  wlog! hil : o i ≤ o l generalizing i l
-  · simpa [← conjTranspose_apply, mul_assoc] using congr_arg star (this l i hil.le)
-  rw [gram]
-  exact transvectionBorelInv_gram_apply_of_le o_inj hx p_succ p_pos hil
-
 /-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
 `x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
 Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
@@ -214,22 +104,27 @@ lemma exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [DecidableEq n
     ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧
       1 - t • vecMulVec v (star v) * signMatrix s = h * b ∧
       ∀ k : n, b k k = Real.exp (((p (o k + 1)).log - (p (o k)).log) / 2) := by
-  -- The leading minors of `Mᴴ J M` are, up to sign, the numbers `p a`, and an explicit triangular
-  -- `c` makes `M * c` unitary; take `b = c⁻¹`.
-  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-  set c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
-  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v (2 * t.re) p
-  have c_tri : IsBorelMatrix o c := by
-    refine ⟨c_block, ?_⟩
-    rw [c_block.det_eq_prod_diag o_inj]
-    simp [prod_ne_zero_iff, c, transvectionBorelInv, transvectionBorelScale, p_pos, ne_of_gt]
-  have unitary : (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s :=
-    transvection_mul_transvectionBorelInv_gram o_inj hv hx hp p_pos
-  refine ⟨U.of IsHermitianInvolution.isUnit (M * c) unitary, c⁻¹, c_tri.inv, by simp [c_tri.2],
-    fun k ↦ ?_⟩
-  have c_diag : c k k = Real.exp (-((p (o k + 1)).log - (p (o k)).log) / 2) := by
-    simp [c, transvectionBorelInv, transvectionBorelScale, (p_pos _).ne']
-  rw [c_tri.inv_apply_diag o_inj, c_diag, ← Complex.ofReal_inv, ← Real.exp_neg, neg_div, neg_neg]
+  let d : n → ℝ := fun i ↦ s i
+  have hd (i : n) : d i ≠ 0 := Int.cast_ne_zero.mpr (Units.ne_zero (s i))
+  have hd_coe : (fun i ↦ (d i : ℂ)) = fun i ↦ (s i : ℂ) := by ext; simp [d]
+  have hx' (i : n) : x i = d i * ‖v i‖ ^ 2 := by
+    apply Complex.ofReal_injective
+    rw [hx, Complex.ofReal_mul, ← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
+    simp [d, mul_left_comm]
+  -- The weak cut at `o k` is the strict cut at the next integer.
+  have hp_le (k : n) :
+      0 < 1 - 2 * t.re * ∑ i : n with o i ≤ o k, d i * ‖v i‖ ^ 2 := by
+    simpa only [hp, Int.lt_add_one_iff, hx'] using p_pos (o k + 1)
+  obtain ⟨h, b, hb, hdet, heq, hdiag⟩ :=
+    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd o_inj
+      (by rwa [hd_coe]) hp_le
+  refine ⟨⟨h.val, by simpa only [hd_coe, USign, U, signMatrix] using h.property⟩,
+    b, ⟨hb, hdet⟩, ?_, ?_⟩
+  · have h_star : starRingEnd ℂ ∘ v = star v :=
+      funext fun i ↦ (congrFun Complex.star_def (v i)).symm
+    simpa [signMatrix, hd_coe, unitaryTransvection_def, h_star, vecMulVec_mul,
+      sub_eq_add_neg, smul_mul_assoc] using heq
+  · simpa only [hp, Int.lt_add_one_iff, hx'] using hdiag
 
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be

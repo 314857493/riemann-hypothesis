@@ -197,6 +197,7 @@ private lemma IsMatch.three_mul_sum_sq_compl_image {T : FockDualPair ε ε' ι} 
   rw [← h_card]
   exact three_mul_sum_sq_of_injOn free _ h_row_inj.injOn h_parity h_small
 
+omit [DecidableEq R] in
 /-- Let `l`, `l'` be matching parameters of the pair `T`: they have a large gap, and each row and
 column is matched, with opposite centred parameters, or has a small one. Let `n' ≤ n` for
 `n = card R` and `n' = card C`. The squares of the centred parameters `l r - 2 T.rowShift + n'` of
@@ -206,6 +207,7 @@ theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCP
     {l' : HCParam ε'} (hm : IsMatch T l l') (h_le : card C ≤ card R) :
     3 * (∑ r : R, T.centeredParam l r ^ 2 - ∑ c : C, T.swap.centeredParam l' c ^ 2) =
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
+  classical
   -- Every index of the smaller group is matched, with one row `m c`.
   obtain ⟨m, hm_inj, h_opposite⟩ := hm.exists_injective_opposite h_le
   have h_split : ∑ r, T.centeredParam l r ^ 2 =
@@ -215,10 +217,11 @@ theorem IsMatch.three_mul_sum_sq_sub_of_le {T : FockDualPair ε ε' ι} {l : HCP
   rw [h_split, add_sub_cancel_left]
   exact hm.three_mul_sum_sq_compl_image hm_inj h_opposite
 
+omit [DecidableEq R] in
 /-- For matching parameters `l`, `l'` of the pair `T`, the squares of the centred parameters
 `l r - 2γ + n'` of the rows and `l' c - 2γ' + n` of the columns differ in sum by `d₀ (d₀² - 1) / 3`,
 where `n = card R`, `n' = card C`, and `d₀ = n - n'` may have either sign. -/
-theorem IsMatch.three_mul_sum_sq_sub [DecidableEq C] {T : FockDualPair ε ε' ι} {l : HCParam ε}
+theorem IsMatch.three_mul_sum_sq_sub {T : FockDualPair ε ε' ι} {l : HCParam ε}
     {l' : HCParam ε'} (hm : IsMatch T l l') :
     3 * (∑ r : R, T.centeredParam l r ^ 2 - ∑ c : C, T.swap.centeredParam l' c ^ 2) =
       (card R - card C) * ((card R - card C) ^ 2 - 1) := by
@@ -377,6 +380,7 @@ theorem sum_centeredParam_sq (l : HCParam ε) :
 
 end FockDualPair
 
+omit [DecidableEq R] [DecidableEq C] in
 /-- For matching parameters `l = 2λ`, `l' = 2λ'` of the pair `T` (both of large gap, with centred
 parameters that are opposite or small), `|u|² - |ρ|² + n n' d₀ / 4 = |u'|² - |ρ'|²`. Here
 `u = λ - T.center` and `u' = λ' - T.swap.center`, with the centres `T.rowShift - n'/2` and
@@ -387,6 +391,7 @@ theorem IsMatch.centered_casimirValue_eq {T : FockDualPair ε ε' ι} {l : HCPar
     (∑ r : R, (l r / 2 - T.center) ^ 2 - card R * (card R ^ 2 - 1) / 12 +
         card R * card C * (card R - card C) / 4 : ℂ) =
       (∑ c : C, (l' c / 2 - T.swap.center) ^ 2 - card C * (card C ^ 2 - 1) / 12 : ℂ) := by
+  classical
   have h_unmatched :
       3 * (∑ r, (T.centeredParam l r : ℂ) ^ 2 - ∑ c, (T.swap.centeredParam l' c : ℂ) ^ 2) =
         (card R - card C) * ((card R - card C) ^ 2 - 1) :=
