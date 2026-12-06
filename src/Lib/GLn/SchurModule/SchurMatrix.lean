@@ -920,7 +920,7 @@ whose diagram has `a` boxes. Then there is a bijection `φ` from the one-place b
 (`WeylIndexFamily`) for row type `m` and multiplicities `k` to the degree-`a` monomials in `σ`
 (`Monomials`) such that for each index `i`, the basis vector `nablaBasis` at `i` is the monomial
 `φ i` evaluated at the first-column variables `X (⟨(), q b⟩, 0)` for `b : σ`. -/
-private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
+private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
     (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0)
     (h_size : ∑ h ∈ range (card m), h * k h = a) :
@@ -928,6 +928,7 @@ private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m
       ∀ i : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k),
         nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
           aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1) := by
+  classical
   -- Only columns of height `1` count, so each basis vector is a monomial of degree `a` in the
   -- first column of variables, and all such monomials occur.
   -- The exponent at `b` counts entries equal to `q b`. The total degree is the number of boxes.
