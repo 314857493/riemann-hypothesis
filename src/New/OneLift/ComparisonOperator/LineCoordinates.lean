@@ -531,21 +531,30 @@ structure IsSmallSpecialization (j : D.LiftIndex) (Y : Matrix D.FlatIndex D.Flat
   /-- `φ` of every value of `z` has norm at most `M ^ 4`. -/
   norm_value_le (x : D.Φ × FirstFactorIndex j × AddedIndex j) : ‖φ (z x)‖ ≤ D.M ^ 4
 
-/-- Let `P : Parameters`, `D : Data P`, `j : D.LiftIndex`, `i : D.RowChoice`,
-`Y : Matrix D.FlatIndex D.FlatIndex D.E`, `φ : ℂ →+* ℂ`,
-`z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ`, `τ : D.Φ`, and `l : DetIndex j τ` have column
-height `h : ℕ` (`Sum.elim (fun y ↦ (y.fst : ℕ)) (fun _ ↦ D.posRank j) l = h`, where `y` ranges over
-`Σ a : Fin (D.posRank j), Fin ((untwistedDescentPair j).colsPlus τ a)`) with `h ≤ D.posRank j` and
-`D.posRank j - h ≤ j`. Split `Fin (D.posRank j)` into `Fin h ⊕ Fin (D.posRank j - h)` via
-`firstCols`, giving the column equivalence `colSplit` on `Fin (D.posRank j) ⊕ AddedIndex j`, and
-let `Z` be the `φ`-image of the trailing columns of
-`(constantRows j i Y τ l).fromRows (fromCols 0 (of fun (u : FirstFactorIndex j)
-(c : AddedIndex j) ↦ z (τ, u, c)))` indexed by `Fin (D.posRank j - h) ⊕ AddedIndex j`. Then for
-every `x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ`, evaluating
-`MvPolynomial.map (φ.comp (eval z))` of
-`inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j))` at `x` equals the determinant
-of `((fromRows 0 (of fun (u : FirstFactorIndex j) (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z)` with
-columns reindexed by `(posEquiv j).trans colSplit`. -/
+/-- Split the first `h` columns off the positive columns of the stacked determinant, leaving
+the remaining positive columns followed by the columns of `AddedIndex j`. -/
+private def splitDetColumns (j : D.LiftIndex) {h : ℕ} (h_le : h ≤ D.posRank j) :
+    Fin (D.posRank j) ⊕ AddedIndex j ≃ Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
+  let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
+    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
+  (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
+
+/-- After clearing the variables in the positive columns past the first `h`, the trailing block
+consists of the remaining columns of `constantRows` stacked over `(0, z)`, with `φ` applied
+entrywise. -/
+private def trailingDetColumns (j : D.LiftIndex) (i : D.RowChoice)
+    (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
+    (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) (τ : D.Φ) (l : DetIndex j τ) {h : ℕ}
+    (h_le : h ≤ D.posRank j) :
+    Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j) (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
+  of fun a b ↦
+    φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
+      ((splitDetColumns j h_le).symm (.inr b)))
+
+/-- For a column `l` of height `h` at `τ`, evaluate the stacked determinant at `x` after
+specialising the added columns by `z` and applying `φ` to the coefficients. Clearing the variables
+after the first `h` columns gives the same determinant with the first `h` columns of `x` below
+zero rows, followed by `trailingDetColumns` and reindexed by `posEquiv j` and `splitDetColumns`. -/
 private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
     (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
     (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) (τ : D.Φ) (l : DetIndex j τ) {h : ℕ}
@@ -554,22 +563,14 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
       (fun _ : Fin D.reducedHalfGap ↦ D.posRank j) l = h)
     (h_le : h ≤ D.posRank j) (h_rest : D.posRank j - h ≤ j)
     (x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ) :
-    let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
-      (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
-    let colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃
-        Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
-      (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
-    let Z : Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j)
-        (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
-      of fun a b ↦
-        φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
-          (colSplit.symm (.inr b)))
+    let colSplit := splitDetColumns j h_le
+    let Z := trailingDetColumns j i Y φ z τ l h_le
     eval x (MvPolynomial.map (φ.comp (eval z))
       (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
     (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
       ((posEquiv j).trans colSplit)).det := by
   classical
-  intro firstCols colSplit Z
+  intro colSplit Z
   simp only [stackedDet, constantRows, inclMatrix, transpose_submatrix, transpose_one,
     AlgHom.map_det, AlgHom.mapMatrix_apply, RingHom.map_det, RingHom.mapMatrix_apply,
     Matrix.map_map, Equiv.coe_trans]
@@ -592,9 +593,9 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
   -- Compare entries, by the kind of the factor and of the row.
   cases l <;> cases a
   all_goals
-    simp [T, Z, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows, ↓ inclMatrix,
-      fromCols_map] at h_height ⊢
-    simp +contextual [colSplit, firstCols, inFirstCols, h_height, Fin.cast, h_single]
+    simp [T, Z, trailingDetColumns, Matrix.one_apply, ↓ Matrix.mul_apply, ↓ constantRows,
+      ↓ inclMatrix, fromCols_map] at h_height ⊢
+    simp +contextual [colSplit, splitDetColumns, inFirstCols, h_height, Fin.cast, h_single]
   · -- an upper row vanishes in the first `h` columns
     lia
   · -- if `h = posRank j` there is no cleared column
@@ -626,29 +627,17 @@ lemma hasWeightNormSqLeIf_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
     cases l <;> grind [Fin, Sigma, descentPair, targetParameter_eq]
   have h_lt : h < card (FirstFactorIndex j) := by
     grind [card_sum, Fintype.card_fin, card_rowIndex, targetParameter_eq]
-  -- `colSplit` splits off the first `h` columns; `Z` is the rest after clearing.
-  let firstCols : Fin (D.posRank j) ≃ Fin h ⊕ Fin (D.posRank j - h) :=
-    (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
-  let colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃ Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j :=
-    (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
-  let Z : Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j) (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
-    of fun a b ↦
-      φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
-        (colSplit.symm (.inr b)))
-  have h_clear (x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ) :
-      eval x (MvPolynomial.map (φ.comp (eval z))
-        (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
-      (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
-        ((posEquiv j).trans colSplit)).det :=
-    eval_map_inFirstCols_stackedDet j i Y φ z τ l h_height h_le h_rest x
+  let colSplit := splitDetColumns j h_le
+  let Z := trailingDetColumns j i Y φ z τ l h_le
+  have h_clear := eval_map_inFirstCols_stackedDet j i Y φ z τ l h_height h_le h_rest
   obtain ⟨ξ, h_eval, h_norm⟩ := exists_toPoly_eq_det_and_weylNormSq_le τ h_lt
     ((posEquiv j).trans colSplit) Z
   refine ⟨ξ, funext fun x ↦ by rw [h_eval, h_clear], ?_⟩
   rintro ⟨hY_small, hz_small⟩
   have hZ : ∀ a b, ‖Z a b‖ ≤ D.M ^ 4 := by
     -- Each entry is `0`, `1`, an entry of `Y` or a value of `z`.
-    cases l <;> simp [Z, colSplit, firstCols, apply_ite, hY_small, hz_small, NeZero.one_le,
-      one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply, ↓ ite_apply]
+    cases l <;> simp [Z, trailingDetColumns, splitDetColumns, apply_ite, hY_small, hz_small,
+      NeZero.one_le, one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply, ↓ ite_apply]
   exact h_norm.trans (prod_sum_norm_sq_le_M_pow j h_rest hZ)
 
 /-- At the `j`-th lift, take the product of the determinants of the constant rows
