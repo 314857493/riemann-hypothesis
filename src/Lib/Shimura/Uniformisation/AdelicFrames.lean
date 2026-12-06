@@ -251,6 +251,8 @@ lemma torsionClass_induction {p : AdelicTorsion E n → Prop} :
 
 variable [Fintype n]
 
+/-- Every element of `AdelicTorsion E n` has finite order, proved by clearing the
+denominators of a representative into `Ô E`. -/
 lemma exists_nsmul_adelicTorsion_eq_zero (s : AdelicTorsion E n) : ∃ m : ℕ, m ≠ 0 ∧ m • s = 0 := by
   -- Take a common denominator of the entries of a representative (`exists_forall_mul_mem_Ô`).
   induction s using torsionClass_induction
