@@ -440,14 +440,17 @@ lemma KummerChart.linearFrob_comp_subtype (h_inj : Injective Γ.overGp.toGp)
 
 /-- For a bijection `toGp : Γ → Gp p` and a potentially crystalline lattice `Y`, the operators
 `linearFrob Y.ρ · 0` on inertia assemble into a monoid homomorphism
-`β : inertiaGroup (Gp p) (intQpBar p) →* End Bmax (Bmax ⊗ Y)` with open kernel satisfying
-`β ⟨toGp s, _⟩ = linearFrob Y.ρ s 0` for every inertia element `s` of `Γ`. -/
+`β : inertiaGroup (Gp p) (intQpBar p) →* End Bmax (Bmax ⊗ Y)` with open kernel such that
+`β ⟨toGp s, _⟩ = linearFrob Y.ρ s 0` for every inertia element `s` of `Γ`, and every inertia
+element `g` of `Gp p` has `β g = linearFrob Y.ρ s 0` for some inertia element `s` of `Γ`. -/
 private lemma TameChart.exists_inertiaLinearFrobHom (d : TameChart Γ)
     (h_bij : Bijective Γ.overGp.toGp) {Y : GalLattice O Γ} (hY : IsPotentiallyCrystalline Y.ρ) :
     ∃ β : inertiaGroup (Gp p) (intQpBar p) →* End Bmax (TensorProduct ℤ_[p] Bmax Y),
       β.ker.IsOpen ∧
-      ∀ (s : Γ) (hs : IsWeilPair (toGp s) 0),
-        β ⟨toGp s, isWeilPair_zero_iff.1 hs⟩ = linearFrob Y.ρ s 0 := by
+      (∀ (s : Γ) (hs : IsWeilPair (toGp s) 0),
+        β ⟨toGp s, isWeilPair_zero_iff.1 hs⟩ = linearFrob Y.ρ s 0) ∧
+      ∀ g : inertiaGroup (Gp p) (intQpBar p),
+        ∃ s : Γ, IsWeilPair (toGp s) 0 ∧ β g = linearFrob Y.ρ s 0 := by
   let J : Γ.G ≃* Gp p := .ofBijective toGp h_bij
   have toGp_symm (g : Gp p) : toGp (J.symm g) = g := J.apply_symm_apply g
   have weil (g : inertiaGroup (Gp p) (intQpBar p)) : IsWeilPair (toGp (J.symm g)) 0 := by
@@ -460,7 +463,7 @@ private lemma TameChart.exists_inertiaLinearFrobHom (d : TameChart Γ)
     refine β.ker.isOpen_of_mem_nhds (g := 1) ?_
     filter_upwards [continuous_subtypeVal.tendsto 1
       (mem_comap'.1 hY.eventually_linearFrob_eq_one)] with g hg using hg (toGp_symm g) (weil g)
-  refine ⟨β, ker_open, fun s hs ↦ ?_⟩
+  refine ⟨β, ker_open, fun s hs ↦ ?_, fun g ↦ ⟨J.symm g, weil g, rfl⟩⟩
   change linearFrob Y.ρ (J.symm (J s)) 0 = linearFrob Y.ρ s 0
   rw [J.symm_apply_apply]
 
@@ -475,12 +478,10 @@ lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overG
   -- On inertia `β = linearFrob Y.ρ · 0` is a homomorphism with open kernel that is killed by `d.e`.
   -- By tame inertia theory it is trivial on the stabiliser of the root `d.ϖ` of the uniformiser
   -- in inertia, which contains the inertia elements of `d.subgroup`.
-  obtain ⟨β, ker_open, hβ⟩ := d.exists_inertiaLinearFrobHom h_bij hY
+  obtain ⟨β, ker_open, hβ, hβ_surj⟩ := d.exists_inertiaLinearFrobHom h_bij hY
   have β_pow (g : inertiaGroup (Gp p) (intQpBar p)) : β g ^ d.e = 1 := by
-    obtain ⟨t, ht⟩ := h_bij.surjective g
-    have ht_weil : IsWeilPair (toGp t) 0 := by simpa only [ht] using isWeilPair_zero_iff.2 g.prop
-    have hg : g = ⟨toGp t, isWeilPair_zero_iff.1 ht_weil⟩ := Subtype.ext ht.symm
-    simpa [hg, hβ t ht_weil, sub_eq_zero] using (h_killed t ht_weil).2
+    obtain ⟨t, ht_weil, hgt⟩ := hβ_surj g
+    simpa [hgt, sub_eq_zero] using (h_killed t ht_weil).2
   have stabilizer_le : MulAction.stabilizer (inertiaGroup (Gp p) (intQpBar p)) d.ϖ ≤ β.ker :=
     (isLocalGalois_padic.tame_inertia isUniformizer_ell (valuation_natCast_eq_one d.tame)
       d.varpi_pow_eq β ker_open β_pow).left
