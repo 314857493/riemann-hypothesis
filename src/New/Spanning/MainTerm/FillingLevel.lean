@@ -331,6 +331,28 @@ lemma exists_isAddHaarMeasure_skewAdjoint [WeilData E] [T.StarStable] {i τ : Lo
         isCompact_O.measurableSet
   exact ⟨ν, inferInstance, hν, by fun_prop, h_map⟩
 
+/-- If the integers `O` at `T` are self-dual for the character `ψ`, then the indicator of `O` is
+its own Fourier transform with respect to `ψ (star · * z)`. -/
+private lemma integral_indicator_O_mul_char [WeilData E] [T.StarStable]
+    {ψ : AddChar (LocProd T) ℂ} (h_dual : ∀ a : LocProd T, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O)
+    (z : LocProd T) :
+    ∫ v : LocProd T, ((O : Subring (LocProd T)).carrier.indicator 1 v : ℝ) * ψ (star v * z) =
+      ((O : Subring (LocProd T)).carrier.indicator 1 z : ℝ) := by
+  classical
+  -- Orthogonality of characters and self-duality: the indicator of `O` is its own transform.
+  have h_star : (∀ v ∈ O, ψ (star v * z) = 1) ↔ z ∈ O :=
+    ⟨fun h ↦ (h_dual z).1 fun r hr ↦ by simpa using h _ (IsStarStable.star_mem hr),
+      fun h v hv ↦ (h_dual z).2 h _ (IsStarStable.star_mem hv)⟩
+  calc
+    _ = ∫ v in (O : Subring (LocProd T)), ψ (star v * z) := by
+      simp [← integral_indicator isCompact_O.measurableSet, indicator_apply,
+        apply_ite Complex.ofReal]
+    _ = if ∀ v ∈ O, ψ (star v * z) = 1 then 1 else 0 := by
+      simpa [real_def, volume_O] using setIntegral_char (ν := volume) (M := O.toAddSubgroup)
+        isOpen_O (χ := fun v ↦ ψ (star v * z)) (by simp [add_mul, AddChar.map_add_eq_mul])
+    _ = ((O : Subring (LocProd T)).carrier.indicator 1 z : ℝ) := by
+      simp [h_star, indicator_apply, apply_ite Complex.ofReal]
+
 /-- If the integers at `T` are self-dual for the character `ψ`, then there is a kernel `G` for
 Plancherel's inequality. It is continuous, integrable and nonnegative, with `G 0 = 1`, and its
 transform has mass at most one. -/
@@ -341,26 +363,13 @@ lemma exists_plancherel_kernel [WeilData E] [T.StarStable] {ψ : AddChar (LocPro
       ∫⁻ z : LocProd T, ‖∫ v : LocProd T, G v * ψ (star v * z)‖ₑ ≤ 1 := by
   classical
   let G : LocProd T → ℝ := (O : Subring (LocProd T)).carrier.indicator 1
-  -- Orthogonality of characters and self-duality: `G` is its own transform.
-  have h_transform (z : LocProd T) : ∫ v : LocProd T, G v * ψ (star v * z) = G z := by
-    have h_star : (∀ v ∈ O, ψ (star v * z) = 1) ↔ z ∈ O :=
-      ⟨fun h ↦ (h_dual z).1 fun r hr ↦ by simpa using h _ (IsStarStable.star_mem hr),
-        fun h v hv ↦ (h_dual z).2 h _ (IsStarStable.star_mem hv)⟩
-    calc
-      _ = ∫ v in (O : Subring (LocProd T)), ψ (star v * z) := by
-        simp [G, ← integral_indicator isCompact_O.measurableSet, indicator_apply,
-          apply_ite Complex.ofReal]
-      _ = if ∀ v ∈ O, ψ (star v * z) = 1 then 1 else 0 := by
-        simpa [real_def, volume_O] using setIntegral_char (ν := volume) (M := O.toAddSubgroup)
-          isOpen_O (χ := fun v ↦ ψ (star v * z)) (by simp [add_mul, AddChar.map_add_eq_mul])
-      _ = G z := by simp [G, h_star, indicator_apply, apply_ite Complex.ofReal]
   refine ⟨G, IsClopen.continuous_indicator ⟨isCompact_O.isClosed, isOpen_O⟩ continuous_one, ?_,
     fun _ ↦ indicator_nonneg (by simp) _, by simp [G], ?_⟩
   · simp [G, integrable_indicator_iff, isCompact_O.measurableSet, Pi.one_def, volume_O]
   · calc
       _ = ∫⁻ z : LocProd T, (O : Subring (LocProd T)).carrier.indicator 1 z := by
-        simp_rw [h_transform]
-        simp [G, indicator_apply, apply_ite eNorm, apply_ite Complex.ofReal]
+        simp_rw [G, integral_indicator_O_mul_char h_dual]
+        simp [indicator_apply, apply_ite eNorm, apply_ite Complex.ofReal]
       _ ≤ 1 := (lintegral_indicator_one_le _).trans_eq volume_O
 
 /-- The integers at `T` are self-dual for the character `charOnPlaces`: `a` is integral if and only
