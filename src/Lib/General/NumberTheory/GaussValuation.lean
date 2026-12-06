@@ -105,23 +105,6 @@ lemma min_ellVal_le_ellVal_sub (x y : intQpBar ℓ) :
     min (ellVal x.val) (ellVal y.val) ≤ ellVal (x - y).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_sub x y
 
-section DistinctVal
-
-variable {x y : intQpBar ℓ} (h_ne : ellVal x.val ≠ ellVal y.val)
-include h_ne
-
-/-- If two integral elements `x`, `y` of `ℚ̄_ℓ` have different valuations, then `v(x + y)` is the
-smaller of these. -/
-lemma ellVal_add_eq_min_of_ne : ellVal (x + y).val = min (ellVal x.val) (ellVal y.val) := by
-  simpa only [ellAddVal_apply] using ellAddVal.map_add_of_distinct_val h_ne
-
-/-- If two integral elements `x`, `y` of `ℚ̄_ℓ` have different valuations, then `v(x - y)` is the
-smaller of these. -/
-lemma ellVal_sub_eq_min_of_ne : ellVal (x - y).val = min (ellVal x.val) (ellVal y.val) := by
-  rw [sub_eq_add_neg, ellVal_add_eq_min_of_ne (by rwa [ellVal_neg]), ellVal_neg]
-
-end DistinctVal
-
 /-- A sum of integral elements of `ℚ̄_ℓ` with valuations at least `c` has valuation at least `c`. -/
 lemma le_ellVal_sum {s : Finset ι} {f : ι → intQpBar ℓ} {c : ℝ≥0∞}
     (h_le : ∀ i ∈ s, c ≤ ellVal (f i).val) : c ≤ ellVal (∑ i ∈ s, f i).val := by
@@ -138,12 +121,6 @@ valuations. -/
 lemma ellVal_multiset_prod (s : Multiset (intQpBar ℓ)) :
     ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum :=
   map_multiset_prod (AddValuation.toValuation (ellAddVal (ℓ := ℓ))) s
-
-/-- The valuation `v = ellVal` of a finite product of elements of `ℤ̄_ℓ = intQpBar ℓ` is the sum of
-their valuations. -/
-lemma ellVal_prod (s : Finset ι) (f : ι → intQpBar ℓ) :
-    ellVal (∏ i ∈ s, f i).val = ∑ i ∈ s, ellVal (f i).val := by
-  simpa using ellVal_multiset_prod (s.val.map f)
 
 /-! ### Roots of monic polynomials -/
 
