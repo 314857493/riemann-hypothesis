@@ -585,6 +585,7 @@ private lemma ReadsAt.ite_integral_psi_mul_eq_ite {ι : Type*} [Fintype ι] (h :
     rw [integral_mul_const, h.setIntegral_psi_mul, ite_zero_mul_ite_zero, mul_one]
   simp only [h_integral, h_int, Fintype.prod_boole, ite_zero_mul_ite_zero, mul_one]
 
+omit [WeilData E] in
 /-- In the adapted basis of `D.homSource V`, applying the frame matrix (read at `S` via `π`) to
 `(y, z, w)` produces `y * A.dualK + vecToMatrix z * A.dualL + w * A.dualI`, where
 `A = adaptedFrame h D`. -/
