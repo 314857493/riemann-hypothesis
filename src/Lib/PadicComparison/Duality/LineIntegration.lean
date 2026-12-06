@@ -761,6 +761,22 @@ private lemma lerayHirsch_surjective_of_retract [HasFlatValues N]
   obtain ⟨a, ha⟩ := h_mem
   exact ⟨a, ha.trans (h_sum x)⟩
 
+/-- If `u` and `w` have the same image under `lerayHirsch D.comparison M` and
+`lerayHirsch D.comparison M'` is injective, then any zero-parameter natural operation
+`s : NaturalOp 0 M M'` applied at `D.constStage` agrees on `u m` and `w m` for every `m`. -/
+private lemma naturalOp_apply_eq_of_lerayHirsch_eq {M M' : AbFunctor (TestOver A)}
+    (s : NaturalOp 0 M M') (hM'_inj : Injective (lerayHirsch D.comparison M'))
+    {u w : D.Index →₀ TotalH M Theory.locallyConstant.functor}
+    (h_eq : lerayHirsch D.comparison M u = lerayHirsch D.comparison M w) (m : D.Index) :
+    s.app D.constStage (u m) = s.app D.constStage (w m) := by
+  have h_image :
+      lerayHirsch D.comparison M' (u.mapRange (s.app D.constStage) (s.app D.constStage).map_zero) =
+        lerayHirsch D.comparison M'
+          (w.mapRange (s.app D.constStage) (s.app D.constStage).map_zero) := by
+    rw [D.lerayHirsch_mapRange_naturalOp, D.lerayHirsch_mapRange_naturalOp, h_eq]
+  -- Evaluate the equality of finitely supported functions at `m`.
+  exact DFunLike.congr_fun (hM'_inj h_image) m
+
 /-- Injectivity of `lerayHirsch D.comparison N` in `isFiniteLerayHirsch_of_retract`: any kernel
 element lifts to `N / ℓ`, becomes a coboundary `δ u` in `D`, and agrees with `δ u` after each
 `r i` by injectivity on `N'`. -/
@@ -802,16 +818,8 @@ private lemma lerayHirsch_injective_of_retract [HasFlatValues N]
           lerayHirsch_mapRange_comp D.comparison (map_extClass h_ses) u
         _ = comp (h_ses.map_of_exact (restrictAlong g)).extClass.toTotalH v := by rw [hu]
         _ = lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) w := hv
-  have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) := by
-    have h_image :
-        lerayHirsch D.comparison N'
-            ((u.mapRange δ δ.map_zero).mapRange ((r i).app D.constStage)
-              ((r i).app D.constStage).map_zero) =
-          lerayHirsch D.comparison N'
-            (w.mapRange ((r i).app D.constStage) ((r i).app D.constStage).map_zero) := by
-      rw [D.lerayHirsch_mapRange_naturalOp, D.lerayHirsch_mapRange_naturalOp, h_cob]
-    -- Evaluate the equality of finitely supported functions at `m`.
-    exact DFunLike.congr_fun (hN'_inj h_image) m
+  have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) :=
+    D.naturalOp_apply_eq_of_lerayHirsch_eq (r i) hN'_inj h_cob m
   rw [Finsupp.mapRange_apply, Finsupp.zero_apply, ← hπ_sum (w m),
     ← h_exact.apply_apply_eq_zero (u m), ← hπ_sum (δ (u m))]
   simp only [h_r]

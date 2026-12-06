@@ -340,6 +340,22 @@ theorem rightDeriv_apply_eq_of_hasFDerivAt {f : SmoothU ε E} {F : Matrix n n �
   rw [eq_unitaryLiePart_add_I_smul ε X]
   simp [h_real, mul_add]
 
+/-- Pointwise real-form case of `rightDeriv_comp_clm`: if `f' = L ∘ f` near `y` for a continuous
+linear form `L : E →L[ℂ] ℂ`, then the right derivative along `Y ∈ unitaryLie (signMatrix ε)` at `y`
+satisfies `(rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y)`. -/
+private lemma rightDeriv_comp_clm_of_unitaryLie {Y : unitaryLie (signMatrix ε)}
+    {f : SmoothU ε E} {f' : SmoothU ε ℂ} {y : USign ε} (L : E →L[ℂ] ℂ)
+    (hy : f'.val =ᶠ[𝓝 y] L ∘ f.val) :
+    (rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y) := by
+  -- Differentiate `f' = L ∘ f` along `t ↦ y * expU (t • Y)` at `0`.
+  have h_tendsto : Filter.Tendsto (fun t : ℝ ↦ y * expU (t • Y)) (𝓝 0) (𝓝 y) :=
+    Continuous.tendsto' (by fun_prop) 0 y (by simp)
+  have h_deriv : HasDerivAt (fun t : ℝ ↦ f'.val (y * expU (t • Y)))
+      (L ((rightDeriv ε E Y f).val (y * expU ((0 : ℝ) • Y)))) 0 :=
+    ((hasDerivAt_rightDeriv_expU f y Y 0).map_clm L).congr_of_eventuallyEq
+      (h_tendsto.eventually hy)
+  simpa using (hasDerivAt_rightDeriv_expU f' y Y 0).unique h_deriv
+
 /-- Right derivatives of smooth functions on the group `USign ε = U(diag ε)` are local and commute
 with continuous linear forms `L`: if `f' = L ∘ f` near `g`, then `X f' = L ∘ X f` near `g`, where
 `X f = rightDeriv ε E X f` is the right derivative along the complex matrix `X`. -/
@@ -347,19 +363,9 @@ theorem rightDeriv_comp_clm {X : Matrix n n ℂ} {f : SmoothU ε E} {f' : Smooth
     (L : E →L[ℂ] ℂ) (h_germ : f'.val =ᶠ[𝓝 g] L ∘ f.val) :
     (rightDeriv ε ℂ X f').val =ᶠ[𝓝 g] L ∘ (rightDeriv ε E X f).val := by
   filter_upwards [h_germ.eventually_nhds] with y hy
-  -- For `Y` in the real form, differentiate `f' = L ∘ f` along `t ↦ y * expU (t • Y)` at `0`.
-  have h_real (Y : unitaryLie (signMatrix ε)) :
-      (rightDeriv ε ℂ Y f').val y = L ((rightDeriv ε E Y f).val y) := by
-    have h_tendsto : Filter.Tendsto (fun t : ℝ ↦ y * expU (t • Y)) (𝓝 0) (𝓝 y) :=
-      Continuous.tendsto' (by fun_prop) 0 y (by simp)
-    have h_deriv : HasDerivAt (fun t : ℝ ↦ f'.val (y * expU (t • Y)))
-        (L ((rightDeriv ε E Y f).val (y * expU ((0 : ℝ) • Y)))) 0 :=
-      ((hasDerivAt_rightDeriv_expU f y Y 0).map_clm L).congr_of_eventuallyEq
-        (h_tendsto.eventually hy)
-    simpa using (hasDerivAt_rightDeriv_expU f' y Y 0).unique h_deriv
-  -- Both sides are complex linear in `X`.
+  -- Both sides are complex linear in `X`, and agree on the real form `unitaryLie (signMatrix ε)`.
   rw [eq_unitaryLiePart_add_I_smul ε X]
-  simp [h_real]
+  simp [rightDeriv_comp_clm_of_unitaryLie L hy]
 
 end Properties
 

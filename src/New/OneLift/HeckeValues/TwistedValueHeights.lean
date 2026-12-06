@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 public import New.OneLift.ComparisonOperator.ThreeExchanges
 public import New.OneLift.HeckeValues.AlgebraicPartSize
 public import Lib.DiscreteSeries.Bruhat.ComplexPlace
@@ -1051,16 +1052,7 @@ private lemma heightLe_inner_starProjection_trivialLift {θ : PrimePadicIso → 
       ℂ ∙ twistedTrivialLift h_rank θ j ι :=
     (span_singleton_smul_eq
       (left_ne_zero_of_smul (trivialLift_ne_zero h_rank .one)).isUnit _).symm
-  have h_proj_eq :
-      (ℂ ∙ (lValueData h_rank ((θ ι).powTwist j)).trivialLift).starProjection =
-        (ℂ ∙ twistedTrivialLift h_rank θ j ι).starProjection := by
-    have h_aux : ∀ {K₁ K₂ : Submodule ℂ (lValueData h_rank ((θ ι).powTwist j)).descentPair.FormV}
-        [K₁.HasOrthogonalProjection] [K₂.HasOrthogonalProjection],
-        K₁ = K₂ → K₁.starProjection = K₂.starProjection := by
-      rintro K _ _ _ rfl
-      rfl
-    exact h_aux h_line
-  rw [← h_proj_eq]
+  simp only [← Submodule.starProjection_congr h_line]
   exact (hγ.hasDenominatorsLe ι).mainPair p hp (hΞ ι) (hΞ' ι)
 
 /-- Let `θ` be a regular family of twists and `p = (ν, z)` a main pair for `j`. The inverse ratio
