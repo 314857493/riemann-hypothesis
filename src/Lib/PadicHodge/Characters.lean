@@ -572,6 +572,23 @@ private lemma map_toWittResidue_smul_of_isWeilPair {s : Gp p} {k : ℕ} (hs : Is
   | tmul c o => simp [toWittResidue_smul_of_isFrob hs, smul_tmul']
   | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
 
+/-- For any `a : T`, `k : ℕ`, and `v : A_inf ⊗ T`, `v` equals `(1 ⊗ a) φ(n) - n` modulo
+`(1 - 1 ⊗ a) ^ k`, where `φ = (ofAdd 1, 1) : FrobGal`. -/
+private lemma exists_mul_frobenius_smul_sub_add_pow_mul (a : T) (k : ℕ) (v : Ainf ⊗[ℤ_[p]] T) :
+    ∃ n w : Ainf ⊗[ℤ_[p]] T,
+      v = (1 ⊗ₜ a) * ((ofAdd 1, 1) : FrobGal) • n - n + (1 - 1 ⊗ₜ a) ^ k * w := by
+  let φ : FrobGal := (ofAdd 1, 1)
+  let α : Ainf ⊗[ℤ_[p]] T := 1 ⊗ₜ a
+  have α_fixed (m : FrobGal) : m • α = α := by simp [α, smul_tmul']
+  induction k with
+  | zero => exact ⟨0, v, by simp⟩
+  | succ k ih =>
+    obtain ⟨n, w, hv⟩ := ih
+    obtain ⟨x, rfl⟩ := exists_frobenius_smul_sub_eq w
+    refine ⟨n + (1 - α) ^ k * x, φ • x, ?_⟩
+    simp only [hv, smul_add, smul_mul', smul_pow', smul_sub, smul_one, α_fixed]
+    ring
+
 /-- If `1 - a` is nilpotent modulo `p`, then `A_inf ⊗ T` has a unit `y` with `(1 ⊗ a) φ y = y`. -/
 private lemma exists_isUnit_mul_frobenius_smul_eq [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T)
     (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
@@ -582,25 +599,15 @@ private lemma exists_isUnit_mul_frobenius_smul_eq [Free ℤ_[p] T] [Module.Finit
   let φ : FrobGal := (ofAdd 1, 1)
   let α : Ainf ⊗[ℤ_[p]] T := 1 ⊗ₜ a
   have α_fixed (m : FrobGal) : m • α = α := by simp [α, smul_tmul']
-  -- `α φ - 1` is onto modulo every power of `1 - α`, hence modulo `p`, hence onto.
-  have approx (k : ℕ) (v : Ainf ⊗[ℤ_[p]] T) :
-      ∃ n w : Ainf ⊗[ℤ_[p]] T, v = α * φ • n - n + (1 - α) ^ k * w := by
-    induction k with
-    | zero => exact ⟨0, v, by simp⟩
-    | succ k ih =>
-      obtain ⟨n, w, hv⟩ := ih
-      obtain ⟨x, rfl⟩ := exists_frobenius_smul_sub_eq w
-      refine ⟨n + (1 - α) ^ k * x, φ • x, ?_⟩
-      simp only [hv, smul_add, smul_mul', smul_pow', smul_sub, smul_one, α_fixed]
-      ring
   have h_pow : (1 - α) ^ e = (p : Ainf) • (1 ⊗ₜ b) := by
     simp [α, one_def, hb, ← nsmul_eq_mul, ← tmul_sub, smul_tmul']
   have complete : IsAdicComplete (span {(p : Ainf)}) (Ainf ⊗[ℤ_[p]] T) := .of_finite_projective _ _
+  -- `α φ - 1` is onto modulo every power of `1 - α`, hence modulo `p`, hence onto.
   obtain ⟨x, hx⟩ : ∃ x : Ainf ⊗[ℤ_[p]] T, α * φ • x - x = 1 := by
     let f : Ainf ⊗[ℤ_[p]] T →+ Ainf ⊗[ℤ_[p]] T :=
       α • (frobEnd (A := Ainf ⊗[ℤ_[p]] T)).toAddMonoidHom - .id _
     refine mem_range_of_approx f (map_natCast_smul f Ainf Ainf p) id (fun v ↦ ?_) 1
-    obtain ⟨n, w, hv⟩ := approx e v
+    obtain ⟨n, w, hv⟩ := exists_mul_frobenius_smul_sub_add_pow_mul a e v
     exact ⟨n, 1 ⊗ₜ b * w, by rwa [h_pow, smul_mul_assoc] at hv⟩
   refine ⟨(1 - α) * x + 1, ?_, ?_⟩
   · -- `(1 - α) ^ e` lies in `(p)`, so `1 - α` lies in the Jacobson radical
