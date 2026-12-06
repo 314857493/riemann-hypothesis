@@ -448,6 +448,20 @@ lemma norm_map_mul_intVacuum_le {P : Parameters} (D : Data P) {l : D.Φ → ℕ}
   exact (mul_le_mul h_int h_vac (norm_nonneg _) (exp_nonneg _)).trans
     (by rw [← exp_add]; exact Real.exp_le_exp.2 h_exponent)
 
+/-- For real numbers `p > 0`, `v ≠ 0`, and `S`, `a`, `b`, we have
+`p ^ (-S) = (v * (p ^ (-a)) ^ 2)⁻¹ * p ^ (-b) * (p ^ (-(S + 2 * a - b)) * v)`. -/
+private lemma rpow_neg_eq_inv_mul_rpow {p v S a b : ℝ} (hp : 0 < p) (hv : v ≠ 0) :
+    p ^ (-S) = (v * (p ^ (-a)) ^ 2)⁻¹ * p ^ (-b) * (p ^ (-(S + 2 * a - b)) * v) := by
+  rw [mul_inv, ← rpow_natCast, ← rpow_mul hp.le, ← rpow_neg hp.le]
+  have h_cancel : v⁻¹ * v = 1 := inv_mul_cancel₀ hv
+  calc p ^ (-S)
+      = (p ^ (-(-a * (2 : ℕ))) * p ^ (-b) * p ^ (-(S + 2 * a - b))) * (v⁻¹ * v) := by
+        rw [h_cancel, mul_one, ← rpow_add hp, ← rpow_add hp]
+        congr 1
+        push_cast
+        ring
+    _ = _ := by ring
+
 /-- For a prime `p` with a `p`-adic place (`PadicPlace p`), giving the embedding `ιₚ : ℂ → ℂ_[p]`,
 a finite index type `ι`, a real number `S`, natural numbers `m₀ ≠ 0` and `k`, nonzero families
 `L, F : ι → ℕ`, and complex numbers `c₀ ≠ 0`, `a`, `b`, if
@@ -480,19 +494,8 @@ private lemma rpow_neg_le_norm_div_mul_prod {ι : Type} [Fintype ι] (p : ℕ) [
     norm_natCast_prod_eq_rpow_neg_sum hF
   calc (p : ℝ) ^ (-S)
       = (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
-          (p ^ (-(S + 2 * valLoss - valFactorial)) * ‖(ιₚ scaledVac : ℂ_[p])‖) := by
-        rw [mul_inv, ← rpow_natCast, ← rpow_mul hp_pos.le, ← rpow_neg hp_pos.le]
-        have h_cancel : ‖(ιₚ scaledVac : ℂ_[p])‖⁻¹ * ‖(ιₚ scaledVac : ℂ_[p])‖ = 1 :=
-          inv_mul_cancel₀ h_normVac.ne'
-        calc (p : ℝ) ^ (-S)
-            = ((p : ℝ) ^ (-(-valLoss * (2 : ℕ))) * p ^ (-valFactorial) *
-                p ^ (-(S + 2 * valLoss - valFactorial))) *
-                (‖(ιₚ scaledVac : ℂ_[p])‖⁻¹ * ‖(ιₚ scaledVac : ℂ_[p])‖) := by
-              rw [h_cancel, mul_one, ← rpow_add hp_pos, ← rpow_add hp_pos]
-              congr 1
-              push_cast
-              ring
-          _ = _ := by ring
+          (p ^ (-(S + 2 * valLoss - valFactorial)) * ‖(ιₚ scaledVac : ℂ_[p])‖) :=
+        rpow_neg_eq_inv_mul_rpow hp_pos h_normVac.ne'
     _ ≤ (‖(ιₚ scaledVac : ℂ_[p])‖ * (p ^ (-valLoss)) ^ 2)⁻¹ * p ^ (-valFactorial) *
           ‖(ιₚ (a * b) : ℂ_[p])‖ := by
         gcongr

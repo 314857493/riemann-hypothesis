@@ -569,6 +569,42 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
       fun h_same ↦ h_nearRep (by simpa [h_rep] using h_maximal h_same (fun _ ↦ hδ) hδ)
     simp [ω, toReal_smul_besselKernel_eq_zero h_none]
 
+omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+/-- The chosen representative of the double coset `U⁰_c γ U⁰_c'` is of the form `u * γ * v` with
+`u ∈ U⁰_c` and `v ∈ U⁰_c'`. -/
+private lemma exists_doubleCoset_out_eq (c c' : S.Classes) (γ : S.G E) :
+    ∃ u ∈ S.classUnipotent₀ c, ∃ v ∈ S.classUnipotent₀ c',
+      (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out = u * γ * v :=
+  (DoubleCoset.eq ..).1
+    (DoubleCoset.out_eq' (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ)).symm
+
+omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+/-- If `T` is stable under the rational unipotent group on both sides and
+`γ ∈ T ∩ termsOver c s c'`, then the chosen representative of the double coset `U⁰_c γ U⁰_c'`
+also lies in `T ∩ termsOver c s c'`. -/
+private lemma doubleCoset_out_mem_inter_termsOver (hT : S.IsStable T) {c : S.Classes}
+    {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E} (hγ : γ ∈ T ∩ S.termsOver c s c') :
+    (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out ∈
+      T ∩ S.termsOver c s c' := by
+  obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' γ
+  obtain ⟨hγT, hγ_over⟩ := hγ
+  -- An element of `U⁰_c` lies in the unipotent group and over the block `(c, 1, c)`.
+  obtain ⟨⟨hu_mem, hu_over⟩, -⟩ := hu
+  obtain ⟨⟨hv_mem, hv_over⟩, -⟩ := hv
+  rw [h_eq]
+  exact ⟨(hT u⁻¹ (inv_mem hu_mem) _ hv_mem _).2 hγT,
+    by simpa using termsOver.mul (termsOver.mul hu_over hγ_over) hv_over⟩
+
+omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+/-- If `γ` is near (`IsNear`), then the chosen representative of its double coset
+`U⁰_c γ U⁰_c'` is a near representative (`IsNearRepresentative`). -/
+private lemma isNearRepresentative_doubleCoset_out {c c' : S.Classes} {γ : S.G E}
+    (hγ : S.IsNear γ) :
+    S.IsNearRepresentative c c'
+      (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out := by
+  obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' γ
+  exact ⟨h_eq ▸ hγ.mul_of_mem_besselU0 hu.2 hv.2, by simp⟩
+
 open scoped Classical in
 /-- The bound for a block by Schur's test. Write `D_l(γ)` for the leading minors of the matrix of
 products of the frame with its image under `γ`, and `f` for the number of infinite places. Let `T`
@@ -592,19 +628,10 @@ lemma enorm_amplitudeSum_le_of_termDiscNorm_le (hT : S.IsStable T) {j : Fin (�
       else 0 := by
   -- Sum the absolute amplitudes orbit by orbit.
   set X : Set (S.G E) := T ∩ S.termsOver c s c'
-  have h_out (g : S.G E) : ∃ u ∈ S.classUnipotent₀ c, ∃ v ∈ S.classUnipotent₀ c',
-      (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') g).out = u * g * v :=
-    (DoubleCoset.eq ..).1 (DoubleCoset.out_eq' ..).symm
-  choose u hu v hv out_eq using h_out
-  have rep_mem (γ : X) : u γ * γ.val * v γ ∈ X := by
-    obtain ⟨hγT, hγ_over⟩ := γ.property
-    -- An element of `U⁰_c` lies in the unipotent group and over the block `(c, 1, c)`.
-    obtain ⟨⟨hu_mem, hu_over⟩, -⟩ := hu γ
-    obtain ⟨⟨hv_mem, hv_over⟩, -⟩ := hv γ
-    exact ⟨(hT (u γ)⁻¹ (inv_mem hu_mem) _ hv_mem _).2 hγT,
-      by simpa using termsOver.mul (termsOver.mul hu_over hγ_over) hv_over⟩
   -- `rep γ` is the chosen element of the orbit of `γ`.
-  let rep (γ : X) : X := ⟨u γ * γ.val * v γ, rep_mem γ⟩
+  let rep (γ : X) : X :=
+    ⟨(DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ.val).out,
+      doubleCoset_out_mem_inter_termsOver hT γ.property⟩
   have fibre_le (δ : X) : ∑' γ : rep ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ ≤
       if S.IsNearRepresentative c c' δ then
         ENNReal.ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' δ))
@@ -614,15 +641,17 @@ lemma enorm_amplitudeSum_le_of_termDiscNorm_le (hT : S.IsStable T) {j : Fin (�
     -- If the sum is nonzero, some `γ` in the orbit has a nonzero amplitude majorant, so it is near.
     obtain ⟨⟨γ, rfl⟩, hγ⟩ := CompleteLattice.summable.tsum_ne_zero_iff.1 h_zero
     have h_nearRep : S.IsNearRepresentative c c' (rep γ) :=
-      ⟨(isNear_of_amplitudeMajorant_ne_zero hγ).mul_of_mem_besselU0 (hu γ).2 (hv γ).2,
-        by simp [rep, ← out_eq]⟩
-    obtain ⟨hδT, hδ_over⟩ := rep_mem γ
+      isNearRepresentative_doubleCoset_out (isNear_of_amplitudeMajorant_ne_zero hγ)
+    obtain ⟨hδT, hδ_over⟩ := (rep γ).property
     have hj : j ≠ 0 := fun hj ↦ h_not_rank_zero γ γ.2 (by simpa [hj] using h_cell γ γ.2.1)
     have fibre_sub : Subtype.val '' (rep ⁻¹' {rep γ}) ⊆
         doubleCoset (rep γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c') := by
       rintro _ ⟨x, hx, rfl⟩
-      have hx' : rep γ = u x * x.val * v x := congrArg Subtype.val hx.symm
-      rw [hx', doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨u x, hu x, v x, hv x, rfl⟩)]
+      have hx' : (rep γ : S.G E) =
+          (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') x.val).out :=
+        congrArg Subtype.val hx.symm
+      obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' x.val
+      rw [hx', h_eq, doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨u, hu, v, hv, rfl⟩)]
       exact mem_doubleCoset_self ..
     rw [ite_eq_left h_nearRep]
     calc
