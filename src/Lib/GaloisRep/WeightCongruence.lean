@@ -267,7 +267,7 @@ private abbrev shiftedRapidWeight {Φ : Type} (N : ℕ) (d : Φ → ℕ) (τ : �
   (N + 1) ^ (4 * (N - h)) + if h = 1 then d τ else 0
 
 /-- Evaluate a polynomial `F` along the continuous matrix family `z` at `triangularEvalPoint v`. -/
-private def nablaEvalMap {N : ℕ} {Φ : Type} [Fintype Φ] (z : C(X, Φ → GL (Fin N) k))
+private def nablaEvalMap {N : ℕ} {Φ : Type} (z : C(X, Φ → GL (Fin N) k))
     (v : Fin N → k) (F : MatrixPoly (Σ _ : Φ, Fin N) k) : C(X, k) :=
   ⟨fun γ ↦ (rowSubst (fun τ ↦ (z γ τ).val) F).eval (triangularEvalPoint v), by
     simp only [rowSubst, map_aeval, algebraMap_eq, map_sum, smul_eval, eval_X, coe_eval₂Hom,

@@ -71,7 +71,7 @@ algebra over `ℚ_p` that is a field, here ultrametric and not necessarily compl
 finite adele `x` under the extension of `σ` to finite adeles has norm at most one if and only if
 the component of `x` at the place induced by `σ` is integral. -/
 lemma norm_adeleExtension_le_one_iff {E F : Type} [Field E] [NumberField E] {p : ℕ} [Fact p.Prime]
-    [NormedField F] [IsUltrametricDist F] [CharZero F] [PadicField F p] (σ : E →+* F)
+    [NormedField F] [IsUltrametricDist F] [PadicField F p] (σ : E →+* F)
     {x : 𝔸f E} : ‖adeleExtension σ x‖ ≤ 1 ↔ Valued.v (evalAt (placeOfEmb σ) x) ≤ 1 := by
   -- `adeleExtension σ` is by definition the component at the place, mapped by the extension of `σ`.
   change ‖placeOfEmbExtension σ (evalAt (placeOfEmb σ) x)‖ ≤ 1 ↔ _
