@@ -54,11 +54,15 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E]
   {S₀ : Finset (FinPlace E)} {g₀ : Gal(Ω/E)} {O n ι : Type} [CommRing O] [PadicIntegerRing O ℓ]
   [Fintype n] [DecidableEq n] (T : SelmerDatum ℓ S₀ g₀ O n) {M N : ℕ} {a : O}
 
+/-- The `O / ℓ ^ M`-module structure on `O / a` induced by `a ∣ ℓ ^ M`. -/
+private abbrev quotSpanModule (ha : a ∣ ℓ ^ M) :
+    Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
+  IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
+
 /-- An element that acts trivially on `T / ℓ ^ M` fixes `T / a` for `a ∣ ℓ ^ M`. -/
 lemma smul_eq_self_of_reduceModPow_eq_one (ha : a ∣ ℓ ^ M) {g : Gal(Ω/E)}
     (hg : reduceModPow ℓ M T.ρ g = 1) (b : n → QuotSpan a) : T.ρ g • b = b := by
-  let : Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
-    IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
+  let := quotSpanModule ha
   change reduceModPow ℓ M T.ρ g • b = b
   rw [hg, one_smul]
 
@@ -66,8 +70,7 @@ lemma smul_eq_self_of_reduceModPow_eq_one (ha : a ∣ ℓ ^ M) {g : Gal(Ω/E)}
 factors through the action on `T / ℓ ^ M`. -/
 lemma isLocallyConstant_smul (ha : a ∣ ℓ ^ M) (b : n → QuotSpan a) :
     IsLocallyConstant fun g : Gal(Ω/E) ↦ T.ρ g • b := by
-  let : Module (QuotSpan (ℓ ^ M : O)) (QuotSpan a) :=
-    IsTorsionBy.module (smul_quot_eq_zero_of_dvd ha)
+  let := quotSpanModule ha
   change IsLocallyConstant fun g : Gal(Ω/E) ↦ reduceModPow ℓ M T.ρ g • b
   exact (T.isLocallyConstant M).comp fun B ↦ B • b
 

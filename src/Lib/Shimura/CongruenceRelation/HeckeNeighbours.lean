@@ -470,7 +470,7 @@ private lemma comp_pow_smul_eq_zero_of_comp_eq_zero {l n : ℕ} [Fact l.Prime] [
     (hg : pull g.left x.lineBundle.picClass = μ • x₀.lineBundle.picClass)
     (hg' : pull g'.left x'.lineBundle.picClass = μ • x₀.lineBundle.picClass)
     {ν : x.groupScheme ⟶ x'.groupScheme} (hν : g ≫ ν = (star D.β - b) ^ n • g')
-    {B : Type} [CommRing B] [IsLocalRing B] [IsNoetherianRing B] [Algebra k B] [Module.Finite k B]
+    {B : Type} [CommRing B] [IsLocalRing B] [IsNoetherianRing B] [Algebra k B]
     {u : specOver k B ⟶ x₀.groupScheme} (hu : u ≫ g' = 0)
     (h_l_pow : l ^ n • u = 0) :
     u ≫ ((D.β - b) ^ n • g) = 0 := by
