@@ -400,6 +400,47 @@ lemma mem_localLevel_placesAbove_image {V : Set (FinPlace E')} {g : Gf E' n} :
   · have h_star_below : (star u).below E ∈ FinPlace.below E '' V := by rwa [below_star]
     exact atPlace_star_mem_iff.1 (h_fibre (star u) h_star_below)
 
+/-- If every place in `V` lies above a matched place of `E` and `FinPlace.below E` is injective on
+`V`, then the Galois group acts freely above `V` and each orbit meets `V` at most once: whenever
+`u.comap g ∈ V`, we have `u.comap d ∈ V` if and only if `d = g`. -/
+private lemma comap_mem_iff_eq_of_isMatched {μ : (𝔸f E)ˣ →* ℂˣ} {V : Set (FinPlace E')}
+    (h_matched : ∀ v ∈ V, IsMatched E' μ (v.below E)) (hV_inj : InjOn (FinPlace.below E) V)
+    {u : FinPlace E'} {g d : Gal(E'/E)} (hg : u.comap g ∈ V) :
+    u.comap d ∈ V ↔ d = g := by
+  obtain ⟨d, rfl⟩ := mul_left_surjective g d
+  refine ⟨fun hd ↦ mul_eq_left.2 ?_, fun hdg ↦ by rwa [hdg]⟩
+  have h_fixed : ((u.comap g : FinPlace E').comap d : FinPlace E') = u.comap g :=
+    hV_inj hd hg ((below_comap _ u).trans (below_comap _ u).symm)
+  -- by `IsMatched`, only `d = 1` fixes the place `u.comap g`
+  exact (((h_matched _ hg).2 _ rfl).2 d).mtr h_fixed
+
+variable (E n) in
+/-- The subgroup of elements integral at all places of `E'` above the places below `V` and their
+conjugates. -/
+private noncomputable abbrev matchingLevel (V : Set (FinPlace E')) : Subgroup (Gf E' n) :=
+  localLevel n (placesAbove E' (FinPlace.below E '' V))
+
+/-- If `F` is bi-invariant at `V`, then `1_K * F`, where `K = localLevel n (otherConjugates E V)`,
+is twisted-invariant under `matchingLevel E n V`: for every `k ∈ matchingLevel E n V` and `δ`,
+`(1_K * F) (k⁻¹ * δ * galoisGf σ k) = (1_K * F) δ`. -/
+private lemma indicator_otherConjugates_mul_twisted_conj {V : Set (FinPlace E')} {F : Gf E' n → ℂ}
+    (hF : IsBiInvariantAt V F) {k : Gf E' n} (hk : k ∈ matchingLevel E n V) (δ : Gf E' n) :
+    ((localLevel n (otherConjugates E V) : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ)
+        (k⁻¹ * δ * galoisGf σ k) =
+      ((localLevel n (otherConjugates E V) : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ) δ := by
+  classical
+  -- `matchingLevel E n V` is stable under `σ`, and `mem_localLevel_placesAbove_image` splits
+  -- membership in it into membership at `V` and at `otherConjugates E V`.
+  have hσk : galoisGf σ k ∈ matchingLevel E n V := by
+    intro u hu
+    have hu_comap : u.comap ↑(σ ^ 1) ∈ placesAbove E' (FinPlace.below E '' V) := by
+      simpa [placesAbove] using hu
+    exact atPlace_iterate_galoisGf_mem_localIntGL 1 (hk _ hu_comap)
+  obtain ⟨hkV, hkA⟩ := mem_localLevel_placesAbove_image.1 hk
+  obtain ⟨hσkV, hσkA⟩ := mem_localLevel_placesAbove_image.1 hσk
+  simp_all [IsBiInvariantAt, indicator, leftTranslation, funext_iff, mul_mem_cancel_left,
+    mul_mem_cancel_right]
+
 /-- Let `E'/E` be a step for `μ` and `σ ≠ 1`. Let `V` be a set of places of `E'` above matched
 places of `E` (`New.IsMatched`), with at most one place above each place of `E`, and such that the
 places below `V` include no place together with its conjugate. Then every pair in
@@ -417,9 +458,8 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   classical
   -- The root is `X` at `V` and `1` elsewhere. Write `A` for the other conjugates.
   obtain ⟨F, hF, rfl⟩ := hx
-  set B := localLevel n (placesAbove E' (FinPlace.below E '' V))
   set A := otherConjugates E V with hA
-  have hB {g : Gf E' n} : g ∈ B ↔ g ∈ localLevel n V ∧ g ∈ localLevel n A :=
+  have hB {g : Gf E' n} : g ∈ matchingLevel E n V ↔ g ∈ localLevel n V ∧ g ∈ localLevel n A :=
     mem_localLevel_placesAbove_image
   have h_bij : Function.Bijective (fun i : Fin (finrank E E') ↦ σ ^ i.val) :=
     bijective_pow_of_ne_one_of_prime_finrank hσ
@@ -427,25 +467,9 @@ lemma isMatchingPairAbove_of_mem_biInvariantPairs {μ : (𝔸f E)ˣ →* ℂˣ} 
   -- the Galois group acts freely above matched places, and an orbit meets `V` at most once
   have h_unique {u : FinPlace E'} {g d : Gal(E'/E)} (hg : u.comap g ∈ V) :
       u.comap d ∈ V ↔ d = g := by
-    obtain ⟨d, rfl⟩ := mul_left_surjective g d
-    refine ⟨fun hd ↦ mul_eq_left.2 ?_, fun hdg ↦ by rwa [hdg]⟩
-    have h_fixed : ((u.comap g : FinPlace E').comap d : FinPlace E') = u.comap g :=
-      hV_inj hd hg ((below_comap _ u).trans (below_comap _ u).symm)
-    -- by `IsMatched`, only `d = 1` fixes the place `u.comap g`
-    exact (((h_matched _ hg).2 _ rfl).2 d).mtr h_fixed
-  refine ⟨fun k hk ↦ ?_, fun P _hP_char _hP_fixed ↦ ⟨1 + idem V • (X - 1), ?_⟩⟩
-  · -- twisted invariance under `B`, which is stable under `σ`
-    have hσk : galoisGf σ k ∈ B := by
-      intro u hu
-      have hu_comap : u.comap ↑(σ ^ 1) ∈ placesAbove E' (FinPlace.below E '' V) := by
-        simpa [placesAbove] using hu
-      exact atPlace_iterate_galoisGf_mem_localIntGL 1 (hk _ hu_comap)
-    intro δ
-    change ((localLevel n A : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ)
-        (k⁻¹ * δ * galoisGf σ k) =
-      ((localLevel n A : Set (Gf E' n)).indicator 1 * F : Gf E' n → ℂ) δ
-    simp_all [IsBiInvariantAt, indicator, leftTranslation, funext_iff, mul_mem_cancel_left,
-      mul_mem_cancel_right]
+    exact comap_mem_iff_eq_of_isMatched h_matched hV_inj hg
+  refine ⟨fun k hk ↦ indicator_otherConjugates_mul_twisted_conj hF hk,
+    fun P _hP_char _hP_fixed ↦ ⟨1 + idem V • (X - 1), ?_⟩⟩
   have hμ_loc : ∀ w ∈ FinPlace.below E '' V, ∀ x : (LocField w)ˣ, μ (locIdele w x) = 1 :=
     forall_mem_image.2 fun v hv ↦ (h_matched v hv).1
   have h_one (u : FinPlace E') (hu : u.below E ∉ FinPlace.below E '' V) :
