@@ -130,9 +130,11 @@ structure IsTurn (ϑ : D.MFoldTwist) (w : Finset (GridNode × GridNode)) : Prop 
   vertical : IsVerticalEdge c.low c.fst ∧ ¬IsVerticalEdge c.fst c.high ∨
     IsVerticalEdge c.lowExt c.snd ∧ ¬IsVerticalEdge c.snd c.highExt
   /-- Opposite edges have the same character. -/
-  edgeChar_fst : edgeChar ϑ (c.fst, c.high) = edgeChar ϑ (c.lowExt, c.snd)
+  edgeChar_fst : edgeChar ϑ (c.fst, c.high) = edgeChar ϑ (c.lowExt, c.snd) := by
+    simp [edgeChar, IsVerticalEdge]
   /-- Opposite edges have the same character. -/
-  edgeChar_snd : edgeChar ϑ (c.snd, c.highExt) = edgeChar ϑ (c.low, c.fst)
+  edgeChar_snd : edgeChar ϑ (c.snd, c.highExt) = edgeChar ϑ (c.low, c.fst) := by
+    simp [edgeChar, IsVerticalEdge]
   /-- Only the group of `V` acts at `Ṽ`. -/
   apply_highExt (g : NodeFamily ϑ) (hg : IsAdmissibleFamily g) :
     g c.highExt = blockInlGL c.highEquiv (g c.high)
@@ -898,8 +900,6 @@ lemma isTurn_innerCorner {z : Bool} (hab : a < b) (hb : b < D.m) (ϑ : D.MFoldTw
   ne_low_and_ne_lowExt := by simp
   endpoints_notMem e he := by simpa using hw e he
   vertical := by cases z <;> simp [IsVerticalEdge]
-  edgeChar_fst := by simp [edgeChar, IsVerticalEdge]
-  edgeChar_snd := by simp [edgeChar, IsVerticalEdge]
   apply_highExt g _ := (blockInlGL_sumEmpty _).symm
   exists_eq_low g hg k := by
     -- An admissible family is free at `(z, a, b)`, which is neither an end nor on the diagonal.
