@@ -136,6 +136,29 @@ theorem weightMinors_const (hx : x.det ≠ 0) (c : ℤ) :
     weightMinors (fun _ : n ↦ c) x = x.det ^ c := by
   simp [weightMinors_eq_det_zpow_mul_prod hx c c]
 
+/-- The weight obtained from `w` by adding `c` on the indices satisfying `p`. -/
+private abbrev shiftWeight (w : n → ℤ) (p : n → Prop) [DecidablePred p] (c : ℤ) : n → ℤ :=
+  fun i ↦ w i + if p i then c else 0
+
+/-- For `c ≥ 0`, a predicate `p` whose entries lie above the rest (`w j ≤ w i` for `p i`, `¬p j`)
+with minimum `w m` on `p`, and `|w i| ≤ B`, removing the `c` levels `Ioc (w m) (w m + c)` from the
+product of principal minors for `shiftWeight w p c` over `Ioc (-B) (B + c)` recovers the product
+for `w` over `Ioc (-B) B`. -/
+private lemma prod_principalMinor_sdiff_Ioc_add_ite (hc : 0 ≤ c)
+    (h_top : ∀ i j : n, p i → ¬p j → w j ≤ w i) {m : n} (hm : p m)
+    (h_min : ∀ i : n, p i → w m ≤ w i) {B : ℤ} (hB : ∀ i : n, |w i| ≤ B) :
+    ∏ t ∈ Ioc (-B) (B + c) \ Ioc (w m) (w m + c),
+        principalMinor x (t ≤ shiftWeight w p c ·) =
+      ∏ t ∈ Ioc (-B) B, principalMinor x (t ≤ w ·) := by
+  -- Close the gap: shift the levels above `w m + c` down by `c`.
+  let down : ℤ → ℤ := fun t ↦ if t ≤ w m then t else t - c
+  let up : ℤ → ℤ := fun t ↦ if t ≤ w m then t else t + c
+  have h_level (t : ℤ) (ht : t ∈ Ioc (-B) (B + c) \ Ioc (w m) (w m + c)) :
+      principalMinor x (t ≤ shiftWeight w p c ·) = principalMinor x (down t ≤ w ·) := by
+    congr
+    grind
+  exact prod_nbij' down up (by grind) (by grind) (by grind) (by grind) h_level
+
 /-- For invertible x, an integer c ≥ 0 and a set p of indices with w_j ≤ w_i for i in p, j not
 in p: adding c to the entries of w on p multiplies m_w(x) = `weightMinors w x` (the product over
 the levels t of the principal minors on {i | t ≤ w i}, normalised by det x) by the c-th power of
@@ -152,7 +175,7 @@ theorem weightMinors_add_ite (hx : x.det ≠ 0) (hc : 0 ≤ c)
   obtain ⟨m, hm, h_min⟩ : ∃ m ∈ ({i | p i} : Finset n), ∀ i ∈ ({i | p i} : Finset n), w m ≤ w i :=
     exists_min_image {i | p i} w (hp.imp (by simp))
   obtain ⟨B, hB⟩ : ∃ B : ℤ, ∀ i, |w i| ≤ B := Finite.exists_le (|w ·|)
-  set w' : n → ℤ := fun i ↦ w i + if p i then c else 0
+  set w' : n → ℤ := shiftWeight w p c
   have h_middle :
       ∏ t ∈ Ioc (w m) (w m + c), principalMinor x (t ≤ w' ·) = principalMinor x p ^ c := by
     have h_eq (t : ℤ) (ht : t ∈ Ioc (w m) (w m + c)) :
@@ -161,15 +184,9 @@ theorem weightMinors_add_ite (hx : x.det ≠ 0) (hc : 0 ≤ c)
       grind
     simp [prod_eq_pow_card h_eq, ← zpow_natCast, hc]
   have h_rest : ∏ t ∈ Ioc (-B) (B + c) \ Ioc (w m) (w m + c), principalMinor x (t ≤ w' ·) =
-      ∏ t ∈ Ioc (-B) B, principalMinor x (t ≤ w ·) := by
-    -- Close the gap: shift the levels above `w m + c` down by `c`.
-    let down : ℤ → ℤ := fun t ↦ if t ≤ w m then t else t - c
-    let up : ℤ → ℤ := fun t ↦ if t ≤ w m then t else t + c
-    have h_level (t : ℤ) (ht : t ∈ Ioc (-B) (B + c) \ Ioc (w m) (w m + c)) :
-        principalMinor x (t ≤ w' ·) = principalMinor x (down t ≤ w ·) := by
-      congr
-      grind
-    exact prod_nbij' down up (by grind) (by grind) (by grind) (by grind) h_level
+      ∏ t ∈ Ioc (-B) B, principalMinor x (t ≤ w ·) :=
+    prod_principalMinor_sdiff_Ioc_add_ite hc h_top (by simpa using hm)
+      (fun i hi ↦ h_min i (by simpa using hi)) hB
   rw [weightMinors_eq_det_zpow_mul_prod hx (-B) (B + c) (by grind),
     weightMinors_eq_det_zpow_mul_prod hx (-B) B (by grind),
     ← prod_sdiff (by grind : Ioc (w m) (w m + c) ⊆ Ioc (-B) (B + c)), h_rest, h_middle, mul_assoc]
