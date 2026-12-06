@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Algebra.Ring.GeomSum
 public import New.Reduction.Data.AdmissibleData
+import Lib.General.NumberTheory.SUnitsAndClassNumber
 import New.Reduction.Data.Magnitudes
 
 /-!
@@ -372,19 +373,15 @@ private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
       ((P.q₁ s + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) : ℕ) : ℂ) := by
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
-  have h_conj : conj (quadGen P.d) = 1 - quadGen P.d := by
-    simpa only [coe_star_ringOfIntegers, map_star_complex, Complex.star_def, map_sub, map_one,
-      phi_betaKInE]
-      using congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
   have h_t_add : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) +
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = 1 + 2 * (n : ℂ) * (z : ℂ) := by
-    simp only [map_add, map_sub, map_one, map_mul, map_natCast, h_conj]
+    simp only [map_add, map_sub, map_one, map_mul, map_natCast, conj_quadGen]
     ring
   have h_t_mul : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) *
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = (n : ℂ) * ((N : ℂ) * (e : ℂ)) := by
     have h := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (shifted_beta_norm he_eq)
     rw [mul_left_comm (n : ℂ), mul_comm _ (conj _)]
-    simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, h_conj,
+    simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, conj_quadGen,
       sub_sub_cancel] using h
   have hN_C : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hW_conj : conj W =
