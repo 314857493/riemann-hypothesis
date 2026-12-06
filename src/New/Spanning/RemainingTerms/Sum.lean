@@ -760,7 +760,7 @@ private lemma tsum_enorm_amplitudeSum_termsOfLink_sq_le {E : Type} [Field E] [CM
 
 /-- Pairs of near representatives of `T` over `(c, s, c')` that do not lie in the same link
 class. -/
-private abbrev apartPairsOver {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
+private def apartPairsOver {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
     (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) : Set (S.G E × S.G E) :=
   {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
     ¬S.InSameLinkClass q.1 q.2}
@@ -829,7 +829,8 @@ theorem secondMoment_remainingTerms_le {E : Type} [Field E] [CMType E] {𝔰 : S
       simp [linkSecondMoment, sum_add_distrib, mul_sum]
     _ ≤ .ofReal (w * S.unipotentCovolume ^ 2) + .ofReal (S.unipotentCovolume ^ 2) *
         .ofReal (S.identitySecondMoment / S.b ^ (𝔰.k * numInfPlaces E)) := by
-      grw [tsum_apartPairsOver_le, h_linkMoment]
+      have h_blocks (c c' : S.Classes) := tsum_apartPairsOver_le T Ω c c' (size c c')
+      grw [h_blocks, h_linkMoment]
       gcongr
       exact sum_termSize_mul_not_inSameLinkClass_le
     _ = _ := by
