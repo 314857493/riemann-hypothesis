@@ -274,7 +274,7 @@ private noncomputable abbrev restrictScalarsComparison (A : ClosurePlace) [Inver
 comparison maps; the line formula holds because `A ⊆ Ω` embeds in `ℂ_[ℓ]`. -/
 private noncomputable abbrev emptyComparedTheory (A : ClosurePlace) [InvertsPrime A ℓ] :
     ComparedTheory (𝟭 (TestOver A)) :=
-  -- `algebra_Ω` and `h_faithful` serve as instances for the line formula.
+  -- The algebra `Ω → ℂ_[ℓ]` and `FaithfulSMul A ℂ_[ℓ]` serve as instances for the line formula.
   let _ : Algebra Ω ℂ_[ℓ] :=
     ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp Classical.ofNonempty).toAlgebra
   have _ : FaithfulSMul A ℂ_[ℓ] := A.faithfulSMul
