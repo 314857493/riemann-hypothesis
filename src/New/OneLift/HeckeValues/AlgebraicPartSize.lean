@@ -466,19 +466,21 @@ lemma CriticalPair.IsMainPair.negWeight_sub_z_mem_Icc {p : D.CriticalPair} {j : 
     (Nat.cast_le.2 (by omega : p.negWeight τ - p.z ≤ D.liftWeight j τ)).trans
       (D.liftWeight_le_weight_add (by linarith [hp.j_mem.2]) τ)⟩
 
+/-- The multiplier `q.integralAlgebraicPart / ‖φ‖²` comparing an empty-row pair `q` against the
+untwisted lift `φ` of a main pair `p` of the same rank. -/
+private abbrev emptyRowMultiplier {j : ℕ} {p q : D.CriticalPair} (hp : p.IsMainPair j)
+    (h_flat : q.HasEmptyRow (RankOneIndex p.z)) : ℂ :=
+  q.integralAlgebraicPart h_flat.2 .one / (‖trivialLift hp.hasLiftRank .one‖ ^ 2 : ℂ)
+
 /-- Let `p` be a main pair for `j` and `q` a critical pair with an empty row of the same rank. Then
-for every `σ` fixing `K`, the conjugate by `σ` of the multiplier `q.integralAlgebraicPart / ‖φ‖²`,
-with `φ` the untwisted lift of `p`, has logarithm of its norm at most
-`denominatorBudget - ∑ τ, jetSize (D.weight τ)`. -/
+for every `σ` fixing `K`, the conjugate by `σ` of `emptyRowMultiplier hp h_flat` has logarithm of
+its norm at most `denominatorBudget - ∑ τ, jetSize (D.weight τ)`. -/
 private lemma log_norm_map_integralAlgebraicPart_div_le {j : ℕ} {p q : D.CriticalPair}
     (hp : p.IsMainPair j) (h_flat : q.HasEmptyRow (RankOneIndex p.z)) (σ : Gal(ℂ/P.K)) :
-    log ‖σ (q.integralAlgebraicPart h_flat.2 .one /
-      (‖trivialLift hp.hasLiftRank .one‖ ^ 2 : ℂ))‖ ≤
+    log ‖σ (emptyRowMultiplier hp h_flat)‖ ≤
       D.denominatorBudget - ∑ τ, D.jetSize (D.weight τ) := by
   let normSqP : ℂ := ‖trivialLift hp.hasLiftRank .one‖ ^ 2
   let normSqQ : ℂ := ‖trivialLift h_flat.2 .one‖ ^ 2
-  let mult : ℂ := q.integralAlgebraicPart h_flat.2 .one / normSqP
-  change log ‖σ mult‖ ≤ _
   obtain ⟨c, hc⟩ := exists_log_norm_map_norm_sq_trivialLift_eq_add_sum_jetSize D
     (RankOneIndex p.z) σ
   obtain ⟨r₀, -, hr₀_le : q.HasEmptyRow (RankOneIndex p.z) → r₀ ≤ 4 * D.f,
@@ -491,12 +493,10 @@ private lemma log_norm_map_integralAlgebraicPart_div_le {j : ℕ} {p q : D.Criti
     mod_cast (hp.negWeight_sub_z_mem_Icc τ).1
   have h_size_p : ∑ τ, D.jetSize (D.weight τ) ≤ ∑ τ, D.jetSize (p.negWeight τ - p.z) :=
     Finset.sum_le_sum fun τ _ ↦ by simpa using D.jetSize_le_add (e := 0) (h_weight τ)
-  have h_log_mult : log ‖σ mult‖ = log (D.chosenGroupOrder * q.denomBound ^ 2) +
-      log ‖σ normSqQ‖ - log ‖σ normSqP‖ := by
-    simp [mult, normSqP, normSqQ, CriticalPair.integralAlgebraicPart,
-      toAutChar_one_and_toTwist_one_and_Q_one,
-      denomBound, log_mul, log_div,
-      NeZero.ne]
+  have h_log_mult : log ‖σ (emptyRowMultiplier hp h_flat)‖ =
+      log (D.chosenGroupOrder * q.denomBound ^ 2) + log ‖σ normSqQ‖ - log ‖σ normSqP‖ := by
+    simp [emptyRowMultiplier, normSqP, normSqQ, CriticalPair.integralAlgebraicPart,
+      toAutChar_one_and_toTwist_one_and_Q_one, denomBound, log_mul, log_div, NeZero.ne]
   have h_log_int : log (D.chosenGroupOrder * q.denomBound ^ 2) ≤ D.x ^ 33 :=
     (log_le_iff_le_exp (by simp [h_flat, denomBound, NeZero.pos])).2
       (chosenGroupOrder_mul_denomBound_sq_le h_flat)
@@ -526,18 +526,19 @@ lemma heightLe_norm_trivialLift_sq {j : ℕ} {p : D.CriticalPair} (hp : p.IsMain
   obtain ⟨q, -, h_flat : q.HasEmptyRow (RankOneIndex p.z)⟩ :=
     D.exists_hasEmptyRow (RankOneIndex p.z) (by lia) h_card_le ⟨p.z, h_card⟩ 1
   let normSqP : ℂ := ‖trivialLift hp.hasLiftRank .one‖ ^ 2
-  let mult : ℂ := q.integralAlgebraicPart h_flat.2 .one / normSqP
   -- The multiplier takes the whole bound at infinity, and nothing is lost at the primes.
-  refine .of_mul_le (H := mult) (α := D.denominatorBudget - ∑ τ, D.jetSize (D.weight τ)) (e := 0)
-    (by simp [mult, normSqP]) (fun σ ↦ ?_) (fun ι ↦ ?_) (by simp)
+  refine .of_mul_le (H := emptyRowMultiplier hp h_flat)
+    (α := D.denominatorBudget - ∑ τ, D.jetSize (D.weight τ)) (e := 0)
+    (by simp [emptyRowMultiplier]) (fun σ ↦ ?_) (fun ι ↦ ?_) (by simp)
   · -- `σ` has the same moduli as some `σ'` fixing `K`
     obtain ⟨σ', hσ'⟩ := P.exists_algEquiv_norm_eq σ
-    exact (hσ' mult).trans_le
+    exact (hσ' (emptyRowMultiplier hp h_flat)).trans_le
       (le_exp_of_log_le (log_norm_map_integralAlgebraicPart_div_le hp h_flat σ'))
   · -- `integralAlgebraicPart` at the trivial character is integral at every prime
-    have h_prod : mult * normSqP = q.integralAlgebraicPart h_flat.2 .one :=
-      div_mul_cancel₀ _ (by simp [normSqP])
-    change ‖ι.iso (mult * normSqP)‖ ≤ exp 0
+    have h_prod :
+        emptyRowMultiplier hp h_flat * normSqP = q.integralAlgebraicPart h_flat.2 .one :=
+      div_mul_cancel₀ _ (by simp)
+    change ‖ι.iso (emptyRowMultiplier hp h_flat * normSqP)‖ ≤ exp 0
     simp [h_prod, norm_integralAlgebraicPart_one_le_one]
 
 end New.Data
