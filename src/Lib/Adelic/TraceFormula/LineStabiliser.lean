@@ -541,8 +541,8 @@ lemma sphericalMean_apply [Fintype (GL n (ResField w))] (x : W) : sphericalMean 
     (Fintype.card (GL n (ResField w)) : ℂ)⁻¹ • ∑ g : GL n (ResField w), ρ (liftMatrix g.1).1 x := by
   simp [sphericalMean, sphericalMeanElement, finsum_eq_sum_of_fintype]
 
-/-- Averaging over the finite residue group `GL n (ResField w)` fixes every
-`localIntGL n w`-invariant vector. -/
+/-- Used in `sum_lineTranslate` to identify a `localIntGL n w`-invariant vector with its
+image under `sphericalMean ρ`. -/
 lemma sphericalMean_eq_self (hy_Kw : y ∈ levelSpace ρ (localIntGL n w)) :
     sphericalMean ρ y = y := by
   let : Fintype (GL n (ResField w)) := Fintype.ofFinite _
