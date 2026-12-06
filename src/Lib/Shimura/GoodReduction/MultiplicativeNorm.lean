@@ -104,6 +104,8 @@ lemma normShift_comm (x y : V) :
   simp [normalizedShift, h.isAppellHumbert.thetaShift_comm x]
   module
 
+/-- Shows that `h.multiplier` takes values `±1` on `L`, giving order `2` in
+`IsAmpleType`. -/
 lemma multiplier_sq (l : V) (hl : l ∈ L) : h.multiplier l ^ 2 = 1 :=
   h.isAppellHumbert.exp_riemannForm_pow_eq_one (nsmul_mem (h.map_mem β l hl) 1) (nsmul_mem hl 1)
 
@@ -122,6 +124,8 @@ lemma sizeAt_add (x w : torsionPoints L) :
   simp [normalizedShift, LatticeForm.sizeAt,
     h.isAppellHumbert.valuation_exp_riemannForm (h.torsionAction β _), canonicalMultiplier]
 
+/-- Reads the size of `f` at a torsion point `x` from the normalized shift at `0`,
+reducing torsion-point bounds to `0`. -/
 lemma sizeAt_eq_normShift (x : torsionPoints L) : B.sizeAt v f x = v (h.normShift x f 0) := by
   simpa [normalizedShift, canonicalMultiplier] using h.sizeAt_add x 0
 
