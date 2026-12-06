@@ -649,7 +649,7 @@ lemma sum_norm_sum_cosetAmplitude_sq_le {ι : Type} [Fintype ι] {c c' : ι → 
   classical
   -- Siegel's step bounds the sum by the top densities, `sieve` bounds these, and
   -- `sieve_constant_le` evaluates the constant.
-  obtain ⟨kPred, hk⟩ : ∃ kPred : ℕ, 𝔰.k = kPred + 1 := ⟨𝔰.k - 1, by grind [S.thousand_mul_le_k]⟩
+  obtain ⟨kPred, hk⟩ := Nat.exists_eq_add_one.2 S.k_pos
   -- at `T`: a filling datum `G`, and a group `Y` that contains the components of the `n i` and
   -- whose normalised forms are a system for the sieve, with the density at the last entry as top
   -- form
