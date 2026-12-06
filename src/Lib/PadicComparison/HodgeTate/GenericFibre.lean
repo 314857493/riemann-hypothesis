@@ -247,6 +247,8 @@ lemma thickeningProj_mapThickening :
   simp [thetaGeneric, mapGeneric, IsLocalization.map_map, RingHom.comp, fontaineTheta_map_tiltMap,
     tilt, wittFunctor]
 
+/-- Functoriality of the `ℤ_p`-algebra lift `uniqueLift` from `ℚ̄_p` to `B = W(R♭)[1/p]/(ker θ)²`,
+proved by uniqueness of lifts of `d.genericStructureMap`. -/
 lemma mapThickening_uniqueLift (z : PadicAlgCl p) :
     mapThickening f (c.uniqueLift z) = d.uniqueLift z := by
   -- `mapThickening f` composed with the lift for `c` lifts `d.genericStructureMap`; such a lift is
