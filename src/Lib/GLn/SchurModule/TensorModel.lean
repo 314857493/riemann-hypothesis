@@ -250,12 +250,14 @@ lemma fillingMatrixOver_mul_schur (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
         simp [nablaCombination_fillingMatrixOver, rowSubst_fillingPoly, mul_apply_eq_vecMul,
           vecMul_eq_sum]
 
+omit [DecidableEq Φ] in
 variable (R n κ) in
 /-- The module `nablaFamily R n κ` of Borel semi-invariants is the span of the products of minors
 `fillingPoly R T` over all column fillings `T`, the coordinates of the tensor of the variables. -/
 lemma span_fillingPoly :
     Submodule.span R (Set.range fun T : ColumnFilling n κ ↦ fillingPoly R T) =
       nablaFamily R n κ := by
+  classical
   refine le_antisymm (Submodule.span_le.2 <| Set.range_subset_iff.2 fun T ↦
     prod_tableauPoly_mem_nabla (T := fillingRows T)) ?_
   rw [← range_nablaCombination, Fintype.range_linearCombination, Submodule.span_le]

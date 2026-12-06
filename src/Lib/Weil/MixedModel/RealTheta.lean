@@ -340,12 +340,13 @@ lemma realVac_realMatrix_mulVec (hA : IsOrthoIntegral A) (y : InfinitePlace E ×
   rw [realVac, realVac, star_mulVec_dotProduct, mulVec_mulVec,
     conjTranspose_realMatrix_mul_self A hA, one_mulVec]
 
-omit [WeilData E] in
+omit [DecidableEq n] [WeilData E] in
 /-- If `A` has orthonormal columns at the infinite places and as many rows as columns, then
 multiplication by `realMatrix A` preserves the measure `normalizedVolume`. -/
 lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : card n = card p) :
     MeasurePreserving (realMatrix A *ᵥ ·) (normalizedVolume (InfinitePlace E × p))
       (normalizedVolume (InfinitePlace E × n)) := by
+  classical
   -- `realMatrix A` is a unitary matrix, so it keeps the Gaussian and hence
   -- (`measurePreserving_equiv`) the measure.
   have h_orth := conjTranspose_realMatrix_mul_self A hA
