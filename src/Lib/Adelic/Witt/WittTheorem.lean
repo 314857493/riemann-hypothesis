@@ -116,8 +116,10 @@ open Matrix Finset
 variable {R n k : Type _} [Field R] [Fintype n] [DecidableEq n] [Fintype k] [DecidableEq k]
 variable {X Y : Matrix n k R}
 
+omit [DecidableEq n] in
 /-- A matrix `X` over a field whose map `x ↦ X *ᵥ x` has trivial kernel has a left inverse. -/
 lemma HasLeftInv.of_ker_le_bot (h_ker : X.mulVecLin.ker ≤ ⊥) : HasLeftInv X := by
+  classical
   obtain ⟨g, hg⟩ := X.toLin'.exists_leftInverse_of_injective (le_bot_iff.1 h_ker)
   refine ⟨g.toMatrix', toLin'.injective ?_⟩
   rw [toLin'_mul, toLin'_toMatrix', hg, toLin'_one]
@@ -127,6 +129,7 @@ lemma HasLeftInv.of_ne_zero {x : n → R} (h_ne : x ≠ 0) : HasLeftInv (replica
   obtain ⟨i, hi⟩ : ∃ i : n, x i ≠ 0 := Function.ne_iff.1 h_ne
   exact ⟨single () i (x i)⁻¹, by aesop⟩
 
+omit [DecidableEq n] in
 /-- A subspace `L` of `n → R` has a basis written as the columns of an `n × d` matrix `x`, where `d`
 is the dimension of `L`: `x` has a left inverse and its column space is `L`. -/
 lemma Filling.exists_hasLeftInv_colSpan_eq (L : Submodule R (n → R)) :
