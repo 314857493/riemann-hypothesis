@@ -534,6 +534,7 @@ private lemma comap_pow_add_smul_le {N : Type*} [AddCommGroup N] [Module S N] {I
   have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := hI ▸ h₁
   have coef₂ : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
     comap_span_pow_smul_le β z coef₁ (by grind) n
+  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
   have regular : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
     eq_zero_or_exists_pow_smul_eq hz hp n
   have coef₃ : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
