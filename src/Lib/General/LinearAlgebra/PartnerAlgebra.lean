@@ -175,6 +175,20 @@ lemma exists_invLastRows_iff_transpose {x : Matrix a n R} :
 lemma invLastRows_mul_firstCols : invLastRows e k * firstCols e k = 0 := by
   simp [← submatrix_mul, ← ext_iff]
 
+/-- For `e : b ⊕ a ≃ n` with `n` finite, the induced `Fintype` instance on `b`. -/
+@[instance_reducible]
+private def fintypeLeft : Fintype b :=
+  Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
+
+/-- For `e : b ⊕ a ≃ n` with `n` finite, the induced `Fintype` instance on `a`. -/
+@[instance_reducible]
+private def fintypeRight : Fintype a :=
+  Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
+
+/-- For `k` invertible and the indices split by `e : b ⊕ a ≃ n`, the columns of `k` indexed by the
+block `a`. -/
+private abbrev lastCols : Matrix n a R := k.val.submatrix id (e ∘ Sum.inr)
+
 variable [Fintype a] [Fintype b]
 
 omit [Fintype a] in
@@ -184,15 +198,14 @@ lemma det_fromRows_invLastRows [DecidableEq b] (s : Matrix b n R) :
     ((fromRows s (invLastRows e k)).submatrix e.symm id).det * k.val.det =
       (s * firstCols e k).det := by
   classical
-  let : Fintype a := Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
+  let : Fintype a := fintypeRight e
   -- In the blocks given by `e`, the product with `k` is upper triangular with diagonal blocks
   -- `s * firstCols e k` and `1`, since the rows `invLastRows e k` are rows of `k⁻¹`.
-  let lastCols : Matrix n a R := k.val.submatrix id (e ∘ Sum.inr)
-  have h_one : invLastRows e k * lastCols = 1 := by
+  have h_one : invLastRows e k * lastCols e k = 1 := by
     simp [lastCols, ← submatrix_mul, ← ext_iff, Matrix.one_apply]
   have h_blocks : ((fromRows s (invLastRows e k)).submatrix e.symm id * k.val).submatrix e e =
-      fromBlocks (s * firstCols e k) (s * lastCols) 0 1 := by
-    have h_cols : k.val.submatrix id e = fromCols (firstCols e k) lastCols := by
+      fromBlocks (s * firstCols e k) (s * lastCols e k) 0 1 := by
+    have h_cols : k.val.submatrix id e = fromCols (firstCols e k) (lastCols e k) := by
       ext i (j | j) <;> rfl
     simp [submatrix_mul _ _ e id e bijective_id, h_cols,
       invLastRows_mul_firstCols, h_one]
@@ -203,10 +216,9 @@ omit [Fintype a] in
 `firstCols e k`, with coefficients `invFirstRows e k * y`. -/
 lemma firstCols_mul_invFirstRows_mul (h_kill : invLastRows e k * y = 0) :
     firstCols e k * (invFirstRows e k * y) = y := by
-  let : Fintype a := Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
-  let lastCols : Matrix n a R := k.val.submatrix id (e ∘ Sum.inr)
+  let : Fintype a := fintypeRight e
   -- Cut the product `k * k⁻¹ = 1` along `e`.
-  have h_sum : firstCols e k * invFirstRows e k + lastCols * invLastRows e k = 1 := by
+  have h_sum : firstCols e k * invFirstRows e k + lastCols e k * invLastRows e k = 1 := by
     rw [← k.mul_inv]
     ext i j
     simp [lastCols, Matrix.mul_apply, ← e.sum_comp, Fintype.sum_sum_type]
@@ -254,7 +266,7 @@ lemma exists_eq_invLastRows_of_mul_eq {f : GL a R} (hf : f ∈ intGL a O)
     {x : Matrix a n R} (h : ∃ k ∈ intGL n O, f.val * x = invLastRows e k) :
     ∃ k ∈ intGL n O, x = invLastRows e k := by
   classical
-  let : Fintype b := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
+  let : Fintype b := fintypeLeft e
   obtain ⟨k, hk, hx⟩ := h
   obtain ⟨j, hj, -, hj_rows, -⟩ := exists_firstCols_eq_mul e k O 1 (one_mem _) _ (inv_mem hf) hk
   exact ⟨j, hj, by simp [hj_rows, ← hx]⟩
@@ -265,7 +277,7 @@ right multiplication by `GL b O`. -/
 lemma exists_mul_eq_firstCols_iff {g : GL b R} (hg : g ∈ intGL b O) :
     (∃ k ∈ intGL n O, y * g.val = firstCols e k) ↔ ∃ k ∈ intGL n O, y = firstCols e k := by
   classical
-  let : Fintype a := Fintype.ofInjective (e ∘ Sum.inr) (e.injective.comp Sum.inr_injective)
+  let : Fintype a := fintypeRight e
   refine ⟨fun ⟨k, hk, hy⟩ ↦ ?_, ?_⟩
   · obtain ⟨j, hj, hj_cols, -⟩ := exists_firstCols_eq_mul e k O g⁻¹ (inv_mem hg) 1 (one_mem _) hk
     exact ⟨j, hj, by simp [hj_cols, ← hy]⟩
@@ -282,7 +294,7 @@ lemma _root_.New.IsValuationPair.exists_firstCols_iff
     (hO : IsValuationPair O) :
     (∃ k ∈ intGL n O, y = firstCols e k) ↔ IsPrimitiveMatrix O y := by
   classical
-  let : Fintype b := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
+  let : Fintype b := fintypeLeft e
   refine ⟨?_, fun hy ↦ ?_⟩
   · rintro ⟨k, hk, rfl⟩
     exact isPrimitiveMatrix_firstCols e hk
@@ -398,7 +410,7 @@ lemma left_mul [Fintype a] [DecidableEq a] (h : AreMatched O e χ Φ Ψ) {g : GL
     {x : Matrix a n R} (hg : g ∈ intGL a O) :
     χ g.val.det * Φ (g.val * x) = Φ x := by
   classical
-  let : Fintype b := Fintype.ofInjective (e ∘ Sum.inl) (e.injective.comp Sum.inl_injective)
+  let : Fintype b := fintypeLeft e
   by_cases hx : ∃ k ∈ intGL n O, x = invLastRows e k
   · -- `g * invLastRows e k = invLastRows e j`, where `j` has the same columns `firstCols` as `k`
     -- and `det j * det g = det k`
