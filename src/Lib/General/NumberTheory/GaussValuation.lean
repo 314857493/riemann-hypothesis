@@ -355,17 +355,6 @@ theorem gaussVal_eq_add_sum_roots :
   have h_const : gaussVal ρ q = gaussVal 0 g := hy.symm.trans (hq y)
   conv_lhs => rw [h_eq, gaussVal_mul, gaussVal_prod_X_sub_C, h_const]
 
-/-- At an integral point `y` an integral polynomial `g` has `v(g(y)) = v₀(g) + ∑ v(y - α)`, the sum
-over the integral roots `α` of `g` with multiplicity; `v` is the valuation `ellVal` and `v₀` the
-Gauss valuation of radius `0`. -/
-theorem ellVal_eval_eq_add_sum_roots (y : intQpBar ℓ) :
-    ellVal (g.eval y).val =
-      gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ ellVal (y - α).val).sum := by
-  obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
-  have h_eval : g.eval y = q.eval y * (g.roots.map fun α : intQpBar ℓ ↦ y - α).prod := by
-    simpa [eval_multiset_prod] using congrArg (eval y) h_eq
-  rw [h_eval, ellVal_val_mul, hq, ellVal_multiset_prod, Multiset.map_map, Function.comp_def]
-
 end IntegralRoots
 
 /-! ### Powers of elements near `1`, geometric sums and roots of unity -/
