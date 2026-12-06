@@ -114,12 +114,12 @@ private lemma prod_multiplier_intAction {r : ℕ} (ha : ∑ l : K, star (a l) * 
       (x.intAction (D.rescaledBeta * ∑ l, star (a l) * a l) u) u =
       x.automorphyForm.riemannForm (x.intAction (D.rescaledBeta * r) u) u := by
     rw [ha]
+  simp only [mul_sum, mul_left_comm D.rescaledBeta] at h_chi
   -- `exp (π i r c) = exp (π i c) ^ r`.
   have h_pow (c : ℂ) : cexp (Real.pi * I * (r * c)) = cexp (Real.pi * I * c) ^ r := by
     simp [← exp_natCast_mul, mul_left_comm]
   -- By adjunction and `h_chi`, the multipliers give `x.multiplier u ^ r`.
-  simp [← ofReal_inj, riemannForm_def, mul_sum, mul_left_comm, adjoint, div_eq_inv_mul,
-    canonicalMultiplier] at h_chi ⊢
+  simp [← ofReal_inj, riemannForm_def, adjoint, div_eq_inv_mul, canonicalMultiplier] at h_chi ⊢
   simp only [← mul_sum] at h_chi
   simp only [← exp_sum, ← mul_sum, h_chi, h_pow]
 

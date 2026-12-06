@@ -772,7 +772,8 @@ private lemma hecke_eq_frob_on_parahoricEigenspace_degree_one (hA : IsPlaceOver 
       (fun i hi ↦ by simp only [(χ_slot i).2 hi, map_one])
       (by simpa using hχ) (by simpa using (ιℓ.injective.ne_iff' (map_one ιℓ)).2 hζ) (by simp)
       comm τ_roots (by simpa only [map_mul, map_pow] using sτ_roots)
-  exact lz_ne (by simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm, mul_assoc])
+  exact lz_ne (by
+    simp [z, l_U, mul_assoc B F T, F_mul_T, mul_left_comm (ιℓ.symm _), mul_assoc])
 
 /-- Let `A` lie above `w ∤ ℓ`. Let the local Artin map send the uniformiser `ϖ` to `s`, the inverse
 of a Frobenius element, and the unit `u` to the inertia element `τ`. Let `y` in the isotypic space
