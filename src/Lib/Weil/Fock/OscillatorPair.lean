@@ -180,22 +180,29 @@ lemma fockMatrixCoeff_pderiv (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ}
     · simpa [complexLinearPart_apply, lowerOp, hi, hk] using h_other k
     · simp [complexLinearPart_apply, lowerOp, hi, hk]
 
+omit [Fintype ι] [DecidableEq ι] u hd in
+/-- Whether the index `i` has the same label `d` and sign `ε` as `j`. -/
+private abbrev sameLabelSign (d : ι → κ) (ε : ι → ℤˣ) (j i : ι) : Prop :=
+  d i = d j ∧ ε i = ε j
+
 /-- For `u ∈ U(diag ε)` block diagonal with respect to `d`, the inverse of `(complexLinearPart u)ᴴ`
 vanishes at `(j, i)` whenever `i` does not have the same label and sign as `j`. -/
 private lemma conjTranspose_complexLinearPart_inv_eq_zero {j i : ι}
-    (hi : ¬(d i = d j ∧ ε i = ε j)) :
+    (hi : ¬sameLabelSign d ε j i) :
     (complexLinearPart u)ᴴ⁻¹ j i = 0 := by
-  -- The indices that are not in `b` do not enter row `j` of the inverse: `(complexLinearPart u)ᴴ`
-  -- is block triangular for `b`, with the order `False < True` on propositions.
-  let b (k : ι) : Prop := d k = d j ∧ ε k = ε j
+  -- The indices outside `sameLabelSign d ε j` do not enter row `j` of the inverse:
+  -- `(complexLinearPart u)ᴴ` is block triangular for `sameLabelSign d ε j`, with the order
+  -- `False < True` on propositions.
   let := Prop.linearOrder
-  have h_block : (complexLinearPart u)ᴴ.BlockTriangular b := fun k l hkl ↦ by
-    obtain ⟨⟨hk_label, hk_sign⟩, hl⟩ : b k ∧ ¬b l := by simpa [lt_iff_le_not_ge] using hkl.not_ge
+  have h_block : (complexLinearPart u)ᴴ.BlockTriangular (sameLabelSign d ε j) := fun k l hkl ↦ by
+    obtain ⟨⟨hk_label, hk_sign⟩, hl⟩ : sameLabelSign d ε j k ∧ ¬sameLabelSign d ε j l := by
+      simpa [sameLabelSign, lt_iff_le_not_ge, and_assoc] using hkl.not_ge
     by_cases h_label : d l = d k
     · have h_sign : ε l ≠ ε k := fun h_eq ↦ hl ⟨h_label.trans hk_label, h_eq.trans hk_sign⟩
       simp [complexLinearPart_apply, h_sign]
     · simp [complexLinearPart_apply, hd l k h_label]
-  exact blockTriangular_inv_of_blockTriangular h_block (by simp [b, lt_iff_le_not_ge, hi])
+  exact blockTriangular_inv_of_blockTriangular h_block
+    (by simp [sameLabelSign, lt_iff_le_not_ge, hi])
 
 /-- Let u ∈ U(diag ε) satisfy u_ij = 0 whenever d_i ≠ d_j. Let A = (`New.Fock.complexLinearPart`
 u)⁻¹, where `complexLinearPart u` = P₊ u P₊ + P₋ ū P₋, with P₊ and P₋ the projections onto the
@@ -209,7 +216,7 @@ lemma fockMatrixCoeff_X_mul (P : MvPolynomial ι ℂ) {Q : MvPolynomial ι ℂ} 
       ∑ i : ι, (complexLinearPart u)ᴴ⁻¹ j i * fockMatrixCoeff u Q (pderiv i P) := by
   -- Solve the equations `fockMatrixCoeff_pderiv` for the indices with the label and sign of `j`.
   let w (k : ι) : ℂ := fockMatrixCoeff u (X k * Q) P
-  let b (i : ι) : Prop := d i = d j ∧ ε i = ε j
+  let b : ι → Prop := sameLabelSign d ε j
   have h_row (i : ι) (hi : b i) :
       ((complexLinearPart u)ᴴ *ᵥ w) i = fockMatrixCoeff u Q (pderiv i P) := by
     obtain ⟨hi_label, hi_sign⟩ := hi
