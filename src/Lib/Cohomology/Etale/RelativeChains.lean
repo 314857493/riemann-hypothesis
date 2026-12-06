@@ -473,6 +473,61 @@ private lemma relFreeAb.mayerVietoris_step {F : AbFunctor C} {d : ℕ}
     ((restrict_comp_restrict U _ _).trans (restrict_comp_restrict U _ _).symm)
     hom_ext h_exc h_inter_vanish
 
+/-- Inductive step for `relFreeAb.eq_zero_and_exists_glued_of_iSup`: given uniqueness on the
+intersection union `⨆ i, W i.succ ⊓ W 0`, vanishing below degree `d` on each `W i.succ ⊓ W 0`, and
+uniqueness together with a glued class `y` on `⨆ i, W i.succ`, apply Mayer–Vietoris with `W 0` to
+obtain uniqueness and a glued class on `⨆ i, W i`. -/
+private lemma relFreeAb.gluing_iSup_succ {F : AbFunctor C} {d r : ℕ}
+    (W : Fin (r + 1) → Subfunctor V)
+    (x : ∀ i : Fin (r + 1), H (relFreeAb (U.preimage (W i).ι)) F d)
+    (hx : ∀ i j : Fin (r + 1),
+      H.map F (restrict U inf_le_left) d (x i) = H.map F (restrict U inf_le_right) d (x j))
+    (h_vanish_inter : ∀ i : Fin r, ∀ n < d,
+      Subsingleton (H (relFreeAb (U.preimage (W i.succ ⊓ W 0).ι)) F n))
+    (inj_inter : ∀ n ≤ d,
+      ∀ {z : H (relFreeAb (U.preimage (⨆ i : Fin r, W i.succ ⊓ W 0).ι)) F n},
+        (∀ i : Fin r,
+          H.map F (restrict U (le_iSup (fun j : Fin r ↦ W j.succ ⊓ W 0) i)) n z = 0) → z = 0)
+    (inj_old : ∀ n ≤ d,
+      ∀ {z : H (relFreeAb (U.preimage (⨆ i : Fin r, W i.succ).ι)) F n},
+        (∀ i : Fin r, H.map F (restrict U (le_iSup (fun j : Fin r ↦ W j.succ) i)) n z = 0) →
+          z = 0)
+    (y : H (relFreeAb (U.preimage (⨆ i : Fin r, W i.succ).ι)) F d)
+    (hy : ∀ i : Fin r,
+      H.map F (restrict U (le_iSup (fun j : Fin r ↦ W j.succ) i)) d y = x i.succ) :
+    (∀ n ≤ d, ∀ {z : H (relFreeAb (U.preimage (iSup W).ι)) F n},
+      (∀ i : Fin (r + 1), H.map F (restrict U (le_iSup W i)) n z = 0) → z = 0) ∧
+    ∃ z : H (relFreeAb (U.preimage (iSup W).ι)) F d,
+      ∀ i : Fin (r + 1), H.map F (restrict U (le_iSup W i)) d z = x i := by
+  let A : Subfunctor V := ⨆ i : Fin r, W i.succ
+  let D : Subfunctor V := ⨆ i : Fin r, W i.succ ⊓ W 0
+  have hAB : A ⊔ W 0 = iSup W := le_antisymm
+    (sup_le (iSup_comp_le W succ) (le_iSup W 0))
+    (iSup_le (Fin.cases le_sup_right fun i ↦
+      (le_iSup (fun j : Fin r ↦ W j.succ) i).trans le_sup_left))
+  have hD : A ⊓ W 0 = D := iSup_min ..
+  have h_inter_vanish : ∀ n < d, Subsingleton (H (relFreeAb (U.preimage D.ι)) F n) :=
+    fun n hn ↦ subsingleton_of_forall_eq 0 fun z ↦
+      inj_inter n hn.le fun i ↦ (h_vanish_inter i n hn).elim _ 0
+  obtain ⟨h_uniq, h_glue⟩ := mayerVietoris_step U hAB hD h_inter_vanish
+  refine ⟨fun n hn z hz ↦ h_uniq n hn (hz 0) (inj_old n hn fun i ↦ ?_), ?_⟩
+  · rw [← H.map_comp, restrict_comp_restrict]
+    exact hz i.succ
+  · have h_compat :
+        H.map F (restrict U (hD.ge.trans inf_le_left)) d y =
+          H.map F (restrict U (hD.ge.trans inf_le_right)) d (x 0) := by
+      refine sub_eq_zero.1 (inj_inter d le_rfl fun i ↦ ?_)
+      rw [map_sub, ← H.map_comp, ← H.map_comp, restrict_comp_restrict, restrict_comp_restrict,
+        ← restrict_comp_restrict U inf_le_left (le_iSup (fun j : Fin r ↦ W j.succ) i),
+        H.map_comp, hy i, hx i.succ 0, sub_self]
+    obtain ⟨z, hz₀, hzA⟩ := h_glue (x 0) y h_compat
+    refine ⟨z, fun i ↦ ?_⟩
+    induction i using Fin.cases with
+    | zero => exact hz₀
+    | succ i =>
+      rw [← restrict_comp_restrict U (le_iSup (fun j : Fin r ↦ W j.succ) i)
+        (le_sup_left.trans hAB.le), H.map_comp, hzA, hy i]
+
 /-- Gluing on the union of the `W i`. Let `S` be a set of subfunctors of `V`, closed under
 intersection, whose members `A` have `H^n(A, U ∩ A) = 0` for `n < d`, and let the `W i` lie in `S`.
 On the union `⨆ i, W i`: a class of degree `n ≤ d` that restricts to zero on every `W i` is zero;
@@ -497,37 +552,10 @@ lemma relFreeAb.eq_zero_and_exists_glued_of_iSup {F : AbFunctor C} {d : ℕ}
   | succ r ih =>
     -- Uniqueness on the union of the `W i.succ ⊓ W 0` (the family of zero classes is
     -- compatible); uniqueness and a glued class `y` on the union `A` of the `W i.succ`.
-    let A : Subfunctor V := ⨆ i : Fin r, W i.succ
-    let D : Subfunctor V := ⨆ i : Fin r, W i.succ ⊓ W 0
     have hW_inter : ∀ i : Fin r, W i.succ ⊓ W 0 ∈ S := fun i ↦ hS (hW i.succ) (hW 0)
     have inj_inter := (ih _ hW_inter 0 (by simp)).1
     obtain ⟨inj_old, y, hy⟩ := ih _ (fun i ↦ hW i.succ) _ fun i j ↦ hx i.succ j.succ
-    have hAB : A ⊔ W 0 = iSup W := le_antisymm
-      (sup_le (iSup_comp_le W succ) (le_iSup W 0))
-      (iSup_le (Fin.cases le_sup_right fun i ↦
-        (le_iSup (fun j : Fin r ↦ W j.succ) i).trans le_sup_left))
-    have hD : A ⊓ W 0 = D := iSup_min ..
-    have h_inter_vanish : ∀ n < d, Subsingleton (H (relFreeAb (U.preimage D.ι)) F n) :=
-      fun n hn ↦ subsingleton_of_forall_eq 0 fun z ↦
-        inj_inter n hn.le fun i ↦ (h_vanish _ (hW_inter i) n hn).elim _ 0
-    obtain ⟨h_uniq, h_glue⟩ := mayerVietoris_step U hAB hD h_inter_vanish
-    refine ⟨fun n hn z hz ↦ h_uniq n hn (hz 0) (inj_old n hn fun i ↦ ?_), ?_⟩
-    · rw [← H.map_comp, restrict_comp_restrict]
-      exact hz i.succ
-    · have h_compat :
-          H.map F (restrict U (hD.ge.trans inf_le_left)) d y =
-            H.map F (restrict U (hD.ge.trans inf_le_right)) d (x 0) := by
-        refine sub_eq_zero.1 (inj_inter d le_rfl fun i ↦ ?_)
-        rw [map_sub, ← H.map_comp, ← H.map_comp, restrict_comp_restrict, restrict_comp_restrict,
-          ← restrict_comp_restrict U inf_le_left (le_iSup (fun j : Fin r ↦ W j.succ) i),
-          H.map_comp, hy i, hx i.succ 0, sub_self]
-      obtain ⟨z, hz₀, hzA⟩ := h_glue (x 0) y h_compat
-      refine ⟨z, fun i ↦ ?_⟩
-      induction i using Fin.cases with
-      | zero => exact hz₀
-      | succ i =>
-        rw [← restrict_comp_restrict U (le_iSup (fun j : Fin r ↦ W j.succ) i)
-          (le_sup_left.trans hAB.le), H.map_comp, hzA, hy i]
+    exact gluing_iSup_succ U W x hx (fun i ↦ h_vanish _ (hW_inter i)) inj_inter inj_old y hy
 
 /-- Let `S` be a set of subfunctors of `V`, closed under intersection, whose members `A` have
 `H^n(A, U ∩ A) = 0` for `n < d`. Let finitely many `W i` lie in `S`, with the union of `U` and the
