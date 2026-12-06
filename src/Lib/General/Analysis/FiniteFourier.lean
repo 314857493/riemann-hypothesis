@@ -147,6 +147,7 @@ lemma exists_sum_smul_addChar_trace_eq :
 
 end MatrixInversion
 
+omit [DecidableEq R] in
 /-- Gauss sums of square matrices over a finite ring `R`. Let `ψ` be primitive and `χ` primitive in
 the sense of `New.Exchange.IsPrimitiveMulChar`, and let `n` be the cardinality of `a`. There is a
 number `γ` with `|γ|² = #R ^ (n²)` such that every function `S` on `n × n` matrices with
@@ -160,6 +161,7 @@ lemma Exchange.exists_matrixFourier_eq_mul_inv_det (hχ : IsPrimitiveMulChar χ)
       ∀ S : Matrix a a R → ℂ,
         (∀ (g : GL a R) (u : Matrix a a R), S (g.val * u) = χ g.val.det * S u) →
         ∀ y : Matrix a a R, matrixFourier ψ S y = γ * χ⁻¹ y.det * S 1 := by
+  classical
   have h_prim (r : R) (hr : r ≠ 0) : ∃ c : R, IsUnit (1 + c * r) ∧ χ (1 + c * r) ≠ 1 := by
     obtain ⟨c, h_ne_zero, h_ne_one⟩ := hχ r hr
     exact ⟨c, by simpa [χ.apply_eq_zero_iff] using h_ne_zero, h_ne_one⟩
