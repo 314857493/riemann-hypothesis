@@ -334,6 +334,37 @@ lemma tendsto_partialIntegral (B : Set (FinPlace E)) {Φ : G E s → ℂ} (hΦ :
     (fun R : Finset (FinPlace E) ↦ h_meas _) h_anti ⟨∅, hΦ.integrableOn⟩
   rwa [h_inter] at h_lim
 
+open scoped Classical in
+/-- On the points `g = (x, k)` integral off `S₀`, the integrand of `IsSharp.partialIntegral_eq`
+factors as the product of the real factor at `x` and the finite indicator factor at `k`. -/
+private lemma IsSharp.indicator_weilMatrixCoeff_mul_petersson (hF : IsSharp b S₀ F J c)
+    [b.HasWeight γ' ψ] (γ : NumberField.InfinitePlace E → ℤ) (v : PairFock E s t)
+    (hJ : HasLevel y J) (y' : G E s → ℂ) (u : Gf E n) (g : G E s) :
+    {g : G E s | g.2 ∈ localLevel n S₀ᶜ}.indicator (fun g ↦
+        weilMatrixCoeff b (integrated (S.hom T) v F) (integrated (S.hom T) v F) g *
+          S.petersson y' (rightRegular ℂ (G E s) ℂ ((u : G E s) * g) y)) g =
+      (fockInner v (realPairWeil γ γ' (g.1, 1) v) *
+          S.petersson y' (fun h ↦ y (h * (g.1, 1) * (u : G E s)))) *
+        (if g.2 ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0) := by
+  obtain ⟨x, k⟩ := g
+  by_cases hk : k ∈ localLevel n S₀ᶜ
+  · rw [indicator_of_mem (show (x, k) ∈ {g : G E s | g.2 ∈ localLevel n S₀ᶜ} from hk),
+      weilMatrixCoeff_integrated hF.mem_finitePart γ, hF.weilMatrixCoeff_eq k hk]
+    by_cases hJk : k ∈ J ⊓ stdLevel E n
+    · -- Right translation by `k ∈ J` does not change `y`.
+      have h_translate : rightRegular ℂ (G E s) ℂ ((u : G E s) * (x, k)) y =
+          fun h ↦ y (h * (x, 1) * (u : G E s)) := by
+        funext h
+        have h_split : h * ((u : G E s) * (x, k)) = h * (x, 1) * (u : G E s) * (1, k) := by
+          simp [Prod.mul_def, mul_assoc]
+        simp only [rightRegular_apply_apply, h_split, hJ k hJk.1]
+      simp only [h_translate, hJk, ite_true]
+      ring
+    · simp only [ite_eq_right hJk, mul_zero, zero_mul]
+  · have hJk : k ∉ J ⊓ stdLevel E n := fun h ↦ hk (stdLevel_le_localLevel h.2)
+    rw [indicator_of_notMem (show (x, k) ∉ {g : G E s | g.2 ∈ localLevel n S₀ᶜ} from hk)]
+    simp only [ite_eq_right hJk, mul_zero]
+
 /-- Let `F` be sharp for `J` off `S₀`, of mass `c`, let `v` be a vector of the Fock space and
 `φ = v ⊗ F`, let `y` be fixed by `J`, `y'` any function and `u` a finite point. The integral of
 `⟨φ, ω(g) φ⟩ ⟨y', R(u g) y⟩` over the points `g` integral off `S₀` is `c` times the real integral of
@@ -350,35 +381,11 @@ lemma IsSharp.partialIntegral_eq (hF : IsSharp b S₀ F J c) [b.HasWeight γ' ψ
   classical
   -- On the points integral off `S₀` the integrand is a product of a function of the real part and
   -- the function of the finite part whose integral is the mass `c`.
-  let φ : 𝒮 (S.hom T) := integrated (S.hom T) v F
-  let realPart (x : GInf E s) : ℂ := fockInner v (realPairWeil γ γ' (x, 1) v) *
-    S.petersson y' (fun h ↦ y (h * (x, 1) * (u : G E s)))
-  let finPart (k : Gf E n) : ℂ := if k ∈ J ⊓ stdLevel E n then dataInner (S.hom T) F F else 0
   have h_meas : MeasurableSet {g : G E s | g.2 ∈ localLevel n S₀ᶜ} :=
     ((isOpen_coe_localLevel S₀ᶜ).preimage continuous_snd).measurableSet
-  have h_point (g : G E s) : {g : G E s | g.2 ∈ localLevel n S₀ᶜ}.indicator (fun g ↦
-      weilMatrixCoeff b φ φ g * S.petersson y' (rightRegular ℂ (G E s) ℂ ((u : G E s) * g) y)) g =
-      realPart g.1 * finPart g.2 := by
-    obtain ⟨x, k⟩ := g
-    by_cases hk : k ∈ localLevel n S₀ᶜ
-    · rw [indicator_of_mem (show (x, k) ∈ {g : G E s | g.2 ∈ localLevel n S₀ᶜ} from hk),
-        weilMatrixCoeff_integrated hF.mem_finitePart γ, hF.weilMatrixCoeff_eq k hk]
-      by_cases hJk : k ∈ J ⊓ stdLevel E n
-      · -- Right translation by `k ∈ J` does not change `y`.
-        have h_translate : rightRegular ℂ (G E s) ℂ ((u : G E s) * (x, k)) y =
-            fun h ↦ y (h * (x, 1) * (u : G E s)) := by
-          funext h
-          have h_split : h * ((u : G E s) * (x, k)) = h * (x, 1) * (u : G E s) * (1, k) := by
-            simp [Prod.mul_def, mul_assoc]
-          simp only [rightRegular_apply_apply, h_split, hJ k hJk.1]
-        simp only [h_translate, realPart, finPart, hJk, ite_true]
-        ring
-      · simp only [finPart, ite_eq_right hJk, mul_zero, zero_mul]
-    · have hJk : k ∉ J ⊓ stdLevel E n := fun h ↦ hk (stdLevel_le_localLevel h.2)
-      rw [indicator_of_notMem (show (x, k) ∉ {g : G E s | g.2 ∈ localLevel n S₀ᶜ} from hk)]
-      simp only [finPart, ite_eq_right hJk, mul_zero]
-  rw [partialIntegral, ← integral_indicator h_meas, funext h_point, Measure.volume_eq_prod,
-    integral_prod_mul, hF.integral_ite_eq_mass, mul_comm]
+  rw [partialIntegral, ← integral_indicator h_meas]
+  simp_rw [hF.indicator_weilMatrixCoeff_mul_petersson γ v hJ y' u]
+  rw [Measure.volume_eq_prod, ← hF.integral_ite_eq_mass, mul_comm, ← integral_prod_mul]
 
 /-- Let `card m > 2 * card n`, `F` sharp for `J` off `S₀`, `y` rapidly decreasing, automorphic and
 fixed by `J`, with zero theta lift by `v ⊗ F`. For every rapidly decreasing automorphic `y'`, the

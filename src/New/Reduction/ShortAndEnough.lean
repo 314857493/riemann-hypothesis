@@ -71,21 +71,26 @@ def invGainFactor : ℚ :=
 
 lemma invGainFactor_pos : 0 < D.invGainFactor := inverseGainFactor_pos ..
 
+/-- The level prime `D.N` packaged as an element of `Nat.Primes`. -/
+private abbrev levelPrimeNat : Nat.Primes := ⟨D.N, D.N_prime⟩
+
+/-- The primes entering `D.invGainFactor`: `D.N` together with `D.smallGainPrimes`. -/
+private abbrev gainPrimes : Finset Nat.Primes := insert D.levelPrimeNat D.smallGainPrimes
+
 /-- The number `c_B = D.invGainFactor` satisfies `log c_B ≤ -∑ gain_l log l + errorUnit + b`, the
 sum taken over the non-split primes `l` below the cut-off `x₁ = D.x₁`. -/
 lemma log_invGainFactor_le :
     log D.invGainFactor ≤ -∑ l ∈ D.smallNonsplitPrimes, D.gain l * log l + D.errorUnit + D.b := by
-  let N : Nat.Primes := ⟨D.N, D.N_prime⟩
   have h_small (p : Nat.Primes) (hp : p ∈ D.smallGainPrimes) : (p.val : ℝ) ≤ D.x₁ :=
     ((mem_smallNonsplitPrimes_iff_isSmallNonsplit.mp (mem_subtype.mp hp)).1).le
   -- The level `N` is at least `x₁`, so it has no gain.
-  have h_level : 0 ≤ D.gain N.val := (D.gain_eq_zero (.inr D.le_of_hasLogBound)).ge
-  let S : Finset Nat.Primes := insert N D.smallGainPrimes
+  have h_level : 0 ≤ D.gain D.levelPrimeNat.val := (D.gain_eq_zero (.inr D.le_of_hasLogBound)).ge
   let e : Nat.Primes ↪ ℕ := ⟨(↑), Nat.Primes.coe_nat_injective⟩
-  have h_budget : ∑ p ∈ S, D.allowedLoss p.val * log p.val ≤ D.errorUnit :=
-    (sum_map S e (fun l ↦ D.allowedLoss l * log l)).symm.trans_le (D.sum_allowedLoss_mul_log_le _)
-  have h_log := log_inverseGainFactor_insert_le D.smallGainPrimes N (fun p ↦ D.gain p.val)
-    (fun p ↦ D.allowedLoss p.val) h_small h_level h_budget
+  have h_budget : ∑ p ∈ D.gainPrimes, D.allowedLoss p.val * log p.val ≤ D.errorUnit :=
+    (sum_map D.gainPrimes e (fun l ↦ D.allowedLoss l * log l)).symm.trans_le
+      (D.sum_allowedLoss_mul_log_le _)
+  have h_log := log_inverseGainFactor_insert_le D.smallGainPrimes D.levelPrimeNat
+    (fun p ↦ D.gain p.val) (fun p ↦ D.allowedLoss p.val) h_small h_level h_budget
   -- Rounding costs at most one log per prime, including the level.
   have h_cost : Chebyshev.theta D.x₁ + log D.N ≤ D.b := by
     grw [Chebyshev.theta_le_log4_mul_x (by positivity), log_le_self (by norm_num : 0 ≤ (4 : ℝ))]
@@ -102,14 +107,13 @@ lemma log_invGainFactor_le :
 lemma norm_invGainFactor (l : ℕ) [hl : Fact l.Prime] :
     ‖(D.invGainFactor : ℂ_[l])‖ = ‖(l : ℂ_[l])‖ ^ (-D.gainExponent l) := by
   let p : Nat.Primes := ⟨l, hl.out⟩
-  let N : Nat.Primes := ⟨D.N, D.N_prime⟩
-  let S : Finset Nat.Primes := insert N D.smallGainPrimes
-  have h_norm := p.padicNorm_inverseGainFactor S (fun p ↦ D.gain p.val)
+  have h_norm := p.padicNorm_inverseGainFactor D.gainPrimes (fun p ↦ D.gain p.val)
     (fun p ↦ D.allowedLoss p.val)
-  change padicNorm l D.invGainFactor = if p ∈ S then (l : ℚ) ^ D.gainExponent l else 1 at h_norm
+  change padicNorm l D.invGainFactor =
+    if p ∈ D.gainPrimes then (l : ℚ) ^ D.gainExponent l else 1 at h_norm
   rw [← map_ratCast (algebraMap ℚ_[l] ℂ_[l]), norm_algebraMap', Padic.eq_padicNorm, h_norm,
     norm_p_eq_inv, inv_zpow, zpow_neg, inv_inv]
-  by_cases hS : p ∈ S
+  by_cases hS : p ∈ D.gainPrimes
   · simp [hS]
   · -- Outside this support, both the gain and the allowed loss vanish.
     obtain ⟨hN, hsmall⟩ := not_or.mp (mt mem_insert.mpr hS)

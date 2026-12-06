@@ -392,8 +392,10 @@ lemma exists_isWeakChainDatum_compositeLift_eq :
   have h_inv : (plainTensor Ψ').IsInvariant ϑ := by simpa [← h_eq] using hΨ.isInvariant
   refine ⟨Ψ', ⟨h_adm, isJointlyInvariant_of_plainTensor h_inv⟩, fun φ ↦ ?_⟩
   have h_chain : chainOfTensor ϑ φ (plainTensor Ψ') =
-      chainCombination ϑ Ψ' D.translateDatum (2 * (D.ϱ + 1)) φ := by
-    simp [plainTensor, chain, Finsupp.sum, compUpTo_liftInPairs_tmul]
+      chainCombination ϑ Ψ' D.translateDatum (2 * D.ϱ + 2) φ := by
+    simp only [plainTensor, chain, Finsupp.sum, compUpTo_liftInPairs_tmul, map_sum, map_smul,
+      lift_pure, LinearMap.coe_sum, Finset.sum_apply]
+    rfl
   rw [compositeLift, h_eq, h_chain]
   exact restrictToYOfEq_apply _ fun j ↦ chainCombination ϑ Ψ' D.translateDatum j φ
 

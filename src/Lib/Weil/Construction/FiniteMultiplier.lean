@@ -302,13 +302,6 @@ variable {E ι : Type*} [Field E] [NumberField E]
 
 /-! ### The lattice and its measure -/
 
-open scoped Classical in
-lemma isOpen_stdLattice [Fintype ι] : (stdLattice E ι).IsOpen := isOpen_intVectors isOpen_Ô
-
-end
-
-variable {E ι : Type*} [Field E] [CMType E]
-
 /-- A finite adelic vector lies in the standard lattice `Ô ^ ι` if and only if each of its
 coordinates lies in `Ô`. -/
 lemma mem_stdLattice {x : ι → 𝔸f E} : x ∈ stdLattice E ι ↔ ∀ i : ι, x i ∈ Ô E := .rfl
@@ -317,7 +310,14 @@ lemma mem_stdLattice {x : ι → 𝔸f E} : x ∈ stdLattice E ι ↔ ∀ i : ι
 lemma isCompact_stdLattice : IsCompact (stdLattice E ι).carrier :=
   isCompact_pi_infinite fun _ ↦ isCompact_Ô
 
+/-- The standard lattice `Ô ^ ι` is stable under multiplication by elements `r` of `Ô`. -/
+lemma smul_mem_stdLattice {x : ι → 𝔸f E} {r : 𝔸f E} (hr : r ∈ Ô E) (hx : x ∈ stdLattice E ι) :
+    r • x ∈ stdLattice E ι := fun i ↦ mul_mem hr (hx i)
+
 variable [Fintype ι]
+
+open scoped Classical in
+lemma isOpen_stdLattice : (stdLattice E ι).IsOpen := isOpen_intVectors isOpen_Ô
 
 variable (E) in
 /-- The Haar measure on n-tuples of finite adeles of E that gives the lattice Ô^n mass one. -/
@@ -325,22 +325,21 @@ noncomputable def _root_.New.latticeMeasure (n : Type*) [Fintype n] : Measure (n
   addHaarMeasure ⟨⟨stdLattice E n, isCompact_stdLattice⟩, by simp [isOpen_stdLattice.interior_eq]⟩
   deriving IsAddHaarMeasure
 
-/-- For a CM field E, the Haar measure `latticeMeasure` on ι-tuples of finite adeles of E, which is
-normalised so that Ô^ι has mass one, gives the standard lattice Ô^ι (`stdLattice E ι`) measure 1. -/
+/-- The Haar measure `latticeMeasure` on ι-tuples of finite adeles of E, which is normalised so
+that Ô^ι has mass one, gives the standard lattice Ô^ι (`stdLattice E ι`) measure 1. -/
 @[simp]
 lemma _root_.New.latticeMeasure_stdLattice : latticeMeasure E ι (stdLattice E ι) = 1 :=
   addHaarMeasure_self
+
+end
+
+variable {E ι : Type*} [Field E] [CMType E] [Fintype ι]
 
 /-- An element `g` of the finite unitary group `New.Gf` preserves the form `x* y`. -/
 @[simp]
 lemma star_mulVec_dotProduct_mulVec [DecidableEq ι] (g : Gf E ι) (x y : ι → 𝔸f E) :
     star (g.val.val *ᵥ x) ⬝ᵥ g.val.val *ᵥ y = star x ⬝ᵥ y := by
   simpa using U.form_mulVec_mulVec g x y
-
-omit [Fintype ι] in
-/-- The standard lattice `Ô ^ ι` is stable under multiplication by elements `r` of `Ô`. -/
-lemma smul_mem_stdLattice {x : ι → 𝔸f E} {r : 𝔸f E} (hr : r ∈ Ô E) (hx : x ∈ stdLattice E ι) :
-    r • x ∈ stdLattice E ι := fun i ↦ mul_mem hr (hx i)
 
 /-- For `y` and `z` in the lattice `Ô ^ ι`, the product `z* y` is integral. -/
 lemma star_dotProduct_mem {y z : ι → 𝔸f E} (hy : y ∈ stdLattice E ι) (hz : z ∈ stdLattice E ι) :

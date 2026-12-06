@@ -375,18 +375,20 @@ lemma exists_gauge_isHead :
   exact ⟨gauge (star α * α) (by simpa using hp.self_of_nhds 0 (Nat.zero_le _))
     (by simp [mul_comm]), hp, hq⟩
 
-/-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l` is a
-density depending on `p` times `∫ W y ⊗ (W (l w_p⁻¹ y))^*` over the unitary group, with `W` the
-finite Bessel vector of `Z` and `w_p` the Weyl element of the head `p`. For `z = (r, s)` near
-`(p, 1)` with `s` in the floor group G^(ϱ), it does not change when `p` is replaced by `r` and `l`
-by `l * s`, for all `l` in G^(ϱ) at once. -/
-lemma eventually_scaledOrbitalIntegral_mul_eq_self :
+/-- If `F` is a large lattice datum of the form `T` of shape `𝔰` over a finite place `A`, `Z` is a
+group between `F.congruenceSubgroup` and the integral unitary group, and `p` is a sequence of units
+in `A`, then for `z = (r, s)` near `(p, 1)` with `s` in the floor group `T.floorGroup 𝔰.ϱ`, the
+orbital integral `besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ r * (l * s)⁻¹)`
+equals `besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹)` for all `l` in
+`T.floorGroup 𝔰.ϱ` at once. -/
+private lemma eventually_besselOrbitalIntegral_mul_eq_self :
     ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), z.2 ∈ T.floorGroup 𝔰.ϱ →
-      ∀ l ∈ T.floorGroup 𝔰.ϱ, scaledOrbitalIntegral Z z.1 (l * z.2) = scaledOrbitalIntegral Z p
-        l := by
-  -- For heads of a gauge, the integrand defining `scaledOrbitalIntegral` vanishes off the compact
-  -- set `C` (`Gauge.hasMatrixSize_of_ne_zero`). For `z` near `(p, 1)` the argument changes, for all
-  -- `y` in `C`, by a right translation from `F.congruenceSubgroup`.
+      ∀ l ∈ T.floorGroup 𝔰.ϱ,
+        besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ z.1 * (l * z.2)⁻¹) =
+          besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹) := by
+  -- For heads of a gauge, the integrand of `besselOrbitalIntegral` vanishes off the compact set `C`
+  -- (`Gauge.hasMatrixSize_of_ne_zero`). For `z` near `(p, 1)` the argument changes, for all `y` in
+  -- `C`, by a right translation from `F.congruenceSubgroup`.
   obtain ⟨Γ, head_p, -⟩ := h.exists_gauge_isHead p p
   let C : Set T.G := {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : GL 𝔰.BesselIndex A).val}
   have cong_open : IsOpen (F.congruenceSubgroup : Set T.G) := unitaryLevel_open_compact.1
@@ -395,17 +397,7 @@ lemma eventually_scaledOrbitalIntegral_mul_eq_self :
     Γ.isCompact_hasMatrixSize.eventually_forall_of_forall_eventually fun y _ ↦
       -- At `(p, 1)` the product is `1`, which lies in the open group `F.congruenceSubgroup`.
       (cong_open.preimage (by fun_prop)).mem_nhds (by simp)
-  have near_unit : ∀ᶠ r : ℕ → Aˣ in nhds p, ∀ j ∈ range 𝔰.ϱ, (p j)⁻¹ * r j ∈ O.units := by
-    refine (range 𝔰.ϱ).eventually_all.2 fun j _ ↦ ?_
-    have h_cont : Continuous fun r : ℕ → Aˣ ↦ (p j)⁻¹ * r j := by fun_prop
-    exact h_cont.continuousAt.eventually_mem ((O.isOpen_units isOpen_O).mem_nhds (by simp))
-  filter_upwards [near_cong, continuousAt_fst (head_p.and near_unit)]
-    with ⟨r, s⟩ h_cong ⟨head_r, h_unit⟩ hs l hl
-  have modulus_eq (j : ℕ) (hj : j ∈ range 𝔰.ϱ) : P.modulus (r j) = P.modulus (p j) :=
-    modulus_eq_of_inv_mul_mem_units (h_unit j hj)
-  have density_eq : F.headDensity 𝔰.ϱ r 1 = F.headDensity 𝔰.ϱ p 1 := by
-    unfold headDensity
-    exact prod_congr rfl fun j hj ↦ by simp [modulus_eq j hj]
+  filter_upwards [near_cong, continuousAt_fst head_p] with ⟨r, s⟩ h_cong head_r hs l hl
   have W_eq (y : T.G) (hy : Z.besselVector y ≠ 0) :
       Z.besselVector ((weylElem 𝔰.ϱ r * (l * s)⁻¹)⁻¹ * y) =
         Z.besselVector ((weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y) := by
@@ -422,8 +414,31 @@ lemma eventually_scaledOrbitalIntegral_mul_eq_self :
           (y⁻¹ * weylElem 𝔰.ϱ p * s * (weylElem 𝔰.ϱ r)⁻¹ * y) := by
       group
     exact h_ne (by rw [h_arg, besselVector_mul_right Z _ (h_cong y hC)])
-  rw [scaledOrbitalIntegral, scaledOrbitalIntegral, density_eq,
-    besselOrbitalIntegral_congr F.groupMeasure W_eq]
+  exact besselOrbitalIntegral_congr F.groupMeasure W_eq
+
+/-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l` is a
+density depending on `p` times `∫ W y ⊗ (W (l w_p⁻¹ y))^*` over the unitary group, with `W` the
+finite Bessel vector of `Z` and `w_p` the Weyl element of the head `p`. For `z = (r, s)` near
+`(p, 1)` with `s` in the floor group G^(ϱ), it does not change when `p` is replaced by `r` and `l`
+by `l * s`, for all `l` in G^(ϱ) at once. -/
+lemma eventually_scaledOrbitalIntegral_mul_eq_self :
+    ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), z.2 ∈ T.floorGroup 𝔰.ϱ →
+      ∀ l ∈ T.floorGroup 𝔰.ϱ, scaledOrbitalIntegral Z z.1 (l * z.2) = scaledOrbitalIntegral Z p
+        l := by
+  -- Near `p`, the head density is locally constant, while
+  -- `eventually_besselOrbitalIntegral_mul_eq_self` handles the orbital integral factor.
+  have near_unit : ∀ᶠ r : ℕ → Aˣ in nhds p, ∀ j ∈ range 𝔰.ϱ, (p j)⁻¹ * r j ∈ O.units := by
+    refine (range 𝔰.ϱ).eventually_all.2 fun j _ ↦ ?_
+    have h_cont : Continuous fun r : ℕ → Aˣ ↦ (p j)⁻¹ * r j := by fun_prop
+    exact h_cont.continuousAt.eventually_mem ((O.isOpen_units isOpen_O).mem_nhds (by simp))
+  filter_upwards [eventually_besselOrbitalIntegral_mul_eq_self Z p, continuousAt_fst near_unit]
+    with ⟨r, s⟩ h_orb h_unit hs l hl
+  have modulus_eq (j : ℕ) (hj : j ∈ range 𝔰.ϱ) : P.modulus (r j) = P.modulus (p j) :=
+    modulus_eq_of_inv_mul_mem_units (h_unit j hj)
+  have density_eq : F.headDensity 𝔰.ϱ r 1 = F.headDensity 𝔰.ϱ p 1 := by
+    unfold headDensity
+    exact prod_congr rfl fun j hj ↦ by simp [modulus_eq j hj]
+  rw [scaledOrbitalIntegral, scaledOrbitalIntegral, density_eq, h_orb hs l hl]
 
 /-- Let `F` be a large lattice datum. The scaled orbital integral `scaledOrbitalIntegral Z p l`
 vanishes for `l` in the floor group `T.floorGroup 𝔰.ϱ` outside some compact set. -/

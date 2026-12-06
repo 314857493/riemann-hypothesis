@@ -226,7 +226,7 @@ section FitsRanks
 variable (hF : FitsRanks n n' κ)
 include hF
 
-omit [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
 /-- Count the boxes of the diagram by rows and by columns. Assume `FitsRanks n n' κ`. The exponent
 `diagramWeight (rankAt n') κ (τ, i)` is the number of columns of height `h` with
 `i < h < #(n' τ)`. For `i < #(n τ)` these are the `schurDetExp n n' κ τ` columns of height `#(n τ)`
@@ -235,6 +235,7 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
     ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) =
       (∏ τ : Φ, (∏ i ∈ range (rankAt n τ), ρ τ i) ^ schurDetExp n n' κ τ) *
         ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
+  classical
   rw [← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
   -- Separate the columns of full height from those of smaller height.

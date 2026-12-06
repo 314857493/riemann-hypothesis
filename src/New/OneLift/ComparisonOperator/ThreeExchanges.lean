@@ -421,42 +421,46 @@ open NumberField (InfinitePlace RingOfIntegers)
 
 variable {E : Type} [Field.{0} E] [CMType E] [WeilData E]
 
-/-- Let `c` be tame for `(𝔪, χ)`, and let `V = signedSpace E (1 ⊕ᵥ -1)`. For every point `g` of
-`Gf E` and every integer `N` of `E`, the theta kernel `modKernelStdSpace` with polynomial `1` at
-`g` lies in `rapidOfLevel V N`: it has level `stdLevel`, is rapidly decreasing, continuous and
-invariant under the rational points of `U(V)`. -/
+/-- The hermitian space of signature `(2m, m)` carrying the carrier form `carrierForm E m`. -/
+private noncomputable abbrev carrierSpace (E : Type) [Field.{0} E] [CMType E] [WeilData E]
+    (m : ℕ) : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) :=
+  signedSpace E (1 ⊕ᵥ -1)
+
+/-- The polynomial-`1` theta kernel on `carrierSpace E m` at a finite adelic point `h`. -/
+private noncomputable abbrev carrierTheta {m : ℕ} {𝔪 : Modulus E} (c : AutChar E)
+    (χ : MulChar 𝔪.ResidueRing ℂ) (h : Gf E (Fin (2 * m) ⊕ Fin m))
+    (x : G E (1 ⊕ᵥ -1 : Fin (2 * m) ⊕ Fin m → ℤˣ)) : ℂ :=
+  modKernelStdSpace (carrierSpace E m) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h
+
+/-- Let `c` be tame for `(𝔪, χ)`, and let `V = carrierSpace E m`. For every point `g` of `Gf E`
+and every integer `N` of `E`, the theta kernel `carrierTheta c χ g` with polynomial `1` lies in
+`rapidOfLevel V N`: it has level `stdLevel`, is rapidly decreasing, continuous and invariant under
+the rational points of `U(V)`. -/
 private lemma modKernelStdSpace_mem_rapidOfLevel {m : ℕ} {𝔪 : Modulus E} {c : AutChar E}
     {χ : MulChar 𝔪.ResidueRing ℂ} (h_tame : IsTameFor 𝔪 c 0 χ) (N : RingOfIntegers E)
     (g : Gf E (Fin (2 * m) ⊕ Fin m)) :
-    (fun x ↦ modKernelStdSpace
-      (signedSpace E (1 ⊕ᵥ -1) : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1))
-      (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x g) ∈
-      rapidOfLevel (signedSpace E (1 ⊕ᵥ -1)) N := by
-  let V : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) := signedSpace E (1 ⊕ᵥ -1)
-  let θ (h : Gf E (Fin (2 * m) ⊕ Fin m)) (x : G E (1 ⊕ᵥ -1)) : ℂ :=
-    modKernelStdSpace V (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h
-  change θ g ∈ rapidOfLevel V N
+    carrierTheta c χ g ∈ rapidOfLevel (carrierSpace E m) N := by
   -- Destructure a copy, so that `h_tame` is still available for `apply_det` below.
   obtain ⟨h𝔪, _⟩ := id h_tame
   -- Level one: on `stdLevel` the factor `c (det k)⁻¹` cancels against `χ (det k)`.
-  have h_level : HasLevel (θ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
+  have h_level :
+      HasLevel (carrierTheta c χ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
     intro k hk x
-    change modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1
-        (x * (1, k)) (1, g) =
-      modKernel V (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x (1, g)
+    change modKernel (carrierSpace E m) (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪
+        (fun y ↦ χ y.det) 1 (x * (1, k)) (1, g) =
+      modKernel (carrierSpace E m) (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪
+        (fun y ↦ χ y.det) 1 x (1, g)
     rw [modKernel_mul_stdLevel_left (k := ⟨k, hk⟩)]
     congr 1
     ext y
-    simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul]
-    have hne : ((c.val (detFin (1 ⊕ᵥ -1) k) : Circle) : ℂ) ≠ 0 := Circle.coe_ne_zero _
-    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩] at hne
-    rw [h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩, mul_comm (χ y.det), ← mul_assoc,
-      inv_mul_cancel₀ hne, one_mul]
+    simp only [Pi.smul_apply, smul_eq_mul, Matrix.det_mul, map_mul,
+      ← h_tame.apply_det (s := 1 ⊕ᵥ -1) ⟨k, hk⟩]
+    rw [mul_left_comm, inv_mul_cancel₀ (Circle.coe_ne_zero _), mul_one]
   -- Rapid decay: `χ (det y) ≠ 0` makes `y` invertible.
-  have h_rapid : V.IsRapid (θ g) := isRapid_modKernel _ _ _ _ h𝔪
+  have h_rapid : (carrierSpace E m).IsRapid (carrierTheta c χ g) := isRapid_modKernel _ _ _ _ h𝔪
     (fun y hy ↦ ⟨y⁻¹, y.nonsing_inv_mul (χ.apply_ne_zero_iff.1 hy)⟩) _ _
   -- A theta kernel is continuous and invariant under the rational points.
-  have h_aut : V.IsAutomorphic (θ g) :=
+  have h_aut : (carrierSpace E m).IsAutomorphic (carrierTheta c χ g) :=
     ⟨by fun_prop [modKernel], (pairThetaKer ..).theta_rat_mul, _, h_level⟩
   exact ⟨⟨h_aut, h_rapid⟩, fun ⟨k, hk⟩ ↦ funext (h_level k hk.1)⟩
 
@@ -478,13 +482,10 @@ lemma carrierForm_mem_rapidOfLevel_and_isAdelicHol {m : ℕ} [NeZero m] (hm_even
     ∃ o : Fin (2 * m) ⊕ Fin m → ℤ, IsPosFirstOrder (1 ⊕ᵥ -1) o ∧
       IsAdelicHol o (fun _ : InfinitePlace E ↦ 0 ⊕ᵥ 3 * m) (carrierForm E m) := by
   -- By `exists_mul_stdClassSum_eq_carrierForm`, the carrier is a finite combination of theta
-  -- kernels `θ h` with polynomial 1; level, rapid decay and holomorphy are read off from these
-  -- kernels.
-  let V : Space E (Fin (2 * m) ⊕ Fin m) (1 ⊕ᵥ -1) := signedSpace E (1 ⊕ᵥ -1)
-  let θ (h : Gf E (Fin (2 * m) ⊕ Fin m)) (x : G E (1 ⊕ᵥ -1)) : ℂ :=
-    modKernelStdSpace V (WeilData.upsilonU1 ^ m) c 𝔪 (fun y ↦ χ y.det) 1 x h
+  -- kernels `carrierTheta c χ h` with polynomial 1; level, rapid decay and holomorphy are read
+  -- off from these kernels.
   obtain ⟨ι, _, coef, h, h_comb⟩ : ∃ (ι : Type) (_ : Fintype ι) (coef : ι → ℂ) (h : ι → Gf E _),
-      (fun x ↦ ∑ i, coef i * θ (h i) x) = carrierForm E m := by
+      (fun x ↦ ∑ i, coef i * carrierTheta c χ (h i) x) = carrierForm E m := by
     obtain ⟨C, h_carrier⟩ := exists_mul_stdClassSum_eq_carrierForm (m := m) E hm_even
     obtain ⟨γ, -, h_class_sum⟩ := h_carrier h_tame
     simp only [classSum, finsum_eq_sum_of_fintype, Rat.smul_def, mul_sum, ← mul_assoc,
@@ -493,7 +494,8 @@ lemma carrierForm_mem_rapidOfLevel_and_isAdelicHol {m : ℕ} [NeZero m] (hm_even
     exact ⟨_, _, _, _, h_class_sum⟩
   -- `hψ` is the weight instance that `isAdelicHol_pairTheta` needs.
   let ⟨_, ψ, hψ, _⟩ := h_tame
-  have h_mem (N : RingOfIntegers E) (g : Gf E (Fin (2 * m) ⊕ Fin m)) : θ g ∈ rapidOfLevel V N :=
+  have h_mem (N : RingOfIntegers E) (g : Gf E (Fin (2 * m) ⊕ Fin m)) :
+      carrierTheta c χ g ∈ rapidOfLevel (carrierSpace E m) N :=
     modKernelStdSpace_mem_rapidOfLevel h_tame N g
   let o : Fin (2 * m) ⊕ Fin m → ℤ := (fun i ↦ -1 - (i : ℤ)) ⊕ᵥ fun i ↦ (i : ℤ)
   have h_first : IsPosFirstOrder (1 ⊕ᵥ -1) o := by
@@ -507,7 +509,8 @@ lemma carrierForm_mem_rapidOfLevel_and_isAdelicHol {m : ℕ} [NeZero m] (hm_even
       (prod_variableMinor_mem_holomorphicData h_first (Embedding.inl (β := Fin m)) 0 _).2
   rw [← h_comb]
   refine ⟨fun N ↦ ?_, o, h_first, fun g ↦ .sum _ fun i ↦ isAdelicHol_pairTheta h_vacuum g⟩
-  have h_one_mul (i : ι) : 1 * θ (h i) ∈ rapidOfLevel V N := by simpa using h_mem N (h i)
+  have h_one_mul (i : ι) : 1 * carrierTheta c χ (h i) ∈ rapidOfLevel (carrierSpace E m) N := by
+    simpa using h_mem N (h i)
   simpa using mul_sum_mem_rapidOfLevel (c := coef) h_one_mul
 
 omit [WeilData E] in

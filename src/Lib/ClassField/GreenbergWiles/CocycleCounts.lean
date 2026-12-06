@@ -173,6 +173,17 @@ variable {G K R : Type} [Group G] [TopologicalSpace G]
   {l N : ℕ} [Fact l.Prime] {V : DiscreteModule R G} {U : OpenNormalSubgroup G}
   [Module (ZMod l) V]
 
+/-- The product representation of `G ⧸ U` on `fixedSUnits N U × ℤ`, acting on `N`-units via
+`fixedSUnitsRep N U` and trivially on `ℤ`. -/
+private noncomputable abbrev fixedSUnitsProdRep (N : ℕ) (U : OpenNormalSubgroup G) :
+    Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) (fixedSUnits N U × ℤ) :=
+  (fixedSUnitsRep N U).prod (Representation.trivial ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) ℤ)
+
+/-- The `G ⧸ U`-shifted symbol map sending an `N`-unit `y` to `(i, δ) ↦ b (δ • y) i`. -/
+private noncomputable def shiftedSymbols {ι : Type} (b : fixedSUnits N U →+ ι → ZMod l) :
+    fixedSUnits N U →+ ι × (G ⧸ U.toOpenSubgroup.toSubgroup) → ZMod l :=
+  mk' (fun y (i, δ) ↦ b (fixedSUnitsRep N U δ y) i) (by simp [funext_iff])
+
 /-- The equivariant maps given by power residue symbols. For `a : ι → V` and `c` fixed by `G` (in
 the kernel of the coboundary map `coboundaryMap V.ρ`), the map from (`N`-units) `× ℤ` to `V` given
 by `(y, k) ↦ ∑ (i, δ), b (δ y) i • δ⁻¹ (a i) + k • c` is `G ⧸ U`-equivariant, where `W` is the
@@ -181,19 +192,18 @@ private noncomputable def symbolIntertwiningMap {ι : Type} [Fintype ι]
     (W : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) V) (hW : ∀ g : G, ⇑(V.ρ g) = W g)
     (b : fixedSUnits N U →+ ι → ZMod l) :
     (ι → V) × (coboundaryMap V.ρ).toAddMonoidHom.ker →+
-      ((fixedSUnitsRep N U).prod
-        (Representation.trivial ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) ℤ)).IntertwiningMap W :=
-  let β : fixedSUnits N U →+ ι × (G ⧸ U.toOpenSubgroup.toSubgroup) → ZMod l :=
-    mk' (fun y (i, δ) ↦ b (fixedSUnitsRep N U δ y) i) (by simp [funext_iff])
+      (fixedSUnitsProdRep N U).IntertwiningMap W :=
   mk' (fun (a, c) ↦
       ⟨.coprod (∑ θ : ι × G ⧸ (U.toOpenSubgroup : Subgroup G),
-        .smulRight (.proj θ ∘ₗ β.toIntLinearMap) (W θ.2⁻¹ (a θ.1))) (.smulRight .id c),
+        .smulRight (.proj θ ∘ₗ (shiftedSymbols b).toIntLinearMap) (W θ.2⁻¹ (a θ.1)))
+        (.smulRight .id c),
         fun δ ↦ by
           -- equivariance: on units shift the index by `δ`; on `ℤ` use that `c` is fixed
           have hc_fixed (g : G) : (c : V) = W g c :=
             (eq_of_sub_eq_zero (congrFun c.prop g)).symm.trans (congrFun (hW g) c)
           ext y
-          · simpa [β, ZMod.map_smul] using sum_equiv (.prodCongr 1 (.mulRight δ)) _ _ (by simp)
+          · simpa [shiftedSymbols, ZMod.map_smul] using
+              sum_equiv (.prodCongr 1 (.mulRight δ)) _ _ (by simp)
           · simpa using δ.ind' hc_fixed⟩)
     fun _ _ ↦ by apply Representation.IntertwiningMap.ext; ext <;> simp [sum_add_distrib]
 
@@ -211,27 +221,24 @@ private lemma mem_range_symbolIntertwiningMap {ι : Type} [Fintype ι]
       (rootPowHom Ω l).val (b y i) = unitsRep (frob i) r - r)
     (h_fix : ∀ r : DiscreteUnits Ω, l • r ∈ fixedSUnits N U → (∀ i : ι, unitsRep (frob i) r = r) →
       unitsRep z r - n • r ∈ (unitsModule U.toOpenSubgroup.toSubgroup).H0)
-    (x : ((fixedSUnitsRep N U).prod
-      (Representation.trivial ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) ℤ)).IntertwiningMap W) :
+    (x : (fixedSUnitsProdRep N U).IntertwiningMap W) :
     x ∈ (symbolIntertwiningMap W hW b).range := by
   classical
-  let ρ : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) (fixedSUnits N U × ℤ) :=
-    (fixedSUnitsRep N U).prod (.trivial _ _ ℤ)
-  let β : fixedSUnits N U →+ ι × (G ⧸ U.toOpenSubgroup.toSubgroup) → ZMod l :=
-    mk' (fun y (i, δ) ↦ b (fixedSUnitsRep N U δ y) i) (by simp [funext_iff])
-  -- `x` kills every unit `y` whose symbols `β y` vanish.
-  have h_kill (y : fixedSUnits N U) (hy : β y = 0) : x (y, 0) = 0 := by
+  -- `x` kills every unit `y` whose symbols `shiftedSymbols b y` vanish.
+  have h_kill (y : fixedSUnits N U) (hy : shiftedSymbols b y = 0) : x (y, 0) = 0 := by
     -- The symbols of `y` vanish, so `z y - n • y = l • c` for an `N`-unit `c`.
-    have hy_symbol (i : ι) : b y i = 0 := by simpa [β] using congr_fun hy (i, 1)
+    have hy_symbol (i : ι) : b y i = 0 := by simpa [shiftedSymbols] using congr_fun hy (i, 1)
     obtain ⟨c, hc⟩ := exists_act_sub_nsmul_eq_nsmul_of_symbol_eq_zero frob b hb h_fix y hy_symbol
-    have hc_pair : ρ z (y, 0) - n • (y, 0) = l • (c, 0) := Prod.ext hc (by simp [ρ])
+    have hc_pair : fixedSUnitsProdRep N U z (y, 0) - n • (y, 0) = l • (c, 0) :=
+      Prod.ext hc (by simp [fixedSUnitsProdRep])
     -- As `l` kills `V`, `z - n` kills the value of `x`.
     have h_zero : W z (x (y, 0)) - n • x (y, 0) = 0 := by
       rw [← x.isIntertwining, ← map_nsmul, ← map_sub, hc_pair, map_nsmul, h_tors]
     exact (injective_iff_map_eq_zero _).mp h_inj_sub _ (by simpa [hW] using h_zero)
-  -- Write `x (y, 0) = v (β y)` with `v` linear, then average `v` with `τ`.
-  obtain ⟨v, hv⟩ : ∃ v : _ →ₗ[ZMod l] V, ∀ y, v (β y) = x (y, 0) :=
-    exists_linearMap_factor_of_ker_le β (x.toAddMonoidHom.comp (inl (fixedSUnits N U) ℤ)) h_kill
+  -- Write `x (y, 0) = v (shiftedSymbols b y)` with `v` linear, then average `v` with `τ`.
+  obtain ⟨v, hv⟩ : ∃ v : _ →ₗ[ZMod l] V, ∀ y, v (shiftedSymbols b y) = x (y, 0) :=
+    exists_linearMap_factor_of_ker_le (shiftedSymbols b)
+      (x.toAddMonoidHom.comp (inl (fixedSUnits N U) ℤ)) h_kill
   -- `x (0, 1)` is fixed by `G`.
   refine ⟨(fun i ↦ ∑ δ, W δ (τ (v (Pi.single (i, δ) 1))),
     ⟨x (0, 1), by simp [funext_iff, coboundaryMap, hW, ← x.isIntertwining]⟩), ?_⟩
@@ -240,20 +247,20 @@ private lemma mem_range_symbolIntertwiningMap {ι : Type} [Fintype ι]
   swap
   · simp [symbolIntertwiningMap]
   suffices h_coords :
-      ∑ θ, β y θ • ∑ g, W θ.2⁻¹ (W g (τ (v (Pi.single (θ.1, g) 1)))) = x (y, 0) by
-    simpa [symbolIntertwiningMap, β] using h_coords
-  -- Expand `x (y, 0) = ∑ δ, δ (τ (v (β (δ⁻¹ y))))` in coordinates; the two sums match under
-  -- `((i, δ), g) ↦ (δ⁻¹ * g, i, g)`.
+      ∑ θ, shiftedSymbols b y θ • ∑ g, W θ.2⁻¹ (W g (τ (v (Pi.single (θ.1, g) 1)))) = x (y, 0) by
+    simpa [symbolIntertwiningMap, shiftedSymbols] using h_coords
+  -- Expand `x (y, 0) = ∑ δ, δ (τ (v (shiftedSymbols b (δ⁻¹ y))))` in coordinates; the two sums
+  -- match under `((i, δ), g) ↦ (δ⁻¹ * g, i, g)`.
   rw [← hτ (x _)]
   suffices h_reindex :
       ∑ p : (ι × (G ⧸ U.toOpenSubgroup.toSubgroup)) × (G ⧸ U.toOpenSubgroup.toSubgroup),
-        β y p.1 • W p.1.2⁻¹ (W p.2 (τ (v (Pi.single (p.1.1, p.2) 1)))) =
+        shiftedSymbols b y p.1 • W p.1.2⁻¹ (W p.2 (τ (v (Pi.single (p.1.1, p.2) 1)))) =
       ∑ q : (G ⧸ U.toOpenSubgroup.toSubgroup) × (ι × (G ⧸ U.toOpenSubgroup.toSubgroup)),
-        β (fixedSUnitsRep N U q.1⁻¹ y) q.2 • W q.1 (τ (v (Pi.single q.2 1))) by
-    simpa [↓← x.isIntertwining, congrArg v (pi_eq_sum_univ' (β _)), ZMod.map_smul,
+        shiftedSymbols b (fixedSUnitsRep N U q.1⁻¹ y) q.2 • W q.1 (τ (v (Pi.single q.2 1))) by
+    simpa [↓← x.isIntertwining, congrArg v (pi_eq_sum_univ' (shiftedSymbols b _)), ZMod.map_smul,
       ← sum_product', smul_sum, ← hv] using h_reindex
   refine sum_nbij' (fun ((i, δ), g) ↦ (δ⁻¹ * g, i, g)) (fun (δ, i, g) ↦ ((i, g / δ), g))
-    ?_ ?_ ?_ ?_ ?_ <;> simp [β]
+    ?_ ?_ ?_ ?_ ?_ <;> simp [shiftedSymbols]
 
 /-- Let `l` kill `V`, let `z - n` be injective on `V`, and let `z` raise the `l`-th roots of unity
 in `Ω` (`New.Ω`, the algebraic closure of `ℚ`) to the power `n`. Then every `ℤ`-linear `x` from
@@ -261,8 +268,7 @@ in `Ω` (`New.Ω`, the algebraic closure of `ℚ`) to the power `n`. Then every 
 private lemma torsion_le_ker_of_map_act_eq {z : G} {n : ℕ}
     (h_inj_sub : Function.Injective ⇑(V.ρ z - n)) (h_cyc : (cyclotomicCharMod Ω l z).val = n)
     (x : fixedSUnits N U × ℤ →ₗ[ℤ] V)
-    (hx : ∀ y : fixedSUnits N U × ℤ, x (((fixedSUnitsRep N U).prod
-      (Representation.trivial ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) ℤ)) z y) = V.ρ z (x y)) :
+    (hx : ∀ y : fixedSUnits N U × ℤ, x (fixedSUnitsProdRep N U z y) = V.ρ z (x y)) :
     torsion ℤ (fixedSUnits N U × ℤ) ≤ LinearMap.ker x := by
   -- `z` acts on a torsion element `y` by an integer `a = n` modulo `l`, so `z - n` kills `x y`.
   intro y hy
@@ -300,7 +306,7 @@ private lemma exists_mem_trivializedCocycles_of_mem_ker [Finite V] {ι : Type}
   have h_coord (k : Fin _) (y : fixedSUnits N U) :
       ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
         b (fixedSUnitsRep N U θ.2 y) θ.1 * basis.repr (τ (W θ.2⁻¹ (a θ.1))) k = 0 := by
-    simpa [symbolIntertwiningMap, ZMod.map_smul] using
+    simpa [symbolIntertwiningMap, shiftedSymbols, ZMod.map_smul] using
       congr_arg (fun v ↦ basis.repr (τ v) k) (DFunLike.congr_fun h_zero (y, 0))
   have h_cocycles (k : Fin _) : ∃ P ∈ V.trivializedCocycles (PlaceAboveLevel N) I, ∀ i : ι,
       P.2 (γ i) = ∑ δ : G ⧸ U.toOpenSubgroup.toSubgroup,
@@ -457,8 +463,7 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
   set W := liftedActionRep h_triv
   have hW (g : G) : ⇑(V.ρ g) = W g := rfl
   have hτ (a : V) : ∑ δ, W δ (τ (W δ⁻¹ a)) = a := by simpa [hW] using hτ_out a
-  let ρ : Representation ℤ (G ⧸ U.toOpenSubgroup.toSubgroup) (fixedSUnits N U × ℤ) :=
-    (fixedSUnitsRep N U).prod (.trivial _ _ ℤ)
+  let ρ := fixedSUnitsProdRep N U
   -- `d a` is the coboundary `g ↦ g a - a`.
   let d : V →+ G → V := (coboundaryMap V.ρ).toAddMonoidHom
   -- `j (a, c)`, for `c` fixed by `G`, sends `(y, k)` to `∑ β₀ (δ y) i • δ⁻¹ (a i) + k • c`.
@@ -470,7 +475,7 @@ lemma New.IsLargeLevel.SplitPlaces.card_trivialized_of_isHigmanProjective {G K R
             ∑ θ : ι × G ⧸ U.toOpenSubgroup.toSubgroup,
               β₀ (fixedSUnitsRep N U θ.2 y) θ.1 • W θ.2⁻¹ (P.val.2 (γ θ.1)) = 0 := by
           simpa [hW] using (h_rel _ P.property).2 y
-        ext <;> simp [j, symbolIntertwiningMap, h_symbols]⟩)
+        ext <;> simp [j, symbolIntertwiningMap, shiftedSymbols, h_symbols]⟩)
       fun _ _ ↦ by ext <;> simp
   -- Project `ker r` onto `d.range` (`exists_coboundary_map_ker_surjective`): in `ker r` the
   -- cocycle vanishes on `U` so the trivialisation descends to `U`-orbits and averaging with `τ`

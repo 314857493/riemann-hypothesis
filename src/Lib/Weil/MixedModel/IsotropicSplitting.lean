@@ -407,20 +407,28 @@ lemma gram_li : D.lᴴ * V.J * D.i = 0 := by
 
 attribute [simp high] gram_kk gram_ll gram_lk gram_kl gram_ii gram_ik gram_il gram_ki gram_li
 
+/-- View `D` as a `TauCeti.IsotropicSplitting` over `E`. -/
+private def toTauCeti : TauCeti.IsotropicSplitting V.J V₀.J p where
+  k := D.k
+  l := D.l
+  ι := D.i
+  isHermitian := V.isHermitian_J
+  isUnit_core := V₀.isUnit_J
+  gram_kk := D.gram_kk
+  gram_ll := D.gram_ll
+  gram_lk := D.gram_lk
+  gram_ιι := D.gram_ii
+  gram_ιk := D.gram_ik
+  gram_ιl := D.gram_il
+  card_eq := D.card_eq
+
 /-- The two isotropic frames and the middle space resolve the identity in rational coordinates.
 The coordinates on the middle space use the inverse of its Gram matrix. -/
 lemma sum_rat_frame_mul_coord_eq_one :
     D.k * (D.lᴴ * V.J) + D.i * (V₀.J⁻¹ * D.iᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
-  let middle := V₀.J⁻¹ * D.iᴴ * V.J
-  have h_card : card ((p ⊕ n₀) ⊕ p) = card n := by simp +arith [D.card_eq]
-  -- Pairing the coordinate rows with the frame columns gives the identity block matrix.
-  have h_coord_frame : ((D.lᴴ * V.J).fromRows middle).fromRows (D.kᴴ * V.J) *
-      (D.k.fromCols D.i).fromCols D.l = 1 := by
-    rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
-    simp [middle, Matrix.mul_assoc V₀.J⁻¹,
-      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V₀.isUnit_J)]
-  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows,
-    fromCols_mul_fromRows] at h_coord_frame
+  simpa only [TauCeti.IsotropicSplitting.kCoord_def, TauCeti.IsotropicSplitting.ιCoord_def,
+    TauCeti.IsotropicSplitting.lCoord_def, toTauCeti] using
+    D.toTauCeti.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord
 
 /-- For a splitting, the adelic `p × n` matrix `lAdelicᴴ ε`, with `ε = stdForm E s`; it sends
 `lAdelic a + iAdelic w + kAdelic b` to `b`. -/
@@ -466,24 +474,19 @@ lemma lCoord_mul_iAdelic : D.lCoord * D.iAdelic = 0 :=
   D.symm.kCoord_mul_iAdelic
 
 lemma iCoord_mul_kAdelic : D.iCoord * D.kAdelic = 0 := by
-  simp [iCoord, kAdelic, iAdelic, ratMap, ← V.gram_point, conjTranspose_nonsing_inv,
-    Matrix.mul_assoc, ← Matrix.map_mul]
-  rw [← Matrix.mul_assoc D.iᴴ V.J, D.gram_ik]
-  simp
+  simpa [iCoord, kAdelic, iAdelic, ratMap, Matrix.mul_assoc, D.gram_ik] using
+    congrArg (fun M ↦ stdForm E s₀ * (V₀.x.valᴴ * M)) (V.gram_at_point_eq_map D.i D.k)
 
 lemma iCoord_mul_lAdelic : D.iCoord * D.lAdelic = 0 :=
   D.symm.iCoord_mul_kAdelic
 
 lemma iCoord_mul_iAdelic : D.iCoord * D.iAdelic = 1 := by
-  have h_point₀ : V₀.x.valᴴ * (V₀.J.map toAdele * V₀.x.val) = stdForm E s₀ := by
+  have h := V.gram_at_point_eq_map D.i D.i
+  rw [D.gram_ii] at h
+  have h₀ : V₀.x.valᴴ * (V₀.J.map toAdele * V₀.x.val) = stdForm E s₀ := by
     rw [← Matrix.mul_assoc, V₀.gram_point]
-  suffices h : stdForm E s₀ * (V₀.x.valᴴ * (D.iᴴ.map toAdele *
-      (V.J.map toAdele * (D.i.map toAdele * V₀.x.val)))) = 1 by
-    simpa [iCoord, iAdelic, ratMap, ← V.gram_point, conjTranspose_nonsing_inv, Matrix.mul_assoc]
-      using h
-  rw [← Matrix.mul_assoc (V.J.map toAdele), ← Matrix.mul_assoc (D.iᴴ.map toAdele),
-    ← Matrix.map_mul, ← Matrix.map_mul, ← Matrix.mul_assoc D.iᴴ V.J, D.gram_ii]
-  simp [h_point₀]
+  simpa [iCoord, iAdelic, ratMap, Matrix.mul_assoc, h₀] using
+    congrArg (fun M ↦ stdForm E s₀ * (V₀.x.valᴴ * (M * V₀.x.val))) h
 
 /-- For a splitting, the three coordinate matrices along k, l and V₀ are dual to the adelic frames
 k, l, ι: each times its own frame is the identity, and times either other frame is zero. -/
@@ -1131,21 +1134,6 @@ def siegelParabolic : Subgroup (U V.J) where
     calc γ⁻¹.val.val * D.k
       _ = γ⁻¹.val.val * (γ.val.val * D.k) * a⁻¹.val := by simp [ha, Matrix.mul_assoc]
       _ = D.k * a⁻¹.val := by simp
-
-/-- View `D` as a `TauCeti.IsotropicSplitting` over `E`. -/
-private def toTauCeti : TauCeti.IsotropicSplitting V.J (stdSpace E Empty).J p where
-  k := D.k
-  l := D.l
-  ι := D.i
-  isHermitian := V.isHermitian_J
-  isUnit_core := (stdSpace E Empty).isUnit_J
-  gram_kk := D.gram_kk
-  gram_ll := D.gram_ll
-  gram_lk := D.gram_lk
-  gram_ιι := D.gram_ii
-  gram_ιk := D.gram_ik
-  gram_ιl := D.gram_il
-  card_eq := D.card_eq
 
 /-- Let `D` be a splitting of `V` without middle part. The stabilizers of the spans of the two
 isotropic frames `D.k` and `D.l` generate the rational unitary group of `V`. -/

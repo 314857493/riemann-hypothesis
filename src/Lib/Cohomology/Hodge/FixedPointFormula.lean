@@ -711,6 +711,71 @@ private lemma map_pointMap_map_scaledGraph_eq_smul_symbolClass {E : Type}
     _ = H.map _ e d (m • HodgeH.map τ symbolClass) :=
       (congrArg _ (map_comp ..)).trans (map_push ..).symm
 
+/-- Given a coincidence `w ∈ s` of `u, c : V ⟶ restrictAlg k E ⋙ X` with reduced coincidence set `s`
+and a chart `A` of `X` and open `O` of `X × X` containing `(c w, c w)` on which `δ` is the diagonal
+symbol, there exists a chart `a` of `V` at `w = V.map ζ a.point` mapping into `O`, morphisms
+`φ, ψ : A.coordRing ⟶ (restrictAlg k E).obj a.coordRing` expressing `u` and `c` on `a`, and
+coordinate differences `f` generating `ker ζ` and cutting out `w` inside `a`, with points avoiding
+`w` also avoiding `s`. -/
+private lemma exists_chart_at_coincidence {E : Type} [Field E] [Algebra k E]
+    {V : CommAlg E ⥤ Type 1} [IsSeparatedFunctor V] [IsChartCovered d V]
+    {u c : V ⟶ restrictAlg k E ⋙ X} {s : Finset (V.obj (of E E))}
+    {δ : HodgeH (relFreeAb (offDiagonal X)) d} {w : V.obj (of E E)}
+    (hs : IsCoincidenceSet u c s) (hw : w ∈ s) {A : EtaleChart d X} {O : Subfunctor (X ⊗ X)}
+    (hO : IsOpenSubfunctor O)
+    (hc_mem_O : (c.app (of E E) w, c.app (of E E) w) ∈ O.obj ((restrictAlg k E).obj (of E E)))
+    (h_near : IsDiagonalSymbolOn δ A O) :
+    ∃ (a : EtaleChart d V) (ζ : a.coordRing ⟶ of E E)
+      (φ ψ : A.coordRing ⟶ (restrictAlg k E).obj a.coordRing)
+      (f : Fin d → a.coordRing),
+      V.map ζ a.point = w ∧
+      (lift u c).app a.coordRing a.point ∈ (O.whisker (restrictAlg k E)).obj a.coordRing ∧
+      X.map φ A.point = u.app a.coordRing a.point ∧
+      X.map ψ A.point = c.app a.coordRing a.point ∧
+      f = (φ ∘ A.coordinate : _ → a.coordRing) - (ψ ∘ A.coordinate : _ → a.coordRing) ∧
+      ker ζ.hom ≤ span (.range f) ∧
+      CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f ∧
+      (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
+        (offPoints s).preimage (pointMap a.point) := by
+  have h_coin : c.app _ w = u.app _ w := hs.2.1 w hw
+  let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
+  -- A chart `a` of `V` at `w = ζ a.point` that `lift u c` maps into `O` and that avoids `s \ {w}`.
+  have h_open : IsOpenSubfunctor ((O.whisker r).preimage (lift u c :) ⊓ offPoints
+    (s \ {w} : Set _)) :=
+    (hO.whisker_restrictAlg.preimage (lift u c :)).inf isOpenSubfunctor_offPoints
+  have hw_O : (u.app (of E E) w, c.app (of E E) w) ∈ O.obj (r.obj (of E E)) := by
+    rwa [← h_coin]
+  have hw_off : w ∈ (offPoints (X := V) (s \ {w} : Set _)).obj (of E E) := by
+    simp [mem_offPoints_iff, toIsField, ComesFromPoints]
+  obtain ⟨a, ⟨⟨ζ : a.coordRing ⟶ of E E⟩, rfl⟩, ha_O, ha_off⟩ :=
+    h_open.exists_mem_locus_and_point_mem (toIsField E) ⟨hw_O, hw_off⟩
+  -- `φ`, `ψ` express `u`, `c` in the charts; the differences `f` cut out the coincidences.
+  obtain ⟨⟨φ : A.coordRing ⟶ r.obj a.coordRing⟩, hφ⟩ := h_near.fst_mem_locus ha_O
+  obtain ⟨⟨ψ : A.coordRing ⟶ r.obj a.coordRing⟩, hψ⟩ := h_near.snd_mem_locus ha_O
+  obtain ⟨h_cut, -⟩ := h_near.isLocalSymbol ha_O hφ hψ
+  let f : Fin d → a.coordRing := (φ ∘ A.coordinate : _ → a.coordRing) -
+    (ψ ∘ A.coordinate : _ → a.coordRing)
+  replace h_cut {C : CommAlg E} (α : a.coordRing ⟶ C) :
+      span (.range f) ≤ ker α.hom ↔ c.app C (V.map α a.point) = u.app C (V.map α a.point) := by
+    rw [c.naturality_apply, u.naturality_apply, eq_comm]
+    exact h_cut _ (r.map α)
+  -- The coincidences are reduced and `w` is the only one in `a`, so `f` generates `ker ζ`.
+  have ker_le : ker ζ.hom ≤ span (.range f) :=
+    ker_le_of_cuts_out_coincidences hs a ζ hw ha_off h_cut
+  -- So `f` cuts out exactly the point `w` of the chart `a`.
+  have f_cut : CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f := by
+    refine fun C α ↦ ⟨fun hα ↦ ?_, fun ⟨_, rfl, hα⟩ ↦ (h_cut α).mpr ?_⟩
+    · simp [ComesFromPoints, eq_comp_structureMap_of_ker_le (ker_le.trans hα)]
+    · rw [hα, c.naturality_apply, u.naturality_apply]
+      exact congrArg _ h_coin
+  have V_le : (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
+      (offPoints s).preimage (pointMap a.point) := by
+    -- A point that avoids `w` avoids `s`, as the chart `a` avoids `s \ {w}`.
+    intro C p hp K κ hK ⟨z, hz, hκz⟩
+    exact (offPoints _).map p.down ha_off K κ hK
+      ⟨z, ⟨hz, fun hzw ↦ hp K κ hK ⟨z, hzw, hκz⟩⟩, hκz⟩
+  exact ⟨a, ζ, φ, ψ, f, rfl, ha_O, hφ, hψ, rfl, ker_le, f_cut, V_le⟩
+
 /-- Let `X` be a functor on algebras over a field `k` of characteristic `0`, let `d : ℕ`, and let
 `δ` be a degree-`d` Hodge class on `X × X` relative to `offDiagonal X`. Over a field `E` extending
 `k`, let `V` be a separated functor on `E`-algebras covered by charts of dimension `d`, let
@@ -737,50 +802,15 @@ private lemma isPointSum_map_scaledGraph {E : Type} [Field E] [Algebra k E]
           sqZeroExt ⋙ restrictAlg k E ⋙ relFreeAb (offDiagonal X)) d δ.baseChange) := by
   -- Near `w` the differences `f` of the coordinates of `u` and `c` cut out `w`, and the
   -- transformation law `symbolClass_transformation` gives the multiplicity `n w`.
-  obtain ⟨h_red, h_coin, h_field⟩ := hs
-  let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   intro w hw
   -- A chart `A` of `X` and an open `O ∋ (c w, c w)`: by `h_near` every point of `O` comes from `A`,
   -- the differences of its coordinates cut out the diagonal, and `δ` is their symbol.
   obtain ⟨A, O, hO, hc_mem_O, h_near⟩ := hδ w hw
-  -- A chart `a` of `V` at `w = ζ a.point` that `lift u c` maps into `O` and that avoids `s \ {w}`.
-  have h_open : IsOpenSubfunctor ((O.whisker r).preimage (lift u c :) ⊓ offPoints
-    (s \ {w} : Set _)) :=
-    (hO.whisker_restrictAlg.preimage (lift u c :)).inf isOpenSubfunctor_offPoints
-  have hw_O : (u.app (of E E) w, c.app (of E E) w) ∈ O.obj (r.obj (of E E)) := by
-    rwa [← h_coin w hw]
-  have hw_off : w ∈ (offPoints (X := V) (s \ {w} : Set _)).obj (of E E) := by
-    simp [mem_offPoints_iff, toIsField, ComesFromPoints]
-  obtain ⟨a, ⟨⟨ζ : a.coordRing ⟶ of E E⟩, rfl⟩, ha_O, ha_off⟩ :=
-    h_open.exists_mem_locus_and_point_mem (toIsField E) ⟨hw_O, hw_off⟩
-  -- `φ`, `ψ` express `u`, `c` in the charts; the differences `f` cut out the coincidences.
-  obtain ⟨⟨φ : A.coordRing ⟶ r.obj a.coordRing⟩, hφ⟩ := h_near.fst_mem_locus ha_O
-  obtain ⟨⟨ψ : A.coordRing ⟶ r.obj a.coordRing⟩, hψ⟩ := h_near.snd_mem_locus ha_O
-  obtain ⟨h_cut, -⟩ := h_near.isLocalSymbol ha_O hφ hψ
-  let f : Fin d → a.coordRing := (φ ∘ A.coordinate : _ → a.coordRing) -
-    (ψ ∘ A.coordinate : _ → a.coordRing)
-  replace h_cut {C : CommAlg E} (α : a.coordRing ⟶ C) :
-      span (.range f) ≤ ker α.hom ↔ c.app C (V.map α a.point) = u.app C (V.map α a.point) := by
-    rw [c.naturality_apply, u.naturality_apply, eq_comm]
-    exact h_cut _ (r.map α)
-  -- The coincidences are reduced and `w` is the only one in `a`, so `f` generates `ker ζ`.
-  have ker_le : ker ζ.hom ≤ span (.range f) :=
-    ker_le_of_cuts_out_coincidences ⟨h_red, h_coin, h_field⟩ a ζ hw ha_off h_cut
-  -- So `f` cuts out exactly the point `w` of the chart `a`.
-  have f_cut : CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f := by
-    refine fun C α ↦ ⟨fun hα ↦ ?_, fun ⟨_, rfl, hα⟩ ↦ (h_cut α).mpr ?_⟩
-    · simp [ComesFromPoints, eq_comp_structureMap_of_ker_le (ker_le.trans hα)]
-    · rw [hα, c.naturality_apply, u.naturality_apply]
-      exact congrArg _ (h_coin _ hw)
-  have V_le : (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
-      (offPoints s).preimage (pointMap a.point) := by
-    -- A point that avoids `w` avoids `s`, as the chart `a` avoids `s \ {w}`.
-    intro C p hp K κ hK ⟨z, hz, hκz⟩
-    exact (offPoints _).map p.down ha_off K κ hK
-      ⟨z, ⟨hz, fun hzw ↦ hp K κ hK ⟨z, hzw, hκz⟩⟩, hκz⟩
+  obtain ⟨a, ζ, φ, ψ, f, rfl, ha_O, hφ, hψ, hf, ker_le, f_cut, V_le⟩ :=
+    exists_chart_at_coincidence hs hw hO hc_mem_O h_near
   -- On the chart `a`, the class is `n w` times the symbol of `f`.
   exact ⟨a, f, ⟨_, rfl⟩, f_cut, V_le,
-    map_pointMap_map_scaledGraph_eq_smul_symbolClass hO h_near off_le ha_O hφ hψ rfl ker_le f_cut
+    map_pointMap_map_scaledGraph_eq_smul_symbolClass hO h_near off_le ha_O hφ hψ hf ker_le f_cut
       V_le (hJ _ hw) hc_mem_O⟩
 
 /-- The local terms of the diagonal class. If `X` has an atlas of dimension `d`, some `δ` in

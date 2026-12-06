@@ -105,23 +105,6 @@ lemma min_ellVal_le_ellVal_sub (x y : intQpBar ℓ) :
     min (ellVal x.val) (ellVal y.val) ≤ ellVal (x - y).val := by
   simpa only [ellAddVal_apply] using ellAddVal.map_sub x y
 
-section DistinctVal
-
-variable {x y : intQpBar ℓ} (h_ne : ellVal x.val ≠ ellVal y.val)
-include h_ne
-
-/-- If two integral elements `x`, `y` of `ℚ̄_ℓ` have different valuations, then `v(x + y)` is the
-smaller of these. -/
-lemma ellVal_add_eq_min_of_ne : ellVal (x + y).val = min (ellVal x.val) (ellVal y.val) := by
-  simpa only [ellAddVal_apply] using ellAddVal.map_add_of_distinct_val h_ne
-
-/-- If two integral elements `x`, `y` of `ℚ̄_ℓ` have different valuations, then `v(x - y)` is the
-smaller of these. -/
-lemma ellVal_sub_eq_min_of_ne : ellVal (x - y).val = min (ellVal x.val) (ellVal y.val) := by
-  rw [sub_eq_add_neg, ellVal_add_eq_min_of_ne (by rwa [ellVal_neg]), ellVal_neg]
-
-end DistinctVal
-
 /-- A sum of integral elements of `ℚ̄_ℓ` with valuations at least `c` has valuation at least `c`. -/
 lemma le_ellVal_sum {s : Finset ι} {f : ι → intQpBar ℓ} {c : ℝ≥0∞}
     (h_le : ∀ i ∈ s, c ≤ ellVal (f i).val) : c ≤ ellVal (∑ i ∈ s, f i).val := by
@@ -138,12 +121,6 @@ valuations. -/
 lemma ellVal_multiset_prod (s : Multiset (intQpBar ℓ)) :
     ellVal s.prod.val = (s.map fun x : intQpBar ℓ ↦ ellVal x.val).sum :=
   map_multiset_prod (AddValuation.toValuation (ellAddVal (ℓ := ℓ))) s
-
-/-- The valuation `v = ellVal` of a finite product of elements of `ℤ̄_ℓ = intQpBar ℓ` is the sum of
-their valuations. -/
-lemma ellVal_prod (s : Finset ι) (f : ι → intQpBar ℓ) :
-    ellVal (∏ i ∈ s, f i).val = ∑ i ∈ s, ellVal (f i).val := by
-  simpa using ellVal_multiset_prod (s.val.map f)
 
 /-! ### Roots of monic polynomials -/
 
@@ -183,11 +160,6 @@ def gaussVal (ρ : ℚ≥0) (g : (intQpBar ℓ)[X]) : ℝ≥0∞ :=
 lemma gaussVal_le_coeff (g : (intQpBar ℓ)[X]) (i : ℕ) :
     gaussVal ρ g ≤ ellVal (g.coeff i).val + (ρ : ℝ≥0) * (i : ℝ≥0∞) :=
   iInf_le _ i
-
-/-- The Gauss valuation `v_ρ(g)` of a polynomial `g` over `ℤ̄_ℓ = intQpBar ℓ` is monotone in the
-radius `ρ`. -/
-lemma gaussVal_mono (h_le : ρ ≤ ρ') (g : (intQpBar ℓ)[X]) : gaussVal ρ g ≤ gaussVal ρ' g :=
-  iInf_mono fun i ↦ by gcongr
 
 /-- At the points `y` with `v(y) ≥ ρ` we have `v(g(y)) ≥ v_ρ(g)`: here `v = ellVal`, and
 `v_ρ = gaussVal ρ` is the Gauss valuation of radius `ρ`. -/
@@ -382,17 +354,6 @@ theorem gaussVal_eq_add_sum_roots :
   obtain ⟨y, -, hy⟩ := exists_ellVal_eval_eq_gaussVal ρ q
   have h_const : gaussVal ρ q = gaussVal 0 g := hy.symm.trans (hq y)
   conv_lhs => rw [h_eq, gaussVal_mul, gaussVal_prod_X_sub_C, h_const]
-
-/-- At an integral point `y` an integral polynomial `g` has `v(g(y)) = v₀(g) + ∑ v(y - α)`, the sum
-over the integral roots `α` of `g` with multiplicity; `v` is the valuation `ellVal` and `v₀` the
-Gauss valuation of radius `0`. -/
-theorem ellVal_eval_eq_add_sum_roots (y : intQpBar ℓ) :
-    ellVal (g.eval y).val =
-      gaussVal 0 g + (g.roots.map fun α : intQpBar ℓ ↦ ellVal (y - α).val).sum := by
-  obtain ⟨q, h_eq, hq⟩ := exists_eq_mul_prod_roots g
-  have h_eval : g.eval y = q.eval y * (g.roots.map fun α : intQpBar ℓ ↦ y - α).prod := by
-    simpa [eval_multiset_prod] using congrArg (eval y) h_eq
-  rw [h_eval, ellVal_val_mul, hq, ellVal_multiset_prod, Multiset.map_map, Function.comp_def]
 
 end IntegralRoots
 

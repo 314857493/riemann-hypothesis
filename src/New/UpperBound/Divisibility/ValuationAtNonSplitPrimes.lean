@@ -210,6 +210,24 @@ lemma IsMarked.exists_eq_mul_neighborDiagonal_mul (hΛ : D.IsMarked Λ) {ι : Ty
   choose a ha b hb h_eq using h_decomp
   exact ⟨J, a, b, fun l hl ↦ (hJ l hl).trans_le (hi _), ha, hb, funext h_eq⟩
 
+open scoped Classical in
+/-- For a marked set `Λ` of primes above `p`, evaluating `ofSplitPlaces _ (neighborDiagonal p Λ J)`
+at a finite place `w` and mapping along a ring homomorphism `f : LocField w →+* ℂ_[p]` gives the
+diagonal matrix with `p` on `J w` when `w ∈ Λ`, `p⁻¹` on `J (star w)` when `star w ∈ Λ`, and `1`
+elsewhere. -/
+private lemma IsMarked.map_atPlace_ofSplitPlaces_neighborDiagonal (hΛ : D.IsMarked Λ)
+    {ι : Type} [Fintype ι] [DecidableEq ι] (J : FinPlace D.E → Finset ι)
+    (w : FinPlace D.E) (f : LocField w →+* ℂ_[p]) :
+    (Gf.atPlace w (ofSplitPlaces hΛ.star_notMem (neighborDiagonal p Λ J))).val.map f =
+      .diagonal fun b : ι ↦ (p : ℂ_[p]) ^ ((if w ∈ Λ ∧ b ∈ J w then 1 else 0) -
+        if star w ∈ Λ ∧ b ∈ J (star w) then 1 else 0 : ℤ) := by
+  by_cases hw : w ∈ Λ
+  · simp [neighborDiagonal, apply_ite, hw, hΛ.star_notMem w hw, atPlace_ofSplitPlaces _ _ ⟨w, hw⟩]
+  · by_cases hw' : star w ∈ Λ
+    · simp [neighborDiagonal, apply_ite, hw, hw', ← map_inv, atPlace_star (star_star w),
+        atPlace_ofSplitPlaces _ _ ⟨star w, hw'⟩]
+    · simp [hw, hw', mem_supportedOn.1 (ofSplitPlaces_mem_supportedOn _ _)]
+
 /-- Let `Λ` be a marked set of primes of `E = D.E` above `p`. The element
 `ofSplitPlaces _ (neighborDiagonal p Λ J)` of the finite adelic unitary group is diagonal with `p`
 on `J l` at each `l ∈ Λ`, `p⁻¹` on `J l` at the conjugate of `l`, and `1` elsewhere. For an infinite
@@ -222,18 +240,9 @@ lemma IsMarked.map_ofSplitPlaces_neighborDiagonal (hΛ : D.IsMarked Λ) {ι : Ty
         (adeleExtension (weightEmbedding ιₚ τ)) =
       .diagonal fun b : ι ↦ (p : ℂ_[p]) ^ (-neighborExponent Λ J τ b) := by
   classical
-  have h_place (w : FinPlace D.E) (f : LocField w →+* ℂ_[p]) :
-      (Gf.atPlace w (ofSplitPlaces hΛ.star_notMem (neighborDiagonal p Λ J))).val.map f =
-        .diagonal fun b : ι ↦ (p : ℂ_[p]) ^ ((if w ∈ Λ ∧ b ∈ J w then 1 else 0) -
-          if star w ∈ Λ ∧ b ∈ J (star w) then 1 else 0 : ℤ) := by
-    by_cases hw : w ∈ Λ
-    · simp [neighborDiagonal, apply_ite, hw, hΛ.star_notMem w hw, atPlace_ofSplitPlaces _ _ ⟨w, hw⟩]
-    · by_cases hw' : star w ∈ Λ
-      · simp [neighborDiagonal, apply_ite, hw, hw', ← map_inv, atPlace_star (star_star w),
-          atPlace_ofSplitPlaces _ _ ⟨star w, hw'⟩]
-      · simp [hw, hw', mem_supportedOn.1 (ofSplitPlaces_mem_supportedOn _ _)]
   -- The map read at `τ` factors through the completion at the place of `weightEmbedding ιₚ τ`.
-  refine (h_place (placeOfEmb (weightEmbedding ιₚ τ)) _).trans ?_
+  refine (hΛ.map_atPlace_ofSplitPlaces_neighborDiagonal J
+    (placeOfEmb (weightEmbedding ιₚ τ)) _).trans ?_
   rw [show placeOfEmb (weightEmbedding ιₚ τ) = star (inducedPlace τ) from placeOfEmb_comp_star _,
     star_star]
   congr! 2 with b

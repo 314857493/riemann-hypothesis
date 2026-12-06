@@ -430,6 +430,20 @@ lemma FrobeniusCycle.polyAction_X_sub_mem_gaussFiltration [CharP K T.p]
       linarith [(mod_cast h_side : (c.val + 1 : ℝ) ≤ u.1.val)]
   simpa [weight_single] using h_greater
 
+/-- Scaling each variable `X u` by `d u` multiplies the `α`-coefficient of a multivariate
+polynomial `f` by `∏ u, d u ^ α u`. -/
+private lemma coeff_aeval_C_mul_X {σ R : Type*} [Fintype σ] [DecidableEq σ] [CommSemiring R]
+    (d : σ → R) (f : MvPolynomial σ R) (α : σ →₀ ℕ) :
+    (aeval (fun u ↦ C (d u) * X u) f).coeff α = (∏ u : σ, d u ^ α u) * f.coeff α := by
+  induction f using MvPolynomial.induction_on' with
+  | monomial γ c =>
+    have h_monomial : aeval (fun u ↦ C (d u) * X u) (monomial γ c) =
+        monomial γ ((∏ u, d u ^ γ u) * c) := by
+      simp [monomial_eq, Finsupp.prod_pow, mul_pow, prod_mul_distrib, mul_comm, mul_left_comm]
+    rw [h_monomial, coeff_monomial, coeff_monomial]
+    split_ifs with h_eq <;> simp [h_eq]
+  | add f₁ f₂ ih₁ ih₂ => simp [ih₁, ih₂, mul_add]
+
 /-- Let the height of a variable be its row index at even letters and minus its row index at odd
 letters, and let all terms of `f` have height at least that of `α`. In characteristic `T.p`, a
 matrix `g` that is lower triangular modulo the maximal ideal multiplies the coefficient of `f` at
@@ -446,16 +460,6 @@ lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric [CharP K T.p]
   let d (u : Fin k × ZMod N) : K := T.letterMatrix u.2 g u.1 u.1
   let diag : MvPolynomial (Fin k × ZMod N) K →ₐ[K] MvPolynomial (Fin k × ZMod N) K :=
     aeval fun u ↦ C (d u) * X u
-  have h_diag (f' : MvPolynomial (Fin k × ZMod N) K) :
-      (diag f').coeff α = (∏ u : Fin k × ZMod N, d u ^ α u) * f'.coeff α := by
-    induction f' using MvPolynomial.induction_on' with
-    | monomial γ c =>
-      have h_monomial : diag (monomial γ c) = monomial γ ((∏ u, d u ^ γ u) * c) := by
-        simp [diag, monomial_eq, Finsupp.prod_pow, mul_pow, prod_mul_distrib, mul_comm,
-          mul_left_comm]
-      rw [h_monomial, coeff_monomial, coeff_monomial]
-      split_ifs with h_eq <;> simp [h_eq]
-    | add f₁ f₂ ih₁ ih₂ => simp [ih₁, ih₂, mul_add]
   have h_level (u : Fin k × ZMod N) :
       diag (X u) ∈ gaussFiltration (adicFiltration T.sqrtPrime) height (height u) := by
     rw [aeval_X, C_mul_X_eq_monomial]
@@ -474,7 +478,7 @@ lemma FrobeniusCycle.coeff_polyAction_of_mem_parahoric [CharP K T.p]
     (T.sqrtPrime_sq.trans (CharP.cast_eq_zero K _))
   have h_dvd : T.sqrtPrime ∣ (T.polyAction g f - diag f).coeff α := by
     simpa using mem_adicFiltration_iff.1 (mem_gaussFiltration_iff.1 h_gain α)
-  simpa [sqrtPrime_eq_zero, sub_eq_zero, h_diag] using h_dvd
+  simpa [sqrtPrime_eq_zero, sub_eq_zero, diag, coeff_aeval_C_mul_X] using h_dvd
 
 /-- Let `L = levi W τ` be the group of matrices whose entry `(b, c)` vanishes for `τ b ≠ τ c`, and
 let `R` represent the right cosets in `L` of its intersection with the lower Iwahori subgroup

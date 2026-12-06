@@ -73,6 +73,26 @@ variable {p : ℕ} [ThePrime p]
   {M : ModuleCat OFlat} {R : CommRingCat}
   (Ω : Type) [Field.{0} Ω] [Algebra R Ω] [Algebra Ω ℂ_[p]]
 
+/-- As `p ≠ 0` in each cell `c.Cell i`, the projection `c.ProdRing → c.Cell i` followed by the
+inclusion into `FractionRing (c.Cell i)` extends to a ring map
+`c.GenericRing →+* FractionRing (c.Cell i)`. -/
+private noncomputable def PadicTest.toCellFrac (c : PadicTest) (i : c.Index) :
+    c.GenericRing →+* FractionRing (c.Cell i) :=
+  IsLocalization.Away.lift (p : c.ProdRing)
+    (g := (algebraMap (c.Cell i) (FractionRing (c.Cell i))).comp (Pi.evalRingHom c.Cell i))
+    (by simp [-map_natCast, IsCell.p_ne_zero])
+
+/-- Joint injectivity on the product of cells extends across localization: the maps `c.toCellFrac`
+from `c.GenericRing` to the fraction fields of the cells are jointly injective. -/
+private lemma PadicTest.injective_pi_toCellFrac (c : PadicTest) :
+    Function.Injective (RingHom.pi c.toCellFrac) := by
+  refine (IsLocalization.injective_iff_map_algebraMap_eq
+    (Submonoid.powers (p : c.ProdRing)) _).2 fun x y ↦
+      ⟨congrArg (RingHom.pi c.toCellFrac), fun h ↦ ?_⟩
+  refine congrArg (algebraMap c.ProdRing c.GenericRing) (funext fun i ↦ ?_)
+  apply IsFractionRing.injective (c.Cell i) (FractionRing (c.Cell i))
+  simpa [PadicTest.toCellFrac, IsLocalization.Away.lift_eq] using congrFun h i
+
 /-- The valuative criterion in a p-adic test `c`. Its ring `c.ProdRing` is the product of a
 non-empty family of valuation rings (cells) with a ring map from O_C, and
 `c.GenericRing = c.ProdRing[1/p]`. Let `Y` be proper over `R`, and make `Spec c.ProdRing` and
@@ -100,29 +120,26 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
       h_sep (fun _ : Unit ↦ ofHom (algebraMap c.ProdRing c.GenericRing))
         (fun t ht ↦ c.eq_zero_of_algebraMap_genericRing t (ht ())) fun _ ↦ congrArg (·.down.left) h
     exact down_injective (OverMorphism.ext h_left)
-  -- Surjectivity. As `p ≠ 0` in the cell `c.Cell i`, the projection extends to a map `φ i` from
-  -- `c.GenericRing` to the fraction field of the cell.
+  -- Surjectivity. As `p ≠ 0` in the cell `c.Cell i`, the projection extends to `c.toCellFrac i`
+  -- from `c.GenericRing` to the fraction field of the cell.
   let π (i : c.Index) : CommRingCat.of c.ProdRing ⟶ CommRingCat.of (c.Cell i) :=
     CommRingCat.ofHom (Pi.evalRingHom c.Cell i)
   let j (i : c.Index) : CommRingCat.of (c.Cell i) ⟶ CommRingCat.of (FractionRing (c.Cell i)) :=
     CommRingCat.ofHom (algebraMap _ _)
-  have hp (i : c.Index) : IsUnit ((π i ≫ j i).hom p) := by
-    simp [π, j, -map_natCast, IsCell.p_ne_zero]
-  let φ (i : c.Index) : c.GenericRing →+* FractionRing (c.Cell i) :=
-    IsLocalization.Away.lift (p : c.ProdRing) (hp i)
-  have sq (i : c.Index) : CommSq (Spec.map (ofHom (φ i))) (Spec.map (j i))
+  have sq (i : c.Index) : CommSq (Spec.map (ofHom (c.toCellFrac i))) (Spec.map (j i))
       (Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing))) (Spec.map (π i)) :=
-    ⟨by simp [← Spec.map_comp, ← ofHom_comp, φ, π, j]⟩
+    ⟨by simp [← Spec.map_comp, ← ofHom_comp, PadicTest.toCellFrac, π, j]⟩
   -- The valuative criterion extends the point `z` over `Frac (c.Cell i)` to the cell `c.Cell i`.
   have lift (i : c.Index) : ∃ l : Spec (CommRingCat.of (c.Cell i)) ⟶ Y.left,
-      Spec.map (j i) ≫ l = Spec.map (ofHom (φ i)) ≫ z.down.left ∧
+      Spec.map (j i) ≫ l = Spec.map (ofHom (c.toCellFrac i)) ≫ z.down.left ∧
         l ≫ Y.hom = Spec.map (π i) ≫ a := by
     have h_val : ValuativeCriterion.Existence Y.hom :=
       (UniversallyClosed.eq_valuativeCriterion.le _ _ _ inferInstance).1
-    -- the valuative square: the cell, its fraction field, `z` after `φ i` on top, `a` on the cell
+    -- the valuative square: the cell, its fraction field, `z` after `c.toCellFrac i` on top, `a` on
+    -- the cell
     let S : ValuativeCommSq Y.hom :=
       { R := c.Cell i, K := FractionRing (c.Cell i)
-        i₁ := Spec.map (ofHom (φ i)) ≫ z.down.left, i₂ := Spec.map (π i) ≫ a
+        i₁ := Spec.map (ofHom (c.toCellFrac i)) ≫ z.down.left, i₂ := Spec.map (π i) ≫ a
         commSq := (sq i).horiz_comp ⟨z.down.w.trans w.symm⟩ }
     obtain ⟨⟨l⟩⟩ : S.commSq.HasLift := h_val S
     exact ⟨l.l, l.fac_left, l.fac_right⟩
@@ -137,23 +154,16 @@ lemma PadicTest.bijective_generic_points {Y : Over (Spec R)} [IsProper Y.hom] (c
     refine pointsPi_injective _ _ (funext fun i ↦ ?_)
     change Spec.map (π i) ≫ x ≫ Y.hom = Spec.map (π i) ≫ a
     rw [← Category.assoc, hx_eq, hl_right]
-  -- The restriction of `x` to `c.GenericRing` and `z` agree after each `φ i`.
+  -- The restriction of `x` to `c.GenericRing` and `z` agree after each `c.toCellFrac i`.
   refine ⟨⟨homMk x hx_over⟩,
-    down_injective (OverMorphism.ext (h_sep (fun i ↦ ofHom (φ i)) (fun t ht ↦ ?_) fun i ↦ ?_))⟩
-  · -- Joint injectivity on the product of cells extends across localization.
-    have h_inj : Function.Injective (RingHom.pi φ) := by
-      refine (IsLocalization.injective_iff_map_algebraMap_eq
-        (Submonoid.powers (p : c.ProdRing)) _).2 fun x y ↦ ⟨congrArg (RingHom.pi φ), fun h ↦ ?_⟩
-      refine congrArg (algebraMap c.ProdRing c.GenericRing) (funext fun i ↦ ?_)
-      apply IsFractionRing.injective (c.Cell i) (FractionRing (c.Cell i))
-      simpa [φ, π, j, IsLocalization.Away.lift_eq] using congrFun h i
-    apply h_inj
-    funext i
-    simpa using ht i
-  · -- after `Spec (φ i)`, the restriction of `x` to `c.GenericRing` is `x` on the cell, that is
-    -- `l i`, which extends `z`
-    change Spec.map (ofHom (φ i)) ≫ Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ x =
-      Spec.map (ofHom (φ i)) ≫ z.down.left
+    down_injective (OverMorphism.ext
+      (h_sep (fun i ↦ ofHom (c.toCellFrac i)) (fun t ht ↦ ?_) fun i ↦ ?_))⟩
+  · exact c.injective_pi_toCellFrac (funext fun i ↦ by simpa using ht i)
+  · -- after `Spec (c.toCellFrac i)`, the restriction of `x` to `c.GenericRing` is `x` on the cell,
+    -- that is `l i`, which extends `z`
+    change Spec.map (ofHom (c.toCellFrac i)) ≫
+        Spec.map (ofHom (algebraMap c.ProdRing c.GenericRing)) ≫ x =
+      Spec.map (ofHom (c.toCellFrac i)) ≫ z.down.left
     rw [(sq i).w_assoc, hx_eq, hl_left]
 
 /-- For a scheme Y over R, the map Y(S) → Y(S[1/p]), natural in the p-adic test S; `he` says that

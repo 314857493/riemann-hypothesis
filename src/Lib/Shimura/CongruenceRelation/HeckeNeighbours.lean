@@ -461,6 +461,30 @@ lemma pairing_smul_eq_of_comp_eq_smul
   refine pairing_eq_of_fpqc_cover (.id_horiz _) g (c • 𝟙 x.groupScheme) g j g' ?_ u v
   simp [hj, hg, hg', ← IsLinear.smul_comp, ← pairing_comp]
 
+omit [IsIsogeny g'] in
+/-- If `g` and `g'` are linear isogenies with the same multiplier `μ`, `x` is rigid,
+`g ≫ ν = (star D.β - b) ^ n • g'`, and a finite local point `u` is killed by both `g'` and `l ^ n`,
+then `u ≫ ((D.β - b) ^ n • g) = 0`. -/
+private lemma comp_pow_smul_eq_zero_of_comp_eq_zero {l n : ℕ} [Fact l.Prime] [CharP k l] {b : ℤ}
+    (h_rigid : x.HasSpanningCoords)
+    (hg : pull g.left x.lineBundle.picClass = μ • x₀.lineBundle.picClass)
+    (hg' : pull g'.left x'.lineBundle.picClass = μ • x₀.lineBundle.picClass)
+    {ν : x.groupScheme ⟶ x'.groupScheme} (hν : g ≫ ν = (star D.β - b) ^ n • g')
+    {B : Type} [CommRing B] [IsLocalRing B] [IsNoetherianRing B] [Algebra k B]
+    {u : specOver k B ⟶ x₀.groupScheme} (hu : u ≫ g' = 0)
+    (h_l_pow : l ^ n • u = 0) :
+    u ≫ ((D.β - b) ^ n • g) = 0 := by
+  refine h_rigid.eq_zero_of_pairing_eq_zero (id_comp x) (u ≫ ((D.β - b) ^ n • g)) n (𝟙 _) ?_
+    fun T a c ↦ ?_
+  · rw [← comp_nsmul, ← nsmul_comp, h_l_pow]
+    simp
+  · -- Move the scalar across the pairing, then use the identity for `ν` and `u ≫ g' = 0`.
+    have h_ν : x.lineBundle.picClass.pairing
+          (c ≫ ((star D.β - b) ^ n • 𝟙 x.groupScheme)) ((a ≫ u) ≫ g) =
+        x'.lineBundle.picClass.pairing (c ≫ ν) ((a ≫ u) ≫ g') :=
+      pairing_smul_eq_of_comp_eq_smul hg hg' _ hν c (a ≫ u)
+    simpa [pairing_comm _ (a ≫ _), pairing.eq_1 _ _ 0, hu, pairing_pow_smul_adjoint] using h_ν
+
 /-- Let `g : x₀ ⟶ x` and `g' : x₀ ⟶ x'` be linear isogenies of objects over an algebraically closed
 field `k` with multiplier `μ` (`E` is the CM field of the datum `D`), `x` rigid, and let `l ^ n`
 kill the kernel of `g'`. If `(star D.β - b) ^ n` times each of `g`, `g'` factors through the other,
@@ -480,19 +504,10 @@ lemma exists_factor_of_conj_pow_smul_factors {l n : ℕ} [Fact l.Prime] [CharP k
   refine exists_isAdditive_comp_eq_of_isIsogeny g' g
     fun B hB_ring hB_local hB_alg hB_finite hB_noeth u hu ↦ ?_
   have h_conj : u ≫ ((star D.β - b) ^ n • g) = 0 := by simp [← hν', reassoc_of% hu]
-  have h_self : u ≫ ((D.β - b) ^ n • g) = 0 := by
-    refine h_rigid.eq_zero_of_pairing_eq_zero (id_comp x) (u ≫ ((D.β - b) ^ n • g)) n (𝟙 _) ?_
-      fun T a c ↦ ?_
-    · -- `l ^ n` kills `u`, since `u ≫ g' = 0`
-      have h_l_pow : l ^ n • u = 0 := by simpa [comp_nsmul] using h_killed B u hu
-      rw [← comp_nsmul, ← nsmul_comp, h_l_pow]
-      simp
-    · -- Move the scalar across the pairing, then use the identity for `ν` and `u ≫ g' = 0`.
-      have h_ν : x.lineBundle.picClass.pairing
-            (c ≫ ((star D.β - b) ^ n • 𝟙 x.groupScheme)) ((a ≫ u) ≫ g) =
-          x'.lineBundle.picClass.pairing (c ≫ ν) ((a ≫ u) ≫ g') :=
-        pairing_smul_eq_of_comp_eq_smul hg hg' _ hν c (a ≫ u)
-      simpa [pairing_comm _ (a ≫ _), pairing.eq_1 _ _ 0, hu, pairing_pow_smul_adjoint] using h_ν
+  have h_self : u ≫ ((D.β - b) ^ n • g) = 0 :=
+    -- `l ^ n` kills `u`, since `u ≫ g' = 0`.
+    comp_pow_smul_eq_zero_of_comp_eq_zero h_rigid hg hg' hν hu
+      (by simpa [comp_nsmul] using h_killed B u hu)
   obtain ⟨c₁, c₂, h_bezout⟩ :
       ∃ c₁ c₂ : 𝓞 E, c₁ * (D.β - b) ^ n + c₂ * (star D.β - b) ^ n = 1 := h_cop.pow
   -- Bézout: `u ≫ g` is a combination of `u ≫ (D.β - b) ^ n • g` and `u ≫ (star D.β - b) ^ n • g`

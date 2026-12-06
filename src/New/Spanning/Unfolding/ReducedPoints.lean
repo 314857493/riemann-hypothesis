@@ -479,6 +479,37 @@ private lemma mul_apply_eq_add_of_unitriangular {R : Type*} [CommRing R] {n : �
   rw [Matrix.mul_one, Matrix.one_apply_ne hab.ne, sub_zero] at h_diff
   exact sub_eq_iff_eq_add.mp h_diff
 
+/-- An above-diagonal entry `(g : GL (Fin n) R) p.1 p.2` of a unitriangular matrix `g`. -/
+private abbrev unitriangularEntry {R : Type*} [CommRing R] {n : ℕ}
+    (g : unitriangular (id : Fin n → Fin n) R) (p : {p : Fin n × Fin n // p.1 < p.2}) : R :=
+  (g : GL (Fin n) R) p.val.1 p.val.2
+
+/-- The diagonal distance `p.2 - p.1` of an above-diagonal position `p`. -/
+private abbrev unitriangularDeg {n : ℕ} (p : {p : Fin n × Fin n // p.1 < p.2}) : ℕ :=
+  p.val.2.val - p.val.1.val
+
+/-- If a subgroup `Γ` of upper unitriangular matrices contains the elementary matrix
+`1 + single a b l` for every `a < b` and `l ∈ L`, then for every above-diagonal position `p` and
+every `l ∈ L` there is `γ ∈ Γ` with entry `l` at `p` and matching `1` at every other position
+`q ≠ p` of degree at most `unitriangularDeg p`. -/
+private lemma exists_elementary_unitriangularEntry {R : Type*} [CommRing R] {n : ℕ}
+    {Γ : Subgroup (unitriangular (id : Fin n → Fin n) R)} {L : AddSubmonoid R}
+    (h_onto : ∀ a b : Fin n, a < b → ∀ l ∈ L, ∃ γ : Γ,
+      ((γ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) = 1 + single a b l)
+    (p : {p : Fin n × Fin n // p.1 < p.2}) {l : R} (hl : l ∈ L) :
+    ∃ γ : Γ, unitriangularEntry γ.val p = l ∧
+      ∀ q ≠ p, unitriangularDeg q ≤ unitriangularDeg p →
+        unitriangularEntry γ.val q = unitriangularEntry 1 q := by
+  rcases p with ⟨⟨a, b⟩, hab⟩
+  obtain ⟨γ, hγ⟩ : ∃ γ : Γ,
+      ((γ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) = 1 + single a b l := h_onto a b hab l hl
+  refine ⟨γ, by simp [unitriangularEntry, hγ, one_apply_ne hab.ne], ?_⟩
+  rintro ⟨⟨a', b'⟩, hab'⟩ h_ne -
+  have h_position : ¬(a = a' ∧ b = b') := by
+    rintro ⟨rfl, rfl⟩
+    exact h_ne rfl
+  simp [unitriangularEntry, hγ, h_position]
+
 /-- Reduction of unitriangular matrices. Let `L` be an additive submonoid of the ring `R`, and let
 every element of `R` have exactly one translate by `L` in `D`. Let `Γ` be a group of upper
 unitriangular matrices whose entries above the diagonal lie in `L` and which contains the elementary
@@ -494,21 +525,12 @@ lemma existsUnique_mul_unitriangular_mem {R : Type*} [CommRing R] {n : ℕ}
     ∃! γ : Γ, ∀ a b : Fin n, a < b → (x * γ : GL (Fin n) R) a b ∈ D := by
   -- The entries above the diagonal are coordinates, graded by their distance from the diagonal,
   -- and `Γ` translates them one diagonal after the other.
-  let entry (g : unitriangular (id : Fin n → Fin n) R) (p : {p : Fin n × Fin n // p.1 < p.2}) : R :=
-    (g : GL (Fin n) R) p.val.1 p.val.2
-  let deg (p : {p : Fin n × Fin n // p.1 < p.2}) : ℕ := p.val.2.val - p.val.1.val
+  let entry := unitriangularEntry (R := R) (n := n)
+  let deg := unitriangularDeg (n := n)
   have entry_injective : entry.Injective := (unitriangularEquiv (id : Fin n → Fin n) R).injective
   have h_elementary : ∀ p : {p : Fin n × Fin n // p.1 < p.2}, ∀ l ∈ L,
-      ∃ γ : Γ, entry γ p = l ∧ ∀ q ≠ p, deg q ≤ deg p → entry γ q = entry 1 q := by
-    rintro ⟨⟨a, b⟩, hab⟩ l hl
-    obtain ⟨γ, hγ⟩ : ∃ γ : Γ,
-        ((γ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) = 1 + single a b l := h_onto a b hab l hl
-    refine ⟨γ, by simp [entry, hγ, one_apply_ne hab.ne], ?_⟩
-    rintro ⟨⟨a', b'⟩, hab'⟩ h_ne -
-    have h_position : ¬(a = a' ∧ b = b') := by
-      rintro ⟨rfl, rfl⟩
-      exact h_ne rfl
-    simp [entry, hγ, h_position]
+      ∃ γ : Γ, entry γ p = l ∧ ∀ q ≠ p, deg q ≤ deg p → entry γ q = entry 1 q :=
+    fun p _ hl ↦ exists_elementary_unitriangularEntry h_onto p hl
   have h_transl : ∀ (γ : Γ) (p : {p : Fin n × Fin n // p.1 < p.2}),
       (∀ q : {p : Fin n × Fin n // p.1 < p.2}, deg q < deg p → entry γ q = entry 1 q) →
         ∀ g : unitriangular (id : Fin n → Fin n) R, entry (g * γ) p = entry γ p + entry g p := by

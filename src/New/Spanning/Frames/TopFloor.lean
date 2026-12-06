@@ -570,7 +570,7 @@ private abbrev twistedLastEntryDensity (π : Aˣ) (Z : F.IntermediateGroup) (p q
 /-- For any function `Φ` agreeing with `fiberPairing Z p q` on `lastVectorQuadric`, the slice
 integral `lastEntrySlice π (twistedFloorIntegrand N ξ Φ)` agrees almost everywhere with
 `twistedLastEntryDensity π Z p q ξ`. -/
-private lemma slice_ae_eq_lastEntryDensity (p q : ℕ → Aˣ) [P.IsLargeLatticeData F]
+private lemma slice_ae_eq_lastEntryDensity (p q : ℕ → Aˣ)
     (hN : π * star ↑π = N) (ξ : A) {Φ : (𝔰.BesselIndex → A) → ℂ}
     (Φ_eq : ∀ e ∈ lastVectorQuadric (latticeMiddleGram 𝔰 N), Φ e = fiberPairing Z p q e) :
     lastEntrySlice π (twistedFloorIntegrand N ξ Φ) =ᵐ[volume]

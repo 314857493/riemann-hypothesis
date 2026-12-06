@@ -942,14 +942,8 @@ private lemma borderedCentreCoeff_radicalElement_rat_mul {f : G E s → ℂ} (hf
     congr 1
     · exact (A.actsOnFrame_radicalElement Y₀ 0).trans (Matrix.mul_one _)
     · rw [← Matrix.mul_assoc, A.radicalElement_mul_iAdelic, Matrix.add_mul, add_comm]
-      congr 1
-      have hB : B.kAdelic = W₀.x⁻¹.val * B.k.map toAdele := rfl
-      rw [Matrix.mul_assoc, Matrix.mul_assoc]
-      congr 1
-      dsimp only [Y₀]
-      rw [hB, Matrix.map_mul, Matrix.map_mul, ← conjTranspose_map_toAdele, W₀.map_J,
-        conjTranspose_mul]
-      simp only [Matrix.mul_assoc]
+      rw [← W₀.gram_at_point_eq_map Y B.k]
+      simp only [Y₀, kAdelic, Matrix.mul_assoc]
   rw [borderedCentreCoeff,
     centreCoeff_rat_mul _ hf _ (A.radicalElement_mem_Gamma Y (by simp)) u h_frame]
   simp only [u, fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_zero,

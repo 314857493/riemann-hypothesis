@@ -273,24 +273,32 @@ lemma rowSubst_detPow : rowSubst g (detPow R n e) = (∏ τ : Φ, (g τ).det ^ e
 
 variable [DecidableEq Φ]
 
+/-- Index type for the columns of `κ` together with `e τ` full-height columns at each place `τ`. -/
+private abbrev ExtendedColIndex (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)] (κ : Φ → ℕ → ℕ)
+    (e : Φ → ℕ) : Type :=
+  (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ Σ τ : Φ, Fin (e τ)
+
+/-- The colour (place in `Φ`) of each column in `ExtendedColIndex n κ e`. -/
+private abbrev extendedColColour (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)] (κ : Φ → ℕ → ℕ)
+    (e : Φ → ℕ) : ExtendedColIndex n κ e → Φ :=
+  Sigma.fst ⊕ᵥ Sigma.fst
+
+/-- The height of each column in `ExtendedColIndex n κ e`. -/
+private abbrev extendedColHeight (n : Φ → Type) [∀ τ : Φ, Fintype (n τ)] (κ : Φ → ℕ → ℕ)
+    (e : Φ → ℕ) : ExtendedColIndex n κ e → ℕ :=
+  (fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst
+
 /-- For any coloured filling `F` whose columns consist of those of `κ` together with `e τ` full-
 height columns at each place `τ`, its minor product `minorProduct R F` lies in the `R`-span of
 `nablaBasis R n κ U * detPow R n e`. -/
 private lemma minorProduct_mem_range_nablaBasis_mul_detPow
     (F : ColoredTableau (fst : (Σ τ : Φ, n τ) → Φ)
-      (Sigma.fst ⊕ᵥ Sigma.fst :
-        (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ (Σ τ : Φ, Fin (e τ)) → Φ)
-      ((fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst)) :
+      (extendedColColour n κ e) (extendedColHeight n κ e)) :
     minorProduct R F ∈ (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦
       nablaBasis R n κ U * detPow R n e).range := by
-  let J : Type := (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ Σ τ : Φ, Fin (e τ)
-  let colour : J → Φ := Sigma.fst ⊕ᵥ Sigma.fst
-  let height : J → ℕ := (fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst
-  -- The entries of the filling `F` are the rows `⟨colour j, T j s⟩`.
-  have h_rows (j : J) (s : Fin (height j)) :
-      ∃ a : n (colour j), (sigmaSubtype (colour j)).symm a = F j s :=
-    (sigmaSubtype (colour j)).symm.surjective (F j s)
-  choose T hT using h_rows
+  -- The entries of the filling `F` are the rows `⟨extendedColColour n κ e j, T j s⟩`.
+  let T (j : ExtendedColIndex n κ e) (s : Fin (extendedColHeight n κ e j)) :=
+    sigmaSubtype (extendedColColour n κ e j) (F j s)
   have h_expand (τ : Φ) : ∃ a : BasisTableau (n τ) (rankAt n τ) (κ τ) → R,
       ∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a U • tableauPoly R id U.val =
         tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩) :=
@@ -305,27 +313,26 @@ private lemma minorProduct_mem_range_nablaBasis_mul_detPow
     exact (rowSubst_one _).symm.trans (rowSubst_minor (R := R) (fun _ ↦ 1) j.fst (T (.inr j)))
   choose b hb using h_full
   -- Multiply all these expansions together.
-  rw [← funext₂ hT]
+  have h_rows (j) (s) : (sigmaSubtype (extendedColColour n κ e j)).symm (T j s) = F j s :=
+    Equiv.symm_apply_apply _ _
+  rw [← funext₂ h_rows]
   refine ⟨fun U ↦ (∏ j, b j) * ∏ τ, a τ (U τ), ?_⟩
   have h_prod :
-      (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a τ U • tableauPoly R id U.val)) *
-          ∏ j : Σ τ : Φ, Fin (e τ),
-            b j • minor R (fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ)) =
-        (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
-          ∏ j : Σ τ : Φ, Fin (e τ), minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ) := by
-    simp only [ha, hb]
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (∑ U, a τ U • tableauPoly R id U.val)) *
+        (∏ j, b j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ, n τ)) =
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
+        (∏ j, minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ, n τ)) :=
+    congrArg₂ (· * ·) (Finset.prod_congr rfl fun τ _ ↦ congrArg (rename _) (ha τ))
+      (Finset.prod_congr rfl fun j _ ↦ (hb j).symm)
   -- The rows of the filling, as elements of the sigma type.
   have h_entry (τ : Φ) (t : n τ) : ((sigmaSubtype τ).symm t : Σ σ : Φ, n σ) = ⟨τ, t⟩ := rfl
   -- The left side of `h_prod` is the combination of the `nablaBasis R n κ U * detPow R n e` with
-  -- the coefficients above, the right side the minor product of the filling, after unfolding `J`.
+  -- the coefficients above, the right side the minor product of the filling.
   -- `using!`: after simp the two sides differ only by `(id ∘ T j) s` against `T j s` inside a
   -- dependent pair, where simp does not rewrite.
-  simpa [linearCombination_apply, ← Fin.prod_const, -prod_const, J, colour, height,
-    nablaBasis, h_entry, rowEquivFin, minor, AlgHom.map_det, Matrix.map, detPow, Fintype.prod_sigma,
-    minorProduct, tableauPoly, prod_univ_sum, prod_smul, sum_mul, smul_sum,
-    ← mul_smul] using! h_prod
+  simpa [linearCombination_apply, ← Fin.prod_const, -prod_const, nablaBasis, h_entry, rowEquivFin,
+    minor, AlgHom.map_det, Matrix.map, detPow, Fintype.prod_sigma, minorProduct, tableauPoly,
+    prod_univ_sum, prod_smul, sum_mul, smul_sum, ← mul_smul] using! h_prod
 
 /-- Consider polynomials over `R` in a matrix of variables whose rows, indexed by pairs (τ, row of
 `n τ`), are coloured by the place τ. Let f be a Borel semi-invariant (`nabla`) whose weight is
@@ -343,17 +350,16 @@ lemma nabla_le_span_nablaBasis_mul_detPow :
   -- each `τ`, so the module lies in a span of products of minors on these columns. In a product
   -- the minors on the columns of `κ` expand in the standard ones, and a minor of full height is a
   -- multiple of the determinant.
-  let J : Type := (Σ τ : Φ, Σ h : Fin (rankAt n τ), Fin (κ τ h)) ⊕ Σ τ : Φ, Fin (e τ)
-  let colour : J → Φ := Sigma.fst ⊕ᵥ Sigma.fst
-  let height : J → ℕ := (fun j ↦ j.snd.fst) ⊕ᵥ fun j ↦ rankAt n j.fst
-  have h_weight : columnWeight colour height =
+  have h_weight : columnWeight (extendedColColour n κ e) (extendedColHeight n κ e) =
       diagramWeight (rankAt n) κ +
         ∑ τ : Φ, e τ • ∑ i ∈ range (rankAt n τ), Finsupp.single (τ, i) 1 := by
     simp_rw [← Fin.sum_const, ← Fintype.sum_sigma', diagramWeight_eq_columnWeight]
     exact sum_sum_type _
   obtain ⟨ι, h_fintype, I, hI⟩ : ∃ (ι : Type) (_ : Fintype ι)
-      (I : ι → ColoredTableau (fst : (Σ τ : Φ, n τ) → Φ) colour height), IsStdMinorFamily I :=
-    exists_isStdMinorFamily (m := Σ τ : Φ, n τ) fst colour height
+      (I : ι → ColoredTableau (fst : (Σ τ : Φ, n τ) → Φ)
+        (extendedColColour n κ e) (extendedColHeight n κ e)), IsStdMinorFamily I :=
+    exists_isStdMinorFamily (m := Σ τ : Φ, n τ) fst
+      (extendedColColour n κ e) (extendedColHeight n κ e)
   rw [← h_weight]
   refine (hI.nabla_le_span R).trans ?_
   rw [span_le, Set.range_subset_iff]

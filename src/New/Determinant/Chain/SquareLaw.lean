@@ -256,7 +256,7 @@ def matchOf (χ : MulChar R ℂ) (e : b ⊕ a ≃ n) (Ψ : Matrix n b R → ℂ)
 
 variable {χ : MulChar R ℂ} {e : b ⊕ a ≃ n} {Φ Φ' : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ}
 
-omit [DecidableEq a] [Fintype R] in
+omit [Fintype a] [DecidableEq a] [Fintype R] in
 /-- If `Ψ` vanishes off the matrices `firstCols e γ` (the columns `b` of an invertible `γ`) and
 satisfies `χ (det h) Ψ (y h) = Ψ y` for invertible `b × b` matrices `h`, then `Φ = matchOf χ e Ψ` is
 matched with `Ψ`: it vanishes off the matrices `invLastRows e γ` (the rows `a` of `γ⁻¹`) and has
@@ -422,8 +422,8 @@ private abbrev cornerBlockVal {R N M T : Type} [CommRing R] [DecidableEq N] [Dec
 /-- If `L` transforms by `χ ∘ det` on the left and `G` is the Gauss-sum factor of `matrixFourier ψ`
 on `χ ∘ det`-equivariant functions on `Matrix T T R`, then summing
 `cornerBlockVal L η s d * ψ (tr d)` over `d` yields `G * cornerBlockVal L η s 1`. -/
-private lemma sum_cornerBlockVal_mul_trace {R N M T : Type} [CommRing R] [Fintype R] [DecidableEq R]
-    [Fintype N] [DecidableEq N] [Fintype M] [DecidableEq M] [Fintype T] [DecidableEq T]
+private lemma sum_cornerBlockVal_mul_trace {R N M T : Type} [CommRing R] [Fintype R]
+    [Fintype N] [DecidableEq N] [Fintype T] [DecidableEq T]
     {χ : MulChar R ℂ} {ψ : AddChar R ℂ} {G : ℂ}
     (h_fourier : ∀ S : Matrix T T R → ℂ,
       (∀ (g : GL T R) (d : Matrix T T R), S (g.val * d) = χ g.val.det * S d) →

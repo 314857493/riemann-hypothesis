@@ -420,6 +420,49 @@ lemma aeval_tameMultiplier_pow_mul_mem_liftIdeal {O : d.Coeffs} {Q : ℤ_[p][X]}
   exact exists_withOrders_wittMap_eq_of_sum_smul hQ_kills hx_std hx_proj
     (by simpa only [h_scalar] using h_sum)
 
+/-- If `d` is a tame chart for a group `Γ` over `G_p` (for a prime `p`) with coordinate
+`z = d.z ∈ A_inf`, exponent `e = d.e ≤ p ^ m`, tame generator `s = d.tameGen`, and multiplier
+`ξ = d.tameMultiplier ∈ W(𝔽_{p^f})`, `S` is a pairing side over a coefficient ring `O`, and
+`Q` is a polynomial over `ℤ_p` with `Q(1) = 0` killing `linearFrob S.extensionLattice.ρ s 0`,
+then `S.KillsCokernel i κ 0` holds whenever `k < e`,
+`p ^ t * z ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i` for a letter `i`, and `m * c + t ≤ κ`, where
+`c` is the number of `j ≤ k` with `constantCoeff (aeval (ξ ^ j) Q) = 0`. -/
+private lemma killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal {O : d.Coeffs} {S : d.PairingSide O}
+    {Q : ℤ_[p][X]} {m κ k t : ℕ} {i : d.Letter}
+    (hQ_kills : aeval (linearFrob S.extensionLattice.ρ d.tameGen 0) Q = 0)
+    (hQ_one : Q.eval 1 = 0) (he_le : d.e ≤ p ^ m) (hk : k < d.e)
+    [DecidablePred fun j : ℕ ↦ constantCoeff (aeval (d.tameMultiplier ^ j) Q) = 0]
+    (ht : m * (k + 1).count
+        (fun j : ℕ ↦ constantCoeff (aeval (d.tameMultiplier ^ j) Q) = 0) + t ≤ κ)
+    (h_ideal : p ^ t * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i) :
+    S.KillsCokernel i κ 0 := by
+  -- Lower the exponent `k` one step at a time: the step from `k + 1` is free if
+  -- `Q(tameMultiplier ^ (k + 1))` is a unit and costs a factor `p ^ m` otherwise.
+  induction k generalizing t with
+  | zero =>
+    -- As `t ≤ κ`, `p ^ κ` lies in the ideal, and Nakayama's lemma removes the modulus.
+    refine killsCokernel_of_p_pow_mem_liftIdeal (Ideal.mem_of_dvd _ ?_ h_ideal)
+    simpa using pow_dvd_pow (p : Ainf) (le_of_add_le_right ht)
+  | succ k ih =>
+    rw [Nat.count_succ] at ht
+    split_ifs at ht with h_bad
+    · -- Costly step: going down from `z ^ (k + 1)` to `z ^ k` costs `v_p(k + 1) + 1` factors `p`,
+      -- at most `m` since `k + 1 < p ^ m`.
+      have h_val : padicValNat p (k + 1) < m :=
+        Nat.padicValNat_def (p := p) ▸ (multiplicity_le_nat_log (k + 1)).trans_lt
+          (Nat.log_lt_of_lt_pow (by simp) (hk.trans_le he_le))
+      have h_down : p ^ (t + padicValNat p (k + 1) + 1) * d.z.val ^ k ∈
+          S.liftIdeal (p ^ (κ + 1)) 0 i :=
+        p_pow_mul_z_pow_pred_mem_liftIdeal k.succ_pos h_ideal
+      have h_lower : p ^ (t + m) * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i :=
+        Ideal.mem_of_dvd _ (mul_dvd_mul_right (pow_dvd_pow _ (by omega)) _) h_down
+      exact ih hk.le (t := t + m) (by lia) h_lower
+    · -- Free step: `Q(tameMultiplier ^ (k + 1))` is a unit.
+      have h_unit : IsUnit (algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q)) :=
+        (isUnit_of_coeff_zero_ne_zero _ h_bad).map _
+      exact ih hk.le (t := t) ht <| (Ideal.unit_mul_mem_iff_mem _ h_unit).1 <|
+        aeval_tameMultiplier_pow_mul_mem_liftIdeal hQ_kills hQ_one h_ideal
+
 /-- Let `Γ` be a group over `G_p = Gal(ℚ̄_p/ℚ_p)`. Let `d` be a tame chart for it: a coordinate
 `z ∈ A_inf` of exponent `e` prime to `p`, with an element `s` of inertia that multiplies `z` by a
 constant `ξ`, a primitive `e`-th root of unity modulo `p`. Let `O` be a finite free `ℤ_p`-algebra
@@ -440,10 +483,9 @@ lemma killsCokernel_of_isKilledBy {O : d.Coeffs} {n m : ℕ} {q : ℤ_[p][X]} {S
     (h_cost : m * (q.natDegree + 1) ≤ κ) :
     S.KillsCokernel i κ 0 := by
   classical
-  -- Start from `z ^ ν`, `ν < e`, in the ideal of modulus `p ^ (κ + 1)` and lower the exponent
-  -- one step at a time. With `Q = q * (X - 1)`, the step from `k` is free if
-  -- `Q(tameMultiplier ^ k)` is a unit and costs a factor `p ^ m` if not; at most `deg Q` steps are
-  -- costly.
+  -- Start from `z ^ ν`, `ν < e`, in the ideal of modulus `p ^ (κ + 1)`, bound the costly steps
+  -- for `Q = q * (X - 1)` by `deg Q`, and descend via
+  -- `killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal`.
   obtain ⟨ν, hzν, hν_le⟩ := exists_z_pow_mem_liftIdeal h_jumps κ
   have hν : ν < d.e := by nlinarith [NeZero.pos d.e, (by omega : n + κ < p - 1)]
   let Q : ℤ_[p][X] := q * (X - Polynomial.C 1)
@@ -454,34 +496,8 @@ lemma killsCokernel_of_isKilledBy {O : d.Coeffs} {n m : ℕ} {q : ℤ_[p][X]} {S
     have h_deg : (ν + 1).count bad ≤ Q.natDegree :=
       count_constantCoeff_aeval_tameMultiplier_pow_le (hq_monic.mul (monic_X_sub_C 1)) hν
     grw [h_deg, natDegree_mul_le, natDegree_X_sub_C, h_cost]
-  suffices descent : ∀ k < d.e, ∀ t : ℕ, m * (k + 1).count bad + t ≤ κ →
-      p ^ t * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i → S.KillsCokernel i κ 0 from
-    descent ν hν 0 h_count (by simpa using hzν i)
-  intro k hk t ht h_ideal
-  induction k generalizing t with
-  | zero =>
-    -- As `t ≤ κ`, `p ^ κ` lies in the ideal, and Nakayama's lemma removes the modulus.
-    refine killsCokernel_of_p_pow_mem_liftIdeal (Ideal.mem_of_dvd _ ?_ h_ideal)
-    simpa using pow_dvd_pow (p : Ainf) (le_of_add_le_right ht)
-  | succ k ih =>
-    rw [Nat.count_succ] at ht
-    split_ifs at ht with h_bad
-    · -- Costly step: going down from `z ^ (k + 1)` to `z ^ k` costs `v_p(k + 1) + 1` factors `p`,
-      -- at most `m` since `k + 1 < p ^ m`.
-      have h_val : padicValNat p (k + 1) < m :=
-        Nat.padicValNat_def (p := p) ▸ (multiplicity_le_nat_log (k + 1)).trans_lt
-          (Nat.log_lt_of_lt_pow (by simp) (hk.trans_le he_le))
-      have h_down : p ^ (t + padicValNat p (k + 1) + 1) * d.z.val ^ k ∈
-          S.liftIdeal (p ^ (κ + 1)) 0 i :=
-        p_pow_mul_z_pow_pred_mem_liftIdeal k.succ_pos h_ideal
-      have h_lower : p ^ (t + m) * d.z.val ^ k ∈ S.liftIdeal (p ^ (κ + 1)) 0 i :=
-        Ideal.mem_of_dvd _ (mul_dvd_mul_right (pow_dvd_pow _ (by omega)) _) h_down
-      exact ih hk.le (t + m) (by lia) h_lower
-    · -- Free step: `Q(tameMultiplier ^ (k + 1))` is a unit.
-      have h_unit : IsUnit (algebraMap (WittFq d.f) Ainf (aeval (d.tameMultiplier ^ (k + 1)) Q)) :=
-        (isUnit_of_coeff_zero_ne_zero _ h_bad).map _
-      exact ih hk.le t ht <| (Ideal.unit_mul_mem_iff_mem _ h_unit).1 <|
-        aeval_tameMultiplier_pow_mul_mem_liftIdeal hQ_kills (eval_mul_X_sub_C 1) h_ideal
+  exact killsCokernel_of_p_pow_mul_z_pow_mem_liftIdeal hQ_kills (eval_mul_X_sub_C 1) he_le
+    hν (t := 0) h_count (by simpa using hzν i)
 
 end TameChart
 

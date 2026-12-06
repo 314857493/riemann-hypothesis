@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.Padics.Complex.Basic
 public import New.UpperBound.Divisibility.SetupAtLevel
 public import New.UpperBound.Kernels.ThetaLiftGauge
 import Lib.ClassField.HeckeCharacter.AlgebraicValues
@@ -127,44 +128,23 @@ integer `δ` of `K` with `1 ≤ ‖ιₚ (δ̄ d)‖` that lies in every prime `
 prime above `N` induced by `ιₚ` and the infinite place `σ : D.Φ` of `E`. -/
 lemma exists_mem_inducedPlace_one_le_norm : ∃ δ : 𝓞 P.K, 1 ≤ ‖ιₚ (star ↑δ * P.d)‖ ∧
     ∀ σ : D.Φ, algebraMap (𝓞 P.K) (𝓞 D.E) δ ∈ (D.inducedPlace σ).asIdeal := by
-  -- Let `q` be the reduction of the integers of `K` at the prime induced by `ιₚ`.
-  -- It maps into the residue field of `E` at that prime.
-  let q : 𝓞 P.K →+* 𝓞 D.E ⧸ (D.inducedPlace 1).asIdeal := algebraMap _ _
-  have h_mem (σ : D.Φ) (x : 𝓞 P.K) :
-      algebraMap (𝓞 P.K) (𝓞 D.E) x ∈ (D.inducedPlace σ).asIdeal ↔ ‖ιₚ x‖ < 1 := by
-    change _ ∈ (placeOfEmb (ιₚ.comp (Φ σ))).asIdeal ↔ _
-    exact (mem_placeOfEmb _ _).trans
-      (congrArg (fun z : ℂ ↦ ‖ιₚ z‖ < 1) (phi_algebraMap P _ σ (x : P.K))).to_iff
-  have h_ker (x : 𝓞 P.K) : q x = 0 ↔ ‖ιₚ x‖ < 1 :=
-    Ideal.Quotient.eq_zero_iff_mem.trans (h_mem 1 x)
-  -- The residue field has prime order `N`, so the generator `betaK P.d` reduces to some `c : ℕ`.
-  have h_card : Nat.card (𝓞 D.E ⧸ (D.inducedPlace 1).asIdeal) = D.N :=
-    (Ideal.absNorm_eq_natCard _).symm.trans
-      (q_eq_of_modEq_one D.N_modEq_one (p_mem_inducedPlace ..))
-  obtain ⟨c, hc⟩ : ∃ c : ℕ, c • 1 = q (betaK P.d) := mem_multiples_of_prime_card h_card one_ne_zero
-  let δ : 𝓞 P.K := betaK P.d - c
+  -- At the split prime, choose an integer of norm N ^ h whose conjugate is a unit.
+  obtain ⟨h, α, hh, ⟨δ, rfl⟩, hpow, hunit⟩ :=
+    exists_mul_conj_eq_pow (Parameters.chiK_eq_one_of_modEq_one D.N_modEq_one)
+  have hd : ¬ D.N ∣ P.d := fun hd ↦
+    not_dvd_q₁_mul_d_of_modEq_one D.N_modEq_one (dvd_mul_of_dvd_right hd _)
+  have hd_unit : ‖(P.d : ℂ_[D.N])‖ = 1 :=
+    (Nat.Prime.coprime_iff_not_dvd (Fact.out : D.N.Prime)).2 hd |>.norm_natCast_eq_one _
   refine ⟨δ, ?_, fun σ ↦ ?_⟩
-  · -- The conjugate `1 - betaK P.d - c` reduces to `1 - 2 q (betaK P.d)`, whose square is `-d`. As
-    -- `N` does not divide `d`, neither this nor the image of `d` is zero.
-    have h_ne : q (star δ * P.d) ≠ 0 := by
-      suffices 1 - q (betaK P.d) - c ≠ 0 ∧ q P.d ≠ 0 by simpa [δ] using this
-      have hc' : (c : 𝓞 D.E ⧸ (D.inducedPlace 1).asIdeal) = q (betaK P.d) := by
-        simpa using hc
-      have h_qd : q P.d ≠ 0 := by
-        rw [map_natCast, Ne,
-          (FinPlace.charP_quotient _ (D.p_mem_inducedPlace 1)).cast_eq_zero_iff]
-        exact fun h ↦ not_dvd_q₁_mul_d_of_modEq_one D.N_modEq_one (dvd_mul_of_dvd_right h _)
-      refine ⟨fun h ↦ h_qd ?_, h_qd⟩
-      have hsq : (-q (sqrtNegDInt P.d)) ^ 2 = (1 - q (betaK P.d) - c) ^ 2 := by
-        rw [hc', sqrtNegDInt, map_sub, map_mul, map_ofNat, map_one]
-        ring
-      rw [neg_sq, map_sqrtNegDInt_sq q, ← map_natCast q P.d, h, sq, mul_zero,
-        neg_eq_zero] at hsq
-      exact hsq
-    simpa using (h_ker _).2.mt h_ne
-  · -- On `K` all the induced primes give the kernel of `q`.
-    apply (h_mem σ δ).mpr ((h_ker δ).mp ?_)
-    simp [δ, ← hc]
+  · simpa [map_mul, norm_mul, hd_unit] using hunit.ge
+  · change _ ∈ (placeOfEmb (ιₚ.comp (Φ σ))).asIdeal
+    apply (mem_placeOfEmb _ _).2
+    change ‖ιₚ (Φ σ (algebraMap P.K D.E (δ : P.K)))‖ < 1
+    rw [phi_algebraMap]
+    -- Taking norms of δ * conj δ = N ^ h gives strict inequality at each induced place.
+    have hval := congrArg (fun z : ℂ ↦ ‖ιₚ z‖) hpow
+    simp only [map_mul, norm_mul, hunit, mul_one, map_pow, map_natCast, norm_pow] at hval
+    exact hval.trans_lt (pow_lt_one₀ (norm_nonneg _) (PadicComplex.norm_p_lt_one _) hh)
 
 /-- Let `x = (x_j)` be a tuple of finite adelic matrices, and let `D.translateDatum x j` be the
 Heisenberg translate by `x_j` of the integral vacuum of the hermitian space

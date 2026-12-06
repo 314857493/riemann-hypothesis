@@ -848,13 +848,15 @@ lemma exists_orbit_weight {G H Δ : Type*} [Group G] [Group H] [Group Δ] [Finty
     -- the weight `c / #(ψ⁻¹ (A q))` is summed over `ψ⁻¹ (A q)`, which has order dividing `c`
     simpa [Finset.sum_ite, Fintype.card_subtype] using Nat.mul_div_cancel' h_dvd
 
+/-- The component of an element of `stdLevel E n` away from `D.places` and its conjugates. -/
+private noncomputable abbrev offBasePart (x : stdLevel E n) : stdLevel E n :=
+  ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ) x.prop⟩
+
 /-- Pointwise multiplication by a `levelOf Q.place ⊥`-invariant weight `w : Gf E n ⧸ V.Γf → ℕ`
 preserves the space of integral forms of level `Q.place`, defining an element `Ψ` of
 `D.integralEnd Q.place` with `(Ψ.val y) g = w ↑g⁻¹ • y g`. -/
 private lemma exists_weightMulEnd (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
-    (h_cut : ∀ x : stdLevel E n,
-      reduceFamily Q.place ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ) x.prop⟩ =
-        reduceFamily Q.place x)
+    (h_cut : ∀ x : stdLevel E n, reduceFamily Q.place (D.offBasePart x) = reduceFamily Q.place x)
     (w : Gf E n ⧸ V.Γf → ℕ)
     (h_inv : ∀ (q : Gf E n ⧸ V.Γf) (x : Gf E n), x ∈ levelOf Q.place ⊥ → w (x⁻¹ • q) = w q) :
     ∃ Ψ : D.integralEnd Q.place, ∀ (y : D.formsOfLevel Q.place) (g : Gf E n),
@@ -904,8 +906,7 @@ lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.p
     D.card_aut_dvd
   -- cutting off the components at `D.places` does not change the reductions at the auxiliary places
   have h_cut (x : stdLevel E n) :
-      reduceFamily Q.place ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ) x.prop⟩ =
-        reduceFamily Q.place x :=
+      reduceFamily Q.place (D.offBasePart x) = reduceFamily Q.place x :=
     funext fun j ↦ (div_mem_ker_iff _).1 (reduceAt_eq_one_of_atPlace (by simp [forall_and.1 hQ]))
   -- the weight is invariant under the principal level
   have h_inv (q : Gf E n ⧸ V.Γf) (x : Gf E n) (hx : x ∈ levelOf Q.place ⊥) :
@@ -924,8 +925,8 @@ lemma exists_higman_operator (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.p
   have h_cancel : D.residueRep Q (φ d⁻¹) * D.residueRep Q (φ d) = 1 := map_mul_eq_one _ (by simp)
   -- `D.residueRep Q (φ d⁻¹)` translates by `k`, the part off `D.places` of a lift of `φ d⁻¹`; this
   -- turns the weight into `u g⁻¹ d`
-  let k : stdLevel E n := ⟨_, componentOn_mem_stdLevel (S := (.conjClosure D.places)ᶜ)
-    (liftResidue (((reindexResidueGL Q).toMonoidHom.comp φ) d⁻¹)).prop⟩
+  let k : stdLevel E n :=
+    D.offBasePart (liftResidue (((reindexResidueGL Q).toMonoidHom.comp φ) d⁻¹))
   have h_weight : u (k⁻¹ • ↑g⁻¹) 1 = u ↑g⁻¹ d :=
     h_shift ↑g⁻¹ k d ((h_cut _).trans (reduceFamily_liftResidue _))
   -- by definition of `Ψ` the left side is the weight at `g k` times the value of the composite

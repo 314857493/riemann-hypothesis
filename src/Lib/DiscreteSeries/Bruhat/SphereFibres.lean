@@ -44,16 +44,16 @@ lemma re_star_dotProduct_self_le {κ 𝕜 : Type*} [Fintype κ] [RCLike 𝕜] {y
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
-/-- A unitary multiple of `√r • Pi.single i₀ 1` has standard Hermitian form `r` for `0 ≤ r`. -/
-private lemma star_unitary_mulVec_single_dotProduct (i₀ : κ)
-    {r : ℝ} (hr : 0 ≤ r) (h : U (1 : Matrix κ κ ℂ)) :
-    star (h.val.val *ᵥ √r • Pi.single i₀ 1) ⬝ᵥ
-      (1 : Matrix κ κ ℂ) *ᵥ (h.val.val *ᵥ √r • Pi.single i₀ 1) = r := by
-  rw [U.form_mulVec_mulVec]
-  simp [star_trivial √r, ← Complex.ofReal_mul, mul_self_sqrt hr]
-
+/-- The point `h *ᵥ (√r • e_{i₀})` on the sphere of squared radius `r` in `ℂ^κ` for `h ∈ U(1)`. -/
 private noncomputable abbrev spherePoint (i₀ : κ) (r : ℝ) (h : U (1 : Matrix κ κ ℂ)) : κ → ℂ :=
   h.val.val *ᵥ √r • Pi.single i₀ 1
+
+/-- For `0 ≤ r`, `spherePoint i₀ r h` has standard Hermitian form `r`. -/
+private lemma star_unitary_mulVec_single_dotProduct (i₀ : κ)
+    {r : ℝ} (hr : 0 ≤ r) (h : U (1 : Matrix κ κ ℂ)) :
+    star (spherePoint i₀ r h) ⬝ᵥ (1 : Matrix κ κ ℂ) *ᵥ spherePoint i₀ r h = r := by
+  rw [spherePoint, U.form_mulVec_mulVec]
+  simp [star_trivial √r, ← Complex.ofReal_mul, mul_self_sqrt hr]
 
 variable (hκ : 1 < card κ)
 include hκ

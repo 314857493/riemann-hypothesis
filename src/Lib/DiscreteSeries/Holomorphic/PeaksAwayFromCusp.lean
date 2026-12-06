@@ -71,27 +71,6 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
 
 namespace New.Rows
 
-/-- For an injective `o`, the sum of `x l` over `o l < o k + 1` is the sum over `o l < o k` plus
-`x k`. -/
-lemma sum_filter_lt_add_one {n : Type} [Fintype n] {o : n → ℤ}
-    (o_inj : Injective o) (x : n → ℝ) (k : n) :
-    ∑ l : n with o l < o k + 1, x l = (∑ l : n with o l < o k, x l) + x k := by
-  let : DecidableEq n := Classical.decEq n
-  simp [le_iff_eq_or_lt, o_inj.eq_iff, filter_or, filter_eq', add_comm]
-
-/-- If `v` is isotropic for `J = diag s`, then `M = 1 - t v v^* J` has the Gram matrix
-`Mᴴ J M = J - 2 re t J v v^* J`. -/
-lemma transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {v : n → ℂ}
-    (t : ℂ) (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0) :
-    (1 - t • vecMulVec v (star v) * signMatrix s)ᴴ * signMatrix s *
-        (1 - t • vecMulVec v (star v) * signMatrix s) =
-      signMatrix s -
-        ((2 * t.re : ℝ) : ℂ) • (signMatrix s * vecMulVec v (star v) * signMatrix s) := by
-  -- expand the product; the term quadratic in `t` has the factor `v^* J v = 0`
-  simp [hv, t.re_eq_add_conj, vecMulVec_mul, sub_mul, star_vecMul, mul_sub,
-    mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec, mul_div]
-  module
-
 /-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
 `x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
 Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and

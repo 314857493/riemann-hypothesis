@@ -388,16 +388,15 @@ lemma trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround {W A : Type*}
     ⨅ y : Y, (heckeSplit π (hu (op y).1) (op y).2).maxGenEigenspace (ev y)
   have hf_mem : f ∈ V :=
     ⟨hf_fixed, (mem_iInf _).mpr fun y ↦ eigenspace_le_maxGenEigenspace (hf_eigen y)⟩
-  have V_stable : ∀ (k : A), ∀ x ∈ V, π.comp a k x ∈ V := fun k x ⟨hx_fixed, hx_eigen⟩ ↦
-    ⟨h_family.apply_mem k x hx_fixed, (mem_iInf _).mpr fun y ↦ mapsTo_maxGenEigenspace_of_comm
-      (h_family.commute_heckeSplit k _ _) _ ((mem_iInf _).mp hx_eigen y)⟩
+  have V_stable (k : A) (x : W) (hx : x ∈ V) : π.comp a k x ∈ V :=
+    ⟨h_family.apply_mem k x hx.1, apply_mem_iInf_maxGenEigenspace_of_commute
+      (fun y ↦ (h_family.commute_heckeSplit k _ _).symm) ev x hx.2⟩
   have h_space : levelSpace π L ⊓ ⨅ i : ι ⊕ Y,
       (heckeFamily π a L₀ F hu (Sum.map o op i)).maxGenEigenspace (Sum.elim θ ev i) =
         heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V := by
     rw [h_family.levelSpace_eq, iInf_sum, inf_inf_inf_comm]
     rfl
-  have h_finite : Module.Finite ℂ ↥(heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V) :=
-    finiteDimensional_of_le ((inf_le_inf inf_le_left inf_le_left).trans h_family.levelSpace_eq.ge)
+  have h_finite := finiteDimensional_of_le (h_space.ge.trans inf_le_left)
   revert h_maps
   rw [h_space]
   exact h_trace ⟨V, V_stable⟩ hf_mem h_finite
