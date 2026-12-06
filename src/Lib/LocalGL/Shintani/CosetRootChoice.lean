@@ -413,28 +413,33 @@ private lemma card_preimage_eq :
   rw [← R.map_apply 1]
   exact Nat.card_congr (π.fiberEquivKer _)
 
-/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
-injective by `IsRootChoice.mem_range_of_conj`, and both sides have `|ker π|` elements. -/
-private lemma bijective_conjRoot : Bijective R.conjRoot := by
+omit [Finite E] [Finite G] in
+/-- For a choice of roots, `IsRootChoice.conjRoot` is injective: conjugate roots differ by an
+element of `R.rangeInKer` by `IsRootChoice.mem_range_of_conj`, and equal roots determine equal
+elements of `G`. -/
+private lemma injective_conjRoot : Injective R.conjRoot := by
   have h_ker (x : π.ker) : π x = 1 := π.mem_ker.mp x.property
-  have h_inj : Injective R.conjRoot := by
-    rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
-    have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
-    have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
-      simpa [IsRootChoice.conjRoot, mul_assoc] using
-        congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
-    obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
-      R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
-    have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
-    obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
-    -- equal roots have equal powers `j δ = j γ`, and `j` is injective
-    have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
-    have h_j_eq : j δ = j γ := by rw [← R.pow_orderOf δ, ← R.pow_orderOf γ, h_root]
-    rw [R.injective h_j_eq]
+  rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
+  have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
+  have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
+    simpa [IsRootChoice.conjRoot, mul_assoc] using
+      congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
+  obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
+    R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
+  have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
+  obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
+  -- equal roots have equal powers `j δ = j γ`, and `j` is injective
+  have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
+  have h_j_eq : j δ = j γ := by rw [← R.pow_orderOf δ, ← R.pow_orderOf γ, h_root]
+  rw [R.injective h_j_eq]
+
+/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
+injective by `IsRootChoice.injective_conjRoot`, and both sides have `|ker π|` elements. -/
+private lemma bijective_conjRoot : Bijective R.conjRoot := by
   have h_card_le : Nat.card (π ⁻¹' {σ}) ≤ Nat.card ((π.ker ⧸ R.rangeInKer) × G) := by
     rw [R.card_preimage_eq, ← R.rangeInKer.index_mul_card, Nat.card_prod]
     exact mul_le_mul_right (Finite.card_range_le _) _
-  exact h_inj.bijective_of_nat_card_le h_card_le
+  exact R.injective_conjRoot.bijective_of_nat_card_le h_card_le
 
 /-- For a choice of roots `r`, every element `s` of `E` over `σ` is conjugate to some `r γ` by an
 element of the kernel of `π`. -/
