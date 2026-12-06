@@ -593,13 +593,10 @@ private lemma signedReversal_mul_stringFrame_one :
   rw [signMatrix, Matrix.mul_diagonal]
   simp only [Matrix.mul_apply, of_apply, ← Fin.rev_eq_iff, ite_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  have h_mid (h : b = b.rev) : (b : ℕ) < (s + 1) / 2 := by
-    rw [Fin.ext_iff, Fin.val_rev] at h
-    omega
   by_cases hi : i = b
   · subst i
     by_cases hb : b = b.rev
-    · simp [stringSign, h_mid hb, ← hb]
+    · simp [stringSign_mid b hb, ← hb]
     · simp [stringFrame, hb, Ne.symm hb, div_eq_mul_inv]
       rw [mul_right_comm]
       simp [← Int.cast_mul]
