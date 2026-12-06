@@ -270,7 +270,7 @@ lemma New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm {E : Type} [Field E] 
 counted by `k`, then every integer `m` in `J` at the embedding induced by `L.e` lies in
 `Set.range k`. -/
 private lemma New.GaloisRep.mem_range_of_jumpsRelAt {ℓ : ℕ} {E : Type} {b : ℕ}
-    [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E]
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E]
     {r : GalRep ℓ E (Fin b)} {A : ValuationSubring Ω} [L : PadicPlaceEmbedding E A ℓ]
     {J : (E →+* ℂ) → Multiset ℤ} (h_jump : JumpsRelAt r A OccursIn J) {k : Fin b → ℤ}
     (hk : ∀ n : ℤ,
