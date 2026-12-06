@@ -855,7 +855,8 @@ lemma _root_.New.Variety.finrank_tangent_le_card_index_sub_one [IsAlgClosed k]
     -- so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
     have : IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
       isSqZeroExt_sqZeroMap_fstHom (k := k) (M := M)
-    obtain ⟨Z', hZ', Z'_infinitesimal⟩ :=
+    obtain ⟨Z', (hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y),
+        (Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z')⟩ :=
       exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero hp hy (Y y.val) (hY y.val)
     simp [f, (ω_lift y Z' hZ').trans (ω_smul Z'_infinitesimal c), hc]
   -- Let all `f C y` kill `l`; then `l = 0` by the last step.
