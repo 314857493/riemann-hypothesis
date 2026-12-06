@@ -561,7 +561,11 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E]
     .ofSurjective _ ((Prod.fst_surjective.comp h_surj).prodMap surjective_id)
   obtain ⟨Q, R, P, t, hRQ : R * Q = 1, hJP : J * P⁻¹.val = Q * diagonal t⟩ :=
     exists_mul_inv_eq_mul_diagonal ι J
-  obtain ⟨ht_dvd, ht_pow⟩ :=
+  obtain ⟨ht_dvd, ht_pow⟩ :
+      (∀ (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n),
+        t i ∣ T.sqrtPrime ^ T.depth k n r β *
+          (T.letterRep n γ *ᵥ fun α ↦ P⁻¹.val (y, α) i) β) ∧
+      ∀ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ x :=
     T.dvd_depthScaling_and_pow_of_edgeRestriction_mul_inv h_surj h_depth hJP
   refine ⟨Q, R, diagonal t * P.val, fun φ ↦ ?_, hRQ, ?_, ?_⟩
   · -- With `w ^ x = t i * t' i`, the vector `w ^ x • Q φ` is a value of `J`.
