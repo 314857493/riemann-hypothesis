@@ -358,10 +358,8 @@ lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : car
       left_inv y := by dsimp only; rw [mulVec_mulVec, h_orth, one_mulVec]
       right_inv y := by dsimp only; rw [mulVec_mulVec, h_orth', one_mulVec]
       map_add' := mulVec_add _
-      continuous_toFun := continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-        continuous_const.mul (continuous_apply j)
-      continuous_invFun := continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-        continuous_const.mul (continuous_apply j) }
+      continuous_toFun := continuous_const.matrix_mulVec continuous_id
+      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
   exact measurePreserving_equiv (realHeisenberg 1) (realHeisenberg 1) (φ := φ)
     (realVac_realMatrix_mulVec A hA)
 
