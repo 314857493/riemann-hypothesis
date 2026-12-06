@@ -131,10 +131,7 @@ def liftY (j : ℕ) : D.FormY j →ₗ[ℂ] D.FormY (j + 1) :=
 /-- The group of reductions that cuts out the level on Y_m: the families in ∏_w GL(Y_m mod w), w
 over the level places, that are 1 at the chosen places above p₀, p₁ (the left summand) and block
 upper triangular at the places of Q (the right summand). -/
-def lastResidueLevel :
-    Subgroup
-      (∀ x : (D.levelPlaces ϑ).ChosenIndex ⊕ (D.levelPlaces ϑ).TwistIndex,
-        GL (D.Y D.m) (ResField ((D.levelPlaces ϑ).placeAt x))) :=
+def lastResidueLevel : Subgroup (LevelReductionsY ϑ D.m) :=
   Subgroup.pi Set.univ fun
     | Sum.inl _ => ⊥
     | Sum.inr _ => parabolic (blockNumber D.m)
