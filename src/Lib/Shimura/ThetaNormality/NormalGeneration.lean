@@ -123,10 +123,10 @@ the order of the dual lattice modulo `L` is a unit of `O`. -/
 private lemma IsAppellHumbert.isUnit_natCard_dualLattice_quotient_of_nsmul_mem
     (hB : IsAppellHumbert B χ) {O : Type*} [CommRing O] {N : ℕ} (hN : IsUnit (N : O))
     (hN_kills : ∀ a ∈ B.dualLattice, N • a ∈ L) :
-    IsUnit (Nat.card (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) : O) := by
-  have h_finite : Finite (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) :=
+    IsUnit (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) := by
+  have h_finite : Finite (B.dualLattice ⧸ B.latticeInDual) :=
     hB.finite_dualLattice_quotient
-  have kills : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup, N • s = 0 :=
+  have kills : ∀ s : B.dualLattice ⧸ B.latticeInDual, N • s = 0 :=
     mk_surjective.forall.mpr fun a ↦ (eq_zero_iff _).mpr (hN_kills a a.property)
   exact isUnit_of_dvd_unit (card_dvd_exponent_nsmul_rank' _ kills).natCast (mod_cast hN.pow _)
 
@@ -160,9 +160,9 @@ private lemma exists_ne_zero_forall_div_mem_range (O : Type*) {K : Type*} [CommR
 namespace IsAppellHumbert
 
 variable {O : Type*} [CommRing O] [Algebra O ℂ] {c : V → ℂ}
-  {e : (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) → O}
-  [Fintype (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup)]
-  (he_mul : ∀ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+  {e : (B.dualLattice ⧸ B.latticeInDual) → O}
+  [Fintype (B.dualLattice ⧸ B.latticeInDual)]
+  (he_mul : ∀ s : B.dualLattice ⧸ B.latticeInDual,
     algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1)
 include he_mul
 
@@ -170,18 +170,17 @@ include he_mul
 `G = B.dualLattice ⧸ L`, with weights `c` and inverses `e` satisfying
 `algebraMap O ℂ (e s) * c s.out * c (-s.out) = 1`. -/
 private lemma weighted_shift_expand (x y : B.thetaSpace χ) (z : V) (q : ℂ) :
-    (Nat.card (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) : O) •
+    (Nat.card (B.dualLattice ⧸ B.latticeInDual) : O) •
         (x.val z / q) • y.val =
       finrank ℂ (B.thetaSpace χ) •
-        ∑ s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+        ∑ s : B.dualLattice ⧸ B.latticeInDual,
           e s • (((c (-s.out) • hB.thetaShiftEnd (-s.out)) y).val z / q) •
             c s.out • B.thetaShift s.out x := by
-  let H : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
-  let G : Type := B.dualLattice ⧸ H
+  let G : Type := B.dualLattice ⧸ B.latticeInDual
   funext w
   -- The family is a set of representatives `s.out`, which translation by `t` permutes modulo `L`.
   have h_perm (t : B.dualLattice) : ∃ e : G ≃ G, ∀ s : G, (t + s.out - (e s).out).val ∈ L :=
-    ⟨.addLeft ↑t, fun s ↦ (eq_iff_sub_mem (N := H)).mp (by simp)⟩
+    ⟨.addLeft ↑t, fun s ↦ (eq_iff_sub_mem (N := B.latticeInDual)).mp (by simp)⟩
   have orthogonality := sum_shift_mul_shift G (fun s ↦ s.out) h_perm x y z w
   trans q⁻¹ * (card G * x.val z * y.val w)
   · rw [Pi.smul_apply, Pi.smul_apply, Algebra.smul_def, smul_eq_mul, Nat.card_eq_fintype_card,
@@ -201,13 +200,13 @@ at `z` and its value at `z` divides all other translate values at `z` over the v
 private lemma exists_max_weighted_shift_eval [IsDomain O] [ValuationRing O] [IsFractionRing O ℂ]
     {x : B.thetaSpace χ} {z : V} (hx : x.val z ≠ 0)
     {ι : Type} [Finite ι] {u : ι → B.thetaSpace χ} {k : ι} (hu : u k ≠ 0) :
-    ∃ (j : ι) (s : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup),
+    ∃ (j : ι) (s : B.dualLattice ⧸ B.latticeInDual),
       ((c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)).val z ≠ 0 ∧
-      ∀ (j' : ι) (s' : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup), ∃ b : O,
+      ∀ (j' : ι) (s' : B.dualLattice ⧸ B.latticeInDual), ∃ b : O,
         algebraMap O ℂ b =
           ((c (-s'.out) • hB.thetaShiftEnd (-s'.out)) (u j')).val z /
             ((c (-s.out) • hB.thetaShiftEnd (-s.out)) (u j)).val z := by
-  let G : Type := B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup
+  let G : Type := B.dualLattice ⧸ B.latticeInDual
   let A (s : G) : End ℂ (B.thetaSpace χ) := c (-s.out) • hB.thetaShiftEnd (-s.out)
   have h_some : ∃ p : ι × G, (A p.snd (u p.fst)).val z ≠ 0 := by
     by_contra! h_none
@@ -250,9 +249,8 @@ lemma IsAppellHumbert.exists_proportional_orbit_lattice {O : Type*} [CommRing O]
   -- Take for `γ` the ratio `A t (g k₀) z / A s (f i₀) z`, each of largest valuation in its family.
   obtain ⟨z, hz⟩ : ∃ z : V, (f i).val z ≠ (0 : B.thetaSpace χ).val z :=
     ne_iff.mp fun h_eq ↦ hf (Subtype.ext h_eq)
-  let H : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
   -- `G`, the dual lattice modulo `L`, is finite, and its order divides a power of `N`.
-  let G : Type := B.dualLattice ⧸ H
+  let G : Type := B.dualLattice ⧸ B.latticeInDual
   have h_finite : Finite G := hB.finite_dualLattice_quotient
   let h_fintype : Fintype G := Fintype.ofFinite G
   have card_unit : IsUnit (Nat.card G : O) :=
