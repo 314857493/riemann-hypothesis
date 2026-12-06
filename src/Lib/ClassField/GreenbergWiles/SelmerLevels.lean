@@ -679,9 +679,7 @@ lemma IsLargeLevel.dirichlet_fixedSUnits (Q : OpenNormalSubgroup G) :
   let e : S ⊕ InfinitePlace F ≃ X :=
     .ofBijective _ (PlaceAboveLevel.bijective_orbits _ N FinPlace.isPlaceOver_placeOver)
   -- `fixedSUnits N Q` is the image of the `S`-units of `F`, to which Dirichlet's theorem applies.
-  obtain ⟨S_units_finite, rank_eq⟩ : Module.Finite ℤ (Additive (S.unit F)) ∧
-      finrank ℤ (Additive (S.unit F)) + 1 = S.ncard + Fintype.card (InfinitePlace F) :=
-    SUnit.dirichlet_unit_theorem S.toFinite
+  obtain ⟨S_units_finite, rank_eq⟩ := SUnit.dirichlet_unit_theorem S.toFinite
   obtain ⟨ε, ε_onto, hε⟩ := exists_surjective_sUnit_to_fixedSUnits G (K := K) N Q
   let ε' : S.unit F × ℤ → fixedSUnits N Q × ℤ := fun u ↦ (ε (.ofMul u.1), u.2)
   let Λ (x : X) : fixedSUnits N Q × ℤ →+ ℝ := orbitLogHom G (K := K) N Q x
