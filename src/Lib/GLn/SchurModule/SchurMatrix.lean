@@ -297,11 +297,8 @@ private lemma minorProduct_mem_range_nablaBasis_mul_detPow
     minorProduct R F ∈ (Fintype.linearCombination R fun U : WeylIndexFamily n κ ↦
       nablaBasis R n κ U * detPow R n e).range := by
   -- The entries of the filling `F` are the rows `⟨extendedColColour n κ e j, T j s⟩`.
-  have h_rows (j : ExtendedColIndex n κ e) (s : Fin (extendedColHeight n κ e j)) :
-      ∃ a : n (extendedColColour n κ e j),
-        (sigmaSubtype (extendedColColour n κ e j)).symm a = F j s :=
-    (sigmaSubtype (extendedColColour n κ e j)).symm.surjective (F j s)
-  choose T hT using h_rows
+  let T (j : ExtendedColIndex n κ e) (s : Fin (extendedColHeight n κ e j)) :=
+    sigmaSubtype (extendedColColour n κ e j) (F j s)
   have h_expand (τ : Φ) : ∃ a : BasisTableau (n τ) (rankAt n τ) (κ τ) → R,
       ∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a U • tableauPoly R id U.val =
         tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩) :=
@@ -316,17 +313,17 @@ private lemma minorProduct_mem_range_nablaBasis_mul_detPow
     exact (rowSubst_one _).symm.trans (rowSubst_minor (R := R) (fun _ ↦ 1) j.fst (T (.inr j)))
   choose b hb using h_full
   -- Multiply all these expansions together.
-  rw [← funext₂ hT]
+  have h_rows (j) (s) : (sigmaSubtype (extendedColColour n κ e j)).symm (T j s) = F j s :=
+    Equiv.symm_apply_apply _ _
+  rw [← funext₂ h_rows]
   refine ⟨fun U ↦ (∏ j, b j) * ∏ τ, a τ (U τ), ?_⟩
   have h_prod :
-      (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (∑ U : BasisTableau (n τ) (rankAt n τ) (κ τ), a τ U • tableauPoly R id U.val)) *
-          ∏ j : Σ τ : Φ, Fin (e τ),
-            b j • minor R (fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ : Φ, n τ)) =
-        (∏ τ : Φ, rename (Prod.map (Sigma.mk τ) id)
-          (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
-          ∏ j : Σ τ : Φ, Fin (e τ), minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ : Φ, n τ) := by
-    simp only [ha, hb]
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (∑ U, a τ U • tableauPoly R id U.val)) *
+        (∏ j, b j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ, n τ)) =
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
+        (∏ j, minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ, n τ)) :=
+    congrArg₂ (· * ·) (Finset.prod_congr rfl fun τ _ ↦ congrArg (rename _) (ha τ))
+      (Finset.prod_congr rfl fun j _ ↦ (hb j).symm)
   -- The rows of the filling, as elements of the sigma type.
   have h_entry (τ : Φ) (t : n τ) : ((sigmaSubtype τ).symm t : Σ σ : Φ, n σ) = ⟨τ, t⟩ := rfl
   -- The left side of `h_prod` is the combination of the `nablaBasis R n κ U * detPow R n e` with
