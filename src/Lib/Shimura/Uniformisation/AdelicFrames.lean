@@ -637,42 +637,44 @@ open Set Matrix New NumberField Pointwise
 
 variable {E n : Type} [Field E] [NumberField E] [Fintype n] (φ : (n → E) →ₗ[𝓞 E] AdelicTorsion E n)
 
+omit [Fintype n] in
+/-- For any finite subset `u` of `E`, an `𝓞 E`-linear map `f : E →ₗ[𝓞 E] AdelicTorsion E n`
+agrees on `u` (and at `1`) with `x ↦ torsionClass (x • v)` for some `v : n → 𝔸f E`. -/
+private lemma New.Variety.exists_vector_torsionClass_eq_finset
+    (f : E →ₗ[𝓞 E] AdelicTorsion E n) (u : Finset E) :
+    ∃ v : n → 𝔸f E, torsionClass v = f 1 ∧ ∀ x ∈ u, torsionClass (x • v) = f x := by
+  -- For a common denominator `m` of the finite set `u`, lift `f m⁻¹` to `w` and take `v = m • w`.
+  obtain ⟨m, hm⟩ :=
+    IsLocalization.exist_integer_multiples (nonZeroDivisors (𝓞 E)) u fun x : E ↦ x
+  obtain ⟨w, hw⟩ : ∃ w : n → 𝔸f E, torsionClass w = f ((m : 𝓞 E) : E)⁻¹ := Quot.exists_rep _
+  refine ⟨(m : 𝓞 E) • w, ?_, fun x hx ↦ ?_⟩
+  · rw [map_smul, hw, ← map_smul, Algebra.smul_def, mul_inv_cancel₀ (by simp)]
+  · obtain ⟨b, hb⟩ : ∃ b : 𝓞 E, algebraMap (𝓞 E) E b = (m : 𝓞 E) • x := hm x hx
+    -- `x • m = b` is integral, so `torsionClass (x • (m • w)) = f (b • m⁻¹) = f x`.
+    rw [smul_comm, ← smul_assoc, ← hb, algebraMap_smul, map_smul, hw, ← map_smul]
+    simp [hb, Algebra.smul_def, ← division_def]
+
 /-- For a number field `E` and finite index type `n`, an `𝓞 E`-linear map `f` from `E` to the
 torsion module `(𝔸f / Ô)ⁿ` (`AdelicTorsion E n`) is given by scalar multiplication by an adelic
 vector `a`: `torsionClass (x • a) = f x` for every `x` in `E`. -/
 private lemma New.Variety.exists_vector_torsionClass_eq (f : E →ₗ[𝓞 E] AdelicTorsion E n) :
     ∃ a : n → 𝔸f E, ∀ x : E, torsionClass (x • a) = f x := by
   -- `a` is found by compactness: the conditions `torsionClass (x • a) = f x` are closed on a
-  -- compact set, and any finitely many of them can be met by clearing denominators.
-  have h_lift (x : E) : ∃ a : n → 𝔸f E, torsionClass a = f x := Quot.exists_rep _
-  choose r hr using h_lift
-  -- `x ↦ torsionClass (r x)` is `𝓞 E`-linear
-  have h_smul (c : 𝓞 E) (y : E) : torsionClass (c • r y) = torsionClass (r (c • y)) := by
-    rw [map_smul, hr, hr, ← map_smul]
-  -- the condition on `a` for one `x`
-  let T (x : E) : Set (n → 𝔸f E) := {a | torsionClass (x • a) = torsionClass (r x)}
-  -- The compact set `C` is the coset of `r 1` modulo the integral vectors.
-  let C : Set (n → 𝔸f E) := r 1 +ᵥ {x : n → 𝔸f E | ∀ i : n, x i ∈ Ô E}
+  -- compact coset `C`, and any finitely many of them can be met by clearing denominators.
+  obtain ⟨a₀, ha₀⟩ : ∃ a₀ : n → 𝔸f E, torsionClass a₀ = f 1 := Quot.exists_rep _
+  let T (x : E) : Set (n → 𝔸f E) := {a | torsionClass (x • a) = f x}
+  let C : Set (n → 𝔸f E) := a₀ +ᵥ {x : n → 𝔸f E | ∀ i : n, x i ∈ Ô E}
   have h_compact : IsCompact C :=
-    (isCompact_pi_infinite fun _ : n ↦ isCompact_Ô (E := E)).vadd (r 1)
+    (isCompact_pi_infinite fun _ : n ↦ isCompact_Ô (E := E)).vadd a₀
   -- the complement of `T x` is the preimage under `a ↦ x • a` of the other classes, an open set
   have h_closed (x : E) : IsClosed (T x) := isOpen_compl_iff.mp <|
-    (isOpen_preimage_torsionClass {torsionClass (r x)}ᶜ).preimage (by fun_prop)
+    (isOpen_preimage_torsionClass {f x}ᶜ).preimage (by fun_prop)
   have h_finite (u : Finset E) : (C ∩ ⋂ x ∈ u, T x).Nonempty := by
-    -- For a common denominator `m` of the finite set `u`, take `m • r m⁻¹`.
-    obtain ⟨m, hm⟩ :=
-      IsLocalization.exist_integer_multiples (nonZeroDivisors (𝓞 E)) u fun x : E ↦ x
-    let v : n → 𝔸f E := (m : 𝓞 E) • r ((m : 𝓞 E) : E)⁻¹
-    have h_coset : torsionClass v = torsionClass (r 1) := by simp [v, h_smul, Algebra.smul_def]
-    have h_cond (x : E) (hx : x ∈ u) : torsionClass (x • v) = torsionClass (r x) := by
-      obtain ⟨b, hb⟩ : ∃ b : 𝓞 E, algebraMap (𝓞 E) E b = (m : 𝓞 E) • x := hm x hx
-      -- `x • m = b` is integral, so the left side is the class of `r (b • m⁻¹) = r x`
-      rw [smul_comm, ← smul_assoc, ← hb, algebraMap_smul, h_smul]
-      simp [hb, Algebra.smul_def, ← division_def]
-    exact ⟨v, ⟨v - r 1, fun i ↦ torsionClass_eq_iff.mp h_coset i, add_sub_cancel (r 1) v⟩,
-      mem_biInter h_cond⟩
+    obtain ⟨v, hv_one, hv_u⟩ := exists_vector_torsionClass_eq_finset f u
+    exact ⟨v, ⟨v - a₀, fun i ↦ torsionClass_eq_iff.mp (hv_one.trans ha₀.symm) i,
+      add_sub_cancel a₀ v⟩, mem_biInter hv_u⟩
   obtain ⟨a, -, ha⟩ := h_compact.inter_iInter_nonempty T h_closed h_finite
-  exact ⟨a, fun x ↦ (mem_iInter.mp ha x).trans (hr x)⟩
+  exact ⟨a, fun x ↦ mem_iInter.mp ha x⟩
 
 /-- An `𝓞 E`-linear map `φ` from `Eⁿ` to the torsion module `(𝔸f / Ô)ⁿ` is given by a matrix
 `h` of finite adeles: `φ y` is the class of `h y`. Here `frameCoords 1 y` is `y` as an adelic

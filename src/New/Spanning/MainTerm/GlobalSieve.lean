@@ -405,6 +405,35 @@ lemma integral_stdAddChar_mul_extendToAdeles (hr : ∀ v : InfinitePlace E, 0 < 
 
 end ExtendToAdeles
 
+/-- If `g` is supported on `P`, equals `c * h` on `P` with `0 ≤ c` and `0 ≤ h`, and satisfies
+`h y ≤ b y * M` for `y ≠ 0` with `0 ≤ M`, where finite sums of `b` over nonzero elements of `P`
+are at most `ε`, then `∑ y ∈ Y, g y ≤ c * (ε * M + h 0)` for every finite set `Y`. -/
+private lemma sum_le_mul_add_of_support {α : Type*} [Zero α] [DecidableEq α]
+    {P : α → Prop} [DecidablePred P] {g h b : α → ℝ} {c ε M : ℝ}
+    (hc : 0 ≤ c) (hM : 0 ≤ M) (hh : ∀ y : α, 0 ≤ h y)
+    (h_supp : ∀ y : α, g y ≠ 0 → P y) (h_eq : ∀ y : α, P y → g y = c * h y)
+    (h_le : ∀ y : α, y ≠ 0 → h y ≤ b y * M)
+    (h_sum : ∀ X : Finset α, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, P y) → ∑ y ∈ X, b y ≤ ε)
+    (Y : Finset α) :
+    ∑ y ∈ Y, g y ≤ c * (ε * M + h 0) := by
+  let X : Finset α := {y ∈ Y | P y}.erase 0
+  have h_freq : ∑ y ∈ X, b y ≤ ε := h_sum X (fun y hy ↦ ne_of_mem_erase hy)
+    fun y hy ↦ (mem_filter.1 (mem_of_mem_erase hy)).2
+  calc ∑ y ∈ Y, g y
+    _ = ∑ y ∈ Y with P y, c * h y := by
+      rw [← sum_filter_of_ne fun y _ ↦ h_supp y]
+      exact sum_congr rfl fun y hy ↦ h_eq y (mem_filter.1 hy).2
+    _ ≤ ∑ y ∈ insert 0 X, c * h y := by
+      gcongr
+      · intro y _ _
+        exact mul_nonneg hc (hh y)
+      · exact insert_erase_subset 0 _
+    _ = c * h 0 + ∑ y ∈ X, c * h y := sum_insert (notMem_erase 0 _)
+    _ ≤ c * h 0 + ∑ y ∈ X, c * (b y * M) := by
+      gcongr with y hy
+      exact h_le y (ne_of_mem_erase hy)
+    _ ≤ _ := by grw [← mul_sum, ← sum_mul, h_freq, mul_add, add_comm]
+
 /-- Let `T` be a finite set of finite places of the CM field `E`, let `S : Filling E 𝔰` for a
 shape `𝔰`, and let `r v > 0` at every infinite place `v` of `E`. Let `ε` bound the sums of `β`
 over finite sets of nonzero `T`-integers `y` at the points
@@ -448,21 +477,9 @@ private lemma sum_norm_integral_stdAddChar_mul_extendToAdeles_le {r : InfinitePl
   have h_unit {y : E} (hy : y ≠ 0) : IsUnit (f y) := by
     simp [f, ratPoint, Prod.isUnit_iff, Pi.isUnit_iff, IsUnit.map, ne_of_gt, hr, hy]
   have h_bound (Y : Finset E) : ∑ y ∈ Y, ‖FG y‖ ≤ c * (ε * M + ∫ x, F x) := by
-    let X : Finset E := {y ∈ Y | y ∈ ratIntegralOff T}.erase 0
-    have h_freq : ∑ y ∈ X, β (f y) ≤ ε := hβ X (fun y hy ↦ ne_of_mem_erase hy)
-      fun y hy ↦ (mem_filter.1 (mem_of_mem_erase hy)).2
-    calc
-      _ = ∑ y ∈ Y with y ∈ ratIntegralOff T, c * ‖FF y‖ := by
-        rw [← sum_filter_of_ne fun y _ ↦ h_supp y]
-        exact sum_congr rfl fun y hy ↦ h_norm y (mem_filter.1 hy).2
-      _ ≤ ∑ y ∈ insert 0 X, c * ‖FF y‖ := by
-        gcongr
-        exact insert_erase_subset 0 _
-      _ = c * (∫ x, F x) + ∑ y ∈ X, c * ‖FF y‖ := by rw [sum_insert (notMem_erase 0 _), h_zero]
-      _ ≤ c * (∫ x, F x) + ∑ y ∈ X, c * (β (f y) * M) := by
-        gcongr with y hy
-        exact hF_hat (f y) (h_unit (ne_of_mem_erase hy))
-      _ ≤ _ := by grw [← mul_sum, ← sum_mul, h_freq, mul_add, add_comm]
+    rw [← h_zero]
+    exact sum_le_mul_add_of_support (by positivity) hM_nonneg (fun _ ↦ norm_nonneg _)
+      h_supp h_norm (fun y hy ↦ hF_hat (f y) (h_unit hy)) hβ Y
   -- The frequencies are reindexed by `y ↦ y / ϖ`.
   simpa [FG, S.deltaE_ne_zero] using
     h_bound (Y.map (Equiv.mulRight₀ _ S.deltaE_ne_zero).toEmbedding)

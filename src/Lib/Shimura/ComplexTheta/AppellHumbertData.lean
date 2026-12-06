@@ -574,7 +574,8 @@ lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B 
 end
 
 omit [IsFullRankLattice L] hf in
-private lemma IsAppellHumbert.toAppellHumbertData_riemannForm (u v : V) :
+/-- Passing to the bundled datum reverses the arguments of the Riemann form. -/
+lemma IsAppellHumbert.toAppellHumbertData_riemannForm (u v : V) :
     hB.toAppellHumbertData.riemannForm u v = B.riemannForm v u := by
   rw [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def]
   rfl
