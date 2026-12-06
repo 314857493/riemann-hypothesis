@@ -252,7 +252,7 @@ lemma IsAppellHumbert.exists_mem_thetaSpace_ne_zero : ∃ f ∈ B.thetaSpace χ,
 /-- For Appell–Humbert data (B, χ) with positive Riemann form (instances `hB`, `hp`), `L` has finite
 index in its dual lattice, as both are full lattices. -/
 lemma IsAppellHumbert.finite_dualLattice_quotient :
-    Finite (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) := by
+    Finite (B.dualLattice ⧸ B.latticeInDual) := by
   refine (finiteQuotient_iff _).mpr ?_
   simp [ZLattice.rank ℝ, (submoduleOfEquivOfLe hB.le_dualLattice).finrank_eq]
 
@@ -386,7 +386,7 @@ and `a ∈ B.dualLattice`, the Fourier coefficient of `pairingIntegrand t s b` a
 `x ↦ 𝐞 (B.riemannForm x a)` vanishes. -/
 private lemma IsAppellHumbert.quotMean_pairingIntegrand_eq_zero {n : ℕ}
     {s t : Fin n → B.thetaSpace χ}
-    (ht : ∀ q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup,
+    (ht : ∀ q : B.dualLattice ⧸ B.latticeInDual,
       pairingMean (thetaShiftEnd q.out ∘ s) t 0 = 0)
     (b : V) (a : B.dualLattice) :
     quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
@@ -431,9 +431,9 @@ the functions on the dual lattice `B.dualLattice` modulo `L`. -/
 lemma IsAppellHumbert.exists_injective_to_dual_quotient {n : ℕ} {s : Fin n → B.thetaSpace χ}
     (hs : LinearIndependent ℂ s) :
     ∃ ψ : (Fin n → B.thetaSpace χ) →ₗ[ℂ]
-        (B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup → ℂ),
+        (B.dualLattice ⧸ B.latticeInDual → ℂ),
       Function.Injective ψ := by
-  let pairingAt (q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup) :
+  let pairingAt (q : B.dualLattice ⧸ B.latticeInDual) :
       (Fin n → B.thetaSpace χ) →ₗ[ℂ] ℂ :=
     { toFun t := pairingMean (thetaShiftEnd q.out ∘ s) t 0
       map_add' t t' := by
@@ -489,12 +489,12 @@ lemma IsAppellHumbert.finrank_thetaSpace_pos : 0 < finrank ℂ (B.thetaSpace χ)
 `New.IsAppellHumbert.thetaShiftEnd` by representatives of the dual lattice modulo `L` are linearly
 independent endomorphisms of the space of theta functions. -/
 lemma IsAppellHumbert.linearIndependent_thetaShiftEnd_out :
-    LinearIndependent ℂ fun q : B.dualLattice ⧸ (L.submoduleOf B.dualLattice).toAddSubgroup ↦
+    LinearIndependent ℂ fun q : B.dualLattice ⧸ B.latticeInDual ↦
       hB.thetaShiftEnd q.out := by
   -- They are simultaneous eigenvectors of the conjugations by all `thetaShiftEnd y`, for distinct
   -- characters `e q`.
-  let N : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
-  let e (q : B.dualLattice ⧸ N) (y : B.dualLattice) : ℂ := B.riemannPhase q.out (y : V)
+  let e (q : B.dualLattice ⧸ B.latticeInDual) (y : B.dualLattice) : ℂ :=
+    B.riemannPhase q.out (y : V)
   have e_inj : e.Injective := by
     intro q q' h_eq
     -- Equal characters give `𝐞 (E (-q + q', y)) = 1` for all `y`, so `-q + q'` lies in `L`.
@@ -507,7 +507,7 @@ lemma IsAppellHumbert.linearIndependent_thetaShiftEnd_out :
     simp [neg_add_eq_sub, AddChar.map_sub_eq_div, h_phase]
   let conjugation (y : B.dualLattice) : End ℂ (End ℂ (B.thetaSpace χ)) :=
     .mulLeftRight ℂ (hB.thetaShiftEnd (-y), hB.thetaShiftEnd y)
-  have eigen (q : B.dualLattice ⧸ N) :
+  have eigen (q : B.dualLattice ⧸ B.latticeInDual) :
       hB.thetaShiftEnd q.out ∈ ⨅ y, (conjugation y).eigenspace (e q y) := by
     -- `T(-y) T(y) = 1`, and `T(q) T(y) = e q y • T(y) T(q)` (`thetaShift_comm`): conjugating
     -- `T(q)` by `T(y)` multiplies it by `e q y`.
@@ -520,7 +520,7 @@ lemma IsAppellHumbert.linearIndependent_thetaShiftEnd_out :
     simp only [Submodule.mem_iInf, Module.End.mem_eigenspace_iff]
     refine fun y ↦ LinearMap.ext fun g ↦ Subtype.ext ?_
     simpa [conjugation] using h_conj y g
-  have shift_ne (q : B.dualLattice ⧸ N) : hB.thetaShiftEnd q.out ≠ 0 := by
+  have shift_ne (q : B.dualLattice ⧸ B.latticeInDual) : hB.thetaShiftEnd q.out ≠ 0 := by
     obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := hB.exists_mem_thetaSpace_ne_zero
     obtain ⟨w, hw⟩ : ∃ w : V, f w ≠ 0 := Function.ne_iff.mp hf_ne
     intro h_zero
@@ -538,22 +538,21 @@ lemma IsAppellHumbert.relIndex_dualLattice_eq_finrank_end :
       finrank ℂ (End ℂ (B.thetaSpace χ)) := by
   -- With `n` the dimension of the space of theta functions, independence of the translations gives
   -- index `≤ n ^ 2`, and the embedding of `n`-tuples gives `n ^ 2 ≤` index.
-  let N : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
   have := hB.finite_dualLattice_quotient
-  let h_fintype_quot : Fintype (B.dualLattice ⧸ N) := Fintype.ofFinite (B.dualLattice ⧸ N)
+  let h_fintype_quot : Fintype (B.dualLattice ⧸ B.latticeInDual) := Fintype.ofFinite _
   have h_finite : Module.Finite ℂ (B.thetaSpace χ) := hB.finite_thetaSpace
-  have card_le : card (B.dualLattice ⧸ N) ≤ finrank ℂ (End ℂ (B.thetaSpace χ)) :=
+  have card_le : card (B.dualLattice ⧸ B.latticeInDual) ≤ finrank ℂ (End ℂ (B.thetaSpace χ)) :=
     hB.linearIndependent_thetaShiftEnd_out.fintype_card_le_finrank
   -- A basis of the theta functions gives `n` independent ones, so the `n`-tuples embed.
   have h_embed :
       finrank ℂ (Fin (finrank ℂ (B.thetaSpace χ)) → B.thetaSpace χ) ≤
-        finrank ℂ (B.dualLattice ⧸ N → ℂ) :=
+        finrank ℂ (B.dualLattice ⧸ B.latticeInDual → ℂ) :=
     finrank_le_iff_exists_linearMap.mpr
       (hB.exists_injective_to_dual_quotient (finBasis ℂ (B.thetaSpace χ)).linearIndependent)
-  have le_card : finrank ℂ (End ℂ (B.thetaSpace χ)) ≤ card (B.dualLattice ⧸ N) := by
+  have le_card : finrank ℂ (End ℂ (B.thetaSpace χ)) ≤ card (B.dualLattice ⧸ B.latticeInDual) := by
     simpa [finrank_linearMap, finrank_pi_fintype] using h_embed
   calc L.toAddSubgroup.relIndex B.dualLattice.toAddSubgroup
-    _ = card (B.dualLattice ⧸ N) := card_eq_nat_card.symm
+    _ = card (B.dualLattice ⧸ B.latticeInDual) := card_eq_nat_card.symm
     _ = finrank ℂ (End ℂ (B.thetaSpace χ)) := card_le.antisymm le_card
 
 /-- For Appell–Humbert data with positive Riemann form, the twisted translations by the dual lattice
@@ -563,10 +562,9 @@ Known result: irreducibility of the action of the theta group. -/
 lemma IsAppellHumbert.span_range_thetaShiftEnd_eq_top :
     span ℂ (Set.range hB.thetaShiftEnd) = ⊤ := by
   -- The translations by representatives modulo `L` are independent and as many as the dimension.
-  let N : AddSubgroup B.dualLattice := (L.submoduleOf B.dualLattice).toAddSubgroup
   have := hB.finite_dualLattice_quotient
-  let h_fintype_quot : Fintype (B.dualLattice ⧸ N) := Fintype.ofFinite (B.dualLattice ⧸ N)
-  have card_eq : card (B.dualLattice ⧸ N) = finrank ℂ (End ℂ (B.thetaSpace χ)) :=
+  let h_fintype_quot : Fintype (B.dualLattice ⧸ B.latticeInDual) := Fintype.ofFinite _
+  have card_eq : card (B.dualLattice ⧸ B.latticeInDual) = finrank ℂ (End ℂ (B.thetaSpace χ)) :=
     card_eq_nat_card.trans hB.relIndex_dualLattice_eq_finrank_end
   exact eq_top_mono (span_mono (Set.range_comp_subset_range out hB.thetaShiftEnd))
     (hB.linearIndependent_thetaShiftEnd_out.span_eq_top_of_card_eq_finrank card_eq)

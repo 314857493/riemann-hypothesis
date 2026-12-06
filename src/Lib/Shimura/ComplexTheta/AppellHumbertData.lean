@@ -165,6 +165,11 @@ def RealComplexForm.dualLattice (B : ThetaTori.LatticeForm L) : Submodule ℤ V 
   (B.riemannForm.dualSubmodule L).copy {v : V | ∀ l ∈ L, ∃ n : ℤ, B.riemannForm v l = n}
     (by simp [BilinForm.dualSubmodule, eq_comm])
 
+/-- `L` as a subgroup of `New.RealComplexForm.dualLattice`, so that the dual lattice modulo `L` is
+`B.dualLattice ⧸ B.latticeInDual`. -/
+abbrev RealComplexForm.latticeInDual (B : ThetaTori.LatticeForm L) : AddSubgroup B.dualLattice :=
+  (L.submoduleOf B.dualLattice).toAddSubgroup
+
 export RealComplexForm (pullForm pullForm_apply_apply riemannForm thetaShift thetaShift_apply
   thetaSpace)
 
