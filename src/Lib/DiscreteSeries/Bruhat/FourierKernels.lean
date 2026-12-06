@@ -535,7 +535,7 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
   have h_plancherel (y' : η' → A) :
       ∫⁻ w' : ι → A, H (y', w') ≤ c * (M * ∫⁻ y : κ → A, ‖φ y‖ₑ ^ 2 ∂ρ) :=
     lintegral_partialFourierSqNorm_le h_chart hφ_meas hφ_int (fun p hp ↦ (h_box p hp).2) h_mass
-      (a := a y') (by fun_prop) u fun _ ↦ rfl
+      (a := a y') (by fun_prop) u (f := f y') fun _ ↦ rfl
   have : SFinite ρ := h_chart.sfinite
   have h_transform : Measurable T := measurable_enorm_integral_fourier_sq hφ_meas J u
   calc ∫⁻ v : κ → A in coordinateBox κ R', T v ∂ρ'
