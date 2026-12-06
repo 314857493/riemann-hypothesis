@@ -107,7 +107,7 @@ lemma exists_heckeAlgebra_inner_eq_inner_translate {γ : Gf D.E D.RowIndex}
       (isOpen_stdLevel.preimage continuous_subtypeVal)
   have h_unit : IsUnit (((ConjAct.toConjAct g • K).relIndex K : ℕ) : ℂ) :=
     IsUnit.mk0 _ (Nat.cast_ne_zero.mpr (h_compact.relIndex_ne_zero h_open))
-  obtain ⟨a, -, ha_lift⟩ := K.exists_spherical_lift_of_translate.{0, 0} (R := ℂ) g h_unit
+  obtain ⟨a, -, ha_lift⟩ := K.exists_spherical_lift_of_translate (R := ℂ) g h_unit
   have ha : a ∈ D.sphericalAlgebra :=
     D.mem_sphericalAlgebra_of_mem_universalLevelAlgebra (mem_universalLevelAlgebra.2
       fun M _ _ ρ ↦ mem_levelAlgebra.2 fun y hy ↦
