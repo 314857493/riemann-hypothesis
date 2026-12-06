@@ -222,7 +222,8 @@ lemma WittFq.exists_smul_algebraMap_eq {f : ℕ+} (m : FrobGal) (c : WittFq f) :
   -- `m` acts on `Ainf` coordinate by coordinate, through a ring endomorphism of `OFlat`, which
   -- keeps the relation `t ^ p ^ f = t` that defines `flatFq f`.
   have h_mem (n : ℕ) : m • (c.coeff n : OFlat) ∈ flatFq f :=
-    TauCeti.map_mem_frobeniusFixedSubring (MulSemiringAction.toRingHom FrobGal OFlat m) (c.coeff n).prop
+    TauCeti.map_mem_frobeniusFixedSubring
+      (MulSemiringAction.toRingHom FrobGal OFlat m) (c.coeff n).prop
   exact ⟨WittVector.mk p fun n ↦ ⟨m • (c.coeff n : OFlat), h_mem n⟩, rfl⟩
 
 /-- Reduction of the coordinates from `flatFq f` to the residue field of `OFlat` is injective on
@@ -283,7 +284,9 @@ private def toTauCeti : TauCeti.Perfectoid.Chart p OC c.f where
   unitSeries := c.unitSeries
   ker_fontaineTheta := by
     have h1 : RingHom.ker (fontaineTheta OC p) = Ideal.span {xi} :=
-      Ideal.ext fun x ↦ by rw [RingHom.mem_ker, Ideal.mem_span_singleton]; exact theta_eq_zero_iff_xi_dvd
+      Ideal.ext fun x ↦ by
+        rw [RingHom.mem_ker, Ideal.mem_span_singleton]
+        exact theta_eq_zero_iff_xi_dvd
     have h2 : Ideal.span {xi} =
         Ideal.span {teichmuller p c.varpiFlat ^ c.e * c.seriesMap.toRingHom c.unitSeries + p} := by
       simpa [c.seriesMap_X] using Ideal.span_singleton_eq_span_singleton.mpr c.associated_xi.symm
@@ -681,7 +684,9 @@ lemma thetaPhiInv_smul (g : Gp p) : ∀ a : Ainf, thetaPhiInv n (g • a) = g �
 lemma frobE_dvd_iff {c : Chart} {n : ℕ} {a : Ainf} : (c.frobE n).val ∣ a ↔ thetaPhiInv n a = 0 := by
   have hE : (c.E : Ainf) = c.toTauCeti.E := by
     rw [Chart.E, c.toTauCeti.E_def, c.toTauCeti.z_def]
-    simp [Chart.z, c.seriesMap_X, Chart.coe_seriesEquiv_apply, Chart.toTauCeti]; exact Or.inl rfl
+    simp only [Subalgebra.coe_add, Subalgebra.coe_mul, Subalgebra.coe_pow, Chart.z,
+      c.seriesMap_X, Chart.coe_seriesEquiv_apply, Chart.toTauCeti]
+    exact congrArg (_ + ·) (map_natCast c.S.val p)
   rw [Chart.frobE, c.coe_phi_pow, hE, ← RingEquiv.coe_ofBijective frobEnd frobEnd_bijective,
     ← RingAut.coe_pow, show ofBijective frobEnd frobEnd_bijective =
       WittVector.frobeniusEquiv p (PreTilt OC p) from RingEquiv.ext frobEnd_eq_frobenius,
