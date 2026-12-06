@@ -266,6 +266,28 @@ lemma New.GaloisRep.isSplitPrimeToDisc_below_of_prime_norm {E : Type} [Field E] 
     star_mul', star_intCast, star_natCast]
   linear_combination (-2 * (c : 𝓞 (QuadField d))) * h_sq
 
+/-- If `r` satisfies `JumpsRelAt r A OccursIn J` and the Hodge–Tate jumps of `decompRep r A` are
+counted by `k`, then every integer `m` in `J` at the embedding induced by `L.e` lies in
+`Set.range k`. -/
+private lemma New.GaloisRep.mem_range_of_jumpsRelAt {ℓ : ℕ} {E : Type} {b : ℕ}
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [CMType E] [EmbeddedNumberField E]
+    {r : GalRep ℓ E (Fin b)} {A : ValuationSubring Ω} [L : PadicPlaceEmbedding E A ℓ]
+    {J : (E →+* ℂ) → Multiset ℤ} (h_jump : JumpsRelAt r A OccursIn J) {k : Fin b → ℤ}
+    (hk : ∀ n : ℤ,
+      jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) n =
+        Multiset.count n (Finset.univ.val.map k))
+    {m : ℤ} (hm : m ∈ J (RingHom.comp ιℓ.symm (L.e.comp (algebraMap E Ω)))) :
+    m ∈ Set.range k := by
+  have h_jump_ne :
+      jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) m ≠ 0 := by
+    refine h_jump (L := L) (g := 1) (fun _ ↦ rfl) m ?_
+    -- The embedding that `L` induces through `g = 1` is `ιℓ.symm ∘ L.e ∘ algebraMap E Ω`.
+    convert Multiset.count_ne_zero.mpr hm
+    ext x
+    simp
+  rw [hk m, Multiset.count_ne_zero] at h_jump_ne
+  simpa using h_jump_ne
+
 /-- Rank and characteristic polynomials from a Hodge–Tate frame: if the image of `r` spans the
 diagonal matrices, `P w`, monic of degree `a`, kills `r` along `mostFrobenii E`, and `r` is
 good at the place of `ε` with the free jumps `e i` of `κ` among its jumps, then `r` has rank `a` and
@@ -296,17 +318,8 @@ private lemma New.GaloisRep.card_eq_and_eventually_charpoly_eq_of_hasNoSmallRela
     h_crys.isPotentiallyCrystalline.exists_isHodgeTateFrame (Pi.basisFun ..)
       (IsScalarTower.toAlgHom ..)
   -- Each `e i` is a jump of `κ` at `ε`, hence a jump of `r` at `A`: a weight `k`.
-  have h_weights (i : Fin a) : e i ∈ Set.range k := by
-    have h_jump_ne :
-        jump (decompRep r A) (IsScalarTower.toAlgHom ℤ_[ℓ] (PadicAlgCl ℓ) ℂ_[ℓ]) (e i) ≠ 0 := by
-      refine h_jump (L := chart) (g := 1) (fun _ ↦ rfl) (e i) ?_
-      -- The embedding that `chart` induces through `g = 1` is the one of `ε`.
-      convert Multiset.count_ne_zero.mpr (he_jumps i)
-      ext x
-      simp [chart]
-      rfl -- `chart.e` is `ε` by definition
-    rw [hk (e i), Multiset.count_ne_zero] at h_jump_ne
-    simpa using h_jump_ne
+  have h_weights (i : Fin a) : e i ∈ Set.range k :=
+    mem_range_of_jumpsRelAt h_jump hk (he_jumps i)
   -- Near `1` the entries of `T⁻¹ * r g` are twisted translates of the entries of `T⁻¹`.
   have h_entries : ∀ᶠ g : decompGroup Gal(Ω/E) A in nearOne (decompGroup Gal(Ω/E) A),
       (T⁻¹.val * (r g).val.map (algebraMap ..)).uncurry = fun i : Fin b × Fin b ↦

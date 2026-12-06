@@ -261,17 +261,9 @@ lemma lintegral_boxCutoff_le_of_average [HasPrimitiveRoot5040 E] {X : Type*} [Me
       fun k k' ↦ funext fun v ↦ Subtype.ext <| congrFun (S.ratToInf.map_mul _ _) v
   let ι (u : G) : NumberField.InfinitePlace E → 𝔰.G₁ := fun v ↦ u v
   have ι_mul (k : Γ) (u : G) : ι (i k * u) = S.ratToInf k * ι u := rfl
-  -- Identify the rational subgroup with its image at infinity. A single infinite place
-  -- determines every rational matrix entry, since the basis rescaling factors are nonzero.
-  have i_injective : Function.Injective i := by
-    intro k l h
-    let v : NumberField.InfinitePlace E := Classical.choice inferInstance
-    ext r j
-    have h_entry := congrArg (fun u : G ↦ (u v).val.val.val r j) h
-    change (S.ratToInf k v).val r j = (S.ratToInf l v).val r j at h_entry
-    rw [ratToInf_apply, ratToInf_apply] at h_entry
-    exact (Φ v).injective (mul_right_cancel₀ (div_ne_zero (S.basisScale_ne_zero v j)
-      (S.basisScale_ne_zero v r)) h_entry)
+  -- The inclusion into the full group recovers the rational image at infinity.
+  have i_injective : Function.Injective i := fun k l h ↦
+    Subtype.ext <| Subtype.ext <| S.ratToInf_injective (congrArg ι h)
   -- The `p`-weighted integral over an orbit is bounded by averaging over the translations `s x`.
   have h_orbit (a : NumberField.InfinitePlace E → 𝔰.G₁) (ha : a ∈ S.boxedPoints) :
       ∫⁻ u, p (ι u * a) * F (ι u * a) ∂ν ≤ ∫⁻ u, C * p (ι u * a) ∂ν := by

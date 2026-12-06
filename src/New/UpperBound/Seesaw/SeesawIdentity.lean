@@ -559,6 +559,29 @@ lemma isInvariant_seesawDatum : (seesawDatum ϑ).IsInvariant ϑ := by
     simp (disch := lia) only [doubleLiftEvalY, dite_eq_left, dite_eq_right, h_lower, h_top, hb_top]
     exact DoubleLiftData.finEval_arrowProduct_equivariant _ _ _ (map_one _) _ _
 
+/-- For each archimedean tuple `ξ`, the top unfolded stage `unfoldStage` at `D.lastGrading` is the
+coefficient at some linear form `l` of the chain of `ϱ + 1` double lifts, evaluated on the block
+embedding `(k, 1)` whenever `y (2 * D.ϱ + 2) = 1`. -/
+private lemma exists_unfoldStage_lastGrading_eq_algFormCoeff
+    (t : (WeylIndex (D.X 0) D.columnCount → ℂ) →ₗ[ℂ] ℂ)
+    (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) :
+    ∃ l : (WeylIndex (D.X (2 * D.ϱ + 2)) D.columnCount → ℂ) →ₗ[ℂ] ℂ,
+      ∀ (ϑ : D.TameChar) (φ : D.SourceForm) (y : ∀ i : ℕ, Gf D.E (D.Y i)), y (2 * D.ϱ + 2) = 1 →
+        ∀ k : New.G D.E (1 : D.InitIndex (2 * D.ϱ + 2) → ℤˣ),
+          unfoldStage ϑ t φ ξ y _ le_rfl (D.lastGrading D.m_eq_two_mul_varrho_add_two)
+              ((D.lastGrading D.m_eq_two_mul_varrho_add_two).inclX k) =
+            algFormCoeff 1 l (doubleLiftChain (D.liftKernel ϑ) (evaluatedDatum ϑ y) (D.ϱ + 1) φ)
+              (.blockEmb (e := .refl (D.InitIndex (2 * D.ϱ + 2) ⊕ Unit)) Sum.elim_one_one.symm
+                (k, 1)) := by
+  -- The evaluation `doubleLiftEvalY` of the double lift `i = ϱ` is by definition that of the last
+  -- pair.
+  obtain ⟨l, hl⟩ := exists_unfoldStage_eq_algFormCoeff t ξ D.ϱ (by omega) _
+    (hR := (dite_eq_right (lt_irrefl D.ϱ)).trans (dite_eq_left rfl)) (x := 1)
+  refine ⟨l, fun ϑ φ y hy k ↦ ?_⟩
+  have h_eq := hl ϑ φ y k
+  rw [hy, Prod.mk_one_one, mul_one] at h_eq
+  exact h_eq
+
 /-- Fix an archimedean point `g` of `U(Y_0)` and a linear form `t`, and let `m = 2 ϱ + 2`. There is
 a number `c₀` such that, for every tame character `ϑ` and every ramified source form `φ` on `X_0`,
 the `m` lifts along `Y_0, …, Y_m` take the Poincaré series `D.poincareAt g t φ` to `c₀` times the
@@ -573,23 +596,7 @@ lemma exists_lowerChainUpTo_poincareAt_eq (t : (WeylIndex (D.X 0) D.columnCount 
   choose c integral_top using exists_integral_eq_mul_inner_restrictToFormY hm
   -- The top function is the coefficient at `l ξ` of the chain of `ϱ + 1` double lifts, on the block
   -- embedding of `exists_integral_eq_mul_inner_restrictToFormY`.
-  have h_top_coeff (ξ : ∀ i : ℕ, GInf D.E (D.signsY i)) :
-      ∃ l : (WeylIndex (D.X (2 * D.ϱ + 2)) D.columnCount → ℂ) →ₗ[ℂ] ℂ,
-        ∀ (ϑ : D.TameChar) (φ : D.SourceForm) (y : ∀ i : ℕ, Gf D.E (D.Y i)), y (2 * D.ϱ + 2) = 1 →
-          ∀ k : New.G D.E (1 : D.InitIndex (2 * D.ϱ + 2) → ℤˣ),
-            unfoldStage ϑ t φ ξ y _ le_rfl (D.lastGrading hm) ((D.lastGrading hm).inclX k) =
-              algFormCoeff 1 l (doubleLiftChain (D.liftKernel ϑ) (evaluatedDatum ϑ y) (D.ϱ + 1) φ)
-                (.blockEmb (e := .refl (D.InitIndex (2 * D.ϱ + 2) ⊕ Unit)) Sum.elim_one_one.symm
-                  (k, 1)) := by
-    -- The evaluation `doubleLiftEvalY` of the double lift `i = ϱ` is by definition that of the last
-    -- pair.
-    obtain ⟨l, hl⟩ := exists_unfoldStage_eq_algFormCoeff t ξ D.ϱ (by omega) _
-      (hR := (dite_eq_right (lt_irrefl D.ϱ)).trans (dite_eq_left rfl)) (x := 1)
-    refine ⟨l, fun ϑ φ y hy k ↦ ?_⟩
-    have h_eq := hl ϑ φ y k
-    rw [hy, Prod.mk_one_one, mul_one] at h_eq
-    exact h_eq
-  choose l h_stage using h_top_coeff
+  choose l h_stage using exists_unfoldStage_lastGrading_eq_algFormCoeff (D := D) t
   obtain ⟨c₀, h_sum⟩ :=
     exists_integral_mul_lowerChainUpTo_eq_cutSum t g _ le_rfl (D.lastGrading hm) (by omega) (c ∘ l)
   -- Pair both sides with an arbitrary form `x` on `Y_m`; equality of these pairings
