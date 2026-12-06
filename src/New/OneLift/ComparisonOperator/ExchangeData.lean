@@ -779,29 +779,28 @@ private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n
   rw [weight_eq, aeval_monomial, aeval_monomial, hδ, hδ]
   simpa [borelMul, mul_pow] using mul_comm _ _
 
-/-- Over a field `R` of characteristic zero, every family `g : D.Φ → GL n R` whose columns `e` are
-those of the identity fixes the coefficient vector `(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ`
-under `weylRep`, when `δ` is supported on variables in column `0` and rows `e`. -/
-private lemma New.Rows.weylRep_coeff_nablaBasis_eq_self {P : Parameters} {D : Data P} {n R : Type}
-    [Fintype n] [DecidableEq n] [Field R] [CharZero R] (X : LValueData D.E n) {r : ℕ}
-    (e : Fin r ↪ n) {α : D.Φ × Fin r × Unit →₀ ℕ} {δ : (Σ _ : D.Φ, n) × ℕ →₀ ℕ}
-    (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : D.Φ, n) × ℕ → ℕ → M),
+/-- Over a field `R` of characteristic zero, every family of matrices `g : Φ → Matrix n n R` whose
+columns `e` are those of the identity fixes the integer coefficient vector
+`(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ` (cast to `R`) under `schur κ g`, when `δ` is supported
+on variables in column `0` and rows `e`. -/
+private lemma New.Rows.schur_mulVec_int_coeff_nablaBasis {Φ n R : Type} [Fintype Φ] [DecidableEq Φ]
+    [Fintype n] [DecidableEq n] [Field R] [CharZero R] {r : ℕ} (e : Fin r ↪ n)
+    {α : Φ × Fin r × Unit →₀ ℕ} {δ : (Σ _ : Φ, n) × ℕ →₀ ℕ}
+    (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : Φ, n) × ℕ → ℕ → M),
       δ.prod f = α.prod fun c k ↦ f (⟨c.1, e c.2.1⟩, 0) k)
-    {g : D.Φ → GL n R}
-    (hg : ∀ (τ : D.Φ) (a : Fin r) (b : n), (g τ).val b (e a) = if b = e a then 1 else 0) :
-    let κ : D.Φ → ℕ → ℕ := mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus
-    weylRep κ X.descentPair.detExp g *ᵥ
+    {κ : Φ → ℕ → ℕ} {g : Φ → Matrix n n R}
+    (hg : ∀ (τ : Φ) (a : Fin r) (b : n), g τ b (e a) = if b = e a then 1 else 0) :
+    schur κ g *ᵥ
         ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
       ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) := by
-  intro κ
-  -- the transpose of `g` fixes the monomial, and `X.descentPair.detExp` vanishes
-  have fixed : rowSubst (fun τ ↦ (g τ).val.transpose) (monomial δ 1) = monomial δ (1 : R) := by
+  -- the transpose of `g` fixes the monomial
+  have fixed : rowSubst (fun τ ↦ (g τ)ᵀ) (monomial δ 1) = monomial δ (1 : R) := by
     simp [monomial_eq, hδ, rowSubst, hg]
   have cast_eq : (Int.cast ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
       (·.coeff δ) ∘ nablaBasis R (fun _ ↦ n) κ :=
     funext fun i ↦ by simp only [comp_def, ← map_nablaBasis (Int.castRingHom R), coeff_map,
       eq_intCast]
-  simpa [cast_eq, weylRep] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
+  simpa [cast_eq] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
 
 /-- Let `X` be lift data from `U(1)` to a definite unitary group with index set `n`. They give a
 natural number `X.rowLength τ` for each infinite place `τ`, and the weight of the lift at `τ` is the
@@ -834,19 +833,20 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
     (Finsupp.prod_mapDomain_index_inj hι).trans <|
       Finsupp.prod_mapDomain_index_inj (injective_id.prodMap (e.injective.prodMap injective_id))
   let κ : D.Φ → ℕ → ℕ := mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus
-  refine ⟨(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ, ?_,
-    fun hg ↦ weylRep_coeff_nablaBasis_eq_self X e prod_δ hg⟩
-  -- the variables lie in column `0` and the degree at `τ` is `X.rowLength τ`, so the monomial is
-  -- semi-invariant
-  have mem : monomial δ (1 : ℂ) ∈ nablaFamily ℂ (fun _ ↦ n) κ :=
-    monomial_mem_nablaFamily X e hα prod_δ
-  have star_eq (v : WeylIndex n κ → ℤ) : star (Int.cast ∘ v) = (Int.cast ∘ v : _ → ℂ) := by
-    ext; simp
-  -- `fockPoly` is determined by `toPoly` through the injective renaming `ι`
-  apply rename_injective ι hι
-  rw [← X.toPoly_eq_rename_fockPoly, star_eq, toPoly_coeff_nablaBasis mem, prod_δ, map_smul,
-    rename_monomial, rename_monomial]
-  simp [κ, δ, X.hookNumber_eq_prod_factorial]
+  refine ⟨(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ, ?_, fun {R _ _ g} hg ↦ ?_⟩
+  · -- the variables lie in column `0` and the degree at `τ` is `X.rowLength τ`, so the monomial is
+    -- semi-invariant
+    have mem : monomial δ (1 : ℂ) ∈ nablaFamily ℂ (fun _ ↦ n) κ :=
+      monomial_mem_nablaFamily X e hα prod_δ
+    have star_eq (v : WeylIndex n κ → ℤ) : star (Int.cast ∘ v) = (Int.cast ∘ v : _ → ℂ) := by
+      ext; simp
+    -- `fockPoly` is determined by `toPoly` through the injective renaming `ι`
+    apply rename_injective ι hι
+    rw [← X.toPoly_eq_rename_fockPoly, star_eq, toPoly_coeff_nablaBasis mem, prod_δ, map_smul,
+      rename_monomial, rename_monomial]
+    simp [κ, δ, X.hookNumber_eq_prod_factorial]
+  · -- `X.descentPair.detExp` vanishes, so `weylRep` reduces to `schur`
+    simpa [weylRep] using schur_mulVec_int_coeff_nablaBasis e prod_δ (κ := κ) hg
 
 end MonomialCoefficientVector
 
