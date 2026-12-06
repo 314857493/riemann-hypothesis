@@ -361,6 +361,8 @@ lemma finVac_add {y : ι → 𝔸f E} (x : ι → 𝔸f E) (hy : y ∈ stdLattic
   · have h_add : x + y ∉ stdLattice E ι := mt (add_mem_cancel_right hy).1 hx
     rw [finVac_of_notMem hx, finVac_of_notMem h_add, zero_mul, zero_mul]
 
+/-- On `stdLattice E ι`, `semichar y` squares to `1` (taking values `±1`), deduced from
+`finVac_add (-y) hy` using `β y y = 1`. -/
 lemma semichar_mul_self {y : ι → 𝔸f E} (hy : y ∈ stdLattice E ι) :
     semichar y * semichar y = 1 := by
   -- This is `finVac_add` for `-y` and `y`, as `β y y = 1`.
