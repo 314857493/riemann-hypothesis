@@ -59,6 +59,29 @@ open Patching Subgroup Representation MonoidAlgebra Gf stdLevel Set Matrix Polyn
 variable {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
   {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
 
+/-- If `Q` is auxiliary for `badPlaces D ℓ`, every `U k` avoids `badPlaces D ℓ`, and `v` avoids
+`(Q.conjClosure ∪ (range U).conjClosure) \ (placesDividing D.E ℓ ∪ placesAboveM D)`, then `v`
+avoids `Q.conjClosure ∪ (range U).conjClosure` altogether. -/
+private lemma notMem_conjClosure_union_of_notMem_diff {Q : Finset (FinPlace D.E)}
+    (hQ : IsAuxiliary (badPlaces D ℓ) Q) {K : Type} {U : K → FinPlace D.E}
+    (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
+    (h_exc : v ∉ ((Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
+      (placesDividing D.E ℓ ∪ placesAboveM D)) :
+    v ∉ (Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
+  intro h_mem
+  -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
+  have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
+    by_contra h_not
+    exact h_exc ⟨h_mem, h_not⟩
+  have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
+  have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
+    (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
+  obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
+  · exact (hQ v hv_mem).left hv_bad
+  · exact (hQ (star v) h_star_mem).left h_star_bad
+  · exact hU k hv_bad
+  · exact hU k (by rwa [hk])
+
 /-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `ϑ.Q` be auxiliary: its places have
 prime norm, neither they nor their conjugates are bad, and the conjugates are not in `ϑ.Q`. Let `U`
 be a family of places that are not bad. Suppose that neither `v` nor its conjugate is a chosen
@@ -78,20 +101,8 @@ lemma notMem_and_star_notMem_range_union_places {O : DescentPair D.E r n} {ϑ : 
     exact Subtype.range_coe
   have h_places : O.places = range O.chosenPlace ∪ range O.twistPlace := Sum.elim_range ..
   -- `ϑ.Q` and `range U` avoid the bad places, so `v` and its conjugate avoid both.
-  have h_off : v ∉ (ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
-    intro h_mem
-    -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
-    have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
-      by_contra h_not
-      exact h_exc ⟨h_mem, h_not⟩
-    have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
-    have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
-      (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
-    obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
-    · exact (hQ v hv_mem).left hv_bad
-    · exact (hQ (star v) h_star_mem).left h_star_bad
-    · exact hU k hv_bad
-    · exact hU k (by rwa [hk])
+  have h_off : v ∉ (ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure :=
+    notMem_conjClosure_union_of_notMem_diff hQ hU h_exc
   simp only [h_places, h_range, mem_union, mem_preimage, not_or] at h_off h_chosen ⊢
   exact ⟨⟨h_off.2.1, h_chosen.1, h_off.1.1⟩, h_off.2.2, h_chosen.2, h_off.1.2⟩
 
