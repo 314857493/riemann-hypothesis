@@ -990,13 +990,14 @@ coordinates of b_i(z y) in the family b_j(y)·det(y)^d. Let q : σ ≃ m be a bi
 bijection φ from these basis indices to the exponents of degree a in σ (`New.Monomials`) such that,
 for all complex c and square z, c^a·S_k(z)_{ij} is the (φ j, φ i) entry of the a-th symmetric power
 `New.symPowMatrix` of c·zᵀ reindexed along q. -/
-lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
+lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
     (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
     ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
       ∀ (c : ℂ) (z : Matrix m m ℂ) (i j : WeylIndexFamily (fun _ : Unit ↦ m) fun _ : Unit ↦ k),
         c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
           symPowMatrix a (c • zᵀ.submatrix q q) (φ j) (φ i) := by
+  classical
   -- In this basis `schur` is the matrix of a linear substitution on forms of degree `a`.
   have h_size : ∑ h ∈ range (card m), h * k h = a := by grind [sum_eq_ite 1]
   obtain ⟨φ, hφ⟩ :
