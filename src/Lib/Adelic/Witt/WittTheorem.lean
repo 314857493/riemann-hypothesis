@@ -408,10 +408,12 @@ lemma witt_Ô_of_orthonormal [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E
     ⟨h_int, Zᴴ, fun i j ↦ star_mem_Ô (h_int j i), h_gram⟩
   exact witt_Ô (h_prim hX_int hX_gram) (h_prim hY_int hY_gram) (hX_gram.trans hY_gram.symm)
 
+omit [DecidableEq k] in
 /-- Integral columns of a finite adelic unitary matrix extend to an integral unitary matrix. -/
 lemma exists_stdLevel_eq_columns [HasPrimitiveRoot5040 E] (g : Gf E n) (f : k ↪ n)
     (h : ∀ i j, g.val.val i (f j) ∈ Ô E) :
     ∃ d ∈ stdLevel E n, ∀ i j, d.val.val i (f j) = g.val.val i (f j) := by
+  classical
   let X := inclMatrix (𝔸f E) f
   have hX : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1 := by
     simp [X, inclMatrix, Matrix.mul_apply, ← Matrix.ext_iff, Matrix.one_apply]
