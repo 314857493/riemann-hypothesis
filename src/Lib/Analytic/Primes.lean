@@ -305,9 +305,11 @@ private lemma New.summable_norm_term_nonprimeVonMangoldt :
   · simp [hn]
   simp [nonprimeVonMangoldt, hn, apply_ite, abs_of_nonneg vonMangoldt_nonneg]
 
-/-- If the window `[U, U + X ^ 2]` contains no prime `p ≡ 1 [MOD q]`, and on the disc `‖z‖ ≤ X⁻¹`
-every `entireL χ (1 + z)` is nonzero with `‖logDeriv (entireL χ) (1 + z)‖ ≤ X`, then Newman's
-maximum-modulus bound forces `e ^ (X / 4) / e ^ 2 / φ(q) ≤ 3 * U`. -/
+/-- Let `0 < X`, `200 ≤ X`, `X ^ 2 ≤ U`, and `C ≤ X`, where `C` is the absolute sum of the
+Dirichlet series of `nonprimeVonMangoldt` at `1 + -4⁻¹ = 3 / 4`. If the window `[U, U + X ^ 2]`
+contains no prime `p ≡ 1 [MOD q]`, and on the disc `‖z‖ ≤ X⁻¹` every `entireL χ (1 + z)` is nonzero
+with `‖logDeriv (entireL χ) (1 + z)‖ ≤ X`, then Newman's maximum-modulus bound forces
+`e ^ (X / 4) / e ^ 2 / φ(q) ≤ 3 * U`. -/
 private lemma New.rexp_div_totient_le_of_no_prime {q : ℕ} [NeZero q] {X U C : ℝ}
     (hX : 0 < X) (hX200 : 200 ≤ X) (hWU : X ^ 2 ≤ U)
     (hC : HasSum (fun n ↦ ‖term nonprimeVonMangoldt (1 + -4⁻¹) n‖) C) (hXC : C ≤ X)
@@ -315,16 +317,18 @@ private lemma New.rexp_div_totient_le_of_no_prime {q : ℕ} [NeZero q] {X U C : 
       entireL χ (1 + z) ≠ 0 ∧ ‖logDeriv (entireL χ) (1 + z)‖ ≤ X)
     (h_none : ∀ p : ℕ, p.Prime → (p : ZMod q) = 1 → Real.log p ∉ Set.Icc U (U + X ^ 2)) :
     rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U := by
+  let a (n : ℕ) : ℂ := residueClass (1 : ZMod q) n
   let F (z : ℂ) : ℂ :=
     (1 - z * ∑ χ : DirichletCharacter ℂ q, logDeriv (entireL χ) (1 + z)) / q.totient
+  have h_series (z : ℂ) (hz : 0 < z.re) : LSeriesHasSum a (1 + z) (F z / z) :=
+    hasSum_residueClass_one q hz
   -- For `‖z‖ ≤ 1 / X` each `z * logDeriv (entireL χ)` has norm at most `1`, so `‖F‖ ≤ 2`.
   have hF (z : ℂ) (hz : ‖z‖ ≤ X⁻¹) : ‖F z‖ ≤ 2 := norm_one_sub_mul_sum_div_totient_le fun χ ↦ by
     grw [norm_mul, hz, (h_disc hz χ).2, inv_mul_cancel₀ hX.ne']
   -- The maximum modulus principle bounds the value at zero by the bound on the circle.
   have h_bound := norm_apply_zero_mul_rexp_le_of_norm_le (B := 3 * U) hX
     (analyticOnNhd_sub_mul_sum_term q ⌈U.exp⌉₊ fun z hz χ ↦ (h_disc hz χ).1)
-    fun z hz ↦ norm_sub_mul_sum_term_le (residueClass_nonneg _)
-      (fun _ hz' ↦ hasSum_residueClass_one q hz') hF hC hXC hX200 hWU
+    fun z hz ↦ norm_sub_mul_sum_term_le (residueClass_nonneg _) h_series hF hC hXC hX200 hWU
       (fun n hn ↦ by
         -- In the window no `n ≡ 1` is prime, so `Λ` on the class is at most `Λ` on the
         -- non-primes.
