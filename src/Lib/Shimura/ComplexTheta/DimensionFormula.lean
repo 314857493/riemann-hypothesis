@@ -391,7 +391,7 @@ private lemma IsAppellHumbert.quotMean_pairingIntegrand_eq_zero {n : ℕ}
     (b : V) (a : B.dualLattice) :
     quotMean L.toAddSubgroup (fun x ↦ 𝐞 (B.riemannForm x a) * pairingIntegrand t s b x) = 0 := by
   -- The chosen representative of the class of `a` is `a + l` with `l ∈ L`.
-  obtain ⟨⟨l, hl : (l : V) ∈ L⟩, out_eq⟩ := mk_out_eq_add (L.submoduleOf _).toAddSubgroup a
+  obtain ⟨⟨l, hl : (l : V) ∈ L⟩, out_eq⟩ := mk_out_eq_add B.latticeInDual a
   have inner_zero : pairingMean (thetaShiftEnd (a + l) ∘ s) t 0 = 0 := by
     rw [← out_eq]
     exact ht _
