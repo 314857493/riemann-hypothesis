@@ -340,6 +340,8 @@ lemma deriv_derivWeierstrassP_eq_sumInvPow (hu : u ∉ L.lattice) :
 lemma weierstrassP_congr (h_sub : u₁ - u₂ ∈ L.lattice) : ℘[L] u₁ = ℘[L] u₂ := by
   simpa only [add_sub_cancel] using L.weierstrassP_add_coe u₂ ⟨u₁ - u₂, h_sub⟩
 
+/-- Lattice-periodicity of the normalized discriminant `s(u) = 288 ℘(u)² / ℘''(u) - 64`;
+`u₁ ∉ L.lattice` ensures `u₂` is also off the lattice so `℘''(u)` is defined. -/
 lemma scaledDisc_congr (hu₁ : u₁ ∉ L.lattice) (h_sub : u₁ - u₂ ∈ L.lattice) :
     L.scaledDisc u₁ = L.scaledDisc u₂ := by
   have hu₂ : u₂ ∉ L.lattice := fun h ↦ hu₁ (by simpa using add_mem h_sub h)
@@ -569,6 +571,8 @@ lemma one_sub_eq_quadGen_or_conj (hb : b = quadGen d ∨ b = conj (quadGen d)) :
 
 variable [PrimeSevenModEight d]
 
+/-- Integrality of `ω = (1 + √-d)/2` and `ω̄` in `quadInt d`, used to show that `ω t`
+and `ω̄ t` remain 2-torsion points of a CM lattice. -/
 lemma mem_quadInt_of_eq_quadGen_or_conj (hb : b = quadGen d ∨ b = conj (quadGen d)) :
     b ∈ quadInt d := by
   obtain rfl | rfl := hb
