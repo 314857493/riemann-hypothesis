@@ -307,10 +307,8 @@ lemma genIndex_piN_eq_pow [HasPrimitiveRoot5040 E] (S : Filling E 𝔰) :
 
 /-- A vector lies in `d Ô ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
 lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E} :
-    v ∈ d • intVectors (Ô E) ι ↔ d⁻¹ • v ∈ intVectors (Ô E) ι := by
-  refine ⟨?_, fun hv ↦ ⟨d⁻¹ • v, hv, smul_inv_smul d v⟩⟩
-  rintro ⟨w, hw : w ∈ intVectors (Ô E) ι, rfl⟩
-  simpa [inv_smul_smul, ← Units.smul_def] using hw
+    v ∈ d • intVectors (Ô E) ι ↔ d⁻¹ • v ∈ intVectors (Ô E) ι :=
+  Set.mem_smul_set_iff_inv_smul_mem (a := d) (x := v) (A := (intVectors (Ô E) ι : Set _))
 
 /-- Let `U` be invertible with `U` and `U⁻¹` integral, and let `m` be its first `r` columns
 `firstCols e U`. Two forms `v`, `w` are congruent modulo `d` if their values on the other columns
