@@ -741,6 +741,34 @@ lemma exists_stdClassSum_eq_of_exchange (f : p ⊕ l ≃ b) (V' : Space E b (blo
   rw [hL, Prod.mk_one_one, mul_one] at h_match
   exact h_match
 
+/-- Untwisting an exchange identity by a character `α`: if `c'` times the class sum for
+`modKernelStdSpace W (μ * α) 1` equals `c` times the integral for `modKernel V' W (μ * α) (μ * α)`,
+then twisting the character `μ` by `α` pulls out `α (det h)` on the left and `α (det g) / α (det x)`
+on the right. -/
+private lemma stdClassSum_mul_det_eq_mul_integral_modKernel {s : n → ℤˣ} {s' : b → ℤˣ}
+    (W : Space E n s) (V' : Space E b s') (μ α : AutChar E) (𝔪 : Modulus E) (c' c : ℂ)
+    (Φ : Matrix a n 𝔪.ResidueRing → ℂ) (Ψ : Matrix n b 𝔪.ResidueRing → ℂ)
+    (P : MvPolynomial (InfinitePlace E × a × n) ℂ) (Q : MvPolynomial (InfinitePlace E × n × b) ℂ)
+    (g : G E s)
+    (h_eq : c' * stdClassSum (stdLevel E a) (fun h : Gf E a ↦
+        modKernelStdSpace W (μ * α) 1 𝔪 Φ P g h) =
+      c * ∫ x : G E s', modKernel V' W (μ * α) (μ * α) 𝔪 Ψ Q x g ∂V'.quotMeasure) :
+    c' * stdClassSum (stdLevel E a) (fun h : Gf E a ↦
+        α.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W μ 1 𝔪 Φ P g h) =
+      c * α.val g.det *
+        ∫ x : G E s', (α.val x.det : ℂ)⁻¹ * modKernel V' W μ μ 𝔪 Ψ Q x g ∂V'.quotMeasure := by
+  -- Twisting the characters by `α` multiplies the kernels by values of `α`.
+  have h_left (h : Gf E a) :
+      α.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W μ 1 𝔪 Φ P g h =
+        modKernelStdSpace W (μ * α) 1 𝔪 Φ P g h := by
+    simpa using (modKernel_twist W (stdSpace E a) μ 1 𝔪 α 1 Φ P g (1, h)).symm
+  have h_right (x : G E s') :
+      α.val g.det * ((α.val x.det : ℂ)⁻¹ * modKernel V' W μ μ 𝔪 Ψ Q x g) =
+        modKernel V' W (μ * α) (μ * α) 𝔪 Ψ Q x g := by
+    rw [modKernel_twist, div_eq_mul_inv, mul_assoc]
+  rw [mul_assoc c, ← integral_const_mul]
+  simpa only [h_left, h_right] using h_eq
+
 /-- Explicit exchange of theta kernels. Index types stand for their cardinalities. Let `W` of rank
 `n` and `V'` of rank `b` both have `l` negative signs (`j : m ⊕ l ≃ n` and `f : p ⊕ l ≃ b` split
 their bases by sign), let `I_a` be the positive definite standard space, and let `n = b + a` (by
@@ -825,18 +853,9 @@ theorem exists_stdClassSum_eq_mul_integral_modKernel (j : m ⊕ l ≃ n) (W : Sp
         c * ∫ x : G E (blockSigns f), modKernel V' W γ γ 𝔪 Ψ Q₀ x y ∂V'.quotMeasure := by
     simpa only [h_rank, modKernel] using hc 1 γ h_split Φ Ψ h_matched y
   -- Twisting the standard characters by `α` multiplies the kernels by values of `α`.
-  have h_left (Q : MvPolynomial (InfinitePlace E × a × n) ℂ) (h : Gf E a) :
-      α.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W (upsilonU1 ^ card l) 1 𝔪 Φ Q g h =
-        modKernelStdSpace W γ 1 𝔪 Φ Q g h := by
-    simpa using (modKernel_twist W (stdSpace E a) (upsilonU1 ^ card l) 1 𝔪 α 1 Φ Q g (1, h)).symm
-  have h_right (Q : MvPolynomial (InfinitePlace E × n × b) ℂ) (x : G E (blockSigns f)) :
-      α.val g.det * ((α.val x.det : ℂ)⁻¹ *
-          modKernel V' W (upsilonU1 ^ card l) (upsilonU1 ^ card l) 𝔪 Ψ Q x g) =
-        modKernel V' W γ γ 𝔪 Ψ Q x g := by
-    rw [modKernel_twist, div_eq_mul_inv, mul_assoc]
-  rw [mul_assoc c, ← integral_const_mul]
-  simp only [h_left, h_right]
-  exact hc' h_tame h_matched c h_exchange η g
+  exact stdClassSum_mul_det_eq_mul_integral_modKernel W V' (upsilonU1 ^ card l) α 𝔪 c' c Φ Ψ
+    (renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)) (matchedPoly f j η) g
+    (hc' h_tame h_matched c h_exchange η g)
 
 /-- Index types stand for their cardinalities. Let `W` of rank `n` and `V'` of rank `b` both have
 `l` negative signs, let `I_a` be the positive definite standard space, and let `n = b + a` (by `σ`),
