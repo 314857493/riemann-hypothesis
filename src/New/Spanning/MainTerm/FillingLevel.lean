@@ -333,7 +333,7 @@ lemma exists_isAddHaarMeasure_skewAdjoint [WeilData E] [T.StarStable] {i τ : Lo
 
 open Classical in
 /-- The indicator function of the integers `O` at `T`. -/
-private noncomputable abbrev indicator_O [WeilData E] : LocProd T → ℝ :=
+private noncomputable abbrev indicator_O : LocProd T → ℝ :=
   (O : Subring (LocProd T)).carrier.indicator 1
 
 /-- If the integers `O` at `T` are self-dual for the character `ψ`, then `indicator_O` is

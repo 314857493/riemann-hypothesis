@@ -235,17 +235,15 @@ variable (F b n) in
 /-- A linear functional on all functions on `GL b F`, chosen from
 `exists_linearMap_eq_sum_and_isCommonCosetRep`. It extends the finite sum of the values at the
 chosen matrices `commonCosetRep F b n q` (`commonCosetSum_eq_sum`). -/
-def commonCosetSum [DecidableEq n] : (GL b F → ℂ) →ₗ[ℂ] ℂ :=
+def commonCosetSum : (GL b F → ℂ) →ₗ[ℂ] ℂ :=
   (exists_linearMap_eq_sum_and_isCommonCosetRep (F := F) (b := b) (n := n)).choose
 
 variable (F b n) in
 /-- The family `r` of matrices indexed by `GL_b(F)/GL_b(O)` chosen together with `commonCosetSum`.
 For every `y` with a left inverse, exactly one index `q` makes `y * r q` primitive, and exactly
 one makes `y * (r q)⁻¹` primitive (`isCommonCosetRep_commonCosetRep`). -/
-def commonCosetRep [DecidableEq n] : GL b F ⧸ intGL b O → GL b F :=
+def commonCosetRep : GL b F ⧸ intGL b O → GL b F :=
   (exists_linearMap_eq_sum_and_isCommonCosetRep (F := F) (b := b) (n := n)).choose_spec.choose
-
-variable [DecidableEq n]
 
 /-- `commonCosetSum f` is the sum of the values of `f` at the chosen matrices, when the nonzero
 values are indexed by a finite set `t` of cosets. -/
@@ -290,6 +288,8 @@ lemma localSection_eq_sum (χ : MulChar F ℂ) (y : Matrix n b F) (Ψ : Matrix n
       ∑ q ∈ t, χ (commonCosetRep F b n q).val.det * Ψ (y * (commonCosetRep F b n q).val) :=
   commonCosetSum_eq_sum (fun g : GL b F ↦ χ g.val.det * Ψ (y * g.val)) t fun q hq ↦
     ht q (right_ne_zero_of_mul hq)
+
+variable [DecidableEq n]
 
 /-- Same-section pairs (compare matched functions, `AreMatched`): pairs `(Φ, Ψ)` of
 Schwartz–Bruhat functions, on the matrices `x` such that `xᵀ` has a left inverse and on the matrices
@@ -344,6 +344,7 @@ lemma sameSectionPairs.translate_mem (χ : MulChar F ℂ) (e : b ⊕ a ≃ n)
       _ = χ k.val.det * localSection χ (firstCols e k) fun y ↦ Ψ (g⁻¹.val * y) := by
         simp [← mul_firstCols, localSection, Pi.mul_def, Matrix.mul_assoc]
 
+omit [DecidableEq n] in
 /-- Let `y` have a left inverse. There is `g` in `GL b F` such that `y * g` is primitive and, for
 every `Ψ` that vanishes off the primitive matrices, the section of `Ψ` at `y` is the one term
 `χ (det g) * Ψ (y * g)`. -/
@@ -418,6 +419,7 @@ lemma exists_eq_invLastRows_iff_isPrimitiveMatrix (e : b ⊕ a ≃ n) (x : Matri
     (∃ k ∈ intGL n O, x = invLastRows e k) ↔ IsPrimitiveMatrix O xᵀ :=
   (exists_invLastRows_iff_transpose e).trans (isValuationPair.exists_firstCols_iff _)
 
+omit [DecidableEq n] in
 /-- Let `Φ` be locally constant with compact support in the `x` such that `xᵀ` has a left inverse.
 There is a finite set `t` of cosets `q` in `GL_a(F)/GL_a(O)` such that each `x` in the support has
 `xᵀ * (commonCosetRep F a n q)⁻¹` primitive for some `q ∈ t`. -/
@@ -443,6 +445,7 @@ private abbrev primitivePiece (Φ : Matrix a n F → ℂ) (q : GL a F ⧸ intGL 
   open Classical in
   if IsPrimitiveMatrix O (xᵀ * (commonCosetRep F a n q).val⁻¹) then Φ x else 0
 
+omit [DecidableEq n] in
 /-- A Schwartz–Bruhat function `Φ` supported on matrices with left-invertible transpose splits into
 finitely many pieces `primitivePiece Φ q`, each in the same Schwartz–Bruhat space, and the local
 section of `y ↦ Φ yᵀ` at any primitive `xᵀ` is the corresponding finite sum over the same cosets. -/
@@ -541,7 +544,7 @@ matrices `invLastRows e k` and `firstCols e k` respectively, and `Φ (invLastRow
 Ψ (firstCols e k)` for `k` in `intGL n O`. Let `i` be in `intGL n O` and `j` in `GL n R`. Suppose
 `invLastRows e j = invLastRows e i`. Suppose also that `firstCols e j`, the columns of `j` in the
 block `b`, is primitive. Then `Φ (invLastRows e j) = χ (det j) * Ψ (firstCols e j)`. -/
-lemma apply_invLastRows_eq_of_isPrimitiveMatrix {R a b n : Type} [CommRing R] [Fintype a]
+lemma apply_invLastRows_eq_of_isPrimitiveMatrix {R a b n : Type} [CommRing R]
     [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n] {O : Subring R} {e : b ⊕ a ≃ n}
     {χ : MulChar R ℂ} {Φ : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ} (hΦΨ : AreMatched O e χ Φ Ψ)
     {i j : GL n R} (hi : i ∈ intGL n O) (h_rows : invLastRows e j = invLastRows e i)
