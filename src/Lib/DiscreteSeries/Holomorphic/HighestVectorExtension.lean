@@ -555,7 +555,7 @@ theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb 
     exact h.val.isUnit.mul_left_cancel h_eq
   have ht : IsBorelMatrix o t := by
     have h_prod := hb.mul hb'.inv
-    rwa [Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hb'.2), Matrix.mul_one] at h_prod
+    rwa [mul_nonsing_inv_cancel_right _ _ (isUnit_iff_ne_zero.2 hb'.2)] at h_prod
   have char_mul : diagChar u (t * b') = diagChar u b' * diagChar u t := by
     rw [diagChar, diagChar, diagChar, mul_comm]
     exact (Finset.prod_congr rfl fun _ _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
@@ -898,8 +898,7 @@ private lemma apply_isCircleFactorization_on_circle (ho : o.Injective) {u : Φ �
       blockDiagAlg.inv_mem (mul_mem (diagonal_mem_blockDiagAlg _) (h_factor τ).mem_blockDiagAlg)⟩
   have A_eq (τ : Φ) : (dg τ : Matrix n n ℂ) * (db τ)⁻¹ = A τ s := by
     have dg_eq : (dg τ : Matrix n n ℂ) = A τ s * db τ := (h_factor τ).diagonal_mul_eq s
-    rw [dg_eq, Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (db_tri τ).2),
-      Matrix.mul_one]
+    rw [dg_eq, mul_nonsing_inv_cancel_right _ _ (isUnit_iff_ne_zero.2 (db_tri τ).2)]
   have char_inv (τ : Φ) : diagChar (u τ) (db τ)⁻¹ =
       (diagChar (u τ) (b τ))⁻¹ * (∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ := by
     rw [diagChar, diagChar, ← prod_inv_distrib, ← prod_inv_distrib, ← prod_mul_distrib]
