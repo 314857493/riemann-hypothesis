@@ -380,7 +380,7 @@ lemma basicCosetRep_mem_basicDoubleCoset :
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.left
 
 /-- Second defining property of `basicCosetRep U`: its reduction kernel realizes `U`,
-pairing subspaces with double cosets. -/
+pairing subspaces with the cosets `K g` in the double coset. -/
 lemma residueKer_basicCosetRep : residueKer (basicCosetRep U).val = U :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.right
 
