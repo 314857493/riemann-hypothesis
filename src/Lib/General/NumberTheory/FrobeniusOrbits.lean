@@ -140,14 +140,7 @@ lemma New.finite_prime_q_star_eq (E : Type*) [Field E] [NumberField E] [IsCMFiel
     exact IsCMField.complexConj_ne_one E (AlgEquiv.ext fun x ↦ RingHom.congr_fun h_conj x)
   have h_divisors : {w : FinPlace E | y - star y ∈ w.asIdeal}.Finite := by
     simp [← dvd_span_singleton, finite_factors, hy]
-  refine h_divisors.subset fun w ⟨hq_prime, hw⟩ ↦ ?_
-  have : Fact w.q.Prime := ⟨hq_prime⟩
-  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
-    mem_zmultiples_of_prime_card (p := w.q)
-      (by rw [FinPlace.q, absNorm_apply, Submodule.cardQuot_apply]) one_ne_zero
-  have h_mem : y - n ∈ w.asIdeal := Ideal.Quotient.eq.1 (by simp [← hn])
-  have h_star_mem : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
-  simpa using w.asIdeal.sub_mem h_mem h_star_mem
+  exact h_divisors.subset fun w ⟨hq, hw⟩ ↦ w.sub_star_mem_of_prime_norm hq hw y
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E]
   {w : FinPlace E}

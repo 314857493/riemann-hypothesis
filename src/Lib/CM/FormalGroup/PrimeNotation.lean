@@ -377,19 +377,12 @@ lemma QuadField.star_ne_of_chiK_eq_one {d p : ℕ} [PrimeSevenModEight d] [Fact 
     (hp : chiK d p = 1) (w : FinPlace (QuadField d))
     (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) : star w ≠ w := by
   intro h_star
-  -- The residue field has `p` elements, so `betaK d = (1 + √-d) / 2` is congruent to an integer
-  -- `n`. If `w` is its own conjugate, `star (betaK d)` is congruent to `n` too; their difference
-  -- `sqrtNegDInt d = √-d` is then in `w`, so `p ∣ d`.
-  have h_card : Nat.card (𝓞 (QuadField d) ⧸ w.asIdeal) = p :=
-    Ideal.absNorm_eq_natCard w.asIdeal ▸ (q_eq_iff_chiK_ne_neg_one w hw).2 (by simp [hp])
-  obtain ⟨n, hn⟩ :
-      ∃ n : ℤ, n • (1 : 𝓞 (QuadField d) ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal (betaK d) :=
-    mem_zmultiples_of_prime_card h_card one_ne_zero
-  have h_mem : betaK d - n ∈ w.asIdeal := Ideal.Quotient.eq.1 (by rw [← hn, map_intCast, zsmul_one])
-  have h_star_mem : star (betaK d - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [h_star])
+  have hq : w.q = p := (q_eq_iff_chiK_ne_neg_one w hw).2 (by simp [hp])
+  -- Conjugation fixes residues at `w`, so `betaK d - star (betaK d) = √-d` lies in `w`.
+  -- Squaring gives `p ∣ d`.
   have h_sqrt : sqrtNegDInt d ∈ w.asIdeal := by
-    have h_sub : betaK d - n - star (betaK d - n) = sqrtNegDInt d := by simp [star_betaK]; ring
-    simpa only [h_sub] using w.asIdeal.sub_mem h_mem h_star_mem
+    simpa [star_betaK, sqrtNegDInt, two_mul, sub_sub_eq_add_sub] using
+      w.sub_star_mem_of_prime_norm (hq ▸ Fact.out) h_star (betaK d)
   have h_dvd : p ∣ d := (w.natCast_mem_iff_dvd hw).1
     (by simpa only [sqrtNegDInt_sq, neg_mem_iff] using w.asIdeal.pow_mem_of_mem h_sqrt 2 two_pos)
   exact ne_of_chiK_ne_zero (by simp [hp]) ((Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).1 h_dvd)
