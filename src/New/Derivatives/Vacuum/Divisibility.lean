@@ -30,8 +30,8 @@ homogeneous integral polynomials.
 * `New.Parameters.exists_hasNormalForm_jetSeries`: at a non-split prime the Taylor series of
   standard data of level one has the normal form.
 * `New.Parameters.norm_jet_minorProd_jetSeries_le`: so its derivatives along products of minors have
-  the predicted divisibility up to a loss of `divisibilityLoss p (card (P.Φ s)) N (boxes κ N)`, where
-  `N = card n'`.
+  the predicted divisibility up to a loss of `divisibilityLoss p (card (P.Φ s)) N (boxes κ N)`,
+  where `N = card n'`.
 * `New.Parameters.norm_schurJet_jetSeries_le_of_charges`: the bound with removed columns and charges
   for the derivatives along the entries of the Schur matrices.
 -/
