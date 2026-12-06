@@ -240,31 +240,41 @@ theorem mem_reducedImage_besselU {s : S.ResidueGL} :
   refine ⟨k, fun a b hab ↦ hk_one a b (hu a b hab) (hu' a b hab), funext₂ fun i w ↦ Units.ext ?_⟩
   simpa [hk_red ⟨i, w⟩] using congrArg Units.val (hu_red ⟨i, w⟩)
 
+variable (𝔰) in
+/-- The exponent `𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1)` giving the number of free entries in
+`unitriangular BesselIndex.level` for a shape `𝔰`, where `𝔰.ϱ` is the number of hyperbolic planes
+and `𝔰.k` is the cardinality of `𝔰.κ`. -/
+private abbrev besselUnitriangularExp : ℕ := 𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1)
+
+/-- For a shape `𝔰` and a commutative ring `R`, the subgroup `unitriangular BesselIndex.level R` of
+block upper unitriangular matrices over `R` indexed by `𝔰.BesselIndex` has cardinality
+`Nat.card R ^ besselUnitriangularExp 𝔰`. -/
+private lemma card_unitriangular_besselIndex (R : Type*) [CommRing R] :
+    Nat.card (unitriangular (BesselIndex.level : 𝔰.BesselIndex → ℕ) R) =
+      Nat.card R ^ besselUnitriangularExp 𝔰 := by
+  have h_level : (BesselIndex.level : 𝔰.BesselIndex → ℕ) = TauCeti.splitLevel := by
+    funext i
+    rcases i with a | x | a <;> simp [BesselIndex.level]
+  rw [h_level]
+  have h_group : unitriangular (TauCeti.splitLevel : 𝔰.BesselIndex → ℕ) R =
+      TauCeti.unitriangularSubgroup TauCeti.splitLevel R := by
+    ext g
+    rw [TauCeti.mem_unitriangularSubgroup]
+    refine ⟨fun h ↦ blockUnitriangular_of_apply_eq_one_apply_of_not_lt
+      fun i j hij ↦ h i j (not_lt.mp hij), ?_⟩
+    intro h i j hij
+    rcases lt_or_eq_of_le hij with hlt | heq
+    · have hij_ne : i ≠ j := fun h_eq ↦ hlt.ne (congrArg TauCeti.splitLevel h_eq.symm)
+      rw [h.blockTriangular hlt, Matrix.one_apply_ne hij_ne]
+    · exact h.apply_of_eq heq.symm
+  rw [h_group]
+  exact TauCeti.natCard_unitriangularSubgroup_bessel 𝔰.ϱ 𝔰.κ R
+
 /-- The order of `Ū = S.reducedImage besselU`, the reduction of the integral points of the Bessel
 unipotent group, is `S.unipotentOrder = M ^ (f ϱ (2k + 2ϱ + 1))`. Here `M` is the product of the two
 level primes, `f` the number of infinite places of `E`, `k` the dimension of `X₀` and `ϱ` the number
 of hyperbolic planes. -/
 theorem card_reducedImage_besselU : Nat.card (S.reducedImage besselU) = S.unipotentOrder := by
-  let d : ℕ := 𝔰.ϱ * (2 * 𝔰.k + 2 * 𝔰.ϱ + 1)
-  have h_card (R : Type) [CommRing R] :
-      Nat.card (unitriangular (BesselIndex.level : 𝔰.BesselIndex → ℕ) R) = Nat.card R ^ d := by
-    have h_level : (BesselIndex.level : 𝔰.BesselIndex → ℕ) = TauCeti.splitLevel := by
-      funext i
-      rcases i with a | x | a <;> simp [BesselIndex.level]
-    rw [h_level]
-    have h_group : unitriangular (TauCeti.splitLevel : 𝔰.BesselIndex → ℕ) R =
-        TauCeti.unitriangularSubgroup TauCeti.splitLevel R := by
-      ext g
-      rw [TauCeti.mem_unitriangularSubgroup]
-      refine ⟨fun h ↦ blockUnitriangular_of_apply_eq_one_apply_of_not_lt
-        fun i j hij ↦ h i j (not_lt.mp hij), ?_⟩
-      intro h i j hij
-      rcases lt_or_eq_of_le hij with hlt | heq
-      · have hij_ne : i ≠ j := fun h_eq ↦ hlt.ne (congrArg TauCeti.splitLevel h_eq.symm)
-        rw [h.blockTriangular hlt, Matrix.one_apply_ne hij_ne]
-      · exact h.apply_of_eq heq.symm
-    rw [h_group]
-    exact TauCeti.natCard_unitriangularSubgroup_bessel 𝔰.ϱ 𝔰.κ R
   let equivPi : S.reducedImage besselU ≃ ∀ (i : Fin 2) (w : S.chosenPlaces i),
       unitriangular (BesselIndex.level : 𝔰.BesselIndex → ℕ) (ResField (w : FinPlace E)) :=
     { toFun s i w := ⟨(s : S.ResidueGL) i w, S.mem_reducedImage_besselU.1 s.property i w⟩
@@ -273,10 +283,10 @@ theorem card_reducedImage_besselU : Nat.card (S.reducedImage besselU) = S.unipot
       = ∏ i : Fin 2, ∏ w : S.chosenPlaces i, Nat.card
           (unitriangular (BesselIndex.level : 𝔰.BesselIndex → ℕ) (ResField (w : FinPlace E))) := by
         simp only [Nat.card_congr equivPi, Nat.card_pi]
-    _ = ∏ i : Fin 2, ∏ _w : S.chosenPlaces i, S.levelPrime i ^ d := by
-        simp only [h_card, card_resField_eq_levelPrime]
-    _ = (S.levelPrime 0 * S.levelPrime 1) ^ (numInfPlaces E * d) := by
-        simp [S.card_chosenPlaces, mul_pow, ← pow_mul, mul_comm d]
+    _ = ∏ i : Fin 2, ∏ _w : S.chosenPlaces i, S.levelPrime i ^ besselUnitriangularExp 𝔰 := by
+        simp only [card_unitriangular_besselIndex, card_resField_eq_levelPrime]
+    _ = (S.levelPrime 0 * S.levelPrime 1) ^ (numInfPlaces E * besselUnitriangularExp 𝔰) := by
+        simp [S.card_chosenPlaces, mul_pow, ← pow_mul, mul_comm (besselUnitriangularExp 𝔰)]
     _ = S.unipotentOrder := rfl
 
 /-- If the image `S.inclHFin k` of an element `k` of the unitary group of `X₀` preserves the

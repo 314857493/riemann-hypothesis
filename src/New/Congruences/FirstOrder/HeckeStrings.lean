@@ -354,6 +354,53 @@ lemma prod_X_sub_C_dvd_comp_of_hasHeckePolyAt (y : FrobeniusDatum D.E)
   rw [dvd_iff_isRoot, IsRoot, eval_comp, eval_mul, eval_C, eval_X]
   exact isRoot_hecke_chain hf hf_ne h_one hℓ hH (Finset.mem_range.1 hi)
 
+omit hf hf_ne h_one in
+/-- For a prime `ℓ` with fixed isomorphism `ιℓ : ℂ ≃+* ℚ̄_ℓ`, a finite type `n`, an `n × n`
+matrix `M` over `ℚ̄_ℓ`, `H : ℂ[X]`, `χ : ℚ̄_ℓ` of norm one, `q : ℂ`, `t : ℕ`, and `S : ℚ̄_ℓ[X]`
+with `‖S(1)‖ ≥ 1`, if `∏_{i<t} (X − q^i)` divides `H(ιℓ⁻¹(χ)⁻¹·X)`, `M.charpoly` is congruent
+coefficientwise modulo the maximal ideal (norm less than one) to the image of `H` under `ιℓ`,
+`(χ • M).charpoly` has coefficients of norm at most one, and `(χ • M).charpoly` is congruent to
+`S · ∏_{j<t} (X − ιℓ(q)^j)`, then there exists an `ℓ`-adically integral polynomial
+`e : EllAdicIntegers[X]` with `e(1) = 1` such that `H(ιℓ⁻¹(χ)⁻¹·X)` is `∏_{i<t} (X − q^i)` times
+a divisor of `e` mapped into `ℂ` (`HasRootChain`). -/
+private lemma exists_hasRootChain_of_charpoly_congr {M : Matrix n n (PadicAlgCl ℓ)}
+    {H : ℂ[X]} {χ : PadicAlgCl ℓ} {q : ℂ} {t : ℕ} {S : (PadicAlgCl ℓ)[X]} (hχ : ‖χ‖ = 1)
+    (h_chain : ∏ i ∈ Finset.range t, (X - C (q ^ i)) ∣ H.comp (C (ιℓ.symm χ)⁻¹ * X))
+    (h_char : ∀ i : ℕ, ‖(M.charpoly - H.map ιℓ.toRingHom).coeff i‖ < 1)
+    (h_int : ∀ i : ℕ, ‖(χ • M).charpoly.coeff i‖ ≤ 1) (hS : 1 ≤ ‖eval 1 S‖)
+    (h_cong : ∀ i : ℕ,
+      ‖(χ • M).charpoly.coeff i -
+        (S * ∏ j ∈ Finset.range t, (X - C (ιℓ q ^ j))).coeff i‖ < 1) :
+    ∃ e : EllAdicIntegers[X],
+      HasRootChain H (e.map (algebraMap EllAdicIntegers ℂ)) q (ιℓ.symm χ)⁻¹ t ∧
+      e.eval 1 = 1 := by
+  -- The product of the X − q^i, with image B under `ιℓ`, divides `H(ιℓ⁻¹(χ)⁻¹·X)` with a quotient
+  -- `T`. Since `M.charpoly` is congruent to `H.map ιℓ.toRingHom`, we get
+  -- `χ^n · ιℓ(T) · B ≡ char (χ • M) ≡ S · B`, and `exists_integral_multiple_eval_one` applies.
+  obtain ⟨T, hT⟩ := h_chain
+  set B : (PadicAlgCl ℓ)[X] := ∏ j ∈ Finset.range t, (X - C (ιℓ q ^ j))
+  -- The same factorisation after applying `ιℓ`.
+  have hB : (∏ i ∈ Finset.range t, (X - C (q ^ i))).map ιℓ.toRingHom = B := by
+    refine (Polynomial.map_prod _ _ _).trans (Finset.prod_congr rfl fun j _ ↦ ?_)
+    rw [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C, map_pow]
+    rfl
+  have hT_map : T.map ιℓ.toRingHom * B = (H.map ιℓ.toRingHom).comp (C χ⁻¹ * X) := by
+    rw [mul_comm, ← hB, ← Polynomial.map_mul, ← hT, Polynomial.map_comp]
+    simp only [Polynomial.map_mul, map_C, map_X, map_inv₀, RingEquiv.toRingHom_eq_coe,
+      RingHom.coe_coe, RingEquiv.apply_symm_apply]
+  have h_near (i : ℕ) :
+      ‖(C (χ ^ card n) * T.map ιℓ.toRingHom * B - (χ • M).charpoly).coeff i‖ < 1 := by
+    rw [mul_assoc, hT_map]
+    exact norm_coeff_comp_sub_charpoly_smul_lt_one hχ (h_char i)
+  obtain ⟨e, h_dvd, he_one⟩ :=
+    exists_integral_multiple_eval_one (monic_prod_X_sub_C _ _) h_int h_near h_cong hS
+  -- Carry the divisibility back to `ℂ` along the inverse of `ιℓ`.
+  have h_back := Polynomial.map_dvd ιℓ.symm.toRingHom (dvd_of_mul_left_dvd h_dvd)
+  rw [Polynomial.map_map, RingEquiv.symm_toRingHom_comp_toRingHom, Polynomial.map_id,
+    Polynomial.map_map] at h_back
+  -- `EllAdicIntegers` is `intQpBar ℓ`, mapped to `ℂ` through the inverse of `ιℓ`, by definition.
+  exact ⟨e, ⟨T, hT, h_back⟩, he_one⟩
+
 /-- Let `O` be a descent pair, `f` a nonzero form on V in the space `x` of forms with given Hecke
 eigenvalues, and u the twist of `x.galRep` by the ℓ-adic character χ = `normalizingAvatar O`. Assume
 that all characteristic polynomials of u are integral and have the root 1. Write t = `O.rankDiff` (=
@@ -378,46 +425,28 @@ lemma eventually_exists_hasRootChain
           (ιℓ.symm (normalizingAvatar O y.frob).val)⁻¹ O.rankDiff ∧
         e.eval 1 = 1 := by
   have : Nonempty n := Fintype.card_pos_iff.mp O.rank_lt.pos
-  -- The product of the X − q^i, with image B under ι, divides the rescaled Hecke polynomial, with
-  -- a quotient T. As `x.galRep` is attached to the Hecke polynomials,
-  -- χ^n · ιT · B ≡ char (χ · `x.galRep`) ≡ S · B, where χ is the value of `normalizingAvatar`, and
-  -- `exists_integral_multiple_eval_one` applies.
+  -- For most Frobenius elements, `(x.galRep y.frob).val` approximates `x.heckePolyAt y.place`
+  -- and the root chain divides the rescaled Hecke polynomial, so
+  -- `exists_hasRootChain_of_charpoly_congr` applies with `χ = (normalizingAvatar O y.frob).val`
+  -- and `q = y.place.q`.
   filter_upwards [(x.attached_galRep hf hf_ne).eventually_norm_coeff_le one_half_pos,
     tendsto_place_mostFrobenii.eventually (x.isEigenform hf hf_ne).2,
     tendsto_place_mostFrobenii.eventually (eventually_notMem_star_notMem ℓ ∅)]
     with y h_att h_eig ⟨_, _, hℓ⟩ S hS h_cong
   obtain ⟨_, h_hecke⟩ := h_eig y.prime_q
-  obtain ⟨T, hT⟩ := prod_X_sub_C_dvd_comp_of_hasHeckePolyAt hf hf_ne h_one y hℓ h_hecke
-  set B : (PadicAlgCl ℓ)[X] :=
-    ∏ j ∈ Finset.range O.rankDiff, (X - C (cyclotomicInv ℓ D.E (PadicAlgCl ℓ) y.frob ^ j))
   let χ : PadicAlgCl ℓ := (normalizingAvatar O y.frob).val
-  let H : (PadicAlgCl ℓ)[X] := (x.heckePolyAt y.place).map ιℓ.toRingHom
-  -- The same factorisation after applying ι.
-  have hB : (∏ i ∈ Finset.range O.rankDiff, (X - C (y.place.q ^ i : ℂ))).map ιℓ.toRingHom = B := by
-    refine (Polynomial.map_prod _ _ _).trans (Finset.prod_congr rfl fun j _ ↦ ?_)
-    rw [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C, map_pow, map_natCast,
-      cyclotomicInv_frob y hℓ]
-  have hT_map : T.map ιℓ.toRingHom * B = H.comp (C χ⁻¹ * X) := by
-    rw [mul_comm, ← hB, ← Polynomial.map_mul, ← hT, Polynomial.map_comp]
-    simp only [H, χ, Polynomial.map_mul, map_C, map_X, map_inv₀, RingEquiv.toRingHom_eq_coe,
-      RingHom.coe_coe, RingEquiv.apply_symm_apply]
   have hχ : ‖χ‖ = 1 := ContinuousMonoidHom.norm_apply_eq_one_of_compactSpace
     ⟨_, AlgHeckeChar.continuous_avatar _⟩ _
   have h_twist : (normalizedRep O x.galRep y.frob).val = χ • (x.galRep y.frob).val := rfl
-  have h_near (i : ℕ) : ‖(C (χ ^ card n) * T.map ιℓ.toRingHom * B -
-      (normalizedRep O x.galRep y.frob).val.charpoly).coeff i‖ < 1 := by
-    have h_half : ‖((x.galRep y.frob).val.charpoly - H).coeff i‖ ≤ 1 / 2 := h_att y.frob rfl i
-    rw [mul_assoc, hT_map, h_twist]
-    exact norm_coeff_comp_sub_charpoly_smul_lt_one hχ (h_half.trans_lt one_half_lt_one)
-  obtain ⟨e, h_dvd, he_one⟩ :=
-    exists_integral_multiple_eval_one (monic_prod_X_sub_C _ _) (h_charpoly_int y.frob) h_near
-      h_cong hS
-  -- Carry the divisibility back to ℂ along the inverse of ι.
-  have h_back := Polynomial.map_dvd ιℓ.symm.toRingHom (dvd_of_mul_left_dvd h_dvd)
-  rw [Polynomial.map_map, RingEquiv.symm_toRingHom_comp_toRingHom, Polynomial.map_id,
-    Polynomial.map_map] at h_back
-  -- `EllAdicIntegers` is `intQpBar ℓ`, mapped to ℂ through the inverse of ι, by definition.
-  exact ⟨e, ⟨T, hT, h_back⟩, he_one⟩
+  have h_approx (i : ℕ) :
+      ‖((x.galRep y.frob).val.charpoly - (x.heckePolyAt y.place).map ιℓ.toRingHom).coeff i‖ < 1 :=
+    (h_att y.frob rfl i).trans_lt one_half_lt_one
+  have h_int := h_charpoly_int y.frob
+  rw [h_twist] at h_int h_cong
+  rw [cyclotomicInv_frob y hℓ, ← map_natCast ιℓ y.place.q] at h_cong
+  exact exists_hasRootChain_of_charpoly_congr hχ
+    (prod_X_sub_C_dvd_comp_of_hasHeckePolyAt hf hf_ne h_one y hℓ h_hecke)
+    h_approx h_int hS h_cong
 
 end RootChain
 
