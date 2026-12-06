@@ -206,6 +206,23 @@ lemma mul_orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
         simp only [← h_orb, ← integral_const_mul, h_sum]
     _ = 0 := by rw [integral_add h₁₂ h₃, integral_add h₁ h₂, h₃₂, ← h₂₁, h_zero, add_zero, add_zero]
 
+omit [CMType E] in
+/-- If a nonzero matrix `Q` satisfies `Q * (t w) = m • Q` for `t : GInf E s` at an infinite
+place `w`, then `m ≠ 0` and left multiplication by `t` shifts `y ↦ log ‖Q * (y w)‖` by
+`log ‖m‖`. -/
+private lemma ne_zero_and_log_norm_mul_eq_add {Q : Matrix n n ℂ} (hQ : Q ≠ 0)
+    {w : InfinitePlace E} {t : GInf E s} {m : ℂ} (ht : Q * (t w).val.val = m • Q) :
+    m ≠ 0 ∧ ∀ y : GInf E s,
+      ‖Q * ((t * y) w).val.val‖.log = ‖m‖.log + ‖Q * (y w).val.val‖.log := by
+  have hQ_mul (y : GInf E s) : Q * (y w).val.val ≠ 0 :=
+    (y w).val.isUnit.mul_left_eq_zero.ne.2 hQ
+  have hm : m ≠ 0 := fun h ↦ hQ_mul t (by rw [ht, h, zero_smul])
+  refine ⟨hm, fun y ↦ ?_⟩
+  have h_mul : Q * ((t * y) w).val.val = m • (Q * (y w).val.val) := by
+    simp [← smul_mul_assoc, ← ht, mul_assoc]
+  rw [h_mul, norm_smul]
+  exact Real.log_mul (norm_ne_zero_iff.2 hm) (norm_ne_zero_iff.2 (hQ_mul y))
+
 /-- The Selberg principle: let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`. If the characteristic
 polynomial of the rational point `γ` is irreducible and its `i`-th complex root (`numberedRoots`)
 under the embedding `Φ w` at the infinite place `w` lies off the unit circle, then the orbital
@@ -229,30 +246,21 @@ theorem orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
   let Q : Matrix n n ℂ := diagonal (Pi.single i 1) * k.val
   have hQ_ne : Q ≠ 0 := by simp [Q]
   let H (y : GInf E s) : ℝ := ‖Q * (y w).val.val‖.log
-  have hQ_mul (y : GInf E s) : Q * (y w).val.val ≠ 0 := (y w).val.isUnit.mul_left_eq_zero.ne.2 hQ_ne
-  -- An element that multiplies `Q` by a scalar `m` shifts `H` by `log ‖m‖`.
-  have h_ne {t : GInf E s} {m : ℂ} (ht : Q * (t w).val.val = m • Q) : m ≠ 0 :=
-    fun h ↦ hQ_mul t (by rw [ht, h, zero_smul])
-  have hH {t : GInf E s} {m : ℂ} (ht : Q * (t w).val.val = m • Q) (y : GInf E s) :
-      H (t * y) = ‖m‖.log + H y := by
-    have h_mul : Q * ((t * y) w).val.val = m • (Q * (y w).val.val) := by
-      simp [← smul_mul_assoc, ← ht, mul_assoc]
-    simp only [H, h_mul, norm_smul]
-    exact Real.log_mul (norm_ne_zero_iff.2 (h_ne ht)) (norm_ne_zero_iff.2 (hQ_mul y))
   have hQ {t : Matrix n n ℂ} (ht : Commute t A) : Q * t = (k * t * k⁻¹.val) i i • Q :=
     row_mul_eq_smul_of_commute hk ht i
   have hQA : Q * A = d i • Q := by simpa [hk.eq] using hQ (.refl A)
+  obtain ⟨hd_ne, hH_γ⟩ := ne_zero_and_log_norm_mul_eq_add hQ_ne hQA
   have hℓ : (‖d i‖.log : ℂ) ≠ 0 :=
-    ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one (norm_pos_iff.2 (h_ne hQA)) h_root)
+    ofReal_ne_zero.2 (Real.log_ne_zero_of_pos_of_ne_one (norm_pos_iff.2 hd_ne) h_root)
   have h_lip (a b : GInf E s) : |H (a * b) - H a| ≤ ∏ v, ‖(b v).val.val‖ :=
     (abs_log_norm_mul_sub_le hQ_ne w a b).trans ((le_prod_opNorm b).2 w)
   have h_cent (t : U V.J) (ht : Commute γ t) :
       ∃ r : ℝ, ∀ y, H ((V.ratEmbed t).1 * y) = r + H y := by
     have h_comm : Commute ((V.ratEmbed t).1 w).val.val A :=
       congrArg (fun g : G E s ↦ (g.1 w).val.val) (ht.map V.ratEmbed).symm.eq
-    exact ⟨_, hH (hQ h_comm)⟩
+    exact ⟨_, (ne_zero_and_log_norm_mul_eq_add hQ_ne (hQ h_comm)).2⟩
   have h_mul_zero : (‖d i‖.log : ℂ) * V.orbitalIntegral e φ γ = 0 :=
-    V.mul_orbitalIntegral_eq_zero hB φ he hγ (by fun_prop) h_lip (hH hQA) h_cent
+    V.mul_orbitalIntegral_eq_zero hB φ he hγ (by fun_prop) h_lip hH_γ h_cent
   exact (mul_eq_zero.1 h_mul_zero).resolve_left hℓ
 
 /-- An irreducible polynomial `R` whose `i`-th complex root at the infinite place `w` lies off the
