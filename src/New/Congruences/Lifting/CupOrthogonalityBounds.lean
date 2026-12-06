@@ -438,17 +438,19 @@ lemma KummerChart.linearFrob_comp_subtype (h_inj : Injective Γ.overGp.toGp)
   rw [linearFrob, linearFrob, Dpcris_eq]
   rfl
 
-/-- Let `Γ → Gp p` be bijective, let `d` be a tame chart with subgroup `d.subgroup` and ramification
-index `d.e`, and let `Y` be potentially crystalline. The elements `s` of inertia
-(`IsWeilPair (toGp s) 0`) act on the periods of `Y` by `linearFrob Y.ρ s 0`. If `X ^ d.e - 1` kills
-all these operators (`IsKilledBy`), then those of inertia elements in `d.subgroup` are trivial. -/
-lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overGp.toGp)
-    {Y : GalLattice O Γ} (hY : IsPotentiallyCrystalline Y.ρ)
-    (h_killed : ∀ s : Γ, IsWeilPair (toGp s) 0 → IsKilledBy Y.ρ s 0 (X ^ d.e - 1))
-    (s : d.subgroup) (hs : IsWeilPair (toGp (s : Γ)) 0) : linearFrob Y.ρ s 0 = 1 := by
-  -- On inertia `β = linearFrob Y.ρ · 0` is a homomorphism with open kernel that is killed by `d.e`.
-  -- By tame inertia theory it is trivial on the stabiliser of the root `d.ϖ` of the uniformiser
-  -- in inertia, which contains the inertia elements of `d.subgroup`.
+/-- For a bijection `toGp : Γ → Gp p` and a potentially crystalline lattice `Y`, the operators
+`linearFrob Y.ρ · 0` on inertia assemble into a monoid homomorphism
+`β : inertiaGroup (Gp p) (intQpBar p) →* End Bmax (Bmax ⊗ Y)` with open kernel such that
+`β ⟨toGp s, _⟩ = linearFrob Y.ρ s 0` for every inertia element `s` of `Γ`, and every inertia
+element `g` of `Gp p` has `β g = linearFrob Y.ρ s 0` for some inertia element `s` of `Γ`. -/
+private lemma TameChart.exists_inertiaLinearFrobHom (d : TameChart Γ)
+    (h_bij : Bijective Γ.overGp.toGp) {Y : GalLattice O Γ} (hY : IsPotentiallyCrystalline Y.ρ) :
+    ∃ β : inertiaGroup (Gp p) (intQpBar p) →* End Bmax (TensorProduct ℤ_[p] Bmax Y),
+      β.ker.IsOpen ∧
+      (∀ (s : Γ) (hs : IsWeilPair (toGp s) 0),
+        β ⟨toGp s, isWeilPair_zero_iff.1 hs⟩ = linearFrob Y.ρ s 0) ∧
+      ∀ g : inertiaGroup (Gp p) (intQpBar p),
+        ∃ s : Γ, IsWeilPair (toGp s) 0 ∧ β g = linearFrob Y.ρ s 0 := by
   let J : Γ.G ≃* Gp p := .ofBijective toGp h_bij
   have toGp_symm (g : Gp p) : toGp (J.symm g) = g := J.apply_symm_apply g
   have weil (g : inertiaGroup (Gp p) (intQpBar p)) : IsWeilPair (toGp (J.symm g)) 0 := by
@@ -461,12 +463,30 @@ lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overG
     refine β.ker.isOpen_of_mem_nhds (g := 1) ?_
     filter_upwards [continuous_subtypeVal.tendsto 1
       (mem_comap'.1 hY.eventually_linearFrob_eq_one)] with g hg using hg (toGp_symm g) (weil g)
+  refine ⟨β, ker_open, fun s hs ↦ ?_, fun g ↦ ⟨J.symm g, weil g, rfl⟩⟩
+  change linearFrob Y.ρ (J.symm (J s)) 0 = linearFrob Y.ρ s 0
+  rw [J.symm_apply_apply]
+
+/-- Let `Γ → Gp p` be bijective, let `d` be a tame chart with subgroup `d.subgroup` and ramification
+index `d.e`, and let `Y` be potentially crystalline. The elements `s` of inertia
+(`IsWeilPair (toGp s) 0`) act on the periods of `Y` by `linearFrob Y.ρ s 0`. If `X ^ d.e - 1` kills
+all these operators (`IsKilledBy`), then those of inertia elements in `d.subgroup` are trivial. -/
+lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overGp.toGp)
+    {Y : GalLattice O Γ} (hY : IsPotentiallyCrystalline Y.ρ)
+    (h_killed : ∀ s : Γ, IsWeilPair (toGp s) 0 → IsKilledBy Y.ρ s 0 (X ^ d.e - 1))
+    (s : d.subgroup) (hs : IsWeilPair (toGp (s : Γ)) 0) : linearFrob Y.ρ s 0 = 1 := by
+  -- On inertia `β = linearFrob Y.ρ · 0` is a homomorphism with open kernel that is killed by `d.e`.
+  -- By tame inertia theory it is trivial on the stabiliser of the root `d.ϖ` of the uniformiser
+  -- in inertia, which contains the inertia elements of `d.subgroup`.
+  obtain ⟨β, ker_open, hβ, hβ_surj⟩ := d.exists_inertiaLinearFrobHom h_bij hY
   have β_pow (g : inertiaGroup (Gp p) (intQpBar p)) : β g ^ d.e = 1 := by
-    simpa [β, sub_eq_zero] using (h_killed _ (weil g)).2
+    obtain ⟨t, ht_weil, hgt⟩ := hβ_surj g
+    simpa [hgt, sub_eq_zero] using (h_killed t ht_weil).2
   have stabilizer_le : MulAction.stabilizer (inertiaGroup (Gp p) (intQpBar p)) d.ϖ ≤ β.ker :=
     (isLocalGalois_padic.tame_inertia isUniformizer_ell (valuation_natCast_eq_one d.tame)
       d.varpi_pow_eq β ker_open β_pow).left
-  simpa [β] using (stabilizer_le (d.apply_varpi s) : β ⟨J s, isWeilPair_zero_iff.1 hs⟩ = 1)
+  simpa [hβ s hs] using
+    (stabilizer_le (d.apply_varpi s) : β ⟨toGp (s : Γ), isWeilPair_zero_iff.1 hs⟩ = 1)
 
 /-- Descent along a tame chart. Let `Γ → Gp p` be a surjective open embedding, `F` any filter on
 `Γ`, and `d` a tame chart with subgroup `d.subgroup` and ramification index `d.e`. Let the lattice

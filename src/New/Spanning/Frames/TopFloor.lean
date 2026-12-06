@@ -66,14 +66,12 @@ private lemma frameGram_mul_inv_top {A : Type} [CommRing A] [StarRing A] {𝔰 :
   -- The factor `k⁻¹` fixes `z`, and the entry at `l⁻¹` is `⟨z, l⁻¹ z⟩`.
   have hk_inv : k⁻¹ ∈ T.partialUnitriangularGroup (𝔰.top + 1) ⊓ T.floorGroup 𝔰.top :=
     partialUnitriangularGroup_inf_floorGroup_last.ge (inv_mem hk)
-  have h_one : orbitPoint 𝔰.top (1 : T.G) = Pi.single (𝔰.besselFrame 𝔰.top) 1 :=
-    orbitPoint_eq_iff.2 (one_mulVec _)
   calc T.frameGram (k * l)⁻¹.val 𝔰.top 𝔰.top
     _ = T.frameGram (1 * l⁻¹ : T.G) 𝔰.top 𝔰.top := by
       rw [_root_.mul_inv_rev, (frameGram_diag_mul hk_inv l⁻¹).2, one_mul]
     _ = star (orbitPoint 𝔰.top (1 : T.G)) ⬝ᵥ T.splitGram *ᵥ orbitPoint 𝔰.top l := by
       rw [frameGram_eq_form_orbitPoint]
-    _ = (T.splitGram *ᵥ orbitPoint 𝔰.top l) 𝔰.z := by simp [h_one]
+    _ = (T.splitGram *ᵥ orbitPoint 𝔰.top l) 𝔰.z := by simp [orbitPoint_one]
 
 section FiberPairing
 

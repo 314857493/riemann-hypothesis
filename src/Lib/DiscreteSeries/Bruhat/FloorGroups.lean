@@ -346,6 +346,10 @@ lemma orbitPoint_eq_iff : orbitPoint b g = e ↔ g *ᵥ e = Pi.single (𝔰.bess
   -- Matrices act on vectors by `*ᵥ`, so this is `g⁻¹ • f_b = e ↔ g • e = f_b`.
   (inv_smul_eq_iff (g := g)).trans eq_comm
 
+/-- The identity sends the frame vector `f_b` to itself. -/
+lemma orbitPoint_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
+  orbitPoint_eq_iff.2 (one_mulVec _)
+
 /-- The frame vector `b` is the only basis vector of floor `b` and level at most `b`. -/
 lemma eq_besselFrame_of_floorOf_eq {i : 𝔰.BesselIndex} (h_floor : floorOf i = b)
     (h_level : level i ≤ b) : i = 𝔰.besselFrame b := by

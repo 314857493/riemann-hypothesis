@@ -888,7 +888,7 @@ polynomials. Suppose that φ(b_i) ≠ 0 only when, at each row (τ, a), the numb
 equal to a (`New.tableauWeight`) is at least λ(τ, e_τ(a)), where λ = `New.diagramWeight`. Then
 φ(b_i) = φ(k)·b_i(y), where y is the permutation array of e (`New.permArray`), k is the kernel
 `New.weylKernel` at y, and b_i(y) = `New.weylEval`. -/
-lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
+lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
     (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     (i : WeylIndexFamily n κ) (φ : MatrixPoly (Σ τ : Φ, n τ) R →ₗ[R] R)
     (h_wt :
@@ -897,6 +897,7 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
     φ (nablaBasis R n κ i) =
       φ (weylKernel n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))) *
         weylEval n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) i := by
+  classical
   by_cases! h_lt : ∀ (τ : Φ) (k : Fin (rankAt n τ)) (j : Fin (κ τ k)) (s : Fin k),
       e τ ((i τ).val k j s) < k
   · -- Every column of height `k` has its entries among the first `k` rows.
@@ -989,13 +990,14 @@ coordinates of b_i(z y) in the family b_j(y)·det(y)^d. Let q : σ ≃ m be a bi
 bijection φ from these basis indices to the exponents of degree a in σ (`New.Monomials`) such that,
 for all complex c and square z, c^a·S_k(z)_{ij} is the (φ j, φ i) entry of the a-th symmetric power
 `New.symPowMatrix` of c·zᵀ reindexed along q. -/
-lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m] [DecidableEq m]
+lemma exists_equiv_schur_one_row_eq_symPowMatrix {a : ℕ} {m σ : Type} [Fintype m]
     [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
     (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0) :
     ∃ φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) ≃ Monomials σ a,
       ∀ (c : ℂ) (z : Matrix m m ℂ) (i j : WeylIndexFamily (fun _ : Unit ↦ m) fun _ : Unit ↦ k),
         c ^ a * schur (fun () ↦ k) (fun _ ↦ z) i j =
           symPowMatrix a (c • zᵀ.submatrix q q) (φ j) (φ i) := by
+  classical
   -- In this basis `schur` is the matrix of a linear substitution on forms of degree `a`.
   have h_size : ∑ h ∈ range (card m), h * k h = a := by grind [sum_eq_ite 1]
   obtain ⟨φ, hφ⟩ :
