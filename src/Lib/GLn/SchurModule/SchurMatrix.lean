@@ -317,10 +317,13 @@ private lemma minorProduct_mem_range_nablaBasis_mul_detPow
     Equiv.symm_apply_apply _ _
   rw [← funext₂ h_rows]
   refine ⟨fun U ↦ (∏ j, b j) * ∏ τ, a τ (U τ), ?_⟩
-  have h_prod := congrArg₂ (· * ·)
-    (Finset.prod_congr (s₁ := univ) rfl fun τ _ ↦
-      congrArg (rename (Prod.map (Sigma.mk τ) id)) (ha τ))
-    (Finset.prod_congr (s₁ := univ) rfl fun j _ ↦ (hb j).symm)
+  have h_prod :
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (∑ U, a τ U • tableauPoly R id U.val)) *
+        (∏ j, b j • minor R fun s ↦ (⟨j.fst, (rowEquivFin n j.fst).symm s⟩ : Σ τ, n τ)) =
+      (∏ τ, rename (Prod.map (Sigma.mk τ) id) (tableauPoly R id fun h j ↦ T (.inl ⟨τ, h, j⟩))) *
+        (∏ j, minor R fun s ↦ (⟨j.fst, T (.inr j) s⟩ : Σ τ, n τ)) :=
+    congrArg₂ (· * ·) (Finset.prod_congr rfl fun τ _ ↦ congrArg (rename _) (ha τ))
+      (Finset.prod_congr rfl fun j _ ↦ (hb j).symm)
   -- The rows of the filling, as elements of the sigma type.
   have h_entry (τ : Φ) (t : n τ) : ((sigmaSubtype τ).symm t : Σ σ : Φ, n σ) = ⟨τ, t⟩ := rfl
   -- The left side of `h_prod` is the combination of the `nablaBasis R n κ U * detPow R n e` with
