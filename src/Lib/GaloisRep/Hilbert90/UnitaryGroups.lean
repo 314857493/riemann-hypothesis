@@ -196,6 +196,26 @@ private lemma exists_adjoinRoot_involution_commute {m : O}
     · simpa [sq] using hρ_root_sq
   exact ⟨ρ, hρ, h_comm, hρ_sq⟩
 
+/-- For a profinite ring `F` and a ring endomorphism `r` tame of order `2` at level `M`, let `u`
+be a unit of `F` with `M ∣ u - 1` and let `k ≤ 1`. If `r u = u` when `k = 0` and `u * r u = 1`
+when `k = 1`, then there is a unit `g : Fˣ` with `M ∣ g - 1` and
+`g ^ (1 - k) * u * r g = g ^ k`. -/
+private lemma exists_unit_descent_of_isTameAtLevel {F : Type*} [CommRing F]
+    (hF_prof : IsProfiniteRing F) {r : F →+* F} {M u : F} {k : ℕ} (hk : k ≤ 1)
+    (hr_tame : IsTameAtLevel r 2 M) (hu : IsUnit u) (h_lev : M ∣ u - 1)
+    (h0 : k = 0 → r u = u) (h1 : k = 1 → u * r u = 1) :
+    ∃ g : Fˣ, M ∣ (g : F) - 1 ∧ (g : F) ^ (1 - k) * u * r g = (g : F) ^ k := by
+  interval_cases k
+  · obtain ⟨z, -, hz_lev, hz⟩ := hr_tame.exists_prod_range_pow_apply_eq (.inr hF_prof) hu
+      (h0 rfl) h_lev
+    have h_split : ((z⁻¹ : Fˣ) : F) * u * r ((z⁻¹ : Fˣ) : F) = 1 := by
+      simp [← hz, prod_range_succ, ← map_mul]
+    exact ⟨z⁻¹, hz_lev, by simpa using h_split⟩
+  · have h_prod : ∏ i ∈ range 2, (r ^ i) u = 1 := by
+      simpa [prod_range_succ] using h1 rfl
+    obtain ⟨g, hg_lev, hg⟩ := hr_tame.hilbert90_unit (.inr hF_prof) hu h_lev h_prod
+    exact ⟨g, hg_lev, by simpa using hg⟩
+
 /-- Descent along `ρ`. Let `O[X]/Q` be profinite, let `τ` be tame at level `0` and fix `m = star m`
 and some `c` with `c - star c` a unit, and let `θ` and `ρ` act on `O[X]/Q` as in
 `New.exists_adjoinRoot_involution_commute`. Then for some `y` with `τ y = y` in `O[X]/Q`, the
@@ -238,26 +258,19 @@ private lemma exists_mk_one_add_smul_mul_eq_pow {Q : O[X]}
     exact .of_sq_eq_one_of_isUnit_sub hr_sq hγ_unit hr_N
   have hu : IsUnit (1 + N 0) :=
     .of_map F.subtype _ (.of_mul_eq_one_right _ (by simpa [N] using hw))
-  obtain ⟨g, ⟨y₀, hg_lev⟩, hg_rel⟩ :
-      ∃ g : Fˣ, N k ∣ g - 1 ∧ g ^ (1 - k) * (1 + N 0) * r g = g ^ k := by
+  have h_lev : N k ∣ (1 + N 0) - 1 := by
     interval_cases k
-    · have hr_fix : r (1 + N 0) = 1 + N 0 := by
-        simp [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff]
-      obtain ⟨z, -, hz_lev, hz⟩ := hr_tame.exists_prod_range_pow_apply_eq (.inr hF_prof) hu hr_fix
-        (by simp)
-      have h_split : ((z⁻¹ : Fˣ) : F) * (1 + N 0) * r ((z⁻¹ : Fˣ) : F) = 1 := by
-        simp [← hz, prod_range_succ, ← map_mul]
-      exact ⟨z⁻¹, hz_lev, by simpa using h_split⟩
-    · have h_norm_one : (1 + N 0) * r (1 + N 0) = 1 := by
-        suffices h_val : (1 + AdjoinRoot.of Q m * root Q) *
-            (1 + -(AdjoinRoot.of Q m * (root Q * mk Q w))) = 1 by
-          simpa [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff] using h_val
-        linear_combination -(AdjoinRoot.of Q m * root Q) * hw
-      have h_lev : N 1 ∣ (1 + N 0) - 1 := ⟨⟨root Q, hθ_root⟩, by simp [N]⟩
-      have h_prod : ∏ i ∈ range 2, (r ^ i) (1 + N 0) = 1 := by
-        simpa [prod_range_succ] using h_norm_one
-      obtain ⟨g, hg_lev, hg⟩ := hr_tame.hilbert90_unit (.inr hF_prof) hu h_lev h_prod
-      exact ⟨g, hg_lev, by simpa using hg⟩
+    · simp
+    · exact ⟨⟨root Q, hθ_root⟩, by simp [N]⟩
+  obtain ⟨g, ⟨y₀, hg_lev⟩, hg_rel⟩ := exists_unit_descent_of_isTameAtLevel hF_prof hk hr_tame hu
+    h_lev
+    (fun hk0 ↦ by subst hk0; simp [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff])
+    (fun hk1 ↦ by
+      subst hk1
+      suffices h_val : (1 + AdjoinRoot.of Q m * root Q) *
+          (1 + -(AdjoinRoot.of Q m * (root Q * mk Q w))) = 1 by
+        simpa [N, hr_val, hρ_of, hρ_root, hm_star, Subtype.ext_iff] using h_val
+      linear_combination -(AdjoinRoot.of Q m * root Q) * hw)
   obtain ⟨y, hy⟩ : ∃ y : O[X], mk Q y = y₀ := mk_surjective (y₀ : AdjoinRoot Q)
   refine ⟨y, Units.map F.subtype.toMonoidHom g, ?_, ?_, (g : F).prop, ?_⟩
   · rw [← hθ, hy]
