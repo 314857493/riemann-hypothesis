@@ -473,6 +473,15 @@ private lemma relFreeAb.mayerVietoris_step {F : AbFunctor C} {d : ℕ}
     ((restrict_comp_restrict U _ _).trans (restrict_comp_restrict U _ _).symm)
     hom_ext h_exc h_inter_vanish
 
+/-- For a family `W : Fin (r + 1) → α` in a complete lattice, the supremum of the tail
+`W ∘ Fin.succ` joined with `W 0` equals `iSup W`. -/
+private lemma iSup_succ_sup_zero {α : Type*} [CompleteLattice α] {r : ℕ} (W : Fin (r + 1) → α) :
+    (⨆ i : Fin r, W i.succ) ⊔ W 0 = iSup W :=
+  le_antisymm
+    (sup_le (iSup_comp_le W succ) (le_iSup W 0))
+    (iSup_le (Fin.cases le_sup_right fun i ↦
+      (le_iSup (fun j : Fin r ↦ W j.succ) i).trans le_sup_left))
+
 /-- Gluing on the union of the `W i`. Let `S` be a set of subfunctors of `V`, closed under
 intersection, whose members `A` have `H^n(A, U ∩ A) = 0` for `n < d`, and let the `W i` lie in `S`.
 On the union `⨆ i, W i`: a class of degree `n ≤ d` that restricts to zero on every `W i` is zero;
@@ -502,10 +511,7 @@ lemma relFreeAb.eq_zero_and_exists_glued_of_iSup {F : AbFunctor C} {d : ℕ}
     have hW_inter : ∀ i : Fin r, W i.succ ⊓ W 0 ∈ S := fun i ↦ hS (hW i.succ) (hW 0)
     have inj_inter := (ih _ hW_inter 0 (by simp)).1
     obtain ⟨inj_old, y, hy⟩ := ih _ (fun i ↦ hW i.succ) _ fun i j ↦ hx i.succ j.succ
-    have hAB : A ⊔ W 0 = iSup W := le_antisymm
-      (sup_le (iSup_comp_le W succ) (le_iSup W 0))
-      (iSup_le (Fin.cases le_sup_right fun i ↦
-        (le_iSup (fun j : Fin r ↦ W j.succ) i).trans le_sup_left))
+    have hAB : A ⊔ W 0 = iSup W := iSup_succ_sup_zero W
     have hD : A ⊓ W 0 = D := iSup_min ..
     have h_inter_vanish : ∀ n < d, Subsingleton (H (relFreeAb (U.preimage D.ι)) F n) :=
       fun n hn ↦ subsingleton_of_forall_eq 0 fun z ↦
