@@ -347,7 +347,11 @@ lemma isPrimitiveMulChar_of_isTameFor {ϑ : D.TameChar} {ν : AutChar D.E}
     exact (eq_iff_modulusResidue_eq (D.levelPlaces ϑ).apart.injective
       (D.levelPlaces ϑ).ideal_levelModulus_one).2 fun i ↦ by simp [ha]
   obtain ⟨x, hx⟩ : ∃ x : (ResField w)ˣ, ψ w x ≠ 1 := ne_one_iff.1 ((hψ w).2 hw)
-  obtain ⟨c, h_self, h_other⟩ := exists_modulusResidue_one_add_mul_eq hw ha' x
+  obtain ⟨c, h_self, h_other⟩ : ∃ c : (D.twistModulus ϑ 1).ResidueRing,
+      modulusResidue (D.twistModulus ϑ 1) hw (1 + c * a) = x ∧
+      ∀ v : (D.twistModulus ϑ 1).places, v ≠ ⟨w, hw⟩ →
+        modulusResidue (D.twistModulus ϑ 1) v.property (1 + c * a) = 1 :=
+    exists_modulusResidue_one_add_mul_eq hw ha' x
   have h_apply : χ (1 + c * a) = ψ w x := by
     rw [hχ, charOfTamePart_apply, finprod_eq_single _ (Subtype.mk w hw), h_self]
     intro v hv
