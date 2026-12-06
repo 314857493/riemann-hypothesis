@@ -144,7 +144,7 @@ lemma gram_linkMatrix_mul {S : Filling E 𝔰} {γ γ' : S.G E} {t : Matrix 𝔰
 the pairs of middle coordinates (those in `X₀ ⊕ E z`) of `t` and `γ⁻¹ t`, for `t` orthogonal to `A`
 and `γ A`. Two matrices `v`, `u` with columns in the link are orthogonal for the form
 `S.linkForm = diag(T, -T)`, where `T = S.ratMiddle E` is the Gram matrix of `X₀ ⊕ E z`. -/
-lemma gram_linkForm_eq_zero_of_le_link [Fintype τ] [DecidableEq τ] {S : Filling E 𝔰} {γ : S.G E}
+lemma gram_linkForm_eq_zero_of_le_link [Fintype τ] {S : Filling E 𝔰} {γ : S.G E}
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E} [Fintype σ]
     {u : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) σ E}
     (hv : colSpan v ≤ link γ) (hu : colSpan u ≤ link γ) : vᴴ * S.linkForm * u = 0 := by

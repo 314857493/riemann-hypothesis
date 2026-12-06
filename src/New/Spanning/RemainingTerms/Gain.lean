@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 public import New.Spanning.RemainingTerms.Cut
 import Lib.Base
 import Lib.General.LinearAlgebra.HermitianMatrices
@@ -159,14 +160,6 @@ def sourceCols {σ : Type} (y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) �
     Matrix 𝔰.MiddleIndex σ E :=
   (of fun a : σ ↦ linkSource E 𝔰 (y.col a))ᵀ
 
-/-- The entries of `yᴴ Q y'` are the values of the form with matrix `Q` on the columns of `y` and
-`y'`. -/
-lemma conjTranspose_mul_mul_apply_eq_dotProduct {m σ : Type} [Fintype m] (Q : Matrix m m E)
-    (y y' : Matrix m σ E) (a a' : σ) :
-    (yᴴ * Q * y') a a' = star (y.col a) ⬝ᵥ Q *ᵥ y'.col a' := by
-  rw [Matrix.mul_assoc]
-  rfl
-
 /-- Let `y` be a matrix whose columns span a submodule of `link γ`. Its Gram matrix for
 `S.linkMetric`, the positive form on pairs of middle vectors, equals the Gram matrix for
 `S.positiveGram` of the vectors `sourceCols y` of `X₀ ⊥ E z⁺`. -/
@@ -174,7 +167,7 @@ lemma gram_linkMetric_eq_gram_sourceCols {i : ℕ}
     {y : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) (Fin i) E} (hy : colSpan y ≤ link γ) :
     yᴴ * S.linkMetric * y = (sourceCols y)ᴴ * S.positiveGram * sourceCols y := by
   ext a a'
-  simp only [conjTranspose_mul_mul_apply_eq_dotProduct]
+  simp only [Matrix.conjTranspose_mul_mul_apply]
   exact linkMetric_form_of_mem_link (col_mem_of_colSpan_le hy a) (col_mem_of_colSpan_le hy a')
 
 /-- A pair of middle vectors `(y₀ + λ' z, y₀' + λ z)` has the source `y₀ + λ z⁺` and the target
@@ -189,7 +182,7 @@ lemma gram_linkForm_eq_gram_sourceCols_sub {i : ℕ}
     yᴴ * S.linkForm * y' = (sourceCols y)ᴴ * S.positiveGram * (sourceCols y' - b') := by
   rw [Matrix.mul_sub]
   ext l l'
-  simp only [Matrix.sub_apply, conjTranspose_mul_mul_apply_eq_dotProduct]
+  simp only [Matrix.sub_apply, Matrix.conjTranspose_mul_mul_apply]
   have h_col : (sourceCols y).col l = linkSource E 𝔰 (y.col l) := rfl
   have h_col' : (sourceCols y').col l' = linkSource E 𝔰 (y'.col l') := rfl
   rw [dotProduct_linkForm_mulVec_eq_sub, ← dotProduct_positiveGram_mulVec_linkIsometry γ _
@@ -220,7 +213,7 @@ lemma one_le_mul_linkDiscSq [HasEnoughRootsOfUnity E 5040] {i : ℕ}
     (linkIsometry γ).apply_symm_apply _
   have h_isometry : ubᴴ * S.positiveGram * ub = bᴴ * S.positiveGram * b := by
     ext l l'
-    simp only [conjTranspose_mul_mul_apply_eq_dotProduct]
+    simp only [Matrix.conjTranspose_mul_mul_apply]
     rw [← dotProduct_positiveGram_mulVec_linkIsometry γ, h_ub, h_ub,
       dotProduct_positiveGram_mulVec_linkIsometry]
   have h_form : yᴴ * S.linkForm * y' = aᴴ * S.positiveGram * (b - ub) :=

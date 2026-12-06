@@ -222,9 +222,12 @@ noncomputable def tUnit : BdRˣ := Units.mk0 tPeriod (mod_cast prime_tPeriod.ne_
 /-- The step `tⁿ B_dR⁺` of the filtration of B_dR, a B_dR⁺-submodule, for any integer `n`. -/
 noncomputable def hodgeFil (n : ℤ) : Submodule BdRPlus BdR := BdRPlus ∙ (tUnit ^ n).val
 
+/-- An element `x` of `B_dR` lies in `hodgeFil n` if and only if `x = y * tUnit ^ n` for some
+`y : BdRPlus`. -/
 lemma mem_hodgeFil : x ∈ hodgeFil n ↔ ∃ y : BdRPlus, y * (tUnit ^ n).val = x := by
   simp [hodgeFil, mem_span_singleton, smul_def']
 
+/-- Every element of `B_dR⁺` lies in the zeroth filtration step `hodgeFil 0` of `B_dR`. -/
 @[simp]
 lemma algebraMap_mem_hodgeFil_zero : algebraMap BdRPlus BdR y ∈ hodgeFil 0 := by
   simp [hodgeFil, mem_span_singleton, smul_def']

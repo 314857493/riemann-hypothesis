@@ -267,6 +267,28 @@ lemma New.analyticOnNhd_sub_mul_sum_term (q : ℕ) [NeZero q] (N : ℕ) {r : ℝ
     Differentiable.analyticAt (fun s ↦ (hasDerivAt_term _ i s).differentiableAt) _
   fun_prop (disch := simp_all) [logDeriv]
 
+/-- The maximum-modulus bound at `0` in Newman's method. Let `0 < X`, `f` analytic on the closed
+disc `‖z‖ ≤ 1 / X`, and `‖f z‖ ≤ e ^ Re (2 - U z - X (1 + X z)² / 4) * B` on the circle
+`‖z‖ = 1 / X`. Then `‖f 0‖ * e ^ (X / 4) / e² ≤ B`. -/
+private lemma New.norm_apply_zero_mul_rexp_le_of_norm_le {f : ℂ → ℂ} {X U B : ℝ} (hX : 0 < X)
+    (hf : AnalyticOnNhd ℂ f (Metric.closedBall 0 X⁻¹))
+    (h_circle : ∀ z : ℂ, ‖z‖ = X⁻¹ →
+      ‖f z‖ ≤ rexp (2 - U * z - 4⁻¹ * X * (1 + X * z) ^ 2 : ℂ).re * B) :
+    ‖f 0‖ * rexp (4⁻¹ * X) / rexp 2 ≤ B := by
+  let G (z : ℂ) : ℂ := f z / (2 - U * z - 4⁻¹ * X * (1 + X * z) ^ 2).exp
+  have hG : AnalyticOnNhd ℂ G (Metric.closedBall 0 X⁻¹) := fun s hs ↦
+    (hf s hs).div (by fun_prop) (Complex.exp_ne_zero _)
+  have h_zero : ‖G 0‖ ≤ B :=
+    norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball
+      (hG.differentiableOn.diffContOnCl_ball le_rfl)
+      (fun z hz ↦ by
+        rw [norm_div, norm_exp, div_le_iff₀' (by bound)]
+        exact h_circle z (by simpa using Metric.frontier_ball_subset_sphere hz))
+      (subset_closure (Metric.mem_ball_self (inv_pos.2 hX)))
+  have h_value : ‖G 0‖ = ‖f 0‖ * rexp (4⁻¹ * X) / rexp 2 := by
+    simp [G, norm_exp, Real.exp_sub, field]
+  rwa [h_value] at h_zero
+
 /-- Let `M ≠ 0` and `A` be fixed. For all large `W` there is a prime `p ≡ 1` mod `M ^ k` with
 `U ≤ log p ≤ U + W`, whenever `1 < k`, `M ^ k ≤ W ^ A` and `W ≤ U ≤ W ^ A`. This is a consequence
 of the Siegel–Walfisz theorem, proved here directly by Newman's contour method. -/
@@ -311,36 +333,27 @@ theorem New.exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] :
   have hF (z : ℂ) (hz : ‖z‖ ≤ X⁻¹) : ‖F z‖ ≤ 2 := norm_one_sub_mul_sum_div_totient_le fun χ ↦ by
     grw [norm_mul, hz, (h_disc hz χ).2, inv_mul_cancel₀ hX.ne']
   by_contra h_none
-  let P (z : ℂ) : ℂ := ∑ n ∈ .range ⌈U.exp⌉₊, term a (1 + z) n
-  let G (z : ℂ) : ℂ := (F z - z * P z) / (2 - U * z - 4⁻¹ * X * (1 + X * z) ^ 2).exp
   -- The maximum modulus principle bounds the value at zero by the bound on the circle.
-  suffices h_circle : ∀ z : ℂ, ‖z‖ = X⁻¹ → ‖G z‖ ≤ 3 * U by
-    have hG : AnalyticOnNhd ℂ G (Metric.closedBall 0 X⁻¹) := fun s hs ↦
-      (analyticOnNhd_sub_mul_sum_term q ⌈U.exp⌉₊ (fun z hz χ ↦ (h_disc hz χ).1) s hs).div
-        (by fun_prop) (Complex.exp_ne_zero _)
-    have h_zero : ‖G 0‖ ≤ 3 * U :=
-      norm_le_of_forall_mem_frontier_norm_le Metric.isBounded_ball
-        (hG.differentiableOn.diffContOnCl_ball le_rfl)
-        (fun z hz ↦ h_circle z (by simpa using Metric.frontier_ball_subset_sphere hz))
-        (subset_closure (Metric.mem_ball_self (inv_pos.2 hX)))
-    have h_value : ‖G 0‖ = rexp (4⁻¹ * X) / rexp 2 / q.totient := by
-      simp [G, F, norm_exp, Real.exp_sub, field]
-    have h_large : 3 * U < rexp (4⁻¹ * X) / rexp 2 / q.totient := by
-      rw [lt_div_iff₀ (mod_cast Nat.totient_pos.2 (NeZero.pos q)), lt_div_iff₀ (exp_pos 2)]
-      calc
-        3 * U * q.totient * rexp 2 ≤ 3 * X ^ (2 * A) * X ^ (2 * A) * rexp 2 := by
-          grw [Nat.totient_le, hq_cast, hU]
-        _ = rexp 2 * 3 * X ^ (4 * A) := by ring
-        _ < rexp (4⁻¹ * X) := (lt_div_iff₀ (by positivity)).1 h_exp
-    linarith
-  intro z hz
-  rw [norm_div, norm_exp, div_le_iff₀' (by bound)]
-  refine norm_sub_mul_sum_term_le (residueClass_nonneg _) h_series hF hC hXC hX200 hWU
-    (fun n hn ↦ ?_) hz
-  -- In the window no `n ≡ 1` is prime, so `Λ` on the class is at most `Λ` on the non-primes.
-  by_cases h_prime : n.Prime
-  · have h_class : (n : ZMod q) ≠ 1 := fun h ↦ h_none ⟨n, h_prime, h, hn⟩
-    simp [residueClass, h_class]
-  · simpa [b, h_prime, abs_of_nonneg, residueClass_nonneg] using residueClass_le (1 : ZMod q) n
+  have h_le : rexp (4⁻¹ * X) / rexp 2 / q.totient ≤ 3 * U := by
+    have h_bound := norm_apply_zero_mul_rexp_le_of_norm_le (B := 3 * U) hX
+      (analyticOnNhd_sub_mul_sum_term q ⌈U.exp⌉₊ fun z hz χ ↦ (h_disc hz χ).1)
+      fun z hz ↦ norm_sub_mul_sum_term_le (residueClass_nonneg _) h_series hF hC hXC hX200 hWU
+        (fun n hn ↦ by
+          -- In the window no `n ≡ 1` is prime, so `Λ` on the class is at most `Λ` on the
+          -- non-primes.
+          by_cases h_prime : n.Prime
+          · have h_class : (n : ZMod q) ≠ 1 := fun h ↦ h_none ⟨n, h_prime, h, hn⟩
+            simp [residueClass, h_class]
+          · simpa [b, h_prime, abs_of_nonneg, residueClass_nonneg] using
+              residueClass_le (1 : ZMod q) n) hz
+    simpa [div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using h_bound
+  have h_large : 3 * U < rexp (4⁻¹ * X) / rexp 2 / q.totient := by
+    rw [lt_div_iff₀ (mod_cast Nat.totient_pos.2 (NeZero.pos q)), lt_div_iff₀ (exp_pos 2)]
+    calc
+      3 * U * q.totient * rexp 2 ≤ 3 * X ^ (2 * A) * X ^ (2 * A) * rexp 2 := by
+        grw [Nat.totient_le, hq_cast, hU]
+      _ = rexp 2 * 3 * X ^ (4 * A) := by ring
+      _ < rexp (4⁻¹ * X) := (lt_div_iff₀ (by positivity)).1 h_exp
+  linarith
 
 end AuxiliaryPrimes

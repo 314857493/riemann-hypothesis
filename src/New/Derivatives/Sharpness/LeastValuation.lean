@@ -1,13 +1,15 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.NumberTheory.SumFourSquares
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Data.Finsupp.Prod
 import TauCeti.RingTheory.MvPowerSeries.CopySubst
 import TauCeti.RingTheory.MvPowerSeries.Derivative
+import TauCeti.RingTheory.MvPowerSeries.LowestTerm
 import TauCeti.RingTheory.MvPowerSeries.Rescale
 import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.NumberTheory.Padics.FourSquares
 public import Lib.CM.FormalGroup.PrimeNotation
 public import New.Derivatives.FormalGroup.Resolution
 import New.Derivatives.FormalGroup.ThetaProducts
@@ -121,12 +123,9 @@ the `f i` has lowest term `(∏ c i) * z ^ (∑ α i)`. -/
 lemma IsLowestTerm.prod {X R ι : Type} [CommSemiring R] {w : X → ℕ} {s : Finset ι}
     {f : ι → MvPowerSeries X R} {α : ι → X →₀ ℕ} {c : ι → R}
     (hf : ∀ i ∈ s, IsLowestTerm w (f i) (α i) (c i)) :
-    IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) := by
-  induction s using cons_induction with
-  | empty => simp [IsLowestTerm]
-  | cons i s _ ih =>
-    simp only [prod_cons, sum_cons]
-    exact (hf i (mem_cons_self i s)).mul (ih fun j hj ↦ hf j (mem_cons_of_mem hj))
+    IsLowestTerm w (∏ i ∈ s, f i) (∑ i ∈ s, α i) (∏ i ∈ s, c i) :=
+  MvPowerSeries.isLowestTerm_iff.mp
+    (MvPowerSeries.IsLowestTerm.prod fun i hi ↦ MvPowerSeries.isLowestTerm_iff.mpr (hf i hi))
 
 /-- If `f` has lowest term `c * z ^ α`, then `f ^ k` has lowest term `c ^ k * z ^ (k • α)`. -/
 lemma IsLowestTerm.pow {X R : Type} [CommSemiring R] {w : X → ℕ} {f : MvPowerSeries X R}
@@ -153,12 +152,6 @@ private lemma copySubst_eq_tauCeti (a : K → R) (F : MvPowerSeries X R) :
     copySubst a F = MvPowerSeries.copySubst a F :=
   (copySubst_apply a F).trans (MvPowerSeries.copySubst_apply a F).symm
 
-/-- The chain rule: the derivative of `F (∑ a_l z_l)` in the `k`-th copy of the variable `x` is
-`a_k` times `(∂_x F) (∑ a_l z_l)`. -/
-lemma pderiv_copySubst (a : K → R) (F : MvPowerSeries X R) (x : X) (k : K) :
-    pderiv (x, k) (copySubst a F) = a k • copySubst a (pderiv x F) := by
-  simpa only [copySubst_eq_tauCeti] using MvPowerSeries.pderiv_copySubst a F x k
-
 /-- The substitution of copies commutes with a change of coefficients along a ring map. -/
 lemma map_copySubst {S : Type} [CommRing S] (f : R →+* S) (a : K → R) (F : MvPowerSeries X R) :
     map f (copySubst a F) = copySubst (fun k : K ↦ f (a k)) (map f F) := by
@@ -175,12 +168,6 @@ lemma rescale_copySubst (a : K → R) (r : R) (F : MvPowerSeries X R) :
     rescale (fun _ : X × K ↦ r) (copySubst a F) = copySubst a (rescale (fun _ : X ↦ r) F) := by
   simpa only [copySubst_eq_tauCeti] using MvPowerSeries.rescale_copySubst a r F
 
-/-- The exponent `γ.mapDomain Prod.fst` adds up the copies of each variable in `γ`. -/
-lemma mapDomain_fst_apply (γ : X × K →₀ ℕ) (x : X) :
-    γ.mapDomain Prod.fst x = ∑ k : K, γ (x, k) := by
-  classical simp [Finsupp.mapDomain, Finsupp.sum_fintype, Finsupp.single_apply,
-    Fintype.sum_prod_type]
-
 /-- A coefficient of `F (∑ a_k z_k)` with integral `a_k` is at most as large as the coefficient of
 `F` of the same degree, of which it is an integral multiple. The degree of the exponent `γ` adds up
 the copies of each variable. -/
@@ -190,16 +177,6 @@ lemma norm_coeff_copySubst_le {p : ℕ} [Fact p.Prime] {a : K → ℂ_[p]} (ha :
   simpa only [copySubst_eq_tauCeti] using MvPowerSeries.norm_coeff_copySubst_le ha F γ
 
 end copySubst
-
-/-- Every `p`-adic integer is a sum of four squares, by Lagrange's theorem and compactness. -/
-lemma padicInt_sum_four_squares {p : ℕ} [Fact p.Prime] (x : ℤ_[p]) :
-    ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = x := by
-  -- The range of the sum of four squares is closed and contains the dense set of naturals.
-  change x ∈ Set.range fun a : Fin 4 → ℤ_[p] ↦ ∑ i : Fin 4, a i ^ 2
-  refine PadicInt.denseRange_natCast.induction_on x
-    (isCompact_range (by fun_prop)).isClosed fun k : ℕ ↦ ?_
-  obtain ⟨a, b, c, e, h_sum⟩ := k.sum_four_squares
-  exact ⟨![a, b, c, e], by simp [Fin.sum_univ_four, ← h_sum]⟩
 
 namespace CMLattice
 
@@ -301,7 +278,7 @@ lemma leastValLE_of_rescale {ν : X →₀ ℕ} {r : ℝ} {δ : Fin n → ℂ_[p
     C.LeastValLE μ m n ν r := by
   have h_deg : (ν.embDomain (Function.Embedding.sectL X ())).mapDomain Prod.fst = ν := by
     ext
-    simp [mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
+    simp [Finsupp.mapDomain_fst_apply, ← Function.Embedding.sectL_apply]
   rw [← h_deg]
   -- substitute `z_c = δ_c z`, with a single new copy `z` of the variables
   refine leastValLE_of_copySubst (A := fun c _ ↦ δ c) (fun c _ ↦ hδ c) hH ?_
@@ -449,12 +426,11 @@ lemma exists_scaledThetaProd_mem_mul_eq_one (μ : J → X → ℂ_[p]) (m : J �
     (∃ V ∈ C.multiSeriesRing μ, C.scaledThetaProd μ m δ * V = 1) ∧
     constantCoeff (C.scaledThetaProd μ m δ) = 1 := by
   -- the squares of `1`, four numbers with square sum `-1`, and `0` add up to zero
-  obtain ⟨a, ha⟩ : ∃ a : Fin 4 → ℤ_[p], ∑ i : Fin 4, a i ^ 2 = -1 := padicInt_sum_four_squares _
-  let δ : Fin 6 → ℤ_[p] := ![1, a 0, a 1, a 2, a 3, 0]
+  obtain ⟨a, b, c, d, h_sum⟩ := PadicInt.sum_four_squares (-1 : ℤ_[p])
+  let δ : Fin 6 → ℤ_[p] := ![1, a, b, c, d, 0]
   have hδ : ∑ c : Fin 6, δ c ^ 2 = 0 := by
-    rw [Fin.sum_univ_four] at ha
     simp only [δ, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.cons_val_zero, Matrix.cons_val_succ]
-    linear_combination ha
+    linear_combination h_sum
   exact ⟨δ, rfl, C.scaledThetaProd_mem μ m hδ, C.exists_scaledThetaProd_mul_eq_one μ m hδ,
     C.constantCoeff_scaledThetaProd μ m δ⟩
 

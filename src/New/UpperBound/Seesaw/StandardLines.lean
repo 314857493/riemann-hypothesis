@@ -506,6 +506,26 @@ lemma odd_of_notMem_latticeMinus : Odd s := by
   obtain ⟨m, -, hm, -⟩ := hL.exists_pole_of_notMem_latticeMinus hπ hy hy_notMem
   exact odd_of_eq_rev hm
 
+omit hL hy hy_notMem in
+/-- If `w` lies above the squarefree split element `N = π π̄`, `α` has a pole at `w`
+(`1 < v (α w)`), and `N * β` is integral, then `idem {w} * β` is an integral multiple of `α`. -/
+private lemma exists_idem_mul_eq_mul_of_one_lt_v {w : FinPlace E} (hw : w ∈ P ∨ star w ∈ P)
+    {α β : 𝔸f E} (h_pole : 1 < v (α w)) (h_int : algebraMap E (𝔸f E) N * β ∈ Ô E) :
+    ∃ c ∈ Ô E, idem {w} * β = α * c := by
+  -- The pole of `β` at `w` is at most simple.
+  have h_bound : WithZero.exp (-1) * v (β w) ≤ 1 := by
+    simpa only [FiniteAdeleRing.mul_apply (algebraMap E (𝔸f E) N), map_mul, hπ.v_algebraMap,
+      ite_eq_left hw] using mem_Ô.1 h_int w
+  have h_le_pole : v (β w) ≤ v (α w) :=
+    calc v (β w)
+      _ ≤ WithZero.exp 1 := by rwa [WithZero.exp_neg, inv_mul_le_one₀ WithZero.exp_pos] at h_bound
+      _ ≤ v (α w) := by
+        simpa [← WithZero.lt_mul_exp_iff_le (zero_lt_one.trans h_pole).ne'] using h_pole
+  refine exists_eq_mul_iff_v_le.2 fun w' ↦ ?_
+  obtain rfl | hw' := eq_or_ne w' w
+  · simpa [FiniteAdeleRing.mul_apply] using h_le_pole
+  · simp [hw']
+
 /-- Suppose `Y.SpansLattice a π u`: the lattice of `1` has, up to `GL(Ô)`, the basis
 `gradedLatticeBasis` built from `a`, `π` and the unitary scale `u`. Let `Λ⁻ = Y.latticeMinus 1` and
 `Λ⁺ = Y.latticePlus 1` be its intersection with and its projection to the span of the string. Let
@@ -526,20 +546,9 @@ lemma exists_place_generates_of_notMem_latticeMinus :
     hL.exists_pole_of_notMem_latticeMinus hπ hy hy_notMem
   refine ⟨w, hw, fun z hz ↦ ?_⟩
   obtain ⟨hz_string, hz_line⟩ := (h_plus z).1 hz
-  -- The pole of the middle coordinate of `z` at `w` is at most simple.
-  have hz_bound : WithZero.exp (-1) * v (coord z m w) ≤ 1 := by
-    simpa only [ite_eq_left hm, FiniteAdeleRing.mul_apply (algebraMap E (𝔸f E) N), map_mul,
-      hπ.v_algebraMap, ite_eq_left hw] using mem_Ô.1 (hz_line m) w
-  have h_le_pole : v (coord z m w) ≤ v (coord y m w) :=
-    calc v (coord z m w)
-      _ ≤ WithZero.exp 1 := by rwa [WithZero.exp_neg, inv_mul_le_one₀ WithZero.exp_pos] at hz_bound
-      _ ≤ v (coord y m w) := by
-        simpa [← WithZero.lt_mul_exp_iff_le (zero_lt_one.trans h_pole).ne'] using h_pole
-  obtain ⟨c, hc, h_quot⟩ : ∃ c ∈ Ô E, idem {w} * coord z m = coord y m * c := by
-    refine exists_eq_mul_iff_v_le.2 fun w' ↦ ?_
-    obtain rfl | hw' := eq_or_ne w' w
-    · simpa [FiniteAdeleRing.mul_apply] using h_le_pole
-    · simp [hw']
+  obtain ⟨c, hc, h_quot⟩ : ∃ c ∈ Ô E, idem {w} * coord z m = coord y m * c :=
+    exists_idem_mul_eq_mul_of_one_lt_v hπ hw h_pole
+      (by simpa only [ite_eq_left hm] using hz_line m)
   refine ⟨c, hc, hL.mem_latticeMinus_iff.2 ⟨by simp [hy_string, hz_string], fun b ↦ ?_⟩⟩
   suffices idem {w} * (coord z b - c * coord y b) ∈ Ô E by
     simpa [coord, mul_sub, mul_left_comm] using this

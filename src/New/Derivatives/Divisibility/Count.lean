@@ -4,6 +4,7 @@ public import New.Derivatives.Divisibility.NullFrames
 public import New.Derivatives.FormalGroup.ThetaProducts
 import Lib.GLn.SchurModule.SchurMatrix
 import Lib.General.Algebra.SeriesCongruences
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
 import TauCeti.NumberTheory.Padics.Factorial
 import TauCeti.RingTheory.MvPolynomial.Evaluation.Valuation
 
@@ -135,13 +136,8 @@ degree `h`. -/
 lemma isHomogeneous_det_directionVar {N : ℕ} (τ : Φ) (h : Fin N) (I : Fin h → n') :
     IsHomogeneous (of fun b k : Fin h ↦
       (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)).det h := by
-  have h_term (σ : Equiv.Perm (Fin h)) : IsHomogeneous
-      (∏ k : Fin h, (X (⟨h, k⟩, τ, I (σ k)) : MvPolynomial (DirectionVar Φ n' N) R)) h := by
-    simpa using IsHomogeneous.prod univ _ (fun _ ↦ 1) fun k _ ↦
-      isHomogeneous_X R ((⟨h, k⟩, τ, I (σ k)) : DirectionVar Φ n' N)
-  rw [det_apply']
-  refine IsHomogeneous.sum univ _ h fun σ _ ↦ ?_
-  simpa only [map_intCast, of_apply] using (h_term σ).C_mul ((Equiv.Perm.sign σ : ℤ) : R)
+  simpa using Matrix.isHomogeneous_det (of fun b k : Fin h ↦
+    (X (⟨h, k⟩, τ, I b) : MvPolynomial (DirectionVar Φ n' N) R)) fun _ _ ↦ isHomogeneous_X R _
 
 variable [Fintype Φ] [Fintype n']
 
@@ -281,7 +277,7 @@ lemma dvd_subst_coupling {α ι : Type} [Fintype α] [Fintype ι] (hπ : π ∣ 
     rw [h_expand]
     exact dvd_sum fun o _ ↦ dvd_sum fun q _ ↦ by
       simpa only [MvPowerSeries.smul_eq_C_mul] using (map_dvd _ (hz o q)).mul_right _
-  rw [subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
+  rw [MvPowerSeries.subst_coupling (MvPowerSeries.hasSubst_of_constantCoeff_zero (by simp)),
     ← dvd_sub_left h_comb, ← sum_sub_distrib]
   simpa only [← sub_mul] using dvd_sum fun x (_ : x ∈ univ) ↦ (h_pow x).mul_right _
 
@@ -571,7 +567,7 @@ end Predicted
 
 namespace Parameters
 variable (P : Parameters) (s : ℕ) {p : ℕ} [Fact p.Prime] [PadicPlace p] {n n' : Type} [Fintype n]
-  [Fintype n'] [DecidableEq n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
+  [Fintype n'] {κ : P.Φ s → ℕ → ℕ} {ϖ : ℂ_[p]} {l : ℕ → ℕ → valRingCp p}
   {F : MvPowerSeries (P.Φ s × n' × n) ℂ_[p]} (hp : chiK P.d p ≠ 1)
   (hϖ : ‖ϖ‖ = p ^ (-varpiValuation P.d p))
   (hF : HasNormalForm (partnerExponents P.d p) (P.partner s p) ϖ l F)
@@ -747,7 +743,7 @@ lemma exists_norm_le_norm_sum_mul_eval {ι σ : Type} [Fintype ι]
   obtain ⟨y, _, hy⟩ := v.exists_isUnit_eval_and_map_sum_mul_eval_eq_sup b hb 1 (by simp) α
   exact ⟨y, (Finset.le_sup (f := fun t ↦ v (α t)) (mem_univ t₁)).trans_eq hy.symm⟩
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Expansion of the product of minors `P_y(z) = minorProd i' y`: the entries of row `i'` of the
 Schur matrix of the variables `z_τ` are its coefficients in the family `nablaBasis i * detPow`
 evaluated at `y`. Here `nablaBasis i` is the product of minors for the filling `i`, and `detPow` is
@@ -761,6 +757,7 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
       ∑ i : WeylIndex n κ, eval y (nablaBasis R (fun _ : Φ ↦ n) κ i *
           detPow R (fun _ : Φ ↦ n) (schurDetExp (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') κ)) •
         schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i := by
+  classical
   -- Evaluate at `y` the defining expansion of the Schur matrix of the variables `z`.
   let z (τ : Φ) : Matrix n' n (MvPolynomial (Φ × n' × n) R) := of fun b a ↦ X (τ, b, a)
   calc
@@ -777,7 +774,7 @@ lemma minorProd_eq_sum (hκ : FitsRanks (fun _ : Φ ↦ n) (fun _ : Φ ↦ n') �
       rw [smul_eval, ← map_nablaBasis C, ← map_detPow C, ← map_mul, ← map_eval, smul_eq_C_mul,
         mul_comm]
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- An entry of the Schur matrix `schur κ z` may be replaced by a product of minors. Suppose
 `card n ≤ card n'` and that `κ` has no column of height strictly between the two (`FitsRanks`). Take
 a power series `F` and standard fillings `i'`, `i`. Let `P` be the polynomial entry of `schur κ z`
@@ -790,6 +787,7 @@ lemma exists_norm_schurJet_le_norm_jet_minorProd
     ∃ y : Φ → n → ℕ → valRingCp p,
       ‖schurJet κ F i' i‖ ≤ ‖jetPairing
         (minorProd i' fun (τ : Φ) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ := by
+  classical
   let b (t : WeylIndex n κ) : MatrixPoly (Σ _ : Φ, n) (valRingCp p) :=
     nablaBasis (valRingCp p) (fun _ ↦ n) κ t *
       detPow (valRingCp p) (fun _ ↦ n) (schurDetExp (fun _ ↦ n) (fun _ ↦ n') κ)

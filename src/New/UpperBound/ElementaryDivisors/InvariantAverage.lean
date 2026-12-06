@@ -51,7 +51,7 @@ Notions from other files:
   variables indexed by `σ` to those indexed by `m` that sends `X b` to `∑ t, z t b • X t`.
 * `New.levi W τ`: the Levi subgroup of a labelling `τ` of the indices, made of the matrices in
   `GL_k(W)` whose entry `(i, j)` vanishes whenever `τ i ≠ τ j`.
-* `New.kroneckerPi A`: the Kronecker product of a family of matrices `A s`; its entry at `(β, α)`
+* `Matrix.kroneckerPi A`: the Kronecker product of a family of matrices `A s`; its entry at `(β, α)`
   is `∏ s, A s (β s) (α s)`.
 * `New.fockPairing`: the bilinear form on polynomials for which monomials are orthogonal and
   `⟨x ^ α, x ^ α⟩ = α!`.
@@ -376,7 +376,8 @@ lemma leviTensor_apply {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d
     (i j : Fin d → Fin k) :
     leviTensor O τ d i j = monomial (∑ l : Fin d, single (j l, i l) 1)
       (∏ l : Fin d, if τ (i l) = τ (j l) then 1 else 0) := by
-  simp only [leviTensor, leviGeneric, kroneckerPi, of_apply, C_mul_X_eq_monomial, monomial_sum_prod]
+  simp only [leviTensor, leviGeneric, kroneckerPi_apply, of_apply, C_mul_X_eq_monomial,
+    monomial_sum_prod]
 
 /-- The scaled coefficient `scaledCoeff η d ψ γ` scales `ψ.coeff γ.val` by `η γ.val`. -/
 lemma scaledCoeff_apply {k : ℕ} {O : Type} [CommRing O] {d : ℕ} (η : (Fin k × Fin k →₀ ℕ) → O)
@@ -425,7 +426,7 @@ lemma schurMap_aeval {k : ℕ} {W O : Type} [CommRing W] [CommRing O] (τ : Fin 
       kroneckerPi fun _ : Fin d ↦ ((leviGeneric W τ).map (eval b)).map ι := by
   refine (schurMap_apply_monomial τ (aeval (ι ∘ b)).toLinearMap).trans ?_
   ext i j
-  simp [leviTensor, leviGeneric, kroneckerPi, apply_ite ι, apply_ite (eval _)]
+  simp [leviTensor, leviGeneric, apply_ite ι, apply_ite (eval _)]
 
 /-- The generic block matrix evaluated at a point `a` of the Levi subgroup is `a`. -/
 lemma leviGeneric_map_eval {k : ℕ} {W : Type} [CommRing W] (τ : Fin k → ℕ) (a : levi W τ) :
@@ -468,7 +469,7 @@ of the diagonal variables, written here as the linear form with coefficients the
 lemma trace_leviTensor {k : ℕ} {O : Type} [CommRing O] (τ : Fin k → ℕ) {d : ℕ} :
     (leviTensor O τ d).trace =
       (∑ v : Fin k × Fin k, vec (1 : Matrix (Fin k) (Fin k) O) v • X v) ^ d := by
-  simp [leviTensor, leviGeneric, kroneckerPi, sum_pow', Matrix.trace, Matrix.one_apply,
+  simp [leviTensor, leviGeneric, sum_pow', Matrix.trace, Matrix.one_apply,
     sum_prod_type]
 
 /-- The matrix `dualOperator τ η d (monomial α 1)`, indexed by multi-indices `i, j : Fin d → Fin k`,
@@ -542,9 +543,9 @@ lemma dualOperator_conjSubst {k : ℕ} {W O : Type} [CommRing W] [CommRing O] (�
     leviGeneric_map_linSubst_transpose τ ι a.prop
   have h_tensor : (leviTensor O τ d).map (linSubst Aᵀ) = P.map C * leviTensor O τ d * P'.map C :=
     calc _ = kroneckerPi fun _ : Fin d ↦ (leviGeneric O τ).map (linSubst Aᵀ) :=
-          (kroneckerPi_map (fun _ : Fin d ↦ leviGeneric O τ) (linSubst Aᵀ).toRingHom).symm
+          map_kroneckerPi (fun _ : Fin d ↦ leviGeneric O τ) (linSubst Aᵀ).toRingHom
       _ = _ := by
-          simp only [h_factor, P, P', schurMap_leviMonomialValues, leviTensor, ← kroneckerPi_map,
+          simp only [h_factor, P, P', schurMap_leviMonomialValues, leviTensor, map_kroneckerPi,
             ← kroneckerPi_mul, InvMemClass.coe_inv]
   -- Adjointness moves the substitution, transposed, onto the entries of `leviTensor`.
   calc dualOperator τ η d (conjSubst ι a.val (monomial α 1))

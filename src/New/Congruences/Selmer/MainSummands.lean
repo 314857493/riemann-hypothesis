@@ -66,6 +66,7 @@ lemma IsLatticeIn.normLength_addVal_det_sub_one (hu : IsLatticeIn R u) (g : AbsG
 
 variable [PadicIso ℓ]
 
+/-- The index type `n` of a main summand `R` (`IsMainSummandLike`) is nonempty. -/
 lemma IsMainSummandLike.nonempty (hrow : IsMainSummandLike D t J R) : Nonempty n :=
   card_pos_iff.1 hrow.rank_mem.1
 

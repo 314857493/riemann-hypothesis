@@ -581,51 +581,74 @@ lemma _root_.New.Floors.PlaceData.unfoldedPairing_mul_inv {a s : T.G} (ha : a �
     group
   simp only [unfoldedPairing, mul_assoc s y x, inv_weylElem_mul_inv_mul hs, h_ratio]
 
-/-- The substitution `π : (((k, τ), (g, σ)), (x, y)) ↦ (k τ (g σ)⁻¹, g σ y, g σ y x)` is
-measure-preserving from `(F.measureH × F.floorMeasure 𝔰.ϱ)² × (F.groupMeasure ×
-F.partialGroupMeasure 0 𝔰.ϱ)` to `F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure²`, and carries
+/-- The top-floor substitution `(((k, τ), (g, σ)), (x, y)) ↦ (k τ (g σ)⁻¹, g σ y, g σ y x)`. -/
+private abbrev unfoldedPairingSubstMap :
+    ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
+  fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
+
+/-- The source measure `(F.measureH × F.floorMeasure 𝔰.ϱ)² × (F.groupMeasure ×
+F.partialGroupMeasure 0 𝔰.ϱ)` for `unfoldedPairingSubstMap`. -/
+private abbrev unfoldedPairingSrcMeasure :
+    Measure (((T.G × T.G) × (T.G × T.G)) × (T.G × T.G)) :=
+  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+  (ηθ.prod ηθ).prod (F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ))
+
+/-- The target measure `F.partialGroupMeasure 𝔰.ϱ 2 × F.groupMeasure²` for
+`unfoldedPairingSubstMap`. -/
+private abbrev unfoldedPairingDstMeasure : Measure (T.G × T.G × T.G) :=
+  (F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure)
+
+/-- The substitution `unfoldedPairingSubstMap` is measure-preserving from
+`unfoldedPairingSrcMeasure` to `unfoldedPairingDstMeasure`. -/
+private lemma measurePreserving_unfoldedPairing_map :
+    MeasurePreserving (unfoldedPairingSubstMap (T := T))
+      (unfoldedPairingSrcMeasure (F := F)) (unfoldedPairingDstMeasure (F := F)) := by
+  let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
+  let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
+  let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
+  let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
+  -- Build the map by composing `partialGroupMeasure_top`, the skew translation, and `descConv_add`.
+  have h_mul : MeasurePreserving (fun u : T.G × T.G ↦ u.1 * u.2) ηθ μ_top :=
+    ⟨measurable_mul, partialGroupMeasure_top.symm⟩
+  have h_skew : MeasurePreserving (fun u : T.G × T.G ↦ (u.1 * u.2⁻¹, u.2))
+      (μ_top.prod μ_top) (μ_top.prod μ_top) :=
+    measurePreserving_swap.comp (((MeasurePreserving.id μ_top).skew_product
+      (g := fun s a : T.G ↦ a * s⁻¹) (by fun_prop)
+      (ae_partialGroupMeasure_mem.mono fun s hs ↦ by
+        rw [← mconv_dirac, partialGroupMeasure_mconv_dirac rfl (inv_mem hs)])).comp
+      measurePreserving_swap)
+  have hM : μ_top ∗ₘ F.partialGroupMeasure 0 𝔰.ϱ = F.groupMeasure := by
+    simpa [μ_top, groupMeasure, partialGroupMeasure] using (descConv_add 𝔰.ϱ 2 0).symm
+  have h_base : MeasurePreserving
+      (fun u : T.G × T.G × T.G ↦ (u.1 * u.2.2, u.1 * u.2.2 * u.2.1)) (μ_top.prod ν) M₂ :=
+    ((measurePreserving_prod_mul_swap F.groupMeasure F.groupMeasure).comp
+      ((MeasurePreserving.id F.groupMeasure).prod ⟨measurable_mul, hM⟩)).comp
+      ((measurePreserving_prodAssoc F.groupMeasure μ_top _).comp
+        ((measurePreserving_swap.prod (MeasurePreserving.id _)).comp
+          (measurePreserving_prodAssoc μ_top F.groupMeasure _).symm))
+  exact ((MeasurePreserving.id μ_top).prod h_base).comp
+    ((measurePreserving_prodAssoc μ_top μ_top ν).comp
+      ((h_skew.comp (h_mul.prod h_mul)).prod (MeasurePreserving.id ν)))
+
+/-- The substitution `unfoldedPairingSubstMap` is measure-preserving from
+`unfoldedPairingSrcMeasure` to `unfoldedPairingDstMeasure`, and carries
 `Φ (l, y) = φ l⁻¹ * unfoldedPairing Z p q l y` a.e. to the integrand `Ψ` of `F.floorForm 𝔰.ϱ`
 whenever `φ` is left and right invariant under `T.besselH`. -/
 private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     (hφ_inv : ∀ g ∈ T.besselH, ∀ k ∈ T.besselH, ∀ x : T.G, φ (g * x * k) = φ x) :
-    let μ_top : Measure T.G := F.partialGroupMeasure 𝔰.ϱ 2
-    let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
-    let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
-    let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
     let W : T.G → EuclideanSpace ℂ Z.Cosets := Z.besselVector
-    let π : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
-      fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
     let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
     let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
       let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
       φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
-    MeasurePreserving π ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
-      (fun w ↦ Φ (π w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ := by
-  intro μ_top ηθ M₂ ν W π Φ Ψ
-  refine ⟨?_, ?_⟩
-  · -- Build `π` by composing `partialGroupMeasure_top`, the skew translation, and `descConv_add`.
-    have h_mul : MeasurePreserving (fun u : T.G × T.G ↦ u.1 * u.2) ηθ μ_top :=
-      ⟨measurable_mul, partialGroupMeasure_top.symm⟩
-    have h_skew : MeasurePreserving (fun u : T.G × T.G ↦ (u.1 * u.2⁻¹, u.2))
-        (μ_top.prod μ_top) (μ_top.prod μ_top) :=
-      measurePreserving_swap.comp (((MeasurePreserving.id μ_top).skew_product
-        (g := fun s a : T.G ↦ a * s⁻¹) (by fun_prop)
-        (ae_partialGroupMeasure_mem.mono fun s hs ↦ by
-          rw [← mconv_dirac, partialGroupMeasure_mconv_dirac rfl (inv_mem hs)])).comp
-        measurePreserving_swap)
-    have hM : μ_top ∗ₘ F.partialGroupMeasure 0 𝔰.ϱ = F.groupMeasure := by
-      simpa [μ_top, groupMeasure, partialGroupMeasure] using (descConv_add 𝔰.ϱ 2 0).symm
-    have h_base : MeasurePreserving
-        (fun u : T.G × T.G × T.G ↦ (u.1 * u.2.2, u.1 * u.2.2 * u.2.1)) (μ_top.prod ν) M₂ :=
-      ((measurePreserving_prod_mul_swap F.groupMeasure F.groupMeasure).comp
-        ((MeasurePreserving.id F.groupMeasure).prod ⟨measurable_mul, hM⟩)).comp
-        ((measurePreserving_prodAssoc F.groupMeasure μ_top _).comp
-          ((measurePreserving_swap.prod (MeasurePreserving.id _)).comp
-            (measurePreserving_prodAssoc μ_top F.groupMeasure _).symm))
-    exact ((MeasurePreserving.id μ_top).prod h_base).comp
-      ((measurePreserving_prodAssoc μ_top μ_top ν).comp
-        ((h_skew.comp (h_mul.prod h_mul)).prod (MeasurePreserving.id ν)))
-  · -- On the support of `(ηθ × ηθ) × ν`, the composition `Φ ∘ π` agrees with `Ψ`.
+    MeasurePreserving (unfoldedPairingSubstMap (T := T))
+        (unfoldedPairingSrcMeasure (F := F)) (unfoldedPairingDstMeasure (F := F)) ∧
+      (fun w ↦ Φ (unfoldedPairingSubstMap (T := T) w)) =ᵐ[unfoldedPairingSrcMeasure (F := F)]
+        Ψ := by
+  intro W Φ Ψ
+  refine ⟨measurePreserving_unfoldedPairing_map (F := F), ?_⟩
+  · -- On the support of `unfoldedPairingSrcMeasure`, the composition `Φ ∘ π` agrees with `Ψ`.
+    let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
     have h_ηθ : ∀ᵐ u : T.G × T.G ∂ηθ, u.1 ∈ T.besselH ∧ u.2 ∈ floorGroup 𝔰.ϱ :=
       (quasiMeasurePreserving_fst.ae F.ae_measureH_mem_besselH).and
         (quasiMeasurePreserving_snd.ae F.ae_floorMeasure_mem)
@@ -637,7 +660,7 @@ private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     have h_weight : φ (k * τ * (g * σ)⁻¹)⁻¹ = φ (σ * τ⁻¹) := by
       have h_arg : (k * τ * (g * σ)⁻¹)⁻¹ = g * (σ * τ⁻¹) * k⁻¹ := by group
       rw [h_arg, hφ_inv g hg k⁻¹ (inv_mem hk)]
-    simp only [π, Φ, Ψ]
+    simp only [unfoldedPairingSubstMap, Φ, Ψ]
     rw [h_weight, unfoldedPairing_mul_inv Z p q hkτ hgσ, mul_assoc (φ _)]
 
 /-- If `φ : T.G → ℂ` is measurable and bounded in norm by `1`, then

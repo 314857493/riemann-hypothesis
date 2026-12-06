@@ -669,6 +669,25 @@ end
 
 /-! ### Analytic continuation and the constant term -/
 
+/-- If a Mellin transform `x ↦ ∫ p, T p * (N p ^ x : ℝ) ∂μ` with measurable `N > 0` converges
+absolutely at `x` and at `1 - x` for every `x > 1`, then it converges absolutely at every real `x`
+and is analytic on the whole real line. -/
+private lemma analyticOnNhd_integral_mul_rpow_univ {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    {T : α → ℂ} {N : α → ℝ} (hN_pos : ∀ p : α, 0 < N p) (hN_meas : Measurable N)
+    (h_right : ∀ x : ℝ, 1 < x → Integrable (fun p : α ↦ T p * (N p ^ x : ℝ)) μ)
+    (h_left : ∀ x : ℝ, 1 < x → Integrable (fun p : α ↦ T p * (N p ^ (1 - x) : ℝ)) μ) :
+    (∀ x : ℝ, Integrable (fun p : α ↦ T p * (N p ^ x : ℝ)) μ) ∧
+      AnalyticOnNhd ℝ (fun x : ℝ ↦ ∫ p : α, T p * (N p ^ x : ℝ) ∂μ) univ := by
+  -- A Mellin transform that converges at both ends `1 - R` and `R` of a strip converges and is
+  -- analytic inside it, and `x` lies inside the strip for `R = |x| + 2`.
+  have h_strip (x : ℝ) : Integrable (fun p : α ↦ T p * (N p ^ x : ℝ)) μ ∧
+      AnalyticAt ℝ (fun z : ℝ ↦ ∫ p : α, T p * (N p ^ z : ℝ) ∂μ) x := by
+    obtain ⟨hR, h_mem⟩ : 1 < |x| + 2 ∧ x ∈ Ioo (1 - (|x| + 2)) (|x| + 2) := by grind
+    obtain ⟨h_integrable, -, h_analytic⟩ := analyticOnNhd_integral_mul_rpow hN_pos hN_meas
+      (h_left _ hR).hasFiniteIntegral (h_right _ hR)
+    exact ⟨h_integrable x (Ioo_subset_Icc_self h_mem), h_analytic x h_mem⟩
+  exact ⟨fun x ↦ (h_strip x).1, fun x _ ↦ (h_strip x).2⟩
+
 /-- Let `A` and `X` split a hyperbolic plane off `W'` and `V'`, let `f` be a datum on `Hom(W', V')`,
 `g` a point of `U(W)`, `u` an idele and `ν` a character of `[U(1)]`. Tate's integral `𝒵(x)` is the
 integral of `zetaIntegrand ν A X f g u x` over the idele classes, `[U(V)]` and the maximal compact
@@ -690,15 +709,7 @@ theorem analyticOnNhd_integral_zetaIntegrand (A : W'.Splitting W Unit) (X : V'.S
     funext p
     simp [T, N, zetaIntegrand]
   simp only [h_mellin] at h_right h_left ⊢
-  -- A Mellin transform that converges at both ends `1 - R` and `R` of a strip converges and is
-  -- analytic inside it, and `x` lies inside the strip for `R = |x| + 2`.
-  have h_strip (x : ℝ) : Integrable (fun p ↦ T p * (N p ^ x : ℝ)) (zetaMeasure V t') ∧
-      AnalyticAt ℝ (fun z : ℝ ↦ ∫ p, T p * (N p ^ z : ℝ) ∂zetaMeasure V t') x := by
-    obtain ⟨hR, h_mem⟩ : 1 < |x| + 2 ∧ x ∈ Ioo (1 - (|x| + 2)) (|x| + 2) := by grind
-    obtain ⟨h_integrable, -, h_analytic⟩ := analyticOnNhd_integral_mul_rpow (fun _ ↦ ideleAbs_pos)
-      (by fun_prop : Measurable N) (h_left _ hR).hasFiniteIntegral (h_right _ hR)
-    exact ⟨h_integrable x (Ioo_subset_Icc_self h_mem), h_analytic x h_mem⟩
-  exact ⟨fun x ↦ (h_strip x).1, fun x _ ↦ (h_strip x).2⟩
+  exact analyticOnNhd_integral_mul_rpow_univ (fun _ ↦ ideleAbs_pos) (by fun_prop) h_right h_left
 
 /-- Unfolding. Let the adapted splittings `A` and `X` split a hyperbolic plane off `W'` and `V'`,
 let `rk W = card n` be even and `e = rk V - rk W / 2`. There is a constant `c ≠ 0`, independent of

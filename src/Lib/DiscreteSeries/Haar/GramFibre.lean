@@ -153,12 +153,13 @@ theorem sum_norm_sq_eq_re_trace (Y : Matrix ι n ℂ) :
   simp [trace, Matrix.mul_apply, Finset.sum_comm (s := (Finset.univ : Finset ι)), conj_mul',
     ← Complex.ofReal_pow]
 
-omit [DecidableEq ι] in
+omit [DecidableEq ι] [DecidableEq n] in
 /-- If the columns of `D` and `R` together form an orthonormal basis of `ℂ ^ ι`, then
 `(M, x) ↦ D M + R x` preserves the volume. -/
 theorem measurePreserving_mul_add_mul {D : Matrix ι n₁ ℂ} {R : Matrix ι n₂ ℂ} (hD : Dᴴ * D = 1)
     (hR : Rᴴ * R = 1) (hDR : Dᴴ * R = 0) (h_card : card n₁ + card n₂ = card ι) :
     MeasurePreserving fun p : Matrix n₁ n ℂ × Matrix n₂ n ℂ ↦ D * p.1 + R * p.2 := by
+  classical
   have hRD : Rᴴ * D = 0 := by simpa using congrArg conjTranspose hDR
   let f : (Matrix n₁ n ℂ × Matrix n₂ n ℂ) →ₗ[ℝ] Matrix ι n ℂ :=
     (mulLeftLinearMap n ℝ D).coprod (mulLeftLinearMap n ℝ R)
@@ -180,6 +181,7 @@ theorem gramCoords_eq_iff {Y : Matrix ι n ℂ} {t : Matrix n n ℝ} :
   refine ⟨fun h ↦ by rw [← h, hermOfReal_gramCoords IsHermitianInvolution.isHermitian], fun h ↦ ?_⟩
   rw [gramCoords, h, skewCoords_I_smul_hermOfReal]
 
+omit [DecidableEq n] in
 /-- Coordinates adapted to the Gram products with `E`. If the columns of `J E` and `R` form an
 orthonormal basis, then `(M, x) ↦ J E M + R x` preserves the volume. -/
 theorem measurePreserving_mul_mul_add_mul {E : Matrix ι n₁ ℂ} {R : Matrix ι n₂ ℂ} (hE : Eᴴ * E = 1)
@@ -189,6 +191,7 @@ theorem measurePreserving_mul_mul_add_mul {E : Matrix ι n₁ ℂ} {R : Matrix �
   refine measurePreserving_mul_add_mul ?_ hR (by rwa [h_adj]) h_card
   simp [h_adj, Matrix.mul_assoc, ← Matrix.mul_assoc J, IsHermitianInvolution.mul_self, hE]
 
+omit [DecidableEq n] in
 /-- The fibre measure of the products with `E`. Let `J` be a hermitian involution, and suppose the
 columns of `J E` and `R` form an orthonormal basis. Then the image `l` of Lebesgue measure under
 `x ↦ J E M + R x` is at most the fibre measure of `y ↦ Eᴴ J y` over `M` (`New.LeFibreMeasure`). That
@@ -206,7 +209,7 @@ theorem leFiberMeasure_conjTranspose_mul_mul {E : Matrix ι n₁ ℂ} {R : Matri
   exact .of_measurePreserving (measurePreserving_mul_mul_add_mul hE hR h_orth h_card)
     (by fun_prop) h_proj fun _ ↦ Continuous.continuousAt (by fun_prop)
 
-omit [Fintype n] [DecidableEq n] [DecidableEq n₁] in
+omit [Fintype n] [DecidableEq n] [DecidableEq n₁] [DecidableEq n₂] in
 /-- Choosing `g` with law `m` and completing `g E₁` by further columns with the Lebesgue measure, in
 the places given by `e` (`joinCols`), is the same as completing `E₁` first and then moving all
 columns by `g`. -/
@@ -215,6 +218,7 @@ theorem map_joinCols_prod_volume (e : n₁ ⊕ n₂ ≃ n) (E₁ : Matrix ι n�
     (volume.prod (m.map fun g : U J ↦ g.val.val * E₁)).map
         (fun p : Matrix ι n₂ ℂ × Matrix ι n₁ ℂ ↦ joinCols e p.swap) =
       (m.prod volume).map fun p : U J × Matrix ι n₂ ℂ ↦ p.1.val.val * joinCols e (E₁, p.2) := by
+  classical
   let : Fintype n := Fintype.ofEquiv (n₁ ⊕ n₂) e
   have h_first : MeasurePreserving (fun g : U J ↦ g.val.val * E₁) m
       (m.map fun g : U J ↦ g.val.val * E₁) := ⟨by fun_prop, rfl⟩

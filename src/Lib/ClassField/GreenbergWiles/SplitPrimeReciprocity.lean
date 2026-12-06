@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.CategoryTheory.Shift.Basic
+import TauCeti.GroupTheory.Coset.Basic
 public import Lib.ClassField.GreenbergWiles.SelmerLevels
 public import Lib.Adelic.Hecke.ClassSums
 public import Lib.General.Algebra.CartanMap
@@ -207,9 +208,7 @@ omit [TopologicalSpace G] in
 `x.out⁻¹ * g * (g⁻¹ • x).out` lies in `H`. -/
 lemma out_inv_mul_mul_out_mem (H : Subgroup G) (g : G) (x : G ⧸ H) :
     x.out⁻¹ * g * (g⁻¹ • x).out ∈ H := by
-  have h_coset : (QuotientGroup.mk (g⁻¹ * x.out) : G ⧸ H) = QuotientGroup.mk (g⁻¹ • x).out := by
-    rw [QuotientGroup.out_eq', ← smul_eq_mul, Quotient.mk_smul_out]
-  simpa only [mul_inv_rev, inv_inv] using QuotientGroup.eq.mp h_coset
+  simpa [mul_assoc] using (QuotientGroup.outCocycle g⁻¹ x)⁻¹.property
 
 /-- Corestriction. Let `P` be an open subgroup of finite index that contains `I`, let `I` be
 stable under conjugation, and let `(f, c)` be a trivialised cocycle for `P` and `I`.

@@ -747,7 +747,7 @@ lemma exists_divisor_assoc_stackOverGenScalar [Fintype a]
 omit [DecidableEq n] [DecidableEq m] in
 /-- There is an invertible `K` such that the columns of `V.stackOverGenScalar s * K` outside
 `V.dividedEmb` vanish modulo `ϖ`, that is, are killed by `V.genResidue` modulo `ϖ²`. -/
-lemma exists_genResidue_mul_stackOverGenScalar_eq_zero [Fintype a]
+lemma exists_genResidue_mul_stackOverGenScalar_eq_zero
     (s : Matrix a N O.chosenModulusSq.ResidueRing) :
     ∃ K : GL N O.chosenModulusSq.ResidueRing, ∀ i : a ⊕ N, ∀ y ∉ range V.dividedEmb,
       V.genResidue * (V.stackOverGenScalar s * K.val) i y = 0 := by

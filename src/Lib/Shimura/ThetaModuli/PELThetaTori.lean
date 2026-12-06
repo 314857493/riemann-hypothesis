@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.PiTensorProduct
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.RingTheory.Valuation.Basic
 public import Lib.Shimura.ThetaModuli.FlatClosure
 public import Lib.Shimura.ThetaNormality.NormalGeneration
 public import Lib.Shimura.Uniformisation.AdelicFrames
@@ -933,7 +934,7 @@ lemma valuation_multiplier_mul_bicharacter_eq_one (v : Valuation ℂ NNReal)
   -- over `T` into `x.periodLattice`.
   have h_val : ∀ {w : V}, w ∈ x.latticeOver D.dualTorsion →
       v (cexp (Real.pi * I * x.automorphyForm.riemannForm (x.intAction D.rescaledBeta u) w)) = 1 :=
-    fun hw ↦ valuation_eq_one_of_pow_eq_one (by simp [Nat.card_pos.ne'])
+    fun hw ↦ v.map_eq_one_of_pow_eq_one (by simp [Nat.card_pos.ne'])
       (x.isAppellHumbert_periodLattice.exp_riemannForm_pow_eq_one
         (x.card_nsmul_mem_periodLattice (x.intAction_rescaledBeta_mem_latticeOver le_rfl hu))
         (x.card_nsmul_mem_periodLattice hw))

@@ -58,19 +58,17 @@ variable {P : Parameters} {s : ℕ} {n : Type} [Fintype n] [DecidableEq n] {ε :
   {V : Space (E P s) n ε} [V.IsStd] {p : ℕ} [Fact p.Prime] [PadicPlace p] {δ : 𝓞 P.K} (hδ : δ ≠ 0)
 include hδ
 
-/-- **Integrality of the derivatives.** Let `E = P.E s` be the cyclotomic extension at level `s` of
-`K = P.K = ℚ(√-d)`, and `V` a hermitian space over `E` with all signs `+1` and the identity matrix
-as adelic point (`IsStd`). Standard data of level `δ ≠ 0` at `p` (`standardData`) are the
-combinations, with coefficients in the ring `embValRing` of complex numbers that are integral in
-`ℂ_[p]`, of the translates of the integral vacuum in `𝒮 V` by the adelic points `x` such that
-`δ * x` is integral above `p`. Let `f` be such data and let `F` be the Taylor series at `0` of the
-theta function of `f` at `conj δ * d * jetScale * z`. For a polynomial `Q` with coefficients in
-`embValRing`, in variables indexed by (infinite place of `E`, coordinate), the derivative `Q(∂) F`
-at `0` (`jetPairing`) has norm at most one in `ℂ_[p]`. -/
-lemma norm_jet_jetSeries_le_one {f : 𝒮 V} (hf : f ∈ standardData V δ)
-    (Q : MvPolynomial (InfinitePlace (P.E s) × n) embValRing) :
-    ‖ιₚ (jetPairing (Q.map embValRing.subtype)
-      (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f))‖ ≤ 1 := by
+/-- Rescaling the resolution representation of `exists_jetSeries_map_eq_thetaProd_pow_mul` by
+`P.d * P.periodFactor s` expresses the `p`-adic Taylor series of standard data `f` at
+`conj δ * P.d * P.jetScale s * z` as a power of `thetaProd ((P.d : ℂ_[p]) • ν) m` times a series
+in `multiSeriesRing ((P.d : ℂ_[p]) • ν)`, with `p`-integral forms `ν`. -/
+private lemma exists_jetSeries_scaled_map_eq_thetaProd_pow_mul {f : 𝒮 V}
+    (hf : f ∈ standardData V δ) :
+    ∃ (J : Type) (_ : Fintype J) (ν : J → InfinitePlace (P.E s) × n → ℂ_[p]) (m : J → ℕ)
+      (N : ℕ) (H' : MvPowerSeries (InfinitePlace (P.E s) × n) ℂ_[p]),
+      (∀ j x, ‖ν j x‖ ≤ 1) ∧ H' ∈ P.cmCurve.multiSeriesRing ((P.d : ℂ_[p]) • ν) ∧
+      (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f).map ιₚ =
+        P.cmCurve.thetaProd ((P.d : ℂ_[p]) • ν) m ^ N * H' := by
   -- The theta function at `conj δ * (areaScale / cmPeriod) * z` is a power of the product of copies
   -- of `θ` along a resolution `u` times an integral series `H` in the parameters. Scaling `z` by
   -- `a = d * periodFactor` turns the forms `u† z` into `d` times integral forms `ν`. The exponent
@@ -96,6 +94,23 @@ lemma norm_jet_jetSeries_le_one {f : 𝒮 V} (hf : f ∈ standardData V δ)
     calc _ = (P.cmCurve.thetaProd (daggerForms u) m ^ N * H).rescale fun _ ↦ ιₚ a := by
           rw [h_scale, V.jetSeries_mul_eq_rescale, map_rescale, h_series]
       _ = _ := by rw [map_mul, map_pow, CMLattice.rescale_thetaProd, h_forms]
+  exact ⟨J, inferInstance, ν, m, N, H', hν, hH', h_scaled⟩
+
+/-- **Integrality of the derivatives.** Let `E = P.E s` be the cyclotomic extension at level `s` of
+`K = P.K = ℚ(√-d)`, and `V` a hermitian space over `E` with all signs `+1` and the identity matrix
+as adelic point (`IsStd`). Standard data of level `δ ≠ 0` at `p` (`standardData`) are the
+combinations, with coefficients in the ring `embValRing` of complex numbers that are integral in
+`ℂ_[p]`, of the translates of the integral vacuum in `𝒮 V` by the adelic points `x` such that
+`δ * x` is integral above `p`. Let `f` be such data and let `F` be the Taylor series at `0` of the
+theta function of `f` at `conj δ * d * jetScale * z`. For a polynomial `Q` with coefficients in
+`embValRing`, in variables indexed by (infinite place of `E`, coordinate), the derivative `Q(∂) F`
+at `0` (`jetPairing`) has norm at most one in `ℂ_[p]`. -/
+lemma norm_jet_jetSeries_le_one {f : 𝒮 V} (hf : f ∈ standardData V δ)
+    (Q : MvPolynomial (InfinitePlace (P.E s) × n) embValRing) :
+    ‖ιₚ (jetPairing (Q.map embValRing.subtype)
+      (V.jetSeries (star (δ : ℂ) * P.d * P.jetScale s) f))‖ ≤ 1 := by
+  obtain ⟨J, _, ν, m, N, H', hν, hH', h_scaled⟩ :=
+    exists_jetSeries_scaled_map_eq_thetaProd_pow_mul hδ hf
   rw [map_jetPairing, h_scaled, MvPolynomial.map_map]
   exact P.cmCurve.norm_jet_thetaProd_pow_mul_le_one hν m N hH' (fun x : embValRing ↦ x.property) Q
 

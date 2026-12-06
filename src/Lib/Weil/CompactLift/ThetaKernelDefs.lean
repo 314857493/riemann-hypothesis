@@ -153,6 +153,7 @@ namespace Kernel
 variable {K : Subgroup (Gf E n)} {S : Type*} [AddCommGroup S] [Module ℂ S]
   (k : Kernel n n' κ e ea K S)
 
+/-- The representation `k.ω` of `Gf E n × Gf E n'` on `S` is multiplicative. -/
 @[local simp]
 lemma omega_omega (p q : Gf E n × Gf E n') (Φ : S) : k.ω p (k.ω q Φ) = k.ω (p * q) Φ := by
   simp
@@ -216,6 +217,7 @@ lemma lift_equivariant (a : Gf E n) (b : Gf E n') (Φ : S) (φ : AlgForm n κ e)
 
 end Kernel
 
+/-- For a unitary matrix `u ∈ USign 1`, the entrywise complex conjugate of `u⁻¹` equals `uᵀ`. -/
 lemma coe_map_conj_inv_eq_transpose (u : USign (1 : n → ℤˣ)) :
     (u.val⁻¹.map (starRingEnd ℂ)).val = uᵀ := by
   -- For the identity form the inverse of `u` is its conjugate transpose.
@@ -249,7 +251,7 @@ section LiftWeight
 variable (hκ : IsLiftWeight n n' κ eb e)
 include hκ
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Assume `IsLiftWeight n n' κ eb e`, i.e. the weight `(κ, e)` of rank `n` goes up to rank `n'`
 along `eb`. Then applying a ring homomorphism `φ` to an entry of the Schur jet matrix of a power
 series `F` gives the same entry of the Schur jet matrix of the power series obtained by applying `φ`
@@ -257,15 +259,17 @@ to the coefficients of `F`. -/
 lemma map_schurJet {R S : Type} [CommRing R] [CommRing S] (i' : WeylIndex n' κ) (i : WeylIndex n κ)
     (φ : R →+* S) (F : MvPowerSeries (InfinitePlace E × n' × n) R) :
     φ (schurJet κ F i' i) = schurJet κ (F.map φ) i' i := by
+  classical
   simp [schurJet, map_jetPairing, map_schur hκ.1]
 
-omit [DecidableEq n'] in
+omit [DecidableEq n] [DecidableEq n'] in
 /-- Under `IsLiftWeight n n' κ eb e`, evaluating `schurCoeffPoly A ξ` at z gives Aᵀ S_κ(z) ξ, for
 the matrices z_τ with entries z(τ, b, c). -/
 lemma eval_schurCoeffPoly (z : InfinitePlace E × n' × n → ℂ) (A : WeylIndex n' κ → ℂ)
     (ξ : WeylIndex n κ → ℂ) :
     eval z (schurCoeffPoly A ξ) =
       A ⬝ᵥ schur κ (fun τ : InfinitePlace E ↦ of fun (b : n') (c : n) ↦ z ⟨τ, b, c⟩) *ᵥ ξ := by
+  classical
   simp [schurCoeffPoly, dotProduct, mulVec, map_schur hκ.1]
 
 /-- Let `E` be a CM field, and assume `IsLiftWeight n n' κ eb e`: `card n < card n'`,
@@ -309,6 +313,7 @@ end LiftWeight
 
 variable [WeilData E]
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), scaling the entries of the variable matrices `z τ` by
 `c` multiplies each entry of `schur κ z` by `c` to the number of boxes in the columns of height
 below `card n'`. -/
@@ -319,12 +324,14 @@ lemma aeval_smul_X_schur {Φ : Type} [Fintype Φ] [DecidableEq Φ] {κ : Φ → 
         (schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i) =
       c ^ boxes κ (card n') •
         schur κ (fun τ : Φ ↦ of fun (b : n') (a : n) ↦ X (τ, b, a)) i' i := by
+  classical
   let R : Type := MvPolynomial (Φ × n' × n) ℂ
   have h_smul : schur κ (fun τ ↦ (C c : R) • of fun (b : n') (a : n) ↦ (X (τ, b, a) : R)) =
       (C c : R) ^ boxes κ (card n') • schur κ fun τ ↦ of fun b a ↦ (X (τ, b, a) : R) := by
     rw [schur_smul h_fits, prod_pow_eq_pow_sum]
   simpa [map_schur h_fits, ← C_mul', smul_of, Pi.smul_def] using congrFun₂ h_smul i' i
 
+omit [DecidableEq n] [DecidableEq n'] in
 /-- If the ranks fit `κ` (`New.FitsRanks`), the entries of `schur κ z` are homogeneous polynomials
 in the entries of the variable matrices `z τ`. The degree is the number of boxes in the columns of
 height below `card n'`. -/

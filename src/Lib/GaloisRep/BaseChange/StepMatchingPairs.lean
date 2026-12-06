@@ -536,10 +536,9 @@ lemma isHeckeStableAt_biInvariantPairs
   have h_at_u {k : Gf E' n} (hk : k ∈ localLevel n V) : k.atPlace u ∈ localIntGL n u :=
     hu_conj.elim (hk u) fun h_star ↦ atPlace_star_mem_iff.1 (hk _ h_star)
   have hF_sph : F ∈ sphericalAt leftTranslation u := by
-    have hF_left (k : Gf E' n) (hk : k ∈ localLevel n V) (g : Gf E' n) : F (k⁻¹ * g) = F g := by
-      obtain ⟨hF_k, -⟩ := hF k hk
-      simpa [leftTranslation] using congrFun hF_k g
-    simp +contextual [hF_left, mem_localLevel, mem_stdLevel_iff, leftTranslation, funext_iff]
+    have hF_left : F ∈ levelSpace leftTranslation (localLevel n V) :=
+      fun k ↦ by simpa using (hF k k.property).1
+    exact levelSpace_anti (K := maxCompactAt n u) (fun _ hk v _ ↦ mem_stdLevel_iff.1 hk.1 v) hF_left
   -- `u` is the only place above `w` in `V` or conjugate to a place of `V`
   have h_only := eq_of_mem_conjClosure_of_below_eq hV_inj hV_side hu_conj
   have h_star_mem {v : FinPlace E'} (hv : v ∈ V) : star v ∈ V.conjClosure := by

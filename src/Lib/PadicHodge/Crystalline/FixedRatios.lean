@@ -50,6 +50,31 @@ open Algebra IsScalarTower IsLocalization.Away algebraMap Function
 
 variable {p : ℕ} [ThePrime p]
 
+/-- If `(ν ^ a • y) * (mu : BPlus) ^ (N + 1) = c` in `Bmax` for `c : BPlus`, with `mu ∣ ν` and
+`φ^n y ∈ hodgeFil (-a)` for all `n ≥ 0`, then `(mu : BPlus) ∣ c`. -/
+private lemma mu_dvd_of_mul_pow_eq_BPlus {y : Bmax} {a N : ℕ} {ν : Ainf} (hν : mu ∣ ν)
+    (hy : ∀ n : ℕ, ↑((⟨Multiplicative.ofAdd n, 1⟩ : FrobGal) • y) ∈ hodgeFil (-a))
+    {c : BPlus} (hc : (ν ^ a • y) * ((mu : BPlus) : Bmax) ^ (N + 1) = c) :
+    (mu : BPlus) ∣ c := by
+  obtain ⟨s, hs⟩ := hν
+  -- `μ` divides whatever has `θ (φ^n ·) = 0` for all `n`, in `Ainf` and hence in `BPlus`;
+  -- and `θ (φ^n c) = 0` means `φ^n c ∈ hodgeFil 1`
+  refine c.dvd_of_thetaBPlus_frobEnd_eq_zero mu_dvd_of_theta_frobEnd fun n ↦ ?_
+  rw [← thetaBdR_algebraMap_BPlus, ← algebraMap_mem_hodgeFil_one_iff]
+  set w : BdRPlus := ↑(frobEnd^[n] s ^ a) * ↑(frobEnd^[n] mu) ^ (a + (N + 1)) with hw
+  -- apply `φ^n` to `hc` and map it to `BdR`
+  have h_eq :
+      (((frobEnd^[n] c : BPlus) : BdRPlus) : BdR) = ↑((⟨.ofAdd n, 1⟩ : FrobGal) • y) * ↑w := by
+    simpa [hs, hw, smul_def, ← algebraMap_apply, FrobGal.smul_def, pow_add, mul_pow,
+      mul_comm, mul_assoc] using
+      congrArg (fun z : Bmax ↦ (((⟨.ofAdd n, 1⟩ : FrobGal) • z : Bmax) : BdR)) hc.symm
+  -- `ξ` divides `φ^n μ`, so `w ∈ hodgeFil (a + N + 1)`, while `φ^n y ∈ hodgeFil (-a)`
+  have h_xi : xi ∣ frobEnd^[n] mu := theta_eq_zero_iff_xi_dvd.mp (theta_iterate_frobEnd_mu n)
+  have hw_mem : (w : BdR) ∈ hodgeFil (a + (N + 1) : ℕ) :=
+    algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr
+      ((pow_dvd_pow_of_dvd (map_dvd _ h_xi) _).mul_left _)
+  simpa only [h_eq] using hodgeFil_anti (by lia) (mul_mem_hodgeFil (hy n) hw_mem)
+
 /-- Let y ∈ B, a ∈ ℕ, and let ν ∈ A_inf be divisible by μ. If the image of φ^n(y) in B_dR lies
 in t^(−a)B_dR^+ for every n ≥ 0, then ν^a y lies in the image of B^+.
 
@@ -57,31 +82,13 @@ Here φ^n(y) is the action of `(ofAdd n, 1)` in `FrobGal`, and `hodgeFil (-a)` i
 lemma pow_smul_mem_range_BPlus (y : Bmax) (a : ℕ) {ν : Ainf} (hν : mu ∣ ν)
     (hy : ∀ n : ℕ, ↑((⟨Multiplicative.ofAdd n, 1⟩ : FrobGal) • y) ∈ hodgeFil (-a)) :
     ∃ c : BPlus, c = ν ^ a • y := by
-  -- Write `ν = μ s` and `μ ^ N ν ^ a y = c` with `c` in `BPlus`. As long as `N > 0`, `μ` divides
+  -- Write `μ ^ N ν ^ a y = c` with `c` in `BPlus`. As long as `N > 0`, `μ` divides
   -- `c` and can be cancelled, so `N` goes down to `0`.
-  obtain ⟨s, hs⟩ := hν
   obtain ⟨N, c, hc⟩ := surj (mu : BPlus) (ν ^ a • y)
   induction N generalizing c with
   | zero => exact ⟨c, by simpa using hc.symm⟩
   | succ N ih =>
-    obtain ⟨d, rfl⟩ : (mu : BPlus) ∣ c := by
-      -- `μ` divides whatever has `θ (φ^n ·) = 0` for all `n`, in `Ainf` and hence in `BPlus`;
-      -- and `θ (φ^n c) = 0` means `φ^n c ∈ hodgeFil 1`
-      refine c.dvd_of_thetaBPlus_frobEnd_eq_zero mu_dvd_of_theta_frobEnd fun n ↦ ?_
-      rw [← thetaBdR_algebraMap_BPlus, ← algebraMap_mem_hodgeFil_one_iff]
-      set w : BdRPlus := ↑(frobEnd^[n] s ^ a) * ↑(frobEnd^[n] mu) ^ (a + (N + 1)) with hw
-      -- apply `φ^n` to `hc` and map it to `BdR`
-      have h_eq :
-          (((frobEnd^[n] c : BPlus) : BdRPlus) : BdR) = ↑((⟨.ofAdd n, 1⟩ : FrobGal) • y) * ↑w := by
-        simpa [hs, hw, smul_def, ← algebraMap_apply, FrobGal.smul_def, pow_add, mul_pow,
-          mul_comm, mul_assoc] using
-          congrArg (fun z : Bmax ↦ (((⟨.ofAdd n, 1⟩ : FrobGal) • z : Bmax) : BdR)) hc.symm
-      -- `ξ` divides `φ^n μ`, so `w ∈ hodgeFil (a + N + 1)`, while `φ^n y ∈ hodgeFil (-a)`
-      have h_xi : xi ∣ frobEnd^[n] mu := theta_eq_zero_iff_xi_dvd.mp (theta_iterate_frobEnd_mu n)
-      have hw_mem : (w : BdR) ∈ hodgeFil (a + (N + 1) : ℕ) :=
-        algebraMap_mem_hodgeFil_iff_xi_pow_dvd.mpr
-          ((pow_dvd_pow_of_dvd (map_dvd _ h_xi) _).mul_left _)
-      simpa only [h_eq] using hodgeFil_anti (by lia) (mul_mem_hodgeFil (hy n) hw_mem)
+    obtain ⟨d, rfl⟩ : (mu : BPlus) ∣ c := mu_dvd_of_mul_pow_eq_BPlus hν hy hc
     -- cancel one factor `μ` in `hc`
     refine ih d ((algebraMap_isUnit (mu : BPlus)).mul_left_cancel ?_)
     rw [← map_mul, ← hc]

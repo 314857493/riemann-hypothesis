@@ -260,6 +260,15 @@ private lemma oneSub_ofDisc (A : PadicTest) (b : ULift.{1} Bool) (t : monoidAlg 
       ofDisc (ψ := 𝟭 _) b t - ofDisc (ψ := 𝟭 _) b (discTwist χ b ≫ t) :=
   freeAb.desc_of (Y := twoDiscs) _ _ A ⟨b, ⟨t⟩⟩
 
+/-- The twist fixes the origin of either disc, so the operator one minus the twist kills it. -/
+lemma origin_comp_oneSub_discTwist_eq_zero :
+    origin a ≫ oneSub (discTwist χ) = 0 := by
+  refine freeAb.hom_ext fun c x ↦ ?_
+  have ho : (origin a).app c (.of x) = ofDisc (ψ := 𝟭 _) a (evalZero (tilt.obj c)) :=
+    freeAb.desc_of ..
+  change (oneSub (discTwist χ)).app c ((origin a).app c (.of x)) = 0
+  rw [ho, oneSub_ofDisc, discTwist_comp_evalZero, sub_self]
+
 /-- The gluing map commutes with the operators `1 - Δ`, where `Δ` is the twist by `χ` on the
 torus and on the two discs, and the identity on the point. -/
 lemma oneSub_comp_gluing :

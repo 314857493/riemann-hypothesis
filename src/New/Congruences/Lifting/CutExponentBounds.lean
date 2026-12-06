@@ -675,6 +675,21 @@ lemma _root_.New.Lift.KummerChart.IsUnramified.eight_mul_e_le_sq (hk : k.IsUnram
   calc 8 * k.e ≤ 3 ^ 2 := by simp [hk.right.1]
     _ ≤ p ^ 2 := pow_le_pow_left' hp 2
 
+/-- For `7 ≤ p`, `1 ≤ η`, and `10 * p ^ J * η ≤ b`, the long-gap pivot threshold
+`(b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a` is strictly less than `b`. -/
+private lemma div_add_one_add_mul_sum_pow_lt {p η b J : ℕ} (hp : 7 ≤ p) (hη : 1 ≤ η)
+    (hb : 10 * p ^ J * η ≤ b) :
+    (b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a < b := by
+  -- The geometric sum is at most `2 p ^ J`, and `(b + 10 η) / 4 + 1 + 2 p ^ J η < b`.
+  have h_sum : ∑ a ∈ range (J + 1), p ^ a ≤ 2 * p ^ J := by
+    rw [sum_range_succ, two_mul, add_le_add_iff_right]
+    exact (Nat.geomSum_lt (by omega) (by simp)).le
+  have h_div : (b + 10 * η) / (p - 3) ≤ (b + 10 * η) / 4 :=
+    Nat.div_le_div_left (by omega) four_pos
+  have hη_le : η ≤ p ^ J * η := Nat.le_mul_of_pos_left η (by positivity)
+  calc _ ≤ (b + 10 * η) / 4 + 1 + η * (2 * p ^ J) := by gcongr
+    _ < b := by lia
+
 /-- Let the far windows `± [β i, β i + V]` start at `b` at the b-letters, or thick letters (those
 with `T`), and at `G` at the others, the thin ones, where `η ≥ 1` and `G + V ≤ η`. Among the letters
 `i.stepBack r` with `r < l`, let only those with `r = 0` or `r + (J + 1) = l` be possibly thick. Let
@@ -708,16 +723,8 @@ lemma _root_.New.Lift.KummerChart.Letter.hasSignBefore_or_isLongGap {T : k.Lette
   have h_small (a : ℕ) (ha : a < l) (ha_ne : a ≠ t) (ha_pos : a ≠ 0) :
       β (i.stepBack a) + V ≤ η := by
     rwa [hβ_thin _ fun h_thick ↦ (h_thick_positions a ha h_thick).elim ha_pos (by omega)]
-  -- The geometric sum is at most `2 p ^ J`, and `(b + 10 η) / 4 + 1 + 2 p ^ J η < b`.
-  have h_lt_pivot : (b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a < b := by
-    have h_sum : ∑ a ∈ range (J + 1), p ^ a ≤ 2 * p ^ J := by
-      rw [sum_range_succ, two_mul, add_le_add_iff_right]
-      exact (Nat.geomSum_lt (by omega) (by simp)).le
-    have h_div : (b + 10 * η) / (p - 3) ≤ (b + 10 * η) / 4 :=
-      Nat.div_le_div_left (by omega) four_pos
-    have hη_le : η ≤ p ^ J * η := Nat.le_mul_of_pos_left η (by positivity)
-    calc _ ≤ (b + 10 * η) / 4 + 1 + η * (2 * p ^ J) := by gcongr
-      _ < b := by lia
+  have h_lt_pivot : (b + 10 * η) / (p - 3) + 1 + η * ∑ a ∈ range (J + 1), p ^ a < b :=
+    div_add_one_add_mul_sum_pow_lt hp hη hb
   refine ⟨t, .inr
     { isUnramified := hk
       five_le := by omega

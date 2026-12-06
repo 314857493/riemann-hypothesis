@@ -170,6 +170,44 @@ lemma selmerZ1.mono : Monotone (selmerZ1 V S A L) := by
 
 end SelmerZ1
 
+/-- Let `U ≤ G` be an open subgroup acting trivially on the discrete `G`-module `V` and
+fixing the cube roots of unity, and let `T` be a set of primes of `fixedFieldOf U` above `S` whose
+unit ideles together with principal ideles generate all finite ideles. A continuous 1-cocycle `z`
+unramified outside `S` that vanishes on coset representatives modulo `U` and on the decomposition
+groups of `U` at `T` is zero. -/
+private lemma eq_zero_of_unramified_outside (V : DiscreteModule R G)
+    {S : Set (FinPlace K)} (U : OpenSubgroup G)
+    (h_act : ∀ (u : U.toSubgroup) (y : V), V.ρ u y = y)
+    (h_cyc : ∀ u : U.toSubgroup, cyclotomicCharMod Ω 3 (u : G) = 1)
+    {T : Set (FinPlace (fixedFieldOf U.toSubgroup))}
+    (hST : FinPlace.below K ⁻¹' S ⊆ T)
+    (hT_gen : principalIdele.range ⊔ idelesUnitOff T = ⊤)
+    {z : G → V} (hz : z ∈ Z1 V.ρ)
+    (h_unr : ∀ v ∉ S, ∀ A : ClosurePlace, IsPlaceOver A v → ∀ g ∈ inertiaGroup G A, z g = 0)
+    (h_coset : ∀ q : G ⧸ U.toSubgroup, z q.out⁻¹ = 0)
+    (h_dec : ∀ w : T, ∀ u : decompGroup U.toSubgroup (placeOver w.val), z u = 0) :
+    z = 0 := by
+  obtain ⟨hz_cont, hz_mul⟩ := hz
+  have h_hom : (fun u : U.toSubgroup ↦ z u) ∈ Z1 (.trivial ℤ U.toSubgroup V) :=
+    ⟨hz_cont.comp continuous_subtypeVal, fun u u' ↦ by simp [hz_mul, h_act]⟩
+  -- A continuous homomorphism on `U` that kills complex conjugations, the decomposition groups at
+  -- `T` and the inertia groups outside `T` is zero.
+  have h_zero : ∀ u : U.toSubgroup, z u = 0 := by
+    refine QZChar.eq_zero_of_unramified_off T hT_gen ⟨_, h_hom⟩ (fun c hc ↦ ?_)
+      (fun w hw u hu ↦ h_dec ⟨w, hw⟩ ⟨u, hu⟩) fun w hw u hu ↦ ?_
+    · -- A complex conjugation inverts the cube roots of unity, which `U` fixes.
+      have h_sign : (1 : (ZMod 3)ˣ) = -1 := (h_cyc c).symm.trans hc.cyclotomicCharMod_eq_neg_one
+      exact absurd h_sign (by decide)
+    · -- A place outside `T` lies over a place outside `S`, where `z` is unramified.
+      have h_below : w.below K ∉ S := fun h_mem ↦ hw (hST h_mem)
+      exact h_unr _ h_below _ w.isPlaceOver_placeOver.isPlaceOver_below u hu
+  -- `z` vanishes at `r⁻¹`, for `r` the representative of `g`, and at `r⁻¹ * g ∈ U`; its zeros
+  -- form a subgroup.
+  refine funext fun g ↦ ?_
+  have h_prod : z ((g : G ⧸ U.toSubgroup).out⁻¹ * g) = 0 :=
+    h_zero ⟨_, by simp [← QuotientGroup.eq]⟩
+  exact ((cocycleKer V.ρ hz_mul).mul_mem_cancel_left (h_coset g)).1 h_prod
+
 /-- Let `G` be a Galois group of `Ω` over a number field `K`, for instance an open subgroup of
 another such group, and `S` a finite set of primes of `K`. For a finite discrete `G`-module, only
 finitely many continuous cocycles vanish on the inertia group of every valuation subring of `Ω`
@@ -186,13 +224,15 @@ theorem finite_cocycles_unramified_outside (V : DiscreteModule R G) [Finite V]
   obtain ⟨N, hN⟩ : ∃ N : OpenNormalSubgroup G, ∀ u ∈ N, ∀ y : V, V.ρ u y = V.ρ 1 y :=
     exists_openNormalSubgroup_apply_eq V.continuous
   -- `U`: the elements of `N` that fix the cube roots of unity.
-  let U : Subgroup G :=
-    (N.toOpenSubgroup ⊓ ⟨(cyclotomicCharMod Ω 3).ker, isOpen_ker_cyclotomicCharMod.out⟩).toSubgroup
-  have h_act (u : U) (y : V) : V.ρ u y = y := by simpa using hN u u.property.left y
-  have h_cyc (u : U) : cyclotomicCharMod Ω 3 (u : G) = 1 := u.property.right
-  have h_fin_above : (FinPlace.below K ⁻¹' S : Set (FinPlace (fixedFieldOf U))).Finite := by
-    simpa [preimage_compl] using
-      tendsto_place_comap_cofinite (algebraMap K (fixedFieldOf U)) hS.compl_mem_cofinite
+  let U : OpenSubgroup G :=
+    N.toOpenSubgroup ⊓ ⟨(cyclotomicCharMod Ω 3).ker, isOpen_ker_cyclotomicCharMod.out⟩
+  have h_act (u : U.toSubgroup) (y : V) : V.ρ u y = y := by simpa using hN u u.property.left y
+  have h_cyc (u : U.toSubgroup) : cyclotomicCharMod Ω 3 (u : G) = 1 := u.property.right
+  have h_fin_above : (FinPlace.below K ⁻¹' S : Set (FinPlace (fixedFieldOf U.toSubgroup))).Finite :=
+    by
+      simpa [preimage_compl] using
+        tendsto_place_comap_cofinite (algebraMap K (fixedFieldOf U.toSubgroup))
+          hS.compl_mem_cofinite
   -- `T`: a finite set of primes of the fixed field of `U` that contains those above `S`, such that
   -- principal ideles and ideles that are units outside `T` generate all finite ideles.
   obtain ⟨T, _ : Finite T, hST : FinPlace.below K ⁻¹' S ⊆ T,
@@ -200,43 +240,24 @@ theorem finite_cocycles_unramified_outside (V : DiscreteModule R G) [Finite V]
       exists_superset_sup_idelesUnitOff_eq_top h_fin_above
   -- `res z`: the values of `z` at representatives modulo `U` and on the decomposition groups at
   -- the places in `T`.
-  let res : (G → V) →+ (G ⧸ U → V) × ∀ w : T, decompGroup U (placeOver w.val) → V :=
+  let res : (G → V) →+
+      (G ⧸ U.toSubgroup → V) × ∀ w : T, decompGroup U.toSubgroup (placeOver w.val) → V :=
     .mk' (fun z ↦ (fun q ↦ z q.out⁻¹, fun _ g ↦ z g)) fun _ _ ↦ rfl
   -- The decomposition group at each `w ∈ T` has finitely many continuous cocycles.
   have h_local (w : T) :
-      Finite (Z1 ((V.restrictTo U).restrictTo (decompGroup U (placeOver w.val))).ρ) :=
-    (w.val.isPlaceOver_placeOver.isLocalGalois_decompGroup U).finite_Z1 _
+      Finite (Z1 ((V.restrictTo U.toSubgroup).restrictTo
+        (decompGroup U.toSubgroup (placeOver w.val))).ρ) :=
+    (w.val.isPlaceOver_placeOver.isLocalGalois_decompGroup U.toSubgroup).finite_Z1 _
   -- `res` maps the unramified cocycles into a finite set, and is injective on them.
   refine (finite_univ.prod (.pi' h_local)).of_injOn (f := res) ?_ ?_
   · exact fun z ⟨⟨hz_cont, hz_mul⟩, _⟩ ↦
       ⟨mem_univ _, fun w ↦ ⟨hz_cont.comp (by fun_prop), fun g h ↦ hz_mul g h⟩⟩
   intro z₁ ⟨hz₁, h_unr₁⟩ z₂ ⟨hz₂, h_unr₂⟩ h_eq
-  let z : G → V := z₁ - z₂
-  obtain ⟨hz_cont, hz_mul⟩ : z ∈ Z1 V.ρ := sub_mem hz₁ hz₂
-  have h_res : res z = 0 := by rw [map_sub, h_eq, sub_self]
-  have h_coset (q : G ⧸ U) : z q.out⁻¹ = 0 := congrFun (congrArg Prod.fst h_res) q
-  have h_dec (w : T) (u : decompGroup U (placeOver w.val)) : z u = 0 :=
-    congrFun (congrFun (congrArg Prod.snd h_res) w) u
-  have h_hom : (fun u : U ↦ z u) ∈ Z1 (.trivial ℤ U V) :=
-    ⟨hz_cont.comp continuous_subtypeVal, fun u u' ↦ by simp [hz_mul, h_act]⟩
-  -- A continuous homomorphism on `U` that kills complex conjugations, the decomposition groups at
-  -- `T` and the inertia groups outside `T` is zero.
-  have h_zero : ∀ u : U, z u = 0 := by
-    refine QZChar.eq_zero_of_unramified_off T hT_gen ⟨_, h_hom⟩ (fun c hc ↦ ?_)
-      (fun w hw u hu ↦ h_dec ⟨w, hw⟩ ⟨u, hu⟩) fun w hw u hu ↦ ?_
-    · -- A complex conjugation inverts the cube roots of unity, which `U` fixes.
-      have h_sign : (1 : (ZMod 3)ˣ) = -1 := (h_cyc c).symm.trans hc.cyclotomicCharMod_eq_neg_one
-      exact absurd h_sign (by decide)
-    · -- A place outside `T` lies over a place outside `S`, where `z₁` and `z₂` are unramified.
-      have h_below : w.below K ∉ S := fun h_mem ↦ hw (hST h_mem)
-      have h_over : IsPlaceOver (placeOver w) (w.below K) :=
-        w.isPlaceOver_placeOver.isPlaceOver_below
-      simp [z, h_unr₁ _ h_below _ h_over u hu, h_unr₂ _ h_below _ h_over u hu]
-  -- `z` vanishes at `r⁻¹`, for `r` the representative of `g`, and at `r⁻¹ * g ∈ U`; its zeros
-  -- form a subgroup.
-  refine sub_eq_zero.1 (funext fun g ↦ ?_)
-  have h_prod : z ((g : G ⧸ U).out⁻¹ * g) = 0 := h_zero ⟨_, by simp [← QuotientGroup.eq]⟩
-  exact ((cocycleKer V.ρ hz_mul).mul_mem_cancel_left (h_coset g)).1 h_prod
+  have h_res : res (z₁ - z₂) = 0 := by rw [map_sub, h_eq, sub_self]
+  refine sub_eq_zero.1 (eq_zero_of_unramified_outside V U h_act h_cyc hST hT_gen
+    (sub_mem hz₁ hz₂) (fun v hv A hA g hg ↦ by simp [h_unr₁ v hv A hA g hg, h_unr₂ v hv A hA g hg])
+    (fun q ↦ congrFun (congrArg Prod.fst h_res) q)
+    (fun w u ↦ congrFun (congrFun (congrArg Prod.snd h_res) w) u))
 
 /-- For a finite discrete module `V` of `Gal(Ω/K)` and a finite set `S` of primes of `K`, only
 finitely many continuous 1-cocycles with values in `V` vanish on all inertia groups above the primes

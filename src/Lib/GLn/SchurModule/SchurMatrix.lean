@@ -698,7 +698,7 @@ open MvPolynomial Finset Matrix «GL» Equiv Fintype
 
 /-- Let i be a family of chosen standard fillings (`New.WeylIndexFamily`). At a place τ, the column
 j of height h of the filling i_τ is an h-tuple of rows; its entries are distinct. -/
-lemma tableau_col_injective [DecidableEq Φ] (i : WeylIndexFamily n κ) (τ : Φ) (h : Fin (rankAt n τ))
+lemma tableau_col_injective (i : WeylIndexFamily n κ) (τ : Φ) (h : Fin (rankAt n τ))
     (j : Fin (κ τ h)) :
     Function.Injective ((i τ).val h j) := by
   -- A repeated entry gives a minor with two equal rows, so b_i = 0 over ℤ; but the basis products

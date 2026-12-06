@@ -2,6 +2,7 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
+import TauCeti.Analysis.Calculus.Bilinear
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -228,28 +229,6 @@ section
 
 omit hB [IsFullRankLattice L]
 
-/-- Restrict the semicharacter to the lattice to obtain a bundled Appell–Humbert datum. -/
-def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) :
-    TauCeti.AppellHumbertData L where
-  form := B
-  re_form_comm := h.re_symm
-  semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h.norm_eq_one l l.property)⟩
-  semichar_add_eq_circleExp_mul_mul l m := by
-    ext
-    simp only [Submodule.coe_add, h.semicharacter l l.property m m.property, riemannForm_def]
-    rw [mul_comm (χ l * χ m), ← mul_assoc]
-    congr 2
-    push_cast
-    field_simp [Real.pi_ne_zero]
-
-/-- The bundled datum has the same theta functions, with the same law of translation. -/
-lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B χ) :
-    f ∈ h.toAppellHumbertData.thetaSpace ↔ f ∈ B.thetaSpace χ := by
-  rw [TauCeti.AppellHumbertData.mem_thetaSpace_iff]
-  change (_ ∧ _) ↔ Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z : V,
-    f (z + l) = χ l * exp (B l z + B l l / 2) * f z
-  simp [IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.factor_def, Subtype.forall]
-
 /-- Positivity of the Riemann form gives positivity of the bundled datum. -/
 lemma IsAppellHumbert.isPositive_toAppellHumbertData (h : IsAppellHumbert B χ)
     (hp : IsPosRiemann B) :
@@ -325,10 +304,10 @@ omit hp in
 /-- The mean `pairingMean s t` is holomorphic in `b`. -/
 private lemma differentiable_pairingMean {n : ℕ} (s t : Fin n → B.thetaSpace χ) :
     Differentiable ℂ (pairingMean s t) := by
-  -- `T = linearPartForm B` is symmetric, so `b ↦ T b b` is holomorphic; `fun_prop` below uses
-  -- `T_symm` and `shift_cont`.
-  have T_symm {u v : V} : linearPartForm B u v = linearPartForm B v u :=
-    congrArg (fun z : ℂ ↦ I / 2 * z) (hB.linearPart_symm u v)
+  -- The diagonal of the symmetric linear part is holomorphic.
+  have linearPart_diff : Differentiable ℂ (fun b : V ↦ linearPartForm B b b) :=
+    (linearPartForm B).differentiable_apply_self_of_symm fun u v ↦
+      congrArg (fun z : ℂ ↦ I / 2 * z) (hB.linearPart_symm u v)
   have shift_cont (f : B.thetaSpace χ) : Continuous ↿(fun u : V ↦ B.thetaShift u f) :=
     continuous_uncurry_thetaShift f
   -- By periodicity the integrand does not depend on the representative of a class of `V ⧸ L`.

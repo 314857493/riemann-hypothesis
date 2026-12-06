@@ -248,6 +248,49 @@ abbrev TightFrameIndex (j : D.LiftIndex) : Type :=
   (ChoiceIndex j × D.SecondFactorClasses) ×
     ColumnFilling (fun _ ↦ D.SecondFactorIndex) (untwistedDescentPair j).colsMinus
 
+/-- Moving an integral tight frame `η` for `weightRep κ 0` on `stdSpace E n` by the unitary map
+`ξ ↦ star (γ⁻¹ (star ξ))` preserves the tight-frame identity and the bound on `weylNormSq (σ ∘ ·)`
+for every automorphism `σ` of `ℂ`, while `γ` maps the complex conjugate of each new vector back to
+the original integer vector `η T`. -/
+private lemma exists_frame_weightRep_eq_intCast_of_tightFrame {E n ι : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] [Fintype ι] {κ : NumberField.InfinitePlace E → ℕ → ℕ}
+    (γ : U (stdSpace E n).J) {c : ℝ} {η : ι → WeylIndex n κ → ℤ}
+    (h_frame : ∀ ξ : WeylIndex n κ → ℂ,
+      ∑ T : ι, gramForm (Int.cast ∘ η T) ξ • (Int.cast ∘ η T : WeylIndex n κ → ℂ) =
+        (c : ℂ) ^ 2 • ξ)
+    (h_norm : ∀ T : ι, weylNormSq (Int.cast ∘ η T) ≤ c ^ 2) :
+    ∃ η' : ι → WeylIndex n κ → ℂ,
+      (∀ ξ : WeylIndex n κ → ℂ, ∑ T : ι, gramForm (η' T) ξ • η' T = (c : ℂ) ^ 2 • ξ) ∧
+      (∀ T : ι, ∃ z : WeylIndex n κ → ℤ,
+        (stdSpace E n).weightRep κ 0 γ (star (η' T)) = Int.cast ∘ z) ∧
+      ∀ (T : ι) (σ : ℂ ≃+* ℂ), weylNormSq (σ ∘ η' T) ≤ c ^ 2 := by
+  let W : Type := WeylIndex n κ → ℂ
+  let ρ : Representation ℂ (U (stdSpace E n).J) W := (stdSpace E n).weightRep κ 0
+  let u (δ : U (stdSpace E n).J) : W →ₗ[ℂ] W :=
+    { toFun := fun ξ ↦ star (ρ δ (star ξ))
+      map_add' ξ ξ' := by rw [star_add, map_add, star_add]
+      map_smul' := by simp }
+  have h_inv (δ : U (stdSpace E n).J) (ξ : W) : u δ⁻¹ (u δ ξ) = ξ := by simp [u]
+  refine ⟨fun T ↦ u γ⁻¹ (Int.cast ∘ η T), fun ξ ↦ ?_, fun T ↦ ⟨η T, ?_⟩, fun T σ ↦ ?_⟩
+  · have h_unitary (ξ' : W) : gramForm (u γ⁻¹ ξ') ξ = gramForm ξ' (u γ ξ) := by
+      have h_conj : gramForm (u γ⁻¹ ξ') (u γ⁻¹ (u γ ξ)) =
+          gramForm (star (star ξ')) (star (star (u γ ξ))) :=
+        gramForm_map_weightRep (e := 0) conj γ⁻¹ (star ξ') (star (u γ ξ))
+      rwa [h_inv, star_star, star_star] at h_conj
+    calc ∑ T, gramForm (u γ⁻¹ (Int.cast ∘ η T)) ξ • u γ⁻¹ (Int.cast ∘ η T)
+      _ = u γ⁻¹ (∑ T, gramForm (Int.cast ∘ η T) (u γ ξ) • Int.cast ∘ η T) := by simp [h_unitary]
+      _ = (c : ℂ) ^ 2 • ξ := by rw [h_frame, map_smul, h_inv]
+  · have h_real : star (Int.cast ∘ η T : W) = Int.cast ∘ η T := funext fun _ ↦ by simp
+    simp [u, ρ, h_real]
+  · -- After `σ` the map `u` is still unitary, and `σ` fixes the integer vector `ξ`.
+    let ξ : W := Int.cast ∘ η T
+    have h_fix : σ ∘ ξ = ξ := funext fun i ↦ map_intCast σ (η T i)
+    have h_value : (weylNormSq (σ ∘ u γ⁻¹ ξ) : ℂ) = weylNormSq (σ ∘ star (star ξ)) := by
+      rw [coe_weylNormSq, coe_weylNormSq]
+      exact gramForm_map_weightRep (e := 0) (σ.toRingHom.comp conj) γ⁻¹ (star ξ) (star ξ)
+    rw [star_star, h_fix] at h_value
+    exact (Complex.ofReal_injective h_value).le.trans (h_norm T)
+
 /-- Let `V° = stdSpace D.E D.SecondFactorIndex` be the standard definite hermitian space over the CM
 field `D.E` of the data `D`, with basis `D.SecondFactorIndex`. Let `γ` be an element of its rational
 unitary group `U (stdSpace D.E D.SecondFactorIndex).J`. Let
@@ -275,40 +318,17 @@ lemma exists_frame_weightRep_eq_intCast (j : D.LiftIndex)
         weylNormSq (σ ∘ η T) ≤ (hookNumberMinus j : ℝ) ^ 2 := by
   -- Move the integral frame of `exists_tightFrame` by the unitary map `ξ ↦ star (γ⁻¹ (star ξ))`.
   classical
-  let W : Type := WeylIndex D.SecondFactorIndex (untwistedDescentPair j).colsMinus → ℂ
   obtain ⟨η, h_frame, h_norm⟩ :
       ∃ η : ColumnFilling (fun _ ↦ D.SecondFactorIndex) (untwistedDescentPair j).colsMinus →
           WeylIndex D.SecondFactorIndex (untwistedDescentPair j).colsMinus → ℤ,
-        (∀ ξ : W, ∑ T, gramForm (Int.cast ∘ η T) ξ • (Int.cast ∘ η T : W) =
-          (hookNumberMinus j : ℂ) ^ 2 • ξ) ∧
+        (∀ ξ : WeylIndex D.SecondFactorIndex (untwistedDescentPair j).colsMinus → ℂ,
+          ∑ T, gramForm (Int.cast ∘ η T) ξ • (Int.cast ∘ η T : _ → ℂ) =
+            (hookNumberMinus j : ℂ) ^ 2 • ξ) ∧
         ∀ T, weylNormSq (Int.cast ∘ η T) ≤ (hookNumberMinus j : ℝ) ^ 2 :=
     exists_tightFrame
-  let ρ : Representation ℂ (U (stdSpace D.E D.SecondFactorIndex).J) W :=
-    (stdSpace D.E D.SecondFactorIndex).weightRep (untwistedDescentPair j).colsMinus 0
-  let u (δ : U (stdSpace D.E D.SecondFactorIndex).J) : W →ₗ[ℂ] W :=
-    { toFun := fun ξ ↦ star (ρ δ (star ξ))
-      map_add' ξ ξ' := by rw [star_add, map_add, star_add]
-      map_smul' := by simp }
-  have h_inv (δ : U (stdSpace D.E D.SecondFactorIndex).J) (ξ : W) : u δ⁻¹ (u δ ξ) = ξ := by simp [u]
-  refine ⟨fun T ↦ u γ⁻¹ (Int.cast ∘ η T), fun ξ ↦ ?_, fun T ↦ ⟨η T, ?_⟩, fun T σ ↦ ?_⟩
-  · have h_unitary (ξ' : W) : gramForm (u γ⁻¹ ξ') ξ = gramForm ξ' (u γ ξ) := by
-      have h_conj : gramForm (u γ⁻¹ ξ') (u γ⁻¹ (u γ ξ)) =
-          gramForm (star (star ξ')) (star (star (u γ ξ))) :=
-        gramForm_map_weightRep (e := 0) conj γ⁻¹ (star ξ') (star (u γ ξ))
-      rwa [h_inv, star_star, star_star] at h_conj
-    calc ∑ T, gramForm (u γ⁻¹ (Int.cast ∘ η T)) ξ • u γ⁻¹ (Int.cast ∘ η T)
-      _ = u γ⁻¹ (∑ T, gramForm (Int.cast ∘ η T) (u γ ξ) • Int.cast ∘ η T) := by simp [h_unitary]
-      _ = (hookNumberMinus j : ℂ) ^ 2 • ξ := by rw [h_frame, map_smul, h_inv]
-  · have h_real : star (Int.cast ∘ η T : W) = Int.cast ∘ η T := funext fun _ ↦ by simp
-    simp [u, ρ, h_real]
-  · -- After `σ` the map `u` is still unitary, and `σ` fixes the integer vector `ξ`.
-    let ξ : W := Int.cast ∘ η T
-    have h_fix : σ ∘ ξ = ξ := funext fun i ↦ map_intCast σ (η T i)
-    have h_value : (weylNormSq (σ ∘ u γ⁻¹ ξ) : ℂ) = weylNormSq (σ ∘ star (star ξ)) := by
-      rw [coe_weylNormSq, coe_weylNormSq]
-      exact gramForm_map_weightRep (e := 0) (σ.toRingHom.comp conj) γ⁻¹ (star ξ) (star ξ)
-    rw [star_star, h_fix] at h_value
-    exact (Complex.ofReal_injective h_value).le.trans (h_norm T)
+  simpa only [Complex.ofReal_natCast, Complex.ofReal_intCast] using
+    exists_frame_weightRep_eq_intCast_of_tightFrame γ (c := hookNumberMinus j)
+      (fun ξ ↦ by exact_mod_cast h_frame ξ) h_norm
 
 /-- A tuple (`FormTuples j`) has one form for each `i` in the finite set `ChoiceIndex j`, given by
 its values at the classes `c` in `D.SecondFactorClasses`, the double cosets of `U(V°)(𝔸_f)` by the

@@ -435,6 +435,34 @@ private lemma val_inv_conjAtSplit (g : GL n (LocField (w : FinPlace E))) :
         star (singleGL (w : FinPlace E) g⁻¹ : Matrix n n (𝔸f E)))ᵀ :=
   rfl
 
+omit [IsCMField E] in
+/-- Multiplying `singleGL w g` by an integral finite adele `a` yields an integral matrix whenever
+its `w`-component is integral. -/
+private lemma mul_singleGL_mem_Ô {w : FinPlace E} (g : GL n (LocField w)) {a : 𝔸f E}
+    (ha : a ∈ Ô E) (hg : ∀ i j : n, v (a w * g i j) ≤ 1) (i j : n) :
+    a * singleGL w g i j ∈ Ô E := by
+  rw [mem_Ô, ← and_forall_ne w]
+  by_cases i = j <;> simp_all [singleGL, mem_Ô]
+
+/-- For a split finite place `w` of `E`, the norm `uniformizerNorm w` of a uniformiser at `w`
+is integral in `K₀`. -/
+private lemma uniformizerNorm_mem_Ô (w : SplitFinPlace E) :
+    (uniformizerNorm w).val ∈ Ô (QuadField d₀) := by
+  have h_loc_mem : ((locIdele w.val (uniformizer w.val) : (𝔸f E)ˣ) : 𝔸f E) ∈ Ô E := by
+    simp +decide +contextual [mem_Ô, ← and_forall_ne w.val]
+  exact adeleNorm_mem_Ô h_loc_mem
+
+/-- For a split finite place `w` of `E`, the image of `uniformizerNorm w` in `𝔸f E` is not a
+unit at `w`. -/
+private lemma v_uniformizerNorm_lt_one (w : SplitFinPlace E) :
+    v (finAdeleIncl (QuadField d₀) E (uniformizerNorm w).val w) < 1 := by
+  -- `norm_localNorm` meets `uniformizerNorm w` at the place below `w` only by unfolding
+  -- `uniformizerNorm` and the local idele, so these steps are used as equations.
+  refine (isEquiv_comap_locMap _ rfl).lt_one_iff_lt_one.mpr ?_
+  rw [← toNormedField.norm_lt_one_iff]
+  refine (norm_localNorm ..).trans_lt ?_
+  simp +decide
+
 /-- For a split finite place w of E and a subspace U of k_wⁿ of dimension r, where k_w is the
 residue field at w, the matrix `invHeckeIsogeny w U` lies in `GUPlus E n`: it is a similitude whose
 inverse has integral entries. This matrix is the scalar matrix of the conjugate of the (−r)-th power
@@ -448,29 +476,14 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
   -- is the transpose of the product of `singleGL w D` and the conjugate transpose of
   -- `q ^ dim U • singleGL w D⁻¹`; both are integral.
   obtain ⟨h_int, -, h_det⟩ := basicCosetRep_mem_basicDoubleCoset U
-  have h_mul_locGL_mem (g : GL n (LocField w.val)) (a : 𝔸f E) (ha : a ∈ Ô E)
-      (hg : ∀ i j : n, v (a w * g i j) ≤ 1) (i j : n) :
-      a * singleGL _ g i j ∈ Ô E := by
-    rw [mem_Ô, ← and_forall_ne w.val]
-    by_cases i = j <;> simp_all [singleGL, mem_Ô]
-  -- `q` is integral, and its image in the adeles of `E` is not a unit at `w`.
-  have h_loc_mem : ((locIdele w.val (uniformizer w.val) : (𝔸f E)ˣ) : 𝔸f E) ∈ Ô E := by
-    simp +decide +contextual [mem_Ô, ← and_forall_ne w.val]
-  have hq_int : (uniformizerNorm w).val ∈ Ô (QuadField d₀) := adeleNorm_mem_Ô h_loc_mem
-  have hq_lt : v (finAdeleIncl (QuadField d₀) E (uniformizerNorm w).val w) < 1 := by
-    -- `norm_localNorm` meets `uniformizerNorm w` at the place below `w` only by unfolding
-    -- `uniformizerNorm` and the local idele, so these steps are used as equations.
-    refine (isEquiv_comap_locMap _ rfl).lt_one_iff_lt_one.mpr ?_
-    rw [← toNormedField.norm_lt_one_iff]
-    refine (norm_localNorm ..).trans_lt ?_
-    simp +decide
   -- `D⁻¹ = (det D)⁻¹ • adjugate D`, and `q ^ dim U` absorbs `det D`, of order `dim U` at `w`.
   have h_inv (i j : n) :
       v (finAdeleIncl (QuadField d₀) E ((uniformizerNorm w).val ^ finrank (ResField w.val) U) w *
         (transposeGL (basicCosetRep U))⁻¹ i j) ≤ 1 := by
     have h_adj : v ((basicCosetRep U).valᵀ.adjugate i j) ≤ 1 :=
       (IsIntMatrix.transpose (R := (LocInt _).toSubring) h_int).adjugate i j
-    have h_pow := pow_le_one' (v_uniformizer_inv_mul_le_one_iff.2 hq_lt) (finrank (ResField w.1) U)
+    have h_pow := pow_le_one'
+      (v_uniformizer_inv_mul_le_one_iff.2 (v_uniformizerNorm_lt_one w)) (finrank (ResField w.1) U)
     simpa [mul_comm (exp _), inv_def, h_det, mul_pow, mul_assoc] using mul_le_one' h_pow h_adj
   refine ⟨mul_mem (mem_GU_centralScalar _) (conjAtSplit_mem_GU _), ?_⟩
   unfold invHeckeIsogeny
@@ -480,9 +493,9 @@ lemma invHeckeIsogeny_mem_GUPlus (w : SplitFinPlace E)
   refine IsIntMatrix.transpose (.mul ?_ (.conjTranspose ?_))
   · have h_loc : ∀ i j : n,
         (singleGL _ (transposeGL (basicCosetRep U)) : Matrix n n (𝔸f E)) i j ∈ Ô E := by
-      simpa [h_int] using h_mul_locGL_mem (transposeGL (basicCosetRep U)) 1
+      simpa [h_int] using mul_singleGL_mem_Ô (transposeGL (basicCosetRep U)) (one_mem _)
     exact h_loc
-  · exact h_mul_locGL_mem _ _ ((adeleMap_mem_Ô _).2 (pow_mem hq_int _)) h_inv
+  · exact mul_singleGL_mem_Ô _ ((adeleMap_mem_Ô _).2 (pow_mem (uniformizerNorm_mem_Ô w) _)) h_inv
 
 /-- Let `x` be fixed by the level K(𝔑), and let `w` be the safe place of the pair `s = (w, j)`. Then
 `x` is fixed by GL_n(O_w) (`New.localIntGL`), acting through `New.Variety.conjAtSplit w`. -/

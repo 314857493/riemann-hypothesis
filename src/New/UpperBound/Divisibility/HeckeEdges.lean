@@ -603,7 +603,8 @@ lemma kroneckerPi_symPowMatrix_eq_letterRep [NeZero N] (T : FrobeniusCycle N (va
       (T.letterRep a g * T.depthPower k a r * T.letterRep a β).map O.subtype := by
   -- Symmetric powers and tensor products are multiplicative.
   simp only [smul_transpose_map_eq_letterMatrix T hTp q _ _ (hι _) hγ, symPowMatrix_map,
-    kroneckerPi_map, letterRep_apply, depthPower, diagonal_pow_depth, ← kroneckerPi_mul, ← map_mul]
+    ← map_kroneckerPi, letterRep_apply, depthPower, diagonal_pow_depth,
+    ← kroneckerPi_mul, ← map_mul]
 
 end Variables
 
@@ -668,7 +669,7 @@ lemma exists_weylIndex_equiv {P : Parameters} {D : Data P} {N : ℕ} [NeZero N] 
   rw [schur_apply_eq_prod .refl, schur_apply_eq_prod .refl,
     ← Fintype.prod_subtype_mul_prod_subtype Q, ← t.prod_comp, ← mul_assoc, ← prod_pow,
     ← prod_mul_distrib, mul_comm]
-  simp only [hψ, kroneckerPi, of_apply, hJ_fst, hJ_snd]
+  simp only [hψ, kroneckerPi_apply, hJ_fst, hJ_snd]
 
 /-- Let `S` be a set of infinite places of `E = D.E`. A place `τ` has a chosen complex embedding
 `Φ τ`, and with `ιₚ : ℂ → ℂ_p` it induces a prime `inducedPlace τ` above `p`. Let `γ` be an

@@ -946,22 +946,8 @@ private lemma exists_isTodaCancellation_etaClass_of_squares [Algebra A ℂ_[ℓ]
       (y : freeAb (onePointFunctor PadicTest) ⟶ K) (ω : TotalH B K),
       IsTodaCancellation gluing δ q (etaClass (genericTestOver A)) (tateGen (genericTestOver A))
         j y ω := by
-  -- The twist of either disc fixes the origin.
-  have h_origin : origin ⟨true⟩ ≫ oneSub (discTwist χ) = 0 := by
-    refine freeAb.hom_ext fun c x ↦ ?_
-    let z : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero _⟩⟩
-    have h_origin_app : (origin ⟨true⟩).app c (FreeAddCommGroup.of x) = FreeAddCommGroup.of z :=
-      freeAb.desc_of ..
-    let z' : twoDiscs.obj c :=
-      ⟨⟨true⟩, ⟨discTwist χ ⟨true⟩ ≫ evalZero (PadicTest.tilt.obj c)⟩⟩
-    have h_twist : (oneSub (discTwist χ)).app c (.of z) = .of z - .of z' :=
-      freeAb.desc_of ..
-    have h_fixed : z' = z :=
-      congrArg (fun t ↦ (⟨⟨true⟩, ⟨t⟩⟩ : twoDiscs.obj c)) (discTwist_comp_evalZero ..)
-    exact (congrArg ((oneSub (discTwist χ)).app c) h_origin_app).trans
-      (h_twist.trans (sub_eq_zero.mpr (congrArg FreeAddCommGroup.of h_fixed.symm)))
   obtain ⟨B, K, j, y, ω, h_toda⟩ := exists_isTodaCancellation (oneSub_comp_gluing χ) (origin ⟨true⟩)
-    h_origin
+    (origin_comp_oneSub_discTwist_eq_zero χ ⟨true⟩)
     (cocycle _).shortExact_extension (shortExact_kummerSeq (genericTestOver A)) f α κ (𝟙 _) _
     h_torus h_disc h_kummer (Category.comp_id _)
   -- The 2-extension along the identity is `η`.

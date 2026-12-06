@@ -1,5 +1,6 @@
 module
 
+import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import New.Spanning.RemainingTerms.OneRealPlace
@@ -127,50 +128,51 @@ lemma amplitudeMajorant_sq_le [HasEnoughRootsOfUnity E 5040] {c c' : S.Classes} 
     mul_inv_cancel_left, Finset.prod_pow, Pi.mul_apply, Pi.inv_apply, h_box_y, h_box_γy]
   ring
 
-/-- On a unimodular group `G`, let a countable group `Γ` act on the left through `i`, let `p` be a
-cutoff, that is, a function whose translates under `Γ` sum to one, and let `F` be invariant under
-`Γ`. The integral of `F` against `p` does not change when `F` is translated on the right. -/
-lemma lintegral_cutoff_mul_eq_mul_right {G Γ : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul G] [Group Γ] [Countable Γ] (ν : Measure G) [ν.IsMulLeftInvariant]
-    [ν.IsMulRightInvariant] (i : Γ →* G) {p F : G → ENNReal} (p_meas : Measurable p)
-    (F_meas : Measurable F) (p_sum : ∀ u : G, ∑' k : Γ, p (i k * u) = 1)
-    (F_inv : ∀ (k : Γ) (u : G), F (i k * u) = F u) (t : G) :
-    ∫⁻ u : G, p u * F u ∂ν = ∫⁻ u : G, F (u * t) * p u ∂ν := by
-  -- Translate by `t`, insert the sum of the translates of `p` at `u`, substitute `u ↦ i k * u` in
-  -- the `k`-th term and sum the first factor `p` over `k`.
-  have p_sum_inv (u : G) : ∑' k : Γ, p ((i k)⁻¹ * u) = 1 := by
-    simpa [p_sum] using (Equiv.inv Γ).tsum_eq fun k ↦ p (i k * u)
-  calc
-    _ = ∫⁻ u, p (u * t) * F (u * t) ∂ν := (lintegral_mul_right_eq_self _ t).symm
-    _ = ∑' k : Γ, ∫⁻ u, p (u * t) * F (u * t) * p ((i k)⁻¹ * u) ∂ν := by
-      simp (disch := fun_prop) [← lintegral_tsum, ENNReal.tsum_mul_left, p_sum_inv]
-    _ = ∑' k : Γ, ∫⁻ u, p (i k * (u * t)) * (F (u * t) * p u) ∂ν := by
-      refine tsum_congr fun k ↦ ?_
-      rw [← lintegral_mul_left_eq_self _ (i k)]
-      simp only [mul_assoc, F_inv, inv_mul_cancel_left]
-    _ = _ := by simp (disch := fun_prop) [← lintegral_tsum, ENNReal.tsum_mul_right, p_sum]
-
 /-- On a unimodular group `G`, let `p` be a cutoff for a countable group `Γ` acting on the left
-through `i` and let `F` be invariant under `Γ`. If the mean of `F (u * t x)` over `x ∈ B` is at most
-`C` for all `u`, then the integral of `F` against `p` is at most `C` times that of `p`. -/
+through an injective homomorphism `i`, and let `F` be invariant under `Γ`. If the mean of
+`F (u * t x)` over `x ∈ B` is at most `C` for all `u`, then the integral of `F` against `p` is
+at most `C` times that of `p`. -/
 lemma lintegral_cutoff_mul_le_of_average {G Γ Y : Type*} [Group G] [MeasurableSpace G]
-    [MeasurableMul₂ G] [Group Γ] [Countable Γ] [MeasurableSpace Y] (ν : Measure G) [SFinite ν]
+    [MeasurableSingletonClass G] [MeasurableMul₂ G] [Group Γ] [Countable Γ]
+    [MeasurableSpace Y] (ν : Measure G) [SFinite ν]
     [ν.IsMulLeftInvariant] [ν.IsMulRightInvariant] (i : Γ →* G) {p F : G → ENNReal}
-    (p_meas : Measurable p) (F_meas : Measurable F) (p_sum : ∀ u : G, ∑' k : Γ, p (i k * u) = 1)
-    (F_inv : ∀ (k : Γ) (u : G), F (i k * u) = F u) (m : Measure Y) [SFinite m]
+    (hi : Function.Injective i) (p_meas : Measurable p) (F_meas : Measurable F)
+    (p_sum : ∀ u : G, ∑' k : Γ, p (i k * u) = 1)
+    (F_inv : ∀ (k : Γ) (u : G), F (i k * u) = F u) (m : Measure Y)
     {t : Y → G} (t_meas : Measurable t) {B : Set Y} (h_pos : m B ≠ 0) (h_finite : m B ≠ ⊤)
     {C : ENNReal} (h_bound : ∀ u : G, ∫⁻ x in B, F (u * t x) ∂m ≤ m B * C) :
     ∫⁻ u, p u * F u ∂ν ≤ ∫⁻ u, C * p u ∂ν := by
-  rw [← ENNReal.mul_le_mul_iff_right h_pos h_finite]
-  calc
-    _ = ∫⁻ _ in B, ∫⁻ u, p u * F u ∂ν ∂m := by rw [setLIntegral_const, mul_comm]
-    _ = ∫⁻ x in B, ∫⁻ u, F (u * t x) * p u ∂ν ∂m := by
-      simp only [← lintegral_cutoff_mul_eq_mul_right ν i p_meas F_meas p_sum F_inv]
-    _ = ∫⁻ u, (∫⁻ x in B, F (u * t x) ∂m) * p u ∂ν := by
-      rw [lintegral_lintegral_swap (by fun_prop)]
-      simp (disch := fun_prop) only [lintegral_mul_const]
-    _ ≤ ∫⁻ u, m B * C * p u ∂ν := lintegral_mono fun u ↦ mul_le_mul_left (h_bound u) (p u)
-    _ = _ := by simp only [mul_assoc, lintegral_const_mul' _ _ h_finite]
+  let Λ := i.range
+  let e : Γ ≃* Λ := MonoidHom.ofInjective hi
+  let : Countable Λ := e.surjective.countable
+  -- Transfer the cutoff and invariance to the image subgroup.
+  have hp : IsOrbitCutoff (Measure.count : Measure Λ) p := by
+    refine isOrbitCutoff_count_iff.2 ⟨p_meas, fun u ↦ ?_⟩
+    rw [← e.toEquiv.tsum_eq]
+    exact p_sum u
+  have hF (l : Λ) (u : G) : F (l • u) = F u := by
+    obtain ⟨k, rfl⟩ := e.surjective l
+    exact F_inv k u
+  let : HasOrbitCutoff (Measure.count : Measure Λ) G := hp.hasOrbitCutoff
+  let : MeasurableInv Λ := ⟨measurable_of_countable Inv.inv⟩
+  let : MeasurableSMul₂ Λ G := ⟨by
+    simp only [Subgroup.smul_def, smul_eq_mul, Function.uncurry_def]
+    exact (measurable_subtypeVal.comp measurable_fst).mul measurable_snd⟩
+  let : SMulInvariantMeasure Λ G ν :=
+    ⟨fun l _ hs ↦ (measurePreserving_mul_left ν (l : G)).measure_preimage hs.nullMeasurableSet⟩
+  let : IsFiniteMeasure (m.restrict B) := isFiniteMeasure_restrict.mpr h_finite
+  have hm : m.restrict B ≠ 0 := mt Measure.restrict_eq_zero.mp h_pos
+  have hmean (u : G) : (∫⁻ x, F (u * t x) ∂m.restrict B) ≤ C * m.restrict B Set.univ := by
+    rw [Measure.restrict_apply_univ, mul_comm C]
+    exact h_bound u
+  have h_average := Λ.lintegral_cutoffMeasure_le_of_mul_right_average hm
+    (ν := ν) t_meas (.of_forall fun x ↦ measurePreserving_mul_right ν (t x))
+    F_meas hF (.of_forall hmean)
+  have h_mass : Λ.cutoffMeasure ν Set.univ = ∫⁻ u, p u ∂ν := by
+    simpa using hp.lintegral_cutoffMeasure (μ := ν) (F := fun _ ↦ 1)
+      measurable_const (fun _ _ ↦ rfl)
+  rw [hp.lintegral_cutoffMeasure F_meas hF, h_mass, ← lintegral_const_mul C p_meas] at h_average
+  exact h_average
 
 /-- The norm of the cut Bessel function is left invariant under the unipotent group `besselU`,
 which acts on the function by a unitary character. -/
@@ -230,7 +232,7 @@ with components in `besselU0` and all boxed points `y` the integral of `F (u * s
 `S.besselCutNormSq`, the product of the squared norms of the local cut Bessel functions, is at most
 `C` times `S.unipotentCovolume` times the cardinality of `S.BesselCoord`. -/
 lemma lintegral_boxCutoff_le_of_average [HasEnoughRootsOfUnity E 5040] {X : Type*}
-    [MeasurableSpace X] [S.IsAdmissible] (c : S.Classes) (m : Measure X) [SFinite m]
+    [MeasurableSpace X] [S.IsAdmissible] (c : S.Classes) (m : Measure X)
     {s : X → NumberField.InfinitePlace E → 𝔰.G₁} (s_meas : Measurable s)
     (hs : ∀ (x : X) (v : NumberField.InfinitePlace E), s x v ∈ besselU0)
     {F : (NumberField.InfinitePlace E → 𝔰.G₁) → ENNReal} (F_meas : Measurable F)
@@ -260,10 +262,22 @@ lemma lintegral_boxCutoff_le_of_average [HasEnoughRootsOfUnity E 5040] {X : Type
       fun k k' ↦ funext fun v ↦ Subtype.ext <| congrFun (S.ratToInf.map_mul _ _) v
   let ι (u : G) : NumberField.InfinitePlace E → 𝔰.G₁ := fun v ↦ u v
   have ι_mul (k : Γ) (u : G) : ι (i k * u) = S.ratToInf k * ι u := rfl
+  -- Identify the rational subgroup with its image at infinity. A single infinite place
+  -- determines every rational matrix entry, since the basis rescaling factors are nonzero.
+  have i_injective : Function.Injective i := by
+    intro k l h
+    let v : NumberField.InfinitePlace E := Classical.choice inferInstance
+    ext r j
+    have h_entry := congrArg (fun u : G ↦ (u v).val.val.val r j) h
+    change (S.ratToInf k v).val r j = (S.ratToInf l v).val r j at h_entry
+    rw [ratToInf_apply, ratToInf_apply] at h_entry
+    exact (Φ v).injective (mul_right_cancel₀ (div_ne_zero (S.basisScale_ne_zero v j)
+      (S.basisScale_ne_zero v r)) h_entry)
   -- The `p`-weighted integral over an orbit is bounded by averaging over the translations `s x`.
   have h_orbit (a : NumberField.InfinitePlace E → 𝔰.G₁) (ha : a ∈ S.boxedPoints) :
       ∫⁻ u, p (ι u * a) * F (ι u * a) ∂ν ≤ ∫⁻ u, C * p (ι u * a) ∂ν := by
-    refine lintegral_cutoff_mul_le_of_average ν i (t := fun x v ↦ ⟨s x v, hs x v⟩)
+    refine lintegral_cutoff_mul_le_of_average ν i i_injective
+      (t := fun x v ↦ ⟨s x v, hs x v⟩)
       (by fun_prop) (by fun_prop) ?_ ?_ m (by fun_prop) h_pos h_finite ?_
     · simp only [ι_mul, mul_assoc, p_sum, implies_true]
     · intro k u

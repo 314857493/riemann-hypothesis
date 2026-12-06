@@ -404,15 +404,18 @@ variable (σ) in
 /-- The exponents of the monomials of degree `a` in variables indexed by `σ`. -/
 abbrev Monomials : Type := ↥((univ : Finset σ).finsuppAntidiag a)
 
+/-- Linear substitution by the identity matrix leaves a polynomial unchanged. -/
 @[simp]
 lemma linSubst_one : linSubst 1 f = f := by
   simp [linSubst_eq_bind₁, aeval_X_left_apply]
 
 omit [DecidableEq σ] in
+/-- Linear substitution by a product `A * B` is the composition of substitutions by `B` and `A`. -/
 lemma linSubst_mul : linSubst (A * B) f = linSubst A (linSubst B f) := by
   simp [linSubst_eq_bind₁, comp_aeval_apply, ← toMvPolynomial_mul]
 
 omit [DecidableEq σ] in
+/-- Linear substitution commutes with mapping coefficients along a ring homomorphism `ψ`. -/
 lemma map_linSubst :
     MvPolynomial.map ψ (linSubst A f) = linSubst (A.map ψ) (MvPolynomial.map ψ f) := by
   simp [linSubst, ← C_mul', aeval_def, eval₂_map, MvPolynomial.algebraMap_eq, hom_eval₂, map_comp_C]
@@ -423,6 +426,8 @@ variable {a f} {S : Type _} [Fintype S] [DecidableEq S] (α : Monomials σ a)
 lemma Monomials.degree_eq : α.val.degree = a := by
   simpa [degree_eq_sum] using (mem_finsuppAntidiag.mp α.property).left
 
+/-- Applying `linSubst A` to a degree-`a` monomial produces a homogeneous polynomial of degree
+`a`. -/
 lemma Monomials.isHomogeneous_linSubst : (linSubst A (monomial α 1)).IsHomogeneous a := by
   rw [linSubst_eq_bind₁]
   simpa only [one_mul] using
@@ -463,6 +468,7 @@ x^β in the variables (b,s). -/
 def polyOfCoeffs : ((S → Monomials σ a) → R) →ₗ[R] MvPolynomial (σ × S) R :=
   ∑ β : S → Monomials σ a, monomial (R := R) (exponentOf β) ∘ₗ LinearMap.proj β
 
+/-- Taking the `a`-th symmetric power matrix commutes with mapping entries along `ψ`. -/
 lemma symPowMatrix_map : symPowMatrix a (A.map ψ) = (symPowMatrix a A).map ψ := by
   simp [symPowMatrix, ← coeff_map, map_linSubst, ← ext_iff]
 
@@ -583,6 +589,7 @@ lemma rowSubst_rowSubst (z' : (τ : Φ) → Matrix (n'' τ) (n' τ) R)
   simp [comp_aeval_apply, mul_smul, sum_smul, sum_comm (γ := n _), rowSubst, smul_sum,
     Matrix.mul_apply]
 
+/-- Row substitution by the family of identity matrices leaves a matrix polynomial unchanged. -/
 @[simp]
 lemma rowSubst_one [∀ τ : Φ, DecidableEq (n τ)] (f : MatrixPoly (Sigma n) R) :
     rowSubst (fun τ : Φ ↦ (1 : Matrix (n τ) (n τ) R)) f = f := by
@@ -696,6 +703,8 @@ private lemma map_minor {h : ℕ} (I : Fin h → m) :
   ext a b
   simp
 
+/-- A ring homomorphism `φ` maps the basis polynomial `nablaBasis R n κ i` to
+`nablaBasis S n κ i`. -/
 @[simp]
 lemma map_nablaBasis (i : WeylIndexFamily n κ) :
     MvPolynomial.map φ (nablaBasis R n κ i) = nablaBasis S n κ i := by
@@ -706,10 +715,12 @@ lemma map_nablaBasis (i : WeylIndexFamily n κ) :
 lemma map_highestPoly : MvPolynomial.map φ (highestPoly R κ N) = highestPoly S κ N := by
   simp [highestPoly, tableauPoly, map_minor]
 
+/-- A ring homomorphism `φ` maps the determinant power `detPow R n e` to `detPow S n e`. -/
 @[simp]
 lemma map_detPow (e : Φ → ℕ) : MvPolynomial.map φ (detPow R n e) = detPow S n e := by
   simp [detPow, map_minor]
 
+/-- The determinant power for the zero exponent family is `1`. -/
 @[simp]
 lemma detPow_zero : detPow R n 0 = 1 := by simp [detPow]
 

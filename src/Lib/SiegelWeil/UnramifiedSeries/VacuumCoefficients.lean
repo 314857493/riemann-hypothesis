@@ -82,15 +82,18 @@ supported on `A` and its conjugate. -/
 def cosetRep (γ : Gf E n ⧸ localLevel n A) : supportedOn n A :=
   ⟨componentOn n A γ.out, componentOn_mem_supportedOn⟩
 
+/-- The representative `cosetRep q` maps to `q` in `Gf E n ⧸ localLevel n A`. -/
 lemma mk_cosetRep (q : Gf E n ⧸ localLevel n A) :
     ((cosetRep q).val : Gf E n ⧸ localLevel n A) = q := by
   conv_rhs => rw [← q.out_eq']
   rw [QuotientGroup.eq, mem_localLevel]
   exact fun w hw ↦ by simp [cosetRep, atPlace_componentOn, hw]
 
+/-- The subgroup `localLevel n A` is open in `Gf E n`. -/
 lemma isOpen_coe_localLevel (A : Set (FinPlace E)) : IsOpen (localLevel n A : Set (Gf E n)) :=
   Subgroup.isOpen_mono stdLevel_le_localLevel isOpen_stdLevel
 
+/-- The quotient `Gf E n ⧸ localLevel n A` is countable. -/
 lemma countable_quotient_localLevel (A : Set (FinPlace E)) :
     Countable (Gf E n ⧸ localLevel n A) := by
   have := QuotientGroup.discreteTopology (isOpen_coe_localLevel (n := n) A)

@@ -160,13 +160,11 @@ private lemma range_conjColumnsAtInfinity_subset_span :
       Submodule.span ℝ (S.columnLattice ι c : Set (InfinitePlace E → ι → 𝔰.κ → ℂ)) := by
   rintro _ ⟨q, rfl⟩
   -- A common denominator of the finitely many coordinates makes them all integral.
-  obtain ⟨N, hN, h_mem⟩ : ∃ N : ℕ, N ≠ 0 ∧
-      ∀ x ∈ Set.range (S.classCoordX₀ c * finAdeleMatrix q).uncurry, (N : 𝔸f E) • x ∈ Ô E :=
-    exists_natCast_smul_mem_of_isCompact E (Set.finite_range _).isCompact
-      (isOpen_Ô.mem_nhds (zero_mem _))
-  have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (N • q)) := fun a l ↦ by
-    simpa [Function.uncurry, Matrix.mul_apply, Finset.mul_sum, mul_left_comm] using
-      h_mem _ ⟨(a, l), rfl⟩
+  obtain ⟨N, hN, h_mem⟩ := exists_forall_mul_mem_Ô
+    (S.classCoordX₀ c * finAdeleMatrix q).uncurry
+  have h_int : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix (N • q)) := by
+    rw [← Nat.cast_smul_eq_nsmul E N q, finAdeleMatrix_smul, Matrix.mul_smul, map_natCast]
+    exact fun a l ↦ h_mem (a, l)
   have h_point : conjColumnsAtInfinity E 𝔰 ι (N • q) ∈ S.columnLattice ι c :=
     mem_columnLattice.2 ⟨N • q, h_int, rfl⟩
   rw [SetLike.mem_coe, ← Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN : (N : ℝ) ≠ 0),

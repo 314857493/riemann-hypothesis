@@ -46,6 +46,7 @@ namespace New
 
 variable {r n : Type*} [Fintype r] [Fintype n] [DecidableEq n] (ι : r ↪ n)
 
+/-- For an embedding `ι : r ↪ n`, left multiplication by `inclMatrix k ι` is injective. -/
 lemma inclMatrix_mulVecLin_injective (k : Type*) [CommSemiring k] :
     Function.Injective (inclMatrix k ι).mulVecLin :=
   mulVec_injective_iff.2 ((linearIndependent_cols_of_isUnit isUnit_one).comp ι ι.injective)
@@ -81,6 +82,8 @@ open Matrix Set
 
 variable {r n n' R S ι : Type*} [CommRing R] [CommRing S]
 
+/-- Mapping a ring homomorphism `f : R →+* S` entrywise over `inclMatrix R u` yields
+`inclMatrix S u`. -/
 lemma map_inclMatrix (f : R →+* S) (u : r → n) [DecidableEq n] :
     (inclMatrix R u).map f = inclMatrix S u := by
   rw [inclMatrix, ← submatrix_map, Matrix.map_one f f.map_zero f.map_one, inclMatrix]
@@ -95,6 +98,8 @@ lemma inclMatrix_transpose_mul (u : r ↪ n) :
   ext i j
   simp [inclMatrix, Matrix.mul_apply, Matrix.one_apply]
 
+/-- For an embedding `u : r ↪ n`, the product `(inclMatrix R u)ᵀ * inclMatrix R u` is the
+identity matrix. -/
 @[simp]
 lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
     (inclMatrix R u)ᵀ * inclMatrix R u = 1 := by

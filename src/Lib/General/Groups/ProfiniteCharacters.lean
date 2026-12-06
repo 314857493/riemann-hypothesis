@@ -81,7 +81,7 @@ to `exp (2 π i x)`. -/
 def expUnit : Multiplicative QZ →* ℂˣ :=
   TauCeti.expCircle.toMonoidHom.toHomUnits
 
-/-- The homomorphism `expUnit : x ↦ exp (2 π i x)` from `ℚ/ℤ` to `ℂˣ` has trivial kernel. -/
+/-- An element `a` of `Multiplicative QZ` satisfies `expUnit a = 1` if and only if `a = 1`. -/
 lemma expUnit_eq_one_iff {a : Multiplicative QZ} : expUnit a = 1 ↔ a = 1 :=
   Units.ext_iff.trans (TauCeti.expCircle_eq_one_iff (x := a.toAdd))
 
@@ -112,6 +112,7 @@ lemma ofZMod_apply (b : ZMod n) : ofZMod n b = mk (b.val / n) :=
 
 variable [NeZero n]
 
+/-- The canonical embedding `ofZMod n : ZMod n →+ QZ` is injective. -/
 @[simp]
 lemma ofZMod_injective : Injective (ofZMod n) :=
   ZMod.toRatAddCircle_injective n
@@ -182,6 +183,7 @@ section Character
 
 variable (χ : QZChar G)
 
+/-- The underlying function of a continuous `ℚ/ℤ`-character `χ : QZChar G` is continuous. -/
 lemma continuous_val : Continuous χ.val :=
   χ.prop.1
 
@@ -223,10 +225,12 @@ lemma exists_apply_ne_zero_of_notMem_ker [NonarchimedeanGroup G] (f : G →* C) 
 
 variable [IsTopologicalGroup G]
 
+/-- Evaluating the abelianized lift `abelianLift χ` at the class of `g` gives `ofAdd (χ g)`. -/
 @[simp]
 theorem abelianLift_mk (χ : QZChar G) (g : G) :
     abelianLift χ g = Multiplicative.ofAdd (χ.val g) := rfl
 
+/-- The lift `abelianLift χ` of a continuous character `χ` to the abelianization is continuous. -/
 @[fun_prop]
 lemma continuous_abelianLift (χ : QZChar G) : Continuous (abelianLift χ) :=
   (continuous_val χ).quotient_lift _

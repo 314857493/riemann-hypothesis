@@ -121,10 +121,11 @@ lemma homSlice_zero : D₁.homSlice T 0 = (D₁.homSource T).zeroTerm := by
 
 attribute [scoped simp] homSlice_zero
 
-omit [WeilData E] [DecidableEq n] in
+omit [WeilData E] [DecidableEq n] [DecidableEq r] in
 @[local simp↓]
 lemma forall_colSpan_dot_eq_zero_iff {y : n → E} :
     (∀ x ∈ colSpan A, star x ⬝ᵥ y = 0) ↔ Aᴴ *ᵥ y = 0 := by
+  classical
   refine ⟨fun h ↦ funext fun j ↦ h (A.col j) ⟨Pi.single j 1, A.mulVec_single_one j⟩, ?_⟩
   rintro h _ ⟨a, rfl⟩
   simp [star_mulVec_dotProduct, h]

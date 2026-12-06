@@ -159,6 +159,40 @@ def firstColsCoord {p : ℕ} [Fintype Φ] (κ : Φ → ℕ → ℕ) (F : MvPolyn
     fockPairing (MvPolynomial (Φ × N × L) ℂ) (inFirstCols F)
       (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l)
 
+omit [DecidableEq L] [DecidableEq N] in
+/-- Under `inFirstCols`, the substitution `(c, diag(1, g))` splits into `twoSidedSubst c g` on the
+coefficients and `rowSubst cᵀ` on the first `p` columns; taking the Fock pairing with `nablaBasis`
+passes to the adjoint `rowSubst c`, yielding the `l`-th Schur combination of `twoSidedSubst c g`
+applied to the basis pairings of `F'`. -/
+private lemma fockPairing_inFirstCols_twoSidedSubst {p : ℕ} [Fintype Φ]
+    (c : Φ → Matrix N N ℂ) (g : Φ → Matrix L L ℂ) [DecidableEq Φ]
+    (F' : MvPolynomial (Φ × N × (Fin p ⊕ L)) ℂ) (κ : Φ → ℕ → ℕ)
+    (l : WeylIndexFamily (fun _ : Φ ↦ N) κ) :
+    fockPairing (MvPolynomial (Φ × N × L) ℂ)
+        (inFirstCols (twoSidedSubst c (fun τ : Φ ↦ fromBlocks 1 0 0 (g τ)) F'))
+        (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l) =
+      ∑ l' : WeylIndexFamily (fun _ : Φ ↦ N) κ, schur κ c l l' • twoSidedSubst c g
+        (fockPairing (MvPolynomial (Φ × N × L) ℂ) (inFirstCols F')
+          (nablaBasis (MvPolynomial (Φ × N × L) ℂ) (fun _ : Φ ↦ N) κ l')) := by
+  classical
+  let R : Type := MvPolynomial (Φ × N × L) ℂ
+  let φ : R →+* R := twoSidedSubst c g
+  have h_split : (inFirstCols (p := p)).comp (twoSidedSubst c fun τ ↦ fromBlocks 1 0 0 (g τ)) =
+      ((rowSubst fun τ ↦ ((c τ).map C)ᵀ).restrictScalars ℂ).comp
+        ((mapAlgHom (twoSidedSubst c g)).comp inFirstCols) :=
+    algHom_ext <| by simp [inFirstCols, rowSubst, ← C_mul', Matrix.one_apply]
+  let v : WeylIndexFamily (fun _ : Φ ↦ N) κ → MatrixPoly ((_ : Φ) × N) R := nablaBasis R _ κ
+  -- `φ` passes through the pairing with a basis vector, since it fixes that vector.
+  have h_pass (l' : WeylIndexFamily (fun _ : Φ ↦ N) κ) (G : MatrixPoly ((_ : Φ) × N) R) :
+      twoSidedSubst c g (fockPairing R G (v l')) = fockPairing R (map φ G) (v l') := by
+    simpa [φ, v] using map_fockPairing φ G (v l')
+  have h_schur : rowSubst (fun τ ↦ (c τ).map C) (v l) = ∑ l', (C (schur κ c l l') : R) • v l' := by
+    simp [R, v, ← sum_schur_smul_nablaBasis, schur_map]
+  change fockPairing R (inFirstCols (twoSidedSubst c (fun τ ↦ fromBlocks 1 0 0 (g τ)) F')) (v l) =
+    ∑ l', schur κ c l l' • twoSidedSubst c g (fockPairing R (inFirstCols F') (v l'))
+  rw [← inFirstCols.comp_apply, h_split]
+  simp [φ, fockPairing_rowSubst, h_schur, h_pass, C_mul']
+
 omit [DecidableEq L] in
 omit [DecidableEq N] in
 /-- Let `F`, `F'` be polynomials in the entries of matrices `x_τ` with columns `Fin p ⊕ L`, and
@@ -176,32 +210,10 @@ lemma twoSidedSubst_firstColsCoord {p : ℕ} [Fintype Φ] (c : Φ → Matrix N N
     twoSidedSubst c g
         (∑ l' : WeylIndexFamily (fun _ : Φ ↦ N) κ, schur κ c l l' • firstColsCoord κ F' l') =
       s • firstColsCoord κ F l := by
-  classical
-  -- Take coordinates in `h_subst`. Under `inFirstCols` the substitution by `(c, diag(1, g))` splits
-  -- into `twoSidedSubst c g` on the coefficients and `rowSubst cᵀ` on the first columns; the
-  -- adjoint of the latter is `rowSubst c` (`fockPairing_rowSubst`), which acts on the basis by the
-  -- Schur matrix (`sum_schur_smul_nablaBasis`).
-  let R : Type := MvPolynomial (Φ × N × L) ℂ
-  let φ : R →+* R := twoSidedSubst c g
-  have h_split : (inFirstCols (p := p)).comp (twoSidedSubst c fun τ ↦ fromBlocks 1 0 0 (g τ)) =
-      ((rowSubst fun τ ↦ ((c τ).map C)ᵀ).restrictScalars ℂ).comp
-        ((mapAlgHom (twoSidedSubst c g)).comp inFirstCols) :=
-    algHom_ext <| by simp [inFirstCols, rowSubst, ← C_mul', Matrix.one_apply]
-  let v : WeylIndexFamily (fun _ : Φ ↦ N) κ → MatrixPoly ((_ : Φ) × N) R := nablaBasis R _ κ
-  -- `φ` passes through the pairing with a basis vector, since it fixes that vector.
-  have h_pass (l' : WeylIndexFamily (fun _ : Φ ↦ N) κ) (G : MatrixPoly ((_ : Φ) × N) R) :
-      twoSidedSubst c g (fockPairing R G (v l')) = fockPairing R (map φ G) (v l') := by
-    simpa [φ, v] using map_fockPairing φ G (v l')
-  have h_schur : rowSubst (fun τ ↦ (c τ).map C) (v l) = ∑ l', (C (schur κ c l l') : R) • v l' := by
-    simp [R, v, ← sum_schur_smul_nablaBasis, schur_map]
-  have h_adjoint : fockPairing R (inFirstCols (s • F)) (v l) =
-      ∑ l', schur κ c l l' • fockPairing R (map φ (inFirstCols F')) (v l') := by
-    rw [← h_subst, ← inFirstCols.comp_apply, h_split]
-    simp [φ, fockPairing_rowSubst, h_schur, C_mul']
   have h_smul : s • firstColsCoord κ F l = firstColsCoord κ (s • F) l := by
     simp [firstColsCoord, smul_comm s]
-  rw [h_smul, firstColsCoord, h_adjoint]
-  simp only [firstColsCoord, map_sum, map_smul, h_pass, smul_sum, smul_comm (schur ..), R, v]
+  rw [h_smul, ← h_subst, firstColsCoord, fockPairing_inFirstCols_twoSidedSubst]
+  simp only [firstColsCoord, map_sum, map_smul, smul_sum, smul_comm (schur ..)]
 
 end New.Rows
 

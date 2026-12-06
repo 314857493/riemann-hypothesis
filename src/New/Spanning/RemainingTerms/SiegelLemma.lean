@@ -4,6 +4,7 @@ import Mathlib.RingTheory.Coalgebra.CoassocSimps
 import Mathlib.RingTheory.PicardGroup
 import TauCeti.NumberTheory.NumberField.CMField.AdelicLattice
 import TauCeti.LinearAlgebra.Matrix.Range
+import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 public import Lib.Adelic.Reduction.FirstMinimumShortBases
 public import Lib.Adelic.Reduction.MinkowskiTheorems
@@ -385,33 +386,32 @@ transpose for its complex conjugation. If `x` is a left invertible `κ × t` mat
 `t + s = #κ`, the hermitian orthogonal `ker xᴴ` of its columns has dimension `s`. -/
 lemma finrank_ker_conjTranspose {t s : ℕ} (hts : t + s = Fintype.card κ) {x : Matrix κ (Fin t) E}
     (hx : HasLeftInv x) : Module.finrank E xᴴ.mulVecLin.ker = s := by
-  obtain ⟨k, hk⟩ := hx
-  have h_range : xᴴ.mulVecLin.range = ⊤ :=
-    LinearMap.range_eq_top.2 fun v ↦ ⟨kᴴ *ᵥ v, by simp [← conjTranspose_mul, hk]⟩
-  have h_rank := xᴴ.mulVecLin.finrank_range_add_finrank_ker
-  rw [h_range, finrank_top, Module.finrank_pi, Module.finrank_pi, Fintype.card_fin] at h_rank
-  omega
+  have h := xᴴ.mulVecLin.finrank_range_add_finrank_ker
+  rw [finrank_range_mulVecLin, rank_conjTranspose_of_field, ← finrank_range_mulVecLin,
+    ← colSpan, ← hx.card_eq_finrank_colSpan, Fintype.card_fin, Module.finrank_pi] at h
+  exact Nat.add_left_cancel (h.trans hts.symm)
 
 variable [DecidableEq κ]
 
+omit [DecidableEq κ] in
 /-- Let `E` be a CM field with a chosen CM type (`CMType E`), and let `x`, `y`, `B` be matrices over
 `E`. If the columns of `y` span the hermitian orthogonal `ker xᴴ` of the columns of `x` and `B` is
 invertible, then the hermitian orthogonal of the columns of `y Bᵀ` is the column span of `x`. -/
 lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y : Matrix κ (Fin s) E}
     (hy : colSpan y = xᴴ.mulVecLin.ker) {B : Matrix (Fin s) (Fin s) E} (hB : B.det ≠ 0) :
     (y * Bᵀ)ᴴ.mulVecLin.ker = colSpan x := by
+  classical
   have hxy : xᴴ * y = 0 := mul_eq_zero_of_colSpan_le_ker hy.le
   have hyx : yᴴ * x = 0 := by simpa using congrArg conjTranspose hxy
-  obtain ⟨f, g, h_split⟩ := exists_mul_add_mul_eq_one hy.ge
-  have h_split' : fᴴ * yᴴ + x * gᴴ = 1 := by simpa using congrArg conjTranspose h_split
-  refine le_antisymm ?_ ?_
-  · intro v (hv : (y * Bᵀ)ᴴ *ᵥ v = 0)
-    refine ⟨gᴴ *ᵥ v, ?_⟩
-    have hyv : yᴴ *ᵥ v = 0 := by simpa [hB] using congrArg (Bᵀᴴ⁻¹ *ᵥ ·) hv
-    calc x *ᵥ gᴴ *ᵥ v = (fᴴ * yᴴ + x * gᴴ) *ᵥ v := by
-          rw [add_mulVec, ← mulVec_mulVec, hyv, mulVec_zero, zero_add, mulVec_mulVec]
-      _ = v := by rw [h_split', one_mulVec]
+  refine (Submodule.eq_of_le_of_finrank_eq ?_ ?_).symm
   · simp [IsConcreteLE.le_iff, hyx, Matrix.mul_assoc]
+  -- Both spaces have codimension equal to the rank of y.
+  have hx := xᴴ.mulVecLin.finrank_range_add_finrank_ker
+  rw [← hy, add_comm] at hx
+  have hB' : IsUnit Bᵀ.det := by simpa using hB
+  simpa only [colSpan, finrank_range_mulVecLin, rank_conjTranspose_of_field,
+    rank_mul_eq_left_of_isUnit_det _ _ hB', Nat.add_left_cancel_iff] using
+    hx.trans (y * Bᵀ)ᴴ.mulVecLin.finrank_range_add_finrank_ker.symm
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/
