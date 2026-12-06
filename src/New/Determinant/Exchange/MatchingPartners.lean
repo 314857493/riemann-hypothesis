@@ -541,7 +541,7 @@ matrices `invLastRows e k` and `firstCols e k` respectively, and `Φ (invLastRow
 Ψ (firstCols e k)` for `k` in `intGL n O`. Let `i` be in `intGL n O` and `j` in `GL n R`. Suppose
 `invLastRows e j = invLastRows e i`. Suppose also that `firstCols e j`, the columns of `j` in the
 block `b`, is primitive. Then `Φ (invLastRows e j) = χ (det j) * Ψ (firstCols e j)`. -/
-lemma apply_invLastRows_eq_of_isPrimitiveMatrix {R a b n : Type} [CommRing R] [Fintype a]
+lemma apply_invLastRows_eq_of_isPrimitiveMatrix {R a b n : Type} [CommRing R]
     [Fintype b] [DecidableEq b] [Fintype n] [DecidableEq n] {O : Subring R} {e : b ⊕ a ≃ n}
     {χ : MulChar R ℂ} {Φ : Matrix a n R → ℂ} {Ψ : Matrix n b R → ℂ} (hΦΨ : AreMatched O e χ Φ Ψ)
     {i j : GL n R} (hi : i ∈ intGL n O) (h_rows : invLastRows e j = invLastRows e i)

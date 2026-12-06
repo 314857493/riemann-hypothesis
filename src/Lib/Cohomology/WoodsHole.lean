@@ -194,7 +194,7 @@ variable {A : Type*} [CommRing A] [Algebra A E] {d : ℕ} {I : Type} {R : Subalg
 
 /-- Base change to `k` followed by pull-back along the scaled graph `(f ∘ s_t, c)` on degree-`d`
 Hodge cohomology. -/
-private noncomputable abbrev New.Variety.scaledGraphPullback [CharZero E] (t : k) (f c : W ⟶ Y) :
+private noncomputable abbrev New.Variety.scaledGraphPullback (t : k) (f c : W ⟶ Y) :
     HodgeH (freeAb.obj (algPointsOf E (CommRingCat.of R) Y ⊗ algPointsOf E (CommRingCat.of R) Y)) d
       →+ HodgeH (freeAb (algPointsOf k (CommRingCat.of R) W)) d :=
   (H.map hodgeCoeff
