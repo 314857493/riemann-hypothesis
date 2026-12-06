@@ -347,18 +347,23 @@ private instance : IsZLattice ℝ (archLattice z) := by
     ⟨N • ξ, h_lat, by rw [LinearMap.restrictScalars_apply, map_nsmul, Nat.cast_smul_eq_nsmul]⟩
   exact (Submodule.smul_mem_iff _ (Nat.cast_ne_zero.2 hN)).1 (Submodule.subset_span h_mem)
 
+/-- The `ℝ`-basis of `ArchSpace E n` obtained from the canonical `ℤ`-basis of `archLattice z`. -/
+private noncomputable abbrev archLatticeBasis :
+    Module.Basis (Fin (Module.finrank ℤ (archLattice z))) ℝ (ArchSpace E n) :=
+  (Module.finBasis ℤ (archLattice z)).ofZLatticeBasis ℝ (archLattice z)
+
+/-- The adelic fundamental box `F × Ô ^ n` pulled back to `n → 𝔸 E`, where `F` is the fundamental
+domain of `archLattice z` with respect to `archLatticeBasis z`. -/
+private noncomputable abbrev fundamentalBox : Set (n → 𝔸 E) :=
+  MeasurableEquiv.arrowProdEquivProdArrow _ _ n ⁻¹'
+    (ZSpan.fundamentalDomain (archLatticeBasis z) ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)))
+
 open MeasureTheory MeasurableEquiv in
 /-- Let `z ∈ GL n (𝔸 E)` and let `F` be the fundamental domain of `archLattice z` for a `ℤ`-basis
 of it. For every adelic vector `x`, at most one rational vector `ξ` has `z⁻¹ (ξ + x)` in
 `F × Ô ^ n`. -/
 private lemma subsingleton_setOf_inv_mulVec_add_mem (x : n → 𝔸 E) :
-    {ξ : n → E | z⁻¹.val *ᵥ (toAdele ∘ ξ + x) ∈ (arrowProdEquivProdArrow _ _ n ⁻¹'
-      (ZSpan.fundamentalDomain ((Module.finBasis ℤ (archLattice z)).ofZLatticeBasis ℝ
-        (archLattice z)) ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E))) :
-      Set (n → 𝔸 E))}.Subsingleton := by
-  let b := Module.finBasis ℤ (archLattice z)
-  let β := b.ofZLatticeBasis ℝ (archLattice z)
-  let F : Set (ArchSpace E n) := ZSpan.fundamentalDomain β
+    {ξ : n → E | z⁻¹.val *ᵥ (toAdele ∘ ξ + x) ∈ fundamentalBox z}.Subsingleton := by
   intro ξ₁ h₁ ξ₂ h₂
   let y (ξ : n → E) : n → 𝔸 E := z⁻¹.val *ᵥ (toAdele ∘ ξ + x)
   have h_diff : y ξ₁ - y ξ₂ = frameMap z (ξ₁ - ξ₂) := by
@@ -367,13 +372,14 @@ private lemma subsingleton_setOf_inv_mulVec_add_mem (x : n → 𝔸 E) :
     change (frameMap z (ξ₁ - ξ₂) i).2 ∈ Ô E
     rw [← h_diff]
     exact (Ô E).sub_mem (h₁.2 i trivial) (h₂.2 i trivial)
-  have h_lat : archMap z (ξ₁ - ξ₂) ∈ Submodule.span ℤ (Set.range β) := by
-    rw [b.ofZLatticeBasis_span ℝ]
+  have h_lat : archMap z (ξ₁ - ξ₂) ∈ Submodule.span ℤ (Set.range (archLatticeBasis z)) := by
+    rw [(Module.finBasis ℤ (archLattice z)).ofZLatticeBasis_span ℝ]
     exact ⟨ξ₁ - ξ₂, h_fin, rfl⟩
-  have h_mem₁ : (fun i ↦ (y ξ₁ i).1) - 0 ∈ F := by
+  have h_mem₁ : (fun i ↦ (y ξ₁ i).1) - 0 ∈ ZSpan.fundamentalDomain (archLatticeBasis z) := by
     rw [sub_zero]
     exact h₁.1
-  have h_mem₂ : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) ∈ F := by
+  have h_mem₂ : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) ∈
+      ZSpan.fundamentalDomain (archLatticeBasis z) := by
     have h_eq : (fun i ↦ (y ξ₁ i).1) - archMap z (ξ₁ - ξ₂) = fun i ↦ (y ξ₂ i).1 := by
       funext i
       rw [Pi.sub_apply, archMap_apply]
@@ -383,7 +389,7 @@ private lemma subsingleton_setOf_inv_mulVec_add_mem (x : n → 𝔸 E) :
     rw [h_eq]
     exact h₂.1
   have h_zero : 0 = archMap z (ξ₁ - ξ₂) :=
-    ZSpan.eq_of_sub_mem_fundamentalDomain β (zero_mem _) h_lat h_mem₁ h_mem₂
+    ZSpan.eq_of_sub_mem_fundamentalDomain (archLatticeBasis z) (zero_mem _) h_lat h_mem₁ h_mem₂
   exact sub_eq_zero.1 ((map_eq_zero_iff (archMap z) (archMap_injective z)).1 h_zero.symm)
 
 open MeasureTheory MeasurableEquiv in
@@ -395,14 +401,9 @@ private lemma ideleAbs_det_mul_covolume_le :
       ((rootDiscr E / 2) ^ numInfPlaces E) ^ card n := by
   -- A fundamental domain `F` of `archLattice z` times `Ô ^ n` contains `z⁻¹ (ξ + x)` for at most
   -- one rational `ξ`, so `lintegral_encard_rat_points` bounds `|det z| * covolume * volÔ ^ n ≤ 1`.
-  let b := Module.finBasis ℤ (archLattice z)
-  let β := b.ofZLatticeBasis ℝ (archLattice z)
-  let F : Set (ArchSpace E n) := ZSpan.fundamentalDomain β
-  let S : Set (n → 𝔸 E) :=
-    arrowProdEquivProdArrow _ _ n ⁻¹' (F ×ˢ Set.univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)))
-  have hS : MeasurableSet S := (arrowProdEquivProdArrow ..).measurable
+  have hS : MeasurableSet (fundamentalBox z) := (arrowProdEquivProdArrow ..).measurable
     ((ZSpan.fundamentalDomain_measurableSet _).prod (.univ_pi fun _ ↦ isOpen_Ô.measurableSet))
-  have h_vol : (ENNReal.ofReal (ideleAbs z.det) * volume S).toReal ≤ 1 :=
+  have h_vol : (ENNReal.ofReal (ideleAbs z.det) * volume (fundamentalBox z)).toReal ≤ 1 :=
     ENNReal.toReal_mono ENNReal.one_ne_top <|
       (lintegral_encard_rat_points z hS).trans_le <| lintegral_le_const <|
         .of_forall fun x ↦ mod_cast Set.encard_le_one_iff_subsingleton.2
@@ -412,8 +413,9 @@ private lemma ideleAbs_det_mul_covolume_le :
     Measure.volume_eq_prod, Measure.prod_prod, volume_pi_pi, Finset.prod_const, Finset.card_univ,
     volume_Ô, ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal, volÔ_eq, inv_pow,
     ← mul_assoc] at h_vol
-  rw [ZLattice.covolume_eq_measure_fundamentalDomain _ volume (ZLattice.isAddFundamentalDomain b _)]
-  simpa [F, β, Measure.real] using (mul_inv_le_iff₀ (by positivity [rootDiscr_pos E])).1 h_vol
+  rw [ZLattice.covolume_eq_measure_fundamentalDomain _ volume
+    (ZLattice.isAddFundamentalDomain (Module.finBasis ℤ (archLattice z)) _)]
+  simpa [Measure.real] using (mul_inv_le_iff₀ (by positivity [rootDiscr_pos E])).1 h_vol
 
 open MeasureTheory in
 /-- Given any tuple `y : Fin (card n) → n → E` whose sup-norm product in `ArchSpace E n` satisfies
