@@ -439,6 +439,48 @@ lemma integral_fockInner_realPairWeil :
 
 /-! ### The inner product formula, the Euler product and the norm -/
 
+/-- The theta lift of the constant function `1` on `U(1)` attached to the highest weight vector of
+`X.descentPair`. -/
+private noncomputable def constThetaLift [WeilData E] : G E (1 : n → ℤˣ) → ℂ :=
+  lift X.descentPair.pairThetaKernel
+    (X.descentPair.fockDatum (highestVector X.descentPair.columnCount X.descentPair.paramV))
+    fun _ ↦ 1
+
+/-- The Petersson self-inner product of `X.constThetaLift`, computed by the Rallis inner product
+formula from the constant Rallis series and `X.integral_fockInner_realPairWeil`. -/
+private lemma petersson_constThetaLift_self [WeilData E] (h_rank : 2 < Fintype.card n) :
+    (stdSpace E n).petersson X.constThetaLift X.constThetaLift =
+      (stdSpace E n).quotMeasure.real .univ * (X.blockMeanSquare / stdLevelIndex X.chosenLevel) *
+        (hookNumber X.descentPair.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
+          ((stdSpace E Unit).quotMeasure.real .univ : ℂ) *
+          vacuumSum Unit (card n) X.descentPair.charV X.places.conjClosureᶜ) := by
+  let O : DescentPair E Unit n := X.descentPair
+  let σ : ℂ := vacuumSum Unit (card n) O.charV X.places.conjClosureᶜ
+  let v : PairFock E O.signs (1 : n → ℤˣ) :=
+    polyVector (realSigns E (homSigns 1 1)) (O.fockPoly (highestVector O.columnCount O.paramV))
+  have h_one : (fun _ : G E O.signs ↦ (1 : ℂ)) ∈ (stdSpace E Unit).rapidFunctions :=
+    ((stdSpace E Unit).isAutomorphic_const 1).mem_rapidFunctions fun _ _ ↦ rfl
+  have h_rallis : (stdSpace E n).petersson X.constThetaLift X.constThetaLift =
+      (stdSpace E n).quotMeasure.real .univ * (X.blockMeanSquare / stdLevelIndex X.chosenLevel) *
+        ∫ x : GInf E O.signs,
+          fockInner v (realPairWeil O.detExp (fun τ ↦ -(X.rowLength τ : ℤ)) (x, 1) v) *
+            O.W.petersson (fun _ ↦ 1) fun g : G E O.signs ↦
+              rallisSeries (card n) O.charV X.places.conjClosureᶜ (fun _ ↦ 1) (g * (x, 1)) :=
+    (X.isSharp_blockDatum.petersson_lift_eq_integral (by simpa) O.charW O.detExp v h_one h_one
+      fun _ _ _ ↦ rfl).right
+  -- Translations fix `1`, so its series is the constant `σ`; the real points fix `v`.
+  have h_series (x : GInf E O.signs) : O.W.petersson (fun _ ↦ 1) (fun g : G E O.signs ↦
+      rallisSeries (card n) O.charV X.places.conjClosureᶜ (fun _ ↦ 1) (g * (x, 1))) =
+        O.W.petersson 1 1 * σ := by
+    simp [rallisSeries_const, petersson, σ]
+  have h_real : ∫ x : GInf E O.signs,
+        fockInner v (realPairWeil O.detExp (fun τ ↦ -(X.rowLength τ : ℤ)) (x, 1) v) *
+          O.W.petersson 1 1 =
+      hookNumber O.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
+        ((stdSpace E Unit).quotMeasure.real .univ : ℂ) :=
+    X.integral_fockInner_realPairWeil
+  simpa only [h_series, ← mul_assoc, integral_mul_const, h_real] using h_rallis
+
 /-- The inner product formula for the constant function `1` on `U(1)`. Let `X` be lift data of rank
 `N = card n > 2`. The squared norm of the lift of `1` is a product of six factors:
 * the volumes of `[U(1)]` and `[U(n)]` divided by the index of `X.chosenLevel`;
@@ -464,38 +506,12 @@ theorem inner_thetaLift_constForm_self [WeilData E] (h_rank : 2 < Fintype.card n
         X.blockMeanSquare * vacuumSum Unit (Fintype.card n) X.descentPair.charV
           X.places.conjClosureᶜ := by
   let O : DescentPair E Unit n := X.descentPair
-  let σ : ℂ := vacuumSum Unit (card n) O.charV X.places.conjClosureᶜ
-  let v : PairFock E O.signs (1 : n → ℤˣ) :=
-    polyVector (realSigns E (homSigns 1 1)) (O.fockPoly (highestVector O.columnCount O.paramV))
-  let θ₁ : G E (1 : n → ℤˣ) → ℂ :=
-    lift O.pairThetaKernel (O.fockDatum (highestVector O.columnCount O.paramV)) fun _ ↦ 1
   have h_lift : ofAlgForm O.paramV 1 (O.thetaLift X.fitsParams_descentPair X.constForm).val =
-    θ₁ := by
+      X.constThetaLift := by
     rw [O.ofAlgForm_thetaLift, X.fitsParams_descentPair.isArrow_fockDatum.coe_formLift]
     rfl
-  have h_one : (fun _ : G E O.signs ↦ (1 : ℂ)) ∈ (stdSpace E Unit).rapidFunctions :=
-    ((stdSpace E Unit).isAutomorphic_const 1).mem_rapidFunctions fun _ _ ↦ rfl
-  have h_rallis : (stdSpace E n).petersson θ₁ θ₁ =
-      (stdSpace E n).quotMeasure.real .univ * (X.blockMeanSquare / stdLevelIndex X.chosenLevel) *
-        ∫ x : GInf E O.signs,
-          fockInner v (realPairWeil O.detExp (fun τ ↦ -(X.rowLength τ : ℤ)) (x, 1) v) *
-            O.W.petersson (fun _ ↦ 1) fun g : G E O.signs ↦
-              rallisSeries (card n) O.charV X.places.conjClosureᶜ (fun _ ↦ 1) (g * (x, 1)) :=
-    (X.isSharp_blockDatum.petersson_lift_eq_integral (by simpa) O.charW O.detExp v h_one h_one
-      fun _ _ _ ↦ rfl).right
-  -- Translations fix `1`, so its series is the constant `σ`; the real points fix `v`.
-  have h_series (x : GInf E O.signs) : O.W.petersson (fun _ ↦ 1) (fun g : G E O.signs ↦
-      rallisSeries (card n) O.charV X.places.conjClosureᶜ (fun _ ↦ 1) (g * (x, 1))) =
-        O.W.petersson 1 1 * σ := by
-    simp [rallisSeries_const, petersson, σ]
-  have h_real : ∫ x : GInf E O.signs,
-        fockInner v (realPairWeil O.detExp (fun τ ↦ -(X.rowLength τ : ℤ)) (x, 1) v) *
-          O.W.petersson 1 1 =
-      hookNumber O.columnCount (rankAt fun _ : NumberField.InfinitePlace E ↦ n) *
-        ((stdSpace E Unit).quotMeasure.real .univ : ℂ) :=
-    X.integral_fockInner_realPairWeil
-  simp only [h_series, ← mul_assoc, integral_mul_const, h_real] at h_rallis
-  rw [LevelPlaces.LevelForm.inner_eq_petersson (stdSpace E n) O.isHCParam_paramV, h_lift, h_rallis]
+  rw [LevelPlaces.LevelForm.inner_eq_petersson (stdSpace E n) O.isHCParam_paramV, h_lift,
+    X.petersson_constThetaLift_self h_rank]
   ring
 
 end LValueData
