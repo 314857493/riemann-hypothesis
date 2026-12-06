@@ -782,6 +782,15 @@ private noncomputable def leftTranslationRep {V : Type*} [NormedAddCommGroup V]
     change f ((φ (t * u))⁻¹ * s) = f ((φ u)⁻¹ * ((φ t)⁻¹ * s))
     simp [mul_assoc]
 
+omit [Fintype G] in
+/-- Left translation of `ℓ²(H, V)` along `φ : G →* H` preserves inner products. -/
+private lemma inner_leftTranslationRep {V : Type*} [NormedAddCommGroup V]
+    [InnerProductSpace ℂ V] {H : Type*} [Group H] [Fintype H] (φ : G →* H) (t : G)
+    (x y : PiLp 2 fun _ : H ↦ V) :
+    ⟪leftTranslationRep φ t x, leftTranslationRep φ t y⟫_ℂ = ⟪x, y⟫_ℂ := by
+  simpa only [leftTranslationRep, MonoidHom.coe_mk, OneHom.coe_mk, LinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toLinearEquiv] using LinearIsometryEquiv.inner_map_map _ x y
+
 /-- Convolution with a central idempotent e of ℂ[G], along a homomorphism φ : G → H of finite
 groups, is a contraction of ℓ²(H, V): ∑_s ‖∑_t e(t) f(φ(t)⁻¹ s)‖² ≤ ∑_s ‖f(s)‖². -/
 lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
@@ -792,8 +801,7 @@ lemma sum_norm_sq_conv_le {V : Type*} [NormedAddCommGroup V] [InnerProductSpace 
   let ρ := leftTranslationRep (V := V) φ
   obtain ⟨K, _, hK : ρ.asAlgebraHom e = K.starProjection⟩ :=
     isSymmetricProjection_iff_eq_coe_starProjection.1
-      (he.isSymmetricProjection (ρ := ρ) fun t ↦
-        (piLpCongrLeft 2 ℂ V (.mulLeft (φ t))).inner_map_map)
+      (he.isSymmetricProjection (ρ := ρ) (inner_leftTranslationRep φ))
   have h_norm : ‖ρ.asAlgebraHom e (.toLp 2 f)‖ ≤ ‖WithLp.toLp 2 f‖ := by
     simpa [hK] using K.norm_starProjection_apply_le _
   -- write both norms in coordinates and square
