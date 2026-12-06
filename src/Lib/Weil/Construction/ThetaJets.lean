@@ -271,6 +271,7 @@ private lemma canonicalMultiplier_neg_realImage_eq_realHeisenberg_beta :
   simp [hS, realHeisenberg, dotProduct, signMatrix, realImage_smul_apply, mul_assoc, mul_comm,
     mul_left_comm]
 
+omit [DecidableEq n] in
 /-- Let `B l z = l* z` and let `b` multiply the coordinates at each place `τ` (embedding `Φ τ`) by
 the conjugate of `τ(t)`, with `t = traceOne`. The semicharacter `ψ₀(t x* x / 2)`, with
 `ψ₀ = selfDualAddChar E`, at the finite image `x` of `γ` is the inverse of the canonical multiplier
@@ -278,6 +279,7 @@ the conjugate of `τ(t)`, with `t = traceOne`. The semicharacter `ψ₀(t x* x /
 for the cocycle `β(t γ, γ)`. -/
 lemma semichar_finiteImage :
     semichar (finiteImage γ) = (canonicalMultiplier B b (-realImage γ))⁻¹ := by
+  classical
   -- The adelic cocycle is trivial on the rational vectors `t • γ` and `γ`, and it is the product
   -- of the real and the finite cocycle; these two are the factors of the statement.
   have real_part : canonicalMultiplier B b (-realImage γ) =
