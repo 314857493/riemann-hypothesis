@@ -738,6 +738,45 @@ lemma Gauge.sq_lintegral_le_weightedSquareIntegral_mul
     _ = e ^ 2 * (D * Γ.floorsConst ^ 3 * E₁) * E₂ := by
         rw [lintegral_const_mul _ (by fun_prop), lintegral_const_mul _ hN₁]
 
+/-- For a pairing kernel `frameCorrelation W (weylRatio j p q)` at floor `j ≤ 𝔰.ϱ`, with `W`
+strongly measurable and `F.groupMeasure` a Haar measure, the integral over `Γ.positionsOfSize` of
+`F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))` is at most `𝔰.n` times
+`∏ l ∈ range 𝔰.ϱ, Γ.floorConst l`, the left-translation modulus of `weylRatio j p q`, and
+`F.pairingNormSq W`. -/
+private lemma Gauge.lintegral_weightedSquareIntegral_frameCorrelation_le
+    [F.groupMeasure.IsHaarMeasure] (hW_meas : StronglyMeasurable W)
+    (ker : F.IsPairingKernel j (frameCorrelation W (weylRatio j p q)) (weylRatio j p q))
+    (hj : j ≤ 𝔰.ϱ) :
+    ∫⁻ x in Γ.positionsOfSize,
+        F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q)) x ∂F.groupMeasure ≤
+      𝔰.n * ((∏ l ∈ range 𝔰.ϱ, Γ.floorConst l) *
+        ((∏ a ∈ range j, P.modulus (p a / q a).val ^ (𝔰.k + 2 * (𝔰.ϱ - a))) *
+          F.pairingNormSq W)) := by
+  -- Left translation by `weylRatio j p q` multiplies the inner integral by the translation modulus.
+  have h_translate (g : T.G) :
+      ∫⁻ y, ‖⟪W g, W (weylRatio j p q * y)⟫_ℂ‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 =
+        (∏ a ∈ range j, P.modulus (p a / q a).val ^ (𝔰.k + 2 * (𝔰.ϱ - a))) *
+          ∫⁻ y, ‖⟪W g, W y⟫_ℂ‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 :=
+    lintegral_weylRatio_mul (Φ := fun y ↦ ‖⟪W g, W y⟫_ℂ‖ₑ ^ 2) hj (by fun_prop)
+  rw [PlaceData.pairingNormSq, ← lintegral_const_mul _ (by fun_prop),
+    ← lintegral_congr h_translate]
+  exact Γ.lintegral_weightedSquareIntegral_le ker hj
+
+/-- The rank `𝔰.n` times the product of the floor costs `Γ.floorConst l` over `l < 𝔰.ϱ` is at most
+`(∏ l ∈ range 𝔰.ϱ, F.floorModulus l) * P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ) *
+Γ.loss ^ (25000 * 𝔰.n ^ 2)`. -/
+private lemma Gauge.rank_mul_prod_floorConst_le :
+    𝔰.n * ∏ l ∈ range 𝔰.ϱ, Γ.floorConst l ≤
+      (∏ l ∈ range 𝔰.ϱ, F.floorModulus l) * P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ) *
+        Γ.loss ^ (25000 * 𝔰.n ^ 2) := by
+  have h_rank : (𝔰.n : ℝ≥0∞) ≤ Γ.loss ^ 𝔰.n := by
+    grw [← Γ.two_le_loss]
+    exact_mod_cast 𝔰.n.lt_two_pow_self.le
+  have h_exp : 𝔰.n + 4900 * 𝔰.n * 𝔰.ϱ ≤ 25000 * 𝔰.n ^ 2 := by nlinarith
+  grw [h_rank, ← pow_le_pow_right₀ Γ.one_le_loss h_exp]
+  simp only [prod_mul_distrib, prod_const, card_range, ← pow_mul, pow_add]
+  exact le_of_eq (by ring)
+
 /-- Let `W` be a cut Bessel function, j ≤ ϱ, 𝖬 = `F.groupMeasure` a Haar measure, `p` any sequence
 of units, `q` a head of length `j` for the gauge `Γ`, and `S` a subset of the position ball of the
 gauge `Γ'`. Let `f` have the gain `e` on `S`: f(x)² is at most e² times
@@ -755,8 +794,8 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W
         Γ.loss ^ (1500000 * 𝔰.n ^ 3) * Γ'.loss ^ (25000 * 𝔰.n ^ 2) * F.pairingNormSq W *
           Γ.loss := by
   -- Square both sides. Cauchy–Schwarz splits the integral into two integrals of
-  -- `weightedSquareIntegral`, which `Gauge.lintegral_weightedSquareIntegral_le` bounds by
-  -- `pairingNormSq W`, the second up to the modulus `J` of left translation by `weylRatio j p q`.
+  -- `weightedSquareIntegral`, bounded by `pairingNormSq W` up to the modulus `J` of left
+  -- translation by `weylRatio j p q`.
   let D : ℝ≥0∞ := (∏ a ∈ range j, F.floorModulus a (p a)⁻¹) ^ 2
   let J : ℝ≥0∞ := ∏ a ∈ range j, P.modulus (p a / q a).val ^ (𝔰.k + 2 * (𝔰.ϱ - a))
   let V : ℝ≥0∞ := ∏ l ∈ range 𝔰.ϱ, Γ'.floorConst l
@@ -767,7 +806,6 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W
     Γ.isPairingKernel_frameCorrelation_one hW_cut 0
   have ker₂ : F.IsPairingKernel j (frameCorrelation W (weylRatio j p q)) (weylRatio j p q) :=
     Γ.isPairingKernel_frameCorrelation hW_cut j p q
-  have hW_meas : StronglyMeasurable W := hW_cut.stronglyMeasurable
   let N₁ : T.G → ℝ≥0∞ := F.weightedSquareIntegral 0 (frameCorrelation W 1)
   let N₂ : T.G → ℝ≥0∞ := F.weightedSquareIntegral j (frameCorrelation W (weylRatio j p q))
   let E₁ : ℝ≥0∞ := ∫⁻ x in Γ'.positionsOfSize, N₁ x ∂F.groupMeasure
@@ -778,26 +816,11 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W
   have hE₁ : E₁ ≤ 𝔰.n * (V * F.pairingNormSq W) := by
     simpa only [V, PlaceData.pairingNormSq, frameCorrelation, one_mul] using
       Γ'.lintegral_weightedSquareIntegral_le ker₁ zero_le
-  have hE₂ : E₂ ≤ 𝔰.n * (V * (J * F.pairingNormSq W)) := by
-    -- Left translation by `weylRatio j p q` multiplies the inner integral by `J`.
-    have h_translate (g : T.G) :
-        ∫⁻ y, ‖⟪W g, W (weylRatio j p q * y)⟫_ℂ‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 =
-          J * ∫⁻ y, ‖⟪W g, W y⟫_ℂ‖ₑ ^ 2 ∂F.quotientMeasureFrom 0 :=
-      lintegral_weylRatio_mul (Φ := fun y ↦ ‖⟪W g, W y⟫_ℂ‖ₑ ^ 2) hj (by fun_prop)
-    rw [PlaceData.pairingNormSq, ← lintegral_const_mul J (by fun_prop),
-      ← lintegral_congr h_translate]
-    exact Γ'.lintegral_weightedSquareIntegral_le ker₂ hj
-  have h_rank : (𝔰.n : ℝ≥0∞) ≤ Γ'.loss ^ 𝔰.n := by
-    grw [← Γ'.two_le_loss]
-    exact_mod_cast 𝔰.n.lt_two_pow_self.le
+  have hE₂ : E₂ ≤ 𝔰.n * (V * (J * F.pairingNormSq W)) :=
+    Γ'.lintegral_weightedSquareIntegral_frameCorrelation_le hW_cut.stronglyMeasurable ker₂ hj
   let C : ℝ≥0∞ :=
     (∏ l ∈ range 𝔰.ϱ, F.floorModulus l) * P.kernelBound ^ (card F.FreeIndex * 𝔰.ϱ)
-  have h_floors : Γ'.loss ^ 𝔰.n * V ≤ C * Γ'.loss ^ (25000 * 𝔰.n ^ 2) := by
-    have h_exp : 𝔰.n + 4900 * 𝔰.n * 𝔰.ϱ ≤ 25000 * 𝔰.n ^ 2 := by nlinarith
-    grw [← pow_le_pow_right₀ Γ'.one_le_loss h_exp]
-    simp only [C, V, prod_mul_distrib, prod_const, card_range, ← pow_mul, pow_add]
-    exact le_of_eq (by ring)
-  -- It remains to collect the constants; `h_rank` and `h_floors` bound those that come from `Γ'`.
+  -- Collect the constants, using `Gauge.rank_mul_prod_floorConst_le` for those from `Γ'`.
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow]
   calc F.headDensity j p q ^ 2 * (∫⁻ x in S, f x ∂F.groupMeasure) ^ 2
       ≤ F.headDensity j p q ^ 2 *
@@ -806,7 +829,7 @@ theorem Gauge.headDensity_mul_lintegral_le_mul_pairingNormSq (hW_cut : F.IsCut W
     _ = F.headDensity j p q ^ 2 * D * J * e ^ 2 * Γ.floorsConst ^ 3 * (𝔰.n * V) ^ 2 *
           F.pairingNormSq W ^ 2 := by ring
     _ ≤ Γ.loss ^ 2 * e ^ 2 * Γ.floorsConst ^ 3 * (C * Γ'.loss ^ (25000 * 𝔰.n ^ 2)) ^ 2 *
-          F.pairingNormSq W ^ 2 := by grw [h_mod, h_rank, h_floors]
+          F.pairingNormSq W ^ 2 := by grw [h_mod, Γ'.rank_mul_prod_floorConst_le]
     _ = _ := by
       simp only [C, floorsConst]
       ring
