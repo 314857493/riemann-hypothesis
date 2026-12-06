@@ -59,8 +59,8 @@ lemma finAdeleMatrix_add {m n : Type} (A B : Matrix m n E) :
   Matrix.map_add _ (map_add (algebraMap E (𝔸f E))) A B
 
 /-- Given a linear system `finAdeleMatrix M * s = finAdeleMatrix T` over the finite adeles, there
-are rational matrices `y` (spanning `M.mulVecLin.ker`), `e`, and `b` such that `M * y = 0`,
-`M * (b * T) = T`, and `finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s`. -/
+are rational matrices `y`, `e`, and `b` such that `M * y = 0`, `M * (b * T) = T`, and
+`finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s`. -/
 private lemma exists_ker_decomp_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
     {M : Matrix m n E} {T : Matrix m ι E} {s : Matrix n ι (𝔸f E)}
     (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
