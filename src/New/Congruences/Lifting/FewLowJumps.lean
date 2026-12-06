@@ -954,6 +954,23 @@ lemma relLength_iInf_comap_deepConstants_le {k : KummerChart Γ} {O : k.Coeffs}
   simp only [sum_add_distrib, ← mul_sum, ← sum_mul, h_perm]
   exact le_of_eq (by ring)
 
+/-- A point over `d` at letter `i` with orders `raisedOrdersAtZero 0` and depth
+`fewLowJumpsDepth a η W b ε` is a standard point for `(a, η, 1)` whenever `2 (a + η + W) < b` and
+`S.jumpSet i` fits the windows `(η, ε, b, W)`. -/
+private lemma mem_standardPoints_of_fewLowJumpsDepth {k : KummerChart Γ} {O : k.Coeffs}
+    {S : k.PairingSide O} {a η W b : ℕ} {ε : ℤˣ} {i : k.Letter} {d : S.paramLattice}
+    {x' : S.extensionLattice.Ambient} (hb_gt : 2 * (a + η + W) < b)
+    (h_window : FitsWindows η ε b W (S.jumpSet i))
+    (hx' : x' ∈ S.pointsOver d i 0 (raisedOrdersAtZero 0) (fewLowJumpsDepth a η W b ε)) :
+    x' ∈ S.standardPoints d i 0 a η 1 := by
+  refine mem_pointsOver_of_le hx' (fun l u _ ↦ raisedOrdersAtZero_mono (by omega) l u)
+    fun l u hu ↦ ?_
+  have hu_ge : l = 0 → -u ≤ b + W := by
+    rintro rfl
+    obtain h_low | h_pos | h_neg := low_or_far_of_fitsWindows h_window hu <;> omega
+  simp only [fewLowJumpsDepth, ite_apply, standardDepth, raisedOrdersAtZero, negativeWindowDepth]
+  lia
+
 /-- Let `k` be an unramified Kummer chart with `p ≥ 5`, let `a, η, W : ℕ` with `η ≥ 1`, let
 `b : k.Letter → ℕ` and `ε : k.Letter → ℤˣ`, and let `S` be a pairing side over `O`. Suppose that at
 every letter `i`, `b i + W + η ≤ (p - 3) a`, `2 (a + η + W) < b i`, `p` divides no nonzero integer
@@ -1002,16 +1019,8 @@ private lemma isScaledCupCoboundary_of_mem_deepConstants {k : KummerChart Γ} {O
     refine mem_pointsOver_plainDepth_of_fitsWindows (hT_window i) (.inr (by have := hb_gt i; omega))
       (hx i) fun l u ↦ ?_
     grind [plainDepth, standardDepth, raisedOrdersAtZero]
-  have hx'_standard (i : Letter) : x' i ∈ S.standardPoints d i 0 a η 1 := by
-    refine mem_pointsOver_of_le (hx' i) (fun l u _ ↦ raisedOrdersAtZero_mono (by omega) l u)
-      fun l u hu ↦ ?_
-    have hu_ge : l = 0 → -u ≤ b i + W := by
-      rintro rfl
-      have h_far : 2 * (a + η + W) < b i := hb_gt i
-      obtain h_low | h_pos | h_neg := low_or_far_of_fitsWindows (h_window i) hu <;> omega
-    simp only [δ, fewLowJumpsDepth, ite_apply, standardDepth, raisedOrdersAtZero,
-      negativeWindowDepth]
-    lia
+  have hx'_standard (i : Letter) : x' i ∈ S.standardPoints d i 0 a η 1 :=
+    mem_standardPoints_of_fewLowJumpsDepth (hb_gt i) (h_window i) (hx' i)
   refine P.isScaledCupCoboundary_of_stops_at_all_letters x x' h_kill
     (fun i ↦ mem_standardPoints_of_plainDepth (hx_plain i)) hx'_standard (fun i ↦ ?_) le_rfl
   obtain hε | hε := units_eq_one_or (ε i)
