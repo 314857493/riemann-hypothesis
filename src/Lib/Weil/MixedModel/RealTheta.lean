@@ -628,16 +628,12 @@ lemma IsAdapted.exists_apply_zero_omega_integrated_eq (hT : D.IsMixedLaw T) {g :
       continuous_const.mul ((continuous_apply j).comp continuous_realVec)
   have hχ_cont : Continuous χ := (adelicHeisenberg E 1).cont.comp₂ (h_vec _) (h_vec _)
   have ha_cont : Continuous a :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul (continuous_apply j)
+    continuous_const.matrix_mulVec continuous_id
   have hi_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
       realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul (continuous_apply j)
+    continuous_const.matrix_mulVec continuous_id
   have h_dot_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦ star (a y) ⬝ᵥ a y :=
-    continuous_finsetSum Finset.univ fun i _ ↦
-      (Complex.continuous_conj.comp ((continuous_apply i).comp ha_cont)).mul
-        ((continuous_apply i).comp ha_cont)
+    ha_cont.star.dotProduct ha_cont
   have hK_cont : Continuous K :=
     (hχ_cont.mul h_dot_cont.neg.cexp).smul
       ((Heisenberg.IsVacuum.heisenbergRep (H := realHeisenberg (realSigns E s₀))).cont.comp
