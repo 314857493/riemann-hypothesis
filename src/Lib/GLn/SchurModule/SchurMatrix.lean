@@ -888,7 +888,7 @@ polynomials. Suppose that φ(b_i) ≠ 0 only when, at each row (τ, a), the numb
 equal to a (`New.tableauWeight`) is at least λ(τ, e_τ(a)), where λ = `New.diagramWeight`. Then
 φ(b_i) = φ(k)·b_i(y), where y is the permutation array of e (`New.permArray`), k is the kernel
 `New.weylKernel` at y, and b_i(y) = `New.weylEval`. -/
-lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
+lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
     (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
     (i : WeylIndexFamily n κ) (φ : MatrixPoly (Σ τ : Φ, n τ) R →ₗ[R] R)
     (h_wt :
@@ -897,6 +897,7 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval [DecidableEq Φ]
     φ (nablaBasis R n κ i) =
       φ (weylKernel n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ))) *
         weylEval n κ (permArray fun (τ : Φ) (a : n τ) ↦ (e τ a : ℕ)) i := by
+  classical
   by_cases! h_lt : ∀ (τ : Φ) (k : Fin (rankAt n τ)) (j : Fin (κ τ k)) (s : Fin k),
       e τ ((i τ).val k j s) < k
   · -- Every column of height `k` has its entries among the first `k` rows.
