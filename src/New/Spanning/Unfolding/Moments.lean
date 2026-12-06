@@ -231,7 +231,7 @@ lemma besselTranslate_mul [HasPrimitiveRoot5040 E] {s t : S.ResidueGL}
   obtain ⟨N, -, hN⟩ := exists_unitary_besselFn_mul (side := .full) hδ
   have hMN (y : NumberField.InfinitePlace E → 𝔰.G₁) :
       S.besselFn .full (S.ratToInf (γ * δ) * y) = (M * N) *ᵥ S.besselFn .full y := by
-    rw [map_mul, mul_assoc, hM, hN, mulVec_mulVec]
+    rw [S.ratToInf.map_mul, mul_assoc, hM, hN, mulVec_mulVec]
   have h_matrix : S.besselTranslate (s * t) φ (c, i) =
       ∑ k : S.BesselCoord, star ((M * N) i k) * φ (c'', k) :=
     besselTranslate_apply (mul_mem hγ hδ) (termsOver.mul hγ_over hδ_over) hMN φ i
