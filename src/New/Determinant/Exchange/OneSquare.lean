@@ -101,9 +101,8 @@ Then `Ψ` vanishes off the onto matrices, those whose transpose has a left inver
 lemma hasLeftInv_transpose_of_areMatched {𝔪 : Modulus E} {σ : n ⊕ n' ≃ n₁ ⊕ n₂}
     {χ : MulChar 𝔪.ResidueRing ℂ} {Ψ : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing → ℂ}
     {Ψ' : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing → ℂ} (h_part : AreMatched ⊤ σ χ Ψ Ψ')
-    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : Ψ x ≠ 0) : HasLeftInv xᵀ := by
-  obtain ⟨k, -, rfl⟩ := h_part.supp_left x hx
-  exact hasLeftInv_invLastRows_transpose σ k
+    {x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing} (hx : Ψ x ≠ 0) : HasLeftInv xᵀ :=
+  (h_part.transpose.isPrimitiveMatrix_of_apply_ne_zero xᵀ hx).hasLeftInv
 
 omit [WeilData E] [Fintype n] [Fintype n'] [DecidableEq n'] in
 /-- Let `Ψ`, `Ψ'` be matched for the character `χ` over the whole residue ring (`⊤`), the indices
@@ -112,9 +111,8 @@ matrices. Then `Ψ'` vanishes off the left invertible matrices. -/
 lemma hasLeftInv_of_areMatched {𝔪 : Modulus E} {σ : n ⊕ n' ≃ n₁ ⊕ n₂}
     {χ : MulChar 𝔪.ResidueRing ℂ} {Ψ : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing → ℂ}
     {Ψ' : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing → ℂ} (h_part : AreMatched ⊤ σ χ Ψ Ψ')
-    {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} (hy : Ψ' y ≠ 0) : HasLeftInv y := by
-  obtain ⟨k, -, rfl⟩ := h_part.supp_right y hy
-  exact ⟨_, invFirstRows_mul_firstCols σ k⟩
+    {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} (hy : Ψ' y ≠ 0) : HasLeftInv y :=
+  (h_part.isPrimitiveMatrix_of_apply_ne_zero y hy).hasLeftInv
 
 /-- Let the character `ν` of `[U(1)]` be tame of weight `μ` for `(𝔪, χ)`: `𝔪 ≠ 1`, `ν` has weight
 `μ` at the infinite places, its tame part is nontrivial exactly at the places dividing `𝔪`, and `χ`
@@ -175,8 +173,8 @@ lemma exists_integrable_kernel_bound {A : Space E n' s'} {U₁ : Space E n₁ s�
   -- The kernel grows at most like `(height g₁ * height g₂) ^ B`, which the rapid decay of `φ₁` and
   -- `φ₂` absorbs; the character has modulus one. A bounded continuous function is integrable.
   obtain ⟨B, N, C, hK_le⟩ := hK_le
-  obtain ⟨⟨hφ₁_cont, -⟩, hφ₁_decay⟩ := hφ₁
-  obtain ⟨⟨hφ₂_cont, -⟩, hφ₂_decay⟩ := hφ₂
+  obtain ⟨⟨_, -⟩, hφ₁_decay⟩ := hφ₁
+  obtain ⟨⟨_, -⟩, hφ₂_decay⟩ := hφ₂
   obtain ⟨D, hD⟩ : ∃ D : ℝ, ∀ g : G E s₁, ‖φ₁ g‖ * U₁.height g ^ B ≤ D := hφ₁_decay B
   obtain ⟨D', hD'⟩ : ∃ D' : ℝ, ∀ g : G E s₂, ‖φ₂ g‖ * U₂.height g ^ B ≤ D' := hφ₂_decay B
   use N, |C| * |D| * D'
@@ -572,8 +570,7 @@ and `K₂ : M → T` by `c₁` and `c₂`, then the composition of their theta l
 lemma formLift_comp_eq_smul {X₁ X₂ : Type*} [NormedAddCommGroup X₁] [NormedSpace ℂ X₁]
     [CompleteSpace X₁] [NormedAddCommGroup X₂] [NormedSpace ℂ X₂] [CompleteSpace X₂]
     {S : Space E n₁ s₁} {M : Space E n s} {T : Space E n₂ s₂}
-    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T}
-    {e₁ : GInf E s₁ → ℂ} {e : GInf E s → ℂ} {e₂ : GInf E s₂ → ℂ}
+    {K₁ : ThetaKernel X₁ S M} {K₂ : ThetaKernel X₂ M T} {e : GInf E s → ℂ}
     {φ₁ φ₁' : X₁} {φ₂ φ₂' : X₂} (h₁ : IsArrow K₁ e₁ e φ₁) (h₂ : IsArrow K₂ e e₂ φ₂)
     {u : Gf E n} {c c₁ c₂ : ℂ} (hω₁ : K₁.ω ((1, 1), 1, u) φ₁ = c₁ • φ₁')
     (hω₂ : K₂.ω ((1, u), 1, 1) φ₂ = c₂ • φ₂') (hc : c₂ * c₁ = c) :
@@ -760,21 +757,26 @@ private lemma two_dvd_of_rank_difference {a b c t : ℕ}
     (h_card : a = b + c) (h_rank : b = c + 2 * t) : 2 ∣ a :=
   ⟨c + t, by omega⟩
 
+section Square
+
+variable (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
+  {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
+  {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
+  {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
+  {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
+  {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
+  {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
+  {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
+  {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
+  (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ)
+
+include A' A U₁ U₂ σ h_square
+
 /-- Fix a square (`h_square`) and an index `i`, matched `Ψ`, `Ψ'` (`h_part`), and constants `κ` and
 `c ≠ 0` such that the integral of `upIntegrand` is `κ` times the pairing with `columnLift` (`hκ`)
 and the theta integral is `c` times the paired theta integral (`h_theta`). Then the matched sum of
 `rowLift` is `κ / c` times the matched sum of `columnLift`. -/
 private lemma sum_rowLift_eq_div_smul_sum_columnLift
-    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
-    {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
-    {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
-    {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
-    {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
-    {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
-    {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
-    {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
-    {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
-    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ)
     (i : I) {ν₀ : I → AutChar E} (hν₀' : b₁' i * ν₀ i = b₂' i)
     (ha : a₁ i * a₂ i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
     (ha' : a₁' i * a₂' i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
@@ -870,17 +872,7 @@ the residue cardinality and `L^S(z, ν)` the Euler product of the base change of
 `S ∪ S̄`. Matched over the whole residue ring (`⊤`) means: as `k` runs over the invertible matrices
 indexed by `n₁ ⊕ n₂`, `Ψ` vanishes off the blocks `x` of rows `n'` of `k⁻¹`, `Ψ'` vanishes off the
 blocks `y` of columns `n` of `k`, and `Ψ x = χ i (det k) * Ψ' y` for the two blocks of one `k`. -/
-theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
-    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
-    {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
-    {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
-    {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
-    {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
-    {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
-    {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
-    {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
-    {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
-    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ) :
+theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul :
     let Θ := h_square.columnLift A U₁ U₂
     let Θ' := h_square.rowLift A' U₁ U₂
     ∃ C : ℝ, 0 < C ∧ ∃ κ : ℂ, ∀ i : I, ∃ c : ℂ,
@@ -967,17 +959,7 @@ number `c` with `‖c‖ ^ 2 = C * lValueProd S (ν i) t ≠ 0`, such that
 dividing `𝔪 i`, and `lValueProd S ν t = ∏_{w ∈ S} q_w ^ (t ^ 2) ∏_{1 ≤ z ≤ t} |L^S(z, ν)| ^ 2`, with
 `q_w` the residue cardinality and `L^S(z, ν)` the Euler product of the base change of `ν` outside
 `S ∪ S̄`. -/
-theorem equivariant_and_exists_sum_eq_of_areMatched (A' : Space E n s) (A : Space E n' s')
-    (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
-    {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
-    {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
-    {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
-    {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
-    {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
-    {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
-    {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
-    {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
-    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ) :
+theorem equivariant_and_exists_sum_eq_of_areMatched :
     let Θ := h_square.columnLift A U₁ U₂
     let Θ' := h_square.rowLift A' U₁ U₂
     -- (a)
@@ -1013,6 +995,8 @@ theorem equivariant_and_exists_sum_eq_of_areMatched (A' : Space E n s) (A : Spac
         IsTameFor (𝔪 i) (a₁' i * a₂' i)⁻¹ μ' (χ i) := h_tame_inv i (h_square.spaceChar_mul_down i)
     exact pairLift_comp_pairTransposedLift_mul A' U₁ U₂ h_square.edge₁' h_square.edge₂' i h_tame'
   · exact exists_sum_pairLift_comp_pairTransposedLift_eq_smul A' A U₁ U₂ σ h_square
+
+end Square
 
 /-- The case of `New.Exchange.equivariant_and_exists_sum_eq_of_areMatched` in which the characters
 of `[U(1)]` come from two families `a`, `b` indexed by finite types: `a` on the pairs `(U₁, A)` and

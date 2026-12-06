@@ -272,32 +272,36 @@ lemma associated_p_frobEnd_xi : Associated (p : Amax) ↑(frobEnd xi) := by
   have h_unit : IsUnit (p * c + v) := isUnit_of_dvd_sub ((u.isUnit.map _).map _) h_dvd_sub
   exact ⟨h_unit.unit, h_eq.symm⟩
 
+/-- If `a ∈ A_inf` divides `μ`, then for every `g ∈ G_p` and `k : ℕ` the image of `φ^k (g • a)` in
+`B⁺` divides the image of `μ`. -/
+private lemma algebraMap_iterate_frobEnd_smul_dvd_mu {a : Ainf} (ha : a ∣ mu) (g : Gp p) (k : ℕ) :
+    algebraMap Ainf BPlus (frobEnd^[k] (g • a)) ∣ algebraMap Ainf BPlus mu := by
+  induction k with
+  | zero =>
+    -- `g a` divides `g μ = φ (g τ)`, and `g τ` is `τ` up to a unit, with `φ τ = μ`
+    have h_smul : g • a ∣ g • mu := map_dvd (MulSemiringAction.toRingHom _ _ g) ha
+    have h_mu : g • mu ∣ mu := by grw [← frobEnd_tau, smul_frobEnd, associated_smul_tau.dvd]
+    exact map_dvd _ (h_smul.trans h_mu)
+  | succ k ih =>
+    -- apply `φ`: `φ μ = φ ξ * φ τ = φ ξ * μ`, and `φ ξ` divides `p` in `Amax`, so it is a unit of
+    -- `BPlus = Amax[1/p]`
+    have h_unit : IsUnit (algebraMap _ BPlus (algebraMap _ Amax (frobEnd xi))) :=
+      isUnit_of_dvd _ associated_p_frobEnd_xi.symm.dvd
+    rw [← h_unit.dvd_mul_left, iterate_succ_apply']
+    change algebraMap Ainf BPlus (frobEnd (frobEnd^[k] (g • a))) ∣
+      algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd xi)) * algebraMap Ainf BPlus mu
+    simpa [← xi_mul_tau, Algebra.cast, ← IsScalarTower.algebraMap_apply, -isUnit_map_iff] using
+      map_dvd frobEnd ih
+
 /-- If `a ∈ A_inf` divides `μ`, then for every `m = (n, g)` in `FrobGal = ℕ × G_p` the image of
 `m • a = φ^n (g a)` in B = B^+[1/μ] is a unit. -/
 lemma isUnit_smul_of_dvd_mu {a : Ainf} (ha : a ∣ mu) : IsUnit (↑(m • a) : Bmax) := by
   -- With `m = (n, g)`: `φ^n (g a)` divides `μ` in `BPlus`, and `μ` is inverted in `Bmax`.
   obtain ⟨n, g⟩ := m
-  have h_dvd (k : ℕ) : algebraMap _ BPlus (frobEnd^[k] (g • a)) ∣ algebraMap _ _ mu := by
-    induction k with
-    | zero =>
-      -- `g a` divides `g μ = φ (g τ)`, and `g τ` is `τ` up to a unit, with `φ τ = μ`
-      have h_smul : g • a ∣ g • mu := map_dvd (MulSemiringAction.toRingHom _ _ g) ha
-      have h_mu : g • mu ∣ mu := by grw [← frobEnd_tau, smul_frobEnd, associated_smul_tau.dvd]
-      exact map_dvd _ (h_smul.trans h_mu)
-    | succ k ih =>
-      -- apply `φ`: `φ μ = φ ξ * φ τ = φ ξ * μ`, and `φ ξ` divides `p` in `Amax`, so it is a unit of
-      -- `BPlus = Amax[1/p]`
-      have h_unit : IsUnit (algebraMap _ BPlus (algebraMap _ Amax (frobEnd xi))) :=
-        isUnit_of_dvd _ associated_p_frobEnd_xi.symm.dvd
-      rw [← h_unit.dvd_mul_left, iterate_succ_apply']
-      change algebraMap Ainf BPlus (frobEnd (frobEnd^[k] (g • a))) ∣
-        algebraMap Amax BPlus (algebraMap Ainf Amax (frobEnd xi)) * algebraMap Ainf BPlus mu
-      simpa [← xi_mul_tau, Algebra.cast, ← IsScalarTower.algebraMap_apply, -isUnit_map_iff] using
-        map_dvd frobEnd ih
   -- `(n, g) • a = φ^n (g a)`, and the coercion to `Bmax` goes through `BPlus`
   have h_unit_B :
       IsUnit (algebraMap BPlus Bmax (algebraMap Ainf BPlus (frobEnd^[n.toAdd] (g • a)))) :=
-    isUnit_of_dvd (S := Bmax) _ (h_dvd n.toAdd)
+    isUnit_of_dvd (S := Bmax) _ (algebraMap_iterate_frobEnd_smul_dvd_mu ha g n.toAdd)
   simpa [← FrobGal.smul_def, Algebra.cast, ← IsScalarTower.algebraMap_apply, -isUnit_map_iff] using
     h_unit_B
 
@@ -586,6 +590,36 @@ lemma dvd_of_dvd_prime_pow_mul {q y a : Ainf} {k : ℕ} (hq : Prime q) (hy : ¬q
     rw [pow_succ', mul_assoc] at h_dvd
     exact ih ((hq.left_dvd_or_dvd_right_of_dvd_mul h_dvd).resolve_left hy)
 
+/-- `A_inf ∩ y Amax = y A_inf`. Let `y` in `A_inf` not be divisible by `p`, and let `ξ` lie in the
+ideal `(p, y)`, that is, `y ∣ ξ - p b` for some `b`. If `a` is in `A_inf` and `y` divides `a` in
+`Amax`, then `y` divides `a` in `A_inf`. -/
+private lemma dvd_of_algebraMap_Amax_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y)
+    (hy_xi : ∃ b : Ainf, y ∣ xi - p * b)
+    (h_amax : algebraMap Ainf Amax y ∣ algebraMap Ainf Amax a) : y ∣ a := by
+  -- Reduce through `Amax` modulo `(y, p ^ n)`: there `y` vanishes, hence so does `a`.
+  obtain ⟨w, hw⟩ := h_amax
+  obtain ⟨b, hb⟩ := hy_xi
+  have h_mem (n : ℕ) : a ∈ span {y, (p : Ainf) ^ n} := by
+    obtain ⟨F, hF⟩ := Amax.exists_lift_quotient hb n
+    have hy_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) y = 0 :=
+      Ideal.Quotient.eq_zero_iff_mem.mpr (subset_span (Set.mem_insert y _))
+    have h_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) a = 0 := by
+      rw [← hF, hw, map_mul, hF, hy_zero, zero_mul]
+    exact Ideal.Quotient.eq_zero_iff_mem.mp h_zero
+  -- So `a` is approximated by multiples of `y` to every order in `p`; the ideal `y A_inf`
+  -- is `p`-adically closed (`dvd_of_forall_exists_sub_mem_span_pow`).
+  have h_approx (m : ℕ) : ∃ x : Ainf, a - y * x ∈ span {(p : Ainf), (p : Ainf)} ^ m := by
+    obtain ⟨u, u', huu'⟩ : ∃ u u' : Ainf, u * y + u' * (p : Ainf) ^ m = a :=
+      mem_span_pair.mp (h_mem m)
+    have h_eq : a - y * u = (p : Ainf) ^ m * u' := by
+      rw [← huu']
+      ring
+    refine ⟨u, ?_⟩
+    rw [Set.pair_eq_singleton, span_singleton_pow, Ideal.mem_span_singleton]
+    exact ⟨u', h_eq⟩
+  exact dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit Ainf.prime_p.not_isUnit hy_p
+    h_approx
+
 /-- `A_inf ∩ y B⁺ = y A_inf`. Let `y` in `A_inf` not be divisible by `p`, and let `ξ` lie in the
 ideal `(p, y)`, that is, `y ∣ ξ - p b` for some `b`. If `a` is in `A_inf` and `y` divides `a` in
 `B⁺ = Amax[1/p]`, then `y` divides `a` in `A_inf`. -/
@@ -603,30 +637,8 @@ lemma dvd_of_algebraMap_BPlus_dvd {y a : Ainf} (hy_p : ¬(p : Ainf) ∣ y)
     ring
   have h_amax : algebraMap Ainf Amax ((p : Ainf) ^ k * a) = algebraMap Ainf Amax y * w :=
     injective_Amax_BPlus h_bplus
-  -- Reduce through `Amax` modulo `(y, p ^ n)`: there `y` vanishes, hence so does `p ^ k * a`.
-  obtain ⟨b, hb⟩ := hy_xi
-  have h_mem (n : ℕ) : (p : Ainf) ^ k * a ∈ span {y, (p : Ainf) ^ n} := by
-    obtain ⟨F, hF⟩ := Amax.exists_lift_quotient hb n
-    have hy_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) y = 0 :=
-      Ideal.Quotient.eq_zero_iff_mem.mpr (subset_span (Set.mem_insert y _))
-    have h_zero : Ideal.Quotient.mk (span {y, (p : Ainf) ^ n}) ((p : Ainf) ^ k * a) = 0 := by
-      rw [← hF, h_amax, map_mul, hF, hy_zero, zero_mul]
-    exact Ideal.Quotient.eq_zero_iff_mem.mp h_zero
-  -- So `p ^ k * a` is approximated by multiples of `y` to every order in `p`; the ideal `y A_inf`
-  -- is `p`-adically closed (`dvd_of_forall_exists_sub_mem_span_pow`), and `p ^ k` cancels.
-  have h_approx (m : ℕ) :
-      ∃ x : Ainf, (p : Ainf) ^ k * a - y * x ∈ span {(p : Ainf), (p : Ainf)} ^ m := by
-    obtain ⟨u, u', huu'⟩ : ∃ u u' : Ainf, u * y + u' * (p : Ainf) ^ m = (p : Ainf) ^ k * a :=
-      mem_span_pair.mp (h_mem m)
-    have h_eq : (p : Ainf) ^ k * a - y * u = (p : Ainf) ^ m * u' := by
-      rw [← huu']
-      ring
-    refine ⟨u, ?_⟩
-    rw [Set.pair_eq_singleton, span_singleton_pow, Ideal.mem_span_singleton]
-    exact ⟨u', h_eq⟩
-  have h_dvd_pow : y ∣ (p : Ainf) ^ k * a :=
-    dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit Ainf.prime_p.not_isUnit hy_p
-      h_approx
+  -- `y` divides `p ^ k * a` in `Amax`, hence in `A_inf`, and `p ^ k` cancels.
+  have h_dvd_pow : y ∣ (p : Ainf) ^ k * a := dvd_of_algebraMap_Amax_dvd hy_p hy_xi ⟨w, h_amax⟩
   exact dvd_of_dvd_prime_pow_mul Ainf.prime_p hy_p h_dvd_pow
 
 /-! ### Approximation by `A_inf` and the kernel of `θ` on `B⁺` -/
@@ -908,7 +920,7 @@ instance [FaithfulSMul R BPlus] : FaithfulSMul R BdRPlus := by
   refine .of_injective (toAlgHom R BPlus BdRPlus) ((injective_iff_map_eq_zero _).2 fun y hy ↦ ?_)
   apply BPlus.eq_zero_of_forall_pow_dvd 0
   intro n
-  have hy_zero : (y : BdRPlus) = 0 := by simpa using hy
+  have hy_zero : (y : BdRPlus) = 0 := hy
   have h_dvd : (xi : BdRPlus) ^ n ∣ y := by
     simp [hy_zero]
   simpa using xi_pow_dvd_iff.mp h_dvd

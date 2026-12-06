@@ -120,6 +120,40 @@ lemma integral_mul_tripleKernel_tripleRotate (φ : TestFunction (Gf E n)) (he : 
     (by simpa only [h_comp] using hb)
     fun t ht x q ↦ by simp only [f, ha_inv t ht, V.tripleKernel_ratEmbed_mul φ ht]
 
+/-- Integrability of the triple kernel `P = V.tripleKernel e φ γ` and its three products with the
+increments `a₁, a₂, a₃` of a measurable Lipschitz function `H : GInf E s → ℝ` along `(x, y, u)`,
+together with the telescoping identity `ℓ * P = a₁ * P + a₂ * P + a₃ * P`. -/
+private lemma integrable_tripleKernel_increments (hB : 13 * card n ^ 3 ≤ B)
+    (φ : TestFunction (Gf E n)) (he : IsCuspKernel B e) {γ : U V.J}
+    (hγ : Irreducible (γ : GL n E).val.charpoly) {H : GInf E s → ℝ} (ℓ : ℝ) (hH : Measurable H)
+    (h_lip : ∀ a b : GInf E s, |H (a * b) - H a| ≤ ∏ w : InfinitePlace E, ‖(b w : Matrix n n ℂ)‖) :
+    let P : G E s × GInf E s × GInf E s → ℂ := V.tripleKernel e φ γ
+    let m : Measure (G E s × GInf E s × GInf E s) := V.tripleMeasure γ
+    let a₁ (p : G E s × GInf E s × GInf E s) : ℝ := H (p.1.1 * p.2.1) - H p.1.1
+    let a₂ (p : G E s × GInf E s × GInf E s) : ℝ := H (p.1.1 * p.2.1 * p.2.2) - H (p.1.1 * p.2.1)
+    let a₃ (p : G E s × GInf E s × GInf E s) : ℝ := ℓ + H p.1.1 - H (p.1.1 * p.2.1 * p.2.2)
+    Integrable P m ∧ Integrable (fun p ↦ a₁ p * P p) m ∧ Integrable (fun p ↦ a₂ p * P p) m ∧
+      Integrable (fun p ↦ a₃ p * P p) m ∧
+      ∀ p, ℓ * P p = a₁ p * P p + a₂ p * P p + a₃ p * P p := by
+  intro P m a₁ a₂ a₃
+  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
+  have h_sum (p : G E s × GInf E s × GInf E s) :
+      ℓ * P p = a₁ p * P p + a₂ p * P p + a₃ p * P p := by
+    simp [a₁, a₂, a₃, ← add_mul]
+  have one_le (y : GInf E s) : 1 ≤ ∏ w, ‖(y w).val.val‖ := (le_prod_opNorm y).1
+  have h₀ : Integrable P m := by
+    simpa using V.integrable_mul_tripleKernel hB φ he hγ (a := 1) measurable_one
+      fun _ y u ↦ abs_one.trans_le (one_le_mul_of_one_le_of_one_le (one_le y) (one_le u))
+  have h₁ : Integrable (fun p ↦ a₁ p * P p) m :=
+    V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
+      (h_lip x.1 y).trans (le_mul_of_one_le_right (by positivity) (one_le u))
+  have h₂ : Integrable (fun p ↦ a₂ p * P p) m :=
+    V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
+      (h_lip (x.1 * y) u).trans (le_mul_of_one_le_left (by positivity) (one_le y))
+  have h₃ : Integrable (fun p ↦ a₃ p * P p) m :=
+    ((h₀.const_mul ℓ).sub (h₁.add h₂)).congr (.of_forall fun p ↦ sub_eq_of_eq_add' (h_sum p))
+  exact ⟨h₀, h₁, h₂, h₃, h_sum⟩
+
 /-- Let `V` be a hermitian space with a frame, and let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`:
 a minimal idempotent with `‖x‖^(B+1) e(x)` integrable, `‖x‖^B e(x)` bounded, and `α ⋆ e = e` for
 some continuous compactly supported `α`. Let the rational point `γ` have an irreducible
@@ -135,32 +169,14 @@ lemma mul_orbitalIntegral_eq_zero (hB : 13 * card n ^ 3 ≤ B)
     (h_cent : ∀ t : U V.J, Commute γ t →
       ∃ r : ℝ, ∀ y : GInf E s, H ((V.ratEmbed t).1 * y) = r + H y) :
     ℓ * V.orbitalIntegral e φ γ = 0 := by
-  have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- Write `I_γ = tr (p p p γ)` for the projection `p(a, b) = e(a⁻¹ b)`; let `∂` multiply a kernel
   -- by `H b - H a`. On triples `(x, y, u)` the weights `a₁`, `a₂`, `a₃` are the increments of `H`
   -- along `x, x y, x y u, γ x`; they give `∂p p p`, `p ∂p p` and `p p ∂p`.
   have h_meas : Measurable e := he.continuous.measurable
-  let P : G E s × GInf E s × GInf E s → ℂ := V.tripleKernel e φ γ
-  let m : Measure (G E s × GInf E s × GInf E s) := V.tripleMeasure γ
-  let a₁ (p : G E s × GInf E s × GInf E s) : ℝ := H (p.1.1 * p.2.1) - H p.1.1
-  let a₂ (p : G E s × GInf E s × GInf E s) : ℝ := H (p.1.1 * p.2.1 * p.2.2) - H (p.1.1 * p.2.1)
-  let a₃ (p : G E s × GInf E s × GInf E s) : ℝ := ℓ + H p.1.1 - H (p.1.1 * p.2.1 * p.2.2)
-  have h_sum (p : G E s × GInf E s × GInf E s) :
-      ℓ * P p = a₁ p * P p + a₂ p * P p + a₃ p * P p := by
-    simp [a₁, a₂, a₃, ← add_mul]
-  have one_le (y : GInf E s) : 1 ≤ ∏ w, ‖(y w).val.val‖ := (le_prod_opNorm y).1
-  have h₀ : Integrable P m := by
-    simpa using V.integrable_mul_tripleKernel hB φ he hγ (a := 1) measurable_one
-      fun _ y u ↦ abs_one.trans_le (one_le_mul_of_one_le_of_one_le (one_le y) (one_le u))
-  have h₁ : Integrable (fun p ↦ a₁ p * P p) m :=
-    V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
-      (h_lip x.1 y).trans (le_mul_of_one_le_right (by positivity) (one_le u))
-  have h₂ : Integrable (fun p ↦ a₂ p * P p) m :=
-    V.integrable_mul_tripleKernel hB φ he hγ (by fun_prop) fun x y u ↦
-      (h_lip (x.1 * y) u).trans (le_mul_of_one_le_left (by positivity) (one_le y))
+  have h_int := V.integrable_tripleKernel_increments hB φ he hγ ℓ hH h_lip
+  extract_lets P m a₁ a₂ a₃ at h_int
+  obtain ⟨h₀, h₁, h₂, h₃, h_sum⟩ := h_int
   have h₁₂ : Integrable (fun p ↦ a₁ p * P p + a₂ p * P p) m := h₁.add h₂
-  have h₃ : Integrable (fun p ↦ a₃ p * P p) m :=
-    ((h₀.const_mul ℓ).sub h₁₂).congr (.of_forall fun p ↦ sub_eq_of_eq_add' (h_sum p))
   -- As `e ⋆ e = e`, the integral of `P` is `I_γ`, and that of `(a₁ + a₂) P` is that of `a₁ P`.
   have h_orb : ∫ p, P p ∂m = V.orbitalIntegral e φ γ := by
     rw [V.integral_tripleMeasure h₀ (.id _)]
@@ -386,7 +402,7 @@ theorem exists_classIntegral_eq (hB : 13 * card n ^ 3 ≤ B)
   -- The constant is the finite orbital integral in the definite space `W₀` with frame `u`.
   obtain ⟨W₀, rfl, hy₀, -⟩ := exists_ratEmbed_eq_diagTorus (s := 1) (σ := 1) hu hz
   -- The centraliser is cut with `W₀.Γf`, which contains it, so that it is seen to be discrete.
-  obtain ⟨β, hβ_meas, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
+  obtain ⟨β, _, hβ⟩ : ∃ β : Gf E n → ℝ≥0∞, IsCutoff
       (Measure.count : Measure ↥(W₀.Γf ⊓ (centralizer {⟨y, hy₀⟩}).map W₀.embFin)) β :=
     (hasCutoff_count _).out
   refine ⟨∫ v, (β v).toReal • φ.val (v⁻¹ * W₀.embFin ⟨y, hy₀⟩ * v),

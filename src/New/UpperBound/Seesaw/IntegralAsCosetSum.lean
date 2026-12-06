@@ -4,11 +4,14 @@ import Mathlib.Dynamics.Ergodic.Action.Regular
 import Mathlib.Topology.Algebra.ProperAction.Torsor
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.UniformSpace.Uniformizable
+import TauCeti.GroupTheory.GroupAction.Orbit.Weight
+import TauCeti.GroupTheory.Index.DvdPow
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.Weil.Periods.BesselIntegral
 import Lib.Adelic.QuotientMeasure.UnfoldingInStages
+import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.DiscreteSeries.FlenstedJensen.PsiKTypes
 
 /-!
@@ -62,32 +65,26 @@ if there are infinitely many. -/
 noncomputable def coverMultiplicity (t : H ⧸ J) : ℕ :=
   (QuotientGroup.mk (s := A.subgroupOf S) '' {r : S | r⁻¹ • t ∈ T}).ncard
 
+/-- Inverting coset representatives identifies the local count with Tau Ceti's orbit weight. -/
+private lemma coverMultiplicity_eq_orbitWeight (t : H ⧸ J) :
+    coverMultiplicity S A T t = (A.subgroupOf S).orbitWeight (T : Set (H ⧸ J)) t := by
+  let e := QuotientGroup.quotientRightRelEquivQuotientLeftRel (A.subgroupOf S)
+  rw [coverMultiplicity, Subgroup.orbitWeight_def, ← ncard_image_of_injective _ e.injective]
+  congr 1
+  ext c
+  simp only [mem_image, mem_ofPred_eq, Subgroup.mem_orbitWeightCosets]
+  constructor
+  · rintro ⟨r, hr, rfl⟩
+    exact ⟨_, ⟨r⁻¹, hr, rfl⟩, by change mk (r⁻¹)⁻¹ = mk r; rw [inv_inv]⟩
+  · rintro ⟨_, ⟨r, hr, rfl⟩, rfl⟩
+    exact ⟨r⁻¹, by simpa using hr, rfl⟩
+
 /-- The number `coverMultiplicity S A T t` of classes of `r ∈ S` modulo `S ⊓ A` with `r⁻¹ • t ∈ T`
 is constant on the `S`-orbit of the coset `t ∈ H ⧸ J`. -/
 lemma coverMultiplicity_smul (p : S) (t : H ⧸ J) :
     coverMultiplicity S A T (p • t) = coverMultiplicity S A T t := by
-  -- Left translation by `p⁻¹` carries the classes counted at `p • t` to those counted at `t`.
-  let _ : MulAction S (S ⧸ A.subgroupOf S) := inferInstance
-  let _ : SMul S (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  rw [coverMultiplicity, coverMultiplicity, ← ncard_smul_set p⁻¹,
-    ← image_smul_comm (QuotientGroup.mk (s := A.subgroupOf S)) p⁻¹ _ fun _ ↦ rfl]
-  congr 2
-  ext r
-  simp only [mem_smul_set_iff_inv_smul_mem, inv_inv, mem_ofPred_eq, smul_eq_mul, mul_inv_rev,
-    mul_smul, inv_smul_smul]
-
-/-- If the `q ^ n`-th power of every element lies in a subgroup `K` of finite index, then the index
-of `K` divides a power of `q`: in the finite quotient by the normal core of `K`, the order of every
-element divides `q ^ n`. -/
-lemma exists_index_dvd_pow_of_pow_mem {G : Type*} [Group G] {K : Subgroup G} [K.FiniteIndex]
-    {q n : ℕ} (h_pow : ∀ g : G, g ^ q ^ n ∈ K) :
-    ∃ j : ℕ, K.index ∣ q ^ j := by
-  have h_pgroup : IsPGroup q (G ⧸ K.normalCore) := by
-    rintro ⟨g⟩
-    have h_core : g ^ q ^ n ∈ K.normalCore := fun c ↦ by simpa using h_pow (c * g * c⁻¹)
-    exact ⟨n, (eq_one_iff _).mpr h_core⟩
-  obtain ⟨j, hj⟩ : ∃ j : ℕ, K.normalCore.index ∣ q ^ j := isPGroup_iff_card_dvd_pow.mp h_pgroup
-  exact ⟨j, (index_dvd_of_le (normalCore_le K)).trans hj⟩
+  rw [coverMultiplicity_eq_orbitWeight, coverMultiplicity_eq_orbitWeight]
+  exact Subgroup.orbitWeight_smul p
 
 /-- Let `C ⊆ H ⧸ J` meet each `S`-orbit in at most one point, and let `T` be the union of the
 translates of `C` under `S ⊓ A`. At a point `t` of `C`, the number `coverMultiplicity S A T t` of
@@ -96,34 +93,15 @@ of `t` in `S`. -/
 lemma coverMultiplicity_eq_index_stabilizer {C : Set (H ⧸ J)} (hC : InjOn (orbit S) C)
     (hT : ∀ t : H ⧸ J, t ∈ T ↔ ∃ p : S, ↑p ∈ A ∧ p⁻¹ • t ∈ C) {t : H ⧸ J} (ht : t ∈ C) :
     coverMultiplicity S A T t = ((A.subgroupOf S).subgroupOf (stabilizer S t)).index := by
-  set Z : Subgroup S := stabilizer S t
-  let _ : MulAction S (H ⧸ J) := inferInstance
-  let _ : SMul S (H ⧸ J) := SemigroupAction.toSMul
-  let _ : MulAction Z (S ⧸ A.subgroupOf S) := inferInstance
-  let _ : SMul Z (S ⧸ A.subgroupOf S) := SemigroupAction.toSMul
-  -- The classes counted at `t` are the `Z`-orbit of the trivial class in `S ⧸ (S ⊓ A)`.
-  have h_classes : mk '' {r : S | r⁻¹ • t ∈ T} = orbit Z ((1 : S) : S ⧸ A.subgroupOf S) := by
-    refine Subset.antisymm ?_ ?_
-    · -- If `p⁻¹ • r⁻¹ • t ∈ C` then it is `t`, the only point of `C` in its orbit.
-      rintro _ ⟨r, hr, rfl⟩
-      obtain ⟨p, hp, hpt⟩ : ∃ p : S, ↑p ∈ A ∧ p⁻¹ • r⁻¹ • t ∈ C := (hT _).1 hr
-      have h_mem : (p⁻¹ * r⁻¹) • t ∈ C := by rwa [mul_smul]
-      have h_fix : p⁻¹ * r⁻¹ ∈ Z := hC h_mem ht (orbit_smul (p⁻¹ * r⁻¹) t)
-      have h_coset : (((p⁻¹ * r⁻¹)⁻¹ * 1 : S) : S ⧸ A.subgroupOf S) = r :=
-        QuotientGroup.eq.2 (by
-          simp only [mul_one, inv_inv, inv_mul_cancel_right, mem_subgroupOf, inv_mem_iff]
-          exact hp)
-      exact ⟨⟨(p⁻¹ * r⁻¹)⁻¹, inv_mem h_fix⟩, h_coset⟩
-    · rintro _ ⟨⟨z, hz⟩, rfl⟩
-      have h_fix : z⁻¹ • t = t := mem_stabilizer_iff.1 (inv_mem hz)
-      have h_mem : z⁻¹ • t ∈ T :=
-        (hT _).2 ⟨1, one_mem _, by rw [inv_one, one_smul, h_fix]; exact ht⟩
-      exact ⟨z, h_mem, congrArg QuotientGroup.mk (mul_one z).symm⟩
-  have h_stab : stabilizer Z ((1 : S) : S ⧸ A.subgroupOf S) = (A.subgroupOf S).subgroupOf Z := by
-    ext z
-    change ↑z ∈ stabilizer S ((1 : S) : S ⧸ A.subgroupOf S) ↔ ↑z ∈ A.subgroupOf S
-    rw [stabilizer_quotient]
-  rw [coverMultiplicity, h_classes, ← index_stabilizer, h_stab]
+  rw [coverMultiplicity_eq_orbitWeight]
+  apply Subgroup.orbitWeight_eq_relIndex
+  · exact ⟨t, (hT t).2 ⟨1, one_mem _, by simpa using ht⟩, mem_orbit_self t⟩
+  · -- A point of `T` in the orbit of `t` is a translate of the unique representative `t`.
+    rintro y ⟨hy, hy_orbit⟩
+    obtain ⟨p, hp, hpy⟩ := (hT y).1 hy
+    have h_rep : p⁻¹ • y = t := hC hpy ht
+      ((orbit_smul p⁻¹ y).trans (orbit_eq_iff.2 hy_orbit))
+    exact ⟨⟨p, hp⟩, by rw [← h_rep]; exact smul_inv_smul p y⟩
 
 /-- A union of `n ≥ 1` left cosets of a measurable subgroup `J` has measure `n * μ J` for any left
 invariant measure `μ`. -/
@@ -168,7 +146,7 @@ lemma exists_index_stabilizer_dvd_pow {S A J : Subgroup (Gf E ι)} [hA : IsLevel
     have h_relIndex : (A.subgroupOf S).relIndex (A'.subgroupOf S) ≠ 0 :=
       relIndex_comap_ne_zero S.subtype (hA'_compact.relIndex_ne_zero hA.isOpen)
     exact ⟨fun h_zero ↦ h_relIndex (relIndex_eq_zero_of_le_right hZ_le h_zero)⟩
-  refine exists_index_dvd_pow_of_pow_mem (n := n) fun ⟨z, hz⟩ ↦ ?_
+  refine Subgroup.exists_index_dvd_pow_of_forall_exists_pow_pow_mem _ fun ⟨z, hz⟩ ↦ ⟨n, ?_⟩
   have h_pow : (z : Gf E ι) ^ q ^ n ∈ A := by
     have h := hx _ (h_conj hz)
     rwa [← mul_assoc, ← mul_assoc, mul_inv_cancel, one_mul, mul_inv_cancel_right] at h
@@ -285,38 +263,17 @@ lemma integral_indicator_smul_quotient {J : Subgroup (Gf E ι)} [hJ : IsLevel J]
     (T : Finset (Gf E ι ⧸ J)) (c : Gf E ι ⧸ J → NNReal) (b : Gf E ι ⧸ J → ℂ) :
     ∫ g : Gf E ι, indicator T c (g : Gf E ι ⧸ J) • b g =
       (stdLevelIndex J : ℂ)⁻¹ * ∑ t ∈ T, c t * b t := by
-  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
-  have : OpensMeasurableSpace (Gf E ι ⧸ J) :=
-    ⟨MeasurableSpace.generateFrom_le fun s hs ↦
-      measurableSet_quotient.2 (QuotientGroup.continuous_mk.isOpen_preimage s hs).measurableSet⟩
-  have : MeasurableSingletonClass (Gf E ι ⧸ J) := ⟨fun t ↦ (isOpen_discrete {t}).measurableSet⟩
-  have h_index : stdLevelIndex J ≠ 0 := isCompact_stdLevel.relIndex_ne_zero hJ.isOpen
   -- `stdLevel E ι` has volume one, so `J` has volume one over its index.
-  have h_vol : volume (J : Set (Gf E ι)) = (↑(stdLevelIndex J))⁻¹ := by
-    simpa [inter_eq_left.mpr hJ.le, stdLevelIndex] using
-      measure_inter_eq_inv_relIndex (H := J) isCompact_stdLevel hJ.isOpen volume (by simp)
+  have h_vol : volume.real (J : Set (Gf E ι)) = (stdLevelIndex J : ℝ)⁻¹ :=
+    measureReal_eq_inv_stdLevelIndex J
   -- Push forward to `Gf E ι ⧸ J`, where each point has mass `volume J`.
-  set μ : Measure (Gf E ι ⧸ J) := volume.map QuotientGroup.mk with hμ
-  have h_mass (t : Gf E ι ⧸ J) : μ {t} = (↑(stdLevelIndex J))⁻¹ := by
-    rw [hμ, map_apply measurable_coe (measurableSet_singleton t),
-      measure_union_cosets hJ.isOpen.measurableSet (ncard_singleton t ▸ one_ne_zero),
-      ncard_singleton, Nat.cast_one, one_mul, h_vol]
-  have h_int : IntegrableOn (fun t : Gf E ι ⧸ J ↦ c t • b t) T μ := by
-    rw [← biUnion_of_singleton (T : Set (Gf E ι ⧸ J))]
-    refine (integrableOn_finite_biUnion T.finite_toSet).2 fun t _ ↦
-      ⟨continuous_of_discreteTopology.aestronglyMeasurable, ?_⟩
-    rw [HasFiniteIntegral, lintegral_singleton, h_mass]
-    exact ENNReal.mul_lt_top eNorm_lt_top (ENNReal.inv_lt_top.2 (Nat.cast_pos.2 h_index.pos))
   calc
-    _ = ∫ t : Gf E ι ⧸ J, indicator T c t • b t ∂μ :=
-      (integral_map measurable_coe.aemeasurable
-        continuous_of_discreteTopology.aestronglyMeasurable).symm
-    _ = ∫ t in T, c t • b t ∂μ := by
-      simp only [← indicator_smul_apply_left, integral_indicator T.measurableSet]
+    _ = volume.real (J : Set (Gf E ι)) • ∑' t : Gf E ι ⧸ J, indicator T c t • b t :=
+      integral_comp_quotientMk volume hJ.isOpen (fun t ↦ indicator T c t • b t)
     _ = _ := by
-      rw [setIntegral_finset _ h_int, T.mul_sum]
-      simp only [real_def, h_mass, ENNReal.toReal_inv, ENNReal.toReal_natCast, NNReal.smul_def,
-        Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_natCast]
+      rw [← indicator_smul_left, ← sum_eq_tsum_indicator]
+      simp only [h_vol, NNReal.smul_def, Complex.real_smul, Complex.ofReal_inv,
+        Complex.ofReal_natCast]
 
 end Levels
 
@@ -402,6 +359,50 @@ lemma integral_withDensity_mul_eq_mul {𝕜 : Type*} [RCLike 𝕜] {α : GInf E 
   rw [volume_eq_prod, ← prod_withDensity hα hψ.coe_nnreal_ennreal, integral_prod_mul,
     integral_withDensity_eq_integral_smul hψ]
 
+omit [Fintype X] in
+/-- Given a level `A`, a left-invariant s-finite measure `η` on `Y.besselFin` giving
+`Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on `G E ε` with unit `Y.besselGroup`-orbit
+integrals, a level `J`, and a finite cut `T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, the
+product weight `w g = α g.1 * ψ g.2` built from `α g = ∫⁻ u, β (g, u) ∂η` and
+`ψ = indicator T (coverMultiplicity Y.besselFin A T ·)⁻¹` is measurable (along with `α`, `ψ`, and
+`U = {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}`), and its integral over each
+`Y.besselGroup`-orbit equals `U.indicator 1`. -/
+private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
+    {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
+    (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
+    (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
+    {J : Subgroup (Gf E ι)} [hJ : IsLevel J] {T : Finset (Gf E ι ⧸ J)}
+    (hT_stable : ∀ p : Y.besselFin, ↑p ∈ A → ∀ t : Gf E ι ⧸ J, t ∈ T ↔ p • t ∈ T) :
+    let α (g : GInf E ε) : ENNReal := ∫⁻ u : Y.besselFin, β (g, u) ∂η
+    let ψ : Gf E ι ⧸ J → NNReal :=
+      indicator T fun t ↦ (coverMultiplicity Y.besselFin A T t : NNReal)⁻¹
+    let w (g : G E ε) : ENNReal := α g.1 * ψ g.2
+    let U : Set (G E ε) := {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}
+    Measurable α ∧ (Measurable fun g : Gf E ι ↦ ψ g) ∧ Measurable w ∧ MeasurableSet U ∧
+      ∀ t : G E ε, ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t := by
+  intro α ψ w U
+  have hα_meas : Measurable α :=
+    (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
+      ).lintegral_prod_right'
+  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
+  let _ : MulAction Y.besselFin (Gf E ι ⧸ J) := inferInstance
+  let _ : SMul Y.besselFin (Gf E ι ⧸ J) := SemigroupAction.toSMul
+  let _ : HSMul Y.besselFin (Gf E ι ⧸ J) (Gf E ι ⧸ J) := instHSMul
+  have hψ_meas : Measurable fun g : Gf E ι ↦ ψ g :=
+    ((continuous_of_discreteTopology (f := ψ)).comp QuotientGroup.continuous_mk).measurable
+  have hw_meas : Measurable w :=
+    (hα_meas.comp measurable_fst).mul (hψ_meas.coe_nnreal_ennreal.comp measurable_snd)
+  have hU : MeasurableSet U :=
+    (isOpen_ne_fun
+      ((continuous_of_discreteTopology (f := coverMultiplicity Y.besselFin A T)).comp
+        (QuotientGroup.continuous_mk.comp continuous_snd))
+      continuous_const).measurableSet
+  refine ⟨hα_meas, hψ_meas, hw_meas, hU, fun t ↦ ?_⟩
+  calc
+    _ = ∫⁻ u : Y.besselFin, ψ (u⁻¹ • (t.2 : Gf E ι ⧸ J)) ∂η :=
+      lintegral_besselGroup_cutoff_mul hβ_meas hβ η hψ_meas.coe_nnreal_ennreal t
+    _ = _ := lintegral_indicator_inv_coverMultiplicity hη hT_stable t.2
+
 /-- Given a grading `Y` of the hermitian space `V`, a level `A` in `Gf E ι`, a left-invariant
 s-finite measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
 `G E ε` whose integral over every `Y.besselGroup`-orbit for the Haar measure `haar` is one, and a
@@ -429,32 +430,9 @@ private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [IsLev
   -- From the cutoff `β` we build a weight `α g.1 * ψ g.2` whose integral over each orbit is `1` on
   -- `U = {coverMultiplicity ≠ 0}` and `0` off it. Unfolding in stages turns the integral into the
   -- weighted integral of the period; this factors, and the finite part is a sum over `T`.
-  let α (g : GInf E ε) : ENNReal := ∫⁻ u : Y.besselFin, β (g, u) ∂η
-  have hα_meas : Measurable α :=
-    (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
-      ).lintegral_prod_right'
-  have : DiscreteTopology (Gf E ι ⧸ J) := discreteTopology hJ.isOpen
-  let _ : MulAction Y.besselFin (Gf E ι ⧸ J) := inferInstance
-  let _ : SMul Y.besselFin (Gf E ι ⧸ J) := SemigroupAction.toSMul
-  let _ : HSMul Y.besselFin (Gf E ι ⧸ J) (Gf E ι ⧸ J) := instHSMul
-  let ψ : Gf E ι ⧸ J → NNReal :=
-    indicator T fun t ↦ (coverMultiplicity Y.besselFin A T t : NNReal)⁻¹
-  have hψ_meas : Measurable fun g : Gf E ι ↦ ψ g :=
-    ((continuous_of_discreteTopology (f := ψ)).comp QuotientGroup.continuous_mk).measurable
-  let w (g : G E ε) : ENNReal := α g.1 * ψ g.2
-  have hw_meas : Measurable w :=
-    (hα_meas.comp measurable_fst).mul (hψ_meas.coe_nnreal_ennreal.comp measurable_snd)
-  let U : Set (G E ε) := {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}
-  have hU : MeasurableSet U :=
-    (isOpen_ne_fun
-      ((continuous_of_discreteTopology (f := coverMultiplicity Y.besselFin A T)).comp
-        (QuotientGroup.continuous_mk.comp continuous_snd))
-      continuous_const).measurableSet
-  have h_orbit (t : G E ε) : ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t :=
-    calc
-      _ = ∫⁻ u : Y.besselFin, ψ (u⁻¹ • (t.2 : Gf E ι ⧸ J)) ∂η :=
-        lintegral_besselGroup_cutoff_mul hβ_meas hβ η hψ_meas.coe_nnreal_ennreal t
-      _ = _ := lintegral_indicator_inv_coverMultiplicity hη hT_stable t.2
+  have h_props := orbit_weight_properties A hη hβ_meas hβ hT_stable
+  extract_lets α ψ w U at h_props
+  obtain ⟨hα_meas, hψ_meas, hw_meas, hU, h_orbit⟩ := h_props
   have h_index : stdLevelIndex J ≠ 0 := isCompact_stdLevel.relIndex_ne_zero hJ.isOpen
   have h_finite_part : ∫ g : Gf E ι, ψ g • b g = (stdLevelIndex J : ℂ)⁻¹ *
       ∑ t ∈ T, (coverMultiplicity Y.besselFin A T t : ℂ)⁻¹ * b t :=

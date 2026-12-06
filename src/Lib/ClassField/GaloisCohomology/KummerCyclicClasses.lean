@@ -8,9 +8,7 @@ public import Lib.ClassField.GaloisCohomology.ShapiroCorestriction
 public import Lib.ClassField.Places.DecompositionCyclotomic
 public import Lib.General.Groups.ProfiniteCharacters
 import TauCeti.FieldTheory.Normal.Embeddings
-import Lib.Adelic.Hecke.ClassSums
-import Lib.ClassField.Places.LocalFields
-import Lib.ClassField.Places.ProfiniteGalois
+import TauCeti.RepresentationTheory.RelativeNorm
 import TauCeti.FieldTheory.GaloisCohomology.Hilbert90
 
 /-!
@@ -105,7 +103,7 @@ lemma val_ofBase (a : Additive Kˣ) :
 
 /-- If Ω is algebraically closed and `n ≠ 0`, every `x` in `Ωˣ` (written additively) is `n • y`
 for some `y`: the element `x` has an `n`-th root in `Ωˣ`. -/
-lemma exists_nsmul (x : DiscreteUnits Ω) [IsAlgClosed Ω] {n : ℕ} (hn : n ≠ 0) :
+lemma exists_nsmul [IsAlgClosed Ω] {n : ℕ} (hn : n ≠ 0) :
     ∃ y : DiscreteUnits Ω, n • y = x :=
   Variety.IsAbsIntegrallyClosed.exists_nsmul_unit hn x
 
@@ -171,7 +169,7 @@ lemma index_ker_flip_dvd (e : QZ ≃+ C) (β : A →+ B →+ C) : β.flip.ker.in
 /-- Let `b : A × B → C` be biadditive and let `e` identify ℚ/ℤ (`New.QZ`) with `C`. For a subgroup
 `L` of `A` with annihilator `L^⊥ = pairingAnnihilator b L` in `B`,
 `#L^⊥ · #L = #B · #(L ∩ left kernel of b)`, where `#` is `Nat.card` (`0` for infinite groups). -/
-lemma card_pairingAnnihilator_mul_card (b : A →+ B →+ C) (e : QZ ≃+ C) (L : AddSubgroup A) :
+lemma card_pairingAnnihilator_mul_card (e : QZ ≃+ C) (L : AddSubgroup A) :
     Nat.card (pairingAnnihilator b L) * Nat.card L = Nat.card B * Nat.card ↥(b.ker ⊓ L) := by
   -- Restrict `b` to `β : L × B → C`. Its two kernels have the same index (duality), the right
   -- kernel is the annihilator, and the left kernel is `b.ker ⊓ L` seen inside `L`.
@@ -187,7 +185,7 @@ lemma card_pairingAnnihilator_mul_card (b : A →+ B →+ C) (e : QZ ≃+ C) (L 
 /-- For a biadditive pairing of finite abelian groups, let `X` and `W` be orthogonal subgroups.
 If their product of orders is largest among orthogonal pairs, each is the full annihilator of the
 other. -/
-lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B] (b : A →+ B →+ C)
+lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B]
     {X : AddSubgroup A} {W : AddSubgroup B} (h_orth : W ≤ pairingAnnihilator b X)
     (h_max : ∀ (Y : AddSubgroup A) (Z : AddSubgroup B), Y ≤ pairingAnnihilator b.flip Z →
       Nat.card Y * Nat.card Z ≤ Nat.card X * Nat.card W) :
@@ -203,7 +201,7 @@ lemma eq_pairingAnnihilators_of_card_mul_max [Finite A] [Finite B] (b : A →+ B
 /-- For a biadditive pairing with values in a group isomorphic to `ℚ/ℤ`, suppose `Z` annihilates
 `Y`, `X` contains the part of `Y` in the left kernel, and `W` contains the annihilator of `X`.
 Then `#Z * #Y` divides `#W * #X`, where `#` denotes `Nat.card`. -/
-lemma card_mul_dvd_of_pairingAnnihilator_le (b : A →+ B →+ C) (e : QZ ≃+ C)
+lemma card_mul_dvd_of_pairingAnnihilator_le (e : QZ ≃+ C)
     {Y X : AddSubgroup A} {Z W : AddSubgroup B} (h_orth : Z ≤ pairingAnnihilator b Y)
     (h_ker : b.ker ⊓ Y ≤ X) (hW : pairingAnnihilator b X ≤ W) :
     Nat.card Z * Nat.card Y ∣ Nat.card W * Nat.card X := by
@@ -254,8 +252,8 @@ def cupProduct : Z1 M.ρ →+ Z1 N.ρ →+ W.H2 :=
         AddMonoidHom.mk'
           (fun y : Z1 N.ρ ↦
             (⟨fun p ↦ b (x.val p.1) (N.ρ p.1 (y.val p.2)), by
-              obtain ⟨hx_cont, hx⟩ := x.property
-              obtain ⟨hy_cont, hy⟩ := y.property
+              obtain ⟨_, hx⟩ := x.property
+              obtain ⟨_, hy⟩ := y.property
               -- The cocycle identities and `e` make the terms cancel in pairs.
               exact ⟨by fun_prop, fun g h k ↦ by simp [hx, hy, ← e]⟩⟩ : Z2 W.ρ))
           (by simp [funext_iff]))
@@ -281,9 +279,9 @@ lemma cupProduct_flip {R R' S Γ : Type} [CommRing R] [CommRing R'] [CommRing S]
     (x : Z1 M.ρ) (y : Z1 N.ρ) :
     cupProduct W N M b.flip (fun (g : Γ) (n : N.V) (m : M.V) ↦ h_equivariant g m n) y x =
       -cupProduct W M N b h_equivariant x y := by
-  obtain ⟨x, hx_cont : Continuous x,
+  obtain ⟨x, _ : Continuous x,
     hx_mul : ∀ g h : Γ, x (g * h) = x g + M.ρ g (x h)⟩ := x
-  obtain ⟨y, hy_cont : Continuous y,
+  obtain ⟨y, _ : Continuous y,
     hy_mul : ∀ g h : Γ, y (g * h) = y g + N.ρ g (y h)⟩ := y
   -- the sum of the two cup products is the coboundary of `g ↦ -b (x g) (y g)`
   refine (Submodule.Quotient.eq _).mpr ⟨fun g ↦ -b (x g) (y g), by fun_prop, fun g h ↦ ?_⟩
@@ -340,15 +338,11 @@ lemma New.Period.mem_span_fixed {G Γ A V R : Type*} [Group G] [Group Γ] [Field
   have h_trace (b : submonoid U A) (g : Γ) : τ g (Λ fun q ↦ χ q b) = Λ fun q ↦ χ q b := by
     have h_Λ : (Λ fun q ↦ χ q b) = ∑ q : Γ ⧸ U', τ q.out ((b : A) • y) := by
       simp [Λ, χ, h_semilin]
-    -- `γ ↦ τ γ (b • y)` is right `U'`-invariant, since `U'` fixes both `b` and `y`
-    have h_right_inv : ∀ x : Γ, ∀ u ∈ U', τ (x * u) ((b : A) • y) = τ x ((b : A) • y) := by
-      intro x u hu
-      have h_b_fixed : j u • (b : A) = b := b.property ⟨j u, hu⟩
-      rw [map_mul, mul_apply_eq_comp, h_semilin u, h_b_fixed, hy u hu]
-    calc τ g (Λ fun q ↦ χ q b) = ∑ q : Γ ⧸ U', τ (g * q.out) ((b : A) • y) := by simp [h_Λ]
-      _ = ∑ q : Γ ⧸ U', τ q.out ((b : A) • y) :=
-          sum_mul_out U' (fun γ : Γ ↦ τ γ ((b : A) • y)) h_right_inv g
-      _ = Λ fun q ↦ χ q b := h_Λ.symm
+    have h_fixed (u : U') : τ u ((b : A) • y) = (b : A) • y := by
+      have hb : j u • (b : A) = b := b.property ⟨j u, u.property⟩
+      rw [h_semilin, hb, hy u u.property]
+    simpa only [h_Λ, Representation.relNorm_apply] using
+      Representation.relNorm_apply_eq_self τ h_fixed g
   have h_one : Λ (single ⟦1⟧ 1) = y := by
     obtain ⟨⟨u, hu⟩, h_out⟩ := mk_out_eq_mul U' 1
     simpa [Λ, h_out] using hy u hu

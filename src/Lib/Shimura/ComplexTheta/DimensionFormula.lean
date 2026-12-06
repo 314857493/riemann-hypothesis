@@ -1,5 +1,8 @@
 module
 
+public import TauCeti.Analysis.Complex.AppellHumbert.Positive
+import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
+import TauCeti.Analysis.Calculus.Bilinear
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
 import Mathlib.Algebra.Module.StablyFree.Basic
@@ -70,13 +73,9 @@ open FourierTransform Complex Module MeasureTheory QuotientAddGroup Fintype Quot
 
 variable {V : Type} [FinComplexSpace V]
   {L : Submodule ℤ V} [IsFullRankLattice L] {B : ThetaTori.LatticeForm L}
-  {χ f : V → ℂ} [hB : IsAppellHumbert B χ] [hp : IsPosRiemann B] (hf : f ∈ B.thetaSpace χ)
+  {χ f : V → ℂ} [hB : IsAppellHumbert B χ]
 
-include hB hf
-
-omit hp
-
-omit hf
+include hB
 
 /-! ### Convergence of theta series -/
 
@@ -226,37 +225,29 @@ lemma IsAppellHumbert.linearPart_symm (u v : V) :
     B (I • u) v + I * B u v = B (I • v) u + I * B v u := by
   simpa [Complex.ext_iff, hB.re_symm, add_comm] using hB.re_symm (I • u) (I • v)
 
+section
+
+omit hB [IsFullRankLattice L]
+
+/-- Positivity of the Riemann form gives positivity of the bundled datum. -/
+lemma IsAppellHumbert.isPositive_toAppellHumbertData (h : IsAppellHumbert B χ)
+    (hp : IsPosRiemann B) :
+    h.toAppellHumbertData.IsPositive :=
+  TauCeti.AppellHumbertData.isPositive_iff_hasPositiveRiemannForm.mpr
+    (ContinuousLinearMap.hasPositiveRiemannForm_iff.mpr fun u hu ↦ by
+      simpa [IsAppellHumbert.toAppellHumbertData, ContinuousLinearMap.riemannForm_apply,
+        riemannForm_def] using hp.riemannForm_pos u hu)
+
+end
+
+variable [hp : IsPosRiemann B]
 include hp
 
 /-- For Appell–Humbert data (B, χ) (instance `hB`) whose Riemann form is positive (instance `hp`)
 there is a nonzero theta function of type (B, χ). -/
 lemma IsAppellHumbert.exists_mem_thetaSpace_ne_zero : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := by
-  -- `T` is minus the part of `B` that is complex-linear in the first variable, so that `B + T` is
-  -- hermitian, with the same Riemann form. Its Poincaré series is not zero at some point `(w, w)`.
-  let T : RealComplexForm V := (I / 2) • (B ∘L .lsmul ℝ ℂ I + I • B)
-  have T_symm {u v : V} : T u v = T v u :=
-    congrArg (fun w : ℂ ↦ I / 2 * w) (hB.linearPart_symm u v)
-  -- As `T` is symmetric, its Riemann form vanishes, and `(B + T, χ)` are Appell–Humbert data.
-  have h_riem : (B + T).riemannForm = B.riemannForm := by
-    ext u v
-    simp [riemannForm_def, T_symm]
-  have hB' : IsAppellHumbert (B + T) χ :=
-    { re_symm := fun u v ↦ by simp [hB.re_symm u v, T_symm]
-      norm_eq_one := hB.norm_eq_one
-      semicharacter := by simpa [h_riem] using hB.semicharacter }
-  -- The real part of `(B + T) x x` is `π E(x, i x)`, positive for `x ≠ 0`.
-  have h_re (x : V) : ((B + T) x x).re = Real.pi * B.riemannForm x (I • x) := by
-    simp [T, riemannForm_def, field]
-    ring
-  have pos : ∀ x ≠ 0, 0 < ((B + T) x x).re := fun x hx ↦ by
-    rw [h_re x]
-    exact mul_pos Real.pi_pos (hp.riemannForm_pos x hx)
-  obtain ⟨-, -, series_mem, -, w, hw⟩ := hB'.poincareSeries_mem_thetaSpace_and_quotMean pos
-  -- A factor without zeros carries theta functions for `B + T` to theta functions for `B`.
-  have mem : (fun z ↦ ((B z z - (B + T) z z) / 2).exp * (B + T).poincareSeries χ w z) ∈
-      B.thetaSpace χ :=
-    hB'.exp_mul_mem_thetaSpace hB h_riem (fun _ _ ↦ rfl) (series_mem w)
-  exact ⟨_, mem, fun h_zero ↦ mul_ne_zero (exp_ne_zero _) hw (congrFun h_zero w)⟩
+  obtain ⟨g, hg, hg_ne⟩ := (hB.isPositive_toAppellHumbertData hp).exists_mem_thetaSpace_ne_zero
+  exact ⟨g, hB.mem_thetaSpace_toAppellHumbertData.mp hg, hg_ne⟩
 
 /-- For Appell–Humbert data (B, χ) with positive Riemann form (instances `hB`, `hp`), `L` has finite
 index in its dual lattice, as both are full lattices. -/
@@ -313,10 +304,10 @@ omit hp in
 /-- The mean `pairingMean s t` is holomorphic in `b`. -/
 private lemma differentiable_pairingMean {n : ℕ} (s t : Fin n → B.thetaSpace χ) :
     Differentiable ℂ (pairingMean s t) := by
-  -- `T = linearPartForm B` is symmetric, so `b ↦ T b b` is holomorphic; `fun_prop` below uses
-  -- `T_symm` and `shift_cont`.
-  have T_symm {u v : V} : linearPartForm B u v = linearPartForm B v u :=
-    congrArg (fun z : ℂ ↦ I / 2 * z) (hB.linearPart_symm u v)
+  -- The diagonal of the symmetric linear part is holomorphic.
+  have linearPart_diff : Differentiable ℂ (fun b : V ↦ linearPartForm B b b) :=
+    (linearPartForm B).differentiable_apply_self_of_symm fun u v ↦
+      congrArg (fun z : ℂ ↦ I / 2 * z) (hB.linearPart_symm u v)
   have shift_cont (f : B.thetaSpace χ) : Continuous ↿(fun u : V ↦ B.thetaShift u f) :=
     continuous_uncurry_thetaShift f
   -- By periodicity the integrand does not depend on the representative of a class of `V ⧸ L`.

@@ -193,7 +193,7 @@ open Matrix Splitting
 
 variable {E n n₀ p n₁ q : Type*} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {s : n → ℤˣ} [Fintype n₀] [DecidableEq n₀] {s₀ : n₀ → ℤˣ}
-  (V : Space E n s) (V₀ : Space E n₀ s₀) [Fintype n₁] [DecidableEq n₁] [Fintype q] [DecidableEq q]
+  (V : Space E n s) (V₀ : Space E n₀ s₀) [Fintype n₁] [DecidableEq n₁]
   {s₁ : n₁ → ℤˣ} {V₁ : Space E n₁ s₁}
 
 /-- The rational map of a matrix i carries the frame x₀⁻¹k of V₀, for a rational matrix k, to the
@@ -208,13 +208,15 @@ lemma ratMap_mul_ratMap (i : Matrix n n₀ E) (k : Matrix n₀ n₁ E) :
     V.ratMap V₀ i * V₀.ratMap V₁ k = V.ratMap V₁ (i * k) := by
   simp [ratMap, Matrix.mul_assoc]
 
-variable [Fintype p] [DecidableEq p] {V V₀} (D : V.Splitting V₀ p) (D' : V₀.Splitting V₁ q)
+variable [Fintype p]
 
-omit [DecidableEq p] [Fintype q] [DecidableEq q] in
 lemma map_mulVec_mem_ratVectors (c : Matrix q p E) :
     ∀ b ∈ New.ratVectors E p, c.map toAdele *ᵥ b ∈ New.ratVectors E q := by
   rintro _ ⟨a, rfl⟩
   exact ⟨c *ᵥ a, funext (toAdele.map_mulVec c a)⟩
+
+variable [DecidableEq p] [Fintype q] [DecidableEq q] {V V₀} (D : V.Splitting V₀ p)
+  (D' : V₀.Splitting V₁ q)
 
 namespace Splitting
 
@@ -551,6 +553,57 @@ lemma IsAdapted.exists_omega_vacElem_of_isMixedLaw {E : Type u_1} {n : Type u_3}
       integralBox, h_line, smul_smul, norm_exp, ← exp_add, Set.conjClosure]
   · simp [hz, stdLattice.finVac, integralBox, Set.conjClosure]
 
+/-- For an adapted point `g`, the partial Fourier transform `sliceDatum` of a single translate of
+the box indicator by a vector with frame components `(a, w, b)` factors into a phase, the indicator
+of `x + idem S.conjClosure • a` being integral on `S ∪ S̄`, and the translate of the box indicator
+on `V₀` by `w`. -/
+private lemma IsAdapted.sliceDatum_schrodingerAct_boxIndicator
+    {D : V.Splitting V₀ p} {S : Set (FinPlace E)} {g : G E s} {t : GL p (𝔸 E)}
+    (h : D.IsAdapted g t) (hS : S.IsConjDisjoint)
+    (x a : p → 𝔸f E) (w : n₀ → 𝔸f E) (b : p → 𝔸f E) :
+    D.sliceDatum S g t (schrodingerAct S (D.finFrameVector g t a w b) (boxIndicator n S)) x =
+      selfDualAddChar E (half * star (idem S.conjClosure • b) ⬝ᵥ
+        (x + (x + idem S.conjClosure • a))) •
+        boxIndicator p S.conjClosure (x + idem S.conjClosure • a) •
+          schrodingerAct S w (boxIndicator n₀ S) := by
+  classical
+  ext y
+  rw [smul_comm]
+  refine fourier_boxIndicator b _ _ fun b' ↦ ?_
+  have h_add :
+      D.finFrameVector g t x y b' + D.finFrameVector g t a w b =
+        D.finFrameVector g t (x + a) (y + w) (b' + b) := by
+    simp [finFrameVector, ← Sum.elim_add_add, ← mulVec_add]
+  have h_idem : idem S * idem S.conjClosure = idem S := by
+    rw [idem_mul_idem, Set.inter_eq_left.2 Set.subset_union_left]
+  -- By `finFrameVector_mem_integralBox` the two integrands have the same support.
+  simp [schrodingerAct, h_add, h.finFrameVector_mem_integralBox, ite_and, mul_add,
+    ← mul_assoc, idem_mul_self, ← AddChar.map_add_eq_mul]
+  simp [h_idem, integralBox, smul_smul]
+  congr! 3
+  -- The phases differ by a trace `τ + star τ`, which `selfDualAddChar` does not see.
+  apply selfDualAddChar_congr (half * idem S * star (x + x + a) ⬝ᵥ b) (zero_mem _)
+  simp [mul_add]
+  grind [star_dotProduct, idem_mul_self, idem_conjClosure_eq_add_star, idem_mul_star]
+
+/-- The partial Fourier transform `D.sliceDatum S g t` is linear on finite linear combinations of
+Schwartz–Bruhat functions above `S`. -/
+private lemma sliceDatum_sum_smul {ι : Type*} (I : Finset ι) (c : ι → ℂ)
+    (Ψ : ι → (n → 𝔸f E) → ℂ) (hΨ : ∀ y ∈ I, IsSchwartzBruhat S (Ψ y)) (x : p → 𝔸f E) :
+    D.sliceDatum S g t (∑ y ∈ I, c y • Ψ y) x =
+      ∑ y ∈ I, c y • D.sliceDatum S g t (Ψ y) x := by
+  ext v
+  simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
+  refine integral_finsetSum _ fun y hy ↦ ?_
+  have : IsSchwartzBruhat S (Ψ y) := hΨ y hy
+  -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
+  simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
+    mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
+    (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
+      (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
+      (by fun_prop)
+
 /-- Let `S` be disjoint from its conjugate `S̄`, `Ψ` Schwartz–Bruhat above `S` and `g` adapted to
 `t`. The value of `ω(g) (Ψ ⊗ f)` at the finite point `x` is `Ψ_x ⊗` applied to the value of
 `ω(g) P f` at the part of `x` off `S ∪ S̄`. Here `⊗` is `New.Space.schrodingerOp`, and
@@ -574,59 +627,22 @@ lemma IsAdapted.omega_schrodingerOp_of_isMixedLaw
   obtain ⟨c, rfl⟩ : ∃ c : (n → 𝔸f E) →₀ ℂ,
       (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) = Ψ :=
     mem_range_schrodingerCombination hS hΨ
-  have h_lin : D.sliceDatum S g t (∑ y ∈ c.support, c y • schrodingerAct S y (boxIndicator n S)) x =
-      ∑ y ∈ c.support, c y • D.sliceDatum S g t (schrodingerAct S y (boxIndicator n S)) x := by
-    ext v
-    simp only [sliceDatum, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← integral_const_mul]
-    refine integral_finsetSum _ fun y _ ↦ ?_
-    -- Each integrand is a continuous function times a Schwartz–Bruhat function of `b`.
-    simpa [finFrameVector, frameAt, fromCols_map, add_comm (_ *ᵥ x), add_assoc, mul_sum,
-      mul_left_comm (selfDualAddChar E _), ← mul_assoc] using!
-      (IsSchwartzBruhat.comp ((t⁻¹.val * D.kCoord * g.adeleMatrix).map snd)
-        (by simp [← coe_snd, G.adeleMatrix, Matrix.mul_assoc, ← Matrix.map_mul]) _).integrableOn_mul
-        (by fun_prop)
-  -- The datum of one translate: its integral is the Fourier transform of the box moved by `b`.
-  have h_translate (a : p → 𝔸f E) (w : n₀ → 𝔸f E) (b : p → 𝔸f E) :
-      D.sliceDatum S g t (schrodingerAct S (D.finFrameVector g t a w b) (boxIndicator n S)) x =
-        selfDualAddChar E (half * star (idem S.conjClosure • b) ⬝ᵥ
-          (x + (x + idem S.conjClosure • a))) •
-          boxIndicator p S.conjClosure (x + idem S.conjClosure • a) •
-            schrodingerAct S w (boxIndicator n₀ S) := by
-    ext y
-    rw [smul_comm]
-    refine fourier_boxIndicator b _ _ fun b' ↦ ?_
-    have h_add :
-        D.finFrameVector g t x y b' + D.finFrameVector g t a w b =
-          D.finFrameVector g t (x + a) (y + w) (b' + b) := by
-      simp [finFrameVector, ← Sum.elim_add_add, ← mulVec_add]
-    have h_idem : idem S * idem S.conjClosure = idem S := by
-      rw [idem_mul_idem, Set.inter_eq_left.2 Set.subset_union_left]
-    -- By `finFrameVector_mem_integralBox` the two integrands have the same support.
-    simp [schrodingerAct, h_add, h.finFrameVector_mem_integralBox, ite_and, mul_add,
-      ← mul_assoc, idem_mul_self, ← AddChar.map_add_eq_mul]
-    simp [h_idem, integralBox, smul_smul]
-    congr! 3
-    -- The phases differ by a trace `τ + star τ`, which `selfDualAddChar` does not see.
-    apply selfDualAddChar_congr (half * idem S * star (x + x + a) ⬝ᵥ b) (zero_mem _)
-    simp [mul_add]
-    grind [star_dotProduct, idem_mul_self, idem_conjClosure_eq_add_star, idem_mul_star]
   have h_off (a : p → 𝔸f E) :
       idem S.conjClosureᶜ • (x + idem S.conjClosure • a) = idem S.conjClosureᶜ • x := by
     have h_zero : idem S.conjClosureᶜ * idem S.conjClosure = 0 := by
       simp [↓idem_compl, sub_mul, idem_mul_self]
     rw [smul_add, smul_smul, h_zero, zero_smul, add_zero]
-  rw [h_lin]
+  rw [D.sliceDatum_sum_smul S g t c.support c (fun y ↦ schrodingerAct S y (boxIndicator n S))
+    (fun _ _ ↦ inferInstance) x]
   simp only [map_sum, map_smul, _root_.sum_apply, _root_.smul_apply,
     schrodingerOp_schrodingerAct_boxIndicator hS]
   congr! with y
   obtain ⟨a, w, b, rfl⟩ := D.exists_eq_finFrameVector g t y
   -- For one translate use `apply_omega_rho_finFrameVector` on the left, then
   -- `omega_projOn_of_isMixedLaw` at `x + idem S.conjClosure • a`.
-  rw [h_translate, smul_finFrameVector, hT.apply_omega_rho_finFrameVector,
-    h.omega_projOn_of_isMixedLaw hT (x + _), h_off, map_smul,
-      ← schrodingerOp_schrodingerAct_boxIndicator hS,
-    smul_schrodingerOp, smul_schrodingerOp]
+  rw [h.sliceDatum_schrodingerAct_boxIndicator hS x a w b, smul_finFrameVector,
+    hT.apply_omega_rho_finFrameVector, h.omega_projOn_of_isMixedLaw hT (x + _), h_off, map_smul,
+    ← schrodingerOp_schrodingerAct_boxIndicator hS, smul_schrodingerOp, smul_schrodingerOp]
 
 end MixedModelNames
 

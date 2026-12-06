@@ -239,7 +239,7 @@ the inclusion, is the convolution η₀ ∗ ⋯ ∗ η_{ϱ−1} of the measures
 lemma ascConv_heisenbergMeasure_eq_besselHaar :
     ascConv complexPlace.heisenbergMeasure 𝔰.ϱ = 𝔰.besselHaar.map .val := by
   -- Both measures are invariant under translation by `𝖴` and give a Gaussian the integral `1`.
-  refine ext_of_lintegral _ fun f hf ↦ ?_
+  refine ext_of_lintegral _ fun f _ ↦ ?_
   set η : Measure 𝔰.G₁ := ascConv complexPlace.heisenbergMeasure 𝔰.ϱ
   have h_gauss_η : ∫⁻ x : 𝔰.G₁, dualColumnGaussian 𝔰.ϱ x ∂η = 1 :=
     lintegral_dualColumnGaussian_ascConv le_rfl
@@ -695,6 +695,39 @@ private lemma sphereDensity_mul_complementaryBall_bound (h4 : 4 ≤ L)
     _ ≤ L ^ (2 * (99 * n * (j + 1))) := pow_le_pow_right₀ (by linarith) h_exp
     _ = (L ^ 2) ^ (99 * n * (j + 1)) := pow_mul ..
 
+/-- For a unitary matrix `Q` on `ι` and `D : Finset ι`, map `u : ι → ℂ` to
+`(‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖, (Q.valᴴ *ᵥ u)|_{∉ D})`, where `O = Q.val.submatrix id (↑)` is the
+matrix of the `D`-columns of `Q`. -/
+private noncomputable def unitaryCoordMap {ι : Type} [Fintype ι] [DecidableEq ι]
+    (Q : unitaryGroup ι ℂ) (D : Finset ι) (u : ι → ℂ) : ℝ × ({i : ι // i ∉ D} → ℂ) :=
+  (‖star ((Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u) ⬝ᵥ
+      (Q.val.submatrix id ((↑) : D → ι))ᴴ *ᵥ u‖,
+    fun i ↦ (Q.valᴴ *ᵥ u) i)
+
+/-- If `Q` is a unitary matrix on `ι` with `card ι ≤ L`, `D : Finset ι`, `0 ≤ M`, and `u : ι → ℂ`
+has entries of modulus at most `M`, then `unitaryCoordMap Q D u` lies in
+`Iic (L * (L * M) ^ 2) ×ˢ closedBall 0 (L * M)`. -/
+private lemma unitary_coord_mem_Iic_prod_closedBall {ι : Type} [Fintype ι] [DecidableEq ι]
+    (Q : unitaryGroup ι ℂ) (D : Finset ι) {M : ℝ} (hL : card ι ≤ L) (hM : 0 ≤ M)
+    {u : ι → ℂ} (hu : ∀ i : ι, ‖u i‖ ≤ M) :
+    unitaryCoordMap Q D u ∈
+      Iic (L * (L * M) ^ 2) ×ˢ closedBall (0 : {i : ι // i ∉ D} → ℂ) (L * M) := by
+  have hL_nonneg : 0 ≤ L := (Nat.cast_nonneg _).trans hL
+  have coord_le (i : ι) : ‖(Q.valᴴ *ᵥ u) i‖ ≤ L * M := by
+    grw [norm_unitary_conjTranspose_mulVec_le Q hu i, hL]
+  refine ⟨?_, mem_closedBall_zero_iff.2
+    ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ coord_le i)⟩
+  calc (unitaryCoordMap Q D u).1
+      = ∑ i : D, ‖(Q.valᴴ *ᵥ u) i‖ ^ 2 := by
+        dsimp only [unitaryCoordMap]
+        rw [star_dotProduct_self_eq_norm_sq, norm_pow, norm_real, norm_norm, norm_sq_eq]
+        rfl
+    _ ≤ ∑ _i : D, (L * M) ^ 2 := by
+        gcongr with i
+        exact coord_le i
+    _ = D.card * (L * M) ^ 2 := by simp
+    _ ≤ L * (L * M) ^ 2 := by grw [D.card_le_univ, hL]
+
 /-- Let `Q` be a unitary matrix and `O` the matrix of its columns in a set `D` of `s + 1` indices,
 out of `s + 1 + 3 n ≤ L` (`n = 𝔰.n`). For every `j` the integral of `(36 / |Oᴴ u|²)^s`
 over the `u` with entries of modulus at most `L^j` is at most `(L²)^(99 n (j+1))`. -/
@@ -711,30 +744,19 @@ private lemma setLIntegral_inv_normSq_le {ι : Type} [Fintype ι] [DecidableEq �
   have h4 : 4 ≤ L := h_cols.trans hL
   -- Pass to the basis `Q`; of the coordinates in `D` keep only `|Oᴴ u|²`, of law `μ`. The
   -- integral splits as a product.
-  set O : Matrix ι D ℂ := Q.val.submatrix id (↑)
   have : Nonempty D := (D.card_pos.1 (by lia)).coe_sort
   have hL_pos : 0 < L := by linarith
   let μ : Measure ℝ :=
     (volume.restrict (Ioi 0)).withDensity fun r ↦ ENNReal.ofReal (sphereDensity (s + 1) r / 2)
-  let Φ (u : ι → ℂ) : ℝ × ({i : ι // i ∉ D} → ℂ) :=
-    (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖, fun i ↦ (Q.valᴴ *ᵥ u) i)
-  have h_coord (u : ι → ℂ) : Oᴴ *ᵥ u = fun i : D ↦ (Q.valᴴ *ᵥ u) i := rfl
+  let Φ : (ι → ℂ) → ℝ × ({i : ι // i ∉ D} → ℂ) := unitaryCoordMap Q D
   have hΦ : MeasurePreserving Φ volume (μ.prod volume) := by
-    simpa only [Φ, μ, h_coord, card_coe, D_card] using measurePreserving_normSq_prod_compl Q D
+    have h := measurePreserving_normSq_prod_compl Q D
+    simp only [card_coe, D_card] at h
+    exact h
   let R : ℝ := L * (L * L ^ j) ^ 2
   let B : Set ({i : ι // i ∉ D} → ℂ) := closedBall 0 (L * L ^ j)
-  have box_subset : {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j} ⊆ Φ ⁻¹' Iic R ×ˢ B := fun u hu ↦ by
-    have coord_le (i : ι) : ‖(Q.valᴴ *ᵥ u) i‖ ≤ L * L ^ j := by
-      grw [norm_unitary_conjTranspose_mulVec_le Q hu i, hL]
-    refine ⟨?_, mem_closedBall_zero_iff.2
-      ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ coord_le i)⟩
-    calc ‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ = ∑ i : D, ‖(Q.valᴴ *ᵥ u) i‖ ^ 2 := by
-          rw [star_dotProduct_self_eq_norm_sq, norm_pow, norm_real, norm_norm, norm_sq_eq, h_coord]
-      _ ≤ ∑ _i : D, (L * L ^ j) ^ 2 := by
-          gcongr with i
-          exact coord_le i
-      _ = D.card * (L * L ^ j) ^ 2 := by simp
-      _ ≤ L * (L * L ^ j) ^ 2 := by grw [D.card_le_univ, hL]
+  have box_subset : {u : ι → ℂ | ∀ i : ι, ‖u i‖ ≤ L ^ j} ⊆ Φ ⁻¹' Iic R ×ˢ B := fun _ hu ↦
+    unitary_coord_mem_Iic_prod_closedBall Q D hL (by positivity) hu
   have hB : volume B = ENNReal.ofReal ((π * (L * L ^ j) ^ 2) ^ (3 * 𝔰.n)) := by
     have h_compl : card {i : ι // i ∉ D} = 3 * 𝔰.n := by simp [hcard, D_card]
     rw [New.volume_closedBall_pi_complex (by positivity), h_compl]
@@ -1061,22 +1083,15 @@ at most `L ^ j`, and the constant whose powers bound moduli and volumes is the f
 to `L²`. -/
 def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
   obtain ⟨hk, hr, h4⟩ := hF.k_eq, hF.eight_mul_r_le_rho, hF.four_le.trans hρ
+  have hscale : (𝔰.r : ℝ) + 1 ≤ L := by linarith
+  have hgram (a b : 𝔰.BesselIndex) : ‖(𝔰.middleGram (1 : ℂ)).splitGram a b‖ ≤ L :=
+    (entry_norm_bound_of_unitary IsHermitianInvolution.mem_unitary a b).trans (by linarith)
   exact
-    { ofSize j := {x | ‖x‖ ≤ L ^ j}
+    { toSize := Size.ofGramSize (TauCeti.GramSize.ofNorm L hscale hgram
+        (by simpa only [inv_eq_left_inv IsHermitianInvolution.mul_self] using hgram))
+        (fun j ↦ {x : ℂ | ‖x‖ ≤ L ^ j})
+        (funext fun _ ↦ Set.ext fun _ ↦ TauCeti.GramSize.mem_ofNorm_ofSize)
       loss := .ofReal L ^ 2
-      mul_mem_ofSize hx hy := (norm_mul_le_of_le hx hy).trans_eq (pow_add ..).symm
-      sum_mem_ofSize h_card hf := by
-        rify at h_card
-        simp_all [pow_succ']
-        grw [norm_sum_le, hf]
-        simp
-        bound
-      neg_mem_iff_and_star_mem_iff := by simp
-      zero_one_mem_ofSize i :=
-        ⟨by simpa using by positivity, by simpa using one_le_pow₀ (by linarith)⟩
-      splitGram_and_inv_mem := by
-        simp [inv_eq_left_inv IsHermitianInvolution.mul_self, h4.trans',
-          (entry_norm_bound_of_unitary IsHermitianInvolution.mem_unitary ..).trans]
       isCompact_ofSize _ := by simpa [closedBall] using isCompact_closedBall (0 : ℂ) _
       two_le_loss := by
         simp (disch := positivity)
@@ -1128,7 +1143,7 @@ def RealPlaceSizes.gauge (hρ : ρ ≤ L := by rfl) : Gauge hF.complexData := by
                 exacts [by nlinarith, pi_le_four.trans h4, by norm_num]
             _ = (L ^ 2) ^ (2 * (j + 1)) := by ring
         rw [← ENNReal.ofReal_pow (by linarith), ← ENNReal.ofReal_pow (by positivity)]
-        exact ENNReal.ofReal_le_ofReal (by simpa using h_sphere)
+        exact ENNReal.ofReal_le_ofReal h_sphere
       exists_commonBound x _ y _ := hF.exists_isCommonBound hρ (fun _ ↦ rfl) x y }
 
 /-! ### Lengths and the depth at the complex place -/

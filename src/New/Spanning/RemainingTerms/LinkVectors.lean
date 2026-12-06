@@ -166,7 +166,7 @@ lemma HasCellRank.termDisc_eq_mul_linkIsometry_symm (hγ : S.HasCellRank j γ) :
     rw [hμ, dotProduct_positiveGram_mulVec_eq_sum_add] at h_norm
     simp [h_disc, hμ, show star μ * μ = 1 by simpa [hN] using h_norm]
   · obtain rfl : j = ⊤ := Fin.eq_last_of_not_lt (not_lt.2 (hγ.lt_iff_termDisc_ne_zero.2 h_disc))
-    have hδ : (S.frameProducts γ).det ≠ 0 := ((termDisc_pos_or_eq_zero γ).resolve_right h_disc).2
+    have hδ : (S.frameProducts γ).det ≠ 0 := mt termDisc_eq_zero_of_det_eq_zero h_disc
     have h_coord : w (inr ()) = -(S.N / (S.frameProducts γ).det) *
         leadingMinor (S.frameProducts γ) 𝔰.top.castSucc :=
       linkIsometry_symm_single_inr_eq γ hδ
@@ -263,6 +263,8 @@ lemma conjTranspose_linkVectorPairs_mul_mulVec_apply {p : 𝔰.MiddleIndex ⊕ �
     star_neg, neg_dotProduct]
 
 omit [CMType E] in
+/-- If the column span of a matrix `y` is contained in a submodule `V`, then every column of `y`
+lies in `V`. -/
 lemma col_mem_of_colSpan_le {m σ : Type} [Fintype σ] {y : Matrix m σ E} {V : Submodule E (m → E)}
     (hy : colSpan y ≤ V) (a : σ) : y.col a ∈ V := by
   classical exact hy ⟨Pi.single a 1, y.mulVec_single_one a⟩

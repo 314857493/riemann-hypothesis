@@ -2,25 +2,19 @@ module
 
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
-import Mathlib.RingTheory.Coalgebra.IsFrobenius
-import Mathlib.RingTheory.Etale.Weakly
-import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
-import Mathlib.RingTheory.PiTensorProduct
-import Mathlib.RingTheory.TotallySplit
+import TauCeti.RepresentationTheory.Character.TraceIdentities
+import TauCeti.Topology.Algebra.ApproximatingMonoid
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
-import Lib.General.LinearAlgebra.Eigenvalues
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
 
 This file gives a criterion for the image of a lattice to span the matrix algebra over the
 coefficient ring `O`, using a tame pair with incongruent eigenvalues. It studies uniform
-approximation of eigensystems through `New.IsApproximatingMonoid`, and Newton's identities through
-`New.newtonPoly`. It proves that over an algebraically closed field of characteristic `0`, a
-function obeying every polynomial identity among traces is the trace of a representation. It also
-proves that a limit of traces of continuous representations is such a trace.
+approximation of eigensystems through `New.IsApproximatingMonoid`. It proves that over an
+algebraically closed field of characteristic `0`, a function obeying every polynomial identity
+among traces is the trace of a representation. It also proves that a limit of traces of
+continuous representations is such a trace.
 
 ## Main definitions and results
 
@@ -270,182 +264,10 @@ lemma IsApproximatingMonoid.tendstoUniformly_eval {P : Type*} {s : Set.Ioi (0 : 
       (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
         ∑ i : Fin (s η), c η i * B.eval fun x : ι ↦ (f p x).val.snd ⟨η, i⟩)
       (fun p : P ↦ B.eval fun x : ι ↦ (f p x).val.fst) atBot := by
-  induction B using MvPolynomial.induction_on' with
-  | monomial m a =>
-    -- the monomial `m` is evaluated at a product of points of the monoid `N`; scale by `a`
-    have h_prod : TendstoUniformly
-        (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
-          ∑ i : Fin (s η), c η i * (m.prod fun x e ↦ f p x ^ e).val.snd ⟨η, i⟩)
-        (fun p : P ↦ (m.prod fun x e ↦ f p x ^ e).val.fst) atBot :=
-      h_apx.tendstoUniformly.comp fun p ↦ m.prod fun x e ↦ f p x ^ e
-    simpa [mul_left_comm, eval_monomial, Finsupp.prod, Function.comp_def, Prod.snd_prod, mul_sum,
-      Prod.fst_prod] using (uniformContinuous_mul_left' a).comp_tendstoUniformly h_prod
-  | add B B' hB hB' => simpa [mul_add, sum_add_distrib, Pi.add_def] using hB.add hB'
-
-/-- The polynomials `newtonPoly j m` over k in X_0, X_1, … are defined by `newtonPoly 0 m = 1` and
-`newtonPoly (j + 1) m = X m * newtonPoly j 1 - j • newtonPoly j (m + 1)`. At the power sums,
-`newtonPoly j 1` equals j! times the j-th elementary symmetric function. -/
-noncomputable def newtonPoly : ℕ → ℕ → MvPolynomial ℕ k :=
-  Nat.rec 1 fun j b m ↦ X m * b 1 - j • b (m + 1)
-
-private lemma newtonPoly_zero (m : ℕ) : newtonPoly 0 m = (1 : MvPolynomial ℕ k) := rfl
-
-/-- The recursion that defines `newtonPoly`. -/
-private lemma newtonPoly_succ (j m : ℕ) :
-    newtonPoly (j + 1) m = (X m * newtonPoly j 1 - j • newtonPoly j (m + 1) : MvPolynomial ℕ k) :=
-  rfl
-
-/-- How `newtonPoly` changes when a new element `a` adds `a ^ m` to each power sum `p m`: evaluated
-at `a ^ m + p m`, `newtonPoly (j + 1) m` is its value at `p` plus `j a` times that of
-`newtonPoly j m` plus `a ^ m` times that of `newtonPoly j 1`. -/
-private lemma eval_add_pow_newtonPoly_succ (a : k) (p : ℕ → k) (j m : ℕ) :
-    eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
-      eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
-        a ^ m * eval p (newtonPoly j 1) := by
-  induction j generalizing m with
-  | zero => simp [newtonPoly_succ, newtonPoly_zero, add_comm]
-  | succ j ih =>
-    -- unfold `newtonPoly (j + 2) m` and apply `ih` at `1` and at `m + 1`
-    simp only [newtonPoly_succ (j + 1), map_sub, map_mul, map_nsmul, eval_X, ih]
-    -- unfold `newtonPoly (j + 1) m` from the right-hand side
-    simp only [newtonPoly_succ j, map_sub, map_mul, eval_X, nsmul_eq_mul, map_natCast]
-    push_cast
-    ring
-
-/-- The polynomials `newtonPoly j m` over `k` in variables X_0, X_1, … are defined by
-`newtonPoly 0 m = 1` and `newtonPoly (j + 1) m = X m * newtonPoly j 1 - j • newtonPoly j (m + 1)`.
-Newton's identities: for a multiset `s` in `k`, evaluating `newtonPoly j 1` at X_m ↦ ∑_{a ∈ s} a ^ m
-(the power sums of `s`) gives `j!` times the `j`-th elementary symmetric function of `s`. -/
-lemma eval_newtonPoly (s : Multiset k) :
-    ∀ j : ℕ, eval (fun m : ℕ ↦ (s.map fun a : k ↦ a ^ m).sum) (newtonPoly j 1) =
-      j.factorial * s.esymm j := by
-  -- Newton's identities, by induction on `s`: `add_pow_eval` says how `newtonPoly` changes when a
-  -- new element `a` adds `a ^ m` to each power sum `p m`.
-  have add_pow_eval (a : k) (p : ℕ → k) (j m : ℕ) :
-      eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
-        eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
-          a ^ m * eval p (newtonPoly j 1) :=
-    eval_add_pow_newtonPoly_succ a p j m
-  have const_coeff (j m : ℕ) : (newtonPoly (j + 1) m).constantCoeff = (0 : k) := by
-    induction j generalizing m <;> simp_all [newtonPoly_succ]
-  intro j
-  induction s using Multiset.induction generalizing j with
-  | empty =>
-    -- all power sums are zero, so only the constant coefficient is left
-    cases j <;>
-      simp [newtonPoly_zero, const_coeff, Multiset.powersetCard_zero_right, Multiset.esymm]
-  | cons a s ih =>
-    rcases j with _ | j
-    · simp [newtonPoly_zero, Multiset.esymm]
-    -- The power sums of `a ::ₘ s` are `a ^ m` plus those of `s`; `add_pow_eval` and `ih` expand
-    -- the left side, and `esymm (j + 1)` of `a ::ₘ s` is `esymm (j + 1) + a * esymm j` of `s`.
-    simp only [Multiset.map_cons, Multiset.sum_cons, add_pow_eval, ih]
-    simp [Nat.factorial_succ, Multiset.sum_map_mul_left, Multiset.esymm, mul_assoc]
-    ring
-
-section NewtonPolyEval
-
-variable {A : Type*} [Ring A] [Algebra k A] (τ : A →ₗ[k] k) {l : k} {y : A}
-  (hy : ∀ m : ℕ, y ^ (m + 1) = l ^ m • y)
-include hy
-
-/-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
-`m`. At the values `τ (y ^ i)`, the Newton polynomial `newtonPoly (j + 1) (m + 1)` takes the value
-`l ^ m` times the product of `τ y - i * l` over `i ≤ j`. -/
-private lemma eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul (j : ℕ) :
-    ∀ m : ℕ, eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (j + 1) (m + 1)) =
-      l ^ m * ∏ i ∈ range (j + 1), (τ y - i * l) := by
-  induction j with
-  | zero => simp [newtonPoly_succ, newtonPoly_zero, hy]
-  | succ j ih =>
-    intro m
-    -- unfold one step: `X (m + 1) * newtonPoly (j + 1) 1 - (j + 1) • newtonPoly (j + 1) (m + 2)`;
-    -- `ih` at `0` and at `m + 1` turns both into products
-    rw [newtonPoly_succ (j + 1), map_sub, map_mul, map_nsmul, eval_X, ih 0, ih (m + 1), hy,
-      map_smul, prod_range_succ _ (j + 1), smul_eq_mul, nsmul_eq_mul]
-    ring
-
-/-- Let `τ` be a linear form on a `k`-algebra `A` and `y : A` with `y ^ (m + 1) = l ^ m • y` for all
-`m`. If the Newton polynomial `newtonPoly (d + 1) 1` vanishes at the values `τ (y ^ i)`, then
-`τ y = j * l` for some natural number `j`. -/
-private lemma exists_eq_nat_mul_of_eval_newtonPoly_eq_zero {d : ℕ}
-    (h_zero : eval (fun i : ℕ ↦ τ (y ^ i)) (newtonPoly (d + 1) 1) = 0) :
-    ∃ j : ℕ, τ y = j * l := by
-  -- at `m = 0` the Newton polynomial is the product of the `τ y - i * l`, `i ≤ d`, so one vanishes
-  have h_prod : ∏ i ∈ range (d + 1), (τ y - i * l) = 0 := by
-    simpa using (eval_newtonPoly_eq_pow_mul_prod_of_pow_succ_eq_smul τ hy d 0).symm.trans h_zero
-  obtain ⟨i, -, hi⟩ := prod_eq_zero_iff.mp h_prod
-  exact ⟨i, sub_eq_zero.mp hi⟩
-
-end NewtonPolyEval
-
-/-- More than `card n ^ 2` linear forms `A ↦ trace (M i * A)` on the `n × n` matrices over a
-field are linearly dependent. -/
-private lemma _root_.Matrix.not_linearIndependent_trace_mul_of_card_lt {k n N : Type*} [Field k]
-    [Fintype n] [DecidableEq n] [Fintype N] (M : N → Matrix n n k)
-    (h_card : Fintype.card n * Fintype.card n < Fintype.card N) :
-    ¬LinearIndependent k fun (i : N) (A : Matrix n n k) ↦ (M i * A).trace := by
-  intro h_ind
-  -- the `M i` would be independent in a space of dimension `card n * card n`
-  have h_le : Fintype.card N ≤ Module.finrank k (Matrix n n k) :=
-    (LinearIndependent.of_comp (v := M) (pi fun A ↦ traceLinearMap n k k ∘ₗ mulRight k A)
-      h_ind).fintype_card_le_finrank
-  simp only [finrank_matrix, Module.finrank_self, mul_one] at h_le
-  lia
-
-/-- The linear form on `k[G]` that extends `T : G → k`. -/
-private noncomputable def linearExtension (T : G → k) : k[G] →ₗ[k] k :=
-  (aeval T).toLinearMap ∘ₗ Finsupp.lift _ k G X ∘ₗ (coeffLinearEquiv k).toLinearMap
-
-/-- If `T : G → k` obeys every polynomial identity among traces of homomorphisms `G →* GL n k`, then
-its linear extension to `k[G]` obeys every polynomial identity among traces of algebra maps
-`k[G] →ₐ[k] Matrix n n k`. -/
-private lemma eval_linearExtension_eq_zero {T : G → k}
-    (h_identities : ∀ B : MvPolynomial G k,
-      (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0)
-    (B : MvPolynomial k[G] k)
-    (hB : ∀ ρ : k[G] →ₐ[k] Matrix n n k, eval (fun x : k[G] ↦ (ρ x).trace) B = 0) :
-    eval (linearExtension T) B = 0 := by
-  -- Apply `h_identities` to `B` with each variable `X (∑ c g • g)` replaced by `∑ c g • X g`.
-  refine (comp_aeval_apply _ (aeval T) B).symm.trans
-    (h_identities _ fun ρ ↦ (comp_aeval_apply _ (aeval fun g : G ↦ (ρ g).val.trace) B).trans ?_)
-  simpa [Finsupp.sum, lift_apply] using
-    hB (MonoidAlgebra.lift k (Matrix n n k) G ((Units.coeHom (Matrix n n k)).comp ρ))
-
-/-- The kernel of the pairing `(x, y) ↦ t (x * y)` on `k[G]`, for a linear form `t` with
-`t (x * y) = t (y * x)`; this symmetry makes the kernel a left ideal. -/
-private def pairingKernel (t : k[G] →ₗ[k] k) (t_comm : ∀ x y : k[G], t (x * y) = t (y * x)) :
-    Ideal k[G] :=
-  { toAddSubmonoid := ((mul k k[G]).compr₂ t).ker.toAddSubmonoid
-    smul_mem' := fun a x hx ↦ by simp_all [t_comm a, DFunLike.ext_iff, mul_assoc] }
-
-/-- Let `t` be a linear form on `k[G]` that obeys every polynomial identity among traces of algebra
-maps `k[G] → Matrix n n k`. Then the quotient of `k[G]` by the kernel of the pairing `t (x * y)` is
-finite-dimensional: for `card n ^ 2 + 1` elements `s i`, independent modulo the kernel, the forms
-`y ↦ t (s i * y)` would be independent, but their minors `det (t (s i * b j))` are polynomial
-identities among traces, and these vanish since the `ρ (s i)` are dependent in every `ρ`. -/
-private lemma finite_quotient_pairingKernel (t : k[G] →ₗ[k] k)
-    (t_comm : ∀ x y : k[G], t (x * y) = t (y * x)) [hI : (pairingKernel t t_comm).IsTwoSided]
-    (h_alg : ∀ B : MvPolynomial k[G] k,
-      (∀ ρ : k[G] →ₐ[k] Matrix n n k, eval (fun x : k[G] ↦ (ρ x).trace) B = 0) → eval t B = 0) :
-    Module.Finite k (k[G] ⧸ pairingKernel t t_comm) := by
-  let N : ℕ := Fintype.card n * Fintype.card n + 1
-  refine rank_lt_aleph0_iff.mp (not_le.mp fun h_inf ↦ ?_)
-  obtain ⟨s, hs⟩ : ∃ s : Fin N → k[G], LinearIndependent k (mk (pairingKernel t t_comm) ∘ s) :=
-    mk_surjective.comp_left.exists.mp (le_rank_iff.mp (Cardinal.aleph0_le.mp h_inf N))
-  have h_ltoFun : LinearMap.ker (ltoFun k k[G] k k) = ⊥ := by aesop
-  have h_indep : LinearIndependent k fun (i : Fin N) (y : k[G]) ↦ t (s i * y) :=
-    (hs.map' _ (ker_liftQ_eq_bot' _ _ rfl)).map' (ltoFun k k[G] k k) h_ltoFun
-  have h_dep (ρ : k[G] →ₐ[k] Matrix n n k) :
-      ¬LinearIndependent k fun (i : Fin N) (A : Matrix n n k) ↦ (ρ (s i) * A).trace :=
-    Matrix.not_linearIndependent_trace_mul_of_card_lt _ (by simp [N])
-  refine det_eval_eq_zero_iff_not_linearIndependent.mp (fun b ↦ ?_) h_indep
-  -- the minor `det (t (s i * b j))` is `t` at a polynomial that vanishes on traces
-  have h_det_zero : eval t (of fun i j ↦ X (s i * b j) : Matrix (Fin N) (Fin N) _)ᵀ.det = 0 := by
-    refine h_alg _ fun ρ ↦ ?_
-    simpa [det_apply, Function.flip_def] using det_eval_eq_zero_iff_not_linearIndependent.mpr
-      (h_dep ρ) (ρ ∘ b)
-  simpa [det_apply, Function.flip_def] using h_det_zero
+  have hN : N.IsApproximating atBot c :=
+    ⟨h_apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 h_apx.2⟩
+  exact tendstoUniformlyOn_univ.1 <|
+    ((hN.tendstoUniformlyOn_eval B).comp fun p x ↦ (f p x).val).mono fun p _ x _ ↦ (f p x).prop
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of
 characteristic `0`, a function `T : G → k` that satisfies every polynomial identity holding among
@@ -455,70 +277,33 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
     (h_identities : ∀ B : MvPolynomial G k,
       (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0) :
     ∃ r : G →* GL n k, IsTraceNondeg (n := n) r ∧ ∀ g : G, (r g).val.trace = T g := by
-  -- Extend `T` to a linear form `t` on `k[G]` and divide by the kernel `I` of the pairing
-  -- `t (x * y)`. Identities of traces show that the quotient is finite-dimensional, has no
-  -- nonzero ideal of square zero, and that `t` takes natural values on idempotents;
-  -- Wedderburn's theorem then gives the representation.
-  let t : k[G] →ₗ[k] k := linearExtension T
-  have h_alg : ∀ B : MvPolynomial k[G] k,
-      (∀ ρ : k[G] →ₐ[k] Matrix n n k, eval (fun x : k[G] ↦ (ρ x).trace) B = 0) → eval t B = 0 :=
-    eval_linearExtension_eq_zero h_identities
-  have t_comm (x y : k[G]) : t (x * y) = t (y * x) := by
-    simpa [trace_mul_comm (m := n) (n := n), sub_eq_zero] using h_alg (X (x * y - y * x))
-  let I : Ideal k[G] := pairingKernel t t_comm
-  have hI_twoSided : I.IsTwoSided := ⟨by simp_all [I, pairingKernel, mul_assoc, DFunLike.ext_iff]⟩
-  let τ : k[G] ⧸ I →ₗ[k] k := liftQ _ t fun x hx ↦ by simpa using LinearMap.congr_fun hx 1
-  -- If `x ^ (m + 1) = l ^ m • x`, then `τ x ∈ ℕ l`: the Newton polynomial for the elementary
-  -- symmetric function of degree `card n + 1` vanishes on traces, and here it equals
-  -- `∏ (τ x - i * l)` over `i ≤ card n`.
-  have τ_nat (l : k) (x : k[G] ⧸ I) (hx : ∀ m : ℕ, x ^ (m + 1) = l ^ m • x) :
-      ∃ j : ℕ, τ x = j * l := by
-    obtain ⟨x, rfl⟩ := mk_surjective (I := I) x
-    have h_zero : eval t (rename (fun i : ℕ ↦ x ^ i) (newtonPoly (Fintype.card n + 1) 1)) = 0 := by
-      refine h_alg _ fun ρ ↦ ?_
-      -- at the traces of the powers of `ρ x` the Newton polynomial is `(card n + 1)!` times the
-      -- elementary symmetric function of degree `card n + 1` of the `card n` eigenvalues: `0`
-      simp [eval_rename, eval_newtonPoly, trace_pow_eq_sum_roots, card_roots_eq_natDegree,
-        Function.comp_def, Multiset.esymm]
-    rw [eval_rename] at h_zero
-    exact exists_eq_nat_mul_of_eval_newtonPoly_eq_zero τ hx h_zero
-  have h_finite : Module.Finite k (k[G] ⧸ I) :=
-    finite_quotient_pairingKernel t t_comm h_alg (hI := hI_twoSided)
-  -- If `x g x = 0` for all `g`, each `x g` has square zero, so `t (x g) = 0` (`τ_nat` with `l = 0`)
-  -- and `x ∈ I`.
-  let π : G →* k[G] ⧸ I := (mk I).toMonoidHom.comp (of k G)
-  have h_semisimple (x : k[G] ⧸ I)
-      (hx : ∀ g : G, x * π g * x = 0) : x = 0 := by
-    obtain ⟨x, rfl⟩ := mk_surjective (I := I) x
-    refine eq_zero_iff_mem.mpr ?_
-    ext g
-    have h_sq (m : ℕ) : (mk I x * π g) ^ (m + 1) = (0 : k) ^ m • (mk I x * π g) := by
-      cases m <;> simp_all [pow_succ', ← mul_assoc]
-    obtain ⟨j, hj⟩ := τ_nat 0 (mk I x * π g) h_sq
-    simpa [show τ (mk I x * π g) = t (x * .single g 1) from rfl] using hj
-  -- Wedderburn: `π = F ∘ s`, where `s G` spans a product of matrix algebras and `F` is an algebra
-  -- map from it to the quotient.
-  obtain ⟨b, d, _, s, F, -, hs_span, hF⟩ :=
-    exists_wedderburn (k := k) π (.id G) (fun x _ ↦ h_semisimple x) ⟨by simp⟩
-  -- On the product of matrix algebras `τ ∘ₗ F` is a trace, natural on the idempotents
-  -- `piMatrixUnit i` (`τ_nat` with `l = 1`) and `card n` at `1`; so `exists_rep_of_trace` applies.
-  have hτF_comm (x y : PiMatrix k d) :
-      (τ ∘ₗ F.toLinearMap) (x * y) = (τ ∘ₗ F.toLinearMap) (y * x) := by
-    simpa using (F x).ind₂ t_comm (F y)
-  have hτF_nat (i : Fin b) : ∃ m : ℕ, (τ ∘ₗ F.toLinearMap) (piMatrixUnit i) = m := by
-    simpa using τ_nat 1 (F (piMatrixUnit i)) fun m ↦ by
-      simp [(isIdempotentElem_map_piMatrixUnit F i).pow_succ_eq]
-  have hτF_one : (τ ∘ₗ F.toLinearMap) 1 = Fintype.card n := by
-    -- the identity `X 1 - card n` holds among traces, as the trace of `1` is `card n`
-    have h_one : eval t (X 1 - ∑ _ : n, 1) = 0 := h_alg _ fun ρ ↦ by simp
-    simpa [show τ 1 = t 1 from rfl, sub_eq_zero] using h_one
-  obtain ⟨r, hr, hr_trace⟩ :=
-    exists_rep_of_trace (n := n) hs_span (τ ∘ₗ F.toLinearMap) hτF_comm hτF_nat hτF_one
-  refine ⟨r, hr, fun g ↦ ?_⟩
-  calc (r g).val.trace = τ (F (s g)) := hr_trace g
-    _ = τ (π g) := congrArg τ (hF g)
-    _ = t (.single g 1) := rfl
-    _ = T g := by simp [t, linearExtension]
+  obtain ⟨r, hr, htrace⟩ := TauCeti.exists_gl_trace_eq_of_trace_identities h_identities
+  exact ⟨r, (isTraceNondeg_iff_isSemisimpleRepresentation r).2 hr, htrace⟩
+
+/-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
+on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are
+Cauchy along `F`: the approximating sums converge along `F`, and they tend to the first component
+uniformly on `N`. -/
+private lemma cauchy_map_fst_of_tendsto {s : Set.Ioi (0 : ℝ) → ℕ}
+    {c : (η : Set.Ioi (0 : ℝ)) → Fin (s η) → K}
+    {N : Submonoid (K × ((η : Set.Ioi (0 : ℝ)) × Fin (s η) → K))}
+    (h_apx : IsApproximatingMonoid s c N) (F : Filter N) [F.NeBot]
+    {a : (η : Set.Ioi (0 : ℝ)) × Fin (s η) → K}
+    (h_tendsto : ∀ x : (η : Set.Ioi (0 : ℝ)) × Fin (s η),
+      F.Tendsto (fun p : N ↦ p.val.snd x) (nhds (a x))) :
+    Cauchy (F.map fun p : N ↦ p.val.fst) := by
+  -- For each `η` the approximating sums converge along `F`: their differences tend to `0`.
+  -- A uniform limit of such families is again Cauchy.
+  have sum_diff (η : Set.Ioi (0 : ℝ)) :
+      Tendsto (fun q : N × N ↦
+          ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
+        (F ×ˢ F) (nhds 0) :=
+    ((cauchy_map_iff_tendsto F _).mp
+      (tendsto_finsetSum _ fun i _ ↦ (h_tendsto _).const_mul _).cauchy_map).right
+  refine (cauchy_map_iff_tendsto F fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
+  exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
+    (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
+      (.of_forall sum_diff) tendsto_const_nhds
 
 /-- A limit of traces is a trace. Let `N` be a closed submonoid of pairs `(t, φ)` on which
 `∑ i, c η i * φ (η, i)` tends to `t` uniformly as `η → 0` (`IsApproximatingMonoid s c N`). For each
@@ -542,21 +327,9 @@ lemma GaloisRep.exists_continuous_isTraceNondeg_of_tendsto_trace [TopologicalSpa
         ((R g).val.trace, fun x : (η : Set.Ioi (0 : ℝ)) × Fin (s η) ↦ (r x g).val.trace) ∈ N := by
   -- Along `F g` the first components have a limit `T g`. The approximation passes to the limit,
   -- so `T` is continuous and obeys the trace identities: it is a trace.
-  have fst_cauchy (g : G) : Cauchy ((F g).map fun p : N ↦ p.val.fst) := by
-    -- For each `η` the approximating sums converge along `F g`: their differences tend to `0`.
-    -- A uniform limit of such families is again Cauchy.
-    have sum_diff (η : Set.Ioi (0 : ℝ)) :
-        Tendsto (fun q : N × N ↦
-            ∑ i, c η i * q.fst.val.snd ⟨η, i⟩ - ∑ i, c η i * q.snd.val.snd ⟨η, i⟩)
-          (F g ×ˢ F g) (nhds 0) :=
-      ((cauchy_map_iff_tendsto (F g) _).mp
-        (tendsto_finsetSum _ fun i _ ↦ (h_tendsto g _).const_mul _).cauchy_map).right
-    refine (cauchy_map_iff_tendsto (F g) fun p : N ↦ p.val.fst).mpr ⟨map_neBot, ?_⟩
-    exact ((h_apx.tendstoUniformly.comp Prod.fst).sub
-      (h_apx.tendstoUniformly.comp Prod.snd)).tendsto_of_eventually_tendsto
-        (.of_forall sum_diff) tendsto_const_nhds
   have h_lim (g : G) : ∃ t : K, (F g).Tendsto (fun p : N ↦ p.val.fst) (nhds t) :=
-    (hL _ (fst_cauchy g) (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
+    (hL _ (cauchy_map_fst_of_tendsto h_apx (F g) (h_tendsto g))
+      (tendsto_principal.mpr (h_mem g))).imp fun _ ht ↦ ht.2
   choose T hT using h_lim
   -- The limit system at `g`, as a point of the closed monoid `N`.
   let point (g : G) : N := ⟨(T g, fun x ↦ (r x g).val.trace), h_apx.isClosed_carrier.mem_of_tendsto

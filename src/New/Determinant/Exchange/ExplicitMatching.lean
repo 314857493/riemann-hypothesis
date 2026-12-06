@@ -86,7 +86,7 @@ namespace New.Rows
 
 open NumberField Finset Matrix MvPolynomial Sum Fock Fintype Function Real ComplexOrder
 
-variable {E n m a b p l : Type} [Field E] [NumberField E] [Fintype n] [DecidableEq n] [Fintype m]
+variable {E n m a b p l : Type} [Field E] [Fintype n] [DecidableEq n] [Fintype m]
   [DecidableEq m] [Fintype a] [DecidableEq a] [Fintype b] [Fintype p] [DecidableEq p] [Fintype l]
   [DecidableEq l]
 
@@ -106,21 +106,18 @@ def posBlockEmb : GInf E (1 : m → ℤˣ) →* GInf E (blockSigns j) :=
 
 attribute [simp] val_posBlockEmb_apply_coe
 
-omit [NumberField E] in
 /-- At each place, the inverse of the image of `k` has the matrix of the image of `k⁻¹`. -/
 lemma coe_inv_posBlockEmb (τ : InfinitePlace E) (k : GInf E (1 : m → ℤˣ)) :
     (((posBlockEmb j k τ)⁻¹ : U (signMatrix (blockSigns j))) : Matrix n n ℂ) =
       (posBlockEmb j k⁻¹ τ : Matrix n n ℂ) := by
   simp
 
-omit [NumberField E] in
 /-- At each place, the image of `k` lies in `blockDiagAlg (blockSigns j)`, the algebra of matrices
 that commute with the diagonal matrix of the signs, that is, are block diagonal for them. -/
 lemma posBlockEmb_mem_blockDiagAlg (τ : InfinitePlace E) (k : GInf E (1 : m → ℤˣ)) :
     (posBlockEmb j k τ : Matrix n n ℂ) ∈ blockDiagAlg (blockSigns j) := by
   simp [mem_blockDiagAlg, reindex_equiv j]
 
-omit [NumberField E] in
 /-- At each place `τ`, the principal minor of `posBlockEmb j k τ` on the indices `i` with
 `blockSigns j i = 1` (the positive block) equals the determinant of `k τ`. -/
 lemma principalMinor_posBlockEmb_eq_det (τ : InfinitePlace E) (k : GInf E (1 : m → ℤˣ)) :
@@ -129,22 +126,24 @@ lemma principalMinor_posBlockEmb_eq_det (τ : InfinitePlace E) (k : GInf E (1 : 
   simp [← principalMinor_submatrix j, principalMinor_fromBlocks, principalMinor_of_forall,
     DiscreteSeries.principalMinor_of_forall_not]
 
-omit [NumberField E] in
 /-- At each place, the negative block of the image of `k` has determinant `1`. -/
 lemma principalMinor_posBlockEmb_eq_one (τ : InfinitePlace E) (k : GInf E (1 : m → ℤˣ)) :
     principalMinor (posBlockEmb j k τ) (fun i : n ↦ blockSigns j i = -1) = 1 := by
   simp [← principalMinor_submatrix j, principalMinor_fromBlocks, principalMinor_of_forall,
     DiscreteSeries.principalMinor_of_forall_not]
 
+lemma continuous_posBlockEmb : Continuous (posBlockEmb (E := E) j) := by
+  simp only [continuous_pi_iff, continuous_U_iff_matrix, val_posBlockEmb_apply_coe]
+  fun_prop
+
+section
+
+variable [NumberField E]
+
 omit [DecidableEq p] [DecidableEq l] in
 @[simp↓]
 lemma card_neg_blockSigns : card {i : b // blockSigns f i = -1} = card l := by
   simp [Fintype.card_subtype, card_filter, reindex_equiv f, -sum_boole]
-
-omit [NumberField E] in
-lemma continuous_posBlockEmb : Continuous (posBlockEmb (E := E) j) := by
-  simp only [continuous_pi_iff, continuous_U_iff_matrix, val_posBlockEmb_apply_coe]
-  fun_prop
 
 /-- The polynomial `∏_τ det (y⁻_τ) ^ (card (ι τ) + card n - 2 * card l) ∏_{τ, k} det (η_{τ k} y_τ)`,
 where `y⁻_τ` is the `l × l` block of variables with both signs negative and `y_τ` the `m × p` block
@@ -249,6 +248,8 @@ lemma realPairWeil_matchedPoly [DecidableEq b] {γ : InfinitePlace E → ℤ}
   · rw [sum_comm]
     simp only [Matrix.mul_apply, of_apply, transpose_apply, C_mul', sum_smul]
 
+end
+
 /-- The standard frame `(1 0)` for `m ≃ p ⊕ a`: the `p × m` matrix whose row `k` is the standard
 basis vector at `e (inl k)`. -/
 def standardFrame : Matrix p m ℂ := (1 : Matrix m m ℂ).submatrix (e ∘ inl) id
@@ -259,13 +260,13 @@ entries `z⁻¹ ^ 2` on `p` and `z⁻¹` on `a`, for `m ≃ p ⊕ a`. -/
 def frameTorus (z : Circle) : GInf E (1 : m → ℤˣ) :=
   fun _ : InfinitePlace E ↦ diagTorus 1 fun i : m ↦ z⁻¹ ^ (if (e.symm i).isLeft then 2 else 1)
 
-omit [NumberField E] [DecidableEq a] [DecidableEq p] in
+omit [DecidableEq a] [DecidableEq p] in
 /-- At each place, `frameTorus E e z` has determinant `z⁻¹ ^ (2 * card p + card a)`. -/
 lemma det_frameTorus (z : Circle) (τ : InfinitePlace E) :
     (frameTorus E e z τ : Matrix m m ℂ).det = ((z⁻¹ : Circle) : ℂ) ^ (2 * card p + card a) := by
   simp [frameTorus, diagTorus, reindex_equiv e, pow_add, pow_mul]
 
-omit [NumberField E] [Fintype m] in
+omit [Fintype m] in
 /-- For the standard frame `(1 0)`, the stacked determinant at `τ` is the minor of the variables in
 the columns `e ∘ inr`. -/
 lemma stackedDet_standardFrame (τ : InfinitePlace E) :
@@ -275,6 +276,8 @@ lemma stackedDet_standardFrame (τ : InfinitePlace E) :
     rintro (i | i) (k | k) <;> simp [standardFrame, Matrix.one_apply, apply_ite C]
   · simp [variableMinor]
 
+omit [DecidableEq p] in
+variable [NumberField E] in
 /-- The determinant-normalized circle action on a polynomial Fock vector fixes the variables in
 the columns `j ∘ inl ∘ e ∘ inr` and multiplies every other variable by `z`. -/
 private lemma frameTorus_polyVector_eq {γ : InfinitePlace E → ℤ}
@@ -285,6 +288,7 @@ private lemma frameTorus_polyVector_eq {γ : InfinitePlace E → ℤ}
         (polyVector _ P) =
       polyVector _ (aeval (fun (τ, i, k) ↦
         (z : ℂ) ^ extend (j ∘ inl ∘ e ∘ inr) 0 1 k • X (R := ℂ) (τ, i, k)) P) := by
+  classical
   simp [hγ, principalMinor_of_forall, DiscreteSeries.principalMinor_of_forall_not,
     ↓coe_inv_posBlockEmb, ↓posBlockEmb_mem_blockDiagAlg, ↓principalMinor_posBlockEmb_eq_det,
     ↓principalMinor_posBlockEmb_eq_one, ↓realPairWeil_polyVector, ↓prod_pair,
@@ -296,6 +300,8 @@ private lemma frameTorus_polyVector_eq {γ : InfinitePlace E → ℤ}
     Pi.isUnit_iff, sq, ↓_root_.funext_iff, ↓diagTorus, ↓diagonal_apply, Matrix.one_apply]
 
 end Blocks
+
+variable [NumberField E]
 
 /-- Given bijections `j : m ⊕ l ≃ n` and `e : p ⊕ a ≃ m`, finite index types `ι τ` at each infinite
 place `τ` of `E`, `γ τ = card l - card (ι τ)`, and a polynomial
@@ -417,7 +423,7 @@ lemma exists_mul_eq_circle_mean (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
   obtain ⟨κ, hκ⟩ := exists_mul_eq_circle_mean_polyVector j e hγ P
   exact ⟨κ, funext fun ⟨ℓ, hℓ⟩ ↦ hκ ℓ hℓ⟩
 
-omit [NumberField E] in
+omit [NumberField E] [DecidableEq m] in
 /-- At each point `x` there are an `m × p` matrix `Y` and a number `d` with
 `det (ξ; x τ) = d * det (ξ * Y)` for all `p × m` matrices `ξ`; here `ξ` is stacked over `x τ`, with
 columns ordered by `e`. -/
@@ -425,6 +431,7 @@ lemma exists_eval_stackedDet_eq (e : p ⊕ a ≃ m) (τ : InfinitePlace E)
     (x : InfinitePlace E × a × m → ℂ) :
     ∃ (Y : m → p → ℂ) (d : ℂ), ∀ ξ : Matrix p m ℂ,
       (stackedDet τ ξ e).eval x = d * (ξ * of Y).det := by
+  let : DecidableEq m := Classical.decEq m
   obtain ⟨Z, d, hZ⟩ := exists_det_fromCols_eq_mul_det e.symm fun i k ↦ x (τ, k, i)
   refine ⟨of.symm Zᵀ, d, fun ξ ↦ ?_⟩
   have h_eval : (stackedDet τ ξ e).eval x =
@@ -472,6 +479,7 @@ lemma exists_stackedDetProd_eq_sum_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ 
   · -- `matchedPoly f j` is a fixed polynomial times the product for the matrices of variables.
     simp only [matchedPoly, hc, Finsupp.mul_sum, mul_smul_comm]
 
+omit [DecidableEq m] in
 /-- Let `a` be non-empty, fix `f : p ⊕ l ≃ b`, `j : m ⊕ l ≃ n`, which give signs `+1` on `p`, `m`
 and `-1` on `l` (`blockSigns`), and `e : p ⊕ a ≃ m`, and let `γ τ = card l - card (ι τ)`.
 
@@ -500,6 +508,7 @@ lemma exists_mul_apply_eq_apply_matchedPoly (f : p ⊕ l ≃ b) (j : m ⊕ l ≃
         ℓ x v = ℓ' Q) →
       ∀ η : (τ : InfinitePlace E) → ι τ → Matrix p m ℂ,
         κ * ℓ 1 (posFockVector j (stackedDetProd e η)) = ℓ' (matchedPoly (ι := ι) f j η) := by
+  let : DecidableEq m := Classical.decEq m
   -- Take `Q₀ = matchedPoly η` for the standard frame `η`. On functionals invariant under the second
   -- group, the circle mean of `Ω v` is a multiple `κ` of the value at `stackedDetProd η`. This
   -- gives the identity for the unitary translates of `η`, and polarisation
@@ -602,9 +611,8 @@ lemma exists_linearMap_eq_integral_modKernel {s : b → ℤˣ} {t : n → ℤˣ}
       ∀ Q : MvPolynomial (InfinitePlace E × n × b) ℂ,
         ℓ Q = ∫ x : G E s, modKernel S T α β 𝔪 Ψ Q x g ∂S.quotMeasure := by
   -- `Ψ` lives on left invertible matrices, so the kernels are rapidly decreasing, hence integrable.
-  have hΨ (y : Matrix n b 𝔪.ResidueRing) (hy : Ψ y ≠ 0) : HasLeftInv y := by
-    obtain ⟨k, -, rfl⟩ := h_matched.supp_right y hy -- `y` is the matrix of first columns of `k`
-    exact ⟨invFirstRows σ k, invFirstRows_mul_firstCols σ k⟩
+  have hΨ (y : Matrix n b 𝔪.ResidueRing) (hy : Ψ y ≠ 0) : HasLeftInv y :=
+    (h_matched.isPrimitiveMatrix_of_apply_ne_zero y hy).hasLeftInv
   have h_int (Q : MvPolynomial (InfinitePlace E × n × b) ℂ) :
       Integrable (fun x : G E s ↦ modKernelBilin S T α β 𝔪 x g Ψ Q) S.quotMeasure :=
     (isRapid_modKernel S T α β h𝔪 hΨ Q g).integrable (by fun_prop [modKernel])
@@ -613,7 +621,7 @@ lemma exists_linearMap_eq_integral_modKernel {s : b → ℤˣ} {t : n → ℤˣ}
            map_smul' c Q := by simp [integral_const_mul] },
     fun Q ↦ rfl⟩ -- by definition of `modKernelBilin`
 
-omit [DecidableEq b] in
+omit [DecidableEq b] [Fintype b] [Fintype m] [DecidableEq l] in
 /-- Let `W` have `card l` negative signs and let `I_a` be the positive definite standard space
 `stdSpace E a`. Let the character `α` be tame for `(𝔪, χ)` of weight `card l - card (ι τ)`. Let `Φ`
 have a matched function `Ψ` for `χ⁻¹` (`AreMatched`): for invertible `k` modulo `𝔪` they vanish off
@@ -636,6 +644,7 @@ lemma integral_modKernel_stackedDetProd (j : m ⊕ l ≃ n) (W : Space E n (bloc
       stdClassSum (stdLevel E a) fun h : Gf E a ↦
         modKernelStdSpace W α 1 𝔪 Φ (renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)) g h := by
   classical
+  let : Fintype m := Fintype.ofEquiv (p ⊕ a) e
   set Q : MvPolynomial (InfinitePlace E × a × n) ℂ :=
     renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)
   set K : G E (1 : a → ℤˣ) → ℂ := modKernel W (stdSpace E a) α 1 𝔪 Φ Q g with hK
@@ -732,6 +741,34 @@ lemma exists_stdClassSum_eq_of_exchange (f : p ⊕ l ≃ b) (V' : Space E b (blo
   rw [hL, Prod.mk_one_one, mul_one] at h_match
   exact h_match
 
+/-- Untwisting an exchange identity by a character `α`: if `c'` times the class sum for
+`modKernelStdSpace W (μ * α) 1` equals `c` times the integral for `modKernel V' W (μ * α) (μ * α)`,
+then twisting the character `μ` by `α` pulls out `α (det h)` on the left and `α (det g) / α (det x)`
+on the right. -/
+private lemma stdClassSum_mul_det_eq_mul_integral_modKernel {s : n → ℤˣ} {s' : b → ℤˣ}
+    (W : Space E n s) (V' : Space E b s') (μ α : AutChar E) (𝔪 : Modulus E) (c' c : ℂ)
+    (Φ : Matrix a n 𝔪.ResidueRing → ℂ) (Ψ : Matrix n b 𝔪.ResidueRing → ℂ)
+    (P : MvPolynomial (InfinitePlace E × a × n) ℂ) (Q : MvPolynomial (InfinitePlace E × n × b) ℂ)
+    (g : G E s)
+    (h_eq : c' * stdClassSum (stdLevel E a) (fun h : Gf E a ↦
+        modKernelStdSpace W (μ * α) 1 𝔪 Φ P g h) =
+      c * ∫ x : G E s', modKernel V' W (μ * α) (μ * α) 𝔪 Ψ Q x g ∂V'.quotMeasure) :
+    c' * stdClassSum (stdLevel E a) (fun h : Gf E a ↦
+        α.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W μ 1 𝔪 Φ P g h) =
+      c * α.val g.det *
+        ∫ x : G E s', (α.val x.det : ℂ)⁻¹ * modKernel V' W μ μ 𝔪 Ψ Q x g ∂V'.quotMeasure := by
+  -- Twisting the characters by `α` multiplies the kernels by values of `α`.
+  have h_left (h : Gf E a) :
+      α.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W μ 1 𝔪 Φ P g h =
+        modKernelStdSpace W (μ * α) 1 𝔪 Φ P g h := by
+    simpa using (modKernel_twist W (stdSpace E a) μ 1 𝔪 α 1 Φ P g (1, h)).symm
+  have h_right (x : G E s') :
+      α.val g.det * ((α.val x.det : ℂ)⁻¹ * modKernel V' W μ μ 𝔪 Ψ Q x g) =
+        modKernel V' W (μ * α) (μ * α) 𝔪 Ψ Q x g := by
+    rw [modKernel_twist, div_eq_mul_inv, mul_assoc]
+  rw [mul_assoc c, ← integral_const_mul]
+  simpa only [h_left, h_right] using h_eq
+
 /-- Explicit exchange of theta kernels. Index types stand for their cardinalities. Let `W` of rank
 `n` and `V'` of rank `b` both have `l` negative signs (`j : m ⊕ l ≃ n` and `f : p ⊕ l ≃ b` split
 their bases by sign), let `I_a` be the positive definite standard space, and let `n = b + a` (by
@@ -816,18 +853,9 @@ theorem exists_stdClassSum_eq_mul_integral_modKernel (j : m ⊕ l ≃ n) (W : Sp
         c * ∫ x : G E (blockSigns f), modKernel V' W γ γ 𝔪 Ψ Q₀ x y ∂V'.quotMeasure := by
     simpa only [h_rank, modKernel] using hc 1 γ h_split Φ Ψ h_matched y
   -- Twisting the standard characters by `α` multiplies the kernels by values of `α`.
-  have h_left (Q : MvPolynomial (InfinitePlace E × a × n) ℂ) (h : Gf E a) :
-      α.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W (upsilonU1 ^ card l) 1 𝔪 Φ Q g h =
-        modKernelStdSpace W γ 1 𝔪 Φ Q g h := by
-    simpa using (modKernel_twist W (stdSpace E a) (upsilonU1 ^ card l) 1 𝔪 α 1 Φ Q g (1, h)).symm
-  have h_right (Q : MvPolynomial (InfinitePlace E × n × b) ℂ) (x : G E (blockSigns f)) :
-      α.val g.det * ((α.val x.det : ℂ)⁻¹ *
-          modKernel V' W (upsilonU1 ^ card l) (upsilonU1 ^ card l) 𝔪 Ψ Q x g) =
-        modKernel V' W γ γ 𝔪 Ψ Q x g := by
-    rw [modKernel_twist, div_eq_mul_inv, mul_assoc]
-  rw [mul_assoc c, ← integral_const_mul]
-  simp only [h_left, h_right]
-  exact hc' h_tame h_matched c h_exchange η g
+  exact stdClassSum_mul_det_eq_mul_integral_modKernel W V' (upsilonU1 ^ card l) α 𝔪 c' c Φ Ψ
+    (renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)) (matchedPoly f j η) g
+    (hc' h_tame h_matched c h_exchange η g)
 
 /-- Index types stand for their cardinalities. Let `W` of rank `n` and `V'` of rank `b` both have
 `l` negative signs, let `I_a` be the positive definite standard space, and let `n = b + a` (by `σ`),
@@ -902,15 +930,10 @@ lemma exists_mul_stdClassSum_eq_integral_modKernel {s : n → ℤˣ} (W : Space 
     simp [div_eq_inv_mul, mul_assoc]
   simp only [h_left, h_right, ← mul_classSum, integral_const_mul]
   -- By `hc₀` the class sum, times `c'`, is `c₀ α₀ (det g)` times the integral, and `c₀` cancels.
-  calc
-    _ = (β.val g.det : ℂ)⁻¹ / c₀ * (c' * classSum (stdSpace E a).Γf (stdLevel E a) fun h : Gf E a ↦
-          α₀.val (detFin (1 : a → ℤˣ) h) * modKernelStdSpace W (upsilonU1 ^ card l) 1 𝔪 Φ
-            (renameRowsCols id (j ∘ Sum.inl) (stackedDetProd e η)) g h) := by ring
-    _ = (β.val g.det : ℂ)⁻¹ / c₀ * (c₀ * α₀.val g.det * ∫ x : G E (blockSigns f),
-          (α₀.val x.det : ℂ)⁻¹ * modKernel V' W (upsilonU1 ^ card l) (upsilonU1 ^ card l) 𝔪 Ψ
-            (matchedPoly f j η) x g ∂V'.quotMeasure) := by rw [hc₀ η g Φ Ψ h_matched]
-    _ = _ := by field_simp
+  rw [mul_left_comm, div_mul_eq_mul_div, hc₀ η g Φ Ψ h_matched, mul_assoc c₀,
+    mul_div_cancel_left₀ _ hc₀_ne, mul_assoc]
 
+omit [Fintype b] [DecidableEq b] in
 /-- Let `b` be empty, so that `σ` identifies `a` with `n`. The functions `χ ∘ det` on `a × n`
 matrices and `1` on `n × b` matrices are matched functions for `χ⁻¹` (`AreMatched`): they live on
 the rows of the inverses and on the columns of invertible matrices, with values differing by `χ⁻¹`
@@ -918,6 +941,7 @@ of the determinant. -/
 lemma areMatched_det_one [IsEmpty b] (σ : b ⊕ a ≃ n) {R : Type} [CommRing R] (χ : MulChar R ℂ) :
     AreMatched ⊤ σ χ⁻¹ (fun x : Matrix a n R ↦ χ (x.submatrix id (σ ∘ Sum.inr)).det)
       (1 : Matrix n b R → ℂ) := by
+  let : Fintype b := Fintype.ofIsEmpty
   -- These are the matched functions of `areMatched_block` for the constant function `1`.
   have h_row : (fun x : Matrix a n R ↦ χ (x.submatrix id (σ ∘ Sum.inr)).det) =
       blockRowDatum σ χ⁻¹ 1 := by

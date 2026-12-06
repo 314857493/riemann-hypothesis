@@ -2,7 +2,7 @@ module
 
 public import Aesop.BuiltinRules
 import Mathlib.LinearAlgebra.Matrix.Module
-import Mathlib.NumberTheory.SumFourSquares
+import TauCeti.LinearAlgebra.FiniteBilinearModule.GaussSum.QuadraticExp
 import Mathlib.Topology.UniformSpace.Uniformizable
 public import Lib.Shimura.ComplexTheta.DimensionFormula
 import Lib.General.Analysis.GaussianIntegral
@@ -157,7 +157,7 @@ lemma riemannForm_apply_beta_eq_sub (h : IsHermitianAction L B F β) (u w : V) :
 
 /-- For hermitian data `h`, the canonical multiplier of `F β` (`h.multiplier`) and `B` are
 Appell–Humbert data (`New.IsAppellHumbert`). -/
-lemma isAppellHumbert (h : IsHermitianAction L B F β) : IsAppellHumbert B h.multiplier :=
+lemma isAppellHumbert : IsAppellHumbert B h.multiplier :=
   isAppellHumbert_canonicalMultiplier h.riemannForm_apply_beta_eq_sub
     (fun x y ↦ by rw [h.conj_symm x y, conj_re])
     (fun u hu w hw ↦ h.riemannForm_integral _ (h.map_mem β u hu) _ hw)
@@ -174,15 +174,14 @@ lemma riemannPhase_eq_one (h : IsHermitianAction L B F β) {a : R} (hx : x ∈ B
 
 /-- For `u, w ∈ L` the normalised translations by `u` and `w` compose to that by `u + w`: on `L`
 the phase in their composition law is `1`. -/
-lemma normShift_normShift_of_mem (h : IsHermitianAction L B F β) {u w : V} (hu : u ∈ L)
-    (hw : w ∈ L) (g : V → ℂ) : h.normShift u (h.normShift w g) = h.normShift (u + w) g := by
+lemma normShift_normShift_of_mem {u w : V} (hu : u ∈ L) (hw : w ∈ L) (g : V → ℂ) :
+    h.normShift u (h.normShift w g) = h.normShift (u + w) g := by
   rw [h.isAppellHumbert.normalizedShift_normalizedShift h.riemannForm_apply_beta_eq_sub,
     h.riemannPhase_eq_one (h.riemannForm_integral u hu) (h.map_mem _ w hw), one_smul]
 
 /-- Let `f` be fixed by the normalised translations by `a l`, `l ∈ L`. For `z ∈ a⁻¹ L`, the chosen
 representative of the class of `z` in `a⁻¹ L / L` gives the same translate of `f` as `z`. -/
-lemma normShift_map_out (h : IsHermitianAction L B F β) {a : R}
-    (hf : ∀ l ∈ L, h.normShift (F a l) f = f) (z : divLattice L F a) :
+lemma normShift_map_out {a : R} (hf : ∀ l ∈ L, h.normShift (F a l) f = f) (z : divLattice L F a) :
     h.normShift (F a ((z : h.MulKernel a).out : V)) f = h.normShift (F a (z : V)) f := by
   -- the representative is `z + l` with `l ∈ L`, and the translation by `a l` fixes `f`
   obtain ⟨l, hl⟩ : ∃ l : L.toAddSubgroup.addSubgroupOf (divLattice L F a),
@@ -194,8 +193,7 @@ lemma normShift_map_out (h : IsHermitianAction L B F β) {a : R}
 
 /-- The canonical multiplier written with `B` and `F (star β)`, without the Riemann form: it equals
 `exp (B x (F (star β) x) - B x x / 2)`. -/
-lemma multiplier_eq_exp (h : IsHermitianAction L B F β) :
-    h.multiplier x = exp (B x (F (star β) x) - B x x / 2) := by
+lemma multiplier_eq_exp : h.multiplier x = exp (B x (F (star β) x) - B x x / 2) := by
   grind [canonicalMultiplier, h.isAppellHumbert.sub_eq_riemannForm, h.star_eq_one_sub, h.adjoint]
 
 /-- Hermitian data stay hermitian data when `B` is multiplied by a positive integer `m`. -/
@@ -277,39 +275,15 @@ lemma sum_conj_pow_four_eq_sum_pow_four [IsFullRankLattice L] [IsDomain R] [Modu
     {κ r : R} [NeZero κ] (q : h.MulKernel κ → ℂ)
     (hq : ∀ x : divLattice L F κ, q x = exp (B x (F r x))) :
     (∑ z : h.MulKernel κ, conj (q z)) ^ 4 = (∑ z : h.MulKernel κ, q z) ^ 4 := by
-  -- With `N` the order of the group, `q z ^ N ^ 2 = 1`, so `conj (q z) = q z ^ (N ^ 2 - 1)`. Write
-  -- `N ^ 2 - 1` as a sum of four squares; the quaternion matrix `M` with `M Mᵀ = N ^ 2 - 1`
-  -- permutes the quadruples `p`, and it turns the product of the `q (p i)` into its
-  -- `(N ^ 2 - 1)`-th power.
-  set N : ℕ := card (h.MulKernel κ) with hN
-  have q_pow (z : h.MulKernel κ) : q z ^ N ^ 2 = 1 := by
-    obtain ⟨x, rfl⟩ := mk_surjective z
-    -- Both `N • x` and `0` are lifts of `0`.
-    have h_one : exp (B (N • x) (F r (N • x))) = 1 := by
-      simpa [hN, hq, ← mk_zero] using (hq (N • x)).symm
-    simpa [hq, sq, ← exp_nsmul, pow_mul] using h_one
-  have q_conj (z : h.MulKernel κ) : conj (q z) = q z ^ (N ^ 2 - 1) := by
-    -- `q z` is a root of unity, so its conjugate is its inverse `q z ^ (N ^ 2 - 1)`
-    have h_mul : q z ^ (N ^ 2 - 1) * q z = 1 := by simpa [pow_sub_one_mul, hN] using q_pow z
-    rw [← inv_eq_conj (norm_eq_one_of_pow_eq_one (q_pow z) (by simp [hN])),
-      inv_eq_of_mul_eq_one_left h_mul]
-  obtain ⟨a, b, c, d, h_sq⟩ := (N ^ 2 - 1).sum_four_squares
-  let M : Matrix (Fin 4) (Fin 4) ℤ := !![(a : ℤ), b, c, d; -b, a, -d, c; -c, d, a, -b; -d, -c, b, a]
-  -- On a group killed by `N`, `M Mᵀ = N ^ 2 - 1` acts as `-1`, so `-Mᵀ` is a right inverse of `M`.
-  have M_surj : Function.Surjective fun p : Fin 4 → h.MulKernel κ ↦ M • p := by
-    refine fun p ↦ ⟨-Mᵀ • p, funext fun j ↦ ?_⟩
-    calc (M • -Mᵀ • p) j = (a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2) • -p j := by
-          fin_cases j <;> simp [M, Fin.sum_univ_four] <;> module
-      -- `↓`: rewrite by `h_sq` before simp takes the sum of squares apart
-      _ = p j := by simp [↓h_sq, hN, sq, sub_nsmul, NeZero.one_le, mul_smul]
-  have prod_M (p : Fin 4 → h.MulKernel κ) : ∏ i, q (p i) ^ (N ^ 2 - 1) = ∏ i, q ((M • p) i) := by
-    obtain ⟨y, rfl⟩ := mk_surjective.comp_left p
-    -- Expand both exponents; since `Mᵀ M = N ^ 2 - 1` as well, the mixed terms cancel.
-    simp [← mk_zsmul, ← mk_add, hq, ← h_sq, ← Complex.exp_nsmul, ← exp_sum, M, Fin.sum_univ_four]
-    grind
-  simp only [q_conj, sum_pow, prod_M]
-  exact Finset.sum_bijective (fun p ↦ M • p) (Finite.surjective_iff_bijective.mp M_surj)
-    (by simp) (by simp)
+  let ψ : divLattice L F κ →+ divLattice L F κ →+ ℂ :=
+    { toFun x :=
+        { toFun y := B x (F r y)
+          map_zero' := by simp
+          map_add' y₁ y₂ := by simp }
+      map_zero' := by ext y; simp
+      map_add' x₁ x₂ := by ext y; simp }
+  simp only [← finsum_eq_sum_of_fintype]
+  exact (TauCeti.finsum_pow_four_eq_finsum_conj_pow_four_of_eq_exp_diagonal (ψ := ψ) hq).symm
 
 include h
 

@@ -14,8 +14,11 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Linter.Style
 import Mathlib.Topology.Separation.CompletelyRegular
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Topology.Algebra.Group.Units
+import TauCeti.LinearAlgebra.Complex.Module
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Congruence
 public import Lib.General.LinearAlgebra.HermitianMatrices
 public import Lib.General.Measure.HaarNormalisation
 
@@ -70,8 +73,11 @@ section SkewCoordinates
 
 open Matrix LinearMap Algebra Fintype IsHermitianInvolution Topology
 
-variable {n : Type _} [Fintype n] [DecidableEq n] {J x : Matrix n n ℂ} [IsHermitianInvolution J]
-  (y : Matrix n n ℝ)
+variable {n : Type _} [DecidableEq n] {J x : Matrix n n ℂ} (y : Matrix n n ℝ)
+
+section
+
+variable [Fintype n] [IsHermitianInvolution J]
 
 /-- For complex square matrices P of size m and Q of size n, the real-linear map X ↦ PXQ on
 complex m×n matrices has determinant |det P|^(2n)·|det Q|^(2m). -/
@@ -104,9 +110,7 @@ theorem continuous_U_iff_matrix {X : Type*} [TopologicalSpace X] {f : X → U J}
     Continuous f ↔ Continuous fun x : X ↦ (f x : Matrix n n ℂ) :=
   isClosedEmbedding_U.continuous_iff
 
-section
-
-omit [Fintype n]
+end
 
 /-- `skewCoords` reads the real coordinates y back from the skew-hermitian matrix `skewOfReal y`. -/
 @[simp]
@@ -143,8 +147,6 @@ lemma skewOfReal_skewCoords (hx : xᴴ = -x) : skewOfReal (skewCoords x) = x := 
       simpa [skewCoords, skewOfReal, Complex.ext_iff, hab, hab.symm]
     rw [h_re, h_im, ← sub_div, ← add_div, div_div, div_div, Real.mul_self_sqrt zero_le_two]
     constructor <;> ring
-
-end
 
 end SkewCoordinates
 
@@ -191,6 +193,24 @@ theorem conjTranspose_logDerivU (h_diff : DifferentiableAtU Φ p) (v : V) :
 
 /-! ### Determinants -/
 
+/-- On skew-hermitian matrices the congruence `X ↦ Cᴴ * X * C` has real determinant
+`‖det C‖ ^ (2 * card ι)` in the coordinates of `skewOfReal`. -/
+theorem det_skew_congruence {ι : Type*} [Fintype ι] [DecidableEq ι] (C : Matrix ι ι ℂ) :
+    (skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := ι)).det = ‖C.det‖ ^ (2 * card ι) := by
+  let coords : skewAdjoint.submodule ℝ (Matrix ι ι ℂ) ≃ₗ[ℝ] Matrix ι ι ℝ :=
+    .ofLinearMap (skewCoords.domRestrict _)
+      (skewOfReal.codRestrict _ fun y ↦ conjTranspose_skewOfReal y)
+      (LinearMap.ext fun y ↦ skewCoords_skewOfReal y)
+      (LinearMap.ext fun s ↦ Subtype.ext (skewOfReal_skewCoords s.property))
+  -- In these coordinates the action is the congruence by `Cᴴ` on the skew-adjoint submodule.
+  have h_congr : skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal =
+      coords.toLinearMap ∘ₗ Matrix.skewAdjointConjugate ℝ Cᴴ ∘ₗ coords.symm.toLinearMap :=
+    LinearMap.ext fun y ↦ by simp [coords, Matrix.mul_assoc, LinearMap.codRestrict]
+  rw [h_congr, LinearMap.det_conj _ coords,
+    Matrix.det_skewAdjointConjugate Complex.mem_range_algebraMap_of_isSelfAdjoint
+      Complex.val_mk0_I_mem_skewAdjoint]
+  simp [Algebra.norm_complex_apply, Complex.normSq_eq_norm_sq, pow_mul]
+
 /-- Read real `n × n` matrices as skew-hermitian ones through `New.skewOfReal` and
 `New.skewCoords`. Let `e` identify them with `V`, and let `L` be a linear map from `V` to them.
 Following `L` by the congruence `S ↦ Cᴴ * S * C` multiplies `|det (e ∘ L)|` by `‖det C‖ ^ (2 n)`. -/
@@ -198,35 +218,12 @@ theorem abs_det_skew_congruence (e : Matrix n n ℝ ≃ₗ[ℝ] V) (C : Matrix n
     (L : V →ₗ[ℝ] Matrix n n ℝ) :
     |(e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal (n := n) ∘ₗ L).det| =
       ‖C.det‖ ^ (2 * card n) * |(e.toLinearMap ∘ₗ L).det| := by
-  -- `T` is the congruence on skew-hermitian matrices. Every matrix is `s + I • s'` with `s`, `s'`
-  -- skew-hermitian, so `X ↦ Cᴴ * X * C` is conjugate to `T × T` and its determinant is `det T ^ 2`.
-  set T : End ℝ (Matrix n n ℝ) := skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
-  have h_inj : Function.Injective ((skewOfReal (n := n)).coprod (I • skewOfReal)) := by
-    refine (injective_iff_map_eq_zero _).2 fun ⟨s, s'⟩ hs ↦ ?_
-    replace hs : skewOfReal s + I • skewOfReal s' = 0 := by simpa using hs
-    have hs_star : -skewOfReal s + I • skewOfReal s' = 0 := by
-      simpa using congrArg conjTranspose hs
-    have hs_zero : skewOfReal s = 0 := by
-      linear_combination (norm := module) (2⁻¹ : ℂ) • hs - (2⁻¹ : ℂ) • hs_star
-    have hs'_zero : skewOfReal s' = 0 := by simpa [hs_zero] using hs
-    exact Prod.ext (by simpa using congrArg skewCoords hs_zero)
-      (by simpa using congrArg skewCoords hs'_zero)
-  let φ : (Matrix n n ℝ × Matrix n n ℝ) ≃ₗ[ℝ] Matrix n n ℂ :=
-    linearEquivOfInjective _ h_inj (by simp +arith [finrank_matrix])
-  set M : End ℝ (Matrix n n ℂ) := mulRightLinearMap n ℝ C ∘ₗ mulLeftLinearMap n ℝ Cᴴ
-  have h_conj : φ.toLinearMap ∘ₗ T.prodMap T ∘ₗ φ.symm.toLinearMap = M := by
-    rw [← LinearMap.comp_assoc, LinearEquiv.comp_toLinearMap_symm_eq]
-    simp [φ, T, M, skewOfReal_skewCoords, mul_add, conjTranspose_skewOfReal, mul_assoc, add_mul,
-      DFunLike.ext_iff]
-  -- `X ↦ Cᴴ * X * C` has real determinant `‖det Cᴴ‖ ^ (2 n) * ‖det C‖ ^ (2 n)`.
-  have h_det_sq : T.det * T.det = (‖C.det‖ ^ (2 * card n)) ^ 2 := by
-    rw [← det_prodMap, ← LinearMap.det_conj _ φ, h_conj, det_mulLeft_mulRight_real Cᴴ C]
-    simp [pow_two]
+  let T := skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal
   have h_factor : e.toLinearMap ∘ₗ skewCoords ∘ₗ mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ L =
       (e.toLinearMap ∘ₗ T ∘ₗ e.symm.toLinearMap) * (e.toLinearMap ∘ₗ L) := by
     simp [T, DFunLike.ext_iff]
-  rw [h_factor, map_mul, abs_mul, LinearMap.det_conj T e, ← sqrt_mul_self_eq_abs, h_det_sq,
-    sqrt_sq (by positivity)]
+  rw [h_factor, map_mul, abs_mul, LinearMap.det_conj T e, det_skew_congruence]
+  simp
 
 /-- The determinant of a block lower triangular map `T` of `V × W` is the product of the
 determinants of its diagonal blocks: `A` gives the first component of `T (v, w)` from `v` alone,
@@ -336,32 +333,27 @@ variable {n : Type} [Fintype n] [DecidableEq n] (J J' : Matrix n n ℂ) [IsHermi
 real matrix y; the denominator in Cayley's chart. -/
 def cayleyDenom : Matrix n n ℂ := 1 - (2⁻¹ : ℂ) • (J⁻¹ * skewOfReal y)
 
-/-- The matrix 2 D⁻¹ - 1, D = `New.cayleyDenom` J y, preserves the form of the hermitian
-involution J, also where D is singular. -/
-theorem gram_two_smul_inv_cayleyDenom_sub_one :
+omit [IsHermitianInvolution J] in
+/-- For a hermitian matrix `J`, the matrix `2 D⁻¹ - 1` with `D = cayleyDenom J y` preserves `J`,
+including where `D` is singular. -/
+theorem gram_two_smul_inv_cayleyDenom_sub_one
+    (hJ : J.IsHermitian := by exact IsHermitianInvolution.isHermitian) :
     ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1)ᴴ * J * ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1) = J := by
-  -- If `D` is singular then `D⁻¹ = 0` and the matrix is `-1`. Otherwise `M = D⁻¹` satisfies
-  -- `Mᴴ J + J M = 2 Mᴴ J M`, because `J D + Dᴴ J = 2 J`.
-  set D : Matrix n n ℂ := cayleyDenom J y with hD
-  obtain ⟨-, h_inv⟩ | h_zero := D.nonsing_inv_cancel_or_zero
-  · have h_JD : J * D = J - (2⁻¹ : ℂ) • skewOfReal y := by
-      simp [hD, cayleyDenom, inv_eq_right_inv (IsHermitianInvolution.mul_self (J := J)),
-        Matrix.mul_sub, ← Matrix.mul_assoc, IsHermitianInvolution.mul_self]
-    have h_sum : J * D + Dᴴ * J = (2 : ℂ) • J := by
-      rw [show Dᴴ * J = (J * D)ᴴ by simp [isHermitian.eq], h_JD]
-      simp [isHermitian.eq]
-      module
-    have h_inv_sum : D⁻¹ᴴ * J + J * D⁻¹ = (2 : ℂ) • (D⁻¹ᴴ * J * D⁻¹) :=
-      calc
-        _ = D⁻¹ᴴ * J * (D * D⁻¹) + (D * D⁻¹)ᴴ * J * D⁻¹ := by simp [h_inv]
-        _ = D⁻¹ᴴ * (J * D + Dᴴ * J) * D⁻¹ := by simp [Matrix.mul_add, Matrix.add_mul, mul_assoc]
-        _ = _ := by simp [h_sum]
-    calc
-      _ = (2 : ℂ) • ((2 : ℂ) • (D⁻¹ᴴ * J * D⁻¹) - (D⁻¹ᴴ * J + J * D⁻¹)) + J := by
-        simp [Matrix.mul_sub, Matrix.sub_mul]
-        module
-      _ = J := by simp [h_inv_sum]
-  · simp [h_zero]
+  let X := J⁻¹ * (-((2 : ℂ)⁻¹ • skewOfReal y))
+  have hD : 1 + X = cayleyDenom J y := by simp [X, cayleyDenom, sub_eq_add_neg]
+  rw [← hD]
+  by_cases hu : IsUnit (1 + X)
+  · -- The Cayley transform of a skew-adjoint operator preserves the form.
+    have h_skew : star X * J + J * X = 0 := Matrix.star_inv_mul_mul_add hJ
+      (by simp [star_smul, Matrix.star_eq_conjTranspose])
+    have h_chart : TauCeti.cayleyCoord 1 X = (2 : ℂ) • (1 + X)⁻¹ - 1 := by
+      simpa only [mul_one, ← Matrix.nonsing_inv_eq_ringInverse, two_smul, two_mul] using
+        eq_sub_of_add_eq' (TauCeti.one_add_cayleyCoord hu)
+    rw [← h_chart]
+    exact Matrix.star_cayleyCoord_one_mul_mul_cayleyCoord_one h_skew hu
+  · -- At a singular denominator the project formula gives `-1`, which also preserves `J`.
+    rw [Matrix.nonsing_inv_apply_not_isUnit _ (mt (Matrix.isUnit_iff_isUnit_det _).mpr hu)]
+    simp
 
 attribute [local simp] cayleyDenom in
 /-- The Cayley chart. Put X = J⁻¹ (`New.skewOfReal` y) / 2, so that `New.cayleyDenom` J y = 1 - X.
@@ -371,7 +363,7 @@ U(J). Where 1 - X is singular, Mathlib's inverse is 0 and the value is -1. -/
 @[simps! -isSimp coe_val]
 def cayleyChart : U J :=
   U.of IsHermitianInvolution.isUnit ((2 : ℂ) • (cayleyDenom J y)⁻¹ - 1)
-    (by simpa using gram_two_smul_inv_cayleyDenom_sub_one J y)
+    (by simpa using gram_two_smul_inv_cayleyDenom_sub_one J y isHermitian)
 
 /-- The real number (|det J| · |det(1 − ½J⁻¹S)|²)^(−N), where S = `New.skewOfReal` y is the
 skew-hermitian matrix with coordinates y and N = card n. It is the Jacobian of the Cayley chart. -/
@@ -481,21 +473,23 @@ theorem cayleyChart_injOn :
 Cayley chart and the chart sends it to g. -/
 theorem cayleyChart_cayleyChartInv (g : U J) (h_unit : IsUnit ((g : Matrix n n ℂ) + 1)) :
     (cayleyDenom J (cayleyChartInv g)).det ≠ 0 ∧ cayleyChart J (cayleyChartInv g) = g := by
-  -- With `N = (g + 1)⁻¹`, the matrix `J (1 - 2 N)` is skew-hermitian because `g N = 1 - N` and `g`
-  -- preserves `J`. Hence `cayleyDenom J (cayleyChartInv g) = 2 N`, whose inverse is `(g + 1) / 2`.
+  -- With `N = (g + 1)⁻¹`, the Cayley coordinate identifies `J (1 - 2 N)` as skew-Hermitian.
+  -- The denominator is therefore `2 N`, whose inverse is `(g + 1) / 2`.
   set N : Matrix n n ℂ := ((g : Matrix n n ℂ) + 1)⁻¹
-  have h_det : ((g : Matrix n n ℂ) + 1).det ≠ 0 := by simpa [isUnit_iff_isUnit_det] using h_unit
-  have hgN : (g : Matrix n n ℂ) * N = 1 - N :=
-    eq_sub_of_add_eq (by simpa [N, Matrix.add_mul] using mul_nonsing_inv _ h_det.isUnit)
-  have h_sum : J * N + Nᴴ * J = J := by
-    have h_gram : (1 - N)ᴴ * J * (1 - N) = Nᴴ * J * N := by
-      simpa [hgN] using U.gram_invariant g N N
-    simp only [conjTranspose_sub, conjTranspose_one, Matrix.sub_mul, Matrix.mul_sub, one_mul,
-      mul_one] at h_gram
-    linear_combination (norm := abel1) -h_gram
+  have h_det := ((isUnit_iff_isUnit_det _).1 h_unit).ne_zero
+  let X := TauCeti.cayleyCoord 1 (g : Matrix n n ℂ)
+  have hX : X = (2 : ℂ) • N - 1 := by
+    simpa only [X, N, add_comm (1 : Matrix n n ℂ), mul_one,
+      ← Matrix.nonsing_inv_eq_ringInverse, two_smul, two_mul] using
+      eq_sub_of_add_eq' (TauCeti.one_add_cayleyCoord (j := 1)
+        (J := (g : Matrix n n ℂ)) (by rwa [add_comm]))
+  have h_adj : (J * X)ᴴ = -(J * X) := by
+    simpa [X, Matrix.star_eq_conjTranspose, conjTranspose_mul, isHermitian.eq] using
+      eq_neg_of_add_eq_zero_left (Matrix.star_cayleyCoord_one_mul_add_mul_cayleyCoord_one
+        (mem_unitaryGroupOf_iff.1 g.property))
   have h_skew : ((2 : ℂ) • (J * (1 - (2 : ℂ) • N)))ᴴ = -((2 : ℂ) • (J * (1 - (2 : ℂ) • N))) := by
-    simp [isHermitian.eq, Matrix.mul_sub, eq_sub_of_add_eq' h_sum]
-    module
+    rw [show 1 - (2 : ℂ) • N = -X by rw [hX, neg_sub]]
+    simp [h_adj]
   have h_denom : cayleyDenom J (cayleyChartInv g) = (2 : ℂ) • N := by
     simp [cayleyDenom, cayleyChartInv, skewOfReal_skewCoords h_skew, smul_smul, det_ne_zero, N]
   refine ⟨by simp [h_denom, N, h_det], Subtype.ext <| Units.ext ?_⟩
@@ -552,6 +546,46 @@ private lemma norm_det_pow_mul_abs_pow_eq_cayleyDensity {b : GL n ℂ} {ε : ℝ
     ring
   rw [pow_mul, pow_mul, ← mul_pow, h_base, inv_pow]
 
+/-- If `bᴴ (ε J) b = J'` and `Φ : V → U J'` equals `a · cayleyChart J (y q) · b` near `p`, where
+`y` has derivative `L` at `p` and `det (cayleyDenom J (y p)) ≠ 0`, then `Φ` is differentiable at
+`p` and `logDerivU Φ p` is the congruence `S ↦ Cᴴ S C`, for `C = (cayleyDenom J (y p))⁻¹ * b`,
+applied to `skewOfReal ∘ (ε • L)`. -/
+private lemma logDerivU_eq_congruence_of_near_cayleyChart {a b : GL n ℂ} {ε : ℝˣ}
+    (hb : (b : Matrix n n ℂ)ᴴ * ε • J * b = J') {y : V → Matrix n n ℝ} {p : V}
+    {L : V →L[ℝ] Matrix n n ℝ} (hy : HasFDerivAt y L p) {Φ : V → U J'}
+    (h_det : (cayleyDenom J (y p)).det ≠ 0)
+    (h_near : ∀ᶠ q : V in nhds p, (Φ q : Matrix n n ℂ) = a * cayleyChart J (y q) * b) :
+    DifferentiableAtU Φ p ∧
+      logDerivU Φ p =
+        LinearMap.mulLeftRight ℝ
+            (((cayleyDenom J (y p))⁻¹ * (b : Matrix n n ℂ))ᴴ,
+              (cayleyDenom J (y p))⁻¹ * (b : Matrix n n ℂ)) ∘ₗ
+          skewOfReal ∘ₗ (ε • L).toLinearMap := by
+  obtain ⟨h_diff, h_log⟩ := logDerivU_cayleyChart h_det
+  have h_deriv : HasFDerivAt (fun q : V ↦ (Φ q : Matrix n n ℂ)) _ p :=
+    (((h_diff.hasFDerivAt.comp p hy).const_mul (a : Matrix n n ℂ)).mul_const'
+      (b : Matrix n n ℂ)).congr_of_eventuallyEq h_near
+  have h_fderiv (v : V) : fderiv ℝ (fun q : V ↦ (Φ q : Matrix n n ℂ)) p v =
+      a * fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
+    simp [h_deriv.fderiv]
+  -- The left factor `a` cancels in `J' Φ⁻¹ dΦ`; what remains is `h_log` conjugated by `b`.
+  have h_cancel : (Φ p : Matrix n n ℂ)ᴴ * J' * a =
+      ε • (b : Matrix n n ℂ)ᴴ * ((cayleyChart J (y p) : Matrix n n ℂ)ᴴ * J) := by
+    subst hb
+    rw [← U.form_mul_inv_eq, ← U.form_mul_inv_eq]
+    simp [h_near.self_of_nhds, Matrix.mul_inv_rev, Matrix.mul_assoc]
+  let C : Matrix n n ℂ := (cayleyDenom J (y p))⁻¹ * b
+  refine ⟨h_deriv.differentiableAt, ?_⟩
+  ext1 v
+  calc logDerivU Φ p v
+      = (Φ p : Matrix n n ℂ)ᴴ * J' * a *
+          fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
+        simp [logDerivU, h_fderiv, Matrix.mul_assoc]
+    _ = ε • (b : Matrix n n ℂ)ᴴ * logDerivU (cayleyChart J) (y p) (L v) * b := by
+        simp [h_cancel, logDerivU, Matrix.mul_assoc]
+    _ = Cᴴ * skewOfReal (ε • L v) * C := by simp [h_log, C, ε.smul_def, Matrix.mul_assoc]
+    _ = _ := by simp [C]
+
 /-- Let `J`, `J'` be hermitian involutions, `V` a finite-dimensional real normed space with
 coordinates `e : V ≃ Matrix n n ℝ`, and `y : V → Matrix n n ℝ` with derivative `L` at `p`. Write `S`
 for the skew-hermitian matrix with coordinates `y p` and `X = ½ J⁻¹ S`, and assume `det(1 − X) ≠ 0`.
@@ -571,36 +605,12 @@ theorem cayleyChart_jacobian (a b : GL n ℂ) (ε : ℝˣ)
   -- `logDerivU Φ p v` is the congruence `S ↦ Cᴴ S C`, `C = (cayleyDenom J (y p))⁻¹ * b`, applied
   -- to `skewOfReal (ε • L v)`. By `abs_det_skew_congruence` such a congruence multiplies the
   -- absolute determinant by `|det C| ^ (2 n)`.
-  obtain ⟨h_diff, h_log⟩ := logDerivU_cayleyChart h_det
-  have h_deriv : HasFDerivAt (fun q : V ↦ (Φ q : Matrix n n ℂ)) _ p :=
-    (((h_diff.hasFDerivAt.comp p hy).const_mul (a : Matrix n n ℂ)).mul_const'
-      (b : Matrix n n ℂ)).congr_of_eventuallyEq h_near
-  have h_fderiv (v : V) : fderiv ℝ (fun q : V ↦ (Φ q : Matrix n n ℂ)) p v =
-      a * fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
-    simp [h_deriv.fderiv]
-  -- The left factor `a` cancels in `J' Φ⁻¹ dΦ`; what remains is `h_log` conjugated by `b`.
-  have h_cancel : (Φ p : Matrix n n ℂ)ᴴ * J' * a =
-      ε • (b : Matrix n n ℂ)ᴴ * ((cayleyChart J (y p) : Matrix n n ℂ)ᴴ * J) := by
-    subst hb
-    rw [← U.form_mul_inv_eq, ← U.form_mul_inv_eq]
-    simp [h_near.self_of_nhds, Matrix.mul_inv_rev, Matrix.mul_assoc]
-  let C : Matrix n n ℂ := (cayleyDenom J (y p))⁻¹ * b
-  have h_congr :
-      logDerivU Φ p = LinearMap.mulLeftRight ℝ (Cᴴ, C) ∘ₗ skewOfReal ∘ₗ (ε • L).toLinearMap := by
-    ext1 v
-    calc logDerivU Φ p v
-        = (Φ p : Matrix n n ℂ)ᴴ * J' * a *
-            fderiv ℝ (fun x ↦ (cayleyChart J x : Matrix n n ℂ)) (y p) (L v) * b := by
-          simp [logDerivU, h_fderiv, Matrix.mul_assoc]
-      _ = ε • (b : Matrix n n ℂ)ᴴ * logDerivU (cayleyChart J) (y p) (L v) * b := by
-          simp [h_cancel, logDerivU, Matrix.mul_assoc]
-      _ = Cᴴ * skewOfReal (ε • L v) * C := by simp [h_log, C, ε.smul_def, Matrix.mul_assoc]
-      _ = _ := by simp
+  obtain ⟨h_diff, h_congr⟩ := logDerivU_eq_congruence_of_near_cayleyChart hb hy h_det h_near
   -- The scalar `ε` contributes `|ε| ^ (n * n)`, since `V` has dimension `n * n`.
   have h_smul : |(e.symm ∘ₗ (ε • L).toLinearMap).det| =
       |(ε : ℝ)| ^ (card n * card n) * |(e.symm ∘ₗ L.toLinearMap).det| := by
     simp [LinearMap.comp_smul, e.finrank_eq, Module.finrank_matrix, ε.smul_def]
-  refine ⟨h_deriv.differentiableAt, ?_⟩
+  refine ⟨h_diff, ?_⟩
   rw [h_congr, abs_det_skew_congruence, h_smul,
     ← norm_det_pow_mul_abs_pow_eq_cayleyDensity (y := y p) hb]
   ring

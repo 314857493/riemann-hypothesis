@@ -216,35 +216,28 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
   obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
     (.inl (Module.finite_of_finite k'))
     ((of k' C).toHomUnits (.ofAdd 1)).isUnit (by simp [s]) (one_dvd _)
-  -- (u, σ)^m = (u σ(u) ⋯ σ^(m-1)(u), σ^m); for m the order of σ the product is the norm
-  have h_pow (γ : G) (m : ℕ) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ m =
-      ⟨.map (ev γ) (∏ i ∈ range m, z.map (s ^ i).toMonoidHom), σ ^ m⟩ := by
-    induction m with
-    | zero =>
-      refine SemidirectProduct.ext ?_ rfl
-      rw [pow_zero, SemidirectProduct.one_left, prod_range_zero, map_one]
-    | succ m ih =>
-      rw [pow_succ', ih]
-      refine SemidirectProduct.ext (Units.ext ?_) (pow_succ' σ m).symm
-      rw [SemidirectProduct.mul_left, Units.val_mul, hβ]
-      dsimp only
-      rw [Units.coe_map, Units.coe_map, Units.coe_map, MonoidHom.coe_ofClass, h_ev, ← map_mul]
-      congr 1
-      rw [prod_range_succ', Units.val_mul, mul_comm]
-      congr 1
-      rw [← Units.coeHom_apply, map_prod, map_prod, ← Units.coeHom_apply, map_prod]
-      refine prod_congr rfl fun i _ ↦ ?_
-      change s ((s ^ i) z) = (s ^ (i + 1)) z
-      rw [pow_succ']
-      rfl
+  -- The twisted norm of z is the generator of the cyclic group algebra.
+  let sU := Units.map s.toMonoidHom
+  have h_norm : (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = single (1 : C) (1 : k') := by
+    have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
+      (fun _ ↦ rfl) (orderOf σ) z
+    calc
+      _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
+      _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
+        MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
+      _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+  -- Evaluation commutes with the action, so it carries this norm to j γ.
   have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
-    rw [h_pow]
-    refine SemidirectProduct.ext (Units.ext ?_) (pow_orderOf_eq_one σ)
-    have h_prod : (↑(∏ i ∈ range (orderOf σ), z.map (s ^ i).toMonoidHom) : k'[C]) =
-        single (1 : C) (1 : k') := by
-      rw [← Units.coeHom_apply, map_prod]
-      exact hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
-    rw [SemidirectProduct.left_inl, Units.coe_map, MonoidHom.coe_ofClass, h_prod]
+    let ψ := Units.map (ev γ).toMonoidHom
+    have hψ (u : k'[C]ˣ) : ψ (sU u) = (β σ).toMonoidHom (ψ u) :=
+      Units.ext ((h_ev γ u).symm.trans (hβ (ψ u)).symm)
+    rw [mk_eq_inl_mul_inr, TauCeti.inl_mul_inr_pow, pow_orderOf_eq_one, map_one, mul_one]
+    apply congrArg inl
+    change (β σ).toMonoidHom.twistedNorm (orderOf σ) (ψ z) = j γ
+    rw [← MonoidHom.map_twistedNorm ψ hψ]
+    apply Units.ext
+    change ev γ (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = ↑(j γ)
+    rw [h_norm]
     simp only [ev, lift_single, one_smul, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
       val_one_eq_one_mod, pow_mod_natCard, pow_one]
   -- z(γ) is a polynomial in j γ, so it follows conjugation
@@ -420,28 +413,33 @@ private lemma card_preimage_eq :
   rw [← R.map_apply 1]
   exact Nat.card_congr (π.fiberEquivKer _)
 
-/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
-injective by `IsRootChoice.mem_range_of_conj`, and both sides have `|ker π|` elements. -/
-private lemma bijective_conjRoot : Bijective R.conjRoot := by
+omit [Finite E] [Finite G] in
+/-- For a choice of roots, `IsRootChoice.conjRoot` is injective: conjugate roots differ by an
+element of `R.rangeInKer` by `IsRootChoice.mem_range_of_conj`, and equal roots determine equal
+elements of `G`. -/
+private lemma injective_conjRoot : Injective R.conjRoot := by
   have h_ker (x : π.ker) : π x = 1 := π.mem_ker.mp x.property
-  have h_inj : Injective R.conjRoot := by
-    rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
-    have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
-    have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
-      simpa [IsRootChoice.conjRoot, mul_assoc] using
-        congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
-    obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
-      R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
-    have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
-    obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
-    -- equal roots have equal powers `j δ = j γ`, and `j` is injective
-    have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
-    have h_j_eq : j δ = j γ := by rw [← R.pow_orderOf δ, ← R.pow_orderOf γ, h_root]
-    rw [R.injective h_j_eq]
+  rintro ⟨y, δ⟩ ⟨x, γ⟩ hc
+  have h_val : (R.conjRoot (x, γ) : E) = R.conjRoot (y, δ) := congrArg Subtype.val hc.symm
+  have h_conj : (y.out⁻¹ * x.out : π.ker) * r γ * ((y.out⁻¹ * x.out : π.ker) : E)⁻¹ = r δ := by
+    simpa [IsRootChoice.conjRoot, mul_assoc] using
+      congrArg (fun t : E ↦ (y.out : E)⁻¹ * t * y.out) h_val
+  obtain ⟨a, ha⟩ : ∃ a : G, j a = (y.out⁻¹ * x.out : π.ker) :=
+    R.mem_range_of_conj (y.out⁻¹ * x.out : π.ker) δ γ (h_ker _) h_conj
+  have h_coset : y.out⁻¹ * x.out ∈ R.rangeInKer := ⟨a, Subtype.ext ha⟩
+  obtain rfl : y = x := y.out_equiv_out.mp (QuotientGroup.leftRel_apply.mpr h_coset)
+  -- equal roots have equal powers `j δ = j γ`, and `j` is injective
+  have h_root : r δ = r γ := by simpa [IsRootChoice.conjRoot] using hc
+  have h_j_eq : j δ = j γ := by rw [← R.pow_orderOf δ, ← R.pow_orderOf γ, h_root]
+  rw [R.injective h_j_eq]
+
+/-- For a choice of roots, `IsRootChoice.conjRoot` is a bijection onto the coset of `σ`: it is
+injective by `IsRootChoice.injective_conjRoot`, and both sides have `|ker π|` elements. -/
+private lemma bijective_conjRoot : Bijective R.conjRoot := by
   have h_card_le : Nat.card (π ⁻¹' {σ}) ≤ Nat.card ((π.ker ⧸ R.rangeInKer) × G) := by
     rw [R.card_preimage_eq, ← R.rangeInKer.index_mul_card, Nat.card_prod]
     exact mul_le_mul_right (Finite.card_range_le _) _
-  exact h_inj.bijective_of_nat_card_le h_card_le
+  exact R.injective_conjRoot.bijective_of_nat_card_le h_card_le
 
 /-- For a choice of roots `r`, every element `s` of `E` over `σ` is conjugate to some `r γ` by an
 element of the kernel of `π`. -/
@@ -535,7 +533,7 @@ private lemma conjCount_root [Fintype G] [DecidableEq G] (γ δ : G) :
 
 end IsRootChoice
 
-private lemma conj_classInner {X : Type*} [Finite X] (u v : X → ℂ) :
+private lemma conj_classInner {X : Type*} (u v : X → ℂ) :
     conj (classInner u v) = classInner v u := by
   simp [classInner, ← finMean_conj, mul_comm]
 /-- Descent commutes with induction. Let `ρ₀ : G' → G` be compatible with `ρ : E' →* E`, with

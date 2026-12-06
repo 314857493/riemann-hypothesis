@@ -167,13 +167,14 @@ noncomputable def lineRep (j : J) :
     residueLineStabilizer (ResField (Q.place j)) (card n) →* D.integralEnd Q.place :=
   (D.placeRep Q j).comp (residueLineStabilizer (ResField (Q.place j)) (card n)).subtype
 
-omit [Nonempty n] in
+omit [Nonempty n] [DecidableEq J] in
 /-- If the auxiliary places `w j = Q.place j` are off the base level, the Hecke algebra commutes
 with `D.residueRep Q`, the action of `∏ GL_n(𝔽_{w j})` on the forms of principal level. -/
 lemma commute_heckeAction_residueRep (hQ : ∀ j : J, D.IsOffLevel (ℓ := ℓ) ![] (Q.place j))
     (s : D.heckeAlgebra Q.place)
       (g : ∀ j : J, GL (Fin (card n)) (ResField (Q.place j))) :
     Commute (heckeAction s) (D.residueRep Q g) := by
+  let : DecidableEq J := Classical.decEq J
   -- The elements that commute with `s` form a submonoid that contains each factor.
   suffices g ∈ (Submonoid.centralizer {heckeAction s}).comap (D.residueRep Q) by
     simpa [Submonoid.mem_centralizer_iff, commute_iff_eq] using this

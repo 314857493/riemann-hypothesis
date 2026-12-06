@@ -49,7 +49,7 @@ Notions from other files:
   `span_short_integralRamified_eq_top`.
 * The constant `c₁ = (logDerivMean d 1 1).re`, between the period and the expected value
   `a (log (a / κ̄) + c₁)` of the prime sums:
-  `jetSize_sub_mainPrimeSum_le`.
+  `TauCeti.OneSidedBound.jetSize_sub_mainPrimeSum_le`, used in the level estimate below.
 * The excesses `a log (κ̄ M rd_E / 2π)` of the `m` lifts, against `a log N`, up to `O(a log b)`.
   Here `κ̄` is the geometric mean of the weights `κ` over the `f` places and `rd_E` is the root
   discriminant of `E`:
@@ -66,9 +66,9 @@ Notions from other files:
 | index    | Theorems A (b), B | `20 log (1 + 2 b²) · f a log³ b`    |
 | covolume | Theorem C         | `3 f a log⁴ b`                      |
 
-The index enters twice, and the table shows the doubled amount. The family has `n ≥ dim / 2`
-members, so `m rem` is at most twice the sum, and twice the sum is at most `f a log⁵ b`. The scales
-are listed in `New.Reduction.Data.Sizes`.
+The table includes both index charges. The chosen forms cover at least seven eighths of the
+target dimension. The three charges then give `m rem ≤ 56 f a log⁴ b`, and the admissible scale
+has `56 ≤ log b` by `New.Reduction.Data.Sizes`.
 
 ## Relation to the literature
 
@@ -124,8 +124,8 @@ theorem star_inequality {P : Parameters} (D : Data P) :
     rw [normSqAt_targetLattice, ← hφ_eq]
     exact hφ_short g σ
   -- Index: each translate in `t` contributes `2 · errorUnit` per dimension of the source.
+  have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
   have h_index_upper : D.targetLattice.IndexLe y (D.targetDim * indexBudgetPerDim) := by
-    have h_errorUnit_nonneg : 0 ≤ D.errorUnit := (HasLogBound.pos D).le
     have hy_int (i : Fin n) : ∃ g ∈ t, y i ∈ D.normalizedPoincare g '' D.integralRamified := by
       obtain ⟨g, hg, φ, ⟨hφ_int, -⟩, hφ_eq⟩ := h_image_short i
       exact ⟨g, hg, φ, hφ_int, hφ_eq⟩
@@ -139,29 +139,31 @@ theorem star_inequality {P : Parameters} (D : Data P) :
       D.targetDim * (D.mainAmount - 3 * sizeError) ≤
         n * logNormBound + 2 * (D.targetDim * indexBudgetPerDim) :=
     integral_forms_long h_indep h_near_full_rank h_index_upper h_covolume_upper
-  have h_loss_pos : 0 < sizeError := HasLogBound.pos D
-  have h_main_comparison :
-      n * (D.mainAmount + sizeError) ≤ D.targetDim * (D.mainAmount + sizeError) :=
-    mul_le_mul_of_nonneg_right hn_le (add_nonneg D.mainAmount_nonneg h_loss_pos.le)
-  let totalErrorPerDim : ℝ := 4 * sizeError + 2 * indexBudgetPerDim
-  have h_main_cancelled : n * (D.m * D.totalRemainder) ≤ D.targetDim * totalErrorPerDim := by
-    simp only [logNormBound, totalErrorPerDim] at h_volume_index_lower ⊢
-    linarith only [h_volume_index_lower, h_main_comparison]
-  -- Divide by `n ≥ targetDim / 2 > 0`.
-  have h_half_dimension : (D.targetDim : ℝ) ≤ n * 2 := by
-    have h_share : 4 / D.b ^ 2 ≤ 2⁻¹ := D.le_of_hasLogBound
-    calc (D.targetDim : ℝ) = (1 - 2⁻¹) * D.targetDim * 2 := by ring
-      _ ≤ (1 - 4 / D.b ^ 2) * D.targetDim * 2 := by grw [h_share]
-      _ ≤ n * 2 := by grw [h_near_full_rank]
-  have hn_pos : (0 : ℝ) < n :=
-    pos_of_mul_pos_left ((Nat.cast_pos.2 h_dim_pos).trans_le h_half_dimension) zero_le_two
-  -- The errors are of smaller order than `f a log⁵ b`.
-  have h_error_budget : |2 * totalErrorPerDim| ≤ D.f * D.a * D.logB ^ 5 := D.le_of_hasLogBound
-  refine le_of_mul_le_mul_left ?_ hn_pos
-  calc n * (D.m * D.totalRemainder) ≤ D.targetDim * |totalErrorPerDim| := by
-        grw [h_main_cancelled, ← le_abs_self]
-    _ ≤ n * 2 * |totalErrorPerDim| := by grw [h_half_dimension]
-    _ = n * |2 * totalErrorPerDim| := by rw [abs_mul, Nat.abs_ofNat, mul_assoc]
-    _ ≤ n * (D.f * D.a * D.logB ^ 5) := by grw [h_error_budget]
+  have h_size : 0 ≤ sizeError := (HasLogBound.pos D).le
+  have h_share : (7 / 8 : ℝ) * D.targetDim ≤ n := by
+    refine le_trans ?_ h_near_full_rank
+    gcongr
+    linarith [show 4 / D.b ^ 2 ≤ 1 / 8 from D.le_of_hasLogBound]
+  have h_logs : log (1 + 2 * D.b ^ 2) ≤ (9 / 4 : ℝ) * D.logB :=
+    (log_le_iff_le_exp (by positivity)).2 D.le_of_hasLogBound
+  have h_index_cost : indexBudgetPerDim ≤ 45 / 2 * sizeError := calc
+    _ ≤ 10 * ((9 / 4) * D.logB) * D.errorUnit :=
+      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h_logs (by norm_num)) h_errorUnit_nonneg
+    _ = _ := by dsimp [sizeError, Data.errorUnit]; ring
+  have hn_pos : 0 < (n : ℝ) :=
+    (mul_pos (by norm_num : (0 : ℝ) < 7 / 8) (Nat.cast_pos.mpr h_dim_pos)).trans_le h_share
+  -- The extra factor of log b absorbs the error per covered dimension.
+  have h_budget : 56 * sizeError ≤ D.f * D.a * D.logB ^ 5 := calc
+    _ ≤ D.logB * sizeError :=
+      mul_le_mul_of_nonneg_right (show (56 : ℝ) ≤ D.logB from D.le_of_hasLogBound) h_size
+    _ = _ := by dsimp [sizeError]; ring
+  -- Compare the two bounds after multiplying by the number of independent forms.
+  refine le_trans (le_of_mul_le_mul_left ?_ hn_pos) h_budget
+  change n * (D.m * D.totalRemainder) ≤ n * (56 * sizeError)
+  dsimp only [logNormBound] at h_volume_index_lower
+  have h_main_compare := mul_le_mul_of_nonneg_right hn_le (add_nonneg D.mainAmount_nonneg h_size)
+  linarith only [h_volume_index_lower, h_main_compare,
+    mul_le_mul_of_nonneg_left h_index_cost (Nat.cast_nonneg D.targetDim),
+    mul_le_mul_of_nonneg_right h_share (show 0 ≤ 56 * sizeError by positivity)]
 
 end New

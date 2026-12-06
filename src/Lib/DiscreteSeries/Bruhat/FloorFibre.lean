@@ -72,11 +72,12 @@ lemma inclMatrix_sumElim_mulVec {α β ι : Type} [Fintype α] [Fintype β] [Dec
 /-- Let `f` and `g` together enumerate the index set `ι`. On the vectors whose coordinates along
 `f` are `c`, Lebesgue measure in the coordinates along `g` is at most the fibre measure of
 `y ↦ y ∘ f` over `c`. -/
-lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype ι] [DecidableEq α]
+lemma leFiberMeasure_coords {α β ι : Type} [Fintype α] [Fintype β] [Fintype ι]
     [DecidableEq ι] {f : α → ι} {g : β → ι} (hf : f.Injective)
     (hg : g.Injective) (h_compl : Set.range g = (Set.range f)ᶜ) (c : α → ℂ) :
     LeFibreMeasure volume volume (fun y : ι → ℂ ↦ y ∘ f) c
       (volume.map fun v : β → ℂ ↦ inclMatrix ℂ f *ᵥ c + inclMatrix ℂ g *ᵥ v) := by
+  let : DecidableEq α := Classical.decEq α
   have h_ne (a : α) (b : β) : f a ≠ g b := fun h ↦ h_compl.subset ⟨b, rfl⟩ ⟨a, h⟩
   have h_bij : (Sum.elim f g).Bijective := by
     refine ⟨hf.sumElim hg h_ne, Set.range_eq_univ.1 ?_⟩

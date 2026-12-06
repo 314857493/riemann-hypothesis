@@ -77,6 +77,34 @@ namespace New
 
 open Complex Submodule Set Polynomial AddChar IsIntegrallyClosed
 
+/-- A continuous `ℂ`-linear map `F : V →L[ℂ] W` between finite-dimensional complex spaces is
+bijective if `W` carries a lattice form `B'` on `L'` with nondegenerate Riemann form whose
+pull-back along `F` is also nondegenerate, and every vector in `W` with trivial Riemann phase on
+`F '' L` also has trivial Riemann phase on `L'`. -/
+private lemma bijective_of_riemannPhase_eq_one {V W : Type} [FinComplexSpace V] [FinComplexSpace W]
+    {L : Set V} {L' : Submodule ℤ W} [DiscreteTopology L'] [IsZLattice ℝ L'] {B' : LatticeForm L'}
+    (h_nondeg' : B'.riemannForm.Nondegenerate) {F : V →L[ℂ] W}
+    (h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate)
+    (h_dual : ∀ b : W, (∀ l ∈ L, B'.riemannPhase (F l) b = 1) →
+      ∀ l ∈ L', B'.riemannPhase l b = 1) :
+    Function.Bijective F := by
+  -- With `T b = B'.riemannForm (F ·) b`, the map `T ∘ F` is bijective since the pulled-back form
+  -- is nondegenerate, and `T` is injective: the real subspace `ker T` pairs integrally, hence
+  -- trivially, with `L'`, which spans, and `B'.riemannForm` is nondegenerate.
+  let T : W →ₗ[ℝ] V →ₗ[ℝ] ℝ := (B'.riemannForm ∘ₗ F.toLinearMap.restrictScalars ℝ).flip
+  have hTF : Function.Bijective (T ∘ F) := (BilinForm.toDual _ h_nondeg.flip).bijective
+  have hT : Function.Injective T := by
+    rw [← ker_eq_bot, eq_bot_iff, ← h_nondeg'.flip.ker_eq_bot]
+    refine le_ker_iff_comp_subtype_eq_zero.mpr
+      (flip_inj (ext_on (IsZLattice.span_top (L := L')) fun l hl ↦ ?_))
+    refine eq_zero_of_forall_fourierChar_eq_one _ fun ⟨b, hb⟩ ↦ ?_
+    have hb_dual : ∀ l ∈ L, B'.riemannPhase (F l) b = 1 := fun l _ ↦ by
+      have h0 : B'.riemannForm (F l) b = 0 := LinearMap.congr_fun (mem_ker.mp hb) l
+      rw [RealComplexForm.riemannPhase, h0, map_zero_eq_one]
+      rfl
+    exact h_dual b hb_dual l hl
+  exact .of_comp_left hTF hT
+
 variable {E : Type} [Field E] [CMBase E]
   {D : PEL E} {Z : Scheme} {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ}
   {O : Type} [CommRing O] [ValuativeArc O] (y : ThetaObject X (Spec ⟨O⟩))
@@ -261,25 +289,12 @@ lemma ThetaTori.PeriodMap.exists_uniformisation_of_isSeparatingFamily
       (hu.pull_translate (u.atGeneric_add b))
       (fun l' hl' ↦ by rw [hb l' hl', mul_one]; exact hχ' l' hl') l hl
     exact mul_left_cancel₀ (hu.isAppellHumbert.ne_zero hl) (h.trans (mul_one _).symm)
-  -- `F` is bijective: with `T b = B'.riemannForm (F ·) b`, the map `T ∘ F` is bijective since the
-  -- pulled-back form is nondegenerate, and `T` is injective: the real subspace `ker T` pairs
-  -- integrally, hence trivially, with `u.lattice`, which spans, and `B'.riemannForm` is
-  -- nondegenerate.
-  let T : (Fin d → ℂ) →ₗ[ℝ] V →ₗ[ℝ] ℝ := (B'.riemannForm ∘ₗ F.toLinearMap.restrictScalars ℝ).flip
+  -- `F` is bijective since the pulled-back Riemann form is nondegenerate and `h_dual` holds.
   have h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate := by
     simpa only [h_riem] using Y.isPosRiemann.nondegenerate (L := Y.periodLattice)
-  have hTF : Function.Bijective (T ∘ F) := (BilinForm.toDual _ h_nondeg.flip).bijective
-  have hT : Function.Injective T := by
-    rw [← ker_eq_bot, eq_bot_iff, ← h_pos.nondegenerate.flip.ker_eq_bot]
-    refine le_ker_iff_comp_subtype_eq_zero.mpr
-      (flip_inj (ext_on (IsZLattice.span_top (L := u.lattice)) fun l hl ↦ ?_))
-    refine eq_zero_of_forall_fourierChar_eq_one _ fun ⟨b, hb⟩ ↦ ?_
-    have hb_dual : ∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1 := fun l _ ↦ by
-      have h0 : B'.riemannForm (F l) b = 0 := LinearMap.congr_fun (mem_ker.mp hb) l
-      rw [RealComplexForm.riemannPhase, h0, map_zero_eq_one]
-      rfl
-    exact h_dual b hb_dual l hl
-  let F_equiv : V ≃ₗ[ℂ] (Fin d → ℂ) := .ofBijective F.toLinearMap (.of_comp_left hTF hT)
+  let F_equiv : V ≃ₗ[ℂ] (Fin d → ℂ) :=
+    .ofBijective F.toLinearMap
+      (bijective_of_riemannPhase_eq_one h_pos.nondegenerate h_nondeg h_dual)
   have he : ⇑e = u.expMap ∘ F_equiv := (funext hF).symm
   -- If `e z = 0` then `F z ∈ u.lattice` pairs integrally with `F y` for `y` in the dual of
   -- `Y.periodLattice`; so `z` pairs integrally with that dual, and `z ∈ Y.periodLattice`.
@@ -328,6 +343,33 @@ noncomputable def π (w : RealVectors E D.Index) :
     MonoidalCategoryStruct.tensorUnit (Over (Spec (CommRingCat.of O))) ⟶ y.groupScheme :=
   m.uniformisation.expMap (Y.realEquiv w)
 
+/-- A ring homomorphism `φ : O → ℂ` acts on the `N`-th roots of unity of `O` as a power map
+that another power map undoes. Let `ζ` lift the roots of unity of `ℂ` to `O` (`hζ`) and let
+`algebraMap O ℂ` be injective (`h_inj`). For `N ≠ 0` there are `k` and `l` such that every `c` in
+`O` with `c ^ N = 1` has `φ c = algebraMap O ℂ c ^ k` and `(c ^ k) ^ l = c` in `ℂ`. -/
+private lemma exists_pow_eq_map_of_pow_eq_one (φ : O →+* ℂ) {ζ : ℂ → O}
+    (hζ : ∀ z : ℂ, IsOfFinOrder z → algebraMap O ℂ (ζ z) = z)
+    (h_inj : Function.Injective (algebraMap O ℂ)) {N : ℕ} (hN : N ≠ 0) :
+    ∃ k l : ℕ, ∀ c : O, c ^ N = 1 →
+      φ c = algebraMap O ℂ c ^ k ∧ (algebraMap O ℂ c ^ k) ^ l = algebraMap O ℂ c := by
+  have hN_ne : NeZero N := ⟨hN⟩
+  obtain ⟨ω, hω⟩ : ∃ ω : ℂ, IsPrimitiveRoot ω N := ⟨_, isPrimitiveRoot_exp N hN⟩
+  have hω_alg : algebraMap O ℂ (ζ ω) = ω := hζ ω (hω.isOfFinOrder hN)
+  have hζω : IsPrimitiveRoot (ζ ω) N := .of_map_of_injective (by rwa [hω_alg]) h_inj
+  -- `φ (ζ ω)` is a root of the cyclotomic polynomial, so it and `ω` are powers of each other.
+  have hφω : IsPrimitiveRoot (φ (ζ ω)) N := by
+    rw [← isRoot_cyclotomic_iff, ← map_cyclotomic N φ]
+    exact (hζω.isRoot_cyclotomic hN.pos).map φ
+  obtain ⟨k, -, hk⟩ := hω.eq_pow_of_pow_eq_one hφω.pow_eq_one
+  obtain ⟨l, -, hl⟩ := hφω.eq_pow_of_pow_eq_one hω.pow_eq_one
+  refine ⟨k, l, fun c hc ↦ ?_⟩
+  -- `c` is a power of `ζ ω`.
+  obtain ⟨a, -, ha⟩ := hζω.eq_pow_of_pow_eq_one hc
+  have h_pow : ω ^ a = algebraMap O ℂ c := by rw [← hω_alg, ← map_pow, ha]
+  constructor
+  · rw [← h_pow, ← ha, map_pow, ← hk, pow_right_comm]
+  · rw [← h_pow, pow_right_comm ω a k, hk, pow_right_comm, hl]
+
 /-- A ring homomorphism `φ : O → ℂ` acts on roots of unity through a unit of Ẑ. Here `ψf E` is the
 standard additive character of the finite adeles of `E`, whose values are roots of unity. There is
 a unit `ε` of Ẑ such that each value `ψf E t` is the image of some `c ∈ O` with
@@ -353,29 +395,16 @@ lemma exists_unit_on_roots_of_unity (φ : O →+* ℂ) :
   have h_fin (U : Finset (𝔸f E)) : ((Ô ℚ : Set _) ×ˢ (Ô ℚ : Set _) ∩ ⋂ t ∈ U, C t).Nonempty := by
     -- All `ψf E t`, `t ∈ U`, are `N`-th roots of unity.
     obtain ⟨N, hN, hU⟩ := exists_forall_mul_mem_Ô fun t : U ↦ (t : 𝔸f E)
-    have hN_ne : NeZero N := ⟨hN⟩
     have h_inj : Function.Injective (algebraMap O ℂ) := IsFractionRing.injective O ℂ
-    obtain ⟨ω, hω⟩ : ∃ ω : ℂ, IsPrimitiveRoot ω N := ⟨_, isPrimitiveRoot_exp N hN⟩
-    have hω_alg : algebraMap O ℂ (ζ ω) = ω := hζ ω (hω.isOfFinOrder hN)
-    have hζω : IsPrimitiveRoot (ζ ω) N := .of_map_of_injective (by rwa [hω_alg]) h_inj
-    -- `φ (ζ ω)` is a root of the cyclotomic polynomial, so it and `ω` are powers of each other.
-    have hφω : IsPrimitiveRoot (φ (ζ ω)) N := by
-      rw [← isRoot_cyclotomic_iff, ← map_cyclotomic N φ]
-      exact (hζω.isRoot_cyclotomic hN.pos).map φ
-    obtain ⟨k, -, hk⟩ := hω.eq_pow_of_pow_eq_one hφω.pow_eq_one
-    obtain ⟨l, -, hl⟩ := hφω.eq_pow_of_pow_eq_one hω.pow_eq_one
+    -- `φ` acts on the `N`-th roots of unity of `O` as the `k`-th power, undone by `l`.
+    obtain ⟨k, l, h_kl⟩ := exists_pow_eq_map_of_pow_eq_one φ hζ h_inj hN
     refine ⟨(k, l), by simp, Set.mem_biInter fun t ht ↦ ?_⟩
     have ht_alg : algebraMap O ℂ (ζ (ψf E t)) = ψf E t := hζ _ (isOfFinOrder_ψf t)
     have ht_pow : ζ (ψf E t) ^ N = 1 := by
       apply h_inj
       simp [ht_alg, ← Circle.coe_pow, ← map_nsmul_eq_pow, ψf_eq_one_of_mem (hU ⟨t, ht⟩)]
-    -- So `ζ (ψf E t)` is a power of `ζ ω`: `φ` acts on it as the `k`-th power, undone by `l`.
-    obtain ⟨a, -, ha⟩ := hζω.eq_pow_of_pow_eq_one ht_pow
-    have h_pow : ω ^ a = ψf E t := by rw [← hω_alg, ← map_pow, ha, ht_alg]
-    have h_act : φ (ζ (ψf E t)) = ψf E t ^ k := by
-      rw [← ha, map_pow, ← hk, pow_right_comm, h_pow]
-    have h_undo : ((ψf E t : ℂ) ^ k) ^ l = ψf E t := by
-      rw [← h_pow, pow_right_comm ω a k, hk, pow_right_comm, hl]
+    obtain ⟨h_act, h_undo⟩ := h_kl _ ht_pow
+    rw [ht_alg] at h_act h_undo
     refine ⟨?_, Circle.ext ?_⟩
     · change φ (ζ (ψf E t)) = ψf E (t * ι (k : 𝔸f ℚ))
       rw [map_natCast, ← nsmul_eq_mul', map_nsmul_eq_pow, Circle.coe_pow, h_act]

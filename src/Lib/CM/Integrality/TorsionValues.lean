@@ -75,7 +75,7 @@ bounded by `c` and `c ^ 2` is bounded by `c`. -/
 lemma norm_le_of_sq_add_mul_eq {K : Type*} [NormedCommRing K] [NormMulClass K] [NormOneClass K]
     [IsUltrametricDist K] {g u v : K} {c : ℝ} (hu : ‖u‖ ≤ c) (hv : ‖v‖ ≤ c ^ 2)
     (hg : g ^ 2 + u * g = v) : ‖g‖ ≤ c := by
-  by_contra! h_lt
+  by_contra!
   have hc : 0 ≤ c := (norm_nonneg u).trans hu
   have h_eq : g ^ 2 = u * -g + v := by linear_combination hg
   have h_sq : ‖g‖ ^ 2 ≤ c * ‖g‖ := calc
@@ -422,9 +422,10 @@ lemma twistedTranslate_pow_mem_sections {y : ℂ} {n : ℕ} (hny : (n : ℂ) * y
   rw [mul_one, twistedTranslate, one_smul, ← thetaShift_pow]
   exact (C.isAppellHumbert_multiplier.nsmul (n * 2)).thetaShift_mem_of_mem_dualLattice h_dual hf
 
-/-- For a torsion point `y`, the height of the translate by `y` is at most the naive height. -/
-lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
-    C.translateHeight (p := p) y w ≤ C.naiveHeight w := by
+/-- For a torsion point `y`, the height `translateHeight y z` of the translate by `y` is bounded
+by a constant multiple of the naive height `naiveHeight z`. -/
+private lemma exists_translateHeight_le_mul_naiveHeight {y : ℂ} (hy : C.IsTorsion y) :
+    ∃ K : ℝ, ∀ z : ℂ, C.translateHeight (p := p) y z ≤ K * C.naiveHeight z := by
   obtain ⟨n, hn, hny⟩ := hy
   -- `σ ^ (2 n)` and `θ ^ (2 n)` are sections of degree `2 n`, so the `2 n`-th powers of their
   -- twisted translates by `y` are too, by `twistedTranslate_pow_mem_sections`.
@@ -437,22 +438,28 @@ lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
     (C.twistedTranslate_pow_mem_sections hny hσ_mem)
   obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) h_ne
     (C.twistedTranslate_pow_mem_sections hny hθ_mem)
-  -- So the ratio `r(z) = k(z) / h(z)` is bounded, where `k` is the height of the translate.
+  refine ⟨max K₁ K₂, fun z ↦ ?_⟩
+  rw [max_mul_of_nonneg _ _ (C.naiveHeight_pos z).le, translateHeight, naiveHeight,
+    mul_max_of_nonneg _ _ (norm_nonneg _), ← norm_mul, ← norm_mul, ← map_mul, ← map_mul]
+  simpa only [C.twistedTranslate_eq_exp_pow_mul, pow_one] using max_le_max (h₁ z) (h₂ z)
+
+/-- For a torsion point `y`, the height of the translate by `y` is at most the naive height. -/
+lemma translateHeight_le_naiveHeight {y : ℂ} (hy : C.IsTorsion y) (w : ℂ) :
+    C.translateHeight (p := p) y w ≤ C.naiveHeight w := by
+  -- The ratio `r(z) = k(z) / h(z)` is bounded, where `k` is the height of the translate.
+  obtain ⟨K, hK⟩ := C.exists_translateHeight_le_mul_naiveHeight (p := p) hy
   let r : ℂ → ℝ := fun z : ℂ ↦ C.translateHeight y z / C.naiveHeight z
   have h_pos (z : ℂ) : 0 < C.naiveHeight z := C.naiveHeight_pos z
   have hr_nonneg (z : ℂ) : 0 ≤ r z :=
     div_nonneg (mul_nonneg (norm_nonneg _) (h_pos _).le) (h_pos z).le
-  have h_bdd (z : ℂ) : r z ≤ max K₁ K₂ := by
-    rw [div_le_iff₀ (h_pos z), max_mul_of_nonneg _ _ (h_pos z).le, translateHeight, naiveHeight,
-      mul_max_of_nonneg _ _ (norm_nonneg _), ← norm_mul, ← norm_mul, ← map_mul, ← map_mul]
-    simpa only [C.twistedTranslate_eq_exp_pow_mul, pow_one] using max_le_max (h₁ z) (h₂ z)
+  have h_bdd (z : ℂ) : r z ≤ K := (div_le_iff₀ (h_pos z)).2 (hK z)
   -- Doubling gives `r(z) ^ 4 = r(2 z + y) r(2 z)`.
   have h_four (z : ℂ) : r z ^ 4 = r (2 * z + y) * r (2 * z) := by
     simp only [r]
     rw [div_pow, ← C.naiveHeight_two_mul, div_mul_div_comm, div_eq_div_iff (h_pos _).ne'
       (mul_pos (h_pos _) (h_pos _)).ne', ← C.translateHeight_pow_four_mul]
     ring
-  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z hz ↦ ?_) w)
+  refine (div_le_one (h_pos w)).1 (le_one_of_forall_exists_sq_le h_bdd (fun z _ ↦ ?_) w)
   -- One of the two factors of `r(z) ^ 4` is at least `r(z) ^ 2`.
   by_contra! h_lt
   have h_mul : r (2 * z + y) * r (2 * z) < r z ^ 2 * r z ^ 2 :=

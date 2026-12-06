@@ -443,6 +443,27 @@ private lemma levelSpace_eq_inf_of_isLocalRetraction {N : Subgroup (Gf E n)}
     _ = π (k * (a (r k))⁻¹) v := by rw [h_fix_local]
     _ = (1 : ℂ) • v := mem_levelSpace.1 hv_off ⟨k * (a (r k))⁻¹, hk_off⟩
 
+/-- If `a : A →* Gf E n` lands in `supportedOn n S` and `w` is a split place outside `S ∪ S̄`, then
+for every `i : ℕ`, the spherical Hecke operator `heckeSplit π hw i` commutes with every `π (a g)`
+and hence with `heckeFun (π.comp a) L₀ f` for every `L₀`-bi-invariant function `f`. -/
+private lemma commute_heckeSplit_of_supportedOn {w : FinPlace E} (hw : w.IsSplit)
+    (h_on : ∀ g : A, a g ∈ supportedOn n S) (h_off : w ∉ S.conjClosure) (i : ℕ) :
+    (∀ g : A, Commute (heckeSplit π hw i) (π (a g))) ∧
+    ∀ {f : A → ℂ}, IsHeckeFunction L₀ f → ∀ v : W,
+      heckeSplit π hw i (heckeFun (π.comp a) L₀ f v) =
+        heckeFun (π.comp a) L₀ f (heckeSplit π hw i v) := by
+  -- `a g` is trivial at `w`, so `π (a g)` commutes with the spherical operator there.
+  have h_sph (g : A) : Commute (heckeSplit π hw i) (π (a g)) := by
+    have h_trivial : a g ∈ trivialOn n {w} := by
+      apply Gf.supportedOn_le_trivialOn (S := S) _ (h_on g)
+      rintro v rfl
+      exact ⟨fun h ↦ h_off (.inl h), fun h ↦ h_off (.inr h)⟩
+    refine LinearMap.ext fun v ↦ ?_
+    exact (heckeSplit_comm_of_trivialOn hw i h_trivial).symm
+  refine ⟨h_sph, fun hf v ↦ ?_⟩
+  obtain ⟨h_finite, -⟩ : HasFiniteCosets L₀ _ ∧ _ := hf
+  exact map_heckeFun (heckeSplit π hw i) h_finite fun g ↦ LinearMap.congr_fun (h_sph g).eq v
+
 /-- Let `A` be a retract at `S`, and let `L ≤ New.stdLevel` be the level given by `L₀` through `r`
 and by a subgroup `N` that contains the image of `a`. Let `F j` be `L₀`-bi-invariant functions with
 commuting operators, and let `u x` be split places off `S ∪ S̄` where `L` is maximal. Then
@@ -468,13 +489,8 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
     obtain ⟨hk_triv, -⟩ : (k : Gf E n) ∈ trivialOn n S ∧ (k : Gf E n) ∈ L := k.prop
     exact (commute_supportedOn_trivialOn (h_on g) hk_triv).symm.map π
   -- It is trivial at the places `u x`, so it commutes with the spherical operators there.
-  have h_sph (g : A) (x : X) (i : ℕ) : Commute (heckeSplit π (hu x) i) (π (a g)) := by
-    have h_trivial : a g ∈ trivialOn n {u x} := by
-      apply Gf.supportedOn_le_trivialOn (S := S) _ (h_on g)
-      rintro w rfl
-      exact ⟨fun h ↦ h_off x (.inl h), fun h ↦ h_off x (.inr h)⟩
-    refine LinearMap.ext fun v ↦ ?_
-    exact (heckeSplit_comm_of_trivialOn (hu x) i h_trivial).symm
+  have h_sph (g : A) (x : X) (i : ℕ) : Commute (heckeSplit π (hu x) i) (π (a g)) :=
+    (commute_heckeSplit_of_supportedOn (π := π) (L₀ := L₀) a (hu x) h_on (h_off x) i).1 g
   have h_stable : ∀ i : J ⊕ X × ℕ,
       ∀ v ∈ levelSpace π L, heckeFamily π a L₀ F hu i v ∈ levelSpace π L := by
     rintro (j | ⟨x, i⟩) v hv
@@ -486,10 +502,8 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
     · exact heckeSplit_mem_levelSpace (hu x) i (levelSpace_anti (h_max x) hv) hK hv
   have h_mixed (j : J) (x : X) (i : ℕ) (v : W) :
       heckeSplit π (hu x) i (heckeFun ρ L₀ (F j) v) =
-        heckeFun ρ L₀ (F j) (heckeSplit π (hu x) i v) := by
-    obtain ⟨h_finite, -⟩ : HasFiniteCosets L₀ (F j) ∧ _ := hF j
-    refine map_heckeFun (heckeSplit π (hu x) i) h_finite fun g ↦ ?_
-    exact LinearMap.congr_fun (h_sph g x i).eq v
+        heckeFun ρ L₀ (F j) (heckeSplit π (hu x) i v) :=
+    (commute_heckeSplit_of_supportedOn (π := π) (L₀ := L₀) a (hu x) h_on (h_off x) i).2 (hF j) v
   refine ⟨h_fixed, h_apply_mem, h_sph, h_stable, ?_⟩
   rintro (i | ⟨x, m⟩) (j | ⟨y, m'⟩)
   · ext ⟨v, hv⟩
@@ -501,6 +515,34 @@ lemma isCommutingHeckeFamily_of_isLocalRetraction {N : Subgroup (Gf E n)}
   · ext ⟨v, hv⟩
     exact heckeSplit_comm (hu x) (hu y) m m'
       (levelSpace_anti (h_max x) hv) (levelSpace_anti (h_max y) hv)
+
+/-- For a retraction `(a, r)` with `L = L₀.comap r ⊓ (B ⊓ C)` and `a g ∈ B ⊓ C`, the local Hecke
+operator of an `L₀`-bi-invariant function `f` restricted to `levelSpace π L` is the operator of
+`(f ∘ r) * (indicator B 1 * indicator C 1)`. -/
+private lemma isOperatorOf_heckeFun_of_isLocalRetraction {f : A → ℂ} (hf : IsHeckeFunction L₀ f)
+    (h_retr : ∀ g : A, r (a g) = g) (hL : L = L₀.comap r ⊓ (B ⊓ C))
+    (h_local : ∀ g : A, a g ∈ B ⊓ C)
+    (h_mem : ∀ v ∈ levelSpace π L, heckeFun (π.comp a) L₀ f v ∈ levelSpace π L) :
+    IsOperatorOf π L ((heckeFun (π.comp a) L₀ f).restrict h_mem)
+      (f ∘ r * (indicator B 1 * indicator C 1)) := by
+  classical
+  -- The identity is the operator of the indicator of `L`; apply the local operator to it.
+  have h_one : IsOperatorOf π L 1 fun g : Gf E n ↦ cosetFn L 1 g := by
+    refine ⟨1, rfl, fun v ↦ ?_⟩
+    simp
+  have h_finite : HasFiniteCosets L₀ f := hf.1
+  rw [← mul_one ((heckeFun (π.comp a) L₀ f).restrict h_mem)]
+  refine .heckeFun_mul h_finite ?_ h_one
+  -- The chosen representative of the coset of `g` is `g * c g`, with `c g ∈ L₀`.
+  have h_out : ∀ g : A, ∃ h : L₀, (g : A ⧸ L₀).out = g * h := QuotientGroup.mk_out_eq_mul L₀
+  choose c hc using h_out
+  simp only [Subgroup.mem_inf, forall_and] at h_local
+  subst hL
+  simp [cosetFn, Finsupp.single_apply, QuotientGroup.eq, hf, hc, h_retr, h_local, indicator,
+    mul_mem_cancel_left, ← QuotientGroup.eq (s := L₀), ite_and, leftTranslation,
+    heckeFun_eq_sum_toFinset, funext_iff]
+  -- What is left: both sides are `f (r x)` on `B ∩ C` and `0` off it, as nested `if`s.
+  lia
 
 /-- Let `A` be a retract at `S`, and let `L ≤ New.stdLevel` be `L₀.comap r ⊓ (B ⊓ C)`, where `a`
 maps `A` into `B ⊓ C`. Let `F j` be `L₀`-bi-invariant functions with commuting operators, and let
@@ -534,24 +576,9 @@ lemma exists_isHeckeFunctionRelation (h_retract : IsLocalRetraction a r S)
     ∃ s : Module.End ℂ (levelSpace π L), t = family (.inl k) * s ∧
       ∀ i : J, IsOperatorOf π L (family (.inl i) * s) (F i ∘ r * (φ * indicator C 1))
   refine ⟨h_family, R, fun k ↦ ⟨1, rfl, fun i ↦ ?_⟩, ?_, ?_, ?_⟩
-  · -- The identity is the operator of the indicator of `L`; apply the local operator of index `i`
-    -- to that function.
-    have h_one : IsOperatorOf π L 1 fun g : Gf E n ↦ cosetFn L 1 g := by
-      refine ⟨1, rfl, fun v ↦ ?_⟩
-      simp
-    obtain ⟨h_finite, -⟩ : HasFiniteCosets L₀ (F i) ∧ _ := hF i
-    refine .heckeFun_mul h_finite ?_ h_one
-    -- The chosen representative of the coset of `g` is `g * c g`, with `c g ∈ L₀`.
-    have h_out : ∀ g : A, ∃ h : L₀, (g : A ⧸ L₀).out = g * h := QuotientGroup.mk_out_eq_mul L₀
-    choose c hc using h_out
-    simp only [Subgroup.mem_inf, forall_and] at h_local
-    subst hL
-    simp [cosetFn, Finsupp.single_apply, QuotientGroup.eq, hF, hc, h_retr, h_local, indicator,
-      mul_mem_cancel_left, ← QuotientGroup.eq (s := L₀), ite_and, leftTranslation,
-        heckeFun_eq_sum_toFinset,
-      funext_iff]
-    -- What is left: both sides are `F i (r x)` on `B ∩ C` and `0` off it, as nested `if`s
-    lia
+  · rw [mul_one]
+    exact isOperatorOf_heckeFun_of_isLocalRetraction a r L (hF i) h_retr hL h_local
+      (h_family.heckeFamily_mem (.inl i))
   · rintro k t φ ⟨s, rfl, hs⟩
     exact hs k
   · rintro k t φ ⟨s, rfl, hs⟩ i j h_prod

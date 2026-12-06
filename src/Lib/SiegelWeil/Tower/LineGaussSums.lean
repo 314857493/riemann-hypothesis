@@ -121,7 +121,7 @@ omit [DecidableEq n] in
 lemma isPrimitiveMatrix_of_stdColDatum_ne_zero (hs : IsIntMatrix O s) (y : Matrix n b F)
     (hy : stdColDatum χ s y ≠ 0) :
     IsPrimitiveMatrix O y := by
-  obtain ⟨y_int, -, L, L_int, hL⟩ := isIntMatrix_of_stdColDatum_ne_zero hs hy
+  obtain ⟨y_int, -, L, L_int, _⟩ := isIntMatrix_of_stdColDatum_ne_zero hs hy
   -- `L` is an integral left inverse of `s * y`, so `L * s` is one of `y`.
   exact ⟨y_int, L * s, L_int.mul hs, by rwa [L.mul_assoc]⟩
 
@@ -131,7 +131,7 @@ partners for `χ` over `O`. The row datum sends `x` to `χ⁻¹ (det (s; x))` (r
 `det (s y)` a unit to `χ⁻¹ (det (s y))`, and every other `y` to `0`. Being partners means: they
 vanish off the last rows `a` of `k⁻¹`, resp. the first columns `b` of `k`, for `k ∈ GL_n(O)`, and
 the first at `invLastRows e k` is `χ (det k)` times the second at `firstCols e k`. -/
-lemma areMatched_stdRowDatum_stdColDatum [Fintype a] (hs : IsIntMatrix O s) :
+lemma areMatched_stdRowDatum_stdColDatum (hs : IsIntMatrix O s) :
     AreMatched O e χ (stdRowDatum e χ s) (stdColDatum χ s) := by
   refine ⟨fun x (hx : stdColDatum χ 1 ((s.fromRows x).submatrix e.symm id) ≠ 0) ↦ ?_,
     fun y hy ↦ ?_, fun k hk ↦ ?_⟩
@@ -423,6 +423,7 @@ lemma stdRowDatum_frameAt_lineTermSplitting (X : V'.Splitting V Unit) [IsBaseAda
   all_goals simp only [show (0 : Unit × Unit) = (PUnit.unit, PUnit.unit) from rfl] at *
   all_goals grind
 
+omit [DecidableEq b] in
 open scoped Classical in
 /-- Let `A` and `X` be adapted splittings of a hyperbolic plane off `W'` and `V'`, leaving `W` and
 `V`. `lineTerm A X β x` maps data on `Hom(W', V')` to data on `Hom(W, V)`, and `β` picks one of two
@@ -512,13 +513,12 @@ namespace New.Exchange.IsEquivariantLift
 
 open Matrix G Space.Splitting
 
-variable {E n₀ a b m p : Type} [Field E] [CMType E] [WeilData E] [Fintype a] [Fintype b]
+variable {E n₀ a b m p : Type} [Field E] [CMType E] [Fintype a] [Fintype b]
   [DecidableEq b] [Fintype m] [DecidableEq m] {μ : NumberField.InfinitePlace E → ℤ}
   {𝔠 : SplitTameChar E μ} {r : m → ℤˣ} {X : Space E m r}
   {M : Submodule ℂ (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ)}
   {𝒟 : (Matrix m b (LocProd 𝔠.ramifiedPlaces) → ℂ) →ₗ[ℂ] G E r → ℂ}
 
-omit [WeilData E] in
 /-- An element of the adelic unitary group with matrix `1 + (e C - ē C')`, where `e` is the
 idempotent of `S`, is trivial at infinity, is supported on `S ∪ S̄` and has component `1 + C`
 at `S`. -/
@@ -537,6 +537,7 @@ lemma components_of_mat_eq_one_add (g : G E r) (C C' : Matrix m m (𝔸 E))
     aesop (add simp [atPlaces, 𝔠.star_notMem, funext_iff, star_idem, Matrix.one_apply, ext_iff.symm,
       Prod.ext_iff])
 
+variable [WeilData E]
 variable (h𝒟 : IsEquivariantLift 𝔠 X M 𝒟)
 
 include h𝒟

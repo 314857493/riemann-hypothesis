@@ -837,19 +837,20 @@ lemma HyperbolicBasis.isDisintegration_floorVolume [H : IsHermitianUnit T.splitG
   rw [hμ, ← F.map_floorBasis_volume b]
   exact (isDisintegration_quadricMeasure (by simp [conjTranspose_hyperbolicGram])).map gram left_inv
 
-/-- Let `b ≤ ϱ` and let `Z` be a nonempty standard Borel space. Let `Φ : T.G → Z` be a measurable
+/-- Let `b ≤ ϱ` and let `Z` be a standard Borel space. Let `Φ : T.G → Z` be a measurable
 function that is left invariant under `Q_(b+1) ∩ G_b`, where `Q_(b+1)` is the partially
 unitriangular group `partialUnitriangularGroup (b + 1)` and `G_b = floorGroup b` is the group of
 isometries fixing every basis vector of floor below `b`. Then there is a measurable `Ψ` on vectors
 with `Φ σ = Ψ (orbitPoint b σ)` for every `σ ∈ G_b`, where `orbitPoint b σ = σ⁻¹ f_b` and `f_b` is
 the vector of index `b` in the frame `(e_0, …, e_{ϱ-1}, z)`. -/
-lemma exists_factor_orbitPoint [StandardBorelSpace Z] [Nonempty Z] {Φ : T.G → Z} (hΦ : Measurable Φ)
+lemma exists_factor_orbitPoint [StandardBorelSpace Z] {Φ : T.G → Z} (hΦ : Measurable Φ)
     (h_inv : (partialUnitriangularGroup (b + 1) ⊓ floorGroup b).FixesLeft Φ) :
     ∃ Ψ : (𝔰.BesselIndex → A) → Z, Measurable Ψ ∧ ∀ σ ∈ floorGroup b, Φ σ = Ψ (orbitPoint b σ) := by
   -- On `floorGroup b` the invariant function `Φ` factors through `orbitPoint b`, as
   -- `Ψ ∘ orbitPoint b`. The source is standard Borel and the range of `orbitPoint b` is countably
   -- separated, so `Ψ` is measurable on that range; it extends measurably to all vectors because `Z`
-  -- is standard Borel and nonempty.
+  -- is standard Borel and contains the value `Φ 1`.
+  have : Nonempty Z := ⟨Φ 1⟩
   have : StandardBorelSpace (T.floorGroup b) := measurableSet_floorGroup.standardBorel
   have h_factors : FactorsThrough (Φ ∘ (↑)) fun σ : T.floorGroup b ↦ orbitPoint b σ.val :=
     fun σ τ h ↦ by simpa using h_inv _ (inv_mul_mem_of_orbitPoint_eq σ⁻¹.property τ⁻¹.property h) τ

@@ -265,23 +265,21 @@ private lemma isBijective_restrict_restrictScalars_iff {A : ClosurePlace} {p : �
     _ ↔ ∀ n, Subsingleton (H (relFreeAb (offClosedFiber X)) (locConstAlong (𝟭 _)) n) :=
       relFreeAb.isCohomEquiv_iff_subsingleton_rel _
 
-/-- Let `ℓ` be prime and `A` a valuation ring of the algebraic closure `Ω` of `ℚ` (a `ClosurePlace`)
-and an `R`-algebra, with a prime `p` in its maximal ideal and `ℓ` a unit. Suppose `Y` is charted
-over `R` (`IsCharted`: its functor of points on `R`-algebras has a subfunctor `V` with
-`IsCharting V`). Then pull-back `Hⁿ(Y_A, ℤ/ℓ) → Hⁿ(Y_Ω, ℤ/ℓ)` along `Y_Ω → Y_A` is bijective for all
-`n`, where cohomology is computed on test rings with locally constant coefficients. -/
-lemma isTestCohomEquiv_baseChangeTransition [ThePrime ℓ]
-    {A : ClosurePlace} {p : ℕ} [Fact p.Prime] (hp : A.valuation p < 1)
-    (hℓ : IsUnit (ℓ : A)) [Algebra R A] (Y : Over (Spec R)) [IsCharted Y R] :
-    IsTestCohomEquiv ⟨ZMod ℓ⟩ (Y := geomPoints R A Y)
-      (baseChangeTransition (pointsToBase Y.hom) (ofHom A.subtype) rfl) := by
+/-- Let `A` be a `ClosurePlace` over `R` with `A.valuation p < 1` and `ℓ` a unit in `A`. If a
+functor `X : CommAlg R ⥤ Type 1` admits a charting subfunctor (`IsCharting`), then restricting `X`
+from test rings over `A` to test rings over `Ω` induces an isomorphism in locally constant
+`ZMod ℓ`-cohomology. -/
+private lemma isBijective_restrict_restrictScalars_of_isCharting
+    {A : ClosurePlace} [InvertsPrime A ℓ] {p : ℕ} [Fact p.Prime] (hp : A.valuation p < 1)
+    [Algebra R A] {X : CommAlg R ⥤ Type 1}
+    (hX : ∃ V : Subfunctor X, IsCharting V) :
+    (Comparison.restrict (TestOver.restrictScalars A Ω)
+      (locConstAlong (A := A) (ℓ := ℓ) (𝟭 _))).IsBijective
+      (𝟙 ((TestOver.restrictScalars A Ω) ⋙ freeAb ((ι _ ⋙ restrictAlg R A) ⋙ X))) := by
   -- Compare the cohomology of tests over `A` with that of tests over `Ω` (the comparison `κ`). The
   -- functors on which `κ` is bijective form a class to which
-  -- `ComparedTheory.mem_of_isClosedClass_of_isCharting` applies; it contains the point, hence `Y`.
-  -- Then `isBijective_algToBaseChange` translates back to the base changes of `Y`.
-  -- `h_inverts`, `algebra_Ω` and `h_faithful` serve as instances (for the theory of locally
-  -- constant functions and for the line formula).
-  have h_inverts : InvertsPrime A ℓ := .mk hℓ
+  -- `ComparedTheory.mem_of_isClosedClass_of_isCharting` applies; it contains the point, hence `X`.
+  -- `algebra_Ω` and `h_faithful` serve as instances (for the line formula).
   -- The line formula holds because `A ⊆ Ω` embeds in `ℂ_[ℓ]`.
   let algebra_Ω : Algebra Ω ℂ_[ℓ] :=
     ((algebraMap (PadicAlgCl ℓ) ℂ_[ℓ]).comp Classical.ofNonempty).toAlgebra
@@ -294,16 +292,16 @@ lemma isTestCohomEquiv_baseChangeTransition [ThePrime ℓ]
       (∀ n, Subsingleton (H N (locConstAlong (𝟭 _)) n)) ↔ D.IsFiniteLerayHirsch N := by
     constructor
     · -- The total cohomology is then trivial, so the empty direct sum maps bijectively onto it.
-      intro h_sub
+      intro _
       exact ⟨Unique.bijective (B := TotalH N (locConstAlong _)), .of_subsingleton⟩
     · -- The empty direct sum maps onto the total cohomology, so it and each degree are trivial.
       rintro ⟨h_bij, -⟩ n
       have h_total : Subsingleton (TotalH N (locConstAlong (𝟭 _))) := h_bij.surjective.subsingleton
       exact (DirectSum.of_injective n).subsingleton
   let κ := Comparison.restrict (TestOver.restrictScalars A Ω) (locConstAlong (𝟭 _))
-  have h_iff {X : TestOver A ⥤ Type 1} :
-      κ.IsBijective (𝟙 (κ.functor ⋙ freeAb X)) ↔ D.IsFiniteLerayHirsch
-        (relFreeAb (offClosedFiber X)) :=
+  have h_iff {F : TestOver A ⥤ Type 1} :
+      κ.IsBijective (𝟙 (κ.functor ⋙ freeAb F)) ↔ D.IsFiniteLerayHirsch
+        (relFreeAb (offClosedFiber F)) :=
     (isBijective_restrict_restrictScalars_iff hp).trans (h_acyclic _)
   -- The point: both `A` and `Ω` are domains, so both sides are the constants `ZMod ℓ`.
   have h_pt : κ.IsBijective (freeAbMap (𝟙 (κ.functor ⋙ reprBy (TestOver.ofSelf A)))) := by
@@ -313,11 +311,25 @@ lemma isTestCohomEquiv_baseChangeTransition [ThePrime ℓ]
       (bijective_const_of_isDomain (B := .of Ω))
   have h_cl : IsClosedClass fun N ↦ κ.IsBijective (𝟙 (κ.functor ⋙ N)) :=
     (κ.devissage (𝟭 _) (𝟙 _)).isClosedClass
-  have h_Y : κ.IsBijective (𝟙 (κ.functor ⋙ freeAb
-    ((ι _ ⋙ restrictAlg R A) ⋙ algPointsOf R R Y))) := by
-    refine D.mem_of_isClosedClass_of_isCharting h_cl h_iff IsCharted.exists_isCharting ?_
-    -- `freeAb` maps the identity to the identity.
-    rwa [freeAbMap, freeAb.map_id] at h_pt
+  refine D.mem_of_isClosedClass_of_isCharting h_cl h_iff hX ?_
+  -- `freeAb` maps the identity to the identity.
+  rwa [freeAbMap, freeAb.map_id] at h_pt
+
+/-- Let `ℓ` be prime and `A` a valuation ring of the algebraic closure `Ω` of `ℚ` (a `ClosurePlace`)
+and an `R`-algebra, with a prime `p` in its maximal ideal and `ℓ` a unit. Suppose `Y` is charted
+over `R` (`IsCharted`: its functor of points on `R`-algebras has a subfunctor `V` with
+`IsCharting V`). Then pull-back `Hⁿ(Y_A, ℤ/ℓ) → Hⁿ(Y_Ω, ℤ/ℓ)` along `Y_Ω → Y_A` is bijective for all
+`n`, where cohomology is computed on test rings with locally constant coefficients. -/
+lemma isTestCohomEquiv_baseChangeTransition [ThePrime ℓ]
+    {A : ClosurePlace} {p : ℕ} [Fact p.Prime] (hp : A.valuation p < 1)
+    (hℓ : IsUnit (ℓ : A)) [Algebra R A] (Y : Over (Spec R)) [IsCharted Y R] :
+    IsTestCohomEquiv ⟨ZMod ℓ⟩ (Y := geomPoints R A Y)
+      (baseChangeTransition (pointsToBase Y.hom) (ofHom A.subtype) rfl) := by
+  -- Comparing tests over `A` and over `Ω` on `Y` gives `h_Y`; then `isBijective_algToBaseChange`
+  -- translates back to the base changes of `Y`.
+  have h_inverts : InvertsPrime A ℓ := .mk hℓ
+  have h_Y := isBijective_restrict_restrictScalars_of_isCharting (ℓ := ℓ) (X := algPointsOf R R Y)
+    hp IsCharted.exists_isCharting
   -- Both `H(Y_A) → H(Y on tests over A) → H(Y on tests over Ω)` and `H(Y_Ω) → H(Y on tests over Ω)`
   -- are bijective, hence so is `H(Y_A) → H(Y_Ω)`.
   have h_A := isBijective_algToBaseChange A Y (locConstCoeff ⟨ZMod ℓ⟩)

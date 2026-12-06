@@ -16,8 +16,10 @@ import Mathlib.RingTheory.MvPolynomial.Ideal
 import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.RingTheory.Unramified.LocalStructure
+import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 import TauCeti.RingTheory.Henselian.Section
 public import Lib.Cohomology.Etale.Basic
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
 # Multivariate polynomials: cost of vanishing, homogenization, Nullstellensatz, Hensel
@@ -131,12 +133,6 @@ lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
     New.coeff_translate_eq_zero_of_mem_vanishingIdeal_pow (hp t) (hΓ γ γ.property)
   simpa [q, comp_aeval_apply, coeff_sum, sub_eq_zero, aeval_X, aeval_X_left] using h_jet
 
-/-- A submodule that contains the monomials occurring in `p` contains `p`. -/
-lemma New.mem_of_forall_monomial_mem {K ι : Type} [Field K] {N : Submodule K (MvPolynomial ι K)}
-    {p : MvPolynomial ι K} (h_monomial : ∀ α ∈ p.support, monomial α 1 ∈ N) : p ∈ N := by
-  rw [p.as_sum]
-  exact N.sum_mem fun α hα ↦ by simpa [smul_monomial] using N.smul_mem _ (h_monomial α hα)
-
 /-- Comparing exponents by a monotone real function is well founded (Dickson's lemma). -/
 lemma New.wellFounded_lt_of_monotone_finsupp {ι : Type} [Fintype ι] {c : (ι →₀ ℕ) → ℝ}
     (hc : Monotone c) : WellFounded fun α β : ι →₀ ℕ ↦ c α < c β := by
@@ -181,7 +177,7 @@ lemma New.monomial_mul_bind₁_mem_of_weight_le {K ι : Type} [Field K] [Fintype
   rw [h_split]
   refine add_mem (ih β (by simp) _ (by simpa [add_assoc, add_comm, add_left_comm] using h_le)) ?_
   suffices g u ∈ N.comap (LinearMap.mulRight K (b β γ)) by simpa
-  refine New.mem_of_forall_monomial_mem fun δ hδ ↦ ?_
+  refine MvPolynomial.mem_submodule_of_support fun δ hδ ↦ ?_
   have h_lt : cost (δ + β) < 1 + cost β := by simpa using hg u δ hδ
   simpa [b, ← mul_assoc] using ih (δ + β) h_lt γ (by linarith)
 
@@ -223,7 +219,7 @@ theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K]
       (New.bind₁_monomial_mem_vanishingIdeal_pow (fun u ↦ by simp [hg_eval]) hγ)
   -- By division, every polynomial lies in the span of the `v x` modulo the kernel of `J`.
   have mem_sup (p : MvPolynomial ι K) : p ∈ span K (Set.range v) ⊔ J.ker := by
-    refine New.mem_of_forall_monomial_mem fun α _ ↦ ?_
+    refine MvPolynomial.mem_submodule_of_support fun α _ ↦ ?_
     suffices b α 0 ∈ span K (Set.range v) ⊔ J.ker by simpa [b]
     refine New.monomial_mul_bind₁_mem_of_weight_le hκ hg_cost (fun β γ hβ _ ↦ ?_) α 0 le_rfl
     obtain hγ | hγ := lt_or_ge γ.degree d
@@ -238,7 +234,7 @@ theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K]
       (by simpa using Nat.mul_le_mul_right Γ.card h_card)
   -- If all monomials of `f` cost less than `d`, division stays in the span of the `v x`.
   by_contra! h_low
-  have hf_span : f ∈ span K (Set.range v) := New.mem_of_forall_monomial_mem fun α hα ↦ by
+  have hf_span : f ∈ span K (Set.range v) := MvPolynomial.mem_submodule_of_support fun α hα ↦ by
     suffices b α 0 ∈ span K (Set.range v) by simpa [b]
     refine New.monomial_mul_bind₁_mem_of_weight_le hκ hg_cost (fun β γ hβ h_le ↦ ?_) α 0 le_rfl
     have h_nonneg : 0 ≤ weight (fun u : ι ↦ (κ u : ℝ))⁻¹ β := by
@@ -312,27 +308,7 @@ end Nullstellensatz
 
 section TangentNakayama
 
-open DualNumber Module RingHom Algebra FinitePresentation Ideal Quotient TrivSqZeroExt
-
-/-- Let `x : S → V` be a section of a finite type `V`-algebra and `I` an ideal of `S`. If the
-prime `P` contains the colon ideal `I.colon (ker x)`, then the image of `ker x` in `S ⧸ I` has a
-non-zero linear map to the residue field of `P`. -/
-private lemma exists_linearMap_residueField_ne_zero_of_colon_le {V S : Type*} [CommRing V]
-    [CommRing S] [Algebra V S] [FiniteType V S] {x : S →ₐ[V] V} {I : Ideal S}
-    {P : PrimeSpectrum S} (h_le : I.colon (ker x) ≤ P.asIdeal) :
-    ∃ l : Submodule.map I.mkQ (ker x) →ₗ[S] P.asIdeal.ResidueField, l ≠ 0 := by
-  algebraize [x.toRingHom]
-  -- `V` is finitely presented over `S` via `x`, so `ker x` is finitely generated
-  have : Algebra.FinitePresentation S V := of_restrict_scalars_finitePresentation V S V
-  have : Module.Finite S (ker x) :=
-    .of_fg (ker_fG_of_surjective (ofId S V) fun v ↦ ⟨algebraMap V S v, x.commutes v⟩)
-  have hP : P ∈ support S (Submodule.map I.mkQ (ker x)) :=
-    mem_support_iff_of_finite.2 (I.annihilator_map_mkQ_eq_colon.trans_le h_le)
-  -- the fibre `κ(P) ⊗ (ker x ⧸ I)` is a non-zero vector space, so its dual is non-zero
-  have h_fibre := (mem_support_iff_nontrivial_residueField_tensorProduct P).1 hP
-  have : Nontrivial (Submodule.map I.mkQ (ker x) →ₗ[S] P.asIdeal.ResidueField) :=
-    (LinearMap.liftBaseChangeEquiv _).nontrivial_congr.2 ((nontrivial_dual_iff _).2 h_fibre)
-  exact exists_ne 0
+open DualNumber RingHom Algebra Ideal
 
 /-- Nakayama's lemma in tangent form. Let `x : S → V` be a section of a finite type `V`-algebra,
 `o : S → k` the field-valued point on it given by `V → k`, and `I ⊆ ker x` an ideal. If every
@@ -343,52 +319,8 @@ lemma New.exists_mem_colon_of_tangent {V S k : Type*} [CommRing V] [CommRing S] 
     [FiniteType V S] [Field k] [Algebra V k] {x : S →ₐ[V] V} {o : S →ₐ[V] k}
     (ho : (ofId V k).comp x = o) {I : Ideal S} (hI : I ≤ ker x)
     (h_tan : ∀ w : S →ₐ[V] k[ε], (∀ s : S, (w s).fst = o s) → I ≤ ker w → ∀ s : S, (w s).snd = 0) :
-    ∃ b ∈ I.colon (ker x), o b ≠ 0 := by
-  -- Otherwise the point `P` under `o` is in the support of the finite module `M = ker x / I`, so
-  -- `M` has a non-zero functional `l` with values in the residue field of `P`. Composed with the
-  -- projection `a ↦ a - x a` onto `ker x`, it is a tangent vector at `o` that kills `I`; by
-  -- `h_tan` it vanishes, so `l = 0`.
-  let P : PrimeSpectrum S := PrimeSpectrum.comap o.toRingHom ⊥
-  let M : Submodule S (S ⧸ I) := Submodule.map I.mkQ (ker x)
-  by_contra! h_colon
-  have h_le : I.colon (ker x) ≤ P.asIdeal := h_colon
-  obtain ⟨l, hl⟩ : ∃ l : M →ₗ[S] P.asIdeal.ResidueField, l ≠ 0 :=
-    exists_linearMap_residueField_ne_zero_of_colon_le (x := x) h_le
-  -- `ϖ a` is the class in `M` of the projection `a - x a` of `a` onto `ker x`
-  let ϖ (a : S) : M := ⟨I.mkQ (a - ofId V S (x a)), Submodule.mem_map_of_mem (by simp)⟩
-  have ϖ_add (s t : S) : ϖ (s + t) = ϖ s + ϖ t := by simp [ϖ, sub_add_sub_comm]
-  have ϖ_const (r : V) : ϖ (algebraMap V S r) = 0 := by simp [ϖ, ← ZeroMemClass.zero_def]
-  have ϖ_mul (s t : S) : ϖ (s * t) = s • ϖ t + algebraMap V S (x t) • ϖ s := by
-    have h_leibniz : s * t - algebraMap V S (x (s * t)) =
-        s * (t - algebraMap V S (x t)) + algebraMap V S (x t) * (s - algebraMap V S (x s)) := by
-      simp only [map_mul]
-      ring
-    ext
-    simp only [ϖ, h_leibniz, Submodule.coe_add, Submodule.coe_smul, ← map_smul, ← map_add,
-      smul_eq_mul, ofId_apply]
-  let κ : P.asIdeal.ResidueField →+* k :=
-    ResidueField.lift P.asIdeal o.toRingHom le_rfl fun s ↦ .mk0 (o s)
-  let D (s : S) : k := κ (l (ϖ s))
-  have D_mul (s t : S) : D (s * t) = o s * D t + o t * D s := by
-    have κ_smul (a : S) (c : P.asIdeal.ResidueField) : κ (a • c) = o a * κ c := by
-      simp [smul_def, κ]
-    have o_proj : o (algebraMap V S (x t)) = o t := by simp [← ho]
-    simp only [D, ϖ_mul, map_add, map_smul, κ_smul, o_proj]
-  -- the tangent vector `s ↦ o s + D s ε`; it is multiplicative by the Leibniz rule `D_mul`
-  let w : S →ₐ[V] k[ε] :=
-    { toFun s := inl (o s) + inr (D s)
-      map_one' := by simp [D, ϖ, ← ZeroMemClass.zero_def]
-      map_mul' s t := by simp [D_mul, TrivSqZeroExt.ext_iff, mul_comm (o t)]
-      map_zero' := by simp [D, ϖ, ← ZeroMemClass.zero_def]
-      map_add' s t := by simp [D, ϖ_add, TrivSqZeroExt.ext_iff]
-      commutes' r := by simp [D, ϖ_const, algebraMap_eq_inl'] }
-  have w_ker : I ≤ ker w := fun s hs ↦ by
-    simp [w, D, ϖ, ← ho, mem_ker.1 (hI hs), eq_zero_iff_mem.2 hs, ← ZeroMemClass.zero_def]
-  have D_zero (s : S) : D s = 0 := by simpa [w] using h_tan w (by simp [w]) w_ker s
-  -- on `ker x` the map `ϖ` is the projection onto `M`, and `κ` is injective
-  refine hl (LinearMap.ext ?_)
-  rintro ⟨_, q, hq, rfl⟩
-  simpa [D, ϖ, mem_ker.1 hq] using D_zero q
+    ∃ b ∈ I.colon (ker x), o b ≠ 0 :=
+  TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType ho (ker_isPrime o) hI h_tan
 
 end TangentNakayama
 
@@ -397,17 +329,6 @@ end TangentNakayama
 section MultivariateHensel
 
 open IsLocalization.Away IsLocalRing MvPolynomial Algebra Localization PreSubmersivePresentation
-
-/-- An absolutely integrally closed local domain is Henselian, since every residual root
-of a monic polynomial lifts to the domain. -/
-lemma New.Variety.IsAbsIntegrallyClosedLocal.henselianLocalRing {A : Type*} [CommRing A]
-    [IsAbsIntegrallyClosedLocal A] : HenselianLocalRing A where
-  is_henselian f hf a₀ ha _ := by
-    have h_root : f.eval₂ (residue A) (residue A a₀) = 0 := by
-      rw [Polynomial.eval₂_at_apply]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr ha
-    obtain ⟨a, ha_root, ha_residue⟩ := IsAbsIntegrallyClosed.exists_root_map_eq hf h_root
-    exact ⟨a, ha_root, Ideal.Quotient.eq.mp ha_residue⟩
 
 /-- Hensel's lemma in several variables. Over a Henselian local ring `A`, if the polynomials
 `p i` in finitely many variables have all their coefficients in the maximal ideal, the system

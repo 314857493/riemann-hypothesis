@@ -217,10 +217,9 @@ lemma inner_kernel_form (he : IsCuspKernel B e)
   classical
   -- Unfold the sum over `V.Γ`, and use that `K` and `e` fix `v`.
   let χ : Gf E n → ℂ := Set.indicator K 1
-  have hχ : ∫ y, χ y = volume.real (K : Set (Gf E n)) := by
-    simp [χ, Pi.one_def, integral_indicator_const, hK.isOpen.measurableSet]
   have hχ_int : Integrable χ :=
-    .of_integral_ne_zero (hχ.trans_ne (ofReal_ne_zero.2 (measureReal_pos_of_isLevel K).ne'))
+    (integrableOn_const (C := (1 : ℂ)) hK.isCompact.measure_ne_top).integrable_indicator
+      hK.isOpen.measurableSet
   have h_int : Integrable fun y : G E s ↦ e (g⁻¹ * y).1 * χ (g⁻¹ * y).2 * v.val.val y :=
     v.val.property.isBoundedMeasurable.integrable_mul_comp
       (.comp_mul_left (μ := volume) (he.integrable.mul_prod hχ_int) g⁻¹) id measurable_id
@@ -230,16 +229,13 @@ lemma inner_kernel_form (he : IsCuspKernel B e)
         have h_rat (γ : V.Γ) (y : G E s) : v.1.1 (γ * y) = v.1.1 y := v.1.2.rat_mul γ γ.2 y
         -- Insert the kernel for the conjugate of `F` in the Petersson product.
         simp [χ, inner_eq_petersson, petersson, hF, h_rat, mul_assoc, ← tsum_mul_right]
-    _ = ∫ y : G E s, e y.1 * v.val.val (g * (y.1, 1)) * χ y.2 := by
+    _ = ∫ y : G E s, e y.1 * Set.indicator K 1 y.2 * v.val.val (g * y) := by
         rw [← integral_mul_left_eq_self _ g]
-        congr with y
-        -- Where `χ` is not `0`, right translation by the finite part fixes `v`, of level `K`.
-        have h_level (hy : y.2 ∈ K) : v.val.val (g * y) = v.val.val (g * (y.1, 1)) := by
-          simpa [Prod.mul_def] using mem_levelSpace_formRep_iff.1 v.property y.2 hy (g.1 * y.1, g.2)
-        simp +contextual [χ, Set.indicator, h_level]
-    _ = realConv e v.1.1 g * ∫ y, χ y := integral_prod_mul (fun y ↦ e y * v.1.1 (g * (y, 1))) _
+        simp [χ]
     _ = volume.real (K : Set (Gf E n)) * v.val.val g := by
-        rw [v.val.property.realConv_eq he.integrable, hχ, mul_comm]
+        rw [integral_mul_indicator_mul_eq_smul_realConv hK.isOpen.measurableSet
+          (mem_levelSpace_formRep_iff.1 v.property), v.val.property.realConv_eq he.integrable]
+        exact Complex.real_smul
 
 /-- The kernel for the characteristic function of the level: if `e` is a cusp kernel, `K` a level
 and `b` an orthonormal basis of the forms of type `e` and level `K`, then
@@ -263,12 +259,16 @@ theorem tsum_kernel_eq_sum (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
     _ = volume.real (K : Set (Gf E n)) * ∑ i : ι, (b i).val.val g * starRingEnd ℂ (ev (b i)) := by
         simp only [V.inner_kernel_form he hF, Finset.mul_sum, mul_assoc]
 
+section CuspKernelTrace
+
+variable [Nonempty n] (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e)
+include hB he
+
 /-- The kernel: let `e` be a cusp kernel of order `B ≥ 13 n ^ 3`, `K` a level, `b` an orthonormal
 basis of the forms of type `e` and level `K`, and `a` an element of the group algebra of `G_f`. Then
 the kernel `∑_γ (e ⊗ (a ⋆ 1_K))(g⁻¹ γ g')`, the sum over all rational points, is
 `vol K ∑_i (a b_i)(g) conj(b_i(g'))`. Here `convIndicator` forms `a ⋆ 1_K`. -/
-theorem partialKernel_convIndicator_eq_sum [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {ι : Type*} [Fintype ι]
+theorem partialKernel_convIndicator_eq_sum {ι : Type*} [Fintype ι]
     (b : OrthonormalBasis ι ℂ (levelSpace (V.formRep e) K)) (a : MonoidAlgebra ℂ (Gf E n))
     (g g' : G E s) :
     V.partialKernel e (convIndicator hK.isOpen hK.isCompact a) .univ g g' =
@@ -301,8 +301,7 @@ theorem partialKernel_convIndicator_eq_sum [Nonempty n]
 the element `a` of the group algebra on the forms of type `e` and level `K`. Then `vol K` times the
 trace of `T` is `V.geometricSide` of all polynomials at `a ⋆ 1_K`, that is, the integral over `[G]`
 of the kernel of `e ⊗ (a ⋆ 1_K)` on the diagonal. -/
-theorem volume_mul_trace_eq [Nonempty n]
-    (hB : 13 * card n ^ 3 ≤ B) (he : IsCuspKernel B e) {a : MonoidAlgebra ℂ (Gf E n)}
+theorem volume_mul_trace_eq {a : MonoidAlgebra ℂ (Gf E n)}
     {T : End ℂ (levelSpace (V.formRep e) K)}
     (hT : ∀ y : levelSpace (V.formRep e) K, (T y : V.Form e) = (V.formRep e).asAlgebraHom a y) :
     volume.real (K : Set (Gf E n)) * LinearMap.trace ℂ (levelSpace (V.formRep e) K) T =
@@ -321,6 +320,8 @@ theorem volume_mul_trace_eq [Nonempty n]
   rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ h_int (b i),
     LinearMap.trace_eq_sum_inner T b]
   simp only [Submodule.coe_inner, inner_eq_petersson, petersson, mul_comm]
+
+end CuspKernelTrace
 
 /-! ### Unfolding -/
 
@@ -508,6 +509,47 @@ lemma integral_comp_tripleRotate {γ : U V.J} {f : G E s × GInf E s × GInf E s
     _ = ∫ x, ∫ q, f (x, q) ∂μ ∂ν := integral_integral_skew_product hT hf (by fun_prop)
     _ = ∫ p, f p ∂V.tripleMeasure γ := (integral_prod _ hf).symm
 
+/-- The product of operator norms over the infinite places of `E`. -/
+private noncomputable abbrev prodOpNorm (y : GInf E s) : ℝ :=
+  ∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖
+
+/-- Pointwise domination of `a (x, y, u) * V.tripleKernel e φ γ (x, y, u)` by the decay constant
+`C` times the orbital integrand for `prodOpNorm ^ (-B)` and the `(B + 1)`-st moments of `e` in `y`
+and `u`. -/
+private lemma norm_mul_tripleKernel_le [Nonempty n] (φ : TestFunction (Gf E n)) {γ : U V.J}
+    {C : ℝ} (h_decay : ∀ z : GInf E s, ‖e z‖ * prodOpNorm z ^ B ≤ C)
+    {a : G E s × GInf E s × GInf E s → ℝ} (x : G E s) (y u : GInf E s)
+    (ha : |a (x, y, u)| ≤ prodOpNorm y * prodOpNorm u) :
+    ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖ ≤
+      C * (‖V.orbitalIntegrand (fun w ↦ ((prodOpNorm w : ℂ) ^ B)⁻¹) φ γ x‖ *
+        (‖e y‖ * prodOpNorm y ^ (B + 1) * (‖e u‖ * prodOpNorm u ^ (B + 1)))) := by
+  have hN_pos (w : GInf E s) : 0 < prodOpNorm w := one_pos.trans_le (le_prod_opNorm w).1
+  have hN_mul (w₁ w₂ : GInf E s) : prodOpNorm (w₁ * w₂) ≤ prodOpNorm w₁ * prodOpNorm w₂ :=
+    (prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ norm_mul_le _ _).trans_eq prod_mul_distrib
+  let c : G E s := x⁻¹ * V.ratEmbed γ * x
+  let z : GInf E s := u⁻¹ * (y⁻¹ * c.1)
+  have hc : prodOpNorm c.1 ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := calc
+    prodOpNorm c.1 = prodOpNorm (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
+    _ ≤ prodOpNorm y * prodOpNorm u * prodOpNorm z := by grw [hN_mul, hN_mul]
+  have hz : ‖e z‖ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c.1 ^ B := by
+    rw [le_div_iff₀ (pow_pos (hN_pos _) B)]
+    calc ‖e z‖ * prodOpNorm c.1 ^ B ≤ ‖e z‖ * (prodOpNorm y * prodOpNorm u * prodOpNorm z) ^ B := by
+          gcongr
+      _ = ‖e z‖ * prodOpNorm z ^ B * (prodOpNorm y * prodOpNorm u) ^ B := by ring
+      _ ≤ C * (prodOpNorm y * prodOpNorm u) ^ B := by grw [h_decay z]
+  calc ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖
+      = |a (x, y, u)| * (‖e y‖ * (‖e u‖ * ‖e z‖) * ‖φ.val c.2‖) := by
+        simp only [tripleKernel, norm_mul, norm_real, Real.norm_eq_abs, c, z]
+    _ ≤ prodOpNorm y * prodOpNorm u *
+          (‖e y‖ * (‖e u‖ * (C * (prodOpNorm y * prodOpNorm u) ^ B / prodOpNorm c.1 ^ B)) *
+            ‖φ.val c.2‖) := by
+        gcongr
+    _ = C * (‖V.orbitalIntegrand (fun w ↦ ((prodOpNorm w : ℂ) ^ B)⁻¹) φ γ x‖ *
+          (‖e y‖ * prodOpNorm y ^ (B + 1) * (‖e u‖ * prodOpNorm u ^ (B + 1)))) := by
+        simp only [orbitalIntegrand, c, norm_mul, norm_inv, norm_pow, norm_real,
+          Real.norm_of_nonneg (hN_pos _).le]
+        ring
+
 /-- Let `e` be a cusp kernel of order `B ≥ 13 (card n)^3`, `φ` a test function on `G_f`, and `γ` a
 rational point of `U V.J` with irreducible characteristic polynomial. Let `a` be a measurable weight
 on triples `(x, y, u)` (`x` in `G`; `y`, `u` in the real group) with `|a (x, y, u)| ≤ ‖y‖ ‖u‖`, each
@@ -528,41 +570,18 @@ lemma integrable_mul_tripleKernel (hB : 13 * card n ^ 3 ≤ B)
   have : Nonempty n := Matrix.nonempty_of_irreducible_charpoly hγ
   -- Compare with the integrand of `I_γ` for the kernel `‖·‖ ^ (-B)`, times the moments of order
   -- `B + 1` of `e` in `y` and in `u`.
-  let N (y : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(y w : Matrix n n ℂ)‖
-  obtain ⟨C, h_decay⟩ : ∃ C : ℝ, ∀ x : GInf E s, ‖e x‖ * N x ^ B ≤ C := he.decay
+  obtain ⟨C, h_decay⟩ : ∃ C : ℝ, ∀ x : GInf E s, ‖e x‖ * prodOpNorm x ^ B ≤ C := he.decay
   have h_meas : Measurable e := he.continuous.measurable
-  have hN_pos (y : GInf E s) : 0 < N y := one_pos.trans_le (le_prod_opNorm y).1
-  have hN_mul (a b : GInf E s) : N (a * b) ≤ N a * N b := (prod_le_prod₀
-    (fun _ _ ↦ norm_nonneg _) fun _ _ ↦ norm_mul_le _ _).trans_eq prod_mul_distrib
   -- The kernel `‖·‖ ^ (-B)` has decay of order `B`, so its orbital integral converges.
-  have h_inv_decay (y : GInf E s) : ‖((N y : ℂ) ^ B)⁻¹‖ * N y ^ B ≤ 1 := by
-    simp [N, inv_mul_le_one]
-  have h_orb : Integrable (V.orbitalIntegrand (fun y ↦ ((N y : ℂ) ^ B)⁻¹) φ γ)
+  have h_inv_decay (y : GInf E s) : ‖((prodOpNorm y : ℂ) ^ B)⁻¹‖ * prodOpNorm y ^ B ≤ 1 := by
+    simp [prodOpNorm, inv_mul_le_one]
+  have h_orb : Integrable (V.orbitalIntegrand (fun y ↦ ((prodOpNorm y : ℂ) ^ B)⁻¹) φ γ)
       ((centralizer {γ}).map V.ratEmbed).quotMeasure :=
     (V.orbitalIntegral_unfold hB φ ⟨1, h_inv_decay⟩ (by fun_prop) hγ).1
-  have h_moment : Integrable fun y : GInf E s ↦ ‖e y‖ * N y ^ (B + 1) := he.integrable_moment
-  refine .mono' ((h_orb.norm.mul_prod (h_moment.mul_prod h_moment)).const_mul C) (by fun_prop)
-    (.of_forall fun ⟨x, y, u⟩ ↦ ?_)
-  let c : G E s := x⁻¹ * V.ratEmbed γ * x
-  let z : GInf E s := u⁻¹ * (y⁻¹ * c.1)
-  have hc : N c.1 ≤ N y * N u * N z := calc
-    N c.1 = N (y * u * z) := by simp only [z, mul_assoc, mul_inv_cancel_left]
-    _ ≤ N y * N u * N z := by grw [hN_mul, hN_mul]
-  have hz : ‖e z‖ ≤ C * (N y * N u) ^ B / N c.1 ^ B := by
-    rw [le_div_iff₀ (pow_pos (hN_pos _) B)]
-    calc ‖e z‖ * N c.1 ^ B ≤ ‖e z‖ * (N y * N u * N z) ^ B := by gcongr
-      _ = ‖e z‖ * N z ^ B * (N y * N u) ^ B := by ring
-      _ ≤ C * (N y * N u) ^ B := by grw [h_decay z]
-  calc ‖a (x, y, u) * V.tripleKernel e φ γ (x, y, u)‖
-      = |a (x, y, u)| * (‖e y‖ * (‖e u‖ * ‖e z‖) * ‖φ.val c.2‖) := by
-        simp only [tripleKernel, norm_mul, norm_real, Real.norm_eq_abs, c, z]
-    _ ≤ N y * N u * (‖e y‖ * (‖e u‖ * (C * (N y * N u) ^ B / N c.1 ^ B)) * ‖φ.val c.2‖) := by
-        gcongr
-        exact ha x y u
-    _ = C * (‖((N c.1 : ℂ) ^ B)⁻¹ * φ.val c.2‖ *
-          (‖e y‖ * N y ^ (B + 1) * (‖e u‖ * N u ^ (B + 1)))) := by
-        rw [norm_mul, norm_inv, norm_pow, norm_real, Real.norm_of_nonneg (hN_pos _).le]
-        ring
+  have h_moment : Integrable fun y : GInf E s ↦ ‖e y‖ * prodOpNorm y ^ (B + 1) :=
+    he.integrable_moment
+  exact .mono' ((h_orb.norm.mul_prod (h_moment.mul_prod h_moment)).const_mul C) (by fun_prop)
+    (.of_forall fun ⟨x, y, u⟩ ↦ V.norm_mul_tripleKernel_le φ h_decay x y u (ha x y u))
 
 /-- Fubini's theorem for an integrable function of triples `(x, y, u)`, after a substitution `S` in
 `(y, u)` that preserves measure. -/

@@ -242,13 +242,51 @@ lemma measurableSet_isNear : MeasurableSet {g : T.G | F.IsNear j g} := by
   have h_eq : (T.partialUnitriangularGroup j : Set T.G) * F.boxSet = {g : T.G | F.IsNear j g} := by
     ext g
     constructor
-    · rintro ⟨ξ, hξ, x, hx, rfl⟩
+    · rintro ⟨ξ, hξ, x, _, rfl⟩
       refine ⟨ξ⁻¹, inv_mem hξ, ?_⟩
       rwa [inv_mul_cancel_left]
     · rintro ⟨ξ, hξ, hξ_box⟩
       exact ⟨ξ⁻¹, inv_mem hξ, ξ * g, hξ_box, inv_mul_cancel_left ξ g⟩
   rw [← h_eq]
   exact (h_closed.mul_right_of_isCompact h_box).measurableSet
+
+/-- If `l < 𝔰.n` and `y` is not near at floor `l + 1`, then almost no point `x` for
+`F.quotientMeasureFrom (l + 1)` makes `x * y` near at `𝔰.ϱ + 2`, so
+`{x | F.IsNear (𝔰.ϱ + 2) (x * y)}` has measure zero. -/
+private lemma quotientMeasureFrom_isNear_eq_zero {l : ℕ} (hl : l < 𝔰.n) {y : T.G}
+    (hy : ¬ F.IsNear (l + 1) y) :
+    F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * y)} = 0 := by
+  have h_ae : ∀ᵐ x : T.G ∂F.quotientMeasureFrom (l + 1), x ∈ floorGroup (l + 1) :=
+    ae_descConv_mem ae_floorMeasure_mem
+  refine measure_eq_zero_iff_ae_notMem.2 ?_
+  filter_upwards [h_ae] with x hx_floor hx
+  exact hy (IsNear.of_floorGroup_mul hx hx_floor)
+
+/-- Peeling off one floor in `quotientMeasureFrom`: if `l < 𝔰.n`, the `l`-th floor gives
+`{σ | F.IsNear (l + 1) (σ * c)}` mass at most `V`, and for every `σ` the higher floors from `l + 1`
+on give `{x | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))}` mass at most `C`, then `F.quotientMeasureFrom l`
+gives `{g | F.IsNear (𝔰.ϱ + 2) (g * c)}` mass at most `C * V`. -/
+private lemma quotientMeasureFrom_isNear_le_mul {V C : ℝ≥0∞} {l : ℕ} (hl : l < 𝔰.n) (c : T.G)
+    (h_floor : F.floorMeasure l {σ : T.G | F.IsNear (l + 1) (σ * c)} ≤ V)
+    (h_next : ∀ σ : T.G,
+      F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))} ≤ C) :
+    F.quotientMeasureFrom l {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)} ≤ C * V := by
+  have h_meas : MeasurableSet {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)} :=
+    measurable_mul_const c measurableSet_isNear
+  let mass (σ : T.G) : ℝ≥0∞ :=
+    F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))}
+  let N : Set T.G := {σ : T.G | F.IsNear (l + 1) (σ * c)}
+  -- if `σ * c` is not near at `l + 1`, no point `x * σ * c` with `x` on the higher floors is near
+  have h_support : support mass ⊆ N :=
+    support_subset_iff'.2 fun σ hσ ↦ F.quotientMeasureFrom_isNear_eq_zero hl hσ
+  calc F.quotientMeasureFrom l {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)}
+    _ = ∫⁻ σ : T.G, mass σ ∂F.floorMeasure l := by
+      rw [quotientMeasureFrom_eq_succ_mconv, mconv_apply_eq_lintegral h_meas]
+      simp only [mass, mem_ofPred_eq, mul_assoc]
+    _ = ∫⁻ σ : T.G in N, mass σ ∂F.floorMeasure l :=
+      (setLIntegral_eq_of_support_subset h_support).symm
+    _ ≤ ∫⁻ _ : T.G in N, C ∂F.floorMeasure l := lintegral_mono h_next
+    _ ≤ C * V := by grw [setLIntegral_const, h_floor]
 
 /-- Suppose that on each floor a < n the σ with σ g near at a + 1 (`IsNear`) have mass at most V for
 `F.floorMeasure a`, whatever g is. Then for every c the g with g c near at ϱ + 2 have mass at most
@@ -267,29 +305,10 @@ lemma quotientMeasureFrom_isNear_le {V : ℝ≥0∞} (hV : ∀ a : Fin 𝔰.n, F
     · simp [hl, descConv, indicator_apply_le']
   | succ i ih =>
     have hl : l < 𝔰.n := by lia
-    have h_meas : MeasurableSet {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)} :=
-      measurable_mul_const c measurableSet_isNear
-    let mass (σ : T.G) : ℝ≥0∞ :=
-      F.quotientMeasureFrom (l + 1) {x : T.G | F.IsNear (𝔰.ϱ + 2) (x * (σ * c))}
-    let N : Set T.G := {σ : T.G | F.IsNear (l + 1) (σ * c)}
-    have h_floor : F.floorMeasure l N ≤ V := by
+    have h_floor : F.floorMeasure l {σ : T.G | F.IsNear (l + 1) (σ * c)} ≤ V := by
       simpa [Set.univ_inter] using hV ⟨l, hl⟩ c
-    -- if `σ * c` is not near at `l + 1`, no point `x * σ * c` with `x` on the higher floors is near
-    have h_support : support mass ⊆ N := by
-      have h_ae : ∀ᵐ x : T.G ∂F.quotientMeasureFrom (l + 1), x ∈ floorGroup (l + 1) :=
-        ae_descConv_mem ae_floorMeasure_mem
-      refine support_subset_iff'.2 fun σ hσ ↦ measure_eq_zero_iff_ae_notMem.2 ?_
-      filter_upwards [h_ae] with x hx_floor hx
-      exact hσ (IsNear.of_floorGroup_mul hx hx_floor)
-    calc F.quotientMeasureFrom l {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * c)}
-      _ = ∫⁻ σ : T.G, mass σ ∂F.floorMeasure l := by
-        rw [quotientMeasureFrom_eq_succ_mconv, mconv_apply_eq_lintegral h_meas]
-        simp only [mass, mem_ofPred_eq, mul_assoc]
-      _ = ∫⁻ σ : T.G in N, mass σ ∂F.floorMeasure l :=
-        (setLIntegral_eq_of_support_subset h_support).symm
-      _ ≤ ∫⁻ _ : T.G in N, V ^ i ∂F.floorMeasure l :=
-        lintegral_mono fun σ ↦ ih (l + 1) (σ * c) (by lia)
-      _ ≤ V ^ (i + 1) := by grw [setLIntegral_const, h_floor, pow_succ]
+    simpa only [pow_succ] using F.quotientMeasureFrom_isNear_le_mul hl c h_floor fun σ ↦
+      ih (l + 1) (σ * c) (by lia)
 
 end PlaceData
 
@@ -324,7 +343,7 @@ omit [StarRing A] [TopologicalSpace A] [MeasureSpace A] [Place A] in
 /-- The vector e*_a is orthogonal to the e_b with b < a. -/
 lemma isOrthogonalBelow_single_eStar (a : Fin 𝔰.ϱ) :
     IsOrthogonalBelow a (Pi.single (eStar a) (1 : A) : 𝔰.BesselIndex → A) :=
-  fun b hb ↦ Pi.single_eq_of_ne (by grind) 1
+  fun b _ ↦ Pi.single_eq_of_ne (by grind) 1
 
 omit [TopologicalSpace A] [MeasureSpace A] [Place A] [IsHermitianUnit T.splitGram] in
 /-- For n in G^(a) = `floorGroup a` and ν in U_(<a) = `unipotentBelow a`, the vector (ν n - 1) e*_a
@@ -352,7 +371,7 @@ lemma Size.mem_vecsOfSize_and_mem_ofSize_of_heisenbergElem {S : Size T} {u : Aˣ
     u⁻¹.val • inclMatrix A Subtype.val *ᵥ t.1 ∈ S.vecsOfSize i ∧
     u⁻¹ * (t.2.val - element * star (inclMatrix A Subtype.val *ᵥ t.1) ⬝ᵥ
       T.splitGram *ᵥ inclMatrix A Subtype.val *ᵥ t.1) ∈ S.ofSize i := by
-  obtain ⟨ν, hν, h_short⟩ := h_column
+  obtain ⟨ν, hν, _⟩ := h_column
   have h_floor : heisenbergElem (T := T) a t ∈ floorGroup a :=
     (heisenbergElem_mem_floorUnipotent a t).1
   refine mem_vecsOfSize_of_congrBelow_heisenbergElem (congrBelow_sub_one_mulVec h_floor hν) ?_

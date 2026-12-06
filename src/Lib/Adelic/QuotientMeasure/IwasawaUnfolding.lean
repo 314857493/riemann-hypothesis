@@ -19,9 +19,9 @@ under a closed subgroup `N` are then written in Iwasawa coordinates `G = N · i(
 
 ## Main definitions and results
 
-* `New.integral_tsum_eq_integral_tsum_block`: the integral over `Γ \ G` of the sum over all
-  translates of a block `C` is the integral over `S \ G` of the sum over `C`, where `S` is the
-  group that keeps `C`. `New.integral_tsum_block` adds integrability and termwise integration.
+* `New.integral_tsum_block`: the integral over `Γ \ G` of the sum over all translates of a block
+  `C` is the integral over `S \ G` of the sum over `C`, where `S` is the group that keeps `C`.
+  It also gives integrability and termwise integration.
 * `New.integral_tsum_orbit_eq_integral_stabilizer`: the case of one orbit, with `S` the image of the
   stabiliser of a point.
 * `New.lintegral_iwasawa`: `dn dm dk` in the coordinates `i m * n * k` is a multiple of Haar
@@ -104,13 +104,11 @@ private lemma New.identDistrib_tsum_cutoff {Γ S : Subgroup G} [DiscreteTopology
     (hk : ∀ (γ : Γ) (y : Y) (x : G), k (γ • y) ((γ : G) * x) = k y x) :
     IdentDistrib (fun x ↦ ∑' y : T, k y x) (fun x ↦ ∑' y : T, k y x)
       (S.cutoffMeasure μ) (S.quotMeasure μ) := by
-  have : Countable S := countable_of_Lindelof_of_discrete
-  have hβ := isCutoff_chosenCutoff (count : Measure S) (X := G)
-  refine IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hm fun s x ↦ ?_
-  let γ := Subgroup.inclusion hS s
+  refine identDistrib_cutoffMeasure_quotMeasure hm fun s hs x ↦ ?_
+  let γ := Subgroup.inclusion hS ⟨s, hs⟩
   -- Each element of the subgroup permutes the stable index set.
-  let e : Equiv.Perm T := (MulAction.toPerm γ).subtypePerm (hT s)
-  rw [← e.tsum_eq (fun y : T ↦ k y (s • x))]
+  let e : Equiv.Perm T := (MulAction.toPerm γ).subtypePerm (hT ⟨s, hs⟩)
+  rw [← e.tsum_eq (fun y : T ↦ k y (s * x))]
   exact tsum_congr fun y ↦ hk γ y x
 
 omit [Countable Y] in
@@ -179,16 +177,6 @@ lemma integral_tsum_block
   exact ⟨h_right.integrable_iff.mp hC_int, h_integral,
     (hasSum_integral_of_lintegral_tsum_lt_top hD_fin
       (fun y : D ↦ (hk_meas y).aestronglyMeasurable)).tsum_eq.trans h_integral⟩
-
-/-- Unfolding of the integral of a sum over the translates of a block. Let `i` map `Λ`
-isomorphically onto the discrete subgroup `Γ`, let `γ` carry a point of `C` into `C` exactly when
-`i γ` lies in `S ≤ Γ`, and let `D` be the union of the translates of `C`. Let the `k y` be
-measurable with `k (γ • y) (i γ * x) = k y x`. If `∑_C ‖k y‖` has finite integral over `S \ G`,
-then the integral of `∑_D k y` over `Γ \ G` is the integral of `∑_C k y` over `S \ G`. -/
-lemma integral_tsum_eq_integral_tsum_block
-    (h_fin : ∫⁻ x : G, ∑' y : C, ‖k y x‖ₑ ∂S.quotMeasure μ < ∞) :
-    ∫ x : G, ∑' y : D, k y x ∂Γ.quotMeasure μ = ∫ x : G, ∑' y : C, k y x ∂S.quotMeasure μ :=
-  (integral_tsum_block hi hΓ hS hC hD hk_meas hk (Or.inr h_fin)).2.1
 
 end BlockUnfolding
 

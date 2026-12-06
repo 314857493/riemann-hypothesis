@@ -3,6 +3,7 @@ module
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.CategoryTheory.Countable
 public import Mathlib.Topology.Algebra.ProperConstSMul -- shake: keep (needed public by an exposed definition)
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Topology.Algebra.Group.Units
 import TauCeti.Topology.Instances.Matrix
 public import Lib.DiscreteSeries.Bruhat.QuadricBlocks
@@ -124,8 +125,11 @@ end TailVector
 /-! ### The lattice datum of integral vectors -/
 
 variable {ι : Type} {𝔰 : Shape} [Fintype ι] [DecidableEq ι] {m : ℕ}
-  {A : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A]
-  {T : 𝔰.Form A} [IsHermitianUnit T.splitGram] {g : Aˣ} (F : PlaceData ι T m)
+  {A : Type} [SemilocalField A] [StarRing A] [P : IntegralPlace A] {T : 𝔰.Form A} {g : Aˣ}
+
+section
+
+variable [IsHermitianUnit T.splitGram] (F : PlaceData ι T m)
 
 /-- The principal congruence subgroup K(g) of the place datum `F`: the integral isometries congruent
 to 1 modulo the unit `g = F.levelUnit`. -/
@@ -198,7 +202,8 @@ class IntegralPlace.IsLargeLatticeData (F : PlaceData ι T (m + 1)) :
   /-- The unitary group is unimodular: some left Haar measure is right invariant. -/
   unimodular : ∃ ν : Measure T.G, ν.IsHaarMeasure ∧ ν.IsMulRightInvariant
 
-omit [IsHermitianUnit T.splitGram] in
+end
+
 /-- Let `T.G` be the unitary group of the form with middle block `T` over the finite place `A`, and
 K = `unitaryLevel integers 1 T.splitGram` its subgroup of isometries over the ring of integers.
 Let H = `T.besselH` be the fixer of the basis vectors outside `𝔰.κ`, and 𝖴 = `T.besselU` the group
@@ -282,7 +287,6 @@ lemma IntegralPlace.exists_isIntMatrix_hyperbolicBasis {N : A} (hN : N ∈ P.int
   refine ⟨⟨E, E_form, by lia, h_det⟩, E_int, ?_⟩
   simp [E, coords, funext_iff, Matrix.mul_apply, inclMatrix, Matrix.one_apply]
 
-omit [IsHermitianUnit T.splitGram] in
 /-- If a hyperbolic basis of the middle block is integral, so is the basis of each floor. -/
 lemma IntegralPlace.isIntMatrix_floorBasis {B : HyperbolicBasis ι T m}
     (hB : IsIntMatrix P.integers B.basisMatrix) (b : Fin 𝔰.n) :
@@ -292,7 +296,6 @@ lemma IntegralPlace.isIntMatrix_floorBasis {B : HyperbolicBasis ι T m}
   · simp [IsIntMatrix, hB _, diagonal, ite_mem]
   · simp [IsIntMatrix, inclMatrix, Matrix.one_apply, ite_mem]
 
-omit [IsHermitianUnit T.splitGram] in
 /-- A combination of the columns of `B.floorBasis b`, the basis of the space of the floor `b`,
 vanishes at every basis index whose floor (`floorOf`) is below `b`. -/
 lemma HyperbolicBasis.floorBasis_mulVec_eq_zero (B : HyperbolicBasis ι T m) {b : Fin 𝔰.n}
@@ -349,6 +352,7 @@ lemma IntegralPlace.flatChart_mem_intVectors {J : Matrix ι ι A} (hJ : IsIntMat
     · exact ht
   · exact hw i
 
+variable [IsHermitianUnit T.splitGram]
 
 /-- Let `T.splitGram` be unimodular over `P.integers`. Let `u` be an integral vector with
 `star u ᵥ* T.splitGram` equal to the dual of the last frame vector z, and with z-coordinate `0`. Let
@@ -581,21 +585,12 @@ lemma mem_of_mem_productDifferences {c : A} (hc : c ∈ F.productDifferences) : 
   obtain ⟨hz_int, hz_cong⟩ := hz
   obtain ⟨hz'_int, hz'_cong⟩ := hz'
   obtain ⟨-, -, hg, -⟩ := h.integral_data
-  -- Write `z.1 - z.2 = g • b` and `z'.1 - z'.2 = g • d` with `b` and `d` integral.
-  let b : 𝔰.BesselIndex → A := F.levelUnit⁻¹.val • (z.1 - z.2)
-  let d : 𝔰.BesselIndex → A := F.levelUnit⁻¹.val • (z'.1 - z'.2)
-  have h_gap : F.levelUnit⁻¹ * (star z.1 ⬝ᵥ T.splitGram *ᵥ z'.1 - star z.2 ⬝ᵥ T.splitGram *ᵥ z'.2) =
-      star z.1 ⬝ᵥ T.splitGram *ᵥ d + star b ⬝ᵥ T.splitGram *ᵥ z'.1 -
-        F.levelUnit * star b ⬝ᵥ T.splitGram *ᵥ d := by
-    have h_star : star F.levelUnit⁻¹.val = F.levelUnit⁻¹.val := by
-      simp [← inverse_star_unit, F.star_levelUnit]
-    simp only [b, d, mulVec_sub, mulVec_smul, star_smul, star_sub, h_star, smul_sub,
-      dotProduct_sub, sub_dotProduct, dotProduct_smul, smul_dotProduct, smul_eq_mul]
-    grind [F.levelUnit.mul_inv]
-  rw [h_gap]
-  exact sub_mem (add_mem (h.star_dotProduct_splitGram_mulVec_mem hz_int hz'_cong)
-    (h.star_dotProduct_splitGram_mulVec_mem hz_cong hz'_int))
-    (mul_mem hg (h.star_dotProduct_splitGram_mulVec_mem hz_cong hz'_cong))
+  -- The second vector is the first minus an integral multiple of their scaled difference.
+  have hz₂ : z.2 ∈ intVectors P.integers 𝔰.BesselIndex := fun k ↦ by
+    simpa [← mul_assoc] using sub_mem (hz_int k) (mul_mem hg (hz_cong k))
+  rw [star_dotProduct_mulVec_sub_eq F.star_levelUnit, Units.inv_mul_cancel_left]
+  exact add_mem (h.star_dotProduct_splitGram_mulVec_mem hz_cong hz'_int)
+    (h.star_dotProduct_splitGram_mulVec_mem hz₂ hz'_cong)
 
 /-- Let `F` be a large lattice datum, `x` an integral isometry, and `z = y⁻¹ u y k` with `u` in
 `T.besselU` and `k` in `F.congruenceSubgroup`. Let `v` have `ϱ` rows, and let `σ` split
@@ -663,7 +658,7 @@ lemma exists_isCommonBound {α : Aˣ} (hα : α.val ∈ integers) {S : Size T}
       F.IsCommonBound S (2 / P.modulus α) (F.commonVectors x z v) φ := by
   -- Take for φ(u) the content index of `Yᴴ u`, where the integral combinations of the columns of
   -- `Y` are common vectors.
-  obtain ⟨-, hm, h_card⟩ := h.zeta_le_and_le_card
+  obtain ⟨-, hm, _⟩ := h.zeta_le_and_le_card
   simp only [h.volume_le_and_boxSet_closePairs_positions_eq] at hx hz
   obtain ⟨_, ⟨y, n, hn, rfl⟩, k, hk, rfl⟩ := Set.mem_mul.1 hz
   let σ : SplitIndex 𝔰.ϱ (Fin 𝔰.ϱ) ⊕ Fin (F.volumeExponent + (m + 5)) ≃ F.FreeIndex :=
@@ -712,17 +707,13 @@ a number `x` has size `j` if `α ^ j * x` is integral, and the field `loss` is `
 def gauge (α : Aˣ := 1) (hα : α.val ∈ integers := by simp)
     (sα : star α.val = α := by simp [*] <;> ring) :
     Gauge F where
-  ofSize j := {x : A | α ^ j * x ∈ integers}
+  toSize := Size.ofGramSize (TauCeti.GramSize.ofSubring integers
+    (fun _ hx ↦ isAdelic.toIsStarStable.star_mem hx) α.val hα sα
+    (fun i j ↦ mul_mem hα (h.integral_data.1.isIntMatrix i j))
+    (fun i j ↦ mul_mem hα (h.integral_data.1.isUnit_det_and_isIntMatrix_inv.2 i j)))
+    (fun j ↦ {x : A | α ^ j * x ∈ integers})
+    (funext fun _ ↦ Set.ext fun _ ↦ TauCeti.GramSize.mem_ofSubring_ofSize)
   loss := 2 / P.modulus α
-  mul_mem_ofSize hx hy := by
-    simpa only [Set.mem_ofPred_eq, pow_add, mul_mul_mul_comm] using integers.mul_mem hx hy
-  sum_mem_ofSize := by simp_all [pow_succ', mul_assoc, mul_sum, mul_mem, sum_mem]
-  neg_mem_iff_and_star_mem_iff := by
-             refine ⟨by simp, fun hx ↦ ?_, fun hx ↦ ?_⟩ <;> simpa [sα] using isAdelic.1.1 hx
-  zero_one_mem_ofSize := by simp [pow_mem hα]
-  splitGram_and_inv_mem := by
-          simp [hα, h.integral_data.1.isIntMatrix _,
-            h.integral_data.1.isUnit_det_and_isIntMatrix_inv.2 _, mul_mem]
   isCompact_ofSize j := isCompact_O.preimage_smul (α ^ j)
   two_le_loss := two_le_two_div_modulus hα
   loss_ne_top := by simp [div_eq_top]

@@ -7,6 +7,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.RingTheory.PicardGroup
 public import Lib.GaloisRep.Main.Defs
 public import Lib.General.LinearAlgebra.MatrixPolynomials
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Free cocharacter weights force rank n and identify killing polynomials
@@ -96,7 +97,7 @@ lemma exists_factor_charpoly [IsDomain R] [IsIntegrallyClosed R]
       rw [← map_powMinor y a (ofId R F), h_minor a, map_zero]
     have h_pow : LinearIndependent F fun j : Fin m ↦ z ^ (j : ℕ) :=
       (linearIndependent_pow z).comp (castLE h_le) (castLE_injective h_le)
-    exact det_eval_eq_zero_iff_not_linearIndependent.mp hz_minor
+    exact TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mp hz_minor
       (h_pow.of_comp (LinearEquiv.curry (R := F) (M := F) (V := N) (V₂ := N)).toLinearMap)
   -- By Gauss's lemma the minimal polynomial comes from a monic factor `p` of `y.charpoly`.
   have h_monic : (minpoly F z).Monic := minpoly.monic z.isIntegral
@@ -175,6 +176,37 @@ private lemma powMinor_diagonal_X_mul_eq_zero {c : N → Fin n} (he : HasNoSmall
   rw [h_zero] at h_support
   simpa using h_support.symm
 
+/-- If a polynomial `p` over `MvPolynomial (Fin n) k` annihilates `y = diagonal (X ∘ c) * x` and
+its constant term `p.coeff 0` has a nonzero coefficient at the square-free monomial `α` (`⇑α = 1`),
+then for `a ≠ b` with `c a = c b` we have `x⁻¹ a b = 0` and `x⁻¹ a a = x⁻¹ b b`. -/
+private lemma inv_apply_eq_zero_and_diag_eq_of_aeval_eq_zero {c : N → Fin n} {x : GL N k}
+    {p : (MvPolynomial (Fin n) k)[X]}
+    (hp_root : p.aeval (diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C) = 0)
+    (hp_split : p = Polynomial.X * (p.divX.divX * Polynomial.X + Polynomial.C (p.divX.coeff 0)) +
+      Polynomial.C (p.coeff 0))
+    {α : Fin n →₀ ℕ} (hα : (p.coeff 0).coeff α ≠ 0) (hα_one : ⇑α = 1)
+    {a b : N} (hab : c a = c b) (hne : a ≠ b) :
+    x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b := by
+  -- The entry `(a, b)` of `y * r(y) * y * x⁻¹` is divisible by `X (c a) * X (c b)`, so it does not
+  -- contain `α` if `c a = c b`; the term `y * p₁ * x⁻¹` is diagonal and depends only on `c a`;
+  -- the last term is `p₀ * x⁻¹`, and `α` occurs in `p₀`.
+  have h_entry (a b : N) : ((p.aeval (diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C) *
+      (x : Matrix N N k)⁻¹.map MvPolynomial.C : Matrix N N (MvPolynomial (Fin n) k)) a b).coeff α =
+      0 := by simp [hp_root]
+  rw [hp_split] at h_entry
+  -- Two passes normalize the coefficient equation (they use `mul_assoc` in opposite directions);
+  -- its normal form is unreadable, so the three entries used are stated just below.
+  simp [add_mul, mul_add, algebraMap, map_add, comp_def, mul_assoc, coeff_X_mul'] at h_entry
+  simp [← mul_assoc, coeff_mul_X', mul_comm (p.coeff _), hα_one] at h_entry
+  have h_ab : (x : Matrix N N k)⁻¹ a b = 0 ∨ (p.coeff 0).coeff α = 0 := by
+    simpa [hab, hne] using h_entry a b
+  have h_diag (a' : N) (ha' : c a' = c b) : (MvPolynomial.X (c b) * p.coeff 1).coeff α +
+      (x : Matrix N N k)⁻¹ a' a' * (p.coeff 0).coeff α = 0 := by
+    simpa [ha'] using h_entry a' a'
+  rw [Matrix.coe_units_inv]
+  exact ⟨h_ab.resolve_right hα,
+    mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
+
 namespace HasNoSmallRelations
 
 variable {c : N → Fin n} (he : HasNoSmallRelations e) (hc : Surjective c) {x : GL N k}
@@ -199,11 +231,11 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
   -- `∏ i, X i`; the coefficient of this monomial in `p(y) x⁻¹ = 0` gives the entries of `x⁻¹`.
   let y : Matrix N N (MvPolynomial (Fin n) k) :=
     diagonal (X ∘ c) * (x : Matrix N N k).map MvPolynomial.C
-  obtain ⟨p, q, hq, hp_deg, hp_root⟩ :=
+  obtain ⟨p, q, hq, _, hp_root⟩ :=
     exists_factor_charpoly y (powMinor_diagonal_X_mul_eq_zero he hm_le h_vanish)
   -- As `det y ≠ 0`, the constant term of `p` contains a monomial `α`.
   have h_det : y.det ≠ 0 := by simpa [y, prod_eq_zero_iff] using (x.map _).det_ne_zero
-  obtain ⟨hp_const, hq_const⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
+  obtain ⟨hp_const, _⟩ : p.coeff 0 ≠ 0 ∧ q.coeff 0 ≠ 0 := by
     simpa [det_eq_sign_charpoly_coeff, hq] using h_det
   obtain ⟨α, hα⟩ := ne_zero_iff.mp hp_const
   -- In its own variable and the `X i` together, `y.charpoly` has total degree at most `card N`,
@@ -252,25 +284,8 @@ lemma inv_scalar_on_blocks (hm_le : m ≤ n + 1)
     by_contra h_ne
     have : n < ∑ i, α i := by simpa using sum_strictMono (hα_pos.lt_of_ne' h_ne)
     lia
-  refine ⟨by lia, fun {a b} hab hne ↦ ?_⟩
-  -- The entry `(a, b)` of `y * r(y) * y * x⁻¹` is divisible by `X (c a) * X (c b)`, so it does not
-  -- contain `α` if `c a = c b`; the term `y * p₁ * x⁻¹` is diagonal and depends only on `c a`;
-  -- the last term is `p₀ * x⁻¹`, and `α` occurs in `p₀`.
-  have h_entry (a b : N) : ((p.aeval y * (x : Matrix N N k)⁻¹.map MvPolynomial.C :
-      Matrix N N (MvPolynomial (Fin n) k)) a b).coeff α = 0 := by simp [hp_root]
-  rw [hp_split] at h_entry
-  -- Two passes normalize the coefficient equation (they use `mul_assoc` in opposite directions);
-  -- its normal form is unreadable, so the three entries used are stated just below.
-  simp [y, add_mul, mul_add, algebraMap, map_add, comp_def, mul_assoc, coeff_X_mul'] at h_entry
-  simp [← mul_assoc, coeff_mul_X', mul_comm (p.coeff _), hα_one] at h_entry
-  have h_ab : (x : Matrix N N k)⁻¹ a b = 0 ∨ (p.coeff 0).coeff α = 0 := by
-    simpa [hab, hne] using h_entry a b
-  have h_diag (a' : N) (ha' : c a' = c b) : (MvPolynomial.X (c b) * p.coeff 1).coeff α +
-      (x : Matrix N N k)⁻¹ a' a' * (p.coeff 0).coeff α = 0 := by
-    simpa [ha'] using h_entry a' a'
-  rw [Matrix.coe_units_inv]
-  exact ⟨h_ab.resolve_right hα,
-    mul_right_cancel₀ hα (by linear_combination h_diag a hab - h_diag b rfl)⟩
+  refine ⟨by lia, fun {a b} hab hne ↦
+    inv_apply_eq_zero_and_diag_eq_of_aeval_eq_zero hp_root hp_split hα hα_one hab hne⟩
 
 /-- Let the weights `e : Fin n → ℤ` be free, let `c : N → Fin n` be onto, let `x` be an invertible
 matrix over `k`. If all minors `powMinor` of order `m` of the product of the
@@ -309,7 +324,7 @@ private lemma powMinor_eq_zero_of_aeval_eq_zero (φ : Matrix N N K →ₐ[K] Mat
     refine not_linearIndependent_iff.mpr
       ⟨fun i ↦ p.coeff i, funext fun ⟨a, b⟩ ↦ ?_, ⟨p.natDegree, h_deg⟩, by simpa using hp⟩
     simpa [uncurry, Matrix.sum_apply] using congrFun₂ h_sum a b
-  exact funext (det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
+  exact funext (TauCeti.det_eval_eq_zero_iff_not_linearIndependent.mpr fun h_ind ↦
     h_dep (h_ind.restrict_scalars' K))
 
 /-- Let `N` have `n ≥ 1` elements and let a monic polynomial `P` of degree `n` kill the matrix `M`
@@ -407,6 +422,45 @@ private lemma exists_surjective_comp_eq_of_powMinor_diagonal_eq_zero (he_inj : e
   choose c hc using exists_eq_of_powMinor_diagonal_eq_zero he_inj hl h_minor
   exact ⟨c, fun i ↦ ⟨l i, he_inj ((hc (l i)).trans (hl i))⟩, funext hc⟩
 
+/-- If a polynomial relation on `Q * r g` near `1` extends to `diagonal (T ∘ κ) * Q` over
+`k[T;T⁻¹]`, and the `m`-th power minors of `φ (r g) = Q * r g * Q⁻¹` vanish on a neighbourhood of
+`x`, then they vanish on `diagonal (T ∘ κ) * φ (r x)`. -/
+private lemma powMinor_diagonal_mul_eq_zero_of_eventually_eq_zero {E : Type} [Field E]
+    [Algebra E Ω] (r : Gal(Ω/E) →* GL N K) (Q : GL N k) (κ : N → ℤ)
+    (φ : Matrix N N K →ₐ[K] Matrix N N k)
+    (h_φ : ∀ M : Matrix N N K,
+      φ M = (Q : Matrix N N k) * (M.map (algebraMap K k) * (Q : Matrix N N k)⁻¹))
+    (h_torus : ∀ h : MvPolynomial (N × N) k,
+      (∀ᶠ g : Gal(Ω/E) in nhds 1,
+        h.aeval ((Q : Matrix N N k) * (r g : Matrix N N K).map (algebraMap K k)).uncurry = 0) →
+      h.aeval (diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C).uncurry = 0)
+    {m : ℕ} (x : Gal(Ω/E)) (h : ∀ᶠ g : Gal(Ω/E) in nhds x, powMinor (φ (r g)) m = 0)
+    (a : Fin m → N × N) :
+    powMinor (diagonal (T ∘ κ) * (φ (r x)).map LaurentPolynomial.C) m a = 0 := by
+  -- Apply `h_torus` to the polynomial `Y ↦ powMinor (Y * Q⁻¹ * φ (r x)) m a`.
+  set M : Matrix N N (MvPolynomial (N × N) k) :=
+    mvPolynomialX N N k * ((Q : Matrix N N k)⁻¹ * φ (r x)).map MvPolynomial.C
+  rw [← map_mul_right_nhds_one x, eventually_map] at h
+  have h_poly : (powMinor M m a).aeval
+      (diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C).uncurry = 0 :=
+    h_torus (powMinor M m a) <| h.mono fun g hg ↦ by
+      have h_eval (A : Matrix N N k) :
+          (mvPolynomialX N N k).map (MvPolynomial.eval A.uncurry) = A :=
+        mvPolynomialX_map_eval₂ (RingHom.id k) A
+      have h_eq : (Q : Matrix N N k) * (r g : Matrix N N K).map (algebraMap K k) *
+          ((Q : Matrix N N k)⁻¹ * φ (r x)) = φ (r (g * x)) := by
+        rw [map_mul, Units.val_mul, map_mul, h_φ (r g)]; simp only [mul_assoc]
+      simpa [M, h_eval, h_eq, comp_def] using congrFun hg a
+  simp only [M, map_powMinor, AlgHom.mapMatrix_apply, Matrix.map_mul, Matrix.map_map, comp_def,
+    MvPolynomial.aeval_C] at h_poly
+  let B := diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C
+  have h_eval : (mvPolynomialX N N k).map (MvPolynomial.aeval B.uncurry) = B :=
+    mvPolynomialX_map_eval₂ (algebraMap k k[T;T⁻¹]) B
+  let C := (Q : Matrix N N k)⁻¹.map LaurentPolynomial.C * (φ (r x)).map LaurentPolynomial.C
+  have h_minor : powMinor (B * C) m a = 0 :=
+    (congrArg (fun X ↦ powMinor (X * C) m a) h_eval).symm.trans h_poly
+  simpa [B, C, mul_assoc, ← Matrix.map_mul] using h_minor
+
 /-- Let `E` be a number field inside `Ω`, a fixed algebraic closure of `ℚ`, let `r` be a continuous
 representation of `Gal(Ω/E)` on `K ^ N`, and let `k` be a normed field over `K`. Suppose:
 * the span of the image of `r` contains every diagonal matrix;
@@ -443,30 +497,10 @@ lemma card_eq_and_charpoly_eq [NeZero n] {E : Type} [Field E] [NumberField E] [A
     refine isClosed_eq ?_ continuous_zero
     simp only [h_φ]
     fun_prop [flip]
-  -- Minors that vanish near `x` vanish on the translate of the torus: apply `h_torus` to the
-  -- polynomial `Y ↦ powMinor (Y * Q⁻¹ * ρ x) m a`.
   have h_near {m : ℕ} (x : Gal(Ω/E)) (h : ∀ᶠ g : Gal(Ω/E) in nhds x, powMinor (φ (r g)) m = 0)
       (a : Fin m → N × N) :
-      powMinor (diagonal (T ∘ κ) * (ρ x : Matrix N N k).map LaurentPolynomial.C) m a = 0 := by
-    set M : Matrix N N (MvPolynomial (N × N) k) :=
-      mvPolynomialX N N k * ((Q⁻¹ * ρ x : GL N k) : Matrix N N k).map MvPolynomial.C
-    rw [← map_mul_right_nhds_one x, eventually_map] at h
-    have h_poly : (powMinor M m a).aeval
-        (diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C).uncurry = 0 :=
-      h_torus (powMinor M m a) <| h.mono fun g hg ↦ by
-        have h_eval (A : Matrix N N k) :
-            (mvPolynomialX N N k).map (MvPolynomial.eval A.uncurry) = A :=
-          mvPolynomialX_map_eval₂ (RingHom.id k) A
-        simpa [M, φ, ρ, h_eval, units_smul_def, mul_assoc, ofId, comp_def] using congrFun hg a
-    simp only [M, map_powMinor, AlgHom.mapMatrix_apply, Matrix.map_mul, Matrix.map_map, comp_def,
-      MvPolynomial.aeval_C] at h_poly
-    let B := diagonal (T ∘ κ) * (Q : Matrix N N k).map LaurentPolynomial.C
-    have h_eval : (mvPolynomialX N N k).map (MvPolynomial.aeval B.uncurry) = B :=
-      mvPolynomialX_map_eval₂ (algebraMap k k[T;T⁻¹]) B
-    let C := ((Q⁻¹ * ρ x : GL N k) : Matrix N N k).map LaurentPolynomial.C
-    have h_minor : powMinor (B * C) m a = 0 :=
-      (congrArg (fun X ↦ powMinor (X * C) m a) h_eval).symm.trans h_poly
-    simpa [B, C, mul_assoc, ← Matrix.map_mul] using h_minor
+      powMinor (diagonal (T ∘ κ) * (ρ x : Matrix N N k).map LaurentPolynomial.C) m a = 0 :=
+    powMinor_diagonal_mul_eq_zero_of_eventually_eq_zero r Q κ φ h_φ h_torus x h a
   -- The minors of order `n + 1` vanish at most Frobenius elements, hence everywhere.
   have h_all (g : Gal(Ω/E)) : powMinor (φ (r g)) (n + 1) = 0 := by
     refine (h_closed (n + 1)).closure_subset (dense_of_mostFrobenii (hP.mono ?_) g)

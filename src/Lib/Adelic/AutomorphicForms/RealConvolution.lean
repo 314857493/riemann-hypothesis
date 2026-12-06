@@ -272,6 +272,23 @@ lemma eventually_norm_realConv_sub_le (K : OpenSubgroup (Gf E n)) (hα : Integra
           (hC x hx).trans C.le_norm_self
     _ ≤ ε * ‖C‖ := mul_le_mul_of_nonneg_right (le_of_lt hu) (norm_nonneg C)
 
+/-- For a right-`K`-invariant function, integrating a real kernel times the indicator of `K`
+against its translate by `g` gives the volume of `K` times its real convolution at `g`. -/
+lemma integral_mul_indicator_mul_eq_smul_realConv {K : Subgroup (Gf E n)}
+    (hK : MeasurableSet (K : Set (Gf E n))) (hF : HasLevel F K) (α : GInf E s → ℂ) (g : G E s) :
+    ∫ h : G E s, α h.1 * Set.indicator K 1 h.2 * F (g * h) =
+      volume.real (K : Set (Gf E n)) • realConv α F g := by
+  calc
+    _ = ∫ h : G E s, (α h.1 * F (g * (h.1, 1))) * Set.indicator K (fun _ ↦ 1) h.2 := by
+      refine integral_congr_ae (.of_forall fun h ↦ ?_)
+      by_cases hh : h.2 ∈ K
+      · simp [hh, ← hF _ hh (g * (h.1, 1)), mul_assoc]
+      · simp [hh]
+    _ = _ := by
+      rw [Measure.volume_eq_prod, integral_prod_mul (fun r ↦ α r * F (g * (r, 1))),
+        integral_indicator_const _ hK, mul_smul_one]
+      rfl
+
 /-- Fubini for right convolution: for c, α integrable, j measurable and F bounded measurable on
 G, ∫ c(z) R(α)F(j z) dν(z) = ∫_{G_∞} α(x) ∫ c(z) F(j(z)x) dν(z) dx, with ν s-finite. -/
 lemma integral_mul_realConv (hF : IsBoundedMeasurable F) (hα : Integrable α) {Z : Type*}
@@ -660,15 +677,8 @@ private lemma exists_finset_tsum_enorm_indicator_le {E n : Type} [Field E] [CMTy
       change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ = 0
       rw [Set.indicator_of_notMem (mt (hmem δ) hδ)]
       exact eNorm_zero]
-    apply Finset.sum_le_sum
-    intro δ _
-    by_cases hu : (δ * γ₀).val * g ∈ S
-    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-      rw [Set.indicator_of_mem hu]
-      exact hf _
-    · change ‖S.indicator _ ((δ * γ₀).val * g)‖ₑ ≤ M
-      rw [Set.indicator_of_notMem hu]
-      simp
+    exact Finset.sum_le_sum fun δ _ ↦
+      (eNorm_indicator_le_eNorm_self (s := S) f ((δ * γ₀).val * g)).trans (hf _)
   · push Not at h
     simp [Set.indicator_of_notMem, h]
 

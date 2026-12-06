@@ -135,7 +135,7 @@ lemma besselFn_mul_of_mem_classUnipotent {c : S.Classes} (u : S.classUnipotent c
     S.besselFn side (S.ratToInf u * y) = S.besselFn side y := by
   -- `besselFn` changes by the inverse of `unipotentChar`. The conjugate of `u` by the
   -- representative of `c` lies in `S.principalLevel`, so the character has at `u` its value at `1`.
-  obtain ⟨hu_besselU, hu_level⟩ := u.property
+  obtain ⟨hu_besselU, _⟩ := u.property
   have h_char : S.unipotentChar (S.ratToFin u) = 1 := by
     simp_all [unipotentChar_eq_of_mem_principalLevel (one_mem _) _ c.out]
   simp [besselFn_ratToInf_mul hu_besselU, h_char]
@@ -381,6 +381,18 @@ lemma pow_mul_prod_enorm_le_bound
       (pow_ne_top ofReal_ne_top)]
   exact (pow_mul_pow_mul_prod_enorm_le hw y).trans (prod_le_prod fun v _ ↦ (hw v).le_bound (y v))
 
+/-- The gain factor `b ^ (2 r³ f)` in `ℝ≥0∞` paid by cutting the Bessel kernel. -/
+private noncomputable abbrev cutGain : ℝ≥0∞ :=
+  .ofReal (S.b ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)))
+
+/-- The decay majorant
+`(∏ v, w v (y v)) * ((∏ v, a v) * (scaledBesselLengthProd (γ⁻¹ y)) ^ (-r³ f))`
+bounding the cut-error kernel at `(γ, y)`. -/
+private noncomputable abbrev cutMajorant (w : InfinitePlace E → 𝔰.G₁ → ℝ≥0∞)
+    (a : InfinitePlace E → ℝ≥0∞) (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) : ℝ≥0∞ :=
+  (∏ v, w v (y v)) * ((∏ v, a v) *
+    .ofReal ((S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y))⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E)))
+
 /-- At each infinite place `v` there are a Bessel function W and its cut W♭, of bounded support
 modulo the Bessel subgroup. Let the function `w v`, bounded by the constant `a v`, be a decay
 majorant (`IsDecayMajorant`): it bounds the norms of W and W♭ times the scaled length
@@ -403,10 +415,9 @@ lemma enorm_besselKernel_sub_cut_le
   · simp [h_eq]
   have hb : 0 < S.b := one_pos.trans_le S.one_le_b
   set z : InfinitePlace E → 𝔰.G₁ := (S.ratToInf γ)⁻¹ * y
-  let gain : ℝ≥0∞ := .ofReal (S.b ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)))
   -- The cut acts at one of the two points, so the spare powers of the scaled lengths pay for the
   -- gain.
-  have h_gain : gain ≤ ENNReal.ofReal (S.scaledBesselLengthProd y) ^
+  have h_gain : S.cutGain ≤ ENNReal.ofReal (S.scaledBesselLengthProd y) ^
     (2 * (𝔰.r ^ 3 * numInfPlaces E)) *
       ENNReal.ofReal (S.scaledBesselLengthProd z) ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)) := by
     have h_far : S.b ≤ S.scaledBesselLengthProd y * S.scaledBesselLengthProd z :=
@@ -414,8 +425,7 @@ lemma enorm_besselKernel_sub_cut_le
     rw [← mul_pow, ← ofReal_mul (zero_le_one.trans (one_le_scaledBesselLengthProd y)),
       ← ofReal_pow (hb.le.trans h_far)]
     exact ofReal_le_ofReal (pow_le_pow_left₀ hb.le h_far _)
-  have h_kernel (τ : FullOrCut) : gain * ‖S.besselKernel τ γ y‖ₑ ≤ (∏ v, w v (y v)) *
-      ((∏ v, a v) * .ofReal ((S.scaledBesselLengthProd z)⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E))) := by
+  have h_kernel (τ : FullOrCut) : S.cutGain * ‖S.besselKernel τ γ y‖ₑ ≤ S.cutMajorant w a γ y := by
     grw [h_gain, enorm_besselKernel, mul_mul_mul_comm, pow_mul_prod_enorm_le_majorant hw,
       pow_mul_prod_enorm_le_bound hw]
   rw [← mul_le_iff_le_inv (by positivity) ofReal_ne_top]
@@ -611,19 +621,16 @@ theorem tsum_lintegral_enorm_besselKernel_sub_cut_le (T : Set (S.G E)) (c : S.Cl
         ‖S.besselKernel side γ y - S.besselKernel .cut γ y‖ₑ ≤
       .ofReal (S.unipotentCovolume * (S.b ^ (𝔰.k ^ 3 * numInfPlaces E))⁻¹ / 2) := by
   choose w a hw using fun v : InfinitePlace E ↦ (S.besselSystem v).isCutPair.exists_majorant
-  let gain : ℝ≥0∞ := .ofReal (S.b ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)))
   have hb : 1 ≤ S.b := S.one_le_b
-  let majorant (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) : ℝ≥0∞ :=
-    (∏ v, w v (y v)) * ((∏ v, a v) * .ofReal
-      ((S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y))⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E)))
   calc
     _ ≤ ∑' (d : S.Classes) (γ : ↥(T ∩ S.termsOver c s d)), ∫⁻ y, S.classCutoff c y *
-          S.classCutoff d ((S.ratToInf γ)⁻¹ * y) * (gain⁻¹ * (2 * majorant γ y)) := by
+          S.classCutoff d ((S.ratToInf γ)⁻¹ * y) * (S.cutGain⁻¹ * (2 * S.cutMajorant w a γ y)) := by
       grw [enorm_besselKernel_sub_cut_le hw]
-    _ = gain⁻¹ * 2 * ∑' (d : S.Classes) (γ : ↥(T ∩ S.termsOver c s d)),
-          ∫⁻ y, S.classCutoff c y * S.classCutoff d ((S.ratToInf γ)⁻¹ * y) * majorant γ y := by
-      simp (disch := finiteness) only [← mul_assoc gain⁻¹, mul_left_comm _ (gain⁻¹ * _),
-        lintegral_const_mul', ENNReal.tsum_mul_left]
+    _ = S.cutGain⁻¹ * 2 * ∑' (d : S.Classes) (γ : ↥(T ∩ S.termsOver c s d)),
+          ∫⁻ y, S.classCutoff c y * S.classCutoff d ((S.ratToInf γ)⁻¹ * y) *
+            S.cutMajorant w a γ y := by
+      simp (disch := finiteness) only [← mul_assoc S.cutGain⁻¹,
+        mul_left_comm _ (S.cutGain⁻¹ * _), lintegral_const_mul', ENNReal.tsum_mul_left]
     _ ≤ _ := (mul_le_mul_right (tsum_lintegral_classCutoff_mul_majorant_le T c s hw) _).trans
       inv_pow_mul_unipotentCovolume_mul_card_le
 
@@ -687,7 +694,7 @@ lemma mul_mul_inv_mem_inter_termsOver (hT : S.IsStable T) {c : S.Classes} {s : S
     (hγ_mem : γ ∈ T ∩ S.termsOver c s c') : u.val * γ * u'.val⁻¹ ∈ T ∩ S.termsOver c s c' := by
   obtain ⟨hu, hu_over⟩ := u.property
   obtain ⟨hu', hu'_over⟩ := (u'⁻¹).property
-  exact ⟨by simpa using (hT u.val⁻¹ (inv_mem hu) u'.val⁻¹ hu' γ).2 hγ_mem.1,
+  exact ⟨(hT u.val⁻¹ (inv_mem hu) u'.val⁻¹ hu' γ).2 hγ_mem.1,
     by simpa using termsOver.mul (termsOver.mul hu_over hγ_mem.2) hu'_over⟩
 
 /-- Let the group `H`, with an s-finite inversion invariant measure `η`, act measurably on `Z` and
@@ -853,7 +860,7 @@ lemma amplitudeSum_besselU_mul (hT : S.IsStable T) {u u' : S.latticeStabilizer}
   have approx (d : S.Classes) {v : S.latticeStabilizer} (hv : v.val ∈ besselU) :
       ∃ x : S.G E, x ∈ besselU ∧ x ∈ S.termsOver d (S.reduction v) d ∧
         S.unipotentChar (S.ratToFin x) = S.unipotentChar v := by
-    obtain ⟨x, hx, ⟨k, hk⟩, hψ⟩ := exists_rat_approx_unipotentChar_eq d hv
+    obtain ⟨x, hx, ⟨k, _⟩, hψ⟩ := exists_rat_approx_unipotentChar_eq d hv
     exact ⟨x, hx, ⟨v * k, by simp_all⟩, hψ⟩
   obtain ⟨x, hx, hx_over, hψ⟩ := approx c hu
   obtain ⟨x', hx', hx'_over, hψ'⟩ := approx c' hu'

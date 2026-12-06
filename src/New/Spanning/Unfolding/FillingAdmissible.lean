@@ -2,11 +2,12 @@ module
 
 import Mathlib.Algebra.Order.Antidiag.FinsuppEquiv
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.GroupTheory.Index.Pi
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 public import New.Spanning.Unfolding.FrameMass
 public import New.Spanning.Unfolding.PoincareSeries
 public import New.UpperBound.Seesaw.EdgePairEvaluation
 public import New.UpperBound.Size.ShortColumns
-import Lib.General.Groups.IndexOfProduct
 import Lib.SiegelWeil.Mass
 import New.Spanning.Unfolding.Climbing
 import New.Spanning.Unfolding.ReducedGroups
@@ -24,9 +25,6 @@ general filling theorem applies.
   (`New.Filling.Fits`).
 * `New.Data.sourceFormCoords`: source forms in coordinates, indexed by pairs (class, Bessel
   coordinate).
-* `New.Data.goodProjTranslate`: the map from forms of level `M` on `Y₀` to the image of the good
-  idempotent `New.Data.e₀`. It is a translation followed by this idempotent, scaled by the order of
-  the finite group `𝖦`.
 * `New.Data.card_besselSystem_le_pow`, `New.Data.card_besselCoord_le_pow`: the Bessel system at one
   place has at most `b ^ (2 k)` coordinates, and their tensor product at most `b ^ (2 k f)`.
 * `New.Data.log_filling_besselDegree_mem_Icc`: two-sided bounds for the logarithm of the degree of
@@ -39,7 +37,6 @@ Notions from other files:
 * `New.Data.spaceY`: for an index `j`, the hermitian space `Y_j` with its adelic frame, hence its
   lattice `𝖬_j`, chosen as in `New.Data.exists_space_isStd_of_le_and_gram_eq_of_lt`. Only `j = 0`
   occurs in this file.
-* `New.Data.chosenGL`: The finite group 𝖦 = ∏ GL_r(𝔽_w), over the chosen places w above p₀ and p₁.
 * `New.Data.targetParameter`: The entry i (from 0) of the target parameter at v: k/2 − 1 − i for
   i < k − 1, and Δ/2 − w_{i+2−k}(v) otherwise, where Δ/2 = `D.halfGap` and
   w_j(v) = `D.liftWeight j v`.
@@ -52,7 +49,7 @@ Notions from other files:
 
 noncomputable section
 
-/-! ## Fit to Y₀, source forms in coordinates and the projection to target forms -/
+/-! ## Fit to Y₀ and source forms in coordinates -/
 
 namespace New.Data
 
@@ -104,14 +101,6 @@ def sourceFormCoords :
     ↥D.SourceForm ≃ₗ[ℂ] EuclideanSpace ℂ (D.filling.Classes × D.filling.BesselCoord) :=
   LinearEquiv.ofBijective (D.centralRep (D.latticeScale 0))
     (D.centralRep.apply_bijective (D.latticeScale 0)) ≪≫ₗ D.filling_fits.sourceFormCoords
-
-/-- For s in 𝖦, the linear map from forms of parameter ς and level M on Y₀ to the image of the good
-idempotent e₀. It is the translation by s, followed by |𝖦| times the action of e₀. -/
-abbrev goodProjTranslate (s : D.chosenGL) :
-    ↥(D.principalForms (D.spaceY 0)) →ₗ[ℂ]
-      LinearMap.range ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀) :=
-  (Nat.card D.chosenGL : ℂ) •
-    ((D.principalRep (D.spaceY 0)).asAlgebraHom D.e₀).rangeRestrict ∘ₗ D.principalRep (D.spaceY 0) s
 
 end New.Data
 
@@ -323,50 +312,60 @@ open Finset Real Filling Subgroup MulAction Fintype Shape NeZero NumberField
 
 variable {P : Parameters} (D : Data P)
 
+/-- At a place `w` of `D.piNPlaces`, the subgroup of `GL (D.X 0) (ResField w.val)` fixing the
+unit vector `e_{k₀}` under inverse transpose, i.e. the matrices whose row `k₀` is `e_{k₀}`. -/
+private def reducedRowStabilizer (w : D.piNPlaces) : Subgroup (GL (D.X 0) (ResField w.val)) :=
+  (stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.1)).comap invTransposeGL.toMonoidHom
+
+/-- The preimage under `New.Filling.inclHFin` of `New.Filling.latticeStabilizer` is the congruence
+level subgroup of `U(X₀)` cut out modulo `D.piNPlaces` by `reducedRowStabilizer`: an integral
+element lies in it iff its row `k₀` is the unit vector modulo every place of `D.piNPlaces`. -/
+private lemma comap_inclHFin_latticeStabilizer_eq_levelOf :
+    D.filling.latticeStabilizer.comap D.filling.inclHFin =
+      levelOf Subtype.val (pi ⊤ D.reducedRowStabilizer) := by
+  ext x
+  rw [Subgroup.mem_comap, mem_levelOf, D.filling.inclHFin_mem_latticeStabilizer_iff]
+  -- Both sides say that `x` is integral, with a condition on its row `k₀`.
+  change (x.val ∈ intGL D.shape.κ (Ô D.E) ∧ ∀ (_ : Unit) (j : D.shape.κ),
+    (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val) ↔ _
+  refine exists_prop.symm.trans (exists_congr fun hx : x.val ∈ intGL D.shape.κ (Ô D.E) ↦ ?_)
+  -- π divides an integral adele iff it reduces to zero at every place of `D.piNPlaces`, and
+  -- `reducedRowStabilizer w` says that the entries `r j` of row `k₀` of `x - 1` reduce to zero at
+  -- `w`.
+  let r (j : D.shape.κ) : Ô D.E :=
+    ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ - if j = D.shape.k₀ then 1 else 0
+  have h_mem (j : D.shape.κ) : (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val ↔
+      algebraMap (RingOfIntegers D.E) (Ô D.E) D.piN ∣ r j := by
+    by_cases hj : j = D.shape.k₀ <;>
+      simp [hj, Ne.symm, r, Submodule.mem_span_singleton, dvd_def, Subtype.ext_iff,
+        Subring.smul_def, piNIdele] <;>
+      exact exists_congr fun _ ↦ and_congr_right' (by rw [mul_comm, eq_comm])
+  have h_fix (w : D.piNPlaces) :
+      stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w ∈ D.reducedRowStabilizer w ↔
+        ∀ j : D.shape.κ, reduceAt w.val (r j) = 0 := by
+    -- The inverse transpose fixes the unit vector iff row `k₀` of the reduction is that vector.
+    have h_mem_H (M : GL (D.X 0) (ResField w.val)) : M ∈ D.reducedRowStabilizer w ↔
+        (transposeGL M)⁻¹ ∈ stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.val) := .rfl
+    rw [h_mem_H]
+    have h_entry (j : D.shape.κ) : (stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w).1 D.shape.k₀ j =
+        reduceAt w.val ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ := rfl
+    simp [r, h_entry, funext_iff, Units.smul_def, -reduceAt_eq_zero, sub_eq_zero]
+  simp only [Subgroup.mem_pi, h_mem, dvd_iff_reduceAt_eq_zero D.intValuation_piN, h_fix,
+    forall_const, ← mem_piNPlaces]
+  exact ⟨fun h w _ j ↦ h j w.val w.property, fun h j w hw ↦ h ⟨w, hw⟩ trivial j⟩
+
 /-- The finite points of `U(X₀)` that `New.Filling.inclHFin` sends into the integral group
 `New.Filling.latticeStabilizer` have index `(N^k - 1)^f` in the group `New.stdLevel` of integral
 points, `N` being the prime level, `k` the rank of `X₀` and `f` the number of infinite places. -/
 lemma relIndex_latticeStabilizer :
     (D.filling.latticeStabilizer.comap D.filling.inclHFin).relIndex (stdLevel D.E D.shape.κ) =
       (D.N ^ D.k - 1 : ℝ) ^ D.f := by
-  -- An integral x lies in this preimage iff its row `k₀` is the unit vector modulo every place
-  -- of `D.piNPlaces`; each such stabiliser has index N ^ k - 1, and there are f places.
-  -- `H w` fixes the unit vector under the inverse transpose: row `k₀` is the unit vector.
-  let H (w : D.piNPlaces) : Subgroup (GL (D.X 0) (ResField w.val)) :=
-    (stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.1)).comap invTransposeGL.toMonoidHom
-  have h_level :
-      D.filling.latticeStabilizer.comap D.filling.inclHFin = levelOf Subtype.val (pi ⊤ H) := by
-    ext x
-    rw [Subgroup.mem_comap, mem_levelOf, D.filling.inclHFin_mem_latticeStabilizer_iff]
-    -- Both sides say that `x` is integral, with a condition on its row `k₀`.
-    change (x.val ∈ intGL D.shape.κ (Ô D.E) ∧ ∀ (_ : Unit) (j : D.shape.κ),
-      (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val) ↔ _
-    refine exists_prop.symm.trans (exists_congr fun hx : x.val ∈ intGL D.shape.κ (Ô D.E) ↦ ?_)
-    -- π divides an integral adele iff it reduces to zero at every place of `D.piNPlaces`, and `H w`
-    -- says that the entries `r j` of row `k₀` of `x - 1` reduce to zero at `w`.
-    let r (j : D.shape.κ) : Ô D.E :=
-      ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ - if j = D.shape.k₀ then 1 else 0
-    have h_mem (j : D.shape.κ) : (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val ↔
-        algebraMap (RingOfIntegers D.E) (Ô D.E) D.piN ∣ r j := by
-      by_cases hj : j = D.shape.k₀ <;>
-        simp [hj, Ne.symm, r, Submodule.mem_span_singleton, dvd_def, Subtype.ext_iff,
-          Subring.smul_def, piNIdele] <;>
-        exact exists_congr fun _ ↦ and_congr_right' (by rw [mul_comm, eq_comm])
-    have h_fix (w : D.piNPlaces) : stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w ∈ H w ↔
-        ∀ j : D.shape.κ, reduceAt w.val (r j) = 0 := by
-      -- The inverse transpose fixes the unit vector iff row `k₀` of the reduction is that vector.
-      have h_mem_H (M : GL (D.X 0) (ResField w.val)) : M ∈ H w ↔
-          (transposeGL M)⁻¹ ∈ stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.val) := .rfl
-      rw [h_mem_H]
-      have h_entry (j : D.shape.κ) : (stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w).1 D.shape.k₀ j =
-          reduceAt w.val ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ := rfl
-      simp [r, h_entry, funext_iff, Units.smul_def, -reduceAt_eq_zero, sub_eq_zero]
-    simp only [Subgroup.mem_pi, h_mem, dvd_iff_reduceAt_eq_zero D.intValuation_piN, h_fix,
-      forall_const, ← mem_piNPlaces]
-    exact ⟨fun h w _ j ↦ h j w.val w.property, fun h j w hw ↦ h ⟨w, hw⟩ trivial j⟩
-  -- The index of a preimage under reduction is the product of the indices of the stabilisers.
-  rw [h_level, relIndex_levelOf (h := ⟨by simp, by simp [D.isSplitLevel_piNPlaces.star_notMem]⟩)]
-  simp [Seesaw.index_pi_univ, H, index_comap, index_stabilizer_GL_vector, card_ResField,
+  -- The index of a preimage under reduction is the product of the indices of the stabilisers;
+  -- each such stabiliser has index `N ^ k - 1`, and there are `f` places.
+  rw [D.comap_inclHFin_latticeStabilizer_eq_levelOf,
+    relIndex_levelOf (h := ⟨by simp, by simp [D.isSplitLevel_piNPlaces.star_notMem]⟩)]
+  simp [TauCeti.subgroup_index_pi_univ, reducedRowStabilizer, index_comap,
+    TauCeti.index_stabilizer_vector_eq_card_pow_sub_one, card_ResField,
     D.isSplitLevel_piNPlaces.q_eq, ↓card_X₀, Fin.pos', card_piNPlaces]
 
 /-- The number of classes of level `New.Data.levelX 0` on `U(X₀)` is `|H̄| (N^k - 1)^f` times
@@ -673,7 +672,7 @@ theorem mainSecondMoment_div_identitySecondMoment_mem_Icc :
   have level_ge : (D.f * D.k : ℝ) * (19 * D.logB) ≤ D.f * D.k * log D.M := by
     gcongr
     simpa using log_le_log (by positivity) (D.le_of_hasLogBound : D.b ^ 19 ≤ D.M)
-  obtain ⟨h_lower, h_upper⟩ := abs_le.1 D.abs_log_mainSecondMoment_div_identitySecondMoment_sub_le
+  obtain ⟨_, _⟩ := abs_le.1 D.abs_log_mainSecondMoment_div_identitySecondMoment_sub_le
   constructor
   · rw [← log_le_log_iff (by positivity) ratio_pos, log_pow, log_exp]
     push_cast

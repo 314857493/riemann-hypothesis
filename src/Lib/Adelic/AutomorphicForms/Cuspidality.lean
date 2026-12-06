@@ -239,9 +239,10 @@ lemma exists_le_rev_and_mul_rev_lt {k : ℕ} {m : Fin k → ℝ} {c : ℝ} (hc :
 
 /-- The square matrix whose rows, numbered by `e`, are the independent vectors `y 0, …, y j`, the
 last one repeated, has rank `j + 1`. -/
-lemma rank_of_apply_min {K ι : Type*} [Field K] [Fintype ι] {k : ℕ} (e : ι ≃ Fin k)
+lemma rank_of_apply_min {K ι : Type*} [Field K] {k : ℕ} (e : ι ≃ Fin k)
     {y : Fin k → ι → K} (hy : LinearIndependent K y) (j : Fin k) :
     (of fun a : ι ↦ y (min (e a) j)).rank = j + 1 := by
+  let : Fintype ι := Fintype.ofEquiv (Fin k) e.symm
   have h_rows : Set.range (of fun a : ι ↦ y (min (e a) j)).row = y '' Set.Iic j := by
     refine Set.Subset.antisymm (Set.range_subset_iff.2 fun a ↦ ?_) (Set.image_subset_iff.2 ?_)
     · exact ⟨min (e a) j, min_le_right (e a) j, rfl⟩
@@ -344,16 +345,12 @@ lemma Space.nonempty_cuspFrame (W : Space E n s) {θ κ : ℝ}
   -- columns of `X i`, which has dimension `k - i`; so they span it.
   have h_range : (X i.rev).mulVecLin.range = ((X i)ᴴ * W.J).mulVecLin.ker := by
     refine eq_of_le_of_finrank_le (by simp [h_orth i.rev le_rfl, IsConcreteLE.le_iff, mul_assoc]) ?_
-    have star_indep : LinearIndependent E fun j : Fin (k + 1) ↦ star (y j) :=
-      hy_indep.map_of_injective_injective star (starAddEquiv : (n → E) ≃+ (n → E)).toAddMonoidHom
-        (by simp) (by simp) (by simp)
-    have rank_left : ((X i)ᴴ * W.J).rank = i + 1 :=
-      (rank_mul_eq_left_of_isUnit_det _ _ ((isUnit_iff_isUnit_det _).1 W.isUnit_J)).trans
-        (rank_of_apply_min e star_indep i.castSucc)
-    have rank_right : (X i.rev).rank = i.rev + 1 :=
-      (rank_transpose _).trans (rank_of_apply_min e hy_indep i.rev.castSucc)
-    rw [finrank_ker_mulVecLin, rank_left, finrank_range_mulVecLin, rank_right, hk,
-      Fin.val_rev]
+    have h_rank (j : Fin k) : (X j).rank = j + 1 :=
+      (rank_transpose _).trans (rank_of_apply_min e hy_indep j.castSucc)
+    have rank_left : ((X i)ᴴ * W.J).rank = i + 1 := by
+      rw [rank_mul_eq_left_of_isUnit_det _ _ ((isUnit_iff_isUnit_det _).1 W.isUnit_J),
+        rank_conjTranspose_of_field, h_rank]
+    rw [finrank_ker_mulVecLin, rank_left, finrank_range_mulVecLin, h_rank, hk, Fin.val_rev]
     omega
   exact ⟨{
     isotropicCols := X i, perpCols := X i.rev, lengthX := α i.castSucc, lengthY := α i.rev.castSucc
@@ -455,7 +452,7 @@ lemma Space.exists_mem_Gamma_adeleMatrix_mul_eq_radicalElem (W : Space E n s)
       (γ * u).adeleMatrix = radicalElem (stdForm E s)
       (M • ((W.adelicCoords Y * (c - (r c).map toAdele) -
         W.adelicCoords X * (d - (r d).map toAdele)) * (W.adelicCoords X)ᴴ)) := by
-  obtain ⟨c, d, x, hx, hx_rad, hx_mul⟩ :=
+  obtain ⟨c, d, x, _, hx_rad, _⟩ :=
     exists_radicalElem_mul_eq hu conjTranspose_stdForm isUnit_stdForm
     (W.adelicCoords b) M (fun c ↦ (r c).map toAdele) (Space.adelicCoords_gram_eq_zero hX)
     (Space.adelicCoords_gram_eq_zero hXY) (W.adelicCoords_mul_add_mul_eq_one h_one)
@@ -710,6 +707,10 @@ namespace New.Space
 variable {E n : Type} {s : n → ℤˣ} [Field E] [CMType E] [Fintype n] [DecidableEq n]
   {V : Space E n s} {e : GInf E s → ℂ} {F : G E s → ℂ} {B : ℕ}
 
+/-- The product over the infinite places of `E` of the operator norms of a real point `z`. -/
+private noncomputable abbrev archNormProd (z : GInf E s) : ℝ :=
+  ∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖
+
 /-- Conjugation by a real point `z` multiplies the distance to `1` by at most `‖z‖ ^ 2`, where `‖z‖`
 is the product over the infinite places of the operator norms. -/
 lemma dist_conj_one_le [Nonempty n] (z x : GInf E s) :
@@ -724,7 +725,7 @@ lemma dist_conj_one_le [Nonempty n] (z x : GInf E s) :
     _ = ‖(z w : Matrix n n ℂ)‖ ^ 2 * dist (x w) 1 := by
       rw [← dist_eq_norm, mul_right_comm, ← sq]
       rfl
-    _ ≤ (∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖) ^ 2 * dist x 1 := by
+    _ ≤ archNormProd z ^ 2 * dist x 1 := by
       gcongr
       exacts [(le_prod_opNorm z).2 w, dist_le_pi_dist x 1 w]
 
@@ -749,20 +750,19 @@ lemma exists_norm_sub_le_half (he : IsCuspKernel B e) (j : ℕ) : ∃ δ₀ : �
       (_h_near : dist u 1 ≤ δ₀), ‖f (g * (u, 1)) - f g‖ ≤ C / 2 := by
   -- The bump `α` reproduces `e`, so `f = R(α) f`. The constant `c` bounds the norm on
   -- `Ω = Z_1 · supp α`, and translation by `Z_{δ₀}` moves `α` by at most `c ^ (-j) / 2` in `L¹`.
-  let size (z : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖
   obtain ⟨α, -, hα⟩ := he.exists_realConv_realConv_eq
   let Ω : Set (GInf E s) := image2 (fun u x ↦ u * x) (Metric.closedBall 1 1) (tsupport α)
-  obtain ⟨c, one_le_c, hc⟩ : ∃ c : ℝ, 1 ≤ c ∧ ∀ y ∈ size '' Ω, y ≤ c :=
+  obtain ⟨c, one_le_c, hc⟩ : ∃ c : ℝ, 1 ≤ c ∧ ∀ y ∈ archNormProd '' Ω, y ≤ c :=
     (((isCompact_closedBall 1 1).mul α.hasCompactSupport).bddAbove_image (by fun_prop)).exists_ge 1
-  obtain ⟨r, hr_pos, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
+  obtain ⟨r, _, h_translate⟩ : ∃ r : ℝ, 0 < r ∧ ∀ ⦃u : GInf E s⦄, dist u 1 ≤ r →
       ∫ x : GInf E s, ‖α (u⁻¹ * x) - α x‖ < (c ^ j)⁻¹ / 2 :=
     Metric.nhds_basis_closedBall.eventually_iff.1
       (α.integrable.tendsto_integral_norm_mul_left_sub.eventually_lt_const (by positivity))
-  refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix hC h_growth h_near ↦ ?_⟩
+  refine ⟨min r 1, by positivity, fun f T C g u h_cont h_bound h_fix _ h_growth h_near ↦ ?_⟩
   have h_fix_α : realConv α f = f := by
     simpa only [h_fix] using hα f (.of_continuous ⟨T, h_bound⟩ h_cont)
   have h_le (v : GInf E s) (hv : α (u⁻¹ * v) ≠ α v) : ‖f (g * (v, 1))‖ ≤ C * c ^ j := by
-    suffices hvΩ : v ∈ Ω by grw [h_growth v, ← hc _ (mem_image_of_mem size hvΩ)]
+    suffices hvΩ : v ∈ Ω by grw [h_growth v, ← hc _ (mem_image_of_mem archNormProd hvΩ)]
     rcases hv.ne_or_ne 0 with h_left | h_right
     · exact ⟨u, h_near.trans inf_le_right, _, subset_closure h_left, mul_inv_cancel_left u v⟩
     · exact ⟨1, Metric.mem_closedBall_self zero_le_one, v, subset_closure h_right, one_mul v⟩
@@ -790,37 +790,38 @@ theorem exists_norm_le_of_radicalCovered (he : IsCuspKernel B e) [Nonempty n] (j
   -- The mean of `f` along the radical vanishes, so `f (g z)` is bounded by an oscillation, which is
   -- small as long as `δ ‖z‖ ^ 2` is; the other real `z` get a small weight. So every bound for
   -- `|f (g z)| ‖z‖ ^ (-2 j)` can be halved until it reaches `(δ / δ₀) ^ j T`.
-  let size (z : GInf E s) : ℝ := ∏ w : InfinitePlace E, ‖(z w : Matrix n n ℂ)‖
-  have one_le_size (z : GInf E s) : 1 ≤ size z := (le_prod_opNorm z).1
-  have size_mul_le (z v : GInf E s) : size (z * v) ≤ size z * size v := prod_opNorm_mul_le z v
-  have weight_pos (z : GInf E s) : 0 < size z ^ (2 * j) := by positivity [one_le_size z]
+  have one_le_size (z : GInf E s) : 1 ≤ archNormProd z := (le_prod_opNorm z).1
+  have size_mul_le (z v : GInf E s) : archNormProd (z * v) ≤ archNormProd z * archNormProd v :=
+    prod_opNorm_mul_le z v
+  have weight_pos (z : GInf E s) : 0 < archNormProd z ^ (2 * j) := by positivity [one_le_size z]
   obtain ⟨δ₀, hδ₀, h_osc⟩ := exists_norm_sub_le_half he (2 * j)
   refine ⟨δ₀, hδ₀, fun J _ W g δ X hX_ne hX h_cover f T h_cont h_bound h_fix h_level h_inv ↦ ?_⟩
   obtain ⟨γ, -, hγ, -⟩ := h_cover 1 ((W.move g).radical X).one_mem
   have hδ : 0 ≤ δ := dist_nonneg.trans hγ
   have hT_nonneg : 0 ≤ T := (norm_nonneg _).trans (h_bound 1)
-  suffices h_weighted : ∀ z : GInf E s, ‖f (g * (z, 1))‖ / size z ^ (2 * j) ≤ (δ / δ₀) ^ j * T by
-    simpa [Prod.mk_one_one, size] using h_weighted 1
+  suffices h_weighted :
+      ∀ z : GInf E s, ‖f (g * (z, 1))‖ / archNormProd z ^ (2 * j) ≤ (δ / δ₀) ^ j * T by
+    simpa [Prod.mk_one_one, archNormProd] using h_weighted 1
   refine le_of_halving (B := T)
     (fun z ↦ (div_le_self (norm_nonneg _) (one_le_pow₀ (one_le_size z))).trans (h_bound _))
-    (by positivity) fun C hC₀ hC z ↦ ?_
-  rcases le_total (size z ^ 2 * δ) δ₀ with h_small | h_large
+    (by positivity) fun C _ hC z ↦ ?_
+  rcases le_total (archNormProd z ^ 2 * δ) δ₀ with h_small | _
   · -- Halving: `g x z = g z u` with `u = z⁻¹ x z` in `Z_{δ₀}`.
     refine .inl ((div_le_iff₀ (weight_pos z)).2 (norm_le_of_oscillation he hX_ne hX h_cover
-      h_cont h_bound h_fix h_level h_inv z fun x hx ↦ ?_))
+      h_cont h_bound h_fix h_level h_inv z fun x _ ↦ ?_))
     have h_near : dist (z⁻¹ * x * z) 1 ≤ δ₀ :=
       ((dist_conj_one_le z x).trans (by gcongr)).trans h_small
     have h_conj : g * (x * z, 1) = g * (z, 1) * (z⁻¹ * x * z, 1) := by simp [mul_assoc]
     have h_growth (v : GInf E s) :
-        ‖f (g * (z, 1) * (v, 1))‖ ≤ C * size z ^ (2 * j) * size v ^ (2 * j) :=
+        ‖f (g * (z, 1) * (v, 1))‖ ≤ C * archNormProd z ^ (2 * j) * archNormProd v ^ (2 * j) :=
       calc _ = ‖f (g * (z * v, 1))‖ := by rw [mul_assoc, Prod.mk_mul_mk z, one_mul]
-        _ ≤ C * size (z * v) ^ (2 * j) := (div_le_iff₀ (weight_pos _)).1 (hC _)
-        _ ≤ C * (size z * size v) ^ (2 * j) := by grw [size_mul_le z v]
-        _ = C * size z ^ (2 * j) * size v ^ (2 * j) := by rw [mul_pow, mul_assoc]
+        _ ≤ C * archNormProd (z * v) ^ (2 * j) := (div_le_iff₀ (weight_pos _)).1 (hC _)
+        _ ≤ C * (archNormProd z * archNormProd v) ^ (2 * j) := by grw [size_mul_le z v]
+        _ = C * archNormProd z ^ (2 * j) * archNormProd v ^ (2 * j) := by rw [mul_pow, mul_assoc]
     rw [h_conj, div_mul_eq_mul_div]
     exact h_osc f T _ (g * (z, 1)) _ h_cont h_bound h_fix (by positivity) h_growth h_near
   · -- For the other `z` the weight is at most `(δ / δ₀) ^ j`.
-    have h_weight : 1 ≤ (δ / δ₀) ^ j * size z ^ (2 * j) := by
+    have h_weight : 1 ≤ (δ / δ₀) ^ j * archNormProd z ^ (2 * j) := by
       rw [pow_mul, ← mul_pow]
       exact one_le_pow₀ (by rwa [div_mul_eq_mul_div, one_le_div hδ₀, mul_comm])
     refine .inr ((div_le_iff₀ (weight_pos z)).2 ?_)
@@ -877,10 +878,10 @@ theorem exists_norm_mul_height_pow_le (he : IsCuspKernel B e) (K : OpenSubgroup 
   · exact ⟨1, by simp +contextual [height, firstMinimum, funext_iff]⟩
   let J : OpenSubgroup (Gf E n) := K ⊓ ⟨stdLevel E n, isOpen_stdLevel⟩
   have : IsLevel J.toSubgroup := ⟨inf_le_right, J.isOpen⟩
-  obtain ⟨δ₀, hδ₀, h_decay⟩ := exists_norm_le_of_radicalCovered he (Fintype.card n * A)
-  obtain ⟨κ, hκ, h_cusp⟩ := exists_cuspFrame_of_height (s := s) J
+  obtain ⟨δ₀, _, h_decay⟩ := exists_norm_le_of_radicalCovered he (Fintype.card n * A)
+  obtain ⟨κ, _, h_cusp⟩ := exists_cuspFrame_of_height (s := s) J
   refine ⟨(κ / (δ₀ ⊓ 1) ^ Fintype.card n) ^ A, fun {F c} hF h_level hc g ↦ ?_⟩
-  obtain ⟨δ, hδ_pos, rfl, h_frame⟩ := h_cusp V g
+  obtain ⟨δ, _, rfl, h_frame⟩ := h_cusp V g
   have hc₀ : 0 ≤ c := (norm_nonneg _).trans (hc 1)
   suffices ‖F g‖ ≤ (δ / (δ₀ ⊓ 1)) ^ (Fintype.card n * A) * c from
     (mul_le_mul_of_nonneg_right this (pow_nonneg (V.height_pos g).le A)).trans_eq (by ring)
@@ -967,7 +968,7 @@ theorem isForm_realConv (he : IsCuspKernel B e) (hF : V.IsAutomorphic F)
       ⟨.of_forall fun x ↦ Filter.eventually_ge_atTop _, by measurability⟩
     refine (h_cover.integral_tendsto_of_countably_generated (h_int g)).congr fun t ↦ ?_
     simp [trunc, realConv, indicator, ← integral_indicator (h_cover.measurableSet t)]
-  obtain ⟨⟨⟨Φ, hΦ_form⟩, hΦ_level⟩, rfl : Φ = realConv e F⟩ : realConv e F ∈ W :=
+  obtain ⟨⟨⟨Φ, hΦ_form⟩, _⟩, rfl : Φ = realConv e F⟩ : realConv e F ∈ W :=
     W.isClosed_of_finiteDimensional.mem_of_tendsto tendsto_avg (.of_forall trunc_mem)
   exact hΦ_form
 

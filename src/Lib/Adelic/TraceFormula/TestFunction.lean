@@ -1,7 +1,6 @@
 module
 
-import Mathlib.RingTheory.Polynomial.IsIntegral
-import Mathlib.RingTheory.Valuation.LocalSubring
+import TauCeti.LinearAlgebra.Matrix.Charpoly.SimpleZero
 public import Mathlib.Topology.LocallyConstant.Algebra -- shake: keep (needed public by an exposed definition)
 public import Lib.Adelic.Adeles.LocalFactors
 public import Lib.General.LinearAlgebra.IdempotentRadical
@@ -228,51 +227,16 @@ lemma IsCuspidalAt.convIndicator_mul {hw : w.IsSplit} {K : Subgroup (Gf E n)}
     simp [convIndicator_single_mul, ← mul_assoc, ← mul_finsum,
       ha T hT_empty hT_univ t lift h_lift (x⁻¹ * g)]
 
-attribute [local instance] Polynomial.algebra in
-/-- If `R` is integrally closed in `A` and `p` becomes a `j`-th power over `A`, then `p` is
-a `j`-th power over `R`. -/
-lemma exists_eq_pow_of_map_eq_pow {R A : Type*} [CommRing R] [CommRing A] [Algebra R A]
-    [IsIntegrallyClosedIn R A] {p : R[X]} {Q : A[X]} {j : ℕ}
-    (h_map : p.map (algebraMap R A) = Q ^ j) : ∃ P : R[X], p = P ^ j := by
-  have hinj := Polynomial.map_injective _ (IsIntegralClosure.algebraMap_injective R R A)
-  obtain rfl | hj := Nat.eq_zero_or_pos j
-  · exact ⟨1, hinj (by simpa using h_map)⟩
-  -- A positive power in the image makes Q integral over R[X], hence every coefficient integral.
-  have hQ : IsIntegral R[X] Q := IsIntegral.of_pow hj (h_map ▸ isIntegral_algebraMap (x := p))
-  obtain ⟨P, hP⟩ := Q.mem_lifts.mp <| (Q.lifts_iff_coeff_lifts (f := algebraMap R A)).mpr
-    fun n ↦ IsIntegrallyClosedIn.isIntegral_iff.mp (hQ.coeff n)
-  exact ⟨P, hinj (by rw [Polynomial.map_pow, hP, h_map])⟩
-
-/-- If `R` is integrally closed in `A` and `p` becomes a `j`-th power over `A`, then `j` divides
-each root multiplicity after mapping the coefficients of `p` to a domain. For the zero polynomial,
-`rootMultiplicity` is zero. -/
-lemma dvd_rootMultiplicity_map_of_map_eq_pow {R A S : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] [IsIntegrallyClosedIn R A] [CommRing S] [IsDomain S] {p : R[X]} {Q : A[X]}
-    {j : ℕ} (h_map : p.map (algebraMap R A) = Q ^ j) (f : R →+* S) (x : S) :
-    j ∣ (p.map f).rootMultiplicity x := by
-  classical
-  obtain ⟨P, hP⟩ := exists_eq_pow_of_map_eq_pow h_map
-  exact ⟨(P.map f).roots.count x, by
-    rw [← count_roots, hP, Polynomial.map_pow, roots_pow, Multiset.count_nsmul]⟩
-
 omit [IsCMField E] in
 /-- If the matrix `g` has entries in `O_w` and `0` is a simple root of its characteristic polynomial
 modulo `w` (`HasSimpleZero g`), then the characteristic polynomial of `g` over `E_w` itself is no
 `j`-th power for `j > 1`. -/
 lemma HasSimpleZero.charpoly_ne_pow {g : GL n (LocField w)} (hg : HasSimpleZero g)
     (Q : (LocField w)[X]) {j : ℕ} (hj : 1 < j) : g.val.charpoly ≠ Q ^ j := by
-  classical
-  intro h_pow
   obtain ⟨h_int, h_simple⟩ : (∀ a b : n, Valued.v (g a b) ≤ 1) ∧
       (g.val.map residueOrZero).charpoly.rootMultiplicity 0 = 1 := hg
   let M : Matrix n n (LocInt w) := of fun a b : n ↦ ⟨g a b, h_int a b⟩
-  have h_red : g.val.map residueOrZero = M.map (residue (LocInt w)) :=
-    map_subtype_residueOrZero M
-  have h_map : M.charpoly.map (algebraMap (LocInt w) (LocField w)) = Q ^ j := by
-    rw [← charpoly_map, show M.map (algebraMap (LocInt w) (LocField w)) = g.val from rfl, h_pow]
-  have h_multiplicity : (M.charpoly.map (residue (LocInt w))).rootMultiplicity 0 = 1 := by
-    rw [← charpoly_map, ← h_red, h_simple]
-  have h_dvd := dvd_rootMultiplicity_map_of_map_eq_pow h_map (residue (LocInt w)) 0
-  exact hj.ne' (Nat.dvd_one.1 (h_multiplicity ▸ h_dvd))
+  exact Matrix.HasSimpleZero.charpoly_ne_pow (R := LocInt w)
+    (Matrix.hasSimpleZero_def.mpr ⟨M, rfl, by rwa [← map_subtype_residueOrZero M]⟩) Q hj
 
 end New

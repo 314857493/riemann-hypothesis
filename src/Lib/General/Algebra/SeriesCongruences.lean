@@ -12,17 +12,17 @@ import Mathlib.RingTheory.PowerSeries.Expand
 /-!
 # Power series with prime power exponents, congruences and convergent sums
 
-This file studies power series of the form `∑_{i ∈ I} z ^ p ^ i` and congruences between power
+This file studies power series supported in degrees `p ^ i` and congruences between power
 series modulo a constant `π`, with the facts on continuity and convergent sums that are needed to
 work with such congruences.
 
 ## Main definitions and results
 
-* `New.primePowerSeries`: the series `∑_{i ∈ I} z ^ p ^ i`.
+* `New.primePowerSeries`: the coefficient is `1` at degrees `p ^ i` for `i ∈ I` and `0` elsewhere.
 * `New.primePowerSeries_even_pow`: in characteristic `p` the `p`-th power of `∑_{i even} z ^ p ^ i`
   is `∑_{i odd} z ^ p ^ i`.
-* `New.exists_eq_pow_add_pow_of_coeff_mul_ne_zero`: a product of two series `∑_{i ∈ I} z ^ p ^ i`
-  has only terms of the degrees `p ^ i + p ^ j`.
+* `New.exists_eq_pow_add_pow_of_coeff_mul_ne_zero`: a product of two such series has terms only in
+  degrees `p ^ i + p ^ j`.
 * `New.dvd_sum_pow_sub_sum`: for a prime `p` the `p ^ j`-th powers are additive modulo a divisor of
   `p`.
 * `New.continuous_subst_of_constantCoeff_eq_zero`: substitution of finitely many series without
@@ -53,8 +53,8 @@ variable {R : Type*} [CommRing R] {p : ℕ} {I J : Set ℕ}
 
 variable (R p I) in
 open Classical in
-/-- The series `∑_{i ∈ I} z ^ p ^ i` over `R`: its coefficient of degree `n` is `1` if `n = p ^ i`
-for some `i ∈ I`, and `0` otherwise. -/
+/-- The series over `R` with coefficient `1` in each distinct degree `p ^ i` for `i ∈ I` and `0`
+elsewhere. For `2 ≤ p` this is `∑_{i ∈ I} z ^ p ^ i`. -/
 noncomputable def primePowerSeries : R⟦X⟧ :=
   mk fun n : ℕ ↦ if ∃ i ∈ I, n = p ^ i then 1 else 0
 
@@ -83,9 +83,8 @@ lemma primePowerSeries_even_pow [Fact p.Prime] [CharP R p] :
   simp only [primePowerSeries, coeff_mk, Set.mem_ofPred_eq, ← h_exp, ← ite_and,
     apply_ite (frobenius R p), map_one, map_zero]
 
-/-- The product of `primePowerSeries R p I = ∑_{i ∈ I} z ^ p ^ i` and
-`primePowerSeries R p J = ∑_{j ∈ J} z ^ p ^ j` has only terms of the degrees `p ^ i + p ^ j` with
-`i ∈ I` and `j ∈ J`. -/
+/-- Every nonzero coefficient of `primePowerSeries R p I * primePowerSeries R p J` has degree
+`p ^ i + p ^ j` for some `i ∈ I` and `j ∈ J`. -/
 lemma exists_eq_pow_add_pow_of_coeff_mul_ne_zero {n : ℕ}
     (h_coeff : coeff n (primePowerSeries R p I * primePowerSeries R p J) ≠ 0) :
     ∃ i ∈ I, ∃ j ∈ J, n = p ^ i + p ^ j := by
@@ -105,6 +104,10 @@ lemma exists_pow_add_pow_eq (p i i' : ℕ) :
   · simpa only [add_comm] using h_symm i' i (le_of_not_ge h)
   obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le h
   exact ⟨e, i', by grind, by ring⟩
+
+/-- The degree `(p ^ e + 1) * p ^ j` attached to a pair `(e, j) ∈ S × ℕ`. -/
+private abbrev restrictedDeg (p : ℕ) {S : Set ℕ} (x : S × ℕ) : ℕ :=
+  (p ^ (x.1 : ℕ) + 1) * p ^ x.2
 
 variable (hp : 2 ≤ p)
 
@@ -131,6 +134,12 @@ lemma injective_pow_add_one_mul_pow :
   rw [hmax, Nat.add_left_cancel_iff] at h
   have hj : j = j' := Nat.pow_right_injective hp h
   exact Prod.ext (by omega) hj
+
+/-- For `2 ≤ p` and a subset `S ⊆ ℕ`, the restricted degree map `restrictedDeg p` on `S × ℕ` is
+injective. -/
+private lemma injective_restrictedDeg (S : Set ℕ) :
+    Function.Injective (restrictedDeg p (S := S)) :=
+  (injective_pow_add_one_mul_pow hp).comp (Subtype.val_injective.prodMap Function.injective_id)
 
 /-- For `2 ≤ p` one has `p ^ i + p ^ i' = (p ^ e + 1) p ^ j` exactly if `j` is the smaller
 and `e + j` the larger of the numbers `i` and `i'`. -/
@@ -195,18 +204,16 @@ lemma hasSum_smul_X_pow_mul_X_pow {S : Set ℕ} {l : ℕ → ℕ → R} {f : R�
     (h_coeff : ∀ e ∈ S, ∀ j : ℕ, coeff ((p ^ e + 1) * p ^ j) f = l e j)
     (h_support : ∀ n : ℕ, coeff n f ≠ 0 → ∃ e ∈ S, ∃ j : ℕ, n = (p ^ e + 1) * p ^ j) :
     HasSum (fun x : S × ℕ ↦ l x.1 x.2 • (X ^ p ^ (x.1 : ℕ) * X : R⟦X⟧) ^ p ^ x.2) f := by
-  let deg (x : S × ℕ) : ℕ := (p ^ (x.1 : ℕ) + 1) * p ^ x.2
-  have h_inj : Function.Injective deg :=
-    (injective_pow_add_one_mul_pow hp).comp (Subtype.val_injective.prodMap Function.injective_id)
-  have h_zero (n : ℕ) (hn : n ∉ Set.range deg) : monomial n (coeff n f) = 0 := by
+  have h_zero (n : ℕ) (hn : n ∉ Set.range (restrictedDeg p (S := S))) :
+      monomial n (coeff n f) = 0 := by
     by_contra h_ne
     obtain ⟨e, he, j, rfl⟩ := h_support n fun h ↦ h_ne (by simp [h])
     exact hn ⟨(⟨e, he⟩, j), rfl⟩
   have h_term (x : S × ℕ) : l x.1 x.2 • (X ^ p ^ (x.1 : ℕ) * X : R⟦X⟧) ^ p ^ x.2 =
-      monomial (deg x) (coeff (deg x) f) := by
+      monomial (restrictedDeg p x) (coeff (restrictedDeg p x) f) := by
     rw [h_coeff _ x.1.property, ← pow_succ, ← pow_mul, X_pow_eq, ← map_smul, smul_eq_mul, mul_one]
   simpa only [h_term, Function.comp_def] using
-    (h_inj.hasSum_iff h_zero).2 (hasSum_of_monomials_self f)
+    ((injective_restrictedDeg hp S).hasSum_iff h_zero).2 (hasSum_of_monomials_self f)
 
 /-- For `2 ≤ p` and `l ∈ R` the series `l (∑_{i odd} z ^ p ^ i) (∑_{i even} z ^ p ^ i)` is
 the sum of the `l (z ^ p ^ e z) ^ p ^ j` over the odd `e` and all `j`. -/
@@ -305,11 +312,9 @@ each `G e` has order at least `p ^ e + 1`. -/
 lemma summable_smul_pow_pow [TopologicalSpace R] {p : ℕ} (hp : 1 < p) {G : ℕ → MvPowerSeries σ R}
     (hG : ∀ e : ℕ, ((p ^ e + 1 : ℕ) : ℕ∞) ≤ (G e).order) (S : Set ℕ) (l : ℕ → ℕ → R) :
     Summable fun x : S × ℕ ↦ l x.1 x.2 • G x.1 ^ p ^ x.2 := by
-  let deg (x : S × ℕ) := (p ^ (x.1 : ℕ) + 1) * p ^ x.2
-  have inj : Function.Injective deg :=
-    (injective_pow_add_one_mul_pow hp).comp (Subtype.val_injective.prodMap Function.injective_id)
   -- The degree bound of each low-order term belongs to the finite interval [0, n].
-  refine summable_of_finite_order_le fun n ↦ ((Set.finite_Iic n).preimage inj.injOn).subset ?_
+  refine summable_of_finite_order_le fun n ↦
+    ((Set.finite_Iic n).preimage (injective_restrictedDeg hp S).injOn).subset ?_
   rintro ⟨⟨e, _⟩, j⟩ (hx : (l e j • G e ^ p ^ j).order ≤ n)
   have bound : p ^ j • ((p ^ e + 1 : ℕ) : ℕ∞) ≤ n :=
     (nsmul_le_nsmul_right (hG e) _).trans ((le_order_pow _).trans (le_order_smul.trans hx))

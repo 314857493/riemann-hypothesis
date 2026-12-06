@@ -252,6 +252,7 @@ that commutes with the projections to the family. -/
 def schemeMap : Over.map b x'.groupScheme ⟶ x.groupScheme :=
   x.isGroupBaseChange.pointEquiv.symm (homMk x'.toFamily.left (by simp [h]))
 
+/-- Composing `h.schemeMap.left` with `x.toFamily.left` gives `x'.toFamily.left`. -/
 lemma comp_toFamily : h.schemeMap.left ≫ x.toFamily.left = x'.toFamily.left :=
   x.isGroupBaseChange.isPullback.lift_fst _ _ _
 
@@ -273,9 +274,13 @@ lemma isGroupBaseChange : IsGroupBaseChange b h.schemeMap := by
     x.isGroupBaseChange.pointEquiv.eq_symm_apply.mpr (ext (u.left ≫= h.comp_toFamily))
   exact ⟨fun u v ↦ by rw [he, he, he, e.map_add], fun c u ↦ by rw [he, he, e.map_smul]⟩
 
+/-- The line bundle of the pull-back `x'` is the pull-back of `x.lineBundle` along
+`h.schemeMap.left`. -/
 lemma lineBundle_eq_pull : x'.lineBundle = x.lineBundle.pull h.schemeMap.left :=
   (congrArg X.lineBundle.pull h.comp_toFamily.symm).trans (LineBundle.pull_comp _ _ _)
 
+/-- The `m`-th power of the line bundle of `x'` is the pull-back of `x.lineBundle.pow m` along
+`h.schemeMap.left`. -/
 lemma lineBundle_pow_eq_pull (m : ℕ) :
     x'.lineBundle.pow m = (x.lineBundle.pow m).pull h.schemeMap.left :=
   -- `pull_pi` for the bundle of `x`, rewritten by `h.lineBundle_eq_pull`
@@ -663,11 +668,16 @@ private lemma exists_isTranslationLift_of_pairing_eq_zero {S : Scheme} {w : Thet
     exact h0
   exact exists_isTranslationLift_iff.mpr h_pair
 
+section SpanningCoords
+
+variable (hx : x.HasSpanningCoords)
+include hx
+
 /-- If `x` is a rigid object (`New.ThetaObject.HasSpanningCoords`) over a field `k` of prime
 characteristic `l`, `x'` is a pullback of `x` to a local Noetherian ring `B`, the translation by
 a section `z` of `x'.groupScheme` lifts to `x'.lineBundle`, and `l ^ m` kills the restriction of
 `z` to a nonempty affine scheme `Spec C` over `Spec B` for a natural number `m`, then `z = 0`. -/
-private lemma eq_zero_of_isTranslationLift (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact l.Prime]
+private lemma eq_zero_of_isTranslationLift {l : ℕ} [hl : Fact l.Prime]
     [CharP k l] {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)}
     {x' : ThetaObject X (Spec ⟨B⟩)} (hb : x'.IsPullbackAlong b x)
     {z : Over.mk (𝟙 (Spec ⟨B⟩)) ⟶ x'.groupScheme} {Φ : Module.End B (x'.lineBundle.H0 B)}
@@ -699,7 +709,7 @@ a pull-back of `x` to `S`, and `y` a point of `w.groupScheme` with values in a l
 `B`. Suppose that (a) `l ^ m` kills the restriction of `y` to some nonempty affine scheme over
 `Spec B`, and (b) `y` is in the kernel of the polarisation: it pairs to zero (`New.Pic.pairing`)
 with every point, after any base change. Then `y = 0`. -/
-lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact l.Prime] [CharP k l]
+lemma eq_zero_of_pairing_eq_zero {l : ℕ} [hl : Fact l.Prime] [CharP k l]
     {S : Scheme} {b : S ⟶ Spec (CommRingCat.of k)} {w : ThetaObject X S}
     (hb : w.IsPullbackAlong b x) {t : Spec ⟨B⟩ ⟶ S} (y : Over.mk t ⟶ w.groupScheme) (m : ℕ)
     {C : CommRingCat} (a : Spec C ⟶ Spec ⟨B⟩) [Nontrivial C]
@@ -724,12 +734,31 @@ lemma eq_zero_of_pairing_eq_zero (hx : x.HasSpanningCoords) {l : ℕ} [hl : Fact
   exact hp.isGroupBaseChange.pointEquiv.map_eq_zero_iff.mpr <|
     hx.eq_zero_of_isTranslationLift h_pb hΦ h_pow_fibre
 
+omit [IsLocalRing B] [IsNoetherianRing B] hx in
+/-- If `x₁` and `x₂` have the same `baseHom`, and a morphism `j : x₁.groupScheme ⟶ x₂.groupScheme`
+pulls back `x₂.lineBundle` to `x₁.lineBundle` while taking `x₁.levelPoints` to `x₂.levelPoints`,
+then `x₁ = x₂`. -/
+private lemma eq_of_pull_lineBundle_eq {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
+    (h_baseHom : x₁.baseHom = x₂.baseHom) (j : x₁.groupScheme ⟶ x₂.groupScheme)
+    (h_pull : x₂.lineBundle.pull j.left = x₁.lineBundle)
+    (h_levelPoints : ∀ l : ↥D.levelTorsion, x₁.levelPoints l ≫ j = x₂.levelPoints l) :
+    x₁ = x₂ := by
+  have h_base_pt : x₁ ≫ τ = x₂ ≫ τ := by
+    simpa [baseHom, specMap] using congrArg specMap h_baseHom
+  refine X.eq_of_level_coords_eq _ _ h_base_pt fun l ↦ ?_
+  have h_coord (y : ThetaObject X (Spec ⟨B⟩)) :
+      X.lineBundle.pull (y ≫ (X.levelPoints l).left) =
+        y.lineBundle.pull (y.levelPoints l).left := by
+    rw [← y.levelPoints_comp_toFamily l, LineBundle.pull_comp]
+    rfl
+  rw [h_coord x₁, h_coord x₂, ← h_pull, ← LineBundle.pull_comp, ← Over.comp_left, h_levelPoints l]
+
 /-- Rigidity. Let x be a rigid object (`New.ThetaObject.HasSpanningCoords`) over the field k, x₁ its
 pull-back along b to a local noetherian ring B, and x₂ another object over B. Let j : x₁ → x₂ be an
 O_E-linear homomorphism of the group schemes that respects the maps from O_E (`h_baseHom`), the
 pairings of the line bundles (`h_pairing`) and the level points (`h_levelPoints`). Then x₁ = x₂, and
 j commutes with the projections to the family. -/
-lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
+lemma eq_and_comp_toFamily_eq_of_hom {x₁ x₂ : ThetaObject X (Spec ⟨B⟩)}
     {b : Spec (CommRingCat.of B) ⟶ Spec (CommRingCat.of k)} (hb : x₁.IsPullbackAlong b x)
     (h_baseHom : x₁.baseHom = x₂.baseHom) (j : x₁.groupScheme ⟶ x₂.groupScheme)
     [h_linear_j : IsLinear j]
@@ -754,21 +783,15 @@ lemma eq_and_comp_toFamily_eq_of_hom (hx : x.HasSpanningCoords) {x₁ x₂ : The
     x₁.isThetaStructure.pull_eq_of_picClass_eq h_const h_span x₂.isThetaStructure
       D.odd_card j (fun _ ↦ h_levelPoints _) h_cls
   -- A point of the base is determined by `baseHom` and the coordinates of the level points.
-  have h_base : x₁ = x₂ := by
-    have h_base_pt : x₁ ≫ τ = x₂ ≫ τ := by simpa [baseHom, specMap] using congrArg specMap h_baseHom
-    refine X.eq_of_level_coords_eq _ _ h_base_pt fun l ↦ ?_
-    have h_coord (y : ThetaObject X (Spec ⟨B⟩)) :
-        X.lineBundle.pull (y ≫ (X.levelPoints l).left) =
-          y.lineBundle.pull (y.levelPoints l).left := by
-      rw [← y.levelPoints_comp_toFamily l, LineBundle.pull_comp]
-      rfl
-    rw [h_coord x₁, h_coord x₂, ← h_pull, ← LineBundle.pull_comp, ← Over.comp_left, h_levelPoints l]
+  have h_base : x₁ = x₂ := eq_of_pull_lineBundle_eq h_baseHom j h_pull h_levelPoints
   have h_w : (j.left ≫ x₂.toFamily.left) ≫ X.total.hom = x₁.toFamily.left ≫ X.total.hom := by
     rw [assoc, x₂.toFamily.w]
     dsimp only [Over.map_obj_hom]
     rw [← assoc, j.w, ← h_base]
     exact x₁.toFamily.w.symm
   exact ⟨h_base, X.embeds.ext ((LineBundle.pull_comp _ _ _).trans h_pull) h_w⟩
+
+end SpanningCoords
 
 end New.ThetaObject.HasSpanningCoords
 

@@ -44,12 +44,15 @@ lemma re_star_dotProduct_self_le {κ 𝕜 : Type*} [Fintype κ] [RCLike 𝕜] {y
 
 variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
-/-- A unitary multiple of `√r • Pi.single i₀ 1` has standard Hermitian form `r` for `0 ≤ r`. -/
+/-- The point `h *ᵥ (√r • e_{i₀})` on the sphere of squared radius `r` in `ℂ^κ` for `h ∈ U(1)`. -/
+private noncomputable abbrev spherePoint (i₀ : κ) (r : ℝ) (h : U (1 : Matrix κ κ ℂ)) : κ → ℂ :=
+  h.val.val *ᵥ √r • Pi.single i₀ 1
+
+/-- For `0 ≤ r`, `spherePoint i₀ r h` has standard Hermitian form `r`. -/
 private lemma star_unitary_mulVec_single_dotProduct (i₀ : κ)
     {r : ℝ} (hr : 0 ≤ r) (h : U (1 : Matrix κ κ ℂ)) :
-    star (h.val.val *ᵥ √r • Pi.single i₀ 1) ⬝ᵥ
-      (1 : Matrix κ κ ℂ) *ᵥ (h.val.val *ᵥ √r • Pi.single i₀ 1) = r := by
-  rw [U.form_mulVec_mulVec]
+    star (spherePoint i₀ r h) ⬝ᵥ (1 : Matrix κ κ ℂ) *ᵥ spherePoint i₀ r h = r := by
+  rw [spherePoint, U.form_mulVec_mulVec]
   simp [star_trivial √r, ← Complex.ofReal_mul, mul_self_sqrt hr]
 
 variable (hκ : 1 < card κ)
@@ -63,9 +66,8 @@ private lemma lintegral_eq_lintegral_sphereMass (i₀ : κ)
       ∫⁻ β : skewAdjoint ℂ, ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
         (∫⁻ h : U (1 : Matrix κ κ ℂ),
           f (complexPlace.skewUnit⁻¹.val * β.val,
-            h.val.val *ᵥ √(2 * β.val.im) • Pi.single i₀ 1)) ∂complexPlace.skewMeasure := by
-  let point (r : ℝ) (h : U (1 : Matrix κ κ ℂ)) : κ → ℂ := h.val.val *ᵥ √r • Pi.single i₀ 1
-  let F (r : ℝ) : ENNReal := ∫⁻ h : U (1 : Matrix κ κ ℂ), f (r, point r h)
+            spherePoint i₀ (2 * β.val.im) h)) ∂complexPlace.skewMeasure := by
+  let F (r : ℝ) : ENNReal := ∫⁻ h : U (1 : Matrix κ κ ℂ), f (r, spherePoint i₀ r h)
   have h_im (t : ℝ) : ((t : ℂ) * Complex.I).im = t := by simp
   have h_level (t : ℝ) : complexPlace.skewUnit⁻¹.val * (t * Complex.I) = (2 * t : ℝ) := by
     simp [field]
@@ -84,25 +86,55 @@ private lemma lintegral_eq_lintegral_sphereMass (i₀ : κ)
 `{y | ∀ i, ‖y i‖ ≤ R}` mass at most `sphereDensity (card κ) (card κ * R ^ 2)`. -/
 private lemma sphereMass_box_le (i₀ : κ) (β : skewAdjoint ℂ) (R : ℝ) :
     ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
-        volume ((fun h : U (1 : Matrix κ κ ℂ) ↦ h.val.val *ᵥ √(2 * β.val.im) • Pi.single i₀ 1) ⁻¹'
+        volume ((spherePoint i₀ (2 * β.val.im)) ⁻¹'
           {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R}) ≤
       ENNReal.ofReal (sphereDensity (card κ) (card κ * R ^ 2)) := by
-  let point (r : ℝ) (h : U (1 : Matrix κ κ ℂ)) : κ → ℂ := h.val.val *ᵥ √r • Pi.single i₀ 1
   -- if the box meets the sphere of squared radius `2 * β.val.im`, that is at most `card κ * R²`
   obtain h_empty | ⟨h, hh⟩ :=
-    (point (2 * β.val.im) ⁻¹' {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R}).eq_empty_or_nonempty
-  · simp [point] at h_empty
-    simp [h_empty]
+    (spherePoint i₀ (2 * β.val.im) ⁻¹' {y : κ → ℂ | ∀ i : κ, ‖y i‖ ≤ R}).eq_empty_or_nonempty
+  · simp [h_empty]
   obtain hr | hr := le_total (2 * β.val.im) 0
   · simp [sphereDensity, posPart_eq_zero.2 hr, Nat.sub_ne_zero_of_lt hκ]
   have h_le : 2 * β.val.im ≤ card κ * R ^ 2 := by
-    have h_norm : star (point (2 * β.val.im) h) ⬝ᵥ point (2 * β.val.im) h =
+    have h_norm : star (spherePoint i₀ (2 * β.val.im) h) ⬝ᵥ spherePoint i₀ (2 * β.val.im) h =
         (2 * β.val.im : ℝ) := by
       rw [← star_unitary_mulVec_single_dotProduct i₀ hr h, one_mulVec]
     simpa [h_norm] using re_star_dotProduct_self_le hh
   grw [prob_le_one, mul_one]
   simp only [sphereDensity, posPart_eq_self.2 hr]
   gcongr
+
+/-- If `l` is a kernel whose fibre at `β : skewAdjoint ℂ` is the pushforward of the invariant
+measure on `U 1` to the sphere of squared radius `2 * β.val.im`, then weighting `l` by
+`sphereDensity (card κ) (2 * β.val.im)⁺` gives a disintegration of the volume of `ℂ^κ` along
+`y ↦ y* y`. -/
+private lemma isDisintegration_withDensity_sphereDensity (i₀ : κ)
+    {l : Kernel (skewAdjoint ℂ) (κ → ℂ)} [IsSFiniteKernel l]
+    (hl : ∀ β : skewAdjoint ℂ, l β = volume.map (spherePoint i₀ (2 * β.val.im))) :
+    complexPlace.IsDisintegration volume (1 : Matrix κ κ ℂ)
+      (l.withDensity fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) := by
+  have h_lintegral (β : skewAdjoint ℂ) {F : (κ → ℂ) → ENNReal} (hF : Measurable F) :
+      ∫⁻ x : κ → ℂ, F x ∂l.withDensity
+          (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
+        ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺) *
+          ∫⁻ h : U (1 : Matrix κ κ ℂ), F (spherePoint i₀ (2 * β.val.im) h) := by
+    rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, lintegral_smul_measure,
+      lintegral_map hF (by fun_prop), smul_eq_mul]
+  refine ⟨fun {g} _ _ ↦ ?_, fun f hf ↦ ?_⟩
+  · -- the integrands are continuous on the compact unitary group
+    let integrand (β : skewAdjoint ℂ) (h : U (1 : Matrix κ κ ℂ)) : NNReal :=
+      (sphereDensity (card κ) (2 * β.val.im)⁺).toNNReal * g (spherePoint i₀ (2 * β.val.im) h)
+    have h_integral (β : skewAdjoint ℂ) :
+        ∫⁻ x : κ → ℂ, g x ∂l.withDensity
+            (fun β _ ↦ ENNReal.ofReal (sphereDensity (card κ) (2 * β.val.im)⁺)) β =
+          ∫⁻ h : U (1 : Matrix κ κ ℂ), integrand β h := by
+      rw [h_lintegral β (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
+      rfl
+    simp only [h_integral]
+    exact continuous_lintegral_and_lt_top isCompact_univ (F := integrand) (by fun_prop)
+      fun β h _ ↦ mem_univ h
+  · simp (disch := fun_prop) only [h_lintegral]
+    exact lintegral_eq_lintegral_sphereMass hκ i₀ hf
 
 /-- Let κ have k ≥ 2 elements. Over the complex place the volume of ℂ^κ disintegrates along the
 standard form y ↦ y* y into an s-finite kernel l from the skew (purely imaginary) numbers β to ℂ^κ:
@@ -120,35 +152,17 @@ theorem exists_isDisintegration_le_sphereDensity :
   -- for `r < 0`, and by polar coordinates these measures integrate to the volume.
   have h_card_pos : 0 < card κ := by lia
   obtain ⟨i₀⟩ : Nonempty κ := card_pos_iff.1 h_card_pos
-  let point (r : ℝ) (h : U (1 : Matrix κ κ ℂ)) : κ → ℂ := h.val.val *ᵥ √r • Pi.single i₀ 1
+  let point := spherePoint i₀
   let mass (r : ℝ) : ENNReal := .ofReal (sphereDensity (card κ) r⁺)
   obtain ⟨l, _, hl⟩ : ∃ l : Kernel (skewAdjoint ℂ) (κ → ℂ), IsSFiniteKernel l ∧
       ∀ β : skewAdjoint ℂ, l β = volume.map (point (2 * β.val.im)) :=
     exists_kernel_eq_map volume
       (K := fun p : skewAdjoint ℂ × U 1 ↦ point (2 * p.1.val.im) p.2) (by fun_prop)
-  have h_lintegral (β : skewAdjoint ℂ) {F : (κ → ℂ) → ENNReal} (hF : Measurable F) :
-      ∫⁻ x : κ → ℂ, F x ∂l.withDensity (fun β _ ↦ mass (2 * β.val.im)) β =
-        mass (2 * β.val.im) * ∫⁻ h : U (1 : Matrix κ κ ℂ), F (point (2 * β.val.im) h) := by
-    rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, lintegral_smul_measure,
-      lintegral_map hF (by fun_prop), smul_eq_mul]
   refine ⟨l.withDensity fun β _ ↦ mass (2 * β.val.im),
     Kernel.IsSFiniteKernel.withDensity l fun _ _ ↦ ENNReal.ofReal_ne_top,
-    ⟨fun {g} hg _ ↦ ?_, fun f hf ↦ ?_⟩, fun β R ↦ ?_⟩
-  · -- the integrands are continuous on the compact unitary group
-    let integrand (β : skewAdjoint ℂ) (h : U (1 : Matrix κ κ ℂ)) : NNReal :=
-      (sphereDensity (card κ) (2 * β.val.im)⁺).toNNReal * g (point (2 * β.val.im) h)
-    have h_integral (β : skewAdjoint ℂ) :
-        ∫⁻ x : κ → ℂ, g x ∂l.withDensity (fun β _ ↦ mass (2 * β.val.im)) β =
-          ∫⁻ h : U (1 : Matrix κ κ ℂ), integrand β h := by
-      rw [h_lintegral β (by fun_prop), ← lintegral_const_mul _ (by fun_prop)]
-      rfl
-    simp only [h_integral]
-    exact continuous_lintegral_and_lt_top isCompact_univ (F := integrand) (by fun_prop)
-      fun β h _ ↦ mem_univ h
-  · simp (disch := fun_prop) only [h_lintegral]
-    exact lintegral_eq_lintegral_sphereMass hκ i₀ hf
-  · rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, smul_apply,
-      smul_eq_mul, Measure.map_apply (by fun_prop) (by measurability)]
-    exact sphereMass_box_le hκ i₀ β R
+    isDisintegration_withDensity_sphereDensity hκ i₀ hl, fun β R ↦ ?_⟩
+  rw [Kernel.withDensity_apply _ (by fun_prop), withDensity_const, hl, smul_apply,
+    smul_eq_mul, Measure.map_apply (by fun_prop) (by measurability)]
+  exact sphereMass_box_le hκ i₀ β R
 
 end New.Floors

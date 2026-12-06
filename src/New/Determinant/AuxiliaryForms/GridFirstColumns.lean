@@ -262,6 +262,42 @@ private lemma diagonalPeriodForm_conjForm_formRep_eq (D : Data P)
     _ = _ := by rw [← diagonalPeriodForm_formRep D ϑ (u * v).val
       (conjForm D.gridKernel_zero_true_eq_star y), formRep_block_one_eq_self D φ huv]
 
+/-- For a cusp kernel `e` on `V`, an open compact subgroup `K` of `Gf E n`, and a conjugate-linear
+family `L` of linear functionals on smooth forms, there is a `ℂ`-linear map
+`repr : W →ₗ[ℂ] levelSpace (V.formRep e) K` representing `L` on `K`-fixed forms: whenever `L w`
+takes the constant value `star c` on the `K`-orbit of `y`, `V.petersson y (repr w) = c`. -/
+private lemma exists_petersson_eq_of_const_on_level {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ}
+    (he_cusp : IsCuspKernel 0 e) (K : Subgroup (Gf E n)) [CompactSpace K]
+    (hK_open : IsOpen (K : Set (Gf E n))) {W : Type*} [AddCommGroup W] [Module ℂ W]
+    (L : W →ₛₗ[starRingEnd ℂ] V.Form e →ₗ[ℂ] ℂ) :
+    ∃ repr : W →ₗ[ℂ] levelSpace (V.formRep e) K,
+      ∀ (w : W) (y : V.Form e) (c : ℂ),
+        (∀ u ∈ K, L w (V.formRep e u y) = star c) → V.petersson y (repr w) = c := by
+  let ρ := V.formRep e
+  have : IsSmoothRep ρ := ⟨fun y ↦ by
+    obtain ⟨U, hU⟩ := y.property.exists_level
+    filter_upwards [U.mem_nhds_one] with k hk using Subtype.ext (funext (hU k hk))⟩
+  have : Module.Finite ℂ (levelSpace ρ K) := finite_levelSpace he_cusp ⟨K, hK_open⟩
+  let repr : W →ₗ[ℂ] levelSpace ρ K :=
+    LinearMap.applyₗ 1 ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
+      (LinearMap.lcomp ℂ _ (levelSpace ρ K).subtype).comp L
+  -- `repr w` is the value at `1` of the adjoint of the functional `L w` restricted to `K`-fixed
+  -- forms.
+  have h_repr (w : W) (y : levelSpace ρ K) : innerₛₗ ℂ (repr w).val y = L w y :=
+    (((L w).domRestrict (levelSpace ρ K)).adjoint_inner_left y 1).trans (by simp)
+  refine ⟨repr, fun w y c h_const ↦ star_injective ?_⟩
+  have h_petersson (u : Gf E n) (hu : u ∈ K) :
+      innerₛₗ ℂ (repr w).val (ρ u y) = star (V.petersson y (repr w)) := by
+    have h_fix : ρ u (repr w).val = (repr w).val :=
+      ((repr w).property ⟨u, hu⟩).trans (one_smul ℂ (repr w).val)
+    simpa [ρ, h_fix] using! inner_formRep u (repr w).val y
+  calc
+    _ = innerₛₗ ℂ (repr w).val (compactMean ρ K y) :=
+      (map_compactMean_of_const _ h_petersson).symm
+    _ = L w (compactMean ρ K y) := h_repr w ⟨_, compactMean_mem_levelSpace y⟩
+    _ = _ := map_compactMean_of_const _ h_const
+
 /-- The period with a form `φ` on `Ỹ^0_0`, as a functional of the forms `y` on `Y₀`, is a Petersson
 product. The chosen places are the prime divisors of `π_M = D.piM`, and `J_M = D.chosenLevel` is the
 group of integral points that reduce to `1` at them. The family `(D.levelPlaces ϑ).placeAt` adds the
@@ -283,44 +319,16 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
   -- finite-dimensional space of forms of level `J_M`. For `y` of level `𝔪₀`, translation by `J_M`
   -- changes neither side of the identity (`diagonalPeriodForm_conjForm_formRep_eq`), so `y` may be
   -- replaced by its mean over `J_M`.
-  let ρ := (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false)
   have he_cusp : IsCuspKernel 0 (D.gridKernel false 0 0 false) :=
     (isConjKernelPair_gridKernel ⟨D.m.zero_le, D.m.zero_le⟩ false).left
   have he_star : D.gridKernel false 0 0 true = star (D.gridKernel false 0 0 false) :=
     D.gridKernel_zero_true_eq_star
-  have : IsSmoothRep ρ := ⟨fun y ↦ by
-    obtain ⟨K, hK⟩ := y.property.exists_level
-    filter_upwards [K.mem_nhds_one] with k hk using Subtype.ext (funext (hK k hk))⟩
-  have : Module.Finite ℂ (levelSpace ρ D.chosenLevel) :=
-    finite_levelSpace he_cusp ⟨D.chosenLevel, isOpen_levelOf⟩
   let conjPeriod := (diagonalPeriodForm 1 zero_le g ∘ₛₗ conjForm he_star).flip.compr₂ₛₗ
     (starLinearEquiv ℂ).toLinearMap
-  have conjPeriod_apply (φ : D.GridForm true 0 0) (y) :
-      conjPeriod φ y = star (diagonalPeriodForm 1 zero_le g (conjForm he_star y) φ) := rfl
-  let periodRepr : D.gridLevelForms 0 →ₗ[ℂ] levelSpace ρ D.chosenLevel :=
-    LinearMap.applyₗ 1 ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
-      conjPeriod.domRestrict₁₂ (D.gridLevelForms 0) (levelSpace ρ D.chosenLevel)
-  -- `periodRepr φ` is the value at `1` of the adjoint of the functional `conjPeriod φ`.
-  have h_repr (φ : D.gridLevelForms 0) (y : levelSpace ρ D.chosenLevel) :
-      innerₛₗ ℂ (periodRepr φ).val y = conjPeriod φ y :=
-    (((conjPeriod φ).domRestrict (levelSpace ρ D.chosenLevel)).adjoint_inner_left y 1).trans
-      (by simp)
-  refine ⟨periodRepr, fun φ ϑ y hy ↦ star_injective ?_⟩
-  have h_petersson (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
-      innerₛₗ ℂ (periodRepr φ).val (ρ u y) =
-        star ((D.gridSpace 0 false 0 0).petersson y (periodRepr φ)) := by
-    have h_fix : ρ u (periodRepr φ).val = (periodRepr φ).val :=
-      ((periodRepr φ).property ⟨u, hu⟩).trans (one_smul ℂ (periodRepr φ).val)
-    simpa [ρ, h_fix] using! inner_formRep u (periodRepr φ).val y
-  have h_period (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
-      conjPeriod φ (ρ u y) = star (diagonalPeriodForm ϑ zero_le g (conjForm he_star y) φ) :=
-    (conjPeriod_apply φ (ρ u y)).trans
-      (congrArg star (diagonalPeriodForm_conjForm_formRep_eq D g φ ϑ hy hu))
-  calc
-    _ = innerₛₗ ℂ (periodRepr φ).val (compactMean ρ D.chosenLevel y) :=
-      (map_compactMean_of_const _ h_petersson).symm
-    _ = conjPeriod φ (compactMean ρ D.chosenLevel y) := h_repr φ ⟨_, compactMean_mem_levelSpace y⟩
-    _ = _ := map_compactMean_of_const _ h_period
+  obtain ⟨periodRepr, h_repr⟩ := exists_petersson_eq_of_const_on_level (D.gridSpace 0 false 0 0)
+    he_cusp D.chosenLevel isOpen_levelOf (conjPeriod.comp (D.gridLevelForms 0).subtype)
+  exact ⟨periodRepr, fun φ ϑ y hy ↦ h_repr φ y _ fun u hu ↦
+    congrArg star (diagonalPeriodForm_conjForm_formRep_eq D g φ ϑ hy hu)⟩
 
 /-- Put `m = D.m` and `𝔪 = gridModulus ϑ`. Let `S` be a tuple of matrices modulo `𝔪`, one for each
 pair of nodes, and `F` a form at the end `(z, 0, m)` of the first column. Let the family `g` of
@@ -461,10 +469,14 @@ lemma mem_edges_first {e : GridNode × GridNode} :
 
 /-! ### The point data -/
 
+section
+
+variable {ϑ : D.MFoldTwist}
+
 /-- The point datum of the edge from `(0, b)` to `(0, b + 1)`, regarded modulo `𝔪`: the
 indicator of the matrices that reduce to the standard inclusion modulo `𝔪₀` in the grid of the
 `Y` and modulo `𝔟` in that of the `Ỹ`. -/
-def edgePointDatum {ϑ : D.MFoldTwist} (z : Bool) (b : ℕ)
+def edgePointDatum (z : Bool) (b : ℕ)
     (y : Matrix (D.NodeIndex (z, 0, b + 1)) (D.NodeIndex (z, 0, b)) (gridModulus ϑ).ResidueRing) :
     ℂ :=
   pointDatum (triangleModulus z ϑ).ResidueRing (y.map (reduceToTriangle ϑ z))
@@ -472,22 +484,22 @@ def edgePointDatum {ϑ : D.MFoldTwist} (z : Bool) (b : ℕ)
 /-- The product of the point data `edgePointDatum` of the edges from `(0, b)` to `(0, m)` in the
 grid `z`, at the matrices of `S`: the indicator that each of these matrices reduces to the standard
 inclusion modulo `triangleModulus z ϑ`. -/
-def columnPointDatum {ϑ : D.MFoldTwist} (z : Bool) (b : ℕ) (S : EdgeTuple ϑ) : ℂ :=
+def columnPointDatum (z : Bool) (b : ℕ) (S : EdgeTuple ϑ) : ℂ :=
   ∏ i ∈ Ico b D.m, edgePointDatum z i (S (columnEdge z 0 i))
 
 /-- The product `Ψ¹` of the point data of the edges of the first path. -/
-def firstPointDatum {ϑ : D.MFoldTwist} (S : EdgeTuple ϑ) : ℂ :=
+def firstPointDatum (S : EdgeTuple ϑ) : ℂ :=
   columnPointDatum false 0 S * columnPointDatum true 0 S
 
 /-- The product of the point data from `(0, b)` to `(0, m)` depends only on the matrices of the
 edges between these two nodes. -/
-lemma columnPointDatum_congr {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} {S S' : EdgeTuple ϑ}
+lemma columnPointDatum_congr {z : Bool} {b : ℕ} {S S' : EdgeTuple ϑ}
     (hS : ∀ i ∈ Ico b D.m, S (columnEdge z 0 i) = S' (columnEdge z 0 i)) :
     columnPointDatum z b S = columnPointDatum z b S' :=
   prod_congr rfl fun i hi ↦ by rw [hS i hi]
 
 /-- A value of `Ψ¹` is `0` or `1`, so it is a sum of at most one root of unity. -/
-lemma isSumOfRootsOfUnity_firstPointDatum {ϑ : D.MFoldTwist} (S : EdgeTuple ϑ) :
+lemma isSumOfRootsOfUnity_firstPointDatum (S : EdgeTuple ϑ) :
     IsSumOfRootsOfUnity 1 (firstPointDatum S) := by
   by_cases hS : firstPointDatum S = 0
   · simpa only [hS] using IsSumOfRootsOfUnity.zero
@@ -505,7 +517,7 @@ lemma isSumOfRootsOfUnity_firstPointDatum {ϑ : D.MFoldTwist} (S : EdgeTuple ϑ)
 to `Y_(b+1)`. If `edgePointDatum false b y` is nonzero, that is, `y` reduces to the standard
 inclusion modulo `𝔪₀ = triangleModulus false ϑ`, then `y` has a left inverse modulo `𝔪`, because
 `𝔪₀` and `𝔪` have the same primes. -/
-lemma hasLeftInv_of_edgePointDatum_ne_zero {ϑ : D.MFoldTwist} {b : ℕ}
+lemma hasLeftInv_of_edgePointDatum_ne_zero {b : ℕ}
     {y : Matrix (D.NodeIndex (false, 0, b + 1)) (D.NodeIndex (false, 0, b))
       (gridModulus ϑ).ResidueRing} (hy : edgePointDatum false b y ≠ 0) : HasLeftInv y := by
   let u : D.NodeIndex (false, 0, b) ↪ D.NodeIndex (false, 0, b + 1) := .inl
@@ -520,7 +532,7 @@ lemma hasLeftInv_of_edgePointDatum_ne_zero {ϑ : D.MFoldTwist} {b : ℕ}
 inclusion matrix modulo `triangleModulus z ϑ`, scaled by the order `triangleGLCard z ϑ b`; that of
 the second is the indicator of the single matrix `y` modulo `𝔪`. The first is `triangleGLCard z ϑ b`
 times the sum of the second over `y`, weighted by the point datum `edgePointDatum` of the edge. -/
-lemma pointTransposedLift_eq_sum {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} :
+lemma pointTransposedLift_eq_sum {z : Bool} {b : ℕ} :
     pointTransposedLift ϑ z b = (triangleGLCard z ϑ b : ℂ) •
       ∑ y : Matrix (D.NodeIndex (z, 0, b + 1)) (D.NodeIndex (z, 0, b)) (gridModulus ϑ).ResidueRing,
         edgePointDatum z b y • transposedMove (ϑ := ϑ) y := by
@@ -551,7 +563,7 @@ transposed theta lifts `pointTransposedLift` along the column is the product of 
 `formMap` of the transposed lifts whose data are the single matrices of `S`, weighted by the
 indicator `columnPointDatum z b S` that each matrix reduces to the standard inclusion modulo
 `triangleModulus z ϑ`. -/
-lemma transposedChain_eq_sum {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} (hb : b ≤ D.m) :
+lemma transposedChain_eq_sum {z : Bool} {b : ℕ} (hb : b ≤ D.m) :
     transposedChain ϑ z b = (∏ i ∈ Ico b D.m, (triangleGLCard z ϑ i : ℂ)) •
       ∑ S ∈ tuplesOn ϑ ((GridPath.column hb).edges z),
         columnPointDatum z b S • (GridPath.column hb).formMap S z := by
@@ -581,6 +593,8 @@ lemma transposedChain_eq_sum {ϑ : D.MFoldTwist} {z : Bool} {b : ℕ} (hb : b �
       LinearMap.smul_apply, LinearMap.sum_apply, map_sum, map_smul, smul_sum, smul_smul]
     refine sum_congr rfl fun _ _ ↦ sum_congr rfl fun _ _ ↦ ?_
     rw [mul_comm (_ * _), mul_mul_mul_comm]
+
+end
 
 /-- In the grid of the `Ỹ` the iterated transposed lifts `transposedChain` along the first column do
 not depend on the twist. -/

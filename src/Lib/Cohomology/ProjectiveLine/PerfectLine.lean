@@ -260,6 +260,15 @@ private lemma oneSub_ofDisc (A : PadicTest) (b : ULift.{1} Bool) (t : monoidAlg 
       ofDisc (ψ := 𝟭 _) b t - ofDisc (ψ := 𝟭 _) b (discTwist χ b ≫ t) :=
   freeAb.desc_of (Y := twoDiscs) _ _ A ⟨b, ⟨t⟩⟩
 
+/-- The twist fixes the origin of either disc, so the operator one minus the twist kills it. -/
+lemma origin_comp_oneSub_discTwist_eq_zero :
+    origin a ≫ oneSub (discTwist χ) = 0 := by
+  refine freeAb.hom_ext fun c x ↦ ?_
+  have ho : (origin a).app c (.of x) = ofDisc (ψ := 𝟭 _) a (evalZero (tilt.obj c)) :=
+    freeAb.desc_of ..
+  change (oneSub (discTwist χ)).app c ((origin a).app c (.of x)) = 0
+  rw [ho, oneSub_ofDisc, discTwist_comp_evalZero, sub_self]
+
 /-- The gluing map commutes with the operators `1 - Δ`, where `Δ` is the twist by `χ` on the
 torus and on the two discs, and the identity on the point. -/
 lemma oneSub_comp_gluing :
@@ -357,7 +366,7 @@ lemma hasFlatBaseChange_freeAb_tiltPointsSum (B : ULift.{1} Bool → CommAlg OFl
     (.piMap fun _ ↦ hasFlatBaseChange_of_iso_reprBy homTiltIso.symm ..)
   induction x with
   | tmul m y => simp [e, mapₗ, map_push, funext_iff]
-  | add x y hx hy => simp_all [funext_iff]
+  | add x y _ _ => simp_all [funext_iff]
 
 /-- The projection of a pair `(y₀, y₁)` of elements of `O^♭[ℚ≥0]` to `y₀` (for `false`) or to
 `y₁` (for `true`). -/
@@ -400,7 +409,7 @@ private lemma bijective_glueLinear :
     · simp
     · simp
     · simp
-      split_ifs with h_nonneg
+      split_ifs
       · simp_all [Rat.coe_toNNRat, ← single_neg]
       · simp_all [le_of_lt, Rat.coe_toNNRat]
   · -- The inverse after the gluing maps is the identity of `O^♭[ℚ≥0] × O^♭[ℚ≥0]`: check it on the
@@ -408,7 +417,7 @@ private lemma bijective_glueLinear :
     dsimp +zetaDelta [glueLinear, pairProj, pointOrTorus, Bool.cond_true]
     ext : 3
     · simp
-      split_ifs with h_zero
+      split_ifs
       · simp_all [← one_def, Prod.ext_iff]
       · simp_all
     · simp

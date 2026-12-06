@@ -221,7 +221,7 @@ lemma QZChar.finite_mulSupport_artinAt (a : (𝔸f K)ˣ) :
 /-- A character `χ` of `Γ` takes the global Artin symbol of a finite idele `a` to the product over
 the finite places `v` of its values on the local symbols of the components of `a`. -/
 @[local simp]
-lemma abelianLift_artinMap_eq_finprod (χ : QZChar Γ) (a : (𝔸f K)ˣ) :
+lemma abelianLift_artinMap_eq_finprod (a : (𝔸f K)ˣ) :
     abelianLift χ (artinMap Γ a) =
       ∏ᶠ v : FinPlace K, abelianLift χ (artinAt Γ v (ideleAt v a)) := by
   -- The product is multiplicative in `χ` and in `a`, so by Pontryagin duality

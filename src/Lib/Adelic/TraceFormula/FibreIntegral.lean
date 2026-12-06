@@ -117,13 +117,6 @@ lemma TestFunction.integrable_prodMk_left [MeasurableSpace Y] [OpensMeasurableSp
 
 variable [T2Space Y] [T2Space Z]
 
-/-- The characteristic function of a compact open set. -/
-noncomputable def TestFunction.setIndicator {V : Set Y} (hV_open : IsOpen V)
-    (hV_compact : IsCompact V) : TestFunction Y :=
-  ⟨V.indicator 1,
-    (LocallyConstant.indicator 1 ⟨hV_compact.isClosed, hV_open⟩).isLocallyConstant,
-    HasCompactSupport.intro hV_compact fun _ hy ↦ indicator_of_notMem hy _, subset_univ _⟩
-
 end Space
 
 /-- A test function on a closed subset `C` of a locally compact Hausdorff non-archimedean group is
@@ -188,10 +181,9 @@ end Mean
 
 section Haar
 
-variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] [T2Space Γ]
-  {Y : Type} [TopologicalSpace Y]
+variable {Γ : Type} [Group Γ] [TopologicalSpace Γ] [IsTopologicalGroup Γ] {Y : Type}
+  [TopologicalSpace Y]
 
-omit [T2Space Γ] in
 /-- There is an open subgroup of `Γ` whose elements fix a given test function `Ψ` on `Γ × Y` under
 right translation in the first variable. -/
 lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction (Γ × Y)) :
@@ -204,6 +196,8 @@ lemma TestFunction.exists_isOpen_subgroup_forall_mul_right_eq (Ψ : TestFunction
   refine ⟨S, S.isOpen_of_mem_nhds (g := 1) ?_, fun _ ho g ↦ congrFun (ho g)⟩
   filter_upwards [h_const.eventually_eq 1] with o ho g using
     funext fun y ↦ by simpa using congrFun ho (g, y)
+
+variable [T2Space Γ]
 
 /-- If `Γ` has a compact open subgroup `K`, every test function on `Γ × Y` is a finite sum of
 products `(g, y) ↦ 1_{a O} g * ψ y`, for one compact open subgroup `O`, cosets `a O` and test
@@ -485,7 +479,7 @@ theorem IsSlice.exists_isImage (hX : IsSlice j H C X) (ν : Measure H) [ν.IsHaa
   let F' : TestFunction C :=
     ⟨F, hX.isLocallyConstant_fiberIntegral_conj Ψ hg, hF_compact, subset_univ _⟩
   obtain ⟨f, hf⟩ : ∃ f : TestFunction G, ∀ x : C, f.val x = F x := exists_extension hX.isClosed F'
-  refine ⟨f, fun a y hy ↦ ?_⟩
+  refine ⟨f, fun a y _ ↦ ?_⟩
   have h_conj : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a = y := by group
   have h_mem : (j a)⁻¹ * (j a * y * (j a)⁻¹) * j a ∈ X := by rwa [h_conj]
   let x : C := ⟨j a * y * (j a)⁻¹, (hX.mem_iff _).2 ⟨a, h_mem⟩⟩
