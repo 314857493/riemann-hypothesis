@@ -241,6 +241,44 @@ section Cyclotomic
 variable {q : ℕ} [P : Fact q.Prime] (hq : Fact (2 < q))
 include P hq
 
+open scoped Classical in
+omit P hq in
+/-- For a place `v` of `ℚ` with odd residue prime `v.q > 2` and a character `ξ` cutting out
+`ℚ(μ_{v.q})`, given the tame symbol formula at `v`, the unramified formula away from `v`, and the
+two-place product formula for rational units supported at a single place, `F p = 1` for every
+prime `p`. -/
+private lemma abelianLift_artinMap_prime_eq_one {ξ : QZChar Gal(Ω/ℚ)} {v : FinPlace ℚ}
+    [Fact v.q.Prime] (hv_gt : 2 < v.q) (hξ : ker ξ = cycloGalGroup v.q) {σ : FinPlace ℚ → Gal(Ω/ℚ)}
+    (hσ : ∀ w : FinPlace ℚ, IsFrob (placeOver w) w.q (σ w))
+    {F : ℚˣ →* Multiplicative QZ} {Floc : FinPlace ℚ → ℚˣ → Multiplicative QZ}
+    (hFloc : ∀ (u : FinPlace ℚ) (x : ℚˣ),
+      Floc u x = abelianLift ξ (artinAt Gal(Ω/ℚ) u (ideleAt u (principalIdele x))))
+    (h_tame : ∀ (k : ℤ) (g : Gal(Ω/ℚ)) (x : ℚˣ), v.valuation ℚ x = 1 → x.val = k →
+      (Floc v x = toHom ξ g ↔ k = (cyclotomicCharMod Ω v.q g).val))
+    (hq_val' : ∀ w : FinPlace ℚ, w ≠ v → (placeOver w).valuation v.q = 1)
+    (h_unr : ∀ w : FinPlace ℚ, w ≠ v → ∀ x : ℚˣ,
+      Floc w x = .ofAdd ((w.valuation ℚ x).log • ξ.val (σ w)))
+    (h_two : ∀ (w : FinPlace ℚ) (x : ℚˣ), (∀ u ≠ w, u.valuation ℚ x = 1) →
+      F x = ∏ u ∈ {v, w}, Floc u x)
+    (p : ℕ) (hp : p.Prime) (h0 : (p : ℚ) ≠ 0) :
+    F (.mk0 p h0) = 1 := by
+  obtain ⟨w, ⟨rfl, hp_unit⟩, hp_val, -⟩ := exists_rat_place_of_prime hp
+  rw [h_two w (.mk0 _ h0) hp_unit]
+  obtain rfl | hw := eq_or_ne w v
+  · -- `q` is the norm of `ζ - 1` from the field cut out by `ξ`, so its symbol vanishes.
+    obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = w.q := by
+      rw [hξ]
+      exact ⟨_,
+        norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat hp.pos) hv_gt.ne'⟩
+    simpa [hFloc] using
+      abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
+  · -- For `p ≠ q` the symbol at `v` is `ξ` of a Frobenius at `p`, that at `w` its inverse.
+    have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q (σ w)).val := by
+      simp [(hσ w).cyclotomicCharMod_eq (hq_val' w hw)]
+    have h_v : Floc v (.mk0 _ h0) = .ofAdd (ξ.val (σ w)) :=
+      (h_tame w.q _ _ (hp_unit v hw.symm) rfl).mpr h_cyc
+    simp [Finset.prod_pair hw.symm, h_v, h_unr w hw, hp_val]
+
 /-- For an odd prime `q`, the character cutting out the `q`-th roots of unity over `ℚ`
 kills the global Artin symbol of a rational number exactly when the number is positive. -/
 private lemma artin_reciprocity_cyclotomic_rat :
@@ -282,22 +320,9 @@ private lemma artin_reciprocity_cyclotomic_rat :
       simp +contextual [subset_def, not_imp_comm, h_unr, hx]
     exact (abelianLift_artinMap_eq_finprod ξ (principalIdele x)).trans
       (finprod_eq_prod_of_mulSupport_subset (fun u ↦ Floc u x) h_support)
-  have h_prime (p : ℕ) (hp : p.Prime) (h0 : (p : ℚ) ≠ 0) : F (.mk0 p h0) = 1 := by
-    obtain ⟨w, ⟨rfl, hp_unit⟩, hp_val, -⟩ := exists_rat_place_of_prime hp
-    rw [h_two w (.mk0 _ h0) hp_unit]
-    obtain rfl | hw := eq_or_ne w v
-    · -- `q` is the norm of `ζ - 1` from the field cut out by `ξ`, so its symbol vanishes.
-      obtain ⟨z, hz⟩ : ∃ z : fixedFieldOf (K := ℚ) (Ω := Ω) (ker ξ), norm ℚ z = w.q := by
-        rw [hξ]
-        exact ⟨_,
-          norm_zeta_sub_one_of_prime_ne_two _ (cyclotomic.irreducible_rat hp.pos) hq.out.ne'⟩
-      simpa using abelianLift_artinAt_eq_one_of_mem_closure (subset_closure ⟨z, congrArg _ hz⟩)
-    · -- For `p ≠ q` the symbol at `v` is `ξ` of a Frobenius at `p`, that at `w` its inverse.
-      have h_cyc : (w.q : ℤ) = (cyclotomicCharMod Ω v.q (σ w)).val := by
-        simp [(hσ w).cyclotomicCharMod_eq (hq_val' w hw)]
-      have h_v : Floc v (.mk0 _ h0) = .ofAdd (ξ.val (σ w)) :=
-        (h_tame w.q _ _ (hp_unit v hw.symm) rfl).mpr h_cyc
-      simp [Finset.prod_pair hw.symm, h_v, h_unr w hw, hp_val]
+  have h_prime (p : ℕ) (hp : p.Prime) (h0 : (p : ℚ) ≠ 0) : F (.mk0 p h0) = 1 :=
+    abelianLift_artinMap_prime_eq_one hq.out hξ hσ (fun _ _ ↦ rfl) h_tame hq_val' h_unr h_two p
+      hp h0
   -- The symbol of `-1` acts on `ζ` as the power `-1`, which is not `1` as `2 < q`.
   have h_neg : F (-1) ≠ 1 := by
     simpa [h_two v, neg_one_ne_one] using h_tame (-1) 1 (-1) (by simp) rfl
