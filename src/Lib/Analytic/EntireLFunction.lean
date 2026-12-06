@@ -168,11 +168,15 @@ lemma tendsto_sub_mul_of_continuousAt {f : ℂ → ℂ} (hf : ContinuousAt f s) 
     Tendsto (fun z : ℂ ↦ (z - s) * f z) (𝓝[≠] s) (𝓝 0) := by
   simpa using ((tendsto_id.sub_const s).mul hf).mono_left nhdsWithin_le_nhds
 
+/-- Since `entireL χ` is entire and nonzero at `s = 1`, its order of vanishing at any `s`
+is finite, making `analyticOrderNatAt` exact for the logarithmic derivative residue. -/
 lemma analyticOrderAt_entireL_ne_top (s : ℂ) : analyticOrderAt (entireL χ) s ≠ ⊤ := by
   -- An entire function of infinite order at a point is zero, but `entireL χ 1 ≠ 0`.
   exact fun h_top ↦ entireL_ne_zero χ le_rfl
     (congrFun ((analyticOrderAt_eq_top_iff_eq_zero s (by fun_prop)).1 h_top) 1)
 
+/-- Bridges `analyticOrderNatAt` to nonvanishing of `entireL χ s`, using finite order
+(`analyticOrderAt_entireL_ne_top`) so `Nat.cast` is faithful. -/
 lemma analyticOrderNatAt_entireL_eq_zero_iff (s : ℂ) :
     analyticOrderNatAt (entireL χ) s = 0 ↔ entireL χ s ≠ 0 := by
   rw [← (analyticAt_entireL χ s).analyticOrderAt_eq_zero,
