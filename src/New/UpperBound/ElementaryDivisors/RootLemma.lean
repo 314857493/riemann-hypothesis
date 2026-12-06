@@ -666,6 +666,8 @@ noncomputable abbrev _root_.New.FrobeniusCycle.iteratedGaussFiltration (T : Frob
   gaussFiltration (gaussFiltration (adicFiltration T.sqrtPrime) fun _ : Unit ↦ ρ)
     fun z : Fin k × ZMod N ↦ c z - v z * ρ
 
+/-- Embeds `r ∈ adicFiltration T.sqrtPrime b` as a constant polynomial into
+`T.iteratedGaussFiltration c ρ v b` via two applications of `C_mem_gaussFiltration`. -/
 lemma algebraMap_mem_iteratedGaussFiltration {T : FrobeniusCycle N W R} {c : Fin k × ZMod N → ℝ}
     {ρ b : ℝ} {v : Fin k × ZMod N → ℕ} {r : R}
     (hr : r ∈ adicFiltration T.sqrtPrime b) :
