@@ -584,6 +584,84 @@ private lemma isPeriodMap_formReflection_of_apply_eq_ballPeriod
     ← dotProduct_mulVec, smul_smul, mulVec_sub]
   grind [smul_eq_mul]
 
+/-- The CM action of `c ∈ E` scales the three components of `New.Variety.ballPeriod E e H q w` by
+`Φ v₀ c`, `star (Φ v₀ c)` and `Φ v c` (`v ≠ v₀`). -/
+lemma ballPeriod_cmEmbedding_smul (e : (n → ℂ) ≃L[ℂ] ℂ × BallBase n) [DecidableEq n]
+    (H : Matrix n n ℂ) (q : ℂ × BallBase n) (c : E) (w : RealVectors E n) :
+    ballPeriod E e H q (cmEmbedding c • w) =
+      ((Φ v₀ c • (ballPeriod E e H q w).1.1, star (Φ v₀ c) • (ballPeriod E e H q w).1.2),
+        fun v ↦ Φ v.val c • (ballPeriod E e H q w).2 v) := by
+  simp only [ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
+    Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, mulVec_smul, dotProduct_smul, smul_assoc,
+    smul_smul, star_smul, star_def, map_smul, Prod.smul_fst, Prod.fst_sub, Prod.fst_add,
+    Prod.snd_sub, Prod.snd_add, zero_add, Prod.ext_iff, Prod.smul_snd]
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · simp only [smul_eq_mul, mul_one]
+    ring
+  · simp only [smul_sub, smul_smul]
+    congr 2
+    ring
+  · ext v x
+    simp only [Pi.smul_apply, smul_eq_mul]
+    ring
+
+open ThetaTori in
+/-- Given a point `b` with `x = e⁻¹(1, b)` satisfying `xᵀ H x̄ ≠ 0`, a real isomorphism `Q`
+agreeing with `New.Variety.ballPeriod E e H (1, b)`, and a form `A` satisfying the positivity,
+Riemann-form and CM-adjointness relations along `Q`, the fibre carries a
+`New.ThetaTori.ThetaTorus` with real isomorphism `Q` and automorphy form `A ∘L Q⁻¹`. -/
+private def thetaTorus_of_apply_eq_ballPeriod
+    (e : (D.Index → ℂ) ≃L[ℂ] ℂ × BallBase D.Index) {H : Matrix D.Index D.Index ℂ}
+    {b : BallBase D.Index} (hx : e.symm (1, b) ⬝ᵥ H *ᵥ star (e.symm (1, b)) ≠ 0)
+    {g : GL D.Index (𝔸f E)} {β : Matrix D.Index D.Index E} (hβ : IsFrameFor β g)
+    {Q : RealVectors E D.Index ≃L[ℝ] BallFibre E D.Index}
+    (hQ : ∀ w : RealVectors E D.Index, Q w = ballPeriod E e H (1, b) w)
+    {A : RealVectors E D.Index →L[ℝ] BallFibre E D.Index →L[ℂ] ℂ}
+    (h_pos : ∀ u ≠ 0, 0 < ((A ∘L Q.symm) u u).re)
+    (h_alt : ∀ y z : RealVectors E D.Index,
+      A y (Q z) - A z (Q y) = 2 * π * Complex.I * polarisationForm D β y z)
+    (h_adj : ∀ (c : E) (y z : RealVectors E D.Index),
+      A (cmEmbedding c • y) (Q z) = A y (Q (cmEmbedding (star c) • z))) :
+    ThetaTorus D g (formReflection H (star (e.symm (1, b)))) (BallFibre E D.Index) where
+  formMatrix := β
+  realEquiv := Q
+  automorphyForm := A ∘L Q.symm
+  isFrameFor := hβ
+  isPeriodMap := isPeriodMap_formReflection_of_apply_eq_ballPeriod e hx hQ
+  -- the right side of `h_alt` is purely imaginary, and gives the Riemann form
+  re_symm := by
+    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+      ← sub_eq_zero, ← sub_re, sub_zero, reindex_equiv Q,
+      ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_re, re_ofNat, ofReal_re,
+      im_ofNat, ofReal_im, mul_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one,
+      sub_self, implies_true]
+  riemannForm_eq := by
+    simp only [riemannForm_def, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_im,
+      mul_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im, mul_zero, sub_zero, I_re, zero_mul,
+      add_zero, I_im, mul_one, sub_self, zero_add, ne_eq, mul_eq_zero, OfNat.ofNat_ne_zero,
+      pi_ne_zero, or_self, not_false_eq_true, mul_div_cancel_left₀, implies_true]
+  isPosRiemann := isPosRiemann_of_re_pos h_pos
+  reflection := ⟨star (e.symm (1, b)), _, by simp [hx, ← dotProduct_mulVec], rfl⟩
+  -- using! lets the two sides match after unfolding the equivalence
+  adjoint c := by
+    simpa only [PeriodMap.intAction, ne_eq, RingHom.coe_comp, Function.comp_apply,
+      IsPeriodMap.complexMul_apply_apply, ContinuousLinearMap.comp_apply,
+      ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
+      coe_star_ringOfIntegers, reindex_equiv Q] using! h_adj c
+  exists_std_equiv := ⟨.refl ℂ (BallFibre E D.Index), fun a ↦ by
+    have h_smul (c : E) (w : RealVectors E D.Index) :
+        Q (cmEmbedding c • w) =
+          ((Φ v₀ c • (Q w).1.1, star (Φ v₀ c) • (Q w).1.2),
+            fun v ↦ Φ v.val c • (Q w).2 v) := by
+      simpa only [hQ] using ballPeriod_cmEmbedding_smul e H (1, b) c w
+    simp only [ne_eq, LinearEquiv.refl_toLinearMap, PeriodMap.intAction, RingHom.coe_comp,
+      Function.comp_apply, LinearEquiv.refl_symm, comp_id, id_comp, star_def,
+      LinearMap.ext_iff, ContinuousLinearMap.coe_coe, IsPeriodMap.complexMul_apply_apply,
+      h_smul, ContinuousLinearEquiv.apply_symm_apply, smul_eq_mul, prodMap_apply,
+      LinearMap.smul_apply, one_apply_eq_self, coe_piMap, LinearMap.coe_smul,
+      Prod.ext_iff, funext_iff, Pi.map_apply, Pi.smul_apply, implies_true, and_self]⟩
+
 open ThetaTori in
 /-- Let `positiveBall e H` (the b with x = e⁻¹(1, b) satisfying Re ∑ x_i H_ij x̄_j > 0) be
 connected. Let H = β.map (Φ v₀) be negative on the y ≠ 0 with (e ȳ).1 = 0, and let g be a frame for
@@ -633,22 +711,6 @@ lemma exists_analyticFamily_positiveBall (e : (D.Index → ℂ) ≃L[ℂ] ℂ ×
     refine h_period.congr_of_eventuallyEq ?_
     filter_upwards [ball_open.mem_nhds hb] with b' hb'
     simp [hQ, P, hr_eq b' hb']
-  have h_alt (b : BallBase D.Index) (y z : RealVectors E D.Index) :
-      A y (Q b z) - A z (Q b y) = 2 * π * Complex.I * polarisationForm D β y z :=
-    A_alt (r b) y z
-  have h_adj (b : BallBase D.Index) (c : E) (y z : RealVectors E D.Index) :
-      A (cmEmbedding c • y) (Q b z) = A y (Q b (cmEmbedding (star c) • z)) := A_adj (r b) c y z
-  -- `c` acts on the three components of the periods by `Φ v₀ c`, its conjugate and the `Φ v c`.
-  have h_smul (b : BallBase D.Index) (c : E) (w : RealVectors E D.Index) :
-      Q b (cmEmbedding c • w) =
-        ((Φ v₀ c • (Q b w).1.1, star (Φ v₀ c) • (Q b w).1.2),
-          fun v ↦ Φ v.val c • (Q b w).2 v) := by
-    simp only [hQ, ballPeriod, ne_eq, Prod.smul_mk, smul_zero, ← Pi.smul_def, mk₂'_apply,
-      Pi.smul_apply, Pi.smul_apply', RingHom.pi_apply, mulVec_smul, dotProduct_smul, smul_assoc,
-      smul_smul, star_smul, star_def, map_smul, one_mul, Prod.smul_fst, one_smul, Prod.fst_sub,
-      Prod.fst_add, Prod.snd_sub, Prod.snd_add, zero_add, Prod.ext_iff, Prod.smul_snd, P]
-    simp only [smul_eq_mul, mul_one, add_sub_cancel_right, smul_sub, smul_smul, and_self,
-      funext_iff, Pi.smul_apply, implies_true]
   have h_pos (b : BallBase D.Index) : ∀ u ≠ 0, 0 < ((A ∘L (Q b).symm) u u).re :=
     re_comp_symm_apply_self_pos (hQ b) (hP_pos b)
   let family : AnalyticFamily D :=
@@ -656,39 +718,8 @@ lemma exists_analyticFamily_positiveBall (e : (D.Index → ℂ) ≃L[ℂ] ℂ ×
       isConnected := hS
       frame := g
       reflection b := formReflection H (star (x b))
-      torus b :=
-        { formMatrix := β, realEquiv := Q b
-          automorphyForm := A ∘L (Q b).symm
-          isFrameFor := hβ.left
-          isPeriodMap := hper b
-          -- the right side of `h_alt` is purely imaginary, and gives the Riemann form
-          re_symm := by
-            simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-              ← sub_eq_zero, ← sub_re, sub_zero, reindex_equiv (Q b),
-              ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_re, re_ofNat, ofReal_re,
-              im_ofNat, ofReal_im, mul_zero, I_re, mul_im, zero_mul, add_zero, I_im, mul_one,
-              sub_self, implies_true]
-          riemannForm_eq := by
-            simp only [riemannForm_def, ContinuousLinearMap.comp_apply,
-              ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply, h_alt, mul_im,
-              mul_re, re_ofNat, ofReal_re, im_ofNat, ofReal_im, mul_zero, sub_zero, I_re, zero_mul,
-              add_zero, I_im, mul_one, sub_self, zero_add, ne_eq, mul_eq_zero, OfNat.ofNat_ne_zero,
-              pi_ne_zero, or_self, not_false_eq_true, mul_div_cancel_left₀, implies_true]
-          isPosRiemann := isPosRiemann_of_re_pos (h_pos b)
-          reflection := ⟨star (x b), _, by simp [x_ne, ← dotProduct_mulVec], rfl⟩
-          -- using! lets the two sides match after unfolding the equivalence
-          adjoint c := by
-            simpa only [PeriodMap.intAction, ne_eq, RingHom.coe_comp, Function.comp_apply,
-              IsPeriodMap.complexMul_apply_apply, ContinuousLinearMap.comp_apply,
-              ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.symm_apply_apply,
-              coe_star_ringOfIntegers, reindex_equiv (Q b)] using! h_adj b c
-          exists_std_equiv := ⟨.refl ℂ (BallFibre E D.Index), fun a ↦ by
-            simp only [ne_eq, LinearEquiv.refl_toLinearMap, PeriodMap.intAction, RingHom.coe_comp,
-              Function.comp_apply, LinearEquiv.refl_symm, comp_id, id_comp, star_def,
-              LinearMap.ext_iff, ContinuousLinearMap.coe_coe, IsPeriodMap.complexMul_apply_apply,
-              h_smul, ContinuousLinearEquiv.apply_symm_apply, smul_eq_mul, prodMap_apply,
-              LinearMap.smul_apply, one_apply_eq_self, coe_piMap, LinearMap.coe_smul,
-              Prod.ext_iff, funext_iff, Pi.map_apply, Pi.smul_apply, implies_true, and_self]⟩ }
+      torus b := thetaTorus_of_apply_eq_ballPeriod e (x_ne b) hβ.left (hQ b) (h_pos b)
+        (A_alt (r b)) (A_adj (r b))
       analyticAt b hb w := analyticAt_of_eventually_differentiableAt
         (.mono (ball_open.mem_nhds hb) fun b' hb' ↦ (hderiv b' hb').differentiableAt)
       -- Test linearity on `Q b w` for `w` in the line of `b`: the `BallBase` component of the
@@ -702,9 +733,10 @@ lemma exists_analyticFamily_positiveBall (e : (D.Index → ℂ) ≃L[ℂ] ℂ ×
         simpa [y, x, x_ne, ← hper .., (hderiv b hb).fderiv, two_smul, self_eq_neg, sub_mulVec,
           mulVec_smul, smul_mulVec, -smul_eq_mul, -Pi.star_apply, ← Pi.smul_def, vecMulVec_mulVec,
           ← dotProduct_mulVec, smul_smul] using h_lin
-      form_const := by simp
+      form_const := by simp [thetaTorus_of_apply_eq_ballPeriod]
       re_pos := h_pos }
-  exact ⟨family, rfl, rfl, fun b hb ↦ by simp [family, x, hr_eq b hb, hQ, P, funext_iff]⟩
+  exact ⟨family, rfl, rfl, fun b hb ↦ by
+    simp [family, thetaTorus_of_apply_eq_ballPeriod, x, hr_eq b hb, hQ, P, funext_iff]⟩
 
 /-- If H is hermitian and a = ūᵀHu > 0, there are linear coordinates e : ℂⁿ ≅ ℂ × ℂ^(n−1) with
 a·e(y)₁ = yᵀHu and e(ū) = (1, 0). In these coordinates the b for which x = e⁻¹(1, b) has Re xᵀHx̄ >
