@@ -112,20 +112,17 @@ private lemma eval_add_mul_eq_add_mul_sum_pow {p : ℤ[X]}
   have hp_eval (t : ℤ) : ((p.eval t : ℤ) : ℚ) = primorial (e + 2) * N ^ (e + 2) *
       ((Polynomial.bernoulli (e + 2)).eval ((t : ℚ) / N) - _root_.bernoulli (e + 2)) := by
     simp [intCast_eval_eq_eval_map, hp_map, div_eq_inv_mul]
-  -- The difference equation of the Bernoulli polynomial.
-  have h_step (t : ℤ) :
-      p.eval (t + N) = p.eval t + N * (primorial (e + 2) * (e + 2) * t ^ (e + 1)) := by
-    have h_arg : ((t + N : ℤ) : ℚ) / N = 1 + t / N := by simp [field, add_comm]
-    apply Int.cast_injective (α := ℚ)
-    rw [Int.cast_add, hp_eval, hp_eval, h_arg, bernoulli_eval_one_add,
-      show e + 2 - 1 = e + 1 from rfl, div_pow]
-    push_cast
-    field
-  induction u with
-  | zero => simp
-  | succ u ih =>
-    rw [Nat.cast_succ, _root_.add_one_mul, ← add_assoc, h_step, ih, sum_range_succ]
-    ring
+  -- Apply Faulhaber's formula to the progression of step N.
+  apply Int.cast_injective (α := ℚ)
+  rw [Int.cast_add, hp_eval, hp_eval]
+  push_cast
+  rw [show ((x : ℚ) + u * N) / N = x / N + u by field_simp]
+  have h_sum := TauCeti.factorial_mul_sum_range_add_mul_pow_eq_bernoulli_sub hN (e + 1) u x
+  rw [Nat.factorial_succ (e + 1)] at h_sum
+  push_cast at h_sum
+  simp_rw [mul_comm (N : ℚ) (_ : ℕ)] at h_sum
+  apply mul_left_cancel₀ (show ((e + 1).factorial : ℚ) ≠ 0 by positivity)
+  linear_combination -(primorial (e + 2) : ℚ) * N * h_sum
 
 /-- Power sums along an arithmetic progression, scaled by `P_{e+2} * (e + 2)`, where
 `P_{e+2} = primorial (e + 2)`. For `a : ZMod N`, let
