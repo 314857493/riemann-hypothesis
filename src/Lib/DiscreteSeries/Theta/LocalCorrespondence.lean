@@ -622,11 +622,14 @@ theorem New.IsJointHarmonic.howe_argument [DecidableEq C] [DecidableEq R] {Φ : 
   obtain ⟨-, Q, hQ, hQ_ne, -, h_col⟩ := l'.exists_highest_vector (ρ := T.swap.oscRows)
     (perpInDegree j G) (perpInDegree_ne_bot hj) fun _ _ hcd ↦
       (Module.End.mem_invtSubmodule_iff_mapsTo _).2 (mapsTo_perpInDegree hcd (hG_cols _))
-  -- `Q` is highest of weight `Λ` for the rows, and the Laplacians of columns and rows kill it.
+  -- `Q` is highest of weight `Λ` for the rows.
   have h_highest : l.IsKHighest T.oscRows l.lowestKType Q :=
     isKHighest_of_mem_perpInDegree hQ h_lower h_diag
+  -- The Laplacians of the columns kill `Q` by Fischer's decomposition, as `G` is stable under the
+  -- columns.
   have h_harm_col : T.swap.IsLaplaceHarmonic Q :=
     fun _ _ hcd ↦ fockLaplacian_eq_zero ih hQ hcd rfl fun h_mem ↦ hG_cols _ h_mem
+  -- The Laplacians of the rows kill `Q`.
   have h_harm_row : T.IsLaplaceHarmonic Q :=
     isLaplaceHarmonic_of_mem_perpInDegree hΦ.toIsMatch ih hQ h_highest h_harm_col h_off_cone
   -- By uniqueness `Q = c • Φ`, so `Q ∈ G`.
