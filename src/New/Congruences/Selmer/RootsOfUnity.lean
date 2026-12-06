@@ -9,15 +9,15 @@ import TauCeti.RingTheory.Valuation.ValuationSubring
 
 For ρ > 0, ε > 0, finitely many integral polynomials P_i in at most s₀ variables and points
 x_i whose coordinates have valuation at least ρ, with a bound on ∑ v(P_i(x_i)), we find roots
-of unity ζ_j of ℓ-power order with (ζ_j - 1) ≤ ρ such that (P_i((ζ_j - 1)_j)) exceeds
-(P_i(x_i)) by at most ε. The orders of the ζ_j are bounded before the polynomials are given.
+of unity ζ_j of ℓ-power order with v(ζ_j - 1) ≤ ρ such that v(P_i((ζ_j - 1)_j)) exceeds
+v(P_i(x_i)) by at most ε. The orders of the ζ_j are bounded before the polynomials are given.
 
 * New.Selmer.exists_rootsOfUnity_ellVal_eval_le_add: simultaneous specialization to ℓ-power
   roots of unity, deduced from TauCeti.exists_rootsOfUnity_ofNorm_eval_le_add.
 
 Notions from other files:
 * New.ThePrime ℓ: the class saying that ℓ is prime and is the prime in scope.
-* New.ellVal: the valuation (x) = max (-log_ℓ |x|) 0 on ℚ̄_ℓ, with  ℓ = 1 and  0 = ∞;
+* New.ellVal: the valuation v(x) = max (-log_ℓ |x|) 0 on ℚ̄_ℓ, with v ℓ = 1 and v 0 = ∞;
   New.intQpBar ℓ is the ring ℤ̄_ℓ of integral elements.
 
 ## Relation to the literature
@@ -44,7 +44,7 @@ variable {ℓ : ℕ} [ThePrime ℓ]
 with the following property. Let P i be finitely many polynomials over ℤ̄_ℓ = intQpBar ℓ in one
 set of at most s₀ variables, and x i points whose coordinates have valuation at least ρ, with
 ∑ i, v(P i (x i)) ≤ β. Then there are roots of unity ζ j of orders dividing ℓ ^ h₀ with
-(ζ j - 1) ≤ ρ for all j and (P i ((ζ j - 1)_j)) ≤ v(P i (x i)) + ε for all i. -/
+v(ζ j - 1) ≤ ρ for all j and v(P i ((ζ j - 1)_j)) ≤ v(P i (x i)) + ε for all i. -/
 theorem exists_rootsOfUnity_ellVal_eval_le_add (s₀ : ℕ) {ρ : ℚ≥0} (hρ : 0 < ρ) (β : ℝ≥0) {ε : ℝ≥0}
     (hε : 0 < ε) :
     ∃ h₀ : ℕ, ∀ (σ ι : Type) [Fintype σ] [Fintype ι] (P : ι → MvPolynomial σ (intQpBar ℓ))
