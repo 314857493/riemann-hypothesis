@@ -156,8 +156,7 @@ def rallisProduct (ϑ : D.MFoldTwist) : End ℂ D.targetForms :=
 /-- The `i`-th Rallis operator on `D.targetForms` for the twist `ϑ ^ (i + 1)`, divided by the number
 of matrices modulo `D.twistModulus ϑ 1` indexed by `D.Y 1 × D.RowIndex`. -/
 private def scaledRallisFactor (ϑ : D.MFoldTwist) (i : ℕ) : End ℂ D.targetForms :=
-  (Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) : ℂ)⁻¹ •
-    D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)
+  (D.matrixCount ϑ : ℂ)⁻¹ • D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1)
 
 /-- By Rallis' formula, the Gram form of the first lift in place `i < D.m` of the triangle, times
 `triangleGLCard false ϑ 0`, is a constant `C i` times the Gram form of
@@ -181,13 +180,12 @@ private lemma exists_inner_triangleFirstLift_eq :
 the `(-m)`-th power of the matrix count modulo `D.twistModulus ϑ 1`. -/
 private lemma prod_scaledRallisFactor_eq (ϑ : D.MFoldTwist) :
     ((List.range' 0 D.m).map (D.scaledRallisFactor ϑ)).prod =
-      (Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) : ℂ)⁻¹ ^ D.m •
-        D.rallisProduct ϑ := by
+      (D.matrixCount ϑ : ℂ)⁻¹ ^ D.m • D.rallisProduct ϑ := by
   unfold scaledRallisFactor
   simpa [rallisProduct, Function.comp_def, ← List.range_eq_range'] using
     (List.smul_prod ((List.range D.m).map fun i ↦
       D.rallisOnGood (D.spaceY 0) (ϑ.pow (i + 1)) (i + 1))
-      (Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) : ℂ)⁻¹).symm
+      (D.matrixCount ϑ : ℂ)⁻¹).symm
 
 /-- The squared norm of the weighted chain of lifts. The triangle of lifts is a triangular array of
 spaces of forms, with theta lifts `triangleLift` from position `(i, n)` to position `(i, n + 1)`;
@@ -211,8 +209,7 @@ lemma exists_inner_weightedChain_eq :
         inner ℂ (u x.val.val) (u y.val.val) =
           κ ϑ * (triangleGLCard false ϑ 0 * triangleGLCard false ϑ 1 ^ D.m /
             triangleGLCard false ϑ D.m) /
-            Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing) ^ D.m *
-            inner ℂ x (D.rallisProduct ϑ y) := by
+            D.matrixCount ϑ ^ D.m * inner ℂ x (D.rallisProduct ϑ y) := by
   -- The triangle multiplies the Gram forms of the first lifts from
   -- `exists_inner_triangleFirstLift_eq`.
   obtain ⟨C, h_first⟩ := D.exists_inner_triangleFirstLift_eq
@@ -222,7 +219,7 @@ lemma exists_inner_weightedChain_eq :
     D.scaledRallisFactor (fun i ↦ HasAbsUpToNormPower.const (C i))
     (by simpa only [RCLike.ofReal_natCast] using! h_first) D.m 0 (zero_add D.m)
   refine ⟨κ, hκ, fun ϑ x y ↦ ?_⟩
-  rw [div_eq_mul_inv _ ((Fintype.card _ : ℂ) ^ D.m), mul_assoc _ ((Fintype.card _ : ℂ) ^ D.m)⁻¹,
+  rw [div_eq_mul_inv _ ((D.matrixCount ϑ : ℂ) ^ D.m), mul_assoc _ ((D.matrixCount ϑ : ℂ) ^ D.m)⁻¹,
     ← inv_pow, ← inner_smul_right, ← LinearMap.smul_apply, ← D.prod_scaledRallisFactor_eq ϑ]
   simpa using! h_inner ϑ x.val y
 
@@ -258,7 +255,7 @@ theorem exists_inner_chain_eq :
     .of_norm_sq_eq_mul_card_zpow 0 (‖indexConst‖ ^ 2) (l * 2) fun ϑ ↦ by
       simp [indexFactor, mul_pow, zpow_mul]
   refine ⟨κ * indexFactor, by simpa using hκ.mul h_index_factor, fun ϑ x y ↦ ?_⟩
-  let matrixCard : ℂ := Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+  let matrixCard : ℂ := D.matrixCount ϑ
   -- On the target the inner product is the index times a dimension times the Petersson product.
   have h_chain : inner ℂ (D.Θ ϑ x) (D.Θ ϑ y) =
       stdLevelIndex (lastLevel ϑ.toTameChar) * Fintype.card (WeylIndex (D.Y D.m) D.columnsY) *
