@@ -337,8 +337,7 @@ lemma comp {m : Type*} [Fintype m] {A : Matrix n m (𝔸f E)} (B : Matrix m n (�
   simp [smul_add, mulVec_smul, smul_smul, idem_mul_self]
 
 /-- A translate of a Schwartz–Bruhat function above `S` is Schwartz–Bruhat above `S`. -/
-@[instance]
-theorem comp_add (y : n → 𝔸f E) : IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (x + y) := by
+instance comp_add (y : n → 𝔸f E) : IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (x + y) := by
   classical
   simpa using comp (A := diagonal 1) 1 (by simp) y
 
@@ -581,8 +580,7 @@ variable [DecidableEq n]
 
 omit [DecidableEq n] in
 /-- The Schrödinger operators keep the Schwartz–Bruhat functions above `S`. -/
-@[instance]
-theorem instCoeEndComplexForallForall𝔸fSchrodingerAct (y : n → 𝔸f E) : IsSchwartzBruhat S (schrodingerAct S y Ψ) := by
+instance (y : n → 𝔸f E) : IsSchwartzBruhat S (schrodingerAct S y Ψ) := by
   classical
   -- `schrodingerAct S y Ψ` is the translate of `Ψ` by `y` times a locally constant function.
   have h_add : IsSchwartzBruhat S fun x : n → 𝔸f E ↦ Ψ (x + y) := hΨ.comp_add y
