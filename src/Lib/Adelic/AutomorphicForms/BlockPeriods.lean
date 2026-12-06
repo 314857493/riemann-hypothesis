@@ -153,6 +153,40 @@ lemma exists_eq_smul_of_intertwines (σ : ι ⊕ Unit ≃ X)
     _ = conjWeylMatrix κ₀ e₀ y * B := hB y
     _ = weylRep κ₀ e₀ g * B := by rw [conjWeylMatrix_eq_weylRep_map_conj, hy]
 
+/-- The archimedean group of the block acting on weight `(κ, e)` via `x ↦ diag(x, 1)` under the
+block embedding `G.blockEmb (one_comp_eq_one_elim_one σ)`. -/
+private abbrev blockWeylMatrix (σ : ι ⊕ Unit ≃ X) (κ : InfinitePlace E → ℕ → ℕ)
+    (e : InfinitePlace E → ℤ) :
+    GInf E (1 : ι → ℤˣ) →* Matrix (WeylIndex X κ) (WeylIndex X κ) ℂ :=
+  (conjWeylMatrix κ e).comp
+    ((MonoidHom.fst _ _).comp
+      ((G.blockEmb (one_comp_eq_one_elim_one σ)).comp ((MonoidHom.inl _ _).prod 1)))
+
+/-- Averaging the rank-one matrix `(t.smulRight c).toMatrix'` over the archimedean group of the
+block produces an intertwiner between `blockWeylMatrix σ κ e` and `conjWeylMatrix κ₀ e₀`, hence a
+scalar multiple `C • A` under `SpansBranchingMaps`: for every linear functional `φ`, `φ (C • A)` is
+the integral over `x` of `φ (conjWeylMatrix κ₀ e₀ x * (t.smulRight c).toMatrix' * blockWeylMatrix σ
+κ e x⁻¹)`. -/
+private lemma exists_smul_eq_intertwining_mean (σ : ι ⊕ Unit ≃ X)
+    {A : Matrix (WeylIndex ι κ₀) (WeylIndex X κ) ℂ}
+    (hA : SpansBranchingMaps (fun _ : InfinitePlace E ↦ σ) e₀ e A)
+    (t : (WeylIndex X κ → ℂ) →ₗ[ℂ] ℂ) (c : WeylIndex ι κ₀ → ℂ) :
+    ∃ C : ℂ, ∀ φ : Matrix (WeylIndex ι κ₀) (WeylIndex X κ) ℂ →ₗ[ℂ] ℂ,
+      ∫ x : GInf E (1 : ι → ℤˣ),
+          φ (conjWeylMatrix κ₀ e₀ x * (t.smulRight c).toMatrix' * blockWeylMatrix σ κ e x⁻¹) =
+        φ (C • A) := by
+  let j : G E (1 : ι → ℤˣ) × G E (1 : Unit → ℤˣ) →* G E (1 : X → ℤˣ) :=
+    G.blockEmb (one_comp_eq_one_elim_one σ)
+  have hR : Continuous (blockWeylMatrix σ κ e) := (continuous_conjWeylMatrix κ e 1).comp
+    (by fun_prop : Continuous fun x : GInf E (1 : ι → ℤˣ) ↦ (j ((x, 1), 1)).1)
+  have hρ₀ : Continuous fun x : GInf E (1 : ι → ℤˣ) ↦ conjWeylMatrix κ₀ e₀ x :=
+    continuous_conjWeylMatrix κ₀ e₀ 1
+  -- The average `B` of `ρ₀(x) M R(x⁻¹)` intertwines `blockWeylMatrix σ κ e` with `ρ₀`.
+  obtain ⟨B, hB_comm, hB_int⟩ := exists_intertwining_mean volume (conjWeylMatrix κ₀ e₀)
+    (blockWeylMatrix σ κ e) (t.smulRight c).toMatrix' (by fun_prop)
+  obtain ⟨C, hC⟩ : ∃ C : ℂ, B = C • A := exists_eq_smul_of_intertwines σ hA hB_comm
+  exact ⟨C, fun φ ↦ hC ▸ hB_int φ⟩
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum Finset.prod Finset.univ in
 /-- Let `V` be standard, `diag = G.blockEmb hσ` the embedding of the product of the block and the
@@ -177,25 +211,13 @@ lemma integral_algFormCoeff_blockEmb {s : ι → ℤˣ}
         C / stdLevelIndex K *
           classIntegral stdRatPoints K fun g : Gf E ι ↦
             L g (A *ᵥ ψ.val (G.blockEmb hσ ((1, g), 1, u)).2) := by
-  -- Averaging the rank-one map `t.smulRight c` over the archimedean group gives an intertwiner `B`,
-  -- and `B = C • A` by `hA`. The integral over `Γ \ G` is an archimedean integral, which
-  -- produces `B`, inside a class sum over the finite part.
+  -- Averaging the rank-one map `t.smulRight c` over the archimedean group gives an intertwiner
+  -- `C • A` by `hA`. The integral over `Γ \ G` is an archimedean integral, which produces `C • A`,
+  -- inside a class sum over the finite part.
   -- A standard space has all signs `1` and the identity as its point.
   induction hV
   let j : G E (1 : ι → ℤˣ) × G E (1 : Unit → ℤˣ) →* G E (1 : X → ℤˣ) := G.blockEmb hσ
-  -- The archimedean group of the block acts on weight `(κ, e)` through `x ↦ diag(x, 1)`.
-  let R : GInf E (1 : ι → ℤˣ) →* Matrix (WeylIndex X κ) (WeylIndex X κ) ℂ :=
-    (conjWeylMatrix κ e).comp
-      ((MonoidHom.fst _ _).comp (j.comp ((MonoidHom.inl _ _).prod 1)))
-  let M : Matrix (WeylIndex ι κ₀) (WeylIndex X κ) ℂ := (t.smulRight c).toMatrix'
-  have hR : Continuous R := (continuous_conjWeylMatrix κ e 1).comp
-    (by fun_prop : Continuous fun x : GInf E (1 : ι → ℤˣ) ↦ (j ((x, 1), 1)).1)
-  have hρ₀ : Continuous fun x : GInf E (1 : ι → ℤˣ) ↦ conjWeylMatrix κ₀ e₀ x :=
-    continuous_conjWeylMatrix κ₀ e₀ 1
-  -- The average `B` of `ρ₀(x) M R(x⁻¹)` intertwines `R` with `ρ₀`.
-  obtain ⟨B, hB_comm, hB_int⟩ :=
-    exists_intertwining_mean volume (conjWeylMatrix κ₀ e₀) R M (by fun_prop)
-  obtain ⟨C, hC⟩ : ∃ C : ℂ, B = C • A := exists_eq_smul_of_intertwines σ hA hB_comm
+  obtain ⟨C, hC_int⟩ := exists_smul_eq_intertwining_mean σ hA t c
   refine ⟨C, fun ψ Φ u L K hK hΦ hΦ_eq ↦ ?_⟩
   -- The restriction `h ↦ ψ_t(diag(h, u))` is automorphic, so the integral over `Γ \ G` is the class
   -- integral of the archimedean integrals, divided by the index `stdLevelIndex K`.
@@ -204,21 +226,25 @@ lemma integral_algFormCoeff_blockEmb {s : ι → ℤˣ}
   rw [integral_eq_classIntegral_of_isLevel h_prod hK, eq_comm, div_eq_inv_mul, mul_assoc,
     ← classIntegral_const_mul]
   congr with g
-  -- At each finite point `g`, the archimedean integral is `hB_int` for the linear form
+  -- At each finite point `g`, the archimedean integral is `hC_int` for the linear form
   -- `N ↦ L g (N *ᵥ v)`, with `v` the value of `ψ` at `diag(g, u)`.
   let v : WeylIndex X κ → ℂ := ψ.val (j ((1, g), 1, u)).2
   have h_integrand (x : GInf E (1 : ι → ℤˣ)) :
-      L g ((conjWeylMatrix κ₀ e₀ x * M * R x⁻¹) *ᵥ v) =
+      L g ((conjWeylMatrix κ₀ e₀ x * (t.smulRight c).toMatrix' * blockWeylMatrix σ κ e x⁻¹) *ᵥ v) =
         Φ (x, g) * algFormCoeff 1 t ψ (j ((x, g), 1, u)) := by
     -- The archimedean part of `diag((x, g), u)` is `diag(x, 1)`; its finite part is `diag(g, u)`.
-    have h_rank_one : M *ᵥ R x⁻¹ *ᵥ v = t (R x⁻¹ *ᵥ v) • c := LinearMap.toMatrix'_mulVec _ _
+    have h_rank_one :
+        (t.smulRight c).toMatrix' *ᵥ blockWeylMatrix σ κ e x⁻¹ *ᵥ v =
+          t (blockWeylMatrix σ κ e x⁻¹ *ᵥ v) • c :=
+      LinearMap.toMatrix'_mulVec _ _
     rw [← mulVec_mulVec, ← mulVec_mulVec, h_rank_one, mulVec_smul, map_smul, smul_eq_mul,
       hΦ_eq, mul_comm]
     rfl
   calc C * L g (A *ᵥ v)
-    _ = L g (B *ᵥ v) := by rw [hC, smul_mulVec, map_smul, smul_eq_mul]
-    _ = ∫ x, L g ((conjWeylMatrix κ₀ e₀ x * M * R x⁻¹) *ᵥ v) :=
-      (hB_int (L g ∘ₗ toLin'.toLinearMap.flip v)).symm
+    _ = L g ((C • A) *ᵥ v) := by rw [smul_mulVec, map_smul, smul_eq_mul]
+    _ = ∫ x, L g ((conjWeylMatrix κ₀ e₀ x * (t.smulRight c).toMatrix' *
+          blockWeylMatrix σ κ e x⁻¹) *ᵥ v) :=
+      (hC_int (L g ∘ₗ toLin'.toLinearMap.flip v)).symm
     _ = ∫ x, Φ (x, g) * algFormCoeff 1 t ψ (j ((x, g), 1, u)) :=
       integral_congr_ae (.of_forall h_integrand)
 
