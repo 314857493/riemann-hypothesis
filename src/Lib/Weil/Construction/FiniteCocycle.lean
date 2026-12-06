@@ -182,6 +182,82 @@ lemma finMultiplier_mul_smul_mul_eq (g s : Gf E ι) (z : ℂ) :
   push_cast [Complex.real_smul, h_sq]
   field_simp [finMultiplier_ne_zero]
 
+omit [WeilData E] in
+/-- For `g, s ∈ Gf E ι`, `cocycleSubmodule g s` is compact in `(ι → 𝔸f E) × (ι → 𝔸f E)`. -/
+private lemma isCompact_cocycleSubmodule (g s : Gf E ι) :
+    IsCompact (SetLike.coe (cocycleSubmodule g s).toAddSubgroup) :=
+  ((isCompact_stdLattice.preimage_smul s.1).prod (isCompact_stdLattice.preimage_smul (g * s).val))
+    |>.inter_left (isCompact_stdLattice.isClosed.preimage continuous_add)
+
+/-- Invariance of `p ↦ selfDualAddChar E (c̄₀ p.2* p.1)` on `cocycleSubmodule g s` modulo
+`Ô^ι × Ô^ι`: for `x`, `y` in `cocycleSubmodule g s` with `-x + y` in `Ô^ι × Ô^ι`, the two values
+agree. -/
+private lemma selfDualAddChar_cocycleSubmodule_congr (g s : Gf E ι)
+    (x y : (cocycleSubmodule g s).toAddSubgroup)
+    (h : -x.val + y.val ∈ ((intVectors (Ô E) ι).prod (intVectors (Ô E) ι)).toAddSubgroup) :
+    selfDualAddChar E (star traceOneAdele * star y.val.2 ⬝ᵥ y.val.1) =
+      selfDualAddChar E (star traceOneAdele * star x.val.2 ⬝ᵥ x.val.1) := by
+  obtain ⟨⟨x₁, x₂⟩, hx_sum, hx₁, hx₂⟩ := x
+  obtain ⟨⟨y₁, y₂⟩, hy_sum, hy₁, hy₂⟩ := y
+  obtain ⟨hd₁, hd₂⟩ := h
+  exact selfDualAddChar_traceOne_dot_congr g s hx_sum hy_sum hx₁ hy₁ hx₂ hy₂ hd₁ hd₂
+
+omit [WeilData E] in
+/-- If `t • s⁻¹` is integral, then scaling by `t` maps `cocycleSubmodule g s` into
+`Ô^ι × Ô^ι`. -/
+private lemma smul_mem_prod_intVectors_of_isIntMatrix_smul_inv {g s : Gf E ι} {t : Ô E}
+    (ht : (t : 𝔸f E) • ((s⁻¹ : Gf E ι) : Matrix ι ι (𝔸f E)) ∈ (Ô E).matrix)
+    {x : (ι → 𝔸f E) × (ι → 𝔸f E)} (hx : x ∈ cocycleSubmodule g s) :
+    t • x ∈ (intVectors (Ô E) ι).prod (intVectors (Ô E) ι) := by
+  -- For `(x₁, x₂)` in `cocycleSubmodule g s`, `t • x₁ = (t • s⁻¹) (s x₁)` and `t • (x₁ + x₂)`
+  -- lie in `Ô^ι`.
+  have h_sx : s.val.val *ᵥ x.1 ∈ stdLattice E ι := hx.2.1
+  have h_fst : (t • x).1 ∈ intVectors (Ô E) ι := by
+    simpa [smul_mulVec] using! IsIntMatrix.mulVec ht h_sx
+  have h_sum : (t • x).1 + (t • x).2 ∈ intVectors (Ô E) ι := (Submodule.smul_mem _ t hx).1
+  exact ⟨h_fst, (add_mem_cancel_left h_fst).1 h_sum⟩
+
+/-- For `g, s ∈ Gf E ι`, the double integral in `finProjAction.1 g s` equals the measure of
+`(Ô^ι × Ô^ι) ∩ cocycleSubmodule g s` times the finite sum of `selfDualAddChar E (c̄₀ q₂* q₁)`
+over the quotient `cocycleSubmodule g s ⧸ (cocycleSubmodule g s ∩ (Ô^ι × Ô^ι))`. -/
+private lemma integral_cocycleIntegrand_eq_measureReal_smul_sum (g s : Gf E ι)
+    [Fintype ((cocycleSubmodule g s).toAddSubgroup ⧸
+      ((intVectors (Ô E) ι).prod (intVectors (Ô E) ι)).toAddSubgroup.addSubgroupOf
+        (cocycleSubmodule g s).toAddSubgroup)] :
+    ∫ x : ι → 𝔸f E, ∫ y : ι → 𝔸f E,
+        finVac (s • x) * finVac ((g * s) • y) * (finHeisenberg E ι).β x y * finVac (x + y)
+          ∂latticeMeasure E ι ∂latticeMeasure E ι =
+      ((latticeMeasure E ι).prod (latticeMeasure E ι)).real
+          (((intVectors (Ô E) ι).prod (intVectors (Ô E) ι)).toAddSubgroup ∩
+            (cocycleSubmodule g s).toAddSubgroup) •
+        ∑ q : (cocycleSubmodule g s).toAddSubgroup ⧸
+            ((intVectors (Ô E) ι).prod (intVectors (Ô E) ι)).toAddSubgroup.addSubgroupOf
+              (cocycleSubmodule g s).toAddSubgroup,
+          selfDualAddChar E (star traceOneAdele * star q.out.val.2 ⬝ᵥ q.out.val.1) := by
+  classical
+  let L : Submodule (Ô E) (ι → 𝔸f E) := intVectors (Ô E) ι
+  let M : Submodule (Ô E) ((ι → 𝔸f E) × (ι → 𝔸f E)) := cocycleSubmodule g s
+  let F (p : (ι → 𝔸f E) × (ι → 𝔸f E)) : 𝔸f E := star traceOneAdele * star p.2 ⬝ᵥ p.1
+  let ν : Measure ((ι → 𝔸f E) × (ι → 𝔸f E)) := (latticeMeasure E ι).prod (latticeMeasure E ι)
+  have hM : IsCompact (SetLike.coe M.toAddSubgroup) := isCompact_cocycleSubmodule g s
+  have hL : IsOpen (SetLike.coe (L.prod L).toAddSubgroup) :=
+    isOpen_stdLattice.prod isOpen_stdLattice
+  have h_integrand (x y : ι → 𝔸f E) : (SetLike.coe M.toAddSubgroup).indicator
+      (selfDualAddChar E ∘ F) (x, y) =
+      finVac (s • x) * finVac ((g * s) • y) * (finHeisenberg E ι).β x y * finVac (x + y) := by
+    rw [cocycleIntegrand_eq, indicator_apply]
+    congr 1
+  have h_int : IntegrableOn (selfDualAddChar E ∘ F) M.toAddSubgroup ν :=
+    hM.integrableOn _ (continuous_selfDualAddChar.comp (by fun_prop))
+  -- The double integral is the integral of `selfDualAddChar E ∘ F` over `M`, so a volume times a
+  -- sum.
+  simp_rw [← h_integrand]
+  rw [← integral_prod _ (h_int.integrable_indicator hM.measurableSet),
+    integral_indicator hM.measurableSet,
+    setIntegral_eq_finsum hM hL (selfDualAddChar_cocycleSubmodule_congr g s),
+    finsum_eq_sum_of_fintype]
+  rfl
+
 /-- The cocycle as a finite Gauss sum. For `g`, `s` in the finite unitary group there are a finite
 module `Q` over the ring `Ô E` of integral finite adeles, in the larger of the universes `u_1` of
 `E` and `u_2` of `ι`, and a function `γ` from `Q` to the finite adeles with the following
@@ -207,60 +283,25 @@ lemma exists_gauss_sum_finProjAction (g s : Gf E ι) :
   let L : Submodule (Ô E) (ι → 𝔸f E) := intVectors (Ô E) ι
   let M : Submodule (Ô E) ((ι → 𝔸f E) × (ι → 𝔸f E)) := cocycleSubmodule g s
   let F (p : (ι → 𝔸f E) × (ι → 𝔸f E)) : 𝔸f E := star traceOneAdele * star p.2 ⬝ᵥ p.1
-  have hM : IsCompact (SetLike.coe M.toAddSubgroup) :=
-    ((isCompact_stdLattice.preimage_smul s.1).prod (isCompact_stdLattice.preimage_smul (g * s).val))
-      |>.inter_left (isCompact_stdLattice.isClosed.preimage continuous_add)
-  have hL : IsOpen (SetLike.coe (L.prod L).toAddSubgroup) :=
-    isOpen_stdLattice.prod isOpen_stdLattice
   let h_fin : Fintype (M.toAddSubgroup ⧸ (L.prod L).toAddSubgroup.addSubgroupOf M.toAddSubgroup) :=
-    AddSubgroup.fintypeOfIndexNeZero (hM.relIndex_ne_zero_add hL)
-  have h_integrand (x y : ι → 𝔸f E) : (SetLike.coe M.toAddSubgroup).indicator
-    (selfDualAddChar E ∘ F) (x, y) =
-      finVac (s • x) * finVac ((g * s) • y) * (finHeisenberg E ι).β x y * finVac (x + y) := by
-    rw [cocycleIntegrand_eq, indicator_apply]
-    congr 1
-  -- Invariance: for `x`, `y` in `M` with `y - x` in `L × L`, the difference `F y - F x` is
-  -- integral.
-  have h_inv (x y : M.toAddSubgroup) (h : -x.val + y ∈ (L.prod L).toAddSubgroup) :
-      (selfDualAddChar E ∘ F) y = (selfDualAddChar E ∘ F) x := by
-    obtain ⟨⟨x₁, x₂⟩, hx_sum, hx₁, hx₂⟩ := x
-    obtain ⟨⟨y₁, y₂⟩, hy_sum, hy₁, hy₂⟩ := y
-    obtain ⟨hd₁, hd₂⟩ := h
-    exact selfDualAddChar_traceOne_dot_congr g s hx_sum hy_sum hx₁ hy₁ hx₂ hy₂ hd₁ hd₂
+    AddSubgroup.fintypeOfIndexNeZero
+      ((isCompact_cocycleSubmodule g s).relIndex_ne_zero_add
+        (isOpen_stdLattice.prod isOpen_stdLattice))
   refine ⟨.of _ (M ⧸ submoduleOf (L.prod L) M), h_fin, fun q ↦ F q.out, ?_, fun t q ↦ ⟨?_, ?_⟩⟩
-  · let ν : Measure ((ι → 𝔸f E) × (ι → 𝔸f E)) := (latticeMeasure E ι).prod (latticeMeasure E ι)
-    have h_int : IntegrableOn (selfDualAddChar E ∘ F) M.toAddSubgroup ν :=
-      hM.integrableOn _ (continuous_selfDualAddChar.comp (by fun_prop))
-    -- The double integral is the integral of `selfDualAddChar E ∘ F` over `M`, so a volume times a
-    -- sum.
-    simp_rw [finProjAction, ← h_integrand]
-    have h_double :
-        ∫ x : ι → 𝔸f E, ∫ y : ι → 𝔸f E, (SetLike.coe M.toAddSubgroup).indicator
-          (selfDualAddChar E ∘ F) (x, y)
-            ∂latticeMeasure E ι ∂latticeMeasure E ι =
-          ν.real ((L.prod L).toAddSubgroup ∩ M.toAddSubgroup) •
-            ∑ q : M.toAddSubgroup ⧸ (L.prod L).toAddSubgroup.addSubgroupOf M.toAddSubgroup,
-              selfDualAddChar E (F q.out.val) := by
-      rw [← integral_prod _ (h_int.integrable_indicator hM.measurableSet),
-        integral_indicator hM.measurableSet, setIntegral_eq_finsum hM hL h_inv,
-        finsum_eq_sum_of_fintype]
-      rfl
-    rw [h_double, measureReal_prod_inter_cocycleSubmodule g s]
+  · dsimp only [finProjAction]
+    rw [integral_cocycleIntegrand_eq_measureReal_smul_sum g s,
+      measureReal_prod_inter_cocycleSubmodule g s]
     -- The sum over `Q` is by definition the sum over the quotient of additive groups.
     exact finMultiplier_mul_smul_mul_eq g s _
   · -- `t • q.out` represents `t • q`, and `F` is sesquilinear.
-    refine (h_inv (t • q.out) (t • q).out
+    refine (selfDualAddChar_cocycleSubmodule_congr g s (t • q.out) (t • q).out
       ((Submodule.Quotient.eq' (submoduleOf (L.prod L) M)).1 (by simp))).trans ?_
     have h_sesq (p : (ι → 𝔸f E) × (ι → 𝔸f E)) : F (t • p) = star t.val * t * F p := by
       simp [F, Subring.smul_def]
       ring
     exact congrArg (selfDualAddChar E) (h_sesq q.out.val)
-  · -- For `(x₁, x₂)` in `M`, `t • x₁ = (t • s⁻¹) (s x₁)` and `t • (x₁ + x₂)` lie in `L`.
-    refine q.inductionOn fun x ht ↦ ?_
-    have h_sx : s.val.val *ᵥ x.val.1 ∈ stdLattice E ι := x.property.2.1
-    have h_fst : (t • x).val.1 ∈ L := by simpa [smul_mulVec] using! IsIntMatrix.mulVec ht h_sx
-    have h_sum : (t • x).val.1 + (t • x).val.2 ∈ L := (t • x).property.1
-    exact (Submodule.Quotient.mk_eq_zero _).2 ⟨h_fst, (add_mem_cancel_left h_fst).1 h_sum⟩
+  · refine q.inductionOn fun x ht ↦ (Submodule.Quotient.mk_eq_zero _).2 ?_
+    exact smul_mem_prod_intVectors_of_isIntMatrix_smul_inv ht x.property
 
 end FiniteCocycle
 
