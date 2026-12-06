@@ -219,6 +219,42 @@ lemma IsOrthogonalLift.gram_classOf_add_border (hu : IsOrthogonalLift j γ v u)
   simp [Matrix.map_add, Units.smul_def, Matrix.mul_assoc, finAdeleMatrix_conjTranspose,
     Floors.IsHermitianUnit.conjTranspose_eq]
 
+/-- The Gram matrix of the isotropic frame list `(listPair j γ, lastPair γ)` bordered by
+`S.N • 1` on the `(z, γ z)` block. -/
+private noncomputable def borderedListGram (S : Filling E 𝔰) (j : Fin (𝔰.ϱ + 2)) (γ : S.G E) :
+    Matrix ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit)
+      ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit) E :=
+  (fromCols (listPair j γ) (lastPair γ))ᴴ * S.ratGram *
+    fromCols (listPair j γ) (lastPair γ) + fromBlocks 0 0 0 ((S.N : E) • 1)
+
+/-- For `γ` of cell rank `j`, the generalized index of the determinant of `S.borderedListGram j γ`
+is `(S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2`. -/
+private lemma HasCellRank.genIndex_det_borderedListGram (hj : S.HasCellRank j γ) :
+    genIndex (finAdeleMatrix (S.borderedListGram j γ)).det =
+      (S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2 := by
+  rw [← hj.abs_norm_subframeMinor, ← abs_norm_det_gram_eq_abs_norm_subframeMinor_sq,
+    ← genIndex_algebraMap, RingHom.map_det]
+  rfl
+
+/-- In a quotient basis `(B, q)` with Gram matrix `J₀`, if `F = classOf c q (listPair j γ)` and
+`listPair j γ` is orthogonal to `u.toCols₁`, then `finAdeleMatrix (S.borderedListGram j γ)` equals
+the bordered Gram matrix of `(F, classOf c q (lastPair γ))` for `J₀`. -/
+private lemma IsOrthogonalLift.finAdeleMatrix_borderedListGram (hu : IsOrthogonalLift j γ v u)
+    (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
+      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
+    {F : Matrix μ (IndexBelow j ⊕ IndexBelow j) (𝔸f E)}
+    (h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0)
+    (hF : F = classOf c q (listPair j γ)) (hN : (S.N : E) ≠ 0) :
+    let J₀ : Matrix μ μ (𝔸f E) := Bᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B
+    finAdeleMatrix (S.borderedListGram j γ) =
+      (fromCols F (classOf c q (lastPair γ)))ᴴ * J₀ * fromCols F (classOf c q (lastPair γ)) +
+        fromBlocks 0 0 0 (principalIdele (.mk0 (S.N : E) hN) • 1) := by
+  intro J₀
+  have h_both : u.toCols₁ᴴ * S.ratGram * fromCols (listPair j γ) (lastPair γ) = 0 := by
+    rw [mul_fromCols, h_list, hu.toCols₁_mul_lastPair, fromCols_zero]
+  rw [hF, ← mul_fromCols, ← mul_fromCols, ← fromCols_map, gram_classOf hq h_both h_both]
+  simp [borderedListGram, Matrix.map_add, fromBlocks_map, Units.smul_def]
+
 /-- **Jacobi's identity in the quotient.** Let the columns of `v` have the orthogonal lifts `u`, let
 `k = S.translateByClassReps c c' γ` be the finite-adelic form of `γ`, and let `B` be a basis with
 coordinates `q` of `(Λ ∩ I^⊥)/(Λ ∩ I)`. Suppose that `γ` has cell rank `j`, that the frame pair of
@@ -252,8 +288,6 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ
   -- The two lists consist of columns of the isotropic pair.
   have h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0 :=
     Matrix.ext fun x b ↦ congrFun₂ h_isotropic x _
-  have h_both : u.toCols₁ᴴ * S.ratGram * fromCols (listPair j γ) (lastPair γ) = 0 := by
-    rw [mul_fromCols, h_list, hu.toCols₁_mul_lastPair, fromCols_zero]
   have h_lifts : u.toCols₁ᴴ * S.ratGram * u.toCols₂ = 0 := hu.toCols₁_mul_toCols₂
   have h_perp : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
     congrArg toCols₂ hu.orthogonal
@@ -262,19 +296,13 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ
   have hF : F = classOf c q (listPair j γ) := by rw [classOf, classCoord_mul_listPair]
   have hN : (S.N : E) ≠ 0 := by simp [Nat.Prime.ne_zero]
   let N : (𝔸f E)ˣ := principalIdele (.mk0 S.N hN)
-  let G : Matrix ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit)
-      ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit) E :=
-    (fromCols (listPair j γ) (lastPair γ))ᴴ * S.ratGram *
-      fromCols (listPair j γ) (lastPair γ) + fromBlocks 0 0 0 ((S.N : E) • 1)
+  let G := S.borderedListGram j γ
   have hG : genIndex (finAdeleMatrix G).det =
-      (S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2 := by
-    rw [← hj.abs_norm_subframeMinor, ← abs_norm_det_gram_eq_abs_norm_subframeMinor_sq,
-      ← genIndex_algebraMap, RingHom.map_det]
-    rfl
+      (S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2 :=
+    hj.genIndex_det_borderedListGram
   have hG_gram : finAdeleMatrix G = (fromCols F (classOf c q (lastPair γ)))ᴴ * J₀ *
-      fromCols F (classOf c q (lastPair γ)) + fromBlocks 0 0 0 (N • 1) := by
-    rw [hF, ← mul_fromCols, ← mul_fromCols, ← fromCols_map, gram_classOf hq h_both h_both]
-    simp [G, N, Matrix.map_add, fromBlocks_map, Units.smul_def]
+      fromCols F (classOf c q (lastPair γ)) + fromBlocks 0 0 0 (N • 1) :=
+    hu.finAdeleMatrix_borderedListGram hq h_list hF hN
   have h_orth : Fᴴ * J₀ * (classOf c q u.toCols₂ * e.val) = 0 := by
     rw [hF, ← Matrix.mul_assoc, gram_classOf hq h_list h_lifts, h_perp_list]
     simp
