@@ -85,19 +85,17 @@ private lemma det_realVecAction (B : Matrix n n E) :
   simp [TauCeti.Algebra.norm_pi]
 
 omit [Field E] [CMBase E] [Fintype n] [DecidableEq n] in
-/-- If an `ℝ`-linear map `F` agrees on a `ℤ`-lattice `Λ` with `1 + (-2 : ℤ) • A` for a
-`ℤ`-linear endomorphism `A` of `Λ`, then `F.det ≠ 0`. -/
+/-- If an `ℝ`-linear map `F` agrees on a `ℤ`-lattice `Λ` with a `ℤ`-linear endomorphism
+`G = 1 + (-2 : ℤ) • A` of `Λ`, then `F.det ≠ 0`. -/
 private lemma det_ne_zero_of_eq_one_add_neg_two_smul {V : Type*} [NormedAddCommGroup V]
     [NormedSpace ℝ V] [FiniteDimensional ℝ V] {Λ : Submodule ℤ V} [DiscreteTopology Λ]
-    [IsZLattice ℝ Λ] {F : V →ₗ[ℝ] V} (A : Λ →ₗ[ℤ] Λ)
-    (hFG : ∀ y : Λ, F y.val = ((1 + (-2 : ℤ) • A) y).val) :
+    [IsZLattice ℝ Λ] {F : V →ₗ[ℝ] V} {G A : Λ →ₗ[ℤ] Λ} (hG : G = 1 + (-2 : ℤ) • A)
+    (hFG : ∀ y : Λ, F y.val = G y) :
     F.det ≠ 0 := by
   let c : Module.Basis (Fin (Module.finrank ℤ ↥Λ)) ℤ ↥Λ := Module.finBasis ℤ Λ
-  let G : Λ →ₗ[ℤ] Λ := 1 + (-2 : ℤ) • A
   have h_real : F.det = (G.toMatrix c c).det := by
-    simp [det_apply', show ∀ y : Λ, F y.val = G y from hFG, ← det_toMatrix (c.ofZLatticeBasis ℝ),
-      toMatrix_apply]
-  rw [h_real, Int.cast_ne_zero, map_add, toMatrix_one, map_smul, det_one_add_smul]
+    simp [det_apply', hFG, ← det_toMatrix (c.ofZLatticeBasis ℝ), toMatrix_apply]
+  rw [h_real, Int.cast_ne_zero, hG, map_add, toMatrix_one, map_smul, det_one_add_smul]
   omega
 
 /-- If the rational matrix `z` is integral in the frame `x`, `β` is an integer of `E`, and
@@ -130,7 +128,7 @@ private lemma realVecAction_one_sub_two_smul_mem_and_det_ne_zero {x : GL n (𝔸
     rw [sub_eq_add_neg, two_smul, two_mul]
   have h_maps (y : RealVectors E n) (hy : y ∈ Λ) : F y ∈ Λ := by
     simpa only [hFG ⟨y, hy⟩] using (G ⟨y, hy⟩).prop
-  exact ⟨h_maps, det_ne_zero_of_eq_one_add_neg_two_smul A hFG⟩
+  exact ⟨h_maps, det_ne_zero_of_eq_one_add_neg_two_smul (A := A) rfl hFG⟩
 
 /-- Let the rational matrix `z` be integral in the frame `x`, and let `β` be an integer of `E`. Then
 `B = 1 - 2 β z` maps the lattice `frameLattice x` into itself, `det B ≠ 0`, and the index of the
