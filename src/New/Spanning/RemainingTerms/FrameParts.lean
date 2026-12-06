@@ -58,16 +58,15 @@ lemma finAdeleMatrix_add {m n : Type} (A B : Matrix m n E) :
     finAdeleMatrix (A + B) = finAdeleMatrix A + finAdeleMatrix B :=
   Matrix.map_add _ (map_add (algebraMap E (𝔸f E))) A B
 
-/-- A linear system `M w = T` over `E` that has a solution `s` over the finite adeles
-(`finAdeleMatrix` reads a rational matrix there) has rational solutions near `s`: every open set
-that contains `s` contains one. -/
-lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
-    {M : Matrix m n E}
-    {T : Matrix m ι E} {U : Set (Matrix n ι (𝔸f E))} (hU : IsOpen U) {s : Matrix n ι (𝔸f E)}
-    (hs : s ∈ U) (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
-    ∃ w : Matrix n ι E, finAdeleMatrix w ∈ U ∧ M * w = T := by
-  -- Take a basis `y` of the kernel of `M` and write `1 = y e + b M`. The solutions are the matrices
-  -- `y t + b T`, and `t` can be approximated by a rational matrix.
+/-- Given a linear system `finAdeleMatrix M * s = finAdeleMatrix T` over the finite adeles, there
+are rational matrices `y` (spanning `M.mulVecLin.ker`), `e`, and `b` such that `M * y = 0`,
+`M * (b * T) = T`, and `finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s`. -/
+private lemma exists_ker_decomp_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
+    {M : Matrix m n E} {T : Matrix m ι E} {s : Matrix n ι (𝔸f E)}
+    (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
+    ∃ (d : ℕ) (y : Matrix n (Fin d) E) (e : Matrix (Fin d) n E) (b : Matrix n m E),
+      M * y = 0 ∧ M * (b * T) = T ∧
+      finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s := by
   classical
   let d : ℕ := finrank E M.mulVecLin.ker
   obtain ⟨y, -, hy⟩ : ∃ y : Matrix n (Fin d) E, HasLeftInv y ∧ colSpan y = M.mulVecLin.ker :=
@@ -90,6 +89,20 @@ lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintyp
             ← finAdeleMatrix_mul, h_ker]
           simp
       _ = finAdeleMatrix T := by rw [h_split, h_solves]
+  exact ⟨d, y, e, b, h_ker, h_special, h_split⟩
+
+/-- A linear system `M w = T` over `E` that has a solution `s` over the finite adeles
+(`finAdeleMatrix` reads a rational matrix there) has rational solutions near `s`: every open set
+that contains `s` contains one. -/
+lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
+    {M : Matrix m n E}
+    {T : Matrix m ι E} {U : Set (Matrix n ι (𝔸f E))} (hU : IsOpen U) {s : Matrix n ι (𝔸f E)}
+    (hs : s ∈ U) (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
+    ∃ w : Matrix n ι E, finAdeleMatrix w ∈ U ∧ M * w = T := by
+  -- Take a basis `y` of the kernel of `M` and write `1 = y e + b M`. The solutions are the matrices
+  -- `y t + b T`, and `t` can be approximated by a rational matrix.
+  obtain ⟨d, y, e, b, h_ker, h_special, h_split⟩ :=
+    exists_ker_decomp_of_finAdeleMatrix_mul_eq h_solves
   let V : Set (Matrix (Fin d) ι (𝔸f E)) := {t | finAdeleMatrix y * t + finAdeleMatrix (b * T) ∈ U}
   have h_mem : finAdeleMatrix e * s ∈ V := by rwa [Set.mem_ofPred_eq, h_split]
   have h_dense : DenseRange (finAdeleMatrix : Matrix (Fin d) ι E → Matrix (Fin d) ι (𝔸f E)) :=
