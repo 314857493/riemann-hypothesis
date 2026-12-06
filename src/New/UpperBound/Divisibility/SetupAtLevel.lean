@@ -303,6 +303,25 @@ lemma conjEmbedGL_mem_levelX {j : ℕ} {a : GL (D.X j) (LocProd D.nonInducedPlac
   D.mem_levelX_of_mem_mirabolic (D.conjEmbedGL_mem_supportedOn j a)
     (by simpa [conjEmbedGL, mul_assoc] using ha)
 
+/-- Every element `k` of `D.levelX j` factors as `D.conjEmbedGL j a * b`, where `a ∈ mirabolic`
+acts at `Σ_N = D.nonInducedPlaces` in a basis of `L_j` and `b` lies in both `D.levelX j` and
+`trivialOn (D.X j) D.nonInducedPlaces`. -/
+private lemma exists_conjEmbedGL_mul_trivialOn_of_mem_levelX {j : ℕ} (k : D.levelX j) :
+    ∃ (a : GL (D.X j) (LocProd D.nonInducedPlaces)) (b : Gf D.E (D.X j)),
+      a ∈ mirabolic ∧ b ∈ trivialOn (D.X j) D.nonInducedPlaces ∧ b ∈ D.levelX j ∧
+      k.val = D.conjEmbedGL j a * b := by
+  let a : GL (D.X j) (LocProd D.nonInducedPlaces) :=
+    atPlaces D.nonInducedPlaces ((D.diagPointN j)⁻¹ * k.val * D.diagPointN j)
+  have ha : a ∈ mirabolic := D.atPlaces_conj_mem_mirabolic k
+  let b : Gf D.E (D.X j) := (D.conjEmbedGL j a)⁻¹ * k.val
+  have hb_away : b ∈ trivialOn (D.X j) D.nonInducedPlaces := by
+    have h_one : atPlaces D.nonInducedPlaces b = 1 := by simp [a, b, conjEmbedGL, mul_assoc]
+    refine mem_trivialOn.2 fun w hw ↦ Units.ext (Matrix.ext fun i l ↦ ?_)
+    rw [show b.atPlace w i l = atPlaces D.nonInducedPlaces b i l ⟨w, hw⟩ from rfl, h_one]
+    by_cases hil : i = l <;> simp [hil]
+  exact ⟨a, b, ha, hb_away, mul_mem (inv_mem (D.conjEmbedGL_mem_levelX ha)) k.prop,
+    (mul_inv_cancel_left _ _).symm⟩
+
 /-- The operator `Up = upOperator (D.formRepAtN 0)` acts on `D.FormX 0`, the algebraic automorphic
 forms for the unitary group of the hermitian space `X_0`, and preserves `D.SourceForm`, the forms
 fixed by the level subgroup `D.levelX 0`. -/
@@ -312,15 +331,8 @@ lemma upOperator_mem_sourceForm {φ : D.FormX 0} (hφ : φ ∈ D.SourceForm) :
   -- times a part `b` away from `N`. Both parts lie in the level. `Up` commutes with `b`, which
   -- fixes `φ`, and preserves the forms fixed by the part of the level above `N`.
   intro k
-  let a : GL (D.X 0) (LocProd D.nonInducedPlaces) :=
-    atPlaces D.nonInducedPlaces ((D.diagPointN 0)⁻¹ * k.val * D.diagPointN 0)
-  have ha : a ∈ mirabolic := D.atPlaces_conj_mem_mirabolic k
-  let b : Gf D.E (D.X 0) := (D.conjEmbedGL 0 a)⁻¹ * k.val
-  have hb_away : b ∈ trivialOn (D.X 0) D.nonInducedPlaces := by
-    have h_one : atPlaces D.nonInducedPlaces b = 1 := by simp [a, b, conjEmbedGL, mul_assoc]
-    refine mem_trivialOn.2 fun w hw ↦ Units.ext (Matrix.ext fun i j ↦ ?_)
-    rw [show b.atPlace w i j = atPlaces D.nonInducedPlaces b i j ⟨w, hw⟩ from rfl, h_one]
-    by_cases hij : i = j <;> simp [hij]
+  obtain ⟨a, b, ha, hb_away, hb_level, hk_eq⟩ :=
+    D.exists_conjEmbedGL_mul_trivialOn_of_mem_levelX k
   have h_fix {g : Gf D.E (D.X 0)} (hg : g ∈ D.levelX 0) :
       algFormRep D.columnCount (D.lastEntry 0) g φ = φ := by simpa using hφ ⟨g, hg⟩
   have h_commute : Commute (algFormRep D.columnCount (D.lastEntry 0) b)
@@ -329,11 +341,9 @@ lemma upOperator_mem_sourceForm {φ : D.FormX 0} (hφ : φ ∈ D.SourceForm) :
       (commute_supportedOn_trivialOn (D.conjEmbedGL_mem_supportedOn 0 g) hb_away).symm.map _
   have hb_fix : algFormRep D.columnCount (D.lastEntry 0) b (upOperator (D.formRepAtN 0) φ) =
       upOperator (D.formRepAtN 0) φ := by
-    rw [← mul_apply_eq_comp, h_commute.eq, mul_apply_eq_comp,
-      h_fix (mul_mem (inv_mem (D.conjEmbedGL_mem_levelX ha)) k.prop)]
+    rw [← mul_apply_eq_comp, h_commute.eq, mul_apply_eq_comp, h_fix hb_level]
   -- The character of the level in the definition of `D.SourceForm` is trivial.
-  rw [show k.val = D.conjEmbedGL 0 a * b from (mul_inv_cancel_left _ _).symm, map_mul,
-    mul_apply_eq_comp, hb_fix, MonoidHom.one_apply, one_smul]
+  rw [hk_eq, map_mul, mul_apply_eq_comp, hb_fix, MonoidHom.one_apply, one_smul]
   exact mirabolic_fix_upOperator (π := D.formRepAtN 0)
     (fun _ hg ↦ h_fix (D.conjEmbedGL_mem_levelX hg)) ha
 
