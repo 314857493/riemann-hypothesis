@@ -213,12 +213,14 @@ lemma submatrix_cols (e : p → n) (he : e.Injective := by simp [Function.Inject
   rw [← submatrix_map, conjTranspose_submatrix, ← submatrix_mul _ _ e id e Function.bijective_id,
     hA.conjTranspose_map_mul_map w, submatrix_one e he]
 
+omit [DecidableEq p] in
 /-- If `B = A.submatrix id e * C`, that is, the matrix of the columns `e j` of `A` times `C`, where
 `e` is injective, and `A` and `C` are orthonormal at infinity and integral, then so is `B`. When
 `he` is not given, `simp` proves that `e` is injective. -/
 lemma of_eq_submatrix_mul {C : Matrix p q (𝔸 E)} (e : p → n) (hC : IsOrthoIntegral C)
     {B : Matrix m q (𝔸 E)} (h_eq : B = A.submatrix id e * C)
     (he : e.Injective := by simp [Function.Injective]) : IsOrthoIntegral B := by
+  classical
   rw [h_eq]
   exact (hA.submatrix_cols e he).mul hC
 
