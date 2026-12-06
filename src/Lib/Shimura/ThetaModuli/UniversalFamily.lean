@@ -476,7 +476,7 @@ lemma point_eq_of_isLevelIso (hR_good : IsGoodOver D R) {x x' : FamilyParameter 
     -- fibre power.
     have h_pt : pointOf _ _ = pointOf _ _ :=
       (ThetaFamily.IsPointOf.eq_iff (𝔪 := 1) ⟨m 0, rfl⟩ ⟨m 1, rfl⟩).mpr
-        ⟨z, levelGU_inf_one.ge h_iso.mem_level, h_iso.reflection_eq, h_iso.sub_mem_lattice⟩
+        ⟨z, by simpa only [OneMemClass.coe_one, levelGU_inf_one] using h_iso⟩
     -- The two points are the images in the base of one point of the fibre power.
     have h_base : C'.complexPoint 0 = C'.complexPoint 1 := by
       simpa only [pointOf_hom] using h_pt =≫ Over.hom _
