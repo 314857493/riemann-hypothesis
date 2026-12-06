@@ -163,6 +163,8 @@ theorem swap_indexSign : T.swap.indexSign = -T.indexSign := by
 
 end FockDualPair
 
+section
+
 variable [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι)
   (l : HCParam ε) (l' : HCParam ε') (Φ : MvPolynomial ι ℂ)
 
@@ -212,7 +214,7 @@ def oscRowsUnit (a b : R) : Module.End ℂ (MvPolynomial ι ℂ) :=
       ∑ c : C, glOp T.indexSign (T.varEquiv (a, c)) (T.varEquiv (b, c)) +
     if a = b then ↑T.rowShift else 0
 
-omit [Fintype R] in
+omit [DecidableEq C] [Fintype R] in
 /-- The sums over the columns `x` of the operators `glOp` between the variables `(a, x)` and
 `(b, x)` satisfy the commutation rule of the matrix units `E a b` of `gl R`. Here `T.varEquiv` names
 the variables, `T.indexSign` gives their signs, and `glOp η i j` raises in `i` after lowering in
@@ -240,7 +242,7 @@ theorem _root_.New.ite_units_eq_mul_ite_units_eq {A : Type*} [Ring A] (σ s t u 
     rcases Int.units_eq_one_or t with rfl | rfl <;> rcases Int.units_eq_one_or u with rfl | rfl <;>
     simp
 
-omit [Fintype R] in
+omit [DecidableEq C] [Fintype R] in
 /-- The operators `oscRowsUnit a b`, by which the matrix units of `gl R` act on the rows, satisfy
 the commutation rule `[E a b, E c d] = δ_bc E a d - δ_ad E c b`. -/
 theorem oscRowsUnit_commutator (a b c d : R) :
@@ -274,10 +276,17 @@ theorem _root_.New.single_mul_single_sub_single_mul_single (a b c d : R) (x y : 
   by_cases hbc : b = c <;> by_cases had : a = d <;>
     simp [hbc, had, Ne.symm, mul_comm y x]
 
+end FockDualPair
+
+end
+
+namespace FockDualPair
+
 /-- The oscillator action of `gl R` on the rows of the variables `varEquiv (r, c)`: the linear
 map that sends the matrix unit `E a b` to `oscRowsUnit a b`. For `σ = -1` its noncompact part
 changes sign. -/
-def oscRows : GlModule R (MvPolynomial ι ℂ) where
+def oscRows [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι) :
+    GlModule R (MvPolynomial ι ℂ) where
   ρ := liftLinear ℂ fun a b : R ↦ LinearMap.id.smulRight (T.oscRowsUnit a b)
   map_bracket X Y := by
     -- Both sides are additive in `X` and in `Y`, so it suffices to treat multiples of matrix units.
@@ -299,6 +308,9 @@ def oscRows : GlModule R (MvPolynomial ι ℂ) where
         rw [single_mul_single_sub_single_mul_single, map_sub, apply_ite (liftLinear ℂ _),
           apply_ite (liftLinear ℂ _)]
         simpa using h_commutator.symm
+
+variable [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι)
+  (l : HCParam ε) (l' : HCParam ε') (Φ : MvPolynomial ι ℂ)
 
 theorem oscRows_E (a b : R) : T.oscRows.E a b = T.oscRowsUnit a b := by
   simp [oscRows, E]
@@ -424,6 +436,9 @@ theorem swap_oscRows_E (a b : C) :
   by_cases hab : ε' a = ε' b <;> simp [hab]
 
 end FockDualPair
+
+variable [Fintype C] [DecidableEq C] [DecidableEq R] [Fintype R] (T : FockDualPair ε ε' ι)
+  (l : HCParam ε) (l' : HCParam ε') (Φ : MvPolynomial ι ℂ)
 
 export FockDualPair (vacuumWeight oscRowsUnit oscRows oscRows_E fockLaplacian polarization
   IsMatchedPair IsTermwiseHarmonic swap_oscRows_E)
