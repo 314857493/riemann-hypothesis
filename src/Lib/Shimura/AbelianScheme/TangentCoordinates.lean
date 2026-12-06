@@ -166,7 +166,31 @@ lemma IsSqZeroExt.landsIn_of_comp (hψ : IsSqZeroExt ψ) {y : Spec C ⟶ X} {V :
   -- Every point of Spec C is the image of a point of Spec C', where the composite lands in V.
   hψ.surjective_specMap.surj.forall.mpr h_in
 
-open MvPolynomial Algebra RingHom in
+open Algebra RingHom in
+/-- If `ψ : C ⟶ C'` is a square-zero extension, `g : R →+* D` is an étale ring homomorphism
+from a commutative ring `R` into a commutative ring `D`, and `α : R →+* C` is a ring
+homomorphism, then every morphism `ξ : D ⟶ C'` with `ξ.hom.comp g = ψ.hom.comp α` lifts
+uniquely along `ψ` to a morphism `ρ : D ⟶ C` satisfying `ρ.hom.comp g = α`. -/
+private lemma IsSqZeroExt.existsUnique_lift_of_etale (hψ : IsSqZeroExt ψ) {R : Type} [CommRing R]
+    {g : R →+* D} (h_etale : g.Etale) (α : R →+* C) (ξ : D ⟶ C')
+    (hξ : ξ.hom.comp g = ψ.hom.comp α) :
+    ∃! ρ : D ⟶ C, ρ ≫ ψ = ξ ∧ ρ.hom.comp g = α := by
+  algebraize [g, α, ψ.hom.comp α]
+  have h_nil : IsNilpotent (ker ψ.hom) := hψ.isNilpotent_ker
+  let ξ_alg : D →ₐ[R] C' := ⟨ξ.hom, RingHom.congr_fun hξ⟩
+  let ψ_alg : C →ₐ[R] C' := ⟨ψ.hom, fun _ ↦ rfl⟩
+  have : FormallyEtale R D := h_etale.formallyEtale
+  obtain ⟨ρ, hρ, h_unique⟩ :=
+    New.Variety.existsUnique_algHom_lift ξ_alg ψ_alg hψ.coe_surjective h_nil
+  have h_lift : ofHom ρ.toRingHom ≫ ψ = ξ := by
+    ext a
+    exact AlgHom.congr_fun hρ a
+  refine ⟨ofHom ρ.toRingHom, ⟨h_lift, RingHom.ext ρ.commutes⟩, fun ρ' ⟨h_red, h_alg⟩ ↦ ?_⟩
+  have h_eq : ⟨ρ'.hom, RingHom.congr_fun h_alg⟩ = ρ :=
+    h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
+  exact hom_ext (RingHom.ext fun a ↦ AlgHom.congr_fun h_eq a)
+
+open MvPolynomial RingHom in
 /-- If an affine open `V` of `X` over an affine open `U` of `S` has its ring map factored through
 an étale homomorphism `g` from the polynomial ring in `d` variables over `Γ(S, U)`, then the images
 `g (.X i)` of the variables form an étale chart for `f` on `V`. -/
@@ -192,30 +216,22 @@ private lemma isEtaleChart_of_etale_mvPolynomial {d : ℕ} {U : S.Opens} (hU : I
   obtain ⟨ξ, rfl⟩ := landsIn_opensRange.mp (by rwa [hV.opensRange_fromSpec])
   have hξ : ξ.hom.comp g = eval₂Hom (σ ≫ ψ).hom (ψ ∘ l) :=
     (h_point_iff ξ (σ ≫ ψ) (ψ ∘ l)).1 ⟨by simp [hyt], hl.symm⟩
-  algebraize [g, eval₂Hom σ.hom l, eval₂Hom (σ ≫ ψ).hom (ψ ∘ l)]
-  have h_nil : IsNilpotent (ker ψ.hom) := hψ.isNilpotent_ker
-  let ξ_alg : Γ(X, V) →ₐ[MvPolynomial (Fin d) Γ(S, U)] C' := ⟨ξ.hom, RingHom.congr_fun hξ⟩
-  let ψ_alg : C →ₐ[MvPolynomial (Fin d) Γ(S, U)] C' := ⟨ψ.hom, map_eval₂Hom _ _ _⟩
-  have : FormallyEtale (MvPolynomial (Fin d) Γ(S, U)) Γ(X, V) := h_etale.formallyEtale
-  obtain ⟨ρ, hρ, h_unique⟩ :=
-    New.Variety.existsUnique_algHom_lift ξ_alg ψ_alg hψ.coe_surjective h_nil
-  have h_lift : ofHom ρ.toRingHom ≫ ψ = ξ := by
-    ext a
-    exact AlgHom.congr_fun hρ a
+  have hξ_comp : ξ.hom.comp g = ψ.hom.comp (eval₂Hom σ.hom l) :=
+    hξ.trans (comp_eval₂Hom σ.hom l ψ.hom).symm
+  obtain ⟨ρ, ⟨h_lift, hρ_alg⟩, h_unique⟩ :=
+    hψ.existsUnique_lift_of_etale h_etale (eval₂Hom σ.hom l) ξ hξ_comp
   obtain rfl := h_lift.symm
-  obtain ⟨hρ_over, hρ_coord⟩ :=
-    (h_point_iff (ofHom ρ.toRingHom) σ l).2 (RingHom.ext ρ.commutes)
+  obtain ⟨hρ_over, hρ_coord⟩ := (h_point_iff ρ σ l).2 hρ_alg
   refine ⟨homMk _ hρ_over, ⟨by simp, hρ_coord⟩,
     fun ⟨y', _, hy'_over⟩ ⟨hy'_red, hy'_coord⟩ ↦ ?_⟩
   -- Any scheme-theoretic lift on the chart gives an algebraic lift through `ψ`.
   obtain ⟨ρ', rfl⟩ := landsIn_opensRange.mp
-    (hψ.landsIn_of_comp (landsIn_opensRange.mpr ⟨ofHom ρ.toRingHom ≫ ψ, hy'_red.symm⟩) :
+    (hψ.landsIn_of_comp (landsIn_opensRange.mpr ⟨ρ ≫ ψ, hy'_red.symm⟩) :
       LandsIn y' hV.fromSpec.opensRange)
   have h_alg : ρ'.hom.comp g = eval₂Hom σ.hom l := (h_point_iff ρ' σ l).1 ⟨hy'_over, hy'_coord⟩
-  have h_red : ρ' ≫ ψ = ofHom ρ.toRingHom ≫ ψ := by
+  have h_red : ρ' ≫ ψ = ρ ≫ ψ := by
     simpa [-map_comp, ← map_comp_assoc, cancel_mono, map_inj] using hy'_red
-  obtain rfl : ⟨ρ'.hom, RingHom.congr_fun h_alg⟩ = ρ :=
-    h_unique _ (AlgHom.ext fun a ↦ ConcreteCategory.congr_hom h_red a)
+  obtain rfl : ρ' = ρ := h_unique ρ' ⟨h_red, h_alg⟩
   rfl
 
 /-- If f : X → S is smooth of relative dimension d, every point x of X has an open neighbourhood
