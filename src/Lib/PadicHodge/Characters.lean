@@ -572,44 +572,58 @@ private lemma map_toWittResidue_smul_of_isWeilPair {s : Gp p} {k : ℕ} (hs : Is
   | tmul c o => simp [toWittResidue_smul_of_isFrob hs, smul_tmul']
   | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
 
-/-- If `1 - a` is nilpotent modulo `p`, then `A_inf ⊗ T` has a unit `y` with `(1 ⊗ a) φ y = y`. -/
+/-- The Frobenius generator `(ofAdd 1, 1)` of `FrobGal`. -/
+private noncomputable abbrev frobGen : FrobGal := (ofAdd 1, 1)
+
+/-- The scalar `1 ⊗ₜ a` in `A_inf ⊗ T`. -/
+private noncomputable abbrev baseScalar (a : T) : Ainf ⊗[ℤ_[p]] T :=
+  (1 : Ainf) ⊗ₜ[ℤ_[p]] a
+
+/-- Every element of `FrobGal` fixes `baseScalar a = 1 ⊗ₜ a`. -/
+private lemma smul_baseScalar (m : FrobGal) (a : T) :
+    m • baseScalar (p := p) a = baseScalar a := by
+  simp [baseScalar, smul_tmul']
+
+/-- For any `a : T`, `k : ℕ`, and `v : A_inf ⊗ T`, `v` equals `baseScalar a * frobGen • n - n`
+modulo `(1 - baseScalar a) ^ k`. -/
+private lemma exists_mul_frobenius_smul_sub_add_pow_mul (a : T) (k : ℕ) (v : Ainf ⊗[ℤ_[p]] T) :
+    ∃ n w : Ainf ⊗[ℤ_[p]] T,
+      v = baseScalar a * frobGen • n - n + (1 - baseScalar a) ^ k * w := by
+  induction k with
+  | zero => exact ⟨0, v, by simp⟩
+  | succ k ih =>
+    obtain ⟨n, w, hv⟩ := ih
+    obtain ⟨x, rfl⟩ := exists_frobenius_smul_sub_eq w
+    refine ⟨n + (1 - baseScalar a) ^ k * x, frobGen • x, ?_⟩
+    simp only [hv, smul_add, smul_mul', smul_pow', smul_sub, smul_one, smul_baseScalar]
+    ring
+
+/-- If `1 - a` is nilpotent modulo `p`, then `A_inf ⊗ T` has a unit `y` with
+`baseScalar a * frobGen • y = y`. -/
 private lemma exists_isUnit_mul_frobenius_smul_eq [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T)
     (h_nilp : ∃ e : ℕ, ↑p ∣ (1 - a) ^ e) :
-    ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ 1 ⊗ₜ a * ((ofAdd 1, 1) : FrobGal) • y = y := by
-  -- With `α = 1 ⊗ a`, solve `α φ x - x = 1` by successive approximation and put
+    ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y := by
+  -- With `α = baseScalar a`, solve `α φ x - x = 1` by successive approximation and put
   -- `y = (1 - α) x + 1`.
   obtain ⟨e, b, hb⟩ := h_nilp
-  let φ : FrobGal := (ofAdd 1, 1)
-  let α : Ainf ⊗[ℤ_[p]] T := 1 ⊗ₜ a
-  have α_fixed (m : FrobGal) : m • α = α := by simp [α, smul_tmul']
-  -- `α φ - 1` is onto modulo every power of `1 - α`, hence modulo `p`, hence onto.
-  have approx (k : ℕ) (v : Ainf ⊗[ℤ_[p]] T) :
-      ∃ n w : Ainf ⊗[ℤ_[p]] T, v = α * φ • n - n + (1 - α) ^ k * w := by
-    induction k with
-    | zero => exact ⟨0, v, by simp⟩
-    | succ k ih =>
-      obtain ⟨n, w, hv⟩ := ih
-      obtain ⟨x, rfl⟩ := exists_frobenius_smul_sub_eq w
-      refine ⟨n + (1 - α) ^ k * x, φ • x, ?_⟩
-      simp only [hv, smul_add, smul_mul', smul_pow', smul_sub, smul_one, α_fixed]
-      ring
-  have h_pow : (1 - α) ^ e = (p : Ainf) • (1 ⊗ₜ b) := by
-    simp [α, one_def, hb, ← nsmul_eq_mul, ← tmul_sub, smul_tmul']
+  have h_pow : (1 - baseScalar (p := p) a) ^ e = (p : Ainf) • (1 ⊗ₜ b) := by
+    simp [baseScalar, one_def, hb, ← nsmul_eq_mul, ← tmul_sub, smul_tmul']
   have complete : IsAdicComplete (span {(p : Ainf)}) (Ainf ⊗[ℤ_[p]] T) := .of_finite_projective _ _
-  obtain ⟨x, hx⟩ : ∃ x : Ainf ⊗[ℤ_[p]] T, α * φ • x - x = 1 := by
+  -- `α φ - 1` is onto modulo every power of `1 - α`, hence modulo `p`, hence onto.
+  obtain ⟨x, hx⟩ : ∃ x : Ainf ⊗[ℤ_[p]] T, baseScalar a * frobGen • x - x = 1 := by
     let f : Ainf ⊗[ℤ_[p]] T →+ Ainf ⊗[ℤ_[p]] T :=
-      α • (frobEnd (A := Ainf ⊗[ℤ_[p]] T)).toAddMonoidHom - .id _
+      baseScalar a • (frobEnd (A := Ainf ⊗[ℤ_[p]] T)).toAddMonoidHom - .id _
     refine mem_range_of_approx f (map_natCast_smul f Ainf Ainf p) id (fun v ↦ ?_) 1
-    obtain ⟨n, w, hv⟩ := approx e v
+    obtain ⟨n, w, hv⟩ := exists_mul_frobenius_smul_sub_add_pow_mul a e v
     exact ⟨n, 1 ⊗ₜ b * w, by rwa [h_pow, smul_mul_assoc] at hv⟩
-  refine ⟨(1 - α) * x + 1, ?_, ?_⟩
+  refine ⟨(1 - baseScalar a) * x + 1, ?_, ?_⟩
   · -- `(1 - α) ^ e` lies in `(p)`, so `1 - α` lies in the Jacobson radical
     refine Ring.mem_jacobson_iff.1 (Ideal.jacobson_bot.le (isRadical_jacobson _ ⟨e, ?_⟩)) x
     apply Ideal.jacobson_bot.ge
     apply ((map_algebraMap_iff ..).2 complete).le_jacobson
     simp [h_pow, Algebra.smul_def, mem_span_singleton, Ideal.map_span]
-  · rw [smul_add, smul_mul', smul_sub, smul_one, α_fixed]
-    linear_combination (1 - α) * hx
+  · rw [smul_add, smul_mul', smul_sub, smul_one, smul_baseScalar]
+    linear_combination (1 - baseScalar (p := p) a) * hx
 
 /-- A case of Lang's theorem for `GL₁`. Let `T` be a finite free `ℤ_p`-algebra and `a ∈ T` with
 `1 - a` nilpotent modulo `p`. Then `A_inf ⊗ T` has a unit `y` whose line `T y` is kept by `φ` and
@@ -631,24 +645,23 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
   -- Take `y` with `α φ y = y`, where `α = 1 ⊗ a`. For any `m` the quotient `m • y / y` is fixed
   -- by `φ`, so it lies in `T`; for a Weil pair it is `1`, as one sees after reducing Witt
   -- coordinates.
-  let φ : FrobGal := (ofAdd 1, 1)
-  let α : Ainf ⊗[ℤ_[p]] T := 1 ⊗ₜ a
-  obtain ⟨y, hy, y_eq⟩ : ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ α * φ • y = y :=
+  obtain ⟨y, hy, y_eq⟩ : ∃ y : Ainf ⊗[ℤ_[p]] T, IsUnit y ∧ baseScalar a * frobGen • y = y :=
     exists_isUnit_mul_frobenius_smul_eq a h_nilp
-  have α_fixed (m : FrobGal) : m • α = α := by simp [α, smul_tmul']
-  -- every `m` fixes `α` and commutes with `φ`, so `m • y` solves the same equation; iterate it
-  have smul_y_eq (k : ℕ) (m : FrobGal) : α ^ k * (φ ^ k * m) • y = m • y := by
+  -- every `m` fixes `baseScalar a` and commutes with `frobGen`, so `m • y` solves the same
+  -- equation; iterate it
+  have smul_y_eq (k : ℕ) (m : FrobGal) : baseScalar a ^ k * (frobGen ^ k * m) • y = m • y := by
     induction k with
     | zero => simp
     | succ k ih =>
-      have φ_comm : φ ^ (k + 1) * m = φ ^ k * m * φ := by
-        simp [φ, pow_succ, Prod.mul_def, mul_right_comm]
-      calc _ = α ^ k * (φ ^ k * m) • (α * φ • y) := by
-            rw [φ_comm, mul_smul (φ ^ k * m), smul_mul', α_fixed, pow_succ, mul_assoc]
+      have φ_comm : frobGen ^ (k + 1) * m = frobGen ^ k * m * frobGen := by
+        simp [frobGen, pow_succ, Prod.mul_def, mul_right_comm]
+      calc _ = baseScalar a ^ k * (frobGen ^ k * m) • (baseScalar a * frobGen • y) := by
+            rw [φ_comm, mul_smul (frobGen ^ k * m), smul_mul', smul_baseScalar, pow_succ,
+              mul_assoc]
         _ = m • y := by rw [y_eq, ih]
   have stable (m : FrobGal) : ∃ o : T, m • y = 1 ⊗ₜ o * y := by
     obtain ⟨z, hz⟩ : y ∣ m • y := hy.dvd
-    have z_fixed : φ • z = z := by
+    have z_fixed : frobGen • z = z := by
       simpa [mul_smul, hz, y_eq, hy.mul_right_inj, ← mul_assoc] using smul_y_eq 1 m
     obtain ⟨o, ho⟩ := exists_one_tmul_eq_of_frobenius_smul_eq z_fixed
     exact ⟨o, by rw [hz, ho, mul_comm]⟩
@@ -663,7 +676,7 @@ lemma exists_unramified_period [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] (a : T
     simpa [← one_def] using ho
   refine ⟨weil_fix, ?_⟩
   -- `φ ^ k * (1, s) = (ofAdd k, s)` fixes `y`, so `s • y = α ^ k * y`
-  have h_mul : φ ^ k * ((1, s) : FrobGal) = (ofAdd k, s) := by simp [φ, ← ofAdd_nsmul]
+  have h_mul : frobGen ^ k * ((1, s) : FrobGal) = (ofAdd k, s) := by simp [frobGen, ← ofAdd_nsmul]
   change ((1, s) : FrobGal) • y = _
   rw [← smul_y_eq k (1, s), h_mul, weil_fix]
 
