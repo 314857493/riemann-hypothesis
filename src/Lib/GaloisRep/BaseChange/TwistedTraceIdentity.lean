@@ -65,6 +65,27 @@ def New.IsSampleTotal {P A : Type*} (M : P → P → Set A) (F : P → ℂ) (c a
     a = lift ℂ ℂ P F w ∧
     ∀ y : P, (∀ x : P, ∀ g ∈ M x y, F x ≠ 0) → lift ℂ ℂ P (fun x ↦ (M x y).ncard) w = c
 
+/-- If `w` is a sample weight for `(M, F, c)` and `F' y ≠ 0` gives a point `z` and a map `J`
+bijecting `M x z` onto `{g ∈ N y (m x) | x ∈ S}` where `F' y = F x`, then
+`F' y * c = F' y * ∑ x ∈ w.support, w x * {g ∈ N y (m x) | x ∈ S}.ncard`. -/
+private lemma New.IsSampleTotal.mul_eq_mul_sum_ncard_of_bijOn {P Q A B : Type*} {c : ℂ}
+    {M : P → P → Set A} {N : Q → Q → Set B} {F : P → ℂ} {F' : Q → ℂ} {m : P → Q} {S : Set P}
+    {w : P →₀ ℂ}
+    (hw : ∀ y : P, (∀ x : P, ∀ g ∈ M x y, F x ≠ 0) →
+      ∑ x ∈ w.support, w x * (M x y).ncard = c)
+    (hF'_eq : ∀ x ∈ S, ∀ y : Q, ∀ g ∈ N y (m x), F' y = F x) {y : Q}
+    (h_bij : F' y ≠ 0 →
+      ∃ (z : P) (J : A → B), ∀ x : P, BijOn J (M x z) {g ∈ N y (m x) | x ∈ S}) :
+    F' y * c = F' y * ∑ x ∈ w.support, w x * {g ∈ N y (m x) | x ∈ S}.ncard := by
+  by_cases hy : F' y = 0
+  · simp [hy]
+  obtain ⟨z, J, hJ⟩ := h_bij hy
+  -- a move from `x` to `z` gives one from `y` to `m x` with `x ∈ S`, so `F x = F' y ≠ 0`
+  have hF_ne_zero : ∀ x : P, ∀ g ∈ M x z, F x ≠ 0 := fun x g hg ↦ by
+    obtain ⟨hg_move, hx_mem⟩ := (hJ x).mapsTo hg
+    rwa [← hF'_eq x hx_mem y (J g) hg_move]
+  simp only [← hw z hF_ne_zero, (hJ _).ncard_eq]
+
 /-- Double counting of moves. `IsSampleTotal M F c a` says that, for finitely many points `p i` with
 complex weights `w i`, `a = ∑ w i * F (p i)` and `∑ w i * #(M (p i) y) = c` for every `y` such that
 `F x ≠ 0` whenever `M x y` (the set of moves from `x` to `y`, with `#` equal to `0` if infinite) is
@@ -87,15 +108,8 @@ lemma New.IsSampleTotal.mul_eq_mul_of_bijOn {P Q A B : Type*} {c d a b : ℂ} {M
   simp only [lift_apply, Finsupp.sum, smul_eq_mul] at hw hu ⊢
   -- If `F' y ≠ 0`, the moves from `y` are counted by the moves to the point `z` of `h_bij`.
   have sum_from (y : Q) :
-      F' y * c = F' y * ∑ x ∈ w.support, w x * {g ∈ N y (m x) | x ∈ S}.ncard := by
-    by_cases hy : F' y = 0
-    · simp [hy]
-    obtain ⟨z, J, hJ⟩ := h_bij y hy
-    -- a move from `x` to `z` gives one from `y` to `m x` with `x ∈ S`, so `F x = F' y ≠ 0`
-    have hF_ne_zero : ∀ x : P, ∀ g ∈ M x z, F x ≠ 0 := fun x g hg ↦ by
-      obtain ⟨hg_move, hx_mem⟩ := (hJ x).mapsTo hg
-      rwa [← hF'_eq x hx_mem y (J g) hg_move]
-    simp only [← hw z hF_ne_zero, (hJ _).ncard_eq]
+      F' y * c = F' y * ∑ x ∈ w.support, w x * {g ∈ N y (m x) | x ∈ S}.ncard :=
+    mul_eq_mul_sum_ncard_of_bijOn hw hF'_eq (h_bij y)
   -- If `F x ≠ 0`, then `F'` is nonzero at every point with a move to `m x`.
   have sum_to (x : P) : d * F x = F x * ∑ y ∈ u.support, u y * (N y (m x)).ncard := by
     by_cases hx : F x = 0
