@@ -467,7 +467,7 @@ lemma rho_le_pow : ρ ≤ b ^ (7 * 𝔰.n) := by
 /-- For a cut Bessel function `F` (`IsCutBessel F rep ρ s b W f`), the rank `𝔰.r` = 2ϱ + k + 1 of G₁
 equals `s + 5 * 𝔰.n + 5`. This follows from `k = s + 3 n + 6`. -/
 lemma r_eq_add : 𝔰.r = s + 5 * 𝔰.n + 5 := by
-  rw [show 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) by simp, hF.k_eq]
+  rw [𝔰.r_eq, hF.k_eq]
   lia
 
 /-- Let `F` be a cut Bessel function (`IsCutBessel`) with box radius `ρ` and base `b`. Let

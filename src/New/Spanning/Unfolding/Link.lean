@@ -625,7 +625,7 @@ lemma finrank_link (γ : S.G E) : finrank E (link γ) = 𝔰.k + 1 := by
     rank_isotropicFramePair_add_finrank_commonIsotropic γ
   have h_perp : (isotropicFramePair γ).rank + finrank E (isotropicPerp γ) = 𝔰.r :=
     rank_add_finrank_isotropicPerp γ
-  have h_r : 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) := by simp [Shape.r]
+  have h_r := 𝔰.r_eq
   lia
 
 /-- A linear map from pairs of middle coordinate vectors to middle coordinate vectors that is

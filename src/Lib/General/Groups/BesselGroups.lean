@@ -141,6 +141,10 @@ abbrev k : ℕ := Fintype.card 𝔰.κ
 `New.Shape.BesselIndex`. -/
 abbrev r : ℕ := Fintype.card 𝔰.BesselIndex
 
+/-- The rank r of the whole space counts the ϱ indices e_i, the k + 1 middle indices (those of X₀
+and z) and the ϱ indices e*_i. -/
+lemma r_eq : 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) := by simp
+
 end Shape
 
 /-- The natural-number level of a basis index: i for index i of the first block, ϱ on the middle
