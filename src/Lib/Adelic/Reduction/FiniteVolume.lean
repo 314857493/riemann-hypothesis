@@ -442,6 +442,7 @@ lemma Core.eq_of_add_smul_eq_of_hermitian {θ : E} (hθ : IsUnit (θ - star θ))
 
 variable [Fintype n] [DecidableEq n] (V : Space E n s)
 
+omit [DecidableEq n] in
 /-- For a compact set `B` of adelic matrices there is a finite constant `C` such that, for all
 `x : n → ℤ`, at most `C * (2 ^ numInfPlaces E) ^ ∑ i, ∑ j, (x i + x j)₊` hermitian matrices `T`
 over `E` land in `B` when `T i j` is scaled by `2 ^ (-(x i + x j))` at the infinite places. Here
@@ -452,6 +453,7 @@ lemma Core.encard_hermitian_le {B : Set (Matrix n n (𝔸 E))} (hB : IsCompact B
       {T : Matrix n n E | Tᴴ = T ∧
           (of fun i j : n ↦ ↑(twoAtInfinity E ^ (-(x i + x j))) * toAdele (T i j)) ∈ B}.encard ≤
         C * ENNReal.ofReal ((2 ^ numInfPlaces E) ^ ∑ i : n, ∑ j : n, (x i + x j).toNat) := by
+  classical
   -- For `θ ≠ star θ` the map `(S, T) ↦ S + θ • T` is injective on pairs of hermitian matrices, so
   -- the square of the count is at most a count of arbitrary matrices that scale into `B + θ • B`.
   open Pointwise in
