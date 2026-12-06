@@ -69,7 +69,7 @@ noncomputable def divisibilityBound (p j : ℕ) (ev : Finset D.Φ) : ℝ :=
     (D.n (j + 1)) +
     gammaPrime P.d p * (boxes D.columnCount (D.n (j + 1)) - boxes (eraseHeightOne D.columnCount ev)
       (D.n (j + 1))) -
-    D.f * D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ))
+    divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1)))
 
 /-- The length of the long row at `τ` (the `a` columns of height one at an `a`-place) after removing
 the long rows at the places of `ev`. -/
@@ -617,7 +617,7 @@ lemma le_divisibilityBound (S : Finset D.Φ) :
     exact D.le_of_hasLogBound
   have h_losses : D.f * (5 * u) ≤ D.f * D.logB ^ 2 * (D.a / p) / D.m := by
     grw [mul_div_assoc, mul_assoc, ← hu, (D.le_of_hasLogBound : 5 ≤ D.logB ^ 2)]
-  rw [divisibilityBound, boxes_sub_boxes_eraseHeightOne, gain,
+  rw [divisibilityBound, divisibilityLoss, boxes_sub_boxes_eraseHeightOne, gain,
     mul_div_cancel_left₀ _ (HasLogBound.pos D).ne', mul_assoc (D.f : ℝ) (_ ^ 3)]
   have h_predicted : v * ∑ τ, ∑' e, partnerTerm p j S τ e - D.f * (2 * u) ≤
       predictedDivisibility P.d p (P.partner D.towerExp p) (eraseHeightOne D.columnCount S)

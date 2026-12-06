@@ -563,6 +563,11 @@ lemma mul_sum_deductionTerm_le [Fact p.Prime] [Fact d.Prime] (marked : Finset Φ
     _ ≤ _ := (summable_deductionAt d p pr _ N).sum_le_tsum (Iic e₀)
       fun e _ ↦ deductionAt_nonneg d p pr _ N e
 
+/-- The loss `f N ^ 3 (1 + log_p max (B, 1))` in the count, for `f` infinite places, `N` rows and
+`B` boxes. -/
+noncomputable abbrev divisibilityLoss (p f N B : ℕ) : ℝ :=
+  f * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ))
+
 end Predicted
 
 namespace Parameters
@@ -677,14 +682,14 @@ theorem norm_jet_minorProd_le_of_charges (marked : Finset (P.Φ s)) (w : P.Φ s 
       p ^ (fillingCharge w i' -
         (predictedDivisibility P.d p (P.partner s p) (eraseHeightOne κ marked) N +
           gammaPrime P.d p * (B - boxes (eraseHeightOne κ marked) N) -
-          card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ))) : ℝ) := by
+          divisibilityLoss p (card (P.Φ s)) N B) : ℝ) := by
   intro N B
   -- Heights that do not occur may carry any charge.
   let w' (τ : P.Φ s) (h : ℕ) (b : n') : ℕ := if κ τ h = 0 then 1 else w τ h b
   have hw' (e : ℕ) (he : e ∈ partnerExponents P.d p) :
       IsChargeExponent (P.partner s p e) marked w' := fun τ h b h_exempt ↦ by grind [hw e he τ h b]
   have h_error : (card (P.Φ s) * N ^ 3 * (p.log B + 1) : ℝ) ≤
-      card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max B 1 : ℕ)) := by
+      divisibilityLoss p (card (P.Φ s)) N B := by
     grw [Nat.log_mono_right (le_max_left B 1), Real.natLog_le_logb, add_comm]
   refine (P.norm_jet_minorProd_le_of_isChargeExponent s hp hϖ hF marked w' hw' i' y).trans
     (Real.rpow_le_rpow_of_exponent_le (mod_cast Nat.Prime.one_le Fact.out) ?_)
@@ -713,7 +718,7 @@ theorem norm_jet_minorProd_le_of_hasNormalForm (i' : WeylIndex n' κ)
     let N : ℕ := card n'
     ‖jetPairing (minorProd i' fun (τ : P.Φ s) (a : n) (k : ℕ) ↦ (y τ a k : ℂ_[p])) F‖ ≤
       p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ) := by
+        divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ) := by
   -- With no marked places and all charges equal to one, no column is removed.
   simpa [eraseHeightOne_empty, fillingCharge_zero] using
     P.norm_jet_minorProd_le_of_charges s hp hϖ hF ∅ 0 (by simp) i' y
