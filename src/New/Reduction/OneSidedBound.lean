@@ -77,7 +77,7 @@ lemma eventually_exists_data_scales (P : Parameters) {ε : ℝ} (hε : 0 < ε) (
     ∀ᶠ x : ℕ in atTop, ∃ D : Data P, D.x = x ∧ D.logB ≤ 2 * (x : ℝ) ^ ε ∧
       (x : ℝ) ^ (1 / 2 : ℝ) ≤ D.m ∧ (x : ℝ) ^ (ε / 12) ≤ D.logX₁ := by
   have h_two : ∀ᶠ x : ℕ in atTop, (2 : ℝ) ≤ (x : ℝ) ^ (ε / 12) :=
-    ((tendsto_rpow_atTop (by positivity)).comp tendsto_natCast_atTop_atTop).eventually_ge_atTop 2
+    (tendsto_natCast_rpow_atTop (by positivity)).eventually_ge_atTop 2
   filter_upwards [eventually_exists_data P hε hε_lt, h_two, eventually_ge_atTop 1]
     with x ⟨D, hx, _, _, _, _, _, _, _⟩ _ hx_one
   have hx_ge : (1 : ℝ) ≤ x := mod_cast hx_one
@@ -101,8 +101,7 @@ lemma eventually_abs_primeRemainder_exp_le (P : Parameters) {ε : ℝ} (hε : 0 
   obtain ⟨B, hB⟩ : ∃ B : ℕ, 24 / ε ≤ B := exists_nat_ge (24 / ε)
   have hd : P.d ≠ 2 := by linarith [P.sixty_four_lt_d]
   have h_cop : P.q₀.Coprime P.d := (P.coprime_q₁_d 0).coprime_mul_right
-  have h_cutoff : Tendsto (fun x : ℕ ↦ (x : ℝ) ^ (ε / 12)) atTop atTop :=
-    (tendsto_rpow_atTop (by positivity)).comp tendsto_natCast_atTop_atTop
+  have h_cutoff := tendsto_natCast_rpow_atTop (show 0 < ε / 12 by positivity)
   have h_pnt := (eventually_abs_primeRemainder_exp_le_inv_pow hd h_cop B).and
     (eventually_abs_primeRemainder_exp_le_inv_pow hd P.d.coprime_one_left B)
   filter_upwards [h_cutoff.eventually_forall_ge_atTop h_pnt, eventually_ge_atTop 1]
