@@ -99,35 +99,26 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
         ∑ s : T, B.thetaShift (-a s) g z * B.thetaShift (a s) f w =
       card T * f.val z * g.val w := by
   -- Package `(B, χ)` as a Tau Ceti `AppellHumbertData` and apply Tau Ceti's Schur orthogonality.
-  let D : TauCeti.AppellHumbertData L :=
-    { form := B, re_form_comm := hB.re_symm
-      semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (hB.norm_eq_one l l.property)⟩
-      semichar_add_eq_circleExp_mul_mul l m := by
-        ext
-        simp only [Submodule.coe_add, hB.semicharacter l l.property m m.property, riemannForm_def]
-        rw [mul_comm (χ l * χ m), ← mul_assoc]; congr 2; push_cast; field_simp [Real.pi_ne_zero] }
-  have hD : D.IsPositive := D.isPositive_iff.mpr fun u hu ↦ by
-    simpa only [D, TauCeti.AppellHumbertData.riemannForm_eq_form_riemannForm,
-      ContinuousLinearMap.riemannForm_apply, riemannForm_def] using hp.riemannForm_pos u hu
+  let D := hB.toAppellHumbertData
+  have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
   have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice := by
     ext x
-    simp only [D, TauCeti.AppellHumbertData.riemannForm_eq_form_riemannForm,
+    simp only [D, IsAppellHumbert.toAppellHumbertData,
+      TauCeti.AppellHumbertData.riemannForm_eq_form_riemannForm,
       RealComplexForm.dualLattice, LinearMap.BilinForm.mem_dualSubmodule, Submodule.mem_one,
       ContinuousLinearMap.riemannForm_apply, riemannForm_def, eq_intCast, Complex.sub_im]
     exact forall₂_congr fun l _ ↦
       ⟨fun ⟨n, hn⟩ ↦ ⟨-n, by rw [Int.cast_neg, hn, ← neg_div, neg_sub]⟩,
        fun ⟨n, hn⟩ ↦ ⟨-n, by rw [Int.cast_neg, ← hn, ← neg_div, neg_sub]⟩⟩
-  have h_space : D.thetaSpace = B.thetaSpace χ := Submodule.ext fun h ↦ by
-    simp only [D, TauCeti.AppellHumbertData.mem_thetaSpace_iff,
-      TauCeti.AppellHumbertData.factor_def]
-    exact ⟨fun ⟨hd, hf⟩ ↦ ⟨hd, fun l hl z ↦ hf ⟨l, hl⟩ z⟩,
-      fun ⟨hd, hf⟩ ↦ ⟨hd, fun l z ↦ hf l.val l.property z⟩⟩
+  have h_space : D.thetaSpace = B.thetaSpace χ :=
+    Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
   have h_main := hD.finrank_mul_sum_twistedTranslate_mul_twistedTranslate
     (fun s ↦ ⟨a s, h_dual.symm ▸ (a s).property⟩) (fun t ↦ ha ⟨t, h_dual ▸ t.property⟩)
     (h_space.symm.le f.property) (h_space.symm.le g.property) z w
   rw [h_space] at h_main
   rw [← hB.finrank_thetaSpace_sq, Nat.sqrt_eq']
-  simpa only [D, TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply,
+  simpa only [D, IsAppellHumbert.toAppellHumbertData,
+      TauCeti.AppellHumbertData.twistedTranslate_apply, thetaShift_apply,
     AddSubgroup.coe_neg, neg_add_rev] using h_main
 
 omit hB in
