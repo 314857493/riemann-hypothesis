@@ -141,12 +141,11 @@ lemma varpiValuation_self (d : ℕ) [Fact d.Prime] : varpiValuation d d = 1 / (2
 lemma varpiValuation_nonneg (d p : ℕ) [Fact p.Prime] [Fact d.Prime] : 0 ≤ varpiValuation d p :=
   div_nonneg (piPrimeValuation_pos d p).le (sub_nonneg.2 (mod_cast (one_lt_primeNorm d p).le))
 
-/-- For primes `d` and `p`, the number `ρ_p = varpiValuation d p` is at most `1 / (p - 1)`. -/
-lemma varpiValuation_le_one_div_sub_one (d p : ℕ) [Fact d.Prime] [Fact p.Prime] :
-    varpiValuation d p ≤ 1 / ((p : ℝ) - 1) := by
-  have h_le : p ≤ primeNorm d p := by grind [Nat.le_self_pow]
-  exact div_le_div₀ zero_le_one (piPrimeValuation_le_one d p)
-    (sub_pos.2 (mod_cast (Fact.out : p.Prime).one_lt)) (sub_le_sub_right (mod_cast h_le) 1)
+private lemma rhoPrime_eq_varpiValuation (d p : ℕ) [Fact d.Prime] :
+    TauCeti.ComplexMultiplication.rhoPrime d p = varpiValuation d p := by
+  rw [TauCeti.ComplexMultiplication.rhoPrime_def,
+    TauCeti.ComplexMultiplication.piPrimeValuation_def, TauCeti.ComplexMultiplication.primeNorm_def]
+  simp [varpiValuation, piPrimeValuation, primeNorm, chiK_eq_legendreSym]
 
 /-- The number `γ_p = 1 / (p - 1) - ρ_p`, where `ρ_p = varpiValuation d p`. For primes `p` and
 `d ≡ 7 mod 8` it is `0`, `p / (p² - 1)`, `1 / (2 p - 2)` when `p` is split, inert, ramified in
@@ -158,23 +157,27 @@ lemma gammaPrime_of_split {d p : ℕ} [Fact d.Prime] (h_split : chiK d p = 1) :
     gammaPrime d p = 0 := by
   rw [gammaPrime, varpiValuation_of_split h_split, sub_self]
 
+private lemma gammaPrime_eq_tauCeti (d p : ℕ) [Fact d.Prime] :
+    TauCeti.ComplexMultiplication.gammaPrime d p = gammaPrime d p := by
+  rw [TauCeti.ComplexMultiplication.gammaPrime_def, rhoPrime_eq_varpiValuation, gammaPrime]
+
 section GammaPrimeBounds
 
-variable (d p : ℕ) [Fact d.Prime] [Fact p.Prime]
+variable (d p : ℕ) [Fact d.Prime]
 
-/-- For primes `d` and `p`, the number `γ_p = gammaPrime d p` is nonnegative. -/
+/-- For prime `d`, the number `γ_p = gammaPrime d p` is nonnegative. -/
 lemma gammaPrime_nonneg : 0 ≤ gammaPrime d p :=
-  sub_nonneg.2 (varpiValuation_le_one_div_sub_one d p)
+  gammaPrime_eq_tauCeti d p ▸ TauCeti.ComplexMultiplication.gammaPrime_nonneg
 
 /-- For primes `d` and `p`, the number `γ_p = gammaPrime d p` is at most `1 / (p - 1)`. -/
-lemma gammaPrime_le_one_div :
+lemma gammaPrime_le_one_div [Fact p.Prime] :
     gammaPrime d p ≤ 1 / ((p : ℝ) - 1) :=
-  sub_le_self _ (varpiValuation_nonneg d p)
+  gammaPrime_eq_tauCeti d p ▸
+    TauCeti.ComplexMultiplication.gammaPrime_le_one_div (Fact.out : p.Prime).ne_zero
 
-/-- For primes `d` and `p`, the number `γ_p = gammaPrime d p` is at most `1`. -/
-lemma gammaPrime_le_one : gammaPrime d p ≤ 1 := by
-  have hp : (2 : ℝ) ≤ p := mod_cast (Fact.out : p.Prime).two_le
-  exact (gammaPrime_le_one_div d p).trans (div_le_one_of_le₀ (by linarith) (by linarith))
+/-- For prime `d`, the number `γ_p = gammaPrime d p` is at most `1`. -/
+lemma gammaPrime_le_one : gammaPrime d p ≤ 1 :=
+  gammaPrime_eq_tauCeti d p ▸ TauCeti.ComplexMultiplication.gammaPrime_le_one
 
 end GammaPrimeBounds
 
@@ -247,16 +250,12 @@ lemma hasSum_gammaPrime (d p : ℕ) [Fact d.Prime] :
       positivePartnerExponents d p := by
     ext e
     simp [mem_positivePartnerExponents, mem_partnerExponents, chiK_eq_legendreSym, and_comm]
-  have h_gamma : TauCeti.ComplexMultiplication.gammaPrime d p = gammaPrime d p := by
-    rw [TauCeti.ComplexMultiplication.gammaPrime_def, TauCeti.ComplexMultiplication.rhoPrime_def,
-      TauCeti.ComplexMultiplication.piPrimeValuation_def,
-      TauCeti.ComplexMultiplication.primeNorm_def]
-    simp [gammaPrime, varpiValuation, piPrimeValuation, primeNorm, chiK_eq_legendreSym]
   -- Pass from the sum over the subtype of positive partners to the indicator on ℕ.
   have h_sum := (hasSum_subtype_iff_indicator
     (f := fun e : ℕ ↦ TauCeti.ComplexMultiplication.piPrimeValuation d p / (p : ℝ) ^ e)).1
     (TauCeti.ComplexMultiplication.hasSum_gammaPrime (d := d) (p := p))
-  rw [h_partners, h_gamma, TauCeti.ComplexMultiplication.piPrimeValuation_def] at h_sum
+  rw [h_partners, gammaPrime_eq_tauCeti d p,
+    TauCeti.ComplexMultiplication.piPrimeValuation_def] at h_sum
   exact h_sum.congr_fun fun e ↦ by simp [Set.indicator, piPrimeValuation]
 
 /-- For a prime `d`, a natural number `p` and a real number `c`, the sum of `c p⁻ᵉ` over
