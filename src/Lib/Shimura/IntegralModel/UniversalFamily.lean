@@ -865,20 +865,20 @@ private lemma ThetaObject.section_comp_toFamily_injective
     (x.isGroupBaseChange.pointEquiv (T := 𝟙_ (Over (Spec (CommRingCat.of ℂ))))).injective
 
 /-- If `z` pulls the polarisation form of `Y'` back to that of `Y`, then the frame change
-`b.frame⁻¹ * toFinGL z * a.frame` lies in `GU E D.Index`. -/
+`k = b.frame⁻¹ * toFinGL z * a.frame` lies in `GU E D.Index`. -/
 private lemma inv_frame_mul_toFinGL_mul_frame_mem_GU {V V' : Type} [FinComplexSpace V]
     [FinComplexSpace V'] (Y : PeriodMap D a.frame a.reflection V)
-    (Y' : PeriodMap D b.frame b.reflection V') {z : GL D.Index E}
+    (Y' : PeriodMap D b.frame b.reflection V') {z : GL D.Index E} {k : GL D.Index (𝔸f E)}
+    (hk : k = b.frame⁻¹ * toFinGL z * a.frame)
     (hz_form : ∀ y w : RealVectors E D.Index,
       polarisationForm D Y.formMatrix y w =
         polarisationForm D (z.valᴴ * Y'.formMatrix * z) y w) :
-    b.frame⁻¹ * toFinGL z * a.frame ∈ GU E D.Index := by
-  -- Equal forms have equal matrices, so the frame change is a similitude: `a.frame` is a frame for
+    k ∈ GU E D.Index := by
+  -- Equal forms have equal matrices, so `k` is a similitude: `a.frame` is a frame for
   -- `Y.formMatrix = zᴴ Y'.formMatrix z`, and `b.frame` one for `Y'.formMatrix`.
   have hβ : Y.formMatrix = z.valᴴ * Y'.formMatrix * z := eq_of_polarisationForm_eq hz_form
   refine ⟨(1 : ℚ), one_pos, ?_⟩
-  have h_bx_k : b.frame * (b.frame⁻¹ * toFinGL z * a.frame) = toFinGL z * a.frame := by
-    simp [mul_assoc]
+  have h_bx_k : b.frame * k = toFinGL z * a.frame := by simp [hk, mul_assoc]
   rw [Rat.cast_one, ← Y'.isFrameFor.mul_iff, one_smul, h_bx_k, ← IsFrameFor.conj_iff, ← hβ]
   exact Y.isFrameFor
 
@@ -934,7 +934,7 @@ private lemma ThetaObject.TorusModel.exists_mem_levelGU_of_comp_toFamily_eq
         m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y)) := by
     simpa [k] using m.torsionPoint_comp m' hz_π y
   have h_sim : k ∈ GU E D.Index :=
-    inv_frame_mul_toFinGL_mul_frame_mem_GU Y Y' fun y w ↦ by simpa using hz_form y w
+    inv_frame_mul_toFinGL_mul_frame_mem_GU Y Y' rfl fun y w ↦ by simpa using hz_form y w
   have h_int : k ∈ intGL D.Index (Ô E) := m.mem_intGL_of_torsionPoint_eq m' hz_tor
   -- If the two models agree on the 𝔞-torsion, k fixes every class killed by 𝔞, so it is
   -- congruent to 1 modulo 𝔞.
