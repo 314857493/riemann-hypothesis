@@ -1,7 +1,7 @@
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
-import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
+import TauCeti.Analysis.Complex.AppellHumbert.BasePoints
 import TauCeti.Analysis.Calculus.Bilinear
 import Mathlib.Algebra.Azumaya.Basic
 import Mathlib.Algebra.Central.End
@@ -638,9 +638,8 @@ end New
 /-!
 ## Multiples of a positive type have no base point
 
-Throughout, `L` is a full lattice in a finite-dimensional complex space `V`, and `(B, χ)` are
-Appell–Humbert data for `L` (`New.IsAppellHumbert`) whose Riemann form is positive
-(`New.IsPosRiemann`).
+A nonzero theta function of type `(B, χ)` suffices. For positive Appell–Humbert data on a full
+lattice, `IsAppellHumbert.exists_mem_thetaSpace_ne_zero` supplies one.
 -/
 
 section BasePointFree
@@ -664,40 +663,22 @@ lemma New.ThetaTori.eq_zero_of_differentiable_of_mul_eq_zero {f g : V → ℂ} (
   exact AnalyticOnNhd.eq_of_eventuallyEq
     (fun w _ ↦ analyticAt_of_eventually_differentiableAt (.of_forall hg)) analyticOnNhd_const h_near
 
+omit [IsFullRankLattice L] in
+/-- A nonzero theta function of type `(B, χ)` supplies, for each `z` and `n ≥ 2`, a theta function of
+type `(n • B, χ ^ n)` that does not vanish at `z`. -/
+lemma New.IsAppellHumbert.exists_mem_thetaSpace_nsmul_apply_ne_zero_of_ne_zero
+    (hB : IsAppellHumbert B χ) {f : V → ℂ} (hf : f ∈ B.thetaSpace χ) (hf_ne : f ≠ 0)
+    (z : V) (n : ℕ) (hn : n > 1) : ∃ g ∈ (n • B).thetaSpace (χ ^ n), g z ≠ 0 := by
+  obtain ⟨g, hg, hgz⟩ := TauCeti.AppellHumbertData.exists_mem_thetaSpace_nsmul_apply_ne_zero
+    (hB.mem_thetaSpace_toAppellHumbertData.mpr hf) hf_ne hn z
+  exact ⟨g, (hB.nsmul n).mem_thetaSpace_toAppellHumbertData.mp hg, hgz⟩
+
 /-- For Appell–Humbert data (B, χ) with positive Riemann form and n ≥ 2, the theta functions of
 type (nB, χⁿ) have no common zero. -/
 lemma New.IsAppellHumbert.exists_mem_thetaSpace_nsmul_apply_ne_zero (hB : IsAppellHumbert B χ)
     [IsPosRiemann B] (z : V) (n : ℕ) (hn : n > 1) : ∃ f ∈ (n • B).thetaSpace (χ ^ n), f z ≠ 0 := by
-  -- Take a nonzero theta function `f` of type `(B, χ)` and write the degree as `m + 1`, `m ≥ 1`.
-  -- For any `a`, the product of the translates of `f ^ m` by `a` and of `f` by `-m a` has type
-  -- `((m + 1) • B, χ ^ (m + 1))`. If all of these vanish at `z`, the product of two nonzero
-  -- entire functions of `a` is zero.
-  rcases n with _ | m
-  · omega
-  have hm_ne : m ≠ 0 := by omega
-  obtain ⟨f, hf, hf_ne⟩ : ∃ f ∈ B.thetaSpace χ, f ≠ 0 := hB.exists_mem_thetaSpace_ne_zero
-  have hf_diff : Differentiable ℂ f := differentiable_of_mem_thetaSpace hf
-  by_contra! h_zero
-  -- The two factors `exp (± 2 π i m E(l, a))` in the multiplier of the product cancel.
-  have h_multiplier (a l : V) :
-      (χ ^ m) l * (m • B).riemannPhase l a * (χ l * B.riemannPhase l (-(m : ℝ) • a)) =
-        (χ ^ (m + 1)) l := by
-    simp [exp_neg, field, pow_succ]
-  have h_mem (a : V) : thetaShift (m • B) a (f ^ m) * thetaShift B (-(m : ℝ) • a) f ∈
-      ((m + 1) • B).thetaSpace (χ ^ (m + 1)) := by
-    refine (mul (thetaShift_mem (pow hf m) a) (thetaShift_mem hf _)).imp_right
-      fun h_law l hl w ↦ ?_
-    simp only [h_law l hl w, Pi.mul_apply, h_multiplier a l, ← succ_nsmul]
-  -- At `z` the product is `f (z + a) ^ m * f (z - m a)` times a nonzero exponential.
-  have h_mul : ((fun a ↦ f (z + a)) * fun a ↦ f (z + -(m : ℝ) • a)) = 0 := by
-    funext a
-    simpa [thetaShift_apply, hm_ne] using h_zero _ (h_mem a)
-  have h_left : (fun a ↦ f (z + a)) ≠ 0 := (add_left_surjective z).injective_comp_right.ne hf_ne
-  have h_surj : Function.Surjective fun a : V ↦ z + -(m : ℝ) • a :=
-    (add_left_surjective z).comp (MulAction.surjective₀ (by simpa using hm_ne))
-  have h_right : (fun a ↦ f (z + -(m : ℝ) • a)) = 0 :=
-    eq_zero_of_differentiable_of_mul_eq_zero (by fun_prop) (by fun_prop) h_mul h_left
-  exact h_surj.injective_comp_right.ne hf_ne h_right
+  obtain ⟨f, hf, hf_ne⟩ := hB.exists_mem_thetaSpace_ne_zero
+  exact hB.exists_mem_thetaSpace_nsmul_apply_ne_zero_of_ne_zero hf hf_ne z n hn
 
 end BasePointFree
 
