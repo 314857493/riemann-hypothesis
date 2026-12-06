@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Algebra.Module.ZLattice.Quotient
-import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # Theta functions on complex tori: Appell–Humbert data and factors of automorphy
@@ -250,6 +249,41 @@ lemma apply_add_of_mem_thetaSpace (hf : f ∈ B.thetaSpace χ) (hl : l ∈ L) (z
 lemma ThetaTori.mem_dualLattice_nsmul : a ∈ (m • B).dualLattice ↔ m • a ∈ B.dualLattice :=
   forall_congr' (by simp)
 
+section BundledData
+
+variable {B : ThetaTori.LatticeForm L} {χ f : V → ℂ}
+
+/-- Restrict the semicharacter to the lattice to obtain a bundled Appell–Humbert datum. -/
+def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) :
+    TauCeti.AppellHumbertData L where
+  form := B
+  re_form_comm := h.re_symm
+  semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h.norm_eq_one l l.property)⟩
+  semichar_add_eq_circleExp_mul_mul l m := by
+    ext
+    simp only [Submodule.coe_add, h.semicharacter l l.property m m.property, riemannForm_def]
+    rw [mul_comm (χ l * χ m), ← mul_assoc]
+    congr 2
+    push_cast
+    field_simp [Real.pi_ne_zero]
+
+/-- The bundled datum has the same theta functions, with the same law of translation. -/
+lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B χ) :
+    f ∈ h.toAppellHumbertData.thetaSpace ↔ f ∈ B.thetaSpace χ := by
+  rw [TauCeti.AppellHumbertData.mem_thetaSpace_iff]
+  change (_ ∧ _) ↔ Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z : V,
+    f (z + l) = χ l * exp (B l z + B l l / 2) * f z
+  simp [IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.factor_def, Subtype.forall]
+
+variable [hB : IsAppellHumbert B χ] in
+/-- Passing to the bundled datum reverses the arguments of the Riemann form. -/
+lemma IsAppellHumbert.toAppellHumbertData_riemannForm (u v : V) :
+    hB.toAppellHumbertData.riemannForm u v = B.riemannForm v u := by
+  rw [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def]
+  rfl
+
+end BundledData
+
 variable [hB : IsAppellHumbert B χ]
 include hB
 
@@ -352,23 +386,11 @@ first type into theta functions of the second. -/
 lemma exp_mul_mem_thetaSpace (hB' : IsAppellHumbert B' χ')
     (h_riem : B.riemannForm = B'.riemannForm) (hχ : ∀ l ∈ L, χ l = χ' l) (hf : f ∈ B.thetaSpace χ) :
     (fun z : V ↦ Complex.exp ((B' z z - B z z) / 2) * f z) ∈ B'.thetaSpace χ' := by
-  have h_symm (u v : V) : B' u v - B u v = B' v u - B v u := by
-    have h_sub := hB.sub_eq_riemannForm u v
-    rw [h_riem] at h_sub
-    linear_combination hB'.sub_eq_riemannForm u v - h_sub
-  have h_diff : Differentiable ℂ fun z ↦ (B' - B) z z :=
-    (B' - B).differentiable_apply_self_of_symm h_symm
-  refine ⟨(h_diff.mul_const _).cexp.mul (differentiable_of_mem_thetaSpace hf), fun l hl z ↦ ?_⟩
-  dsimp only
-  rw [apply_add_of_mem_thetaSpace hf hl z, hχ l hl]
-  have h_exp :
-      ((B' (z + l) (z + l) - B (z + l) (z + l)) / 2).exp * (B l z + B l l / 2).exp =
-        (B' l z + B' l l / 2).exp * ((B' z z - B z z) / 2).exp := by
-    rw [← exp_add, ← exp_add]
-    congr 1
-    simp only [map_add, _root_.add_apply]
-    linear_combination h_symm z l / 2
-  linear_combination (χ' l * f z) * h_exp
+  apply hB'.mem_thetaSpace_toAppellHumbertData.mp
+  apply TauCeti.AppellHumbertData.exp_mul_mem_thetaSpace (D := hB.toAppellHumbertData)
+  · exact LinearMap.ext₂ fun u v ↦ by simp only [toAppellHumbertData_riemannForm, h_riem]
+  · exact funext fun l ↦ Subtype.ext (hχ l l.property)
+  · exact hB.mem_thetaSpace_toAppellHumbertData.mpr hf
 
 end IsAppellHumbert
 
@@ -548,42 +570,6 @@ lemma IsAppellHumbert.isCompact_range_norm_thetaShift :
   · simp only [thetaShift_apply_apply]
     fun_prop
   · simp [thetaShift_add_eq_smul_of_mem hf u hl, norm_exp, hB.norm_eq_one l hl]
-
-section
-
-omit hB hf [IsFullRankLattice L]
-open scoped Real
-
-/-- Restrict the semicharacter to the lattice to obtain a bundled Appell–Humbert datum. -/
-def IsAppellHumbert.toAppellHumbertData (h : IsAppellHumbert B χ) :
-    TauCeti.AppellHumbertData L where
-  form := B
-  re_form_comm := h.re_symm
-  semichar l := ⟨χ l, mem_sphere_zero_iff_norm.mpr (h.norm_eq_one l l.property)⟩
-  semichar_add_eq_circleExp_mul_mul l m := by
-    ext
-    simp only [Submodule.coe_add, h.semicharacter l l.property m m.property, riemannForm_def]
-    rw [mul_comm (χ l * χ m), ← mul_assoc]
-    congr 2
-    push_cast
-    field_simp [Real.pi_ne_zero]
-
-/-- The bundled datum has the same theta functions, with the same law of translation. -/
-lemma IsAppellHumbert.mem_thetaSpace_toAppellHumbertData (h : IsAppellHumbert B χ) :
-    f ∈ h.toAppellHumbertData.thetaSpace ↔ f ∈ B.thetaSpace χ := by
-  rw [TauCeti.AppellHumbertData.mem_thetaSpace_iff]
-  change (_ ∧ _) ↔ Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z : V,
-    f (z + l) = χ l * exp (B l z + B l l / 2) * f z
-  simp [IsAppellHumbert.toAppellHumbertData, TauCeti.AppellHumbertData.factor_def, Subtype.forall]
-
-end
-
-omit [IsFullRankLattice L] hf in
-/-- Passing to the bundled datum reverses the arguments of the Riemann form. -/
-lemma IsAppellHumbert.toAppellHumbertData_riemannForm (u v : V) :
-    hB.toAppellHumbertData.riemannForm u v = B.riemannForm v u := by
-  rw [TauCeti.AppellHumbertData.riemannForm_apply, riemannForm_def]
-  rfl
 
 /-- Let f be a theta function (hypothesis `hf`) for Appell–Humbert data (B, χ) (instance `hB`) on
 the full lattice L in V. If the Riemann form E of B satisfies E(u, iu) ≤ 0, then
