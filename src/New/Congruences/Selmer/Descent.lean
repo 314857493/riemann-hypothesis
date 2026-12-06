@@ -221,16 +221,16 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E]
 /-! ### The first prime -/
 
 /-- Let `g₀` be inertial at a place of `S₀` prime to `ℓ`, and let `W` be a neighbourhood of `g₀`.
-Then there is a prime `P₀` with data `l`, whose norm no prime of `S₀` divides, such that `{P₀}`,
-with all slopes `0`, satisfies `IsTiedPrimes`. That is, `P₀` has prime norm, differs from its
-complex conjugate `P̄₀`, both lie outside `S₀`, and the conditions on later primes are empty. The
-condition on the norm lets the Greenberg–Wiles count keep its extra primes away from `P₀` and
-`P̄₀`. -/
-lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E)}
-    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀)
-    (V : ι → Gal(Ω/E) → Prop) (N : ℕ) :
+Then there is a prime `P₀` with auxiliary data `l : AuxPrimeData E (ℓ ^ N)` such that `{P₀}` is
+auxiliary for `S₀`, `IsAuxPrimeDataAt (placesDividing E ℓ) P₀ l` holds, `l.frob ∈ W`, and no place
+in `S₀` divides `P₀.q`. -/
+private lemma exists_first_auxPrimeData {W : Set Gal(Ω/E)}
+    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀) (N : ℕ) :
     ∃ (P₀ : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
-      IsTiedPrimes ℓ S₀ V W N P₀ {P₀} fun _ : FinPlace E ↦ (l, (0 : ι → O)) := by
+      IsAuxiliary S₀ {P₀} ∧
+      IsAuxPrimeDataAt (placesDividing E ℓ) P₀ l ∧
+      l.frob ∈ W ∧
+      ∀ v ∈ S₀, v ∉ placesDividing E P₀.q := by
   -- Avoid the primes that divide the norm of a prime of `S₀`; these include `S₀`.
   let R : Set (FinPlace E) := ⋃ v ∈ S₀, placesDividing E v.q
   have hR : R.Finite := S₀.finite_toSet.biUnion fun v _ ↦
@@ -252,10 +252,24 @@ lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E
   have h_split : star P₀ ≠ P₀ := (hl_anti _ Set.subset_union_right).star_ne
   have h_notMem : P₀ ∉ S₀ ∧ star P₀ ∉ S₀ := ⟨mt (hS₀ P₀) hP₀R, mt (hS₀ (star P₀)) hP₀R'⟩
   have h_aux : IsAuxiliary S₀ {P₀} := by simpa [IsAuxiliary, h_prime, h_split] using h_notMem
+  exact ⟨P₀, l, h_aux, hl_anti _ Set.subset_union_right, hl_near, h_norm⟩
+
+/-- Let `g₀` be inertial at a place of `S₀` prime to `ℓ`, and let `W` be a neighbourhood of `g₀`.
+Then there is a prime `P₀` with data `l`, whose norm no prime of `S₀` divides, such that `{P₀}`,
+with all slopes `0`, satisfies `IsTiedPrimes`. That is, `P₀` has prime norm, differs from its
+complex conjugate `P̄₀`, both lie outside `S₀`, and the conditions on later primes are empty. The
+condition on the norm lets the Greenberg–Wiles count keep its extra primes away from `P₀` and
+`P̄₀`. -/
+lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E)}
+    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀)
+    (V : ι → Gal(Ω/E) → Prop) (N : ℕ) :
+    ∃ (P₀ : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
+      IsTiedPrimes ℓ S₀ V W N P₀ {P₀} fun _ : FinPlace E ↦ (l, (0 : ι → O)) := by
+  obtain ⟨P₀, l, h_aux, hl_data, hl_near, h_norm⟩ := exists_first_auxPrimeData hg₀ hW N
   exact ⟨P₀, l,
     { auxiliary := h_aux
       first_mem := mem_singleton_self P₀
-      isAuxPrimeDataAt := by simpa using hl_anti _ Set.subset_union_right
+      isAuxPrimeDataAt := by simpa using hl_data
       char_frob_eq_ite := by simp +contextual
       first_frob_mem := hl_near
       first_slope := rfl
