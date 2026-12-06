@@ -357,14 +357,19 @@ private lemma exists_subgroup_card_pow_succ_normal {G : Type*} [Group G] [Finite
     normal_of_index_eq_minFac_card (index_eq.trans h_minFac)
   exact ⟨L, card_L, K_le, index_eq, hK_normal⟩
 
+omit [CompactSpace Γ] in
+/-- The preimage in `Γ` of any subgroup `L ≤ Γ ⧸ W` is open when `W` is an open normal subgroup. -/
+private lemma isOpen_comap_mk' {W : OpenSubgroup Γ} [W.Normal] (L : Subgroup (Γ ⧸ W.toSubgroup)) :
+    IsOpen (SetLike.coe (comap (mk' W.toSubgroup) L)) :=
+  isOpen_mono (le_comap_mk' _ L) W.isOpen'
+
 /-- If `α - s` vanishes on the preimage of `K ≤ Γ ⧸ W` for some `s ∈ S`, then `K.index` kills the
 class of `α` modulo `S`. -/
 private lemma index_smul_mk'_eq_zero_of_resH2_comap (S : AddSubgroup M.H2) {α s : M.H2}
     {W : OpenSubgroup Γ} [W.Normal] (K : Subgroup (Γ ⧸ W.toSubgroup)) (hs : s ∈ S)
     (hK_dies : M.resH2 (comap (mk' W.toSubgroup) K) (α - s) = 0) :
     K.index • mk' S α = 0 := by
-  let UK : OpenSubgroup Γ :=
-    ⟨comap (mk' W.toSubgroup) K, isOpen_mono (le_comap_mk' _ K) W.isOpen'⟩
+  let UK : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) K, isOpen_comap_mk' K⟩
   have h_index : UK.index = K.index := by simp [UK, index_comap]
   have hs_zero : mk' S s = 0 := (eq_zero_iff s).mpr hs
   calc K.index • mk' S α = mk' S (UK.index • (α - s)) := by
@@ -384,10 +389,9 @@ private lemma exists_resH2_comap_eq_zero_of_prime_step (S : AddSubgroup M.H2) {�
         (M.restrictTo U).resH2 V (M.resH2 U (α - s)) = 0 →
         ∃ s' ∈ S, M.resH2 U (α - s') = 0) :
     ∃ s' ∈ S, M.resH2 (comap (mk' W.toSubgroup) L) (α - s') = 0 := by
-  let U : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) L, isOpen_mono (le_comap_mk' _ L) W.isOpen'⟩
+  let U : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) L, isOpen_comap_mk' L⟩
   let V : OpenSubgroup U.toSubgroup :=
-    ⟨(comap (mk' W.toSubgroup) K).subgroupOf U,
-      subgroupOf_isOpen _ _ (isOpen_mono (le_comap_mk' _ K) W.isOpen')⟩
+    ⟨(comap (mk' W.toSubgroup) K).subgroupOf U, subgroupOf_isOpen _ _ (isOpen_comap_mk' K)⟩
   have hV_normal : V.Normal := hK_normal.comap (MonoidHom.subgroupComap (mk' W.toSubgroup) L)
   have V_prime : V.index.Prime := by
     simp [U, V, ← relIndex.eq_1, relIndex_comap, map_comap_eq_self, h_prime]
