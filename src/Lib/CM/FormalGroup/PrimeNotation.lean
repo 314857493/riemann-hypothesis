@@ -378,6 +378,8 @@ lemma QuadField.star_ne_of_chiK_eq_one {d p : ℕ} [PrimeSevenModEight d] [Fact 
     (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) : star w ≠ w := by
   intro h_star
   have hq : w.q = p := (q_eq_iff_chiK_ne_neg_one w hw).2 (by simp [hp])
+  -- Conjugation fixes residues at `w`, so `betaK d - star (betaK d) = √-d` lies in `w`.
+  -- Squaring gives `p ∣ d`.
   have h_sqrt : sqrtNegDInt d ∈ w.asIdeal := by
     simpa [star_betaK, sqrtNegDInt, two_mul, sub_sub_eq_add_sub] using
       w.sub_star_mem_of_prime_norm (hq ▸ Fact.out) h_star (betaK d)
