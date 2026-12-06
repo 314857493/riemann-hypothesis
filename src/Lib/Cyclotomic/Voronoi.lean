@@ -90,23 +90,28 @@ private lemma exists_map_eq_primorial_mul_bernoulli_sub_comp :
   simp only [map_mul, map_natCast, map_pow, eq_intCast, hc i (mem_range.1 hi)]
   ring
 
-/-- Power sums along an arithmetic progression, scaled by `P_{e+2} * (e + 2)`, where
-`P_{e+2} = primorial (e + 2)`. For `a : ZMod N`, let
-`β = TauCeti.primorialBernoulli N (e + 1) a = P_{e+2} N ^ (e + 1) B_{e+1}(a / N)`. Then for every
-`u`, `P_{e+2} (e + 2) ∑_{i<u} (a + i N) ^ (e + 1) ≡ (e + 2) β u` modulo `u²`. -/
-theorem sq_dvd_primorial_mul_sum_pow_sub (a : ZMod N) (u : ℕ) :
-    (u : ℤ) ^ 2 ∣
-      primorial (e + 2) * (e + 2) * ∑ i ∈ range u, ((a.val : ℤ) + i * N) ^ (e + 1) -
-        (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * u := by
-  -- Let `p = P_{e+2} N ^ (e + 2) (B_{e+2}(X / N) - B_{e+2}(0))`, which has integer coefficients.
-  -- Then `p'(a) = (e + 2) β`, and `p(a + u N) - p(a)` is `N P_{e+2} (e + 2)` times the power sum.
+/-- For an integer polynomial `q : ℤ[X]` and an integer `t : ℤ`, casting `q.eval t` to `ℚ` equals
+evaluating `q.map (Int.castRingHom ℚ)` at `(t : ℚ)`. -/
+private lemma intCast_eval_eq_eval_map (q : ℤ[X]) (t : ℤ) :
+    ((q.eval t : ℤ) : ℚ) = (q.map (Int.castRingHom ℚ)).eval (t : ℚ) := by
+  simp
+
+/-- For `N ≥ 1`, `e : ℕ`, and `p : ℤ[X]` whose image in `ℚ[X]` is
+`primorial (e + 2) * N ^ (e + 2) * (B_{e+2}(X / N) - B_{e+2}(0))`, where `B_{e+2}` is the
+`(e + 2)`-th Bernoulli polynomial, evaluating `p` at `x + u * N` for any `x : ℤ` and `u : ℕ`
+shifts `p.eval x` by `N * primorial (e + 2) * (e + 2) * ∑ i ∈ range u, (x + i * N) ^ (e + 1)`. -/
+private lemma eval_add_mul_eq_add_mul_sum_pow {p : ℤ[X]}
+    (hp_map : p.map (Int.castRingHom ℚ) =
+      C ((primorial (e + 2) : ℚ) * N ^ (e + 2)) *
+        (Polynomial.bernoulli (e + 2) - C (_root_.bernoulli (e + 2))).comp (C (N : ℚ)⁻¹ * X))
+    (x : ℤ) (u : ℕ) :
+    p.eval (x + u * N) =
+      p.eval x +
+        N * (primorial (e + 2) * (e + 2) * ∑ i ∈ range u, (x + i * N) ^ (e + 1)) := by
   have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne N)
-  obtain ⟨p, hp_map⟩ := exists_map_eq_primorial_mul_bernoulli_sub_comp N e
-  have h_eval (q : ℤ[X]) (t : ℤ) : ((q.eval t : ℤ) : ℚ) = (q.map (Int.castRingHom ℚ)).eval ↑t := by
-    simp
   have hp_eval (t : ℤ) : ((p.eval t : ℤ) : ℚ) = primorial (e + 2) * N ^ (e + 2) *
       ((Polynomial.bernoulli (e + 2)).eval ((t : ℚ) / N) - _root_.bernoulli (e + 2)) := by
-    simp [h_eval, hp_map, div_eq_inv_mul]
+    simp [intCast_eval_eq_eval_map, hp_map, div_eq_inv_mul]
   -- The difference equation of the Bernoulli polynomial.
   have h_step (t : ℤ) :
       p.eval (t + N) = p.eval t + N * (primorial (e + 2) * (e + 2) * t ^ (e + 1)) := by
@@ -116,18 +121,30 @@ theorem sq_dvd_primorial_mul_sum_pow_sub (a : ZMod N) (u : ℕ) :
       show e + 2 - 1 = e + 1 from rfl, div_pow]
     push_cast
     field
-  have h_sum : p.eval (a.val + u * N : ℤ) =
-      p.eval (a.val : ℤ) +
-        N * (primorial (e + 2) * (e + 2) * ∑ i ∈ range u, ((a.val : ℤ) + i * N) ^ (e + 1)) := by
-    induction u with
-    | zero => simp
-    | succ u ih =>
-      rw [Nat.cast_succ, _root_.add_one_mul, ← add_assoc, h_step, ih, sum_range_succ]
-      ring
+  induction u with
+  | zero => simp
+  | succ u ih =>
+    rw [Nat.cast_succ, _root_.add_one_mul, ← add_assoc, h_step, ih, sum_range_succ]
+    ring
+
+/-- Power sums along an arithmetic progression, scaled by `P_{e+2} * (e + 2)`, where
+`P_{e+2} = primorial (e + 2)`. For `a : ZMod N`, let
+`β = TauCeti.primorialBernoulli N (e + 1) a = P_{e+2} N ^ (e + 1) B_{e+1}(a / N)`. Then for every
+`u`, `P_{e+2} (e + 2) ∑_{i<u} (a + i N) ^ (e + 1) ≡ (e + 2) β u` modulo `u²`. -/
+theorem sq_dvd_primorial_mul_sum_pow_sub (a : ZMod N) (u : ℕ) :
+    (u : ℤ) ^ 2 ∣
+      primorial (e + 2) * (e + 2) * ∑ i ∈ range u, ((a.val : ℤ) + i * N) ^ (e + 1) -
+        (e + 2) * TauCeti.primorialBernoulli N (e + 1) a * u := by
+  -- Let `p = P_{e+2} N ^ (e + 2) (B_{e+2}(X / N) - B_{e+2}(0))`, which has integer coefficients.
+  -- Then `p'(a) = (e + 2) β`, and `eval_add_mul_eq_add_mul_sum_pow` expresses `p(a + u N) - p(a)`
+  -- as `N P_{e+2} (e + 2)` times the power sum.
+  have hN : (N : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (ne N)
+  obtain ⟨p, hp_map⟩ := exists_map_eq_primorial_mul_bernoulli_sub_comp N e
+  have h_sum := eval_add_mul_eq_add_mul_sum_pow N e hp_map a.val u
   have hp_deriv : p.derivative.eval (a.val : ℤ) =
       (e + 2) * TauCeti.primorialBernoulli N (e + 1) a := by
     apply Int.cast_injective (α := ℚ)
-    rw [h_eval, ← derivative_map, hp_map, derivative_C_mul]
+    rw [intCast_eval_eq_eval_map, ← derivative_map, hp_map, derivative_C_mul]
     push_cast [TauCeti.intCast_primorialBernoulli]
     simp [derivative_comp, derivative_bernoulli_add_one, div_eq_inv_mul]
     field
