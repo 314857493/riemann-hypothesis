@@ -69,6 +69,25 @@ section LineLeftSide
 
 open Matrix MvPolynomial New Rows Finset
 
+/-- The column renaming `f ∘ D.rowIndexOfNumber ∘ Fin.val ⊕ᵥ g` factors through `inFirstCols`:
+the first columns go to the letters of sign `1` on `D.RowIndex` placed by `f`, and the remaining
+columns go to the variables on `AddedIndex j` placed by `g`. -/
+private lemma New.Data.renameRowsCols_eq_aevalTower_comp_inFirstCols {P : Parameters} {D : Data P}
+    (j : D.LiftIndex) {n : Type*} (f : D.RowIndex → n) (g : AddedIndex j → n) :
+    renameRowsCols (id : FirstFactorIndex j → FirstFactorIndex j)
+        (f ∘ D.rowIndexOfNumber ∘ Fin.val ⊕ᵥ g) =
+      (aevalTower (renameRowsCols id g) fun x : ((_ : D.Φ) × FirstFactorIndex j) × ℕ ↦
+          renameRowsCols id f (fockLetters (D.signsW j) (untwistedDescentPair j).numbering 1
+            (.X x))).comp
+        (inFirstCols (Φ := D.Φ) (p := D.posRank j)) := by
+  ext1 ⟨τ, a, s | s⟩
+  · -- exactly one index has sign `1` and number `s`, namely `D.rowIndexOfNumber s`
+    simp only [rename_X, Prod.map_apply, id_eq, Sum.elim_inl, Function.comp_apply,
+      fockLetters, descentPair, Int.pred_toNat, aeval_X, map_sum, inFirstCols,
+      AlgHom.coe_comp, aevalTower_X]
+    rw [sum_eq_single] <;> grind [rowIndexOfNumber, D.basisNumber.eq_symm_apply, signsW]
+  · simp [inFirstCols]
+
 /-- The determinant product `New.Rows.stackedDetProd` of the matrices `New.Data.constantRows` for
 the short basis `D.shortRows i` at the class chosen by `i` has its columns renamed. `f` renames the
 positive indices of W_j, the space of the `j`-th lift with indices `D.RowIndex`. `g` renames the
@@ -83,22 +102,8 @@ lemma New.Data.renameRowsCols_stackedDetProd_eq_sum {P : Parameters} {D : Data P
         renameRowsCols id f (letterPoly (D.signsW j) (untwistedDescentPair j).numbering 1
             (untwistedDescentPair j).colsPlus (Pi.single l 1)) *
           renameRowsCols id g (stackedDetProdCoords j i (D.shortRows i) l) := by
-  -- The renaming factors through `inFirstCols`: the first columns go to the letters of sign `1` on
-  -- `D.RowIndex`, placed by `f`, and the coefficients to the variables on `AddedIndex j`, placed by
-  -- `g`.
-  have rename_eq : renameRowsCols (id : FirstFactorIndex j → FirstFactorIndex j)
-        (f ∘ D.rowIndexOfNumber ∘ Fin.val ⊕ᵥ g) =
-      (aevalTower (renameRowsCols id g) fun x : ((_ : D.Φ) × FirstFactorIndex j) × ℕ ↦
-          renameRowsCols id f (fockLetters (D.signsW j) (untwistedDescentPair j).numbering 1
-            (.X x))).comp
-        (inFirstCols (Φ := D.Φ) (p := D.posRank j)) := by
-    ext1 ⟨τ, a, s | s⟩
-    · -- exactly one index has sign `1` and number `s`, namely `D.rowIndexOfNumber s`
-      simp only [rename_X, Prod.map_apply, id_eq, Sum.elim_inl, Function.comp_apply,
-        fockLetters, descentPair, Int.pred_toNat, aeval_X, map_sum, inFirstCols,
-        AlgHom.coe_comp, aevalTower_X]
-      rw [sum_eq_single] <;> grind [rowIndexOfNumber, D.basisNumber.eq_symm_apply, signsW]
-    · simp [inFirstCols]
+  -- The renaming factors through `inFirstCols` (`renameRowsCols_eq_aevalTower_comp_inFirstCols`).
+  have rename_eq := renameRowsCols_eq_aevalTower_comp_inFirstCols j f g
   -- `toPoly_stackedDetProdCoords` expands `inFirstCols (stackedDetProd …)` in the basis
   -- `nablaBasis` with coordinates `stackedDetProdCoords`; both sides become the same double sum, up
   -- to the order of summation.
