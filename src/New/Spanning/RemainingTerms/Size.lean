@@ -570,6 +570,15 @@ lemma enorm_amplitudeSum_le_orbitBound_top (hT : S.IsStable T)
     simp [ω, toReal_smul_besselKernel_eq_zero h_none]
 
 omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+/-- The chosen representative of the double coset `U⁰_c γ U⁰_c'` is of the form `u * γ * v` with
+`u ∈ U⁰_c` and `v ∈ U⁰_c'`. -/
+private lemma exists_doubleCoset_out_eq (c c' : S.Classes) (γ : S.G E) :
+    ∃ u ∈ S.classUnipotent₀ c, ∃ v ∈ S.classUnipotent₀ c',
+      (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out = u * γ * v :=
+  (DoubleCoset.eq ..).1
+    (DoubleCoset.out_eq' (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ)).symm
+
+omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
 /-- If `T` is stable under the rational unipotent group on both sides and
 `γ ∈ T ∩ termsOver c s c'`, then the chosen representative of the double coset `U⁰_c γ U⁰_c'`
 also lies in `T ∩ termsOver c s c'`. -/
@@ -577,8 +586,7 @@ private lemma doubleCoset_out_mem_inter_termsOver (hT : S.IsStable T) {c : S.Cla
     {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E} (hγ : γ ∈ T ∩ S.termsOver c s c') :
     (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out ∈
       T ∩ S.termsOver c s c' := by
-  obtain ⟨u, hu, v, hv, h_eq⟩ := (DoubleCoset.eq ..).1
-    (DoubleCoset.out_eq' (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ)).symm
+  obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' γ
   obtain ⟨hγT, hγ_over⟩ := hγ
   -- An element of `U⁰_c` lies in the unipotent group and over the block `(c, 1, c)`.
   obtain ⟨⟨hu_mem, hu_over⟩, -⟩ := hu
@@ -594,8 +602,7 @@ private lemma isNearRepresentative_doubleCoset_out {c c' : S.Classes} {γ : S.G 
     (hγ : S.IsNear γ) :
     S.IsNearRepresentative c c'
       (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out := by
-  obtain ⟨u, hu, v, hv, h_eq⟩ := (DoubleCoset.eq ..).1
-    (DoubleCoset.out_eq' (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ)).symm
+  obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' γ
   exact ⟨h_eq ▸ hγ.mul_of_mem_besselU0 hu.2 hv.2, by simp⟩
 
 open scoped Classical in
@@ -643,9 +650,7 @@ lemma enorm_amplitudeSum_le_of_termDiscNorm_le (hT : S.IsStable T) {j : Fin (�
       have hx' : (rep γ : S.G E) =
           (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') x.val).out :=
         congrArg Subtype.val hx.symm
-      obtain ⟨u, hu, v, hv, h_eq⟩ := (DoubleCoset.eq ..).1
-        (DoubleCoset.out_eq'
-          (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') x.val)).symm
+      obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' x.val
       rw [hx', h_eq, doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨u, hu, v, hv, rfl⟩)]
       exact mem_doubleCoset_self ..
     rw [ite_eq_left h_nearRep]
