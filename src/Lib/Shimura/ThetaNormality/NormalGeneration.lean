@@ -102,14 +102,10 @@ lemma IsAppellHumbert.sum_shift_mul_shift (T : Type*) [Fintype T] (a : T → B.d
   let D := hB.toAppellHumbertData
   have hD : D.IsPositive := hB.isPositive_toAppellHumbertData hp
   have h_dual : D.riemannForm.dualSubmodule L = B.dualLattice := by
+    rw [RealComplexForm.dualLattice, Submodule.copy_eq]
     ext x
-    simp only [D, IsAppellHumbert.toAppellHumbertData,
-      TauCeti.AppellHumbertData.riemannForm_eq_form_riemannForm,
-      RealComplexForm.dualLattice, LinearMap.BilinForm.mem_dualSubmodule, Submodule.mem_one,
-      ContinuousLinearMap.riemannForm_apply, riemannForm_def, eq_intCast, Complex.sub_im]
-    exact forall₂_congr fun l _ ↦
-      ⟨fun ⟨n, hn⟩ ↦ ⟨-n, by rw [Int.cast_neg, hn, ← neg_div, neg_sub]⟩,
-       fun ⟨n, hn⟩ ↦ ⟨-n, by rw [Int.cast_neg, ← hn, ← neg_div, neg_sub]⟩⟩
+    refine forall₂_congr fun l _ ↦ ?_
+    rw [hB.toAppellHumbertData_riemannForm, riemannForm_swap, Submodule.neg_mem_iff]
   have h_space : D.thetaSpace = B.thetaSpace χ :=
     Submodule.ext fun _ ↦ hB.mem_thetaSpace_toAppellHumbertData
   have h_main := hD.finrank_mul_sum_twistedTranslate_mul_twistedTranslate
