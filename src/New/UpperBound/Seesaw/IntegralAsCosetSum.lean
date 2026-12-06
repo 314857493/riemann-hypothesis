@@ -291,7 +291,7 @@ product weight `w g = α g.1 * ψ g.2` built from `α g = ∫⁻ u, β (g, u) �
 `U = {g | coverMultiplicity Y.besselFin A T g.2 ≠ 0}`), and its integral over each
 `Y.besselGroup`-orbit equals `U.indicator 1`. -/
 private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
-    {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
+    {η : Measure Y.besselFin} [IsMulLeftInvariant η]
     (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
     (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
     {J : Subgroup (Gf E ι)} [hJ : IsLevel J] {T : Finset (Gf E ι ⧸ J)}
@@ -304,6 +304,13 @@ private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
     Measurable α ∧ (Measurable fun g : Gf E ι ↦ ψ g) ∧ Measurable w ∧ MeasurableSet U ∧
       ∀ t : G E ε, ∫⁻ r : Y.besselGroup, w (r * t) ∂haar = U.indicator 1 t := by
   intro α ψ w U
+  have hA_open : IsOpen (A.subgroupOf Y.besselFin : Set Y.besselFin) :=
+    IsLevel.isOpen.preimage_val
+  have : IsHaarMeasure η :=
+    isHaarMeasure_of_isCompact_nonempty_interior η (A.subgroupOf Y.besselFin : Set Y.besselFin)
+      (IsLevel.isCompact (K := A)).preimage_val
+      ⟨1, hA_open.interior_eq.ge (A.subgroupOf Y.besselFin).one_mem⟩
+      (by rw [hη]; exact one_ne_zero) (by rw [hη]; exact ENNReal.one_ne_top)
   have hα_meas : Measurable α :=
     (hβ_meas.comp (measurable_fst.prodMk (measurable_subtypeVal.comp measurable_snd))
       ).lintegral_prod_right'
@@ -327,7 +334,7 @@ private lemma orbit_weight_properties (A : Subgroup (Gf E ι)) [IsLevel A]
     _ = _ := lintegral_indicator_inv_coverMultiplicity hη hT_stable t.2
 
 /-- Given a grading `Y` of the hermitian space `V`, a level `A` in `Gf E ι`, a left-invariant
-s-finite measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
+measure `η` on `Y.besselFin` giving `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on
 `G E ε` whose integral over every `Y.besselGroup`-orbit for the Haar measure `haar` is one, and a
 function `a` on `GInf E ε`, let `α g = ∫⁻ u, β (g, u) ∂η`. For any level `J`, finite cut
 `T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, continuous `Y.ratBessel`-left-invariant integrable
@@ -337,7 +344,7 @@ function `f` on `G E ε`, and function `b` on `Gf E ι ⧸ J` such that
 `T`, equals `stdLevelIndex J * (a t.1 * b t.2)`, the quotient integral of `f` over `G E ε` modulo
 `Y.ratBessel` equals `(∫ g, a g ∂volume.withDensity α) * ∑ t ∈ T, (m t)⁻¹ * b t`. -/
 private lemma integral_eq_sum_over_cut_of_cutoff (A : Subgroup (Gf E ι)) [IsLevel A]
-    (a : GInf E ε → ℂ) {η : Measure Y.besselFin} [SFinite η] [IsMulLeftInvariant η]
+    (a : GInf E ε → ℂ) {η : Measure Y.besselFin} [IsMulLeftInvariant η]
     (hη : η (A.subgroupOf Y.besselFin) = 1) {β : G E ε → ENNReal} (hβ_meas : Measurable β)
     (hβ : ∀ g : G E ε, ∫⁻ r : Y.besselGroup, β (r * g) ∂haar = 1)
     {J : Subgroup (Gf E ι)} [hJ : IsLevel J] {T : Finset (Gf E ι ⧸ J)} {f : G E ε → ℂ}
