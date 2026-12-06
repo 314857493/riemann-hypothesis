@@ -407,20 +407,28 @@ lemma gram_li : D.lᴴ * V.J * D.i = 0 := by
 
 attribute [simp high] gram_kk gram_ll gram_lk gram_kl gram_ii gram_ik gram_il gram_ki gram_li
 
+/-- View `D` as a `TauCeti.IsotropicSplitting` over `E`. -/
+private def toTauCeti : TauCeti.IsotropicSplitting V.J V₀.J p where
+  k := D.k
+  l := D.l
+  ι := D.i
+  isHermitian := V.isHermitian_J
+  isUnit_core := V₀.isUnit_J
+  gram_kk := D.gram_kk
+  gram_ll := D.gram_ll
+  gram_lk := D.gram_lk
+  gram_ιι := D.gram_ii
+  gram_ιk := D.gram_ik
+  gram_ιl := D.gram_il
+  card_eq := D.card_eq
+
 /-- The two isotropic frames and the middle space resolve the identity in rational coordinates.
 The coordinates on the middle space use the inverse of its Gram matrix. -/
 lemma sum_rat_frame_mul_coord_eq_one :
     D.k * (D.lᴴ * V.J) + D.i * (V₀.J⁻¹ * D.iᴴ * V.J) + D.l * (D.kᴴ * V.J) = 1 := by
-  let middle := V₀.J⁻¹ * D.iᴴ * V.J
-  have h_card : card ((p ⊕ n₀) ⊕ p) = card n := by simp +arith [D.card_eq]
-  -- Pairing the coordinate rows with the frame columns gives the identity block matrix.
-  have h_coord_frame : ((D.lᴴ * V.J).fromRows middle).fromRows (D.kᴴ * V.J) *
-      (D.k.fromCols D.i).fromCols D.l = 1 := by
-    rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
-    simp [middle, Matrix.mul_assoc V₀.J⁻¹,
-      nonsing_inv_mul _ ((isUnit_iff_isUnit_det _).1 V₀.isUnit_J)]
-  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows,
-    fromCols_mul_fromRows] at h_coord_frame
+  simpa only [TauCeti.IsotropicSplitting.kCoord_def, TauCeti.IsotropicSplitting.ιCoord_def,
+    TauCeti.IsotropicSplitting.lCoord_def, toTauCeti] using
+    D.toTauCeti.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord
 
 /-- For a splitting, the adelic `p × n` matrix `lAdelicᴴ ε`, with `ε = stdForm E s`; it sends
 `lAdelic a + iAdelic w + kAdelic b` to `b`. -/
@@ -1131,21 +1139,6 @@ def siegelParabolic : Subgroup (U V.J) where
     calc γ⁻¹.val.val * D.k
       _ = γ⁻¹.val.val * (γ.val.val * D.k) * a⁻¹.val := by simp [ha, Matrix.mul_assoc]
       _ = D.k * a⁻¹.val := by simp
-
-/-- View `D` as a `TauCeti.IsotropicSplitting` over `E`. -/
-private def toTauCeti : TauCeti.IsotropicSplitting V.J (stdSpace E Empty).J p where
-  k := D.k
-  l := D.l
-  ι := D.i
-  isHermitian := V.isHermitian_J
-  isUnit_core := (stdSpace E Empty).isUnit_J
-  gram_kk := D.gram_kk
-  gram_ll := D.gram_ll
-  gram_lk := D.gram_lk
-  gram_ιι := D.gram_ii
-  gram_ιk := D.gram_ik
-  gram_ιl := D.gram_il
-  card_eq := D.card_eq
 
 /-- Let `D` be a splitting of `V` without middle part. The stabilizers of the spans of the two
 isotropic frames `D.k` and `D.l` generate the rational unitary group of `V`. -/
