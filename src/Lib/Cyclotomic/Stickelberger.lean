@@ -252,6 +252,50 @@ lemma isOfFinAddOrder_distribution (hB : B.valuation p < 1) {c M : ℕ} [NeZero 
         Int.cast_zero]
   · simp [hQ, toMul_sub, toMul_sum, h_abs, hx, smul_comm, ← map_nsmul, natCast_self]
 
+/-- The Jacobi-type quotient `G t ^ c / G (c • t)` (written additively in `DiscreteUnits Ω`). -/
+private noncomputable def jacobiQuotient {n : ℕ} (c : ℕ) (G : ZMod n → DiscreteUnits Ω)
+    (t : ZMod n) : DiscreteUnits Ω :=
+  c • G t - G (c • t)
+
+/-- If `Gal(Ω/ℚ)` acts on `G : ZMod n → DiscreteUnits Ω` by
+`σ (G t) = (K σ + G) (cyclotomicCharMod Ω n σ * t)` with `K σ` additive, then the `K σ` factors
+cancel in `jacobiQuotient c G`, and on `M`-torsion `t` any `σ` with cyclotomic character `a` mod `M`
+sends `jacobiQuotient c G t` to `jacobiQuotient c G (a • t)`. -/
+private lemma galUnitsRep_jacobiQuotient {n M : ℕ} [NeZero n] [NeZero M] {c : ℕ}
+    {G : ZMod n → DiscreteUnits Ω} {K : Gal(Ω/ℚ) → ZMod n →+ DiscreteUnits Ω}
+    (hK : ∀ (σ : Gal(Ω/ℚ)) (t : ZMod n),
+      galUnitsRep σ (G t) = (K σ + G) (cyclotomicCharMod Ω n σ * t))
+    {t : ZMod n} (ht : M • t = 0) (σ : Gal(Ω/ℚ)) {a : ℕ}
+    (ha : (cyclotomicCharMod Ω M σ).val = a) :
+    galUnitsRep σ (jacobiQuotient c G t) = jacobiQuotient c G (a • t) := by
+  -- The factors `K σ` cancel in `jacobiQuotient`, and `σ` acts on the index by `t ↦ a • t`. Test
+  -- this on an injective `μ : ZMod n →+ DiscreteUnits Ω`, where `M • μ t = 0` as `M • t = 0`.
+  let μ : ZMod n →+ DiscreteUnits Ω := (rootPowHom Ω n).val
+  have hμ : Function.Injective μ := (rootPowHom Ω n).property.left
+  have hμ_tors : M • μ t = 0 := by rw [← map_nsmul, ht, map_zero]
+  have cyc_mul : (cyclotomicCharMod Ω n σ).val * t = a • t := hμ <| by
+    rw [map_cyclotomicCharMod_mul, cyclotomicCharMod_eq_iff_unitsRep.mp ha hμ_tors, map_nsmul]
+  -- Without `-nsmul_eq_mul`, `a • t` becomes `↑a * t` and `cyc_mul` no longer applies.
+  simp [jacobiQuotient, hK, cyc_mul, -nsmul_eq_mul, ← map_nsmul]
+
+/-- Under the same Galois action on `G` as in `galUnitsRep_jacobiQuotient`, every complex embedding
+`τ : Ω →+* ℂ` sends `jacobiQuotient c G t - jacobiQuotient c G (-t)` to a number of absolute value
+one, since complex conjugation exchanges `t` and `-t`. -/
+private lemma norm_jacobiQuotient_sub_neg {n : ℕ} [NeZero n] {c : ℕ}
+    {G : ZMod n → DiscreteUnits Ω} {K : Gal(Ω/ℚ) → ZMod n →+ DiscreteUnits Ω}
+    (hK : ∀ (σ : Gal(Ω/ℚ)) (t : ZMod n),
+      galUnitsRep σ (G t) = (K σ + G) (cyclotomicCharMod Ω n σ * t))
+    (t : ZMod n) (τ : Ω →+* ℂ) :
+    ‖τ (jacobiQuotient c G t - jacobiQuotient c G (-t)).toMul.val‖ = 1 := by
+  -- A complex conjugation `σ` for `τ` sends `j t` to `j (-t)`, so `τ (j t / j (-t))` is
+  -- `z / conj z`.
+  obtain ⟨σ, hσ⟩ : ∃ σ : Gal(Ω/ℚ), ∀ z : Ω, τ (σ • z) = star τ z :=
+    exists_apply_smul_eq_of_comp_algebraMap_eq Gal(Ω/ℚ) τ (star τ) (RingHom.ext_rat _ _)
+  have j_neg : jacobiQuotient c G (-t) = galUnitsRep σ (jacobiQuotient c G t) := by
+    simp [jacobiQuotient, hK, IsComplexConj.cyclotomicCharMod_eq_neg_one ⟨τ, hσ⟩, ← map_nsmul]
+  -- `AlgEquiv.smul_def` would hide the action `σ • z` that `hσ` rewrites.
+  simp [j_neg, hσ, -AlgEquiv.smul_def]
+
 /-- The properties of a family `J : ℚ/ℤ → Ωˣ` (written additively) of Jacobi-type quotients of
 Gauss sums over `𝔽_p`, on the points `x` with `M • x = 0`. Here `B` is a place of `Ω` (above `p`
 where the family is built), and `c` is the exponent in `g(χ) ^ c / g(χ ^ c)`. -/
@@ -364,7 +408,7 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
   have hG (t : ZMod n) : (G t).toMul.val = gaussSum (χ t) ψ := rfl
   obtain ⟨K, hK⟩ := exists_galUnitsRep_gaussSum_eq G hG
   obtain ⟨S, hS, lift_S⟩ := stickelberger hB G hG hψ hχ h_cop
-  let j : ZMod n → DiscreteUnits Ω := c • G - G ∘ fun t : ZMod n ↦ c • t
+  let j : ZMod n → DiscreteUnits Ω := jacobiQuotient c G
   let J : QZ → DiscreteUnits Ω := (⇑S).extend (j - j ∘ fun t : ZMod n ↦ -t) 0
   have J_S (t : ZMod n) : J (S t) = j t - j (-t) := hS.extend_apply _ 0 t
   refine ⟨J, fun M _ hM ↦ ?_⟩
@@ -373,32 +417,22 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
   have h_gal (x : QZ) (hx : M • x = 0) (σ : Gal(Ω/ℚ)) (a : ℕ)
       (ha : (cyclotomicCharMod Ω M σ).val = a) : galUnitsRep σ (J x) = J (a • x) := by
     obtain ⟨t, rfl, ht⟩ := S_surj hx
-    -- The factors `K σ` cancel in `j`, and `σ` acts on the index by `t ↦ a • t`. Test this on an
-    -- injective `μ : ZMod n →+ DiscreteUnits Ω`, where `M • μ t = 0` as `M • t = 0`.
-    let μ : ZMod n →+ DiscreteUnits Ω := (rootPowHom Ω n).val
-    have hμ : Function.Injective μ := (rootPowHom Ω n).property.left
-    have hμ_tors : M • μ t = 0 := by rw [← map_nsmul, ht, map_zero]
-    have cyc_mul : (cyclotomicCharMod Ω n σ).val * t = a • t := hμ <| by
-      rw [map_cyclotomicCharMod_mul, cyclotomicCharMod_eq_iff_unitsRep.mp ha hμ_tors, map_nsmul]
-    -- Without `-nsmul_eq_mul`, `a • t` becomes `↑a * t` and `cyc_mul` no longer applies.
-    simp [J_S, j, hK, cyc_mul, -nsmul_eq_mul, ← map_nsmul]
+    have hneg : M • (-t) = 0 := by rw [smul_neg, ht, neg_zero]
+    rw [J_S, map_sub, galUnitsRep_jacobiQuotient hK ht σ ha,
+      galUnitsRep_jacobiQuotient hK hneg σ ha, ← map_nsmul, J_S, smul_neg]
   have h_unit (x : QZ) (hx : M • x = 0) (A : ClosurePlace) (hA : A.valuation p = 1) :
       A.valuation (J x).toMul.val = 1 := by
     obtain ⟨t, rfl, -⟩ := S_surj hx
-    simp [J_S, j, hG, valuation_gaussSum_eq_one_of_valuation_eq_one hA hψ]
+    simp [J_S, j, jacobiQuotient, hG, valuation_gaussSum_eq_one_of_valuation_eq_one hA hψ]
   have h_ord (x : QZ) (hx : M • x = 0) : ordRat ℚ B (J x) = floorDiff c x := by
     obtain ⟨t, rfl, -⟩ := S_surj hx
     -- With `x = S t`, the order of `j t` is `c ⟨x⟩ - ⟨c x⟩ = ⌊c ⟨x⟩⌋`.
-    simp [J_S, floorDiff, map_nsmul, ← nsmul_eq_mul, ← lift_S, j, ← self_sub_fract, ← fracRep_mk]
+    simp [J_S, floorDiff, map_nsmul, ← nsmul_eq_mul, ← lift_S, j, jacobiQuotient, ← self_sub_fract,
+      ← fracRep_mk]
   have h_abs (x : QZ) (hx : M • x = 0) (τ : Ω →+* ℂ) : ‖τ (J x).toMul.val‖ = 1 := by
     obtain ⟨t, rfl, -⟩ := S_surj hx
-    -- A complex conjugation `σ` for `τ` sends `j t` to `j (-t)`, so `τ (J x)` is `z / conj z`.
-    obtain ⟨σ, hσ⟩ : ∃ σ : Gal(Ω/ℚ), ∀ z : Ω, τ (σ • z) = star τ z :=
-      exists_apply_smul_eq_of_comp_algebraMap_eq Gal(Ω/ℚ) τ (star τ) (RingHom.ext_rat _ _)
-    have j_neg : j (-t) = galUnitsRep σ (j t) := by
-      simp [j, hK, IsComplexConj.cyclotomicCharMod_eq_neg_one ⟨τ, hσ⟩, ← map_nsmul]
-    -- `AlgEquiv.smul_def` would hide the action `σ • z` that `hσ` rewrites.
-    simp [J_S, j_neg, hσ, -AlgEquiv.smul_def]
+    rw [J_S]
+    exact norm_jacobiQuotient_sub_neg hK t τ
   -- The distribution relation follows from these four properties; the congruence remains.
   refine
     { isOfFinAddOrder_sum_sub hx r := isOfFinAddOrder_distribution hB h_gal h_unit h_ord h_abs hx
@@ -421,7 +455,7 @@ lemma exists_isJacobiFamily (hB : B.valuation p < 1) (c : ℕ) :
   have j_congr (w u : ZMod n) (hu : q • u = 0) :
       (j (w + u) : DiscreteUnits Ω ⧸ principalUnits A) = j w := by
     have hcu : q • c • u = 0 := by rw [smul_comm, hu, smul_zero]
-    simp [-nsmul_eq_mul, j, G_congr w u hu, G_congr _ _ hcu]
+    simp [-nsmul_eq_mul, j, jacobiQuotient, G_congr w u hu, G_congr _ _ hcu]
   rw [← map_add, J_S, J_S, ← eq_iff_sub_mem, neg_add, QuotientAddGroup.mk_sub,
     QuotientAddGroup.mk_sub, j_congr t s hs, j_congr (-t) (-s) (by rw [smul_neg, hs, neg_zero])]
 
