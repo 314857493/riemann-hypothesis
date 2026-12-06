@@ -444,8 +444,7 @@ omit [RingHomIsometric σ] in
 `(adelicSum E s₁).equiv (D.realEquiv y, 0)`. -/
 private lemma apply_adelicSum_real (y : NumberField.InfinitePlace E × n → ℂ) :
     (adelicSum E s₁).equiv (D.realEquiv y, 0) = D.φ ((adelicSum E s).equiv (y, 0)) := by
-  have h_zero : D.finEquiv 0 = 0 :=
-    add_left_cancel ((D.finEquiv.map_add 0 0).symm.trans (by rw [add_zero, add_zero]))
+  have h_zero : D.finEquiv 0 = 0 := D.finEquiv.toAddEquiv.map_zero
   rw [D.apply_adelicSum (y, 0), h_zero]
 
 /-- For a real vector `y`, `f : 𝒮 V₁`, and `x : n → 𝔸 E`, twisting the value at `D.φ x` of
