@@ -737,14 +737,14 @@ private lemma exists_chart_at_coincidence {E : Type} [Field E] [Algebra k E]
       CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f ∧
       (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
         (offPoints s).preimage (pointMap a.point) := by
-  obtain ⟨h_red, h_coin, h_field⟩ := hs
+  have h_coin : c.app _ w = u.app _ w := hs.2.1 w hw
   let r : CommAlg E ⥤ CommAlg k := restrictAlg k E
   -- A chart `a` of `V` at `w = ζ a.point` that `lift u c` maps into `O` and that avoids `s \ {w}`.
   have h_open : IsOpenSubfunctor ((O.whisker r).preimage (lift u c :) ⊓ offPoints
     (s \ {w} : Set _)) :=
     (hO.whisker_restrictAlg.preimage (lift u c :)).inf isOpenSubfunctor_offPoints
   have hw_O : (u.app (of E E) w, c.app (of E E) w) ∈ O.obj (r.obj (of E E)) := by
-    rwa [← h_coin w hw]
+    rwa [← h_coin]
   have hw_off : w ∈ (offPoints (X := V) (s \ {w} : Set _)).obj (of E E) := by
     simp [mem_offPoints_iff, toIsField, ComesFromPoints]
   obtain ⟨a, ⟨⟨ζ : a.coordRing ⟶ of E E⟩, rfl⟩, ha_O, ha_off⟩ :=
@@ -761,13 +761,13 @@ private lemma exists_chart_at_coincidence {E : Type} [Field E] [Algebra k E]
     exact h_cut _ (r.map α)
   -- The coincidences are reduced and `w` is the only one in `a`, so `f` generates `ker ζ`.
   have ker_le : ker ζ.hom ≤ span (.range f) :=
-    ker_le_of_cuts_out_coincidences ⟨h_red, h_coin, h_field⟩ a ζ hw ha_off h_cut
+    ker_le_of_cuts_out_coincidences hs a ζ hw ha_off h_cut
   -- So `f` cuts out exactly the point `w` of the chart `a`.
   have f_cut : CutsOutLocus V (ComesFromPoints {V.map ζ a.point}) a.point f := by
     refine fun C α ↦ ⟨fun hα ↦ ?_, fun ⟨_, rfl, hα⟩ ↦ (h_cut α).mpr ?_⟩
     · simp [ComesFromPoints, eq_comp_structureMap_of_ker_le (ker_le.trans hα)]
     · rw [hα, c.naturality_apply, u.naturality_apply]
-      exact congrArg _ (h_coin _ hw)
+      exact congrArg _ h_coin
   have V_le : (offPoints {V.map ζ a.point}).preimage (pointMap a.point) ≤
       (offPoints s).preimage (pointMap a.point) := by
     -- A point that avoids `w` avoids `s`, as the chart `a` avoids `s \ {w}`.
