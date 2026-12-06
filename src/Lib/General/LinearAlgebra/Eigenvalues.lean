@@ -488,8 +488,10 @@ private lemma exists_pow_sub_smul_mul_eq_zero_trace_ne_zero [IsAlgClosed K]
     {G : κ → R} (hG_comm : ∀ a a' : κ, Commute (G a) (G a'))
     (hGS : ∀ a : κ, ∀ z ∈ S, G a * z ∈ S) (π : R →ₗ[K] End K V) (hπ_one : π 1 = 1)
     (h_one_mem : (1 : R) ∈ S) {U : Submodule K V} {f : End K V}
-    (hSU : ∀ z ∈ S, ∀ v ∈ U, (π z * f) v ∈ U) (h_stable : ∀ v ∈ U, f v ∈ U)
-    (h_trace_ne : trace K U (f.restrict h_stable) ≠ 0) :
+    (hSU : ∀ z ∈ S, ∀ v ∈ U, (π z * f) v ∈ U)
+    (h_trace_ne : trace K U (f.restrict (by
+      intro v hv
+      simpa only [hπ_one, one_mul] using hSU 1 h_one_mem v hv)) ≠ 0) :
     ∃ (χ : κ → K) (z : S),
       trace K U ((π z * f).restrict (hSU z z.property)) ≠ 0 ∧
       ∀ a : κ, ∃ N : ℕ, (G a - χ a • 1) ^ N * (z : R) = 0 := by
@@ -505,6 +507,9 @@ private lemma exists_pow_sub_smul_mul_eq_zero_trace_ne_zero [IsAlgClosed K]
         change (π (r • z) * f) v.val = r • (π z * f) v.val
         simp [map_smul] }
   let τ : S →ₗ[K] K := trace K U ∘ₗ ρ
+  have h_stable : ∀ v ∈ U, f v ∈ U := by
+    intro v hv
+    simpa only [hπ_one, one_mul] using hSU 1 h_one_mem v hv
   have h_one : τ ⟨1, h_one_mem⟩ = trace K U (f.restrict h_stable) := by
     refine congrArg (trace K U) ?_
     ext v
@@ -562,7 +567,7 @@ private lemma exists_traceIdentityMultiplier_mul_ne_zero [IsAlgClosed K] [Finite
   -- `tr (x * A b | U) ≠ 0`.
   obtain ⟨χ, ⟨⟨x, y⟩, hx, hy, htr⟩, hτ_ne, h_nil⟩ :=
     exists_pow_sub_smul_mul_eq_zero_trace_ne_zero hG_comm hGS (LinearMap.fst K (End K V) (End K V'))
-      rfl one_mem (fun _ hz ↦ hU hz.left) h_stable h_trace_ne
+      rfl one_mem (fun _ hz ↦ hU hz.left) h_trace_ne
   choose N hN using h_nil
   have hN_fst (a : κ) (v : V) : (((G a).1 - χ a • 1) ^ N a) (x v) = 0 :=
     LinearMap.congr_fun (congrArg Prod.fst (hN a)) v
