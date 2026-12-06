@@ -334,8 +334,7 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
   · exact V.norm_mul_vacElem_le_one_of_eq_sum (hF.norm_le_one p) hc x
   · calc ‖σ (c * V.vacElem (finVec x))‖
       _ ≤ ∑ k : Γ, ‖σ (F (finVec (x + (a k + b))))‖ := by
-        rw [← V.smul_apply, hc, ← theta_rho]
-        simp only [map_sum, theta_rho]
+        rw [V.mul_vacElem_finVec_of_eq_sum hc, map_sum]
         exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦
           V.norm_map_finHeisenbergOp_rho_finVec_apply σ (a k) b x F)
       _ ≤ card Γ * rexp M ^ (N * N) :=
