@@ -786,8 +786,7 @@ theorem besselHaar₀_homogeneousBall {ρ : ℝ} (hρ : 0 < ρ) :
   rw [h_volume, h_volume, ← h_ball, ← abs_of_pos (pow_pos hρ _), ← h_det,
     ← addHaar_image_linearMap, Set.image_preimage_eq _ h_surj]
 
-/-- `homogeneousBall ρ` is a neighbourhood of `1` (where `ω` and `μ` vanish), so its
-`besselHaar₀` measure is nonzero. -/
+/-- Supplies the `measure_ne_zero` field for the tube constructed in `exists_tube`. -/
 lemma besselHaar₀_homogeneousBall_ne_zero {ρ : ℝ} (hρ : 0 < ρ) :
     𝔰.besselHaar₀ (homogeneousBall ρ) ≠ 0 := by
   -- The ball is a neighbourhood of `1`, where ω and μ vanish.
