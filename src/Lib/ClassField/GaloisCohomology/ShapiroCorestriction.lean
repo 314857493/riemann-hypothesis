@@ -357,6 +357,49 @@ private lemma exists_subgroup_card_pow_succ_normal {G : Type*} [Group G] [Finite
     normal_of_index_eq_minFac_card (index_eq.trans h_minFac)
   exact ⟨L, card_L, K_le, index_eq, hK_normal⟩
 
+omit [CompactSpace Γ] in
+/-- The preimage in `Γ` of any subgroup `L ≤ Γ ⧸ W` is open when `W` is an open normal subgroup. -/
+private lemma isOpen_comap_mk' {W : OpenSubgroup Γ} [W.Normal] (L : Subgroup (Γ ⧸ W.toSubgroup)) :
+    IsOpen (SetLike.coe (comap (mk' W.toSubgroup) L)) :=
+  isOpen_mono (le_comap_mk' _ L) W.isOpen'
+
+/-- If `α - s` vanishes on the preimage of `K ≤ Γ ⧸ W` for some `s ∈ S`, then `K.index` kills the
+class of `α` modulo `S`. -/
+private lemma index_smul_mk'_eq_zero_of_resH2_comap (S : AddSubgroup M.H2) {α s : M.H2}
+    {W : OpenSubgroup Γ} [W.Normal] (K : Subgroup (Γ ⧸ W.toSubgroup)) (hs : s ∈ S)
+    (hK_dies : M.resH2 (comap (mk' W.toSubgroup) K) (α - s) = 0) :
+    K.index • mk' S α = 0 := by
+  let UK : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) K, isOpen_comap_mk' K⟩
+  have h_index : UK.index = K.index := by simp [UK, index_comap]
+  have hs_zero : mk' S s = 0 := (eq_zero_iff s).mpr hs
+  calc K.index • mk' S α = mk' S (UK.index • (α - s)) := by
+        rw [map_nsmul, map_sub, hs_zero, sub_zero, h_index]
+    _ = 0 := by rw [index_smul_eq_zero_of_resH2 UK hK_dies, map_zero]
+
+omit [CompactSpace Γ] in
+/-- Given `K ≤ L` in `Γ ⧸ W` with `K` normal of prime index in `L`, lifting vanishing modulo `S`
+across open subgroups of prime index lifts vanishing on the preimage of `K` to the preimage of
+`L`. -/
+private lemma exists_resH2_comap_eq_zero_of_prime_step (S : AddSubgroup M.H2) {α s : M.H2}
+    {W : OpenSubgroup Γ} [W.Normal] {K L : Subgroup (Γ ⧸ W.toSubgroup)}
+    (hK_normal : (K.subgroupOf L).Normal) (h_prime : (K.relIndex L).Prime) (hs : s ∈ S)
+    (hK_dies : M.resH2 (comap (mk' W.toSubgroup) K) (α - s) = 0)
+    (h_step : ∀ (U : OpenSubgroup Γ) (V : OpenSubgroup U.toSubgroup) [V.Normal], W ≤ U →
+      W.toSubgroup.subgroupOf U ≤ V → V.index.Prime → ∀ s ∈ S,
+        (M.restrictTo U).resH2 V (M.resH2 U (α - s)) = 0 →
+        ∃ s' ∈ S, M.resH2 U (α - s') = 0) :
+    ∃ s' ∈ S, M.resH2 (comap (mk' W.toSubgroup) L) (α - s') = 0 := by
+  let U : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) L, isOpen_comap_mk' L⟩
+  let V : OpenSubgroup U.toSubgroup :=
+    ⟨(comap (mk' W.toSubgroup) K).subgroupOf U, subgroupOf_isOpen _ _ (isOpen_comap_mk' K)⟩
+  have hV_normal : V.Normal := hK_normal.comap (MonoidHom.subgroupComap (mk' W.toSubgroup) L)
+  have V_prime : V.index.Prime := by
+    simp [U, V, ← relIndex.eq_1, relIndex_comap, map_comap_eq_self, h_prime]
+  have h_dies_V : (M.restrictTo U).resH2 V (M.resH2 U (α - s)) = 0 :=
+    resH2_subgroupOf_eq_zero_symm (by rw [hK_dies, map_zero])
+  have hW_le_V : W.toSubgroup.subgroupOf U ≤ V := fun _ hg ↦ le_comap_mk' W.toSubgroup K hg
+  exact h_step U V (le_comap_mk' W.toSubgroup L) hW_le_V V_prime s hs h_dies_V
+
 /-- Let `S ≤ H²(Γ, M)`, and let `α` vanish on an open normal subgroup `W`. Suppose that for
 all open `W ≤ V ≤ U` with `V` normal of prime index in `U`: if `α - s` vanishes on `V` for
 some `s ∈ S`, then `α - s'` vanishes on `U` for some `s' ∈ S`. Then `α ∈ S`. -/
@@ -371,8 +414,6 @@ lemma mem_of_prime_step (S : AddSubgroup M.H2) {α : M.H2} {W : OpenSubgroup Γ}
   -- Suppose that a prime `l` divides the order of `α` modulo `S`.
   suffices addOrderOf (mk' S α) = 1 by simpa
   refine (addOrderOf (mk' S α)).eq_one_iff_not_exists_prime_dvd.mpr fun l l_prime l_dvd ↦ ?_
-  have comap_open {L : Subgroup (Γ ⧸ W.1)} : IsOpen (SetLike.coe (comap (mk' W.1) L)) :=
-    isOpen_mono (le_comap_mk' _ L) W.isOpen'
   -- Take a maximal `l`-subgroup `K` of `Γ ⧸ W` on whose preimage some `α - s` dies.
   let Dies (U : Subgroup Γ) : Prop := ∃ s ∈ S, M.resH2 U (α - s) = 0
   let Good : Set (Subgroup (Γ ⧸ W.toSubgroup)) :=
@@ -386,30 +427,16 @@ lemma mem_of_prime_step (S : AddSubgroup M.H2) {α : M.H2} {W : OpenSubgroup Γ}
     Good.toFinite.exists_maximal ⟨⊥, h_bot⟩
   -- A class that dies on an open subgroup is killed by its index. So the index of `K` kills `α`
   -- modulo `S`, `l` divides it, and `K` lies in a subgroup `L` of order `l ^ (n + 1)`.
-  have index_kills : K.index • mk' S α = 0 := by
-    let UK : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) K, comap_open⟩
-    have h_index : UK.index = K.index := by simp [UK, index_comap]
-    have hs_zero : mk' S s = 0 := (eq_zero_iff s).mpr hs
-    calc K.index • mk' S α = mk' S (UK.index • (α - s)) := by
-          rw [map_nsmul, map_sub, hs_zero, sub_zero, h_index]
-      _ = 0 := by rw [index_smul_eq_zero_of_resH2 UK hK_dies, map_zero]
+  have index_kills : K.index • mk' S α = 0 :=
+    index_smul_mk'_eq_zero_of_resH2_comap S K hs hK_dies
   obtain ⟨L, card_L, K_le, index_eq, hK_normal⟩ :
       ∃ L : Subgroup (Γ ⧸ W.toSubgroup),
         Nat.card L = l ^ (n + 1) ∧ K ≤ L ∧ K.relIndex L = l ∧ (K.subgroupOf L).Normal :=
     exists_subgroup_card_pow_succ_normal l_prime card_K
       (l_dvd.trans (addOrderOf_dvd_of_nsmul_eq_zero index_kills))
   -- `K` is normal of index `l` in `L`, so `h_step` lifts the vanishing to `L`, against maximality.
-  let U : OpenSubgroup Γ := ⟨comap (mk' W.toSubgroup) L, comap_open⟩
-  let V : OpenSubgroup U.toSubgroup :=
-    ⟨(comap (mk' W.toSubgroup) K).subgroupOf U, subgroupOf_isOpen _ _ comap_open⟩
-  have hV_normal : V.Normal := hK_normal.comap (MonoidHom.subgroupComap (mk' W.toSubgroup) L)
-  have V_prime : V.index.Prime := by
-    simp [U, V, ← relIndex.eq_1, relIndex_comap, map_comap_eq_self, index_eq, l_prime]
-  have h_dies_V : (M.restrictTo U).resH2 V (M.resH2 U (α - s)) = 0 :=
-    resH2_subgroupOf_eq_zero_symm (by rw [hK_dies, map_zero])
-  have hW_le_V : W.toSubgroup.subgroupOf U ≤ V := fun _ hg ↦ le_comap_mk' W.toSubgroup K hg
   have dies_L : Dies (comap (mk' W.toSubgroup) L) :=
-    h_step U V (le_comap_mk' W.toSubgroup L) hW_le_V V_prime s hs h_dies_V
+    exists_resH2_comap_eq_zero_of_prime_step S hK_normal (index_eq ▸ l_prime) hs hK_dies h_step
   have L_le : L ≤ K := K_max ⟨n + 1, dies_L, card_L⟩ K_le
   exact l_prime.ne_one (index_eq.symm.trans (relIndex_eq_one.mpr L_le))
 
