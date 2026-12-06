@@ -451,6 +451,16 @@ abbrev FinPlace.IsSplit (w : FinPlace E) : Prop := star w ≠ w
 @[simp]
 lemma mem_star_place {w : FinPlace E} {x : 𝓞 E} : x ∈ (star w).asIdeal ↔ star x ∈ w.asIdeal := .rfl
 
+/-- Conjugation acts trivially on the residue field of a self-conjugate place of prime norm. -/
+lemma FinPlace.sub_star_mem_of_prime_norm {w : FinPlace E} (hq : w.q.Prime) (hw : star w = w)
+    (y : 𝓞 E) : y - star y ∈ w.asIdeal := by
+  have : Fact w.q.Prime := ⟨hq⟩
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n • (1 : 𝓞 E ⧸ w.asIdeal) = Ideal.Quotient.mk w.asIdeal y :=
+    mem_zmultiples_of_prime_card (p := w.q) (Ideal.absNorm_eq_natCard _).symm one_ne_zero
+  have hy : y - n ∈ w.asIdeal := Ideal.Quotient.eq.1 (by simp [← hn])
+  have hstar : star (y - n) ∈ w.asIdeal := mem_star_place.1 (by rwa [hw])
+  simpa using w.asIdeal.sub_mem hy hstar
+
 variable {u w : FinPlace E} (h : star u = w)
 
 variable (E) in
