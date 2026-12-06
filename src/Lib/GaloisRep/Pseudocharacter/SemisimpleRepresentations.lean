@@ -96,6 +96,8 @@ factor i and zero elsewhere; a, b default to 0. -/
 abbrev piMatrixUnit (i : Fin m) (a b : Fin (d i) := 0) : PiMatrix k d :=
   Pi.single i (Matrix.single a b 1)
 
+/-- Partition of unity in the block-matrix algebra `PiMatrix k d`, used to verify
+that algebra maps preserve `1`. -/
 lemma sum_piMatrixUnit : ∑ i : Fin m, ∑ a : Fin (d i), (piMatrixUnit i a a : PiMatrix k d) = 1 := by
   -- in the block `i` only the terms of index `i` are left, and they add up to the identity matrix
   funext i
