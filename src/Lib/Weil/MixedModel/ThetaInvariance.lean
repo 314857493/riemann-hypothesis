@@ -268,7 +268,7 @@ lemma exists_zeroTerm_omega_eq_smul :
     trans (L ∘L V.ϱ (D.lAdelic *ᵥ 0)) (V.ϱ (k.adeleMatrix *ᵥ y) (V.ω k V.vacElem))
     · simp [omega_rho]
     · rw [h_law]
-      simp [↓hc, hc', smul_smul, ← slice_zero, omega_rho, mul_left_comm]
+      simp [↓hc, hc', smul_smul, ← slice_zero, omega_rho, mul_left_comm _ (c / c')]
   simpa [L, rep_apply_apply] using congrArg (V₀.ω g₀) (DFunLike.congr_fun hL f)
 
 omit [WeilData E] in
