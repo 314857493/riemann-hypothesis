@@ -102,9 +102,12 @@ private lemma pullbackAlong_cross_sectionEquiv {k : Type} [Field k] {c c' p : Ho
   rw [hf, hg]
   rfl
 
-/-- Let `k` be a field, let `c'` and `c` be tests in `HodgeTest k`, and let
-`p : HodgeTest k := ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩`. Suppose `l₂` and `q₂` are
-semilinear module maps over `includeLeft` and `includeRight` satisfying
+/-- The coproduct test `(A' ⊗ A, I' ⊕ I)` of two Hodge tests `c'` and `c`. -/
+private abbrev coprodTest {k : Type} [Field k] (c' c : HodgeTest k) : HodgeTest k :=
+  ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩
+
+/-- Let `k` be a field, let `c'` and `c` be tests in `HodgeTest k`, and let `p = coprodTest c' c`.
+Suppose `l₂` and `q₂` are semilinear module maps over `includeLeft` and `includeRight` satisfying
 `l₂ (Pi.single i 1) = Pi.single (Sum.inl i) 1` for all `i : c'.Index` and
 `q₂ (Pi.single i 1) = Pi.single (Sum.inr i) 1` for all `i : c.Index`, and set
 `l : c' ⟶ p := ⟨ofHom includeLeft, l₂⟩` and `q : c ⟶ p := ⟨ofHom includeRight, q₂⟩`. Then for
@@ -122,9 +125,9 @@ private lemma bijective_pointMap_coprod {k : Type} [Field k] {c' c : HodgeTest k
     (B : HodgeTest k) :
     Bijective (pointMap (Y := reprBy c' ⊗ reprBy c)
       ((⟨⟨ofHom includeLeft, l₂⟩⟩, ⟨⟨ofHom includeRight, q₂⟩⟩) :
-        (reprBy c' ⊗ reprBy c) ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩) B) := by
+        (reprBy c' ⊗ reprBy c) (coprodTest c' c)) B) := by
   -- A map from `p` is a ring map from the tensor product and the images of the basis vectors.
-  let p : HodgeTest k := ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩
+  let p : HodgeTest k := coprodTest c' c
   let l : c' ⟶ p := ⟨ofHom includeLeft, l₂⟩
   let q : c ⟶ p := ⟨ofHom includeRight, q₂⟩
   refine (bijective_iff_existsUnique _).2 fun ⟨⟨f⟩, ⟨g⟩⟩ ↦ ?_
@@ -168,7 +171,7 @@ lemma exists_basis_forms_lerayHirsch {k : Type} [Field k] (c : HodgeTest k) :
       (_root_.ExteriorAlgebra c.baseAlg (c.Index → c.baseAlg)) :=
     (ofVectorSpace k c.baseAlg).smulTower c.formBasis
   refine ⟨ofVectorSpaceIndex k c.baseAlg × Finset c.Index, b, fun c' ↦ ?_⟩
-  let p : HodgeTest k := ⟨c'.baseAlg ⊗ c.baseAlg, c'.Index ⊕ₗ c.Index⟩
+  let p : HodgeTest k := coprodTest c' c
   let l : c' ⟶ p := ⟨ofHom includeLeft, semilinearOfBasis _ fun i ↦ Pi.single (.inl i) 1⟩
   let q : c ⟶ p := ⟨ofHom includeRight, semilinearOfBasis _ fun i ↦ Pi.single (.inr i) 1⟩
   have hl (i : c'.Index) : l.snd (Pi.single i 1) = Pi.single (Sum.inl i) 1 :=
