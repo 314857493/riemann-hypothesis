@@ -493,9 +493,8 @@ lemma exists_smul_weylKernel_mul_eq_toPoly [DecidableEq Φ] {q : ℕ}
     split_ifs <;> omega
   refine exists_smul_weylKernel_mul_weylKernel_eq_toPoly
     (fun τ : Φ ↦ (rowEquivFin n τ).trans (finRotate (rankAt n τ)).symm) (fun τ a ↦ ?_) hq hκ₀
-  obtain ⟨i, hi⟩ := (finRotate (rankAt n τ)).surjective (rowEquivFin n τ a)
-  rw [Equiv.trans_apply, ← hi, Equiv.symm_apply_apply]
-  exact h_rotate _ i
+  simpa only [Equiv.trans_apply, Equiv.apply_symm_apply] using
+    h_rotate _ ((finRotate (rankAt n τ)).symm (rowEquivFin n τ a))
 
 end New.GL
 
