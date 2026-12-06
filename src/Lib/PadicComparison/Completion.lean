@@ -239,7 +239,8 @@ lemma IsDerivedComplete.eq_zero_of_mem_of_isSMulDivisible (hX : IsDerivedComplet
   have h_bot := hX.toTauCeti.eq_bot_of_le_pointwise_smul (mem_span_singleton_self π) (K := K)
     (fun y hy ↦ by
       obtain ⟨z, hz⟩ := hK ⟨y, hy⟩
-      exact (Submodule.mem_smul_pointwise_iff_exists y π K).2 ⟨z, z.property, congrArg Subtype.val hz⟩)
+      exact (Submodule.mem_smul_pointwise_iff_exists y π K).2
+        ⟨z, z.property, congrArg Subtype.val hz⟩)
   simpa [h_bot] using hx
 
 /-- Given a morphism `(f₁, f₂, g)` of long exact sequences where `g` is bijective in every degree,
