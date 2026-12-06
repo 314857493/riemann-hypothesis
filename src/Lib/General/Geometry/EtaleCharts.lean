@@ -1002,6 +1002,37 @@ lemma IsClosedClass.freeAb_iSup_locus [IsSeparatedFunctor X] {P : CommAlg k ⥤ 
     exact (b.exists_locus_eq_inf c).imp fun e he ↦ ⟨he, p, inf_le_left.trans hb⟩
   exact hP.freeAb_iSup S h_class h_inf h_mem
 
+open Classical in
+/-- The coordinates of an étale chart `c`, shifted by `1` on the indices in `S`. -/
+private noncomputable abbrev shiftedCoord (c : EtaleChart d X) (S : Set (Fin d)) (j : Fin d) :
+    c.coordRing :=
+  c.coordinate j + if j ∈ S then 1 else 0
+
+open Classical in
+/-- The étale chart obtained from `c` by shifting the coordinates in `S` by `1` and localising at
+the product of all shifted coordinates. -/
+private noncomputable abbrev shiftedChart (c : EtaleChart d X) (S : Set (Fin d)) :
+    EtaleChart d X :=
+  away { c with coordinate := shiftedCoord c S, etale := c.etale_polyEval_coordinate_add_ite S }
+    (∏ j, shiftedCoord c S j)
+
+/-- Every field-valued point `y` in the locus of an étale chart `c` lies in the locus of
+`shiftedChart c S` for some subset `S` of coordinates (namely those vanishing at `y`). -/
+private lemma exists_shiftedChart_mem_locus (c : EtaleChart d X) {K : CommAlg k} (hK : IsField K)
+    {y : X.obj K} (hy : y ∈ c.locus K) :
+    ∃ S : Set (Fin d), y ∈ (shiftedChart c S).locus K := by
+  classical
+  -- At a field point `φ` of a chart, shift exactly the coordinates that vanish there.
+  obtain ⟨φ, rfl⟩ := c.mem_locus_iff.1 hy
+  let S : Set (Fin d) := {j | φ (c.coordinate j) = 0}
+  let : Field K := hK.toField
+  have h_ne (j : Fin d) : φ (shiftedCoord c S j) ≠ 0 := by
+    by_cases hj : φ (c.coordinate j) = 0 <;> simp [shiftedCoord, S, hj]
+  have h_prod : IsUnit (φ (∏ j, shiftedCoord c S j)) := by
+    rw [map_prod, isUnit_iff_ne_zero, Finset.prod_ne_zero_iff]
+    exact fun j _ ↦ h_ne j
+  exact ⟨S, (mem_locus_away _ _ φ).2 h_prod⟩
+
 /-- Let `k` be Noetherian and let `X` be a functor on commutative `k`-algebras with an atlas of
 dimension `d` (`HasAtlas d X`): `X` is separated and has finitely many charts, each with exactly `d`
 étale coordinates, that together contain every field-valued point. Then some subfunctor `V` of `X`
@@ -1016,27 +1047,17 @@ lemma HasAtlas.exists_isCharting (hX : HasAtlas d X) : ∃ V : Subfunctor X, IsC
   -- resulting charts have unit coordinates and still cover all field points. The subfunctor is
   -- their union.
   obtain ⟨n, a, h_cover⟩ := hX.exists_finite_charts
-  let x (i : Fin n) (S : Set (Fin d)) (j : Fin d) : (a i).coordRing :=
-    (a i).coordinate j + if j ∈ S then 1 else 0
-  have h_etale (i : Fin n) (S : Set (Fin d)) : (polyEval (k := k) (x i S)).Etale :=
-    (a i).etale_polyEval_coordinate_add_ite S
-  let u (p : Fin n × Set (Fin d)) : EtaleChart d X :=
-    away { a p.1 with coordinate := x p.1 p.2, etale := h_etale p.1 p.2 } (∏ j, x p.1 p.2 j)
+  let u (p : Fin n × Set (Fin d)) : EtaleChart d X := shiftedChart (a p.1) p.2
   have hu_unit (p : Fin n × Set (Fin d)) (j : Fin d) : IsUnit ((u p).coordinate j) := by
-    change IsUnit (algebraMap _ (Localization.Away (∏ j, x p.1 p.2 j)) (x p.1 p.2 j))
+    change IsUnit (algebraMap _ (Localization.Away (∏ j, shiftedCoord (a p.1) p.2 j))
+      (shiftedCoord (a p.1) p.2 j))
     exact isUnit_of_dvd_unit (map_dvd _ (Finset.dvd_prod_of_mem _ (Finset.mem_univ j)))
       (algebraMap_isUnit _)
   have hu_cover (K : CommAlg k) (hK : IsField K) (y : X.obj K) :
       ∃ p : Fin n × Set (Fin d), y ∈ (u p).locus K := by
-    -- At a field point `φ` of a chart, shift exactly the coordinates that vanish there.
     obtain ⟨i, hi⟩ := h_cover K hK y
-    obtain ⟨φ, rfl⟩ := (a i).mem_locus_iff.1 hi
-    let S : Set (Fin d) := {j | φ ((a i).coordinate j) = 0}
-    let : Field K := hK.toField
-    have h_ne (j : Fin d) : φ (x i S j) ≠ 0 := by
-      by_cases hj : φ ((a i).coordinate j) = 0 <;> simp [x, S, hj]
-    have h_prod : IsUnit (φ (∏ j, x i S j)) := by simp [Finset.prod_ne_zero_iff, h_ne]
-    exact ⟨(i, S), (mem_locus_away _ _ φ).2 h_prod⟩
+    obtain ⟨S, hS⟩ := exists_shiftedChart_mem_locus (a i) hK hi
+    exact ⟨(i, S), hS⟩
   refine ⟨⨆ p, (u p).locus, ?_, fun P hP h_unit ↦ hP.freeAb_iSup_locus h_unit u hu_unit⟩
   exact isZariskiLocallyTop_of_open_cover (Θ := 𝟭 _) fun K hK y ↦
     have ⟨p, hp⟩ := hu_cover K hK y
