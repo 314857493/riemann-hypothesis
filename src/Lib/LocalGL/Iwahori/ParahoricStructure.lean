@@ -276,6 +276,8 @@ lemma exists_proIwahori_coe_eq_of_residue_unitriangular (M : Matrix n n F)
     (hM_int : ∀ i j : n, v (M i j) ≤ 1) (hM_below : ∀ i j : n, j < i → v (M i j) < 1)
     (hM_diag : ∀ i : n, v (M i i - 1) < 1) :
     ∃ g ∈ proIwahori, g.val = M := by
+  -- Unify the `DecidableEq n` instance with `LinearOrder.toDecidableEq` used by Tau Ceti, then
+  -- lift `M` to an invertible integral matrix via its upper-unitriangular reduction mod `𝔪`.
   obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
   have hmax (a : 𝒪[F]) (ha : v a.val < 1) : a ∈ IsLocalRing.maximalIdeal 𝒪[F] :=
     Ideal.Quotient.eq_zero_iff_mem.mp (residue_eq_zero_iff_valuation_lt_one.mpr ha)
@@ -283,9 +285,12 @@ lemma exists_proIwahori_coe_eq_of_residue_unitriangular (M : Matrix n n F)
     (IsLocalRing.ringJacobson_eq_maximalIdeal 𝒪[F]).ge
     (M := (of fun i j ↦ ⟨M i j, hM_int i j⟩ : Matrix n n 𝒪[F]))
     (fun _ _ hji ↦ hmax _ (hM_below _ _ hji)) (fun i ↦ hmax _ (hM_diag i))
+  have hval : (GeneralLinearGroup.map 𝒪[F].subtype k).val = M := by
+    ext i j
+    exact congrArg (fun A : Matrix n n 𝒪[F] ↦ (A i j : F)) hk
   exact ⟨GeneralLinearGroup.map 𝒪[F].subtype k,
-    ⟨⟨k, rfl⟩, by simpa [hk] using hM_below, by simpa [hk] using hM_diag⟩,
-    by ext i j; exact congrArg (fun A : Matrix n n 𝒪[F] ↦ (A i j : F)) hk⟩
+    ⟨⟨k, rfl⟩, fun i j hji ↦ by rw [hval]; exact hM_below i j hji,
+      fun i ↦ by rw [hval]; exact hM_diag i⟩, hval⟩
 
 omit [CompactSpace 𝒪[F]] in
 /-- `New.exists_proIwahori_coe_eq_of_residue_unitriangular`, with the conditions below and on the
@@ -322,6 +327,8 @@ omit [CompactSpace 𝒪[F]]
 diagonal are integral. -/
 lemma mem_proIwahori_iff_of_unitriangular (hg_tri : g ∈ unitriangular id F) :
     g ∈ proIwahori ↔ ∀ i j : n, i < j → v (g i j) ≤ 1 := by
+  -- Unify `DecidableEq n` to rewrite via `unitriangular_id_eq_upperUnitriangularGroup`; on and
+  -- below the diagonal, `g` already agrees with the identity.
   obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
   have h := TauCeti.UpperUnitriangularGroup.mem_iff.mp
     (unitriangular_id_eq_upperUnitriangularGroup n F ▸ hg_tri)
@@ -414,11 +421,13 @@ in the pro-`p` Iwahori subgroup `I₁`, some upper unitriangular `u` in `I₁` h
 `diag(t)⁻¹ * (u⁻¹ * g) * diag(t)` in `I₁`. -/
 lemma exists_unipotent_conj_mem_proIwahori (ht : t ∈ dominantTorus) (hg : g ∈ proIwahori) :
     ∃ u ∈ unitriangular id F ⊓ proIwahori, (diagGL t)⁻¹ * (u⁻¹ * g) * diagGL t ∈ proIwahori := by
+  -- Unify `DecidableEq n` to use Tau Ceti's Iwahori factorisation `g = u * b` (upper unitriangular
+  -- times lower triangular), then conjugate the lower-triangular factor `u⁻¹ * g` by `diag(t)`.
   obtain rfl : ‹DecidableEq n› = LinearOrder.toDecidableEq := Subsingleton.elim _ _
   rw [proIwahori_eq_map_iwahoriOne] at hg ⊢
   obtain ⟨u, hu_ut, huK, h_low⟩ :=
-    (Valued.v (R := F)).valuationSubring.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul
-      hg
+    ValuationSubring.exists_mem_upperUnitriangularGroup_isLowerTriangular_inv_mul
+      (Valued.v (R := F)).valuationSubring hg
   exact ⟨u, ⟨unitriangular_id_eq_upperUnitriangularGroup n F ▸ hu_ut,
       proIwahori_eq_map_iwahoriOne (F := F) (m := n) ▸ huK⟩,
     diagGL_eq_tauCeti t ▸ TauCeti.diagGL_inv_mul_mul_mem_map_iwahoriOne_of_isLowerTriangular _
