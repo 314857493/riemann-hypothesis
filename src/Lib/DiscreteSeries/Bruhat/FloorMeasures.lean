@@ -1013,6 +1013,7 @@ lemma Place.lintegral_damped_fourier_le (ξ : A) {G : A → ℝ} (hG : Continuou
           ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
       rw [lintegral_mul_const _ (by fun_prop), card, ← Finset.prod_const (lintegral ..),
         ← TauCeti.lintegral_fintype_prod_eq_prod _ (by fun_prop), volume_pi]
+omit [DecidableEq ι] in
 /-- Plancherel's inequality at a place A: for a unit η and f measurable and integrable on A^ι,
 ∫ |∫ ψ(η v*w) f(w) dw|² dv ≤ (c/md η)^{|ι|} ∫ |f|². Here v*w is `star v ⬝ᵥ w`, ψ is the additive
 character of the place, and md is its `modulus`. The constant c = `kernelBound` is part of the data
@@ -1022,6 +1023,7 @@ lemma Place.plancherel_inequality (η : Aˣ) {f : (ι → A) → ℂ} (hf : Inte
     (hf_meas : Measurable f) :
     ∫⁻ v : ι → A, ‖∫ w : ι → A, P.ψ (η * star v ⬝ᵥ w) * f w‖ₑ ^ 2 ≤
       (P.kernelBound / P.modulus η) ^ card ι * ∫⁻ w : ι → A, ‖f w‖ₑ ^ 2 := by
+  classical
   -- Damp the integrand by `∏ i, G (star x * v i)`, which tends to `1` as `x → 0`. By Fatou's lemma
   -- it suffices to bound the damped integral for units `x`, which accumulate at `0`.
   obtain ⟨G, hG, hG_int, hG_pos, hG_zero, hG_mass⟩ := P.exists_plancherel_kernel
