@@ -303,6 +303,40 @@ lemma exists_isLocalSymbol_of_charts_near_diagonal [IsSeparatedFunctor X] {r : �
   obtain ⟨_, _, h_symb⟩ := hξ i
   rwa [← hδ, ← δ.map_comp _ (relFreeAb.map _ le_rfl), relFreeAb.map_comp_map] at h_symb
 
+/-- If `V` is a chart of `X ⊗ X` near the diagonal whose point and coordinates pull back from a
+chart `a` of `X` via `φ₀, ψ₀ : a.coordRing ⟶ V.coordRing`, and `δ` is a local symbol with
+multiplicity `1` at `V.point` for the coordinate differences of `V`, then `δ` is the diagonal
+symbol for `a` on `V.locus`. -/
+private lemma isDiagonalSymbolOn_of_chart_near_diagonal [CharZero k]
+    {δ : HodgeH (relFreeAb (offDiagonal X)) d} {a : EtaleChart d X}
+    {V : EtaleChart (d + d) (X ⊗ X)} {φ₀ ψ₀ : a.coordRing ⟶ V.coordRing}
+    (h_point : V.point = (X.map φ₀ a.point, X.map ψ₀ a.point))
+    (h_fst : V.coordinate ∘ Fin.castAdd d = φ₀ ∘ a.coordinate)
+    (h_snd : V.coordinate ∘ Fin.natAdd d = ψ₀ ∘ a.coordinate)
+    (hδ : IsLocalSymbol δ V.point
+      (fun (C : CommAlg k) (p : (X ⊗ X).obj C) ↦ p.fst = p.snd)
+      (V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d) 1) :
+    IsDiagonalSymbolOn δ a V.locus := by
+  -- a point `χ` of `V` is the pair of the points `φ₀ ≫ χ` and `ψ₀ ≫ χ` of `a`
+  have h_pair {B : CommAlg k} (χ : V.coordRing ⟶ B) : (pointMap V.point).app B ⟨χ⟩ =
+      (X.map (φ₀ ≫ χ) a.point, X.map (ψ₀ ≫ χ) a.point) := by
+    rw [h_point, X.map_comp_apply, X.map_comp_apply]
+    rfl
+  refine ⟨?_, ?_, ?_⟩
+  · rintro B _ ⟨⟨χ⟩, rfl⟩
+    exact ⟨⟨φ₀ ≫ χ⟩, (congrArg Prod.fst (h_pair χ)).symm⟩
+  · rintro B _ ⟨⟨χ⟩, rfl⟩
+    exact ⟨⟨ψ₀ ≫ χ⟩, (congrArg Prod.snd (h_pair χ)).symm⟩
+  · rintro B _ ⟨⟨χ : V.coordRing ⟶ B⟩, rfl⟩ φ ψ hφ hψ
+    obtain rfl : φ = φ₀ ≫ χ := a.injective B (hφ.trans (congrArg Prod.fst (h_pair χ)))
+    obtain rfl : ψ = ψ₀ ≫ χ := a.injective B (hψ.trans (congrArg Prod.snd (h_pair χ)))
+    have h_diff : (fun j ↦ (φ₀ ≫ χ) (a.coordinate j) - (ψ₀ ≫ χ) (a.coordinate j)) =
+        χ ∘ (V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d) := by
+      rw [h_fst, h_snd]
+      exact funext fun j ↦ (map_sub χ.hom _ _).symm
+    rw [h_diff]
+    exact hδ.map χ
+
 /-- The class of the diagonal. If `X` has an atlas of dimension `d`, there is a Hodge class `δ` of
 degree `d` on `X × X` relative to the complement of the diagonal, such that every point `z` of
 `X` in a field has a chart `a` and an open `O ∋ (z, z)` on which `δ` is the symbol of the
@@ -324,24 +358,7 @@ lemma exists_diagonal_class [CharZero k] (hX : HasAtlas d X) :
   obtain ⟨δ, hδ⟩ := exists_isLocalSymbol_of_charts_near_diagonal V h_cut h_near
   refine ⟨δ, fun K z hK ↦ ?_⟩
   obtain ⟨i, hi⟩ := h_near K hK z
-  -- a point `χ` of `V i` is the pair of the points `φ₀ i ≫ χ` and `ψ₀ i ≫ χ` of `a i`
-  have h_pair {B : CommAlg k} (χ : (V i).coordRing ⟶ B) : (pointMap (V i).point).app B ⟨χ⟩ =
-      (X.map (φ₀ i ≫ χ) (a i).point, X.map (ψ₀ i ≫ χ) (a i).point) := by
-    rw [h_point, X.map_comp_apply, X.map_comp_apply]
-    rfl
-  refine ⟨a i, (V i).locus, (V i).isOpenSubfunctor, hi, ?_, ?_, ?_⟩
-  · rintro B _ ⟨⟨χ⟩, rfl⟩
-    exact ⟨⟨φ₀ i ≫ χ⟩, (congrArg Prod.fst (h_pair χ)).symm⟩
-  · rintro B _ ⟨⟨χ⟩, rfl⟩
-    exact ⟨⟨ψ₀ i ≫ χ⟩, (congrArg Prod.snd (h_pair χ)).symm⟩
-  · rintro B _ ⟨⟨χ : (V i).coordRing ⟶ B⟩, rfl⟩ φ ψ hφ hψ
-    obtain rfl : φ = φ₀ i ≫ χ := (a i).injective B (hφ.trans (congrArg Prod.fst (h_pair χ)))
-    obtain rfl : ψ = ψ₀ i ≫ χ := (a i).injective B (hψ.trans (congrArg Prod.snd (h_pair χ)))
-    have h_diff : (fun j ↦ (φ₀ i ≫ χ) ((a i).coordinate j) - (ψ₀ i ≫ χ) ((a i).coordinate j)) =
-        χ ∘ ((V i).coordinate ∘ Fin.castAdd d - (V i).coordinate ∘ Fin.natAdd d) := by
-      rw [h_fst, h_snd]
-      exact funext fun j ↦ (map_sub χ.hom _ _).symm
-    rw [h_diff]
-    exact (hδ i).map χ
+  exact ⟨a i, (V i).locus, (V i).isOpenSubfunctor, hi,
+    isDiagonalSymbolOn_of_chart_near_diagonal (h_point i) (h_fst i) (h_snd i) (hδ i)⟩
 
 end New.Variety
