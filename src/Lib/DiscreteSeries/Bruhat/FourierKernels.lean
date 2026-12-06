@@ -442,7 +442,7 @@ carries `(volume × volume) ⊗ ζ` to `ρ` and `blockChart e'` carries `(volume
 `e' ∘ inr`, then for any unit `u : Aˣ`,
 `FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)` holds with constant
 `volume R' ^ card η' * M' * (volume R ^ card η * M) * (P.kernelBound / P.modulus u) ^ card ι`. -/
-private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
+private lemma fourierSqNormLe_of_blockCharts [DecidableEq κ]
     {η η' : Type} [Fintype η] [Fintype η']
     (e : (η ⊕ ι) ⊕ B ≃ κ) (e' : (η' ⊕ ι) ⊕ B' ≃ κ)
     {ζ : Kernel ((η → A) × (ι → A)) (B → A)} [IsSFiniteKernel ζ]
@@ -461,6 +461,7 @@ private lemma fourierSqNormLe_of_blockCharts [DecidableEq ι] [DecidableEq κ]
     FourierSqNormLe J u ρ' ρ (coordinateBox κ R') (coordinateBox κ R)
       (volume R' ^ card η' * M' * (volume R ^ card η * M) *
         (P.kernelBound / P.modulus u) ^ card ι) := by
+  classical
   -- As the blocks are disjoint and the rows of J at the block of `v` are those of the identity, the
   -- fibre variables of `v` and of `y` are not paired. So the kernel is a Fourier kernel in the
   -- inner coordinates times phases, and Cauchy–Schwarz handles the rest.
