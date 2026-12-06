@@ -415,6 +415,29 @@ lemma normalizedDescent_classForm_mul [WeilData E]
     smul_eq_mul]
   rfl
 
+omit [DecidableEq n] [DecidableEq N] in
+/-- The character `charOfTamePart (O.levelModulus 2) O.tamePart` factors as the product of the
+local residue characters `O.tamePart` over the chosen and twist places of `O`. -/
+private lemma charOfTamePart_levelModulus_eq_finprod (t : (O.levelModulus 2).ResidueRing) :
+    charOfTamePart (O.levelModulus 2) O.tamePart t =
+      ∏ᶠ j, O.tamePart ((O.chosenPlace ⊕ᵥ O.twistPlace) j) (levelResidueAt j t) :=
+  (finprod_comp_equiv (.trans (.ofInjective _ O.apart.injective)
+    (.subtypeEquivRight fun _ ↦ by rw [places_levelModulus]))).symm
+
+omit [DecidableEq n] in
+/-- If `S` satisfies `ϖ • S ≡ ϖ • ι` modulo `ϖ²`, where `ι` is the inclusion matrix of `e : r ↪ N`,
+then at every chosen place the residue character `O.tamePart` evaluates to `1` on the determinant
+of the `e`-rows of `S`. -/
+private lemma tamePart_chosenPlace_det_eq_one {S : Matrix N r (O.levelModulus 2).ResidueRing}
+    {e : r ↪ N}
+    (hS : V.genResidue • S.map reduceToChosenModulusSq =
+      V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing e)
+    (i : O.ChosenIndex) :
+    O.tamePart ((O.chosenPlace ⊕ᵥ O.twistPlace) (inl i))
+      (levelResidueAt (inl i) (S.submatrix e id).det) = 1 := by
+  simp [RingHom.map_det, ← submatrix_map,
+    (V.genResidue_smul_eq_inclMatrix_iff S e).1 hS, inclMatrix, -elim_inl]
+
 omit [DecidableEq n] in
 /-- Let `Y` be invertible modulo `ϖ²` and `1` modulo `ϖ`, let `k = liftMod Y` be its chosen lift to
 an integral unitary point, reduced at a place by `stdLevel.reduceAt`, and let `x` be a matrix modulo
@@ -436,15 +459,14 @@ lemma prod_twist_det_eq_inv_mul_charOfTamePart {s : Matrix a N O.chosenModulusSq
         charOfTamePart (O.levelModulus 2) O.tamePart
           ((x * ((O.levelModulus 2).reductionGL (liftMod Y.val)).val).submatrix
             ((V.ε ∘ inl) ∘ V.fixedEmb) id).det := by
-  -- The character modulo `ϖ² Q` is the product of the `O.tamePart` over the places of the level.
-  have h_char (t : (O.levelModulus 2).ResidueRing) :
-      charOfTamePart (O.levelModulus 2) O.tamePart t =
-        ∏ᶠ j, O.tamePart ((O.chosenPlace ⊕ᵥ O.twistPlace) j) (levelResidueAt j t) :=
-    (finprod_comp_equiv (.trans (.ofInjective _ O.apart.injective)
-      (.subtypeEquivRight fun _ ↦ by rw [places_levelModulus]))).symm
+  -- At the places of `Q` the lift of `Y` reduces to `1`.
+  have h_lift (i : O.TwistIndex) :
+    stdLevel.reduceAt ((O.chosenPlace ⊕ᵥ O.twistPlace) (inr i)) (liftMod Y.val) = 1 :=
+    stdLevel.reduceAt_eq_one_of_atPlace (atPlace_twistPlace_eq_one (liftMod_mem_supportedOn Y.val)
+      i)
   -- The rows `V.genResidue • 1` in `V.stackOverGenScalar s` give `S ≡ inclMatrix V.fixedEmb`
-  -- modulo `ϖ` for the rows `S` of `x Y` in `N`.
-  let S : Matrix N r (O.levelModulus 2).ResidueRing :=
+  -- modulo `ϖ` for `S` the `N`-rows of `x * liftMod Y`.
+  set S : Matrix N r (O.levelModulus 2).ResidueRing :=
     (x * ((O.levelModulus 2).reductionGL (liftMod Y.val)).val).submatrix (V.ε ∘ inl) id
   have hS : V.genResidue • S.map reduceToChosenModulusSq =
       V.genResidue • inclMatrix O.chosenModulusSq.ResidueRing V.fixedEmb := by
@@ -454,21 +476,11 @@ lemma prod_twist_det_eq_inv_mul_charOfTamePart {s : Matrix a N O.chosenModulusSq
     rw [h_eq]
     simpa only [stackOverGenScalar, fromRows_mul, toRows₂_fromRows, Matrix.smul_mul, Matrix.one_mul]
       using congrArg toRows₂ h_stack_mul_eq
-  -- So at the chosen places the rows `V.fixedEmb` of `S` have determinant `1`.
-  have h_tame (i : O.ChosenIndex) :
-      O.tamePart ((O.chosenPlace ⊕ᵥ O.twistPlace) (inl i))
-        (levelResidueAt (inl i) (S.submatrix V.fixedEmb id).det) = 1 := by
-    simp [RingHom.map_det, ← submatrix_map, (V.genResidue_smul_eq_inclMatrix_iff S V.fixedEmb).1 hS,
-      inclMatrix, -elim_inl]
-  -- At the places of `Q` the lift of `Y` reduces to `1`.
-  have h_lift (i : O.TwistIndex) :
-    stdLevel.reduceAt ((O.chosenPlace ⊕ᵥ O.twistPlace) (inr i)) (liftMod Y.val) = 1 :=
-    stdLevel.reduceAt_eq_one_of_atPlace (atPlace_twistPlace_eq_one (liftMod_mem_supportedOn Y.val)
-      i)
   change _ = _ * charOfTamePart (O.levelModulus 2) O.tamePart (S.submatrix V.fixedEmb id).det
-  rw [h_char, finprod_eq_prod_of_fintype, Fintype.prod_sum_type, prod_eq_one fun i _ ↦ h_tame i]
-  simp [S, RingHom.map_det, ← submatrix_map, h_lift, Function.comp_def, V.equiv_inl_fixedEmb,
-    -elim_inr]
+  rw [charOfTamePart_levelModulus_eq_finprod, finprod_eq_prod_of_fintype, Fintype.prod_sum_type,
+    prod_eq_one fun i _ ↦ V.tamePart_chosenPlace_det_eq_one hS i]
+  simp [S, RingHom.map_det, ← submatrix_map, h_lift, Function.comp_def,
+    V.equiv_inl_fixedEmb, -elim_inr]
 
 variable {s : Matrix a N O.chosenModulusSq.ResidueRing} {b b' : AutChar E}
   [DecidableEq m] [Fintype a] [WeilData E] (hL : V.IsGlued s L) (hb : b * b' = O.charV)
