@@ -58,6 +58,10 @@ open NumberField Filter Module End Gf Submodule Set
 variable {E E' n : Type _} [Field E] [CMType E] [Field E'] [Algebra E E'] [CMTypeOver E E']
   [Fintype n] [DecidableEq n]
 
+section BaseChangeDefs
+
+variable (μ : (𝔸f E)ˣ →* ℂˣ)
+
 /-- `f'` is a weak base change of `f` off the set `Z` of places of `E`: `Z` is finite, and for every
 place `w` of `E` outside `Z ∪ Z̄` and every place `u` of `E'` above `w`,
 * if `w` is unramified in the step (`New.IsStepUnramifiedAt`) and `f` is spherical at `w`, then
@@ -66,7 +70,7 @@ place `w` of `E` outside `Z ∪ Z̄` and every place `u` of `E'` above `w`,
   norm of `w` and is moved by every `σ ≠ 1`) and split, then for every Hecke polynomial `P` of `f`
   at `w` (`New.HasHeckePolyAt`) the place `u` is split and `P` is a Hecke polynomial of `f'` at
   `u`. -/
-def IsWeakBaseChange (μ : (𝔸f E)ˣ →* ℂˣ) {M M' : Type} (Z : Set (FinPlace E))
+def IsWeakBaseChange {M M' : Type} (Z : Set (FinPlace E))
     (f : Gf E n → M → ℂ) (f' : Gf E' n → M' → ℂ) : Prop :=
   Z.Finite ∧ ∀ w : FinPlace E, w ∉ Z.conjClosure → ∀ u : FinPlace E', u.below E = w →
     (IsStepUnramifiedAt E' μ w → f ∈ sphericalAt (rightRegular ℂ (Gf E n) (M → ℂ)) w →
@@ -86,7 +90,7 @@ places of `E'` above `Z`) such that
 * some level `K` between the preimage of `L'` and the integral level above `Z` has split
   `σ`-cocycles (`New.CocyclesSplit`), and for `j ∈ P` the pair `(F j ∘ r, F' j ∘ r')` matches above
   `Z` at level `K`. -/
-def IsLocalMatching (μ : (𝔸f E)ˣ →* ℂˣ) (Z : Set (FinPlace E)) {G G' J : Type*} [Group G]
+def IsLocalMatching (Z : Set (FinPlace E)) {G G' J : Type*} [Group G]
     [Group G'] (a : G →* Gf E n) (a' : G' →* Gf E' n) (L : Subgroup G) (L' : Subgroup G')
     (P : Set J) (F : J → G → ℂ) (F' : J → G' → ℂ) : Prop :=
   ∃ σ ≠ (1 : Gal(E'/E)), ∃ (r : Gf E n →* G) (r' : Gf E' n →* G'),
@@ -100,6 +104,8 @@ def IsLocalMatching (μ : (𝔸f E)ˣ →* ℂˣ) (Z : Set (FinPlace E)) {G G' J
     ∃ K ∈ Icc (L'.comap r') (localLevel n (placesAbove E' Z)),
       CocyclesSplit (finrank E E') (idem (placesAbove E' Z)) K (galoisGf σ) ∧
       P ⊆ {j : J | IsMatchingPairAbove σ μ Z K (F j ∘ r) (F' j ∘ r')}
+
+end BaseChangeDefs
 
 variable {μ : (𝔸f E)ˣ →* ℂˣ}
 
@@ -179,14 +185,13 @@ lemma map_heckeSplit_comap {W : Type*} [AddCommGroup W] [Module ℂ W]
     t (heckeSplit π hσu j x) = heckeSplit π hu j (t x) := by
   -- View `E'` as an extension of itself through `σ`: `u.comap σ` is the place below `u`.
   let algebra_σ : Algebra E' E' := σ.toAlgHom.toAlgebra
-  refine (map_heckeSplit hσu j t fun g _hg ↦ ht g x).trans
+  refine (map_heckeSplit hσu j t fun g _ ↦ ht g x).trans
     (heckeSplit_comp_baseChangeGf hu hσu (fun y ↦ ?_) hx fun k hk ↦ ?_)
   · -- Through `σ`, the adele `σ⁻¹ (singleAdele u y)` has component `y` at `u`.
     refine ⟨adeleMap ↑σ⁻¹ (singleAdele u y) _, ?_⟩
-    have h_comp : (algebraMap E' E').comp (↑σ⁻¹ : E' →+* E') = RingHom.id E' :=
-      σ.toRingEquiv.comp_symm
-    have h_eval : adeleMap (algebraMap E' E') (adeleMap ↑σ⁻¹ (singleAdele u y)) u = y := by
-      rw [adeleMap_adeleMap, h_comp, adeleMap_id, singleAdele_same]
+    have h_cancel := adeleMap_ringEquiv_symm_apply_apply σ.toRingEquiv.symm (singleAdele u y)
+    have h_eval : adeleMap (algebraMap E' E') (adeleMap ↑σ⁻¹ (singleAdele u y)) u = y :=
+      (congrArg (fun z : 𝔸f E' ↦ z u) h_cancel).trans (singleAdele_same u y)
     rwa [adeleMap_apply (algebraMap E' E') rfl] at h_eval
   · -- Only `u` lies above `u.comap σ` for the map `σ`, so `k = 1`.
     have only_u (v : FinPlace E') (hv_below : v.below E' = u.below E') : v = u :=
@@ -230,9 +235,9 @@ structure IsHeckeEigenvector (L : Subgroup G) (F : ι → G → ℂ) (θ : ι �
 
 end LocalOperators
 
-/-- A group `G` with a map `a` to the finite adelic unitary group acts on the forms of weight `κ`
+/-- A monoid `G` with a map `a` to the finite adelic unitary group acts on the forms of weight `κ`
 by right translation through `a`. -/
-noncomputable abbrev localFormTranslation (κ : Weight E) {G : Type*} [Group G]
+noncomputable abbrev localFormTranslation (κ : Weight E) {G : Type*} [Monoid G]
     (a : G →* Gf E n) : Representation ℂ G ((stdSpace E n).forms κ) :=
   ((stdSpace E n).formTranslation κ).comp a
 
@@ -250,12 +255,8 @@ lemma inf_supportedOn_le_inf_localLevel {Z : Set (FinPlace E)} {M : Subgroup (Gf
   have g_one (u : FinPlace E') (hu : u ∉ placesAbove E' {w}) : g.atPlace u = 1 :=
     mem_supportedOn.mp g_supp u (fun h ↦ hu (hS h))
       (fun h ↦ hu (star_mem_placesAbove.mp (hS h)))
-  have h_disjoint (u : FinPlace E') (huZ : u ∈ placesAbove E' Z) : u ∉ placesAbove E' {w} := by
-    intro hu_w
-    have h_Z : u.below E ∈ Z ∨ star (u.below E) ∈ Z := by simpa [placesAbove] using huZ
-    apply hw
-    obtain rfl | rfl : u.below E = w ∨ star (u.below E) = w := by simpa [placesAbove] using hu_w
-    all_goals simpa [or_comm] using h_Z
+  have h_disjoint (u : FinPlace E') (huZ : u ∈ placesAbove E' Z) : u ∉ placesAbove E' {w} :=
+    Set.disjoint_left.1 (disjoint_placesAbove E' (Set.disjoint_singleton_right.2 hw)) huZ
   refine ⟨hM (mem_trivialOn.mpr fun u hu ↦ g_one u (h_disjoint u hu)),
     mem_localLevel.mpr fun u _ ↦ ?_⟩
   by_cases hu : u ∈ placesAbove E' {w}
@@ -340,7 +341,7 @@ lemma IsMatched.isStepUnramifiedAt [hμ : IsStep (E := E) E' μ]
   rintro u rfl
   obtain ⟨-, h_moved⟩ := h_above u rfl
   exact { exists_notMem_inertia := ⟨σ, notMem_inertia_of_comap_ne (h_moved σ hσ)⟩
-          apply_localNorm_eq_one := fun x _hx ↦ μ_trivial (localNorm E u x) }
+          apply_localNorm_eq_one := fun x _ ↦ μ_trivial (localNorm E u x) }
 
 /-- In prime degree, let `σ ≠ 1` be in the Galois group and let `p` be a property of places of
 `E'` that passes from each place `u` to `u.comap σ`. Then `p` passes from `v` to every place `u`
@@ -387,16 +388,15 @@ lemma trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround {W A : Type*}
     ⨅ y : Y, (heckeSplit π (hu (op y).1) (op y).2).maxGenEigenspace (ev y)
   have hf_mem : f ∈ V :=
     ⟨hf_fixed, (mem_iInf _).mpr fun y ↦ eigenspace_le_maxGenEigenspace (hf_eigen y)⟩
-  have V_stable : ∀ (k : A), ∀ x ∈ V, π.comp a k x ∈ V := fun k x ⟨hx_fixed, hx_eigen⟩ ↦
-    ⟨h_family.apply_mem k x hx_fixed, (mem_iInf _).mpr fun y ↦ mapsTo_maxGenEigenspace_of_comm
-      (h_family.commute_heckeSplit k _ _) _ ((mem_iInf _).mp hx_eigen y)⟩
+  have V_stable (k : A) (x : W) (hx : x ∈ V) : π.comp a k x ∈ V :=
+    ⟨h_family.apply_mem k x hx.1, apply_mem_iInf_maxGenEigenspace_of_commute
+      (fun y ↦ (h_family.commute_heckeSplit k _ _).symm) ev x hx.2⟩
   have h_space : levelSpace π L ⊓ ⨅ i : ι ⊕ Y,
       (heckeFamily π a L₀ F hu (Sum.map o op i)).maxGenEigenspace (Sum.elim θ ev i) =
         heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V := by
     rw [h_family.levelSpace_eq, iInf_sum, inf_inf_inf_comm]
     rfl
-  have h_finite : Module.Finite ℂ ↥(heckeGenEigenspace (π.comp a) L₀ (F ∘ o) θ ⊓ V) :=
-    finiteDimensional_of_le ((inf_le_inf inf_le_left inf_le_left).trans h_family.levelSpace_eq.ge)
+  have h_finite := finiteDimensional_of_le (h_space.ge.trans inf_le_left)
   revert h_maps
   rw [h_space]
   exact h_trace ⟨V, V_stable⟩ hf_mem h_finite
@@ -649,7 +649,7 @@ private lemma apply_eq_of_twist_heckeSplit [IsGalois E E'] [Fact (finrank E E').
     rw [← h_agree hu']
     exact Θ_comap ⟨u', hu'⟩ _ rfl
   exact FinPlace.induction_on_comap (p := Agree) hσ agree_comap
-    (v.property.trans u.property.symm) (fun _hv ↦ rfl) u.property
+    (v.property.trans u.property.symm) (fun _ ↦ rfl) u.property
 
 /-- The eigenvector step of `New.exists_isWeakBaseChange_of_matching`, for local data as in
 `New.IsLocalMatching` (`hF`: each `F j` is `L`- and each `F' j` is `L'`-bi-invariant; `h_comm`: the
@@ -808,7 +808,7 @@ private lemma exists_eigenvector_of_isTransferLevel [hμ : IsStep (E := E) E' μ
     exact ⟨fun i ↦ Θ (.inr (x', i)), fun i ↦ g_eig' (.inr (x', i))⟩
   -- At `U x` the eigenvalues of `g` are those of `f` at `x` by construction; the twist by `σ`
   -- carries this to every place above `x`.
-  intro w hw hw_split t ht u hu hu_below i
+  intro w hw _ t ht u _ hu_below i
   let x : X := ⟨w, hw⟩
   let lift (u' : {u' : FinPlace E' // u'.below E = w}) : X' :=
     above u'.val (mem_of_eq_of_mem u'.property hw)

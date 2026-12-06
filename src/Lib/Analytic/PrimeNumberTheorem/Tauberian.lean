@@ -1,7 +1,7 @@
 module
 
 import TauCeti.Analysis.Convex.Lipschitz
-import TauCeti.Probability.Distributions.Gamma.Basic
+import TauCeti.Probability.Distributions.Gamma.Lipschitz
 public import Mathlib.Analysis.CStarAlgebra.Classes
 public import Mathlib.Probability.Distributions.Gamma
 import Mathlib.Algebra.Order.Star.Real
@@ -90,11 +90,15 @@ lemma iteratedDeriv_transform {R : ℝ → ℝ} {C : ℝ} {Φ : ℂ → ℂ} (hR
 
 variable {R : ℝ → ℝ} {F Φ : ℂ → ℂ} {C L : ℝ}
 
+section SlopeEstimates
+
+variable {H η M : ℝ}
+
 /-- Cauchy's estimate for the derivatives of the slope `(F s - F 1) / (s - 1)`, written
 `dslope F 1`, at `1 + H`: if `F` is holomorphic and at most `M` in norm on the disc of radius
 `H + η` about `1 + H`, the `k`-th one is at most `k! (2 M / η) / (H + η) ^ k`. Indeed
 `|s - 1| ≥ η` on the boundary of the disc. -/
-lemma norm_iteratedDeriv_dslope_le {H η M : ℝ} (hH : 0 ≤ H) (hη : 0 < η)
+lemma norm_iteratedDeriv_dslope_le (hH : 0 ≤ H) (hη : 0 < η)
     (hF : ∀ s ∈ closedBall (1 + H : ℂ) (H + η), DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) (k : ℕ) :
     ‖iteratedDeriv k (dslope F 1) (1 + H)‖ ≤ k ! * (2 * M / η) / (H + η) ^ k := by
   have h_one : (1 : ℂ) ∈ ball (1 + H : ℂ) (H + η) := by
@@ -120,7 +124,7 @@ lemma norm_iteratedDeriv_dslope_le {H η M : ℝ} (hH : 0 ≤ H) (hη : 0 < η)
 that is `(F s - F 1) / (s - 1)`, is at most `4 M H / η · exp (-(k + 1) η / (2 H))` in norm if `F`
 is holomorphic and at most `M` in norm on the disc about `1 + H` that reaches to `1 - η`, with
 `0 < η ≤ H`. The exponential bounds the gain `(H / (H + η)) ^ (k + 1)`. -/
-lemma norm_taylorCoeff_dslope_le {H η M : ℝ} (hη : 0 < η) (hηH : η ≤ H)
+lemma norm_taylorCoeff_dslope_le (hη : 0 < η) (hηH : η ≤ H)
     (hF : ∀ s ∈ closedBall (1 + H : ℂ) (H + η), DifferentiableAt ℂ F s ∧ ‖F s‖ ≤ M) (k : ℕ) :
     ‖(-H) ^ k * H / k ! * iteratedDeriv k (dslope F 1) (1 + H)‖ ≤
       4 * M * H / η * rexp (-((k + 1) * (η / (2 * H)))) := by
@@ -145,6 +149,8 @@ lemma norm_taylorCoeff_dslope_le {H η M : ℝ} (hη : 0 < η) (hηH : η ≤ H)
         rw [← Real.exp_natCast_mul, Nat.cast_succ]
         ring_nf
 
+end SlopeEstimates
+
 /-- If `|R v - R u| ≤ L (v - u)` for all steps `0 ≤ u ≤ v ≤ u + 1`, then `R` is Lipschitz with
 constant `L` on `[0, ∞)`. -/
 lemma abs_sub_le_of_unit_steps
@@ -164,18 +170,6 @@ lemma abs_sub_le_of_unit_steps
     · rw [abs_sub_comm (R y), abs_sub_comm y, abs_of_nonneg (sub_nonneg.mpr hyx)]
       exact h_step_le y x hy0 hyx (by linarith [hy.1])
   simpa only [Real.dist_eq, NNReal.coe_mk] using h_lip.dist_le_mul v hv u hu
-
-/-- The mean absolute deviation is at most the standard deviation. -/
-private lemma integral_abs_sub_mean_le_stdDev {Ω : Type*} [MeasurableSpace Ω]
-    (μ : Measure Ω) [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) :
-    (∫ x, |X x - ∫ t, X t ∂μ| ∂μ) ≤ √(variance X μ) := by
-  let Y := fun x ↦ X x - ∫ t, X t ∂μ
-  have hY : MemLp Y 2 μ := hX.sub (memLp_const _)
-  have h := variance_nonneg (fun x ↦ ‖Y x‖) μ
-  rw [variance_eq_sub hY.norm] at h
-  apply Real.le_sqrt_of_sq_le
-  rw [variance_eq_integral hX.aemeasurable]
-  simpa [Y, Real.norm_eq_abs] using sub_nonneg.mp h
 
 /-- Suppose `Φ s = ∫₀^∞ R(v) e^{(1 - s) v} dv` for `re s > 2`, where `R` is measurable and
 `|R(v)| ≤ C e^v` for `v ≥ 0`. For `H > 1`, the coefficient `(-H)^k H Φ⁽ᵏ⁾(1 + H) / k!` is
@@ -213,37 +207,20 @@ lemma norm_taylorCoeff_transform_sub_le_of_lipschitz (hR : Measurable R)
   have R_le (v : ℝ) (hv : 0 ≤ v) : |R v| ≤ (|R 0| + L) * rexp v := by
     have h_sub : |R v - R 0| ≤ L * v := by simpa [abs_of_nonneg hv] using h_lip 0 le_rfl v hv
     nlinarith [abs_sub_abs_le_abs_sub (R v) (R 0), Real.add_one_le_exp v, abs_nonneg (R 0)]
-  let P := gammaMeasure ((k : ℝ) + 1) H
+  have h_lipschitz : LipschitzOnWith (NNReal.mk L hL) R (Ioi 0) :=
+    LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
+      simpa only [Real.dist_eq, NNReal.coe_mk] using
+        h_lip y (mem_Ioi.mp hy).le x (mem_Ioi.mp hx).le
   have hshape : 0 < (k : ℝ) + 1 := by positivity
-  have hrate : 0 < H := one_pos.trans hH
-  let _ : IsProbabilityMeasure P := isProbabilityMeasure_gammaMeasure hshape hrate
-  have hX : MemLp id 2 P := TauCeti.Probability.memLp_id_gammaMeasure hshape hrate
-  have hmean : ∫ v, v ∂P = u := by
-    rw [TauCeti.Probability.integral_id_gammaMeasure hshape hrate, H_eq,
-      div_div_cancel₀ (by positivity)]
-  have hvar : variance id P = (u / √(k + 1 : ℝ)) ^ 2 := by
-    rw [TauCeti.Probability.variance_id_gammaMeasure hshape hrate, H_eq]
-    simp only [div_pow, Real.sq_sqrt (by positivity : 0 ≤ (k : ℝ) + 1)]
-    field
-  have habs : Integrable (fun v ↦ L * |v - u|) P := by
-    simpa [Real.norm_eq_abs] using
-      ((hX.sub (memLp_const u)).norm.integrable (by norm_num)).const_mul L
-  have hbound : ∀ᵐ v ∂P, ‖R v - R u‖ ≤ L * |v - u| := by
-    filter_upwards [TauCeti.Probability.ae_pos_gammaMeasure (k + 1) H] with v hv
-    exact h_lip u hu.le v hv.le
-  have hsub := habs.mono' (show AEStronglyMeasurable (fun v ↦ R v - R u) P by fun_prop) hbound
-  -- Center the integrand before applying the Lipschitz bound.
-  have hcent := integral_add hsub (integrable_const (R u))
-  simp only [sub_add_cancel, integral_const, probReal_univ, one_smul] at hcent
+  have hmean : ((k : ℝ) + 1) / H = u := by rw [H_eq, div_div_cancel₀ hshape.ne']
+  have hwidth : √(k + 1 : ℝ) / H = u / √(k + 1 : ℝ) := by
+    rw [div_eq_div_iff (one_pos.trans hH).ne' (Real.sqrt_pos.2 hshape).ne', ← sq,
+      Real.sq_sqrt hshape.le, H_eq]
+    field_simp [hu.ne']
   rw [taylorCoeff_transform_eq_integral_gammaMeasure hR R_le Φ_eq hH k, ← ofReal_sub, norm_real]
-  change ‖(∫ v, R v ∂P) - R u‖ ≤ _
-  rw [sub_eq_of_eq_add hcent]
-  calc ‖∫ v, R v - R u ∂P‖ ≤ ∫ v, L * |v - u| ∂P := norm_integral_le_of_norm_le habs hbound
-    _ ≤ L * (u / √(k + 1)) := by
-      rw [integral_const_mul]
-      gcongr
-      simpa [id_eq, hmean, hvar, Real.sqrt_sq (by positivity : 0 ≤ u / √(k + 1 : ℝ))]
-        using integral_abs_sub_mean_le_stdDev P hX
+  have h := TauCeti.Probability.norm_integral_gammaMeasure_sub_le hshape
+    (one_pos.trans hH) h_lipschitz
+  simpa only [NNReal.coe_mk, hmean, mul_div_assoc, hwidth] using h
 
 /-- For large `u` an even power of `c log u` is at most `u`, and a power of `u` is at most
 `exp (√u / 2)`. -/
