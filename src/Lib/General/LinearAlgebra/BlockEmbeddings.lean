@@ -109,8 +109,9 @@ lemma inclMatrix_transpose_mul_self [DecidableEq r] (u : r ↪ n) :
 variable [Fintype r]
 
 /-- The transpose of `inclMatrix R u` cancels `inclMatrix R u` on the left of a product. -/
-lemma inclMatrix_transpose_mul_cancel_left [DecidableEq r] (u : r ↪ n) (A : Matrix r n' R) :
+lemma inclMatrix_transpose_mul_cancel_left (u : r ↪ n) (A : Matrix r n' R) :
     (inclMatrix R u)ᵀ * (inclMatrix R u * A) = A := by
+  classical
   rw [← Matrix.mul_assoc, inclMatrix_transpose_mul_self, Matrix.one_mul]
 
 open scoped Classical in
