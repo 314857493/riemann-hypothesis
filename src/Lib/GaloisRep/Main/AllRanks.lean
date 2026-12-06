@@ -778,6 +778,18 @@ lemma exists_isotypic_of_isSphericalOff {P : FinPlace E → Polynomial ℂ}
 
 namespace Isotypic
 
+/-- Two isotypic subspaces of `V.forms κ` whose Hecke eigenvalues agree at almost all split finite
+places are equal. -/
+private lemma eq_of_eventually_heckeEigenvalues_eq {x y : Isotypic V κ}
+    (h : ∀ᶠ w in cofinite, star w ≠ w → x.heckeEigenvalues w = y.heckeEigenvalues w) :
+    x = y := by
+  have h_ev : ∀ᶠ w in cofinite,
+      eigenformsAt V κ w (x.heckeEigenvalues w) = eigenformsAt V κ w (y.heckeEigenvalues w) :=
+    h.mono fun w hw ↦ iInf_congr fun hw_split ↦ by rw [hw hw_split]
+  refine Subtype.ext (Submodule.ext fun g ↦ ?_)
+  simp only [mem_iff_eventually]
+  exact eventually_congr (h_ev.mono fun w hw ↦ by rw [hw])
+
 /-- Let `s` be a set of isotypic subspaces of `V.forms κ`, where an isotypic subspace is one given
 by a system of Hecke eigenvalues at all finite places: it consists of the forms that are eigenforms
 with those eigenvalues at all but finitely many places. Then these subspaces are independent, so
@@ -800,18 +812,9 @@ lemma iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.va
       .iInf (fun j ↦ (T w j).eigenspace) fun j ↦ (T w j).eigenspaces_iSupIndep
   let eigenvalues (x : s) (w : W) : ℕ → ℂ := x.val.heckeEigenvalues w.val
   -- the eigenvalues at the places of `W`, that is at almost all split places, determine `x`
-  have h_inj : eigenvalues.Injective := by
-    intro x y hxy
-    have h_ev : ∀ᶠ w in cofinite,
-        eigenformsAt V κ w (x.val.heckeEigenvalues w) =
-          eigenformsAt V κ w (y.val.heckeEigenvalues w) := by
-      refine good_ev.mono fun w hw ↦ iInf_congr fun hw_split ↦ ?_
-      have h_eq : x.val.heckeEigenvalues w = y.val.heckeEigenvalues w :=
-        congrFun hxy ⟨w, hw_split, hw⟩
-      rw [h_eq]
-    refine Subtype.ext (Subtype.ext (Submodule.ext fun g ↦ ?_))
-    simp only [mem_iff_eventually]
-    exact eventually_congr (h_ev.mono fun w hw ↦ by rw [hw])
+  have h_inj : eigenvalues.Injective := fun x y hxy ↦ Subtype.ext <|
+    eq_of_eventually_heckeEigenvalues_eq <| good_ev.mono fun w hw hw_split ↦
+      congrFun hxy ⟨w, hw_split, hw⟩
   refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp (joint_indep.comp h_inj) s' φ ?_
   -- each `φ x` lies in the joint eigenspace of the `T_{w,j}` for the eigenvalues of `x`
   intro x hx
