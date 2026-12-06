@@ -184,11 +184,6 @@ lemma gaussVal_le_coeff (g : (intQpBar ℓ)[X]) (i : ℕ) :
     gaussVal ρ g ≤ ellVal (g.coeff i).val + (ρ : ℝ≥0) * (i : ℝ≥0∞) :=
   iInf_le _ i
 
-/-- The Gauss valuation `v_ρ(g)` of a polynomial `g` over `ℤ̄_ℓ = intQpBar ℓ` is monotone in the
-radius `ρ`. -/
-lemma gaussVal_mono (h_le : ρ ≤ ρ') (g : (intQpBar ℓ)[X]) : gaussVal ρ g ≤ gaussVal ρ' g :=
-  iInf_mono fun i ↦ by gcongr
-
 /-- At the points `y` with `v(y) ≥ ρ` we have `v(g(y)) ≥ v_ρ(g)`: here `v = ellVal`, and
 `v_ρ = gaussVal ρ` is the Gauss valuation of radius `ρ`. -/
 lemma gaussVal_le_eval (g : (intQpBar ℓ)[X]) {y : intQpBar ℓ} (hy : (ρ : ℝ≥0) ≤ ellVal y.val) :
