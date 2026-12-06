@@ -11,7 +11,6 @@ public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 public import TauCeti.Algebra.Module.ZLattice.Quotient
-import TauCeti.Analysis.Calculus.Bilinear
 
 /-!
 # Theta functions on complex tori: Appell–Humbert data and factors of automorphy
