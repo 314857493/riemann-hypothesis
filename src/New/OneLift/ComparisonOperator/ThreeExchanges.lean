@@ -446,7 +446,10 @@ private lemma modKernelStdSpace_mem_rapidOfLevel {m : ℕ} {𝔪 : Modulus E} {c
   have h_level :
       HasLevel (carrierTheta c χ g) (⟨stdLevel E _, isOpen_stdLevel⟩ : OpenSubgroup _) := by
     intro k hk x
-    unfold carrierTheta modKernelStdSpace
+    change modKernel (carrierSpace E m) (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪
+        (fun y ↦ χ y.det) 1 (x * (1, k)) (1, g) =
+      modKernel (carrierSpace E m) (stdSpace E _) (WeilData.upsilonU1 ^ m) c 𝔪
+        (fun y ↦ χ y.det) 1 x (1, g)
     rw [modKernel_mul_stdLevel_left (k := ⟨k, hk⟩)]
     congr 1
     ext y
