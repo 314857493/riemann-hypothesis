@@ -513,6 +513,23 @@ private def branchingDefect {R : Type} [CommRing R] (κ₀ γ κ' : Φ → ℕ �
   mulRightLinearMap _ R (schur (γ + κ') (blockScalar (R := R) ι g 1)) -
     (∏ τ, (g τ).det ^ κ' τ (rankAt n τ)) • mulLeftLinearMap _ R (schur κ₀ g)
 
+/-- Evaluating the `(i, j)`-entry of `branchingDefect` at the generic matrix tuple
+`genericMatrixAt ℂ n` and `T.map C` at a complex matrix tuple `z` yields the `(i, j)`-entry of
+`branchingDefect` at `z` and `T`. -/
+private lemma evalMatrix_branchingDefect
+    (T : Matrix (WeylIndexFamily n κ₀) (WeylIndexFamily N (γ + κ')) ℂ)
+    (z : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ)
+    (i : WeylIndexFamily n κ₀) (j : WeylIndexFamily N (γ + κ')) :
+    evalMatrix z (branchingDefect ι κ₀ γ κ' (genericMatrixAt ℂ n) (T.map C) i j) =
+      branchingDefect ι κ₀ γ κ' z T i j := by
+  simp only [branchingDefect, Pi.add_apply, blockScalar.eq_unfold, reindex_apply, Pi.one_apply,
+    diagonal_one, LinearMap.sub_apply, mulRightLinearMap_apply, LinearMap.smul_apply,
+    mulLeftLinearMap_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, map_sub,
+    map_matrix_mul, Matrix.map_map, Function.comp_def, eval_C, map_id', FitsRanks.refl,
+    ← schur_map, ← submatrix_map, fromBlocks_map, genericMatrixAt_map_evalMatrix, map_zero,
+    Matrix.map_zero, map_one, Matrix.map_one, map_mul, map_prod, map_pow, map_det,
+    mapMatrix_apply]
+
 /-- By Zariski density of the unitary group, a complex matrix `T` that intertwines `weylRep` on
 unitary block matrices `diag(g, 1)` (with `e₀ τ = e τ + κ' τ (rankAt n τ)`) has zero
 `branchingDefect` at every tuple `g` of complex matrices. -/
@@ -525,19 +542,9 @@ private lemma branchingDefect_eq_zero_of_unitary {e e₀ : Φ → ℤ}
         T * weylRep (γ + κ') e x = weylRep κ₀ e₀ g * T)
     (g : (τ : Φ) → Matrix (n τ) (n τ) ℂ) :
     branchingDefect ι κ₀ γ κ' g T = 0 := by
-  -- An entry of the defect is a polynomial in `g` (`h_eval`), and at a unitary `g` the factor
-  -- `det ^ e` cancels from `hT` (`h_unitary`).
+  -- An entry of the defect is a polynomial in `g` (`evalMatrix_branchingDefect`), and at a unitary
+  -- `g` the factor `det ^ e` cancels from `hT` (`h_unitary`).
   ext i j
-  have h_eval (z : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
-      evalMatrix z (branchingDefect ι κ₀ γ κ' (genericMatrixAt ℂ n) (T.map C) i j) =
-        branchingDefect ι κ₀ γ κ' z T i j := by
-    simp only [branchingDefect, Pi.add_apply, blockScalar.eq_unfold, reindex_apply, Pi.one_apply,
-      diagonal_one, LinearMap.sub_apply, mulRightLinearMap_apply, LinearMap.smul_apply,
-      mulLeftLinearMap_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul, map_sub,
-      map_matrix_mul, Matrix.map_map, Function.comp_def, eval_C, map_id', FitsRanks.refl,
-      ← schur_map, ← submatrix_map, fromBlocks_map, genericMatrixAt_map_evalMatrix, map_zero,
-      Matrix.map_zero, map_one, Matrix.map_one, map_mul, map_prod, map_pow, map_det,
-      mapMatrix_apply]
   have h_unitary (z : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) (hz : ∀ τ : Φ, (z τ)ᴴ * z τ = 1) :
       branchingDefect ι κ₀ γ κ' z T i j = 0 := by
     obtain ⟨y, hy, h_equiv⟩ := hT (fun τ ↦ ⟨z τ, (z τ)ᴴ, mul_eq_one_symm (hz τ), hz τ⟩) hz
@@ -552,8 +559,9 @@ private lemma branchingDefect_eq_zero_of_unitary {e e₀ : Φ → ℤ}
       mem_univ, ne_eq, det_ne_zero_of_left_inverse (hz _), not_false_eq_true, zpow_ne_zero,
       and_false, exists_false, or_false]
       using congrFun₂ h_equiv i j
-  rw [← h_eval]
-  exact zariski_dense_unitary g _ fun z hz ↦ (h_eval z).trans (h_unitary z hz)
+  rw [← evalMatrix_branchingDefect ι T g i j]
+  exact zariski_dense_unitary g _ fun z hz ↦
+    (evalMatrix_branchingDefect ι T z i j).trans (h_unitary z hz)
 
 omit [(τ : Φ) → DecidableEq (N τ)] in
 /-- Let `x` be the Gram matrix `weylGramOver` times the evaluation vector at the permutation array

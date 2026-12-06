@@ -273,6 +273,27 @@ lemma IsWeakBaseChange.isCompatibleAt_of_attached {κ : Weight E} {a : ℕ}
       hs.hasHeckePolyAt_of_decompGroup_le h_off hA (h_dec hw) h_below hQ
     exact h_poly ⟨s, inv_mem (h_dec hw hs_frob.1)⟩ _ (h_poly' hu_split Q hQ' _ (by rwa [hq]))
 
+/-- For any representation `π` of the trivial group `Unit` and any nonzero vector `v`, the Hecke
+operator of the constant function `1` is the identity and has nonzero trace around `v`. -/
+private lemma hasNonzeroTraceAround_unit {V : Type*} [AddCommGroup V] [Module ℂ V]
+    (π : Representation ℂ Unit V) {v : V} (hv : v ≠ 0) :
+    HasNonzeroTraceAround π (heckeFun π ⊤ 1)
+      (heckeGenEigenspace π ⊤ ((1 : Unit → Unit → ℂ) ∘ ![]) 0) v := by
+  have h_id : heckeFun π ⊤ 1 = 1 := by
+    have := QuotientGroup.subsingleton_quotient_top (G := Unit)
+    let : Unique (Unit ⧸ (⊤ : Subgroup Unit)) := .mk' _
+    rw [heckeFun, finsum_unique, Pi.one_apply, one_smul]
+    exact π.map_one
+  intro W hW _
+  refine trace_restrict_ne_zero one_ne_zero (fun h_bot ↦ hv ?_) fun x _ ↦ ?_
+  · have h_mem : v ∈ heckeGenEigenspace π ⊤ ((1 : Unit → Unit → ℂ) ∘ ![]) 0 :=
+      mem_heckeGenEigenspace.2 ⟨fun _ ↦ by
+        change π 1 v = (1 : ℂ) • v
+        rw [π.map_one, one_apply_eq_self, one_smul], fun i ↦ i.elim0⟩
+    exact h_bot.le ⟨h_mem, hW⟩
+  · exact Module.End.eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.2 (by
+      rw [h_id, one_apply_eq_self, one_smul]))
+
 end New
 
 /-! ## The general odd-rank case -/
@@ -295,27 +316,10 @@ lemma New.GaloisRep.exists_weak_baseChange {E E' n : Type} [Field E] [CMType E] 
   -- on a space containing `f ≠ 0` is not zero.
   let π : Representation ℂ Unit ((stdSpace E n).forms κ) :=
     localFormTranslation κ (1 : Unit →* Gf E n)
-  have h_id : heckeFun π ⊤ 1 = 1 := by
-    have := QuotientGroup.subsingleton_quotient_top (G := Unit)
-    let : Unique (Unit ⧸ (⊤ : Subgroup Unit)) := .mk' _
-    rw [heckeFun, finsum_unique, Pi.one_apply, one_smul]
-    exact π.map_one
-  have h_trace : HasNonzeroTraceAround π (heckeFun π ⊤ 1)
-      (heckeGenEigenspace π ⊤ ((1 : Unit → Unit → ℂ) ∘ ![]) 0) ⟨f, hf⟩ := by
-    intro W hW _
-    refine trace_restrict_ne_zero one_ne_zero (fun h_bot ↦ hf_ne ?_) fun x _ ↦ ?_
-    · have h_mem : (⟨f, hf⟩ : (stdSpace E n).forms κ) ∈
-          heckeGenEigenspace π ⊤ ((1 : Unit → Unit → ℂ) ∘ ![]) 0 :=
-        mem_heckeGenEigenspace.2 ⟨fun _ ↦ by
-          change π 1 ⟨f, hf⟩ = (1 : ℂ) • ⟨f, hf⟩
-          rw [π.map_one, one_apply_eq_self, one_smul], fun i ↦ i.elim0⟩
-      exact congrArg Subtype.val (h_bot.le ⟨h_mem, hW⟩)
-    · exact eigenspace_le_maxGenEigenspace (Module.End.mem_eigenspace_iff.2 (by
-        rw [h_id, one_apply_eq_self, one_smul]))
   obtain ⟨F, P', hF, h_bc, -⟩ := exists_isWeakBaseChange_of_matching (hμ := hμ) ⟨f, hf⟩
     isLocalMatching_empty (o := ![]) (θ := 0) (j₀ := ()) (hj₀ := rfl)
     (h_comm := fun () () ↦ ⟨heckeCommute_self _ _ _, heckeCommute_self _ _ _⟩)
-    (h_stable := nofun) (h_trace := h_trace)
+    (h_stable := nofun) (h_trace := hasNonzeroTraceAround_unit π (by simpa using hf_ne))
   exact ⟨F, P', hF, h_bc⟩
 
 /-- Let the step given by `χ` be an extension of prime degree with idele character
