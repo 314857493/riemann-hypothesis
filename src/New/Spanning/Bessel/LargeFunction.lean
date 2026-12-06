@@ -557,7 +557,7 @@ private abbrev finOneTrans {X κ : Type} (τ : X ⊕ Unit ≃ κ) : X ⊕ Fin 1 
 on `l`, `u`, `B`, `b`, there exist a stationary position `(v, i₀)` for `(l, u)` and a point
 `x : 𝔰.G₁` carrying `(i₀, v)` to `(𝔰.definiteCols, 𝔰.frameCols)` with
 `besselLength x ≤ b ^ (5 * 𝔰.n)`. -/
-private lemma IsSteep.exists_stationary_point_with_frame {X : Type} [Fintype X]
+private lemma IsSteep.exists_stationary_point_with_frame {X : Type}
     {l : HCParam ε} {u : HCParam (1 : 𝔰.κ → ℤˣ)}
     {e : X ⊕ Fin (2 * 𝔰.ϱ + 2) ≃ 𝔰.BesselIndex} {B b : ℝ} {a : ℕ}
     (h_steep : IsSteep l B e) (τ : X ⊕ Unit ≃ 𝔰.κ)
