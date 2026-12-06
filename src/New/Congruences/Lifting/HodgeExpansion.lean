@@ -633,10 +633,9 @@ private lemma sub_sum_smul_mem_locKisinPart_sup {d : ℕ} (o : ℕ → ℤ → �
     sum_smul_mem _ c fun m _ ↦ hv m
   let point : L.kisinLocAinf := ⟨z, withOrders_le_kisinLocAinf hz⟩
   let comb : L.kisinLocAinf := ⟨∑ m, a m • v m, withOrders_le_kisinLocAinf (h_comb a)⟩
-  have h_point : coordRetract point = z := by
-    ext; simp [point, coordRetract_of_mem_kisinLoc]
-  have h_ret : coordRetract comb = ∑ m, k.coord₀ (a m) • v m :=
-    Subtype.ext (by simpa using coordRetract_sum (fun m ↦ (v m).property) rfl)
+  have h_point : coordRetract point = z := Subtype.ext (coordRetract_of_mem_kisinLoc z.property _)
+  have h_ret : coordRetract comb = ∑ m, k.coord₀ (a m) • v m := Subtype.ext <|
+    by rw [coordRetract_sum (fun m ↦ (v m).property) (y := comb) rfl, Submodule.coe_sum]; rfl
   -- `z` is `E • ∑ m, y m • v m`, plus the image under `coordRetract` of the element of `h_up`,
   -- plus `∑ m, w m • v m`.
   have h_term :
