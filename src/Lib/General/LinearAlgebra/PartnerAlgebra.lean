@@ -226,7 +226,7 @@ lemma firstCols_mul_invFirstRows_mul (h_kill : invLastRows e k * y = 0) :
 
 /-- If the rows `a` of `γ⁻¹` and `γ'⁻¹` agree, then the columns `b` of `γ'` are those of `γ`
 multiplied on the right by an invertible `h` with `det γ' = det γ * det h`. -/
-lemma Exchange.exists_firstCols_eq_mul_of_invLastRows_eq {R a b n : Type} [Fintype a] [Fintype b]
+lemma Exchange.exists_firstCols_eq_mul_of_invLastRows_eq {R a b n : Type} [Fintype b]
     [DecidableEq b] [Fintype n] [DecidableEq n] [CommRing R] {e : b ⊕ a ≃ n} {γ γ' : GL n R}
     (h_eq : invLastRows e γ = invLastRows e γ') :
     ∃ h : GL b R, firstCols e γ' = firstCols e γ * h.val ∧ γ'.val.det = γ.val.det * h.val.det := by
