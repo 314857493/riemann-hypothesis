@@ -13,6 +13,7 @@ import Mathlib.RingTheory.Valuation.IsTrivialOn
 import Mathlib.RingTheory.Valuation.LocalSubring
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.RingTheory.DedekindDomain.Prufer
 public import Lib.Adelic.Adeles.Basic
 public import Lib.General.Algebra.AdicCompletion
 public import Lib.General.Topology
@@ -173,25 +174,16 @@ lemma algebraMap_mem_of_isLocalization {R : Subalgebra (𝓞 K) K}
 /-- If `A` lies over `v`, its valuation restricted to `K` is equivalent to the `v`-adic one. -/
 lemma isEquiv [NumberField K] :
     (A.valuation.comap (algebraMap K Ω)).IsEquiv (v.valuation K) := by
-  -- The pullback of `A` to `K` is proper and contains the local ring of `v`, which is a maximal
-  -- proper valuation subring of `K`; so the two are equal.
-  -- An integer of `K` lies in `v` exactly when it is `0` in `Ω` or its inverse is not in `A`.
-  have h_mem_iff (y : 𝓞 K) :
-      y ∈ v.asIdeal ↔ algebraMap K Ω y = 0 ∨ (algebraMap K Ω y)⁻¹ ∉ A :=
-    (h y).symm.trans A.mem_nonunits_iff_or
-  have h_le : v.valuationSubringAtPrime K ≤ A.comap (algebraMap K Ω) := fun x hx ↦
-    h.algebraMap_mem_of_isLocalization (R := Localization.subalgebra.ofField K _
-      v.asIdeal.primeCompl_le_nonZeroDivisors) le_rfl ⟨x, hx⟩
-  -- If the pullback were all of `K`, no nonzero integer would be a nonunit of `A`, so `v = 0`.
-  have h_ne : A.comap (algebraMap K Ω) ≠ ⊤ := fun h_top ↦ by
-    refine v.ne_bot ((Submodule.eq_bot_iff _).mpr fun y hy ↦ ?_)
-    have h_in : (algebraMap K Ω y)⁻¹ ∈ A := by
-      simpa using SetLike.ext_iff.mp h_top (y : K)⁻¹
-    simpa [h_in] using (h_mem_iff y).mp hy
-  have h_eq : v.valuationSubringAtPrime K = A.comap (algebraMap K Ω) :=
-    ValuationSubring.eq_of_le_of_ne_top _ h_le h_ne
-  simp [isEquiv_iff_valuationSubring, ← v.valuationSubringAtPrime_eq_valuationSubring,
-    SetLike.ext_iff, h_eq]
+  let restricted := A.valuation.comap (algebraMap K Ω)
+  -- The pullback has centre `v` on the integers, so it is the local ring at `v`.
+  have centered : restricted.valuationSubring.IsCenteredAt v.asIdeal := by
+    refine ⟨fun x ↦ (A.valuation_le_one_iff _).2 (algebraMap_ringOfIntegers_mem A x), ?_⟩
+    intro x
+    exact (ValuationSubring.mem_nonunits_iff _).trans
+      (restricted.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one.symm.trans (h x))
+  apply (isEquiv_iff_valuationSubring _ _).mpr
+  exact centered.eq_valuationSubringAtPrime.trans
+    (v.valuationSubringAtPrime_asIdeal.trans v.valuationSubringAtPrime_eq_valuationSubring)
 
 /-- When `A` lies over `v`, `valuationVia K A x = 1` holds if and only if
 `v.valuation K x = 1`. -/
