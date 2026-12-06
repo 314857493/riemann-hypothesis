@@ -264,6 +264,8 @@ def extension : ShortComplex (AbFunctor C) where
         rfl }
   zero := NatTrans.ext (funext fun _ ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun _ ↦ rfl))
 
+/-- At each test object `c`, `D.extension` is the sequence `G c → G c × F c → F c`,
+with twisted `G`-action on the product determined by `D`. -/
 lemma shortExact_extension : D.extension.ShortExact := by
   -- at each object `c` the sequence is `G c → G c × F c → F c`, by `inl` and `snd`
   refine (shortExact_of_app (fun c ↦ ?_) (fun c ↦ ?_) fun c ↦ ?_).2
