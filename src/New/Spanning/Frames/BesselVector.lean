@@ -566,6 +566,35 @@ theorem lintegral_enorm_sq_besselVector :
     _ = (ν ∗ₘ F.quotientMeasureFrom 0) Z := (mconv_apply_eq_lintegral Z.isOpen.measurableSet).symm
     _ = F.groupMeasure Z := by rw [h_conv]
 
+omit h Z in
+/-- The set of points `y` whose right translate `y * z⁻¹` meets `F.congruenceSubgroup` under left
+multiplication by `T.besselU`. -/
+private abbrev besselCoset (z : T.G) : Set T.G :=
+  {y : T.G | ∃ v ∈ T.besselU, v * (y * z⁻¹) ∈ F.congruenceSubgroup}
+
+/-- For `u ∈ T.besselU` with `u * x ∈ F.boxSet`, the pairing `⟪Z.besselVector x, Z.besselVector y⟫`
+is supported on `besselCoset (F := F) (u * x)` and satisfies
+`‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ^ 2 * F.unipotentMass ≤
+  (besselCoset (F := F) (u * x)).indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y`. -/
+private lemma enorm_sq_inner_besselVector_mul_le_indicator {x u : T.G} (hu : u ∈ T.besselU)
+    (hux : u * x ∈ F.boxSet) (y : T.G) :
+    ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ^ 2 * F.unipotentMass ≤
+      (besselCoset (F := F) (u * x)).indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y := by
+  by_cases hy : ⟪Z.besselVector x, Z.besselVector y⟫_ℂ = 0
+  · simp [hy]
+  -- The pairing vanishes outside `besselCoset (u * x)`: the integral point `u * x` normalises K(g).
+  have h_supp : y ∈ besselCoset (F := F) (u * x) := by
+    obtain ⟨v, hv, w, hw, -, h_close⟩ : ∃ v ∈ besselU, ∃ w ∈ besselU,
+        v * x ∈ unitaryLevel integers 1 T.splitGram ∧ (v * x)⁻¹ * (w * y) ∈ F.congruenceSubgroup :=
+      exists_mem_congruenceSubgroup_of_inner_ne_zero Z hy
+    refine ⟨u * v⁻¹ * w, mul_mem (mul_mem hu (inv_mem hv)) hw, ?_⟩
+    simpa [mul_assoc] using conj_mem_unitaryLevel (boxSet_eq.le hux) h_close
+  have h_schwarz : ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ≤
+      ‖Z.besselVector x‖ₑ * ‖Z.besselVector y‖ₑ :=
+    coe_le_coe.2 (nnNorm_inner_le_nnNorm _ _)
+  rw [Set.indicator_of_mem h_supp]
+  grw [h_schwarz, mul_pow, mul_assoc, enorm_sq_besselVector_mul_le_one, mul_one]
+
 /-- For a large lattice datum `F` and a group `Z` with K(g) ≤ Z ≤ K, let `fl = F.unipotentMass` be
 the mass of 𝖴 ∩ K(g) and `W_Z = Z.besselVector`. For fixed `x`, the integral of |⟨W_Z(x), W_Z(y)⟩|²
 over `y` in 𝖴∖G, that is against `F.quotientMeasureFrom 0`, times fl², is at most
@@ -583,7 +612,7 @@ theorem lintegral_inner_besselVector_sq_mul_le (x : T.G) :
   · simp [hx]
   obtain ⟨u, hu, hux⟩ : ∃ u ∈ T.besselU, u * x ∈ F.boxSet :=
     (isCut_besselVector Z).exists_mul_mem_box hx
-  let S : Set T.G := {y : T.G | ∃ v ∈ T.besselU, v * (y * (u * x)⁻¹) ∈ F.congruenceSubgroup}
+  let S : Set T.G := besselCoset (F := F) (u * x)
   -- By right invariance K(g) has the measure of the coset K(g) `u * x`; unfold along `besselU`.
   have h_mass : F.groupMeasure F.congruenceSubgroup = F.unipotentMass * θ S := by
     have hg : F.levelUnit.val ∈ integers ∧ star F.levelUnit.val = F.levelUnit := h.integral_data.2.2
@@ -593,26 +622,10 @@ theorem lintegral_inner_besselVector_sq_mul_le (x : T.G) :
       _ = F.unipotentMass * θ S := by
         rw [h_conv]
         exact h.ascConv_mconv_unitaryLevel_coset hg
-  -- The pairing vanishes outside `S`: the integral point `u * x` normalises K(g).
-  have h_supp (y : T.G) (hy : ⟪Z.besselVector x, Z.besselVector y⟫_ℂ ≠ 0) : y ∈ S := by
-    obtain ⟨v, hv, w, hw, -, h_close⟩ : ∃ v ∈ besselU, ∃ w ∈ besselU,
-        v * x ∈ unitaryLevel integers 1 T.splitGram ∧ (v * x)⁻¹ * (w * y) ∈ F.congruenceSubgroup :=
-      exists_mem_congruenceSubgroup_of_inner_ne_zero Z hy
-    refine ⟨u * v⁻¹ * w, mul_mem (mul_mem hu (inv_mem hv)) hw, ?_⟩
-    simpa [mul_assoc] using conj_mem_unitaryLevel (boxSet_eq.le hux) h_close
-  have h_bound (y : T.G) :
-      ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ^ 2 * F.unipotentMass ≤
-        S.indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y := by
-    by_cases hy : ⟪Z.besselVector x, Z.besselVector y⟫_ℂ = 0
-    · simp [hy]
-    have h_schwarz : ‖⟪Z.besselVector x, Z.besselVector y⟫_ℂ‖ₑ ≤
-        ‖Z.besselVector x‖ₑ * ‖Z.besselVector y‖ₑ :=
-      coe_le_coe.2 (nnNorm_inner_le_nnNorm _ _)
-    rw [Set.indicator_of_mem (h_supp y hy)]
-    grw [h_schwarz, mul_pow, mul_assoc, enorm_sq_besselVector_mul_le_one, mul_one]
   calc
     _ ≤ (∫⁻ y : T.G, S.indicator (fun _ ↦ ‖Z.besselVector x‖ₑ ^ 2) y ∂θ) * F.unipotentMass := by
-      grw [lintegral_mul_const_le, lintegral_mono h_bound]
+      grw [lintegral_mul_const_le,
+        lintegral_mono (enorm_sq_inner_besselVector_mul_le_indicator Z hu hux)]
     _ ≤ ‖Z.besselVector x‖ₑ ^ 2 * F.groupMeasure F.congruenceSubgroup := by
       grw [lintegral_indicator_const_le, h_mass, mul_assoc, mul_comm F.unipotentMass]
 
