@@ -128,6 +128,94 @@ private noncomputable abbrev specialFibre [Algebra R A] (W : Over (Spec R)) :
   zeroPoints (fiberProd.snd (pointsToBase W.hom) (reprMap (ofHom (algebraMap R A))))
     {a : A | A.valuation a < 1}
 
+/-- The restriction to test rings of the base-change map from `Ω`-points to `A`-points of `X`,
+using the `R`-algebra structure `valRingAlgebra hR` on `A`. -/
+private noncomputable abbrev baseChangeFromValRing (hR : ∀ r : R, algebraMap R Ω r ∈ A)
+    (X : Over (Spec R)) :
+    letI := valRingAlgebra hR
+    testIncl ⋙ geomPoints R Ω X ⟶ testIncl ⋙ geomPoints R A X :=
+  letI := valRingAlgebra hR
+  mapOnTests (X := geomPoints R Ω X) (Y := geomPoints R A X)
+    (baseChangeTransition (pointsToBase X.hom) (ofHom A.subtype) rfl)
+
+omit [IsCharted Y R] [IsProper Y.hom] [Fact p.Prime] in
+/-- For a morphism `u : W ⟶ Y`, a Frobenius `g` for `p ^ f` at `A`, and `k : ℕ`, pulling back a
+class `y` on `Y_A` from `A` to `Ω`, acting by `g⁻¹ ^ k`, and pulling back along `u` equals pulling
+back along the Frobenius-twisted map `μ = (geomPoints R A).map u ≫ baseChangeTransition _ (ofHom
+(frobInvPow hg k)) h_σ_alg` over `A` and then passing from `A` to `Ω`. -/
+private lemma ellAdicCohom_map_galoisAction_ellAdicPull {g : Γ} (hg : IsFrob A (p ^ f) g)
+    (u : W ⟶ Y) (k : ℕ) :
+    letI := valRingAlgebra hR
+    ∀ (h_σ_alg : ofHom (algebraMap R A) ≫ ofHom (frobInvPow hg k) = ofHom (algebraMap R A))
+      {μ : geomPoints R A W ⟶ geomPoints R A Y}
+      (_ : μ = (geomPoints R A).map u ≫ baseChangeTransition _ (ofHom (frobInvPow hg k)) h_σ_alg)
+      (y : TensorProduct ℤ_[ℓ] ℚ_[ℓ]
+        (H (freeAb.obj (testIncl ⋙ geomPoints R A Y)) ellAdicCoeff n)),
+      (ellAdicCohom R Ω n).map u.op (galoisAction R Ω Γ Y n (g⁻¹ ^ k)
+          (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) =
+        ellAdicPull n (freeAb.map (baseChangeFromValRing hR W))
+          (ellAdicPull n (freeAb.map (mapOnTests μ)) y) := by
+  let := valRingAlgebra hR
+  intro h_σ_alg μ hμ y
+  let g_aut := MulSemiringAction.toAlgAut Γ R Ω (g⁻¹ ^ k)
+  let fm := mapOnTests ((geomPoints R Ω).map u)
+  let tr := mapOnTests (X := geomPoints R Ω Y) (Y := geomPoints R Ω Y)
+    (baseChangeTransition (pointsToBase Y.hom) (ofHom g_aut) (by ext r; exact g_aut.commutes r))
+  have h_lhs : (ellAdicCohom R Ω n).map u.op (galoisAction R Ω Γ Y n (g⁻¹ ^ k)
+        (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) =
+      ellAdicPull n (freeAb.map fm) (ellAdicPull n (freeAb.map tr)
+        (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) := rfl
+  have h_eq : (fm ≫ tr) ≫ baseChangeFromValRing hR Y =
+      baseChangeFromValRing hR W ≫ mapOnTests μ := by
+    subst hμ
+    ext B p
+    exact baseChangeOf.ext rfl fun _ ↦ rfl
+  rw [h_lhs, comp, ← freeAb.map_comp, comp, ← freeAb.map_comp, h_eq, freeAb.map_comp, ← comp]
+
+omit [Algebra R Ω] [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω] in
+/-- By proper base change, for `W` proper over `Spec R` and `ℓ` a unit in `A`, restriction of
+`ℤ/ℓ`-cohomology from `W_A` to its special fibre `specialFibre W` is a cohomological
+equivalence. -/
+private lemma isCohomEquiv_specialFibre [Algebra R A] [IsProper W.hom] (hℓ : IsUnit (ℓ : A)) :
+    IsCohomEquiv (locConstCoeff ⟨ZMod ℓ⟩)
+      (freeAb.map (mapOnTests (specialFibre (A := A) W).ι)) := by
+  have h_max : (IsLocalRing.maximalIdeal A : Set A) = {a : A | A.valuation a < 1} :=
+    Set.ext A.valuation_lt_one_iff
+  unfold specialFibre
+  rw [← h_max]
+  exact ((isProperOver_pointsToBase _).baseChange _).proper_base_change hℓ
+
+omit [Algebra R Ω] [Group Γ] [MulSemiringAction Γ Ω] [SMulCommClass Γ R Ω]
+  [IsCharted Y R] [IsProper Y.hom] in
+/-- Pulling back a `ℤ`-linear combination of pull-backs along `μ i : W_A ⟶ Y_A` to the special
+fibre `specialFibre W` agrees with pulling back along the `ℤ`-linear combination of the
+Frobenius-twisted maps `F i = frobEnd h_char (d i) ≫ (specialFibre W).ι ≫ μ i`, since absolute
+Frobenius acts trivially on `ℓ`-adic cohomology (`ellAdicPull_frobEnd`). -/
+private lemma ellAdicPull_specialFibre_sum_eq [Algebra R A] {I : Type} [Fintype I]
+    (m : I → ℤ) (d : I → ℕ)
+    (h_char : ∀ B : CommRingCat, (specialFibre (A := A) W).toFunctor.obj B → (p : B) = 0)
+    (μ : I → (geomPoints R A W ⟶ geomPoints R A Y))
+    {F : I → ((specialFibre (A := A) W).toFunctor ⟶ geomPoints R A Y)}
+    (hF : ∀ i, F i = frobEnd h_char (d i) ≫ (specialFibre (A := A) W).ι ≫ μ i)
+    (y : TensorProduct ℤ_[ℓ] ℚ_[ℓ]
+      (H (freeAb.obj (testIncl ⋙ geomPoints R A Y)) ellAdicCoeff n)) :
+    ellAdicPull (ℓ := ℓ) n (freeAb.map (mapOnTests (specialFibre (A := A) W).ι))
+        (∑ i : I, m i • ellAdicPull n (freeAb.map (mapOnTests (μ i))) y) =
+      ellAdicPull n (∑ i : I, m i • freeAb.map (mapOnTests (F i))) y := by
+  let U₀ : Subfunctor (geomPoints R A W) := specialFibre (A := A) W
+  let pullU := ellAdicPull (ℓ := ℓ) n (freeAb.map (mapOnTests U₀.ι))
+  rw [map_sum pullU, map_sum (ellAdicPull n), LinearMap.sum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [map_zsmul pullU, map_zsmul (ellAdicPull n), LinearMap.smul_apply]
+  refine congrArg (m i • ·) ?_
+  have hFi : freeAb.map (mapOnTests (F i)) =
+      freeAb.map (mapOnTests (frobEnd h_char (d i))) ≫
+        freeAb.map (mapOnTests U₀.ι) ≫ freeAb.map (mapOnTests (μ i)) := by
+    rw [hF i]
+    dsimp only [mapOnTests]
+    rw [Functor.whiskerLeft_comp, Functor.whiskerLeft_comp, freeAb.map_comp, freeAb.map_comp]
+  rw [hFi, ← comp, ← comp, ellAdicPull_frobEnd, one_apply_eq_self]
+
 omit [SMulCommClass Γ R Ω] [IsCharted Y R] in
 /-- On the special fibre `U₀ = specialFibre W` over `A` (with the `R`-algebra structure
 `valRingAlgebra hR`), suppose `g ∈ Γ` is a Frobenius for `p ^ f` at `A`, and the morphisms
@@ -227,32 +315,14 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
     (geomPoints R A).map (u i) ≫ baseChangeTransition _ (ofHom (σ i)) (h_σ_alg i)
   -- it suffices that the sum vanishes over `A`, before passing to `Ω`
   suffices h_sum : ∑ i, m i • ellAdicPull n (freeAb.map (mapOnTests (μ i))) y = 0 by
-    let toA_W : testIncl ⋙ geomPoints R Ω W ⟶ testIncl ⋙ geomPoints R A W :=
-      mapOnTests (X := geomPoints R Ω W) (Y := geomPoints R A W)
-        (baseChangeTransition (pointsToBase W.hom) (ofHom A.subtype) rfl)
-    let toA_Y : testIncl ⋙ geomPoints R Ω Y ⟶ testIncl ⋙ geomPoints R A Y :=
-      mapOnTests (X := geomPoints R Ω Y) (Y := geomPoints R A Y)
-        (baseChangeTransition (pointsToBase Y.hom) (ofHom A.subtype) rfl)
     let pullToA : _ →ₗ[ℚ_[ℓ]] ((ellAdicCohom R Ω n).obj (Opposite.op W)) :=
-      ellAdicPull (ℓ := ℓ) n (freeAb.map toA_W)
-    -- each term is the pull-back along `toA_W` of the matching term over `A`
+      ellAdicPull (ℓ := ℓ) n (freeAb.map (baseChangeFromValRing hR W))
+    -- each term is the pull-back along `pullToA` of the matching term over `A`
     have h_term (i : I) :
         (ellAdicCohom R Ω n).map (u i).op (galoisAction R Ω Γ Y n (g⁻¹ ^ e i)
-            (ellAdicPull n (freeAb.map toA_Y) y)) =
-          pullToA (ellAdicPull n (freeAb.map (mapOnTests (μ i))) y) := by
-      let g_aut := MulSemiringAction.toAlgAut Γ R Ω (g⁻¹ ^ e i)
-      let fm := mapOnTests ((geomPoints R Ω).map (u i))
-      let tr := mapOnTests (X := geomPoints R Ω Y) (Y := geomPoints R Ω Y)
-        (baseChangeTransition (pointsToBase Y.hom) (ofHom g_aut) (by ext r; exact g_aut.commutes r))
-      have h_lhs : (ellAdicCohom R Ω n).map (u i).op (galoisAction R Ω Γ Y n (g⁻¹ ^ e i)
-            (ellAdicPull n (freeAb.map toA_Y) y)) =
-          ellAdicPull n (freeAb.map fm) (ellAdicPull n (freeAb.map tr)
-            (ellAdicPull n (freeAb.map toA_Y) y)) := rfl
-      have h_eq : (fm ≫ tr) ≫ toA_Y = toA_W ≫ mapOnTests (μ i) := by
-        ext B p
-        exact baseChangeOf.ext rfl fun _ ↦ rfl
-      rw [h_lhs, comp, ← freeAb.map_comp, comp, ← freeAb.map_comp, h_eq, freeAb.map_comp, ← comp]
-      rfl
+            (ellAdicPull n (freeAb.map (baseChangeFromValRing hR Y)) y)) =
+          pullToA (ellAdicPull n (freeAb.map (mapOnTests (μ i))) y) :=
+      ellAdicCohom_map_galoisAction_ellAdicPull hR hg (u i) (e i) (h_σ_alg i) rfl y
     exact (Finset.sum_congr rfl fun i _ ↦
       (congrArg (m i • ·) (h_term i)).trans (map_zsmul pullToA ..).symm).trans <|
       (map_sum pullToA ..).symm.trans <| (congrArg pullToA h_sum).trans (map_zero pullToA)
@@ -261,27 +331,11 @@ lemma congruence_relation [IsProper W.hom] {g : Γ} (hg : IsFrob A (p ^ f) g) {I
   have h_char (B : CommRingCat) (x : U₀.toFunctor.obj B) : (p : B) = 0 := by
     simpa using x.property p hp
   -- restriction to `U₀` is injective by proper base change
-  have h_res : IsCohomEquiv (locConstCoeff ⟨ZMod ℓ⟩) (freeAb.map (mapOnTests U₀.ι)) := by
-    have h_max : (IsLocalRing.maximalIdeal A : Set A) = {a : A | A.valuation a < 1} :=
-      Set.ext A.valuation_lt_one_iff
-    unfold U₀ specialFibre
-    rw [← h_max]
-    exact ((isProperOver_pointsToBase _).baseChange _).proper_base_change hℓ
-  refine h_res.bijective_ellAdicPull.injective ?_
+  refine (isCohomEquiv_specialFibre hℓ).bijective_ellAdicPull.injective ?_
   -- `F i` is `μ i` after the Frobenius of exponent `p ^ (e i * f)` on `U₀`, which acts trivially
   let F (i : I) : U₀.toFunctor ⟶ geomPoints R A Y := frobEnd h_char (e i * f) ≫ U₀.ι ≫ μ i
   trans ellAdicPull n (∑ i, m i • freeAb.map (mapOnTests (F i))) y
-  · let pullU := ellAdicPull (ℓ := ℓ) n (freeAb.map (mapOnTests U₀.ι))
-    rw [map_sum pullU, map_sum (ellAdicPull n), LinearMap.sum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_zsmul pullU, map_zsmul (ellAdicPull n), LinearMap.smul_apply]
-    refine congrArg (m i • ·) ?_
-    have hF : freeAb.map (mapOnTests (F i)) =
-        freeAb.map (mapOnTests (frobEnd h_char (e i * f))) ≫
-          freeAb.map (mapOnTests U₀.ι) ≫ freeAb.map (mapOnTests (μ i)) := by
-      dsimp only [F, mapOnTests]
-      rw [Functor.whiskerLeft_comp, Functor.whiskerLeft_comp, freeAb.map_comp, freeAb.map_comp]
-    rw [hF, ← comp, ← comp, ellAdicPull_frobEnd, one_apply_eq_self]
+  · exact ellAdicPull_specialFibre_sum_eq m (fun i ↦ e i * f) h_char μ (fun _ ↦ rfl) y
   · -- the sum vanishes on the locus where the points `F i x` cancel; it is enough that this locus
     -- is dense
     have h_dense : IsCohomDense (locConstCoeff ⟨ZMod ℓ⟩)
