@@ -460,34 +460,34 @@ private lemma sub_smul_eq_dotProduct_smul {V : Type} [FinComplexSpace V]
   simpa [hGY, ← hQ, smul_comm (w _), ← map_sum, ← smul_sum, smul_smul (ξ _),
     ← dotProduct.eq_1, ← pi_eq_sum_univ', ← sum_smul] using h_sum
 
-/-- Given a `G`-equivariant real-linear equivalence `Q : (E ⊗ ℝ)ⁿ ≃L[ℝ] V`, a nonzero
-`G`-eigenvector `Q Y` with eigenvalue `c v₀`, and a linear form `ξ : V →ₗ[ℂ] ℂ` such that
-`G (star β) - x.baseHom β` acts as `v ↦ ξ v • Q Y`, there is a complex reflection matrix `ℓ` for
-which `Q` is a period map. -/
-private lemma exists_isPeriodMap_and_isReflection_of_signature_vec {V : Type} [FinComplexSpace V]
+/-- From the signature condition `X.signature` on a Lie chart of `x.groupScheme`, extract a vector
+`Y` with `Q Y ≠ 0` that is a `G`-eigenvector with eigenvalue `c v₀`, together with a `ℂ`-linear
+form `ξ` such that `G (cmEmbedding (star D.β)) v - x.baseHom D.β • v = ξ v • Q Y`. -/
+private lemma exists_signature_vec_and_form
     (hρ : ∀ c : 𝓞 E, x.baseHom c = Φ v₀ c.val)
-    (G : (InfinitePlace E → ℂ) →ₗ[ℝ] V →L[ℂ] V) (Q : RealVectors E D.Index ≃L[ℝ] V)
-    (hQ : ∀ (c : InfinitePlace E → ℂ) (w : RealVectors E D.Index), Q (c • w) = G c (Q w))
-    (Y : RealVectors E D.Index) (hY : Q Y ≠ 0)
-    (hGY : ∀ c : InfinitePlace E → ℂ, G c (Q Y) = c v₀ • Q Y)
-    (ξ : V →ₗ[ℂ] ℂ)
-    (hξ : ∀ v : V, G (cmEmbedding (star D.β)) v - x.baseHom D.β • v = ξ v • Q Y) :
-    ∃ ℓ : Matrix D.Index D.Index ℂ, IsPeriodMap ℓ Q ∧ IsReflection ℓ := by
-  have hβ : (Φ v₀ D.β.val).im ≠ 0 := by simpa [conj_eq_iff_im] using D.emb_star_beta_ne
-  let η (j : D.Index) : ℂ := ξ (Q (Pi.single j 1))
-  have h_rank (w : RealVectors E D.Index) :
-      G (cmEmbedding (star D.β)) (Q w) - x.baseHom D.β • Q w = (η ⬝ᵥ (w · v₀)) • Q Y :=
-    sub_smul_eq_dotProduct_smul G Q hQ Y hGY ξ hξ w
-  -- the reflection fixes the line of `Y · v₀`; its linear form is a multiple of `η`
-  let η' : D.Index → ℂ := (Complex.I / (Φ v₀ D.β.val).im : ℂ) • η
-  have h_two : η' ⬝ᵥ (Y · v₀) = 2 := by
-    -- `h_rank` at `Y` gives `η ⬝ᵥ (Y · v₀) = conj Φ(β) - Φ(β) = -2 * I * Im Φ(β)`
-    have h_Y : Φ v₀ (star D.β.val) - Φ v₀ D.β.val = η ⬝ᵥ (Y · v₀) := by
-      simpa [smul_left_inj, hGY, hρ, hY, ← sub_smul] using h_rank Y
-    simp [η', ← h_Y, Complex.ext_iff, ← two_mul, field]
-  have h_per : IsPeriodMap (vecMulVec (Y · v₀) η' - 1) Q :=
-    isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq hρ G Q hQ Y hGY hβ η h_rank
-  exact ⟨vecMulVec (Y · v₀) η' - 1, h_per, (Y · v₀), η', h_two, rfl⟩
+    (u : Uniformisation x.groupScheme (Fin (abelianDim E D.Index) → ℂ))
+    (d : Module.Basis (Module.Free.ChooseBasisIndex ℤ (𝓞 E)) ℝ (InfinitePlace E → ℂ))
+    (hd : ∀ i : Module.Free.ChooseBasisIndex ℤ (𝓞 E), d i = cmEmbedding (basis E i).val)
+    (G : (InfinitePlace E → ℂ) →ₗ[ℝ]
+      (Fin (abelianDim E D.Index) → ℂ) →L[ℂ] Fin (abelianDim E D.Index) → ℂ)
+    (hG : ∀ (c : 𝓞 E) (z : Fin (abelianDim E D.Index) → ℂ),
+      u.expMap (G (cmEmbedding c) z) = c • u.expMap z)
+    (Q : RealVectors E D.Index ≃L[ℝ] Fin (abelianDim E D.Index) → ℂ) :
+    ∃ (Y : RealVectors E D.Index) (ξ : (Fin (abelianDim E D.Index) → ℂ) →ₗ[ℂ] ℂ),
+      Q Y ≠ 0 ∧
+      (∀ c : InfinitePlace E → ℂ, G c (Q Y) = c v₀ • Q Y) ∧
+      ∀ v : Fin (abelianDim E D.Index) → ℂ,
+        G (cmEmbedding (star D.β)) v - x.baseHom D.β • v = ξ v • Q Y := by
+  -- a Lie chart of `x.groupScheme` in which the signature condition `h_rk` holds
+  obtain ⟨U, z_chart, m_chart, h_jac, h_rk⟩ := X.signature 0 x
+  -- the signature condition: `Q Y ≠ 0` is an eigenvector of `G` on `𝓞 E` (`hY_eigen`), and
+  -- `G (star β) w - Φ(β) • w = ξ w • Q Y` for a linear form `ξ` on `V` (`hξ`); here `β = D.β`
+  obtain ⟨Y, hY, hY_eigen, ξ, hξ⟩ := Q.surjective.exists.mp
+    ((u.hasSignature_iff hG h_jac x.isGroupBaseChange (by simp) (ρ := x.baseHom)).mp h_rk)
+  have hGY (c : InfinitePlace E → ℂ) : G c (Q Y) = c v₀ • Q Y := by
+    rw [← d.sum_repr c]
+    simp [sum_smul, mul_smul, hd, hY_eigen, hρ]
+  exact ⟨Y, ξ, hY, hGY, fun v ↦ by simpa using hξ v⟩
 
 /-- Using the signature condition `X.signature` on a Lie chart of `x.groupScheme`, any
 `G`-equivariant real-linear equivalence `Q : (E ⊗ ℝ)ⁿ ≃L[ℝ] ℂ^d` is a period map for some complex
@@ -504,17 +504,22 @@ private lemma exists_isPeriodMap_and_isReflection
     (Q : RealVectors E D.Index ≃L[ℝ] Fin (abelianDim E D.Index) → ℂ)
     (hQ : ∀ (c : InfinitePlace E → ℂ) (w : RealVectors E D.Index), Q (c • w) = G c (Q w)) :
     ∃ ℓ : Matrix D.Index D.Index ℂ, IsPeriodMap ℓ Q ∧ IsReflection ℓ := by
-  -- a Lie chart of `x.groupScheme` in which the signature condition `h_rk` holds
-  obtain ⟨U, z_chart, m_chart, h_jac, h_rk⟩ := X.signature 0 x
-  -- the signature condition: `Q Y ≠ 0` is an eigenvector of `G` on `𝓞 E` (`hY_eigen`), and
-  -- `G (star β) w - Φ(β) • w = ξ w • Q Y` for a linear form `ξ` on `V` (`hξ`); here `β = D.β`
-  obtain ⟨Y, hY, hY_eigen, ξ, hξ⟩ := Q.surjective.exists.mp
-    ((u.hasSignature_iff hG h_jac x.isGroupBaseChange (by simp) (ρ := x.baseHom)).mp h_rk)
-  have hGY (c : InfinitePlace E → ℂ) : G c (Q Y) = c v₀ • Q Y := by
-    rw [← d.sum_repr c]
-    simp [sum_smul, mul_smul, hd, hY_eigen, hρ]
-  exact exists_isPeriodMap_and_isReflection_of_signature_vec hρ G Q hQ Y hY hGY ξ
-    (fun v ↦ by simpa using hξ v)
+  have hβ : (Φ v₀ D.β.val).im ≠ 0 := by simpa [conj_eq_iff_im] using D.emb_star_beta_ne
+  obtain ⟨Y, ξ, hY, hGY, hξ⟩ := exists_signature_vec_and_form hρ u d hd G hG Q
+  let η (j : D.Index) : ℂ := ξ (Q (Pi.single j 1))
+  have h_rank (w : RealVectors E D.Index) :
+      G (cmEmbedding (star D.β)) (Q w) - x.baseHom D.β • Q w = (η ⬝ᵥ (w · v₀)) • Q Y :=
+    sub_smul_eq_dotProduct_smul G Q hQ Y hGY ξ hξ w
+  -- the reflection fixes the line of `Y · v₀`; its linear form is a multiple of `η`
+  let η' : D.Index → ℂ := (Complex.I / (Φ v₀ D.β.val).im : ℂ) • η
+  have h_two : η' ⬝ᵥ (Y · v₀) = 2 := by
+    -- `h_rank` at `Y` gives `η ⬝ᵥ (Y · v₀) = conj Φ(β) - Φ(β) = -2 * I * Im Φ(β)`
+    have h_Y : Φ v₀ (star D.β.val) - Φ v₀ D.β.val = η ⬝ᵥ (Y · v₀) := by
+      simpa [smul_left_inj, hGY, hρ, hY, ← sub_smul] using h_rank Y
+    simp [η', ← h_Y, Complex.ext_iff, ← two_mul, field]
+  have h_per : IsPeriodMap (vecMulVec (Y · v₀) η' - 1) Q :=
+    isPeriodMap_vecMulVec_sub_one_of_sub_smul_eq hρ G Q hQ Y hGY hβ η h_rank
+  exact ⟨vecMulVec (Y · v₀) η' - 1, h_per, (Y · v₀), η', h_two, rfl⟩
 
 /-- Let `x` be an object over `ℂ` whose structure map on `𝓞 E` is `Φ v₀` (`hρ`), with full
 structure `e`. Then there are an adelic frame `g`, a complex matrix `ℓ` and a dimension `d` such
