@@ -287,29 +287,36 @@ private lemma embedH_mul_dualCols_add_isotropicCols_mul (h : U (1 : Matrix 𝔰.
   simp [coe_embedH, actOnCols, Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul,
     Matrix.sub_mul, inclMatrix_gram_eq_zero, inclMatrix_gram_mul_eq_zero]
 
+/-- Integrating `K` over the last vector `-z + freeCols *ᵥ v` with the first `ϱ` columns fixed
+as `Y`. -/
+private abbrev lastIntegral (K : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ → ℝ≥0∞)
+    (Y : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ) : ℝ≥0∞ :=
+  ∫⁻ v : Fin 𝔰.ϱ ⊕ 𝔰.κ → ℂ, K (joinCol (splitLast 𝔰.ϱ) (Y, -Pi.single 𝔰.z 1 + 𝔰.freeCols *ᵥ v))
+
+/-- The dual tuple formed from the first `ϱ` columns `Y` and the standard last vector with
+isotropic component `p.1` and definite norm squared `1 + p.2`. -/
+private abbrev dualTuple (Y : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ) (p : (Fin 𝔰.ϱ → ℂ) × ℝ) :
+    Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ :=
+  joinCol (splitLast 𝔰.ϱ) (Y, -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ p.1 +
+    𝔰.definiteCols *ᵥ √(1 + p.2) • Pi.single 𝔰.k₀ 1)
+
 /-- With the first `ϱ` vectors fixed as `u * (dualCols + isotropicCols * A)`, integrating over
 the last vector `-z + freeCols *ᵥ v` introduces `sphereMass k (1 + r)` and the `U(κ)` integral
 over `u * embedH h`, since `embedH h` fixes the first `ϱ` vectors. -/
 private lemma lintegral_joinCol_unipotentOf_mul_eq
     {K : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ → ℝ≥0∞} (hK : Measurable K)
     (A : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℂ) (q : 𝔰.UnipotentParams) :
-    ∫⁻ v : Fin 𝔰.ϱ ⊕ 𝔰.κ → ℂ,
-        K (joinCol (splitLast 𝔰.ϱ)
-          ((unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * A),
-            -Pi.single 𝔰.z 1 + 𝔰.freeCols *ᵥ v)) =
+    lastIntegral K ((unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * A)) =
       ∫⁻ p : (Fin 𝔰.ϱ → ℂ) × ℝ, sphereMass 𝔰.k (1 + p.2) *
         ∫⁻ h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ),
           K ((unipotentOf q * embedH h).val.val *
-            joinCol (splitLast 𝔰.ϱ)
-              (𝔰.dualCols + 𝔰.isotropicCols * A,
-                -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ p.1 +
-                  𝔰.definiteCols *ᵥ √(1 + p.2) • Pi.single 𝔰.k₀ 1)) := by
+            dualTuple (𝔰.dualCols + 𝔰.isotropicCols * A) p) := by
   have h_first (h : U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
       (unipotentOf q * embedH h).val.val * (𝔰.dualCols + 𝔰.isotropicCols * A) =
         (unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * A) := by
     rw [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc,
       embedH_mul_dualCols_add_isotropicCols_mul]
-  simp only [mul_joinCol, h_first]
+  simp only [lastIntegral, dualTuple, mul_joinCol, h_first]
   exact lintegral_neg_single_add_freeCols_mulVec_eq (K := fun v : 𝔰.BesselIndex → ℂ ↦
     K (joinCol (splitLast 𝔰.ϱ)
       ((unipotentOf q).val.val * (𝔰.dualCols + 𝔰.isotropicCols * A), v))) (by fun_prop) q
@@ -331,24 +338,19 @@ theorem lintegral_eq_lintegral_sphereMass_mul_dualFrameOfGram
   -- of `s`, and then the last vector.
   let firstCols (t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ) : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ :=
     𝔰.dualCols + 𝔰.isotropicCols * ((2⁻¹ : ℂ) • hermOfReal t)
-  let lastIntegral (Y : Matrix 𝔰.BesselIndex (Fin 𝔰.ϱ) ℂ) : ℝ≥0∞ :=
-    ∫⁻ v : Fin 𝔰.ϱ ⊕ 𝔰.κ → ℂ, K (joinCol (splitLast 𝔰.ϱ) (Y, -Pi.single 𝔰.z 1 + 𝔰.freeCols *ᵥ v))
-  let tuple (p : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ × (Fin 𝔰.ϱ → ℂ) × ℝ) :
-      Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) ℂ :=
-    joinCol (splitLast 𝔰.ϱ) (firstCols p.1, -Pi.single 𝔰.z 1 + 𝔰.isotropicCols *ᵥ p.2.1 +
-      𝔰.definiteCols *ᵥ √(1 + p.2.2) • Pi.single 𝔰.k₀ 1)
   let movedIntegrand (p : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ × (Fin 𝔰.ϱ → ℂ) × ℝ) (s : 𝔰.G₁) : ℝ≥0∞ :=
-    K (s.val.val * tuple p)
+    K (s.val.val * dualTuple (firstCols p.1) p.2)
   -- The measure preserving `φ` gives `t` by its upper left block, the rest of the last column of
   -- `hermOfReal t` and its corner.
   obtain ⟨φ, φ_vol, φ_apply⟩ := exists_measurePreserving_hermCorner (splitLast 𝔰.ϱ)
   calc
-    _ = ∫⁻ p : Matrix (Fin 𝔰.ϱ ⊕ 𝔰.κ) (Fin 𝔰.ϱ) ℂ, lastIntegral (𝔰.dualCols + 𝔰.freeCols * p) := by
+    _ = ∫⁻ p : Matrix (Fin 𝔰.ϱ ⊕ 𝔰.κ) (Fin 𝔰.ϱ) ℂ,
+          lastIntegral K (𝔰.dualCols + 𝔰.freeCols * p) := by
       rw [← (measurePreserving_joinCol (splitLast 𝔰.ϱ)).lintegral_comp (by fun_prop),
         volume_eq_prod, lintegral_prod _ (by fun_prop)]
       simp only [lastIntegral, dualFrame_add_freeCols_mul_joinCol]
     _ = (2 ^ 𝔰.ϱ)⁻¹ * ∫⁻ t : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ, ∫⁻ q : 𝔰.UnipotentParams,
-          lastIntegral ((unipotentOf q).val.val * firstCols t) :=
+          lastIntegral K ((unipotentOf q).val.val * firstCols t) :=
       lintegral_eq_unipotent_coords (by fun_prop)
     _ = ∫⁻ p : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) ℝ × (Fin 𝔰.ϱ → ℂ) × ℝ,
           (2 ^ 𝔰.ϱ)⁻¹ * sphereMass 𝔰.k (1 + p.2.2) *
@@ -364,8 +366,8 @@ theorem lintegral_eq_lintegral_sphereMass_mul_dualFrameOfGram
     _ = _ := by
       rw [← φ_vol.lintegral_comp (by fun_prop)]
       refine lintegral_congr fun t ↦ ?_
-      have h_tuple : tuple (φ t) = dualFrameOfGram (hermOfReal t) := by
-        simp [φ_apply, tuple, firstCols, dualFrameOfGram, re_hermOfReal_apply_self,
+      have h_tuple : dualTuple (firstCols (φ t).1) (φ t).2 = dualFrameOfGram (hermOfReal t) := by
+        simp [φ_apply, dualTuple, firstCols, dualFrameOfGram, re_hermOfReal_apply_self,
           submatrix_hermOfReal t (castSucc_injective _), splitLast, Function.comp_def]
       simp only [movedIntegrand, h_tuple]
       simp [φ_apply, re_hermOfReal_apply_self, splitLast]
