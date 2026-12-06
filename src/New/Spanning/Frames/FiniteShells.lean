@@ -188,6 +188,31 @@ theorem two_pow_clog_le_two_mul {N : ℕ} (hN : N ≠ 0) : 2 ^ Nat.clog 2 N ≤ 
     rw [← Nat.succ_pred_eq_of_pos (Nat.clog_pos one_lt_two h_one), pow_succ']
     omega
 
+/-- If `idealZeta P.integers m ≤ 2`, then there is a finite set `S` of ideals of `P.integers` with
+nonzero quotient cardinality such that `#S ≤ 2 * (2 ^ t) ^ m` and an ideal `J` belongs to `S` if
+and only if `J.val.cardQuot ≤ 2 ^ t`. -/
+private lemma exists_finset_ideal_cardQuot_le (h_zeta_two : idealZeta P.integers m ≤ 2) (t : ℕ) :
+    ∃ S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0},
+      (#S : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ m ∧
+      ∀ J : {J : Ideal P.integers // J.cardQuot ≠ 0}, J ∈ S ↔ J.val.cardQuot ≤ 2 ^ t := by
+  classical
+  have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
+  obtain ⟨h_finite, h_card⟩ :
+      ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
+          ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,
+        (#h_finite.toFinset : ℝ≥0∞) ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m :=
+    ENNReal.finset_card_const_le_le_of_tsum_le ofNat_ne_top h_zeta_two h_ne_zero
+  let S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0} :=
+    {J ∈ h_finite.toFinset | J.val.cardQuot ≤ 2 ^ t}
+  refine ⟨S, ?_, fun J ↦ ?_⟩
+  · calc (#S : ℝ≥0∞) ≤ #h_finite.toFinset := Nat.cast_le.2 (card_filter_le _ _)
+      _ ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m := h_card
+      _ = 2 * (2 ^ t) ^ m := by rw [div_eq_mul_inv, ← ENNReal.inv_pow, inv_inv]
+  · refine ⟨fun hJ ↦ (mem_filter.1 hJ).2, fun h_le ↦ mem_filter.2 ⟨?_, h_le⟩⟩
+    rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
+    gcongr
+    exact_mod_cast h_le
+
 variable [h : IsLargeLatticeData F]
 
 /-- Let `F` be a large lattice datum and `Γ` a gauge. Then the dyadic shell `F.dyadicShell t` lies
@@ -202,37 +227,22 @@ private theorem exists_cover_dyadicShell (t : ℕ) (Γ : Gauge F) :
   -- Take one gauge `G J` for each of the finitely many ideals of index at most `2 ^ t`.
   obtain ⟨h_zeta, hm : m < 9 * 𝔰.n, -⟩ := h.zeta_le_and_le_card
   -- As `idealZeta P.integers m ≤ 2`, at most `2 (2 ^ t) ^ m` ideals have index at most `2 ^ t`.
-  have h_zeta_two : idealZeta P.integers m ≤ 2 := le_two_of_pow_le_ofReal h_zeta
-  have h_ne_zero : ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≠ 0 := by simp
-  obtain ⟨h_finite, h_card⟩ :
-      ∃ h_finite : {J : {J : Ideal P.integers // J.cardQuot ≠ 0} |
-          ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m ≤ (J.val.cardQuot : ℝ≥0∞)⁻¹ ^ m}.Finite,
-        (#h_finite.toFinset : ℝ≥0∞) ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m :=
-    ENNReal.finset_card_const_le_le_of_tsum_le ofNat_ne_top h_zeta_two h_ne_zero
+  obtain ⟨S, hS_card, hS_mem⟩ :=
+    exists_finset_ideal_cardQuot_le (le_two_of_pow_le_ofReal h_zeta) t
   have h_gauge (J : {J : Ideal P.integers // J.cardQuot ≠ 0}) :
       ∃ Γ' : Gauge F, F.idealShell J.val ⊆ Γ'.positionsOfSize ∧
         Γ'.loss ≤ Γ.loss * J.val.cardQuot ^ 2 :=
     exists_gauge_idealShell_subset Γ J.prop
   choose G hG_subset hG_scale using h_gauge
-  let S : Finset {J : Ideal P.integers // J.cardQuot ≠ 0} :=
-    {J ∈ h_finite.toFinset | J.val.cardQuot ≤ 2 ^ t}
-  have hS_card : (#S : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ m :=
-    calc (#S : ℝ≥0∞) ≤ #h_finite.toFinset := Nat.cast_le.2 (card_filter_le _ _)
-      _ ≤ 2 / ((2 : ℝ≥0∞) ^ t)⁻¹ ^ m := h_card
-      _ = 2 * (2 ^ t) ^ m := by rw [div_eq_mul_inv, ← ENNReal.inv_pow, inv_inv]
   have hS_cover : F.dyadicShell t ⊆ ⋃ Γ' ∈ S.image G, Γ'.positionsOfSize := by
     intro x hx
     obtain ⟨J, ⟨hJ, rfl⟩, hxJ⟩ := Set.mem_iUnion₂.1 hx
-    have h_le : J.cardQuot ≤ 2 ^ Nat.clog 2 J.cardQuot := Nat.le_pow_clog one_lt_two _
-    have h_mem : (⟨J, hJ⟩ : {J : Ideal P.integers // J.cardQuot ≠ 0}) ∈ h_finite.toFinset := by
-      rw [Set.Finite.mem_toFinset, Set.mem_ofPred_eq]
-      gcongr
-      exact_mod_cast h_le
-    exact Set.mem_biUnion (mem_image_of_mem G (mem_filter.2 ⟨h_mem, h_le⟩))
+    exact Set.mem_biUnion
+      (mem_image_of_mem G ((hS_mem ⟨J, hJ⟩).2 (Nat.le_pow_clog one_lt_two _)))
       (hG_subset ⟨J, hJ⟩ hxJ)
   have hS_scale (Γ' : Gauge F) (hΓ' : Γ' ∈ S.image G) : Γ'.loss ≤ Γ.loss * (2 ^ t) ^ 2 := by
     obtain ⟨J, hJ, rfl⟩ := mem_image.1 hΓ'
-    have h_le : (J.val.cardQuot : ℝ≥0∞) ≤ 2 ^ t := by exact_mod_cast (mem_filter.1 hJ).2
+    have h_le : (J.val.cardQuot : ℝ≥0∞) ≤ 2 ^ t := by exact_mod_cast (hS_mem J).1 hJ
     grw [hG_scale J, h_le]
   have h_few : (#(S.image G) : ℝ≥0∞) ≤ 2 * (2 ^ t) ^ (9 * 𝔰.n) := by
     grw [card_image_le, hS_card, pow_le_pow_right₀ h_one_le hm.le]
