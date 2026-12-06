@@ -855,12 +855,17 @@ private lemma hookNumber_smul_stackedDetProdCoords_mem_range (j : D.LiftIndex) (
   change H • stackedDetProdCoords j i Y l ∈ (map A.subtype).range
   simpa [← diagonal_intCast] using h_mem
 
+/-- The total complementary degree `∑ τ, ∑ h ∈ range N, (N - h) * κ τ h` of a weight family `κ`
+below `N`. -/
+private abbrev revWeightDegree {ι : Type} [Fintype ι] (κ : ι → ℕ → ℕ) (N : ℕ) : ℕ :=
+  ∑ τ : ι, ∑ h ∈ range N, (N - h) * κ τ h
+
 /-- For a finite family of weights `κ : ι → ℕ → ℕ` and a bound `N : ℕ`, the hook number of the
 complementary weights `h ↦ κ τ (N - h)` at `N` is at most `(d ^ d) ^ 3`, where
-`d = ∑ τ : ι, ∑ h ∈ range N, (N - h) * κ τ h`. -/
+`d = revWeightDegree κ N`. -/
 private lemma hookNumber_rev_le {ι : Type} [Fintype ι] (κ : ι → ℕ → ℕ) (N : ℕ) :
-    let d : ℕ := ∑ τ : ι, ∑ h ∈ range N, (N - h) * κ τ h
-    hookNumber (fun τ h ↦ κ τ (N - h)) (fun _ ↦ N) ≤ (d ^ d) ^ 3 := by
+    hookNumber (fun τ h ↦ κ τ (N - h)) (fun _ ↦ N) ≤
+      (revWeightDegree κ N ^ revWeightDegree κ N) ^ 3 := by
   -- Count the boxes at each place, reversing the order of summation.
   refine hookNumber_le (sum_mono fun τ ↦ ?_)
   calc
@@ -886,7 +891,7 @@ lemma exists_isHomogeneousOverEntries_smul_stackedDetProdCoords (j : D.LiftIndex
   -- which has at most `d` boxes.
   let N : ℕ := card (FirstFactorIndex j)
   let κ : D.Φ → ℕ → ℕ := (untwistedDescentPair j).colsPlus
-  let d : ℕ := ∑ τ, ∑ h ∈ range N, (N - h) * κ τ h
+  let d : ℕ := revWeightDegree κ N
   let H : ℤ := hookNumber (fun τ h ↦ κ τ (N - h)) fun _ ↦ N
   have h_factor (τ : D.Φ) (h : ℕ) : (N - h) * κ τ h ≤ (10 * D.m + 1) * κ τ h := by
     -- `N - h ≤ 10 m + 1` whenever `κ(h) ≠ 0`.
