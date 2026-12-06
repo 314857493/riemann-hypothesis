@@ -540,9 +540,10 @@ lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {
   have hr_ker : r.ker = pPowMultiples L' m := by
     ext x
     -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`.
-    rw [Period.mem_pPowMultiples_iff_forall_dvd b m x]
-    simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
-      Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
+    have h_ker_iff : x ∈ r.ker ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
+      simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
+        Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
+    rw [h_ker_iff, Period.mem_pPowMultiples_iff_forall_dvd b m x]
   refine ⟨r, hr, hr_ker, r.range_eq_top.mp (eq_top_of_card_eq _ ?_)⟩
   -- `L' / ℓᵐ` and the dual of `V` both have the order of `V`
   have h_card : Nat.card V = (ℓ ^ m) ^ finrank ℤ_[ℓ] L := by
