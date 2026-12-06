@@ -350,6 +350,7 @@ private lemma toGenericPointsEquiv_natural {p n : ℕ} {R : CommRingCat} {E k : 
       genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Z') := by
     apply freeAb.map (toGenericPoints k h_compat Z')
   refine (map_comp _ (τ Y) ξ).symm.trans (.trans ?_ (map_comp (τ W) _ ξ))
+  -- the two composite maps of points agree
   exact congrArg (H.map genericCoeff · n ξ) hom_ext
 
 /-- Let `Y`, `W` be proper over `R`, with `Y` smooth of relative dimension `d` and charted over `Ω`.
