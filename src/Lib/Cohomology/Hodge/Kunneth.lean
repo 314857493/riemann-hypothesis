@@ -130,7 +130,8 @@ private lemma bijective_pointMap_coprod {k : Type} [Field k] (c' c B : HodgeTest
   have hφ_left : l ≫ φ = f :=
     HodgeTest.hom_ext hχ_left fun i ↦ (congrArg φ.snd (semilinearOfBasis_single _ _ i)).trans (hφ _)
   have hφ_right : q ≫ φ = g :=
-    HodgeTest.hom_ext hχ_right fun i ↦ (congrArg φ.snd (semilinearOfBasis_single _ _ i)).trans (hφ _)
+    HodgeTest.hom_ext hχ_right fun i ↦
+      (congrArg φ.snd (semilinearOfBasis_single _ _ i)).trans (hφ _)
   refine ⟨⟨φ⟩, Prod.ext (congrArg ULift.up hφ_left) (congrArg ULift.up hφ_right), ?_⟩
   rintro ⟨ψ⟩ ⟨⟩
   refine congrArg ULift.up (HodgeTest.hom_ext (hχ_unique _ ⟨rfl, rfl⟩) ?_)
