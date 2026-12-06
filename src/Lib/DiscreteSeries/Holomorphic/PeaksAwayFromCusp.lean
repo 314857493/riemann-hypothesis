@@ -71,14 +71,6 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
 
 namespace New.Rows
 
-/-- For an injective `o`, the sum of `x l` over `o l < o k + 1` is the sum over `o l < o k` plus
-`x k`. -/
-lemma sum_filter_lt_add_one {n : Type} [Fintype n] {o : n → ℤ}
-    (o_inj : Injective o) (x : n → ℝ) (k : n) :
-    ∑ l : n with o l < o k + 1, x l = (∑ l : n with o l < o k, x l) + x k := by
-  let : DecidableEq n := Classical.decEq n
-  simp [le_iff_eq_or_lt, o_inj.eq_iff, filter_or, filter_eq', add_comm]
-
 /-- If `v` is isotropic for `J = diag s`, then `M = 1 - t v v^* J` has the Gram matrix
 `Mᴴ J M = J - 2 re t J v v^* J`. -/
 lemma transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {v : n → ℂ}
