@@ -4,6 +4,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 public import Lib.CM.Sigma.Basic
 import Lib.CM.Sigma.ThetaSections
 import Lib.General.Algebra.AdicCompletion
+import Lib.CM.GoodReduction
 
 /-!
 # Doubling formulas for θ and σ and the quartic forms of doubling
@@ -228,9 +229,7 @@ lemma norm_lt_one_of_doublingForms_lt_one {u v : ℂ_[p]} (hu : ‖u‖ ≤ 1) (
   have h_lt : ‖(c ^ 4 - 64) * u ^ 5‖ < 1 := by
     change ‖(((c' ^ 4 - 64) * u' ^ 5 : valRingCp p) : ℂ_[p])‖ < 1
     rw [h_eq]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) x.property).trans_lt h₁)
-    · exact (norm_mul _ _).trans_lt ((mul_le_of_le_one_left (norm_nonneg _) y.property).trans_lt h₀)
+    exact norm_lt_one_of_eq_mul_add_mul x.property y.property rfl h₁ h₀
   rw [norm_mul, h_disc, one_mul, norm_pow] at h_lt
   exact (pow_lt_one_iff_of_nonneg (norm_nonneg u) (by norm_num)).1 h_lt
 
