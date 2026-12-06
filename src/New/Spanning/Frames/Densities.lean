@@ -188,7 +188,8 @@ theorem frameGram_diag_mul {x : T.G} {b : Fin 𝔰.n}
   -- The entry pairs the orbit points of the factors, and both `x` and `x⁻¹` fix the frame vector.
   have h_fix {g : T.G} (hg : g ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
       orbitPoint b g = orbitPoint b (1 : T.G) := by
-    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans orbitPoint_one.symm
+    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans
+      orbitPoint_one.symm
   have entry (g k : T.G) := frameGram_eq_form_orbitPoint (σ := g) (τ := k) (b := b)
   constructor
   · have hxy := entry x y⁻¹
