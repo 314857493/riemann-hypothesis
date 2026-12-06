@@ -180,6 +180,14 @@ lemma CuspFrame.isIsotropicFrame {V : Space E n s} {x : G E s} {δ : ℝ}
   ⟨V.isHermitian_J, V.isUnit_J, A.isotropic, A.orthogonal, A.spans⟩
 end
 
+/-- The product over the infinite places of `E` of the operator norms of a real point `g`. -/
+private abbrev archOpNorm (g : GInf E s) : ℝ :=
+  ∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖
+
+/-- The exponent `4 * Core.numInfPlaces E * card n ^ 2` of the height bound for kernel sums. -/
+private abbrev heightExp (E n : Type) [Field E] [CMType E] [Fintype n] : ℕ :=
+  4 * Core.numInfPlaces E * card n ^ 2
+
 /-- If `k` has decay of order `B`, that is, `‖k g‖ ‖g‖ ^ B ≤ C` for the product `‖g‖` of the
 operator norms at the infinite places, then `|k ⊗ φ|` is at most `C` times the majorant
 `|φ(y_f)| / ‖y_∞‖ ^ B` of exponent `B`. -/
@@ -187,10 +195,10 @@ lemma norm_mul_le_majorant {B : ℕ} {k : GInf E s → ℂ} {C : ℝ}
     (hC : ∀ g : GInf E s,
       ‖k g‖ * (∏ w : InfinitePlace E, ‖((g w : GL n ℂ) : Matrix n n ℂ)‖) ^ B ≤ C)
     (φ : Gf E n → ℂ) (y : G E s) : ‖k y.1 * φ y.2‖ ≤ C * majorant φ B y := by
-  set N : ℝ := ∏ w : InfinitePlace E, ‖((y.1 w : GL n ℂ) : Matrix n n ℂ)‖
-  have hN : 1 ≤ N := (le_prod_opNorm y.1).1
-  have h_decay : ‖k y.1‖ ≤ C * (N ^ B)⁻¹ := (le_mul_inv_iff₀ (by positivity)).2 (hC y.1)
-  calc ‖k y.1 * φ y.2‖ ≤ C * (N ^ B)⁻¹ * ‖φ y.2‖ := by rw [norm_mul]; gcongr
+  have hN : 1 ≤ archOpNorm y.1 := (le_prod_opNorm y.1).1
+  have h_decay : ‖k y.1‖ ≤ C * (archOpNorm y.1 ^ B)⁻¹ :=
+    (le_mul_inv_iff₀ (by positivity)).2 (hC y.1)
+  calc ‖k y.1 * φ y.2‖ ≤ C * (archOpNorm y.1 ^ B)⁻¹ * ‖φ y.2‖ := by rw [norm_mul]; gcongr
     _ = C * majorant φ B y := by rw [majorant]; ring
 
 /-- Let `‖y_∞‖` be the product of the operator norms of `y` at the infinite places. If
@@ -201,13 +209,12 @@ lemma majorant_le_pow_mul {B : ℕ} {φ : Gf E n → ℂ} {A j : ℕ} (hB : A + 
     majorant φ B y ≤ r ^ j * majorant φ A y := by
   by_cases hφ : φ y.2 = 0
   · simp [majorant, hφ]
-  set N : ℝ := ∏ w : InfinitePlace E, ‖((y.1 w : GL n ℂ) : Matrix n n ℂ)‖
-  have hN : 1 ≤ N := (le_prod_opNorm y.1).1
-  have h_gain : (N ^ B)⁻¹ ≤ r ^ j * (N ^ A)⁻¹ :=
-    calc (N ^ B)⁻¹ ≤ (r * N) ^ j * (N ^ (A + j))⁻¹ :=
+  have hN : 1 ≤ archOpNorm y.1 := (le_prod_opNorm y.1).1
+  have h_gain : (archOpNorm y.1 ^ B)⁻¹ ≤ r ^ j * (archOpNorm y.1 ^ A)⁻¹ :=
+    calc (archOpNorm y.1 ^ B)⁻¹ ≤ (r * archOpNorm y.1) ^ j * (archOpNorm y.1 ^ (A + j))⁻¹ :=
           (inv_anti₀ (by positivity) (pow_le_pow_right₀ hN hB)).trans
             (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (hr hφ)))
-      _ = r ^ j * (N ^ A)⁻¹ := by field_simp; ring
+      _ = r ^ j * (archOpNorm y.1 ^ A)⁻¹ := by field_simp; ring
   simpa [majorant, mul_left_comm] using mul_le_mul_of_nonneg_left h_gain (norm_nonneg (φ y.2))
 
 
@@ -230,7 +237,6 @@ theorem exists_tsum_enorm_kernelTerm_le {B : ℕ} {k : GInf E s → ℂ} {j : �
   obtain ⟨C, hC⟩ := hk
   obtain ⟨D, hD, h_crude⟩ := V.exists_tsum_majorant_le φ
   have hC_nonneg : 0 ≤ C := le_trans (by positivity) (hC 1)
-  set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
   refine ⟨C * D, mul_nonneg hC_nonneg hD, fun Z g x r _ h_large ↦ ?_⟩
   have h_term (γ : U V.J) : ‖V.kernelTerm k φ (Z.indicator 1) g γ x‖ ≤
       C * r ^ j * majorant φ (8 * card n ^ 2 + 1) (g⁻¹ * V.ratEmbed γ * x) := by
@@ -247,9 +253,9 @@ theorem exists_tsum_enorm_kernelTerm_le {B : ℕ} {k : GInf E s → ℂ} {j : �
           ENNReal.ofReal (majorant φ (8 * card n ^ 2 + 1) (g⁻¹ * V.ratEmbed γ * x)) := by
         simp only [← ofReal_norm, ← ENNReal.ofReal_mul (show 0 ≤ C * r ^ j by positivity)]
         exact tsum_le_tsum fun γ ↦ ENNReal.ofReal_le_ofReal (h_term γ)
-    _ ≤ .ofReal (C * r ^ j) * .ofReal (D * V.height x ^ d) :=
+    _ ≤ .ofReal (C * r ^ j) * .ofReal (D * V.height x ^ heightExp E n) :=
         ENNReal.tsum_mul_left.trans_le (mul_le_mul_right (h_crude g x) _)
-    _ = .ofReal (C * D * r ^ j * V.height x ^ d) := by
+    _ = .ofReal (C * D * r ^ j * V.height x ^ heightExp E n) := by
         rw [← ENNReal.ofReal_mul (by positivity)]
         ring_nf
 
@@ -349,28 +355,29 @@ theorem exists_tsum_enorm_kernelTerm_le_of_notMem :
         ENNReal.ofReal
           (C * (δ ^ card n * V.height x) ^ (4 * Core.numInfPlaces E * card n ^ 2)) := by
   set f : ℕ := Core.numInfPlaces E
-  set d : ℕ := 4 * f * card n ^ 2
   obtain ⟨C, _, h_bound⟩ :=
     V.exists_tsum_enorm_kernelTerm_le (add_le_of_thirteen_mul_cube_le card_pos hB) φ hk
   obtain ⟨-, h_compact, -⟩ := φ.property
   -- If `⟨y', γ y⟩ ≠ 0` for short lattice vectors, then `x⁻¹ γ x` is large at infinity, provided
   -- that its finite component lies in the support of `φ`.
   obtain ⟨c, _, h_large⟩ := V.exists_one_le_pow_mul_prod_norm h_compact.isCompact
-  refine ⟨C * (c ^ card n) ^ d, by positivity, fun x δ A Z hZ ↦ ?_⟩
+  refine ⟨C * (c ^ card n) ^ heightExp E n, by positivity, fun x δ A Z hZ ↦ ?_⟩
   have hδ : 0 ≤ δ := by
     let j : n := Classical.choice inferInstance
     have hX : 0 ≤ A.lengthX := (norm_nonneg _).trans (A.col_isotropicCols_mem j).2
     exact (mul_nonneg hX (hX.trans A.lengthX_le)).trans A.length_mul_le
   have h_norm (γ : U V.J) (hγ : γ ∈ Z) (hφ : (φ : Gf E n → ℂ) (x⁻¹ * V.ratEmbed γ * x).2 ≠ 0) :
-      1 ≤ (c * δ) ^ f * ∏ w : InfinitePlace E,
-        ‖(((x⁻¹ * V.ratEmbed γ * x).1 w : GL n ℂ) : Matrix n n ℂ)‖ := by
+      1 ≤ (c * δ) ^ f * archOpNorm (x⁻¹ * V.ratEmbed γ * x).1 := by
     obtain ⟨y, y', hX_mem, hY_mem, h_short, hij⟩ :=
       V.exists_lattice_vecs_dotProduct_ne_zero A (hZ γ hγ)
     exact h_large x γ y y' δ hX_mem hY_mem h_short (subset_tsupport _ hφ) hij
   calc ∑' γ : U V.J, ‖V.kernelTerm k φ (Z.indicator 1) x γ x‖ₑ
-      ≤ ENNReal.ofReal (C * ((c * δ) ^ f) ^ (4 * card n ^ 3) * V.height x ^ d) :=
+      ≤ ENNReal.ofReal (C * ((c * δ) ^ f) ^ (4 * card n ^ 3) * V.height x ^ heightExp E n) :=
         h_bound Z x x ((c * δ) ^ f) (by positivity) h_norm
-    _ = ENNReal.ofReal (C * (c ^ card n) ^ d * (δ ^ card n * V.height x) ^ d) := by ring_nf!
+    _ = ENNReal.ofReal
+          (C * (c ^ card n) ^ heightExp E n * (δ ^ card n * V.height x) ^ heightExp E n) := by
+        dsimp only [f, heightExp]
+        ring_nf!
 
 /-- If `k` has decay of order at least `13 (card n)³`, then the sum of the moduli of the values of
 `k ⊗ φ` at `x⁻¹ γ x`, over the rational points `γ` with irreducible characteristic polynomial, is
@@ -379,12 +386,11 @@ theorem exists_tsum_enorm_irreducibleTerm_le :
     ∃ C : ℝ, ∀ x : G E s, ∑' γ : U V.J, ‖V.irreducibleTerm k φ γ x‖ₑ ≤ ENNReal.ofReal C := by
   -- Either the height of `x` is bounded, or `x` is high in a cusp with an isotropic subspace,
   -- which no rational point with irreducible polynomial keeps.
-  set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
   obtain ⟨κ, -, h_cusp⟩ := exists_height_le_or_cuspFrame (s := s) (⊤ : OpenSubgroup (Gf E n))
   obtain ⟨C₀, _, h_low⟩ := V.exists_tsum_enorm_kernelTerm_le_height
     (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ hk
   obtain ⟨C₁, -, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ hk
-  refine ⟨max (C₀ * κ ^ d) (C₁ * κ ^ d), fun x ↦ ?_⟩
+  refine ⟨max (C₀ * κ ^ heightExp E n) (C₁ * κ ^ heightExp E n), fun x ↦ ?_⟩
   have h_height : 0 < V.height x := V.height_pos x
   simp only [irreducibleTerm, polyTerm_eq_kernelTerm_indicator]
   rcases h_cusp V x with _ | ⟨δ, -, h_scale, A, -⟩
@@ -418,13 +424,13 @@ theorem exists_norm_partialKernel_spanStabilizer_le (he : IsCuspKernel B k) {J :
       ‖V.partialKernel k φ {γ : U V.J | γ ∈ spanStabilizer V.J A.isotropicCols ∧
           ((γ : GL n E) : Matrix n n E).charpoly ∈ S} x x‖ ≤
         C * (δ ^ card n * V.height x) ^ (4 * Core.numInfPlaces E * card n ^ 2) := by
-  set d : ℕ := 4 * Core.numInfPlaces E * card n ^ 2
   obtain ⟨C, _, h_bound⟩ := V.exists_tsum_enorm_kernelTerm_le_height
     (eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB) φ he.decay
   -- In a cusp of size `δ`, a bounded continuous function of level `J` that is fixed by `k` and
-  -- invariant under the rational radical is at most `(δ / δ₀) ^ (card n * d)` times its bound.
-  obtain ⟨δ₀, _, h_decay⟩ := exists_norm_le_of_radicalCovered (s := s) he (card n * d)
-  refine ⟨C / δ₀ ^ (card n * d), fun x δ A h_cover S ↦ ?_⟩
+  -- invariant under the rational radical is at most `(δ / δ₀) ^ (card n * heightExp E n)` times
+  -- its bound.
+  obtain ⟨δ₀, _, h_decay⟩ := exists_norm_le_of_radicalCovered (s := s) he (card n * heightExp E n)
+  refine ⟨C / δ₀ ^ (card n * heightExp E n), fun x δ A h_cover S ↦ ?_⟩
   set Z : Set (U V.J) :=
     {γ | γ ∈ spanStabilizer V.J A.isotropicCols ∧ ((γ : GL n E) : Matrix n n E).charpoly ∈ S}
   have hk : Measurable k := he.continuous.measurable
@@ -439,7 +445,7 @@ theorem exists_norm_partialKernel_spanStabilizer_le (he : IsCuspKernel B k) {J :
   -- As a function of `g`, the partial kernel is bounded, of level `J` and fixed by `k`, hence
   -- continuous.
   let F (g : G E s) : ℂ := V.partialKernel k φ Z g x
-  have hF_bound (g : G E s) : ‖F g‖ ≤ C * V.height x ^ d :=
+  have hF_bound (g : G E s) : ‖F g‖ ≤ C * V.height x ^ heightExp E n :=
     norm_tsum_le_of_tsum_enorm_le (by positivity) (h_bound Z g x)
   have hF_level : HasLevel F J := V.hasLevel_partialKernel h_level Z x
   -- Convolution with `k` fixes `F`, since the sums of moduli are bounded.
@@ -450,11 +456,11 @@ theorem exists_norm_partialKernel_spanStabilizer_le (he : IsCuspKernel B k) {J :
     rw [← hF_fix]
     exact continuous_realConv ⟨J, hJ.isOpen⟩ ⟨hF_meas.stronglyMeasurable, _, hF_bound⟩ hF_level
       he.integrable
-  calc ‖F x‖ ≤ (δ / δ₀) ^ (card n * d) * (C * V.height x ^ d) :=
+  calc ‖F x‖ ≤ (δ / δ₀) ^ (card n * heightExp E n) * (C * V.height x ^ heightExp E n) :=
         h_decay J V x δ A.isotropicCols A.ne_zero A.isotropic h_cover F _ hF_cont hF_bound hF_fix
           hF_level
           fun ν hν g ↦ V.partialKernel_ratEmbed_mul φ (h_keeps ν hν) g x
-    _ = C / δ₀ ^ (card n * d) * (δ ^ card n * V.height x) ^ d := by ring
+    _ = C / δ₀ ^ (card n * heightExp E n) * (δ ^ card n * V.height x) ^ heightExp E n := by ring
 
 /-- If `k` is a cusp kernel (a minimal idempotent kernel with decay, an integrable moment and a
 reproducing function of compact support) of order at least `13 (card n)³`, then the sums of
@@ -467,12 +473,12 @@ theorem exists_norm_tsum_polyTerm_le (he : IsCuspKernel B k) :
   classical
   obtain ⟨J, hJ, h_level, -⟩ := TestFunction.exists_isLevel_invariant φ
   obtain ⟨κ, -, h_cusp⟩ := exists_height_le_or_cuspFrame (s := s) ⟨J, hJ.isOpen⟩
-  set d := 4 * Core.numInfPlaces E * card n ^ 2
   have hB_sum := eight_mul_sq_lt_of_thirteen_mul_cube_le card_pos hB
   obtain ⟨C₀, _, h₀⟩ := V.exists_tsum_enorm_kernelTerm_le_height hB_sum φ he.decay
   obtain ⟨C₁, _, h_moves⟩ := V.exists_tsum_enorm_kernelTerm_le_of_notMem hB φ he.decay
   obtain ⟨C₂, h_keeps⟩ := V.exists_norm_partialKernel_spanStabilizer_le hB φ he h_level
-  refine ⟨max (C₀ * κ ^ d) (C₂ * κ ^ d + C₁ * κ ^ d), fun x S ↦ ?_⟩
+  refine ⟨max (C₀ * κ ^ heightExp E n) (C₂ * κ ^ heightExp E n + C₁ * κ ^ heightExp E n),
+    fun x S ↦ ?_⟩
   have := V.height_pos x
   let inS : Set (U V.J) := {γ | ((γ : GL n E) : Matrix n n E).charpoly ∈ S}
   rw [tsum_congr fun γ ↦ V.polyTerm_eq_kernelTerm_indicator k φ S γ x]

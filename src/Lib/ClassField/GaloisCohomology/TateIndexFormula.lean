@@ -420,19 +420,33 @@ variable {K L : Type} [Field K] [Field L] [Algebra K L] [IsGalois K L]
 
 section GaloisStable
 
-variable (U : Subgroup Lˣ) (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U)
+variable (U : Subgroup Lˣ)
+
+/-- The preimage `U ∩ Kˣ` of a subgroup `U ≤ Lˣ` in `Kˣ`. -/
+private noncomputable abbrev baseUnits (K : Type) [Field K] [Algebra K L] : Subgroup Kˣ :=
+  U.comap (Units.map (algebraMap K L : K →* L))
+
+variable (hU : ∀ g : Gal(L/K), ∀ y ∈ U, g • y ∈ U)
 
 include hU
+
+/-- The Galois representation on a Galois-stable subgroup `U ≤ Lˣ`, written additively. -/
+private noncomputable abbrev subUnitsRep : Gal(L/K) →* End ℤ (Additive U) :=
+  unitsRep.subrepresentation U.toAddSubgroup.toIntSubmodule hU
 
 /-- The norm of an element of a Galois-stable subgroup `U ≤ Lˣ` is the product of its conjugates,
 so it lies in `U ∩ Kˣ`. -/
 private lemma norm_range_le_comap [FiniteDimensional K L] :
-    ((Units.map (norm K : L →* K)).domRestrict U).range ≤
-      U.comap (Units.map (algebraMap K L : K →* L)) := by
+    ((Units.map (norm K : L →* K)).domRestrict U).range ≤ baseUnits U K := by
   rintro _ ⟨y, rfl⟩
   refine Subgroup.mem_comap.mpr <|
     mem_of_eq_of_mem ?_ (U.prod_mem (t := .univ) fun g _ ↦ hU g _ y.property)
   simp [Units.ext_iff, norm_eq_prod_automorphisms]
+
+/-- The norm on a Galois-stable subgroup `U ≤ Lˣ`, valued in `U ∩ Kˣ`. -/
+private noncomputable abbrev normToBase [FiniteDimensional K L] : U →* baseUnits U K :=
+  ((Units.map (norm K : L →* K)).domRestrict U).codRestrict (baseUnits U K) fun y ↦
+    norm_range_le_comap U hU ⟨y, rfl⟩
 
 /-- For a Galois-stable subgroup `U ≤ Lˣ` and a generator `g` of `Gal(L/K)`, an element of `U` is
 fixed by `g` (hence by the whole Galois group) if and only if it comes from `U ∩ Kˣ`. -/
@@ -440,8 +454,7 @@ private lemma exact_subgroupComap_sub_one {g : Gal(L/K)}
     (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
     Function.Exact
       (subgroupComap (Units.map (algebraMap K L : K →* L)) U).toAdditive.toIntLinearMap
-      ⇑((unitsRep.subrepresentation U.toAddSubgroup.toIntSubmodule hU g :
-        End ℤ (Additive U)) - 1) := by
+      ⇑(subUnitsRep U hU g - 1) := by
   let val (v : Additive U) : L := (((Additive.toMul v : U) : Lˣ) : L)
   refine fun y ↦ sub_eq_zero.trans ⟨fun hy ↦ ?_, ?_⟩
   · -- `y` is fixed by `g`, hence by the whole group, so it comes from `Kˣ`.
@@ -460,29 +473,21 @@ private lemma exact_sub_one_norm [FiniteDimensional K L]
     (hH1 : ∀ z : Lˣ, (∀ g' : Gal(L/K), g' • z / z ∈ U) →
       ∃ x : Kˣ, x.map (algebraMap K L) / z ∈ U)
     {g : Gal(L/K)} (hg : ∀ g' : Gal(L/K), g' ∈ Subgroup.zpowers g) :
-    Function.Exact
-      ⇑((unitsRep.subrepresentation U.toAddSubgroup.toIntSubmodule hU g :
-        End ℤ (Additive U)) - 1)
-      (codRestrict _ (U.comap (Units.map (algebraMap K L : K →* L)))
-        fun y ↦ norm_range_le_comap U hU ⟨y, rfl⟩).toAdditive.toIntLinearMap := by
+    Function.Exact ⇑(subUnitsRep U hU g - 1) (normToBase U hU).toAdditive.toIntLinearMap := by
   have : IsCyclic Gal(L/K) := ⟨⟨g, hg⟩⟩
-  let σ : Gal(L/K) →* End ℤ (Additive U) :=
-    unitsRep.subrepresentation U.toAddSubgroup.toIntSubmodule hU
-  let V : Subgroup Kˣ := U.comap (Units.map (algebraMap K L : K →* L))
-  let N : U →* V := codRestrict _ V fun y ↦ norm_range_le_comap U hU ⟨y, rfl⟩
   let val (v : Additive U) : L := (((Additive.toMul v : U) : Lˣ) : L)
-  change Function.Exact ⇑(σ g - 1) N.toAdditive.toIntLinearMap
   refine .of_comp_of_mem_range ?_ fun y hy ↦ ?_
   · -- `g • w` and `w` have the same norm.
     ext x
-    have h_σ_apply : val (σ g x) = g (val x) := rfl
+    have h_σ_apply : val (subUnitsRep U hU g x) = g (val x) := rfl
     simp only [val] at h_σ_apply
-    simp [N, field, h_σ_apply, norm_eq_of_algEquiv]
+    simp [normToBase, field, h_σ_apply, norm_eq_of_algEquiv]
   · -- By Hilbert 90, `y = z / g z` with `z ∈ Lˣ`. So the class of `z` in `Lˣ / U` is fixed by
     -- `g`, hence by the whole group, and `hH1` gives `x ∈ Kˣ` with `w = x / z ∈ U`; then
     -- `g • w / w = z / g z = y`.
     have h_norm_one : Algebra.norm K (val y) = 1 :=
-      congrArg (fun v : Additive V ↦ (((Additive.toMul v : V) : Kˣ) : K)) hy
+      congrArg (fun v : Additive (baseUnits U K) ↦ (((Additive.toMul v : baseUnits U K) : Kˣ) : K))
+        hy
     obtain ⟨z, hz⟩ : ∃ z : Lˣ, (z : L) / g z = val y :=
       exists_div_of_norm_eq_one hg (x := ((Additive.toMul y : U) : Lˣ)) h_norm_one
     let ρq : Representation ℤ Gal(L/K) (DiscreteUnits L ⧸ U.toAddSubgroup.toIntSubmodule) :=
@@ -495,7 +500,8 @@ private lemma exact_sub_one_norm [FiniteDimensional K L]
       hH1 z fun g' ↦ (Submodule.Quotient.eq _).mp
         ((ρq.mem_invariants_iff_of_forall_mem_zpowers g hg _).mpr fixed_g g')
     refine ⟨.ofMul ⟨_, hx⟩, Subtype.ext (Units.ext ?_)⟩
-    -- With `a` the image of `x`, `(σ g - 1) w` is `g • w / w` in `Lˣ` for `w = a / z`.
+    -- With `a` the image of `x`, `(subUnitsRep U hU g - 1) w` is `g • w / w` in `Lˣ` for
+    -- `w = a / z`.
     let w : Lˣ := x.map (algebraMap K L) / z
     change ((g • w / w : Lˣ) : L) = val y
     rw [← hz]
@@ -521,22 +527,20 @@ lemma tate_index_formula_norm [FiniteDimensional K L] (l : ℕ) (hL : finrank K 
   subst hL hV
   have cyc : IsCyclic Gal(L/K) := isCyclic_of_prime_card (card_aut_eq_finrank K L)
   obtain ⟨g, hg⟩ := IsCyclic.exists_generator (α := Gal(L/K))
-  let σ : Gal(L/K) →* End ℤ (Additive U) :=
-    unitsRep.subrepresentation U.toAddSubgroup.toIntSubmodule hU
-  set V : Subgroup Kˣ := U.comap (map (algebraMap K L : K →* L))
   -- The relative index is the index in `V` of the range of the norm `N : U → V`.
   rw [Subgroup.relIndex, ← domRestrict_range,
     subgroupOf_range_eq_of_le _ (norm_range_le_comap U hU)]
-  let N : U →* V := codRestrict _ V fun y ↦ norm_range_le_comap U hU ⟨y, rfl⟩
-  let j : V →* U := subgroupComap _ U
-  have pow_eq_one : σ g ^ finrank K L = 1 := by simp [← card_aut_eq_finrank, ← map_pow]
+  let j : baseUnits U K →* U := subgroupComap _ U
+  have pow_eq_one : subUnitsRep U hU g ^ finrank K L = 1 := by
+    simp [← card_aut_eq_finrank, ← map_pow]
   have j_inj : Function.Injective j.toAdditive.toIntLinearMap :=
     .restrictPreimage _ (map_injective (algebraMap K L).injective)
-  have norm_incl : N.toAdditive.toIntLinearMap ∘ₗ j.toAdditive.toIntLinearMap = finrank K L :=
+  have norm_incl :
+      (normToBase U hU).toAdditive.toIntLinearMap ∘ₗ j.toAdditive.toIntLinearMap = finrank K L :=
     LinearMap.ext fun _ ↦ Subtype.ext (Units.ext (Algebra.norm_algebraMap _))
-  exact Tate.index_formula N.toAdditive.toIntLinearMap j.toAdditive.toIntLinearMap (σ g) hqV
-    pow_eq_one j_inj (exact_subgroupComap_sub_one U hU hg) (exact_sub_one_norm U hU hH1 hg)
-    norm_incl
+  exact Tate.index_formula (normToBase U hU).toAdditive.toIntLinearMap j.toAdditive.toIntLinearMap
+    (subUnitsRep U hU g) hqV pow_eq_one j_inj (exact_subgroupComap_sub_one U hU hg)
+    (exact_sub_one_norm U hU hH1 hg) norm_incl
 
 end New
 
