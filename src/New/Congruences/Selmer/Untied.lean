@@ -193,8 +193,8 @@ lemma eval₂_shiftedDet {O' : Type} [CommRing O'] (e : O →+* O') (y : O') (A 
   ext i j
   simp [Matrix.one_apply, apply_ite (eval₂ e y)]
 
-/-- Computes the degree-`Fintype.card n` coefficient of `shiftedDet A` as `A.det` by
-splitting `(1 + X) • A - 1` into `X • A + (A - 1)`. -/
+/-- Extracts the leading coefficient `A.det` of `shiftedDet A`, used in
+`gaussVal_tiePolynomial_le` (`New/Congruences/Selmer/Line.lean`). -/
 lemma coeff_shiftedDet_card (A : Matrix n n O) :
     (shiftedDet A).coeff (Fintype.card n) = A.det := by
   have h_split : (1 + X : O[X]) • A.map C - 1 = (X : O[X]) • A.map C + (A - 1).map C := by
