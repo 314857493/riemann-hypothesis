@@ -807,8 +807,45 @@ lemma exists_dualPairing_eq_mul_lastPathPeriod : ∃ c : D.MFoldTwist → ℂˣ,
 
 /-! ### Integrality and size of the values -/
 
+/-- The last-path period pairing `lastPathConjDelta ϑ x v` on the `false` half with `φ` on the
+`true` half. -/
+private abbrev lastPathConjDeltaPeriod (ϑ : D.MFoldTwist) (Ψ : EdgeTuple ϑ → ℂ)
+    (φ : D.gridLevelForms D.m) (x : Gf D.E (D.Y D.m)) (v : D.DualVector) : ℂ :=
+  lastPathPeriod Ψ fun z ↦ z.rec (lastPathConjDelta ϑ x v) φ.val
+
+/-- Pointwise norm bound for the scaled last-path period at `lastPathConjDelta 1 x v` and `φ`:
+for a path datum `Ψ`, `‖σ ε‖ ≤ 1`, `N ≤ exp (D.x ^ 99 * D.b ^ 2)`, and `σ`-conjugates of
+`D.lastPathToAlgForm true φ.val` bounded in `weylNormSq` by `B`, the `σ`-conjugate of
+`D.dualHook * (ε * (N * D.lastPathConjDeltaPeriod 1 Ψ φ x v))` has norm at most
+`exp (D.x ^ 201 * D.b ^ 2) * √B * √(weylNormSq (σ ∘ v))`. -/
+private lemma norm_dualHook_mul_lastPathPeriod_le {Ψ : EdgeTuple 1 → ℂ}
+    (hΨ : IsPathDatum (D.lastPathBound 1) (TwoGridPath.last D.m).edges Ψ) {N : ℕ}
+    (hN_le : (N : ℝ) ≤ exp (D.x ^ 99 * D.b ^ 2)) (σ : ℂ ≃+* ℂ) {ε : ℂ} (hε_le : ‖σ ε‖ ≤ 1)
+    {φ : D.gridLevelForms D.m} {B : ℝ}
+    (hB : ∀ g : Gf D.E (D.LastPathIndex true 0),
+      weylNormSq (σ ∘ (D.lastPathToAlgForm true φ.val).val g) ≤ B)
+    (x : Gf D.E (D.Y D.m)) (v : D.DualVector) :
+    ‖σ (D.dualHook * (ε * (N * D.lastPathConjDeltaPeriod 1 Ψ φ x v)))‖ ≤
+      exp (D.x ^ 201 * D.b ^ 2) * √B * √(weylNormSq (σ ∘ v)) := by
+  have hΞ_le :
+      ‖σ (D.lastPathConjDeltaPeriod 1 Ψ φ x v)‖ ≤
+        exp (D.x ^ 200 * D.b ^ 2) * √(weylNormSq (σ ∘ v)) * √B :=
+    D.norm_lastPathPeriod_le hΨ (fixedByOuterLevels_lastPathConjDelta 1 x v φ) σ
+      (B := fun z ↦ if z then B else weylNormSq (σ ∘ v))
+      (Bool.forall_bool.2 ⟨weylNormSq_lastPathConjDelta_le 1 x v σ, hB⟩)
+  have h_hook : (0 : ℝ) ≤ D.dualHook := mod_cast hookNumber_pos.le
+  calc
+    _ = D.dualHook * ‖σ ε‖ * N * ‖σ (D.lastPathConjDeltaPeriod 1 Ψ φ x v)‖ := by
+        simp [abs_of_nonneg h_hook, mul_assoc]
+    _ ≤ D.dualHook * 1 * exp (D.x ^ 99 * D.b ^ 2) *
+        (exp (D.x ^ 200 * D.b ^ 2) * √(weylNormSq (σ ∘ v)) * √B) := by
+        gcongr
+    _ = D.dualHook * exp (D.x ^ 99 * D.b ^ 2) * exp (D.x ^ 200 * D.b ^ 2) * √B *
+        √(weylNormSq (σ ∘ v)) := by ring
+    _ ≤ _ := by grw [D.dualHook_mul_exp_le]
+
 /-- If the dual pairing of `u` with every `v : D.DualVector` equals
-`D.dualHook * (ε * (N * lastPathPeriod Ψ (fun z ↦ z.rec (lastPathConjDelta 1 x v) φ.val)))`
+`D.dualHook * (ε * (N * D.lastPathConjDeltaPeriod 1 Ψ φ x v))`
 for a path datum `Ψ` with `‖σ ε‖ ≤ 1`, `N ≤ exp (D.x ^ 99 * D.b ^ 2)`, and `σ`-conjugates of
 `lastPathToAlgForm true φ.val` bounded in `weylNormSq` by `B`, then
 `weylNormSq (σ ∘ u) ≤ exp (2 * D.x ^ 201 * D.b ^ 2) * B`. -/
@@ -820,31 +857,13 @@ private lemma weylNormSq_le_of_dualPairing_eq_lastPathPeriod {Ψ : EdgeTuple 1 �
       weylNormSq (σ ∘ (D.lastPathToAlgForm true φ.val).val g) ≤ B)
     (x : Gf D.E (D.Y D.m)) {u : WeylIndex (D.Y D.m) D.columnsY → ℂ}
     (h_pair : ∀ v : D.DualVector, v ⬝ᵥ D.dualPairing.map (↑) *ᵥ u =
-      D.dualHook * (ε * (N *
-        lastPathPeriod Ψ fun z ↦ z.rec (lastPathConjDelta 1 x v) φ.val))) :
+      D.dualHook * (ε * (N * D.lastPathConjDeltaPeriod 1 Ψ φ x v))) :
     weylNormSq (σ ∘ u) ≤ exp (2 * D.x ^ 201 * D.b ^ 2) * B := by
-  have hΞ_le (v : D.DualVector) :
-      ‖σ (lastPathPeriod Ψ fun z ↦ z.rec (lastPathConjDelta 1 x v) φ.val)‖ ≤
-        exp (D.x ^ 200 * D.b ^ 2) * √(weylNormSq (σ ∘ v)) * √B :=
-    D.norm_lastPathPeriod_le hΨ (fixedByOuterLevels_lastPathConjDelta 1 x v φ) σ
-      (B := fun z ↦ if z then B else weylNormSq (σ ∘ v))
-      (Bool.forall_bool.2 ⟨weylNormSq_lastPathConjDelta_le 1 x v σ, hB⟩)
-  have h_hook : (0 : ℝ) ≤ D.dualHook := mod_cast hookNumber_pos.le
   have h_pair_le (v : D.DualVector) :
       ‖σ (v ⬝ᵥ D.dualPairing.map (↑) *ᵥ u)‖ ≤
-        exp (D.x ^ 201 * D.b ^ 2) * √B * √(weylNormSq (σ ∘ v)) :=
-    calc _ = ‖σ (D.dualHook * (ε * (N *
-            lastPathPeriod Ψ fun z ↦ z.rec (lastPathConjDelta 1 x v) φ.val)))‖ := by rw [h_pair]
-      _ = D.dualHook * ‖σ ε‖ * N *
-            ‖σ (lastPathPeriod Ψ fun z ↦ z.rec (lastPathConjDelta 1 x v) φ.val)‖ := by
-          simp [abs_of_nonneg h_hook, mul_assoc]
-      _ ≤ D.dualHook * 1 * exp (D.x ^ 99 * D.b ^ 2) *
-          (exp (D.x ^ 200 * D.b ^ 2) * √(weylNormSq (σ ∘ v)) * √B) := by
-          gcongr
-          exact hΞ_le v
-      _ = D.dualHook * exp (D.x ^ 99 * D.b ^ 2) * exp (D.x ^ 200 * D.b ^ 2) * √B *
-          √(weylNormSq (σ ∘ v)) := by ring
-      _ ≤ _ := by grw [D.dualHook_mul_exp_le]
+        exp (D.x ^ 201 * D.b ^ 2) * √B * √(weylNormSq (σ ∘ v)) := by
+    rw [h_pair v]
+    exact D.norm_dualHook_mul_lastPathPeriod_le hΨ hN_le σ hε_le hB x v
   refine (D.weylNormSq_le_of_dualPairing σ (by positivity) h_pair_le).trans_eq ?_
   rw [mul_pow, sq_sqrt ((weylNormSq_nonneg _).trans (hB 1)), ← exp_natCast_mul, Nat.cast_ofNat,
     ← mul_assoc]
@@ -887,7 +906,7 @@ lemma exists_lowerChain_integral_and_weylNormSq_le : ∃ c : D.MFoldTwist → �
     by_cases hβ0 : β = 0 <;> simp [s, ε, hβ0]
   let Ξ (ϑ : D.MFoldTwist) (φ : D.gridLevelForms D.m) (x : Gf D.E (D.Y D.m))
       (v : D.DualVector) : ℂ :=
-    lastPathPeriod (Ψ ϑ) fun z ↦ z.rec (lastPathConjDelta ϑ x v) φ.val
+    D.lastPathConjDeltaPeriod ϑ (Ψ ϑ) φ x v
   have h_pair (ϑ : D.MFoldTwist) (φ : D.gridLevelForms D.m) (x : Gf D.E (D.Y D.m))
       (v : D.DualVector) :
       v ⬝ᵥ D.dualPairing.map (↑) *ᵥ ((c ϑ / c 1 : ℂ) • D.lowerChain ϑ (s • r φ)).val x =
