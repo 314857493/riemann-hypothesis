@@ -84,6 +84,20 @@ private lemma det_realVecAction (B : Matrix n n E) :
   rw [det_toLin', ← RingHom.mapMatrix_apply, ← cmEmbedding.map_det]
   simp [TauCeti.Algebra.norm_pi]
 
+omit [Field E] [CMBase E] [Fintype n] [DecidableEq n] in
+/-- If an `ℝ`-linear map `F` agrees on a `ℤ`-lattice `Λ` with a `ℤ`-linear endomorphism
+`G = 1 + (-2 : ℤ) • A` of `Λ`, then `F.det ≠ 0`. -/
+private lemma det_ne_zero_of_eq_one_add_neg_two_smul {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {Λ : Submodule ℤ V} [DiscreteTopology Λ]
+    [IsZLattice ℝ Λ] {F : V →ₗ[ℝ] V} {G A : Λ →ₗ[ℤ] Λ} (hG : G = 1 + (-2 : ℤ) • A)
+    (hFG : ∀ y : Λ, F y.val = G y) :
+    F.det ≠ 0 := by
+  let c : Module.Basis (Fin (Module.finrank ℤ ↥Λ)) ℤ ↥Λ := Module.finBasis ℤ Λ
+  have h_real : F.det = (G.toMatrix c c).det := by
+    simp [det_apply', hFG, ← det_toMatrix (c.ofZLatticeBasis ℝ), toMatrix_apply]
+  rw [h_real, Int.cast_ne_zero, hG, map_add, toMatrix_one, map_smul, det_one_add_smul]
+  omega
+
 /-- If the rational matrix `z` is integral in the frame `x`, `β` is an integer of `E`, and
 `B = 1 - 2 β z`, then `B` maps `frameLattice x` into itself and has nonzero real determinant (an
 odd integer on the lattice). -/
@@ -99,7 +113,6 @@ private lemma realVecAction_one_sub_two_smul_mem_and_det_ne_zero {x : GL n (𝔸
   -- On the lattice `Λ`, `B` acts as `1 - 2 A` with `A` integral, so its real determinant is an odd
   -- integer.
   let Λ : Submodule ℤ (RealVectors E n) := classLattice x ⊥ (.refl ℝ (RealVectors E n))
-  let c : Module.Basis (Fin (Module.finrank ℤ ↥Λ)) ℤ ↥Λ := Module.finBasis ℤ Λ
   -- `β z` is integral in the frame `x`, so it acts on the lattice by a `ℤ`-linear map `A`.
   have hβz (i k : n) :
       (x⁻¹.val * ((β : E) • z).map (algebraMap E (𝔸f E)) * x.val :) i k ∈ Ô E := by
@@ -115,13 +128,7 @@ private lemma realVecAction_one_sub_two_smul_mem_and_det_ne_zero {x : GL n (𝔸
     rw [sub_eq_add_neg, two_smul, two_mul]
   have h_maps (y : RealVectors E n) (hy : y ∈ Λ) : F y ∈ Λ := by
     simpa only [hFG ⟨y, hy⟩] using (G ⟨y, hy⟩).prop
-  -- The real determinant of `F` is the integer `det (1 - 2 A)`, which is odd.
-  have h_real : (F.restrictScalars ℝ).det = (G.toMatrix c c).det := by
-    simp [det_apply', hFG, ← det_toMatrix (c.ofZLatticeBasis ℝ), toMatrix_apply]
-  have h_ne : (F.restrictScalars ℝ).det ≠ 0 := by
-    rw [h_real, Int.cast_ne_zero, map_add, toMatrix_one, map_smul, det_one_add_smul]
-    omega
-  exact ⟨h_maps, h_ne⟩
+  exact ⟨h_maps, det_ne_zero_of_eq_one_add_neg_two_smul (A := A) rfl hFG⟩
 
 /-- Let the rational matrix `z` be integral in the frame `x`, and let `β` be an integer of `E`. Then
 `B = 1 - 2 β z` maps the lattice `frameLattice x` into itself, `det B ≠ 0`, and the index of the
