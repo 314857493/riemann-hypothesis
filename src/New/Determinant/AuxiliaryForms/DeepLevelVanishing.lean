@@ -392,6 +392,20 @@ lemma poincare_period_translatedCoeff_eq_zero
     _ = 0 := by rw [← conj_petersson, h_orth Q.val Q.prop, map_zero]
 
 omit [Nonempty n] in
+/-- The restriction of `translatedCoeff l' α ω` along the block embedding `inl s 1`. -/
+private noncomputable abbrev translatedSlice
+    (l' : NumberField.InfinitePlace D.E → HCParam (s ⊕ᵥ (1 : Unit → ℤˣ)))
+    (α ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) (r : GInf D.E s) : ℂ :=
+  translatedCoeff l' α ω (inl s 1 ∘ r)
+
+omit [Nonempty n] in
+/-- The archimedean growth factor `(2 (‖α w‖ ‖ω w‖)²) ^ A` at an infinite place `w`. -/
+private noncomputable abbrev localGrowth (A : ℕ)
+    (α ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) (w : NumberField.InfinitePlace D.E) : ℝ :=
+  (2 * (‖(α w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
+    ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A
+
+omit [Nonempty n] in
 /-- Assume the size conditions `HasDeepLevelSizes D n A L N β m` and large gaps for `2 A` of the
 parameters `l' w`. Let `y` be automorphic on `V`, of the deep level
 `principalLevel n D.gridLevelGen`, and bounded by `S`. Let it also be orthogonal to
@@ -422,9 +436,9 @@ lemma norm_realConv_translatedCoeff_le
   -- identity term is as small as the error in `norm_poincare_period_sub_le`.
   have m_ge : 16 ≤ m := h_size.sixteen_le.trans h_size.beta_le_m
   let vol : ℝ := volume.real (principalLevel n D.gridLevelGen : Set (Gf D.E n))
-  let slice (r : GInf D.E s) : ℂ := translatedCoeff l' α ω (inl s 1 ∘ r)
-  have key : Integrable slice ∧
-      ‖0 - vol • realConv slice y x‖ ≤ vol * sliceConst A α ω * S * (10 / m) := by
+  have key : Integrable (translatedSlice l' α ω) ∧
+      ‖0 - vol • realConv (translatedSlice l' α ω) y x‖ ≤
+        vol * sliceConst A α ω * S * (10 / m) := by
     rw [← poincare_period_translatedCoeff_eq_zero h_gap' h_orth x α]
     exact norm_poincare_period_sub_le hy hS Fact.out hy_level h_size.pow_le_norm_gridLevelGen
       h_size.dim_le
@@ -514,21 +528,14 @@ private lemma norm_typeKernel_mul_realConv_translatedCoeff_le
       ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β)
     {y : G D.E s → ℂ} {x : G D.E s} {v S : ℝ} (hv : 0 ≤ v) (hS : 0 ≤ S) (hm : 0 ≤ m)
     (u : GInf D.E s)
-    (h_conv : ‖realConv (fun r : GInf D.E s ↦
-        translatedCoeff l' (inl s 1 ∘ u * ω) ω (inl s 1 ∘ r)) y x‖ ≤
+    (h_conv : ‖realConv (translatedSlice l' (inl s 1 ∘ u * ω) ω) y x‖ ≤
       (∏ w : NumberField.InfinitePlace D.E,
-        (2 * (‖((inl s 1 ∘ u * ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) w :
-            Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
-          ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A * (16 ^ A * v)) * S * (10 / m)) :
-    ‖typeKernel l s u *
-        realConv (fun r : GInf D.E s ↦ translatedCoeff l' ω ω (inl s 1 ∘ r)) y (x * (u, 1))‖ ≤
+        localGrowth A (inl s 1 ∘ u * ω) ω w * (16 ^ A * v)) * S * (10 / m)) :
+    ‖typeKernel l s u * realConv (translatedSlice l' ω ω) y (x * (u, 1))‖ ≤
       typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) := by
-  calc ‖typeKernel l s u *
-        realConv (fun r : GInf D.E s ↦ translatedCoeff l' ω ω (inl s 1 ∘ r)) y (x * (u, 1))‖
+  calc ‖typeKernel l s u * realConv (translatedSlice l' ω ω) y (x * (u, 1))‖
     _ ≤ (∏ w, ‖dsKernel (l w) (u w)‖ *
-          ((2 * (‖((inl s 1 ∘ u * ω : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) w :
-              Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
-            ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A * 16 ^ A) * v) *
+          (localGrowth A (inl s 1 ∘ u * ω) ω w * 16 ^ A) * v) *
         (S * (10 / m)) := by
       grw [norm_mul, realConv_translatedCoeff_mul, h_conv]
       simp [typeKernel, prod_mul_distrib, mul_assoc]
@@ -580,25 +587,24 @@ lemma norm_le_half_of_le_firstMinimum {l : NumberField.InfinitePlace D.E → HCP
     (measure_ball_ne_top_of_isProperMap volume .monoidHom_id 1)
   have cusp : IsCuspKernel (4 * A) (typeKernel l s) := isCuspKernel_typeKernel h_gap
   obtain ⟨major_int, integral_major⟩ := integral_typeKernelMajorant_le h_size h_gap hl
-  let ψ (α : GInf D.E (s ⊕ᵥ 1)) (r : GInf D.E s) : ℂ := translatedCoeff l' α ω (inl s 1 ∘ r)
-  let growth (α : GInf D.E (s ⊕ᵥ (1 : Unit → ℤˣ))) (w : NumberField.InfinitePlace D.E) : ℝ :=
-    (2 * (‖(α w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ *
-      ‖(ω w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖) ^ 2) ^ A
-  have conv_bound (α : GInf D.E (s ⊕ᵥ 1)) : Integrable (ψ α) ∧
-      ‖realConv (ψ α) y x‖ ≤ (∏ w, growth α w * (16 ^ A * v)) * S * (10 / m) :=
+  have conv_bound (α : GInf D.E (s ⊕ᵥ 1)) : Integrable (translatedSlice l' α ω) ∧
+      ‖realConv (translatedSlice l' α ω) y x‖ ≤
+        (∏ w, localGrowth A α ω w * (16 ^ A * v)) * S * (10 / m) :=
     norm_realConv_translatedCoeff_le h_size h_gap' hy.toIsAutomorphic hy_level h_orth hS
       (h_size.sq_le_pow_mul_firstMinimum h_large) α
   -- Fubini, then the rank one formula `realConv_translate`.
-  let η : ℂ := ∫ z, ψ ω z * (conj (typeKernel l s z) / typeKernel l s 1)
-  have average : ∫ u, typeKernel l s u * realConv (ψ ω) y (x * (u, 1)) = η * y x := by
+  let η : ℂ := ∫ z, translatedSlice l' ω ω z * (conj (typeKernel l s z) / typeKernel l s 1)
+  have average :
+      ∫ u, typeKernel l s u * realConv (translatedSlice l' ω ω) y (x * (u, 1)) = η * y x := by
     rw [integral_mul_realConv hy.isBoundedMeasurable (conv_bound ω).1 cusp.integrable _]
     simp_rw [hy.realConv_translate cusp, ← mul_assoc, integral_mul_const, η]
   have η_ge : (v / β ^ N) ^ D.f ≤ ‖η‖ := by
-    simp only [η, ψ, integral_translatedCoeff_mul_eq_prod h_gap, norm_prod]
+    simp only [η, integral_translatedCoeff_mul_eq_prod h_gap, norm_prod]
     grw [← fun w ↦ (div_le_iff₀' (by bound)).2 (h_pair w)]
     simp [div_pow]
-  have integrand_le (u : GInf D.E s) : ‖typeKernel l s u * realConv (ψ ω) y (x * (u, 1))‖ ≤
-      typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) :=
+  have integrand_le (u : GInf D.E s) :
+      ‖typeKernel l s u * realConv (translatedSlice l' ω ω) y (x * (u, 1))‖ ≤
+        typeKernelMajorant l A u * (((2 * β) ^ (3 * A) * v) ^ D.f * S * 10 / m) :=
     norm_typeKernel_mul_realConv_translatedCoeff_le h_gap hβ₁₆ hω v_pos.le S_nonneg
       (by linarith) u (conv_bound (inl s 1 ∘ u * ω)).2
   -- Integrate: the constants of `η_ge`, `integrand_le` and `integral_major` cancel.
