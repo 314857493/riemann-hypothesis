@@ -452,8 +452,8 @@ lemma multinomialExponent_le_mul_log (k : ℕ) :
     _ = 3 / 2 * k ^ 2 * Real.log T.q := by ring
 
 omit [NeZero N] in
-/-- Logarithmic upper bound on `T.congruencePrecision k` used to control the congruence
-precision in terms of `k`, `N`, and `log T.q`. -/
+/-- Bounds the precision `c` in the final degree estimate (constant `15 / 2 = 5 * 3 / 2`
+from `congruencePrecision = 5 N * multinomialExponent` and `multinomialExponent_le_mul_log`). -/
 lemma congruencePrecision_le_mul_log (k : ℕ) :
     (T.congruencePrecision k : ℝ) ≤ 15 / 2 * k ^ 2 * N * Real.log T.q := by
   grw [congruencePrecision, Nat.cast_mul, Nat.cast_mul, T.multinomialExponent_le_mul_log k]
