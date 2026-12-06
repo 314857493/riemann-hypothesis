@@ -899,6 +899,22 @@ lemma _root_.New.IsLocalArtin.kummer_ratio_eq_of_localArtin_inv
   simpa only [Units.val_div_eq_div_val, DiscreteUnits.val_unitsRep, toMul_ofMul] using h_ratios
 
 omit h in
+/-- For a local Galois group `G` acting on `E` over `k` with valuation ring `B` and residue field
+order `n + 1`, the cyclotomic character modulo `n` is trivial on `G`: `k` contains the `n`-th
+roots of unity. -/
+private lemma cyclotomicCharMod_eq_one_of_isFrob {G k E : Type} [Group G] [TopologicalSpace G]
+    [Field k] [Field E] [Algebra k E] [MulSemiringAction G E] {B : ValuationSubring E}
+    [L : IsLocalGalois G k B] {n : ℕ} [NeZero n] (hq : residueCard k B = n + 1)
+    (hn_unit : B.valuation n = 1) {φ : G} (hφ : IsFrob B (residueCard k B) φ) :
+    ∀ g : G, cyclotomicCharMod E n g = 1 := by
+  -- `cyclotomicCharMod` is trivial on inertia and at `φ`, and the products `φ ^ m * i` with `i`
+  -- in inertia are dense.
+  refine (L.denseRange_frob_pow_mul_inertia hφ).eq ?_
+    ((cyclotomicCharMod E n).continuous_of_isOpen_ker isOpen_ker_cyclotomicCharMod.out)
+  simp [cyclotomicCharMod_eq_one_of_mem_inertiaGroup _ hn_unit, hφ.cyclotomicCharMod_eq hn_unit,
+    hq, ← val_inj, ZMod.natCast_self]
+
+omit h in
 /-- The tame formula for a local field `k`, whose Galois group `G` acts on `E` with valuation ring
 `B`, and a local Artin map `F` for it (`New.IsLocalArtin`). Let `q` be the number of residues of
 `k`. If the unit `u` of `k` has symbol `F u = g` and `y ^ (q - 1) = π` for a uniformiser `π` of `k`,
@@ -919,13 +935,8 @@ lemma valuation_smul_div_sub_lt_one {G k E : Type} [Group G] [TopologicalSpace G
   obtain ⟨hy_ne, hn⟩ := ne_zero_of_tame_root hn_unit hy
   obtain ⟨φ, hφ, hFπ⟩ : ∃ φ : G, IsFrob B (residueCard k B) φ ∧ F π = φ⁻¹ :=
     hF.exists_frob_of_isUniformizer hπ
-  -- `k` contains the `n`-th roots of unity: `cyclotomicCharMod` is trivial on inertia and at `φ`,
-  -- and the products `φ ^ m * i` with `i` in inertia are dense.
-  have h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1 := by
-    refine (L.denseRange_frob_pow_mul_inertia hφ).eq ?_
-      ((cyclotomicCharMod E n).continuous_of_isOpen_ker isOpen_ker_cyclotomicCharMod.out)
-    simp [cyclotomicCharMod_eq_one_of_mem_inertiaGroup _ hn_unit, hφ.cyclotomicCharMod_eq hn_unit,
-      hq, ← val_inj, ZMod.natCast_self]
+  have h_cyc : ∀ g : G, cyclotomicCharMod E n g = 1 :=
+    cyclotomicCharMod_eq_one_of_isFrob hq hn_unit hφ
   -- Choose an `n`-th root of `u` and compare its Frobenius action with the Kummer ratio at `y`.
   obtain ⟨rUnit, hr⟩ := DiscreteUnits.exists_nsmul
     (DiscreteUnits.ofBase G E (Additive.ofMul u)).val hn.out
