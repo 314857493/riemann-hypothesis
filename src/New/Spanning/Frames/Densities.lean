@@ -186,11 +186,10 @@ theorem frameGram_diag_mul {x : T.G} {b : Fin 𝔰.n}
     T.frameGram (x * y : T.G) b b = T.frameGram y b b ∧
       T.frameGram (y * x : T.G) b b = T.frameGram y b b := by
   -- The entry pairs the orbit points of the factors, and both `x` and `x⁻¹` fix the frame vector.
-  have h_one : orbitPoint b (1 : T.G) = Pi.single (𝔰.besselFrame b) 1 :=
-    orbitPoint_eq_iff.2 (one_mulVec _)
   have h_fix {g : T.G} (hg : g ∈ partialUnitriangularGroup (b + 1) ⊓ floorGroup b) :
       orbitPoint b g = orbitPoint b (1 : T.G) := by
-    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans h_one.symm
+    exact ((mem_partialUnitriangularGroup_succ_iff (b := b) (s := g) hg.2).1 hg.1).trans
+      orbitPoint_one.symm
   have entry (g k : T.G) := frameGram_eq_form_orbitPoint (σ := g) (τ := k) (b := b)
   constructor
   · have hxy := entry x y⁻¹
