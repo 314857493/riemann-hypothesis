@@ -50,7 +50,7 @@ private lemma New.eventually_comp_exp_le_of_eventually_le_rpow {g : ℝ → ℝ}
   filter_upwards [tendsto_exp_atTop.eventually hbound] with v hv
   rwa [mul_comm c v, Real.exp_mul]
 
-/-- Positivity of the real part of `(a - b) / m / (x * (1 - x))` for real `x > β > 0` when
+/-- Nonnegativity of the real part of `(a - b) / m / (x * (1 - x))` for real `x > β > 0` when
 `b ≤ a` for `x < 1` and `a = b = 0` for `x ≥ 1`. -/
 private lemma New.re_sub_div_mul_one_sub_nonneg {a b m : ℕ} {β x : ℝ} (hβ : 0 < β) (hx : β < x)
     (hlt : x < 1 → b ≤ a) (hge : 1 ≤ x → a = 0 ∧ b = 0) :
