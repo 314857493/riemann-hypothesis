@@ -286,76 +286,39 @@ lemma isRegularHecke_pow_succ_of_strictlyDominantAt {w : SplitFinPlace E}
   | zero => rwa [zero_add, pow_one]
   | succ m ih => exact spanOn.mul ih hf fun _ hg _ hg' ↦ mul_mem_strictlyDominantAt hg hg'
 
-/-- If `t` is strictly dominant at `w` with injective Iwahori Hecke operator `U_t` on the smooth
-vectors of `π ∘ conjAtSplit w`, and `b` satisfies the local averaging identity `hb` with central
-shift `z`, then `π.asAlgebraHom b` kills no nonzero `proIwahori`-fixed vector `x`. -/
-private lemma asAlgebraHom_ne_zero_of_iwahoriHeckeHom_injective
+/-- A vector `x : W` fixed by `proIwahori` under `π ∘ conjAtSplit w` is smooth and therefore lifts
+to a vector `x'` in `levelSpace ρ.ρ proIwahori`, where
+`ρ = Rep.of (smoothVectorRep (π.comp (conjAtSplit w)))`, with underlying vector `x`. Moreover, for
+any dominant `t`, there is a linear endomorphism `T` of `W` whose values on
+`π (conjAtSplit w (j * diagGL t)) x` (`j ∈ proIwahori`) all equal `iwahoriHeckeHom ρ t x'`. -/
+private lemma exists_smooth_levelSpace_and_extend_iwahoriHeckeHom
     (π : Representation ℂ (GL (Fin a) (𝔸f E)) W) {w : SplitFinPlace E}
-    {t : Fin a → (LocField w.val)ˣ} (ht : StrictMono fun i ↦ v (t i).val)
-    (hU_inj : Function.Injective
-      (iwahoriHeckeHom (Rep.of (smoothVectorRep (π.comp (conjAtSplit w)))) ⟨t, ht.monotone⟩))
-    {z : GL (Fin a) (𝔸f E)} {b : MonoidAlgebra ℂ (GL (Fin a) (𝔸f E))}
-    (hb : ∀ {x : W} (T : Module.End ℂ W) (y : W),
-      (∀ j : proIwahori,
-        T (π (conjAtSplit w (j.val * diagGL t)) x) = (1 : proIwahori →* ℂ) j • y) →
-        (T * π z⁻¹) (π.asAlgebraHom b x) = y)
-    {x : W} (hx : x ∈ levelSpace (π.comp (conjAtSplit w)) proIwahori) (hx_ne : x ≠ 0) :
-    π.asAlgebraHom b x ≠ 0 := by
-  intro h_zero
-  let ρ : Rep ℂ (GL (Fin a) (LocField w.val)) := Rep.of (smoothVectorRep (π.comp (conjAtSplit w)))
+    (t : dominantTorus (n := Fin a) (F := LocField w.val))
+    {x : W} (hx : x ∈ levelSpace (π.comp (conjAtSplit w)) proIwahori) :
+    let ρ : Rep ℂ (GL (Fin a) (LocField w.val)) :=
+      Rep.of (smoothVectorRep (π.comp (conjAtSplit w)))
+    ∃ (x' : levelSpace ρ.ρ proIwahori) (T : Module.End ℂ W),
+      ((x' : ρ) : W) = x ∧
+      ∀ j : proIwahori,
+        T (π (conjAtSplit w (j.val * diagGL t.val)) x) =
+          (1 : proIwahori →* ℂ) j • ((iwahoriHeckeHom ρ t x' : ρ) : W) := by
+  intro ρ
   have hx_fix (g : GL (Fin a) (LocField w.val)) (hg : g ∈ proIwahori) :
       π (conjAtSplit w g) x = x := by simpa using hx ⟨g, hg⟩
   let x' : levelSpace ρ.ρ proIwahori :=
     ⟨⟨x, Filter.mem_of_superset
       ((isOpen_proIwahori (n := Fin a) (F := LocField w.val)).mem_nhds (one_mem _)) hx_fix⟩,
       fun k ↦ Subtype.ext (hx k)⟩
-  -- Extend the `proIwahori`-average to a linear map `T` on `W`; then `T z⁻¹ b x = U_t x ≠ 0`.
+  -- Extend the `proIwahori`-average to a linear map `T` on `W`.
   obtain ⟨T, hT⟩ := (Submodule.subtype _ ∘ₗ compactMean ρ.ρ proIwahori).exists_extend
   -- `ρ` acts on the smooth vectors of `π` through `conjAtSplit w`, and `U_t` is the mean
   -- over `proIwahori` of the action of `t`.
   have h_smooth (g : GL (Fin a) (LocField w.val)) (y : ρ) :
       ((ρ.ρ g y : ρ) : W) = π (conjAtSplit w g) y := rfl
-  have hU_def : (iwahoriHeckeHom ρ ⟨t, ht.monotone⟩ x' : ρ) =
-      compactMean ρ.ρ proIwahori (ρ.ρ (diagGL t) (x' : ρ)) := rfl
-  have h_eq : (T * π z⁻¹) (π.asAlgebraHom b x) =
-      ((iwahoriHeckeHom ρ ⟨t, ht.monotone⟩ x' : ρ) : W) :=
-    hb T _ fun j ↦ by
-      simpa [x', h_smooth, hU_def] using LinearMap.congr_fun hT (ρ.ρ (j * diagGL t) x')
-  have hU : iwahoriHeckeHom ρ ⟨t, ht.monotone⟩ x' = 0 :=
-    Subtype.ext (Subtype.ext (by simpa [h_zero] using h_eq.symm))
-  have hx'_zero : x' = 0 := (injective_iff_map_eq_zero _).mp hU_inj x' hU
-  -- `x` is the vector underlying `x'`
-  exact hx_ne (congrArg (fun u : levelSpace ρ.ρ proIwahori ↦ ((u : ρ) : W)) hx'_zero)
-
-/-- If `z = (scalar N)⁻¹` for a nonzero natural number `N`, `t` is strictly dominant at `w`, and
-`b` is supported on `conjAtSplit w j * (z * conjAtSplit w (diagGL t))` for `j ∈ proIwahori`, then
-every `c` supported on similitudes trivial at `w` commutes with `b`, and `b * c` has terms strictly
-dominant at `w`. -/
-private lemma commute_and_mul_mem_strictlyDominantAt {w : SplitFinPlace E} {N : ℕ} (hN : N ≠ 0)
-    {t : Fin a → (LocField w.val)ˣ} (ht : StrictMono fun i ↦ v (t i).val)
-    {z : GL (Fin a) (𝔸f E)}
-    (hz_eq : z = (GeneralLinearGroup.scalar _ (principalIdele (.mk0 (N : E) (mod_cast hN))))⁻¹)
-    (z_central : ∀ g : GL (Fin a) (𝔸f E), Commute g z)
-    {b c : MonoidAlgebra ℂ (GL (Fin a) (𝔸f E))}
-    (hb_supp : b ∈ spanOn ℂ (range fun j : proIwahori ↦
-      conjAtSplit w j.val * (z * conjAtSplit w (diagGL t))))
-    (hc : c ∈ spanOn ℂ (GU E (Fin a) ⊓ (dualComponent w).ker).carrier) :
-    Commute c b ∧ b * c ∈ spanOn ℂ (strictlyDominantAt w) := by
-  refine ⟨?_, ?_⟩
-  · refine Commute.span_left (forall_mem_image.mpr fun g hg ↦ .span_right ?_ _ hb_supp) _ hc
-    rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
-    have h_comm : Commute g (conjAtSplit w j * (z * conjAtSplit w (diagGL t))) := by
-      simp [commute_conjAtSplit hg, z_central]
-    exact h_comm.map _
-  · refine spanOn.mul hb_supp hc (forall_mem_range.mpr fun j g hg ↦ ?_)
-    have hg_one : dualComponent w g = 1 := MonoidHom.mem_ker.mp hg.2
-    -- `dualComponent w (j z t g)` is `j · N t`, since `dualComponent` inverts the scalar `z`; `N t`
-    -- is strictly dominant like `t`
-    refine ⟨fun i ↦ .mk0 N (mod_cast hN) * t i,
-      by simpa [StrictMono, pos_iff_ne_zero, hN], j, 1, ?_⟩
-    rw [map_mul, map_mul, map_mul, dualComponent_conjAtSplit, dualComponent_conjAtSplit, hg_one]
-    simp [hz_eq, dualComponent, invTransposeGL, Equiv.symm, Units.ext_iff, Matrix.map_natCast,
-      map_zero]
+  have hU_def : (iwahoriHeckeHom ρ t x' : ρ) =
+      compactMean ρ.ρ proIwahori (ρ.ρ (diagGL t.val) (x' : ρ)) := rfl
+  refine ⟨x', T, rfl, fun j ↦ ?_⟩
+  simpa [x', h_smooth, hU_def] using LinearMap.congr_fun hT (ρ.ρ (j * diagGL t.val) x')
 
 /-- Let the level at `w` lie in `proIwahori` and let `𝔑` not lie in the conjugate of `w`. Then some
 Hecke element `b` sends vectors of level `𝔑` to vectors fixed by `proIwahori`, kills no nonzero
@@ -370,11 +333,9 @@ lemma exists_iwahori_hecke_element (π : Representation ℂ (GL (Fin a) (𝔸f E
       ∀ c ∈ spanOn ℂ (GU E (Fin a) ⊓ (dualComponent w).ker).carrier,
         Commute c b.val ∧ b.val * c ∈ spanOn ℂ (strictlyDominantAt w) := by
   -- On `proIwahori`-fixed vectors `b` is a central translate of an injective operator `U_t`.
-  -- `t` is strictly dominant (`ht`) and `U_t` is injective on the smooth vectors of
-  -- `π ∘ conjAtSplit w`.
-  obtain ⟨t, ht, hU_inj⟩ :=
-    exists_iwahoriHeckeHom_injective (Rep.of (smoothVectorRep (π.comp (conjAtSplit w))))
-      (v_uniformizer _)
+  -- `ρ` is the local group at `w` on the smooth vectors of `π`; `t` is strictly dominant (`ht`).
+  let ρ : Rep ℂ (GL (Fin a) (LocField w.val)) := Rep.of (smoothVectorRep (π.comp (conjAtSplit w)))
+  obtain ⟨t, ht, hU_inj⟩ := exists_iwahoriHeckeHom_injective ρ (v_uniformizer _)
   -- A central `z = N⁻¹` makes the inverse of `z t` integral.
   obtain ⟨N, hN, h_int⟩ := exists_forall_mul_mem_Ô (conjAtSplit w (diagGL t)).inv.uncurry
   let z : GL (Fin a) (𝔸f E) :=
@@ -389,9 +350,32 @@ lemma exists_iwahori_hecke_element (π : Representation ℂ (GL (Fin a) (𝔸f E
     ⟨mul_mem hz (by simp), fun i j ↦ by simpa [z, ← nsmul_eq_mul'] using h_int_ij i j⟩
   obtain ⟨b, hb_supp, hb_type, hb⟩ := exists_local_hecke_element π (J := proIwahori)
     (sep_subset _ _) 1 (fun _ hg ↦ ⟨h_lev hg, rfl⟩) hw (diagGL t) z_central hzt
-  refine ⟨b, hb_type,
-    fun x hx hx_ne ↦ asAlgebraHom_ne_zero_of_iwahoriHeckeHom_injective π ht hU_inj hb hx hx_ne,
-    fun c hc ↦ commute_and_mul_mem_strictlyDominantAt hN ht (z := z) rfl z_central hb_supp hc⟩
+  refine ⟨b, hb_type, fun x hx hx_ne h_zero ↦ ?_, fun c hc ↦ ⟨?_, ?_⟩⟩
+  · -- Lift `x` to a smooth `proIwahori`-fixed vector `x'` and extend the average to `T`, so
+    -- `T z⁻¹ b x = U_t x' ≠ 0`.
+    obtain ⟨x', T, hx'_val, hT⟩ :=
+      exists_smooth_levelSpace_and_extend_iwahoriHeckeHom π ⟨t, ht.monotone⟩ hx
+    have h_eq : (T * π z⁻¹) (π.asAlgebraHom b x) =
+        ((iwahoriHeckeHom ρ ⟨t, ht.monotone⟩ x' : ρ) : W) := hb T _ hT
+    have hU : iwahoriHeckeHom ρ ⟨t, ht.monotone⟩ x' = 0 :=
+      Subtype.ext (Subtype.ext (by simpa [h_zero] using h_eq.symm))
+    have hx'_zero : x' = 0 := (injective_iff_map_eq_zero _).mp hU_inj x' hU
+    -- `x` is the vector underlying `x'`
+    exact hx_ne (hx'_val ▸ congrArg (fun u : levelSpace ρ.ρ proIwahori ↦ ((u : ρ) : W)) hx'_zero)
+  · refine Commute.span_left (forall_mem_image.mpr fun g hg ↦ .span_right ?_ _ hb_supp) _ hc
+    rintro _ ⟨_, ⟨j, rfl⟩, rfl⟩
+    have h_comm : Commute g (conjAtSplit w j * (z * conjAtSplit w (diagGL t))) := by
+      simp [commute_conjAtSplit hg, z_central]
+    exact h_comm.map _
+  · refine spanOn.mul hb_supp hc (forall_mem_range.mpr fun j g hg ↦ ?_)
+    have hg_one : dualComponent w g = 1 := MonoidHom.mem_ker.mp hg.2
+    -- `dualComponent w (j z t g)` is `j · N t`, since `dualComponent` inverts the scalar `z`; `N t`
+    -- is strictly dominant like `t`
+    refine ⟨fun i ↦ .mk0 N (mod_cast hN) * t i,
+      by simpa [StrictMono, pos_iff_ne_zero, hN], j, 1, ?_⟩
+    rw [map_mul, map_mul, map_mul, dualComponent_conjAtSplit, dualComponent_conjAtSplit, hg_one]
+    simp [z, dualComponent, invTransposeGL, Equiv.symm, Units.ext_iff, Matrix.map_natCast,
+      map_zero]
 
 /-- An element of the Hecke algebra of level `𝔑` sends vectors of level `𝔑` to vectors of level
 `𝔑`. -/
