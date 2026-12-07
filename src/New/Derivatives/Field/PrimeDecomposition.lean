@@ -349,6 +349,8 @@ lemma star_deltaE : star (P.deltaE s) = -P.deltaE s := by
   rw [deltaE_def, ← mul_assoc, star_mul', star_differentGenPhase_mul_relDifferentGen,
     star_sqrtNegDInE, mul_neg]
 
+/-- Shows `P.deltaE s` generates `differentIdeal ℤ (𝓞 (P.E s))`, used in
+`prod_deltaE_eq_rootDiscr_pow` and `rootDisc_mem_Icc` (`ChosenPlaces.lean`). -/
 lemma differentIdeal_eq_span_deltaE : differentIdeal ℤ (𝓞 (P.E s)) = span {P.deltaE s} := by
   rw [deltaE_def, span_singleton_mul_left_unit isUnit_differentGenPhase,
     differentIdeal_eq_span_relDifferentGen_mul]

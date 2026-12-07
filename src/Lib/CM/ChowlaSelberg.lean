@@ -481,17 +481,17 @@ lemma QuadField.exists_mk_eq_and_prod_eq_one :
   refine ⟨fun 𝒞 ↦ 𝔟 (𝒞 ^ 2) / 𝔟 𝒞, fun 𝒞 ↦ by simp [h𝔟, sq], ?_⟩
   rw [prod_div_distrib, classGroup_sq_bijective.prod_comp 𝔟, div_self']
 
-/-- Given a CM lattice `C` for `K = ℚ(√-d)` with `C.latticeModule = scaledIdeal d x`, fractional
-ideals `𝔠 𝒞` representing every ideal class with `∏ 𝒞, 𝔠 𝒞 = 1`, CM lattices `E 𝒞` with
-`(E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x)`, and a complex number `v` with
-`v ^ (12 h) = ∏ 𝒞, (μ 𝒞)¹² ((E 𝒞).a₁ ^ 4 - 64)`, the scaled area `C.area * ‖v‖ ^ 2` equals
-`π * rexp (chowlaSelbergConst d) * (2 * π / √d)`. -/
-private lemma CMLattice.area_mul_norm_sq_eq_of_pow_eq (C : CMLattice d)
+/-- The mean of `log (area · |disc|^(1/6))` over the lattices `E 𝒞` is `log (C.area * ‖v‖ ^ 2)`:
+given `C.latticeModule = scaledIdeal d x`, fractional ideals `𝔠 𝒞` with `∏ 𝒞, 𝔠 𝒞 = 1`, lattices
+`E 𝒞` with `(E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x)`, and `v` satisfying
+`v ^ (12 h) = ∏ 𝒞, (μ 𝒞)¹² ((E 𝒞).a₁ ^ 4 - 64)`, the sum of
+`log (E 𝒞).area + log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6` over the class group equals
+`h * (log C.area + 2 * log ‖v‖)`. -/
+private lemma CMLattice.sum_log_area_add_log_disc_eq (C : CMLattice d)
     {x : ℂˣ × (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
     (hx : C.latticeModule = scaledIdeal d x)
     {𝔠 : ClassGroup (𝓞 (QuadField d)) →
       (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
-    (h_class : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)), ClassGroup.mk (QuadField d) (𝔠 𝒞) = 𝒞)
     (h_prod : ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), 𝔠 𝒞 = 1)
     {E : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
     {μ : ClassGroup (𝓞 (QuadField d)) → ℂˣ}
@@ -499,12 +499,8 @@ private lemma CMLattice.area_mul_norm_sq_eq_of_pow_eq (C : CMLattice d)
       (E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x))
     {v : ℂ} (hv : v ^ (12 * classNumber (QuadField d)) =
       ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), (μ 𝒞 : ℂ) ^ 12 * ((E 𝒞).a₁ ^ 4 - 64)) :
-    C.area * ‖v‖ ^ 2 = π * rexp (chowlaSelbergConst d) * (2 * π / √d) := by
-  have h_kronecker : ∑ 𝒞, (2 * eulerMascheroniConstant -
-      Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) - Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
-        classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) :=
-    sum_kronecker_terms hE (by simp [h_class, ← eq_mul_inv_iff_mul_eq])
-  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is `log (area C * ‖v‖ ^ 2)`
+    ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
+      classNumber (QuadField d) * (Real.log C.area + 2 * Real.log ‖v‖) := by
   have h_norm : ∏ 𝒞, (absNorm (𝔠 𝒞).val : ℝ) = 1 := by
     simp [← Rat.cast_prod, ← map_prod, ← Units.coe_prod, h_prod]
   have h_norm_ne (𝒞 : ClassGroup (𝓞 (QuadField d))) : (absNorm (𝔠 𝒞).val : ℝ) ≠ 0 :=
@@ -529,11 +525,35 @@ private lemma CMLattice.area_mul_norm_sq_eq_of_pow_eq (C : CMLattice d)
     have h_log_root := congrArg Real.log h_root
     rw [Real.log_prod fun 𝒞 _ ↦ mul_ne_zero (by simp) (h_disc 𝒞)] at h_log_root
     simpa [Real.log_pow, Real.log_mul, h_disc, mul_assoc] using h_log_root
-  have h_mean : ∑ 𝒞, (Real.log (E 𝒞).area + Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
-      classNumber (QuadField d) * (Real.log C.area + 2 * Real.log ‖v‖) := by
-    simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
-      Finset.card_univ, classNumber, h_log_norm] at h_log_v ⊢
-    linear_combination -h_log_v / 6
+  simp only [h_log_area, sum_add_distrib, ← mul_sum, ← sum_div, sum_const, nsmul_eq_mul,
+    Finset.card_univ, classNumber, h_log_norm] at h_log_v ⊢
+  linear_combination -h_log_v / 6
+
+/-- Given a CM lattice `C` for `K = ℚ(√-d)` with `C.latticeModule = scaledIdeal d x`, fractional
+ideals `𝔠 𝒞` representing every ideal class with `∏ 𝒞, 𝔠 𝒞 = 1`, CM lattices `E 𝒞` with
+`(E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x)`, and a complex number `v` with
+`v ^ (12 h) = ∏ 𝒞, (μ 𝒞)¹² ((E 𝒞).a₁ ^ 4 - 64)`, the scaled area `C.area * ‖v‖ ^ 2` equals
+`π * rexp (chowlaSelbergConst d) * (2 * π / √d)`. -/
+private lemma CMLattice.area_mul_norm_sq_eq_of_pow_eq (C : CMLattice d)
+    {x : ℂˣ × (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
+    (hx : C.latticeModule = scaledIdeal d x)
+    {𝔠 : ClassGroup (𝓞 (QuadField d)) →
+      (FractionalIdeal (nonZeroDivisors (𝓞 (QuadField d))) (QuadField d))ˣ}
+    (h_class : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)), ClassGroup.mk (QuadField d) (𝔠 𝒞) = 𝒞)
+    (h_prod : ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), 𝔠 𝒞 = 1)
+    {E : ClassGroup (𝓞 (QuadField d)) → CMLattice d}
+    {μ : ClassGroup (𝓞 (QuadField d)) → ℂˣ}
+    (hE : ∀ 𝒞 : ClassGroup (𝓞 (QuadField d)),
+      (E 𝒞).latticeModule = scaledIdeal d ((μ 𝒞, 𝔠 𝒞) * x))
+    {v : ℂ} (hv : v ^ (12 * classNumber (QuadField d)) =
+      ∏ 𝒞 : ClassGroup (𝓞 (QuadField d)), (μ 𝒞 : ℂ) ^ 12 * ((E 𝒞).a₁ ^ 4 - 64)) :
+    C.area * ‖v‖ ^ 2 = π * rexp (chowlaSelbergConst d) * (2 * π / √d) := by
+  have h_kronecker : ∑ 𝒞, (2 * eulerMascheroniConstant -
+      Real.log ((E 𝒞).area / (2 / √d) / π ^ 2) - Real.log ‖(E 𝒞).a₁ ^ 4 - 64‖ / 6) =
+        classNumber (QuadField d) * (2 * eulerMascheroniConstant - chowlaSelbergConst d) :=
+    sum_kronecker_terms hE (by simp [h_class, ← eq_mul_inv_iff_mul_eq])
+  -- the mean of `log (area · |disc|^(1/6))` over the `E 𝒞` is `log (area C * ‖v‖ ^ 2)`
+  have h_mean := C.sum_log_area_add_log_disc_eq hx h_prod hE hv
   have hd_pos : 0 < d := NeZero.pos d
   have h_log : Real.log C.area + 2 * Real.log ‖v‖ =
       chowlaSelbergConst d + Real.log (2 / √d) + 2 * Real.log π := by
