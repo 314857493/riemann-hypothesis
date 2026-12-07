@@ -240,6 +240,8 @@ lemma relLength_le_of_mapsTo (h_maps : ∀ x ∈ S, f x ∈ S') (h_back : ∀ x 
       length_le_of_injective (mapQ K (T'.submoduleOf S') (f.restrict h_maps) le_rfl)
         (by simp [K, ← ker_eq_bot, ker_mapQ])
 
+/-- Monotonicity of `relLength S T` (covariant in `S`, contravariant in `T`), used in
+`TateTwistCocycles.lean`, `TraceRelations.lean`, and `CupOrthogonalityBounds.lean`. -/
 lemma relLength_mono {S' T' : Submodule A M} (hS : S ≤ S') (hT : T' ≤ T) :
     relLength S T ≤ relLength S' T' :=
   relLength_le_of_mapsTo .id (fun _ hx ↦ hS hx) fun _ _ hx ↦ hT hx
