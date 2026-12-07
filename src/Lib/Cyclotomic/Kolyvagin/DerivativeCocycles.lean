@@ -413,6 +413,50 @@ lemma telescoping_mem_principalUnits (hτ : IsFrob B 1 τ) (hφ : IsFrob B q φ)
   rw [h_eq]
   exact h_mem
 
+/-- The telescoping product `∏_b Y b / (δφδ⁻¹)(Y 0) · ∏_u ((δτδ⁻¹) Y(v u) / Y u) ^ lg u` for
+`τ` and `φ` conjugated by `δ`, written additively in `DiscreteUnits Ω`. -/
+private noncomputable def telescopingQuotient (τ φ : Gal(Ω/ℚ)) (Y : ZMod q → DiscreteUnits Ω)
+    (v : (ZMod q)ˣ) (lg : (ZMod q)ˣ → ℤ) (δ : Gal(Ω/ℚ)) : DiscreteUnits Ω :=
+  ∑ b : ZMod q, Y b - galUnitsRep (δ * φ * δ⁻¹) (Y 0) +
+    ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep (δ * τ * δ⁻¹) (Y (v * u)) - Y u)
+
+open Pointwise in
+/-- For any `δ ∈ Gal(Ω/ℚ)`, the inverse image `δ⁻¹ (W δ)` of the conjugated telescoping product
+`W δ = telescopingQuotient τ φ Y v lg δ` is a principal unit at `B`: `W δ` is a principal unit at
+`δ • B` by `telescoping_mem_principalUnits`, and `δ` carries `B` to `δ • B`. -/
+private lemma galUnitsRep_inv_telescopingQuotient_mem_principalUnits
+    (hq : B.valuation (q : Ω) < 1) (hτ : IsFrob B 1 τ) (hφ : IsFrob B q φ)
+    (h_unit : ∀ A : ClosurePlace, A.valuation (q : Ω) < 1 →
+      ∀ b : ZMod q, A.valuation ((m • Y b).toMul : Ω) = 1)
+    (h_cong : ∀ A : ClosurePlace, A.valuation (q : Ω) < 1 →
+      ∀ b : ZMod q, m • (Y b - Y 0) ∈ principalUnits A)
+    (hlg : ∀ u : (ZMod q)ˣ, (m : ℤ) ∣ lg (v * u) - lg u - 1) (δ : Gal(Ω/ℚ)) :
+    galUnitsRep δ⁻¹ (telescopingQuotient τ φ Y v lg δ) ∈ principalUnits B := by
+  have hqδ : (δ • B).valuation (q : Ω) < 1 := by simpa using (smul_apply_smul_lt_one_iff δ).mpr hq
+  have W_conj : telescopingQuotient τ φ Y v lg δ ∈ principalUnits (δ • B) :=
+    telescoping_mem_principalUnits (hτ.conj δ) (hφ.conj δ) (h_unit _ hqδ) (h_cong _ hqδ) hlg
+  -- `δ` carries `B` to `δ B` and `δ⁻¹ (W δ)` to `W δ`.
+  rw [mem_principalUnits_iff, ← smul_apply_smul_lt_one_iff δ]
+  simpa [val_unitsRep, smul_sub] using mem_principalUnits_iff.mp W_conj
+
+/-- If `φ (Y 0) / y` and `τ (Y (v u)) / Y u` are `m`-th roots of unity, then conjugating by `φ`
+and `τ` does not change how `γ` acts on them, giving the identity
+`∏_u (γ Y u / τγτ⁻¹ Y u) ^ lg u / (γ y / φγφ⁻¹ y) = γ (W 1) / γ (W γ⁻¹)`. -/
+private lemma derivative_sub_frob_eq_sub_telescopingQuotient (γ : Gal(Ω/ℚ))
+    (hφY : m • (galUnitsRep φ (Y 0) - y) = 0)
+    (hτY : ∀ u : ZMod q, m • (galUnitsRep τ (Y (v * u)) - Y u) = 0) :
+    ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep γ (Y u) - galUnitsRep (τ * γ * τ⁻¹) (Y u)) -
+        (galUnitsRep γ y - galUnitsRep (φ * γ * φ⁻¹) y) =
+      galUnitsRep γ (telescopingQuotient τ φ Y v lg 1) -
+        galUnitsRep γ⁻¹⁻¹ (telescopingQuotient τ φ Y v lg γ⁻¹) := by
+  -- Conjugating by `φ` and `τ` does not change how `γ` acts on these roots of unity.
+  have h_conj_τ : ∑ u : (ZMod q)ˣ, lg u • galUnitsRep γ (galUnitsRep τ (Y (v * u)) - Y u) =
+      ∑ u : (ZMod q)ˣ, lg u • galUnitsRep (τ * γ * τ⁻¹) (galUnitsRep τ (Y (v * u)) - Y u) :=
+    sum_congr rfl fun u _ ↦ by rw [galUnitsRep_conj_of_nsmul_eq_zero γ τ (hτY u)]
+  linear_combination (norm := skip) galUnitsRep_conj_of_nsmul_eq_zero γ φ hφY - h_conj_τ
+  simp [telescopingQuotient, smul_sub]
+  abel
+
 open Pointwise in
 /-- The congruence behind the relation between Frobenius and inertia. Let `B` lie above `q`, let `τ`
 lie in its inertia group, let `φ` be a `q`-Frobenius at `B`, and let `γ ∈ Gal(Ω/ℚ)` and `y ∈ Ωˣ`.
@@ -435,37 +479,21 @@ lemma derivative_sub_frob_mem_principalUnits (γ : Gal(Ω/ℚ)) (hq : B.valuatio
       (galUnitsRep γ y - galUnitsRep (φ * γ * φ⁻¹) y) ∈ principalUnits B := by
   -- `W δ` is the telescoping product for `τ` and `φ` conjugated by `δ`; it is a principal unit at
   -- `δ B`. The wanted quotient is `γ (W 1) / γ (W γ⁻¹)`.
-  let W (δ : Gal(Ω/ℚ)) : DiscreteUnits Ω :=
-    ∑ b : ZMod q, Y b - galUnitsRep (δ * φ * δ⁻¹) (Y 0) +
-      ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep (δ * τ * δ⁻¹) (Y (v * u)) - Y u)
-  have W_mem (δ : Gal(Ω/ℚ)) : galUnitsRep δ⁻¹ (W δ) ∈ principalUnits B := by
-    have hqδ : (δ • B).valuation (q : Ω) < 1 := by simpa using (smul_apply_smul_lt_one_iff δ).mpr hq
-    have W_conj : W δ ∈ principalUnits (δ • B) :=
-      telescoping_mem_principalUnits (hτ.conj δ) (hφ.conj δ) (h_unit _ hqδ) (h_cong _ hqδ) hlg
-    -- `δ` carries `B` to `δ B` and `δ⁻¹ (W δ)` to `W δ`.
-    rw [mem_principalUnits_iff, ← smul_apply_smul_lt_one_iff δ]
-    simpa [val_unitsRep, smul_sub] using mem_principalUnits_iff.mp W_conj
+  let W := telescopingQuotient τ φ Y v lg
+  have W_mem (δ : Gal(Ω/ℚ)) : galUnitsRep δ⁻¹ (W δ) ∈ principalUnits B :=
+    galUnitsRep_inv_telescopingQuotient_mem_principalUnits hq hτ hφ h_unit h_cong hlg δ
   -- `W 1` is a root of unity by the distribution relation, so `γ` acts on it by a power.
   obtain ⟨k, k_pos, hk⟩ := h_dist.exists_nsmul_eq_zero
   have hk_ne : NeZero k := NeZero.of_pos k_pos
   have h_diff : k • m • (∑ b : ZMod q, Y b - y) - k • m • (galUnitsRep φ (Y 0) - y) = 0 := by
     rw [hk, hφY, smul_zero, sub_zero]
   have root : (k * m) • W 1 = 0 := by
-    simpa [W, ← smul_sub, smul_sum, smul_comm _ (lg _), hτY, mul_smul] using h_diff
+    simpa [W, telescopingQuotient, ← smul_sub, smul_sum, smul_comm _ (lg _), hτY, mul_smul]
+      using h_diff
   have γ_mem : galUnitsRep γ (W 1) ∈ principalUnits B := by
     rw [cyclotomicCharMod_eq_iff_unitsRep.mp (ZMod.natCast_zmod_val _).symm root]
     exact nsmul_mem (by simpa using W_mem 1) _
-  -- Conjugating by `φ` and `τ` does not change how `γ` acts on these roots of unity.
-  have h_conj_τ : ∑ u : (ZMod q)ˣ, lg u • galUnitsRep γ (galUnitsRep τ (Y (v * u)) - Y u) =
-      ∑ u : (ZMod q)ˣ, lg u • galUnitsRep (τ * γ * τ⁻¹) (galUnitsRep τ (Y (v * u)) - Y u) :=
-    sum_congr rfl fun u _ ↦ by rw [galUnitsRep_conj_of_nsmul_eq_zero γ τ (hτY u)]
-  have h_eq : ∑ u : (ZMod q)ˣ, lg u • (galUnitsRep γ (Y u) - galUnitsRep (τ * γ * τ⁻¹) (Y u)) -
-        (galUnitsRep γ y - galUnitsRep (φ * γ * φ⁻¹) y) =
-      galUnitsRep γ (W 1) - galUnitsRep γ⁻¹⁻¹ (W γ⁻¹) := by
-    linear_combination (norm := skip) galUnitsRep_conj_of_nsmul_eq_zero γ φ hφY - h_conj_τ
-    simp [W, smul_sub]
-    abel
-  rw [h_eq]
+  rw [derivative_sub_frob_eq_sub_telescopingQuotient γ hφY hτY]
   exact sub_mem γ_mem (W_mem γ⁻¹)
 
 end Telescoping
