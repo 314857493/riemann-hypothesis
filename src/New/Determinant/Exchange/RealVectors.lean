@@ -566,6 +566,50 @@ private lemma contDiff_pairHomInf_one_left {Y a : Type} [NormedAddCommGroup Y] [
   · exact contDiff_const
   · exact contDiff_const
 
+/-- The scalar multiplier of `exchangeSection σ k j M κ v v₁ y x`, combining the bump factor and
+the determinant character factor of `realPairWeil` on `(1, k ∘ y)`. -/
+private noncomputable abbrev exchangeSectionScalar {t' : b → ℤˣ}
+    (σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ)
+    (k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ))
+    (j : ℕ) (M : InfinitePlace E → ℕ) (κ : ℂ)
+    (y x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : ℂ :=
+  (σ y * σ (unitaryMovedFrame k y x)) •
+    ((∏ p, star (unitaryMovedFrame k y x p).toRows₁.det ^ (M p * 2)) * κ *
+      ((∏ p, (k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det ^ j) *
+        ∏ p, star (k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det ^ M p))
+
+omit [WeilData E] in
+/-- Expanding `realPairWeil` expresses `exchangeSection σ k j M κ v v₁ y x` as
+`exchangeSectionScalar σ k j M κ y x` times `realWeil (pairHomInf (1, k ∘ y))` applied to the
+external product `realBoxProd` of `v` and `v₁`. -/
+private lemma exchangeSection_eq_smul_realWeil {t' : b → ℤˣ}
+    (σ : (InfinitePlace E → Matrix (b ⊕ n) b ℂ) → ℝ)
+    (k : Matrix (b ⊕ n) b ℂ → U (signMatrix (t' ⊕ᵥ s) : Matrix (b ⊕ n) (b ⊕ n) ℂ))
+    (j : ℕ) (M : InfinitePlace E → ℕ) (κ : ℂ) (v : PairFock E s t') (v₁ : PairFock E s s)
+    (y x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) :
+    exchangeSection σ k j M κ v v₁ y x =
+      exchangeSectionScalar σ k j M κ y x • realWeil (pairHomInf (1, k ∘ y))
+        (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) := by
+  have h_inv_det (p : InfinitePlace E) :
+      ((k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det)⁻¹ =
+        star (k (y p) : Matrix (b ⊕ n) (b ⊕ n) ℂ).det :=
+    inv_eq_of_mul_eq_one_right <|
+      Unitary.mul_star_self_of_mem
+        (U.det (IsHermitianInvolution.det_ne_zero _).isUnit (k (y p))).prop
+  rw [exchangeSection, realPairWeil, MonoidHom.coe_mk, OneHom.coe_mk, _root_.smul_apply,
+    smul_smul]
+  congr 1
+  dsimp only [exchangeSectionScalar]
+  rw [smul_mul_assoc]
+  congr 1
+  congr 1
+  · simp only [det_conjTranspose]
+  · rw [← prod_mul_distrib]
+    refine Finset.prod_congr rfl fun p _ ↦ ?_
+    rw [Pi.zero_apply, neg_zero, zpow_zero, mul_one, Function.comp_apply,
+      zpow_sub₀ (GeneralLinearGroup.det_ne_zero (k (y p)).val), div_eq_mul_inv,
+      zpow_natCast, zpow_natCast, ← inv_pow, h_inv_det p]
+
 /-- Let `σ` be smooth with compact support, `z` and `k` smooth maps on frames, and `v`, `v₁`
 Schwartz vectors (all moments finite) in the Fock spaces `PairFock` of `(W₁, V')` and `(W₁, W₁)`.
 Then some Schwartz vector `Φ` in the Fock space of `(X, V' ⊕ W₁)` has slice
@@ -588,36 +632,21 @@ lemma exists_isSchwartzVector_exchangeSection (D : X.Splitting W₁ b) [IsBaseAd
   replace hk : ContDiff ℝ ∞ S := hk
   let w (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) := unitaryMovedFrame k (z ∘ x) x
   -- The scalar of the section, times the determinant factor of `realPairWeil`.
-  let τ (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : ℂ := (σ (z ∘ x) * σ (w x)) •
-    ((∏ p, star (w x p).toRows₁.det ^ (M p * 2)) * κ *
-      ((∏ p, (S (z (x p))).det ^ j) * ∏ p, star (S (z (x p))).det ^ M p))
+  let τ (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : ℂ :=
+    exchangeSectionScalar σ k j M κ (z ∘ x) x
   have section_eq (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) :
       exchangeSection σ k j M κ v v₁ (z ∘ x) x = τ x • realWeil (pairHomInf (1, k ∘ z ∘ x))
-        (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) := by
-    have h_inv_det (p : InfinitePlace E) : ((S (z (x p))).det)⁻¹ = star (S (z (x p))).det := by
-      exact inv_eq_of_mul_eq_one_right <|
-        Unitary.mul_star_self_of_mem
-          (U.det (IsHermitianInvolution.det_ne_zero _).isUnit (k (z (x p)))).prop
-    rw [exchangeSection, realPairWeil, MonoidHom.coe_mk, OneHom.coe_mk, _root_.smul_apply,
-      smul_smul]
-    congr 1
-    dsimp only [τ, w]
-    rw [smul_mul_assoc]
-    congr 1
-    congr 1
-    · simp only [det_conjTranspose]
-    · rw [← prod_mul_distrib]
-      refine Finset.prod_congr rfl fun p _ ↦ ?_
-      rw [Pi.zero_apply, neg_zero, zpow_zero, mul_one, Function.comp_apply, Function.comp_apply,
-        zpow_sub₀ (GeneralLinearGroup.det_ne_zero (k (z (x p))).val), div_eq_mul_inv,
-        zpow_natCast, zpow_natCast, ← inv_pow, h_inv_det p]
+        (realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl)) v v₁) :=
+    exchangeSection_eq_smul_realWeil σ k j M κ v v₁ (z ∘ x) x
   -- `τ` is `σ * σ` times a polynomial in the entries of `x` and `k (z x)` and their conjugates.
   have τ_smooth : ContDiff ℝ ∞ (τ ∘ C) := by
-    have w_eq (x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) : w x = fun p ↦
-        signMatrix (t' ⊕ᵥ s) * (S (z (x p)))ᴴ * signMatrix (t' ⊕ᵥ s) * x p :=
+    have w_eq (y x : InfinitePlace E → Matrix (b ⊕ n) b ℂ) :
+        unitaryMovedFrame k y x = fun p ↦
+          signMatrix (t' ⊕ᵥ s) * (S (y p))ᴴ * signMatrix (t' ⊕ᵥ s) * x p :=
       funext fun p ↦ congrArg (· * x p) (U.coe_inv IsHermitianInvolution.mul_self _)
-    simp only [τ, w_eq, comp_def, det_apply, Matrix.mul_assoc, toRows₁_apply, star_sum, star_smul,
-      star_prod, star_def]
+    have hS (y : Matrix (b ⊕ n) b ℂ) : (k y : Matrix (b ⊕ n) (b ⊕ n) ℂ) = S y := rfl
+    simp only [τ, exchangeSectionScalar, w_eq, hS, comp_def, det_apply, Matrix.mul_assoc,
+      toRows₁_apply, star_sum, star_smul, star_prod, star_def]
     fun_prop
   -- On the support, `x = k y * w x` with `y = z ∘ x` and `w x` in the support of `σ`.
   have τ_cpt : HasCompactSupport (τ ∘ C) := by
