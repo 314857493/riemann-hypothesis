@@ -527,6 +527,66 @@ lemma existsUnique_mul_toRealVectors_add_mem [DecidableEq n] {t : RealVectors E 
     congrArg Subtype.val (hl_eq ⟨_, h_mem.2 ⟨y' - y₀, by simp [hy'], rfl⟩⟩ hy'_shift)
   exact sub_eq_iff_eq_add.1 (toRealVectors_injective (ht.mul_left_cancel h_eq))
 
+/-- The adelic box `F × Ôⁿ` inside `n → 𝔸 E`, pulled back along `arrowProdEquivProdArrow`. -/
+private noncomputable def adelicBox (F : Set (RealVectors E n)) : Set (n → 𝔸 E) :=
+  arrowProdEquivProdArrow _ _ n ⁻¹' F ×ˢ Set.univ.pi fun _ ↦ (Ô E : Set (𝔸f E))
+
+/-- The adelic matrix `(diag t, m) ∈ GL_n(𝔸)` built from a unit `t ∈ (E ⊗ ℝ)ⁿ` and
+`m ∈ GL_n(𝔸_f)`. -/
+private noncomputable def diagAdelicGL [DecidableEq n] {t : RealVectors E n} (ht : IsUnit t)
+    (m : GL n (𝔸f E)) : GL n (𝔸 E) :=
+  mkAdelicGL (fun w ↦ (diagGL fun j ↦ (ht.apply j).unit).map (Pi.evalRingHom _ w), m)
+
+/-- For a strict fundamental domain `F` of `classLattice m⁻¹ ⊥ (.smulLeft ht.unit)` and every
+adelic vector `x : n → 𝔸 E`, there is a unique rational vector `ξ : n → E` such that
+`(diag t, m) (ξ + x)` lies in `F × Ôⁿ`. -/
+private lemma encard_mulVec_add_mem_adelicBox_eq_one [DecidableEq n] {t : RealVectors E n}
+    (ht : IsUnit t) {m : GL n (𝔸f E)} {F : Set (RealVectors E n)}
+    (h_fund : ∀ x : RealVectors E n,
+      ∃! l : classLattice m⁻¹ ⊥ (ContinuousLinearEquiv.smulLeft ht.unit), l.val + x ∈ F)
+    (x : n → 𝔸 E) :
+    {ξ : n → E | (diagAdelicGL ht m).val *ᵥ (toAdele ∘ ξ + x) ∈ adelicBox F}.encard = 1 := by
+  -- Translate by the infinite part of `a x`; the class to meet is minus that of its finite part.
+  let z : RealVectors E n := fun i ↦ t i * (x i).1
+  let w : AdelicTorsion E n := torsionClass (-fun i : n ↦ ∑ j : n, m i j * (x j).2)
+  let q : (n → E) → (n → 𝔸 E) := fun ξ ↦ (diagAdelicGL ht m).val *ᵥ (toAdele ∘ ξ + x)
+  -- the infinite part of `a (ξ + x)`
+  have h_inf (ξ : n → E) : (fun i : n ↦ (q ξ i).1) = t * toRealVectors ξ + z := by
+    ext
+    simp [q, diagAdelicGL, z, diagonal, mulVec_eq_sum, mul_add, sum_add_distrib, ← prod_mk_sum]
+  -- the finite part of `a (ξ + x)` is integral iff `ξ` has the class `w`
+  have h_fin (ξ : n → E) : (∀ i : n, (q ξ i).2 ∈ Ô E) ↔ frameTorsionClass m⁻¹ ξ = w := by
+    rw [show frameTorsionClass m⁻¹ ξ = torsionClass (m.val *ᵥ (algebraMap E (𝔸f E) ∘ ξ)) from rfl,
+      torsionClass_eq_iff]
+    simp [q, diagAdelicGL, mulVec_eq_sum, mul_add, mul_comm, Algebra.smul_def, sum_add_distrib,
+      ← prod_mk_sum]
+  have h_mem (ξ : n → E) :
+      q ξ ∈ adelicBox F ↔ t * toRealVectors ξ + z ∈ F ∧ frameTorsionClass m⁻¹ ξ = w := by
+    simp [← h_inf, ← h_fin, adelicBox, arrowProdEquivProdArrow]
+  rw [Set.encard_eq_one, Set.singleton_iff_unique_mem]
+  simpa [q, h_mem] using existsUnique_mul_toRealVectors_add_mem ht h_fund z w
+
+/-- If `F` is measurable and every translate `a (ξ + x)` of `Eⁿ` hits `F × Ôⁿ` exactly once, then
+`volume.real F * volÔ E ^ Fintype.card n = ideleAbs a.det`. -/
+private lemma volume_real_mul_volÔ_pow_eq_ideleAbs_det [DecidableEq n] (a : GL n (𝔸 E))
+    {F : Set (RealVectors E n)} (h_meas : MeasurableSet F)
+    (h_count : ∀ x : n → 𝔸 E,
+      {ξ : n → E | a.val *ᵥ (toAdele ∘ ξ + x) ∈ adelicBox F}.encard = 1) :
+    volume.real F * volÔ E ^ Fintype.card n = ideleAbs a.det := by
+  have hS : MeasurableSet (adelicBox F) :=
+    (arrowProdEquivProdArrow ..).measurable (h_meas.prod (.univ_pi fun _ ↦ isOpen_Ô.measurableSet))
+  -- `lintegral_encard_rat_points`: `|det a⁻¹| * vol S` is the mean of this count over `𝔸ⁿ / Eⁿ`
+  have h_vol : ENNReal.ofReal (ideleAbs a⁻¹.det) * volume (adelicBox F) = 1 := by
+    rw [lintegral_encard_rat_points a⁻¹ hS]
+    simp [h_count]
+  -- `vol S = vol F * volÔ ^ n`
+  have h_volS : (volume (adelicBox F)).toReal = volume.real F * volÔ E ^ Fintype.card n := by
+    rw [adelicBox, (volume_measurePreserving_arrowProdEquivProdArrow ..).measure_preimage_equiv]
+    simp [volume_pi_pi, Measure.volume_eq_prod, Measure.real]
+  have h_inv : (ideleAbs a.det)⁻¹ * (volume (adelicBox F)).toReal = 1 := by
+    simpa using congrArg ENNReal.toReal h_vol
+  simpa [h_volS] using (inv_eq_of_mul_eq_one_right h_inv).symm
+
 /-- Let `t ∈ (E ⊗ ℝ)ⁿ` (here `RealVectors E n`) and the finite adelic matrix `m` be invertible. The
 vectors `(t j v * Φ v (x j))`, for `x ∈ Eⁿ` with `m x` integral (`Φ` is the CM type), form the group
 `classLattice m⁻¹ ⊥ _` (`⊥`: the class of `m x` in `(𝔸_f/Ô)ⁿ` is to be zero; the last argument is
@@ -554,47 +614,11 @@ lemma exists_fundamental_domain_classLattice [DecidableEq n] (t : RealVectors E 
     rw [Module.Basis.ofZLatticeBasis_span] at h_span
     exact ⟨fundamentalDomain b, fundamentalDomain_measurableSet b, h_span⟩
   refine ⟨F, h_meas, ?_, h_fund⟩
-  let a : GL n (𝔸 E) :=
-    mkAdelicGL (fun w ↦ (diagGL fun j ↦ (ht.apply j).unit).map (Pi.evalRingHom _ w), m)
-  -- `S = F × Ôⁿ`, as a set of adelic vectors
-  let S : Set (n → 𝔸 E) :=
-    arrowProdEquivProdArrow _ _ n ⁻¹' F ×ˢ Set.univ.pi fun _ ↦ (Ô E : Set (𝔸f E))
-  have hS : MeasurableSet S :=
-    (arrowProdEquivProdArrow ..).measurable (h_meas.prod (.univ_pi fun _ ↦ isOpen_Ô.measurableSet))
-  have h_count (x : n → 𝔸 E) : {ξ : n → E | a.val *ᵥ (toAdele ∘ ξ + x) ∈ S}.encard = 1 := by
-    -- Translate by the infinite part of `a x`; the class to meet is minus that of its finite part.
-    let z : RealVectors E n := fun i ↦ t i * (x i).1
-    let w : AdelicTorsion E n := torsionClass (-fun i : n ↦ ∑ j : n, m i j * (x j).2)
-    let q : (n → E) → (n → 𝔸 E) := fun ξ ↦ a.val *ᵥ (toAdele ∘ ξ + x)
-    -- the infinite part of `a (ξ + x)`
-    have h_inf (ξ : n → E) : (fun i : n ↦ (q ξ i).1) = t * toRealVectors ξ + z := by
-      ext
-      simp [q, a, z, diagonal, mulVec_eq_sum, mul_add, sum_add_distrib, ← prod_mk_sum]
-    -- the finite part of `a (ξ + x)` is integral iff `ξ` has the class `w`
-    have h_fin (ξ : n → E) : (∀ i : n, (q ξ i).2 ∈ Ô E) ↔ frameTorsionClass m⁻¹ ξ = w := by
-      rw [show frameTorsionClass m⁻¹ ξ = torsionClass (m.val *ᵥ (algebraMap E (𝔸f E) ∘ ξ)) from rfl,
-        torsionClass_eq_iff]
-      simp [q, a, mulVec_eq_sum, mul_add, mul_comm, Algebra.smul_def, sum_add_distrib,
-        ← prod_mk_sum]
-    have h_mem (ξ : n → E) :
-        q ξ ∈ S ↔ t * toRealVectors ξ + z ∈ F ∧ frameTorsionClass m⁻¹ ξ = w := by
-      simp [← h_inf, ← h_fin, S, arrowProdEquivProdArrow]
-    rw [Set.encard_eq_one, Set.singleton_iff_unique_mem]
-    simpa [q, h_mem] using existsUnique_mul_toRealVectors_add_mem ht h_fund z w
-  -- `lintegral_encard_rat_points`: `|det a⁻¹| * vol S` is the mean of this count over `𝔸ⁿ / Eⁿ`
-  have h_vol : ENNReal.ofReal (ideleAbs a⁻¹.det) * volume S = 1 := by
-    rw [lintegral_encard_rat_points a⁻¹ hS]
-    simp [h_count]
-  -- `vol S = vol F * volÔ ^ n`
-  have h_real : volume.real F * volÔ E ^ Fintype.card n = ideleAbs a.det := by
-    have h_volS : (volume S).toReal = volume.real F * volÔ E ^ Fintype.card n := by
-      rw [(volume_measurePreserving_arrowProdEquivProdArrow ..).measure_preimage_equiv]
-      simp [volume_pi_pi, Measure.volume_eq_prod, Measure.real]
-    have h_inv : (ideleAbs a.det)⁻¹ * (volume S).toReal = 1 := by
-      simpa using congrArg ENNReal.toReal h_vol
-    simpa [h_volS] using (inv_eq_of_mul_eq_one_right h_inv).symm
+  have h_real : volume.real F * volÔ E ^ Fintype.card n = ideleAbs (diagAdelicGL ht m).det :=
+    volume_real_mul_volÔ_pow_eq_ideleAbs_det (diagAdelicGL ht m) h_meas
+      (encard_mulVec_add_mem_adelicBox_eq_one ht h_fund)
   rw [← GeneralLinearGroup.val_det_apply, genIndex_eq_inv_finIdeleAbs m.det]
-  simpa [a, field, Core.ideleAbs_det_mkAdelicGL] using h_real
+  simpa [diagAdelicGL, field, Core.ideleAbs_det_mkAdelicGL] using h_real
 
 /-- Let `c` be injective coordinates on a group `G`, with values in additive groups `V i` and
 graded by `deg`, and let `F i` be strict fundamental domains of submonoids `L i` of `V i`. Let `Γ`
