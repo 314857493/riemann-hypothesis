@@ -652,6 +652,8 @@ the units of the residue field. -/
 def scalingGenerator {P : Parameters} (D : Data P) (w : D.piNPlaces) : unitary (𝔸f D.E) :=
   (D.exists_isScalingAt_valuation_pow_iff w).choose
 
+/-- Verifies the chosen scaling `D.scalingGenerator w` satisfies `D.IsScalingAt w`, used in
+`SetupAtLevel.lean`, `CharactersAtLevel.lean`, and `UnfoldingStages.lean`. -/
 lemma isScalingAt_scalingGenerator {P : Parameters} (D : Data P) (w : D.piNPlaces) :
     D.IsScalingAt w (D.scalingGenerator w) :=
   (D.exists_isScalingAt_valuation_pow_iff w).choose_spec.1
