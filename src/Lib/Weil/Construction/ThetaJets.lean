@@ -162,6 +162,8 @@ variable {E n : Type} [Field E] [CMType E] [WeilData E] (γ : n → E)
 Im τ(ȷ))·τ(γ_i) at (τ, i), where τ(c) is written `Φ τ c`. -/
 noncomputable def realImage (p : InfinitePlace E × n) : ℂ := realCoord (toAdele ∘ γ) p
 
+/-- Rational vectors `n → E` have dense finite-adelic image under `finiteImage`, used
+in `exists_finiteImage_approx` to approximate finite adelic vectors in open sets. -/
 lemma denseRange_finiteImage : DenseRange (α := n → E) finiteImage :=
   -- In each coordinate: `E` is dense in the finite adeles, and multiplication by `α⁻¹` is onto.
   DenseRange.piMap fun _ ↦

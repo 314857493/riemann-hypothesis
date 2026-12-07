@@ -206,6 +206,8 @@ lemma coe_letterEmbedding (σ : D.Φ) (hσ : inducedPlace σ = l ∨ inducedPlac
     (x : l.valuationSubringAtPrime D.E) : (letterEmbedding σ hσ x : ℂ) = embeddingToward l σ x :=
   rfl
 
+/-- Since `‖ιₚ p‖ < 1`, `p` lies in the maximal ideal of `embValRing`, giving a
+nontrivial residue field of characteristic `p`. -/
 lemma not_isUnit_natCast_embValRing : ¬IsUnit (p : embValRing) := by
   rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal, Valuation.mem_maximalIdeal_iff]
   change ‖ιₚ (p : ℂ)‖ < 1

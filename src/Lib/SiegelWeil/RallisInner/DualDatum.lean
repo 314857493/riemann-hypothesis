@@ -197,6 +197,40 @@ lemma selfDualAddChar_eq_one_of_dataInner_ne_zero {k : Type} [Fintype k] [Decida
     (mul_eq_right₀ h_ne).1 h
   simpa using congrArg (starRingEnd ℂ) h_conj
 
+omit [WeilData E] in
+open scoped Classical in
+/-- Column `u l` of the isotropic shear `1 + z x xᴴ` has `(r, u l)`-entry
+`(if r = u l then 1 else 0) + z * x r l` whenever row `u k` of `x` is the `k`-th standard basis
+vector. -/
+private lemma isotropicShear_apply_embed {z : 𝔸f E} (hz_star : star z = -z)
+    {x : Matrix m n (𝔸f E)} (hx_iso : xᴴ * x = 0) {u : n ↪ m}
+    (hu : ∀ i : n, x (u i) = Pi.single i 1) (l : n) (r : m) :
+    ((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) r (u l) =
+      (if r = u l then 1 else 0) + z * x r l := by
+  simp [coe_isotropicShear, Matrix.one_apply, Matrix.mul_apply, conjTranspose_apply, hu,
+    Pi.single_apply, apply_ite star]
+
+omit [WeilData E] in
+open scoped Classical in
+/-- Pairing the frame vector `e = idem (A ∪ Ā) • F` (with `1` at `(u k, k)`) against the matrix
+`κ * single (u l) i a * h` cut to `A ∪ Ā`, where `κ = 1 + z x xᴴ` is an isotropic shear whose frame
+`x` has standard basis vectors in rows `u k`, yields `idem (A ∪ Ā) * ((1 + z) * a * h i l)`. -/
+private lemma star_frame_dotProduct_isotropicShear_single {A : Set (FinPlace E)} {z : 𝔸f E}
+    (hz_star : star z = -z) {x : Matrix m n (𝔸f E)} (hx_iso : xᴴ * x = 0) {u : n ↪ m}
+    (hu : ∀ i : n, x (u i) = Pi.single i 1) (l i : n) (a : 𝔸f E) (h : Matrix n n (𝔸f E)) :
+    star (idem A.conjClosure •
+        matrixToVec (of fun r k ↦ if r = u k then (1 : 𝔸f E) else 0)) ⬝ᵥ
+      (idem A.conjClosure •
+        matrixToVec (((isotropicShear hz_star hx_iso : Gf E m) : Matrix m m (𝔸f E)) *
+          single (u l) i a * h)) =
+      idem A.conjClosure * ((1 + z) * a * h i l) := by
+  rw [star_smul, smul_dotProduct, dotProduct_smul, star_frame_dotProduct,
+    star_idem_conjClosure, smul_eq_mul, smul_eq_mul, ← mul_assoc, idem_mul_self]
+  congr 1
+  simp only [mul_single_mul_apply, isotropicShear_apply_embed hz_star hx_iso hu, hu,
+    Pi.single_apply, u.injective.eq_iff, add_mul, Finset.sum_add_distrib]
+  simp
+
 open scoped Classical in
 /-- The dual datum. Let `2 rk S ≤ rk T`, let `A` be a finite set of places and let `f` be a vacuum
 above `A` (fixed by `projOn A`). There is a datum `f'` whose matrix coefficient
@@ -288,11 +322,6 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
     have hσ_int : σ ∈ Ô E := by simpa using (hσ 1).2 (by simpa using hμ_one.le)
     have hzσ_int : z * σ ∈ Ô E := (hσ z).2 (hμ ▸ le_max_left _ _)
     have hhσ_int (k' : n) : h i k' * σ ∈ Ô E := (hσ _).2 (hμ ▸ (hl k').trans (le_max_right _ _))
-    -- `κ` applied to the single entry `d σ` at `(u l, i)`
-    have hκ_entry (r : m) :
-        (κ : Matrix m m (𝔸f E)) r (u l) = (if r = u l then 1 else 0) + z * x r l := by
-      simp [κ, coe_isotropicShear, Matrix.one_apply, Matrix.mul_apply, conjTranspose_apply, hu,
-        Pi.single_apply, apply_ite star]
     -- For every integral `d`, the character of `ē ⬝ Y` is trivial, `Y = κ E_{u l, i}(d σ) h`.
     have h_char (d : 𝔸f E) (hd : d ∈ Ô E) :
         selfDualAddChar E (idem A.conjClosure * ((1 + z) * (d * σ) * h i l)) = 1 := by
@@ -320,25 +349,15 @@ theorem exists_dualDatum (b : AutChar E) (h_rank : 2 * card n ≤ card m) {f : �
           rintro ⟨r, k'⟩
           by_cases hk' : k' = i
           · subst hk'
-            simp only [D, matrixToVec, mul_single_apply_same, hκ_entry, add_mul]
+            simp only [D, κ, matrixToVec, mul_single_apply_same,
+              isotropicShear_apply_embed hz_star hx_iso hu, add_mul]
             refine add_mem (mul_mem (by simp [ite_mem]) (mul_mem hd hσ_int)) ?_
             rw [show z * x r l * (d * σ) = x r l * d * (z * σ) by ring]
             exact mul_mem (mul_mem (hx_int r l) hd) hzσ_int
           · simp [D, matrixToVec, mul_single_apply_of_ne (hbj := hk')]
         simpa [hP_act] using finHeisenbergOp_omega_of_projOn hf (onHom (g, (1 : G E t))) h_lat
       have h_one := selfDualAddChar_eq_one_of_dataInner_ne_zero hY₀ hYu h_ne'
-      have h_dot : star e ⬝ᵥ Y = idem A.conjClosure * ((1 + z) * (d * σ) * h i l) := by
-        change star (idem A.conjClosure •
-            matrixToVec (of fun r k ↦ if r = u k then (1 : 𝔸f E) else 0)) ⬝ᵥ
-          (idem A.conjClosure •
-            matrixToVec ((κ : Matrix m m (𝔸f E)) * single (u l) i (d * σ) * h)) = _
-        rw [star_smul, smul_dotProduct, dotProduct_smul, star_frame_dotProduct,
-          star_idem_conjClosure, smul_eq_mul, smul_eq_mul, ← mul_assoc, idem_mul_self]
-        congr 1
-        simp only [mul_single_mul_apply, hκ_entry, hu, Pi.single_apply, u.injective.eq_iff,
-          add_mul, Finset.sum_add_distrib]
-        simp
-      rwa [h_dot] at h_one
+      rwa [star_frame_dotProduct_isotropicShear_single hz_star hx_iso hu l i (d * σ) h] at h_one
     -- so `z σ h i l` is integral, against the choice of `μ`
     have h_mem : z * h i l * σ ∈ Ô E := by
       refine (forall_selfDualAddChar_mul_eq_one_iff _).1 fun d hd ↦ ?_
