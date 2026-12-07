@@ -12,6 +12,7 @@ import Lib.Adelic.TraceFormula.CuspidalType
 import Lib.PadicComparison.Descent.TestCategory
 import New.Reduction.Data.Sizes
 import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Realization
+import TauCeti.RepresentationTheory.HeckeAlgebra.Spherical
 
 /-!
 # Equality of multiplicities
@@ -76,6 +77,7 @@ lemma exists_isPrimitivePolynomial
   obtain ⟨-, -, w, h_prim⟩ := Finset.mem_filter.1 (hc 0)
   exact ⟨⟨0, w⟩, h_prim⟩
 
+open scoped Pointwise in
 /-- Let `γ` be a finite point of the unitary group whose component is `1` at each place
 `D.chosenPlace x`. There is a spherical Hecke operator `p` away from these places with
 `⟪z, p y⟫ = ⟪z, γ y⟫` for every space `W` and all forms `z`, `y` on `W` of principal level. -/
@@ -84,11 +86,10 @@ lemma exists_heckeAlgebra_inner_eq_inner_translate {γ : Gf D.E D.RowIndex}
     ∃ p : D.heckeAlgebra, ∀ {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s)
       (z y : D.principalForms W),
       inner ℂ z (p.val W y) = inner ℂ z.val (W.formRep (typeKernel D.paramW s) γ y) := by
-  -- The operator is the mean of the translations by `k γ` over the cosets `k H` in
-  -- `K = K₀ ∩ G^M`. The group `H = K ∩ γ K γ⁻¹` is open in the compact group `K`.
+  -- Use `Subgroup.exists_spherical_lift_of_translate` on `K = K₀ ∩ G^M`: `K` is compact and
+  -- `g K g⁻¹` is open, so the relative index of `g K g⁻¹` in `K` is finite.
   let g : D.offLevelGroup := ⟨γ, hγ⟩
   let K : Subgroup D.offLevelGroup := (stdLevel D.E D.RowIndex).subgroupOf D.offLevelGroup
-  let H : Subgroup K := (K.comap (MulAut.conj g⁻¹).toMonoidHom).subgroupOf K
   have h_closed : IsClosed (D.offLevelGroup : Set (Gf D.E D.RowIndex)) := by
     have h_eq : (D.offLevelGroup : Set (Gf D.E D.RowIndex)) =
         ⋂ w ∈ Set.range D.chosenPlace, {k | k.atPlace w = 1} := Set.ext fun k ↦ by
@@ -97,39 +98,36 @@ lemma exists_heckeAlgebra_inner_eq_inner_translate {γ : Gf D.E D.RowIndex}
     exact isClosed_biInter fun w _ ↦ isClosed_eq (continuous_atPlace w) continuous_const
   have h_compact : IsCompact (K : Set D.offLevelGroup) :=
     h_closed.isClosedEmbedding_subtypeVal.isCompact_preimage isCompact_stdLevel
-  have h_open : IsOpen (K.comap (MulAut.conj g⁻¹).toMonoidHom : Set D.offLevelGroup) :=
-    (IsTopologicalGroup.continuous_conj g⁻¹).isOpen_preimage _
+  have h_conj : ConjAct.toConjAct g • K = K.comap (MulAut.conj g⁻¹).toMonoidHom := by
+    ext x
+    simp [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, ConjAct.smul_def, mul_assoc]
+  have h_open :
+      IsOpen ((ConjAct.toConjAct g • K : Subgroup D.offLevelGroup) : Set D.offLevelGroup) :=
+    h_conj ▸ (IsTopologicalGroup.continuous_conj g⁻¹).isOpen_preimage _
       (isOpen_stdLevel.preimage continuous_subtypeVal)
-  let h_fin := H.fintypeOfIndexNeZero (h_compact.relIndex_ne_zero h_open)
-  let a : ℂ[D.offLevelGroup] := ∑ q : K ⧸ H, .single (q.out * g) 1
-  have h_act {M : Type} [AddCommGroup M] [Module ℂ M] (ρ : Representation ℂ D.offLevelGroup M)
-      (y : M) : ρ.asAlgebraHom a y = ∑ q : K ⧸ H, ρ (q.out * g) y := by
-    simp [a]
-  -- As `k γ y` depends only on the coset `k H`, left translation by `K` permutes the terms.
-  have ha : a ∈ D.sphericalAlgebra := by
-    refine D.mem_sphericalAlgebra_of_mem_universalLevelAlgebra (mem_universalLevelAlgebra.2
-      fun M _ _ ρ ↦ mem_levelAlgebra.2 fun y hy ↦ ?_)
-    have h_inv (k h : K) (hh : h ∈ H) : ρ ((k * h).val * g) y = ρ (k.val * g) y := by
-      have h_mem : g⁻¹ * h * g ∈ K := by simpa [H, Subgroup.mem_subgroupOf] using hh
-      have h_fix : ρ (g⁻¹ * h * g) y = y := by simpa using mem_levelSpace.1 hy ⟨g⁻¹ * h * g, h_mem⟩
-      have h_mul : (k * h).val * g = k.val * g * (g⁻¹ * h * g) := by simp [mul_assoc]
-      rw [h_mul, map_mul, mul_apply_eq_comp, h_fix]
-    rw [h_act]
-    simpa using sum_mul_out H (fun k : K ↦ ρ (k * g) y) h_inv
+  have h_unit : IsUnit (((ConjAct.toConjAct g • K).relIndex K : ℕ) : ℂ) :=
+    IsUnit.mk0 _ (Nat.cast_ne_zero.mpr (h_compact.relIndex_ne_zero h_open))
+  obtain ⟨a, -, ha_lift⟩ := K.exists_spherical_lift_of_translate (R := ℂ) g h_unit
+  have ha : a ∈ D.sphericalAlgebra :=
+    D.mem_sphericalAlgebra_of_mem_universalLevelAlgebra (mem_universalLevelAlgebra.2
+      fun M _ _ ρ ↦ mem_levelAlgebra.2 fun y hy ↦
+        mem_levelSpace_iff_forall_apply_eq.2 fun k hk ↦
+          (ha_lift ρ fun k' ↦
+            mem_levelSpace_iff_forall_apply_eq.1 hy k'.val k'.prop).1 ⟨k, hk⟩)
   -- The operator `p` acts as `a` on the forms of every space.
   obtain ⟨p, hp⟩ := D.exists_heckeAlgebra_eq_asAlgebraHom ha
-  refine ⟨(h_fin.card : ℂ)⁻¹ • p, fun {s} W z y ↦ ?_⟩
-  -- All terms have the same inner product with `z`, as `K` acts unitarily and fixes `z`.
-  set π := W.formRep (typeKernel D.paramW s)
-  have h_term (k : K) (u : W.Form (typeKernel D.paramW s)) :
-      inner ℂ z.val (π k.val u) = inner ℂ z.val u := by
-    have h_fix : π k.val z.val = z.val := mem_levelSpace_iff_forall_apply_eq.1 z.prop _
+  refine ⟨p, fun {s} W z y ↦ ?_⟩
+  -- `K` acts unitarily and fixes `z` and `y`, so `⟪z, ·⟫` is a `K`-invariant linear map.
+  let π : Representation ℂ D.offLevelGroup (W.Form (typeKernel D.paramW s)) :=
+    (W.formRep (typeKernel D.paramW s)).comp D.offLevelGroup.subtype
+  have h_fix (u : D.principalForms W) (k : K) : π k u.val = u.val :=
+    mem_levelSpace_iff_forall_apply_eq.1 u.prop _
       (inf_trivialOn_le_levelOf ⟨k.prop, k.val.prop⟩)
-    rw [← W.inner_formRep k.val z.val u, h_fix]
-  have h_sum : inner ℂ z (p.val W y) = h_fin.card * inner ℂ z.val (π γ y) := by
-    rw [coe_inner, hp, asAlgebraHom_mapDomain, h_act, inner_sum]
-    simp [π, g, h_term]
-  exact (inner_smul_right z (p.val W y) _).trans <| by simp [h_sum, Fintype.card_ne_zero]
+  have h_inv (k : K) (u : W.Form (typeKernel D.paramW s)) :
+      (innerSL ℂ z.val).toLinearMap (π k u) = (innerSL ℂ z.val).toLinearMap u :=
+    (congrArg (inner ℂ · (π k u)) (h_fix z k).symm).trans (W.inner_formRep k.val z.val u)
+  rw [coe_inner, hp, asAlgebraHom_mapDomain]
+  exact (ha_lift π (h_fix y)).2 (innerSL ℂ z.val).toLinearMap h_inv
 
 /-- A term `D.rallisTerm ϑ j W z y i` of Rallis' inner product formula is a vacuum coefficient of
 the Weil representation times `⟪z, γ y⟫`, for a representative `γ` of `i`, over the number of
@@ -147,7 +145,7 @@ lemma exists_rallisTerm_eq_inner (ϑ : D.TameChar) (j : ℕ)
     simp [γ, mem_supportedOn.1 (SiegelWeil.cosetRep i).prop, hw]
   obtain ⟨p, hp⟩ := D.exists_heckeAlgebra_inner_eq_inner_translate h_off
   let coeff : ℂ := SiegelWeil.vacuumCoeff (Fintype.card (D.Y 1)) (D.descentPair ϑ j).charV γ /
-    Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+    D.matrixCount ϑ
   refine ⟨coeff • p, fun {s} W z y ↦ ?_⟩
   calc D.rallisTerm ϑ j W z y i
       = coeff * inner ℂ z.val (W.formRep (typeKernel D.paramW s) γ y) := by
@@ -258,7 +256,7 @@ lemma trace_mul_tupleIdem_eq
       ∀ {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (y : D.principalForms W),
         (T.val W y).val = (W.formRep (typeKernel D.paramW s)).asAlgebraHom
           (mapDomain D.offLevelGroup.subtype a) y := T.prop
-  obtain ⟨x, h_label, h_irr, -⟩ := D.exists_isPrimitivePolynomial hc
+  obtain ⟨x, h_label, h_prim⟩ := D.exists_isPrimitivePolynomial hc
   -- The element `f` of the group algebra of the finite points acts as `T e_c` on every space.
   let f : ℂ[Gf D.E D.RowIndex] :=
     mapDomain D.offLevelGroup.subtype a * D.liftGroupAlgebra (tupleIdem D.RowIndex c)
@@ -273,7 +271,7 @@ lemma trace_mul_tupleIdem_eq
     D.nat_le_of_hasLogBound
   have h_cusp : IsCuspidalAt (D.isConjApart_chosenPlace.star_ne x x)
       (convIndicator isOpen_levelOf (IsLevel.isCompact (K := D.chosenLevel)) f) :=
-    isCuspidalAt_convIndicator_tupleIdem h_label h_irr _
+    isCuspidalAt_convIndicator_tupleIdem h_label h_prim.irreducible _
   exact trace_eq_of_isCuspidalAt D.f_even h_rank V V' (fun v ↦ (hs v).mono h_gap)
     (fun v ↦ (hs' v).mono h_gap) hf_mem _ h_cusp (hf_acts V) (hf_acts V')
 
@@ -316,7 +314,7 @@ residue ring of `D.twistModulus ϑ 1` with rows `D.Y 1` and columns `D.RowIndex`
 theorem exists_hecke_eq_rallisOperator :
     ∃ p : D.heckeAlgebra,
       p.val V = D.rallisOperator ϑ j V ∧ p.val V' = D.rallisOperator ϑ j V' := by
-  let N : ℂ := Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+  let N : ℂ := D.matrixCount ϑ
   -- The terms `rallisTerm` are those of the series divided by `N`.
   have h_sum {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (z y : D.principalForms W) :
       HasSum (fun i ↦ N * D.rallisTerm ϑ j W z y i) (inner ℂ z (D.rallisOperator ϑ j W y)) :=

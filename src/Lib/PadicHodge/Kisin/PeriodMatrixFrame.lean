@@ -194,6 +194,38 @@ private lemma exists_dvd_pow_and_mulVec_pow_eq_zero {ρ : Matrix d d Ainf} {a : 
       ← pow_dvd_pow K (Fact.out : 1 < p), Dvd.intro _ (refl K)]
     simp [map_det, comp_def, ← mul_assoc, pow_succ, ← OFlat.frobEnd_apply, hR_phi]
 
+/-- If `s` over `c.S` matches component `M` of `a` at component `M + n` (with `a ν = 1`),
+`π(Q) (π(C) a ^ p ^ n) = 0`, and `N` extracts `c.adicBasis` coordinates of `Q` on vectors over
+`c.S`, then component `M + n` of `π(det (N * C))` vanishes. -/
+private lemma coeff_det_mul_eq_zero_of_mulVec_pow_eq_zero {N C : Matrix d d c.S}
+    {σ : d → c.adicBasis.Index} {τ : d → d}
+    (hNQ : ∀ (k : d) (t : d → c.S),
+      (N *ᵥ t) k = c.adicBasis.coord (σ k) ((Q *ᵥ fun i : d ↦ (t i : Ainf)) (τ k)))
+    {a : d → OFlat} {ν : d} (haν : a ν = 1) {M n : ℕ} {s : d → c.S}
+    (hs : ∀ i : d, coeff M (a i) = coeff (M + n) (π (s i).val))
+    (hCa : Q.map π *ᵥ C.map ((π : Ainf →+* OFlat).domRestrict c.S) *ᵥ a ^ p ^ n = 0) :
+    coeff (M + n) (((π : Ainf →+* OFlat).domRestrict c.S) (N * C).det) = 0 := by
+  -- Let `ψ` be the component `M + n` of the reduction, that is `θ ∘ φ ^ (-(M + n))` modulo `p`.
+  -- This component of `Q C s` vanishes; by `exists_frobE_dvd_sub_of_dvd` the vanishing passes
+  -- through `S`-linear maps `A_inf → S`, so `ψ` kills `N C s`.
+  have hR_apply (x : c.S) : (π.domRestrict c.S) x = (x : Ainf).coeff 0 := rfl
+  let ψ : c.S →+* ModP OC p := (coeff (M + n)).comp (π.domRestrict c.S)
+  have hNCs (k : d) : ψ (((N * C) *ᵥ s) k) = 0 := by
+    have hdvd : thetaPhiInv (M + n) (p : c.S).val ∣
+        thetaPhiInv (M + n) ((Q *ᵥ fun i : d ↦ (C *ᵥ s) i) (τ k)) := by
+      simpa [OFlat, ← eq_zero_iff_dvd, mk_thetaPhiInv_eq_coeff, mulVec_eq_sum, hs,
+        ← iterate_frobenius, hR_apply] using congrArg (coeff (M + n)) (congrFun hCa (τ k))
+    obtain ⟨x, y, hx⟩ :
+        ∃ x : c.S,
+          c.frobE (M + n) ∣ c.adicBasis.coord (σ k) ((Q *ᵥ fun i : d ↦ (C *ᵥ s) i) (τ k)) - p * x :=
+      c.exists_frobE_dvd_sub_of_dvd _ (c.adicBasis.coord (σ k)) p _ hdvd
+    have hψ_apply (x : c.S) : ψ x = coeff (M + n) (π x.val) := rfl
+    rw [hψ_apply, ← mulVec_mulVec, hNQ, ← mk_thetaPhiInv_eq_coeff, eq_add_of_sub_eq hx]
+    simp [CharP.cast_eq_zero, frobE_dvd_iff.mp dvd_rfl]
+  -- As `ψ (s ν) = 1`, it kills `det (N C)`.
+  have hψ_s : ψ (s ν) = 1 := by simpa [ψ, hR_apply, haν] using (hs ν).symm
+  exact ψ.map_det_eq_zero_of_map_mulVec_eq_zero hNCs hψ_s
+
 /-- Let `Q` over `Ainf` be `p`-saturated over `S` (`p` divides every entry of `Q t`, for `t` over
 `S`, only if `p` divides every entry of `t`), with `Q B` a left multiple of the Frobenius twist of
 `Q`, `p ∤ det B`, and `Q` a left multiple of `(1, g) • Q` for each `g` in `Gp p` fixing `S` (`g`
@@ -209,7 +241,6 @@ lemma not_dvd_det_of_frobenius {ρ : Matrix d d Ainf}
   -- from `S`. This forces every component of `K = det B · det N ≠ 0` (mod `p`) to vanish.
   intro hp
   let R : c.S →+* OFlat := π.domRestrict c.S
-  have hR_apply (x : c.S) : R x = (x : Ainf).coeff 0 := rfl
   obtain ⟨N, σ, τ, hN, hNQ⟩ := exists_det_ne_zero_and_mulVec_eq_coord hsat
   -- `a`: a kernel vector of `π(Q)` with `a ν = 1`, fixed by every ring map `g` with
   -- `π(Q) (g ∘ a) = 0`
@@ -234,26 +265,9 @@ lemma not_dvd_det_of_frobenius {ρ : Matrix d d Ainf}
   obtain ⟨C, hCK, hCa⟩ : ∃ C : Matrix d d c.S,
       K * R (det C) ∣ K ^ p ^ n ∧ Q.map π *ᵥ C.map R *ᵥ a ^ p ^ n = 0 :=
     exists_dvd_pow_and_mulVec_pow_eq_zero hφ ha (R N.det) n
-  -- Let `ψ` be the component `M + n` of the reduction, that is `θ ∘ φ ^ (-(M + n))` modulo `p`.
-  -- This component of `Q C s` vanishes; by `exists_frobE_dvd_sub_of_dvd` the vanishing passes
-  -- through `S`-linear maps `A_inf → S`, so `ψ` kills `N C s`.
-  let ψ : c.S →+* ModP OC p := (coeff (M + n)).comp R
-  have hNCs (k : d) : ψ (((N * C) *ᵥ s) k) = 0 := by
-    have hdvd : thetaPhiInv (M + n) (p : c.S).val ∣
-        thetaPhiInv (M + n) ((Q *ᵥ fun i : d ↦ (C *ᵥ s) i) (τ k)) := by
-      simpa [OFlat, ← eq_zero_iff_dvd, mk_thetaPhiInv_eq_coeff, mulVec_eq_sum, hs,
-        ← iterate_frobenius, hR_apply] using congrArg (coeff (M + n)) (congrFun hCa (τ k))
-    obtain ⟨x, y, hx⟩ :
-        ∃ x : c.S,
-          c.frobE (M + n) ∣ c.adicBasis.coord (σ k) ((Q *ᵥ fun i : d ↦ (C *ᵥ s) i) (τ k)) - p * x :=
-      c.exists_frobE_dvd_sub_of_dvd _ (c.adicBasis.coord (σ k)) p _ hdvd
-    have hψ_apply (x : c.S) : ψ x = coeff (M + n) (π x.val) := rfl
-    rw [hψ_apply, ← mulVec_mulVec, hNQ, ← mk_thetaPhiInv_eq_coeff, eq_add_of_sub_eq hx]
-    simp [CharP.cast_eq_zero, frobE_dvd_iff.mp dvd_rfl]
-  -- As `ψ (s ν) = 1`, it kills `det (N C)`, hence `K ^ p ^ n`, whose image is component `M` of `K`.
-  have hψ_s : ψ (s ν) = 1 := by simpa [ψ, hR_apply, haν] using (hs ν).symm
-  have hdet : ψ (N * C).det = 0 := ψ.map_det_eq_zero_of_map_mulVec_eq_zero hNCs hψ_s
-  have h_NC : coeff (M + n) (R N.det) * coeff (M + n) (R C.det) = 0 := by simpa [ψ] using hdet
+  -- Component `M + n` kills `det (N C)`, hence `K ^ p ^ n`, whose image is component `M` of `K`.
+  have h_NC : coeff (M + n) (R N.det) * coeff (M + n) (R C.det) = 0 := by
+    simpa only [det_mul, map_mul] using coeff_det_mul_eq_zero_of_mulVec_pow_eq_zero hNQ haν hs hCa
   have h_zero : coeff (M + n) (K * R C.det) = 0 := by simp [K, mul_assoc, h_NC]
   have h_pow : coeff (M + n) (K ^ p ^ n) = coeff M K := by simp [OFlat, ← iterate_frobenius]
   have h_map : coeff (M + n) (K * R C.det) ∣ coeff (M + n) (K ^ p ^ n) := map_dvd _ hCK
@@ -437,6 +451,33 @@ lemma exists_mul_eq_of_mul_eq_smul
   refine ⟨of L, (smul_right_inj hQ₀).mp ?_⟩
   simp [← mul_smul_comm, mul_adjugate, ← hadj, ← mul_assoc]
 
+/-- If `Q` over `A_inf` has nonzero determinant (`Q.det ≠ 0`) and `Q * Y * Z = a • Q` over `B⁺`,
+then cancelling `Q` gives `Y * Z = a • 1`. -/
+private lemma mul_eq_smul_one_of_map_mul_mul {Q : Matrix d d Ainf} {Y Z : Matrix d d BPlus}
+    {a : Ainf} (hQ₀ : Q.det ≠ 0) (hUZ : Q.map ainfToBPlus * Y * Z = a • Q.map ainfToBPlus) :
+    Y * Z = a • 1 := by
+  -- Cancel `Q` in `Q Y Z = a Q`, as `det Q ≠ 0`.
+  have h_det_eq : (Q.map ainfToBPlus).det = ainfToBPlus Q.det := (ainfToBPlus.map_det Q).symm
+  have h_regular : IsLeftRegular (Q.map ainfToBPlus).det := by
+    rw [h_det_eq]
+    exact mul_right_injective₀ (by simpa using hQ₀)
+  have h_QYZ : Q.map ainfToBPlus * (Y * Z) = Q.map ainfToBPlus * (a • 1) := by
+    simp [hUZ, ← mul_assoc]
+  exact (isRegular_of_isLeftRegular_det h_regular).left h_QYZ
+
+omit [DecidableEq d] in
+/-- If `U.mulVec` is injective, `U * Z = a • Q`, `U * Z' = a • ρ`, and `Q * G = ρ`, then
+`U * Z' = a • (Q * G) = U * (Z * G)`, so cancelling `U` gives `Z' = Z * G`. -/
+private lemma eq_mul_map_of_mul_eq_smul_mul {U Z Z' : Matrix d d BPlus}
+    {Q G ρ : Matrix d d Ainf} {a : Ainf} (hU_inj : Function.Injective U.mulVec)
+    (hUZ : U * Z = a • Q.map ainfToBPlus)
+    (hZ' : U * Z' = a • ρ.map ainfToBPlus) (hG : Q * G = ρ) :
+    Z' = Z * G.map ainfToBPlus := by
+  classical
+  have h_eq : U * Z' = U * (Z * G.map ainfToBPlus) := by
+    rw [hZ', ← hG, Matrix.map_mul, ← smul_mul_assoc, ← hUZ, Matrix.mul_assoc]
+  exact isLeftRegular_iff_mulVec_injective.mpr hU_inj h_eq
+
 /-- The frame theorem. Let `U` be a period matrix of height `h` with Frobenius factor `v`; among
 other things, `U` over `B⁺` divides `(E τ) ^ h` with τ = [ε^{1/p}] − 1, and `φ U = v U F` with `F`
 over `S_B` = `c.bicommutant`. There are `Q`, `L` over `A_inf`, `Z`, `Z'` over `B⁺` and `B` over `S`
@@ -481,22 +522,10 @@ lemma IsPeriodMatrix.exists_frame (hU : c.IsPeriodMatrix U h v) :
       (hY : U * Y = c.E.val ^ h • X.map ainfToBPlus) : ∃ L : Matrix d d Ainf, Q * L = X :=
     exists_mul_eq_of_mul_eq_smul hdvd hp hY
   obtain ⟨L, hL, Y, rfl⟩ := exists_mul_eq_tau_pow_and_map_dvd hUU' hQ
-  -- Cancel `Q` in `Q Y Z = E ^ h Q`, as `det Q ≠ 0`.
-  have h_det_eq : (Q.map ainfToBPlus).det = ainfToBPlus Q.det := (ainfToBPlus.map_det Q).symm
-  have h_regular : IsLeftRegular (Q.map ainfToBPlus).det := by
-    rw [h_det_eq]
-    exact mul_right_injective₀ (by simpa using hQ₀)
-  have h_QYZ : Q.map ainfToBPlus * (Y * Z) = Q.map ainfToBPlus * (c.E.val ^ h • 1) := by
-    simp [hUZ, ← mul_assoc]
-  have hYZ : Y * Z = c.E.val ^ h • 1 := (isRegular_of_isLeftRegular_det h_regular).left h_QYZ
+  have hYZ : Y * Z = c.E.val ^ h • 1 := mul_eq_smul_one_of_map_mul_mul hQ₀ hUZ
   refine ⟨Q, L, Z, Y, B, hL, hZ, hUZ, hYZ, hB, fun g hg ↦ ?_⟩
   obtain ⟨ρ, hact⟩ := hU.exists_mul_smul_eq_of_fixesThetaZ hUZ hg
   obtain ⟨G, hG⟩ := hQ hact
-  -- Now `U g(Z) = E ^ h Q G = U Z G`; cancel `U`.
-  have h_UgZ :
-      Q.map ainfToBPlus * Y * g • Z = Q.map ainfToBPlus * Y * (Z * G.map ainfToBPlus) := by
-    rw [hact, ← hG, Matrix.map_mul, ← smul_mul_assoc, ← hUZ,
-      Matrix.mul_assoc (Q.map ainfToBPlus * Y) Z (G.map ainfToBPlus)]
-  exact ⟨G, isLeftRegular_iff_mulVec_injective.mpr hU.mulVec_injective h_UgZ⟩
+  exact ⟨G, eq_mul_map_of_mul_eq_smul_mul hU.mulVec_injective hUZ hact hG⟩
 
 end New.Lift.Chart

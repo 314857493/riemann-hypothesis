@@ -239,6 +239,7 @@ lemma SidePairing.isSafeMoveSnd_of_orders {xDepth yOrders xOrders : ℕ → ℤ 
 
 end SafeOrders
 
+/-- Every point in `S.pointsOver c i e o o'` lies in `S.extensionLattice.letterPart i`. -/
 lemma mem_letterPart_of_mem_pointsOver (hx : x ∈ S.pointsOver c i e o o') :
     x ∈ S.extensionLattice.letterPart i := by
   obtain ⟨-, -, ⟨⟨-, x_letter⟩, -⟩, -⟩ := hx
@@ -351,6 +352,7 @@ lemma shiftedOrders_raisedOrdersAtZero_add_ruleBound (l t a : ℕ) (u u' : ℤ) 
   simp only [shiftedOrders, raisedOrdersAtZero, ruleBound]
   split_ifs <;> omega
 
+/-- The order function `raisedOrdersAtZero t a u` is monotone in `t`. -/
 lemma raisedOrdersAtZero_mono {t t' : ℤ} (h_le : t ≤ t') (a : ℕ) (u : ℤ) :
     raisedOrdersAtZero t a u ≤ raisedOrdersAtZero t' a u := by
   grind
@@ -502,6 +504,8 @@ lemma isSafePath_refl {P : S.SidePairing S'} {κ : ℕ} (x : S.extensionLattice.
     (x' : S'.extensionLattice.Ambient) : P.IsSafePath κ x x x x' x' x' := by
   constructor <;> intro g <;> simp [IsSafe]
 
+/-- If `x` lies in `S.extensionLattice.letterPart i`, then `g • x - x` also lies in
+`S.extensionLattice.letterPart i`. -/
 lemma smul_sub_mem_letterPart {x : S.extensionLattice.Ambient} (g : k.galMonoid)
     (hx : x ∈ S.extensionLattice.letterPart i) : g • x - x ∈ S.extensionLattice.letterPart i :=
   sub_mem ((gal_smul_mem_letterPart g).2 hx) hx

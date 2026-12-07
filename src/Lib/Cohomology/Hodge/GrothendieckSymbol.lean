@@ -666,6 +666,33 @@ section
 
 variable {k : Type} [Field k] {d : ℕ} {c : HodgeTest k}
 
+/-- Applying `detTensor` to the boundary of a witnessed point `t = ((v, x), l)` of `snocRel`
+evaluates to `((a * det l) • volumeForm v) ⊗ₜ [x]`, where `a` is the base-ring part of `x`. -/
+lemma snocRel.detTensor_boundary_apply (t : (witnessed (snocRel k d) (d + 1)).obj c) :
+    (detTensor k d).app c ((boundary (snocRel k d) d).app c (.of t)) =
+      (((fst ∘ ((sqZeroExt.whiskerLeft (affineSpace.snoc k d)).app c t.val.fst).down) (last d) *
+          det (fun i ↦ (t.val.snd i).down)) •
+        volumeForm.app c (.of t.val.fst.1)) ⊗ₜ[ℤ] FreeAddCommGroup.of t.val.fst.2 := by
+  obtain ⟨⟨⟨v, x⟩, l⟩, hl⟩ := t
+  -- As all `l i` take the value `1` at `(v, x)`, the signed sum of the minors of `l` without the
+  -- last column is `a * det l`, with `a` the ring part of `x`.
+  let A : Matrix (Fin d.succ) (Fin d.succ) c.baseAlg := fun i ↦ (l i).down
+  let a : c.baseAlg :=
+    (fst ∘ ((sqZeroExt.whiskerLeft (affineSpace.snoc k d)).app c (v, x)).down) (last d)
+  have h_laplace : ∑ j : Fin d.succ, (-1) ^ (j.val + (last d).val) •
+      (A.submatrix j.succAbove (last d).succAbove).det = a * A.det :=
+    sum_minor_eq_mul_det A _ (last d) fun i ↦ (hl i).left
+  -- Expand the boundary as an alternating sum and apply `detTensor` term by term.
+  have h_sum := congrArg (fun r ↦ (r • volumeForm.app c (.of v)) ⊗ₜ[ℤ] FreeAddCommGroup.of x)
+    h_laplace
+  have h_bd : (boundary (snocRel k d) d).app c (.of ⟨((v, x), l), hl⟩) =
+      ∑ j : Fin (d + 1), ((-1) ^ (j : ℕ) •
+        freeAb.map (reindexWitness (snocRel k d) j.succAbove)).app c (.of ⟨((v, x), l), hl⟩) :=
+    sum_app_apply
+  rw [h_bd]
+  -- (`using!` sees through the match in `detTensor` on the reindexed points.)
+  simpa [detTensor, A, a, sum_smul, sum_tmul, pow_add, mul_zsmul, -zsmul_eq_mul] using! h_sum
+
 /-- Work over tests `(A, M)` and let ω be a form on the unimodular points x = a + m of 𝔸^1 with
 ω(x) = w for some w with a • w = m, that is, the form dT/T. Let t be a point (v, x) ∈ 𝔸^d × 𝔸^1
 with d + 1 witnesses l for `snocRel`: each l ∈ A^(d+1) has dot product 1 with the A-part of (v, x),
@@ -685,42 +712,21 @@ lemma snocRel.exists_detTensor_boundary_eq
       ((abTensor.obj hodgeCoeff).map ω ≫ exteriorAlg.mulPairing).app c s =
         det (fun i ↦ (t.val.snd i).down) • volumeForm.app c
           (.of ((sqZeroExt.whiskerLeft (affineSpace.snoc k d)).app c t.val.fst)) := by
+  rw [detTensor_boundary_apply]
   obtain ⟨⟨⟨v, x⟩, l⟩, hl⟩ := t
-  -- As all `l i` take the value `1` at `(v, x)`, the signed sum of the minors of `l` without the
-  -- last column is `a * det l`, with `a` the ring part of `x`.
-  let A : Matrix (Fin d.succ) (Fin d.succ) c.baseAlg := fun i ↦ (l i).down
-  let a : c.baseAlg :=
-    (fst ∘ ((sqZeroExt.whiskerLeft (affineSpace.snoc k d)).app c (v, x)).down) (last d)
-  have h_laplace : ∑ j : Fin d.succ, (-1) ^ (j.val + (last d).val) •
-      (A.submatrix j.succAbove (last d).succAbove).det = a * A.det :=
-    sum_minor_eq_mul_det A _ (last d) fun i ↦ (hl i).left
-  -- Expand the boundary as an alternating sum and apply `detTensor` term by term.
-  have h_boundary :
-      (detTensor k d).app c ((boundary (snocRel k d) d).app c (.of ⟨((v, x), l), hl⟩)) =
-        ((a * A.det) • volumeForm.app c (.of v)) ⊗ₜ[ℤ] FreeAddCommGroup.of x := by
-    have h_sum := congrArg (fun r ↦ (r • volumeForm.app c (.of v)) ⊗ₜ[ℤ] FreeAddCommGroup.of x)
-      h_laplace
-    have h_bd : (boundary (snocRel k d) d).app c (.of ⟨((v, x), l), hl⟩) =
-        ∑ j : Fin (d + 1), ((-1) ^ (j : ℕ) •
-          freeAb.map (reindexWitness (snocRel k d) j.succAbove)).app c (.of ⟨((v, x), l), hl⟩) :=
-      sum_app_apply
-    rw [h_bd]
-    -- (`using!` sees through the match in `detTensor` on the reindexed points.)
-    simpa [detTensor, A, sum_smul, sum_tmul, pow_add, mul_zsmul, -zsmul_eq_mul] using! h_sum
-  rw [h_boundary]
   by_cases hx : x ∈ (unimodular.whisker sqZeroExt).obj c
   · -- Here `ω x = ι w` with `a • w` the module part of `x`; hence `volumeForm (v, x)` is
     -- `a • volumeForm v * ι w`.
     obtain ⟨w, hw, hωx⟩ := hω c ⟨x, hx⟩
     refine ⟨_ ⊗ₜ .of ⟨x, hx⟩, rfl, congrArg ULift.up ?_⟩
-    simp [volumeForm, ExteriorAlgebra.ιMulti, ↓List.ofFn_succ', a, smul_smul, ← hw, mul_comm]
+    simp [volumeForm, ExteriorAlgebra.ιMulti, ↓List.ofFn_succ', smul_smul, ← hw, mul_comm]
     -- `erw`, because `hωx` is stated on the subtype of unimodular points.
     rw [hωx]
   · -- Otherwise the last column of `l` vanishes, and so do both sides.
     have h_det : det (fun i ↦ (l i).down) = 0 :=
       det_eq_zero_of_column_eq_zero (last d) fun i ↦ (hl i).right.resolve_left hx
     refine ⟨0, ?_, ?_⟩
-    · simp [A, h_det]
+    · simp [h_det]
     · simp [h_det]
 
 end

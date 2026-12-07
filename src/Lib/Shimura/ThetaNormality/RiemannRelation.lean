@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.RingTheory.PiTensorProduct
+import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous
 public import Lib.Shimura.ThetaModuli.PELThetaTori
 
@@ -113,12 +114,12 @@ private lemma prod_multiplier_intAction {r : ℕ} (ha : ∑ l : K, star (a l) * 
       (x.intAction (D.rescaledBeta * ∑ l, star (a l) * a l) u) u =
       x.automorphyForm.riemannForm (x.intAction (D.rescaledBeta * r) u) u := by
     rw [ha]
+  simp only [mul_sum, mul_left_comm D.rescaledBeta] at h_chi
   -- `exp (π i r c) = exp (π i c) ^ r`.
   have h_pow (c : ℂ) : cexp (Real.pi * I * (r * c)) = cexp (Real.pi * I * c) ^ r := by
     simp [← exp_natCast_mul, mul_left_comm]
   -- By adjunction and `h_chi`, the multipliers give `x.multiplier u ^ r`.
-  simp [← ofReal_inj, riemannForm_def, mul_sum, mul_left_comm, adjoint, div_eq_inv_mul,
-    canonicalMultiplier] at h_chi ⊢
+  simp [← ofReal_inj, riemannForm_def, adjoint, div_eq_inv_mul, canonicalMultiplier] at h_chi ⊢
   simp only [← mul_sum] at h_chi
   simp only [← exp_sum, ← mul_sum, h_chi, h_pow]
 
@@ -145,17 +146,13 @@ private lemma prod_riemannPhase_intAction (ht : ∑ l : K, star (a l) • μ l =
       simp [intAction, ← toRealVectors_smul]
     simp only [torsionLift, h_smul, ← map_sum]
     exact x.sub_mem_periodLattice_iff.mpr h_class
-  obtain ⟨m, hm⟩ : ∃ m : ℤ, x.automorphyForm.riemannForm y
-      (∑ l, x.intAction (star (a l)) (x.torsionLift (μ l)) - x.torsionLift t) = m :=
-    x.dualLattice_periodLattice.ge hy_mem _ h_mem
-  -- `exp (2 π i m) = 1` drops out.
-  have h_int (c : ℂ) : cexp (2 * Real.pi * I * (c + m)) = cexp (2 * Real.pi * I * c) := by
-    simp [mul_add, exp_add, mul_comm _ (m : ℂ)]
-  -- By `hm`, the phases give `riemannPhase y (x.torsionLift t)`, since `exp (2 π i m) = 1`.
-  simp [← ofReal_inj, sub_eq_iff_eq_add', map_sub, riemannForm_def,
-    torsionLift, periodPoint, adjoint, div_eq_inv_mul] at hm ⊢
-  simp only [← mul_sum] at hm
-  simp only [← exp_sum, ← mul_sum, hm, h_int]
+  -- The phases agree because the period difference pairs integrally with `y`.
+  have h : Real.fourierChar (x.automorphyForm.riemannForm y
+      (∑ l, x.intAction (star (a l)) (x.torsionLift (μ l)) - x.torsionLift t)) = 1 :=
+    Real.fourierChar_eq_one_iff.mpr (x.dualLattice_periodLattice.ge hy_mem _ h_mem)
+  rw [map_sub, AddChar.map_sub_eq_div, div_eq_one] at h
+  simpa [riemannForm_def, adjoint, ← exp_sum, ← mul_sum]
+    using congrArg (fun z : Circle ↦ (z : ℂ)) h
 
 variable {p}
 

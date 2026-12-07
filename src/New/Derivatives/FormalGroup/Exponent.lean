@@ -67,6 +67,7 @@ namespace New
 `p + 1` if `p` is inert. -/
 def leastFlatDegree (d p : ℕ) : ℕ := if p = d then 2 else p + 1
 
+/-- The least flat degree `leastFlatDegree d p` is strictly positive. -/
 lemma leastFlatDegree_pos (d p : ℕ) : 0 < leastFlatDegree d p := by
   grind [leastFlatDegree]
 
@@ -212,6 +213,7 @@ noncomputable def negLogThetaPart : ℂ_[p]⟦X⟧ :=
 noncomputable def exponentSeries (ϖ : ℂ_[p]) : ℂ_[p]⟦X⟧ :=
   -(ϖ ^ (p + 1) / p)⁻¹ • rescale ϖ C.negLogThetaPart
 
+/-- The congruence part `C.negLogThetaPart` has constant coefficient `0`. -/
 lemma constantCoeff_negLogThetaPart : constantCoeff C.negLogThetaPart = (0 : ℂ_[p]) := by
   rw [← coeff_zero_eq_constantCoeff_apply, negLogThetaPart, coeff_congruencePart,
     coeff_zero_eq_constantCoeff_apply, constantCoeff_negLogTheta, ite_self]
@@ -487,6 +489,8 @@ noncomputable abbrev reducePiPrime (d : ℕ) [PrimeSevenModEight d] :
     valRingCp p →+* valRingCp p ⧸ Ideal.span {piPrimeInt d} :=
   Ideal.Quotient.mk (Ideal.span {piPrimeInt d})
 
+/-- Two elements of `valRingCp p` have the same reduction under `reducePiPrime d` if and only if
+`piPrimeInt d` divides their difference. -/
 lemma reducePiPrime_eq_iff {a b : valRingCp p} :
     reducePiPrime d a = reducePiPrime d b ↔ piPrimeInt d ∣ a - b := by
   rw [Ideal.Quotient.eq, Ideal.mem_span_singleton]
@@ -503,6 +507,8 @@ instance : CharP (valRingCp p ⧸ Ideal.span {(piPrimeInt d : valRingCp p)}) p :
     Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton]
   exact piPrimeInt_dvd_natCast d
 
+/-- Two power series over `valRingCp p` have the same image under `reducePiPrime d` if and only
+if `C (piPrimeInt d)` divides their difference. -/
 lemma map_reducePiPrime_eq_iff {F G : (valRingCp p)⟦X⟧} :
     F.map (reducePiPrime d) = G.map (reducePiPrime d) ↔ C (piPrimeInt d) ∣ F - G := by
   simp only [PowerSeries.ext_iff, coeff_map, reducePiPrime_eq_iff, C_dvd_iff_dvd_coeff, map_sub]
@@ -579,6 +585,7 @@ lemma CMLattice.norm_coeff_exponentSeries_eq_one {p : ℕ} [Fact p.Prime] {d : �
       rw [h_exponent, norm_neg, norm_mul _ ((p + 1 : ℕ) : ℂ_[p]), h_unit, mul_one]
     _ = 1 := by rw [← h_deriv, C.norm_coeff_taylorVia_translatedX_eq_one h_inert]
 
+/-- An element of `valRingCp p` congruent modulo `piPrimeInt d` to a unit is itself a unit. -/
 lemma isUnit_of_piPrimeInt_dvd_sub {a b : valRingCp p} (ha : IsUnit a)
     (h_dvd : piPrimeInt d ∣ a - b) : IsUnit b := by
   have h_local : IsLocalHom (reducePiPrime (p := p) d) :=
@@ -623,7 +630,7 @@ lemma CMLattice.exists_eq_exponentSeries_dvd_sub_tsum_of_inert {ϖ : ℂ_[p]} {Y
         Ξ - ∑' x : {e : ℕ | Odd e} × ℕ, l • (X ^ p ^ (x.1 : ℕ) * X) ^ p ^ x.2 ∧
       IsUnit l := by
   have hp : chiK d p ≠ 1 := by simp [h_inert]
-  have hpd_ne : p ≠ d := fun hd ↦ by simp [chiK_eq_zero_of_ramified hd] at h_inert
+  have hpd_ne : p ≠ d := ne_of_chiK_eq_neg_one h_inert
   have hp_two_le : 2 ≤ p := (Fact.out : p.Prime).two_le
   have h_degree : leastFlatDegree d p = p + 1 := ite_eq_right hpd_ne
   obtain ⟨l, hl⟩ := C.exists_functional_equation_exponentSeries hp hϖ hTY

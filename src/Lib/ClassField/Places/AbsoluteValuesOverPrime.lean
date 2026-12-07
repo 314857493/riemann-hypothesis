@@ -1,7 +1,6 @@
 module
 
-public import Lib.Adelic.Adeles.Basic
-public import Lib.ClassField.Places.GaloisDefs
+public import Lib.ClassField.Places.ValuationSubrings
 public import TauCeti.NumberTheory.NumberField.PlacesOver.Place
 public import TauCeti.Analysis.AbsoluteValue.ValuationSubring
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
@@ -22,22 +21,16 @@ the place of that prime. -/
 theorem isPlaceOver_valuationSubring_iff_under_eq {w : AbsoluteValue.Place L}
     (hw : IsNonarchimedean w.val) (v : FinPlace K) :
     IsPlaceOver (w.val.valuationSubring hw) v ↔ w.under K = (FinitePlace.mk v).toPlace := by
-  have over {u : FinPlace K} (h : w.under K = (FinitePlace.mk u).toPlace) :
-      IsPlaceOver (w.val.valuationSubring hw) u := by
-    intro x
-    rw [← ValuationSubring.mem_nonunits_iff, AbsoluteValue.mem_nonunits_valuationSubring_iff,
-      ← AbsoluteValue.under_apply K, ← AbsoluteValue.Place.val_under, h]
-    exact (FinitePlace.mk u).isEquiv_toPlace.lt_one_iff.symm.trans
-      (FinitePlace.mk_apply_coe_lt_one_iff u x)
-  refine ⟨fun h ↦ ?_, over⟩
-  have restricted : IsNonarchimedean (w.under K).val :=
-    (AbsoluteValue.isNonarchimedean_iff_of_liesOver w.val (w.under K).val).mp hw
-  obtain ⟨u, hu⟩ := FinitePlace.exists_toPlace_eq restricted
-  have other := over (u := u.maximalIdeal)
-    (by simpa only [FinitePlace.mk_maximalIdeal] using hu.symm)
-  have eq : v = u.maximalIdeal := by
+  let u := FinitePlace.mk v
+  -- Normalising the finite absolute value preserves its closed unit ball.
+  have prime_ring : u.toPlace.val.valuationSubring u.isNonarchimedean_toPlace =
+      (v.valuation K).valuationSubring := by
     ext x
-    exact (h x).symm.trans (other x)
-  simpa only [eq, FinitePlace.mk_maximalIdeal] using hu.symm
+    rw [AbsoluteValue.mem_valuationSubring_iff, Valuation.mem_valuationSubring_iff]
+    exact u.isEquiv_toPlace.le_one_iff.symm.trans (FinitePlace.mk_apply_le_one_iff v x)
+  -- Restriction pulls back the unit ball, and equivalent normalised places are equal.
+  rw [isPlaceOver_iff_comap_eq, ← prime_ring, ← AbsoluteValue.valuationSubring_under hw]
+  refine (AbsoluteValue.isEquiv_iff_valuationSubring _ _).symm.trans ?_
+  rw [← AbsoluteValue.Place.isEquiv_iff_eq, AbsoluteValue.Place.val_under]
 
 end New

@@ -438,7 +438,8 @@ lemma isDisintegration_hyperboloidMeasure :
   -- the skew elements are `t * I`, and `δ⁻¹ (t * I) = 2 t`
   rw [lintegral_slice_eq_hyperboloid hk c hf, complexPlace_skewMeasure,
     lintegral_map (by fun_prop) (by fun_prop)]
-  simp [mul_comm, mul_left_comm, ← mul_assoc I, I_mul_I]
+  simp [show ∀ a : ℝ, -(2 * I * ((a : ℂ) * I)) = 2 * a by
+    intro a; linear_combination -2 * (a : ℂ) * I_sq]
 
 /-- Polar coordinates on the hyperboloid h(v, v) = −1 of V_ϱ = X₀ ⊕ ℂz, where X₀ has an orthonormal
 basis indexed by κ and h(z, z) = −1, assuming `1 < 𝔰.k` (i.e. |κ| > 1). Let c have the law
@@ -473,7 +474,7 @@ lemma map_orbitPoint_cellLaw_top :
     -- `h` times the boost at `-c` takes `z` to `√(‖c‖² - 1) h x + c z`
     have h_point (h : U 1) : orbitPoint 𝔰.top ((cellBoost 𝔰 (-c) hc_neg)⁻¹ * embedH h⁻¹) =
         hyperboloidPoint (-1) (c, h) := by
-      simp [cellBoost, hyperboloidPoint, mul_comm, orbitPoint,
+      simp [cellBoost, hyperboloidPoint, mul_comm _ (√(‖c‖ ^ 2 - 1) : ℂ), orbitPoint,
         val_toBesselH_apply_coe, inclMatrix, neg_add_eq_sub, funext_iff, mulVec, dotProduct,
         Matrix.mul_apply, Pi.single_apply, Matrix.one_apply]
     simp only [cellChart_top_of_one_le hc_neg, h_point]

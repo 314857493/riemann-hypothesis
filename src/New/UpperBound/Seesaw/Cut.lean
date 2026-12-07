@@ -122,16 +122,14 @@ lemma exists_isStageCut (j : ℕ) (hj : j ≤ 2 * D.ϱ + 1) :
       x ∈ localLevel (D.Y j) {w : FinPlace D.E | ↑ϑ.normQ ∉ w.asIdeal} := fun x hx w hw ↦
     atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx
       (fun hwQ ↦ hw (D.normQ_mem_and_notMem_of_mem_Q ϑ hwQ).1)
-  -- A cut on these points: its multiplicity divides a power of `q` also where the bounds are met.
-  obtain ⟨T, h_stable, h_integral, h_dvd⟩ :=
+  -- The cut has nonzero multiplicity dividing a power of `q` wherever the bounds are met.
+  obtain ⟨T, h_stable, h_integral, h_mult⟩ :=
     exists_finset_coverMultiplicity_dvd_pow (J := levelY ϑ j) levelOf_le_stdLevel
       (hC_finite.isCompact.mul isCompact_stdLevel) stdLevel_le_localLevel
       (fun x hx ↦ ⟨h_int x hx, exists_conj_pow_mem_stdLevel ϑ
         (fun _ hw ↦ atPlace_mul_stdLevel_mem_localIntGL (ϑ := ϑ) hC_supp hx hw)⟩) hC_meets
-  refine ⟨T, h_stable, h_integral, fun x hx ↦ h_dvd x (.inl hx), fun x hx ↦ ?_⟩
-  obtain ⟨n, hn⟩ := h_dvd x (.inr hx)
-  exact ne_zero_of_dvd_ne_zero
-    (pow_ne_zero n (by simp [prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot])) hn
+  exact ⟨T, h_stable, h_integral, fun x hx ↦ (h_mult x (.inl hx)).2,
+    fun x hx ↦ (h_mult x (.inr hx)).1⟩
 
 /-- The classes `Ω_j` modulo `levelY ϑ j` over which the `j`-th outer variable is summed: the
 classes of the elements of `D.chosenLevel` (integral points that reduce to `1` at the chosen places)

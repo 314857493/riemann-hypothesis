@@ -58,16 +58,15 @@ lemma finAdeleMatrix_add {m n : Type} (A B : Matrix m n E) :
     finAdeleMatrix (A + B) = finAdeleMatrix A + finAdeleMatrix B :=
   Matrix.map_add _ (map_add (algebraMap E (𝔸f E))) A B
 
-/-- A linear system `M w = T` over `E` that has a solution `s` over the finite adeles
-(`finAdeleMatrix` reads a rational matrix there) has rational solutions near `s`: every open set
-that contains `s` contains one. -/
-lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
-    {M : Matrix m n E}
-    {T : Matrix m ι E} {U : Set (Matrix n ι (𝔸f E))} (hU : IsOpen U) {s : Matrix n ι (𝔸f E)}
-    (hs : s ∈ U) (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
-    ∃ w : Matrix n ι E, finAdeleMatrix w ∈ U ∧ M * w = T := by
-  -- Take a basis `y` of the kernel of `M` and write `1 = y e + b M`. The solutions are the matrices
-  -- `y t + b T`, and `t` can be approximated by a rational matrix.
+/-- Given a linear system `finAdeleMatrix M * s = finAdeleMatrix T` over the finite adeles, there
+are rational matrices `y`, `e`, and `b` such that `M * y = 0`, `M * (b * T) = T`, and
+`finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s`. -/
+private lemma exists_ker_decomp_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
+    {M : Matrix m n E} {T : Matrix m ι E} {s : Matrix n ι (𝔸f E)}
+    (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
+    ∃ (d : ℕ) (y : Matrix n (Fin d) E) (e : Matrix (Fin d) n E) (b : Matrix n m E),
+      M * y = 0 ∧ M * (b * T) = T ∧
+      finAdeleMatrix y * (finAdeleMatrix e * s) + finAdeleMatrix (b * T) = s := by
   classical
   let d : ℕ := finrank E M.mulVecLin.ker
   obtain ⟨y, -, hy⟩ : ∃ y : Matrix n (Fin d) E, HasLeftInv y ∧ colSpan y = M.mulVecLin.ker :=
@@ -90,6 +89,20 @@ lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintyp
             ← finAdeleMatrix_mul, h_ker]
           simp
       _ = finAdeleMatrix T := by rw [h_split, h_solves]
+  exact ⟨d, y, e, b, h_ker, h_special, h_split⟩
+
+/-- A linear system `M w = T` over `E` that has a solution `s` over the finite adeles
+(`finAdeleMatrix` reads a rational matrix there) has rational solutions near `s`: every open set
+that contains `s` contains one. -/
+lemma exists_mul_eq_of_finAdeleMatrix_mul_eq {m n ι : Type} [Fintype m] [Fintype n]
+    {M : Matrix m n E}
+    {T : Matrix m ι E} {U : Set (Matrix n ι (𝔸f E))} (hU : IsOpen U) {s : Matrix n ι (𝔸f E)}
+    (hs : s ∈ U) (h_solves : finAdeleMatrix M * s = finAdeleMatrix T) :
+    ∃ w : Matrix n ι E, finAdeleMatrix w ∈ U ∧ M * w = T := by
+  -- Take a basis `y` of the kernel of `M` and write `1 = y e + b M`. The solutions are the matrices
+  -- `y t + b T`, and `t` can be approximated by a rational matrix.
+  obtain ⟨d, y, e, b, h_ker, h_special, h_split⟩ :=
+    exists_ker_decomp_of_finAdeleMatrix_mul_eq h_solves
   let V : Set (Matrix (Fin d) ι (𝔸f E)) := {t | finAdeleMatrix y * t + finAdeleMatrix (b * T) ∈ U}
   have h_mem : finAdeleMatrix e * s ∈ V := by rwa [Set.mem_ofPred_eq, h_split]
   have h_dense : DenseRange (finAdeleMatrix : Matrix (Fin d) ι E → Matrix (Fin d) ι (𝔸f E)) :=
@@ -128,7 +141,7 @@ lemma isIntMatrix_mul_finAdeleMatrix_inv_smul {σ κ n : Type} [Fintype κ] {H :
 
 section
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `m` have a left inverse, and let `A` be invertible over the finite adeles, with integral
 entries. Then the lattice spanned by the columns of `m A` has index `[det A]`, the generalised
@@ -170,7 +183,7 @@ section Saturated
 variable {κ P : Type} [Fintype κ] [DecidableEq κ] [Fintype P] {H' : Matrix κ P (𝔸f E)}
   {H : Matrix P κ (𝔸f E)}
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let the adelic matrix `H` have a left inverse. A rational vector of the subspace `V` that `H`
 makes integral lies in the saturated lattice of `V`, the lattice of the vectors in the adelic span
 of `V` that `H` makes integral. -/
@@ -255,7 +268,7 @@ congruence level `M = S.M`, and let the `ϱ` columns of `η` be rational vectors
 there is a move `u`, that is, a rational unipotent element of level `M` for `Λ` that fixes the
 standard frame, with the following property. For every `γ`, the coordinates in `X₀` of the frame of
 `u γ` (`framePartX₀`) are those of the frame of `γ` minus `M η Ξ₀`. -/
-lemma exists_framePartX₀_mul_eq_sub_smul [HasPrimitiveRoot5040 E] (c : S.Classes)
+lemma exists_framePartX₀_mul_eq_sub_smul [HasEnoughRootsOfUnity E 5040] (c : S.Classes)
     {η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E} (hη : IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η)) :
     ∃ u ∈ S.classUnipotent₀ c, ∀ γ : S.G E,
       framePartX₀ (u * γ) = framePartX₀ γ - (S.M : E) •
@@ -389,7 +402,7 @@ lemma exists_isLift {c c' : S.Classes} {γ : S.G E} {r : ℕ} {y : Matrix 𝔰.�
 where `Λ` is the lattice of the class `c` and the columns of `y` are independent. The lattice
 spanned by the rows of `Bᴴ B` has the index `(disc L) ^ 2` in the integral rows: this is the index
 of `L` in its dual. -/
-lemma submoduleIndex_gram_eq_discriminant_sq [HasPrimitiveRoot5040 E] {c : S.Classes} {r : ℕ}
+lemma submoduleIndex_gram_eq_discriminant_sq [HasEnoughRootsOfUnity E 5040] {c : S.Classes} {r : ℕ}
     {y : Matrix 𝔰.κ (Fin r) E} {a : GL (Fin r) (𝔸f E)} (hy : HasLeftInv y)
     (h_le : colLattice (Ô E) (finAdeleMatrix y * a.val) ≤ S.classLatticeX₀ c) :
     (submoduleIndex (colLattice (Ô E) ((finAdeleMatrix y * a.val)ᴴ * (finAdeleMatrix y * a.val))ᵀ)
@@ -445,8 +458,8 @@ matrix of products of the standard frame with its image under `γ`, and write `F
 for the coordinates in `X₀` of that image. Let `w` be a lift of `L` for `γ`: the matrix `w a` is
 integral and `F(γ)ᴴ y + M Ξ₀ᴴ w = 0`. Let each row of `w' a - w a` be an integral combination of the
 rows of `mᴴ m`. Then `F(u γ)ᴴ y = -M Ξ₀ᴴ w'` for some move `u ∈ S.classUnipotent₀ c`. -/
-lemma IsLift.exists_conjTranspose_framePartX₀_mul_eq_neg [HasPrimitiveRoot5040 E] {c : S.Classes}
-    {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E} {γ : S.G E} {a : GL (Fin r) (𝔸f E)}
+lemma IsLift.exists_conjTranspose_framePartX₀_mul_eq_neg [HasEnoughRootsOfUnity E 5040]
+    {c : S.Classes} {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E} {γ : S.G E} {a : GL (Fin r) (𝔸f E)}
     {w w' : Matrix (Fin 𝔰.ϱ) (Fin r) E}
     (hw : IsLift γ y a w) (hy : HasLeftInv y)
     (h_le : colLattice (Ô E) (finAdeleMatrix y * a.val) ≤ S.classLatticeX₀ c)
@@ -478,7 +491,7 @@ lemma IsLift.exists_conjTranspose_framePartX₀_mul_eq_neg [HasPrimitiveRoot5040
 
 section
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- The lattice `P = Λ ∩ X₀ ∩ L^⊥`, where `Λ` is the lattice of the class `c` and the columns of `y`
 span the same space as `L`. -/
@@ -486,7 +499,7 @@ noncomputable def complementLattice (S : Filling E 𝔰) {r : ℕ} (c : S.Classe
     (y : Matrix 𝔰.κ (Fin r) E) : Submodule (Ô E) (𝔰.κ → 𝔸f E) :=
   saturatedLattice (S.gram_classCoordX₀ c) (LinearMap.ker yᴴ.mulVecLin)
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- Let `Λ` be the lattice of the class `c`. A rational vector of `Λ ∩ X₀` that is orthogonal to the
 columns of `y` lies in the lattice `P = complementLattice c y`. -/
 lemma coe_mem_complementLattice {c : S.Classes} {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E} {v : 𝔰.κ → E}
@@ -606,7 +619,7 @@ the frame and of its image share vectors at all indices from `j` on, up to a num
 `j = ϱ + 1`. Let the idele `d` equal `M δ`. Suppose the coordinates in the definite summand `X₀` of
 the images of the frame under `γ'` and `γ` (`framePartX₀`) are congruent modulo `d (Λ ∩ X₀)`. Then
 `framePartX₀ (u γ') = framePartX₀ γ` for some `u ∈ S.classUnipotent₀ c`. -/
-lemma exists_framePartX₀_mul_eq_of_sub_mem [HasPrimitiveRoot5040 E] :
+lemma exists_framePartX₀_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040] :
     ∃ u ∈ S.classUnipotent₀ c, framePartX₀ (u * γ') = framePartX₀ γ := by
   obtain ⟨η, hη, h_diff⟩ : ∃ η : Matrix 𝔰.κ (Fin 𝔰.ϱ) E,
       IsIntMatrix (Ô E) (S.classCoordX₀ c * finAdeleMatrix η) ∧

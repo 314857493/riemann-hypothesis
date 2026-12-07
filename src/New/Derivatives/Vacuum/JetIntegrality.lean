@@ -244,16 +244,14 @@ lemma mulVec_mem_integralAfter {g : Gf (P.E s) n} (hg : g ∈ integralAbove n p)
     {x : n → 𝔸f (P.E s)} (hx : x ∈ integralAfter δ fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal) :
     (g : Matrix n n (𝔸f (P.E s))) *ᵥ x ∈
       integralAfter δ fun w : FinPlace (P.E s) ↦ ↑p ∈ w.asIdeal := by
-  intro i w hw
-  -- At the place `w`, the vector `δ g x` is the integral matrix `g` applied to `δ x`.
+  -- Scalar multiplication by δ commutes with the matrix action, so apply box invariance to δ x.
   let a : 𝔸f (P.E s) := algebraMap (P.E s) (𝔸f (P.E s)) (algebraMap P.K (P.E s) δ)
-  have h_eq : evalAt w (a * ((g : Matrix n n (𝔸f (P.E s))) *ᵥ x) i) =
-      ((Gf.atPlace w g).val *ᵥ fun j : n ↦ evalAt w (a * x j)) i := by
-    have h_entry (j : n) :
-        (Gf.atPlace w g).val i j = evalAt w ((g : Matrix n n (𝔸f (P.E s))) i j) := rfl
-    simp [mulVec, dotProduct, mul_sum, mul_left_comm a, h_entry]
-  rw [h_eq]
-  exact (mulVec_mem_intVectors_iff (hg w hw)).2 (fun j ↦ hx j w hw) i
+  have h_box (y : n → 𝔸f (P.E s)) : y ∈ integralAfter δ (fun w ↦ ↑p ∈ w.asIdeal) ↔
+      a • y ∈ integralBox n {w : FinPlace (P.E s) | ↑p ∈ w.asIdeal} := by
+    simp only [mem_integralBox, idem_mul_mem_Ô]
+    rfl
+  rw [h_box, ← mulVec_smul, Gf.mulVec_mem_integralBox g hg]
+  exact (h_box x).mp hx
 
 variable [Fact p.Prime] [PadicPlace p]
 
@@ -306,11 +304,10 @@ vacuum by the `g y`, where `y` runs over integral vectors modulo those that `g` 
 `finMultiplier` is the finite part of the scalar factor `weilMultiplier` in the definition of the
 Weil operators. -/
 lemma omega_finHeisenbergOp_intVacuum (g : Gf (P.E s) n) (x : n → 𝔸f (P.E s)) :
-    let L : AddSubgroup (n → 𝔸f (P.E s)) := stdLattice (P.E s) n
     let M : Matrix n n (𝔸f (P.E s)) := g
     V.ω (1, g) (V.finHeisenbergOp x (intVacuum V)) =
       (finMultiplier g⁻¹)⁻¹ • V.finHeisenbergOp (M *ᵥ x)
-        (∑ᶠ y : L ⧸ (L.comap M.mulVecLin).addSubgroupOf L,
+        (∑ᶠ y : stdLattice (P.E s) n ⧸ stdLattice.keptBy g,
           V.finHeisenbergOp (M *ᵥ y.out.val) (intVacuum V)) := by
   have h_coeff : finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
     rw [finMultiplier_inv, ← mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]

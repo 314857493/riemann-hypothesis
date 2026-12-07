@@ -10,6 +10,7 @@ import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.GeometryOfNumbers.MinkowskiSecond
 import TauCeti.Algebra.Module.ZLattice.Covolume
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.Adelic.Adeles.StrongApproximation
@@ -737,21 +738,19 @@ lemma inner_archCoords_two_div_smul (d : E) (x : EuclideanSpace ℂ (InfinitePla
     simp [archCoords, map_ofNat]
   simp only [h_smul, PiLp.inner_apply, sum_prod_type, h_term, mul_sum, Complex.re_sum]
 
-/-- Let `V` be a hermitian space with a point, `d` a nonzero element of the different of `E`, and
-`x` a nonzero vector of the Euclidean space indexed by the infinite places and `n`. Suppose the
-real inner product of `x` with `V.archCoords ((2 / d) ξ)` is an integer for every `ξ` in
-`V.baseLattice = E^n ∩ x_f Ô^n`. Here `V.archCoords` sends a vector to the archimedean components of
-its image under the inverse of the point. Then `‖x‖ ≥ V.firstMinimum`, which is
-`min(1, least length of a nonzero lattice vector)`. -/
-lemma firstMinimum_le_norm_of_inner_int {d : 𝓞 E} (hd : d ≠ 0)
-    (h_diff : d ∈ differentIdeal ℤ (𝓞 E)) {x : EuclideanSpace ℂ (InfinitePlace E × n)}
-    (hx_ne : x ≠ 0)
-    (h_int : ∀ ξ : n → E, ξ ∈ V.baseLattice →
-      ∃ k : ℤ, ⟪x, V.archCoords ((2 / d.val) • ξ)⟫ = k) :
-    V.firstMinimum ≤ ‖x‖ := by
+/-- If the real inner product of `x` with `V.archCoords ((2 / d) ξ)` is rational for every `ξ` in
+`V.baseLattice`, then there is a rational vector `a : n → E` with `‖x‖ = ‖V.archCoords (d • a)‖`
+and `trace (ξᴴ J a) = ⟪x, V.archCoords ((2 / d) ξ)⟫` for all `ξ : n → E`. -/
+private lemma exists_norm_eq_archCoords_and_trace_eq_inner {d : 𝓞 E} (hd : d ≠ 0)
+    {x : EuclideanSpace ℂ (InfinitePlace E × n)}
+    (h_rat_lat : ∀ ξ : n → E, ξ ∈ V.baseLattice →
+      ∃ q : ℚ, ⟪x, V.archCoords ((2 / d.val) • ξ)⟫ = q) :
+    ∃ a : n → E, ‖x‖ = ‖V.archCoords (d.val • a)‖ ∧
+      ∀ ξ : n → E, (Algebra.trace ℚ E (star ξ ⬝ᵥ V.J *ᵥ a) : ℝ) =
+        ⟪x, V.archCoords ((2 / d.val) • ξ)⟫ := by
   -- With `t = (x_V⁻¹)ᴴ (x / star d)` at the infinite places (x_V the point of `V`), pairing with
   -- `x` becomes a dot product with `t`. It will turn out that `t = J a` at the infinite places,
-  -- with `d • a` in the lattice and as long as `x`.
+  -- with `d • a` as long as `x`.
   let t : n → 𝔸 E := V.x⁻¹.valᴴ *ᵥ fun i : n ↦
     (fun w : InfinitePlace E ↦ x ⟨w, i⟩ / star (Φ w d), 0)
   have h_pair (ξ : n → E) :
@@ -763,11 +762,11 @@ lemma firstMinimum_le_norm_of_inner_int {d : 𝓞 E} (hd : d ≠ 0)
   -- with `E`. Hence they come from `E`: `t` is `V.J *ᵥ a` at the infinite places.
   have h_rat (i : n) (b : E) : ∃ q : ℚ, ∑ w : InfinitePlace E, 2 * (Φ w b * (t i).1 w).re = q := by
     obtain ⟨M, hM, h_mem⟩ := V.exists_smul_mem_baseLattice (Pi.single i (star b))
-    obtain ⟨k, hk⟩ := h_int _ h_mem
-    have h_eq : (M : ℝ) * ∑ w : InfinitePlace E, 2 * (Φ w b * (t i).1 w).re = k := by
-      rw [smul_comm, map_nsmul, inner_smul_right_eq_smul, h_pair, nsmul_eq_mul] at hk
-      simpa [dotProduct, Pi.single_apply, apply_ite] using hk
-    exact ⟨k / M, by simp [← h_eq, hM]⟩
+    obtain ⟨q, hq⟩ := h_rat_lat _ h_mem
+    have h_eq : (M : ℝ) * ∑ w : InfinitePlace E, 2 * (Φ w b * (t i).1 w).re = q := by
+      rw [smul_comm, map_nsmul, inner_smul_right_eq_smul, h_pair, nsmul_eq_mul] at hq
+      simpa [dotProduct, Pi.single_apply, apply_ite] using hq
+    exact ⟨q / M, by simp [← h_eq, hM]⟩
   choose c hc using fun i : n ↦ exists_eq_Φ_of_forall_sum_re_rat (h_rat i)
   obtain ⟨a, rfl⟩ : ∃ a : n → E, V.J *ᵥ a = c := mulVec_surjective_iff_isUnit.2 V.isUnit_J c
   -- Apply `(x_V)ᴴ` to `t = J a` at `w`: by `map_J` the sides agree up to the factor `d` and the
@@ -785,17 +784,32 @@ lemma firstMinimum_le_norm_of_inner_int {d : 𝓞 E} (hd : d ≠ 0)
     simp [h_right, abs_unit_intCast, mul_comm]
   have h_norm : ‖x‖ = ‖V.archCoords (d.val • a)‖ := by
     simp [PiLp.norm_eq_of_L2, archCoords, h_abs, -algebraMap_smul]
+  refine ⟨a, h_norm, fun ξ ↦ ?_⟩
+  calc (Algebra.trace ℚ E (star ξ ⬝ᵥ V.J *ᵥ a) : ℝ)
+    _ = ∑ w : InfinitePlace E, 2 * (Φ w (star ξ ⬝ᵥ V.J *ᵥ a)).re := trace_eq_sum_Φ _
+    _ = ⟪x, V.archCoords ((2 / d.val) • ξ)⟫ := by simp [h_pair, hc, dotProduct, fst_sum]
+
+/-- Let `V` be a hermitian space with a point, `d` a nonzero element of the different of `E`, and
+`x` a nonzero vector of the Euclidean space indexed by the infinite places and `n`. Suppose the
+real inner product of `x` with `V.archCoords ((2 / d) ξ)` is an integer for every `ξ` in
+`V.baseLattice = E^n ∩ x_f Ô^n`. Here `V.archCoords` sends a vector to the archimedean components of
+its image under the inverse of the point. Then `‖x‖ ≥ V.firstMinimum`, which is
+`min(1, least length of a nonzero lattice vector)`. -/
+lemma firstMinimum_le_norm_of_inner_int {d : 𝓞 E} (hd : d ≠ 0)
+    (h_diff : d ∈ differentIdeal ℤ (𝓞 E)) {x : EuclideanSpace ℂ (InfinitePlace E × n)}
+    (hx_ne : x ≠ 0)
+    (h_int : ∀ ξ : n → E, ξ ∈ V.baseLattice →
+      ∃ k : ℤ, ⟪x, V.archCoords ((2 / d.val) • ξ)⟫ = k) :
+    V.firstMinimum ≤ ‖x‖ := by
+  obtain ⟨a, h_norm, h_trace⟩ := V.exists_norm_eq_archCoords_and_trace_eq_inner hd
+    fun ξ hξ ↦ let ⟨k, hk⟩ := h_int ξ hξ; ⟨k, by simpa using hk⟩
   rw [h_norm]
   refine V.firstMinimum_le (fun i ↦ ?_) fun h0 ↦ hx_ne (by simpa [h0] using h_norm)
   -- It remains to see that `d • a` is in the lattice, which holds as ξᴴJa has integral trace for
   -- ξ in the lattice.
   refine V.smul_mem_baseLattice_of_trace_int h_diff (fun ξ hξ ↦ ?_) i
   obtain ⟨k, hk⟩ := h_int ξ hξ
-  refine ⟨k, ?_⟩
-  calc (Algebra.trace ℚ E (star ξ ⬝ᵥ V.J *ᵥ a) : ℝ)
-    _ = ∑ w : InfinitePlace E, 2 * (Φ w (star ξ ⬝ᵥ V.J *ᵥ a)).re := trace_eq_sum_Φ _
-    _ = ⟪x, V.archCoords ((2 / d.val) • ξ)⟫ := by simp [h_pair, hc, dotProduct, fst_sum]
-    _ = k := hk
+  exact ⟨k, (h_trace ξ).trans hk⟩
 
 /-- Approximation by lattice vectors. Let `d` be a nonzero element of the different of `E`. Every
 point `u` of the archimedean coordinate space lies within `(2 f n)² / λ` of the archimedean
@@ -873,7 +887,7 @@ lemma exists_short_basis (h_diff : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E))
   -- The vectors `(2 / N) a`, for `a` in the lattice, come within `r` of every point. So those of
   -- length at most `3 r` span, and then `a` has length at most `3 r N / 2`.
   suffices h_top : span E (V.latticeBall (shortBasisConst E n N / V.firstMinimum)) = ⊤ from
-    exists_GL_col_mem_of_span _ h_top.ge
+    TauCeti.exists_gl_forall_col_mem_of_span h_top.ge
   cases isEmpty_or_nonempty n
   · exact Subsingleton.elim _ _
   let r : ℝ := (2 * (Core.numInfPlaces E * card n)) ^ 2 / V.firstMinimum

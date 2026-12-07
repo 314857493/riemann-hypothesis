@@ -135,6 +135,16 @@ lemma finite_image_latticeMinus (q : (𝔸f E)ˣ) (k : ℕ) :
   exact ⟨h_inter.trans hx.lower, inf_le_right, fun y hy ↦
     Set.mem_inv_smul_set_iff.2 (latticeMinus_le_lattice (smul_le_iff_forall.1 hx.upper y hy))⟩
 
+/-- If `c • Y.latticeMinus g ≤ Y.latticeMinus g'` and `c` is a local unit on a set `S` of finite
+places, then every vector `y ∈ X^⊥` (`Y.stringProj y = y`) whose `S`-part lies in `V.lattice g`
+also has its `S`-part in `V.lattice g'`. -/
+private lemma idem_smul_mem_lattice_of_smul_latticeMinus_le {S : Set (FinPlace E)} {c : 𝔸f E}
+    {g g' : Gf E ι} (hc : ∀ w ∈ S, v (c w) = 1) (h_le : c • Y.latticeMinus g ≤ Y.latticeMinus g')
+    {y : ι → 𝔸f E} (hy : Y.stringProj y = y) (hg : idem S • y ∈ V.lattice g) :
+    idem S • y ∈ V.lattice g' :=
+  (V.smul_idem_smul_mem_lattice hc).1 <| latticeMinus_le_lattice <|
+    smul_le_iff_forall.1 h_le _ (mem_latticeMinus.2 ⟨hg, by rw [map_smul, hy]⟩)
+
 variable {Y} in
 /-- Let `Y` present the hermitian space `V` as a part `X` plus a string of `s` vectors, which spans
 `X^⊥`. For a point `g` of the finite adelic unitary group `Gf E ι`, `Y.latticeMinus g` is the
@@ -159,14 +169,11 @@ lemma HasLatticeBounds.latticeMinus_componentOn {q : 𝔸f E} {k : ℕ} {x : Gf 
   have h_off : idem Tᶜ • y ∈ V.lattice (Gf.componentOn ι Q x) ↔ idem Tᶜ • y ∈ V.lattice 1 :=
     V.idem_smul_mem_lattice_congr fun w hw ↦ by
       rw [Gf.atPlace_componentOn, ite_eq_right hw, map_one]
-  have h_incl {c : 𝔸f E} {g g' : Gf E ι} (hc : ∀ w ∈ Tᶜ, v (c w) = 1)
-      (h_le : c • Y.latticeMinus g ≤ Y.latticeMinus g') (hg : idem Tᶜ • y ∈ V.lattice g) :
-      idem Tᶜ • y ∈ V.lattice g' :=
-    (V.smul_idem_smul_mem_lattice hc).1 <| latticeMinus_le_lattice <|
-      smul_le_iff_forall.1 h_le _ (mem_latticeMinus.2 ⟨hg, by rw [map_smul, hy]⟩)
   have h_agree : idem Tᶜ • y ∈ V.lattice 1 ↔ idem Tᶜ • y ∈ V.lattice x :=
-    ⟨h_incl (by simp +contextual [T, finAdele_pow_apply, hq]) h_bounds.lower,
-      h_incl (by simp +contextual [T, finAdele_pow_apply, hq]) h_bounds.upper⟩
+    ⟨Y.idem_smul_mem_lattice_of_smul_latticeMinus_le
+        (by simp +contextual [T, finAdele_pow_apply, hq]) h_bounds.lower hy,
+      Y.idem_smul_mem_lattice_of_smul_latticeMinus_le
+        (by simp +contextual [T, finAdele_pow_apply, hq]) h_bounds.upper hy⟩
   rw [V.mem_lattice_iff_idem_smul T, V.mem_lattice_iff_idem_smul (x := x) T, h_on, h_off, h_agree]
 
 /-- Let `q` be an invertible finite adele of valuation `1` at the places outside `Q`, let `R` be the
@@ -177,7 +184,7 @@ supported on `Q` and its conjugate such that `R x J°` meets `T` whenever the `R
 bounded (`HasBoundedOrbit`: some point of it has a graded lattice whose intersection with `X^⊥`
 satisfies the bounds given by `q` and `k`; graded means that it contains the part in each grade of
 each of its vectors). -/
-lemma exists_finite_representatives [Fintype X] [HasPrimitiveRoot5040 E] (q : (𝔸f E)ˣ) (k : ℕ)
+lemma exists_finite_representatives [Fintype X] [HasEnoughRootsOfUnity E 5040] (q : (𝔸f E)ˣ) (k : ℕ)
     {Q : Set (FinPlace E)} (hq : ∀ w : FinPlace E, w ∉ Q → v (q.val w) = 1) :
     ∃ T : Set (Gf E ι), T.Finite ∧ T ⊆ Gf.supportedOn ι Q ∧
       ∀ x : Gf E ι, Y.HasBoundedOrbit q.val k x →

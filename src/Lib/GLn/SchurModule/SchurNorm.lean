@@ -132,9 +132,10 @@ lemma GL.schur_conjTranspose_weylGram_schur (hF : FitsRanks n n' κ)
 /-- Sorting: for numbers `d a ≥ 0`, `a ∈ S`, there is a sequence `ρ 0, ρ 1, …` whose first `#S`
 terms sum to `∑ a ∈ S, d a`. Also, the product of `d` over any `A ⊆ S` is at most the product of the
 first `#A` terms. -/
-lemma exists_enum_prod_le {ι : Type*} [DecidableEq ι] (d : ι → NNReal) (S : Finset ι) :
+lemma exists_enum_prod_le {ι : Type*} (d : ι → NNReal) (S : Finset ι) :
     ∃ ρ : ℕ → NNReal,
       ∑ i ∈ range #S, ρ i = ∑ a ∈ S, d a ∧ ∀ A ⊆ S, ∏ a ∈ A, d a ≤ ∏ i ∈ range #A, ρ i := by
+  classical
   induction S using induction_on_max_value d with
     | empty => simp
     | insert a S ha h_max ih =>
@@ -225,7 +226,7 @@ section FitsRanks
 variable (hF : FitsRanks n n' κ)
 include hF
 
-omit [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
+omit [DecidableEq Φ] [∀ τ : Φ, DecidableEq (n τ)] [∀ τ : Φ, DecidableEq (n' τ)] in
 /-- Count the boxes of the diagram by rows and by columns. Assume `FitsRanks n n' κ`. The exponent
 `diagramWeight (rankAt n') κ (τ, i)` is the number of columns of height `h` with
 `i < h < #(n' τ)`. For `i < #(n τ)` these are the `schurDetExp n n' κ τ` columns of height `#(n τ)`
@@ -234,6 +235,7 @@ lemma prod_pow_diagramWeight_eq (ρ : Φ → ℕ → NNReal) :
     ∏ τ : Φ, ∏ i ∈ range (rankAt n τ), ρ τ i ^ diagramWeight (rankAt n') κ (τ, i) =
       (∏ τ : Φ, (∏ i ∈ range (rankAt n τ), ρ τ i) ^ schurDetExp n n' κ τ) *
         ∏ τ : Φ, ∏ h : Fin (rankAt n τ), (∏ i ∈ range h, ρ τ i) ^ κ τ h := by
+  classical
   rw [← prod_mul_distrib]
   refine prod_congr rfl fun τ _ ↦ ?_
   -- Separate the columns of full height from those of smaller height.
@@ -372,12 +374,8 @@ lemma weylRep_map {κ : T → ℕ → ℕ} {e : T → ℤ} (f : R →+* S) (g : 
   rw [Matrix.map_smul' (hf := map_mul f), schur_map .refl]
   refine congrArg (· • _) ?_
   change ((∏ τ, (GeneralLinearGroup.map f (g τ)).det ^ e τ : Sˣ) : S) =
-    ((Units.map f.toMonoidHom (∏ τ, (g τ).det ^ e τ) : Sˣ) : S)
-  refine congrArg Units.val ?_
-  rw [map_prod]
-  refine Finset.prod_congr rfl fun τ _ ↦ ?_
-  rw [map_zpow]
-  exact congrArg (· ^ e τ) (Units.ext (f.map_det (g τ).val).symm)
+    ((Units.map f (∏ τ, (g τ).det ^ e τ) : Sˣ) : S)
+  simp only [GeneralLinearGroup.map_det, map_prod, map_zpow]
 
 /-- Integrality: if every g_τ is an invertible matrix over the subring A (with inverse over A,
 `New.intGL`), then every entry of `New.weylRep` κ e g lies in A. -/
@@ -424,11 +422,7 @@ lemma gramForm_conjWeylRep {κ : T → ℕ → ℕ} {e : T → ℤ} (x : T → U
       conjWeylRep κ e x ζ = (∏ τ, (g τ).det ^ e τ) • schur κ g *ᵥ ζ := by
     change (((∏ τ, (GeneralLinearGroup.map conj (x τ).val).det ^ e τ : ℂˣ) : ℂ) •
         schur κ g) *ᵥ ζ = _
-    rw [smul_mulVec]
-    refine congrArg (· • _) ?_
-    rw [← Units.coeHom_apply, map_prod]
-    refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    rw [Units.coeHom_apply, Units.val_zpow_eq_zpow_val]
+    simp only [smul_mulVec, Units.coe_prod, Units.val_zpow_eq_zpow_val]
     rfl
   -- The determinant factor has absolute value one.
   have h_factor : (∏ τ, (g τ).det ^ e τ) * ∏ τ, conj (g τ).det ^ e τ = 1 := by

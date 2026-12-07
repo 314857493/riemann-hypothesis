@@ -443,6 +443,31 @@ lemma baseChange_linearFrob (h' : IsPotentiallyCrystalline ρ') (f : T →ₗ[�
 lemma commute_coeffEnd_linearFrob (a : R) : Commute (coeffEnd R T a) (linearFrob ρ s m) :=
   ext (baseChange_linearFrob h hs h _ (by simp))
 
+/-- Let `ρ`, `ρ'` be potentially crystalline (`h`, `h'`) and let `(toGp s, m)` be a Weil pair
+(`hs`). Let `f : T → T'` be `ℤ_[p]`-linear and semilinear along `φ : R → R'` (`hφ`), and let
+`f ∘ ρ g = ρ' g ∘ f` for all `g` near `1` and for `g = s` (`hf`). Then for every polynomial `Q`
+over `R`, the base change of `f` to `Bmax` intertwines `Q(β)` on `Bmax ⊗ T` with `φ(Q)(β')` on
+`Bmax ⊗ T'`. Here `β` and `β'` are `linearFrob ρ s m` and `linearFrob ρ' s m`, and the coefficients
+act through `coeffEnd`. -/
+private lemma baseChange_eval₂_linearFrob (h' : IsPotentiallyCrystalline ρ')
+    (f : T →ₗ[ℤ_[p]] T') {φ : R →+* R'} (hφ : ∀ (a : R) (x : T), f (a • x) = φ a • f x)
+    (hf : ∀ᶠ g : Γ in nearOne Γ ⊔ pure s, ∀ x : T, f (ρ g x) = ρ' g (f x)) (Q : R[X])
+    (x : Bmax ⊗[ℤ_[p]] T) :
+    f.baseChange Bmax (eval₂ (coeffEnd R T) (linearFrob ρ s m) Q x) =
+      eval₂ (coeffEnd R' T') (linearFrob ρ' s m) (Q.map φ) (f.baseChange Bmax x) := by
+  have h_frob (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (linearFrob ρ s m y) = linearFrob ρ' s m (f.baseChange Bmax y) :=
+    baseChange_linearFrob h hs h' f hf y
+  have h_coef (a : R) (y : Bmax ⊗[ℤ_[p]] T) :
+      f.baseChange Bmax (coeffEnd R T a y) = coeffEnd R' T' (φ a) (f.baseChange Bmax y) := by
+    induction y with
+    | tmul r z => simp [hφ]
+    | add y y' hy hy' => simp [hy, hy']
+  induction Q using recOnHorner generalizing x with
+  | M0 => simp
+  | MC Q a _ _ ih => simp [ih, h_coef]
+  | MX Q _ ih => simp [ih, h_frob]
+
 /-- Let `ρ` be potentially crystalline (`h`), `(toGp s, m)` a Weil pair (`hs`), and let `σ` be the
 twist of `ρ` by the power `-d` of the cyclotomic character `χ = cyclotomicGp ∘ toGp` (`hσ`). Then
 the operator `β_{s,m} = linearFrob σ s m` of `σ` equals `p ^ (m d)` times that of `ρ`. -/
@@ -488,21 +513,8 @@ lemma IsKilledBy.of_jointly_injective (h_le : nearOne Γ ⊔ pure s ≤ F)
   -- Each `1 ⊗ f i` intertwines `Q(β)` on `T'` with `φ(Q)(β)` on `S i`.
   have h_comm (i : κ) (Q : R'[X]) (x : Bmax ⊗[ℤ_[p]] T') :
       (f i).baseChange Bmax (eval₂ (coeffEnd R' T') (linearFrob ρ' s m) Q x) =
-        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) := by
-    have h_frob (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (linearFrob ρ' s m y) =
-          linearFrob (τ i) s m ((f i).baseChange Bmax y) :=
-      baseChange_linearFrob h_pcr hs (h_pot i) (f i) (h_le (hf i)) y
-    have h_coef (a : R') (y : Bmax ⊗[ℤ_[p]] T') :
-        (f i).baseChange Bmax (coeffEnd R' T' a y) =
-          coeffEnd R (S i) (φ a) ((f i).baseChange Bmax y) := by
-      induction y with
-      | tmul r z => simp [hφ]
-      | add y y' hy hy' => simp [hy, hy']
-    induction Q using recOnHorner generalizing x with
-    | M0 => simp
-    | MC Q a _ _ ih => simp [ih, h_coef]
-    | MX Q _ ih => simp [ih, h_frob]
+        eval₂ (coeffEnd R (S i)) (linearFrob (τ i) s m) (Q.map φ) ((f i).baseChange Bmax x) :=
+    baseChange_eval₂_linearFrob h_pcr hs (h_pot i) (f i) (hφ i) (h_le (hf i)) Q x
   -- The `1 ⊗ f i` are jointly injective, and `P(β) = 0` on each `S i`.
   obtain ⟨Ψ, hΨ⟩ := exists_leftInverse_baseChange f hi
   refine ⟨h_pcr, ext fun x ↦ hΨ.injective ?_⟩
@@ -733,6 +745,40 @@ section CrystallineDescent
 
 open Submodule Subgroup IsIntegral Module.End NonarchimedeanGroup
 
+/-- Let `U` be an open subgroup of `Gp p` containing the inertia group. Any element `s : Gp p` that
+fixes every element of `integralClosure ℚ_[p] Bmax` fixed by `U` belongs to `U`. The chart of `U`
+is unramified, and its constants are integral over `ℤ_[p]` and fixed by `U`. -/
+private lemma New.Period.mem_of_smul_eq_of_inertiaGroup_le {p : ℕ} [ThePrime p]
+    (U : OpenSubgroup (Gp p))
+    (hI : inertiaGroup (Gp p) (intQpBar p) ≤ U.toSubgroup) {s : Gp p}
+    (hs : ∀ x : MulAction.fixedPoints U.toSubgroup (integralClosure ℚ_[p] Bmax),
+      s • x.val = x.val) :
+    s ∈ U := by
+  -- The chart `c` of `U`: `U` fixes its constants `WittFq c.f` (`h_fix`), and `E = z + p` because
+  -- `U` contains inertia (`h_unram`).
+  obtain ⟨c, h_fix, -, h_unram, -⟩ := Lift.exists_kummerChart U.toSubgroup
+    (𝒥 := ⟨U.toSubgroup.subtype, ⟨by simpa using U.isOpen⟩⟩)
+  let L : Subalgebra ℚ_[p] Bmax := integralClosure ℚ_[p] Bmax
+  -- The constants are integral over `ℤ_[p]` and fixed by `U`, so `s` fixes them.
+  have h_const : Lift.FixesLambda c.f s := by
+    intro a
+    let a' : Ainf := algebraMap (Lift.WittFq c.f) Ainf a
+    let b : L := ⟨algebraMap Ainf Bmax a', (of_finite ℤ_[p] a).algebraMap.algebraMap.tower_top⟩
+    have hb_fix (u : U.toSubgroup) : u • b = b := by
+      have ha' : (u : Gp p) • a' = a' := (h_fix u).left a
+      have h_val : (u : Gp p) • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' := by
+        rw [smul_algebraMap_eq_algebraMap_smul, ha']
+      exact Subtype.ext h_val
+    have hsb_val : s • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' :=
+      congrArg Subtype.val (hs ⟨b, hb_fix⟩)
+    rw [smul_algebraMap_eq_algebraMap_smul] at hsb_val
+    simpa using injective_BPlus_Bmax hsb_val
+  -- As `U` contains inertia, `E = z + p`, so `θ z = -p` is fixed by `s`.
+  obtain ⟨hE : c.E = c.z + p, -, -⟩ := h_unram (hI.trans U.toSubgroup.range_subtype.ge)
+  have hz : s • theta c.z = theta c.z := by simp [← sub_eq_of_eq_add hE, c.theta_E]
+  -- What fixes the constants and `θ z` lies in `U`.
+  exact U.toSubgroup.range_subtype.le (c.chart_isChartOf s ⟨h_const, hz⟩)
+
 /-- Descent: let `ρ` be a potentially crystalline representation of `Γ`, where `toGp : Γ → Gp p` has
 open image. Suppose that for every `s` with `toGp s` in inertia (`IsWeilPair (toGp s) 0`),
 `linearFrob ρ s 0` is the identity; this map is the `Bmax`-linear endomorphism of `Bmax ⊗ T` that
@@ -750,8 +796,7 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
     IsCrystalline ρ := by
   -- A period `y` fixed near `1` is fixed by the preimage of the open subgroup `U` generated by
   -- inertia and a small open `V`. Galois descent from `U` over the field `L` of algebraic elements
-  -- of `Bmax` needs that whatever fixes the `U`-fixed part of `L` lies in `U`: the chart of `U` is
-  -- unramified, and its constants lie in that part.
+  -- of `Bmax` uses `mem_of_smul_eq_of_inertiaGroup_le`.
   refine eq_top_mono (span_le.mpr fun y hy ↦ ?_) h
   -- Every element of the open subgroup `V` is `toGp t` for some `t` that fixes `y`.
   obtain ⟨V, hV⟩ := is_nonarchimedean _ (nhds_one_le_map_nearOne Γ (Filter.image_mem_map hy))
@@ -761,10 +806,6 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
   let U : OpenSubgroup (Gp p) :=
     ⟨inertiaGroup (Gp p) (intQpBar p) ⊔ V, isOpen_mono le_sup_right V.isOpen⟩
   have quotient_finite : Finite (Gp p ⧸ U.toSubgroup) := quotient_finite_of_isOpen _ U.isOpen
-  -- The chart `c` of `U`: the group `U` fixes its constants `WittFq c.f` and `θ z` (`h_fix`), and
-  -- `E = z + p` if `U` contains inertia (`h_unram`).
-  obtain ⟨c, h_fix, -, h_unram, -⟩ := Lift.exists_kummerChart U.toSubgroup
-    (𝒥 := ⟨U.toSubgroup.subtype, ⟨by simpa using U.isOpen⟩⟩)
   let L : Subalgebra ℚ_[p] Bmax := integralClosure ℚ_[p] Bmax
   let fieldL : Field L := (isField_of_isIntegral_of_isField' (Field.toIsField ℚ_[p])).toField
   refine span_subset_span L _ _
@@ -772,36 +813,17 @@ lemma New.Period.IsPotentiallyCrystalline.isCrystalline_of_inertia_fixes {p : �
       (fun g a x ↦ by
         rw [Representation.tprod_apply]
         exact tensorAction_smul (m := toGp g) (g := ρ g) (a : Bmax) x)
-      (fun g hg ↦ ?_) fun s hs ↦ ?_)
-  · -- Write `toGp g = i * toGp t` with `i` in inertia and `toGp t ∈ V`; both `t` and `g / t` fix
-    -- `y`.
-    obtain ⟨i, _, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
-    obtain ⟨t, ht, rfl⟩ := hV hv
-    have h_weil : IsWeilPair (toGp (g / t)) 0 := by simpa [isWeilPair_zero_iff, ← h_eq]
-    have h_t : tensorAction Bmax (toGp t) (ρ t) y = y := ht
-    -- `g / t` lies in inertia, where `linearFrob ρ (g / t) 0 = 1` by `hI`.
-    have h_gt : tensorAction Bmax (toGp (g / t)) (ρ (g / t)) y = y := by
-      rw [← linearFrob_zero_apply h h_weil hy, hI _ h_weil, one_apply_eq_self]
-    change tensorAction Bmax (toGp g) (ρ g) y = y
-    rw [← div_mul_cancel g t, map_mul, map_mul, ← tensorAction_tensorAction, h_t, h_gt]
-  -- The constants are integral over `ℤ_[p]` and fixed by `U`, so `s` fixes them.
-  have h_const : Lift.FixesLambda c.f s := by
-    intro a
-    let a' : Ainf := algebraMap (Lift.WittFq c.f) Ainf a
-    let b : L := ⟨algebraMap Ainf Bmax a', (of_finite ℤ_[p] a).algebraMap.algebraMap.tower_top⟩
-    have hb_fix (u : U.toSubgroup) : u • b = b := by
-      have ha' : (u : Gp p) • a' = a' := (h_fix u).left a
-      have h_val : (u : Gp p) • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' := by
-        rw [smul_algebraMap_eq_algebraMap_smul, ha']
-      exact Subtype.ext h_val
-    have hsb_val : s • algebraMap Ainf Bmax a' = algebraMap Ainf Bmax a' :=
-      congrArg Subtype.val (hs ⟨b, hb_fix⟩)
-    rw [smul_algebraMap_eq_algebraMap_smul] at hsb_val
-    simpa using injective_BPlus_Bmax hsb_val
-  -- As `U` contains inertia, `E = z + p`, so `θ z = -p` is fixed by `s`.
-  obtain ⟨hE : c.E = c.z + p, -, -⟩ := h_unram (le_sup_left.trans U.toSubgroup.range_subtype.ge)
-  have hz : s • theta c.z = theta c.z := by simp [← sub_eq_of_eq_add hE, c.theta_E]
-  -- What fixes the constants and `θ z` lies in `U`.
-  exact U.toSubgroup.range_subtype.le (c.chart_isChartOf s ⟨h_const, hz⟩)
+      (fun g hg ↦ ?_) fun _ hs ↦ mem_of_smul_eq_of_inertiaGroup_le U le_sup_left hs)
+  -- Write `toGp g = i * toGp t` with `i` in inertia and `toGp t ∈ V`; both `t` and `g / t` fix
+  -- `y`.
+  obtain ⟨i, _, v, hv, h_eq⟩ := mem_sup_of_normal_left.mp hg
+  obtain ⟨t, ht, rfl⟩ := hV hv
+  have h_weil : IsWeilPair (toGp (g / t)) 0 := by simpa [isWeilPair_zero_iff, ← h_eq]
+  have h_t : tensorAction Bmax (toGp t) (ρ t) y = y := ht
+  -- `g / t` lies in inertia, where `linearFrob ρ (g / t) 0 = 1` by `hI`.
+  have h_gt : tensorAction Bmax (toGp (g / t)) (ρ (g / t)) y = y := by
+    rw [← linearFrob_zero_apply h h_weil hy, hI _ h_weil, one_apply_eq_self]
+  change tensorAction Bmax (toGp g) (ρ g) y = y
+  rw [← div_mul_cancel g t, map_mul, map_mul, ← tensorAction_tensorAction, h_t, h_gt]
 
 end CrystallineDescent

@@ -106,6 +106,8 @@ lemma formAdjoint_mul {p : Type} [Fintype p] {κ : p → ℤˣ} [DecidableEq p] 
   simp only [formAdjoint, conjTranspose_mul, Matrix.mul_assoc]
   rw [← Matrix.mul_assoc (signMatrix η) (signMatrix η), signMatrix_mul_self, Matrix.one_mul]
 
+/-- Additivity of `formAdjoint ε η` under subtraction, used in `exists_inducedHom_eq`
+(`PositionGroup.lean`). -/
 lemma formAdjoint_sub (A A' : Matrix n m ℂ) :
     formAdjoint ε η (A - A') = formAdjoint ε η A - formAdjoint ε η A' := by
   simp only [formAdjoint, conjTranspose_sub, Matrix.mul_sub, Matrix.sub_mul]
@@ -185,15 +187,6 @@ lemma initCols_orthogonal : (initCols v)ᴴ * signMatrix ε * i₀ = 0 :=
 private lemma toUnitaryPosition : TauCeti.IsUnitaryPosition (signMatrix ε) (signMatrix η) d v i₀ :=
   ⟨hP.card_eq, hP.independent, hP.gram_eq_zero, hP.gram_last_eq_sign,
     hP.isometry, hP.orthogonal⟩
-
-/-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
-`j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
-forms with signs `η` and `ε`. Then some matrix `Z` gives coordinates along all the `v_j` and
-vanishes on the image of `i₀`: it satisfies `Z i₀ = 0` and `Z v = 1`. -/
-lemma exists_mul_eq_zero_and_mul_eq_one :
-    ∃ Z : Matrix (Fin (d + 1)) n ℂ, Z * i₀ = 0 ∧ Z * v = 1 := by
-  -- Project away from the image of `i₀` first.
-  exact hP.toUnitaryPosition.exists_mul_eq_zero_and_mul_eq_one (signMatrix_det_isUnit η)
 
 /-- Let `(v, i₀)` be a position (`IsPosition`): the columns `v₁, …, v_{j₀}` of `v`, where
 `j₀ = d + 1`, are independent, and `i₀` is an isometry into their orthogonal complement for the
@@ -294,15 +287,25 @@ lemma LowersFlag.mul {g₁ g₂ : Matrix n n ℂ} {σ₁ σ₂ : ℂ} (h₁ : Lo
 
 variable {l : HCParam ε} {k : HCParam η} {L L' : ℕ} {e : X ⊕ Fin L ≃ n} {e' : X ⊕ Fin L' ≃ m}
 
+/-- View a stationary position for the two sign forms as a Tau Ceti stationary position. -/
+private lemma IsStationary.toStationaryPosition (hP : IsStationary l k e e' d v i₀) :
+    TauCeti.IsStationaryPosition (signMatrix ε) (signMatrix η)
+      (intDiagonal l.lowestKType) (intDiagonal k.lowestKType)
+      (fun x ↦ e (Sum.inl x)) (fun x ↦ e' (Sum.inl x)) d v i₀ where
+  toIsUnitaryPosition := hP.toIsPosition.toUnitaryPosition
+  mul_submatrix_castSucc := hP.shift
+  formAdjoint_mul_mul := by
+    simpa only [Matrix.formAdjoint_def, Matrix.inv_eq_left_inv (signMatrix_mul_self η), formAdjoint]
+      using hP.adjoint_weight_mul_eq
+  col_eq_single x := by
+    ext i
+    simp [Matrix.col_apply, hP.apply_inl, Pi.single_apply]
+
 /-- In a stationary position `(v, i₀)` for the parameters `l` and `k` let `μ` be the weight of the
 lowest `K`-type of `l`, as a diagonal matrix. Then `μ ^ a v₁ = v_{a + 1}` for `a < j₀ = d + 1`. -/
 lemma IsStationary.pow_mulVec_col_zero (hP : IsStationary l k e e' d v i₀) (a : Fin (d + 1)) :
-    intDiagonal l.lowestKType ^ a.val *ᵥ v.col 0 = v.col a := by
-  induction a using Fin.induction with
-  | zero => simp
-  | succ a ih =>
-    rw [Fin.val_succ, pow_succ', ← mulVec_mulVec, ← Fin.val_castSucc, ih]
-    exact congrArg (·.col a) hP.shift
+    intDiagonal l.lowestKType ^ a.val *ᵥ v.col 0 = v.col a :=
+  hP.toStationaryPosition.pow_mulVec_col_zero a
 
 /-- Let `μ`, `μ'` be the weights of the lowest `K`-types of the parameters `l` of `U(ε)` and `k` of
 `U(η)`, as diagonal matrices. Let `(v, i₀)` be a stationary position (`IsStationary`): a position in
@@ -314,25 +317,11 @@ lemma IsStationary.gram_pow_mulVec (hP : IsStationary l k e e' d v i₀) {a b : 
     star (intDiagonal l.lowestKType ^ a *ᵥ v.col 0) ⬝ᵥ
         signMatrix ε *ᵥ intDiagonal l.lowestKType ^ b *ᵥ v.col 0 =
       if a + b = 2 * d then (vᴴ * signMatrix ε * v) (Fin.last d) (Fin.last d) else 0 := by
-  -- As `μ` is self-adjoint, the product depends only on `a + b`.
-  set μ : Matrix n n ℂ := intDiagonal l.lowestKType with hμ
-  have h_gram_eq_pow_add (a b : ℕ) :
-      star (μ ^ a *ᵥ v.col 0) ⬝ᵥ signMatrix ε *ᵥ μ ^ b *ᵥ v.col 0 =
-      star (v.col 0) ⬝ᵥ (signMatrix ε * μ ^ (a + b)) *ᵥ v.col 0 := by
-    have h_adj : (μ ^ a)ᴴ * signMatrix ε = signMatrix ε * μ ^ a := by
-      simp [hμ, signMatrix, diagonal_pow, diagonal_conjTranspose, mul_comm]
-    rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, mulVec_mulVec, h_adj, pow_add,
-      Matrix.mul_assoc]
-  -- Write `a + b = a' + b'` with `a', b' ≤ d`; then the product is that of two of the `v_j`.
-  obtain ⟨a', b', h_split⟩ : ∃ a' b' : Fin (d + 1), a + b = a'.val + b'.val :=
-    ⟨⟨min (a + b) d, by omega⟩, ⟨a + b - min (a + b) d, by omega⟩, by simp⟩
-  have h_gram : star (v.col a') ⬝ᵥ signMatrix ε *ᵥ v.col b' = (vᴴ * signMatrix ε * v) a' b' :=
-    (congrFun₂ (Matrix.mul_assoc vᴴ (signMatrix ε) v) a' b').symm
-  rw [h_gram_eq_pow_add, h_split, ← h_gram_eq_pow_add, hP.pow_mulVec_col_zero,
-    hP.pow_mulVec_col_zero, h_gram]
-  split_ifs
-  · rw [Fin.eq_last_of_not_lt (i := a') (by omega), Fin.eq_last_of_not_lt (i := b') (by omega)]
-  · exact hP.gram_eq_zero a' b' (by grind)
+  have h_weight : Matrix.formAdjoint (signMatrix ε) (signMatrix ε)
+      (intDiagonal l.lowestKType) = intDiagonal l.lowestKType := by
+    simpa only [Matrix.formAdjoint_def, Matrix.inv_eq_left_inv (signMatrix_mul_self ε), formAdjoint]
+      using formAdjoint_intDiagonal (ε := ε) l.lowestKType
+  exact hP.toStationaryPosition.star_dotProduct_pow_mulVec (signMatrix_det_isUnit ε) h_weight hab
 
 /-- Let `(v, i₀)` be a position of `U(η)` in `U(ε)` (`IsPosition`): the columns `v₁, …, v_{j₀}` of
 `v`, where `j₀ = d + 1`, are independent with vanishing pairings for the form with signs `ε`,

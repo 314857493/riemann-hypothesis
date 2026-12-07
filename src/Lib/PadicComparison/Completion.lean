@@ -236,12 +236,12 @@ zero. -/
 @[stacks 09B9 "for a principal ideal, and for any divisible submodule"]
 lemma IsDerivedComplete.eq_zero_of_mem_of_isSMulDivisible (hX : IsDerivedComplete π X)
     {K : Submodule W X} (hK : IsSMulDivisible K π) {x : X} (hx : x ∈ K) : x = 0 := by
-  -- approximation with `f = 0`: every `y` in `K` is `0 + π • z` with `z` in `K`
-  have h_approx (y : K) : ∃ (e : X) (z : K), (y : X) = (0 : X →ₗ[W] X) e + π • (z : X) := by
-    obtain ⟨z, hz⟩ := hK y
-    exact ⟨0, z, by simp [← hz]⟩
-  obtain ⟨e, he⟩ := hX.exists_apply_eq_of_approx hX 0 K.subtype h_approx ⟨x, hx⟩
-  simpa using he.symm
+  have h_bot := hX.toTauCeti.eq_bot_of_le_pointwise_smul (mem_span_singleton_self π) (K := K)
+    (fun y hy ↦ by
+      obtain ⟨z, hz⟩ := hK ⟨y, hy⟩
+      exact (Submodule.mem_smul_pointwise_iff_exists y π K).2
+        ⟨z, z.property, congrArg Subtype.val hz⟩)
+  simpa [h_bot] using hx
 
 /-- Given a morphism `(f₁, f₂, g)` of long exact sequences where `g` is bijective in every degree,
 every element in the kernel of `f₂ n` is the image under `L.f n` of an element in the kernel of

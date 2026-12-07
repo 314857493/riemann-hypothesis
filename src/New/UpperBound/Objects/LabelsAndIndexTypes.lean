@@ -1,5 +1,6 @@
 module
 
+public import TauCeti.FieldTheory.Finite.PrimitivePolynomial
 public import Lib.General.Groups.BesselGroups
 public import Lib.LocalGL.Green.LabelCharacters
 public import New.Reduction.Data.LevelAndTwists
@@ -57,17 +58,30 @@ variable {k : Type*} [Field k] [Finite k] {c : k[X]} {r : ℕ}
 root of order `|k| ^ r - 1`, that is, a root that generates the units of the field with `|k| ^ r`
 elements. -/
 def IsPrimitivePolynomial (r : ℕ) (c : k[X]) : Prop :=
-  IsLabel r c ∧ Irreducible c ∧
-    ∃ ξ : AlgebraicClosure k, c.aeval ξ = 0 ∧ IsPrimitiveRoot ξ (Nat.card k ^ r - 1)
+  IsLabel r c ∧ c.IsPrimitivePolynomial
 
 namespace IsPrimitivePolynomial
+
+omit [Finite k] in
+/-- The degree recorded by a primitive label is the natural degree of its polynomial. -/
+lemma natDegree_eq (hc : IsPrimitivePolynomial r c) : c.natDegree = r := hc.1.2.2.1
+
+omit [Finite k] in
+/-- A primitive label of degree `r` has a root of order `|k| ^ r - 1` in the algebraic closure. -/
+lemma exists_primitiveRoot (hc : IsPrimitivePolynomial r c) :
+    ∃ ξ : AlgebraicClosure k, c.aeval ξ = 0 ∧ IsPrimitiveRoot ξ (Nat.card k ^ r - 1) := by
+  obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
+    (degree_pos_of_irreducible hc.2.irreducible).ne'
+  refine ⟨ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr ?_⟩
+  simpa only [hc.natDegree_eq] using
+    ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc.2).2.2
 
 /-- If there is a primitive polynomial of degree `r` over `k`, then `|k| ^ r ≥ 2`. -/
 lemma two_le_card_pow (hc : IsPrimitivePolynomial r c) :
     2 ≤ Nat.card k ^ r := by
-  obtain ⟨⟨-, -, h_deg, h_coeff⟩, h_irr, ξ, h_root, -⟩ := hc
-  obtain ⟨-, h_two_le⟩ := root_pow_card_pow_pred_eq_one h_irr h_coeff h_root
-  rwa [h_deg] at h_two_le
+  rw [← hc.natDegree_eq]
+  exact one_lt_pow₀ Finite.one_lt_card
+    (natDegree_pos_iff_degree_pos.mpr (degree_pos_of_irreducible hc.2.irreducible)).ne'
 
 /-- Let `k` be a finite field and `c : k[X]` a primitive polynomial of degree `r`: a monic
 irreducible polynomial of degree `r` with `c(0) ≠ 0` that has a root of order `|k| ^ r - 1` in the
@@ -78,12 +92,13 @@ lemma scaleRoots (a : kˣ) {M : ℕ} (ha : (a : k) ^ M = 1)
     (hM : M ^ 2 ∣ Nat.card k - 1) (hc : IsPrimitivePolynomial r c) :
     IsPrimitivePolynomial r (c.scaleRoots a) := by
   have h_two_le : 2 ≤ Nat.card k ^ r := hc.two_le_card_pow
-  obtain ⟨h_label, h_irr, ξ, h_root, h_prim⟩ := hc
+  obtain ⟨ξ, h_root, h_prim⟩ := hc.exists_primitiveRoot
   set b : AlgebraicClosure k := algebraMap k (AlgebraicClosure k) a with hb
-  refine ⟨h_label.scaleRoots a, h_irr.map (scaleRootsEquiv a),
-    b * ξ, scaleRoots_aeval_eq_zero h_root, ?_⟩
+  have h_root' : (c.scaleRoots (a : k)).aeval (b * ξ) = 0 := scaleRoots_aeval_eq_zero h_root
+  refine ⟨hc.1.scaleRoots a, (Polynomial.isPrimitivePolynomial_iff_orderOf_eq h_root').2
+    ⟨(monic_scaleRoots_iff _).2 hc.2.monic, hc.2.irreducible.map (scaleRootsEquiv a), ?_⟩⟩
   -- It remains to see that the root `a ξ` has the order `|k| ^ r - 1` of `ξ`.
-  rw [h_prim.eq_orderOf, IsPrimitiveRoot.iff_orderOf]
+  rw [natDegree_scaleRoots, hc.natDegree_eq, h_prim.eq_orderOf]
   refine (Commute.all _ ξ).orderOf_mul_eq_right_of_forall_prime_mul_dvd
     (h_prim.isOfFinOrder (Nat.sub_ne_zero_of_lt h_two_le)) fun p _ hp ↦ ?_
   -- A prime `p` dividing `ord a` has `p * ord a ∣ (ord a) ^ 2 ∣ M ^ 2 ∣ |k| - 1 ∣ ord ξ`.
@@ -99,9 +114,8 @@ lemma pow_geom_sum_eq_prod_aroots (hc : IsPrimitivePolynomial r c)
     {ξ : AlgebraicClosure k} (hξ : c.aeval ξ = 0) :
     ξ ^ ∑ i ∈ range r, Nat.card k ^ i = (c.aroots (AlgebraicClosure k)).prod := by
   -- The roots of `c` are the conjugates `ξ ^ q ^ i` for `i < r`.
-  obtain ⟨⟨-, -, h_deg, -⟩, h_irr, -⟩ := hc
-  rw [aroots_eq_frobenius_orbit h_irr hξ, h_deg, ← prod_pow_eq_pow_sum, prod_eq_multiset_prod,
-    range_val]
+  rw [aroots_eq_frobenius_orbit hc.2.irreducible hξ, hc.natDegree_eq, ← prod_pow_eq_pow_sum,
+    prod_eq_multiset_prod, range_val]
 
 /-- The norm of a generator is a generator: the product of the roots of a primitive polynomial has
 order `|k| - 1`. -/
@@ -109,7 +123,7 @@ lemma isPrimitiveRoot_prod_aroots (hc : IsPrimitivePolynomial r c) :
     IsPrimitiveRoot (c.aroots (AlgebraicClosure k)).prod (Nat.card k - 1) := by
   -- With `q = |k|`, the product is `ξ ^ e` for a root `ξ` of order `q ^ r - 1` and the
   -- geometric sum `e`, and `e * (q - 1) = q ^ r - 1`.
-  obtain ⟨-, -, ξ, hξ, h_prim⟩ := id hc
+  obtain ⟨ξ, hξ, h_prim⟩ := hc.exists_primitiveRoot
   rw [← hc.pow_geom_sum_eq_prod_aroots hξ]
   exact h_prim.pow (Nat.sub_pos_of_lt hc.two_le_card_pow)
     (geom_sum_mul_of_one_le Nat.card_pos r).symm

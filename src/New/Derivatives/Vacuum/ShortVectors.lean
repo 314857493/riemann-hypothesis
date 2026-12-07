@@ -5,6 +5,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Data.Rat.Cast.OfScientific
 import TauCeti.Algebra.Ring.GeomSum
 public import New.Reduction.Data.AdmissibleData
+import Lib.General.NumberTheory.SUnitsAndClassNumber
 import New.Reduction.Data.Magnitudes
 
 /-!
@@ -188,13 +189,6 @@ lemma exists_cyclotomic_different_factor {R : Type*} [CommRing R] [IsDomain R] [
       (by linear_combination (q.eval ζ * ζ) * hV_eq + (M : R) * h_deriv_N)⟩
   exact ⟨r, M, hM_le, hN_eq, hM_primes, V, hV_dvd_M, hV_eq⟩
 
-/-- Every prime factor of `q₁ = P.q₁ s` divides `n = (d + 1) / 4`, so `q₁ ∣ n ^ q₁`. -/
-private lemma q₁_dvd_pow_q₁ : P.q₁ s ∣ ((P.d + 1) / 4) ^ P.q₁ s := by
-  have hn : (P.d + 1) / 4 ≠ 0 := by grind [P.sixty_four_lt_d]
-  refine (Nat.dvd_pow_self_iff (NeZero.ne _) hn).2 fun p hp ↦ ?_
-  obtain ⟨h_prime, h_dvd, -⟩ := Nat.mem_primeFactors.1 hp
-  exact h_prime.mem_primeFactors (P.dvd_d_add_one_div_four_of_dvd_q₁ h_prime h_dvd) hn
-
 /-- Since `n = (d + 1) / 4` is nilpotent modulo `q₁`, the quadratic polynomial `n y² + y + 1` has
 a root `z < q₁` modulo `q₁`. -/
 private lemma exists_quad_congr_mod_q₁ :
@@ -202,7 +196,7 @@ private lemma exists_quad_congr_mod_q₁ :
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
   have hn : IsNilpotent (n : ZMod N) :=
-    ⟨N, by rw [← Nat.cast_pow, (ZMod.natCast_eq_zero_iff _ N).2 q₁_dvd_pow_q₁]⟩
+    ⟨N, by rw [← Nat.cast_pow, (ZMod.natCast_eq_zero_iff _ N).2 (P.q₁_dvd_pow_q₁ s)]⟩
   -- The map `y ↦ n * y ^ 2 + y` on `ZMod N` is injective because `1 + n * (a + b)` is a unit.
   have h_inj : Function.Injective fun y : ZMod N ↦ (n : ZMod N) * y ^ 2 + y := by
     intro a b hab
@@ -281,9 +275,44 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
   have h_pow : (N : 𝓞 (P.E s)) ∣ a ^ N * t := by
     dsimp only [a]
     rw [mul_pow, ← Nat.cast_pow, mul_assoc]
-    exact dvd_mul_of_dvd_left (Nat.cast_dvd_cast q₁_dvd_pow_q₁) _
+    exact dvd_mul_of_dvd_left (Nat.cast_dvd_cast (P.q₁_dvd_pow_q₁ s)) _
   rw [← dvd_sub_left h_pow, ← sub_mul]
   exact h_prod.trans (mul_dvd_mul_right (sub_dvd_pow_sub_pow (P.betaKInE s) a N) t)
+
+/-- The frame vector coordinate `ζ ^ j * (0 ^ k * a ^ i + (t * M / q₁) * (a ^ i - a ^ k))` in
+`P.E s`. -/
+private noncomputable abbrev zetaMixElem (a t : 𝓞 (P.E s)) (M j k i : ℕ) : P.E s :=
+  (P.zetaInt s : P.E s) ^ j *
+    ((0 : P.E s) ^ k * (a : P.E s) ^ i +
+      ((t : P.E s) * (M : P.E s) / (P.q₁ s : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))
+
+/-- At any finite place `v` of `P.E s`, if `q₁` divides `y * t * (M * (a - 1))` in `𝓞 (P.E s)`,
+then `y * zetaMixElem a t M j k i` is integral at `v`. -/
+private lemma valuation_mul_zetaMixElem_le_one {a t y : 𝓞 (P.E s)} {M : ℕ}
+    (hdvd : (P.q₁ s : 𝓞 (P.E s)) ∣ y * t * (M * (a - 1))) (j k i : ℕ)
+    (v : FinPlace (P.E s)) :
+    v.valuation (P.E s) ((y : P.E s) * zetaMixElem a t M j k i) ≤ 1 := by
+  obtain ⟨g, hg⟩ : a - 1 ∣ a ^ i - a ^ k := by
+    simpa using dvd_sub (sub_one_dvd_pow_sub_one a i) (sub_one_dvd_pow_sub_one a k)
+  obtain ⟨q, hq⟩ := hdvd
+  have h_eq : (y : P.E s) * zetaMixElem a t M j k i =
+      ((P.zetaInt s ^ j * (y * (0 : 𝓞 (P.E s)) ^ k * a ^ i + q * g) : 𝓞 (P.E s)) :
+        P.E s) := by
+    simp only [zetaMixElem]
+    set N : ℕ := P.q₁ s
+    have hN_E : (N : P.E s) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
+    have hg_E : (a : P.E s) ^ i - (a : P.E s) ^ k =
+        ((a : P.E s) - 1) * (g : P.E s) := by
+      exact_mod_cast hg
+    have hq_E : (y : P.E s) * (t : P.E s) * ((M : P.E s) * ((a : P.E s) - 1)) =
+        (N : P.E s) * (q : P.E s) := by
+      exact_mod_cast hq
+    rw [hg_E]
+    field_simp [hN_E]
+    push_cast
+    linear_combination (P.zetaInt s : P.E s) ^ j * (g : P.E s) * hq_E
+  rw [h_eq]
+  exact v.valuation_le_one _
 
 /-- Let `a, t, V ∈ 𝓞 E` and `M ∈ ℕ` satisfy `P'(ζ) (a - 1) M = q₁ V`, where
 `P'(ζ) = relDifferentGen`, and let `q₁` divide `β ^ q₁ t`, where `β = betaKInE`. Then the vector
@@ -291,47 +320,17 @@ private lemma q₁_dvd_betaKInE_pow_mul {z e : ℕ}
 private lemma finiteImage_zetaInt_pow_mul_mem {a t V : 𝓞 (P.E s)} {M : ℕ}
     (hV : P.relDifferentGen s * (a - 1) * M = P.q₁ s * V)
     (ht : (P.q₁ s : 𝓞 (P.E s)) ∣ P.betaKInE s ^ P.q₁ s * t) (j k i : ℕ) :
-    finiteImage id ((P.zetaInt s : P.E s) ^ j *
-      ((0 : P.E s) ^ k * (a : P.E s) ^ i +
-        ((t : P.E s) * (M : P.E s) / (P.q₁ s : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))) ∈
-      Ô (P.E s) := by
-  set N : ℕ := P.q₁ s
-  have hN_ne : N ≠ 0 := NeZero.ne N
-  set u : P.E s := (P.zetaInt s : P.E s) ^ j *
-    ((0 : P.E s) ^ k * (a : P.E s) ^ i +
-      ((t : P.E s) * (M : P.E s) / (N : P.E s)) * ((a : P.E s) ^ i - (a : P.E s) ^ k))
+    finiteImage id (zetaMixElem a t M j k i) ∈ Ô (P.E s) := by
   refine finiteImage_mem_iff.2 fun v ↦ ?_
-  obtain ⟨g, hg⟩ : a - 1 ∣ a ^ i - a ^ k := by
-    simpa using dvd_sub (sub_one_dvd_pow_sub_one a i) (sub_one_dvd_pow_sub_one a k)
-  have h_int_of_dvd (y : 𝓞 (P.E s)) (hdvd : (N : 𝓞 (P.E s)) ∣ y * t * (M * (a - 1))) :
-      v.valuation (P.E s) ((y : P.E s) * u) ≤ 1 := by
-    obtain ⟨q, hq⟩ := hdvd
-    have h_eq : (y : P.E s) * u =
-        ((P.zetaInt s ^ j * (y * (0 : 𝓞 (P.E s)) ^ k * a ^ i + q * g) : 𝓞 (P.E s)) :
-          P.E s) := by
-      have hN_E : (N : P.E s) ≠ 0 := Nat.cast_ne_zero.2 hN_ne
-      have hg_E : (a : P.E s) ^ i - (a : P.E s) ^ k =
-          ((a : P.E s) - 1) * (g : P.E s) := by
-        exact_mod_cast hg
-      have hq_E : (y : P.E s) * (t : P.E s) * ((M : P.E s) * ((a : P.E s) - 1)) =
-          (N : P.E s) * (q : P.E s) := by
-        exact_mod_cast hq
-      simp only [u]
-      rw [hg_E]
-      field_simp [hN_E]
-      push_cast
-      linear_combination (P.zetaInt s : P.E s) ^ j * (g : P.E s) * hq_E
-    rw [h_eq]
-    exact v.valuation_le_one _
   by_cases hv : P.betaKInE s ∈ v.asIdeal
   · rw [ite_eq_left hv]
-    refine h_int_of_dvd (P.relDifferentGen s) ⟨t * V, ?_⟩
+    refine valuation_mul_zetaMixElem_le_one ⟨t * V, ?_⟩ j k i v
     linear_combination t * hV
   · rw [ite_eq_right hv, one_mul]
     have h_unit : v.valuation (P.E s) (P.betaKInE s : P.E s) = 1 :=
       v.valuation_eq_one_iff_notMem.2 hv
-    have h_le := h_int_of_dvd (P.betaKInE s ^ N) (dvd_mul_of_dvd_left ht _)
-    simpa [map_mul, h_unit] using h_le
+    have h_le := valuation_mul_zetaMixElem_le_one (dvd_mul_of_dvd_left ht (M * (a - 1))) j k i v
+    simpa only [map_mul, map_pow, h_unit, one_pow, one_mul] using h_le
 
 /-- Orthogonality of the powers of `ζ`, split along a factorization `q₁ = ℓ r`: for
 `γ = Φ σ ζ * conj (Φ τ ζ)`, the product `(∑ j < r, γ ^ j) (∑ i < ℓ, (γ ^ r) ^ i)` is `q₁` if
@@ -367,19 +366,15 @@ private lemma one_add_add_conj_mul_q₁_eq {z e M ℓ : ℕ}
       ((P.q₁ s + M * (1 + 2 * ((P.d + 1) / 4) * (z + ℓ * (M * e))) : ℕ) : ℂ) := by
   set N : ℕ := P.q₁ s
   set n : ℕ := (P.d + 1) / 4
-  have h_conj : conj (quadGen P.d) = 1 - quadGen P.d := by
-    simpa only [coe_star_ringOfIntegers, map_star_complex, Complex.star_def, map_sub, map_one,
-      phi_betaKInE]
-      using congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (P.star_betaKInE s)
   have h_t_add : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) +
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = 1 + 2 * (n : ℂ) * (z : ℂ) := by
-    simp only [map_add, map_sub, map_one, map_mul, map_natCast, h_conj]
+    simp only [map_add, map_sub, map_one, map_mul, map_natCast, conj_quadGen]
     ring
   have h_t_mul : (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) *
       conj (1 - quadGen P.d + (n : ℂ) * (z : ℂ)) = (n : ℂ) * ((N : ℂ) * (e : ℂ)) := by
     have h := congrArg (fun x : 𝓞 (P.E s) ↦ Φ (1 : P.Φ s) (x : P.E s)) (shifted_beta_norm he_eq)
     rw [mul_left_comm (n : ℂ), mul_comm _ (conj _)]
-    simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, h_conj,
+    simpa only [map_add, map_mul, map_sub, map_one, map_natCast, phi_betaKInE, conj_quadGen,
       sub_sub_cancel] using h
   have hN_C : (N : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne N)
   have hW_conj : conj W =

@@ -340,12 +340,13 @@ lemma realVac_realMatrix_mulVec (hA : IsOrthoIntegral A) (y : InfinitePlace E ×
   rw [realVac, realVac, star_mulVec_dotProduct, mulVec_mulVec,
     conjTranspose_realMatrix_mul_self A hA, one_mulVec]
 
-omit [WeilData E] in
+omit [DecidableEq n] [WeilData E] in
 /-- If `A` has orthonormal columns at the infinite places and as many rows as columns, then
 multiplication by `realMatrix A` preserves the measure `normalizedVolume`. -/
 lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : card n = card p) :
     MeasurePreserving (realMatrix A *ᵥ ·) (normalizedVolume (InfinitePlace E × p))
       (normalizedVolume (InfinitePlace E × n)) := by
+  classical
   -- `realMatrix A` is a unitary matrix, so it keeps the Gaussian and hence
   -- (`measurePreserving_equiv`) the measure.
   have h_orth := conjTranspose_realMatrix_mul_self A hA
@@ -357,10 +358,8 @@ lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : car
       left_inv y := by dsimp only; rw [mulVec_mulVec, h_orth, one_mulVec]
       right_inv y := by dsimp only; rw [mulVec_mulVec, h_orth', one_mulVec]
       map_add' := mulVec_add _
-      continuous_toFun := continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-        continuous_const.mul (continuous_apply j)
-      continuous_invFun := continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-        continuous_const.mul (continuous_apply j) }
+      continuous_toFun := continuous_const.matrix_mulVec continuous_id
+      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
   exact measurePreserving_equiv (realHeisenberg 1) (realHeisenberg 1) (φ := φ)
     (realVac_realMatrix_mulVec A hA)
 
@@ -603,6 +602,86 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw (hT : D.IsMixedLaw T) {g : G E s}
   rw [h_zero]
   exact hg.map_apply_omega_projReal_eq_integral hT a 1 f
 
+/-- The real vector `t* c` attached to `y`, where `c = D.lCoord * g * realVec y`. -/
+private noncomputable def realLiftCoord (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E))
+    (y : InfinitePlace E × n → ℂ) : InfinitePlace E × p → ℂ :=
+  realMatrix (t.valᴴ * D.lCoord * g.adeleMatrix) *ᵥ y
+
+/-- The Fock-space vector `K y` attached to a real vector `y`, `g : G E s`, and `t : GL p (𝔸 E)`:
+writing `g (realVec y)` into parts `(c, w, b)` along `(l, V₀, k)`, it is the character `χ y` times
+the Gaussian in `realLiftCoord D g t y` (`t* c`) times the translated vacuum `ϱ(w) vac`. -/
+private noncomputable def realLiftKernel (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E))
+    (y : InfinitePlace E × n → ℂ) : fockSpace (realSigns E s₀) :=
+  let χ : ℂ :=
+    (adelicHeisenberg E 1).β ((D.lCoord * g.adeleMatrix) *ᵥ realVec y)
+      ((D.kCoord * g.adeleMatrix) *ᵥ realVec y)
+  (χ * exp (-(star (realLiftCoord D g t y) ⬝ᵥ realLiftCoord D g t y))) •
+    realHeisenbergOp (realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y) Fock.vacVector
+
+/-- The kernel `y ↦ realLiftKernel D g t y` is continuous on `InfinitePlace E × n → ℂ`. -/
+private lemma continuous_realLiftKernel (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E)) :
+    Continuous (realLiftKernel D g t) := by
+  have h_vec (M : Matrix p n (𝔸 E)) :
+      Continuous fun y : InfinitePlace E × n → ℂ ↦ M *ᵥ realVec y :=
+    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
+      continuous_const.mul ((continuous_apply j).comp continuous_realVec)
+  have hχ_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
+      (adelicHeisenberg E 1).β ((D.lCoord * g.adeleMatrix) *ᵥ realVec y)
+        ((D.kCoord * g.adeleMatrix) *ᵥ realVec y) :=
+    (adelicHeisenberg E 1).cont.comp₂ (h_vec _) (h_vec _)
+  have ha_cont : Continuous (realLiftCoord D g t) :=
+    continuous_const.matrix_mulVec continuous_id
+  have hi_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
+      realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y :=
+    continuous_const.matrix_mulVec continuous_id
+  have h_dot_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
+      star (realLiftCoord D g t y) ⬝ᵥ realLiftCoord D g t y :=
+    ha_cont.star.dotProduct ha_cont
+  exact (hχ_cont.mul h_dot_cont.neg.cexp).smul
+    ((Heisenberg.IsVacuum.heisenbergRep (H := realHeisenberg (realSigns E s₀))).cont.comp
+      (hi_cont.prodMk continuous_const))
+
+/-- The norm of `realLiftKernel D g t y` is bounded by the norm of the Fock vacuum vector. -/
+private lemma norm_realLiftKernel_le (D : V.Splitting V₀ p) (g : G E s) (t : GL p (𝔸 E))
+    (y : InfinitePlace E × n → ℂ) :
+    ‖realLiftKernel D g t y‖ ≤ ‖(Fock.vacVector : fockSpace (realSigns E s₀))‖ := by
+  -- `χ y` has modulus one, the Heisenberg operator is isometric and the Gaussian is at most 1.
+  have h_gauss_le : Real.exp (-(star (realLiftCoord D g t y) ⬝ᵥ realLiftCoord D g t y).re) ≤ 1 :=
+    Real.exp_le_one_iff.mpr
+      (neg_nonpos.mpr
+        ((sq_nonneg ‖realLiftCoord D g t y‖).trans (norm_sq_le_re_star_dotProduct_self _)))
+  rw [show ‖realLiftKernel D g t y‖ =
+      Real.exp (-(star (realLiftCoord D g t y) ⬝ᵥ realLiftCoord D g t y).re) *
+      ‖(Fock.vacVector : fockSpace (realSigns E s₀))‖ by
+    simp only [realLiftKernel, norm_smul, norm_mul, norm_eq_one, one_mul, norm_exp, neg_re,
+      Rep.norm_map]]
+  exact mul_le_of_le_one_left (norm_nonneg _) h_gauss_le
+
+/-- For a mixed law `T` and `g` adapted to `t`, integrating `realLiftKernel D g t y` against
+`T 0 (ω(g) (P f))` equals `T 0 (ω(g) (ρ(y) vac ⊗ f))`. -/
+private lemma IsAdapted.integrated_realLiftKernel_eq (hT : D.IsMixedLaw T) {g : G E s}
+    {t : GL p (𝔸 E)} (hg : D.IsAdapted g t) (f : 𝒮 V) (y : InfinitePlace E × n → ℂ) :
+    V₀.integrated (realLiftKernel D g t y) (T 0 (V.ω g (V.projReal f))) =
+      T 0 (V.ω g (V.integrated (realHeisenbergOp y Fock.vacVector) f)) := by
+  -- Let `g (realVec y)` have parts `c, w, b` along `l, V₀, k`. The law gives `χ y` and `ϱ(w)`, and
+  -- `omega_projReal_of_isMixedLaw` gives a Gaussian in `realLiftCoord D g t y`, the vector `t* c`.
+  set u : 𝒮 V := V.ω g (V.projReal f)
+  let c : p → 𝔸 E := (D.lCoord * g.adeleMatrix) *ᵥ realVec y
+  have h_gauss : T c u =
+      exp (-(star (realLiftCoord D g t y) ⬝ᵥ realLiftCoord D g t y)) • V₀.projReal (T 0 u) := by
+    rw [← hg.omega_projReal_of_isMixedLaw hT (realLiftCoord D g t y) f]
+    congr 1
+    dsimp only [realLiftCoord, c]
+    rw [realVec_realMatrix_mulVec, mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+      ← coe_units_inv, ← conjTranspose_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
+      conjTranspose_one, Matrix.one_mul]
+  dsimp only [realLiftKernel]
+  rw [V₀.integrated.map_smul, _root_.smul_apply, integrated_realHeisenbergOp,
+    realVec_realMatrix_mulVec, mul_smul, ← (V₀.ϱ _).map_smul, ← h_gauss,
+    integrated_realHeisenbergOp, omega_rho, hT 0 (g.adeleMatrix *ᵥ realVec y) u]
+  simp only [zero_add, mulVec_mulVec]
+  rfl
+
 /-- Let `T` obey the law of a mixed model (`IsMixedLaw`) for the splitting `D`, and let `g` be
 adapted to `t` (`IsAdapted`). Then there is a bounded map `L` between the Fock spaces of `V` and
 `V₀` with `T 0 (ω(g)(v ⊗ f)) = L v ⊗ T 0 (ω(g) P f)`, where `P` is the projection on the real
@@ -612,69 +691,12 @@ lemma IsAdapted.exists_apply_zero_omega_integrated_eq (hT : D.IsMixedLaw T) {g :
     ∃ L : Model (realHeisenberg (realSigns E s)) →L[ℂ] Model (realHeisenberg (realSigns E s₀)),
       ∀ (v : Model (realHeisenberg (realSigns E s))) (f : 𝒮 V),
       T 0 (V.ω g (V.integrated v f)) = V₀.integrated (L v) (T 0 (V.ω g (V.projReal f))) := by
-  -- L is determined by the images K y of the translated vacua ρ(y) vac. Let g `realVec y` have the
-  -- parts c, w, b along l, V₀, k. The law gives the character `χ y` and ϱ(w), and
-  -- `omega_projReal_of_isMixedLaw` gives a Gaussian in `a y`, the real vector t* c.
-  let a (y : InfinitePlace E × n → ℂ) : InfinitePlace E × p → ℂ :=
-    realMatrix (t.valᴴ * D.lCoord * g.adeleMatrix) *ᵥ y
-  let χ (y : InfinitePlace E × n → ℂ) : ℂ :=
-    (adelicHeisenberg E 1).β ((D.lCoord * g.adeleMatrix) *ᵥ realVec y)
-      ((D.kCoord * g.adeleMatrix) *ᵥ realVec y)
-  let K (y : InfinitePlace E × n → ℂ) : fockSpace (realSigns E s₀) :=
-    (χ y * exp (-(star (a y) ⬝ᵥ a y))) •
-      realHeisenbergOp (realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y) Fock.vacVector
-  have h_vec (M : Matrix p n (𝔸 E)) :
-      Continuous fun y : InfinitePlace E × n → ℂ ↦ M *ᵥ realVec y :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul ((continuous_apply j).comp continuous_realVec)
-  have hχ_cont : Continuous χ := (adelicHeisenberg E 1).cont.comp₂ (h_vec _) (h_vec _)
-  have ha_cont : Continuous a :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul (continuous_apply j)
-  have hi_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
-      realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul (continuous_apply j)
-  have h_dot_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦ star (a y) ⬝ᵥ a y :=
-    continuous_finsetSum Finset.univ fun i _ ↦
-      (Complex.continuous_conj.comp ((continuous_apply i).comp ha_cont)).mul
-        ((continuous_apply i).comp ha_cont)
-  have hK_cont : Continuous K :=
-    (hχ_cont.mul h_dot_cont.neg.cexp).smul
-      ((Heisenberg.IsVacuum.heisenbergRep (H := realHeisenberg (realSigns E s₀))).cont.comp
-        (hi_cont.prodMk continuous_const))
-  have hK_bdd (y : InfinitePlace E × n → ℂ) :
-      ‖K y‖ ≤ ‖(Fock.vacVector : fockSpace (realSigns E s₀))‖ := by
-    -- `χ y` has modulus one, the Heisenberg operator is isometric and the Gaussian is at most 1.
-    have h_gauss_le : Real.exp (-(star (a y) ⬝ᵥ a y).re) ≤ 1 :=
-      Real.exp_le_one_iff.mpr
-        (neg_nonpos.mpr ((sq_nonneg ‖a y‖).trans (norm_sq_le_re_star_dotProduct_self (a y))))
-    rw [show ‖K y‖ = Real.exp (-(star (a y) ⬝ᵥ a y).re) *
-        ‖(Fock.vacVector : fockSpace (realSigns E s₀))‖ by
-      simp only [K, χ, norm_smul, norm_mul, norm_eq_one, one_mul, norm_exp, neg_re, Rep.norm_map]]
-    exact mul_le_of_le_one_left (norm_nonneg _) h_gauss_le
+  -- L is determined by the images `realLiftKernel D g t y` of the translated vacua ρ(y) vac.
   -- `exists_lift` gives a bounded `L` with `M ∘ L = N` once `M (K y) = N (ρ(y) vacuum)` for all
   -- `y`.
-  obtain ⟨L, hL⟩ := exists_lift (H := realHeisenberg (realSigns E s)) (Y := 𝒮 V₀) hK_cont hK_bdd
-  refine ⟨L, fun v f ↦ ?_⟩
-  set u : 𝒮 V := V.ω g (V.projReal f)
-  have h_translate (y : InfinitePlace E × n → ℂ) :
-      V₀.integrated (K y) (T 0 u) =
-        T 0 (V.ω g (V.integrated (realHeisenbergOp y Fock.vacVector) f)) := by
-    let c : p → 𝔸 E := (D.lCoord * g.adeleMatrix) *ᵥ realVec y
-    have h_gauss : T c u = exp (-(star (a y) ⬝ᵥ a y)) • V₀.projReal (T 0 u) := by
-      rw [← hg.omega_projReal_of_isMixedLaw hT (a y) f]
-      congr 1
-      dsimp only [a, c]
-      rw [realVec_realMatrix_mulVec, mulVec_mulVec, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
-        ← coe_units_inv, ← conjTranspose_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one,
-        conjTranspose_one, Matrix.one_mul]
-    dsimp only [K]
-    rw [V₀.integrated.map_smul, _root_.smul_apply, integrated_realHeisenbergOp,
-      realVec_realMatrix_mulVec, mul_smul, ← (V₀.ϱ _).map_smul, ← h_gauss,
-      integrated_realHeisenbergOp, omega_rho, hT 0 (g.adeleMatrix *ᵥ realVec y) u]
-    simp only [zero_add, mulVec_mulVec]
-    rfl
-  exact (hL (V₀.integrated.flip (T 0 u)) (T 0 ∘L V.ω g ∘L V.integrated.flip f) h_translate v).symm
+  obtain ⟨L, hL⟩ := exists_lift (H := realHeisenberg (realSigns E s)) (Y := 𝒮 V₀)
+    (continuous_realLiftKernel D g t) (norm_realLiftKernel_le D g t)
+  exact ⟨L, fun v f ↦ (hL (V₀.integrated.flip (T 0 (V.ω g (V.projReal f))))
+    (T 0 ∘L V.ω g ∘L V.integrated.flip f) (hg.integrated_realLiftKernel_eq hT f) v).symm⟩
 
 end New.Space.Splitting

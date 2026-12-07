@@ -22,7 +22,7 @@ intersection `Λ'⁻` with `X^⊥` (`New.Grading.latticeMinus`) and a projection
 * `New.Grading.mem_latticeMinus_iff_formFin`, `New.Grading.mem_latticePlus_iff_formFin`: the
   intersection and the projection are dual to each other.
 * `New.Grading.exists_lattice_inclXFin_mul_eq`: lattices of points with the same intersection with
-  `X^⊥` are conjugate under the unitary group of `X`, assuming `[HasPrimitiveRoot5040 E]`.
+  `X^⊥` are conjugate under the unitary group of `X`, assuming `[HasEnoughRootsOfUnity E 5040]`.
 
 Notions from other files:
 * `𝔸f E`, `Ô E`: the finite adeles of the CM field `E` and their subring of integral adeles.
@@ -74,6 +74,8 @@ def formFin (y z : ι → 𝔸f E) : 𝔸f E := star y ⬝ᵥ V.J.map (algebraMa
 
 variable {V} {x x' g : Gf E ι} {y z : ι → 𝔸f E}
 
+/-- A vector `y` lies in `V.lattice x` if and only if its coordinates in the frame `V.xFin * x`
+are integral. -/
 lemma mem_lattice : y ∈ V.lattice x ↔ ∀ i : ι, ((V.xFin * x.val)⁻¹.val *ᵥ y) i ∈ Ô E := Iff.rfl
 
 /-- The lattice of `x` consists of the images of the integral vectors in the frame
@@ -208,10 +210,12 @@ def stringMapFin {X' ι' : Type} [Fintype ι'] [DecidableEq ι'] [DecidableEq X'
 
 variable {Y} {x x' : Gf E ι} {y z : ι → 𝔸f E} {c : 𝔸f E}
 
+/-- The projection `Y.stringProj` to `X^⊥` vanishes on the `X`-coordinates of `y`. -/
 lemma stringProj_apply_inl (y : ι → 𝔸f E) (a : X) :
     Y.stringProj y (Y.indexEquiv (.inl a)) = 0 := by
   simp [stringProj, mulVec_diagonal]
 
+/-- The projection `Y.stringProj` to `X^⊥` fixes the string coordinates of `y`. -/
 lemma stringProj_apply_inr (y : ι → 𝔸f E) (b : Fin s) :
     Y.stringProj y (Y.indexEquiv (.inr b)) = y (Y.indexEquiv (.inr b)) := by
   simp [stringProj, mulVec_diagonal]
@@ -410,10 +414,10 @@ lemma exists_inclXFin_eq_of_mulVec_eq {g : Gf E ι}
     ((Y.ratCoordMatrixFin_inclXFin a).trans h_blocks))))⟩
 
 /-- Assume that `E` contains a primitive root of unity of order 5040
-(`[HasPrimitiveRoot5040 E]`). If the lattices of two points have the same intersection with
+(`[HasEnoughRootsOfUnity E 5040]`). If the lattices of two points have the same intersection with
 `X^⊥`, then some finite point `a` of the unitary group of `X`, embedded by `Y.inclXFin` in that of
 `V`, carries one lattice to the other. -/
-lemma exists_lattice_inclXFin_mul_eq [HasPrimitiveRoot5040 E]
+lemma exists_lattice_inclXFin_mul_eq [HasEnoughRootsOfUnity E 5040]
     (h_minus : Y.latticeMinus x = Y.latticeMinus x') :
     ∃ a : Gf E X, V.lattice (Y.inclXFin a * x) = V.lattice x' := by
   -- A basis `B` of `X^⊥` that is primitive for `x` spans the common intersection, so it is

@@ -626,6 +626,26 @@ lemma map_eq_zero_of_map_integrated_eq_zero {f : 𝒮 V} (hf_fix : V.projOn S f 
   rw [← finHeisenbergOp_vacElem (neg_mem h_int), finHeisenbergOp_finHeisenbergOp, map_smul,
     map_smul, h_off, smul_zero]
 
+/-- The vacuum case of `projOn_omega`: if `g ∈ G_f` is supported on `S ∪ S̄`, then
+`P^S (ω(g) vacElem) = Δ_f(g⁻¹)⁻¹ • vacElem`. -/
+private lemma projOn_omega_vacElem {g : Gf E n} (hg : g ∈ supportedOn n S) :
+    V.projOn S (V.ω g V.vacElem) = (finMultiplier g⁻¹)⁻¹ • V.vacElem := by
+  -- Split the projection on `vacElem` into the real part, the part above `S.conjClosure` and the
+  -- rest.
+  have h_proj : V.dataInner V.vacElem (V.ω g V.vacElem) • V.vacElem =
+      V.projReal (V.projOn S (V.projOn S.conjClosureᶜ (V.ω g V.vacElem))) := by
+    have h_univ : conjClosure univ = conjClosure (S ∪ S.conjClosureᶜ) := by grind
+    rw [dataInner_vacElem_smul_vacElem, ← projOn_union, projOn, projOn, h_univ]
+  -- `ω g vacElem` is already a vacuum at the real places and off `S.conjClosure`, so `projOn S`
+  -- alone sends it to this multiple of `vacElem`.
+  have h_compl : V.projOn S.conjClosureᶜ (V.ω g V.vacElem) = V.ω g V.vacElem := by
+    rw [← V.omega_projOn (g := (1, g)) (fun w hw ↦ by simp_all [supportedOn]), projOn_vacElem]
+  have h_real : V.projReal (V.projOn S (V.ω g V.vacElem)) = V.projOn S (V.ω g V.vacElem) := by
+    simpa [projReal, omega_integrated] using
+      congrArg (fun u ↦ V.projOn S (V.ω (1, g) u)) V.projReal_vacElem
+  rw [h_compl, h_real] at h_proj
+  simpa [weilMultiplier, realMultiplier, finMultiplier_inv] using h_proj.symm
+
 /-- Let S be a set of finite places and P^S = `New.Space.projOn` S, the averaging operator on 𝒮(V)
 given by the mean over y ∈ Ô^n of the finite Heisenberg operator at the part of y above S ∪ S̄. If
 g ∈ G_f is supported on S ∪ S̄ (its component is 1 at all other places) and P^S f = f, then P^S
@@ -648,27 +668,13 @@ invertible matrix. -/
     by_cases hw : w ∈ S.conjClosure <;>
       simp_all [Gf.atPlace, mulVec_eq_sum, ← evalAt_apply, GeneralLinearGroup.ext_iff,
         Matrix.one_apply]
-  -- Split the projection on `vacElem` into the real part, the part above `S.conjClosure` and the
-  -- rest.
-  have h_proj : V.dataInner V.vacElem (V.ω g V.vacElem) • V.vacElem =
-      V.projReal (V.projOn S (V.projOn S.conjClosureᶜ (V.ω g V.vacElem))) := by
-    have h_univ : conjClosure univ = conjClosure (S ∪ S.conjClosureᶜ) := by grind
-    rw [dataInner_vacElem_smul_vacElem, ← projOn_union, projOn, projOn, h_univ]
-  -- `ω g vacElem` is already a vacuum at the real places and off `S.conjClosure`, so `projOn S`
-  -- alone sends it to this multiple of `vacElem`. Apply `integrated P ∘ finHeisenbergOp y`, which
-  -- commutes with `projOn S` and `ω g`, to both sides of `h_proj`.
-  replace h_proj :=
-    congrArg (fun u : 𝒮 V ↦ V.integrated (polyVector (realSigns E s) P) (V.finHeisenbergOp y u))
-      h_proj
-  simp_all [← omega_projOn, omega_integrated, ← integrated_finHeisenbergOp, weilMultiplier,
-    realMultiplier, finMultiplier_inv]
-  -- What remains: `projOn S` commutes with `finHeisenbergOp y`, as `y` is `0` above
-  -- `S.conjClosure`, and the real vacuum takes the value `1` at `0`.
-  change V.integrated (polyVector (realSigns E s) P)
-        (V.projOn S (V.finHeisenbergOp y (V.ω (1, g) V.vacElem))) =
-      realVac 0 • V.integrated (polyVector (realSigns E s) P)
-        (V.finHeisenbergOp y (V.projOn S (V.ω (1, g) V.vacElem)))
-  simp_all [finHeisenbergOp, realVac, finVec]
+  -- `projOn S` and `ω g` commute with `integrated P` and `finHeisenbergOp y` (as `g *ᵥ y = y` and
+  -- `y` is `0` above `S.conjClosure`), reducing to `projOn_omega_vacElem`.
+  have h_comm : V.projOn S (V.finHeisenbergOp y (V.ω (1, g) V.vacElem)) =
+      V.finHeisenbergOp y (V.projOn S (V.ω (1, g) V.vacElem)) := by
+    simp [finHeisenbergOp,
+      V.projOn_rho (S := S) (y := finVec y) (fun i w hw ↦ by simp [finVec, hy i w hw])]
+  simp [omega_integrated, hgy_eq, h_comm, V.projOn_omega_vacElem hg]
 
 /-- Let `g` be an element of the finite adelic unitary group that lies in K_0 = G_f ∩ GL_n(Ô), the
 stabiliser of the standard lattice, and has component 1 at every place outside S ∪ S̄. Let `f` in
@@ -708,9 +714,7 @@ lemma finHeisenbergOp_mulVec_add_vacElem {g : Gf E n} {x y : n → 𝔸f E} (hx 
 operator ϱ_f(gx) applied to the vacuum of 𝒮(V), is the same for every representative `x` of `q` as
 for `q.out`. This vector is the term of `omega_vacElem_sum` at `q`. -/
 lemma finHeisenbergOp_mulVec_out_vacElem {g : Gf E n}
-    {q : stdLattice E n ⧸
-      ((stdLattice E n).comap (g : Matrix n n (𝔸f E)).mulVecLin).addSubgroupOf (stdLattice E n)}
-    {x : stdLattice E n} (hx : QuotientAddGroup.mk x = q) :
+    {q : stdLattice E n ⧸ keptBy g} {x : stdLattice E n} (hx : QuotientAddGroup.mk x = q) :
     V.finHeisenbergOp (g *ᵥ q.out.val) V.vacElem = V.finHeisenbergOp (g *ᵥ x.val) V.vacElem := by
   have h_mem : g *ᵥ (-x.val + q.out.val) ∈ stdLattice E n :=
     QuotientAddGroup.eq.mp (hx.trans q.out_eq'.symm)
@@ -727,10 +731,7 @@ compact and `g⁻¹ Λ` is open, and the terms do not depend on the representati
 lemma omega_vacElem_sum {g : Gf E n} :
     V.ω g V.vacElem =
       (finMultiplier g / ‖finMultiplier g‖ ^ 2) •
-        ∑ᶠ q : stdLattice E n ⧸
-            ((stdLattice E n).comap (g : Matrix n n (𝔸f E)).mulVecLin).addSubgroupOf
-              (stdLattice E n),
-          V.finHeisenbergOp (g *ᵥ q.out.val) V.vacElem := by
+        ∑ᶠ q : stdLattice E n ⧸ keptBy g, V.finHeisenbergOp (g *ᵥ q.out.val) V.vacElem := by
   -- By `omega_vacElem` the left side is a multiple of the mean of `F` over the lattice. `F` is
   -- constant on the cosets of `Λ ∩ g⁻¹ Λ`, so the mean is the sum over the cosets times the volume
   -- of `Λ ∩ g⁻¹ Λ`, which is `‖finMultiplier g‖⁻²`.

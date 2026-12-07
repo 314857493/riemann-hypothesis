@@ -248,7 +248,7 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Weighted Combinatorial Nullstellensatz with multiplicity over any field | `Lib/General/Algebra/MultivariatePolynomials` |  | Alon, Combinatorial Nullstellensatz (1999); Ball–Serra, Punctured combinatorial Nullstellensätze (2009) |
 | Flat base change in functor cohomology; base change of algebras is left adjoint to restriction | `Lib/General/Algebra/CohomologyBaseChange` |  |  |
 | Chain rule and exponential functional equation for formal power series; Legendre's formula | `Lib/General/Algebra/IntegralPowerSeries` |  |  |
-| Fitting ideals: base change, product rule for exact sequences, bound by length (fixed generators) | `Lib/General/Algebra/FittingIdealsAndLengths` |  | Stacks Project, Tag 07ZA |
+| Fitting ideals: one inclusion of base change (fixed generators) | `Lib/General/Algebra/FittingIdealsAndLengths` |  | Stacks Project, Tag 07ZA |
 | The Gauss norm equals the supremum norm on the unit polydisc over an algebraically closed valued field | `Lib/General/Algebra/SeriesBounds` |  | Bosch, Güntzer and Remmert, *Non-Archimedean Analysis* |
 | The integrality of the `p`-adic exponential and logarithm on series of large enough valuation, and of the binomial series with exponent in `ℤ_p` | `Lib/General/Algebra/SeriesBounds` |  |  |
 | Extension of embeddings of countable rings into ℂ | `Lib/General/Algebra/ComplexEmbeddings` |  | Steinitz's theorem |
@@ -263,7 +263,7 @@ The prime number theorem in this table is known (Montgomery and Vaughan, Multipl
 | Commutativity of the spherical Hecke algebra of GL_n | `Lib/General/LinearAlgebra/IntegralLattices` | `Lib/Weil/Unramified/SplitHecke` | J. Tits, Reductive groups over local fields, Corvallis 1979, 3.3.3; T. Tamagawa, On the zeta functions of a division algebra, Ann. Math. 77 (1963) |
 | Auerbach's lemma, here for a compact family of linear forms | `Lib/General/LinearAlgebra/MatrixNormBounds` |  |  |
 | Fibre measures | `Lib/General/Measure/FibreMeasure` |  | Weil, Sur la formule de Siegel dans la théorie des groupes classiques, no. 6 |
-| Dirichlet's S-unit theorem and an explicit class number bound from Minkowski's bound | `Lib/General/NumberTheory/SUnitsAndClassNumber` |  |  |
+| Dirichlet's S-unit theorem | `Lib/General/NumberTheory/SUnitsAndClassNumber` |  |  |
 | Teichmüller representatives as limits of powers | `Lib/General/NumberTheory/PadicLimitsValuation` |  | Serre, Local Fields, Chapter II |
 | Gauss norms and Gauss's lemma for polynomials over the integral elements of ℚ̄_ℓ | `Lib/General/NumberTheory/GaussValuation` |  | Bosch, Güntzer, Remmert, Non-Archimedean Analysis |
 | The Satake parameters of unitary unramified representations of GL_N come in chains | `Lib/LocalGL/SphericalChainLemma` |  | Tadić, Classification of unitary representations in irreducible representations of general linear group (non-archimedean case), Ann. ENS 19 (1986); Bernstein, P-invariant distributions on GL(N), LNM 1041 (1983) for the inequality at the ends of segments |

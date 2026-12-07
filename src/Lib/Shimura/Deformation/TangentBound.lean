@@ -752,6 +752,34 @@ private lemma eq_zero_of_forall_snd_logarithm_eq_zero [IsAlgClosed k] [Fact (rin
     simpa [↓ω_comp v_tiny d rfl, h_snd, θ, ↓ lift_def] using ω_red v_tiny
   simpa [y', ← smul_smul] using ω_ker (v_tiny.precomp d rfl ψ θ_red) h_log
 
+/-- The projection `(a, φ) ↦ (a.fst, fun l ↦ (φ l).fst)` from `k[ε] ⊕ Hom_k(M, k[ε])` to
+`k ⊕ Hom_k(M, k)` is a square-zero extension. -/
+private lemma isSqZeroExt_sqZeroMap_fstHom :
+    IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
+  ⟨fun a ↦ ⟨sqZeroMap (ofId k k[ε]) a, by ext <;> simp⟩,
+    by simp +contextual [TrivSqZeroExt.ext_iff, DFunLike.ext_iff]⟩
+
+include hp in
+/-- If a `k[ε]`-point `y` of `placeTorsion x₀` vanishes at `ε = 0` (`hy`) and `Z` lifts `y` to
+`x.groupScheme` (`hZ`), then subtracting the pull-back of `Z` along `ε ↦ 0` gives another lift `Z'`
+of `y` that is infinitesimal for `sqZeroMap (fstHom k k k)`. -/
+private lemma exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero
+    {y : placeTorsion x₀ k[ε]} (hy : specOver.map (fstHom k k k) ≫ y.val = 0)
+    (Z : Over.mk (specMap (sqZeroMap (ofId k k[ε]))) ⟶ x.groupScheme)
+    (hZ : toSqZeroSpec k[ε] ≫ Z = hp.isGroupBaseChange.pointEquiv y) :
+    ∃ Z' : Over.mk (specMap (sqZeroMap (ofId k k[ε]))) ⟶ x.groupScheme,
+      toSqZeroSpec k[ε] ≫ Z' = hp.isGroupBaseChange.pointEquiv y ∧
+      IsInfinitesimal (ofHom (sqZeroMap (M := M) (fstHom k k k))) Z' := by
+  let Z' := Z - sqZeroSpecMap ((ofId k k[ε]).comp (fstHom k k k)) ≫ Z
+  have hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y := by
+    simp [Z', sqZeroSpecMap_point_lift hp, ← specOver.map_comp_assoc, hZ, hy, AddGrpObj.comp_sub]
+  have Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z' := by
+    simp [Z', IsInfinitesimal, OverMorphism.ext_iff, sqZeroSpecMap, AddGrpObj.comp_sub,
+      sub_eq_zero, ← map_comp_assoc, ← ofHom_comp]
+    congr
+    ext <;> simp
+  exact ⟨Z', hZ', Z'_infinitesimal⟩
+
 include hp in
 /-- **Tangent bound.** Let `M` be a `k`-vector space over an algebraically closed field `k`, let
 `x₀` be an object of the family `X` over `k`, and let `x` be an object over the square-zero
@@ -823,19 +851,13 @@ lemma _root_.New.Variety.finrank_tangent_le_card_index_sub_one [IsAlgClosed k]
   · -- Naturality: `sqZeroSpecMap φ ≫ Y y` is a lift of `placeTorsionMap φ y`.
     simp [f, ω_lift (placeTorsionMap φ y) _ (sqZeroSpecMap_point_lift hp φ (hY _)),
       ← ModuleObj.comp_smul, ω_comp (c_Y_infinitesimal y) (sqZeroSpecMap φ) rfl]
-  · -- Tangent vectors: as `y` is `0` at `ε = 0`, the point `Z'` below also lifts `y`. It vanishes
-    -- at `ε = 0`, so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
-    let Z' := Y y.val - sqZeroSpecMap ((ofId k k[ε]).comp (fstHom k k k)) ≫ Y y.val
-    have hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y := by
-      simp [Z', sqZeroSpecMap_point_lift hp, ← specOver.map_comp_assoc, hY, hy, AddGrpObj.comp_sub]
+  · -- Tangent vectors: as `y` is `0` at `ε = 0`, we get a lift `Z'` of `y` vanishing at `ε = 0`,
+    -- so `ω (c • Z')` is `x₀.baseHom c = 0` times `ω Z'`.
     have : IsSqZeroExt (ofHom (sqZeroMap (M := M) (fstHom k k k))) :=
-      ⟨fun a ↦ ⟨sqZeroMap (ofId k k[ε]) a, by ext <;> simp⟩,
-        by simp +contextual [TrivSqZeroExt.ext_iff, DFunLike.ext_iff]⟩
-    have Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z' := by
-      simp [Z', IsInfinitesimal, OverMorphism.ext_iff, sqZeroSpecMap, AddGrpObj.comp_sub,
-        sub_eq_zero, ← map_comp_assoc, ← ofHom_comp]
-      congr
-      ext <;> simp
+      isSqZeroExt_sqZeroMap_fstHom (k := k) (M := M)
+    obtain ⟨Z', (hZ' : toSqZeroSpec _ ≫ Z' = hp.isGroupBaseChange.pointEquiv y),
+        (Z'_infinitesimal : IsInfinitesimal (ofHom (sqZeroMap (fstHom k k k))) Z')⟩ :=
+      exists_lift_isInfinitesimal_of_comp_fstHom_eq_zero hp hy (Y y.val) (hY y.val)
     simp [f, (ω_lift y Z' hZ').trans (ω_smul Z'_infinitesimal c), hc]
   -- Let all `f C y` kill `l`; then `l = 0` by the last step.
   exact eq_zero_of_forall_snd_logarithm_eq_zero hp h_rig hρ hc hc_ne ht hct hb h_coprime h_level

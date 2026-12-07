@@ -19,6 +19,7 @@ import Mathlib.RingTheory.Unramified.LocalStructure
 import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 import TauCeti.RingTheory.Henselian.Section
 public import Lib.Cohomology.Etale.Basic
+import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
 # Multivariate polynomials: cost of vanishing, homogenization, Nullstellensatz, Hensel
@@ -29,8 +30,6 @@ polynomials that vanish to high order, and homogenization along a linear form.
 
 ## Main definitions and results
 
-* `New.exists_le_weight_of_mem_vanishingIdeal_pow`: a nonzero polynomial that vanishes to order `d`
-  at enough suitable points has a monomial of cost at least `d`.
 * `New.exists_isHomogeneous_sub_one_dvd_sub` replaces a polynomial `P` of total degree at most `N`
   by a form `G`, homogeneous of degree `N`, congruent to `P` modulo `F - 1` for a given linear form
   `F`. So `G` and `P` have the same value at every point where `F` equals `1`
@@ -47,12 +46,7 @@ polynomials that vanish to high order, and homogenization along a linear form.
 
 ## Relation to the literature
 
-All results are known. `New.exists_le_weight_of_mem_vanishingIdeal_pow` is a form of the
-Combinatorial Nullstellensatz with multiplicity, over any field. Each variable u has a positive
-integer κ(u) and the weight 1/κ(u). In place of a grid it uses a set of at least ∏κ(u) points at
-which each u^κ(u) agrees with a polynomial of lower weighted degree. A nonzero polynomial vanishing
-to order d at all these points then has a monomial of weighted degree at least d. Source: Alon,
-Combinatorial Nullstellensatz (1999); Ball–Serra, Punctured combinatorial Nullstellensätze (2009).
+All results are known.
 -/
 
 @[expose] public section
@@ -132,13 +126,6 @@ lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
     New.coeff_translate_eq_zero_of_mem_vanishingIdeal_pow (hp t) (hΓ γ γ.property)
   simpa [q, comp_aeval_apply, coeff_sum, sub_eq_zero, aeval_X, aeval_X_left] using h_jet
 
-/-- A submodule that contains the monomials occurring in `p` contains `p`. -/
-lemma New.mem_of_forall_monomial_mem {K ι : Type} [CommSemiring K]
-    {N : Submodule K (MvPolynomial ι K)}
-    {p : MvPolynomial ι K} (h_monomial : ∀ α ∈ p.support, monomial α 1 ∈ N) : p ∈ N := by
-  rw [p.as_sum]
-  exact N.sum_mem fun α hα ↦ by simpa [smul_monomial] using N.smul_mem _ (h_monomial α hα)
-
 /-- Comparing exponents by a monotone real function is well founded (Dickson's lemma). -/
 lemma New.wellFounded_lt_of_monotone_finsupp {ι : Type} [Fintype ι] {c : (ι →₀ ℕ) → ℝ}
     (hc : Monotone c) : WellFounded fun α β : ι →₀ ℕ ↦ c α < c β := by
@@ -183,73 +170,9 @@ lemma New.monomial_mul_bind₁_mem_of_weight_le {K ι : Type} [Field K] [Fintype
   rw [h_split]
   refine add_mem (ih β (by simp) _ (by simpa [add_assoc, add_comm, add_left_comm] using h_le)) ?_
   suffices g u ∈ N.comap (LinearMap.mulRight K (b β γ)) by simpa
-  refine New.mem_of_forall_monomial_mem fun δ hδ ↦ ?_
+  refine MvPolynomial.mem_submodule_of_support fun δ hδ ↦ ?_
   have h_lt : cost (δ + β) < 1 + cost β := by simpa using hg u δ hδ
   simpa [b, ← mul_assoc] using ih (δ + β) h_lt γ (by linarith)
-
-/-- Combinatorial Nullstellensatz with multiplicity. Give the variable `u` the cost `1 / κ u`; the
-cost of a monomial is its `weight`. Take at least `∏ κ u` distinct points `z t` at which each
-`X u ^ κ u` agrees with a polynomial `g u` whose monomials cost less than `1`. Then every `f ≠ 0`
-that vanishes to order `d` at these points has a monomial of cost at least `d`. -/
-theorem New.exists_le_weight_of_mem_vanishingIdeal_pow {K ι S : Type} [Field K] [Fintype ι]
-    [Fintype S] (κ : ι → ℕ) (hκ : ∀ u : ι, 0 < κ u) (z : S → ι → K) (hz_inj : z.Injective)
-    (h_card : ∏ u : ι, κ u ≤ Fintype.card S) (g : ι → MvPolynomial ι K)
-    (hg_cost : ∀ u : ι, ∀ α ∈ (g u).support, weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α < 1)
-    (hg_eval : ∀ (u : ι) (t : S), eval (z t) (g u) = z t u ^ κ u)
-    (d : ℕ) (f : MvPolynomial ι K) (hf_ne : f ≠ 0) (hf : ∀ t : S, f ∈ vanishingIdeal K {z t} ^ d) :
-    ∃ α ∈ f.support, (d : ℝ) ≤ weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α := by
-  -- Put `ψ u = X u ^ κ u - g u`, which vanishes at the points. The products `X ^ α * ψ ^ γ` with
-  -- `α < κ`, `|γ| < d` span modulo the kernel of the jet map `J` and are at most as many as the
-  -- jets, so they are independent modulo that kernel. A polynomial of cost below `d` lies in their
-  -- span; if its jets vanish, it is zero.
-  obtain ⟨Γ, hΓ⟩ : ∃ Γ : Finset (ι →₀ ℕ), ∀ γ : ι →₀ ℕ, γ ∈ Γ ↔ γ.degree < d :=
-    ⟨(finite_of_degree_lt d).toFinset, fun γ ↦ Set.Finite.mem_toFinset _⟩
-  -- The jets of order below `d` at the points: the low coefficients after translation.
-  let J : MvPolynomial ι K →ₗ[K] (S × Γ → K) :=
-    LinearMap.pi fun (t, γ) ↦ lcoeff K γ ∘ₗ (aeval (X + C ∘ z t)).toLinearMap
-  have mem_ker {p : MvPolynomial ι K} (hp : ∀ t : S, p ∈ vanishingIdeal K {z t} ^ d) : p ∈ J.ker :=
-    LinearMap.mem_ker.2 <| funext fun (t, γ) ↦
-      New.coeff_translate_eq_zero_of_mem_vanishingIdeal_pow (hp t) ((hΓ γ).1 γ.property)
-  have J_surj : Function.Surjective J := fun y ↦
-    (New.exists_forall_coeff_translate_eq hz_inj (fun γ ↦ (hΓ γ).1) y).imp
-      fun p hp ↦ funext fun (t, γ) ↦ hp t γ
-  -- The products `b α γ = X ^ α * ψ ^ γ`; they vanish to order `|γ|` at the points.
-  let b (α γ : ι →₀ ℕ) : MvPolynomial ι K :=
-    monomial α 1 * aeval (R := K) (fun u : ι ↦ X u ^ κ u - g u) (monomial γ 1)
-  let v : univ.finsupp (range ∘ κ) × Γ → MvPolynomial ι K := fun (α, γ) ↦ b α γ
-  have b_span (α γ : ι →₀ ℕ) (hα : ∀ u : ι, α u < κ u) (hγ : γ.degree < d) :
-      b α γ ∈ span K (Set.range v) :=
-    subset_span ⟨(⟨α, by simpa [mem_finsupp_iff]⟩, ⟨γ, (hΓ γ).2 hγ⟩), rfl⟩
-  have b_ker (α γ : ι →₀ ℕ) (hγ : d ≤ γ.degree) : b α γ ∈ J.ker :=
-    mem_ker fun t ↦ mul_mem_left _ _
-      (New.bind₁_monomial_mem_vanishingIdeal_pow (fun u ↦ by simp [hg_eval]) hγ)
-  -- By division, every polynomial lies in the span of the `v x` modulo the kernel of `J`.
-  have mem_sup (p : MvPolynomial ι K) : p ∈ span K (Set.range v) ⊔ J.ker := by
-    refine New.mem_of_forall_monomial_mem fun α _ ↦ ?_
-    suffices b α 0 ∈ span K (Set.range v) ⊔ J.ker by simpa [b]
-    refine New.monomial_mul_bind₁_mem_of_weight_le hκ hg_cost (fun β γ hβ _ ↦ ?_) α 0 le_rfl
-    obtain hγ | hγ := lt_or_ge γ.degree d
-    · exact mem_sup_left (b_span β γ hβ hγ)
-    · exact mem_sup_right (b_ker β γ hγ)
-  have h_span : ⊤ ≤ span K (Set.range (J ∘ v)) := fun y _ ↦ by
-    obtain ⟨p, rfl⟩ := J_surj y
-    simpa only [Set.range_comp, span_image, ← Submodule.mem_comap, Submodule.comap_map_eq]
-      using mem_sup p
-  have h_indep : LinearIndependent K (J ∘ v) :=
-    linearIndependent_of_top_le_span_of_card_le_finrank h_span
-      (by simpa using Nat.mul_le_mul_right Γ.card h_card)
-  -- If all monomials of `f` cost less than `d`, division stays in the span of the `v x`.
-  by_contra! h_low
-  have hf_span : f ∈ span K (Set.range v) := New.mem_of_forall_monomial_mem fun α hα ↦ by
-    suffices b α 0 ∈ span K (Set.range v) by simpa [b]
-    refine New.monomial_mul_bind₁_mem_of_weight_le hκ hg_cost (fun β γ hβ h_le ↦ ?_) α 0 le_rfl
-    have h_nonneg : 0 ≤ weight (fun u : ι ↦ (κ u : ℝ))⁻¹ β := by
-      simp only [weight_eq_sum, Pi.inv_apply]
-      positivity
-    simp only [map_zero, Nat.cast_zero, zero_add] at h_le
-    have h_degree : (γ.degree : ℝ) < d := by linarith [h_low α hα]
-    exact b_span β γ hβ (Nat.cast_lt.1 h_degree)
-  exact hf_ne ((range_ker_disjoint h_indep).le_bot ⟨hf_span, mem_ker hf⟩)
 
 end ZerosCostDegree
 
@@ -335,17 +258,6 @@ end TangentNakayama
 section MultivariateHensel
 
 open IsLocalization.Away IsLocalRing MvPolynomial Algebra Localization PreSubmersivePresentation
-
-/-- An absolutely integrally closed local domain is Henselian, since every residual root
-of a monic polynomial lifts to the domain. -/
-lemma New.Variety.IsAbsIntegrallyClosedLocal.henselianLocalRing {A : Type*} [CommRing A]
-    [IsAbsIntegrallyClosedLocal A] : HenselianLocalRing A where
-  is_henselian f hf a₀ ha _ := by
-    have h_root : f.eval₂ (residue A) (residue A a₀) = 0 := by
-      rw [Polynomial.eval₂_at_apply]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr ha
-    obtain ⟨a, ha_root, ha_residue⟩ := IsAbsIntegrallyClosed.exists_root_map_eq hf h_root
-    exact ⟨a, ha_root, Ideal.Quotient.eq.mp ha_residue⟩
 
 /-- Hensel's lemma in several variables. Over a Henselian local ring `A`, if the polynomials
 `p i` in finitely many variables have all their coefficients in the maximal ideal, the system

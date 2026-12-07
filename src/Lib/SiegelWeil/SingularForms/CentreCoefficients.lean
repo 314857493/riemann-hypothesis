@@ -737,6 +737,42 @@ noncomputable abbrev borderedCentreCoeff (A : W.Splitting W₀ Unit) (B : W₀.S
     (T : Matrix p p E) (f : G E s → ℂ) : G E s → ℂ :=
   (A.comp B).centerCoeff (fromBlocks 0 0 0 T) f
 
+/-- Replacing the `(1, 1)` block of a `(Unit ⊕ p) × (Unit ⊕ p)` adelic matrix by `z`. -/
+private noncomputable def replaceTopLeftBlock :
+    Matrix Unit Unit (𝔸 E) × Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+
+      Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
+  .mk' (fun (z, M) ↦ fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂)
+    fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- `replaceTopLeftBlock` is continuous. -/
+private lemma continuous_replaceTopLeftBlock :
+    Continuous (replaceTopLeftBlock (E := E) (p := p)) := by
+  simp only [replaceTopLeftBlock, AddMonoidHom.mk'_apply, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]
+  fun_prop
+
+omit [WeilData E] [Fintype p] [DecidableEq p] in
+/-- `replaceTopLeftBlock` preserves rational matrices. -/
+private lemma replaceTopLeftBlock_mem_ratMatrices :
+    ∀ z ∈ ratMatrices E Unit Unit, ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p),
+      replaceTopLeftBlock (z, M) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
+  rintro _ ⟨z, rfl⟩ _ ⟨M, rfl⟩
+  exact ⟨fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂, fromBlocks_map _ _ _ _ _⟩
+
+/-- The integrand of `A.borderedCentreCoeff B T f g` over `(Unit ⊕ p) × (Unit ⊕ p)` adelic
+matrices. -/
+private noncomputable def borderedCentreIntegrand (A : W.Splitting W₀ Unit) (B : W₀.Splitting W₂ p)
+    (T : Matrix p p E) (f : G E s → ℂ) (g : G E s) (M : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E)) : ℂ :=
+  stdAddChar E ((fromBlocks 0 0 0 T).map toAdele * M).trace * f ((A.comp B).radicalCenter M * g)
+
+/-- For an automorphic function `f`, `borderedCentreIntegrand A B T f g` is continuous and periodic
+under rational `(Unit ⊕ p) × (Unit ⊕ p)` matrices. -/
+private lemma isContPeriodic_borderedCentreIntegrand (A : W.Splitting W₀ Unit)
+    (B : W₀.Splitting W₂ p) {f : G E s → ℂ} (hf : IsAutFunction W f) (T : Matrix p p E)
+    (g : G E s) :
+    IsContPeriodic (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) (borderedCentreIntegrand A B T f g) :=
+  isDualFamily_ratMatrices.isContPeriodic_mul (isContPeriodic_radicalCentre _ hf g) _
+
 variable {A : W.Splitting W₀ Unit} {B : W₀.Splitting W₂ p} {D : W.Splitting W₁ p}
   (hD : D.kAdelic = A.iAdelic * B.kAdelic)
 include hD
@@ -780,6 +816,63 @@ lemma radicalCentre_comp_fromBlocks
     conjTranspose_conjTranspose, Matrix.mul_neg, Matrix.neg_mul, Matrix.mul_assoc]
   abel
 
+/-- For fixed top-left block `z`, taking the quotient mean of `borderedCentreIntegrand A B T f g`
+with top-left block replaced by `z` yields `A.partialMean B D T f (A.radicalCenter z * g)`. -/
+private lemma quotMean_borderedCentreIntegrand_replaceTopLeft {f : G E s → ℂ}
+    (hf : IsAutFunction W f) (T : Matrix p p E) (g : G E s) (z : Matrix Unit Unit (𝔸 E)) :
+    (quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
+        borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, M))) =
+      A.partialMean B D T f (A.radicalCenter z * g) := by
+  have hΦ := isContPeriodic_borderedCentreIntegrand A B hf T g
+  have hΦ_eq (b : Matrix Unit p (𝔸 E)) (c : Matrix p Unit (𝔸 E)) (N : Matrix p p (𝔸 E)) :
+      borderedCentreIntegrand A B T f g (fromBlocks z b c N) =
+        stdAddChar E (T.map toAdele * N).trace *
+          f (D.radicalCenter N * (A.symm.lineShift B (b - cᴴ) * (A.radicalCenter z * g))) := by
+    dsimp only [borderedCentreIntegrand]
+    rw [radicalCentre_comp_fromBlocks hD, mul_assoc, mul_assoc]
+    simp only [fromBlocks_map, Matrix.map_zero _ (map_zero toAdele), fromBlocks_multiply,
+      Matrix.zero_mul, zero_add, add_zero, trace_fromBlocks, trace_zero]
+  let φ₂ : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) × Matrix p p (𝔸 E) →+
+      Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
+    .mk' (fun (M, N) ↦ fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N)
+      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
+  let π : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+ Matrix Unit p (𝔸 E) :=
+    .mk' (fun M ↦ M.toBlocks₁₂ - M.toBlocks₂₁ᴴ)
+      fun _ _ ↦ by ext1; simp [toBlocks₁₂, toBlocks₂₁, add_sub_add_comm]
+  obtain ⟨hφ₂, hπ⟩ : Continuous φ₂ ∧ Continuous π := by
+    simp only [φ₂, π, AddMonoidHom.mk'_apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁]
+    refine ⟨?_, ?_⟩ <;> fun_prop
+  have hφ₂_rat : ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p), ∀ N ∈ ratMatrices E p p,
+      φ₂ (M, N) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
+    rintro _ ⟨M, rfl⟩ _ ⟨N, rfl⟩
+    exact ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, fromBlocks_map _ _ _ _ _⟩
+  have hΦz : IsContPeriodic (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
+      borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, M)) :=
+    ⟨hΦ.1.comp (continuous_replaceTopLeftBlock.comp (continuous_const.prodMk continuous_id)),
+      fun γ hγ M ↦ by
+        have h := hΦ.2 _ (replaceTopLeftBlock_mem_ratMatrices 0 (zero_mem _) γ hγ)
+          (replaceTopLeftBlock (z, M))
+        rwa [← map_add, Prod.mk_add_mk, zero_add] at h⟩
+  have hφ₁₂ (M : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E)) (N : Matrix p p (𝔸 E)) :
+      replaceTopLeftBlock (z, φ₂ (M, N)) = fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ N := by
+    refine Matrix.ext fun i j ↦ ?_
+    rcases i with i | i <;> rcases j with j | j <;> rfl
+  calc (quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
+          borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, M)))
+    _ = quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
+          quotMean (ratMatrices E p p) fun N ↦
+            borderedCentreIntegrand A B T f g (replaceTopLeftBlock (z, φ₂ (M, N))) :=
+      (quotMean_quotMean _ hΦz _ φ₂ hφ₂ hφ₂_rat
+        fun M ↦ ⟨(M, M.toBlocks₂₂), M.fromBlocks_toBlocks⟩).symm
+    _ = quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
+          D.centerCoeff T f (A.symm.lineShift B (π M) * (A.radicalCenter z * g)) := by
+      simp only [hφ₁₂, hΦ_eq, centerCoeff, π, AddMonoidHom.mk'_apply]
+    _ = A.partialMean B D T f (A.radicalCenter z * g) := by
+      refine quotMean_comp _ π (isContPeriodic_centreCoeff_lineShift (A := A.symm) hD hf _) ?_
+        (fun b ↦ ⟨fromBlocks 0 b 0 0, by simp [π]⟩) hπ
+      rintro _ ⟨M, rfl⟩
+      exact ⟨M.toBlocks₁₂ - M.toBlocks₂₁ᴴ, by ext1; simp [π, toBlocks₁₂, toBlocks₂₁]⟩
+
 /-- Let `A` split one hyperbolic plane off `W` over `W₀`, `B` split `p` planes off `W₀` over `W₂`,
 and `D` split `p` planes off `W` over `W₁`. Let the frame of `D` be the image under `A` of the frame
 of `B` (`hD`), and let `f` be automorphic. Then the coefficient of `f` along the composite of `A`
@@ -791,68 +884,11 @@ lemma borderedCentreCoeff_eq_quotMean {f : G E s → ℂ}
     A.borderedCentreCoeff B T f g =
       quotMean (ratMatrices E Unit Unit) fun z : Matrix Unit Unit (𝔸 E) ↦
         A.partialMean B D T f (A.radicalCenter z * g) := by
-  -- The integrand `Φ M` depends only on M₁₁, on M₁₂ − M₂₁ᴴ and on M₂₂. Take the mean over M₂₂, then
+  -- The integrand depends only on M₁₁, on M₁₂ − M₂₁ᴴ and on M₂₂. Take the mean over M₂₂, then
   -- over M₁₂ and M₂₁, then over M₁₁.
-  let Φ (M : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E)) : ℂ :=
-    stdAddChar E ((fromBlocks 0 0 0 T).map toAdele * M).trace * f ((A.comp B).radicalCenter M * g)
-  have hΦ : IsContPeriodic (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) Φ :=
-    isDualFamily_ratMatrices.isContPeriodic_mul (isContPeriodic_radicalCentre _ hf g) _
-  have hΦ_eq (z : Matrix Unit Unit (𝔸 E)) (b : Matrix Unit p (𝔸 E)) (c : Matrix p Unit (𝔸 E))
-      (N : Matrix p p (𝔸 E)) :
-      Φ (fromBlocks z b c N) = stdAddChar E (T.map toAdele * N).trace *
-        f (D.radicalCenter N * (A.symm.lineShift B (b - cᴴ) * (A.radicalCenter z * g))) := by
-    dsimp only [Φ]
-    rw [radicalCentre_comp_fromBlocks hD, mul_assoc, mul_assoc]
-    simp only [fromBlocks_map, Matrix.map_zero _ (map_zero toAdele), fromBlocks_multiply,
-      Matrix.zero_mul, zero_add, add_zero, trace_fromBlocks, trace_zero]
-  let φ₁ : Matrix Unit Unit (𝔸 E) × Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+
-      Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
-    .mk' (fun (z, M) ↦ fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂)
-      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
-  let φ₂ : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) × Matrix p p (𝔸 E) →+
-      Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) :=
-    .mk' (fun (M, N) ↦ fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N)
-      fun _ _ ↦ (fromBlocks_add _ _ _ _ _ _ _ _).symm
-  let π : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E) →+ Matrix Unit p (𝔸 E) :=
-    .mk' (fun M ↦ M.toBlocks₁₂ - M.toBlocks₂₁ᴴ)
-      fun _ _ ↦ by ext1; simp [toBlocks₁₂, toBlocks₂₁, add_sub_add_comm]
-  obtain ⟨hφ₁, hφ₂, hπ⟩ : Continuous φ₁ ∧ Continuous φ₂ ∧ Continuous π := by
-    simp only [φ₁, φ₂, π, AddMonoidHom.mk'_apply, toBlocks₁₁, toBlocks₁₂, toBlocks₂₁, toBlocks₂₂]
-    refine ⟨?_, ?_, ?_⟩ <;> fun_prop
-  have hφ₁_rat : ∀ z ∈ ratMatrices E Unit Unit, ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p),
-      φ₁ (z, M) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
-    rintro _ ⟨z, rfl⟩ _ ⟨M, rfl⟩
-    exact ⟨fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ M.toBlocks₂₂, fromBlocks_map _ _ _ _ _⟩
-  have hφ₂_rat : ∀ M ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p), ∀ N ∈ ratMatrices E p p,
-      φ₂ (M, N) ∈ ratMatrices E (Unit ⊕ p) (Unit ⊕ p) := by
-    rintro _ ⟨M, rfl⟩ _ ⟨N, rfl⟩
-    exact ⟨fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₂₁ N, fromBlocks_map _ _ _ _ _⟩
-  have h_inner (z : Matrix Unit Unit (𝔸 E)) :
-      (quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦ Φ (φ₁ (z, M))) =
-        A.partialMean B D T f (A.radicalCenter z * g) := by
-    have hΦz : IsContPeriodic (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦ Φ (φ₁ (z, M)) :=
-      ⟨hΦ.1.comp (hφ₁.comp (continuous_const.prodMk continuous_id)), fun γ hγ M ↦ by
-        have h := hΦ.2 _ (hφ₁_rat 0 (zero_mem _) γ hγ) (φ₁ (z, M))
-        rwa [← map_add, Prod.mk_add_mk, zero_add] at h⟩
-    have hφ₁₂ (M : Matrix (Unit ⊕ p) (Unit ⊕ p) (𝔸 E)) (N : Matrix p p (𝔸 E)) :
-        φ₁ (z, φ₂ (M, N)) = fromBlocks z M.toBlocks₁₂ M.toBlocks₂₁ N := by
-      refine Matrix.ext fun i j ↦ ?_
-      rcases i with i | i <;> rcases j with j | j <;> rfl
-    calc (quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦ Φ (φ₁ (z, M)))
-      _ = quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
-            quotMean (ratMatrices E p p) fun N ↦ Φ (φ₁ (z, φ₂ (M, N))) :=
-        (quotMean_quotMean _ hΦz _ φ₂ hφ₂ hφ₂_rat
-          fun M ↦ ⟨(M, M.toBlocks₂₂), M.fromBlocks_toBlocks⟩).symm
-      _ = quotMean (ratMatrices E (Unit ⊕ p) (Unit ⊕ p)) fun M ↦
-            D.centerCoeff T f (A.symm.lineShift B (π M) * (A.radicalCenter z * g)) := by
-        simp only [hφ₁₂, hΦ_eq, centerCoeff, π, AddMonoidHom.mk'_apply]
-      _ = A.partialMean B D T f (A.radicalCenter z * g) := by
-        refine quotMean_comp _ π (isContPeriodic_centreCoeff_lineShift (A := A.symm) hD hf _) ?_
-          (fun b ↦ ⟨fromBlocks 0 b 0 0, by simp [π]⟩) hπ
-        rintro _ ⟨M, rfl⟩
-        exact ⟨M.toBlocks₁₂ - M.toBlocks₂₁ᴴ, by ext1; simp [π, toBlocks₁₂, toBlocks₂₁]⟩
-  simp only [← h_inner]
-  exact (quotMean_quotMean _ hΦ _ φ₁ hφ₁ hφ₁_rat
+  simp only [← quotMean_borderedCentreIntegrand_replaceTopLeft hD hf T g]
+  exact (quotMean_quotMean _ (isContPeriodic_borderedCentreIntegrand A B hf T g) _
+    replaceTopLeftBlock continuous_replaceTopLeftBlock replaceTopLeftBlock_mem_ratMatrices
     fun M ↦ ⟨(M.toBlocks₁₁, M), M.fromBlocks_toBlocks⟩).symm
 
 /-- If the frame of D is the image of the frame of B, the centre of the radical for A fixes it. -/
@@ -942,19 +978,50 @@ private lemma borderedCentreCoeff_radicalElement_rat_mul {f : G E s → ℂ} (hf
     congr 1
     · exact (A.actsOnFrame_radicalElement Y₀ 0).trans (Matrix.mul_one _)
     · rw [← Matrix.mul_assoc, A.radicalElement_mul_iAdelic, Matrix.add_mul, add_comm]
-      congr 1
-      have hB : B.kAdelic = W₀.x⁻¹.val * B.k.map toAdele := rfl
-      rw [Matrix.mul_assoc, Matrix.mul_assoc]
-      congr 1
-      dsimp only [Y₀]
-      rw [hB, Matrix.map_mul, Matrix.map_mul, ← conjTranspose_map_toAdele, W₀.map_J,
-        conjTranspose_mul]
-      simp only [Matrix.mul_assoc]
+      rw [← W₀.gram_at_point_eq_map Y B.k]
+      simp only [Y₀, kAdelic, Matrix.mul_assoc]
   rw [borderedCentreCoeff,
     centreCoeff_rat_mul _ hf _ (A.radicalElement_mem_Gamma Y (by simp)) u h_frame]
   simp only [u, fromBlocks_conjTranspose, conjTranspose_one, conjTranspose_zero,
     fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
     add_zero, zero_add]
+
+/-- Let the frame of `D` be the image under `A` of the frame of `B` (`hD`), let `f` be
+automorphic, `T` a `p × p` matrix over `E`, and `e` an adele. If `A.partialMean B D T f` is
+invariant at `A.radicalCenter z * g` under the shears for `e` for every `1 × 1` adelic matrix `z`,
+then `A.borderedCentreCoeff B T f` is invariant at `g` under left multiplication by
+`A.radicalElement (e • y) 0` for every adelic column vector `y` on `W₀`. -/
+private lemma borderedCentreCoeff_radicalElement_smul_mul {f : G E s → ℂ} (hf : IsAutFunction W f)
+    {T : Matrix p p E} {e : 𝔸 E} {g : G E s}
+    (h_shear : ∀ z : Matrix Unit Unit (𝔸 E),
+      A.ShearInvariant B D T f e (A.radicalCenter z * g))
+    (y : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E)) :
+    A.borderedCentreCoeff B T f (A.radicalElement (e • y) 0 * g) =
+      A.borderedCentreCoeff B T f g := by
+  set ν : G E s := A.radicalElement (e • y) 0
+  let c₁ : Matrix Unit n (𝔸 E) := yᴴ * stdForm E (hyperbolicSigns p ⊕ᵥ s₂) *
+    (A.iCoord - toAdele (2⁻¹ : E) • e • y * A.lCoord)
+  have h_mat : ν.adeleMatrix = 1 + (star e • (A.kAdelic * c₁ :) - e •
+    (A.iAdelic * y * A.lCoord)) := by
+    dsimp only [ν, Splitting.radicalElement]
+    rw [G.adeleMatrix_ofMatrix]
+    simp only [c₁, conjTranspose_zero, add_zero, smul_zero, zero_add, conjTranspose_smul,
+      Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, smul_sub, Matrix.mul_assoc]
+    have h_sc : toAdele (2⁻¹ : E) • e • star e •
+        (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) =
+        star e • toAdele (2⁻¹ : E) • e •
+          (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) := by
+      simp only [smul_smul]
+      congr 1
+      rw [mul_comm e, ← mul_assoc, mul_comm _ (star e), mul_assoc]
+    rw [h_sc]
+    abel
+  have h_comm (w : Matrix Unit Unit (𝔸 E)) :
+      A.radicalCenter w * (ν * g) = ν * (A.radicalCenter w * g) := by
+    rw [← mul_assoc ν, A.mul_radicalCenter (A.actsOnFrame_radicalElement _ _), mul_assoc]
+    simp [ν]
+  simp only [borderedCentreCoeff_eq_quotMean hD hf, h_comm,
+    h_shear _ c₁ _ (by simp [c₁, sub_eq_add_neg, Matrix.mul_assoc, Matrix.add_mul]) h_mat]
 
 /-- Let the frame of D be the image of the frame of B, let f be automorphic, T a p×p matrix over E
 and U a nonempty set of finite places. Let f⁺(g) be the mean over adelic rows b, modulo rational
@@ -990,30 +1057,8 @@ lemma borderedCentreCoeff_radicalElement_mul {f : G E s → ℂ} (hf : IsAutFunc
     exact h
   -- The element `ν` of the radical is a shear, and it commutes with the centre.
   let ν : G E s := A.radicalElement (e • y) 0
-  have h_local : A.borderedCentreCoeff B T f (ν * g) = A.borderedCentreCoeff B T f g := by
-    let c₁ : Matrix Unit n (𝔸 E) := yᴴ * stdForm E (hyperbolicSigns p ⊕ᵥ s₂) *
-      (A.iCoord - toAdele (2⁻¹ : E) • e • y * A.lCoord)
-    have h_mat : ν.adeleMatrix = 1 + (star e • (A.kAdelic * c₁ :) - e •
-      (A.iAdelic * y * A.lCoord)) := by
-      dsimp only [ν, Splitting.radicalElement]
-      rw [G.adeleMatrix_ofMatrix]
-      simp only [c₁, conjTranspose_zero, add_zero, smul_zero, zero_add, conjTranspose_smul,
-        Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, smul_sub, Matrix.mul_assoc]
-      have h_sc : toAdele (2⁻¹ : E) • e • star e •
-          (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) =
-          star e • toAdele (2⁻¹ : E) • e •
-            (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) := by
-        simp only [smul_smul]
-        congr 1
-        rw [mul_comm e, ← mul_assoc, mul_comm _ (star e), mul_assoc]
-      rw [h_sc]
-      abel
-    have h_comm (w : Matrix Unit Unit (𝔸 E)) :
-        A.radicalCenter w * (ν * g) = ν * (A.radicalCenter w * g) := by
-      rw [← mul_assoc ν, A.mul_radicalCenter (A.actsOnFrame_radicalElement _ _), mul_assoc]
-      simp [ν]
-    simp only [borderedCentreCoeff_eq_quotMean hD hf, h_comm,
-      h_shear _ c₁ _ (by simp [c₁, sub_eq_add_neg, Matrix.mul_assoc, Matrix.add_mul]) h_mat]
+  have h_local : A.borderedCentreCoeff B T f (ν * g) = A.borderedCentreCoeff B T f g :=
+    borderedCentreCoeff_radicalElement_smul_mul hD hf h_shear y
   -- The element is a product of a rational point, a point of the centre and the shear.
   let z' : Matrix Unit Unit (𝔸 E) :=
     z - toAdele (j : E) • Y₀ᴴ * stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (e • y)

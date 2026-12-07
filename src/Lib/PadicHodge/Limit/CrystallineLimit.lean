@@ -214,7 +214,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
     -- `using!`: the coercions from `ℤ_p` and `Amax` to `Bmax` agree with the composite maps only
     -- after unfolding
     have U_inv : (repMatrix ρ e g).map (↑) * act (1, toGp g) U = U :=
-      map_injective injective_BPlus_Bmax (by simpa [← hUM, comp_def] using! M_inv g)
+      Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g)
     have incl_gal (X : Matrix ι ι Amax) :
         incl (X.map fun x ↦ toGp g • x) = act (1, toGp g) (incl X) :=
       ext fun _ _ ↦ (smul_algebraMap_eq_algebraMap_smul (A := Amax) (toGp g) _).symm
@@ -551,6 +551,57 @@ lemma exists_monotone_coord_support {Λ A : Type} [CommRing Λ] [AddCommGroup A]
     simpa only [map_sum, Finsupp.linearCombination_single] using hS k _ (le_partialSups S k) i
   simpa [Finsupp.single_apply, hs] using c.coord_sub_mem_pow h_approx s
 
+/-- Given a topological basis `c` of `Amax` over `Λ`, a `p`-saturated finite free `Λ`-submodule `D`
+of a finite free `Amax`-module `N`, and expansions `x = ∑ i, b k i • y k i` whose `c`-coordinate
+sums converge `p`-adically to `z s ∈ D`, the series `∑ s, c.b s ⊗ z s` converges in `Amax ⊗_Λ D`
+to an element `ω` whose image in `N` is `x`. -/
+private lemma exists_liftBaseChange_eq_of_coord_sub_mem_nsmulRange {Λ : Type} [CommRing Λ]
+    [Algebra Λ Amax] {N : Type} [AddCommGroup N] [Module Amax N] [Module Λ N]
+    [IsScalarTower Λ Amax N] [Free Amax N] [Module.Finite Amax N] {D : Submodule Λ N} [Free Λ D]
+    [Module.Finite Λ D] (c : AdicBasis (Ideal.span {(p : Λ)}) Amax)
+    (hsat : ∀ (k : ℕ) (v : N), p ^ k • v ∈ D → v ∈ D) {n : ℕ → ℕ} (b : ∀ k : ℕ, Fin (n k) → Amax)
+    {y : ∀ k : ℕ, Fin (n k) → N} {x : N} (hy : ∀ k : ℕ, ∑ i, b k i • y k i = x)
+    {z : c.Index → D}
+    (hz : ∀ (s : c.Index) (k : ℕ),
+      (∑ i, c.coord s (b k i) • y k i) - (z s : N) ∈ nsmulRange (p ^ k) N) :
+    ∃ ω : Amax ⊗[Λ] ↥D, D.subtype.liftBaseChange Amax ω = x := by
+  classical
+  -- Outside `S k` the coordinates of the `b k i` are divisible by `p ^ k`, hence so is `z s`, also
+  -- in `D` because `D` is saturated.
+  obtain ⟨S, hS_mono, hS, hcoord⟩ := exists_monotone_coord_support c b
+  have hz_small (k : ℕ) (s : c.Index) (hs : s ∉ S k) : z s ∈ nsmulRange (p ^ k) D := by
+    have hU_small : ∑ i, c.coord s (b k i) • y k i ∈ nsmulRange (p ^ k) N :=
+      sum_mem fun i _ ↦ mem_span_pow_smul_top_iff.mp (smul_mem_smul (hcoord k i s hs) mem_top)
+    obtain ⟨v, hv : p ^ k • v = (z s : N)⟩ : (z s).val ∈ nsmulRange (p ^ k) N := by
+      simpa using sub_mem hU_small (hz s k)
+    exact ⟨⟨v, hsat k v (by simp [hv])⟩, Subtype.ext hv⟩
+  -- So the partial sums of `∑ s, c.b s ⊗ z s` form a Cauchy sequence: the terms added between
+  -- `S k` and `S m` lie in `p ^ k (A ⊗_Λ D)`.
+  have h_cauchy {k m : ℕ} (hkm : k ≤ m) : ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ∑ s ∈ S m, c.b s ⊗ₜ[Λ] z s ∈
+      nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) := by
+    rw [sub_mem_comm_iff, ← sum_sdiff_eq_sub (hS_mono hkm)]
+    exact sum_mem fun s hs ↦
+      nsmulRange.map_mem (mk Λ Amax _ _) (hz_small k s (Finset.mem_sdiff.mp hs).right)
+  -- It converges to some `ω` in `A ⊗_Λ D`.
+  obtain ⟨ω, hω⟩ : ∃ ω, ∀ k, ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω ∈ nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) :=
+    exists_forall_sub_mem_nsmulRange_of_sub_mem h_cauchy
+  -- Modulo `p ^ k` the image of `ω` is `∑ s ∈ S k, c.b s • z s ≡ ∑ s ∈ S k, c.b s • U s k`,
+  -- which is `∑ i, (∑ s ∈ S k, c.coord s (b k i) • c.b s) • y k i ≡ x`.
+  refine ⟨ω, (eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)).symm⟩
+  have hb_close : ∑ i, (b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s) • y k i ∈
+      nsmulRange (p ^ k) N :=
+    sum_mem fun i _ ↦
+      nsmulRange.map_mem (toSpanSingleton _ _ (y k i)) (mem_span_pow_smul_top_iff.mp (hS k i))
+  have hz_close : ∑ s ∈ S k, c.b s • ((∑ i, c.coord s (b k i) • y k i) - z s) ∈
+      nsmulRange (p ^ k) N :=
+    sum_mem fun s _ ↦ nsmulRange.map_mem (lsmul _ _ (c.b s)) (hz s k)
+  have hω_close :
+      D.subtype.liftBaseChange Amax (∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω) ∈ nsmulRange (p ^ k) N :=
+    nsmulRange.map_mem _ (hω k)
+  -- The sum of these three differences telescopes to `x` minus the image of `ω`.
+  simpa [← hy k, sub_smul, sum_smul, smul_sum, smul_sub, univ.sum_comm, smul_comm (c.b _)] using
+    add_mem (add_mem hb_close hz_close) hω_close
+
 /-- Passage to the limit. Let `A = Amax` be an algebra over a `p`-adically complete ring `Λ` with
 `(p)` maximal. Let `Q : M → N` and `Q' k : M → N' k` be `A`-linear, with `Q` zero modulo `p ^ k` on
 the kernel of `Q' k`, and let `D ⊆ N`, `D' k ⊆ N' k` be `Λ`-submodules (`N` finite free over `A`,
@@ -595,42 +646,12 @@ lemma mem_span_of_forall_mem_span_preimage {Λ : Type} [CommRing Λ] [Algebra Λ
   choose z hz using fun s ↦ exists_forall_sub_mem_nsmulRange_of_sub_mem (s := fun k ↦ Q (U s k))
     fun hkm ↦ by simpa using hker _ _ (hU_compat s hkm)
   lift z to c.Index → D using fun s ↦ hclosed _ fun k ↦ ⟨U s k, hU s k, hz s k⟩
-  -- Outside `S k` the coordinates of the `b k i` are divisible by `p ^ k`, hence so is `z s`, also
-  -- in `D` because `D` is saturated.
-  obtain ⟨S, hS_mono, hS, hcoord⟩ := exists_monotone_coord_support c b
-  have hz_small (k : ℕ) (s : c.Index) (hs : s ∉ S k) : z s ∈ nsmulRange (p ^ k) D := by
-    have hU_small : U s k ∈ nsmulRange (p ^ k) M :=
-      sum_mem fun i _ ↦ mem_span_pow_smul_top_iff.mp (smul_mem_smul (hcoord k i s hs) mem_top)
-    obtain ⟨v, hv : p ^ k • v = (z s : N)⟩ : (z s).val ∈ nsmulRange (p ^ k) N := by
-      simpa using sub_mem (nsmulRange.map_mem Q hU_small) (hz s k)
-    exact ⟨⟨v, hsat k v (by simp [hv])⟩, Subtype.ext hv⟩
-  -- So the partial sums of `∑ s, c.b s ⊗ z s` form a Cauchy sequence: the terms added between
-  -- `S k` and `S m` lie in `p ^ k (A ⊗_Λ D)`.
-  have h_cauchy {k m : ℕ} (hkm : k ≤ m) : ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ∑ s ∈ S m, c.b s ⊗ₜ[Λ] z s ∈
-      nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) := by
-    rw [sub_mem_comm_iff, ← sum_sdiff_eq_sub (hS_mono hkm)]
-    exact sum_mem fun s hs ↦
-      nsmulRange.map_mem (mk Λ Amax _ _) (hz_small k s (Finset.mem_sdiff.mp hs).right)
-  -- It converges to some `ω` in `A ⊗_Λ D`.
-  obtain ⟨ω, hω⟩ : ∃ ω, ∀ k, ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω ∈ nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) :=
-    exists_forall_sub_mem_nsmulRange_of_sub_mem h_cauchy
-  -- Modulo `p ^ k` the image of `ω` is `∑ s ∈ S k, c.b s • z s ≡ ∑ s ∈ S k, c.b s • Q (U s k)`,
-  -- which is `∑ i, (∑ s ∈ S k, c.coord s (b k i) • c.b s) • Q (y k i) ≡ Q x`.
-  suffices hω_eq : Q x = D.subtype.liftBaseChange Amax ω by
-    simpa using (D.subtype.range_liftBaseChange Amax).le ⟨ω, hω_eq.symm⟩
-  refine eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)
-  have hb_close : ∑ i, (b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s) • Q (y k i) ∈
-      nsmulRange (p ^ k) N :=
-    sum_mem fun i _ ↦
-      nsmulRange.map_mem (toSpanSingleton _ _ (Q (y k i))) (mem_span_pow_smul_top_iff.mp (hS k i))
-  have hz_close : ∑ s ∈ S k, c.b s • (Q (U s k) - z s) ∈ nsmulRange (p ^ k) N :=
-    sum_mem fun s _ ↦ nsmulRange.map_mem (lsmul _ _ (c.b s)) (hz s k)
-  have hω_close :
-      D.subtype.liftBaseChange Amax (∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω) ∈ nsmulRange (p ^ k) N :=
-    nsmulRange.map_mem _ (hω k)
-  -- The sum of these three differences telescopes to `Q x` minus the image of `ω`.
-  simpa [U, ← hy k, sub_smul, sum_smul, smul_sum, smul_sub, univ.sum_comm, smul_comm (c.b _)] using
-    add_mem (add_mem hb_close hz_close) hω_close
+  -- Reassemble `Q x` in `A ⊗_Λ D` from the coordinate limits `z s`.
+  obtain ⟨ω, hω⟩ : ∃ ω : Amax ⊗[Λ] ↥D, D.subtype.liftBaseChange Amax ω = Q x :=
+    exists_liftBaseChange_eq_of_coord_sub_mem_nsmulRange c hsat b
+      (fun k ↦ by simpa [map_sum] using congrArg Q (hy k))
+      (fun s k ↦ by simpa [U, map_sum] using hz s k)
+  simpa using (D.subtype.range_liftBaseChange Amax).le ⟨ω, hω⟩
 
 omit [TopologicalSpace G] [CompactSpace G] [∀ η : I, Finite (ι η)] in
 /-- The kernel step of `isCrystalline_of_trace_limit`, for `R: PadicRep G p` (any group `G`) and
@@ -674,6 +695,65 @@ private lemma baseChange_mem_nsmulRange_and_eq_zero_of_eq_zero {T : AlgCat ℤ_[
   | add x y hx hy =>
     exact ⟨by simpa using add_mem hx.1 hy.1, fun l hl ↦ by simp [hx.2 l hl, hy.2 l hl]⟩
 
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- Base change of an algebra map `q : ℤ_[p][G] →ₐ[ℤ_[p]] T` to `Amax`. -/
+private noncomputable abbrev groupRingBaseChange {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) :
+    Amax ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[Amax] Amax ⊗[ℤ_[p]] T :=
+  q.toLinearMap.baseChange Amax
+
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- The `Δ`-invariant periods in `Amax ⊗[ℤ_[p]] T` for the action induced by
+`q : ℤ_[p][G] →ₐ[ℤ_[p]] T` along `w`. -/
+private noncomputable abbrev groupRingFixedPeriods {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) :
+    Set (Amax ⊗[ℤ_[p]] T) :=
+  fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) Amax ⊤
+
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- An image `groupRingBaseChange q v` lies in `groupRingFixedPeriods w q` iff
+`groupRingBaseChange q` annihilates
+`tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v` for every `g : Δ`. -/
+private lemma baseChange_mem_fixedPeriods_iff {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T)
+    {v : Amax ⊗[ℤ_[p]] ℤ_[p][G]} :
+    groupRingBaseChange q v ∈ groupRingFixedPeriods w q ↔
+      ∀ g : Δ, groupRingBaseChange q
+        (tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v) = 0 :=
+  forall_congr' fun g ↦ (tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g))
+    (by simp) (OverGp.toGp g) v).congr_left.trans sub_mem_ker_iff.symm
+
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- An element `z` of `Amax ⊗[ℤ_[p]] T` that is approximated modulo every `p ^ k` by images under
+`groupRingBaseChange q` of elements invariant in `Amax ⊗[ℤ_[p]] T' k` lies in
+`groupRingFixedPeriods w q`, provided the kernel of `groupRingBaseChange (π k)` maps into
+`p ^ k (Amax ⊗[ℤ_[p]] T)` under `groupRingBaseChange q`. -/
+private lemma mem_fixedPeriods_of_forall_approx {T : AlgCat.{0} ℤ_[p]} [Free ℤ_[p] T]
+    [Module.Finite ℤ_[p] T] (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) {T' : ℕ → AlgCat.{0} ℤ_[p]}
+    (π : ∀ k : ℕ, ℤ_[p][G] →ₐ[ℤ_[p]] T' k)
+    (hker : ∀ {k : ℕ} {v : Amax ⊗[ℤ_[p]] ℤ_[p][G]},
+      groupRingBaseChange (π k) v = 0 →
+        groupRingBaseChange q v ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T))
+    (z : Amax ⊗[ℤ_[p]] T)
+    (hz : ∀ k : ℕ, ∃ v : Amax ⊗[ℤ_[p]] ℤ_[p][G],
+      groupRingBaseChange (π k) v ∈ groupRingFixedPeriods w (π k) ∧
+      groupRingBaseChange q v - z ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T)) :
+    z ∈ groupRingFixedPeriods w q := by
+  have := HasUniqueDiv.of_isTorsionFree.{0, 0} Amax
+  refine fun g ↦ eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)
+  obtain ⟨v, hv, hvz⟩ := hz k
+  let σ := tensorAction Amax (OverGp.toGp g) (actionRep ℤ_[p] T (q.toMonoidHom.comp w) g)
+  have h₁ : σ (groupRingBaseChange q v) - groupRingBaseChange q v ∈ nsmulRange (p ^ k) _ := by
+    -- `σ` is the action on `Amax ⊗ T` written through `q`.
+    rw [show σ (groupRingBaseChange q v) =
+        groupRingBaseChange q (tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v) from
+      tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g)) (by simp) .., ← map_sub]
+    exact hker ((baseChange_mem_fixedPeriods_iff w (π k)).mp hv g)
+  -- `σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z)`
+  have h_tel : σ z - z = (σ (groupRingBaseChange q v) - groupRingBaseChange q v) -
+      σ (groupRingBaseChange q v - z) + (groupRingBaseChange q v - z) := by
+    rw [map_sub]
+    abel
+  rw [h_tel]
+  exact add_mem (sub_mem h₁ (nsmulRange.map_mem σ hvz)) hvz
+
 /-- Let `G` be a compact group, `Δ` a group with a homomorphism `j : Δ → G_p` of open image
 (`OverGp Δ p`), `w : Δ → ℤ_p[G]` multiplicative, and `R : G → GL_m(ℚ̄_p)` continuous with trace form
 non-degenerate on the span of the matrices `R(g)`. Let `X η` be finite families of continuous
@@ -708,7 +788,7 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
   have h_torsionFree := HasUniqueDiv.of_isTorsionFree.{0, 0} A
   -- The invariants of `A ⊗ T` form a `Λ`-module, as the group fixes `Λ`.
   let D {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) : Submodule Λ (A ⊗[ℤ_[p]] T) :=
-    { carrier := fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) A ⊤
+    { carrier := groupRingFixedPeriods w q
       add_mem' hx hy g := by
         change tensorAction A (OverGp.toGp g) _ (_ + _) = _ + _
         rw [map_add, hx g, hy g]
@@ -736,8 +816,8 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
     exists_finite_groupRing_quotient Δ fun s : Σ l : Set.Iic k, ι (η l.val) ↦ hX _ s.snd
   have hT'_free (k : ℕ) : Free ℤ_[p] (T' k) := (hT' k).free
   have hT'_finite (k : ℕ) : Module.Finite ℤ_[p] (T' k) := (hT' k).finite
-  let Q : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T := q.toLinearMap.baseChange A
-  let Q' (k : ℕ) : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T' k := (π k).toLinearMap.baseChange A
+  let Q : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T := groupRingBaseChange q
+  let Q' (k : ℕ) : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T' k := groupRingBaseChange (π k)
   -- The kernel of `Q' k` dies in `(A ⊗ T) / p ^ k` and in `A ⊗ T' l` for `l ≤ k`.
   have hker {k : ℕ} {v : A ⊗[ℤ_[p]] ℤ_[p][G]} (hv : Q' k v = 0) :
       Q v ∈ nsmulRange (p ^ k) _ ∧ ∀ l ≤ k, Q' l v = 0 :=
@@ -746,8 +826,7 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
   -- Invariance of `Q' k v`, read in `A ⊗ ℤ_p[G]`.
   have hinv {k : ℕ} {v : A ⊗[ℤ_[p]] ℤ_[p][G]} : Q' k v ∈ D (π k) ↔
       ∀ g : Δ, Q' k (tensorAction A (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v) = 0 :=
-    forall_congr' fun g ↦ (tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g))
-      (by simp) (OverGp.toGp g) v).congr_left.trans sub_mem_ker_iff.symm
+    baseChange_mem_fixedPeriods_iff w (π k)
   -- The uniform period: `δ ⊗ 1` is in the `A`-span of the `v` with `Q' k v` invariant.
   have hspan (k : ℕ) : δ ⊗ₜ 1 ∈ span A (Q' k ⁻¹' D (π k)) := by
     rw [span_preimage_eq (f := Q' k) (D _).nonempty
@@ -755,21 +834,8 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
     exact (hδ (finBasis ℤ_[p] (T' k)) ((hT' k).isCrystallineUpTo fun s ↦ hX_crys _ s.snd)).left _
   -- An element that is invariant modulo every `p ^ k` is invariant.
   have hclosed (z : A ⊗[ℤ_[p]] T)
-      (hz : ∀ k : ℕ, ∃ v, Q' k v ∈ D (π k) ∧ Q v - z ∈ nsmulRange (p ^ k) _) : z ∈ D q := by
-    refine fun g ↦ eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)
-    obtain ⟨v, hv, hvz⟩ := hz k
-    let σ := tensorAction A (OverGp.toGp g) (actionRep ℤ_[p] T (q.toMonoidHom.comp w) g)
-    have h₁ : σ (Q v) - Q v ∈ nsmulRange (p ^ k) _ := by
-      -- `σ` is the action on `A ⊗ T` written through `q`.
-      rw [show σ (Q v) = Q (tensorAction A (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v) from
-        tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g)) (by simp) .., ← map_sub]
-      exact (hker (hinv.mp hv g)).left
-    -- `σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z)`
-    have h_tel : σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z) := by
-      rw [map_sub]
-      abel
-    rw [h_tel]
-    exact add_mem (sub_mem h₁ (nsmulRange.map_mem σ hvz)) hvz
+      (hz : ∀ k : ℕ, ∃ v, Q' k v ∈ D (π k) ∧ Q v - z ∈ nsmulRange (p ^ k) _) : z ∈ D q :=
+    mem_fixedPeriods_of_forall_approx w q π (fun hv ↦ (hker hv).left) z hz
   -- `D q` is saturated because `A ⊗ T` is torsion free.
   have hsat (k : ℕ) (v : A ⊗[ℤ_[p]] T) (hv : p ^ k • v ∈ D q) : v ∈ D q :=
     fun g ↦ by simpa [NeZero.ne, -nsmul_eq_mul] using hv g

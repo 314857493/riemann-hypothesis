@@ -2,8 +2,10 @@ module
 
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Unitriangular
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.CosetNorm
 import TauCeti.LinearAlgebra.Matrix.Determinant.FromBlocks
 public import Mathlib.Analysis.CStarAlgebra.Module.Constructions
+import Mathlib.Algebra.Order.Group.CompleteLattice
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.LocallyConvex.AbsConvexOpen
 import Mathlib.Topology.Algebra.Group.Matrix
@@ -190,16 +192,11 @@ lemma besselLength_le_norm_inv_mul_mul_besselLength (x y : 𝔰.G₁) :
 subgroup `besselS`, is a continuous function of `y` in the unitary group `𝔰.G₁`. -/
 @[fun_prop]
 lemma continuous_besselLength : Continuous (besselLength : 𝔰.G₁ → ℝ) := by
-  -- Squeeze: both bounds below tend to `besselLength y` as `x → y`.
-  refine continuous_iff_continuousAt.2 fun y ↦ ?_
-  have h_div_le (x : 𝔰.G₁) : besselLength y / ‖(x⁻¹ * y).val.val‖ ≤ besselLength x :=
-    (div_le_iff₀' (Units.norm_pos _)).2 (besselLength_le_norm_inv_mul_mul_besselLength x y)
-  have h_lower : ContinuousAt (fun x : 𝔰.G₁ ↦ besselLength y / ‖(x⁻¹ * y).val.val‖) y := by
-    fun_prop (disch := simp)
-  have h_upper : ContinuousAt (fun x : 𝔰.G₁ ↦ ‖(y⁻¹ * x).val.val‖ * besselLength y) y := by
-    fun_prop
-  exact Filter.Tendsto.squeeze (by simpa using h_lower.tendsto) (by simpa using h_upper.tendsto)
-    h_div_le (besselLength_le_norm_inv_mul_mul_besselLength y)
+  refine (besselS.continuous_rightCosetOpNorm.add (continuous_const (y := (1 : ℝ)))).congr
+    fun y ↦ ?_
+  change besselS.rightCosetOpNorm y + 1 = besselLength y
+  rw [Subgroup.rightCosetOpNorm_def, besselLength]
+  exact ciInf_add ⟨0, by rintro _ ⟨s, rfl⟩; positivity⟩ 1
 
 end New
 
@@ -339,14 +336,6 @@ lemma norm_realFrameGram_le_mul :
 
 /-! ### Gram–Schmidt for the frame -/
 
-/-- Gram–Schmidt gives the same vectors for `v` and `w` if each `v a - w a` is a combination of the
-`w b` with `b < a`. -/
-lemma gramSchmidt_eq_of_sub_mem_span {ι V : Type*} [LinearOrder ι] [LocallyFiniteOrderBot ι]
-    [NormedAddCommGroup V] [InnerProductSpace ℂ V] {v w : ι → V}
-    (h_sub : ∀ a : ι, v a - w a ∈ Submodule.span ℂ (w '' Set.Iio a)) :
-    gramSchmidt ℂ v = gramSchmidt ℂ w :=
-  gramSchmidt_eq_iff_sub_mem_span_Iio.mpr h_sub
-
 /-- The vectors obtained from the frame `y⁻¹ e₁, …, y⁻¹ e_ϱ, y⁻¹ z` by the Gram–Schmidt process for
 the Euclidean product; they are pairwise orthogonal and are not normalised. -/
 noncomputable def orthoFrame : Fin (𝔰.ϱ + 1) → EuclideanSpace ℂ 𝔰.BesselIndex :=
@@ -392,7 +381,7 @@ e_ϱ, z) to itself plus a combination of the earlier ones. -/
 theorem orthoFrame_besselS_mul (y : 𝔰.G₁) {s : 𝔰.G₁} (hs : s ∈ besselS) :
     orthoFrame (s * y) = orthoFrame y := by
   rw [orthoFrame, orthoFrame]
-  refine (gramSchmidt_eq_of_sub_mem_span fun a ↦ ?_).symm
+  refine (gramSchmidt_eq_iff_sub_mem_span_Iio.mpr fun a ↦ ?_).symm
   -- The frame matrix of `s` is unitriangular.
   rw [frameVector_eq_sum_of_mem_besselS a hs, ← add_sum_erase _ _ (mem_univ a),
     frameMatrix_unitriangular_of_mem_besselS hs a a le_rfl, one_apply_eq, one_smul,

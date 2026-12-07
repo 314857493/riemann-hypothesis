@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
+import all TauCeti.Algebra.Category.Ring.ProjectiveLine
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -142,6 +143,8 @@ lemma compatibleRootsOfUnity_ofAdd_one :
     (compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd 1) = 1 :=
   compatibleRootsOfUnity.property.left
 
+/-- Ensures that `compatibleRootsOfUnity` at `1 / ℓ` is a primitive `ℓ`-th root of
+unity over `A`. -/
 lemma isRoot_cyclotomic_compatibleRootsOfUnity :
     (cyclotomic ℓ A).IsRoot
       ((compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd (1 / ℓ))) :=
@@ -608,42 +611,16 @@ def unimodularRow : B × B := (1 + q.down.out.1 * q.down.out.2, q.down.out.2)
 
 /-- The row `(1 + u v, v)` of a pair `x = (u, v)` is a unit times the row of its point. -/
 lemma exists_unit_smul_unimodularRow (x : B × B) :
-    ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) = ε.val • unimodularRow ⟨⟦x⟧⟩ := by
-  -- The chosen representative `y` of the class of `x` has a row of determinant zero with that of
-  -- `x`. Writing `x = (u, v)` and `y = (u', v')`, the unit is `1 + (u - u') v`, with inverse
-  -- `1 + (u' - u) v'`.
-  let y : B × B := (⟦x⟧ : Quotient (projLineSetoid B)).out
-  have h_det : (1 + y.fst * y.snd) * x.snd = y.snd * (1 + x.fst * x.snd) :=
-    Quotient.mk_out (s := projLineSetoid B) x
-  have h_mul_inv : (1 + (x.fst - y.fst) * x.snd) * (1 + (y.fst - x.fst) * y.snd) = 1 := by
-    linear_combination (x.fst - y.fst) * h_det
-  have h_fst : 1 + x.fst * x.snd = (1 + (x.fst - y.fst) * x.snd) * (1 + y.fst * y.snd) := by
-    linear_combination y.fst * h_det
-  have h_snd : x.snd = (1 + (x.fst - y.fst) * x.snd) * y.snd := by
-    linear_combination h_det
-  have h_row : unimodularRow (⟨⟦x⟧⟩ : projLine B) = (1 + y.fst * y.snd, y.snd) := rfl
-  refine ⟨Units.mkOfMulEqOne _ _ h_mul_inv, ?_⟩
-  simp [h_row, ← h_fst, ← h_snd]
+    ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) = ε.val • unimodularRow ⟨⟦x⟧⟩ :=
+  TauCeti.projLine.exists_unit_smul_unimodularRow (B := B) x
 
 /-- Unit multiples of chosen rows determine both the unit and the point. -/
 lemma eq_and_eq_of_smul_unimodularRow_eq {q q' : projLine.obj B} {a b : Bˣ}
     (h_smul : a.val • unimodularRow (B := B) q = b.val • unimodularRow q') :
     a = b ∧ q = q' := by
-  -- Compare the coordinates of the rows of the chosen representatives of `q` and `q'`.
-  obtain ⟨h_fst, h_snd⟩ :
-      a.val * (1 + q.down.out.fst * q.down.out.snd) =
-          b.val * (1 + q'.down.out.fst * q'.down.out.snd) ∧
-        a.val * q.down.out.snd = b.val * q'.down.out.snd := by
-    simpa only [unimodularRow, Prod.smul_mk, smul_eq_mul, Prod.mk.injEq] using h_smul
-  -- Cross-multiplying the two coordinates gives `a` times the relation that defines the line.
-  have h_rel : (1 + q.down.out.fst * q.down.out.snd) * q'.down.out.snd =
-      q.down.out.snd * (1 + q'.down.out.fst * q'.down.out.snd) := by
-    apply a.mul_right_inj.mp
-    linear_combination q'.down.out.snd * h_fst - (1 + q'.down.out.fst * q'.down.out.snd) * h_snd
-  obtain rfl : q = q' := ULift.down_injective (Quotient.out_equiv_out.mp h_rel)
-  -- The coordinates `1 + u v` and `v` of the row of a representative `(u, v)` generate the unit
-  -- ideal, so `a = b`.
-  exact ⟨Units.ext (by linear_combination h_fst - q.down.out.fst * h_snd), rfl⟩
+  obtain ⟨hab, hq⟩ := TauCeti.projLine.eq_and_eq_of_smul_unimodularRow_eq
+    (B := B) (q := q.down) (q' := q'.down) h_smul
+  exact ⟨hab, ULift.down_injective hq⟩
 
 /-- The unit by which `f` rescales the row of a point (`unimodularRow_map`), extended additively
 to the free abelian group on the points. -/

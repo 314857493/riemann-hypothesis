@@ -219,20 +219,27 @@ lemma star_highestVector : star (highestVector κ l) = highestVector κ l := by
 
 variable [DecidableEq Φ] [DecidableEq n]
 
+omit [DecidableEq Φ] [DecidableEq n] in
 /-- The index type `WeylIndex n κ` is never empty: it indexes the coordinates of a vector of norm
 one. -/
-instance : Nonempty (WeylIndex n κ) := by
+@[instance]
+theorem instNonemptyWeylIndex : Nonempty (WeylIndex n κ) := by
+  classical
   by_contra! h_empty
   simpa [weylNormSq] using weylNormSq_weylEval_permArray (κ := κ) (rowEquivFin fun _ ↦ n)
 
+omit [DecidableEq n] in
 /-- The form `gramForm` is hermitian: swapping the arguments conjugates the value. -/
-lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ :=
-  weylGramOver_posDef.1.star_dotProduct_mulVec_comm ξ η
+lemma conj_gramForm (ξ η : WeylIndex n κ → ℂ) : conj (gramForm ξ η) = gramForm η ξ := by
+  classical
+  exact weylGramOver_posDef.1.star_dotProduct_mulVec_comm ξ η
 
+omit [DecidableEq n] in
 open ComplexOrder in
 /-- The Gram form is non-degenerate: a vector is determined by its pairings with all vectors. -/
 lemma ext_gramForm_left {ξ η : WeylIndex n κ → ℂ}
     (h : ∀ ζ : WeylIndex n κ → ℂ, gramForm ζ ξ = gramForm ζ η) : ξ = η := by
+  classical
   have h_self : star (ξ - η) ⬝ᵥ weylGramOver *ᵥ (ξ - η) = 0 := by
     rw [← gramForm_apply, map_sub, h, sub_self]
   by_contra h_ne
@@ -355,10 +362,12 @@ lemma schur_orthogonality (e : Φ → ℤ) (f : (WeylIndex n κ → ℂ) →ₗ[
       using h_mean (traceLinearMap _ ℂ ℂ)
   calc
     _ = z * f b := by
-      simpa [← smul_one_eq_diagonal, mul_comm, conjWeylRep] using
+      simp_rw [mul_comm (f _)]
+      simpa [← smul_one_eq_diagonal, conjWeylRep] using
         h_mean (f ∘ₗ toLin'.toLinearMap.flip b)
     _ = _ := by simp [hz, inv_mul_eq_div, -Fintype.card_pi]
 
+omit [DecidableEq n] in
 /-- For integer labels `l w : n → ℤ` of the rows at each place `w`, `highestVector κ l` is the
 complex evaluation vector of weight `κ` at the array whose block `w` has entry 1 in row `a` exactly
 at column `#{j : l w j > l w a}`, and 0 elsewhere. If each `l w` is injective, this highest vector
@@ -366,6 +375,7 @@ v⁺ is a unit vector for `gramForm`, the form `(ξ, η) ↦ ξ* G η` with `G` 
 ⟨v⁺, v⁺⟩ = 1. -/
 lemma gramForm_highestVector_self (hl : ∀ w : Φ, (l w).Injective) :
     gramForm (highestVector κ l) (highestVector κ l) = 1 := by
+  classical
   -- The highest vector is the evaluation at a permutation array, and these have norm one.
   choose p hp using fun w : Φ ↦ exists_equiv_decreasingPosition (hl w)
   simp [← coe_weylNormSq, highestVector, hp, weylNormSq_weylEval_permArray, gramForm_apply]

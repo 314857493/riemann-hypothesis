@@ -183,6 +183,47 @@ lemma ratToInf_weylElem_mul {σ : S.G E} {p : ℕ → Eˣ} (v : InfinitePlace E)
       weylElem 𝔰.ϱ (fun i : ℕ ↦ unitOrOne (S.frameScaleSq v i * Φ v (p i))) * S.ratToInf σ v := by
   rw [map_mul, Pi.mul_apply, ratToInf_weylElem]
 
+/-- Extending `y - 1` by zero off `T` lifts a local unitary matrix `y` to a finite adelic element
+of `S.GFin`. -/
+private lemma unitsMapNonUnital_mem_GFin
+    (φ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T) →ₙ+*
+      Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E))
+    (hφ : ∀ (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) (i j : 𝔰.BesselIndex),
+      φ M i j = adeleOfLocal T (M i j))
+    (y : U (S.latticeMiddle (LocProd T)).splitGram) :
+    unitsMapNonUnital φ y ∈ S.GFin := by
+  let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
+  have h_left (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
+      φ (J.map (evalPlaces T) * M) = J * φ M := by
+    ext i j : 1
+    simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply,
+      adeleOfLocal_evalPlaces_mul]
+  have h_right (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
+      φ (M * J.map (evalPlaces T)) = φ M * J := by
+    ext i j : 1
+    simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply, mul_comm (M _ _),
+      mul_comm (adeleOfLocal T _), adeleOfLocal_evalPlaces_mul]
+  have h_star (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) : φ Mᴴ = (φ M)ᴴ := by
+    ext i j : 1
+    simp only [hφ, conjTranspose_apply, adeleOfLocal_star]
+  -- For `y = 1 + z` the condition on `y` reads `zᴴ J z + zᴴ J + J z = 0`; apply `φ` to it.
+  obtain ⟨z, hz⟩ : ∃ z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T), 1 + z = y.val.val :=
+    add_left_surjective 1 y.val.val
+  have hy : (1 + z)ᴴ * J.map (evalPlaces T) * (1 + z) = J.map (evalPlaces T) := by
+    rw [hz, S.map_splitGram_latticeMiddle (evalPlaces T)]
+    exact mem_unitaryGroupOf_iff.1 y.prop
+  have h_zero : zᴴ * (J.map (evalPlaces T) * z) + zᴴ * J.map (evalPlaces T) +
+      J.map (evalPlaces T) * z = 0 := by
+    rw [conjTranspose_add, conjTranspose_one] at hy
+    linear_combination (norm := noncomm_ring) hy
+  have h_map : (φ z)ᴴ * (J * φ z) + (φ z)ᴴ * J + J * φ z = 0 := by
+    rw [← h_star, ← h_left, ← h_right, ← map_mul, ← map_add, ← map_add, h_zero, map_zero]
+  have hfy : (unitsMapNonUnital φ y).val = 1 + φ z := by simp [← hz]
+  rw [mem_unitaryGroupOf_iff]
+  change (unitsMapNonUnital φ y).valᴴ * J * (unitsMapNonUnital φ y).val = J
+  rw [hfy, conjTranspose_add, conjTranspose_one]
+  linear_combination (norm := noncomm_ring) h_map
+
 /-- Every element `y` of the unitary group over the completions at `T` is the projection of a finite
 adelic element `x` that is integral off `T`. Moreover, `x` lies in the unipotent group
 `New.Shape.Form.besselU` if `y` does. It lies in `New.Shape.Form.besselH` if `y` does. -/
@@ -198,44 +239,11 @@ theorem exists_isIntegralOff_toPlaces_eq (y : U (S.latticeMiddle (LocProd T)).sp
       map_mul' := by simp
       map_zero' := by simp
       map_add' := Matrix.map_add _ (map_add _) }
-  have hφ (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) (i j : 𝔰.BesselIndex) :
-      φ M i j = adeleOfLocal T (M i j) := rfl
   let f : GL 𝔰.BesselIndex (LocProd T) →* GL 𝔰.BesselIndex (𝔸f E) := unitsMapNonUnital φ
   have hf (g : GL 𝔰.BesselIndex (LocProd T)) (i j : 𝔰.BesselIndex) :
       (f g).val i j = (1 : Matrix _ _ (𝔸f E)) i j +
         adeleOfLocal T (g.val i j - (1 : Matrix _ _ (LocProd T)) i j) := rfl
-  have h_unitary : f y ∈ S.GFin := by
-    let J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (𝔸f E) := (S.latticeMiddle (𝔸f E)).splitGram
-    have h_left (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
-        φ (J.map (evalPlaces T) * M) = J * φ M := by
-      ext i j : 1
-      simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply,
-        adeleOfLocal_evalPlaces_mul]
-    have h_right (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) :
-        φ (M * J.map (evalPlaces T)) = φ M * J := by
-      ext i j : 1
-      simp only [hφ, Matrix.mul_apply, _root_.map_sum, Matrix.map_apply, mul_comm (M _ _),
-        mul_comm (adeleOfLocal T _), adeleOfLocal_evalPlaces_mul]
-    have h_star (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T)) : φ Mᴴ = (φ M)ᴴ := by
-      ext i j : 1
-      simp only [hφ, conjTranspose_apply, adeleOfLocal_star]
-    -- For `y = 1 + z` the condition on `y` reads `zᴴ J z + zᴴ J + J z = 0`; apply `φ` to it.
-    obtain ⟨z, hz⟩ : ∃ z : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (LocProd T), 1 + z = y.val.val :=
-      add_left_surjective 1 y.val.val
-    have hy : (1 + z)ᴴ * J.map (evalPlaces T) * (1 + z) = J.map (evalPlaces T) := by
-      rw [hz, S.map_splitGram_latticeMiddle (evalPlaces T)]
-      exact mem_unitaryGroupOf_iff.1 y.prop
-    have h_zero : zᴴ * (J.map (evalPlaces T) * z) + zᴴ * J.map (evalPlaces T) +
-        J.map (evalPlaces T) * z = 0 := by
-      rw [conjTranspose_add, conjTranspose_one] at hy
-      linear_combination (norm := noncomm_ring) hy
-    have h_map : (φ z)ᴴ * (J * φ z) + (φ z)ᴴ * J + J * φ z = 0 := by
-      rw [← h_star, ← h_left, ← h_right, ← map_mul, ← map_add, ← map_add, h_zero, map_zero]
-    have hfy : (f y).val = 1 + φ z := by simp [f, ← hz]
-    rw [mem_unitaryGroupOf_iff]
-    change (f y).valᴴ * J * (f y).val = J
-    rw [hfy, conjTranspose_add, conjTranspose_one]
-    linear_combination (norm := noncomm_ring) h_map
+  have h_unitary : f y ∈ S.GFin := unitsMapNonUnital_mem_GFin φ (fun _ _ _ ↦ rfl) y
   have h_int (g : GL 𝔰.BesselIndex (LocProd T)) : IsIntMatrix (integralOff T) (f g).val :=
     IsIntMatrix.one.add fun _ _ ↦ adeleOfLocal_mem_integralOff T _
   refine ⟨⟨f y, h_unitary⟩, ?_, mem_intGL.2 ⟨h_int y, h_int y⁻¹⟩, ?_⟩
@@ -331,6 +339,32 @@ lemma exists_isAddHaarMeasure_skewAdjoint [WeilData E] [T.StarStable] {i τ : Lo
         isCompact_O.measurableSet
   exact ⟨ν, inferInstance, hν, by fun_prop, h_map⟩
 
+open Classical in
+/-- The indicator function of the integers `O` at `T`. -/
+private noncomputable abbrev indicator_O : LocProd T → ℝ :=
+  (O : Subring (LocProd T)).carrier.indicator 1
+
+/-- If the integers `O` at `T` are self-dual for the character `ψ`, then `indicator_O` is
+its own Fourier transform with respect to `ψ (star · * z)`. -/
+private lemma integral_indicator_O_mul_char [WeilData E] [T.StarStable]
+    {ψ : AddChar (LocProd T) ℂ} (h_dual : ∀ a : LocProd T, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O)
+    (z : LocProd T) :
+    ∫ v : LocProd T, (indicator_O v : ℂ) * ψ (star v * z) = (indicator_O z : ℂ) := by
+  classical
+  -- Orthogonality of characters and self-duality: `indicator_O` is its own transform.
+  have h_star : (∀ v ∈ O, ψ (star v * z) = 1) ↔ z ∈ O :=
+    ⟨fun h ↦ (h_dual z).1 fun r hr ↦ by simpa using h _ (IsStarStable.star_mem hr),
+      fun h v hv ↦ (h_dual z).2 h _ (IsStarStable.star_mem hv)⟩
+  calc
+    _ = ∫ v in (O : Subring (LocProd T)), ψ (star v * z) := by
+      simp [indicator_O, ← integral_indicator isCompact_O.measurableSet, indicator_apply,
+        apply_ite Complex.ofReal]
+    _ = if ∀ v ∈ O, ψ (star v * z) = 1 then 1 else 0 := by
+      simpa [real_def, volume_O] using setIntegral_char (ν := volume) (M := O.toAddSubgroup)
+        isOpen_O (χ := fun v ↦ ψ (star v * z)) (by simp [add_mul, AddChar.map_add_eq_mul])
+    _ = (indicator_O z : ℂ) := by
+      simp [indicator_O, h_star, indicator_apply, apply_ite Complex.ofReal]
+
 /-- If the integers at `T` are self-dual for the character `ψ`, then there is a kernel `G` for
 Plancherel's inequality. It is continuous, integrable and nonnegative, with `G 0 = 1`, and its
 transform has mass at most one. -/
@@ -340,27 +374,14 @@ lemma exists_plancherel_kernel [WeilData E] [T.StarStable] {ψ : AddChar (LocPro
       Continuous G ∧ Integrable G ∧ 0 ≤ G ∧ G 0 = 1 ∧
       ∫⁻ z : LocProd T, ‖∫ v : LocProd T, G v * ψ (star v * z)‖ₑ ≤ 1 := by
   classical
-  let G : LocProd T → ℝ := (O : Subring (LocProd T)).carrier.indicator 1
-  -- Orthogonality of characters and self-duality: `G` is its own transform.
-  have h_transform (z : LocProd T) : ∫ v : LocProd T, G v * ψ (star v * z) = G z := by
-    have h_star : (∀ v ∈ O, ψ (star v * z) = 1) ↔ z ∈ O :=
-      ⟨fun h ↦ (h_dual z).1 fun r hr ↦ by simpa using h _ (IsStarStable.star_mem hr),
-        fun h v hv ↦ (h_dual z).2 h _ (IsStarStable.star_mem hv)⟩
-    calc
-      _ = ∫ v in (O : Subring (LocProd T)), ψ (star v * z) := by
-        simp [G, ← integral_indicator isCompact_O.measurableSet, indicator_apply,
-          apply_ite Complex.ofReal]
-      _ = if ∀ v ∈ O, ψ (star v * z) = 1 then 1 else 0 := by
-        simpa [real_def, volume_O] using setIntegral_char (ν := volume) (M := O.toAddSubgroup)
-          isOpen_O (χ := fun v ↦ ψ (star v * z)) (by simp [add_mul, AddChar.map_add_eq_mul])
-      _ = G z := by simp [G, h_star, indicator_apply, apply_ite Complex.ofReal]
+  let G : LocProd T → ℝ := indicator_O
   refine ⟨G, IsClopen.continuous_indicator ⟨isCompact_O.isClosed, isOpen_O⟩ continuous_one, ?_,
-    fun _ ↦ indicator_nonneg (by simp) _, by simp [G], ?_⟩
-  · simp [G, integrable_indicator_iff, isCompact_O.measurableSet, Pi.one_def, volume_O]
+    fun _ ↦ indicator_nonneg (by simp) _, by simp [G, indicator_O], ?_⟩
+  · simp [G, indicator_O, integrable_indicator_iff, isCompact_O.measurableSet, Pi.one_def, volume_O]
   · calc
       _ = ∫⁻ z : LocProd T, (O : Subring (LocProd T)).carrier.indicator 1 z := by
-        simp_rw [h_transform]
-        simp [G, indicator_apply, apply_ite eNorm, apply_ite Complex.ofReal]
+        simp_rw [G, integral_indicator_O_mul_char h_dual]
+        simp [indicator_O, indicator_apply, apply_ite eNorm, apply_ite Complex.ofReal]
       _ ≤ 1 := (lintegral_indicator_one_le _).trans_eq volume_O
 
 /-- The integers at `T` are self-dual for the character `charOnPlaces`: `a` is integral if and only

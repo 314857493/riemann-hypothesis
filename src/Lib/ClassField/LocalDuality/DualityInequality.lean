@@ -128,6 +128,27 @@ private lemma restrict_mem_pairingAnnihilator_of_holdsCorestrictions {U : OpenSu
       isClassOfInvariant_classOfInvariant.left).mp h_index)
   exact (hs.trans h_shapiro_β).symm.trans h_res
 
+/-- If a 1-cocycle `F` in `M.funModule U` agrees with `z : Z1 M.ρ` on `U` at the trivial coset,
+then `U.index • z` differs from the corestriction `(M.sum U).mapZ1 F` by a coboundary. -/
+private lemma exists_index_smul_eq_sum_sub_coboundary (U : OpenSubgroup Γ) {z : Z1 M.ρ}
+    {F : Z1 (M.funModule (U : Subgroup Γ)).ρ}
+    (h_sh : ∀ u : (U : Subgroup Γ), F.val u ⟦1⟧ = z.val u) :
+    ∃ m : M.V, U.index • z = (M.sum (U : Subgroup Γ)).mapZ1 F - M.coboundary m := by
+  -- On `U`, at the trivial coset, `F` agrees with `z`; so `F` minus the constant lift of `z` is a
+  -- coboundary, by Shapiro's lemma.
+  have h_diff (u : (U : Subgroup Γ)) : (F - (M.const _).mapZ1 z).val u ⟦1⟧ = M.ρ u 0 - 0 := by
+    simpa [sub_eq_zero, DiscreteModule.const] using h_sh u
+  obtain ⟨n, hn⟩ : ∃ n : (M.funModule U).V, ∀ g : Γ,
+      (F - (M.const _).mapZ1 z).val g = (M.funModule (U : Subgroup Γ)).ρ g n - n :=
+    shapiro_H1 U _ 0 h_diff
+  refine ⟨M.sum _ n, ?_⟩
+  ext g
+  -- Sum the equation `hn g` over the cosets.
+  have h_const : M.sum (U : Subgroup Γ) (M.const (U : Subgroup Γ) (z.val g)) =
+      M.sum (U : Subgroup Γ) fun _ ↦ z.val g := rfl
+  simpa [index_smul_eq_sum_const, ← (sum ..).isIntertwining, h_const] using
+    congrArg (fun f ↦ M.sum _ (F.val g - f)) (hn g)
+
 /-- Let `k` be local, `i · [Γ : U]` act as the identity on `M`, `b : M × N → Ωˣ` an equivariant
 pairing, and let `X`, `Y` contain the coboundaries and corestrictions of `X'`, `Y'`. If `X'`
 contains the cup product annihilator of `Y'` over `U`, then `X` contains that of `Y`. -/
@@ -155,22 +176,10 @@ lemma DiscreteModule.HoldsCorestrictions.pairingAnnihilator_le {U : OpenSubgroup
     h_ann (restrict_mem_pairingAnnihilator_of_holdsCorestrictions hY h_equivariant hz)
   -- A corestriction of it lies in `X`, and differs from `U.index • z` by a coboundary.
   obtain ⟨F, sh_F, hF : (M.sum U).mapZ1 F ∈ X⟩ := hX.exists_corestriction z' h_res_mem
-  -- On `U`, at the trivial coset, `F` agrees with `z`; so `F` minus the constant lift of `z` is a
-  -- coboundary, by Shapiro's lemma.
   have h_sh (u : (U : Subgroup Γ)) : F.val u ⟦1⟧ = z.val u :=
     congrFun (congrArg Subtype.val sh_F) u
-  have h_diff (u : (U : Subgroup Γ)) : (F - (M.const _).mapZ1 z).val u ⟦1⟧ = M.ρ u 0 - 0 := by
-    simpa [sub_eq_zero, DiscreteModule.const] using h_sh u
-  obtain ⟨n, hn⟩ : ∃ n : (M.funModule U).V, ∀ g : Γ,
-      (F - (M.const _).mapZ1 z).val g = (M.funModule (U : Subgroup Γ)).ρ g n - n :=
-    shapiro_H1 U _ 0 h_diff
-  have h_index : U.index • z = (M.sum _).mapZ1 F - M.coboundary (M.sum _ n) := by
-    ext g
-    -- Sum the equation `hn g` over the cosets.
-    have h_const : M.sum (U : Subgroup Γ) (M.const (U : Subgroup Γ) (z.val g)) =
-        M.sum (U : Subgroup Γ) fun _ ↦ z.val g := rfl
-    simpa [index_smul_eq_sum_const, ← (sum ..).isIntertwining, h_const] using
-      congrArg (fun f ↦ M.sum _ (F.val g - f)) (hn g)
+  obtain ⟨m, h_index⟩ : ∃ m : M.V, U.index • z = (M.sum _).mapZ1 F - M.coboundary m :=
+    exists_index_smul_eq_sum_sub_coboundary U h_sh
   -- Multiplication by `i` inverts multiplication by `U.index`.
   have h_inv' : z = i • U.index • z := Subtype.ext (funext fun g ↦ (h_inv _).symm)
   rw [h_inv', h_index]
@@ -212,6 +221,33 @@ lemma card_dual_cocycles_le_of_trivial [Finite M] {d : ℕ}
     _ = (l ^ (2 + d)) ^ Module.finrank (ZMod l) M := by simp [Nat.card_fun, K_card, hd, pow_add]
     _ = _ := by simp [Nat.card_congr e.equivFun.toEquiv, pow_right_comm]
 
+omit [Fact l.Prime] in
+/-- Given a trivial finite discrete `Γ`-module `M`, an additive character `j : M →+ ZMod l`, and an
+`l`-th root `a` of `x ∈ kˣ` in `Ωˣ`, the Kummer cocycle `g ↦ g • a - a` twisted by `j` defines a
+continuous 1-cocycle in `Hom(M, Ωˣ)`. -/
+private def twistedKummerCocycle [Finite M] (h_triv : M.TrivialOn ⊤) (j : M →+ ZMod l)
+    {x : Additive kˣ} {a : DiscreteUnits Ω} (ha : l • a = DiscreteUnits.ofBase Γ Ω x) :
+    Z1 M.cartierDual.ρ :=
+  have h_units_cont :
+      Continuous (uncurry fun (g : Γ) (u : (unitsModule Γ).V) ↦ (unitsModule Γ).ρ g u) :=
+    (unitsModule Γ).continuous
+  ⟨fun g ↦ .mk' (fun m ↦ (j m).val • (unitsRep g a - a)) (by
+      simp [ZMod.val_add, add_smul, ← nsmul_eq_mod_nsmul, smul_sub l, ← map_nsmul, ha,
+        DiscreteUnits.ext_iff]),
+    .congr (by
+      simp only [AddMonoidHom.mk'_apply]
+      fun_prop) (leftInverse_invFun coe_injective ∘' _),
+    by simp [ext_iff, h_triv, smul_sub]⟩
+
+/-- The cup product of `twistedKummerCocycle h_triv j ha` with a 1-cocycle `y` of `M` is minus the
+cyclic class of `j ∘ y` and `x`. -/
+private lemma evalCup_twistedKummerCocycle [Finite M] (h_triv : M.TrivialOn ⊤) (j : M →+ ZMod l)
+    {x : Additive kˣ} {a : DiscreteUnits Ω} (ha : l • a = DiscreteUnits.ofBase Γ Ω x)
+    (y : Z1 M.ρ) (ξ : Z1 (Representation.trivial ℤ Γ (ZMod l))) (hξ : ξ.val = j ∘ y.val) :
+    M.evalCup (twistedKummerCocycle h_triv j ha) y =
+      -cyclicClass unitsRep (ofZModCocycle l ξ) (DiscreteUnits.ofBase Γ Ω x) :=
+  mk_eq_neg_cyclicClass_ofZModCocycle ha ξ _ (by simp [twistedKummerCocycle, hξ, h_triv])
+
 /-- One side of the nondegeneracy of the Hilbert symbol, extended to a trivial module. Let `Γ` act
 as `Gal(Ω/k)` on an algebraically closed field `Ω` of characteristic 0, with `A ∩ k` a discrete
 valuation ring with finite residue field (`IsLocalGalois Γ k A`), and let `M` be a finite discrete
@@ -221,9 +257,6 @@ of `M` is zero if its cup product `M.evalCup x y` vanishes for every continuous 
 lemma eq_zero_of_evalCup_eq_zero_of_trivialOn [Finite M] (h_kill : ∀ m : M, l • m = 0)
     (h_triv : M.TrivialOn ⊤) {y : Z1 M.ρ} (hy : ∀ x : Z1 M.cartierDual.ρ, M.evalCup x y = 0) :
     y = 0 := by
-  have h_units_cont :
-      Continuous (uncurry fun (g : Γ) (u : (unitsModule Γ).V) ↦ (unitsModule Γ).ρ g u) :=
-    (unitsModule Γ).continuous
   -- It is enough that each coordinate `ξ = j ∘ y` in `ZMod l` vanishes, and for this
   -- (`char_eq_zero_of_cyclicClass_eq_zero`) that its symbol with each `x` in `kˣ` vanishes.
   ext g
@@ -235,17 +268,9 @@ lemma eq_zero_of_evalCup_eq_zero_of_trivialOn [Finite M] (h_kill : ∀ m : M, l 
   -- The Kummer cocycle of an `l`-th root `a` of `x`, twisted by `j`, takes values in `Hom(M, Ωˣ)`.
   obtain ⟨a, ha⟩ : ∃ a : DiscreteUnits Ω, l • a = DiscreteUnits.ofBase Γ Ω x :=
     exists_nsmul (DiscreteUnits.ofBase Γ Ω x).val (out : l ≠ 0)
-  let z : Z1 M.cartierDual.ρ :=
-    ⟨fun g ↦ .mk' (fun m ↦ (j m).val • (unitsRep g a - a)) (by
-        simp [ZMod.val_add, add_smul, ← nsmul_eq_mod_nsmul, smul_sub l, ← map_nsmul, ha,
-          DiscreteUnits.ext_iff]),
-      .congr (by
-        simp only [AddMonoidHom.mk'_apply]
-        fun_prop) (leftInverse_invFun coe_injective ∘' _),
-      by simp [ext_iff, h_triv, smul_sub]⟩
-  -- Its cup product with `y` is minus the symbol (`mk_eq_neg_cyclicClass_ofZModCocycle`).
   exact neg_eq_zero.mp
-    ((mk_eq_neg_cyclicClass_ofZModCocycle ha ξ _ (by simp [z, ξ, h_triv])).symm.trans (hy z))
+    ((evalCup_twistedKummerCocycle h_triv j ha y ξ rfl).symm.trans
+      (hy (twistedKummerCocycle h_triv j ha)))
 
 /-- Precomposition with an equivariant homomorphism `f : M₁ → M₂` of finite discrete `Γ`-modules
 induces the dual equivariant homomorphism `M₂* → M₁*` on Cartier duals. -/

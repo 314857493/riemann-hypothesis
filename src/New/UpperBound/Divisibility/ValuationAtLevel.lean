@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Data.Rat.Cast.OfScientific
+import TauCeti.NumberTheory.Padics.Complex.Basic
 public import New.UpperBound.Divisibility.SetupAtLevel
 public import New.UpperBound.Kernels.ThetaLiftGauge
 import Lib.ClassField.HeckeCharacter.AlgebraicValues
@@ -127,44 +128,23 @@ integer `δ` of `K` with `1 ≤ ‖ιₚ (δ̄ d)‖` that lies in every prime `
 prime above `N` induced by `ιₚ` and the infinite place `σ : D.Φ` of `E`. -/
 lemma exists_mem_inducedPlace_one_le_norm : ∃ δ : 𝓞 P.K, 1 ≤ ‖ιₚ (star ↑δ * P.d)‖ ∧
     ∀ σ : D.Φ, algebraMap (𝓞 P.K) (𝓞 D.E) δ ∈ (D.inducedPlace σ).asIdeal := by
-  -- Let `q` be the reduction of the integers of `K` at the prime induced by `ιₚ`.
-  -- It maps into the residue field of `E` at that prime.
-  let q : 𝓞 P.K →+* 𝓞 D.E ⧸ (D.inducedPlace 1).asIdeal := algebraMap _ _
-  have h_mem (σ : D.Φ) (x : 𝓞 P.K) :
-      algebraMap (𝓞 P.K) (𝓞 D.E) x ∈ (D.inducedPlace σ).asIdeal ↔ ‖ιₚ x‖ < 1 := by
-    change _ ∈ (placeOfEmb (ιₚ.comp (Φ σ))).asIdeal ↔ _
-    exact (mem_placeOfEmb _ _).trans
-      (congrArg (fun z : ℂ ↦ ‖ιₚ z‖ < 1) (phi_algebraMap P _ σ (x : P.K))).to_iff
-  have h_ker (x : 𝓞 P.K) : q x = 0 ↔ ‖ιₚ x‖ < 1 :=
-    Ideal.Quotient.eq_zero_iff_mem.trans (h_mem 1 x)
-  -- The residue field has prime order `N`, so the generator `betaK P.d` reduces to some `c : ℕ`.
-  have h_card : Nat.card (𝓞 D.E ⧸ (D.inducedPlace 1).asIdeal) = D.N :=
-    (Ideal.absNorm_eq_natCard _).symm.trans
-      (q_eq_of_modEq_one D.N_modEq_one (p_mem_inducedPlace ..))
-  obtain ⟨c, hc⟩ : ∃ c : ℕ, c • 1 = q (betaK P.d) := mem_multiples_of_prime_card h_card one_ne_zero
-  let δ : 𝓞 P.K := betaK P.d - c
+  -- At the split prime, choose an integer of norm N ^ h whose conjugate is a unit.
+  obtain ⟨h, α, hh, ⟨δ, rfl⟩, hpow, hunit⟩ :=
+    exists_mul_conj_eq_pow (Parameters.chiK_eq_one_of_modEq_one D.N_modEq_one)
+  have hd : ¬ D.N ∣ P.d := fun hd ↦
+    not_dvd_q₁_mul_d_of_modEq_one D.N_modEq_one (dvd_mul_of_dvd_right hd _)
+  have hd_unit : ‖(P.d : ℂ_[D.N])‖ = 1 :=
+    (Nat.Prime.coprime_iff_not_dvd (Fact.out : D.N.Prime)).2 hd |>.norm_natCast_eq_one _
   refine ⟨δ, ?_, fun σ ↦ ?_⟩
-  · -- The conjugate `1 - betaK P.d - c` reduces to `1 - 2 q (betaK P.d)`, whose square is `-d`. As
-    -- `N` does not divide `d`, neither this nor the image of `d` is zero.
-    have h_ne : q (star δ * P.d) ≠ 0 := by
-      suffices 1 - q (betaK P.d) - c ≠ 0 ∧ q P.d ≠ 0 by simpa [δ] using this
-      have hc' : (c : 𝓞 D.E ⧸ (D.inducedPlace 1).asIdeal) = q (betaK P.d) := by
-        simpa using hc
-      have h_qd : q P.d ≠ 0 := by
-        rw [map_natCast, Ne,
-          (FinPlace.charP_quotient _ (D.p_mem_inducedPlace 1)).cast_eq_zero_iff]
-        exact fun h ↦ not_dvd_q₁_mul_d_of_modEq_one D.N_modEq_one (dvd_mul_of_dvd_right h _)
-      refine ⟨fun h ↦ h_qd ?_, h_qd⟩
-      have hsq : (-q (sqrtNegDInt P.d)) ^ 2 = (1 - q (betaK P.d) - c) ^ 2 := by
-        rw [hc', sqrtNegDInt, map_sub, map_mul, map_ofNat, map_one]
-        ring
-      rw [neg_sq, map_sqrtNegDInt_sq q, ← map_natCast q P.d, h, sq, mul_zero,
-        neg_eq_zero] at hsq
-      exact hsq
-    simpa using (h_ker _).2.mt h_ne
-  · -- On `K` all the induced primes give the kernel of `q`.
-    apply (h_mem σ δ).mpr ((h_ker δ).mp ?_)
-    simp [δ, ← hc]
+  · simpa [map_mul, norm_mul, hd_unit] using hunit.ge
+  · change _ ∈ (placeOfEmb (ιₚ.comp (Φ σ))).asIdeal
+    apply (mem_placeOfEmb _ _).2
+    change ‖ιₚ (Φ σ (algebraMap P.K D.E (δ : P.K)))‖ < 1
+    rw [phi_algebraMap]
+    -- Taking norms of δ * conj δ = N ^ h gives strict inequality at each induced place.
+    have hval := congrArg (fun z : ℂ ↦ ‖ιₚ z‖) hpow
+    simp only [map_mul, norm_mul, hunit, mul_one, map_pow, map_natCast, norm_pow] at hval
+    exact hval.trans_lt (pow_lt_one₀ (norm_nonneg _) (PadicComplex.norm_p_lt_one _) hh)
 
 /-- Let `x = (x_j)` be a tuple of finite adelic matrices, and let `D.translateDatum x j` be the
 Heisenberg translate by `x_j` of the integral vacuum of the hermitian space
@@ -602,6 +582,36 @@ lemma schrodingerOpAtN_directDatum_mem_raises (ϑ : D.TameChar) (x : D.Translati
     Kernel.omega_mem_raises_iff]
   exact D.schrodingerOpAt_directDatum_mem_raises ϑ x hj
 
+/-- Rewrite the composite lift of a ramified source form `φ` by a finitely supported function `Ψ`
+supported on admissible translations as `D.restrictToY` of a scalar multiple of a direct-lift
+chain combination applied to `ψ = Up ^ (ϱ + 1) φ`, with `‖ιₚ c‖ ≤ N ^ (m f b)`. -/
+private lemma exists_compositeLift_eq_restrictToY_smul_direct {ϑ : D.Twist}
+    {Ψ : D.Translations →₀ ℂ} (hΨ : ∀ x ∈ Ψ.support, x ∈ D.admissibleTranslations ϑ.normQ)
+    {φ : D.SourceForm} (hφ_ramified : φ ∈ D.ramifiedSourceForms)
+    (h_source : (upOperator (D.formRepAtN 0) ^ (D.ϱ + 1)) φ ∈ D.SourceForm) :
+    let ψ : D.SourceForm := ⟨(upOperator (D.formRepAtN 0) ^ (D.ϱ + 1)) φ, h_source⟩
+    let direct (x : D.Translations) (j : ℕ) : (D.homX j).finitePart :=
+      D.schrodingerOpAtN ϑ j directDatum (D.translateDatum x j)
+    ∃ c : ℂ, ‖ιₚ c‖ ≤ D.N ^ (D.m * D.f * D.b) ∧
+      compositeLift ϑ Ψ φ = D.restrictToY (c • chainCombination ϑ Ψ direct D.m ψ) := by
+  intro ψ direct
+  -- All lifts become direct, at the cost of a scalar `c` and of replacing `φ` by `ψ`.
+  obtain ⟨c, hc, h_chain⟩ := D.doubleLiftChain_gluedDoubleLiftDatum_eq_smul_chain ϑ
+  have h_term (x : D.Translations) (hx : x ∈ Ψ.support) :
+      chainOfTensor ϑ φ (D.gluedVacuum x) =
+        c • chain (D.liftKernel ϑ) (direct x) (2 * (D.ϱ + 1)) ψ := by
+    rw [← h_chain (D.translateDatum x) φ hφ_ramified,
+      funext (D.vacuumProjFinPart_translateDatum ϑ (hΨ x hx)),
+      gluedVacuum, TensorChain.lift_pure]
+    dsimp only [doubleLiftChain]
+  have h_sum : chainOfTensor ϑ φ (gluedTensor Ψ) =
+      c • chainCombination ϑ Ψ direct (2 * (D.ϱ + 1)) ψ := by
+    simp +contextual only [gluedTensor, Finsupp.sum, map_sum, map_smul, LinearMap.sum_apply,
+      LinearMap.smul_apply, Finset.smul_sum, smul_comm c, h_term]
+  refine ⟨c, hc, ?_⟩
+  rw [compositeLift, h_sum]
+  exact restrictToYOfEq_apply (l := 2 * (D.ϱ + 1)) _ fun j ↦ c • chainCombination ϑ Ψ direct j ψ
+
 /-- **The prime `N`, valuation.** Let `m` be the number of lifts, `f` the number of infinite places
 of `E`, `b` the weight and `M` the principal level of the data `D`. Let `ϑ` be a twist, a character
 of `U(1)` of weight `0` whose tame part is non-trivial exactly on the finite set `ϑ.Q` of places,
@@ -618,35 +628,17 @@ lemma gaugeLe_compositeLift_at_N {ϑ : D.Twist} {Ψ : D.Translations →₀ ℂ}
     {φ : D.SourceForm} (hφ_ramified : φ ∈ D.ramifiedSourceForms)
     (hφ_integral : φ.val ∈ D.upIntegralForms) :
     GaugeLe (p := D.N) 1 (D.N ^ (2 * D.m * D.f * D.b)) (compositeLift ϑ Ψ φ) := by
-  let ψ₀ : D.FormX 0 := (upOperator (D.formRepAtN 0) ^ (D.ϱ + 1)) φ
-  obtain ⟨h_source, h_integral⟩ : ψ₀ ∈ D.SourceForm ∧ GaugeLe (D.diagPointN 0) 1 ψ₀ := hφ_integral
-  let ψ : D.SourceForm := ⟨ψ₀, h_source⟩
-  let direct (x : D.Translations) (j : ℕ) : (D.homX j).finitePart :=
-    D.schrodingerOpAtN ϑ j directDatum (D.translateDatum x j)
-  -- All lifts become direct, at the cost of a scalar `c` and of replacing `φ` by `ψ`.
-  obtain ⟨c, hc, h_chain⟩ := D.doubleLiftChain_gluedDoubleLiftDatum_eq_smul_chain ϑ
-  have h_term (x : D.Translations) (hx : x ∈ Ψ.support) :
-      chainOfTensor ϑ φ (D.gluedVacuum x) =
-        c • chain (D.liftKernel ϑ) (direct x) (2 * (D.ϱ + 1)) ψ := by
-    rw [← h_chain (D.translateDatum x) φ hφ_ramified,
-      funext (D.vacuumProjFinPart_translateDatum ϑ (hΨ.mem_admissibleTranslations hx)),
-      gluedVacuum, TensorChain.lift_pure]
-    dsimp only [doubleLiftChain]
-  have h_sum : chainOfTensor ϑ φ (gluedTensor Ψ) =
-      c • chainCombination ϑ Ψ direct (2 * (D.ϱ + 1)) ψ := by
-    simp +contextual only [gluedTensor, Finsupp.sum, map_sum, map_smul, LinearMap.sum_apply,
-      LinearMap.smul_apply, Finset.smul_sum, smul_comm c, h_term]
-  have h_compositeLift_eq :
-      compositeLift ϑ Ψ φ = D.restrictToY (c • chainCombination ϑ Ψ direct D.m ψ) := by
-    rw [compositeLift, h_sum]
-    exact restrictToYOfEq_apply (l := 2 * (D.ϱ + 1)) _ fun j ↦ c • chainCombination ϑ Ψ direct j ψ
+  have h_eq := D.exists_compositeLift_eq_restrictToY_smul_direct
+    (fun _ hx ↦ hΨ.mem_admissibleTranslations hx) hφ_ramified hφ_integral.1
+  extract_lets ψ direct at h_eq
+  obtain ⟨c, hc, h_compositeLift_eq⟩ := h_eq
   -- Each of the `m` direct lifts loses at most `f b`.
   have h_direct : GaugeLe (D.diagPointN D.m) (D.N ^ ∑ _ ∈ Finset.range D.m, D.f * D.b)
       (chainCombination ϑ Ψ direct D.m ψ) :=
     hΨ.isWeakChainDatum.gaugeLe_chain ϑ.coprime.coprime_mul_left
       (fun j ↦ D.schrodingerOpAtN ϑ j directDatum)
       (fun j _ _ a b hb ↦ D.omega_schrodingerOpAtN_directDatum ϑ j _ a ⟨b, hb⟩) D.diagPointN
-      (fun x _ _ hj ↦ D.schrodingerOpAtN_directDatum_mem_raises ϑ x hj) h_integral
+      (fun x _ _ hj ↦ D.schrodingerOpAtN_directDatum_mem_raises ϑ x hj) hφ_integral.2
   -- A bound at `D.diagPointN D.m`, which is `D.diagPoint D.m D.piNPlaces` as the `calc` writes it,
   -- gives the same bound for the restriction at `1`: the change of lattice cancels the normalising
   -- division in the restriction map.

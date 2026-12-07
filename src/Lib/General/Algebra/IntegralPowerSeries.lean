@@ -105,6 +105,8 @@ lemma mem_range_seriesToCp {f : ℂ_[p]⟦X⟧} :
       exact hf (d ())
     exact ⟨fun d ↦ ⟨f d, h_mem d⟩, rfl⟩
 
+/-- Commutes ring-homomorphism mapping with partial differentiation `pderiv i`, used in
+`derivative_seriesToCp`, `pderiv_mem_multiSeriesRing`, and `Couplings.lean`. -/
 lemma map_pderiv (Ψ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
     MvPowerSeries.map Ψ (pderiv i f) = pderiv i (MvPowerSeries.map Ψ f) :=
   (pderiv_map Ψ i f).symm
@@ -113,6 +115,7 @@ lemma map_pderiv (Ψ : R →+* S) (i : σ) (f : MvPowerSeries σ R) :
 lemma isUnit_integer_iff_norm_eq_one {c : valRingCp p} : IsUnit c ↔ ‖(c : ℂ_[p])‖ = 1 :=
   Valued.integer.isUnit_iff_norm_eq_one
 
+/-- The constant coefficient of the linear power series `linearSeries c = ∑ i, c i • X i` is `0`. -/
 @[simp]
 lemma constantCoeff_linearSeries [Fintype σ] (c : σ → R) :
     MvPowerSeries.constantCoeff (linearSeries c) = 0 := by

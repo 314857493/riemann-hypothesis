@@ -243,7 +243,8 @@ lemma IsFillingData.posSemidef_lastEntryDensity (hF : S.IsFillingData T F)
     have h_nonneg : 0 ≤ ∑ i : κ, ∑ j : κ,
         Matrix.vecMulVec (star ⇑x) ⇑x i j * F.lastEntryDensity (S.piNAt T) Z (a i) (a j) :=
       sum_lastEntryDensity_nonneg Z piNAt_mul_star (Matrix.posSemidef_vecMulVec_star_self x) a ha
-    simpa [x.sum_fintype, Matrix.vecMulVec_apply, mul_right_comm] using h_nonneg
+    simp only [Matrix.vecMulVec_apply, Pi.star_apply, mul_right_comm _ (x _)] at h_nonneg
+    simpa [x.sum_fintype] using h_nonneg
 
 /-- Let `F` be a filling datum of admissible data `S` on the unitary group over `LocProd T`, the
 product of the completions at the finite places `T`. Its modulus `g = F.levelUnit` is the component
