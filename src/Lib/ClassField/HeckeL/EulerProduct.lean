@@ -608,8 +608,13 @@ lemma hasPrimeDensity_card_degree_one (L : Type*) [Field L] [NumberField L] [Alg
   -- `K` below.
   obtain ⟨x, hx, h_sum⟩ : HasPrimeDensity (fun _ : FinPlace L ↦ c) c := hasPrimeDensity_const c
   refine ⟨x, hx, h_sum.mono fun s hs ↦ ?_⟩
-  exact (hs.tsum_fiberwise fun w : FinPlace L ↦ w.below K).congr_fun
-    (card_degree_one_term_eq_tsum_fiber L c s)
+  -- It remains to compare, for each `v`, the term of `v` with the sum over the primes above `v`.
+  have h_fiber (v : FinPlace K) :
+      ite v.q.Prime (c * {w : FinPlace L | w.below K = v ∧ w.q = v.q}.ncard) 0 * v.q ^ (-s : ℂ) =
+        ∑' w : (fun w : FinPlace L ↦ w.below K) ⁻¹' {v},
+          ite (w : FinPlace L).q.Prime c 0 * (w : FinPlace L).q ^ (-s : ℂ) :=
+    card_degree_one_term_eq_tsum_fiber L c s v
+  exact (hs.tsum_fiberwise fun w : FinPlace L ↦ w.below K).congr_fun h_fiber
 
 end New
 
