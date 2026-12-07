@@ -124,6 +124,10 @@ private lemma principalMinor_single_twoPowDiagConj_neg (u : GL n ℂ) (f : n →
     star_def, of_apply, mul_ite, mul_zero, sum_ite_eq', mem_univ, ↓reduceIte, mul_right_comm,
     ofReal_sum, ofReal_mul, ofReal_pow, ← conj_mul', ofReal_inv, ofReal_zpow, ofReal_ofNat]
 
+/-- If `x ≤ |a - b|` and `b ≤ a`, then `b ≤ a - x`. -/
+private lemma le_sub_of_le_abs_sub {x a b : ℤ} (hx : x ≤ |a - b|) (hba : b ≤ a) : b ≤ a - x :=
+  le_sub_comm.1 (by rwa [← abs_of_nonneg (sub_nonneg.2 hba)])
+
 /-- Let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever `l k < t`, where
 `l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. For each `k`, exactly one of the three
 conditions `t ≤ l k`, `l i - h < t ≤ l i` with `k = j`, and the rest of `l k < t` holds, and
@@ -135,12 +139,11 @@ private lemma prod_ite_mul_ite_mul_ite_div_eq_one {h : ℕ} {l : n → ℤ} {i j
         (if t ∈ Ioc (l i - h) (l i) ∧ k = j then 2 ^ f c else 1) *
         (if l k < t ∧ ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) then 2 ^ f c else 1) /
           2 ^ (f ⊓ fun _ : n ↦ f c) k = 1 := by
-  have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
   refine prod_eq_one fun k _ ↦ ?_
   rw [div_eq_one_iff_eq (zpow_ne_zero _ (two_ne_zero : (2 : ℝ) ≠ 0)), Pi.inf_apply]
   by_cases htl : t ≤ l k
   · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
-      ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
+      ((le_sub_of_le_abs_sub h_gap hij).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
     have hle : f k ≤ f c :=
       le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
     rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
@@ -249,9 +252,8 @@ lemma norm_principalMinor_mul_gain_le (h : ℕ) (u : GL n ℂ) (l f : n → ℤ)
     (q := q) (p := p) (r := (t ≤ l ·)) hu inf_le_right inf_le_left
     (fun k hk hle ↦ hk.1.not_ge hle)
     (fun k ↦ ⟨fun hnq ↦ (lt_or_ge (l k) t).imp (fun hlt ↦ ⟨hlt, hnq⟩) id,
-      fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦ by
-        have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
-        exact ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩)
+      fun hk hq ↦ hk.elim (·.2 hq) fun hle ↦
+        ((le_sub_of_le_abs_sub h_gap hij).trans_lt (mem_Ioc.1 hq.1).1).not_ge (hq.2 ▸ hle)⟩)
   -- `u` is unitary, so the remaining factors are products of powers of `2`; they cancel index by
   -- index, as `g` is `f` inside the minor and `f c` outside
   have cancel : ‖principalMinor (twoPowDiagConj 1 f) (t ≤ l ·)‖ *
@@ -288,8 +290,8 @@ lemma le_norm_weightMinors_twoPowDiagConj (h : ℕ) (u : GL n ℂ) (l f : n → 
   obtain ⟨a, ha⟩ := exists_min_image univ l ⟨i, mem_univ i⟩
   obtain ⟨b, hb⟩ := Finite.exists_le l
   have card_eq : h = #(Ioc (l a) b ∩ Ioc (l i - h) (l i)) := by
-    have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
-    rw [Ioc_inter_Ioc, sup_eq_right.2 ((ha.2 j (mem_univ j)).trans (le_sub_comm.1 h_lt)),
+    rw [Ioc_inter_Ioc,
+      sup_eq_right.2 ((ha.2 j (mem_univ j)).trans (le_sub_of_le_abs_sub h_gap hij)),
       inf_eq_right.2 (hb i), Int.card_Ioc, sub_sub_cancel, Int.toNat_natCast]
   have expand (v : GL n ℂ) (hv : vᴴ = v.val⁻¹) :
       ‖weightMinors l (twoPowDiagConj v f)‖ = ‖(twoPowDiagConj 1 f).det ^ l a‖ *
