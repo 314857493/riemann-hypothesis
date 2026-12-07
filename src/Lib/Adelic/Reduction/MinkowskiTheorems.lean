@@ -417,6 +417,40 @@ private lemma ideleAbs_det_mul_covolume_le :
     (ZLattice.isAddFundamentalDomain (Module.finBasis ℤ (archLattice z)) _)]
   simpa [Measure.real] using (mul_inv_le_iff₀ (by positivity [rootDiscr_pos E])).1 h_vol
 
+/-- The squared `L²` frame length of `ξ` is at most `numInfPlaces E * card n` times the squared sup
+norm of `archMap z ξ`. -/
+private lemma sq_frameLength_le_mul_sq_norm_archMap (ξ : n → E) :
+    frameLength z ξ ^ 2 ≤ (numInfPlaces E * Fintype.card n : ℝ) * ‖archMap z ξ‖ ^ 2 := by
+  rw [frameLength, PiLp.norm_sq_eq_of_L2]
+  exact (Finset.sum_le_sum fun p _ ↦ pow_le_pow_left₀ (norm_nonneg _)
+    (by simpa [archMap_apply] using
+      (norm_le_pi_norm _ p.1).trans (norm_le_pi_norm (archMap z ξ) p.2))
+    2).trans_eq (by simp [numInfPlaces, mul_assoc])
+
+open MeasureTheory in
+/-- By Minkowski's second theorem applied to the closed unit ball in `ArchSpace E n`, the product
+of the successive minima of `archLattice z` is at most `4 ^ (f * card n) * covolume (archLattice z)`
+where `f = numInfPlaces E`. -/
+private lemma prod_successiveMin_archLattice_le :
+    ∏ i, ZLattice.successiveMin (archLattice z) (.closedUnitBall _) i ≤
+      4 ^ (numInfPlaces E * Fintype.card n) * ZLattice.covolume (archLattice z) := by
+  let K : ConvexBody (ArchSpace E n) := .closedUnitBall _
+  have h_volK : 1 ≤ volume.real (K : Set (ArchSpace E n)) := by
+    simpa [K, Measure.real, ArchSpace, volume_pi, closedBall_pi _ zero_le_one,
+      NNReal.coe_real_pi] using one_le_pow₀ (one_le_pow₀ (by linarith [Real.two_le_pi]))
+  have h_two_pow : (2 : ℝ) ^ Module.finrank ℝ (ArchSpace E n) =
+      4 ^ (numInfPlaces E * Fintype.card n) := by
+    have h_rank : Module.finrank ℝ (ArchSpace E n) = 2 * (numInfPlaces E * Fintype.card n) := by
+      simp [ArchSpace, Module.finrank_pi_fintype, Complex.finrank_real_complex, numInfPlaces,
+        mul_comm, mul_assoc]
+    rw [h_rank, pow_mul]
+    norm_num
+  have h_symm : ∀ x ∈ K, -x ∈ K := fun x hx ↦ by
+    simpa [← SetLike.mem_coe, K] using hx
+  exact (le_mul_of_one_le_right (Finset.prod_nonneg fun i _ ↦ ZLattice.successiveMin_nonneg _ _ i)
+    h_volK).trans ((ZLattice.prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume
+    (archLattice z) volume h_symm).trans_eq (by rw [h_two_pow]))
+
 open MeasureTheory in
 /-- Given any tuple `y : Fin (card n) → n → E` whose sup-norm product in `ArchSpace E n` satisfies
 `(∏ j, ‖archMap z (y j)‖) ^ finrank ℚ E ≤ ∏ i, successiveMin (archLattice z) (.closedUnitBall _) i`,
@@ -429,37 +463,15 @@ private lemma ideleAbs_det_mul_prod_frameLength_le (y : Fin (Fintype.card n) →
       (2 * (numInfPlaces E * Fintype.card n) * rootDiscr E) ^
         (numInfPlaces E * Fintype.card n) := by
   -- Compare `frameLength` with the sup norm and apply Minkowski's 2nd theorem to `archLattice z`.
-  let K : ConvexBody (ArchSpace E n) := .closedUnitBall _
   set f := numInfPlaces E with hf
-  have h_l2 (ξ : n → E) : frameLength z ξ ^ 2 ≤ (f * card n : ℝ) * ‖archMap z ξ‖ ^ 2 := by
-    rw [frameLength, PiLp.norm_sq_eq_of_L2]
-    exact (Finset.sum_le_sum fun p _ ↦ pow_le_pow_left₀ (norm_nonneg _)
-      (by simpa [archMap_apply] using
-        (norm_le_pi_norm _ p.1).trans (norm_le_pi_norm (archMap z ξ) p.2))
-      2).trans_eq (by simp [f, mul_assoc])
-  have h_volK : 1 ≤ volume.real (K : Set (ArchSpace E n)) := by
-    simpa [K, Measure.real, ArchSpace, volume_pi, closedBall_pi _ zero_le_one,
-      NNReal.coe_real_pi] using one_le_pow₀ (one_le_pow₀ (by linarith [Real.two_le_pi]))
-  have h_two_pow : (2 : ℝ) ^ Module.finrank ℝ (ArchSpace E n) = 4 ^ (f * card n) := by
-    have h_rank : Module.finrank ℝ (ArchSpace E n) = 2 * (f * card n) := by
-      simp [ArchSpace, Module.finrank_pi_fintype, Complex.finrank_real_complex, f, numInfPlaces,
-        mul_comm, mul_assoc]
-    rw [h_rank, pow_mul]
-    norm_num
-  have h_symm : ∀ x ∈ K, -x ∈ K := fun x hx ↦ by
-    simpa [← SetLike.mem_coe, K] using hx
-  have h_min : ∏ i, ZLattice.successiveMin (archLattice z) K i ≤
-      4 ^ (f * card n) * ZLattice.covolume (archLattice z) :=
-    (le_mul_of_one_le_right (Finset.prod_nonneg fun i _ ↦ ZLattice.successiveMin_nonneg _ _ i)
-      h_volK).trans ((ZLattice.prod_successiveMin_mul_measureReal_le_two_pow_mul_covolume
-      (archLattice z) volume h_symm).trans_eq (by rw [h_two_pow]))
   have h_det_nonneg : 0 ≤ ideleAbs z.det := ideleAbs_pos.le
   calc ideleAbs z.det * ∏ j, frameLength z (y j) ^ (2 * f)
       ≤ ideleAbs z.det * ∏ j, ((f * card n : ℝ) * ‖archMap z (y j)‖ ^ 2) ^ f :=
         mul_le_mul_of_nonneg_left (Finset.prod_le_prod₀
           (fun _ _ ↦ pow_nonneg (norm_nonneg _) _) fun j _ ↦ by
             rw [pow_mul]
-            exact pow_le_pow_left₀ (sq_nonneg _) (h_l2 _) f) h_det_nonneg
+            exact pow_le_pow_left₀ (sq_nonneg _) (sq_frameLength_le_mul_sq_norm_archMap z (y j)) f)
+          h_det_nonneg
     _ = (f * card n : ℝ) ^ (f * card n) *
           (ideleAbs z.det * (∏ j, ‖archMap z (y j)‖) ^ (2 * f)) := by
         simp only [mul_pow, prod_mul_distrib, prod_const, card_univ, Fintype.card_fin, ← pow_mul,
@@ -468,7 +480,7 @@ private lemma ideleAbs_det_mul_prod_frameLength_le (y : Fin (Fintype.card n) →
     _ ≤ (f * card n : ℝ) ^ (f * card n) *
           (4 ^ (f * card n) * (ideleAbs z.det * ZLattice.covolume (archLattice z))) := by
         rw [hf, ← finrank_eq_two_mul_card_infinitePlace]
-        grw [h_prod, h_min]
+        grw [h_prod, prod_successiveMin_archLattice_le z]
         exact le_of_eq (by ring)
     _ ≤ (2 * (f * card n) * rootDiscr E) ^ (f * card n) := by
         grw [ideleAbs_det_mul_covolume_le]
