@@ -261,22 +261,6 @@ private noncomputable abbrev quotGram (S : Filling E 𝔰) (B : Matrix 𝔰.Bess
   Bᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B
 
 /-- In a quotient basis `(B, q)` with Gram matrix `S.quotGram B`, the classes
-`q * listPair j (S.translateByClassReps c c' γ)` of the leading isotropic frame vectors are
-orthogonal to `classOf c q u.toCols₂ * e.val`. -/
-private lemma IsOrthogonalLift.classOf_listPair_orthogonal_toCols₂ [Fintype τ] [DecidableEq τ]
-    (hu : IsOrthogonalLift j γ v u)
-    (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
-      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
-    (h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0) (e : GL τ (𝔸f E)) :
-    (q * listPair j (S.translateByClassReps c c' γ))ᴴ * S.quotGram B *
-      (classOf c q u.toCols₂ * e.val) = 0 := by
-  have h_perp_list : (listPair j γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
-    Matrix.ext fun b x ↦ congrFun₂ (congrArg toCols₂ hu.orthogonal) _ x
-  rw [← classCoord_mul_listPair, ← classOf, ← Matrix.mul_assoc,
-    gram_classOf hq h_list hu.toCols₁_mul_toCols₂, h_perp_list]
-  simp
-
-/-- In a quotient basis `(B, q)` with Gram matrix `S.quotGram B`, the classes
 `classOf c q u.toCols₂ * e.val` are orthogonal to the classes
 `q * isotropicFramePair (S.translateByClassReps c c' γ)` of all isotropic frame vectors. -/
 private lemma IsOrthogonalLift.classOf_toCols₂_orthogonal_isotropicFramePair [Fintype τ]
@@ -293,6 +277,21 @@ private lemma IsOrthogonalLift.classOf_toCols₂_orthogonal_isotropicFramePair [
     gram_classOf hq hu.toCols₁_mul_toCols₂ hu.toCols₁_mul_isotropicFramePair,
     orthogonal_symm Floors.IsHermitianUnit.conjTranspose_eq h_perp]
   simp
+
+/-- In a quotient basis `(B, q)` with Gram matrix `S.quotGram B`, the classes
+`q * listPair j (S.translateByClassReps c c' γ)` of the leading isotropic frame vectors are
+orthogonal to `classOf c q u.toCols₂ * e.val`. -/
+private lemma IsOrthogonalLift.classOf_listPair_orthogonal_toCols₂ [Fintype τ] [DecidableEq τ]
+    (hu : IsOrthogonalLift j γ v u)
+    (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
+      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
+    (e : GL τ (𝔸f E)) :
+    (q * listPair j (S.translateByClassReps c c' γ))ᴴ * S.quotGram B *
+      (classOf c q u.toCols₂ * e.val) = 0 := by
+  have hJ : (S.quotGram B)ᴴ = S.quotGram B := by
+    simp [quotGram, Floors.IsHermitianUnit.conjTranspose_eq, Matrix.mul_assoc]
+  have h := orthogonal_symm hJ (hu.classOf_toCols₂_orthogonal_isotropicFramePair (c' := c') hq e)
+  exact Matrix.ext fun b x ↦ congrFun₂ h (Sum.map Subtype.val Subtype.val b) x
 
 /-- **Jacobi's identity in the quotient.** Let the columns of `v` have the orthogonal lifts `u`, let
 `k = S.translateByClassReps c c' γ` be the finite-adelic form of `γ`, and let `B` be a basis with
@@ -347,7 +346,7 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fint
         genIndex (nᴴ * (S.quotGram B + N⁻¹ • (S.quotGram B * p * pᴴ * S.quotGram B)) * n).det *
           latticeIndex ^ 2 *
           genIndex N.val ^ card (Unit ⊕ Unit) = genIndex (finAdeleMatrix G).det :=
-    jacobi_perp_discriminant hJ₀ hF_int h_prim (hu.classOf_listPair_orthogonal_toCols₂ hq h_list e)
+    jacobi_perp_discriminant hJ₀ hF_int h_prim (hu.classOf_listPair_orthogonal_toCols₂ hq e)
       h_rank p N hG_gram (.inr hG_ne)
   constructor
   · -- The map to the complement of the two lists is an isometry for `S.linkMetric`.
