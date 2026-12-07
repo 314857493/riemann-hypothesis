@@ -458,6 +458,51 @@ open MeasureTheory NumberField Fintype Space Equiv Fock MixedModel Heisenberg Or
 
 variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
+/-- The coordinate splitting identifying `InfinitePlace E × (r ⊕ n) × n → ℂ` with the product of
+its `r`- and `n`-blocks. -/
+private noncomputable abbrev splitCoordEquiv {r : Type} [Fintype r] [DecidableEq r] {t : r → ℤˣ} :
+    (InfinitePlace E × (r ⊕ n) × n → ℂ) ≃ₜ+
+      (InfinitePlace E × r × n → ℂ) × (InfinitePlace E × n × n → ℂ) :=
+  (realCoordSum (realSigns_comp_split (E := E)
+    (homSigns_sum_target (s' := s) (signs_comp_refl : Sum.elim t s ∘ _ = _)))).equiv.symm
+
+/-- The coherent-state slice of `T : PairFock E s t →L[ℂ] ℂ` along the coordinate splitting
+`splitCoordEquiv`. -/
+private noncomputable abbrev coherentSlice {r : Type} [Fintype r] [DecidableEq r] {t : r → ℤˣ}
+    (T : PairFock E s t →L[ℂ] ℂ) (u : InfinitePlace E × (r ⊕ n) × n → ℂ) : PairFock E s s :=
+  T (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector) •
+    realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).2 Fock.vacVector
+
+omit [WeilData E] in
+/-- For a continuous linear functional `T : PairFock E s t →L[ℂ] ℂ` and a Schwartz vector
+`w : PairFock E s (Sum.elim t s)`, the coherent-state slice `u ↦ w u • coherentSlice T u` is
+integrable and its integral is a Schwartz vector in `PairFock E s s`. -/
+private lemma integrable_and_isSchwartzVector_coherentSlice {r : Type} [Fintype r] [DecidableEq r]
+    {t : r → ℤˣ} (T : PairFock E s t →L[ℂ] ℂ) {w : PairFock E s (Sum.elim t s)}
+    (hw : IsSchwartzVector w) :
+    Integrable (fun u ↦ w u • coherentSlice T u) (normalizedVolume _) ∧
+      IsSchwartzVector (∫ u, w u • coherentSlice T u ∂normalizedVolume _) := by
+  let C : ℝ := ‖T‖ * ‖(Fock.vacVector : PairFock E s t)‖
+  have h_moment (N : ℕ) (u : InfinitePlace E × (r ⊕ n) × n → ℂ) :
+      fockMoment N (coherentSlice T u) ≤
+        fockMoment N (Fock.vacVector : PairFock E s s) * ENNReal.ofReal C * (1 + ‖u‖ₑ) ^ N := by
+    have h_norm : ‖(splitCoordEquiv (s := s) (t := t) u).2‖ₑ ≤ ‖u‖ₑ :=
+      eNorm_le_iff_norm_le.2 (pi_norm_comp_le u _)
+    have h_coeff :
+        ‖T (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector)‖ₑ ≤
+          ENNReal.ofReal C := by
+      grw [← ofReal_norm, T.le_opNorm, Heisenberg.Rep.norm_map]
+    calc fockMoment N (coherentSlice T u)
+        ≤ ENNReal.ofReal C * ((1 + ‖(splitCoordEquiv (s := s) (t := t) u).2‖ₑ) ^ N *
+            fockMoment N (Fock.vacVector : PairFock E s s)) := by
+          grw [fockMoment_smul, fockMoment_realHeisenbergOp_le, h_coeff]
+      _ ≤ _ := by grw [h_norm, mul_comm, mul_rotate]
+  have h_finite (N : ℕ) :
+      ∫⁻ u, fockMoment N (w u • coherentSlice T u) ∂normalizedVolume _ ≠ ⊤ :=
+    ne_top_of_le_ne_top (by simp [ENNReal.mul_eq_top, isSchwartzVector_vacVector _, hw _])
+      (lintegral_fockMoment_smul_le (h_moment N))
+  exact isSchwartzVector_integral (by fun_prop) h_finite
+
 /-- Let `𝔠` be a tame character, `χ = 𝔠.semilocalChar` and `γ = rankTwist 𝔠.character⁻¹
 n = 𝔠.character⁻¹ υ ^ ⌊rk W / 2⌋`. Suppose that `thetaLarge`, the theta integral of `(W, W)` over
 the second `[U(W)]` with characters `γ`, `γ`, vanishes at the finite datum `χ⁻¹(det)`
@@ -480,37 +525,19 @@ lemma integral_thetaOnRealData_eq_zero (W : Space E n s) {μ : InfinitePlace E �
       (boxProd (homSigns_sum_target signs_comp_refl) f
         (namedVector W W (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt))
       (Matrix.fromRows x 0) (g, G.sum (y, l)) w ∂W.quotMeasure = 0 := by
-  -- Expand `w` into coherent states `realHeisenbergOp u vacVector`. The isomorphism `φ` splits `u`
-  -- into its coordinates for `V` and for `W`, and the state is the product of the two coherent
-  -- states. Evaluating the first factor leaves the datum `∫ w u • F u` for `(W, W)`.
+  -- Expand `w` into coherent states `realHeisenbergOp u vacVector`. The isomorphism
+  -- `splitCoordEquiv` splits `u` into its coordinates for `V` and for `W`, and the state is the
+  -- product of the two coherent states. Evaluating the first factor leaves the datum
+  -- `∫ w u • coherentSlice T u` for `(W, W)`.
   let α : AutChar E := rankTwist 𝔠.character⁻¹ n
   let f₀ : 𝒮 (W.hom W) := namedVector W W (stdColDatum 𝔠.semilocalChar 1) 𝔠.readsAt
   let T : PairFock E s t →L[ℂ] ℂ := thetaOnRealData W V α β f x (g, y)
-  let φ : (InfinitePlace E × (r ⊕ n) × n → ℂ) ≃ₜ+
-      (InfinitePlace E × r × n → ℂ) × (InfinitePlace E × n × n → ℂ) :=
-    (realCoordSum (realSigns_comp_split (E := E)
-      (homSigns_sum_target (s' := s) (signs_comp_refl : Sum.elim t s ∘ _ = _)))).equiv.symm
-  let F (u : InfinitePlace E × (r ⊕ n) × n → ℂ) : PairFock E s s :=
-    T (realHeisenbergOp (φ u).1 Fock.vacVector) • realHeisenbergOp (φ u).2 Fock.vacVector
-  let C : ℝ := ‖T‖ * ‖(Fock.vacVector : PairFock E s t)‖
-  have h_moment (N : ℕ) (u : InfinitePlace E × (r ⊕ n) × n → ℂ) : fockMoment N (F u) ≤
-      fockMoment N (Fock.vacVector : PairFock E s s) * ENNReal.ofReal C * (1 + ‖u‖ₑ) ^ N := by
-    have h_norm : ‖(φ u).2‖ₑ ≤ ‖u‖ₑ := eNorm_le_iff_norm_le.2 (pi_norm_comp_le u _)
-    have h_coeff : ‖T (realHeisenbergOp (φ u).1 Fock.vacVector)‖ₑ ≤ ENNReal.ofReal C := by
-      grw [← ofReal_norm, T.le_opNorm, Heisenberg.Rep.norm_map]
-    calc fockMoment N (F u)
-        ≤ ENNReal.ofReal C * ((1 + ‖(φ u).2‖ₑ) ^ N *
-            fockMoment N (Fock.vacVector : PairFock E s s)) := by
-          grw [fockMoment_smul, fockMoment_realHeisenbergOp_le, h_coeff]
-      _ ≤ _ := by grw [h_norm, mul_comm, mul_rotate]
-  have h_finite (N : ℕ) : ∫⁻ u, fockMoment N (w u • F u) ∂normalizedVolume _ ≠ ⊤ :=
-    ne_top_of_le_ne_top (by simp [ENNReal.mul_eq_top, isSchwartzVector_vacVector _, hw _])
-      (lintegral_fockMoment_smul_le (h_moment N))
-  obtain ⟨h_integrable, h_schwartz⟩ := isSchwartzVector_integral (by fun_prop) h_finite
+  obtain ⟨h_integrable, h_schwartz⟩ := integrable_and_isSchwartzVector_coherentSlice T hw
   have h_coherent (u : InfinitePlace E × (r ⊕ n) × n → ℂ) :
       (realHeisenbergOp u Fock.vacVector : PairFock E s (Sum.elim t s)) =
         realBoxProd (realSigns_comp_split (homSigns_sum_target signs_comp_refl))
-          (realHeisenbergOp (φ u).1 Fock.vacVector) (realHeisenbergOp (φ u).2 Fock.vacVector) := by
+          (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).1 Fock.vacVector)
+          (realHeisenbergOp (splitCoordEquiv (s := s) (t := t) u).2 Fock.vacVector) := by
     rw [realBoxProd, ← heisenbergOp_tmul, tmul_vacElem]
   -- The integral is `thetaLarge` of that datum: compare the integrands at `l`.
   rw [← h_zero _ h_schwartz g]
@@ -520,13 +547,13 @@ lemma integral_thetaOnRealData_eq_zero (W : Space E n s) {μ : InfinitePlace E �
   let L : PairFock E s s →L[ℂ] ℂ :=
     θ (W.hom W) ∘L pairWeil W W α α (g, l) ∘L (integrated (W.hom W)).flip f₀
   have h_product (u : InfinitePlace E × (r ⊕ n) × n → ℂ) :
-      S (realHeisenbergOp u Fock.vacVector) = L (F u) := by
+      S (realHeisenbergOp u Fock.vacVector) = L (coherentSlice T u) := by
     rw [h_coherent, map_smul]
     exact thetaOnRealData_boxProd_eq_mul V α β f f₀ x g y _ _ l
   calc S w = ∫ u, w u • S (realHeisenbergOp u Fock.vacVector) ∂normalizedVolume _ :=
         IsVacuum.map_eq_integral w S
-    _ = ∫ u, L (w u • F u) ∂normalizedVolume _ := by simp only [h_product, map_smul]
-    _ = L (∫ u, w u • F u ∂normalizedVolume _) := L.integral_comp_comm h_integrable
+    _ = ∫ u, L (w u • coherentSlice T u) ∂normalizedVolume _ := by simp only [h_product, map_smul]
+    _ = L (∫ u, w u • coherentSlice T u ∂normalizedVolume _) := L.integral_comp_comm h_integrable
 
 omit [WeilData E] in
 /-- The real Weil representation `realPairWeil` of a pair of unitary groups with signs `s`, `t` and
