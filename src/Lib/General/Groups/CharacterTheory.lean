@@ -279,6 +279,8 @@ lemma comp_mem_virtualChars (hf : f ∈ virtualChars S G) {H : Type*} [Group H]
   mapsTo_span (f := funLeft S ℂ p) (s := {χ | IsChar χ}) (fun _ hχ ↦ IsChar.comp hχ p) hf
 
 omit [Finite G] in
+/-- Extends conjugation invariance from characters to `S`-linear combinations in
+`virtualChars S G`, used in coset-descent and Green-character arguments. -/
 lemma isClassFunction_of_mem_virtualChars (hf : f ∈ virtualChars S G) : IsClassFunction f := by
   induction hf using span_induction with
   | mem χ hχ => exact IsChar.isClassFunction hχ
