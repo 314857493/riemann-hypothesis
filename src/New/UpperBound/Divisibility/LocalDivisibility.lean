@@ -486,7 +486,8 @@ private lemma exists_colengthDvd_gaugeLe_compositeLift_of_isExceptional {P : Par
 
 /-- The case `p = D.N` of `exists_colengthDvd_gaugeLe_compositeLift`: the source forms in
 `D.upIntegralForms` have colength dividing `D.N ^ l` with `l ≤ allowedLoss D.N * dim`, and every
-ramified source form among them satisfies the composite-lift gauge bound (with zero gain). -/
+ramified source form among them satisfies the composite-lift gauge bound, where `x₁ ≤ N` makes the
+gain zero. -/
 private lemma exists_colengthDvd_gaugeLe_compositeLift_at_N {P : Parameters} {D : Data P} {p : ℕ}
     [hp : Fact p.Prime] [PadicPlace p] (h_mem : p ∉ D.smallNonsplitPrimes) (hN : p = D.N) :
     ∃ (l : ℕ) (S : Submodule embValRing D.SourceForm),
