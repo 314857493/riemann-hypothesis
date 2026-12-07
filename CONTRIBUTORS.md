@@ -18,7 +18,7 @@ Everyone with a merged pull request in this repository, by number of merged pull
 - [tristan-hull](https://github.com/tristan-hull): [152 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Atristan-hull)
 - [DevinWatson](https://github.com/DevinWatson): [133 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ADevinWatson)
 - [mathiasbynens](https://github.com/mathiasbynens): [126 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Amathiasbynens)
-- [Grativy6](https://github.com/Grativy6): [120 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AGrativy6)
+- [Grativy6](https://github.com/Grativy6): [121 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AGrativy6)
 - [CubeJerry](https://github.com/CubeJerry): [112 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3ACubeJerry)
 - [EricHe98](https://github.com/EricHe98): [105 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3AEricHe98)
 - [kim-em](https://github.com/kim-em): [105 merged](https://github.com/leanprover-community/riemann-hypothesis/pulls?q=is%3Apr+is%3Amerged+author%3Akim-em)
