@@ -952,8 +952,13 @@ variable {n : Type} [Fintype n] [DecidableEq n]
   {ρ : GlModule n M} [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup H]
   {ϖ : USign ε →* X →L[ℂ] X} {ι : M →ₗ[ℂ] X} {B : X →L⋆[ℂ] X →L[ℂ] ℂ} {A : ℕ}
 
-/-- Barrier bound on `t ↦ c (g * expU (t • Y)) v` along the filtration of a `K`-highest vector `x`,
-proved by downward strong induction on the filtration degree `s`. -/
+/-- Exponential decay factor in the barrier bound along `t ↦ expU (t • Y)`. -/
+private noncomputable abbrev expUDecay (Y : unitaryLie (signMatrix ε)) (t : ℝ) : ℝ :=
+  exp (-exp 1 * ((card n + 1) ^ 4 * ‖Y.val‖ + 1) * t)
+
+/-- Barrier bound on `f_v t = c (g * expU (t • Y)) v` along the filtration of a `K`-highest vector
+`x`: `f_v 0 = 0` and `f_v' = f_{Y v}` keep `‖f_v t‖` below the barrier for every `m`, proved by
+downward strong induction on the filtration degree `s`. -/
 private lemma HCParam.IsKHighest.norm_coeffMap_expU_le [InnerProductSpace ℂ H] {ρ : GlModule n H}
     {ν : n → ℤ} {x : H} {D : ℝ} {gap : ℕ} [l.HasGap gap] (hx : l.IsKHighest ρ ν x)
     (h_inv : IsUnitaryCasimirGe l ρ) {c : USign ε → H →ₗ[ℂ] ℂ} (h_coef : ρ.IsCoeffMap c)
@@ -962,10 +967,9 @@ private lemma HCParam.IsKHighest.norm_coeffMap_expU_le [InnerProductSpace ℂ H]
     (m s : ℕ) :
     ∀ v ∈ ρ.filtration ε x s, ∀ t ∈ Set.Icc (0 : ℝ) 1,
       ‖c (g * expU (t • Y)) v‖ ≤
-        exp (m * -exp (-exp 1 * ((card n + 1) ^ 4 * ‖Y.val‖ + 1) * t)) *
-          (exp (R + 1 + s) * (|D| * ‖v‖ + 1)) := by
+        exp (m * -expUDecay Y t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1)) := by
   let growth : ℝ := (card n + 1) ^ 4 * ‖Y.val‖
-  let decay (t : ℝ) : ℝ := exp (-exp 1 * (growth + 1) * t)
+  let decay (t : ℝ) : ℝ := expUDecay Y t
   induction hk : m - s using Nat.strong_induction_on generalizing s with | _ k ih => ?_
   intro v hv
   obtain ⟨hYv_mem, hYv_le⟩ :=
@@ -1000,7 +1004,7 @@ private lemma HCParam.IsKHighest.norm_coeffMap_expU_le [InnerProductSpace ℂ H]
     _ < exp (m * -decay t) * (exp (R + 1 + (s + 1 : ℕ)) *
         ((growth + 1) * (m * decay t) * (|D| * ‖v‖ + 1))) := by gcongr
     _ = deriv (fun t ↦ exp (m * -decay t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1))) t := by
-        simp (disch := fun_prop) [decay, exp_add]
+        simp (disch := fun_prop) [decay, expUDecay, growth, exp_add]
         ring
 
 /-- A coefficient map that vanishes at `1` on the filtration of a `K`-highest vector vanishes on
@@ -1023,12 +1027,18 @@ theorem HCParam.IsKHighest.coeffMap_eq_zero [InnerProductSpace ℂ H] {ρ : GlMo
   suffices h_step : ∀ Y g, (∀ s, ∀ v ∈ ρ.filtration ε x s, c g v = 0) →
       ∀ s, ∀ v ∈ ρ.filtration ε x s, c (g * expU Y) v = 0 by
     simpa using h_step Y₂ _ (h_step Y₁ 1 h_one) 0 x ρ.self_mem_filtration
-  -- At `t = 1` the barriers are summable in `m`, so the constant that they bound is `0`.
-  intro Y g hg s v hv
+  intro Y g hg
+  -- `f_v t = c (g * expU (t • Y)) v` has `f_v 0 = 0` and `f_v' = f_{Y v}`. For every `m` it stays
+  -- below this barrier, by downward induction on `s`.
+  have h_bound (m s : ℕ) : ∀ v ∈ ρ.filtration ε x s, ∀ t ∈ Set.Icc (0 : ℝ) 1,
+      ‖c (g * expU (t • Y)) v‖ ≤
+        exp (m * -expUDecay Y t) * (exp (R + 1 + s) * (|D| * ‖v‖ + 1)) :=
+    HCParam.IsKHighest.norm_coeffMap_expU_le hx h_inv h_coef h_bdd hR Y hg m s
+  -- at `t = 1` the barriers are summable in `m`, so the constant that they bound is `0`
+  intro s v hv
   simpa using (summable_const_iff _).1 <|
     (Summable.mul_right _ (summable_exp_nat_mul_iff.2 (neg_lt_zero.2 (exp_pos _)))).of_norm_bounded
-      fun m ↦ HCParam.IsKHighest.norm_coeffMap_expU_le hx h_inv h_coef h_bdd hR Y hg m s v hv 1
-        (by simp)
+      fun m ↦ h_bound m s v hv 1 (by simp)
 
 /-- If `ρ` is the derivative of `ϖ` along `ι` (at `1`), then `v ↦ φ (ϖ g (ι v))` is a coefficient
 map for `ρ` (at every point of the group), for each continuous linear map `φ`. -/
