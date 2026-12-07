@@ -601,6 +601,55 @@ private lemma isNearRepresentative_doubleCoset_out {c c' : S.Classes} {γ : S.G 
   obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' γ
   exact ⟨h_eq ▸ hγ.mul_of_mem_besselU0 hu.2 hv.2, by simp⟩
 
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
+/-- The chosen representative in `T ∩ S.termsOver c s c'` of the double coset `U⁰_c γ U⁰_c'`. -/
+private noncomputable abbrev doubleCosetRep (hT : S.IsStable T) {c : S.Classes}
+    {s : S.ResidueGL} {c' : S.Classes} (γ : ↥(T ∩ S.termsOver c s c')) :
+    ↥(T ∩ S.termsOver c s c') :=
+  ⟨(DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ.val).out,
+    doubleCoset_out_mem_inter_termsOver hT γ.property⟩
+
+open scoped Classical in
+/-- For a stable set `T` of cell rank `j` (with no cell-rank-`0` terms over `(c, s, c')`) on which
+`termDiscNorm ≤ N ^ f * minorNorm j`, the sum of `amplitudeMajorant .cut c c'` over the fibre of
+`doubleCosetRep hT` above `δ ∈ T ∩ S.termsOver c s c'` is at most
+`ENNReal.ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' δ))` when `δ` is a near
+representative and `0` otherwise. -/
+private lemma tsum_amplitudeMajorant_fibre_le (hT : S.IsStable T) {j : Fin (𝔰.ϱ + 2)}
+    (h_cell : ∀ γ ∈ T, S.HasCellRank j γ)
+    (h_disc_le : ∀ γ ∈ T, S.termDiscNorm γ ≤ S.N ^ numInfPlaces E * S.minorNorm j γ)
+    {c : S.Classes} {s : S.ResidueGL} {c' : S.Classes}
+    (h_not_rank_zero : ∀ γ ∈ T ∩ S.termsOver c s c', ¬S.HasCellRank 0 γ)
+    (δ : ↥(T ∩ S.termsOver c s c')) :
+    ∑' γ : doubleCosetRep hT ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ ≤
+      if S.IsNearRepresentative c c' δ then
+        ENNReal.ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' δ))
+      else 0 := by
+  by_cases h_zero : ∑' γ : doubleCosetRep hT ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ = 0
+  · simp [h_zero]
+  -- If the sum is nonzero, some `γ` in the orbit has a nonzero amplitude majorant, so it is near.
+  obtain ⟨⟨γ, rfl⟩, hγ⟩ := CompleteLattice.summable.tsum_ne_zero_iff.1 h_zero
+  have h_nearRep : S.IsNearRepresentative c c' (doubleCosetRep hT γ) :=
+    isNearRepresentative_doubleCoset_out (isNear_of_amplitudeMajorant_ne_zero hγ)
+  obtain ⟨hδT, hδ_over⟩ := (doubleCosetRep hT γ).property
+  have hj : j ≠ 0 := fun hj ↦ h_not_rank_zero γ γ.2 (by simpa [hj] using h_cell γ γ.2.1)
+  have fibre_sub : Subtype.val '' (doubleCosetRep hT ⁻¹' {doubleCosetRep hT γ}) ⊆
+      doubleCoset (doubleCosetRep hT γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c') := by
+    rintro _ ⟨x, hx, rfl⟩
+    have hx' : (doubleCosetRep hT γ : S.G E) =
+        (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') x.val).out :=
+      congrArg Subtype.val hx.symm
+    obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' x.val
+    rw [hx', h_eq, doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨u, hu, v, hv, rfl⟩)]
+    exact mem_doubleCoset_self ..
+  rw [ite_eq_left h_nearRep]
+  calc
+    _ ≤ ∑' x : doubleCoset (doubleCosetRep hT γ : S.G E)
+          (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
+        S.amplitudeMajorant .cut c c' x :=
+      (tsum_image _ Subtype.val_injective.injOn).symm.trans_le (tsum_mono_subtype _ fibre_sub)
+    _ ≤ _ := tsum_amplitudeMajorant_orbit_le hδ_over (h_cell _ hδT) hj (h_disc_le _ hδT)
+
 open scoped Classical in
 /-- The bound for a block by Schur's test. Write `D_l(γ)` for the leading minors of the matrix of
 products of the frame with its image under `γ`, and `f` for the number of infinite places. Let `T`
@@ -625,36 +674,12 @@ lemma enorm_amplitudeSum_le_of_termDiscNorm_le (hT : S.IsStable T) {j : Fin (�
   -- Sum the absolute amplitudes orbit by orbit.
   set X : Set (S.G E) := T ∩ S.termsOver c s c'
   -- `rep γ` is the chosen element of the orbit of `γ`.
-  let rep (γ : X) : X :=
-    ⟨(DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ.val).out,
-      doubleCoset_out_mem_inter_termsOver hT γ.property⟩
+  let rep : X → X := doubleCosetRep hT
   have fibre_le (δ : X) : ∑' γ : rep ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ ≤
       if S.IsNearRepresentative c c' δ then
         ENNReal.ofReal (S.unipotentCovolume * S.orbitBound j (S.maxGauge j c c' δ))
-      else 0 := by
-    by_cases h_zero : ∑' γ : rep ⁻¹' {δ}, S.amplitudeMajorant .cut c c' γ = 0
-    · simp [h_zero]
-    -- If the sum is nonzero, some `γ` in the orbit has a nonzero amplitude majorant, so it is near.
-    obtain ⟨⟨γ, rfl⟩, hγ⟩ := CompleteLattice.summable.tsum_ne_zero_iff.1 h_zero
-    have h_nearRep : S.IsNearRepresentative c c' (rep γ) :=
-      isNearRepresentative_doubleCoset_out (isNear_of_amplitudeMajorant_ne_zero hγ)
-    obtain ⟨hδT, hδ_over⟩ := (rep γ).property
-    have hj : j ≠ 0 := fun hj ↦ h_not_rank_zero γ γ.2 (by simpa [hj] using h_cell γ γ.2.1)
-    have fibre_sub : Subtype.val '' (rep ⁻¹' {rep γ}) ⊆
-        doubleCoset (rep γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c') := by
-      rintro _ ⟨x, hx, rfl⟩
-      have hx' : (rep γ : S.G E) =
-          (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') x.val).out :=
-        congrArg Subtype.val hx.symm
-      obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' x.val
-      rw [hx', h_eq, doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨u, hu, v, hv, rfl⟩)]
-      exact mem_doubleCoset_self ..
-    rw [ite_eq_left h_nearRep]
-    calc
-      _ ≤ ∑' x : doubleCoset (rep γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
-          S.amplitudeMajorant .cut c c' x :=
-        (tsum_image _ Subtype.val_injective.injOn).symm.trans_le (tsum_mono_subtype _ fibre_sub)
-      _ ≤ _ := tsum_amplitudeMajorant_orbit_le hδ_over (h_cell _ hδT) hj (h_disc_le _ hδT)
+      else 0 :=
+    tsum_amplitudeMajorant_fibre_le hT h_cell h_disc_le h_not_rank_zero δ
   calc
     _ ≤ ∑' γ : X, S.amplitudeMajorant .cut c c' γ :=
       eNorm_tsum_le_tsum_eNorm.trans (tsum_le_tsum fun _ ↦ enorm_amplitude_le ..)
