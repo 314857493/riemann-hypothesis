@@ -805,6 +805,35 @@ private lemma smear_bumpDeriv_eq_integratedRep_oscRows_swap (hp : OscillatorPair
   rw [eq_unitaryLiePart_add_I_smul ε' Y]
   simp [map_add, hZ, -smear_apply]
 
+/-- By integration by parts against the highest-weight generator `(-l).dsGenerator` of
+`(-l).DsModule`, `π(e_λ)` kills the compact lowering operators `E b a` (with `ε a = ε b` and
+`l b < l a`) and the shifted diagonal operators `E a a - Λ a` on every polynomial `P`, where
+`Λ = l.lowestKType`. -/
+private lemma integratedRep_oscRows_compact_eq_zero (hp : OscillatorPair T π π') [Nonempty R]
+    (hΦ : IsJointHarmonic T l l' Φ) :
+    (∀ a b : R, ε a = ε b → l b < l a → ∀ P : MvPolynomial I ℂ,
+      integratedRep π l.dsKernel (polyVector η (T.oscRows.E b a P)) = 0) ∧
+    (∀ (a : R) (P : MvPolynomial I ℂ),
+      integratedRep π l.dsKernel (polyVector η (T.oscRows.E a a P - (l.lowestKType a : ℂ) • P)) =
+        0) := by
+  -- Integration by parts: `π(e_λ) = A ψ` for the generator `ψ = (-l).dsGenerator`, and
+  -- `A f (Y v) = -A (Y f) v`. The generator is highest of weight `(-l).lowestKType` for `-l`.
+  obtain ⟨A, hA, hA_parts⟩ :
+      ∃ A : (-l).DsModule →ₗ[ℂ] fockSpace η →L[ℂ] fockSpace η,
+        integratedRep π l.dsKernel = A (-l).dsGenerator ∧
+        ∀ (Y : Matrix R R ℂ) (f : (-l).DsModule) (v : MvPolynomial I ℂ),
+          A f (polyVector η (T.oscRows Y v)) = -A ((-l).dsAction Y f) (polyVector η v) :=
+    exists_integration_by_parts (hΦ.hasLargeGap le_rfl) hp.unitary_rep hp.derives
+  obtain ⟨hweight, hkill⟩ :
+      (-l).IsKHighest (-l).dsAction (-l).lowestKType (-l).dsGenerator :=
+    isKHighest_dsGenerator hΦ.hasGap_row.neg
+  refine ⟨fun a b hab hl P ↦ ?_, fun a P ↦ ?_⟩
+  · -- By parts, the compact lowering operators of `l` move onto `ψ`, which they kill.
+    simp [hA, hA_parts, hkill b a hab.symm (by simpa using hl)]
+  · -- By parts, `E a a` moves onto `ψ`, which has weight `-Λ`.
+    have h_gap : l.HasGap _ := hΦ.hasGap_row
+    simp [hA, hA_parts, hweight]
+
 /-- Let `π`, `π'` be an oscillator pair for `T`: commuting representations of `U(ε)` and `U(ε')` on
 one Fock space, acting on the rows and columns. Let `R`, `C` be nonempty. Let `Φ` be a joint
 harmonic: `l`, `l'` match, and `Φ ≠ 0` is `K`-highest of the lowest `K`-type weights and termwise
@@ -826,17 +855,7 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
   have hrep : IsUnitaryRep (Fintype.card I) π' fockInner := hp.column_rep.unitary_rep
   let proj : MvPolynomial I ℂ →ₗ[ℂ] fockSpace η :=
     (integratedRep π l.dsKernel).toLinearMap ∘ₗ polyVector η
-  -- Integration by parts: `π(e_λ) = A ψ` for the generator `ψ = (-l).dsGenerator`, and
-  -- `A f (Y v) = -A (Y f) v`. The generator is highest of weight `(-l).lowestKType` for `-l`.
-  obtain ⟨A, hA, hA_parts⟩ :
-      ∃ A : (-l).DsModule →ₗ[ℂ] fockSpace η →L[ℂ] fockSpace η,
-        integratedRep π l.dsKernel = A (-l).dsGenerator ∧
-        ∀ (Y : Matrix R R ℂ) (f : (-l).DsModule) (v : MvPolynomial I ℂ),
-          A f (polyVector η (T.oscRows Y v)) = -A ((-l).dsAction Y f) (polyVector η v) :=
-    exists_integration_by_parts (hΦ.hasLargeGap le_rfl) hp.unitary_rep hp.derives
-  obtain ⟨hweight, hkill⟩ :
-      (-l).IsKHighest (-l).dsAction (-l).lowestKType (-l).dsGenerator :=
-    isKHighest_dsGenerator hΦ.hasGap_row.neg
+  obtain ⟨h_lower, h_diag⟩ := hp.integratedRep_oscRows_compact_eq_zero hΦ
   let smearΦ : Bumps ε' →ₗ[ℂ] fockSpace η :=
     .proj 1 ∘ₗ smear (fun g : USign ε' ↦ π' g (proj Φ)) (hrep.continuous (proj Φ))
   have h_smear (α : Bumps ε') :
@@ -861,16 +880,13 @@ theorem exists_bump_integratedRep_eq (hp : OscillatorPair T π π') [Nonempty R]
     intro ν Q hQ hν Y
     have h_zero : proj (T.oscRows Y Q) = 0 := hp.integratedRep_oscRows_eq_zero hΦ hQ hν Y
     exact ⟨0, by simp [h_zero]⟩
-  · -- By parts, the compact lowering operators of `l` move onto `ψ`, which they kill.
+  · -- By parts, the compact lowering operators of `l` are killed by `π(e_λ)`.
     intro a b hab hl P
-    have h_zero : proj (T.oscRows.E b a P) = 0 := by
-      simp [proj, hA, hA_parts, hkill b a hab.symm (by simpa using hl)]
+    have h_zero : proj (T.oscRows.E b a P) = 0 := h_lower a b hab hl P
     exact ⟨0, by simp [h_zero]⟩
-  · -- By parts, `E a a` moves onto `ψ`, which has weight `-Λ`.
+  · -- By parts, `E a a - Λ a` is killed by `π(e_λ)`.
     intro a P
-    have h_gap : l.HasGap _ := hΦ.hasGap_row
-    have h_zero : proj (T.oscRows.E a a P - (l.lowestKType a : ℂ) • P) = 0 := by
-      simp [proj, hA, hA_parts, hweight]
+    have h_zero : proj (T.oscRows.E a a P - (l.lowestKType a : ℂ) • P) = 0 := h_diag a P
     exact ⟨0, by simp [h_zero]⟩
 
 end New.OscillatorPair
