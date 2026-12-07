@@ -180,11 +180,12 @@ lemma enorm_psi_mul (x : A) (z : ℂ) : ‖P.ψ x * z‖ₑ = ‖z‖ₑ := by
 
 /-- Plancherel's inequality in the second of two variables: the partial Fourier transform multiplies
 square norms by at most (c / |ξ|)^(card ι), where c = `kernelBound` and |·| = `modulus`. -/
-lemma lintegral_lintegral_fourier_le [DecidableEq ι] {Y : Type} [MeasurableSpace Y] {μ : Measure Y}
+lemma lintegral_lintegral_fourier_le {Y : Type} [MeasurableSpace Y] {μ : Measure Y}
     [SFinite μ] (ξ : Aˣ) {g : Y × (ι → A) → ℂ} (hg_meas : Measurable g)
     (hg_int : Integrable g (μ.prod volume)) :
     ∫⁻ w' : ι → A, ∫⁻ y : Y, ‖∫ w : ι → A, P.ψ (ξ * star w' ⬝ᵥ w) * g (y, w)‖ₑ ^ 2 ∂μ ≤
       (P.kernelBound / P.modulus ξ) ^ card ι * ∫⁻ q : Y × (ι → A), ‖g q‖ₑ ^ 2 ∂μ.prod volume := by
+  classical
   have h_meas : Measurable fun q : (ι → A) × Y ↦
       ‖∫ w : ι → A, P.ψ (ξ * star q.1 ⬝ᵥ w) * g (q.2, w)‖ₑ ^ 2 :=
     (StronglyMeasurable.integral_prod_right
