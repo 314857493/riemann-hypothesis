@@ -96,12 +96,10 @@ private lemma exists_gram_eq_signMatrix_and_conj_diagonal {B g : Matrix n n ℂ}
       hc, signMatrix, diagonal_eq_diagonal_iff, s]
     intro i
     field [hc_ne]
-  · simp only [_root_.mul_inv_rev, ← map_inv, Units.val_mul, coe_diagGL, Pi.inv_apply,
-      Units.val_inv_eq_inv_val, Units.val_mk0, inv_div, coe_units_inv, mul_assoc,
-      ← mul_assoc g, ← hk, diagonal_mul_diagonal, inv_mul_cancel_left_of_invertible,
-      diagonal_eq_diagonal_iff, s]
-    intro i
-    field [hc_ne]
+  · -- Rescaling the eigenbasis by a diagonal matrix preserves the eigenvalues.
+    rw [mul_assoc, (k * s).inv_mul_eq_iff_eq_mul]
+    simp only [Units.val_mul, ← mul_assoc g, ← hk, mul_assoc]
+    exact congrArg (k.val * ·) (Matrix.commute_diagonal _ _).eq
 
 section EllipticSimilitude
 
