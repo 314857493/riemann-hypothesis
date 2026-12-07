@@ -696,7 +696,7 @@ nonzero `j`-th leading minor, the same shared vectors `S.sharedVectors j`, and f
 `X * adjugateCastSucc Y * P = Y.det • X`, where `Y = paddedLeading j Z` and
 `P = isotropicRows Z`. -/
 private lemma skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff
-    [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape} {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)}
+    {𝔰 : Shape} {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)}
     {γ γ' : S.G E} (hZ : S.frameProducts γ' = S.frameProducts γ)
     (h_minor : leadingMinor (S.frameProducts γ) j ≠ 0)
     (h_shared : S.sharedVectors j γ' = S.sharedVectors j γ)
