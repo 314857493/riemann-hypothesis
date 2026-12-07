@@ -220,6 +220,8 @@ def mapThenComp {K : AbFunctor C'} (u : TotalH (Φ F) K) : TotalH N F →+ Total
 
 variable {Φ Ψ} {x : TotalH M N} (r : R) (y : TotalH N F)
 
+/-- Associativity of the Yoneda product on `TotalH`, reduced by biadditivity to
+homogeneous `Ext` classes. -/
 lemma comp_assoc (y : TotalH N F) (z : TotalH F G) : comp (comp x y) z = comp x (comp y z) := by
   -- Both sides are additive in each variable, so reduce to homogeneous classes.
   induction z using DirectSum.induction_on with
@@ -251,6 +253,8 @@ lemma map_of (x : H N F a) :
 
 lemma map_homClass : map Φ (homClass f) = homClass (Φ.map f) := by simp [mapExactFunctor_mk₀]
 
+/-- Compatibility of an exact functor `Φ` with Yoneda composition on `TotalH`,
+reduced by additivity to homogeneous `Ext` classes. -/
 lemma map_comp : map Φ (comp x y) = comp (map Φ x) (map Φ y) := by
   -- Both sides are additive in `x` and `y`, so reduce to homogeneous classes.
   induction x using DirectSum.induction_on with
