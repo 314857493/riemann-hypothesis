@@ -51,16 +51,11 @@ private abbrev normAddVal (ℓ : ℕ) [ThePrime ℓ] : AddValuation (PadicAlgCl 
 /-- `intQpBar ℓ` agrees with the valuation subring of `normAddVal ℓ`. -/
 private def intQpBarEquivValuationSubring (ℓ : ℕ) [ThePrime ℓ] :
     intQpBar ℓ ≃+* (normAddVal ℓ).toValuation.valuationSubring :=
-  have hmem : ∀ z : PadicAlgCl ℓ,
-      z ∈ (normAddVal ℓ).toValuation.valuationSubring ↔ ‖z‖ ≤ 1 := fun z ↦ by
-    rw [(normAddVal ℓ).mem_toValuation_valuationSubring_iff, ← WithTop.coe_zero,
-      AddValuation.coe_le_ofNorm_iff (one_lt_prime_cast ℓ), neg_zero, Real.rpow_zero]
-  { toFun := fun z ↦ ⟨z.val, (hmem z.val).2 z.prop⟩
-    invFun := fun z ↦ ⟨z.val, (hmem z.val).1 z.prop⟩
-    left_inv := fun _ ↦ rfl
-    right_inv := fun _ ↦ rfl
-    map_mul' := fun _ _ ↦ rfl
-    map_add' := fun _ _ ↦ rfl }
+  RingEquiv.subringCongr (s := (intQpBar ℓ).toSubring)
+    (t := (normAddVal ℓ).toValuation.valuationSubring.toSubring) (Subring.ext fun z ↦ by
+      change ‖z‖ ≤ 1 ↔ z ∈ (normAddVal ℓ).toValuation.valuationSubring
+      rw [(normAddVal ℓ).mem_toValuation_valuationSubring_iff, ← WithTop.coe_zero,
+        AddValuation.coe_le_ofNorm_iff (one_lt_prime_cast ℓ), neg_zero, Real.rpow_zero])
 
 /-- The order-preserving additive map `ℝ≥0∞ →+ WithTop ℝ` sending `⊤` to `⊤` and finite values to
 their real coercions. -/
