@@ -137,24 +137,19 @@ private lemma prod_ite_mul_ite_mul_ite_div_eq_one {h : ℕ} {l : n → ℤ} {i j
           2 ^ (f ⊓ fun _ : n ↦ f c) k = 1 := by
   have h_lt : (h : ℤ) ≤ l i - l j := by rwa [← abs_of_nonneg (sub_nonneg.2 hij)]
   refine prod_eq_one fun k _ ↦ ?_
-  have h2 : (2 : ℝ) ≠ 0 := two_ne_zero
+  rw [div_eq_one_iff_eq (zpow_ne_zero _ (two_ne_zero : (2 : ℝ) ≠ 0)), Pi.inf_apply]
   by_cases htl : t ≤ l k
   · have hqk : ¬(t ∈ Ioc (l i - h) (l i) ∧ k = j) := fun ⟨ht, hk⟩ ↦
       ((le_sub_comm.1 h_lt).trans_lt (mem_Ioc.1 ht).1).not_ge (hk ▸ htl)
     have hle : f k ≤ f c :=
       le_of_add_le_of_nonneg_left (hf k (hct.trans_le htl)) (abs_nonneg m)
     rw [ite_eq_left htl, ite_eq_right hqk, ite_eq_right (fun hp ↦ hp.1.not_ge htl),
-      mul_one, mul_one, Pi.inf_apply, inf_of_le_left hle,
-      div_self (zpow_ne_zero _ h2)]
+      mul_one, mul_one, inf_of_le_left hle]
   · have hlt : l k < t := not_le.1 htl
     have hfc : f c ≤ f k := hmin k hlt
-    by_cases hqk : t ∈ Ioc (l i - h) (l i) ∧ k = j
-    · rw [ite_eq_right htl, ite_eq_left hqk, ite_eq_right (fun hp ↦ hp.2 hqk),
-        one_mul, mul_one, Pi.inf_apply, inf_of_le_right hfc,
-        div_self (zpow_ne_zero _ h2)]
-    · rw [ite_eq_right htl, ite_eq_right hqk, ite_eq_left ⟨hlt, hqk⟩,
-        one_mul, one_mul, Pi.inf_apply, inf_of_le_right hfc,
-        div_self (zpow_ne_zero _ h2)]
+    -- The two remaining conditions are complementary and have the same weight.
+    simp only [ite_eq_right htl, one_mul, hlt, true_and, ite_not, ite_mul_ite, mul_one,
+      ite_self, inf_of_le_right hfc]
 
 /-- Let `u` be unitary, let `f k + |m| ≤ f c` whenever `l c < l k`, let `f c ≤ f k` whenever
 `l k < t`, where `l c < t`, and let `h ≤ |l i - l j|` with `l j ≤ l i`. Then the minor of
