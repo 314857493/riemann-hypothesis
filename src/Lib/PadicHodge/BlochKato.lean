@@ -1078,26 +1078,20 @@ private lemma coe_pow_mul_add_eq_smul {g : Gp p} {t : ℤ_[p]} {n : ℕ} {x : Ai
     {r : ℚ_[p]} (hr : (r : Bmax) = p ^ n * y - x)
     (hy : algebraMap ℤ_[p] Bmax t + y = g • y) :
     ↑(p ^ n * t) + x = g • x := by
-  refine (algebraMap.coe_inj ..).1 (injective_BPlus_Bmax ?_)
+  have h_inj : Function.Injective (algebraMap Ainf Bmax) := by
+    rw [IsScalarTower.algebraMap_eq Ainf BPlus Bmax]
+    exact injective_BPlus_Bmax.comp (FaithfulSMul.algebraMap_injective Ainf BPlus)
+  apply h_inj
   have h_r_fixed : g • (p ^ n * y - x : Bmax) = p ^ n * y - x := by
     rw [← hr, smul_algebraMap]
   have hp_fix : g • ((p : Bmax) ^ n) = (p : Bmax) ^ n := by
     rw [← map_natCast (algebraMap ℚ_[p] Bmax), ← map_pow, smul_algebraMap]
   rw [smul_sub, smul_mul', hp_fix, ← hy, mul_add] at h_r_fixed
   have h_eq : p ^ n * algebraMap ℤ_[p] Bmax t + (x : Bmax) = g • (x : Bmax) := by
-    rw [add_sub_right_comm, add_comm] at h_r_fixed
-    exact eq_of_sub_eq_zero (by
-      rw [← sub_eq_zero] at h_r_fixed
-      convert h_r_fixed using 1
-      abel)
-  change algebraMap BPlus Bmax (algebraMap Ainf BPlus (↑(p ^ n * t) + x)) =
-    algebraMap BPlus Bmax (algebraMap Ainf BPlus (g • x))
-  have h_sx : algebraMap Ainf Bmax (g • x) = g • algebraMap Ainf Bmax x :=
-    (smul_algebraMap_eq_algebraMap_smul g x).symm
-  rw [← IsScalarTower.algebraMap_apply Ainf BPlus Bmax,
-    ← IsScalarTower.algebraMap_apply Ainf BPlus Bmax, _root_.map_add,
-    ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
-  exact h_eq
+    linear_combination (norm := abel) h_r_fixed
+  rw [_root_.map_add, ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow,
+    map_natCast]
+  exact h_eq.trans (smul_algebraMap_eq_algebraMap_smul g x)
 
 /-- If `y : Bmax` satisfies `algebraMap ℤ_[p] Bmax (c g) + y = toGp g • y` for all `g : Γ`, then
 `c s = 0` for every `s : Γ` whose image `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`). -/
