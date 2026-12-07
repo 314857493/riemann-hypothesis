@@ -214,7 +214,7 @@ lemma New.Lift.uniform_period_bound {p : ℕ} [ThePrime p] (Γ : Type) [Group Γ
     -- `using!`: the coercions from `ℤ_p` and `Amax` to `Bmax` agree with the composite maps only
     -- after unfolding
     have U_inv : (repMatrix ρ e g).map (↑) * act (1, toGp g) U = U :=
-      map_injective injective_BPlus_Bmax (by simpa [← hUM, comp_def] using! M_inv g)
+      Lift.Chart.matrixIncl_injective (by simpa [← hUM, comp_def] using! M_inv g)
     have incl_gal (X : Matrix ι ι Amax) :
         incl (X.map fun x ↦ toGp g • x) = act (1, toGp g) (incl X) :=
       ext fun _ _ ↦ (smul_algebraMap_eq_algebraMap_smul (A := Amax) (toGp g) _).symm
