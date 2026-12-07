@@ -693,6 +693,32 @@ private lemma ae_exists_measurableSet_isUnit_circleScalar_mul_add_one [Measurabl
   filter_upwards [h_swap] with t ht
   exact ((ae_restrict_mem hA).and (ae_of_ae_map hΦ_meas ht)).exists_measurable_mem
 
+/-- The Cayley-chart pull-back `p ↦ cayleyChartInv (c * Φ p)` of a rotated map into `U J`. -/
+private noncomputable abbrev rotatedCayleyInv (c : U J) (Φ : V → U J) (p : V) : Matrix n n ℝ :=
+  cayleyChartInv (c * Φ p)
+
+/-- At a point `p` where `c * Φ p + 1` is invertible and `Φ` is differentiable into `U J`,
+the Jacobian `|(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det|` factors as the Jacobian of
+`rotatedCayleyInv c Φ` times `cayleyDensity J (rotatedCayleyInv c Φ p)`. -/
+private lemma abs_det_logDerivU_eq_mul_cayleyDensity [FiniteDimensional ℝ V]
+    (e : V ≃ₗ[ℝ] Matrix n n ℝ) {c : U J} {Φ : V → U J} {p : V}
+    (hΦ_diff : DifferentiableAtU Φ p)
+    (h_unit : IsUnit ((c : Matrix n n ℂ) * (Φ p : Matrix n n ℂ) + 1))
+    (h_diff : DifferentiableAt ℝ (rotatedCayleyInv c Φ) p)
+    (h_denom : (cayleyDenom J (rotatedCayleyInv c Φ p)).det ≠ 0) :
+    |(e.symm ∘ₗ skewCoords ∘ₗ logDerivU Φ p).det| =
+      |(e.symm ∘ₗ (fderiv ℝ (rotatedCayleyInv c Φ) p).toLinearMap).det| *
+        cayleyDensity J (rotatedCayleyInv c Φ p) := by
+  -- near `p` we have `Φ = c⁻¹ * cayleyChart J ∘ rotatedCayleyInv c Φ`, so `cayleyChart_jacobian`
+  -- computes the Jacobian
+  have h_near : ∀ᶠ q in nhds p, (Φ q : Matrix n n ℂ) =
+      (c : GL n ℂ)⁻¹ * cayleyChart J (rotatedCayleyInv c Φ q) * (1 : GL n ℂ) := by
+    filter_upwards [((hΦ_diff.const_mul _).add_const _).continuousAt
+      (Units.nhds h_unit.unit)] with q (hq : IsUnit _)
+    simp [rotatedCayleyInv, cayleyChart_cayleyChartInv (c * Φ q) hq]
+  exact (cayleyChart_jacobian (c : GL n ℂ)⁻¹ 1 1 (by simp) e h_diff.hasFDerivAt
+    h_denom h_near).2
+
 /-- Change of variables for a parametrisation of part of U(J), J a hermitian involution. Let e be a
 measure preserving linear isomorphism from V to the real n×n matrices, A ⊆ V measurable and Φ :
 V → U(J) injective on A and differentiable at each p ∈ A. Let w p be the Jacobian of Φ at p ∈ A: the
@@ -717,7 +743,7 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
   set c : U J := circleScalar t
   obtain ⟨O, hO_ae, hO_meas, hO⟩ := ht
   obtain ⟨hO_sub, hO_unit⟩ := forall₂_and.1 hO
-  let Ψ (p : V) : Matrix n n ℝ := cayleyChartInv (c * Φ p)
+  let Ψ : V → Matrix n n ℝ := rotatedCayleyInv c Φ
   have h_chart (p : V) (hp : p ∈ O) :
       (cayleyDenom J (Ψ p)).det ≠ 0 ∧ cayleyChart J (Ψ p) = c * Φ p :=
     cayleyChart_cayleyChartInv _ (hO_unit p hp)
@@ -726,14 +752,9 @@ theorem Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V
   -- near `p ∈ O` we have `Φ = c⁻¹ * cayleyChart J ∘ Ψ`, so `cayleyChart_jacobian` computes `w p`
   have h_jac (p : V) (hp : p ∈ O) :
       w p = |(e.symm ∘ₗ (fderiv ℝ Ψ p).toLinearMap).det| * cayleyDensity J (Ψ p) := by
-    have h_near : ∀ᶠ q in nhds p, (Φ q : Matrix n n ℂ) =
-        (c : GL n ℂ)⁻¹ * cayleyChart J (Ψ q) * (1 : GL n ℂ) := by
-      filter_upwards [(((hΦ_diff p (hO_sub p hp)).const_mul _).add_const _).continuousAt
-        (Units.nhds (hO_unit p hp).unit)] with q (hq : IsUnit _)
-      simp [Ψ, cayleyChart_cayleyChartInv (c * Φ q) hq]
     rw [← hw p (hO_sub p hp)]
-    exact (cayleyChart_jacobian (c : GL n ℂ)⁻¹ 1 1 (by simp) e (h_diff p hp).hasFDerivAt
-      (h_chart p hp).1 h_near).2
+    exact abs_det_logDerivU_eq_mul_cayleyDensity e (hΦ_diff p (hO_sub p hp)) (hO_unit p hp)
+      (h_diff p hp) (h_chart p hp).1
   let F (y : Matrix n n ℝ) : ENNReal :=
     ENNReal.ofReal (cayleyDensity J y / volU (card n)) * f (cayleyChart J y)
   let e' : Matrix n n ℝ ≃L[ℝ] V := e.symm.toContinuousLinearEquiv
