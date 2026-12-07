@@ -440,6 +440,68 @@ lemma integral_weightMinors_inv_mul_mul_weightMinors (hg : l.HasGap h) (a : Matr
     mul_one] using
     h_hol.integral_mul_conj_weightMinors hg.injective dom h_hol.continuous
 
+/-- The double-integral kernel on `U(n) × U(n)` used to express the character `kTypeChar` of the
+lowest `K`-type `Λ = l.compactForm.lowestKType` via Flensted-Jensen's integral. -/
+private noncomputable def flenstedJensenIntegrand (l : HCParam ε) (x : n → Circle)
+    (z : maxCompactU (1 : n → ℤˣ) × maxCompactU (1 : n → ℤˣ)) : ℂ :=
+  let Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
+  weightMinors Λ (z.1⁻¹ * (signMatrix ε)⁻¹ * z.1 * z.2) * starRingEnd ℂ (weightMinors Λ z.2) /
+    weightMinors (-paramAddRho l)
+      ((z.2 : Matrix n n ℂ)ᴴ * (z.1⁻¹ * (signMatrix ε * diagTorus ε x) * z.1) * z.2)
+
+/-- For `l` with gap `h` and `signMatrix ε * diagTorus ε x` accretive, Flensted-Jensen's integral
+writes `weightMinors Λ (y⁻¹ * diagTorusK x * y)` as the integral of `flenstedJensenIntegrand l x`
+in the second variable divided by `Λ.kTypeNormSq`. -/
+private lemma weightMinors_conj_diagTorusK_eq_integral_div (hg : l.HasGap h) (x : n → Circle)
+    (hA : (signMatrix ε * diagTorus ε x).IsAccretive) (y : maxCompactU (1 : n → ℤˣ)) :
+    weightMinors l.compactForm.lowestKType (y⁻¹ * diagTorusK x * y).val =
+      (∫ k, flenstedJensenIntegrand l x (y, k) ∂haarK 1) /
+        l.compactForm.lowestKType.kTypeNormSq := by
+  -- split `y⁻¹ x y = a * z` with `a = y⁻¹ J⁻¹ y` and `z = y⁻¹ A y` accretive
+  set A : Matrix n n ℂ := signMatrix ε * diagTorus ε x
+  let a : Matrix n n ℂ := y⁻¹ * (signMatrix ε)⁻¹ * y
+  have split : a⁻¹ * ((y⁻¹ * diagTorusK x * y : maxCompactU (1 : n → ℤˣ)) : Matrix n n ℂ) =
+      y⁻¹ * A * y := by
+    simp only [mul_assoc, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_inv_rev,
+      isUnit_iff_ne_zero, ne_eq, IsHermitianInvolution.det_ne_zero, not_false_eq_true,
+      nonsing_inv_nonsing_inv, inv_inv_of_invertible, Subgroup.coe_mul, diagTorus,
+      Units.val_mul, IsUnit.unit_spec, mul_inv_cancel_left_of_invertible, a, A]
+  have h_acc :
+      (a⁻¹ * ((y⁻¹ * diagTorusK x * y : maxCompactU (1 : n → ℤˣ)) : Matrix n n ℂ)).IsAccretive := by
+    rw [split]
+    simp only [InvMemClass.coe_inv, coe_units_inv, maxCompactU.coe_inv, hA, ne_eq,
+      GeneralLinearGroup.det_ne_zero, not_false_eq_true, IsAccretive.conjTranspose_mul_mul]
+  rw [← dsCoeff_of_mem_maxCompactU hg.signs_one (Subtype.prop _),
+    dsCoeff_eq_flenstedJensen hg.signs_one (by simp only [mem_blockDiagAlg_one]) h_acc,
+    split, flenstedJensen]
+  rfl
+
+/-- After the shear `(y, k) = (v * u, u⁻¹)`, the denominator of `flenstedJensenIntegrand l x` is
+independent of `u` and Schur orthogonality evaluates the inner integral over `u ∈ U(n)`. -/
+private lemma integral_flenstedJensenIntegrand_shear (hg : l.HasGap h) (x : n → Circle)
+    (v : maxCompactU (1 : n → ℤˣ)) :
+    ∫ u, flenstedJensenIntegrand l x (v * u, u⁻¹) ∂haarK 1 =
+      l.compactForm.lowestKType.kTypeNormSq *
+        (weightMinors (-l.compactForm.lowestKType) ((v : Matrix n n ℂ)ᴴ * signMatrix ε * v) /
+          weightMinors (-paramAddRho l)
+            ((v : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * v)) := by
+  set Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
+  set A : Matrix n n ℂ := signMatrix ε * diagTorus ε x
+  let a : Matrix n n ℂ := (v : Matrix n n ℂ)⁻¹ * (signMatrix ε)⁻¹ * v
+  have h_Φ (u : maxCompactU (1 : n → ℤˣ)) :
+      flenstedJensenIntegrand l x (v * u, u⁻¹) = weightMinors Λ ((u : Matrix n n ℂ)⁻¹ * a) *
+        weightMinors Λ u / weightMinors (-paramAddRho l) ((v : Matrix n n ℂ)ᴴ * A * v) := by
+    simp only [flenstedJensenIntegrand, InvMemClass.coe_inv, coe_units_inv, mul_assoc,
+      ↓← maxCompactU.coe_inv, Subgroup.coe_mul, Units.val_mul, Matrix.mul_inv_rev,
+      isUnit_iff_ne_zero, ne_eq, GeneralLinearGroup.det_ne_zero, not_false_eq_true,
+      mul_nonsing_inv, mul_one, weightMinors_unitary_inv, RingHomCompTriple.comp_apply,
+      RingHom.id_apply, inv_inv_of_invertible, mul_nonsing_inv_cancel_left, Λ, A, a]
+  simp only [h_Φ, mul_assoc, ↓← maxCompactU.coe_inv, integral_div, det_mul, det_nonsing_inv,
+    Ring.inverse_eq_inv', ne_eq, mul_eq_zero, inv_eq_zero, GeneralLinearGroup.det_ne_zero,
+    IsHermitianInvolution.det_ne_zero, or_self, not_false_eq_true,
+    integral_weightMinors_inv_mul_mul_weightMinors hg, mul_div_assoc (ofReal _),
+    weightMinors_neg, Matrix.mul_inv_rev, inv_inv_of_invertible, Λ, A, a]
+
 /-- Let `l = 2λ` have gap `h` (distinct entries congruent to `card n - 1` mod 2, with
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`), and let `x` be on the torus with `A = J x` accretive
 (`J = diag ε`). Then the integral of `m_{-(λ-ρ)}(kᴴ J k) / m_{-(λ+ρ)}(kᴴ A k)` over `U(n)` (Haar
@@ -454,58 +516,26 @@ lemma kTypeNormSq_mul_kTypeChar_eq_integral (hg : l.HasGap h) (x : n → Circle)
         weightMinors (-l.compactForm.lowestKType) ((k : Matrix n n ℂ)ᴴ * signMatrix ε * k) /
           weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * k)
         ∂haarK 1 := by
-  -- Write the minors in `kTypeChar` as Flensted-Jensen integrals `∫ Φ (y, k) dk / N`.
-  let K : Subgroup (USign (1 : n → ℤˣ)) := maxCompactU 1
-  set Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
-  set A : Matrix n n ℂ := signMatrix ε * diagTorus ε x
-  let Φ (z : K × K) : ℂ :=
-    weightMinors Λ (z.1⁻¹ * (signMatrix ε)⁻¹ * z.1 * z.2) * starRingEnd ℂ (weightMinors Λ z.2) /
-      weightMinors (-paramAddRho l) ((z.2 : Matrix n n ℂ)ᴴ * (z.1⁻¹ * A * z.1) * z.2)
-  have Φ_int : Integrable Φ ((haarK 1).prod (haarK 1)) := integrable_of_compactSpace <| by
-    fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero]) [A,
-      maxCompactU.coe_inv, GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
-  have expand (y : K) :
-      weightMinors Λ (y⁻¹ * diagTorusK x * y).val = (∫ k, Φ (y, k) ∂haarK 1) / Λ.kTypeNormSq := by
-    -- split `y⁻¹ x y = a * z` with `a = y⁻¹ J⁻¹ y` and `z = y⁻¹ A y` accretive
-    let a : Matrix n n ℂ := y⁻¹ * (signMatrix ε)⁻¹ * y
-    have split : a⁻¹ * ((y⁻¹ * diagTorusK x * y : K) : Matrix n n ℂ) = y⁻¹ * A * y := by
-      simp only [mul_assoc, InvMemClass.coe_inv, coe_units_inv, Matrix.mul_inv_rev,
-        isUnit_iff_ne_zero, ne_eq, IsHermitianInvolution.det_ne_zero, not_false_eq_true,
-        nonsing_inv_nonsing_inv, inv_inv_of_invertible, Subgroup.coe_mul, diagTorus,
-        Units.val_mul, IsUnit.unit_spec, mul_inv_cancel_left_of_invertible, a, A]
-    have h_acc : (a⁻¹ * ((y⁻¹ * diagTorusK x * y : K) : Matrix n n ℂ)).IsAccretive := by
-      rw [split]
-      simp only [InvMemClass.coe_inv, coe_units_inv, maxCompactU.coe_inv, hA, ne_eq,
-        GeneralLinearGroup.det_ne_zero, not_false_eq_true, IsAccretive.conjTranspose_mul_mul]
-    rw [← dsCoeff_of_mem_maxCompactU hg.signs_one (Subtype.prop _),
-      dsCoeff_eq_flenstedJensen hg.signs_one (by simp only [mem_blockDiagAlg_one]) h_acc,
-      split, flenstedJensen]
-  -- After the substitution `(y, k) = (v * u, u⁻¹)` the denominator no longer depends on `u`,
-  -- and the integral over `u` is a Schur orthogonality relation.
-  have inner (v : K) : ∫ u, Φ (v * u, u⁻¹) ∂haarK 1 = Λ.kTypeNormSq *
-      (weightMinors (-Λ) ((v : Matrix n n ℂ)ᴴ * signMatrix ε * v) /
-        weightMinors (-paramAddRho l) ((v : Matrix n n ℂ)ᴴ * A * v)) := by
-    let a : Matrix n n ℂ := (v : Matrix n n ℂ)⁻¹ * (signMatrix ε)⁻¹ * v
-    have h_Φ (u : K) : Φ (v * u, u⁻¹) = weightMinors Λ ((u : Matrix n n ℂ)⁻¹ * a) *
-        weightMinors Λ u / weightMinors (-paramAddRho l) ((v : Matrix n n ℂ)ᴴ * A * v) := by
-      simp only [InvMemClass.coe_inv, coe_units_inv, mul_assoc, ↓← maxCompactU.coe_inv,
-        Subgroup.coe_mul, Units.val_mul, Matrix.mul_inv_rev, isUnit_iff_ne_zero, ne_eq,
-        GeneralLinearGroup.det_ne_zero, not_false_eq_true, mul_nonsing_inv, mul_one,
-        weightMinors_unitary_inv, RingHomCompTriple.comp_apply, RingHom.id_apply,
-        inv_inv_of_invertible, mul_nonsing_inv_cancel_left, Φ, a]
-    simp only [h_Φ, mul_assoc, ↓← maxCompactU.coe_inv, integral_div, det_mul, det_nonsing_inv,
-      Ring.inverse_eq_inv', ne_eq, mul_eq_zero, inv_eq_zero, GeneralLinearGroup.det_ne_zero,
-      IsHermitianInvolution.det_ne_zero, or_self, not_false_eq_true,
-      integral_weightMinors_inv_mul_mul_weightMinors hg, mul_div_assoc (ofReal _),
-      weightMinors_neg, Matrix.mul_inv_rev, inv_inv_of_invertible, Λ, a]
+  -- Write the minors in `kTypeChar` as Flensted-Jensen integrals
+  -- `∫ flenstedJensenIntegrand l x (y, k) dk / N`, then shear `(y, k) = (v * u, u⁻¹)` and evaluate
+  -- the inner integral by Schur orthogonality.
+  have h_int : Integrable (flenstedJensenIntegrand l x) ((haarK 1).prod (haarK 1)) :=
+    integrable_of_compactSpace <| by
+      unfold flenstedJensenIntegrand
+      fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero])
+        [maxCompactU.coe_inv, GeneralLinearGroup.det_ne_zero, IsHermitianInvolution.det_ne_zero])
   -- the substitution is a shear followed by a swap, so it preserves the product measure
   have swap :
-      ∫ y, ∫ k, Φ (y, k) ∂haarK 1 ∂haarK 1 = ∫ v, ∫ u, Φ (v * u, u⁻¹) ∂haarK 1 ∂haarK 1 :=
-    (integral_integral Φ_int).trans (((measurePreserving_mul_prod_inv (haarK 1) (haarK 1)).comp
-      Measure.measurePreserving_swap).fubini Φ_int).2.symm
-  simp only [HCParam.kTypeChar, ContinuousMap.coe_mk, expand, integral_div, swap, inner]
+      ∫ y, ∫ k, flenstedJensenIntegrand l x (y, k) ∂haarK 1 ∂haarK 1 =
+        ∫ v, ∫ u, flenstedJensenIntegrand l x (v * u, u⁻¹) ∂haarK 1 ∂haarK 1 :=
+    (integral_integral (f := fun y k ↦ flenstedJensenIntegrand l x (y, k)) h_int).trans
+      (((measurePreserving_mul_prod_inv (haarK 1) (haarK 1)).comp
+        Measure.measurePreserving_swap).fubini h_int).2.symm
+  simp only [HCParam.kTypeChar, ContinuousMap.coe_mk,
+    weightMinors_conj_diagTorusK_eq_integral_div hg x hA, integral_div, swap,
+    integral_flenstedJensenIntegrand_shear hg x]
   -- cancel the squared norm `N` from `N * ((N * ∫ …) / N / N)`
-  have hN : (Λ.kTypeNormSq : ℂ) ≠ 0 := by
+  have hN : (l.compactForm.lowestKType.kTypeNormSq : ℂ) ≠ 0 := by
     simp only [ne_eq, ofReal_eq_zero, (kTypeNormSq_pos _).ne', not_false_eq_true]
   rw [integral_const_mul, mul_div_cancel_left₀ _ hN, mul_div_cancel₀ _ hN]
 
