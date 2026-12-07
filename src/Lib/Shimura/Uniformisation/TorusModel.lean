@@ -647,6 +647,49 @@ lemma torsionPoint_comp (m : x.TorusModel Y) (m' : x'.TorusModel Y') {z : GL D.I
   · simpa [← torsionPoint_frameTorsionClass, frameTorsionClass_apply, frameCoords,
       LinearMap.compLeft, comp_def, RingHom.map_mulVec, π] using h_periods (toRealVectors w)
 
+/-- A continuous `ℝ`-linear map `F : V →L[ℝ] V'` between the spaces of two polarised period maps `Y`
+and `Y'` that carries `Y.periodLattice` into `Y'.periodLattice` and commutes with the `𝓞 E`-actions
+`Y.intAction` and `Y'.intAction` is given in period coordinates by a rational matrix
+`z : Matrix D.Index D.Index E`. -/
+private lemma exists_matrix_of_maps_periodLattice (Y : PeriodMap D g ℓ V)
+    (Y' : PeriodMap D g' ℓ' V') (F : V →L[ℝ] V')
+    (hF_mem : ∀ l ∈ Y.periodLattice, F l ∈ Y'.periodLattice)
+    (hF_comm : ∀ (c : 𝓞 E) (v : V), F (Y.intAction c v) = Y'.intAction c (F v)) :
+    ∃ z : Matrix D.Index D.Index E, ∀ w : RealVectors E D.Index,
+      F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w) := by
+  -- A rational point maps to a torsion point of `Y'`, which is again a rational point.
+  have h_rat (y : D.Index → E) :
+      ∃ y', toRealVectors y' = Y'.realEquiv.symm (F (Y.realEquiv (toRealVectors y))) := by
+    obtain ⟨k, hk, hky⟩ := exists_nsmul_adelicTorsion_eq_zero (frameTorsionClass g y)
+    have hy_mem : k • Y.realEquiv (toRealVectors y) ∈ Y.periodLattice :=
+      (Y.nsmul_mem_latticeOver hk).mpr (by rw [Y.mem_latticeOver]; exact hky)
+    have h_ker : k • F (Y.realEquiv (toRealVectors y)) ∈ Y'.periodLattice := by
+      rw [← map_nsmul]
+      exact hF_mem _ hy_mem
+    obtain ⟨y', -, hy'⟩ := (Y'.nsmul_mem_latticeOver hk).mp h_ker
+    exact ⟨y', Y'.realEquiv.eq_symm_apply.mpr hy'⟩
+  choose f hf using h_rat
+  have h_lin (c : 𝓞 E) (w : RealVectors E D.Index) :
+      F (Y.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • w)) =
+        Y'.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • Y'.realEquiv.symm
+          (F (Y.realEquiv w))) := by
+    have h := hF_comm c (Y.realEquiv w)
+    rw [intAction_realEquiv, intAction_apply] at h
+    exact h
+  -- `f` is `𝓞 E`-linear, hence `E`-linear; rational points are dense, so its matrix gives `F`.
+  let f₀ : (D.Index → E) →ₗ[𝓞 E] D.Index → E :=
+    { toFun := f
+      map_add' a b := toRealVectors_injective <| by
+        rw [map_add, hf, hf, hf, map_add, map_add, map_add, map_add]
+      map_smul' c a := toRealVectors_injective <| by
+        rw [RingHom.id_apply, toRealVectors_smul, hf, hf, toRealVectors_smul, h_lin,
+          ContinuousLinearEquiv.symm_apply_apply] }
+  refine ⟨toMatrix' (f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E),
+    denseRange_toRealVectors.eq fun y ↦ ?_⟩
+  rw [realVecAction_toRealVectors, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
+    LinearMap.extendScalarsOfIsLocalization_apply', LinearMap.coe_mk, AddHom.coe_mk, hf,
+    ContinuousLinearEquiv.apply_symm_apply]
+
 /-- Let `x`, `x'` be objects over `O` with torus models `m`, `m'` on the polarised period maps `Y`
 (frame `g`, matrix `ℓ`) and `Y'` (frame `g'`, matrix `ℓ'`), with period maps `m.π`, `m'.π` from
 `(E ⊗ ℝ)ⁿ`. Let `ψ : x.groupScheme ⟶ x'.groupScheme` be an `𝓞 E`-linear homomorphism that pulls the
@@ -689,48 +732,18 @@ lemma exists_matrix_of_hom (m : x.TorusModel Y) (m' : x'.TorusModel Y')
         (Y'.automorphyForm.pullForm F) ∧ _ :=
     (m.hasThetaCoords.pow μ).riemannForm_eq_of_isFrame (m'.hasThetaCoords.pull F h_generic hF_mem)
       h_frame m.uniformisation.holomorphicAt m.uniformisation.atGeneric_add_of_mem
-  -- A rational point maps to a torsion point of `x'`, which is again a rational point.
-  have h_rat (y : D.Index → E) :
-      ∃ y', toRealVectors y' = Y'.realEquiv.symm (F (Y.realEquiv (toRealVectors y))) := by
-    obtain ⟨k, hk, hky⟩ := exists_nsmul_adelicTorsion_eq_zero (frameTorsionClass g y)
-    have h_ker : k • F (Y.realEquiv (toRealVectors y)) ∈ Y'.periodLattice := by
-      rw [← m'.lattice_eq, m'.uniformisation.eq_zero_iff, map_nsmul, hF, ← nsmul_comp]
-      have hy0 : k • m.uniformisation.expMap (Y.realEquiv (toRealVectors y)) = 0 := by
-        rw [← m.torsionPoint_frameTorsionClass y, ← map_nsmul, hky, map_zero]
-      rw [hy0]
-      exact (IsAddMonHom.addMonoidHom ψ _).map_zero
-    obtain ⟨y', -, hy'⟩ := (Y'.nsmul_mem_latticeOver hk).mp h_ker
-    exact ⟨y', Y'.realEquiv.eq_symm_apply.mpr hy'⟩
-  choose f hf using h_rat
-  have h_lin (c : 𝓞 E) (w : RealVectors E D.Index) :
-      F (Y.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • w)) =
-        Y'.realEquiv (cmEmbedding (algebraMap (𝓞 E) E c) • Y'.realEquiv.symm
-          (F (Y.realEquiv w))) := by
-    have h_comp : F ∘L Y.intAction c = Y'.intAction c ∘L F :=
-      m'.uniformisation.linear_ext fun v ↦ by
-        obtain ⟨u, rfl⟩ := Y.realEquiv.surjective v
-        rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, intAction_realEquiv,
-          hF, m.equivariant, IsLinear.smul_comp, ← hF, intAction_apply, m'.equivariant,
-          ContinuousLinearEquiv.apply_symm_apply]
-    have h := DFunLike.congr_fun h_comp (Y.realEquiv w)
-    rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, intAction_realEquiv,
-      intAction_apply] at h
-    exact h
-  -- `f` is `𝓞 E`-linear, hence `E`-linear; rational points are dense, so its matrix gives `F`.
-  obtain ⟨z, hz⟩ : ∃ z : Matrix D.Index D.Index E, ∀ w,
-    F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w) := by
-    let f₀ : (D.Index → E) →ₗ[𝓞 E] D.Index → E :=
-      { toFun := f
-        map_add' a b := toRealVectors_injective <| by
-          rw [map_add, hf, hf, hf, map_add, map_add, map_add, map_add]
-        map_smul' c a := toRealVectors_injective <| by
-          rw [RingHom.id_apply, toRealVectors_smul, hf, hf, toRealVectors_smul, h_lin,
-            ContinuousLinearEquiv.symm_apply_apply] }
-    refine ⟨toMatrix' (f₀.extendScalarsOfIsLocalization (nonZeroDivisors (𝓞 E)) E),
-      denseRange_toRealVectors.eq fun y ↦ ?_⟩
-    rw [realVecAction_toRealVectors, ← Matrix.toLin'_apply, Matrix.toLin'_toMatrix',
-      LinearMap.extendScalarsOfIsLocalization_apply', LinearMap.coe_mk, AddHom.coe_mk, hf,
-      ContinuousLinearEquiv.apply_symm_apply]
+  -- `F` commutes with the `𝓞 E`-actions, since `ψ` is `𝓞 E`-linear.
+  have hF_comm (c : 𝓞 E) : F ∘L Y.intAction c = Y'.intAction c ∘L F :=
+    m'.uniformisation.linear_ext fun v ↦ by
+      obtain ⟨u, rfl⟩ := Y.realEquiv.surjective v
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, intAction_realEquiv,
+        hF, m.equivariant, IsLinear.smul_comp, ← hF, intAction_apply, m'.equivariant,
+        ContinuousLinearEquiv.apply_symm_apply]
+  -- `F` preserves the period lattices and commutes with `𝓞 E`, so it comes from a rational matrix.
+  obtain ⟨z, (hz : ∀ w, F (Y.realEquiv w) = Y'.realEquiv (realVecAction z w))⟩ :=
+    exists_matrix_of_maps_periodLattice Y Y' (F.restrictScalars ℝ)
+      (fun l hl ↦ m'.lattice_eq ▸ hF_mem l (m.lattice_eq.symm ▸ hl))
+      fun c v ↦ DFunLike.congr_fun (hF_comm c) v
   -- `z` is invertible because it pulls a form back to the nondegenerate form of
   -- `μ • Y.automorphyForm`.
   have hz_inj : Injective z.mulVec := by

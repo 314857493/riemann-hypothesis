@@ -84,10 +84,10 @@ variable {n : Type _} [Fintype n] [DecidableEq n] (u : GL n ℂ) (f : n → ℤ)
 noncomputable abbrev twoPowDiagConj : Matrix n n ℂ :=
   (u : Matrix n n ℂ)ᴴ * diagonal (fun k : n ↦ (2 : ℂ) ^ f k) * u
 
-/-- For every invertible `u`, the matrix `u* diag(2^f) u` is positive semidefinite. -/
-lemma posSemidef_twoPowDiagConj : (twoPowDiagConj u f).PosSemidef := by
-  simp only [twoPowDiagConj, posSemidef_diagonal_iff, Nat.ofNat_nonneg, zpow_nonneg,
-    implies_true, PosSemidef.conjTranspose_mul_mul_same]
+/-- For invertible `u`, the matrix `uᴴ * diag(2^f) * u` is positive definite. -/
+lemma posDef_twoPowDiagConj : (twoPowDiagConj u f).PosDef :=
+  (PosDef.diagonal fun _ ↦ zpow_pos zero_lt_two _).conjTranspose_mul_mul_same
+    (mulVec_injective_of_isUnit u.isUnit)
 
 /-- The norms of the principal minors of `u* diag(2^f) u` increase with the exponents `f`. -/
 lemma norm_principalMinor_twoPowDiagConj_mono {f g : n → ℤ} (hfg : f ≤ g) (p : n → Prop)
@@ -97,7 +97,7 @@ lemma norm_principalMinor_twoPowDiagConj_mono {f g : n → ℤ} (hfg : f ≤ g) 
     simp only [twoPowDiagConj, ← sub_mul, ← mul_sub, diagonal_sub, posSemidef_diagonal_iff,
       sub_nonneg, Nat.one_lt_ofNat, zpow_le_zpow_iff_right₀, hfg _, implies_true,
       PosSemidef.conjTranspose_mul_mul_same]
-  exact norm_det_le_norm_det_of_posSemidef ((posSemidef_twoPowDiagConj u f).submatrix _)
+  exact norm_det_le_norm_det_of_posSemidef ((posDef_twoPowDiagConj u f).posSemidef.submatrix _)
     (h_diff.submatrix _)
 
 /-- For unitary `u`, the determinant of `u* diag(2^f) u` is that of `diag(2^f)`. -/
@@ -113,11 +113,6 @@ lemma inv_twoPowDiagConj (hu : uᴴ = u.val⁻¹) :
     mul_assoc, mul_inv_cancel_left_of_invertible, ← mul_assoc (diagonal _),
     diagonal_mul_diagonal, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero,
     inv_mul_cancel₀, diagonal_one, one_mul, inv_mul_of_invertible])
-
-lemma det_twoPowDiagConj_ne_zero : (twoPowDiagConj u f).det ≠ 0 := by
-  simp only [twoPowDiagConj, det_mul, det_conjTranspose, star_def, det_diagonal, ne_eq,
-    mul_eq_zero, map_eq_zero, GeneralLinearGroup.det_ne_zero, prod_eq_zero_iff, mem_univ,
-    OfNat.ofNat_ne_zero, not_false_eq_true, zpow_ne_zero, and_false, exists_false, or_self]
 
 /-- The `(i, i)` entry of `u* diag(2^(-f)) u` is the sum of `‖u k i‖² * 2 ^ (-f k)` over `k`, which
 for unitary `u` is the `(i, i)` entry of the inverse of `u* diag(2^f) u`. -/
@@ -224,10 +219,10 @@ private lemma norm_principalMinor_inv_le_mul_div_det {g f₁ f₂ : n → ℤ}
         ‖principalMinor (twoPowDiagConj u f₂) r‖ / ‖(twoPowDiagConj 1 g).det‖ := by
   -- Jacobi: the minor of the inverse on `q` is the minor on the complement over the determinant.
   -- Fischer: split the complement into `p` and `r`, then use `g ≤ f₁` and `g ≤ f₂`.
-  rw [jacobi_complementary_minor (det_twoPowDiagConj_ne_zero u g), norm_div,
+  rw [jacobi_complementary_minor (posDef_twoPowDiagConj u g).det_pos.ne', norm_div,
     det_twoPowDiagConj u g hu]
   gcongr
-  exact (fischer_inequality (posSemidef_twoPowDiagConj u g) p r h_disj h_compl).trans
+  exact (fischer_inequality (posDef_twoPowDiagConj u g).posSemidef p r h_disj h_compl).trans
     (mul_le_mul (norm_principalMinor_twoPowDiagConj_mono u hg₁ p)
       (norm_principalMinor_twoPowDiagConj_mono u hg₂ r) (norm_nonneg _) (norm_nonneg _))
 
@@ -287,7 +282,8 @@ lemma le_norm_weightMinors_twoPowDiagConj (h : ℕ) (u : GL n ℂ) (l f : n → 
   wlog hij : l j ≤ l i generalizing l f with h_case
   · have h_neg (v : GL n ℂ) (hv : vᴴ = v.val⁻¹) :
         weightMinors (-l) (twoPowDiagConj v (-f)) = weightMinors l (twoPowDiagConj v f) := by
-      rw [weightMinors_neg (det_twoPowDiagConj_ne_zero v _), inv_twoPowDiagConj v _ hv, neg_neg]
+      rw [weightMinors_neg (posDef_twoPowDiagConj v _).det_pos.ne',
+        inv_twoPowDiagConj v _ hv, neg_neg]
     rw [← h_neg u hu, ← h_neg 1 (by simp only [Units.val_one, conjTranspose_one, inv_one])]
     exact h_case (-l) (-f)
       (fun a c hac ↦ by have := hf c a (neg_lt_neg_iff.1 hac); simp only [Pi.neg_apply]; lia)
