@@ -94,7 +94,7 @@ abbrev permGL : Perm n →* GL n R := permMatrixHom.toHomUnits
 
 lemma permGL_mem_intGL : permGL σ ∈ intGL n O := ⟨permGL σ, by aesop⟩
 
-/-- Commutation of diagonal and permutation matrices in `GL n R`, used in
+/-- Moving `diagGL t` past `permGL σ` permutes the diagonal entries to `t ∘ σ`, used in
 `QuadraticRelation.lean` (`conj_monomial_mem_blockParahoric_of_lower`). -/
 lemma diagGL_mul_permGL (t : n → Rˣ) (σ : Perm n) :
     diagGL t * permGL σ = permGL σ * diagGL (t ∘ σ) := by
