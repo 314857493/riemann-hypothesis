@@ -328,6 +328,19 @@ private lemma exists_algHom_dividedPower_succ_eq (E : CrysTest A) [Algebra B E] 
     map_natCast, map_neg] at hk ⊢
   linear_combination hk
 
+/-- From `(t - v) ^ k = k ! * y k` in a commutative ring without additive torsion, dividing out
+`n !` gives the divided-power recurrence `v * y n = t * y n - (n + 1) * y (n + 1)`. -/
+private lemma mul_eq_sub_succ_mul_of_sub_pow_eq_factorial {R : Type*} [CommRing R] [HasUniqueDiv R]
+    {y : ℕ → R} {t v : R} (hy : ∀ n : ℕ, (t - v) ^ n = n ! * y n) (n : ℕ) :
+    v * y n = t * y n - (n + 1 : R) * y (n + 1) := by
+  apply nsmul_right_injective (M := R) n.factorial_ne_zero
+  have h_succ : (t - v) ^ (n + 1) = (n + 1) * n ! * y (n + 1) := by
+    simpa [factorial] using hy n.succ
+  have h_pow : (t - v) * (n ! * y n) = (n + 1) * n ! * y (n + 1) := by
+    rw [← hy n, ← _root_.pow_succ', h_succ]
+  simp only [nsmul_eq_mul]
+  linear_combination -h_pow
+
 /-- For a prime `p`, a commutative ring `A`, `p`-torsion-free, `p`-complete `A`-algebras `B` and
 `E` with `E` a `B`-algebra, and a `B`-algebra `T` with `B`-basis `b` indexed by `I × ℕ` (with
 `0 : I`), if `j : T → E` is `B`-linear and bijective on `p`-adic completions with
@@ -378,21 +391,23 @@ private lemma exists_shift_pd_line_factor (E : CrysTest A) [Algebra B E] [IsScal
   have hS_zero (n : ℕ) : S (j (b (0, n))) = -y n.succ := by simp [S, hF]
   have hS_ne (a : I) (n : ℕ) (ha : a ≠ 0) : S (j (b (a, n))) = p * c a • v * j (b (a, n)) := by
     simp [S, hF, ha]
-  -- Checked on the basis: for `a = 0` this rests on `v * y n = t * y n - (n + 1) * y (n + 1)`,
-  -- which `hy` gives after multiplying by `n !`; for `n = 0` the term `t` is supplied by `m`
+  -- Checked on the basis: for `a = 0` this uses the divided-power recurrence
+  -- `v * y n = t * y n - (n + 1) * y (n + 1)`; for `n = 0` the term `t` is supplied by `m`
   -- instead of `S`.
   have hG : m ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
-    refine h_bij.injective (funext fun (a, n) ↦ nsmul_right_injective n.factorial_ne_zero ?_)
-    have hy_succ : (algebraMap B E t - v) ^ (n + 1) = (n + 1) * n ! * y (n + 1) := by
-      simpa [factorial] using hy n.succ
-    -- for `a = 0` the identity uses `hy` and `hy_succ`; for `a ≠ 0` it is a ring identity
+    refine h_bij.injective (funext fun (a, n) ↦ ?_)
+    -- for `a = 0` the identity uses the recurrence from `hy`; for `a ≠ 0` it is a ring identity
     rcases n with _ | n <;> simp +zetaDelta [hF, hκ, apply_ite (F _)] <;> split_ifs with ha
-    · simp [smul_def', ha, hb, hu_zero, hy_zero]
-      grind
+    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy 0
+      simp only [smul_def', ha, hb, hu_zero, hy_zero, Finsupp.single_eq_same, map_one, one_mul,
+        mul_one, Nat.cast_zero, zero_add] at h_rec ⊢
+      linear_combination -algebraMap A E q * h_rec
     · simp [smul_def', hη a, ha, hb, hy_zero]
       ring
-    · simp [smul_def', ha, hb, hu_zero]
-      grind
+    · have h_rec := mul_eq_sub_succ_mul_of_sub_pow_eq_factorial hy (n + 1)
+      simp only [smul_def', ha, hb, hu_zero, one_mul, map_add, map_natCast, map_one, Nat.cast_add,
+        Nat.cast_one] at h_rec ⊢
+      linear_combination -algebraMap A E q * h_rec
     · simp [smul_def', hη a, ha, hb]
       ring
   exact ⟨hy_zero, h_bij, κ, S, G, hκ_comp, hS_zero, hS_ne, hG⟩
