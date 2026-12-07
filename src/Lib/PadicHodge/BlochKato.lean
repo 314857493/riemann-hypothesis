@@ -121,9 +121,7 @@ lemma apply_mul [Free ℤ_[p] T] (hc : c ∈ crysCocycles ρ) :
   -- `x ↦ 1 ⊗ x` is injective, so it suffices to check the identity in `Bmax ⊗ T`, where it reads
   -- `g h y - y = (g y - y) + g (h y - y)`.
   have h_faithful : FaithfulSMul ℤ_[p] (Bmax (p := p)) :=
-    (faithfulSMul_iff_algebraMap_injective ℤ_[p] Bmax).mpr <| by
-      rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
-      exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    FaithfulSMul.of_field_isFractionRing ℤ_[p] Bmax ℚ_[p] Bmax
   refine Flat.tensorProduct_mk_injective ℤ_[p] _ Bmax ?_
   calc (1 : Bmax) ⊗ₜ[ℤ_[p]] c (g * h)
       = tensorAction Bmax (toGp (g * h)) (ρ (g * h)) y - y := hy (g * h)
@@ -725,9 +723,8 @@ lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : B
     simp [crysCocycles, D, incl, reindex_equiv (ε.baseChange _).equivFun, ↓← equivFun_tensorAction,
       (ε.baseChange _).ext_elem_iff, eq_comm, Algebra.smul_def, funext_iff]
   have h_inj_incl : Function.Injective incl := by
-    have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) := by
-      rw [IsScalarTower.algebraMap_eq ℤ_[p] ℚ_[p] Bmax]
-      exact (algebraMap ℚ_[p] Bmax).injective.comp (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    have h_inj_Bmax : Injective (algebraMap ℤ_[p] (Bmax (p := p))) :=
+      algebraMap_injective_of_field_isFractionRing ℤ_[p] Bmax ℚ_[p] Bmax
     intro f₁ f₂ h_eq
     funext g
     exact ε.ext_elem fun i ↦ h_inj_Bmax (congrFun (congrFun h_eq g) i)
