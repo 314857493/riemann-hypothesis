@@ -613,6 +613,13 @@ private abbrev unfoldedPairingSrcMeasure :
 private abbrev unfoldedPairingDstMeasure : Measure (T.G × T.G × T.G) :=
   (F.partialGroupMeasure 𝔰.ϱ 2).prod (F.groupMeasure.prod F.groupMeasure)
 
+/-- The top-floor integrand before the unfolded pairing substitution. -/
+private abbrev topFloorIntegrand (φ : T.G → ℂ) : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ :=
+  fun (((k, τ), (g, σ)), (x, y)) ↦
+    let W := Z.besselVector
+    let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
+    φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
+
 /-- The substitution `unfoldedPairingSubstMap` is measure-preserving from
 `unfoldedPairingSrcMeasure` to `unfoldedPairingDstMeasure`. -/
 private lemma measurePreserving_unfoldedPairing_map :
@@ -651,16 +658,13 @@ private lemma measurePreserving_unfoldedPairing_map :
 whenever `φ` is left and right invariant under `T.besselH`. -/
 private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     (hφ_inv : ∀ g ∈ T.besselH, ∀ k ∈ T.besselH, ∀ x : T.G, φ (g * x * k) = φ x) :
-    let W : T.G → EuclideanSpace ℂ Z.Cosets := Z.besselVector
     let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
-    let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
-      let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
-      φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
+    let Ψ := topFloorIntegrand Z p q φ
     MeasurePreserving (unfoldedPairingSubstMap (T := T))
         (unfoldedPairingSrcMeasure (F := F)) (unfoldedPairingDstMeasure (F := F)) ∧
       (fun w ↦ Φ (unfoldedPairingSubstMap (T := T) w)) =ᵐ[unfoldedPairingSrcMeasure (F := F)]
         Ψ := by
-  intro W Φ Ψ
+  intro Φ Ψ
   refine ⟨measurePreserving_unfoldedPairing_map (F := F), ?_⟩
   · -- On the support of `unfoldedPairingSrcMeasure`, the composition `Φ ∘ π` agrees with `Ψ`.
     let ηθ : Measure (T.G × T.G) := F.measureH.prod (F.floorMeasure 𝔰.ϱ)
@@ -675,7 +679,7 @@ private lemma measurePreserving_unfoldedPairing_subst {φ : T.G → ℂ}
     have h_weight : φ (k * τ * (g * σ)⁻¹)⁻¹ = φ (σ * τ⁻¹) := by
       have h_arg : (k * τ * (g * σ)⁻¹)⁻¹ = g * (σ * τ⁻¹) * k⁻¹ := by group
       rw [h_arg, hφ_inv g hg k⁻¹ (inv_mem hk)]
-    simp only [unfoldedPairingSubstMap, Φ, Ψ]
+    simp only [unfoldedPairingSubstMap, Φ, Ψ, topFloorIntegrand]
     rw [h_weight, unfoldedPairing_mul_inv Z p q hkτ hgσ, mul_assoc (φ _)]
 
 /-- If `φ : T.G → ℂ` is measurable and bounded in norm by `1`, then
@@ -716,13 +720,8 @@ private lemma floorForm_top_eq_integral_unfoldedPairing {φ : T.G → ℂ}
   let M₂ : Measure (T.G × T.G) := F.groupMeasure.prod F.groupMeasure
   let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
   let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
-  let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
-    let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
-    φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
-  obtain ⟨h_mp, h_ae⟩ :
-      MeasurePreserving unfoldedPairingSubstMap ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
-      (fun w ↦ Φ (unfoldedPairingSubstMap w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ :=
-    measurePreserving_unfoldedPairing_subst Z p q hφ_inv
+  let Ψ := topFloorIntegrand Z p q φ
+  obtain ⟨h_mp, h_ae⟩ := measurePreserving_unfoldedPairing_subst Z p q hφ_inv
   have hΨ_int : Integrable Ψ ((ηθ.prod ηθ).prod ν) :=
     (h_mp.integrable_comp_of_integrable h_int).congr h_ae
   -- The inner integral over `(k, τ)` and `(g, σ)` gives `F.formIntegrand`.
@@ -734,14 +733,14 @@ private lemma floorForm_top_eq_integral_unfoldedPairing {φ : T.G → ℂ}
       hz.prod_left_ae.mono fun w₂ hw₂ ↦ integral_prod_symm _ hw₂
     rw [integral_prod_symm _ hz, integral_congr_ae h_swap,
       integral_prod_symm _ (hz.integral_prod_right.congr h_swap)]
-    simp [Ψ, ← integral_conj, formIntegrand, partialCorrelationProduct, partialCorrelation,
+    simp [Ψ, W, ← integral_conj, formIntegrand, partialCorrelationProduct, partialCorrelation,
       descConv, mul_assoc, mul_left_comm (φ _), integral_const_mul, integral_mul_const]
   calc F.floorForm 𝔰.ϱ p q W φ
     _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ w, Ψ w ∂(ηθ.prod ηθ).prod ν := by
       rw [floorForm, integral_prod_symm _ hΨ_int,
         integral_congr_ae (hΨ_int.prod_left_ae.mono h_inner)]
     _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂μ_top := by
-      rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← h_mp.map_eq,
+      rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← (show _ = μ_top.prod M₂ from h_mp.map_eq),
         integral_map h_mp.measurable.aemeasurable (h_mp.map_eq.symm ▸ h_int.aestronglyMeasurable)]
 
 /-- Let `F` be a large lattice datum, and let the weight `φ x` be `P.ψ (ξ * θ)`, with `P.ψ` the
