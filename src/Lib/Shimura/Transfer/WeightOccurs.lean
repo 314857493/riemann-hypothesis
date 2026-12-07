@@ -657,13 +657,27 @@ private lemma trace_twistedWeylRep_inv (κ : Weight E) (p : InfinitePlace E → 
     if p v then y⁻¹.map (Φ v) else transposeGL (y.map (star (Φ v))))).trace ℂ _ = _
   rw [trace_toLin'_eq, trace_smul, smul_eq_mul]
 
+/-- The exponents in Weyl's character formula for weight `κ` at infinite place `v` and index
+`j : Fin a`. -/
+private noncomputable def weylFormulaExponents (κ : Weight E) (v : InfinitePlace E) (j : Fin a) :
+    ℤ :=
+  κ.2 v + ↑(diagramWeight (rankAt fun _ : InfinitePlace E ↦ Fin a) κ.1 (v, j.rev) + j)
+
 open scoped Classical in
-/-- The signed eigenvalue exponents in Weyl's character formula for weight `κ` at embedding `σ` and
-index `j : Fin a`. -/
+/-- The exponents for the eigenvalues at embedding `σ`, built from the Weyl-formula exponents
+`weylFormulaExponents κ`; adding a large `m` turns them into natural numbers. -/
 private noncomputable def weylEigenExponents (κ : Weight E) (σ : E →+* ℂ) (j : Fin a) : ℤ :=
-  let u (v : InfinitePlace E) (k : Fin a) : ℤ :=
-    κ.2 v + ↑(diagramWeight (rankAt fun _ : InfinitePlace E ↦ Fin a) κ.1 (v, k.rev) + k)
-  if σ = Φ (.mk σ) then a - 1 - u (.mk σ) j.rev else u (.mk σ) j
+  if σ = Φ (.mk σ) then
+    a - 1 - weylFormulaExponents κ (.mk σ) j.rev
+  else
+    weylFormulaExponents κ (.mk σ) j
+
+/-- Adding a natural number `m` at least `|weylEigenExponents κ σ j|` turns the signed eigenvalue
+exponent into a natural number without changing its integer value. -/
+private lemma natCast_toNat_add_weylEigenExponents {κ : Weight E} {m : ℕ} {σ : E →+* ℂ} {j : Fin a}
+    (hm : (weylEigenExponents κ σ j).natAbs ≤ m) :
+    ((m + weylEigenExponents κ σ j).toNat : ℤ) = m + weylEigenExponents κ σ j :=
+  Int.toNat_of_nonneg (by omega)
 
 open scoped Classical in
 /-- The symmetric polynomial in the eigenvalues at embedding `σ` for `exists_isCoefficientSystem`:
@@ -689,15 +703,15 @@ private lemma trace_twistedWeylRep_inv_eq_prod_rootCoeffEval [NeZero a] {d₀ : 
         (WeylIndex (Fin a) κ.1 → ℂ) =
       ∏ σ : E →+* ℂ,
         rootCoeffEval (y.val.charpoly.map σ).roots (coeffSystemPoly (a := a) i s₀ κ m σ) := by
-  let u (v : InfinitePlace E) (j : Fin a) : ℤ :=
-    κ.2 v + ↑(diagramWeight (rankAt fun _ : InfinitePlace E ↦ Fin a) κ.1 (v, j.rev) + j)
   let l (σ : E →+* ℂ) (j : Fin a) : ℕ := (m + weylEigenExponents κ σ j).toNat
-  have hl (σ : E →+* ℂ) (j : Fin a) : (l σ j : ℤ) = m + weylEigenExponents κ σ j :=
-    Int.toNat_of_nonneg (by have := hm σ j; omega)
   let p (v : InfinitePlace E) : Prop := (Φ v).comp i = s₀
+  -- The exponents and polynomials at `Φ v` and at its conjugate, as
+  -- `mul_trace_weylRep_eq_prod_rootCoeffEval` needs them.
   have hl_pos (v : InfinitePlace E) (j : Fin a) :
-      (l (Φ v) j : ℤ) = m + (a - 1 - u v j.rev) := by
-    simp [hl, weylEigenExponents, u, -Fin.val_rev]
+      (l (Φ v) j : ℤ) = m + (a - 1 - weylFormulaExponents κ v j.rev) := by
+    dsimp only [l]
+    rw [natCast_toNat_add_weylEigenExponents (hm _ _)]
+    simp [weylEigenExponents, -Fin.val_rev]
   have hq_pos (v : InfinitePlace E) (hv : p v) :
       coeffSystemPoly (a := a) i s₀ κ m (Φ v) = genericSchur (l (Φ v)) := by
     simp [coeffSystemPoly, l, show (Φ v).comp i = s₀ from hv]
@@ -705,7 +719,10 @@ private lemma trace_twistedWeylRep_inv_eq_prod_rootCoeffEval [NeZero a] {d₀ : 
       coeffSystemPoly (a := a) i s₀ κ m (star (Φ v)) = (-.X 0) ^ m := by
     simp [coeffSystemPoly, show (Φ v).comp i = s₀ from hv]
   have hl_neg (v : InfinitePlace E) (j : Fin a) :
-      (l (star (Φ v)) j : ℤ) = m + u v j := by simp [hl, weylEigenExponents, u]
+      (l (star (Φ v)) j : ℤ) = m + weylFormulaExponents κ v j := by
+    dsimp only [l]
+    rw [natCast_toNat_add_weylEigenExponents (hm _ _)]
+    simp [weylEigenExponents]
   have hq_neg (v : InfinitePlace E) (hv : ¬p v) :
       coeffSystemPoly (a := a) i s₀ κ m (Φ v) = (-.X 0) ^ m := by
     simp [coeffSystemPoly, show ¬(Φ v).comp i = s₀ from hv]
@@ -713,8 +730,9 @@ private lemma trace_twistedWeylRep_inv_eq_prod_rootCoeffEval [NeZero a] {d₀ : 
       coeffSystemPoly (a := a) i s₀ κ m (star (Φ v)) = genericSchur (l (star (Φ v))) := by
     simp [coeffSystemPoly, l, show ¬(Φ v).comp i = s₀ from hv, conjugate_eq_iff_ne]
   rw [trace_twistedWeylRep_inv κ p m y]
-  exact mul_trace_weylRep_eq_prod_rootCoeffEval ha κ p (u := u) (l := l) (fun _ _ ↦ rfl)
-    (fun v _ ↦ hl_pos v) hq_pos hq_conj_pos (fun v _ ↦ hl_neg v) hq_neg hq_conj_neg hy
+  exact mul_trace_weylRep_eq_prod_rootCoeffEval ha κ p (u := weylFormulaExponents κ) (l := l)
+    (fun _ _ ↦ rfl) (fun v _ ↦ hl_pos v) hq_pos hq_conj_pos (fun v _ ↦ hl_neg v) hq_neg
+    hq_conj_neg hy
 
 open scoped Classical in
 /-- Each jump `z` of `κ` at `σ`, shifted by `m * a * numInfPlaces E`, equals the natural weight
@@ -727,12 +745,9 @@ private lemma exists_jump_add_eq_shifted_exponent (κ : Weight E) {m : ℕ}
         (m + weylEigenExponents κ σ j).toNat : ℕ) := by
   obtain ⟨n, hn, rfl⟩ := Multiset.mem_map.mp hz
   let n' : Fin a := ⟨n, Multiset.mem_range.mp hn⟩
-  have hl (j : Fin a) : ((m + weylEigenExponents κ σ j).toNat : ℤ) =
-      m + weylEigenExponents κ σ j :=
-    Int.toNat_of_nonneg (by have := hm σ j; omega)
   refine ⟨if σ = Φ (.mk σ) then n' else n'.rev, ?_⟩
-  rw [Nat.cast_add, hl]
-  simp [weylEigenExponents, n', diagramWeight_apply, Fintype.card_pos]
+  rw [Nat.cast_add, natCast_toNat_add_weylEigenExponents (hm _ _)]
+  simp [weylEigenExponents, weylFormulaExponents, n', diagramWeight_apply, Fintype.card_pos]
   -- What is left is index arithmetic with products of casts, which `omega` cannot expand;
   -- `grind` closes it once the context is cleared, and does not finish with the whole context.
   clear * - hn
