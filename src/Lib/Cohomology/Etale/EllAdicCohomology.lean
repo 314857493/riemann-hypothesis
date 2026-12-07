@@ -162,6 +162,30 @@ lemma ellAdicCohom.map_galoisAction {X Y : Over (Spec R)} (f : X ⟶ Y) (g : Γ)
 
 /-! ### Comparison with finite coefficients -/
 
+/-- For any topological space `X`, truncating a Witt vector of locally constant `𝔽_ℓ`-valued
+functions on `X` to length `k` and unflipping gives an additive map to locally constant functions
+with values in `W_k(𝔽_ℓ)`. -/
+private def unflipTruncate {X : Type*} [TopologicalSpace X] (k : ℕ) :
+    WittVector ℓ (LocallyConstant X (ZMod ℓ)) →+
+      LocallyConstant X (TruncatedWittVector ℓ k (ZMod ℓ)) :=
+  .mk' (fun x ↦ unflip (truncate k x)) fun x y ↦ LocallyConstant.ext fun a ↦
+    ((truncate k).comp (map (evalRingHom a : LocallyConstant X (ZMod ℓ) →+* ZMod ℓ))).map_add x y
+
+/-- `unflipTruncate` is surjective, and its kernel consists of the Witt vectors whose first `k`
+coordinates vanish. -/
+private lemma surjective_and_eq_zero_iff_unflipTruncate {X : Type*} [TopologicalSpace X] (k : ℕ) :
+    Surjective (unflipTruncate (ℓ := ℓ) (X := X) k) ∧
+      ∀ x : WittVector ℓ (LocallyConstant X (ZMod ℓ)),
+        unflipTruncate k x = 0 ↔ ∀ i < k, x.coeff i = 0 := by
+  refine ⟨fun y ↦ ?_, fun x ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := truncate_surjective ℓ k (LocallyConstant X (ZMod ℓ)) y.flip
+    exact ⟨x, congrArg unflip hx⟩
+  · have h_tr_zero : unflipTruncate k x = 0 ↔ truncate k x = 0 := by
+      simpa only [map_zero] using
+        (⟨congrArg LocallyConstant.flip, congrArg unflip⟩ :
+          unflipTruncate k x = unflipTruncate k 0 ↔ truncate k x = truncate k 0)
+    exact h_tr_zero.trans (mem_ker_truncate k x)
+
 /-- There is an exact sequence `0 → ℤ_ℓ → ℤ_ℓ → W_k(𝔽_ℓ) → 0` of coefficients whose first map is
 `ℓ ^ k`, where the third term is the locally constant functions with values in `W_k(𝔽_ℓ)`, the
 Witt vectors of length `k`. -/
@@ -170,28 +194,16 @@ lemma exists_ellAdicCoeff_modShortExact_pow (k : ℕ) :
       ModShortExact ↑(ℓ ^ k) q := by
   -- A truncated Witt vector of locally constant functions is a locally constant function with
   -- values in truncated Witt vectors (`unflip`); `q` is truncation followed by this.
-  let C (A : TestRing) := LocallyConstant (PrimeSpectrum (testIncl.obj A)) (ZMod ℓ)
-  let tr (A : TestRing) : WittVector ℓ (C A) →+
-      LocallyConstant (PrimeSpectrum (testIncl.obj A)) (TruncatedWittVector ℓ k (ZMod ℓ)) :=
-    .mk' (fun x ↦ unflip (truncate k x)) fun x y ↦ LocallyConstant.ext fun a ↦
-      ((truncate k).comp (map (evalRingHom a : C A →+* ZMod ℓ))).map_add x y
-  refine ⟨_,
-    modShortExact_of_isReductionMod (q := .mk fun A ↦ AddCommGrpCat.ofHom (tr A)) fun A ↦ ?_⟩
+  refine ⟨_, modShortExact_of_isReductionMod
+    (q := .mk fun A ↦ AddCommGrpCat.ofHom (unflipTruncate (ℓ := ℓ) k)) fun A ↦ ?_⟩
   -- `W(C A)` has no `ℓ`-torsion (`h_torsion_free`), and the first `k` coordinates of a Witt vector
-  -- vanish exactly when it is a multiple of `ℓ ^ k` (`h_coeff_iff`)
+  -- vanish exactly when it is a multiple of `ℓ ^ k` (`h_coeff_iff`).
   obtain ⟨-, h_torsion_free, -, h_coeff_iff⟩ :=
     isReductionMod_constantCoeff_and_isCompleteTorsionFree (p := ℓ) (ZMod ℓ)
       (locConstAlg.obj (testIncl.obj A))
-  -- to show: no `ℓ ^ k`-torsion, `tr A` is onto, and its kernel is the multiples of `ℓ ^ k`
-  refine ⟨h_torsion_free.regular.pow k, fun y ↦ ?_, fun x ↦ Iff.trans ?_ (h_coeff_iff k x)⟩
-  · obtain ⟨x, hx⟩ := truncate_surjective ℓ k (C A) y.flip
-    exact ⟨x, congrArg unflip hx⟩
-  · -- `tr A x = 0` says that the first `k` coordinates of `x` vanish
-    have h_tr_zero : tr A x = 0 ↔ truncate k x = 0 := by
-      simpa only [map_zero] using
-        (⟨congrArg LocallyConstant.flip, congrArg unflip⟩ :
-          tr A x = tr A 0 ↔ truncate k x = truncate k 0)
-    exact h_tr_zero.trans (mem_ker_truncate k x)
+  obtain ⟨h_surj, h_ker⟩ := surjective_and_eq_zero_iff_unflipTruncate (ℓ := ℓ)
+    (X := PrimeSpectrum (testIncl.obj A)) k
+  exact ⟨h_torsion_free.regular.pow k, h_surj, fun x ↦ (h_ker x).trans (h_coeff_iff k x)⟩
 
 /-- Two facts on the coefficient `ℤ_ℓ`: (a) there is a map `q` to `𝔽_ℓ` with
 `0 → ℤ_ℓ → ℤ_ℓ → 𝔽_ℓ → 0` exact, the first map being `ℓ`; (b) every `Ext^n(N, ℤ_ℓ)` is derived
