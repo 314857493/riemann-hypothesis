@@ -513,16 +513,18 @@ open Period WittVector Selmer NeZero Function PadicComplex QuotientGroup
 
 variable {p : ℕ} [hp : ThePrime p]
 
-/-- If `g : Gp p` fixes every `N`-th root of unity in `PadicAlgCl p`, and `ϖ ≠ 0` satisfies
-`(g ϖ / ϖ) ^ N = 1`, then `g ^ N` fixes `ϖ`: each application of `g` multiplies `ϖ` by the
-`g`-invariant root of unity `g ϖ / ϖ`. -/
+/-- If `g : Gp p` fixes every `N`-th root of unity in `PadicAlgCl p` and
+`(g ϖ / ϖ) ^ N = 1`, then `g ^ N` fixes `ϖ`. For nonzero `ϖ`, each application of `g`
+multiplies `ϖ` by the `g`-invariant root of unity `g ϖ / ϖ`. -/
 private lemma pow_apply_eq_self_of_fixes_roots {N : ℕ} {g : Gp p} {ϖ : PadicAlgCl p}
-    (ϖ_ne : ϖ ≠ 0) (h_quot : (g ϖ / ϖ) ^ N = 1)
+    (h_quot : (g ϖ / ϖ) ^ N = 1)
     (hg : ∀ ζ : PadicAlgCl p, ζ ^ N = 1 → g ζ = ζ) : (g ^ N) ϖ = ϖ := by
-  have hpow : ∀ n, (g ^ n) ϖ = (g ϖ / ϖ) ^ n * ϖ := Nat.rec (by simp) fun n ih ↦ by
-    rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, hg _ h_quot,
-      pow_succ, mul_assoc, div_mul_cancel₀ _ ϖ_ne]
-  rw [hpow, h_quot, one_mul]
+  by_cases ϖ_eq : ϖ = 0
+  · simp [ϖ_eq]
+  · have hpow : ∀ n, (g ^ n) ϖ = (g ϖ / ϖ) ^ n * ϖ := Nat.rec (by simp) fun n ih ↦ by
+      rw [pow_succ', AlgEquiv.mul_apply, ih, map_mul, map_pow, hg _ h_quot,
+        pow_succ, mul_assoc, div_mul_cancel₀ _ ϖ_eq]
+    rw [hpow, h_quot, one_mul]
 
 /-- Every `g : Gp p` raises each `(p ^ f - 1)`-th root of unity `ζ` in `PadicAlgCl p` to some power
 `p ^ n`, and `p ^ f ≡ 1` modulo `p ^ f - 1`, so `g ^ f` fixes `ζ`. -/
@@ -563,7 +565,7 @@ lemma exists_normal_fixer_index_coprime {e : ℕ} {f : ℕ+} (hf : ¬p ∣ f)
         mem_V.mp hn.1 _ (quot_pow g.symm)⟩⟩
   -- An element of `V` multiplies `ϖ` by the root of unity `g ϖ / ϖ`, which it fixes.
   have pow_mem_U {g : Gp p} (hg : g ∈ V) : g ^ N ∈ U :=
-    mem_U.mpr ⟨pow_mem hg N, pow_apply_eq_self_of_fixes_roots ϖ_ne (quot_pow g) (mem_V.mp hg)⟩
+    mem_U.mpr ⟨pow_mem hg N, pow_apply_eq_self_of_fixes_roots (quot_pow g) (mem_V.mp hg)⟩
   -- Every `g` raises a root of unity `ζ` to some power `p ^ n`, and `p ^ f ≡ 1`, so `g ^ f ∈ V`.
   have pow_mem_V (g : Gp p) : g ^ f.val ∈ V :=
     mem_V.mpr fun _ hζ ↦ pow_apply_eq_self_of_pow_sub_one hN g hζ
