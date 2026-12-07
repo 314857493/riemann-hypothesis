@@ -244,7 +244,8 @@ private lemma secondMoment_fixerOffScalarCosets_le [HasEnoughRootsOfUnity E 5040
     secondMoment (S.amplitudeSum .full Set.univ) (fixerOffScalarCosets S vectors) ≤
       (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment / 2 := by
   -- On `fixerOffScalarCosets S vectors` the expansion of squares applies, and its sums over links
-  -- give at most `linkBound ≤ b^(-8kf) 𝒟_main`, as `b¹⁰ ≤ p₀`.
+  -- give at most `linkBound ≤ b^(-8kf) 𝒟_main` because every `s` in the fixer meets at `f` places
+  -- above `p₀` (and `b¹⁰ ≤ p₀`).
   have hb : 1 ≤ S.b := S.one_le_b
   have h_id_nonneg : 0 ≤ S.identitySecondMoment := identitySecondMoment_nonneg
   set target : ℝ := (S.b ^ (6 * 𝔰.k))⁻¹ ^ #(univ : Finset (S.chosenPlaces 0)) * S.mainSecondMoment
