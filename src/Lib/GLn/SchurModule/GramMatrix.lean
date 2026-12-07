@@ -275,9 +275,10 @@ lemma prod_tableauPoly_one_row [CommRing R] {N : Φ → ℕ} (hN : ∀ τ : Φ, 
 
 /-- The hook number of a weight with one row at each place is the product of the factorials of the
 row lengths. -/
-lemma hookNumber_one_row [DecidableEq Φ] {N : Φ → ℕ} (hN : ∀ τ : Φ, 1 < N τ)
+lemma hookNumber_one_row {N : Φ → ℕ} (hN : ∀ τ : Φ, 1 < N τ)
     (hκ : ∀ (τ : Φ) (h : ℕ), 1 < h → h < N τ → κ τ h = 0) :
     hookNumber κ N = (∏ τ : Φ, (κ τ 1)! : ℕ) := by
+  classical
   rw [hookNumber, highestPoly, prod_tableauPoly_one_row hN hκ, fockPairing_monomial,
     prod_firstColumnExponent _ _ fun _ ↦ by simp, coeff_monomial, ite_eq_left rfl]
   simp only [mul_one, cast_prod]

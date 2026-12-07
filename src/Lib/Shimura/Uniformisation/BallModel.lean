@@ -586,7 +586,7 @@ private lemma isPeriodMap_formReflection_of_apply_eq_ballPeriod
 
 /-- The CM action of `c ∈ E` scales the three components of `New.Variety.ballPeriod E e H q w` by
 `Φ v₀ c`, `star (Φ v₀ c)` and `Φ v c` (`v ≠ v₀`). -/
-lemma ballPeriod_cmEmbedding_smul (e : (n → ℂ) ≃L[ℂ] ℂ × BallBase n) [DecidableEq n]
+lemma ballPeriod_cmEmbedding_smul (e : (n → ℂ) ≃L[ℂ] ℂ × BallBase n)
     (H : Matrix n n ℂ) (q : ℂ × BallBase n) (c : E) (w : RealVectors E n) :
     ballPeriod E e H q (cmEmbedding c • w) =
       ((Φ v₀ c • (ballPeriod E e H q w).1.1, star (Φ v₀ c) • (ballPeriod E e H q w).1.2),

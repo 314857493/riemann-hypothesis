@@ -134,29 +134,37 @@ lemma theta_two_mul (z : ℂ) : C.θ (2 * z) = C.θ z ^ 4 - C.σ z ^ 4 := by
   rw [sub_self, theta_zero, mul_one, ← two_mul] at h_add
   linear_combination h_add + C.σ z ^ 2 * hσ
 
+/-- The exponential factor `exp (H(t, z) + H(t, t) / 2)` appearing in the translation of `σ` by
+`C.t`. -/
+private noncomputable def shiftExp (z : ℂ) : ℂ :=
+  exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2)
+
+/-- Translating `2 * z` by the period `2 * C.t` multiplies `C.σ (2 * z)` by `-C.shiftExp z ^ 4`. -/
+private lemma sigma_two_mul_add_t (z : ℂ) :
+    C.σ (2 * (z + C.t)) = -C.shiftExp z ^ 4 * C.σ (2 * z) := by
+  have h_exponent : 2 * C.hermitianForm C.t (2 * z) + 2 * C.hermitianForm C.t C.t =
+      (4 : ℕ) * (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) := by
+    rw [two_mul z, map_add]
+    push_cast
+    ring
+  rw [mul_add, two_mul C.t, C.sigma_add_two_t, h_exponent, exp_natCast_mul, shiftExp]
+
 /-- Doubling for the sigma function `σ` of `C`: `σ(2 z) = x'(z) θ(z) ^ 4` away from the poles
 `t + Λ` of `x(z) = ℘(z + t) - ℘(t)`, where `θ` is the normalised twisted translate of `σ` by `t`. -/
 lemma sigma_two_mul_eq {z : ℂ} (hz : z + C.t ∉ C.Λ) :
     C.σ (2 * z) = deriv C.translatedX z * C.θ z ^ 4 := by
   -- This is the duplication formula `σ(2 w) = -℘'(w) σ(w) ^ 4` at `w = z + t`. The exponential
   -- factors cancel, the period `2 t` gives a sign, and `c₀ ^ 4 = 1` for `c₀ = (T_t σ)(0)`.
-  set e : ℂ := exp (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2)
-  have h_period : C.σ (2 * (z + C.t)) = -e ^ 4 * C.σ (2 * z) := by
-    have h_exponent : 2 * C.hermitianForm C.t (2 * z) + 2 * C.hermitianForm C.t C.t =
-        (4 : ℕ) * (C.hermitianForm C.t z + C.hermitianForm C.t C.t / 2) := by
-      rw [two_mul z, map_add]
-      push_cast
-      ring
-    rw [mul_add, two_mul C.t, C.sigma_add_two_t, h_exponent, exp_natCast_mul]
-  have h_fourth : C.σ (z + C.t) ^ 4 = e ^ 4 * C.θ z ^ 4 := by
-    rw [C.sigma_add_t, mul_pow, mul_pow, C.twistedTranslate_t_sigma_zero_pow_four, one_mul]
+  have h_fourth : C.σ (z + C.t) ^ 4 = C.shiftExp z ^ 4 * C.θ z ^ 4 := by
+    rw [C.sigma_add_t, mul_pow, mul_pow, C.twistedTranslate_t_sigma_zero_pow_four, one_mul,
+      shiftExp]
   have h_deriv : deriv C.translatedX z = ℘'[C.periodPair] (z + C.t) := by
     rw [deriv_translatedX, translatedY]
     ring
   have h_double : C.σ (2 * (z + C.t)) = -℘'[C.periodPair] (z + C.t) * C.σ (z + C.t) ^ 4 :=
     sigma_two_mul C.periodPair hz
-  rw [h_period, h_fourth, ← h_deriv] at h_double
-  refine mul_left_cancel₀ (pow_ne_zero 4 (exp_ne_zero _ : e ≠ 0)) ?_
+  rw [C.sigma_two_mul_add_t z, h_fourth, ← h_deriv] at h_double
+  refine mul_left_cancel₀ (a := C.shiftExp z ^ 4) (pow_ne_zero 4 (exp_ne_zero _)) ?_
   linear_combination -h_double
 
 /-- Doubling for the sigma function `σ` of `C`, in terms of `σ` and its normalised twisted translate
