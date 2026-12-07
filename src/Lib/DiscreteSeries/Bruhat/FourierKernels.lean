@@ -335,7 +335,7 @@ omit [Fintype κ] in
 and let `a` be measurable. Then for any unit `u`, the integral over `w'` of
 `partialFourierSqNorm μ ζ u f w'` is at most
 `(P.kernelBound / P.modulus u) ^ card ι * (M * ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂ρ)`. -/
-private lemma lintegral_partialFourierSqNorm_le [DecidableEq ι] {Y Z : Type} [MeasurableSpace Y]
+private lemma lintegral_partialFourierSqNorm_le {Y Z : Type} [MeasurableSpace Y]
     [MeasurableSpace Z] {μ : Measure Y} [SFinite μ] {ζ : Kernel (Y × (ι → A)) Z} [IsSFiniteKernel ζ]
     {x : (Y × (ι → A)) × Z → κ → A} (h_chart : MeasurePreserving x ((μ.prod volume) ⊗ₘ ζ) ρ)
     {φ : (κ → A) → ℂ} (hφ_meas : Measurable φ) (hφ_int : Integrable φ ρ) {V : Set Z}
