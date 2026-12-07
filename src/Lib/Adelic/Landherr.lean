@@ -205,6 +205,47 @@ lemma Core.exists_form_pos_and_unit {K : Matrix n n E} (z : Matrix n Unit (𝔸 
       Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using mem_iInter₂.1 h_mem.2 w hw
 
 omit [DecidableEq n] in
+/-- Given a hermitian matrix `K` over a `*`-field `F` with `i² = -1` and `star i = -i`, vectors
+`u`, `v` with `uᴴ K u ≠ 0` and real `B` satisfying `2 B = uᴴ K v + vᴴ K u`, and real `p, q, r, s`
+solving `p² + q² + (vᴴ K v · uᴴ K u - B²)(r² + s²) = uᴴ K u` and `p r + q s = 0`, some linear
+combination `w` of `u` and `v` satisfies `wᴴ K w = 1`. -/
+private lemma Core.exists_form_eq_one_of_sq_add_sq {F : Type*} [Field F] [StarRing F]
+    {K : Matrix n n F} (hK : Kᴴ = K) {u v : Matrix n Unit F} {i B p q r s : F}
+    (hi_sq : i * i = -1) (hi_star : star i = -i)
+    (hB_real : star B = B) (hp_real : star p = p) (hq_real : star q = q)
+    (hr_real : star r = r) (hs_real : star s = s)
+    (hu : (uᴴ * (K * u)) () () ≠ 0)
+    (hB : (uᴴ * (K * v)) () () + (vᴴ * (K * u)) () () = 2 * B)
+    (h_re : p * p + q * q +
+        ((vᴴ * (K * v)) () () * (uᴴ * (K * u)) () () - B ^ 2) * (r * r + s * s) =
+      (uᴴ * (K * u)) () ())
+    (h_im : p * r + q * s = 0) :
+    ∃ w : Matrix n Unit F, wᴴ * K * w = 1 := by
+  -- Let `α = p + q i` and `β = r i - s`. The vector `((α - β B) / uᴴ K u) u + β v` has norm
+  -- `(ᾱ α + (vᴴ K v · uᴴ K u - B²) β̄ β) / uᴴ K u = 1`. The cross terms cancel because `ᾱ β` is
+  -- real (as `p r + q s = 0`) and `uᴴ K (v - (B / uᴴ K u) u)` is skew.
+  let form (x y : Matrix n Unit F) : F := (xᴴ * (K * y)) () ()
+  have hu_real : star (form u u) = form u u := IsHermitian.star_dotProduct_mulVec_comm hK _ _
+  have h_expand (a b : F) : form (a • u + b • v) (a • u + b • v) =
+      star a * a * form u u + star a * b * form u v + star b * a * form v u +
+        star b * b * form v v := by
+    simp [form, Matrix.add_mul, Matrix.mul_add]
+    ring
+  obtain ⟨α, β, hα, hβ, h_cross⟩ : ∃ α β : F, star α * α = p * p + q * q ∧
+      star β * β = r * r + s * s ∧ star β * α = star α * β := by
+    refine ⟨p + q * i, r * i - s, ?_⟩
+    simp only [star_add, star_sub, star_mul', hp_real, hq_real, hr_real, hs_real, hi_star]
+    exact ⟨by linear_combination -(q * q) * hi_sq, by linear_combination -(r * r) * hi_sq,
+      by linear_combination -(2 * i) * h_im⟩
+  let w : Matrix n Unit F := ((α - β * B) / form u u) • u + β • v
+  have h_norm : form w w = 1 := by
+    simp only [w, h_expand, star_div₀, star_sub, star_mul', hB_real, hu_real]
+    field_simp [show form u u ≠ 0 from hu]
+    linear_combination h_re + hα + (form v v * form u u - B ^ 2) * hβ
+      + (star α * β - star β * β * B) * hB + (form v u - B) * h_cross
+  exact ⟨w, ext fun _ _ ↦ by simpa only [form, Matrix.mul_assoc, Matrix.one_apply_eq] using h_norm⟩
+
+omit [DecidableEq n] in
 /-- Hasse principle for representing `1`: let `E` satisfy `HasEnoughRootsOfUnity E 5040` and let `K`
 be a hermitian matrix over `E`, possibly degenerate. If `zᴴ K z = 1` for an adelic vector `z`, then
 `wᴴ K w = 1` for a vector `w` over `E`. -/
@@ -240,37 +281,14 @@ lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
       simpa [QuadraticAlgebra.norm_def, QuadraticAlgebra.ext_iff] using hxy
     exact ⟨x.re, y.re, x.im, y.im, by linear_combination h_re, by linear_combination h_im / 2⟩
   obtain ⟨i, hi_sq, hi_star⟩ := HasEnoughRootsOfUnity.exists_mul_self_eq_neg_one (E := E)
-  -- Let `α = p + i q` and `β = i (r + i s)`. The vector `(α / N u) u + β (v - (B / N u) u)` has
-  -- norm `(ᾱ α + μ β̄ β) / N u = 1`. The cross terms cancel because `ᾱ β` is real (as
-  -- `p r + q s = 0`) and `uᴴ K (v - (B / N u) u)` is skew.
-  let form (x y : Matrix n Unit E) : E := (xᴴ * (K * y)) () ()
-  have h_expand (a b : E) : form (a • u + b • v) (a • u + b • v) =
-      star a * a * N u + star a * b * form u v + star b * a * form v u + star b * b * N v := by
-    simp [form, N, Matrix.add_mul, Matrix.mul_add]
+  have hB : (uᴴ * (K * v)) () () + (vᴴ * (K * u)) () () = 2 * B := by
+    simp [B, N, Matrix.add_mul, Matrix.mul_add]
     ring
-  have hB : form u v + form v u = 2 * B := by
-    simp [form, B, N, Matrix.add_mul, Matrix.mul_add]
-    ring
-  have hI_sq : (i : E) * i = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hi_sq
-  have hI_star : star (i : E) = -i := congrArg (algebraMap (𝓞 E) E) hi_star
   have h_real (x : maximalRealSubfield E) : star (x : E) = x :=
     mem_maximalRealSubfield_iff_star_eq.1 x.property
-  have h_re_coe : (p * p + q * q + (N v * N u - B ^ 2) * (r * r + s * s) : E) = N u :=
-    congrArg Subtype.val h_re
-  have h_im_coe : (p * r + q * s : E) = 0 := congrArg Subtype.val h_im
-  obtain ⟨α, β, hα, hβ, h_cross⟩ : ∃ α β : E, star α * α = p * p + q * q ∧
-      star β * β = r * r + s * s ∧ star β * α = star α * β := by
-    refine ⟨p + q * i, r * i - s, ?_⟩
-    simp only [star_add, star_sub, star_mul', h_real, hI_star]
-    exact ⟨by linear_combination -(q * q : E) * hI_sq, by linear_combination -(r * r : E) * hI_sq,
-      by linear_combination -(2 * i : E) * h_im_coe⟩
-  let w : Matrix n Unit E := ((α - β * B) / N u) • u + β • v
-  have h_norm : form w w = 1 := by
-    simp only [w, h_expand, star_div₀, star_sub, star_mul', h_real]
-    field_simp
-    linear_combination h_re_coe + hα + (N v * N u - B ^ 2 : E) * hβ
-      + (star α * β - star β * β * B) * hB + (form v u - B) * h_cross
-  exact ⟨w, ext fun _ _ ↦ by simpa only [form, Matrix.mul_assoc, Matrix.one_apply_eq] using h_norm⟩
+  exact Core.exists_form_eq_one_of_sq_add_sq hK (by simpa using congrArg (algebraMap (𝓞 E) E) hi_sq)
+    (congrArg (algebraMap (𝓞 E) E) hi_star) (h_real B) (h_real p) (h_real q) (h_real r) (h_real s)
+    hu hB (congrArg Subtype.val h_re) (congrArg Subtype.val h_im)
 
 /-- If `uᴴ u = 1`, and `u` and `uᴴ` are eigenvectors of `D` with eigenvalue `c`, then shearing by
 `1 + u ρ` adds `c (u ρ + (u ρ)ᴴ + ρᴴ ρ)` to `D`. -/
