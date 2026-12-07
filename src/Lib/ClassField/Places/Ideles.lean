@@ -124,6 +124,8 @@ lemma idelesUnitOff_empty : idelesUnitOff ∅ = (Ô K).units := by
   rw [idelesUnitOff_eq_sIntegralUnits, sIntegralUnits_empty]
   exact integralUnits_eq_units_integralAdeles (NumberField.RingOfIntegers K) K
 
+/-- Openness of `idelesUnitOff S` (from `isOpen_sIntegralUnits`), used in
+`continuous_ideleAbs`, `eventually_artinAt_eq_one`, and `isClosed_range_artinMap`. -/
 lemma isOpen_idelesUnitOff : (idelesUnitOff S).IsOpen := by
   rw [idelesUnitOff_eq_sIntegralUnits]
   exact TauCeti.isOpen_sIntegralUnits (NumberField.RingOfIntegers K) K S
