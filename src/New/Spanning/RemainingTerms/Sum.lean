@@ -282,7 +282,7 @@ private lemma ofReal_termSize_mul_le_sum_corankPairWeight {E : Type} [Field E] [
 /-- For any corank `l ≤ n³` and `B ≥ 0`, summing `corankPairWeight S B l c c' q` over all classes
 `c, c'` and all bounded-discriminant near pairs at corank `l` yields at most `ENNReal.ofReal B`. -/
 private lemma sum_corankPairWeight_le {E : Type} [Field E] [CMType E] {𝔰 : Shape}
-    {S : Filling E 𝔰} [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] {B : ℝ} (hB : 0 ≤ B)
+    (S : Filling E 𝔰) [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] {B : ℝ} (hB : 0 ≤ B)
     {l : ℕ} (hl : l ≤ 𝔰.n ^ 3) :
     ∑ c : S.Classes, ∑ c' : S.Classes,
         ∑' q : S.boundedDiscNearPairs l c c', corankPairWeight S B l c c' q ≤
@@ -325,8 +325,8 @@ lemma sum_termSize_mul_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Fi
     exact ofReal_termSize_mul_le_sum_corankPairWeight (h_nearPair c c' q hq) hη h_sq hD hD' h_budget
   have h_corank (l : ℕ) (hl : l ∈ range (𝔰.n ^ 3 + 1)) :
       ∑ c, ∑ c', ∑' q : S.boundedDiscNearPairs l c c', corankPairWeight S B l c c' q ≤
-        .ofReal B :=
-    sum_corankPairWeight_le hB (mem_range_succ_iff.1 hl)
+        .ofReal B := by
+    exact sum_corankPairWeight_le S hB (mem_range_succ_iff.1 hl)
   calc
     _ ≤ ∑ c, ∑ c', ∑ l ∈ range (𝔰.n ^ 3 + 1),
         ∑' q : S.boundedDiscNearPairs l c c', corankPairWeight S B l c c' q := by
