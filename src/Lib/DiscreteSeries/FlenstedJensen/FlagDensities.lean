@@ -105,7 +105,7 @@ lemma IsBorelMatrix.mul_mul_inv_apply (ho : o.Injective) (hb : IsBorelMatrix o b
     {y : Matrix n n ℂ} {i j : n} (hy : ∀ k l : n, o i - o j < o k - o l → y k l = 0) :
     (b * y * b⁻¹) i j = b i i * y i j * b⁻¹ j j := by
   simp_rw [Matrix.mul_apply, sum_mul, ← sum_product']
-  refine sum_eq_single_of_mem (j, i) (by simp) fun ⟨l, k⟩ _ h_ne ↦ ?_
+  refine sum_eq_single_of_mem (j, i) (by simp) fun ⟨l, k⟩ _ _ ↦ ?_
   -- An outer factor vanishes unless `o i ≤ o k` and `o l ≤ o j`; in that case `y k l` vanishes.
   have b_tri : o k < o i → b i k = 0 := fun h ↦ hb.left h
   have inv_tri : o j < o l → b⁻¹ l j = 0 := fun h ↦ hb.inv.left h
@@ -155,6 +155,7 @@ lemma im_sub_re_skewOfReal_swap_div (y : Matrix n n ℝ) {i j : n} (h_ne : i ≠
     ((skewOfReal y j i).im - (skewOfReal y j i).re) / √2 = y i j := by
   simp [skewOfReal, h_ne.symm, ← sub_div, div_div]
 
+/-- The imaginary part of a diagonal entry of `skewOfReal y` equals `y i i`. -/
 lemma im_skewOfReal_diag (y : Matrix n n ℝ) (i : n) : (skewOfReal y i i).im = y i i := by
   simp [skewOfReal]
 
@@ -196,7 +197,7 @@ lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMa
   -- by `b` multiplies an entry by `b i i / b j j` and adds only entries further below the diagonal,
   -- so the matrix `T` of the map is triangular, and we multiply its diagonal entries.
   let key (p : n × n) : ℤ ×ₗ ℤ ×ₗ ℤ := toLex (|o p.1 - o p.2|, toLex (o p.1, o p.2))
-  have key_inj : key.Injective := fun p q h_key ↦ by simp_all [key, ho.eq_iff, Prod.ext_iff]
+  have key_inj : key.Injective := fun p q _ ↦ by simp_all [key, ho.eq_iff, Prod.ext_iff]
   let pairOrder : LinearOrder (n × n) := .lift' key key_inj
   have h_real (i : n) : ∃ d : ℝ, 0 < d ∧ (d : ℂ) = b i i := RCLike.pos_iff_exists_ofReal.1 (h_pos i)
   choose d hd_pos hd using h_real
@@ -332,6 +333,7 @@ lemma hasFDerivAt_unitary_factor_of_mem_openOrbit (ho : o.Injective) (ε : n →
       (L.hasFDerivAt.comp 1 ψ_deriv)
   exact ((exp_deriv.comp y A.hasFDerivAt).const_mul (Φ y)).congr_of_eventuallyEq near
 
+/-- The set `openOrbit ε o` of products `g * b` is open in the space of complex matrices. -/
 lemma isOpen_openOrbit (ε : n → ℤˣ) (o : n → ℤ) : IsOpen (openOrbit ε o) :=
   isOpen_iff_mem_nhds.2 fun _ hy ↦ openOrbit_mem_nhds ε hy
 
@@ -376,6 +378,50 @@ lemma abs_det_logDerivU_unitary_factor (ho : o.Injective) {ε ε' : n → ℤˣ}
     LinearMap.ext fun v ↦ by simp [h_log, conjTranspose_logDerivU c_diff]
   rw [h_comp, det_comp, abs_mul, abs_det_lowerLiePart ho ε (tri _ hy) (pos _ hy) ε']
 
+/-- Change of variables in Cayley's chart along the unitary factor `y ↦ Φ (x * cayleyChart y)`:
+for any choice of unitary-Borel factorisation `Φ y * B y = y` on `openOrbit ε o`, there is a
+scalar rotation `u ∈ USign ε` bounding the pulled-back integral on `S ∩ D` by the Haar integral
+over `USign ε`. -/
+private lemma exists_lintegral_cayleyChart_unitary_factor_le (ho : o.Injective) (ε ε' : n → ℤˣ)
+    (x : GL n ℂ) {Φ : Matrix n n ℂ → USign ε} {B : Matrix n n ℂ → Matrix n n ℂ}
+    (tri : ∀ y ∈ openOrbit ε o, IsBorelMatrix o (B y))
+    (pos : ∀ y ∈ openOrbit ε o, ∀ i : n, 0 < B y i i)
+    (factor : ∀ y ∈ openOrbit ε o, Φ y * B y = y)
+    (Φ_eq : ∀ y ∈ openOrbit ε o, y * (B y)⁻¹ = Φ y)
+    (hS : MeasurableSet
+      {y : Matrix n n ℝ | (x : Matrix n n ℂ) * cayleyChart (signMatrix ε') y ∈ openOrbit ε o}) :
+    let c : Matrix n n ℝ → USign ε' := cayleyChart (signMatrix ε')
+    let D : Set (Matrix n n ℝ) := {y | (cayleyDenom (signMatrix ε') y).det ≠ 0}
+    let S : Set (Matrix n n ℝ) := {y | (x : Matrix n n ℂ) * c y ∈ openOrbit ε o}
+    ∃ u : USign ε, ∀ F : USign ε → ENNReal,
+      ∫⁻ y in S ∩ D,
+        .ofReal (‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 *
+          cayleyDensity (signMatrix ε') y / volU (Fintype.card n)) * F (u * Φ (x * c y)) ≤
+        ∫⁻ g, F g := by
+  intro c D S
+  -- `c y * (B (x * c y))⁻¹ = x⁻¹ * Φ (x * c y)` is a factorisation for `U(ε')`, which is unique.
+  have inj : (S ∩ D).InjOn fun y ↦ Φ (x * c y) := by
+    rintro z ⟨hzS, hzD⟩ y ⟨hyS, hyD⟩ (hΦ : Φ (x * c z) = Φ (x * c y))
+    have h_eq : c z * (B (x * c z))⁻¹ = c y * (B (x * c y))⁻¹ :=
+      x.isUnit.mul_left_cancel (by simp only [← mul_assoc, Φ_eq _ hzS, Φ_eq _ hyS, hΦ])
+    have h_pos (i : n) : 0 < (B (x * c y))⁻¹ i i / (B (x * c z))⁻¹ i i := by
+      simp [(tri _ hzS).inv_apply_diag ho, (tri _ hyS).inv_apply_diag ho, pos _ hzS, pos _ hyS]
+    exact cayleyChart_injOn hzD hyD
+      ((tri _ hzS).inv.unitary_eq_of_mul_eq ho ε' (tri _ hyS).inv h_eq h_pos)
+  -- The Jacobian is the density of `c` times the modulus character of `B (x * c y)`.
+  have jac (y : Matrix n n ℝ) (hy : y ∈ S ∩ D) : DifferentiableAtU (fun z ↦ Φ (x * c z)) y ∧
+      |(skewCoords ∘ₗ logDerivU (fun z ↦ Φ (x * c z)) y).det| =
+        ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2 * cayleyDensity (signMatrix ε') y := by
+    obtain ⟨hyS, hyD⟩ := hy
+    obtain ⟨c_diff : DifferentiableAtU c y, c_jac⟩ := abs_det_logDerivU_cayleyChart hyD
+    have Φ_diff : DifferentiableAt ℝ (fun v : Matrix n n ℂ ↦ (Φ v : Matrix n n ℂ)) (x * c y) :=
+      (hasFDerivAt_unitary_factor_of_mem_openOrbit ho ε tri pos factor hyS).differentiableAt
+    refine ⟨Φ_diff.comp (f := fun z ↦ (x : Matrix n n ℂ) * c z) y (c_diff.const_mul _), ?_⟩
+    rw [abs_det_logDerivU_unitary_factor ho tri pos factor x c_diff hyS, c_jac]
+  exact (Haar.lintegral_chart_rotate_le (.refl ℝ (Matrix n n ℝ)) (.id volume)
+    (hS.inter (by measurability)) inj (fun y hy ↦ (jac y hy).1)
+    fun y hy ↦ (jac y hy).2).exists.elim fun t ht ↦ ⟨circleScalar t, ht⟩
+
 /-- Change of variables on flags. Let `o` be injective, `B` its triangular group, `x` invertible and
 `f` a real density on flags (it scales under `B` by the modulus character). Then the integral of the
 positive part of `f` over `x U(ε') ∩ U(ε) B`, for the Haar measure `volume` of `U(ε')` (in Cayley's
@@ -398,33 +444,12 @@ lemma lintegral_openOrbit_le (ho : o.Injective) (ε ε' : n → ℤˣ) (x : GL n
   have h_open : IsOpen {g : USign ε' | (x : Matrix n n ℂ) * g ∈ openOrbit ε o} :=
     (isOpen_openOrbit ε o).preimage (by fun_prop)
   have hS : MeasurableSet S := measurable_cayleyChart h_open.measurableSet
-  -- `c y * (B (x * c y))⁻¹ = x⁻¹ * Φ (x * c y)` is a factorisation for `U(ε')`, which is unique.
-  have inj : (S ∩ D).InjOn fun y ↦ Φ (x * c y) := by
-    rintro z ⟨hzS, hzD⟩ y ⟨hyS, hyD⟩ (hΦ : Φ (x * c z) = Φ (x * c y))
-    have h_eq : c z * (B (x * c z))⁻¹ = c y * (B (x * c y))⁻¹ :=
-      x.isUnit.mul_left_cancel (by simp only [← mul_assoc, Φ_eq _ hzS, Φ_eq _ hyS, hΦ])
-    have h_pos (i : n) : 0 < (B (x * c y))⁻¹ i i / (B (x * c z))⁻¹ i i := by
-      simp [(tri _ hzS).inv_apply_diag ho, (tri _ hyS).inv_apply_diag ho, pos _ hzS, pos _ hyS]
-    exact cayleyChart_injOn hzD hyD
-      ((tri _ hzS).inv.unitary_eq_of_mul_eq ho ε' (tri _ hyS).inv h_eq h_pos)
-  -- The Jacobian is the density `w y` of `c` times the modulus character `m y` of `B (x * c y)`.
   let w (y : Matrix n n ℝ) : ℝ := cayleyDensity (signMatrix ε') y
   let m (y : Matrix n n ℝ) : ℝ := ‖diagChar (twoRho o ⊤) (B (x * c y))‖ ^ 2
-  have jac (y : Matrix n n ℝ) (hy : y ∈ S ∩ D) : DifferentiableAtU (fun z ↦ Φ (x * c z)) y ∧
-      |(skewCoords ∘ₗ logDerivU (fun z ↦ Φ (x * c z)) y).det| = m y * w y := by
-    obtain ⟨hyS, hyD⟩ := hy
-    obtain ⟨c_diff : DifferentiableAtU c y, c_jac⟩ := abs_det_logDerivU_cayleyChart hyD
-    have Φ_diff : DifferentiableAt ℝ (fun v : Matrix n n ℂ ↦ (Φ v : Matrix n n ℂ)) (x * c y) :=
-      (hasFDerivAt_unitary_factor_of_mem_openOrbit ho ε tri pos factor hyS).differentiableAt
-    refine ⟨Φ_diff.comp (f := fun z ↦ (x : Matrix n n ℂ) * c z) y (c_diff.const_mul _), ?_⟩
-    rw [abs_det_logDerivU_unitary_factor ho tri pos factor x c_diff hyS, c_jac]
-  -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
   let vol : ℝ := volU (Fintype.card n)
-  obtain ⟨u, change⟩ : ∃ u : USign ε, ∀ F : USign ε → ENNReal,
-      ∫⁻ y in S ∩ D, .ofReal (m y * w y / vol) * F (u * Φ (x * c y)) ≤ ∫⁻ g, F g :=
-    (Haar.lintegral_chart_rotate_le (.refl ℝ (Matrix n n ℝ)) (.id volume)
-      (hS.inter (by measurability)) inj (fun y hy ↦ (jac y hy).1)
-      fun y hy ↦ (jac y hy).2).exists.elim fun t ht ↦ ⟨circleScalar t, ht⟩
+  -- Change of variables, up to a scalar `u = exp (i t)` that left invariance removes again.
+  obtain ⟨u, change⟩ :=
+    exists_lintegral_cayleyChart_unitary_factor_le ho ε ε' x tri pos factor Φ_eq hS
   let F (g : USign ε) : ENNReal :=
     {y : Matrix n n ℂ | (x : Matrix n n ℂ)⁻¹ * y ∈ openOrbit ε' o}.indicator (.ofReal ∘ f) g
   have pointwise (y : Matrix n n ℝ) :
@@ -464,12 +489,15 @@ section UnitaryIntegrals
 
 open Matrix MeasureTheory Complex ComplexOrder Norms.L2Operator LinearMap Finset U
 
-variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
+variable {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ} (ho : o.Injective) (ε : n → ℤˣ)
+
+include ho
+
 /-- Let `o` be injective, `B` its triangular group, `f` a real density on flags and `x`
 invertible. Then the integral of the positive part of `g ↦ f (x * g)` over `U(ε)` is that of the
 positive part of `f` over `U(n) ∩ x U(ε) B`. -/
-lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
-    {f : Matrix n n ℂ → ℝ} (hf : IsFlagDensity o f) (x : GL n ℂ) :
+lemma lintegral_mul_left_eq_setLIntegral_openOrbit {f : Matrix n n ℂ → ℝ}
+    (hf : IsFlagDensity o f) (x : GL n ℂ) :
     ∫⁻ g : USign ε, ENNReal.ofReal (f (x * g)) =
       ∫⁻ k in {k : USign (1 : n → ℤˣ) | (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit ε o},
         ENNReal.ofReal (f k) := by
@@ -484,10 +512,13 @@ lemma lintegral_mul_left_eq_setLIntegral_openOrbit (ho : o.Injective) (ε : n �
   · simpa [h_mem, Set.indicator] using lintegral_openOrbit_le ho 1 ε x f hf
   · simpa [h_mem, Set.indicator, ← mul_assoc] using lintegral_openOrbit_le ho ε 1 x⁻¹ _ hf_translate
 
+variable {F : Matrix n n ℂ → ℂ} (hF_density : IsFlagDensity o F)
+  (hF_cont : Continuous fun y : GL n ℂ ↦ F y)
+include hF_density hF_cont
+
 /-- Let `o` be injective, `F` a density on flags that is continuous on `GL n ℂ`, and `x`
 invertible. Then `g ↦ F (x * g)` is integrable on `U(ε)`. -/
-lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
+lemma integrable_mul_left_of_isFlagDensity (x : GL n ℂ) :
     Integrable fun g : USign ε ↦ F (x * g) := by
   -- The integral of `‖F (x * g)‖` equals an integral over a part of the compact group `U(n)`.
   have h_norm : IsFlagDensity o fun y : Matrix n n ℂ ↦ ‖F y‖ :=
@@ -501,9 +532,7 @@ lemma integrable_mul_left_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ)
 /-- Let `o` be injective, `B` its triangular group, `F` a density on flags that is continuous on
 `GL n ℂ`, and `x` invertible. Then the integral of `g ↦ F (x * g)` over `U(ε)` is that of `F` over
 `U(n) ∩ x U(ε) B`. -/
-lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
-    {F : Matrix n n ℂ → ℂ} (hF_density : IsFlagDensity o F)
-    (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
+lemma integral_mul_left_eq_setIntegral_openOrbit (x : GL n ℂ) :
     ∫ g : USign ε, F (x * g) =
       ∫ k in {k : USign (1 : n → ℤˣ) | (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit ε o}, F k := by
   have int_K : Integrable fun k : USign (1 : n → ℤˣ) ↦ F k :=
@@ -521,17 +550,14 @@ lemma integral_mul_left_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → 
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`. -/
-lemma integrable_haar_of_isFlagDensity (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
-    Integrable fun g : USign ε ↦ F g := by
+lemma integrable_haar_of_isFlagDensity : Integrable fun g : USign ε ↦ F g := by
   simpa using integrable_mul_left_of_isFlagDensity ho ε hF_density hF_cont 1
 
 /-- Let `G = U(diag ε)`, let `o` be injective, `B` its triangular group and `F` a density on flags
 that is continuous on `GL n ℂ`. Then the integral of `F` over `G` is its integral over the part of
 `U(n)` in `openOrbit ε o = G B`. Both groups carry their Haar measure `volume`, which in Cayley's
 chart has density `cayleyDensity (signMatrix ε) / volU (card n)`, the same rule for every `ε`. -/
-lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤˣ) {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
+lemma integral_haar_eq_setIntegral_openOrbit :
     ∫ g : USign ε, F g =
       ∫ k in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε o}, F k := by
   simpa using integral_mul_left_eq_setIntegral_openOrbit ho ε hF_density hF_cont 1
@@ -539,9 +565,7 @@ lemma integral_haar_eq_setIntegral_openOrbit (ho : o.Injective) (ε : n → ℤ�
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then `F` is
 integrable on `U(diag ε)`, and its integral is the integral over `U(n)` less the integral over the
 part of `U(n)` outside `openOrbit ε o`. -/
-lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n → ℤˣ)
-    {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) :
+lemma integral_eq_sub_setIntegral_compl_openOrbit :
     Integrable (fun g : USign ε ↦ F g) ∧
     ∫ g : USign ε, F g = (∫ k : USign (1 : n → ℤˣ), F k) -
       ∫ k in {k : USign (1 : n → ℤˣ) | (k : Matrix n n ℂ) ∈ openOrbit ε o}ᶜ, F k := by
@@ -553,8 +577,7 @@ lemma integral_eq_sub_setIntegral_compl_openOrbit (ho : o.Injective) (ε : n →
 
 /-- Let `o` be injective and `F` a density on flags that is continuous on `GL n ℂ`. Then its
 integral over `U(n)` is invariant under left translation by any invertible matrix. -/
-lemma integral_unitary_mul_left_of_density (ho : o.Injective) {F : Matrix n n ℂ → ℂ}
-    (hF_density : IsFlagDensity o F) (hF_cont : Continuous fun y : GL n ℂ ↦ F y) (x : GL n ℂ) :
+lemma integral_unitary_mul_left_of_density (x : GL n ℂ) :
     ∫ k : USign (1 : n → ℤˣ), F (x * k) = ∫ k : USign (1 : n → ℤˣ), F k := by
   have h_mem (k : USign (1 : n → ℤˣ)) : (x : Matrix n n ℂ)⁻¹ * k ∈ openOrbit 1 o := by
     simpa using mem_openOrbit_one o (x⁻¹ * k)
@@ -592,19 +615,23 @@ section
 variable {a a' : Matrix (PosIndex ε) (PosIndex ε) ℂ} {b b' : Matrix (NegIndex ε) (NegIndex ε) ℂ}
 
 omit [DecidableEq n] in
+/-- The block matrix construction `signBlocks` is multiplicative across block factors. -/
 theorem signBlocks_mul :
     signBlocks ε a b * signBlocks ε a' b' = signBlocks ε (a * a') (b * b') := by
   simp [signBlocks, fromBlocks_multiply]
 
+/-- The determinant of `signBlocks ε a b` factors as `a.det * b.det`. -/
 theorem det_signBlocks : (signBlocks ε a b).det = a.det * b.det := by simp [signBlocks]
 
 section
 
 omit [Fintype n]
 
+/-- Evaluating `signBlocks` on identity matrix blocks yields the identity matrix `1`. -/
 theorem signBlocks_one : signBlocks ε 1 1 = 1 := by simp [signBlocks]
 
 omit [DecidableEq n] in
+/-- The conjugate transpose of `signBlocks ε a b` is `signBlocks ε aᴴ bᴴ`. -/
 theorem conjTranspose_signBlocks : (signBlocks ε a b)ᴴ = signBlocks ε aᴴ bᴴ := by
   simp [signBlocks, fromBlocks_conjTranspose]
 
@@ -620,10 +647,11 @@ end
 /-- The matrix `signBlocks ε a b` lies in `blockDiagAlg ε`: its entries vanish at indices of
 different sign. -/
 theorem signBlocks_mem_blockDiagAlg : signBlocks ε a b ∈ blockDiagAlg ε :=
-  mem_blockDiagAlg.2 fun i j h_ne ↦ by
+  mem_blockDiagAlg.2 fun i j _ ↦ by
     grind [signBlocks_apply, Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
 
 omit [Fintype n] in
+/-- The sign block matrix equals `1` if and only if both constituent blocks equal `1`. -/
 theorem signBlocks_eq_one_iff : signBlocks ε a b = 1 ↔ a = 1 ∧ b = 1 := by
   rw [← signBlocks_one (ε := ε), signBlocks, signBlocks, Equiv.apply_eq_iff_eq, fromBlocks_inj]
   simp
@@ -732,6 +760,28 @@ theorem twoRho_subtype (l : n → ℤ) {p : n → Prop} [DecidablePred p]
       (by simp +contextual [h_class])
   simp [twoRho, ← h_card]
 
+/-- Let `F` scale under right multiplication by `b` in `blockDiagAlg ε`, triangular for `-l`, by
+`|∏ i, b i i ^ (-2 ρ_c) i| ^ 2`. On block diagonal matrices `signBlocks ε y z` this is the rule
+for each block, with `-2 ρ_c` replaced by the `2 ρ` of the block for the order `-l`. -/
+private lemma apply_signBlocks_mul_of_isBorelMatrix {l : n → ℤ} {F : Matrix n n ℂ → ℂ}
+    (hF_borel : ∀ y ∈ blockDiagAlg ε, y.det ≠ 0 → ∀ b ∈ blockDiagAlg ε, IsBorelMatrix (-l) b →
+      F (y * b) = ‖diagChar (-twoRho l fun i j : n ↦ ε i = ε j) b‖ ^ 2 * F y)
+    (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ)
+    (hdet : (signBlocks ε y z).det ≠ 0)
+    {s : Matrix (PosIndex ε) (PosIndex ε) ℂ} {t : Matrix (NegIndex ε) (NegIndex ε) ℂ}
+    (hs : IsBorelMatrix (fun i : PosIndex ε ↦ (-l) i) s)
+    (ht : IsBorelMatrix (fun i : NegIndex ε ↦ (-l) i) t) :
+    F (signBlocks ε (y * s) (z * t)) =
+      ‖diagChar (twoRho (fun i : PosIndex ε ↦ (-l) i) ⊤) s *
+        diagChar (twoRho (fun i : NegIndex ε ↦ (-l) i) ⊤) t‖ ^ 2 * F (signBlocks ε y z) := by
+  have sign_pos (i j : n) (hi : ε i = 1) : ε j = 1 ↔ ε i = ε j := by grind
+  have sign_neg (i j : n) (hi : ¬ε i = 1) : ¬ε j = 1 ↔ ε i = ε j := by
+    grind [Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
+  rw [twoRho_subtype l sign_pos, twoRho_subtype l sign_neg, ← signBlocks_mul,
+    ← diagChar_signBlocks]
+  exact hF_borel _ signBlocks_mem_blockDiagAlg hdet _ signBlocks_mem_blockDiagAlg
+    (isBorelMatrix_signBlocks hs ht)
+
 /-- Let `K_ℂ` be the group of invertible matrices in `blockDiagAlg ε` (entries vanish at indices of
 different sign), let `K = maxCompactU ε` be its unitary subgroup with Haar measure `haarK ε`, and
 let `l` have distinct entries. Let `B_K` be the subgroup of `K_ℂ` of matrices upper triangular in
@@ -761,30 +811,21 @@ theorem integral_haarK_mul_left_of_density {l : n → ℤ} (hl : l.Injective) {F
     simp [det_signBlocks, GeneralLinearGroup.det_ne_zero]
   have hf_cont : Continuous f.uncurry :=
     hF_cont.comp_continuous (by fun_prop) fun (y, z) ↦ ⟨signBlocks_mem_blockDiagAlg, h_det y z⟩
-  have sign_pos (i j : n) (hi : ε i = 1) : ε j = 1 ↔ ε i = ε j := by grind
-  have sign_neg (i j : n) (hi : ¬ε i = 1) : ¬ε j = 1 ↔ ε i = ε j := by
-    grind [Int.units_eq_one_or (ε i), Int.units_eq_one_or (ε j)]
   have h_inj : (-l).Injective := neg_injective.comp hl
-  -- The rule for `F` on block matrices; on each block `-2 ρ_c` is the `2 ρ` of the block.
-  have h_rule (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ)
-      {s : Matrix (PosIndex ε) (PosIndex ε) ℂ} {t : Matrix (NegIndex ε) (NegIndex ε) ℂ}
-      (hs : IsBorelMatrix op s) (ht : IsBorelMatrix oq t) :
-      F (signBlocks ε (y * s) (z * t)) =
-        ‖diagChar (twoRho op ⊤) s * diagChar (twoRho oq ⊤) t‖ ^ 2 * f y z := by
-    rw [twoRho_subtype l sign_pos, twoRho_subtype l sign_neg, ← signBlocks_mul,
-      ← diagChar_signBlocks]
-    exact hF_borel _ signBlocks_mem_blockDiagAlg (h_det y z) _ signBlocks_mem_blockDiagAlg
-      (isBorelMatrix_signBlocks hs ht)
   have h_pos (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
       ∫ u : Up, f (y * u) z = ∫ u : Up, f u z := by
     have density : IsFlagDensity op fun s ↦ F (signBlocks ε s z) := fun y' s hs ↦ by
-      simpa [diagChar] using h_rule y' z hs ⟨blockTriangular_one, by simp⟩
+      simpa [diagChar, op] using
+        apply_signBlocks_mul_of_isBorelMatrix hF_borel y' z (h_det y' z) hs
+          ⟨blockTriangular_one, by simp⟩
     exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
       (hf_cont.uncurry_right z) y
   have h_neg (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :
       ∫ v : Uq, f y (z * v) = ∫ v : Uq, f y v := by
     have density : IsFlagDensity oq fun t ↦ F (signBlocks ε y t) := fun z' t ht ↦ by
-      simpa [diagChar] using h_rule y z' ⟨blockTriangular_one, by simp⟩ ht
+      simpa [diagChar, oq] using
+        apply_signBlocks_mul_of_isBorelMatrix hF_borel y z' (h_det y z')
+          ⟨blockTriangular_one, by simp⟩ ht
     exact integral_unitary_mul_left_of_density (h_inj.comp Subtype.val_injective) density
       (hf_cont.uncurry_left y) z
   have h_fubini (y : GL (PosIndex ε) ℂ) (z : GL (NegIndex ε) ℂ) :

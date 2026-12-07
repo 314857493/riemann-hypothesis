@@ -6,7 +6,6 @@ public import Lib.Adelic.Unitary.ComponentsAndBlockSums
 public import Lib.ClassField.Local.ArtinMap
 import Lib.Adelic.Adeles.LocalFactors
 public import Lib.ClassField.Global.AlbertBrauerHasseNoether -- shake: keep (needed public by an exposed definition)
-import Lib.Cyclotomic.Voronoi
 
 /-!
 # Selmer modules, Tate twists, components of cocycles and places above a prime
@@ -67,10 +66,7 @@ contains a primitive root of unity of order `7! = 5040` (`New.HasPrimitiveRoot50
 class CMFieldWithRoot5040 (E : Type*) [Field E] extends EmbeddedNumberField E,
   NumberField.IsCMField E, HasPrimitiveRoot5040 E
 
-/-! ### Valuation, places and complex conjugation -/
-
-/-- The valuation −log_ℓ|x| in [0, ∞], normalised by v(ℓ) = 1; it is ∞ at 0, and 0 for |x| ≥ 1. -/
-def ellVal (x : PadicAlgCl ℓ) : ENNReal := if ‖x‖ = 0 then ⊤ else ENNReal.ofReal (-Real.logb ℓ ‖x‖)
+/-! ### Places and complex conjugation -/
 
 /-- A chosen complex conjugation `c` in Gal(Ω/ℚ). -/
 def cmConj : Gal(Ω/ℚ) := (exists_isComplexConj Gal(Ω/ℚ) Rat.isReal_infinitePlace).choose
@@ -139,7 +135,8 @@ variable (ρ : Gal(Ω/E) → Matrix n n O) (S : Set (FinPlace E)) (L : Set (Gal(
 
 /-- The O-submodule of functions from a topological space G to an O-module B consisting of the
 locally constant functions. -/
-def locConst [TopologicalSpace G] : Submodule O (G → B) where
+def locConst {G O : Type*} [Semiring O] [TopologicalSpace G] (B : Type*) [AddCommMonoid B]
+    [Module O B] : Submodule O (G → B) where
   carrier := {f | IsLocallyConstant f}
   add_mem' hf hg := hf.add hg
   zero_mem' := IsLocallyConstant.const 0
@@ -233,8 +230,8 @@ def _root_.New.cyclotomicPowDirichlet : Gal(Ω/ℚ) →* Oˣ :=
 
 /-- The O-module of locally constant maps x : Gal(Ω/ℚ) → B with x(gh) = x(g) + χ(g)x(h) (cocycles
 for the character χ) that vanish on the set s. -/
-def vanishingCocycles (χ : Gal(Ω/ℚ) →* Oˣ) (B : Type*) [AddCommGroup B] [Module O B]
-    (s : Set Gal(Ω/ℚ)) : Submodule O (Gal(Ω/ℚ) → B) :=
+def vanishingCocycles {O : Type*} [CommSemiring O] (χ : Gal(Ω/ℚ) →* Oˣ) (B : Type*)
+    [AddCommMonoid B] [Module O B] (s : Set Gal(Ω/ℚ)) : Submodule O (Gal(Ω/ℚ) → B) :=
   locConst B ⊓
     { carrier := {x : Gal(Ω/ℚ) → B |
         (∀ g h : Gal(Ω/ℚ), x (g * h) = x g + (χ g).val • x h) ∧ ∀ g ∈ s, x g = 0}
@@ -303,7 +300,7 @@ lemma decompGroup_le_cycloGalGroup {q m : ℕ} [NeZero m] {B : ClosurePlace} [Fa
   -- subgroup `cycloGalGroup m` contains both, since `m` is a unit at `B` and `q ≡ 1` mod `m`.
   obtain ⟨v, hB_over, rfl, -⟩ := exists_isPlaceOver_prime hq_nonunit
   have hm_unit : B.valuation (m : Ω) = 1 :=
-    hq_modEq.coprime_of_modEq_one.valuation_eq_one hq_nonunit
+    Nat.Coprime.valuation_eq_one (hq_modEq.gcd_eq.trans (Nat.gcd_one_left m)) hq_nonunit
   obtain ⟨frob, hfrob⟩ : ∃ frob : Gal(Ω/ℚ), IsFrob B v.q frob := hB_over.exists_isFrob Gal(Ω/ℚ)
   have h_inertia_le : inertiaGroup Gal(Ω/ℚ) B ≤ cycloGalGroup m :=
     fun σ hσ ↦ cyclotomicCharMod_eq_one_of_mem_inertiaGroup hσ hm_unit
