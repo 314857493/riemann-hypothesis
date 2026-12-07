@@ -316,6 +316,43 @@ section HodgeTateVectors
 open New IsScalarTower Variety freeAb H PairRestrictBijective
 open scoped TensorProduct
 
+/-- By the valuative criterion, passing from points over `c[1/p]` to points over `c` induces a
+`k`-linear equivalence on degree-`n` cohomology for every proper `R`-scheme `Z'`. -/
+private noncomputable def toGenericPointsEquiv {p n : ℕ} {R : CommRingCat} {E k : Type}
+    [Field k] [Field E] [EmbeddedInQpBar p k] [Algebra R E] [Algebra E k] [Algebra R OC]
+    (h_compat : ∀ r : R,
+      algebraMap k ℂ_[p] (algebraMap E k (algebraMap R E r)) = algebraMap R OC r)
+    (Z' : Over (Spec R)) [IsProper Z'.hom] :
+    H (genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Z')) genericCoeff n ≃ₗ[k]
+      H (freeAb.obj (testPoints.obj Z')) genericCoeff n :=
+  letI : Algebra R k := ((algebraMap E k).comp (algebraMap R E)).toAlgebra
+  .ofBijective (mapₗ ..)
+    (IsCohomEquiv.of_bijective (p := toGenericPoints k h_compat Z')
+      (fun c ↦ c.bijective_generic_points) n)
+
+/-- The valuative equivalence `toGenericPointsEquiv` is natural with respect to morphisms
+`u : W ⟶ Y` of proper `R`-schemes. -/
+private lemma toGenericPointsEquiv_natural {p n : ℕ} {R : CommRingCat} {E k : Type}
+    [Field k] [Field E] [EmbeddedInQpBar p k] [Algebra R E] [Algebra E k] [Algebra R OC]
+    (h_compat : ∀ r : R,
+      algebraMap k ℂ_[p] (algebraMap E k (algebraMap R E r)) = algebraMap R OC r)
+    {W Y : Over (Spec R)} [IsProper W.hom] [IsProper Y.hom] (u : W ⟶ Y)
+    (ξ : H (genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Y)) genericCoeff n) :
+    H.map genericCoeff (freeAb.map (testPoints.map u)) n (toGenericPointsEquiv h_compat Y ξ) =
+      toGenericPointsEquiv h_compat W
+        (H.map genericCoeff
+          (Functor.whiskerLeft genericOver
+            (Functor.whiskerLeft (restrictAlg E k) (freeAb.map ((algPoints E R).map u)))) n ξ) := by
+  let _ : Algebra R k := ((algebraMap E k).comp (algebraMap R E)).toAlgebra
+  -- `τ Z'` is that map, typed with the source of `toGenericPointsEquiv`, so unification does not
+  -- unfold the equivalence.
+  let τ (Z' : Over (Spec R)) : freeAb.obj (testPoints.obj Z') ⟶
+      genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Z') := by
+    apply freeAb.map (toGenericPoints k h_compat Z')
+  refine (map_comp _ (τ Y) ξ).symm.trans (.trans ?_ (map_comp (τ W) _ ξ))
+  -- the two composite maps of points agree
+  exact congrArg (H.map genericCoeff · n ξ) hom_ext
+
 /-- Let `Y`, `W` be proper over `R`, with `Y` smooth of relative dimension `d` and charted over `Ω`.
 Let `E` be a field between `R` and `Ω` that is mapped to `k ⊆ ℚ̄_p`, and `A` a subring of `Ω`
 containing the image of `R`. Let `e : Ω → ℚ̄_p` be a `p`-adic place embedding for `A` over `E`
@@ -369,11 +406,8 @@ lemma New.Variety.exists_hasHodgeTateWeight {p h : ℕ} {R : CommRingCat} {E k :
       rfl
     exact congrArg (algebraMap (PadicAlgCl p) ℂ_[p]) h_e
   -- By the valuative criterion, points over `c[1/p]` of a proper scheme extend uniquely to `c`.
-  let B {n : ℕ} (Z' : Over (Spec R)) [IsProper Z'.hom] :
-      H (genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Z')) genericCoeff n ≃ₗ[k] _ :=
-    .ofBijective (mapₗ ..)
-      (IsCohomEquiv.of_bijective (p := toGenericPoints k h_compat Z')
-        (fun c ↦ c.bijective_generic_points) n)
+  let B {n : ℕ} (Z' : Over (Spec R)) [IsProper Z'.hom] :=
+    toGenericPointsEquiv (E := E) (n := n) h_compat Z'
   -- `J` is `ℂ_[p]`-linear, hence semilinear along the section `ε` of `k → PadicAlgCl p`.
   have J_semi (Z' : Over (Spec R)) (z : PadicAlgCl p)
       (y : ℂ_[p] ⊗[ℤ_[p]] (ellAdicCohom R Ω (q + h)).obj ⟨Z'⟩) : J Z' (z • y) = ε z • J Z' y := by
@@ -424,15 +458,8 @@ lemma New.Variety.exists_hasHodgeTateWeight {p h : ℕ} {R : CommRingCat} {E k :
   · -- Naturality of `hodgeTateMap`, `restrictToPairs`, `J` and `B` in `u`.
     simp only [HodgeH.baseChange_map, hodgeTateMap_map, hξ, ← restrictToPairs_map, J_nat, hv,
       LinearMap.comp_apply, LinearEquiv.coe_coe, LinearMap.coe_mk, LinearMap.coe_toAddHom]
-    -- It remains that `B` commutes with the pull-back along `u`: `B` is `mapₗ` along the maps
-    -- `toGenericPoints`, which are natural in the scheme.
-    rw [(B W).symm_apply_eq.mpr]
-    -- `τ Z'` is that map, typed with the source of `B Z'`, so that unification does not unfold `B`
-    let τ (Z' : Over (Spec R)) : freeAb.obj (testPoints.obj Z') ⟶
-        genericOver ⋙ restrictAlg E k ⋙ freeAb (algPointsOf E R Z') := by
-      apply freeAb.map (toGenericPoints k h_compat Z')
-    refine (map_comp _ (τ Y) ξ).symm.trans (.trans ?_ (map_comp (τ W) _ ξ))
-    -- the two composite maps of points agree
-    exact congrArg (H.map genericCoeff · (q + h) ξ) hom_ext
+    -- It remains that `B` commutes with the pull-back along `u`.
+    exact congrArg restrictToPairs ((B W).symm_apply_eq.mpr
+      (toGenericPointsEquiv_natural h_compat u ξ)).symm
 
 end HodgeTateVectors
