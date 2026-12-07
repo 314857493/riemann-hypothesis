@@ -4,7 +4,7 @@ import Mathlib.CategoryTheory.Shift.Basic
 import Mathlib.RingTheory.PicardGroup
 public import Lib.General.LinearAlgebra.PartnerAlgebra
 public import New.Spanning.RemainingTerms.Data
-public import New.Spanning.Unfolding.CutoffIntegral
+import New.Spanning.Unfolding.CutoffIntegral
 import Lib.Adelic.Reduction.DefiniteClassSums
 import New.Spanning.RemainingTerms.FramesOverLattice
 import New.Spanning.Unfolding.Climbing
