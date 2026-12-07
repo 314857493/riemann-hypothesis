@@ -465,6 +465,7 @@ private lemma mul_eq_smul_one_of_map_mul_mul {Q : Matrix d d Ainf} {Y Z : Matrix
     simp [hUZ, ← mul_assoc]
   exact (isRegular_of_isLeftRegular_det h_regular).left h_QYZ
 
+omit [DecidableEq d] in
 /-- If `U.mulVec` is injective, `U * Z = a • Q`, `U * Z' = a • ρ`, and `Q * G = ρ`, then
 `U * Z' = a • (Q * G) = U * (Z * G)`, so cancelling `U` gives `Z' = Z * G`. -/
 private lemma eq_mul_map_of_mul_eq_smul_mul {U Z Z' : Matrix d d BPlus}
@@ -472,6 +473,7 @@ private lemma eq_mul_map_of_mul_eq_smul_mul {U Z Z' : Matrix d d BPlus}
     (hUZ : U * Z = a • Q.map ainfToBPlus)
     (hZ' : U * Z' = a • ρ.map ainfToBPlus) (hG : Q * G = ρ) :
     Z' = Z * G.map ainfToBPlus := by
+  classical
   have h_eq : U * Z' = U * (Z * G.map ainfToBPlus) := by
     rw [hZ', ← hG, Matrix.map_mul, ← smul_mul_assoc, ← hUZ, Matrix.mul_assoc]
   exact isLeftRegular_iff_mulVec_injective.mpr hU_inj h_eq
