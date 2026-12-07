@@ -375,22 +375,28 @@ private abbrev New.Parameters.integralSupport {P : Parameters} {s : ℕ} {n : Ty
     [DecidableEq n] (W : Space (E P s) n 1) : Set (n → P.E s) :=
   {γ | ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)}
 
-/-- For `f = V.ϱ y (V.ω g V.vacElem)` and any `D : ℝ`, the matrix coefficient
+/-- The Heisenberg translate by `y` of the Weil-moved vacuum `V.ω g V.vacElem`. -/
+private noncomputable abbrev New.Parameters.movedVacTranslate {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] (V : Space (E P s) n 1) (g : G (P.E s) (1 : n → ℤˣ))
+    (y : n → 𝔸 (P.E s)) : 𝒮 V :=
+  V.ϱ y (V.ω g V.vacElem)
+
+/-- For `f = movedVacTranslate V g y` and any `D : ℝ`, the matrix coefficient
 `‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖` vanishes outside `integralSupport (V.move g)` and is
 bounded on it by `exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)`. -/
 private lemma New.Parameters.norm_dataInner_rho_omega_vacElem_le {P : Parameters} {s : ℕ} {n : Type}
     [Fintype n] [DecidableEq n] (V : Space (E P s) n 1) (g : G (P.E s) (1 : n → ℤˣ))
     (y : n → 𝔸 (P.E s)) (D : ℝ) (γ : n → P.E s) :
-    ‖V.dataInner (V.ϱ y (V.ω g V.vacElem)) (V.ϱ (V.vecAtPoint γ) (V.ϱ y (V.ω g V.vacElem)))‖ ≤
+    ‖V.dataInner (movedVacTranslate V g y) (V.ϱ (V.vecAtPoint γ) (movedVacTranslate V g y))‖ ≤
       extend val
         (fun γ : integralSupport (V.move g) ↦
           exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)) 0 γ := by
   have h_move :
-      ‖V.dataInner (V.ϱ y (V.ω g V.vacElem)) (V.ϱ (V.vecAtPoint γ) (V.ϱ y (V.ω g V.vacElem)))‖ =
+      ‖V.dataInner (movedVacTranslate V g y) (V.ϱ (V.vecAtPoint γ) (movedVacTranslate V g y))‖ =
         ‖vacuumFn ((V.move g).vecAtPoint γ)‖ := by
     -- The right side is a coefficient of `ω g vacElem`; translation by `y` only gives a phase.
     rw [vecAtPoint_move, ← V.dataInner_omega_vacElem_rho]
-    simp [rho_swap _ _ y, Heisenberg.norm_eq_one]
+    simp [movedVacTranslate, rho_swap _ _ y, Heisenberg.norm_eq_one]
   by_cases hγ : γ ∈ integralSupport (V.move g)
   · grw [h_move, extend_val_apply hγ, norm_vacuumFn_vecAtPoint_le,
       exp_neg_pi_div_mul_sq_le (sqrt_pos.2 (Nat.cast_pos.2 (pos P.d))) _ D]
@@ -422,7 +428,7 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
       (by simpa [D, dim] using add_one_le_exp _)
   -- The value at `y` is `θ f`. The matrix coefficients of `f` have the moduli of values of the
   -- vacuum.
-  let f : 𝒮 V := V.ϱ y (V.ω g V.vacElem)
+  let f : 𝒮 V := movedVacTranslate V g y
   have h_coeff (γ : n → P.E s) : ‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖ ≤
       extend val (fun γ : supp ↦ exp (√P.d * D ^ 2) * exp ‖W.archCoords γ‖ ^ (-D)) 0 γ :=
     norm_dataInner_rho_omega_vacElem_le V g y D γ
