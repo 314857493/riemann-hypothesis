@@ -96,6 +96,8 @@ lemma IsHomogeneousSolution.of_ker {D : Type} [CommSemiring D] [Algebra k D] (χ
 lemma IsHomogeneousSolution.map : IsHomogeneousSolution k g v → IsHomogeneousSolution k g (φ ∘ v) :=
   of_ker 1 φ (by simp)
 
+/-- Scaling and base-changing a solution preserves `IsHomogeneousSolution`, used to
+specialise at scaled points in `ker_aeval_le_ker_aeval_smul_of_transcendental`. -/
 lemma IsHomogeneousSolution.smul (u : C) (h : IsHomogeneousSolution k g v) :
     IsHomogeneousSolution k g (u • φ ∘ v) := by
   intro n F hF h_g
