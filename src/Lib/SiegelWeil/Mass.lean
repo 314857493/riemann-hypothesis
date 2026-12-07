@@ -254,6 +254,8 @@ lemma lintegral_le_idealZeta_mul (hμ : idealZeta R μ ≤ 2) {α : Type*} [Meas
   exact Module.setLIntegral_le_submoduleZeta_mul (S := S)
     (h_cover.mono fun x hx hxs ↦ by simpa only [mul_assoc] using hx hxs)
 
+/-- Expresses `stdLattice E n` as a product of `Ô E` across coordinates, used for Haar
+volume computations in `Mass.lean`, `SiegelClassSum.lean`, and `SiegelTopBound.lean`. -/
 lemma coe_stdLattice :
     (stdLattice E n : Set (n → 𝔸f E)) = univ.pi fun _ : n ↦ (Ô E : Set (𝔸f E)) :=
   Set.ext fun _ ↦ Set.mem_univ_pi.symm
