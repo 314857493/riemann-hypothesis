@@ -642,6 +642,51 @@ lemma norm_schur_diagonal_piecewise_inv_le [DecidableEq l] (S : Finset l)
 
 variable [ι : PadicPlace p]
 
+/-- The `f`-columns of `L.point⁻¹` right-multiplied by `k`, with columns in `S` scaled by `M`. -/
+private abbrev scaledInvCols [DecidableEq l] (L : DividedLattice O) (f : l → n) (k : stdLevel E l)
+    (S : Finset l) (M : ℕ) : Matrix n l (𝔸f E) :=
+  of fun (i : n) (j : l) ↦
+    (L.point⁻¹.val.val.submatrix id f * k.val.val.val) i j * if j ∈ S then (M : 𝔸f E) else 1
+
+/-- For a divided lattice `L`, column map `f : l → n`, `k ∈ stdLevel E l`, finset `S : Finset l`,
+and `M : ℕ` vanishing modulo `ϖ = O.levelModulus 1 false`, suppose that for every `j ∉ S` the
+`j`-th column of `L.reducedInverse.submatrix id f * (O.chosenModulusSq.reductionGL k).val` is
+killed by the class of `ϖ = O.genIntAdele` modulo `ϖ²`. Then every entry of
+`scaledInvCols L f k S M` is an integral finite adele (`∈ Ô E`). -/
+private lemma scaledInvCols_mem_intAdeles [DecidableEq l] (L : DividedLattice O) (f : l → n)
+    (k : stdLevel E l) (S : Finset l) (M : ℕ)
+    (hM_red : (O.levelModulus 1 false).reduction (M : Ô E) = 0)
+    (hk : ∀ i : n, ∀ j : l, j ∉ S →
+      O.chosenModulusSq.reduction O.genIntAdele *
+        (L.reducedInverse.submatrix id f * (O.chosenModulusSq.reductionGL k).val) i j = 0)
+    (i : n) (j : l) :
+    scaledInvCols L f k S M i j ∈ Ô E := by
+  let K : Matrix l l (Ô E) := of fun c d ↦ ⟨_, k.property.isIntMatrix c d⟩
+  let X := (L.integralInverse.submatrix id f * K) i j
+  have hX_val : (X : 𝔸f E) =
+      O.genIdele.val * (L.point⁻¹.val.val.submatrix id f * k.val.val.val) i j := by
+    change ((L.integralInverse.submatrix id f * K).map (Ô E).subtype) i j = _
+    rw [Matrix.map_mul]
+    change ((O.genIdele.val • L.point⁻¹.val.val.submatrix id f) * k.val.val.val) i j = _
+    rw [Matrix.smul_mul]
+    rfl
+  by_cases hj : j ∈ S
+  · have h_red : (O.levelModulus 1 false).reduction (X * (M : Ô E)) = 0 := by
+      rw [RingHom.map_mul, hM_red, mul_zero]
+    have h_mem := reduction_levelModulus_eq_zero_iff.1 h_red
+    rw [pow_one, Subring.coe_mul, Subring.coe_natCast, hX_val, ← mul_assoc, ← mul_assoc,
+      Units.inv_mul, one_mul] at h_mem
+    simpa only [scaledInvCols, of_apply, hj, ↓reduceIte] using h_mem
+  · have hX_red : O.chosenModulusSq.reduction X =
+        (L.reducedInverse.submatrix id f * (O.chosenModulusSq.reductionGL k).val) i j := by
+      exact congrFun₂ (Matrix.map_mul (L := L.integralInverse.submatrix id f) (M := K)
+        (f := O.chosenModulusSq.reduction)) i j
+    have h_red : O.chosenModulusSq.reduction (O.genIntAdele * X) = 0 := by
+      rw [RingHom.map_mul, hX_red]
+      exact hk i j hj
+    simpa only [scaledInvCols, of_apply, hj, ↓reduceIte, mul_one] using
+      (reduction_genIntAdele_mul_eq_zero_iff hX_val).1 h_red
+
 omit [Fintype a] in
 /-- The bound for one block of columns `f : l → n`. Let `ι` be a p-adic place, with map
 `ιₚ : ℂ → ℂ_[p]`, and let `M ≠ 0` lie in the ideal `(ϖ) = O.levelModulus 1 false`, the product of
@@ -679,8 +724,7 @@ lemma norm_schur_inv_cols_le_weylGauge [DecidableEq l]
     reductionGL_surjective.exists.1 hS
   obtain ⟨h, rfl⟩ := mul_right_surjective k⁻¹.val h
   rw [weylGauge_mul_of_mem_integralAbove h (stdLevel_le_localLevel k⁻¹.property)]
-  let A : Matrix n l (𝔸f E) := of fun (i : n) (j : l) ↦
-    (L.point⁻¹.val.val.submatrix id f * k.val.val.val) i j * if j ∈ S then (M : 𝔸f E) else 1
+  let A : Matrix n l (𝔸f E) := scaledInvCols L f k S M
   let Δ : Matrix l l ℂ_[p] := diagonal (S.piecewise (M : l → ℂ_[p])⁻¹ 1)
   have hM_red : (O.levelModulus 1 false).reduction (M : Ô E) = 0 := by
     rw [← map_natCast (algebraMap (NumberField.RingOfIntegers E) (Ô E)), reduction_algebraMap,
@@ -688,32 +732,8 @@ lemma norm_schur_inv_cols_le_weylGauge [DecidableEq l]
     exact hM
   -- `A` is integral because `ϖ A` vanishes modulo `ϖ` (on `S`, via `M`) and `ϖ² A` vanishes
   -- modulo `ϖ²` (off `S`, via `hk`).
-  have hA (i : n) (j : l) : A i j ∈ Ô E := by
-    let K : Matrix l l (Ô E) := of fun c d ↦ ⟨_, k.property.isIntMatrix c d⟩
-    let X := (L.integralInverse.submatrix id f * K) i j
-    have hX_val : (X : 𝔸f E) =
-        O.genIdele.val * (L.point⁻¹.val.val.submatrix id f * k.val.val.val) i j := by
-      change ((L.integralInverse.submatrix id f * K).map (Ô E).subtype) i j = _
-      rw [Matrix.map_mul]
-      change ((O.genIdele.val • L.point⁻¹.val.val.submatrix id f) * k.val.val.val) i j = _
-      rw [Matrix.smul_mul]
-      rfl
-    by_cases hj : j ∈ S
-    · have h_red : (O.levelModulus 1 false).reduction (X * (M : Ô E)) = 0 := by
-        rw [RingHom.map_mul, hM_red, mul_zero]
-      have h_mem := reduction_levelModulus_eq_zero_iff.1 h_red
-      rw [pow_one, Subring.coe_mul, Subring.coe_natCast, hX_val, ← mul_assoc, ← mul_assoc,
-        Units.inv_mul, one_mul] at h_mem
-      simpa only [A, of_apply, hj, ↓reduceIte] using h_mem
-    · have hX_red : O.chosenModulusSq.reduction X =
-          (L.reducedInverse.submatrix id f * (O.chosenModulusSq.reductionGL k).val) i j := by
-        exact congrFun₂ (Matrix.map_mul (L := L.integralInverse.submatrix id f) (M := K)
-          (f := O.chosenModulusSq.reduction)) i j
-      have h_red : O.chosenModulusSq.reduction (O.genIntAdele * X) = 0 := by
-        rw [RingHom.map_mul, hX_red]
-        exact hk i j hj
-      simpa only [A, of_apply, hj, ↓reduceIte, mul_one] using
-        (reduction_genIntAdele_mul_eq_zero_iff hX_val).1 h_red
+  have hA (i : n) (j : l) : A i j ∈ Ô E :=
+    scaledInvCols_mem_intAdeles L f k S M hM_red hk i j
   let φ (τ : NumberField.InfinitePlace E) := adeleExtension (E := E) (weightEmbedding ιₚ τ)
   have h_inv : (g * L.point)⁻¹.val.val.submatrix id f =
       L.point⁻¹.val.val.submatrix id f * k.val.val.val * h⁻¹.val.val := by
