@@ -685,10 +685,15 @@ lemma exists_frameImage_mul_eq_add_fromRows [HasEnoughRootsOfUnity E 5040]
     Matrix.mul_assoc, inclMatrix_conjTranspose_mul_frameImage, Matrix.mul_assoc, ← Matrix.mul_smul,
     h_incl]⟩
 
+/-- The first `𝔰.ϱ` columns of the adjugate of a `(𝔰.ϱ + 1) × (𝔰.ϱ + 1)` matrix `Y`. -/
+private noncomputable abbrev adjugateCastSucc {𝔰 : Shape}
+    (Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E) : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E :=
+  Y.adjugate.submatrix id castSucc
+
 /-- If two frames `γ` and `γ'` have the same matrix of products `Z = S.frameProducts γ` with
 nonzero `j`-th leading minor, the same shared vectors `S.sharedVectors j`, and frame difference
 `fromRows (S.frameModulus j Z • X) 0`, then `Xᴴ * P = -(Pᴴ * X)` and
-`X * Y.adjugate.submatrix id castSucc * P = Y.det • X`, where `Y = paddedLeading j Z` and
+`X * adjugateCastSucc Y * P = Y.det • X`, where `Y = paddedLeading j Z` and
 `P = isotropicRows Z`. -/
 private lemma skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff
     [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape} {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)}
@@ -701,7 +706,7 @@ private lemma skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff
     (h_add : frameImage γ'.val.val =
       frameImage γ.val.val + fromRows (S.frameModulus j (S.frameProducts γ) • X) 0) :
     Xᴴ * isotropicRows (S.frameProducts γ) = -((isotropicRows (S.frameProducts γ))ᴴ * X) ∧
-      X * (paddedLeading j (S.frameProducts γ)).adjugate.submatrix id castSucc *
+      X * adjugateCastSucc (paddedLeading j (S.frameProducts γ)) *
           isotropicRows (S.frameProducts γ) =
         (paddedLeading j (S.frameProducts γ)).det • X := by
   set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j (S.frameProducts γ)
@@ -717,7 +722,7 @@ private lemma skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff
     exact smul_right_injective _ h_modulus h_skew
   -- The columns `k ≥ j` of `X adj Y` vanish, as the shared vectors agree. At the top cell rank the
   -- last column vanishes too.
-  have h_solve : X * Y.adjugate.submatrix id castSucc * P = Y.det • X := by
+  have h_solve : X * adjugateCastSucc Y * P = Y.det • X := by
     refine mul_adjugate_mul_isotropicRows fun i k hk ↦ ?_
     obtain hj | hj := le_or_gt j.val k.val
     · have h_zero : ((S.frameModulus j (S.frameProducts γ) • X) * Y.adjugate) i k = 0 := by
@@ -754,7 +759,7 @@ lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasEnoughRootsOfUnity E 50
   have hO : IsStarStable O := isStarStable_comap_Ô
   set Y : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E := paddedLeading j (S.frameProducts γ)
   set P : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E := isotropicRows (S.frameProducts γ)
-  let α : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E := Y.adjugate.submatrix id castSucc
+  let α : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) E := adjugateCastSucc Y
   have h_add : frameImage γ'.val.val =
       frameImage γ.val.val + fromRows (S.frameModulus j (S.frameProducts γ) • X) 0 := by
     rw [← h_diff]
