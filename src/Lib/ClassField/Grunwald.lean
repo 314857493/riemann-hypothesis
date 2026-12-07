@@ -704,12 +704,8 @@ private lemma exists_idele_val_mul_star_eq_inv {L : Type} [Field L] [NumberField
       omega
     · rw [ite_eq_right (lt_asymm h), ite_eq_left h]
       omega
-  have hs_ne : v (s.val u) ≠ 0 := by
-    rw [Valuation.ne_zero_iff]
-    intro h
-    have h1 : s.val u * (s⁻¹).val u = 1 := congrArg (fun x : 𝔸f L ↦ x u) s.mul_inv
-    rw [h, zero_mul] at h1
-    exact zero_ne_one h1
+  have hs_ne : v (s.val u) ≠ 0 :=
+    (Valuation.ne_zero_iff _).2 (idele_inv_apply_and_ne_zero u s).2
   rw [← exp_log hs_ne, ← exp_neg, ← h_halves]
   simp [hβ, exp_add]
 
