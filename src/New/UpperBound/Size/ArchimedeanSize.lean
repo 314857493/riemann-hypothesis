@@ -434,9 +434,7 @@ theorem weylNormSq_compositeLift_le {Ψ : D.Translations →₀ ℂ} (hΨ : D.Is
     weylNormSq (σ ∘ (compositeLift TameChar.one Ψ φ).val y) ≤
       exp (B + (D.mainAmount - D.m * D.totalRemainder +
         2 * ∑ p ∈ D.smallNonsplitPrimes, D.gain p * log p + D.errorUnit)) := by
-  obtain ⟨Ψ', h_weak, h_eq⟩ : ∃ Ψ' : D.Translations →₀ ℂ, D.IsWeakChainDatum 1 Ψ' ∧
-      ∀ φ : D.SourceForm, compositeLift TameChar.one Ψ φ = restrictedChain TameChar.one Ψ' φ :=
-    hΨ.exists_isWeakChainDatum_compositeLift_eq
+  obtain ⟨Ψ', h_weak, h_eq⟩ := hΨ.exists_isWeakChainDatum_compositeLift_eq
   rw [h_eq φ]
   exact weylNormSq_restrictedChain_le h_weak hB y
 

@@ -732,32 +732,36 @@ lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : B
     rank_map_eq h_inj_incl]
   rfl
 
-/-- The side of the fundamental exact sequence in the rank count of
-`New.Period.crysCocycles.finrank_eq`. Let `k : ι → ℤ` and let `N` be a ℤ_p-linear automorphism of
-`ι → BdR` that carries the vectors with entries in `BdRPlus` exactly onto the `b` with each `b i` in
-`hodgeFil (-k i)`, as in (c) of `New.Period.IsPotentiallyCrystalline.exists_hodge_basis`; let `P` be
-this image, `u` the map sending a vector over `Bmax` to `N` of its image in `ι → BdR`, and `w` the
-inclusion of vectors over `K = localFieldOf Γ` into `ι → BdR`. For a ℤ_p-submodule `Z` of
-`ι → Bmax`, the preimage of `Z × (range of w mod P)` under `Φ y = (φ y - y, u y mod P)`, with `φ`
-the Frobenius acting entrywise, has ℤ_p-rank `rk Z + rk (K ^ d⁻) + rk (ℚ_p ^ ι)`, where `d⁻` is the
-number of `i` with `k i < 0`. -/
+variable (Γ) in
+/-- The vectors `y` over `Bmax` with `φ y - y ∈ Z` and `u y` defined over `localFieldOf Γ` modulo
+`P`. Here `φ` acts by Frobenius on each entry, `u` reads `y` in the Hodge coordinates given by `N`,
+and `P` is the image under `N` of the vectors over `BdRPlus`. -/
+def frobSubProdPreimage {ι : Type} (N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR)
+    (Z : Submodule ℤ_[p] (ι → Bmax)) : Submodule ℤ_[p] (ι → Bmax) :=
+  let P : Submodule ℤ_[p] (ι → BdR) :=
+    (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
+  let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
+    N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
+  let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
+    ((toAlgHom ℤ_[p] (PadicAlgCl p) BdR).comp
+      ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
+  let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
+    (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
+  (Z.prod (P.mkQ ∘ₗ w).range).comap Φ
+
+/-- The fundamental exact sequence side of the rank count of `New.Period.crysCocycles.finrank_eq`.
+If `N` carries the vectors over `BdRPlus` onto `∏ hodgeFil (-k i)`, the preimage under
+`Φ y = (φ y - y, u y mod P)` in `frobSubProdPreimage` has ℤ_p-rank
+`rk Z + rk (K ^ d⁻) + rk (ℚ_p ^ ι)` for `K = localFieldOf Γ` and `d⁻ = {i | k i < 0}`. -/
 lemma rank_comap_frob_sub_prod_eq {ι : Type} {k : ι → ℤ}
     {N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR}
     (hP : ∀ b : ι → BdR, (∃ x : ι → BdRPlus, N ((↑) ∘ x) = b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i))
     (Z : Submodule ℤ_[p] (ι → Bmax)) :
-    let P : Submodule ℤ_[p] (ι → BdR) :=
-      (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
-    let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
-      N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
-    let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
-      ((toAlgHom ℤ_[p] (PadicAlgCl p) BdR).comp
-        ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
-    let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
-      (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
-    Module.rank ℤ_[p] ((Z.prod (P.mkQ ∘ₗ w).range).comap Φ) =
+    Module.rank ℤ_[p] (frobSubProdPreimage Γ N Z) =
       Module.rank ℤ_[p] Z + Module.rank ℤ_[p] ({i // k i < 0} → localFieldOf Γ) +
         Module.rank ℤ_[p] (ι → ℚ_[p]) := by
-  intro P u w Φ
+  unfold frobSubProdPreimage
+  extract_lets P u w Φ
   -- The fundamental exact sequence: `Φ` is onto with kernel `ι → ℚ_[p]`.
   have hΦ_range : Φ.range = ⊤ := by
     refine range_eq_top.2 ?_
@@ -885,30 +889,22 @@ lemma exists_padicInt_eq_pow_smul_coboundaryMap {ι : Type} [Fintype ι] [Decida
   exact exists_padicInt_eq_pow_smul_of_frobEnd_eq h_fixed hD
 
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
-/-- The comparison in the rank count of `New.Period.crysCocycles.finrank_eq`, with `D` and `incl` as
-in `New.Period.rank_comap_coboundary_eq`, and `P`, `u`, `w` and `Φ` as in
-`New.Period.rank_comap_frob_sub_prod_eq` for `N` and `k` as in
+/-- The comparison in the rank count of `New.Period.crysCocycles.finrank_eq`. Let `D` and `incl` be
+as in `New.Period.rank_comap_coboundary_eq`, and `N` and `k` as in
 `New.Period.IsPotentiallyCrystalline.exists_hodge_basis`. The vectors `y` whose coboundary `D y`
-comes from a function `Γ → T` lie in the preimage of `ker D × (range of w mod P)` under `Φ`, and
-every vector of this preimage has a nonzero multiple among them; so the two have the same rank. -/
+comes from a function `Γ → T` lie in `frobSubProdPreimage Γ N D.ker`, and every vector of this
+preimage has a nonzero multiple among them, so the two submodules have the same rank. -/
 lemma rank_comap_coboundary_eq_rank_comap_frob_sub_prod {ι : Type} [Fintype ι] [DecidableEq ι]
     {ε : Basis ι ℤ_[p] T} {k : ι → ℤ} {N : (ι → BdR) ≃ₗ[ℤ_[p]] ι → BdR}
     (hN : ∀ (g : Γ) (y : ι → BdR), N (coordAction ρ ε g y) = toGp g • N y)
     (hP : ∀ b : ι → BdR, (∃ x : ι → BdRPlus, N ((↑) ∘ x) = b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i)) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
     let incl := coordIncl Γ ε
-    let P : Submodule ℤ_[p] (ι → BdR) :=
-      (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
-    let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
-      N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
-    let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
-      ((toAlgHom ℤ_[p] (PadicAlgCl p) BdR).comp
-        ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
-    let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
-      (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
     Module.rank ℤ_[p] (incl.range.comap D) =
-      Module.rank ℤ_[p] ((D.ker.prod (P.mkQ ∘ₗ w).range).comap Φ) := by
-  intro D incl P u w Φ
+      Module.rank ℤ_[p] (frobSubProdPreimage Γ N D.ker) := by
+  intro D incl
+  unfold frobSubProdPreimage
+  extract_lets P u w Φ
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
   let B : Submodule ℤ_[p] (ι → Bmax) := (D.ker.prod (P.mkQ ∘ₗ w).range).comap Φ
   -- A vector that is invariant modulo `∏ S i` lies over `K` modulo `∏ S i`.
@@ -981,26 +977,17 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
       finrank ℤ_[p] (crysCocycles ρ) = finrank ℤ_[p] T + 𝒥.toGp.range.index * J.countP (· < 0) := by
   refine finite_and_finrank_eq_of_rank_eq ?_
   -- Hodge coordinates: `k` lists the jumps, `N` turns the action on `ι → BdR` into the plain Galois
-  -- action (`hN`) and the vectors over `BdRPlus` into `P = ∏ hodgeFil (-k i)` (`hP`).
+  -- action (`hN`) and carries the vectors over `BdRPlus` onto `P = ∏ hodgeFil (-k i)` (`hP`).
   let ι : Type := Fin (finrank ℤ_[p] T)
   let ε : Basis ι ℤ_[p] T := finBasis ℤ_[p] T
   obtain ⟨k, N, hk, hN, hP, -⟩ := h.exists_hodge_basis ε
-  let P : Submodule ℤ_[p] (ι → BdR) :=
-    (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
-  -- `D` is the coboundary map on `ι → Bmax`, `u` reads a vector in Hodge coordinates, `w` includes
-  -- the vectors over `K = localFieldOf Γ`, and `Φ y = (φ y - y, u y mod P)`. We compare `A`, the
-  -- `y` with `D y` over `ℤ_[p]`, with `B`, the `y` with `φ y - y` invariant and `u y` over `K`
-  -- modulo `P`. They have the same rank; rk A = rk Z_f + rk ker D and rk B = rk ker D + n d⁻ + d.
+  -- Compare the vectors whose coboundary `D y` is integral with those for which `φ y - y`
+  -- is invariant and the Hodge coordinates of `y` lie over `localFieldOf Γ` modulo `P`.
+  -- They have the same rank, with rk A = rk Z_f + rk ker D and rk B = rk ker D + n d⁻ + d.
   let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-  let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
-    N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
-  let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
-    ((toAlgHom _ _ BdR).comp ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
   let incl := coordIncl Γ ε
-  let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
-    (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
-  let B : Submodule ℤ_[p] (ι → Bmax) := (D.ker.prod (P.mkQ ∘ₗ w).range).comap Φ
+  let B := frobSubProdPreimage Γ N D.ker
   have h_rank_AB : Module.rank ℤ_[p] A = Module.rank ℤ_[p] B :=
     rank_comap_coboundary_eq_rank_comap_frob_sub_prod hN hP
   -- `A` contains `D.ker`, and its image under `D` is `crysCocycles ρ` in coordinates.
@@ -1010,7 +997,7 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
   have h_rank_B : Module.rank ℤ_[p] B = Module.rank ℤ_[p] D.ker +
       Module.rank ℤ_[p] ({i // k i < 0} → localFieldOf Γ) + Module.rank ℤ_[p] (ι → ℚ_[p]) :=
     rank_comap_frob_sub_prod_eq hP D.ker
-  -- The invariants `D.ker` embed in the image of `w`; their rank is finite and cancels.
+  -- The invariants `D.ker` embed in the vectors over `localFieldOf Γ`. Their finite rank cancels.
   have h_fin : Module.rank ℤ_[p] D.ker < Cardinal.aleph0 := rank_ker_coboundaryMap_lt_aleph0 hN
   have hJ_eq : J = Finset.univ.val.map k := ext' fun u ↦ (hJ u).symm.trans (hk u)
   refine Cardinal.eq_of_add_eq_add_right ?_ h_fin

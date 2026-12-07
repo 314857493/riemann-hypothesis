@@ -270,12 +270,11 @@ private lemma IsOrthogonalLift.classOf_toCols₂_orthogonal_isotropicFramePair [
     (e : GL τ (𝔸f E)) :
     (classOf c q u.toCols₂ * e.val)ᴴ * S.quotGram B *
       (q * isotropicFramePair (S.translateByClassReps c c' γ)) = 0 := by
-  have h_perp : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
-    congrArg toCols₂ hu.orthogonal
   rw [← classCoord_mul_isotropicFramePair, conjTranspose_mul, Matrix.mul_assoc e.valᴴ,
     Matrix.mul_assoc e.valᴴ,
     gram_classOf hq hu.toCols₁_mul_toCols₂ hu.toCols₁_mul_isotropicFramePair,
-    orthogonal_symm Floors.IsHermitianUnit.conjTranspose_eq h_perp]
+    orthogonal_symm Floors.IsHermitianUnit.conjTranspose_eq
+      hu.orthogonal_toCols₂]
   simp
 
 /-- In a quotient basis `(B, q)` with Gram matrix `S.quotGram B`, the classes

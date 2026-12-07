@@ -198,6 +198,11 @@ orthogonal, for the form `S.ratGram`, to the columns of `isotropicFramePair γ`,
 lemma orthogonal_toCols₁ : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₁ = 0 :=
   congrArg toCols₁ hu.orthogonal
 
+/-- The second columns `u.toCols₂` of an orthogonal lift are orthogonal, for the form
+`S.ratGram`, to the columns of `isotropicFramePair γ`. -/
+lemma orthogonal_toCols₂ : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
+  congrArg toCols₂ hu.orthogonal
+
 /-- The map `linkMatrix γ` kills the first columns of an orthogonal lift. -/
 lemma linkMatrix_mul_toCols₁ : linkMatrix γ * u.toCols₁ = 0 :=
   congrArg toCols₁ hu.linkMatrix_mul
@@ -246,13 +251,11 @@ lemma gram_add_border :
         (((lastPair γ)ᴴ * S.ratGram * u.toCols₂)ᴴ * ((lastPair γ)ᴴ * S.ratGram * u.toCols₂)) =
       vᴴ * S.linkMetric * v := by
   -- On vectors orthogonal to `A` and `γ A` the form factors through `linkMatrix γ`.
-  have h_orth : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
-    congrArg toCols₂ hu.orthogonal
   have h_link : linkMatrix γ * u.toCols₂ = v := congrArg toCols₂ hu.linkMatrix_mul
   have h_half : vᴴ * fromBlocks ((2⁻¹ : E) • S.ratMiddle E) 0 0 ((2⁻¹ : E) • S.ratMiddle E) * v =
       u.toCols₂ᴴ * S.ratGram * u.toCols₂ := by
     simpa [h_link, sub_neg_eq_add, ← add_smul, show (2⁻¹ + 2⁻¹ : E) = 1 by norm_num] using
-      gram_linkMatrix_mul h_orth h_orth 2⁻¹ (-2⁻¹)
+      gram_linkMatrix_mul hu.orthogonal_toCols₂ hu.orthogonal_toCols₂ 2⁻¹ (-2⁻¹)
   have h_last :
       (lastPair γ)ᴴ * S.ratGram * u.toCols₂ = zRowBlockDiagonal (S.ratMiddle E) * v := by
     rw [framePair_last_eq_zRowBlockDiagonal_mul, Matrix.mul_assoc, h_link]
