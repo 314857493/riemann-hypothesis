@@ -551,7 +551,7 @@ lemma New.prod_Φ_eq_Φ_norm {E L : Type} [Field E] [CMType E] [Field L] [Algebr
     rw [eq_comm, h.eq_chosen_iff]
     simp [algebraMap_toAlgebra]
   -- the bijection sends `u` to `Φ u` as an `E`-embedding, and an `E`-embedding `σ` to its place
-  refine prod_bij' (fun u hu ↦ ⟨Φ u, fun r ↦ ?_⟩) (fun σ _ ↦ .mk σ) ?_ ?_ ?_
+  refine prod_bij' (fun u _ ↦ ⟨Φ u, fun r ↦ ?_⟩) (fun σ _ ↦ .mk σ) ?_ ?_ ?_
     (fun σ _ ↦ AlgHom.toRingHom_injective (h_chosen σ)) ?_
   · simp_all [algebraMap_toAlgebra, Φ_algebraMap_eq_Φ_comap] -- `Φ u` extends `Φ w`
   · simp
@@ -578,7 +578,7 @@ lemma New.nonempty_splittingChar_of_cmTypeOver {E L : Type} [Field E] [CMType E]
       OneHom.coe_mk]
     fun_prop
   refine ⟨{ υ := ⟨υ.val.comp ⟨Units.map Nm, hNm.units_map _⟩, fun y ⟨x, hx⟩ ↦ ?_⟩
-            υ_unit := fun y hy ↦ ?_
+            υ_unit := fun y _ ↦ ?_
             υ_star := fun y ↦ ?_ }⟩
   · -- trivial on `Lˣ`, as the norm of a principal idele is principal
     refine υ.prop _ ⟨Algebra.norm E x, .symm ?_⟩
@@ -666,6 +666,51 @@ lemma New.WeilData.two_dvd_log_valuation_j_sub_multiplicity {E L : Type} [Field 
   push_cast
   ring
 
+/-- Given a finite idele `s` of a CM field `L` whose valuation orders are invariant under complex
+conjugation and even at places fixed by conjugation, there is a finite idele `β` of `L` whose norm
+`β * star β` has the inverse valuation of `s` at every finite place. -/
+private lemma exists_idele_val_mul_star_eq_inv {L : Type} [Field L] [NumberField L]
+    [IsCMField L] (s : (𝔸f L)ˣ)
+    (hs_star : ∀ u : FinPlace L, (v (s.val (star u))).log = (v (s.val u)).log)
+    (hs_even : ∀ u : FinPlace L, star u = u → 2 ∣ (v (s.val u)).log) :
+    ∃ β : (𝔸f L)ˣ, ∀ u : FinPlace L,
+      v ((β.val * star β.val : 𝔸f L) u) = (v (s.val u))⁻¹ := by
+  -- an auxiliary order decides which of `u`, `star u` gets the larger half
+  obtain ⟨h_linearOrder, -⟩ : ∃ _ : LinearOrder (FinPlace L), WellFoundedLT (FinPlace L) :=
+    exists_wellFoundedLT (FinPlace L)
+  -- `log v` of `β` at `u`: `(1 - log v (s u)) / 2` if `u < star u` in the auxiliary order, else
+  -- `(-log v (s u)) / 2` (integer division)
+  let halfOrder (u : FinPlace L) : ℤ := ((if u < star u then 1 else 0) - (v (s.val u)).log) / 2
+  have h_half_eq_zero (u : FinPlace L) (h_one : v (s.val u) = 1) : halfOrder u = 0 := by
+    simp only [halfOrder, h_one, log_one, sub_zero]
+    split_ifs <;> omega
+  obtain ⟨β, hβ⟩ : ∃ β : (𝔸f L)ˣ, ∀ u : FinPlace L,
+      β.val u = ↑((uniformizer u)⁻¹ ^ halfOrder u) :=
+    exists_idele_eq_uniformizer_zpow halfOrder
+      ((finite_setOf_valued_val_ne_one s).subset fun u h_ne_zero h_one ↦
+        h_ne_zero (h_half_eq_zero u h_one))
+  refine ⟨β, fun u ↦ ?_⟩
+  -- the two halves add up to `-(v (s u)).log`: exactly one gets the `1` if `u ≠ star u`, and the
+  -- order is even if `u = star u`
+  have h_halves : halfOrder u + halfOrder (star u) = -(v (s.val u)).log := by
+    simp only [halfOrder, star_star, hs_star]
+    rcases lt_trichotomy u (star u) with h | h | h
+    · rw [ite_eq_left h, ite_eq_right (lt_asymm h)]
+      omega
+    · have := hs_even u h.symm
+      rw [← h, ite_eq_right (lt_irrefl u)]
+      omega
+    · rw [ite_eq_right (lt_asymm h), ite_eq_left h]
+      omega
+  have hs_ne : v (s.val u) ≠ 0 := by
+    rw [Valuation.ne_zero_iff]
+    intro h
+    have h1 : s.val u * (s⁻¹).val u = 1 := congrArg (fun x : 𝔸f L ↦ x u) s.mul_inv
+    rw [h, zero_mul] at h1
+    exact zero_ne_one h1
+  rw [← exp_log hs_ne, ← exp_neg, ← h_halves]
+  simp [hβ, exp_add]
+
 /-- Let `L / E` be an extension of CM fields with compatible CM types, where `E` carries Weil data
 and `L` contains a primitive 5040th root of unity. Weil data consist of such a root of unity, an
 element `ȷ = −ȷ̄` with `Im τȷ > 0` and `(1 − ȷ⁻¹)/2` integral, a finite idele making the integers
@@ -696,20 +741,7 @@ lemma New.nonempty_weilData_of_not_dvd_differentIdeal {E L : Type} [Field E] [CM
   have hs_even (u : FinPlace L) (hu_fix : star u = u) : 2 ∣ (v (s.val u)).log := by
     rw [hs_ord]
     exact WeilData.two_dvd_log_valuation_j_sub_multiplicity u hu_fix (h_unram u hu_fix)
-  -- an auxiliary order decides which of `u`, `star u` gets the larger half
-  obtain ⟨h_linearOrder, -⟩ : ∃ _ : LinearOrder (FinPlace L), WellFoundedLT (FinPlace L) :=
-    exists_wellFoundedLT (FinPlace L)
-  -- `log v` of `β` at `u`: `(1 - log v (s u)) / 2` if `u < star u` in the auxiliary order, else
-  -- `(-log v (s u)) / 2` (integer division)
-  let halfOrder (u : FinPlace L) : ℤ := ((if u < star u then 1 else 0) - (v (s.val u)).log) / 2
-  have h_half_eq_zero (u : FinPlace L) (h_one : v (s.val u) = 1) : halfOrder u = 0 := by
-    simp only [halfOrder, h_one, log_one, sub_zero]
-    split_ifs <;> omega
-  obtain ⟨β, hβ⟩ : ∃ β : (𝔸f L)ˣ, ∀ u : FinPlace L,
-      β.val u = ↑((uniformizer u)⁻¹ ^ halfOrder u) :=
-    exists_idele_eq_uniformizer_zpow halfOrder
-      ((finite_setOf_valued_val_ne_one s).subset fun u h_ne_zero h_one ↦
-        h_ne_zero (h_half_eq_zero u h_one))
+  obtain ⟨β, hβ⟩ := exists_idele_val_mul_star_eq_inv s hs_star hs_even
   obtain ⟨h_splittingChar⟩ : Nonempty (SplittingChar L) :=
     nonempty_splittingChar_of_cmTypeOver (E := E)
   have h_star_j : star (algebraMap E L j) = -algebraMap E L j := by simp [← map_star_CM]
@@ -722,27 +754,9 @@ lemma New.nonempty_weilData_of_not_dvd_differentIdeal {E L : Type} [Field E] [CM
             im_pos := h_im_pos
             isIntegral_traceOne := h_integral
             υ_inert := Cohomology.upsilon_atUniformizer_eq_neg_one }⟩
-  rw [← exp_log (x := v ((algebraMap L (𝔸f L) (algebraMap E L j) * β.val * star β.val) u))
-    (by simp [j_ne_zero, hβ]), exp_inj]
-  -- `log v` of `j β β̄` at `u` is that of `j` plus the two halves at `u` and `star u`
-  have h_log_eq : (v ((algebraMap L (𝔸f L) (algebraMap E L j) * β.val * star β.val : 𝔸f L) u)).log =
-      (u.valuation L (algebraMap E L j)).log + halfOrder u + halfOrder (star u) := by
-    simp [hβ, j_ne_zero]
-  -- the two halves add up to `-(v (s u)).log`: exactly one gets the `1` if `u ≠ star u`, and the
-  -- order is even if `u = star u`
-  have h_halves : halfOrder u + halfOrder (star u) = -(v (s.val u)).log := by
-    simp only [halfOrder, star_star, hs_star]
-    rcases lt_trichotomy u (star u) with h | h | h
-    · rw [ite_eq_left h, ite_eq_right (lt_asymm h)]
-      omega
-    · have := hs_even u h.symm
-      rw [← h, ite_eq_right (lt_irrefl u)]
-      omega
-    · rw [ite_eq_right (lt_asymm h), ite_eq_left h]
-      omega
-  rw [h_log_eq]
-  linarith [h_halves, hs_ord u]
-
+  rw [mul_assoc, FiniteAdeleRing.mul_apply, map_mul, hβ u, hs, FiniteAdeleRing.mul_apply,
+    map_mul, mul_inv, ← mul_assoc, mul_inv_cancel₀ (by simp [j_ne_zero]), one_mul, hg_val u,
+    ← exp_neg, neg_neg]
 end WeilDataExtension
 
 /-! ## A CM step of prime degree with prescribed completion at a split place -/

@@ -5,7 +5,7 @@ import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 import Mathlib.Topology.Algebra.ClopenNhdofOne
 import Mathlib.Topology.Connected.Separation
 import TauCeti.Algebra.Module.ZMod.Dual
-public import Lib.General.Algebra.SharpMinors
+public import TauCeti.RingTheory.DiscreteValuationRing.KernelLength
 public import New.Congruences.Selmer.AuxiliaryPrimes
 import New.Congruences.Selmer.SelmerData
 
@@ -198,11 +198,11 @@ lemma sum_mapDomain_smul_eq_relEval (π : Γ → 𝒢) (ev : Λ →+* O) (w : �
 
 /-- A vector `w` solves the linear system `relationMatrix π R`, with entries mapped by `ev`, if and
 only if the function `g ↦ w (π g, ·)` obeys the relations of `R` mapped by `ev`. -/
-lemma mem_matrixKernel_relationMatrix (π : Γ → 𝒢) (R : Set (Γ →₀ Matrix n n Λ)) (ev : Λ →+* O)
+lemma mem_ker_relationMatrix (π : Γ → 𝒢) (R : Set (Γ →₀ Matrix n n Λ)) (ev : Λ →+* O)
     (w : 𝒢 × n → B) :
-    w ∈ matrixKernel ((relationMatrix π R).map ev) B ↔
+    w ∈ ((relationMatrix π R).map ev).ker B ↔
       (fun (g : Γ) (i : n) ↦ w (π g, i)) ∈ obeying (mapRel ev '' R) B := by
-  simp only [mem_matrixKernel, mem_obeying, Set.forall_mem_image, Prod.forall, Subtype.forall,
+  simp only [Matrix.mem_ker, mem_obeying, Set.forall_mem_image, Prod.forall, Subtype.forall,
     funext_iff, ← sum_mapDomain_smul_eq_relEval, Matrix.map_apply, relationMatrix_apply,
     Pi.zero_apply]
 
@@ -226,19 +226,17 @@ lemma exists_openNormalSubgroup_forall_apply_eq_apply_one (G' : OpenSubgroup Gal
   obtain ⟨u, hu, rfl⟩ := hW_sub (hG'' hg)
   exact ⟨u.property, hu⟩
 
-/-- Let `G'` be an open subgroup of `Gal(Ω/E)`, let `m ≠ 0` and let `S` be a finite set of primes of
-the number field `E`. There is one open normal subgroup `G''` such that, for every abelian group `B`
-killed by `m`, each locally constant `z : Gal(Ω/E) → B` that is additive on `G'` and vanishes on
-`inertiaAbove Sᶜ`, the union of the inertia groups above the primes outside `S`, vanishes on
-`G''`. -/
-lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m]
-    (hS : S.Finite) :
+/-- The `B = ZMod m` case of `exists_openNormalSubgroup_forall_eq_zero`: there is an open normal
+subgroup `G''` of `Gal(Ω/E)` on which every locally constant function `Gal(Ω/E) → ZMod m` that is
+additive on `G'` and vanishes on `inertiaAbove Sᶜ` vanishes. -/
+private lemma exists_openNormalSubgroup_forall_zmod_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ)
+    [NeZero m] (hS : S.Finite) :
     ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
-      ∀ (B : Type) [AddCommGroup B], (∀ b : B, m • b = 0) → ∀ z : Gal(Ω/E) → B,
-        IsLocallyConstant z →
-        (∀ g ∈ G', ∀ g' ∈ G', z (g * g') = z g + z g') →
-        (∀ g ∈ inertiaAbove Sᶜ, z g = 0) →
-        ∀ g ∈ G'', z g = 0 := by
+      ∀ y : Gal(Ω/E) → ZMod m,
+        IsLocallyConstant y →
+        (∀ g ∈ G', ∀ g' ∈ G', y (g * g') = y g + y g') →
+        (∀ g ∈ inertiaAbove Sᶜ, y g = 0) →
+        ∀ g ∈ G'', y g = 0 := by
   -- The continuous homomorphisms `G' → ℤ / m` that are unramified outside the primes above `S`
   -- form a finite set `Y`.
   let : TopologicalSpace (ZMod m) := ⊥
@@ -255,20 +253,84 @@ lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m 
   obtain ⟨G'', hG''⟩ := exists_openNormalSubgroup_forall_apply_eq_apply_one G'
     (finite_cocycles_unramified_outside V hS' : Y.Finite)
     fun y ⟨⟨hy_cont, _⟩, _⟩ ↦ (IsLocallyConstant.iff_continuous y).2 hy_cont
+  refine ⟨G'', fun y hy_const hy_add hy_unr g hg ↦ ?_⟩
+  have hy_one : y 1 = 0 := by simpa using hy_add 1 (one_mem G') 1 (one_mem G')
+  have h_cocycle : (fun u : H ↦ y u) ∈ Z1 V.ρ := by
+    refine ⟨hy_const.continuous.comp continuous_subtypeVal, fun u u' ↦ ?_⟩
+    simp [V, hy_add u u.property u' u'.property]
+  have h_mem : (fun u : H ↦ y u) ∈ Y := by
+    refine ⟨h_cocycle, fun w hw A hA u hu ↦ ?_⟩
+    simp [hy_unr u ⟨w.below E, hw, A, hA.isPlaceOver_below, hu⟩]
+  obtain ⟨_, h_const⟩ : ∃ hg : g ∈ H, ∀ f ∈ Y, f ⟨g, hg⟩ = f 1 := hG'' g hg
+  simpa only [Subgroup.coe_one, hy_one] using h_const _ h_mem
+
+/-- Let `G'` be an open subgroup of `Gal(Ω/E)`, let `m ≠ 0` and let `S` be a finite set of primes of
+the number field `E`. There is one open normal subgroup `G''` such that, for every abelian group `B`
+killed by `m`, each locally constant `z : Gal(Ω/E) → B` that is additive on `G'` and vanishes on
+`inertiaAbove Sᶜ`, the union of the inertia groups above the primes outside `S`, vanishes on
+`G''`. -/
+lemma exists_openNormalSubgroup_forall_eq_zero (G' : OpenSubgroup Gal(Ω/E)) (m : ℕ) [NeZero m]
+    (hS : S.Finite) :
+    ∃ G'' : OpenNormalSubgroup Gal(Ω/E),
+      ∀ (B : Type) [AddCommGroup B], (∀ b : B, m • b = 0) → ∀ z : Gal(Ω/E) → B,
+        IsLocallyConstant z →
+        (∀ g ∈ G', ∀ g' ∈ G', z (g * g') = z g + z g') →
+        (∀ g ∈ inertiaAbove Sᶜ, z g = 0) →
+        ∀ g ∈ G'', z g = 0 := by
+  obtain ⟨G'', hG''⟩ := exists_openNormalSubgroup_forall_zmod_eq_zero (S := S) G' m hS
   refine ⟨G'', fun B _ hm z hz_const hz_add hz_unr g hg ↦ ?_⟩
-  have hz_one : z 1 = 0 := by simpa using hz_add 1 (one_mem G') 1 (one_mem G')
-  -- The homomorphisms `χ : B → ℤ / m` separate the points of `B`, and `χ ∘ z` lies in `Y`.
+  -- The homomorphisms `χ : B → ℤ / m` separate the points of `B`, and `χ ∘ z` vanishes on `G''`.
   by_contra h_ne
   obtain ⟨χ, hχ⟩ := TauCeti.exists_addMonoidHom_zmod_apply_ne_zero hm h_ne
-  refine hχ ?_
-  have h_cocycle : (fun u : H ↦ χ (z u)) ∈ Z1 V.ρ := by
-    refine ⟨(hz_const.comp χ).continuous.comp continuous_subtypeVal, fun u u' ↦ ?_⟩
-    simp [V, hz_add u u.property u' u'.property]
-  have h_mem : (fun u : H ↦ χ (z u)) ∈ Y := by
-    refine ⟨h_cocycle, fun w hw A hA u hu ↦ ?_⟩
-    simp [hz_unr u ⟨w.below E, hw, A, hA.isPlaceOver_below, hu⟩]
-  obtain ⟨_, h_const⟩ : ∃ hg : g ∈ H, ∀ y ∈ Y, y ⟨g, hg⟩ = y 1 := hG'' g hg
-  simpa only [Subgroup.coe_one, hz_one, map_zero] using h_const _ h_mem
+  exact hχ (hG'' (fun x ↦ χ (z x)) (hz_const.comp χ)
+    (fun a ha b hb ↦ by rw [hz_add a ha b hb, map_add])
+    (fun a ha ↦ by rw [hz_unr a ha, map_zero]) g hg)
+
+/-- If every element of the Selmer module of `ev ∘ ρ` with relations `mapRel ev '' L` is right
+invariant under an open normal subgroup `G''` of `Gal(Ω/E)`, then the Selmer module is isomorphic
+to the kernel of `(relationMatrix π R).map ev` on functions on the finite quotient
+`Gal(Ω/E) ⧸ G''`, where `R` consists of the cocycle, unramifiedness, and `L` relations. -/
+private lemma selmerModule_equiv_ker_relationMatrix (ρ : Gal(Ω/E) → Matrix n n Λ)
+    (L : Set (Gal(Ω/E) →₀ Matrix n n Λ)) (G'' : OpenNormalSubgroup Gal(Ω/E))
+    [Fintype (Gal(Ω/E) ⧸ G''.toSubgroup)] (ev : Λ →+* O')
+    (B : Type) [AddCommGroup B] [Module O' B]
+    (h_inv : ∀ z ∈ selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B,
+      ∀ (g : Gal(Ω/E)) (g'' : G''.toSubgroup), z (g * g'') = z g) :
+    Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
+      ((relationMatrix (QuotientGroup.mk (s := G''.toSubgroup))
+        (cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L)).map ev).ker
+        B) := by
+  let 𝒢 : Type := Gal(Ω/E) ⧸ G''.toSubgroup
+  let π : Gal(Ω/E) → 𝒢 := QuotientGroup.mk
+  let R : Set (Gal(Ω/E) →₀ Matrix n n Λ) :=
+    cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
+  let Sel := selmerModule (fun g ↦ (ρ g).map ev) S (mapRel ev '' L) B
+  let Ker : Submodule O' (𝒢 × n → B) := ((relationMatrix π R).map ev).ker B
+  -- A function on `𝒢` is a vector `w` with coordinates in `B`; it gives a member of `Sel` if and
+  -- only if it satisfies the equations.
+  let pull : (𝒢 × n → B) →ₗ[O'] Gal(Ω/E) → n → B := .pi fun g ↦ .pi fun i ↦ .proj (π g, i)
+  have h_rel : mapRel ev '' R = cocycleRelations (fun g ↦ (ρ g).map ev) ∪
+      (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ mapRel ev '' L := by
+    simp [R, Set.image_union, mapRel_image_cocycleRelations, Set.image_image, mapRel_single]
+  have h_mem (w : 𝒢 × n → B) : w ∈ Ker ↔ pull w ∈ Sel := by
+    have h_const : IsLocallyConstant (pull w) :=
+      (IsLocallyConstant.of_discrete w.curry).comp_continuous QuotientGroup.continuous_mk
+    have h_Sel : pull w ∈ Sel ↔
+        pull w ∈ obeying (mapRel ev '' R) B ∧ IsLocallyConstant (pull w) := by
+      rw [h_rel]
+      exact Submodule.mem_inf
+    rw [h_Sel, and_iff_left h_const]
+    exact mem_ker_relationMatrix π R ev w
+  have h_inj : Function.Injective pull := fun w w' h_eq ↦ funext fun (c, i) ↦ by
+    obtain ⟨g, rfl⟩ : ∃ g : Gal(Ω/E), π g = c := QuotientGroup.mk_surjective c
+    exact congr_fun₂ h_eq g i
+  have h_map : Ker.map pull = Sel := by
+    refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun w hw ↦ (h_mem w).1 hw) fun z hz ↦ ?_
+    -- Right invariance lets z descend to the coset set by quotient elimination.
+    let w : 𝒢 → n → B := Quotient.lift z fun g h hrel ↦ by
+      simpa using (h_inv z hz g ⟨g⁻¹ * h, QuotientGroup.leftRel_apply.1 hrel⟩).symm
+    exact ⟨Function.uncurry w, (h_mem _).2 hz, rfl⟩
+  exact ⟨((Submodule.equivMapOfInjective pull h_inj Ker).trans (.ofEq _ Sel h_map)).symm⟩
 
 /-- Let `ρ` be a function from `Gal(Ω/E)` to matrices over a ring `Λ`, let `L` be a set of relations
 `∑ γ, f γ • c γ = 0` with matrix coefficients over `Λ`, let `G'` be an open subgroup, let `m ≠ 0`
@@ -284,54 +346,24 @@ theorem exists_matrix_selmerModule_equiv (ρ : Gal(Ω/E) → Matrix n n Λ)
         (∀ b : B, m • b = 0) →
         (∀ g ∈ G', ∀ b : n → B, (ρ g).map ev • b = b) →
         Nonempty (selmerModule (fun g : Gal(Ω/E) ↦ (ρ g).map ev) S (mapRel ev '' L) B ≃ₗ[O']
-          matrixKernel (A.map ev) B) := by
+          (A.map ev).ker B) := by
   -- The cocycles factor through one finite quotient `𝒢` of `Gal(Ω/E)`, and `A` is the matrix of
   -- the equations that define the Selmer module among the functions on `𝒢`.
   obtain ⟨G'', h_zero⟩ := exists_openNormalSubgroup_forall_eq_zero G' m hS
-  let H : Subgroup Gal(Ω/E) := G''.toSubgroup
-  let 𝒢 : Type := Gal(Ω/E) ⧸ H
-  let : Fintype 𝒢 := .ofFinite 𝒢
-  let π : Gal(Ω/E) → 𝒢 := QuotientGroup.mk
+  let : Fintype (Gal(Ω/E) ⧸ G''.toSubgroup) := .ofFinite _
   -- The equations: the cocycle rule, vanishing on inertia outside `S`, and the relations `L`.
   let R : Set (Gal(Ω/E) →₀ Matrix n n Λ) :=
     cocycleRelations ρ ∪ (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ L
-  refine ⟨R × n, 𝒢 × n, inferInstance, relationMatrix π R, fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
-  let Sel := selmerModule (fun g ↦ (ρ g).map ev) S (mapRel ev '' L) B
-  let Ker : Submodule O' (𝒢 × n → B) := matrixKernel ((relationMatrix π R).map ev) B
+  refine ⟨R × n, (Gal(Ω/E) ⧸ G''.toSubgroup) × n, inferInstance,
+    relationMatrix (QuotientGroup.mk (s := G''.toSubgroup)) R, fun O' _ ev B _ _ hm h_triv ↦ ?_⟩
   -- The members of `Sel` are additive on `G'`, so they vanish on `G''` and are functions on `𝒢`.
-  have h_inv (z : Gal(Ω/E) → n → B) (hz : z ∈ Sel) (g : Gal(Ω/E)) (g'' : H) :
-      z (g * g'') = z g := by
-    obtain ⟨h_cocycle, h_unr, -, h_const⟩ := mem_selmerModule_iff.1 hz
-    have h_add : ∀ u ∈ G', ∀ u' ∈ G', z (u * u') = z u + z u' :=
-      fun u hu u' _ ↦ by rw [h_cocycle, h_triv u hu]
-    have h_vanish : z g'' = 0 :=
-      h_zero (n → B) (fun b ↦ funext fun i ↦ hm (b i)) z h_const h_add h_unr g'' g''.property
-    rw [h_cocycle, h_vanish, smul_zero, add_zero]
-  -- A function on `𝒢` is a vector `w` with coordinates in `B`; it gives a member of `Sel` if and
-  -- only if it satisfies the equations.
-  let pull : (𝒢 × n → B) →ₗ[O'] Gal(Ω/E) → n → B := .pi fun g ↦ .pi fun i ↦ .proj (π g, i)
-  have h_rel : mapRel ev '' R = cocycleRelations (fun g ↦ (ρ g).map ev) ∪
-      (fun g ↦ Finsupp.single g 1) '' inertiaAbove Sᶜ ∪ mapRel ev '' L := by
-    simp [R, Set.image_union, mapRel_image_cocycleRelations, Set.image_image, mapRel_single]
-  have h_mem (w : 𝒢 × n → B) : w ∈ Ker ↔ pull w ∈ Sel := by
-    have h_const : IsLocallyConstant (pull w) :=
-      (IsLocallyConstant.of_discrete w.curry).comp_continuous QuotientGroup.continuous_mk
-    have h_Sel : pull w ∈ Sel ↔
-        pull w ∈ obeying (mapRel ev '' R) B ∧ IsLocallyConstant (pull w) := by
-      rw [h_rel]
-      exact Submodule.mem_inf
-    rw [h_Sel, and_iff_left h_const]
-    exact mem_matrixKernel_relationMatrix π R ev w
-  have h_inj : Function.Injective pull := fun w w' h_eq ↦ funext fun (c, i) ↦ by
-    obtain ⟨g, rfl⟩ : ∃ g : Gal(Ω/E), π g = c := QuotientGroup.mk_surjective c
-    exact congr_fun₂ h_eq g i
-  have h_map : Ker.map pull = Sel := by
-    refine le_antisymm (Submodule.map_le_iff_le_comap.2 fun w hw ↦ (h_mem w).1 hw) fun z hz ↦ ?_
-    -- Right invariance lets z descend to the coset set by quotient elimination.
-    let w : 𝒢 → n → B := Quotient.lift z fun g h hrel ↦ by
-      simpa using (h_inv z hz g ⟨g⁻¹ * h, QuotientGroup.leftRel_apply.1 hrel⟩).symm
-    exact ⟨Function.uncurry w, (h_mem _).2 hz, rfl⟩
-  exact ⟨((Submodule.equivMapOfInjective pull h_inj Ker).trans (.ofEq _ Sel h_map)).symm⟩
+  refine selmerModule_equiv_ker_relationMatrix ρ L G'' ev B fun z hz g g'' ↦ ?_
+  obtain ⟨h_cocycle, h_unr, -, h_const⟩ := mem_selmerModule_iff.1 hz
+  have h_add : ∀ u ∈ G', ∀ u' ∈ G', z (u * u') = z u + z u' :=
+    fun u hu u' _ ↦ by rw [h_cocycle, h_triv u hu]
+  have h_vanish : z g'' = 0 :=
+    h_zero (n → B) (fun b ↦ funext fun i ↦ hm (b i)) z h_const h_add h_unr g'' g''.property
+  rw [h_cocycle, h_vanish, smul_zero, add_zero]
 
 /-- The matrices `ψ_x(g) ρ(g)` over `O'`, where `ψ_x(g)` is the value of
 `ψ_X(g) = universalChar h g` at the point `x` and `ρ(g)` is mapped by `e`. The function `ψ_x` need
@@ -381,7 +413,7 @@ theorem exists_matrix_selmerAtPoint_equiv (h_char_const : ∀ j : σ, IsLocallyC
     ∃ (r k : Type) (_ : Fintype k) (A : Matrix r k (MvPolynomial σ O)),
       ∀ (O' : Type) [CommRing O'] (e : O →+* O') (x : σ → O'),
         Nonempty (selmerAtPoint ℓ M h ρ S L e x ≃ₗ[O']
-          matrixKernel (A.map (eval₂Hom e x)) (QuotSpan (ℓ ^ M : O'))) := by
+          (A.map (eval₂Hom e x)).ker (QuotSpan (ℓ ^ M : O'))) := by
   -- On the open subgroup `G'` the characters `h j` are trivial, and so is `ρ` modulo `ℓ ^ M`.
   let G' : OpenSubgroup Gal(Ω/E) := ⟨(⨅ j : σ, (h j).ker) ⊓ (reduceModPow ℓ M ρ).ker, by
     change IsOpen (((⨅ j : σ, (h j).ker : Subgroup Gal(Ω/E)) : Set Gal(Ω/E)) ∩ _)
@@ -416,10 +448,10 @@ theorem exists_isLeast_length_selmerAtPoint (h_char_const : ∀ j : σ, IsLocall
           (length O' (selmerAtPoint ℓ M h ρ S L e x)) := by
   classical
   obtain ⟨r, k, _, A, hA⟩ := exists_matrix_selmerAtPoint_equiv h_char_const hρ hS L
-  refine ⟨maximalMinors A (ℓ ^ M), fun O' _ _ _ e x ↦ ?_⟩
+  refine ⟨A.rowLatticeMinors (ℓ ^ M), fun O' _ _ _ e x ↦ ?_⟩
   obtain ⟨φ⟩ := hA O' e x
   rw [φ.length_eq, ← show eval₂Hom e x (ℓ ^ M : MvPolynomial σ O) = ℓ ^ M by simp]
-  exact isLeast_length_matrixKernel A (ℓ ^ M) (eval₂Hom e x) (by simp [NeZero.ne])
+  exact Matrix.isLeast_length_ker A (ℓ ^ M) (eval₂Hom e x) (by simp [NeZero.ne])
 
 /-- Let `ℓ ≠ 0`, let the homomorphisms `h j : Gal(Ω/E) → ℤ / q` and the representation `ρ` over `O`,
 taken modulo `ℓ ^ M`, be locally constant, let `S` be a finite set of primes of `E` and let `L` be

@@ -1,6 +1,9 @@
 module
 
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import Lib.General.LinearAlgebra.IntegralLattices
+import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation.Pair
+import TauCeti.Order.Preorder.Finite
 
 /-!
 # Hermite forms over valuation pairs and integral matrices over valued fields
@@ -54,98 +57,16 @@ variable {A n k : Type*} [CommRing A] {R : Subring A} [Fintype n] [DecidableEq n
 
 /-- The transvection `1 + a E_{ij}` with `a` in the subring `R` lies in `GL_n(R)`. -/
 lemma transvectionGL_mem_intGL {i j : n} {a : A} (hij : i ≠ j) (ha : a ∈ R) :
-    transvectionGL hij a ∈ intGL n R := by
-  -- the entries of `1 ± a E_{ij}` are `0`, `1` or `±a`
-  refine mem_intGL.2 ⟨fun r c ↦ ?_, fun r c ↦ ?_⟩ <;>
-    aesop (add simp [Matrix.one_apply, single, transvection, transvectionGL])
+    transvectionGL hij a ∈ intGL n R :=
+  ⟨TauCeti.transvectionUnit hij (⟨a, ha⟩ : R),
+    (TauCeti.map_transvectionUnit R.subtype hij _).trans
+      (TauCeti.transvectionUnit_eq_transvection hij a)⟩
 
 /-- If divisibility in `A` is total, then `A` is a valuation pair with its top subring. -/
 lemma isValuationPair_top [PreValuationRing A] : IsValuationPair (⊤ : Subring A) :=
   isValuationPair_iff.mpr Subring.isValuationPair_top
 
-/-- Let `(A, R)` be a valuation pair: any `u, v` in `A` are `R`-multiples of `u - e * (u - v)` for
-some idempotent `e` of `R`. For rows `i₀ ≠ i` of a matrix `y` over `A` and a column `a`, some `W`
-in `GL_n(R)` makes the entry `(i, a)` of `W * y` zero, changes no row other
-than `i₀` and `i`, and changes no column in which both rows vanish. -/
-lemma IsValuationPair.exists_row_op (hR : IsValuationPair R) {i₀ i : n} (hne : i₀ ≠ i)
-    (y : Matrix n k A) (a : k) :
-    ∃ W ∈ intGL n R,
-      (W.val * y) i a = 0 ∧
-      (∀ (r : n) (j : k), r ≠ i₀ → r ≠ i → (W.val * y) r j = y r j) ∧
-      ∀ (r : n) (j : k), y i₀ j = 0 → y i j = 0 → (W.val * y) r j = y r j := by
-  -- both entries are multiples of the combination `g = y i₀ a - e * (y i₀ a - y i a)`
-  obtain ⟨e, e_idem, ⟨x, hx, y₀_eq⟩, he, z, hz, y_eq⟩ :
-      ∃ e : A, e * e = e ∧ (∃ x ∈ R, y i₀ a = (y i₀ a - e * (y i₀ a - y i a)) * x) ∧ e ∈ R ∧
-        ∃ z ∈ R, y i a = (y i₀ a - e * (y i₀ a - y i a)) * z := by
-    simpa using hR (y i₀ a) (y i a)
-  -- adding `e - e * x` times row `i` puts `g` at `(i₀, a)`; then subtract `z` times row `i₀`
-  let W : GL n A := transvectionGL hne.symm (-z) * transvectionGL hne (e - e * x)
-  have g_eq : y i₀ a + (e - e * x) * y i a = y i₀ a - e * (y i₀ a - y i a) := by
-    linear_combination e * y₀_eq - x * (y i₀ a - y i a) * e_idem
-  have row_i₀ (j : k) : (W.val * y) i₀ j = y i₀ j + (e - e * x) * y i j := by
-    simp [W, Matrix.mul_assoc, hne]
-  have row_i (j : k) : (W.val * y) i j = y i j - z * (y i₀ j + (e - e * x) * y i j) := by
-    simp [W, Matrix.mul_assoc, hne.symm, sub_eq_add_neg]
-  have other_rows (r : n) (j : k) (hr₀ : r ≠ i₀) (hr : r ≠ i) : (W.val * y) r j = y r j := by
-    simp [W, Matrix.mul_assoc, hr₀, hr]
-  refine ⟨W, mul_mem (transvectionGL_mem_intGL _ (neg_mem hz))
-    (transvectionGL_mem_intGL _ (sub_mem he (mul_mem he hx))), ?_, other_rows, fun r j _ _ ↦ ?_⟩
-  · linear_combination row_i a + y_eq - z * g_eq
-  · -- `r` is `i`, `i₀` or neither: each new entry is then the old one
-    grind [eq_or_ne r i, eq_or_ne r i₀]
-
-/-- Let `(A, R)` be a valuation pair (any `u, v` in `A` are `R`-multiples of `u - e * (u - v)` for
-some idempotent `e` of `R`). For a matrix `y` over `A`, a column `a`, a row `i₀` and a
-finite set `t` of other rows, some `W` in `GL_n(R)` makes the entries of `W * y` in column `a` and
-rows `t` zero, and changes no column in which `i₀` and all rows in `t` vanish. -/
-lemma IsValuationPair.exists_clear_col (hR : IsValuationPair R) (y : Matrix n k A) (a : k)
-    {i₀ : n} {t : Finset n} (hi₀ : i₀ ∉ t) :
-    ∃ W ∈ intGL n R, (∀ i ∈ t, (W.val * y) i a = 0) ∧
-      ∀ j : k, y i₀ j = 0 → (∀ i ∈ t, y i j = 0) → ∀ r : n, (W.val * y) r j = y r j := by
-  induction t using Finset.induction_on with
-  | empty => exact ⟨1, one_mem _, by simp, by simp⟩
-  | insert i t hi ih =>
-    obtain ⟨hne, hi₀⟩ : i₀ ≠ i ∧ i₀ ∉ t := by simpa using hi₀
-    obtain ⟨W, hW, W_zero, W_keep⟩ := ih hi₀
-    obtain ⟨V, hV, V_zero, V_other, V_keep⟩ := hR.exists_row_op hne (W.val * y) a
-    refine ⟨V * W, mul_mem hV hW, fun r hr ↦ ?_, fun j hj₀ hjt r ↦ ?_⟩ <;>
-      rw [Units.val_mul, Matrix.mul_assoc]
-    · -- row `i` is cleared by `V`; the rows in `t` are cleared by `W` and kept by `V`
-      obtain rfl | hrt := mem_insert.1 hr
-      · exact V_zero
-      · rw [V_other r a (ne_of_mem_of_not_mem hrt hi₀) (ne_of_mem_of_not_mem hrt hi), W_zero r hrt]
-    · -- `W` keeps column `j`, hence so does `V`
-      obtain ⟨hji, hjt⟩ : y i j = 0 ∧ ∀ r ∈ t, y r j = 0 := by simpa using hjt
-      have W_col : ∀ r : n, (W.val * y) r j = y r j := W_keep j hj₀ hjt
-      rw [V_keep r j ((W_col i₀).trans hj₀) ((W_col i).trans hji), W_col]
-
-variable [Fintype k] {α : Type*} [LinearOrder α]
-
-omit [Fintype k] in
-/-- Treating the columns in order of increasing weight, there is `U ∈ intGL n R` such
-that for `j ∈ s` the entries `(U.val * y) i j` vanish outside the rows `ι b` with `b ∈ s` and
-`wt b ≤ wt j`. -/
-private lemma exists_reduced_hermite (hR : IsValuationPair R) (ι : k ↪ n)
-    (y : Matrix n k A) (wt : k → α) (s : Finset k) :
-    ∃ U ∈ intGL n R,
-      ∀ j ∈ s, ∀ i : n, (∀ b ∈ s, i = ι b → wt j < wt b) → (U.val * y) i j = 0 := by
-  classical
-  induction s using Finset.induction_on_max_value wt with
-  | empty => exact ⟨1, one_mem _, by simp⟩
-  | insert a s ha hmax ih =>
-    obtain ⟨U, hU, hs⟩ := ih
-    -- in the new column `a`, clear the rows outside `ι (insert a s)`
-    obtain ⟨W, hW, hcol, hkeep⟩ := hR.exists_clear_col (U.val * y) a (i₀ := ι a)
-      (t := ((insert a s).map ι)ᶜ) (by simp)
-    -- these rows and `ι a` vanish in the columns of `s`, so these columns do not change
-    have s_cols : ∀ j ∈ s, ∀ r : n, (W.1 * (U.1 * y)) r j = (U.1 * y) r j := by
-      grind [mem_compl]
-    refine ⟨W * U, mul_mem hW hU, fun j hj r hr ↦ ?_⟩
-    rw [Units.val_mul, Matrix.mul_assoc]
-    obtain rfl | hjs := mem_insert.1 hj
-    · -- as `wt j` is maximal, `r` is not in `ι (insert j s)`
-      exact hcol r (by grind [mem_compl])
-    · exact (s_cols j hjs r).trans (hs j hjs r (by grind))
+variable [Fintype k] {α : Type*} [Preorder α]
 
 namespace IsValuationPair
 
@@ -156,7 +77,7 @@ include hR
 `u - e * (u - v)` for some idempotent `e` of `R`), and let `ι` embed `k` in `n`.
 Then an `n × k` matrix `y` over `A` is `U_ι * D` with `U ∈ GL_n(R)` and `U_ι` its columns at `ι`.
 Here `D` consists of the rows at `ι` of `U⁻¹ * y` and is block upper triangular for the given
-column weight `wt : k → α`, where `α` is any linear order. The default weight is constant. -/
+column weight `wt : k → α`, where `α` is any preorder. The default weight is constant. -/
 lemma hermite (ι : k ↪ n) (y : Matrix n k A)
     (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ U ∈ intGL n R, ∃ D : Matrix k k A,
@@ -166,18 +87,19 @@ lemma hermite (ι : k ↪ n) (y : Matrix n k A)
       y = U.val.submatrix id ι * D ∧
       -- (c) `D` consists of the rows `ι` of `U⁻¹ * y`
       U⁻¹.val.submatrix ι id * y = D := by
-  obtain ⟨U, hU, hzero⟩ := exists_reduced_hermite hR ι y wt univ
-  refine ⟨U⁻¹, inv_mem hU, (U.val * y).submatrix ι id,
-    fun i j hij ↦ hzero j (mem_univ j) (ι i) (by simpa), ?_, rfl⟩
-  -- only the rows at `ι` of `U * y` contribute to the product `y = U⁻¹ * (U * y)`
-  have hrows (i : n) (hi : i ∉ Set.range ι) (j : k) : (U.val * y) i j = 0 :=
-    hzero j (mem_univ j) i (by tauto)
+  obtain ⟨W, h_tri, hrows⟩ :=
+    (isValuationPair_iff.mp hR).exists_blockTriangular_and_eq_zero_off_range y ι wt
+  let U := W.map R.subtype
+  have hU : U ∈ intGL n R := ⟨W, rfl⟩
+  refine ⟨U⁻¹, inv_mem hU, (U.val * y).submatrix ι id, h_tri, ?_, rfl⟩
+  -- Only the rows at `ι` of `U * y` contribute to the product.
   calc y = U⁻¹.val * (U.val * y) := by simp [← Matrix.mul_assoc]
     _ = U⁻¹.val.submatrix id ι * (U.val * y).submatrix ι id :=
       submatrix_mul_of_eq_zero_outside _ _ id ι id ι.injective fun a j i hi ↦ by
         change U⁻¹.val a i * (U.val * y) i j = 0
         rw [hrows i hi j, mul_zero]
 
+omit [DecidableEq n] in
 /-- If (A, R) satisfies `New.IsValuationPair` (any u, v in A are R-multiples of u - e(u - v) for
 some idempotent e of R) and the n × k matrix X over A has a left inverse, there is an invertible
 b, block upper triangular for wt, such that X b has entries in R and a left inverse with entries
@@ -185,29 +107,36 @@ in R. -/
 lemma exists_isPrimitiveMatrix_mul [DecidableEq k]
     {X : Matrix n k A} (hX : HasLeftInv X) (wt : k → α := by exact fun _ ↦ (0 : ℕ)) :
     ∃ b : GL k A, b.val.BlockTriangular wt ∧ IsPrimitiveMatrix R (X * b.val) := by
+  classical
   -- Take the Hermite form of `X` with a zero block below it: `X = U₁₂ * D` for an integral `U`.
   -- `D` is invertible because `X` has a left inverse, so `X * D⁻¹ = U₁₂`; the zero block makes
   -- the lower left block of `U⁻¹` a left inverse of `U₁₂`.
   obtain ⟨L, _⟩ := hX
+  -- Invert the change of basis in a total order refining the strict weight comparisons.
+  obtain ⟨rank, -, hrank⟩ := TauCeti.exists_injective_nat_lt_of_apply_lt wt
   obtain ⟨U, hU, D, hD, (h_form : X.fromRows 0 = U.val.submatrix id Sum.inr * D),
     (h_inv : U⁻¹.val.submatrix Sum.inr id * X.fromRows 0 = D)⟩ :=
-    hR.hermite .inr (X.fromRows 0) wt
+    hR.hermite .inr (X.fromRows 0) rank
   obtain rfl : X = U.val.toBlocks₁₂ * D :=
     ext fun i j ↦ by simpa [toBlocks₁₂, Matrix.mul_apply] using congrFun₂ h_form (.inl i) j
   obtain ⟨b, rfl⟩ : IsUnit D := .of_mul_eq_one_right (L * U.val.toBlocks₁₂) (by rwa [L.mul_assoc])
   obtain ⟨hU_int, hU_inv_int⟩ := mem_intGL.1 hU
-  refine ⟨b⁻¹, by simpa using blockTriangular_inv_of_blockTriangular hD,
+  have h_inv_tri : b⁻¹.val.BlockTriangular rank := by
+    simpa using blockTriangular_inv_of_blockTriangular hD
+  refine ⟨b⁻¹, fun i j hij ↦ h_inv_tri (hrank j i hij),
     by simp [IsIntMatrix, toBlocks₁₂, hU_int], U⁻¹.val.toBlocks₂₁, fun i j ↦ hU_inv_int _ _, ?_⟩
   -- of the product in `h_inv` only the lower left block of `U⁻¹` meets a non-zero row
   have h_left : U⁻¹.val.toBlocks₂₁ * (U.val.toBlocks₁₂ * b.val) = b.val :=
     ext fun i j ↦ by simpa [toBlocks₂₁, Matrix.mul_apply] using congrFun₂ h_inv i j
   rw [← Matrix.mul_assoc, h_left, Units.mul_inv]
 
+omit [DecidableEq n] in
 /-- Over a valuation pair, a matrix is primitive exactly when it has a left inverse over
 the ambient ring and preserves and reflects integrality of column vectors. -/
 lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n k A} :
     IsPrimitiveMatrix R P ↔
       HasLeftInv P ∧ ∀ c : k → A, P *ᵥ c ∈ intVectors R n ↔ c ∈ intVectors R k := by
+  classical
   constructor
   · intro ⟨hP, L, hL, hLP⟩
     exact ⟨⟨L, hLP⟩, fun c ↦ ⟨fun h ↦ by simpa [hLP] using hL.mulVec h, hP.mulVec⟩⟩
@@ -226,6 +155,7 @@ lemma isPrimitiveMatrix_iff_mulVec_mem_intVectors [DecidableEq k] {P : Matrix n 
     calc b.val * L * P = b.val * (L * (P * b.val)) * b⁻¹.val := by simp [Matrix.mul_assoc]
       _ = 1 := by rw [hLb, Matrix.mul_one, Units.mul_inv]
 
+omit [Fintype k] in
 /-- Transposed Hermite form: if the subring R of A satisfies `New.IsValuationPair` (any u, v in A
 are R-multiples of u - e(u - v) for some idempotent e of R), then for a k×n matrix M over A and an
 injection ι: k → n, some V in GL_n(R) makes the columns of MV outside the image of ι vanish.
@@ -234,12 +164,13 @@ A weaker form of the Hermite normal form, without triangular shape, normalised p
 uniqueness. -/
 lemma exists_mul_clear_cols (M : Matrix k n A) (ι : k ↪ n) :
     ∃ V ∈ intGL n R, ∀ a : k, ∀ j ∉ Set.range ι, (M * V.val) a j = 0 := by
-  classical
   -- Clear the nonpivot rows of the transpose, then transpose back.
-  obtain ⟨U, hU, hzero⟩ := exists_reduced_hermite hR ι Mᵀ (fun _ ↦ (0 : ℕ)) univ
+  obtain ⟨W, -, hzero⟩ :=
+    (isValuationPair_iff.mp hR).exists_blockTriangular_and_eq_zero_off_range Mᵀ ι (fun _ ↦ (0 : ℕ))
+  let U := W.map R.subtype
+  have hU : U ∈ intGL n R := ⟨W, rfl⟩
   refine ⟨transposeGL U, (transposeGL_mem_intGL_iff U).2 hU, fun a j hj ↦ ?_⟩
-  simpa [Matrix.mul_apply, mul_comm] using
-    hzero a (mem_univ a) j (fun b _ he ↦ (hj ⟨b, he.symm⟩).elim)
+  simpa [U, Matrix.mul_apply, mul_comm] using hzero j hj a
 
 end IsValuationPair
 

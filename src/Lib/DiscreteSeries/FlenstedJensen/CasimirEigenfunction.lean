@@ -198,7 +198,7 @@ e_i − e_j with ε_i = ε_j that are positive for l, is K-dominant for the orde
 ε_i = ε_j and l_j < l_i. -/
 theorem HCParam.HasGap.isKDominant_lowestKType :
     IsKDominant ε (-l) l.lowestKType := by
-  intro i j h_sign (h_lt : -l i < -l j)
+  intro i j h_sign (_ : -l i < -l j)
   -- The entries of `l` are distinct and of one parity, so the numbers `l a` and `l a - 1` are all
   -- distinct, and at most `l i - l j` of them lie in `Ico (l j) (l i)`.
   let s : Finset (n × Fin 2) := {x | l x.1 - x.2 ∈ Ico (l j) (l i)}
@@ -355,6 +355,7 @@ theorem analyticAt_splittingIntegral {l : HCParam ε} {g p r : Matrix n n ℂ}
   fun_prop (disch := simp [hp, hr, hz, hz.det_ne_zero, -det_mul, det_mul p, det_mul _ r,
     GeneralLinearGroup.det_ne_zero])
 
+omit [DecidableEq n] in
 /-- Polarization: a complex linear form on pairs that vanishes at `(p Y, Yᴴ)` for all `Y` in a
 complex subspace vanishes at `(p X, 0)` for each `X` in it, since `Y ↦ Yᴴ` is antilinear. -/
 theorem apply_mul_zero_eq_zero_of_polarization {D : Matrix n n ℂ × Matrix n n ℂ →L[ℂ] ℂ}
@@ -729,6 +730,28 @@ theorem fderiv_flenstedJensen_integrand_single [DecidableEq n] {l : HCParam (n :
     ((evalCLM ℂ k).hasFDerivAt.comp _ hF_diff.hasFDerivAt) (neg_le_neg hij) rfl c h_equivariant
     h_direction
 
+/-- The linear map sending a smooth function `u` on `U(diag ε)` to the germ of `L ∘ u` at `g`. -/
+private noncomputable abbrev germLinearMap [DecidableEq n] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (L : E →L[ℂ] ℂ) (g : USign ε) : SmoothU ε E →ₗ[ℂ] Germ (nhds g) ℂ where
+  toFun u := Germ.ofFun (L ∘ u.val)
+  map_add' u v := congrArg Germ.ofFun (funext fun y ↦ L.map_add (u.val y) (v.val y))
+  map_smul' c u := congrArg Germ.ofFun (funext fun y ↦ L.map_smul c (u.val y))
+
+/-- Because right derivatives are local, `rightDeriv ε E` descends to a `gl_n`-module structure
+on the range of `germLinearMap L g`, the germs at `g` of the functions `L ∘ u`. -/
+private lemma exists_germ_glModule [DecidableEq n] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] (L : E →L[ℂ] ℂ) (g : USign ε) :
+    ∃ σ : GlModule n (germLinearMap (ε := ε) L g).range, ∀ (X : Matrix n n ℂ) (u : SmoothU ε E),
+      σ X ((germLinearMap L g).rangeRestrict u) =
+        (germLinearMap L g).rangeRestrict (rightDeriv ε E X u) := by
+  have h_ker (X : Matrix n n ℂ) (u : SmoothU ε E) (hu : germLinearMap L g u = 0) :
+      germLinearMap L g (rightDeriv ε E X u) = 0 :=
+    have h_zero : (0 : SmoothU ε ℂ).val =ᶠ[nhds g] L ∘ u.val := Germ.coe_eq.1 hu.symm
+    have h_deriv : (rightDeriv ε ℂ X 0).val =ᶠ[nhds g] L ∘ (rightDeriv ε E X u).val :=
+      rightDeriv_comp_clm L h_zero
+    h_deriv.germ_eq.symm.trans (by simp)
+  exact (rightDeriv ε E).exists_action_on_range (germLinearMap L g) h_ker
+
 /-- Let `l = 2λ` have gap `h` (distinct entries congruent to `card n - 1` mod 2, with
 |λ_i − λ_j| ≥ h whenever ε_i ≠ ε_j), let `f` be a smooth function on U(diag ε) with values in `E`,
 let `L` be a continuous linear form on `E` and `k` an invertible matrix. Suppose that near `g` the
@@ -743,19 +766,10 @@ theorem apply_casimirK_rightDeriv_of_lowest_weight [DecidableEq n] {l : HCParam 
         (if a = b then (paramAddRho l a : ℂ) else 0) * L (f.val y)) :
     L (((rightDeriv ε E).casimirK 1 f).val g) = l.casimirValue * L (f.val g) := by
   -- The germs at `g` of the functions `L ∘ u` form a module `σ`, as right derivatives are local.
-  let germ : SmoothU ε E →ₗ[ℂ] Germ (nhds g) ℂ :=
-    { toFun u := Germ.ofFun (L ∘ u.val)
-      map_add' u v := congrArg Germ.ofFun (funext fun y ↦ L.map_add (u.val y) (v.val y))
-      map_smul' c u := congrArg Germ.ofFun (funext fun y ↦ L.map_smul c (u.val y)) }
-  have h_ker (X : Matrix n n ℂ) (u : SmoothU ε E) (hu : germ u = 0) :
-      germ (rightDeriv ε E X u) = 0 :=
-    have h_zero : (0 : SmoothU ε ℂ).val =ᶠ[nhds g] L ∘ u.val := Germ.coe_eq.1 hu.symm
-    have h_deriv : (rightDeriv ε ℂ X 0).val =ᶠ[nhds g] L ∘ (rightDeriv ε E X u).val :=
-      rightDeriv_comp_clm L h_zero
-    h_deriv.germ_eq.symm.trans (by simp)
+  let germ : SmoothU ε E →ₗ[ℂ] Germ (nhds g) ℂ := germLinearMap L g
   obtain ⟨σ, hσ⟩ : ∃ σ : GlModule n germ.range, ∀ (X : Matrix n n ℂ) (u : SmoothU ε E),
       σ X (germ.rangeRestrict u) = germ.rangeRestrict (rightDeriv ε E X u) :=
-    (rightDeriv ε E).exists_action_on_range germ h_ker
+    exists_germ_glModule L g
   -- In the basis `k E_ab k⁻¹`, given by `σ.adTwist k`, the germ of `L ∘ f` is a highest vector.
   have highest : (-l).compactForm.IsKHighest (σ.adTwist k) (paramAddRho l)
       (germ.rangeRestrict f) := by

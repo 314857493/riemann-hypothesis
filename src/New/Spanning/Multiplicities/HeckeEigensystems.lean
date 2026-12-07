@@ -1,5 +1,6 @@
 module
 
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Interpolation
 import TauCeti.RepresentationTheory.AsAlgebraHom
 public import Lib.Adelic.TraceFormula.LevelAlgebra
 public import New.UpperBound.Objects.Rows
@@ -224,10 +225,6 @@ variable {D}
 @[simp] lemma smul_apply (c : ℂ) (T : D.OperatorFamily) :
     HSMul.hSMul (β := D.OperatorFamily) c @T V = c • T V := rfl
 
-/-- The difference of two families of operators acts on `V` as the difference `S V - T V`. -/
-@[simp] lemma sub_apply (S T : D.OperatorFamily) :
-    HSub.hSub (α := D.OperatorFamily) @S @T V = S V - T V := rfl
-
 end OperatorFamily
 
 /-- The spherical Hecke operators away from `M`: the families `T` of operators `T V` on the forms of
@@ -357,25 +354,6 @@ lemma hasHeckePolynomial_of_mem_eigenPart {p : FinPlace D.E × ℕ → ℂ} {y :
   hasHeckePolynomial_of_heckeSplit (D.principalForms_le_sphericalAt V hw y.prop) fun i ↦ by
     rw [← D.coe_heckeOperator_apply V hw, (D.mem_eigenPart V).1 hy, coe_smul]
 
-
-/-- For data `D` and distinct eigensystems `q` and `e`, there is an element `S` of
-`D.heckeAlgebra` together with a scalar function `c` such that `c q = 1`, `c e = 0`, and for every
-eigensystem `d` and every hermitian space `V`, the operator `S` acts on `D.eigenPart V d` by scalar
-multiplication by `c d`. -/
-private lemma exists_hecke_sep_eigenPart {q e : FinPlace D.E × ℕ → ℂ} (hne : q ≠ e) :
-    ∃ (S : D.heckeAlgebra) (c : (FinPlace D.E × ℕ → ℂ) → ℂ),
-      c q = 1 ∧ c e = 0 ∧
-      ∀ (d : FinPlace D.E × ℕ → ℂ) {s : D.RowIndex → ℤˣ} {V : Space D.E D.RowIndex s},
-        ∀ y ∈ D.eigenPart V d, S.val V y = c d • y := by
-  -- Choose `x` with `e x ≠ q x` and form `(T_x - e x) / (q x - e x)`, which is `1` on the
-  -- `q`-part and `0` on the `e`-part.
-  obtain ⟨x, hx⟩ : ∃ x : FinPlace D.E × ℕ, q x ≠ e x := Function.ne_iff.1 hne
-  refine ⟨(q x - e x)⁻¹ • (D.heckeOperator x - e x • 1), fun d ↦ (q x - e x)⁻¹ * (d x - e x),
-    inv_mul_cancel₀ (sub_ne_zero.2 hx), by simp, fun d s V y hy ↦ ?_⟩
-  simp only [SetLike.val_smul, Subalgebra.coe_sub, OneMemClass.coe_one, OperatorFamily.smul_apply,
-    OperatorFamily.sub_apply, OperatorFamily.one_apply, LinearMap.smul_apply, LinearMap.sub_apply,
-    one_apply_eq_self, (D.mem_eigenPart V).1 hy x, ← sub_smul, smul_smul]
-
 open scoped Classical in
 /-- For an eigensystem `q` and a finite set `F` of eigensystems, one member `T` of the Hecke algebra
 is, on all `V`, the identity on the forms with eigensystem `q` and zero on those with an eigensystem
@@ -384,26 +362,14 @@ lemma exists_hecke_proj_eigenPart (q : FinPlace D.E × ℕ → ℂ) (F : Finset 
     ∃ T : D.heckeAlgebra, ∀ d ∈ insert q F,
       ∀ {s : D.RowIndex → ℤˣ} {V : Space D.E D.RowIndex s}, ∀ y ∈ D.eigenPart V d,
         T.val V y = if d = q then y else 0 := by
-  induction F using Finset.induction with
-  | empty =>
-    refine ⟨1, fun d hd s V y _ ↦ ?_⟩
-    rw [insert_empty_eq, Finset.mem_singleton] at hd
-    rw [hd, ite_eq_left rfl]
-    rfl
-  | insert e F _ ih =>
-    obtain ⟨T, hT⟩ := ih
-    by_cases he_eq_q : e = q
-    · exact ⟨T, by rwa [he_eq_q, Finset.insert_idem]⟩
-    obtain ⟨S, c, hcq, hce, hS⟩ := D.exists_hecke_sep_eigenPart (Ne.symm he_eq_q)
-    refine ⟨T * S, fun d hd s V y hy ↦ ?_⟩
-    rw [MulMemClass.coe_mul, OperatorFamily.mul_apply, mul_apply_eq_comp, hS d y hy, map_smul]
-    obtain rfl | hd_ne_e := eq_or_ne d e
-    · simp only [hce, zero_smul, he_eq_q, ↓reduceIte]
-    rw [Finset.insert_comm] at hd
-    rw [hT d (Finset.mem_of_mem_insert_of_ne hd hd_ne_e) y hy]
-    by_cases hd_eq_q : d = q
-    · simp only [hd_eq_q, ↓reduceIte, hcq, one_smul]
-    · simp only [hd_eq_q, ↓reduceIte, smul_zero]
+  obtain ⟨T, -, hT⟩ := TauCeti.exists_mem_adjoin_apply_eq_smul_of_mem_iInf_eigenspace
+    D.heckeOperator (insert q F) fun d ↦ if d.val = q then 1 else 0
+  refine ⟨T, fun d hd s V y hy ↦ ?_⟩
+  let ρ : D.heckeAlgebra →ₐ[ℂ] End ℂ (D.principalForms V) :=
+    { toFun S := S.val V, map_one' := rfl, map_mul' _ _ := rfl, map_zero' := rfl,
+      map_add' _ _ := rfl, commutes' _ := rfl }
+  have h : T.val V y = (if d = q then (1 : ℂ) else 0) • y := hT ρ ⟨d, hd⟩ hy
+  simpa using h
 
 /-- An element `g` of `D.chosenGL` acts on forms of principal level through its integral lift
 `liftResidue g` to `G_f`. -/
@@ -468,11 +434,8 @@ lemma commute_heckeAlgebra_principalRep (T : D.heckeAlgebra) (x : ℂ[D.chosenGL
   have h_comm : Commute (ρ (liftResidue g).val) A :=
     commute_asAlgebraHom_mapDomain_trivialOn ρ (liftResidue_mem_supportedOn g) a
   ext y : 2
-  calc ((T.val V * D.principalRep V g) y).val = A (ρ (liftResidue g).val y) := by
-        rw [mul_apply_eq_comp, ha, D.coe_principalRep_apply]
-    _ = ρ (liftResidue g).val (A y) := by rw [← mul_apply_eq_comp, ← h_comm.eq, mul_apply_eq_comp]
-    _ = ((D.principalRep V g * T.val V) y).val := by
-        rw [mul_apply_eq_comp, D.coe_principalRep_apply, ha]
+  simpa only [mul_apply_eq_comp, D.coe_principalRep_apply, ha] using
+    LinearMap.congr_fun h_comm.symm.eq y.val
 
 /-- A spherical Hecke operator away from `M` preserves the good forms of `V`, the image of the
 idempotent `D.e₀` in the forms of principal level. This is the resulting action of the Hecke
@@ -494,9 +457,9 @@ lemma coe_heckeOnGood_apply (T : D.heckeAlgebra) (y : D.goodForms V) :
 lemma principalRep_mem_eigenPart {p : FinPlace D.E × ℕ → ℂ} {y : D.principalForms V}
     (hy : y ∈ D.eigenPart V p) (x : ℂ[D.chosenGL]) :
     (D.principalRep V).asAlgebraHom x y ∈ D.eigenPart V p := by
-  refine (D.mem_eigenPart V).2 fun z ↦ ?_
-  rw [← mul_apply_eq_comp, (D.commute_heckeAlgebra_principalRep V _ x).eq, mul_apply_eq_comp,
-    (D.mem_eigenPart V).1 hy z, map_smul]
+  simp only [eigenPart, Submodule.mem_iInf] at hy ⊢
+  exact fun z ↦ Module.End.mapsTo_genEigenspace_of_comm
+    (D.commute_heckeAlgebra_principalRep V (D.heckeOperator z) x) (p z) 1 (hy z)
 
 /-- The parts of the forms of principal level for the Hecke eigensystems are independent, so their
 sum is direct. -/

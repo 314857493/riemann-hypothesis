@@ -115,7 +115,6 @@ lemma IsNearPairOverAgreeingBlock.corank_le_and_pairDiscriminant_le {E : Type} [
   -- With `i` the corank of the links and `d` the discriminant, the gain and the bound for the
   -- gauges give `(M / 2) ^ (i f) * d ≤ b ^ (n³ f)`, where `d ≥ 1` and `M / 2 ≥ b ^ 18`.
   set j : Fin (𝔰.ϱ + 2) := S.cellRank γ
-  set j' : Fin (𝔰.ϱ + 2) := S.cellRank γ'
   set i : ℕ := S.linkCorank γ γ'
   set d : ℝ := S.pairDiscriminant c c' γ γ'
   have h_one_le_d : 1 ≤ d := hq.one_le_pairDiscriminant
@@ -706,6 +705,88 @@ lemma enorm_amplitudeSum_sq_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S
       (CompleteLattice.summable.tsum_add_tsum_compl (s := diagonal) CompleteLattice.summable).symm
     _ ≤ _ := add_le_add h_diagonal.le h_others
 
+/-- A rational point that is a near representative over both `(c, s, c')` and `(c, s', c')`
+determines its reduction: `s = s'`. -/
+private lemma eq_of_mem_nearRepresentativesOver {E : Type} [Field E] [CMType E]
+    {𝔰 : Shape} {S : Filling E 𝔰} {T T' : Set (S.G E)} {c c' : S.Classes} {s s' : S.ResidueGL}
+    {γ : S.G E} (hγ : γ ∈ S.nearRepresentativesOver T c s c')
+    (hγ' : γ ∈ S.nearRepresentativesOver T' c s' c') : s = s' :=
+  eq_of_mem_termsOver (mem_termsOver_of_mem_nearRepresentativesOver hγ)
+    (mem_termsOver_of_mem_nearRepresentativesOver hγ')
+
+/-- For fixed classes `c`, `c'` and reductions `Ω` with `z ≤ S.meetNorm s` on `Ω`, the sum over
+`s ∈ Ω` and links `Λ` of `‖S.amplitudeSum .cut (S.termsOfLink Λ) c s c'‖ₑ ^ 2` is at most
+`S.unipotentCovolume ^ 2` times the sum of `S.termSize c c' q.1 * S.termSize c c' q.2` over near
+pairs `q` in the same link class whose first entry lies over some `s` with `z ≤ S.meetNorm s`. -/
+private lemma tsum_enorm_amplitudeSum_termsOfLink_sq_le {E : Type} [Field E] [CMType E]
+    {𝔰 : Shape} {S : Filling E 𝔰} [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+    {Ω : Set S.ResidueGL} {z : ℕ} (h_meet : ∀ s ∈ Ω, z ≤ S.meetNorm s) (c c' : S.Classes) :
+    ∑' (s : Ω) (Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)),
+        ‖S.amplitudeSum .cut (S.termsOfLink Λ) c s c'‖ₑ ^ 2 ≤
+      ENNReal.ofReal (S.unipotentCovolume ^ 2) *
+        ∑' q : {q : S.G E × S.G E | S.IsNearPairOverAgreeingBlock c c' q ∧
+          S.InSameLinkClass q.1 q.2 ∧
+          ∃ s : S.ResidueGL, z ≤ S.meetNorm s ∧ q.1 ∈ S.termsOver c s c'},
+          ENNReal.ofReal (S.termSize c c' q.val.1 * S.termSize c c' q.val.2) := by
+  let Link : Type := Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)
+  have h_sub (Λ : Link) : S.termsOfLink Λ ⊆ S.remainingTerms := fun γ ⟨h_disc, _⟩ ↦ .inl h_disc
+  let nearRepsInLink (p : Ω × Link) : Set (S.G E) :=
+    S.nearRepresentativesOver (S.termsOfLink p.2) c p.1 c'
+  let sameLinkPairs : Set (S.G E × S.G E) :=
+    {q : S.G E × S.G E | S.IsNearPairOverAgreeingBlock c c' q ∧ S.InSameLinkClass q.1 q.2 ∧
+      ∃ s : S.ResidueGL, z ≤ S.meetNorm s ∧ q.1 ∈ S.termsOver c s c'}
+  let size (q : S.G E × S.G E) : ℝ≥0∞ := .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2)
+  have h_mem (p : Ω × Link) (q q' : nearRepsInLink p) : (q.val, q'.val) ∈ sameLinkPairs := by
+    obtain ⟨⟨s, hs⟩, Λ⟩ := p
+    obtain ⟨γ, hγ⟩ := q
+    obtain ⟨γ', hγ'⟩ := q'
+    obtain ⟨h_disc : S.termDisc γ ≠ 0, h_link : link γ = Λ⟩ := mem_of_mem_nearRepresentativesOver hγ
+    obtain ⟨h_disc' : S.termDisc γ' ≠ 0, h_link' : link γ' = Λ⟩ :=
+      mem_of_mem_nearRepresentativesOver hγ'
+    have h_pair : S.IsNearPairOverAgreeingBlock c c' (γ, γ') :=
+      isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hγ hγ'
+    have h_class : S.InSameLinkClass γ γ' := ⟨h_disc, h_disc', h_link.trans h_link'.symm⟩
+    exact ⟨h_pair, h_class, s, h_meet s hs, mem_termsOver_of_mem_nearRepresentativesOver hγ⟩
+  rw [← tsum_prod]
+  apply tsum_le_of_pair_blocks size h_mem
+  · rintro ⟨s, Λ⟩ ⟨s', Λ'⟩ q _ hq _ hq' _
+    refine Prod.ext (Subtype.ext (eq_of_mem_nearRepresentativesOver hq hq')) ?_
+    exact ((mem_of_mem_nearRepresentativesOver hq).2 : link q = Λ).symm.trans
+      (mem_of_mem_nearRepresentativesOver hq').2
+  · intro p
+    rw [sq]
+    have hs := isStable_termsOfLink (S := S) p.2
+    exact enorm_amplitudeSum_mul_le hs hs (h_sub p.2) (h_sub p.2)
+
+/-- Pairs of near representatives of `T` over `(c, s, c')` that do not lie in the same link
+class. -/
+private def apartPairsOver {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰)
+    (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) : Set (S.G E × S.G E) :=
+  {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
+    ¬S.InSameLinkClass q.1 q.2}
+
+/-- For fixed classes `c`, `c'`, a set `T` of rational points, a set `Ω` of reductions, and a
+weight `w` on pairs of rational points, summing `w` over pairs of near representatives of `T` over
+`(c, s, c')` not in the same link class and then over `s ∈ Ω` is at most the sum of `w` over all
+near pairs over agreeing blocks at `(c, c')` not in the same link class, because each pair
+determines its reduction `s`. -/
+private lemma tsum_apartPairsOver_le {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
+    (T : Set (S.G E)) (Ω : Set S.ResidueGL) (c c' : S.Classes) (w : S.G E × S.G E → ℝ≥0∞) :
+    ∑' s : Ω, ∑' q : apartPairsOver S T c s c', w q ≤
+      ∑' q : {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2}, w q := by
+  let apart : Set (S.G E × S.G E) :=
+    {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2}
+  have h_mem {s : S.ResidueGL} : apartPairsOver S T c s c' ⊆ apart := fun q ⟨⟨hq, hq'⟩, h_class⟩ ↦
+    ⟨isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hq hq', h_class⟩
+  -- A pair of terms determines its `s`.
+  let pair (x : Σ s : Ω, apartPairsOver S T c s c') : apart := ⟨x.2, h_mem x.2.prop⟩
+  have h_injective : pair.Injective := by
+    rintro ⟨⟨s, _⟩, q, ⟨hq, _⟩, _⟩ ⟨⟨s', _⟩, q', ⟨hq', _⟩, _⟩ ⟨⟩
+    obtain rfl : s = s' := eq_of_mem_nearRepresentativesOver hq hq'
+    rfl
+  exact (tsum_sigma' fun x ↦ w (pair x)).symm.trans_le
+    (tsum_comp_le_tsum_of_injective h_injective fun q ↦ w q)
+
 /-- **Remaining terms, reduction to one link.** Let `E` be a CM field with a primitive root of unity
 of order 5040, and let `S` be data of the filling theorem over `E` that satisfy the standing
 hypotheses `S.IsAdmissible`. Let `Ω` be a set of reductions, `w ≥ 0` and `ν = S.unipotentCovolume`.
@@ -730,28 +811,9 @@ theorem secondMoment_remainingTerms_le {E : Type} [Field E] [CMType E] {𝔰 : S
   have hb_pos : 0 < S.b := b_pos
   let size (c c' : S.Classes) (q : S.G E × S.G E) : ℝ≥0∞ :=
     .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2)
-  let apartOver (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes) : Set (S.G E × S.G E) :=
-    {q ∈ S.nearRepresentativesOver T c s c' ×ˢ S.nearRepresentativesOver T c s c' |
-      ¬S.InSameLinkClass q.1 q.2}
-  let apart (c c' : S.Classes) : Set (S.G E × S.G E) :=
-    {q | S.IsNearPairOverAgreeingBlock c c' q ∧ ¬S.InSameLinkClass q.1 q.2}
-  have h_mem {c c' : S.Classes} {s : S.ResidueGL} : apartOver c s c' ⊆ apart c c' :=
-    fun q ⟨⟨hq, hq'⟩, h_class⟩ ↦ ⟨isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hq hq',
-      h_class⟩
-  -- A pair of terms determines its `s`.
-  have h_blocks (c c' : S.Classes) :
-      ∑' s : Ω, ∑' q : apartOver c s c', size c c' q ≤ ∑' q : apart c c', size c c' q := by
-    let pair (x : Σ s : Ω, apartOver c s c') : apart c c' := ⟨x.2, h_mem x.2.prop⟩
-    have h_injective : pair.Injective := by
-      rintro ⟨⟨s, _⟩, q, ⟨hq, _⟩, _⟩ ⟨⟨s', _⟩, q', ⟨hq', _⟩, _⟩ ⟨⟩
-      obtain rfl : s = s' := eq_of_mem_termsOver (mem_termsOver_of_mem_nearRepresentativesOver hq)
-        (mem_termsOver_of_mem_nearRepresentativesOver hq')
-      rfl
-    exact (tsum_sigma' fun x ↦ size c c' (pair x)).symm.trans_le
-      (tsum_comp_le_tsum_of_injective h_injective fun q ↦ size c c' q)
   have h_block (c c' : S.Classes) (s : Ω) : ‖S.amplitudeSum .cut T c s c'‖ₑ ^ 2 ≤
       ∑' Λ, ‖S.amplitudeSum .cut (T ∩ {γ | S.termDisc γ ≠ 0} ∩ link ⁻¹' {Λ}) c s c'‖ₑ ^ 2 +
-        .ofReal (S.unipotentCovolume ^ 2) * ∑' q : apartOver c s c', size c c' q :=
+        .ofReal (S.unipotentCovolume ^ 2) * ∑' q : apartPairsOver S T c s c', size c c' q :=
     enorm_amplitudeSum_sq_le isStable_remainingTerms hT.subset s
   suffices ENNReal.ofReal (∑ c, ∑ c', ∑ s with s ∈ Ω, ‖S.amplitudeSum .cut T c s c'‖ ^ 2) ≤
       .ofReal ((w + S.identitySecondMoment / S.b ^ (𝔰.k * numInfPlaces E)) * S.unipotentCovolume ^
@@ -762,11 +824,12 @@ theorem secondMoment_remainingTerms_le {E : Type} [Field E] [CMType E] {𝔰 : S
     _ = ∑ c, ∑ c', ∑' s : Ω, ‖S.amplitudeSum .cut T c s c'‖ₑ ^ 2 := by
       simp (disch := (intros; positivity)) [← sum_subtype_eq_sum_filter, ofReal_sum_of_nonneg]
     _ ≤ linkSecondMoment (T ∩ {γ | S.termDisc γ ≠ 0}) Ω + .ofReal (S.unipotentCovolume ^ 2) *
-        ∑ c, ∑ c', ∑' s : Ω, ∑' q : apartOver c s c', size c c' q := by
+        ∑ c, ∑ c', ∑' s : Ω, ∑' q : apartPairsOver S T c s c', size c c' q := by
       grw [h_block]
       simp [linkSecondMoment, sum_add_distrib, mul_sum]
     _ ≤ .ofReal (w * S.unipotentCovolume ^ 2) + .ofReal (S.unipotentCovolume ^ 2) *
         .ofReal (S.identitySecondMoment / S.b ^ (𝔰.k * numInfPlaces E)) := by
+      have h_blocks (c c' : S.Classes) := tsum_apartPairsOver_le T Ω c c' (size c c')
       grw [h_blocks, h_linkMoment]
       gcongr
       exact sum_termSize_mul_not_inSameLinkClass_le
@@ -798,49 +861,18 @@ theorem linkSecondMoment_le_of_le_meetNorm {E : Type} [Field E] [CMType E]
         S.unipotentCovolume ^ 2) := by
   -- The square of the block of one link is bounded by pairs of near representatives in the same
   -- link class.
-  let Link : Type := Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)
-  have h_sub (Λ : Link) : S.termsOfLink Λ ⊆ S.remainingTerms := fun γ ⟨h_disc, _⟩ ↦ .inl h_disc
-  let nearRepsInLink (c c' : S.Classes) (p : Ω × Link) : Set (S.G E) :=
-    S.nearRepresentativesOver (S.termsOfLink p.2) c p.1 c'
-  let sameLinkPairs (c c' : S.Classes) : Set (S.G E × S.G E) :=
-    {q : S.G E × S.G E | S.IsNearPairOverAgreeingBlock c c' q ∧ S.InSameLinkClass q.1 q.2 ∧
-      ∃ s : S.ResidueGL, z ≤ S.meetNorm s ∧ q.1 ∈ S.termsOver c s c'}
-  let size (c c' : S.Classes) (q : S.G E × S.G E) : ℝ≥0∞ :=
-    .ofReal (S.termSize c c' q.1 * S.termSize c c' q.2)
-  have h_mem {c c' : S.Classes} (p : Ω × Link) (q q' : nearRepsInLink c c' p) :
-      (q.val, q'.val) ∈ sameLinkPairs c c' := by
-    obtain ⟨⟨s, hs⟩, Λ⟩ := p
-    obtain ⟨γ, hγ⟩ := q
-    obtain ⟨γ', hγ'⟩ := q'
-    obtain ⟨h_disc : S.termDisc γ ≠ 0, h_link : link γ = Λ⟩ := mem_of_mem_nearRepresentativesOver hγ
-    obtain ⟨h_disc' : S.termDisc γ' ≠ 0, h_link' : link γ' = Λ⟩ :=
-      mem_of_mem_nearRepresentativesOver hγ'
-    have h_pair : S.IsNearPairOverAgreeingBlock c c' (γ, γ') :=
-      isNearPairOverAgreeingBlock_of_mem_nearRepresentativesOver hγ hγ'
-    have h_class : S.InSameLinkClass γ γ' := ⟨h_disc, h_disc', h_link.trans h_link'.symm⟩
-    exact ⟨h_pair, h_class, s, h_meet s hs, mem_termsOver_of_mem_nearRepresentativesOver hγ⟩
-  have h_blocks (c c' : S.Classes) :
-      ∑' (s : Ω) (Λ : Link), ‖S.amplitudeSum .cut (S.termsOfLink Λ) c s c'‖ₑ ^ 2 ≤
-        .ofReal (S.unipotentCovolume ^ 2) * ∑' q : sameLinkPairs c c', size c c' q := by
-    rw [← tsum_prod]
-    apply tsum_le_of_pair_blocks (size c c') (h_mem (c := c) (c' := c'))
-    · rintro ⟨s, Λ⟩ ⟨s', Λ'⟩ q _ hq _ hq' _
-      refine Prod.ext
-        (Subtype.ext (eq_of_mem_termsOver (mem_termsOver_of_mem_nearRepresentativesOver hq)
-        (mem_termsOver_of_mem_nearRepresentativesOver hq'))) ?_
-      exact ((mem_of_mem_nearRepresentativesOver hq).2 : link q = Λ).symm.trans
-        (mem_of_mem_nearRepresentativesOver hq').2
-    · intro p
-      rw [sq]
-      have hs := isStable_termsOfLink (S := S) p.2
-      exact enorm_amplitudeSum_mul_le hs hs (h_sub p.2) (h_sub p.2)
   calc
     _ = ∑ c : S.Classes, ∑ c' : S.Classes,
-        ∑' (s : Ω) (Λ : Link), ‖S.amplitudeSum .cut (S.termsOfLink Λ) c s c'‖ₑ ^ 2 := by
-      simp [linkSecondMoment, termsOfLink, Set.inter_def, Link]
+        ∑' (s : Ω) (Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)),
+          ‖S.amplitudeSum .cut (S.termsOfLink Λ) c s c'‖ₑ ^ 2 := by
+      simp [linkSecondMoment, termsOfLink, Set.inter_def]
     _ ≤ .ofReal (S.unipotentCovolume ^ 2) *
-        ∑ c : S.Classes, ∑ c' : S.Classes, ∑' q : sameLinkPairs c c', size c c' q := by
-      grw [h_blocks]
+        ∑ c : S.Classes, ∑ c' : S.Classes,
+          ∑' q : {q : S.G E × S.G E | S.IsNearPairOverAgreeingBlock c c' q ∧
+            S.InSameLinkClass q.1 q.2 ∧
+            ∃ s : S.ResidueGL, z ≤ S.meetNorm s ∧ q.1 ∈ S.termsOver c s c'},
+            .ofReal (S.termSize c c' q.val.1 * S.termSize c c' q.val.2) := by
+      grw [tsum_enorm_amplitudeSum_termsOfLink_sq_le h_meet]
       simp only [mul_sum, le_refl]
     _ ≤ .ofReal (S.unipotentCovolume ^ 2) *
         .ofReal ((S.b ^ (2 * numInfPlaces E) / z) ^ 𝔰.k * S.mainSecondMoment) := by

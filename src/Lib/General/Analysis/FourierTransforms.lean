@@ -101,6 +101,16 @@ lemma stone_weierstrass_span {K : Type*} [TopologicalSpace K] [CompactSpace K]
   grw [← h_closure, ← StarAlgebra.adjoin_eq_span]
   simp [← StarSubalgebra.topologicalClosure_coe, h_top]
 
+/-- If a periodic function has nonzero mean, an identity between a constant multiple of it
+and a constant multiple of a translate forces the two constants to agree. -/
+private lemma eq_of_quotMean_ne_zero {B₀ : AddSubgroup B} {F : B → ℂ}
+    [IsTopologicalAddGroup B] [CompactSpace (B ⧸ B₀)] (hF : IsContPeriodic B₀ F)
+    (h_ne : quotMean B₀ F ≠ 0) (a : B) {c d : ℂ}
+    (h : ∀ x, c * F x = d * F (x + a)) : c = d := by
+  apply mul_right_cancel₀ h_ne
+  simpa only [quotMean_const_mul, quotMean_translate hF a] using
+    congrArg (quotMean B₀) (funext h)
+
 variable {I : Type*} [AddCommGroup I] {B₀ : AddSubgroup B} {F : B → ℂ} {χ : I → B → ℂ}
 
 namespace IsDualFamily
@@ -114,9 +124,11 @@ include hχ
 lemma apply_ne_zero (i : I) (x : B) : χ i x ≠ 0 := by
   simp [← norm_pos_iff, hχ.norm_eq_one]
 
+/-- The trivial character `χ 0` of a dual family is identically `1`. -/
 lemma zero_apply (x : B) : χ 0 x = 1 :=
   (left_eq_mul₀ (hχ.apply_ne_zero 0 x)).1 (by simpa using hχ.add_left 0 0 x)
 
+/-- The complex conjugate of a character `χ i` of a dual family equals `χ (-i)`. -/
 lemma conj_apply (i : I) (x : B) :
     starRingEnd ℂ (χ i x) = χ (-i) x := by
   rw [← RCLike.inv_eq_conj (hχ.norm_eq_one i x), inv_eq_of_mul_eq_one_left]
@@ -147,12 +159,10 @@ lemma quotMean_eq_ite [DecidableEq I] (i : I) :
     quotMean B₀ (χ i) = if i = 0 then 1 else 0 := by
   split_ifs with hi
   · simp [hi, quotMean, hχ.zero_apply]
-  · -- The mean `m` satisfies `m * χ i a = m` for all `a`, and `χ i` is not trivial.
-    have h_translate (a : B) : quotMean B₀ (χ i) * χ i a = quotMean B₀ (χ i) := by
-      simpa [hχ.add_right, quotMean, integral_mul_const] using
-        quotMean_translate (hχ.periodic i) a
-    by_contra h_ne
-    exact hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ (mul_eq_left₀ h_ne).1 (h_translate a))
+  · by_contra h_ne
+    refine hi (hχ.eq_zero_of_forall_eq_one i fun a ↦ ?_)
+    exact eq_of_quotMean_ne_zero (hχ.periodic i) h_ne a fun x ↦ by
+      rw [one_mul, hχ.add_right, mul_comm (χ i a)]
 
 /-- Let `χ` be a dual family of characters of `B` modulo `B₀` (characters `χ i` trivial on `B₀`,
 with `i ↦ χ i` an injective homomorphism, separating `B ⧸ B₀`). For a countable type `ι`, a map
@@ -251,18 +261,12 @@ lemma eq_zero_of_quotMean_mul_eq_zero (hF : IsContPeriodic B₀ F)
     (x : B) : F x = 0 := by
   -- Every Fourier coefficient of `F` vanishes, so `F = 0` by `fourier_inversion`.
   have h_coef (i : I) : 0 = quotMean B₀ fun y ↦ χ i y * F y := by
-    -- If the coefficient `m` is nonzero then `χ i` respects each quasi-period `(a, c)` of `F`,
-    -- since `χ i a * m = c * m`.
     by_contra h_ne
-    suffices h_respects : RespectsQuasiPeriods (χ i) F from h_ne (h_mean i h_respects).symm
+    refine h_ne (h_mean i ?_).symm
     intro a c h_period
-    apply mul_right_cancel₀ (Ne.symm h_ne)
-    calc χ i a * quotMean B₀ (fun y ↦ χ i y * F y)
-      _ = χ i a * quotMean B₀ (fun y ↦ c * (χ i y * F (y + a))) := by
-        simp only [mul_left_comm c, h_period]
-      _ = c * (χ i a * quotMean B₀ fun y ↦ χ i y * F (y + a)) := by
-        rw [quotMean_const_mul, mul_left_comm]
-      _ = c * quotMean B₀ fun y ↦ χ i y * F y := by rw [mul_quotMean_translate hF]
+    refine eq_of_quotMean_ne_zero (isContPeriodic_mul hF i) (Ne.symm h_ne) a fun y ↦ ?_
+    rw [hχ.add_right, ← h_period y]
+    ac_rfl
   -- So the inversion series of `F` at `x` is the zero series.
   simpa using (fourier_inversion hF summable_zero h_coef x).tsum_eq.symm
 
@@ -330,6 +334,26 @@ lemma New.norm_fourier_le_of_forall_notMem_eq_zero {f : V → ℂ}
   exact norm_setIntegral_le_of_norm_le_const hK.measure_lt_top fun x hx ↦ by
     simpa using h_bound x hx
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] hK in
+/-- For smooth `c, q : V → ℂ`, `a ≠ 0`, and a Schwartz function `F : 𝓢(V, ℂ)` equal to
+`x ↦ c x * exp (q x / a)`, applying `a • (I • · + ∂_{v} ·)` to `F` multiplies `exp (q / a)` by
+`a * (I * c + ∂_{v} c) + c * ∂_{v} q`. -/
+private lemma schwartz_mul_exp_div_lineDeriv {c q : V → ℂ} (hc : ContDiff ℝ ∞ c)
+    (hq : ContDiff ℝ ∞ q) {a : ℂ} (ha : a ≠ 0) {F : 𝓢(V, ℂ)}
+    (hF : (F : V → ℂ) = fun y ↦ c y * (q y / a).exp) (v x : V) :
+    (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
+      (a • (I • F + ∂_{v} F)) x := by
+  have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
+  have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
+  have h_leibniz : ∂_{v} F x = fderiv ℝ c x v * (q x / a).exp +
+      c x * ((q x / a).exp * (fderiv ℝ q x v / a)) := by
+    change fderiv ℝ (F : V → ℂ) x v = _
+    rw [hF]
+    exact fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
+  change _ = a * (I * (F : V → ℂ) x + ∂_{v} F x)
+  rw [hF, h_leibniz]
+  field
+
 /-- One integration by parts in the direction `v = ‖b‖⁻¹ • b`: for smooth `c, q : V → ℂ` with `c`
 vanishing off a compact set `K`, and any `a : ℂ`, `‖a‖ * (1 + ‖b‖)` times the norm of the Fourier
 transform of `c * exp (q / a)` at `b` is at most the norm of the Fourier transform of
@@ -350,15 +374,8 @@ private lemma New.mul_norm_fourier_le_of_contDiff {c q : V → ℂ}
   -- `a • (I • F + ∂_{v} F) = (a * (I * c + ∂_{v} c) + c * ∂_{v} q) · exp (q / a)`.
   have h_parts (x : V) :
       (a * (I * c x + fderiv ℝ c x v) + c x * fderiv ℝ q x v) * (q x / a).exp =
-        (a • (I • F + ∂_{v} F)) x := by
-    have hc_diff : Differentiable ℝ c := hc.differentiable (by simp)
-    have hq_diff : Differentiable ℝ q := hq.differentiable (by simp)
-    have h_leibniz : ∂_{v} F x = fderiv ℝ c x v * (q x / a).exp +
-        c x * ((q x / a).exp * (fderiv ℝ q x v / a)) :=
-      fderiv_mul_exp_div_apply (by fun_prop) (by fun_prop) a v
-    change _ = a * (I * (c x * (q x / a).exp) + ∂_{v} F x)
-    simp only [h_leibniz]
-    field
+        (a • (I • F + ∂_{v} F)) x :=
+    schwartz_mul_exp_div_lineDeriv hc hq (by assumption) rfl v x
   -- On the Fourier side the operator is multiplication by `a * (I + 2 π I ⟪b, v⟫)`.
   have h_fourier :
       𝓕 (a • (I • F + ∂_{v} F)) b = a * (I + 2 * π * I * inner ℝ b v) * 𝓕 F b := by

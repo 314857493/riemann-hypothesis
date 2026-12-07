@@ -197,6 +197,53 @@ attribute [local instance low] Fintype.ofFinite
 variable {V ι κ : Type} [FinComplexSpace V] {S : Scheme} {η : κ → (Spec (CommRingCat.of ℂ) ⟶ S)}
 
 open HasRingHomProperty MorphismProperty Hom in
+/-- If a flat locally finitely presented morphism `π : X ⟶ S` has a smooth fibre over a
+field-valued point `t : Spec k ⟶ S`, then every point `x : X` lying over `t (closedPoint k)`
+belongs to the smooth locus of `π`. -/
+private lemma mem_smoothLocus_of_smooth_pullback {X : Scheme}
+    (π : X ⟶ S) [Flat π] [LocallyOfFinitePresentation π] {x : X} {k : Type} [Field k]
+    {t : Spec (CommRingCat.of k) ⟶ S} (hx : π x = t (closedPoint k))
+    (h_geom : Smooth (pullback.snd π t)) :
+    x ∈ π.smoothLocus := by
+  obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
+  have hxU : π x ∈ U := by
+    simpa only [hx] using landsIn_iff_mem.mp htU
+  obtain ⟨W, hW, hxW, hWU⟩ : ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ π ⁻¹ᵁ U :=
+    exists_isAffineOpen_mem_and_subset (π.mem_preimage.mpr hxU)
+  -- Smoothness descends from `k` to the residue field of the image of `t`.
+  have h_fibre : Smooth ((hW.fromSpec ≫ π).fiberToSpecResidueField (t (closedPoint k))) := by
+    -- `id (closedPoint k)`: in this form the surjectivity instance below is found.
+    refine of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
+      (isPullback_fiberToSpecResidueField_of_isPullback
+        (.paste_vert (.of_hasPullback ..) (.of_hasPullback _ t)) (id (closedPoint k))).flip ?_ ?_
+    · and_intros <;> infer_instance
+    · exact of_isPullback (.of_hasPullback ..) (comp_mem _ _ _ inferInstance h_geom)
+  -- Fibre criterion: `Γ(U) → Γ(W)` is flat, finitely presented, and has a smooth fibre through `x`.
+  let : Algebra Γ(S, U) Γ(X, W) := (π.appLE U W hWU).hom'.toAlgebra
+  have : Module.Flat Γ(S, U) Γ(X, W) := π.flat_appLE hU hW hWU
+  have : Algebra.FinitePresentation Γ(S, U) Γ(X, W) := π.finitePresentation_appLE hU hW hWU
+  let 𝔮 : Ideal Γ(X, W) := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
+  let 𝔭 : Ideal Γ(S, U) := 𝔮.under Γ(S, U)
+  suffices Algebra.FormallySmooth 𝔭.ResidueField (𝔭.Fiber Γ(X, W)) from
+    (formallySmooth_stalkMap_iff U hU W hW hWU hxW).mpr (.of_formallySmooth_fiber 𝔭 𝔮)
+  -- Restate the fibre through `Spec Γ(W) → Spec Γ(U)`, at the prime under the prime of `x`.
+  have h_point :
+      hU.fromSpec (Spec.map (π.appLE U W hWU) (hW.primeIdealOf ⟨x, hxW⟩)) = t (closedPoint k) := by
+    -- `primeIdealOf` is a point of the prime spectrum, which is the carrier of `Spec Γ(X, W)`
+    -- only after unfolding, so `Hom.comp_apply` is used as an equation.
+    refine (Hom.comp_apply ..).symm.trans ?_
+    rw [hU.SpecMap_appLE_fromSpec _ hW]
+    refine (Hom.comp_apply ..).trans ?_
+    rw [hW.fromSpec_primeIdealOf, hx]
+  rw [← h_point, ← hU.SpecMap_appLE_fromSpec π hW hWU] at h_fibre
+  -- The ring-theoretic fibre at that prime is isomorphic to it, so it is smooth.
+  have h_alg_smooth : Algebra.Smooth 𝔭.ResidueField (𝔭.Fiber Γ(X, W)) :=
+    RingHom.smooth_algebraMap.mp (Spec_iff.mp (of_isPullback
+      (.paste_horiz (.of_horiz_isIso ⟨(fiberToSpecResidueFieldIso ..).inv.w⟩)
+        (isPullback_fiberToSpecResidueField_of_isPullback (.of_horiz_isIso_mono ⟨id_comp _⟩)
+          (Spec.map (π.appLE U W hWU) _))) h_fibre))
+  exact h_alg_smooth.formallySmooth
+
 /-- A flat proper commutative group scheme A over a locally noetherian S is smooth if every point of
 S specialises to the image of a point over an algebraically closed field along which the fibre of A
 is reduced. -/
@@ -204,9 +251,9 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     [Flat A.hom] [IsProper A.hom]
     (h_reduced : AllSpecializeTo S fun t ↦ AlgebraicGeometry.IsReduced (Limits.pullback A.hom t)) :
     Smooth A.hom := by
-  -- The smooth locus is open, so it suffices that every y specialises to a point x in it.
+  -- The smooth locus is open, so it suffices that every `y` specialises to a point `x` in it.
   let π : A.left ⟶ S := A.hom
-  refine smoothLocus_eq_top_iff.mp (top_unique fun y _ ↦ ?_)
+  refine Hom.smoothLocus_eq_top_iff.mp (top_unique fun y _ ↦ ?_)
   obtain ⟨k, _, _, t, h_spec : π y ⤳ t (closedPoint k), h_red⟩ : ∃ (k : Type) (_ : Field k)
     (_ : IsAlgClosed k) (t : Spec (CommRingCat.of k) ⟶ S), π y ⤳ t (closedPoint k) ∧
     AlgebraicGeometry.IsReduced (Limits.pullback A.hom t) := h_reduced (π y)
@@ -221,44 +268,7 @@ lemma smooth_of_allSpecializeTo_isReduced [IsLocallyNoetherian S] {A : Over S} [
     let : GrpObj G := GrpObj.ofRepresentableBy G (yonedaAddGrpObj G ⋙ AddGrpCat.toGrp)
       (yonedaAddGrpObjRepresentableBy G)
     exact TauCeti.AlgebraicGeometry.smooth_of_grpObj_of_isAlgClosed_of_isReduced _
-  obtain ⟨U, hU, htU⟩ : ∃ V : S.Opens, IsAffineOpen V ∧ LandsIn t V := exists_isAffineOpen_landsIn t
-  have hxU : π x ∈ U := by
-    simpa only [hx] using landsIn_iff_mem.mp htU
-  obtain ⟨W, hW, hxW, hWU⟩ : ∃ W : A.left.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ π ⁻¹ᵁ U :=
-    exists_isAffineOpen_mem_and_subset (π.mem_preimage.mpr hxU)
-  -- Smoothness descends from k to the residue field of the image of t.
-  have h_fibre : Smooth ((hW.fromSpec ≫ π).fiberToSpecResidueField (t (closedPoint k))) := by
-    -- `id (closedPoint k)`: in this form the surjectivity instance below is found.
-    refine of_isPullback_of_descendsAlong (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact)
-      (isPullback_fiberToSpecResidueField_of_isPullback
-        (.paste_vert (.of_hasPullback ..) (.of_hasPullback _ t)) (id (closedPoint k))).flip ?_ ?_
-    · and_intros <;> infer_instance
-    · exact of_isPullback (.of_hasPullback ..) (comp_mem _ _ _ inferInstance h_geom)
-  -- Fibre criterion: Γ(U) → Γ(W) is flat, finitely presented, and has a smooth fibre through x.
-  let : Algebra Γ(S, U) Γ(A.left, W) := (π.appLE U W hWU).hom'.toAlgebra
-  have : Module.Flat Γ(S, U) Γ(A.left, W) := π.flat_appLE hU hW hWU
-  have : Algebra.FinitePresentation Γ(S, U) Γ(A.left, W) := π.finitePresentation_appLE hU hW hWU
-  let 𝔮 : Ideal Γ(A.left, W) := (hW.primeIdealOf ⟨x, hxW⟩).asIdeal
-  let 𝔭 : Ideal Γ(S, U) := 𝔮.under Γ(S, U)
-  suffices Algebra.FormallySmooth 𝔭.ResidueField (𝔭.Fiber Γ(A.left, W)) from
-    (formallySmooth_stalkMap_iff U hU W hW hWU hxW).mpr (.of_formallySmooth_fiber 𝔭 𝔮)
-  -- Restate the fibre through Spec Γ(W) → Spec Γ(U), at the prime under the prime of x.
-  have h_point :
-      hU.fromSpec (Spec.map (π.appLE U W hWU) (hW.primeIdealOf ⟨x, hxW⟩)) = t (closedPoint k) := by
-    -- `primeIdealOf` is a point of the prime spectrum, which is the carrier of `Spec Γ(A.left, W)`
-    -- only after unfolding, so `Hom.comp_apply` is used as an equation.
-    refine (Hom.comp_apply ..).symm.trans ?_
-    rw [hU.SpecMap_appLE_fromSpec _ hW]
-    refine (Hom.comp_apply ..).trans ?_
-    rw [hW.fromSpec_primeIdealOf, hx]
-  rw [← h_point, ← hU.SpecMap_appLE_fromSpec π hW hWU] at h_fibre
-  -- The ring-theoretic fibre at that prime is isomorphic to it, so it is smooth.
-  have h_alg_smooth : Algebra.Smooth 𝔭.ResidueField (𝔭.Fiber Γ(A.left, W)) :=
-    RingHom.smooth_algebraMap.mp (Spec_iff.mp (of_isPullback
-      (.paste_horiz (.of_horiz_isIso ⟨(fiberToSpecResidueFieldIso ..).inv.w⟩)
-        (isPullback_fiberToSpecResidueField_of_isPullback (.of_horiz_isIso_mono ⟨id_comp _⟩)
-          (Spec.map (π.appLE U W hWU) _))) h_fibre))
-  exact h_alg_smooth.formallySmooth
+  exact mem_smoothLocus_of_smooth_pullback π hx h_geom
 
 /-- Group and module laws by density. Let `V` be a finite-dimensional complex space, `O` a
 commutative ring and `S` locally noetherian with complex points `η i` and a dense subfamily
@@ -561,6 +571,45 @@ variable (hc : ∀ ω : D.levelTorsion, (c ω).IsLinearSystem)
 
 include hc hx h_index
 
+omit hc hx h_index in
+/-- The product line bundle `c l ⊗ c 0` over `S` used to express the bicharacter at `l` as a
+transition function. -/
+private noncomputable abbrev bicharacterBundle
+    (c : D.levelTorsion → LineBundle S D.dualTorsion) (l : D.dualTorsion) :
+    LineBundle S (D.dualTorsion × D.dualTorsion) :=
+  (c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)
+
+omit h_index in
+/-- For any `l m a : D.dualTorsion`, the transition function of `bicharacterBundle c l` from
+`(-a - l, m - a)` to `(m - a - l, -a)` is regular on the chart `(-a - l, m - a)` and evaluates at
+every `η i` landing in that chart to the bicharacter of `x i` at the torsion lift of `l`, evaluated
+at `m`. -/
+private lemma isRegularOn_bicharacter_transition (l m a : D.dualTorsion) :
+    let M := bicharacterBundle c l
+    let r : PointFn S := M.transition (-a - l, m - a) (m - a - l, -a)
+    IsRegularOn r (M.opens (-a - l, m - a)) ∧
+      ∀ i : κ, LandsIn (η i) (M.opens (-a - l, m - a)) →
+        r (CommRingCat.of ℂ) (η i) =
+          (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) m := by
+  -- Write `X k l` for the coordinate `k` of `c l`. The function is
+  -- `X (m - a - l) l * X (-a) 0 / (X (-a - l) l * X (m - a) 0)`: by `thetaCoord_add_torsionLift`
+  -- at `z = 0` the theta constants cancel.
+  intro M r
+  have hM : M.IsLinearSystem := (hc _).mul (hc 0)
+  refine ⟨hM.isRegularOn_transition _ _, fun i hi ↦ ?_⟩
+  -- At `z = 0`, the shift by the lift of `l` turns the index `k` into `l + k`.
+  have h_shift (k : D.dualTorsion) : (x i).thetaCoord k ((x i).torsionLift l) =
+      ((x i).automorphyForm ((x i).torsionLift l) 0 +
+          (x i).automorphyForm ((x i).torsionLift l) ((x i).torsionLift l) / 2).exp *
+        ((x i).multiplier ((x i).torsionLift l) *
+          (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) k *
+          (x i).thetaCoord (l + k) 0) := by
+    simpa only [zero_add] using (x i).thetaCoord_add_torsionLift l k 0
+  -- By `hx` the transition is a ratio of theta constants; `h_shift` leaves the bicharacter.
+  revert hi
+  simp +contextual [r, M, bicharacterBundle, hx .., sub_eq_add_neg, field, h_shift,
+    AddChar.map_add_eq_mul]
+
 /-- Suppose `c` attaches to each class `ω` in `D.levelTorsion` a linear system on `S` with charts
 indexed by `D.dualTorsion`, whose homogeneous coordinates at each `η i` are the theta coordinates of
 `x i` at the torsion lift of `ω`, and that for each point `t` and each `s : D.dualTorsion` some `a`
@@ -580,35 +629,17 @@ lemma Variety.exists_isRegularOn_bicharacter
   choose o _ho ho_neg ho_sub using h_index (t (closedPoint B))
   let W : S.Opens :=
     ⨅ (l : D.dualTorsion) (m : D.dualTorsion),
-      ((c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)).opens (-o m - l, m - o m)
+      (bicharacterBundle c l).opens (-o m - l, m - o m)
   have hW : LandsIn t W := (landsIn_iInf _).2 fun l ↦ (landsIn_iInf _).2 fun m ↦
     landsIn_iff_mem.2 ⟨ho_neg m l _ (by simp), ho_sub m 0 _ (by simp)⟩
-  -- Write `X k l` for the coordinate `k` of `c l` and `o` for `o m`. The function is
-  -- `X (m - o - l) l * X (-o) 0 / (X (-o - l) l * X (m - o) 0)`: by `thetaCoord_add_torsionLift`
-  -- at `z = 0` the theta constants cancel.
   have h_cocycle (l m : D.dualTorsion) : ∃ r : PointFn S, IsRegularOn r W ∧ ∀ i : κ,
     LandsIn (η i) W →
       r (CommRingCat.of ℂ) (η i) =
         (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) m := by
-    -- The product bundle of `c l` and `c 0`, and the chart of it that contains `W`.
-    let M : LineBundle S (D.dualTorsion × D.dualTorsion) :=
-      (c ⟨l, D.dualTorsion_le_levelTorsion l.property⟩).mul (c 0)
-    have hW_le : W ≤ M.opens (-o m - l, m - o m) := (iInf_le _ l).trans (iInf_le _ m)
-    have hM : M.IsLinearSystem := (hc _).mul (hc 0)
-    refine ⟨M.transition (-o m - l, m - o m) (m - o m - l, -o m),
-      (hM.isRegularOn_transition _ _).mono hW_le, fun i hi ↦ ?_⟩
-    -- At `z = 0`, the shift by the lift of `l` turns the index `k` into `l + k`.
-    have h_shift (k : D.dualTorsion) : (x i).thetaCoord k ((x i).torsionLift l) =
-        ((x i).automorphyForm ((x i).torsionLift l) 0 +
-            (x i).automorphyForm ((x i).torsionLift l) ((x i).torsionLift l) / 2).exp *
-          ((x i).multiplier ((x i).torsionLift l) *
-            (x i).bicharacter (torsionLift_mem_latticeOver (x i).toPeriodMap l) k *
-            (x i).thetaCoord (l + k) 0) := by
-      simpa only [zero_add] using (x i).thetaCoord_add_torsionLift l k 0
-    -- By `hx` the transition is a ratio of theta constants; `h_shift` leaves the bicharacter.
-    have hi_chart : LandsIn (η i) (M.opens (-o m - l, m - o m)) := hi.mono hW_le
-    revert hi_chart
-    simp +contextual [M, hx .., sub_eq_add_neg, field, h_shift, AddChar.map_add_eq_mul]
+    have hW_le : W ≤ (bicharacterBundle c l).opens (-o m - l, m - o m) :=
+      (iInf_le _ l).trans (iInf_le _ m)
+    obtain ⟨hr_reg, hr_val⟩ := isRegularOn_bicharacter_transition hc hx l m (o m)
+    exact ⟨_, hr_reg.mono hW_le, fun i hi ↦ hr_val i (hi.mono hW_le)⟩
   choose r hr hr_val using h_cocycle
   exact ⟨W, r, hW, hr, hr_val⟩
 

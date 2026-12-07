@@ -142,13 +142,14 @@ lemma classCoord_mul_listPair :
 quotient `(Λ ∩ I^⊥)/(Λ ∩ I)` of the lattice `Λ` of the class `c`. The representatives `B q t` of the
 classes of the lifts `t = u.toCols₂` of `v` are adelic combinations `u w` of the columns of `u`, and
 `linkMatrix γ` again sends them to the columns of `v`. -/
-lemma IsOrthogonalLift.exists_mul_classOf_eq_and_linkMatrix_mul_eq [Fintype τ] [DecidableEq τ]
+lemma IsOrthogonalLift.exists_mul_classOf_eq_and_linkMatrix_mul_eq [Fintype τ]
     (hu : IsOrthogonalLift j γ v u)
     (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
       (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q) :
     ∃ w : Matrix (IndexNotBelow j ⊕ τ) τ (𝔸f E),
       B * classOf c q u.toCols₂ = S.classCoord c * finAdeleMatrix u * w ∧
       finAdeleMatrix (linkMatrix γ * u) * w = finAdeleMatrix v := by
+  classical
   -- A vector `x` orthogonal to `I` is `ι (l x) + B (q x)`, for the basis `ι` of `I`.
   obtain ⟨l, -, hl⟩ := hq.exists_eq_add
   set t : Matrix 𝔰.BesselIndex τ (𝔸f E) := S.classCoord c * finAdeleMatrix u.toCols₂
@@ -218,6 +219,42 @@ lemma IsOrthogonalLift.gram_classOf_add_border (hu : IsOrthogonalLift j γ v u)
   simp [Matrix.map_add, Units.smul_def, Matrix.mul_assoc, finAdeleMatrix_conjTranspose,
     Floors.IsHermitianUnit.conjTranspose_eq]
 
+/-- The Gram matrix of the isotropic frame list `(listPair j γ, lastPair γ)` bordered by
+`S.N • 1` on the `(z, γ z)` block. -/
+private noncomputable def borderedListGram (S : Filling E 𝔰) (j : Fin (𝔰.ϱ + 2)) (γ : S.G E) :
+    Matrix ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit)
+      ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit) E :=
+  (fromCols (listPair j γ) (lastPair γ))ᴴ * S.ratGram *
+    fromCols (listPair j γ) (lastPair γ) + fromBlocks 0 0 0 ((S.N : E) • 1)
+
+/-- For `γ` of cell rank `j`, the generalized index of the determinant of `S.borderedListGram j γ`
+is `(S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2`. -/
+private lemma HasCellRank.genIndex_det_borderedListGram (hj : S.HasCellRank j γ) :
+    genIndex (finAdeleMatrix (S.borderedListGram j γ)).det =
+      (S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2 := by
+  rw [← hj.abs_norm_subframeMinor, ← abs_norm_det_gram_eq_abs_norm_subframeMinor_sq,
+    ← genIndex_algebraMap, RingHom.map_det]
+  rfl
+
+/-- In a quotient basis `(B, q)` with Gram matrix `J₀`, if `F = classOf c q (listPair j γ)` and
+`listPair j γ` is orthogonal to `u.toCols₁`, then `finAdeleMatrix (S.borderedListGram j γ)` equals
+the bordered Gram matrix of `(F, classOf c q (lastPair γ))` for `J₀`. -/
+private lemma IsOrthogonalLift.finAdeleMatrix_borderedListGram (hu : IsOrthogonalLift j γ v u)
+    (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
+      (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
+    {F : Matrix μ (IndexBelow j ⊕ IndexBelow j) (𝔸f E)}
+    (h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0)
+    (hF : F = classOf c q (listPair j γ)) (hN : (S.N : E) ≠ 0) :
+    let J₀ : Matrix μ μ (𝔸f E) := Bᴴ * (S.latticeMiddle (𝔸f E)).splitGram * B
+    finAdeleMatrix (S.borderedListGram j γ) =
+      (fromCols F (classOf c q (lastPair γ)))ᴴ * J₀ * fromCols F (classOf c q (lastPair γ)) +
+        fromBlocks 0 0 0 (principalIdele (.mk0 (S.N : E) hN) • 1) := by
+  intro J₀
+  have h_both : u.toCols₁ᴴ * S.ratGram * fromCols (listPair j γ) (lastPair γ) = 0 := by
+    rw [mul_fromCols, h_list, hu.toCols₁_mul_lastPair, fromCols_zero]
+  rw [hF, ← mul_fromCols, ← mul_fromCols, ← fromCols_map, gram_classOf hq h_both h_both]
+  simp [borderedListGram, Matrix.map_add, fromBlocks_map, Units.smul_def]
+
 /-- **Jacobi's identity in the quotient.** Let the columns of `v` have the orthogonal lifts `u`, let
 `k = S.translateByClassReps c c' γ` be the finite-adelic form of `γ`, and let `B` be a basis with
 coordinates `q` of `(Λ ∩ I^⊥)/(Λ ∩ I)`. Suppose that `γ` has cell rank `j`, that the frame pair of
@@ -251,8 +288,6 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ
   -- The two lists consist of columns of the isotropic pair.
   have h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0 :=
     Matrix.ext fun x b ↦ congrFun₂ h_isotropic x _
-  have h_both : u.toCols₁ᴴ * S.ratGram * fromCols (listPair j γ) (lastPair γ) = 0 := by
-    rw [mul_fromCols, h_list, hu.toCols₁_mul_lastPair, fromCols_zero]
   have h_lifts : u.toCols₁ᴴ * S.ratGram * u.toCols₂ = 0 := hu.toCols₁_mul_toCols₂
   have h_perp : (isotropicFramePair γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
     congrArg toCols₂ hu.orthogonal
@@ -261,19 +296,13 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ
   have hF : F = classOf c q (listPair j γ) := by rw [classOf, classCoord_mul_listPair]
   have hN : (S.N : E) ≠ 0 := by simp [Nat.Prime.ne_zero]
   let N : (𝔸f E)ˣ := principalIdele (.mk0 S.N hN)
-  let G : Matrix ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit)
-      ((IndexBelow j ⊕ IndexBelow j) ⊕ Unit ⊕ Unit) E :=
-    (fromCols (listPair j γ) (lastPair γ))ᴴ * S.ratGram *
-      fromCols (listPair j γ) (lastPair γ) + fromBlocks 0 0 0 ((S.N : E) • 1)
+  let G := S.borderedListGram j γ
   have hG : genIndex (finAdeleMatrix G).det =
-      (S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2 := by
-    rw [← hj.abs_norm_subframeMinor, ← abs_norm_det_gram_eq_abs_norm_subframeMinor_sq,
-      ← genIndex_algebraMap, RingHom.map_det]
-    rfl
+      (S.N ^ (2 * numInfPlaces E) * S.minorNorm j γ) ^ 2 :=
+    hj.genIndex_det_borderedListGram
   have hG_gram : finAdeleMatrix G = (fromCols F (classOf c q (lastPair γ)))ᴴ * J₀ *
-      fromCols F (classOf c q (lastPair γ)) + fromBlocks 0 0 0 (N • 1) := by
-    rw [hF, ← mul_fromCols, ← mul_fromCols, ← fromCols_map, gram_classOf hq h_both h_both]
-    simp [G, N, Matrix.map_add, fromBlocks_map, Units.smul_def]
+      fromCols F (classOf c q (lastPair γ)) + fromBlocks 0 0 0 (N • 1) :=
+    hu.finAdeleMatrix_borderedListGram hq h_list hF hN
   have h_orth : Fᴴ * J₀ * (classOf c q u.toCols₂ * e.val) = 0 := by
     rw [hF, ← Matrix.mul_assoc, gram_classOf hq h_list h_lifts, h_perp_list]
     simp
@@ -315,8 +344,6 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ
 
 end Classes
 
-variable [Fintype τ]
-
 /-- For a CM field `E` containing a primitive 5040th root of unity (`HasPrimitiveRoot5040 E`),
 filling data `S : Filling E 𝔰`, class `c : S.Classes`, cell rank `j : Fin (𝔰.ϱ + 2)`, rational
 element `γ : S.G E`, finite type `τ`, left-invertible matrix
@@ -335,7 +362,7 @@ integral over `Ô E`, `(B, q)` is a quotient basis (`IsQuotientBasis`) for
 `(S.latticeMiddle (𝔸f E)).splitGram` and `ι₀ a`, `classOf c q u.toCols₂ * e.val` is primitive over
 `Ô E`, and `finAdeleMatrix v * e.val` has integral lifts (`HasIntegralLifts c γ`). -/
 private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
-    [HasPrimitiveRoot5040 E] [DecidableEq τ]
+    [Fintype τ] [HasPrimitiveRoot5040 E] [DecidableEq τ]
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E}
     (hu : IsOrthogonalLift j γ v u) (hv : HasLeftInv v) :
@@ -404,7 +431,7 @@ discriminant `linkDiscSq` of their lattice, times `w ^ 2`, is at most the square
 `S.minorNorm j γ`, which is `Nm (S.subframeMinor j γ) / N ^ (2 f)` for `-N` the norm of the last
 frame vector and `f` the number of infinite places. Moreover `w ≠ 0`, that is, the three indices are
 finite. -/
-lemma exists_lifts_linkDiscSq_le [HasPrimitiveRoot5040 E] [DecidableEq τ]
+lemma exists_lifts_linkDiscSq_le [Fintype τ] [HasPrimitiveRoot5040 E] [DecidableEq τ]
     {t : S.ResidueGL} (hγ : γ ∈ S.termsOver c t c')
     (hj : S.HasCellRank j γ) {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     (hv : HasLeftInv v) (hL : colSpan v = link γ) :
@@ -538,7 +565,6 @@ section LevelLifts
 
 variable {σ : Type} {m : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ (𝔸f E)}
 
-omit [Fintype τ] in
 /-- Columns in the lattice `L⁺_γ` (`HasLevelLifts`) have integral lifts. -/
 lemma HasLevelLifts.hasIntegralLifts (h_lift : HasLevelLifts c γ m) : HasIntegralLifts c γ m := by
   obtain ⟨ρ, _, t, w, h_orth, h_int, -, h_eq⟩ := h_lift
@@ -546,7 +572,7 @@ lemma HasLevelLifts.hasIntegralLifts (h_lift : HasLevelLifts c γ m) : HasIntegr
 
 /-- If the columns of `m` lie in the lattice `L⁺_γ` (`HasLevelLifts`), so do those of `m V` for
 every integral `V`. -/
-lemma HasLevelLifts.mul (h_lift : HasLevelLifts c γ m) {V : Matrix τ σ (𝔸f E)}
+lemma HasLevelLifts.mul [Fintype τ] (h_lift : HasLevelLifts c γ m) {V : Matrix τ σ (𝔸f E)}
     (hV : IsIntMatrix (Ô E) V) : HasLevelLifts c γ (m * V) := by
   obtain ⟨ρ, _, t, w, h_orth, h_int, h_level, rfl⟩ := h_lift
   refine ⟨ρ, inferInstance, t, w * V, h_orth, ?_, ?_, (Matrix.mul_assoc ..).symm⟩
@@ -559,7 +585,6 @@ lemma HasLevelLifts.mul (h_lift : HasLevelLifts c γ m) {V : Matrix τ σ (𝔸f
     rw [h_assoc]
     exact h_level.mul hV
 
-omit [Fintype τ] in
 /-- If the columns of `m` lie in the lattice `L⁺_γ` (`HasLevelLifts`), then so do the columns of
 `m.submatrix id e`, the columns of `m` chosen by `e`. -/
 lemma HasLevelLifts.submatrix (h_lift : HasLevelLifts c γ m) (e : σ → τ) :
@@ -570,8 +595,6 @@ lemma HasLevelLifts.submatrix (h_lift : HasLevelLifts c γ m) (e : σ → τ) :
   · exact fun a b ↦ h_level a (e b)
 
 end LevelLifts
-
-variable [DecidableEq τ]
 
 section Index
 
@@ -658,7 +681,6 @@ lemma submoduleIndex_ideleM_smul_isotropicRows_dvd [HasPrimitiveRoot5040 E]
         (intVectors (Ô E) (IndexBelow j)) := submoduleIndex_dvd_of_le _ h_image le_sup_left
     _ = S.M ^ (2 * min 𝔰.ϱ j * numInfPlaces E) := h_level
 
-omit [DecidableEq τ] [Fintype τ] in
 /-- Let `A` be the span of `e₁, …, e_ϱ` and let `γ` have cell rank `j` (`S.HasCellRank j γ`). Let
 `u` be an orthogonal lift of `v`. An adelic vector of `A` is a combination of the rational basis of
 `I = A ∩ γ A` formed by the columns of `u.toCols₁` if its products with the rows `isotropicRows` of
@@ -708,7 +730,6 @@ lemma IsOrthogonalLift.eq_mul_of_isotropicRows_mul_eq_zero {σ : Type}
   rw [← sub_eq_zero, ← hd, ← Matrix.one_mul d, ← h_left, Matrix.mul_assoc, h_padded,
     Matrix.mul_zero]
 
-omit [Fintype τ] [DecidableEq τ] in
 /-- Let `γ` have cell rank `j`, and let the columns of `t w`, adelic combinations of rational
 vectors orthogonal to `A` and `γ A`, be integral in the lattice `Λ` of `c`. Suppose that the part in
 `A` of each has the same products with the frame of `γ` as some vector of `M (Λ ∩ A)`. Then their
@@ -764,7 +785,7 @@ lemma hasLevelLifts_of_col_mem (hj : S.HasCellRank j γ) {ρ : Type} [Fintype ρ
     fromCols_mul_fromRows]
     simp
 
-variable [HasPrimitiveRoot5040 E]
+variable [Fintype τ] [DecidableEq τ] [HasPrimitiveRoot5040 E]
 
 /-- Let `γ` be a term of cell rank `j` from `c'` to `c`, put `k = S.translateByClassReps c c' γ`,
 and let `m` have integral entries. Column `a` of `P` holds the products of `e_a` with the frame

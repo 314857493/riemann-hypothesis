@@ -451,8 +451,32 @@ private lemma apply_mem_of_forall_apply_sectionLift_mem (hx : x.IsPullbackAlong 
   have h_le : span B (range (coordSection (X := x.groupScheme) (h_lin.pull hx.schemeMap.left))) ≤
       map Θ (comap T S) :=
     span_le.mpr (range_subset_iff.mpr h_coord_mem)
-  obtain ⟨t, ht, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
+  obtain ⟨t, _, h_eq⟩ : Θ s ∈ map Θ (comap T S) := h_le (eq_top_iff'.mp h_span (Θ s))
   rwa [← hΘ.injective h_eq]
+
+/-- If `c ≠ 0`, `M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left`, `Λ` is the pull-back of
+sections along `[c]`, `z : ι → (𝟙_ _ ⟶ x.groupScheme)` is a finite family of `c`-torsion sections,
+and `Λ w` equals the sum of the translates of `Λ σ` by `z i`, then
+`w = (Fintype.card ι : B) • σ`. -/
+private lemma eq_card_smul_of_pullSections_eq_sum_translation [IsLocalRing B] {ι : Type*}
+    [Fintype ι] {c : ℕ} (hc0 : c ≠ 0) {M : LineBundle x.groupScheme.left D.dualTorsion}
+    (hM : M = x.lineBundle.pull (c • 𝟙 x.groupScheme).left)
+    {Λ : x.lineBundle.H0 B →ₗ[B] M.H0 B} (hΛ : Λ = pullSections (.id B) (by simp) hM)
+    {z : ι → (𝟙_ (Over (Spec (CommRingCat.of B))) ⟶ x.groupScheme)} (hz : ∀ i, c • z i = 0)
+    (h_transl : ∀ i, M = M.pull (translation (z i)).left) {w σ : x.lineBundle.H0 B}
+    (hws : Λ w = (∑ i, pullSections (.id B) (by simp) (h_transl i)) (Λ σ)) :
+    w = (Fintype.card ι : B) • σ := by
+  subst hM hΛ
+  -- The pull-back along `[c]` is invariant under `c`-torsion translations, and injective because
+  -- `[c]` is an isogeny (finite, flat, surjective).
+  have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
+    mod_cast x.isIsogeny_smul_id (cast_ne_zero.mpr hc0)
+  have hΛ_lift : IsSectionLift _ x.lineBundle (c • 𝟙 x.groupScheme).left
+      (pullSections (.id B) (by simp) (refl (x.lineBundle.pull (c • 𝟙 x.groupScheme).left))) :=
+    isSectionLift_pullSections ..
+  refine hΛ_lift.injective (hws.trans ?_)
+  ext
+  simp [← comp_nsmul _, hz, ← Over.comp_left, comp_nsmul, H0_smul]
 
 /-- Let `y` over `O` be modelled by `a` on a complex torus, and let `x` over a local ring `B` be the
 pull-back of `y` along `b`, with global functions on `x.groupScheme` constant on fibres. Let `c`
@@ -518,16 +542,11 @@ lemma New.ThetaObject.TorusModel.span_coordSection_eq_top_of_isPullbackAlong
       (isSectionLift_pullSections _ hx.schemeMap.w hM_pull) _ (S x)
       (fun s ↦ mem_of_eq_of_mem (h_comm s) (hQS (h_trace s))) (Λ x σ)
   -- `Λ x σ` is invariant under `c`-torsion translations, and `Λ x` is injective because `[c]` is
-  -- an isogeny (finite, flat, surjective). Hence `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
-  have h_isog : IsIsogeny (c • 𝟙 x.groupScheme) :=
-    mod_cast x.isIsogeny_smul_id (cast_ne_zero.mpr hc0)
-  have hΛ_lift : IsSectionLift (M x) x.lineBundle (c • 𝟙 x.groupScheme).left (Λ x) :=
-    isSectionLift_pullSections ..
+  -- an isogeny, so `w = c ^ (2 dim W) • σ`, a unit multiple of `σ`.
   have hwσ : w = (c : B) ^ (Module.finrank ℂ W * 2) • σ := by
-    refine hΛ_lift.injective (hws.trans ?_)
-    ext
-    simp [trace, Λ, ← comp_nsmul _, (F _).prop, h_card, ← Over.comp_left, comp_nsmul, ← map_nsmul,
-      H0_smul]
+    have h := eq_card_smul_of_pullSections_eq_sum_translation hc0 rfl rfl
+      (fun i ↦ by rw [← map_nsmul, (F i).prop, map_zero]) (h_transl _) hws
+    simpa [h_card] using h
   rwa [hwσ, SetLike.mem_coe, smul_mem_iff_of_isUnit _ (hc_unit.pow _)] at hw
 
 /-- Rigidity of geometric fibres: let `O` be a valuation ring with fraction field ℂ, and `a` a model
@@ -559,7 +578,7 @@ lemma New.ThetaObject.TorusModel.hasSpanningCoords_of_specMap_comp_eq
     (eventually_span_coordSection x.groupScheme x₀.isProjEmbedding
       hx₀.isGroupBaseChange.isPullback).exists_forall_of_atTop
   -- some prime `c > m` is not zero in `k`
-  obtain ⟨c, -, hmc, hc⟩ : ∃ c : ℕ, c.Prime ∧ m < c ∧ (c : k) ≠ 0 :=
+  obtain ⟨c, -, _, hc⟩ : ∃ c : ℕ, c.Prime ∧ m < c ∧ (c : k) ≠ 0 :=
     TauCeti.exists_prime_lt_natCast_ne_zero k m
   -- the bundle `N ^ (c ^ 2)` of `y`, pulled back to `x`, is the one in Serre's theorem
   have h_pow_eq : (x₀.lineBundle.pull hx₀.schemeMap.left).pow (c ^ 2) =
@@ -836,6 +855,50 @@ lemma ThetaObject.TorusModel.eq_and_comp_toFamily_eq_of_mem_levelGU
   exact ⟨hx, fun s hs ↦ by rw [← hp, ← comp_left_assoc, h_tors h𝔪 s hs],
     fun i ↦ by rw [← hp, ← comp_left_assoc, hπ, hP]⟩
 
+/-- A section of `x.groupScheme` over `Spec ℂ` is determined by its composition with
+`x.toFamily`. -/
+private lemma ThetaObject.section_comp_toFamily_injective
+    (x : ThetaObject X (Spec (CommRingCat.of ℂ))) :
+    Injective fun s : 𝟙_ (Over (Spec (CommRingCat.of ℂ))) ⟶ x.groupScheme ↦
+      s.left ≫ x.toFamily.left :=
+  (Over.forget _).map_injective.comp
+    (x.isGroupBaseChange.pointEquiv (T := 𝟙_ (Over (Spec (CommRingCat.of ℂ))))).injective
+
+/-- If `z` pulls the polarisation form of `Y'` back to that of `Y`, then the frame change
+`k = b.frame⁻¹ * toFinGL z * a.frame` lies in `GU E D.Index`. -/
+private lemma inv_frame_mul_toFinGL_mul_frame_mem_GU {V V' : Type} [FinComplexSpace V]
+    [FinComplexSpace V'] (Y : PeriodMap D a.frame a.reflection V)
+    (Y' : PeriodMap D b.frame b.reflection V') {z : GL D.Index E} {k : GL D.Index (𝔸f E)}
+    (hk : k = b.frame⁻¹ * toFinGL z * a.frame)
+    (hz_form : ∀ y w : RealVectors E D.Index,
+      polarisationForm D Y.formMatrix y w =
+        polarisationForm D (z.valᴴ * Y'.formMatrix * z) y w) :
+    k ∈ GU E D.Index := by
+  -- Equal forms have equal matrices, so `k` is a similitude: `a.frame` is a frame for
+  -- `Y.formMatrix = zᴴ Y'.formMatrix z`, and `b.frame` one for `Y'.formMatrix`.
+  have hβ : Y.formMatrix = z.valᴴ * Y'.formMatrix * z := eq_of_polarisationForm_eq hz_form
+  refine ⟨(1 : ℚ), one_pos, ?_⟩
+  have h_bx_k : b.frame * k = toFinGL z * a.frame := by simp [hk, mul_assoc]
+  rw [Rat.cast_one, ← Y'.isFrameFor.mul_iff, one_smul, h_bx_k, ← IsFrameFor.conj_iff, ← hβ]
+  exact Y.isFrameFor
+
+/-- If `k` intertwines the full torsion structures of two torus models `m` and `m'` of `x`, then
+`k` and its inverse send integral vectors to integral vectors, so `k ∈ intGL D.Index (Ô E)`. -/
+private lemma ThetaObject.TorusModel.mem_intGL_of_torsionPoint_eq
+    {x : ThetaObject X (Spec (CommRingCat.of ℂ))} {V V' : Type} [FinComplexSpace V]
+    [FinComplexSpace V'] {Y : PeriodMap D a.frame a.reflection V}
+    {Y' : PeriodMap D b.frame b.reflection V'} (m : TorusModel x Y) (m' : TorusModel x Y')
+    {k : GL D.Index (𝔸f E)}
+    (hz_tor : ∀ y : D.Index → 𝔸f E,
+      m.fullStructure.torsionPoint (torsionClass y) =
+        m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y))) :
+    k ∈ intGL D.Index (Ô E) :=
+  mem_intGL.mpr
+    ⟨mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
+      m'.fullStructure.injective (by simp [← hz_tor, hy]),
+    mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
+      m.fullStructure.injective (by simp [hz_tor, hy])⟩
+
 /-- Let `X` be a PEL theta family over `Z` (with structure morphism `τ` over `Spec (𝓞 E)`) for PEL
 data `D` over a CM field `E`, let `a` and `b` be moduli points with `ν` marked vectors, let `𝔪` be a
 nonzero integer of `E`, and let `m : TorusModel x Y` and `m' : TorusModel x Y'` be torus models of
@@ -862,13 +925,7 @@ private lemma ThetaObject.TorusModel.exists_mem_levelGU_of_comp_toFamily_eq
       ratConj z a.reflection = b.reflection ∧
       ∀ i : Fin ν, m'.π (realVecAction z (a.markedPoint i)) = m'.π (b.markedPoint i) := by
   -- The level of `z` is read off from the action of `b.frame⁻¹ * toFinGL z * a.frame` on torsion
-  -- classes.
-  -- A section of the object is determined by its image in the family.
-  have p_inj : Injective fun s : 𝟙_ (Over (Spec (CommRingCat.of ℂ))) ⟶ x.groupScheme ↦
-      s.left ≫ x.toFamily.left :=
-    (Over.forget _).map_injective.comp
-      (x.isGroupBaseChange.pointEquiv (T := 𝟙_ (Over (Spec (CommRingCat.of ℂ))))).injective
-  -- The identity of the object is induced by a rational matrix z.
+  -- classes. The identity of the object is induced by a rational matrix `z`.
   obtain ⟨z, hz_π, hz_form, hz⟩ :=
     m.exists_matrix_of_hom m' (𝟙 x.groupScheme) (hψ := ⟨by simp⟩) one_ne_zero (by simp)
   set k : GL D.Index (𝔸f E) := b.frame⁻¹ * toFinGL z * a.frame
@@ -876,21 +933,9 @@ private lemma ThetaObject.TorusModel.exists_mem_levelGU_of_comp_toFamily_eq
       m.fullStructure.torsionPoint (torsionClass y) =
         m'.fullStructure.torsionPoint (torsionClass (k.val *ᵥ y)) := by
     simpa [k] using m.torsionPoint_comp m' hz_π y
-  -- Equal forms have equal matrices, so k is a similitude: `a.frame` is a frame for
-  -- `Y.formMatrix = zᴴ Y'.formMatrix z`, and `b.frame` one for `Y'.formMatrix`.
-  have hβ : Y.formMatrix = z.valᴴ * Y'.formMatrix * z :=
-    eq_of_polarisationForm_eq fun y w ↦ by simpa using hz_form y w
-  have h_sim : k ∈ GU E D.Index := by
-    refine ⟨(1 : ℚ), one_pos, ?_⟩
-    have h_bx_k : b.frame * k = toFinGL z * a.frame := by simp [k, mul_assoc]
-    rw [Rat.cast_one, ← Y'.isFrameFor.mul_iff, one_smul, h_bx_k, ← IsFrameFor.conj_iff, ← hβ]
-    exact Y.isFrameFor
-  -- `k` and its inverse send integral vectors to integral vectors, so they are integral.
-  have h_int : k ∈ intGL D.Index (Ô E) := mem_intGL.mpr
-    ⟨mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
-      m'.fullStructure.injective (by simp [← hz_tor, hy]),
-    mem_Ô_of_torsionClass_mulVec_eq_zero fun y hy ↦
-      m.fullStructure.injective (by simp [hz_tor, hy])⟩
+  have h_sim : k ∈ GU E D.Index :=
+    inv_frame_mul_toFinGL_mul_frame_mem_GU Y Y' rfl fun y w ↦ by simpa using hz_form y w
+  have h_int : k ∈ intGL D.Index (Ô E) := m.mem_intGL_of_torsionPoint_eq m' hz_tor
   -- If the two models agree on the 𝔞-torsion, k fixes every class killed by 𝔞, so it is
   -- congruent to 1 modulo 𝔞.
   have h_level {𝔞 : 𝓞 E} (h𝔞 : 𝔞 ≠ 0)
@@ -907,11 +952,11 @@ private lemma ThetaObject.TorusModel.exists_mem_levelGU_of_comp_toFamily_eq
   -- They agree on the 𝔪-torsion: at 0 trivially, elsewhere by `h_tor`.
   · by_cases hs_zero : s = 0
     · simp [hs_zero]
-    · exact p_inj (h_tor s hs hs_zero)
+    · exact x.section_comp_toFamily_injective (h_tor s hs hs_zero)
   -- `m.π (a.markedPoint i)` is `m'.π (z (a.markedPoint i))` by `hz_π`, and has the image of
   -- `m'.π (b.markedPoint i)` by `hP`.
   · rw [← hz_π, Category.comp_id]
-    exact p_inj (hP i)
+    exact x.section_comp_toFamily_injective (hP i)
 
 /-- Let s and u be complex points of the fibre power of `X.total` that are the points of a and of b
 with their 𝔪-torsion (`New.ThetaFamily.IsPointOf`). Then s = u exactly when some z in GL_n(E) is an
@@ -1069,7 +1114,7 @@ lemma isDenseFamily_datumPoint (ν : ℕ) :
   let projection := (U.family.fibrePower (NonzeroTorsion (E := E) 1 D.Index ⊕ Fin ν)).hom
   have : Smooth projection := (smoothOfRelativeDimension_fibrePower_one ν).smooth
   refine U.dense.of_fibres projection projection.isOpenMap ?_
-  rintro ⟨f, p⟩ y hy
+  rintro ⟨f, p⟩ y _
   obtain ⟨P, hP⟩ : ∃ P : Fin ν → BallFibre E D.Index, ∀ i : Fin ν,
       (U.model (f, p)).uniformisation.expMap (P i) =
         (ThetaObject.isGroupBaseChange _).pointEquiv.symm (homMk (y ≫ U.family.proj (.inr i))) :=

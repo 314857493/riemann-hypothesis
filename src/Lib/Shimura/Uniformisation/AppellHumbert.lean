@@ -1,6 +1,7 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+import TauCeti.Analysis.Complex.AppellHumbert.Nonvanishing
 public import Lib.Shimura.Uniformisation.HolomorphicFamilies
 import Lib.General.Analysis.HolomorphicIntegrals
 import Lib.PadicComparison.Descent.TestCategory
@@ -78,8 +79,15 @@ lemma New.exists_analyticAt_double_eq {V : Type*} [NormedAddCommGroup V] [Normed
     (hasSum_single 2 fun n hn ↦ by
       have h_ne : (2 : ℂ) ^ n ≠ 4 := mod_cast (Nat.pow_right_injective le_rfl).ne hn
       simp [← two_smul ℂ, (P _).map_smul_univ, G, fieldEq])]
-  norm_num [G, add_comm,
-    (by simp [funext_iff, Fin.forall_fin_two] : Fin.snoc (Fin.snoc 0 z) z = fun _ : Fin 2 ↦ z)]
+  -- `G 2 = 0`, and `q` is `-P 2` on the constant vector `z`.
+  have hG2 : G 2 = 0 := by
+    simp only [G]
+    norm_num
+  have hsnoc : Fin.snoc (Fin.snoc (0 : Fin 0 → V) z) z = fun _ : Fin 2 ↦ z := by
+    simp [funext_iff, Fin.forall_fin_two]
+  simp only [hG2, zero_apply, zero_add, add_zero, mul_zero, zero_sub, add_comm,
+    ContinuousMultilinearMap.curryRight_apply, continuousMultilinearCurryFin1_apply, hsnoc,
+    neg_apply]
 
 /-- For `r > 0` and `‖z‖ ≥ r`, halving `z` lowers `⌊‖z‖ / r⌋₊`. -/
 lemma New.floor_norm_half_div_lt {V : Type*} [SeminormedAddCommGroup V] [NormedSpace ℝ V] {r : ℝ}
@@ -237,6 +245,33 @@ private lemma exists_double_eq_mul_pow_of_periodic (x : V) :
     (fun z ↦ div_ne_zero (W_ne _) (pow_ne_zero 4 (W_ne _)))
   exact ⟨R 0, fun z ↦ (div_eq_iff (pow_ne_zero 4 (W_ne _))).1 (by simpa using R_eq z)⟩
 
+omit [IsFullRankLattice L] W_an h_per in
+/-- If `W` has no zero on `V × V`, has second-variable derivative `W (x', y') • P (x', y')`, and
+satisfies `W (x + x, z + z) = C * W (x, z) ^ 4` for all `z`, then
+`P (x + x, y + y) = P (x, y) + P (x, y)`. -/
+private lemma logDeriv_add_self_of_double_eq_mul_pow {P : V × V → V →L[ℂ] ℂ}
+    (hP : ∀ x' y' : V, HasFDerivAt (fun z : V ↦ W (x', z)) (W (x', y') • P (x', y')) y')
+    {x y : V} {C : ℂ} (h_const : ∀ z : V, W (x + x, z + z) = C * W (x, z) ^ 4) :
+    P (x + x, y + y) = P (x, y) + P (x, y) := by
+  -- Differentiate both sides of `h_const` at `y`.
+  have h_left : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
+      ((2 * W (x + x, y + y)) • P (x + x, y + y)) y := by
+    have h_add : HasFDerivAt (fun z : V ↦ z + z) (.id ℂ V + .id ℂ V : V →L[ℂ] V) y :=
+      (hasFDerivAt_id y).add (hasFDerivAt_id y)
+    refine ((hP (x + x) (y + y)).comp y (f := fun z : V ↦ z + z) h_add).congr_fderiv ?_
+    ext v
+    simp only [ContinuousLinearMap.comp_apply, add_apply,
+      ContinuousLinearMap.id_apply, smul_apply, smul_eq_mul, map_add]
+    ring
+  have h_right : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
+      ((2 * W (x + x, y + y)) • (P (x, y) + P (x, y))) y := by
+    simp only [h_const]
+    refine (((hP x y).pow 4).const_mul C).congr_fderiv ?_
+    ext v
+    simp only [smul_apply, add_apply, smul_eq_mul]
+    ring
+  exact smul_right_injective _ (mul_ne_zero two_ne_zero (W_ne _)) (h_left.unique h_right)
+
 /-- Let `W` be entire on `V × V` without zero, and let `y ↦ W (2x, 2y) / W (x, y) ^ 4` be periodic
 for the lattice `L`. Then the logarithmic derivative of `W` in the second variable is linear. -/
 private lemma exists_linear_logDeriv_of_periodic :
@@ -246,27 +281,9 @@ private lemma exists_linear_logDeriv_of_periodic :
   have hP (x y : V) : HasFDerivAt (fun z : V ↦ W (x, z)) (W (x, y) • P (x, y)) y := by
     rw [smul_inv_smul₀ (W_ne _)]
     exact (W_an _).differentiableAt.hasFDerivAt.comp y (hasFDerivAt_prodMk_right x y)
-  have P_double : ∀ u : V × V, P (u + u) = P u + P u := by
-    rintro ⟨x, y⟩
+  have P_double : ∀ u : V × V, P (u + u) = P u + P u := fun ⟨x, y⟩ ↦ by
     obtain ⟨C, h_const⟩ := exists_double_eq_mul_pow_of_periodic W_ne W_an h_per x
-    -- Differentiate both sides of `h_const` at `y`.
-    have h_left : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
-        ((2 * W (x + x, y + y)) • P (x + x, y + y)) y := by
-      have h_add : HasFDerivAt (fun z : V ↦ z + z) (.id ℂ V + .id ℂ V : V →L[ℂ] V) y :=
-        (hasFDerivAt_id y).add (hasFDerivAt_id y)
-      refine ((hP (x + x) (y + y)).comp y (f := fun z : V ↦ z + z) h_add).congr_fderiv ?_
-      ext v
-      simp only [ContinuousLinearMap.comp_apply, add_apply,
-        ContinuousLinearMap.id_apply, smul_apply, smul_eq_mul, map_add]
-      ring
-    have h_right : HasFDerivAt (fun z : V ↦ W (x + x, z + z))
-        ((2 * W (x + x, y + y)) • (P (x, y) + P (x, y))) y := by
-      simp only [h_const]
-      refine (((hP x y).pow 4).const_mul C).congr_fderiv ?_
-      ext v
-      simp only [smul_apply, add_apply, smul_eq_mul]
-      ring
-    exact smul_right_injective _ (mul_ne_zero two_ne_zero (W_ne _)) (h_left.unique h_right)
+    exact logDeriv_add_self_of_double_eq_mul_pow W_ne hP h_const
   -- A map that is differentiable at `0` and commutes with doubling is linear.
   have P_lin : ∀ u : V × V, P u = fderiv ℂ P 0 u :=
     eq_fderiv_of_smul P
@@ -511,7 +528,8 @@ private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpa
     have := σ_ne x; have := σ_ne (x + y); have := σ_ne (x - y)
     have := σ_ne (l + (x + y)); have := σ_ne (l + (x - y))
     field_simp
-  obtain ⟨B, σ_add, hB_symm⟩ := exists_factor_of_automorphy (L := L) σ_ne h_log
+  obtain ⟨B, σ_add, hB_symm⟩ :=
+    TauCeti.exists_factor_of_automorphy (L := L) σ_ne h_log
   have σ_double_mem (l : V) (hl : l ∈ L) : σ (l + l) = σ l ^ 4 * exp (q l l) := by
     rw [σ_double, hL l hl, C_zero, mul_one]
   exact ⟨σ, B, σ_ne, σ_an, σ_add, isAppellHumbert_of_double_eq σ_ne σ_double_mem σ_add hB_symm⟩

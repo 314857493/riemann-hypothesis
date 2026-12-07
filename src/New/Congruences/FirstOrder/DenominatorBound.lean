@@ -6,6 +6,7 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
 import TauCeti.Analysis.Normed.Ring.CompactMonoid
+import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.UnitSeparation
 public import Lib.GaloisRep.TaylorWiles
 public import Lib.LocalGL.SphericalChainLemma
 public import New.Congruences.FirstOrder.TraceRelations
@@ -86,33 +87,21 @@ absolute Galois group of `D.E` has an `ℓ`-adic cyclotomic character `u` with `
 lemma exists_isUnit_cyclotomicChar_pow_sub_one {P : Parameters} (D : Data P) {ℓ : ℕ} [ThePrime ℓ]
     (hℓ : D.halfGap ^ 2 < ℓ) :
     ∃ γ : AbsGal D, ∀ a ∈ Set.Ioo 0 D.t, IsUnit ((cyclotomicChar Ω ℓ γ ^ a).val - 1) := by
-  -- Take `γ` in an inertia group of `ℚ` at `ℓ` whose cyclotomic character reduces to a generator
-  -- `b` of `(ZMod ℓ)ˣ`.
-  obtain ⟨b, hb⟩ : ∃ b : (ZMod ℓ)ˣ, orderOf b = Nat.card (ZMod ℓ)ˣ :=
-    IsCyclic.exists_ofOrder_eq_natCard
-  let A : ClosurePlace := (intQpBar ℓ).comap (IsAlgClosed.lift : Ω →ₐ[ℚ] PadicAlgCl ℓ).toRingHom
-  have hA : A.valuation ℓ < 1 := valuation_comap_intQpBar_lt_one _
-  obtain ⟨γ, hγ, hγb⟩ : ∃ γ ∈ inertiaGroup Gal(Ω/ℚ) A,
-      (cyclotomicChar Ω ℓ γ).val = (b : ZMod ℓ).val :=
-    exists_inertia_cyclotomicChar_eq hA (ZMod.val_coe_unit_coprime b).symm
-  -- `E` lies in the cyclotomic field of level `D.cyclotomicConductor`, prime to `ℓ`, so `γ` fixes
-  -- `E`.
-  have h_cond : D.cyclotomicConductor ≤ D.halfGap ^ 2 := D.nat_le_of_hasLogBound
-  have h_coprime : ℓ.Coprime D.cyclotomicConductor :=
-    Nat.coprime_of_lt_prime (NeZero.ne _) (h_cond.trans_lt hℓ) Fact.out
-  have h_fixes (x : D.E) : γ (algebraMap D.E Ω x) = algebraMap D.E Ω x :=
-    D.algebraMap_mem_cycloField x
-      ⟨γ, cyclotomicCharMod_eq_one_of_mem_inertiaGroup hγ (h_coprime.valuation_eq_one hA)⟩
-  let σ : AbsGal D := {γ with commutes' := h_fixes}
-  -- `σ` and `γ` are the same ring automorphism of `Ω`.
-  have hσb : (cyclotomicChar Ω ℓ σ).val = (b : ZMod ℓ).val := hγb
-  refine ⟨σ, fun a ⟨ha_pos, ha_lt⟩ ↦ IsUnit.of_map toZMod _ ?_⟩
-  -- `b` has order `ℓ - 1` and `0 < a < t ≤ halfGap ^ 2 < ℓ`, so `b ^ a ≠ 1`.
-  have h_order : orderOf (b : ZMod ℓ) = ℓ - 1 := by
-    rw [orderOf_units, hb, Nat.card_units, Nat.card_zmod]
-  have ht : D.t ≤ D.halfGap ^ 2 := D.nat_le_of_hasLogBound
-  have h_ne : (b : ZMod ℓ) ^ a ≠ 1 := pow_ne_one_of_lt_orderOf ha_pos.ne' (by lia)
-  simpa [hσb, sub_eq_zero] using h_ne
+  have hbound : (D.t - 1) * Module.finrank ℚ D.E < ℓ - 1 := by
+    rw [finrank_eq_two_mul_card_infinitePlace]
+    have hlt : D.t * (2 * D.f) < D.halfGap ^ 2 := D.nat_lt_of_hasLogBound
+    exact (Nat.mul_le_mul_right _ (Nat.sub_le _ _)).trans_lt
+      (hlt.trans_le (Nat.le_sub_one_of_lt hℓ))
+  obtain ⟨g, hg⟩ := TauCeti.exists_isUnit_localCyclotomicCharacter_pow_sub_one ℓ D.E hbound
+  have : Algebra.IsAlgebraic D.E Ω := Algebra.IsAlgebraic.tower_top (K := ℚ) D.E
+  have : IsAlgClosure D.E Ω := ⟨inferInstance, this⟩
+  let e : AlgebraicClosure D.E ≃ₐ[D.E] Ω := IsAlgClosure.equiv D.E (AlgebraicClosure D.E) Ω
+  refine ⟨e.autCongr g, fun a ⟨ha₀, hat⟩ ↦ ?_⟩
+  have hcyc : cyclotomicChar Ω ℓ (e.autCongr g) = TauCeti.localCyclotomicCharacter ℓ D.E g :=
+    (TauCeti.cyclotomicCharacter_autCongr ℓ e g).trans
+      (TauCeti.localCyclotomicCharacter_apply ℓ D.E g).symm
+  rw [hcyc, Units.val_pow_eq_pow_val]
+  exact hg a ha₀ hat
 
 /-- Some element `φ` of the absolute Galois group of `D.E` has an `ℓ`-adic cyclotomic character `u`
 such that for `0 < a < D.t` the number `u ^ a - 1` divides, in `ℤ_ℓ`, the `ℓ`-part of
@@ -732,8 +721,8 @@ lemma typeProjection_sub_starProjection_mem {r n : Type} [Fintype r] [DecidableE
     -- The operators at `u` and `w` commute.
     simp +contextual [O.heckePolyOnForms_comm hw]
   have h_inf_le : U ⊓ Kᗮ ≤ M := by
-    refine le_of_isotypic_mem (fun u hu hu_off ξ ↦ Sublattice.inf_mem (hU u hu hu_off ξ)
-      (orthogonal_mem_invtSubmodule_heckePolyOnForms hK u hu hu_off ξ)) ?_
+    refine le_of_isotypic_mem (fun u hu hu_off j ↦ Sublattice.inf_mem (hU u hu hu_off (j : ℕ))
+      (orthogonal_mem_invtSubmodule_heckePolyOnForms hK u hu hu_off (j : ℕ))) ?_
     rintro x v ⟨⟨hv_range, hv_orth⟩, hv_perp⟩ ⟨hx_mem, hx_ne⟩
     -- An isotypic `v` outside `M` would lie in `K`, so be orthogonal to itself.
     by_contra hM
@@ -829,7 +818,8 @@ lemma IsLiftGenerator.typeProjection_eq_zero_or_mem_range {ϑ : D.Twist} {r n : 
       rintro y rfl
       exact ⟨z, hz⟩
     have h_line : span ℂ {v} ≤ (typeProjection O c).ker := by
-      refine le_of_isotypic_mem (span_mem_invtSubmodule_heckePolyOnForms h_lifts) ?_
+      refine le_of_isotypic_mem (fun w hw hS j ↦
+        span_mem_invtSubmodule_heckePolyOnForms h_lifts w hw hS (j : ℕ)) ?_
       rintro x y hy ⟨hy_mem, hy_ne⟩
       obtain ⟨a, rfl⟩ : ∃ a : ℂ, a • v = y := mem_span_singleton.1 hy
       rw [map_smul] at hy_mem hy_ne

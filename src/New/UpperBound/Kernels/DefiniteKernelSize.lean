@@ -52,9 +52,32 @@ namespace New.Rows
 open Matrix MvPolynomial Real Fintype Finset Space Parameters RingHom NeZero
 open NumberField (InfinitePlace)
 
-variable {E L N : Type} [Field E] [CMType E] [WeilData E] [Fintype L] [DecidableEq L] [Fintype N]
-  [DecidableEq N]
+variable {E L N : Type} [Field E] [CMType E] [Fintype L] [DecidableEq L] [Fintype N] [DecidableEq N]
 
+/-- For definite standard spaces, the real Weil action of the infinite parts `x`, `y` of rational
+points `γ⁻¹`, `γ'⁻¹` on the Fock vector of `Q` substitutes `x_τ ↦ (Φ τ γ'⁻¹)ᵀ x_τ (Φ τ γ)ᵀ` in `Q`
+(`twoSidedSubst`) and multiplies by `∏ τ, Φ τ (det γ') ^ (-e τ) * Φ τ (det γ) ^ e' τ`. -/
+private lemma realPairWeil_stdSpace_ratEmbed_inv_polyVector (e e' : InfinitePlace E → ℤ)
+    (Q : MvPolynomial (InfinitePlace E × N × L) ℂ) (γ : U (stdSpace E L).J)
+    (γ' : U (stdSpace E N).J) {x : GInf E (1 : L → ℤˣ)} {y : GInf E (1 : N → ℤˣ)}
+    (hx : x = ((stdSpace E L).ratEmbed γ⁻¹).1) (hy : y = ((stdSpace E N).ratEmbed γ'⁻¹).1) :
+    realPairWeil e e' (x, y) (Fock.polyVector (realSigns E (homSigns 1 1)) Q) =
+      (∏ τ : InfinitePlace E,
+          Φ τ (γ' : Matrix N N E).det ^ (-e τ) * Φ τ (γ : Matrix L L E).det ^ e' τ) •
+        Fock.polyVector _ (twoSidedSubst
+          (fun τ : InfinitePlace E ↦ (↑γ'⁻¹ : Matrix N N E).map (Φ τ))
+          (fun τ : InfinitePlace E ↦ (γ : Matrix L L E).map (Φ τ)) Q) := by
+  -- All signs are `1`: every matrix is block diagonal, and the principal minors are `det` or `1`.
+  -- At the place `τ` the points `x`, `y` and `x⁻¹` are the images of `γ⁻¹`, `γ'⁻¹` and `γ`.
+  have hx_inv (τ : InfinitePlace E) : (↑(x τ)⁻¹ : GL L ℂ) = (Φ τ).mapMatrix (γ : Matrix L L E) := by
+    simp [← stdSpace_ratEmbed_apply γ τ, hx]
+  rw [realPairWeil_polyVector e e' (x := x) (y := y) (by simp) (by simp)]
+  simp only [hx_inv]
+  simp only [hx, hy, stdSpace_ratEmbed_apply]
+  simp [← map_det, ← mapMatrix_apply, principalMinor_of_forall,
+    DiscreteSeries.principalMinor_of_forall_not]
+
+variable [WeilData E] in
 /-- Let `a`, `b` be automorphic characters of `U(1)` (`AutChar`) with exponents `e`, `e'` at the
 infinite places and residue characters `ψ`, `ψ'`. Translating the finite adelic points `g`, `h` by
 the finite parts (`embFin`) of rational points `γ`, `γ'` substitutes
@@ -86,22 +109,10 @@ lemma modKernelStdSpace_embFin_mul {a b : AutChar E} {e e' : InfinitePlace E →
       pairTheta S T a b f ((1, S.embFin γ * g), 1, T.embFin γ' * h) := by
     rw [← hx, ← hy]
     exact (pairThetaKer S T a b).rat_mul ⟨γ⁻¹, rfl⟩ ⟨γ'⁻¹, rfl⟩ ..
-  -- All signs are `1`: every matrix is block diagonal, and the principal minors are `det` or `1`.
-  -- At the place `τ` the points `x`, `y` and `x⁻¹` are the images of `γ⁻¹`, `γ'⁻¹` and `γ`.
-  have hx_inv (τ : InfinitePlace E) : (↑(x τ)⁻¹ : GL L ℂ) = (Φ τ).mapMatrix (γ : Matrix L L E) := by
-    simp [← stdSpace_ratEmbed_apply γ τ, x, S]
-  have h_real : realPairWeil e e' (x, y) (Fock.polyVector (realSigns E (homSigns 1 1)) Q) =
-      (∏ τ, Φ τ (γ' : Matrix N N E).det ^ (-e τ) * Φ τ (γ : Matrix L L E).det ^ e' τ) •
-        Fock.polyVector _ (twoSidedSubst (fun τ ↦ (↑γ'⁻¹ : Matrix N N E).map (Φ τ))
-          (fun τ ↦ (γ : Matrix L L E).map (Φ τ)) Q) := by
-    rw [realPairWeil_polyVector e e' (x := x) (y := y) (by simp) (by simp)]
-    simp only [hx_inv, x, y, S, T, stdSpace_ratEmbed_apply]
-    simp [← map_det, ← mapMatrix_apply, principalMinor_of_forall,
-      DiscreteSeries.principalMinor_of_forall_not]
-  rw [modKernelStdSpace, modKernel, ← h_inv, pairTheta, modDatum, pairWeil_integrated_all, h_real]
+  rw [modKernelStdSpace, modKernel, ← h_inv, pairTheta, modDatum, pairWeil_integrated_all,
+    realPairWeil_stdSpace_ratEmbed_inv_polyVector e e' Q γ γ' rfl rfl]
   simp [modKernel, pairTheta, modDatum, pairWeil_integrated_fin, S, T]
 
-omit [WeilData E]
 /-- If the finite adelic points `g`, `g'` have integral invertible components at all primes above
 `p`, so does their block sum `diag(g, g')`. -/
 lemma blockSumOne_mem_integralAbove {p : ℕ} {g : Gf E L} {g' : Gf E N}

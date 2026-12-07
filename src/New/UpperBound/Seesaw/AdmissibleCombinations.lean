@@ -274,9 +274,8 @@ lemma isHermitian_map_gradedGram_natCast (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S 
     if b = c.rev then (if b = c then -(N : R) else 1) else 0
   simp only [h_rev, h_eq, apply_ite star, star_neg, star_natCast, star_one, star_zero]
 
-variable [Fintype X] [Fintype ι]
+variable [Fintype ι]
 
-omit [Fintype X] in
 /-- Let `e` index `X ⊕ Unit` and a string of `s` vectors by `ι`. Let `J = New.gradedGram e N` be the
 form that is the identity on `X ⊕ Unit` and pairs string vectors `b` and `s - 1 - b` to `1`, or to
 `-N` if they are equal, carried from `S` to the star ring `R` by `f`; write `π̄ = star π` and
@@ -287,12 +286,13 @@ string is multiplied by `u a⁻¹` and the second half by `u ā`. If `N = π π�
 is `gluedGram N 0`, reindexed by `e`. It agrees with `J` except that, for odd `s`, the vector of
 `Unit` has norm `0` and pairs to `-1` with the middle vector. -/
 lemma gram_gradedLatticeBasis_eq_gluedGram
-    [Finite X] (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*} [CommRing S]
+    (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*} [CommRing S]
     [StarRing R] {f : S →+* R} (a : Rˣ) {π : Rˣ} (u : unitary R)
     (hN : f (N : S) = π * star (π : R)) :
     (gradedLatticeBasis e a π u)ᴴ * (gradedGram e (N : S)).map f * gradedLatticeBasis e a π u =
       reindex e e (gluedGram (N : R) 0) := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (e ∘ Sum.inl ∘ Sum.inl)
+    ((e.injective.comp Sum.inl_injective).comp Sum.inl_injective)
   -- The blocks of the basis are `T`, `0`, `Z`, `D`; the form is `G` on the string.
   let T : Matrix (X ⊕ Unit) (X ⊕ Unit) R :=
     if Odd s then diagonal (1 ⊕ᵥ fun _ : Unit ↦ ((star π)⁻¹ : Rˣ).val) else 1
@@ -432,7 +432,6 @@ lemma gram_gradedLatticeBasis_eq_gluedGram
 
 variable [DecidableEq ι]
 
-omit [Fintype X] in
 /-- Let `e` index `X ⊕ Unit` and a string of `s` vectors by `ι`. Let `J = New.gradedGram e N` be the
 form that is the identity on `X ⊕ Unit` and pairs string vectors `b` and `s - 1 - b` to `1`, or to
 `-N` if they are equal, carried from `S` to the star ring `R` by `f`. For units `a`, `π` and a
@@ -442,12 +441,13 @@ changed as follows. For odd `s`, the string vectors are multiplied by `u` and th
 half of the string is multiplied by `u a⁻¹` and the second half by `u ā`. If `N = π π̄` in `R`,
 then `Bᴴ J B` is unimodular over every subring `O` of `R`: it is hermitian and lies in `GL(O)`. -/
 lemma isUnimodular_gradedLatticeBasis_gram
-    [Finite X] {s N : ℕ} (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*}
+    {s N : ℕ} (e : (X ⊕ Unit) ⊕ Fin s ≃ ι) {S : Type*}
     {O : Subring R} [CommRing S] [StarRing R] {f : S →+* R} {a π : Rˣ} {u : unitary R}
     (hN : f (N : S) = π * star (π : R)) :
     IsUnimodular O ((gradedLatticeBasis e a π u)ᴴ * (gradedGram e (N : S)).map f *
       gradedLatticeBasis e a π u) := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (e ∘ Sum.inl ∘ Sum.inl)
+    ((e.injective.comp Sum.inl_injective).comp Sum.inl_injective)
   -- The Gram matrix is `gluedGram N 0`, reindexed by `e`; it and its inverse `gluedGram 0 N` have
   -- entries in `O`.
   let B : Matrix ι ι R := gradedLatticeBasis e a π u
@@ -526,16 +526,13 @@ private lemma star_stringFrame_apply (i b : Fin s) :
     Complex.ofReal_add, Complex.ofReal_inv, of_apply, star_add, apply_ite star, star_div₀,
     star_intCast, Complex.star_def, Complex.conj_ofReal, star_zero, star_inv₀]
 
-/-- On a string of `s` vectors `e_b`, take the form that pairs `e_b` and `e_{s - 1 - b}` to `1`, or
-to `-N` if they are equal, with `N` a positive integer. Let `σ = stringSign s` be `-1` at the first
-`⌊(s + 1) / 2⌋` indices and `1` at the others. The frame `stringFrame s N` has column `b` equal to
-`(σ b • e_b + e_{s - 1 - b}) / √2`, or to `e_b / √N` if `b = s - 1 - b`. Its Gram matrix is the
-diagonal matrix `New.signMatrix σ` of the signs `σ b`. -/
-lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
-    (stringFrame s N)ᴴ *
-        (of fun a b : Fin s ↦ if a = b.rev then (if a = b then -(N : ℂ) else 1) else 0) *
-        stringFrame s N =
-      signMatrix (stringSign s) := by
+/-- Entrywise Gram pairing of columns `a` and `b` of `stringFrame s N` for the string form pairing
+`e_i` and `e_{i.rev}` to `1` (or `-N` when `i = i.rev`): it equals `stringSign s a` when `a = b`
+and `0` otherwise. -/
+private lemma sum_stringFrame_mul_rev {s N : ℕ} (hN : 0 < N) (a b : Fin s) :
+    ∑ i : Fin s, stringFrame s N i a *
+        ((if i = i.rev then -(N : ℂ) else 1) * stringFrame s N i.rev b) =
+      if a = b then (stringSign s a : ℂ) else 0 := by
   -- Away from the middle, columns `a` and `a.rev` span a hyperbolic plane, are orthogonal as their
   -- signs are opposite, and have norms `± 1`; the middle column has norm `-N / N = -1`.
   let σ (b : Fin s) : ℂ := stringSign s b
@@ -554,13 +551,6 @@ lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
   have h_col (b i : Fin s) : stringFrame s N i b =
       (if i = b then σ b * t else 0) + if i = b.rev then revCoeff b else 0 :=
     stringFrame_apply N i b
-  ext a b
-  suffices h_entry : ∑ i : Fin s, stringFrame s N i a *
-      ((if i = i.rev then -(N : ℂ) else 1) * stringFrame s N i.rev b) = if a = b then σ a else 0 by
-    rw [Matrix.mul_assoc]
-    simpa only [← Fin.rev_eq_iff, Matrix.mul_apply, conjTranspose_apply, star_stringFrame_apply,
-      of_apply, ite_mul, neg_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
-      ↓reduceIte, mul_ite, mul_neg, signMatrix, diagonal_apply] using h_entry
   simp only [h_col a, add_mul, Finset.sum_add_distrib, ite_mul, zero_mul,
     Fintype.sum_ite_eq', Fin.rev_rev]
   by_cases hab : a = b
@@ -579,6 +569,22 @@ lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
       have hrr : a.rev ≠ b.rev := fun h ↦ hab (Fin.rev_inj.mp h)
       simp only [h_col, hab, har, hrb, hrr, ↓reduceIte, ite_self, add_zero, mul_zero]
 
+/-- On a string of `s` vectors `e_b`, take the form that pairs `e_b` and `e_{s - 1 - b}` to `1`, or
+to `-N` if they are equal, with `N` a positive integer. Let `σ = stringSign s` be `-1` at the first
+`⌊(s + 1) / 2⌋` indices and `1` at the others. The frame `stringFrame s N` has column `b` equal to
+`(σ b • e_b + e_{s - 1 - b}) / √2`, or to `e_b / √N` if `b = s - 1 - b`. Its Gram matrix is the
+diagonal matrix `New.signMatrix σ` of the signs `σ b`. -/
+lemma gram_stringFrame_eq_signMatrix {s N : ℕ} (hN : 0 < N) :
+    (stringFrame s N)ᴴ *
+        (of fun a b : Fin s ↦ if a = b.rev then (if a = b then -(N : ℂ) else 1) else 0) *
+        stringFrame s N =
+      signMatrix (stringSign s) := by
+  ext a b
+  rw [Matrix.mul_assoc]
+  simpa only [← Fin.rev_eq_iff, Matrix.mul_apply, conjTranspose_apply, star_stringFrame_apply,
+    of_apply, ite_mul, neg_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
+    ↓reduceIte, mul_ite, mul_neg, signMatrix, diagonal_apply] using sum_stringFrame_mul_rev hN a b
+
 /-- The signed reversal acts on each column of the unit frame by its string sign. -/
 private lemma signedReversal_mul_stringFrame_one :
     (of fun i j : Fin s ↦ if i = j.rev then (if i = j then -(1 : ℂ) else 1) else 0) *
@@ -587,13 +593,10 @@ private lemma signedReversal_mul_stringFrame_one :
   rw [signMatrix, Matrix.mul_diagonal]
   simp only [Matrix.mul_apply, of_apply, ← Fin.rev_eq_iff, ite_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-  have h_mid (h : b = b.rev) : (b : ℕ) < (s + 1) / 2 := by
-    rw [Fin.ext_iff, Fin.val_rev] at h
-    omega
   by_cases hi : i = b
   · subst i
     by_cases hb : b = b.rev
-    · simp [stringSign, h_mid hb, ← hb]
+    · simp [stringSign_mid b hb, ← hb]
     · simp [stringFrame, hb, Ne.symm hb, div_eq_mul_inv]
       rw [mul_right_comm]
       simp [← Int.cast_mul]
@@ -612,17 +615,17 @@ lemma conjTranspose_stringFrame_one_mul_self : (stringFrame s 1)ᴴ * stringFram
   simpa only [Matrix.mul_assoc, signMatrix_mul_self, Matrix.mul_one] using
     congrArg (· * signMatrix (stringSign s)) h
 
-omit [Fintype X] in
 /-- Let `e` index `X ⊕ Unit` and a string of `s` vectors by `ι`, and let `N` be a positive integer.
 Let `J` be the image under `φ` of `New.gradedGram e N`, the form that is the identity on `X ⊕ Unit`
 and pairs string vectors `b` and `s - 1 - b` to `1`, or to `-N` if they are equal. If exactly
 `⌊(s + 1) / 2⌋` of the signs `ε i` are `-1`, then `yᴴ J y = diag(ε)` (`New.signMatrix ε`) for some
 complex matrix `y`, which is unitary if `N = 1`. -/
-lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix [Finite X] (e : (X ⊕ Unit) ⊕ Fin s ≃ ι)
+lemma exists_conjTranspose_mul_gradedGram_mul_eq_signMatrix (e : (X ⊕ Unit) ⊕ Fin s ≃ ι)
     (φ : R →+* ℂ) (hN : 0 < N) {ε : ι → ℤˣ} (hε : negCount ε = (s + 1) / 2) :
     ∃ y : Matrix ι ι ℂ, yᴴ * (gradedGram e (N : R)).map φ * y = signMatrix ε ∧
       (N = 1 → yᴴ * y = 1) := by
-  let := Fintype.ofFinite X
+  let : Fintype X := Fintype.ofInjective (e ∘ Sum.inl ∘ Sum.inl)
+    ((e.injective.comp Sum.inl_injective).comp Sum.inl_injective)
   -- Up to a bijection `f` of the indices the signs are `1` on `X ⊕ Unit` and `stringSign s` on
   -- the string. The frame is the identity on `X ⊕ Unit` and `stringFrame s N` on the string.
   let σ : (X ⊕ Unit) ⊕ Fin s → ℤˣ := 1 ⊕ᵥ stringSign s
@@ -986,18 +989,11 @@ lemma New.Seesaw.IsAdmissibleCombination.pure {n : ℕ} {p : Prop} {α : ℕ →
     refine h_tensor.of_eq_isOfFinOrder_smul fun ⟨s, t⟩ ⟨hs, ht⟩ ↦ ?_
     let y : ∀ j : ℕ, α j := update (update s (2 * m) t.1) (2 * m + 1) t.2
     have h_init : w y = w s := TensorChain.pure_congr fun i hi ↦ by
-      have h1 : 2 * i ≠ 2 * m := by omega
-      have h2 : 2 * i ≠ 2 * m + 1 := by omega
-      have h3 : 2 * i + 1 ≠ 2 * m := by omega
-      have h4 : 2 * i + 1 ≠ 2 * m + 1 := by omega
-      simp only [y, Function.update_of_ne h2, Function.update_of_ne h1,
-        Function.update_of_ne h4, Function.update_of_ne h3]
-    have hy_mem : y ∈ {y | ∀ j : ℕ, y j ∈ A j} := fun j ↦ by
-      by_cases hj1 : j = 2 * m + 1
-      · subst hj1; simp only [y, update_self]; exact ht.2
-      · by_cases hj2 : j = 2 * m
-        · subst hj2; simp only [y, update_of_ne hj1, update_self]; exact ht.1
-        · simp only [y, update_of_ne hj1, update_of_ne hj2]; exact hs j
+      simp (disch := omega) only [y, update_of_ne]
+    have update_mem {x : ∀ j, α j} (hx : ∀ j, x j ∈ A j) {i : ℕ} {u : α i} (hu : u ∈ A i) :
+        ∀ j, update x i u j ∈ A j :=
+      (forall_update_iff x fun j z ↦ z ∈ A j).2 ⟨hu, fun j _ ↦ hx j⟩
+    have hy_mem : ∀ j, y j ∈ A j := update_mem (update_mem hs ht.1) ht.2
     refine ⟨1, .one, y, hy_mem, ?_⟩
     change v m t ⊗ₜ[ℂ] w s = (1 : ℂ) • v m (y (2 * m), y (2 * m + 1)) ⊗ₜ[ℂ] w y
     simp only [ne_eq, Nat.left_eq_add, one_ne_zero, not_false_eq_true, update_of_ne,

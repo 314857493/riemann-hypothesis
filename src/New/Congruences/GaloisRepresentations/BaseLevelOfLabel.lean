@@ -56,8 +56,57 @@ namespace New.Selmer
 
 open Patching Subgroup Representation MonoidAlgebra Gf stdLevel Set Matrix Polynomial Space
 
-variable {ℓ : ℕ} [ThePrime ℓ] [PadicIso ℓ] {P : Parameters} {D : Data P}
+variable {ℓ : ℕ} [ThePrime ℓ] {P : Parameters} {D : Data P}
   {r n : Type} [Fintype r] [DecidableEq r] [Fintype n]
+
+/-- If `Q` is auxiliary for `badPlaces D ℓ`, every `U k` avoids `badPlaces D ℓ`, and `v` avoids
+`(Q.conjClosure ∪ (range U).conjClosure) \ (placesDividing D.E ℓ ∪ placesAboveM D)`, then `v`
+avoids `Q.conjClosure ∪ (range U).conjClosure` altogether. -/
+private lemma notMem_conjClosure_union_of_notMem_diff {Q : Finset (FinPlace D.E)}
+    (hQ : IsAuxiliary (badPlaces D ℓ) Q) {K : Type} {U : K → FinPlace D.E}
+    (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
+    (h_exc : v ∉ ((Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
+      (placesDividing D.E ℓ ∪ placesAboveM D)) :
+    v ∉ (Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
+  intro h_mem
+  -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
+  have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
+    by_contra h_not
+    exact h_exc ⟨h_mem, h_not⟩
+  have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
+  have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
+    (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
+  obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
+  · exact (hQ v hv_mem).left hv_bad
+  · exact (hQ (star v) h_star_mem).left h_star_bad
+  · exact hU k hv_bad
+  · exact hU k (by rwa [hk])
+
+/-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `ϑ.Q` be auxiliary: its places have
+prime norm, neither they nor their conjugates are bad, and the conjugates are not in `ϑ.Q`. Let `U`
+be a family of places that are not bad. Suppose that neither `v` nor its conjugate is a chosen
+place. Suppose also that `v` lies above `ℓ` or in `placesAboveM D`, or that neither `v` nor its
+conjugate is in `ϑ.Q` or `range U`. Then `v` and its conjugate avoid `range U` and the places of
+`O`. -/
+lemma notMem_and_star_notMem_range_union_places {O : DescentPair D.E r n} {ϑ : D.Twist}
+    {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
+    (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) {K : Type} {U : K → FinPlace D.E}
+    (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
+    (h_exc : v ∉ ((ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
+      (placesDividing D.E ℓ ∪ placesAboveM D))
+    (h_chosen : v ∉ (range O.chosenPlace).conjClosure) :
+    v ∉ range U ∪ O.places ∧ star v ∉ range U ∪ O.places := by
+  have h_range : range O.twistPlace = ϑ.Q := by
+    rw [h_lift.toLevelPlaces_eq]
+    exact Subtype.range_coe
+  have h_places : O.places = range O.chosenPlace ∪ range O.twistPlace := Sum.elim_range ..
+  -- `ϑ.Q` and `range U` avoid the bad places, so `v` and its conjugate avoid both.
+  have h_off : v ∉ (ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure :=
+    notMem_conjClosure_union_of_notMem_diff hQ hU h_exc
+  simp only [h_places, h_range, mem_union, mem_preimage, not_or] at h_off h_chosen ⊢
+  exact ⟨⟨h_off.2.1, h_chosen.1, h_off.1.1⟩, h_off.2.2, h_chosen.2, h_off.1.2⟩
+
+variable [PadicIso ℓ]
 
 section
 
@@ -255,7 +304,6 @@ lemma chosenGroupOrder_nsmul_typeProjection_mem_ellIntegralForms {ϑ : D.Twist}
   -- `D.chosenGroupOrder` clears the denominator `Nat.card (O.ChosenGL r)` of the idempotent. Each
   -- remaining term is a natural number times an algebraic integer, a root of unity and a value of
   -- `y` at a point that is integral above `ℓ`.
-  intro x hx i
   obtain ⟨t, ht⟩ : Nat.card (O.ChosenGL r) ∣ D.chosenGroupOrder := by
     rw [h_lift.toLevelPlaces_eq]
     exact D.card_GL_dvd_chosenGroupOrder (h_lift.rank_le.left.trans D.nat_le_of_hasLogBound)
@@ -264,62 +312,17 @@ lemma chosenGroupOrder_nsmul_typeProjection_mem_ellIntegralForms {ϑ : D.Twist}
       ((isCentralProj_tupleIdem c).isChar_card_mul_coeff.isIntegral g)
   have h_root (g : O.ChosenGL r) : ‖ιℓ (∏ j, O.tamePart (O.chosenPlace j) (g j).val.det)‖ ≤ 1 :=
     (ιℓ.toRingHom.isOfFinOrder (O.isOfFinOrder_prod_tamePart_det g)).norm_eq_one.le
-  -- `val g` is the value at `x`, `i` of the translate of `y` by the components of `g`.
-  let val (g : stdLevel D.E n) : ℂ := ((stdSpace D.E n).formTranslation (O.columnCount, O.detExp)
-    (componentOn n O.places.toFinset g) y.toSmoothForm).val x i
-  have h_val (g : stdLevel D.E n) : ‖ιℓ (val g)‖ ≤ 1 :=
-    hy _ (mul_mem hx (stdLevel_le_localLevel (componentOn_mem_stdLevel g.property))) i
-  have h_sum : ιℓ ((D.chosenGroupOrder • (typeProjection O c y).toSmoothForm).val x i) =
-      ∑ g ∈ (tupleIdem r c).coeff.support,
-        t * (ιℓ (Nat.card (O.ChosenGL r) * (tupleIdem r c).coeff g) *
-          (ιℓ (∏ j : O.ChosenIndex, O.tamePart (O.chosenPlace j) (g j).val.det) *
-            ιℓ (val (liftResidue (firstBlockHom O.toLevelPlaces O.incl g))))) := by
-    simp only [ht, toSmoothForm_typeProjection, Sum.elim_range, toFinset_union, toFinset_range,
-      Finset.coe_union, Finset.coe_image, Finset.coe_univ, image_univ, SetLike.val_smul_of_tower,
-      AddSubmonoidClass.coe_finsetSum, formTranslation_apply_apply_coe,
-      Pi.smul_apply, Finset.sum_apply, rightRegular_apply_apply, smul_eq_mul, nsmul_eq_mul,
-      Nat.cast_mul, Finset.mul_sum, mul_assoc, mul_left_comm _ (t : ℂ), map_sum, map_mul,
-      map_natCast, map_prod, val]
-  rw [h_sum]
-  exact NormedField.valuation.integer.sum_mem fun g _ ↦
-    mul_mem (natCast_mem _ t) (mul_mem (h_coef g) (mul_mem (h_root g) (h_val _)))
-
-omit [DecidableEq n] [PadicIso ℓ] in
-/-- Let the labels `c` form a lift setting for `O` and `ϑ`. Let `ϑ.Q` be auxiliary: its places have
-prime norm, neither they nor their conjugates are bad, and the conjugates are not in `ϑ.Q`. Let `U`
-be a family of places that are not bad. Suppose that neither `v` nor its conjugate is a chosen
-place. Suppose also that `v` lies above `ℓ` or in `placesAboveM D`, or that neither `v` nor its
-conjugate is in `ϑ.Q` or `range U`. Then `v` and its conjugate avoid `range U` and the places of
-`O`. -/
-lemma notMem_and_star_notMem_range_union_places {ϑ : D.Twist}
-    {c : (i : O.ChosenIndex) → (ResField (O.chosenPlace i))[X]} (h_lift : IsLiftSetting O c ϑ)
-    (hQ : IsAuxiliary (badPlaces D ℓ) ϑ.Q) {K : Type} {U : K → FinPlace D.E}
-    (hU : ∀ k : K, U k ∉ badPlaces D ℓ) {v : FinPlace D.E}
-    (h_exc : v ∉ ((ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure) \
-      (placesDividing D.E ℓ ∪ placesAboveM D))
-    (h_chosen : v ∉ (range O.chosenPlace).conjClosure) :
-    v ∉ range U ∪ O.places ∧ star v ∉ range U ∪ O.places := by
-  have h_range : range O.twistPlace = ϑ.Q := by
-    rw [h_lift.toLevelPlaces_eq]
-    exact Subtype.range_coe
-  have h_places : O.places = range O.chosenPlace ∪ range O.twistPlace := Sum.elim_range ..
-  -- `ϑ.Q` and `range U` avoid the bad places, so `v` and its conjugate avoid both.
-  have h_off : v ∉ (ϑ.Q : Set (FinPlace D.E)).conjClosure ∪ (range U).conjClosure := by
-    intro h_mem
-    -- The places above `ℓ` or a level prime are bad, and they are stable under conjugation.
-    have h_above : v ∈ placesDividing D.E ℓ ∪ placesAboveM D := by
-      by_contra h_not
-      exact h_exc ⟨h_mem, h_not⟩
-    have hv_bad : v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ h_above
-    have h_star_bad : star v ∈ badPlaces D ℓ := placesDividing_union_subset_badPlaces D ℓ
-      (h_above.imp star_mem_placesDividing.2 star_mem_placesAboveM.2)
-    obtain (hv_mem | h_star_mem) | ⟨k, rfl⟩ | ⟨k, hk⟩ := h_mem
-    · exact (hQ v hv_mem).left hv_bad
-    · exact (hQ (star v) h_star_mem).left h_star_bad
-    · exact hU k hv_bad
-    · exact hU k (by rwa [hk])
-  simp only [h_places, h_range, mem_union, mem_preimage, not_or] at h_off h_chosen ⊢
-  exact ⟨⟨h_off.2.1, h_chosen.1, h_off.1.1⟩, h_off.2.2, h_chosen.2, h_off.1.2⟩
+  rw [ht, mul_nsmul]
+  apply nsmul_mem
+  rw [toSmoothForm_typeProjection, Finset.smul_sum]
+  apply Submodule.sum_mem
+  intro g _
+  rw [← Nat.cast_smul_eq_nsmul ℂ, smul_smul]
+  intro x hx i
+  simp only [SetLike.val_smul_of_tower, Pi.smul_apply, smul_eq_mul, map_mul] at h_coef ⊢
+  exact mul_mem (h_coef g) (mul_mem (h_root g)
+    (hy _ (mul_mem hx (stdLevel_le_localLevel (componentOn_mem_stdLevel
+      (liftResidue (firstBlockHom O.toLevelPlaces O.incl g)).property))) i))
 
 /-- The jumps of a normalised representation (`normalizedRep`) attached to a form of weight
 `(O.columnCount, O.detExp)`: the jumps of the weight minus the infinity type of the algebraic Hecke
@@ -581,7 +584,7 @@ theorem IsFormOfType.isRepOfType_normalizedRep {ϑ : D.Twist}
     simpa only [hf.tupleIdem_apply, ne_eq, Submodule.mk_eq_zero,
       ZeroMemClass.coe_eq_zero] using hf.isEigenform.left
   refine Selmer.isRepOfType_normalizedRep h_lift hf.isEigenform h_att
-    (fun v h_exc h_chosen ↦ ?_)
+    (fun v _ h_chosen ↦ ?_)
     (hasProductLabel_of_tupleIdem_apply_ne_zero h_lift
       translationAtPlaces_apply_of_mem_supportedOn h_ne)
   -- A place neither chosen nor exceptional avoids `S` and `O.places`, as does its conjugate.

@@ -268,13 +268,13 @@ lemma exists_zeroTerm_omega_eq_smul :
     trans (L ∘L V.ϱ (D.lAdelic *ᵥ 0)) (V.ϱ (k.adeleMatrix *ᵥ y) (V.ω k V.vacElem))
     · simp [omega_rho]
     · rw [h_law]
-      simp [↓hc, hc', smul_smul, ← slice_zero, omega_rho, mul_left_comm]
+      simp [↓hc, hc', smul_smul, ← slice_zero, omega_rho, mul_left_comm _ (c / c')]
   simpa [L, rep_apply_apply] using congrArg (V₀.ω g₀) (DFunLike.congr_fun hL f)
 
 omit [WeilData E] in
 /-- The push-forward of the volume under `x ↦ aᴴ x` is `|det a|⁻¹` times the volume: for continuous
 F on 𝔸^p, the integral of F(aᴴ x) is |det a|⁻¹ times the integral of F. -/
-lemma integral_comp_conjTranspose_mulVec (a : GL p (𝔸 E)) {F : (p → 𝔸 E) → ℝ} (hF : Continuous F) :
+lemma integral_comp_conjTranspose_mulVec {F : (p → 𝔸 E) → ℝ} (hF : Continuous F) :
     ∫ x : p → 𝔸 E, F (a.valᴴ *ᵥ x) = (ideleAbs a.det)⁻¹ * ∫ x : p → 𝔸 E, F x := by
   simpa [↓volume_map_mulVec_adele, star_eq_conjTranspose] using
     (integral_map (μ := volume) (φ := fun x ↦ (star a).val *ᵥ x) (by fun_prop)

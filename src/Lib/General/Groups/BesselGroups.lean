@@ -3,11 +3,11 @@ module
 public import Aesop.BuiltinRules
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Lib.General.Groups.CongruenceSubgroups
-import TauCeti.LinearAlgebra.Matrix.LDU
-import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 
 /-!
-# Block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
+# Block indices, block triangular groups, unipotent Bessel groups, Levi and parahoric subgroups
 
 This file treats matrix groups over a commutative ring `R`, with an involution where unitary groups
 are concerned. The space has the basis `e₁, …, e_ϱ`, then a middle block, then `e*₁, …, e*_ϱ`; the
@@ -15,9 +15,10 @@ index type is `New.SplitIndex ϱ μ`. The form `New.Shape.Form.splitGram T` cons
 planes and the middle Gram matrix `T`. In `New.Shape.BesselIndex` the middle block is `κ` and one
 more vector `z`.
 
-The file also defines the Kronecker product of a finite family of matrices and the character
-`New.wave` of `ℂ`.
+The file also defines the character `New.wave` of `ℂ`.
 
+* `New.BlockIndex` indexes an initial block followed by copies of a second block.
+  `New.blockNumber` gives the block containing an index.
 * `New.BesselIndex.level`, `New.Shape.besselFrame`, `New.Shape.Form.frameGram`: the levels of the
   basis vectors, the frame `(e₁, …, e_ϱ, z)`, and the products of the frame with its image under
   a matrix `γ`.
@@ -60,36 +61,48 @@ structure Shape where
 
 attribute [instance] Shape.fintypeIndex Shape.decEqIndex
 
-variable {R : Type*} [CommRing R] (𝔰 : Shape) {S : Type*} [Fintype S]
-  {a b c : S → Type} (A : ∀ s : S, Matrix (a s) (b s) R)
-  {R' : Type*} [CommRing R'] (φ : R →+* R')
+variable {R : Type*} [CommRing R] (𝔰 : Shape)
 
-/-! ### Tensor products of matrices and a character -/
-
-/-- The Kronecker product of a finite family of matrices A s: the entry at (β, α) is the product
-over s of the entries of A s at (β s, α s). -/
-def kroneckerPi : Matrix (∀ s : S, a s) (∀ s : S, b s) R := of fun β α ↦ ∏ s : S, A s (β s) (α s)
-
-/-- The Kronecker product of the products A s * B s is the product of the Kronecker product of the
-matrices A s and that of the matrices B s. -/
-lemma kroneckerPi_mul [DecidableEq S] [∀ s : S, Fintype (b s)]
-    (B : ∀ s : S, Matrix (b s) (c s) R) :
-    kroneckerPi (fun s : S ↦ A s * B s) = kroneckerPi A * kroneckerPi B := by
-  simp [kroneckerPi, ← ext_iff, Matrix.mul_apply, prod_univ_sum, prod_mul_distrib]
-
-@[simp]
-lemma kroneckerPi_one [∀ s : S, DecidableEq (a s)] :
-    kroneckerPi (fun s : S ↦ (1 : Matrix (a s) (a s) R)) = 1 := by
-  simp [kroneckerPi, ← ext_iff, prod_boole, funext_iff, Matrix.one_apply]
-
-lemma kroneckerPi_map : kroneckerPi (fun s : S ↦ (A s).map φ) = (kroneckerPi A).map φ := by
-  simp [kroneckerPi, ← ext_iff]
+/-! ### A character of the complex numbers -/
 
 /-- The function `c ↦ exp (c - conj c)`, a character of `ℂ` of absolute value `1`. -/
 def wave (c : ℂ) : ℂ := Complex.exp (c - starRingEnd ℂ c)
 
 @[simp]
 lemma norm_wave (c : ℂ) : ‖wave c‖ = 1 := by simp [wave, Complex.norm_exp]
+
+/-! ### Block index types -/
+
+section
+
+variable {S T : Type}
+
+/-- The disjoint union of S and j copies of T. -/
+@[instance_reducible]
+def BlockIndex (S T : Type) : ℕ → Type
+  | 0 => S
+  | j + 1 => BlockIndex S T j ⊕ T
+
+variable [Fintype S] [Fintype T]
+
+/-- The index type `BlockIndex S T j` is finite. -/
+instance instFintypeBlockIndex : ∀ j : ℕ, Fintype (BlockIndex S T j)
+  | 0 => ‹Fintype S›
+  | j + 1 => @instFintypeSum (BlockIndex S T j) T (instFintypeBlockIndex j) ‹Fintype T›
+
+/-- Equality in `BlockIndex S T j` is decidable if it is in `S` and `T`, by recursion on `j`. -/
+instance decEqBlockIndex [DecidableEq S] [DecidableEq T] :
+    ∀ j : ℕ, DecidableEq (BlockIndex S T j)
+  | 0 => ‹DecidableEq S›
+  | j + 1 => @instDecidableEqSum (BlockIndex S T j) T (decEqBlockIndex j) ‹DecidableEq T›
+
+/-- The number, from 0 to j, of the block containing an index: 0 on R and l on the l-th copy of
+T. -/
+def blockNumber {R T : Type} : ∀ j : ℕ, BlockIndex R T j → Fin (j + 1)
+  | 0 => 0
+  | j + 1 => castSucc ∘ blockNumber j ⊕ᵥ fun _ ↦ last (j + 1)
+
+end
 
 /-! ### The basis, its levels, the form and the frame -/
 
@@ -127,6 +140,10 @@ abbrev k : ℕ := Fintype.card 𝔰.κ
 /-- The rank r of the whole space: the number of elements of the basis index set
 `New.Shape.BesselIndex`. -/
 abbrev r : ℕ := Fintype.card 𝔰.BesselIndex
+
+/-- The rank r of the whole space counts the ϱ indices e_i, the k + 1 middle indices (those of X₀
+and z) and the ϱ indices e*_i. -/
+lemma r_eq : 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) := by simp
 
 end Shape
 
@@ -238,38 +255,26 @@ def blockHom (a : α) : parabolic (R := R) lev →* GL {i : n // lev i = a} R :=
   MonoidHom.toHomUnits
     { toFun g := g.val.val.toSquareBlock lev a
       map_one' := toBlock_one_self _
-      map_mul' g h := by
-        -- In `∑ x, g i x * h x j` with `i`, `j` of level `a`, a term with `x` of lower level has
-        -- `g i x = 0`, and a term with `x` of higher level has `h x j = 0`.
-        ext i j
-        refine sum_congr_set {x : n | lev x = a} _ _ (fun _ _ ↦ rfl) fun x hx ↦ ?_
-        grind [@g.property i x, @h.property x j, not_lt] }
+      map_mul' g h := Matrix.BlockTriangular.toSquareBlock_mul g.property h.property a }
 
-open scoped Classical in
+/-- If both matrices agree with the identity on the entries selected by `r`, so does
+their product with the inverse of the second matrix. -/
+theorem agreeWithOneOn_mul_inv {r : n → n → Prop}
+    (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) {x y : GL n R}
+    (hx : ∀ i j, r i j → x i j = (1 : Matrix n n R) i j)
+    (hy : ∀ i j, r i j → y i j = (1 : Matrix n n R) i j) :
+    ∀ i j, r i j → (x * y⁻¹ : GL n R) i j = (1 : Matrix n n R) i j :=
+  TauCeti.mem_agreeWithOneOn.mp <| (TauCeti.agreeWithOneOn r R h_split).mul_mem
+    (TauCeti.mem_agreeWithOneOn.mpr hx)
+    ((TauCeti.agreeWithOneOn r R h_split).inv_mem (TauCeti.mem_agreeWithOneOn.mpr hy))
+
 /-- Let r be a relation on the indices such that r i j implies r i k or r k j for every k. This is
 the group of invertible matrices over R that agree with the identity matrix at every entry (i, j)
 with r i j. -/
 def agreeWithOneOn (r : n → n → Prop) (R : Type*) [CommRing R]
     (h_split : ∀ i k j : n, r i j → r i k ∨ r k j) : Subgroup (GL n R) :=
-  Subgroup.ofDiv {u : GL n R | ∀ i j : n, r i j → u i j = (1 : Matrix n n R) i j} ⟨1, by simp⟩ <| by
-    -- Compare `(x * y⁻¹) i j` with `(y * y⁻¹) i j` term by term. If `r i k` then `x i k = y i k`;
-    -- otherwise `y⁻¹ k j = 0`, as `y` is block triangular for the level function that is `0` where
-    -- `r i ·` holds and `1` elsewhere.
-    intro x hx y hy i j hij
-    have hy_inv : y⁻¹ ∈ parabolic fun k : n ↦ if r i k then 0 else 1 := by
-      refine (parabolic _).inv_mem fun a b hab ↦ ?_
-      obtain ⟨hib, hia⟩ : r i b ∧ ¬ r i a := by grind
-      have hab_ne : a ≠ b := fun h_eq ↦ hia (by rwa [h_eq])
-      exact (hy a b ((h_split i a b hib).resolve_left hia)).trans (one_apply_ne hab_ne)
-    have h_term : ∀ k : n, x.val i k * y⁻¹.val k j = y.val i k * y⁻¹.val k j := fun k ↦ by
-      by_cases hik : r i k
-      · rw [hx i k hik, hy i k hik]
-      · have h_zero : y⁻¹.val k j = 0 := hy_inv (by simp [hik, hij])
-        rw [h_zero, mul_zero, mul_zero]
-    calc (x.val * y⁻¹.val) i j = ∑ k : n, y.val i k * y⁻¹.val k j :=
-          sum_congr rfl fun k _ ↦ h_term k
-      _ = (y.val * y⁻¹.val) i j := rfl
-      _ = (1 : Matrix n n R) i j := by rw [y.mul_inv]
+  Subgroup.ofDiv {g : GL n R | ∀ i j : n, r i j → g i j = (1 : Matrix n n R) i j}
+    ⟨1, by simp⟩ fun _ hx _ hy ↦ agreeWithOneOn_mul_inv h_split hx hy
 
 /-- The group of block upper triangular matrices all of whose diagonal blocks are the identity. -/
 abbrev unitriangular (R : Type*) [CommRing R] : Subgroup (GL n R) :=

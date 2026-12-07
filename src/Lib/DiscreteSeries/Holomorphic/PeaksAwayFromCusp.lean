@@ -6,8 +6,9 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Complex.Schwarz
-import Mathlib.NumberTheory.ModularForms.QExpansion
+import TauCeti.Analysis.Complex.UpperHalfPlane.Schwarz
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.TransvectionFactorization.Basic
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Lib.Weil.DualPair.HolomorphicData
 import Lib.Adelic.Unitary.RationalPoints
@@ -70,152 +71,6 @@ open NumberField Matrix Real Finset UpperHalfPlane Function Prod ComplexConjugat
 
 namespace New.Rows
 
-/-- An integer vector `u` with gap `1` for the signs `s` (`u i + 1 ≤ u j` whenever `s i = 1` and
-`s j = -1`) is separated by an integer `A`: its entries at the signs `+1` are less than `A`, those
-at the signs `-1` are at least `A`. -/
-lemma exists_int_separating {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
-    (hu : HasHolGap s u 1) :
-    ∃ A : ℤ, (∀ k : n, s k = 1 → u k + 1 ≤ A) ∧ ∀ k : n, s k = -1 → A ≤ u k := by
-  cases isEmpty_or_nonempty n
-  · exact ⟨0, fun k ↦ isEmptyElim k, fun k ↦ isEmptyElim k⟩
-  -- at a maximum `m` of `s * u`, take `u m + 1` if `s m = 1` and `u m` if `s m = -1`
-  obtain ⟨m, hm⟩ := Finite.exists_max fun k : n ↦ s k * u k
-  obtain h_sign | h_sign := Int.units_eq_one_or (s m)
-  · refine ⟨u m + 1, fun k hk ↦ ?_, fun k hk ↦ hu m k h_sign hk⟩
-    simpa [h_sign, hk] using hm k
-  · refine ⟨u m, fun k hk ↦ hu k m hk h_sign, fun k hk ↦ ?_⟩
-    simpa [h_sign, hk] using hm k
-
-/-- For an injective `o`, the sum of `x l` over `o l < o k + 1` is the sum over `o l < o k` plus
-`x k`. -/
-lemma sum_filter_lt_add_one {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
-    (o_inj : Injective o) (x : n → ℝ) (k : n) :
-    ∑ l : n with o l < o k + 1, x l = (∑ l : n with o l < o k, x l) + x k := by
-  simp [le_iff_eq_or_lt, o_inj.eq_iff, filter_or, filter_eq', add_comm]
-
-/-- If `v` is isotropic for `J = diag s`, then `M = 1 - t v v^* J` has the Gram matrix
-`Mᴴ J M = J - 2 re t J v v^* J`. -/
-lemma transvection_gram {n : Type} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {v : n → ℂ}
-    (t : ℂ) (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0) :
-    (1 - t • vecMulVec v (star v) * signMatrix s)ᴴ * signMatrix s *
-        (1 - t • vecMulVec v (star v) * signMatrix s) =
-      signMatrix s -
-        ((2 * t.re : ℝ) : ℂ) • (signMatrix s * vecMulVec v (star v) * signMatrix s) := by
-  -- expand the product; the term quadratic in `t` has the factor `v^* J v = 0`
-  simp [hv, t.re_eq_add_conj, vecMulVec_mul, sub_mul, star_vecMul, mul_sub,
-    mul_vecMulVec, vecMulVec_mulVec, ← dotProduct_mulVec, mul_div]
-  module
-
-/-- The real column scaling factor
-`exp (-((p (o k + 1)).log - (p (o k)).log) / 2) / p (o k)` built from the log-ratio of consecutive
-leading minors `p (o k + 1)` and `p (o k)` for `New.Rows.transvectionBorelInv`. -/
-private noncomputable def transvectionBorelScale {n : Type} (o : n → ℤ) (p : ℤ → ℝ)
-    (k : n) : ℝ :=
-  -- `L` is the logarithm of the ratio of consecutive minors.
-  let L : ℝ := (p (o k + 1)).log - (p (o k)).log
-  (-L / 2).exp / p (o k)
-
-/-- The entry `s l * conj (v l) * transvectionBorelScale o p l` at index `l` of the vector
-appearing in the strictly upper-triangular entries of `New.Rows.transvectionBorelInv`. -/
-private noncomputable def transvectionBorelVec {n : Type} (s : n → ℤˣ) (o : n → ℤ)
-    (v : n → ℂ) (p : ℤ → ℝ) (l : n) : ℂ :=
-  s l * conj (v l) * transvectionBorelScale o p l
-
-/-- The upper-triangular matrix for `o` built from signs `s`, vector `v`, real parameter `τ`, and
-leading-minor sequence `p`, whose inverse gives the Borel factor in
-`New.Rows.exists_unitary_mul_triangular_of_pos`. -/
-private noncomputable def transvectionBorelInv {n : Type} [DecidableEq n]
-    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) : Matrix n n ℂ :=
-  -- When `p (o l) ≠ 0`, the diagonal entry is `exp (-((p (o l + 1)).log - (p (o l)).log) / 2)`.
-  of fun k l ↦
-    if o k < o l then v k * τ * transvectionBorelVec s o v p l
-    else if k = l then transvectionBorelScale o p l * p (o l)
-    else 0
-
-/-- The matrix `New.Rows.transvectionBorelInv` is block-triangular for `o`. -/
-private lemma blockTriangular_transvectionBorelInv {n : Type} [DecidableEq n]
-    (s : n → ℤˣ) (o : n → ℤ) (v : n → ℂ) (τ : ℝ) (p : ℤ → ℝ) :
-    (transvectionBorelInv s o v τ p).BlockTriangular o := by
-  unfold transvectionBorelInv
-  grind [BlockTriangular, of_apply]
-
-/-- For an injective order `o`, `x k = conj (v k) * (s k * v k)`, positive `p` satisfying
-`p (o k + 1) = p (o k) - τ * x k`, and `o i ≤ o l`, the `(i, l)` entry of
-`cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β))` equals `signMatrix s i l`, where
-`c = transvectionBorelInv s o v τ p` and `β = transvectionBorelVec s o v p`. -/
-private lemma transvectionBorelInv_gram_apply_of_le {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {τ : ℝ} {x : n → ℝ} {p : ℤ → ℝ} {i l : n}
-    (o_inj : Injective o) (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
-    (p_succ : ∀ k : n, p (o k + 1) = p (o k) - τ * x k) (p_pos : ∀ a : ℤ, 0 < p a)
-    (hil : o i ≤ o l) :
-    let c : Matrix n n ℂ := transvectionBorelInv s o v τ p
-    let β : n → ℂ := transvectionBorelVec s o v p
-    (cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β))) i l = signMatrix s i l := by
-  intro c β
-  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v τ p
-  -- `cᴴ` and `c - τ v β` are lower triangular, so for `o i ≤ o l` only the term `l` of the
-  -- product can survive; it is `0` for `i ≠ l` and `s l` for `i = l`.
-  have right_apply (j : n) : (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) j l =
-      s j * (c j l - τ * (v j * β l)) := by
-    simp [signMatrix, vecMulVec_apply]
-  rw [Matrix.mul_apply, sum_eq_single l]
-  · rw [right_apply, conjTranspose_apply]
-    obtain rfl | hne := eq_or_ne i l
-    · let r : ℝ := transvectionBorelScale o p i
-      -- `L` is the logarithm of the ratio of consecutive minors, and the diagonal entry is
-      -- `c i i = exp (-L / 2)`.
-      have diag : r * p (o i) * r * (p (o i) - τ * x i) = 1 := by
-        simp [r, transvectionBorelScale, exp_sub, p_pos, ← p_succ, ne_of_gt, mul_div, ← exp_add,
-          exp_log, div_mul_eq_mul_div]
-      calc star (c i i) * (s i * (c i i - τ * (v i * β i)))
-          = (s i : ℂ) * (r * p (o i) * r * (p (o i) - τ * x i) : ℝ) := by
-            simp [c, transvectionBorelInv, β, transvectionBorelVec, r, hx]
-            ring
-        _ = signMatrix s i i := by simp [diag, signMatrix]
-    · simp [c_block (hil.lt_of_ne (o_inj.ne hne) : o i < o l), signMatrix, hne]
-  · intro j _ hj
-    obtain h_lt | h_gt := (o_inj.ne hj).lt_or_gt
-    · rw [right_apply]
-      simp [c, transvectionBorelInv, β, h_lt, mul_assoc, mul_left_comm]
-    · simp [c_block (hil.trans_lt h_gt : o i < o j)]
-  · simp
-
-/-- For an injective order `o`, isotropic `v` for `signMatrix s`, `x k = s k * |v k|²`, and
-positive leading minors `p a = 1 - 2 * t.re * ∑ (x l, o l < a)`, multiplying the transvection
-`1 - t • vecMulVec v (star v) * signMatrix s` on the right by
-`transvectionBorelInv s o v (2 * t.re) p` preserves the Gram matrix `signMatrix s`. -/
-private lemma transvection_mul_transvectionBorelInv_gram {n : Type} [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} {o : n → ℤ} {v : n → ℂ} {t : ℂ} {x : n → ℝ} {p : ℤ → ℝ}
-    (o_inj : Injective o) (hv : star v ⬝ᵥ signMatrix s *ᵥ v = 0)
-    (hx : ∀ k : n, (x k : ℂ) = conj (v k) * (s k * v k))
-    (hp : ∀ a : ℤ, p a = 1 - 2 * t.re * ∑ l : n with o l < a, x l) (p_pos : ∀ a : ℤ, 0 < p a) :
-    let M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-    let c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
-    (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s := by
-  let τ : ℝ := 2 * t.re
-  replace hp (a : ℤ) : p a = 1 - τ * ∑ l with o l < a, x l := hp a
-  have p_succ (k : n) : p (o k + 1) = p (o k) - τ * x k := by
-    rw [hp, hp, sum_filter_lt_add_one o_inj]
-    ring
-  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-  set c : Matrix n n ℂ := transvectionBorelInv s o v τ p
-  let β : n → ℂ := transvectionBorelVec s o v p
-  have row : star v ᵥ* (signMatrix s * c) = β := by
-    ext
-    simp [vecMul, dotProduct, signMatrix, c, transvectionBorelInv, β, transvectionBorelVec, hp,
-      ← mul_assoc, hx, mul_sub, sum_ite, ← sum_mul]
-    ring
-  have gram : (M * c)ᴴ * signMatrix s * (M * c) =
-      cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) := by
-    rw [show (M * c)ᴴ * signMatrix s * (M * c) = cᴴ * (Mᴴ * signMatrix s * M) * c by
-      simp [mul_assoc], transvection_gram t hv]
-    simp [τ, ← row, mul_sub, sub_mul, mul_assoc, vecMulVec_mul]
-  ext i l
-  wlog! hil : o i ≤ o l generalizing i l
-  · simpa [← conjTranspose_apply, mul_assoc] using congr_arg star (this l i hil.le)
-  rw [gram]
-  exact transvectionBorelInv_gram_apply_of_le o_inj hx p_succ p_pos hil
-
 /-- Completing squares. Let `o` be injective, `v` isotropic for `J = diag s`, put
 `x k = s k |v k|²`, and suppose that the numbers `p a = 1 - 2 re t ∑ (x l, o l < a)` are positive.
 Then `1 - t v v^* J = h b` with `h` in `USign s` (preserving `diag s`) and `b` invertible and
@@ -228,185 +83,27 @@ lemma exists_unitary_mul_triangular_of_pos {n : Type} [Fintype n] [DecidableEq n
     ∃ (h : USign s) (b : Matrix n n ℂ), IsBorelMatrix o b ∧
       1 - t • vecMulVec v (star v) * signMatrix s = h * b ∧
       ∀ k : n, b k k = Real.exp (((p (o k + 1)).log - (p (o k)).log) / 2) := by
-  -- The leading minors of `Mᴴ J M` are, up to sign, the numbers `p a`, and an explicit triangular
-  -- `c` makes `M * c` unitary; take `b = c⁻¹`.
-  set M : Matrix n n ℂ := 1 - t • vecMulVec v (star v) * signMatrix s
-  set c : Matrix n n ℂ := transvectionBorelInv s o v (2 * t.re) p
-  have c_block : c.BlockTriangular o := blockTriangular_transvectionBorelInv s o v (2 * t.re) p
-  have c_tri : IsBorelMatrix o c := by
-    refine ⟨c_block, ?_⟩
-    rw [c_block.det_eq_prod_diag o_inj]
-    simp [prod_ne_zero_iff, c, transvectionBorelInv, transvectionBorelScale, p_pos, ne_of_gt]
-  have unitary : (M * c)ᴴ * signMatrix s * (M * c) = signMatrix s :=
-    transvection_mul_transvectionBorelInv_gram o_inj hv hx hp p_pos
-  refine ⟨U.of IsHermitianInvolution.isUnit (M * c) unitary, c⁻¹, c_tri.inv, by simp [c_tri.2],
-    fun k ↦ ?_⟩
-  have c_diag : c k k = Real.exp (-((p (o k + 1)).log - (p (o k)).log) / 2) := by
-    simp [c, transvectionBorelInv, transvectionBorelScale, (p_pos _).ne']
-  rw [c_tri.inv_apply_diag o_inj, c_diag, ← Complex.ofReal_inv, ← Real.exp_neg, neg_div, neg_neg]
-
-/-- A zero-sum weighted sum bounded by `A - c` on the `+1` signs and `A` on the `-1` signs is at
-most `-c` times the sum of weights on the `+1` signs. -/
-private lemma sum_mul_le_of_split {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
-    {L : n → ℝ} {A c : ℝ} (sum_L : ∑ k : n, L k = 0)
-    (h_pos : ∀ k : n, s k = 1 → L k * u k ≤ L k * (A - c))
-    (h_neg : ∀ k : n, s k = -1 → L k * u k ≤ L k * A) :
-    ∑ k : n, L k * u k ≤ -(c * ∑ k : n with s k = 1, L k) := by
-  have term_le (k : n) : L k * u k ≤ L k * A - c * if s k = 1 then L k else 0 := by
-    obtain hk | hk := Int.units_eq_one_or (s k)
-    · simpa [hk, mul_sub, mul_comm c] using h_pos k hk
-    · simpa [hk] using h_neg k hk
-  refine (sum_le_sum fun k _ ↦ term_le k).trans_eq ?_
-  rw [sum_sub_distrib, ← sum_mul, sum_L, ← mul_sum, ← sum_filter, zero_mul, zero_sub]
-
-/-- If the real numbers `L k` sum to `0` and have the signs `s k`, and the integer vector `u` has
-gap `1` for `s`, then `∑ L k * u k` is at most minus the sum of `L k` over the signs `+1`. -/
-lemma sum_mul_le_of_sign_mul_nonneg {n : Type} [Fintype n] {s : n → ℤˣ}
-    {u : n → ℤ} {L : n → ℝ} (hu : HasHolGap s u 1) (sum_L : ∑ k : n, L k = 0)
-    (h_sign : ∀ k : n, 0 ≤ (s k : ℝ) * L k) :
-    ∑ k : n, L k * u k ≤ -∑ k : n with s k = 1, L k := by
-  obtain ⟨A, hA_pos, hA_neg⟩ := exists_int_separating hu
-  simpa using sum_mul_le_of_split (A := (A : ℝ)) (c := 1) sum_L
-    (fun k hk ↦ mul_le_mul_of_nonneg_left
-      (by linarith [show (u k : ℝ) + 1 ≤ A from mod_cast hA_pos k hk])
-      (by simpa [hk] using h_sign k))
-    (fun k hk ↦ mul_le_mul_of_nonpos_left
-      (mod_cast hA_neg k hk : (A : ℝ) ≤ u k)
-      (by simpa [hk] using h_sign k))
-
-/-- If the real numbers `L k` sum to `0` and have the signs `-s k`, and the entries of the integer
-vector `u` have absolute value at most `B`, then `∑ L k * u k` is at most `-2 B` times the sum of
-`L k` over the signs `+1`. -/
-lemma sum_mul_le_of_sign_mul_nonpos {n : Type} [Fintype n] {s : n → ℤˣ} {u : n → ℤ}
-    {L : n → ℝ} {B : ℝ} (hB : ∀ k : n, |(u k : ℝ)| ≤ B) (sum_L : ∑ k : n, L k = 0)
-    (h_sign : ∀ k : n, (s k : ℝ) * L k ≤ 0) :
-    ∑ k : n, L k * u k ≤ -(2 * B * ∑ k : n with s k = 1, L k) :=
-  sum_mul_le_of_split (A := B) (c := 2 * B) sum_L
-    (fun k hk ↦ mul_le_mul_of_nonpos_left
-      (by linarith [(abs_le.1 (hB k)).1])
-      (by simpa [hk] using h_sign k))
-    (fun k hk ↦ mul_le_mul_of_nonneg_left
-      (abs_le.1 (hB k)).2
-      (by simpa [hk] using h_sign k))
-
-/-- Let `o` put the signs `1` first and let `x` have total `0` and the signs `s`. If
-`τ ∑ |x l| < 1`, then `1 - τ ∑ (x l, o l < a)` is positive for every `a`. -/
-lemma one_sub_mul_sum_filter_pos {n : Type} [Fintype n] {s : n → ℤˣ}
-    {o : n → ℤ} {x : n → ℝ} {τ : ℝ} (ho : IsPosFirstOrder s o)
-    (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
-    (hτ : τ * ∑ k : n, |x k| < 1) (a : ℤ) : 0 < 1 - τ * ∑ l : n with o l < a, x l := by
-  obtain ⟨o_inj, o_lt⟩ := ho
-  -- the positive `x l` come first and the total is `0`, so the partial sums are nonnegative
-  have h_nonneg : 0 ≤ ∑ l with o l < a, x l := by
-    by_cases! h : ∀ l : n, o l < a → 0 ≤ x l
-    · exact sum_nonneg fun l hl ↦ h l (mem_filter.1 hl).2
-    · obtain ⟨k, hk, hk_neg⟩ := h
-      have h_outside (l : n) (hl : ¬o l < a) : x l ≤ 0 := by
-        obtain h_sign | h_sign := Int.units_eq_one_or (s l)
-        · have hk' : s k = -1 := (Int.units_eq_one_or _).resolve_left fun hk' ↦
-            hk_neg.not_ge (by simpa [hk'] using hx k)
-          exact absurd ((o_lt l k h_sign hk').trans hk) hl
-        · simpa [h_sign] using hx l
-      rw [← sum_x, sum_filter]
-      exact sum_le_sum (by grind)
-  have h_le : ∑ l with o l < a, x l ≤ ∑ l : n, |x l| :=
-    (sum_le_sum fun l _ ↦ le_abs_self _).trans (sum_le_univ_sum_of_nonneg fun l ↦ abs_nonneg _)
-  obtain hτ₀ | hτ₀ := le_total τ 0 <;> nlinarith
-
-/-- For an injective `o` and numbers `p a = 1 - τ ∑ (x l, o l < a)`, the sum of
-`log (p (o k + 1)) - log (p (o k))` over an initial segment `T` of the order `o` is
-`log (1 - τ ∑ (x k, k ∈ T))`. -/
-lemma sum_log_sub_log_eq {n : Type} [Fintype n] [DecidableEq n] {o : n → ℤ}
-    {x : n → ℝ} {τ : ℝ} {p : ℤ → ℝ} (o_inj : Injective o)
-    (hp : ∀ a : ℤ, p a = 1 - τ * ∑ l : n with o l < a, x l) (T : Finset n)
-    (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
-    ∑ k ∈ T, ((p (o k + 1)).log - (p (o k)).log) = Real.log (1 - τ * ∑ k ∈ T, x k) := by
-  induction T using Finset.induction_on_max_value o with
-  | empty => simp
-  | insert a S haS h_max ih =>
-    have h_below : univ.filter (o · < o a) = S := by grind
-    rw [sum_insert haS, sum_insert haS, ih (by grind), hp, hp, sum_filter_lt_add_one o_inj,
-      h_below, sub_add_cancel, add_comm (x a)]
-
-/-- If `c (b - a)` is nonnegative for positive `a` and `b`, then so is `c (log b - log a)`. -/
-lemma mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b)
-    (h_mul_sub : 0 ≤ c * (b - a)) : 0 ≤ c * (b.log - a.log) := by
-  obtain hc | rfl | hc := lt_trichotomy c 0
-  · exact mul_nonneg_of_nonpos_of_nonpos hc.le (sub_nonpos.2 (log_le_log hb (by nlinarith)))
-  · simp
-  · exact mul_nonneg hc.le (sub_nonneg.2 (log_le_log ha (by nlinarith)))
-
-/-- Let `u` have gap `1` for the signs `s` and size at most `B` with `2 ≤ B`, and let `L` sum to
-`0`, with its sum over the signs `1` equal to `log (y - η)` for `1 < y` and `0 < η ≤ 1 / 2`. If all
-`s k * L k` have the same sign, then `(∑ L k * u k) / 2 ≤ 2 B η - (log y) / 2`. -/
-private lemma sum_mul_le_of_sum_pos_eq_log {n : Type} [Fintype n]
-    {s : n → ℤˣ} {u : n → ℤ} {L : n → ℝ} {B η y : ℝ} (hu : HasHolGap s u 1)
-    (hB : ∀ i : n, |(u i : ℝ)| ≤ B) (hB₂ : 2 ≤ B) (sum_all : ∑ k : n, L k = 0)
-    (sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η))
-    (hy : 1 < y) (hη : 0 < η) (hη' : η ≤ 2⁻¹)
-    (h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0) :
-    (∑ k : n, L k * u k) / 2 ≤ 2 * (B * η) - Real.log y * 2⁻¹ := by
-  have log_le : Real.log y ≤ Real.log (y - η) + 2 * η := by
-    calc Real.log y ≤ Real.log ((y - η) * (2 * η + 1)) := log_le_log (by linarith) (by nlinarith)
-      _ = Real.log (y - η) + Real.log (2 * η + 1) := log_mul (by linarith) (by linarith)
-      _ ≤ _ := by linarith [log_le_sub_one_of_pos (show 0 < 2 * η + 1 by linarith)]
-  rcases h_sign with h_sign | h_sign
-  · nlinarith [sum_mul_le_of_sign_mul_nonneg hu sum_all h_sign, sum_pos]
-  · nlinarith [sum_mul_le_of_sign_mul_nonpos hB sum_all h_sign, sum_pos, log_pos hy]
-
-/-- Let `o` put the signs `1` first (`IsPosFirstOrder s o`), let `u` have gap `1` for `s` and
-entries of absolute value at most `B` with `2 ≤ B`, and let `x` sum to `0` with `0 ≤ s k * x k`.
-Suppose `1 - τ * ∑ (x l, o l < a)` is positive for every `a`, `y - η = 1 - (τ / 2) * ∑ |x k|` with
-`1 < y` and `0 < η ≤ 1 / 2`, and each diagonal entry `b k k` equals
-`exp ((log (1 - τ * ∑ (x l, o l < o k + 1)) - log (1 - τ * ∑ (x l, o l < o k))) / 2)`. Then
-`‖diagChar u b‖ ≤ exp (2 * B * η) / √y`. -/
-private lemma norm_diagChar_le_of_log_ratio {n : Type} [Fintype n] [DecidableEq n]
-    {s : n → ℤˣ} {o u : n → ℤ} {x : n → ℝ} {b : Matrix n n ℂ} {B η y τ : ℝ}
-    (ho : IsPosFirstOrder s o) (hu : HasHolGap s u 1) (hB : ∀ i : n, |(u i : ℝ)| ≤ B)
-    (hB₂ : 2 ≤ B) (hx : ∀ k : n, 0 ≤ (s k : ℝ) * x k) (sum_x : ∑ k : n, x k = 0)
-    (hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l : n with o l < a, x l)
-    (ht : y - η = 1 - τ / 2 * ∑ k : n, |x k|) (hy : 1 < y) (hη : 0 < η) (hη' : η ≤ 2⁻¹)
-    (b_diag : ∀ k : n, b k k = Real.exp (((1 - τ * ∑ l : n with o l < o k + 1, x l).log -
-      (1 - τ * ∑ l : n with o l < o k, x l).log) / 2)) :
-    ‖diagChar u b‖ ≤ Real.exp (2 * B * η) / √y := by
-  have o_inj : Injective o := ho.1
-  let p (a : ℤ) : ℝ := 1 - τ * ∑ l : n with o l < a, x l
-  -- `L k` is the logarithm of `p (o k + 1) / p (o k)`, and `b k k = exp (L k / 2)`.
-  let L (k : n) : ℝ := (p (o k + 1)).log - (p (o k)).log
-  replace b_diag (k : n) : b k k = Real.exp (L k / 2) := b_diag k
-  -- `L` telescopes over every initial segment of the order.
-  have telescope (T : Finset n) (hT : ∀ l ∉ T, ∀ k ∈ T, o k < o l) :
-      T.sum L = Real.log (1 - τ * T.sum x) := sum_log_sub_log_eq o_inj (fun _ ↦ rfl) T hT
-  have sum_all : ∑ k : n, L k = 0 := by simp [telescope, sum_x]
-  have sum_pos : ∑ k : n with s k = 1, L k = Real.log (y - η) := by
-    -- The positive `x k` make up half of `∑ |x k|`.
-    have abs_eq (k : n) : |x k| = 2 * (if s k = 1 then x k else 0) - x k := by
-      obtain hk | hk := Int.units_eq_one_or (s k)
-      · simp [hk, abs_of_nonneg (by simpa [hk] using hx k), two_mul]
-      · simp [hk, abs_of_nonpos (by simpa [hk] using hx k)]
-    have h_first (l : n) (hl : s l ≠ 1) (k : n) (hk : s k = 1) : o k < o l :=
-      ho.2 k l hk ((Int.units_eq_one_or (s l)).resolve_left hl)
-    rw [telescope _ (by simpa using h_first), ht]
-    simp only [abs_eq, sum_sub_distrib, ← mul_sum, ← sum_filter, sum_x]
-    ring_nf
-  -- `L k` has the sign of `-τ * s k`.
-  have h_diff (k : n) : (s k : ℝ) * (p (o k + 1) - p (o k)) = -τ * ((s k : ℝ) * x k) := by
-    simp only [p, sum_filter_lt_add_one o_inj]
-    ring
-  have h_sign : (∀ k, 0 ≤ (s k : ℝ) * L k) ∨ ∀ k, (s k : ℝ) * L k ≤ 0 := by
-    obtain hτ | hτ := le_total τ 0
-    · exact .inl fun k ↦
-        mul_log_sub_log_nonneg (hpos _) (hpos _) (by nlinarith [h_diff k, hx k])
-    · exact .inr fun k ↦ by
-        linarith [mul_log_sub_log_nonneg (c := -(s k : ℝ)) (hpos (o k)) (hpos (o k + 1))
-          (by nlinarith [h_diff k, hx k])]
-  calc ‖diagChar u b‖ = Real.exp ((∑ k : n, L k * u k) / 2) := by
-        simp [diagChar, b_diag, Complex.norm_exp, ← rpow_intCast, ← exp_mul, div_mul_eq_mul_div,
-          ← exp_sum, ← sum_div]
-    _ ≤ Real.exp (2 * (B * η) - Real.log y * 2⁻¹) :=
-      exp_le_exp.2 (sum_mul_le_of_sum_pos_eq_log hu hB hB₂ sum_all sum_pos hy hη hη' h_sign)
-    _ = _ := by
-      rw [exp_sub, sqrt_eq_rpow, rpow_def_of_pos (one_pos.trans hy), one_div, mul_assoc]
+  let d : n → ℝ := fun i ↦ s i
+  have hd (i : n) : d i ≠ 0 := Int.cast_ne_zero.mpr (Units.ne_zero (s i))
+  have hd_coe : (fun i ↦ (d i : ℂ)) = fun i ↦ (s i : ℂ) := by ext; simp [d]
+  have hx' (i : n) : x i = d i * ‖v i‖ ^ 2 := by
+    apply Complex.ofReal_injective
+    rw [hx, Complex.ofReal_mul, ← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
+    simp [d, mul_left_comm]
+  -- The weak cut at `o k` is the strict cut at the next integer.
+  have hp_le (k : n) :
+      0 < 1 - 2 * t.re * ∑ i : n with o i ≤ o k, d i * ‖v i‖ ^ 2 := by
+    simpa only [hp, Int.lt_add_one_iff, hx'] using p_pos (o k + 1)
+  obtain ⟨h, b, hb, hdet, heq, hdiag⟩ :=
+    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular hd o_inj
+      (by rwa [hd_coe]) hp_le
+  refine ⟨⟨h.val, by simpa only [hd_coe, USign, U, signMatrix] using h.property⟩,
+    b, ⟨hb, hdet⟩, ?_, ?_⟩
+  · have h_star : starRingEnd ℂ ∘ v = star v :=
+      funext fun i ↦ (congrFun Complex.star_def (v i)).symm
+    simpa [signMatrix, hd_coe, unitaryTransvection_def, h_star, vecMulVec_mul,
+      sub_eq_add_neg, smul_mul_assoc] using heq
+  · simpa only [hp, Int.lt_add_one_iff, hx'] using hdiag
 
 /-- Let `o` be injective and put the signs `1` of `J = diag s` first, let the weight `u` have gap
 `1` (`u i + 1 ≤ u j` whenever `s i = 1` and `s j = -1`) and size at most `B ≥ 2`, and let `v` be
@@ -425,25 +122,14 @@ lemma exists_unitary_mul_triangular {n : Type} [Fintype n] [DecidableEq n]
   -- Complete squares; then bound the product of the diagonal entries, raised to the weights.
   -- The leading minors of the Gram matrix, divided by those of `J`, move from `1` to `y - η`, the
   -- value at the last sign `+1`, and back to `1`.
-  have o_inj : Injective o := ho.1
-  let x (k : n) : ℝ := if s k = 1 then ‖v k‖ ^ 2 else -‖v k‖ ^ 2
-  have x_conj (k : n) : x k = conj (v k) * (s k * v k) := by
-    obtain hk | hk := Int.units_eq_one_or (s k) <;> simp [hk, x, RCLike.conj_mul]
-  have hx_nonneg (k : n) : 0 ≤ (s k : ℝ) * x k := by
-    obtain hk | hk := Int.units_eq_one_or (s k) <;> simp [hk, x]
-  have sum_x : ∑ k : n, x k = 0 := by
-    simpa [← Complex.ofReal_sum, ← x_conj, signMatrix, mulVec_diagonal, dotProduct] using hv
-  let τ : ℝ := 2 * t.re
-  -- Here `|x k| = ‖v k‖ ^ 2`, so `∑ |x k|` is `|v|²`.
-  have h_total : y - η = 1 - τ / 2 * ∑ k : n, |x k| := by
-    simp only [x, τ, apply_ite abs, abs_neg, abs_pow, abs_norm, ite_self]
-    linarith
-  have hpos : ∀ a : ℤ, 0 < 1 - τ * ∑ l with o l < a, x l :=
-    one_sub_mul_sum_filter_pos ho hx_nonneg sum_x (by linarith)
-  obtain ⟨h, b, b_tri, h_eq, b_diag⟩ :=
-    exists_unitary_mul_triangular_of_pos o_inj hv x_conj (fun _ ↦ rfl) hpos
-  exact ⟨h, b, b_tri, h_eq,
-    norm_diagChar_le_of_log_ratio ho hu hB hB₂ hx_nonneg sum_x hpos h_total hy hη hη' b_diag⟩
+  obtain ⟨h, b, hb_tri, hb_det, h_eq, h_norm⟩ :=
+    TauCeti.exists_unitaryTransvection_eq_unitaryGroupOf_mul_blockTriangular_norm_prod_zpow_le
+      ho.1 ho.2 (fun i j hi hj ↦ by simpa using hu i j hi hj) hB (by linarith) hv ht hy.le hη.le hη'
+  refine ⟨h, b, ⟨hb_tri, hb_det⟩, ?_, h_norm⟩
+  have h_star : starRingEnd ℂ ∘ v = star v :=
+    funext fun i ↦ (congrFun Complex.star_def (v i)).symm
+  simpa [signMatrix, unitaryTransvection_def, h_star, vecMulVec_mul, sub_eq_add_neg,
+    smul_mul_assoc] using h_eq
 
 /-- Two transvections `1 - a y y^* J`, `1 - c y y^* J` along one vector `y` isotropic for
 `J = diag s` (`signMatrix s`) multiply by adding their parameters. -/
@@ -479,23 +165,8 @@ lemma norm_I_le_of_periodic {f : ℍ → ℂ} {M : ℝ} (f_per : Periodic (f ∘
     (f_hol : MDifferentiable (modelWithCornersSelf ℂ ℂ) (modelWithCornersSelf ℂ ℂ) f)
     (f_zero : IsZeroAtImInfty f) (f_bdd : ∀ z : ℍ, ‖f z‖ ≤ M) :
     ‖f UpperHalfPlane.I‖ ≤ M * Real.exp (-(2 * π)) := by
-  -- in the variable `q = exp (2 π i z)`, `f` maps the unit disc into the disc of radius `M`
-  have maps : Set.MapsTo (cuspFunction 1 f) (Metric.ball 0 1)
-      (Metric.closedBall (cuspFunction 1 f 0) M) := by
-    intro q _
-    obtain hq | rfl : q ≠ 0 ∨ q = 0 := ne_or_eq q 0
-    · rw [f_zero.cuspFunction_apply_zero one_pos, mem_closedBall_zero_iff, cuspFunction,
-        Periodic.cuspFunction_eq_of_ne_zero _ _ hq]
-      exact f_bdd _
-    · exact Metric.mem_closedBall_self ((norm_nonneg _).trans (f_bdd .I))
-  -- the point `z = i` corresponds to `q = exp (-2 π)`
-  have h_dist : dist (cuspFunction 1 f (Periodic.qParam 1 UpperHalfPlane.I)) (cuspFunction 1 f 0) ≤
-      M / 1 * dist (Periodic.qParam 1 UpperHalfPlane.I) 0 :=
-    Complex.dist_le_div_mul_dist_of_mapsTo_ball
-      (differentiableOn_cuspFunction_ball one_pos f_per f_hol f_zero.boundedAtFilter) maps
-      (by simpa [-coe_I] using norm_qParam_lt_one 1 .I)
-  rw [eq_cuspFunction _ one_ne_zero f_per, f_zero.cuspFunction_apply_zero one_pos] at h_dist
-  simpa [Periodic.norm_qParam] using h_dist
+  simpa using TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (c := 0) one_pos f_per f_hol
+    f_zero (by simpa using f_bdd) UpperHalfPlane.I
 
 /-- A peak of a bounded function is a point where its modulus exceeds half of its supremum. -/
 structure IsPeak {X : Type} (F : X → ℂ) (x : X) : Prop where
@@ -523,13 +194,8 @@ end IsPeak
 /-- A nonzero bounded function has a peak. -/
 lemma exists_isPeak {X : Type} {F : X → ℂ} {C : ℝ} (hF : ∀ x : X, ‖F x‖ ≤ C)
     (hF₀ : F ≠ 0) : ∃ x : X, IsPeak F x := by
-  have bdd : BddAbove (Set.range fun y : X ↦ ‖F y‖) := ⟨C, Set.forall_mem_range.2 hF⟩
-  obtain ⟨y, hy⟩ := ne_iff.1 hF₀
-  have sup_pos : 0 < ⨆ y : X, ‖F y‖ := (norm_pos_iff.2 hy).trans_le (le_ciSup bdd y)
-  have : Nonempty X := ⟨y⟩
-  obtain ⟨x, hx⟩ : ∃ x : X, (⨆ y : X, ‖F y‖) / 2 < ‖F x‖ :=
-    exists_lt_of_lt_ciSup (half_lt_self sup_pos)
-  exact ⟨x, bdd, hx⟩
+  obtain ⟨x, hx⟩ := TauCeti.exists_isPeak ⟨C, Set.forall_mem_range.2 hF⟩ hF₀
+  exact ⟨x, hx.bddAbove, hx.half_lt⟩
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n → ℤˣ}
 
@@ -538,7 +204,7 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n] {s : n �
 lemma exists_isPeak_of_mem_rapidOfLevel {V : Space E n s} {a : 𝓞 E} {F : G E s → ℂ}
     (hF : F ∈ rapidOfLevel V a) (hF₀ : F ≠ 0) : ∃ g : G E s, IsPeak F g := by
   obtain ⟨h_rapid, _⟩ := Submodule.mem_inf.1 hF
-  obtain ⟨C, hC⟩ := h_rapid.2.bounded
+  obtain ⟨_, hC⟩ := h_rapid.2.bounded
   exact exists_isPeak hC hF₀
 
 /-- For positive `η i`, the product of `c i / √(1 + im z * η i)` over a nonempty finite type tends
@@ -596,6 +262,21 @@ private lemma periodic_and_mdifferentiable_transvection {u : InfinitePlace E →
     exact (φ_analytic.differentiableAt.comp _ (by fun_prop)).comp_mdifferentiableAt
       z.mdifferentiable_coe
 
+/-- If `f : ℍ → ℂ` satisfies `‖f z‖ ≤ C * ∏ w, exp (2 A η w) / √(1 + z.im * η w)` with
+`0 < C`, `0 < η w` for every infinite place `w`, and `A * ∑ w, η w ≤ 1`, then `‖f z‖ ≤ C * exp 2`
+for all `z : ℍ` and `f` vanishes at `i∞` (`IsZeroAtImInfty`). -/
+private lemma bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le {f : ℍ → ℂ} {A C : ℝ}
+    {η : InfinitePlace E → ℝ} (C_pos : 0 < C) (η_pos : ∀ w : InfinitePlace E, 0 < η w)
+    (η_sum : A * ∑ w : InfinitePlace E, η w ≤ 1)
+    (f_le : ∀ z : ℍ, ‖f z‖ ≤ C * ∏ w : InfinitePlace E, (2 * A * η w).exp / √(1 + z.im * η w)) :
+    (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f := by
+  -- the product is at most `exp (2 A ∑ η) ≤ e ^ 2`, and tends to `0` as `im z → ∞`
+  refine ⟨fun z ↦ ?_, ?_⟩
+  · grw [f_le, ← mul_pos z.im_pos (η_pos _)]
+    simpa [C_pos, mul_assoc, ← exp_sum, ← mul_sum] using η_sum
+  · refine squeeze_zero_norm f_le ?_
+    simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
+
 /-- The analytic part of `IsPeak.le_firstMinimum`. Let the order `o` put the signs `+1` first. Let
 `F` on the real group `GInf E s` be holomorphic of a weight `u` for `o` (`IsHolOfWeight`: `F` times
 the weight-`u` character of invertible `o`-triangular `b` extends analytically to products `h b`).
@@ -652,13 +333,8 @@ lemma norm_le_of_transvection_invariant {o : n → ℤ} {u : InfinitePlace E →
     rw [f_eq, norm_mul, norm_prod, mul_comm]
     gcongr with w
     exacts [le_sup _, b_le z w]
-  -- the product is at most `exp (2 A ∑ η) ≤ e ^ 2`, and tends to `0` as `im z → ∞`
-  have f_bdd (z : ℍ) : ‖f z‖ ≤ C * exp 2 := by
-    grw [f_le, ← mul_pos z.im_pos (η_pos _)]
-    simpa [C_pos, mul_assoc, ← exp_sum, ← mul_sum] using η_sum
-  have f_zero : IsZeroAtImInfty f := by
-    refine squeeze_zero_norm f_le ?_
-    simpa using (tendsto_prod_div_sqrt_atImInfty (fun w ↦ (2 * A * η w).exp) η_pos).const_mul C
+  obtain ⟨f_bdd, f_zero⟩ : (∀ z : ℍ, ‖f z‖ ≤ C * exp 2) ∧ IsZeroAtImInfty f :=
+    bounded_and_isZeroAtImInfty_of_prod_div_sqrt_le C_pos η_pos η_sum f_le
   -- periodicity and holomorphy along the complexified transvection
   obtain ⟨f_per, f_hol⟩ :=
     periodic_and_mdifferentiable_transvection iso t_eq t_fix h b x_eq
@@ -727,36 +403,35 @@ private lemma exists_transvection_of_isotropic {V : Space E n s} {g : G E s} {y 
   simp [← ext_iff, m, stdForm, signMatrix, Matrix.one_apply, apply_ite, ite_apply,
     ← adeleMatrix_fst, vecMulVec_apply]
 
-end New.Rows
-
-/-- Peaks of a holomorphic form lie away from the cusp. The order `o` puts the signs `+1` first. Let
-`F` on the adelic unitary group `G E s` be left invariant under the rational points `V.Γ` of the
-space `V`. Let it be holomorphic at every translate (`IsAdelicHol`) of a weight `u` with gap `1`
-(`u w i + 1 ≤ u w j` when `s i = 1`, `s j = -1`) and entries in `[-A, A]`, `A ≥ 2`. Let it be right
-invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (0, A']` for the
-embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
-exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
-`(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
-nonzero vector of `baseLattice`, cut off at `1`. -/
-theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
-    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
-    {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)
-    {p : 𝓞 E} (ho : IsPosFirstOrder s o)
-    (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
-    (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A) (hA' : 1 ≤ A')
-    (hp : star p = -p) (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
+/-- For a CM field `E`, finite index type `n`, signs `s : n → ℤˣ`, hermitian space
+`V : Space E n s`, and `g : G E s`, a short nonzero vector `y` of `(V.move g).baseLattice` yields
+a real transvection fixing `h ↦ F (g * (h, 1))` when `F : G E s → ℂ` is left invariant under the
+rational points `V.Γ` and right invariant under `principalLevel n p`. Specifically, if `A` is
+positive, `(√(A * A'))⁻¹ ≤ 1`, `p : 𝓞 E` satisfies `star p = -p` and
+`(Φ w p.val).im ∈ (0, A']` for the embedding `Φ w` at every infinite place `w` of `E`, and
+`‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹`, then there exist `t : GInf E s`, purely imaginary
+scalars `a : InfinitePlace E → ℂ`, and vectors `v : InfinitePlace E → n → ℂ` isotropic for
+`signMatrix s` such that `0 < (a w).im * ∑ i, ‖v w i‖ ^ 2` at each `w`,
+`A * ∑ w, (a w).im * ∑ i, ‖v w i‖ ^ 2 ≤ 1`, each `t w` equals
+`1 - a w • vecMulVec (v w) (star (v w)) * signMatrix s`, and `F (g * (t * h, 1)) = F (g * (h, 1))`
+for all `h : GInf E s`. -/
+private lemma exists_transvection_of_short_baseLattice {V : Space E n s} {F : G E s → ℂ}
+    {g : G E s} {A A' : ℝ} {p : 𝓞 E} {y : n → E} (hA : 0 < A)
+    (le_one : (√(A * A'))⁻¹ ≤ 1) (hp : star p = -p)
+    (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
     (h_rat : ∀ γ ∈ V.Γ, ∀ x : G E s, F (γ * x) = F x)
     (h_level : ∀ k ∈ principalLevel n p, ∀ x : G E s, F (x * (1, k)) = F x)
-    (h_hol : IsAdelicHol o u F) : (√(A * A'))⁻¹ ≤ (V.move g).firstMinimum := by
-  -- If the first minimum at `g` is small, a short lattice vector is isotropic, and the transvection
-  -- along it fixes `F (g ·)`. The Schwarz lemma then makes `F g` too small for a peak.
-  let C : ℝ := ⨆ x, ‖F x‖
-  have le_sup (x : G E s) : ‖F x‖ ≤ C := le_ciSup hg.bddAbove x
-  have C_pos : 0 < C := (norm_pos_iff.2 hg.ne_zero).trans_le (le_sup g)
-  have le_one : (√(A * A'))⁻¹ ≤ 1 :=
-    inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
-  refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
-  by_contra! short
+    (hy : y ∈ (V.move g).baseLattice) (hy₀ : y ≠ 0)
+    (short : ‖(V.move g).archCoords y‖ < (√(A * A'))⁻¹) :
+    ∃ (t : GInf E s) (a : InfinitePlace E → ℂ) (v : InfinitePlace E → n → ℂ),
+      (∀ w : InfinitePlace E, (a w).re = 0) ∧
+      (∀ w : InfinitePlace E, star (v w) ⬝ᵥ signMatrix s *ᵥ v w = 0) ∧
+      (∀ w : InfinitePlace E, 0 < (a w).im * ∑ i : n, ‖v w i‖ ^ 2) ∧
+      A * ∑ w : InfinitePlace E, (a w).im * ∑ i : n, ‖v w i‖ ^ 2 ≤ 1 ∧
+      (∀ w : InfinitePlace E,
+        ((t w : USign s) : Matrix n n ℂ) =
+          1 - a w • vecMulVec (v w) (star (v w)) * signMatrix s) ∧
+      ∀ h : GInf E s, F (g * (t * h, 1)) = F (g * (h, 1)) := by
   -- a lattice vector `y` of length less than `1` is isotropic; `Y` are its coordinates at `g`
   set Y : n → 𝔸 E := (V.move g).vecAtPoint y
   have iso : star Y ⬝ᵥ stdForm E s *ᵥ Y = 0 := by
@@ -783,11 +458,49 @@ theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Finty
     simpa [ne_iff, (hp_im w).1, sq_pos_iff, sum_pos_iff_of_nonneg]
       using eq_zero_of_vecAtPoint_fst_eq_zero.mt hy₀
   have size_sum : A * ∑ w, (Φ w p.val).im * ∑ i, ‖(Y i).1 w‖ ^ 2 ≤ 1 := by
+    let w : InfinitePlace E := Classical.choice inferInstance
+    have hA' : 0 < A' := (hp_im w).1.trans_le (hp_im w).2
     grw [(hp_im _).2, ← mul_sum, short]
     simp [field]
+  exact ⟨t.1, fun w ↦ Φ w p.val, fun w i ↦ (Y i).1 w,
+    re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩
+
+end New.Rows
+
+/-- Peaks of a holomorphic form lie away from the cusp. The order `o` puts the signs `+1` first. Let
+`F` on the adelic unitary group `G E s` be left invariant under the rational points `V.Γ` of the
+space `V`. Let it be holomorphic at every translate (`IsAdelicHol`) of a weight `u` with gap `1`
+(`u w i + 1 ≤ u w j` when `s i = 1`, `s j = -1`) and entries in `[-A, A]`, `A ≥ 2`. Let it be right
+invariant under the principal level `p`, where `p = -p̄` and `im (Φ w p) ∈ (0, A']` for the
+embedding `Φ w` at each infinite place `w`, `A' ≥ 1`. Then at a peak `g` of `F` (where `|F g|`
+exceeds half the supremum of `|F|`), the first minimum of the moved space `V.move g` is at least
+`(A A')^(-1/2)`. This first minimum is the length, in the norm of `archCoords`, of the shortest
+nonzero vector of `baseLattice`, cut off at `1`. -/
+theorem New.Rows.IsPeak.le_firstMinimum {E n : Type} [Field E] [CMType E] [Fintype n]
+    [DecidableEq n] {s : n → ℤˣ} {V : Space E n s} {o : n → ℤ}
+    {u : InfinitePlace E → n → ℤ} {F : G E s → ℂ} {g : G E s} (hg : IsPeak F g) (A A' : ℝ)
+    {p : 𝓞 E} (ho : IsPosFirstOrder s o)
+    (h_gap : ∀ w : InfinitePlace E, HasHolGap s (u w) 1)
+    (h_wt : ∀ (w : InfinitePlace E) (i : n), |(u w i : ℝ)| ≤ A) (hA : 2 ≤ A) (hA' : 1 ≤ A')
+    (hp : star p = -p) (hp_im : ∀ w : InfinitePlace E, (Φ w p.val).im ∈ Set.Ioc 0 A')
+    (h_rat : ∀ γ ∈ V.Γ, ∀ x : G E s, F (γ * x) = F x)
+    (h_level : ∀ k ∈ principalLevel n p, ∀ x : G E s, F (x * (1, k)) = F x)
+    (h_hol : IsAdelicHol o u F) : (√(A * A'))⁻¹ ≤ (V.move g).firstMinimum := by
+  -- If the first minimum at `g` is small, `exists_transvection_of_short_baseLattice` gives a
+  -- transvection fixing `F (g ·)`. The Schwarz lemma then makes `F g` too small for a peak.
+  let C : ℝ := ⨆ x, ‖F x‖
+  have le_sup (x : G E s) : ‖F x‖ ≤ C := le_ciSup hg.bddAbove x
+  have C_pos : 0 < C := (norm_pos_iff.2 hg.ne_zero).trans_le (le_sup g)
+  have le_one : (√(A * A'))⁻¹ ≤ 1 :=
+    inv_le_one_of_one_le₀ (Real.one_le_sqrt.2 (by nlinarith))
+  refine le_firstMinimum_iff.2 ⟨le_one, fun y hy hy₀ ↦ ?_⟩
+  by_contra! short
+  obtain ⟨_, _, _, re_eq, iso_inf, size_pos, size_sum, t_eq, t_fix⟩ :=
+    exists_transvection_of_short_baseLattice (by linarith) le_one hp hp_im h_rat
+      h_level hy hy₀ short
   have schwarz : ‖F g‖ ≤ C * exp (2 + -(2 * π)) := by
     simpa [Prod.mk_one_one] using norm_le_of_transvection_invariant ho h_gap h_wt hA (h_hol g)
-      (fun h ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
+      (fun _ ↦ le_sup _) C_pos re_eq iso_inf size_pos size_sum t_eq t_fix
   -- so `C / 2 < ‖F g‖ ≤ C * exp (2 - 2 π) ≤ C / e < C / 2`
   nlinarith [hg.half_lt,
     exp_neg_one_lt_half.trans_le' (show exp (2 + -(2 * π)) ≤ exp (-1) by bound [two_le_pi])]

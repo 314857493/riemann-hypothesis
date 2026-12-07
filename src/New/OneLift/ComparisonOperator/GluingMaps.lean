@@ -169,7 +169,7 @@ lemma hasColumnsBelow_colsPlus :
 least the rank of `V°` and below the rank of `V_j`. -/
 lemma hasColumnsBelow_colsMinus :
     HasColumnsBelow (D.RowIndex ⊕ Fin D.t) D.SecondFactorIndex (D.descentPair ϑ j).colsMinus := by
-  refine hasColumnsBelow_of_eq_zero ?_ fun τ h h_le ↦ ?_
+  refine hasColumnsBelow_of_eq_zero ?_ fun _ h h_le ↦ ?_
   · simp only [Fintype.card_sum, Fintype.card_fin]
     omega
   · -- as `r ≤ h`, both entries of the row parameter in the formula are the entry `0`
@@ -570,7 +570,7 @@ lemma glue_mem_integralForms {l : ℕ} [Fact l.Prime] (φ : PadicPlace l)
   -- All stabilisers are trivial, so `glue ζ` is `M ^ l₁` times a plain sum of forms supported on
   -- one class, and it is enough to bound the gauge of each term.
   simp_rw [glue_apply, classSum, finsum_eq_sum_of_fintype, smul_sum]
-  refine sum_mem fun b _ ↦ sum_mem fun h _ g ↦ ?_
+  refine sum_mem fun b _ ↦ sum_mem fun h _ _ ↦ ?_
   simp only [classAut_gluingLevel_eq_bot j ϑ b.1.1, Subgroup.card_bot, Nat.cast_one, inv_one,
     one_smul]
   have h_M_mem : ↑D.M ∈ ((D.descentPair ϑ j).levelModulus 1 false).ideal :=
@@ -656,9 +656,10 @@ lemma card_stdClasses_le_exp_of_le {n : Type} [Fintype n] [DecidableEq n] {K : S
 /-- At the trivial twist the level `J_Λ` (`gluingLevel`) of a choice, whose matrix `Λ` is its
 first component, contains `J (ϖ²)`. -/
 lemma principalLevel_le_gluingLevel (i : ChoiceIndex j) :
-    principalLevel (FirstFactorIndex j) (D.piM ^ 2) ≤ gluingLevel j 1 i.1 := by
-  -- At the trivial twist the modulus of the level unfolds to `ϖ²`.
-  exact Modulus.principalLevel_le_levelOfSubgroup (D.ideal_untwistedModulus_eq_span.ge (by simp))
+    principalLevel (FirstFactorIndex j) (D.piM ^ 2) ≤ gluingLevel j 1 i.1 :=
+  -- At the trivial twist the modulus of the level has empty twist part, so its ideal is `(ϖ²)`.
+  Modulus.principalLevel_le_levelOfSubgroup
+    (((mul_one _).trans D.ideal_untwistedModulus_eq_span).ge (Ideal.subset_span rfl))
 
 /-- The bound `(M ^ l₁)² · exp b · (n · exp b · G)² ≤ exp (f m b log² b)`. Here `M = D.M` is the
 principal level, `l₁ = DividedSplitting.denominatorExponent` the exponent of `M` in the denominator
@@ -1022,7 +1023,7 @@ the Hecke polynomial operator and are orthogonal to the lifts. -/
 theorem isOrthogonalToFalseLifts_glue_periodLift (y : D.goodForms (D.spaceW j)) :
     IsOrthogonalToFalseLifts (D.descentPair ϑ j) D.e₀ (D.goodLift ϑ j).rangeᗮ
       (glue j ϑ (periodLift j y)) := by
-  intro w hw hS φ hφ
+  intro w _ _ φ hφ
   -- `⟨φ, glue Θ° y⟩ = ⟨glue* φ, Θ° y⟩` is an integral against the products of the period of `φ`
   -- with the kernels `θ° (g, ·)`, and these vanish.
   rw [← adjoint_inner_left, inner_periodLift]

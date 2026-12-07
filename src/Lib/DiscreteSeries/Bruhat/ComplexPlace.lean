@@ -120,9 +120,12 @@ instance complexPlace : Place ℂ := by
       ← ofReal_norm, abs_of_pos pi_pos, neg_add_eq_sub, integral_const_mul, wave, norm_exp]
     grind
 
+section
+variable (𝔰 : Shape)
+
 /-- For the fixed index k₀ of κ (`𝔰.k₀`), the basis of V_ϱ = X₀ ⊕ ℂz made of the hyperbolic pair
 (1+i)/2·(x_{k₀} ± z) and the orthonormal vectors x_i, i ≠ k₀. -/
-def complexBasis (𝔰 : Shape) : HyperbolicBasis {i // i ≠ 𝔰.k₀} (𝔰.middleGram (1 : ℂ)) 0 :=
+def complexBasis : HyperbolicBasis {i // i ≠ 𝔰.k₀} (𝔰.middleGram (1 : ℂ)) 0 :=
   { basisMatrix :=
       of fun i ↦
         (fun a ↦
@@ -193,7 +196,7 @@ lemma lintegral_sphereDensity_affine {k : ℕ} (hk : 1 < k) (a : ℝ) (F : ℝ �
 /-- The boost in the plane of k₀ and z with parameter a, for 1 ≤ |a|. With s = √(|a|² - 1) it acts
 on that plane by the matrix with rows (conj a, s) and (-s, -a), and it fixes the other basis
 vectors. -/
-def cellBoost (𝔰 : Shape) (a : ℂ) (ha : 1 ≤ ‖a‖) : 𝔰.G₁ :=
+def cellBoost (a : ℂ) (ha : 1 ≤ ‖a‖) : 𝔰.G₁ :=
   let s : 𝔰.κ → ℂ := √(‖a‖ ^ 2 - 1) • Pi.single 𝔰.k₀ 1
   let boost : Matrix (𝔰.κ ⊕ Unit) (𝔰.κ ⊕ Unit) ℂ :=
     fromBlocks (diagonal (update 1 𝔰.k₀ (conj a))) (replicateCol Unit s) (-replicateRow Unit s)
@@ -206,7 +209,7 @@ def cellBoost (𝔰 : Shape) (a : ℂ) (ha : 1 ≤ ‖a‖) : 𝔰.G₁ :=
 
 /-- The boost depends continuously on its parameter. -/
 @[fun_prop]
-lemma continuous_cellBoost (𝔰 : Shape) {X : Type*} [TopologicalSpace X] {a : X → ℂ}
+lemma continuous_cellBoost {X : Type*} [TopologicalSpace X] {a : X → ℂ}
     (ha : Continuous a) (ha_norm : ∀ x : X, 1 ≤ ‖a x‖) :
     Continuous fun x : X ↦ cellBoost 𝔰 (a x) (ha_norm x) := by
   refine continuous_U_iff_matrix.2 ?_
@@ -221,17 +224,18 @@ lemma one_le_norm_div_min {a : ℂ} (ha : a ≠ 0) : 1 ≤ ‖a / (min 1 ‖a‖
 /-- The chart of the big cell of floor l. On the top floor and for c ≠ 0 it is the boost at
 c / min(1, |c|), which is c if 1 ≤ |c| and c / |c| otherwise. In all other cases it is
 `floorWeyl l c`. -/
-def cellChart (𝔰 : Shape) (l : ℕ) (c : ℂ) : 𝔰.G₁ :=
+def cellChart (l : ℕ) (c : ℂ) : 𝔰.G₁ :=
   if h : l = 𝔰.ϱ ∧ c ≠ 0 then cellBoost 𝔰 (c / (min 1 ‖c‖ : ℝ)) (one_le_norm_div_min h.2)
   else floorWeyl l c
 
 /-- The density of floor l at c: |c|^{2(k−1)+4(ϱ−l)} for l < ϱ; otherwise
 2π^k((|c|²−1)⁺)^{k−1}/(k−1)!; k = |κ|. For l ≥ ϱ and |c| ≤ 1 this is 0 if and only if k > 1. -/
-def cellDensity (𝔰 : Shape) (l : ℕ) (c : ℂ) : ENNReal :=
+def cellDensity (l : ℕ) (c : ℂ) : ENNReal :=
   if l < 𝔰.ϱ then
     ‖c‖ₑ ^ (2 * (𝔰.k - 1) + 4 * (𝔰.ϱ - l))
   else
     ENNReal.ofReal (sphereDensity 𝔰.k (‖c‖ ^ 2 - 1)⁺)
+end
 
 variable {𝔰 : Shape}
 
@@ -434,7 +438,8 @@ lemma isDisintegration_hyperboloidMeasure :
   -- the skew elements are `t * I`, and `δ⁻¹ (t * I) = 2 t`
   rw [lintegral_slice_eq_hyperboloid hk c hf, complexPlace_skewMeasure,
     lintegral_map (by fun_prop) (by fun_prop)]
-  simp [mul_comm, mul_left_comm, ← mul_assoc I, I_mul_I]
+  simp [show ∀ a : ℝ, -(2 * I * ((a : ℂ) * I)) = 2 * a by
+    intro a; linear_combination -2 * (a : ℂ) * I_sq]
 
 /-- Polar coordinates on the hyperboloid h(v, v) = −1 of V_ϱ = X₀ ⊕ ℂz, where X₀ has an orthonormal
 basis indexed by κ and h(z, z) = −1, assuming `1 < 𝔰.k` (i.e. |κ| > 1). Let c have the law
@@ -469,7 +474,7 @@ lemma map_orbitPoint_cellLaw_top :
     -- `h` times the boost at `-c` takes `z` to `√(‖c‖² - 1) h x + c z`
     have h_point (h : U 1) : orbitPoint 𝔰.top ((cellBoost 𝔰 (-c) hc_neg)⁻¹ * embedH h⁻¹) =
         hyperboloidPoint (-1) (c, h) := by
-      simp [cellBoost, hyperboloidPoint, mul_comm, orbitPoint,
+      simp [cellBoost, hyperboloidPoint, mul_comm _ (√(‖c‖ ^ 2 - 1) : ℂ), orbitPoint,
         val_toBesselH_apply_coe, inclMatrix, neg_add_eq_sub, funext_iff, mulVec, dotProduct,
         Matrix.mul_apply, Pi.single_apply, Matrix.one_apply]
     simp only [cellChart_top_of_one_le hc_neg, h_point]

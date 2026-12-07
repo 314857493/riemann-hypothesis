@@ -64,7 +64,7 @@ lemma degreeZeroPart_apply (i : ι') (k : ι) :
 
 lemma hasDegreeGe_degreeZeroPart :
     HasDegreeGe w' w 0 (degreeZeroPart w' w A) :=
-  fun i k h_lt ↦ by rw [degreeZeroPart_apply, ite_eq_right (by lia)]
+  fun i k _ ↦ by rw [degreeZeroPart_apply, ite_eq_right (by lia)]
 
 end DegreeZeroApply
 
@@ -290,6 +290,26 @@ lemma degreeZeroPart_mulVec_gradeProj (A : Matrix ι ι (𝔸f E)) (e : ℤ) (y 
   ext i k
   grind [mul_diagonal, diagonal_mul, degreeZeroPart_apply]
 
+/-- In the grading `Y`, the finite adelic form `V.J.map (algebraMap E (𝔸f E))` has degree at least
+`0` from `Y.gradeOf` to `-Y.gradeOf` and equals its own degree-zero part. -/
+private lemma hasDegreeGe_and_degreeZeroPart_map_J [Fintype X] :
+    HasDegreeGe (-Y.gradeOf) Y.gradeOf 0 (V.J.map (algebraMap E (𝔸f E))) ∧
+      degreeZeroPart (-Y.gradeOf) Y.gradeOf (V.J.map (algebraMap E (𝔸f E))) =
+        V.J.map (algebraMap E (𝔸f E)) := by
+  -- The form pairs grade `d` only with grade `-d`.
+  have hJ_zero {i k : ι} (h_ne : -Y.gradeOf i ≠ Y.gradeOf k) :
+      V.J.map (algebraMap E (𝔸f E)) i k = 0 := by
+    simpa only [Y.gram_eq] using Y.map_gradedGram_apply_eq_zero N h_ne
+  exact ⟨fun i k _ ↦ hJ_zero (by grind [Pi.neg_apply]),
+    Matrix.ext fun i k ↦ by grind [degreeZeroPart_apply, Pi.neg_apply]⟩
+
+/-- In the grading `Y`, the inverse finite adelic form `V.J⁻¹.map (algebraMap E (𝔸f E))` has degree
+at least `0` from `-Y.gradeOf` to `Y.gradeOf`. -/
+private lemma hasDegreeGe_map_J_inv [Fintype X] :
+    HasDegreeGe Y.gradeOf (-Y.gradeOf) 0 (V.J⁻¹.map (algebraMap E (𝔸f E))) := fun i k _ ↦ by
+  simp only [Y.J_inv_eq_gradedGram]
+  exact Y.map_gradedGram_apply_eq_zero N⁻¹ (by grind [Pi.neg_apply])
+
 /-- For a finite point `x` of `V`, let `b` be a basis of the lattice `V.lattice x` (that is, `b`
 differs from `V.xFin * x` by an element of `GL(Ô)`) such that `b` and `b⁻¹` do not lower the grades
 of the grading `Y`. Then for some `n` in `GL(Ô)`, with `n - 1` raising grades, the basis `b * n` has
@@ -305,32 +325,22 @@ lemma exists_gram_mul_eq_gram_degreeZeroPart [Fintype X]
       (b.val * n.val)ᴴ * V.J.map (algebraMap E (𝔸f E)) * (b.val * n.val) =
         (degreeZeroPart Y.gradeOf Y.gradeOf b.val)ᴴ * V.J.map (algebraMap E (𝔸f E)) *
           degreeZeroPart Y.gradeOf Y.gradeOf b.val := by
-  set w : ι → ℤ := Y.gradeOf
-  set J : Matrix ι ι (𝔸f E) := V.J.map (algebraMap E (𝔸f E))
-  let J' : Matrix ι ι (𝔸f E) := V.J⁻¹.map (algebraMap E (𝔸f E))
-  -- The form and its inverse pair grade `d` only with grade `-d`.
-  have hJ_zero {i k : ι} (h_ne : -w i ≠ w k) : J i k = 0 := by
-    simpa only [J, Y.gram_eq] using Y.map_gradedGram_apply_eq_zero N h_ne
-  have hJ'_deg : HasDegreeGe w (-w) 0 J' := fun i k h_lt ↦ by
-    simp only [J', Y.J_inv_eq_gradedGram]
-    exact Y.map_gradedGram_apply_eq_zero N⁻¹ (by grind [Pi.neg_apply])
-  have hJ_deg : HasDegreeGe (-w) w 0 J := fun i k h_lt ↦ hJ_zero (by grind [Pi.neg_apply])
-  have hJ_part : degreeZeroPart (-w) w J = J :=
-    Matrix.ext fun i k ↦ by grind [degreeZeroPart_apply, Pi.neg_apply]
+  obtain ⟨hJ_deg, hJ_part⟩ := Y.hasDegreeGe_and_degreeZeroPart_map_J
   -- The matrix `k` of `b` in the orthonormal frame `g` of the lattice lies in `GL(Ô)`.
   set g : GL ι (𝔸f E) := V.xFin * x.val
   set k : GL ι (𝔸f E) := g⁻¹ * b
-  have h_gram : k.valᴴ * k.val = b.valᴴ * J * b.val := by
-    simp [k, g, J, ← Space.gram_frame_inv x, mul_assoc]
-  have h_gram_inv : k⁻¹.val * k⁻¹.valᴴ = b⁻¹.val * J' * b⁻¹.valᴴ := by
-    simp [k, g, J', ← Space.frame_mul_conjTranspose x, mul_assoc]
-  have hbJ_deg : HasDegreeGe (-w) w 0 (b.valᴴ * J) :=
+  have h_gram : k.valᴴ * k.val = b.valᴴ * V.J.map (algebraMap E (𝔸f E)) * b.val := by
+    simp [k, g, ← Space.gram_frame_inv x, mul_assoc]
+  have h_gram_inv : k⁻¹.val * k⁻¹.valᴴ = b⁻¹.val * V.J⁻¹.map (algebraMap E (𝔸f E)) * b⁻¹.valᴴ := by
+    simp [k, g, ← Space.frame_mul_conjTranspose x, mul_assoc]
+  have hbJ_deg : HasDegreeGe (-Y.gradeOf) Y.gradeOf 0 (b.valᴴ * V.J.map (algebraMap E (𝔸f E))) :=
     hb_deg.conjTranspose.mul hJ_deg (zero_add 0).ge
-  have hG_deg : HasDegreeGe (-w) w 0 (k.valᴴ * k.val) := by
+  have hG_deg : HasDegreeGe (-Y.gradeOf) Y.gradeOf 0 (k.valᴴ * k.val) := by
     simpa only [h_gram] using hbJ_deg.mul hb_deg (zero_add 0).ge
-  have hG'_deg : HasDegreeGe w (-w) 0 (k⁻¹.val * k⁻¹.valᴴ) := by
+  have hG'_deg : HasDegreeGe Y.gradeOf (-Y.gradeOf) 0 (k⁻¹.val * k⁻¹.valᴴ) := by
     simpa only [h_gram_inv] using
-      (hb_inv_deg.mul hJ'_deg (zero_add 0).ge).mul hb_inv_deg.conjTranspose (zero_add 0).ge
+      (hb_inv_deg.mul Y.hasDegreeGe_map_J_inv (zero_add 0).ge).mul hb_inv_deg.conjTranspose
+        (zero_add 0).ge
   obtain ⟨n, hn_int, hn_deg, hn⟩ := exists_gram_eq_degreeZeroPart hb_int hG_deg hG'_deg
   refine ⟨n, hn_int, hn_deg, ?_⟩
   rw [gram_mul, ← h_gram, hn, h_gram, degreeZeroPart_mul hbJ_deg hb_deg,

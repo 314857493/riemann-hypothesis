@@ -69,6 +69,20 @@ lemma det_mul_eq_sum_increasing {N h : ℕ}
     (Set.powersetCard.ofFinEmbEquiv.symm.trans OrderEmbedding.equivSubtypeStrictMono)
     _ _ fun _ ↦ mul_comm _ _
 
+/-- Rewriting the `h × h` matrix `(s, t) ↦ ∑ a, c s a • X (⟨τ, a⟩, t)` as the product of
+`c.submatrix id (rowEquivFin n τ).symm` (mapped into `MatrixPoly`) and the `rankAt n τ × h` matrix
+of the first `h` columns of variables at `τ`. -/
+private lemma of_sum_smul_X_eq_mul (τ : Φ) {h : ℕ} (c : Matrix (Fin h) (n τ) R) :
+    (of fun s t : Fin h ↦
+        ∑ a : n τ, c s a • X (R := R) ((⟨τ, a⟩ : Σ τ, n τ), (t : ℕ))) =
+      ((c.submatrix id (rowEquivFin n τ).symm).map C :
+          Matrix (Fin h) (Fin (rankAt n τ)) (MatrixPoly (Σ τ : Φ, n τ) R)) *
+        of fun (a : Fin (rankAt n τ)) (t : Fin h) ↦
+          X (R := R) ((⟨τ, (rowEquivFin n τ).symm a⟩ : Σ τ, n τ), (t : ℕ)) := by
+  ext s t : 1
+  simp only [of_apply, smul_eq_C_mul]
+  exact (Equiv.sum_comp (rowEquivFin n τ).symm _).symm
+
 /-- For an `h` by `n τ` matrix `c`, the determinant of `c y`, where `y` consists of the first `h`
 columns of the variables at the place `τ`, is the sum over increasing row numbers `I` of the minor
 of `c` with columns `I` times the minor of `y` with rows `I`. Here `rankAt n τ` is the number of
@@ -78,16 +92,7 @@ lemma det_sum_smul_X (τ : Φ) {h : ℕ} (c : Matrix (Fin h) (n τ) R) :
     (of fun s t : Fin h ↦ ∑ a : n τ, c s a • X (R := R) ((⟨τ, a⟩ : Σ τ : Φ, n τ), (t : ℕ))).det =
       ∑ I : IncreasingMap (rankAt n τ) h, (c.submatrix id ((rowEquivFin n τ).symm ∘ I.val)).det •
         minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘ I.val) := by
-  have hproduct : (of fun s t : Fin h ↦
-      ∑ a : n τ, c s a • X (R := R) ((⟨τ, a⟩ : Σ τ, n τ), (t : ℕ))) =
-        ((c.submatrix id (rowEquivFin n τ).symm).map C :
-            Matrix (Fin h) (Fin (rankAt n τ)) (MatrixPoly (Σ τ : Φ, n τ) R)) *
-          of fun (a : Fin (rankAt n τ)) (t : Fin h) ↦
-            X (R := R) ((⟨τ, (rowEquivFin n τ).symm a⟩ : Σ τ, n τ), (t : ℕ)) := by
-    ext s t : 1
-    simp only [of_apply, smul_eq_C_mul]
-    exact (Equiv.sum_comp (rowEquivFin n τ).symm _).symm
-  rw [hproduct, det_mul_eq_sum_increasing]
+  rw [of_sum_smul_X_eq_mul, det_mul_eq_sum_increasing]
   -- Both sides are products of the same minors, by the definition of the matrix of variables.
   exact Finset.sum_congr rfl fun I _ ↦ by
     simp [smul_eq_C_mul, RingHom.map_det, minor, Matrix.submatrix, Matrix.map,
@@ -127,15 +132,7 @@ end Tensors
 section Action
 
 variable {Φ R : Type} [CommRing R] {n : Φ → Type} [∀ τ : Φ, Fintype (n τ)] {κ : Φ → ℕ → ℕ}
-  [Fintype Φ]
 
-/-- The action `minorsMatrix` of transposed matrices on tensors is the transpose of the action. -/
-lemma minorsMatrix_transpose (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
-    minorsMatrix κ (fun τ : Φ ↦ (z τ)ᵀ) = (minorsMatrix κ z)ᵀ := by
-  ext T T'
-  simp only [minorsMatrix, of_apply, transpose_apply, ← transpose_submatrix, det_transpose]
-
-omit [Fintype Φ] in
 /-- Substituting `z y` for the variables `y` in the minor with rows `J` at the place `τ` gives the
 sum, over increasing row numbers `I`, of the minor of `z τ` with rows `J` and columns `I` times the
 minor of `y` with rows `I`. -/
@@ -146,6 +143,14 @@ lemma rowSubst_minor_comp_sigmaMk (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) (τ 
         minor R (Sigma.mk τ ∘ (rowEquivFin n τ).symm ∘ I.val) := by
   refine Eq.trans ?_ (det_sum_smul_X τ ((z τ).submatrix J id))
   simp [minor, AlgHom.map_det, rowSubst, Matrix.map]
+
+variable [Fintype Φ]
+
+/-- The action `minorsMatrix` of transposed matrices on tensors is the transpose of the action. -/
+lemma minorsMatrix_transpose (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
+    minorsMatrix κ (fun τ : Φ ↦ (z τ)ᵀ) = (minorsMatrix κ z)ᵀ := by
+  ext T T'
+  simp only [minorsMatrix, of_apply, transpose_apply, ← transpose_submatrix, det_transpose]
 
 variable [DecidableEq Φ]
 
@@ -188,6 +193,7 @@ variable (R n κ) in
 abbrev fillingMatrixOver : Matrix (ColumnFilling n κ) (WeylIndexFamily n κ) R :=
   (fillingMatrix n κ).map (Int.cast : ℤ → R)
 
+/-- Over `ℤ`, `fillingMatrixOver ℤ n κ` coincides with `fillingMatrix n κ`. -/
 lemma fillingMatrixOver_int : fillingMatrixOver ℤ n κ = fillingMatrix n κ := by
   ext T i
   simp
@@ -244,12 +250,14 @@ lemma fillingMatrixOver_mul_schur (z : ∀ τ : Φ, Matrix (n τ) (n τ) R) :
         simp [nablaCombination_fillingMatrixOver, rowSubst_fillingPoly, mul_apply_eq_vecMul,
           vecMul_eq_sum]
 
+omit [DecidableEq Φ] in
 variable (R n κ) in
 /-- The module `nablaFamily R n κ` of Borel semi-invariants is the span of the products of minors
 `fillingPoly R T` over all column fillings `T`, the coordinates of the tensor of the variables. -/
 lemma span_fillingPoly :
     Submodule.span R (Set.range fun T : ColumnFilling n κ ↦ fillingPoly R T) =
       nablaFamily R n κ := by
+  classical
   refine le_antisymm (Submodule.span_le.2 <| Set.range_subset_iff.2 fun T ↦
     prod_tableauPoly_mem_nabla (T := fillingRows T)) ?_
   rw [← range_nablaCombination, Fintype.range_linearCombination, Submodule.span_le]

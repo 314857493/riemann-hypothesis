@@ -551,6 +551,57 @@ lemma exists_monotone_coord_support {Λ A : Type} [CommRing Λ] [AddCommGroup A]
     simpa only [map_sum, Finsupp.linearCombination_single] using hS k _ (le_partialSups S k) i
   simpa [Finsupp.single_apply, hs] using c.coord_sub_mem_pow h_approx s
 
+/-- Given a topological basis `c` of `Amax` over `Λ`, a `p`-saturated finite free `Λ`-submodule `D`
+of a finite free `Amax`-module `N`, and expansions `x = ∑ i, b k i • y k i` whose `c`-coordinate
+sums converge `p`-adically to `z s ∈ D`, the series `∑ s, c.b s ⊗ z s` converges in `Amax ⊗_Λ D`
+to an element `ω` whose image in `N` is `x`. -/
+private lemma exists_liftBaseChange_eq_of_coord_sub_mem_nsmulRange {Λ : Type} [CommRing Λ]
+    [Algebra Λ Amax] {N : Type} [AddCommGroup N] [Module Amax N] [Module Λ N]
+    [IsScalarTower Λ Amax N] [Free Amax N] [Module.Finite Amax N] {D : Submodule Λ N} [Free Λ D]
+    [Module.Finite Λ D] (c : AdicBasis (Ideal.span {(p : Λ)}) Amax)
+    (hsat : ∀ (k : ℕ) (v : N), p ^ k • v ∈ D → v ∈ D) {n : ℕ → ℕ} (b : ∀ k : ℕ, Fin (n k) → Amax)
+    {y : ∀ k : ℕ, Fin (n k) → N} {x : N} (hy : ∀ k : ℕ, ∑ i, b k i • y k i = x)
+    {z : c.Index → D}
+    (hz : ∀ (s : c.Index) (k : ℕ),
+      (∑ i, c.coord s (b k i) • y k i) - (z s : N) ∈ nsmulRange (p ^ k) N) :
+    ∃ ω : Amax ⊗[Λ] ↥D, D.subtype.liftBaseChange Amax ω = x := by
+  classical
+  -- Outside `S k` the coordinates of the `b k i` are divisible by `p ^ k`, hence so is `z s`, also
+  -- in `D` because `D` is saturated.
+  obtain ⟨S, hS_mono, hS, hcoord⟩ := exists_monotone_coord_support c b
+  have hz_small (k : ℕ) (s : c.Index) (hs : s ∉ S k) : z s ∈ nsmulRange (p ^ k) D := by
+    have hU_small : ∑ i, c.coord s (b k i) • y k i ∈ nsmulRange (p ^ k) N :=
+      sum_mem fun i _ ↦ mem_span_pow_smul_top_iff.mp (smul_mem_smul (hcoord k i s hs) mem_top)
+    obtain ⟨v, hv : p ^ k • v = (z s : N)⟩ : (z s).val ∈ nsmulRange (p ^ k) N := by
+      simpa using sub_mem hU_small (hz s k)
+    exact ⟨⟨v, hsat k v (by simp [hv])⟩, Subtype.ext hv⟩
+  -- So the partial sums of `∑ s, c.b s ⊗ z s` form a Cauchy sequence: the terms added between
+  -- `S k` and `S m` lie in `p ^ k (A ⊗_Λ D)`.
+  have h_cauchy {k m : ℕ} (hkm : k ≤ m) : ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ∑ s ∈ S m, c.b s ⊗ₜ[Λ] z s ∈
+      nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) := by
+    rw [sub_mem_comm_iff, ← sum_sdiff_eq_sub (hS_mono hkm)]
+    exact sum_mem fun s hs ↦
+      nsmulRange.map_mem (mk Λ Amax _ _) (hz_small k s (Finset.mem_sdiff.mp hs).right)
+  -- It converges to some `ω` in `A ⊗_Λ D`.
+  obtain ⟨ω, hω⟩ : ∃ ω, ∀ k, ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω ∈ nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) :=
+    exists_forall_sub_mem_nsmulRange_of_sub_mem h_cauchy
+  -- Modulo `p ^ k` the image of `ω` is `∑ s ∈ S k, c.b s • z s ≡ ∑ s ∈ S k, c.b s • U s k`,
+  -- which is `∑ i, (∑ s ∈ S k, c.coord s (b k i) • c.b s) • y k i ≡ x`.
+  refine ⟨ω, (eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)).symm⟩
+  have hb_close : ∑ i, (b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s) • y k i ∈
+      nsmulRange (p ^ k) N :=
+    sum_mem fun i _ ↦
+      nsmulRange.map_mem (toSpanSingleton _ _ (y k i)) (mem_span_pow_smul_top_iff.mp (hS k i))
+  have hz_close : ∑ s ∈ S k, c.b s • ((∑ i, c.coord s (b k i) • y k i) - z s) ∈
+      nsmulRange (p ^ k) N :=
+    sum_mem fun s _ ↦ nsmulRange.map_mem (lsmul _ _ (c.b s)) (hz s k)
+  have hω_close :
+      D.subtype.liftBaseChange Amax (∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω) ∈ nsmulRange (p ^ k) N :=
+    nsmulRange.map_mem _ (hω k)
+  -- The sum of these three differences telescopes to `x` minus the image of `ω`.
+  simpa [← hy k, sub_smul, sum_smul, smul_sum, smul_sub, univ.sum_comm, smul_comm (c.b _)] using
+    add_mem (add_mem hb_close hz_close) hω_close
+
 /-- Passage to the limit. Let `A = Amax` be an algebra over a `p`-adically complete ring `Λ` with
 `(p)` maximal. Let `Q : M → N` and `Q' k : M → N' k` be `A`-linear, with `Q` zero modulo `p ^ k` on
 the kernel of `Q' k`, and let `D ⊆ N`, `D' k ⊆ N' k` be `Λ`-submodules (`N` finite free over `A`,
@@ -595,42 +646,12 @@ lemma mem_span_of_forall_mem_span_preimage {Λ : Type} [CommRing Λ] [Algebra Λ
   choose z hz using fun s ↦ exists_forall_sub_mem_nsmulRange_of_sub_mem (s := fun k ↦ Q (U s k))
     fun hkm ↦ by simpa using hker _ _ (hU_compat s hkm)
   lift z to c.Index → D using fun s ↦ hclosed _ fun k ↦ ⟨U s k, hU s k, hz s k⟩
-  -- Outside `S k` the coordinates of the `b k i` are divisible by `p ^ k`, hence so is `z s`, also
-  -- in `D` because `D` is saturated.
-  obtain ⟨S, hS_mono, hS, hcoord⟩ := exists_monotone_coord_support c b
-  have hz_small (k : ℕ) (s : c.Index) (hs : s ∉ S k) : z s ∈ nsmulRange (p ^ k) D := by
-    have hU_small : U s k ∈ nsmulRange (p ^ k) M :=
-      sum_mem fun i _ ↦ mem_span_pow_smul_top_iff.mp (smul_mem_smul (hcoord k i s hs) mem_top)
-    obtain ⟨v, hv : p ^ k • v = (z s : N)⟩ : (z s).val ∈ nsmulRange (p ^ k) N := by
-      simpa using sub_mem (nsmulRange.map_mem Q hU_small) (hz s k)
-    exact ⟨⟨v, hsat k v (by simp [hv])⟩, Subtype.ext hv⟩
-  -- So the partial sums of `∑ s, c.b s ⊗ z s` form a Cauchy sequence: the terms added between
-  -- `S k` and `S m` lie in `p ^ k (A ⊗_Λ D)`.
-  have h_cauchy {k m : ℕ} (hkm : k ≤ m) : ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ∑ s ∈ S m, c.b s ⊗ₜ[Λ] z s ∈
-      nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) := by
-    rw [sub_mem_comm_iff, ← sum_sdiff_eq_sub (hS_mono hkm)]
-    exact sum_mem fun s hs ↦
-      nsmulRange.map_mem (mk Λ Amax _ _) (hz_small k s (Finset.mem_sdiff.mp hs).right)
-  -- It converges to some `ω` in `A ⊗_Λ D`.
-  obtain ⟨ω, hω⟩ : ∃ ω, ∀ k, ∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω ∈ nsmulRange (p ^ k) (Amax ⊗[Λ] ↥D) :=
-    exists_forall_sub_mem_nsmulRange_of_sub_mem h_cauchy
-  -- Modulo `p ^ k` the image of `ω` is `∑ s ∈ S k, c.b s • z s ≡ ∑ s ∈ S k, c.b s • Q (U s k)`,
-  -- which is `∑ i, (∑ s ∈ S k, c.coord s (b k i) • c.b s) • Q (y k i) ≡ Q x`.
-  suffices hω_eq : Q x = D.subtype.liftBaseChange Amax ω by
-    simpa using (D.subtype.range_liftBaseChange Amax).le ⟨ω, hω_eq.symm⟩
-  refine eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)
-  have hb_close : ∑ i, (b k i - ∑ s ∈ S k, c.coord s (b k i) • c.b s) • Q (y k i) ∈
-      nsmulRange (p ^ k) N :=
-    sum_mem fun i _ ↦
-      nsmulRange.map_mem (toSpanSingleton _ _ (Q (y k i))) (mem_span_pow_smul_top_iff.mp (hS k i))
-  have hz_close : ∑ s ∈ S k, c.b s • (Q (U s k) - z s) ∈ nsmulRange (p ^ k) N :=
-    sum_mem fun s _ ↦ nsmulRange.map_mem (lsmul _ _ (c.b s)) (hz s k)
-  have hω_close :
-      D.subtype.liftBaseChange Amax (∑ s ∈ S k, c.b s ⊗ₜ[Λ] z s - ω) ∈ nsmulRange (p ^ k) N :=
-    nsmulRange.map_mem _ (hω k)
-  -- The sum of these three differences telescopes to `Q x` minus the image of `ω`.
-  simpa [U, ← hy k, sub_smul, sum_smul, smul_sum, smul_sub, univ.sum_comm, smul_comm (c.b _)] using
-    add_mem (add_mem hb_close hz_close) hω_close
+  -- Reassemble `Q x` in `A ⊗_Λ D` from the coordinate limits `z s`.
+  obtain ⟨ω, hω⟩ : ∃ ω : Amax ⊗[Λ] ↥D, D.subtype.liftBaseChange Amax ω = Q x :=
+    exists_liftBaseChange_eq_of_coord_sub_mem_nsmulRange c hsat b
+      (fun k ↦ by simpa [map_sum] using congrArg Q (hy k))
+      (fun s k ↦ by simpa [U, map_sum] using hz s k)
+  simpa using (D.subtype.range_liftBaseChange Amax).le ⟨ω, hω⟩
 
 omit [TopologicalSpace G] [CompactSpace G] [∀ η : I, Finite (ι η)] in
 /-- The kernel step of `isCrystalline_of_trace_limit`, for `R: PadicRep G p` (any group `G`) and

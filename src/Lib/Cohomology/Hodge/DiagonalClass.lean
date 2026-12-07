@@ -81,7 +81,7 @@ lemma EtaleChart.subsingleton_hodgeH_offDiagonal (c : EtaleChart (d + d) (X ⊗ 
   obtain ⟨μ, -, hμ⟩ := c.exists_section_isCohomEquiv
   -- `h_univ`: pull-back along `μ` and restriction to where some difference is a unit is a bijection
   -- on cohomology
-  obtain ⟨h_le, h_univ⟩ := hμ h_cut.preimage_fieldLocus_not
+  obtain ⟨_, h_univ⟩ := hμ h_cut.preimage_fieldLocus_not
   have h_vanish : Subsingleton (H (relFreeAb (someUnitLocus (c := ⟨c.coordRing, Fin (d + d)⟩)
       (c.coordinate ∘ Fin.castAdd d - c.coordinate ∘ Fin.natAdd d))) hodgeCoeff m) :=
     hodge_vanishing_along_diagonal c.etale hm
@@ -107,6 +107,44 @@ structure IsDiagonalSymbolOn [CharZero k]
     IsLocalSymbol δ p (fun (C : CommAlg k) (q : (X ⊗ X).obj C) ↦ q.fst = q.snd)
       (fun i : Fin d ↦ φ (a.coordinate i) - ψ (a.coordinate i)) 1
 
+/-- If `e` cuts out a neighbourhood of the diagonal in `a × a` on which equal coordinates mean
+equal points, then on `(a.prod a).away e` the coordinate differences cut out the diagonal. -/
+private lemma EtaleChart.cutsOutLocus_diagonal_away (a : EtaleChart d X)
+    {e : ↑(a.coordRing ⊗ a.coordRing)}
+    (h_eq_iff : ∀ (C : CommAlg k) (α : a.coordRing ⊗ a.coordRing ⟶ C),
+      X.map α (X.map tensorInl a.point) = X.map α (X.map tensorInr a.point) ↔
+        IsUnit (α e) ∧ ∀ i : Fin d, α (a.coordinate i ⊗ₜ 1 - 1 ⊗ₜ a.coordinate i) = 0) :
+    CutsOutLocus (X ⊗ X) (fun (C : CommAlg k) (p : (X ⊗ X).obj C) ↦ p.fst = p.snd)
+      ((a.prod a).away e).point
+      (fun i : Fin d ↦ CommAlg.toAway e (a.coordinate i ⊗ₜ 1 - 1 ⊗ₜ a.coordinate i)) := by
+  intro C α
+  -- `e` is a unit on `(a.prod a).away e`, so there equal coordinates mean equal points
+  let l : a.coordRing ⊗ a.coordRing ⟶ ((a.prod a).away e).coordRing := CommAlg.toAway e
+  have h_unit : IsUnit ((l ≫ α) e) := (CommAlg.exists_toAway_comp_iff e (l ≫ α)).mp ⟨α, rfl⟩
+  refine (span_le.trans range_subset_iff).trans ?_
+  change (∀ i : Fin d, (l ≫ α) (a.coordinate i ⊗ₜ 1 - 1 ⊗ₜ a.coordinate i) = 0) ↔
+    X.map α (X.map l (X.map tensorInl a.point)) = X.map α (X.map l (X.map tensorInr a.point))
+  rw [← X.map_comp_apply l α, ← X.map_comp_apply l α]
+  exact ((h_eq_iff C (l ≫ α)).trans (and_iff_right h_unit)).symm
+
+/-- If `e` is a unit at every diagonal point of `a × a`, then `(z, z)` lies in the locus of
+`(a.prod a).away e` for every point `z` of `a`. -/
+private lemma EtaleChart.diag_mem_locus_away (a : EtaleChart d X)
+    {e : ↑(a.coordRing ⊗ a.coordRing)}
+    (h_unit_diag : ∀ (C : CommAlg k) (α : a.coordRing ⊗ a.coordRing ⟶ C),
+      X.map α (X.map tensorInl a.point) = X.map α (X.map tensorInr a.point) → IsUnit (α e))
+    (K : CommAlg k) {z : X.obj K} (hz : z ∈ a.locus.obj K) :
+    (z, z) ∈ ((a.prod a).away e).locus.obj K := by
+  -- `e` is a unit at a diagonal pair
+  obtain ⟨⟨χ : a.coordRing ⊗ a.coordRing ⟶ K⟩, hχ : (X ⊗ X).map χ (a.prod a).point = (z, z)⟩ :
+      (z, z) ∈ (a.prod a).locus.obj K :=
+    (range_pointMap_prod a a).ge K ⟨hz, hz⟩
+  have h_eq : X.map χ (a.prod a).point.fst = X.map χ (a.prod a).point.snd :=
+    (congrArg Prod.fst hχ).trans (congrArg Prod.snd hχ).symm
+  have h_unit : IsUnit (χ e) := h_unit_diag K χ h_eq
+  rw [← hχ]
+  exact ((a.prod a).mem_locus_away e χ).mpr h_unit
+
 /-- A chart `a` of `X` gives a chart `V` of `X × X` near the diagonal. The point of `V` is a pair of
 points `φ`, `ψ` of `a`, its coordinates are those of `φ` and `ψ`, their differences cut out the
 diagonal, and `V` contains `(z, z)` for every point `z` of `a`. -/
@@ -131,30 +169,18 @@ lemma EtaleChart.exists_chart_near_diagonal (a : EtaleChart d X) :
     a.coordinate :=
     funext fun j ↦ congrArg l
       (Fin.append_right (fun i ↦ a.coordinate i ⊗ₜ 1) (fun i ↦ 1 ⊗ₜ a.coordinate i) j)
-  refine ⟨V, tensorInl ≫ l, tensorInr ≫ l, ?_, h_fst, h_snd, fun C α ↦ ?_, fun K z hz ↦ ?_⟩
+  have h_diff : V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d =
+      fun j ↦ l (a.coordinate j ⊗ₜ 1 - 1 ⊗ₜ a.coordinate j) := by
+    rw [h_fst, h_snd]
+    exact funext fun j ↦ (map_sub l.hom _ _).symm
+  refine ⟨V, tensorInl ≫ l, tensorInr ≫ l, ?_, h_fst, h_snd, ?_,
+    fun K z hz ↦ EtaleChart.diag_mem_locus_away a
+      (fun C α h ↦ ((h_eq_iff C α).mp h).left) K hz⟩
   · rw [X.map_comp_apply, X.map_comp_apply]
     -- the point of `V` is the image under `l` of the pair of points of `a × a`
     rfl
-  · -- `e` is a unit on `V`, so there equal coordinates mean equal points
-    have h_unit : IsUnit ((l ≫ α) e) := (CommAlg.exists_toAway_comp_iff e (l ≫ α)).mp ⟨α, rfl⟩
-    have h_diff : V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d =
-        fun j ↦ l (a.coordinate j ⊗ₜ 1 - 1 ⊗ₜ a.coordinate j) := by
-      rw [h_fst, h_snd]
-      exact funext fun j ↦ (map_sub l.hom _ _).symm
-    rw [h_diff, span_le, range_subset_iff]
-    change (∀ i : Fin d, (l ≫ α) (a.coordinate i ⊗ₜ 1 - 1 ⊗ₜ a.coordinate i) = 0) ↔
-      X.map α (X.map l (X.map tensorInl a.point)) = X.map α (X.map l (X.map tensorInr a.point))
-    rw [← X.map_comp_apply l α, ← X.map_comp_apply l α]
-    exact ((h_eq_iff C (l ≫ α)).trans (and_iff_right h_unit)).symm
-  · -- `e` is a unit at a diagonal pair
-    obtain ⟨⟨χ : a.coordRing ⊗ a.coordRing ⟶ K⟩, hχ : (X ⊗ X).map χ (a.prod a).point = (z, z)⟩ :
-        (z, z) ∈ (a.prod a).locus.obj K :=
-      (range_pointMap_prod a a).ge K ⟨hz, hz⟩
-    have h_eq : X.map χ (a.prod a).point.fst = X.map χ (a.prod a).point.snd :=
-      (congrArg Prod.fst hχ).trans (congrArg Prod.snd hχ).symm
-    have h_unit : IsUnit (χ e) := ((h_eq_iff K χ).mp h_eq).left
-    rw [← hχ]
-    exact ((a.prod a).mem_locus_away e χ).mpr h_unit
+  · rw [h_diff]
+    exact EtaleChart.cutsOutLocus_diagonal_away a h_eq_iff
 
 /-- Restricting a relative Hodge class from a subfunctor `W₂` to `W₁ ≤ W₂` preserves its
 local-symbol description at a point of `W₁`. -/
@@ -274,8 +300,42 @@ lemma exists_isLocalSymbol_of_charts_near_diagonal [IsSeparatedFunctor X] {r : �
   obtain ⟨δ, hδ⟩ := exists_glued_hodgeH_of_isLocalSymbol V h_near ξ hξ
   -- `δ` restricts to `ξ i` on `V i`, so it has the local description of `ξ i` there
   refine ⟨δ, fun i ↦ ⟨h_cut i, le_rfl, ?_⟩⟩
-  obtain ⟨h_cut_i, h_le, h_symb⟩ := hξ i
+  obtain ⟨_, _, h_symb⟩ := hξ i
   rwa [← hδ, ← δ.map_comp _ (relFreeAb.map _ le_rfl), relFreeAb.map_comp_map] at h_symb
+
+/-- If `V` is a chart of `X ⊗ X` near the diagonal whose point and coordinates pull back from a
+chart `a` of `X` via `φ₀, ψ₀ : a.coordRing ⟶ V.coordRing`, and `δ` is a local symbol with
+multiplicity `1` at `V.point` for the coordinate differences of `V`, then `δ` is the diagonal
+symbol for `a` on `V.locus`. -/
+private lemma isDiagonalSymbolOn_of_chart_near_diagonal [CharZero k]
+    {δ : HodgeH (relFreeAb (offDiagonal X)) d} {a : EtaleChart d X}
+    {V : EtaleChart (d + d) (X ⊗ X)} {φ₀ ψ₀ : a.coordRing ⟶ V.coordRing}
+    (h_point : V.point = (X.map φ₀ a.point, X.map ψ₀ a.point))
+    (h_fst : V.coordinate ∘ Fin.castAdd d = φ₀ ∘ a.coordinate)
+    (h_snd : V.coordinate ∘ Fin.natAdd d = ψ₀ ∘ a.coordinate)
+    (hδ : IsLocalSymbol δ V.point
+      (fun (C : CommAlg k) (p : (X ⊗ X).obj C) ↦ p.fst = p.snd)
+      (V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d) 1) :
+    IsDiagonalSymbolOn δ a V.locus := by
+  -- a point `χ` of `V` is the pair of the points `φ₀ ≫ χ` and `ψ₀ ≫ χ` of `a`
+  have h_pair {B : CommAlg k} (χ : V.coordRing ⟶ B) : (pointMap V.point).app B ⟨χ⟩ =
+      (X.map (φ₀ ≫ χ) a.point, X.map (ψ₀ ≫ χ) a.point) := by
+    rw [h_point, X.map_comp_apply, X.map_comp_apply]
+    rfl
+  refine ⟨?_, ?_, ?_⟩
+  · rintro B _ ⟨⟨χ⟩, rfl⟩
+    exact ⟨⟨φ₀ ≫ χ⟩, (congrArg Prod.fst (h_pair χ)).symm⟩
+  · rintro B _ ⟨⟨χ⟩, rfl⟩
+    exact ⟨⟨ψ₀ ≫ χ⟩, (congrArg Prod.snd (h_pair χ)).symm⟩
+  · rintro B _ ⟨⟨χ : V.coordRing ⟶ B⟩, rfl⟩ φ ψ hφ hψ
+    obtain rfl : φ = φ₀ ≫ χ := a.injective B (hφ.trans (congrArg Prod.fst (h_pair χ)))
+    obtain rfl : ψ = ψ₀ ≫ χ := a.injective B (hψ.trans (congrArg Prod.snd (h_pair χ)))
+    have h_diff : (fun j ↦ (φ₀ ≫ χ) (a.coordinate j) - (ψ₀ ≫ χ) (a.coordinate j)) =
+        χ ∘ (V.coordinate ∘ Fin.castAdd d - V.coordinate ∘ Fin.natAdd d) := by
+      rw [h_fst, h_snd]
+      exact funext fun j ↦ (map_sub χ.hom _ _).symm
+    rw [h_diff]
+    exact hδ.map χ
 
 /-- The class of the diagonal. If `X` has an atlas of dimension `d`, there is a Hodge class `δ` of
 degree `d` on `X × X` relative to the complement of the diagonal, such that every point `z` of
@@ -298,24 +358,7 @@ lemma exists_diagonal_class [CharZero k] (hX : HasAtlas d X) :
   obtain ⟨δ, hδ⟩ := exists_isLocalSymbol_of_charts_near_diagonal V h_cut h_near
   refine ⟨δ, fun K z hK ↦ ?_⟩
   obtain ⟨i, hi⟩ := h_near K hK z
-  -- a point `χ` of `V i` is the pair of the points `φ₀ i ≫ χ` and `ψ₀ i ≫ χ` of `a i`
-  have h_pair {B : CommAlg k} (χ : (V i).coordRing ⟶ B) : (pointMap (V i).point).app B ⟨χ⟩ =
-      (X.map (φ₀ i ≫ χ) (a i).point, X.map (ψ₀ i ≫ χ) (a i).point) := by
-    rw [h_point, X.map_comp_apply, X.map_comp_apply]
-    rfl
-  refine ⟨a i, (V i).locus, (V i).isOpenSubfunctor, hi, ?_, ?_, ?_⟩
-  · rintro B _ ⟨⟨χ⟩, rfl⟩
-    exact ⟨⟨φ₀ i ≫ χ⟩, (congrArg Prod.fst (h_pair χ)).symm⟩
-  · rintro B _ ⟨⟨χ⟩, rfl⟩
-    exact ⟨⟨ψ₀ i ≫ χ⟩, (congrArg Prod.snd (h_pair χ)).symm⟩
-  · rintro B _ ⟨⟨χ : (V i).coordRing ⟶ B⟩, rfl⟩ φ ψ hφ hψ
-    obtain rfl : φ = φ₀ i ≫ χ := (a i).injective B (hφ.trans (congrArg Prod.fst (h_pair χ)))
-    obtain rfl : ψ = ψ₀ i ≫ χ := (a i).injective B (hψ.trans (congrArg Prod.snd (h_pair χ)))
-    have h_diff : (fun j ↦ (φ₀ i ≫ χ) ((a i).coordinate j) - (ψ₀ i ≫ χ) ((a i).coordinate j)) =
-        χ ∘ ((V i).coordinate ∘ Fin.castAdd d - (V i).coordinate ∘ Fin.natAdd d) := by
-      rw [h_fst, h_snd]
-      exact funext fun j ↦ (map_sub χ.hom _ _).symm
-    rw [h_diff]
-    exact (hδ i).map χ
+  exact ⟨a i, (V i).locus, (V i).isOpenSubfunctor, hi,
+    isDiagonalSymbolOn_of_chart_near_diagonal (h_point i) (h_fst i) (h_snd i) (hδ i)⟩
 
 end New.Variety

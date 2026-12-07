@@ -172,6 +172,48 @@ lemma isPerfectTorsionFree_oFlatLocConst (A : TestRing) :
   -- `O♭ ⊗ LC(A)` is torsion-free over the domain `O♭`, and `pFlat ≠ 0`.
   exact .of_ne_zero (M := _ ⊗ _) pFlat_ne_zero
 
+variable (S) in
+/-- For an `𝔽_p`-algebra `B`, the `S`-linear isomorphism
+`S ⊗_{ℤ_p} B ≃ₗ[S] S ⊗_{A_inf} (O♭ ⊗_{𝔽_p} B)` induced by the reduction `A_inf → O♭` modulo `p`
+and cancellation of base change `ℤ_p → A_inf → S`. -/
+private noncomputable def tensorModPEquiv (B : CommAlg (ZMod p)) :
+    S ⊗[ℤ_[p]] B ≃ₗ[S] S ⊗[Ainf] (OFlat ⊗[ZMod p] B) :=
+  let f : Ainf →ₗ[Ainf] OFlat := Algebra.linearMap Ainf OFlat
+  have : IsScalarTower ℤ_[p] Ainf OFlat := .of_compHom ..
+  have : CompatibleSMul ℤ_[p] (ZMod p) OFlat B :=
+    .of_algebraMap_surjective _ _ (ringHom_surjective _)
+  -- `A_inf ⊗ B = O♭ ⊗ B` over `ℤ_[p]`, because `p` kills `B` and `f` is reduction modulo `p`.
+  have hf_bij : Function.Bijective (rTensor ℤ_[p] B f) :=
+    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat _).left.bijective_rTensor
+      (f.restrictScalars ℤ_[p]) (ZModModule.char_nsmul_eq_zero p)
+  (cancelBaseChange ℤ_[p] Ainf S S B).symm ≪≫ₗ congr (.refl S S)
+    (.ofBijective (rTensor ℤ_[p] B f) hf_bij ≪≫ₗ
+      equivOfCompatibleSMul (ZMod p) ℤ_[p] Ainf OFlat B)
+
+/-- `tensorModPEquiv` sends `s ⊗ x` to `s ⊗ (1 ⊗ x)`. -/
+private lemma tensorModPEquiv_tmul (B : CommAlg (ZMod p)) (s : S) (x : B) :
+    tensorModPEquiv S B (s ⊗ₜ x) = s ⊗ₜ (1 ⊗ₜ x) := by
+  change s ⊗ₜ (Algebra.linearMap Ainf OFlat 1 ⊗ₜ x) = s ⊗ₜ (1 ⊗ₜ x)
+  simp
+
+/-- The zeroth Witt coordinate `W(LC(A)) → LC(A)` as a `ℤ_[p]`-algebra map. -/
+private noncomputable abbrev wittLocConstZeroCoord (A : TestRing) :
+    (wittLocConst p).obj A →ₐ[ℤ_[p]] locConstAlg.obj A.obj :=
+  ⟨constantCoeff, fun _ ↦ congrArg (algebraMap _ _) (cast_id p _)⟩
+
+/-- The base-change map `wittLocConstBaseChange S` intertwines the zeroth Witt coordinates on
+`S ⊗ W(LC(A))` and `S ⊗ W(O♭ ⊗ LC(A))` through `tensorModPEquiv S (locConstAlg.obj A.obj)`. -/
+private lemma wittConstCoeff_comp_wittLocConstBaseChange (A : TestRing) :
+    (wittConstCoeff (oFlatLocConst.obj A)).baseChange S ∘ₗ
+        ((wittLocConstBaseChange S).app A).hom.toLinearMap =
+      (tensorModPEquiv S (locConstAlg.obj A.obj)).toLinearMap ∘ₗ
+        (wittLocConstZeroCoord A).toLinearMap.baseChange S := by
+  refine ext fun a x ↦ ?_
+  change _ ⊗ₜ (_ ⊗ₜ _) = tensorModPEquiv S (locConstAlg.obj A.obj) (a ⊗ₜ wittLocConstZeroCoord A x)
+  rw [tensorModPEquiv_tmul]
+  congr 1
+  simp
+
 /-- Let `S` be an `A_inf`-algebra, `A` a test ring and `L` the ring of locally constant functions
 `Spec A → 𝔽_p`. The map `S ⊗ W(L) → S ⊗ W(O♭ ⊗ L)` (`wittLocConstBaseChange`) is bijective
 modulo `p`: followed by a reduction `q` modulo `p` of the target (`IsReductionMod p q`: `q` onto,
@@ -180,47 +222,20 @@ lemma IsReductionMod.comp_wittLocConstBaseChange (A : TestRing) {Y : Type} [AddC
     {q : (oFlatLocConst ⋙ wittFunctor ⋙ algBaseChange S).obj A →+ Y} (hq : IsReductionMod p q) :
     IsReductionMod p (q ∘ (wittLocConstBaseChange S).app A) := by
   -- The zeroth Witt coordinates reduce the source to `S ⊗ B` and the target to `S ⊗ (O♭ ⊗ B)`,
-  -- where `B` is the ring of locally constant functions; the isomorphism `E` identifies the two.
+  -- where `B` is the ring of locally constant functions; `tensorModPEquiv` identifies the two.
   have h_perfect : PerfectRing (oFlatLocConst.obj A) p :=
     (isPerfectTorsionFree_oFlatLocConst A).1
   let B : CommAlg (ZMod p) := locConstAlg.obj A.obj
-  -- `g` takes the zeroth Witt coordinate.
-  let g : (wittLocConst p).obj A →ₐ[ℤ_[p]] B :=
-    ⟨constantCoeff, fun _ ↦ congrArg (algebraMap _ _) (cast_id p _)⟩
-  let f : Ainf →ₗ[Ainf] OFlat := Algebra.linearMap Ainf OFlat
-  have h_tower : IsScalarTower ℤ_[p] Ainf OFlat := .of_compHom ..
-  have h_compatible : CompatibleSMul ℤ_[p] (ZMod p) OFlat B :=
-    .of_algebraMap_surjective _ _ (ringHom_surjective _)
-  have h_source : IsReductionMod p (g.toLinearMap.lTensor S) :=
+  have h_source : IsReductionMod p ((wittLocConstZeroCoord A).toLinearMap.lTensor S) :=
     (isReductionMod_constantCoeff_and_isCompleteTorsionFree (ZMod p) _).left.lTensor
   have h_target : IsReductionMod p ((wittConstCoeff (oFlatLocConst.obj A)).lTensor S) :=
     (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat _).left.lTensor
-  -- `A_inf ⊗ B = O♭ ⊗ B` over `ℤ_[p]`, because `p` kills `B` and `f` is reduction modulo `p`.
-  have hf_bij : Function.Bijective (rTensor ℤ_[p] B f) :=
-    (isReductionMod_constantCoeff_and_isCompleteTorsionFree OFlat _).left.bijective_rTensor
-      (f.restrictScalars ℤ_[p])
-      (ZModModule.char_nsmul_eq_zero p)
-  let E : S ⊗[ℤ_[p]] B ≃ₗ[S] S ⊗[Ainf] (OFlat ⊗[ZMod p] B) :=
-    (cancelBaseChange ℤ_[p] Ainf S S B).symm ≪≫ₗ congr (.refl S S)
-      (.ofBijective (rTensor ℤ_[p] B f) hf_bij ≪≫ₗ
-        equivOfCompatibleSMul (ZMod p) ℤ_[p] Ainf OFlat B)
-  -- The map followed by the reduction of the target is the reduction of the source followed by `E`.
-  have h_square :
-      (wittConstCoeff (oFlatLocConst.obj A)).baseChange S ∘ₗ
-          ((wittLocConstBaseChange S).app A).hom.toLinearMap =
-        E.toLinearMap ∘ₗ g.toLinearMap.baseChange S := by
-    refine ext fun a x ↦ ?_
-    -- On `a ⊗ x` both sides are pure tensors `s ⊗ (t ⊗ u)`; compare the factors.
-    change _ ⊗ₜ (_ ⊗ₜ _) = _ ⊗ₜ (_ ⊗ₜ _)
-    congr 1
-    · simp
-    · congr 1
-      simp [f]
+  let E : S ⊗[ℤ_[p]] B ≃ₗ[S] S ⊗[Ainf] (OFlat ⊗[ZMod p] B) := tensorModPEquiv S B
   -- `baseChange S` and `lTensor S` are the same function.
   have h_comp :
       (wittConstCoeff (oFlatLocConst.obj A)).lTensor S ∘ (wittLocConstBaseChange S).app A =
-        E ∘ g.toLinearMap.lTensor S :=
-    congrArg DFunLike.coe h_square
+        E ∘ (wittLocConstZeroCoord A).toLinearMap.lTensor S :=
+    congrArg DFunLike.coe (wittConstCoeff_comp_wittLocConstBaseChange (S := S) A)
   exact hq.comp_of_exact_of_comp
     (π := ((wittConstCoeff (oFlatLocConst.obj A)).lTensor S).toAddMonoidHom) h_target.right
     (by
@@ -263,7 +278,7 @@ private lemma wittLocConstToPeriodAlg_isBijective (hS : IsCompleteTorsionFree S)
     have : Module.Finite ℤ_[p] (H N ellAdicCoeff n) := h_finite n
     Module.rank_lt_aleph0 ℤ_[p] (H N ellAdicCoeff n)
   exact hN.isBijective_of_isReductionMod (Θ := wittLocConst p) isCompleteTorsionFree_padicInt hS
-    h_witt irreducible_p (X := oFlatLocConst ⋙ periodAlg S) (wittLocConstToPeriodAlg S)
+    h_witt (X := oFlatLocConst ⋙ periodAlg S) (wittLocConstToPeriodAlg S)
     (fun n _ ↦ h_rank n) h_period h_mod
 
 section PeriodComparison

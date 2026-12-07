@@ -137,6 +137,34 @@ lemma tsum_classCutoff_eq_one [HasPrimitiveRoot5040 E] [S.IsAdmissible]
     (fun u ↦ β (S.ratToInf u * y)) fun γ ↦ ?_
   simpa [mul_assoc] using hβ_sum (S.ratToInf γ * y)
 
+/-- The non-`e_i` coordinates `(g - 1) (Sum.inr i) (𝔰.besselFrame a)` of `g f_a - f_a`. -/
+private abbrev frameShift (g : S.G E) (a : Fin (𝔰.ϱ + 1)) (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : E :=
+  (g - 1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) (𝔰.besselFrame a)
+
+/-- If `g ∈ S.G E` moves the frame vector `f_a` with zero coordinates along all `e*_i` and along
+`z`, then the middle part of `g f_a - f_a` is isotropic for `S.ratMiddle E`. -/
+private lemma ratMiddle_form_frameShift_eq_zero {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
+    (h_dual : ∀ i : Fin 𝔰.ϱ, frameShift g a (Sum.inr i) = 0)
+    (h_z : frameShift g a (Sum.inl (Sum.inr ())) = 0) :
+    star (frameShift g a ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (frameShift g a ∘ Sum.inl) = 0 := by
+  have h_unitary :
+      ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)ᴴ * (S.ratMiddle E).splitGram * g).diag
+        (𝔰.besselFrame a) = (S.ratMiddle E).splitGram.diag (𝔰.besselFrame a) :=
+    congr_fun₂ (mem_unitaryGroupOf_iff.1 g.prop) (𝔰.besselFrame a) (𝔰.besselFrame a)
+  -- Expand `h_unitary`; the terms pairing `e_i` with `e*_i` vanish by `h_dual`.
+  cases a using lastCases with
+  | last =>
+    have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) 𝔰.z = 0 := by
+      simpa [frameShift, Matrix.one_apply] using h_dual i
+    have h_z_one : g.val 𝔰.z 𝔰.z = 1 := by simpa [frameShift, sub_eq_zero] using h_z
+    simpa [frameShift, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply,
+      Matrix.one_apply, h_dual_zero, h_z_one] using h_unitary
+  | cast a =>
+    have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) (Sum.inl a) = 0 := by
+      simpa [frameShift, Matrix.one_apply] using h_dual i
+    simpa [frameShift, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply,
+      Matrix.one_apply, h_dual_zero, mul_assoc] using h_unitary
+
 /-- Let `f = (e₁, …, e_ϱ, z)` be the frame. If the hermitian products `S.frameProducts g b a` of
 `f_b` with `g f_a` equal those of `f_b` with `f_a` for all `b`, then `g` moves `f_a` only along the
 vectors `e_i`: all other coordinates of `g f_a` and `f_a` agree. -/
@@ -148,33 +176,16 @@ lemma frameImage_inr_eq_of_frameProducts_eq {g : S.G E} {a : Fin (𝔰.ϱ + 1)}
   -- `h` gives the coordinates along `e*_i` and `z`. Unitarity then says that the middle part of
   -- `g f_a - f_a` is isotropic for `S.ratMiddle E`, which is anisotropic off `z`, so that part
   -- vanishes too.
-  let w (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) : E :=
-    (g - 1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) (𝔰.besselFrame a)
+  let w : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ → E := frameShift g a
   have h_dual (i : Fin 𝔰.ϱ) : w (Sum.inr i) = 0 := by
     cases a using lastCases <;>
-      simpa [w, frameGram, Matrix.mul_apply, Matrix.one_apply] using h i.castSucc
+      simpa [w, frameShift, frameGram, Matrix.mul_apply, Matrix.one_apply] using h i.castSucc
   have h_z : w (Sum.inl (Sum.inr ())) = 0 := by
     cases a using lastCases <;>
-      simpa [w, frameGram, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply, sub_eq_zero,
-        S.N_prime.ne_zero] using h (last 𝔰.ϱ)
-  have h_unitary :
-      ((g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)ᴴ * (S.ratMiddle E).splitGram * g).diag
-        (𝔰.besselFrame a) = (S.ratMiddle E).splitGram.diag (𝔰.besselFrame a) :=
-    congr_fun₂ (mem_unitaryGroupOf_iff.1 g.prop) (𝔰.besselFrame a) (𝔰.besselFrame a)
-  have h_isotropic : star (w ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (w ∘ Sum.inl) = 0 := by
-    -- Expand `h_unitary`; the terms pairing `e_i` with `e*_i` vanish by `h_dual`.
-    cases a using lastCases with
-    | last =>
-      have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) 𝔰.z = 0 := by
-        simpa [w, Matrix.one_apply] using h_dual i
-      have h_z_one : g.val 𝔰.z 𝔰.z = 1 := by simpa [w, sub_eq_zero] using h_z
-      simpa [w, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
-        h_dual_zero, h_z_one] using h_unitary
-    | cast a =>
-      have h_dual_zero (i : Fin 𝔰.ϱ) : g.val (Sum.inr (Sum.inr i)) (Sum.inl a) = 0 := by
-        simpa [w, Matrix.one_apply] using h_dual i
-      simpa [w, splitGram, middleGram, mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
-        h_dual_zero, mul_assoc] using h_unitary
+      simpa [w, frameShift, frameGram, splitGram, middleGram, Matrix.mul_apply, Matrix.one_apply,
+        sub_eq_zero, S.N_prime.ne_zero] using h (last 𝔰.ϱ)
+  have h_isotropic : star (w ∘ Sum.inl) ⬝ᵥ S.ratMiddle E *ᵥ (w ∘ Sum.inl) = 0 :=
+    ratMiddle_form_frameShift_eq_zero h_dual h_z
   have h_middle : w ∘ Sum.inl = 0 := S.eq_zero_of_ratMiddle_form_eq_zero _ h_z h_isotropic
   rintro (j | i)
   · exact sub_eq_zero.1 (congr_fun h_middle j)
@@ -338,9 +349,37 @@ lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.R
     _ ≤ S.N * (S.frameBoxRadius * R) * δ v b := by
         grw [h_exp, ← S.N_prime.one_le, Nat.cast_one, one_mul]
 
-variable [HasPrimitiveRoot5040 E]
+/-- For `R ≥ 1` and `ρ = S.frameBoxRadius * R`, the packing ratio
+`1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹` is at most `S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2`. -/
+private lemma one_add_packing_ratio_le {R : ℝ} (hR : 1 ≤ R) :
+    let ρ : ℝ := S.frameBoxRadius * R
+    1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 := by
+  intro ρ
+  have hb : 1000 ≤ S.b := S.thousand_le_b
+  have h_one : 1 ≤ S.b ^ (60 * 𝔰.n) * ρ ^ 2 := by
+    have hb_one : 1 ≤ S.b := S.one_le_b
+    dsimp only [ρ]
+    rw [frameBoxRadius]
+    bound
+  calc 1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ = 1 + 4 * (S.N * ρ ^ 2) := by
+        rw [div_inv_eq_mul]
+        ring
+    _ ≤ 5 * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
+        grw [IsAdmissible.N_le]
+        linarith
+    _ ≤ S.b * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
+        gcongr
+        linarith
+    _ = S.b ^ (74 * 𝔰.n + 60 * 𝔰.n + 1) * R ^ 2 := by
+        dsimp only [ρ]
+        rw [frameBoxRadius]
+        ring
+    _ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 := by
+        gcongr
+        · exact S.one_le_b
+        · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
+          nlinarith
 
-omit [HasPrimitiveRoot5040 E] in
 /-- **Packing of frames.** Let `E` be a CM field, `𝔰` a shape (`𝔰.ϱ` hyperbolic planes), and `S`
 admissible data of the filling theorem over `E` (`IsAdmissible`), with parameter `b = S.b`. Let
 `n = 𝔰.n`, `R ≥ 1` and `frameBoxRadius = b ^ (37 n)`. The frame is `f = (e₁, …, e_ϱ, z)`, and the
@@ -371,10 +410,12 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
   -- `encard_le_of_separated` compares volumes.
   rcases A.eq_empty_or_nonempty with rfl | ⟨γ₀, hγ₀⟩
   · simp
-  have hb : 1000 ≤ S.b := S.thousand_le_b
-  set ρ : ℝ := S.frameBoxRadius * R with hρ_eq
+  have h_ratio := one_add_packing_ratio_le (S := S) hR
+  extract_lets ρ at h_ratio
   have hρ : 0 < ρ := by
-    rw [hρ_eq, frameBoxRadius]
+    have : 1 ≤ S.b := S.one_le_b
+    dsimp only [ρ]
+    rw [frameBoxRadius]
     positivity
   have hNρ : 0 < S.N * ρ := mul_pos (mod_cast S.N_prime.pos) hρ
   let frame (p : A) : Matrix 𝔰.BesselIndex (Fin (𝔰.ϱ + 1)) E :=
@@ -406,30 +447,10 @@ theorem encard_image_frameImage_le {c : S.Classes} {y : NumberField.InfinitePlac
     (pi_norm_le_iff_of_nonneg hρ.le).2 fun v ↦ (pi_norm_le_iff_of_nonneg hρ.le).2 (h_box γ hγ v)
   have h_ball (p : A) (_ : p ∈ u) : ‖f p‖ ≤ ρ + ρ :=
     (norm_sub_le_of_le (h_norm γ₀ hγ₀) (h_norm p p.property) : ‖F γ₀ - F p‖ ≤ ρ + ρ)
-  have h_one : 1 ≤ S.b ^ (60 * 𝔰.n) * ρ ^ 2 := by
-    have hb_one : 1 ≤ S.b := S.one_le_b
-    rw [hρ_eq, frameBoxRadius]
-    bound
-  have h_ratio : 1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 :=
-    calc 1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹ = 1 + 4 * (S.N * ρ ^ 2) := by
-          rw [div_inv_eq_mul]
-          ring
-      _ ≤ 5 * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
-          grw [IsAdmissible.N_le]
-          linarith
-      _ ≤ S.b * (S.b ^ (60 * 𝔰.n) * ρ ^ 2) := by
-          gcongr
-          linarith
-      _ = S.b ^ (74 * 𝔰.n + 60 * 𝔰.n + 1) * R ^ 2 := by
-          rw [hρ_eq, frameBoxRadius]
-          ring
-      _ ≤ S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2 := by
-          gcongr
-          · exact S.one_le_b
-          · have h_large : 23 ≤ 𝔰.n := by linarith [S.ten_pow_five_le_varrho]
-            nlinarith
   rw [image_eq_range, ← h_image, h_inj.encard_image]
   grw [encard_le_of_separated (inv_pos.2 hNρ) h_sep h_ball, h_ratio]
+
+variable [HasPrimitiveRoot5040 E]
 
 /-- Let `k p` be classes and `γ p` rational elements with `p ↦ (k p, γ p)` injective, and let `B`
 be a nonempty set of indices with `k a = k b` and `(γ a)⁻¹ * γ b` in `S.classUnipotent₀ (k a)` for
@@ -445,7 +466,7 @@ private lemma tsum_le_of_forall_mem_classUnipotent₀ {α : Type*}
   -- `q ↦ (γ q)⁻¹ * γ p` injects `B` into the unipotent group, over which the cutoffs sum to one.
   have h_class (q : B) : k q = k p := (h_rel q q.property p hp).1
   have h_mem (q : B) : (γ q)⁻¹ * γ p ∈ S.classUnipotent (k p) := by
-    obtain ⟨h_unipotent, -⟩ : (γ q)⁻¹ * γ p ∈ S.classUnipotent₀ (k q) := (h_rel q q.2 p hp).2
+    obtain ⟨_, -⟩ : (γ q)⁻¹ * γ p ∈ S.classUnipotent₀ (k q) := (h_rel q q.2 p hp).2
     rwa [← h_class q]
   let ι (q : B) : S.classUnipotent (k p) := ⟨(γ q)⁻¹ * γ p, h_mem q⟩
   have hι : ι.Injective := fun q q' h_eq ↦

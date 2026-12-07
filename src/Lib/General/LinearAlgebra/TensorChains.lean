@@ -1,6 +1,5 @@
 module
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonzeroVectors
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.LinearAlgebra.Matrix.Swap
@@ -15,8 +14,6 @@ steps from pure data to arbitrary tensors of the data.
 
 ## Main definitions and results
 
-* `New.index_stabilizer_GL_vector`: over a field `F`, the stabiliser in `GL n F` of a nonzero
-  vector has index `|F| ^ |n| - 1`, by orbit-stabiliser.
 * `New.TensorChain`: the tensor product `S (j-1) ⊗ (⋯ ⊗ (S 0 ⊗ ℂ))`, which is `ℂ` for `j = 0`.
 * `New.TensorChain.lift`, `New.TensorChain.lift_pure`: for `x` in `M 0`, the linear map to `M j`
   that sends a pure tensor to the composite (`New.compUpTo`) of the maps `b i (f i)`, `i < j`,
@@ -54,9 +51,11 @@ section
 variable {M : ℕ → Type*} [∀ j : ℕ, AddCommGroup (M j)] [∀ j : ℕ, Module R (M j)]
   (L : ∀ j : ℕ, M j →ₗ[R] M (j + 1))
 
+/-- Composing zero linear maps in a chain is the identity. -/
 lemma New.compUpTo_zero_apply (x : M 0) : compUpTo L 0 x = x :=
   rfl
 
+/-- Composing `j + 1` linear maps in a chain applies `L j` after the first `j` maps. -/
 lemma New.compUpTo_succ_apply (j : ℕ) (x : M 0) : compUpTo L (j + 1) x = L j (compUpTo L j x) :=
   rfl
 
@@ -73,15 +72,6 @@ lemma New.exists_GL_smul_single {v : n → R} (hv : ∃ j : n, IsUnit (v j)) (i 
   obtain ⟨j, hj⟩ := hv
   have h_det : IsUnit (updateCol 1 j v).det := by simpa [← cramer_apply] using hj
   exact ⟨.mk'' _ h_det * .swap R j i, funext fun _ ↦ by simp [Units.smul_def]⟩
-
-/-- Over a field `F`, the stabiliser in `GL n F` of a nonzero vector has index
-`Nat.card F ^ Fintype.card n - 1`. For finite `F`, this counts the nonzero vectors. -/
-lemma New.index_stabilizer_GL_vector {F : Type*} [Field F] {u : n → F} (hu : u ≠ 0) :
-    (stabilizer (GL n F) u).index = Nat.card F ^ Fintype.card n - 1 := by
-  rw [← SubMulAction.stabilizer_of_subMul
-      (⟨u, TauCeti.mem_nonzeroVectors.2 hu⟩ : TauCeti.nonzeroVectors n F),
-    index_stabilizer_of_transitive, TauCeti.natCard_nonzeroVectors,
-    Nat.card_eq_fintype_card (α := n)]
 
 end CompositionChain
 
@@ -159,9 +149,11 @@ def pure (j : ℕ) : TensorChain S j :=
   compUpTo (M := fun i : ℕ ↦ TensorChain S i)
     (fun i : ℕ ↦ TensorProduct.mk ℂ (S i) (TensorChain S i) (f i)) j (1 : ℂ)
 
+/-- The pure tensor of length `0` in `TensorChain S 0` is `1 : ℂ`. -/
 lemma pure_zero : pure f 0 = (1 : ℂ) :=
   rfl
 
+/-- The pure tensor of length `j + 1` is `f j ⊗ₜ pure f j`. -/
 lemma pure_succ (j : ℕ) : pure f (j + 1) = f j ⊗ₜ[ℂ] pure f j :=
   rfl
 
@@ -172,6 +164,7 @@ def lift (x : M 0) : ∀ j : ℕ, TensorChain S j →ₗ[ℂ] M j
   | 0 => toSpanSingleton ℂ (M 0) x
   | j + 1 => TensorProduct.lift ((b j).compl₂ (lift x j))
 
+/-- On `TensorChain S 0 = ℂ`, `lift b x 0` acts by scalar multiplication on `x`. -/
 lemma lift_zero_apply (x : M 0) (c : ℂ) : lift b x 0 c = c • x :=
   rfl
 

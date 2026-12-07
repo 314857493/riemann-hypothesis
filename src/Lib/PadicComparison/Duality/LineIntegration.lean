@@ -670,9 +670,9 @@ lemma isClosedClass_isFiniteLerayHirsch : IsClosedClass D.IsFiniteLerayHirsch :=
   obtain ⟨h_exact_mid, -, h_exact_quot⟩ := exact_triangle hX L
   have h_fin_iff : Finite (TotalH X.X₂ L) ↔ Finite (TotalH X.X₃ L) := by
     constructor
-    · intro h_fin₂
+    · intro _
       exact finite_of_exact h_exact_quot
-    · intro h_fin₃
+    · intro _
       exact finite_of_exact h_exact_mid
   exact h_bij_iff.and h_fin_iff
 
@@ -761,6 +761,22 @@ private lemma lerayHirsch_surjective_of_retract [HasFlatValues N]
   obtain ⟨a, ha⟩ := h_mem
   exact ⟨a, ha.trans (h_sum x)⟩
 
+/-- If `u` and `w` have the same image under `lerayHirsch D.comparison M` and
+`lerayHirsch D.comparison M'` is injective, then any zero-parameter natural operation
+`s : NaturalOp 0 M M'` applied at `D.constStage` agrees on `u m` and `w m` for every `m`. -/
+private lemma naturalOp_apply_eq_of_lerayHirsch_eq {M M' : AbFunctor (TestOver A)}
+    (s : NaturalOp 0 M M') (hM'_inj : Injective (lerayHirsch D.comparison M'))
+    {u w : D.Index →₀ TotalH M Theory.locallyConstant.functor}
+    (h_eq : lerayHirsch D.comparison M u = lerayHirsch D.comparison M w) (m : D.Index) :
+    s.app D.constStage (u m) = s.app D.constStage (w m) := by
+  have h_image :
+      lerayHirsch D.comparison M' (u.mapRange (s.app D.constStage) (s.app D.constStage).map_zero) =
+        lerayHirsch D.comparison M'
+          (w.mapRange (s.app D.constStage) (s.app D.constStage).map_zero) := by
+    rw [D.lerayHirsch_mapRange_naturalOp, D.lerayHirsch_mapRange_naturalOp, h_eq]
+  -- Evaluate the equality of finitely supported functions at `m`.
+  exact DFunLike.congr_fun (hM'_inj h_image) m
+
 /-- Injectivity of `lerayHirsch D.comparison N` in `isFiniteLerayHirsch_of_retract`: any kernel
 element lifts to `N / ℓ`, becomes a coboundary `δ u` in `D`, and agrees with `δ u` after each
 `r i` by injectivity on `N'`. -/
@@ -802,16 +818,8 @@ private lemma lerayHirsch_injective_of_retract [HasFlatValues N]
           lerayHirsch_mapRange_comp D.comparison (map_extClass h_ses) u
         _ = comp (h_ses.map_of_exact (restrictAlong g)).extClass.toTotalH v := by rw [hu]
         _ = lerayHirsch D.comparison (abCoker (ℓ • 𝟙 N)) w := hv
-  have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) := by
-    have h_image :
-        lerayHirsch D.comparison N'
-            ((u.mapRange δ δ.map_zero).mapRange ((r i).app D.constStage)
-              ((r i).app D.constStage).map_zero) =
-          lerayHirsch D.comparison N'
-            (w.mapRange ((r i).app D.constStage) ((r i).app D.constStage).map_zero) := by
-      rw [D.lerayHirsch_mapRange_naturalOp, D.lerayHirsch_mapRange_naturalOp, h_cob]
-    -- Evaluate the equality of finitely supported functions at `m`.
-    exact DFunLike.congr_fun (hN'_inj h_image) m
+  have h_r (i : ι) : (r i).app D.constStage (δ (u m)) = (r i).app D.constStage (w m) :=
+    D.naturalOp_apply_eq_of_lerayHirsch_eq (r i) hN'_inj h_cob m
   rw [Finsupp.mapRange_apply, Finsupp.zero_apply, ← hπ_sum (w m),
     ← h_exact.apply_apply_eq_zero (u m), ← hπ_sum (δ (u m))]
   simp only [h_r]
@@ -982,6 +990,42 @@ private lemma pullbackAlong_extendToZeros_eq
   exact (pullbackAlong_pullbackAlong (f := I.atSection t.points)
     (t.toTestOver.whiskerLeft (abCoker.π _)) w).symm
 
+/-- The natural operation on `LineStage A m` sending a class `w` over `abCoker (ℓ • 𝟙 Q)` to the
+composition of `θ` (restricted to `t.points`) with `I.extendToZeros t.theory t.points w`. -/
+private def extendToZerosOp
+    (θ : H (restrictAlong (elementsProj (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m))) N)
+      (I.zerosCoeff
+        (locConstAlong (elementsProj (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m))))) d) :
+    NaturalOp m (abCoker (ℓ • 𝟙 (relFreeAb I.topPoints))) N where
+  app t :=
+    (comp (map (restrictAlong (sectionLift (X := ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m))
+      t.toTestOver t.points)) θ.toTotalH :)).comp (I.extendToZeros t.theory t.points)
+  naturality t φ K _ b x :=
+    ((mapThenComp_comp (map_restrictAlong_restrictAlong
+      (sectionLift (X := ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)) t.toTestOver t.points) φ
+      θ.toTotalH)).trans (congrArg _ (I.extendToZeros_naturality t.theory t.points φ K b x)) :)
+
+/-- Summing `mapThenComp` of `extendToZerosOp (θ i)` against `β i` over `β.support` equals composing
+`lerayHirsch θ _ β` (restricted to `t.points`) with `I.extendToZeros t.theory t.points w`. -/
+private lemma sum_mapThenComp_extendToZerosOp {J : Type*} {d : J → ℕ}
+    (θ : ∀ i : J,
+      H (restrictAlong (elementsProj (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m))) N)
+        (I.zerosCoeff
+          (locConstAlong (elementsProj (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)))))
+        (d i))
+    (β : J →₀ TotalH (relFreeAb I.topPoints) N) (t : LineStage A m)
+    (w : TotalH (t.toTestOver ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topPoints))) t.theory.functor) :
+    ∑ i : β.support, mapThenComp (restrictAlong t.toTestOver)
+        ((extendToZerosOp (I := I) (θ i)).app t w) (β i) =
+      comp (TotalH.map (restrictAlong (sectionLift t.toTestOver t.points))
+        (lerayHirsch θ (relFreeAb I.topPoints) β) :) (I.extendToZeros t.theory t.points w) := by
+  let X := ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)
+  simp_rw [show lerayHirsch θ _ β = _ from (β.support.sum_coe_sort _).symm, map_sum,
+    AddMonoidHom.finsetSum_apply]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  exact (mapThenComp_comp
+    (map_restrictAlong_restrictAlong (elementsProj X) (sectionLift _ t.points) (β i))).symm
+
 /-- Let I be a compatible family of ideals on points of (P¹)^m, U the locus where I is the unit
 ideal, and Q = ℤ[(P¹)^m]/ℤ[U]. Let `θ i` be classes of degree `d i`, over the points of (P¹)^m, from
 N to the locally constant ℤ/ℓ-valued functions modulo those dying where I = 0 (`I.zerosCoeff`).
@@ -1002,22 +1046,8 @@ lemma isFiniteLerayHirsch_topPoints_of_surjective {J : Type*} {d : J → ℕ}
   -- `X = (ℙ¹)^m` to a second point `q'`.
   -- The moved kernel is `∑ β i · θ i` by `h_surj`; this gives the identity that
   -- `isFiniteLerayHirsch_of_integrate_params` asks for, with the operations
-  -- `T i : w ↦ θ i · I.extendToZeros w`.
+  -- `extendToZerosOp (θ i) : w ↦ θ i · I.extendToZeros w`.
   let X := ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin m)
-  -- Pulled back along `I.constToZeros`, the extension of `w` is the restriction of `w` to `points`.
-  have h_ext (t : LineStage A m)
-      (w : TotalH (t.toTestOver ⋙ abCoker (ℓ • 𝟙 (relFreeAb I.topPoints))) t.theory.functor) :=
-    pullbackAlong_extendToZeros_eq (t := t) (w := w)
-  let T (i : J) : NaturalOp m (abCoker (ℓ • 𝟙 (relFreeAb I.topPoints))) N :=
-    { app t :=
-        (comp (map (restrictAlong (sectionLift (X := X) t.toTestOver t.points)) (θ i).toTotalH
-          :)).comp
-          (I.extendToZeros t.theory t.points)
-      naturality t φ K _ b x :=
-        ((mapThenComp_comp (map_restrictAlong_restrictAlong
-          (sectionLift (X := X) t.toTestOver t.points) φ
-          (θ i).toTotalH)).trans (congrArg _ (I.extendToZeros_naturality t.theory t.points φ K b x))
-            :) }
   -- `E` is the category of tests with two points of `X`; there every maximal ideal is the kernel
   -- of the map to a quotient test.
   let E := ((elementsProj X ⋙ 𝟭 (TestOver A)) ⋙ X).Elements
@@ -1042,20 +1072,10 @@ lemma isFiniteLerayHirsch_topPoints_of_surjective {J : Type*} {d : J → ℕ}
     ((isBijective_relFreeAb_tautologicalSection
       (I.topPoints.whisker (elementsProj X))).bijective_totalH.2.comp
         h_surj).exists.1 h_chain
-  refine D.isFiniteLerayHirsch_of_integrate_params I (β.1.restrict β) hN id (fun i ↦ T i) fun t q'
-    w ↦ ?_
-  -- The sum over the support of `β` is the pairing of `lerayHirsch θ _ β` with the extension of
-  -- `w`.
-  have h_sum :
-      ∑ i : β.support, mapThenComp (restrictAlong t.toTestOver) ((T i).app t w) (β i) =
-        comp (TotalH.map (restrictAlong (sectionLift t.toTestOver t.points)) (lerayHirsch θ _ β) :)
-          (I.extendToZeros t.theory t.points w) := by
-    simp_rw [show lerayHirsch θ _ β = _ from (β.support.sum_coe_sort _).symm, map_sum,
-      AddMonoidHom.finsetSum_apply]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    exact (mapThenComp_comp
-      (map_restrictAlong_restrictAlong (elementsProj X) (sectionLift _ t.points) (β i))).symm
-  -- Specialise `hβ` to the pair `(t.points, q')`; its hypothesis is `h_ext`.
+  refine D.isFiniteLerayHirsch_of_integrate_params I (β.1.restrict β) hN id
+    (fun i ↦ extendToZerosOp (I := I) (θ i)) fun t q' w ↦ ?_
+  -- Specialise `hβ` to the pair `(t.points, q')`; its hypothesis is
+  -- `pullbackAlong_extendToZeros_eq`.
   let s : t.Base ⥤ E :=
     sectionLift (X := (elementsProj X ⋙ 𝟭 (TestOver A)) ⋙ X)
       (sectionLift (X := X) t.toTestOver t.points) q'
@@ -1063,11 +1083,13 @@ lemma isFiniteLerayHirsch_topPoints_of_surjective {J : Type*} {d : J → ℕ}
     hβ _ s t.theory (I.extendToZeros t.theory t.points w)
       (pullbackAlong (t.toTestOver.whiskerLeft (abCoker.π _)) w)
       (by
-        -- (`apply`: compares `h_ext t w` with the goal once; as a term it is compared twice)
+        -- (`apply`: compares `pullbackAlong_extendToZeros_eq` with the goal once; as a term it is
+        -- compared twice)
         refine (mapThenComp_pullbackAlong ..).trans
           ((congrArg _ congr(comp $map_homClass _)).trans ?_)
-        apply h_ext t w)
-  refine (congrArg _ h_sum).trans (.trans (comp_assoc_of_eq (.symm ?_) _) h_move)
+        apply pullbackAlong_extendToZeros_eq (t := t) (w := w))
+  refine (congrArg _ (sum_mapThenComp_extendToZerosOp I θ β t w)).trans
+    (.trans (comp_assoc_of_eq (.symm ?_) _) h_move)
   -- The moved kernel at `(t.points, q')` is `lerayHirsch θ _ β` restricted along `t.points`, then
   -- pulled back by `I.atSection q'`.
   refine map_pullbackAlong.trans (congrArg _ ((congrArg _ comp_id).trans ?_))

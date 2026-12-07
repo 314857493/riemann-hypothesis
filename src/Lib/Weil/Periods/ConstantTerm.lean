@@ -205,7 +205,7 @@ private lemma det_submatrix_of_hasDegreeGe {R : Type*} [CommRing R] {A C : Matri
       = (C.toSquareBlockProp fun i ↦ 0 < wt i).det :=
         congrArg det (Matrix.ext fun i l ↦ h_col i l l.property)
     _ = C.det := by
-        rw [twoBlockTriangular_det C (0 < wt ·) fun i hi l ↦ h_zero i l (by omega), h_low,
+        rw [twoBlockTriangular_det C (0 < wt ·) fun i _ l ↦ h_zero i l (by omega), h_low,
           mul_one]
 
 /-- Let `D` be a Witt splitting of `U` over `V₀` whose frame `k` is the basis vectors of positive
@@ -233,7 +233,7 @@ lemma zeroTerm_omega_of_inclMatrix [WeilData E] (D : U.Splitting V₀ {i // 0 < 
     let Δ : Matrix n n₀ (𝔸 E) :=
       U.ratCoordMatrix g * D.i.map toAdele - D.i.map toAdele * V₀.ratCoordMatrix g₀
     have hΔ : D.iCoord * (U.x⁻¹.val * Δ) = 0 := by
-      obtain ⟨-, h_iCoord_k, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
+      obtain ⟨-, _, -⟩ := D.coord_mul_frame_mul.1 (Δ.submatrix val id)
       rwa [← kAdelic_mul_submatrix D hD Δ h_rows]
     obtain ⟨-, h_iCoord, -⟩ := D.coord_mul_frame_mul.2.1 g₀.adeleMatrix
     -- Back in standard coordinates the defect is `g.adeleMatrix * D.iAdelic - D.iAdelic *
@@ -264,10 +264,8 @@ open Matrix Seesaw QuotientAddGroup Subtype WeilData Function Space Splitting Ci
 variable {E ι ι' X X' : Type} [Field E] [CMType E] [Fintype ι] [DecidableEq ι] [Fintype ι']
   [DecidableEq ι'] [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X'] {s s' : ℕ} {N : E}
   {ε : ι → ℤˣ} {ε' : ι' → ℤˣ} {V : Space E ι ε} {V' : Space E ι' ε'} (Y : Grading V N X s)
-  (Y' : Grading V' N X' s') (d : ι' → ℤ) [WeilData E]
-  (α : (n : Type) → [Fintype n] → AutChar E) (f : 𝒮 (V.hom V'))
+  (Y' : Grading V' N X' s') (d : ι' → ℤ)
 
-omit [WeilData E] in
 /-- If `γ` and `δ` are rational points of U(V) and U(V′) and `w` is a rational map `V → V'`, then
 `δ w γ`, in rational coordinates, is again a rational map. -/
 lemma Space.mul_mem_ratMatrices {γ : G E ε} {δ : G E ε'} {w : Matrix ι' ι (𝔸 E)}
@@ -277,6 +275,8 @@ lemma Space.mul_mem_ratMatrices {γ : G E ε} {δ : G E ε'} {w : Matrix ι' ι 
   obtain ⟨δ₀, hδ₀⟩ := ratCoordMatrix_mem_ratMatrices hδ
   obtain ⟨w₀, rfl⟩ := hw
   exact ⟨δ₀ * (w₀ * γ₀), by simp [← hγ₀, ← hδ₀]⟩
+
+variable [WeilData E] (α : (n : Type) → [Fintype n] → AutChar E) (f : 𝒮 (V.hom V'))
 
 /-- The rational points of the parabolic subgroup of U(V) of elements that, in rational
 coordinates, do not lower the grading d of the basis. -/
@@ -576,6 +576,76 @@ def agreeingClasses (Y' : Grading V' N X' (s - 1)) (d : ι' → ℤ) :
     Set (ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :=
   {w : ratMatrices E ι' ι ⧸ Y.nonnegMaps d | Y.AgreesWithStringMap Y' w.out}
 
+omit [WeilData E] in
+/-- For weights `d ≤ Y'.gradeOf ⊔ 0` odd under the string reversal of `Y'`, if every nonzero entry
+`(a, b)` of `y` satisfies `0 ⊔ Y'.gradeOf b < Y.gradeOf a`, then the adjoint `V'.formAdjoint V y`
+has degree at least `1` (`HasDegreeGe d Y.gradeOf 1`). -/
+lemma hasDegreeGe_formAdjoint_of_gradeOf_lt (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+    (hd_le : d ≤ Y'.gradeOf ⊔ 0) {y : Matrix ι ι' (𝔸 E)}
+    (hy : ∀ a b, ¬0 ⊔ Y'.gradeOf b < Y.gradeOf a → y a b = 0) :
+    HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a _ ↦ by
+  -- The adjoint moves an entry of `y` to opposite grades on both sides.
+  have h_drop : ¬0 ⊔ Y'.gradeOf (Y'.stringReversal b) < Y.gradeOf (Y.stringReversal a) := by
+    have h_le : d (Y'.stringReversal b) ≤ Y'.gradeOf (Y'.stringReversal b) ⊔ 0 := hd_le _
+    rw [hd, gradeOf_stringReversal] at h_le
+    rw [gradeOf_stringReversal, gradeOf_stringReversal]
+    omega
+  rw [Y'.formAdjoint_apply Y, hy _ _ h_drop, star_zero, mul_zero, zero_mul]
+
+/-- For weights `d` odd under the string reversal of `Y'`, if the adjoint `V'.formAdjoint V y` has
+degree at least `1` (`HasDegreeGe d Y.gradeOf 1`), then translating `f` by
+`homHeisenbergOp (V'.formAdjoint V y)` multiplies the constant term `Y.constTerm d f w` by
+`stdAddChar E (toAdele j * (y * w).trace)`. -/
+lemma constTerm_homHeisenbergOp_formAdjoint (hd : ∀ b : ι', d (Y'.stringReversal b) = -d b)
+    {y : Matrix ι ι' (𝔸 E)} (hy : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y))
+    (w : Matrix ι' ι (𝔸 E)) :
+    Y.constTerm d (homHeisenbergOp (V'.formAdjoint V y) f) w =
+      stdAddChar E (toAdele j * (y * w).trace) * Y.constTerm d f w := by
+  have shift : Y.constTerm d (homHeisenbergOp w f) (V'.formAdjoint V y) = Y.constTerm d f w := by
+    rw [Y.constTerm_eq_homBicharacter_mul hd 0 _ (by simpa [HasDegreeGe] using hy)]
+    simp [constTerm, homBicharacter_eq]
+  have commutator : V.homBicharacter V' w (V'.formAdjoint V y) ^ 2 =
+      stdAddChar E (toAdele j * (y * w).trace) := by
+    rw [homBicharacter_eq, formAdjoint_formAdjoint, sq, ← coe_mul, ← AddChar.map_add_eq_mul,
+      ← add_mul, ← map_add, add_halves]
+  rw [constTerm, rho_swap, commutator, ← shift]
+  simp only [Space.smul_apply, quotMean_const_mul, constTerm]
+
+/-- The projection of an adelic matrix `v : Matrix ι ι' (𝔸 E)` keeping the entries `(a, b)` where
+`0 ⊔ Y'.gradeOf b < Y.gradeOf a`. -/
+private abbrev upperGradeProj (Y : Grading V N X s) (Y' : Grading V' N X' (s - 1))
+    (v : Matrix ι ι' (𝔸 E)) : Matrix ι ι' (𝔸 E) :=
+  of fun (a : ι) (b : ι') ↦ if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then v a b else 0
+
+omit [Fintype X] [Fintype X'] in
+/-- For each class `x` of rational maps modulo `Y.nonnegMaps d`, there is a rational matrix
+`ξ x : Matrix ι' ι E` that vanishes iff `x ∈ Y.agreeingClasses Y' d` and satisfies
+`toAdele j * (y * x.out).trace - toAdele j * (y * Y.stringMap Y').trace`
+`= ((ξ x).map toAdele * v).trace` for every `v : Matrix ι ι' (𝔸 E)`, where
+`y = Y.upperGradeProj Y' v`. -/
+private lemma exists_agreeingClasses_dualIndex :
+    ∃ ξ : ratMatrices E ι' ι ⧸ Y.nonnegMaps d → Matrix ι' ι E,
+      (∀ x, ξ x = 0 ↔ x ∈ Y.agreeingClasses Y' d) ∧
+      ∀ (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) (v : Matrix ι ι' (𝔸 E)),
+        toAdele j * (Y.upperGradeProj Y' v * x.out.val).trace -
+            toAdele j * (Y.upperGradeProj Y' v * Y.stringMap Y').trace =
+          ((ξ x).map toAdele * v).trace := by
+  -- `r x` is the matrix over `E` of `x - Y.stringMap Y'`, and `ξ x` keeps, times `j`, the entries
+  -- at which `Y.AgreesWithStringMap Y'` asks for equality.
+  have sub_rat (x : ratMatrices E ι' ι) (b : ι') (a : ι) :
+      ∃ c : E, toAdele c = x.val b a - Y.stringMap Y' b a :=
+    mem_ratMatrices.1 (sub_mem x.property ⟨_, rfl⟩) b a
+  choose r hr using sub_rat
+  let ξ (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Matrix ι' ι E :=
+    of fun b a ↦ j * if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then r x.out b a else 0
+  refine ⟨ξ, fun x ↦ ?_, fun x v ↦ ?_⟩
+  · -- `toAdele` is injective and `j` is not zero.
+    have r_eq_zero (b : ι') (a : ι) : r x.out b a = 0 ↔ x.out.val b a = Y.stringMap Y' b a := by
+      rw [← map_eq_zero (toAdele (E := E)), hr, sub_eq_zero]
+    simp [ξ, ← ext_iff, agreeingClasses, j_ne_zero, r_eq_zero]
+  · rw [← mul_sub, ← trace_sub, ← Matrix.mul_sub, trace_mul_comm]
+    simp [trace, Matrix.mul_apply, ξ, upperGradeProj, hr, apply_ite, Finset.mul_sum, mul_assoc]
+
 /-- For weights `d ≤ Y'.gradeOf ⊔ 0` odd under the string reversal of `Y'`, take the classes of
 rational maps modulo `Y.nonnegMaps d` (entry `(b, a)` zero when `d b < Y.gradeOf a`) that agree with
 `T = Y.stringMap Y'`. The constant terms `Y.constTerm d f` at these classes add up to a Fourier
@@ -594,56 +664,23 @@ lemma tsum_constTerm_agreesWithStringMap (hd : ∀ b : ι', d (Y'.stringReversal
           stdAddChar E (toAdele j * (y * Y.stringMap Y').trace) := by
   -- Expand the integrand as a sum of constant terms (`hasSum_constTerm_out`). The term at the
   -- class `x` varies by the character of index `ξ x`, so the mean keeps the classes with `ξ x = 0`
-  -- (`tsum_coeff_eq_quotMean`). `r x` is the matrix over `E` of `x - Y.stringMap Y'`, and `ξ x`
-  -- keeps, times `j`, the entries at which `Y.AgreesWithStringMap Y'` asks for equality.
-  have sub_rat (x : ratMatrices E ι' ι) (b : ι') (a : ι) :
-      ∃ c : E, toAdele c = x.val b a - Y.stringMap Y' b a :=
-    mem_ratMatrices.1 (sub_mem x.property ⟨_, rfl⟩) b a
-  choose r hr using sub_rat
-  let ξ (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) : Matrix ι' ι E :=
-    of fun b a ↦ j * if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then r x.out b a else 0
-  have ξ_eq_zero (x : ratMatrices E ι' ι ⧸ Y.nonnegMaps d) :
-      ξ x = 0 ↔ x ∈ Y.agreeingClasses Y' d := by
-    -- `toAdele` is injective and `j` is not zero.
-    have r_eq_zero (b : ι') (a : ι) : r x.out b a = 0 ↔ x.out.val b a = Y.stringMap Y' b a := by
-      rw [← map_eq_zero (toAdele (E := E)), hr, sub_eq_zero]
-    simp [ξ, ← ext_iff, agreeingClasses, j_ne_zero, r_eq_zero]
+  -- (`tsum_coeff_eq_quotMean`).
+  obtain ⟨ξ, ξ_eq_zero, trace_eq⟩ := Y.exists_agreeingClasses_dualIndex (Y' := Y') (d := d)
   rw [isDualFamily_ratMatrices.tsum_coeff_eq_quotMean ξ ξ_eq_zero
     (Y.hasSum_constTerm_out hd).summable]
   refine congrArg (quotMean _) (funext fun v ↦ Eq.symm ?_)
-  dsimp only
-  set y : Matrix ι ι' (𝔸 E) :=
-    of fun a b ↦ if 0 ⊔ Y'.gradeOf b < Y.gradeOf a then v a b else 0 with hy
-  -- By `hd` and `hd_le` the adjoint of `y` has positive degree.
-  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V y) := fun b a hba ↦ by
-    -- The adjoint moves an entry of `y` to opposite grades on both sides.
-    have h_drop : ¬0 ⊔ Y'.gradeOf (Y'.stringReversal b) < Y.gradeOf (Y.stringReversal a) := by
-      have h_le : d (Y'.stringReversal b) ≤ Y'.gradeOf (Y'.stringReversal b) ⊔ 0 := hd_le _
-      rw [hd, gradeOf_stringReversal] at h_le
-      rw [gradeOf_stringReversal, gradeOf_stringReversal]
-      omega
-    rw [Y'.formAdjoint_apply Y, hy, of_apply, ite_eq_right h_drop, star_zero, mul_zero, zero_mul]
-  -- So translating by it changes the constant term only by the commutator of two translations.
-  have swap (w : Matrix ι' ι (𝔸 E)) : Y.constTerm d (homHeisenbergOp (V'.formAdjoint V y) f) w =
-      stdAddChar E (toAdele j * (y * w).trace) * Y.constTerm d f w := by
-    have shift : Y.constTerm d (homHeisenbergOp w f) (V'.formAdjoint V y) = Y.constTerm d f w := by
-      rw [Y.constTerm_eq_homBicharacter_mul hd 0 _ (by simpa [HasDegreeGe] using y_deg)]
-      simp [constTerm, homBicharacter_eq]
-    have commutator : V.homBicharacter V' w (V'.formAdjoint V y) ^ 2 =
-        stdAddChar E (toAdele j * (y * w).trace) := by
-      rw [homBicharacter_eq, formAdjoint_formAdjoint, sq, ← coe_mul, ← AddChar.map_add_eq_mul,
-        ← add_mul, ← map_add, add_halves]
-    rw [constTerm, rho_swap, commutator, ← shift]
-    simp only [Space.smul_apply, quotMean_const_mul, constTerm]
+  change homHeisenbergOp (V'.formAdjoint V (Y.upperGradeProj Y' v)) f 0 / _ = _
+  -- By `hd` and `hd_le` the adjoint of `Y.upperGradeProj Y' v` has positive degree.
+  have y_deg : HasDegreeGe d Y.gradeOf 1 (V'.formAdjoint V (Y.upperGradeProj Y' v)) :=
+    hasDegreeGe_formAdjoint_of_gradeOf_lt hd hd_le fun a b h ↦ by
+      rw [upperGradeProj, of_apply, ite_eq_right h]
   -- Expand the value at the origin of the translate of `f`, and compare term by term.
-  rw [← (Y.hasSum_constTerm_out hd (f := homHeisenbergOp (V'.formAdjoint V y) f)).tsum_eq,
+  rw [← (Y.hasSum_constTerm_out hd
+      (f := homHeisenbergOp (V'.formAdjoint V (Y.upperGradeProj Y' v)) f)).tsum_eq,
     ← tsum_div_const]
   refine tsum_congr fun x ↦ ?_
-  have trace_eq : toAdele j * (y * x.out.val).trace - toAdele j * (y * Y.stringMap Y').trace =
-      ((ξ x).map toAdele * v).trace := by
-    rw [← mul_sub, ← trace_sub, ← Matrix.mul_sub, trace_mul_comm]
-    simp [trace, Matrix.mul_apply, ξ, hy, hr, apply_ite, Finset.mul_sum, mul_assoc]
-  rw [swap, mul_div_right_comm, ← coe_div, ← AddChar.map_sub_eq_div, trace_eq]
+  rw [constTerm_homHeisenbergOp_formAdjoint hd y_deg, mul_div_right_comm, ← coe_div,
+    ← AddChar.map_sub_eq_div, trace_eq]
 
 omit [Fintype X] in
 /-- Let the frame of the splitting `D` of `Hom (V, V')` consist of the coordinate vectors of
@@ -800,7 +837,7 @@ lemma IsEquivariant.unipotent_mul_constTerm (hd : ∀ b : ι', d (Y'.stringRever
     rw [hW.unipotent_mul u hu_deg, homBicharacter_eq, ← Matrix.mul_assoc,
       Y.formAdjoint_stringMap_mul_stringMap_eq_shift, unipotentChar]
   -- In the constant term, `u` replaces `w` by `w u`, and we return to `w` at the cost of a phase.
-  have hu : u.val ∈ Y.unipotent := Y.mem_unipotent.2 fun a b hab ↦ hu_deg a b (by omega)
+  have hu : u.val ∈ Y.unipotent := Y.mem_unipotent.2 fun a b _ ↦ hu_deg a b (by omega)
   set f' : 𝒮 (V.hom V') := twistedPairWeil α (r.val, h) f
   have h_move : Y.constTerm d (twistedPairWeil α (u.val * r.val, h) f) w =
       Y.constTerm d f' (w * V.ratCoordMatrix u) := by
@@ -840,10 +877,9 @@ Bessel group of `Y` modulo its rational points. -/
 lemma continuous_unfoldStep (hW : Y.IsEquivariant W) : Continuous (Y.unfoldStep Y' α f W) := by
   -- `Y.unfoldStep Y' α f W h` is a fixed bounded functional, the strong integral of `F`, applied to
   -- `ω(1, h) f`.
-  obtain ⟨m, s₀, U, D, h_frame⟩ := Y.exists_splitting_k_eq_inclMatrix Y'.gradeOf_stringReversal
+  obtain ⟨m, s₀, U, D, hD⟩ := Y.exists_splitting_constTerm Y'.gradeOf_stringReversal
   have const_eq (Ψ : 𝒮 (V.hom V')) (w : Matrix ι' ι (𝔸 E)) :
-      Y.constTerm Y'.gradeOf Ψ w = U.θ (D.zeroTerm (homHeisenbergOp w Ψ)) :=
-    constTerm_eq_theta_zeroTerm D h_frame Ψ w
+      Y.constTerm Y'.gradeOf Ψ w = U.θ (D.zeroTerm (homHeisenbergOp w Ψ)) := hD.2.2 Ψ w
   have W_cont : Continuous W := hW.continuous
   let F (r : Y.besselGroup) : 𝒮 (V.hom V') →L[ℂ] ℂ :=
     W r • U.θ ∘L D.zeroTerm ∘L homHeisenbergOp (Y.stringMap Y') ∘L twistedPairWeil α (r.val, 1)
@@ -887,7 +923,7 @@ lemma isEquivariant_unfoldStep (hW : Y.IsEquivariant W) (hc : Y'.genericConst = 
       Y.constTermAtStringMap Y' α f g (u * h') = Y'.unipotentChar u * Y.constTermAtStringMap Y' α f
         g h' := by
     rw [constTermAtStringMap, constTerm_eq_homBicharacter_mul hd _ _ T_deg, ← one_mul g,
-      constTerm_mul_of_mem_unipotent hd (δ := u) (one_mem _) fun a b hab ↦ u_deg a b (by omega)]
+      constTerm_mul_of_mem_unipotent hd (δ := u) (one_mem _) fun a b _ ↦ u_deg a b (by omega)]
     -- The phase is `Y'.unipotentChar u`, since `T T† = Y'.shift` for equal constants.
     simp [unipotentChar, homBicharacter_eq, ← Y.stringMap_mul_formAdjoint_stringMap_eq_shift hc,
       ← Matrix.mul_assoc, ← map_mul, trace_mul_comm _ (Y.stringMap Y'), field]

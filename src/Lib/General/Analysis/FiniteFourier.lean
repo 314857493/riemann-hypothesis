@@ -108,11 +108,13 @@ section MatrixInversion
 
 variable (f : Matrix N a R → ℂ)
 
+omit [DecidableEq R] in
 /-- Fourier inversion for matrices over a finite commutative ring R with a primitive additive
 character ψ: applying the transform `New.Exchange.matrixFourier` twice to f gives y ↦ f(−y) times
 the number of matrices. -/
 lemma Exchange.matrixFourier_matrixFourier (y : Matrix N a R) :
     matrixFourier ψ (matrixFourier ψ f) y = f (-y) * Fintype.card (Matrix a N R) := by
+  classical
   -- Exchange the two sums: by `sum_addChar_trace_mul` the inner sum `∑ u, ψ (tr ((v + y) u))`
   -- vanishes unless `v = -y`.
   have h_inner (v : Matrix N a R) : ∑ u : Matrix a N R, ψ ((v + y) * u).trace =
@@ -131,6 +133,7 @@ lemma Exchange.matrixFourier_matrixFourier (y : Matrix N a R) :
         simp [h_inner, add_eq_zero_iff_eq_neg]
     _ = f (-y) * Fintype.card (Matrix a N R) := by simp
 
+omit [DecidableEq R] in
 /-- For a primitive additive character ψ of a finite commutative ring R, every complex function
 f on N × a matrices over R is a linear combination of the characters y ↦ ψ(tr(yu)), for u
 ranging over the a × N matrices. -/
@@ -144,6 +147,7 @@ lemma exists_sum_smul_addChar_trace_eq :
 
 end MatrixInversion
 
+omit [DecidableEq R] in
 /-- Gauss sums of square matrices over a finite ring `R`. Let `ψ` be primitive and `χ` primitive in
 the sense of `New.Exchange.IsPrimitiveMulChar`, and let `n` be the cardinality of `a`. There is a
 number `γ` with `|γ|² = #R ^ (n²)` such that every function `S` on `n × n` matrices with
@@ -157,6 +161,7 @@ lemma Exchange.exists_matrixFourier_eq_mul_inv_det (hχ : IsPrimitiveMulChar χ)
       ∀ S : Matrix a a R → ℂ,
         (∀ (g : GL a R) (u : Matrix a a R), S (g.val * u) = χ g.val.det * S u) →
         ∀ y : Matrix a a R, matrixFourier ψ S y = γ * χ⁻¹ y.det * S 1 := by
+  classical
   have h_prim (r : R) (hr : r ≠ 0) : ∃ c : R, IsUnit (1 + c * r) ∧ χ (1 + c * r) ≠ 1 := by
     obtain ⟨c, h_ne_zero, h_ne_one⟩ := hχ r hr
     exact ⟨c, by simpa [χ.apply_eq_zero_iff] using h_ne_zero, h_ne_one⟩

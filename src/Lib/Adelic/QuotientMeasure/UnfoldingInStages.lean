@@ -54,17 +54,6 @@ variable {G H V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   (μ : Measure G) [IsHaarMeasure μ]
   (ν : Measure H) [IsHaarMeasure ν]
 
-private lemma identDistrib_cutoffMeasure_quotMeasure {G Y : Type*} [Group G] [TopologicalSpace G]
-    [IsTopologicalGroup G] [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G]
-    [MeasurableSpace G] [BorelSpace G] [MeasurableSpace Y]
-    {Γ : Subgroup G} [DiscreteTopology Γ] {μ : Measure G} [SFinite μ]
-    [SMulInvariantMeasure Γ G μ] {F : G → Y} (hF : Measurable F) (hF_inv : Γ.FixesLeft F) :
-    IdentDistrib F F (Γ.cutoffMeasure μ) (Γ.quotMeasure μ) := by
-  have : Countable Γ := countable_of_Lindelof_of_discrete
-  have hβ := New.isCutoff_chosenCutoff (count : Measure Γ) (X := G)
-  exact MeasureTheory.IsOrbitCutoff.identDistrib_cutoffMeasure ⟨hβ.1, hβ.2⟩ hF fun γ g ↦
-    hF_inv γ γ.property g
-
 /-- Let `π : H → G` be a continuous surjective homomorphism with `π Λ ≤ Γ` (both discrete), and let
 `μ` and `ν` be Haar measures on `G` and `H` that are also right invariant. There is a real `c` such
 that, for all measurable left `Γ`-invariant `F`, the integral of `F ∘ π` over `Λ \ H` is `c` times
@@ -121,14 +110,21 @@ noncomputable def New.cosetMeasure (i : H →* G) : Measure G :=
 
 variable [ν.IsMulRightInvariant]
 
+/-- For a closed embedding `i : H →* G`, the left translation action `compHom G i` preserves `μ`,
+is proper, and admits a cutoff function for `ν`. -/
+private lemma New.cosetMeasure_action_props {i : H →* G} (hi : IsClosedEmbedding i) :
+    letI : MulAction H G := compHom G i
+    SMulInvariantMeasure H G μ ∧ ProperSMul H G ∧ HasCutoff ν G := by
+  let : MulAction H G := compHom G i
+  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
+  exact ⟨⟨by simp [compHom_smul_def]⟩, this, hasCutoff_of_proper⟩
+
 /-- For a closed embedding, the coset measure is s-finite and unfolds to Haar measure. -/
 private lemma New.cosetMeasure_unfold {i : H →* G} (hi : IsClosedEmbedding i) :
     SFinite (cosetMeasure μ ν i) ∧ MeasurePreserving (fun p : G × H ↦ i p.2 * p.1)
       ((cosetMeasure μ ν i).prod ν) μ := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact ⟨inferInstanceAs (SFinite (orbitMeasure ν μ)), measurePreserving_orbitMeasure⟩
 
 /-- Integration in stages. Let `i : H → G` be a closed embedding, `Λ` a discrete subgroup of the
@@ -161,9 +157,7 @@ lemma dense_eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ_nonne
     (hρ_inv : ∀ (a : H) (g : G), ρ (i a * g) = ρ g) (hρ_int : Integrable ρ (cosetMeasure μ ν i))
     (h_zero : ∫ g : G, ρ g ∂cosetMeasure μ ν i = 0) : Dense {g : G | ρ g = 0} := by
   let : MulAction H G := compHom G i
-  have : SMulInvariantMeasure H G μ := ⟨by simp [compHom_smul_def]⟩
-  have : ProperSMul H G := properSMul_of_isClosedEmbedding i hi fun _ _ ↦ rfl
-  have : HasCutoff ν G := hasCutoff_of_proper
+  obtain ⟨_, _, _⟩ := cosetMeasure_action_props μ ν hi
   exact dense_eq_zero_of_integral_orbitMeasure_eq_zero hρ_nonneg hρ_inv hρ_int h_zero
 
 /-- Let `i : H → G` be a closed embedding of a unimodular group and `ρ ≥ 0` a continuous function

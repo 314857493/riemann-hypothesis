@@ -412,6 +412,40 @@ lemma exists_star_vecMul_eq (J : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) [hJ
   -- `-coe_units_inv` keeps the inverse as a unit, so that it cancels `J`.
   simp [-coe_units_inv]
 
+/-- An Eichler map `eichlerMap T.splitGram (c ⊕ᵥ 0) v ς` whose `e`-coefficients `c` and `e*`-entries
+of `v` never both survive with `d ≤ b` lies in the unipotent group `T.besselU`. -/
+private lemma eichlerMap_inl_zero_mem_besselU {c : Fin 𝔰.ϱ → A} {v : 𝔰.BesselIndex → A} {ς : A}
+    {u : T.G} (hu : u.val.val = eichlerMap T.splitGram (c ⊕ᵥ 0) v ς)
+    (h_low : ∀ b d : Fin 𝔰.ϱ, d ≤ b → c b = 0 ∨ v (inr (inr d)) = 0) :
+    u ∈ T.besselU := by
+  -- block by block, the entries on and below the diagonal are those of `1`, by `h_low`
+  suffices h_below : ∀ p q : 𝔰.BesselIndex, BesselIndex.level q ≤ BesselIndex.level p →
+      eichlerMap T.splitGram (c ⊕ᵥ 0) v ς p q =
+        (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) p q by
+    simpa [mem_besselU, hu] using h_below
+  simp [eichlerMap, vecMulVec, BesselIndex.level, splitGram, vecMul, dotProduct,
+    Matrix.one_apply, sub_eq_zero]
+  -- each product left contains `c b` and `v (e*_d)` with `d ≤ b`, so one factor is zero
+  grind [star_zero]
+
+/-- For an Eichler map `eichlerMap T.splitGram (c ⊕ᵥ 0) v ς` with `star v ᵥ* T.splitGram = m`, the
+sum `simpleRootSum u` of the entries immediately above the diagonal on the frame is
+`∑ b, m (𝔰.besselFrame b.succ) * c b`. -/
+private lemma simpleRootSum_eq_of_eq_eichlerMap_inl_zero {c : Fin 𝔰.ϱ → A}
+    {v m : 𝔰.BesselIndex → A} {ς : A} {u : T.G}
+    (hu : u.val.val = eichlerMap T.splitGram (c ⊕ᵥ 0) v ς) (hm : star v ᵥ* T.splitGram = m) :
+    simpleRootSum u = ∑ b : Fin 𝔰.ϱ, m (𝔰.besselFrame b.succ) * c b := by
+  have hx_form : star (c ⊕ᵥ 0 : 𝔰.BesselIndex → A) ᵥ* T.splitGram =
+      (0 ⊕ᵥ (0 ⊕ᵥ fun b ↦ star (c b)) : 𝔰.BesselIndex → A) := by
+    simp [funext_iff, splitGram, vecMul, dotProduct, Matrix.one_apply]
+  have h_entry (b : Fin 𝔰.ϱ) :
+      u.val (𝔰.besselFrame b.castSucc) (𝔰.besselFrame b.succ) =
+        m (𝔰.besselFrame b.succ) * c b := by
+    rw [hu, eichlerMap, hx_form, hm]
+    -- `b.succ` is the index of `z` or of some `e_d`.
+    cases hb : b.succ using lastCases <;> simp [vecMulVec, Matrix.one_apply] <;> grind
+  simp only [simpleRootSum, h_entry]
+
 /-- Let `J = T.splitGram` be hermitian and invertible, and `h(y, y') = yᴴ J y'`, conjugate-linear in
 `y`. Let `f j = frameImage 1 *ᵥ j` be the combination of the frame vectors e₁, …, e_ϱ, z with
 coefficients `j`, and put `x = r • f j`. Suppose `j b = 0` for `b ≥ a`, and that `v` is orthogonal
@@ -436,13 +470,10 @@ lemma exists_mem_besselU_eq_eichlerMap {v : 𝔰.BesselIndex → A} [hJ : IsHerm
   set ς : A := TraceOne.element * star v ⬝ᵥ T.splitGram *ᵥ v
   have hx : x = (fun b ↦ r * j b.castSucc) ⊕ᵥ 0 := by
     simp [x, frameImage_one_mulVec, funext_iff, init, hj _ (le_last a)]
-  have hx_form : star x ᵥ* T.splitGram =
-      (0 ⊕ᵥ (0 ⊕ᵥ fun b ↦ star (r * j b.castSucc)) : 𝔰.BesselIndex → A) := by
-    simp [hx, funext_iff, splitGram, vecMul, dotProduct, Matrix.one_apply]
   -- `m (besselFrame c)` is the conjugate of the `e*_c`-coordinate of `v`. For `c ≤ b` either
   -- `a ≤ b`, and `j b = 0`, or `c < a`, and that coordinate is `0`.
-  have h_low (b c : Fin 𝔰.ϱ) (hcb : c ≤ b) : j b.castSucc = 0 ∨ v (inr (inr c)) = 0 := by
-    refine (le_or_gt a b.castSucc).imp (hj _) fun hb ↦ ?_
+  have h_low (b c : Fin 𝔰.ϱ) (hcb : c ≤ b) : r * j b.castSucc = 0 ∨ v (inr (inr c)) = 0 := by
+    refine (le_or_gt a b.castSucc).imp (fun hb ↦ by simp [hj _ hb]) fun hb ↦ ?_
     simpa [← hm, splitGram, vecMul, dotProduct, Matrix.one_apply] using hm_low c.castSucc (by grind)
   have hxx : star x ⬝ᵥ T.splitGram *ᵥ x = 0 := by
     simp [hx, splitGram, mulVec, dotProduct]
@@ -453,22 +484,9 @@ lemma exists_mem_besselU_eq_eichlerMap {v : 𝔰.BesselIndex → A} [hJ : IsHerm
   have hς : ς + star ς = star v ⬝ᵥ T.splitGram *ᵥ v := by
     simp [ς, IsHermitian.star_dotProduct_mulVec_comm hJ.conjTranspose_eq, ← add_mul]
   obtain ⟨u, hu⟩ := exists_unitary_eq_eichlerMap hJ.conjTranspose_eq hxx hvx hς
-  refine ⟨u, ?_, ?_, hu⟩
-  · -- block by block, the entries on and below the diagonal are those of `1`, by `h_low`
-    suffices h_below : ∀ p q : 𝔰.BesselIndex, BesselIndex.level q ≤ BesselIndex.level p →
-        eichlerMap T.splitGram x v ς p q = (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex A) p q by
-      simpa [mem_besselU, hu] using h_below
-    simp [eichlerMap, hx, vecMulVec, BesselIndex.level, splitGram, vecMul, dotProduct,
-      Matrix.one_apply, sub_eq_zero]
-    -- each product left contains `j b` and `v (e*_c)` with `c ≤ b`, so one factor is zero
-    grind [star_zero]
-  · have h_entry (b : Fin 𝔰.ϱ) : u.val (𝔰.besselFrame b.castSucc) (𝔰.besselFrame b.succ) =
-        r * m (𝔰.besselFrame b.succ) * j b.castSucc := by
-      rw [hu, eichlerMap, hx_form, hx, hm]
-      -- `b.succ` is the index of `z` or of some `e_c`.
-      cases hb : b.succ using lastCases <;> simp [vecMulVec, Matrix.one_apply] <;> grind
-    simp only [simpleRootSum, h_entry]
-    simp [dotProduct, sum_univ_succ, mul_sum, init, mul_assoc]
+  refine ⟨u, eichlerMap_inl_zero_mem_besselU (hx ▸ hu) h_low, ?_, hu⟩
+  rw [simpleRootSum_eq_of_eq_eichlerMap_inl_zero (hx ▸ hu) hm]
+  simp [dotProduct, sum_univ_succ, mul_sum, init, mul_left_comm]
 
 end New
 

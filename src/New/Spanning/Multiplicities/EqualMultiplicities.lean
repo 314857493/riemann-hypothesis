@@ -11,6 +11,7 @@ import Lib.Adelic.TraceFormula.CuspidalComparison
 import Lib.Adelic.TraceFormula.CuspidalType
 import Lib.PadicComparison.Descent.TestCategory
 import New.Reduction.Data.Sizes
+import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology.Realization
 
 /-!
 # Equality of multiplicities
@@ -146,7 +147,7 @@ lemma exists_rallisTerm_eq_inner (ϑ : D.TameChar) (j : ℕ)
     simp [γ, mem_supportedOn.1 (SiegelWeil.cosetRep i).prop, hw]
   obtain ⟨p, hp⟩ := D.exists_heckeAlgebra_inner_eq_inner_translate h_off
   let coeff : ℂ := SiegelWeil.vacuumCoeff (Fintype.card (D.Y 1)) (D.descentPair ϑ j).charV γ /
-    Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+    D.matrixCount ϑ
   refine ⟨coeff • p, fun {s} W z y ↦ ?_⟩
   calc D.rallisTerm ϑ j W z y i
       = coeff * inner ℂ z.val (W.formRep (typeKernel D.paramW s) γ y) := by
@@ -177,43 +178,40 @@ lemma exists_heckeAlgebra_eq_mul_inner_of_hasSum_rallisTerm
     ∃ p : D.heckeAlgebra,
       (∀ z y : D.principalForms V, B z y = a * inner ℂ z (p.val V y)) ∧
       ∀ z y : D.principalForms V', B' z y = a' * inner ℂ z (p.val V' y) := by
-  -- The pairs `(a ⟪z, p y⟫, a' ⟪z, p y⟫)` of functions of `z`, `y` with one `p` in `D.heckeAlgebra`
-  -- make a finite-dimensional, hence closed, subspace `N`; it contains every pair of terms of the
-  -- two series, so it contains the pair of sums.
-  -- `matrixCoeff W` sends an operator `T` to its matrix coefficients `(z, y) ↦ ⟪z, T y⟫`.
-  let matrixCoeff {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) :
-      End ℂ (D.principalForms W) →ₗ[ℂ] D.principalForms W → D.principalForms W → ℂ :=
-    .pi fun z ↦ .pi fun y ↦ innerₛₗ ℂ z ∘ₗ applyₗ y
-  let ev {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) :
-      D.heckeAlgebra →ₗ[ℂ] End ℂ (D.principalForms W) :=
-    { toFun p := p.val W, map_add' _ _ := rfl, map_smul' _ _ := rfl }
-  let pairs := range ((ev V).prod (ev V'))
-  let N := pairs.map ((a • matrixCoeff V).prodMap (a' • matrixCoeff V'))
-  -- Finiteness is given explicitly, as instance search for it is too slow on these types.
-  have : Module.Finite ℂ (End ℂ (D.principalForms V)) := Module.Finite.linearMap ℂ ℂ _ _
-  have : Module.Finite ℂ (End ℂ (D.principalForms V')) := Module.Finite.linearMap ℂ ℂ _ _
-  have : Module.Finite ℂ pairs := FiniteDimensional.finiteDimensional_submodule pairs
-  have : Module.Finite ℂ N := Module.Finite.map pairs _
-  have h_term (i : Gf D.E D.RowIndex ⧸ localLevel D.RowIndex
-    (D.twistModulus ϑ 1).places.conjClosureᶜ) :
-      (fun z y ↦ a * D.rallisTerm ϑ j V z y i, fun z y ↦ a' * D.rallisTerm ϑ j V' z y i) ∈ N := by
-    obtain ⟨p, hp⟩ := D.exists_rallisTerm_eq_inner ϑ j i
-    refine mem_map.2 ⟨(p.val V, p.val V'), mem_range.2 ⟨p, by simp [ev]⟩, ?_⟩
-    ext <;> simp [matrixCoeff, hp]
-  have h_sum : HasSum (fun i ↦ (fun z y ↦ a * D.rallisTerm ϑ j V z y i,
-      fun z y ↦ a' * D.rallisTerm ϑ j V' z y i)) (B, B') :=
-    (Pi.hasSum.2 fun z ↦ Pi.hasSum.2 (hB z)).prodMk (Pi.hasSum.2 fun z ↦ Pi.hasSum.2 (hB' z))
-  have h_mem : (B, B') ∈ N := N.isClosed_of_finiteDimensional.mem_of_tendsto h_sum
-    (.of_forall fun t ↦ sum_mem fun i _ ↦ h_term i)
-  obtain ⟨T, h_hecke, h_image⟩ := h_mem
-  obtain ⟨p, hp⟩ : ∃ p : D.heckeAlgebra, (ev V).prod (ev V') p = T := mem_range.1 h_hecke
-  obtain ⟨hB_eq, hB'_eq⟩ :
-      a • matrixCoeff V (p.val V) = B ∧ a' • matrixCoeff V' (p.val V') = B' := by
-    rw [← hp] at h_image
-    simpa [ev] using h_image
-  refine ⟨p, fun z y ↦ ?_, fun z y ↦ ?_⟩
-  · simp [← hB_eq, matrixCoeff]
-  · simp [← hB'_eq, matrixCoeff]
+  -- Apply `LinearMap.exists_of_hasSum_inner_apply` to the two-element family of spaces on `V` and
+  -- `V'`, with scalar factors `a` and `a'`.
+  choose q hq using D.exists_rallisTerm_eq_inner ϑ j
+  let W : Bool → Type := fun
+    | false => D.principalForms V'
+    | true => D.principalForms V
+  let : ∀ b, NormedAddCommGroup (W b) := fun
+    | false => inferInstanceAs (NormedAddCommGroup (D.principalForms V'))
+    | true => inferInstanceAs (NormedAddCommGroup (D.principalForms V))
+  let : ∀ b, InnerProductSpace ℂ (W b) := fun
+    | false => inferInstanceAs (InnerProductSpace ℂ (D.principalForms V'))
+    | true => inferInstanceAs (InnerProductSpace ℂ (D.principalForms V))
+  let : ∀ b, FiniteDimensional ℂ (W b) := fun
+    | false => inferInstanceAs (FiniteDimensional ℂ (D.principalForms V'))
+    | true => inferInstanceAs (FiniteDimensional ℂ (D.principalForms V))
+  let ev {s : D.RowIndex → ℤˣ} (U : Space D.E D.RowIndex s) :
+      D.heckeAlgebra →ₗ[ℂ] End ℂ (D.principalForms U) :=
+    { toFun p := p.val U, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+  let ρ : D.heckeAlgebra →ₗ[ℂ] ∀ b, W b →ₗ[ℂ] W b :=
+    LinearMap.pi fun b ↦ match b with
+      | false => a' • ev V'
+      | true => a • ev V
+  let pairB : ∀ b, W b → W b → ℂ := fun b ↦ match b with
+    | false => fun x y ↦ B' y x
+    | true => fun x y ↦ B y x
+  have h_true (p : D.heckeAlgebra) (x y : D.principalForms V) :
+      inner ℂ y (ρ p true x) = a * inner ℂ y (p.val V x) := inner_smul_right _ _ _
+  have h_false (p : D.heckeAlgebra) (x y : D.principalForms V') :
+      inner ℂ y (ρ p false x) = a' * inner ℂ y (p.val V' x) := inner_smul_right _ _ _
+  obtain ⟨p, hp⟩ := LinearMap.exists_of_hasSum_inner_apply ρ (p := q) (B := pairB) fun b x y ↦ by
+    cases b
+    · simpa only [h_false, hq] using hB' y x
+    · simpa only [h_true, hq] using hB y x
+  exact ⟨p, fun z y ↦ by rw [← h_true, hp true y z], fun z y ↦ by rw [← h_false, hp false y z]⟩
 
 section HeckeOnGood
 
@@ -260,7 +258,7 @@ lemma trace_mul_tupleIdem_eq
       ∀ {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (y : D.principalForms W),
         (T.val W y).val = (W.formRep (typeKernel D.paramW s)).asAlgebraHom
           (mapDomain D.offLevelGroup.subtype a) y := T.prop
-  obtain ⟨x, h_label, h_irr, -⟩ := D.exists_isPrimitivePolynomial hc
+  obtain ⟨x, h_label, h_prim⟩ := D.exists_isPrimitivePolynomial hc
   -- The element `f` of the group algebra of the finite points acts as `T e_c` on every space.
   let f : ℂ[Gf D.E D.RowIndex] :=
     mapDomain D.offLevelGroup.subtype a * D.liftGroupAlgebra (tupleIdem D.RowIndex c)
@@ -275,7 +273,7 @@ lemma trace_mul_tupleIdem_eq
     D.nat_le_of_hasLogBound
   have h_cusp : IsCuspidalAt (D.isConjApart_chosenPlace.star_ne x x)
       (convIndicator isOpen_levelOf (IsLevel.isCompact (K := D.chosenLevel)) f) :=
-    isCuspidalAt_convIndicator_tupleIdem h_label h_irr _
+    isCuspidalAt_convIndicator_tupleIdem h_label h_prim.irreducible _
   exact trace_eq_of_isCuspidalAt D.f_even h_rank V V' (fun v ↦ (hs v).mono h_gap)
     (fun v ↦ (hs' v).mono h_gap) hf_mem _ h_cusp (hf_acts V) (hf_acts V')
 
@@ -318,7 +316,7 @@ residue ring of `D.twistModulus ϑ 1` with rows `D.Y 1` and columns `D.RowIndex`
 theorem exists_hecke_eq_rallisOperator :
     ∃ p : D.heckeAlgebra,
       p.val V = D.rallisOperator ϑ j V ∧ p.val V' = D.rallisOperator ϑ j V' := by
-  let N : ℂ := Fintype.card (D.Y 1 × D.RowIndex → (D.twistModulus ϑ 1).ResidueRing)
+  let N : ℂ := D.matrixCount ϑ
   -- The terms `rallisTerm` are those of the series divided by `N`.
   have h_sum {s : D.RowIndex → ℤˣ} (W : Space D.E D.RowIndex s) (z y : D.principalForms W) :
       HasSum (fun i ↦ N * D.rallisTerm ϑ j W z y i) (inner ℂ z (D.rallisOperator ϑ j W y)) :=

@@ -91,9 +91,12 @@ lemma comp_absFrobenius {B : CommRingCat} (t : Spec B ⟶ X.left) :
   refine (Scheme.Spec_map_iterateFrobenius B f).symm.trans ?_
   exact congrArg specMap (RingHom.ext fun _ ↦ rfl)
 
+/-- Every morphism `X.left ⟶ Y.left` between schemes over a field of characteristic `l` commutes
+with the absolute `l ^ f`-Frobenius. -/
 lemma absFrobenius_comm (g : X.left ⟶ Y.left) : absFrobenius f X ≫ g = g ≫ absFrobenius f Y :=
   Scheme.iterateFrobenius_naturality _ _ g f
 
+/-- The absolute `l ^ f`-Frobenius acts as the identity on the underlying points of `X.left`. -/
 lemma absFrobenius_apply (x : X.left) : absFrobenius f X x = x :=
   Scheme.iterateFrobenius_apply _ f x
 
@@ -137,52 +140,63 @@ variable {k F : Type*} {ι : Type} [CommRing k] [IsNoetherianRing k] [Finite ι]
   [Algebra k F] (x : ι → F) {r : ι} (hr : x r = 1)
 include hr
 
+omit [IsNoetherianRing k] [Finite ι] hr in
+/-- The ideal of polynomials `p` whose degree-`n` values `g = (p(X · x)).coeff n` satisfy
+`g * x i ∈ formSpan k x n` for every `i`, and `g ∈ formSpan k x (n - 1)` for every `n > c`. -/
+private noncomputable def formSpanSaturationIdeal (c : ℕ) : Ideal (MvPolynomial ι k) where
+  carrier := {p | ∀ n : ℕ,
+    (∀ i : ι, (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n * x i ∈ formSpan k x n) ∧
+      (c < n → (aeval (fun j ↦ Polynomial.X * .C (x j)) p).coeff n ∈ formSpan k x (n - 1))}
+  add_mem' := by simp_all [add_mul, add_mem]
+  zero_mem' := by simp
+  smul_mem' q p hp := by
+    let φ : MvPolynomial ι k →ₐ[k] Polynomial F := aeval fun i ↦ Polynomial.X * .C (x i)
+    have φ_mul_X (p : MvPolynomial ι k) (j : ι) :
+        φ (p * X j) = φ p * Polynomial.X * .C (x j) := by
+      simp [φ, mul_assoc]
+    change ∀ n, (∀ i, (φ (q • p)).coeff n * x i ∈ formSpan k x n) ∧
+      (c < n → (φ (q • p)).coeff n ∈ formSpan k x (n - 1))
+    change ∀ n, (∀ i, (φ p).coeff n * x i ∈ formSpan k x n) ∧
+      (c < n → (φ p).coeff n ∈ formSpan k x (n - 1)) at hp
+    induction q using MvPolynomial.induction_on with
+    | C a => simp_all [smul_mem, p.C_mul']
+    | add q q' hq hq' => simp_all [add_mul, add_mem]
+    | mul_X q j hq =>
+      -- Multiplying by a variable shifts the coefficients: the new one in degree `n + 1` is
+      -- the old one in degree `n` times `x j`.
+      intro n
+      rw [smul_eq_mul, mul_right_comm, φ_mul_X, Polynomial.coeff_mul_C]
+      rcases n with _ | n
+      · simp
+      · rw [Polynomial.coeff_mul_X]
+        exact ⟨fun i ↦ mul_mem_formSpan_succ i ((hq n).1 j), fun _ ↦ (hq n).1 j⟩
+
 /-- Cancellation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite
 family in `F` with `x r = 1`. For all large `D`: if every `f * x j` is the value at `x` of a form of
 degree `D + 1`, then `f` is the value at `x` of a form of degree `D`. -/
 lemma eventually_mem_formSpan_of_mul :
     ∀ᶠ D : ℕ in atTop, ∀ f : F,
       (∀ j : ι, f * x j ∈ formSpan k x (D + 1)) → f ∈ formSpan k x D := by
-  -- Idea: the ideals `I c` of the polynomial ring defined below increase with `c`, hence stabilise
+  -- Idea: the ideals `I c = formSpanSaturationIdeal x c` increase with `c`, hence stabilise
   -- at some `c`. For `D ≥ c`, `f = f * x r` is the value of a homogeneous `p ∈ I (D + 1) = I c`.
-  let T : ℕ → Submodule k F := formSpan k x
-  -- The `n`-th coefficient of `φ p = p(X · x)` is the value at `x` of the degree `n` part of `p`.
-  let φ : MvPolynomial ι k →ₐ[k] Polynomial F := aeval fun i ↦ Polynomial.X * .C (x i)
-  have φ_mul_X (p : MvPolynomial ι k) (j : ι) : φ (p * X j) = φ p * Polynomial.X * .C (x j) := by
-    simp [φ, mul_assoc]
-  -- `p ∈ I c`: for each `n`, this value `g` has all `g * x i` in `T n`, and `g` itself lies in
-  -- `T (n - 1)` if `c < n`.
-  let I (c : ℕ) : Ideal (MvPolynomial ι k) :=
-    { carrier := {p | ∀ n : ℕ,
-        (∀ i : ι, (φ p).coeff n * x i ∈ T n) ∧ (c < n → (φ p).coeff n ∈ T (n - 1))}
-      add_mem' := by simp_all [add_mul, add_mem]
-      zero_mem' := by simp
-      smul_mem' q p hp := by
-        induction q using MvPolynomial.induction_on with
-        | C a => simp_all [smul_mem, p.C_mul']
-        | add q q' hq hq' => simp_all [add_mul, add_mem]
-        | mul_X q j hq =>
-          -- Multiplying by a variable shifts the coefficients: the new one in degree `n + 1` is
-          -- the old one in degree `n` times `x j`.
-          intro n
-          rw [smul_eq_mul, mul_right_comm, φ_mul_X, Polynomial.coeff_mul_C]
-          rcases n with _ | n
-          · simp
-          · rw [Polynomial.coeff_mul_X]
-            exact ⟨fun i ↦ mul_mem_formSpan_succ i ((hq n).1 j), fun _ ↦ (hq n).1 j⟩ }
+  let I : ℕ → Ideal (MvPolynomial ι k) := formSpanSaturationIdeal x
   have I_mono : Monotone I := fun c c' hcc' p hp n ↦
     ⟨(hp n).1, fun hn ↦ (hp n).2 (hcc'.trans_lt hn)⟩
   obtain ⟨c, hc : ∀ m, c ≤ m → I c = I m⟩ := WellFoundedGT.monotone_chain_condition ⟨I, I_mono⟩
   filter_upwards [eventually_ge_atTop c] with D hD f hf
   obtain ⟨p, hp_homog, hp_val⟩ : ∃ p : MvPolynomial ι k, p.IsHomogeneous (D + 1) ∧ p.aeval x = f :=
     (map_homogeneousSubmodule_eq_formSpan k x (D + 1)).ge (by simpa [hr] using hf r)
-  have hp : φ p = .X ^ (D + 1) * algebraMap F (Polynomial F) f := by
+  have hp : aeval (fun i ↦ Polynomial.X * .C (x i)) p =
+      .X ^ (D + 1) * algebraMap F (Polynomial F) f := by
     rw [← hp_val, ← p.aeval_algebraMap_apply (Polynomial F)]
     exact hp_homog.eval₂_const_mul ..
   have hp_mem : p ∈ I (D + 1) := fun n ↦ by
-    obtain rfl | hn := eq_or_ne n (D + 1) <;> simp [*, T]
+    rw [hp]
+    obtain rfl | hn := eq_or_ne n (D + 1) <;> simp [*]
   rw [← hc (D + 1) (by lia)] at hp_mem
-  simpa [hp] using (hp_mem (D + 1)).2 (by lia)
+  have h_coeff := (hp_mem (D + 1)).2 (by lia)
+  rw [hp] at h_coeff
+  simpa using h_coeff
 
 /-- Saturation: let `k` be a noetherian ring, `F` a commutative `k`-algebra and `x` a finite family
 in `F` with `x r = 1`. For all large `D`: if for each `i` some `f * x i ^ N` is the value at
@@ -343,6 +357,43 @@ private lemma eventually_span_coordSection_of_dominant {k ι : Type} [CommRing k
     ((hL.isLinearSystem.isHomogeneousCoords_transition hi).landsIn_iff_isUnit j).mpr hx_unit
   exact exists_mul_pow_mem_formSpan_of_isSection hL ht rfl hi hj
 
+/-- For a linear system `N` on an integral scheme `A` over a field `F` and a base change
+`p : A' ⟶ A` along `b : Spec k ⟶ Spec F`, pulling back the generic point of `A` yields a
+quasi-compact scheme-theoretically dominant point `ξ : Spec B ⟶ A'` lying in some chart `i` of
+`N.pull p` whose affine coordinates `(N.pull p).transition i j B ξ` are each zero or a unit. -/
+private lemma exists_dominant_baseChange_point {k F ι : Type} [CommRing k] [Field F]
+    {A : Over (Spec (CommRingCat.of F))} [IsIntegral A.left] {N : LineBundle A.left ι}
+    (A' : Over (Spec (CommRingCat.of k))) (hN : N.IsLinearSystem) {p : A'.left ⟶ A.left}
+    {b : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of F)} (h_pb : IsPullback p A'.hom A.hom b) :
+    ∃ (B : CommRingCat) (ξ : Spec B ⟶ A'.left) (i : ι),
+      IsSchemeTheoreticallyDominant ξ ∧ QuasiCompact ξ ∧ LandsIn ξ ((N.pull p).opens i) ∧
+      ∀ j : ι, (N.pull p).transition i j B ξ = 0 ∨ IsUnit ((N.pull p).transition i j B ξ) := by
+  let η : A.left := genericPoint A.left
+  let ζ : Spec (A.left.residueField η) ⟶ A.left := A.left.fromSpecResidueField η
+  have : IsDominant ζ :=
+    ⟨by simp [DenseRange, ζ, η, dense_iff_closure_eq, range_fromSpecResidueField]⟩
+  have : IsSchemeTheoreticallyDominant ζ := .of_isDominant ζ
+  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
+  have : Flat p := of_isPullback h_pb.flip inferInstance
+  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
+  -- `ξ` is scheme-theoretically dominant by flat base change.
+  have h_dom : IsSchemeTheoreticallyDominant ξ := by
+    rw [← hξ.isoPullback_hom_fst]
+    infer_instance
+  have h_qc : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
+  obtain ⟨i, hζi⟩ := N.exists_landsIn ζ
+  have hi : LandsIn ξ ((N.pull p).opens i) := by
+    change LandsIn (ξ ≫ p) (N.opens i)
+    simpa only [hξ.w] using hζi.comp _
+  -- Every affine coordinate of `ξ` in chart `i` is the image of an element of the residue field
+  -- of `η`, hence is either zero or a unit.
+  have hx (j : ι) : (N.pull p).transition i j B ξ = φ (N.transition i j _ ζ) :=
+    (congrArg (N.transition i j B) hξ.w).trans (hN.isRegularOn_transition i j φ ζ hζi)
+  refine ⟨B, ξ, i, h_dom, h_qc, hi, fun j ↦ ?_⟩
+  by_cases h_zero : N.transition i j _ ζ = 0
+  · exact Or.inl (by rw [hx, h_zero, map_zero])
+  · exact Or.inr (by simpa only [hx] using (Ne.isUnit h_zero).map φ.hom)
+
 /-- A case of Serre's theorem, surjectivity half. Let `N` be a projective embedding (finitely many
 coordinates) of an integral scheme `A` over a field `F`, and `p : A' ⟶ A` the base change along
 `b : Spec k ⟶ Spec F`, with `k` noetherian. For all large `m`, the global sections of `(p^* N) ^ m`
@@ -355,38 +406,10 @@ lemma eventually_span_coordSection {k F ι : Type} [CommRing k] [IsNoetherianRin
     {b : Spec (CommRingCat.of k) ⟶ Spec (CommRingCat.of F)} (h_pb : IsPullback p A'.hom A.hom b) :
     ∀ᶠ m : ℕ in atTop, ∀ h : ((N.pull p).pow m).IsLinearSystem,
       span k (range (coordSection h)) = ⊤ := by
-  -- Let `ξ : Spec B ⟶ A'` be the base change of the generic point `ζ` of `A`, in the chart `i`.
-  -- Its affine coordinates come from the residue field of `η`, so each is zero or a unit, and
-  -- `eventually_span_coordSection_of_dominant` applies to `N.pull p` on `A'` at `ξ`.
-  let η : A.left := genericPoint A.left
-  let ζ : Spec (A.left.residueField η) ⟶ A.left := A.left.fromSpecResidueField η
-  have : IsDominant ζ :=
-    ⟨by simp [DenseRange, ζ, η, dense_iff_closure_eq, range_fromSpecResidueField]⟩
-  have : IsSchemeTheoreticallyDominant ζ := .of_isDominant ζ
-  have : IsAffineHom p := of_isPullback h_pb.flip inferInstance
-  have : Flat p := of_isPullback h_pb.flip inferInstance
-  obtain ⟨B, φ, ξ, hξ : IsPullback ξ (Spec.map φ) p ζ⟩ := exists_isPullback_SpecMap p ζ
-  -- `ξ` is scheme-theoretically dominant by flat base change.
-  have : IsSchemeTheoreticallyDominant ξ := by
-    rw [← hξ.isoPullback_hom_fst]
-    infer_instance
-  have : QuasiCompact ξ := of_isPullback hξ.flip inferInstance
-  obtain ⟨i, hζi⟩ := N.exists_landsIn ζ
-  have hi : LandsIn ξ ((N.pull p).opens i) := by
-    change LandsIn (ξ ≫ p) (N.opens i)
-    simpa only [hξ.w] using hζi.comp _
-  -- Every affine coordinate of `ξ` in chart `i` is the image of an element of the residue field
-  -- of `η`, hence is either zero or a unit.
-  have hx (j : ι) : (N.pull p).transition i j B ξ = φ (N.transition i j _ ζ) :=
-    (congrArg (N.transition i j B) hξ.w).trans
-      (hN.isLinearSystem.isRegularOn_transition i j φ ζ hζi)
-  have h_coord (j : ι) :
-      (N.pull p).transition i j B ξ = 0 ∨ IsUnit ((N.pull p).transition i j B ξ) := by
-    by_cases h_zero : N.transition i j _ ζ = 0
-    · exact Or.inl (by rw [hx, h_zero, map_zero])
-    · exact Or.inr (by simpa only [hx] using (Ne.isUnit h_zero).map φ.hom)
-  have hN' : (N.pull p).IsProjEmbedding A'.hom := hN.of_isPullback h_pb
-  exact eventually_span_coordSection_of_dominant hN' ξ hi h_coord
+  -- Pull back the generic point of `A` to a dominant point `ξ` of `A'` whose affine coordinates in
+  -- chart `i` are zero or units, then apply `eventually_span_coordSection_of_dominant`.
+  obtain ⟨_, ξ, _, _, _, hi, h_coord⟩ := exists_dominant_baseChange_point A' hN.isLinearSystem h_pb
+  exact eventually_span_coordSection_of_dominant (hN.of_isPullback h_pb) ξ hi h_coord
 
 end SerreSaturation
 

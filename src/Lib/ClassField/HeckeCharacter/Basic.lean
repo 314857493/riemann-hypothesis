@@ -129,6 +129,15 @@ def baseChange : AutChar E →* HeckeChar E :=
   MonoidHom.mk' (fun μ ↦ ⟨μ.val.comp divStar, comp_divStar_mem_charsTrivialOnPrincipal μ⟩) fun _ _ ↦
     rfl
 
+/-- Conjugating an idele inverts the value of the base change of a character of `U(1)`,
+since conjugation interchanges the numerator and denominator of `x / x̄`. -/
+lemma baseChange_star (ν : AutChar E) (x : (𝔸 E)ˣ) :
+    ν.baseChange.val (star x) = (ν.baseChange.val x)⁻¹ := by
+  have h : divStar (star x) = (divStar x)⁻¹ :=
+    Subtype.ext (by change _ = star (divStar x).val; simp [coe_divStar, mul_comm, ← star_inv])
+  change ν.val (divStar (star x)) = (ν.val (divStar x))⁻¹
+  rw [h, map_inv]
+
 /-- On a unitary adele `w`, where `w / w̄ = w * w`, the base change of `ν` is `ν (w * w)`. -/
 lemma baseChange_toUnits (ν : AutChar E) (w : unitary (𝔸 E)) :
     ν.baseChange.val (Unitary.toUnits w) = ν.val (w * w) := by
@@ -589,7 +598,7 @@ lemma exists_hasWeight_of_prod_eq_one (hS : ∀ w : FinPlace E, w ∉ S → ψ w
   -- that kills all rational points.
   have h_θ_rat : ∀ u : integralU1 (∅ : Finset (FinPlace E)),
       (u : unitary (𝔸 E)) ∈ rationalU1 → θ.toHomUnits u = 1 := by
-    rintro ⟨⟨x, hx_unitary⟩, hx_int⟩ hx_rat
+    rintro ⟨⟨x, _⟩, hx_int⟩ hx_rat
     obtain ⟨y, rfl⟩ := exists_unitary_of_mem_rationalU1 hx_rat
     exact ext (h_one y (snd_mem_Ô_of_mem_integralU1 hx_int))
   obtain ⟨χ, h_rat, hχ⟩ : ∃ χ : unitary (𝔸 E) →* ℂˣ, rationalU1 ≤ χ.ker ∧
@@ -614,6 +623,35 @@ noncomputable def tameChars (S : Finset (FinPlace E)) :
     HasWeight μ.1 0 μ.2 ∧ ∀ w ∉ S, μ.2 w = 1} ⟨1, HasWeight.one, by simp⟩
     fun _ ⟨hμ, _⟩ _ ⟨hν, _⟩ ↦ ⟨(hμ.mul hν.inv :), by simp_all⟩
 
+/-- A character `χ : U(1)(𝔸) →* ℂ` that is trivial on `integralU1 S` agrees on every finite-integral
+point `u` with the product over `w ∈ S` of residue-field unit characters `φ w` evaluated at the
+reductions `reduceU1 w u`. -/
+private lemma exists_resField_chars_eq_on_integralU1 {χ : unitary (𝔸 E) →* ℂ}
+    (hχ : integralU1 S ≤ χ.ker) :
+    ∃ φ : ∀ w : S, (ResField (w : FinPlace E))ˣ →* ℂˣ,
+      ∀ u : integralU1 (∅ : Finset (FinPlace E)),
+        (∏ w : S, (φ w (reduceU1 (w : FinPlace E) u) : ℂ)) = χ u := by
+  classical
+  -- `χ` kills the integral points that are `1` modulo `S`, so on integral points it comes from a
+  -- character `θ` of the product of the residue unit groups at `S`, that is, from a family `φ`.
+  obtain ⟨θ, -, hθ⟩ :
+      ∃ θ : (∀ w : S, (ResField (w : FinPlace E))ˣ) →* ℂˣ,
+        ⊥ ≤ θ.ker ∧
+        ∀ u : integralU1 (∅ : Finset (FinPlace E)),
+          θ (fun w ↦ reduceU1 (w : FinPlace E) u) = χ.toHomUnits (u : unitary (𝔸 E)) := by
+    refine exists_monoidHom_extend (.pi fun w : S ↦ reduceU1 (w : FinPlace E))
+      (χ.toHomUnits.domRestrict _) ⊥ fun u hu ↦ ?_
+    -- `u` reduces to `1` at every place of `S`, so it lies in `integralU1 S`, which `χ` kills.
+    have h_mem : (u : unitary (𝔸 E)) ∈ integralU1 S := ⟨snd_mem_Ô_of_mem_integralU1 u.property,
+      fun w hw ↦ congrArg Units.val (congrFun (Subgroup.mem_bot.1 hu) ⟨w, hw⟩)⟩
+    exact ext (hχ h_mem)
+  let e_pi := Pi.monoidHomMulEquiv (fun w : S ↦ (ResField (w : FinPlace E))ˣ) ℂˣ
+  obtain ⟨φ, rfl⟩ := e_pi.symm.surjective θ
+  refine ⟨φ, fun u ↦ ?_⟩
+  have h_val : (e_pi.symm φ (fun w ↦ reduceU1 (w : FinPlace E) u) : ℂ) = χ u :=
+    congrArg Units.val (hθ u)
+  simpa [e_pi, Pi.monoidHomMulEquiv] using h_val
+
 /-- Let `χ` be a complex character of the class group `U(1)(𝔸) / (rationalU1 ⊔ integralU1 S)` of
 level `S`. Its pullback to `U(1)(𝔸)` is a continuous unitary character of weight 0 whose tame part
 is trivial outside `S`. That is, some pair `(μ, ψ)` in `New.AutChar.tameChars S` has `μ u = χ ↑u`
@@ -623,22 +661,9 @@ lemma exists_mem_tameChars (χ : unitary (𝔸 E) ⧸ (rationalU1 ⊔ integralU1
     ∃ μ : tameChars S, ∀ u : unitary (𝔸 E),
       ((μ.val.fst : unitary (𝔸 E) →ₜ* Circle) u : ℂ) = χ ↑u := by
   classical
-  -- χ kills the integral points that are 1 modulo `S`, so on integral points it comes from a
-  -- character θ of the product of the residue unit groups at `S`, that is, from a family φ.
-  obtain ⟨θ, -, hθ⟩ :
-      ∃ θ : (∀ w : S, (ResField (w : FinPlace E))ˣ) →* ℂˣ,
-        ⊥ ≤ θ.ker ∧
-        ∀ u : integralU1 (∅ : Finset (FinPlace E)),
-          θ (fun w ↦ reduceU1 (w : FinPlace E) u) = χ.toHomUnits (u : unitary (𝔸 E)) := by
-    refine exists_monoidHom_extend (.pi fun w : S ↦ reduceU1 (w : FinPlace E))
-      ((χ.toHomUnits.comp (mk' _)).domRestrict _) ⊥ fun u hu ↦ ?_
-    -- `u` reduces to 1 at every place of `S`, so it lies in `integralU1 S`, which χ kills.
-    have h_mem : (u : unitary (𝔸 E)) ∈ integralU1 S := ⟨snd_mem_Ô_of_mem_integralU1 u.property,
-      fun w hw ↦ congrArg Units.val (congrFun (Subgroup.mem_bot.1 hu) ⟨w, hw⟩)⟩
-    exact ext (le_comap_mk' _ χ.ker (mem_sup_right h_mem))
-  let e_pi := Pi.monoidHomMulEquiv (fun w : S ↦ (ResField (w : FinPlace E))ˣ) ℂˣ
-  obtain ⟨φ, rfl⟩ := e_pi.symm.surjective θ
-  -- The tame part is φ on `S` and trivial elsewhere.
+  have h_int : integralU1 S ≤ (χ.comp (mk' _)).ker := le_sup_right.trans (le_comap_mk' _ χ.ker)
+  obtain ⟨φ, hφ⟩ := exists_resField_chars_eq_on_integralU1 (S := S) h_int
+  -- The tame part is `φ` on `S` and trivial elsewhere.
   let ψ : ∀ w : FinPlace E, MulChar (ResField w) ℂ := updateFinset 1 S fun w ↦ .ofUnitHom (φ w)
   have hψ : ∀ w : FinPlace E, w ∉ S → ψ w = 1 := by simp +contextual [ψ, updateFinset]
   have h_rat : rationalU1 ≤ (χ.comp (mk' _)).ker := le_sup_left.trans (le_comap_mk' _ χ.ker)
@@ -646,13 +671,10 @@ lemma exists_mem_tameChars (χ : unitary (𝔸 E) ⧸ (rationalU1 ⊔ integralU1
       χ.comp (mk' _) u = (∏ v : InfinitePlace E, (u : 𝔸 E).fst v ^ (0 : InfinitePlace E → ℤ) v) *
         ∏ᶠ w : FinPlace E, ψ w (reduceAt w ⟨(u : 𝔸 E).snd, hu⟩) := by
     intro u hu
-    -- At `u`, χ is θ at the reductions of `u`, that is, the product of the `φ_w` over `S`.
+    -- At `u`, `χ` is the product of the `φ_w` over `S`.
     have hu_int : u ∈ integralU1 (∅ : Finset (FinPlace E)) := mem_integralU1_empty_of_snd_mem_Ô hu
-    have h_χ_u : χ.comp (mk' _) u =
-        (e_pi.symm φ (fun w ↦ reduceU1 (w : FinPlace E) ⟨u, hu_int⟩) : ℂ) :=
-      (congrArg Units.val (hθ ⟨u, hu_int⟩)).symm
-    rw [finprod_tame_eq_prod_reduceU1 u hψ, h_χ_u]
-    simp [e_pi, ψ, updateFinset, ← S.prod_coe_sort, Pi.monoidHomMulEquiv]
+    rw [finprod_tame_eq_prod_reduceU1 u hψ, ← hφ ⟨u, hu_int⟩]
+    simp [ψ, updateFinset, ← S.prod_coe_sort]
   obtain ⟨μ, hμ, hμχ⟩ := exists_hasWeight (e := 0) _ h_rat hψ h_formula
   exact ⟨⟨(μ, ψ), hμ, hψ⟩, hμχ⟩
 
@@ -755,6 +777,32 @@ variable {E : Type*} [Field E] [CMType E]
   {μ : AutChar E} {e : NumberField.InfinitePlace E → ℤ}
   {ψ : (w : FinPlace E) → MulChar (ResField w) ℂ}
 
+/-- The multiplicative homomorphism on `unitary (𝔸 E)` obtained from `μ` by permuting the
+archimedean monomial of weight `e` by `p` and applying `σ` to the remaining quotient. -/
+private noncomputable def conjHom (μ : AutChar E) (e : NumberField.InfinitePlace E → ℤ)
+    (σ : ℂ ≃+* ℂ) (p : NumberField.InfinitePlace E ≃ NumberField.InfinitePlace E) :
+    unitary (𝔸 E) →* ℂ where
+  toFun u := (∏ v, (u : 𝔸 E).fst (p v) ^ e v) * σ (μ.val u / ∏ v, (u : 𝔸 E).fst v ^ e v)
+  map_one' := by simp
+  map_mul' x y := by
+    simp only [Submonoid.coe_mul, Prod.fst_mul, Pi.mul_apply, mul_zpow, Finset.prod_mul_distrib,
+      map_mul, Circle.coe_mul, map_div₀]
+    ring
+
+/-- When `σ ∘ Φ v = Φ (p v)` for every infinite place `v`, `conjHom μ e σ p` is trivial on
+`rationalU1`. -/
+private lemma rationalU1_le_ker_conjHom (μ : AutChar E) (e : NumberField.InfinitePlace E → ℤ)
+    {σ : ℂ ≃+* ℂ} {p : NumberField.InfinitePlace E ≃ NumberField.InfinitePlace E}
+    (hσp : ∀ (v : NumberField.InfinitePlace E) (x : E), σ (Φ v x) = Φ (p v) x) :
+    rationalU1 ≤ (conjHom μ e σ p).ker := by
+  -- On a rational point `μ` is `1` and `σ` permutes the embeddings, so the two monomials cancel.
+  intro u hu
+  obtain ⟨y, hy⟩ := exists_unitary_of_mem_rationalU1 hu
+  have hμ_u : μ.val u = 1 := μ.property u hu
+  have h_arch (v : NumberField.InfinitePlace E) : (u : 𝔸 E).fst v = Φ v (y : E) := by
+    simp [← hy]
+  simp [conjHom, hμ_u, h_arch, hσp, norm_map_unitary _ y, ← norm_ne_zero_iff]
+
 /-- Let μ have weight e and tame part ψ, and let σ be an automorphism of ℂ that permutes the
 embeddings of the CM type through a permutation p of the infinite places: σ ∘ Φ_v = Φ_{p(v)}.
 Then some character ν has weight e ∘ p⁻¹ and tame part w ↦ σ ∘ ψ_w, and ν(u) = σ(μ(u)) for every
@@ -768,23 +816,7 @@ lemma exists_conj (h : μ.HasWeight e ψ) {σ : ℂ ≃+* ℂ}
       -- (b) where the archimedean part is 1, the values are those of μ moved by σ
       ∀ u : unitary (𝔸 E), (u : 𝔸 E).fst = 1 → ν.val u = σ (μ.val u) := by
   -- Permute the archimedean monomial by p and apply σ to the rest of μ.
-  let χ : unitary (𝔸 E) →* ℂ :=
-    { toFun u := (∏ v, (u : 𝔸 E).fst (p v) ^ e v) * σ (μ.val u / ∏ v, (u : 𝔸 E).fst v ^ e v)
-      map_one' := by simp
-      map_mul' x y := by
-        simp [mul_zpow, Finset.prod_mul_distrib]
-        ring }
-  have hχ (u : unitary (𝔸 E)) :
-      χ u = (∏ v, (u : 𝔸 E).fst (p v) ^ e v) * σ (μ.val u / ∏ v, (u : 𝔸 E).fst v ^ e v) :=
-    rfl
-  -- On a rational point μ is 1 and σ permutes the embeddings, so the two monomials cancel.
-  have h_rat : rationalU1 ≤ χ.ker := by
-    intro u hu
-    obtain ⟨y, hy⟩ := exists_unitary_of_mem_rationalU1 hu
-    have hμ_u : μ.val u = 1 := μ.property u hu
-    have h_arch (v : NumberField.InfinitePlace E) : (u : 𝔸 E).fst v = Φ v (y : E) := by
-      simp [← hy]
-    simp [hχ, hμ_u, h_arch, hσp, norm_map_unitary _ y, ← norm_ne_zero_iff]
+  let χ : unitary (𝔸 E) →* ℂ := conjHom μ e σ p
   have h_level : ∀ w : FinPlace E, w ∉ h.finite_ramification.toFinset →
       (ψ w).ringHomComp (σ : ℂ →+* ℂ) = 1 := by
     simp +contextual
@@ -794,10 +826,12 @@ lemma exists_conj (h : μ.HasWeight e ψ) {σ : ℂ ≃+* ℂ}
       χ u = (∏ v : NumberField.InfinitePlace E, (u : 𝔸 E).fst v ^ (e ∘ p.symm) v) *
         ∏ᶠ w : FinPlace E, (ψ w).ringHomComp (σ : ℂ →+* ℂ) (reduceAt w ⟨(u : 𝔸 E).snd, hu⟩) := by
     intro u hu
-    rw [hχ, ← p.symm.prod_comp]
+    simp only [χ, conjHom, MonoidHom.coe_mk, OneHom.coe_mk]
+    rw [← p.symm.prod_comp]
     simp [h.apply_eq u hu, ← norm_ne_zero_iff, MulEquivClass.map_finprod]
-  obtain ⟨ν, hν, hνχ⟩ := exists_hasWeight (e := e ∘ p.symm) χ h_rat h_level h_formula
-  exact ⟨ν, hν, fun u hu ↦ by simp [hνχ, hχ, hu]⟩
+  obtain ⟨ν, hν, hνχ⟩ :=
+    exists_hasWeight (e := e ∘ p.symm) χ (rationalU1_le_ker_conjHom μ e hσp) h_level h_formula
+  exact ⟨ν, hν, fun u hu ↦ by simp [hνχ, χ, conjHom, hu]⟩
 
 end New.AutChar.HasWeight
 

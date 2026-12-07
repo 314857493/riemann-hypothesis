@@ -1,8 +1,10 @@
 module
 
-import Mathlib.Data.Rat.Cast.OfScientific
+public import Lib.Adelic.AutomorphicForms.PAdicGauge
 public import New.UpperBound.Divisibility.JetExponent
+public import New.UpperBound.Objects.Columns
 import New.Reduction.Data.Sizes
+import TauCeti.Data.ZMod.DyadicOrder
 
 /-!
 # Marked primes above `p`, full marks and the scaled Hecke operator
@@ -125,7 +127,7 @@ lemma IsExceptional.odd_o₀ {p : ℕ} (h : D.IsExceptional p) : Odd (D.o₀ p) 
 /-- `D.ceilLogLifts p`, the least natural number `k` with `m ≤ p ^ k`, is at most `D.towerExp`, the
 exponent `s` with `2 ^ s = m ^ 22`. -/
 lemma ceilLogLifts_le_towerExp : D.ceilLogLifts p ≤ D.towerExp := by
-  obtain ⟨e, hm, hs⟩ := D.exists_m_eq_two_pow
+  obtain ⟨e, hm, _⟩ := D.exists_m_eq_two_pow
   refine clog_le_of_le_pow (hm.trans_le ?_)
   exact (Nat.pow_le_pow_right two_pos (by lia)).trans (Nat.pow_le_pow_left hq.out.two_le D.towerExp)
 
@@ -142,39 +144,25 @@ lemma ceilLogLifts_le_l₀ : D.ceilLogLifts p ≤ l₀ D.towerExp := by
 instance : D.HasLogUpper (D.ceilLogLifts p) (Real.log D.logX₁) :=
   D.hasLogUpper_of_le (A := D.towerExp) ceilLogLifts_le_towerExp
 
-/-- If `2 ^ s` divides a product of two natural numbers, where `2 * e < s`, and `2 ^ (e + 1)` does
-not divide the first factor, then `2 ^ (e + 1)` divides the second. -/
-lemma two_pow_dvd_right_of_dvd_mul {e s q o : ℕ} (hs : 2 * e < s) (h_dvd : 2 ^ s ∣ q * o)
-    (hq : ¬2 ^ (e + 1) ∣ q) : 2 ^ (e + 1) ∣ o := by
-  -- Compare `2`-adic valuations: that of `q` is at most `e`, that of `q * o` at least `s`.
-  simp only [multiplicity_dvd_iff, mul_eq_zero, not_or, not_le] at h_dvd hq ⊢
-  grind [Nat.multiplicity_mul]
-
 /-- Let `p` be an exceptional prime: inert in `K = ℚ(√-d)`, not congruent to `±1` modulo the number
 `m` of lifts, and such that the order `o₀` of `-p` modulo `q₀` is odd and at most `ceilLogLifts p`,
 the least `r` with `m ≤ p ^ r`. Then the power of two `m` divides the order of `D.placeOfInt (-p)`,
 the class of `-p` in the group `Gal(E/K) = (ℤ/q₁)ˣ` of infinite places of `E = K(ζ_{q₁})`. -/
 lemma IsExceptional.m_dvd_orderOf (h : D.IsExceptional p) : D.m ∣ orderOf (D.placeOfInt (-p)) := by
-  -- With `o` the order of `-p`, lifting the exponent gives `2 ^ s ∣ (-p ± 1) * o`. Here `m` is a
-  -- power of `2`, `2 ^ s = m ^ 22` and `m` does not divide `p ± 1`, so `m` divides `o`.
+  -- Project `-p` to the units modulo `2 ^ (D.towerExp + 1)`. The dyadic order bound gives
+  -- divisibility by `m` there, and the order of the image divides the order of the original class.
   obtain ⟨e, (hm : D.m = 2 ^ (e + 1)), (hs : D.towerExp = (e + 1) * 22)⟩ := D.exists_m_eq_two_pow
   obtain ⟨(h_inert : chiK P.d p = -1), (h_not_pm_one : ¬D.IsPlusMinusOneModLifts p), -⟩ := h
-  set o : ℕ := orderOf (D.placeOfInt (-p))
   have h_not_dvd : ¬p ∣ P.q₁ 0 := by grind [not_dvd_q₁_mul_d_of_inert h_inert (s := 0)]
-  have h_pow : ((-p : ℤ) : ZMod (2 ^ (D.towerExp + 1))) ^ o = 1 := by
-    rw [← placeClass_placeOfInt (h_dvd := two_pow_dvd_q₁)
-        (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left,
-      ← Units.val_pow_eq_pow_val, ← map_pow, pow_orderOf_eq_one, map_one, Units.val_one]
   obtain ⟨h_sub, h_add⟩ : ¬2 ^ (e + 1) ∣ p - 1 ∧ ¬2 ^ (e + 1) ∣ p + 1 := by
     simpa [IsPlusMinusOneModLifts, hm] using h_not_pm_one
-  have hp_one : 1 ≤ p := hq.out.one_le
+  -- Reduce to a power of two large enough for the dyadic order bound.
+  have h_level : 2 ^ (e + 1 + e) ∣ 2 ^ (D.towerExp + 1) := pow_dvd_pow 2 (by omega)
   rw [hm]
-  rcases two_pow_dvd_or_of_pow_eq_one h_pow with h_dvd | h_dvd <;>
-    rw [hm, ← Int.natAbs_dvd_natAbs, Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast] at *
-  · rw [show ((-p : ℤ) - 1).natAbs = p + 1 by lia] at h_dvd
-    exact two_pow_dvd_right_of_dvd_mul (by lia) h_dvd h_add
-  · rw [show ((-p : ℤ) + 1).natAbs = p - 1 by lia] at h_dvd
-    exact two_pow_dvd_right_of_dvd_mul (by lia) h_dvd h_sub
+  refine dvd_trans ?_ (orderOf_map_dvd (P.placeClass two_pow_dvd_q₁) (D.placeOfInt (-p)))
+  rw [← orderOf_units, placeClass_placeOfInt (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left,
+    Int.cast_neg, Int.cast_natCast]
+  exact ZMod.two_pow_succ_dvd_orderOf_neg_natCast h_level h_sub h_add
 
 /-- For an exceptional prime `p`, no prime `w` of `E` above `p` is equal to its complex
 conjugate. -/
@@ -483,7 +471,7 @@ private lemma IsMarked.ceilLogLifts_mul_lowColumns_le (hj : j < D.m) [PadicPlace
     (hσ : σ ∈ placesInducing Λ) :
     D.ceilLogLifts p * (D.lowColumns j σ : ℝ) ≤
       D.a / p / D.m + ite (σ ∈ D.aPlaces) (D.a / D.x₁) 0 := by
-  obtain ⟨h_inert, -, h_odd, h_order⟩ := hΛ.isExceptional
+  obtain ⟨_, -, _, _⟩ := hΛ.isExceptional
   -- A place inducing a prime of `Λ` is not a b-place, so it has about `a / x₁` low columns.
   grw [lowColumns_le hj σ, hΛ.cast_weight_eq σ (.inl (by simpa using hσ))]
   obtain hpm | hmp := le_total p D.m

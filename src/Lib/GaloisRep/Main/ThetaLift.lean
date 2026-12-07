@@ -79,9 +79,85 @@ namespace New
 
 open NumberField Space SiegelWeil Fintype
 
-variable {E n : Type} [Field E] [CMType E] [WeilData E] [Fintype n] [DecidableEq n]
+variable {E n : Type} [Field E] [CMType E] [Fintype n]
 
 open Matrix Algebra Valued G Gf Polynomial AutChar Set Filter
+
+/-- Let `t` and `t'` give the Hecke polynomials at `w` of ranks `card n` and `card n + s`, the
+second of degree `card n + s`. Suppose that for all `X` their reciprocal polynomials `heckePolyEval`
+satisfy `R' X = R (μ * X) * qPochhammer w.q s (ν * X)` (`qPochhammer w.q s Y` is a product over
+`l < s` of factors linear in `q_w ^ l * Y`), where `R` is built from `t` and `R'` from `t'`, and let
+`μ * a = 1` and `θ l = q_w ^ l * ν * a` for `l < s`. Then the second Hecke polynomial, with its
+roots multiplied by `a`, is the first one times `∏ l < s, (X - θ l)`. -/
+private lemma scaleRoots_heckePoly_eq (w : FinPlace E) {s : ℕ} {t t' : ℕ → ℂ} {μ ν a : ℂ}
+    (θ : Fin s → ℂ)
+    (h_deg : (heckePoly w.q (card (Fin (card n + s))) t').natDegree = card (Fin (card n + s)))
+    (h_eigval : ∀ X : ℂ, heckePolyEval (Fin (card n + s)) w t' X =
+      heckePolyEval n w t (μ * X) * qPochhammer w.q s (ν * X))
+    (h_scale : μ * a = 1) (h_root : ∀ l : Fin s, θ l = w.q ^ (l : ℕ) * ν * a) :
+    (heckePoly w.q (card (Fin (card n + s))) t').scaleRoots a =
+      heckePoly w.q (card n) t * ∏ l : Fin s, (X - C (θ l)) := by
+  have ha_ne : a ≠ 0 := right_ne_zero_of_mul_eq_one h_scale
+  -- Compare the two polynomials at every `x ≠ 0`: there a Hecke polynomial is `x ^ n` times
+  -- `heckePolyEval` at `x⁻¹`, and `h_eigval` at `a / x` splits the left side into the two factors.
+  refine eq_of_infinite_eval_eq _ _ <|
+    infinite_of_finite_compl ((eventually_cofinite_ne 0).mono fun x hx ↦ ?_)
+  rw [eval_mul, eval_heckePoly w t hx, ← mul_div_cancel₀ x ha_ne, scaleRoots_eval_mul,
+    eval_heckePoly w t' (div_ne_zero hx ha_ne), h_deg, ← mul_assoc,
+    ← mul_pow, h_eigval, eval_prod, card_fin, pow_add, ← Fin.prod_const s, mul_mul_mul_comm,
+    qPochhammer, Finset.prod_range, ← Finset.prod_mul_distrib, mul_div_cancel₀ x ha_ne, inv_div,
+    mul_div_assoc', h_scale, one_div]
+  -- What is left is one linear factor for each `l < s`.
+  exact congrArg _ (Finset.prod_congr rfl fun l _ ↦ by simp [h_root, field])
+
+/-- Let `c ≤ e`, `card n < s`, and let `κ'` agree with `κ` below `card n`, be `e - c` at `card n`
+and `0` above. Then in rank `card n` the weight `(κ, e)` is also `(κ', c + κ' (card n))`, so a
+parameter `l` of `(κ, e)` in rank `card n` and a parameter `l'` of `(κ', 0)` in rank `card n + s`
+correspond. -/
+private lemma paramsCorrespond_of_isHCParam {κ κ' : InfinitePlace E → ℕ → ℕ}
+    {e c : InfinitePlace E → ℤ} {s : ℕ} (hc : c ≤ e)
+    (hκ : κ' = fun (v : InfinitePlace E) (h : ℕ) ↦
+      if h < card n then κ v h else if h = card n then (e v - c v).toNat else 0)
+    (hs : card n < s) {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → Fin (card n + s) → ℤ}
+    (hl : IsHCParam (n := n) κ e l) (hl' : IsHCParam (n := Fin (card n + s)) κ' 0 l') :
+    ParamsCorrespond 0 c l l' 1 1 := by
+  -- `hcParameter` reads `κ'` only at heights below `card n`, where it is `κ`, and
+  -- `c + κ' (card n) = c + (e - c) = e`; so `l` is also a parameter of `(κ', c + κ' (card n))`.
+  have h_hcParameter_eq (w : InfinitePlace E) (p : ℕ) :
+      hcParameter κ' (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) (card n) w p =
+        hcParameter κ e (card n) w p := by
+    have h_sum : (Finset.Ioo p (card n)).sum (κ' w) = (Finset.Ioo p (card n)).sum (κ w) :=
+      Finset.sum_congr rfl fun h _ ↦ by grind
+    have h_top : c w + (κ' w (card n) : ℤ) = e w := by grind [Pi.le_def]
+    simp only [hcParameter, diagramWeight_apply, h_sum, h_top]
+  have hl_weight : IsHCParam (n := n) κ' (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) l := by
+    simpa only [IsHCParam, h_hcParameter_eq] using hl
+  have h_lift_weight : IsLiftWeight n (Fin (card n + s)) κ' c (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) :=
+    ⟨by grind [card_fin], by simp [hs.pos], rfl⟩
+  exact (hl_weight.paramsCorrespond_iff h_lift_weight).mpr hl'
+
+variable [DecidableEq n]
+
+/-- Let `z` be a finite adele, let `g` be integral at every place where `z` is integral (the places
+off `{w | 1 < v (z w)}`), and let `D = g⁻¹ - 1`. If for an integral matrix `u` every entry
+`z * D p j + ∑ k, u p k * D k j` is integral, then every entry of `D` is integral: at a place `w`,
+a largest entry of a column of `D` that is not integral would force `z` to be integral at `w`. -/
+private lemma mem_Ô_of_mul_add_sum_mem_Ô {z : 𝔸f E} {g : Gf E n}
+    (hg : g ∈ localLevel n {w : FinPlace E | 1 < v (z w)}ᶜ) {D : Matrix n n (𝔸f E)}
+    (hD_def : D = g⁻¹.val.val - 1) {u : n → n → 𝔸f E} (hu : ∀ p k : n, u p k ∈ Ô E)
+    (h_int : ∀ p j : n, z * D p j + ∑ k : n, u p k * D k j ∈ Ô E) (i j : n) : D i j ∈ Ô E := by
+  refine mem_Ô.mpr fun w ↦ ?_
+  have : Nonempty n := ⟨i⟩
+  obtain ⟨p, hp⟩ := Finite.exists_max fun i' : n ↦ v (D i' j w)
+  refine (hp i).trans (le_of_not_gt fun h_big ↦ h_big.not_ge <| hD_def ▸ v.map_sub_le
+    ((hg w ?_).isIntMatrix_inv p j) (mem_Ô.mp (by simp [Matrix.one_apply, ite_mem]) w))
+  -- `O` is the set of adeles whose valuation at `w` is at most that of `D p j`.
+  let O : AddSubgroup (𝔸f E) := (v.comap (evalAt w)).leAddSubgroup (v (D p j w))
+  simpa [O, h_big.pos] using (O.add_mem_cancel_right (show ∑ k : n, u p k * D k j ∈ O from
+    sum_mem fun k _ ↦ by simp [O, mul_le_of_le_one_of_le, mem_Ô.mp, hu, hp])).mp
+    ((mem_Ô.mp (h_int p j) w).trans h_big.le)
+
+variable [WeilData E]
 
 /-- Let `x` be an integral matrix with `xᴴ * x = 0`, let `B` be a finite set of places with
 `stdLevel E n ⊓ trivialOn n B ≤ H`, and let `N ≠ 0` have its principal level inside `H`. Let
@@ -131,24 +207,35 @@ private lemma mem_inf_stabilizer_of_integral {m : Type} [Fintype m] [DecidableEq
     all_goals simp [hg]
 
 omit [WeilData E] in
-/-- Let `z` be a finite adele, let `g` be integral at every place where `z` is integral (the places
-off `{w | 1 < v (z w)}`), and let `D = g⁻¹ - 1`. If for an integral matrix `u` every entry
-`z * D p j + ∑ k, u p k * D k j` is integral, then every entry of `D` is integral: at a place `w`,
-a largest entry of a column of `D` that is not integral would force `z` to be integral at `w`. -/
-private lemma mem_Ô_of_mul_add_sum_mem_Ô {z : 𝔸f E} {g : Gf E n}
-    (hg : g ∈ localLevel n {w : FinPlace E | 1 < v (z w)}ᶜ) {D : Matrix n n (𝔸f E)}
-    (hD_def : D = g⁻¹.val.val - 1) {u : n → n → 𝔸f E} (hu : ∀ p k : n, u p k ∈ Ô E)
-    (h_int : ∀ p j : n, z * D p j + ∑ k : n, u p k * D k j ∈ Ô E) (i j : n) : D i j ∈ Ô E := by
-  refine mem_Ô.mpr fun w ↦ ?_
-  have : Nonempty n := ⟨i⟩
-  obtain ⟨p, hp⟩ := Finite.exists_max fun i' : n ↦ v (D i' j w)
-  refine (hp i).trans (le_of_not_gt fun h_big ↦ h_big.not_ge <| hD_def ▸ v.map_sub_le
-    ((hg w ?_).isIntMatrix_inv p j) (mem_Ô.mp (by simp [Matrix.one_apply, ite_mem]) w))
-  -- `O` is the set of adeles whose valuation at `w` is at most that of `D p j`.
-  let O : AddSubgroup (𝔸f E) := (v.comap (evalAt w)).leAddSubgroup (v (D p j w))
-  simpa [O, h_big.pos] using (O.add_mem_cancel_right (show ∑ k : n, u p k * D k j ∈ O from
-    sum_mem fun k _ ↦ by simp [O, mul_le_of_le_one_of_le, mem_Ô.mp, hu, hp])).mp
-    ((mem_Ô.mp (h_int p j) w).trans h_big.le)
+/-- If row `ρ p` of `x` is the `p`-th unit vector, `g` is integral wherever `z` is integral,
+`D = g⁻¹ - 1`, and for an integral vector `u` every entry of
+`-z • x + z • (1 ⊗ g⁻¹ᵀ) x + (1 ⊗ g⁻¹ᵀ) u` is integral, then `g` is integral (`g ∈ stdLevel E n`)
+and every entry `z * D i j` is integral. -/
+private lemma mem_stdLevel_and_mul_mem_Ô_of_kroneckerMap_mem_Ô {m : Type} [Fintype m]
+    [DecidableEq m] {x : Matrix m n (𝔸f E)} {ρ : n ↪ m} (hρ : ∀ i : n, x (ρ i) = Pi.single i 1)
+    {z : 𝔸f E} {g : Gf E n} (hg : g ∈ localLevel n {w : FinPlace E | 1 < v (z w)}ᶜ)
+    {D : Matrix n n (𝔸f E)} (hD_def : D = g⁻¹.val.val - 1)
+    {u : m × n → 𝔸f E} (hu : ∀ (a : m) (b : n), u (a, b) ∈ Ô E)
+    (h_int : ∀ (a : m) (b : n),
+      -(z * x a b) +
+          z * (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ matrixToVec x) (a, b) +
+        (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ u) (a, b) ∈ Ô E) :
+    g ∈ stdLevel E n ∧ ∀ i j : n, z * D i j ∈ Ô E := by
+  have hD : (g.val.val)⁻¹ = D + 1 := by simp [hD_def]
+  -- The condition at row `ρ p`, where `x` has the unit vector at `p`.
+  replace h_int (p j : n) : z * D p j + ∑ k : n, u (ρ p, k) * D k j ∈ Ô E := by
+    simpa [hρ, hD, hu, mulVec_eq_sum, sum_prod_type, mul_add, ← add_assoc, Pi.single_apply,
+      matrixToVec, Matrix.one_apply, Finset.sum_add_distrib,
+        add_mem_cancel_right] using h_int (ρ p) j
+  -- `D` is integral, since `g⁻¹` is integral wherever `z` is
+  have hD_int (i j : n) : D i j ∈ Ô E :=
+    mem_Ô_of_mul_add_sum_mem_Ô (u := fun p k ↦ u (ρ p, k)) hg hD_def (fun p k ↦ hu (ρ p) k)
+      h_int i j
+  have hzD (i j : n) : z * D i j ∈ Ô E := by
+    simpa (disch := simp [hu, hD_int, mul_mem, sum_mem]) [add_mem_cancel_right] using h_int i j
+  have hg_int : g ∈ stdLevel E n := inv_mem_iff.mp <| mem_stdLevel.mpr <| by
+    simp [hD, hD_int, Matrix.one_apply, ite_mem, add_mem_cancel_right]
+  exact ⟨hg_int, hzD⟩
 
 /-- Let the row `ρ p` of `x` be the unit vector at `p`, let `g` be integral at every place where
 the finite adele `z` is integral, and let `D = g⁻¹ - 1`. Unless `g` is integral with every
@@ -166,7 +253,6 @@ private lemma weilMatrixCoeff_finHeisenbergOp_eq_zero {m : Type} [Fintype m] [De
   -- The coefficient at `g` is an average over integral `u` of terms that vanish unless
   -- `z • x * (g⁻¹ - 1) + u * g⁻¹` is integral, and that forces `g` and `z • D` to be integral.
   subst hF_def
-  have hD : (g.val.val)⁻¹ = D + 1 := by simp [hD_def]
   -- Write `ω(g) vacElem` through the projection on vacua (`omega_vacElem`) and translate both
   -- vectors by `-z • x`, so that the left one is the vacuum.
   -- The point of the product group is `((1, g), 1, 1)`, the form that `onHom_fin` takes.
@@ -190,26 +276,8 @@ private lemma weilMatrixCoeff_finHeisenbergOp_eq_zero {m : Type} [Fintype m] [De
   simp [rep_apply_apply, stdLattice.mem_stdLattice, onHom_snd, Prod.mk_one_one,
     finHeisenbergOp_finHeisenbergOp, matrixToVec, projOn_finHeisenbergOp, mem_integralBox,
     Set.conjClosure, idem_univ]
-  change ∀ u : m × n → 𝔸f E, (∀ (a : m) (b : n), u (a, b) ∈ Ô E) →
-    (∀ (a : m) (b : n),
-      -(z * x a b) +
-          z * (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ matrixToVec x) (a, b) +
-        (kroneckerMap (fun y₁ y₂ ↦ y₁ * y₂) 1 (g.val.val)⁻¹ᵀ *ᵥ u) (a, b) ∈ Ô E) → _
   intro u hu h_int
-  -- The condition at row `ρ p`, where `x` has the unit vector at `p`.
-  replace h_int (p j : n) : z * D p j + ∑ k : n, u (ρ p, k) * D k j ∈ Ô E := by
-    simpa [hρ, hD, hu, mulVec_eq_sum, sum_prod_type, mul_add, ← add_assoc, Pi.single_apply,
-      matrixToVec, Matrix.one_apply, Finset.sum_add_distrib,
-        add_mem_cancel_right] using h_int (ρ p) j
-  -- `D` is integral, since `g⁻¹` is integral wherever `z` is
-  have hD_int (i j : n) : D i j ∈ Ô E :=
-    mem_Ô_of_mul_add_sum_mem_Ô (u := fun p k ↦ u (ρ p, k)) hg hD_def (fun p k ↦ hu (ρ p) k)
-      h_int i j
-  have hzD (i j : n) : z * D i j ∈ Ô E := by
-    simpa (disch := simp [hu, hD_int, mul_mem, sum_mem]) [add_mem_cancel_right] using h_int i j
-  have hg_int : g ∈ stdLevel E n := inv_mem_iff.mp <| mem_stdLevel.mpr <| by
-    simp [hD, hD_int, Matrix.one_apply, ite_mem, add_mem_cancel_right]
-  exact absurd ⟨hg_int, hzD⟩ hg_not
+  exact absurd (mem_stdLevel_and_mul_mem_Ô_of_kroneckerMap_mem_Ô hρ hg hD_def hu h_int) hg_not
 
 /-- Let `H` be an open subgroup of `Gf E n`, let `b` be a character of `U(1)` of weight `c` with
 trivial tame part, and let `2 * card n ≤ card m`. Then there exist a set `S` of finite places
@@ -272,61 +340,6 @@ lemma exists_isSharp_of_two_mul_card_le {m : Type} [Fintype m] [DecidableEq m]
   refine .symm (weilMatrixCoeff_finHeisenbergOp_eq_zero hρ hg rfl rfl fun ⟨hg_int, hzD⟩ ↦ ?_)
   exact hg_not
     ⟨mem_inf_stabilizer_of_integral hb hx_int hx_iso hB_off hN hN_cong z rfl hD hg_int hzD, hg_int⟩
-
-omit [WeilData E] [DecidableEq n] in
-/-- Let `t` and `t'` give the Hecke polynomials at `w` of ranks `card n` and `card n + s`, the
-second of degree `card n + s`. Suppose that for all `X` their reciprocal polynomials `heckePolyEval`
-satisfy `R' X = R (μ * X) * qPochhammer w.q s (ν * X)` (`qPochhammer w.q s Y` is a product over
-`l < s` of factors linear in `q_w ^ l * Y`), where `R` is built from `t` and `R'` from `t'`, and let
-`μ * a = 1` and `θ l = q_w ^ l * ν * a` for `l < s`. Then the second Hecke polynomial, with its
-roots multiplied by `a`, is the first one times `∏ l < s, (X - θ l)`. -/
-private lemma scaleRoots_heckePoly_eq (w : FinPlace E) {s : ℕ} {t t' : ℕ → ℂ} {μ ν a : ℂ}
-    (θ : Fin s → ℂ)
-    (h_deg : (heckePoly w.q (card (Fin (card n + s))) t').natDegree = card (Fin (card n + s)))
-    (h_eigval : ∀ X : ℂ, heckePolyEval (Fin (card n + s)) w t' X =
-      heckePolyEval n w t (μ * X) * qPochhammer w.q s (ν * X))
-    (h_scale : μ * a = 1) (h_root : ∀ l : Fin s, θ l = w.q ^ (l : ℕ) * ν * a) :
-    (heckePoly w.q (card (Fin (card n + s))) t').scaleRoots a =
-      heckePoly w.q (card n) t * ∏ l : Fin s, (X - C (θ l)) := by
-  have ha_ne : a ≠ 0 := right_ne_zero_of_mul_eq_one h_scale
-  -- Compare the two polynomials at every `x ≠ 0`: there a Hecke polynomial is `x ^ n` times
-  -- `heckePolyEval` at `x⁻¹`, and `h_eigval` at `a / x` splits the left side into the two factors.
-  refine eq_of_infinite_eval_eq _ _ <|
-    infinite_of_finite_compl ((eventually_cofinite_ne 0).mono fun x hx ↦ ?_)
-  rw [eval_mul, eval_heckePoly w t hx, ← mul_div_cancel₀ x ha_ne, scaleRoots_eval_mul,
-    eval_heckePoly w t' (div_ne_zero hx ha_ne), h_deg, ← mul_assoc,
-    ← mul_pow, h_eigval, eval_prod, card_fin, pow_add, ← Fin.prod_const s, mul_mul_mul_comm,
-    qPochhammer, Finset.prod_range, ← Finset.prod_mul_distrib, mul_div_cancel₀ x ha_ne, inv_div,
-    mul_div_assoc', h_scale, one_div]
-  -- What is left is one linear factor for each `l < s`.
-  exact congrArg _ (Finset.prod_congr rfl fun l _ ↦ by simp [h_root, field])
-
-omit [WeilData E] [DecidableEq n] in
-/-- Let `c ≤ e`, `card n < s`, and let `κ'` agree with `κ` below `card n`, be `e - c` at `card n`
-and `0` above. Then in rank `card n` the weight `(κ, e)` is also `(κ', c + κ' (card n))`, so a
-parameter `l` of `(κ, e)` in rank `card n` and a parameter `l'` of `(κ', 0)` in rank `card n + s`
-correspond. -/
-private lemma paramsCorrespond_of_isHCParam {κ κ' : InfinitePlace E → ℕ → ℕ}
-    {e c : InfinitePlace E → ℤ} {s : ℕ} (hc : c ≤ e)
-    (hκ : κ' = fun (v : InfinitePlace E) (h : ℕ) ↦
-      if h < card n then κ v h else if h = card n then (e v - c v).toNat else 0)
-    (hs : card n < s) {l : InfinitePlace E → n → ℤ} {l' : InfinitePlace E → Fin (card n + s) → ℤ}
-    (hl : IsHCParam (n := n) κ e l) (hl' : IsHCParam (n := Fin (card n + s)) κ' 0 l') :
-    ParamsCorrespond 0 c l l' 1 1 := by
-  -- `hcParameter` reads `κ'` only at heights below `card n`, where it is `κ`, and
-  -- `c + κ' (card n) = c + (e - c) = e`; so `l` is also a parameter of `(κ', c + κ' (card n))`.
-  have h_hcParameter_eq (w : InfinitePlace E) (p : ℕ) :
-      hcParameter κ' (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) (card n) w p =
-        hcParameter κ e (card n) w p := by
-    have h_sum : (Finset.Ioo p (card n)).sum (κ' w) = (Finset.Ioo p (card n)).sum (κ w) :=
-      Finset.sum_congr rfl fun h hh ↦ by grind
-    have h_top : c w + (κ' w (card n) : ℤ) = e w := by grind [Pi.le_def]
-    simp only [hcParameter, diagramWeight_apply, h_sum, h_top]
-  have hl_weight : IsHCParam (n := n) κ' (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) l := by
-    simpa only [IsHCParam, h_hcParameter_eq] using hl
-  have h_lift_weight : IsLiftWeight n (Fin (card n + s)) κ' c (fun τ ↦ c τ + (κ' τ (card n) : ℤ)) :=
-    ⟨by grind [card_fin], by simp [hs.pos], rfl⟩
-  exact (hl_weight.paramsCorrespond_iff h_lift_weight).mpr hl'
 
 omit [DecidableEq n] in
 /-- The scalars of the theta lift at the place `w` cancel: `q_w ^ s * frobValue 1 n w`, divided by

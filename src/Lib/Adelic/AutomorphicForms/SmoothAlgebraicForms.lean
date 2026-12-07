@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Star.Int
 import Mathlib.MeasureTheory.Integral.Pi
+import TauCeti.RepresentationTheory.DiscreteSeries.RegularParameter.Position
 public import Lib.GLn.SchurModule.SchurOrthogonality
 public import Lib.GaloisRep.Main.Defs
 public import Lib.Weil.Construction.ThetaJets
@@ -438,16 +439,11 @@ parameter of `(κ, e)` in some order, then `l w i` is the entry of `hcParameter`
 `i` in the decreasing order of `l w`, that is, the number of `j` with `l w i < l w j`. -/
 lemma eq_hcParameter (i : n) :
     l w i = hcParameter κ e (Fintype.card n) w (decreasingPosition (l w) i) := by
-  -- Write `l w j` as entry `v j` of the strictly decreasing sequence `hcParameter`. Then `v` is a
-  -- bijection onto `Fin (card n)` that reverses the order, so `v i` is the position
-  -- `decreasingPosition` of `i`.
-  choose v hv using show ∀ j : n, ∃ p : Fin (card n), l w j = hcParameter κ e (card n) w p by
-    simpa [Fin.exists_iff] using (h w).2
-  have hv_inj : v.Injective := fun j k hjk ↦ h.injective w (by rw [hv j, hv k, hjk])
-  have hv_bij : v.Bijective := (bijective_iff_injective_and_card v).2 ⟨hv_inj, by simp⟩
-  have h_position := decreasingPosition_eq_of_bijective (l := l w) hv_bij
-    (fun j k ↦ by simp [hv, hcParameter_strictAnti.lt_iff_gt]) i
-  rw [h_position, hv]
+  have h' : TauCeti.IsDoubledHCParameter (κ w) (e w) (l w) := by
+    simpa only [TauCeti.isDoubledHCParameter_iff, TauCeti.doubledHCParameter_eq,
+      hcParameter, diagramWeight_apply, Nat.cast_sum] using h w
+  simpa only [hcParameter, diagramWeight_apply, Nat.cast_sum, decreasingPosition,
+    TauCeti.doubledHCParameter_eq] using h'.eq_doubledHCParameter_card_filter i
 
 /-- For a parameter `l` of `(κ, e)`, every position q < |n| is taken: some index i is at position q
 in the decreasing order of `l w`, its entry is entry q of the parameter, and for each x below that
