@@ -52,6 +52,22 @@ P(dX) equals (X − 1)(X − q)⋯(X − q^{t−1}) times a divisor of the polyn
 def New.Patching.HasRootChain (P e : ℂ[X]) (q d : ℂ) (t : ℕ) : Prop :=
   ∃ S : ℂ[X], P.comp (C d * X) = (∏ i ∈ range t, (X - C (q ^ i))) * S ∧ S ∣ e
 
+/-- If `P` satisfies `HasRootChain P R q d⁻¹ (k + 1)` with `d ≠ 0`, then `q ^ k / d` is a root of
+`P`, and there are polynomials `G` and `F` such that `P = (∏ i ∈ range k, (d X - q ^ i)) * G` and
+`((X - q ^ k) * R)(d X) = F * G`. -/
+private lemma New.Patching.HasRootChain.exists_factor_and_isRoot {P R : ℂ[X]} {q d : ℂ} {k : ℕ}
+    (hd : d ≠ 0) (hR : HasRootChain P R q d⁻¹ (k + 1)) :
+    ∃ G F : ℂ[X], P.IsRoot (q ^ k / d) ∧ P = (∏ i ∈ range k, (C d * X - C (q ^ i))) * G ∧
+      ((X - C (q ^ k)) * R).comp (C d * X) = F * G := by
+  obtain ⟨S, hS, F, rfl⟩ := hR
+  have hP : P = (∏ i ∈ range (k + 1), (C d * X - C (q ^ i))) * S.comp (C d * X) :=
+    Polynomial.funext fun a ↦ by simpa [hd, eval_prod] using congrArg (eval (d * a)) hS
+  refine ⟨(C d * X - C (q ^ k)) * S.comp (C d * X), F.comp (C d * X), ?_, ?_, ?_⟩
+  · simp [hP, prod_range_succ, field]
+  · rw [hP, prod_range_succ, mul_assoc]
+  · simp
+    ring
+
 variable {E : Type _} [Field E] [NumberField E] {w : FinPlace E} {N : ℕ}
   {ρ : Rep ℂ (GL (Fin N) (LocField w))}
   {B : ρ →ₗ⋆[ℂ] ρ →ₗ[ℂ] ℂ} {x : ρ} {P : ℂ[X]} {t : ℕ → ℂ}
@@ -317,9 +333,7 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
   rw [T_zero] at linear
   obtain ⟨root_bound, kills⟩ := linear hx_ne ht_zero t_last rec_U rec_U' U'_x U_last
   refine ⟨root_bound, ?_⟩
-  rintro d hd k _ ⟨S, hS, F, rfl⟩ y hy
-  have hP : P = (∏ i ∈ range (k + 1), (C d * X - C (w.q ^ i : ℂ))) * S.comp (C d * X) :=
-    Polynomial.funext fun a ↦ by simpa [hd, eval_prod] using congrArg (eval (d * a)) hS
+  rintro d hd k R hR y hy
   -- On `proIwahori`-fixed vectors the Hecke operator `H` is `U`, so its adjoint is `U'`.
   set H : End ℂ ρ := heckeCoset ρ.ρ proIwahori (diagGL (mulSingle 0 ϖ))
   have hecke_adj (z : ρ) (hz : z ∈ levelSpace ρ.ρ proIwahori) :
@@ -329,14 +343,8 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
     rw [hecke_z]
     exact ⟨by simp [u], fun a ↦ adj ϖ a z⟩
   -- The cofactor of the first `k` roots, conjugated and evaluated at `U'`, kills `x`.
-  set G : ℂ[X] := (C d * X - C (w.q ^ k : ℂ)) * S.comp (C d * X)
-  have h_root : P.IsRoot ((w.q : ℂ) ^ k / d) := by simp [hP, prod_range_succ, field]
-  have h_factor : P = (∏ i ∈ range k, (C d * X - C (w.q ^ i : ℂ))) * G := by
-    rw [hP, prod_range_succ, mul_assoc]
+  obtain ⟨G, F, h_root, h_factor, factor⟩ := hR.exists_factor_and_isRoot hd
   have killed : aeval (u ϖ⁻¹) (G.map (starRingEnd ℂ)) x = 0 := kills d hd k G h_root h_factor
-  have factor : ((X - C (w.q ^ k : ℂ)) * (S * F)).comp (C d * X) = F.comp (C d * X) * G := by
-    simp [G]
-    ring
   rw [factor, ← adjoint_aeval_map_starRingEnd _ hecke_adj _ x y hy]
   simp [killed]
 
