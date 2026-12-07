@@ -986,6 +986,43 @@ private lemma borderedCentreCoeff_radicalElement_rat_mul {f : G E s → ℂ} (hf
     fromBlocks_multiply, Matrix.mul_zero, Matrix.zero_mul, Matrix.one_mul, Matrix.mul_one,
     add_zero, zero_add]
 
+/-- Let the frame of `D` be the image under `A` of the frame of `B` (`hD`), let `f` be
+automorphic, `T` a `p × p` matrix over `E`, and `e` an adele. If `A.partialMean B D T f` is
+invariant at `A.radicalCenter z * g` under the shears for `e` for every `1 × 1` adelic matrix `z`,
+then `A.borderedCentreCoeff B T f` is invariant at `g` under left multiplication by
+`A.radicalElement (e • y) 0` for every adelic column vector `y` on `W₀`. -/
+private lemma borderedCentreCoeff_radicalElement_smul_mul {f : G E s → ℂ} (hf : IsAutFunction W f)
+    {T : Matrix p p E} {e : 𝔸 E} {g : G E s}
+    (h_shear : ∀ z : Matrix Unit Unit (𝔸 E),
+      A.ShearInvariant B D T f e (A.radicalCenter z * g))
+    (y : Matrix ((p ⊕ p) ⊕ n₂) Unit (𝔸 E)) :
+    A.borderedCentreCoeff B T f (A.radicalElement (e • y) 0 * g) =
+      A.borderedCentreCoeff B T f g := by
+  set ν : G E s := A.radicalElement (e • y) 0
+  let c₁ : Matrix Unit n (𝔸 E) := yᴴ * stdForm E (hyperbolicSigns p ⊕ᵥ s₂) *
+    (A.iCoord - toAdele (2⁻¹ : E) • e • y * A.lCoord)
+  have h_mat : ν.adeleMatrix = 1 + (star e • (A.kAdelic * c₁ :) - e •
+    (A.iAdelic * y * A.lCoord)) := by
+    dsimp only [ν, Splitting.radicalElement]
+    rw [G.adeleMatrix_ofMatrix]
+    simp only [c₁, conjTranspose_zero, add_zero, smul_zero, zero_add, conjTranspose_smul,
+      Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, smul_sub, Matrix.mul_assoc]
+    have h_sc : toAdele (2⁻¹ : E) • e • star e •
+        (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) =
+        star e • toAdele (2⁻¹ : E) • e •
+          (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) := by
+      simp only [smul_smul]
+      congr 1
+      rw [mul_comm e, ← mul_assoc, mul_comm _ (star e), mul_assoc]
+    rw [h_sc]
+    abel
+  have h_comm (w : Matrix Unit Unit (𝔸 E)) :
+      A.radicalCenter w * (ν * g) = ν * (A.radicalCenter w * g) := by
+    rw [← mul_assoc ν, A.mul_radicalCenter (A.actsOnFrame_radicalElement _ _), mul_assoc]
+    simp [ν]
+  simp only [borderedCentreCoeff_eq_quotMean hD hf, h_comm,
+    h_shear _ c₁ _ (by simp [c₁, sub_eq_add_neg, Matrix.mul_assoc, Matrix.add_mul]) h_mat]
+
 /-- Let the frame of D be the image of the frame of B, let f be automorphic, T a p×p matrix over E
 and U a nonempty set of finite places. Let f⁺(g) be the mean over adelic rows b, modulo rational
 ones, of the coefficient of f along D at T at n₋(b) g. Suppose f⁺ is invariant at all points z g,
@@ -1020,30 +1057,8 @@ lemma borderedCentreCoeff_radicalElement_mul {f : G E s → ℂ} (hf : IsAutFunc
     exact h
   -- The element `ν` of the radical is a shear, and it commutes with the centre.
   let ν : G E s := A.radicalElement (e • y) 0
-  have h_local : A.borderedCentreCoeff B T f (ν * g) = A.borderedCentreCoeff B T f g := by
-    let c₁ : Matrix Unit n (𝔸 E) := yᴴ * stdForm E (hyperbolicSigns p ⊕ᵥ s₂) *
-      (A.iCoord - toAdele (2⁻¹ : E) • e • y * A.lCoord)
-    have h_mat : ν.adeleMatrix = 1 + (star e • (A.kAdelic * c₁ :) - e •
-      (A.iAdelic * y * A.lCoord)) := by
-      dsimp only [ν, Splitting.radicalElement]
-      rw [G.adeleMatrix_ofMatrix]
-      simp only [c₁, conjTranspose_zero, add_zero, smul_zero, zero_add, conjTranspose_smul,
-        Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_sub, smul_sub, Matrix.mul_assoc]
-      have h_sc : toAdele (2⁻¹ : E) • e • star e •
-          (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) =
-          star e • toAdele (2⁻¹ : E) • e •
-            (A.kAdelic * (yᴴ * (stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (y * A.lCoord)))) := by
-        simp only [smul_smul]
-        congr 1
-        rw [mul_comm e, ← mul_assoc, mul_comm _ (star e), mul_assoc]
-      rw [h_sc]
-      abel
-    have h_comm (w : Matrix Unit Unit (𝔸 E)) :
-        A.radicalCenter w * (ν * g) = ν * (A.radicalCenter w * g) := by
-      rw [← mul_assoc ν, A.mul_radicalCenter (A.actsOnFrame_radicalElement _ _), mul_assoc]
-      simp [ν]
-    simp only [borderedCentreCoeff_eq_quotMean hD hf, h_comm,
-      h_shear _ c₁ _ (by simp [c₁, sub_eq_add_neg, Matrix.mul_assoc, Matrix.add_mul]) h_mat]
+  have h_local : A.borderedCentreCoeff B T f (ν * g) = A.borderedCentreCoeff B T f g :=
+    borderedCentreCoeff_radicalElement_smul_mul hD hf h_shear y
   -- The element is a product of a rational point, a point of the centre and the shear.
   let z' : Matrix Unit Unit (𝔸 E) :=
     z - toAdele (j : E) • Y₀ᴴ * stdForm E (hyperbolicSigns p ⊕ᵥ s₂) * (e • y)

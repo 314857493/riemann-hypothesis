@@ -701,8 +701,6 @@ private lemma skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff
     (h_minor : leadingMinor (S.frameProducts γ) j ≠ 0)
     (h_shared : S.sharedVectors j γ' = S.sharedVectors j γ)
     {X : Matrix (Fin 𝔰.ϱ) (Fin (𝔰.ϱ + 1)) E}
-    (h_diff : (frameImage γ'.val.val - frameImage γ.val.val).toRows₁ =
-      S.frameModulus j (S.frameProducts γ) • X)
     (h_add : frameImage γ'.val.val =
       frameImage γ.val.val + fromRows (S.frameModulus j (S.frameProducts γ) • X) 0) :
     Xᴴ * isotropicRows (S.frameProducts γ) = -((isotropicRows (S.frameProducts γ))ᴴ * X) ∧
@@ -720,6 +718,9 @@ private lemma skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff
           conjTranspose_mul_isotropicRows_eq_neg h_add
     rw [conjTranspose_smul, h_real, Matrix.smul_mul, Matrix.mul_smul, ← smul_neg] at h_skew
     exact smul_right_injective _ h_modulus h_skew
+  have h_diff : (frameImage γ'.val.val - frameImage γ.val.val).toRows₁ =
+      S.frameModulus j (S.frameProducts γ) • X := by
+    simp [h_add]
   -- The columns `k ≥ j` of `X adj Y` vanish, as the shared vectors agree. At the top cell rank the
   -- last column vanishes too.
   have h_solve : X * adjugateCastSucc Y * P = Y.det • X := by
@@ -765,7 +766,7 @@ lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasEnoughRootsOfUnity E 50
     rw [← h_diff]
     ext (a | i) b <;> simp [h_rows]
   obtain ⟨h_gram, h_solve⟩ : Xᴴ * P = -(Pᴴ * X) ∧ X * α * P = Y.det • X :=
-    skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff hZ h_minor h_shared h_diff h_add
+    skew_and_mul_adjugate_mul_isotropicRows_of_frameImage_diff hZ h_minor h_shared h_add
   have hY : IsIntMatrix O Y := isIntMatrix_paddedLeading hZ_int
   have hP : IsIntMatrix O P := fun a b ↦ algebraMap_mem_Ô.2 (hZ_int a.castSucc b)
   have hσ_int : IsIntMatrix O (skewSolution P X α Y.det) :=
