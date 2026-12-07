@@ -254,6 +254,33 @@ lemma New.Patching.chain_lemma_of_adjoint (U U' : End ℂ ρ) (T : ℕ → ρ)
       adj hq_real ht_zero ht_last h_forward h_reverse h_first h_last hd k R
       (by simpa using hroot) (by simpa using h_factor)
 
+/-- Given linear maps `H, U' : End ℂ ρ` such that `U'` is `B`-adjoint to `H` on an `H`-stable
+submodule `M`, if the conjugated cofactor of the first `k` roots of a chain of `P` evaluated at
+`U'` kills `x`, then `x` is orthogonal to `((d X - q ^ k) * R(d X))(H) y` for every `y ∈ M`. -/
+private lemma New.Patching.orthogonal_aeval_of_kills_rootChain {q : ℂ} {M : Submodule ℂ ρ}
+    {H U' : End ℂ ρ}
+    (h_adj : ∀ z ∈ M, H z ∈ M ∧ ∀ a : ρ, B (U' a) z = B a (H z))
+    (kills : ∀ (d : ℂ), d ≠ 0 → ∀ (k : ℕ) (G : ℂ[X]),
+      P.IsRoot (q ^ k / d) → P = (∏ i ∈ range k, (C d * X - C (q ^ i))) * G →
+      aeval U' (G.map (starRingEnd ℂ)) x = 0)
+    {d : ℂ} (hd : d ≠ 0) {k : ℕ} {R : ℂ[X]} (hR : HasRootChain P R q d⁻¹ (k + 1))
+    {y : ρ} (hy : y ∈ M) :
+    B x (aeval H (((X - C (q ^ k)) * R).comp (C d * X)) y) = 0 := by
+  obtain ⟨S, hS, F, rfl⟩ := hR
+  have hP : P = (∏ i ∈ range (k + 1), (C d * X - C (q ^ i))) * S.comp (C d * X) :=
+    Polynomial.funext fun a ↦ by simpa [hd, eval_prod] using congrArg (eval (d * a)) hS
+  -- The cofactor of the first `k` roots, conjugated and evaluated at `U'`, kills `x`.
+  set G : ℂ[X] := (C d * X - C (q ^ k)) * S.comp (C d * X)
+  have h_root : P.IsRoot (q ^ k / d) := by simp [hP, prod_range_succ, field]
+  have h_factor : P = (∏ i ∈ range k, (C d * X - C (q ^ i))) * G := by
+    rw [hP, prod_range_succ, mul_assoc]
+  have killed : aeval U' (G.map (starRingEnd ℂ)) x = 0 := kills d hd k G h_root h_factor
+  have factor : ((X - C (q ^ k)) * (S * F)).comp (C d * X) = F.comp (C d * X) * G := by
+    simp [G]
+    ring
+  rw [factor, ← adjoint_aeval_map_starRingEnd _ h_adj _ x y hy]
+  simp [killed]
+
 variable [NeZero N] [IsSmoothRep ρ.ρ]
 
 /-- Let x ≠ 0 be a spherical eigenvector with Hecke polynomial P in a smooth unitary representation
@@ -317,28 +344,15 @@ lemma New.Patching.chain_lemma (hB : IsUnitary ρ.ρ B)
   rw [T_zero] at linear
   obtain ⟨root_bound, kills⟩ := linear hx_ne ht_zero t_last rec_U rec_U' U'_x U_last
   refine ⟨root_bound, ?_⟩
-  rintro d hd k _ ⟨S, hS, F, rfl⟩ y hy
-  have hP : P = (∏ i ∈ range (k + 1), (C d * X - C (w.q ^ i : ℂ))) * S.comp (C d * X) :=
-    Polynomial.funext fun a ↦ by simpa [hd, eval_prod] using congrArg (eval (d * a)) hS
   -- On `proIwahori`-fixed vectors the Hecke operator `H` is `U`, so its adjoint is `U'`.
-  set H : End ℂ ρ := heckeCoset ρ.ρ proIwahori (diagGL (mulSingle 0 ϖ))
   have hecke_adj (z : ρ) (hz : z ∈ levelSpace ρ.ρ proIwahori) :
-      H z ∈ levelSpace ρ.ρ proIwahori ∧ ∀ a, B (u ϖ⁻¹ a) z = B a (H z) := by
-    have hecke_z : H z = u ϖ z := by
-      simp [H, u, (heckeCoset_mulSingle_zero_eq hϖ hz).right, hz]
+      heckeCoset ρ.ρ proIwahori (diagGL (mulSingle 0 ϖ)) z ∈ levelSpace ρ.ρ proIwahori ∧
+      ∀ a, B (u ϖ⁻¹ a) z = B a (heckeCoset ρ.ρ proIwahori (diagGL (mulSingle 0 ϖ)) z) := by
+    have hecke_z : heckeCoset ρ.ρ proIwahori (diagGL (mulSingle 0 ϖ)) z = u ϖ z := by
+      simp [u, (heckeCoset_mulSingle_zero_eq hϖ hz).right, hz]
     rw [hecke_z]
     exact ⟨by simp [u], fun a ↦ adj ϖ a z⟩
-  -- The cofactor of the first `k` roots, conjugated and evaluated at `U'`, kills `x`.
-  set G : ℂ[X] := (C d * X - C (w.q ^ k : ℂ)) * S.comp (C d * X)
-  have h_root : P.IsRoot ((w.q : ℂ) ^ k / d) := by simp [hP, prod_range_succ, field]
-  have h_factor : P = (∏ i ∈ range k, (C d * X - C (w.q ^ i : ℂ))) * G := by
-    rw [hP, prod_range_succ, mul_assoc]
-  have killed : aeval (u ϖ⁻¹) (G.map (starRingEnd ℂ)) x = 0 := kills d hd k G h_root h_factor
-  have factor : ((X - C (w.q ^ k : ℂ)) * (S * F)).comp (C d * X) = F.comp (C d * X) * G := by
-    simp [G]
-    ring
-  rw [factor, ← adjoint_aeval_map_starRingEnd _ hecke_adj _ x y hy]
-  simp [killed]
+  exact fun _ hd _ _ hR _ hy ↦ orthogonal_aeval_of_kills_rootChain hecke_adj kills hd hR hy
 
 namespace New.Patching
 
