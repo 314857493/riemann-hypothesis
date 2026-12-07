@@ -385,6 +385,8 @@ lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
   exact ⟨.mk0 (π : k) (by simpa using hπ.ne_zero),
     isUniformizer_iff_irreducible.mpr ⟨π.property, hπ⟩⟩
 
+/-- Characterizes unit valuation (`A x.toMul = 1`) via `ordRat k A x = 0`, used in
+`index_ker_dvd_of_cyclicClass_eq_zero` (`InvariantMap.lean`). -/
 lemma IsLocalGalois.ordRat_eq_zero (L : IsLocalGalois Γ k A) {x : DiscreteUnits Ω} :
     ordRat k A x = 0 ↔ A x.toMul = 1 := by
   simpa using (L.exists_isUniformizer.choose_spec.valuation_eq_zpow_iff_ordRat_eq L 0).symm
