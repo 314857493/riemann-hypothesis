@@ -395,6 +395,8 @@ lemma exp_mul_mem_thetaSpace (hB' : IsAppellHumbert B' χ')
 end IsAppellHumbert
 
 omit hB in
+/-- Lattice-translation law for theta functions: shifting `f ∈ B.thetaSpace χ` by
+`l ∈ L` cancels the automorphy factor and scales `f` by `χ l`. -/
 lemma thetaShift_of_mem (hf : f ∈ B.thetaSpace χ) (hl : l ∈ L) : B.thetaShift l f = χ l • f := by
   funext z
   rw [thetaShift_apply_apply, apply_add_of_mem_thetaSpace hf hl z, exp_neg]
