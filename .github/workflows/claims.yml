@@ -2,8 +2,9 @@ name: Coordinate task claims
 
 # Reconciles open `Claim T0001` issues against the curated task list in `tasks/tasks.tsv`.
 # Preserves existing valid grants first, resolves new claims in issue-number order, prevents
-# overlapping file scopes from being granted simultaneously, and expires granted claims that
-# have no linked open pull request and no activity for 48 hours.
+# overlapping file scopes from being granted simultaneously, closes claims whose task
+# tasks.tsv marks done, and expires granted claims that have no linked open or landed pull
+# request and no activity for 48 hours.
 #
 # Nothing from any pull request or issue body is executed: the workflow always checks out
 # trusted `main` and reads issue metadata from GitHub's GraphQL API.

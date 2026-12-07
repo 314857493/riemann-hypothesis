@@ -31,8 +31,9 @@ python3 scripts/tasks.py check <issue-number> T0001
 ### 3. Open your pull request and release on completion
 
 - Reference the claim issue in your pull request body using `Closes #<issue-number>`.
-- **Batch merges:** Pull requests here land in batches, which do not automatically close linked issues on GitHub. When a linked pull request with a closing keyword has merged (`closedByPullRequestsReferences`), the bot keeps the claim open (and never expires it) so `tasks.py next` will not re-offer the task; once a maintainer marks the task `done` in `tasks/tasks.tsv`, the bot closes the claim issue as `completed`.
-- **Stale-claim expiry:** Every 6 hours the bot checks open `claim-granted` issues. If a claim has **no linked open pull request** (in this repository, `leanprover-community/mathlib4`, or `TauCetiProject/TauCeti`), **no merged closing pull request**, and no activity for **48 hours**, the bot automatically releases it and closes the issue as `not_planned` so another contributor can pick it up.
+- **Which pull requests count:** pull requests in this repository that link the claim, by closing keyword or by mention. For a `mathlib` task, pull requests in `leanprover-community/mathlib4` count too, and for a `tauceti` task, pull requests in `TauCetiProject/TauCeti`.
+- **Batch merges:** Pull requests here land in batches, which do not automatically close linked issues on GitHub. Once a linked pull request has landed (merged, or for mathlib4 closed with a `[Merged by Bors]` title), the bot keeps the claim open (and never expires it) so `tasks.py next` will not re-offer the task. When a maintainer marks the task `done` in `tasks/tasks.tsv`, the bot closes the claim issue as `completed`, whether or not it found a landed pull request; it does the same when the task is retired or removed after its work has landed.
+- **Stale-claim expiry:** Every 6 hours the bot checks open `claim-granted` issues. If a claim has **no linked open or landed pull request** and no activity for **48 hours**, the bot automatically releases it and closes the issue as `not_planned` so another contributor can pick it up.
 - If you stop working on a task before opening a PR, close your claim issue to release the reservation immediately.
 
 ### Conflict and overlap rules
@@ -57,7 +58,7 @@ gh label create claim-granted --color "0e8a16" --description "Claim bot granted 
 gh label create claim-conflict --color "d93f0b" --description "Claim bot could not grant this task reservation"
 ```
 
-If any of the three labels does not exist yet, the bot logs a warning and exits cleanly as a no-op rather than creating misspelled labels or failing workflow runs.
+Until they exist, the bot logs a warning and does nothing. If only some of them exist (one was renamed or deleted, say), its runs fail until the missing ones are created again. It never creates labels itself, so a misspelled one can't appear.
 
 ### Curating `tasks/tasks.tsv`
 

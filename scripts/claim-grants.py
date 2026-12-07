@@ -6,8 +6,10 @@ Features:
 - Enforces file-scope overlap protection: two tasks whose declared `files` overlap cannot be
   granted simultaneously.
 - Enforces task dependency gating (`depends_on` must all be `done`).
-- Automatically expires stale `claim-granted` issues that have no linked open PR and no activity
-  for `--stale-hours` (default: 48 hours), releasing the task back to the pool.
+- Keeps a claim open once a linked PR has landed, and closes it as completed when `tasks.tsv`
+  marks the task done (or retires or removes it after the work landed).
+- Automatically expires stale `claim-granted` issues that have no linked open or landed PR and no
+  activity for `--stale-hours` (default: 48 hours), releasing the task back to the pool.
 """
 from __future__ import annotations
 
@@ -22,6 +24,11 @@ DEFAULT_STALE_HOURS = 48
 
 GRANT_RE = re.compile(r"^Granted `(T\d{4,})`\.")
 RELEASE_RE = re.compile(r"^Released `(T\d{4,})`\.")
+# A pull request in one of these repositories counts only for a task of the matching category.
+CATEGORY_REPOS = {
+    "mathlib": "leanprover-community/mathlib4",
+    "tauceti": "TauCetiProject/TauCeti",
+}
 
 
 def _load(name: str, filename: str):
@@ -38,6 +45,15 @@ def parse_timestamp(raw: str | None) -> datetime | None:
     if not raw:
         return None
     return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+
+
+def relevant_prs(refs: list[str], task: dict | None) -> list[str]:
+    """The pull requests that count for a task: those in this repository (`#N`), and those in the
+    upstream repository of a `mathlib` or `tauceti` task. All count for a task no longer listed."""
+    if task is None:
+        return list(refs)
+    upstream = CATEGORY_REPOS.get(task["category"], "").casefold()
+    return [ref for ref in refs if ref.startswith("#") or (upstream and ref.casefold().startswith(upstream + "#"))]
 
 
 def prior_decisions(issues: list[dict], comments_by_issue: dict[int, list[dict]]):
@@ -94,8 +110,8 @@ def reconcile(
     by_id = {task["id"]: task for task in tasks}
     prior, grant_times, last_human_times, conflicts = prior_decisions(issues, comments_by_issue)
 
-    # Step 1: Close completed claims once tasks.tsv marks them done/retired, and expire stale
-    # granted claims that have no linked open or merged PR and no recent activity.
+    # Step 1: Close granted claims whose work is finished, and expire stale granted claims that
+    # have no linked open or landed PR and no recent activity.
     closed_in_step1: set[int] = set()
     cutoff = timedelta(hours=stale_hours) if (stale_hours is not None and stale_hours > 0) else None
     for issue in sorted(issues, key=lambda z: z["number"]):
@@ -106,29 +122,25 @@ def reconcile(
         if prior.get(number) != target or "claim-granted" not in labels:
             continue
 
-        merged_prs = issue.get("merged_prs") or []
         task = by_id.get(target)
-        if merged_prs:
-            # A batch-merged PR does not auto-close the claim issue on GitHub. Keep it open so
-            # tasks.py next will not re-offer the task until tasks.tsv marks it done/retired,
-            # then close it as completed.
-            if task is not None and task["state"] in ("done", "retired"):
-                closed_in_step1.add(number)
-                pr_list = ", ".join(f"#{p}" for p in merged_prs)
-                mutate(
-                    f"/issues/{number}/comments",
-                    "POST",
-                    {
-                        "body": (
-                            f"Completed `{target}` (merged PR {pr_list}). "
-                            f"Closing this claim now that `tasks/tasks.tsv` marks it `{task['state']}`."
-                        )
-                    },
-                )
-                mutate(f"/issues/{number}", "PATCH", {"state": "closed", "state_reason": "completed"})
+        state = task["state"] if task is not None else None
+        landed = relevant_prs(issue.get("landed_prs") or [], task)
+        # A PR here lands in a batch, which does not close the claim issue. The claim stays open,
+        # so that tasks.py next does not offer the task again, until tasks.tsv marks the task
+        # done, or retires or removes it after its work has landed.
+        if state == "done" or (landed and state in ("retired", None)):
+            closed_in_step1.add(number)
+            listed = "no longer lists it" if task is None else f"marks it `{state}`"
+            note = f" (landed: {', '.join(landed)})" if landed else ""
+            mutate(
+                f"/issues/{number}/comments",
+                "POST",
+                {"body": f"Completed `{target}`{note}. Closing this claim now that `tasks/tasks.tsv` {listed}."},
+            )
+            mutate(f"/issues/{number}", "PATCH", {"state": "closed", "state_reason": "completed"})
             continue
 
-        if issue.get("open_prs") or cutoff is None:
+        if landed or relevant_prs(issue.get("open_prs") or [], task) or cutoff is None:
             continue
 
         candidates = [

@@ -16,6 +16,7 @@ TRUSTED_PR_REPOS = (
     "leanprover-community/mathlib4",
     "TauCetiProject/TauCeti",
 )
+BORS_MERGED_PREFIX = "[Merged by Bors]"
 ATTEMPTS = 4
 GATEWAY_ATTEMPTS = 4
 GATEWAY_DELAY = 20
@@ -154,42 +155,53 @@ class ClaimsGraphQL:
                 before=info["startCursor"],
             )["node"]["comments"]
 
-    def _open_linked_prs(self, issue: dict) -> list[int]:
-        """Return open PR numbers in this repo or trusted upstream repos referencing the issue."""
-        allowed = {self.repo_full.casefold(), *(r.casefold() for r in TRUSTED_PR_REPOS)}
-        prs: list[int] = []
-        for item in (issue.get("timelineItems") or {}).get("nodes") or []:
-            if not item:
-                continue
-            source = item.get("source") or {}
-            if source.get("__typename") != "PullRequest":
-                continue
-            if source.get("state") != "OPEN":
-                continue
-            repo_name = (source.get("repository") or {}).get("nameWithOwner", "")
-            if repo_name.casefold() in allowed:
-                prs.append(source["number"])
-        for node in (issue.get("closedByPullRequestsReferences") or {}).get("nodes") or []:
-            if not node or node.get("state") != "OPEN":
-                continue
-            repo_name = (node.get("repository") or {}).get("nameWithOwner", "")
-            if repo_name.casefold() in allowed:
-                prs.append(node["number"])
-        return sorted(set(prs))
+    def _pr_ref(self, pr: dict) -> str | None:
+        """`#N` for a pull request in this repository, `owner/name#N` for one in a trusted
+        repository, None for any other."""
+        repo_name = (pr.get("repository") or {}).get("nameWithOwner", "").casefold()
+        if repo_name == self.repo_full.casefold():
+            return f"#{pr['number']}"
+        for trusted in TRUSTED_PR_REPOS:
+            if repo_name == trusted.casefold():
+                return f"{trusted}#{pr['number']}"
+        return None
 
-    def _merged_closing_prs(self, issue: dict) -> list[int]:
-        """Return merged PR numbers in this repo linked via closing keywords (including batch merges)."""
-        prs: list[int] = []
-        for node in (issue.get("closedByPullRequestsReferences") or {}).get("nodes") or []:
-            if not node or node.get("state") != "MERGED":
-                continue
-            repo_name = (node.get("repository") or {}).get("nameWithOwner", "")
-            if repo_name.casefold() == self.repo_full.casefold():
-                prs.append(node["number"])
-        return sorted(set(prs))
+    @staticmethod
+    def _linked_prs(issue: dict) -> list[dict]:
+        """Pull requests that link the issue, with a closing keyword or by mentioning it."""
+        prs = [node for node in (issue.get("closedByPullRequestsReferences") or {}).get("nodes") or [] if node]
+        for item in (issue.get("timelineItems") or {}).get("nodes") or []:
+            source = (item or {}).get("source") or {}
+            if source.get("__typename") == "PullRequest":
+                prs.append(source)
+        return prs
+
+    def _open_linked_prs(self, issue: dict) -> list[str]:
+        """Open pull requests in this repository or a trusted one that link the issue."""
+        return sorted({
+            ref for pr in self._linked_prs(issue)
+            if pr.get("state") == "OPEN" and (ref := self._pr_ref(pr))
+        })
+
+    def _landed_prs(self, issue: dict) -> list[str]:
+        """Pull requests in this repository or a trusted one that link the issue and have landed.
+
+        A pull request here lands in a batch: GitHub marks it merged but does not close the issues
+        it names. mathlib4 lands pull requests through Bors, which closes them unmerged with a
+        `[Merged by Bors]` title.
+        """
+        return sorted({
+            ref for pr in self._linked_prs(issue)
+            if (
+                pr.get("state") == "MERGED"
+                or (pr.get("state") == "CLOSED" and (pr.get("title") or "").startswith(BORS_MERGED_PREFIX))
+            )
+            and (ref := self._pr_ref(pr))
+        })
 
     def snapshot(self) -> bool:
-        """Load open claim issues. Returns False if required labels do not exist yet."""
+        """Load open claim issues. Returns False if none of the claim labels exists yet, and fails
+        if only some of them do."""
         started = time.monotonic()
         issue_pages = 0
         scanned_issues = 0
@@ -208,7 +220,7 @@ class ClaimsGraphQL:
                 comments(last:10) { pageInfo { startCursor hasPreviousPage } nodes { %s } }
                 closedByPullRequestsReferences(first:20, includeClosedPrs:true) {
                   nodes {
-                    number state
+                    number state title
                     repository { nameWithOwner }
                   }
                 }
@@ -218,7 +230,7 @@ class ClaimsGraphQL:
                       source {
                         __typename
                         ... on PullRequest {
-                          number state isDraft
+                          number state title
                           repository { nameWithOwner }
                         }
                       }
@@ -237,13 +249,18 @@ class ClaimsGraphQL:
                 name for name, key in zip(LABELS, ("claim", "granted", "conflict"))
                 if not data.get(key)
             ]
-            if missing:
+            if len(missing) == len(LABELS):
                 print(
-                    f"::warning::Missing required repository label(s): {', '.join(missing)}. "
+                    "::warning::None of the claim labels exists yet. "
                     "Create them (see TASKS.md) to activate the claim bot.",
                     flush=True,
                 )
                 return False
+            if missing:
+                raise RuntimeError(
+                    f"Missing repository label(s): {', '.join(missing)}. The claim bot needs all three; "
+                    "create the missing one(s) as in TASKS.md."
+                )
             self.labels = {name: data[key]["id"] for name, key in zip(LABELS, ("claim", "granted", "conflict"))}
             issue_page = data["issues"]
             issue_pages += 1
@@ -266,7 +283,7 @@ class ClaimsGraphQL:
                     "labels": labels,
                     "user": {"login": (issue.get("author") or {}).get("login")},
                     "open_prs": self._open_linked_prs(issue),
-                    "merged_prs": self._merged_closing_prs(issue),
+                    "landed_prs": self._landed_prs(issue),
                 }
                 self.comments[number] = [
                     {

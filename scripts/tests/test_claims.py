@@ -52,8 +52,8 @@ def make_issue(
     login: str = "alice",
     labels: list[str] | None = None,
     created_at: str = "2026-12-01T00:00:00Z",
-    open_prs: list[int] | None = None,
-    merged_prs: list[int] | None = None,
+    open_prs: list[str] | None = None,
+    landed_prs: list[str] | None = None,
 ) -> dict:
     return {
         "id": f"ISSUE_{number}",
@@ -64,7 +64,7 @@ def make_issue(
         "labels": [{"name": name} for name in (labels or [])],
         "user": {"login": login},
         "open_prs": open_prs or [],
-        "merged_prs": merged_prs or [],
+        "landed_prs": landed_prs or [],
     }
 
 
@@ -299,7 +299,7 @@ class ReconcileTests(unittest.TestCase):
         issues = [
             make_issue(
                 10, "Claim T0001", login="alice", labels=["claim", "claim-granted"],
-                created_at="2026-12-01T00:00:00Z", open_prs=[500],
+                created_at="2026-12-01T00:00:00Z", open_prs=["#500"],
             ),
             make_issue(
                 11, "Claim T0002", login="bob", labels=["claim", "claim-granted"],
@@ -328,7 +328,7 @@ class ReconcileTests(unittest.TestCase):
         issues = [
             make_issue(
                 10, "Claim T0001", login="alice", labels=["claim", "claim-granted"],
-                created_at="2026-12-01T00:00:00Z", open_prs=[], merged_prs=[8863],
+                created_at="2026-12-01T00:00:00Z", open_prs=[], landed_prs=["#8863"],
             ),
             make_issue(
                 11, "Claim T0001", login="bob",
@@ -370,9 +370,9 @@ class ReconcileTests(unittest.TestCase):
             make_task("T0004", files=["src/Lib/Foo.lean"]),
         ]
         issues = [
-            make_issue(10, "Claim T0001", login="alice", labels=["claim", "claim-granted"], open_prs=[100]),
-            make_issue(11, "Claim T0002", login="bob", labels=["claim", "claim-granted"], open_prs=[101]),
-            make_issue(12, "Claim T0003", login="carol", labels=["claim", "claim-granted"], open_prs=[102]),
+            make_issue(10, "Claim T0001", login="alice", labels=["claim", "claim-granted"], open_prs=["#100"]),
+            make_issue(11, "Claim T0002", login="bob", labels=["claim", "claim-granted"], open_prs=["#101"]),
+            make_issue(12, "Claim T0003", login="carol", labels=["claim", "claim-granted"], open_prs=["#102"]),
             make_issue(13, "Claim T0004", login="dave"),
         ]
         comments = {
@@ -389,6 +389,83 @@ class ReconcileTests(unittest.TestCase):
         # Existing grants #10, #11, #12 are untouched; new claim #13 still conflicts on files.
         self.assertFalse(any(r.startswith(("/issues/10", "/issues/11", "/issues/12")) for _, r, _ in writes))
         self.assertIn(("POST", "/issues/13/labels", {"labels": ["claim", "claim-conflict"]}), writes)
+
+    def test_done_task_closes_completed_without_landed_pr(self):
+        # A recent grant with no PR at all: marking the task done still closes it as completed.
+        tasks = [make_task("T0001", state="done")]
+        issues = [make_issue(10, "Claim T0001", labels=["claim", "claim-granted"])]
+        comments = {10: [make_comment(1, "Granted `T0001`. Begin.", is_bot=True)]}
+        writes = []
+        grants_mod.reconcile(
+            tasks, issues, comments, set(),
+            lambda route, method, body=None: writes.append((method, route, body)),
+            now=datetime(2026, 12, 1, 2, 0, tzinfo=timezone.utc),
+        )
+        self.assertIn(("PATCH", "/issues/10", {"state": "closed", "state_reason": "completed"}), writes)
+        comment = next(b["body"] for m, r, b in writes if r == "/issues/10/comments")
+        self.assertTrue(comment.startswith("Completed `T0001`. "))
+        self.assertNotIn("Released", comment)
+
+    def test_removed_or_retired_task_closes_only_after_work_lands(self):
+        tasks = [make_task("T0002", state="retired"), make_task("T0003", state="retired")]
+        issues = [
+            # T0001 is no longer listed and its PR has landed: closes as completed.
+            make_issue(10, "Claim T0001", labels=["claim", "claim-granted"], landed_prs=["#900"]),
+            # T0002 is retired and its PR has landed: closes as completed.
+            make_issue(11, "Claim T0002", labels=["claim", "claim-granted"], landed_prs=["#901"]),
+            # T0003 is retired but its PR is still open: the grant stays.
+            make_issue(12, "Claim T0003", labels=["claim", "claim-granted"], open_prs=["#902"]),
+        ]
+        comments = {
+            10: [make_comment(1, "Granted `T0001`. Begin.", is_bot=True)],
+            11: [make_comment(2, "Granted `T0002`. Begin.", is_bot=True)],
+            12: [make_comment(3, "Granted `T0003`. Begin.", is_bot=True)],
+        }
+        writes = []
+        grants_mod.reconcile(
+            tasks, issues, comments, set(),
+            lambda route, method, body=None: writes.append((method, route, body)),
+            now=datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc),
+            stale_hours=48,
+        )
+        closed = {r for m, r, b in writes if m == "PATCH" and b == {"state": "closed", "state_reason": "completed"}}
+        self.assertEqual(closed, {"/issues/10", "/issues/11"})
+        removed_comment = next(b["body"] for m, r, b in writes if r == "/issues/10/comments")
+        self.assertIn("no longer lists it", removed_comment)
+        self.assertFalse(any(r.startswith("/issues/12") for _, r, _ in writes))
+
+    def test_upstream_prs_count_only_for_their_category(self):
+        tasks = [
+            make_task("T0001", category="mathlib"),
+            make_task("T0002", category="lint"),
+            make_task("T0003", category="mathlib"),
+        ]
+        issues = [
+            # A landed mathlib4 PR keeps a mathlib claim open long after the last comment.
+            make_issue(10, "Claim T0001", labels=["claim", "claim-granted"],
+                       landed_prs=["leanprover-community/mathlib4#42"]),
+            # A mathlib4 PR does nothing for a lint task, which expires.
+            make_issue(11, "Claim T0002", labels=["claim", "claim-granted"],
+                       open_prs=["leanprover-community/mathlib4#43"]),
+            # A TauCeti PR does nothing for a mathlib task, which expires.
+            make_issue(12, "Claim T0003", labels=["claim", "claim-granted"],
+                       landed_prs=["TauCetiProject/TauCeti#44"]),
+        ]
+        comments = {
+            10: [make_comment(1, "Granted `T0001`. Begin.", is_bot=True)],
+            11: [make_comment(2, "Granted `T0002`. Begin.", is_bot=True)],
+            12: [make_comment(3, "Granted `T0003`. Begin.", is_bot=True)],
+        }
+        writes = []
+        grants_mod.reconcile(
+            tasks, issues, comments, set(),
+            lambda route, method, body=None: writes.append((method, route, body)),
+            now=datetime(2026, 12, 10, 0, 0, tzinfo=timezone.utc),
+            stale_hours=48,
+        )
+        self.assertFalse(any(r.startswith("/issues/10") for _, r, _ in writes))
+        closed = {r for m, r, b in writes if m == "PATCH" and b == {"state": "closed", "state_reason": "not_planned"}}
+        self.assertEqual(closed, {"/issues/11", "/issues/12"})
 
 
 class GraphQLTransportTests(unittest.TestCase):
@@ -420,19 +497,30 @@ class GraphQLTransportTests(unittest.TestCase):
         self.assertEqual(labels[-1]["name"], "claim-granted")
         self.assertEqual(len(extra_calls), 1)
 
-    def test_missing_repository_labels_returns_false_noop(self):
-        transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok")
-        transport.read_query = lambda query, **variables: {
+    @staticmethod
+    def labels_only(claim, granted, conflict):
+        return lambda query, **variables: {
             "repository": {
-                "claim": {"id": "L1"},
-                "granted": None,
-                "conflict": {"id": "L3"},
+                "claim": claim,
+                "granted": granted,
+                "conflict": conflict,
                 "issues": {"pageInfo": {"endCursor": None, "hasNextPage": False}, "nodes": []},
             }
         }
+
+    def test_no_claim_labels_yet_returns_false_noop(self):
+        transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok")
+        transport.read_query = self.labels_only(None, None, None)
         self.assertFalse(transport.snapshot())
 
-    def test_trusted_cross_repo_open_prs_and_merged_closing_prs(self):
+    def test_some_claim_labels_missing_fails(self):
+        transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok")
+        transport.read_query = self.labels_only({"id": "L1"}, None, {"id": "L3"})
+        with self.assertRaises(RuntimeError) as ctx:
+            transport.snapshot()
+        self.assertIn("claim-granted", str(ctx.exception))
+
+    def test_trusted_cross_repo_open_and_landed_prs(self):
         transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok")
         issue = {
             "timelineItems": {
@@ -468,13 +556,32 @@ class GraphQLTransportTests(unittest.TestCase):
                     {
                         "number": 8863,
                         "state": "MERGED",
+                        "title": "fix: something",
                         "repository": {"nameWithOwner": "leanprover-community/riemann-hypothesis"},
                     }
                 ]
             },
         }
-        self.assertEqual(transport._open_linked_prs(issue), [42, 77])
-        self.assertEqual(transport._merged_closing_prs(issue), [8863])
+        # Landed: a PR here that only mentions the issue, a Bors-merged mathlib4 PR, and the
+        # merged closing PR. Not landed: a mathlib4 PR closed without Bors, an untrusted PR.
+        issue["timelineItems"]["nodes"] += [
+            {"source": {"__typename": "PullRequest", "number": 8900, "state": "MERGED",
+                        "title": "chore: tidy", "repository": {"nameWithOwner": "leanprover-community/riemann-hypothesis"}}},
+            {"source": {"__typename": "PullRequest", "number": 50, "state": "CLOSED",
+                        "title": "[Merged by Bors] - feat: a lemma", "repository": {"nameWithOwner": "leanprover-community/mathlib4"}}},
+            {"source": {"__typename": "PullRequest", "number": 51, "state": "CLOSED",
+                        "title": "feat: abandoned", "repository": {"nameWithOwner": "leanprover-community/mathlib4"}}},
+            {"source": {"__typename": "PullRequest", "number": 52, "state": "MERGED",
+                        "title": "feat: elsewhere", "repository": {"nameWithOwner": "random/untrusted-fork"}}},
+        ]
+        self.assertEqual(
+            transport._open_linked_prs(issue),
+            ["TauCetiProject/TauCeti#77", "leanprover-community/mathlib4#42"],
+        )
+        self.assertEqual(
+            transport._landed_prs(issue),
+            ["#8863", "#8900", "leanprover-community/mathlib4#50"],
+        )
 
     def test_close_completed_and_dry_run_sends_no_mutations(self):
         transport = graphql_mod.ClaimsGraphQL("leanprover-community/riemann-hypothesis", "tok", dry_run=True)
