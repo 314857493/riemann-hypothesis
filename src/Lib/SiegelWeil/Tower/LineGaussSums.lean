@@ -148,8 +148,7 @@ lemma areMatched_stdRowDatum_stdColDatum (hs : IsIntMatrix O s) :
     obtain ⟨k_int, -⟩ := mem_intGL.1 hk
     have A_int : IsIntMatrix O A := by simp_all [A, IsIntMatrix, reindex_equiv e, mem_intGL]
     have y_int : IsIntMatrix O (firstCols e k) := fun i j ↦ k_int i _
-    have k_det : IsIntegralUnit k.val.det :=
-      (isPrimitiveMatrix_iff_int_and_unit_det.1 ((isPrimitiveMatrix_iff_mem_intGL k).2 hk)).2
+    have k_det : IsIntegralUnit k.val.det := isIntegralUnit_det_of_mem_intGL hk
     calc stdRowDatum e χ s (invLastRows e k)
       _ = invOnUnits χ A.det := by simp [stdRowDatum, stdColDatum, A, A_int]
       _ = χ k.val.det * invOnUnits χ (A.det * k.val.det) := invOnUnits_eq_mul_of_unit k_det

@@ -463,6 +463,11 @@ lemma isPrimitiveMatrix_iff_int_and_unit_det {A : Matrix n n F} :
     fun ⟨hA, _, c, hc, h⟩ ↦
       ⟨hA, c • A.adjugate, hA.adjugate.smul hc, by simp [adjugate_mul, smul_smul, h]⟩⟩
 
+/-- The determinant of an element of `GL n O` is a unit of `O`. -/
+lemma isIntegralUnit_det_of_mem_intGL {k : GL n F} (hk : k ∈ intGL n O) :
+    IsIntegralUnit k.val.det :=
+  (isPrimitiveMatrix_iff_int_and_unit_det.1 ⟨hk.isIntMatrix, _, hk.isIntMatrix_inv, by simp⟩).2
+
 variable {Ψ : Matrix n b F → ℂ}
 
 omit [Fintype b] [DecidableEq n] in
