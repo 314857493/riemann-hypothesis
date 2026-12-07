@@ -489,22 +489,28 @@ private noncomputable def QZChar.coprimeOrderSubgroup (g : Γ) (n l : ℕ) : Add
   (Submodule.torsion' ℤ QZ primeToL).toAddSubgroup.comap
     (.mk' (fun χ : QZChar Γ ↦ n • χ.val g) (by simp))
 
+/-- The subgroup of reciprocity characters `χ ∈ reciprocityChars K` for which `n • χ g` has order
+prime to `l`. -/
+private noncomputable abbrev reciprocityCoprimeOrderSubgroup (g : Γ) (n l : ℕ) :
+    AddSubgroup (reciprocityChars (Γ := Γ) K) :=
+  (QZChar.coprimeOrderSubgroup g n l).addSubgroupOf (reciprocityChars K)
+
 /-- For a place `v` of `K`, a Frobenius element `σ` at `v`, a prime `l`, and `n ≠ 0`, the subgroup
-of reciprocity characters `χ ∈ reciprocityChars K` for which `n • χ σ` has order prime to `l` has
-infinite index (`index = 0`) in `reciprocityChars K`. -/
+`reciprocityCoprimeOrderSubgroup σ n l` has infinite index (`index = 0`) in
+`reciprocityChars K`. -/
 private lemma index_coprimeOrderSubgroup_addSubgroupOf_reciprocityChars
     {v : FinPlace K} {σ : Γ} (hσ : IsFrob (placeOver v) v.q σ)
     {n l : ℕ} (hn : n ≠ 0) (hl : l.Prime) :
-    ((QZChar.coprimeOrderSubgroup σ n l).addSubgroupOf (reciprocityChars K)).index = 0 := by
-  let H : AddSubgroup (reciprocityChars K) :=
-    (QZChar.coprimeOrderSubgroup σ n l).addSubgroupOf (reciprocityChars K)
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index = 0 := by
   by_contra h0
   obtain ⟨χ, hχ, h_ne⟩ :=
     exists_reciprocity_character v.isPlaceOver_placeOver hσ hl (mul_ne_zero hn h0)
   have hχ_mem : χ ∈ reciprocityChars K := AddSubgroup.mem_iInf.mpr hχ
-  -- A multiple of `χ` by the index lies in `H`, which contradicts Artin's lemma.
-  obtain ⟨⟨a, ha⟩, h_zero⟩ := H.nsmul_index_mem ⟨χ, hχ_mem⟩
-  have h_zero' : a • (n * H.index) • χ.val σ = 0 := by
+  -- A multiple of `χ` by the index lies in the subgroup, which contradicts Artin's lemma.
+  obtain ⟨⟨a, ha⟩, h_zero⟩ :=
+    (reciprocityCoprimeOrderSubgroup (K := K) σ n l).nsmul_index_mem ⟨χ, hχ_mem⟩
+  have h_zero' :
+      a • (n * (reciprocityCoprimeOrderSubgroup (K := K) σ n l).index) • χ.val σ = 0 := by
     rw [mul_smul]
     exact h_zero
   exact h_ne a ha h_zero'
@@ -525,7 +531,7 @@ private lemma exists_reciprocity_character_for_local_orders
   have mem_G (χ : QZChar Γ) : χ ∈ G ↔ ∀ y : Kˣ, abelianLift χ (artinMap Γ (principalIdele y)) = 1 :=
     AddSubgroup.mem_iInf
   let H (i : Σ _ : FinPlace K, ℕ) : AddSubgroup G :=
-    (QZChar.coprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd).addSubgroupOf G
+    reciprocityCoprimeOrderSubgroup (σ i.fst) (n i.fst) i.snd
   have mem_H (v : FinPlace K) (l : ℕ) (χ : G) :
       χ ∈ H ⟨v, l⟩ ↔ ∃ a : ℕ, l.Coprime a ∧ a • n v • ((χ : QZChar Γ) : Γ → QZ) (σ v) = 0 :=
     ⟨fun ⟨a, ha⟩ ↦ ⟨a.val, a.prop, ha⟩, fun ⟨a, ha, h0⟩ ↦ ⟨⟨a, ha⟩, h0⟩⟩
