@@ -305,7 +305,7 @@ private lemma New.summable_norm_term_nonprimeVonMangoldt :
   · simp [hn]
   simp [nonprimeVonMangoldt, hn, apply_ite, abs_of_nonneg vonMangoldt_nonneg]
 
-/-- Let `0 < X`, `200 ≤ X`, `X ^ 2 ≤ U`, and `C ≤ X`, where `C` is the absolute sum of the
+/-- Let `200 ≤ X`, `X ^ 2 ≤ U`, and `C ≤ X`, where `C` is the absolute sum of the
 Dirichlet series of `nonprimeVonMangoldt` at `1 + -4⁻¹ = 3 / 4`. If no prime `p ≡ 1 [MOD q]` has
 `Real.log p` in the window `[U, U + X ^ 2]`, and on the disc `‖z‖ ≤ X⁻¹` every `entireL χ (1 + z)`
 is nonzero with `‖logDeriv (entireL χ) (1 + z)‖ ≤ X`, then Newman's maximum-modulus bound forces
