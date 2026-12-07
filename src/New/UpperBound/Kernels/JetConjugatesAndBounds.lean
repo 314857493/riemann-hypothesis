@@ -370,6 +370,33 @@ lemma New.sqrt_mul_sq_add_le_of_le {d M δ : ℕ} (hδ : δ ≤ 2 * M) :
   ring_nf
   positivity
 
+/-- The rational vectors whose image in `W` has integral finite coordinates. -/
+private abbrev New.Parameters.integralSupport {P : Parameters} {s : ℕ} {n : Type} [Fintype n]
+    [DecidableEq n] (W : Space (E P s) n 1) : Set (n → P.E s) :=
+  {γ | ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)}
+
+/-- For `f = V.ϱ y (V.ω g V.vacElem)` and any `D : ℝ`, the matrix coefficient
+`‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖` vanishes outside `integralSupport (V.move g)` and is
+bounded on it by `exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)`. -/
+private lemma New.Parameters.norm_dataInner_rho_omega_vacElem_le {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] (V : Space (E P s) n 1) (g : G (P.E s) (1 : n → ℤˣ))
+    (y : n → 𝔸 (P.E s)) (D : ℝ) (γ : n → P.E s) :
+    ‖V.dataInner (V.ϱ y (V.ω g V.vacElem)) (V.ϱ (V.vecAtPoint γ) (V.ϱ y (V.ω g V.vacElem)))‖ ≤
+      extend val
+        (fun γ : integralSupport (V.move g) ↦
+          exp (√P.d * D ^ 2) * exp ‖(V.move g).archCoords γ‖ ^ (-D)) 0 γ := by
+  have h_move :
+      ‖V.dataInner (V.ϱ y (V.ω g V.vacElem)) (V.ϱ (V.vecAtPoint γ) (V.ϱ y (V.ω g V.vacElem)))‖ =
+        ‖vacuumFn ((V.move g).vecAtPoint γ)‖ := by
+    -- The right side is a coefficient of `ω g vacElem`; translation by `y` only gives a phase.
+    rw [vecAtPoint_move, ← V.dataInner_omega_vacElem_rho]
+    simp [rho_swap _ _ y, Heisenberg.norm_eq_one]
+  by_cases hγ : γ ∈ integralSupport (V.move g)
+  · grw [h_move, extend_val_apply hγ, norm_vacuumFn_vecAtPoint_le,
+      exp_neg_pi_div_mul_sq_le (sqrt_pos.2 (Nat.cast_pos.2 (pos P.d))) _ D]
+  · rw [h_move, extend_val_apply' hγ, Pi.zero_apply, norm_le_zero_iff, vacuumFn]
+    exact mul_eq_zero_of_right _ (ite_eq_right hγ)
+
 /-- In a definite space, given by a hermitian matrix and a point, the values of the vacuum moved
 by the Weil operator `ω g` are bounded by `exp ((2 d + 6) (q₁ n + 1)²)`, uniformly in `g` and
 in the argument. Here `n` is the rank, `g` is a point of the adelic unitary group for the signs
@@ -382,7 +409,7 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
   -- are Gaussians supported on a lattice of rational vectors whose squared lengths are integers,
   -- so a packing bound estimates the series.
   let W : Space (E P s) n 1 := V.move g
-  let supp : Set (n → P.E s) := {γ | ∀ i : n, finCoord (W.vecAtPoint γ) i ∈ Ô (P.E s)}
+  let supp : Set (n → P.E s) := integralSupport W
   let dim : ℕ := Module.finrank ℝ (EuclideanSpace ℂ (P.Φ s × n))
   let D : ℝ := dim + 1
   have h_sep : Pairwise fun γ δ : supp ↦ 1 ≤ ‖W.archCoords γ - W.archCoords δ‖ :=
@@ -397,16 +424,8 @@ lemma New.Parameters.norm_omega_vac_le {P : Parameters} {s : ℕ} {n : Type} [Fi
   -- vacuum.
   let f : 𝒮 V := V.ϱ y (V.ω g V.vacElem)
   have h_coeff (γ : n → P.E s) : ‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖ ≤
-      extend val (fun γ : supp ↦ exp (√P.d * D ^ 2) * exp ‖W.archCoords γ‖ ^ (-D)) 0 γ := by
-    have h_move : ‖V.dataInner f (V.ϱ (V.vecAtPoint γ) f)‖ = ‖vacuumFn (W.vecAtPoint γ)‖ := by
-      -- The right side is a coefficient of `ω g vacElem`; translation by `y` only gives a phase.
-      rw [vecAtPoint_move, ← V.dataInner_omega_vacElem_rho]
-      simp [f, rho_swap _ _ y, Heisenberg.norm_eq_one]
-    by_cases hγ : γ ∈ supp
-    · grw [h_move, extend_val_apply hγ, norm_vacuumFn_vecAtPoint_le,
-        exp_neg_pi_div_mul_sq_le (sqrt_pos.2 (Nat.cast_pos.2 (pos P.d))) _ D]
-    · rw [h_move, extend_val_apply' hγ, Pi.zero_apply, norm_le_zero_iff, vacuumFn]
-      exact mul_eq_zero_of_right _ (ite_eq_right hγ)
+      extend val (fun γ : supp ↦ exp (√P.d * D ^ 2) * exp ‖W.archCoords γ‖ ^ (-D)) 0 γ :=
+    norm_dataInner_rho_omega_vacElem_le V g y D γ
   have h_series : HasSum (fun γ : n → P.E s ↦ V.dataInner f (V.ϱ (V.vecAtPoint γ) f))
       (V.θ f * starRingEnd ℂ (V.θ f)) := hasSum_dataInner ..
   have h_theta : ‖V.θ f‖ ^ 2 ≤ exp (√P.d * D ^ 2) * (exp 2 ^ dim * exp dim) :=
