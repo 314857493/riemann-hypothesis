@@ -196,6 +196,38 @@ lemma New.Variety.UniversalFamily.GraphClosure.congruenceRelation {E : Type} [Fi
   exact congrArg (Spec.map (ofHom ρ) ≫ ·) ((cancel_epi (Spec.map (ofHom ρ'))).mp hAB)
 
 
+/-- Specialising a universal jet `σ` of `φ` at `w₀` along evaluation of differentials at `x` yields
+the jet of `φ` at `w₀` in the direction `x`. -/
+private lemma New.IsJet.comp_applyₗ {P : Type} [FinComplexSpace P] {X : Scheme}
+    {φ : P → (Spec (of ℂ) ⟶ X)} {w₀ : P} {σ : Spec (of (TrivSqZeroExt ℂ (P →ₗ[ℂ] ℂ))) ⟶ X}
+    (hσ : IsJet φ w₀ LinearMap.id σ) (x : P) :
+    IsJet φ w₀ (LinearMap.applyₗ x)
+      (specMap (TrivSqZeroExt.map (.applyₗ x)).toRingHom ≫ σ) := fun V s hV ↦ by
+  obtain ⟨hland, hval⟩ := hσ V s hV
+  refine ⟨hland.comp _, ?_⟩
+  rw [PointFn.isRegularOn_ofSection s _ _ hland, hval]
+  change (TrivSqZeroExt.map (.applyₗ x)) (_ + _) = _
+  simp only [map_add, TrivSqZeroExt.map_inl, TrivSqZeroExt.map_inr, LinearMap.id_apply,
+    LinearMap.applyₗ_apply_apply]
+
+/-- At a point `w₀` where `φ` is a holomorphic immersion, two directions `x` and `y` with the same
+jet of `φ` at `w₀` are equal. -/
+private lemma New.IsHolomorphicImmersionAt.eq_of_isJet_applyₗ_eq {P : Type} [FinComplexSpace P]
+    {X : Scheme} {φ : P → (Spec (of ℂ) ⟶ X)} {w₀ : P} (imm : IsHolomorphicImmersionAt φ w₀)
+    {x y : P} {j : Spec (of (TrivSqZeroExt ℂ ℂ)) ⟶ X}
+    (hx : IsJet φ w₀ (LinearMap.applyₗ x) j) (hy : IsJet φ w₀ (LinearMap.applyₗ y) j) :
+    x = y := by
+  -- Equal jets give equal derivatives, so the family is constant to first order in the
+  -- direction `x - y`; it is immersed in the base.
+  refine sub_eq_zero.mp (imm.2 _ (isFirstOrderConst_iff.mpr fun V s hV ↦ ?_))
+  have value_x := (hx V s hV).2
+  rw [(hy V s hV).2] at value_x
+  have hsnd := congrArg TrivSqZeroExt.snd value_x.symm
+  simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
+    LinearMap.applyₗ_apply_apply] at hsnd
+  rw [map_sub, sub_eq_zero]
+  exact hsnd
+
 /-- The tangent map at a fixed point. Let `c` send the complex point of `a` in the closure `C` to
 that of `a` in the base (`U.datumPoint 1 a`), and let `v` send it to that of the translate
 `a.act g α`. Suppose `z` in GL_n(E) relates this translate to `a` at level `D.level` (`IsLevelIso`),
@@ -229,27 +261,17 @@ lemma New.Variety.UniversalFamily.GraphClosure.isTangentPoly_localTerm_of_transl
   let τ (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       Spec (of (TrivSqZeroExt ℂ ℂ)) ⟶ C.scheme.left :=
     specMap (TrivSqZeroExt.map (.applyₗ x)).toRingHom ≫ σ
-  have jet (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
-      IsJet (fun q ↦ (C.point (f.ballPoint a.markedPoint q)).left) 0 (LinearMap.applyₗ x) (τ x) :=
-    fun V s hV ↦ by
-      obtain ⟨hland, hval⟩ := hσ V s hV
-      refine ⟨hland.comp _, ?_⟩
-      dsimp only [τ]
-      rw [PointFn.isRegularOn_ofSection s _ _ hland, hval]
-      change (TrivSqZeroExt.map (.applyₗ x)) (_ + _) = _
-      simp only [map_add, TrivSqZeroExt.map_inl, TrivSqZeroExt.map_inr, LinearMap.id_apply,
-        LinearMap.applyₗ_apply_apply]
   -- followed by `c`, it is the jet of the family in the base (`hc`)
   have jet_c (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       IsJet (fun q ↦ (U.datumPoint 1 (f.ballPoint a.markedPoint q)).left) 0 (LinearMap.applyₗ x)
         (τ x ≫ c.left) :=
-    ((jet x).comp_hom c.left).congr
+    ((IsJet.comp_applyₗ hσ x).comp_hom c.left).congr
       (.of_forall fun q ↦ congrArg Hom.left (hc (f.ballPoint a.markedPoint q)))
   -- followed by `v`, it is the jet of the family moved by `K` (`hv`, and `z` near `0` by `hK`)
   have jet_v (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       IsJet (fun q ↦ (U.datumPoint 1 (f.ballPoint a.markedPoint (K q))).left) 0 (LinearMap.applyₗ x)
         (τ x ≫ v.left) :=
-    ((jet x).comp_hom v.left).congr <| hK.mono fun q hq ↦ by
+    ((IsJet.comp_applyₗ hσ x).comp_hom v.left).congr <| hK.mono fun q hq ↦ by
       have h_pt : C.point (f.ballPoint a.markedPoint q) ≫ v = U.datumPoint 1
         (f.ballPoint a.markedPoint (K q)) :=
         (hv _).trans (datumPoint_eq_iff.mpr ⟨z, by simpa using hq⟩)
@@ -262,20 +284,9 @@ lemma New.Variety.UniversalFamily.GraphClosure.isTangentPoly_localTerm_of_transl
   · -- the jet `σ` lies over the point of `f.ballPoint a.markedPoint 0 = a`
     refine congrArg ULift.up (OverMorphism.ext (hσ.fst_comp.trans ?_))
     rw [hf.ballPoint_zero]
-  · -- Equal jets give equal derivatives, so the family is constant to first order in the
-    -- direction `x - y`; it is immersed in the base.
-    have same : τ x ≫ c.left = τ y ≫ c.left := congr($hxy.1.left)
-    have imm : IsHolomorphicImmersionAt (fun q ↦
-      (U.datumPoint 1 (f.ballPoint a.markedPoint q)).left) 0 :=
-      U.isHolomorphicImmersionAt_datumPoint 0 hf.zero_mem
-    refine sub_eq_zero.mp (imm.2 _ (isFirstOrderConst_iff.mpr fun V s hV ↦ ?_))
-    have value_x := (jet_c x V s hV).2
-    rw [same, (jet_c y V s hV).2] at value_x
-    have hsnd := congrArg TrivSqZeroExt.snd value_x.symm
-    simp only [TrivSqZeroExt.snd_add, TrivSqZeroExt.snd_inl, TrivSqZeroExt.snd_inr, zero_add,
-      LinearMap.applyₗ_apply_apply] at hsnd
-    rw [map_sub, sub_eq_zero]
-    exact hsnd
+  · have same : τ x ≫ c.left = τ y ≫ c.left := congr($hxy.1.left)
+    exact (U.isHolomorphicImmersionAt_datumPoint 0 hf.zero_mem).eq_of_isJet_applyₗ_eq
+      (same ▸ jet_c x) (jet_c y)
   · -- By the chain rule, both sides are the jet of `q ↦ f.ballPoint a.markedPoint (K q)` in the
     -- direction `x`.
     let K' := ContinuousLinearMap.mk K
