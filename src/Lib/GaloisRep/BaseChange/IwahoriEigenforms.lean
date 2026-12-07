@@ -125,6 +125,8 @@ lemma map_mem_proIwahori_iff_of_isometry (hv : ∀ x : F, v (σ x) = v x) {g : G
     g.map σ ∈ proIwahori ↔ g ∈ proIwahori :=
   map_mem_proIwahori_iff_of_isEquiv (.of_eq (Valuation.ext hv : v.comap σ = v))
 
+/-- Iterates `σ ^ i` of a valuation-preserving endomorphism `σ` preserve `v`, used in
+`exists_coboundary_proIwahori` to keep `(σ ^ l) c` integral. -/
 lemma v_ringHom_pow_apply (hv : ∀ x : F, v (σ x) = v x) (i : ℕ) (x : F) :
     v ((σ ^ i) x) = v x := by
   rw [RingHom.coe_pow]
