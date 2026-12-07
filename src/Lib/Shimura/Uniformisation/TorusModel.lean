@@ -770,6 +770,53 @@ structure IsIsogenyOfMatrix (m : x.TorusModel Y) (m' : x'.TorusModel Y') (z : GL
   /-- `ψ` sends `m.π w` to `m'.π (z w)`. -/
   π_comp (w : RealVectors E D.Index) : m.π w ≫ ψ = m'.π (realVecAction z w)
 
+/-- If `Q` and `Q'` are period maps for the matrices `ℓ` and `ℓ'`, then any rational matrix
+`z` intertwining `ℓ` and `ℓ'` at `v₀` (`z ℓ = ℓ' z` through `Φ v₀`) induces a continuous
+`ℂ`-linear map `F : V →L[ℂ] V'` with `F (Q w) = Q' (realVecAction z w)`. -/
+private lemma exists_continuousLinearMap_of_isPeriodMap {n : Type} [Fintype n] [DecidableEq n]
+    {ℓ ℓ' : Matrix n n ℂ} {Q : RealVectors E n ≃L[ℝ] V} {Q' : RealVectors E n ≃L[ℝ] V'}
+    (hQ : IsPeriodMap ℓ Q) (hQ' : IsPeriodMap ℓ' Q') {z : Matrix n n E}
+    (hz : z.map (Φ v₀) * ℓ = ℓ' * z.map (Φ v₀)) :
+    ∃ F : V →L[ℂ] V', ∀ w : RealVectors E n, F (Q w) = Q' (realVecAction z w) := by
+  have h_rva (u : RealVectors E n) (i : n) (v : InfinitePlace E) :
+      realVecAction z u i v = (z.map (Φ v) *ᵥ fun j ↦ u j v) i := by
+    simp only [realVecAction, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
+      Finset.sum_apply, Pi.mul_apply, Matrix.map_apply, RingHom.pi_apply]
+  have hF_I (w : RealVectors E n) :
+      Q' (realVecAction z (Complex.I • fun (i : n) (v : InfinitePlace E) ↦
+          ((if v = v₀ then ℓ else 1) *ᵥ fun j ↦ w j v) i)) =
+        Complex.I • Q' (realVecAction z w) := by
+    rw [← hQ']
+    refine congrArg Q' ?_
+    funext i v
+    rw [h_rva, Pi.smul_apply]
+    change (z.map (Φ v) *ᵥ (Complex.I • ((if v = v₀ then ℓ else 1) *ᵥ fun j ↦ w j v))) i =
+      Complex.I * ((if v = v₀ then ℓ' else 1) *ᵥ fun j ↦ realVecAction z w j v) i
+    rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, mulVec_mulVec]
+    have h_eq : z.map (Φ v) * (if v = v₀ then ℓ else 1) =
+        (if v = v₀ then ℓ' else 1) * z.map (Φ v) := by
+      split_ifs with hv
+      · subst hv; exact hz
+      · rw [Matrix.mul_one, Matrix.one_mul]
+    rw [h_eq, ← mulVec_mulVec]
+    congr 2
+    funext j
+    exact (h_rva w j v).symm
+  let F_r : V →L[ℝ] V' :=
+    Q.arrowCongr Q' (realVecAction z).toContinuousLinearMap
+  have hF_r (w : RealVectors E n) :
+      F_r (Q w) = Q' (realVecAction z w) := by
+    change Q' (realVecAction z (Q.symm (Q w))) = _
+    rw [ContinuousLinearEquiv.symm_apply_apply]
+  let F : V →L[ℂ] V' :=
+    { F_r with
+      map_smul' a v := by
+        obtain ⟨w, rfl⟩ := Q.surjective v
+        change F_r (a • Q w) = a • F_r (Q w)
+        rw [smul_eq_re_smul_add_im_smul a, smul_eq_re_smul_add_im_smul a, ← hQ w,
+          F_r.map_add, F_r.map_smul, F_r.map_smul, hF_r, hF_r, hF_I w] }
+  exact ⟨F, hF_r⟩
+
 /-- Let `x`, `x'` be objects over `O` with torus models `m`, `m'` on the polarised period maps `Y`
 (frame `g`, matrix `ℓ`) and `Y'` (frame `g'`, matrix `ℓ'`). Let `z ∈ GL_n(E)` satisfy `z ℓ z⁻¹ = ℓ'`
 (conjugation through `Φ v₀`), and let `k = g'⁻¹ z g` have entries in `Ô E` (the integral finite
@@ -787,46 +834,8 @@ lemma exists_isIsogenyOfMatrix (z : GL D.Index E) (hz : ratConj z ℓ = ℓ')
   subst hk
   have hQ : Function.Surjective Y.realEquiv := Y.realEquiv.surjective
   -- `F` is complex linear because `z` carries `ℓ` to `ℓ'`.
-  have h_conj : z.map (Φ v₀) * ℓ = ℓ' * z.map (Φ v₀) := (z.map _).mul_inv_eq_iff_eq_mul.mp hz
-  have h_rva (u : RealVectors E D.Index) (i : D.Index) (v : InfinitePlace E) :
-      realVecAction z.val u i v = (z.val.map (Φ v) *ᵥ fun j ↦ u j v) i := by
-    simp only [realVecAction, Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct,
-      Finset.sum_apply, Pi.mul_apply, Matrix.map_apply, RingHom.pi_apply]
-  have hF_I (w : RealVectors E D.Index) :
-      Y'.realEquiv (realVecAction z.val (Complex.I • fun (i : D.Index) (v : InfinitePlace E) ↦
-          ((if v = v₀ then ℓ else 1) *ᵥ fun j ↦ w j v) i)) =
-        Complex.I • Y'.realEquiv (realVecAction z.val w) := by
-    rw [← Y'.isPeriodMap]
-    refine congrArg Y'.realEquiv ?_
-    funext i v
-    rw [h_rva, Pi.smul_apply]
-    change (z.val.map (Φ v) *ᵥ (Complex.I • ((if v = v₀ then ℓ else 1) *ᵥ fun j ↦ w j v))) i =
-      Complex.I * ((if v = v₀ then ℓ' else 1) *ᵥ fun j ↦ realVecAction z.val w j v) i
-    rw [mulVec_smul, Pi.smul_apply, smul_eq_mul, mulVec_mulVec]
-    have h_eq : z.val.map (Φ v) * (if v = v₀ then ℓ else 1) =
-        (if v = v₀ then ℓ' else 1) * z.val.map (Φ v) := by
-      split_ifs with hv
-      · subst hv; exact h_conj
-      · rw [Matrix.mul_one, Matrix.one_mul]
-    rw [h_eq, ← mulVec_mulVec]
-    congr 2
-    funext j
-    exact (h_rva w j v).symm
-  let F_r : V →L[ℝ] V' :=
-    Y.realEquiv.arrowCongr Y'.realEquiv (realVecAction z.val).toContinuousLinearMap
-  have hF_r (w : RealVectors E D.Index) :
-      F_r (Y.realEquiv w) = Y'.realEquiv (realVecAction z.val w) := by
-    change Y'.realEquiv (realVecAction z.val (Y.realEquiv.symm (Y.realEquiv w))) = _
-    rw [ContinuousLinearEquiv.symm_apply_apply]
-  let F : V →L[ℂ] V' :=
-    { F_r with
-      map_smul' a v := by
-        obtain ⟨w, rfl⟩ := hQ v
-        change F_r (a • Y.realEquiv w) = a • F_r (Y.realEquiv w)
-        rw [smul_eq_re_smul_add_im_smul a, smul_eq_re_smul_add_im_smul a, ← Y.isPeriodMap w,
-          F_r.map_add, F_r.map_smul, F_r.map_smul, hF_r, hF_r, hF_I w] }
-  have hF_Q (w : RealVectors E D.Index) :
-      F (Y.realEquiv w) = Y'.realEquiv (realVecAction z.val w) := hF_r w
+  obtain ⟨F, hF_Q⟩ := exists_continuousLinearMap_of_isPeriodMap Y.isPeriodMap Y'.isPeriodMap
+    ((z.map _).mul_inv_eq_iff_eq_mul.mp hz)
   -- `F` maps lattice to lattice because `g'⁻¹ z g` is integral.
   have h_lat : ∀ l ∈ m.uniformisation.lattice, F l ∈ m'.uniformisation.lattice := by
     intro l hl
