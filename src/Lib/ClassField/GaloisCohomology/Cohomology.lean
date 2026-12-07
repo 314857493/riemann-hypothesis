@@ -173,10 +173,7 @@ variable [IsTopologicalGroup Γ] [LocallyCompactSpace Γ]
 explicit `H²`. -/
 def classMap₂ : Z2 A.ρ →+ continuousCohomology 2 A.toTopRep :=
   (explicitH2AddEquivContinuousCohomology Γ A).toAddMonoidHom.comp <|
-    (QuotientAddGroup.mk' _).comp
-      { toFun z := ⟨z, A.Z2_toAddSubgroup ▸ z.property⟩
-        map_zero' := rfl
-        map_add' _ _ := rfl }
+    (QuotientAddGroup.mk' _).comp (AddSubgroup.inclusion A.Z2_toAddSubgroup.le)
 
 /-- The `R`-linear map sending a continuous 2-cocycle of `A` to its class in `H²(Γ, A)`. -/
 def π₂ : Z2 A.ρ →ₗ[R] A.H 2 where
