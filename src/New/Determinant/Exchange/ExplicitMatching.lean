@@ -500,6 +500,14 @@ lemma exists_stackedDetProd_eq_sum_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ 
   · -- `matchedPoly f j` is a fixed polynomial times the product for the matrices of variables.
     simp only [matchedPoly, hc, Finsupp.mul_sum, mul_smul_comm]
 
+/-- Weighted circle action on `PairFock` whose circle mean matches `stackedDetProd`. -/
+private abbrev frameCircleAction (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
+    {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)]
+    (γ : InfinitePlace E → ℤ) (y : PairFock E (blockSigns j) (1 : a → ℤˣ)) (z : Circle) :
+    PairFock E (blockSigns j) 1 :=
+  (z⁻¹ : ℂ) ^ (card a * ∑ τ, card (ι τ)) •
+    realPairWeil γ 0 (posBlockEmb j (frameTorus E e z), fun _ ↦ diagTorus 1 (const a z⁻¹)) y
+
 /-- The matching identity on unitary translates `k` of the standard frame `standardFrame e`, deduced
 from the circle-mean formula `hκ`. -/
 private lemma mul_apply_eq_apply_matchedPoly_unitary (f : p ⊕ l ≃ b) (j : m ⊕ l ≃ n)
@@ -512,10 +520,7 @@ private lemma mul_apply_eq_apply_matchedPoly_unitary (f : p ⊕ l ≃ b) (j : m 
         φ (realPairWeil γ 0 (1, x) w) = φ w) →
       κ * φ (posFockVector j (stackedDetProd e (fun (τ : InfinitePlace E) (_ : ι τ) ↦
         standardFrame e))) =
-        (2 * π)⁻¹ • ∫ θ in 0..2 * π,
-          φ ((Circle.exp θ : Circle)⁻¹.val ^ (card a * ∑ τ, card (ι τ)) •
-            realPairWeil γ 0 (posBlockEmb j (frameTorus E e (.exp θ)),
-              fun _ ↦ diagTorus 1 (const a (.exp θ)⁻¹)) v))
+        (2 * π)⁻¹ • ∫ θ in 0..2 * π, φ (frameCircleAction j e (ι := ι) γ v (.exp θ)))
     {ℓ : GInf E (blockSigns j) → PairFock E (blockSigns j) (1 : a → ℤˣ) →L[ℂ] ℂ}
     {ℓ' : MvPolynomial (InfinitePlace E × n × b) ℂ →ₗ[ℂ] ℂ}
     (hℓ : ∀ (g : GInf E (blockSigns j)) (x : GInf E (blockSigns j) × GInf E (1 : a → ℤˣ))
@@ -534,9 +539,6 @@ private lemma mul_apply_eq_apply_matchedPoly_unitary (f : p ⊕ l ≃ b) (j : m 
   intro ξ
   let η (τ : InfinitePlace E) (_ : ι τ) : Matrix p m ℂ := standardFrame e
   let t : Circle → GInf E (1 : m → ℤˣ) := frameTorus E e
-  let Ω (y : PairFock E (blockSigns j) (1 : a → ℤˣ)) (z : Circle) : PairFock E (blockSigns j) 1 :=
-    (z⁻¹ : ℂ) ^ (card a * ∑ τ, card (ι τ)) •
-      realPairWeil γ 0 (posBlockEmb j (t z), fun _ ↦ diagTorus 1 (const a z⁻¹)) y
   let c (τ : InfinitePlace E) : ℕ := card (ι τ)
   -- By `realPairWeil_matchedPoly`, `posBlockEmb j (k * t z)` carries `matchedPoly η` to a
   -- multiple of `matchedPoly (z⁻¹ ^ 2 • ξ)`, so `h_match` applies.
@@ -554,14 +556,16 @@ private lemma mul_apply_eq_apply_matchedPoly_unitary (f : p ⊕ l ≃ b) (j : m 
       simpa [hℓ, c] using congrArg (fun w ↦ κ * ℓ (posBlockEmb j k) w)
         (realPairWeil_stackedDetProd j e hγ η k⁻¹ 1)
     _ = (2 * π)⁻¹ • ∫ θ in 0..2 * π,
-          ((∏ τ, (k τ : Matrix m m ℂ).det ^ c τ) • ℓ (posBlockEmb j k)) (Ω v (.exp θ)) :=
+          ((∏ τ, (k τ : Matrix m m ℂ).det ^ c τ) • ℓ (posBlockEmb j k))
+            (frameCircleAction j e (ι := ι) γ v (.exp θ)) :=
       hκ _ (by simp [hℓ])
     _ = ℓ' (matchedPoly f j ξ) := by
       -- The integrand is constant: the powers of `z` and of `det k` cancel.
       have h_integrand (z : Circle) :
-          ((∏ τ, (k τ : Matrix m m ℂ).det ^ c τ) • ℓ (posBlockEmb j k)) (Ω v z) =
+          ((∏ τ, (k τ : Matrix m m ℂ).det ^ c τ) • ℓ (posBlockEmb j k))
+            (frameCircleAction j e (ι := ι) γ v z) =
             ℓ' (matchedPoly f j ξ) := by
-        simp [Ω, hℓ, h_transl, matchedPoly_smul, t, det_frameTorus, c, pow_mul,
+        simp [frameCircleAction, hℓ, h_transl, matchedPoly_smul, t, det_frameTorus, c, pow_mul,
           ← prod_pow_eq_pow_sum, ← map_mul, mul_pow, prod_mul_distrib]
         -- What is left is an equation between powers of `z` and of `det k τ ≠ 0`.
         field_simp [↓prod_ne_zero_iff, GeneralLinearGroup.det_ne_zero]
@@ -603,18 +607,19 @@ lemma exists_mul_apply_eq_apply_matchedPoly (f : p ⊕ l ≃ b) (j : m ⊕ l ≃
   -- gives the identity for the unitary translates of `η`, and polarisation
   -- (`exists_stackedDetProd_eq_sum_unitary`) extends it to all matrices.
   let η (τ : InfinitePlace E) (_ : ι τ) : Matrix p m ℂ := standardFrame e
-  let t : Circle → GInf E (1 : m → ℤˣ) := frameTorus E e
-  let Ω (y : PairFock E (blockSigns j) (1 : a → ℤˣ)) (z : Circle) : PairFock E (blockSigns j) 1 :=
-    (z⁻¹ : ℂ) ^ (card a * ∑ τ, card (ι τ)) •
-      realPairWeil γ 0 (posBlockEmb j (t z), fun _ ↦ diagTorus 1 (const a z⁻¹)) y
   refine ⟨matchedPoly f j η, fun v ↦
-    (exists_mul_eq_circle_mean j e hγ v (Ω := Ω v) fun _ ↦ rfl).imp
-      fun κ hκ ℓ ℓ' hℓ h_match ξ ↦ ?_⟩
+    (exists_mul_eq_circle_mean j e hγ v (Ω := frameCircleAction j e (ι := ι) γ v)
+      fun _ ↦ rfl).imp fun κ hκ ℓ ℓ' hℓ h_match ↦ ?_⟩
+  -- The identity for the translate of `η` by a unitary `k`.
+  have h_unitary (k : GInf E (1 : m → ℤˣ)) :
+      let ξ (τ : InfinitePlace E) (i : ι τ) : Matrix p m ℂ := η τ i * (k τ : Matrix m m ℂ)ᵀ
+      κ * ℓ 1 (posFockVector j (stackedDetProd e ξ)) = ℓ' (matchedPoly f j ξ) :=
+    mul_apply_eq_apply_matchedPoly_unitary f j e hγ hκ hℓ h_match k
   -- Both sides are linear in the polynomials, so the identity passes to combinations.
+  intro ξ
   obtain ⟨w, h_stacked, h_matched⟩ := exists_stackedDetProd_eq_sum_unitary f j e ξ
   simp only [h_stacked, h_matched, map_finsuppSum, map_smul, Finsupp.mul_sum, mul_smul_comm]
-  exact Finsupp.sum_congr fun k _ ↦
-    congrArg (w k • ·) (mul_apply_eq_apply_matchedPoly_unitary f j e hγ hκ hℓ h_match k)
+  exact Finsupp.sum_congr fun k _ ↦ congrArg (w k • ·) (h_unitary k)
 
 end New.Rows
 
