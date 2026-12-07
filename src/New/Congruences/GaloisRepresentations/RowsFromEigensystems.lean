@@ -478,6 +478,65 @@ theorem _root_.New.Data.isEigenform_of_hasHeckePolyAt [DecidableEq n] (D : Data 
 
 end DescentPair
 
+/-- The linear map sending a form on `D.spaceW D.m` to its algebraic form of weight `(d, κ)` as a
+function on `Gf D.E D.RowIndex`. -/
+private noncomputable def algFormMap (D : Data P) {d : D.Φ → ℕ → ℕ} {κ : D.Φ → ℤ}
+    (hκ : IsHCParam d κ D.paramW) :
+    (D.spaceW D.m).Form (typeKernel D.paramW _) →ₗ[ℂ]
+      Gf D.E D.RowIndex → WeylIndex D.RowIndex d → ℂ :=
+  (AlgForm D.RowIndex d κ).subtype ∘ₗ ((D.spaceW D.m).toAlgForm hκ).toLinearMap
+
+/-- `algFormMap D hκ` intertwines the unitary form representation with right translation. -/
+private lemma algFormMap_formRep {D : Data P} {d : D.Φ → ℕ → ℕ} {κ : D.Φ → ℤ}
+    (hκ : IsHCParam d κ D.paramW) (g : Gf D.E D.RowIndex)
+    (y : (D.spaceW D.m).Form (typeKernel D.paramW _)) :
+    algFormMap D hκ ((D.spaceW D.m).formRep _ g y) = rightRegular ℂ _ _ g (algFormMap D hκ y) :=
+  congrArg Subtype.val (toAlgForm_formRep hκ g y)
+
+/-- `algFormMap D hκ` sends every principal form on `D.spaceW D.m` into the `D.chosenLevel`-fixed
+space under right translation. -/
+private lemma algFormMap_mem_levelSpace {D : Data P} {d : D.Φ → ℕ → ℕ} {κ : D.Φ → ℤ}
+    (hκ : IsHCParam d κ D.paramW) (z : D.principalForms (D.spaceW D.m)) :
+    algFormMap D hκ z.val ∈
+      levelSpace (rightRegular ℂ (Gf D.E D.RowIndex) _) D.chosenLevel := by
+  simp [← algFormMap_formRep hκ, mem_levelSpace.1 z.property]
+
+/-- A nonzero principal form `z` on `D.spaceW D.m` in `D.eigenPart _ p` maps under `algFormMap` to
+an eigenform with Hecke polynomials `heckePoly w.q (card D.RowIndex) (fun i ↦ p (w, i))`. -/
+private lemma isEigenform_algFormMap {D : Data P} {d : D.Φ → ℕ → ℕ} {κ : D.Φ → ℤ}
+    (hκ : IsHCParam d κ D.paramW) {p : FinPlace D.E × ℕ → ℂ}
+    {z : D.principalForms (D.spaceW D.m)} (hz_ne : z ≠ 0)
+    (hz_eig : z ∈ D.eigenPart (D.spaceW D.m) p) :
+    IsEigenform (algFormMap D hκ z.val) fun w : FinPlace D.E ↦
+      heckePoly w.q (card D.RowIndex) fun i : ℕ ↦ p (w, i) := by
+  refine D.isEigenform_of_hasHeckePolyAt (by simpa [algFormMap] using hz_ne) fun w hw ↦
+    ⟨levelSpace_anti (maxCompactAt_le_levelOf hw.notMem_conjClosure)
+        (algFormMap_mem_levelSpace hκ z),
+      fun i ↦ p (w, i), rfl, fun i ↦ ?_⟩
+  -- `algFormMap` commutes with the Hecke operators, and these act on `z` by the scalars `p`
+  have h_scalar : heckeSplit ((D.spaceW D.m).formRep _) hw.isSplit i z.val = p (w, i) • z.val := by
+    rw [← D.coe_heckeOperator_apply _ hw, (D.mem_eigenPart _).1 hz_eig, Submodule.coe_smul]
+  rw [← map_heckeSplit hw.isSplit i (algFormMap D hκ) (fun g _ ↦ algFormMap_formRep hκ g _),
+    h_scalar, map_smul]
+
+open scoped Classical in
+/-- At each chosen place `i` of `O = D.descentPair .one j`, the algebraic form `algFormMap D hκ z`
+of a principal form `z` on `D.spaceW D.m` has parahoric type with one block for the finite-group
+action `D.principalRep`. -/
+private lemma hasParahoricType_algFormMap {D : Data P} {d : D.Φ → ℕ → ℕ} {κ : D.Φ → ℤ}
+    (hκ : IsHCParam d κ D.paramW) (j : D.LiftIndex) (z : D.principalForms (D.spaceW D.m))
+    (i : (D.descentPair .one j).ChosenIndex) :
+    HasParahoricType (algFormMap D hκ z.val)
+      ((D.descentPair .one j).isConjApart_chosenPlace.star_ne i i) (.refl D.RowIndex) 0 1
+      (1 : Fin 0 → MulChar (ResField ((D.descentPair .one j).chosenPlace i)) ℂ)
+      fun x ↦ algFormMap D hκ (D.principalRep (D.spaceW D.m) (Pi.mulSingle i x) z).val := by
+  refine ⟨by simp, fun k x _ hx ↦ ?_⟩
+  obtain rfl : reduceGL k = x := Units.ext hx
+  -- on `z`, the lift of the reduction of `k` that defines `principalRep` acts as `k` itself
+  have h_lift := apply_liftResidue_eq z _ (reduceFamily_ofSplitPlace (w := D.chosenPlace) i k)
+  simpa [-GeneralLinearGroup.val_det_apply] using!
+    ((congrArg (algFormMap D hκ) h_lift).trans (algFormMap_formRep hκ _ z.val)).symm
+
 -- Keeps definitional checks from unfolding the finite sums.
 seal Finset.sum in
 /-- Let the Hecke eigenvalues `p (w, i)` occur in a nonzero good form on `D.spaceW D.m`: a form of
@@ -493,18 +552,12 @@ theorem exists_isMainSummand_descentPair {ℓ : ℕ} [ThePrime ℓ] (ι : PadicI
         T := by
   classical
   -- A nonzero good form `z` with system `p` is not killed by the idempotent of some good tuple `c`.
-  -- Its algebraic form `L z` is an eigenform with labels `c`; `exists_isMainSummand_of_isRepOfType`
-  -- makes the main summand out of the attached representation.
+  -- Its algebraic form `algFormMap D hκ z` is an eigenform with labels `c`;
+  -- `exists_isMainSummand_of_isRepOfType` builds the main summand from the attached representation.
   set W : Space D.E D.RowIndex (D.signsW D.m) := D.spaceW D.m
   obtain ⟨z, ⟨hz_good, hz_eig⟩, hz_ne : z ≠ 0⟩ := (Submodule.ne_bot_iff _).1 h_ne_bot
   obtain ⟨d, κ, hκ : IsHCParam d κ D.paramW⟩ :=
     Exchange.exists_isHCParam_of_hasGap D.hasGap_signsY_paramW
-  -- `L` sends a form on `W` to its algebraic form of weight `(d, κ)`, a function on `Gf`
-  let L : W.Form (typeKernel D.paramW _) →ₗ[ℂ] Gf D.E D.RowIndex → WeylIndex D.RowIndex d → ℂ :=
-    (AlgForm D.RowIndex d κ).subtype ∘ₗ (W.toAlgForm hκ).toLinearMap
-  have L_equiv (g : Gf D.E D.RowIndex) (y : W.Form (typeKernel D.paramW _)) :
-      L (W.formRep _ g y) = rightRegular ℂ _ _ g (L y) :=
-    congrArg Subtype.val (toAlgForm_formRep hκ g y)
   -- the action of the product of the finite groups at the chosen places
   let π : Representation ℂ D.chosenGL (D.principalForms W) := D.principalRep W
   let O : DescentPair D.E D.RowIndex (D.RowIndex ⊕ Fin D.t) := D.descentPair .one j
@@ -514,41 +567,25 @@ theorem exists_isMainSummand_descentPair {ℓ : ℕ} [ThePrime ℓ] (ι : PadicI
       ∃ c ∈ D.goodTupleFamilies, π.asAlgebraHom (tupleIdem D.RowIndex c) z ≠ 0 :=
     D.goodTupleFamilies.exists_ne_zero_of_sum_ne_zero (by simpa [e₀] using h_fixed.trans_ne hz_ne)
   have h_setting : IsLiftSetting O c 1 := isLiftSetting_descentPair D 1 j hc_good
-  have h_level : L z ∈ levelSpace (rightRegular ℂ (Gf D.E D.RowIndex) _) D.chosenLevel := by
-    simp [← L_equiv, mem_levelSpace.1 z.property]
-  have h_form : L z ∈ (stdSpace D.E D.RowIndex).forms (d, κ) := (toAlgForm _ hκ z.val).property
-  have h_eig : IsEigenform (L z) fun w : FinPlace D.E ↦
-      heckePoly w.q (card D.RowIndex) fun i : ℕ ↦ p (w, i) := by
-    refine D.isEigenform_of_hasHeckePolyAt (by simpa [L]) fun w hw ↦
-      ⟨levelSpace_anti (maxCompactAt_le_levelOf hw.notMem_conjClosure) h_level,
-        fun i ↦ p (w, i), rfl, fun i ↦ ?_⟩
-    -- `L` commutes with the Hecke operators, and these act on `z` by the scalars `p`
-    have h_scalar : heckeSplit (W.formRep _) hw.isSplit i z.val = p (w, i) • z.val := by
-      rw [← D.coe_heckeOperator_apply _ hw, (D.mem_eigenPart _).1 hz_eig, Submodule.coe_smul]
-    rw [← map_heckeSplit hw.isSplit i L, h_scalar, map_smul]
+  have h_level := algFormMap_mem_levelSpace hκ z
+  have h_form : algFormMap D hκ z.val ∈ (stdSpace D.E D.RowIndex).forms (d, κ) :=
+    (toAlgForm _ hκ z.val).property
+  have h_eig := isEigenform_algFormMap hκ hz_ne hz_eig
   obtain ⟨R : GalRep ℓ D.E D.RowIndex, hR⟩ :=
     (sphericalCompat_std Classical.ofNonempty h_form h_eig).1
-  -- at a chosen place, `GL_r(O_w)` acts on `L z` through `π`: a parahoric type with one block
-  have h_type (i : O.ChosenIndex) : HasParahoricType (L z) (O.isConjApart_chosenPlace.star_ne i i)
-      (.refl D.RowIndex) 0 1 (1 : Fin 0 → MulChar (ResField (O.chosenPlace i)) ℂ)
-      fun x ↦ L (π (Pi.mulSingle i x) z) := by
-    refine ⟨by simp, fun k x _ hx ↦ ?_⟩
-    obtain rfl : reduceGL k = x := Units.ext hx
-    -- on `z`, the lift of the reduction of `k` that defines `π` acts as `k` itself
-    have h_lift := apply_liftResidue_eq z _ (reduceFamily_ofSplitPlace (w := D.chosenPlace) i k)
-    simpa [-GeneralLinearGroup.val_det_apply] using!
-      ((congrArg L h_lift).trans (L_equiv _ z.val)).symm
   refine exists_isMainSummand_of_isRepOfType ι h_setting _ (jumps (d, κ) (card D.RowIndex)) R ?_
     (fun g ↦ ?_) ?_
   · -- the level is maximal off the chosen places and their conjugates; at the chosen place `i`
     -- the idempotent of the label `c i` does not kill `z`, or else `tupleIdem c` would
-    have L_inj : Function.Injective (L.domRestrict (D.principalForms W)) := fun _ ↦ by simp [L]
-    have h_label (i : O.ChosenIndex) : HasProductLabel (L z)
+    have L_inj : Function.Injective ((algFormMap D hκ).domRestrict (D.principalForms W)) :=
+      fun _ ↦ by simp [algFormMap]
+    have h_label (i : O.ChosenIndex) : HasProductLabel (algFormMap D hκ z.val)
         (O.isConjApart_chosenPlace.star_ne i i) (faithfulChar (ResField (O.chosenPlace i)))
         (card D.RowIndex)
         ((c i).scaleRoots (charName (faithfulChar (ResField (O.chosenPlace i))) 1).val) 1 _ :=
       HasParahoricType.hasProductLabel _ L_inj
-        (fun h_zero ↦ hcz_ne (piTensorElem_apply_eq_zero i h_zero)) (h_type i) nofun nofun
+        (fun h_zero ↦ hcz_ne (piTensorElem_apply_eq_zero i h_zero))
+        (hasParahoricType_algFormMap hκ j z i) nofun nofun
     convert isRepOfType_of_hasProductLabel h_setting h_form h_eig hR
       (fun v _ hv ↦ levelSpace_anti (maxCompactAt_le_levelOf hv) h_level) h_label
     simp
