@@ -169,10 +169,9 @@ private lemma aeval_conjSubst_X_eq_letterConj (g : GL (Fin k) W) (s : ZMod N) (b
 `j ∈ ℤ/N`, and let `ρ(g) = T.letterRep n g` be the matrix of `g ∈ GL_k(W)` on polynomials of degree
 `n` in each of `N` groups of `k` variables. For a family `ψ` of factors,
 `S(ψ) = T.substitutionOperator r ℓ n ψ` is a matrix of the same size; here its entries are
-polynomials in `N` generic matrices `X_j`. Write `l(S)` for `S.map (blockTensorDual l)`,
-the matrix
-over `O` obtained by applying the linear form `l j` in the entries of `X_j` for every `j`. Let `g` be
-block diagonal with blocks of sizes `r` and `k - r`, and let `m j` be `l j` composed with
+polynomials in `N` generic matrices `X_j`. Write `l(S)` for `S.map (blockTensorDual l)`, the matrix
+over `O` obtained by applying the linear form `l j` in the entries of `X_j` for every `j`. Let
+`g` be block diagonal with blocks of sizes `r` and `k - r`, and let `m j` be `l j` composed with
 `X ↦ g⁻¹ X g` through `T.embedding j` (`conjSubst`). Then `ρ(g) m(S(ψ₁)) = l(S(ψ_g)) ρ(g)`. Here
 `ψ₁ = T.frobGenericMatrix` consists of the entrywise powers `P ^ d` of the `X_j`, so that
 `m(S(ψ₁)) = T.frobContraction n r ℓ m`, and `ψ_g = T.conjFrobGenericMatrix g` is the same family
