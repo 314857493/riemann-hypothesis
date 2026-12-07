@@ -276,7 +276,7 @@ lemma exists_unitary_sub_one_eq_inclMatrix {u : Matrix X X ℂ} {Y : Type}
     (f : X ⊕ Y ≃ n) (hε : ∀ x : X, ε (f (.inl x)) = 1) (hu : uᴴ * u = 1) :
     ∃ s : USign ε, (s : Matrix n n ℂ) - 1 =
       inclMatrix ℂ (f ∘ .inl) * (u - 1) * (inclMatrix ℂ (f ∘ .inl))ᴴ := by
-  set Q : Matrix n X ℂ := inclMatrix ℂ (f ∘ .inl) with hQ
+  set Q : Matrix n X ℂ := inclMatrix ℂ (f ∘ .inl)
   have hQ_iso : Qᴴ * Q = 1 := inclMatrix_gram_eq_one (by simp)
   have hQ_sgn' : Qᴴ * signMatrix ε = Qᴴ := by
     simpa [formAdjoint] using formAdjoint_inclMatrix (τ := f ∘ Sum.inl) hε
