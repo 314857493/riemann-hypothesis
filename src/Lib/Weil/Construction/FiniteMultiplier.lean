@@ -418,6 +418,16 @@ lemma _root_.New.integral_selfDualAddChar_stdLattice (x : ι → 𝔸f E) :
   rw [setIntegral_char isOpen_stdLattice fun y y' ↦ by rw [dotProduct_add, map_add_eq_mul]]
   simp [h_triv, real_def]
 
+open scoped Classical in
+/-- The finite vacuum function `finVac` is even. -/
+private lemma finVac_neg (x : ι → 𝔸f E) : finVac (-x) = finVac x := by
+  simp [finVac]
+
+/-- On the standard lattice, `finVac x` squares to `1`. -/
+private lemma finVac_mul_self {x : ι → 𝔸f E} (hx : x ∈ stdLattice E ι) :
+    finVac x * finVac x = 1 := by
+  rw [finVac_of_mem hx, semichar_mul_self hx]
+
 /-- For `z ∈ stdLattice E ι`, the integrand of the vacuum convolution identity for `finVac`
 simplifies to `(finVac (x - y) / β x y) * selfDualAddChar E (star x ⬝ᵥ z)`. -/
 private lemma finVac_mul_beta_mul_finVac_sub (y x : ι → 𝔸f E) {z : ι → 𝔸f E}
@@ -426,10 +436,8 @@ private lemma finVac_mul_beta_mul_finVac_sub (y x : ι → 𝔸f E) {z : ι → 
     finVac z * (H.β z y * (H.β (z + y) x * finVac (x - (z + y)))) =
       finVac (x - y) / H.β x y * selfDualAddChar E (star x ⬝ᵥ z) := by
   intro H
-  have h_even : finVac (-z) = finVac z := by simp [finVac, hz, neg_mem hz]
-  have h_sq : finVac z * finVac z = 1 := by rw [finVac_of_mem hz, semichar_mul_self hz]
   have h_shift : finVac (x - (z + y)) = finVac (x - y) * finVac z * H.β (x - y) (-z) := by
-    rw [← h_even, finVac_add (x - y) (neg_mem hz), ← sub_eq_add_neg, sub_sub, add_comm y z]
+    rw [← finVac_neg z, finVac_add (x - y) (neg_mem hz), ← sub_eq_add_neg, sub_sub, add_comm y z]
   have β_sq : H.β z x ^ 2 = selfDualAddChar E (star x ⬝ᵥ z) := by
     simp [H, finHeisenberg, sq, ← map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half]
   rw [h_shift, ← β_sq, H.add_left z y x, sub_eq_add_neg x y, add_left, beta_neg_right x z,
@@ -437,23 +445,20 @@ private lemma finVac_mul_beta_mul_finVac_sub (y x : ι → 𝔸f E) {z : ι → 
       inv_eq_of_mul_eq_one_right (beta_mul_beta x y)]
   calc _ = finVac z * finVac z * (H.β z y * H.β y z) *
         (finVac (x + -y) * H.β y x * H.β z x ^ 2) := by ring
-    _ = finVac (x + -y) * H.β y x * H.β z x ^ 2 := by simp [h_sq, beta_mul_beta]
+    _ = finVac (x + -y) * H.β y x * H.β z x ^ 2 := by simp [finVac_mul_self hz, beta_mul_beta]
 
 open scoped Classical in
 /-- The function `New.stdLattice.finVac` is a vacuum for the Heisenberg datum
 `New.stdLattice.finHeisenberg` with respect to the measure `New.latticeMeasure`. -/
 instance isVacuum_finVac : (finHeisenberg E ι).IsVacuum (latticeMeasure E ι) finVac := by
-  have even (x : ι → 𝔸f E) : finVac (-x) = finVac x := by simp [finVac]
   have cont : Continuous (finVac : (ι → 𝔸f E) → ℂ) :=
     IsClopen.continuous_indicator ⟨isCompact_stdLattice.isClosed, isOpen_stdLattice⟩ (by fun_prop)
-  have vac_sq (x : ι → 𝔸f E) (hx : x ∈ stdLattice E ι) : finVac x * finVac x = 1 := by
-    rw [finVac_of_mem hx, semichar_mul_self hx]
   -- `finVac` is real because its values are `0` and `±1`.
   have real (x : ι → 𝔸f E) : starRingEnd ℂ (finVac x) = finVac x := by
     by_cases hx : x ∈ stdLattice E ι
-    · obtain h | h := mul_self_eq_one_iff.1 (vac_sq x hx) <;> simp [h]
+    · obtain h | h := mul_self_eq_one_iff.1 (finVac_mul_self hx) <;> simp [h]
     · simp [finVac_of_notMem hx]
-  refine ⟨cont, by simp [finVac], even, real, fun y x ↦ ?_,
+  refine ⟨cont, by simp [finVac], finVac_neg, real, fun y x ↦ ?_,
     cont.integrable_of_hasCompactSupport (.intro isCompact_stdLattice fun x ↦ finVac_of_notMem)⟩
   -- On the lattice the integrand is a constant times the character
   -- `z ↦ selfDualAddChar E (star x ⬝ᵥ z)`: expand `finVac (x - y - z)` by `finVac_add`; the factors
@@ -469,7 +474,7 @@ instance isVacuum_finVac : (finHeisenberg E ι).IsVacuum (latticeMeasure E ι) f
     integral_selfDualAddChar_stdLattice x]
   -- For `x` in the lattice this is `finVac_add` for `-y` and `x`; otherwise both sides are `0`.
   split_ifs with hx
-  · rw [mul_one, ← neg_add_eq_sub, ← finVac_add (-y) hx, even, beta_neg_left,
+  · rw [mul_one, ← neg_add_eq_sub, ← finVac_add (-y) hx, finVac_neg, beta_neg_left,
       mul_div_cancel_right₀ _ (beta_ne_zero x y)]
   · simp [finVac_of_notMem hx]
 
