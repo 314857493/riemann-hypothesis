@@ -515,7 +515,7 @@ private lemma exists_section_ne_zero_of_picClass_eq (π : A' ⟶ A) [IsAdditive 
     · simp +contextual [Q, φ, hw, hr_reg, hM_reg, IsRegularOn]
     · simp +contextual [Q, φ, hw, hr_reg, hTν, reassoc_of% hTν, IsRegularOn]
     · simp +contextual [Q, φ, hw_val, hr, ← assoc, hP, hT, ← hν, h.hasFieldCoords .., h_lifts,
-        ← hπ, (h.mem_thetaSpace _).2, (h_mem _).2, h_tors, h_ah.ne_zero,
+        ← hπ, h.apply_add, (h_mem _).2, h_tors, h_ah.ne_zero,
         mul_pow, div_pow, field]
   -- At `ζ` the left side vanishes, and the right side is a unit times a power of `r j`.
   simpa [φ, hw_unit, h_zero, ha, hb, hi, hm0, hTπ, hTν, reassoc_of% hTν] using key
