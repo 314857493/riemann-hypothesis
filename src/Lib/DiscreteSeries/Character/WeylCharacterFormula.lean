@@ -404,10 +404,12 @@ lemma alternant_coeff_of_isKDominant {l : HCParam ε} {ν ν' : n → ℤ} (hl :
     _ = (ν' + δ) j := by rw [← h_eq, Function.comp_apply, hj]
     _ < (ν' + δ) i := h_strict hν' (by simpa [hj] using congrFun hw j) hji
 
+omit [DecidableEq n] in
 /-- Let `l` be injective. Every exponent `γ` can be sorted by a permutation `w` that preserves the
 signs `ε`: the exponent `γ ∘ w` is monotone in `l` on each class of `ε`. -/
 lemma exists_perm_comp_eq_and_apply_le_apply {l : HCParam ε} (hl : l.Injective) (γ : n → ℤ) :
     ∃ w : Perm n, ε ∘ w = ε ∧ ∀ a b : n, ε a = ε b → l a ≤ l b → γ (w a) ≤ γ (w b) := by
+  classical
   -- Order the indices by `l` and let `w` make `γ ∘ w` lexicographically least. An inversion
   -- could be removed by a swap, which makes `γ ∘ w` smaller.
   let : LinearOrder n := LinearOrder.lift' l hl
@@ -702,12 +704,22 @@ lemma torusEval_rootProd_eq_prod_vandermonde
           (x (q τ j) - x (q τ i) : ℂ) := prod_comm' (by simp)
     _ = _ := (det_vandermonde _).symm
 
+section
+
+variable (hl : l.Injective)
+include hl
+
+section
+
+variable (hν : IsKDominant ε (-l) ν)
+include hν
+
 /-- Let `l` be injective and `ν` dominant for the order of `l`. Enumerate each block `{i | ε i = τ}`
 by increasing `l`, through `q τ`. Then on the block, read by decreasing `l`, the weight `ν` is a
 constant `e τ` plus the partition `New.diagramWeight` of some `κ` (value at `(τ, k)`: the sum of
 `κ τ h` for `k < h < rankAt _ τ`, the block size), and on the torus `New.HCParam.kTypeChar ν` is the
 trace of `New.schur κ` twisted by the powers `e τ` of the determinants of the blocks. -/
-lemma exists_kTypeChar_diagTorusK_eq_trace_schur (hl : l.Injective) (hν : IsKDominant ε (-l) ν) :
+lemma exists_kTypeChar_diagTorusK_eq_trace_schur :
     ∃ (q : ∀ τ : ℤˣ, Fin (Fintype.card {i : n // ε i = τ}) ≃ {i : n // ε i = τ})
       (κ : ℤˣ → ℕ → ℕ) (e : ℤˣ → ℤ),
       (∀ (τ : ℤˣ) (a b : Fin (Fintype.card {i : n // ε i = τ})), l (q τ a) < l (q τ b) ↔ a < b) ∧
@@ -731,7 +743,7 @@ lemma exists_kTypeChar_diagTorusK_eq_trace_schur (hl : l.Injective) (hν : IsKDo
 
 /-- If `l` is injective and `ν` is dominant for the order of `l`, then on the diagonal torus
 `New.HCParam.kTypeChar ν` is given by a Laurent polynomial. -/
-lemma exists_kTypeChar_diagTorusK_eq_torusEval (hl : l.Injective) (hν : IsKDominant ε (-l) ν) :
+lemma exists_kTypeChar_diagTorusK_eq_torusEval :
     ∃ P : AddMonoidAlgebra ℂ (n → ℤ), ∀ x : n → Circle,
       ν.kTypeChar (diagTorusK x) = torusEval x P := by
   -- The character is a twisted trace of `schur κ`, which on diagonal matrices is diagonal with
@@ -754,8 +766,7 @@ dominant for the order of `l`. The product of `x a - x b` over `ε a = ε b`, `l
 `New.HCParam.kTypeChar ν` at the diagonal matrix with entries `x`, is
 `∑ sgn(w) x ^ ((ν + δ) ∘ w)`, where `δ a` is the number of such `b` and `w` runs over the
 permutations preserving `ε`. -/
-lemma torusEval_rootProd_mul_kTypeChar_eq_alternant (hl : l.Injective)
-    (hν : IsKDominant ε (-l) ν) (x : n → Circle) :
+lemma torusEval_rootProd_mul_kTypeChar_eq_alternant (x : n → Circle) :
     torusEval x (l.rootProd Eq) * ν.kTypeChar (diagTorusK x) =
       torusEval x (alternant ε (ν + l.lowerCount Eq)) := by
   -- The character is a twisted trace of Schur modules, and `weyl_character` (the formula for
@@ -784,7 +795,7 @@ lemma torusEval_rootProd_mul_kTypeChar_eq_alternant (hl : l.Injective)
 polynomial in `x`; (b) `∏ (x a - x b) * χ x = ∑ sgn(w) x ^ ((ν + δ) ∘ w)`, the product over
 `ε a = ε b`, `l b < l a`, with `δ a` the number of such `b`, the sum over the permutations
 preserving `ε`. -/
-lemma weyl_character_kTypeChar (hl : l.Injective) (hν : IsKDominant ε (-l) ν) :
+lemma weyl_character_kTypeChar :
     (∃ P : AddMonoidAlgebra ℂ (n → ℤ), ∀ x : n → Circle,
       ν.kTypeChar (diagTorusK x) = torusEval x P) ∧
     ∀ x : n → Circle,
@@ -793,16 +804,20 @@ lemma weyl_character_kTypeChar (hl : l.Injective) (hν : IsKDominant ε (-l) ν)
   ⟨exists_kTypeChar_diagTorusK_eq_torusEval hl hν,
     torusEval_rootProd_mul_kTypeChar_eq_alternant hl hν⟩
 
+end
+
 /-- Weyl's denominator formula for `K`: for injective `l`, the product of `x a - x b` over
 `ε a = ε b`, `l b < l a` is `∑ sgn(w) x ^ (δ ∘ w)` over the permutations `w` that preserve
 `ε`, where `δ a` is the number of such `b`. -/
-lemma weyl_denominator (hl : l.Injective) : l.rootProd Eq = alternant ε (l.lowerCount Eq) := by
+lemma weyl_denominator : l.rootProd Eq = alternant ε (l.lowerCount Eq) := by
   -- the case `ν = 0` of the character formula, where the character is `1`
   refine eq_of_torusEval_eq fun x ↦ ?_
   have h_char : kTypeChar (0 : HCParam ε) (diagTorusK x) = 1 := by
     simp [kTypeNormSq, kTypeChar, GeneralLinearGroup.det_ne_zero, Pi.zero_def]
   simpa [h_char] using
     torusEval_rootProd_mul_kTypeChar_eq_alternant (ν := 0) hl (by simp [IsKDominant]) x
+
+end
 
 /-- Every element of the compact group `K` is conjugate in `K` to an element of the diagonal
 torus. -/

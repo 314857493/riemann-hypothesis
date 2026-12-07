@@ -241,23 +241,28 @@ lemma New.FrobeniusCycle.divisorConstant_map {N : ℕ} {W R R' : Type} [CommRing
     (T.map f).divisorConstant k n r = T.divisorConstant k n r :=
   rfl
 
+/-- The sum over all exponents (`New.Exponents`) of the entry at the variable `(a, s)` equals
+the sum of the entries at `(b, s)`: swapping the rows `a` and `b` permutes the monomials. -/
+private lemma New.sum_exponentOf_eq_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (a b : Fin k)
+    (s : ZMod N) :
+    ∑ β : Exponents N k n, (exponentOf β (a, s) : ℝ) =
+      ∑ β : Exponents N k n, (exponentOf β (b, s) : ℝ) := by
+  let swapRows : Equiv.Perm (Monomials (Fin k) n) :=
+    Equiv.Perm.subtypePerm (equivCongrLeft (Equiv.swap a b)).symm fun α ↦ by
+      simp only [mem_finsuppAntidiag']
+      simp
+  have h_swap (β : Exponents N k n) : exponentOf (swapRows ∘ β) (a, s) = exponentOf β (b, s) := by
+    simp [swapRows, exponentOf]
+  rw [← swapRows.bijective.comp_left.sum_comp]
+  simp only [h_swap]
+
 /-- By symmetry in the variables, the entry at any variable `x = (b, s)` has the mean `n / k` over
 all exponents (`New.Exponents`: `N`-tuples of exponents of monomials of degree `n` in `k` variables,
 read at `x` by `New.exponentOf`). -/
 lemma New.mul_sum_exponentOf {N k : ℕ} [NeZero N] (n : ℕ) (x : Fin k × ZMod N) :
     k * ∑ β : Exponents N k n, (exponentOf β x : ℝ) =
       Fintype.card (Monomials (Fin k) n) ^ N * n := by
-  -- Swapping two rows permutes the monomials.
-  have h_symm (a b : Fin k) (s : ZMod N) : ∑ β : Exponents N k n, (exponentOf β (a, s) : ℝ) =
-      ∑ β : Exponents N k n, (exponentOf β (b, s) : ℝ) := by
-    let swapRows : Equiv.Perm (Monomials (Fin k) n) :=
-      Equiv.Perm.subtypePerm (equivCongrLeft (Equiv.swap a b)).symm fun α ↦ by
-        simp only [mem_finsuppAntidiag']
-        simp
-    have h_swap (β : Exponents N k n) : exponentOf (swapRows ∘ β) (a, s) = exponentOf β (b, s) := by
-      simp [swapRows, exponentOf]
-    rw [← swapRows.bijective.comp_left.sum_comp]
-    simp only [h_swap]
+  have h_symm := New.sum_exponentOf_eq_sum_exponentOf (N := N) n (k := k)
   calc k * ∑ β : Exponents N k n, (exponentOf β x : ℝ)
       = ∑ b : Fin k, ∑ β : Exponents N k n, (exponentOf β (b, x.2) : ℝ) := by
         simp [h_symm _ x.1]

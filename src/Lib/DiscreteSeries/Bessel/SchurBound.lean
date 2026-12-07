@@ -250,7 +250,7 @@ theorem IsBoundedMeasurable.integral_inner_convolve (hF_int : Integrable F ν) (
     {h : G → E} (hh : IsBoundedMeasurable h) :
     ∫ y : G, ⟪h y, convolve F x y⟫_ℂ ∂ν =
       ∫ a : G, x a⁻¹ * ∫ y : G, ⟪h y, F (y * a)⟫_ℂ ∂ν := by
-  obtain ⟨h_meas, C, hC⟩ := hh
+  obtain ⟨_, C, hC⟩ := hh
   have h_prod := hF.integrable_prod_translate hν hc hF_left hF_int hx
   have h_int : Integrable (fun p : G × G ↦ ⟪h p.2, x p.1⁻¹ • F (p.2 * p.1)⟫_ℂ) (volume.prod ν) :=
     (h_prod.norm.const_mul C).mono'
@@ -453,6 +453,23 @@ theorem integrable_inner_convolve {u : E} (hu : u ∈ Submodule.span ℂ (Set.ra
 
 end IsIdempotentKernel
 
+/-- Generator case of Schur's orthogonality relation `integral_inner_convolve_mul`: for any
+`a b : G`, `∫ ⟪w a, convolve w x g⟫ * ⟪convolve w x g, w b⟫ dg = (‖convolve w x 1‖ ^ 2 / d) *
+⟪w a, w b⟫`. -/
+private lemma IsIdempotentKernel.integral_inner_convolve_mul_mem (hx : Integrable x)
+    (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hx_conv : convolve ψ x = x) {w : G → E} {q : ℝ}
+    (hw : ∀ a b : G, ⟪w a, w b⟫_ℂ = ψ (a⁻¹ * b) / d * q) (a b : G) :
+    ∫ g : G, ⟪w a, convolve w x g⟫_ℂ * ⟪convolve w x g, w b⟫_ℂ =
+      (‖convolve w x 1‖ ^ 2 / d : ℝ) * ⟪w a, w b⟫_ℂ := by
+  have h_point (g : G) : ⟪w a, convolve w x g⟫_ℂ * ⟪convolve w x g, w b⟫_ℂ =
+      (q / d) ^ 2 * (x (a⁻¹ * g) * starRingEnd ℂ (x (b⁻¹ * g))) := by
+    simp [← inner_conj_symm _ (w b), hψ.inner_convolve_eq hx hψ_one hx_conv hw]
+    ring
+  simp [h_point, integral_const_mul, hψ.integral_mul_conj_translate hx hψ_one hψ_bdd hx_conv, hw,
+    hψ.norm_convolve_sq hx hψ_one hx_conv hw]
+  ring
+
 /-- Schur's orthogonality relation for the translates of `v = convolve w x 1` and finite
 combinations `u`, `u'` of the vectors `w a`: `∫ ⟪u, convolve w x g⟫ * ⟪convolve w x g, u'⟫ dg` is
 `‖v‖ ^ 2 / d * ⟪u, u'⟫`. Here `ψ` is a bounded idempotent kernel with `ψ 1 = d`, `x` is integrable
@@ -474,13 +491,7 @@ theorem IsIdempotentKernel.integral_inner_convolve_mul (hx : Integrable x)
   | mem_mem u u' hu hu' =>
     obtain ⟨a, rfl⟩ := hu
     obtain ⟨b, rfl⟩ := hu'
-    have h_point (g : G) : ⟪w a, convolve w x g⟫_ℂ * ⟪convolve w x g, w b⟫_ℂ =
-        (q / d) ^ 2 * (x (a⁻¹ * g) * starRingEnd ℂ (x (b⁻¹ * g))) := by
-      simp [← inner_conj_symm _ (w b), hψ.inner_convolve_eq hx hψ_one hx_conv hw]
-      ring
-    simp [h_point, integral_const_mul, hψ.integral_mul_conj_translate hx hψ_one hψ_bdd hx_conv, hw,
-      hψ.norm_convolve_sq hx hψ_one hx_conv hw]
-    ring
+    exact hψ.integral_inner_convolve_mul_mem hx hψ_one hψ_bdd hx_conv hw a b
   | zero_left | zero_right => simp
   | add_left u₁ u₂ u' h₁ h₂ _ ih₁ ih₂ =>
     simp only [inner_add_left, add_mul, mul_add, integral_add (prod_int h₁ _) (prod_int h₂ _),
@@ -634,10 +645,11 @@ idempotent kernel with `ψ 1 = d` and `F * ψ = F`; the integrable `x` has `ψ *
 integrable function on `G`. The squared `ν`-norm of `(F * x) * (a ↦ z a⁻¹)` is then at most
 `‖x‖₂ ^ 2 ‖F‖₂ ^ 2 ‖z‖₂ ^ 2 / d ^ 2`. -/
 theorem IsBoundedMeasurable.lintegral_sq_convolve_convolve_le
-    (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1) (hF : IsBoundedMeasurable F)
-    {d : ℝ} (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y) (hF_int : Integrable F ν)
-    (hx : Integrable x) (hψ : IsIdempotentKernel ψ) (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F)
-    (hψ_bdd : IsBoundedMeasurable ψ) (hx_conv : convolve ψ x = x) (hz : Integrable z) :
+    (hν : orbitMeasure ρ volume = ν) (hc : ∀ s : G, ‖c s‖ = 1)
+    (hF : IsBoundedMeasurable F) (hF_left : ∀ s ∈ S, ∀ y : G, F (s * y) = c s • F y)
+    (hF_int : Integrable F ν) (hx : Integrable x) (hψ : IsIdempotentKernel ψ)
+    (hψ_one : ψ 1 = d) (hF_conv : convolve F ψ = F) (hψ_bdd : IsBoundedMeasurable ψ)
+    (hx_conv : convolve ψ x = x) (hz : Integrable z) :
     ∫⁻ y : G, ‖convolve (convolve F x) (fun a : G ↦ z a⁻¹) y‖ₑ ^ 2 ∂ν ≤
       ENNReal.ofReal ((∫ y : G, ‖x y‖ ^ 2) / d) *
         (ENNReal.ofReal d⁻¹ * ∫⁻ y : G, ‖F y‖ₑ ^ 2 ∂ν) * ∫⁻ y : G, ‖z y‖ₑ ^ 2 := by

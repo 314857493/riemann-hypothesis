@@ -128,19 +128,24 @@ lemma n_succ (j : ℕ) : D.n (j + 1) = D.n j + (D.t + 1) := by grind [n]
 /-- Every rank `D.n j` is at least `D.k`. -/
 lemma k_le_n (j : ℕ) : D.k ≤ D.n j := by simp [n]
 
+/-- Every rank `D.n j` is positive. -/
 lemma n_pos (j : ℕ) : 0 < D.n j := D.k_pos.trans_le (D.k_le_n j)
 
 /-- Each rank `n_j = k + j (t + 1)` is even, as `k` is even and `t` is odd. -/
 lemma n_even (j : ℕ) : Even (D.n j) := D.k_even.add (D.t_odd.add_one.mul_left j)
 
+/-- Increasing the lift index by `i` adds `i * D.gap` to `D.liftWeight j τ`. -/
 lemma liftWeight_add (j : ℕ) (τ : D.Φ) (i : ℕ) :
     D.liftWeight (j + i) τ = D.liftWeight j τ + i * D.gap := by
   simp only [liftWeight_eq]
   ring
 
+/-- Consecutive lift weights differ by `D.gap`:
+`D.liftWeight (j + 1) τ = D.liftWeight j τ + D.gap`. -/
 lemma liftWeight_succ (j : ℕ) (τ : D.Φ) : D.liftWeight (j + 1) τ = D.liftWeight j τ + D.gap := by
   rw [liftWeight_add, one_mul]
 
+/-- Every lift weight `D.liftWeight j τ` is at least `D.halfGap`. -/
 lemma halfGap_le_liftWeight (j : ℕ) (τ : D.Φ) :
     D.halfGap ≤ D.liftWeight j τ := by simp [liftWeight_eq]
 
@@ -240,6 +245,7 @@ lemma liftDiagram_succ (j : ℕ) (τ : D.Φ) {p : ℕ} (hp : p < D.n (j + 1)) :
 lemma columnCount_one (τ : D.Φ) : D.columnCount τ 1 = D.firstRowExcess τ := by
   simp [columnCount, firstRowExcess]
 
+/-- The base rank `D.k` is strictly greater than `1`. -/
 lemma one_lt_k : 1 < D.k := by grind [D.ten_thousand_le_m, D.hundred_mul_m_le_k]
 
 /-- There are `κ_1 - n_1 / 2` columns of height `k`; this number is not negative. -/

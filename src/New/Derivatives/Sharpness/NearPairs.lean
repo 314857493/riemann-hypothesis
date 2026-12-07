@@ -40,7 +40,7 @@ Notions from other files:
   `New.Data.IsNearPair.end_ne_start`: for `p ≤ k` no place occurs twice among the starts
   and ends of near pairs; two pairs that share a place contradict sparseness.
 * `New.Data.lossProduct`: a product `B` of `n♯ = ⌈6 b / k⌉` consecutive integers, the last ones up
-  to `l` if `n♯ ≤ l`, with `v(n♯!) ≤ v(B)` and `v(l!) ≤ v((l - n♯)₊!) + v(B)`.
+  to `l` if `n♯ ≤ l`, with `v(n♯!) ≤ v(B)`.
 * `New.Data.mul_sum_weight_sub_localPrimeSumTotal`: `γ_p |κ| - S_p = v(π_p) ∑ R_τ`, where `|κ|` is
   the sum of the weights.
 * `New.Data.partnerMinSum_le`, `New.Data.error_le_padicValNat_lossProduct`: for `p ≤ k` the terms of
@@ -106,7 +106,7 @@ lemma notMem_bPlaces_of_two_partners (D : Data P) {p : ℕ} (hp : p.Prime)
     (hσ : σ ∈ D.bPlaces) (hσi : D.placeOfInt (-p) ^ i * σ ∈ D.bPlaces)
     (hσj : D.placeOfInt (-p) ^ j * σ ∈ D.bPlaces) : False := by
   have : Fact p.Prime := ⟨hp⟩
-  have h_not_dvd : ¬p ∣ P.q₁ 0 := fun h ↦ h_nonsplit (P.chiK_eq_one_of_dvd hp h)
+  have h_not_dvd : ¬p ∣ P.q₁ 0 := fun h ↦ h_nonsplit (P.chiK_eq_one_of_dvd h)
   have h_coprime : IsCoprime (-p : ℤ) P.q₀ := (isCoprime_q₀_of_not_dvd h_not_dvd).neg_left
   -- The two ratios are `(-p) ^ i = ± p ^ i` and `(-p) ^ j = ± p ^ j`.
   -- Sparseness is stated modulo `ordCompl[p] q₁`, the part of `q₁` prime to `p`.
@@ -223,18 +223,14 @@ lemma padicValNat_mono_of_dvd {p : ℕ} [hp : Fact p.Prime] {a b : ℕ} (hab : a
   rw [Nat.padicValNat_def, Nat.padicValNat_def]
   exact (multiplicity_dvd_iff_le hb).1 ((pow_multiplicity_dvd p a).trans hab)
 
-/-- One step of Legendre's formula: for the `p`-adic valuation `v = padicValNat p`,
-`v(n!) = ⌊n / p⌋ + v(⌊n / p⌋!)`. -/
-lemma padicValNat_factorial_eq_div_add {p : ℕ} [Fact p.Prime] (n : ℕ) :
-    padicValNat p n ! = n / p + padicValNat p (n / p)! := by
-  simpa [add_comm] using TauCeti.padicValNat_factorial_eq_add_sum p n 1
-
 /-- For a prime `p`, the first term of Legendre's formula gives `n / p - 1 ≤ v(n!)`, with
 `v = padicValNat p` and `n / p` taken as real division. -/
 lemma div_sub_one_le_padicValNat_factorial {p : ℕ} [Fact p.Prime] (n : ℕ) :
     (n / p - 1 : ℝ) ≤ padicValNat p n ! := by
-  grw [sub_one_lt_floor (n / p : ℝ), floor_div_eq_div, padicValNat_factorial_eq_div_add n,
-    ← Nat.le_add_right]
+  have h_div : n / p ≤ padicValNat p n ! := by
+    rw [TauCeti.padicValNat_factorial_eq_add_sum p n 1]
+    simp
+  grw [sub_one_lt_floor (n / p : ℝ), floor_div_eq_div, h_div]
 
 namespace Data
 
@@ -257,17 +253,6 @@ lemma lossProduct_ne_zero (l : ℕ) : D.lossProduct l ≠ 0 := (ascFactorial_pos
 lemma padicValNat_factorial_lossFactorCount_le {p : ℕ} [Fact p.Prime] (l : ℕ) :
     padicValNat p D.lossFactorCount ! ≤ padicValNat p (D.lossProduct l) :=
   padicValNat_mono_of_dvd (factorial_dvd_ascFactorial _ _) (D.lossProduct_ne_zero l)
-
-/-- `v(l!) ≤ v(l⁻!) + v(B)` with `v = padicValNat p`, for `l⁻ = (l - n♯)₊`, `n♯ = D.lossFactorCount`
-and the product `B = D.lossProduct l` of the `n♯` integers after `l⁻`, as `l!` divides
-`(l⁻ + n♯)! = l⁻! B`. -/
-lemma padicValNat_factorial_le_add_lossProduct {p : ℕ} [Fact p.Prime] (l : ℕ) :
-    padicValNat p l ! ≤
-      padicValNat p (l - D.lossFactorCount)! + padicValNat p (D.lossProduct l) := by
-  rw [Nat.padicValNat_def (n := (l - _)!), Nat.padicValNat_def (n := D.lossProduct l),
-    ← Nat.multiplicity_mul (factorial_ne_zero _) (D.lossProduct_ne_zero l),
-    ← Nat.padicValNat_def, lossProduct, factorial_mul_ascFactorial]
-  exact padicValNat_mono_of_dvd (factorial_dvd_factorial le_tsub_add) (factorial_ne_zero _)
 
 /-- `x ^ 42 ≤ n♯ = ⌈6 b / k⌉` for the numbers `x`, `b` and `k` of the data `D`, as `b` is far larger
 than `x` and `k`. -/
@@ -433,6 +418,20 @@ lemma partnerMinTerm_le_of_not_isNearPair {p : ℕ} [hp : Fact p.Prime] {τ : D.
       _ ≤ D.weight τ := div_le_self (cast_nonneg _) (one_le_pow₀ (mod_cast hp.out.one_le))
       _ = D.a / D.x₁ := D.weight_of_notMem h_start
 
+/-- If `c ≥ 0` and a near pair `(τ, e)` can occur only at `e = e₀` with `κ(τ) / p ^ e₀ ≤ c + 1`,
+then every term with `2 * e < l₀ D.towerExp` satisfies
+`D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁`. -/
+private lemma partnerMinTerm_le_of_two_mul_lt {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : ℝ}
+    (hc : 0 ≤ c)
+    (h_near : ∀ e : ℕ, D.IsNearPair p τ e → e = e₀ ∧ (D.weight τ : ℝ) / p ^ e ≤ c + 1)
+    {e : ℕ} (he : 2 * e < l₀ D.towerExp) :
+    D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁ := by
+  by_cases h_pair : D.IsNearPair p τ e
+  · obtain ⟨rfl, h_term⟩ := h_near e h_pair
+    rw [ite_eq_left rfl]
+    exact le_add_of_le_of_nonneg ((D.partnerMinTerm_le_div p τ e).trans h_term) (by positivity)
+  · exact le_add_of_nonneg_of_le (by positivity) (D.partnerMinTerm_le_of_not_isNearPair he h_pair)
+
 /-- Let `c ≥ 0`, and suppose that a near pair `(τ, e)` can occur only for `e = e₀`, and that
 `κ(τ) / p ^ e₀ ≤ c + 1` if it occurs. Then `R_τ ≤ c + 1 + l₀ a / x₁ + 2 b / (k p)`: the term of the
 near pair is at most `c + 1`, each other term with `e < l₀ / 2` at most `a / x₁`, and the rest add
@@ -441,23 +440,17 @@ lemma partnerMinSum_le {p : ℕ} [Fact p.Prime] {τ : D.Φ} {e₀ : ℕ} {c : �
     (h_near : ∀ e : ℕ, D.IsNearPair p τ e → e = e₀ ∧ (D.weight τ : ℝ) / p ^ e ≤ c + 1) :
     D.partnerMinSum p τ ≤ c + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p) := by
   -- Cut the series at `n = ⌈l₀ / 2⌉`.
-  obtain ⟨n, hn_lower, _⟩ : ∃ n : ℕ, l₀ D.towerExp ≤ 2 * n ∧ 2 * n ≤ l₀ D.towerExp + 1 :=
+  obtain ⟨n, hn_lower, hn_upper⟩ : ∃ n : ℕ, l₀ D.towerExp ≤ 2 * n ∧ 2 * n ≤ l₀ D.towerExp + 1 :=
     ⟨(l₀ D.towerExp + 1) / 2, by lia, by lia⟩
-  have h_term_le (e : ℕ) (he : e ∈ range n) :
-      D.partnerMinTerm p τ e ≤ (if e = e₀ then c + 1 else 0) + D.a / D.x₁ := by
-    by_cases h_pair : D.IsNearPair p τ e
-    · obtain ⟨rfl, h_term⟩ := h_near e h_pair
-      rw [ite_eq_left rfl]
-      exact le_add_of_le_of_nonneg ((D.partnerMinTerm_le_div p τ e).trans h_term) (by positivity)
-    · exact le_add_of_nonneg_of_le (by positivity)
-        (D.partnerMinTerm_le_of_not_isNearPair (by grind) h_pair)
   have h_single : ∑ e ∈ range n, (if e = e₀ then c + 1 else 0) ≤ c + 1 := by
     simp [sum_ite_eq', apply_ite (· ≤ c + 1), add_nonneg hc zero_le_one]
   calc D.partnerMinSum p τ = ∑ e ∈ range n, D.partnerMinTerm p τ e + ∑' e : ℕ,
          D.partnerMinTerm p τ (e + n) :=
         ((D.summable_partnerMinTerm τ).sum_add_tsum_nat_add n).symm
     _ ≤ ∑ e ∈ range n, ((if e = e₀ then c + 1 else 0) + D.a / D.x₁) + 2 * D.b / (D.k * p) :=
-        add_le_add (sum_le_sum h_term_le) (D.tsum_partnerMinTerm_add_le τ hn_lower)
+        add_le_add
+          (sum_le_sum fun e he ↦ D.partnerMinTerm_le_of_two_mul_lt hc h_near (by grind))
+          (D.tsum_partnerMinTerm_add_le τ hn_lower)
     _ ≤ c + 1 + l₀ D.towerExp * (D.a / D.x₁) + 2 * D.b / (D.k * p) := by
         grw [sum_add_distrib, sum_const, card_range, nsmul_eq_mul, h_single,
           show n ≤ l₀ D.towerExp by lia]

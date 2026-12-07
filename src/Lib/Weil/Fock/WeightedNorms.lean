@@ -5,6 +5,7 @@ import Mathlib.Analysis.Distribution.TemperateGrowth
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Weil.Fock.Basic
 import Lib.General.Analysis.HolomorphicIntegrals
+import TauCeti.Analysis.HeisenbergModel.Fock.Moment
 
 /-!
 # Moments on Fock space, approximation by polynomial vectors, bounds for functionals
@@ -135,23 +136,20 @@ every order `N`. Here `polyVector ε P` is x ↦ P(ζ(x)) exp(−|x|²/2), with 
 Lebesgue measure divided by π^|ι|. -/
 lemma fockMoment_polyVector_ne_top (P : MvPolynomial ι ℂ) :
     fockMoment N (polyVector ε P) ≠ ⊤ := by
-  -- The integrand is at most `|C| * exp ((N + k) * ‖y‖) * ‖realVac y‖`, which is integrable.
-  obtain ⟨k, C, h_eval⟩ : ∃ (k : ℕ) (C : ℝ), ∀ l : ι → ℂ,
-      ‖MvPolynomial.eval l P‖ ≤ |C| * Real.exp (k * ‖l‖) := exists_norm_eval_le_exp P
-  have h_int : Integrable (fun y : ι → ℂ ↦ |C| * (Real.exp ((N + k) * ‖y‖) * ‖realVac y‖))
-      (normalizedVolume ι) :=
-    (integrable_exp_mul_realVac _).const_mul _
-  rw [fockMoment_eq, ← lt_top_iff_ne_top]
-  refine lt_of_le_of_lt (lintegral_mono fun y ↦ ENNReal.ofReal_le_ofReal ?_) h_int.lintegral_lt_top
-  -- Use `1 + ‖y‖ ≤ exp ‖y‖` and `‖holomorphicCoord ε y‖ = ‖y‖`.
-  calc
-    _ = (1 + ‖y‖) ^ N * ‖MvPolynomial.eval (holomorphicCoord ε y) P‖ * ‖realVac y‖ := by
-      simp [← mul_assoc]
-    _ ≤ Real.exp ‖y‖ ^ N * (|C| * Real.exp (k * ‖holomorphicCoord ε y‖)) * ‖realVac y‖ := by
-      grw [h_eval, add_comm, add_one_le_exp]
-    _ = |C| * (Real.exp ((N + k) * ‖y‖) * ‖realVac y‖) := by
-      simp only [norm_holomorphicCoord, add_mul, Real.exp_add, Real.exp_natCast_mul]
-      ring
+  have h_measure : TauCeti.Fock.measure ι = normalizedVolume ι := by
+    rw [TauCeti.Fock.measure_def, normalizedVolume, ← Measure.coe_nnreal_smul,
+      ← ENNReal.ofReal_coe_nnreal]
+    congr 2
+    simp
+  have h_poly (y : ι → ℂ) : TauCeti.Fock.polyVector ε P y = polyVector ε P y := by
+    have h_coord : TauCeti.Fock.holomorphicCoord ε y = holomorphicCoord ε y := by
+      funext i
+      simp [holomorphicCoord_eq, TauCeti.Fock.holomorphicCoord_apply, Complex.star_def]
+    rw [TauCeti.Fock.polyVector_apply, polyVector_apply, h_coord,
+      TauCeti.Fock.gaussian_eq_exp_star_dotProduct]
+    rfl
+  simpa only [TauCeti.Fock.moment_eq_lintegral_ofReal, fockMoment_eq, h_measure, h_poly] using
+    (TauCeti.Fock.hasFiniteMoments_polyVector (ε := ε) P).moment_ne_top N
 
 /-- A polynomial times the Gaussian is a Schwartz vector. -/
 lemma isSchwartzVector_polyVector (P : MvPolynomial ι ℂ) :

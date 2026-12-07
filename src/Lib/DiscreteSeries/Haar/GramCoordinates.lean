@@ -156,8 +156,9 @@ theorem volume_eq_dirac_of_isEmpty [Fintype ι] [Fintype n] {R : Type} [MeasureS
   exact (pi_univ _).trans (Finset.prod_eq_one fun _ _ ↦ pi_empty_univ _)
 
 /-- The conjugate transpose preserves Lebesgue measure on complex matrices. -/
-theorem measurePreserving_conjTranspose [Fintype ι] [Fintype n] [DecidableEq ι] [DecidableEq n] :
+theorem measurePreserving_conjTranspose [Fintype ι] [Fintype n] :
     MeasurePreserving fun b : Matrix ι n ℂ ↦ bᴴ := by
+  classical
   have h_norm (b : Matrix ι n ℂ) :
       ∑ a : n, ∑ i : ι, ‖bᴴ a i‖ ^ 2 = ∑ i : ι, ∑ a : n, ‖b i a‖ ^ 2 := by
     simpa using Finset.sum_comm
@@ -355,14 +356,12 @@ private lemma measurePreserving_prodMap_trans_skewAddHerm
     Finset.sum_comm (f := fun a b ↦ p.2 b a ^ 2)] at h_sum
   linarith
 
-/-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
-has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
-hermitian one with coordinates `t`. -/
-theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : Measurable K) :
-    ∫⁻ Z : Matrix n n ℂ, K Z =
-      (2 ^ card n)⁻¹ * ∫⁻ p : Matrix n n ℝ × Matrix n n ℝ, K (skewAddHerm p) := by
-  -- After scaling the entries of `t` by `2 / d` and those of `s` by `1 / d`, with `d = 1` on the
-  -- diagonal and `d = √2` off it, the map is an isometry for the sums of squares of the entries.
+/-- There is a linear map `T` on `Matrix n n ℝ × Matrix n n ℝ` of determinant `2 ^ card n` whose
+composition with `skewAddHerm` preserves volume: scaling the entries of `t` by `2 / d` and `s` by
+`1 / d` (`d = 1` on the diagonal, `√2` off it) turns `skewAddHerm` into a Euclidean isometry. -/
+private lemma exists_det_eq_two_pow_measurePreserving_skewAddHerm :
+    ∃ (T : (Matrix n n ℝ × Matrix n n ℝ) →ₗ[ℝ] Matrix n n ℝ × Matrix n n ℝ) (hT : T.det ≠ 0),
+      T.det = 2 ^ card n ∧ MeasurePreserving ((T.equivOfDetNeZero hT).trans skewAddHerm) := by
   let d (a b : n) : ℝ := if a = b then 1 else √2
   obtain ⟨T₁, hT₁, hT₁_det⟩ := exists_linearMap_scale_entries fun a b : n ↦ 2 / d a b
   obtain ⟨T₂, hT₂, hT₂_det⟩ := exists_linearMap_scale_entries fun a b : n ↦ 1 / d a b
@@ -372,9 +371,16 @@ theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : 
     simp only [LinearMap.det_prodMap, hT₁_det, hT₂_det, ← Finset.prod_mul_distrib, h_entry]
     simp
   have h_ne : (T₁.prodMap T₂).det ≠ 0 := h_det.trans_ne (by positivity)
-  have h_iso : MeasurePreserving (((T₁.prodMap T₂).equivOfDetNeZero h_ne).trans skewAddHerm) :=
-    measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂ h_ne
-  have h_subst : ∫⁻ Z : Matrix n n ℂ, K Z = ∫⁻ p, K (skewAddHerm (T₁.prodMap T₂ p)) :=
+  exact ⟨T₁.prodMap T₂, h_ne, h_det, measurePreserving_prodMap_trans_skewAddHerm hT₁ hT₂ h_ne⟩
+
+/-- The isomorphism `skewAddHerm`, `(t, s) ↦ S + T / 2`, onto the complex matrices of size `n`
+has Jacobian `2 ^ (-n)`; here `S` is the skew-hermitian matrix with coordinates `s` and `T` the
+hermitian one with coordinates `t`. -/
+theorem lintegral_eq_comp_skewAddHerm {K : Matrix n n ℂ → ℝ≥0∞} (hK : Measurable K) :
+    ∫⁻ Z : Matrix n n ℂ, K Z =
+      (2 ^ card n)⁻¹ * ∫⁻ p : Matrix n n ℝ × Matrix n n ℝ, K (skewAddHerm p) := by
+  obtain ⟨T, h_ne, h_det, h_iso⟩ := exists_det_eq_two_pow_measurePreserving_skewAddHerm (n := n)
+  have h_subst : ∫⁻ Z : Matrix n n ℂ, K Z = ∫⁻ p, K (skewAddHerm (T p)) :=
     (h_iso.lintegral_comp hK).symm
   simp [h_subst, lintegral_eq_abs_det_mul_comp volume h_ne fun p ↦ K (skewAddHerm p), h_det,
     ENNReal.ofReal_pow, ← mul_assoc, ENNReal.inv_mul_cancel]
@@ -400,16 +406,33 @@ theorem measurePreserving_skewAddHerm :
 
 /-! ### Blocks -/
 
+/-- Splitting the real coordinates `t` of a hermitian matrix along `e : n₁ ⊕ n₂ ≃ n` into its two
+diagonal real blocks and its complex off-diagonal block preserves the sum of squared norms. -/
+private lemma sum_sq_hermBlocks_eq [Fintype n₁] [Fintype n₂]
+    (e : n₁ ⊕ n₂ ≃ n) (t : Matrix n n ℝ) :
+    ∑ a : n₁, ∑ b : n₁, t (e (.inl a)) (e (.inl b)) ^ 2 +
+      (∑ a : n₁, ∑ b : n₂, ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 +
+        ∑ a : n₂, ∑ b : n₂, t (e (.inr a)) (e (.inr b)) ^ 2) =
+      ∑ a : n, ∑ b : n, t a b ^ 2 := by
+  have h_entry (a : n₁) (b : n₂) :
+      ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 =
+        t (e (.inl a)) (e (.inr b)) ^ 2 + t (e (.inr b)) (e (.inl a)) ^ 2 := by
+    simp [hermOfReal, skewOfReal, div_pow, RCLike.norm_sq_eq_def]
+    ring
+  simp only [h_entry, ← e.sum_comp, Fintype.sum_sum_type, Finset.sum_add_distrib]
+  rw [Finset.sum_comm (s := (Finset.univ : Finset n₂)) (t := (Finset.univ : Finset n₁))]
+  ring
+
 /-- A hermitian matrix of size `n₁ + n₂` is given by its two diagonal blocks, which are hermitian,
 and by one block off the diagonal. In the real coordinates `t`, for which the matrix itself is
 `hermOfReal t`, this change of variables preserves volume. -/
-theorem exists_measurePreserving_hermBlocks [Fintype n₁] [Fintype n₂] [DecidableEq n₁]
-    [DecidableEq n₂] (e : n₁ ⊕ n₂ ≃ n) :
+theorem exists_measurePreserving_hermBlocks [Fintype n₁] [Fintype n₂] (e : n₁ ⊕ n₂ ≃ n) :
     ∃ φ : Matrix n n ℝ ≃ₜ Matrix n₁ n₁ ℝ × Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ,
       MeasurePreserving φ ∧
       ∀ t : Matrix n n ℝ, φ t = (t.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl),
         (hermOfReal t).submatrix (e ∘ Sum.inl) (e ∘ Sum.inr),
         t.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr)) := by
+  classical
   -- The map is a linear isometry between Euclidean spaces of the same dimension.
   let f : Matrix n n ℝ →ₗ[ℝ] Matrix n₁ n₁ ℝ × Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ :=
     { toFun t := (t.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl),
@@ -417,19 +440,6 @@ theorem exists_measurePreserving_hermBlocks [Fintype n₁] [Fintype n₂] [Decid
         t.submatrix (e ∘ Sum.inr) (e ∘ Sum.inr))
       map_add' := by simp [hermOfReal, submatrix_add]
       map_smul' := by simp [hermOfReal, submatrix_smul, submatrix_neg, smul_comm I] }
-  have h_entry (t : Matrix n n ℝ) (a : n₁) (b : n₂) :
-      ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 =
-        t (e (.inl a)) (e (.inr b)) ^ 2 + t (e (.inr b)) (e (.inl a)) ^ 2 := by
-    simp [hermOfReal, skewOfReal, div_pow, RCLike.norm_sq_eq_def]
-    ring
-  have h_norm (t : Matrix n n ℝ) :
-      ∑ a : n₁, ∑ b : n₁, t (e (.inl a)) (e (.inl b)) ^ 2 +
-        (∑ a : n₁, ∑ b : n₂, ‖hermOfReal t (e (.inl a)) (e (.inr b))‖ ^ 2 +
-          ∑ a : n₂, ∑ b : n₂, t (e (.inr a)) (e (.inr b)) ^ 2) =
-        ∑ a : n, ∑ b : n, t a b ^ 2 := by
-    simp only [h_entry, ← e.sum_comp, Fintype.sum_sum_type, Finset.sum_add_distrib]
-    rw [Finset.sum_comm (s := (Finset.univ : Finset n₂)) (t := (Finset.univ : Finset n₁))]
-    ring
   have h_rank : Module.finrank ℝ (Matrix n n ℝ) =
       Module.finrank ℝ (Matrix n₁ n₁ ℝ × Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ) := by
     simp [Module.finrank_matrix, ← card_congr e]
@@ -438,7 +448,8 @@ theorem exists_measurePreserving_hermBlocks [Fintype n₁] [Fintype n₂] [Decid
   have : IsAddHaarMeasure (volume : Measure (Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ)) :=
     prod.instIsAddHaarMeasure _ _
   have : BorelSpace (Matrix n₁ n₂ ℂ × Matrix n₂ n₂ ℝ) := Prod.borelSpace
-  obtain ⟨φ, hφ, hφ_symm⟩ := HasGaussianIntegral.exists_measurePreserving_equiv f h_norm h_rank
+  obtain ⟨φ, hφ, hφ_symm⟩ :=
+    HasGaussianIntegral.exists_measurePreserving_equiv f (sum_sq_hermBlocks_eq e) h_rank
   exact ⟨φ.symm.toContinuousLinearEquiv.toHomeomorph,
     hφ.symm φ.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv, congrFun hφ_symm⟩
 
@@ -448,7 +459,7 @@ end Hermitian
 by a hermitian block of size `n₁`, by the rest of the column at the extra index and by the real
 diagonal entry there. In the real coordinates `t` this change of variables preserves volume. -/
 theorem exists_measurePreserving_hermCorner [Fintype n] [Fintype n₁] [DecidableEq n]
-    [DecidableEq n₁] (e : n₁ ⊕ Unit ≃ n) :
+    (e : n₁ ⊕ Unit ≃ n) :
     ∃ φ : Matrix n n ℝ ≃ₜ Matrix n₁ n₁ ℝ × (n₁ → ℂ) × ℝ,
       MeasurePreserving φ ∧
       ∀ t : Matrix n n ℝ, φ t = (t.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl),

@@ -168,16 +168,14 @@ lemma genIdele_apply_of_notMem {w : FinPlace E} (hw : w ∉ range O.chosenPlace)
 `ϖ⁻¹ ^ c * x` is integral, where `ϖ = O.genIdele` generates that product. -/
 lemma reduction_levelModulus_eq_zero_iff {c : ℕ} {x : Ô E} :
     (O.levelModulus c false).reduction x = 0 ↔ O.genIdele⁻¹.val ^ c * x ∈ Ô E := by
-  obtain ⟨-, -, h_reduction⟩ := generator_spec (O.levelModulus c false)
-  -- The product `I` of the chosen places is not `0`, as `I Q ≠ 0`. So the multiplicity of a prime
-  -- in `I ^ c` is `c` times that in `I`.
-  have h_val (w : FinPlace E) : Valued.v ((O.levelModulus c false).generator⁻¹.val w) =
-      Valued.v (O.genIdele⁻¹.val w) ^ c := by
-    have h_mult : multiplicity w.asIdeal (O.levelModulus c false).ideal =
-        c * multiplicity w.asIdeal (O.levelModulus 1 false).ideal := by
-      simp_all [levelModulus, placesPowModulus, multiplicity_pow, w.prime]
-    simp [DescentPair.genIdele, idele_inv_apply_and_ne_zero, valued_generator, h_mult]
-  simp [h_reduction, mem_Ô, h_val]
+  -- Compare ideals since the generators at the two levels are chosen independently.
+  have h_pow : (O.levelModulus c false).ideal = (O.levelModulus 1 false).ideal ^ c := by
+    rw [LevelPlaces.ideal_levelModulus_one_false]
+    simp [levelModulus, placesPowModulus]
+  rw [Modulus.reduction_eq_zero_iff, h_pow, Ideal.map_pow,
+    (O.levelModulus 1 false).isGenerator_generator.map_ideal_eq_span, Ideal.span_singleton_pow]
+  have h_int : (O.genIdele ^ c).val ∈ Ô E := by simpa using (Ô E).pow_mem O.genIntAdele.prop c
+  simpa [DescentPair.genIdele, ← inv_pow] using mem_span_integralIdele_iff h_int x
 
 namespace DividedSplitting
 
@@ -572,6 +570,22 @@ def productForm (L : DividedLattice O) (h : Gf E N × Gf E m) (y : WeylIndex N O
   classForm O (U.block V.ε h * L.point) ∘ₗ cartanProduct V.ε 1 y
 
 omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
+/-- If an `r × r` matrix `Y` modulo `ϖ²` satisfies `V.genResidue • Y = 0`, then `Y ^ 2 = 0`. -/
+private lemma sq_eq_zero_of_genResidue_smul_eq_zero {Y : Matrix r r O.chosenModulusSq.ResidueRing}
+    (hY : V.genResidue • Y = 0) : Y ^ 2 = 0 := by
+  -- `ϖ Y = 0` modulo `ϖ²` says that every entry of `Y` is divisible by `ϖ`, so `Y² = 0`.
+  choose X hX using fun i j ↦ reduction_surjective O.chosenModulusSq (Y i j)
+  have h_div (i j : r) : O.genIdele⁻¹.val * (X i j).val ∈ Ô E := by
+    have h_zero : O.chosenModulusSq.reduction (O.genIntAdele * X i j) = 0 := by
+      simpa [hX] using congrFun₂ hY i j
+    simpa [sq, mul_assoc] using reduction_levelModulus_eq_zero_iff.1 h_zero
+  have h_mul (i j k : r) : O.chosenModulusSq.reduction (X i j * X j k) = 0 :=
+    reduction_levelModulus_eq_zero_iff.2
+      (by simpa [sq, mul_mul_mul_comm] using mul_mem (h_div i j) (h_div j k))
+  ext i k
+  simp [sq, Matrix.mul_apply, ← hX, ← map_mul, h_mul]
+
+omit [DecidableEq n] [DecidableEq N] [DecidableEq m] in
 /-- Let `ϖ` generate the product of the chosen places of `O`, with class `V.genResidue` in the
 residue ring modulo `ϖ²`. If an `r × r` matrix `Y` has `ϖ Y = 0` modulo `ϖ²`, then `1 - Y` is the
 inverse of an element of `V.congruenceGroup`, the invertible matrices modulo `ϖ²` that are `1`
@@ -579,19 +593,8 @@ modulo `ϖ`. -/
 lemma exists_congruenceGroup_inv_eq_one_sub {Y : Matrix r r O.chosenModulusSq.ResidueRing}
     (hY : V.genResidue • Y = 0) :
     ∃ A : V.congruenceGroup, A⁻¹.val.val = 1 - Y := by
-  -- `ϖ Y = 0` modulo `ϖ²` says that every entry of `Y` is divisible by `ϖ`. So `Y² = 0`, and
-  -- `1 - Y` is a unit that fixes `ϖ • 1`.
-  have h_sq : Y ^ 2 = 0 := by
-    choose X hX using fun i j ↦ reduction_surjective O.chosenModulusSq (Y i j)
-    have h_div (i j : r) : O.genIdele⁻¹.val * (X i j).val ∈ Ô E := by
-      have h_zero : O.chosenModulusSq.reduction (O.genIntAdele * X i j) = 0 := by
-        simpa [hX] using congrFun₂ hY i j
-      simpa [sq, mul_assoc] using reduction_levelModulus_eq_zero_iff.1 h_zero
-    have h_mul (i j k : r) : O.chosenModulusSq.reduction (X i j * X j k) = 0 :=
-      reduction_levelModulus_eq_zero_iff.2
-        (by simpa [sq, mul_mul_mul_comm] using mul_mem (h_div i j) (h_div j k))
-    ext i k
-    simp [sq, Matrix.mul_apply, ← hX, ← map_mul, h_mul]
+  -- `Y² = 0`, so `1 - Y` is a unit that fixes `ϖ • 1`.
+  have h_sq : Y ^ 2 = 0 := sq_eq_zero_of_genResidue_smul_eq_zero V hY
   obtain ⟨A, hA⟩ : IsUnit (1 - Y) := IsNilpotent.isUnit_one_sub ⟨2, h_sq⟩
   exact ⟨⟨A, by simp [V.mem_congruenceGroup_iff, hA, hY, smul_sub]⟩⁻¹, by simp [hA]⟩
 
@@ -749,7 +752,7 @@ lemma exists_divisor_assoc_stackOverGenScalar [Fintype a]
 omit [DecidableEq n] [DecidableEq m] in
 /-- There is an invertible `K` such that the columns of `V.stackOverGenScalar s * K` outside
 `V.dividedEmb` vanish modulo `ϖ`, that is, are killed by `V.genResidue` modulo `ϖ²`. -/
-lemma exists_genResidue_mul_stackOverGenScalar_eq_zero [Fintype a]
+lemma exists_genResidue_mul_stackOverGenScalar_eq_zero
     (s : Matrix a N O.chosenModulusSq.ResidueRing) :
     ∃ K : GL N O.chosenModulusSq.ResidueRing, ∀ i : a ⊕ N, ∀ y ∉ range V.dividedEmb,
       V.genResidue * (V.stackOverGenScalar s * K.val) i y = 0 := by

@@ -5,6 +5,7 @@ import Mathlib.FieldTheory.Galois.Profinite
 import Mathlib.GroupTheory.Nilpotent
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
 import TauCeti.Topology.Algebra.Valued.ResidueField
 import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import Lib.PadicHodge.Crystalline.Basic
@@ -87,7 +88,7 @@ lemma valuation_smul_div_sub_one_lt_one (hs : s ∈ inertiaGroup Γ A) {w : Ω} 
 
 /-- Let `s` lie in the inertia group of `A` and let `n` be a unit of `A`. If `w ^ n = u` is a unit
 of `A` fixed by `s`, then `s` fixes `w`. -/
-lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) {n : ℕ} (hn : A.valuation n = 1)
+lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) (hn : A.valuation n = 1)
     {w u : Ω} (hw : w ^ n = u) (hu : A.valuation u = 1) (h_fix : s • u = u) :
     s • w = w := by
   subst hw
@@ -97,7 +98,7 @@ lemma inertia_fixes_root_of_unit (hs : s ∈ inertiaGroup Γ A) {n : ℕ} (hn : 
   exact eq_of_pow_eq_of_val_sub_lt h_pow hu (by simpa [hn] using h_cong w w_unit.le)
 
 /-- If `n` is a unit of `A` and `y ^ n = π`, then `y ≠ 0` and `n ≠ 0`. -/
-lemma ne_zero_of_tame_root {n : ℕ} (hn : A.valuation n = 1) {y : Ω}
+lemma ne_zero_of_tame_root (hn : A.valuation n = 1)
     (hy : y ^ n = algebraMap k Ω π) : y ≠ 0 ∧ NeZero n := by
   have n_ne : n ≠ 0 := by aesop
   exact ⟨by rintro rfl; simpa [n_ne] using hy.symm, ⟨n_ne⟩⟩
@@ -155,7 +156,7 @@ lemma IsLocalGalois.exists_valuation_pow_inertia_index (hy_ne : y ≠ 0) :
 /-- Eisenstein's criterion over the fixed field of inertia: if `x ^ n` has the valuation of the
 uniformiser `π` (the section hypothesis `hπ`) and the inertia orbit of `x` lies in a set `T` of at
 most `n` elements, then every `y` in `T` is `g • x` for some `g` in inertia. -/
-lemma Cohomology.exists_inertia_smul_eq_of_orbit_subset {x y : Ω} {T : Finset Ω} {n : ℕ}
+lemma Cohomology.exists_inertia_smul_eq_of_orbit_subset {x y : Ω} {T : Finset Ω}
     (hT_card : #T ≤ n) (hx : valuationVia k A π = A x ^ n)
     (h_orbit : ∀ g : inertiaGroup Γ A, g.val • x ∈ T) (hy : y ∈ T) :
     ∃ g ∈ inertiaGroup Γ A, g • x = y := by
@@ -192,7 +193,7 @@ residue field (`IsLocalGalois`), and let `π` be a uniformiser of `k` for `A`. F
 
 This is the surjectivity in the structure theorem for tame inertia, at each finite level `n > 0`, in
 characteristic 0. -/
-lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω} {n : ℕ} (hn_pos : 0 < n)
+lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω} (hn_pos : 0 < n)
     (hx : x ^ n = algebraMap k Ω π) (hy : y ^ n = x ^ n) :
     ∃ g ∈ inertiaGroup Γ A, g • x = y := by
   classical
@@ -207,7 +208,7 @@ lemma IsLocalGalois.exists_inertia_smul_eq_of_pow_eq {x y : Ω} {n : ℕ} (hn_po
 `f g ^ n = 1` for all `g`; let `n` be a unit of `A` and `y₁ ^ (n ^ M * n) = π` for the
 uniformiser `π` (the section hypothesis `hπ`). Then every element of inertia that fixes `y₁` lies
 in the kernel of `f`. -/
-private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P] {n : ℕ}
+private lemma IsLocalGalois.stabilizer_le_ker_of_pow_eq {P : Type*} [Monoid P]
     (hn : A.valuation n = 1) (f : inertiaGroup Γ A →* P) (hf : f.ker.IsOpen)
     (hP : ∀ g : inertiaGroup Γ A, f g ^ n = 1) {M : ℕ} (card_dvd : f.ker.index ∣ n ^ M) {y₁ : Ω}
     (hy : y₁ ^ (n ^ M * n) = algebraMap k Ω π) :
@@ -411,16 +412,9 @@ lemma apply_eq_pow_of_isFrob (hφ : IsFrob (intQpBar ℓ) q φ) (hM : ¬ℓ ∣ 
 /-- Every element `g` of `G_ℓ` raises an `M`-th root of unity `z`, with `M` prime to `ℓ`, to some
 power `ℓ ^ n`. -/
 lemma exists_apply_eq_pow (hM : ¬ℓ ∣ M) (hz : z ^ M = 1) (g : Gp ℓ) :
-    ∃ n : ℕ, g z = z ^ ℓ ^ n := by
-  -- The condition on `g` is closed, so it is enough to check it on the products `φ ^ n * i` with
-  -- `φ` a Frobenius and `i` in inertia, which are dense; these are Frobenii for `ℓ ^ n`.
-  obtain ⟨⟨φ, hφ⟩, h_dense, -⟩ := (isLocalGalois_padic (p := ℓ)).frobenius_spec
-  refine (h_dense hφ).induction_on g
-    (isClosed_setOf_smul z fun w : PadicAlgCl ℓ ↦ ∃ n : ℕ, w = z ^ ℓ ^ n) ?_
-  rintro ⟨n, i, hi⟩
-  have h_frob : IsFrob (intQpBar ℓ) (ℓ ^ n) (φ ^ n * i) := by
-    simpa [residueCard_padic] using (hφ.pow n).mul_iff.mpr hi
-  exact ⟨n, apply_eq_pow_of_isFrob h_frob hM hz⟩
+    ∃ n : ℕ, g z = z ^ ℓ ^ n :=
+  (TauCeti.PadicAlgCl.exists_forall_apply_eq_pow_prime_pow_of_pow_eq_one hM g).imp
+    fun _ h ↦ h z hz
 
 end FrobeniusOnRoots
 

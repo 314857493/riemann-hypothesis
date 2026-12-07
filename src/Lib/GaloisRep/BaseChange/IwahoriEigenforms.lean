@@ -2,6 +2,7 @@ module
 
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.Finiteness.ModuleFinitePresentation
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 public import Lib.GaloisRep.BaseChange.PrimeDegreeTransfer
 public import Lib.GaloisRep.LocalGlobal.LocalFormTypes
 import Lib.Adelic.Landherr
@@ -124,6 +125,8 @@ lemma map_mem_proIwahori_iff_of_isometry (hv : ∀ x : F, v (σ x) = v x) {g : G
     g.map σ ∈ proIwahori ↔ g ∈ proIwahori :=
   map_mem_proIwahori_iff_of_isEquiv (.of_eq (Valuation.ext hv : v.comap σ = v))
 
+/-- Iterates `σ ^ i` of a valuation-preserving endomorphism `σ` preserve `v`, used in
+`exists_coboundary_proIwahori` to keep `(σ ^ l) c` integral. -/
 lemma v_ringHom_pow_apply (hv : ∀ x : F, v (σ x) = v x) (i : ℕ) (x : F) :
     v ((σ ^ i) x) = v x := by
   rw [RingHom.coe_pow]
@@ -168,17 +171,17 @@ lemma exists_coboundary_proIwahori (hv : ∀ x : F, v (σ x) = v x) (hσ : σ ^ 
     simp [twistedNorm]
   refine ⟨t, ht, Units.ext ?_⟩
   change τ t.val = t.val
-  rw [htM, fixed_sum τ a h_period fun l ↦ by
+  rw [htM, Finset.map_sum_range_eq_self_of_periodic τ a h_period fun l ↦ by
     simp [a, τ, pow_succ', twistedNorm_succ', map_smul', -RingHom.coe_pow]]
 
-/-- Let `σ` be a continuous endomorphism of `F` that keeps the valuation, with `σ ^ p = 1` for some
+/-- Let `σ` be an endomorphism of `F` that keeps the valuation, with `σ ^ p = 1` for some
 `p > 0`, and let `t` be diagonal with `v (t i)` strictly increasing. Let `K` be the pro-`p` Iwahori
 subgroup `New.proIwahori`. Every `δ` in the double coset `K t K` (`New.iwahoriDoubleCoset t`) is
 `σ`-conjugate to `t * d` for some `d` diagonal in `K`: `k⁻¹ * δ * σ k = t * d` with `k ∈ K`. The
 same `k` conjugates the twisted norm of `δ` (`New.twistedNorm`) to that of `t * d`. -/
 private lemma exists_twisted_conj_diag_and_twistedNorm_conj [CompactSpace 𝒪[F]]
     (hv : ∀ x : F, v (σ x) = v x)
-    (hσ : σ ^ p = 1) (hp : 0 < p) (hσ_cont : Continuous σ) {t : Fin N → Fˣ}
+    (hσ : σ ^ p = 1) (hp : 0 < p) {t : Fin N → Fˣ}
     (ht_mono : StrictMono fun i : Fin N ↦ v (t i).val) {δ : GL (Fin N) F}
     (hδ : δ ∈ iwahoriDoubleCoset t) :
     ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
@@ -191,7 +194,7 @@ private lemma exists_twisted_conj_diag_and_twistedNorm_conj [CompactSpace 𝒪[F
     | succ i ih => exact ih (k.map σ)
   have h_period (k : GL (Fin N) F) : (map (n := Fin N) σ)^[p] k = k := by
     simp [h_iterate, hσ, RingHom.one_def]
-  obtain ⟨k, hk, d, hd, h_conj⟩ := exists_inv_mul_mul_map_eq_diagGL_mul ht_mono σ hv hσ_cont
+  obtain ⟨k, hk, d, hd, h_conj⟩ := exists_inv_mul_mul_map_eq_diagGL_mul ht_mono σ hv
     (fun k ↦ periodicPts_subset_range ⟨p, hp, h_period k⟩) hδ
   refine ⟨k, hk, d, hd, h_conj, ?_⟩
   -- A twisted conjugation by `k`, which is fixed by `σ ^ p`, conjugates twisted norms.
@@ -213,8 +216,7 @@ private lemma exists_conj_map_eq_twistedNorm_diagGL {ι : F' →+* F} (h_val : (
   -- entries of `ι e` are norms of units `d i`, and then `ι (s * e)` is the twisted norm of
   -- `diagGL (t * d)`.
   obtain ⟨k, hk, e, he_mem, h_conj⟩ :=
-    exists_inv_mul_mul_map_eq_diagGL_mul hs_mono (1 : F' →+* F') (by simp) continuous_id
-      surjective_id hx
+    exists_inv_mul_mul_map_eq_diagGL_mul hs_mono (1 : F' →+* F') (by simp) surjective_id hx
   have he_sub_one (i : Fin N) : v (ι (e i : F') - 1) < 1 := by
     simpa using h_val.lt_one_iff_lt_one.mpr (diagGL_mem_proIwahori.mp he_mem i)
   choose d hd hd_norm using fun i : Fin N ↦ h_norms (e i) (he_sub_one i)
@@ -330,7 +332,7 @@ structure IsIwahoriMatchingPolynomial (ι : F' →+* F) (s : Fin N → F'ˣ) (t 
     ∀ δ ∈ iwahoriDoubleCoset t, twistedNorm (GeneralLinearGroup.map σ) p δ = γ →
       a⁻¹ * δ ∈ proIwahori
 
-/-- Matching at pro-`p` Iwahori level. Let `σ` be a continuous endomorphism of `F` that keeps the
+/-- Matching at pro-`p` Iwahori level. Let `σ` be an endomorphism of `F` that keeps the
 valuation, with `σ ^ p = 1` and `p > 0`. Let `ι : F' →+* F` be a map whose image holds the points
 fixed by `σ` (`h_range`), along which `v` restricts to a valuation equivalent to that of `F'`
 (`h_val`), and such that every `x` with `v (ι x - 1) < 1` has `ι x = ∏ i < p, σ ^ i y` for a unit
@@ -344,7 +346,7 @@ the twisted norm of `a`, then `x ∈ K' s K' ↔ a ∈ K t K`; (b) every `δ ∈
 lies in `a K`. -/
 lemma proIwahori_doubleCoset_match [CompactSpace 𝒪[F]]
     (hv : ∀ x : F, v (σ x) = v x) (hσ : σ ^ p = 1) (hp : 0 < p)
-    (hσ_cont : Continuous σ) {ι : F' →+* F}
+    {ι : F' →+* F}
     (h_range : ∀ x : F, σ x = x → x ∈ ι.range) (h_val : (v.comap ι).IsEquiv v)
     (h_norms : ∀ x : F', v (ι x - 1) < 1 → ∃ y : Fˣ,
       v (y.val - 1) < 1 ∧ ∏ i ∈ range p, (σ ^ i) y = ι x)
@@ -367,10 +369,10 @@ lemma proIwahori_doubleCoset_match [CompactSpace 𝒪[F]]
       (hδ_norm : twistedNorm (.map σ) p δ = γ) : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ,
         diagGL d ∈ proIwahori ∧ k⁻¹ * δ * k.map σ = diagGL (t * d) ∧ k⁻¹ * γ * k = ν d := by
     subst hδ_norm
-    exact exists_twisted_conj_diag_and_twistedNorm_conj hv hσ hp hσ_cont ht_mono hδ
+    exact exists_twisted_conj_diag_and_twistedNorm_conj hv hσ hp ht_mono hδ
   -- Conjugation keeps the characteristic polynomial, so `P` is that of some `ν d₀`.
   obtain ⟨γ₀, hγ₀_mem, rfl⟩ := hP
-  obtain ⟨k₀, -, d₀, hd₀, h_conj₀⟩ : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
+  obtain ⟨_, -, d₀, hd₀, h_conj₀⟩ : ∃ k ∈ proIwahori, ∃ d : Fin N → Fˣ, diagGL d ∈ proIwahori ∧
       k⁻¹ * γ₀ * k = ν d := by
     rcases hγ₀_mem with ⟨x, hx, rfl⟩ | ⟨δ, hδ, rfl⟩
     · exact exists_conj_map_eq_twistedNorm_diagGL h_val h_norms hs_mono hs_norm hx
@@ -715,7 +717,7 @@ private lemma isMatchingPairAbove_proIwahori
     -- So there is a polynomial `z` over `LocField u` of norm `X` modulo the characteristic
     -- polynomial of `ρ g`, such that `γ ↦ z(γ)` matches the two double cosets.
     obtain ⟨z, hz⟩ :=
-      proIwahori_doubleCoset_match hσ_v (locMap_pow_finrank_eq_one hs) hμ.out.pos (by fun_prop)
+      proIwahori_doubleCoset_match hσ_v (locMap_pow_finrank_eq_one hs) hμ.out.pos
         (fun x hx ↦ mem_range_locMap_of_locMap_eq_self h_unique hτ hs hx)
         (isEquiv_comap_locMap (algebraMap E E') rfl) (exists_local_norm_eq h_unique hτ hs) ht
         hNt_mono h_Nm _ ⟨ρ g, hg_mem, hρ_charpoly g⟩
@@ -806,17 +808,17 @@ private lemma heckeFun_iwahoriDoubleCoset_mul {F : Type} [Field F] [NumberField 
     compactMean_mem_levelSpace, compactMean_diagGL_compactMean_diagGL, smul_smul, h_deg]
 
 /-- Base change keeps an Iwahori eigencharacter. Let `E'/E` be a step with `E'` containing a
-primitive `5040`-th root of unity (`HasPrimitiveRoot5040`). Let `w = u.below E` be split (`hw`) with
-`μ` trivial at `w` (`hμ_loc`), and let `u` be the only place above `w` (`h_unique`), split (`hu`).
-If `f`, an element of `localFormRep (stdSpace E m) κ hw` (the forms of weight `κ`, as a
-representation of `GL` at `w`), is an Iwahori eigenvector at `w` (`New.IsIwahoriEigen`) with
+primitive `5040`-th root of unity (`HasEnoughRootsOfUnity E' 5040`). Let `w = u.below E` be split
+(`hw`) with `μ` trivial at `w` (`hμ_loc`), and let `u` be the only place above `w` (`h_unique`),
+split (`hu`). If `f`, an element of `localFormRep (stdSpace E m) κ hw` (the forms of weight `κ`, as
+a representation of `GL` at `w`), is an Iwahori eigenvector at `w` (`New.IsIwahoriEigen`) with
 character `torusChar θ`, some form `f'` over `E'` is (a) an eigenform, (b) a weak base change of `f`
 off `w` and its conjugate, and (c) an Iwahori eigenvector at `u` with character
 `torusChar (θ i ∘ N)`, `N = localNorm E u`. -/
 lemma exists_baseChange_isIwahoriEigen
     (h_unique : ∀ u' : FinPlace E', FinPlace.below E u' = u.below E ↔ u' = u)
     (hμ_loc : ∀ x : (LocField (FinPlace.below E u))ˣ, μ (locIdele (u.below E) x) = 1)
-    [HasPrimitiveRoot5040 E'] {κ : Weight E} {f : localFormRep (stdSpace E m) κ hw}
+    [HasEnoughRootsOfUnity E' 5040] {κ : Weight E} {f : localFormRep (stdSpace E m) κ hw}
     {θ : Fin (Fintype.card m) → (LocField (u.below E))ˣ →* ℂˣ}
     (hf : IsIwahoriEigen (localFormRep (stdSpace E m) κ hw) (torusChar θ) f) :
     ∃ f' : (stdSpace E' m).forms κ.baseChange, ∃ P : FinPlace E' → ℂ[X],

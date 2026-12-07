@@ -16,6 +16,8 @@ import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.RepresentationTheory.Character.OfGL
+public import TauCeti.RepresentationTheory.Character.Twist
+import TauCeti.RepresentationTheory.Continuous.FromCharacter
 public import TauCeti.RepresentationTheory.OfGL
 import TauCeti.RepresentationTheory.Semisimple.CharacterCancellation
 import TauCeti.RepresentationTheory.Semisimple.SemiprimeSpan
@@ -72,7 +74,6 @@ For a map `ρ : G →* B` into a finite-dimensional algebra, semisimplicity is u
 subgroup as an algebra map out of a product `New.PiMatrix` of matrix algebras. Maps out of such a
 product are compared through the matrix units `New.piMatrixUnit`.
 
-* `New.exists_rep_of_trace`: a tracial form with natural values at the matrix units is a character.
 * `New.IsTraceNondeg.comp`: restriction to a normal subgroup stays semisimple (Clifford).
 -/
 
@@ -108,14 +109,18 @@ factor i and zero elsewhere; a, b default to 0. -/
 abbrev piMatrixUnit (i : Fin m) (a b : Fin (d i) := 0) : PiMatrix k d :=
   Pi.single i (Matrix.single a b 1)
 
+/-- Partition of unity in the block-matrix algebra `PiMatrix k d`, used to show that the
+images of the diagonal matrix units under a representation add up to `1`. -/
 lemma sum_piMatrixUnit : ∑ i : Fin m, ∑ a : Fin (d i), (piMatrixUnit i a a : PiMatrix k d) = 1 := by
   -- in the block `i` only the terms of index `i` are left, and they add up to the identity matrix
   funext i
   simp_all [sum_eq_single i, sum_single_one]
 
+omit [DecidableEq n] [DecidableEq N] in
 /-- If `A'` has rank at most that of `A`, then `A' = U' * A * U` for some matrices `U`, `U'`. -/
 lemma exists_mul_mul_eq_of_rank_le {A : Matrix N N k} {A' : Matrix n n k} (h : A'.rank ≤ A.rank) :
     ∃ (U : Matrix N n k) (U' : Matrix n N k), U' * A * U = A' := by
+  classical
   -- The range of `A'` embeds by some `J` in the range of `A`. A lift of `J` through `A` gives `U`,
   -- and a left inverse of `J` gives `U'`.
   let R : Submodule k (N → k) := range A.mulVecLin
@@ -177,48 +182,6 @@ lemma IsTraceNondeg.of_span_piMatrix [CharZero k]
   have idem_zero : f' (c * a) = 0 :=
     Matrix.IsIdempotentElem.eq_zero_of_trace_eq_zero (idem.map f') (trace_zero c)
   rw [← hb, map_mul, idem_zero, mul_zero]
-
-/-- Let `k` be an algebraically closed field of characteristic zero, and let `s : G →* PiMatrix k d`
-be a homomorphism into the product ∏_i M_{d_i}(k) of matrix algebras whose image spans the product.
-Let `τ` be a `k`-linear form on the product with `τ (x * y) = τ (y * x)`, taking a natural number
-value on `piMatrixUnit i` (the matrix unit E_00 in factor `i`, zero elsewhere) for each `i`, and
-with `τ 1 = card n`. Then there is a representation `r : G →* GL n k` with trace `τ ∘ s` whose trace
-form is non-degenerate on the span of the `r g`, meaning any `x` in that span with
-`tr (x * r g) = 0` for all `g` is zero. -/
-lemma exists_rep_of_trace [CharZero k]
-    {s : G →* PiMatrix k d} (h_span : span k (Set.range s) = ⊤)
-    (τ : PiMatrix k d →ₗ[k] k) (h_comm : ∀ x y : PiMatrix k d, τ (x * y) = τ (y * x))
-    (h_nat : ∀ i : Fin m, ∃ c : ℕ, τ (piMatrixUnit i) = c) (h_one : τ 1 = Fintype.card n) :
-    ∃ r : G →* GL n k, IsTraceNondeg r ∧ ∀ g : G, (r g).val.trace = τ (s g) := by
-  choose c hc using h_nat
-  -- A tracial form is a combination of the traces of the blocks, with coefficients `c i`.
-  have τ_unit (i : Fin m) (a b : Fin (d i)) :
-      τ (piMatrixUnit i a b) = if a = b then (c i : k) else 0 := by
-    have h_swap : τ (piMatrixUnit i a * piMatrixUnit i 0 b) =
-        τ (piMatrixUnit i 0 b * piMatrixUnit i a) := h_comm _ _
-    split_ifs with hab
-    · simpa [hab, hc, ← single_mul_left] using h_swap
-    · simpa [Ne.symm hab, ← single_mul_left] using h_swap
-  have τ_eq (z : PiMatrix k d) : τ z = ∑ i : Fin m, c i * (z i).trace := by
-    have τ_lsum : τ = lsum k _ k fun i : Fin m ↦ c i • traceLinearMap (Fin (d i)) k k := by
-      ext i a b
-      have trace_unit : (Matrix.single a b (1 : k)).trace = if a = b then 1 else 0 := by
-        split_ifs with hab <;> simp [hab]
-      simpa [-lsum_apply, lsum_piSingle, trace_unit] using τ_unit i a b
-    simp [τ_lsum]
-  -- Repeat the block `i` along the diagonal `c i` times; the total size is `τ 1 = card n`.
-  let ι : Type := Σ p : Σ i : Fin m, Fin (c i), Fin (d p.1)
-  let blocks : PiMatrix k d →ₐ[k] Matrix ι ι k :=
-    blockDiagonalAlgHom.comp (.pi fun p ↦ evalAlgHom k _ p.1)
-  have trace_blocks (z : PiMatrix k d) : (blocks z).trace = τ z := by
-    simp +instances [blocks, ι, trace_blockDiagonal', τ_eq, sum_sigma]
-  have h_card : card ι = card n := by
-    refine Nat.cast_injective (R := k) ?_
-    rw [← h_one, ← trace_blocks, map_one, Matrix.trace_one]
-  let φ : PiMatrix k d →ₐ[k] Matrix n n k :=
-    (reindexAlgEquiv k k (equivOfCardEq h_card)).toAlgHom.comp blocks
-  refine ⟨.toHomUnits (.comp φ s), .of_span_piMatrix φ h_span (by simp), fun g ↦ ?_⟩
-  simp [φ, -coe_reindexAlgEquiv, trace_blocks]
 
 /-! ### Intertwiners between algebra maps -/
 
@@ -288,21 +251,15 @@ def HasSemiprimeSpan : Prop := ∀ x ∈ span k (Set.range ρ), (∀ g : G, x * 
 
 /-! ### The Wedderburn decomposition and its consequences -/
 
-/-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
-let `f : H →* G` have normal range. Then `ρ ∘ f = F ∘ s`, where the image of `s` spans a product of
-matrix algebras and the algebra map `F` kills no block of that product. -/
-lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
-    (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal) :
-    ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
-      (s : H →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] B),
-      (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧
-      span k (Set.range s) = ⊤ ∧
-      ∀ g : H, F (s g) = ρ (f g) := by
-  -- The span `A` of `ρ (f H)` is an algebra stable under conjugation by `ρ G`. Its radical is zero,
-  -- so by the Wedderburn–Artin theorem it is a product of matrix algebras.
+/-- If `ρ : G →* B` has semiprime span and `f : H →* G` has normal range, then the `k`-subalgebra
+generated by `ρ ∘ f` is a semisimple ring. -/
+private lemma isSemisimpleRing_adjoin_range_comp (f : H →* G)
+    (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal)
+    (A_span : (adjoin k (range (ρ.comp f))).toSubmodule = span k (range (ρ.comp f))) :
+    IsSemisimpleRing (adjoin k (range (ρ.comp f))) := by
+  -- The span `A` of `ρ (f H)` is an Artinian algebra stable under conjugation by `ρ G`, so its
+  -- Jacobson radical vanishes.
   let A : Subalgebra k B := adjoin k (range (ρ.comp f))
-  have A_span : A.toSubmodule = span k (range (ρ.comp f)) := by
-    rw [adjoin_eq_span, MonoidHom.mclosure_range, MonoidHom.coe_mrange]
   have A_artinian : IsArtinianRing A := of_finite k A
   let conj (g : G) : B →ₐ[k] B := MulSemiringAction.toAlgHom k B (toConjAct (ρ.toHomUnits g))
   have conj_apply (g y : G) : conj g (ρ y) = ρ (g * y * g⁻¹) := by
@@ -315,20 +272,37 @@ lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
   let conjA (g : G) : A →+* A := .restrict (conj g) A A (conj_mem g)
   have conjA_surj (g : G) : RingHomSurjective (conjA g⁻¹) :=
     ⟨fun y ↦ ⟨conjA g y, Subtype.ext (show conj g⁻¹ (conj g y.val) = y.val by simp [conj])⟩⟩
-  have radical_zero : Ring.jacobson A = ⊥ := by
-    -- Otherwise the radical contains a minimal left ideal `I`, which it kills (Nakayama).
-    refine (eq_bot_or_exists_atom_le (Ring.jacobson A)).resolve_right fun ⟨I, atom, I_le⟩ ↦ ?_
-    have kills : Ring.jacobson A • I = ⊥ :=
-      atom.lt_iff.1 (FG.of_finite.jacobson_smul_lt atom.ne_bot)
-    refine atom.ne_bot (eq_bot_iff.2 fun x hx ↦ Subtype.ext ?_)
-    have x_mem : x.val ∈ span k (range ρ) :=
-      span_mono (range_comp_subset_range f ρ) (A_span.le x.property)
-    refine h_semiprime x x_mem fun g ↦ ?_
-    -- The conjugate `(ρ g)⁻¹ * x * ρ g` lies in the radical, so it kills `x`: `x * ρ g * x = 0`.
-    have conj_rad : conjA g⁻¹ x ∈ Ring.jacobson A := Ring.le_comap_jacobson (conjA g⁻¹) (I_le hx)
-    have conj_mul : conjA g⁻¹ x * x = 0 := kills.le (smul_mem_smul conj_rad hx)
-    simpa [conjA, conj, units_smul_def, mul_assoc, Subtype.ext_iff] using conj_mul
-  have A_semisimple : IsSemisimpleRing A := isSemisimpleRing_iff_jacobson.2 radical_zero
+  refine isSemisimpleRing_iff_jacobson.2 ?_
+  -- Otherwise the radical contains a minimal left ideal `I`, which it kills (Nakayama).
+  refine (eq_bot_or_exists_atom_le (Ring.jacobson A)).resolve_right fun ⟨I, atom, I_le⟩ ↦ ?_
+  have kills : Ring.jacobson A • I = ⊥ :=
+    atom.lt_iff.1 (FG.of_finite.jacobson_smul_lt atom.ne_bot)
+  refine atom.ne_bot (eq_bot_iff.2 fun x hx ↦ Subtype.ext ?_)
+  have x_mem : x.val ∈ span k (range ρ) :=
+    span_mono (range_comp_subset_range f ρ) (A_span.le x.property)
+  refine h_semiprime x x_mem fun g ↦ ?_
+  -- The conjugate `(ρ g)⁻¹ * x * ρ g` lies in the radical, so it kills `x`: `x * ρ g * x = 0`.
+  have conj_rad : conjA g⁻¹ x ∈ Ring.jacobson A := Ring.le_comap_jacobson (conjA g⁻¹) (I_le hx)
+  have conj_mul : conjA g⁻¹ x * x = 0 := kills.le (smul_mem_smul conj_rad hx)
+  simpa [conjA, conj, units_smul_def, mul_assoc, Subtype.ext_iff] using conj_mul
+
+/-- The Wedderburn–Artin theorem for the span of `ρ ∘ f`. Let `ρ : G →* B` have semiprime span and
+let `f : H →* G` have normal range. Then `ρ ∘ f = F ∘ s`, where the image of `s` spans a product of
+matrix algebras and the algebra map `F` kills no block of that product. -/
+lemma exists_wedderburn [IsAlgClosed k] (f : H →* G)
+    (h_semiprime : HasSemiprimeSpan k ρ) (h_normal : f.range.Normal) :
+    ∃ (b : ℕ) (d : Fin b → ℕ) (_ : ∀ i : Fin b, NeZero (d i))
+      (s : H →* PiMatrix k d) (F : PiMatrix k d →ₐ[k] B),
+      (∀ i : Fin b, F (piMatrixUnit i) ≠ 0) ∧
+      span k (Set.range s) = ⊤ ∧
+      ∀ g : H, F (s g) = ρ (f g) := by
+  -- The span `A` of `ρ (f H)` is a semisimple algebra, so by the Wedderburn–Artin theorem it is a
+  -- product of matrix algebras.
+  let A : Subalgebra k B := adjoin k (range (ρ.comp f))
+  have A_span : A.toSubmodule = span k (range (ρ.comp f)) := by
+    rw [adjoin_eq_span, MonoidHom.mclosure_range, MonoidHom.coe_mrange]
+  have A_semisimple : IsSemisimpleRing A :=
+    isSemisimpleRing_adjoin_range_comp ρ f h_semiprime h_normal A_span
   obtain ⟨b, d, hd, ⟨e⟩⟩ := IsSemisimpleRing.exists_algEquiv_pi_matrix_of_isAlgClosed k A
   -- the same isomorphism, for the instances of `PiMatrix k d`
   replace e : A ≃ₐ[k] PiMatrix k d := by convert! e
@@ -356,6 +330,28 @@ lemma IsTraceNondeg.hasSemiprimeSpan (h : IsTraceNondeg r) :
 
 end
 
+/-- Nondegeneracy of the matrix trace form of r is equivalent to nondegeneracy of the
+endomorphism trace form of Representation.ofGL r. -/
+lemma isTraceNondeg_iff_ofGL (r : G →* GL n k) :
+    IsTraceNondeg r ↔
+      ∀ f ∈ span k (range (Representation.ofGL r)),
+        (∀ g : G, LinearMap.trace k (n → k) (f * Representation.ofGL r g) = 0) → f = 0 := by
+  let e := Matrix.toLinAlgEquiv' (R := k) (n := n)
+  have hrg (g : G) : e (r g).val = Representation.ofGL r g := by rw [Representation.ofGL_apply]; rfl
+  have hrange : range (Representation.ofGL r) = e.toLinearMap '' range fun g : G ↦ (r g).val := by
+    rw [← Set.range_comp]; congr 1; exact funext fun g ↦ (hrg g).symm
+  refine ⟨fun hr f hf htr ↦ e.symm.injective <| (map_zero e.symm).symm ▸ hr _
+    (by
+      simpa [hrange, Set.image_image] using
+        apply_mem_span_image_of_mem_span e.symm.toLinearMap hf)
+    fun g ↦ ?_, fun hr x hx htr ↦ e.injective <| (map_zero e).symm ▸ hr _
+    (by simpa [hrange] using apply_mem_span_image_of_mem_span e.toLinearMap hx) fun g ↦ ?_⟩
+  · have hmul : e (e.symm f * (r g).val) = f * Representation.ofGL r g := by
+      rw [map_mul, e.apply_symm_apply, hrg]
+    exact (Matrix.trace_toLin'_eq _).symm.trans (hmul ▸ htr g)
+  · rw [← hrg, ← map_mul]
+    exact (Matrix.trace_toLin'_eq _).trans (htr g)
+
 /-- Over a field of characteristic zero, the trace pairing on the span of a matrix
 representation is nondegenerate exactly when the associated linear representation is semisimple. -/
 lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k) :
@@ -364,23 +360,11 @@ lemma isTraceNondeg_iff_isSemisimpleRepresentation [CharZero k] (r : G →* GL n
   let e := Matrix.toLinAlgEquiv' (R := k) (n := n)
   have ofGL_eq : Representation.ofGL r = e.toMonoidHom.comp a :=
     MonoidHom.ext fun g ↦ by rw [Representation.ofGL_apply]; rfl
-  constructor
-  · intro hr
-    rw [ofGL_eq]
-    exact a.isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_zero
-      hr.hasSemiprimeSpan e.toAlgHom
-  · intro hσ x hx htr
-    apply e.injective
-    rw [map_zero]
-    apply (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero
-    · rw [ofGL_eq]
-      change e.toLinearMap x ∈ span k (range (e.toLinearMap ∘ fun g : G ↦ (r g).val))
-      simpa only [range_comp] using apply_mem_span_image_of_mem_span e.toLinearMap hx
-    · intro g
-      rw [ofGL_eq]
-      change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
-      rw [← map_mul]
-      exact (Matrix.trace_toLin'_eq _).trans (htr g)
+  refine ⟨fun hr ↦ ?_, fun _ ↦ (isTraceNondeg_iff_ofGL r).2 fun _ hf htr ↦
+    (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hf htr⟩
+  rw [ofGL_eq]
+  exact a.isSemisimpleRepresentation_comp_of_forall_eq_zero_of_forall_mul_mul_eq_zero
+    hr.hasSemiprimeSpan e.toAlgHom
 
 variable {r : G →* GL n k} [Ring B] [Group H] [Algebra k B] [Module.Finite k B] (ρ : G →* B)
 
@@ -415,23 +399,12 @@ lemma IsTraceNondeg.continuous_of_trace [TopologicalSpace k] [IsTopologicalRing 
     [TopologicalSpace G] [IsTopologicalGroup G] (h : IsTraceNondeg r)
     (h_trace : Continuous fun g : G ↦ (r g).val.trace) :
     Continuous r := by
-  -- On the span `S` of `r G` the trace form is non-degenerate, so each matrix entry is a linear
-  -- combination of the functionals `L g : x ↦ trace (x * r g)`. These are continuous along `r`.
-  refine .of_coeHom_comp (continuous_matrix fun i j ↦ ?_)
-  let S : Submodule k (Matrix n n k) := span k (range fun g : G ↦ (r g).val)
-  let L (g : G) : S →ₗ[k] k := (traceLinearMap n k k ∘ₗ .mulRight k (r g).val).domRestrict S
-  have ker_le : ⨅ g : G, ker (L g) ≤ ker ((entryLinearMap k k i j).domRestrict S) := by
-    intro x hx
-    simp [show x.val = 0 from h x x.property (by simpa [L] using hx)]
-  have entry_mem : (entryLinearMap k k i j).domRestrict S ∈ span k (range L) :=
-    FiniteDimensional.mem_span_of_iInf_ker_le_ker ker_le
-  -- The functionals `φ` for which `g ↦ φ (r g)` is continuous form a subspace.
-  let along : (S →ₗ[k] k) →ₗ[k] G → k := .pi fun g ↦ .applyₗ ⟨r g, subset_span ⟨g, rfl⟩⟩
-  have L_cont (g : G) : Continuous (along (L g)) := by
-    -- along `r`, the functional `L g` is `x ↦ trace (r (x * g))`
-    refine (h_trace.comp (continuous_mul_const g)).congr fun x ↦ ?_
-    simp [along, L]
-  exact mem_span.1 entry_mem ((continuousSubmodule ..).comap along) (range_subset_iff.2 L_cont)
+  have hofGL : ((coeHom ((n → k) →ₗ[k] n → k)).comp
+      (Matrix.GeneralLinearGroup.toLin.toMonoidHom.comp r) : Representation k G (n → k)) =
+      Representation.ofGL r :=
+    MonoidHom.ext fun g ↦ by simp [Representation.ofGL_apply, Matrix.toLin'_apply']
+  exact r.continuous_of_continuous_trace_of_nondegenerate
+    (hofGL ▸ (isTraceNondeg_iff_ofGL r).1 h) h_trace
 
 end New
 
@@ -458,17 +431,21 @@ variable {k G m n t : Type} [Field k] [Group G] [Fintype m] [DecidableEq m] [Fin
 noncomputable abbrev New.twistByChar : G →* GL m k :=
   MonoidHom.mk' (fun g ↦ μ g • R g) (by aesop (add simp smul_mul_smul))
 
-/-- Twisting by a character `μ` keeps the trace form non-degenerate on the span of the image. -/
+/-- Applying Representation.ofGL to New.twistByChar yields Tau Ceti's
+Representation.charTwist. -/
+@[simp]
+lemma New.ofGL_twistByChar :
+    Representation.ofGL (twistByChar μ R) = Representation.charTwist μ (Representation.ofGL R) := by
+  ext g v i
+  simp [Representation.ofGL_apply, Representation.charTwist_apply, Units.smul_def]
+
+/-- Twisting by a character μ keeps the trace form non-degenerate on the span of the image. -/
 lemma New.IsTraceNondeg.twist {R : G →* GL m k} (h : IsTraceNondeg R) (μ : G →* kˣ) :
     IsTraceNondeg (twistByChar μ R) := by
-  -- Scaling each `R g` by the unit `μ g` changes neither the span nor which traces vanish.
-  intro x hx h_trace
-  have twist_apply (g : G) : (twistByChar μ R g).val = (μ g).val • (R g).val := rfl
-  have span_le_span : span k (Set.range fun g : G ↦ (twistByChar μ R g).val) ≤
-      span k (Set.range fun g : G ↦ (R g).val) :=
-    span_le.2 (Set.range_subset_iff.2 fun g ↦ smul_mem _ (μ g).val (subset_span ⟨g, rfl⟩))
-  refine h x (span_le_span hx) fun g ↦ ?_
-  simpa [twist_apply, smul_eq_zero_iff_eq] using h_trace g
+  rw [isTraceNondeg_iff_ofGL, New.ofGL_twistByChar,
+    Representation.trace_nondegenerate_charTwist_iff,
+    ← isTraceNondeg_iff_ofGL]
+  exact h
 
 /-- Cancellation of characters over a field of characteristic `0`. Let `r 0`,
 `r 1` of dimension `card n + card t` have nondegenerate trace form, and let no character `ψ 0 i`

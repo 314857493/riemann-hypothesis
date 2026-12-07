@@ -8,6 +8,7 @@ import Mathlib.RingTheory.PiTensorProduct
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Connected.Separation
 import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+import TauCeti.Algebra.BigOperators.ZPow
 public import Lib.Shimura.HeckeTower.HeckeData
 public import Lib.GaloisRep.Main.LocalConditions
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
@@ -118,6 +119,46 @@ lemma exists_ne_zero_of_irreducible_charpoly {F : Type*} [Field F] {A : Matrix n
   rcases hA.isUnit_or_isUnit h_factor with h_unit | h_unit <;>
     simp_all [← charmatrix_toSquareBlock, ← charpoly.eq_1, card_subtype, isUnit_iff_degree_eq_zero]
 
+/-- Given an integral `N × N` matrix `b`, an integral unit `k` with image `K`, an invertible matrix
+`q`, a diagonal vector `d` with `d j = 0`, `i ≠ j`, and `t` with `v (d i * t) = exp (-1)`, the
+conjugated transvection `K (1 + single i j (d i * t)) K⁻¹` lies in `1 + ϖ M_N(O_w)`, has the form
+`1 + ε Y (1 - ε)` for `ε = K * diagonal d * q`, and has trace `(k⁻¹ b k) j i * d i * t` against
+`b`. -/
+private lemma exists_localCongruence_eq_one_add_mul_and_trace_eq {N : ℕ}
+    (b : Matrix (Fin N) (Fin N) (LocInt w))
+    {K : GL (Fin N) (LocField w)} {k : GL (Fin N) (LocInt w)}
+    (hk : GeneralLinearGroup.map (LocInt w).toSubring.subtype k = K)
+    (q : GL (Fin N) (LocField w)) {d : Fin N → LocField w} {i j : Fin N} (hj : d j = 0)
+    (h_ne : i ≠ j) {t : LocField w} (h_dt_val : v (d i * t) = .exp (-1)) :
+    ∃ (m : localCongruence (Fin N) w 0) (Y : Matrix (Fin N) (Fin N) (LocField w)),
+      1 + (K.val * diagonal d * q.val) * Y * (1 - K.val * diagonal d * q.val) =
+        (m : GL (Fin N) (LocField w)).val ∧
+      (b.map Subtype.val * ((m : GL (Fin N) (LocField w)).val - 1)).trace =
+        (k⁻¹ * b * k) j i * d i * t := by
+  have h_dt_int : d i * t ∈ v.integer := by simp +decide [v.mem_integer_iff, h_dt_val]
+  have h_transv_mem : transvectionGL h_ne (d i * t) ∈ localCongruence (Fin N) w 0 := by
+    refine ⟨transvectionGL_mem_intGL h_ne h_dt_int, fun i' j' ↦ ?_⟩
+    aesop (add simp [transvection, single_apply])
+  obtain ⟨_, h_red⟩ := mem_localCongruence_zero.mp h_transv_mem
+  have h_conj : K * transvectionGL h_ne (d i * t) * K⁻¹ ∈ localCongruence (Fin N) w 0 :=
+    mem_localCongruence_zero.mpr ⟨_, reduceGL.normal_ker.conj_mem _ h_red ⟨K, k, hk⟩⟩
+  let s : Matrix (Fin N) (Fin N) (LocField w) := Matrix.single i j t
+  have hs_mul_diag : s * diagonal d = 0 := by aesop (add simp single_apply)
+  have hs_single : Matrix.single i j (d i * t) = diagonal d * s := by aesop (add simp single_apply)
+  -- With `Y = q⁻¹ * s * K⁻¹` one has `ε * Y * (1 - ε) = K * (diagonal d * s) * K⁻¹`, as
+  -- `s * diagonal d = 0`.
+  refine ⟨⟨_, h_conj⟩, q⁻¹ * s * K⁻¹, ?_, ?_⟩
+  · simp [mul_add, add_mul, mul_sub, mul_assoc, ← s.mul_assoc, -coe_units_inv, hs_mul_diag,
+      hs_single, transvection]
+  · -- At the test element `m - 1 = K * (diagonal d * s) * K⁻¹`, and the trace against `b` is
+    -- `(k⁻¹ * b * k) j i * d i * t`.
+    have h_sub : (K * transvectionGL h_ne (d i * t) * K⁻¹ : GL (Fin N) (LocField w)).val - 1 =
+        K.val * (diagonal d * (s * K⁻¹.val)) := by
+      simp [mul_add, add_mul, mul_assoc, -coe_units_inv, hs_single, transvection]
+    rw [h_sub]
+    simp [s, ← hk, ← mul_assoc, trace_mul_cycle _ s, trace_mul_single, Matrix.mul_apply,
+      ← map_inv, diagonal]
+
 /-- Let `b` be an integral `N × N` matrix whose characteristic polynomial modulo `w` is
 irreducible, and let `u` be an additive map from `E_w / ϖ² O_w` to `QZ = ℚ/ℤ` with `u a ≠ 0` for
 some `a` whose valuation `v a` is `exp (-1)`. Then for every idempotent matrix `ε ≠ 0, 1` over
@@ -158,30 +199,9 @@ lemma exists_eq_one_add_mul_mul_and_map_trace_ne_zero (N : ℕ) {a : LocField w}
   have h_ne : i ≠ j := ne_of_apply_ne d fun h ↦ hi (h.trans hj)
   have h_dt_val : v (d i * t) = .exp (-1) := by
     rwa [mul_assoc, map_mul, h_unit_val, one_mul] at ha
-  have h_dt_int : d i * t ∈ v.integer := by simp +decide [v.mem_integer_iff, h_dt_val]
-  have h_transv_mem : transvectionGL h_ne (d i * t) ∈ localCongruence (Fin N) w 0 := by
-    refine ⟨transvectionGL_mem_intGL h_ne h_dt_int, fun i' j' ↦ ?_⟩
-    aesop (add simp [transvection, single_apply])
-  obtain ⟨_, h_red⟩ := mem_localCongruence_zero.mp h_transv_mem
-  have h_conj : K * transvectionGL h_ne (d i * t) * K⁻¹ ∈ localCongruence (Fin N) w 0 :=
-    mem_localCongruence_zero.mpr ⟨_, reduceGL.normal_ker.conj_mem _ h_red ⟨K, k, hk⟩⟩
-  let s : Matrix (Fin N) (Fin N) (LocField w) := Matrix.single i j t
-  have hs_mul_diag : s * diagonal d = 0 := by aesop (add simp single_apply)
-  have hs_single : Matrix.single i j (d i * t) = diagonal d * s := by aesop (add simp single_apply)
-  -- With `Y = q⁻¹ * s * K⁻¹` one has `ε * Y * (1 - ε) = K * (diagonal d * s) * K⁻¹`, as
-  -- `s * diagonal d = 0`.
-  refine ⟨⟨_, h_conj⟩, q⁻¹ * s * K⁻¹, ?_, ?_⟩
-  · simp [mul_add, add_mul, mul_sub, mul_assoc, ← s.mul_assoc, -coe_units_inv, hs_mul_diag,
-      hs_single, transvection]
-  · -- At the test element `k - 1 = K * (diagonal d * s) * K⁻¹`, and the trace against `b` is `a`.
-    suffices h_ne_zero : u (b.map Subtype.val * (K.val * (diagonal d * (s * K⁻¹.val)))).trace ≠ 0 by
-      simpa [mul_add, add_mul, mul_assoc, -coe_units_inv, hs_mul_diag, hs_single, transvection]
-        using h_ne_zero
-    have h_trace : (b.map Subtype.val * (K.val * (diagonal d * (s * K⁻¹.val)))).trace =
-        (k⁻¹ * b * k) j i * d i * t := by
-      simp [s, ← hk, ← mul_assoc, trace_mul_cycle _ s, trace_mul_single, Matrix.mul_apply,
-        ← map_inv, diagonal]
-    rwa [h_trace]
+  obtain ⟨m, Y, hY, h_trace⟩ :=
+    exists_localCongruence_eq_one_add_mul_and_trace_eq w b hk q hj h_ne h_dt_val
+  exact ⟨m, Y, hY, by rwa [h_trace]⟩
 
 /-- For N ≥ 1 and a finite place w, some character of 1 + ϖM_N(O_w) is nontrivial on every
 unipotent radical (`New.Variety.IsCuspidalType`) and trivial on 1 + ϖ²M_N(O_w). -/
@@ -598,10 +618,8 @@ lemma New.Period.aeval_cocharacter_eq_zero {p : ℕ} [ThePrime p] {n : Type _} [
   · -- Stability: for `k ∈ V`, apply `k` to the equation of `W` at `k⁻¹ * g`.
     filter_upwards [V.mem_nhds_one] with k hk
     refine LinearMap.mem_ker.mpr (funext fun g ↦ ?_)
-    have zpow_sum (f : n → ℤ) : cyclotomicGp k ^ ∑ i, f i = ∏ i, cyclotomicGp k ^ f i := by
-      simpa [-map_prod] using map_prod (zpowersHom _ (cyclotomicGp k)) (.ofAdd ∘ f) univ
     simpa [u, mul_pow, smul_smul, smul_prod', dotProduct, _root_.zpow_mul', vecMul, smul_sum,
-      zpow_sum, mul_zpow, smul_pow, prod_smul, smul_comm k, prod_mul_distrib] using
+      ← prod_zpow_eq_zpow_sum, mul_zpow, smul_pow, prod_smul, smul_comm k, prod_mul_distrib] using
       congrArg (k • ·) (congrFun (LinearMap.mem_ker.mp ha) (⟨k, hk⟩⁻¹ * g))
   · -- For `v` of pure weight `u ν`, the equation of `W'` is that of `W` at `1`, times `T (u ν)`.
     have h_one : ∑ l, (v l : ℂ_[p]) * ∏ i, x i ^ (l : n →₀ ℕ) i = 0 := by

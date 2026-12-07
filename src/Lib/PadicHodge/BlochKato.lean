@@ -9,6 +9,7 @@ import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Algebra.Group.Units
 import TauCeti.FieldTheory.Galois.IsometricAction
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SpanningColumns
 public import TauCeti.NumberTheory.Padics.RingHoms
 public import Lib.PadicHodge.Crystalline.HodgeTateJumps
 public import Lib.ClassField.GaloisCohomology.ShapiroCorestriction
@@ -274,7 +275,7 @@ lemma IsPotentiallyCrystalline.exists_hodge_basis {ι : Type*} [Fintype ι] [Dec
     simpa [comp_def, ← IsScalarTower.algebraMap_apply] using! hv
   obtain ⟨U, hU⟩ : ∃ U : GL ι BdR, ∀ (i : ι) (g : Γ),
       coordAction ρ e g ((U : Matrix ι ι BdR).col i) = (U : Matrix ι ι BdR).col i :=
-    exists_GL_col_mem_of_span _ h_span
+    TauCeti.exists_gl_forall_col_mem_of_span h_span
   -- The filter is `⊤`: the frame is invariant under all of `Γ`.
   obtain ⟨Y, W, k, h_frame⟩ := Period.exists_isHodgeFrame Γ le_top U.isUnit
       (Filter.eventually_top.mpr fun g ↦ ext_col fun i ↦ hU i g)
@@ -476,6 +477,8 @@ lemma map_cyclotomicGp_smul [Module ℤ_[p] μ] (f : μ →+ DiscreteUnits (Padi
 variable (h : IsPotentiallyCrystalline ρ) {S : Type} [CommRing S] {V : DiscreteModule S Γ}
   {q : T →+ V} {m : ℕ}
 
+/-- Shows `p ^ m` annihilates the image of `zmodPowToUnits m`, used in
+`Period.dual_reduction_equivariant` (`CrystallineDuality.lean`) and `CupProductBound.lean`. -/
 lemma nsmul_zmodPowToUnits (x : QuotSpan ((p : ℤ_[p]) ^ m)) : p ^ m • zmodPowToUnits m x = 0 := by
   rw [← map_nsmul, Selmer.nsmul_quot_eq_zero, map_zero]
   exact dvd_rfl
@@ -697,6 +700,14 @@ lemma exists_padicInt_eq_pow_smul_of_frobEnd_eq {ι : Type} [Fintype ι] [Decida
     ← map_mul, map_pow, map_natCast]
   exact IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Bmax _
 
+variable (Γ) in
+omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
+/-- The map from functions `Γ → T` to functions `Γ → ι → Bmax` reading each value in the
+coordinates of a basis `ε` of `T`. -/
+abbrev coordIncl {ι : Type} [Fintype ι] (ε : Basis ι ℤ_[p] T) :
+    (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
+  ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
 /-- The side of the coboundaries in the rank count of `New.Period.crysCocycles.finrank_eq`. In the
 coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundary map on vectors over
@@ -704,8 +715,7 @@ coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundar
 coboundary `D y` comes from a function `Γ → T` form a module of rank `rk Z_f(T) + rk ker D`. -/
 lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : Basis ι ℤ_[p] T) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    let incl := coordIncl Γ ε
     Module.rank ℤ_[p] (incl.range.comap D) =
       Module.rank ℤ_[p] (crysCocycles ρ) + Module.rank ℤ_[p] D.ker := by
   intro D incl
@@ -889,8 +899,7 @@ lemma rank_comap_coboundary_eq_rank_comap_frob_sub_prod {ι : Type} [Fintype ι]
     (hN : ∀ (g : Γ) (y : ι → BdR), N (coordAction ρ ε g y) = toGp g • N y)
     (hP : ∀ b : ι → BdR, (∃ x : ι → BdRPlus, N ((↑) ∘ x) = b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i)) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    let incl := coordIncl Γ ε
     let P : Submodule ℤ_[p] (ι → BdR) :=
       (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
     let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
@@ -990,8 +999,7 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
     N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
   let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
     ((toAlgHom _ _ BdR).comp ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
-  let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-    ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+  let incl := coordIncl Γ ε
   let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
     (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
@@ -1094,6 +1102,54 @@ private lemma coe_pow_mul_add_eq_smul {g : Gp p} {t : ℤ_[p]} {n : ℕ} {x : Ai
     ← IsScalarTower.algebraMap_apply ℤ_[p] Ainf Bmax, map_mul, map_pow, map_natCast, h_sx]
   exact h_eq
 
+/-- If `y : Bmax` satisfies `algebraMap ℤ_[p] Bmax (c g) + y = toGp g • y` for all `g : Γ`, then
+`c s = 0` for every `s : Γ` whose image `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`). -/
+private lemma apply_eq_zero_of_add_eq_smul_bmax {c : Γ → ℤ_[p]} {y : Bmax}
+    (hy : ∀ g : Γ, algebraMap ℤ_[p] Bmax (c g) + y = toGp g • y)
+    {s : Γ} (hs : IsWeilPair (toGp s) 0) : c s = 0 := by
+  -- `φ y - y` is invariant, so `p ^ n` times it is a Witt vector `w` over the field with `p ^ f`
+  -- elements, and `w = φ x - x` has a solution `x` in `Ainf`.
+  have h_inv (g : Γ) : toGp g • (frobEnd y - y) = frobEnd y - y := by
+    simp [← hy, smul_sub, frobEnd_algebraMap_padicInt]
+  obtain ⟨f, n, w, hw⟩ := exists_witt_ratio (a := frobEnd y - y) (ne 1)
+    (nhds_one_le_map_nearOne Γ (by simp [h_inv]))
+  obtain ⟨x, hx⟩ := Ainf.exists_frobEnd_sub_xi_pow_mul_eq 0 w
+  -- `y` is invariant modulo `BdRPlus`, so `y = z + b` with `z` in `BdRPlus` and `b` algebraic.
+  obtain ⟨b, z, hz⟩ : ∃ (b : PadicAlgCl p) (z : BdRPlus), (y : BdR) = z + b := by
+    obtain ⟨b, z, hz⟩ := BdR.exists_sub_mem_of_smul_sub_mem Γ 1 (x := y) fun g ↦
+      ⟨c g, by simp [← hy, ← IsScalarTower.algebraMap_apply]⟩
+    exact ⟨b, z, eq_add_of_sub_eq (by simpa [eq_comm, Algebra.smul_def] using hz)⟩
+  -- Thus `p ^ n * y - x` is fixed by `φ` and lies in `BdRPlus`: it is a `p`-adic number `r`.
+  have h_phi : frobEnd (p ^ n * y - x : Bmax) = p ^ n * y - x := by
+    have hx' : algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x =
+        p ^ n * frobEnd y - p ^ n * y := by
+      have h1 : (frobEnd x - x : Ainf) = w := by rwa [pow_zero, one_mul] at hx
+      calc algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x
+          = algebraMap Ainf Bmax (frobEnd x - x) := (map_sub ..).symm
+        _ = algebraMap Ainf Bmax w := congrArg (algebraMap Ainf Bmax) h1
+        _ = p ^ n * (frobEnd y - y) := by rw [← mul_one (algebraMap Ainf Bmax w), ← hw]
+        _ = p ^ n * frobEnd y - p ^ n * y := mul_sub ..
+    have h_fx : frobEnd (x : Bmax) = algebraMap Ainf Bmax (frobEnd x) :=
+      frobEnd_algebraMap x
+    rw [map_sub, map_mul, map_pow, map_natCast, h_fx, sub_eq_sub_iff_sub_eq_sub]
+    exact hx'.symm
+  obtain ⟨r, hr⟩ : ∃ r : ℚ_[p], (r : Bmax) = p ^ n * y - x :=
+    exists_padic_eq_of_frobEnd_fixed h_phi (x := p ^ n * (z + b) - x) <| by
+      change algebraMap Bmax BdR (p ^ n * y - algebraMap Ainf Bmax x) =
+        algebraMap BdRPlus BdR (p ^ n * (z + algebraMap (PadicAlgCl p) BdRPlus b) -
+          algebraMap Ainf BdRPlus x)
+      rw [map_sub, map_mul, map_pow, map_natCast, map_sub, map_mul, map_pow, map_natCast,
+        _root_.map_add, ← IsScalarTower.algebraMap_apply Ainf Bmax BdR,
+        ← IsScalarTower.algebraMap_apply Ainf BdRPlus BdR,
+        ← IsScalarTower.algebraMap_apply (PadicAlgCl p) BdRPlus BdR]
+      exact congrArg (fun t : BdR ↦ (p : BdR) ^ n * t - algebraMap Ainf BdR x) hz
+  -- As `toGp s` fixes `r`, it moves `x` by `p ^ n * c s`, in `Bmax` and so in `Ainf`.
+  have h_move : ↑(p ^ n * c s) + x = toGp s • x := coe_pow_mul_add_eq_smul hr (hy s)
+  -- Inertia acts trivially after reduction to the Witt vectors of the residue field.
+  have h_residue : toWittResidue (↑(p ^ n * c s) + x) = toWittResidue x :=
+    (congrArg _ h_move).trans (toWittResidue_smul_of_isFrob hs x)
+  simpa [-map_mul, ne] using h_residue
+
 /-- Let Γ act on T, finite free over ℤ_p, through χ^(−a) with a ≥ 0, where χ is the cyclotomic
 character of Γ. A crystalline cocycle vanishes at every s with ρ(s) = 1, provided that, when a = 0,
 j(s) = `toGp s` lies in inertia (`IsWeilPair (toGp s) 0`).
@@ -1113,48 +1169,7 @@ lemma crysCocycles.apply_eq_zero_of_cyclotomicGp {a : ℕ}
       simpa [reindex_equiv (TensorProduct.rid ..).symm, tensorAction, crysCocycles,
         ← (TensorProduct.rid ..).apply_eq_iff_eq, Algebra.smul_def, eq_sub_iff_add_eq] using
         comp_mem hc (σ := .trivial ℤ_[p] ..) l h_l_equivariant
-    -- `φ y - y` is invariant, so `p ^ n` times it is a Witt vector `w` over the field with `p ^ f`
-    -- elements, and `w = φ x - x` has a solution `x` in `Ainf`.
-    have h_inv (g : Γ) : toGp g • (frobEnd y - y) = frobEnd y - y := by
-      simp [← hy, smul_sub, frobEnd_algebraMap_padicInt]
-    obtain ⟨f, n, w, hw⟩ := exists_witt_ratio (a := frobEnd y - y) (ne 1)
-      (nhds_one_le_map_nearOne Γ (by simp [h_inv]))
-    obtain ⟨x, hx⟩ := Ainf.exists_frobEnd_sub_xi_pow_mul_eq 0 w
-    -- `y` is invariant modulo `BdRPlus`, so `y = z + b` with `z` in `BdRPlus` and `b` algebraic.
-    obtain ⟨b, z, hz⟩ : ∃ (b : PadicAlgCl p) (z : BdRPlus), (y : BdR) = z + b := by
-      obtain ⟨b, z, hz⟩ := BdR.exists_sub_mem_of_smul_sub_mem Γ 1 (x := y) fun g ↦
-        ⟨l (c g), by simp [← hy, ← IsScalarTower.algebraMap_apply]⟩
-      exact ⟨b, z, eq_add_of_sub_eq (by simpa [eq_comm, Algebra.smul_def] using hz)⟩
-    -- Thus `p ^ n * y - x` is fixed by `φ` and lies in `BdRPlus`: it is a `p`-adic number `r`.
-    have h_phi : frobEnd (p ^ n * y - x : Bmax) = p ^ n * y - x := by
-      have hx' : algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x =
-          p ^ n * frobEnd y - p ^ n * y := by
-        have h1 : (frobEnd x - x : Ainf) = w := by rwa [pow_zero, one_mul] at hx
-        calc algebraMap Ainf Bmax (frobEnd x) - algebraMap Ainf Bmax x
-            = algebraMap Ainf Bmax (frobEnd x - x) := (map_sub ..).symm
-          _ = algebraMap Ainf Bmax w := congrArg (algebraMap Ainf Bmax) h1
-          _ = p ^ n * (frobEnd y - y) := by rw [← mul_one (algebraMap Ainf Bmax w), ← hw]
-          _ = p ^ n * frobEnd y - p ^ n * y := mul_sub ..
-      have h_fx : frobEnd (x : Bmax) = algebraMap Ainf Bmax (frobEnd x) :=
-        frobEnd_algebraMap x
-      rw [map_sub, map_mul, map_pow, map_natCast, h_fx, sub_eq_sub_iff_sub_eq_sub]
-      exact hx'.symm
-    obtain ⟨r, hr⟩ : ∃ r : ℚ_[p], (r : Bmax) = p ^ n * y - x :=
-      exists_padic_eq_of_frobEnd_fixed h_phi (x := p ^ n * (z + b) - x) <| by
-        change algebraMap Bmax BdR (p ^ n * y - algebraMap Ainf Bmax x) =
-          algebraMap BdRPlus BdR (p ^ n * (z + algebraMap (PadicAlgCl p) BdRPlus b) -
-            algebraMap Ainf BdRPlus x)
-        rw [map_sub, map_mul, map_pow, map_natCast, map_sub, map_mul, map_pow, map_natCast,
-          _root_.map_add, ← IsScalarTower.algebraMap_apply Ainf Bmax BdR,
-          ← IsScalarTower.algebraMap_apply Ainf BdRPlus BdR,
-          ← IsScalarTower.algebraMap_apply (PadicAlgCl p) BdRPlus BdR]
-        exact congrArg (fun t : BdR ↦ (p : BdR) ^ n * t - algebraMap Ainf BdR x) hz
-    -- As `toGp s` fixes `r`, it moves `x` by `p ^ n * l (c s)`, in `Bmax` and so in `Ainf`.
-    have h_move : ↑(p ^ n * l (c s)) + x = toGp s • x := coe_pow_mul_add_eq_smul hr (hy s)
-    -- Inertia acts trivially after reduction to the Witt vectors of the residue field.
-    have h_residue : toWittResidue (↑(p ^ n * l (c s)) + x) = toWittResidue x :=
-      (congrArg _ h_move).trans (toWittResidue_smul_of_isFrob (hs_mem_inertia rfl) x)
-    simpa [-map_mul, ne] using h_residue
+    exact apply_eq_zero_of_add_eq_smul_bmax hy (hs_mem_inertia rfl)
   · -- Every jump equals `a + 1 > 0`, so some `t • c` is a coboundary, which vanishes at `s`.
     have h_pos : ∀ u : ℤ, jump (overZp ρ) (ofId ℤ_[p] ℂ_[p]) u ≠ 0 → 0 < u := by
       simp [mem_replicate, hasJumps_of_cyclotomicGp_zpow (ρ := overZp ρ) _ h_twist _]

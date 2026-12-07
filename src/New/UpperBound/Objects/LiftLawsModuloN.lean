@@ -553,6 +553,8 @@ lemma commute_upOperator {T : Module.End ℂ π}
     (hT : ∀ g : GL (n ⊕ Unit) (LocProd P), Commute T (π.ρ g)) : Commute T (upOperator π) :=
   (hT _).mul_right (Commute.sum_right _ _ _ fun _ _ ↦ (hT _).smul_right _)
 
+/-- Centrality of integral unit scalars with `upOperator π` (via `commute_upOperator`),
+used in `upOperator_mem_ramified` to show `Up` preserves ramified vectors. -/
 lemma scalar_commute_upOperator (x : (O (F := LocProd P))ˣ) :
     Commute (π.ρ (inclGL (scalar (n ⊕ Unit) x))) (upOperator π) :=
   commute_upOperator fun g ↦ by
@@ -603,10 +605,15 @@ lemma exists_GL_smul_lastBasisVector {y : n ⊕ Unit → P → ZMod N}
 
 namespace LiftLaw
 
+section
+
+variable (H : LiftLaw π π' L γ)
+include H
+
 /-- Let the lift `L Ψ : π → π'`, linear in its datum `Ψ`, obey the lift law. Then the lift by any
 function `f` of matrices modulo `N`, extended by zero off the integral matrices (`liftFn f`),
 preserves ramified vectors, because scalars pass through it. -/
-lemma mem_ramified (H : LiftLaw π π' L γ) (f : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ℂ)
+lemma mem_ramified (f : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ℂ)
     (hφ : φ ∈ ramified π) : L (liftFn f) φ ∈ ramified π' := by
   refine map_mem_ramified _ (fun x ψ ↦ ?_) hφ
   rw [← H.integral_equivariant (scalar (n ⊕ Unit) x)⁻¹ (scalar (n' ⊕ Unit) x) f
@@ -623,7 +630,7 @@ lemma mem_ramified (H : LiftLaw π π' L γ) (f : Matrix (n' ⊕ Unit) (n ⊕ Un
 Then the lift by `f`, extended by zero off the integral matrices (`liftFn f`), annihilates ramified
 vectors: such a vector is `ψ - x ψ` for an integral unit scalar `x` that is `1` modulo `N` away from
 `w`. -/
-lemma apply_liftFn_eq_zero_of_smul_invariant (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π) (w : P)
+lemma apply_liftFn_eq_zero_of_smul_invariant (hφ : φ ∈ ramified π) (w : P)
     {f : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ℂ}
     (hf : ∀ c : P → ZMod N, IsUnit c → (∀ w' : P, w' ≠ w → c w' = 1) →
       ∀ T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N), f (c • T) = f T) :
@@ -642,7 +649,7 @@ scalar `x` that is `1` modulo `N` away from `w`. Let `r` map matrices modulo `N`
 `N` and commute with scalars, and let the vector `y` vanish at some place `w`. Then `φ` is
 annihilated by the lift whose datum is the indicator of the integral matrices with reduction `T`
 satisfying `r T = y`. -/
-lemma apply_liftFn_indicator_eq_zero (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π) {ι : Type}
+lemma apply_liftFn_indicator_eq_zero (hφ : φ ∈ ramified π) {ι : Type}
     [DecidableEq (ι → P → ZMod N)] (r : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ι → P → ZMod N)
     (hr : ∀ (c : P → ZMod N) (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N)), r (c • T) = c • r T)
     {y : ι → P → ZMod N} {w : P} (hy : ∀ a : ι, y a w = 0) :
@@ -660,7 +667,7 @@ an integral invertible matrix at `P`, and let `lastColDatum y` be the indicator 
 matrices with last column `y` modulo `N`. For every vector `φ` of `π`, the action of `inclGL k` on
 `π'` takes the lift of `φ` by `lastColDatum y` to the lift of `φ` by
 `lastColDatum (reductionGL k • y)`. -/
-lemma inclGL_lastColDatum (H : LiftLaw π π' L γ) (k : GL (n' ⊕ Unit) (O (F := LocProd P)))
+lemma inclGL_lastColDatum (k : GL (n' ⊕ Unit) (O (F := LocProd P)))
     (y : n' ⊕ Unit → P → ZMod N) :
     π'.ρ (inclGL k) (L (lastColDatum y) φ) = L (lastColDatum (reductionGL k • y)) φ := by
   -- The last column of `k T` is `k y` exactly if that of `T` is `y`.
@@ -671,7 +678,10 @@ lemma inclGL_lastColDatum (H : LiftLaw π π' L γ) (k : GL (n' ⊕ Unit) (O (F 
   refine .trans ?_ (H.integral_equivariant 1 k _ φ)
   simp only [lastColDatum, map_one, Units.val_one, Matrix.mul_one, h_col, one_apply_eq_self]
 
-variable [WeilData E]
+end
+
+variable [WeilData E] (H : LiftLaw π π' L γ)
+include H
 
 /-- Let the lift `L Ψ : π → π'` be linear in its datum `Ψ` and obey the lift law `H`; in particular
 integral invertible matrices move freely between the datum and the two representations. Let `k` be
@@ -679,7 +689,7 @@ an integral invertible matrix at `P`, with reduction `reductionGL k` modulo `N` 
 among all invertible matrices. Let `charDatum y` be `ψ_N` of the last row paired with `y` modulo `N`
 on integral matrices and zero elsewhere. For every vector `φ` of `π`, the lift of `π.ρ (inclGL k) φ`
 by `charDatum (reductionGL k • y)` is the lift of `φ` by `charDatum y`. -/
-lemma charDatum_inclGL (H : LiftLaw π π' L γ) (k : GL (n ⊕ Unit) (O (F := LocProd P)))
+lemma charDatum_inclGL (k : GL (n ⊕ Unit) (O (F := LocProd P)))
     (y : n ⊕ Unit → P → ZMod N) :
     L (charDatum (reductionGL k • y)) (π.ρ (inclGL k) φ) = L (charDatum y) φ := by
   have h_pair (T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N)) :
@@ -694,7 +704,7 @@ integral invertible matrices move freely between the datum and the two represent
 ramified: at each place `w` of `P` it is `ψ - x ψ` for an integral unit scalar `x` that is `1`
 modulo `N` away from `w`. Then the lift of `φ` does not change if `mirrorDatum` is restricted to the
 matrices whose corner entry is a unit modulo `N`. -/
-lemma mirrorDatum_eq_unitCorner (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π) :
+lemma mirrorDatum_eq_unitCorner (hφ : φ ∈ ramified π) :
     L mirrorDatum φ = L (liftFn fun T : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) ↦
       if IsUnit (T (.inr ()) (.inr ())) then psiN (T (.inr ()) (.inr ())) else 0) φ := by
   -- The datum is `ψ_N` of the corner entry `t`; sort both sides by `t`.
@@ -714,7 +724,7 @@ open scoped Classical in
 /-- On a ramified vector, group the mirror lift by the values of a row or column of the reduced
 matrix whose last coordinate is the corner entry. Only values with unit last coordinate
 contribute, with coefficient `psiN` of that coordinate. -/
-lemma mirrorDatum_eq_sum_unitFibers (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π)
+lemma mirrorDatum_eq_sum_unitFibers (hφ : φ ∈ ramified π)
     {ι : Type} [Fintype ι] [DecidableEq ι]
     (r : Matrix (n' ⊕ Unit) (n ⊕ Unit) (P → ZMod N) → ι ⊕ Unit → P → ZMod N)
     (h_corner : ∀ T, r T (.inr ()) = T (.inr ()) (.inr ())) :
@@ -730,7 +740,7 @@ datum `Ψ` and obey the lift law; in particular integral invertible matrices mov
 datum and the two representations. Let `φ` be ramified: at each place `w` of `P` it is `ψ - x ψ` for
 an integral unit scalar `x` that is `1` modulo `N` away from `w`. Then the mirror lift of `φ`, moved
 by `D = diagNInv = diag (1, …, 1, N⁻¹)`, is `Up` of the direct lift of `φ`. -/
-lemma mirror_eq_upOperator_direct (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π) :
+lemma mirror_eq_upOperator_direct (hφ : φ ∈ ramified π) :
     π'.ρ (diagNInv (P := P) (N := N)) (L mirrorDatum φ) = upOperator π' (L directDatum φ) := by
   classical
   -- Sort by the last column `y`; its term is the translate of the direct lift by `lastRowColGL y`.
@@ -750,7 +760,7 @@ from `π'` to `π` at the cost `γ`, turning `lastRowDatum` into `directDatum`. 
 each place `w` of `P` it is `ψ - x ψ` for an integral unit scalar `x` that is `1` modulo `N` away
 from `w`. Then the lift of `φ` by `mirrorDatum`, moved by `D`, is `γ` times the direct lift
 `L directDatum` of `Up φ`. -/
-lemma mirror_eq_direct_upOperator (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π) :
+lemma mirror_eq_direct_upOperator (hφ : φ ∈ ramified π) :
     π'.ρ (diagNInv (P := P) (N := N)) (L mirrorDatum φ) = γ • L directDatum (upOperator π φ) := by
   classical
   -- Sort by the last row `y`; its term is the lift by `lastRowDatum` after `lastRowColGL y`.
@@ -774,7 +784,7 @@ lemma mirror_eq_direct_upOperator (H : LiftLaw π π' L γ) (hφ : φ ∈ ramifi
 `1` modulo `N` away from `w`. Then `Up` (`upOperator`) moves through the lift by `directDatum`, the
 indicator of the integral matrices whose last column is the last basis vector modulo `N`, at the
 cost of the factor `γ`. -/
-lemma upOperator_direct (H : LiftLaw π π' L γ) (hφ : φ ∈ ramified π) :
+lemma upOperator_direct (hφ : φ ∈ ramified π) :
     upOperator π' (L directDatum φ) = γ • L directDatum (upOperator π φ) :=
   (H.mirror_eq_upOperator_direct hφ).symm.trans (H.mirror_eq_direct_upOperator hφ)
 
@@ -785,7 +795,7 @@ representations. Let `φ` be ramified: at each place `w` of `P` it is `ψ - x ψ
 scalar `x` that is `1` modulo `N` away from `w`. Then the sum over `y` of
 `L' (charDatum y) (L (lastColDatum y) φ)` equals the number of primitive vectors times
 `L' mirrorDatum (L directDatum φ)`. -/
-lemma sum_charDatum_lastColDatum (H : LiftLaw π π' L γ) [DecidableEq n'']
+lemma sum_charDatum_lastColDatum [DecidableEq n'']
     {π'' : Rep ℂ (GL (n'' ⊕ Unit) (LocProd P))}
     {L' : (Matrix (n'' ⊕ Unit) (n' ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π' →ₗ[ℂ] π''} {γ' : ℂ}
     (H' : LiftLaw π' π'' L' γ') (hφ : φ ∈ ramified π) :
@@ -816,7 +826,7 @@ it is `ψ - x ψ` for an integral unit scalar `x` that is `1` modulo `N` away fr
 double lift of `φ` by `∑ y, lastColDatum y ⊗ charDatum y`, moved by `D`, is a scalar times the two
 direct lifts of `Up φ` (`upOperator`). The scalar is `γ' γ` times the number of primitive
 vectors. -/
-lemma glued_eq_direct_direct_upOperator (H : LiftLaw π π' L γ) [DecidableEq n'']
+lemma glued_eq_direct_direct_upOperator [DecidableEq n'']
     {π'' : Rep ℂ (GL (n'' ⊕ Unit) (LocProd P))}
     {L' : (Matrix (n'' ⊕ Unit) (n' ⊕ Unit) (LocProd P) → ℂ) →ₗ[ℂ] π' →ₗ[ℂ] π''} {γ' : ℂ}
     (H' : LiftLaw π' π'' L' γ') (hφ : φ ∈ ramified π) :

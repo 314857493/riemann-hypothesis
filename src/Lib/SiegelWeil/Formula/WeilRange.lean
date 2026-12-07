@@ -138,16 +138,29 @@ lemma exists_compact_parabolic_normal_form :
     simp [hδ, ← (adeleMatrix _).mul_assoc, Matrix.mul_assoc, actsOnFrame_levi,
       actsOnFrame_radicalElement]
 
+/-- The basis dual to `Y` for `S.J` projected off the column set `I`. -/
+private noncomputable abbrev projectedDual (S : Space E n s) (Y : GL n E) (I : Finset n) :
+    Matrix n n E :=
+  (formDual S.isUnit_J.unit Y).val * projectionOff E I
+
+/-- The Gram matrix of `projectedDual S Y I` for the hermitian form `S.J`. -/
+private noncomputable abbrev projectedGram (S : Space E n s) (Y : GL n E) (I : Finset n) :
+    Matrix n n E :=
+  (projectedDual S Y I)ᴴ * S.J * projectedDual S Y I
+
+/-- An `n × p` matrix `R` whose projection off `I` is left invertible and which is isotropic for
+the hermitian matrix `A`. -/
+private abbrev IsProjectedFrame (I : Finset n) (A : Matrix n n E) (R : Matrix n p E) : Prop :=
+  HasLeftInv (projectionOff E I * R) ∧ Rᴴ * A * R = 0
+
 include P in
 /-- Let the columns of the rational basis `Y` indexed by `I` span an isotropic subspace for `S.J`,
 let `W` be the basis dual to `Y` for `S.J` (`formDual`) and `D = projectionOff E I`. Then some
-`n × p` matrix `R` has `D R` left invertible and is isotropic for the Gram matrix of `W D`:
-`Rᴴ (W D)ᴴ J (W D) R = 0`. -/
+`n × p` matrix `R` satisfies `IsProjectedFrame I (projectedGram S Y I) R`, i.e. `D R` is left
+invertible and `R` is isotropic for the Gram matrix of `W D`. -/
 private lemma exists_hasLeftInv_projectionOff_mul_isotropic {Y : GL n E} {I : Finset n}
     (h_isotropic : ∀ i ∈ I, ∀ j ∈ I, (Y.valᴴ * S.isUnit_J.unit.val * Y.val) i j = 0) :
-    ∃ R : Matrix n p E, HasLeftInv (projectionOff E I * R) ∧
-      Rᴴ * (((formDual S.isUnit_J.unit Y).val * projectionOff E I)ᴴ * S.J *
-        ((formDual S.isUnit_J.unit Y).val * projectionOff E I)) * R = 0 := by
+    ∃ R : Matrix n p E, IsProjectedFrame I (projectedGram S Y I) R := by
   let W : GL n E := formDual S.isUnit_J.unit Y
   let D : Matrix n n E := projectionOff E I
   -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so are orthogonal to a Lagrangian
@@ -187,10 +200,10 @@ lemma exists_siegel_set :
   obtain ⟨F, C, Cf, hF, hC, -, mahler⟩ :=
     exists_isBoundedDualBasis ((toFinite {stdForm E s}).preimage
       Units.val_injective.injOn).isCompact
-  -- For each `I` and `A`, fix once and for all an `R` with `projectionOff E I * R` left invertible
-  -- and `Rᴴ A R = 0`, if there is one (`hr` has its existence as a hypothesis).
+  -- For each `I` and `A`, fix once and for all an `R` satisfying `IsProjectedFrame I A R`, if
+  -- there is one (`hr` has its existence as a hypothesis).
   choose! r hr using fun (I : Finset n) (A : Matrix n n E)
-    (h : ∃ R : Matrix n p E, HasLeftInv (projectionOff E I * R) ∧ Rᴴ * A * R = 0) ↦ h
+    (h : ∃ R : Matrix n p E, IsProjectedFrame I A R) ↦ h
   let entries (i : p) : Set (𝔸 E) := ⋃ G ∈ F, ⋃ (I : Finset n), ⋃ (j : p),
     (fun q : (Matrix p p (𝔸 E) × _) × Matrix n n (𝔸 E) ↦
       (P.kCoord * q.1.2.adeleMatrix * q.2 * (r I G).map toAdele) i j) '' (Ω ×ˢ C)
@@ -203,23 +216,23 @@ lemma exists_siegel_set :
     fun g ↦ ?_⟩
   obtain ⟨Y, I, hY⟩ := mahler S.isUnit_J.unit _ (S.move g).gram_point
   let W : GL n E := formDual S.isUnit_J.unit Y
-  let D : Matrix n n E := projectionOff E I
-  have mem_F : (W.val * D)ᴴ * S.J * (W.val * D) ∈ F := hY.gram_mem
-  have mem_C : (S.move g).x⁻¹.val * (W.val * D).map toAdele ∈ C := hY.frame_mem
+  have mem_F : projectedGram S Y I ∈ F := hY.gram_mem
+  have mem_C : (S.move g).x⁻¹.val * (projectedDual S Y I).map toAdele ∈ C := hY.frame_mem
   -- The columns `Y i` with `i ∈ I` span an isotropic subspace, so `W⁻¹ γ k` has the property asked
   -- of `r` for a rational isometry `γ` (`exists_hasLeftInv_projectionOff_mul_isotropic`); hence so
   -- does the value `R` of `r`, and by Witt's theorem `W D R = a k` for a rational isometry `a`.
   obtain ⟨⟨L, hL⟩, R_iso⟩ :=
     hr I _ (exists_hasLeftInv_projectionOff_mul_isotropic P hY.isotropic)
-  let R : Matrix n p E := r I ((W.val * D)ᴴ * S.J * (W.val * D))
-  have frame_left_inv : L * W.val⁻¹ * (W.val * D * R) = 1 := by
-    simpa [R, D, Matrix.mul_assoc] using hL
-  have frame_gram : P.kᴴ * S.J * P.k = (W.val * D * R)ᴴ * S.J * (W.val * D * R) :=
+  let R : Matrix n p E := r I (projectedGram S Y I)
+  have frame_left_inv : L * W.val⁻¹ * (projectedDual S Y I * R) = 1 := by
+    simpa [R, W, Matrix.mul_assoc] using hL
+  have frame_gram :
+      P.kᴴ * S.J * P.k = (projectedDual S Y I * R)ᴴ * S.J * (projectedDual S Y I * R) :=
     P.gram_kk.trans ((gram_mul ..).trans R_iso).symm
   obtain ⟨a, ha⟩ := S.witt ⟨_, P.gram_lk⟩ ⟨L * W.val⁻¹, frame_left_inv⟩ frame_gram
   obtain ⟨δ, x, y, ν, hκ, hy⟩ := normal g a
   -- In standard coordinates `δ⁻¹` carries the frame `W D R = a k` to `k y`.
-  have h_act : (S.ratEmbed δ)⁻¹.adeleMatrix * (S.x⁻¹.val * (W.val * D * R).map toAdele) =
+  have h_act : (S.ratEmbed δ)⁻¹.adeleMatrix * (S.x⁻¹.val * (projectedDual S Y I * R).map toAdele) =
       P.kAdelic * y.val.map toAdele := by
     simpa [← ha, kAdelic, adeleMatrix_ratEmbed, Matrix.map_mul, map_inv, Matrix.mul_assoc] using hy
   -- The entries `2 ^ x i * y i j` lie in the compact set that defines `c i`, and row `i` of `y` is

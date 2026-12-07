@@ -288,6 +288,40 @@ lemma exists_valuationVia_eq_zpow (x : k) (hx : x ≠ 0) :
     (valuationSubring.integers _).valuation_unit u
   exact ⟨a, by simp [Units.smul_def, Algebra.smul_def, valuationVia, hu]⟩
 
+omit L h in
+/-- Given a multiplicative map `v : G → Γ₀` from an additive commutative monoid into a linearly
+ordered commutative group with zero and a base `0 < t ≠ 1` such that every `v x` has a positive
+power equal to an integer power of `t`, there is an additive homomorphism `f : G →+ ℚ` satisfying
+`v x ^ n = t ^ a ↔ n * f x = a` for all `x : G`, `n : ℕ`, and `a : ℤ`. -/
+private lemma exists_addMonoidHom_of_pow_eq_zpow {G Γ₀ : Type*} [AddCommMonoid G]
+    [LinearOrderedCommGroupWithZero Γ₀]
+    (v : G → Γ₀) (hv_mul : ∀ x y : G, v (x + y) = v x * v y)
+    {t : Γ₀} (ht_pos : 0 < t) (ht_ne : t ≠ 1)
+    (h_pow : ∀ x : G, ∃ (m : ℕ) (b : ℤ), m ≠ 0 ∧ v x ^ m = t ^ b) :
+    ∃ f : G →+ ℚ, ∀ (x : G) (n : ℕ) (a : ℤ), v x ^ n = t ^ a ↔ n * f x = a := by
+  choose m b hm hb using h_pow
+  have hm_ne (x : G) : (m x : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (hm x)
+  -- In both steps clear denominators and use that `a ↦ t ^ a` is injective, as `0 < t ≠ 1`.
+  have h_inj : Function.Injective fun a : ℤ ↦ t ^ a := zpow_right_injective₀ ht_pos ht_ne
+  have h_add (x y : G) : (b (x + y) / m (x + y) : ℚ) = b x / m x + b y / m y := by
+    suffices h_int : b (x + y) * m x * m y = m (x + y) * (m y * b x + m x * b y) by
+      have h_int_ℚ : (b (x + y) : ℚ) * m x * m y = m (x + y) * (m y * b x + m x * b y) := by
+        exact_mod_cast h_int
+      field_simp [hm_ne]
+      linear_combination h_int_ℚ
+    -- both sides give `v (x + y) ^ (m (x + y) * m x * m y)`
+    apply h_inj
+    change t ^ (b (x + y) * m x * m y) = t ^ (m (x + y) * (m y * b x + m x * b y) : ℤ)
+    simp [zpow_add₀ ht_pos.ne', zpow_mul, ← hb, hv_mul, mul_comm, pow_right_comm, ← mul_pow]
+  let f : G →+ ℚ := .mk' (fun x ↦ b x / m x) h_add
+  refine ⟨f, fun x n a ↦ ?_⟩
+  have h_iff_ℚ : (n : ℚ) * f x = a ↔ n * b x = m x * a := by
+    rw [show f x = b x / m x from rfl, ← mul_div_assoc, div_eq_iff (hm_ne x), mul_comm (a : ℚ)]
+    exact_mod_cast Iff.rfl
+  rw [h_iff_ℚ, ← h_inj.eq_iff, ← pow_left_inj₀ zero_le zero_le (hm x), pow_right_comm, hb x]
+  -- both sides now compare powers of `t`
+  simp [zpow_mul, mul_comm]
+
 /-- Let `Γ` be the Galois group of `Ω / k`, where `Ω` is algebraically closed of characteristic 0,
 `Γ` stabilises the valuation subring `A`, and `A ∩ k` is a discrete valuation ring with finite
 residue field (`IsLocalGalois`). If `k` has a uniformiser `π`, then there is an additive map `f`
@@ -300,44 +334,21 @@ lemma exists_addMonoidHom_valuation_pow_eq_iff :
       ∀ (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ),
         A.valuation x.toMul ^ n = valuationVia k A p ^ a ↔ n * f x = a := by
   -- The product of the `m x` conjugates of `x` has the valuation of `x ^ m x`, and that of some
-  -- `π ^ b x`; put `f x = b x / m x`.
-  let m (x : DiscreteUnits Ω) : ℕ := (stabilizer Γ (x.toMul : Ω)).index
-  have hm (x : DiscreteUnits Ω) : m x ≠ 0 :=
-    index_ne_zero_iff_finite.mpr (quotient_finite_of_isOpen _ (L.isOpen_stabilizer _))
-  have hm_ne (x : DiscreteUnits Ω) : (m x : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (hm x)
-  have h_norm (x : DiscreteUnits Ω) :
-      ∃ b : ℤ, A.valuation x.toMul ^ m x = valuationVia k A π ^ b := by
+  -- `π ^ b`; `exists_addMonoidHom_of_pow_eq_zpow` then builds `f x = b / m x`.
+  have h_pow (x : DiscreteUnits Ω) :
+      ∃ (m : ℕ) (b : ℤ), m ≠ 0 ∧ A.valuation x.toMul ^ m = valuationVia k A π ^ b := by
+    let m : ℕ := (stabilizer Γ (x.toMul : Ω)).index
+    have hm : m ≠ 0 :=
+      index_ne_zero_iff_finite.mpr (quotient_finite_of_isOpen _ (L.isOpen_stabilizer _))
     obtain ⟨c, hc⟩ := exists_val_eq_pow_index L.mem_decompGroup (x.toMul : Ω)
     have hc_ne : c ≠ 0 := by
       rintro rfl
       simpa [valuationVia] using hc.ge
-    rw [← hc]
-    exact h.exists_valuationVia_eq_zpow L c hc_ne
-  choose b hb using h_norm
-  -- In both steps clear denominators and use that `a ↦ v(π) ^ a` is injective, as `0 < v(π) < 1`.
-  have hπ_pos : 0 < valuationVia k A π := by simp [pos_iff]
-  have h_inj : Function.Injective fun a : ℤ ↦ valuationVia k A π ^ a :=
-    zpow_right_injective₀ hπ_pos h.valuationVia_lt_one.ne
-  have h_add (x y : DiscreteUnits Ω) : (b (x + y) / m (x + y) : ℚ) = b x / m x + b y / m y := by
-    suffices h_int : b (x + y) * m x * m y = m (x + y) * (m y * b x + m x * b y) by
-      have h_int_ℚ : (b (x + y) : ℚ) * m x * m y = m (x + y) * (m y * b x + m x * b y) := by
-        exact_mod_cast h_int
-      field_simp [hm_ne]
-      linear_combination h_int_ℚ
-    -- both sides give the valuation of `(x y) ^ (m (x + y) * m x * m y)`
-    apply h_inj
-    change valuationVia k A π ^ (b (x + y) * m x * m y) =
-      valuationVia k A π ^ (m (x + y) * (m y * b x + m x * b y) : ℤ)
-    simp [zpow_add₀ hπ_pos.ne', zpow_mul, ← hb, mul_comm, pow_right_comm, ← mul_pow]
-  let f : DiscreteUnits Ω →+ ℚ := .mk' (fun x ↦ b x / m x) h_add
-  have hf (x : DiscreteUnits Ω) (n : ℕ) (a : ℤ) :
-      A.valuation x.toMul ^ n = valuationVia k A π ^ a ↔ n * f x = a := by
-    have h_iff_ℚ : (n : ℚ) * f x = a ↔ n * b x = m x * a := by
-      rw [show f x = b x / m x from rfl, ← mul_div_assoc, div_eq_iff (hm_ne x), mul_comm (a : ℚ)]
-      exact_mod_cast Iff.rfl
-    rw [h_iff_ℚ, ← h_inj.eq_iff, ← pow_left_inj₀ zero_le zero_le (hm x), pow_right_comm, hb x]
-    -- both sides now compare powers of `v(π)`
-    simp [zpow_mul, mul_comm]
+    obtain ⟨b, hb⟩ := h.exists_valuationVia_eq_zpow L c hc_ne
+    exact ⟨m, b, hm, hc.symm.trans hb⟩
+  obtain ⟨f, hf⟩ := exists_addMonoidHom_of_pow_eq_zpow
+    (fun x : DiscreteUnits Ω ↦ A.valuation x.toMul) (fun x y ↦ by simp)
+    (by simp [pos_iff]) h.valuationVia_lt_one.ne h_pow
   -- Any two uniformisers have the same valuation, so `f` has the property for every uniformiser.
   exact ⟨f, fun p hp ↦ by simpa only [← h.valuationVia_eq hp] using hf⟩
 
@@ -365,6 +376,8 @@ lemma ordRat_eq_one :
 
 end IsUniformizer
 
+/-- Obtains a uniformizer of `k` for `A` from `L.isDiscreteValuationRing` (an irreducible
+element of `A ∩ k`), used to normalize `ordRat` and compare local extensions. -/
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
@@ -372,6 +385,8 @@ lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
   exact ⟨.mk0 (π : k) (by simpa using hπ.ne_zero),
     isUniformizer_iff_irreducible.mpr ⟨π.property, hπ⟩⟩
 
+/-- Characterizes unit valuation (`A x.toMul = 1`) via `ordRat k A x = 0`, used in
+`index_ker_dvd_of_cyclicClass_eq_zero` (`InvariantMap.lean`). -/
 lemma IsLocalGalois.ordRat_eq_zero (L : IsLocalGalois Γ k A) {x : DiscreteUnits Ω} :
     ordRat k A x = 0 ↔ A x.toMul = 1 := by
   simpa using (L.exists_isUniformizer.choose_spec.valuation_eq_zpow_iff_ordRat_eq L 0).symm
@@ -469,6 +484,43 @@ private lemma index_le_of_isFrob_pow_mem {V : OpenSubgroup Γ} {σ : Γ}
   simpa [Subgroup.index] using card_le_card_of_surjective
     (fun i : Fin f ↦ ((σ ^ i.val : Γ) : Γ ⧸ (V : Subgroup Γ))) (Quotient.ind h_cover)
 
+/-- For a finite extension `k'` of a local field `k` inside `Ω` and a subgroup `V` of `Γ`, the
+valuation subring `P = valRingBelow k' A` is integral and Noetherian over `O = valRingBelow k A`,
+giving `IsLocalGalois V k' A`, and every principal quotient `P / (x)` has cardinality
+`#(O / (x)) ^ [k' : k]`. -/
+private lemma isLocalGalois_and_card_quotient_span {V : Subgroup Γ} (k' : Type*) [Field k']
+    [Algebra k' Ω] [IsProGalois V k' Ω] [Algebra k k'] [IsScalarTower k k' Ω]
+    [FiniteDimensional k k'] :
+    IsLocalGalois V k' A ∧ IsNoetherian (valRingBelow k A) (valRingBelow k' A) ∧
+      ∀ x : valRingBelow k A,
+        Nat.card (valRingBelow k' A ⧸ span {algebraMap (valRingBelow k A) (valRingBelow k' A) x}) =
+          Nat.card (valRingBelow k A ⧸ span {x}) ^ finrank k k' := by
+  have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := G.isDiscreteValuationRing
+  have h_fin : Finite (ResidueField (valRingBelow k A)) := G.finite_residue
+  let O : ValuationSubring k := valRingBelow k A
+  let P : ValuationSubring k' := valRingBelow k' A
+  have charZero_k : CharZero k := (algebraMap k Ω).charZero
+  -- each `x : P` is integral over `O` in `Ω`, hence in `k'`, hence in `P`
+  have isIntegral_OP : Algebra.IsIntegral O P :=
+    ⟨fun x ↦ (G.isIntegral_valRingBelow ⟨algebraMap k' Ω x, x.property⟩).tower_bot_of_field
+      |>.tower_bot val_injective⟩
+  have isNoetherian_OP : IsNoetherian O P := isNoetherian O k k' P
+  have isNoetherianRing_P : IsNoetherianRing P := isNoetherianRing O k k' P
+  have faithfulSMul_OP : FaithfulSMul O P := .tower_bot O P k'
+  -- `P` is a noetherian valuation ring, not a field, with residue field finite over that of `O`.
+  have L : IsLocalGalois V k' A :=
+    { mem_decompGroup := fun g ↦ G.mem_decompGroup g
+      isDiscreteValuationRing :=
+        { not_a_field' := ne_bot_of_liesOver_of_ne_bot h_dvr.not_a_field' _ }
+      finite_residue := finite_of_finite h_fin }
+  refine ⟨L, isNoetherian_OP, fun x ↦ ?_⟩
+  -- `P / x = (O / x) ⊗ P` is free of rank `[k' : k]` over `O / x`.
+  have h_equiv : Nat.card (P ⧸ (span {x}).map (algebraMap O P)) =
+      Nat.card (Fin (finrank O P) → O ⧸ span {x}) :=
+    card_congr ((quotIdealMapEquivQuotTensor P (span {x})).toEquiv.trans
+      (basis (O ⧸ span {x}) (finBasis O P)).equivFun.toEquiv)
+  simpa [map_span, card_fun, IsFractionRing.finrank_eq O k P k'] using h_equiv
+
 /-- A finite extension of a local field is local. Here `Γ` is the Galois group of an algebraically
 closed field `Ω` of characteristic 0 over `k`, stabilising the valuation subring `A`, with `A ∩ k` a
 discrete valuation ring with finite residue field. Given an open subgroup `V` of `Γ` and a finite
@@ -483,7 +535,6 @@ lemma IsLocalGalois.isLocalExtension (V : OpenSubgroup Γ) (k' : Type*) [Field k
   -- rank `[k' : k]` over `O`. Counting `O / π` and `P / π` gives `e * f = [k' : k]`; if `V`
   -- contains inertia, then `Γ / V` has at most `f` elements, since the powers of a Frobenius `σ`
   -- meet every coset and `σ ^ f ∈ V`.
-  have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := G.isDiscreteValuationRing
   have h_fin : Finite (ResidueField (valRingBelow k A)) := G.finite_residue
   obtain ⟨π, hπ⟩ : ∃ π : kˣ, IsUniformizer A π.val := G.exists_isUniformizer
   obtain ⟨σ, hσ⟩ : ∃ σ : Γ, IsFrob A (residueCard k A) σ := G.exists_isFrob
@@ -491,29 +542,9 @@ lemma IsLocalGalois.isLocalExtension (V : OpenSubgroup Γ) (k' : Type*) [Field k
     (eq_fixingSubgroup_of_isProGalois (V := (V : Subgroup Γ))).right
   let O : ValuationSubring k := valRingBelow k A
   let P : ValuationSubring k' := valRingBelow k' A
-  have charZero_k : CharZero k := (algebraMap k Ω).charZero
-  -- each `x : P` is integral over `O` in `Ω`, hence in `k'`, hence in `P`
-  have isIntegral_OP : Algebra.IsIntegral O P :=
-    ⟨fun x ↦ (G.isIntegral_valRingBelow ⟨algebraMap k' Ω x, x.property⟩).tower_bot_of_field
-      |>.tower_bot val_injective⟩
-  have isNoetherian_OP : IsNoetherian O P := isNoetherian O k k' P
-  have isNoetherianRing_P : IsNoetherianRing P := isNoetherianRing O k k' P
-  have faithfulSMul_OP : FaithfulSMul O P := .tower_bot O P k'
-  -- `P` is a noetherian valuation ring, not a field, with residue field finite over that of `O`.
-  have L : IsLocalGalois (V : Subgroup Γ) k' A :=
-    { mem_decompGroup := fun g ↦ G.mem_decompGroup g
-      isDiscreteValuationRing :=
-        { not_a_field' := ne_bot_of_liesOver_of_ne_bot h_dvr.not_a_field' _ }
-      finite_residue := finite_of_finite h_fin }
+  obtain ⟨L, _, h_card⟩ := isLocalGalois_and_card_quotient_span (V := (V : Subgroup Γ)) k'
+  rw [← h_index] at h_card
   obtain ⟨π', hπ'⟩ := L.exists_isUniformizer
-  -- `P / x = (O / x) ⊗ P` is free of rank `[k' : k]` over `O / x`.
-  have h_card (x : O) :
-      Nat.card (P ⧸ span {algebraMap O P x}) = Nat.card (O ⧸ span {x}) ^ V.index := by
-    have h_equiv : Nat.card (P ⧸ (span {x}).map (algebraMap O P)) =
-        Nat.card (Fin (finrank O P) → O ⧸ span {x}) :=
-      card_congr ((quotIdealMapEquivQuotTensor P (span {x})).toEquiv.trans
-        (basis (O ⧸ span {x}) (finBasis O P)).equivFun.toEquiv)
-    simpa [map_span, card_fun, h_index, IsFractionRing.finrank_eq O k P k'] using h_equiv
   -- The ramification index `e`: `π` has the valuation of `π' ^ e`, and `e ≥ 0` as `π` is integral.
   obtain ⟨e, he⟩ : ∃ e : ℤ, valuationVia k' A (algebraMap k k' π) = valuationVia k' A π' ^ e :=
     hπ'.exists_valuationVia_eq_zpow L _ (by simp)

@@ -1,8 +1,8 @@
 module
 
 public import Lib.Weil.DualPair.FiniteAction
-import Lib.Adelic.Witt.WittTheorem
 import Lib.Cohomology.Etale.Basic
+import Lib.GaloisRep.Hilbert90.UnitaryGroups
 
 /-!
 # Semilinear maps intertwining the Weil action up to σΔ/Δ
@@ -296,14 +296,13 @@ lemma exists_map_vacElem_of_unit :
   simpa [Prod.mk_one_one] using exists_eq_smul_omega_vacElem (g := 1)
     (hL.map_mem vacElem_mem_finitePart) (by simpa using h_fix)
 
-/-- If `L` scales finite translations by a unit of `Ô`, then `L ω(g) = (σ (Δ g) / Δ g) ω(g) L` on
-the finite part, the span of the translates of the vacuum. Here `Δ = finMultiplier` is the
-multiplier of the Weil representation `ω`, and `multiplierRatio σ g` is this factor. -/
-lemma map_omega_of_unit (g : Gf E n) (hf : f ∈ V.finitePart) :
-    L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
+/-- If `L` scales finite translations by a unit of `Ô`, then
+`L (V.ω (1, g) V.vacElem) = multiplierRatio σ g • V.ω (1, g) (L V.vacElem)`. -/
+private lemma map_omega_vacElem_of_unit (g : Gf E n) :
+    L (V.ω (1, g) V.vacElem) = multiplierRatio σ g • V.ω (1, g) (L V.vacElem) := by
   obtain ⟨c, hc⟩ := hL.exists_map_vacElem_of_unit
-  -- For the vacuum, expand `ω(g) vacElem` into translates over the finitely many cosets of `Λ'`;
-  -- `L` multiplies their sum by `c`, as `a` permutes the cosets.
+  -- Expand `ω(g) vacElem` into translates over the finitely many cosets of `Λ'`; `L` multiplies
+  -- their sum by `c`, as `a` permutes the cosets.
   let Λ : AddSubgroup (n → 𝔸f E) := stdLattice E n
   let Λ' : AddSubgroup Λ := (Λ.comap g.val.val.mulVecLin).addSubgroupOf Λ
   have h_finite : Finite (Λ ⧸ Λ') :=
@@ -316,15 +315,20 @@ lemma map_omega_of_unit (g : Gf E n) (hf : f ∈ V.finitePart) :
       c • ∑ᶠ q : Λ ⧸ Λ', V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
     simp only [map_finsum L (Set.toFinite _), h_term]
     rw [← smul_finsum, finsum_finHeisenbergOp_unit_smul]
-  have h_vac : L (V.ω (1, g) V.vacElem) = multiplierRatio σ g • V.ω (1, g) (L V.vacElem) := by
-    rw [hc, map_smul, omega_vacElem_sum, map_smulₛₗ, h_sum, map_finMultiplier_div_norm_sq, mul_smul,
-      smul_comm c]
+  rw [hc, map_smul, omega_vacElem_sum, map_smulₛₗ, h_sum, map_finMultiplier_div_norm_sq, mul_smul,
+    smul_comm c]
+
+/-- If `L` scales finite translations by a unit of `Ô`, then `L ω(g) = (σ (Δ g) / Δ g) ω(g) L` on
+the finite part, the span of the translates of the vacuum. Here `Δ = finMultiplier` is the
+multiplier of the Weil representation `ω`, and `multiplierRatio σ g` is this factor. -/
+lemma map_omega_of_unit (g : Gf E n) (hf : f ∈ V.finitePart) :
+    L (V.ω (1, g) f) = multiplierRatio σ g • V.ω (1, g) (L f) := by
   -- Both sides turn the translation by `x` into that by `a g x`, and the translates span.
   induction hf using span_induction with
   | mem _ h_gen =>
     obtain ⟨x, rfl⟩ := h_gen
     rw [omega_finHeisenbergOp, hL.map_finHeisenbergOp
-      (omega_mem_finitePart g vacElem_mem_finitePart), h_vac,
+      (omega_mem_finitePart g vacElem_mem_finitePart), hL.map_omega_vacElem_of_unit g,
       hL.map_finHeisenbergOp vacElem_mem_finitePart, omega_finHeisenbergOp, map_smul, mulVec_smul]
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]

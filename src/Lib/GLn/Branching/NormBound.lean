@@ -8,6 +8,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Tactic.Monotonicity.Lemmas
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.Data.Fin.Basic
 public import Lib.GLn.SchurModule.GramMatrix
 public import Lib.GLn.SchurModule.WeylKernel
 import Lib.Base
@@ -375,27 +376,18 @@ private lemma exists_add_eq_of_add_eq {q : ℕ}
     ∃ β₀ α₀ : Φ → ℕ → ℕ, β₀ + α₀ = κ₀ ∧ (∀ (τ : Φ) (h : ℕ), β₀ τ h ≤ γ τ h) ∧
       (∀ (τ : Φ) (h : ℕ), q ≤ h → β₀ τ h = 0) ∧
       ∀ (τ : Φ) (h : ℕ), h ∈ Ioo 0 (rankAt n τ) → h < q → α₀ τ h = 0 := by
-  let β : Φ → ℕ → ℕ := fun τ h ↦ if h ∈ Ioo 0 (min q (rankAt n τ)) then γ τ h else 0
-  have hβ_le : β ≤ κ₀ := fun τ h ↦ by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · have h_split := hκ₀ τ h (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1,
-        (mem_Ioo.mp h_mem).2.trans_le (min_le_right _ _)⟩)
-      simp only [β, ite_eq_left h_mem, h_split, Pi.add_apply, le_add_iff_nonneg_left, zero_le]
-    · simp only [β, ite_eq_right h_mem, zero_le]
-  obtain ⟨α, rfl⟩ := exists_add_of_le hβ_le
-  have hβγ (τ : Φ) (h : ℕ) : β τ h ≤ γ τ h := by
-    by_cases h_mem : h ∈ Ioo 0 (min q (rankAt n τ))
-    · simp only [β, ite_eq_left h_mem, le_refl]
-    · simp only [β, ite_eq_right h_mem, zero_le]
-  have hβ (τ : Φ) (h : ℕ) (h_le : q ≤ h) : β τ h = 0 :=
-    ite_eq_right fun h_mem ↦ h_le.not_gt ((mem_Ioo.mp h_mem).2.trans_le (min_le_left _ _))
-  have hα (τ : Φ) (h : ℕ) (h_mem : h ∈ Ioo 0 (rankAt n τ)) (h_lt : h < q) : α τ h = 0 := by
-    have h_split : β τ h + α τ h = κ' τ h + γ τ h := hκ₀ τ h h_mem
-    have h_low : β τ h = γ τ h :=
-      ite_eq_left (mem_Ioo.mpr ⟨(mem_Ioo.mp h_mem).1, lt_min h_lt (mem_Ioo.mp h_mem).2⟩)
-    have h_zero := hq τ h h_lt
-    omega
-  exact ⟨β, α, rfl, hβγ, hβ, hα⟩
+  -- Split the column multiplicities directly at the valid heights below `q`.
+  let low (τ : Φ) (h : ℕ) := h ∈ Ioo 0 (rankAt n τ) ∧ h < q
+  refine ⟨fun τ h ↦ if low τ h then κ₀ τ h else 0,
+    fun τ h ↦ if low τ h then 0 else κ₀ τ h, ?_, ?_, ?_, ?_⟩
+  · funext τ h
+    by_cases hl : low τ h <;> simp [Pi.add_apply, hl]
+  · intro τ h
+    by_cases hl : low τ h
+    · simp [hl, hκ₀ τ h hl.1, hq τ h hl.2]
+    · simp [hl]
+  · exact fun τ h hq_le ↦ ite_eq_right fun hl ↦ hq_le.not_gt hl.2
+  · exact fun τ h hh hlt ↦ ite_eq_left (show low τ h from ⟨hh, hlt⟩)
 
 /-- Let `e` be a row order in which every row stands at most one place before its place in
 `rowEquivFin`. Let `κ'` have no column of height below `q`, and let `κ₀ τ h = κ' τ h + γ τ h` for
@@ -488,16 +480,12 @@ lemma exists_smul_weylKernel_mul_eq_toPoly [DecidableEq Φ] {q : ℕ}
   -- The cyclic shift moves every row but the first one place back, so
   -- `exists_smul_weylKernel_mul_weylKernel_eq_toPoly` applies to the shifted row order.
   have h_rotate (M : ℕ) (i : Fin M) : (finRotate M i : ℕ) ≤ i + 1 := by
-    cases M with
-    | zero => exact i.elim0
-    | succ M =>
-      rw [coe_finRotate]
-      split_ifs <;> omega
+    rw [Fin.coe_finRotate_eq_ite]
+    split_ifs <;> omega
   refine exists_smul_weylKernel_mul_weylKernel_eq_toPoly
     (fun τ : Φ ↦ (rowEquivFin n τ).trans (finRotate (rankAt n τ)).symm) (fun τ a ↦ ?_) hq hκ₀
-  obtain ⟨i, hi⟩ := (finRotate (rankAt n τ)).surjective (rowEquivFin n τ a)
-  rw [Equiv.trans_apply, ← hi, Equiv.symm_apply_apply]
-  exact h_rotate _ i
+  simpa only [Equiv.trans_apply, Equiv.apply_symm_apply] using
+    h_rotate _ ((finRotate (rankAt n τ)).symm (rowEquivFin n τ a))
 
 end New.GL
 

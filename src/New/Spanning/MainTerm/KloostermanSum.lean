@@ -227,6 +227,42 @@ lemma tsum_extendedBesselChar_mul_star_extendedBesselChar (x : T.G) {s : T.G}
 
 end PlaceData
 
+/-- For `t` normalizing `F.congruenceSubgroup`, the product
+`χ (y * t⁻¹) * star (χ (x⁻¹ * y))` depends only on the coset of `y` modulo
+`F.congruenceSubgroup`. -/
+private lemma extendedBesselChar_mul_star_eq_out {t : T.G}
+    (ht : t ∈ Subgroup.normalizer F.congruenceSubgroup) (x y : T.G) :
+    extendedBesselChar F.levelUnit (y * t⁻¹) * star (extendedBesselChar F.levelUnit (x⁻¹ * y)) =
+      extendedBesselChar F.levelUnit ((y : T.G ⧸ F.congruenceSubgroup).out * t⁻¹) *
+        star (extendedBesselChar F.levelUnit (x⁻¹ * (y : T.G ⧸ F.congruenceSubgroup).out)) := by
+  let z : T.G := (y : T.G ⧸ F.congruenceSubgroup).out
+  have hz : y⁻¹ * z ∈ F.congruenceSubgroup := inv_mul_out_coe_mem _ y
+  have h_first : (y * t⁻¹)⁻¹ * (z * t⁻¹) ∈ F.congruenceSubgroup := by
+    simpa [mul_assoc] using (ht _).1 hz
+  have h_second : (x⁻¹ * y)⁻¹ * (x⁻¹ * z) ∈ F.congruenceSubgroup := by simpa [mul_assoc] using hz
+  rw [← extendedBesselChar_eq_of_inv_mul_mem h_first,
+    ← extendedBesselChar_eq_of_inv_mul_mem h_second]
+
+/-- For `t` normalizing `F.congruenceSubgroup`, the integral over `T.G` of
+`extendedBesselChar F.levelUnit (y * t⁻¹) * star (extendedBesselChar F.levelUnit (x⁻¹ * y))`
+against `F.groupMeasure` is `F.groupMeasure.real F.congruenceSubgroup • F.kloostermanSum x t`. -/
+private lemma IntegralPlace.IsLargeLatticeData.integral_extendedBesselChar_mul_star_eq
+    [hF : P.IsLargeLatticeData F] (x : T.G) {t : T.G}
+    (ht : t ∈ Subgroup.normalizer F.congruenceSubgroup) :
+    ∫ y : T.G, extendedBesselChar F.levelUnit (y * t⁻¹) *
+        star (extendedBesselChar F.levelUnit (x⁻¹ * y)) ∂F.groupMeasure =
+      F.groupMeasure.real F.congruenceSubgroup • F.kloostermanSum x t := by
+  -- The integrand is constant on the cosets `y K(M)`.
+  let Φ (q : T.G ⧸ F.congruenceSubgroup) : ℂ := extendedBesselChar F.levelUnit (q.out * t⁻¹) * star
+    (extendedBesselChar F.levelUnit (x⁻¹ * q.out))
+  have h_open : IsOpen (F.congruenceSubgroup : Set T.G) := unitaryLevel_open_compact.1
+  calc
+    _ = ∫ y : T.G, Φ y ∂F.groupMeasure := by
+      congr 1; funext y; exact extendedBesselChar_mul_star_eq_out ht x y
+    _ = F.groupMeasure.real F.congruenceSubgroup • ∑' q : T.G ⧸ F.congruenceSubgroup, Φ q :=
+      integral_comp_quotientMk F.groupMeasure h_open Φ
+    _ = _ := by rw [tsum_extendedBesselChar_mul_star_extendedBesselChar x ht]
+
 /-- Assume `P.IsLargeLatticeData F`, which says, with `R = P.integers`, that: the form is unimodular
 over `R`, and the basis and the level `M = F.levelUnit` are integral;
 * the compact set, the close pairs, the positions and the measures of `F` are those given by the
@@ -252,32 +288,16 @@ theorem IntegralPlace.IsLargeLatticeData.besselOrbitalIntegral_besselVector_appl
   have hst : (s : T.G ⧸ F.congruenceSubgroup) = t :=
     QuotientGroup.eq.2 (by simpa [t, mul_assoc] using hab)
   rw [kloostermanSum_congr x hst]
-  -- Put `y b` for `y`. The integrand is then constant on the cosets `y K(M)`.
-  let Φ (q : T.G ⧸ F.congruenceSubgroup) : ℂ := extendedBesselChar F.levelUnit (q.out * t⁻¹) * star
-    (extendedBesselChar F.levelUnit (x⁻¹ * q.out))
-  have h_coset (y : T.G) :
-      extendedBesselChar F.levelUnit (y * (b.out : T.G) * (a.out : T.G)⁻¹) * star
-        (extendedBesselChar F.levelUnit (x⁻¹ * y)) = Φ y := by
-    let z : T.G := (y : T.G ⧸ F.congruenceSubgroup).out
-    have hz : y⁻¹ * z ∈ F.congruenceSubgroup := inv_mul_out_coe_mem _ y
-    have h_first : (y * (b.out : T.G) * (a.out : T.G)⁻¹)⁻¹ * (z * t⁻¹) ∈ F.congruenceSubgroup := by
-      simpa [t, mul_assoc] using (ht _).1 hz
-    have h_second : (x⁻¹ * y)⁻¹ * (x⁻¹ * z) ∈ F.congruenceSubgroup := by simpa [mul_assoc] using hz
-    rw [← extendedBesselChar_eq_of_inv_mul_mem h_first,
-      ← extendedBesselChar_eq_of_inv_mul_mem h_second]
-  have h_open : IsOpen (F.congruenceSubgroup : Set T.G) := unitaryLevel_open_compact.1
+  -- Put `y b` for `y`, reducing to the integral at `t = a b⁻¹`.
   calc
     _ = ∫ y : T.G, extendedBesselChar F.levelUnit (y * (a.out : T.G)⁻¹) *
           star (extendedBesselChar F.levelUnit (x⁻¹ * y * (b.out : T.G)⁻¹)) ∂F.groupMeasure := by
       simp [besselOrbitalIntegral, IntermediateGroup.besselVector]
-    _ = ∫ y : T.G, extendedBesselChar F.levelUnit (y * (b.out : T.G) * (a.out : T.G)⁻¹) *
+    _ = ∫ y : T.G, extendedBesselChar F.levelUnit (y * t⁻¹) *
           star (extendedBesselChar F.levelUnit (x⁻¹ * y)) ∂F.groupMeasure := by
       rw [← integral_mul_right_eq_self _ (b.out : T.G)]
-      simp only [mul_assoc, mul_inv_cancel, mul_one]
-    _ = ∫ y : T.G, Φ y ∂F.groupMeasure := by simp only [h_coset]
-    _ = F.groupMeasure.real F.congruenceSubgroup • ∑' q : T.G ⧸ F.congruenceSubgroup, Φ q :=
-      integral_comp_quotientMk F.groupMeasure h_open Φ
-    _ = _ := by rw [tsum_extendedBesselChar_mul_star_extendedBesselChar x ht]
+      simp only [t, mul_inv_rev, inv_inv, mul_assoc, mul_inv_cancel, mul_one]
+    _ = _ := hF.integral_extendedBesselChar_mul_star_eq x ht
 
 end New.Floors
 

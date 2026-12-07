@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.Classes
 import TauCeti.Analysis.MellinTransform.StripBounds
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 public import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Complex.HalfPlane
@@ -14,6 +15,7 @@ import Mathlib.RingTheory.SimpleRing.Principal
 import Mathlib.Topology.Separation.CompletelyRegular
 public import Lib.Speed
 public import TauCeti.NumberTheory.LSeries.GaussianTheta.Basic
+import TauCeti.NumberTheory.LSeries.GaussianTheta.Poisson
 
 /-!
 # Theta series of Dirichlet characters, Poisson summation, and `L(s, χ)` as a Mellin transform
@@ -86,18 +88,7 @@ end ExponentialDecayMellin
 
 /-- For `t ≥ 0` the weight `w(t) = t ^ j e^(-π t²)` satisfies `|w(t)| ≤ 3 e^(-2t)`. -/
 lemma norm_gaussianMonomial_le (ht : 0 ≤ t) : ‖gaussianMonomial j t‖ ≤ 3 * rexp (-t) ^ 2 := by
-  have h_pow : t ^ j.val ≤ rexp t :=
-    calc t ^ j.val ≤ t + 1 := by fin_cases j <;> simp [ht]
-      _ ≤ rexp t := add_one_le_exp t
-  -- As `π > 3`, this follows from `3 t² - 3 t + 1 = 3 (t - 1/2)² + 1/4 ≥ 0`.
-  have h_exp : t + -π * t ^ 2 ≤ 1 + (-t + -t) := by
-    nlinarith only [pi_gt_three, sq_nonneg (t - 2⁻¹), sq_nonneg t]
-  calc ‖gaussianMonomial j t‖ = t ^ j.val * rexp (-π * t ^ 2) := by
-        simp [TauCeti.gaussianMonomial_def, abs_of_nonneg ht]
-    _ ≤ rexp t * rexp (-π * t ^ 2) := by gcongr
-    _ ≤ rexp (1 + (-t + -t)) := by grw [← Real.exp_add, h_exp]
-    _ = rexp 1 * rexp (-t) ^ 2 := by rw [Real.exp_add, Real.exp_add, sq]
-    _ ≤ 3 * rexp (-t) ^ 2 := by grw [exp_one_lt_three]
+  simpa only [abs_of_nonneg ht] using TauCeti.norm_gaussianMonomial_le j t
 
 /-- For `t > 0` we have `t ^ (s - 1/2 - 1) θ(t) = t ^ (s - 1) ∑_{n ≥ 1} c(n) w(n t)`: the
 integrands of the Mellin transforms of `θ` at `s - 1/2` and of the series at `s` agree. -/
@@ -115,14 +106,6 @@ lemma mellin_gaussianThetaSeries_sub_half (s : ℂ) :
     mellin (gaussianThetaSeries j c) (s - 2⁻¹) = mellin (gaussianTheta j c) s :=
   setIntegral_congr_fun measurableSet_Ioi fun _ ht ↦ cpow_smul_gaussianThetaSeries s ht
 
-/-- By the substitution `u = t²`, the Mellin transform of `t ^ k F(t²)` at `s` is half that of
-`F` at `(s + k) / 2`. -/
-lemma mellin_pow_mul_comp_sq (F : ℝ → ℂ) (k : ℕ) (s : ℂ) :
-    mellin (fun t : ℝ ↦ t ^ k * F (t ^ 2)) s = mellin F ((s + k) / 2) / 2 := by
-  trans mellin (fun t : ℝ ↦ F (t ^ 2)) (s + k)
-  · simpa using mellin_cpow_smul (fun t : ℝ ↦ F (t ^ 2)) s k
-  · simpa [field] using mellin_comp_rpow F (s + k) 2
-
 /-- For `re s > 0` the Mellin transform `Γ_j` of `w(z) = z ^ j e^(-π z²)` is
 `Γ_j(s) = π ^ (-(s + j) / 2) Γ((s + j) / 2) / 2`. -/
 lemma gaussianMellin_eq (hs : 0 < s.re) : gaussianMellin j s = Gammaℝ (s + j.val) / 2 := by
@@ -134,34 +117,12 @@ lemma gaussianMellin_eq (hs : 0 < s.re) : gaussianMellin j s = Gammaℝ (s + j.v
 weight `w(z) = z ^ j e^(-π z²)`. -/
 lemma mellin_gaussianTheta (hc : ∀ n : ℕ, ‖c n‖ ≤ 1) (hs : 1 < s.re) :
     mellin (gaussianTheta j c) s = gaussianMellin j s * LSeries c s := by
-  -- `gaussianTheta j c t = t ^ j F(t²)` with `F(u) = ∑ a(n) e^(-π n² u)`, `a(n) = c(n) n ^ j`, and
-  -- the Mellin transform of `F` may be taken term by term.
-  let a (n : ℕ+) : ℂ := c n * n ^ j.val
-  let F (u : ℝ) : ℂ := ∑' n : ℕ+, a n * rexp (-π * n ^ 2 * u)
-  have h_theta : gaussianTheta j c = fun t : ℝ ↦ t ^ j.val * F (t ^ 2) := funext fun t ↦ by
-    simp [TauCeti.gaussianTheta_def, TauCeti.gaussianMonomial_def, F, a, ← tsum_mul_left, mul_pow,
-      mul_assoc, mul_left_comm]
-  have h_series (u : ℝ) (hu : 0 < u) : Summable fun n : ℕ+ ↦ a n * rexp (-π * n ^ 2 * u) :=
-    ((TauCeti.summable_gaussianTheta (j := j) (fun n ↦ hc n) (sqrt_pos.2 hu)).div_const
-      (√u ^ j.val)).congr fun n ↦ by
-        have h_sqrt : (√u : ℂ) ≠ 0 := ofReal_ne_zero.2 (sqrt_pos.2 hu).ne'
-        simp [a, TauCeti.gaussianMonomial_def, mul_pow, mul_assoc, hu.le, field]
-  have h_coeff : Summable fun n : ℕ+ ↦ ‖a n‖ / |(n : ℝ)| ^ (s + j.val).re :=
-    (summable_pnat_iff_summable_nat.2 (summable_nat_rpow_inv.2 hs)).of_nonneg_of_le
-      (fun _ ↦ by positivity) fun n ↦ by simp [a, rpow_add, field, hc]
-  have h_re : 0 < (s + j.val).re := by simpa using (one_pos.trans hs).trans_le (by simp)
-  have h_mellin : HasSum (fun n : ℕ+ ↦ Gammaℝ (s + j.val) * a n / |(n : ℝ)| ^ (s + j.val))
-      (mellin F ((s + j.val) / 2)) :=
-    hasSum_mellin_pi_mul_sq h_re (fun u hu ↦ by simpa [F] using (h_series u hu).hasSum) h_coeff
-  have h_term (n : ℕ+) : Gammaℝ (s + j.val) * a n / |(n : ℝ)| ^ (s + j.val) / 2 =
-      gaussianMellin j s * LSeries.term c s n := by
-    simp [gaussianMellin_eq (one_pos.trans hs), a, cpow_add, field]
-  calc mellin (gaussianTheta j c) s = mellin F ((s + j.val) / 2) / 2 := by
-        rw [h_theta, mellin_pow_mul_comp_sq]
-    _ = ∑' n : ℕ+, gaussianMellin j s * LSeries.term c s n := by
-        rw [← h_mellin.tsum_eq, ← tsum_div_const, tsum_congr h_term]
-    _ = gaussianMellin j s * LSeries c s := by
-        rw [tsum_mul_left, tsum_pnat_eq_tsum_of_eq_zero (LSeries.term_zero c s), LSeries]
+  -- Bounded coefficients give absolute convergence of the Dirichlet series for `re s > 1`.
+  have hsum := LSeriesSummable_of_bounded_of_one_lt_re (fun n _ ↦ hc n) hs
+  have hpos : 0 < s.re + (j.val : ℝ) := by positivity
+  rw [funext (TauCeti.gaussianTheta_eq_gaussianDirichletTheta j c),
+    gaussianMellin_eq (one_pos.trans hs), mul_comm]
+  exact (TauCeti.hasMellin_gaussianDirichletTheta j.val hsum hpos).2
 
 /-- Riemann's formula `∫_0^∞ θ(u) u ^ (s - 1/2) du / u = Γ_j(s) L(s, c)` for `re s > 1` and
 `|c(n)| ≤ 1`, where `θ` is the theta series of `c` and `Γ_j` the Mellin transform of its weight
@@ -356,19 +317,13 @@ lemma norm_gaussianTheta_char_le (hχ_ne : χ ≠ 1) (hχ_parity : χ (-1) = (-1
       _ ≤ 3 * q * rexp 1 * rexp (-t) := by
         grw [div_le_self (by positivity) h, ← NeZero.one_le (n := q)]
         bound
-  -- For `t ≤ 1` pass to `𝓕⁻ χ`, an average of numbers of modulus at most `1`.
-  have h_dft (n : ℕ) : ‖𝓕⁻ χ n‖ ≤ 1 := by
-    grw [invDFT_apply, norm_smul,
-      norm_sum_le_of_le (n := fun _ ↦ (1 : ℝ)) _ fun a _ ↦ by simp [χ.norm_le_one]]
-    simp [NeZero.ne q]
-  have h_pos : 0 < (q * t)⁻¹ := inv_pos.2 (mul_pos (Nat.cast_pos.2 (NeZero.pos q)) ht)
-  refine le_of_mul_le_mul_left ?_ ht
-  calc t * ‖gaussianTheta j (fun n : ℕ ↦ χ n) t‖
-    _ = ‖gaussianTheta j (fun n : ℕ ↦ 𝓕⁻ χ n) (q * t)⁻¹‖ :=
-      gaussianTheta_poisson_summation hχ_ne hχ_parity ht
-    _ ≤ 3 * rexp (-(q * t)⁻¹) / (q * t)⁻¹ := TauCeti.norm_gaussianTheta_le (fun n ↦ h_dft n) h_pos
-    _ ≤ 3 * rexp (1 - t) / (q * t)⁻¹ := by gcongr; linarith
-    _ = t * (3 * q * rexp 1 * rexp (-t)) := by simp [sub_eq_add_neg, Real.exp_add, field]
+  · calc
+      ‖gaussianTheta j (fun n : ℕ ↦ χ n) t‖ ≤ 3 * q * rexp (-(1 / (q * t))) :=
+        χ.norm_gaussianTheta_le_exp_inv hχ_ne j hχ_parity ht
+      _ ≤ 3 * q * rexp (1 - t) := by
+        gcongr
+        exact (neg_nonpos.mpr (by positivity)).trans (sub_nonneg.mpr h)
+      _ = 3 * q * rexp 1 * rexp (-t) := by simp only [sub_eq_add_neg, Real.exp_add, mul_assoc]
 
 /-- For `χ ≠ 1` of parity `j` and `re s > 0`, the Mellin transform of `∑_{n ≥ 1} χ(n) w(n u)` at `s`
 is `Γ_j(s) L(s, χ)`, where `Γ_j` is the Mellin transform of `w(z) = z ^ j e^(-π z²)`. This extends
@@ -403,13 +358,18 @@ theorem hasMellin_gaussianThetaSeries_char (hχ_ne : χ ≠ 1) (hχ_parity : χ 
     measurableSet_Ioi, ?_⟩
   rw [mellin_gaussianThetaSeries_sub_half, mellin_gaussianTheta_char hχ_ne hχ_parity hs]
 
-/-- For `b, r > 0` with `1 / (b r) = r`, the map `u ↦ 1 / (b u)` takes the interval `(0, r)` onto
-`(r, ∞)`. -/
-lemma image_inv_const_mul_Ioo {b r : ℝ} (hb : 0 < b) (hr : 0 < r) (h_fix : (b * r)⁻¹ = r) :
-    (fun u : ℝ ↦ (b * u)⁻¹) '' Ioo 0 r = Ioi r := by
-  rw [← image_image Inv.inv (b * ·), image_mul_left_Ioo hb, mul_zero, image_inv_eq_inv,
-    inv_Ioo_0_left (mul_pos hb hr), h_fix]
+/-- On an upper ray in the positive half-line, integrating against `dt / t` amounts to
+dividing the integrand by `t`. -/
+private lemma integral_multHaar_Ioi {a : ℝ} (ha : 0 ≤ a) (f : ℝ → ℝ) :
+    ∫ t in Ioi a, f t ∂TauCeti.multHaar = ∫ t in Ioi a, f t / t := by
+  rw [TauCeti.multHaar_def,
+    setIntegral_withDensity_eq_setIntegral_toReal_smul measurable_inv.ennreal_ofReal
+      (ae_of_all _ fun _ ↦ ENNReal.ofReal_lt_top) f measurableSet_Ioi,
+    Measure.restrict_restrict_of_subset (Ioi_subset_Ioi ha)]
+  refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : a < t) ↦ ?_
+  rw [ENNReal.toReal_ofReal (inv_nonneg.mpr (ha.trans ht.le)), smul_eq_mul, div_eq_inv_mul]
 
+open TauCeti (multHaar integral_multHaar_eq_setIntegral integral_multHaar_eq_two_smul_of_sq_div) in
 /-- The fold: for primitive `χ ≠ 1` of conductor `q` with `χ(-1) = (-1) ^ j`,
 `∫_0^∞ |θ_χ(u)| du / u = 2 ∫_{q ^ (-1/2)}^∞ |θ_χ(u)| du / u`, where
 `θ_χ(u) = u ^ (1/2) ∑_{n ≥ 1} χ(n) (n u) ^ j e^(-π n² u²)` is `gaussianThetaSeries`. -/
@@ -417,36 +377,18 @@ lemma integral_norm_gaussianThetaSeries_div (hχ_ne : χ ≠ 1) (hχ_parity : χ
     (hχ : χ.IsPrimitive) :
     ∫ u : ℝ in Ioi 0, ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖ / u =
       2 * ∫ u : ℝ in Ioi (√q)⁻¹, ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖ / u := by
-  -- The map `u ↦ 1 / (q u)` has the fixed point `r = q ^ (-1/2)` and preserves `du / u` and
-  -- `|θ_χ|`.
-  let f (u : ℝ) : ℝ := ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖ / u
   let r : ℝ := (√q)⁻¹
   have hq : (0 : ℝ) < q := Nat.cast_pos.2 (NeZero.pos q)
   have hr : 0 < r := by positivity
-  have h_fix : (q * r)⁻¹ = r := by rw [← div_eq_mul_inv, div_sqrt]
-  have h_int : IntegrableOn f (Ioi 0) := by
-    refine (hasMellin_gaussianThetaSeries_char hχ_ne hχ_parity (s := 2⁻¹) (by simp)).1.norm.congr
-      (ae_restrict_of_forall_mem measurableSet_Ioi fun u (hu : 0 < u) ↦ ?_)
-    simp [f, cpow_neg_one, abs_of_pos hu, div_eq_inv_mul]
-  have h_deriv (u : ℝ) (hu : u ∈ Ioo 0 r) :
-      HasDerivWithinAt (fun u : ℝ ↦ (q * u)⁻¹) (-q / (q * u) ^ 2) (Ioo 0 r) u :=
-    (hasDerivAt_const_mul _).hasDerivWithinAt.fun_inv (mul_pos hq hu.1).ne'
-  have h_inj : InjOn (fun u : ℝ ↦ (q * u)⁻¹) (Ioo 0 r) := fun u _ v _ h ↦ by simp_all [hq.ne']
-  have h_invariant (u : ℝ) (hu : u ∈ Ioo 0 r) : |-q / (q * u) ^ 2| • f (q * u)⁻¹ = f u := by
-    have hu_pos : 0 < u := hu.1
-    simp only [f, norm_gaussianThetaSeries_inv hχ_ne hχ_parity hχ hu_pos, neg_div, abs_neg,
-      smul_eq_mul]
-    rw [abs_of_pos (by positivity)]
-    field
-  have h_fold : ∫ u : ℝ in Ioi r, f u = ∫ u : ℝ in Ioc 0 r, f u := by
-    rw [← image_inv_const_mul_Ioo hq hr h_fix,
-      integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo h_deriv h_inj,
-      setIntegral_congr_fun measurableSet_Ioo h_invariant, integral_Ioc_eq_integral_Ioo]
-  calc ∫ u : ℝ in Ioi 0, f u = (∫ u : ℝ in Ioc 0 r, f u) + ∫ u : ℝ in Ioi r, f u := by
-        rw [← setIntegral_union Ioc_disjoint_Ioi_same measurableSet_Ioi
-          (h_int.mono_set Ioc_subset_Ioi_self) (h_int.mono_set (Ioi_subset_Ioi hr.le)),
-          Ioc_union_Ioi_eq_Ioi hr.le]
-    _ = 2 * ∫ u : ℝ in Ioi r, f u := by rw [← h_fold, two_mul]
+  let f (u : ℝ) := ‖gaussianThetaSeries j (fun n : ℕ ↦ χ n) u‖
+  -- The theta symmetry is the reflection about `r` for the measure `du / u`.
+  have hsym : ∀ᵐ u ∂multHaar.restrict (Ioi r), f (r ^ 2 / u) = f u := by
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
+    simpa [f, r, inv_pow, sq_sqrt hq.le, div_eq_mul_inv, mul_comm] using
+      norm_gaussianThetaSeries_inv hχ_ne hχ_parity hχ (hr.trans hu)
+  simpa only [integral_multHaar_eq_setIntegral, smul_eq_mul, ← div_eq_inv_mul,
+    integral_multHaar_Ioi hr.le, two_nsmul, two_mul] using
+    integral_multHaar_eq_two_smul_of_sq_div (f := f) hr hsym
 
 end New
 

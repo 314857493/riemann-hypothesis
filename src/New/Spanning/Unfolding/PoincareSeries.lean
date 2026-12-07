@@ -309,7 +309,7 @@ theorem enorm_cutBessel_ratEquiv_mul_le (γ : S.G E) :
 def poincareSeries (φ : EuclideanSpace ℂ (S.Classes × S.BesselCoord)) (g : New.G E ε) : ℂ :=
   ∑ a : S.Classes × S.BesselCoord, φ a * ∑' γ : V.Γ, X.cutBessel a (γ * g)
 
-variable {X} [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+variable {X} [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
 
 /-- For admissible filling data, the cut-off Bessel function of a is measurable on the adelic
 group. -/
@@ -398,7 +398,7 @@ theorem integrable_cutBessel : Integrable (X.cutBessel a) := by
       exact IsFiniteMeasure.lintegral_lt_top_of_bounded_to_ennreal _
         (X.exists_tsum_enorm_cutBessel_le a)
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- A function y invariant under Γ = `V.Γ` moves into the sum over Γ of the translates of
 `X.cutBessel a`. -/
 private theorem mul_tsum_cutBessel {y : New.G E ε → ℂ}
@@ -441,7 +441,7 @@ theorem integral_mul_poincareSeries {e : GInf E ε → ℂ} {y : New.G E ε → 
   rw [integral_finsetSum _ fun a _ ↦ (integrable_mul_tsum_cutBessel a hy).const_mul (φ a)]
   simp only [integral_const_mul, integral_mul_tsum_cutBessel _ hy]
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- Right convolution over the real points with `typeKernel l ε` fixes each coordinate of the full
 Bessel function, read on G_∞ through `X.realHomeomorph`. -/
 theorem integral_typeKernel_mul_besselFn (x : GInf E ε) (i : S.BesselCoord) :
@@ -550,7 +550,7 @@ theorem coe_poincareMap (X : S.Fits V l kw Y η)
   exact sum_congr rfl fun a _ ↦
     congrArg (φ a * ·) ((X.exists_levelSpace_tsum_cutBessel_eq a).choose_spec g).symm
 
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- The homeomorphism `X.realHomeomorph` from G_∞ onto ∏_v `𝔰.G₁` preserves the volumes. -/
 theorem measurePreserving_realHomeomorph : MeasurePreserving X.realHomeomorph.toMeasurableEquiv :=
   .symm X.realHomeomorph.symm.toMeasurableEquiv <| volume_preserving_pi fun _ ↦
@@ -564,7 +564,7 @@ def classPoint (c : S.Classes) : Gf E 𝔰.BesselIndex :=
   X.finiteEquiv.symm ((S.inclHFin η)⁻¹ * S.classRep c)
 
 open scoped Classical in
-omit [S.IsAdmissible] [HasPrimitiveRoot5040 E] in
+omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
 /-- The function `X.cutBessel a g` equals `S.classCutoff a.1` times the `a.2`-th coordinate of
 `S.besselFn .full`, both evaluated at `X.realHomeomorph g.1`, times the indicator of
 `S.stdPrincipalLevel` evaluated at `(X.classPoint a.1)⁻¹ * g.2`. -/
@@ -592,31 +592,29 @@ theorem integral_mul_poincareSeries_eq_sum_classes {e : GInf E ε → ℂ} {z : 
             z (x, X.classPoint c) := by
   rw [X.integral_mul_poincareSeries φ hz, Fintype.sum_prod_type, mul_sum]
   refine sum_congr rfl fun c _ ↦ ?_
-  -- On the coset of `x_c` the form `z` does not depend on the finite part, so the integrand splits.
-  set A : GInf E ε → ℂ := fun x ↦ (S.classCutoff c (X.realHomeomorph x)).toReal •
-    (∑ i : S.BesselCoord, φ (c, i) * S.besselFn .full (X.realHomeomorph x) i) * z
-      (x, X.classPoint c)
-  let χ (x : Gf E 𝔰.BesselIndex) : ℂ :=
-    S.stdPrincipalLevel.carrier.indicator 1 ((X.classPoint c)⁻¹ * x)
-  have h_split (g : New.G E ε) :
-      ∑ i : S.BesselCoord, φ (c, i) * (z g * X.cutBessel (c, i) g) = A g.1 * χ g.2 := by
-    simp only [cutBessel_eq_mul_indicator]
-    by_cases hg : (X.classPoint c)⁻¹ * g.2 ∈ S.stdPrincipalLevel.carrier
-    · have h_value : z g = z (g.1, X.classPoint c) := by
-        simpa using hz_level _ hg (g.1, X.classPoint c)
-      simp only [A, χ, h_value, real_smul, mul_sum, sum_mul]
-      exact sum_congr rfl fun i _ ↦ by ring
-    · simp [χ, Set.indicator_of_notMem hg]
-  have h_vol : ∫ x : Gf E 𝔰.BesselIndex, χ x = volume.real S.stdPrincipalLevel.carrier := by
-    rw [integral_mul_left_eq_self (Set.indicator _ 1), Pi.one_def,
-      integral_indicator_const _ S.stdPrincipalLevel.isOpen'.measurableSet, real_smul, mul_one]
+  let A (x : GInf E ε) : ℂ := (S.classCutoff c (X.realHomeomorph x)).toReal •
+    ∑ i : S.BesselCoord, φ (c, i) * S.besselFn .full (X.realHomeomorph x) i
+  have hK : (S.stdPrincipalLevel.toSubgroup : Set _) = S.stdPrincipalLevel.carrier := rfl
   calc
     ∑ i : S.BesselCoord, φ (c, i) * ∫ g : New.G E ε, z g * X.cutBessel (c, i) g
-      = ∫ g : New.G E ε, A g.1 * χ g.2 := by
-        simp only [← h_split, ← integral_const_mul]
-        exact (integral_finsetSum _ fun i _ ↦ (integrable_mul_cutBessel (c, i) hz).const_mul _).symm
-    _ = (∫ x : GInf E ε, A x) * ∫ x : Gf E 𝔰.BesselIndex, χ x := integral_prod_mul A χ
-    _ = _ := by rw [h_vol, mul_comm]
+        = ∫ g : New.G E ε, ∑ i : S.BesselCoord, φ (c, i) * (z g * X.cutBessel (c, i) g) := by
+      simp only [← integral_const_mul]
+      exact (integral_finsetSum _ fun i _ ↦ (integrable_mul_cutBessel (c, i) hz).const_mul _).symm
+    -- Translate the finite coset of the class point back to the principal level.
+    _ = ∫ g : New.G E ε, A g.1 *
+          Set.indicator (S.stdPrincipalLevel.toSubgroup : Set _) 1 g.2 *
+          z ((1, X.classPoint c) * g) := by
+      rw [← integral_mul_left_eq_self
+        (fun g : New.G E ε ↦ ∑ i : S.BesselCoord, φ (c, i) * (z g * X.cutBessel (c, i) g))
+        (1, X.classPoint c)]
+      refine integral_congr_ae (.of_forall fun g ↦ ?_)
+      simp only [cutBessel_eq_mul_indicator, Prod.fst_mul, Prod.snd_mul, one_mul,
+        inv_mul_cancel_left, A, real_smul, mul_sum, sum_mul, hK]
+      exact sum_congr rfl fun i _ ↦ by ring
+    _ = _ := by
+      rw [integral_mul_indicator_mul_eq_smul_realConv S.stdPrincipalLevel.isOpen'.measurableSet
+        hz_level A (1, X.classPoint c)]
+      simp only [realConv, Prod.mk_mul_mk, one_mul, mul_one, Complex.real_smul, hK, A, real_smul]
 
 end Series
 
@@ -664,7 +662,7 @@ the integrals over y ∈ ∏_v `𝔰.G₁` of β_c(y) β_c'(γ⁻¹y) `S.besselK
 i = (i₁, i₂) sum and integral can be exchanged. Here `𝔰.G₁` is the complex unitary group of the
 hermitian form of the shape 𝔰, β_c is the cutoff `S.classCutoff c`, and the entry i of the kernel is
 W_{i₁}(y) conj(W_{i₂}(γ⁻¹y)), with W the full Bessel function. -/
-theorem amplitudeSum_apply_eq_integral_tsum [HasPrimitiveRoot5040 E] {S : Filling E 𝔰}
+theorem amplitudeSum_apply_eq_integral_tsum [HasEnoughRootsOfUnity E 5040] {S : Filling E 𝔰}
     [S.IsAdmissible] (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (c' : S.Classes)
     (i : S.BesselCoord × S.BesselCoord) :
     S.amplitudeSum .full T c s c' i =
@@ -687,7 +685,7 @@ chosen places. Then at `(x, X.classPoint c)` for any infinite-place point `x`, t
 the Poincaré series `X.poincareMap` of the basis vector at `(c', i')` equals the sum over rational
 `γ` in `S.termsOver c s c'` of the cutoff `S.classCutoff c'` times the full Bessel function
 `S.besselFn .full` at `(S.ratToInf γ)⁻¹ * X.realHomeomorph x` and `i'`. -/
-private lemma formRep_poincareMap_classPoint [HasPrimitiveRoot5040 E] {S : Filling E 𝔰}
+private lemma formRep_poincareMap_classPoint [HasEnoughRootsOfUnity E 5040] {S : Filling E 𝔰}
     {V : Space E 𝔰.BesselIndex ε} {l : NumberField.InfinitePlace E → HCParam ε}
     {kw : NumberField.InfinitePlace E → ℕ → ℕ}
     {Y : Grading V S.N 𝔰.κ (2 * 𝔰.ϱ + 1)} {η : Gf E 𝔰.κ} {X : S.Fits V l kw Y η} [S.IsAdmissible]
@@ -702,7 +700,7 @@ private lemma formRep_poincareMap_classPoint [HasPrimitiveRoot5040 E] {S : Filli
         (S.classCutoff c' ((S.ratToInf γ)⁻¹ * X.realHomeomorph x)).toReal •
           S.besselFn .full ((S.ratToInf γ)⁻¹ * X.realHomeomorph x) i' := by
   -- At `(x, x_c)` the term `γ⁻¹` of the series survives exactly when `γ` lies over `(c, s, c')`.
-  obtain ⟨hk_mem, hk_red⟩ := (X.reduction_finiteEquiv_iff k s).2 ⟨k.property, hs⟩
+  obtain ⟨_, hk_red⟩ := (X.reduction_finiteEquiv_iff k s).2 ⟨k.property, hs⟩
   have h_one : (S.classRep c)⁻¹ * S.classRep c ∈ S.principalLevel := by simp
   have h_term (γ : S.G E) :
       X.cutBessel (c', i') ((X.ratEquiv γ⁻¹ : New.G E ε) * ((x, X.classPoint c) * (1, k.val))) =
@@ -733,7 +731,8 @@ a' = (c', i') and k in `New.stdLevel` with reduction s at the chosen places, the
 γ h_c' lies in `S.latticeStabilizer` and has reduction s, y runs over ∏_v `𝔰.G₁`,
 h_c = `S.classRep c`, β_c = `S.classCutoff c`, and W is the full Bessel function
 `S.besselFn .full`. -/
-theorem petersson_poincare [HasPrimitiveRoot5040 E] {S : Filling E 𝔰} {V : Space E 𝔰.BesselIndex ε}
+theorem petersson_poincare [HasEnoughRootsOfUnity E 5040] {S : Filling E 𝔰}
+    {V : Space E 𝔰.BesselIndex ε}
     {l : NumberField.InfinitePlace E → HCParam ε} {kw : NumberField.InfinitePlace E → ℕ → ℕ}
     {Y : Grading V S.N 𝔰.κ (2 * 𝔰.ϱ + 1)} {η : Gf E 𝔰.κ} {X : S.Fits V l kw Y η} [S.IsAdmissible]
     (c c' : S.Classes) (i i' : S.BesselCoord) {k : stdLevel E 𝔰.BesselIndex} {s : S.ResidueGL}
@@ -806,7 +805,7 @@ lemma New.kroneckerPi_mulVec_prod {T : Type} [Fintype T] [DecidableEq T] {I : T 
     (i : ∀ v : T, I v) :
     (kroneckerPi M *ᵥ fun j : ∀ v : T, I v ↦ ∏ v : T, z v (j v)) i =
       ∏ v : T, (M v *ᵥ z v) (i v) := by
-  simp [kroneckerPi, mulVec, dotProduct, Finset.prod_univ_sum, Finset.prod_mul_distrib]
+  simp [mulVec, dotProduct, Finset.prod_univ_sum, Finset.prod_mul_distrib]
 
 namespace New.Filling.Fits
 
@@ -928,7 +927,7 @@ lemma exists_weylBesselEquiv :
         (kroneckerPi fun v ↦
           (schur (fun _ ↦ kw v) fun _ : Unit ↦ (g v : Matrix 𝔰.κ 𝔰.κ ℂ)ᵀ)ᵀ).submatrix e e := by
     ext i j
-    rw [transpose_apply, schur_apply_eq_prod .refl]
+    rw [transpose_apply, schur_apply_eq_prod .refl, submatrix_apply, kroneckerPi_apply]
     rfl
   have h_law (g : NumberField.InfinitePlace E → U (1 : Matrix 𝔰.κ 𝔰.κ ℂ)) :
       M * kroneckerPi (fun v ↦ ((S.besselSystem v).rep (g v)).val) =

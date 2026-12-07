@@ -356,10 +356,14 @@ double coset, K = GL_n(O_w). -/
 def basicCosetRep : GL n (LocField w) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose
 
+/-- First defining property of the chosen representative `basicCosetRep U` used to
+enumerate `basicDoubleCoset n w j` by subspaces `U` of `k_w^n`. -/
 lemma basicCosetRep_mem_basicDoubleCoset :
     basicCosetRep U ∈ basicDoubleCoset n w (finrank (ResField w) U) :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.left
 
+/-- Second defining property of `basicCosetRep U`: its reduction kernel realizes `U`,
+pairing subspaces with the cosets `K g` in the double coset. -/
 lemma residueKer_basicCosetRep : residueKer (basicCosetRep U).val = U :=
   (exists_mem_basicDoubleCoset_residueKer_eq U).choose_spec.right
 
@@ -403,6 +407,8 @@ lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) :
 /-- The space k_w^n over the finite residue field has finitely many subspaces. -/
 instance : Fintype (Submodule (ResField w) (n → ResField w)) := .ofFinite _
 
+/-- Transpose invariance of `basicDoubleCoset n w j`, used in `heckeGL_eq_sum` when
+twisting the representation by `invTransposeGL`. -/
 lemma transposeGL_mem_basicDoubleCoset :
     transposeGL g ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n w j := by
   simp only [basicDoubleCoset, Set.mem_ofPred_eq]
@@ -437,6 +443,24 @@ lemma indicator_basicDoubleCoset_mul_inv (j : ℕ) (g : GL n (LocField w)) (k : 
       (basicDoubleCoset n w j).indicator 1 g⁻¹ := by
   simp
 
+/-- For `g ∈ basicDoubleCoset n w i`, the left `GL_n(O_w)`-coset of `(basicCosetRep U)⁻¹` equals
+that of `g⁻¹` if and only if `U = residueKer g.val`. -/
+private lemma coe_basicCosetRep_inv_eq_iff {i : ℕ} {g : GL n (LocField w)}
+    (U : Submodule (ResField w) (n → ResField w)) (hg : g ∈ basicDoubleCoset n w i) :
+    (↑(basicCosetRep U)⁻¹ : GL n (LocField w) ⧸ localIntGL n w) = ↑g⁻¹ ↔
+      U = residueKer g.val := by
+  rw [QuotientGroup.eq, inv_inv, mul_inv_mem_localIntGL_iff (basicCosetRep_mem_basicDoubleCoset U)
+    hg, residueKer_basicCosetRep U]
+
+/-- Distinct subspaces `U` of `k_w^n` yield distinct left `GL_n(O_w)`-cosets
+`(basicCosetRep U)⁻¹ GL_n(O_w)`. -/
+private lemma injective_basicCosetRep_inv :
+    Function.Injective (fun U : Submodule (ResField w) (n → ResField w) ↦
+      (↑(basicCosetRep U)⁻¹ : GL n (LocField w) ⧸ localIntGL n w)) := by
+  intro U V h_eq
+  rw [(coe_basicCosetRep_inv_eq_iff U (basicCosetRep_mem_basicDoubleCoset V)).mp h_eq,
+    residueKer_basicCosetRep]
+
 /-- Let x be fixed by K = GL_n(O_w), and let D = `New.basicDoubleCoset` j, which is K diag(ϖ 1_j, 1)
 K for j ≤ n. Then the Hecke operator `heckeFun` of the function g ↦ 1_D(g⁻¹) sends x to ∑_U
 π(γ_U⁻¹)x. The sum runs over the j-dimensional subspaces U of k_w^n (k_w the residue field), and
@@ -449,31 +473,21 @@ lemma heckeFun_basicDoubleCoset_inv {x : W} (hx : x ∈ levelSpace (A := A) π (
   -- The elements `(basicCosetRep U)⁻¹`, `dim U = j`, represent the cosets `g⁻¹ localIntGL` with `g`
   -- in the double coset, because such a coset is determined by `residueKer g`, and
   -- `residueKer (basicCosetRep U) = U`.
-  have h_coset_iff {i : ℕ} {g : GL n (LocField w)} (U : Submodule (ResField w) (n → ResField w))
-      (hg : g ∈ basicDoubleCoset n w i) :
-      (↑(basicCosetRep U)⁻¹ : GL n (LocField w) ⧸ localIntGL n w) = ↑g⁻¹ ↔
-        U = residueKer g.val := by
-    rw [QuotientGroup.eq, inv_inv, mul_inv_mem_localIntGL_iff (basicCosetRep_mem_basicDoubleCoset U)
-      hg, residueKer_basicCosetRep U]
   let S : Finset (Submodule (ResField w) (n → ResField w)) := {U | finrank (ResField w) U = j}
-  -- Distinct subspaces give distinct cosets.
-  have h_inj :
-      InjOn (fun U ↦ (↑(basicCosetRep U)⁻¹ : GL n (LocField w) ⧸ localIntGL n w))
-        (SetLike.coe S) := by
-    intro U _ V _ h_eq
-    rw [(h_coset_iff U (basicCosetRep_mem_basicDoubleCoset V)).mp h_eq, residueKer_basicCosetRep]
   -- The coset of `g⁻¹` is represented by the subspace `residueKer g`, which has dimension `j`.
   have h_cover : ∀ g : GL n (LocField w), (basicDoubleCoset n w j).indicator 1 g⁻¹ ≠ (0 : A) →
       ∃ U ∈ S, (↑(basicCosetRep U)⁻¹ : GL n (LocField w) ⧸ localIntGL n w) = g := by
     refine inv_surjective.forall.mpr fun g h_ne ↦ ?_
     have hg : g ∈ basicDoubleCoset n w j := by simpa using mem_of_indicator_ne_zero h_ne
-    exact ⟨residueKer g.val, by simp [S, finrank_residueKer hg], (h_coset_iff _ hg).mpr rfl⟩
+    exact ⟨residueKer g.val, by simp [S, finrank_residueKer hg],
+      (coe_basicCosetRep_inv_eq_iff _ hg).mpr rfl⟩
   -- `heckeFun_eq_sum` sums over these representatives; the indicator is `1` at each of them.
   calc heckeFun π (localIntGL n w) (fun g ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹) x
       = ∑ U ∈ S, (basicDoubleCoset n w j).indicator 1 ((basicCosetRep U)⁻¹)⁻¹ •
           π (basicCosetRep U)⁻¹ x :=
         (heckeFun_eq_sum (f := fun g ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹)
-          (indicator_basicDoubleCoset_mul_inv j) hx h_inj h_cover).right
+          (indicator_basicDoubleCoset_mul_inv j) hx
+          (injective_basicCosetRep_inv (n := n) (w := w)).injOn h_cover).right
     _ = ∑ U ∈ S, π (basicCosetRep U)⁻¹ x := by
         refine sum_congr rfl fun U hU ↦ ?_
         obtain rfl : finrank (ResField w) U = j := by simpa [S] using hU

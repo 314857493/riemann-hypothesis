@@ -65,6 +65,8 @@ open Period Ideal WittVector SModEq Ainf
 
 variable {p : ℕ} [ThePrime p]
 
+/-- Applying the Frobenius endomorphism `frobEnd` `n` times to the Teichmüller lift of `x : OFlat`
+raises it to the `p ^ n`-th power. -/
 @[simp]
 lemma iterate_frobEnd_teichmuller (x : OFlat) (n : ℕ) :
     frobEnd^[n] (teichmuller p x) = teichmuller p x ^ p ^ n := by
@@ -80,16 +82,11 @@ lemma pow_p_pow_sub_mem_of_xi_dvd {x y : Ainf} (h_xi_dvd : xi ∣ x - y) (m : �
     pow_pow_add_one (subset_span (by simp)) h_mod m
   exact Ideal.pow_le_pow_right m.le_succ (SModEq.sub_mem.mp h_pow)
 
-/-- Let `g` be an element of the Galois group `G_p` and `χ(g)` in `ℤ_[p]ˣ` its cyclotomic
-character. Then `μ ^ 2` divides `g μ - χ(g) μ` in `A_inf`, where `μ = [ε] - 1`: the element `g`
-sends `μ` to `χ(g) μ` modulo `μ ^ 2`. -/
-lemma mu_sq_dvd_smul_mu_sub (g : Gp p) : mu ^ 2 ∣ g • mu - (cyclotomicGp g : ℤ_[p]) • mu := by
-  -- As `p` does not divide `μ ^ 2`, it suffices (`dvd_of_forall_exists_sub_mem_span_pow`) to prove
-  -- the divisibility modulo `(p, ξ) ^ m` for every `m`.
-  have hp_not_dvd : ¬(p : Ainf) ∣ mu ^ 2 := by
-    simp [Witt.p_dvd_iff, -constantCoeff_apply, constantCoeff_mu_ne_zero]
-  refine dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit prime_xi.not_isUnit hp_not_dvd
-    fun m ↦ ?_
+/-- Letting `a = (cyclotomicCharMod ℂ_[p] (p ^ m) g).val`, we have
+`1 + g • μ - (1 + μ) ^ a ∈ (p, ξ) ^ m` in `A_inf`, where `μ = [ε] - 1`. -/
+private lemma one_add_smul_mu_sub_pow_mem_span_pow (g : Gp p) (m : ℕ) :
+    1 + g • mu - (1 + mu) ^ (cyclotomicCharMod ℂ_[p] (p ^ m) g : ZMod (p ^ m)).val ∈
+      span {(p : Ainf), xi} ^ m := by
   -- Let `u = [ε^{1/p^m}]` and let `a` be the cyclotomic character of `g` modulo `p ^ m`.
   let u : Ainf := teichmuller p ((frobeniusEquiv _ p).symm^[m] epsTilt)
   let a : ℕ := (cyclotomicCharMod ℂ_[p] (p ^ m) g : ZMod (p ^ m)).val
@@ -102,8 +99,21 @@ lemma mu_sq_dvd_smul_mu_sub (g : Gp p) : mu ^ 2 ∣ g • mu - (cyclotomicGp g :
     smul_eq_pow_cyclotomicCharMod g (mod_cast h_root)
   have h_xi : xi ∣ g • u - u ^ a := by
     simpa [← theta_eq_zero_iff_xi_dvd, u, Subtype.ext_iff, sub_eq_zero] using h_act
-  have h_pow : 1 + g • mu - (1 + mu) ^ a ∈ span {↑p, xi} ^ m := by
-    simpa [← smul_pow', pow_right_comm u a, hu] using pow_p_pow_sub_mem_of_xi_dvd h_xi m
+  simpa [← smul_pow', pow_right_comm u a, hu] using pow_p_pow_sub_mem_of_xi_dvd h_xi m
+
+/-- Let `g` be an element of the Galois group `G_p` and `χ(g)` in `ℤ_[p]ˣ` its cyclotomic
+character. Then `μ ^ 2` divides `g μ - χ(g) μ` in `A_inf`, where `μ = [ε] - 1`: the element `g`
+sends `μ` to `χ(g) μ` modulo `μ ^ 2`. -/
+lemma mu_sq_dvd_smul_mu_sub (g : Gp p) : mu ^ 2 ∣ g • mu - (cyclotomicGp g : ℤ_[p]) • mu := by
+  -- As `p` does not divide `μ ^ 2`, it suffices (`dvd_of_forall_exists_sub_mem_span_pow`) to prove
+  -- the divisibility modulo `(p, ξ) ^ m` for every `m`.
+  have hp_not_dvd : ¬(p : Ainf) ∣ mu ^ 2 := by
+    simp [Witt.p_dvd_iff, -constantCoeff_apply, constantCoeff_mu_ne_zero]
+  refine dvd_of_forall_exists_sub_mem_span_pow Ainf.prime_p.not_isUnit prime_xi.not_isUnit
+    hp_not_dvd fun m ↦ ?_
+  let a : ℕ := (cyclotomicCharMod ℂ_[p] (p ^ m) g : ZMod (p ^ m)).val
+  have h_pow : 1 + g • mu - (1 + mu) ^ a ∈ span {↑p, xi} ^ m :=
+    one_add_smul_mu_sub_pow_mem_span_pow g m
   -- The cyclotomic characters of the algebraic closure and of its completion agree.
   have h_chi : (p : ℤ_[p]) ^ m ∣ (cyclotomicGp g).val - a := by
     rw [cyclotomicGp,
@@ -373,6 +383,7 @@ lemma thetaBdR_algebraMap_padicAlgCl (x : PadicAlgCl p) : thetaBdR x = .coe' x :
   thetaEquiv.eq_symm_apply.mp
     (AlgHom.congr_fun (exists_adicCompletionEvalOneₐ_comp_eq _).choose_spec x)
 
+/-- Fontaine's map `thetaBdR : B_dR⁺ → ℂ_p` is `G_p`-equivariant. -/
 @[simp]
 lemma thetaBdR_smul (g : Gp p) (x : BdRPlus) : thetaBdR (g • x) = g • thetaBdR x := by
   -- Modulo `xi`, which `thetaBdR` kills, `p ^ n * x` is an element `r` of `Ainf`, and on `Ainf` the

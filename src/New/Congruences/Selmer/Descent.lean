@@ -7,6 +7,7 @@ import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
 import Mathlib.Topology.Sheaves.Presheaf
+import TauCeti.RingTheory.DiscreteValuationRing.Tilting
 public import New.Congruences.Selmer.Mirror
 import Lib.ClassField.GreenbergWiles.SelmerRelations
 import Lib.GaloisRep.Main.DivisibleSelmerModules
@@ -70,7 +71,7 @@ open Module IsLocalRing LinearMap
 
 /-! ### Tilting -/
 
-open Fintype Polynomial Submodule in
+open Fintype Submodule in
 /-- Tilting. Let `evγ, evφ` be linear maps to `(O / I) ^ m`, of finite length, and let `C` be a
 submodule of their source. For `a` outside at most `card m` residue classes, the kernel of
 `a • evγ - evφ` on `C` is no longer than the part of the kernel of `evγ` on `C` that `evφ` maps into
@@ -82,55 +83,26 @@ lemma tilting {O m B : Type*} [CommRing O] [DVR O] [Fintype m] [AddCommGroup B]
       bad.length ≤ card m ∧
       ∀ a : O, residue O a ∉ bad →
         length O ↥(C ⊓ (a • evγ - evφ).ker) ≤ length O ↥(C ⊓ evγ.ker ⊓ (C.map evγ).comap evφ) := by
-  -- Let `C'` be the sum of all the kernels in `C`; then `evφ C' ≤ evγ C'`. Write `evγ C'` as the
-  -- image of a map `π` on a free module `Λ`, and choose `σ : Λ → C'` with `evγ ∘ σ = π` and an
-  -- endomorphism `U` of `Λ` with `π ∘ U = evφ ∘ σ`. When `a` is no eigenvalue of `U` modulo the
-  -- maximal ideal, `a • evγ - evφ` has no smaller image on `C'` than `evγ`, hence no longer kernel.
-  let C' : Submodule O B := ⨆ a : O, C ⊓ (a • evγ - evφ).ker
-  have hC' : C' ≤ C := by simp [C']
-  have h_image : C' ≤ (C'.map evγ).comap evφ := by
-    refine iSup_le fun a z ⟨hzC, hz_ker⟩ ↦ ?_
-    have h_val : evγ (a • z) = evφ z := by simpa [sub_eq_zero] using hz_ker
-    exact ⟨a • z, C'.smul_mem a (mem_iSup_of_mem a ⟨hzC, hz_ker⟩), h_val⟩
-  -- The preimage `Λ` of `evγ C'` in `O ^ m` is free of rank at most `card m`.
-  let Λ : Submodule O (m → O) := (C'.map evγ).comap (I.mkQ.compLeft m)
-  let π : Λ →ₗ[O] C'.map evγ := (I.mkQ.compLeft m).submoduleComap (C'.map evγ)
-  have hπ : Function.Surjective π :=
-    submoduleComap_surjective_of_surjective _ _ I.mkQ_surjective.comp_left
-  obtain ⟨σ, hσ⟩ : ∃ σ : Λ →ₗ[O] C', evγ.submoduleMap C' ∘ₗ σ = π :=
-    projective_lifting_property _ _ (evγ.submoduleMap_surjective C')
-  obtain ⟨U, hU⟩ : ∃ U : Λ →ₗ[O] Λ, π ∘ₗ U = evφ.restrict h_image ∘ₗ σ :=
-    projective_lifting_property _ _ hπ
-  have hσ_apply (u : Λ) : evγ (σ u) = π u := congrArg Subtype.val (LinearMap.congr_fun hσ u)
-  have hU_apply (u : Λ) : π (U u) = evφ (σ u) := congrArg Subtype.val (LinearMap.congr_fun hU u)
-  refine ⟨(U.charpoly.aroots (ResidueField O)).toList, ?_, fun a ha ↦ ?_⟩
-  · grw [Multiset.length_toList, card_roots_map_le_natDegree, charpoly_natDegree, finrank_le,
-      finrank_pi]
-  -- Off the residual roots of the characteristic polynomial, `det (a - U)` is a unit.
-  have h_bij : Function.Bijective (algebraMap O (Λ →ₗ[O] Λ) a - U) := by
-    have h_unit : IsUnit (U.charpoly.eval a) := by
-      simpa [map_monic_ne_zero, charpoly_monic] using ha
-    rwa [eval_charpoly, ← isUnit_iff_isUnit_det, End.isUnit_iff] at h_unit
-  -- The map `(a • evγ - evφ) ∘ σ = π ∘ (a - U)` is onto `evγ C'`.
-  have h_map : C'.map evγ ≤ C'.map (a • evγ - evφ) := by
-    intro x hx
-    obtain ⟨u, hu⟩ := hπ.comp h_bij.surjective ⟨x, hx⟩
-    refine ⟨σ u, (σ u).property, ?_⟩
-    simpa [hσ_apply, hU_apply] using congrArg Subtype.val hu
-  have h_ker : C' ⊓ evγ.ker ≤ C ⊓ evγ.ker ⊓ (C.map evγ).comap evφ :=
-    le_inf (inf_le_inf_right _ hC')
-      (inf_le_left.trans (h_image.trans (comap_mono (map_mono hC'))))
-  have h_le : C ⊓ (a • evγ - evφ).ker ≤ C' ⊓ (a • evγ - evφ).ker :=
-    le_inf (le_iSup (fun t : O ↦ C ⊓ (t • evγ - evφ).ker) a) inf_le_right
-  -- The image has finite length, so it cancels.
-  refine (ENat.add_le_add_iff_left (k := length O (C'.map (a • evγ - evφ))) length_ne_top).1 ?_
-  calc length O (C'.map (a • evγ - evφ)) + length O ↥(C ⊓ (a • evγ - evφ).ker)
-    _ ≤ length O (C'.map (a • evγ - evφ)) + length O ↥(C' ⊓ (a • evγ - evφ).ker) :=
-      add_le_add_right (length_mono h_le) _
-    _ = length O (C'.map evγ) + length O ↥(C' ⊓ evγ.ker) := by
-      simp only [length_map_add_length_inf_ker]
-    _ ≤ length O (C'.map (a • evγ - evφ)) + length O ↥(C ⊓ evγ.ker ⊓ (C.map evγ).comap evφ) :=
-      add_le_add (length_mono h_map) (length_mono h_ker)
+  let f : C →ₗ[O] m → O ⧸ I := evγ.domRestrict C
+  let g : C →ₗ[O] m → O ⧸ I := evφ.domRestrict C
+  obtain ⟨bad, hbad_card, hbad⟩ := LinearMap.exists_finset_length_ker_smul_sub_le f g length_ne_top
+    (I.mkQ.compLeft m) I.mkQ_surjective.comp_left
+  refine ⟨bad.toList, by simpa using hbad_card, fun a ha ↦ ?_⟩
+  have h_len (S : Submodule O B) : length O ↥(C ⊓ S) = length O ↥(S.comap C.subtype) := by
+    rw [← top_inf_eq (S.comap C.subtype), ← Submodule.comap_subtype_self C, ← Submodule.comap_inf]
+    exact (Submodule.comapSubtypeEquivOfLe (inf_le_left : C ⊓ S ≤ C)).length_eq.symm
+  have h_ker : ((a • evγ - evφ).ker).comap C.subtype = (a • f - g).ker := by
+    ext x
+    simp only [Submodule.mem_comap, LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.smul_apply,
+      Submodule.coe_subtype, LinearMap.domRestrict_apply, f, g]
+  have h_rhs : (evγ.ker ⊓ (C.map evγ).comap evφ).comap C.subtype =
+      f.ker ⊓ (LinearMap.range f).comap g := by
+    rw [LinearMap.range_domRestrict]
+    ext x
+    simp only [Submodule.mem_comap, Submodule.mem_inf, LinearMap.mem_ker,
+      Submodule.coe_subtype, LinearMap.domRestrict_apply, f, g]
+  rw [h_len, h_ker, inf_assoc, h_len, h_rhs]
+  exact hbad a (by simpa using ha)
 
 /-! ### Levels and the exponent of a Selmer group -/
 
@@ -249,16 +221,16 @@ variable {ℓ : ℕ} [ThePrime ℓ] {E : Type} [Field E] [EmbeddedNumberField E]
 /-! ### The first prime -/
 
 /-- Let `g₀` be inertial at a place of `S₀` prime to `ℓ`, and let `W` be a neighbourhood of `g₀`.
-Then there is a prime `P₀` with data `l`, whose norm no prime of `S₀` divides, such that `{P₀}`,
-with all slopes `0`, satisfies `IsTiedPrimes`. That is, `P₀` has prime norm, differs from its
-complex conjugate `P̄₀`, both lie outside `S₀`, and the conditions on later primes are empty. The
-condition on the norm lets the Greenberg–Wiles count keep its extra primes away from `P₀` and
-`P̄₀`. -/
-lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E)}
-    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀)
-    (V : ι → Gal(Ω/E) → Prop) (N : ℕ) :
+Then there is a prime `P₀` with auxiliary data `l : AuxPrimeData E (ℓ ^ N)` such that `{P₀}` is
+auxiliary for `S₀`, `IsAuxPrimeDataAt (placesDividing E ℓ) P₀ l` holds, `l.frob ∈ W`, and no place
+in `S₀` divides `P₀.q`. -/
+private lemma exists_first_auxPrimeData {W : Set Gal(Ω/E)}
+    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀) (N : ℕ) :
     ∃ (P₀ : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
-      IsTiedPrimes ℓ S₀ V W N P₀ {P₀} fun _ : FinPlace E ↦ (l, (0 : ι → O)) := by
+      IsAuxiliary S₀ {P₀} ∧
+      IsAuxPrimeDataAt (placesDividing E ℓ) P₀ l ∧
+      l.frob ∈ W ∧
+      ∀ v ∈ S₀, v ∉ placesDividing E P₀.q := by
   -- Avoid the primes that divide the norm of a prime of `S₀`; these include `S₀`.
   let R : Set (FinPlace E) := ⋃ v ∈ S₀, placesDividing E v.q
   have hR : R.Finite := S₀.finite_toSet.biUnion fun v _ ↦
@@ -280,10 +252,24 @@ lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E
   have h_split : star P₀ ≠ P₀ := (hl_anti _ Set.subset_union_right).star_ne
   have h_notMem : P₀ ∉ S₀ ∧ star P₀ ∉ S₀ := ⟨mt (hS₀ P₀) hP₀R, mt (hS₀ (star P₀)) hP₀R'⟩
   have h_aux : IsAuxiliary S₀ {P₀} := by simpa [IsAuxiliary, h_prime, h_split] using h_notMem
+  exact ⟨P₀, l, h_aux, hl_anti _ Set.subset_union_right, hl_near, h_norm⟩
+
+/-- Let `g₀` be inertial at a place of `S₀` prime to `ℓ`, and let `W` be a neighbourhood of `g₀`.
+Then there is a prime `P₀` with data `l`, whose norm no prime of `S₀` divides, such that `{P₀}`,
+with all slopes `0`, satisfies `IsTiedPrimes`. That is, `P₀` has prime norm, differs from its
+complex conjugate `P̄₀`, both lie outside `S₀`, and the conditions on later primes are empty. The
+condition on the norm lets the Greenberg–Wiles count keep its extra primes away from `P₀` and
+`P̄₀`. -/
+lemma exists_isTiedPrimes_singleton {O ι : Type} [CommRing O] {W : Set Gal(Ω/E)}
+    (hg₀ : g₀ ∈ inertiaAbove (S₀ \ placesDividing E ℓ)) (hW : W ∈ nhds g₀)
+    (V : ι → Gal(Ω/E) → Prop) (N : ℕ) :
+    ∃ (P₀ : FinPlace E) (l : AuxPrimeData E (ℓ ^ N)),
+      IsTiedPrimes ℓ S₀ V W N P₀ {P₀} fun _ : FinPlace E ↦ (l, (0 : ι → O)) := by
+  obtain ⟨P₀, l, h_aux, hl_data, hl_near, h_norm⟩ := exists_first_auxPrimeData hg₀ hW N
   exact ⟨P₀, l,
     { auxiliary := h_aux
       first_mem := mem_singleton_self P₀
-      isAuxPrimeDataAt := by simpa using hl_anti _ Set.subset_union_right
+      isAuxPrimeDataAt := by simpa using hl_data
       char_frob_eq_ite := by simp +contextual
       first_frob_mem := hl_near
       first_slope := rfl
@@ -329,7 +315,7 @@ lemma selmerModule_inf_ker_le (ha : a ∣ ℓ ^ M) (R : Finset (FinPlace E))
         ker (pi fun v : ↥(J \ R) ↦ evalConjPair (x v).1.tameGenerator) ≤
       selmerModule T.ρ (unionWithConj T.places R) K (QuotSpan a) := by
   rintro c ⟨hc, hc_zero⟩
-  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hc .rfl fun v hv ↦ ?_
+  refine mem_selmerModule_of_eq_zero_on_inertiaAbove hc .rfl fun v _ ↦ ?_
   obtain ⟨hvS, w, hw, hvw⟩ : v ∉ T.places ∧ ∃ w ∈ J \ R, v = w ∨ v = star w := by
     grind only [unionWithConj, = mem_union, = mem_image, = mem_sdiff, = Set.mem_sdiff, = mem_coe]
   have h_zero (b : Bool) : c (idOrConjInv b (x w).1.tameGenerator) = 0 :=

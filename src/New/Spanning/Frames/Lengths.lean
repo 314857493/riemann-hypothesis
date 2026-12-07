@@ -3,6 +3,7 @@ module
 public import Lib.DiscreteSeries.Bruhat.FloorGroups
 public import TauCeti.LinearAlgebra.Matrix.GramSize.Basic
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GramSize.Determinant
 
 /-!
@@ -606,20 +607,13 @@ lemma form_sub_form_mem_ofSize {v' w' : 𝔰.BesselIndex → A} (hr_star : star 
   have hv'_size : v' ∈ S.vecsOfSize (1 + i + 1) := by
     rw [hv'_eq]
     exact sub_mem_vecsOfSize (mem_vecsOfSize_mono hv (by omega)) (smul_mem_vecsOfSize hr_size hv')
-  have hr_inv : star r⁻¹.val = r⁻¹.val := by
-    rw [← inverse_star_unit, hr_star, Ring.inverse_unit]
-  have h_terms : r⁻¹.val * (star v' ⬝ᵥ T.splitGram *ᵥ w' - star v ⬝ᵥ T.splitGram *ᵥ w) =
-      -(star v' ⬝ᵥ T.splitGram *ᵥ (r⁻¹.val • (w - w'))) -
-        star (r⁻¹.val • (v - v')) ⬝ᵥ T.splitGram *ᵥ w := by
-    simp only [star_smul, hr_inv, star_sub, mulVec_smul, mulVec_sub, dotProduct_smul,
-      smul_dotProduct, dotProduct_sub, sub_dotProduct, smul_eq_mul]
-    ring
-  have h_left : star v' ⬝ᵥ T.splitGram *ᵥ (r⁻¹.val • (w - w')) ∈ S.ofSize (i + j + 5) :=
-    mem_ofSize_mono (form_mem_ofSize hv'_size hw') (by omega)
-  have h_right : star (r⁻¹.val • (v - v')) ⬝ᵥ T.splitGram *ᵥ w ∈ S.ofSize (i + j + 5) :=
+  have h_dv : star (r⁻¹.val • (v - v')) ⬝ᵥ T.splitGram *ᵥ w ∈ S.ofSize (i + j + 5) :=
     mem_ofSize_mono (form_mem_ofSize hv' hw) (by omega)
-  rw [h_terms]
-  exact sub_mem_ofSize (neg_mem_ofSize h_left) h_right
+  have h_dw : star v' ⬝ᵥ T.splitGram *ᵥ (r⁻¹.val • (w - w')) ∈ S.ofSize (i + j + 5) :=
+    mem_ofSize_mono (form_mem_ofSize hv'_size hw') (by omega)
+  rw [← neg_sub (star v ⬝ᵥ _) (star v' ⬝ᵥ _), mul_neg, star_dotProduct_mulVec_sub_eq hr_star,
+    Units.inv_mul_cancel_left]
+  exact neg_mem_ofSize (S.toGramSize.add_mem h_dv h_dw)
 
 /-- For the sizes `S` (a matrix has size i if all its entries do): if `Z` is a square matrix of
 order `j ≤ 𝔰.ϱ`, with ϱ the number of hyperbolic planes, and `Z` has size 7, then `Z.det` has size

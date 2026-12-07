@@ -147,6 +147,44 @@ lemma heckeSplit_comm_of_trivialOn (j : ℕ) {g : Gf E n} (hg : g ∈ trivialOn 
 
 /-! ### The operators on spherical vectors -/
 
+/-- For a split place `w` and `g ∈ GL_n(E_w̄)`, the inverse of `(ofSplitPlace hw.star g).atPlace w`
+lies in `basicDoubleCoset n w j` iff `g` lies in `basicDoubleCoset n (star w) j`. -/
+private lemma inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff (j : ℕ)
+    (g : GL n (LocField (star w))) :
+    ((ofSplitPlace hw.star g).atPlace w)⁻¹ ∈ basicDoubleCoset n w j ↔
+      g ∈ basicDoubleCoset n (star w) j := by
+  -- `((ofSplitPlace hw.star g).atPlace w)⁻¹` is the conjugate transpose of `g`, which keeps the
+  -- three conditions. (`-coe_units_inv`: the inverse must stay on the unit for `map_inv` to move
+  -- it inside.)
+  simp [basicDoubleCoset, ← map_inv, atPlace_star (star_star _), -coe_units_inv,
+    ← mapMatrix_apply, ← map_det]
+  aesop
+
+/-- The transport homomorphism `GL_n(E_w̄) →* GL_n(E_w)` sending a matrix embedded at `w̄` to its
+component at `w`. -/
+private noncomputable abbrev splitStarMap : GL n (LocField (star w)) →* GL n (LocField w) :=
+  (atPlace w).comp (ofSplitPlace (n := n) hw.star)
+
+/-- For a split place `w`, `splitStarMap hw : GL_n(E_w̄) →* GL_n(E_w)` is surjective, preserves
+the maximal compact subgroup `localIntGL`, and satisfies
+`ofSplitPlace hw.star g = ofSplitPlace hw (splitStarMap hw g)` for all `g`. -/
+private lemma splitStarMap_surjective_and_eq :
+    Function.Surjective (splitStarMap (n := n) hw) ∧
+    (∀ g : GL n (LocField (star w)),
+      splitStarMap (n := n) hw g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w)) ∧
+    ∀ g : GL n (LocField (star w)),
+      ofSplitPlace hw.star g = ofSplitPlace hw (splitStarMap (n := n) hw g) := by
+  refine ⟨fun g ↦ ?_, fun g ↦ ?_, fun g ↦ ?_⟩
+  · -- `splitStarMap hw` is onto: the groups embedded at `w` and at `w̄` have the same image.
+    obtain ⟨a, ha⟩ := (range_ofSplitPlace hw.star).ge
+      (supportedOn_star.ge (ofSplitPlace_mem_supportedOn (n := n) hw g))
+    exact ⟨a, by simp [splitStarMap, ha]⟩
+  · -- `splitStarMap hw` matches the maximal compact subgroups.
+    simp [splitStarMap, ← atPlace_star_mem_iff]
+  · -- Both elements are supported at `w, w̄` with the same `w`-component.
+    exact eq_of_supportedOn (supportedOn_star.le (ofSplitPlace_mem_supportedOn hw.star g))
+      (ofSplitPlace_mem_supportedOn hw (splitStarMap hw g)) (by simp [splitStarMap])
+
 /-- For `w` split and `v` spherical at `w`, the vector `T_{w̄,j} v` is the action on `v`, through
 `GL_n(E_w)`, of the indicator function of the inverse of the double coset of `diag (ϖ 1_j, 1)`. -/
 lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
@@ -155,42 +193,23 @@ lemma heckeSplit_star (j : ℕ) (hv : v ∈ sphericalAt π w) :
         (fun g : GL n (LocField w) ↦ (basicDoubleCoset n w j).indicator 1 g⁻¹) v := by
   -- Transport the operator along `φ : GL_n(E_w̄) → G_f → GL_n(E_w)`, which by `atPlace_star` is
   -- the conjugate transpose inverse; `heckeFun_comp` asks for the facts below.
-  let φ : GL n (LocField (star w)) →* GL n (LocField w) :=
-    (atPlace w).comp (ofSplitPlace (n := n) hw.star)
+  let φ : GL n (LocField (star w)) →* GL n (LocField w) := splitStarMap hw
+  obtain ⟨h_surj, h_level, h_eq⟩ :
+      Function.Surjective φ ∧
+      (∀ g : GL n (LocField (star w)), φ g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w)) ∧
+      ∀ g : GL n (LocField (star w)), ofSplitPlace hw.star g = ofSplitPlace hw (φ g) :=
+    splitStarMap_surjective_and_eq hw
   have h_right_inv := indicator_basicDoubleCoset_mul_inv (A := A) (n := n) (w := w) j
-  have h_finite : HasFiniteCosets (localIntGL n (star w))
-    ((basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A)) := by simp
-  -- `φ` is onto: the groups embedded at `w` and at `w̄` have the same image.
-  have h_surj : Function.Surjective φ := by
-    intro g
-    obtain ⟨a, ha⟩ := (range_ofSplitPlace hw.star).ge
-      (supportedOn_star.ge (ofSplitPlace_mem_supportedOn (n := n) hw g))
-    exact ⟨a, by simp [φ, ha]⟩
-  -- `φ` matches the maximal compact subgroups.
-  have h_level (g : GL n (LocField (star w))) :
-    φ g ∈ localIntGL n w ↔ g ∈ localIntGL n (star w) := by
-    simp [φ, ← atPlace_star_mem_iff]
-  -- The two actions agree: both elements are supported at `w, w̄` with the same `w`-component.
-  have h_act (g : GL n (LocField (star w))) :
-      π (ofSplitPlace hw.star g) v = π (ofSplitPlace hw (φ g)) v := by
-    have h_eq : ofSplitPlace hw.star g = ofSplitPlace hw (φ g) :=
-      eq_of_supportedOn (supportedOn_star.le (ofSplitPlace_mem_supportedOn hw.star g))
-        (ofSplitPlace_mem_supportedOn hw (φ g)) (by simp [φ])
-    rw [h_eq]
+  have h_finite := (isHeckeFunction_basicDoubleCoset (A := A) (n := n) (w := star w) j).1
   -- The conditions defining `basicDoubleCoset` are stable under the conjugate transpose.
   have h_fun (g : GL n (LocField (star w))) :
       (basicDoubleCoset n (star w) j).indicator (1 : GL n (LocField (star w)) → A) g =
-        (basicDoubleCoset n w j).indicator 1 (φ g)⁻¹ := by
-    -- `(φ g)⁻¹` is the conjugate transpose of `g`, which keeps the three conditions.
-    -- (`-coe_units_inv`: the inverse must stay on the unit for `map_inv` to move it inside.)
-    have h_mem : (φ g)⁻¹ ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n (star w) j := by
-      simp [φ, basicDoubleCoset, ← map_inv, atPlace_star (star_star _), -coe_units_inv,
-        ← mapMatrix_apply, ← map_det]
-      aesop
-    exact Set.indicator_eq_indicator h_mem.symm rfl
+        (basicDoubleCoset n w j).indicator 1 (φ g)⁻¹ :=
+    Set.indicator_eq_indicator
+      (inv_atPlace_ofSplitPlace_star_mem_basicDoubleCoset_iff hw j g).symm rfl
   rw [heckeSplit_eq_heckeFun]
-  exact heckeFun_comp φ h_right_inv ((mem_sphericalAt_iff hw).mp hv) h_finite h_surj h_level h_act
-    h_fun
+  exact heckeFun_comp φ h_right_inv ((mem_sphericalAt_iff hw).mp hv) h_finite h_surj h_level
+    (fun g ↦ congrArg (π · v) (h_eq g)) h_fun
 
 /-- For a uniformiser `ϖ` of `E_w`, `n = i + j` and `v` spherical at the split place `w`: applying
 `T_{w̄,i}` and then the scalar matrix `ϖ` embedded at `w` gives `T_{w,j} v`. -/
@@ -276,7 +295,7 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
     heckeSplit π hw i (heckeSplit π hu j v) = heckeSplit π hu j (heckeSplit π hw i v) := by
   have h_sph : v ∈ levelSpace (π.comp (ofSplitPlace hw)) (localIntGL n w) :=
     (mem_sphericalAt_iff hw).mp hv
-  rcases em (w = u ∨ star w = u) with (rfl | rfl) | h_ne
+  rcases em (w = u ∨ star w = u) with (rfl | rfl) | _
   · -- same place: Gelfand's trick (`IsHeckeFunction.heckeFun_comm`: bi-invariant functions commute)
     rw [heckeSplit_eq_heckeFun π hw i, heckeSplit_eq_heckeFun π hu j]
     exact (isHeckeFunction_basicDoubleCoset i).heckeFun_comm (isHeckeFunction_basicDoubleCoset j)
@@ -291,7 +310,7 @@ lemma heckeSplit_comm (hw : w.IsSplit) (hu : u.IsSplit) (i j : ℕ) (hv : v ∈ 
       h_sph
   · -- different pairs of places: elements supported at `u, ū` are trivial at `w`, so commute with
     -- `T_{w,i}` (`heckeSplit_comm_of_trivialOn`)
-    refine map_heckeSplit hu j (heckeSplit π hw i) fun g hg ↦ ?_
+    refine map_heckeSplit hu j (heckeSplit π hw i) fun g _ ↦ ?_
     have h_triv : g ∈ trivialOn n {w} := by simp_all [trivialOn]
     exact (heckeSplit_comm_of_trivialOn hw i h_triv).symm
 
@@ -388,6 +407,21 @@ open Gf
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n] [DecidableEq n]
 
+/-- For an open subgroup `H` of the finite adelic unitary group there is a finite set `S` of places
+such that `H` contains all integral points (`stdLevel E n`) that are trivial at `S`: the compact
+set `stdLevel \ H` is covered by the open sets `{g | g.atPlace w ≠ 1}`, and a finite subcover
+gives `S`; the caller takes a minimal such `S`. -/
+private lemma exists_finset_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
+    ∃ S : Finset (FinPlace E), stdLevel E n ⊓ trivialOn n S ≤ H := by
+  have h_cover : (stdLevel E n : Set (Gf E n)) \ H ⊆ ⋃ w : FinPlace E, {g | g.atPlace w ≠ 1} := by
+    intro g hg
+    have hg_ne : g ≠ 1 := (H.one_mem.ne_of_notMem hg.right).symm
+    simpa using mt Gf.ext hg_ne
+  obtain ⟨S, hS⟩ := (isCompact_stdLevel.diff hH).elim_finite_subcover _
+    (fun w ↦ isOpen_ne_fun (continuous_atPlace w) continuous_const) h_cover
+  refine ⟨S, fun g ⟨hg, hoff⟩ ↦ by_contra fun hgH ↦ ?_⟩
+  simpa +contextual [mem_trivialOn.1 hoff] using hS ⟨hg, hgH⟩
+
 /-- For an open subgroup `H` of the finite adelic unitary group there is a finite set `S` of
 places such that (a) neither `w` nor its conjugate is in `S` when `H` contains `maxCompactAt n w`,
 the integral points supported at `w, w̄`, and (b) `H` contains all integral points (`stdLevel E n`)
@@ -396,17 +430,8 @@ lemma exists_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
     ∃ S : Finset (FinPlace E), (∀ w : FinPlace E, maxCompactAt n w ≤ H → w ∉ S ∧ star w ∉ S) ∧
       stdLevel E n ⊓ trivialOn n S ≤ H := by
   classical
-  -- The compact set `stdLevel \ H` is covered by the open sets `{g | g.atPlace w ≠ 1}`; a finite
-  -- subcover is a finite `S` with `stdLevel ⊓ trivialOn S ≤ H`. Take a minimal such `S`.
-  have hex : ∃ S : Finset (FinPlace E), stdLevel E n ⊓ trivialOn n S ≤ H := by
-    have h_cover : (stdLevel E n : Set (Gf E n)) \ H ⊆ ⋃ w : FinPlace E, {g | g.atPlace w ≠ 1} := by
-      intro g hg
-      have hg_ne : g ≠ 1 := (H.one_mem.ne_of_notMem hg.right).symm
-      simpa using mt Gf.ext hg_ne
-    obtain ⟨S, hS⟩ := (isCompact_stdLevel.diff hH).elim_finite_subcover _
-      (fun w ↦ isOpen_ne_fun (continuous_atPlace w) continuous_const) h_cover
-    refine ⟨S, fun g ⟨hg, hoff⟩ ↦ by_contra fun hgH ↦ ?_⟩
-    simpa +contextual [mem_trivialOn.1 hoff] using hS ⟨hg, hgH⟩
+  -- Take a minimal finite `S` with `stdLevel ⊓ trivialOn S ≤ H`.
+  have hex := exists_finset_inf_trivialOn_le hH
   obtain ⟨S, hS, hmin⟩ := exists_minimal_of_wellFoundedLT _ hex
   refine ⟨S, fun w hw ↦ ?_, hS⟩
   -- If `maxCompactAt n w ≤ H`, the places `w, w̄` can be dropped from `S`: write `g = a * b` with
@@ -414,9 +439,9 @@ lemma exists_inf_trivialOn_le {H : Subgroup (Gf E n)} (hH : H.IsOpen) :
   -- all of `S`.
   have hdrop : stdLevel E n ⊓ trivialOn n (S \ {w, star w} : Finset _) ≤ H := by
     rintro g ⟨hg, hoff⟩
-    obtain ⟨a, ha, b, hb, rfl, hab⟩ := exists_supportedOn_mul_trivialOn {w} g
+    obtain ⟨a, ha, b, _, rfl, hab⟩ := exists_supportedOn_mul_trivialOn {w} g
     obtain ⟨ha_int, hb_int⟩ : a ∈ stdLevel E n ∧ b ∈ stdLevel E n := hab hg
-    refine mul_mem (hw ⟨ha_int, ha⟩) (hS ⟨hb_int, mem_trivialOn.2 fun u hu ↦ ?_⟩)
+    refine mul_mem (hw ⟨ha_int, ha⟩) (hS ⟨hb_int, mem_trivialOn.2 fun u _ ↦ ?_⟩)
     have hoff_u : u ∈ (↑(S \ {w, star w}) : Set (FinPlace E)) → (a * b).atPlace u = 1 :=
       mem_trivialOn.1 hoff u
     grind [mem_trivialOn, mem_supportedOn, atPlace_star_eq_one_iff, star_star]

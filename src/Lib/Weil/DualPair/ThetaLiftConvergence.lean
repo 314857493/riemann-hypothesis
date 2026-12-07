@@ -121,6 +121,26 @@ private lemma exists_short_vector_dilation (V : Space E n' t) (g : G E t) :
       rw [y_dil]
       rfl
 
+/-- Moving `V.move g` by an archimedean point `(y⁻¹, 1)` whose operator norm at every infinite
+place is at most `C` gives a base lattice contained in `(V.move g).baseLattice`, and satisfies
+`‖(V.move g).archCoords ξ‖ ≤ C * ‖(V.move (g * (y⁻¹, 1))).archCoords ξ‖` for every `ξ`. -/
+private lemma mem_baseLattice_and_norm_le_of_move_arch (V : Space E n' t) (g : G E t)
+    {y : GInf E t} {C : ℝ} (hy : ∀ w : InfinitePlace E, ‖((y w : GL n' ℂ) : Matrix n' n' ℂ)‖ ≤ C)
+    (ξ : n' → E) :
+    (ξ ∈ (V.move (g * (y⁻¹, 1))).baseLattice → ξ ∈ (V.move g).baseLattice) ∧
+      ‖(V.move g).archCoords ξ‖ ≤ C * ‖(V.move (g * (y⁻¹, 1))).archCoords ξ‖ := by
+  -- The coordinates of `ξ` at `g` are those at `g y⁻¹` moved by `(y⁻¹, 1)`, which has norm at
+  -- most `C` at every infinite place and is the identity at the finite places.
+  have h_norm (w : InfinitePlace E) : ‖(adeleMatrix (y⁻¹, 1)).map fun a : 𝔸 E ↦ a.1 w‖ ≤ C :=
+    (U.norm_inv _).trans_le (hy w)
+  have h_crd : (V.move g).vecAtPoint ξ =
+      (1 : ℕ) • adeleMatrix (y⁻¹, 1) *ᵥ (V.move (g * (y⁻¹, 1))).vecAtPoint ξ := by
+    -- `-inv_mk`: with it simp expands inverses of pairs, such as `(y⁻¹, 1)⁻¹` into `(y, 1)`.
+    simp [-inv_mk, vecAtPoint_move, adeleMatrix]
+  simpa [ite_mem, Matrix.one_apply] using
+    (V.move g).mem_and_norm_le_of_vecAtPoint ξ (V.move (g * (y⁻¹, 1))) ξ
+      (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
+
 /-- One step of reduction: for `g` an adelic point of the unitary group of `V`, there is an
 archimedean point `y` with operator norm at most `2` at every infinite place such that the height of
 `g (y,1)⁻¹` is at most half the height of `g`, or at most `2`. Height is 1/λ, where λ is the first
@@ -133,16 +153,8 @@ theorem _root_.New.Space.exists_height_mul_inv_le_max (V : Space E n' t) (g : G 
   -- At `g y⁻¹` the lattice is no larger, and every vector keeps at least half its length at `g`.
   let W' : Space E n' t := V.move (g * (y⁻¹, 1))
   have h_half (ξ : n' → E) : (ξ ∈ W'.baseLattice → ξ ∈ W.baseLattice) ∧
-      ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ := by
-    -- The coordinates of `ξ` at `g` are those at `g y⁻¹` moved by `(y⁻¹, 1)`, which has norm at
-    -- most `2` at every infinite place and is the identity at the finite places.
-    have h_norm (w : InfinitePlace E) : ‖(adeleMatrix (y⁻¹, 1)).map fun a : 𝔸 E ↦ a.1 w‖ ≤ 2 :=
-      (U.norm_inv _).trans_le (y_norm w)
-    have h_crd : W.vecAtPoint ξ = (1 : ℕ) • adeleMatrix (y⁻¹, 1) *ᵥ W'.vecAtPoint ξ := by
-      -- `-inv_mk`: with it simp expands inverses of pairs, such as `(y⁻¹, 1)⁻¹` into `(y, 1)`.
-      simp [W, W', -inv_mk, vecAtPoint_move, adeleMatrix]
-    simpa [ite_mem, Matrix.one_apply] using
-      W.mem_and_norm_le_of_vecAtPoint ξ W' ξ (adeleMatrix (y⁻¹, 1)) 1 h_norm h_crd
+      ‖W.archCoords ξ‖ ≤ 2 * ‖W'.archCoords ξ‖ :=
+    mem_baseLattice_and_norm_le_of_move_arch V g y_norm ξ
   have h_min : min (2 * W.firstMinimum) 2⁻¹ ≤ W'.firstMinimum := by
     refine le_firstMinimum_iff.mpr ⟨min_le_of_right_le (by norm_num), fun ξ hξ hξ_ne ↦ ?_⟩
     obtain ⟨h_lattice, _⟩ := h_half ξ
@@ -238,6 +250,28 @@ theorem eventually_exists_norm_omega_le_mul_height_pow (g₀ : G E s) :
       (hC (1, y, 1) (by simp [h_factors y (by simp)])).trans ha]
     simp [pow_succ, mul_assoc]
 
+/-- At an archimedean point `((y, 1), (y', 1))`, the characters have modulus one and the Weil
+multiplier is a product of minors of size at most `card n * card n'`, so
+`‖pairWeil S T a b ((y, 1), (y', 1))‖ ≤ ‖(S.hom T).vacElem‖ * (‖y‖ ‖y'‖) ^ (card n * card n')`. -/
+private lemma norm_pairWeil_real_le [WeilData E] (S : Space E n s) (T : Space E n' t)
+    (a b : AutChar E) (y : GInf E s) (y' : GInf E t) :
+    ‖pairWeil S T a b ((y, 1), (y', 1))‖ ≤ ‖(S.hom T).vacElem‖ *
+      ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
+        ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
+          (Fintype.card n * Fintype.card n') := by
+  have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
+      ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
+    change ‖pairChar a b _ • (S.hom T).ω _‖ = _
+    simp [norm_smul, pairChar_apply, Circle.norm_coe]
+  have h_multiplier : weilMultiplier (G.onHom (((y, 1), (y', 1)) : G E s × G E t)) =
+      ∏ τ : InfinitePlace E, Fock.realMultiplier (Fock.pairHom t s (y τ, y' τ)) := by
+    simp [weilMultiplier, G.onHom_eq, Prod.mk_one_one, finMultiplier_eq_one_of_mem]
+  rw [← Finset.prod_mul_distrib, ← Finset.prod_pow]
+  grw [h_char, norm_omega_le, h_multiplier, norm_prod]
+  gcongr with τ
+  grw [Fock.norm_realMultiplier_le, Fock.norm_pairHom_le, Fintype.card_prod,
+    mul_comm (Fintype.card n')]
+
 /-- Let `S` and `T` be hermitian spaces of ranks `n` and `n'`, let `a` and `b` be automorphic
 characters, and let `pairWeil S T a b` be the resulting Weil representation of the product of the
 two adelic unitary groups. For a compact set `Ξ` of adelic points there is a constant `C`, depending
@@ -253,23 +287,12 @@ theorem _root_.New.exists_norm_pairWeil_mul_real_le [WeilData E] (S : Space E n 
         ((∏ τ : InfinitePlace E, ‖((y τ : GL n ℂ) : Matrix n n ℂ)‖) *
           ∏ τ : InfinitePlace E, ‖((y' τ : GL n' ℂ) : Matrix n' n' ℂ)‖) ^
             (Fintype.card n * Fintype.card n') := by
-  -- The operators are bounded on `Ξ`; at a real point the characters have modulus one and the
-  -- multiplier is a product of minors of size at most `n n'`.
+  -- The operators are bounded on `Ξ`, and `norm_pairWeil_real_le` bounds the archimedean factor.
   obtain ⟨C, hC⟩ := (pairThetaKer S T a b).exists_norm_le_of_isCompact hΞ
   refine ⟨C * ‖(S.hom T).vacElem‖, fun z hz y y' ↦ ?_⟩
-  have h_char : ‖pairWeil S T a b ((y, 1), (y', 1))‖ =
-      ‖(S.hom T).ω (G.onHom ((y, 1), (y', 1)))‖ := by
-    change ‖pairChar a b _ • (S.hom T).ω _‖ = _
-    simp [norm_smul, pairChar_apply, Circle.norm_coe]
-  have h_multiplier : weilMultiplier (G.onHom (((y, 1), (y', 1)) : G E s × G E t)) =
-      ∏ τ : InfinitePlace E, Fock.realMultiplier (Fock.pairHom t s (y τ, y' τ)) := by
-    simp [weilMultiplier, G.onHom_eq, Prod.mk_one_one, finMultiplier_eq_one_of_mem]
   have hC_nonneg : 0 ≤ C := (norm_nonneg _).trans (hC z hz)
-  rw [map_mul, ← Finset.prod_mul_distrib, ← Finset.prod_pow, mul_assoc]
-  grw [norm_mul_le, hC z hz, h_char, norm_omega_le, h_multiplier, norm_prod]
-  gcongr with τ
-  grw [Fock.norm_realMultiplier_le, Fock.norm_pairHom_le, Fintype.card_prod,
-    mul_comm (Fintype.card n')]
+  rw [map_mul, mul_assoc]
+  grw [norm_mul_le, hC z hz, norm_pairWeil_real_le]
 
 end New.ThetaKernel
 

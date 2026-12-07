@@ -25,8 +25,8 @@ frame. The space has rank `r` and `A^⊥ / A = X₀ ⊥ E z_N` with `X₀` of ra
 to `A` and `γ A` the classes of `y` and `γ⁻¹ y` are `y₀ + λ' z_N` and `y₀' + λ z_N`. A pair
 `(μ, μ')` occurs at an index `a` if the two frames share a vector with coefficients `μ`, `μ'` at `a`
 and `0` above `a`. In names, `_one` and `_coe` after a word for a span, as in `isotropicSpan_one`
-and `flagSpan_coe`, refer to the frames `e_•` and `γ e_•`. The hypothesis `HasPrimitiveRoot5040 E`
-says that `E` contains a primitive root of unity of order `5040`.
+and `flagSpan_coe`, refer to the frames `e_•` and `γ e_•`. The hypothesis
+`HasEnoughRootsOfUnity E 5040` says that `E` contains a primitive root of unity of order `5040`.
 
 Notions from other files:
 * `linkIsometry γ` is the link isometry `Υ_γ` of `X₀ ⊥ E z⁺` with `y₀ + λ z⁺ ↦ y₀' + λ' z⁺`.
@@ -99,15 +99,20 @@ def linkedX₀ (γ : S.G E) : Submodule E (𝔰.κ → E) :=
 def framePerpToX₀ (γ : S.G E) : framePerp γ →ₗ[E] (𝔰.κ → E) :=
   (LinearMap.funLeft E E 𝔰.indexX₀).domRestrict (framePerp γ)
 
+/-- Applying `framePerpToX₀ γ` reads the `X₀`-coordinates of `y`. -/
 lemma framePerpToX₀_apply (y : framePerp γ) : framePerpToX₀ γ y = y.val ∘ 𝔰.indexX₀ := rfl
 
+/-- A vector lies in `commonIsotropic γ` if and only if it lies in both `isotropicSpan 1` and
+`isotropicSpan γ.val.val`. -/
 lemma mem_commonIsotropic_iff :
     y ∈ commonIsotropic γ ↔ y ∈ isotropicSpan 1 ∧ y ∈ isotropicSpan γ.val.val :=
   Submodule.mem_inf
 
+/-- The common isotropic subspace `commonIsotropic γ` is contained in `isotropicSpan 1`. -/
 lemma commonIsotropic_le_isotropicSpan_one (γ : S.G E) : commonIsotropic γ ≤ isotropicSpan 1 :=
   inf_le_left
 
+/-- The common isotropic subspace `commonIsotropic γ` is contained in `isotropicSpan γ.val.val`. -/
 lemma commonIsotropic_le_isotropicSpan_coe (γ : S.G E) :
     commonIsotropic γ ≤ isotropicSpan γ.val.val :=
   inf_le_right
@@ -257,10 +262,13 @@ lemma isotropicSpan_le_colSpan_frameImage (M : Matrix 𝔰.BesselIndex 𝔰.Bess
   intro w hw
   exact ((mem_colSpan_submatrix (castSucc_injective 𝔰.ϱ)).1 hw).imp fun x hx ↦ hx.2
 
+/-- The common isotropic subspace `commonIsotropic γ` is contained in `colSpan (frameImage 1)`. -/
 lemma commonIsotropic_le_colSpan_frameImage_one (γ : S.G E) :
     commonIsotropic γ ≤ colSpan (frameImage 1) :=
   (commonIsotropic_le_isotropicSpan_one γ).trans (isotropicSpan_le_colSpan_frameImage 1)
 
+/-- The common isotropic subspace `commonIsotropic γ` is contained in
+`colSpan (frameImage γ.val.val)`. -/
 lemma commonIsotropic_le_colSpan_frameImage_coe (γ : S.G E) :
     commonIsotropic γ ≤ colSpan (frameImage γ.val.val) :=
   (commonIsotropic_le_isotropicSpan_coe γ).trans (isotropicSpan_le_colSpan_frameImage γ.val.val)
@@ -423,7 +431,7 @@ theorem finrank_linkedX₀_add_one (h_disc : S.termDisc γ ≠ 0) :
       add_zero]
   have h_perp : 𝔰.n + 𝔰.n + finrank E (framePerp γ) = 𝔰.r := by
     rw [← finrank_frameSum_of_termDisc_ne_zero h_disc, finrank_frameSum_add_finrank_framePerp]
-  have h_r : 𝔰.r = 𝔰.ϱ + (𝔰.k + 1 + 𝔰.ϱ) := by simp [Shape.r]
+  have h_r := 𝔰.r_eq
   lia
 
 /-- If `γ` has the cell rank `j`, then `finrank E (linkedX₀ γ) + (j - ϱ) = 𝔰.k`, the dimension of
@@ -727,6 +735,7 @@ lemma isStable_remainingTerms : S.IsStable S.remainingTerms := by
     finrank_commonIsotropic_besselU_mul (inv_mem hu) hu']
 
 omit [CMType E] in
+/-- The zeroth subspace `flagSpan M 0` of the flag of `M` is `⊥`. -/
 lemma flagSpan_zero (M : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) : flagSpan M 0 = ⊥ := by
   refine (Submodule.eq_bot_iff _).2 fun y hy ↦ ?_
   obtain ⟨x, hx, rfl⟩ := mem_flagSpan.1 hy

@@ -3,21 +3,18 @@ module
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
 import TauCeti.RepresentationTheory.Character.TraceIdentities
-import TauCeti.RepresentationTheory.Semisimple.TraceForm
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import TauCeti.Topology.Algebra.ApproximatingMonoid
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
-import Lib.General.LinearAlgebra.Eigenvalues
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
 
 This file gives a criterion for the image of a lattice to span the matrix algebra over the
 coefficient ring `O`, using a tame pair with incongruent eigenvalues. It studies uniform
-approximation of eigensystems through `New.IsApproximatingMonoid`, and Newton's identities through
-`New.newtonPoly`. It proves that over an algebraically closed field of characteristic `0`, a
-function obeying every polynomial identity among traces is the trace of a representation. It also
-proves that a limit of traces of continuous representations is such a trace.
+approximation of eigensystems through `New.IsApproximatingMonoid`. It proves that over an
+algebraically closed field of characteristic `0`, a function obeying every polynomial identity
+among traces is the trace of a representation. It also proves that a limit of traces of
+continuous representations is such a trace.
 
 ## Main definitions and results
 
@@ -267,101 +264,10 @@ lemma IsApproximatingMonoid.tendstoUniformly_eval {P : Type*} {s : Set.Ioi (0 : 
       (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
         ∑ i : Fin (s η), c η i * B.eval fun x : ι ↦ (f p x).val.snd ⟨η, i⟩)
       (fun p : P ↦ B.eval fun x : ι ↦ (f p x).val.fst) atBot := by
-  induction B using MvPolynomial.induction_on' with
-  | monomial m a =>
-    -- the monomial `m` is evaluated at a product of points of the monoid `N`; scale by `a`
-    have h_prod : TendstoUniformly
-        (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
-          ∑ i : Fin (s η), c η i * (m.prod fun x e ↦ f p x ^ e).val.snd ⟨η, i⟩)
-        (fun p : P ↦ (m.prod fun x e ↦ f p x ^ e).val.fst) atBot :=
-      h_apx.tendstoUniformly.comp fun p ↦ m.prod fun x e ↦ f p x ^ e
-    simpa [mul_left_comm, eval_monomial, Finsupp.prod, Function.comp_def, Prod.snd_prod, mul_sum,
-      Prod.fst_prod] using (uniformContinuous_mul_left' a).comp_tendstoUniformly h_prod
-  | add B B' hB hB' => simpa [mul_add, sum_add_distrib, Pi.add_def] using hB.add hB'
-
-/-- The polynomials `newtonPoly j m` over k in X_0, X_1, … are defined by `newtonPoly 0 m = 1` and
-`newtonPoly (j + 1) m = X m * newtonPoly j 1 - j • newtonPoly j (m + 1)`. At the power sums,
-`newtonPoly j 1` equals j! times the j-th elementary symmetric function. -/
-noncomputable def newtonPoly : ℕ → ℕ → MvPolynomial ℕ k :=
-  Nat.rec 1 fun j b m ↦ X m * b 1 - j • b (m + 1)
-
-private lemma newtonPoly_zero (m : ℕ) : newtonPoly 0 m = (1 : MvPolynomial ℕ k) := rfl
-
-/-- The recursion that defines `newtonPoly`. -/
-private lemma newtonPoly_succ (j m : ℕ) :
-    newtonPoly (j + 1) m = (X m * newtonPoly j 1 - j • newtonPoly j (m + 1) : MvPolynomial ℕ k) :=
-  rfl
-
-/-- How `newtonPoly` changes when a new element `a` adds `a ^ m` to each power sum `p m`: evaluated
-at `a ^ m + p m`, `newtonPoly (j + 1) m` is its value at `p` plus `j a` times that of
-`newtonPoly j m` plus `a ^ m` times that of `newtonPoly j 1`. -/
-private lemma eval_add_pow_newtonPoly_succ (a : k) (p : ℕ → k) (j m : ℕ) :
-    eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
-      eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
-        a ^ m * eval p (newtonPoly j 1) := by
-  induction j generalizing m with
-  | zero => simp [newtonPoly_succ, newtonPoly_zero, add_comm]
-  | succ j ih =>
-    -- unfold `newtonPoly (j + 2) m` and apply `ih` at `1` and at `m + 1`
-    simp only [newtonPoly_succ (j + 1), map_sub, map_mul, map_nsmul, eval_X, ih]
-    -- unfold `newtonPoly (j + 1) m` from the right-hand side
-    simp only [newtonPoly_succ j, map_sub, map_mul, eval_X, nsmul_eq_mul, map_natCast]
-    push_cast
-    ring
-
-/-- The polynomials `newtonPoly j m` over `k` in variables X_0, X_1, … are defined by
-`newtonPoly 0 m = 1` and `newtonPoly (j + 1) m = X m * newtonPoly j 1 - j • newtonPoly j (m + 1)`.
-Newton's identities: for a multiset `s` in `k`, evaluating `newtonPoly j 1` at X_m ↦ ∑_{a ∈ s} a ^ m
-(the power sums of `s`) gives `j!` times the `j`-th elementary symmetric function of `s`. -/
-lemma eval_newtonPoly (s : Multiset k) :
-    ∀ j : ℕ, eval (fun m : ℕ ↦ (s.map fun a : k ↦ a ^ m).sum) (newtonPoly j 1) =
-      j.factorial * s.esymm j := by
-  -- Newton's identities, by induction on `s`: `add_pow_eval` says how `newtonPoly` changes when a
-  -- new element `a` adds `a ^ m` to each power sum `p m`.
-  have add_pow_eval (a : k) (p : ℕ → k) (j m : ℕ) :
-      eval (fun m ↦ a ^ m + p m) (newtonPoly (j + 1) m) =
-        eval p (newtonPoly (j + 1) m) + j * a * eval p (newtonPoly j m) +
-          a ^ m * eval p (newtonPoly j 1) :=
-    eval_add_pow_newtonPoly_succ a p j m
-  have const_coeff (j m : ℕ) : (newtonPoly (j + 1) m).constantCoeff = (0 : k) := by
-    induction j generalizing m <;> simp_all [newtonPoly_succ]
-  intro j
-  induction s using Multiset.induction generalizing j with
-  | empty =>
-    -- all power sums are zero, so only the constant coefficient is left
-    cases j <;>
-      simp [newtonPoly_zero, const_coeff, Multiset.powersetCard_zero_right, Multiset.esymm]
-  | cons a s ih =>
-    rcases j with _ | j
-    · simp [newtonPoly_zero, Multiset.esymm]
-    -- The power sums of `a ::ₘ s` are `a ^ m` plus those of `s`; `add_pow_eval` and `ih` expand
-    -- the left side, and `esymm (j + 1)` of `a ::ₘ s` is `esymm (j + 1) + a * esymm j` of `s`.
-    simp only [Multiset.map_cons, Multiset.sum_cons, add_pow_eval, ih]
-    simp [Nat.factorial_succ, Multiset.sum_map_mul_left, Multiset.esymm, mul_assoc]
-    ring
-
-/-- A semisimple representation on `n → k` has a non-degenerate matrix trace pairing
-on the span of its image. -/
-private lemma isTraceNondeg_of_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k)
-    [h : (Representation.ofGL r).IsSemisimpleRepresentation] : IsTraceNondeg r := by
-  intro x hx htrace
-  let e : Matrix n n k ≃ₐ[k] Module.End k (n → k) := Matrix.toLinAlgEquiv'
-  have hspan : e x ∈ Submodule.span k (Set.range (Representation.ofGL r)) := by
-    have hm : e x ∈ (Submodule.span k (Set.range fun g : G ↦ (r g).val)).map e.toLinearMap :=
-      Submodule.mem_map_of_mem hx
-    have he : e.toLinearMap ∘ (fun g : G ↦ (r g).val) = Representation.ofGL r := by
-      funext g
-      rw [Representation.ofGL_apply]
-      rfl
-    rwa [Submodule.map_span, ← Set.range_comp, he] at hm
-  have hzero : e x = 0 := by
-    apply (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hspan
-    intro g
-    rw [Representation.ofGL_apply]
-    change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
-    rw [← map_mul]
-    exact (Matrix.trace_toLin'_eq (x * (r g).val)).trans (htrace g)
-  exact e.injective (hzero.trans e.map_zero.symm)
+  have hN : N.IsApproximating atBot c :=
+    ⟨h_apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 h_apx.2⟩
+  exact tendstoUniformlyOn_univ.1 <|
+    ((hN.tendstoUniformlyOn_eval B).comp fun p x ↦ (f p x).val).mono fun p _ x _ ↦ (f p x).prop
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of
 characteristic `0`, a function `T : G → k` that satisfies every polynomial identity holding among
@@ -372,8 +278,7 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
       (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0) :
     ∃ r : G →* GL n k, IsTraceNondeg (n := n) r ∧ ∀ g : G, (r g).val.trace = T g := by
   obtain ⟨r, hr, htrace⟩ := TauCeti.exists_gl_trace_eq_of_trace_identities h_identities
-  let := hr
-  exact ⟨r, isTraceNondeg_of_isSemisimpleRepresentation r, htrace⟩
+  exact ⟨r, (isTraceNondeg_iff_isSemisimpleRepresentation r).2 hr, htrace⟩
 
 /-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
 on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are

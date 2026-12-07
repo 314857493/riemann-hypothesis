@@ -144,6 +144,36 @@ private def wangRetraction {X : Type 1} (t : X → X) : ℕ → X → FreeAddCom
   | 0, _ => 0
   | k + 1, x => wangRetraction t k (t x) - of (x, ⟨k⟩)
 
+/-- For a set `X` with maps `t : X → X` and `f : ℕ → X → X` satisfying `f 0 = id` and
+`f (k + 1) x = f k (t x)`, the free-abelian Wang sequence `0 → ℤ[X × ℕ] → ℤ[X × ℕ] → ℤ[X] → 0`
+with first map `(x, k) ↦ (t x, k) - (x, k + 1)` and second map `(x, k) ↦ f k x` is short exact. -/
+private lemma shortExact_wangSequence {X : Type 1} (t : X → X) (f : ℕ → X → X)
+    (hf0 : ∀ x, f 0 x = x) (hfs : ∀ k x, f (k + 1) x = f k (t x)) :
+    ∃ w, ShortExact
+      ⟨ofHom (map (Prod.map t id) - map (Prod.map id (ULift.map.{_, _, 1, 1} .succ))),
+        ofHom (map fun (x, ⟨k⟩) ↦ f k x), w⟩ := by
+  -- The retraction is `(x, k) ↦ wangRetraction t k x`; the section is `x ↦ (x, 0)`.
+  refine ⟨?_, Splitting.shortExact
+    { r := ofHom (lift fun (x, ⟨k⟩) ↦ wangRetraction t k x)
+      s := ofHom (map fun x ↦ (x, ⟨0⟩)), f_r := ?_, s_g := ?_, id := ?_ }⟩
+  · -- the composite of the two maps is zero
+    ext ⟨x, ⟨k⟩⟩
+    simp [hfs]
+  · -- the retraction is a left inverse of the first map
+    ext ⟨x, ⟨k⟩⟩
+    simp [wangRetraction]
+  · -- the section is a right inverse of the second map
+    ext x
+    simp [hf0]
+  · -- the retraction and the section split the middle term
+    ext ⟨x, ⟨k⟩⟩
+    induction k generalizing x with
+    | zero => simp [wangRetraction, hf0]
+    | succ k ih =>
+      -- The claim at `(x, k + 1)` is the claim at `(t x, k)`, rearranged.
+      simp [wangRetraction, hfs] at ih ⊢
+      linear_combination (norm := abel1) ih (t x)
+
 /-- The maps `(x, k) ↦ γ^k x` from `Y × ℕ` to `Y`, with `γ = shiftEnd Y 1`, are natural on
 C × Bℕ: a map `(f, j)` sends `(x, k)` to `(Y(f, 0) x, k + j)`, and `Y(f, j) ∘ γ^k` is
 `γ^(k + j) ∘ Y(f, 0)`. -/
@@ -176,31 +206,8 @@ lemma TimesBNat.shortExact_induced :
       w) := by
   -- With `t = shiftEnd Y 1` the maps are `(x, k) ↦ (t x, k) - (x, k + 1)` and `(x, k) ↦ tᵏ x`. The
   -- sequence splits at each object `A`.
-  have h_at (A : C) : ∃ w, ShortExact
-      ⟨ofHom (map (Prod.map ((shiftEnd Y 1).asHom.app A) id) -
-          map (Prod.map id (ULift.map.{_, _, 1, 1} .succ))),
-        ofHom (map fun (x, ⟨k⟩) ↦ (shiftEnd Y k).asHom.app A x), w⟩ := by
-    -- The retraction is `(x, k) ↦ wangRetraction t k x`; the section is `x ↦ (x, 0)`.
-    refine ⟨?_, Splitting.shortExact
-      { r := ofHom (lift fun (x, ⟨k⟩) ↦ wangRetraction ((shiftEnd Y 1).asHom.app A) k x)
-        s := ofHom (map fun x ↦ (x, ⟨0⟩)), f_r := ?_, s_g := ?_, id := ?_ }⟩
-    · -- the composite of the two maps is zero
-      ext ⟨x, ⟨k⟩⟩
-      simp [map_add_eq_mul]
-    · -- the retraction is a left inverse of the first map
-      ext ⟨x, ⟨k⟩⟩
-      simp [wangRetraction]
-    · -- the section is a right inverse of the second map
-      ext
-      simp
-    · -- the retraction and the section split the middle term
-      ext ⟨x, ⟨k⟩⟩
-      induction k generalizing x with
-      | zero => simp [wangRetraction]
-      | succ k ih =>
-        -- The claim at `(x, k + 1)` is the claim at `(t x, k)`, rearranged.
-        simp [wangRetraction, map_add_eq_mul] at ih ⊢
-        linear_combination (norm := abel1) ih ((shiftEnd Y 1).asHom.app A x)
+  have h_at (A : C) := shortExact_wangSequence ((shiftEnd Y 1).asHom.app A)
+    (fun k x ↦ (shiftEnd Y k).asHom.app A x) (fun _ ↦ by simp) (fun _ _ ↦ by simp [map_add_eq_mul])
   -- Exactness of functors is tested object by object.
   choose w h_short using h_at
   exact shortExact_of_app (fun A ↦ (h_short A.1).ab_injective_f)
@@ -508,6 +515,19 @@ lemma periodicSeq.mem_of_periodic {f : ℕ → R} (n : ℕ) (hn_pos : 0 < n) (h_
   filter_upwards [mem_atTop n] with m hm
   simpa [Nat.div_mul_cancel (dvd_factorial hn_pos hm)] using h_periodic.nsmul (m ! / n)
 
+/-- If `(m : R) = 0` for a positive natural number `m`, then the sequence of partial sums
+`k ↦ ∑ i ∈ range k, f i` of a periodic sequence `f` in `R` is again periodic. -/
+private lemma periodicSeq.sum_range_mem {m : ℕ} (hm : 0 < m) (h_char : (m : R) = 0)
+    (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
+  -- a shift by the period `n !` adds a constant, so a shift by `m * n !` adds `m` times it,
+  -- which is `0` in `R`
+  let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
+  have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
+    simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
+  refine mem_of_periodic (m * n !) (Nat.mul_pos hm (factorial_pos n)) fun k ↦ ?_
+  simpa [h_char] using map_add_nsmul (AddConstMap.mk s h_shift) k m
+
 /-- Let `R` be an `O^♭`-algebra, so of characteristic `p`. Let `γ` be the shift. The inclusion of
 the constants in the periodic sequences is injective, and its image contains the kernel of `γ - 1`.
 The map `γ - 1` is onto. These facts hold after tensoring with any `O^♭`-module `M`, that is, for
@@ -518,20 +538,11 @@ lemma periodicSeq.koszulExact_shift :
       ((moduleCoeff (tensorCoeff M)).map (CommAlgCat.ofHom (shift R))) := by
   -- The partial sums `σ f` satisfy `(shift - 1) (σ f) = f` and `f = f 0 + σ ((shift - 1) f)`, so
   -- the sequence splits, and a split sequence stays exact after tensoring with `M`.
-  have h_sum (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
-    -- a shift by the period `n !` adds a constant, so a shift by `p * n !` adds `p` times it,
-    -- which is `0` in `R`
-    let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
-    have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
-      simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
-    refine mem_of_periodic (p * n !) pos' fun k ↦ ?_
-    simpa [natCast_eq_zero_of_algebra_oFlat] using map_add_nsmul (AddConstMap.mk s h_shift) k p
   -- `ev₀` is the value at `0`, and `σ f` is the sequence of partial sums of `f`
   let ev₀ : periodicSeq R →ₗ[OFlat] R :=
     { toFun f := f.val 0, map_add' f g := by simp, map_smul' a f := by simp }
   let σ : periodicSeq R →ₗ[OFlat] periodicSeq R :=
-    { toFun f := ⟨_, h_sum f⟩
+    { toFun f := ⟨_, sum_range_mem pos' natCast_eq_zero_of_algebra_oFlat f⟩
       map_add' f g := Subtype.ext (funext fun k ↦ by simp [sum_add_distrib])
       map_smul' a f := Subtype.ext (funext fun k ↦ by simp [smul_sum]) }
   let S : ShortComplex (ModuleCat OFlat) :=

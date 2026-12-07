@@ -3,6 +3,7 @@ module
 public import Lib.Adelic.Reduction.DefiniteClassSums
 import Lib.Adelic.Adeles.SemilocalProducts
 import TauCeti.GroupTheory.DoubleCoset.Map
+import TauCeti.NumberTheory.NumberField.CMField.GramData
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.GenusGram
 import New.Spanning.RemainingTerms.Box
 
@@ -45,13 +46,9 @@ attribute [local instance 2000] New.instStarRing𝔸f
 /-- Both definitions extend field conjugation continuously to the finite adeles. -/
 private lemma finiteAdeleConj_eq (E : Type) [Field E] [CMType E] :
     ⇑(adeleMap (starRingEnd E)) = ⇑(IsCMField.finiteAdeleConj E) := by
-  funext a
-  refine denseRange_algebraMap_finAdele.eq (fun x : E ↦ ?_) (continuous_adeleMap _) ?_ a
-  · exact (adeleMap_algebraMap (starRingEnd E) x).trans
-      (IsCMField.finiteAdeleConj_algebraMap x).symm
-  · rw [IsCMField.finiteAdeleConj_def]
-    exact TauCeti.GlobalNumberFields.continuous_finiteAdeleEquiv E E
-      (IsCMField.complexConj E).toRingEquiv
+  refine adeleMap_eq_of_continuous (starRingEnd E) _ ?_ IsCMField.finiteAdeleConj_algebraMap
+  rw [IsCMField.finiteAdeleConj_def]
+  fun_prop
 
 /-- The same conjugation gives the same unitary group of the identity form. -/
 private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [DecidableEq n] :
@@ -63,19 +60,6 @@ private lemma stdFiniteGroup_eq (E n : Type) [Field E] [CMType E] [Fintype n] [D
   let : StarRing (𝔸f E) := IsCMField.instStarRingFiniteAdeleRing
   exact mem_unitaryGroup_iff'.symm.trans TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.symm
 
-/-- If `M` is an `m × n` matrix and `M'` is an `n × l` matrix over a semiring `E` whose entries
-have norms at most `a` and `b` under a ring homomorphism `φ : E →+* K` into a seminormed ring
-with multiplicative norm, then each entry of `M * M'` has norm at most `#n · a b`. -/
-lemma norm_map_mul_apply_le {E K m n l : Type*} [Semiring E] [SeminormedRing K]
-    [NormMulClass K] [Fintype n] (φ : E →+* K) {M : Matrix m n E} {M' : Matrix n l E} {a b : ℝ}
-    (hM : ∀ i k, ‖φ (M i k)‖ ≤ a) (hM' : ∀ k j, ‖φ (M' k j)‖ ≤ b) (i : m) (j : l) :
-    ‖φ ((M * M') i j)‖ ≤ card n * (a * b) := calc
-  ‖φ ((M * M') i j)‖ ≤ ∑ k, ‖φ (M i k)‖ * ‖φ (M' k j)‖ := by
-    simpa [Matrix.mul_apply] using norm_sum_le _ fun k ↦ φ (M i k) * φ (M' k j)
-  _ ≤ ∑ _k : n, a * b := Finset.sum_le_sum fun k _ ↦
-    mul_le_mul (hM i k) (hM' k j) (norm_nonneg _) ((norm_nonneg _).trans (hM i k))
-  _ = card n * (a * b) := by simp
-
 section GramBounds
 
 variable {E n : Type} [Field E] [CMType E] [Fintype n]
@@ -84,34 +68,16 @@ variable {E n : Type} [Field E] [CMType E] [Fintype n]
 If at the infinite place `w` (with embedding `Φ w`) the entries of `Y` have size at most `c` and
 those of `X` at most `(2 f)² N`, then the entries of `Yᴴ Y` and `Yᴴ Y X` have size at most `c³`. -/
 lemma norm_gram_apply_le_cube {N : ℕ}
-    [NeZero N] {Y X : Matrix n n E} {w : InfinitePlace E}
+    {Y X : Matrix n n E} {w : InfinitePlace E}
     (hY : ∀ i j : n, ‖Φ w (Y i j)‖ ≤ shortBasisConst E n N)
     (hX : ∀ i j : n, ‖Φ w (X i j)‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N) (i j : n) :
     ‖Φ w ((Yᴴ * Y) i j)‖ ≤ shortBasisConst E n N ^ 3 ∧
       ‖Φ w ((Yᴴ * Y * X) i j)‖ ≤ shortBasisConst E n N ^ 3 := by
-  set c : ℕ := shortBasisConst E n N with hc
-  have h_gram (i j : n) : ‖Φ w ((Yᴴ * Y) i j)‖ ≤ card n * (c * c) :=
-    norm_map_mul_apply_le (Φ w) (fun i j ↦ by simpa using hY j i) hY i j
-  have h_card : card n ≤ c := calc
-    card n ≤ (Core.numInfPlaces E * card n) ^ 2 :=
-      (Nat.le_mul_of_pos_left _ NeZero.one_le).trans (Nat.le_self_pow two_ne_zero _)
-    _ ≤ c := Nat.le_mul_of_pos_left _ (by simp [NeZero.pos])
-  constructor
-  · calc ‖Φ w ((Yᴴ * Y) i j)‖
-      _ ≤ c * (c * c) := (h_gram i j).trans (by gcongr)
-      _ = c ^ 3 := by ring
-  · calc ‖Φ w ((Yᴴ * Y * X) i j)‖
-      _ ≤ card n * (card n * (c * c) * ((2 * Core.numInfPlaces E) ^ 2 * N)) :=
-        norm_map_mul_apply_le (Φ w) h_gram hX i j
-      -- Here `card n ^ 2 * (2 f) ^ 2 * N = 4 N (f * card n) ^ 2`, which is at most `c`.
-      _ = (4 * N * (Core.numInfPlaces E * card n) ^ 2 : ℕ) * (c * c) := by
-        push_cast
-        ring
-      _ ≤ c * (c * c) := by
-        rw [hc, shortBasisConst]
-        gcongr
-        norm_num
-      _ = c ^ 3 := by ring
+  have h := max_norm_conjTranspose_mul_self_apply_norm_conjTranspose_mul_self_mul_apply_le
+    Y X (Φ w) i j (by simpa [shortBasisConst, Core.numInfPlaces] using hY)
+    fun k ↦ by simpa [Core.numInfPlaces] using hX k j
+  simpa only [max_le_iff, shortBasisConst, Core.numInfPlaces, Nat.cast_mul, Nat.cast_pow,
+    Nat.cast_ofNat] using h
 
 end GramBounds
 
@@ -141,6 +107,37 @@ private def stdClassesEquivGenus (E n : Type) [Field E] [CMType E] [Fintype n] [
     exact (Subgroup.mem_map_equiv (f := e)).trans
       (mem_stdLevel.trans TauCeti.mem_integralAdelicUnitaryGroup_iff.symm)
 
+/-- Given `N ≠ 0` in the different of `E` and `g` in the finite adelic unitary group, there are a
+rational basis `Y : GL n E` and an approximation `X` to `(g⁻¹ Y)⁻¹` such that `g⁻¹ Y` and
+`(g⁻¹ Y)⁻¹ - X` are integral and the entries of `Yᴴ Y` and `Yᴴ Y X` have norm at most
+`(shortBasisConst E n N)³` at every infinite place. -/
+private lemma exists_short_basis_and_approx {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
+    (hN_different : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {n : Type} [Fintype n] [DecidableEq n]
+    (g : TauCeti.finiteAdelicUnitaryGroup E n) :
+    ∃ (Y : GL n E) (X : Matrix n n E),
+      let A := g.val⁻¹ * Y.map (algebraMap E (𝔸f E))
+      let O : Subring (Matrix n n (𝔸f E)) :=
+        (IsDedekindDomain.FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix
+      let G := (Y : Matrix n n E)ᴴ * Y
+      (A : Matrix n n (𝔸f E)) ∈ O ∧
+        ((↑A⁻¹ : Matrix n n (𝔸f E)) - X.map (algebraMap E (𝔸f E))) ∈ O ∧
+        ∀ (w : InfinitePlace E) (i j : n),
+          max (w (G i j)) (w ((G * X) i j)) ≤ (shortBasisConst E n N : ℝ) ^ 3 := by
+  -- Approximate each entry of the inverse change of basis by a small rational element.
+  have h_near (y : 𝔸f E) : ∃ a : E, y - algebraMap E (𝔸f E) a ∈ Ô E ∧
+      ∀ w : InfinitePlace E, ‖Φ w a‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N := by
+    simpa using exists_principal_near_of_mem_differentIdeal NeZero.out hN_different 0 y
+  choose approx h_int h_le using h_near
+  let g' : Gf E n := ⟨g.val, (stdFiniteGroup_eq E n).ge g.property⟩
+  obtain ⟨Y, hY, hY_le⟩ := exists_short_basis_stdSpace hN_different g'
+  let A : GL n (𝔸f E) := g.val⁻¹ * Y.map (algebraMap E (𝔸f E))
+  let X := A⁻¹.val.map approx
+  refine ⟨Y, X, hY, fun i j ↦ h_int _, fun w i j ↦ ?_⟩
+  rw [max_le_iff]
+  simpa only [PlaceEmbedding.norm_apply] using
+    norm_gram_apply_le_cube (Y := (Y : Matrix n n E)) (X := X)
+      (hY_le (Φ w)) (fun i j ↦ h_le _ w) i j
+
 /-- Let `E` be a CM field with `f` infinite places, `N ≠ 0` a natural number in the different of
 `E`, and `r = #n`. Then the set `StdClasses K₀` of double cosets `Γ \ G_f / K₀` has at most
 `(1 + 2 c³) ^ (4 f r²)` elements, where `c = shortBasisConst E n N = 6 N (f r)²`. -/
@@ -148,23 +145,9 @@ lemma card_stdClasses_le {E : Type} [Field E] [CMType E] {N : ℕ} [NeZero N]
     (hN_different : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {n : Type} [Fintype n] [DecidableEq n] :
     Nat.card (StdClasses (stdLevel E n)) ≤
       (1 + 2 * shortBasisConst E n N ^ 3) ^ (4 * Core.numInfPlaces E * card n ^ 2) := by
-  -- Approximate each entry of the inverse change of basis by a small rational element.
-  have h_near (y : 𝔸f E) : ∃ a : E, y - algebraMap E (𝔸f E) a ∈ Ô E ∧
-      ∀ w : InfinitePlace E, ‖Φ w a‖ ≤ (2 * Core.numInfPlaces E) ^ 2 * N := by
-    simpa using exists_principal_near_of_mem_differentIdeal NeZero.out hN_different 0 y
-  choose approx h_int h_le using h_near
   -- Tau Ceti counts the genus classes from the bounds on the two Gram matrices.
   have h_count := TauCeti.FramedHermitianSpace.finite_and_natCard_doubleCosetQuotient_standard_le
-    E n (R := (shortBasisConst E n N : ℝ) ^ 3) (fun g ↦ by
-      let g' : Gf E n := ⟨g.val, (stdFiniteGroup_eq E n).ge g.property⟩
-      obtain ⟨Y, hY, hY_le⟩ := exists_short_basis_stdSpace hN_different g'
-      let A : GL n (𝔸f E) := g.val⁻¹ * Y.map (algebraMap E (𝔸f E))
-      let X := A⁻¹.val.map approx
-      refine ⟨Y, X, hY, fun i j ↦ h_int _, fun w i j ↦ ?_⟩
-      rw [max_le_iff]
-      simpa only [PlaceEmbedding.norm_apply] using
-        norm_gram_apply_le_cube (Y := (Y : Matrix n n E)) (X := X)
-          (hY_le (Φ w)) (fun i j ↦ h_le _ w) i j)
+    E n (R := (shortBasisConst E n N : ℝ) ^ 3) (exists_short_basis_and_approx hN_different)
   rw [Nat.card_congr (stdClassesEquivGenus E n)]
   exact_mod_cast h_count.2
 

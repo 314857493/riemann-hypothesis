@@ -236,6 +236,8 @@ over `i < j`, the number of cosets in `K t K / K`. -/
   rw [heckeFun_iwahoriDoubleCoset_eq_card_smul hr_mem h_unique hx, h_card,
     Fintype.card_eq_nat_card, Complex.ofReal_natCast]
 
+/-- Identifies `(normAbsChar x).val` with the local field norm `‖x.val‖`, used in
+`IwahoriEigenforms.lean` and `IwahoriCompatibility.lean`. -/
 lemma coe_normAbsChar_locField (x : (LocField w)ˣ) : (normAbsChar x).val = ‖x.val‖ := by
   simp [normAbsChar, norm_locField_eq_q_zpow, ← card_ResField,
     show Nat.card 𝓀[LocField w] = Nat.card (ResField w) from rfl]
@@ -318,6 +320,9 @@ lemma mul_mem_partialCosets_iff :
   · simpa using h_mul_mul_mem (g * k) 1 k⁻¹ (inv_mem hk) (one_mem _) h
   · simpa using h_mul_mul_mem g 1 k hk (one_mem _) h
 
+/-- Since `partialCosets m j ⊆ basicDoubleCoset (Fin N) w j`, its indicator inherits
+finite cosets from `isHeckeFunction_basicDoubleCoset`, enabling `heckeFun_mem_levelSpace`
+and `heckeFun_comp`. -/
 lemma hasFiniteCosets_partialCosets :
     HasFiniteCosets (A := ℂ) (localIntGL (Fin N) w) ((partialCosets m j).indicator 1) := by
   have h_sub : partialCosets m j ⊆ basicDoubleCoset (Fin N) w j := Set.sep_subset _ _
@@ -511,43 +516,22 @@ of the residue field. -/
 lemma card_echelonRows_mem_residueKer (hg : g ∈ partialCosets r (j + 1)) :
     #{u ∈ echelonRows r | u ∈ residueKer (transposeGL g).val} =
       if g ∈ partialCosets (r + 1) (j + 1) then 0 else w.q ^ j := by
+  let : Fintype (ResField w) := .ofFinite (ResField w)
   have hg_basic : g ∈ basicDoubleCoset (Fin N) w (j + 1) := hg.left
-  have h_low : ∀ u ∈ residueKer (transposeGL g).val, ∀ i : Fin N, i.val < r → u i = 0 :=
+  have h_low : ∀ u ∈ residueKer (transposeGL g).val, ∀ i < r, u i = 0 :=
     (mem_partialCosets_iff_residueKer hg_basic).mp hg
-  rw [mem_partialCosets_iff_residueKer hg_basic]
-  set L : Submodule (ResField w) (Fin N → ResField w) := residueKer (transposeGL g).val
-  split_ifs with hL
-  · rw [Finset.card_eq_zero, filter_eq_empty_iff]
-    intro u hu huL
-    simpa [hL u huL r (Nat.lt_succ_self r)] using ((mem_echelonRows r).mp hu).left
-  -- The coordinate `r` is a nonzero linear form on `L`, which has dimension `j + 1`.
-  let p : Dual (ResField w) L := L.dualRestrict (.proj r)
-  have hp_ne : p ≠ 0 := by
-    refine fun hp ↦ hL fun u hu i hi ↦ ?_
+  have h_iff : g ∈ partialCosets (r + 1) (j + 1) ↔
+      ∀ u ∈ residueKer (transposeGL g).val, u r = 0 := by
+    rw [mem_partialCosets_iff_residueKer hg_basic]
+    refine ⟨fun h u hu ↦ h u hu r (Nat.lt_succ_self r), fun h u hu i hi ↦ ?_⟩
     obtain hi | hi := Nat.lt_succ_iff_lt_or_eq.mp hi
     · exact h_low u hu i hi
     · rw [Fin.ext hi]
-      exact LinearMap.congr_fun hp ⟨u, hu⟩
-  have h_dim_L : finrank (ResField w) L = j + 1 :=
+      exact h u hu
+  have h_dim : finrank (ResField w) (residueKer (transposeGL g).val) = j + 1 :=
     finrank_residueKer (transposeGL_mem_basicDoubleCoset.mpr hg_basic)
-  have h_dim : finrank (ResField w) p.ker = j :=
-    Nat.succ_injective ((p.finrank_ker_add_one_of_ne_zero hp_ne).trans h_dim_L)
-  -- The vectors counted form the fibre of `p` over `1`, a translate of the kernel.
-  have h_mem (u : L) : u.val ∈ echelonRows r ↔ u.val r = 1 :=
-    (mem_echelonRows r).trans (and_iff_left (h_low u u.prop))
-  have h_fibre : Nat.card (p.toAddMonoidHom ⁻¹' {1}) = w.q ^ j := by
-    rw [Nat.card_congr (p.toAddMonoidHom.fiberEquivKerOfSurjective (p.surjective hp_ne) 1)]
-    exact (natCard_eq_pow_finrank (K := ResField w) (V := p.ker)).trans
-      (by rw [card_ResField, h_dim])
-  let h_equiv :
-      {u : Fin N → ResField w // u ∈ {u ∈ echelonRows (w := w) r | u ∈ L}} ≃
-        (p.toAddMonoidHom ⁻¹' {1}) :=
-    { toFun u := ⟨⟨u.val, (mem_filter.mp u.prop).2⟩,
-        ((mem_echelonRows r).mp (mem_filter.mp u.prop).1).1⟩
-      invFun u := ⟨u.val.val, mem_filter.mpr ⟨(h_mem u.val).mpr u.prop, u.val.prop⟩⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card, Nat.card_congr h_equiv, h_fibre]
+  simpa only [echelonRows, h_iff, h_dim, add_tsub_cancel_right, Fintype.card_eq_nat_card,
+    card_ResField] using Fin.card_echelonRows_mem_submodule r _ h_low
 
 /-- If `x` is fixed by `GL_N(𝒪)` (`hx`), then `partialHecke ρ m j x` is fixed by the parahoric
 subgroup whose blocks are given by the level function `i ↦ i + 1 - m` (truncated subtraction). -/
@@ -641,6 +625,47 @@ private lemma exists_proIwahori_row_eq (r : Fin N) :
     · rw [diagonal_apply_eq, Pi.one_apply, (IsLocalRing.residue _).map_one, h_one]
   · exact (u i).out_eq
 
+/-- For any family `n : (Fin N → ResField w) → GL (Fin N) (LocField w)` in `proIwahori` whose
+row `r` reduces modulo `ϖ` to `u`, summing `ρ ((n u)⁻¹ * diagGL (mulSingle r ϖ))` applied to
+`partialHecke ρ (r + 1) j x` over `u ∈ echelonRows r` equals
+`w.q ^ j • (partialHecke ρ r (j + 1) x - partialHecke ρ (r + 1) (j + 1) x)`. -/
+private lemma sum_echelonRows_partialHecke_eq (hϖ : v ϖ.val = exp (-1))
+    (hx : x ∈ levelSpace ρ (localIntGL (Fin N) w)) (r : Fin N) (j : ℕ)
+    {n : (Fin N → ResField w) → GL (Fin N) (LocField w)}
+    (hn_mem : ∀ u, n u ∈ proIwahori)
+    (hn_row : ∀ u ∈ echelonRows r, (n u).val.map residueOrZero r = u) :
+    ∑ u ∈ echelonRows r, ρ ((n u)⁻¹ * diagGL (mulSingle r ϖ)) (partialHecke ρ (r + 1) j x) =
+      (w.q : ℂ) ^ j • (partialHecke ρ r (j + 1) x - partialHecke ρ (r + 1) (j + 1) x) := by
+  classical
+  -- The coefficient of the coset of `g` on the two sides.
+  have h_coeff (g : GL (Fin N) (LocField w)) :
+      ∑ u ∈ echelonRows r,
+          (partialCosets (r + 1) j).indicator 1 (((n u)⁻¹ * diagGL (mulSingle r ϖ))⁻¹ * g) =
+        (w.q ^ j : ℂ) * ((partialCosets r (j + 1)).indicator 1 g -
+          (partialCosets (r + 1) (j + 1)).indicator 1 g) :=
+    sum_echelonRows_indicator_partialCosets_eq hϖ r hn_mem hn_row g
+  -- `ρ y` turns the operator of a function `f` into that of `g ↦ f (y⁻¹ * g)`.
+  have h_translate (y : GL (Fin N) (LocField w)) :
+      heckeFun ρ (localIntGL (Fin N) w) (fun g ↦ (partialCosets (r + 1) j).indicator 1 (y⁻¹ * g)) x
+        =
+        ρ y (heckeFun ρ (localIntGL (Fin N) w) ((partialCosets (r + 1) j).indicator 1) x) :=
+    heckeFun_comp_inv_mul hasFiniteCosets_partialCosets (by simp [Set.indicator]) hx y
+  have h_finite (y : GL (Fin N) (LocField w)) : HasFiniteCosets (localIntGL (Fin N) w)
+      (fun g ↦ (partialCosets (r + 1) j).indicator (1 : GL (Fin N) (LocField w) → ℂ) (y⁻¹ * g)) :=
+    hasFiniteCosets_partialCosets.comp_inv_mul (by simp [Set.indicator]) y
+  -- Write both sides as sums over cosets and compare coefficients.
+  unfold partialHecke
+  -- Each `ρ ((n u)⁻¹ * diagGL (mulSingle r ϖ))` moves into the operator, as a left translate of
+  -- the function.
+  simp only [← h_translate]
+  -- Both sides become one sum over cosets, each term a coefficient times `ρ g`.
+  simp only [heckeFun, ← LinearMap.sum_apply, ← LinearMap.sub_apply,
+    ← LinearMap.smul_apply, ← finsum_sum_comm, smul_finsum, ← finsum_sub_distrib,
+    fun_smul_left hasFiniteCosets_partialCosets, fun_smul_left (h_finite _), implies_true,
+    ← sum_smul]
+  congr with g
+  rw [h_coeff, mul_smul, sub_smul]
+
 /-- The count of hyperplanes. Let `ϖ` be a uniformiser (`v ϖ = exp (-1)`), `q = w.q`, `x` a vector
 fixed by `GL_N(𝒪_w)` (`localIntGL`), and `T r j = partialHecke ρ r j`, the sum of `ρ g` over the
 cosets in `partialCosets r j`. Let `b` be diagonal with `ϖ` at the index `r` (counted from `0`) and
@@ -658,39 +683,14 @@ lemma partialHecke_hyperplane_count_of_invariant (hϖ : v ϖ.val = exp (-1))
   -- row `r` congruent to `u = (0, …, 0, 1, *, …, *)` and the other rows of `1`. In this sum a
   -- lattice of `partialCosets r (j + 1)` occurs once for each `u` that kills it modulo `ϖ`: never
   -- if it contains the basis vector `r`, and `q ^ j` times otherwise.
-  set b : GL (Fin N) (LocField w) := diagGL (mulSingle r ϖ)
   -- `n u ∈ proIwahori` has row `r` congruent to `u` and the other rows of `1`.
   obtain ⟨n, hn_mem, hn_row, hn_diag⟩ := exists_proIwahori_row_eq (w := w) r
   have hψ_inv (u : Fin N → ResField w) (z : V) : ψ (ρ (n u)⁻¹ z) = ψ z := by
     simpa using (hψ (n u) (hn_mem u) (hn_diag u) (ρ (n u)⁻¹ z)).symm
-  -- The coefficient of the coset of `g` on the two sides.
-  have h_coeff (g : GL (Fin N) (LocField w)) :
-      ∑ u ∈ echelonRows r, (partialCosets (r + 1) j).indicator 1 (((n u)⁻¹ * b)⁻¹ * g) =
-        (w.q ^ j : ℂ) * ((partialCosets r (j + 1)).indicator 1 g -
-          (partialCosets (r + 1) (j + 1)).indicator 1 g) :=
-    sum_echelonRows_indicator_partialCosets_eq hϖ r hn_mem hn_row g
-  -- `ρ y` turns the operator of a function `f` into that of `g ↦ f (y⁻¹ * g)`.
-  have h_translate (y : GL (Fin N) (LocField w)) :
-      heckeFun ρ (localIntGL (Fin N) w) (fun g ↦ (partialCosets (r + 1) j).indicator 1 (y⁻¹ * g)) x
-        =
-        ρ y (heckeFun ρ (localIntGL (Fin N) w) ((partialCosets (r + 1) j).indicator 1) x) :=
-    heckeFun_comp_inv_mul hasFiniteCosets_partialCosets (by simp [Set.indicator]) hx y
-  have h_finite (y : GL (Fin N) (LocField w)) : HasFiniteCosets (localIntGL (Fin N) w)
-      (fun g ↦ (partialCosets (r + 1) j).indicator (1 : GL (Fin N) (LocField w) → ℂ) (y⁻¹ * g)) :=
-    hasFiniteCosets_partialCosets.comp_inv_mul (by simp [Set.indicator]) y
-  have h_sum : ∑ u ∈ echelonRows r, ρ ((n u)⁻¹ * b) (partialHecke ρ (r + 1) j x) =
-      (w.q : ℂ) ^ j • (partialHecke ρ r (j + 1) x - partialHecke ρ (r + 1) (j + 1) x) := by
-    -- Write both sides as sums over cosets and compare coefficients.
-    unfold partialHecke
-    -- Each `ρ ((n u)⁻¹ * b)` moves into the operator, as a left translate of the function.
-    simp only [← h_translate]
-    -- Both sides become one sum over cosets, each term a coefficient times `ρ g`.
-    simp only [heckeFun, ← LinearMap.sum_apply, ← LinearMap.sub_apply,
-      ← LinearMap.smul_apply, ← finsum_sum_comm, smul_finsum, ← finsum_sub_distrib,
-      fun_smul_left hasFiniteCosets_partialCosets, fun_smul_left (h_finite _), implies_true,
-      ← sum_smul]
-    congr with g
-    rw [h_coeff, mul_smul, sub_smul]
+  have h_sum :
+      ∑ u ∈ echelonRows r, ρ ((n u)⁻¹ * diagGL (mulSingle r ϖ)) (partialHecke ρ (r + 1) j x) =
+        (w.q : ℂ) ^ j • (partialHecke ρ r (j + 1) x - partialHecke ρ (r + 1) (j + 1) x) :=
+    sum_echelonRows_partialHecke_eq hϖ hx r j hn_mem hn_row
   -- `ψ` does not see `(n u)⁻¹`, and there are `q ^ (N - 1 - r)` rows `u`.
   rw [← h_sum]
   simp [hψ_inv, card_echelonRows, ← Nat.cast_smul_eq_nsmul ℂ]

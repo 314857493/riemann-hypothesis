@@ -1,9 +1,11 @@
 module
 
 import Mathlib.RingTheory.Valuation.LocalSubring
+public import TauCeti.CategoryTheory.Preorder.MayerVietoris
 import TauCeti.RingTheory.Subring.Basic
 import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed.Splitting
-public import Lib.Cohomology.ProperBaseChange.LineCharts
+public import Lib.Cohomology.Etale.Basic
+public import Lib.General.Algebra.AdicCompletion
 
 /-!
 # Splitting absolutely integrally closed subrings with a Mayer–Vietoris sequence
@@ -31,8 +33,6 @@ Notions from other files:
 * `New.Variety.locConstSpec`: For an abelian group Λ, the functor on commutative rings sending A to
   the group of locally constant functions Spec A → Λ; it sends a ring map to pull-back along the map
   of spectra.
-* `New.Variety.IsLineChartCase` (in `Lib.Cohomology.ProperBaseChange.LineCharts`): the condition on
-  the chart `R[1 / a]` of a line modulo an ideal `I` of `R`.
 
 ## Relation to the literature
 
@@ -71,20 +71,6 @@ def absIntegrallyClosedSubrings.quotientFunctor : absIntegrallyClosedSubrings γ
   obj B := of (B.val ⧸ extendedIdeal J γ B)
   map {B B'} l :=
     ofHom (quotientMap (extendedIdeal J γ B') (inclusion l.le) (map_le_of_le_comap le_comap_map))
-
-/-- Let `F` be a functor from a preorder to abelian groups, and `a ≤ b₁ ≤ c`, `a ≤ b₂ ≤ c`. The
-property that the sequence `0 → F a → F b₁ × F b₂ → F c → 0` is exact, where the first map is the
-pair of the maps induced by `F` and the second is their difference. -/
-structure IsMayerVietorisExact {P : Type*} [Preorder P] (F : P ⥤ Ab) {a b₁ b₂ c : P}
-    (l₁ : a ≤ b₁) (l₂ : a ≤ b₂) (h₁ : b₁ ≤ c) (h₂ : b₂ ≤ c) : Prop where
-  /-- Exactness on the left: an element that vanishes in `F b₁` and in `F b₂` is zero. -/
-  eq_zero (f : F.obj a) (hf₁ : F.map l₁.hom f = 0) (hf₂ : F.map l₂.hom f = 0) : f = 0
-  /-- Exactness in the middle: two elements with the same image in `F c` come from `F a`. -/
-  exists_glue (x : F.obj b₁) (y : F.obj b₂) (hxy : F.map h₁.hom x = F.map h₂.hom y) :
-    ∃ f : F.obj a, F.map l₁.hom f = x ∧ F.map l₂.hom f = y
-  /-- Exactness on the right: every element of `F c` is a difference. -/
-  exists_eq_sub (z : F.obj c) :
-    ∃ (x : F.obj b₁) (y : F.obj b₂), z = F.map h₁.hom x - F.map h₂.hom y
 
 section Splitting
 
@@ -128,7 +114,7 @@ lemma absIntegrallyClosedSubrings.exists_isSplitting_isMayerVietorisExact [IsAlg
     [PreValuationRing D] (hℓ : IsUnit (ℓ : D)) (B : absIntegrallyClosedSubrings γ)
     (hB : ¬∀ x : K, x ∈ B.val ∨ x⁻¹ ∈ B.val) :
     ∃ (B₁ B₂ B₃ : absIntegrallyClosedSubrings γ) (h_split : IsSplitting B B₁ B₂ B₃),
-      IsMayerVietorisExact (quotientFunctor J γ ⋙ locConstSpec ⟨ZMod ℓ⟩)
+      Functor.IsMayerVietorisExact (quotientFunctor J γ ⋙ locConstSpec ⟨ZMod ℓ⟩)
         h_split.lt_left.le h_split.lt_right.le h_split.left_le h_split.right_le := by
   -- Apply the splitting theorem to the same underlying subrings of K.
   let B' : TauCeti.absolutelyIntegrallyClosedSubrings γ := ⟨B.val,

@@ -45,6 +45,7 @@ of conductor `D.cyclotomicConductor`. -/
 noncomputable instance : CMFieldWithRoot5040 D.E :=
   {((cycloField _).val.comp P.toCycloField).toAlgebra with}
 
+/-- The embedding of `D.E` into `Ω` lands in `cycloField D.cyclotomicConductor`. -/
 lemma _root_.New.Data.algebraMap_mem_cycloField (x : D.E) :
     algebraMap D.E Ω x ∈ cycloField D.cyclotomicConductor :=
   Subtype.prop (P.toCycloField x)
@@ -83,11 +84,13 @@ lemma _root_.New.Data.IsChosen.mem_placesAboveM {v : FinPlace D.E} (hv : D.IsCho
   let ⟨i, _, h_above⟩ := D.isChosen_iff.1 hv
   ⟨i, h_above⟩
 
+/-- The conjugate `star v` lies in `placesAboveM D` if and only if `v` lies in
+`placesAboveM D`. -/
 @[simp, grind =]
 lemma star_mem_placesAboveM {v : FinPlace D.E} : star v ∈ placesAboveM D ↔ v ∈ placesAboveM D := by
   simp [placesAboveM]
 
-/-- Two distinct `N`-th roots of unity in `ℚ̄_ℓ` have distance at least `‖N‖`. -/
+/-- Two distinct `N`-th roots of unity in `PadicAlgCl ℓ` have distance at least `‖N‖`. -/
 lemma norm_natCast_le_norm_sub_of_pow_eq_one {x y : PadicAlgCl ℓ} {N : ℕ} :
     x ^ N = 1 → y ^ N = 1 → x ≠ y → ‖(N : PadicAlgCl ℓ)‖ ≤ ‖x - y‖ := by
   intro hx hy hxy
@@ -97,6 +100,8 @@ lemma norm_natCast_le_norm_sub_of_pow_eq_one {x y : PadicAlgCl ℓ} {N : ℕ} :
     lt_of_not_ge fun h_le ↦ h_lt.not_ge ((valuation_intQpBar_le_iff _ _).1 h_le)
   exact hxy (eq_of_pow_eq_of_val_sub_lt (hx.trans hy.symm) (by rw [hy, map_one]) h_val)
 
+/-- The inverse `ℓ`-adic cyclotomic character `cyclotomicInv ℓ D.E (PadicAlgCl ℓ)` is
+continuous. -/
 @[fun_prop]
 lemma continuous_cyclotomicInv : Continuous (cyclotomicInv ℓ D.E (PadicAlgCl ℓ)) :=
   continuous_coe_inv.comp continuous_cyclotomicCharIn
@@ -113,8 +118,8 @@ lemma cyclotomicInv_frob (x : FrobeniusDatum D.E) (hℓ : ↑ℓ ∉ x.place.asI
 variable [PadicIso ℓ]
 
 /-- The ℓ-adic avatar, through ι, of the base change to E of ϑ⁻¹: a character of the absolute
-Galois group of E with values in ℚ̄_ℓ. Here ι is the isomorphism of ℂ with ℚ̄_ℓ that the instance
-`New.PadicIso ℓ` fixes. -/
+Galois group of E with values in `PadicAlgCl ℓ`. Here ι is the isomorphism of ℂ with
+`PadicAlgCl ℓ` that the instance `New.PadicIso ℓ` fixes. -/
 noncomputable def _root_.New.Data.TameChar.invAvatar (ϑ : D.TameChar) : AbsGal D →* PadicAlgCl ℓ :=
   (coeHom (PadicAlgCl ℓ)).comp (ϑ.hasWeight.inv.toAlgebraic 0 0).avatar
 

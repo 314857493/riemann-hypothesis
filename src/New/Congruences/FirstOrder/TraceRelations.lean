@@ -270,6 +270,49 @@ private lemma IsConjSelfDual.trace_withConjInv_pow_mul {u : GalRep ℓ D.E n}
   simpa [idOrConjInv, cyclotomicInv, trace_mul_comm _⁻¹, O.val.smul_def] using
     hu.trace_conj ((f j)⁻¹ ^ i * conjGal g)
 
+/-- An `S`-submodule `𝒥` of `Y → MvPolynomial K (PadicAlgCl ℓ)` is closed under scalar
+multiplication by elements of `O`. -/
+private lemma smul_mem_of_mem_submodule {S : Subalgebra O (Y → MvPolynomial K (PadicAlgCl ℓ))}
+    {𝒥 : Submodule S (Y → MvPolynomial K (PadicAlgCl ℓ))} (c : ↑O)
+    {f : Y → MvPolynomial K (PadicAlgCl ℓ)} (hf : f ∈ 𝒥) : c • f ∈ 𝒥 := by
+  rw [Algebra.smul_def]
+  exact 𝒥.smul_mem ⟨_, S.algebraMap_mem c⟩ hf
+
+/-- Expanding `G : O[X]` in powers, if each power trace `tr ((u x φ₁)^i * u x g)` equals
+`((1 + m * d i) * c) • tr ((u x φ₂)^i * u x g')` and every scaled trace
+`x ↦ C (m • tr (u x (φ₂^i * g')))` lies in the `S`-submodule `𝒥`, then
+`tr (aeval (u x φ₁) G * u x g)` equals `c • (tr (aeval (u x φ₂) G * u x g') + err x)` for some
+error `err : Y → PadicAlgCl ℓ` whose constant polynomial lies in `𝒥`. -/
+private lemma exists_trace_aeval_eq_smul_add
+    {S : Subalgebra O (Y → MvPolynomial K (PadicAlgCl ℓ))}
+    {𝒥 : Submodule S (Y → MvPolynomial K (PadicAlgCl ℓ))}
+    {u : Y → GalRep ℓ D.E n} {φ₁ φ₂ g g' : AbsGal D} {m c : ↑O} {d : ℕ → ↑O} (G : O[X])
+    (h_φ : ∀ (i : ℕ) (x : Y), ((u x φ₁).val ^ i * u x g).trace =
+      ((1 + m * d i) * c) • ((u x φ₂).val ^ i * u x g').trace)
+    (h_mem : ∀ i : ℕ, (fun x : Y ↦ MvPolynomial.C (m • (u x (φ₂ ^ i * g')).val.trace)) ∈ 𝒥) :
+    ∃ err : Y → PadicAlgCl ℓ,
+      (∀ x : Y, (aeval (u x φ₁).val G * u x g).trace =
+        c • ((aeval (u x φ₂).val G * u x g').trace + err x)) ∧
+      (fun x : Y ↦ MvPolynomial.C (err x)) ∈ 𝒥 := by
+  -- expand `G` in powers and apply `h_φ` to each of them; `err` collects the multiples of `m`
+  let err (x : Y) : PadicAlgCl ℓ := ∑ i ∈ range (G.natDegree + 1),
+    (d i * G.coeff i) • m • (u x (φ₂ ^ i * g')).val.trace
+  refine ⟨err, fun x ↦ ?_, ?_⟩
+  · simp only [err, aeval_eq_sum_range, sum_mul, trace_sum, smul_mul_assoc, trace_smul, h_φ,
+      smul_add, smul_sum, smul_smul, ← sum_add_distrib, map_mul, map_pow, Units.val_mul,
+      Units.val_pow_eq_pow_val]
+    refine sum_congr rfl fun i _ ↦ ?_
+    rw [← add_smul]
+    congr 1
+    ring
+  · have h_expand : (fun x : Y ↦ (.C (err x) : MvPolynomial K (PadicAlgCl ℓ))) =
+        ∑ i ∈ range (G.natDegree + 1), (d i * G.coeff i) •
+          fun x : Y ↦ .C (m • (u x (φ₂ ^ i * g')).val.trace) := by
+      funext x
+      simp [err, Subalgebra.smul_def, MvPolynomial.smul_eq_C_mul]
+    rw [h_expand]
+    exact sum_mem fun i _ ↦ smul_mem_of_mem_submodule _ (h_mem i)
+
 /-- Let every `u x` be conjugate self-dual with twist `t`. Let `w j` be new places with tame
 generators `τ j` and elements `φ j` that fix the `ℓ ^ ν`-th roots of unity. Let `𝒥` be a trace
 ideal. Then `𝒥` is also a trace ideal for the doubled families `withConjInv τ`, `withConjInv φ`,
@@ -306,31 +349,11 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
   have h_φ (i : ℕ) (x : Y) : ((u x (withConjInv φ k)).val ^ i * u x g).trace =
       ((1 + ℓ ^ ν * d ((t - 1) * i)) * χ g ^ (t - 1)) • ((u x (φ j)).val ^ i * u x g').trace := by
     simpa [mul_pow, ← pow_mul', ← hd] using h_dual φ i x
-  have h_smul (c : ↑O) {f : Y → MvPolynomial K (PadicAlgCl ℓ)} (hf : f ∈ 𝒥) :
-      c • f ∈ 𝒥 := by
-    rw [Algebra.smul_def]
-    exact 𝒥.smul_mem ⟨_, S.algebraMap_mem c⟩ hf
-  -- expand `G` in powers and apply `h_φ` to each of them; `err` collects the multiples of `ℓ ^ ν`
   let G : O[X] := (X - 1) * H j
-  let err (x : Y) : PadicAlgCl ℓ := ∑ i ∈ range (G.natDegree + 1),
-    (d ((t - 1) * i) * G.coeff i) • (ℓ ^ ν : ↑O) • (u x (φ j ^ i * g')).val.trace
-  have h_G (x : Y) : (aeval (u x (withConjInv φ k)).val G * u x g).trace =
-      χ g ^ (t - 1) • ((aeval (u x (φ j)).val G * u x g').trace + err x) := by
-    simp only [err, aeval_eq_sum_range, sum_mul, trace_sum, smul_mul_assoc, trace_smul, h_φ,
-      smul_add, smul_sum, smul_smul, ← sum_add_distrib, map_mul, map_pow, Units.val_mul,
-      Units.val_pow_eq_pow_val]
-    refine sum_congr rfl fun i _ ↦ ?_
-    rw [← add_smul]
-    congr 1
-    ring
-  have h_err : (fun x : Y ↦ MvPolynomial.C (err x)) ∈ 𝒥 := by
-    have h_expand : (fun x : Y ↦ (.C (err x) : MvPolynomial K (PadicAlgCl ℓ))) =
-        ∑ i ∈ range (G.natDegree + 1), (d ((t - 1) * i) * G.coeff i) •
-          fun x : Y ↦ .C ((ℓ ^ ν : ↑O) • (u x (φ j ^ i * g')).val.trace) := by
-      funext x
-      simp [err, Subalgebra.smul_def, MvPolynomial.smul_eq_C_mul]
-    rw [h_expand]
-    exact sum_mem fun i _ ↦ h_smul _ (h𝒥.smul_trace_mem (φ j ^ i * g'))
+  obtain ⟨err, h_G : ∀ x : Y, (aeval (u x (withConjInv φ k)).val G * u x g).trace =
+      χ g ^ (t - 1) • ((aeval (u x (φ j)).val G * u x g').trace + err x),
+      h_err : (fun x : Y ↦ MvPolynomial.C (err x)) ∈ 𝒥⟩ :=
+    exists_trace_aeval_eq_smul_add G h_φ fun i ↦ h𝒥.smul_trace_mem (φ j ^ i * g')
   have h_X_err : (fun x : Y ↦ MvPolynomial.X j * MvPolynomial.C (err x)) ∈ 𝒥 :=
     𝒥.smul_mem ⟨_, h𝒥.X_mem j⟩ h_err
   -- `rel a b γ`: the trace of the relation that ties `a` to `b`, multiplied by `γ`
@@ -345,7 +368,7 @@ lemma isTraceIdeal_withConjInv (hw : IsTameGeneratorFamily ν w τ φ)
     ring
   change rel (withConjInv τ k) (withConjInv φ k) g ∈ 𝒥
   rw [h_new]
-  exact h_smul _ (sub_mem h_old h_X_err)
+  exact smul_mem_of_mem_submodule _ (sub_mem h_old h_X_err)
 
 /-- A subalgebra over the integers of `ℚ̄_ℓ`, read as a subalgebra over a coefficient ring. -/
 abbrev restrictToCoeffRing {A : Type} [CommRing A] [Algebra (PadicAlgCl ℓ) A]
@@ -825,7 +848,7 @@ lemma eventually_exists_inClass_sum_dualDefect_le
   filter_upwards [eventually_all.2 fun v : placesDividing D.E ℓ ↦
     normLength_dualDefect_le_of_isSummandClass h_summand.toIsMainSummandWeights
       (localChart ℓ D.E v).inducesPlace.2]
-    with O h_place T T₀ u hπ hu_lat hT₀ hTT₀
+    with O h_place T _ u hπ hu_lat hT₀ hTT₀
   -- `L v i`: the summands at `v`; `f`: the splitting of `u π` into its summands
   let G (v : placesDividing D.E ℓ) : Subgroup (AbsGal D) := decompGroup (AbsGal D) (placeOver v.val)
   let L (v : placesDividing D.E ℓ) (i : Option (Fin t)) : GalLattice O (G v) :=

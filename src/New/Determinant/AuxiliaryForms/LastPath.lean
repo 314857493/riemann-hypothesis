@@ -79,8 +79,7 @@ of height `i + 1`, if `i + 1 < N`. -/
 lemma diagramWeight_eq_add_succ {N i : ℕ} (τ : Φ) (hi : i + 1 < N) :
     diagramWeight (fun _ : Φ ↦ N) κ (τ, i) =
       κ τ (i + 1) + diagramWeight (fun _ : Φ ↦ N) κ (τ, i + 1) := by
-  have h_Ioo : Ioo i N = insert (i + 1) (Ioo (i + 1) N) := by grind
-  rw [diagramWeight_apply, diagramWeight_apply, h_Ioo, sum_insert (by simp)]
+  rw [GL.diagramWeight_eq_succ_add, ite_eq_left hi, add_comm]
 
 /-- With the constant bound `N`, `diagramWeight` vanishes at `(τ, i)` whenever `N ≤ i + 1`. Only
 columns of height `h < N` count, and no such `h` has `i < h`. -/
@@ -293,8 +292,7 @@ lemma exists_isBranchingPairing [DecidableEq n'] [DecidableEq n] [Nonempty n]
   · -- The first row of `γ` is at most the first row of `κ`, which is one term of `boxes`.
     have h_row : diagramWeight (rankAt fun _ ↦ n') γ (τ, 0) ≤
         diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) := by
-      simp only [diagramWeight_apply, ← h_split]
-      exact sum_le_sum fun q _ ↦ Nat.le_add_right (γ τ q) (κ₁ τ q)
+      simp [← h_split, diagramWeight_add]
     have h_term : diagramWeight (rankAt fun _ ↦ n') κ (τ, 0) ≤ boxes κ (card n') := by
       grw [← FitsRanks.refl.sum_diagramWeight_eq_boxes,
         ← single_le_sum (by simp) (mem_univ (τ, ⟨0, by omega⟩))]
@@ -335,7 +333,7 @@ lemma le_div_two_add_of_paramsCorrespond {γ γ' : InfinitePlace E → ℤ} {l :
     (isBlockRule_iff_isMatch.1 (h_corr w)).exists_row_of_le h_lt.le i
   have h_large : |(card n' : ℤ) - card n| < l w i - 2 * γ' w + card n' := by
     rw [h_eq] at h_outside
-    simpa [shiftedEntry, toHCParam] using h_outside
+    simpa [TauCeti.DiscreteSeries.shiftedEntry_def, toHCParam] using h_outside
   rw [abs_lt] at h_large
   omega
 
@@ -924,6 +922,24 @@ lemma IsPathDatum.sum_mul_mem_nsmul {w : Finset (GridNode × GridNode)} (hΨ : I
   have h_norm : ‖σ c‖ = 1 := (σ.isOfFinOrder hc).norm_eq_one
   rwa [Set.mem_ofPred_eq, mul_left_comm, map_mul, norm_mul, h_norm, one_mul]
 
+/-- For a path datum `Ψ` and a linear map `β` on `false`-side tensor chains, the family of
+`Ψ S`-weighted last-path pairings against `β (pure (lastPathEdgeDatum S false) D.m)` is jointly
+invariant along the `true`-side chain of kernels `lastPathKernel ϑ true`. -/
+private lemma IsPathDatum.isJointlyInvariant_lastPathPairing_true
+    (hΨ : IsPathDatum N (TwoGridPath.last D.m).edges Ψ)
+    (β : TensorChain (D.LastPathFiniteDatum false) D.m →ₗ[ℂ] D.LastPathVector false D.m) :
+    IsJointlyInvariant (lastPathKernel ϑ true) D.m
+      (tuplesOn ϑ (TwoGridPath.last D.m).edges)
+      (fun S ↦ Ψ S • D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m)))
+      fun S ↦ lastPathEdgeDatum S true := by
+  -- Use the family that is `a` in this grid and `1` in the other one.
+  intro a ha β'
+  have h_ends : (a D.m).val =
+      U.block (D.gridDiagEquiv D.m) ((1 : lastPathLevel ϑ false D.m).val, 1) := by
+    simp [ha, Prod.mk_one_one]
+  simpa [Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec 1 a)
+    h_ends β β'
+
 /-- The chain of lifts in the grid of the `Ỹ` is a sum over classes. Let `Ψ` be a path datum and let
 the form `y` on `Ỹ^m_0` have the level at the outer end of this grid. Let `IsReached j g v` be a
 property of a vector `v` at a finite point `g` of the node `(true, j, m)` that holds at `j = 0` for
@@ -952,20 +968,9 @@ lemma IsPathDatum.sum_lastPathPairing_lastPathChain_true_mem_nsmul
     ∑ S ∈ tuplesOn ϑ (TwoGridPath.last D.m).edges, Ψ S *
         D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m))
           ((lastPathChain S true D.m y).val p) ∈
-      (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) • B := by
-  have h_inv : IsJointlyInvariant (lastPathKernel ϑ true) D.m
-      (tuplesOn ϑ (TwoGridPath.last D.m).edges)
-      (fun S ↦ Ψ S • D.lastPathPairing (β (pure (lastPathEdgeDatum S false) D.m)))
-      fun S ↦ lastPathEdgeDatum S true := by
-    -- Use the family that is `a` in this grid and `1` in the other one.
-    intro a ha β'
-    have h_ends : (a D.m).val =
-        U.block (D.gridDiagEquiv D.m) ((1 : lastPathLevel ϑ false D.m).val, 1) := by
-      simp [ha, Prod.mk_one_one]
-    simpa [Prod.mk_one_one] using hΨ.sum_lastPathPairing_omega_invariant (Bool.rec 1 a)
-      h_ends β β'
-  exact h_inv.sum_chain_mem_nsmul (lastPathKernel ϑ true)
-    (fun j hj ↦ classAut_lastPathLevel_eq_bot true hj.le) hy IsReached (fun S _ ↦ h_step S)
+      (∏ j ∈ range D.m, Nat.card (StdClasses (lastPathLevel ϑ true j))) • B :=
+  (hΨ.isJointlyInvariant_lastPathPairing_true β).sum_chain_mem_nsmul (lastPathKernel ϑ true)
+    (fun _ hj ↦ classAut_lastPathLevel_eq_bot true hj.le) hy IsReached (fun S _ ↦ h_step S)
     h_start fun _ hv ↦ hB _ hv
 
 /-- Both chains of lifts on the last path are sums over classes. Let `Ψ` be a path datum and let the

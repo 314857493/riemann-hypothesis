@@ -4,6 +4,7 @@ import Mathlib.Algebra.Order.Star.Int
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.PicardGroup
 import Mathlib.RingTheory.TotallySplit
+import TauCeti.Analysis.Matrix.DeterminantBound
 public import New.Spanning.RemainingTerms.BorderedDeterminant
 import Lib.General.Analysis.GaussianIntegral
 import Lib.General.NumberTheory.SUnitsAndClassNumber
@@ -172,15 +173,12 @@ open NumberField Matrix Finset Norms.L2Operator
 lemma norm_adjugate_le {n : ℕ} {B : ℝ} {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ}
     (hA : ∀ i j : Fin (n + 1), ‖A i j‖ ≤ B) (i j : Fin (n + 1)) :
     ‖A.adjugate i j‖ ≤ (n ^ 2 * B) ^ n := by
-  have h_minor : ‖A.submatrix j.succAbove i.succAbove‖ ≤ n ^ 2 * B := by
-    simpa only [Fintype.card_fin, sq] using
-      l2_opNorm_le_of_apply (A := A.submatrix j.succAbove i.succAbove) fun _ _ ↦ hA _ _
-  calc ‖A.adjugate i j‖ = ‖(A.submatrix j.succAbove i.succAbove).det‖ := by
-        simp [adjugate_fin_succ_eq_det_submatrix]
-    _ ≤ ‖A.submatrix j.succAbove i.succAbove‖ ^ n := by
-      simpa only [Fintype.card_fin] using
-        norm_det_le_norm_pow (x := A.submatrix j.succAbove i.succAbove)
-    _ ≤ (n ^ 2 * B) ^ n := by gcongr
+  have h_fact : (n.factorial : ℝ) ≤ ((n : ℝ) ^ 2) ^ n := by
+    exact_mod_cast (Nat.factorial_le_pow n).trans
+      (Nat.pow_le_pow_left (by simpa only [pow_two] using Nat.le_mul_self n) n)
+  rw [mul_pow]
+  exact (Matrix.norm_adjugate_apply_le hA i j).trans
+    (mul_le_mul_of_nonneg_right h_fact (pow_nonneg ((norm_nonneg _).trans (hA i j)) _))
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} {S : Filling E 𝔰}
 
@@ -232,7 +230,7 @@ lemma norm_coeff_le_norm_sum_frameVector {y : 𝔰.G₁} (h_box : y ∈ frameBox
     nlinarith only [S.ten_pow_five_le_varrho, (rfl : 𝔰.n = 𝔰.ϱ + 1)]
   calc ‖x a‖ ≤ ∑ i, ‖T.adjugate a i‖ * ‖(T *ᵥ x) i‖ := by
         rw [h_cramer]
-        exact norm_sum_le_of_le _ fun i _ ↦ norm_mul_le _ _
+        exact norm_sum_le_of_le _ fun _ _ ↦ norm_mul_le _ _
     _ ≤ ∑ _ : Fin (𝔰.ϱ + 1), S.b ^ ((2 + (7 * 𝔰.n + 37 * 𝔰.n)) * 𝔰.ϱ) *
           (S.b ^ (7 * 𝔰.n) * ‖∑ l, x l • frameVector y l‖) := by
       gcongr with i
@@ -667,7 +665,7 @@ a skew-hermitian matrix over `E` that is integral at every finite place, and let
 `ϱ` rows of `S.frameProducts γ`. Then an element of `S.classUnipotent₀ c`, the unipotent group of
 level `M` fixing the standard frame `f`, adds `M σ P` to the first block of rows of
 `γ f = frameImage γ`. Here `M = S.M` is the product of the two level primes. -/
-lemma exists_frameImage_mul_eq_add_fromRows [HasPrimitiveRoot5040 E]
+lemma exists_frameImage_mul_eq_add_fromRows [HasEnoughRootsOfUnity E 5040]
     (c : S.Classes) (γ : S.G E) {σ : Matrix (Fin 𝔰.ϱ) (Fin 𝔰.ϱ) E} (h_skew : σᴴ = -σ)
     (h_int : IsIntMatrix (Ô E) (finAdeleMatrix σ)) :
     ∃ r ∈ S.classUnipotent₀ c, frameImage (r * γ).val.val =
@@ -694,7 +692,7 @@ completed by rows of `1`. If the two frames agree outside the isotropic space an
 `S.frameModulus j Z = M det (Y Yᴴ)` times an integral matrix `X`, then a move, an element of the
 unipotent group `S.classUnipotent₀ c` of level `M = S.M` fixing the standard frame, carries the
 frame of `γ` to that of `γ'`. -/
-lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasPrimitiveRoot5040 E] {𝔰 : Shape}
+lemma exists_mem_classUnipotent₀_frameImage_mul_eq [HasEnoughRootsOfUnity E 5040] {𝔰 : Shape}
     {S : Filling E 𝔰} {j : Fin (𝔰.ϱ + 2)} {γ γ' : S.G E} (c : S.Classes)
     (hZ : S.frameProducts γ' = S.frameProducts γ)
     (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (S.frameProducts γ a b))

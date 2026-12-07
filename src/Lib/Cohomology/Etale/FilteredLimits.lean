@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Subfunctor.Subobject
 import Mathlib.CategoryTheory.WithTerminal.Lemmas
 import Mathlib.Order.CompletePartialOrder
 import Mathlib.Tactic.Linter.HaveILetI
+import TauCeti.Algebra.Category.Ring.TestRing
 public import Lib.Cohomology.Etale.BijectiveComparisons
 import Lib.Cohomology.Etale.DenseSubfunctors
 
@@ -394,28 +395,13 @@ lemma IsAcyclicOver.isCohomEquiv (hB : IsDomain B) (hB' : IsDomain B') (u : T' �
 /-- A filtered colimit of test rings, taken in commutative rings, is a test ring: absolutely
 integrally closed, comparable for divisibility after splitting by an idempotent, and reduced. -/
 lemma IsTest.filtered_colimit (hL : ∀ j : J, IsTest (L.obj j)) : IsTest ↑(colimit L) := by
-  classical
-  -- every element `x` of the colimit has a representative `y x` at a stage `j x`
-  choose j y hy using colimit_exists_rep L
-  -- the elements of a finite set `s` have representatives `z s x` at one common stage
-  have h_common (s : Finset ↑(colimit L)) (x : ↑(colimit L)) (hx : x ∈ s) :
-      ∃ w : L.obj (sup (s.image j) ∅), ι L (sup (s.image j) ∅) w = x :=
-    ⟨_, (w_apply L (toSup (s.image j) ∅ (Finset.mem_image_of_mem j hx)) (y x)).trans (hy x)⟩
-  choose! z hz using h_common
-  refine ⟨⟨fun P ↦ ?_⟩, fun f g ↦ ?_, ⟨fun x ⟨n, hn⟩ ↦ ?_⟩⟩
-  · -- the coefficients of `P` lift to one stage, where the lift has a root
-    exact (hL _).exists_root_of_coeffs_subset_range fun x hx ↦ ⟨z P.coeffs x, hz P.coeffs x hx⟩
-  · -- compare representatives of `f` and `g` at one stage, and map the idempotent to the colimit
-    obtain ⟨e, he_idem, h_f_dvd, h_g_dvd⟩ := (hL _).isComparableRing (z {f, g} f) (z {f, g} g)
-    refine ⟨ι L _ e, he_idem.map (ι L _).hom, ?_, ?_⟩
-    · simpa [hz {f, g}] using map_dvd (ι L _).hom h_f_dvd
-    · simpa [hz {f, g}] using map_dvd (ι L _).hom h_g_dvd
-  · -- a representative of `x ^ n` vanishes at a later stage `i`, which is reduced
-    have h_pow : ι L (j x) (y x ^ n) = ι L (j x) 0 := by rw [map_pow, hy x, hn, map_zero]
-    obtain ⟨i, f, h_fg⟩ := ((isColimit L).eq_iff' (y x ^ n) 0).mp h_pow
-    have h_zero : L.map f (y x) = 0 :=
-      (hL i).isReduced.eq_zero _ ⟨n, by rw [← map_pow, h_fg, map_zero]⟩
-    rw [← hy x, ← w_apply L f (y x), h_zero, map_zero]
+  have (j : J) : TauCeti.IsTestRing (L.obj j) :=
+    { exists_root := (hL j).exists_root
+      eq_zero := (hL j).isReduced.eq_zero
+      exists_isIdempotentElem_dvd_mul := (hL j).isComparableRing }
+  have h : TauCeti.IsTestRing ↑(colimit L) := TauCeti.IsTestRing.of_isColimit (isColimit L)
+  exact ⟨⟨h.toIsAbsolutelyIntegrallyClosed.exists_root⟩,
+    h.exists_isIdempotentElem_dvd_mul, h.toIsReduced⟩
 
 /-- If B is a test ring and q : T → h_B is bijective on points in every test ring, then H⁰(T, Λ)
 is, via q, the group of locally constant functions Spec B → Λ, and Hⁿ(T, Λ) = 0 for n > 0. -/
@@ -938,6 +924,48 @@ private lemma hasCohomDenseImage_envelope {J : Type} {T : CommRingCat} {q : repr
     (ULift.map_surjective.mpr (h_univ o A)) ⟨(x, y), hx⟩
   exact ⟨z, congrArg (fun w ↦ w.val.snd) hz⟩
 
+/-- The canonical projection `h_T ×_Y D ⟶ D` as a natural transformation from
+`pullbackOver q ⋙ Over.forget (reprBy T)` to `Over.forget Y`. -/
+private def pullbackSnd {T : CommRingCat} (q : reprBy T ⟶ Y) :
+    pullbackOver q ⋙ Over.forget (reprBy T) ⟶ Over.forget Y where
+  app D := fiberProd.snd q D.hom
+
+/-- For a limit cone `c` over a diagram `D` in `Over Y`, an isomorphism `e` representing the
+pull-back of `D` along `q : reprBy T ⟶ Y` by a ring diagram `B`, and a natural transformation
+`θ : 𝟭 ⟶ E`, any morphism `aHom : reprBy (colimit (B ⋙ E)) ⟶ c.pt` compatible with the
+projections of `c` makes the envelope cover of `colimit B` factor through `aHom` via `post B E`. -/
+private lemma reprMap_envelope_eq_post_comp {J : Type} [SmallCategory J] [IsConnected J]
+    {T : CommRingCat} {q : reprBy T ⟶ Y} {D : Jᵒᵖ ⥤ Over Y} {c : Cone D}
+    (hc : IsLimit ((Over.forget Y).mapCone c)) {B : J ⥤ CommRingCat}
+    (e : .op B ⋙ uliftCoyoneda ≅ D ⋙ pullbackOver q ⋙ Over.forget (reprBy T))
+    (E : CommRingCat ⥤ CommRingCat) (θ : 𝟭 CommRingCat ⟶ E)
+    {aHom : reprBy (colimit (B ⋙ E)) ⟶ (Over.forget Y).obj c.pt}
+    (h_a : ∀ j : Jᵒᵖ, aHom ≫ (Over.forget Y).map (c.π.app j) =
+      reprMap (colimit.ι (B ⋙ E) j.unop) ≫ reprMap (θ.app (B.obj j.unop)) ≫
+        e.hom.app j ≫ (pullbackSnd q).app (D.obj j)) :
+    ∃ e' : reprBy (colimit B) ≅ ((pullbackOver q ⋙ Over.forget (reprBy T)).mapCone c).pt,
+      reprMap (θ.app (colimit B)) ≫ e'.hom ≫ (pullbackSnd q).app c.pt =
+        reprMap (post B E) ≫ aHom := by
+  let e' : reprBy (colimit B) ≅ ((pullbackOver q ⋙ Over.forget (reprBy T)).mapCone c).pt :=
+    (isLimitOfPreserves uliftCoyoneda (isColimit B).op).conePointsIsoOfNatIso
+      (isLimitOfPreserves (pullbackOver q ⋙ Over.forget (reprBy T))
+        (isLimitOfReflects (Over.forget Y) hc)) e
+  refine ⟨e', hc.hom_ext fun j ↦ ?_⟩
+  -- compare the projections to `D j`: both sides come down to `e` and `pullbackSnd q` at `j`
+  -- after a map of rings `B j → E (colimit B)`, and the two ring maps agree by naturality of `θ`
+  have h_nat : (pullbackSnd q).app c.pt ≫ (Over.forget Y).map (c.π.app j) =
+      (pullbackOver q ⋙ Over.forget (reprBy T)).map (c.π.app j) ≫
+        (pullbackSnd q).app (D.obj j) :=
+    ((pullbackSnd q).naturality (c.π.app j)).symm
+  have h_iso : e'.hom ≫ (pullbackOver q ⋙ Over.forget (reprBy T)).map (c.π.app j) ≫
+      (pullbackSnd q).app (D.obj j) =
+        reprMap (colimit.ι B j.unop) ≫ e.hom.app j ≫ (pullbackSnd q).app (D.obj j) :=
+    IsLimit.conePointsIsoOfNatIso_hom_comp_assoc _ _ e j ((pullbackSnd q).app (D.obj j))
+  simp only [Functor.mapCone_π_app, Category.assoc]
+  rw [h_nat, h_iso, h_a j]
+  simp only [← reprFunctor.map_comp_assoc, ← op_comp, Category.assoc, ι_post,
+    ← θ.naturality, Functor.id_map]
+
 /-- Let `q : h_T → Y` be relatively affine: its pull-back along every point h_A → Y is
 representable. Suppose the image of `q` on test rings is cohomologically dense in `Y` for the
 coefficient functor of locally constant functions Spec A → Λ (`HasCohomDenseImage`). Then, for every
@@ -966,7 +994,7 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
     -- ring from some `B j` or from `colimit B` factors through `θ` (`h_univ`)
     obtain ⟨E, θ, h_test, h_univ⟩ := Envelope.exists_natTrans_isTest_and_factors R'
     -- the cover `p j` is `h_{E (B j)} → h_{B j} ≅ h_T ×_Y D j → D j`; `ε` is the last projection
-    let ε : pullbackOver q ⋙ forget (reprBy T) ⟶ forget Y := { app D := fiberProd.snd q D.hom }
+    let ε : pullbackOver q ⋙ forget (reprBy T) ⟶ forget Y := pullbackSnd q
     let p : (B ⋙ E).op ⋙ uliftCoyoneda ⟶ D ⋙ forget Y :=
       whiskerRight (NatTrans.op (B.whiskerLeft θ)) _ ≫ e.hom ≫ D.whiskerLeft ε
     have hp (j : Jᵒᵖ) : IsRelAffine (p.app j) := .comp (.map uliftCoyoneda _)
@@ -986,34 +1014,11 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
       (continuousUpTo_locConstCoeff (fun j ↦ h_test (B.obj j)) _) fun m ↦ ?_
     · -- the limit map is a cover: `colimit B` represents the pull-back of the vertex `c.pt`, and
       -- the map from its envelope factors through `a.pt.hom`
-      let e' : reprBy (colimit B) ≅ ((pullbackOver q ⋙ Over.forget (reprBy T)).mapCone c).pt :=
-        (isLimitOfPreserves uliftCoyoneda (isColimit B).op).conePointsIsoOfNatIso
-          (isLimitOfPreserves (pullbackOver q ⋙ Over.forget (reprBy T))
-            (isLimitOfReflects (Over.forget Y) hc)) e
-      let aHom : reprBy (colimit (B ⋙ E)) ⟶ (Over.forget Y).obj c.pt := a.pt.hom
-      have h_fac :
-          reprMap (θ.app (colimit B)) ≫ e'.hom ≫ ε.app c.pt = reprMap (post B E) ≫ aHom := by
-        refine hc.hom_ext fun j ↦ ?_
-        -- compare the projections to `D j`: both sides come down to `e` and `ε` at `j` after a map
-        -- of rings `B j → E (colimit B)`, and the two ring maps agree by naturality of `θ`
-        have h_nat : ε.app c.pt ≫ (Over.forget Y).map (c.π.app j) =
-            (pullbackOver q ⋙ Over.forget (reprBy T)).map (c.π.app j) ≫ ε.app (D.obj j) :=
-          (ε.naturality (c.π.app j)).symm
-        have h_iso : e'.hom ≫ (pullbackOver q ⋙ Over.forget (reprBy T)).map (c.π.app j) ≫
-            ε.app (D.obj j) = reprMap (colimit.ι B j.unop) ≫ e.hom.app j ≫ ε.app (D.obj j) :=
-          IsLimit.conePointsIsoOfNatIso_hom_comp_assoc _ _ e j (ε.app (D.obj j))
-        have h_a : aHom ≫ (Over.forget Y).map (c.π.app j) =
-            reprMap (colimit.ι (B ⋙ E) j.unop) ≫ reprMap (θ.app (B.obj j.unop)) ≫
-              e.hom.app j ≫ ε.app (D.obj j) :=
-          (a.π.app j).w.symm
-        simp only [Functor.mapCone_π_app, Category.assoc]
-        rw [h_nat, h_iso, h_a]
-        simp only [← reprFunctor.map_comp_assoc, ← op_comp, Category.assoc, ι_post,
-          ← θ.naturality, Functor.id_map]
+      obtain ⟨e', h_fac⟩ := reprMap_envelope_eq_post_comp hc e E θ fun j ↦ (a.π.app j).w.symm
       refine ((h_dense none e').mono ?_).isCohomEquiv
       dsimp only [R', Option.elim]
-      simp only [h_fac, mapOnTests, whiskerLeft_comp]
-      exact range_comp_le (mapOnTests (reprMap (post B E))) (mapOnTests aHom)
+      simp only [ε, h_fac, mapOnTests]
+      exact range_comp_le (mapOnTests (reprMap (post B E))) (mapOnTests a.pt.hom)
     · -- the induction hypothesis applies to the system of the fibre powers of the `p j`, over `Y`
       let toY : toArrowFunctor.obj (.mk p) ⋙ cechFunctor m ⟶ (const _).obj Y :=
         { app j := cech.proj (p.app j) m 0 } ≫ p ≫

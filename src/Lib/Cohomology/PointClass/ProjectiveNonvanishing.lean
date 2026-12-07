@@ -187,7 +187,7 @@ private lemma pull_mk₀_comp_contractionPow_one_eq_pull_extClass_oneSubMu
   let D : Cocycle (HodgeTatePair.pairAlg ⋙ N) HodgeTatePair.formCoeff :=
     ⟨fun {c d} f ↦ α.app c ≫ HodgeTatePair.contractionCocycle.component f,
       -- `↓`: without it, simp leaves the naturality square of `α` open.
-      by simp [Cocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
+      by simp [TauCeti.FunctorCocycle.cocycle_comp, ↓NatTrans.naturality_assoc]⟩
   -- `α` carries `D` to the contraction cocycle (`New.Variety.Cocycle.cohomClass_naturality`).
   have h_nat : D.cohomClass.comp (TotalH.homClass (𝟙 _)) =
       pullbackAlong α HodgeTatePair.contractionCocycle.cohomClass :=
@@ -697,6 +697,17 @@ private lemma projSpace.gluing_comp_discsToLineSubInfty
       (discsToLineSubInfty_apply a c u₁)).trans ?_
     rw [h_eq, sub_self]
 
+/-- A map invariant on disc generators kills one minus the twist. -/
+private lemma oneSub_discTwist_comp_eq_zero [ThePrime p] {F : PadicTest ⥤ Type 1}
+    (f : freeAb twoDiscs ⟶ freeAb F)
+    (h : ∀ (c : PadicTest) (u : twoDiscs.obj c), (f.app c).hom (.of u) =
+      (f.app c).hom (.of ⟨u.fst, ⟨discTwist epsPow u.fst ≫ u.snd.down⟩⟩)) :
+    oneSub (discTwist (epsPow (p := p))) ≫ f = 0 := by
+  refine freeAb.hom_ext fun c u ↦ ?_
+  change (f.app c).hom (((oneSub (discTwist epsPow)).app c).hom (.of u)) = 0
+  exact (congrArg (f.app c).hom (freeAb.desc_of ..)).trans
+    ((_root_.map_sub (f.app c).hom _ _).trans (sub_eq_zero.mpr (h c u)))
+
 /-- `New.Variety.projSpace.discsToLineSubInfty a` kills `1 - twist` if `a` is invariant under the
 twists of the two discs. -/
 private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
@@ -705,20 +716,13 @@ private lemma projSpace.oneSub_discTwist_comp_discsToLineSubInfty
       ∀ (c : PadicTest) (i : ULift.{1} Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c),
         a c ⟨discTwist epsPow i ≫ t.down⟩ = a c t) :
     oneSub (discTwist epsPow) ≫ discsToLineSubInfty a = 0 := by
-  let F := discsToLineSubInfty a
-  refine hom_ext fun c t ↦ ?_
+  refine oneSub_discTwist_comp_eq_zero _ fun c t ↦ ?_
   let t' : twoDiscs.obj c := ⟨t.fst, ⟨discTwist epsPow t.fst ≫ t.snd.down⟩⟩
-  have h_twist : ((oneSub (discTwist epsPow)).app c).hom (.of t) =
-      .of t - .of t' := freeAb.desc_of ..
-  have h_eq : discsToLine a c t = discsToLine a c t' := by
-    exact congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
+  have h_eq : discsToLine a c t = discsToLine a c t' :=
+    congrArg ((affineLineToChart ≫ pointMap (stdChart k 1 (cond t.fst.down 0 1)).point)
       (genericOver.obj c)) (ha_twist c t.fst t.snd).symm
-  change (F.app c).hom (((oneSub (discTwist epsPow)).app c).hom (.of t)) = 0
-  refine (congrArg (F.app c).hom h_twist).trans ?_
-  refine (_root_.map_sub (F.app c).hom _ _).trans ?_
-  refine (congrArg₂ (· - ·) (discsToLineSubInfty_apply a c t)
-    (discsToLineSubInfty_apply a c t')).trans ?_
-  rw [h_eq, sub_self]
+  exact (discsToLineSubInfty_apply a c t).trans ((congrArg (fun x ↦ FreeAddCommGroup.of x - _)
+    h_eq).trans (discsToLineSubInfty_apply a c t').symm)
 
 /-- A unit `v` gives the point `[1 : v]` of the chart `0` of `ℙ¹`, other than `[1 : 0]`: the map
 from `ℤ[𝔸¹] / ℤ[𝔸¹ ∖ 0]` to the chains of the chart relative to the complement of `[1 : 0]`
@@ -920,23 +924,6 @@ private lemma teichmullerCoordinate_cancel_twist (c : PadicTest)
       _ = 1 := by rw [h_sq, sub_zero]
   rw [← mul_assoc, h_cancel, one_mul]
 
-/-- The twist fixes the origin of the disc `true`: `1 - twist` kills the map sending the point to
-that origin. -/
-private lemma PerfectLine.origin_comp_oneSub_discTwist_eq_zero [ThePrime p] :
-    origin ⟨true⟩ ≫ oneSub (discTwist (epsPow (p := p))) = 0 := by
-  refine freeAb.hom_ext fun c t ↦ ?_
-  let z : twoDiscs.obj c := ⟨⟨true⟩, ⟨evalZero (tilt.obj c)⟩⟩
-  let z' : twoDiscs.obj c :=
-    ⟨⟨true⟩, ⟨discTwist epsPow ⟨true⟩ ≫ evalZero (tilt.obj c)⟩⟩
-  have ho : ((origin ⟨true⟩).app c).hom (.of t) = .of z := freeAb.desc_of ..
-  have hd : ((oneSub (discTwist epsPow)).app c).hom (.of z) = .of z - .of z' :=
-    freeAb.desc_of ..
-  have hz : z' = z := by
-    exact congrArg (fun w ↦ (⟨⟨true⟩, ⟨w⟩⟩ : twoDiscs.obj c))
-      (charTwist_comp_evalZero ..)
-  change ((oneSub (discTwist epsPow)).app c).hom (((origin ⟨true⟩).app c).hom (.of t)) = 0
-  erw [ho, hd, hz, sub_self]
-
 /-- Let `one : ℤ[disc] → R[1/p]` send every point of the disc to `1`. Then the map from the point to
 `R[1/p]` through the origin of the disc `true` and `one` is a unit for the multiplication of
 `R[1/p]`. -/
@@ -982,16 +969,10 @@ private lemma oneSub_discTwist_comp_projFirst_map_eq_zero [ThePrime p] {F : Padi
     (ha : ∀ (c : PadicTest) (i : ULift.{1} Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c),
       a c ⟨discTwist (epsPow (p := p)) i ≫ t.down⟩ = a c t) :
     oneSub (discTwist (epsPow (p := p))) ≫ projFirst ≫ freeAb.map a = 0 := by
-  refine freeAb.hom_ext fun c u ↦ ?_
-  let u' : twoDiscs.obj c := ⟨u.fst, ⟨discTwist epsPow u.fst ≫ u.snd.down⟩⟩
-  have hd : ((oneSub (discTwist epsPow)).app c).hom (.of u) = .of u - .of u' :=
-    freeAb.desc_of ..
-  change ((projFirst ≫ freeAb.map a).app c).hom
-    (((oneSub (discTwist epsPow)).app c).hom (.of u)) = 0
-  erw [hd, _root_.map_sub]
+  refine oneSub_discTwist_comp_eq_zero _ fun c u ↦ ?_
   obtain ⟨⟨_ | _⟩, t⟩ := u
-  · erw [projFirst_comp_map_app_false, sub_zero]
-  · erw [projFirst_comp_map_app_true, projFirst_comp_map_app_true, ha, sub_self]
+  · erw [projFirst_comp_map_app_false]
+  · erw [projFirst_comp_map_app_true, projFirst_comp_map_app_true, ha]
 
 section TorusMap
 
@@ -1018,21 +999,15 @@ private def projSpace.torusMap :
 private lemma projSpace.torusMap_app_false (c : PadicTest)
     (t : (tilt ⋙ reprBy (CommAlgCat.of OFlat OFlat)).obj c) :
     ((torusMap A hA_inv).app c).hom
-      (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0 := by
-  change (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (((projFirst (B := pointOrTorus)).app c).hom (.of ⟨⟨false⟩, t⟩)) = 0
-  exact (congrArg (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (projFirst_false (B := pointOrTorus) c t)).trans (map_zero _)
+      (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) = 0 :=
+  projFirst_comp_false (B := pointOrTorus) _ c t
 
 /-- `New.Variety.projSpace.torusMap` sends a point `u` of the torus to `torusPoint A hA_inv u`. -/
 private lemma projSpace.torusMap_app_true (c : PadicTest)
     (t : (tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
     ((torusMap A hA_inv).app c).hom (.of (⟨⟨true⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) =
-      .of (torusPoint A hA_inv c t) := by
-  change (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (((projFirst (B := pointOrTorus)).app c).hom (.of ⟨⟨true⟩, t⟩)) = _
-  exact (congrArg (FreeAddCommGroup.lift (fun t ↦ FreeAddCommGroup.of (torusPoint A hA_inv c t)))
-    (projFirst_true (B := pointOrTorus) c t)).trans (FreeAddCommGroup.lift_apply_of ..)
+      .of (torusPoint A hA_inv c t) :=
+  (projFirst_comp_true (B := pointOrTorus) _ c t).trans (freeAb.desc_of ..)
 
 /-- Minus `New.Variety.projSpace.torusMap`, followed by the projection to `R[1/p]` and the
 inclusion of `unimodular` in the affine line, is the gluing followed by `projFirst` and the map
@@ -1147,18 +1122,14 @@ private lemma projSpace.exists_isTodaCancellation_unitsExtClass
   have h_κ (c : PadicTest) (b : Bool) (t : (tilt ⋙ reprBy (monoidAlg ℚ≥0)).obj c) :
       (κ.app c).hom (.of (⟨⟨b⟩, t⟩ : twoDiscs.obj c)) =
         if b then ⟨(1 : genericAlg c)⟩ else 0 := by
-    let u : twoDiscs.obj c := ⟨⟨b⟩, t⟩
-    change (one.app c).hom (((projFirst (B := fun _ ↦ monoidAlg ℚ≥0)).app c).hom (.of u)) = _
     cases b
-    · exact (congrArg (one.app c).hom
-        (projFirst_false (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (map_zero _)
-    · exact (congrArg (one.app c).hom
-        (projFirst_true (B := fun _ ↦ monoidAlg ℚ≥0) c t)).trans (freeAb.desc_of ..)
+    · exact projFirst_comp_false (B := fun _ ↦ monoidAlg ℚ≥0) one c t
+    · exact (projFirst_comp_true (B := fun _ ↦ monoidAlg ℚ≥0) one c t).trans (freeAb.desc_of ..)
   -- `exists_isTodaCancellation` for the gluing, with `δ`, `δ'` one minus the twist, `origin` that
   -- of the disc `true`, `f = projFirst ≫ ℤ[a]` and `α` minus `torusMap` read in the units; the last
   -- of its four squares says that `Gm.ofCoord` commutes with `proj`.
   obtain ⟨B, K, j, y, ω, h_toda⟩ := exists_isTodaCancellation (oneSub_comp_gluing epsPow)
-    (origin ⟨true⟩) origin_comp_oneSub_discTwist_eq_zero
+    (origin ⟨true⟩) (origin_comp_oneSub_discTwist_eq_zero epsPow ⟨true⟩)
     ((relFreeAb.shortExact unimodular).2.map_of_exact (restrictAlong _)) shortExact_oneSubMu.2
     (f := projFirst ≫ freeAb.map (A ≫ whiskerRight proj _))
     (α := (-torusMap A hA_inv) ≫ whiskerLeft _ Gm.ofCoord) (κ := κ)

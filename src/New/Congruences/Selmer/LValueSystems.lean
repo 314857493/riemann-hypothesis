@@ -178,6 +178,58 @@ lemma exists_finPart_baseChange_eq (x : unitary (𝔸 D.E)) :
   change (τ.toAutChar.val x).val = (τ.toAutChar.val (divStar (finIdeleIncl y))).val
   simpa [field] using h_one
 
+/-- For a tame character `τ` supported on an auxiliary set `I` with `IsFromU1` avatar, if `y` is a
+finite idele representing `u` on all tame characters, then `τ.invAvatar` evaluates at the Galois
+lift of `divStarClass I (y ^ (-δ))` to `ιℓ ((τ ^ δ)(u))`. -/
+private lemma invAvatar_galoisLift_divStarClass_zpow {I : Finset (FinPlace D.E)}
+    (hI : IsAuxiliary (badPlaces D ℓ) I) (δ : ℤˣ) {τ : D.TameChar}
+    (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1)
+    (hψ : IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar) {u : unitary (𝔸 D.E)}
+    {y : (𝔸f D.E)ˣ}
+    (hy : ∀ τ' : D.TameChar, τ'.toAutChar.val u = (τ'.toAutChar.baseChange.finPart y).val) :
+    τ.invAvatar (galoisLift (divStarClass I (y ^ (-δ.val)))) =
+      ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val u).val := by
+  have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
+      ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
+    (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
+      (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
+  rw [h_lift, hy]
+  simp
+
+/-- At a single auxiliary modulus `I`, an integral measure `F` and sign `δ` give an element `Θ` of
+the group ring of `Cl_I` over `ℤ̄_ℓ` whose evaluation at the trivial character gives `ιℓ (F τ)`
+whenever `τ` has modulus `I` and trivial automorphic character, and whose evaluation at
+`τ.invAvatar` gives `ιℓ (F (τ ^ δ))` for every `τ` supported on `I` with `IsFromU1` character. -/
+private lemma exists_groupRingEval_eq_at_auxiliary {F : D.TameChar → ℂ}
+    (hF : ∀ τ : D.TameChar, τ.IsIntegralMeasure F) (δ : ℤˣ)
+    {I : Finset (FinPlace D.E)} (hI : IsAuxiliary (badPlaces D ℓ) I) :
+    ∃ Θ : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I),
+      (∀ τ : D.TameChar, τ.Q = I → τ.toAutChar = 1 →
+        groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) Θ = ιℓ (F τ)) ∧
+      ∀ (τ : D.TameChar) (hτ : ∀ v : FinPlace D.E, v ∉ I → τ.tamePart v = 1),
+        IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar →
+          groupRingEval τ.invAvatar Θ = ιℓ (F (τ.zpowOfAuxiliary δ hI hτ)) := by
+  classical
+  -- At the auxiliary modulus `I`, the measure is given by points `u j` and coefficients `α j`.
+  obtain ⟨J, _, u, α, hα, h_sum⟩ : ∃ (J : Type) (_ : Fintype J) (u : J → unitary (𝔸 D.E))
+      (α : J → ℂ), (∀ j, α j ∈ Seesaw.integralAway (∏ v ∈ I, v.q)) ∧
+        ∀ τ : D.TameChar, τ.Q = I → F τ = ∑ j, α j * τ.toAutChar.val (u j) :=
+    hF (tameCharOfAuxiliary I hI 1)
+  -- The coefficients are integral at `ιℓ`, since the places of `I` have norm prime to `ℓ`.
+  have hα_int (j : J) : ‖ιℓ (α j)‖ ≤ 1 := by
+    simpa using hα j ℓ (coprime_prod_q_of_isAuxiliary hI).1 (complexToCp ιℓ)
+  choose y hy using exists_finPart_baseChange_eq (D := D)
+  -- `Θ` is the image of the combination of points under `u ↦ u ^ (-δ)`.
+  let Θ : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I) :=
+    ∑ j, .single (divStarClass I (y (u j) ^ (-δ.val))) ⟨ιℓ (α j), hα_int j⟩
+  have hΘ (ψ : AbsGal D →* PadicAlgCl ℓ) : groupRingEval ψ Θ =
+      ∑ j, ιℓ (α j) * ψ (galoisLift (divStarClass I (y (u j) ^ (-δ.val)))) := by
+    simp only [Θ, groupRingEval_sum_single]
+    rfl
+  refine ⟨Θ, fun τ hQ h1 ↦ by simp [hΘ, h_sum τ hQ, h1], fun τ hτ hψ ↦ ?_⟩
+  rw [hΘ, h_sum _ rfl]
+  simp only [map_sum, map_mul, invAvatar_galoisLift_divStarClass_zpow hI δ hτ hψ (hy _)]
+
 /-- Let `F` be a function on tame characters `τ` that is an integral measure: on each modulus `I` it
 is `τ ↦ ∑ j, α j τ(u j)` for finitely many points `u j` and coefficients `α j` that are integral
 away from the norm of `I`. Write `Cl_I` for `U1ClassGroup I`, the finite ideles `x` of `E` with
@@ -198,42 +250,13 @@ lemma exists_groupRingEval_eq_of_isIntegralMeasure {F : D.TameChar → ℂ}
         IsFromU1 (placesDividing D.E ℓ) I τ.invAvatar →
           groupRingEval τ.invAvatar (Θ I) = ιℓ (F (τ.zpowOfAuxiliary δ hI hτ)) := by
   classical
-  -- At an auxiliary modulus `I`, the measure is given by points `u j` and coefficients `α j`.
-  have h_meas (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I) :
-      ∃ (J : Type) (_ : Fintype J) (u : J → unitary (𝔸 D.E)) (α : J → ℂ),
-        (∀ j, α j ∈ Seesaw.integralAway (∏ v ∈ I, v.q)) ∧
-        ∀ τ : D.TameChar, τ.Q = I → F τ = ∑ j, α j * τ.toAutChar.val (u j) :=
-    hF (tameCharOfAuxiliary I hI 1)
-  choose J _ u α hα h_sum using h_meas
-  -- The coefficients are integral at `ιℓ`, since the places of `I` have norm prime to `ℓ`.
-  have hα_int (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I) (j : J I hI) :
-      ‖ιℓ (α I hI j)‖ ≤ 1 := by
-    simpa using hα I hI j ℓ (coprime_prod_q_of_isAuxiliary hI).1 (complexToCp ιℓ)
-  choose y hy using exists_finPart_baseChange_eq (D := D)
-  -- `Θ I` is the image of the combination of points under `u ↦ u ^ (-δ)`.
-  let Θ (I : Finset (FinPlace D.E)) : MonoidAlgebra (intQpBar ℓ) (U1ClassGroup I) :=
-    if hI : IsAuxiliary (badPlaces D ℓ) I then
-      ∑ j, .single (divStarClass I (y (u I hI j) ^ (-δ.val))) ⟨ιℓ (α I hI j), hα_int I hI j⟩
-    else 0
-  have hΘ (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I)
-      (ψ : AbsGal D →* PadicAlgCl ℓ) : groupRingEval ψ (Θ I) =
-        ∑ j, ιℓ (α I hI j) * ψ (galoisLift (divStarClass I (y (u I hI j) ^ (-δ.val)))) := by
-    simp only [Θ, dite_eq_left hI, groupRingEval_sum_single]
-    rfl
-  refine ⟨Θ, ?_, fun I hI τ hτ hψ ↦ ?_⟩
-  · simp [hΘ ∅ (nofun : IsAuxiliary (badPlaces D ℓ) ∅), h_sum ∅ nofun,
-      toAutChar_one_and_toTwist_one_and_Q_one]
-  · have h_lift (z : (𝔸f D.E)ˣ) : τ.invAvatar (galoisLift (divStarClass I z)) =
-        ιℓ (τ.toAutChar.baseChange.finPart z)⁻¹ :=
-      (hψ.apply_galoisLift (Quotient.out_eq _).symm).trans
-        (invAvatar_eq_of_artinMap_eq (Quotient.out_eq _).symm)
-    have h_char (j : J I hI) :
-        τ.invAvatar (galoisLift (divStarClass I (y (u I hI j) ^ (-δ.val)))) =
-          ιℓ ((τ.zpowOfAuxiliary δ hI hτ).toAutChar.val (u I hI j)).val := by
-      rw [h_lift, hy]
-      simp
-    rw [hΘ I hI, h_sum I hI _ rfl]
-    simp only [map_sum, map_mul, h_char]
+  choose Θ hΘ_one hΘ using fun (I : Finset (FinPlace D.E)) (hI : IsAuxiliary (badPlaces D ℓ) I) ↦
+    exists_groupRingEval_eq_at_auxiliary (ℓ := ℓ) hF δ hI
+  refine ⟨fun I ↦ if hI : IsAuxiliary (badPlaces D ℓ) I then Θ I hI else 0, ?_,
+    fun I hI τ hτ hψ ↦ by simp only [dite_eq_left hI]; exact hΘ I hI τ hτ hψ⟩
+  have h_empty : IsAuxiliary (badPlaces D ℓ) ∅ := nofun
+  simp only [dite_eq_left h_empty]
+  exact hΘ_one ∅ h_empty .one Twist.Q_one Twist.toAutChar_one
 
 /-- Let `p = (ν, z)` be a ramified pair (the residue characters of `ν` are nontrivial exactly at the
 chosen places), `δ` a sign, `w` a chosen place not above `ℓ` and `ϑ = p.stickelbergerChar δ`, the
@@ -303,6 +326,47 @@ lemma norm_apply_twist (ξ : D.Twist) (hξ : IsAuxiliary (badPlaces D ℓ) ξ.Q)
     -Nat.cast_prod,
     -map_div₀]
 
+/-- Given data `D` (with number field `E` and primes `p₀`, `p₁`, `N`), a prime `ℓ` with an
+isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), a ramified pair `p`, a twist measure `F` of `p`
+with Euler exponents `K` and parameter `m`, a sign `δ` and a chosen place `w` of `E` not above `ℓ`,
+there exists a Stickelberger system `Y` for `badPlaces D ℓ` (the places of `E` dividing
+`ℓ p₀ p₁ N`) and the tame generator of `w` with `Y.twistChar = p.stickelbergerChar δ` and
+`Y.exponents = K.toList.map Nat.cast`. Moreover, for every twist `ξ` whose modulus `ξ.Q` is
+auxiliary for `badPlaces D ℓ` and whose `ℓ`-adic Galois character `ξ.invAvatar` satisfies
+`IsFromU1 (placesDividing D.E ℓ) ξ.Q`, `‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖` equals
+`‖groupRingEval 1 (Y.element ∅)‖ * ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1)`. -/
+private lemma exists_stickelbergerSystem_of_isTwistMeasure {w : FinPlace D.E} (hw : D.IsChosen w)
+    (hℓ : w ∉ placesDividing D.E ℓ) (hp : p.IsRamified) :
+    ∃ Y : StickelbergerSystem ℓ (badPlaces D ℓ) w.isPlaceOver_placeOver.tameGenerator,
+      Y.twistChar = p.stickelbergerChar δ ∧ Y.exponents = K.toList.map Nat.cast ∧
+      ∀ ξ : D.Twist, IsAuxiliary (badPlaces D ℓ) ξ.Q →
+        IsFromU1 (placesDividing D.E ℓ) ξ.Q ξ.invAvatar →
+        ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖ =
+          ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖ *
+            ‖ιℓ (p.ratio ξ δ)‖ ^ (m + 1) := by
+  classical
+  -- The elements come from the integral measure `F`, the norm relation from its Euler factors and
+  -- the norms at twists from its values there.
+  obtain ⟨Θ, hΘ_one, hΘ⟩ := exists_groupRingEval_eq_of_isIntegralMeasure (ℓ := ℓ)
+    hF.isIntegralMeasure δ
+  refine ⟨{
+    twistChar := p.stickelbergerChar δ
+    continuous_twistChar := continuous_avatar _
+    twistChar_apply_ne_one := (stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one hw hℓ hp δ).1
+    exponents := K.toList.map Nat.cast
+    element := Θ
+    one_element_empty_ne_zero := by simpa [hΘ_one] using hF.apply_one_ne_zero
+    element_insert := fun Q v hv hQ_insert ψ hψ A hA φ hφ ↦ ?_ }, rfl, rfl, fun ξ hξ hψ ↦ ?_⟩
+  · -- The norm relation.
+    have hQ : IsAuxiliary (badPlaces D ℓ) Q := hQ_insert.mono (subset_insert v Q)
+    obtain ⟨τ, rfl, rfl⟩ := exists_tameChar_invAvatar_eq hQ hψ
+    have hτ : ∀ u ∉ insert v τ.Q, τ.tamePart u = 1 := by simp +contextual [τ.tamePart_eq_one]
+    rw [hΘ _ hQ_insert τ hτ (hψ.mono (coe_subset.2 (subset_insert v τ.Q))),
+      hΘ _ hQ τ τ.tamePart_eq_one hψ]
+    exact apply_insert_eq_mul_eulerFactor hF δ τ hv hQ hQ_insert hτ hA hφ
+  · -- The norms at twists.
+    simp only [hΘ_one, hΘ ξ.Q hξ ξ ξ.tamePart_eq_one hψ, norm_apply_twist hF δ ξ hξ]
+
 end TwistMeasure
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), `δ`
@@ -331,35 +395,21 @@ theorem exists_stickelbergerSystem_β_le_and_norm_eq {w : FinPlace D.E} (hw : D.
         ‖groupRingEval ξ.invAvatar (Y.element ξ.Q)‖ =
           ‖groupRingEval (1 : AbsGal D →* PadicAlgCl ℓ) (Y.element ∅)‖ *
             ‖ιℓ (p.ratio ξ δ)‖ ^ (if p.z = 1 then 2 else 1) := by
-  classical
-  -- The elements come from an integral measure `F`, the norm relation from its Euler factors and
-  -- the norms at twists from its values there.
+  -- The Stickelberger system comes from the twist measure of `p` via
+  -- `exists_stickelbergerSystem_of_isTwistMeasure`.
   set K : Finset ℕ := if p.z = 1 then {0, 1} else {p.z} with hK
   obtain ⟨F, -, hF : p.IsTwistMeasure K (if p.z = 1 then 1 else 0) F⟩ :=
     CriticalPair.exists_isTwistMeasure hp
-  obtain ⟨Θ, hΘ_one, hΘ⟩ := exists_groupRingEval_eq_of_isIntegralMeasure (ℓ := ℓ)
-    hF.isIntegralMeasure δ
-  refine ⟨{
-    twistChar := p.stickelbergerChar δ
-    continuous_twistChar := continuous_avatar _
-    twistChar_apply_ne_one := (stickelbergerChar_tameGenerator_ne_one_and_pow_eq_one hw hℓ hp δ).1
-    exponents := K.toList.map Nat.cast
-    element := Θ
-    one_element_empty_ne_zero := by simpa [hΘ_one] using hF.apply_one_ne_zero
-    element_insert := fun Q v hv hQ_insert ψ hψ A hA φ hφ ↦ ?_ }, ?_, fun ξ hξ hψ ↦ ?_⟩
-  · -- The norm relation.
-    have hQ : IsAuxiliary (badPlaces D ℓ) Q := hQ_insert.mono (subset_insert v Q)
-    obtain ⟨τ, rfl, rfl⟩ := exists_tameChar_invAvatar_eq hQ hψ
-    have hτ : ∀ u ∉ insert v τ.Q, τ.tamePart u = 1 := by simp +contextual [τ.tamePart_eq_one]
-    rw [hΘ _ hQ_insert τ hτ (hψ.mono (coe_subset.2 (subset_insert v τ.Q))),
-      hΘ _ hQ τ τ.tamePart_eq_one hψ]
-    exact apply_insert_eq_mul_eulerFactor hF δ τ hv hQ hQ_insert hτ hA hφ
+  obtain ⟨Y, hY_char, hY_exp, hY_norm⟩ :=
+    exists_stickelbergerSystem_of_isTwistMeasure hF δ hw hℓ hp
+  refine ⟨Y, ?_, fun ξ hξ hψ ↦ ?_⟩
   · -- The bound for `β`: there are at most two exponents.
     have h_card : #K ≤ 2 := by
       rw [hK]
       split_ifs
       · exact card_le_two
       · simp
+    rw [StickelbergerSystem.β, hY_exp, hY_char]
     refine add_le_add le_rfl ?_
     calc ((K.toList.map (Nat.cast : ℕ → ℤ)).length : ENNReal) *
           (2 * ellVal (p.stickelbergerChar δ w.isPlaceOver_placeOver.tameGenerator - 1 :
@@ -370,7 +420,7 @@ theorem exists_stickelbergerSystem_β_le_and_norm_eq {w : FinPlace D.E} (hw : D.
           · exact ellVal_stickelbergerChar_tameGenerator_sub_one_le hw hℓ hp δ
       _ = 4 * ellVal (w.q - 1 : PadicAlgCl ℓ) := by ring
   · -- The norms at twists.
-    simp only [hΘ_one, hΘ ξ.Q hξ ξ ξ.tamePart_eq_one hψ, norm_apply_twist hF δ ξ hξ]
+    rw [hY_norm ξ hξ hψ]
     split_ifs <;> rfl
 
 /-- Let `D` be the data, `ℓ` a prime with an isomorphism `ιℓ` of `ℂ` with `ℚ̄_ℓ` (`PadicIso ℓ`), and

@@ -80,8 +80,9 @@ lemma inclMatrix_apply_of_notMem_range {a : n} (ha : a ∉ Set.range ι) (b : r)
 variable [Fintype r]
 
 /-- The vector `inclMatrix R ι *ᵥ μ = (μ, 0)` has the entry `μ b` at the index `ι b`. -/
-lemma inclMatrix_mulVec_apply_embedding [DecidableEq r] (μ : r → R) (b : r) :
+lemma inclMatrix_mulVec_apply_embedding (μ : r → R) (b : r) :
     (inclMatrix R ι *ᵥ μ) (ι b) = μ b := by
+  let : DecidableEq r := Classical.decEq r
   simp [inclMatrix, mulVec, dotProduct, Matrix.one_apply]
 
 /-- Matrix-vector product with `inclMatrix` vanishes on indices outside the range of `ι`. -/
@@ -101,8 +102,9 @@ def completeColumns (u : Matrix n r R) : Matrix n n R :=
   1 + (u - inclMatrix R ι) * (inclMatrix R ι)ᵀ
 
 /-- The columns `ι` of `(u' 0; u'' 1)` are the columns of `u`. -/
-lemma completeColumns_mul_inclMatrix [DecidableEq r] [Fintype n] (u : Matrix n r R) :
+lemma completeColumns_mul_inclMatrix [Fintype n] (u : Matrix n r R) :
     completeColumns ι u * inclMatrix R ι = u := by
+  let : DecidableEq r := Classical.decEq r
   simp [completeColumns, Matrix.add_mul, Matrix.mul_assoc]
 
 /-- The determinant of `completeColumns ι u = (u' 0; u'' 1)` is that of `u' = u.submatrix ι id`, the
@@ -114,9 +116,10 @@ lemma det_completeColumns [DecidableEq r] [Fintype n] (u : Matrix n r R) :
 
 /-- The upper right block of `completeColumns ι u = (u' 0; u'' 1)` is zero: its entry at row `ι a`
 and column `b` outside the range of `ι` is `0`. -/
-lemma completeColumns_apply_of_notMem [DecidableEq r]
+lemma completeColumns_apply_of_notMem
     (u : Matrix n r R) (a : r) {b : n} (hb : b ∉ Set.range ι) :
     completeColumns ι u (ι a) b = 0 := by
+  let : DecidableEq r := Classical.decEq r
   have h_ne (c : r) : ι c ≠ b := fun h ↦ hb ⟨c, h⟩
   simp [completeColumns, inclMatrix, Matrix.mul_apply, Matrix.one_apply, h_ne]
 
@@ -185,9 +188,10 @@ lemma map_rowShear (f : R →+* R') (v : r → R) (l : n → R) :
       vecMulVec_apply, Matrix.one_apply, apply_ite f]
 
 /-- If `tᵀ e = e sᵀ` for `e = inclMatrix R ι = (1, 0)ᵀ`, the first block of `t` is `s`. -/
-lemma submatrix_eq_of_transpose_mul_inclMatrix [DecidableEq r]
+lemma submatrix_eq_of_transpose_mul_inclMatrix
     {ι : r ↪ n} {t : Matrix n n R} {s : Matrix r r R}
     (hts : tᵀ * inclMatrix R ι = inclMatrix R ι * sᵀ) : t.submatrix ι ι = s := by
+  let : DecidableEq r := Classical.decEq r
   have h_block : (tᵀ * inclMatrix R ι).submatrix ι id = sᵀ := by
     simp [hts, ← inclMatrix_transpose_mul, ← Matrix.mul_assoc]
   exact transpose_injective (by simpa [mul_inclMatrix] using h_block)
@@ -313,11 +317,13 @@ lemma exists_isAnnihilatingRow_of_max {μ : n → LocField w} (hμ : μ ᵥ* x =
   · have h_small : v (l a).val < 1 := by simpa [l, div_lt_one₀ h_pos] using h_lt h_not a ha
     rw [← residueOrZero_coe, residueOrZero_eq_zero.2 h_small.ne]
 
+omit [DecidableEq n] in
 /-- If the block `x'` of the rows `ι` of `x` is singular, then `x` has an annihilating row: an
 integral row `l` with `l x = 0`, nonzero modulo `w` on `ι`, and zero modulo `w` outside `ι` unless
 `chosen` holds. -/
 lemma exists_isAnnihilatingRow_of_det_eq_zero (h_det : (x.submatrix ι id).det = 0) :
     ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
+  let : DecidableEq n := Classical.decEq n
   -- Take the row `(λ, 0)` with `λ ≠ 0` and `λ x' = 0`, and an entry of `λ` of largest modulus.
   obtain ⟨lam, h_ne, h_ann⟩ : ∃ lam : r → LocField w, lam ≠ 0 ∧ lam ᵥ* x.submatrix ι id = 0 :=
     exists_vecMul_eq_zero_iff.2 h_det
@@ -334,6 +340,7 @@ lemma exists_isAnnihilatingRow_of_det_eq_zero (h_det : (x.submatrix ι id).det =
   · simpa only [μ_apply] using (Valuation.pos_iff _).1 h_pos
   · grind
 
+omit [DecidableEq n] in
 /-- Let the block `x'` of the rows `ι` of `x` be invertible, and let `x x'⁻¹` have, in a row `a`
 outside `ι`, an entry of valuation `v ≥ 1` at `w`, and `v > 1` unless `chosen` holds. Then `x` has
 an annihilating row: an integral row `l` with `l x = 0`, nonzero modulo `w` on `ι`, and zero modulo
@@ -342,6 +349,7 @@ lemma exists_isAnnihilatingRow_of_one_le (h_unit : IsUnit (x.submatrix ι id).de
     (ha : a ∉ Set.range ι) {b₀ : r} (h_ge : 1 ≤ v ((x * (x.submatrix ι id)⁻¹) a b₀))
     (h_gt : ¬chosen → 1 < v ((x * (x.submatrix ι id)⁻¹) a b₀)) :
     ∃ l : n → LocInt w, IsAnnihilatingRow ι chosen x l := by
+  let : DecidableEq n := Classical.decEq n
   -- The row `a` of the matrix `(x'' x'⁻¹, -1)` annihilates `x`, and it has an entry of largest
   -- modulus in the first block.
   let y : Matrix n r (LocField w) := x * (x.submatrix ι id)⁻¹
@@ -364,6 +372,7 @@ lemma exists_isAnnihilatingRow_of_one_le (h_unit : IsUnit (x.submatrix ι id).de
   · grind
   · simpa only [μ_apply] using (μ_le c hc).trans_lt (h_gt h_not)
 
+omit [DecidableEq n] in
 /-- **Points without an integral block ratio.** If `x` has no integral block ratio, there is an
 integral row `(λ, λ')` with `λ x' + λ' x'' = 0`, `λ ≢ 0` modulo `w`, and `λ' ≡ 0` modulo `w` unless
 `chosen` holds. -/
@@ -918,6 +927,47 @@ lemma translatedBlockFn_eq_one_of_hasIntegralBlockRatio {A : Gf E r} {z : n × r
   rw [translatedBlockFn, residueDatum_of_eq_map _ u hu, residueBlockDatum, ite_eq_left h_chosen]
   exact prod_eq_one fun i _ ↦ by rw [h_res_top, det_one, map_one]
 
+/-- The residue-field family equal to `diag (s (.inl i), 1)` at each chosen place and `1` at each
+twist place. -/
+private def chosenFirstBlock
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j))) :
+    ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)) :=
+  firstBlockHom O.toLevelPlaces O.incl fun i ↦ s (.inl i)
+
+/-- At a twist place `i`, `(O.chosenFirstBlock s)⁻¹ * τ` agrees with `τ`. -/
+private lemma inv_chosenFirstBlock_mul_inr
+    (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)))
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j)))
+    (i : O.TwistIndex) :
+    ((O.chosenFirstBlock s)⁻¹ * τ) (.inr i) = τ (.inr i) := by
+  rw [Pi.mul_apply, Pi.inv_apply, show O.chosenFirstBlock s (.inr i) = 1 from rfl,
+    inv_one, one_mul]
+
+/-- If a residue-field family `τ` acts on the image of `O.incl` at each chosen place as `s (.inl i)`
+and its transpose acts at each twist place as `(s (.inr i))ᵀ`, then `(O.chosenFirstBlock s)⁻¹ * τ`
+lies in `descentResidueLevel O.toLevelPlaces O.incl`. -/
+private lemma inv_chosenFirstBlock_mul_mem_descentResidueLevel
+    (τ : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL n (ResField (O.placeAt j)))
+    (s : ∀ j : O.ChosenIndex ⊕ O.TwistIndex, GL r (ResField (O.placeAt j)))
+    (h_upper : ∀ i : O.ChosenIndex, (τ (.inl i)).val *
+      inclMatrix (ResField (O.placeAt (.inl i))) O.incl =
+        inclMatrix (ResField (O.placeAt (.inl i))) O.incl * (s (.inl i)).val)
+    (h_lower : ∀ i : O.TwistIndex, (τ (.inr i)).valᵀ *
+      inclMatrix (ResField (O.placeAt (.inr i))) O.incl =
+        inclMatrix (ResField (O.placeAt (.inr i))) O.incl * (s (.inr i)).valᵀ) :
+    (O.chosenFirstBlock s)⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl := by
+  rintro (i | i) -
+  · -- At a chosen place both `τ` and `O.chosenFirstBlock s` send `(1, 0)ᵀ` to its product with `s`.
+    let e : Matrix n r (ResField (O.placeAt (.inl i))) := inclMatrix _ O.incl
+    have h_eq : (τ (.inl i)).val * e = (O.chosenFirstBlock s (.inl i)).val * e :=
+      (h_upper i).trans (extendGL_mul_inclMatrix O.incl (s (.inl i))).symm
+    have h_fix : (O.chosenFirstBlock s (.inl i))⁻¹.val * (τ (.inl i)).val * e = e := by
+      rw [Matrix.mul_assoc, h_eq, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+    exact mem_stabilizer_col_iff.2 h_fix
+  · rw [O.inv_chosenFirstBlock_mul_inr τ s i]
+    exact (mem_rangeParabolic_iff O.incl).2 fun a b hb ↦
+      apply_eq_zero_of_transpose_mul_inclMatrix (h_lower i) a hb
+
 /-- Let `π` be a representation of `Gf E n`, the unitary group in `n` variables over the finite
 adeles, and `y` a vector on which the group `O.levelGroup` acts by `O.levelChar`. Let `k` be in the
 maximal level `stdLevel E n`, and let its reductions `τ_w` at the places of `O` be block triangular
@@ -941,22 +991,9 @@ lemma smul_chosenGLRep_eq_apply_of_triangular {V : Type*} [AddCommGroup V] [Modu
   -- places and `1` at `Q`. Then `σ⁻¹ * τ` lies in the level, so for the lift `k₀` of `σ` the
   -- element `k₀⁻¹ * k` acts on `y` by the level character.
   let τ : ∀ j, GL n (ResField (O.placeAt j)) := reduceFamily O.placeAt k
-  let σ : ∀ j, GL n (ResField (O.placeAt j)) :=
-    firstBlockHom O.toLevelPlaces O.incl fun i ↦ s (.inl i)
-  have h_twist (i : O.TwistIndex) : (σ⁻¹ * τ) (.inr i) = τ (.inr i) := by
-    rw [Pi.mul_apply, Pi.inv_apply, show σ (.inr i) = 1 from rfl, inv_one, one_mul]
-  have h_level : σ⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl := by
-    rintro (i | i) -
-    · -- At a chosen place both `τ` and `σ` send `(1, 0)ᵀ` to its product with `s`.
-      let e : Matrix n r (ResField (O.placeAt (.inl i))) := inclMatrix _ O.incl
-      have h_eq : (τ (.inl i)).val * e = (σ (.inl i)).val * e :=
-        (h_upper i).trans (extendGL_mul_inclMatrix O.incl (s (.inl i))).symm
-      have h_fix : (σ (.inl i))⁻¹.val * (τ (.inl i)).val * e = e := by
-        rw [Matrix.mul_assoc, h_eq, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
-      exact mem_stabilizer_col_iff.2 h_fix
-    · rw [h_twist]
-      exact (mem_rangeParabolic_iff O.incl).2 fun a b hb ↦
-        apply_eq_zero_of_transpose_mul_inclMatrix (h_lower i) a hb
+  let σ : ∀ j, GL n (ResField (O.placeAt j)) := O.chosenFirstBlock s
+  have h_level : σ⁻¹ * τ ∈ descentResidueLevel O.toLevelPlaces O.incl :=
+    O.inv_chosenFirstBlock_mul_mem_descentResidueLevel τ s h_upper h_lower
   let k₀ : stdLevel E n := liftResidue σ
   let c : ℂ := ∏ i : O.TwistIndex, (O.tamePart (O.placeAt (.inr i)))⁻¹ (s (.inr i)).val.det
   have h_char : O.residueLevelChar ⟨σ⁻¹ * τ, h_level⟩ = c := by
@@ -965,7 +1002,7 @@ lemma smul_chosenGLRep_eq_apply_of_triangular {V : Type*} [AddCommGroup V] [Modu
       submatrix_eq_of_transpose_mul_inclMatrix (h_lower i)
     change (O.tamePart (O.placeAt (.inr i)))⁻¹
       (((σ⁻¹ * τ) (.inr i)).val.submatrix O.incl O.incl).det = _
-    rw [h_twist, h_first]
+    rw [O.inv_chosenFirstBlock_mul_inr τ s i, h_first]
   have h_act : π (k₀⁻¹ * k).val y = O.residueLevelChar ⟨σ⁻¹ * τ, h_level⟩ • y.val :=
     levelSpace_levelOf_apply y.prop _ _ (by simp [k₀, τ, reduceFamily_liftResidue])
   -- The factors at the chosen places cancel the scalar `d` in the definition of `chosenGLRep`.

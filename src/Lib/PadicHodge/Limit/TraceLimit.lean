@@ -111,6 +111,24 @@ section HodgeTateProjectors
 open Module Matrix IsScalarTower RingHom Function Algebra Submodule.Quotient New.Period.BdRPlus
   algebraMap
 
+/-- If `((a : BPlus) : BdRPlus) = xi ^ m * (w - xi * v)` for some `a : Amax` and `v : BdRPlus`,
+then `‖thetaBdR (p ^ (2 * m) * w)‖ ≤ 1`. -/
+private lemma New.Period.norm_thetaBdR_pow_mul_le_one {p : ℕ} [ThePrime p] {m : ℕ}
+    {w : BdRPlus} {a : Amax} {v : BdRPlus}
+    (ha : ((a : BPlus) : BdRPlus) = (xi : BdRPlus) ^ m * (w - xi * v)) :
+    ‖thetaBdR ((p : BdRPlus) ^ (2 * m) * w)‖ ≤ 1 := by
+  obtain ⟨a', ha'⟩ : (xi : BPlus) ^ m ∣ (a : BPlus) := xi_pow_dvd_iff.mp ⟨_, ha⟩
+  -- The quotient `a'` lies in `BPlus`, and `p ^ (2 * m) * a'` comes from some `a'' ∈ Amax`, because
+  -- `ξ` divides `mu` (`amaxImage.p_pow_mul_mem_of_dvd_mu`).
+  obtain ⟨a'', ha''⟩ : p ^ (2 * m) * a' ∈ amaxImage :=
+    amaxImage.p_pow_mul_mem_of_dvd_mu ⟨_, xi_mul_tau.symm⟩ ⟨a, by simpa [smul_def]⟩
+  -- Cancel `ξ ^ m` and apply `θ`, which kills `ξ`: the element in question is `θ a''`.
+  have h_theta : thetaBdR ((p : BdRPlus) ^ (2 * m) * w) = (thetaAmax a'' : ℂ_[p]) := by
+    simp_all [← thetaBPlus_algebraMap_Amax, ← thetaBdR_algebraMap_BPlus, ← algebraMap_apply,
+      prime_xi.ne_zero]
+  rw [h_theta, ← mem_valRingCp]
+  exact (thetaAmax a'').prop
+
 /-- Bounded denominators in `BdRPlus`. Let `R` be a coefficient ring (the integers of a finite
 Galois extension of `ℚ_p` in `ℚ̄_p`) and let `e ∈ Amax` be nonzero in `BdR`. Then some
 `κ ∈ BdRPlus` with `θ κ ≠ 0`, where `θ = thetaBdR : BdRPlus → ℂ_p`, has `‖θ (κ * z)‖ ≤ 1` for
@@ -149,19 +167,7 @@ lemma New.Period.exists_norm_thetaBdR_mul_le {p : ℕ} [ThePrime p] (R : CoeffRi
       ((a : BPlus) : BdRPlus) = (xi : BdRPlus) ^ m * (δ * (p ^ c * z) - xi * v) := by
     simpa [N, h, smul_def, ← hδ, pow_succ, mul_assoc, mul_left_comm (_ ^ c), ← mul_sub,
       ← eq_sub_iff_add_eq] using (mk_eq_zero _).mp h_pow_y
-  obtain ⟨a', ha'⟩ : (xi : BPlus) ^ m ∣ (a : BPlus) := xi_pow_dvd_iff.mp ⟨_, ha⟩
-  -- The quotient `a'` lies in `BPlus`, and `p ^ (2 * m) * a'` comes from some `a'' ∈ Amax`, because
-  -- `ξ` divides `mu` (`amaxImage.p_pow_mul_mem_of_dvd_mu`).
-  obtain ⟨a'', ha''⟩ : p ^ (2 * m) * a' ∈ amaxImage :=
-    amaxImage.p_pow_mul_mem_of_dvd_mu ⟨_, xi_mul_tau.symm⟩ ⟨a, by simpa [smul_def]⟩
-  -- Cancel `ξ ^ m` and apply `θ`, which kills `ξ`: the element in question is `θ a''`.
-  have h_theta : thetaBdR ((p : BdRPlus) ^ (2 * m) * ((δ : BdRPlus) * (p : BdRPlus) ^ c) * z) =
-      (thetaAmax a'' : ℂ_[p]) := by
-    clear he_ne_zero hc hκ
-    simp_all [← thetaBPlus_algebraMap_Amax, ← thetaBdR_algebraMap_BPlus, ← algebraMap_apply,
-      prime_xi.ne_zero, mul_assoc]
-  rw [h_theta, ← mem_valRingCp]
-  exact (thetaAmax a'').prop
+  simpa only [mul_assoc] using norm_thetaBdR_pow_mul_le_one ha
 
 /-- The diagonal matrix with entry `1` at the indices `i` with `k i = w` and `0` elsewhere: the
 projector onto the coordinates of Hodge–Tate weight `w`. -/
@@ -256,6 +262,24 @@ private lemma New.Period.sum_thetaBdR_mul_trace_eq_jump_of_isHodgeFrame {p : ℕ
   exact sum_thetaBdR_mul_apply_eq_ite_of_mem_span ε hz hβW (ψ := φ)
     (hodgeTateMaps.mem_span_same_weight hβ φ.prop (β.mem_span _))
 
+/-- If `U * Y = hodgeMatrix W k = W * diag (t ^ k)` over `BdR`, then `U * Y` (over `BdRPlus`)
+semiconjugates `jumpProjector w k` (mapped along `O`) to `W * jumpProjector w k * W⁻¹`, because
+diagonal matrices commute. -/
+private lemma New.Period.semiconjBy_jumpProjector_of_mul_eq_hodgeMatrix {p : ℕ} [ThePrime p]
+    {ι : Type} [Fintype ι] [DecidableEq ι] (w : ℤ) {R : CoeffRing p}
+    (O : TensorProduct ℤ_[p] Amax R →ₐ[Amax] BdRPlus)
+    {U : Matrix ι ι Amax} {Y : Matrix ι ι (PadicAlgCl p)} {W : (Matrix ι ι BdRPlus)ˣ} {k : ι → ℤ}
+    (hUY : U.map (algebraMap BdRPlus BdR ∘ ((↑) : Amax → BdRPlus)) *
+      Y.map (algebraMap BdRPlus BdR ∘ algebraMap (PadicAlgCl p) BdRPlus) = hodgeMatrix W k) :
+    SemiconjBy (U.map (↑) * (algebraMap (PadicAlgCl p) BdRPlus).mapMatrix Y)
+      ((jumpProjector w k).map O)
+      ((W : Matrix ι ι BdRPlus) * jumpProjector w k * (↑W⁻¹ : Matrix ι ι BdRPlus)) := by
+  refine map_injective (IsFractionRing.injective _ BdR) ?_
+  -- `simp` distributes the map over the products, which leaves `U * Y` in the form of `hUY`.
+  simp only [mapMatrix_apply, Matrix.map_mul, map_map, coe_units_inv]
+  rw [hUY, hodgeMatrix, ← mul_assoc]
+  simp [jumpProjector, mul_assoc]
+
 /-- Integrality of the projection onto one jump. Let `U * Y = W · diag (t ^ k)` be a Hodge frame
 (`IsHodgeFrame`) with `det Y = 1` and `U * U' = e • 1`, and let `y` over `Amax ⊗ R` map to `Y`
 under `O`. Then `e` times the projection `W · P · W⁻¹ · x` onto the coordinates of weight `w`
@@ -275,18 +299,7 @@ private lemma New.Period.map_mulVec_apply_eq_smul_of_isHodgeFrame {p : ℕ} [The
   set M : Matrix ι ι (TensorProduct ℤ_[p] Amax R) :=
     U.map (↑) * y * jumpProjector w k * y.adjugate * U'.map (↑)
   -- Diagonal matrices commute, so `U * Y` conjugates the projector as `W` does.
-  have h_conj : SemiconjBy (U.map (↑) * (algebraMap (PadicAlgCl p) BdRPlus).mapMatrix Y)
-      ((jumpProjector w k).map O)
-      ((W : Matrix ι ι BdRPlus) * jumpProjector w k * (↑W⁻¹ : Matrix ι ι BdRPlus)) := by
-    refine map_injective (IsFractionRing.injective _ BdR) ?_
-    -- The frame equation `U * Y = W * diag (t ^ k)`, written with the maps that appear below.
-    have hUY : U.map (algebraMap BdRPlus BdR ∘ ((↑) : Amax → BdRPlus)) *
-        Y.map (algebraMap BdRPlus BdR ∘ algebraMap (PadicAlgCl p) BdRPlus) = hodgeMatrix W k :=
-      hF.mul_map_eq
-    -- `simp` distributes the map over the products, which leaves `U * Y` in the form of `hUY`.
-    simp only [mapMatrix_apply, Matrix.map_mul, map_map, coe_units_inv]
-    rw [hUY, hodgeMatrix, ← mul_assoc]
-    simp [jumpProjector, mul_assoc]
+  have h_conj := semiconjBy_jumpProjector_of_mul_eq_hodgeMatrix w O hF.mul_map_eq
   -- `O` commutes with the product `M *ᵥ x`.
   rw [show O _ = (O.mapMatrix M *ᵥ O ∘ (↑) ∘ ε.repr x) s from O.toRingHom.map_mulVec M _ s]
   -- Hence `O M = e • W P W⁻¹`, because `Y.det = 1` and `U * U' = e • 1`. The flags

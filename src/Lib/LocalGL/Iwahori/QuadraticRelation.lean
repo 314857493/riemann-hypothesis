@@ -1,10 +1,9 @@
 module
 
-import Mathlib.RingTheory.PiTensorProduct
 public import Lib.LocalGL.Iwahori.ParahoricStructure
-import Lib.General.LinearAlgebra.Eigenvalues
 import Lib.General.LinearAlgebra.HermiteForm
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
+import TauCeti.RepresentationTheory.Smooth.Iwahori.UOperatorInjective
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 
 /-!
@@ -149,9 +148,10 @@ end ConjMonomial
 
 /-- If `x` is fixed by `New.proIwahori` and `σ a < σ b`, then `ρ(σ⁻¹) x` is fixed by `1 + c E_ab`
 for integral `c`. -/
-lemma transvectionGL_apply_permGL_inv {h : a ≠ b} {σ : Perm (Fin N)}
+lemma transvectionGL_apply_permGL_inv {σ : Perm (Fin N)}
     (hx : x ∈ levelSpace ρ.ρ proIwahori) (hσ : σ a < σ b) (c : F) (hc : v c ≤ 1) :
-    ρ (transvectionGL h c) (ρ (permGL σ⁻¹) x) = ρ (permGL σ⁻¹) x := by
+    ρ (transvectionGL (ne_of_apply_ne σ hσ.ne) c) (ρ (permGL σ⁻¹) x) = ρ (permGL σ⁻¹) x := by
+  have h : a ≠ b := ne_of_apply_ne σ hσ.ne
   -- Moved past the permutation, `transvectionGL h c` becomes an upper triangular element of
   -- `proIwahori`.
   have h_comm : transvectionGL h c * permGL σ⁻¹ = permGL σ⁻¹ * transvectionGL hσ.ne c := by
@@ -214,23 +214,19 @@ lemma quadratic_relation [CompactSpace 𝒪[F]] [IsSmoothRep ρ.ρ]
       φ (ρ (permGL (Equiv.swap a b)) x) + (Nat.card 𝓀[F] - 1) • c := by
   let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
     (GeneralLinearGroup.map (algebraMap _ F))
-  have hI₁ : (proIwahori : Subgroup (GL (Fin N) F)) = I₁ := Subgroup.ext fun _ ↦
-    mem_proIwahori.trans TauCeti.mem_map_iwahoriOne_iff_valued.symm
+  have hI₁ : proIwahori = I₁ := proIwahori_eq_map_iwahoriOne
   have : CompactSpace I₁ := hI₁ ▸ inferInstance
   have h_avg : ∀ {H₁ H₂ : Subgroup (GL (Fin N) F)} [CompactSpace H₁] [CompactSpace H₂],
       H₁ = H₂ → Representation.smoothAverage (σ := ρ.ρ.comp H₁.subtype)
           (TauCeti.hasUnitProOrder_of_algebra ℂ) x =
         Representation.smoothAverage (σ := ρ.ρ.comp H₂.subtype)
           (TauCeti.hasUnitProOrder_of_algebra ℂ) x := by rintro H _ _ _ rfl; rfl
-  rw [compactMean_eq_smoothAverage, h_avg hI₁,
-    show permGL (R := F) (Equiv.swap a b) = TauCeti.permutationGL (Equiv.swap a b) from
-      Units.ext (by rw [TauCeti.permutationGL_coe]; rfl)]
+  rw [compactMean_eq_smoothAverage, h_avg hI₁, permGL_eq_tauCeti]
   exact Representation.card_residueField_nsmul_apply_permutationGL_swap_smoothAverage
     ρ.ρ (TauCeti.hasUnitProOrder_of_algebra ℂ) hab φ c
     (fun g hg z ↦ hφ g (hI₁.symm ▸ hg) z)
     (fun r ↦ by
-      rw [show TauCeti.transvectionUnit hab.ne' (r : F) = transvectionGL hab.ne' r.val from
-        Units.ext (by rw [TauCeti.coe_transvectionUnit, val_transvectionGL])]
+      rw [TauCeti.transvectionUnit_eq_transvection]
       exact hx r.val r.prop)
     (fun u hu ↦ by
       rw [show TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u) =
@@ -251,7 +247,7 @@ in its defining identity can be dropped in two cases: at diagonal matrices of un
 
 section IwahoriInjective
 
-open WithZero Valued Finset Equiv OrderDual
+open WithZero Valued Equiv
 
 namespace New
 
@@ -276,24 +272,6 @@ private lemma apply_diagGL_compactMean_of_v_eq_one {W : Type*} [AddCommGroup W] 
     φ (ρ (diagGL t) (compactMean ρ.ρ proIwahori z)) = φ (ρ (diagGL t) z) :=
   map_compactMean_of_factor hφ fun k hk ↦ ⟨k, diagGL_conj_mem_proIwahori_of_v_eq_one hk ht, by simp⟩
 
-/-- For a uniformizer `ϖ` and index `a`, the monomial matrix `permGL (finCycle a)⁻¹ * diagGL s`
-(where `s i = ϖ⁻¹` for `a ≤ i` and `1` otherwise) conjugates `New.proIwahori` into itself. -/
-private lemma conj_finCycle_inv_mul_diagGL_mem_proIwahori (hϖ : v ϖ.val = exp (-1)) (a : Fin N)
-    {k : GL (Fin N) F} (hk : k ∈ proIwahori) :
-    (permGL (finCycle a)⁻¹ * diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ * k *
-      (permGL (finCycle a)⁻¹ * diagGL (fun i ↦ if a ≤ i then ϖ⁻¹ else 1)) ∈ proIwahori := by
-  refine mem_proIwahori_iff_blockParahoric.mpr
-    -- The torus element, the permutation and the set are inferred from the goal.
-    (conj_monomial_mem_blockParahoric _ _ _ (mem_proIwahori_iff_blockParahoric.mp hk) ?_)
-  -- The valuation condition is an inequality between indicator functions on `Fin N`, which
-  -- holds for every pair of indices.
-  suffices h_ind : ∀ i j : Fin N,
-      ((if a ≤ j then 1 else 0) + if j < i then 1 else 0 : ℤ) ≤
-        (if a ≤ i then 1 else 0) + if j - a < i - a then 1 else 0 by
-    simpa [apply_ite Units.val, apply_ite v, apply_ite log, hϖ] using
-      fun i j : Fin N ↦ Or.inr (h_ind i j)
-  fin_omega
-
 /-- Let `F` have a uniformiser `ϖ` (`v ϖ = exp (-1)`) and let `ρ` be a smooth representation of
 `GL_N(F)`. For dominant diagonal `t`, `U_t = iwahoriHeckeHom ρ t` acts on the vectors fixed by the
 pro-`p` Iwahori subgroup `New.proIwahori`: it applies `ρ (diagGL t)` and then takes the mean
@@ -303,57 +281,61 @@ and Morris injectivity of fixed vectors into the Jacquet module. -/
 lemma exists_iwahoriHeckeHom_injective [CompactSpace 𝒪[F]] (hϖ : v ϖ.val = exp (-1)) :
     ∃ t : Fin N → Fˣ, ∃ h : StrictMono fun i : Fin N ↦ v (t i).val,
       Function.Injective (iwahoriHeckeHom ρ ⟨t, h.monotone⟩) := by
-  -- Take `t = ∏ a, s a`, where `s a` is `ϖ⁻¹` from the index `a` on and `1` before it.
-  let s (a : Fin N) : dominantTorus (n := Fin N) (F := F) :=
-    ⟨fun i ↦ if a ≤ i then ϖ⁻¹ else 1, by
-      simp +decide [dominantTorus, Monotone, apply_ite, ite_apply, hϖ]
-      lia⟩
-  have h_strict : StrictMono fun i : Fin N ↦ v ((∏ a, s a).val i).val := by
-    simp [StrictMono, prod_ite, filter_ge_eq_Iic, s, hϖ]
-  -- The `U` with zero kernel form a submonoid, so it is enough that each `U (s a)` has zero kernel.
-  suffices h_ker :
-      ∀ (a : Fin N) (x : levelSpace ρ.ρ proIwahori), iwahoriHeckeHom ρ (s a) x = 0 → x = 0 by
-    have h_mem : (∏ a, s a) ∈ (nonZeroSMulDivisors (Module.End ℂ (levelSpace ρ.ρ proIwahori))
-        (levelSpace ρ.ρ proIwahori)).comap (iwahoriHeckeHom ρ) := prod_mem fun a _ ↦ h_ker a
-    exact ⟨(∏ a, s a).val, h_strict, (injective_iff_map_eq_zero _).mpr h_mem⟩
-  intro a x hx
-  -- A cyclic permutation makes `s a` an element `n` that normalises `proIwahori`, so `proIwahori`
-  -- fixes `y`.
-  let n : GL (Fin N) F := permGL (finCycle a)⁻¹ * diagGL (s a)
-  let y : ρ := ρ n x
-  have hy : y ∈ levelSpace ρ.ρ proIwahori := by
-    simpa [y, Representation.inv_apply_eq_iff] using fun (k : GL (Fin N) F) (hk : k ∈ proIwahori) ↦
-      x.prop ⟨n⁻¹ * k * n, conj_finCycle_inv_mul_diagGL_mem_proIwahori hϖ a hk⟩
-  -- `U (s a) x = 0` says that `P` holds for the inverse of the cycle.
-  let φ : Module.End ℂ ρ := compactMean ρ.ρ proIwahori
-  let P (σ : Perm (Fin N)) : Prop := φ (ρ (permGL σ⁻¹) y) = 0
-  have hx_zero : compactMean ρ.ρ proIwahori (ρ (diagGL (s a)) x) = 0 := congrArg Subtype.val hx
-  have h_start : P (finCycle a)⁻¹ := by simpa [P, y, n] using hx_zero
-  -- The quadratic relation, with `c = 0`, carries `P` across a transposition that removes an
-  -- inversion.
-  have h_swap (σ : Perm (Fin N)) (i j : Fin N) (hij : i ⋖ j) (hσ : σ j < σ i) (hP : P σ) :
-      P (σ * swap i j) := by
-    let z : ρ := ρ (permGL σ⁻¹) y
-    let w : Module.End ℂ ρ := ρ (permGL (swap i j))
-    have hz : φ z = 0 := hP
-    -- a diagonal matrix of units normalises `proIwahori`, so `z` may be replaced by its mean
-    have h_diag (t : Fin N → Fˣ) (ht : ∀ i : Fin N, v (t i).val = 1) : φ (ρ (diagGL t) z) = 0 :=
-      calc
-        _ = φ (ρ (diagGL t) (φ z)) :=
-          (apply_diagGL_compactMean_of_v_eq_one (fun _ ↦ compactMean_apply) ht z).symm
-        _ = 0 := by simp [hz]
-    have h_quad : Nat.card 𝓀[F] • φ (w (φ z)) = φ (w z) + (Nat.card 𝓀[F] - 1) • 0 :=
-      quadratic_relation hij 0 (fun _ ↦ compactMean_apply) (transvectionGL_apply_permGL_inv hy hσ)
-        fun u hu ↦ h_diag _ (v_mulSingle_neg_inv_mul_mulSingle_eq_one hu)
-    -- The left side vanishes by `hz`, so the first term on the right does too.
-    simpa [P, w, z, hz, ← map_inv] using h_quad.symm
-  -- Sorting (`exists_antitone_of_swap`) ends at the monotone permutation `σ = 1`, where `P` says
-  -- `y = 0`; and `ρ n` is injective.
-  obtain ⟨σ, hP, h_anti⟩ := exists_antitone_of_swap toDual P ⟨_, h_start⟩ h_swap
-  have hσ_one : σ = 1 := (Perm.monotone_iff σ).mp (antitone_toDual_comp_iff.mp h_anti)
-  -- `y` is fixed by `proIwahori`, so it equals its mean, which vanishes by `P 1`.
-  have hy_zero : y = 0 := by simpa [P, φ, hσ_one, compactMean_eq_self _ hy] using hP
-  exact Subtype.ext ((map_eq_zero_iff (ρ.ρ n) (ρ.ρ.apply_bijective n).injective).mp hy_zero)
+  let I₁ := (TauCeti.iwahoriOne (Fin N) (Valued.v (R := F)).valuationSubring).map
+    (Matrix.GeneralLinearGroup.map (algebraMap _ F))
+  have hI₁ : (proIwahori : Subgroup (GL (Fin N) F)) = I₁ := Subgroup.ext fun _ ↦
+    mem_proIwahori.trans TauCeti.mem_map_iwahoriOne_iff_valued.symm
+  have : CompactSpace I₁ := hI₁ ▸ inferInstance
+  have heq := (Valued.v (R := F)).isEquiv_valuation_valuationSubring
+  obtain ⟨t, ht, h_inj⟩ := Representation.exists_strictMono_iwahoriUOperatorHom_injective ρ.ρ
+    (TauCeti.hasUnitProOrder_of_algebra ℂ)
+    (by simpa using (heq.lt_iff_lt (y := 1)).mp (by simp [hϖ])) fun x hx ↦ (heq x ϖ.val).mp <| by
+      rcases eq_or_ne (v x) 0 with h0 | h0
+      · simp [h0]
+      · have hx' : v x < 1 := by simpa using (heq.lt_iff_lt (y := 1)).mpr (by simpa using hx)
+        have : log (v x) < 0 := by simpa using (log_lt_log h0 (by simp)).mpr hx'
+        rw [hϖ, ← exp_log h0]; exact exp_le_exp.mpr (by omega)
+  refine ⟨t, fun _ _ hij ↦ heq.lt_iff_lt.mpr (ht hij),
+    (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_⟩
+  have h_avg {H : Subgroup _} [CompactSpace H] : proIwahori = H → Representation.smoothAverage
+      (σ := ρ.ρ.comp H.subtype) (TauCeti.hasUnitProOrder_of_algebra ℂ) =
+        compactMean ρ.ρ proIwahori := by rintro rfl; exact (compactMean_eq_smoothAverage _ _).symm
+  have hx' := (injective_iff_map_eq_zero _).mp h_inj
+    ⟨x.val, fun g ↦ by simpa using x.prop ⟨g.1, hI₁.symm ▸ g.2⟩⟩ <| Subtype.ext <| by
+      simp only [Representation.coe_iwahoriUOperatorHom_apply, Representation.uOperator_apply,
+        ZeroMemClass.coe_zero, show TauCeti.diagGL t = diagGL t from Units.ext (by
+          rw [TauCeti.diagGL_coe, coe_diagGL])]
+      rw [h_avg hI₁]; exact congrArg Subtype.val hx
+  exact Subtype.ext (show x.val = 0 from congrArg Subtype.val hx')
+
+/-- Conjugating a lower triangular element of `New.proIwahori` by `diagGL s * permGL σ` lands in
+`blockParahoric c` with diagonal entries `≡ 1` modulo the maximal ideal, provided that whenever
+`σ b < σ a`, either `v (s (σ b)) ≤ v (s (σ a))`, or `c a ≤ c b` and
+`v (s (σ b)) ≤ v (s (σ a)) * exp 1`. -/
+private lemma conj_monomial_mem_blockParahoric_of_lower {c : ℕ → ℕ} (σ : Perm (Fin N))
+    {s : Fin N → Fˣ} {h : GL (Fin N) F} (hh : h ∈ proIwahori)
+    (h_lower : ∀ i j : Fin N, i < j → h i j = 0)
+    (hs : ∀ a b : Fin N, σ b < σ a → v (s (σ b)).val ≤ v (s (σ a)).val ∨
+      c a.val ≤ c b.val ∧ v (s (σ b)).val ≤ v (s (σ a)).val * exp 1) :
+    let g' : GL (Fin N) F := (diagGL s * permGL σ)⁻¹ * h * (diagGL s * permGL σ)
+    g' ∈ blockParahoric c ∧ ∀ i : Fin N, v (g' i i - 1) < 1 := by
+  rw [diagGL_mul_permGL]
+  refine conj_monomial_mem_blockParahoric _ σ _
+    (mem_proIwahori_iff_blockParahoric.mp hh) fun i j ↦ ?_
+  rcases lt_trichotomy (σ i) (σ j) with h_lt | h_eq | h_gt
+  · -- above the diagonal the entry of the lower triangular `h` vanishes
+    exact .inl (h_lower (σ i) (σ j) h_lt)
+  · -- on the diagonal both sides of the inequality agree
+    simp [σ.injective h_eq]
+  · -- below the diagonal take `log` of the valuations in `hs` (they are nonzero)
+    right
+    rcases hs i j h_gt with h_le | ⟨_, h_le⟩
+    · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) :=
+        (log_le_log (by simp) (by simp)).mpr h_le
+      grind [id_eq]
+    · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) + 1 := by
+        simpa [log_mul] using (log_le_log (by simp) (by simp)).mpr h_le
+      grind [id_eq]
 
 variable [CompactSpace 𝒪[F]]
 
@@ -405,25 +387,8 @@ lemma apply_diagGL_apply_diagGL_mul_permGL (hl : IsExponent ρ ξ l)
   refine (map_compactMean_of_factor hl.apply_proIwahori fun g hg ↦ ?_).symm
   obtain ⟨u, hu, -, h_iw⟩ := exists_iwasawa_bruhat g
   obtain ⟨hu_iw, h_lower⟩ : u ∈ proIwahori ∧ ∀ i j : Fin N, i < j → (u⁻¹ * g) i j = 0 := h_iw hg
-  have h_conj : (diagGL s * permGL σ)⁻¹ * (u⁻¹ * g) * (diagGL s * permGL σ) ∈ K := by
-    rw [diagGL_mul_permGL]
-    refine hK (conj_monomial_mem_blockParahoric _ σ _
-      (mem_proIwahori_iff_blockParahoric.mp (mul_mem (inv_mem hu_iw) hg)) ?_)
-    intro i j
-    rcases lt_trichotomy (σ i) (σ j) with h_lt | h_eq | h_gt
-    · -- above the diagonal the entry of the lower triangular `u⁻¹ * g` vanishes
-      exact .inl (h_lower (σ i) (σ j) h_lt)
-    · -- on the diagonal both sides of the inequality agree
-      simp [σ.injective h_eq]
-    · -- below the diagonal take `log` of the valuations in `hs` (they are nonzero)
-      right
-      rcases hs i j h_gt with h_le | ⟨_, h_le⟩
-      · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) :=
-          (log_le_log (by simp) (by simp)).mpr h_le
-        grind [id_eq]
-      · have h_log : log (v (s (σ j)).val) ≤ log (v (s (σ i)).val) + 1 := by
-          simpa [log_mul] using (log_le_log (by simp) (by simp)).mpr h_le
-        grind [id_eq]
+  have h_conj : (diagGL s * permGL σ)⁻¹ * (u⁻¹ * g) * (diagGL s * permGL σ) ∈ K :=
+    hK (conj_monomial_mem_blockParahoric_of_lower σ (mul_mem (inv_mem hu_iw) hg) h_lower hs)
   have h_fix : ρ (u⁻¹ * g) (ρ (diagGL s * permGL σ) y) = ρ (diagGL s * permGL σ) y := by
     simpa [Representation.inv_apply_eq_iff] using hy ⟨_, h_conj⟩
   exact ⟨u, conj_unitriangular_mem_proIwahori hd ⟨hu, hu_iw⟩, h_fix⟩

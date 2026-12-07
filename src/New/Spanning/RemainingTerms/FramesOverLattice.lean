@@ -223,7 +223,7 @@ order `j`, the same shared vectors and the same part in the anisotropic space `X
 the frames of `h_c⁻¹ γ h_c'` and `h_c⁻¹ γ' h_c''` are congruent modulo `d = S.frameModulus j Z`,
 then some `u ∈ S.classUnipotent₀ c`, a move for `c`, carries the frame of `γ` to the frame of
 `γ'`. -/
-private lemma exists_frameImage_mul_eq_of_sub_mem [HasPrimitiveRoot5040 E] {γ γ' : S.G E}
+private lemma exists_frameImage_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040] {γ γ' : S.G E}
     {c' c'' : S.Classes}
     (hγ : S.frameProducts γ = Z) (hγ' : S.frameProducts γ' = Z)
     (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (Z a b)) (h_minor : leadingMinor Z j ≠ 0)
@@ -262,7 +262,8 @@ which lie in the spans of both frames) and that their frames have one part in th
 `X₀` after the moves `u`, unipotent elements of level `M` that fix the standard frame. Let
 `d = M det (Y Yᴴ)`. Then there are at most `[d] ^ (n ϱ)` terms, where `[d]` is the generalised
 index and `n = ϱ + 1`. -/
-lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasPrimitiveRoot5040 E] (hB : S.IsFrameSet c B)
+lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasEnoughRootsOfUnity E 5040]
+    (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) (hZ : ∀ p ∈ B, S.frameProducts p.2 = Z)
     (h_shared : ∀ p ∈ B, ∀ q ∈ B, S.sharedVectors j p.2 = S.sharedVectors j q.2)
     {u : S.Classes × S.G E → S.G E} (hu : ∀ p ∈ B, u p ∈ S.classUnipotent₀ c)
@@ -311,7 +312,7 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasPrimitiveRoot5040 E] (hB : S.
     _ = ENNReal.ofReal ((genIndex d.val ^ 𝔰.n) ^ 𝔰.ϱ) := by
         rw [submoduleIndex_smul_intVectors hd_int, Fintype.card_fin, Fintype.card_fin, mul_one]
 
-variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+variable [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
 
 /-- **The part in the isotropic space.** Let `E` be a CM field with a primitive 5040-th root of
 unity and `S` admissible filling data over `E`. Let `B` be a frame set for the class `c`: near terms
@@ -340,6 +341,33 @@ lemma IsFrameSet.encard_le_of_framePartX₀_eq (hB : S.IsFrameSet c B)
     (fun p hp ↦ hZ p (hD hp)) h_shared (fun p hp ↦ hu p (hD hp))
     (fun p hp q hq ↦ h_part p (hD hp) q (hD hq)) hd
 
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
+/-- If every entry of a matrix `Z` is integral over `ℤ`, then `S.M * leadingMinor Z j` lies in the
+ring `Ô E` of integral finite adeles. -/
+private lemma mul_leadingMinor_mem_intAdeles {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E}
+    (hZ_int : ∀ a b, IsIntegral ℤ (Z a b)) :
+    ((S.M * leadingMinor Z j : E) : 𝔸f E) ∈ Ô E := by
+  rw [← det_paddedLeading]
+  exact mul_mem (natCast_mem ((Ô E).comap (algebraMap E (𝔸f E))) S.M)
+    (isIntMatrix_paddedLeading hZ_int).det_mem
+
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
+/-- If two terms `g₁`, `g₂` in `termsOver` have the same `frameProducts` and their `X₀`-parts have
+the same inner products with `y`, then each column of `framePartX₀ g₁ - framePartX₀ g₂` lies in
+`S.complementLattice c y`. -/
+private lemma col_framePartX₀_sub_mem_complementLattice {r : ℕ} {y : Matrix 𝔰.κ (Fin r) E}
+    {s₁ s₂ : S.ResidueGL} {c₁ c₂ : S.Classes} {g₁ g₂ : S.G E}
+    (hg₁ : g₁ ∈ S.termsOver c s₁ c₁) (hg₂ : g₂ ∈ S.termsOver c s₂ c₂)
+    (hZ : S.frameProducts g₁ = S.frameProducts g₂)
+    (h_orth : (framePartX₀ g₁)ᴴ * y = (framePartX₀ g₂)ᴴ * y) (i : Fin (𝔰.ϱ + 1)) :
+    ((↑) : E → 𝔸f E) ∘ (framePartX₀ g₁ - framePartX₀ g₂).col i ∈ S.complementLattice c y := by
+  have h_zero : yᴴ * (framePartX₀ g₁ - framePartX₀ g₂) = 0 := by
+    rw [← conjTranspose_eq_zero, conjTranspose_mul, conjTranspose_conjTranspose,
+      conjTranspose_sub, Matrix.sub_mul, h_orth, sub_self]
+  have h_col : yᴴ *ᵥ (framePartX₀ g₁ - framePartX₀ g₂).col i = 0 :=
+    funext fun a ↦ congrFun₂ h_zero a i
+  exact coe_mem_complementLattice h_col (col_framePartX₀_sub_mem hg₂ hg₁ hZ i)
+
 /-- **The part in `X₀`, the anisotropic space.** Let `E` be a CM field with a primitive 5040-th root
 of unity and `S` admissible filling data over `E`. Take near terms of cell rank `j`, with frames
 different modulo moves and one matrix of products `Z`, whose leading minor of order `j` is `δ`.
@@ -367,22 +395,15 @@ lemma IsFrameSet.encard_le_of_conjTranspose_mul_eq (hB : S.IsFrameSet c B)
       (hZ p hp)
   have hZ_int (a b : Fin (𝔰.ϱ + 1)) : IsIntegral ℤ (Z a b) :=
     by simpa [hZ p₀ hp₀] using hB.isIntegral_frameProducts hp₀ a b
-  have hd_int : d.val ∈ Ô E := by
-    rw [hd, ← det_paddedLeading]
-    exact mul_mem (natCast_mem ((Ô E).comap (algebraMap E (𝔸f E))) S.M)
-      (isIntMatrix_paddedLeading hZ_int).det_mem
+  have hd_int : d.val ∈ Ô E := hd.symm ▸ mul_leadingMinor_mem_intAdeles hZ_int
   have h_mem (p : S.Classes × S.G E) (hp : p ∈ B) (i : Fin (𝔰.ϱ + 1)) :
       ((↑) : E → 𝔸f E) ∘ (x p - x p₀).col i ∈ P := by
-    obtain ⟨s, h_over⟩ : ∃ s : S.ResidueGL, p.2 ∈ S.termsOver c s p.1 := hB.mem_termsOver p hp
-    obtain ⟨s₀, h_over₀⟩ : ∃ s : S.ResidueGL, p₀.2 ∈ S.termsOver c s p₀.1 := hB.mem_termsOver p₀ hp₀
-    have h_zero : yᴴ * (x p - x p₀) = 0 := by
-      rw [← conjTranspose_eq_zero, conjTranspose_mul, conjTranspose_conjTranspose,
-        conjTranspose_sub, Matrix.sub_mul, h_orth p hp, sub_self]
-    have h_col : yᴴ *ᵥ (x p - x p₀).col i = 0 := funext fun a ↦ congrFun₂ h_zero a i
-    exact coe_mem_complementLattice h_col
-      (col_framePartX₀_sub_mem (mul_mem_termsOver_of_mem_classUnipotent₀ (hu p₀ hp₀) h_over₀)
-        (mul_mem_termsOver_of_mem_classUnipotent₀ (hu p hp) h_over)
-        ((hZ_moved p hp).trans (hZ_moved p₀ hp₀).symm) i)
+    obtain ⟨s, h_over⟩ := hB.mem_termsOver p hp
+    obtain ⟨s₀, h_over₀⟩ := hB.mem_termsOver p₀ hp₀
+    exact col_framePartX₀_sub_mem_complementLattice
+      (mul_mem_termsOver_of_mem_classUnipotent₀ (hu p hp) h_over)
+      (mul_mem_termsOver_of_mem_classUnipotent₀ (hu p₀ hp₀) h_over₀)
+      ((hZ_moved p hp).trans (hZ_moved p₀ hp₀).symm) (h_orth p hp) i
   have h_index : (submoduleIndex (d • P) P : ℝ) = genIndex d.val ^ l :=
     submoduleIndex_smul_complementLattice hy h_rank hd_int
   have h_index_ne : submoduleIndex (d • P) P ≠ 0 := by
@@ -573,8 +594,8 @@ on, the flags of the standard frame and of `γ`'s frame share vectors, and the l
 `j` of their matrix of products is nonzero. Third, `γ` has label `t`, the position of its reduction
 in its coset of `S.reducedImage besselS`, the image in `S.ResidueGL` of the integral points of the
 Bessel group. -/
-theorem encard_setOf_isNearTermAt_and_le_termLattice_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {c : S.Classes} {r l : ℕ}
+theorem encard_setOf_isNearTermAt_and_le_termLattice_le [HasEnoughRootsOfUnity E 5040]
+    [S.IsAdmissible] {c : S.Classes} {r l : ℕ}
     (t : S.reducedImage besselS)
     (h_rank : r + l = 𝔰.k) {L : Submodule (Ô E) (𝔰.κ → 𝔸f E)} (hL : IsLatticeOfRank r L)
     (h_le_classLattice : L ≤ S.classLatticeX₀ c)

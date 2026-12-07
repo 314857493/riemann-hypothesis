@@ -500,6 +500,55 @@ variable (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂
   {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
   {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ}
 
+/-- The pairing on `A` of the theta lift of `f₁` along `(U₁, A)` with that of `f₂` along `(U₂, A)`
+for the column blocks of `x`. -/
+private noncomputable abbrev upLiftPairing {𝔪 : Modulus E}
+    (a₁ a₂ b₁ b₂ : AutChar E) (P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ)
+    (P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ)
+    (e : GInf E s' → ℂ) (e₁ : GInf E s₁ → ℂ) (e₂ : GInf E s₂ → ℂ)
+    (x : Matrix n' (n₁ ⊕ n₂) 𝔪.ResidueRing) (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂)) : ℂ :=
+  ∫ h, pairLift U₁ A a₁ b₁ P₁ (Pi.single x.toCols₁ 1) e₁ e f₁ h *
+    pairLift U₂ A a₂ b₂ P₂ (Pi.single x.toCols₂ 1) (star e₂) (star e) f₂ h ∂A.quotMeasure
+
+/-- Polynomial case of `exists_integral_upIntegrand_eq_mul_integral_lift`: for every polynomial
+`Q`, there is a constant `r` such that the integral of `upIntegrand` at `polyVector _ Q` equals
+`r` times `upLiftPairing` for every family member `i`, onto matrix `x`, and forms `f₁`, `f₂`. -/
+private lemma exists_integral_upIntegrand_polyVector_eq_mul {ν₀ : I → AutChar E}
+    {𝔪 : I → Modulus E} (h₁ : IsPairEdge a₁ b₁ e₁ e P₁)
+    (h₂ : IsPairEdge a₂ b₂ (star e₂) (star e) P₂)
+    (hb : ∀ i : I, b₂ i * ν₀ i = b₁ i) (h𝔪 : ∀ i : I, Nonempty (𝔪 i).places)
+    (Q : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
+    ∃ r : ℂ, ∀ (i : I) (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing), HasLeftInv xᵀ →
+      ∀ (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂)),
+        ∫ q : (G E s₁ × G E s₂) × G E s',
+            upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x (polyVector _ Q) q
+            ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure =
+          r * upLiftPairing A U₁ U₂ (a₁ i) (a₂ i) (b₁ i) (b₂ i) P₁ P₂ e e₁ e₂ x f₁ f₂ := by
+  have h_int (i : I) (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing) (hx : HasLeftInv xᵀ)
+      (f₁ : U₁.Form e₁) (f₂ : U₂.Form (star e₂))
+      (P : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
+      Integrable (upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x (polyVector _ P))
+        ((U₁.quotMeasure.prod U₂.quotMeasure).prod A.quotMeasure) :=
+    integrable_upIntegrand A U₁ U₂ _ _ _ (h𝔪 i) (f₁.prop.mem_rapidFunctions h₁.isCuspKernel)
+      (f₂.prop.mem_rapidFunctions h₂.isCuspKernel) hx (isSchwartzVector_polyVector P)
+  -- A polynomial is a sum of products `Q₁ Q₂` of polynomials on `(U₁, A)` and `(U₂, A)`.
+  refine Submodule.mul_induction_on (mem_rename_range_mul (Prod.map id (Prod.map id Sum.inl))
+    (Prod.map id (Prod.map id Sum.inr)) (by simp) Q) ?_ ?_
+  · rintro _ ⟨Q₁, rfl⟩ _ ⟨Q₂, rfl⟩
+    -- The lifts with `Q₁`, `Q₂` are real averages of the lifts along the edges, and averaging
+    -- multiplies the pairing on `A` by a number fixed by the real data.
+    obtain ⟨α₁, h_lift₁⟩ := h₁.exists_lift_eq_realConv Q₁
+    obtain ⟨α₂, h_lift₂⟩ := h₂.exists_lift_eq_realConv Q₂
+    obtain ⟨r, h_avg⟩ := exists_integral_realConv_mul_realConv A h₁.isCuspKernel_star α₁ α₂
+    refine ⟨r, fun i x hx f₁ f₂ ↦ ?_⟩
+    refine (integral_upIntegrand A U₁ U₂ (ν₀ i) (hb i) (h_int i x hx f₁ f₂ _)).trans ?_
+    rw [h_lift₁, h_lift₂, h_avg]
+  · rintro Q Q' ⟨r, hr⟩ ⟨r', hr'⟩
+    refine ⟨r + r', fun i x hx f₁ f₂ ↦ ?_⟩
+    rw [map_add, add_mul, ← hr i x hx f₁ f₂, ← hr' i x hx f₁ f₂,
+      ← integral_add (h_int i x hx f₁ f₂ Q) (h_int i x hx f₁ f₂ Q')]
+    simp only [upIntegrand_add, Pi.add_apply]
+
 /-- Let `(U₁, A)` and `(U₂, A)` be edges `e₁ → e` and `ē₂ → ē`: with the real data of the
 polynomials `P₁`, `P₂`, the theta integrals lift forms of type `e₁`, `ē₂` to forms of type `e`, `ē`
 on `A`. Let `w` be a real datum with finite moments, and let `b₂ i * ν₀ i = b₁ i` and `𝔪 i ≠ 1` for
@@ -525,35 +574,14 @@ lemma exists_integral_upIntegrand_eq_mul_integral_lift {ν₀ : I → AutChar E}
   let F : Case → PairFock E (s₁ ⊕ᵥ s₂) s' → (G E s₁ × G E s₂) × G E s' → ℂ :=
     fun ⟨i, x, f₁, f₂⟩ ↦ upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x.val
   let path : Case → ℂ := fun ⟨i, x, f₁, f₂⟩ ↦
-    ∫ h, pairLift U₁ A (a₁ i) (b₁ i) P₁ (Pi.single x.val.toCols₁ 1) e₁ e f₁ h *
-      pairLift U₂ A (a₂ i) (b₂ i) P₂ (Pi.single x.val.toCols₂ 1) (star e₂) (star e) f₂ h
-      ∂A.quotMeasure
+    upLiftPairing A U₁ U₂ (a₁ i) (a₂ i) (b₁ i) (b₂ i) P₁ P₂ e e₁ e₂ x.val f₁ f₂
   have hf₁ (f : U₁.Form e₁) : f.val ∈ U₁.rapidFunctions := f.prop.mem_rapidFunctions h₁.isCuspKernel
   have hf₂ (f : U₂.Form (star e₂)) : f.val ∈ U₂.rapidFunctions :=
     f.prop.mem_rapidFunctions h₂.isCuspKernel
-  have h_int : ∀ (j : Case) (P : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ),
-      Integrable (F j (polyVector _ P)) μA := fun ⟨i, x, f₁, f₂⟩ P ↦
-    integrable_upIntegrand A U₁ U₂ _ _ _ (h𝔪 i) (hf₁ f₁) (hf₂ f₂) x.prop
-      (isSchwartzVector_polyVector P)
-  -- A polynomial is a sum of products `Q₁ Q₂` of polynomials on `(U₁, A)` and `(U₂, A)`.
   have h_poly (Q : MvPolynomial (InfinitePlace E × n' × (n₁ ⊕ n₂)) ℂ) :
       ∃ r : ℂ, ∀ j : Case, ∫ q, F j (polyVector _ Q) q ∂μA = r * path j := by
-    refine Submodule.mul_induction_on (mem_rename_range_mul (Prod.map id (Prod.map id Sum.inl))
-      (Prod.map id (Prod.map id Sum.inr)) (by simp) Q) ?_ ?_
-    · rintro _ ⟨Q₁, rfl⟩ _ ⟨Q₂, rfl⟩
-      -- The lifts with `Q₁`, `Q₂` are real averages of the lifts along the edges, and averaging
-      -- multiplies the pairing on `A` by a number fixed by the real data.
-      obtain ⟨α₁, h_lift₁⟩ := h₁.exists_lift_eq_realConv Q₁
-      obtain ⟨α₂, h_lift₂⟩ := h₂.exists_lift_eq_realConv Q₂
-      obtain ⟨r, h_avg⟩ := exists_integral_realConv_mul_realConv A h₁.isCuspKernel_star α₁ α₂
-      refine ⟨r, fun ⟨i, x, f₁, f₂⟩ ↦ ?_⟩
-      refine (integral_upIntegrand A U₁ U₂ (ν₀ i) (hb i) (h_int ⟨i, x, f₁, f₂⟩ _)).trans ?_
-      rw [h_lift₁, h_lift₂, h_avg]
-    · rintro Q Q' ⟨r, hr⟩ ⟨r', hr'⟩
-      refine ⟨r + r', fun j ↦ ?_⟩
-      rw [map_add, add_mul, ← hr j, ← hr' j, ← integral_add (h_int j Q) (h_int j Q')]
-      obtain ⟨i, x, f₁, f₂⟩ := j
-      simp only [F, upIntegrand_add, Pi.add_apply]
+    obtain ⟨r, hr⟩ := exists_integral_upIntegrand_polyVector_eq_mul A U₁ U₂ h₁ h₂ hb h𝔪 Q
+    exact ⟨r, fun ⟨i, x, f₁, f₂⟩ ↦ hr i x.val x.prop f₁ f₂⟩
   -- The integral is Lipschitz in the real datum, so the relation passes from polynomials to `w`.
   obtain ⟨κ, hκ⟩ : ∃ κ : ℂ, ∀ j : Case, ∫ q, F j w q ∂μA = κ * path j := by
     refine exists_eq_mul_of_forall_polyVector (Λ := fun j v ↦ ∫ q, F j v q ∂μA)
@@ -757,21 +785,26 @@ private lemma two_dvd_of_rank_difference {a b c t : ℕ}
     (h_card : a = b + c) (h_rank : b = c + 2 * t) : 2 ∣ a :=
   ⟨c + t, by omega⟩
 
+section Square
+
+variable (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
+  {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
+  {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
+  {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
+  {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
+  {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
+  {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
+  {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
+  {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
+  (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ)
+
+include A' A U₁ U₂ σ h_square
+
 /-- Fix a square (`h_square`) and an index `i`, matched `Ψ`, `Ψ'` (`h_part`), and constants `κ` and
 `c ≠ 0` such that the integral of `upIntegrand` is `κ` times the pairing with `columnLift` (`hκ`)
 and the theta integral is `c` times the paired theta integral (`h_theta`). Then the matched sum of
 `rowLift` is `κ / c` times the matched sum of `columnLift`. -/
 private lemma sum_rowLift_eq_div_smul_sum_columnLift
-    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
-    {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
-    {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
-    {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
-    {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
-    {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
-    {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
-    {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
-    {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
-    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ)
     (i : I) {ν₀ : I → AutChar E} (hν₀' : b₁' i * ν₀ i = b₂' i)
     (ha : a₁ i * a₂ i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
     (ha' : a₁' i * a₂' i = rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
@@ -867,17 +900,7 @@ the residue cardinality and `L^S(z, ν)` the Euler product of the base change of
 `S ∪ S̄`. Matched over the whole residue ring (`⊤`) means: as `k` runs over the invertible matrices
 indexed by `n₁ ⊕ n₂`, `Ψ` vanishes off the blocks `x` of rows `n'` of `k⁻¹`, `Ψ'` vanishes off the
 blocks `y` of columns `n` of `k`, and `Ψ x = χ i (det k) * Ψ' y` for the two blocks of one `k`. -/
-theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul
-    (A' : Space E n s) (A : Space E n' s') (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂)
-    {I : Type*} {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
-    {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
-    {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
-    {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
-    {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
-    {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
-    {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
-    {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
-    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ) :
+theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul :
     let Θ := h_square.columnLift A U₁ U₂
     let Θ' := h_square.rowLift A' U₁ U₂
     ∃ C : ℝ, 0 < C ∧ ∃ κ : ℂ, ∀ i : I, ∃ c : ℂ,
@@ -964,17 +987,7 @@ number `c` with `‖c‖ ^ 2 = C * lValueProd S (ν i) t ≠ 0`, such that
 dividing `𝔪 i`, and `lValueProd S ν t = ∏_{w ∈ S} q_w ^ (t ^ 2) ∏_{1 ≤ z ≤ t} |L^S(z, ν)| ^ 2`, with
 `q_w` the residue cardinality and `L^S(z, ν)` the Euler product of the base change of `ν` outside
 `S ∪ S̄`. -/
-theorem equivariant_and_exists_sum_eq_of_areMatched (A' : Space E n s) (A : Space E n' s')
-    (U₁ : Space E n₁ s₁) (U₂ : Space E n₂ s₂) {I : Type*}
-    {e : GInf E s' → ℂ} {e' : GInf E s → ℂ} {e₁ : GInf E s₁ → ℂ} {e₂ : GInf E s₂ → ℂ}
-    {a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' : I → AutChar E}
-    {P₁ : MvPolynomial (InfinitePlace E × n' × n₁) ℂ}
-    {P₂ : MvPolynomial (InfinitePlace E × n' × n₂) ℂ}
-    {P₁' : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
-    {P₂' : MvPolynomial (InfinitePlace E × n₂ × n) ℂ} (σ : n ⊕ n' ≃ n₁ ⊕ n₂) {t : ℕ}
-    {μ : InfinitePlace E → ℤ} {𝔪 : I → Modulus E} {ν : I → AutChar E}
-    {χ : ∀ i : I, MulChar (𝔪 i).ResidueRing ℂ}
-    (h_square : IsSquare e e' e₁ e₂ a₁ a₂ b₁ b₂ a₁' a₂' b₁' b₂' P₁ P₂ P₁' P₂' t μ 𝔪 ν χ) :
+theorem equivariant_and_exists_sum_eq_of_areMatched :
     let Θ := h_square.columnLift A U₁ U₂
     let Θ' := h_square.rowLift A' U₁ U₂
     -- (a)
@@ -1010,6 +1023,8 @@ theorem equivariant_and_exists_sum_eq_of_areMatched (A' : Space E n s) (A : Spac
         IsTameFor (𝔪 i) (a₁' i * a₂' i)⁻¹ μ' (χ i) := h_tame_inv i (h_square.spaceChar_mul_down i)
     exact pairLift_comp_pairTransposedLift_mul A' U₁ U₂ h_square.edge₁' h_square.edge₂' i h_tame'
   · exact exists_sum_pairLift_comp_pairTransposedLift_eq_smul A' A U₁ U₂ σ h_square
+
+end Square
 
 /-- The case of `New.Exchange.equivariant_and_exists_sum_eq_of_areMatched` in which the characters
 of `[U(1)]` come from two families `a`, `b` indexed by finite types: `a` on the pairs `(U₁, A)` and

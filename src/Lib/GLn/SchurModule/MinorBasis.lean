@@ -503,6 +503,48 @@ lemma degree_rowExpansion_mem_interlacing (hf : f ∈ nabla R c l) :
   -- `← map_pow` gathers powers inside `C`, which `C_pow` would undo.
   simp [P, Polynomial.coeff_X_pow_mul', ← map_pow, mul_assoc, -C_pow]
 
+omit [DecidableEq m] [CommRing R] in
+/-- For an upper triangular matrix `β`, the `(x, j)` entry of `y β` (viewed as a polynomial in the
+variables of row `x`) has leading term `β (c x, j, j) * X j` for `columnOrder`. -/
+private lemma hasLeadingTerm_borelMul_row {A : Type} [CommRing A] (β : Φ × ℕ × ℕ → A) (j : ℕ) :
+    columnOrder.HasLeadingTerm (borelMul c (C ∘ β) (fun p : m × ℕ ↦ X p.2) (x, j))
+      (single j 1) (β (c x, j, j)) := by
+  -- The `(x, j)` entry is the sum of the `X i * C (β (c x, i, j))` over `i ≤ j`.
+  have h_term (i : ℕ) :
+      columnOrder.HasLeadingTerm (X i * C (β (c x, i, j))) (single i 1) (β (c x, i, j)) := by
+    rw [X, C_apply, monomial_mul_monomial, add_zero, one_mul]
+    exact hasLeadingTerm_monomial _ _
+  have h_lt : ∀ i ∈ range (j + 1), i ≠ j → single i 1 ≺[columnOrder] single j 1 := by
+    grind [columnOrder_lt_of_eq_above j]
+  simpa only [borelMul, Function.comp_apply] using
+    HasLeadingTerm.sum (s := range (j + 1)) h_term j h_lt (absurd (self_mem_range_succ j))
+
+/-- Expanding `f` along row `x` and substituting polynomials `u j` with leading term `a j * X j`
+(for `columnOrder`) yields a polynomial whose leading term at `γ = degree (rowExpansion x f)` is
+`ρ ((rowExpansion x f).coeff γ) * ∏ j, a j ^ γ j`. -/
+private lemma hasLeadingTerm_aevalTower_rowExpansion {A : Type} [CommRing A] [Algebra R A]
+    (ρ : MatrixPoly {a // a ≠ x} R →ₐ[R] A) {u : ℕ → MvPolynomial ℕ A} {a : ℕ → A}
+    (hu : ∀ j : ℕ, columnOrder.HasLeadingTerm (u j) (single j 1) (a j)) :
+    columnOrder.HasLeadingTerm
+      (aevalTower ((algHom R A (MvPolynomial ℕ A)).comp ρ) u (rowExpansion x f))
+      (columnOrder.degree (rowExpansion x f))
+      (ρ ((rowExpansion x f).coeff (columnOrder.degree (rowExpansion x f))) *
+        (columnOrder.degree (rowExpansion x f)).prod fun j e ↦ a j ^ e) := by
+  set γ : ℕ →₀ ℕ := columnOrder.degree (rowExpansion x f)
+  -- By the definitions of `aevalTower` and `eval₂`, the substitution is a sum over the exponents
+  -- of `f` in row `x`, in which the term of `γ` leads.
+  have h_eval : aevalTower ((algHom R A (MvPolynomial ℕ A)).comp ρ) u (rowExpansion x f) =
+      ∑ n ∈ (rowExpansion x f).support,
+        C (ρ ((rowExpansion x f).coeff n)) * n.prod fun j e ↦ u j ^ e :=
+    rfl
+  rw [h_eval]
+  refine HasLeadingTerm.sum (γ := fun n ↦ n)
+    (a := fun n ↦ ρ ((rowExpansion x f).coeff n) * n.prod fun j e ↦ a j ^ e) (fun n ↦ ?_) γ
+    (fun n hn hne ↦ ?_) fun hγ ↦ ?_
+  · simpa using (hasLeadingTerm_monomial 0 _).mul (HasLeadingTerm.finsuppProd_pow hu n)
+  · exact lt_of_le_of_ne (columnOrder.le_degree hn) (columnOrder.toSyn.injective.ne hne)
+  · simp [MvPolynomial.notMem_support_iff.mp hγ]
+
 /-- Let `γ` be the leading exponent of `f` in the variables of the row `x` (for `columnOrder`, the
 lexicographic order that compares exponents at the highest column first), and let `f` be a Borel
 semi-invariant of weight `γ + l`, where `γ` is placed at the colour `c x` (`γ.mapDomain (c x, ·)`).
@@ -522,33 +564,12 @@ lemma HasLeadingTerm.leadingCoeff_mem_nabla
   -- `ρ` substitutes `y β` in the rows other than `x`; `u j` is the entry `(x, j)` of `y β`.
   let ρ : MatrixPoly {a // a ≠ x} R →ₐ[R] A := aeval (borelMul (c ∘ (↑)) β X)
   let u (j : ℕ) : MvPolynomial ℕ A := borelMul c (C ∘ β) (fun p ↦ X p.2) (x, j)
-  have hu_lead (j : ℕ) : columnOrder.HasLeadingTerm (u j) (single j 1) (β (c x, j, j)) := by
-    -- `u j` is the sum of the `X i * C (β (c x, i, j))` over `i ≤ j`.
-    have h_term (i : ℕ) :
-        columnOrder.HasLeadingTerm (X i * C (β (c x, i, j))) (single i 1) (β (c x, i, j)) := by
-      rw [X, C_apply, monomial_mul_monomial, add_zero, one_mul]
-      exact hasLeadingTerm_monomial _ _
-    have h_lt : ∀ i ∈ range (j + 1), i ≠ j → single i 1 ≺[columnOrder] single j 1 := by
-      grind [columnOrder_lt_of_eq_above j]
-    simpa only [u, borelMul, Function.comp_apply] using
-      HasLeadingTerm.sum (s := range (j + 1)) h_term j h_lt (absurd (self_mem_range_succ j))
-  -- `subst` substitutes `y β` in `f` and expands along row `x`; by the definitions of
-  -- `aevalTower` and `eval₂`, `subst f` is a sum over the exponents of `f` in row `x`.
+  -- `subst` substitutes `y β` in `f` and expands along row `x`; the term of `γ` leads.
   let subst : MatrixPoly m R →ₐ[R] MvPolynomial ℕ A :=
     (aevalTower ((algHom R A (MvPolynomial ℕ A)).comp ρ) u).comp (rowExpansion x).toAlgHom
-  have h_eval : subst f = ∑ n ∈ (rowExpansion x f).support,
-      C (ρ ((rowExpansion x f).coeff n)) * n.prod fun j e ↦ u j ^ e :=
-    rfl
-  -- In this sum the term of `γ` leads.
   have h_lead : columnOrder.HasLeadingTerm (subst f) γ
-      (ρ ((rowExpansion x f).coeff γ) * γ.prod fun j e ↦ β (c x, j, j) ^ e) := by
-    rw [h_eval]
-    refine HasLeadingTerm.sum (γ := fun n ↦ n)
-      (a := fun n ↦ ρ ((rowExpansion x f).coeff n) * n.prod _) (fun n ↦ ?_) γ
-      (fun n hn hne ↦ ?_) fun hγ ↦ ?_
-    · simpa using (hasLeadingTerm_monomial 0 _).mul (finsuppProd_pow hu_lead n)
-    · exact lt_of_le_of_ne (columnOrder.le_degree hn) (columnOrder.toSyn.injective.ne hne)
-    · simp [MvPolynomial.notMem_support_iff.mp hγ]
+      (ρ ((rowExpansion x f).coeff γ) * γ.prod fun j e ↦ β (c x, j, j) ^ e) :=
+    hasLeadingTerm_aevalTower_rowExpansion ρ (hasLeadingTerm_borelMul_row β)
   -- The semi-invariance of `f`, with both sides expanded along row `x`; `W` is the weight factor.
   let Ψ : MatrixPoly m R →ₐ[R] MvPolynomial ℕ A :=
     (mapAlgHom (aeval X)).comp (rowExpansion x).toAlgHom

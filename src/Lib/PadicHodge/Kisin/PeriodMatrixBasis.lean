@@ -571,7 +571,7 @@ lemma exists_spanning_matrix :
   -- members of `P` and their solutions `y` have the same `Ainf`-relations
   have h_rel {b : Finset P} {a : b → Ainf} :
       ∑ j : b, a j • Subtype.val ∘ y j = 0 ↔ ∑ j : b, a j • ((j : P) : d → Ainf) = 0 := by
-    have hg : Injective g := fun a₁ a₂ ↦ by simp [g, smul_def, funext_iff, c.E_ne_zero']
+    have hg : Injective g := fun _ _ ↦ by simp [g, smul_def, funext_iff, c.E_ne_zero']
     rw [← hU.mulVec_injective.eq_iff, ← g.map_eq_zero_iff hg]
     simp [hy, mulVec_sum, mulVec_smul]
   -- the coordinates `c.extendedCoord i` bound the rank of `P` by `card d`
@@ -589,6 +589,58 @@ lemma exists_spanning_matrix :
       h_sat_P (card d) h_rank h_torsion
   obtain ⟨Q, Z, hZ, hUZ, hQ⟩ := exists_spanning_matrix_of_basis b h_rank y hy
   exact ⟨Q, Z, hZ, hUZ, fun x y₀ hy₀ hx ↦ hQ ⟨x, fun i : d ↦ ⟨y₀ i, hy₀ i⟩, hx⟩⟩
+
+omit [Fintype d] [DecidableEq d] hU in
+/-- If `u * p = 1` in `B⁺` and `p ^ k * (u ^ (m + k) * ainfToBPlus t)` lies in `amaxImage`,
+then `p ^ m` divides `t` in `Amax`, so `t` lies in `(p, ξ) ^ m` in `A_inf`. -/
+private lemma mem_span_pow_of_p_pow_mul_mem_amaxImage {m k : ℕ} {u : BPlus}
+    (hup : u * p = 1) {t : Ainf}
+    (ht : (p : BPlus) ^ k * (u ^ (m + k) * ainfToBPlus t) ∈ amaxImage) :
+    t ∈ span {(p : Ainf), xi} ^ m := by
+  obtain ⟨a, ha⟩ := ht
+  -- multiply `ha` by `p ^ m`: as `u p = 1`, the image of `p ^ m a` in `B⁺` is that of `t`
+  have h_t : ainfToBPlus t =
+      (p : BPlus) ^ m * (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom a := by
+    rw [ha]
+    simp [← pow_add, ← mul_assoc, ← mul_pow, hup, mul_comm _ u]
+  refine mem_span_pow_of_p_pow_dvd ⟨a, injective_Amax_BPlus ?_⟩
+  change ainfToBPlus t = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
+  rwa [map_mul, map_pow, map_natCast]
+
+/-- For each topological-basis coordinate `i` of the chart `c`, if `U y = E ^ h x` and `Q` spans
+the solutions over `c.bicommutant` (`hQ`), then after clearing denominators by `p ^ N` (where `N`
+is given by `hN`), the `i`-th coordinate vector `p ^ N • c.extendedCoord i ∘ y` maps under `U` to
+`E ^ h • Q s_i` for some `s_i` over `c.S`. -/
+private lemma exists_extendedCoord_span {Q : Matrix d d Ainf}
+    (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
+      (∀ i : d, y i ∈ c.bicommutant) →
+      U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
+      ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
+    {x : d → Ainf} {y : d → BPlus} (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x)
+    {N : ℕ} (hN : ∀ {x : d → Ainf} {y w : d → BPlus} {f : Ainf →ₗ[c.S] Ainf},
+      U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
+      U *ᵥ c.extendToBPlus f ∘ y = c.E.val ^ h • w →
+      ∃ a : d → Ainf, ∀ i : d, ainfToBPlus (a i) = p ^ N * w i) :
+    ∃ s : c.adicBasis.Index → d → c.S, ∀ i : c.adicBasis.Index,
+      U *ᵥ (p ^ N • c.extendedCoord i ∘ y) =
+        c.E.val ^ h • ainfToBPlus ∘ (Q *ᵥ Subtype.val ∘ s i) := by
+  -- the vectors `x' i = p ^ N E ^ (-h) U (c.extendedCoord i ∘ y)` lie over `Ainf`, and in `Q S ^ d`
+  have h_stable : ∀ i : c.adicBasis.Index,
+      ∃ w : d → BPlus, U *ᵥ c.extendedCoord i ∘ y = c.E.val ^ h • w :=
+    fun i ↦ hU.extendToBPlus_stable _ y ⟨ainfToBPlus ∘ x, hy⟩
+  choose w hw using h_stable
+  have h_int : ∀ i : c.adicBasis.Index,
+      ∃ a : d → Ainf, ∀ j : d, ainfToBPlus (a j) = p ^ N * w i j :=
+    fun i ↦ hN hy (hw i)
+  choose x' hx' using h_int
+  have hx'_eq (i : c.adicBasis.Index) :
+      U *ᵥ (p ^ N • c.extendedCoord i ∘ y) = c.E.val ^ h • ainfToBPlus ∘ x' i := by
+    have h_vec : p ^ N • w i = ainfToBPlus ∘ x' i := funext fun j ↦ by simp [hx']
+    rw [mulVec_smul, hw, smul_comm, h_vec]
+  have h_span : ∀ i : c.adicBasis.Index, ∃ s : d → c.S, Q *ᵥ Subtype.val ∘ s = x' i :=
+    fun i ↦ hQ (x' i) _ (fun _ ↦ nsmul_mem (c.extendedCoord_mem_bicommutant i _) _) (hx'_eq i)
+  choose s hs using h_span
+  exact ⟨s, fun i ↦ by rw [hx'_eq i, hs i]⟩
 
 /-- The approximation step of `dvd_dotProduct_of_spanning`. Let `U` be a period matrix of height `h`
 with Frobenius factor `v` for `c` (`IsPeriodMatrix`). Let `Q` over `A_inf` be such that every `x`
@@ -608,23 +660,8 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
   obtain ⟨N, hN⟩ := hU.exists_ainfToBPlus_eq_pow_mul
   obtain ⟨k, hk⟩ :=
     exists_p_pow_mul_mem_amaxImage U h (dvd_of_mul_right_dvd c.associated_E_mul_tau_mu.dvd)
+  obtain ⟨s, hs⟩ := hU.exists_extendedCoord_span hQ hy hN
   refine ⟨N, fun m ↦ ?_⟩
-  -- the vectors `x' i = p ^ N E ^ (-h) U (c.extendedCoord i ∘ y)` lie over `Ainf`, and in `Q S ^ d`
-  have h_stable : ∀ i : c.adicBasis.Index,
-      ∃ w : d → BPlus, U *ᵥ c.extendedCoord i ∘ y = c.E.val ^ h • w :=
-    fun i ↦ hU.extendToBPlus_stable _ y ⟨ainfToBPlus ∘ x, hy⟩
-  choose w hw using h_stable
-  have h_int : ∀ i : c.adicBasis.Index,
-      ∃ a : d → Ainf, ∀ j : d, ainfToBPlus (a j) = p ^ N * w i j :=
-    fun i ↦ hN hy (hw i)
-  choose x' hx' using h_int
-  have hx'_eq (i : c.adicBasis.Index) :
-      U *ᵥ (p ^ N • c.extendedCoord i ∘ y) = c.E.val ^ h • ainfToBPlus ∘ x' i := by
-    have h_vec : p ^ N • w i = ainfToBPlus ∘ x' i := funext fun j ↦ by simp [hx']
-    rw [mulVec_smul, hw, smul_comm, h_vec]
-  have h_span : ∀ i : c.adicBasis.Index, ∃ s : d → c.S, Q *ᵥ Subtype.val ∘ s = x' i :=
-    fun i ↦ hQ (x' i) _ (fun _ ↦ nsmul_mem (c.extendedCoord_mem_bicommutant i _) _) (hx'_eq i)
-  choose s hs using h_span
   -- expand `y` in the topological basis up to `p ^ (m + k)`
   obtain ⟨G, hG⟩ : ∃ G : Finset c.adicBasis.Index, ∀ i : d, ∃ r ∈ amaxImage,
       y i - ∑ j ∈ G, c.adicBasis.b j • c.extendedCoord j (y i) = p ^ (m + k) * r :=
@@ -640,24 +677,19 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
   have h_error :
       U *ᵥ (p ^ N • u ^ (m + k) • (y - ∑ j ∈ G, c.adicBasis.b j • c.extendedCoord j ∘ y)) =
         c.E.val ^ h • u ^ (m + k) • ainfToBPlus ∘ t := by
-    rw [mulVec_smul, mulVec_smul, mulVec_sub]
-    simp [ht, hy, hw, hx', hs, G.mul_sum, G.smul_sum, smul_comm (c.E.val ^ h), ← smul_def,
-      mulVec_smul, mulVec_sum, smul_sub, funext_iff]
+    have h_coord (j : c.adicBasis.Index) :
+        p ^ N • (U *ᵥ c.extendedCoord j ∘ y) =
+          c.E.val ^ h • ainfToBPlus ∘ (Q *ᵥ Subtype.val ∘ s j) := by
+      simpa only [mulVec_smul] using hs j
+    rw [mulVec_smul, mulVec_smul, mulVec_sub, smul_comm (p ^ N) (u ^ (m + k))]
+    simp [ht, hy, h_coord, G.mul_sum, G.smul_sum, smul_comm (c.E.val ^ h), smul_comm (p ^ N),
+      ← smul_def, mulVec_smul, mulVec_sum, smul_sub, funext_iff]
   -- entry by entry, it suffices that `p ^ m` divides `t i` in `Amax`
-  refine sum_mem fun i _ ↦ mul_mem_left _ _ (mem_span_pow_of_p_pow_dvd ?_)
   have h_mem (j : d) :
       (u ^ (m + k) • (y - ∑ i ∈ G, c.adicBasis.b i • c.extendedCoord i ∘ y)) j ∈ amaxImage := by
     simp [hyr, hr, hup, ← mul_assoc, ← mul_pow]
-  obtain ⟨a, ha⟩ : p ^ k * (u ^ (m + k) • ainfToBPlus ∘ t) i ∈ amaxImage :=
-    hk h_error (fun j ↦ nsmul_mem (h_mem j) _) i
-  -- multiply `ha` by `p ^ m`: as `u p = 1`, the image of `p ^ m a` in `B⁺` is that of `t i`
-  have h_t : ainfToBPlus (t i) =
-      (p : BPlus) ^ m * (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom a := by
-    rw [ha]
-    simp [← pow_add, ← mul_assoc, ← mul_pow, hup, mul_comm _ u]
-  refine ⟨a, injective_Amax_BPlus ?_⟩
-  change ainfToBPlus (t i) = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
-  rwa [map_mul, map_pow, map_natCast]
+  refine sum_mem fun i _ ↦ mul_mem_left _ _
+    (mem_span_pow_of_p_pow_mul_mem_amaxImage hup (hk h_error (fun j ↦ nsmul_mem (h_mem j) _) i))
 
 /-- Let `U` be a period matrix of height `h` (`hU`), and let `Q` span the solutions over
 `c.bicommutant` (`hQ`): every `x` over `A_inf` with `U y = E ^ h x` for some `y` over
@@ -849,7 +881,7 @@ lemma exists_map_eq_pow_smul_of_hasInvariantColumns (c : Chart) {e : Basis ι �
     (∃ U : Matrix ι ι BPlus, U.map (algebraMap BPlus Bmax) = (c.E * tau) ^ a • M.val) ∧
       ∃ U' : Matrix ι ι BPlus, U'.map (algebraMap BPlus Bmax) = (c.E * tau) ^ b • M.inv := by
   -- Hodge frames `φ ^ n M * Y n = W n * t ^ k n` for every Frobenius twist; the `k n i` are jumps.
-  choose Y W k h_fix h_hodge h_inv using fun n ↦ (hM.frobTwist n).exists_hodge_frame
+  choose Y W k _ h_hodge h_inv using fun n ↦ (hM.frobTwist n).exists_hodge_frame
   have hk (n : ℕ) (i : ι) : -(a : ℤ) ≤ k n i ∧ k n i ≤ b := hab _ ((h_inv n).jump_ne_zero i)
   refine ⟨c.exists_map_eq_pow_smul _ a fun n ↦ ?_, c.exists_map_eq_pow_smul _ b fun n ↦ ?_⟩
   · exact mem_hodgeFil_of_mul_eq_hodgeMatrix (.map _ (Y n).toGL) (fun i ↦ (hk n i).left) (h_hodge n)

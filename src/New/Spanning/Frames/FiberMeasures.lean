@@ -47,6 +47,24 @@ section Place
 variable {A ι κ : Type} [CommRing A] [StarRing A] [TopologicalSpace A] [MeasureSpace A]
   [P : Place A] [Fintype ι] [Fintype κ] {𝔰 : Shape} {π : Aˣ} {t : A}
 
+/-- Real-valued case of `Place.IsDisintegration.continuous_integral`: for a continuous real function
+`g` of compact support, the integral of `g` against `l b` depends continuously on `b`. -/
+private lemma Place.IsDisintegration.continuous_integral_real {μ : Measure (ι → A)}
+    {J : Matrix ι ι A} {l : skewAdjoint A → Measure (ι → A)} (h : P.IsDisintegration μ J l)
+    {g : (ι → A) → ℝ} (hg : Continuous g) (h_supp : HasCompactSupport g) :
+    Continuous fun b : skewAdjoint A ↦ ∫ x : ι → A, g x ∂l b := by
+  have g_int (b : skewAdjoint A) : Integrable g (l b) :=
+    have : IsFiniteMeasureOnCompacts (l b) := h.isFiniteMeasureOnCompacts b
+    hg.integrable_of_hasCompactSupport h_supp
+  have pos_part {u : (ι → A) → ℝ} (hu : Continuous u) (hu_supp : HasCompactSupport u) :
+      Continuous fun b : skewAdjoint A ↦ (∫⁻ x, ENNReal.ofReal (u x) ∂l b).toReal := by
+    obtain ⟨h_cont, h_fin⟩ : (Continuous fun b ↦ ∫⁻ x, (u x).toNNReal ∂l b) ∧
+        ∀ b, ∫⁻ x, (u x).toNNReal ∂l b < ∞ :=
+      h.continuous_and_lt_top (by fun_prop) (hu_supp.comp_left (g := Real.toNNReal) (by simp))
+    exact h_cont.ennreal_toReal fun b ↦ (h_fin b).ne
+  exact ((pos_part hg h_supp).sub (pos_part hg.neg h_supp.neg)).congr fun b ↦
+    (integral_eq_lintegral_pos_part_sub_lintegral_neg_part (g_int b)).symm
+
 /-- Let the measures `l b`, indexed by the skew elements `b` of the place `A`, disintegrate `μ`
 along the form `J`. For a continuous complex function `f` of compact support, the integral of `f`
 against `l b` depends continuously on `b`. -/
@@ -54,25 +72,13 @@ lemma Place.IsDisintegration.continuous_integral {μ : Measure (ι → A)} {J : 
     {l : skewAdjoint A → Measure (ι → A)} (h : P.IsDisintegration μ J l) {f : (ι → A) → ℂ}
     (hf : Continuous f) (h_supp : HasCompactSupport f) :
     Continuous fun b : skewAdjoint A ↦ ∫ x : ι → A, f x ∂l b := by
-  -- Split `f` into real and imaginary parts, and these into positive and negative parts.
+  -- Split `f` into real and imaginary parts, and apply the real-valued case to each.
   have f_int (b : skewAdjoint A) : Integrable f (l b) :=
     have : IsFiniteMeasureOnCompacts (l b) := h.isFiniteMeasureOnCompacts b
     hf.integrable_of_hasCompactSupport h_supp
-  have pos_part (φ : ℂ →L[ℝ] ℝ) :
-      Continuous fun b : skewAdjoint A ↦ (∫⁻ x, ENNReal.ofReal (φ (f x)) ∂l b).toReal := by
-    have h_supp_pos : HasCompactSupport fun x ↦ (φ (f x)).toNNReal :=
-      h_supp.comp_left (g := fun w : ℂ ↦ (φ w).toNNReal) (by simp)
-    obtain ⟨h_cont, h_fin⟩ : (Continuous fun b ↦ ∫⁻ x, (φ (f x)).toNNReal ∂l b) ∧
-        ∀ b, ∫⁻ x, (φ (f x)).toNNReal ∂l b < ∞ :=
-      h.continuous_and_lt_top (by fun_prop) h_supp_pos
-    exact h_cont.ennreal_toReal fun b ↦ (h_fin b).ne
-  have real_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun b : skewAdjoint A ↦ φ (∫ x, f x ∂l b) := by
-    have h_split (b : skewAdjoint A) : ∫ x, φ (f x) ∂l b =
-        (∫⁻ x, ENNReal.ofReal (φ (f x)) ∂l b).toReal -
-          (∫⁻ x, ENNReal.ofReal (-φ (f x)) ∂l b).toReal :=
-      integral_eq_lintegral_pos_part_sub_lintegral_neg_part (φ.integrable_comp (f_int b))
-    exact ((pos_part φ).sub (pos_part (-φ))).congr fun b ↦
-      (h_split b).symm.trans (φ.integral_comp_comm (f_int b))
+  have real_part (φ : ℂ →L[ℝ] ℝ) : Continuous fun b : skewAdjoint A ↦ φ (∫ x, f x ∂l b) :=
+    (h.continuous_integral_real (φ.continuous.comp hf)
+      (h_supp.comp_left φ.map_zero)).congr fun b ↦ φ.integral_comp_comm (f_int b)
   exact Complex.equivRealProdCLM.symm.continuous.comp
     ((real_part Complex.reCLM).prodMk (real_part Complex.imCLM))
 
@@ -435,19 +441,17 @@ variable [IsHermitianUnit (latticeMiddleGram 𝔰 N).splitGram]
   (h_rank : 2 ≤ card 𝔰.κ)
 include hN h_rank
 
-/-- Let `π π̄ = N`, let `X₀` have rank at least two and let `B` be a basis of `X₀` with Gram matrix
-`planeSumGram 1`. Send a pair `(t, p)` to the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`, where
-`x` is the point with coordinates `p` in the flat chart of the sphere `x* x = t t̄ / N - N`. This
-map carries `(modulus π)⁻¹ dt` times the measure of the chart to `F.floorQuadricMeasure 𝔰.top`, the
-measure, defined by a hyperbolic basis `F` of `X₀ ⊕ A z`, of the quadric of vectors of norm
-`⟨z, z⟩ = -N`. -/
-lemma measurePreserving_vectorOfLastEntry_flatChart
+/-- For a hyperbolic basis `B` of `X₀` with `Bᴴ * B = planeSumGram 1`, the flat chart composed with
+`middleChartBasis π B` and embedded into `𝔰.BesselIndex → A` preserves `volume × P.skewMeasure`
+onto `F.floorQuadricMeasure 𝔰.top`. -/
+private lemma measurePreserving_middleChartBasis_flatChart
     {B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) :
     MeasurePreserving
-      (fun p : A × (A × (Fin (card 𝔰.κ - 2) → A)) × skewAdjoint A ↦
-        vectorOfLastEntry π p.1 (B *ᵥ flatChart 1 (lastEntrySphereIndex π p.1) p.2))
-      (((P.modulus π)⁻¹ • volume).prod (volume.prod P.skewMeasure))
-        (F.floorQuadricMeasure 𝔰.top) := by
+      (fun p : (A × (Fin (card 𝔰.κ - 2) ⊕ Unit → A)) × skewAdjoint A ↦
+        inclMatrix A (inr ∘ inl) *ᵥ middleChartBasis π B *ᵥ
+          flatChart (fromBlocks (1 : Matrix (Fin (card 𝔰.κ - 2)) _ A) 0 0 (-1))
+            (P.skewUnitMul (-N) (by simp [← hN, mul_comm])) p)
+      (volume.prod P.skewMeasure) (F.floorQuadricMeasure 𝔰.top) := by
   let restGram : Matrix (Fin (card 𝔰.κ - 2) ⊕ Unit) (Fin (card 𝔰.κ - 2) ⊕ Unit) A :=
     fromBlocks 1 0 0 (-1)
   have restGram_herm : restGramᴴ = restGram := by simp [restGram, fromBlocks_conjTranspose]
@@ -463,15 +467,26 @@ lemma measurePreserving_vectorOfLastEntry_flatChart
     simp [splitGram, latticeMiddleGram]
   have h_level : F.floorQuadricMeasure 𝔰.top = F.floorQuadricMeasure 𝔰.top level := by
     simp only [level, norm_z]
-  have h_chart : MeasurePreserving
-      (fun p : (A × (Fin (card 𝔰.κ - 2) ⊕ Unit → A)) × skewAdjoint A ↦
-        inclMatrix A (inr ∘ inl) *ᵥ middleChartBasis π B *ᵥ flatChart restGram level p)
-      (volume.prod P.skewMeasure) (F.floorQuadricMeasure 𝔰.top) := by
-    rw [h_level]
-    exact F.measurePreserving_inclMatrix_flatChart (gram_middleChartBasis hN hB) h_card
-      restGram_herm restGram_sq level
+  rw [h_level]
+  exact F.measurePreserving_inclMatrix_flatChart (gram_middleChartBasis hN hB) h_card
+    restGram_herm restGram_sq level
+
+/-- Let `π π̄ = N`, let `X₀` have rank at least two and let `B` be a basis of `X₀` with Gram matrix
+`planeSumGram 1`. Send a pair `(t, p)` to the vector `vectorOfLastEntry π t x = x - N⁻¹ t z`, where
+`x` is the point with coordinates `p` in the flat chart of the sphere `x* x = t t̄ / N - N`. This
+map carries `(modulus π)⁻¹ dt` times the measure of the chart to `F.floorQuadricMeasure 𝔰.top`, the
+measure, defined by a hyperbolic basis `F` of `X₀ ⊕ A z`, of the quadric of vectors of norm
+`⟨z, z⟩ = -N`. -/
+lemma measurePreserving_vectorOfLastEntry_flatChart
+    {B : Matrix 𝔰.κ (Fin 2 ⊕ Fin (card 𝔰.κ - 2)) A} (hB : Bᴴ * B = planeSumGram 1) :
+    MeasurePreserving
+      (fun p : A × (A × (Fin (card 𝔰.κ - 2) → A)) × skewAdjoint A ↦
+        vectorOfLastEntry π p.1 (B *ᵥ flatChart 1 (lastEntrySphereIndex π p.1) p.2))
+      (((P.modulus π)⁻¹ • volume).prod (volume.prod P.skewMeasure))
+        (F.floorQuadricMeasure 𝔰.top) := by
   rw [← modulus_neg_star_inv π]
-  exact (h_chart.comp (measurePreserving_append_last P.skewMeasure (-(star π)⁻¹))).congr
+  exact ((F.measurePreserving_middleChartBasis_flatChart hN h_rank hB).comp
+      (measurePreserving_append_last P.skewMeasure (-(star π)⁻¹))).congr
     (by fun_prop)
     (.of_forall fun ⟨t, ⟨s, w⟩, a⟩ ↦ middleChartBasis_mulVec_flatChart hN rfl B t s w a)
 

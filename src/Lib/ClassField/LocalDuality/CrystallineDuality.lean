@@ -505,6 +505,21 @@ lemma Period.IsPotentiallyCrystalline.index_mul_index_dual [𝒥 : OverGp Γ ℓ
   -- Each index is `ℓᵐ` to the power of the rank.
   simp [← pow_add, ← pow_mul, ← mul_add, h_sum, mul_assoc]
 
+/-- Under a `ℤ_[ℓ]`-linear equivalence `b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L`, an element `x : L'` lies
+in `pPowMultiples L' m` if and only if `b x y` is divisible by `ℓ ^ m` for every `y : L`. -/
+private lemma Period.mem_pPowMultiples_iff_forall_dvd (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) (m : ℕ)
+    (x : L') :
+    x ∈ pPowMultiples L' m ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
+  -- A linear form all of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form.
+  have h_mult_iff : x ∈ pPowMultiples L' m ↔
+      ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
+    simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]
+  rw [h_mult_iff]
+  refine ⟨fun ⟨f, hf⟩ y ↦ ⟨f y, hf y⟩, fun hx ↦ ?_⟩
+  -- divide `b x` by `ℓᵐ`: multiplication by `ℓᵐ ≠ 0` is injective on `ℤ_[ℓ]`
+  have h_inj : Function.Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
+  exact ⟨(b x).codRestrictOfInjective _ h_inj hx, codRestrictOfInjective_comp_apply _ _ h_inj hx⟩
+
 /-- The pairing `b` reduced modulo `ℓᵐ` gives a map from `L'` onto the dual `Hom(V, Q̄_ℓ^×)` of
 `V = L / ℓᵐ L`, with kernel `ℓᵐ L'`. -/
 lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {m : ℕ} {V : Type}
@@ -524,19 +539,11 @@ lemma Period.exists_dual_reduction (b : L' ≃ₗ[ℤ_[ℓ]] Dual ℤ_[ℓ] L) {
     exact ⟨(q.liftOfSurjective hq_surj ⟨β, hβ_ker⟩).flip, by simp [β]⟩
   have hr_ker : r.ker = pPowMultiples L' m := by
     ext x
-    -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`, and a linear form all
-    -- of whose values are divisible by `ℓᵐ` is `ℓᵐ` times a linear form
+    -- `x` is in the kernel when all values `b x y` are divisible by `ℓᵐ`.
     have h_ker_iff : x ∈ r.ker ↔ ∀ y : L, ∃ a : ℤ_[ℓ], a * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
       simp [u, ext_iff, hq_surj.forall, hr, map_eq_zero_iff, zmodPowToUnits_injective,
         Ideal.Quotient.eq_zero_iff_mem, mem_span_singleton]
-    have h_mult_iff : x ∈ pPowMultiples L' m ↔
-        ∃ f : Dual ℤ_[ℓ] L, ∀ y : L, f y * (ℓ : ℤ_[ℓ]) ^ m = b x y := by
-      simp [b.symm.surjective.exists, ← b.injective.eq_iff, ext_iff, mul_comm (_ ^ m)]
-    rw [h_ker_iff, h_mult_iff]
-    refine ⟨fun hx ↦ ?_, fun ⟨f, hf⟩ y ↦ ⟨f y, hf y⟩⟩
-    -- divide `b x` by `ℓᵐ`: multiplication by `ℓᵐ ≠ 0` is injective on `ℤ_[ℓ]`
-    have h_inj : Function.Injective (mulRight ℤ_[ℓ] ((ℓ : ℤ_[ℓ]) ^ m)) := mul_left_injective₀ out
-    exact ⟨(b x).codRestrictOfInjective _ h_inj hx, codRestrictOfInjective_comp_apply _ _ h_inj hx⟩
+    rw [h_ker_iff, Period.mem_pPowMultiples_iff_forall_dvd b m x]
   refine ⟨r, hr, hr_ker, r.range_eq_top.mp (eq_top_of_card_eq _ ?_)⟩
   -- `L' / ℓᵐ` and the dual of `V` both have the order of `V`
   have h_card : Nat.card V = (ℓ ^ m) ^ finrank ℤ_[ℓ] L := by

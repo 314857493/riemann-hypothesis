@@ -52,9 +52,6 @@ structure IsBoundedMeasurable (F : Z → X) where
 
 attribute [fun_prop] IsBoundedMeasurable.stronglyMeasurable
 
-/-- The extended nonnegative reals satisfy `1 ≠ ∞`, as a fact for instance search. -/
-instance : Fact ((1 : ℝ≥0∞) ≠ ∞) := ⟨one_ne_top⟩
-
 /-- A continuous function with bounded norm on a second countable Borel space is bounded and
 strongly measurable. -/
 lemma IsBoundedMeasurable.of_continuous [TopologicalSpace Z] [BorelSpace Z]
@@ -113,16 +110,9 @@ integrable for `ν × μ`. Then `g ↦ ∫ f (k, T k g) dν(k)` is `μ`-integrab
 lemma integral_skew_product [NormedSpace ℝ X] {T : W → Z → Z} (hT_map : ∀ k : W, μ.map (T k) = μ)
     {f : W × Z → X} (hf : Integrable f (ν.prod μ)) (hT : Measurable T.uncurry := by fun_prop) :
     Integrable (fun g : Z ↦ ∫ k : W, f (k, T k g) ∂ν) μ ∧
-    ∫ g : Z, ∫ k : W, f (k, T k g) ∂ν ∂μ = ∫ k : W, ∫ g : Z, f (k, g) ∂μ ∂ν := by
-  have h_preserving :
-      MeasurePreserving (fun p : W × Z ↦ (p.1, T p.1 p.2)) (ν.prod μ) (ν.prod μ) :=
-    (MeasurePreserving.id ν).skew_product hT (.of_forall hT_map)
-  obtain ⟨h_int, h_integral⟩ := h_preserving.fubini hf
-  refine ⟨h_int.integral_prod_right, ?_⟩
-  calc ∫ g : Z, ∫ k : W, f (k, T k g) ∂ν ∂μ = ∫ k : W, ∫ g : Z, f (k, T k g) ∂μ ∂ν :=
-        integral_integral_swap h_int.swap
-    _ = ∫ p : W × Z, f p ∂(ν.prod μ) := h_integral
-    _ = ∫ k : W, ∫ g : Z, f (k, g) ∂μ ∂ν := integral_prod f hf
+    ∫ g : Z, ∫ k : W, f (k, T k g) ∂ν ∂μ = ∫ k : W, ∫ g : Z, f (k, g) ∂μ ∂ν :=
+  ⟨MeasureTheory.integrable_integral_skew_product (.id ν) (.of_forall hT_map) hf hT,
+    MeasureTheory.integral_integral_skew_product (.id ν) (.of_forall hT_map) hf hT⟩
 
 /-- Let `μ`, `ν` be s-finite, `T` jointly measurable with each `T k` preserving `μ`, and `f`
 integrable for `ν × μ`. Then `∫∫ f (k, T k g) dν(k) dμ(g) = ∫∫ f (k, g) dμ(g) dν(k)`. -/

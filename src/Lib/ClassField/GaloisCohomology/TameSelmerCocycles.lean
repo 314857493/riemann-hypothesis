@@ -133,31 +133,33 @@ for `ρ` with values in `B ^ n` that obey the relations `L`. -/
 noncomputable def localCocycles : Submodule O (decompGroup Gal(Ω/E) A → n → B) :=
   (selmerModule ρ .univ L B).map (funLeft O (n → B) (decompGroup Gal(Ω/E) A).subtype)
 
+section
+variable (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
+include hc
+
 /-- The affine action `u ↦ c g + ρ g • u` of `Gal(Ω/E)` on `B ^ n` given by a cocycle `c` for the
 matrix representation `ρ`. -/
-noncomputable def affineAction (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h) :
-    Gal(Ω/E) →* Equiv.Perm (n → B) :=
+noncomputable def affineAction : Gal(Ω/E) →* Equiv.Perm (n → B) :=
   MonoidHom.mk' (fun g ↦ Equiv.addLeft (c g) * toPerm (ρ.toHomUnits g))
     (by simp [Equiv.ext_iff, Units.smul_def, hc, mul_smul, add_assoc])
 
 /-- The affine action of a cocycle `c` sends `u` to `c g + ρ g • u`. -/
-lemma affineAction_apply (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h) (g : Gal(Ω/E))
-    (u : n → B) : affineAction hc g u = c g + ρ g • u := rfl
+lemma affineAction_apply (g : Gal(Ω/E)) (u : n → B) : affineAction hc g u = c g + ρ g • u := rfl
 
 /-- If the cocycle is constant near the identity and the linear action is trivial on `S`
 there, the affine action is also trivial on `S` near the identity. -/
-lemma affineAction_eq_one_near (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
-    (hc_near : ∀ᶠ g : Gal(Ω/E) in nhds 1, c g = c 1) {S : Set Gal(Ω/E)}
-    (h_open : ∀ᶠ g : Gal(Ω/E) in nhds 1, g ∈ S → ρ g = 1) :
+lemma affineAction_eq_one_near (hc_near : ∀ᶠ g : Gal(Ω/E) in nhds 1, c g = c 1)
+    {S : Set Gal(Ω/E)} (h_open : ∀ᶠ g : Gal(Ω/E) in nhds 1, g ∈ S → ρ g = 1) :
     ∀ᶠ g : Gal(Ω/E) in nhds 1, g ∈ S → affineAction hc g = 1 := by
   have h_one : c 1 = 0 := by simpa using hc 1 1
   filter_upwards [hc_near, h_open] with g hcg hρg hg
   exact Equiv.ext fun u ↦ by simp [affineAction_apply, hcg, h_one, hρg hg]
 
-lemma cocycle_apply_inv (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h) (g : Gal(Ω/E)) :
-    c g⁻¹ = -(ρ g⁻¹ • c g) := by
+lemma cocycle_apply_inv (g : Gal(Ω/E)) : c g⁻¹ = -(ρ g⁻¹ • c g) := by
   have h_one : c 1 = 0 := by simpa using hc 1 1
   rw [eq_neg_iff_add_eq_zero, ← hc, inv_mul_cancel, h_one]
+
+end
 
 /-- A cocycle that vanishes at the tame generator vanishes on inertia. In detail: let `A` be a place
 of `Ω` over `P` and let `c` be a locally constant cocycle for the representation `ρ` with values in
@@ -194,6 +196,18 @@ lemma eq_zero_on_decompGroup {A' : ClosurePlace} {v : FinPlace E} (hA' : IsPlace
   -- The zeros of `c` form an open subgroup containing inertia and `φ`.
   hA'.decompGroup_le hφ (U := cocycleKer ρ hc) (hc_lc {0}) h_zero hφ_zero g.property
 
+/-- If a cocycle `c` for `ρ` vanishes on the inertia group of `A'`, then every inertial element `γ`
+fixes the value `c φ` at any `q`-Frobenius element `φ` (`IsFrob A' q φ`). -/
+private lemma smul_apply_frob_eq_of_eq_zero_on_inertia {A' : ClosurePlace} {q : ℕ}
+    (hc : ∀ g h : Gal(Ω/E), c (g * h) = c g + ρ g • c h)
+    (h_zero : ∀ g ∈ inertiaGroup Gal(Ω/E) A', c g = 0) {φ : Gal(Ω/E)} (hφ : IsFrob A' q φ)
+    (γ : inertiaGroup Gal(Ω/E) A') :
+    ρ γ • c φ = c φ := by
+  -- `γ φ = φ (φ⁻¹ γ φ)` with `γ` and `φ⁻¹ γ φ` in inertia, so `ρ γ` fixes `c φ`.
+  have h_conj_mem : φ⁻¹ * (γ * φ) ∈ inertiaGroup Gal(Ω/E) A' :=
+    .inv_mul_mem_inertiaGroup (by simpa) (γ.property.mul_iff.2 hφ : IsFrob A' (1 * q) (γ * φ))
+  simpa [hc γ, h_zero _ h_conj_mem, h_zero γ γ.property] using hc φ (φ⁻¹ * (γ * φ))
+
 /-- An upper bound on length, of the kind given by the local Euler characteristic formula and local
 duality. Let `A` be a place of `Ω` over `P`, let `ℓ ^ M` kill `B`, let `ρ` be trivial on inertia at
 `A` near `1` and on the `m`-th powers of inertia, and let `m * ℓ ^ M` be prime to `A`. For inertial
@@ -219,15 +233,11 @@ lemma length_localCocycles_le (hB : ∀ b : B, ℓ ^ M • b = 0) (hA : IsPlaceO
     obtain ⟨h_cocycle, -, -, h_locConst⟩ := mem_selmerModule_iff.1 hy
     exact cocycle_eq_zero_on_inertia_of_tameGenerator hB hA h_cocycle h_exp h_open ⟨g, hg⟩ h_prime
       h_locConst h_tame
-  -- `γ φ = φ (φ⁻¹ γ φ)` with `γ` and `φ⁻¹ γ φ` in inertia, so `ρ γ` fixes `y φ`.
   have h_fixed : ∀ x ∈ Z₀, evalFrob x ∈ ker ((ρ γ - 1) • 1 : End O (n → B)) := by
     rintro _ ⟨⟨y, hy, rfl⟩, h_tame : y hA.tameGenerator = 0⟩
     obtain ⟨h_cocycle, -, -, -⟩ := mem_selmerModule_iff.1 hy
-    have h_conj_mem : φ⁻¹ * (γ * φ) ∈ inertiaGroup Gal(Ω/E) A :=
-      .inv_mul_mem_inertiaGroup (by simpa) (γ.property.mul_iff.2 hφ : IsFrob A (1 * P.q) (γ * φ))
-    have h_fix : ρ γ • y φ = y φ := by
-      simpa [h_cocycle γ, h_unram hy h_tame _ h_conj_mem, h_unram hy h_tame γ γ.property]
-        using h_cocycle φ (φ⁻¹ * (γ * φ))
+    have h_fix : ρ γ • y φ = y φ :=
+      smul_apply_frob_eq_of_eq_zero_on_inertia h_cocycle (h_unram hy h_tame) hφ γ
     simpa [evalFrob, sub_smul, sub_eq_zero] using h_fix
   have h_inj : ∀ x ∈ Z₀, evalFrob x = 0 → x = 0 := by
     rintro _ ⟨⟨y, hy, rfl⟩, h_tame : y hA.tameGenerator = 0⟩ (hφ_zero : y φ = 0)

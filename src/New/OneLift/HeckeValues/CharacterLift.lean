@@ -142,8 +142,6 @@ structure LValueData extends LevelPlaces E where
 
 namespace LValueData
 
-section Definitions
-
 variable (X : LValueData E n)
 
 /-- The descent datum (`New.DescentPair`) attached to `X`: the source `W` is the standard definite
@@ -264,14 +262,12 @@ abbrev chosenLevel : Subgroup (Gf E Unit) := levelOf (n := Unit) X.chosenPlace �
 constant function `1`. -/
 def trivialLift : X.descentPair.FormV := stdClassSum X.chosenLevel X.kernelForm
 
-end Definitions
-
 /-- Let `X` be data for a lift from `U(1)`. The theta kernel `X.kernelForm` is a function from the
 finite adelic points `g` of `U(1)` to algebraic forms on the definite space of rank `card n`. It is
 invariant under rational points on the left and, on the right, under `X.chosenLevel`, the integral
 points that reduce to `1` at the places `X.chosenPlace`, one of the two finite families of places
 in `X`. -/
-lemma kernelForm_invariant (X : LValueData E n) :
+lemma kernelForm_invariant :
     stdRatPoints.FixesLeft X.kernelForm ∧ X.chosenLevel ≤ rightStabilizer X.kernelForm := by
   constructor
   · -- Left invariance is the equivariance of the theta kernel; `U(1)` acts trivially on the weight.
@@ -300,7 +296,7 @@ lemma kernelForm_invariant (X : LValueData E n) :
 the double cosets of the rational points and `X.chosenLevel`, the group of integral points that
 reduce to `1` at the chosen places. It is also the weighted sum of the translated kernel
 `g ↦ X.kernelForm (g * z)` over the same double cosets. -/
-lemma trivialLift_eq_stdClassSum_translate (X : LValueData E n) (z : Gf E Unit) :
+lemma trivialLift_eq_stdClassSum_translate (z : Gf E Unit) :
     X.trivialLift = stdClassSum X.chosenLevel fun g : Gf E Unit ↦ X.kernelForm (g * z) := by
   -- The group is commutative, so conjugation by `z` fixes the level, and translation by `z` only
   -- permutes the classes.
@@ -321,7 +317,7 @@ each infinite place `τ`. The polynomial `toPoly (fun _ ↦ n) _ η`, with rows 
 place, is `∑ i, (G η) i • b i`, for the Gram matrix `G` and the basis `b` of products of minors. It
 is obtained from the Fock polynomial `X.descentPair.fockPoly η` by renaming the variable at the
 place `τ`, row `a` and the one column `u` to the variable with row index `⟨τ, a⟩` and column `0`. -/
-lemma toPoly_eq_rename_fockPoly (X : LValueData E n)
+lemma toPoly_eq_rename_fockPoly
     (η : WeylIndex n (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) → ℂ) :
     toPoly (fun _ : NumberField.InfinitePlace E ↦ n)
         (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) η =
@@ -346,7 +342,7 @@ omit [WeilData E] in
 /-- The Fock polynomial of a coordinate vector `η` for the weight `κ` of `X.descentPair` is the
 matrix coefficient `z ↦ (ηᵀ G) S_κ(z) 1` (`New.schurCoeffPoly`) of the Schur matrix `S_κ`, where
 `G = weylGramOver` is the Gram matrix of the weight. -/
-lemma fockPoly_eq_schurCoeffPoly (X : LValueData E n)
+lemma fockPoly_eq_schurCoeffPoly
     (η : WeylIndex n (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) → ℂ) :
     X.descentPair.fockPoly η = schurCoeffPoly (η ᵥ* weylGramOver) 1 := by
   -- Compare values at `z`. By `toPoly_eq_rename_fockPoly` the left side is the value of
@@ -383,7 +379,7 @@ places, tensored with the finite datum `blockDatum`: the function `residueBlockD
 residues at the places of `X`, and the vacuum at the other finite places. The theta value of its
 image under `ω((x, g), (y, h))` is the bilinear pairing, by the Gram matrix, of `η` with the vector
 `X.kernelForm g h` moved by `y⁻¹`. The value does not depend on the real point `x` of `U(1)`. -/
-lemma theta_pairThetaKernel_omega_fockDatum (X : LValueData E n) (x : GInf E X.descentPair.signs)
+lemma theta_pairThetaKernel_omega_fockDatum (x : GInf E X.descentPair.signs)
     (η : WeylIndex n (mixedWeight n X.descentPair.colsPlus X.descentPair.colsMinus) → ℂ)
     (y : GInf E (1 : n → ℤˣ)) (g : Gf E Unit) (h : Gf E n) :
     Space.θ (X.descentPair.W.hom (stdSpace E n))
@@ -415,7 +411,7 @@ places of the twist. The function `Ψ` reduces a matrix at each of these places 
 and applies `residueBlockDatum`: this is `0` unless the reductions at the chosen places are the
 basis vector `incl ()`, and then the product, over the places of the twist, of the tame characters
 at the entry in the row `incl ()`. -/
-lemma kernelForm_of_rowLength_eq_zero (X : LValueData E n) (g : Gf E Unit) (h : Gf E n)
+lemma kernelForm_of_rowLength_eq_zero (g : Gf E Unit) (h : Gf E n)
     (h_rowLength : X.rowLength = 0) (i : WeylIndex n X.descentPair.columnCount) :
     X.kernelForm g h i = modKernel (stdSpace E Unit) (stdSpace E n) 1
       X.descentPair.charV (X.levelModulus 2) (fun Y : Matrix n Unit (X.levelModulus 2).ResidueRing ↦
@@ -442,8 +438,7 @@ lemma kernelForm_of_rowLength_eq_zero (X : LValueData E n) (g : Gf E Unit) (h : 
 
 /-- The form `X.kernelForm g` is the kernel `New.DescentPair.vectorKernelForm` of the pair
 `X.descentPair` at the point `(x, g)` of `U(1)`, for every real component `x`. -/
-lemma kernelForm_eq_vectorKernelForm (X : LValueData E n) (x : GInf E X.descentPair.signs)
-    (g : Gf E Unit) :
+lemma kernelForm_eq_vectorKernelForm (x : GInf E X.descentPair.signs) (g : Gf E Unit) :
     X.kernelForm g = X.descentPair.vectorKernelForm (x, g) := by
   refine Subtype.ext (Subtype.ext (funext fun h ↦ ext_gramForm_left fun ζ ↦ ?_))
   change gramForm ζ (X.kernelForm g h) = gramForm ζ (X.descentPair.vectorKernel (x, g) h)
@@ -454,7 +449,7 @@ lemma kernelForm_eq_vectorKernelForm (X : LValueData E n) (x : GInf E X.descentP
 
 /-- The descent `New.DescentPair.normalizedDescent` of a form `y` on `V`, at the point `(x, g)` of
 `U(1)`, is the inner product of the kernel `X.kernelForm g` with `y`. -/
-lemma normalizedDescent_eq_inner_kernelForm (X : LValueData E n) (x : GInf E X.descentPair.signs)
+lemma normalizedDescent_eq_inner_kernelForm (x : GInf E X.descentPair.signs)
     (y : X.descentPair.FormV) (g : Gf E Unit) :
     X.descentPair.normalizedDescent y (x, g) = inner ℂ (X.kernelForm g) y := by
   rw [X.kernelForm_eq_vectorKernelForm x, normalizedDescent_eq_inner_vectorKernelForm]
@@ -462,7 +457,7 @@ lemma normalizedDescent_eq_inner_kernelForm (X : LValueData E n) (x : GInf E X.d
 /-- For a form `y` on `V` and a finite point `z` of `U(1)`, the inner product of the lift
 `X.trivialLift` with `y` is the class sum over `U(1)`, at the principal level at the chosen places,
 of `g ↦ θ y (g z)`, where `θ` is the descent `New.DescentPair.normalizedDescent`. -/
-lemma inner_trivialLift (X : LValueData E n) (z : Gf E Unit) (y : X.descentPair.FormV) :
+lemma inner_trivialLift (z : Gf E Unit) (y : X.descentPair.FormV) :
     inner ℂ X.trivialLift y =
       stdClassSum X.chosenLevel fun g : Gf E Unit ↦
         X.descentPair.normalizedDescent y (1, g * z) := by
@@ -475,7 +470,7 @@ lemma inner_trivialLift (X : LValueData E n) (z : Gf E Unit) (y : X.descentPair.
 omit [DecidableEq n] [WeilData E] in
 /-- The hook number (the Fock pairing of the highest weight polynomial with itself) of the weight
 `κ` of `X.descentPair`, in rank `card n` at every place, is the product of the `(rowLength τ)!`. -/
-lemma hookNumber_eq_prod_factorial (X : LValueData E n) :
+lemma hookNumber_eq_prod_factorial :
     hookNumber X.descentPair.columnCount (rankAt fun _ ↦ n) =
       ∏ τ : NumberField.InfinitePlace E, (X.rowLength τ).factorial := by
   -- The weight has one row at each place, of length `rowLength`.
@@ -492,7 +487,7 @@ series `jetSeries _ c f` is the Taylor series `F` of the theta function of `f` i
 multiplied by `c`, and `schurJet κ F` is the matrix of the `P(∂) F` at `0`, for `P` the entries of
 the Schur matrix of the weight `κ`. For `f = ω(g, h) blockDatum` its row sums are
 `c ^ ∑ τ, X.rowLength τ` times the coordinates of `X.kernelForm g h`, the row sums at `c = 1`. -/
-lemma schurJet_jetSeries_eq_kernelForm (X : LValueData E n) (c : ℂ) (g : Gf E Unit) (h : Gf E n)
+lemma schurJet_jetSeries_eq_kernelForm (c : ℂ) (g : Gf E Unit) (h : Gf E n)
     (i : WeylIndex n X.descentPair.columnCount) :
     (schurJet X.descentPair.columnCount (jetSeries ((stdSpace E Unit).hom (stdSpace E n)) c
         (pairWeil (stdSpace E Unit) (stdSpace E n) X.descentPair.charW X.descentPair.charV
@@ -807,6 +802,43 @@ lemma LValueData.map_pairWeilFinite_blockDatum {P : Parameters} {s : ℕ} {n : T
     (multiplierRatio σ (G.onHom (s := (1 : Unit → ℤˣ)) (s' := 1) (1, 1, h)).snd * l) *
       X.map_pairChar_mul_multiplierRatio (σ := σ) hm Y hY_char g h z
 
+/-- Conjugating `X.kernelForm g h i` (scaled by `P.jetScale s ^ D`, where `D = ∑ τ, X.rowLength τ`)
+by `σ` under a jet conjugation `L` turns it into the Schur jet of `L` applied to
+`pairWeilFinite ... (g, h) X.descentPair.blockDatum`, evaluated at the permuted index `i'`. -/
+private lemma LValueData.map_kernelForm_eq_schurJet {P : Parameters} {s : ℕ} {n : Type}
+    [Fintype n] [DecidableEq n] {σ : Gal(ℂ/K P)} {t : ℂ} {b : 𝔸f (P.E s)}
+    {L : 𝒮 (stdLineHom (P.E s) n) →ₛₗ[(σ : ℂ →+* ℂ)] 𝒮 (stdLineHom (P.E s) n)}
+    (hL : IsJetConjugation (stdLineHom (P.E s) n) σ t b L)
+    (X : LValueData (P.E s) n) {e : Equiv.Perm (InfinitePlace (P.E s))} (he : placePerm s σ = e)
+    (g : Gf (P.E s) Unit) (h : Gf (P.E s) n) {D : ℕ}
+    (hD : D = ∑ τ : InfinitePlace (P.E s), X.rowLength τ)
+    (i : WeylIndex n X.descentPair.columnCount)
+    (i' : WeylIndex n (X.descentPair.columnCount ∘ e.symm))
+    (hi' : i' = fun τ : InfinitePlace (P.E s) ↦ i (e.symm τ)) :
+    σ (P.jetScale s) ^ D * σ (X.kernelForm g h i) =
+      (schurJet (X.descentPair.columnCount ∘ e.symm)
+        (jetSeries (stdLineHom (P.E s) n) t
+          (L (pairWeilFinite (stdSpace (P.E s) Unit) (stdSpace (P.E s) n)
+            X.descentPair.charW X.descentPair.charV (g, h) X.descentPair.blockDatum))) *ᵥ 1)
+        i' := by
+  subst hD hi'
+  obtain ⟨-, -, hL_jet⟩ := hL
+  rw [he] at hL_jet
+  let V : Space (P.E s) (n × Unit) (homSigns 1 1) := stdLineHom (P.E s) n
+  let f : V.finitePart := pairWeilFinite (stdSpace (P.E s) Unit) (stdSpace (P.E s) n)
+    X.descentPair.charW X.descentPair.charV (g, h) X.descentPair.blockDatum
+  calc σ (P.jetScale s) ^ (∑ τ : InfinitePlace (P.E s), X.rowLength τ) * σ (X.kernelForm g h i)
+    _ = σ ((schurJet X.descentPair.columnCount (jetSeries V (P.jetScale s) f) *ᵥ 1) i) := by
+      rw [← map_pow, ← map_mul, ← X.schurJet_jetSeries_eq_kernelForm]
+      rfl
+    _ = (schurJet X.descentPair.columnCount
+          ((jetSeries V (P.jetScale s) f).map (σ : ℂ →+* ℂ)) *ᵥ 1) i := by
+      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight]
+    _ = (schurJet (X.descentPair.columnCount ∘ e.symm) (jetSeries V t (L f)) *ᵥ 1)
+          fun τ ↦ i (e.symm τ) := by
+      rw [hL_jet f f.prop, schurJet_rename_perm X.isLiftWeight.1 e, submatrix_mulVec_equiv]
+      rfl
+
 /-- Conjugates of the lift. The parameters `P` and the natural number `s` give the CM field `P.E s`
 over the imaginary quadratic field `K P`, the positive number `P.bigOmega s` and the scale
 `P.jetScale s` at which Taylor series of theta functions are taken. Fix places `S` of `P.E s` with
@@ -864,11 +896,10 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
   obtain ⟨t, b, L, hL⟩ := exists_isJetConjugation (stdLineHom (P.E s) n) σ
   obtain ⟨l, hl : l ≠ 0, z, -, hL_schrodinger⟩ :=
     hL.exists_map_schrodingerOp S.isConjDisjoint_places
-  obtain ⟨ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹, hL_scale, hL_jet⟩ := hL
   refine ⟨t, l, detFin 1 (scalarFin Unit z⁻¹), ?_, hl, ?_⟩
-  · rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
+  · have ht_sq : ‖t‖ ^ 2 = (P.bigOmega s)⁻¹ := hL.1
+    rw [← Real.sqrt_sq (norm_nonneg t), ht_sq, Real.sqrt_inv]
   rintro X e μ ψ m hμ_weight hψ_unramified rfl Y hm he hμ h i
-  rw [he] at hL_jet
   set D : ℕ := ∑ τ : InfinitePlace (P.E s), X.rowLength τ
   set c : ℂ := t ^ D * (l * Y.descentPair.charV.val (detFin 1 (scalarFin Unit z⁻¹))) *
     multiplierRatio σ (G.onHom (s := X.descentPair.signs) (s' := 1) (1, 1, h)).snd
@@ -885,26 +916,16 @@ lemma LValueData.map_trivialLift {P : Parameters} {s : ℕ} (n : Type) [Fintype 
       map_mul, map_pow, map_classSum, mul_classSum, mul_classSum]
     exact congrArg (stdClassSum X.chosenLevel) (funext h_term)
   intro g
-  -- The jets of `f = ω(g, h) blockDatum` are the kernel of `X`; its image under `L` is a multiple
-  -- of the datum of `Y` at `(g z⁻¹, h)`.
-  let V : Space (P.E s) (n × Unit) (homSigns 1 1) := stdLineHom (P.E s) n
-  let f : V.finitePart := pairWeilFinite (stdSpace (P.E s) Unit) (stdSpace (P.E s) n)
-    X.descentPair.charW X.descentPair.charV (g, h) X.descentPair.blockDatum
-  calc σ (P.jetScale s) ^ D * σ (X.kernelForm g h i)
-    _ = σ ((schurJet X.descentPair.columnCount (jetSeries V (P.jetScale s) f) *ᵥ 1) i) := by
-      rw [← map_pow, ← map_mul, ← X.schurJet_jetSeries_eq_kernelForm]
-      rfl
-    _ = (schurJet X.descentPair.columnCount
-          ((jetSeries V (P.jetScale s) f).map (σ : ℂ →+* ℂ)) *ᵥ 1) i := by
-      simp [mulVec, dotProduct, ← map_schurJet X.isLiftWeight]
-    _ = (schurJet Y.descentPair.columnCount (jetSeries V t (L f)) *ᵥ 1) i' := by
-      rw [hL_jet f f.prop, schurJet_rename_perm X.isLiftWeight.1 e, submatrix_mulVec_equiv]
-      rfl
-    _ = c * Y.kernelForm (g * scalarFin Unit z⁻¹) h i' := by
-      rw [X.map_pairWeilFinite_blockDatum hL_scale h_no_twist hL_schrodinger hm Y rfl hμ g h]
-      simp only [map_smul, smul_mulVec, Pi.smul_apply, smul_eq_mul]
-      rw [Y.schurJet_jetSeries_eq_kernelForm, Equiv.sum_comp e.symm X.rowLength]
-      ring
+  -- The jets of `ω(g, h) blockDatum` are the kernel of `X`; its image under `L` is a multiple of
+  -- the datum of `Y` at `(g z⁻¹, h)`.
+  rw [X.map_kernelForm_eq_schurJet hL he g h rfl i i' rfl]
+  obtain ⟨-, hL_scale, -⟩ := hL
+  rw [X.map_pairWeilFinite_blockDatum hL_scale h_no_twist hL_schrodinger hm Y rfl hμ g h]
+  simp only [map_smul, smul_mulVec, Pi.smul_apply, smul_eq_mul]
+  rw [show (schurJet (X.descentPair.columnCount ∘ e.symm) _ *ᵥ 1) i' =
+      t ^ (∑ τ, Y.rowLength τ) * Y.kernelForm (g * scalarFin Unit z⁻¹) h i' from
+    Y.schurJet_jetSeries_eq_kernelForm .., Equiv.sum_comp e.symm X.rowLength]
+  ring
 
 end CharacterLiftGalois
 

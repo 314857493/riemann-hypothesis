@@ -119,6 +119,22 @@ lemma exists_mul_dualPointN_mem_integralAbove (c : Gf D.E (D.X 0)) :
     (D.diagPoint 0 D.nonInducedPlaces)⁻¹ using 2
   simp [mul_assoc]
 
+/-- If a Weyl-module vector `v` has coordinate `w` equal to `N ^ (∑ τ, tableauWeight w τ (.inr ()))`
+times `y w`, then its gauge at `D.diagPoint 0 D.nonInducedPlaces` equals `‖fun w ↦ ιₚ (y w)‖`. -/
+private lemma weylGauge_diagPoint_eq_norm_of_eval_eq
+    {v y : WeylIndex (D.X 0) D.columnCount → ℂ}
+    (hy : ∀ w, v w = (D.N ^ ∑ τ : D.Φ, tableauWeight w τ (.inr ()) : ℂ) * y w) :
+    weylGauge D.columnCount (D.lastEntry 0) (D.diagPoint 0 D.nonInducedPlaces) v =
+      ‖fun w ↦ ιₚ (y w)‖ := by
+  classical
+  have h_value : ιₚ ∘ v =
+      schur D.columnCount (fun _ ↦ diagonal (1 ⊕ᵥ D.N)) *ᵥ fun w ↦ ιₚ (y w) := by
+    ext w
+    simp [hy w, schur_diagonal, prod_pow_eq_pow_sum, mulVec_diagonal]
+  -- `(D.diagPoint 0 D.nonInducedPlaces)⁻¹` acts at each `τ` by the inverse of `diag (1, …, 1, N)`.
+  simp [weylGauge, h_value, weylRep, lastEntry, map_adeleExtension_diagPoint,
+    star_inducedPlace_mem_nonInducedPlaces, -coe_units_inv]
+
 /-- If `φ ∈ D.SourceForm` has values at adapted double-coset representatives
 `stdEmbFin (γ c.out) * c.out` whose coordinate at `w` is `N ^ (∑ τ, tableauWeight w τ (.inr ()))`
 times an integral scalar `y (c, w)`, then `φ` has gauge at most `1` at `D.diagPointN 0`. -/
@@ -145,10 +161,6 @@ private lemma gaugeLe_diagPointN_of_eval_eq
       obtain ⟨a, -, ha⟩ := D.atPlaces_conj_mem_mirabolic k
       exact mem_integralAbove_of_inclGL_eq ha
     simpa [r, mul_assoc] using mul_mem (h_diagPoint c.out) hk
-  have h_value : ιₚ ∘ φ.val (r c) =
-      schur D.columnCount (fun _ ↦ diagonal (1 ⊕ᵥ D.N)) *ᵥ fun w ↦ ιₚ (y (c, w)) := by
-    ext w
-    simp [r, hy c w, schur_diagonal, prod_pow_eq_pow_sum, mulVec_diagonal]
   have h_class : φ.val (stdEmbFin δ * c.out * k) =
       (stdSpace D.E (D.X 0)).weightRep D.columnCount (D.lastEntry 0) δ (φ.val c.out) := by
     simpa using levelSpace_smoothFormRep_apply hφ δ c.out k
@@ -161,9 +173,9 @@ private lemma gaugeLe_diagPointN_of_eval_eq
     _ = weylGauge D.columnCount (D.lastEntry 0) d⁻¹ (φ.val (r c)) := by
       rw [← weylGauge_mul_of_mem_integralAbove d⁻¹ h_point, inv_mul_cancel_left d]
     _ = ‖fun w ↦ ιₚ (y (c, w))‖ := by
-      -- `d` acts at each `τ` by the inverse of `diag (1, …, 1, N)`.
-      simp [weylGauge, h_value, weylRep, lastEntry, d, map_adeleExtension_diagPoint,
-        star_inducedPlace_mem_nonInducedPlaces, -coe_units_inv]
+      rw [show d⁻¹ = D.diagPoint 0 D.nonInducedPlaces from inv_inv _]
+      exact weylGauge_diagPoint_eq_norm_of_eval_eq D (y := fun w ↦ (y (c, w) : ℂ)) fun w ↦ by
+        simpa [r] using hy c w
     _ ≤ 1 := (pi_norm_le_iff_of_nonempty _).2 fun w ↦ (y (c, w)).prop
 
 /-- Let `𝒜^L` and `𝒜^∨` be the modules of source forms `φ` integral at `δ_0 = D.diagPointN 0` and at

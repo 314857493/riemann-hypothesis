@@ -546,6 +546,29 @@ lemma New.IsExponent.eq_zero_of_apply_permGL_swap_eq_zero (hl : IsExponent ρ (t
       grind
     simpa [h_root, hq, hq_lt.not_ge] using hθ_anti hmj
 
+/-- An exponent `l` with character `torusChar θ` where every `θ i` is trivial on units of `𝒪[F]`
+is invariant under the Iwahori subgroup `blockParahoric (min N)`. -/
+private lemma New.IsExponent.apply_blockParahoric_eq (hl : IsExponent ρ (torusChar θ) l)
+    (hθ_unit : ∀ y : Fˣ, v y.val = 1 → ∀ i : Fin N, (θ i y).val = 1)
+    {k : GL (Fin N) F} (hk : k ∈ blockParahoric (min N)) (z : ρ) :
+    l (ρ k z) = l z := by
+  -- An Iwahori element is a diagonal matrix of units times a pro-`p` Iwahori element, and `θ` is
+  -- trivial on units.
+  have hk_int : k ∈ intGL (Fin N) 𝒪[F] := (mem_blockParahoric.mp hk).left
+  have h_val_diag (i : Fin N) : v (k i i) = 1 := by
+    grind [exists_v_entry_eq_one_of_mem_intGL hk_int i, inv_mem hk, one_pos]
+  have h_diag_ne (i : Fin N) : k i i ≠ 0 := fun h_zero ↦ by simpa [h_zero] using h_val_diag i
+  let d (i : Fin N) : Fˣ := (Units.mk0 (k i i) (h_diag_ne i))⁻¹
+  have h_dk_mem : diagGL d * k ∈ proIwahori := by
+    simp_all [d, mem_intGL_iff_det, mem_proIwahori_iff_blockParahoric, mem_blockParahoric]
+  -- `θ` is trivial on the unit entries of `d`, so `diagGL d` does not change the values of `l`
+  have h_char_d : (torusChar θ d : ℂ) = 1 := by
+    simp [d, torusChar, monoidHomMulEquiv, hθ_unit, h_val_diag, normAbsChar]
+  calc l (ρ k z) = l (ρ (diagGL d) (ρ k z)) := by
+        rw [hl.apply_diagGL_unit (by simp [d, h_val_diag]), h_char_d, one_mul]
+    _ = l (ρ (diagGL d * k) z) := by rw [map_mul, mul_apply_eq_comp]
+    _ = l z := hl.apply_proIwahori _ h_dk_mem z
+
 /-- Let `l` be an exponent of the smooth representation `ρ` with character `torusChar θ`. That is,
 `l` is `proIwahori`-invariant and `l (ρ t x) = ∏ i, θ i (t i) |t i| ^ (N - 1 - i) · l x` for
 `proIwahori`-fixed `x` and dominant diagonal `t`. Assume all `θ i` are trivial on the units of `𝒪`
@@ -562,24 +585,9 @@ lemma New.IsExponent.eq_zero_of_eq_zero_on_spherical {x : ρ} (hϖ : v ϖ.val = 
     (hθ_anti : Antitone fun i : Fin N ↦ ‖(θ i ϖ).val‖)
     (h_sph : ∀ y ∈ levelSpace ρ.ρ (intGL (Fin N) 𝒪[F]), l y = 0) :
     l x = 0 := by
-  -- `l` is invariant under the Iwahori group `blockParahoric (min N)`: an element of it is a
-  -- diagonal matrix of units times a pro-`p` Iwahori element, and `θ` is trivial on units.
   have h_invariant (k : GL (Fin N) F) (hk : k ∈ blockParahoric (min N)) (z : ρ) :
-      l (ρ k z) = l z := by
-    have hk_int : k ∈ intGL (Fin N) 𝒪[F] := (mem_blockParahoric.mp hk).left
-    have h_val_diag (i : Fin N) : v (k i i) = 1 := by
-      grind [exists_v_entry_eq_one_of_mem_intGL hk_int i, inv_mem hk, one_pos]
-    have h_diag_ne (i : Fin N) : k i i ≠ 0 := fun h_zero ↦ by simpa [h_zero] using h_val_diag i
-    let d (i : Fin N) : Fˣ := (Units.mk0 (k i i) (h_diag_ne i))⁻¹
-    have h_dk_mem : diagGL d * k ∈ proIwahori := by
-      simp_all [d, mem_intGL_iff_det, mem_proIwahori_iff_blockParahoric, mem_blockParahoric]
-    -- `θ` is trivial on the unit entries of `d`, so `diagGL d` does not change the values of `l`
-    have h_char_d : (torusChar θ d : ℂ) = 1 := by
-      simp [d, torusChar, monoidHomMulEquiv, hθ_unit, h_val_diag, normAbsChar]
-    calc l (ρ k z) = l (ρ (diagGL d) (ρ k z)) := by
-          rw [hl.apply_diagGL_unit (by simp [d, h_val_diag]), h_char_d, one_mul]
-      _ = l (ρ (diagGL d * k) z) := by rw [map_mul, mul_apply_eq_comp]
-      _ = l z := hl.apply_proIwahori _ h_dk_mem z
+      l (ρ k z) = l z :=
+    hl.apply_blockParahoric_eq hθ_unit hk z
   -- By induction on `m`, `l` vanishes on the averages over each parahoric `blockParahoric (min m)`.
   have h_mean_eq_zero (m : Fin (N + 1)) (y : ρ) :
       l (compactMean ρ.ρ (blockParahoric (min m)) y) = 0 := by

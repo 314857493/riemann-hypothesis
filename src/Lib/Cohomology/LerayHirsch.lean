@@ -307,6 +307,30 @@ private lemma injective_pullbackAlong_sigma {D : Type 1} [Category D] {ι : Type
       pullbackAlong (freeAb.map (sigma.ι Y c)) x' m := DFunLike.congr_fun (congrFun h_eq c) m
   simpa [pullbackAlong_eq_map] using h_eq_m
 
+/-- For a finite index type `I` and a family of representable functors `Y c = reprBy (X c)`,
+restricting a finitely supported family of total cohomology classes on `freeAb (sigma Y)` to each
+summand `Y c` is bijective. -/
+private lemma bijective_mapRange_pullbackAlong_sigma {D : Type 1} [Category D] {I : Type*}
+    [Finite I] {ι : Type 1} (X : ι → D) (K : AbFunctor D) :
+    let Y (c : ι) : D ⥤ Type 1 := reprBy (X c)
+    Bijective fun (x : I →₀ TotalH (freeAb (sigma Y)) K) (c : ι) ↦
+      x.mapRange _ (pullbackAlong (freeAb.map (sigma.ι Y c))).map_zero := by
+  classical
+  intro Y
+  refine ⟨fun x x' h_eq ↦ Finsupp.ext fun i ↦ ?_, fun w ↦ ?_⟩
+  · exact injective_pullbackAlong_sigma Y K
+      (funext fun c ↦ DFunLike.congr_fun (congrFun h_eq c) i)
+  -- representable functors have cohomology in degree 0 only, so glue the degree 0 parts;
+  -- `I` is finite, so the glued family has finite support
+  have h_glue (i : I) : ∃ y : H (freeAb (sigma Y)) K 0,
+      (fun c ↦ H.map K (freeAb.map (sigma.ι Y c)) 0 y) = fun c ↦ w c i 0 :=
+    (sigma_bijective Y K 0).surjective fun c ↦ w c i 0
+  choose y hy using h_glue
+  refine ⟨equivFunOnFinite.symm fun i ↦ of _ 0 (y i), ?_⟩
+  ext c i (_ | m)
+  · simpa [pullbackAlong_eq_map] using congrFun (hy i) c
+  · subsingleton
+
 /-- Let θ be a finite family of classes in Ext(G∘φ, F), for a functor φ. If the Leray–Hirsch map
 `New.Variety.lerayHirsch` is bijective at ℤ[h_c], the free abelian functor on h_c = Hom(c, −), for
 every object c of the target of φ, it is bijective at every S. Here `S`, `G` are functors `A ⥤ Ab`,
@@ -325,20 +349,7 @@ lemma isLerayHirschBasis_of_reprBy [Finite I] {φ : C ⥤ A}
   let Y (c : ι) : A ⥤ Type 1 := reprBy (X c)
   let restr (x : I →₀ TotalH (freeAb (sigma Y)) G) (c : ι) : I →₀ TotalH (freeAb (Y c)) G :=
     x.mapRange _ (pullbackAlong (freeAb.map (sigma.ι Y c))).map_zero
-  have h_restr : Bijective restr := by
-    refine ⟨fun x x' h_eq ↦ Finsupp.ext fun i ↦ ?_, fun w ↦ ?_⟩
-    · exact injective_pullbackAlong_sigma Y G
-        (funext fun c ↦ DFunLike.congr_fun (congrFun h_eq c) i)
-    -- representable functors have cohomology in degree 0 only, so glue the degree 0 parts;
-    -- `I` is finite, so the glued family has finite support
-    have h_glue (i : I) : ∃ y : H (freeAb (sigma Y)) G 0,
-        (fun c ↦ H.map G (freeAb.map (sigma.ι Y c)) 0 y) = fun c ↦ w c i 0 :=
-      (sigma_bijective Y G 0).surjective fun c ↦ w c i 0
-    choose y hy using h_glue
-    refine ⟨equivFunOnFinite.symm fun i ↦ of _ 0 (y i), ?_⟩
-    ext c i (_ | m)
-    · simpa [restr, pullbackAlong_eq_map] using congrFun (hy i) c
-    · subsingleton
+  have h_restr : Bijective restr := bijective_mapRange_pullbackAlong_sigma X G
   -- `lerayHirsch θ` commutes with restriction
   have h_comm (x : I →₀ TotalH (freeAb (sigma Y)) G) (c : ι) : lerayHirsch θ _ (restr x c) =
       pullbackAlong (freeAb.map (sigma.ι (fun c ↦ φ ⋙ Y c) c)) (lerayHirsch θ _ x) :=

@@ -115,17 +115,36 @@ lemma New.Selmer.exists_crysCocycles_pow_smul_eq_coboundary {Y L : GalLattice R 
   exact coboundary_mem ψ
 
 /-- Composing a crystalline cocycle of a potentially crystalline lattice `Y` with an `R`-linear
-map into the discrete quotient `d → QuotSpan (ℓ ^ m : R)` yields a continuous map. -/
+map into `d → QuotSpan (ℓ ^ m : R)` yields a continuous map. -/
 private lemma New.Selmer.continuous_comp_quotSpan_of_mem_crysCocycles [TopologicalSpace Γ]
     [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {Y : GalLattice R Γ}
     (hY : IsPotentiallyCrystalline Y.ρ) {d : Type} {m : ℕ}
-    [TopologicalSpace (QuotSpan (ℓ ^ m : R))] [DiscreteTopology (QuotSpan (ℓ ^ m : R))]
+    [TopologicalSpace (QuotSpan (ℓ ^ m : R))]
     (t : Y →ₗ[R] d → QuotSpan (ℓ ^ m : R)) {a : Γ → Y} (ha : a ∈ crysCocycles Y.ρ) :
     Continuous (t ∘ a) :=
   continuous_comp h_emb hY t.toAddMonoidHom (fun y ↦ nsmul_pi_quot_eq_zero dvd_rfl (t y)) ha
 
 variable {d : Type} [Fintype d] [DecidableEq d] {F : Filter Γ} {K : Γ → Polynomial R → Prop}
   {U : (R →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
+
+/-- If `matrixLattice σ` is potentially crystalline and `QuotSpan (ℓ ^ m : R)` has the discrete
+topology, then the matrix action of `Γ` on `d → QuotSpan (ℓ ^ m : R)` is continuous. -/
+private lemma New.Selmer.continuous_actionRep_quotSpan [TopologicalSpace Γ]
+    [IsTopologicalGroup Γ] (h_emb : IsOpenEmbedding 𝒥.toGp) {σ : Γ →* Matrix d d R}
+    (hσ : IsPotentiallyCrystalline (matrixLattice σ).ρ) {m : ℕ}
+    [TopologicalSpace (QuotSpan (ℓ ^ m : R))] [DiscreteTopology (QuotSpan (ℓ ^ m : R))] :
+    Continuous fun p : Γ × (d → QuotSpan (ℓ ^ m : R)) ↦
+      actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ p.1 p.2 := by
+  let τ : (d → R) →ₗ[R] d → QuotSpan (ℓ ^ m : R) := (mkQ (R ∙ (ℓ : R) ^ m)).compLeft d
+  suffices ∀ x : matrixLattice σ, Continuous fun g : Γ ↦ σ g • τ x by
+    simpa [mk_surjective.comp_left.forall, continuous_prod_of_discrete_right]
+  intro x
+  -- `g ↦ g • τ x` is a coboundary plus a constant.
+  have h_cob : Continuous (τ ∘ fun g : Γ ↦ (matrixLattice σ).ρ g x - x) :=
+    continuous_comp_quotSpan_of_mem_crysCocycles h_emb hσ τ (coboundary_mem x)
+  exact (h_cob.add_const (τ x)).congr fun g ↦ by
+    rw [Function.comp_apply, map_sub, sub_add_cancel]
+    exact compLeft_mkQ_matrixLattice_rho g x
 
 /-- A map `s : Γ → L / ℓ ^ m` coming from a crystalline cocycle of a lattice in `InClass F K U`
 (`ComesFromClass`) is a continuous cocycle whose cup products with `cupOrthogonal (InClass F K U)`
@@ -197,18 +216,10 @@ lemma New.Selmer.relLength_le_of_comesFromClass [TopologicalSpace Γ] [IsTopolog
   have : DiscreteTopology (QuotSpan (ℓ ^ m : R)) := discreteTopology_bot _
   -- The reduction `τ` modulo `ℓ ^ m` is onto, has the kernel `ℓ ^ m L` and is equivariant.
   let τ : (d → R) →ₗ[R] d → QuotSpan (ℓ ^ m : R) := (mkQ (R ∙ (ℓ : R) ^ m)).compLeft d
-  -- `L / ℓ ^ m` is a discrete `Γ`-module: `g ↦ g • τ x` is a coboundary plus a constant.
+  -- `L / ℓ ^ m` is a discrete `Γ`-module.
   have h_cont : Continuous fun p : Γ × (d → QuotSpan (ℓ ^ m : R)) ↦
-      actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ p.1 p.2 := by
-    suffices ∀ x : L, Continuous fun g : Γ ↦ σ g • τ x by
-      simpa [mk_surjective.comp_left.forall, continuous_prod_of_discrete_right]
-    intro x
-    have h_cob : Continuous (τ ∘ fun g : Γ ↦ L.ρ g x - x) :=
-      continuous_comp_quotSpan_of_mem_crysCocycles h_emb hL.isPotentiallyCrystalline τ
-        (coboundary_mem x)
-    exact (h_cob.add_const (τ x)).congr fun g ↦ by
-      rw [Function.comp_apply, map_sub, sub_add_cancel]
-      exact compLeft_mkQ_matrixLattice_rho g x
+      actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ p.1 p.2 :=
+    continuous_actionRep_quotSpan h_emb hL.isPotentiallyCrystalline
   let V : DiscreteModule ℤ_[ℓ] Γ := .of (actionRep ℤ_[ℓ] (d → QuotSpan (ℓ ^ m : R)) σ) h_cont
   let A : Submodule R (Γ → d → QuotSpan (ℓ ^ m : R)) := (crysCocycles L.ρ).map (τ.compLeft Γ)
   let H : Submodule R (Γ → L.tateDual) := cupOrthogonal (InClass F K U) L.tateDual

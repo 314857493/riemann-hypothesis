@@ -1,8 +1,8 @@
 module
 
 import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
+import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basis
-import TauCeti.RingTheory.Ideal.Quotient.Coprime
 public import Lib.PadicComparison.Completion
 public import Lib.PadicComparison.ToricTower
 
@@ -52,7 +52,7 @@ noncomputable section
 
 section DividedPowerEnvelope
 
-open CategoryTheory CommAlgCat Ideal Quotient Nat Function Algebra TensorProduct Perfection
+open CategoryTheory CommAlgCat Ideal Quotient Nat Function Algebra TensorProduct
   WittVector IsScalarTower nonZeroDivisors AlgHom DFunLike
 
 namespace New.Variety
@@ -70,65 +70,34 @@ def frobModPd [Fact ¬IsUnit (p : S)] : S ⧸ pdIdeal S →+* ModP S p :=
   Ideal.Quotient.lift (pdIdeal S) ((frobenius _ p).comp (mk _)) fun _ hx ↦
     (eq_zero_iff_dvd ..).2 ((dvd_factorial Fin.pos' le_rfl).natCast.trans (hx p))
 
-/-- Frobenius from the divided-power quotient to the mod-`p` quotient, followed by reduction
-back to the divided-power quotient, is the `p`-th power map. -/
-private lemma factor_frobModPd [Fact ¬IsUnit (p : S)]
-    (h : span {(p : S)} ≤ pdIdeal S) : ∀ y : S ⧸ pdIdeal S, factor h (frobModPd y) = y ^ p :=
-  Quot.ind fun _ ↦ rfl
+/-- The `p`-th power of an element of the divided power ideal vanishes modulo `p`. -/
+private lemma pow_mem_span_of_mem_pdIdeal {x : S} (hx : x ∈ pdIdeal S) :
+    x ^ p ∈ span {(p : S)} :=
+  TauCeti.pow_mem_span_natCast_of_mem_factorialDvdPowIdeal
+    (TauCeti.mem_factorialDvdPowIdeal.mpr hx) hp.out.ne_zero
 
 /-- In a `p`-torsion-free, `p`-complete ring `S`, `p` has divided powers: `n !` divides `p ^ n`. -/
-lemma IsCompleteTorsionFree.p_mem_pdIdeal (h : IsCompleteTorsionFree S) : ↑p ∈ pdIdeal S := by
-  -- Write `n! = p ^ v * m` with `m` prime to `p`. Then `m` is a unit, since `p` lies in the
-  -- Jacobson radical of the `p`-complete ring `S`, and `v ≤ n`.
-  have h_local : IsLocalHom (Ideal.Quotient.mk (span {(p : S)})) :=
-    isLocalHom_of_le_jacobson h.complete.le_jacobson
-  intro n
-  have h_unit : IsUnit ((ordCompl[p] n ! : ℕ) : S) :=
-    h_local.map_nonunit _ (Quotient.isUnit_mk_span_singleton_iff.mpr
-      (coprime_ordCompl hp.out n.factorial_ne_zero).cast)
-  change (n ! : S) ∣ (p : S) ^ n
-  rw [← ordProj_mul_ordCompl_eq_self n ! p, Nat.cast_mul, Nat.cast_pow, h_unit.mul_right_dvd]
-  exact pow_dvd_pow _ (by simpa only [factorization_def _ hp.out] using
-    multiplicity_factorial_le p n)
+lemma IsCompleteTorsionFree.p_mem_pdIdeal (h : IsCompleteTorsionFree S) : ↑p ∈ pdIdeal S :=
+  TauCeti.mem_factorialDvdPowIdeal.mp <| TauCeti.natCast_mem_factorialDvdPowIdeal
+    (h.complete.le_jacobson _ (mem_span_singleton_self _))
 
 /-- If `S` is `p`-torsion-free and `p`-complete, the quotient map `S → S ⧸ pdIdeal S` is a local
 homomorphism: an element whose class is a unit is a unit. -/
 lemma IsCompleteTorsionFree.isLocalHom_pdQuotientMk (h : IsCompleteTorsionFree S) :
-    IsLocalHom (pdQuotientMk S) := by
-  -- If `x ∈ pdIdeal S` then `p ∣ p ! ∣ x ^ p`, so `x ^ p` lies in the Jacobson radical, which is a
-  -- radical ideal.
-  refine isLocalHom_of_le_jacobson fun x hx ↦ ?_
-  rw [← Ideal.jacobson_bot]
-  refine isRadical_jacobson _ ⟨p, ?_⟩
-  rw [Ideal.jacobson_bot]
-  refine h.complete.le_jacobson _ ?_
-  grw [mem_span_singleton, ← hx p, ← dvd_factorial Fin.pos' le_rfl]
+    IsLocalHom (pdQuotientMk S) :=
+  isLocalHom_of_le_jacobson fun _ hx ↦
+    TauCeti.factorialDvdPowIdeal_le_jacobson hp.out.ne_zero
+      (h.complete.le_jacobson _ (mem_span_singleton_self _))
+      (TauCeti.mem_factorialDvdPowIdeal.mpr hx)
 
 /-- Let `S` be `p`-torsion-free and `p`-complete, and `M` a commutative monoid on which `x ↦ x ^ p`
 is bijective. Composition with the quotient map `S → S ⧸ pdIdeal S` is a bijection from `M →* S`
 to `M →* S ⧸ pdIdeal S`. -/
 lemma IsCompleteTorsionFree.monoidHom_lift_bijective (h : IsCompleteTorsionFree S) :
     Bijective ((pdQuotientMk S).toMonoidHom.comp : (M →* S) → (M →* S ⧸ pdIdeal S)) := by
-  -- Reduction factors as `S → S / p → S / pdIdeal S`; both steps are bijective on maps from `M`.
-  have h_complete : IsAdicComplete (span {(p : S)}) S := h.complete
-  nontriviality S using bijective_iff_existsUnique, ExistsUnique, ext_iff
-  -- `S → S / p`: maps from `M` lift uniquely to the perfections, which agree for `S` and `S / p`.
-  let modP : (M →* Perfection S p) ≃ (M →* S ⧸ span {(p : S)}) :=
-    (quotientMulEquiv p (span {(p : S)})).monoidHomCongrRightEquiv.trans
-      (liftMonoidHom p M (S ⧸ span {(p : S)})).toEquiv.symm
-  -- `S / p → S / pdIdeal S`: the inverse sends `x` to `m ↦ frobModPd (x (m ^ (1 / p)))`.
-  have h_span_le : span {(p : S)} ≤ pdIdeal S := by simpa using h.p_mem_pdIdeal
-  let red : S ⧸ span {(p : S)} →+* S ⧸ pdIdeal S := factor h_span_le
-  -- On representatives both composites are `x ↦ x ^ p`.
-  have h_left : ∀ y : S ⧸ span {(p : S)}, frobModPd (red y) = y ^ p := Quot.ind fun _ ↦ rfl
-  have h_root_pow {N : Type} [Monoid N] (x : M →* N) (m : M) :
-      x ((powMulEquiv M p).symm m) ^ p = x m := by simp [← map_pow x]
-  let modDp : (M →* S ⧸ span {(p : S)}) ≃ (M →* S ⧸ pdIdeal S) :=
-    { toFun := red.toMonoidHom.comp
-      invFun x := frobModPd.toMonoidHom.comp (x.comp (powMulEquiv M p).symm)
-      left_inv x := MonoidHom.ext fun m ↦ (h_left _).trans (h_root_pow x m)
-      right_inv x := MonoidHom.ext fun m ↦ (factor_frobModPd h_span_le _).trans (h_root_pow x m) }
-  exact ((liftMonoidHom p M S).symm.bijective.of_comp_iff _).mp (modP.trans modDp).bijective
+  have : IsAdicComplete (span {(p : S)}) S := h.complete
+  exact IsAdicComplete.bijective_mk_comp_monoidHom (I := span {(p : S)}) h.p_mem_pdIdeal
+    ((span_singleton_le_iff_mem _).mpr h.p_mem_pdIdeal) fun _ ↦ pow_mem_span_of_mem_pdIdeal
 
 /-- Let `S` be `p`-torsion-free and `p`-complete, and `b` a perfect ring with `p = 0`. Each ring
 map `f : b → S ⧸ pdIdeal S` has a unique lift `g : W(b) → S`: the class of `g x` modulo
@@ -137,7 +106,6 @@ lemma IsCompleteTorsionFree.existsUnique_witt_lift (h : IsCompleteTorsionFree S)
     [CommRing b] [PerfectRing b p] (hp_zero : (p : b) = 0) (f : b →+* S ⧸ pdIdeal S) :
     ∃! g : WittVector p b →+* S, ∀ x : WittVector p b, pdQuotientMk S (g x) = f (x.coeff 0) := by
   have h_complete : IsAdicComplete (span {(p : S)}) S := h.complete
-  have h_span_le : span {(p : S)} ≤ pdIdeal S := by simpa using h.p_mem_pdIdeal
   by_cases! h_sub : Subsingleton S
   · -- Over the zero ring the constant map is the only ring map.
     use .mk' 1 ?_
@@ -145,27 +113,10 @@ lemma IsCompleteTorsionFree.existsUnique_witt_lift (h : IsCompleteTorsionFree S)
     · simp [nontriviality]
   have h_nontrivial : Nontrivial b := (frobModPd.comp f).domain_nontrivial
   have h_charP : CharP b p := (CharP.charP_iff_prime_eq_zero hp.out).mpr hp_zero
-  -- `frobModPd ∘ f : b → S / p` lifts to the tilt of `S`. Undo the Frobenius in `frobModPd` by a
-  -- `p`-th root, pass to Witt vectors and apply Fontaine's `θ`.
-  let toTilt : b →+* PreTilt S p :=
-    (pthRoot (ModP S p) p).comp (lift p b (ModP S p) (frobModPd.comp f))
-  refine existsUnique_of_exists_of_unique
-    ⟨(fontaineTheta S p).comp (WittVector.map toTilt), fun x ↦ ?_⟩ fun g g' hg hg' ↦ ?_
-  · let red : S ⧸ span {(p : S)} →+* S ⧸ pdIdeal S := factor h_span_le
-    -- Modulo `p`, `θ` reads the zeroth coefficient, here `frobModPd (f r)` for the `p`-th root `r`
-    -- of `x₀`; and `f r ^ p = f x₀`.
-    let r : b := (frobeniusEquiv b p).symm (x.coeff 0)
-    calc pdQuotientMk S ((fontaineTheta S p).comp (WittVector.map toTilt) x)
-        = red (PreTilt.coeff 0 ((WittVector.map toTilt x).coeff 0)) :=
-          congrArg red (mk_fontaineTheta (WittVector.map toTilt x))
-      _ = red (frobModPd (f r)) := rfl
-      _ = f r ^ p := factor_frobModPd h_span_le (f r)
-      _ = f (x.coeff 0) := by simp [r, ← f.map_pow]
-  · -- Two lifts agree on Teichmüller representatives, which determine a ring map on Witt vectors
-    -- since `S` is `p`-adically separated.
-    have h_teich : g.toMonoidHom.comp (teichmuller p) = g'.toMonoidHom.comp (teichmuller p) :=
-      h.monoidHom_lift_bijective.injective (by ext; simp [hg, hg'])
-    exact WittVector.ringHom_ext_teichmuller fun x ↦ DFunLike.congr_fun h_teich x
+  have h_span : span {(p : S)} ≤ pdIdeal S := (span_singleton_le_iff_mem _).mpr h.p_mem_pdIdeal
+  simpa only [RingHom.ext_iff, RingHom.comp_apply, constantCoeff_apply, pdQuotientMk] using
+    TauCeti.WittVector.existsUnique_mk_comp_eq_comp_constantCoeff h_span
+      (fun _ ↦ pow_mem_span_of_mem_pdIdeal) f
 
 omit [ThePrime p] in
 /-- If a map κ: C → W of S-algebras is bijective modulo every power of p and the S-algebra X is
@@ -221,6 +172,11 @@ variable (S) (J : Set T)
 x in J and n ≥ 0. -/
 def preEnvelope : Subalgebra T (T ⊗[ℤ] ℚ) := adjoin T {(x ^ n) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹ | (x ∈ J) (n : ℕ)}
 
+/-- The rational pre-envelope is the subalgebra generated by the same divided powers. -/
+private lemma preEnvelope_eq_rationalPDPreEnvelope :
+    preEnvelope J = TauCeti.rationalPDPreEnvelope T J :=
+  (TauCeti.rationalPDPreEnvelope_def T J).symm
+
 /-- The divided power envelope of T along J: the p-adic completion of `New.Variety.preEnvelope`, as
 a p-torsion-free p-complete S-algebra. -/
 abbrev Envelope : CrysTest S where
@@ -237,52 +193,31 @@ canonical map from T to the envelope of J. -/
 lemma Envelope.existsUnique_lift {B : CrysTest S} (h : T →ₐ[S] B.obj)
     (hJ : ∀ x ∈ J, h x ∈ pdIdeal B.obj) :
     ∃! g : Envelope S J ⟶ B, g.hom.hom.comp (toAlgHom S T (Envelope S J).obj) = h := by
-  let algebra_T_B : Algebra T B.obj := h.toRingHom.toAlgebra
-  -- In `B ⊗ ℚ` the generators `x ^ n / n!` of `preEnvelope J` land in `B`, as `n! ∣ h x ^ n`.
-  have h_range : preEnvelope J ≤ .comap (rTensor ℚ (ofId T B.obj)) includeLeft.range := by
-    refine adjoin_le fun y ⟨x, hx, n, hy⟩ ↦ (hJ x hx n).imp fun c hc ↦ ?_
-    -- `h x ^ n ⊗ (n!)⁻¹ = (n! • c) ⊗ (n!)⁻¹ = c ⊗ (n! • (n!)⁻¹) = c ⊗ 1`
-    have h_tmul : (n ! • c) ⊗ₜ[ℤ] (n ! : ℚ)⁻¹ = c ⊗ₜ[ℤ] (n ! • (n ! : ℚ)⁻¹) := smul_tmul n ! c _
-    have h_alg : algebraMap T B.obj x = h x := rfl
-    simpa [← hy, ← hc, factorial_ne_zero, h_alg] using h_tmul.symm
-  -- `B` is torsion-free, so it is isomorphic to its image in `B ⊗ ℚ`; as `preEnvelope J` maps
-  -- into that image, we get a map `F : preEnvelope J → B`.
-  let e_B : B.obj ≃ₐ[T] (includeLeft : B.obj →ₐ[T] B.obj ⊗[ℤ] ℚ).range :=
-    AlgEquiv.ofInjective _ (includeLeft_injective Int.cast_injective)
-  let F_range : preEnvelope J →ₐ[T] (includeLeft : B.obj →ₐ[T] B.obj ⊗[ℤ] ℚ).range :=
-    ((rTensor ℚ (ofId T B.obj)).comp (preEnvelope J).val).codRestrict _ fun x ↦ h_range x.property
-  let F : preEnvelope J →ₐ[T] B.obj := e_B.symm.toAlgHom.comp F_range
-  -- `F` extends uniquely to the completion, since `B` is `p`-complete: `hG` says that `G` extends
-  -- `F`, and `h_uniq` that every extension is `G`.
-  obtain ⟨G, hG, h_uniq⟩ :=
-    (isCompletionBijective_completion.comp_bijective (ofHom _) B.property.complete).existsUnique
-      (ofHom (F.restrictScalars S))
+  -- First extend to the rational divided power pre-envelope, then to its p-adic completion.
+  obtain ⟨F, hF, hF_unique⟩ : ∃! F : preEnvelope J →ₐ[S] B.obj,
+      F.comp (toAlgHom S T (preEnvelope J)) = h := by
+    rw [preEnvelope_eq_rationalPDPreEnvelope]
+    exact h.existsUnique_lift_rationalPDPreEnvelope fun x hx ↦
+      TauCeti.mem_factorialDvdPowIdeal.mpr (hJ x hx)
+  let κ := ofHom (toAlgHom S (preEnvelope J) (Envelope S J).obj)
+  obtain ⟨G, hG, hG_unique⟩ :=
+    (isCompletionBijective_completion.comp_bijective κ B.property.complete).existsUnique (ofHom F)
   refine ⟨⟨G⟩, AlgHom.ext fun t ↦ ?_, ?_⟩
-  · -- `G` restricts to `F`, which is a `T`-algebra map
-    have hG_apply : ∀ y : preEnvelope J,
-        G (algebraMap (preEnvelope J) (Envelope S J).obj y) = F y := ConcreteCategory.congr_hom hG
-    exact (hG_apply (algebraMap T (preEnvelope J) t)).trans (F.commutes t)
-  · -- Uniqueness: `G'` restricts to `F` as well, since a nonzero integer multiple of any element
-    -- of `preEnvelope J` comes from `T` and `B` is torsion-free.
+  · exact (ConcreteCategory.congr_hom hG (algebraMap T (preEnvelope J) t)).trans
+      (DFunLike.congr_fun hF t)
+  · -- Any other lift agrees on the pre-envelope, hence on its completion.
     rintro ⟨G'⟩ hG'
-    refine congrArg _ (h_uniq G' (hom_ext (AlgHom.ext fun x ↦ ?_)))
-    obtain ⟨⟨t, n⟩, hx⟩ := IsLocalizedModule.surj ℤ⁰ (toAlgHom ℤ T (T ⊗[ℤ] ℚ)).toLinearMap x.val
-    have hx' : (n : ℤ) • x = ofId T _ t := Subtype.ext hx
-    refine zsmul_right_injective (coe_ne_zero n) ?_
-    have hG'_t : G' (algebraMap T (Envelope S J).obj t) = h t := DFunLike.congr_fun hG' t
-    simp only [← AlgHom.map_smul_of_tower, hx']
-    -- `using!` unfolds the algebra maps of the envelope.
-    simpa using! hG'_t
+    exact congrArg _ (hG_unique G' (hom_ext (hF_unique (κ ≫ G').hom hG')))
 
 /-- For a subset J of the S-algebra T and x in J, the image of x in the envelope E of T along J
 lies in the ideal 𝔡(E) = `New.Variety.pdIdeal` E: n! divides its n-th power for every n. -/
 lemma Envelope.algebraMap_mem_pdIdeal (hx : x ∈ J) :
     algebraMap T (Envelope S J) x ∈ pdIdeal (Envelope S J) := by
-  -- Already in `preEnvelope J` the factorial `n!` divides `x ^ n`: the quotient is a generator.
-  refine pdIdeal_le_comap (algebraMap (preEnvelope J) _) fun n ↦ ?_
-  refine ⟨⟨(x ^ n) ⊗ₜ (n ! : ℚ)⁻¹, subset_adjoin ⟨x, hx, n, rfl⟩⟩, ?_⟩
-  ext
-  simp [natCast_def', factorial_ne_zero]
+  apply pdIdeal_le_comap (algebraMap (preEnvelope J) _)
+  change algebraMap T (preEnvelope J) x ∈ pdIdeal (preEnvelope J)
+  rw [preEnvelope_eq_rationalPDPreEnvelope]
+  exact TauCeti.mem_factorialDvdPowIdeal.mp
+    (TauCeti.rationalPDPreEnvelope.algebraMap_mem_factorialDvdPowIdeal hx)
 
 end New.Variety
 
@@ -310,17 +245,11 @@ lemma exists_preEnvelope_basis (z : T) (b : Basis (I × ℕ) B T) (u : I → T) 
       (∀ (a : I) (n : ℕ), c (a, n) = u a * y n) ∧
       -- (b) the `y n` are the divided powers of `z`
       ∀ n : ℕ, z ^ n = n ! * y n := by
-  have : NoZeroSMulDivisors ℤ B :=
-    ⟨fun {n x} h ↦ or_iff_not_imp_left.mpr fun hn ↦ zsmul_right_injective hn (by simpa using h)⟩
-  let e : TauCeti.rationalPDPreEnvelope T {z} ≃ₐ[T] preEnvelope {z} :=
-    Subalgebra.equivOfEq _ _ (TauCeti.rationalPDPreEnvelope_def T {z})
-  refine ⟨fun n ↦ e (TauCeti.rationalPDPreEnvelope.dpowGen (Set.mem_singleton z) n),
-    (TauCeti.rationalPDPreEnvelope.basisOfShift b u z hb hz).map
-      (e.restrictScalars B).toLinearEquiv,
-    fun a n ↦ ?_, fun n ↦ ?_⟩
-  · simp [TauCeti.rationalPDPreEnvelope.basisOfShift_apply, map_mul, e.commutes]
-  · simpa [map_mul, map_pow, map_natCast, e.commutes] using
-      congrArg e (TauCeti.rationalPDPreEnvelope.factorial_mul_dpowGen (Set.mem_singleton z) n).symm
+  rw [preEnvelope_eq_rationalPDPreEnvelope]
+  exact ⟨fun n ↦ TauCeti.rationalPDPreEnvelope.dpowGen (Set.mem_singleton z) n,
+    TauCeti.rationalPDPreEnvelope.basisOfShift b u z hb hz,
+    TauCeti.rationalPDPreEnvelope.basisOfShift_apply b u z hb hz,
+    fun n ↦ (TauCeti.rationalPDPreEnvelope.factorial_mul_dpowGen (Set.mem_singleton z) n).symm⟩
 
 /-- If the B-algebra E is p-torsion-free and p-adically complete, then 1 − p • W is bijective for
 every B-linear endomorphism W of E. -/
@@ -399,6 +328,75 @@ private lemma exists_algHom_dividedPower_succ_eq (E : CrysTest A) [Algebra B E] 
     map_natCast, map_neg] at hk ⊢
   linear_combination hk
 
+/-- For a prime `p`, a commutative ring `A`, `p`-torsion-free, `p`-complete `A`-algebras `B` and
+`E` with `E` a `B`-algebra, and a `B`-algebra `T` with `B`-basis `b` indexed by `I × ℕ` (with
+`0 : I`), if `j : T → E` is `B`-linear and bijective on `p`-adic completions with
+`j (b (a, n)) = u a * y n`, `u 0 = 1`, `(t - v) ^ n = n ! * y n` (`t ∈ B`, `v ∈ E`), and `q ∈ A`,
+`η, c : I → A` satisfy `q = p * η a * c a` for `a ≠ 0`, then `y 0 = 1`, restricting a `B`-linear
+endomorphism of `E` to `j (b (a, n))` is a bijection `End B E → (I × ℕ → E)`, and there exist a
+`B`-linear left inverse `κ : E → B` of `Algebra.linearMap B E` and `B`-linear endomorphisms `S`,
+`G` of `E`. Specifically, `S` sends `j (b (0, n))` to `-y (n + 1)` and scales `j (b (a, n))`
+(`a ≠ 0`) by `p * c a • v`, and `Algebra.linearMap B E ∘ (q • t • κ) - q • v • 1 = S ∘ G`. -/
+private lemma exists_shift_pd_line_factor (E : CrysTest A) [Algebra B E] [IsScalarTower A B E]
+    [Zero I] {b : Basis (I × ℕ) B T} {j : T →ₗ[B] E} (hj : IsCompletionBijective p j) {u : I → E}
+    {y : ℕ → E} {v : E.obj} {t : B.obj} {q : A} {η c : I → A}
+    (hb : ∀ (a : I) (n : ℕ), j (b (a, n)) = u a * y n)
+    (hy : ∀ n : ℕ, (algebraMap B E t - v) ^ n = n ! * y n) (hu_zero : u 0 = 1)
+    (hη : ∀ a : I, a ≠ 0 → q = p * η a * c a) :
+    y 0 = 1 ∧
+      Bijective (fun (f : End B E) (k : I × ℕ) ↦ f (j (b k))) ∧
+      ∃ (κ : E →ₗ[B] B) (S G : End B E), κ ∘ₗ Algebra.linearMap B E = .id ∧
+        (∀ n : ℕ, S (j (b (0, n))) = -y n.succ) ∧
+        (∀ (a : I) (n : ℕ), a ≠ 0 → S (j (b (a, n))) = p * c a • v * j (b (a, n))) ∧
+        Algebra.linearMap B E ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
+  classical
+  -- the completeness instances that `hj.linearMap_comp_bijective` needs below
+  have hE_complete : IsAdicComplete (Ideal.span {(p : B)}) E :=
+    isAdicComplete_over_base E.property.complete
+  have hB_complete : IsAdicComplete (Ideal.span {(p : B)}) B := B.property.complete
+  have hy_zero : y 0 = 1 := by simpa using (hy 0).symm
+  -- Linear maps from `T` to a complete module extend uniquely along `j`. `F g` is the endomorphism
+  -- of `E` with the values `g` on the basis; `κ` is the coefficient of `u 0 * y 0 = 1`.
+  have h_bij : Bijective (fun (f : End B E) (k : I × ℕ) ↦ f (j (b k))) :=
+    (b.constr B).symm.bijective.comp hj.linearMap_comp_bijective
+  choose F hF using h_bij.surjective
+  replace hF (g : I × ℕ → E) (k : I × ℕ) : F g (j (b k)) = g k := congrFun (hF g) k
+  obtain ⟨κ, hκ⟩ : ∃ κ : E →ₗ[B] B, ∀ x, κ (j x) = b.repr x (0, 0) := by
+    simpa [LinearMap.ext_iff] using hj.linearMap_comp_bijective.surjective (b.coord (0, 0))
+  let m : B →ₗ[B] E := Algebra.linearMap B E
+  -- `S` sends `y n` to `-y (n + 1)` and multiplies `u a * y n` by `(q / η a) * v` for `a ≠ 0`.
+  let S : End B E := F fun (a, n) ↦ if a = 0 then -y n.succ else p * c a • v * j (b (a, n))
+  -- `G` is read off from the identity `hG` below.
+  let G : End B E := F fun (a, n) ↦
+    if a = 0 then
+      -q • j ((n + 1 : B) • b (a, n) - match n with
+        | 0 => 0
+        | k + 1 => t • b (a, k))
+    else -η a • j (b (a, n))
+  have hκ_comp : κ ∘ₗ m = .id := by
+    simpa [hb, hu_zero, hy_zero, m, LinearMap.ext_ring_iff] using hκ (b (0, 0))
+  have hS_zero (n : ℕ) : S (j (b (0, n))) = -y n.succ := by simp [S, hF]
+  have hS_ne (a : I) (n : ℕ) (ha : a ≠ 0) : S (j (b (a, n))) = p * c a • v * j (b (a, n)) := by
+    simp [S, hF, ha]
+  -- Checked on the basis: for `a = 0` this rests on `v * y n = t * y n - (n + 1) * y (n + 1)`,
+  -- which `hy` gives after multiplying by `n !`; for `n = 0` the term `t` is supplied by `m`
+  -- instead of `S`.
+  have hG : m ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
+    refine h_bij.injective (funext fun (a, n) ↦ nsmul_right_injective n.factorial_ne_zero ?_)
+    have hy_succ : (algebraMap B E t - v) ^ (n + 1) = (n + 1) * n ! * y (n + 1) := by
+      simpa [factorial] using hy n.succ
+    -- for `a = 0` the identity uses `hy` and `hy_succ`; for `a ≠ 0` it is a ring identity
+    rcases n with _ | n <;> simp +zetaDelta [hF, hκ, apply_ite (F _)] <;> split_ifs with ha
+    · simp [smul_def', ha, hb, hu_zero, hy_zero]
+      grind
+    · simp [smul_def', hη a, ha, hb, hy_zero]
+      ring
+    · simp [smul_def', ha, hb, hu_zero]
+      grind
+    · simp [smul_def', hη a, ha, hb]
+      ring
+  exact ⟨hy_zero, h_bij, κ, S, G, hκ_comp, hS_zero, hS_ne, hG⟩
+
 /-- Let `E` have the topological `B`-basis `u a * y n` (via `j`), where `y n = (t - v) ^ n / n !`
 and `u 0 = 1`. Let `p ^ 3 ∣ q`, and let `γ` scale `v` by `q + 1` and each `u a` (`a ≠ 0`) by
 `η + 1` with `p η ∣ q`. Then there are a left inverse `κ` of the structure map `m : B → E` and
@@ -418,66 +416,27 @@ private lemma exists_shift_pd_line (E : CrysTest A) [Algebra B E] [IsScalarTower
   -- For `a ≠ 0`: `γ (u a) = (η a + 1) * u a` and `q = p * η a * c a`.
   choose! η hγu c hη using hγu
   obtain ⟨d, hd⟩ := hq_dvd
-  -- the completeness instances that `hj.linearMap_comp_bijective` needs below
-  have hE_complete : IsAdicComplete (Ideal.span {(p : B)}) E :=
-    isAdicComplete_over_base E.property.complete
-  have hB_complete : IsAdicComplete (Ideal.span {(p : B)}) B := B.property.complete
-  have hy_zero : y 0 = 1 := by simpa using (hy 0).symm
-  -- Linear maps from `T` to a complete module extend uniquely along `j`. `F g` is the endomorphism
-  -- of `E` with the values `g` on the basis; `κ` is the coefficient of `u 0 * y 0 = 1`.
-  have h_extend (g : I × ℕ → E) : ∃ f : E →ₗ[B] E, ∀ x, f (j x) = b.constr B g x := by
-    simpa [LinearMap.ext_iff] using hj.linearMap_comp_bijective.surjective (b.constr B g)
-  choose F hF using h_extend
-  obtain ⟨κ, hκ⟩ : ∃ κ : E →ₗ[B] B, ∀ x, κ (j x) = b.repr x (0, 0) := by
-    simpa [LinearMap.ext_iff] using hj.linearMap_comp_bijective.surjective (b.coord (0, 0))
-  let m : B →ₗ[B] E := Algebra.linearMap B E
-  -- `S` sends `y n` to `-y (n + 1)` and multiplies `u a * y n` by `(q / η a) * v` for `a ≠ 0`.
-  let S : End B E := F fun (a, n) ↦ if a = 0 then -y n.succ else p * c a • v * j (b (a, n))
-  -- `W` and `G` are read off from the identities `hS` and `hG` below.
-  let W : End B E := -F fun (a, n) ↦
-    if a = 0 then w n
-    else
-      c a • γ (u a) * (y n - γ v * match n with
-        | 0 => 0
-        | k + 1 => y k + p • w k)
-  let G : End B E := F fun (a, n) ↦
-    if a = 0 then
-      -q • j ((n + 1 : B) • b (a, n) - match n with
-        | 0 => 0
-        | k + 1 => t • b (a, k))
-    else -η a • j (b (a, n))
-  have hκ_comp : κ ∘ₗ m = .id := by
-    simpa [hb, hu_zero, hy_zero, m, LinearMap.ext_ring_iff] using hκ (b (0, 0))
-  -- Both identities below are checked on the basis. The first uses `hw`, and
-  -- `q = p * η a * c a` for `a ≠ 0`.
+  obtain ⟨hy_zero, h_bij, κ, S, G, hκ_comp, hS_zero, hS_ne, hG⟩ :=
+    exists_shift_pd_line_factor B E hj hb hy hu_zero hη
+  -- `W` is read off from the identity `hS` below, extending its basis values along `j`.
+  obtain ⟨W, hW⟩ := h_bij.surjective fun (a, n) ↦
+    -(if a = 0 then w n
+      else
+        c a • γ (u a) * (y n - γ v * match n with
+          | 0 => 0
+          | k + 1 => y k + p • w k))
+  -- Checked on the basis using `hw`, and `q = p * η a * c a` for `a ≠ 0`.
   have hS : γ.toLinearMap ∘ₗ S - S = q • v • (1 - (p : B) • W) := by
-    refine hj.linearMap_comp_bijective.injective (b.ext fun (a, n) ↦ ?_)
+    refine h_bij.injective (funext fun (a, n) ↦ ?_)
     -- four cases, `n = 0` or not and `a = 0` or not, each an identity in the ring `E`
-    rcases n with _ | n <;> simp +zetaDelta [hF] <;> split_ifs with ha
-    · simp [smul_def', hw, hd, hy_zero, ha, hb, hu_zero]
+    rcases n with _ | n <;> by_cases ha : a = 0 <;> simp [ha, congrFun hW, hS_zero, hS_ne]
+    · simp [smul_def', hw, hd, hy_zero, hb, hu_zero]
       ring
     · simp [smul_def', hη a, hb, hy_zero, hγv, ha, hγu]
       ring
-    · simp [smul_def', hw, hd, ha, hb, hu_zero]
+    · simp [smul_def', hw, hd, hb, hu_zero]
       ring
     · simp [smul_def', hη a, hb, hγv, ha, hγu, hw]
-      ring
-  -- For `a = 0` the second rests on `v * y n = t * y n - (n + 1) * y (n + 1)`, which `hy` gives
-  -- after multiplying by `n !`; for `n = 0` the term `t` is supplied by `m` instead of `S`.
-  have hG : m ∘ₗ (q • t • κ) - q • v • (1 : End B E) = S ∘ₗ G := by
-    refine hj.linearMap_comp_bijective.injective
-      (b.ext fun (a, n) ↦ nsmul_right_injective n.factorial_ne_zero ?_)
-    have hy_succ : (algebraMap B E t - v) ^ (n + 1) = (n + 1) * n ! * y (n + 1) := by
-      simpa [factorial] using hy n.succ
-    -- for `a = 0` the identity uses `hy` and `hy_succ`; for `a ≠ 0` it is a ring identity
-    rcases n with _ | n <;> simp +zetaDelta [hF, hκ, apply_ite (F _)] <;> split_ifs with ha
-    · simp [smul_def', hd, ha, hb, hu_zero, hy_zero]
-      grind
-    · simp [smul_def', hη a, ha, hb, hy_zero]
-      ring
-    · simp [smul_def', hd, ha, hb, hu_zero]
-      grind
-    · simp [smul_def', hη a, ha, hb]
       ring
   exact ⟨κ, S, W, G, hκ_comp, hS, hG⟩
 

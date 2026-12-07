@@ -297,6 +297,37 @@ lemma exists_rankInner_labelChar_eq_finMean (hP : Irreducible P) (hx : Polynomia
 
 /-- Let `x` be a root of the irreducible `P` over `k`, and let `a j < deg P` (`j < g`) be exponents
 such that every root of `P` over `k'` is conjugate over `k'` to some `x ^ |k| ^ a j`. If
+`[k' : k] * [k'(x) : k'] = deg P * s`, then the map `(j, i) ↦ F ^ (a j + deg P * i)`, for `F` the
+Frobenius of `k'` over `k`, is surjective from `Fin g × Fin s` onto `Gal(k'/k)`. -/
+private lemma surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots (hP : Irreducible P)
+    (hx : Polynomial.aeval x P = 0) {g s : ℕ} {a : Fin g → ℕ}
+    (roots : ∀ z : K, Polynomial.aeval z (P.map (algebraMap k k')) = 0 →
+      ∃ j : Fin g, ∃ v < finrank k' k'⟮x⟯,
+        a j < P.natDegree ∧ z ^ Nat.card k' ^ v = x ^ Nat.card k ^ a j)
+    (hs : finrank k k' * finrank k' k'⟮x⟯ = P.natDegree * s) :
+    Surjective fun i : Fin g × Fin s ↦
+      frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + P.natDegree * i.2) := by
+  refine (bijective_frobeniusAlgEquivOfAlgebraic_pow k k').2.forall.mpr fun u ↦ ?_
+  -- The root `x ^ |k| ^ u` of `P` is conjugate over `k'` to some `x ^ |k| ^ a j`.
+  have h_root : Polynomial.aeval (x ^ Nat.card k ^ (u : ℕ)) (P.map (algebraMap k k')) = 0 := by
+    simpa [hx, coe_frobeniusAlgHom] using P.aeval_algHom_apply (frobeniusAlgHom k K ^ (u : ℕ)) x
+  obtain ⟨j, v, _, a_lt, h_conj⟩ : ∃ j : Fin g, ∃ v < finrank k' k'⟮x⟯, a j < P.natDegree ∧
+      (x ^ Nat.card k ^ (u : ℕ)) ^ Nat.card k' ^ v = x ^ Nat.card k ^ a j :=
+    roots _ h_root
+  have h_mod : (u + finrank k k' * v) % P.natDegree = a j := by
+    rw [natCard_eq_pow_finrank (K := k) (V := k'), ← pow_mul, ← pow_mul, ← pow_add,
+      root_pow_card_pow_eq_iff_modEq hP hx] at h_conj
+    exact mod_eq_of_modEq h_conj a_lt
+  have h_bound : u + finrank k k' * v < P.natDegree * s := by nlinarith [u.isLt]
+  have h_exp : a j + P.natDegree * ((u + finrank k k' * v) / P.natDegree) =
+      u + finrank k k' * v := by rw [← h_mod, mod_add_div]
+  refine ⟨(j, ⟨_, Nat.div_lt_of_lt_mul h_bound⟩), ?_⟩
+  ext
+  simp [h_exp, pow_add, pow_mul, coe_frobeniusAlgEquivOfAlgebraic, ← card_eq_pow_finrank,
+    pow_card_pow]
+
+/-- Let `x` be a root of the irreducible `P` over `k`, and let `a j < deg P` (`j < g`) be exponents
+such that every root of `P` over `k'` is conjugate over `k'` to some `x ^ |k| ^ a j`. If
 `g * [k'(x) : k'] = deg P` and `[k' : k] * [k'(x) : k'] = deg P * s`, then the map
 `(j, i) ↦ F ^ (a j + deg P * i)`, for `F` the Frobenius of `k'` over `k`, is a bijection from
 `Fin g × Fin s` onto `Gal(k'/k)`. -/
@@ -310,27 +341,8 @@ private lemma bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots (hP : Irreduci
     Bijective fun i : Fin g × Fin s ↦
       frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + P.natDegree * i.2) := by
   -- Every element `F ^ u` of `Gal(k'/k)` is hit; both sides have `g * s = [k' : k]` elements.
-  set F : k' ≃ₐ[k] k' := frobeniusAlgEquivOfAlgebraic k k'
-  have h_surj : Surjective fun i : Fin g × Fin s ↦ F ^ (a i.1 + P.natDegree * i.2) := by
-    refine (bijective_frobeniusAlgEquivOfAlgebraic_pow k k').2.forall.mpr fun u ↦ ?_
-    -- The root `x ^ |k| ^ u` of `P` is conjugate over `k'` to some `x ^ |k| ^ a j`.
-    have h_root : Polynomial.aeval (x ^ Nat.card k ^ (u : ℕ)) (P.map (algebraMap k k')) = 0 := by
-      simpa [hx, coe_frobeniusAlgHom] using P.aeval_algHom_apply (frobeniusAlgHom k K ^ (u : ℕ)) x
-    obtain ⟨j, v, hv, a_lt, h_conj⟩ : ∃ j : Fin g, ∃ v < finrank k' k'⟮x⟯, a j < P.natDegree ∧
-        (x ^ Nat.card k ^ (u : ℕ)) ^ Nat.card k' ^ v = x ^ Nat.card k ^ a j :=
-      roots _ h_root
-    have h_mod : (u + finrank k k' * v) % P.natDegree = a j := by
-      rw [natCard_eq_pow_finrank (K := k) (V := k'), ← pow_mul, ← pow_mul, ← pow_add,
-        root_pow_card_pow_eq_iff_modEq hP hx] at h_conj
-      exact mod_eq_of_modEq h_conj a_lt
-    have h_bound : u + finrank k k' * v < P.natDegree * s := by nlinarith [u.isLt]
-    have h_exp : a j + P.natDegree * ((u + finrank k k' * v) / P.natDegree) =
-        u + finrank k k' * v := by rw [← h_mod, mod_add_div]
-    refine ⟨(j, ⟨_, Nat.div_lt_of_lt_mul h_bound⟩), ?_⟩
-    ext
-    simp [h_exp, F, pow_add, pow_mul, coe_frobeniusAlgEquivOfAlgebraic,
-      ← card_eq_pow_finrank, pow_card_pow]
-  refine h_surj.bijective_of_nat_card_le ?_
+  refine (surjective_frobeniusAlgEquivOfAlgebraic_pow_of_roots k' hP hx roots
+    hs).bijective_of_nat_card_le ?_
   rw [IsGalois.card_aut_eq_finrank, Nat.card_prod, Nat.card_fin, Nat.card_fin]
   nlinarith [hP.natDegree_pos]
 
@@ -370,6 +382,43 @@ private lemma conj_thetaChar_prod_eq_prod_conj_thetaChar (hP : Irreducible P)
   simp [prod_range, prod_pow, pow_add, pow_mul, coe_frobeniusAlgEquivOfAlgebraic,
     ← prod_pow_eq_pow_sum]
 
+/-- For an embedding `ψ : L →ₐ[k] k'(x)` with `[L : k] = d` and exponents `a : Fin g → ℕ` such that
+the powers `F ^ (a j + d * i)` of the Frobenius `F` of `k'` over `k` run once through `Gal(k'/k)`,
+the twisted `k'`-algebra maps `χ m : k' ⊗[k] L →ₐ[k'] k'(x)` intertwine the Galois action with the
+Frobenius `F_x` of `k'(x)` over `k`, and their product `t ↦ (χ (a j) t)_j` is injective. -/
+private lemma injective_algHom_pi_liftEquiv [Finite L] [Finite k'⟮x⟯]
+    {d g s : ℕ} {a : Fin g → ℕ} (hL_rank : finrank k L = d) (ψ : L →ₐ[k] k'⟮x⟯)
+    (frob_bij : Bijective fun i : Fin g × Fin s ↦
+      frobeniusAlgEquivOfAlgebraic k k' ^ (a i.1 + d * i.2)) :
+    let F : k' ≃ₐ[k] k' := frobeniusAlgEquivOfAlgebraic k k'
+    let F_x : k'⟮x⟯ ≃ₐ[k] k'⟮x⟯ := frobeniusAlgEquivOfAlgebraic k k'⟮x⟯
+    let χ (m : ℕ) : k' ⊗[k] L →ₐ[k'] k'⟮x⟯ := AlgHom.liftEquiv k k' L _ (.comp ↑(F_x ^ m)⁻¹ ψ)
+    (∀ (i : Fin g × Fin s) (t : k' ⊗[k] L),
+      χ 0 (Algebra.TensorProduct.map (F ^ (a i.1 + d * i.2)).toAlgHom (.id k L) t) =
+        (F_x ^ (a i.1 + d * i.2)) (χ (a i.1) t)) ∧
+    Injective (AlgHom.pi fun j ↦ χ (a j)).toLinearMap := by
+  intro F F_x χ
+  let n (i : Fin g × Fin s) : ℕ := a i.1 + d * i.2
+  -- On `L` the map `z ↦ z ^ |k| ^ d` is the identity, so `n i` and `a i.1` act alike there.
+  have χ_frob (i : Fin g × Fin s) (t : k' ⊗[k] L) :
+      χ 0 (Algebra.TensorProduct.map (F ^ n i).toAlgHom (.id k L) t) =
+        (F_x ^ n i) (χ (a i.1) t) := by
+    induction t with
+    | add t u ht hu => simp [ht, hu]
+    | tmul c l =>
+      simp [χ, n, F, F_x, Algebra.smul_def, mul_pow, ← map_pow, ← hL_rank,
+        coe_frobeniusAlgEquivOfAlgebraic, pow_add, pow_mul, ← card_eq_pow_finrank, pow_card_pow,
+        AlgEquiv.eq_symm_apply]
+  -- The coordinates of `t` in the trace-dual basis are traces, which the `χ (a j) t` determine.
+  let e := equivFinsuppOfBasisLeft (N := L) (finBasis k k').traceDual
+  have coord (t : k' ⊗[k] L) (i : Fin (finrank k k')) :
+      ψ (e t i) = ∑ τ : Gal(k'/k), χ 0 (map τ.toAlgHom (.id k L) (t * finBasis k k' i ⊗ₜ 1)) := by
+    induction t with
+    | add t u ht hu => simp [ht, hu, e, add_mul, sum_add_distrib]
+    | tmul c l => simp [e, χ, ← sum_smul, -map_mul, ← trace_eq_sum_automorphisms]
+  refine ⟨χ_frob, fun t u _ ↦ e.injective (Finsupp.ext fun i ↦ ψ.injective ?_)⟩
+  simp_all [F, n, ← frob_bij.sum_comp, funext_iff]
+
 /-- Let `P` over `k` be irreducible and a label of degree `r` (`IsLabel r P`: monic, squarefree,
 nonzero constant term), with a root `x` in `K`, and let `[L : k] = r`. There is a character `Φ` of
 the semidirect product `GL_r(k') ⋊ Gal(k'/k)` that descends (`DescendsTo`) to `μ` times the
@@ -406,30 +455,11 @@ lemma exists_isChar_descendsTo_labelChar [Finite L] (hP : Irreducible P) (hP_lab
   let n (i : Fin g × Fin s) : ℕ := a i.1 + P.natDegree * i.2
   -- On `L`, `χ m` is `ψ` followed by the inverse of `z ↦ z ^ |k| ^ m`.
   let χ (m : ℕ) : k' ⊗[k] L →ₐ[k'] k'⟮x⟯ := AlgHom.liftEquiv k k' L _ (.comp ↑(F_x ^ m)⁻¹ ψ)
-  -- On `L` the map `z ↦ z ^ |k| ^ deg P` is the identity, so `n i` and `a i.1` act alike there.
-  have χ_frob (i : Fin g × Fin s) (t : k' ⊗[k] L) :
-      χ 0 (Algebra.TensorProduct.map (F ^ n i).toAlgHom (.id k L) t) =
-        (F_x ^ n i) (χ (a i.1) t) := by
-    induction t with
-    | add t u ht hu => simp [ht, hu]
-    | tmul c l =>
-      simp [χ, n, F, F_x, Algebra.smul_def, mul_pow, ← map_pow, ← hL_rank,
-        coe_frobeniusAlgEquivOfAlgebraic, pow_add, pow_mul, ← card_eq_pow_finrank, pow_card_pow,
-        AlgEquiv.eq_symm_apply]
   -- Every element of `Gal(k'/k)` is `F ^ n i` for exactly one `i`.
   have frob_bij : Bijective (F ^ n ·) :=
     bijective_frobeniusAlgEquivOfAlgebraic_pow_of_roots k' hP hx roots hg hs
-  -- The coordinates of `t` in the trace-dual basis are traces, which the `χ (a j) t` determine.
-  let e := equivFinsuppOfBasisLeft (N := L) (finBasis k k').traceDual
-  have coord (t : k' ⊗[k] L) (i : Fin (finrank k k')) :
-      ψ (e t i) = ∑ τ : Gal(k'/k), χ 0 (map τ.toAlgHom (.id k L) (t * finBasis k k' i ⊗ₜ 1)) := by
-    induction t with
-    | add t u ht hu => simp [ht, hu, e, add_mul, sum_add_distrib]
-    | tmul c l => simp [e, χ, ← sum_smul, -map_mul, ← trace_eq_sum_automorphisms]
+  obtain ⟨χ_frob, π_inj⟩ := injective_algHom_pi_liftEquiv k' hL_rank ψ frob_bij
   let π : k' ⊗[k] L →ₐ[k'] (Fin g → k'⟮x⟯) := AlgHom.pi fun j ↦ χ (a j)
-  have π_inj : Injective π.toLinearMap := by
-    refine fun t u htu ↦ e.injective (Finsupp.ext fun i ↦ ψ.injective ?_)
-    simp_all [π, ← frob_bij.sum_comp, funext_iff]
   let E : k' ⊗[k] L ≃ₗ[k'] (Fin g → k'⟮x⟯) :=
     linearEquivOfInjective _ π_inj (by simp [*, finrank_pi_fintype])
   obtain ⟨Ψ, hΨ_char, hΨ_down, hΨ_up⟩ :=

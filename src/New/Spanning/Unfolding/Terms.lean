@@ -30,8 +30,8 @@ algebraic integers.
   boxed.
 * `New.Filling.mul_dotProduct_comp_indexX₀_eq_sub` gives the norm identity over `E`.
   `New.Filling.map_termDisc_eq_norm` uses its sum of squares at an infinite place to show
-  `S.termDisc γ` is real and nonnegative there. It is totally positive or zero
-  (`New.Filling.termDisc_pos_or_eq_zero`).
+  `S.termDisc γ` is real and nonnegative there. `New.Filling.termDisc_eq_zero_of_det_eq_zero` shows
+  that the discriminant vanishes when the frame-product matrix is singular.
 * `New.Filling.IsNear.norm_frameProducts_le`, `New.Filling.IsNear.norm_map_leadingMinor_sq_le`: for
   a near term, the Gram entries and the leading minors are bounded by powers of the size parameter
   `S.b`.
@@ -356,16 +356,6 @@ lemma hasCellRank_last (h_disc_ne : S.termDisc γ ≠ 0) : S.HasCellRank (last (
     ⟨1, by simp, fun a ha ↦ absurd ha (by simp [a.is_le])⟩
   exact ⟨h_form, mt termDisc_eq_zero_of_det_eq_zero h_disc_ne, by simp [h_disc_ne]⟩
 
-/-- Either `S.termDisc γ` is totally positive, and then the matrix of products of the two frames
-has a nonzero determinant, or `S.termDisc γ` vanishes. -/
-theorem termDisc_pos_or_eq_zero (γ : S.G E) :
-    ((∀ v : InfinitePlace E, 0 < Φ v (S.termDisc γ)) ∧ (S.frameProducts γ).det ≠ 0) ∨
-      S.termDisc γ = 0 := by
-  refine or_iff_not_imp_right.2 fun h_ne ↦
-    ⟨fun v ↦ ?_, mt termDisc_eq_zero_of_det_eq_zero h_ne⟩
-  rw [map_termDisc_eq_norm, zero_lt_real, norm_pos_iff]
-  exact (map_ne_zero (Φ v)).2 h_ne
-
 /-- Let `γ` be a rational element of the unitary group and `γ_v = S.ratToInf γ v` its rescaled image
 at the infinite place `v`. Let `Z = realFrameGram γ_v` be the matrix of products of the frame
 `(e₁, …, e_ϱ, z)` with its image under `γ_v`, and `D_ϱ` the leading principal minor of order `ϱ` of
@@ -536,19 +526,26 @@ lemma tailScale_pow_mul_identitySecondMoment_le [S.IsAdmissible] :
   rw [pow_mul _ 4 11, tailScale_pow_four, ← pow_mul']
   exact IsAdmissible.mul_identitySecondMoment_le
 
+/-- The prime-product parameter `S.M` is at least `2`. -/
 lemma two_le_M : 2 ≤ S.M := by simp [two_le_iff, Nat.Prime.ne_one, Nat.Prime.ne_zero]
 
+/-- The size parameter `S.b` is at least `2`. -/
 lemma two_le_b : 2 ≤ S.b := by linarith [S.thousand_le_b]
 
+/-- The size parameter `S.b` is positive. -/
 lemma b_pos : 0 < S.b := by linarith [S.thousand_le_b]
 
+/-- The tail scale `S.tailScale` is at least `2`. -/
 lemma two_le_tailScale : 2 ≤ S.tailScale :=
   two_le_b.trans (by simpa using pow_le_tailScale (S := S) (e := 1) NeZero.one_le)
 
+/-- The tail scale `S.tailScale` is at least `1`. -/
 lemma one_le_tailScale : 1 ≤ S.tailScale := one_le_two.trans two_le_tailScale
 
+/-- The identity second-moment contribution `S.identitySecondMoment` is nonnegative. -/
 lemma identitySecondMoment_nonneg : 0 ≤ S.identitySecondMoment := by simp [identitySecondMoment]
 
+/-- The main second-moment contribution `S.mainSecondMoment` is nonnegative. -/
 lemma mainSecondMoment_nonneg : 0 ≤ S.mainSecondMoment :=
   div_nonneg (sq_nonneg _) (mul_pos S.besselDegree_pos (mass_pos ..)).le
 

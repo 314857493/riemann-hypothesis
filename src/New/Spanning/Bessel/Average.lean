@@ -90,8 +90,8 @@ def Shape.besselGraphChart :
 
 private lemma Shape.besselGraphChart_eq_semidirectGraphHomeomorph :
     (𝔰.besselGraphChart : _ → _) =
-      (𝔰.middleGram (1 : ℂ)).besselU.semidirectGraphHomeomorph (toBesselH 𝔰 1)
-        𝔰.toBesselH_mem_normalizer_besselU (by fun_prop) :=
+      ⇑((𝔰.middleGram (1 : ℂ)).besselU.semidirectGraphHomeomorph (toBesselH 𝔰 1)
+        𝔰.toBesselH_mem_normalizer_besselU (by fun_prop)) :=
   funext fun q ↦ Subtype.ext (Subgroup.semidirectGraphHomeomorph_apply_val q).symm
 
 /-- The measure `du dh` on `R`. -/
@@ -128,7 +128,7 @@ instance besselGraphMeasure_finiteOnCompacts :
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is s-finite. -/
 instance besselGraphMeasure_sFinite : SFinite 𝔰.besselGraphMeasure :=
-  inferInstance
+  instSFiniteOfSigmaFinite
 
 /-- The measure `du dh` on `R` (`besselGraphMeasure`) is invariant under left multiplication. -/
 instance besselGraphMeasure_isMulLeftInvariant :

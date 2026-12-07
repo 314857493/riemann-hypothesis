@@ -216,34 +216,23 @@ lemma lineTerm_pairWeil_levi {u : (𝔸 E)ˣ} (hu : u = 1 ∨ card r = card n) (
           ((a.spaceChar (card n)).val x * √(ideleAbs x) ^ (card n + (if β then 0 else 2))) : ℂ) •
         pairWeil W V a a (g, h) (lineTerm A X β (ξ * (if β then ↑x else star ↑x⁻¹)) f) := by
   intro x
-  -- The zero terms along the lines of `X` and of `A` under a Levi point, for any partner `T`.
-  have h_target {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ)
-      (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (T.hom V')) :
-      (X.homTarget T).zeroTerm (pairWeil T V' b (b' * upsilonU1) (k, lineLevi X (c, h)) φ) =
-        (((b.spaceChar (card m)).val c : ℂ)⁻¹ * (√(ideleAbs c) ^ card m : ℂ)⁻¹) •
-          pairWeil T V b b' (k, h) ((X.homTarget T).zeroTerm φ) :=
-    homTarget_zeroTerm_pairWeil_lineLevi X T b b' k c h φ
-  have h_source {m : Type} [Fintype m] [DecidableEq m] {σ : m → ℤˣ} (T : Space E m σ)
-      (b b' : AutChar E) (k : G E σ) (φ : 𝒮 (W'.hom T)) :
-      (A.homSource T).zeroTerm (pairWeil W' T (b * upsilonU1) b' (A.levi (.scalar _ u, g), k) φ) =
-        (((b'.spaceChar (card m)).val u : ℂ)⁻¹ * √(ideleAbs u) ^ card m) •
-          pairWeil W T b b' (g, k) ((A.homSource T).zeroTerm φ) :=
-    homSource_zeroTerm_pairWeil_levi A T b b' u g k φ
   obtain ⟨h_scalar_k, h_scalar_l⟩ := lineTerm_pairWeil_levi_scalars hu a c
-  have hr' : card r' = card r + 2 := by simpa using X.card_eq
+  have hr' : card r' = card r + 2 := X.card_eq
   have hn' : card n' = card n + 2 := by simpa using A.card_eq
-  -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two laws.
+  -- In each model move `ϱ` across `pairWeil`, which rescales `ξ`, then apply the two zero-term
+  -- Levi laws directly.
   cases β
   · simp only [lineTerm, Bool.false_eq_true, ↓reduceIte, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
     lineLevi_inv_mul_lAdelic_mul_levi, _root_.mul_inv_rev, Units.val_mul, star_mul', smul_smul,
-    h_target, map_smul, h_source, hn', h_scalar_l, map_mul, Circle.coe_mul,
-    ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, x]
+    homTarget_zeroTerm_pairWeil_lineLevi, map_smul, homSource_zeroTerm_pairWeil_levi, hn',
+    h_scalar_l, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
+    Complex.ofReal_mul, x]
   · simp only [lineTerm, ↓reduceIte, homSlice, smul_mul, ContinuousLinearMap.comp_apply,
     rho_pairWeil, vecToMatrix_matrixToVec, Matrix.mul_smul, Matrix.mul_assoc,
-    lineLevi_inv_mul_kAdelic_mul_levi, Units.val_mul, smul_smul, h_source, map_smul, h_target,
-    hr', h_scalar_k, map_mul, Circle.coe_mul, ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul,
-    Complex.ofReal_mul, add_zero, x]
+    lineLevi_inv_mul_kAdelic_mul_levi, Units.val_mul, smul_smul, homSource_zeroTerm_pairWeil_levi,
+    map_smul, homTarget_zeroTerm_pairWeil_lineLevi, hr', h_scalar_k, map_mul, Circle.coe_mul,
+    ideleAbs_nonneg_and_ne_zero, Real.sqrt_mul, Complex.ofReal_mul, add_zero, x]
 
 /-- The index set of the isotropic frames that split `W'.hom V'` over `W.hom V`. The right summand
 indexes one line of the hyperbolic plane `Hom(A, B) ⊕ Hom(A*, B*)`, where `A`, `A*` are the lines
@@ -294,6 +283,23 @@ lemma planeSplitting_iAdelic_mul_planeModel_lAdelic (β : Bool) :
     iAdelic, kCoord, lCoord, Space.map_J, hom_point_inv_mul_kronecker, conjTranspose_map_toAdele,
     Matrix.mul_assoc, ratMap_mul_toAdele, fromCols_mul_fromRows, -coe_units_inv, -transpose_mul]
 
+/-- Composing `planeSplitting A X` with `planeModel W V β` gives the same zero term as the staged
+composition of `A.homSource` and `X.homTarget` in the order selected by `β`. -/
+private lemma zeroTerm_planeSplitting_comp_planeModel (β : Bool) :
+    cond β ((A.homSource V').comp (X.homTarget W)).zeroTerm
+      ((X.homTarget W').comp (A.homSource V)).zeroTerm =
+      ((planeSplitting A X).comp (planeModel W V β)).zeroTerm := by
+  -- The hypotheses of `zeroTerm_congr`: the frames `k` are orthogonal, the embeddings `i` equal.
+  cases β <;> apply zeroTerm_congr <;>
+    simp [planeModel, planeSplitting, removePlanes, Splitting.symm, Splitting.comp, hom,
+      homSource, homTarget, conjTranspose_J, ← Matrix.mul_assoc _ (i _),
+      conjTranspose_nonsing_inv, conjTranspose_fromCols_eq_fromRows_conjTranspose,
+      fromCols_mul_fromRows, conjTranspose_fromRows_eq_fromCols_conjTranspose, gram_kk, gram_ki,
+      gram_kl, gram_lk, conjTranspose_kronecker,
+      conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
+  -- `↓`: the Gram relation must fire before its product is reassociated.
+  all_goals simp [Matrix.mul_assoc, ↓gram_ik]
+
 /-- Each line term is the zero term for `planeSplitting` followed by the mixed term `slice`
 (translation by `l`, then the zero term) of `planeModel W V β`, the model `β` of the hyperbolic
 plane, at the vector with single coordinate `a`. -/
@@ -301,19 +307,6 @@ lemma lineTerm_eq_comp_zeroTerm (β : Bool) (a : 𝔸 E) :
     lineTerm A X β a =
       (planeModel W V β).slice (matrixToVec (scalar Unit a)) ∘L (planeSplitting A X).zeroTerm := by
   -- Both sides are a zero term in stages after the same translation.
-  have h_zeroTerm : cond β ((A.homSource V').comp (X.homTarget W)).zeroTerm
-      ((X.homTarget W').comp (A.homSource V)).zeroTerm =
-      ((planeSplitting A X).comp (planeModel W V β)).zeroTerm := by
-    -- The hypotheses of `zeroTerm_congr`: the frames `k` are orthogonal, the embeddings `i` equal.
-    cases β <;> apply zeroTerm_congr <;>
-      simp [planeModel, planeSplitting, removePlanes, Splitting.symm, Splitting.comp, hom,
-        homSource, homTarget, conjTranspose_J, ← Matrix.mul_assoc _ (i _),
-        conjTranspose_nonsing_inv, conjTranspose_fromCols_eq_fromRows_conjTranspose,
-        fromCols_mul_fromRows, conjTranspose_fromRows_eq_fromCols_conjTranspose, gram_kk, gram_ki,
-        gram_kl, gram_lk, conjTranspose_kronecker,
-        conjTranspose_transpose_eq_transpose_conjTranspose, ← mul_kronecker_mul, ← transpose_mul]
-    -- `↓`: the Gram relation must fire before its product is reassociated.
-    all_goals simp [Matrix.mul_assoc, ↓gram_ik]
   have h_point : ((planeSplitting A X).iAdelic * (planeModel W V β).lAdelic) *ᵥ
       matrixToVec (diagonal fun _ : Unit ↦ a) =
       a • matrixToVec (cond β (X.kAdelic * A.kCoord) (X.lAdelic * A.lCoord)) := by
@@ -321,7 +314,7 @@ lemma lineTerm_eq_comp_zeroTerm (β : Bool) (a : 𝔸 E) :
       kronecker_mulVec_eq_matrixToVec, ← smul_eq_mul_diagonal, vecToMatrix_matrixToVec]
   ext1 f
   cases β <;> simp [lineTerm, homSlice, slice, ← zeroTerm_rho_iAdelic, ← zeroTerm_comp, h_point,
-    ← h_zeroTerm]
+    ← zeroTerm_planeSplitting_comp_planeModel A X]
 
 /-- Poisson's formula along the line: the values of the theta functional `θ` at the line terms,
 summed over the rational points `ξ : E`, have the same sum in the model `β` as in `true`. -/
