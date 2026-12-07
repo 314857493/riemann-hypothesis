@@ -366,6 +366,34 @@ lemma IsLastColumn.inv_mul_mem_range {V : Space E n s}
     (adeleMatrix_sum _).trans (by simp)
   exact Subtype.ext (Units.ext h_blocks)
 
+/-- Let `y` and `y'` be the last columns of `γ` and `γ'`, and let `(x ⊕ 1)⁻¹ γ (k ⊕ 1)` and
+`(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a ≠ 0`. Then every vector `w` with
+`a • w = y - y'` lies in the lattice of `V ⊕ ⟨1⟩` at the point `x ⊕ 1`: in the coordinates there,
+both columns are congruent to the last basis vector mod `a`. -/
+private lemma IsLastColumn.mem_baseLattice_of_smul_eq_sub {V : Space E n s}
+    {γ γ' : G E (s ⊕ᵥ (1 : Unit → ℤˣ))} {y y' : n ⊕ Unit → E}
+    (hγ : V.IsLastColumn γ y) (hγ' : V.IsLastColumn γ' y')
+    {a : NumberField.RingOfIntegers E} (ha : a ≠ 0) {x k k' : G E s}
+    (hk : ((inlLine E s x)⁻¹ * γ * inlLine E s k).2 ∈ principalLevel (n ⊕ Unit) a)
+    (hk' : ((inlLine E s x)⁻¹ * γ' * inlLine E s k').2 ∈ principalLevel (n ⊕ Unit) a)
+    {w : n ⊕ Unit → E} (hw : a.val • w = y - y') :
+    w ∈ ((V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)).baseLattice := by
+  set Zx := (V.sum (signedSpace (n := Unit) E 1)).move (inlLine E s x)
+  intro i
+  obtain ⟨t, t_mem, ht⟩ := hk.2 i (.inr ())
+  obtain ⟨t', t'_mem, ht'⟩ := hk'.2 i (.inr ())
+  convert sub_mem t_mem t'_mem
+  apply (isUnit_algebraMap_finAdele ha).mul_left_cancel
+  have h_entry : (Zx.vecAtPoint (a.val • w) i).2 = (Zx.vecAtPoint (y - y') i).2 := by rw [hw]
+  -- the left side is `a * (vecAtPoint w i)`, the right one the difference of the two entries
+  have h_left : (Zx.vecAtPoint (a.val • w) i).2 =
+      algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (Zx.vecAtPoint w i).2 := by
+    simp [↓map_smulₛₗ, IsScalarTower.algebraMap_apply (NumberField.RingOfIntegers E) E (𝔸f E)]
+  have h_right : (Zx.vecAtPoint (y - y') i).2 =
+      algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (t - t') := by
+    simp [Zx, hγ k, hγ' k', mul_sub, ← ht, ← ht', -adeleMatrix_mul]
+  exact h_left.symm.trans (h_entry.trans h_right)
+
 /-- Separation of last columns, for `E` with a primitive root of unity of order `5040`. Let
 `y ≠ y'` be the last columns of `γ` and `γ'`, and let `(x ⊕ 1)⁻¹ γ (k ⊕ 1)` and
 `(x ⊕ 1)⁻¹ γ' (k' ⊕ 1)` have finite part of level `a ≠ 0`. If `|a| ≥ R ≥ 0` at all infinite
@@ -385,21 +413,8 @@ lemma IsLastColumn.le_norm_archCoords_sub {V : Space E n s}
     MulAction.surjective₀ (a.ext.mt ha) (y - y')
   have w_ne : w ≠ 0 := fun h_zero ↦ h_ne (sub_eq_zero.1 (by simp [← hw, h_zero]))
   -- both columns are congruent to the last basis vector mod `a`, so `w` is a lattice vector
-  have w_mem : w ∈ Zx.baseLattice := by
-    intro i
-    obtain ⟨t, t_mem, ht⟩ := hk.2 i (.inr ())
-    obtain ⟨t', t'_mem, ht'⟩ := hk'.2 i (.inr ())
-    convert sub_mem t_mem t'_mem
-    apply (isUnit_algebraMap_finAdele ha).mul_left_cancel
-    have h_entry : (Zx.vecAtPoint (a.val • w) i).2 = (Zx.vecAtPoint (y - y') i).2 := by rw [hw]
-    -- the left side is `a * (vecAtPoint w i)`, the right one the difference of the two entries
-    have h_left : (Zx.vecAtPoint (a.val • w) i).2 =
-        algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (Zx.vecAtPoint w i).2 := by
-      simp [↓map_smulₛₗ, IsScalarTower.algebraMap_apply (NumberField.RingOfIntegers E) E (𝔸f E)]
-    have h_right : (Zx.vecAtPoint (y - y') i).2 =
-        algebraMap (NumberField.RingOfIntegers E) (𝔸f E) a * (t - t') := by
-      simp [Zx, hγ k, hγ' k', mul_sub, ← ht, ← ht', -adeleMatrix_mul]
-    exact h_left.symm.trans (h_entry.trans h_right)
+  have w_mem : w ∈ Zx.baseLattice :=
+    IsLastColumn.mem_baseLattice_of_smul_eq_sub hγ hγ' ha hk hk' hw
   -- the definite summand `⟨1⟩` has no short vector, so it does not lower the first minimum
   have firstMinimum_le_sum : (V.move x).firstMinimum ≤ Zx.firstMinimum := by
     change _ ≤ ((V.sum (signedSpace (n := Unit) E 1)).move (G.sum (x, 1))).firstMinimum
