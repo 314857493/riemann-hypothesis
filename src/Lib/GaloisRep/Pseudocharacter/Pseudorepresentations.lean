@@ -3,11 +3,8 @@ module
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.RepresentationTheory.Irreducible.ConjugatePow
 import TauCeti.RepresentationTheory.Character.TraceIdentities
-import TauCeti.RepresentationTheory.Semisimple.TraceForm
-import Mathlib.LinearAlgebra.Matrix.FiniteDimensional
+import TauCeti.Topology.Algebra.ApproximatingMonoid
 public import Lib.GaloisRep.Pseudocharacter.SemisimpleRepresentations
-import Lib.General.LinearAlgebra.Eigenvalues
-import Lib.PadicComparison.Descent.TestCategory
 
 /-!
 # Spanning criteria, limits of traces and pseudorepresentations
@@ -267,40 +264,10 @@ lemma IsApproximatingMonoid.tendstoUniformly_eval {P : Type*} {s : Set.Ioi (0 : 
       (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
         ∑ i : Fin (s η), c η i * B.eval fun x : ι ↦ (f p x).val.snd ⟨η, i⟩)
       (fun p : P ↦ B.eval fun x : ι ↦ (f p x).val.fst) atBot := by
-  induction B using MvPolynomial.induction_on' with
-  | monomial m a =>
-    -- the monomial `m` is evaluated at a product of points of the monoid `N`; scale by `a`
-    have h_prod : TendstoUniformly
-        (fun (η : Set.Ioi (0 : ℝ)) (p : P) ↦
-          ∑ i : Fin (s η), c η i * (m.prod fun x e ↦ f p x ^ e).val.snd ⟨η, i⟩)
-        (fun p : P ↦ (m.prod fun x e ↦ f p x ^ e).val.fst) atBot :=
-      h_apx.tendstoUniformly.comp fun p ↦ m.prod fun x e ↦ f p x ^ e
-    simpa [mul_left_comm, eval_monomial, Finsupp.prod, Function.comp_def, Prod.snd_prod, mul_sum,
-      Prod.fst_prod] using (uniformContinuous_mul_left' a).comp_tendstoUniformly h_prod
-  | add B B' hB hB' => simpa [mul_add, sum_add_distrib, Pi.add_def] using hB.add hB'
-
-/-- A semisimple representation on `n → k` has a non-degenerate matrix trace pairing
-on the span of its image. -/
-private lemma isTraceNondeg_of_isSemisimpleRepresentation [CharZero k] (r : G →* GL n k)
-    [h : (Representation.ofGL r).IsSemisimpleRepresentation] : IsTraceNondeg r := by
-  intro x hx htrace
-  let e : Matrix n n k ≃ₐ[k] Module.End k (n → k) := Matrix.toLinAlgEquiv'
-  have hspan : e x ∈ Submodule.span k (Set.range (Representation.ofGL r)) := by
-    have hm : e x ∈ (Submodule.span k (Set.range fun g : G ↦ (r g).val)).map e.toLinearMap :=
-      Submodule.mem_map_of_mem hx
-    have he : e.toLinearMap ∘ (fun g : G ↦ (r g).val) = Representation.ofGL r := by
-      funext g
-      rw [Representation.ofGL_apply]
-      rfl
-    rwa [Submodule.map_span, ← Set.range_comp, he] at hm
-  have hzero : e x = 0 := by
-    apply (Representation.ofGL r).eq_zero_of_mem_span_of_forall_trace_mul_eq_zero hspan
-    intro g
-    rw [Representation.ofGL_apply]
-    change LinearMap.trace k (n → k) (e x * e (r g).val) = 0
-    rw [← map_mul]
-    exact (Matrix.trace_toLin'_eq (x * (r g).val)).trans (htrace g)
-  exact e.injective (hzero.trans e.map_zero.symm)
+  have hN : N.IsApproximating atBot c :=
+    ⟨h_apx.1, tendstoUniformlyOn_iff_tendstoUniformly_comp_coe.2 h_apx.2⟩
+  exact tendstoUniformlyOn_univ.1 <|
+    ((hN.tendstoUniformlyOn_eval B).comp fun p x ↦ (f p x).val).mono fun p _ x _ ↦ (f p x).prop
 
 /-- A weak form of the Procesi–Taylor theorem: over an algebraically closed field `k` of
 characteristic `0`, a function `T : G → k` that satisfies every polynomial identity holding among
@@ -311,8 +278,7 @@ lemma exists_rep_of_trace_identities [IsAlgClosed k] [CharZero k] {T : G → k}
       (∀ x : G →* GL n k, eval (fun g : G ↦ (x g).val.trace) B = 0) → eval T B = 0) :
     ∃ r : G →* GL n k, IsTraceNondeg (n := n) r ∧ ∀ g : G, (r g).val.trace = T g := by
   obtain ⟨r, hr, htrace⟩ := TauCeti.exists_gl_trace_eq_of_trace_identities h_identities
-  let := hr
-  exact ⟨r, isTraceNondeg_of_isSemisimpleRepresentation r, htrace⟩
+  exact ⟨r, (isTraceNondeg_iff_isSemisimpleRepresentation r).2 hr, htrace⟩
 
 /-- Let `N` be an approximating monoid (`IsApproximatingMonoid s c N`) and `F` a nontrivial filter
 on `N` along which each coordinate `p.val.snd x` tends to `a x`. Then the first components are

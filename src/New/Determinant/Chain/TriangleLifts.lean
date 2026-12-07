@@ -83,6 +83,7 @@ def formNegEquiv (l : NumberField.InfinitePlace E → N → ℤ) :
     fun F F' : S.neg.Form (typeKernel l (-s)) ↦
       (integral_neg_quotMeasure S fun g : G E (-s) ↦ conj (F.val g) * F'.val g).symm
 
+/-- Applying `formNegEquiv S l y` at `G.neg g` recovers the value `y.val g`. -/
 lemma formNegEquiv_apply_neg (l : NumberField.InfinitePlace E → N → ℤ)
     (y : S.Form (typeKernel l s)) (g : G E s) :
     (formNegEquiv S l y).val (G.neg g) = y.val g := by
@@ -296,6 +297,8 @@ abbrev triangleBaseLevel : ∀ z : Bool, Subgroup (Gf D.E (D.GridIndex z 0 0))
 def triangleBase : Submodule ℂ (D.TriangleForm z 0 0) :=
   levelSpace (D.triangleRep z 0 0) (D.triangleBaseLevel z)
 
+/-- A form `v` at `(0, 0)` lies in `D.triangleBase z` if and only if every `u` in
+`D.triangleBaseLevel z` fixes `v` under `D.triangleRep z 0 0`. -/
 lemma mem_triangleBase_iff (v : D.TriangleForm z 0 0) :
     v ∈ D.triangleBase z ↔ ∀ u ∈ D.triangleBaseLevel z, D.triangleRep z 0 0 u v = v := by
   change (∀ u : D.triangleBaseLevel z, D.triangleRep z 0 0 u.val v = (1 : ℂ) • v) ↔ _
@@ -602,6 +605,8 @@ abbrev triangleReversedLift (Φ : D.EdgePoly z (n + 1) n) (Ψ : D.EdgeDatum z ϑ
     (typeKernel (D.gridParam z (i + 1) 0 n) (D.gridSigns z (i + 1) 0 n))
     (typeKernel (D.gridParam z i 0 (n + 1)) (D.gridSigns z i 0 (n + 1)))
 
+/-- The lift `D.triangleLift z ϑ i n` equals `D.triangleDatumLift z ϑ i n` at the point datum
+`pointDatum (triangleModulus z ϑ).ResidueRing`. -/
 lemma triangleLift_eq_triangleDatumLift :
     D.triangleLift z ϑ i n = D.triangleDatumLift z ϑ i n
       (pointDatum (triangleModulus z ϑ).ResidueRing) :=
@@ -641,6 +646,7 @@ lemma isEdgeFamily_triangleKernel (h_lt : i + n < D.m) :
     (fun ϑ ↦ gridChar_hasWeight ϑ (!z) (n + i) _)
     (D.paramsCorrespond_grid_succ_right z i 0 n D.m.zero_le (by omega) (.inr rfl))
 
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying `D.IsLeftPair z i n Φ`. -/
 lemma exists_isLeftPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z n (n + 1), D.IsLeftPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)
@@ -648,6 +654,8 @@ lemma exists_isLeftPair (h_lt : i + n < D.m) :
   rw [zero_add]
   exact D.paramsCorrespond_neg_gridParam_insert_first h_lt
 
+/-- For `i + n < D.m`, there exists an edge polynomial `Φ` satisfying
+`D.IsReversedPair z i n Φ`. -/
 lemma exists_isReversedPair (h_lt : i + n < D.m) :
     ∃ Φ : D.EdgePoly z (n + 1) n, D.IsReversedPair z i n Φ := by
   refine ⟨_, isEdgeFamily_of_paramsCorrespond _ true (fun _ ↦ inferInstance)

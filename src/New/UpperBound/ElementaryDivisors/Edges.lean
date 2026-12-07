@@ -341,7 +341,7 @@ lemma exists_isEdgePairing [IsDomain O] [ValuationRing O] [CharZero O] (hp : ¬I
   let u : O := (T.p : O) ^ ((k - 1) * k * (T.frobExp * N))
   refine ⟨fun β ↦ ∏ s, u * b₀ (β s).val, fun β ↦ ∏ s, ((β s).val.multinomial : O),
     fun g α β ↦ ?_, fun β ↦ ?_⟩
-  · simp only [letterRep_apply, kroneckerPi, of_apply, ← prod_mul_distrib]
+  · simp only [letterRep_apply, kroneckerPi_apply, ← prod_mul_distrib]
     refine prod_congr rfl fun s _ ↦ ?_
     have h_tr : T.letterMatrix s (transposeGL g) = (T.letterMatrix s g)ᵀ := by
       by_cases hs : T.isEven s <;>
@@ -501,6 +501,33 @@ private lemma prod_dvd_pow_sum_finrank_deepForms [IsLocalRing O] {x : ℕ}
   exact (prod_dvd_pow_sum_card ht_pow).trans
     (pow_dvd_pow T.sqrtPrime (sum_le_sum fun δ _ ↦ h_card δ))
 
+/-- If `T.edgeRestriction n r src g * P⁻¹ = Q * diagonal t` with `P` invertible, every edge from
+every origin occurs (`h_surj`), and all depths are at most `x` (`h_depth`), then each diagonal entry
+`t i` divides both the normalized coefficients of all translates of column `i` of `P⁻¹` and
+`T.sqrtPrime ^ x`. -/
+private lemma dvd_depthScaling_and_pow_of_edgeRestriction_mul_inv
+    (h_surj : Surjective fun e : E ↦ ((src e, ↑(g e)⁻¹) : X × ParahoricCosets W k r))
+    {x : ℕ} (h_depth : ∀ β : Exponents N k n, T.depth k n r β ≤ x)
+    {P : GL (X × Exponents N k n) O} {Q : Matrix (E × Exponents N k n) (X × Exponents N k n) O}
+    {t : X × Exponents N k n → O}
+    (hJP : T.edgeRestriction n r src g * P⁻¹.val = Q * diagonal t) :
+    (∀ (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n),
+        t i ∣ T.sqrtPrime ^ T.depth k n r β * (T.letterRep n γ *ᵥ fun α ↦ P⁻¹.val (y, α) i) β) ∧
+      ∀ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ x := by
+  -- `t i` divides the normalized coefficients of all translates of column `i` of `P⁻¹`.
+  have ht_dvd (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n) :
+      t i ∣ T.sqrtPrime ^ T.depth k n r β * (T.letterRep n γ *ᵥ fun α ↦ P⁻¹.val (y, α) i) β := by
+    rw [← depthScaling_mulVec_apply]
+    refine T.dvd_depthScaling_mulVec_of_dvd_edgeRestriction (φ := P⁻¹.val.col i) h_surj
+      (fun e ↦ ?_) y γ β
+    change t i ∣ (T.edgeRestriction n r src g * P⁻¹.val) e i
+    simp [hJP, -coe_units_inv]
+  -- With `γ = 1`, it divides `w ^ x` times a column of an invertible matrix, hence `w ^ x`.
+  refine ⟨ht_dvd, fun i ↦ dvd_of_forall_dvd_mul_inv_apply P (i := i) fun ⟨y, β⟩ ↦ ?_⟩
+  have h_mul : t i ∣ T.sqrtPrime ^ T.depth k n r β * P⁻¹.val (y, β) i := by
+    simpa using ht_dvd i y 1 β
+  exact h_mul.trans (mul_dvd_mul_right (pow_dvd_pow T.sqrtPrime (h_depth β)) _)
+
 /-- The integral functions on origins have small colength in the functions on edges that depend only
 on the origin. Here `O` is a valuation domain and `T` is a Frobenius cycle from the local ring `W`
 to `O`. `w = T.sqrtPrime` squares to the prime `T.p`. The edge `e : E` has the origin `src e : X`
@@ -534,20 +561,12 @@ lemma exists_originFunctions_factorization_det_dvd [Fintype E]
     .ofSurjective _ ((Prod.fst_surjective.comp h_surj).prodMap surjective_id)
   obtain ⟨Q, R, P, t, hRQ : R * Q = 1, hJP : J * P⁻¹.val = Q * diagonal t⟩ :=
     exists_mul_inv_eq_mul_diagonal ι J
-  -- So `t i` divides the normalized coefficients of all translates of column `i` of `P⁻¹`.
-  have ht_dvd (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n) :
-      t i ∣ T.sqrtPrime ^ T.depth k n r β * (T.letterRep n γ *ᵥ fun α ↦ P⁻¹.val (y, α) i) β := by
-    rw [← depthScaling_mulVec_apply]
-    refine T.dvd_depthScaling_mulVec_of_dvd_edgeRestriction (φ := P⁻¹.val.col i) h_surj
-      (fun e ↦ ?_) y γ β
-    change t i ∣ (J * P⁻¹.val) e i
-    simp [hJP, -coe_units_inv]
-  -- With `γ = 1`, it divides `w ^ x` times a column of an invertible matrix, hence `w ^ x`.
-  have ht_pow (i : X × Exponents N k n) : t i ∣ T.sqrtPrime ^ x := by
-    refine dvd_of_forall_dvd_mul_inv_apply P (i := i) fun ⟨y, β⟩ ↦ ?_
-    have h_mul : t i ∣ T.sqrtPrime ^ T.depth k n r β * P⁻¹.val (y, β) i := by
-      simpa using ht_dvd i y 1 β
-    exact h_mul.trans (mul_dvd_mul_right (pow_dvd_pow T.sqrtPrime (h_depth β)) _)
+  obtain ⟨ht_dvd, ht_pow⟩ :
+      (∀ (i : X × Exponents N k n) (y : X) (γ : GL (Fin k) W) (β : Exponents N k n),
+        t i ∣ T.sqrtPrime ^ T.depth k n r β *
+          (T.letterRep n γ *ᵥ fun α ↦ P⁻¹.val (y, α) i) β) ∧
+      ∀ i : X × Exponents N k n, t i ∣ T.sqrtPrime ^ x :=
+    T.dvd_depthScaling_and_pow_of_edgeRestriction_mul_inv h_surj h_depth hJP
   refine ⟨Q, R, diagonal t * P.val, fun φ ↦ ?_, hRQ, ?_, ?_⟩
   · -- With `w ^ x = t i * t' i`, the vector `w ^ x • Q φ` is a value of `J`.
     choose t' ht' using (ht_pow : ∀ i : X × Exponents N k n, ∃ c : O, T.sqrtPrime ^ x = t i * c)

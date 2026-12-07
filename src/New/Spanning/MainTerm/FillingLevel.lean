@@ -331,6 +331,32 @@ lemma exists_isAddHaarMeasure_skewAdjoint [WeilData E] [T.StarStable] {i τ : Lo
         isCompact_O.measurableSet
   exact ⟨ν, inferInstance, hν, by fun_prop, h_map⟩
 
+open Classical in
+/-- The indicator function of the integers `O` at `T`. -/
+private noncomputable abbrev indicator_O : LocProd T → ℝ :=
+  (O : Subring (LocProd T)).carrier.indicator 1
+
+/-- If the integers `O` at `T` are self-dual for the character `ψ`, then `indicator_O` is
+its own Fourier transform with respect to `ψ (star · * z)`. -/
+private lemma integral_indicator_O_mul_char [WeilData E] [T.StarStable]
+    {ψ : AddChar (LocProd T) ℂ} (h_dual : ∀ a : LocProd T, (∀ r ∈ O, ψ (r * a) = 1) ↔ a ∈ O)
+    (z : LocProd T) :
+    ∫ v : LocProd T, (indicator_O v : ℂ) * ψ (star v * z) = (indicator_O z : ℂ) := by
+  classical
+  -- Orthogonality of characters and self-duality: `indicator_O` is its own transform.
+  have h_star : (∀ v ∈ O, ψ (star v * z) = 1) ↔ z ∈ O :=
+    ⟨fun h ↦ (h_dual z).1 fun r hr ↦ by simpa using h _ (IsStarStable.star_mem hr),
+      fun h v hv ↦ (h_dual z).2 h _ (IsStarStable.star_mem hv)⟩
+  calc
+    _ = ∫ v in (O : Subring (LocProd T)), ψ (star v * z) := by
+      simp [indicator_O, ← integral_indicator isCompact_O.measurableSet, indicator_apply,
+        apply_ite Complex.ofReal]
+    _ = if ∀ v ∈ O, ψ (star v * z) = 1 then 1 else 0 := by
+      simpa [real_def, volume_O] using setIntegral_char (ν := volume) (M := O.toAddSubgroup)
+        isOpen_O (χ := fun v ↦ ψ (star v * z)) (by simp [add_mul, AddChar.map_add_eq_mul])
+    _ = (indicator_O z : ℂ) := by
+      simp [indicator_O, h_star, indicator_apply, apply_ite Complex.ofReal]
+
 /-- If the integers at `T` are self-dual for the character `ψ`, then there is a kernel `G` for
 Plancherel's inequality. It is continuous, integrable and nonnegative, with `G 0 = 1`, and its
 transform has mass at most one. -/
@@ -340,27 +366,14 @@ lemma exists_plancherel_kernel [WeilData E] [T.StarStable] {ψ : AddChar (LocPro
       Continuous G ∧ Integrable G ∧ 0 ≤ G ∧ G 0 = 1 ∧
       ∫⁻ z : LocProd T, ‖∫ v : LocProd T, G v * ψ (star v * z)‖ₑ ≤ 1 := by
   classical
-  let G : LocProd T → ℝ := (O : Subring (LocProd T)).carrier.indicator 1
-  -- Orthogonality of characters and self-duality: `G` is its own transform.
-  have h_transform (z : LocProd T) : ∫ v : LocProd T, G v * ψ (star v * z) = G z := by
-    have h_star : (∀ v ∈ O, ψ (star v * z) = 1) ↔ z ∈ O :=
-      ⟨fun h ↦ (h_dual z).1 fun r hr ↦ by simpa using h _ (IsStarStable.star_mem hr),
-        fun h v hv ↦ (h_dual z).2 h _ (IsStarStable.star_mem hv)⟩
-    calc
-      _ = ∫ v in (O : Subring (LocProd T)), ψ (star v * z) := by
-        simp [G, ← integral_indicator isCompact_O.measurableSet, indicator_apply,
-          apply_ite Complex.ofReal]
-      _ = if ∀ v ∈ O, ψ (star v * z) = 1 then 1 else 0 := by
-        simpa [real_def, volume_O] using setIntegral_char (ν := volume) (M := O.toAddSubgroup)
-          isOpen_O (χ := fun v ↦ ψ (star v * z)) (by simp [add_mul, AddChar.map_add_eq_mul])
-      _ = G z := by simp [G, h_star, indicator_apply, apply_ite Complex.ofReal]
+  let G : LocProd T → ℝ := indicator_O
   refine ⟨G, IsClopen.continuous_indicator ⟨isCompact_O.isClosed, isOpen_O⟩ continuous_one, ?_,
-    fun _ ↦ indicator_nonneg (by simp) _, by simp [G], ?_⟩
-  · simp [G, integrable_indicator_iff, isCompact_O.measurableSet, Pi.one_def, volume_O]
+    fun _ ↦ indicator_nonneg (by simp) _, by simp [G, indicator_O], ?_⟩
+  · simp [G, indicator_O, integrable_indicator_iff, isCompact_O.measurableSet, Pi.one_def, volume_O]
   · calc
       _ = ∫⁻ z : LocProd T, (O : Subring (LocProd T)).carrier.indicator 1 z := by
-        simp_rw [h_transform]
-        simp [G, indicator_apply, apply_ite eNorm, apply_ite Complex.ofReal]
+        simp_rw [G, integral_indicator_O_mul_char h_dual]
+        simp [indicator_O, indicator_apply, apply_ite eNorm, apply_ite Complex.ofReal]
       _ ≤ 1 := (lintegral_indicator_one_le _).trans_eq volume_O
 
 /-- The integers at `T` are self-dual for the character `charOnPlaces`: `a` is integral if and only

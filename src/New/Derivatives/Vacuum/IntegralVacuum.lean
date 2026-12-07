@@ -334,8 +334,7 @@ lemma exists_mul_vacElem_integral_bounded (P : Parameters) : ∃ C : ℕ, ∀ s 
   · exact V.norm_mul_vacElem_le_one_of_eq_sum (hF.norm_le_one p) hc x
   · calc ‖σ (c * V.vacElem (finVec x))‖
       _ ≤ ∑ k : Γ, ‖σ (F (finVec (x + (a k + b))))‖ := by
-        rw [← V.smul_apply, hc, ← theta_rho]
-        simp only [map_sum, theta_rho]
+        rw [V.mul_vacElem_finVec_of_eq_sum hc, map_sum]
         exact (norm_sum_le _ _).trans_eq (Finset.sum_congr rfl fun k _ ↦
           V.norm_map_finHeisenbergOp_rho_finVec_apply σ (a k) b x F)
       _ ≤ card Γ * rexp M ^ (N * N) :=
@@ -475,6 +474,27 @@ lemma norm_ringEquiv_intVacuum_le {x : n → 𝔸f (P.E s)} (σ : ℂ ≃+* ℂ)
   obtain ⟨σ', hσ'⟩ := P.exists_algEquiv_norm_eq σ
   exact (hσ' _).trans_le (norm_gal_intVacuum_le σ')
 
+/-- For a standard space `V` and a vector `p : n → P.E s × 𝔸f (P.E s)` with rational archimedean
+part, translating its adelic image by the rational vector `i ↦ -(p i).1` cancels the archimedean
+part and yields the finite-coordinate point
+`finVec (finCoord fun i ↦ (0, algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2))`. -/
+private lemma vecAtPoint_neg_add_eq_finVec (p : n → P.E s × 𝔸f (P.E s)) :
+    V.vecAtPoint (fun i ↦ -(p i).1) + Pi.map (fun _ ↦ Prod.map (RingHom.pi Φ) id) p =
+      finVec (finCoord fun i ↦ (0, algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2)) := by
+  have hvec : V.vecAtPoint (fun i ↦ -(p i).1) = toAdele ∘ fun i ↦ -(p i).1 := by
+    simp only [vecAtPoint, IsStd.point_eq_one, inv_one, Units.val_one,
+      LinearMap.comp_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec]
+    rfl
+  rw [hvec]
+  ext i : 1
+  refine Prod.ext ?_ ?_
+  · change RingHom.pi Φ (-(p i).1) + RingHom.pi Φ (p i).1 = 0
+    rw [map_neg (RingHom.pi (Φ (E := P.E s))), neg_add_cancel]
+  · change (algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2) =
+      (WeilData.α (E := P.E s)).val * ((WeilData.α (E := P.E s))⁻¹.val *
+        (algebraMap (P.E s) (𝔸f (P.E s)) (-(p i).1) + (p i).2))
+    rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
+
 /-- Let a vector `f` of a standard space be read as the function `f y = θ(ϱ(y) f)` of an adelic
 vector `y`, with `θ` the theta functional. If `|f|` is at most `M` at all points `finVec x`, whose
 archimedean part is zero, then `dataInner f f`, the mean of `|f|²`, has modulus at most `M ^ 2`. -/
@@ -492,25 +512,10 @@ lemma norm_dataInner_self_le {f : 𝒮 V} {M : ℝ}
   refine isClosed_property (.piMap fun _ ↦ denseRange_Φ.prodMap denseRange_id)
     (isClosed_le ((hf.mul (Complex.continuous_conj.comp hf)).norm) continuous_const)
     fun (p : n → P.E s × 𝔸f (P.E s)) ↦ ?_
-  let γ (i : n) : P.E s := -(p i).1
-  let x : n → 𝔸f (P.E s) := finCoord fun i ↦ (0, (γ i : 𝔸f (P.E s)) + (p i).2)
-  have h_point : V.vecAtPoint γ + Pi.map (fun _ ↦ Prod.map (RingHom.pi Φ) id) p = finVec x := by
-    have hvec : V.vecAtPoint γ = toAdele ∘ γ := by
-      simp only [vecAtPoint, IsStd.point_eq_one, inv_one, Units.val_one,
-        LinearMap.comp_apply, Matrix.mulVecLin_apply, Matrix.one_mulVec]
-      rfl
-    rw [hvec]
-    ext i : 1
-    refine Prod.ext ?_ ?_
-    · change RingHom.pi Φ (-(p i).1) + RingHom.pi Φ (p i).1 = 0
-      rw [map_neg (RingHom.pi (Φ (E := P.E s))), neg_add_cancel]
-    · change (algebraMap (P.E s) (𝔸f (P.E s)) (γ i) + (p i).2) =
-        (WeilData.α (E := P.E s)).val * ((WeilData.α (E := P.E s))⁻¹.val *
-          (algebraMap (P.E s) (𝔸f (P.E s)) (γ i) + (p i).2))
-      rw [← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
-  rw [← V.apply_vecAtPoint_add _ γ, h_point, norm_mul, (starRingEnd ℂ).map_mul, norm_mul,
-    norm_mul, Complex.norm_conj, Complex.norm_conj, Heisenberg.norm_eq_one, one_mul, ← sq]
-  exact pow_le_pow_left₀ (norm_nonneg _) (h_bound x) 2
+  rw [← V.apply_vecAtPoint_add _ (fun i ↦ -(p i).1), vecAtPoint_neg_add_eq_finVec p, norm_mul,
+    (starRingEnd ℂ).map_mul, norm_mul, norm_mul, Complex.norm_conj, Complex.norm_conj,
+    Heisenberg.norm_eq_one, one_mul, ← sq]
+  exact pow_le_pow_left₀ (norm_nonneg _) (h_bound _) 2
 
 /-- For a standard space `V`, there is a finite adelic vector `x` such that the integral vacuum
 `intVacuum V` is nonzero at the point `finVec x`. -/

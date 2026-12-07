@@ -131,6 +131,7 @@ noncomputable def diagonalWeight {K : Type*} [NormedField K]
       ∏ h : Fin (card n), ∏ j : Fin (κ τ h), ∏ t : Fin h, ‖u τ ((i τ).val h j t)‖
 
 omit [DecidableEq n] in
+/-- The diagonal weight `diagonalWeight e u i` is nonnegative. -/
 lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ)
     (u : NumberField.InfinitePlace (P.E s) → n → K) (i : WeylIndex n κ) :
@@ -139,6 +140,7 @@ lemma diagonalWeight_nonneg {K : Type*} [NormedField K]
   positivity
 
 omit [DecidableEq n] in
+/-- The diagonal weight at the constant `1` tuple equals `1`. -/
 lemma diagonalWeight_one {K : Type*} [NormedField K]
     (e : NumberField.InfinitePlace (P.E s) → ℤ) (i : WeylIndex n κ) :
     diagonalWeight e (1 : NumberField.InfinitePlace (P.E s) → n → K) i = 1 := by
@@ -358,7 +360,7 @@ lemma mem_raises_predictedDivisibility
     let N : ℕ := card n'
     Φ ∈ (thetaKernel hκ (c * P.jetScale s) ha hb K).raises 1 1
       (p ^ (-(predictedDivisibility P.d p (P.partner s p) κ N -
-        card (P.Φ s) * N ^ 3 * (1 + Real.logb p (max (boxes κ N) 1 : ℕ))) : ℝ)) := by
+        divisibilityLoss p (card (P.Φ s)) N (boxes κ N)) : ℝ)) := by
   -- Apply `omega_mem_raises_of_jet_minorProd_le` with `x = d = y = 1`: jets along products of
   -- minors have the predicted divisibility.
   intro N

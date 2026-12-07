@@ -317,6 +317,8 @@ lemma _root_.New.Cohomology.resH2_classOfInvariant {r : QZ} :
   exact pairMapH2_classOfInvariant_of_ordRat_eq (L' := (of_finite V).isLocalGalois) _ (.id Ω) rfl
     (fun _ _ ↦ rfl) hπ hπ_V h_ram.residueCard_eq r
 
+/-- Since restriction to `V` multiplies the invariant by `V.index`, `classOfInvariant`
+splits over `V` whenever `V.index • r = 0`; used in `classOfInvariant_bijective`. -/
 lemma resH2_classOfInvariant_eq_zero {r : QZ} (h_kill : V.index • r = 0) :
     (unitsModule Γ).resH2 V (classOfInvariant Γ k A r) = 0 := by
   rw [resH2_classOfInvariant V, h_kill]

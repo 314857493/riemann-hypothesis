@@ -356,36 +356,46 @@ lemma star_skewUnit_inv : star P.skewUnit⁻¹.val = -P.skewUnit⁻¹.val := by
   have h_star : star P.skewUnit = -P.skewUnit := Units.ext star_skewUnit
   rw [← coe_star_inv, h_star, _root_.inv_neg, Units.val_neg]
 
+/-- The splitting map `(a, b) ↦ P.element * P.skewUnit⁻¹ * a + b` from
+`skewAdjoint A × skewAdjoint A` to `A`. -/
+private abbrev skewSplit (p : skewAdjoint A × skewAdjoint A) : A :=
+  P.element * P.skewUnit⁻¹.val * p.1 + p.2
+
+/-- The splitting map `skewSplit` is injective: `P.skewUnit * (x + star x)` recovers the first
+coordinate, and subtracting then recovers the second. -/
+private lemma injective_skewSplit : Injective (skewSplit (P := P)) := by
+  have h_fst (p : skewAdjoint A × skewAdjoint A) :
+      P.skewUnit.val * (skewSplit p + star (skewSplit p)) = p.1 := by
+    simp only [skewSplit, star_add, star_mul', star_skewUnit_inv, skewAdjoint.star_val_eq]
+    linear_combination p.1.val * (Units.mul_inv P.skewUnit * (P.element + star P.element) +
+      P.element_add_star)
+  intro a b hab
+  have h_eq : a.1 = b.1 := Subtype.ext (by rw [← h_fst, ← h_fst, hab])
+  exact Prod.ext h_eq (by simpa [skewSplit, h_eq] using hab)
+
 /-- For a place `A` (a locally compact star ring carrying a Haar measure ν = `skewMeasure` on its
 skew elements and a modulus `modulus` describing how matrices scale volume), multiplication β ↦ uβ
 by a hermitian unit `u` maps ν to (`modulus` u)^(-1/2) times ν. -/
 lemma map_skewMeasure_hermitianMul (hu : star u.val = u) :
     skewMeasure.map (hermitianMul u.val hu) = P.modulus u ^ (-(1 / 2) : ℝ) • skewMeasure := by
-  -- The chart `split` of `A` by two skew coordinates turns multiplication by `u` into `mul × mul`.
-  -- So `mul × mul` scales `ν × ν` by `(modulus u)⁻¹`; evaluate on a square `S ×ˢ S`.
+  -- The chart `skewSplit` of `A` by two skew coordinates turns multiplication by `u` into
+  -- `mul × mul`. So `mul × mul` scales `ν × ν` by `(modulus u)⁻¹`; evaluate on a square `S ×ˢ S`.
   let mul : skewAdjoint A → skewAdjoint A := hermitianMul u.val hu
-  let split (p : skewAdjoint A × skewAdjoint A) : A := P.element * P.skewUnit⁻¹.val * p.1 + p.2
   have h_mul : Measurable mul := by fun_prop
-  have h_split : MeasurePreserving split (skewMeasure.prod skewMeasure) := measurePreserving_split
-  have h_fst (p : skewAdjoint A × skewAdjoint A) :
-      P.skewUnit.val * (split p + star (split p)) = p.1 := by
-    simp only [split, star_add, star_mul', star_skewUnit_inv, skewAdjoint.star_val_eq]
-    linear_combination p.1.val * (Units.mul_inv P.skewUnit * (P.element + star P.element) +
-      P.element_add_star)
-  have h_inj : Injective split := fun a b hab ↦ by
-    have h_eq : a.1 = b.1 := Subtype.ext (by rw [← h_fst, ← h_fst, hab])
-    exact Prod.ext h_eq (by simpa [split, h_eq] using hab)
-  have h_comm : split ∘ Prod.map mul mul = (u.val * ·) ∘ split :=
-    funext fun p ↦ by simp [split, mul, mul_add, mul_left_comm]
+  have h_split : MeasurePreserving (skewSplit (P := P)) (skewMeasure.prod skewMeasure) :=
+    measurePreserving_split
+  have h_inj : Injective (skewSplit (P := P)) := injective_skewSplit
+  have h_comm : skewSplit (P := P) ∘ Prod.map mul mul = (u.val * ·) ∘ skewSplit :=
+    funext fun p ↦ by simp [skewSplit, mul, mul_add, mul_left_comm]
   have h_prod : (skewMeasure.map mul).prod (skewMeasure.map mul) =
       (P.modulus u)⁻¹ • skewMeasure.prod skewMeasure := by
     refine (h_split.measurable.measurableEmbedding h_inj).map_injective ?_
-    calc ((skewMeasure.map mul).prod (skewMeasure.map mul)).map split
-        = (skewMeasure.prod skewMeasure).map (split ∘ Prod.map mul mul) := by
+    calc ((skewMeasure.map mul).prod (skewMeasure.map mul)).map skewSplit
+        = (skewMeasure.prod skewMeasure).map (skewSplit ∘ Prod.map mul mul) := by
           rw [map_prod_map _ _ h_mul h_mul, Measure.map_map h_split.measurable (by fun_prop)]
       _ = volume.map (u.val * ·) := by
           rw [h_comm, ← Measure.map_map (by fun_prop) h_split.measurable, h_split.map_eq]
-      _ = ((P.modulus u)⁻¹ • skewMeasure.prod skewMeasure).map split := by
+      _ = ((P.modulus u)⁻¹ • skewMeasure.prod skewMeasure).map skewSplit := by
           rw [map_mul_volume, (h_split.smul_measure _).map_eq]
   apply eq_smul_of_prod_self_eq_sq_smul
   simpa [← rpow_mul_natCast, rpow_neg_one] using h_prod

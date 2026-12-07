@@ -515,6 +515,19 @@ lemma periodicSeq.mem_of_periodic {f : ℕ → R} (n : ℕ) (hn_pos : 0 < n) (h_
   filter_upwards [mem_atTop n] with m hm
   simpa [Nat.div_mul_cancel (dvd_factorial hn_pos hm)] using h_periodic.nsmul (m ! / n)
 
+/-- If `(m : R) = 0` for a positive natural number `m`, then the sequence of partial sums
+`k ↦ ∑ i ∈ range k, f i` of a periodic sequence `f` in `R` is again periodic. -/
+private lemma periodicSeq.sum_range_mem {m : ℕ} (hm : 0 < m) (h_char : (m : R) = 0)
+    (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
+  obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
+  -- a shift by the period `n !` adds a constant, so a shift by `m * n !` adds `m` times it,
+  -- which is `0` in `R`
+  let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
+  have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
+    simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
+  refine mem_of_periodic (m * n !) (Nat.mul_pos hm (factorial_pos n)) fun k ↦ ?_
+  simpa [h_char] using map_add_nsmul (AddConstMap.mk s h_shift) k m
+
 /-- Let `R` be an `O^♭`-algebra, so of characteristic `p`. Let `γ` be the shift. The inclusion of
 the constants in the periodic sequences is injective, and its image contains the kernel of `γ - 1`.
 The map `γ - 1` is onto. These facts hold after tensoring with any `O^♭`-module `M`, that is, for
@@ -525,20 +538,11 @@ lemma periodicSeq.koszulExact_shift :
       ((moduleCoeff (tensorCoeff M)).map (CommAlgCat.ofHom (shift R))) := by
   -- The partial sums `σ f` satisfy `(shift - 1) (σ f) = f` and `f = f 0 + σ ((shift - 1) f)`, so
   -- the sequence splits, and a split sequence stays exact after tensoring with `M`.
-  have h_sum (f : periodicSeq R) : (fun k ↦ ∑ i ∈ range k, f.val i) ∈ periodicSeq R := by
-    obtain ⟨n, hn⟩ : ∃ n : ℕ, Periodic f.val n ! := f.prop.exists
-    -- a shift by the period `n !` adds a constant, so a shift by `p * n !` adds `p` times it,
-    -- which is `0` in `R`
-    let s (k : ℕ) : R := ∑ i ∈ range k, f.val i
-    have h_shift (k : ℕ) : s (k + n !) = s k + s n ! := by
-      simp_rw [s, add_comm k, sum_range_add, add_comm n !, hn _, add_comm]
-    refine mem_of_periodic (p * n !) pos' fun k ↦ ?_
-    simpa [natCast_eq_zero_of_algebra_oFlat] using map_add_nsmul (AddConstMap.mk s h_shift) k p
   -- `ev₀` is the value at `0`, and `σ f` is the sequence of partial sums of `f`
   let ev₀ : periodicSeq R →ₗ[OFlat] R :=
     { toFun f := f.val 0, map_add' f g := by simp, map_smul' a f := by simp }
   let σ : periodicSeq R →ₗ[OFlat] periodicSeq R :=
-    { toFun f := ⟨_, h_sum f⟩
+    { toFun f := ⟨_, sum_range_mem pos' natCast_eq_zero_of_algebra_oFlat f⟩
       map_add' f g := Subtype.ext (funext fun k ↦ by simp [sum_add_distrib])
       map_smul' a f := Subtype.ext (funext fun k ↦ by simp [smul_sum]) }
   let S : ShortComplex (ModuleCat OFlat) :=

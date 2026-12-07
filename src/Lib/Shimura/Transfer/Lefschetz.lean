@@ -73,23 +73,46 @@ def OccursInWeight (a ν : ℕ) (θ : SafePlace 𝔑 → ℕ → ℂ) (h : ℕ) 
     ∑ L ∈ s, c L * (L.map ↿θ).prod = 1 →
     ¬∀ b : heckeAlgebra (Fin a) ℂ 𝔑, IsNullHecke ν h (b * ∑ L ∈ s, c L • (L.map tauHecke).prod)
 
-/-- Let the rational matrix `z` be integral in the frame `x`, and let `β` be an integer of `E`. Then
-`B = 1 - 2 β z` maps the lattice `frameLattice x` into itself, `det B ≠ 0`, and the index of the
-lattice in its preimage under `B` is the product of the `σ (det B)` over the complex embeddings
-`σ`. -/
-lemma relIndex_comap_one_sub_two_smul {x : GL n (𝔸f E)} {z B : Matrix n n E}
+/-- The complex determinant of `realVecAction B` on `RealVectors E n` is the product of
+`Φ v (det B)` over the infinite places `v` of `E`. -/
+private lemma det_realVecAction (B : Matrix n n E) :
+    (((realVecAction B).restrictScalars ℂ :
+        (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ)).det =
+      ∏ v : InfinitePlace E, Φ v B.det := by
+  rw [det_restrictScalars]
+  change Algebra.norm ℂ ((Matrix.toLin' (B.map cmEmbedding)).det) = _
+  rw [det_toLin', ← RingHom.mapMatrix_apply, ← cmEmbedding.map_det]
+  simp [TauCeti.Algebra.norm_pi]
+
+omit [Field E] [CMBase E] [Fintype n] [DecidableEq n] in
+/-- If an `ℝ`-linear map `F` agrees on a `ℤ`-lattice `Λ` with a `ℤ`-linear endomorphism
+`G = 1 + (-2 : ℤ) • A` of `Λ`, then `F.det ≠ 0`. -/
+private lemma det_ne_zero_of_eq_one_add_neg_two_smul {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] [FiniteDimensional ℝ V] {Λ : Submodule ℤ V} [DiscreteTopology Λ]
+    [IsZLattice ℝ Λ] {F : V →ₗ[ℝ] V} {G A : Λ →ₗ[ℤ] Λ} (hG : G = 1 + (-2 : ℤ) • A)
+    (hFG : ∀ y : Λ, F y.val = G y) :
+    F.det ≠ 0 := by
+  let c : Module.Basis (Fin (Module.finrank ℤ ↥Λ)) ℤ ↥Λ := Module.finBasis ℤ Λ
+  have h_real : F.det = (G.toMatrix c c).det := by
+    simp [det_apply', hFG, ← det_toMatrix (c.ofZLatticeBasis ℝ), toMatrix_apply]
+  rw [h_real, Int.cast_ne_zero, hG, map_add, toMatrix_one, map_smul, det_one_add_smul]
+  omega
+
+/-- If the rational matrix `z` is integral in the frame `x`, `β` is an integer of `E`, and
+`B = 1 - 2 β z`, then `B` maps `frameLattice x` into itself and has nonzero real determinant (an
+odd integer on the lattice). -/
+private lemma realVecAction_one_sub_two_smul_mem_and_det_ne_zero {x : GL n (𝔸f E)}
+    {z B : Matrix n n E}
     (hz : ∀ i k : n, (x⁻¹.val * z.map (algebraMap E (𝔸f E)) * x.val :) i k ∈ Ô E) (β : 𝓞 E)
     (hB : B = 1 - ((2 * β : 𝓞 E) : E) • z) :
-    frameLattice x ≤ (frameLattice x).comap (realVecAction B).toAddMonoidHom ∧
-    B.det ≠ 0 ∧
-    (frameLattice x).relIndex ((frameLattice x).comap (realVecAction B).toAddMonoidHom) =
-      ∏ σ : E →+* ℂ, σ B.det := by
+    let F : (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ :=
+      (realVecAction B).restrictScalars ℂ
+    (∀ y : RealVectors E n, y ∈ frameLattice x → F y ∈ frameLattice x) ∧
+      (F.restrictScalars ℝ).det ≠ 0 := by
+  intro F
   -- On the lattice `Λ`, `B` acts as `1 - 2 A` with `A` integral, so its real determinant is an odd
-  -- integer; its complex determinant is `∏ v, Φ v (det B)`, and the index is the norm of that.
+  -- integer.
   let Λ : Submodule ℤ (RealVectors E n) := classLattice x ⊥ (.refl ℝ (RealVectors E n))
-  let c : Module.Basis (Fin (Module.finrank ℤ ↥Λ)) ℤ ↥Λ := Module.finBasis ℤ Λ
-  let F : (n → InfinitePlace E → ℂ) →ₗ[ℂ] n → InfinitePlace E → ℂ :=
-    (realVecAction B).restrictScalars ℂ
   -- `β z` is integral in the frame `x`, so it acts on the lattice by a `ℤ`-linear map `A`.
   have hβz (i k : n) :
       (x⁻¹.val * ((β : E) • z).map (algebraMap E (𝔸f E)) * x.val :) i k ∈ Ô E := by
@@ -105,21 +128,26 @@ lemma relIndex_comap_one_sub_two_smul {x : GL n (𝔸f E)} {z B : Matrix n n E}
     rw [sub_eq_add_neg, two_smul, two_mul]
   have h_maps (y : RealVectors E n) (hy : y ∈ Λ) : F y ∈ Λ := by
     simpa only [hFG ⟨y, hy⟩] using (G ⟨y, hy⟩).prop
-  -- The real determinant of `F` is the integer `det (1 - 2 A)`, which is odd.
-  have h_real : (F.restrictScalars ℝ).det = (G.toMatrix c c).det := by
-    simp [det_apply', hFG, ← det_toMatrix (c.ofZLatticeBasis ℝ), toMatrix_apply]
-  have h_ne : (F.restrictScalars ℝ).det ≠ 0 := by
-    rw [h_real, Int.cast_ne_zero, map_add, toMatrix_one, map_smul, det_one_add_smul]
-    omega
-  -- The complex determinant is the product of the `Φ v (det B)` over the infinite places.
-  have h_det : F.det = ∏ v : InfinitePlace E, Φ v B.det := by
-    rw [det_restrictScalars]
-    change Algebra.norm ℂ ((Matrix.toLin' (B.map cmEmbedding)).det) = _
-    rw [det_toLin', ← RingHom.mapMatrix_apply,
-      ← cmEmbedding.map_det]
-    simp [TauCeti.Algebra.norm_pi]
+  exact ⟨h_maps, det_ne_zero_of_eq_one_add_neg_two_smul (A := A) rfl hFG⟩
+
+/-- Let the rational matrix `z` be integral in the frame `x`, and let `β` be an integer of `E`. Then
+`B = 1 - 2 β z` maps the lattice `frameLattice x` into itself, `det B ≠ 0`, and the index of the
+lattice in its preimage under `B` is the product of the `σ (det B)` over the complex embeddings
+`σ`. -/
+lemma relIndex_comap_one_sub_two_smul {x : GL n (𝔸f E)} {z B : Matrix n n E}
+    (hz : ∀ i k : n, (x⁻¹.val * z.map (algebraMap E (𝔸f E)) * x.val :) i k ∈ Ô E) (β : 𝓞 E)
+    (hB : B = 1 - ((2 * β : 𝓞 E) : E) • z) :
+    frameLattice x ≤ (frameLattice x).comap (realVecAction B).toAddMonoidHom ∧
+    B.det ≠ 0 ∧
+    (frameLattice x).relIndex ((frameLattice x).comap (realVecAction B).toAddMonoidHom) =
+      ∏ σ : E →+* ℂ, σ B.det := by
+  -- `B` maps the lattice into itself with nonzero real determinant, its complex determinant is
+  -- `∏ v, Φ v (det B)`, and the index is the norm of that.
+  obtain ⟨h_maps, h_ne⟩ := realVecAction_one_sub_two_smul_mem_and_det_ne_zero hz β hB
+  have h_det := det_realVecAction B
   refine ⟨h_maps, fun h0 ↦ h_ne ?_, ?_⟩
-  · simp [det_restrictScalars, h_det, h0]
+  · rw [det_restrictScalars, h_det, h0]
+    simp
   · -- The index is `det F * conj (det F)`; the embeddings pair off as `Φ v` and its conjugate.
     refine (relIndex_comap_eq_det_mul_conj_det h_maps (equivOfDetNeZero _ h_ne).injective).trans ?_
     simp [h_det, prod_embeddings_eq_prod_pairs, prod_mul_distrib]

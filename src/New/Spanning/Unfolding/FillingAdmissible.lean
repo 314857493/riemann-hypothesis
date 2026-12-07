@@ -312,50 +312,59 @@ open Finset Real Filling Subgroup MulAction Fintype Shape NeZero NumberField
 
 variable {P : Parameters} (D : Data P)
 
+/-- At a place `w` of `D.piNPlaces`, the subgroup of `GL (D.X 0) (ResField w.val)` fixing the
+unit vector `e_{k₀}` under inverse transpose, i.e. the matrices whose row `k₀` is `e_{k₀}`. -/
+private def reducedRowStabilizer (w : D.piNPlaces) : Subgroup (GL (D.X 0) (ResField w.val)) :=
+  (stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.1)).comap invTransposeGL.toMonoidHom
+
+/-- The preimage under `New.Filling.inclHFin` of `New.Filling.latticeStabilizer` is the congruence
+level subgroup of `U(X₀)` cut out modulo `D.piNPlaces` by `reducedRowStabilizer`: an integral
+element lies in it iff its row `k₀` is the unit vector modulo every place of `D.piNPlaces`. -/
+private lemma comap_inclHFin_latticeStabilizer_eq_levelOf :
+    D.filling.latticeStabilizer.comap D.filling.inclHFin =
+      levelOf Subtype.val (pi ⊤ D.reducedRowStabilizer) := by
+  ext x
+  rw [Subgroup.mem_comap, mem_levelOf, D.filling.inclHFin_mem_latticeStabilizer_iff]
+  -- Both sides say that `x` is integral, with a condition on its row `k₀`.
+  change (x.val ∈ intGL D.shape.κ (Ô D.E) ∧ ∀ (_ : Unit) (j : D.shape.κ),
+    (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val) ↔ _
+  refine exists_prop.symm.trans (exists_congr fun hx : x.val ∈ intGL D.shape.κ (Ô D.E) ↦ ?_)
+  -- π divides an integral adele iff it reduces to zero at every place of `D.piNPlaces`, and
+  -- `reducedRowStabilizer w` says that the entries `r j` of row `k₀` of `x - 1` reduce to zero at
+  -- `w`.
+  let r (j : D.shape.κ) : Ô D.E :=
+    ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ - if j = D.shape.k₀ then 1 else 0
+  have h_mem (j : D.shape.κ) : (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val ↔
+      algebraMap (RingOfIntegers D.E) (Ô D.E) D.piN ∣ r j := by
+    by_cases hj : j = D.shape.k₀ <;>
+      simp [hj, Ne.symm, r, Submodule.mem_span_singleton, dvd_def, Subtype.ext_iff,
+        Subring.smul_def, piNIdele] <;>
+      exact exists_congr fun _ ↦ and_congr_right' (by rw [mul_comm, eq_comm])
+  have h_fix (w : D.piNPlaces) :
+      stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w ∈ D.reducedRowStabilizer w ↔
+        ∀ j : D.shape.κ, reduceAt w.val (r j) = 0 := by
+    -- The inverse transpose fixes the unit vector iff row `k₀` of the reduction is that vector.
+    have h_mem_H (M : GL (D.X 0) (ResField w.val)) : M ∈ D.reducedRowStabilizer w ↔
+        (transposeGL M)⁻¹ ∈ stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.val) := .rfl
+    rw [h_mem_H]
+    have h_entry (j : D.shape.κ) : (stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w).1 D.shape.k₀ j =
+        reduceAt w.val ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ := rfl
+    simp [r, h_entry, funext_iff, Units.smul_def, -reduceAt_eq_zero, sub_eq_zero]
+  simp only [Subgroup.mem_pi, h_mem, dvd_iff_reduceAt_eq_zero D.intValuation_piN, h_fix,
+    forall_const, ← mem_piNPlaces]
+  exact ⟨fun h w _ j ↦ h j w.val w.property, fun h j w hw ↦ h ⟨w, hw⟩ trivial j⟩
+
 /-- The finite points of `U(X₀)` that `New.Filling.inclHFin` sends into the integral group
 `New.Filling.latticeStabilizer` have index `(N^k - 1)^f` in the group `New.stdLevel` of integral
 points, `N` being the prime level, `k` the rank of `X₀` and `f` the number of infinite places. -/
 lemma relIndex_latticeStabilizer :
     (D.filling.latticeStabilizer.comap D.filling.inclHFin).relIndex (stdLevel D.E D.shape.κ) =
       (D.N ^ D.k - 1 : ℝ) ^ D.f := by
-  -- An integral x lies in this preimage iff its row `k₀` is the unit vector modulo every place
-  -- of `D.piNPlaces`; each such stabiliser has index N ^ k - 1, and there are f places.
-  -- `H w` fixes the unit vector under the inverse transpose: row `k₀` is the unit vector.
-  let H (w : D.piNPlaces) : Subgroup (GL (D.X 0) (ResField w.val)) :=
-    (stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.1)).comap invTransposeGL.toMonoidHom
-  have h_level :
-      D.filling.latticeStabilizer.comap D.filling.inclHFin = levelOf Subtype.val (pi ⊤ H) := by
-    ext x
-    rw [Subgroup.mem_comap, mem_levelOf, D.filling.inclHFin_mem_latticeStabilizer_iff]
-    -- Both sides say that `x` is integral, with a condition on its row `k₀`.
-    change (x.val ∈ intGL D.shape.κ (Ô D.E) ∧ ∀ (_ : Unit) (j : D.shape.κ),
-      (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val) ↔ _
-    refine exists_prop.symm.trans (exists_congr fun hx : x.val ∈ intGL D.shape.κ (Ô D.E) ↦ ?_)
-    -- π divides an integral adele iff it reduces to zero at every place of `D.piNPlaces`, and `H w`
-    -- says that the entries `r j` of row `k₀` of `x - 1` reduce to zero at `w`.
-    let r (j : D.shape.κ) : Ô D.E :=
-      ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ - if j = D.shape.k₀ then 1 else 0
-    have h_mem (j : D.shape.κ) : (x.val.val - 1) D.shape.k₀ j ∈ Ô D.E ∙ D.piNIdele.val ↔
-        algebraMap (RingOfIntegers D.E) (Ô D.E) D.piN ∣ r j := by
-      by_cases hj : j = D.shape.k₀ <;>
-        simp [hj, Ne.symm, r, Submodule.mem_span_singleton, dvd_def, Subtype.ext_iff,
-          Subring.smul_def, piNIdele] <;>
-        exact exists_congr fun _ ↦ and_congr_right' (by rw [mul_comm, eq_comm])
-    have h_fix (w : D.piNPlaces) : stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w ∈ H w ↔
-        ∀ j : D.shape.κ, reduceAt w.val (r j) = 0 := by
-      -- The inverse transpose fixes the unit vector iff row `k₀` of the reduction is that vector.
-      have h_mem_H (M : GL (D.X 0) (ResField w.val)) : M ∈ H w ↔
-          (transposeGL M)⁻¹ ∈ stabilizer _ (Pi.single D.shape.k₀ 1 : D.X 0 → ResField w.val) := .rfl
-      rw [h_mem_H]
-      have h_entry (j : D.shape.κ) : (stdLevel.reduceFamily Subtype.val ⟨x, hx⟩ w).1 D.shape.k₀ j =
-          reduceAt w.val ⟨x.val.val D.shape.k₀ j, hx.isIntMatrix D.shape.k₀ j⟩ := rfl
-      simp [r, h_entry, funext_iff, Units.smul_def, -reduceAt_eq_zero, sub_eq_zero]
-    simp only [Subgroup.mem_pi, h_mem, dvd_iff_reduceAt_eq_zero D.intValuation_piN, h_fix,
-      forall_const, ← mem_piNPlaces]
-    exact ⟨fun h w _ j ↦ h j w.val w.property, fun h j w hw ↦ h ⟨w, hw⟩ trivial j⟩
-  -- The index of a preimage under reduction is the product of the indices of the stabilisers.
-  rw [h_level, relIndex_levelOf (h := ⟨by simp, by simp [D.isSplitLevel_piNPlaces.star_notMem]⟩)]
-  simp [TauCeti.subgroup_index_pi_univ, H, index_comap,
+  -- The index of a preimage under reduction is the product of the indices of the stabilisers;
+  -- each such stabiliser has index `N ^ k - 1`, and there are `f` places.
+  rw [D.comap_inclHFin_latticeStabilizer_eq_levelOf,
+    relIndex_levelOf (h := ⟨by simp, by simp [D.isSplitLevel_piNPlaces.star_notMem]⟩)]
+  simp [TauCeti.subgroup_index_pi_univ, reducedRowStabilizer, index_comap,
     TauCeti.index_stabilizer_vector_eq_card_pow_sub_one, card_ResField,
     D.isSplitLevel_piNPlaces.q_eq, ↓card_X₀, Fin.pos', card_piNPlaces]
 
@@ -483,6 +492,30 @@ theorem card_mul_card_classes_mul_prod_le :
       rw [← D.prod_unitSphereMass_mul_div_eq]
       exact D.card_sq_mul_mass_mul_prod_le
 
+/-- The order of the reduced unipotent group `Ū` of `D.filling`, cast to `ℝ`, is
+`M ^ (f * (ϱ * (2 * k + 2 * ϱ + 1)))`. -/
+private lemma unipotentOrder_eq :
+    (D.filling.unipotentOrder : ℝ) = D.M ^ (D.f * (D.ϱ * (2 * D.k + 2 * D.ϱ + 1))) := by
+  rw [unipotentOrder, Shape.k, card_X₀, Nat.cast_pow]
+  rfl
+
+/-- The product of `unipotentCovolume` and `frameScaleProd` simplifies by cancelling
+`frameScaleProd` and expressing the unipotent row-exponent power of `M` in terms of
+`unipotentOrder`. -/
+private lemma unipotentCovolume_mul_frameScaleProd_eq :
+    D.filling.unipotentCovolume * D.filling.frameScaleProd =
+      D.filling.unipotentOrder / (D.N ^ D.k) ^ D.f / volÔ D.E ^ (D.ϱ * (D.ϱ + D.k)) *
+        √√|NumberField.discr D.E| ^ D.ϱ := by
+  have h_order : ((D.filling.M : ℝ) ^ (2 * (D.ϱ * (D.ϱ + D.k)) + D.ϱ)) ^ D.f =
+      D.filling.unipotentOrder := by
+    rw [← pow_mul, D.unipotentOrder_eq]
+    congr 1
+    ring
+  -- The factor `frameScaleProd` cancels from the definition of the covolume.
+  rw [Filling.unipotentCovolume, div_mul_cancel₀ _ D.filling.frameScaleProd_pos.ne', Shape.k,
+    card_X₀, sum_unipotent_row_exponents, div_pow, h_order]
+  rfl
+
 /-- For the filling data of admissible data `D`, the scaled Siegel constant `|S̄| |Ū| n_X c_S` is at
 most `(1 + b⁻⁹)` times the main second moment `(n_X d)² / (deg mass_r)` times
 `deg c^f / vol^n (cov Λ / d)²`. Here `S̄` is the reduced image of the Bessel subgroup `besselS`,
@@ -507,18 +540,6 @@ lemma scaledSiegelConst_le : D.filling.scaledSiegelConst ≤
     rw [volÔ_eq]
     positivity [rootDiscr_pos D.E]
   have N_pos : (0 : ℝ) < D.N := mod_cast D.N_prime.pos
-  have h_covolume : D.filling.unipotentCovolume * D.filling.frameScaleProd =
-      D.filling.unipotentOrder / (D.N ^ D.k) ^ D.f / volÔ D.E ^ (D.ϱ * (D.ϱ + D.k)) *
-        √√|NumberField.discr D.E| ^ D.ϱ := by
-    have h_order : ((D.filling.M : ℝ) ^ (2 * (D.ϱ * (D.ϱ + D.k)) + D.ϱ)) ^ D.f =
-        D.filling.unipotentOrder := by
-      rw [← pow_mul, unipotentOrder, Shape.k, card_X₀, Nat.cast_pow]
-      ring
-    -- The factor `frameScaleProd` cancels from the definition of the covolume.
-    rw [Filling.unipotentCovolume, div_mul_cancel₀ _ D.filling.frameScaleProd_pos.ne', Shape.k,
-      card_X₀, sum_unipotent_row_exponents, div_pow]
-    rw [h_order]
-    rfl
   have h_siegel : D.filling.siegelConst = (∏ v : D.Φ, D.frameMass v) *
       (D.shape.openCellConst ^ D.f * (√√|NumberField.discr D.E| ^ D.ϱ) ^ 2) /
         (((D.N ^ D.k) ^ D.f) ^ 2 * volÔ D.E ^ (D.ϱ + 1 + 2 * (D.ϱ * (D.ϱ + D.k)))) := by
@@ -529,7 +550,7 @@ lemma scaledSiegelConst_le : D.filling.scaledSiegelConst ≤
           (D.filling.besselSystem v).deg) * scale := by
       -- Insert the constants; the powers of N, of the volume and of the discriminant cancel.
       rw [prod_frameMass_mul_div_eq, scaledSiegelConst, card_reducedImage_besselS, h_siegel]
-      simp only [scale, h_covolume, Shape.n]
+      simp only [scale, D.unipotentCovolume_mul_frameScaleProd_eq, Shape.n]
       push_cast
       field
     _ ≤ (1 + D.b⁻¹ ^ 9) * D.filling.mainSecondMoment * scale :=
@@ -591,10 +612,6 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
   have rd_pos : 0 < rootDiscr D.E := rootDiscr_pos D.E
   have mass_k_pos : 0 < mass D.E D.k := mass_pos D.E D.k
   have mass_r_pos : 0 < mass D.E D.r := mass_pos D.E D.r
-  have h_order : (D.filling.unipotentOrder : ℝ) =
-      D.M ^ (D.f * (D.ϱ * (2 * D.k + 2 * D.ϱ + 1))) := by
-    rw [unipotentOrder, Shape.k, card_X₀, Nat.cast_pow]
-    rfl
   -- The range of `N`, and `N ^ k - 1` against `N ^ k`.
   have log_N : (D.f * D.k) • log D.N ∈
       Set.Icc ((D.f * D.k) • D.logLevelTarget) ((D.f * D.k) • (D.logLevelTarget + √D.logB)) :=
@@ -626,7 +643,7 @@ lemma abs_log_mainSecondMoment_div_identitySecondMoment_sub_le :
       clear_aux_decl
       clear * - D
       scale_grind D))
-  rw [mainSecondMoment_div_identitySecondMoment_eq, h_order]
+  rw [mainSecondMoment_div_identitySecondMoment_eq, D.unipotentOrder_eq]
   simp only [eq_tsub_of_add_eq D.r_add_one] at *
   -- Expand the logarithms and the sums: `sum_range_sub` telescopes the mass terms, and
   -- `sum_range_id` evaluates the sums of the indices. What is left is linear in the logarithms, in

@@ -252,6 +252,7 @@ that commutes with the projections to the family. -/
 def schemeMap : Over.map b x'.groupScheme ⟶ x.groupScheme :=
   x.isGroupBaseChange.pointEquiv.symm (homMk x'.toFamily.left (by simp [h]))
 
+/-- Composing `h.schemeMap.left` with `x.toFamily.left` gives `x'.toFamily.left`. -/
 lemma comp_toFamily : h.schemeMap.left ≫ x.toFamily.left = x'.toFamily.left :=
   x.isGroupBaseChange.isPullback.lift_fst _ _ _
 
@@ -273,9 +274,13 @@ lemma isGroupBaseChange : IsGroupBaseChange b h.schemeMap := by
     x.isGroupBaseChange.pointEquiv.eq_symm_apply.mpr (ext (u.left ≫= h.comp_toFamily))
   exact ⟨fun u v ↦ by rw [he, he, he, e.map_add], fun c u ↦ by rw [he, he, e.map_smul]⟩
 
+/-- The line bundle of the pull-back `x'` is the pull-back of `x.lineBundle` along
+`h.schemeMap.left`. -/
 lemma lineBundle_eq_pull : x'.lineBundle = x.lineBundle.pull h.schemeMap.left :=
   (congrArg X.lineBundle.pull h.comp_toFamily.symm).trans (LineBundle.pull_comp _ _ _)
 
+/-- The `m`-th power of the line bundle of `x'` is the pull-back of `x.lineBundle.pow m` along
+`h.schemeMap.left`. -/
 lemma lineBundle_pow_eq_pull (m : ℕ) :
     x'.lineBundle.pow m = (x.lineBundle.pow m).pull h.schemeMap.left :=
   -- `pull_pi` for the bundle of `x`, rewritten by `h.lineBundle_eq_pull`

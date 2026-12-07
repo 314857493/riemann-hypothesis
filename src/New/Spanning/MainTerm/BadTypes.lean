@@ -6,15 +6,12 @@ import TauCeti.NumberTheory.SecondMoment.GoodTuple
 /-!
 # The share of good polynomial tuples at the identity
 
-This file counts primitive polynomials of degree `r` over a field with `q` elements. A good tuple
-consists of allowed labels, one over each field, with at least one primitive component. Tau Ceti's
-weighted count of good tuples bounds the coefficient at the identity of one minus the sum of their
-idempotents.
+A good tuple consists of allowed labels of degree `r`, one over each field, with at least one
+primitive component. Tau Ceti's weighted count of good tuples bounds the coefficient at the
+identity of one minus the sum of their idempotents.
 
 ## Main definitions and results
 
-* `New.totient_eq_mul_card_isPrimitivePolynomial`: over a field with `q` elements, `r` times the
-  number of primitive polynomials of degree `r` is `φ (q ^ r - 1)`.
 * `New.re_coeff_one_sub_sum_tupleIdem_le`: the bound on the coefficient at the identity of one minus
   the sum of the idempotents of the good tuples.
 
@@ -49,33 +46,12 @@ private lemma New.isAllowedPolynomial_iff {k : Type*} [Field k] {M r : ℕ} {c :
     TauCeti.SecondMoment.isLabel_iff]
   tauto
 
-/-- The label predicate adds the degree to the usual primitive-polynomial condition. -/
+/-- Over a finite field, a primitive polynomial already has the label properties
+of monicity, squarefreeness and nonzero constant coefficient. -/
 private lemma New.isPrimitivePolynomial_iff {k : Type*} [Field k] [Finite k] {r : ℕ} {c : k[X]} :
-    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r := by
-  constructor
-  · rintro ⟨⟨hm, -, hd, -⟩, hi, ξ, hξ, hp⟩
-    refine ⟨(Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).2 ⟨hm, hi, ?_⟩, hd⟩
-    simpa only [hd] using IsPrimitiveRoot.iff_orderOf.mp hp
-  · rintro ⟨hc, rfl⟩
-    obtain ⟨ξ, hξ⟩ := IsAlgClosed.exists_aeval_eq_zero (AlgebraicClosure k) c
-      (degree_pos_of_irreducible hc.irreducible).ne'
-    exact ⟨⟨hc.monic, hc.irreducible.squarefree, rfl, hc.coeff_zero_ne_zero⟩, hc.irreducible,
-      ξ, hξ, IsPrimitiveRoot.iff_orderOf.mpr
-        ((Polynomial.isPrimitivePolynomial_iff_orderOf_eq hξ).1 hc).2.2⟩
-
-open scoped Classical in
-/-- Over a field with `q` elements, `r` times the number of primitive polynomials of degree `r`
-is `φ (q ^ r - 1)`. These are the monic irreducibles of degree `r` having a root of order
-`q ^ r - 1`. -/
-lemma New.totient_eq_mul_card_isPrimitivePolynomial (k : Type*) [Field k] [Finite k] (r : ℕ) :
-    φ (Nat.card k ^ r - 1) = r * #{c ∈ monicsOfDegree k r | IsPrimitivePolynomial r c} := by
-  have hset : {c : k[X] | c.IsPrimitivePolynomial ∧ c.natDegree = r} =
-      (({c ∈ monicsOfDegree k r | New.IsPrimitivePolynomial r c} : Finset k[X]) : Set k[X]) := by
-    ext c
-    simp only [Set.mem_ofPred_eq, mem_coe, mem_filter, monicsOfDegree, Set.mem_toFinset,
-      isPrimitivePolynomial_iff]
-    exact ⟨fun h ↦ ⟨⟨h.1.monic, h.2⟩, h⟩, And.right⟩
-  rw [Polynomial.totient_eq_mul_ncard_isPrimitivePolynomial (K := k) r, hset, Set.ncard_coe_finset]
+    IsPrimitivePolynomial r c ↔ c.IsPrimitivePolynomial ∧ c.natDegree = r :=
+  ⟨fun h ↦ ⟨h.2, h.natDegree_eq⟩, fun ⟨hc, hr⟩ ↦
+    ⟨⟨hc.monic, hc.irreducible.squarefree, hr, hc.coeff_zero_ne_zero⟩, hc⟩⟩
 
 section TupleIdem
 

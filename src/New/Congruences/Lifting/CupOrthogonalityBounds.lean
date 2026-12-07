@@ -273,6 +273,29 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
   · exact fun i _ hu ↦ ((hU i).le_add le_rfl hu).trans (height_le i)
   · exact fun i _ hu ↦ ((hU' i).le_add le_rfl hu).trans (height_le i)
 
+/-- Passing to lengths over `ℤ_[p]`: if `V ≤ crysCocycles L.ρ` is a `ℤ_[p]`-submodule lying in
+`cupOrthogonal Q L` with colength at most `n * finrank ℤ_[p] O`, then `dualDefect Q L` is at most
+`n * length O (O ⧸ Ideal.span {(p : O)})`. -/
+private lemma dualDefect_le_of_exists_submodule_le_cupOrthogonal [TopologicalSpace Γ]
+    {Q : GalLattice O Γ → Prop} {L : GalLattice O Γ} {n : ℕ}
+    {V : Submodule ℤ_[p] (crysCocycles L.ρ)}
+    (hV_le : ∀ x ∈ V, (x : Γ → L) ∈ cupOrthogonal Q L)
+    (hV_len : relLength (⊤ : Submodule ℤ_[p] (crysCocycles L.ρ)) V ≤
+      (n : ℕ) * finrank ℤ_[p] O) :
+    dualDefect Q L ≤ (n : ℕ) * length O (O ⧸ Ideal.span {(p : O)}) := by
+  -- Pass to lengths over `ℤ_[p]`, where `O / p` has length `finrank ℤ_[p] O`.
+  rw [dualDefect, relLength]
+  refine (ENat.mul_le_mul_right_iff
+    (length_pos (R := ResidueField ℤ_[p]) (M := ResidueField O)).ne' length_ne_top).1 ?_
+  rw [← length_restrictScalars, mul_assoc, length_quotient_mul_length_residueField]
+  let T : Submodule ℤ_[p] (crysCocycles L.ρ) :=
+    ((cupOrthogonal Q L).submoduleOf (crysCocycles L.ρ)).restrictScalars ℤ_[p]
+  have V_le : V ≤ T := fun x hx ↦ hV_le x hx
+  calc length ℤ_[p] (crysCocycles L.ρ ⧸ T) = relLength ⊤ T := by
+        rw [relLength_eq_length_map_mkQ, Submodule.map_top, Submodule.range_mkQ, length_top]
+    _ ≤ relLength ⊤ V := relLength_mono le_rfl V_le
+    _ ≤ (n : ℕ) * finrank ℤ_[p] O := hV_len
+
 /-- Few low jumps. Let `Γ → Gp p` be an open embedding, let the chart be unramified, `p ≥ 5`,
 `η ≥ 1`, and at each letter `i` let `b i + W + η ≤ (p - 3) a`, `2 (a + η + W) < b i`, and let `p`
 divide no nonzero integer within `2 (a + η + W)` of `0` or `± b i` (`NoMultipleNear`). Let `L` be
@@ -296,12 +319,7 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
   classical
   -- `exists_relLength_le_and_isScaledCupCoboundary` gives a `ℤ_[p]`-submodule `V` of
   -- `crysCocycles L.ρ` of small colength that satisfies `Pairing.IsScaledCupCoboundary` with
-  -- exponent `0`, so `V` lies in `cupOrthogonal`. First pass to lengths over `ℤ_[p]`, where `O / p`
-  -- has length `finrank ℤ_[p] O`.
-  rw [dualDefect, relLength]
-  refine (ENat.mul_le_mul_right_iff
-    (length_pos (R := ResidueField ℤ_[p]) (M := ResidueField O)).ne' length_ne_top).1 ?_
-  rw [← length_restrictScalars, mul_assoc, length_quotient_mul_length_residueField]
+  -- exponent `0`, so `V` lies in `cupOrthogonal`.
   let S : k.PairingSide ⟨O, ζ⟩ := k.universalSide ζ le_top hL
   -- `S.jumpMultiplicity i u` sums the multiplicities of the jump `u` over the `d i` embeddings
   -- above the letter `i`.
@@ -313,21 +331,16 @@ lemma KummerChart.dualDefect_le_of_few_low_weights [TopologicalSpace Γ] (k : Ku
     S.exists_relLength_le_and_isScaledCupCoboundary hk hp h_height h_far h_gap hU'
       (n := fun i ↦ k.f * (d i * m)) (r := fun i ↦ k.f * (d i * finrank O L))
       (sum_le hm) (fun i ↦ sum_le (hL.sum_jump_le_finrank _) i) hη
-  let T : Submodule ℤ_[p] (crysCocycles L.ρ) :=
-    ((cupOrthogonal (InClass ⊤ ⊥ U) L).submoduleOf (crysCocycles L.ρ)).restrictScalars ℤ_[p]
-  have V_le : V ≤ T := fun (x : crysCocycles L.ρ) hx ↦
-    show (x : Γ → L) ∈ cupOrthogonal (InClass ⊤ ⊥ U) L by
-      simpa using k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL 0 x
-        fun Y _ P c ↦ V_cup _ P c hU x hx
-  calc length ℤ_[p] (crysCocycles L.ρ ⧸ T) = relLength ⊤ T := by
-        rw [relLength_eq_length_map_mkQ, Submodule.map_top, Submodule.range_mkQ, length_top]
-    _ ≤ relLength ⊤ V := relLength_mono le_rfl V_le
-    _ ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) * ∑ i : k.Letter, d i : ℕ) := by
-        refine V_length.trans_eq (congrArg _ ?_)
-        simp only [mul_sum]
-        exact sum_congr rfl fun i _ ↦ by ring
-    _ ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) : ℕ) * finrank ℤ_[p] O := by
-        exact_mod_cast Nat.mul_le_mul_left _ (k.sum_card_algHom_le_finrank ζ)
+  refine dualDefect_le_of_exists_submodule_le_cupOrthogonal (V := V) (fun x hx ↦ ?_) ?_
+  · simpa using k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL 0 x
+      fun Y _ P c ↦ V_cup _ P c hU x hx
+  · calc relLength ⊤ V
+        ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) * ∑ i : k.Letter, d i : ℕ) := by
+          refine V_length.trans_eq (congrArg _ ?_)
+          simp only [mul_sum]
+          exact sum_congr rfl fun i _ ↦ by ring
+      _ ≤ (k.f * (m * (8 * a + 1) + finrank O L * (3 * (W + 1))) : ℕ) * finrank ℤ_[p] O := by
+          exact_mod_cast Nat.mul_le_mul_left _ (k.sum_card_algHom_le_finrank ζ)
 
 /-- The defect at generic primes. Let `Γ → Gp p` be an open embedding, and let the root `ζ` assign
 the embeddings of `O` to the letters of the chart `k`. Let `k` be unramified, `p ≥ 5`, `η ≥ 1`, and
@@ -425,17 +438,19 @@ lemma KummerChart.linearFrob_comp_subtype (h_inj : Injective Γ.overGp.toGp)
   rw [linearFrob, linearFrob, Dpcris_eq]
   rfl
 
-/-- Let `Γ → Gp p` be bijective, let `d` be a tame chart with subgroup `d.subgroup` and ramification
-index `d.e`, and let `Y` be potentially crystalline. The elements `s` of inertia
-(`IsWeilPair (toGp s) 0`) act on the periods of `Y` by `linearFrob Y.ρ s 0`. If `X ^ d.e - 1` kills
-all these operators (`IsKilledBy`), then those of inertia elements in `d.subgroup` are trivial. -/
-lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overGp.toGp)
-    {Y : GalLattice O Γ} (hY : IsPotentiallyCrystalline Y.ρ)
-    (h_killed : ∀ s : Γ, IsWeilPair (toGp s) 0 → IsKilledBy Y.ρ s 0 (X ^ d.e - 1))
-    (s : d.subgroup) (hs : IsWeilPair (toGp (s : Γ)) 0) : linearFrob Y.ρ s 0 = 1 := by
-  -- On inertia `β = linearFrob Y.ρ · 0` is a homomorphism with open kernel that is killed by `d.e`.
-  -- By tame inertia theory it is trivial on the stabiliser of the root `d.ϖ` of the uniformiser
-  -- in inertia, which contains the inertia elements of `d.subgroup`.
+/-- For a bijection `toGp : Γ → Gp p` and a potentially crystalline lattice `Y`, the operators
+`linearFrob Y.ρ · 0` on inertia assemble into a monoid homomorphism
+`β : inertiaGroup (Gp p) (intQpBar p) →* End Bmax (Bmax ⊗ Y)` with open kernel such that
+`β ⟨toGp s, _⟩ = linearFrob Y.ρ s 0` for every inertia element `s` of `Γ`, and every inertia
+element `g` of `Gp p` has `β g = linearFrob Y.ρ s 0` for some inertia element `s` of `Γ`. -/
+private lemma TameChart.exists_inertiaLinearFrobHom (d : TameChart Γ)
+    (h_bij : Bijective Γ.overGp.toGp) {Y : GalLattice O Γ} (hY : IsPotentiallyCrystalline Y.ρ) :
+    ∃ β : inertiaGroup (Gp p) (intQpBar p) →* End Bmax (TensorProduct ℤ_[p] Bmax Y),
+      β.ker.IsOpen ∧
+      (∀ (s : Γ) (hs : IsWeilPair (toGp s) 0),
+        β ⟨toGp s, isWeilPair_zero_iff.1 hs⟩ = linearFrob Y.ρ s 0) ∧
+      ∀ g : inertiaGroup (Gp p) (intQpBar p),
+        ∃ s : Γ, IsWeilPair (toGp s) 0 ∧ β g = linearFrob Y.ρ s 0 := by
   let J : Γ.G ≃* Gp p := .ofBijective toGp h_bij
   have toGp_symm (g : Gp p) : toGp (J.symm g) = g := J.apply_symm_apply g
   have weil (g : inertiaGroup (Gp p) (intQpBar p)) : IsWeilPair (toGp (J.symm g)) 0 := by
@@ -448,12 +463,30 @@ lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overG
     refine β.ker.isOpen_of_mem_nhds (g := 1) ?_
     filter_upwards [continuous_subtypeVal.tendsto 1
       (mem_comap'.1 hY.eventually_linearFrob_eq_one)] with g hg using hg (toGp_symm g) (weil g)
+  refine ⟨β, ker_open, fun s hs ↦ ?_, fun g ↦ ⟨J.symm g, weil g, rfl⟩⟩
+  change linearFrob Y.ρ (J.symm (J s)) 0 = linearFrob Y.ρ s 0
+  rw [J.symm_apply_apply]
+
+/-- Let `Γ → Gp p` be bijective, let `d` be a tame chart with subgroup `d.subgroup` and ramification
+index `d.e`, and let `Y` be potentially crystalline. The elements `s` of inertia
+(`IsWeilPair (toGp s) 0`) act on the periods of `Y` by `linearFrob Y.ρ s 0`. If `X ^ d.e - 1` kills
+all these operators (`IsKilledBy`), then those of inertia elements in `d.subgroup` are trivial. -/
+lemma TameChart.linearFrob_eq_one (d : TameChart Γ) (h_bij : Bijective Γ.overGp.toGp)
+    {Y : GalLattice O Γ} (hY : IsPotentiallyCrystalline Y.ρ)
+    (h_killed : ∀ s : Γ, IsWeilPair (toGp s) 0 → IsKilledBy Y.ρ s 0 (X ^ d.e - 1))
+    (s : d.subgroup) (hs : IsWeilPair (toGp (s : Γ)) 0) : linearFrob Y.ρ s 0 = 1 := by
+  -- On inertia `β = linearFrob Y.ρ · 0` is a homomorphism with open kernel that is killed by `d.e`.
+  -- By tame inertia theory it is trivial on the stabiliser of the root `d.ϖ` of the uniformiser
+  -- in inertia, which contains the inertia elements of `d.subgroup`.
+  obtain ⟨β, ker_open, hβ, hβ_surj⟩ := d.exists_inertiaLinearFrobHom h_bij hY
   have β_pow (g : inertiaGroup (Gp p) (intQpBar p)) : β g ^ d.e = 1 := by
-    simpa [β, sub_eq_zero] using (h_killed _ (weil g)).2
+    obtain ⟨t, ht_weil, hgt⟩ := hβ_surj g
+    simpa [hgt, sub_eq_zero] using (h_killed t ht_weil).2
   have stabilizer_le : MulAction.stabilizer (inertiaGroup (Gp p) (intQpBar p)) d.ϖ ≤ β.ker :=
     (isLocalGalois_padic.tame_inertia isUniformizer_ell (valuation_natCast_eq_one d.tame)
       d.varpi_pow_eq β ker_open β_pow).left
-  simpa [β] using (stabilizer_le (d.apply_varpi s) : β ⟨J s, isWeilPair_zero_iff.1 hs⟩ = 1)
+  simpa [hβ s hs] using
+    (stabilizer_le (d.apply_varpi s) : β ⟨toGp (s : Γ), isWeilPair_zero_iff.1 hs⟩ = 1)
 
 /-- Descent along a tame chart. Let `Γ → Gp p` be a surjective open embedding, `F` any filter on
 `Γ`, and `d` a tame chart with subgroup `d.subgroup` and ramification index `d.e`. Let the lattice

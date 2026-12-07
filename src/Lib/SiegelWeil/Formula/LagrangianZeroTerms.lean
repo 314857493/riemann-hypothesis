@@ -121,10 +121,11 @@ lemma homSlice_zero : D₁.homSlice T 0 = (D₁.homSource T).zeroTerm := by
 
 attribute [scoped simp] homSlice_zero
 
-omit [WeilData E] [DecidableEq n] in
+omit [WeilData E] [DecidableEq n] [DecidableEq r] in
 @[local simp↓]
 lemma forall_colSpan_dot_eq_zero_iff {y : n → E} :
     (∀ x ∈ colSpan A, star x ⬝ᵥ y = 0) ↔ Aᴴ *ᵥ y = 0 := by
+  classical
   refine ⟨fun h ↦ funext fun j ↦ h (A.col j) ⟨Pi.single j 1, A.mulVec_single_one j⟩, ?_⟩
   rintro h _ ⟨a, rfl⟩
   simp [star_mulVec_dotProduct, h]
@@ -811,6 +812,38 @@ lemma New.SiegelWeil.exists_zeroTerm_omega_schrodingerOp_eq_smul {n₀ q : Type}
   rw [← rep_apply_apply, (V.omega_schrodingerOp hA h f).2, h_zero, h_slice, map_smul,
     _root_.smul_apply]
 
+/-- For a split place `w` and a subspace `U` of `𝔽_w ^ n`, the Weil action of
+`(transferPoint s hw U, 1)` on the vacuum vector `vacElem (S.hom T)`, scaled by
+`(υ.atUniformizer w ^ card m) ^ dim U`, is a nonnegative real multiple of the Schrödinger operator
+at `{w}` of a nonnegative Schwartz–Bruhat function applied to `vacElem (S.hom T)`. -/
+private lemma New.SiegelWeil.exists_nonneg_schrodingerOp_vacElem_eq (hw : w.IsSplit)
+    (h_disj : Set.IsConjDisjoint {w}) (U : Submodule (ResField w) (n → ResField w)) :
+    ∃ (c : ℝ) (Ψ : (m × n → 𝔸f E) → ℂ), 0 ≤ c ∧ IsSchwartzBruhat {w} Ψ ∧ 0 ≤ Ψ ∧
+      (υ.atUniformizer w ^ Fintype.card m) ^ Module.finrank (ResField w) U •
+        (S.hom T).ω (G.onHom (transferPoint s hw U, (1 : G E t))) (vacElem (S.hom T)) =
+      (c : ℂ) • (S.hom T).schrodingerOp {w} Ψ (vacElem (S.hom T)) := by
+  -- The image of the point of `U` in the group of `Hom(S, T)` is a finite element `κ` above `w`.
+  let κ : Gf E (m × n) := (G.onHom (transferPoint s hw U, (1 : G E t))).2
+  let δ : (𝔸 E)ˣ := detOn {w} κ.val
+  have hκ : G.onHom (transferPoint s hw U, (1 : G E t)) = (1, κ) := onHom_fin _ 1
+  have hκ_supp : κ ∈ Gf.supportedOn (m × n) {w} := by simp [κ, transferPoint]
+  let Ψ (x : m × n → 𝔸f E) : ℂ := boxIndicator (m × n) {w} (↑κ⁻¹ *ᵥ x)
+  have h_vac : (S.hom T).ω (1, κ) (vacElem (S.hom T)) =
+      starRingEnd ℂ (chiAdelic δ) • (S.hom T).schrodingerOp {w} Ψ (vacElem (S.hom T)) := by
+    rw [← (S.hom T).omega_schrodingerOp_of_mem_supportedOn h_disj hκ_supp,
+      schrodingerOp_boxIndicator h_disj, projOn_vacElem]
+  have cancel : (υ.val δ : ℂ) =
+      (υ.atUniformizer w ^ Fintype.card m) ^ Module.finrank (ResField w) U := by
+    -- `υ` is unramified at `w`, and the determinant of `basicCosetRep U` has order `dim U`.
+    obtain ⟨-, h_order⟩ := basicCosetRep_mem_basicDoubleCoset U
+    simp [δ, κ, transferPoint, detOn_singleton, det_kronecker, h_order,
+      (charUnramifiedAt_upsilon _).apply_locFullIdele, atUniformizer, finPart, _root_.zpow_mul]
+  have h_chi : (υ.val δ : ℂ) * starRingEnd ℂ (chiAdelic δ) = (√(ideleAbs δ))⁻¹ := by
+    simp [chiAdelic, ← Circle.coe_inv_eq_conj]
+  refine ⟨(√(ideleAbs δ))⁻¹, Ψ, by positivity, inferInstance,
+    fun x ↦ by simp [Ψ, boxIndicator, ite_nonneg], ?_⟩
+  rw [hκ, h_vac, smul_smul, ← cancel, h_chi, ofReal_inv]
+
 /-- Let `w` be a split place (one that differs from its conjugate), `L` a Lagrangian of `S`, and `g`
 in the group of `S`, which acts by the Weil representation `splitWeil S T (·, 1)`. For a subspace
 `U` of `𝔽_w ^ n`, `transferPoint s hw U` is the element of the group of `S`, supported above `w`, by
@@ -843,35 +876,18 @@ lemma New.SiegelWeil.exists_zeroTerm_transferPoint_eq (hw : w.IsSplit) (L : Lagr
           (splitWeil S T (g * transferPoint s hw U, 1) (vacElem (S.hom T))) = r * θ _ v from
     ⟨θ _ v, Classical.skolem.1 h_term⟩
   intro U
-  -- The image of the point of `U` in the group of `Hom(S, T)` is a finite element `κ` above `w`.
-  let κ : Gf E (m × n) := (G.onHom (transferPoint s hw U, (1 : G E t))).2
-  let δ : (𝔸 E)ˣ := detOn {w} κ.val
-  have hκ : G.onHom (transferPoint s hw U, (1 : G E t)) = (1, κ) := onHom_fin _ 1
-  have hκ_supp : κ ∈ Gf.supportedOn (m × n) {w} := by simp [κ, transferPoint]
-  let Ψ (x : m × n → 𝔸f E) : ℂ := boxIndicator (m × n) {w} (↑κ⁻¹ *ᵥ x)
-  have h_vac : (S.hom T).ω (1, κ) (vacElem (S.hom T)) =
-      starRingEnd ℂ (chiAdelic δ) • (S.hom T).schrodingerOp {w} Ψ (vacElem (S.hom T)) := by
-    rw [← (S.hom T).omega_schrodingerOp_of_mem_supportedOn h_disj hκ_supp,
-      schrodingerOp_boxIndicator h_disj, projOn_vacElem]
-  obtain ⟨ρ, _, h_term⟩ := hv Ψ fun x ↦ by simp [Ψ, boxIndicator, ite_nonneg]
+  obtain ⟨c, Ψ, hc, hΨ_sb, hΨ_nn, h_vac⟩ :=
+    exists_nonneg_schrodingerOp_vacElem_eq (S := S) (T := T) hw h_disj U
+  obtain ⟨ρ, _, h_term⟩ := hv Ψ hΨ_nn
   have h_char : pairChar (1 * upsilonU1 ^ (Fintype.card n / 2)) 1
       (g * transferPoint s hw U, (1 : G E t)) = 1 := by simp [pairChar]
-  have cancel : (υ.val δ : ℂ) =
-      (υ.atUniformizer w ^ Fintype.card m) ^ Module.finrank (ResField w) U := by
-    -- `υ` is unramified at `w`, and the determinant of `basicCosetRep U` has order `dim U`.
-    obtain ⟨-, h_order⟩ := basicCosetRep_mem_basicDoubleCoset U
-    simp [δ, κ, transferPoint, detOn_singleton, det_kronecker, h_order,
-      (charUnramifiedAt_upsilon _).apply_locFullIdele, atUniformizer, finPart, _root_.zpow_mul]
-  have h_chi : (υ.val δ : ℂ) * starRingEnd ℂ (chiAdelic δ) = (√(ideleAbs δ))⁻¹ := by
-    simp [chiAdelic, ← Circle.coe_inv_eq_conj]
-  refine ⟨(√(ideleAbs δ))⁻¹ * ρ, by positivity, ?_⟩
   have h_translate : splitWeil S T (g * transferPoint s hw U, 1) (vacElem (S.hom T)) =
-      (S.hom T).ω (G.onHom (g, 1)) ((S.hom T).ω (1, κ) (vacElem (S.hom T))) := by
-    rw [pairWeil_apply, h_char, one_smul, ← Prod.mk_one_mul_mk_one, map_mul, ← rep_apply_apply, hκ]
-  calc _ = (υ.val δ : ℂ) * (starRingEnd ℂ (chiAdelic δ) * (ρ * θ _ v)) := by
-        simp only [cancel, zeroTerm_lagrangian_eq_theta, h_translate, h_vac, map_smul, h_term,
-          smul_eq_mul]
-    _ = _ := by rw [← mul_assoc, h_chi, ofReal_mul, ofReal_inv, mul_assoc]
+      (S.hom T).ω (G.onHom (g, 1))
+        ((S.hom T).ω (G.onHom (transferPoint s hw U, (1 : G E t))) (vacElem (S.hom T))) := by
+    rw [pairWeil_apply, h_char, one_smul, ← Prod.mk_one_mul_mk_one, map_mul, ← rep_apply_apply]
+  refine ⟨c * ρ, by positivity, ?_⟩
+  rw [zeroTerm_lagrangian_eq_theta, h_translate, ← smul_eq_mul, ← map_smul, ← map_smul,
+    ← map_smul, h_vac, map_smul, map_smul, h_term, smul_smul, map_smul, smul_eq_mul, ofReal_mul]
 
 /-- For the zero term along a Lagrangian `L` of `S` and the vacuum vector `vacElem` translated by
 `g`, all summands of the Hecke operator at a split place `w` (weights `transferWeight`, points

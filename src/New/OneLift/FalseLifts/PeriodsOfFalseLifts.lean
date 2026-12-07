@@ -567,6 +567,28 @@ lemma hyperplaneSum_apply_eq_zero_of_rank_one {O : DescentPair E Unit n}
   rw [← mul_apply_eq_comp, ← map_mul, h_zero, map_zero, LinearMap.zero_apply]
 
 omit [WeilData E] [Nonempty r] in
+/-- At a twist place `O.twistPlace i`, conjugating a second-block element `U.block ε (1, k)` by
+`x` supported at the chosen places of `O` reduces to the block matrix `(1, k)`, so its transpose
+fixes the inclusion matrix of any `e'` whose range lies in the first block `N`. -/
+private lemma reduceAt_twistPlace_transpose_mul_inclMatrix (ε : N ⊕ l ≃ n) {x : Gf E n}
+    (hx : x ∈ supportedOn n (.range O.chosenPlace)) {e' : r ↪ n} {rowInBlock : r → N}
+    (he' : ⇑e' = ε ∘ inl ∘ rowInBlock) (k : stdLevel E l)
+    (h_mem : x⁻¹ * U.block ε (1, k) * x ∈ stdLevel E n) (i : O.TwistIndex) :
+    (stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩).valᵀ *
+        inclMatrix (ResField (O.twistPlace i)) e' =
+      inclMatrix (ResField (O.twistPlace i)) e' := by
+  obtain ⟨h_blk, h_red⟩ : ∃ h : U.block ε (1, k.val) ∈ stdLevel E n,
+      stdLevel.reduceAt (O.twistPlace i) ⟨_, h⟩ =
+        reindexGL ε (blockGL (1, stdLevel.reduceAt (O.twistPlace i) k)) := by
+    simpa using! map_block_eq_blockGL (reduceAt (O.twistPlace i)) ε 1 k
+  have h_eq : stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩ = stdLevel.reduceAt (O.twistPlace i)
+      ⟨_, h_blk⟩ :=
+    (MonoidHom.eq_iff _).2
+      (stdLevel.reduceAt_eq_one_of_atPlace (by simp [atPlace_twistPlace_eq_one hx]))
+  rw [h_eq.trans h_red, mul_inclMatrix]
+  simp [← ext_iff, reindex_equiv ε, inclMatrix, he', eq_comm (α := N), Matrix.one_apply]
+
+omit [WeilData E] [Nonempty r] in
 /-- Conjugates of the second block fix forms. Let `ε` split `I_n = I_N ⊕ I_l`, with `U.block ε` the
 block diagonal embedding; `reduceAt` is reduction to the residue field and `inclMatrix e` the matrix
 of the columns `e` of `1`. Let `A` in the maximal level `stdLevel E n` have columns `O.incl` equal
@@ -601,22 +623,9 @@ lemma algFormRep_conj_block_apply_eq_self (Ξ : O.FormV) (ε : N ⊕ l ≃ n) {x
       (stdLevel.reduceAt (O.placeAt (inr i)) c).valᵀ *
           inclMatrix (ResField (O.placeAt (inr i))) O.incl =
         inclMatrix (ResField (O.placeAt (inr i))) O.incl := by
-    obtain ⟨h_blk, h_red⟩ : ∃ h : U.block ε (1, k.val) ∈ stdLevel E n,
-      stdLevel.reduceAt (O.twistPlace i) ⟨_, h⟩ =
-        reindexGL ε (blockGL (1, stdLevel.reduceAt (O.twistPlace i) k)) := by
-      simpa using! map_block_eq_blockGL (reduceAt (O.twistPlace i)) ε 1 k
-    have h_eq : stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩ = stdLevel.reduceAt (O.twistPlace i)
-      ⟨_, h_blk⟩ :=
-      (MonoidHom.eq_iff _).2
-        (stdLevel.reduceAt_eq_one_of_atPlace (by simp [atPlace_twistPlace_eq_one hx]))
-    have h_fix_rows : (stdLevel.reduceAt (O.twistPlace i) ⟨_, h_mem⟩).valᵀ *
-          inclMatrix (ResField (O.twistPlace i)) e' =
-        inclMatrix (ResField (O.twistPlace i)) e' := by
-      rw [h_eq.trans h_red, mul_inclMatrix]
-      simp [← ext_iff, reindex_equiv ε, inclMatrix, he', eq_comm (α := N), Matrix.one_apply]
     -- Cancel `A` on both sides; `O.placeAt (inr i)` is `O.twistPlace i` by definition.
     simpa [c, ← hA_row, transpose_nonsing_inv, Matrix.mul_right_inj_of_invertible, -elim_inr,
-      Matrix.mul_assoc] using! h_fix_rows
+      Matrix.mul_assoc] using! reduceAt_twistPlace_transpose_mul_inclMatrix ε hx he' k h_mem i
   -- By `smul_chosenGLRep_eq_apply_of_triangular`, `c` then acts on `Ξ` as the block `1`.
   have h_act := (O.smul_chosenGLRep_eq_apply_of_triangular Ξ c 1
     (fun i ↦ by simpa [-elim_inl] using h_col i)

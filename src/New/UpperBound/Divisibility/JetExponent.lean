@@ -69,7 +69,7 @@ noncomputable def divisibilityBound (p j : ℕ) (ev : Finset D.Φ) : ℝ :=
     (D.n (j + 1)) +
     gammaPrime P.d p * (boxes D.columnCount (D.n (j + 1)) - boxes (eraseHeightOne D.columnCount ev)
       (D.n (j + 1))) -
-    D.f * D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ))
+    divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1)))
 
 /-- The length of the long row at `τ` (the `a` columns of height one at an `a`-place) after removing
 the long rows at the places of `ev`. -/
@@ -161,6 +161,28 @@ lemma IsCollision.ne_and_odd_and_dvd {p : ℕ} {S : Finset D.Φ} {τ : D.Φ} {e 
   grind [IsCollision, mem_positivePartnerExponents, mem_partnerExponents, aPlaces,
     ne_d_of_placeClass_eq, placeOfInt_mul_mem_aPlaces_iff]
 
+/-- If a predicate `Q` on `ℕ` only holds for exponents `e ≥ o`, then for any `p ≥ 2` and `0 ≤ a`,
+the series `∑' e, if Q e then a / p ^ e else 0` is bounded by the geometric series
+`a / p ^ o * 2`. -/
+private lemma tsum_ite_div_pow_le {Q : ℕ → Prop} [DecidablePred Q] {p o : ℕ} (hp : 2 ≤ p)
+    {a : ℝ} (ha : 0 ≤ a) (h_le : ∀ {e : ℕ}, Q e → o ≤ e) :
+    ∑' e : ℕ, ite (Q e) (a / (p : ℝ) ^ e) 0 ≤ a / (p : ℝ) ^ o * 2 := by
+  -- The series starts at `e = o`, and as `p ≥ 2` its terms are at most those of the geometric
+  -- series with first term `a / p ^ o` and ratio `1 / 2`.
+  set t : ℕ → ℝ := fun e ↦ ite (Q e) (a / (p : ℝ) ^ e) 0
+  have h_support : Function.support t ⊆ Set.range (o + ·) :=
+    fun e he ↦ le.dest (by grind)
+  have h_bound (e : ℕ) : ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o * 2 / 2 / 2 ^ e :=
+    calc ‖t (o + e)‖ ≤ a / (p : ℝ) ^ o / (p : ℝ) ^ e := by
+          unfold t
+          split
+          · simp [pow_add, ← div_div, abs_of_nonneg ha]
+          · rw [norm_zero]; positivity
+      _ ≤ a / (p : ℝ) ^ o / 2 ^ e := by gcongr; exact mod_cast hp
+      _ = _ := by ring
+  grw [← (add_right_injective o).tsum_eq h_support, le_norm_self (tsum _)]
+  exact tsum_of_norm_bounded (hasSum_geometric_two' _) h_bound
+
 /-- Let `p` be a prime and `S` a set of infinite places of `E` (`D.Φ` is the type of these places,
 `f` their number). If every collision has `e ≥ o`, then `collisionSum p S`, the sum of `a / p ^ e`
 over the collisions, is at most `2 f a / p ^ o`; here `a = D.a` is the length of a long row. -/
@@ -168,23 +190,10 @@ lemma collisionSum_le {S : Finset D.Φ} {o : ℕ}
     (h_le : ∀ {τ : D.Φ} {e : ℕ}, D.IsCollision p S τ e → o ≤ e) :
     D.collisionSum p S ≤ 2 * D.f * D.a / p ^ o := by
   classical
-  -- At each of the `f` places the series starts at `e = o`, and as `p ≥ 2` its terms are at most
-  -- those of the geometric series with first term `a / p ^ o` and ratio `1 / 2`.
+  -- At each of the `f` places the series starts at `e = o` and is bounded by `D.a / p ^ o * 2`.
   have h_place (τ : D.Φ) :
-      ∑' e : ℕ, ite (D.IsCollision p S τ e) (D.a / p ^ e : ℝ) 0 ≤ D.a / p ^ o * 2 := by
-    set t : ℕ → ℝ := fun e ↦ ite (D.IsCollision p S τ e) (D.a / p ^ e : ℝ) 0
-    have h_support : Function.support t ⊆ Set.range (o + ·) :=
-      fun e he ↦ le.dest (by grind)
-    have h_bound (e : ℕ) : ‖t (o + e)‖ ≤ D.a / p ^ o * 2 / 2 / 2 ^ e :=
-      calc ‖t (o + e)‖ ≤ (D.a / p ^ o / p ^ e : ℝ) := by
-            unfold t
-            split
-            · simp [pow_add, ← div_div]
-            · rw [norm_zero]; positivity
-        _ ≤ D.a / p ^ o / 2 ^ e := by gcongr; exact mod_cast q.out.two_le
-        _ = _ := by ring
-    grw [← (add_right_injective o).tsum_eq h_support, le_norm_self (tsum _)]
-    exact tsum_of_norm_bounded (hasSum_geometric_two' _) h_bound
+      ∑' e : ℕ, ite (D.IsCollision p S τ e) (D.a / p ^ e : ℝ) 0 ≤ D.a / p ^ o * 2 :=
+    tsum_ite_div_pow_le q.out.two_le (Nat.cast_nonneg D.a) fun h ↦ h_le h
   grw [collisionSum, h_place]
   simp [field]
 
@@ -602,19 +611,21 @@ lemma le_divisibilityBound (S : Finset D.Φ) :
       v * ∑ τ, ∑' e, partnerTerm p j S τ e + γ * (#(D.aPlaces ∩ S) * D.a) + D.collisionSum p S +
         D.f * (2 * u) :=
     sum_localPrimeSum_add_le hj hp hv_le h_err S
-  have h_count : D.n (j + 1) ^ 3 * (1 + logb p (max (boxes D.columnCount (D.n (j + 1))) 1 : ℕ)) ≤
-    u := by
+  have h_count : divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1))) ≤
+      D.f * u := by
+    rw [divisibilityLoss, mul_assoc]
+    gcongr
     grw [one_add_logb_boxes_le hj]
     exact D.le_of_hasLogBound
   have h_losses : D.f * (5 * u) ≤ D.f * D.logB ^ 2 * (D.a / p) / D.m := by
     grw [mul_div_assoc, mul_assoc, ← hu, (D.le_of_hasLogBound : 5 ≤ D.logB ^ 2)]
   rw [divisibilityBound, boxes_sub_boxes_eraseHeightOne, gain,
-    mul_div_cancel_left₀ _ (HasLogBound.pos D).ne', mul_assoc (D.f : ℝ) (_ ^ 3)]
+    mul_div_cancel_left₀ _ (HasLogBound.pos D).ne']
   have h_predicted : v * ∑ τ, ∑' e, partnerTerm p j S τ e - D.f * (2 * u) ≤
       predictedDivisibility P.d p (P.partner D.towerExp p) (eraseHeightOne D.columnCount S)
         (D.n (j + 1)) :=
     sub_le_predictedDivisibility (p := p) hj S
-  linarith [mul_le_mul_of_nonneg_left h_count (D.f.cast_nonneg (α := ℝ))]
+  linarith
 
 end SmallNonsplit
 

@@ -150,6 +150,66 @@ lemma norm_LSeries_le_mul_norm_regularL (hs : 1 < s.re) (hl : 1 ≤ l)
     _ ≤ ‖LSeries (χ ·) s‖ / ‖s‖ * (2 * l * ‖s - if χ = 1 then 1 else 0‖) := by gcongr
     _ = 2 * l * ‖regularL χ s‖ := by simp [regularL_eq χ hs]; ring
 
+/-- For `l ≥ 10¹⁰`, modulus `N ≤ e^l`, and `|s| ≤ 3 e^l`, the damped function
+`z ↦ regularL χ z / (z - (s - 2))` satisfies `|regularL χ z / (z - (s - 2))| ≤ (e^l)³` whenever
+`re z ≥ 1 / 2` and `|z - (s - 2)| ≥ 1`. -/
+private lemma norm_regularL_div_le_exp_cube (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l)
+    (h_norm : ‖s‖ ≤ 3 * rexp l) {z : ℂ} (hz_re : 1 / 2 ≤ z.re)
+    (h_denom : 1 ≤ ‖z - (s - 2)‖) : ‖regularL χ z / (z - (s - 2))‖ ≤ rexp l ^ 3 := by
+  have exp_ge : l + 1 ≤ rexp l := add_one_le_exp l
+  have hz_norm : ‖z‖ ≤ 4 * rexp l * ‖z - (s - 2)‖ := by
+    have h_exp : 3 ≤ rexp l := by linarith only [hl, exp_ge]
+    have h_center : ‖s - 2‖ ≤ 3 * rexp l + 2 := by
+      calc
+        ‖s - 2‖ ≤ ‖s‖ + ‖(2 : ℂ)‖ := norm_sub_le s 2
+        _ ≤ 3 * rexp l + 2 := by
+            simpa only [Complex.norm_two] using add_le_add_left h_norm ‖(2 : ℂ)‖
+    calc
+      ‖z‖ ≤ ‖z - (s - 2)‖ + ‖s - 2‖ := norm_le_norm_sub_add z (s - 2)
+      _ ≤ ‖z - (s - 2)‖ + (3 * rexp l + 2) := add_le_add_right h_center _
+      _ ≤ ‖z - (s - 2)‖ + (3 * rexp l + 2) * ‖z - (s - 2)‖ := by
+        exact add_le_add_right
+            (le_mul_of_one_le_right (show 0 ≤ 3 * rexp l + 2 by positivity) h_denom) _
+      _ = (3 * rexp l + 3) * ‖z - (s - 2)‖ := by ring
+      _ ≤ 4 * rexp l * ‖z - (s - 2)‖ :=
+        mul_le_mul_of_nonneg_right (by linarith only [h_exp]) (norm_nonneg _)
+  rw [norm_div, div_le_iff₀ (by linarith)]
+  calc
+    ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := norm_regularL_le_linear χ hz_re
+    _ ≤ 8 * rexp l * (4 * rexp l * ‖z - (s - 2)‖) := by gcongr
+    _ = 32 * rexp l ^ 2 * ‖z - (s - 2)‖ := by ring
+    _ ≤ rexp l ^ 3 * ‖z - (s - 2)‖ := by
+      gcongr
+      nlinarith [sq_nonneg (rexp l), mul_le_mul exp_ge exp_ge]
+
+/-- For `l > 0`, `re z ≥ 1 + 1 / l`, and `|z - (s - 2)| ≥ 1`, we have
+`|regularL χ z / (z - (s - 2))| ≤ 1 + l`. -/
+private lemma norm_regularL_div_le_one_add (hl : 0 < l) {z : ℂ} (hz_re : 1 + 1 / l ≤ z.re)
+    (h_denom : 1 ≤ ‖z - (s - 2)‖) : ‖regularL χ z / (z - (s - 2))‖ ≤ 1 + l := by
+  have h1_lt : 1 < z.re := by linarith [show 0 < 1 / l by positivity]
+  have hz_norm : 0 < ‖z‖ := by linarith [re_le_norm z]
+  calc
+    ‖regularL χ z / (z - (s - 2))‖ ≤ ‖regularL χ z‖ :=
+      (norm_div _ _).trans_le (div_le_self (norm_nonneg _) h_denom)
+    _ ≤ ‖LSeries (χ ·) z‖ / ‖z‖ * ‖z‖ := by
+      rw [regularL_eq χ h1_lt, norm_mul, norm_div]
+      gcongr
+      exact norm_sub_ite_le (by linarith)
+    _ = ‖LSeries (χ ·) z‖ := div_mul_cancel₀ _ hz_norm.ne'
+    _ ≤ 1 + l := χ.norm_LSeries_le_one_add hl hz_re
+
+/-- On a vertical strip `a < re z < b` with `0 < a < b` on whose closure `|z - (s - 2)| ≥ 1`,
+`z ↦ regularL χ z / (z - (s - 2))` is differentiable on the strip and continuous on its closure. -/
+private lemma diffContOnCl_regularL_div {a b : ℝ} (hab : a < b) (ha_pos : 0 < a)
+    (h_denom : ∀ z : ℂ, a ≤ z.re → 1 ≤ ‖z - (s - 2)‖) :
+    DiffContOnCl ℂ (fun z : ℂ ↦ regularL χ z / (z - (s - 2))) (verticalStrip a b) := by
+  refine DifferentiableOn.diffContOnCl fun z hz ↦ ?_
+  rw [verticalStrip, closure_preimage_re, closure_Ioo hab.ne] at hz
+  obtain ⟨hz_left, -⟩ : a ≤ z.re ∧ z.re ≤ b := hz
+  have hz_pos : 0 < z.re := ha_pos.trans_le hz_left
+  have h_ne : z - (s - 2) ≠ 0 := norm_pos_iff.1 (one_pos.trans_le (h_denom z hz_left))
+  exact ((differentiableAt_regularL χ hz_pos).fun_div (by fun_prop) h_ne).differentiableWithinAt
+
 /-- If `l ≥ 10¹⁰` and the modulus `N` is at most `e^l`, then `|𝖿_χ(s)| ≤ l²` for
 `re s ≥ 1 - 1 / l` and `|s| ≤ 3 e^l`. Here `𝖿_χ` (`regularL χ`) is `L(s, χ)`, times
 `(s - 1) / s` if `χ` is principal. -/
@@ -161,58 +221,16 @@ lemma norm_regularL_le_sq (hl : 10 ^ 10 ≤ l) (hN : N ≤ rexp l) (h_re : 1 - 1
   -- has modulus at least `1` on the strip and is `2` at `s`.
   have inv_pos : 0 < 1 / l := by positivity
   have inv_le : 1 / l ≤ 1 / 6 := one_div_le_one_div_of_le (by norm_num) (by linarith)
-  have exp_ge : l + 1 ≤ rexp l := add_one_le_exp l
   set a : ℝ := s.re + 2 * (1 / l) - 1 / 3 with ha
   let g (z : ℂ) : ℂ := regularL χ z / (z - (s - 2))
   have denom_ge (z : ℂ) (hz : a ≤ z.re) : 1 ≤ ‖z - (s - 2)‖ :=
     le_trans (by simp; linarith) (re_le_norm _)
-  have g_le_exp_cube (z : ℂ) (hz : a ≤ z.re) : ‖g z‖ ≤ rexp l ^ 3 := by
-    have h_denom : 1 ≤ ‖z - (s - 2)‖ := denom_ge z hz
-    have hz_norm : ‖z‖ ≤ 4 * rexp l * ‖z - (s - 2)‖ := by
-      have h_exp : 3 ≤ rexp l := by linarith only [hl, exp_ge]
-      have h_center : ‖s - 2‖ ≤ 3 * rexp l + 2 := by
-        calc
-          ‖s - 2‖ ≤ ‖s‖ + ‖(2 : ℂ)‖ := norm_sub_le s 2
-          _ ≤ 3 * rexp l + 2 := by
-              simpa only [Complex.norm_two] using add_le_add_left h_norm ‖(2 : ℂ)‖
-      calc
-        ‖z‖ ≤ ‖z - (s - 2)‖ + ‖s - 2‖ := norm_le_norm_sub_add z (s - 2)
-        _ ≤ ‖z - (s - 2)‖ + (3 * rexp l + 2) := add_le_add_right h_center _
-        _ ≤ ‖z - (s - 2)‖ + (3 * rexp l + 2) * ‖z - (s - 2)‖ := by
-          exact add_le_add_right
-              (le_mul_of_one_le_right (show 0 ≤ 3 * rexp l + 2 by positivity) h_denom) _
-        _ = (3 * rexp l + 3) * ‖z - (s - 2)‖ := by ring
-        _ ≤ 4 * rexp l * ‖z - (s - 2)‖ :=
-          mul_le_mul_of_nonneg_right (by linarith only [h_exp]) (norm_nonneg _)
-    rw [norm_div, div_le_iff₀ (by linarith)]
-    calc
-      ‖regularL χ z‖ ≤ 8 * N * ‖z‖ := norm_regularL_le_linear χ (by linarith)
-      _ ≤ 8 * rexp l * (4 * rexp l * ‖z - (s - 2)‖) := by gcongr
-      _ = 32 * rexp l ^ 2 * ‖z - (s - 2)‖ := by ring
-      _ ≤ rexp l ^ 3 * ‖z - (s - 2)‖ := by
-        gcongr
-        nlinarith [sq_nonneg (rexp l), mul_le_mul exp_ge exp_ge]
-  have right_edge (z : ℂ) (hz : z.re = a + 1 / 3) : ‖g z‖ ≤ 1 + l := by
-    have hz_norm : 0 < ‖z‖ := by linarith [re_le_norm z]
-    calc
-      ‖g z‖ ≤ ‖regularL χ z‖ :=
-        (norm_div _ _).trans_le (div_le_self (norm_nonneg _) (denom_ge z (by linarith)))
-      _ ≤ ‖LSeries (χ ·) z‖ / ‖z‖ * ‖z‖ := by
-        rw [regularL_eq χ (by linarith), norm_mul, norm_div]
-        gcongr
-        exact norm_sub_ite_le (by linarith)
-      _ = ‖LSeries (χ ·) z‖ := div_mul_cancel₀ _ hz_norm.ne'
-      _ ≤ 1 + l := by
-        have h_re_right : 1 + 1 / l ≤ z.re := by linarith
-        exact χ.norm_LSeries_le_one_add (by linarith) h_re_right
-  have g_diff : DiffContOnCl ℂ g (verticalStrip a (a + 1 / 3)) := by
-    refine DifferentiableOn.diffContOnCl fun z hz ↦ ?_
-    rw [verticalStrip, closure_preimage_re, closure_Ioo (by linarith)] at hz
-    obtain ⟨hz_left, -⟩ : a ≤ z.re ∧ z.re ≤ a + 1 / 3 := hz
-    have hz_pos : 0 < z.re := by linarith
-    have h_denom : z - (s - 2) ≠ 0 := norm_pos_iff.1 (one_pos.trans_le (denom_ge z hz_left))
-    exact ((differentiableAt_regularL χ hz_pos).fun_div (by fun_prop)
-      h_denom).differentiableWithinAt
+  have g_le_exp_cube (z : ℂ) (hz : a ≤ z.re) : ‖g z‖ ≤ rexp l ^ 3 :=
+    norm_regularL_div_le_exp_cube χ hl hN h_norm (by linarith) (denom_ge z hz)
+  have right_edge (z : ℂ) (hz : z.re = a + 1 / 3) : ‖g z‖ ≤ 1 + l :=
+    norm_regularL_div_le_one_add χ (by linarith) (by linarith) (denom_ge z (by linarith))
+  have g_diff : DiffContOnCl ℂ g (verticalStrip a (a + 1 / 3)) :=
+    diffContOnCl_regularL_div χ (by linarith) (by linarith) denom_ge
   have weight : (s.re - a) / (a + 1 / 3 - a) = 1 - 6 / l := by rw [ha]; ring
   have three_lines : ‖g s‖ ≤ (rexp l ^ 3) ^ (1 - (1 - 6 / l)) * (1 + l) ^ (1 - 6 / l) := by
     have hs_strip : s ∈ verticalClosedStrip a (a + 1 / 3) := ⟨by linarith, by linarith⟩

@@ -466,7 +466,7 @@ characters `ψ i l`. Whenever `P_pred Pw` holds, `Pw` times `∏ l, (X - c i l)`
 `ρ i` for both `i`, and the two sets of roots `c 0 l`, `c 1 l'` are disjoint, so `Pw` itself kills
 Frobenius on `r`. -/
 private lemma New.GaloisRep.localConditions_of_trace_eq_sub_pair {ℓ t : ℕ} {E n n' : Type}
-    [ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E] [CMType E]
+    [ThePrime ℓ] [PadicIso ℓ] [Field E] [EmbeddedNumberField E]
     [Fintype n] [DecidableEq n] [Fintype n'] [DecidableEq n']
     {A : ValuationSubring Ω} {J : (E →+* ℂ) → Multiset ℤ}
     {r : GalRep ℓ E n} (hr_cont : Continuous r) (hr_nondeg : IsTraceNondeg r)
@@ -744,9 +744,9 @@ lemma Isotypic.map_mem (ha : a ∈ localGroupAlgebra v) (hf : f ∈ x.val) : a f
   · rw [← map_heckeSplit _ _ a h_comm, hf_eig j, map_smul]
 
 /-- A nonzero form `f` in the isotypic space `x` is an eigenform for the Hecke polynomials
-`x.heckePolyAt`. The hypothesis `HasPrimitiveRoot5040 E` (`E` contains a primitive 5040th root of
-unity) makes every place of prime norm split. -/
-lemma Isotypic.isEigenform [HasPrimitiveRoot5040 E] (hf : f ∈ x.val) (hf_ne : f ≠ 0) :
+`x.heckePolyAt`. The hypothesis `HasEnoughRootsOfUnity E 5040` (`E` contains a primitive 5040th root
+of unity) makes every place of prime norm split. -/
+lemma Isotypic.isEigenform [HasEnoughRootsOfUnity E 5040] (hf : f ∈ x.val) (hf_ne : f ≠ 0) :
     IsEigenform f.val x.heckePolyAt := by
   exact ⟨by simpa using hf_ne, (mem_iff_eventually.mp hf).mono fun w hf_w hq_prime ↦
     ⟨isSplit_of_q_prime hq_prime, hasHeckePolyAt_of_mem_eigenformsAt hf_w _⟩⟩
@@ -778,6 +778,18 @@ lemma exists_isotypic_of_isSphericalOff {P : FinPlace E → Polynomial ℂ}
 
 namespace Isotypic
 
+/-- Two isotypic subspaces of `V.forms κ` whose Hecke eigenvalues agree at almost all split finite
+places are equal. -/
+private lemma eq_of_eventually_heckeEigenvalues_eq {x y : Isotypic V κ}
+    (h : ∀ᶠ w in cofinite, star w ≠ w → x.heckeEigenvalues w = y.heckeEigenvalues w) :
+    x = y := by
+  have h_ev : ∀ᶠ w in cofinite,
+      eigenformsAt V κ w (x.heckeEigenvalues w) = eigenformsAt V κ w (y.heckeEigenvalues w) :=
+    h.mono fun w hw ↦ iInf_congr fun hw_split ↦ by rw [hw hw_split]
+  refine Subtype.ext (Submodule.ext fun g ↦ ?_)
+  simp only [mem_iff_eventually]
+  exact eventually_congr (h_ev.mono fun w hw ↦ by rw [hw])
+
 /-- Let `s` be a set of isotypic subspaces of `V.forms κ`, where an isotypic subspace is one given
 by a system of Hecke eigenvalues at all finite places: it consists of the forms that are eigenforms
 with those eigenvalues at all but finitely many places. Then these subspaces are independent, so
@@ -800,18 +812,9 @@ lemma iSupIndep_val {s : Set (Isotypic V κ)} : iSupIndep fun x : s ↦ x.val.va
       .iInf (fun j ↦ (T w j).eigenspace) fun j ↦ (T w j).eigenspaces_iSupIndep
   let eigenvalues (x : s) (w : W) : ℕ → ℂ := x.val.heckeEigenvalues w.val
   -- the eigenvalues at the places of `W`, that is at almost all split places, determine `x`
-  have h_inj : eigenvalues.Injective := by
-    intro x y hxy
-    have h_ev : ∀ᶠ w in cofinite,
-        eigenformsAt V κ w (x.val.heckeEigenvalues w) =
-          eigenformsAt V κ w (y.val.heckeEigenvalues w) := by
-      refine good_ev.mono fun w hw ↦ iInf_congr fun hw_split ↦ ?_
-      have h_eq : x.val.heckeEigenvalues w = y.val.heckeEigenvalues w :=
-        congrFun hxy ⟨w, hw_split, hw⟩
-      rw [h_eq]
-    refine Subtype.ext (Subtype.ext (Submodule.ext fun g ↦ ?_))
-    simp only [mem_iff_eventually]
-    exact eventually_congr (h_ev.mono fun w hw ↦ by rw [hw])
+  have h_inj : eigenvalues.Injective := fun x y hxy ↦ Subtype.ext <|
+    eq_of_eventually_heckeEigenvalues_eq <| good_ev.mono fun w hw hw_split ↦
+      congrFun hxy ⟨w, hw_split, hw⟩
   refine (iSupIndep_iff_finsetSum_eq_zero_imp_eq_zero _).mp (joint_indep.comp h_inj) s' φ ?_
   -- each `φ x` lies in the joint eigenspace of the `T_{w,j}` for the eigenvalues of `x`
   intro x hx

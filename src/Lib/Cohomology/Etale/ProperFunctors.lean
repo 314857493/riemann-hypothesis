@@ -3,6 +3,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.CategoryTheory.Sites.LocalSite
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.Cohomology.Etale.RelativeChains
@@ -134,8 +135,9 @@ lemma TestCohomology.mayer_vietoris_injective_of_sub_surjective (hUW : U ≤ W) 
   -- term by `biprodAddEquiv`; density lets `W` replace the union.
   have h_le : U.whisker testIncl ⊔ V.whisker testIncl ≤ W.whisker testIncl :=
     sup_le (fun A ↦ hUW (testIncl.obj A)) fun A ↦ hVW (testIncl.obj A)
-  obtain ⟨w, h_exact⟩ :=
-    mayer_vietoris_shortExact (U := U.whisker testIncl) (V := V.whisker testIncl)
+  have h_exact := (U.whisker testIncl).shortExact_mayerVietorisShortComplex (V.whisker testIncl)
+  change ShortComplex.ShortExact ⟨Limits.biprod.lift (freeAb.map _) (-freeAb.map _),
+    Limits.biprod.desc (freeAb.map _) (freeAb.map _), _⟩ at h_exact
   -- Surjectivity in the preceding degree makes the connecting map into degree `n` vanish.
   have h_inj : Injective ((contravariant h_exact (locConstCoeff Λ)).f n) := by
     refine h_exact.precomp_mk₀_g_injective (locConstCoeff Λ) fun m hm z ↦ ?_
@@ -155,8 +157,7 @@ lemma TestCohomology.mayer_vietoris_bijective (hUW : U ≤ W) (hVW : V ≤ W)
   have h_le : U.whisker testIncl ⊔ V.whisker testIncl ≤ W.whisker testIncl :=
     sup_le (fun A ↦ hUW (testIncl.obj A)) fun A ↦ hVW (testIncl.obj A)
   -- the short exact sequence `0 → ℤ[U ⊓ V] → ℤ[U] ⊞ ℤ[V] → ℤ[U ⊔ V] → 0` on test rings
-  obtain ⟨w, h_exact⟩ :=
-    mayer_vietoris_shortExact (U := U.whisker testIncl) (V := V.whisker testIncl)
+  have h_exact := (U.whisker testIncl).shortExact_mayerVietorisShortComplex (V.whisker testIncl)
   -- `U ⊓ V` is acyclic, so `U ⊔ V` has the cohomology of the middle term `ℤ[U] ⊞ ℤ[V]`
   have h_acyclic (m : ℕ)
       (x : H (freeAb.obj (U.whisker testIncl ⊓ V.whisker testIncl).toFunctor) (locConstCoeff Λ) m) :
@@ -787,6 +788,25 @@ private lemma surjective_placeSpaceMap_of_valuative_cover {T P : CommRingCat} {a
       congr 3 with x
       exact congr($hm (f.hom x))
 
+/-- The product of the algebraic closures of the residue fields at all prime ideals of `T`. -/
+private noncomputable abbrev algClosureResidueProd (T : CommRingCat) : CommRingCat :=
+  of (∀ j : PrimeSpectrum T, AlgebraicClosure j.asIdeal.ResidueField)
+
+/-- Every ring homomorphism `g : T ⟶ of L` into an algebraically closed field `L` extends to
+`algClosureResidueProd T` through the factor at its kernel prime. -/
+private lemma exists_comp_algClosureResidueProd_eq {T : CommRingCat} {L : Type} [Field L]
+    [IsAlgClosed L] (g : T ⟶ of L) :
+    ∃ g' : algClosureResidueProd T ⟶ of L,
+      ofHom (algebraMap T (algClosureResidueProd T)) ≫ g' = g := by
+  choose q l hl using exists_algebraMap_residueField_comp_eq g
+  algebraize [l.hom]
+  let k : AlgebraicClosure q.asIdeal.ResidueField →ₐ[_] L :=
+    IsAlgClosed.lift (R := q.asIdeal.ResidueField)
+  refine ⟨ofHom (k.toRingHom.comp (evalRingHom _ q)), ?_⟩
+  rw [← hl]
+  ext x
+  exact k.commutes _
+
 /-- Let `Z` be proper over `D` via `s`. Then there are a ring `P`, a point `ξ ∈ Z(P)` and a
 valuative lift `z` of `ξ`, meaning a point of `Z` over the product of the valuation rings of all
 places of `P` (a place is a prime of `P` with a valuation ring of its residue field containing the
@@ -801,10 +821,10 @@ lemma exists_valuativeLift_hasCohomDenseImage (h : IsProperOver s) :
   -- With `a` the universal point of `Z`, over `T`, take for `P` the product of the algebraic
   -- closures of the residue fields of `T` and for `ξ` the image of `a`.
   obtain ⟨T, a, ha⟩ := h.valuative_cover
-  let K (j : PrimeSpectrum T) : Type := AlgebraicClosure j.asIdeal.ResidueField
-  let P : CommRingCat := of (∀ j, K j)
+  let P : CommRingCat := algClosureResidueProd T
   let ξ : Z.obj P := Z.map (ofHom (algebraMap T P)) a
-  have h_flat (x : ∀ j, K j) : ∃ y : ∀ j, K j, y * x * x = x := ⟨x⁻¹, funext fun _ ↦ by simp⟩
+  have h_flat (x : P) : ∃ y : P, y * x * x = x :=
+    ⟨fun j ↦ (x j)⁻¹, funext fun j ↦ by change (x j)⁻¹ * x j * x j = x j; simp⟩
   have h_closed (q : Ideal P) [q.IsPrime] : IsAlgClosed q.ResidueField := by
     -- `P` is a test ring, so its local ring at `q` is absolutely integrally closed
     obtain ⟨h_aic, -⟩ :=
@@ -832,16 +852,10 @@ lemma exists_valuativeLift_hasCohomDenseImage (h : IsProperOver s) :
       _ = Z.map (ofHom (evalRingHom _ j)) (Z.map (ofHom (algebraMap P _)) ξ) := by
         simp only [ξ, ← map_comp_apply]
         rfl
-  -- Every map `T ⟶ L` into an algebraically closed field extends to `P` through the factor `K q`.
+  -- Every map `T ⟶ L` into an algebraically closed field extends to `P`.
   have h_ext (L : Type) [Field L] [IsAlgClosed L] (g : T ⟶ of L) :
-      ∃ g' : P ⟶ of L, ofHom (algebraMap T P) ≫ g' = g := by
-    choose q l hl using exists_algebraMap_residueField_comp_eq g
-    algebraize [l.hom]
-    let k : K q →ₐ[_] L := IsAlgClosed.lift (R := q.asIdeal.ResidueField)
-    refine ⟨ofHom (k.toRingHom.comp (evalRingHom K q)), ?_⟩
-    rw [← hl]
-    ext x
-    exact k.commutes _
+      ∃ g' : P ⟶ of L, ofHom (algebraMap T P) ≫ g' = g :=
+    exists_comp_algClosureResidueProd_eq g
   let zl : ValuativeLift s ξ := ⟨z, hz, h, h_flat, h_closed⟩
   exact ⟨P, ξ, zl, h.hasCohomDenseImage_of_surjective isProperOver_placeSpace
     (surjective_placeSpaceMap_of_valuative_cover ha (ofHom (algebraMap T P)) h_ext zl)⟩

@@ -192,6 +192,15 @@ private lemma New.Variety.exists_polynomial_scaledGraph_cross {p d h : ℕ} {I :
 variable {A : Type*} [CommRing A] [Algebra A E] {d : ℕ} {I : Type} {R : Subalgebra A E}
   {W Y : Over (Spec (CommRingCat.of R))} {u : I → (W ⟶ Y)} {b : I →₀ k}
 
+/-- Base change to `k` followed by pull-back along the scaled graph `(f ∘ s_t, c)` on degree-`d`
+Hodge cohomology. -/
+private noncomputable abbrev New.Variety.scaledGraphPullback (t : k) (f c : W ⟶ Y) :
+    HodgeH (freeAb.obj (algPointsOf E (CommRingCat.of R) Y ⊗ algPointsOf E (CommRingCat.of R) Y)) d
+      →+ HodgeH (freeAb (algPointsOf k (CommRingCat.of R) W)) d :=
+  (H.map hodgeCoeff
+    (freeAb.map (scaledGraph t ((algPoints k (CommRingCat.of R)).map f)
+      ((algPoints k (CommRingCat.of R)).map c))) d).comp HodgeH.baseChange
+
 /-- The vanishing half of the Woods Hole argument. Let `u i : W ⟶ Y` be maps over `R` and `b i ∈ k`
 almost all zero. Assume that `Y` over `E` (`algPointsOf E R Y`, the functor of `E`-algebra points of
 `Y`) has an atlas of dimension `d`, and that `h > d` or the sum of the `b i • λ_h ((u i)^* x)` is
@@ -216,17 +225,12 @@ lemma New.Variety.exists_polynomial_scaledGraph_coeff_eq_zero {p h : ℕ} [CharZ
     ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k, Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d
       (H.map hodgeCoeff (freeAb.map (scaledGraph t ((algPoints k (CommRingCat.of R)).map (u i))
         ((algPoints k (CommRingCat.of R)).map c))) d (HodgeH.baseChange z))) := by
-  let XY : CommAlg E ⥤ Type 1 := algPointsOf E (CommRingCat.of R) Y
-  let XW : CommAlg k ⥤ Type 1 := algPointsOf k (CommRingCat.of R) W
-  let D (f : W ⟶ Y) : XW ⟶ restrictAlg E k ⋙ XY := (algPoints k (CommRingCat.of R)).map f
-  -- `Φ t i` is base change to `k` followed by pull-back along `(u i ∘ s_t, c)`.
-  let Φ (t : k) (i : b.support) : HodgeH (freeAb.obj (XY ⊗ XY)) d →+ HodgeH (freeAb XW) d :=
-    (H.map hodgeCoeff (freeAb.map (scaledGraph t (D (u i)) (D c))) d).comp HodgeH.baseChange
-  -- restate the goal with `Φ`, and `φ`, `z` in terms of `XW`, `XY`
-  revert φ z
-  intro (φ : Module.Dual k (PairH (freeAb XW))) (z : HodgeH (freeAb.obj (XY ⊗ XY)) d)
+  let D (f : W ⟶ Y) :
+      algPointsOf k (CommRingCat.of R) W ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
+    (algPoints k (CommRingCat.of R)).map f
+  -- restate the goal in terms of `scaledGraphPullback`
   change ∃ Q : k[X], Q.coeff h = 0 ∧ ∀ t : k,
-    Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d (Φ t i z))
+    Q.eval t = ∑ i : b.support, b i * φ (hodgeTateMap d (scaledGraphPullback (d := d) t (u i) c z))
   -- Künneth expresses the class as a sum of cross products. Add their polynomials.
   induction kunneth z using AddSubmonoid.closure_induction_left with
   | zero => exact ⟨0, by simp, by simp⟩
@@ -333,8 +337,7 @@ lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed 
         φ (hodgeTateMap d z) = 1 :=
     Module.exists_dual_forall_apply_eq_one (linearIndepOn_hodgeTateMap_pointClass h_proj)
   -- `Φ t i` is base change to `k` followed by pull-back along `(u i ∘ s_t, c)`.
-  let Φ (t : k) (i : b.support) : HodgeH (freeAb.obj (XY ⊗ XY)) d →+ HodgeH (freeAb XW) d :=
-    (H.map hodgeCoeff (freeAb.map (scaledGraph t (D (u i)) (D c))) d).comp HodgeH.baseChange
+  let Φ (t : k) (i : b.support) := scaledGraphPullback (d := d) t (u i) c
   -- A coincidence `y` has Jacobian ratio `P y t / P y 1` and is reduced, so the coincidences of `c`
   -- and `u i` form a finite set `s i` of `k`-points.
   have h_ratio (y : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) (hy : y ∈ S) (t : k) :

@@ -66,6 +66,31 @@ lemma isClosed_range_artinMap : IsClosed (artinMap (K := K) Γ).range.carrier :=
   rw [h_range]
   exact (isCompact_iUnion fun q : (𝔸f K)ˣ ⧸ H ↦ h_compact.smul (artinMap Γ q.out)).isClosed
 
+/-- An open normal subgroup `U` of `Γ` containing the decomposition group at `placeOver v` for
+every finite place `v` of `K` has index `1`: every prime splits completely in `fixedFieldOf U`, so
+comparing the prime density of degree-one places with `[fixedFieldOf U : K]` forces
+`[fixedFieldOf U : K] = 1`. -/
+private lemma index_eq_one_of_forall_decompGroup_le {U : Subgroup Γ} [U.Normal]
+    [Fact (IsOpen (X := Γ) U)] (h_dec : ∀ v : FinPlace K, decompGroup Γ (placeOver v) ≤ U) :
+    U.index = 1 := by
+  let F : IntermediateField K Ω := fixedFieldOf U
+  have h_count (v : FinPlace K) :
+      {w : FinPlace F | w.below K = v ∧ w.q = v.q}.ncard = finrank K F := by
+    have h_same_q (w : FinPlace F) (hw : w.below K = v) : w.q = v.q :=
+      (v.isPlaceOver_placeOver.q_eq_and_comap_ne_self_of_decompGroup_le (h_dec v) w hw).1
+    rw [← v.isPlaceOver_placeOver.ncard_above_eq_finrank_of_decompGroup_le (L := F) (h_dec v)]
+    congr! with w
+    exact and_iff_left_of_imp (h_same_q w)
+  -- The family `v ↦ #{places of F over v with the same norm}` has density `1`
+  -- (`hasPrimeDensity_card_degree_one`); by `h_count` it is the constant `[F : K]`, so
+  -- `[F : K] ≤ 1`.
+  have h_re_le : (finrank K F : ℂ).re ≤ (1 : ℂ).re :=
+    (hasPrimeDensity_const (K := K) (finrank K F : ℂ)).re_le_re
+      (hasPrimeDensity_card_degree_one F 1) (.of_forall fun v _ ↦ by simp [h_count v])
+  -- The degree `[F : K]` is the index of `U` (`finrank_fixedFieldOf`).
+  have h_le : finrank K F ≤ 1 := by simpa using h_re_le
+  exact (finrank_fixedFieldOf U).symm.trans (h_le.antisymm finrank_pos)
+
 /-- The global Artin map from the finite ideles of `K` to the topological abelianisation `Γ^ab` of
 the absolute Galois group `Γ` of `K` is surjective.
 
@@ -78,7 +103,6 @@ lemma artinMap_surjective : Surjective (artinMap (K := K) Γ) := by
   rw [← MonoidHom.mem_range]
   refine mem_of_forall_abelianLift (isClosed_range_artinMap Γ) σ fun ψ hψ ↦ ?_
   let U : Subgroup Γ := ker ψ
-  let F : IntermediateField K Ω := fixedFieldOf U
   suffices h_index : U.index = 1 by
     have h_top : U = ⊤ := index_eq_one.mp h_index
     obtain ⟨g, rfl⟩ : ∃ g : Γ, (g : TopologicalAbelianization Γ) = σ :=
@@ -86,25 +110,9 @@ lemma artinMap_surjective : Surjective (artinMap (K := K) Γ) := by
     rw [abelianLift_mk, ← QZChar.toHom_apply, ← MonoidHom.mem_ker]
     exact h_top.ge (mem_top g)
   -- `ψ` kills every local symbol, so all decomposition groups lie in `U` and every `v` splits.
-  have h_count (v : FinPlace K) :
-      {w : FinPlace F | w.below K = v ∧ w.q = v.q}.ncard = finrank K F := by
-    have h_dec : decompGroup Γ (placeOver v) ≤ U :=
-      (v.isPlaceOver_placeOver.artinAt_trivial_iff_decompGroup_le ψ).mp fun x ↦
-        hψ (artinAt Γ v x) (MonoidHom.mem_range.mpr ⟨locIdele v x, artinMap_locIdele v x⟩)
-    have h_same_q (w : FinPlace F) (hw : w.below K = v) : w.q = v.q :=
-      (v.isPlaceOver_placeOver.q_eq_and_comap_ne_self_of_decompGroup_le h_dec w hw).1
-    rw [← v.isPlaceOver_placeOver.ncard_above_eq_finrank_of_decompGroup_le (L := F) h_dec]
-    congr! with w
-    exact and_iff_left_of_imp (h_same_q w)
-  -- The family `v ↦ #{places of F over v with the same norm}` has density `1`
-  -- (`hasPrimeDensity_card_degree_one`); by `h_count` it is the constant `[F : K]`, so
-  -- `[F : K] ≤ 1`.
-  have h_re_le : (finrank K F : ℂ).re ≤ (1 : ℂ).re :=
-    (hasPrimeDensity_const (K := K) (finrank K F : ℂ)).re_le_re
-      (hasPrimeDensity_card_degree_one F 1) (.of_forall fun v _ ↦ by simp [h_count v])
-  -- The degree `[F : K]` is the index of `U` (`finrank_fixedFieldOf`).
-  have h_le : finrank K F ≤ 1 := by simpa using h_re_le
-  exact (finrank_fixedFieldOf U).symm.trans (h_le.antisymm finrank_pos)
+  refine index_eq_one_of_forall_decompGroup_le Γ fun v ↦
+    (v.isPlaceOver_placeOver.artinAt_trivial_iff_decompGroup_le ψ).mp fun x ↦
+      hψ (artinAt Γ v x) (MonoidHom.mem_range.mpr ⟨locIdele v x, artinMap_locIdele v x⟩)
 
 variable {Γ} [IsScalarTower K L Ω] [hχ : IsProGalois (ker χ) L Ω] [IsGalois K L]
 

@@ -493,23 +493,20 @@ lemma conjHolomorphicWeight_eq_add_kernelWeight :
         (-((card (D.RowIndex ⊕ Fin D.t) / 2 : ℕ) + -D.liftWeight j τ)) c :=
     (D.fitsParams_descentPair .one j).lowestKType_eq_staircaseWeight τ c
   rw [eq_staircaseWeight, Pi.add_apply]
+  have extend_sum (k : ℕ) (f : ℕ → ℕ) (hk : k ≤ 6 * D.r) (hf : ∀ x, k ≤ x → f x = 0) :
+      ∑ x ∈ Finset.Ioo (O.numbering c) k, (f x : ℤ) =
+        ∑ x ∈ Finset.Ioo (O.numbering c) (6 * D.r), (f x : ℤ) :=
+    Finset.sum_subset (Finset.Ioo_subset_Ioo_right hk) (by grind)
   obtain pos | neg := units_eq_one_or (D.signsW j c)
-  · have cols_zero (x : ℕ) (hx : card (FirstFactorIndex j) ≤ x) : O.colsPlus τ x = 0 := by
-      grind [descentPair, card_firstFactorIndex j]
-    have h_sum : ∑ x ∈ .Ioo (O.numbering c) (card (FirstFactorIndex j)), (O.colsPlus τ x : ℤ) =
-        ∑ x ∈ .Ioo (O.numbering c) (6 * D.r), (O.colsPlus τ x : ℤ) :=
-      Finset.sum_subset (Finset.Ioo_subset_Ioo_right (by grind [card_firstFactorIndex j]))
-        (by grind)
+  · have h_sum := extend_sum (card (FirstFactorIndex j)) (O.colsPlus τ)
+      (by grind [card_firstFactorIndex j]) (by grind [descentPair, card_firstFactorIndex j])
     simp only [staircaseWeight_of_eq_one pos, kernelWeight_of_eq_one j τ pos,
       Pi.single_eq_same, ite_true, h_sum, card_eq]
     grind
   · have card_small : card D.SecondFactorIndex = D.t - 9 * D.m - 1 := by
       grind [card_sum, card_fin, card_rowIndex]
-    have cols_zero (x : ℕ) (hx : card D.SecondFactorIndex ≤ x) : O.colsMinus τ x = 0 := by
-      grind [descentPair]
-    have h_sum : ∑ x ∈ .Ioo (O.numbering c) (card D.SecondFactorIndex), (O.colsMinus τ x : ℤ) =
-        ∑ x ∈ .Ioo (O.numbering c) (6 * D.r), (O.colsMinus τ x : ℤ) :=
-      Finset.sum_subset (Finset.Ioo_subset_Ioo_right (by grind)) (by grind)
+    have h_sum := extend_sum (card D.SecondFactorIndex) (O.colsMinus τ)
+      (by grind) (by grind [descentPair])
     simp only [staircaseWeight_of_eq_neg_one neg, kernelWeight_of_eq_neg_one j τ neg, ← hO, h_sum,
       Pi.single_eq_of_ne (units_ne_neg_self 1).symm, ite_eq_right (units_ne_neg_self 1).symm,
       card_eq, Pi.zero_apply, Finset.sum_const]
@@ -764,7 +761,7 @@ lemma New.schur_mulVec_coeff_nablaBasis {Φ : Type} [Fintype Φ] [DecidableEq Φ
 /-- A monomial in column `0` whose variables lie in the rows `e` with total degree `X.rowLength τ`
 at each place `τ` belongs to `nablaFamily R (fun _ ↦ n)` for the single-row mixed weight of `X`. -/
 private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n R : Type}
-    [Fintype n] [DecidableEq n] [CommRing R] (X : LValueData D.E n) {r : ℕ} (e : Fin r ↪ n)
+    [Fintype n] [CommRing R] (X : LValueData D.E n) {r : ℕ} (e : Fin r ↪ n)
     {α : D.Φ × Fin r × Unit →₀ ℕ} (hα : ∀ τ : D.Φ, ∑ i : Fin r, α (τ, i, ()) = X.rowLength τ)
     {δ : (Σ _ : D.Φ, n) × ℕ →₀ ℕ}
     (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : D.Φ, n) × ℕ → ℕ → M),
@@ -781,6 +778,29 @@ private lemma New.Rows.monomial_mem_nablaFamily {P : Parameters} {D : Data P} {n
       ↓ pow_add]
   rw [weight_eq, aeval_monomial, aeval_monomial, hδ, hδ]
   simpa [borelMul, mul_pow] using mul_comm _ _
+
+/-- Over a field `R` of characteristic zero, every family of matrices `g : Φ → Matrix n n R` whose
+columns `e` are those of the identity fixes the integer coefficient vector
+`(·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ` (cast to `R`) under `schur κ g`, when `δ` is supported
+on variables in column `0` and rows `e`. -/
+private lemma New.Rows.schur_mulVec_int_coeff_nablaBasis {Φ n R : Type} [Fintype Φ] [DecidableEq Φ]
+    [Fintype n] [DecidableEq n] [Field R] [CharZero R] {r : ℕ} (e : Fin r ↪ n)
+    {α : Φ × Fin r × Unit →₀ ℕ} {δ : (Σ _ : Φ, n) × ℕ →₀ ℕ}
+    (hδ : ∀ {M : Type} [CommMonoid M] (f : (Σ _ : Φ, n) × ℕ → ℕ → M),
+      δ.prod f = α.prod fun c k ↦ f (⟨c.1, e c.2.1⟩, 0) k)
+    {κ : Φ → ℕ → ℕ} {g : Φ → Matrix n n R}
+    (hg : ∀ (τ : Φ) (a : Fin r) (b : n), g τ b (e a) = if b = e a then 1 else 0) :
+    schur κ g *ᵥ
+        ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
+      ((↑) ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) := by
+  -- the transpose of `g` fixes the monomial
+  have fixed : rowSubst (fun τ ↦ (g τ)ᵀ) (monomial δ 1) = monomial δ (1 : R) := by
+    simp [monomial_eq, hδ, rowSubst, hg]
+  have cast_eq : (Int.cast ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
+      (·.coeff δ) ∘ nablaBasis R (fun _ ↦ n) κ :=
+    funext fun i ↦ by simp only [comp_def, ← map_nablaBasis (Int.castRingHom R), coeff_map,
+      eq_intCast]
+  simpa [cast_eq] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
 
 /-- Let `X` be lift data from `U(1)` to a definite unitary group with index set `n`. They give a
 natural number `X.rowLength τ` for each infinite place `τ`, and the weight of the lift at `τ` is the
@@ -825,14 +845,8 @@ theorem New.Rows.exists_int_weylRep_invariant_fockPoly_eq_smul_monomial {P : Par
     rw [← X.toPoly_eq_rename_fockPoly, star_eq, toPoly_coeff_nablaBasis mem, prod_δ, map_smul,
       rename_monomial, rename_monomial]
     simp [κ, δ, X.hookNumber_eq_prod_factorial]
-  · -- the transpose of `g` fixes the monomial, and `X.descentPair.detExp` vanishes
-    have fixed : rowSubst (fun τ ↦ (g τ).val.transpose) (monomial δ 1) = monomial δ (1 : R) := by
-      simp [monomial_eq, prod_δ, rowSubst, hg]
-    have cast_eq : (Int.cast ∘ (·.coeff δ) ∘ nablaBasis ℤ (fun _ ↦ n) κ : WeylIndex n κ → R) =
-        (·.coeff δ) ∘ nablaBasis R (fun _ ↦ n) κ :=
-      funext fun i ↦ by simp only [comp_def, ← map_nablaBasis (Int.castRingHom R), coeff_map,
-        eq_intCast]
-    simpa [cast_eq, weylRep] using schur_mulVec_coeff_nablaBasis (κ := κ) fixed
+  · -- `X.descentPair.detExp` vanishes, so `weylRep` reduces to `schur`
+    simpa [weylRep] using schur_mulVec_int_coeff_nablaBasis e prod_δ (κ := κ) hg
 
 end MonomialCoefficientVector
 

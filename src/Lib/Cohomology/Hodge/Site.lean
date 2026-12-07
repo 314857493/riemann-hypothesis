@@ -4,6 +4,7 @@ public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.Semilinear.Basic
 import Mathlib.RingTheory.RegularLocalRing.Defs
 import Mathlib.RingTheory.SimpleRing.Principal
+import TauCeti.Algebra.Group.Pi.Lemmas
 public import Lib.Cohomology.Hodge.CupProduct
 public import Lib.General.Geometry.EtaleCharts
 
@@ -54,13 +55,6 @@ variable {T T' M M' : Type} [CommRing T] [CommRing T'] [AddCommGroup M] [AddComm
   [Module T M] [Module T' M'] {a : T →+* T'} (m : M →ₛₗ[a] M')
 
 /-! ### Semilinear maps on exterior algebras -/
-
-/-- A ring homomorphism out of an exterior algebra is determined by its values on scalars
-and on the degree-one generators. -/
-lemma exteriorRingHom_ext {S : Type*} [Semiring S] {f g : ExteriorAlgebra T M →+* S}
-    (h_scalar : ∀ r, f (algebraMap T _ r) = g (algebraMap T _ r))
-    (h_generator : ∀ v, f (ι T v) = g (ι T v)) : f = g :=
-  ExteriorAlgebra.ringHom_ext h_scalar h_generator
 
 /-- For a ring map a: T → T' and an a-semilinear map m: M → M', the ring homomorphism ⋀_T M →
 ⋀_{T'} M' extending a and m. -/
@@ -230,8 +224,7 @@ standard basis vector of A^ι to the corresponding one of B^ι. -/
 private lemma HodgeTest.withIndex_map_snd_single (i : ι) :
     ((withIndex ι).map f).2 (single i 1) = single i 1 := by
   change f ∘ single i 1 = single i 1
-  exact (Pi.single_op (fun _ ↦ f) (fun _ ↦ map_zero f.hom) i 1).symm.trans
-    (congrArg (single i) (map_one f.hom))
+  rw [TauCeti.map_comp_single f.hom, map_one]
 
 /-- Let f : A → B be a map of k-algebras and x a form in ⋀_A A^ι. Under the map ⋀_A A^ι → ⋀_B B^ι
 induced by f, the coordinate at a set s of indices in the basis of wedge products of standard basis

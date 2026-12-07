@@ -449,6 +449,37 @@ private lemma placeSpace_mk_eq_projHom_comp {L : Type} [Field L]
   -- so `f₀` and `f'` have the same class
   exact congrArg ULift.up (Quot.sound ⟨h_point, h_value⟩)
 
+/-- Given a valuation subring `U` of a field `L` and a map `f₀ : prodValuationRing α ⟶ of U`
+sending non-zero-divisors to non-zero-divisors of `U`, `f₀ ≫ ofHom U.subtype` extends along
+`toFieldProd` to a map `G` from the product of residue fields, and on `P` agrees with a map
+`l : κ(q) ⟶ L` for some prime `q` of `P` such that `U.comap l.hom` contains the image of `D`. -/
+private lemma exists_fieldProd_and_residueField_hom {α : D ⟶ P} {L : Type} [Field L]
+    (U : ValuationSubring L) (f₀ : prodValuationRing α ⟶ of U)
+    (h_nzd : ∀ a ∈ nonZeroDivisors (prodValuationRing α), f₀.hom a ∈ nonZeroDivisors U) :
+    ∃ (G : of (∀ j : ResiduePlace α, j.PlaceField) ⟶ of L)
+      (q : PrimeSpectrum P) (l : of q.asIdeal.ResidueField ⟶ of L),
+      toFieldProd ≫ G = f₀ ≫ ofHom U.subtype ∧
+      ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G ∧
+      ∀ d : D, algebraMap P _ (α d) ∈ U.comap l.hom := by
+  -- The product of the residue fields is a localisation of `prodValuationRing` at
+  -- non-zero-divisors, which stay nonzero in `L`.
+  obtain ⟨G, hG⟩ : ∃ G : of (∀ j : ResiduePlace α, j.PlaceField) ⟶ of L,
+      toFieldProd ≫ G = f₀ ≫ ofHom U.subtype := by
+    refine ⟨_, hom_ext (IsLocalization.map_comp
+      (M := .pi univ fun j ↦ nonZeroDivisors j.valuationSubring) (T := nonZeroDivisors U)
+      fun a ha ↦ h_nzd a (mem_nonZeroDivisors_iff_right.mpr fun b hb ↦ funext fun j ↦
+        mem_nonZeroDivisors_iff_right.mp (ha j (mem_univ j)) (b j) (congrFun hb j)))⟩
+  obtain ⟨q, l, hl⟩ : ∃ (q : PrimeSpectrum P) (l : of q.asIdeal.ResidueField ⟶ of L),
+      ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G :=
+    exists_algebraMap_residueField_comp_eq _
+  have h_finite (d : D) : algebraMap P _ (α d) ∈ U.comap l.hom := by
+    -- the image of `α d` in `L` is that of an element `r` of `prodValuationRing`
+    let r : prodValuationRing α := fun j ↦ ⟨_, j.base_mem d⟩
+    have h_eq : l (algebraMap P _ (α d)) = (f₀ r : L) :=
+      (ConcreteCategory.congr_hom hl _).trans (ConcreteCategory.congr_hom hG r)
+    simp [h_eq]
+  exact ⟨G, q, l, hG, hl, h_finite⟩
+
 /-- Let `z` be a valuative lift of `ξ ∈ Z(P)`. This is a point of `Z` over `prodValuationRing`, the
 product of the valuation rings of all places `(q, O)`, and it agrees with `ξ` over the product of
 the residue fields. Here a place is a prime `q` of `P` together with a valuation ring `O` of `κ(q)`
@@ -480,23 +511,8 @@ lemma exists_isLocalHom_eq_projHom_comp {Z : CommRingCat ⥤ Type 1} {D P : Comm
   -- `f` factors through the localisation `U`, as `R` is local.
   let f₀ : prodValuationRing (baseRingMap s ξ) ⟶ of U := ofHom (algebraMap _ U)
   obtain ⟨ψ, rfl⟩ : ∃ ψ : of U ⟶ of R, f₀ ≫ ψ = f := ⟨_, hom_ext (hU.lift_comp (by simp))⟩
-  -- The product of the residue fields is a localisation of `prodValuationRing` at
-  -- non-zero-divisors, which stay nonzero in `L`.
-  obtain ⟨G, hG⟩ : ∃ G : of (∀ j : ResiduePlace (baseRingMap s ξ), j.PlaceField) ⟶ of L,
-      toFieldProd ≫ G = f₀ ≫ ofHom U.subtype := by
-    refine ⟨_, hom_ext (IsLocalization.map_comp
-      (M := .pi univ fun j ↦ nonZeroDivisors j.valuationSubring)
-      fun _ _ ↦ hU.nonZeroDivisors_le_comap _ _ ?_)⟩
-    simp_all [funext_iff, Submonoid.mem_pi, mem_nonZeroDivisors_iff]
-  obtain ⟨q, l, hl⟩ : ∃ (q : PrimeSpectrum P) (l : of q.asIdeal.ResidueField ⟶ of L),
-      ofHom (algebraMap P _) ≫ l = ofHom (algebraMap P _) ≫ G :=
-        exists_algebraMap_residueField_comp_eq _
-  have h_finite (d : D) : algebraMap P _ (baseRingMap s ξ d) ∈ U.comap l.hom := by
-    -- the image of `baseRingMap s ξ d` in `L` is that of an element `r` of `prodValuationRing`
-    let r : prodValuationRing (baseRingMap s ξ) := fun j ↦ ⟨_, j.base_mem d⟩
-    have h_eq : l (algebraMap P _ (baseRingMap s ξ d)) = (f₀ r : L) :=
-      (ConcreteCategory.congr_hom hl _).trans (ConcreteCategory.congr_hom hG r)
-    simp [h_eq]
+  obtain ⟨G, q, l, hG, hl, h_finite⟩ :=
+    exists_fieldProd_and_residueField_hom U f₀ fun _ ha ↦ hU.nonZeroDivisors_le_comap _ _ ha
   refine ⟨⟨q, U.comap l.hom, h_finite⟩, ψ.hom.comp (l.hom.restrict _ U (by simp)),
     ⟨fun a ↦ not_imp_not.mp fun _ ↦ ?_⟩, fun O hO h_le ↦ ?_⟩
   · -- `ψ` is local, and `l` sends nonunits to nonunits.

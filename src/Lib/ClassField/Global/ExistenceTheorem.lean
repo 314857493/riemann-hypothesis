@@ -384,9 +384,7 @@ lemma index_sup_idelesPowAt_le [IsTotallyComplex K] {S : Set (FinPlace K)} (hS_f
       relIndex_mul_index_sup h_gen principalIdele_mem_idelesUnitOff
     _ ∣ N.index := relIndex_dvd_index_of_normal N (idelesUnitOff S)
   -- Dirichlet: `E` is finitely generated, and `rank E + 1 = |S| + #(infinite places)`.
-  obtain ⟨hE_fg, h_rank⟩ : Module.Finite ℤ (Additive (S.unit K)) ∧
-      finrank ℤ (Additive (S.unit K)) + 1 = S.ncard + Fintype.card (InfinitePlace K) :=
-    SUnit.dirichlet_unit_theorem hS_fin
+  obtain ⟨hE_fg, h_rank⟩ := SUnit.dirichlet_unit_theorem hS_fin
   -- `[E : E ^ n] = n ^ rank E * #E[n]`.
   obtain ⟨hEn, hEn_eq⟩ : En.index ≠ 0 ∧ En.index =
       n ^ finrank ℤ (Additive (S.unit K)) * Nat.card (powMonoidHom n : S.unit K →* S.unit K).ker :=
@@ -837,6 +835,35 @@ private lemma map_conjNormal_eq_of_forall_artinMap_eq (χ : QZChar Γ)
   rw [hμ z' _ h_art, hμ z k hz, show z'.map (adeleNorm K L) = z.map (adeleNorm K L) from
     Units.ext (norm_invariant z.val)]
 
+/-- Let `χ` be a continuous character of `Γ` with finite-index kernel `U = ker χ` and fixed field
+`L`, and let `ψ` be a continuous character of `(𝔸f K)ˣ` such that `ψ ∘ N` factors through
+`artinMap U` via a continuous homomorphism `μ : U →* Multiplicative QZ`. Then `ψ (N y) = 1` for
+every finite idele `y` of `L` whose norm lies in the kernel of `artinMap Γ`. -/
+private lemma QZChar.toHom_adeleNorm_eq_one_of_artinMap_eq_one (χ : QZChar Γ) [Finite (Γ ⧸ ker χ)]
+    (ψ : QZChar (𝔸f K)ˣ) (μ : ker χ →* Multiplicative QZ) (hμ_cont : Continuous μ)
+    (hμ : ∀ (z : (𝔸f (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))ˣ) (k : ker χ),
+      artinMap (ker χ) z = k →
+        μ k = toHom ψ (z.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))))
+    {y : (𝔸f (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))ˣ}
+    (h_art_norm : artinMap Γ (y.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))) = 1) :
+    toHom ψ (y.map (adeleNorm K (fixedFieldOf (K := K) (Ω := Ω) (ker χ)))) = 1 := by
+  let U : Subgroup Γ := ker χ
+  let L : IntermediateField K Ω := fixedFieldOf U
+  -- `μ` is invariant under conjugation by `Γ`, so it kills what is trivial in `Γ^ab`.
+  have hμ_conj : ∀ (g : Γ) (k : U), μ (MulAut.conjNormal g k) = μ k :=
+    map_conjNormal_eq_of_forall_artinMap_eq Γ χ ψ μ hμ
+  have h_ker : (commutator Γ).topologicalClosure ≤ μ.ker.map U.subtype :=
+    topologicalClosure_commutator_le_map_ker Γ χ μ hμ_cont hμ_conj
+  -- If `artinMap y` is the class of `u ∈ U`, then `u` is trivial in `Γ^ab` (norm compatibility
+  -- and `h_art_norm`), so `ψ (N y) = μ u` is trivial.
+  obtain ⟨u, hu⟩ : ∃ u : U, (u : TopologicalAbelianization U) = artinMap U y := mk_surjective _
+  have h_norm : artinMap Γ (y.map (adeleNorm K L)) = (u : Γ) :=
+    artinMap_map_adeleNorm hu.symm 1 (fun _ ↦ rfl) fun _ ↦ rfl
+  have hu_comm : (u : Γ) ∈ (commutator Γ).topologicalClosure := by
+    rwa [h_norm, QuotientGroup.eq_one_iff] at h_art_norm
+  have hu_ker : u ∈ μ.ker := (mem_map_iff_mem U.subtype_injective).mp (h_ker hu_comm)
+  exact (hμ y u hu.symm).symm.trans hu_ker
+
 /-- Let `K` be totally complex and `Γ` the Galois group of `Ω/K`, and let `ψ` be a continuous
 character of the finite ideles with values in `ℚ/ℤ` that vanishes on `Kˣ` and is killed by `n`.
 Then `ψ` vanishes on the kernel of the Artin map. -/
@@ -887,22 +914,10 @@ private lemma QZChar.apply_eq_zero_of_pow_eq_one_of_artinMap_eq_one [IsTotallyCo
     obtain ⟨μ, hμ_cont, hμ⟩ : ∃ μ : U →* Multiplicative QZ, Continuous μ ∧
         ∀ (b : (𝔸f L)ˣ) (k : U), artinMap U b = k → μ k = toHom ρ b :=
       exists_comp_artinMap_of_ker_le U (toHom ρ) ρ.property.left h_ker_ρ
-    -- `μ` is invariant under conjugation by `Γ`, so it kills what is trivial in `Γ^ab`.
-    have hμ_conj : ∀ (g : Γ) (k : U), μ (MulAut.conjNormal g k) = μ k :=
-      map_conjNormal_eq_of_forall_artinMap_eq Γ χ ψ μ hμ
-    have h_ker : (commutator Γ).topologicalClosure ≤ μ.ker.map U.subtype :=
-      topologicalClosure_commutator_le_map_ker Γ χ μ hμ_cont hμ_conj
-    -- If `artinMap y` is the class of `u ∈ U`, then `u` is trivial in `Γ^ab` (norm compatibility
-    -- and `ha`), so `ρ y = μ u` is trivial.
-    obtain ⟨u, hu⟩ : ∃ u : U, (u : TopologicalAbelianization U) = artinMap U y := mk_surjective _
-    have h_norm : artinMap Γ (y.map (adeleNorm K L)) = (u : Γ) :=
-      artinMap_map_adeleNorm hu.symm 1 (fun _ ↦ rfl) fun _ ↦ rfl
     have h_art_norm : artinMap Γ (y.map (adeleNorm K L)) = 1 := by
       rwa [map_mul, artinMap_principalIdele_eq_one_of_isTotallyPositive hx_pos, one_mul] at ha
-    have hu_comm : (u : Γ) ∈ (commutator Γ).topologicalClosure := by
-      rwa [h_norm, QuotientGroup.eq_one_iff] at h_art_norm
-    have hu_ker : u ∈ μ.ker := (mem_map_iff_mem U.subtype_injective).mp (h_ker hu_comm)
-    have hρy : toHom ρ y = 1 := (hμ y u hu.symm).symm.trans hu_ker
+    have hρy : toHom ρ y = 1 :=
+      toHom_adeleNorm_eq_one_of_artinMap_eq_one Γ χ ψ μ hμ_cont hμ h_art_norm
     -- `ψ a = ψ x + ρ y`, and both terms vanish.
     have hψ_a : toHom ψ (principalIdele x * y.map (adeleNorm K L)) = 1 := by
       rw [map_mul, ← hρ_apply, hρy, mul_one]

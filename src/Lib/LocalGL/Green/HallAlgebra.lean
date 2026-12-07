@@ -20,6 +20,7 @@ public import Lib.General.Groups.CharacterTheory
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 import TauCeti.LinearAlgebra.Charpoly.Quotient
+import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 
 /-!
@@ -182,34 +183,38 @@ variable {k V V' : Type*} [Field k] [AddCommGroup V] [Module k V] [Module.Finite
 
 /-! ### Similarity classes and stable subspaces -/
 
+/-- Endomorphisms conjugate by a linear isomorphism `e` (that is, `e ∘ g = g' ∘ e`)
+have the same similarity class. -/
+lemma simClassOf_eq_of_equiv (e : V ≃ₗ[k] V') (he : ∀ x : V, e (g x) = g' (e x)) :
+    simClassOf g = simClassOf g' := by
+  unfold simClassOf
+  generalize (finBasis k V).equivFun = b, (finBasis k V').equivFun = c
+  exact Quot.sound ⟨b.symm ≪≫ₗ e ≪≫ₗ c, by simp [DFunLike.ext_iff, he]⟩
+
+/-- Equivalence between `New.SimClass k` and `TauCeti.SimilarityClass k`. -/
+def simClassEquiv : SimClass k ≃ TauCeti.SimilarityClass k where
+  toFun := Quot.lift (fun a ↦ TauCeti.SimilarityClass.ofEnd a.2) fun _ _ ⟨e, he⟩ ↦
+    TauCeti.SimilarityClass.ofEnd_eq_of_apply_eq e fun x ↦ by simp [← he]
+  invFun c := simClassOf c.rep
+  left_inv c := Quot.inductionOn c fun a ↦ by
+    obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.1
+      (TauCeti.SimilarityClass.ofEnd_rep (TauCeti.SimilarityClass.ofEnd a.2))
+    exact (simClassOf_eq_of_equiv e he).trans (sound ⟨_, rfl⟩).symm
+  right_inv c := by
+    change TauCeti.SimilarityClass.ofEnd ((finBasis k _).equivFun.conj c.rep) = c
+    rw [TauCeti.SimilarityClass.ofEnd_conj, TauCeti.SimilarityClass.ofEnd_rep]
+
+@[simp] lemma simClassEquiv_simClassOf :
+    simClassEquiv (simClassOf g) = TauCeti.SimilarityClass.ofEnd g := by
+  change TauCeti.SimilarityClass.ofEnd ((finBasis k V).equivFun.conj g) = _
+  exact TauCeti.SimilarityClass.ofEnd_conj _ _
+
 /-- Two endomorphisms `g` and `g'` have the same similarity class if and only if a linear
 isomorphism intertwines them. -/
 lemma simClassOf_eq_iff :
     simClassOf g = simClassOf g' ↔ ∃ e : V ≃ₗ[k] V', ∀ x : V, e (g x) = g' (e x) := by
-  unfold simClassOf
-  generalize (finBasis k V).equivFun = b, (finBasis k V').equivFun = c
-  -- Similarity is an equivalence relation, so equality of classes is similarity of the matrices.
-  have h_equiv : Equivalence fun A B : Σ n, End k (Fin n → k) ↦
-      ∃ e : (Fin A.fst → k) ≃ₗ[k] Fin B.fst → k, e.conj A.snd = B.snd := by
-    refine ⟨fun A ↦ ⟨LinearEquiv.refl k _, rfl⟩, ?_, ?_⟩
-    · rintro A B ⟨e, he⟩
-      exact ⟨e.symm, by simp [← he]⟩
-    · rintro A B C ⟨e, he⟩ ⟨e', he'⟩
-      exact ⟨e.trans e', by simp [← he', ← he, DFunLike.ext_iff]⟩
-  refine (h_equiv.quot_mk_eq_iff _ _).trans ?_
-  -- Transport an intertwiner along the coordinate maps `b` and `c`, in either direction.
-  constructor
-  · rintro ⟨e, he⟩
-    refine ⟨b ≪≫ₗ e ≪≫ₗ c.symm, fun x ↦ ?_⟩
-    simpa [symm_apply_eq] using LinearMap.congr_fun he (e (b x))
-  · rintro ⟨e, he⟩
-    exact ⟨b.symm ≪≫ₗ e ≪≫ₗ c, by simp [DFunLike.ext_iff, he]⟩
-
-/-- Endomorphisms conjugate by a linear isomorphism `e` (that is, `e ∘ g = g' ∘ e`)
-have the same similarity class. -/
-lemma simClassOf_eq_of_equiv (e : V ≃ₗ[k] V') (he : ∀ x : V, e (g x) = g' (e x)) :
-    simClassOf g = simClassOf g' :=
-  simClassOf_eq_iff.mpr ⟨e, he⟩
+  rw [← simClassEquiv.injective.eq_iff, simClassEquiv_simClassOf, simClassEquiv_simClassOf,
+    TauCeti.SimilarityClass.ofEnd_eq_iff]
 
 /-- The chosen representative of the class of `g`, an endomorphism of `k^d` with `d` the dimension
 of `V`, is conjugate to `g` by a linear isomorphism `e : k^d ≃ V`. -/
@@ -245,21 +250,6 @@ lemma Hall.mul_apply (c : SimClass k) :
     (f * h) c =
       ∑ᶠ W : StableSubspace c.out.2, f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot) :=
   rfl
-
-/-- If `f` vanishes in dimensions below `m` and `h` in dimensions below `n`, then the induction
-product `f * h` vanishes in dimensions below `m + n`. -/
-lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.dim < m → f c = 0)
-    (hh : ∀ c : SimClass k, c.dim < n → h c = 0) (c : SimClass k) (hc : c.dim < m + n) :
-    (f * h) c = 0 := by
-  -- The dimensions of `W` and of the quotient add up to `c.dim < m + n`, so one factor vanishes.
-  rw [Hall.mul_apply]
-  refine finsum_eq_zero_of_forall_eq_zero fun W ↦ ?_
-  have h_dims : finrank k ((Fin c.out.1 → k) ⧸ W.val) + finrank k W.val = c.dim := by
-    rw [W.val.finrank_quotient_add_finrank, Module.finrank_fin_fun]
-  rcases lt_or_ge (finrank k W.val) m with h_lt | _
-  · rw [hf _ (dim_simClassOf.trans_lt h_lt), zero_mul]
-  · have h_quot_lt : finrank k ((Fin c.out.1 → k) ⧸ W.val) < n := by omega
-    rw [hh _ (dim_simClassOf.trans_lt h_quot_lt), mul_zero]
 
 @[simp]
 lemma Hall.add_apply (c : SimClass k) : (f + h) c = f c + h c := rfl
@@ -356,24 +346,6 @@ lemma simClassOf_endOnQuot_comap (p : V →ₗ[k] V') (hp : ∀ x : V, p (g x) =
   exact simClassOf_endOnQuot (U.val.mkQ ∘ₗ p) h_comm _
     (U.val.mkQ_surjective.comp (LinearMap.range_eq_top.mp h_range)) h_ker
 
-/-- Equivalence between `New.SimClass k` and `TauCeti.SimilarityClass k`. -/
-def simClassEquiv : SimClass k ≃ TauCeti.SimilarityClass k where
-  toFun := Quot.lift (fun a ↦ TauCeti.SimilarityClass.ofEnd a.2) fun _ _ ⟨e, he⟩ ↦
-    TauCeti.SimilarityClass.ofEnd_eq_of_apply_eq e fun x ↦ by simp [← he]
-  invFun c := simClassOf c.rep
-  left_inv c := Quot.inductionOn c fun a ↦ by
-    obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.1
-      (TauCeti.SimilarityClass.ofEnd_rep (TauCeti.SimilarityClass.ofEnd a.2))
-    exact (simClassOf_eq_of_equiv e he).trans (sound ⟨_, rfl⟩).symm
-  right_inv c := by
-    change TauCeti.SimilarityClass.ofEnd ((finBasis k _).equivFun.conj c.rep) = c
-    rw [TauCeti.SimilarityClass.ofEnd_conj, TauCeti.SimilarityClass.ofEnd_rep]
-
-@[simp] lemma simClassEquiv_simClassOf :
-    simClassEquiv (simClassOf g) = TauCeti.SimilarityClass.ofEnd g := by
-  change TauCeti.SimilarityClass.ofEnd ((finBasis k V).equivFun.conj g) = _
-  exact TauCeti.SimilarityClass.ofEnd_conj _ _
-
 @[simp] lemma simClassEquiv_symm_ofEnd :
     simClassEquiv.symm (TauCeti.SimilarityClass.ofEnd g) = simClassOf g :=
   simClassEquiv.injective (by simp)
@@ -381,11 +353,6 @@ def simClassEquiv : SimClass k ≃ TauCeti.SimilarityClass k where
 @[simp] lemma dim_simClassEquiv (c : SimClass k) : (simClassEquiv c).dim = c.dim := by
   rw [← simClassOf_out c, simClassEquiv_simClassOf, TauCeti.SimilarityClass.dim_ofEnd,
     dim_simClassOf]
-
-@[simp] lemma charpoly_simClassEquiv (c : SimClass k) :
-    (simClassEquiv c).charpoly = c.charpoly := by
-  rw [← simClassOf_out c, simClassEquiv_simClassOf, TauCeti.SimilarityClass.charpoly_ofEnd,
-    charpoly_simClassOf]
 
 /-- Equivalence between `New.Hall k` and `TauCeti.HallAlgebra k` induced by `simClassEquiv`. -/
 def hallEquiv : Hall k ≃ TauCeti.HallAlgebra k :=
@@ -402,10 +369,42 @@ def hallEquiv : Hall k ≃ TauCeti.HallAlgebra k :=
 @[simp] lemma hallEquiv_smul (a : ℂ) : hallEquiv (a • f) = a • hallEquiv f := rfl
 @[simp] lemma hallEquiv_constOne :
     hallEquiv (Hall.constOne : Hall k) = TauCeti.HallAlgebra.constOne := by ext c; simp
-@[simp] lemma hallEquiv_rankPart (n : ℕ) :
-    hallEquiv (f.rankPart n) = TauCeti.HallAlgebra.rankPart n (hallEquiv f) := by
-  ext c; simp [Hall.rankPart, ← dim_simClassEquiv]
 @[simp] lemma hallEquiv_one : hallEquiv (1 : Hall k) = 1 := by ext c; simp [← dim_simClassEquiv]
+
+@[simp]
+lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
+  ext c
+  obtain ⟨c, rfl⟩ := simClassEquiv.surjective c
+  have h_class : simClassEquiv c = TauCeti.SimilarityClass.ofEnd c.out.2 := by
+    rw [← simClassEquiv_simClassOf, simClassOf_out]
+  rw [hallEquiv_apply, Equiv.symm_apply_apply, Hall.mul_apply, h_class,
+    TauCeti.HallAlgebra.mul_ofEnd]
+  let e : StableSubspace c.out.2 ≃ c.out.2.invtSubmodule :=
+    { toFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem c.out.2).2 W.2⟩
+      invFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem c.out.2).1 W.2⟩
+      left_inv _ := rfl
+      right_inv _ := rfl }
+  rw [← finsum_comp_equiv e.symm]
+  refine finsum_congr fun W ↦ ?_
+  simp [e, StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
+    Module.End.invtQuot_def]
+
+/-- If `f` vanishes in dimensions below `m` and `h` in dimensions below `n`, then the induction
+product `f * h` vanishes in dimensions below `m + n`. -/
+lemma Hall.mul_apply_eq_zero_of_dim_lt {m n : ℕ} (hf : ∀ c : SimClass k, c.dim < m → f c = 0)
+    (hh : ∀ c : SimClass k, c.dim < n → h c = 0) (c : SimClass k) (hc : c.dim < m + n) :
+    (f * h) c = 0 := by
+  have dim_symm (d : TauCeti.SimilarityClass k) : (simClassEquiv.symm d).dim = d.dim := by
+    simpa only [Equiv.apply_symm_apply] using (dim_simClassEquiv (simClassEquiv.symm d)).symm
+  have hf' (d : TauCeti.SimilarityClass k) (hd : d.dim < m) : hallEquiv f d = 0 :=
+    hf _ (by rwa [dim_symm])
+  have hh' (d : TauCeti.SimilarityClass k) (hd : d.dim < n) : hallEquiv h d = 0 :=
+    hh _ (by rwa [dim_symm])
+  -- Through `hallEquiv`, apply the bound: a subspace and its quotient have dimensions
+  -- adding up to `c.dim < m + n`, so one factor vanishes.
+  have h_zero := TauCeti.HallAlgebra.mul_apply_eq_zero_of_dim_lt hf' hh' (simClassEquiv c)
+    (by simpa only [dim_simClassEquiv] using hc)
+  simpa only [← hallEquiv_mul, hallEquiv_apply, Equiv.symm_apply_apply] using h_zero
 
 variable [Finite k]
 
@@ -421,21 +420,6 @@ lemma Hall.mul_simClassOf :
   rw [Hall.mul_apply, finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype]
   simpa using
     sum_comap e.toLinearMap he fun W ↦ f (simClassOf W.endOnSub) * h (simClassOf W.endOnQuot)
-
-@[simp]
-lemma hallEquiv_mul : hallEquiv (f * h) = hallEquiv f * hallEquiv h := by
-  refine TauCeti.HallAlgebra.ext_ofEnd fun _ g ↦ ?_
-  rw [hallEquiv_apply, simClassEquiv_symm_ofEnd, Hall.mul_simClassOf,
-    TauCeti.HallAlgebra.mul_ofEnd]
-  let e : StableSubspace g ≃ g.invtSubmodule :=
-    { toFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).2 W.2⟩
-      invFun W := ⟨W.1, (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem g).1 W.2⟩
-      left_inv _ := rfl
-      right_inv _ := rfl }
-  rw [← finsum_comp_equiv e.symm]
-  refine finsum_congr fun W ↦ ?_
-  simp [e, StableSubspace.endOnSub, StableSubspace.endOnQuot, Module.End.invtRestrict_def,
-    Module.End.invtQuot_def]
 
 /-- For finite `k`, the induction product makes the class functions a commutative ring. -/
 instance : CommRing (Hall k) where

@@ -267,6 +267,29 @@ lemma gaugeLe_pow_collisionExponent_smul (hp_small : D.IsSmallNonsplit p) :
   rw [map_smul]
   exact h_gauge.rpow_mono (by linarith)
 
+omit hΨ hQ hv in
+/-- For a marked set `Λ` of primes above `p` and each lift `j < D.m`, the transfer and low-column
+cost `#Λ * D.transferExponent p + liftLoss Λ j` is at most
+`D.collisionSum p (placesInducing Λ) + (2 * D.loss p - D.gain p) / D.m`. -/
+private lemma liftCost_le_of_isMarked {Λ : Finset (FinPlace D.E)} (hΛ : D.IsMarked Λ) {j : ℕ}
+    (hj : j < D.m) :
+    #Λ * D.transferExponent p + liftLoss Λ j ≤
+      D.collisionSum p (placesInducing Λ) + (2 * D.loss p - D.gain p) / D.m := by
+  -- Each lift loses the collision sum `C`. The surplus at the marked places and the loss allowance
+  -- pay for the low columns and the transfer exponents.
+  let C := D.collisionSum p (placesInducing Λ)
+  have h_bound : -D.divisibilityBound p j (placesInducing Λ) ≤
+      C + (D.loss p - D.gain p) / D.m - #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) := by
+    have h_ne : p ≠ P.d := ne_of_chiK_eq_neg_one hΛ.isExceptional.chiK_eq_neg_one
+    simpa only [C, piPrimeValuation_of_ne h_ne, one_mul] using
+      neg_divisibilityBound_le hj hΛ.isSmallNonsplit (placesInducing Λ)
+  have h_low : #Λ * D.transferExponent p + D.ceilLogLifts p * ∑ σ ∈ placesInducing Λ,
+      D.lowColumns j σ ≤ D.loss p / D.m + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) :=
+    hΛ.card_mul_transferExponent_add_sum_lowColumns_le hj
+  rw [liftLoss, sub_div, mul_div_assoc]
+  rw [sub_div] at h_bound
+  linarith only [h_bound, h_low]
+
 /-- **Valuation.** Let `Λ` be a marked set of primes above an exceptional prime `p` below `x₁`,
 and let `Y` be the product of the scaled Hecke operators at its members. The restricted chain on
 `(Y ^ m) v`, for an integral source form `v`, has valuation at least
@@ -277,24 +300,8 @@ the chain. At an exceptional prime `loss p = f a (log b)² / p` since `p ≢ ±1
 theorem gaugeLe_restrictedChain_of_isMarked (hΛ : D.IsMarked Λ) :
     GaugeLe 1 (p ^ (D.m * D.collisionSum p (placesInducing Λ) + 2 * D.loss p - D.gain p))
       (restrictedChain ϑ Ψ (((Λ.attach.toList.map hΛ.scaledHeckeOperator).prod ^ D.m) v)) := by
-  let C := D.collisionSum p (placesInducing Λ)
-  -- Each lift loses C. The surplus at the marked places and the loss allowance pay for the
-  -- low columns and the transfer exponents.
-  have h_lift (j : ℕ) (hj : j ∈ range D.m) :
-      #Λ * D.transferExponent p + liftLoss Λ j ≤ C + (2 * D.loss p - D.gain p) / D.m := by
-    have h_bound : -D.divisibilityBound p j (placesInducing Λ) ≤
-        C + (D.loss p - D.gain p) / D.m - #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) := by
-      have h_ne : p ≠ P.d := ne_of_chiK_ne_zero (by simp [hΛ.isExceptional.chiK_eq_neg_one])
-      simpa only [C, piPrimeValuation_of_ne h_ne, one_mul] using
-        neg_divisibilityBound_le (mem_range.1 hj) hΛ.isSmallNonsplit (placesInducing Λ)
-    have h_low : #Λ * D.transferExponent p + D.ceilLogLifts p * ∑ σ ∈ placesInducing Λ,
-        D.lowColumns j σ ≤ D.loss p / D.m + #(D.aPlaces ∩ placesInducing Λ) * (D.a / D.x₁) :=
-      hΛ.card_mul_transferExponent_add_sum_lowColumns_le (mem_range.1 hj)
-    rw [liftLoss, sub_div, mul_div_assoc]
-    rw [sub_div] at h_bound
-    linarith only [h_bound, h_low]
   refine (hΨ.gaugeLe_scaledHeckeOperator_pow hQ hΛ hv).rpow_mono ?_
-  exact sum_lift_cost_le h_lift
+  exact sum_lift_cost_le fun j hj ↦ liftCost_le_of_isMarked hΛ (mem_range.1 hj)
 
 end IsWeakChainDatum
 

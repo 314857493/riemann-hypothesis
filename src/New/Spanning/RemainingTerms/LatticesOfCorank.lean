@@ -188,6 +188,34 @@ abbrev LatticeStabilizerCoset : Type :=
 
 /-! ### Unimodular lattices -/
 
+/-- Let the chosen representative of the class `c` be `η u y` with `η` rational and `y` integral.
+For any vector `v ∈ S.classLatticeX₀ c`, the transformed vector `y⁻¹ u⁻¹ η⁻¹ v` is integral and its
+`k₀`-entry is divisible by `S.piN`. -/
+private lemma mem_intVectors_and_row_mem_span_piN_of_mem_classLatticeX₀ {c : S.Classes}
+    {η : U (stdSpace E 𝔰.κ).J} {u : Gf E 𝔰.κ} {y : stdLevel E 𝔰.κ}
+    (hc : c.out = (stdSpace E 𝔰.κ).embFin η * u * y) {v : 𝔰.κ → 𝔸f E}
+    (hv : v ∈ S.classLatticeX₀ c) :
+    ((y⁻¹ : stdLevel E 𝔰.κ) : Gf E 𝔰.κ) *ᵥ u.val.inv *ᵥ
+        finAdeleMatrix (η⁻¹ : GL 𝔰.κ E).val *ᵥ v ∈ intVectors (Ô E) 𝔰.κ ∧
+      (((y⁻¹ : stdLevel E 𝔰.κ) : Gf E 𝔰.κ) *ᵥ u.val.inv *ᵥ
+        finAdeleMatrix (η⁻¹ : GL 𝔰.κ E).val *ᵥ v) 𝔰.k₀ ∈ Ô E ∙ S.piN.val := by
+  let Y : Matrix 𝔰.κ 𝔰.κ (𝔸f E) := ((y⁻¹ : stdLevel E 𝔰.κ) : Gf E 𝔰.κ)
+  let H : Matrix 𝔰.κ 𝔰.κ (𝔸f E) := finAdeleMatrix (η⁻¹ : GL 𝔰.κ E).val
+  have hH : H = ((stdSpace E 𝔰.κ).embFin η⁻¹ : Gf E 𝔰.κ) := by simp [H, -map_inv]
+  have h_coord : S.classCoordX₀ c = middleInclusionMatrix 𝔰 S.piN * (Y * (u.val.inv * H)) := by
+    rw [classCoordX₀, hc, _root_.mul_inv_rev, _root_.mul_inv_rev, ← map_inv, hH]
+    -- The coercion to matrices respects products, and turns `u⁻¹` into `u.1.inv`.
+    rfl
+  -- For `v ∈ S.classLatticeX₀ c` the vector `y⁻¹ u⁻¹ η⁻¹ v` is integral, with entry `k₀` divisible
+  -- by `piN`.
+  have h_int : IsIntMatrix (Ô E)
+      (middleInclusionMatrix 𝔰 S.piN * replicateCol Unit (Y *ᵥ u.1.inv *ᵥ H *ᵥ v)) := fun i j ↦ by
+    -- `classLatticeX₀` consists of the vectors that `classCoordX₀` makes integral.
+    have h_entry : (S.classCoordX₀ c *ᵥ v) i ∈ Ô E := hv i
+    rwa [h_coord, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec] at h_entry
+  obtain ⟨h_all, h_row⟩ := S.isIntMatrix_middleInclusionMatrix_mul_iff.1 h_int
+  exact ⟨fun i ↦ h_all i (), h_row ()⟩
+
 /-- Let the chosen representative of the class `c` be `η u y` with `η` rational and `y` integral,
 and let `L` lie in the lattice `Λ ∩ X₀` of `c`, which consists of the vectors `v` for which
 `(η u y)⁻¹ v` is integral with entry `k₀` divisible by `π̄ = S.piN`. Then `η⁻¹ L` lies in `u Ô ^ κ`,
@@ -199,36 +227,19 @@ lemma map_le_and_rowVanishesModPiN_of_out_eq {c : S.Classes} {η : U (stdSpace E
       unimodularLattice u ∧
     S.RowVanishesModPiN u y
       (L.map ((finAdeleMatrix (η⁻¹ : GL 𝔰.κ E).val).mulVecLin.restrictScalars (Ô E))) := by
-  let Y : Matrix 𝔰.κ 𝔰.κ (𝔸f E) := ((y⁻¹ : stdLevel E 𝔰.κ) : Gf E 𝔰.κ)
-  let H : Matrix 𝔰.κ 𝔰.κ (𝔸f E) := finAdeleMatrix (η⁻¹ : GL 𝔰.κ E).val
-  have hH : H = ((stdSpace E 𝔰.κ).embFin η⁻¹ : Gf E 𝔰.κ) := by simp [H, -map_inv]
-  have h_coord : S.classCoordX₀ c = middleInclusionMatrix 𝔰 S.piN * (Y * (u.val.inv * H)) := by
-    rw [classCoordX₀, hc, _root_.mul_inv_rev, _root_.mul_inv_rev, ← map_inv, hH]
-    -- The coercion to matrices respects products, and turns `u⁻¹` into `u.1.inv`.
-    rfl
-  -- For `v ∈ L` the vector `y⁻¹ u⁻¹ η⁻¹ v` is integral, with entry `k₀` divisible by `piN`.
-  have h_vector (v : 𝔰.κ → 𝔸f E) (hv : v ∈ L) :
-      Y *ᵥ u.val.inv *ᵥ H *ᵥ v ∈ intVectors (Ô E) 𝔰.κ ∧
-      (Y *ᵥ u.val.inv *ᵥ H *ᵥ v) 𝔰.k₀ ∈ Ô E ∙ S.piN.val := by
-    have h_int : IsIntMatrix (Ô E)
-        (middleInclusionMatrix 𝔰 S.piN * replicateCol Unit (Y *ᵥ u.1.inv *ᵥ H *ᵥ v)) := fun i j ↦ by
-      -- `classLatticeX₀` consists of the vectors that `classCoordX₀` makes integral.
-      have h_entry : (S.classCoordX₀ c *ᵥ v) i ∈ Ô E := h_le hv i
-      rwa [h_coord, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec] at h_entry
-    obtain ⟨h_all, h_row⟩ := S.isIntMatrix_middleInclusionMatrix_mul_iff.1 h_int
-    exact ⟨fun i ↦ h_all i (), h_row ()⟩
   constructor
   · rintro _ ⟨v, hv, rfl⟩
-    exact (mulVec_mem_intVectors_iff (inv_mem y.property)).1 (h_vector v hv).left
+    exact (mulVec_mem_intVectors_iff (inv_mem y.property)).1
+      (mem_intVectors_and_row_mem_span_piN_of_mem_classLatticeX₀ hc (h_le hv)).left
   · rintro _ ⟨v, hv, rfl⟩
-    exact (h_vector v hv).right
+    exact (mem_intVectors_and_row_mem_span_piN_of_mem_classLatticeX₀ hc (h_le hv)).right
 
 /-- Let `E` contain a primitive 5040th root of unity, let `S` be filling data over `E`, and let the
 chosen representative of the class `c` be `η u y` with `η` rational and `y` integral. The sum of
 `(disc L) ^ (-k)`, `k = #κ`, over the lattices `L` of rank `r` and discriminant at most
 `S.discriminantBound` in `Λ ∩ X₀` is at most the same sum over those in `u Ô ^ κ` on which the form
 "row `𝔰.k₀` of `y⁻¹ u⁻¹`" vanishes modulo `S.piN`. -/
-lemma tsum_discriminant_inv_le_of_out_eq [HasPrimitiveRoot5040 E] {c : S.Classes}
+lemma tsum_discriminant_inv_le_of_out_eq [HasEnoughRootsOfUnity E 5040] {c : S.Classes}
     {η : U (stdSpace E 𝔰.κ).J} {u : Gf E 𝔰.κ} {y : stdLevel E 𝔰.κ}
     (hc : c.out = (stdSpace E 𝔰.κ).embFin η * u * y) (r : ℕ) :
     ∑' L : S.BoundedDiscSublattice r (S.classLatticeX₀ c),
@@ -288,7 +299,7 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
 
 /-- The generalised index of `S.piN` is `N ^ f`, where `N = π π̄` and `f` is the number of
 infinite places of `E`. -/
-lemma genIndex_piN_eq_pow [HasPrimitiveRoot5040 E] (S : Filling E 𝔰) :
+lemma genIndex_piN_eq_pow [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) :
     genIndex S.piN.val = S.N ^ numInfPlaces E := by
   have h_sq : genIndex S.piN.val ^ 2 = (S.N ^ numInfPlaces E) ^ 2 := by
     rw [← genIndex_natCast, ← S.piN_mul_star, map_mul, genIndex_star, sq]
@@ -296,10 +307,8 @@ lemma genIndex_piN_eq_pow [HasPrimitiveRoot5040 E] (S : Filling E 𝔰) :
 
 /-- A vector lies in `d Ô ^ ι` if and only if its multiple by `d⁻¹` is integral. -/
 lemma mem_smul_intVectors_iff {ι : Type} {d : (𝔸f E)ˣ} {v : ι → 𝔸f E} :
-    v ∈ d • intVectors (Ô E) ι ↔ d⁻¹ • v ∈ intVectors (Ô E) ι := by
-  refine ⟨?_, fun hv ↦ ⟨d⁻¹ • v, hv, smul_inv_smul d v⟩⟩
-  rintro ⟨w, hw : w ∈ intVectors (Ô E) ι, rfl⟩
-  simpa [inv_smul_smul, ← Units.smul_def] using hw
+    v ∈ d • intVectors (Ô E) ι ↔ d⁻¹ • v ∈ intVectors (Ô E) ι :=
+  Set.mem_smul_set_iff_inv_smul_mem (a := d) (x := v) (A := (intVectors (Ô E) ι : Set _))
 
 /-- Let `U` be invertible with `U` and `U⁻¹` integral, and let `m` be its first `r` columns
 `firstCols e U`. Two forms `v`, `w` are congruent modulo `d` if their values on the other columns
@@ -331,7 +340,7 @@ lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π
 
 section
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- **Few forms vanish on a sublattice.** Let the CM field `E` contain a primitive 5040th root of
 unity. Let `m` be a basis of a primitive sublattice of rank `r` and corank `l` in `Ô ^ π`, and let
@@ -529,7 +538,7 @@ subspace `V`. Moreover, the sum of `(disc L) ^ (-k)` over the `φ` whose form va
 natural number `μ`. Here `subspaceDiscWeight u l V` is `d ^ (-k-1)` if `V` has codimension `l`, with
 `d` the discriminant of that lattice of `V`, and `0` otherwise. `N` is the prime of `S`, `H` is
 `discriminantBound` and `f` is the number of infinite places. -/
-lemma exists_sum_discWeightIfRowVanishes_le [HasPrimitiveRoot5040 E]
+lemma exists_sum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
     [Fintype S.LatticeStabilizerCoset] (u : Gf E 𝔰.κ)
     {y : S.LatticeStabilizerCoset → stdLevel E 𝔰.κ}
     (hy : ∀ φ : S.LatticeStabilizerCoset, (y φ : S.LatticeStabilizerCoset) = φ)
@@ -611,7 +620,7 @@ over the pairs of a coset `φ` and a lattice `L` of rank `r` in `u Ô ^ κ` with
 (200 f k rd) ^ (f (k + 1) l) 2 ^ k`. Here `N` is the prime of `S`, `H` is `discriminantBound`, `ϱ`
 is the number of hyperbolic planes of `𝔰`, `f` is the number of infinite places and `rd` is the root
 discriminant of `E`. -/
-lemma sum_tsum_discWeightIfRowVanishes_le [HasPrimitiveRoot5040 E]
+lemma sum_tsum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
     [Fintype S.LatticeStabilizerCoset] (u : Gf E 𝔰.κ)
     {y : S.LatticeStabilizerCoset → stdLevel E 𝔰.κ}
     (hy : ∀ φ : S.LatticeStabilizerCoset, (y φ : S.LatticeStabilizerCoset) = φ)
@@ -775,7 +784,7 @@ lattice `classLatticeX₀ c` consists of the adelic vectors `v` such that `g⁻�
 entry `k₀` divisible by `π̄`. Take the sum of `(disc L) ^ (-k)` over all `c` and all lattices `L` of
 rank `r` in that lattice with `disc L ≤ discriminantBound = b ^ ((ϱ + 1) ^ 3 f)`. This sum is at
 most `tailScale ^ (l + 1)` times the number of classes divided by `N ^ (k f)`. -/
-theorem sum_discriminant_inv_le [HasPrimitiveRoot5040 E] {S : Filling E 𝔰} [S.IsAdmissible]
+theorem sum_discriminant_inv_le [HasEnoughRootsOfUnity E 5040] {S : Filling E 𝔰} [S.IsAdmissible]
     {r l : ℕ} (h_rank : r + l = 𝔰.k) :
     ∑ c : S.Classes, ∑' L : {L : Submodule (Ô E) (𝔰.κ → 𝔸f E) // IsLatticeOfRank r L ∧
         L ≤ S.classLatticeX₀ c ∧ discriminant r L ≤ S.discriminantBound},

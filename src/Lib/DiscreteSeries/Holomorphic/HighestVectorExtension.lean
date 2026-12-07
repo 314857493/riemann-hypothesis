@@ -555,7 +555,7 @@ theorem diagChar_smul_coeffMap_eq {h h' : USign ε} {b b' : Matrix n n ℂ} (hb 
     exact h.val.isUnit.mul_left_cancel h_eq
   have ht : IsBorelMatrix o t := by
     have h_prod := hb.mul hb'.inv
-    rwa [Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 hb'.2), Matrix.mul_one] at h_prod
+    rwa [mul_nonsing_inv_cancel_right _ _ (isUnit_iff_ne_zero.2 hb'.2)] at h_prod
   have char_mul : diagChar u (t * b') = diagChar u b' * diagChar u t := by
     rw [diagChar, diagChar, diagChar, mul_comm]
     exact (Finset.prod_congr rfl fun _ _ ↦ by rw [ht.mul_apply_diag ho hb', mul_zpow]).trans
@@ -869,6 +869,46 @@ lemma eventually_exists_isCircleFactorization (ho : o.Injective) {w : n → ℤ}
       weightMinors_eq := minors_x
       diagonal_mul_eq := on_circle }, hx_near⟩
 
+omit [DecidableEq n] in
+/-- The product of diagonal characters `∏ τ, diagChar (u τ) (b τ)` over all places `τ`. -/
+private noncomputable abbrev prodDiagChar (u : Φ → n → ℤ) (b : Φ → Matrix n n ℂ) : ℂ :=
+  ∏ τ : Φ, diagChar (u τ) (b τ)
+
+/-- Evaluating a block-diagonal Borel-equivariant extension `F'` of `F` along a circle
+factorisation `A` at a point `s` of the unit circle recovers `F (diag (s ^ o) * g)` up to the
+diagonal characters of `b` and `diag (s ^ o)`. -/
+private lemma apply_isCircleFactorization_on_circle (ho : o.Injective) {u : Φ → n → ℤ}
+    {F : (Φ → USign ε) → ℂ} {F' : (Φ → Matrix n n ℂ) → ℂ}
+    (hF' : ∀ (h : Φ → USign ε) (b : Φ → Matrix n n ℂ), (∀ τ : Φ, IsBorelMatrix o (b τ)) →
+      (∀ τ : Φ, (h τ : Matrix n n ℂ) ∈ blockDiagAlg ε' ∧ b τ ∈ blockDiagAlg ε') →
+      F' (fun τ : Φ ↦ h τ * b τ) = prodDiagChar u b * F h)
+    {g : Φ → USign ε} (hg : ∀ τ : Φ, (g τ : Matrix n n ℂ) ∈ blockDiagAlg ε')
+    {A : Φ → ℂ → Matrix n n ℂ} {b : Φ → Matrix n n ℂ}
+    (h_factor : ∀ τ : Φ, IsCircleFactorization ε' o (u τ) (g τ) (A τ) (b τ)) (s : Circle) :
+    F' (fun τ ↦ A τ s) = (prodDiagChar u b)⁻¹ *
+      (∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ *
+      F fun τ ↦ diagTorus ε (fun i ↦ s ^ o i) * g τ := by
+  -- With `d = diag (s ^ o)` we have `A s = (d g) (d b)⁻¹`, and `d b` is triangular.
+  let dg (τ : Φ) : USign ε := diagTorus ε (fun i ↦ s ^ o i) * g τ
+  let db (τ : Φ) : Matrix n n ℂ := diagonal (fun i ↦ (s : ℂ) ^ o i) * b τ
+  have db_tri (τ : Φ) : IsBorelMatrix o (db τ) :=
+    (isBorelMatrix_diagonal s).mul (h_factor τ).isBorelMatrix
+  have blocks (τ : Φ) : ↑(dg τ) ∈ blockDiagAlg ε' ∧ (db τ)⁻¹ ∈ blockDiagAlg ε' :=
+    ⟨mul_mem (diagonal_mem_blockDiagAlg _) (hg τ),
+      blockDiagAlg.inv_mem (mul_mem (diagonal_mem_blockDiagAlg _) (h_factor τ).mem_blockDiagAlg)⟩
+  have A_eq (τ : Φ) : (dg τ : Matrix n n ℂ) * (db τ)⁻¹ = A τ s := by
+    have dg_eq : (dg τ : Matrix n n ℂ) = A τ s * db τ := (h_factor τ).diagonal_mul_eq s
+    rw [dg_eq, mul_nonsing_inv_cancel_right _ _ (isUnit_iff_ne_zero.2 (db_tri τ).2)]
+  have char_inv (τ : Φ) : diagChar (u τ) (db τ)⁻¹ =
+      (diagChar (u τ) (b τ))⁻¹ * (∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ := by
+    rw [diagChar, diagChar, ← prod_inv_distrib, ← prod_inv_distrib, ← prod_mul_distrib]
+    refine Finset.prod_congr rfl fun i _ ↦ ?_
+    rw [(db_tri τ).inv_apply_diag ho i]
+    dsimp only [db]
+    rw [diagonal_mul, _root_.mul_inv_rev, mul_zpow, _root_.inv_zpow, _root_.inv_zpow]
+  simpa only [prodDiagChar, A_eq, char_inv, prod_mul_distrib, prod_inv_distrib] using
+    hF' dg (fun τ ↦ (db τ)⁻¹) (fun τ ↦ (db_tri τ).inv) blocks
+
 /-- The circle mean at a point with a circle factorisation, for injective `o`. Let `F'` extend `F`
 to products `h * b` with factor `∏ τ, diagChar (u τ) (b τ)`, as in `New.IsHolOfWeight`, with blocks
 given by `ε'`. Let each `g τ` be block diagonal with circle factorisation
@@ -890,32 +930,13 @@ theorem circle_mean_of_isCircleFactorization (ho : o.Injective) {u : Φ → n �
         F (fun τ : Φ ↦ diagTorus ε (fun i : n ↦ θ.toCircle ^ o i) * g τ) *
           ((∏ τ : Φ, ∏ i : n, ((θ.toCircle : ℂ) ^ o i) ^ u τ i)⁻¹ * q θ.toCircle) =
       q 0 * (∏ τ : Φ, weightMinors (u τ) (g τ)) * F 1 := by
-  have b_tri (τ : Φ) : IsBorelMatrix o (b τ) := (h_factor τ).isBorelMatrix
-  let β : ℂ := ∏ τ : Φ, ∏ i : n, b τ i i ^ u τ i
+  let β : ℂ := prodDiagChar u b
   have β_ne : β ≠ 0 := Finset.prod_ne_zero_iff.2 fun τ _ ↦
-    Finset.prod_ne_zero_iff.2 fun i _ ↦ zpow_ne_zero _ ((b_tri τ).diag_ne_zero ho i)
-  -- With `d = diag (s ^ o)` we have `A s = (d g) (d b)⁻¹`, and `d b` is triangular.
+    Finset.prod_ne_zero_iff.2 fun i _ ↦
+      zpow_ne_zero _ ((h_factor τ).isBorelMatrix.diag_ne_zero ho i)
   have on_circle (s : Circle) : F' (fun τ ↦ A τ s) = β⁻¹ * (∏ τ, ∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ *
-      F fun τ ↦ diagTorus ε (fun i ↦ s ^ o i) * g τ := by
-    let dg (τ : Φ) : USign ε := diagTorus ε (fun i ↦ s ^ o i) * g τ
-    let db (τ : Φ) : Matrix n n ℂ := diagonal (fun i ↦ (s : ℂ) ^ o i) * b τ
-    have db_tri (τ : Φ) : IsBorelMatrix o (db τ) := (isBorelMatrix_diagonal s).mul (b_tri τ)
-    have blocks (τ : Φ) : ↑(dg τ) ∈ blockDiagAlg ε' ∧ (db τ)⁻¹ ∈ blockDiagAlg ε' :=
-      ⟨mul_mem (diagonal_mem_blockDiagAlg _) (hg τ),
-        blockDiagAlg.inv_mem (mul_mem (diagonal_mem_blockDiagAlg _) (h_factor τ).mem_blockDiagAlg)⟩
-    have A_eq (τ : Φ) : (dg τ : Matrix n n ℂ) * (db τ)⁻¹ = A τ s := by
-      have dg_eq : (dg τ : Matrix n n ℂ) = A τ s * db τ := (h_factor τ).diagonal_mul_eq s
-      rw [dg_eq, Matrix.mul_assoc, mul_nonsing_inv _ (isUnit_iff_ne_zero.2 (db_tri τ).2),
-        Matrix.mul_one]
-    have char_inv (τ : Φ) : diagChar (u τ) (db τ)⁻¹ =
-        (∏ i, b τ i i ^ u τ i)⁻¹ * (∏ i, ((s : ℂ) ^ o i) ^ u τ i)⁻¹ := by
-      rw [diagChar, ← prod_inv_distrib, ← prod_inv_distrib, ← prod_mul_distrib]
-      refine Finset.prod_congr rfl fun i _ ↦ ?_
-      rw [(db_tri τ).inv_apply_diag ho i]
-      dsimp only [db]
-      rw [diagonal_mul, _root_.mul_inv_rev, mul_zpow, _root_.inv_zpow, _root_.inv_zpow]
-    simpa only [A_eq, char_inv, prod_mul_distrib, prod_inv_distrib] using
-      hF' dg (fun τ ↦ (db τ)⁻¹) (fun τ ↦ (db_tri τ).inv) blocks
+      F fun τ ↦ diagTorus ε (fun i ↦ s ^ o i) * g τ :=
+    apply_isCircleFactorization_on_circle ho hF' hg h_factor s
   have at_centre : F' (fun τ ↦ A τ 0) = F 1 := by
     have h1 := hF' 1 1 (fun _ ↦ isBorelMatrix_one) (fun _ ↦ ⟨one_mem _, one_mem _⟩)
     simpa only [Pi.one_apply, Submonoid.coe_one, Units.val_one, Matrix.mul_one, diagChar_one,

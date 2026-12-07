@@ -59,6 +59,17 @@ private lemma gram_mul_gradedBlocks_sub_one (M : Matrix (X ⊕ Unit) (X ⊕ Unit
     simp [Y.gram_eq, gradedGram, gradedBlocks, Matrix.mul_apply, ← Y.indexEquiv.sum_comp,
       Matrix.one_apply, mul_sub]
 
+omit [CMType E] [DecidableEq ι] hL in
+/-- Conjugating a top-left block matrix `reindex e e (fromBlocks A 0 0 0)` by `Mᴴ` and `M`
+depends only on the `e ∘ Sum.inl`-rows of `M`. -/
+private lemma conjTranspose_mul_reindex_fromBlocks_mul {α β γ R : Type*}
+    [Fintype α] [Fintype β] [Semiring R] [Star R] (e : α ⊕ β ≃ ι) (M : Matrix ι γ R)
+    (A : Matrix α α R) :
+    Mᴴ * reindex e e (fromBlocks A 0 0 0) * M =
+      (M.submatrix (e ∘ Sum.inl) id)ᴴ * A * M.submatrix (e ∘ Sum.inl) id := by
+  ext i j
+  simp [Matrix.mul_apply, ← e.sum_comp]
+
 /-- Let the grading `Y` split the index set `ι` of a basis of the hermitian space `V` over `E` into
 `X ⊕ Unit` and a string of `s` vectors with a fixed Gram matrix depending on `N`. It gives the map
 `Y.inclXFin` from the finite adelic unitary group `Gf E (X ⊕ Unit)` to `Gf E ι`, that of `V` in the
@@ -96,13 +107,8 @@ lemma exists_inclXFin_sub_one_eq :
     ext (x | x) j <;> by_cases hs : Odd s <;>
       simp [xFin_eq, hD, hR, hs, Matrix.mul_apply, gradedLatticeBasis, diagonal,
         (reindex_equiv e).2]
-  have h_restrict (A : Matrix (X ⊕ Unit) (X ⊕ Unit) (𝔸f E)) :
-      V.xFin.valᴴ * reindex e e (fromBlocks A 0 0 0) * V.xFin.val = (D * R)ᴴ * A * (D * R) := by
-    rw [← h_rows]
-    ext i j
-    simp [Matrix.mul_apply, (reindex_equiv e).2]
   rw [h_conj, Units.inv_eq_of_mul_eq_one_left gram_xFin, Y.ratCoordMatrixFin_inclXFin,
-    Matrix.mul_assoc _ (V.J.map _), h_block, h_restrict, hD]
+    Matrix.mul_assoc _ (V.J.map _), h_block, conjTranspose_mul_reindex_fromBlocks_mul, h_rows, hD]
   split <;> simp [conjTranspose_mul, Matrix.mul_assoc, Pi.star_def, apply_ite star]
 
 /-- Suppose that the frame `V.xFin` of `V` spans the glued lattice, the `Ô`-span of the explicit

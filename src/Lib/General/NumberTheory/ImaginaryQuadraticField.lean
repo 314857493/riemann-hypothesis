@@ -18,8 +18,8 @@ public import Lib.Adelic.Adeles.Basic
 import Lib.General.NumberTheory.EmbeddingsAndDifferent
 import Lib.General.NumberTheory.FrobeniusOrbits
 public import TauCeti.Data.Nat.Prime.Basic
-import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
-import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
+public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Values
+public import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 import TauCeti.NumberTheory.NumberField.Quadratic.InfinitePlace
 import TauCeti.NumberTheory.NumberField.Quadratic.DecompositionLaw
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
@@ -34,8 +34,7 @@ integer `(1 + √-d) / 2`. A finite place of `K` (`New.FinPlace`) is a nonzero p
 integers. Below, `w` is a finite place that contains the rational prime `p`, and `w.q` is its
 absolute norm. For `d ≡ 3 mod 4` the file describes the ideal decomposition of rational primes in
 `K` and, when `d` is prime, determines the ring of integers and the different. For a prime
-`d ≡ 7 mod 8` it identifies the residue degree using the Legendre symbol. It also proves a
-consequence of lifting the exponent at `2` for integers, which does not involve `K`.
+`d ≡ 7 mod 8` it identifies the residue degree using the Legendre symbol.
 
 ## Main definitions and results
 
@@ -155,6 +154,32 @@ lemma finrank_eq_two : finrank ℚ (QuadField d) = 2 := by
   rw [QuadField, adjoin.finrank (isIntegral_I_mul_sqrt d), ← minpoly_I_mul_sqrt]
   compute_degree!
 
+open TauCeti.Multiquadratic in
+/-- For a prime `d ≡ 3 mod 4`, the discriminant of `ℚ(√−d)` is the prime discriminant `d* = -d`. -/
+lemma discr_eq_oddPrimeDiscriminant [Fact d.Prime] :
+    NumberField.discr (QuadField d) = oddPrimeDiscriminant d := by
+  have hd : Odd d := (Fact.out : d.Prime).odd_of_ne_two (by grind [Fact])
+  refine discr_adjoin_singleton_eq_primeDiscriminant
+    (isPrimeDiscriminant_oddPrimeDiscriminant Fact.out hd)
+    (x := Complex.I * (Real.sqrt d : ℂ)) ?_
+  rw [primeDiscriminantRadicand_oddPrimeDiscriminant hd,
+    oddPrimeDiscriminant_of_mod_four_eq_three h.out]
+  simp [mul_pow, ← Complex.ofReal_pow]
+
+open TauCeti.Multiquadratic in
+/-- For a prime `d ≡ 3 mod 4`, the character of the field discriminant is the Legendre symbol
+modulo `d` on natural numbers. -/
+lemma fundamentalDiscriminantChar_eq_chiK [Fact d.Prime] (n : ℕ) :
+    fundamentalDiscriminantChar (NumberField.discr (QuadField d))
+      (isFundamentalDiscr_discr (finrank_eq_two d)) n = chiK d n := by
+  have hd : Odd d := (Fact.out : d.Prime).odd_of_ne_two (by grind [Fact])
+  suffices ∀ (D : ℤ) (hD : Int.IsFundamentalDiscr D), D = oddPrimeDiscriminant d →
+      fundamentalDiscriminantChar D hD n = chiK d n from
+    this _ _ (discr_eq_oddPrimeDiscriminant d)
+  rintro _ _ rfl
+  simpa only [Int.cast_natCast, chiK_eq_legendreSym] using
+    fundamentalDiscriminantChar_oddPrimeDiscriminant hd (n : ℤ)
+
 instance : IsTotallyComplex (QuadField d) := by
   -- a real embedding would give `-d` a real square root
   exact isTotallyComplex_of_sq_ratCast_of_neg (x := sqrtNegD d) (r := -(d : ℚ))
@@ -195,6 +220,8 @@ instance : IsQuadraticExtension ℚ (QuadField d) := ⟨finrank_eq_two d⟩
 
 instance : IsCMField (QuadField d) := .ofCMExtension ℚ _
 
+/-- The star operation on `QuadField d` coincides with complex conjugation under the
+embedding into `ℂ`. -/
 @[simp]
 lemma coe_star_eq_conj (y : QuadField d) : ((star y : QuadField d) : ℂ) = starRingEnd ℂ (y : ℂ) :=
   map_star_complex (QuadField d).val y
@@ -464,36 +491,6 @@ lemma chiK_cases (d p : ℕ) [hp : Fact p.Prime] [Fact d.Prime] :
   · exact .inl ⟨rfl, by rw [chiK, natCast_self, quadraticChar_apply, quadraticCharFun_zero]⟩
   · exact .inr ⟨hne, quadraticChar_dichotomy (prime_ne_zero d p hne.symm)⟩
 
-/-! ### Lifting the exponent at `2` -/
-
-/-- If `q ^ o ≡ 1 mod 2 ^ (s + 1)`, then `2 ^ s` divides `(q - 1) o` or `(q + 1) o`.
-This follows from lifting the exponent at `2`. -/
-lemma two_pow_dvd_or_of_pow_eq_one {q : ℤ} {o s : ℕ}
-    (h_pow : (q : ZMod (2 ^ (s + 1))) ^ o = 1) : 2 ^ s ∣ (q - 1) * o ∨ 2 ^ s ∣ (q + 1) * o := by
-  rcases Nat.eq_zero_or_pos o with rfl | ho
-  · simp
-  -- Let `e = ±1` be congruent to `q` modulo `4`. Lifting the exponent for `q ^ (2 o) - e ^ (2 o)`
-  -- gives `s + 1 ≤ v₂ (q - e) + v₂ o + 1`.
-  have h_dvd : (2 : ℤ) ^ (s + 1) ∣ q ^ (o * 2) - 1 :=
-    (intCast_eq_intCast_iff_dvd_sub 1 (q ^ (o * 2)) (2 ^ (s + 1))).1 (by simp [h_pow, pow_mul])
-  have h_odd : Odd q := by
-    simpa [isUnit_intCast_iff_isCoprime, IsCoprime.pow_left_iff] using
-      IsUnit.of_pow_eq_one h_pow ho.ne'
-  have lte {e : ℤ} (he : e ^ (o * 2) = 1) (h_four : 4 ∣ q - e) : 2 ^ s ∣ (q - e) * o := by
-    have h_lte : emultiplicity 2 (q ^ (o * 2) - e ^ (o * 2)) =
-        emultiplicity 2 (q - e) + emultiplicity (2 : ℤ) ((o * 2 : ℕ) : ℤ) :=
-      Int.two_pow_sub_pow' (o * 2) h_four (by grind)
-    have h_two : emultiplicity (2 : ℤ) ((o * 2 : ℕ) : ℤ) = emultiplicity 2 (o : ℤ) + 1 := by
-      simp [emultiplicity_mul Int.prime_two, Int.finiteMultiplicity_iff]
-    have h_le : ((s + 1 : ℕ) : ℕ∞) ≤ emultiplicity 2 ((q - e) * o) + 1 := by
-      rw [emultiplicity_mul Int.prime_two, add_assoc, ← h_two, ← h_lte, he]
-      exact pow_dvd_iff_le_emultiplicity.1 h_dvd
-    rw [pow_dvd_iff_le_emultiplicity]
-    exact (ENat.add_le_add_iff_right ENat.one_ne_top).1 (by simpa using h_le)
-  obtain h_four | h_four : 4 ∣ q - 1 ∨ 4 ∣ q - -1 := by grind
-  · exact .inl (lte (one_pow _) h_four)
-  · exact .inr (by simpa using lte (by simp) h_four)
-
 end New
 
 end PrimesInK
@@ -539,22 +536,9 @@ Then the absolute norm `w.q` of `w` is `p` if and only if the Legendre symbol
 `chiK d p = (p / d)` is not `-1`. -/
 lemma q_eq_iff_chiK_ne_neg_one (hw : (p : 𝓞 (QuadField d)) ∈ w.asIdeal) [PrimeSevenModEight d] :
     w.q = p ↔ chiK d p ≠ -1 := by
-  have hd_odd : Odd d := (Fact.out : d.Prime).odd_of_ne_two (by grind [PrimeSevenModEight])
-  have hD : NumberField.discr (QuadField d) = oddPrimeDiscriminant d := by
-    refine discr_adjoin_singleton_eq_primeDiscriminant
-      (isPrimeDiscriminant_oddPrimeDiscriminant Fact.out hd_odd)
-      (x := Complex.I * (Real.sqrt d : ℂ)) ?_
-    rw [primeDiscriminantRadicand_oddPrimeDiscriminant hd_odd,
-      oddPrimeDiscriminant_of_mod_four_eq_three Fact.out]
-    simp [mul_pow, ← Complex.ofReal_pow]
-  have hchar (D : ℤ) (hfund : Int.IsFundamentalDiscr D) (h : D = oddPrimeDiscriminant d) :
-      fundamentalDiscriminantChar D hfund p = chiK d p := by
-    subst D
-    simpa only [Int.cast_natCast, chiK_eq_legendreSym] using
-      fundamentalDiscriminantChar_oddPrimeDiscriminant hd_odd (p : ℤ)
   -- TauCeti identifies the inert primes with those for which the character is -1.
   have hinert := fundamentalDiscriminantChar_discr_eq_neg_one_iff_isPrime (finrank_eq_two d) p
-  rw [hchar _ _ hD] at hinert
+  rw [fundamentalDiscriminantChar_eq_chiK] at hinert
   rw [ne_eq, hinert]
   rcases span_eq_or_exists_span_eq_mul w hw with ⟨h_span, hq⟩ | ⟨J, hJ, hq, _⟩
   · simp [hq, hp.out.pow_eq_iff, h_span, w.isPrime]

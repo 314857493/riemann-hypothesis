@@ -522,6 +522,30 @@ lemma eq_zero_or_exists_pow_smul_eq {p z : S}
     · exact .inl h
     exact (ih c w hc).imp_right fun ⟨c', _⟩ ↦ ⟨c', by grind [sub_eq_zero, pow_succ', mul_smul]⟩
 
+/-- Let `I = (p, z)` be an ideal of `S`, with `z` regular on `M / p M` and `p` zero or regular on
+`M`. If a linear map `β : N →ₗ[S] M` satisfies `comap β (I • ⊤) ≤ I • ⊤`, then
+`comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤` for every `n : ℕ`. -/
+private lemma comap_pow_add_smul_le {N : Type*} [AddCommGroup N] [Module S N] {I : Ideal S}
+    {p z : S} (hI : I = Ideal.span {p, z}) (β : N →ₗ[S] M)
+    (hz : ∀ a b : M, z • a = p • b → ∃ c : M, a = p • c)
+    (hp : ∀ a : M, p • a = 0 → p = 0 ∨ a = 0) (h₁ : comap β (I • ⊤) ≤ I • ⊤) (n : ℕ) :
+    comap β (I ^ (n + n) • ⊤) ≤ I ^ n • ⊤ := by
+  -- Pass from `(p, z) M` to `(z ^ n, p) M`, then to `(p ^ n, z ^ n) M`, and compare with `I ^ n`.
+  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := hI ▸ h₁
+  have coef₂ : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
+    comap_span_pow_smul_le β z coef₁ (by grind) n
+  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
+  have regular : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
+    eq_zero_or_exists_pow_smul_eq hz hp n
+  have coef₃ : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
+    comap_span_pow_smul_le β p coef₂ regular n
+  have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
+    simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
+  have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
+    simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
+  intro f hf
+  exact smul_mono_left le₂ (coef₃ (smul_mono_left le₁ hf))
+
 /-- A topological basis of `M` over `S` for the `I`-adic topology: vectors `b i` whose finite
 combinations are dense, with linear forms `coord i` on `M` that read off the coefficients of a
 finite combination. -/
@@ -560,33 +584,17 @@ lemma Lift.exists_adicBasis {I : Ideal S} {p z : S} (hI : I = Ideal.span {p, z})
       (restrictScalars_span S _ mk_surjective _).le
         (h_span (Set.mem_image_of_mem _ (Set.mem_univ y)))
     simpa [mem_span_iff_linearCombination] using! h_mem
-  -- Coefficients of a combination in `(p, z) M`, then `(z ^ n, p) M`, then `(p ^ n, z ^ n) M`.
-  have coef₁ : comap β (span {p, z} • ⊤) ≤ span {p, z} • ⊤ := by
-    -- This is the linear independence of `s` modulo `I M`.
-    rw [← hI]
+  -- Linear independence of `s` modulo `I M` forces coefficients of a combination in `I M` into `I`.
+  have coef₁ : comap β (I • ⊤) ≤ I • ⊤ := by
     intro x hx
     have h_sum : ∑ i ∈ x.support, mkQ (I • ⊤ : Submodule S M) (x i • (i : M)) = 0 :=
       (map_sum (mkQ _) _ _).symm.trans (zero.2 hx)
     have h_coef : ∀ i : s, Ideal.Quotient.mk I (x i) = 0 :=
       linearIndependent_iff''.1 h_indep _ (x ·) (by simp_all) h_sum
     simpa [← submodule_top, ← submodule_smul, Quotient.eq_zero_iff_mem] using h_coef
-  have coef₂ (n : ℕ) : comap β (span {z ^ n, p} • ⊤) ≤ span {z ^ n, p} • ⊤ :=
-    comap_span_pow_smul_le β z coef₁ (by grind) n
-  -- The hypothesis of `comap_span_pow_smul_le` for the pair `z ^ n`, `p`, from `hp` and `hz`.
-  have regular (n : ℕ) : ∀ y w : M, z ^ n • w = p • y → p = 0 ∨ ∃ c : M, z ^ n • c = y :=
-    eq_zero_or_exists_pow_smul_eq hz hp n
-  have coef₃ (n : ℕ) : comap β (span {p ^ n, z ^ n} • ⊤) ≤ span {p ^ n, z ^ n} • ⊤ :=
-    comap_span_pow_smul_le β p (coef₂ n) (regular n) n
   have cont (i : s) (n : ℕ) :
-      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) := by
-    intro f hf
-    have le₁ : I ^ (n + n) ≤ span {p ^ n, z ^ n} := by
-      simp [hI, ← span_singleton_pow, sup_pow_add_le_pow_sup_pow, Ideal.span_insert]
-    have le₂ : span {p ^ n, z ^ n} ≤ I ^ n := by
-      simp [hI, ← span_singleton_pow, pow_right_mono, Ideal.span_insert]
-    have hf_coef : f ∈ I ^ n • (⊤ : Submodule S (s →₀ S)) :=
-      smul_mono_left le₂ (coef₃ n (smul_mono_left le₁ hf))
-    exact smul_top_le_comap_smul_top _ _ hf_coef
+      comap β (I ^ (n + n) • ⊤) ≤ Submodule.comap (lapply i) (I ^ n • (⊤ : Submodule S S)) :=
+    fun _ hf ↦ smul_top_le_comap_smul_top _ _ (comap_pow_add_smul_le hI β hz hp coef₁ n hf)
   choose coord h_coord using fun i : s ↦ exists_adic_extension I β (lapply i) dense (cont i)
   exact ⟨⟨s, (↑), coord, dense, h_coord⟩, by simpa⟩
 

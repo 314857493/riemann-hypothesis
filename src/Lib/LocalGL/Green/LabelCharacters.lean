@@ -629,17 +629,22 @@ lemma injOn_Iio_pow_card_pow_of_isPrimitiveRoot {ξ : K} {e l : ℕ} (a : ℕ)
   simpa [h_period] using
     iterate_injOn_Iio_minimalPeriod (f := fun x : K ↦ x ^ Nat.card k) (x := ξ ^ l ^ a)
 
+/-- The character `thetaChar T (Nat.card k) (algebraMap k K a)` on `K` associated with `a : kˣ`. -/
+private noncomputable abbrev scaleThetaChar [Algebra k K] (T : MulChar K ℂ) (a : kˣ) :
+    MulChar K ℂ :=
+  thetaChar T (Nat.card k) (algebraMap k K a)
+
 /-- Let `K` be the algebraically closed field over the finite field `k`, and `T` its faithful
 character. Let `P` be monic and irreducible over `k`, with nonzero constant term and a root `y` in
 `K`, and let `a` be a unit of `k`. Then at every similarity class `x`, `labelChar T (P.scaleRoots a)
-x` equals `labelChar T P x` times `thetaChar T (Nat.card k) a` at the product of the eigenvalues of
-`x` in `K`. -/
+x` equals `labelChar T P x` times `scaleThetaChar T a` at the product of the eigenvalues of `x` in
+`K`. -/
 private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : K}
     (hP_monic : P.Monic) (hP_irred : Irreducible P) (hP_coeff : P.coeff 0 ≠ 0)
     (hy : P.aeval y = 0) :
     labelChar T (P.scaleRoots a) = fun x : SimClass k ↦ labelChar T P x *
-      thetaChar T (Nat.card k) (algebraMap k K a) (x.charpoly.aroots K).prod := by
-  let θ : MulChar K ℂ := thetaChar T (.card k) (algebraMap k K a)
+      scaleThetaChar T a (x.charpoly.aroots K).prod := by
+  let θ : MulChar K ℂ := scaleThetaChar T a
   let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
   change labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x
   ext m f
@@ -665,6 +670,32 @@ private lemma labelChar_scaleRoots_of_irreducible [Algebra k K] {P : k[X]} {y : 
       ← range_val, thetaChar_eq_apply_norm_pow T one_lt_card _ _ rfl (pow_one _),
       prod_pow_eq_pow_sum, root_pow_card_pow_eq_self_iff (irreducible_X_sub_C a.val)]
 
+/-- For a faithful character `T`, a label `c` of degree `r`, and `a : kˣ`, scaling the roots of `c`
+by `a` multiplies `labelChar T c` at each similarity class `x` by `scaleThetaChar T a` evaluated at
+the product of the eigenvalues of `x` in `K`. -/
+private lemma labelChar_scaleRoots [Algebra k K] (hc : IsLabel r c) :
+    labelChar T (c.scaleRoots a) = fun x : SimClass k ↦ labelChar T c x *
+      scaleThetaChar T a (x.charpoly.aroots K).prod := by
+  let θ : MulChar K ℂ := scaleThetaChar T a
+  let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
+  change labelChar T (c.scaleRoots a) = fun x ↦ labelChar T c x * w x
+  -- `w` is multiplicative in stable subspace and quotient, so by induction on `c` it is enough to
+  -- twist each irreducible factor (`labelChar_scaleRoots_of_irreducible`).
+  have h_w_mul {m : ℕ} {f : Module.End k (Fin m → k)} (W : StableSubspace f) :
+      w (simClassOf f) = w (simClassOf W.endOnSub) * w (simClassOf W.endOnQuot) := by
+    simp [w, ← charpoly_endOnSub_mul_endOnQuot _ W, aroots_mul,
+      (LinearMap.charpoly_monic _).ne_zero]
+  refine hc.induction_irreducible_mul K ?_ fun P _ c y hP_monic hP_irred hP_coeff hy ih ↦
+    Hall.ext fun _ f ↦ ?_
+  · -- The constant `1`: both sides are read in dimension `0`.
+    funext x
+    simp_all [w, eq_simClassOf_zero_of_dim_eq_zero]
+  simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, ih, mul_simClassOf, finsum_mul]
+  refine finsum_congr fun W ↦ ?_
+  rw [show labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x from
+    labelChar_scaleRoots_of_irreducible a hP_monic hP_irred hP_coeff hy, h_w_mul W,
+    mul_mul_mul_comm]
+
 /-- Let T be faithful, let c be a label of degree r (monic squarefree, with nonzero constant term)
 and let χ be a multiplicative character of k. Then Ξ_c(g)·χ(det g) = Ξ_{c'}(g) for g in GL_n(k), for
 any n, where c' = `c.scaleRoots x_χ` has roots x_χ times those of c. Here Ξ_c = `labelChar T c` is
@@ -675,31 +706,14 @@ lemma evalGL_labelChar_mul_det [Algebra k K]
     [DecidableEq n] (hc : IsLabel r c) (χ : MulChar k ℂ) (g : GL n k) :
     (labelChar T c).evalGL g * χ g.val.det =
       (labelChar T (c.scaleRoots (charName T χ))).evalGL g := by
-  -- `θ` extends `χ` to `K` (`thetaChar_charName`), so `χ (det g)` is the value `w` of `θ` at the
-  -- product of the eigenvalues of `g` in `K`. It is multiplicative in stable subspace and quotient,
-  -- so by induction on `c` it is enough to twist each factor `labelChar T P`.
+  -- `θ` extends `χ` to `K` (`thetaChar_charName`), so `χ (det g)` is the value of `θ` at the
+  -- product of the eigenvalues of `g` in `K`.
   let a : kˣ := charName T χ
-  let θ : MulChar K ℂ := thetaChar T (.card k) (algebraMap k K a)
-  let w (x : SimClass k) : ℂ := θ (x.charpoly.aroots K).prod
-  have h_det_eq : χ g.val.det = w (simClassOf g.val.toLin') := by
+  let θ : MulChar K ℂ := scaleThetaChar T a
+  have h_det_eq : χ g.val.det = θ ((simClassOf g.val.toLin').charpoly.aroots K).prod := by
     rw [← thetaChar_charName T, RingHom.map_det, det_eq_prod_roots_charpoly,
       RingHom.mapMatrix_apply, charpoly_map, ← charpoly_toLin', ← charpoly_simClassOf]
-  have h_w_mul {m : ℕ} {f : Module.End k (Fin m → k)} (W : StableSubspace f) :
-      w (simClassOf f) = w (simClassOf W.endOnSub) * w (simClassOf W.endOnQuot) := by
-    simp [w, ← charpoly_endOnSub_mul_endOnQuot _ W, aroots_mul,
-      (LinearMap.charpoly_monic _).ne_zero]
-  have h_scaleRoots_eq : labelChar T (c.scaleRoots a) = fun x ↦ labelChar T c x * w x := by
-    refine hc.induction_irreducible_mul K ?_ fun P _ c y hP_monic hP_irred hP_coeff hy ih ↦
-      Hall.ext fun _ f ↦ ?_
-    · -- The constant `1`: both sides are read in dimension `0`.
-      funext x
-      simp_all [w, eq_simClassOf_zero_of_dim_eq_zero]
-    simp only [mul_scaleRoots_of_noZeroDivisors, map_mul, ih, mul_simClassOf, finsum_mul]
-    refine finsum_congr fun W ↦ ?_
-    rw [show labelChar T (P.scaleRoots a) = fun x ↦ labelChar T P x * w x from
-      labelChar_scaleRoots_of_irreducible a hP_monic hP_irred hP_coeff hy, h_w_mul W,
-      mul_mul_mul_comm]
-  simp [h_det_eq, h_scaleRoots_eq, a, Hall.evalGL]
+  simp [h_det_eq, labelChar_scaleRoots a hc, θ, a, Hall.evalGL]
 
 end LabelTwist
 

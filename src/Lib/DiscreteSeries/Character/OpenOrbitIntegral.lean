@@ -781,6 +781,66 @@ private lemma coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero {s : Finset (n → �
       Finset.sum_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply, χ] using h_sum e.toAdd
   exact linearIndependent_iff'.1 ((linearIndependent_monoidHom _ ℂ).comp χ χ_inj) s c sum_zero β hβ
 
+/-- If `P(x) = Q(x) · offOrbitIntegral l (J x)` on accretive torus points, every exponent of `P`
+has `o`-level at least `k`, and every exponent `δ` of `Q` satisfies
+`k < o ⬝ᵥ paramAddRho l + o ⬝ᵥ δ + h`, then the level-`k` slice of `P` vanishes at
+`ε * 2⁻¹ ^ e` for every `e : n → ℤ`. -/
+private lemma sum_level_slice_eq_zero_of_eq_mul_offOrbitIntegral (hg : l.HasGap h)
+    {P Q : ℂ[n → ℤ]}
+    (hP : ∀ x : n → Circle, (signMatrix ε * diagTorus ε x).IsAccretive →
+      torusEval x P = torusEval x Q * offOrbitIntegral l (signMatrix ε * diagTorus ε x))
+    {o : n → ℤ} (ho : ∀ i j : n, l j < l i → o i < o j) {k : ℤ}
+    (hP_ge : ∀ δ ∈ P.coeff.support, k ≤ o ⬝ᵥ δ)
+    (hQ_gt : ∀ δ ∈ Q.coeff.support, k < o ⬝ᵥ paramAddRho l + o ⬝ᵥ δ + h) (e : n → ℤ) :
+    ∑ γ ∈ P.coeff.support,
+      P.coeff γ * weightMinors γ (signMatrix ε) * (0 : ℂ) ^ (o ⬝ᵥ γ - k) * 2⁻¹ ^ (e ⬝ᵥ γ) = 0 := by
+  let L : ℤ := o ⬝ᵥ paramAddRho l + h
+  -- `S R m t` is the value of `t ^ (m - k) * R` at `x = ε * t ^ o * 2⁻¹ ^ e`.
+  let S (R : ℂ[n → ℤ]) (m : ℤ) (t : ℂ) : ℂ := ∑ γ ∈ R.coeff.support,
+    R.coeff γ * weightMinors γ (signMatrix ε) * t ^ (o ⬝ᵥ γ - (k - m)) * 2⁻¹ ^ (e ⬝ᵥ γ)
+  suffices S P 0 0 = 0 by simpa only [S, sub_zero] using this
+  obtain ⟨c, decay⟩ := exists_norm_offOrbitIntegral_le hg ho e
+  -- At `t = 2⁻¹ ^ s` the bound `O(t ^ L)` for `offOrbitIntegral` makes up for the shift by `L`.
+  have le_small : ∀ᶠ s : ℕ in atTop,
+      ‖S P 0 ((1 / 2) ^ s : ℝ)‖ ≤ ‖S Q L ((1 / 2) ^ s : ℝ)‖ * c := by
+    filter_upwards [decay] with s hs
+    have S_eq (R : ℂ[n → ℤ]) (m : ℤ) : S R m (2⁻¹ ^ s) = 2⁻¹ ^ (s * (m - k)) *
+        ∑ γ ∈ R.coeff.support,
+          R.coeff γ * weightMinors γ (signMatrix ε) * 2⁻¹ ^ ((s • o + e) ⬝ᵥ γ) := by
+      -- The powers of `2⁻¹ ^ s` add up.
+      simp only [S, mul_sum, smul_dotProduct, Int.nsmul_eq_mul, add_dotProduct]
+      refine sum_congr rfl fun δ _ ↦ ?_
+      have h2 : (2⁻¹ : ℂ) ≠ 0 :=
+        by simp only [ne_eq, inv_eq_zero, OfNat.ofNat_ne_zero, not_false_eq_true]
+      rw [← zpow_natCast (2⁻¹ : ℂ) s, ← _root_.zpow_mul, mul_assoc (R.coeff δ * _),
+        ← zpow_add₀ h2, mul_left_comm (2⁻¹ ^ _), ← zpow_add₀ h2]
+      congr 2
+      ring
+    have eq_mul : S P 0 (2⁻¹ ^ s) = S Q L (2⁻¹ ^ s) / 2⁻¹ ^ (s * L) *
+        offOrbitIntegral l (diagonal (2⁻¹ ^ (s • o + e) ·)) := by
+      rw [S_eq, S_eq,
+        eq_mul_offOrbitIntegral_of_pos hP _ (by simp only [inv_pos, Nat.ofNat_pos])]
+      simp only [zero_sub, mul_neg, _root_.zpow_neg, _root_.zpow_mul, zpow_natCast,
+        inv_pow, _root_.inv_zpow', inv_inv, nsmul_eq_mul, add_dotProduct, neg_add_rev,
+        Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, ne_eq, inv_eq_zero, pow_eq_zero_iff',
+        OfNat.ofNat_ne_zero, false_and, not_false_eq_true, zpow_sub₀, div_inv_eq_mul,
+        fieldEq]
+    push_cast
+    grw [one_div, eq_mul, norm_mul, hs]
+    simp only [inv_pow, _root_.inv_zpow', _root_.zpow_neg, div_inv_eq_mul, Complex.norm_mul,
+      norm_zpow, norm_ofNat, fieldLe, Std.le_refl, L]
+  -- Every exponent of `P` has level `≥ k`, and every exponent of `Q` has level `> k - L`: both
+  -- sums are polynomials in `t`, so the inequality passes to `t = 0`, where that of `Q` vanishes.
+  have closed : IsClosed {t : ℝ | ‖S P 0 t‖ ≤ ‖S Q L t‖ * c} := by
+    refine isClosed_le ?_ ?_ <;> fun_prop (disch := grind)
+  have Q_zero : S Q L 0 = 0 := sum_eq_zero fun δ hδ ↦ by
+    have h_pos : o ⬝ᵥ δ - (k - L) ≠ 0 := by
+      have h_lt := hQ_gt δ hδ
+      lia
+    rw [_root_.zero_zpow _ h_pos, mul_zero, zero_mul]
+  simpa only [Set.mem_ofPred_eq, ofReal_zero, Q_zero, norm_zero, zero_mul, norm_le_zero_iff]
+    using closed.mem_of_tendsto summable_geometric_two.tendsto_atTop_zero le_small
+
 /-- Let `l = 2λ` have gap `h`: its entries are distinct, congruent to `card n - 1` mod 2, and
 `|λ i - λ j| ≥ h` whenever `ε i ≠ ε j`. Let `P`, `Q` be Laurent polynomials with
 `P(x) = Q(x) · offOrbitIntegral l (J x)` at every torus point `x` where `J x` is accretive
@@ -795,64 +855,18 @@ lemma coeff_eq_zero_of_low_level (hg : l.HasGap h) {P Q : ℂ[n → ℤ]}
     {o : n → ℤ} (ho : ∀ i j : n, l j < l i → o i < o j) (γ : n → ℤ)
     (hQ : ∀ β : n → ℤ, Q.coeff β ≠ 0 → o ⬝ᵥ γ < o ⬝ᵥ paramAddRho l + o ⬝ᵥ β + h) :
     P.coeff γ = 0 := by
-  -- Let `β` be an exponent of `P` of least level `o ⬝ᵥ β`, and put `x = ε * t ^ o * 2⁻¹ ^ e`. As
-  -- `t → 0` the right side of the continued identity `hP` is of smaller order than
-  -- `t ^ (o ⬝ᵥ β)`, so the part of `P` of least level vanishes at `ε * 2⁻¹ ^ e`, for every `e`.
+  -- Let `β` be an exponent of `P` of least level `o ⬝ᵥ β`; the level-`o ⬝ᵥ β` slice of `P`
+  -- vanishes at `ε * 2⁻¹ ^ e` for every `e`, forcing `P.coeff β = 0`.
   by_contra hγ
   obtain ⟨β, hβ, β_min⟩ : ∃ β ∈ P.coeff.support, ∀ δ ∈ P.coeff.support, o ⬝ᵥ β ≤ o ⬝ᵥ δ :=
     P.coeff.support.exists_min_image (o ⬝ᵥ ·) ⟨γ, by simpa only [Finsupp.mem_support_iff, ne_eq]⟩
-  let L : ℤ := o ⬝ᵥ paramAddRho l + h
-  -- `S e R m t` is the value of `t ^ (m - o ⬝ᵥ β) * R` at `x = ε * t ^ o * 2⁻¹ ^ e`
-  let S (e : n → ℤ) (R : ℂ[n → ℤ]) (m : ℤ) (t : ℂ) : ℂ := ∑ γ ∈ R.coeff.support,
-    R.coeff γ * weightMinors γ (signMatrix ε) * t ^ (o ⬝ᵥ γ - (o ⬝ᵥ β - m)) * 2⁻¹ ^ (e ⬝ᵥ γ)
-  have lowest_zero (e : n → ℤ) : S e P 0 0 = 0 := by
-    obtain ⟨c, decay⟩ := exists_norm_offOrbitIntegral_le hg ho e
-    -- at `t = 2⁻¹ ^ s` the bound `O(t ^ L)` for `offOrbitIntegral` makes up for the shift by `L`
-    have le_small : ∀ᶠ s : ℕ in atTop,
-        ‖S e P 0 ((1 / 2) ^ s : ℝ)‖ ≤ ‖S e Q L ((1 / 2) ^ s : ℝ)‖ * c := by
-      filter_upwards [decay] with s hs
-      have S_eq (R : ℂ[n → ℤ]) (m : ℤ) : S e R m (2⁻¹ ^ s) = 2⁻¹ ^ (s * (m - o ⬝ᵥ β)) *
-          ∑ γ ∈ R.coeff.support,
-            R.coeff γ * weightMinors γ (signMatrix ε) * 2⁻¹ ^ ((s • o + e) ⬝ᵥ γ) := by
-        -- the powers of `2⁻¹ ^ s` add up
-        simp only [S, mul_sum, smul_dotProduct, Int.nsmul_eq_mul, add_dotProduct]
-        refine sum_congr rfl fun δ _ ↦ ?_
-        have h2 : (2⁻¹ : ℂ) ≠ 0 :=
-          by simp only [ne_eq, inv_eq_zero, OfNat.ofNat_ne_zero, not_false_eq_true]
-        rw [← zpow_natCast (2⁻¹ : ℂ) s, ← _root_.zpow_mul, mul_assoc (R.coeff δ * _),
-          ← zpow_add₀ h2, mul_left_comm (2⁻¹ ^ _), ← zpow_add₀ h2]
-        congr 2
-        ring
-      have eq_mul : S e P 0 (2⁻¹ ^ s) = S e Q L (2⁻¹ ^ s) / 2⁻¹ ^ (s * L) *
-          offOrbitIntegral l (diagonal (2⁻¹ ^ (s • o + e) ·)) := by
-        rw [S_eq, S_eq,
-          eq_mul_offOrbitIntegral_of_pos hP _ (by simp only [inv_pos, Nat.ofNat_pos])]
-        simp only [zero_sub, mul_neg, _root_.zpow_neg, _root_.zpow_mul, zpow_natCast,
-          inv_pow, _root_.inv_zpow', inv_inv, nsmul_eq_mul, add_dotProduct, neg_add_rev,
-          Pi.add_apply, Pi.mul_apply, Pi.natCast_apply, ne_eq, inv_eq_zero, pow_eq_zero_iff',
-          OfNat.ofNat_ne_zero, false_and, not_false_eq_true, zpow_sub₀, div_inv_eq_mul,
-          fieldEq]
-      push_cast
-      grw [one_div, eq_mul, norm_mul, hs]
-      simp only [inv_pow, _root_.inv_zpow', _root_.zpow_neg, div_inv_eq_mul, Complex.norm_mul,
-        norm_zpow, norm_ofNat, fieldLe, Std.le_refl, L]
-    -- `o ⬝ᵥ β` is the least level in `P`, and by `hQ` the levels in `Q` exceed `o ⬝ᵥ β - L`: both
-    -- sums are polynomials in `t`, so the inequality passes to `t = 0`, where that of `Q` vanishes
-    have closed : IsClosed {t : ℝ | ‖S e P 0 t‖ ≤ ‖S e Q L t‖ * c} := by
-      refine isClosed_le ?_ ?_ <;> fun_prop (disch := grind)
-    have Q_zero : S e Q L 0 = 0 := sum_eq_zero fun δ hδ ↦ by
-      have h_pos : o ⬝ᵥ δ - (o ⬝ᵥ β - L) ≠ 0 := by
-        have h_lt := hQ δ (Finsupp.mem_support_iff.1 hδ)
-        have h_le : o ⬝ᵥ β ≤ o ⬝ᵥ γ := β_min γ (Finsupp.mem_support_iff.2 hγ)
-        lia
-      rw [_root_.zero_zpow _ h_pos, mul_zero, zero_mul]
-    simpa only [Set.mem_ofPred_eq, ofReal_zero, Q_zero, norm_zero, zero_mul, norm_le_zero_iff]
-      using closed.mem_of_tendsto summable_geometric_two.tendsto_atTop_zero le_small
-  -- the surviving terms at `t = 0` are those of level `o ⬝ᵥ β`, so `P.coeff β = 0`
+  have hQ_gt (δ : n → ℤ) (hδ : δ ∈ Q.coeff.support) :
+      o ⬝ᵥ β < o ⬝ᵥ paramAddRho l + o ⬝ᵥ δ + h :=
+    (β_min γ (Finsupp.mem_support_iff.2 hγ)).trans_lt (hQ δ (Finsupp.mem_support_iff.1 hδ))
   have coeff_zero : P.coeff β * weightMinors β (signMatrix ε) = 0 := by
     have h_zero := coeff_eq_zero_of_sum_zpow_dotProduct_eq_zero
       (c := fun γ ↦ P.coeff γ * weightMinors γ (signMatrix ε) * 0 ^ (o ⬝ᵥ γ - o ⬝ᵥ β))
-      (fun e ↦ by simpa only [S, sub_zero] using lowest_zero e) hβ
+      (sum_level_slice_eq_zero_of_eq_mul_offOrbitIntegral hg hP ho β_min hQ_gt) hβ
     simpa only [sub_self, zpow_ofNat, pow_zero, mul_one] using h_zero
   simp only [signMatrix, ne_eq, Int.cast_eq_zero, Units.ne_zero, not_false_eq_true,
     implies_true, weightMinors_diagonal, mul_eq_zero, Finsupp.mem_support_iff.1 hβ,

@@ -327,6 +327,26 @@ lemma neg_coeff_eq_of_hasLiftHeckePolynomial [DecidableEq n] (r_pos : 0 < Fintyp
     simp [Nat.sub_sub_self V.rank_lt.pos]
   rw [coeff_eq, apply_one_eq_of_heckePolyEval_eq r_pos V.rank_lt.pos hecke_eq, b_zero, mul_one]
 
+/-- For an even-rank descent pair `V` with `V.u1Char = O.u1Char * ϑ.toAutChar` and
+`(card r - O.rankDiff : ℤ) = 2 * a`, the values of `θ₀ = ϑ⁻¹(x / x̄)` and
+`θ = μ⁻¹(x / x̄) |x| ^ a` at a finite place `w` multiply to
+`w.q ^ V.rankDiff / V.charV.frobValue n w`. -/
+private lemma heckeCoeff_mul_heckeCoeff_eq_div_frobValue
+    {a : ℤ} (ha : (Fintype.card r - O.rankDiff : ℤ) = 2 * a) {ϑ : D.TameChar}
+    {V : DescentPair D.E r n} (hμ : V.u1Char = O.u1Char * ϑ.toAutChar)
+    (hn_even : 2 ∣ Fintype.card n) {θ₀ θ : AlgHeckeChar D.E}
+    (hθ₀ : θ₀ = ϑ.hasWeight.inv.toAlgebraic 0 0) (hθ : θ = O.hasWeight.inv.toAlgebraic 0 a)
+    (w : FinPlace D.E) :
+    (w.q : ℂ) ^ V.rankDiff / V.charV.frobValue n w =
+      heckeCoeff θ₀.val.1 ∅ w * heckeCoeff θ.val.1 ∅ w := by
+  -- the values of `θ₀` and `θ` at the place multiply to `q ^ (n - r) / ν'`, where `ν'` is the
+  -- `frobValue` of `V.charV`
+  subst hθ₀ hθ
+  simp [HasWeight.toAlgebraic, field, HeckeChar.atUniformizer, heckeCoeff, hμ, ← ha,
+    AutChar.frobValue, zpow_sub₀, Exchange.spaceChar_rankTwist hn_even, FinPlace.coe_q_eq_sq_sqrt,
+    pow_sub₀, O.rank_lt.le, IsDedekindDomain.HeightOneSpectrum.ne_bot]
+  ring
+
 /-- The identity of traces at Frobenius elements. Let `O` be a descent pair over `D.E` of ranks
 `r < n` with character `μ = O.u1Char`, let `c` be admissible labels for it and the trivial twist
 (`IsLiftSetting`), and let `r - (n - r) = 2 a`. Let the descent pair `V` have character `μ ϑ`, with
@@ -365,19 +385,11 @@ lemma eventually_trace_frob_eq_of_hasLiftHeckePolynomial (ι : PadicIso ℓ) [De
     θ₀.eventually_avatar_frob, θ.eventually_avatar_frob] with
     x ⟨hx_eig, hw_off, hℓ⟩ avatar_θ₀ avatar_θ
   obtain ⟨hw_split, hx_poly⟩ := hx_eig x.prime_q
-  -- the values of `θ₀` and `θ` at the place multiply to `q ^ (n - r) / ν'`, where `ν'` is the
-  -- `frobValue` of `V.charV`
-  have char_eq : (x.place.q : ℂ) ^ V.rankDiff / V.charV.frobValue n x.place =
-      heckeCoeff θ₀.val.1 ∅ x.place * heckeCoeff θ.val.1 ∅ x.place := by
-    simp [θ₀, θ, HasWeight.toAlgebraic, field, HeckeChar.atUniformizer, heckeCoeff, hμ, ← ha,
-      AutChar.frobValue, zpow_sub₀, Exchange.spaceChar_rankTwist n_even, FinPlace.coe_q_eq_sq_sqrt,
-      pow_sub₀, O.rank_lt.le, IsDedekindDomain.HeightOneSpectrum.ne_bot]
-    ring
   have normalised_eq : (V.charW.frobValue r x.place)⁻¹ * -(H x.place).coeff (card n - 1) =
       heckeCoeff θ₀.val.1 ∅ x.place * heckeCoeff θ.val.1 ∅ x.place * b x.place 1 +
         ∑ e ∈ .range V.rankDiff, (x.place.q : ℂ) ^ e := by
     rw [neg_coeff_eq_of_hasLiftHeckePolynomial hO.odd.1.pos hy_lifts hy_ne hw_split hw_off hx_poly,
-      ← char_eq]
+      ← heckeCoeff_mul_heckeCoeff_eq_div_frobValue ha hμ n_even rfl rfl x.place]
     field
   rw [avatar_θ₀, avatar_θ, cyclotomicInv_frob x hℓ,
     normalizingAvatar_eq_of_isFrob_inv x.isPlaceOver hℓ 1 (by simpa using x.isFrob_inv)]

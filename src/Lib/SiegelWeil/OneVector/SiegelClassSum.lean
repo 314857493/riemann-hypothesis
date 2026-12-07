@@ -642,6 +642,47 @@ lemma New.classSum_eq_mul_integral [DecidableEq κ] (K : Subgroup (Gf E κ)) [hK
   rw [← classIntegral_eq_classSum h_level]
   exact Space.classIntegral_eq_integral ⟨h_left, Subgroup.isOpen_mono h_level hK.isOpen⟩ K
 
+/-- The Gaussian weight `exp (-∑ v, Re (x* x)_v) * Φ₀(x_f)` on adelic vectors `x : κ → 𝔸 E`. -/
+private noncomputable abbrev gaussianWeight (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)
+    (x : κ → 𝔸 E) : ℂ :=
+  cexp (-∑ v : InfinitePlace E, ((star x ⬝ᵥ x).1 v).re) * Φ₀ fun i : κ ↦ (x i).2
+
+omit [Fintype κ] in
+/-- The constant `exp (-∑ v, Re (Φ v α))` taken by the archimedean Gaussian on vectors of norm
+`α`. -/
+private noncomputable abbrev gaussianNormFactor (α : E) : ℂ :=
+  cexp (-∑ v : InfinitePlace E, (Φ v α).re)
+
+/-- Integrating the Gaussian-weighted Fourier coefficient at `α` over
+`(InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)` yields `gaussianNormFactor α` times the product
+over the infinite places `v` of `π ^ n / (n - 1)! * Re (Φ v α) ^ (n - 1)` times
+`normDensity Φ₀ α`, where `n = card κ ≥ 3`. -/
+private lemma integral_gaussian_fourierCoeff_eq_mul_normDensity
+    (h_card : 3 ≤ card κ) (Φ₀ : LocallyConstant (κ → 𝔸f E) NNReal)
+    {α : E} (hα_pos : ∀ v : InfinitePlace E, 0 < (Φ v α).re) :
+    ∫ z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E),
+        (∫ x : κ → 𝔸 E, gaussianWeight Φ₀ x *
+            stdAddChar E ((2⁻¹ : E) * (realAdele z * (star x ⬝ᵥ x - α))))
+        ∂volume.prod volume =
+      gaussianNormFactor α *
+        ((∏ v : InfinitePlace E,
+            π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1) : ℝ) *
+          normDensity Φ₀ α) := by
+  -- The integral over `x` is the product of real factors `gauss v` and of `F`.
+  let F (z : selfAdjoint (𝔸f E)) : ℂ := ∫ x : κ → 𝔸f E,
+    (ψf E ((2⁻¹ : E) * (z.val * (star x ⬝ᵥ x - α))) : ℂ) ∂volume.withDensity fun x ↦ Φ₀ x
+  let gauss (v : InfinitePlace E) (t : ℝ) : ℂ :=
+    𝐞 ((Φ v α).re * t) * (∫ w : ℂ, cexp (-(1 + 2 * π * .I * t) * ‖w‖ ^ 2)) ^ card κ
+  -- `∫ gauss v` is `πⁿ` times Laplace's integral with `k = n - 1` at `(Φ v α).re`.
+  have h_gauss (v : InfinitePlace E) : ∫ t, gauss v t =
+      π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1) * cexp (-(Φ v α).re) :=
+    integral_fourierChar_mul_gaussian_pow (by omega) (hα_pos v).le
+  simp_rw [gaussianWeight, integral_gaussian_mul_stdAddChar Φ₀ α]
+  rw [normDensity, integral_prod_mul (fun z : InfinitePlace E → ℝ ↦ ∏ v, gauss v (z v)) F,
+    integral_fintype_prod_volume_eq_prod]
+  simp [gaussianNormFactor, h_gauss, prod_mul_distrib, ← Complex.exp_sum]
+  ring
+
 open scoped Classical in
 /-- The quotient-integral form of `New.classSum_eq_mul_normDensity`, without a level `K`. Let
 `n = card κ ≥ 3`, let `Φ₀ : (κ → 𝔸f E) → ℝ≥0` be locally constant and of compact support, and let
@@ -676,25 +717,16 @@ private lemma integral_tsum_norm_eq_mul_normDensity [WeilData E] [DecidableEq κ
     { idem_smul := by simp
       locally_constant := Φ₀.isLocallyConstant.comp fun t : NNReal ↦ (t : ℂ)
       compact_support := ⟨tsupport Φ₀, hΦ₀, fun x hx ↦ subset_tsupport Φ₀ (by simpa using hx)⟩ }
-  let Ψ (x : κ → 𝔸 E) : ℂ :=
-    cexp (-∑ v : InfinitePlace E, ((star x ⬝ᵥ x).1 v).re) * Φ₀ fun i : κ ↦ (x i).2
+  let Ψ (x : κ → 𝔸 E) : ℂ := gaussianWeight Φ₀ x
   -- `Ψ` is the Schrödinger function of a datum `f`.
   obtain ⟨f, hf⟩ : ∃ f : 𝒮 ((hyperbolicSpace E Unit).hom (stdSpace E κ)), ∀ x : κ → 𝔸 E,
       mixedValue (stdSpace E κ) (hyperbolicSplitting E Unit) (replicateCol Unit x) f = Ψ x :=
     exists_mixedValue_eq_gaussian_mul hΦ₀_sb
-  -- The integral over `x` is the product `P` of real factors `gauss v` and of `F`.
-  let F (z : selfAdjoint (𝔸f E)) : ℂ := ∫ x : κ → 𝔸f E,
-    (ψf E ((2⁻¹ : E) * (z.val * (star x ⬝ᵥ x - α))) : ℂ) ∂volume.withDensity fun x ↦ Φ₀ x
-  let gauss (v : InfinitePlace E) (t : ℝ) : ℂ :=
-    𝐞 ((Φ v α).re * t) * (∫ w : ℂ, cexp (-(1 + 2 * π * .I * t) * ‖w‖ ^ 2)) ^ card κ
-  let P (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) : ℂ := (∏ v, gauss v (z.1 v)) * F z.2
-  have hP (z : (InfinitePlace E → ℝ) × selfAdjoint (𝔸f E)) : P z =
-      ∫ x : κ → 𝔸 E, Ψ x * stdAddChar E ((2⁻¹ : E) * (realAdele z * (star x ⬝ᵥ x - α))) :=
-    (integral_gaussian_mul_stdAddChar Φ₀ α z).symm
   have hα_ne : α ≠ 0 := fun h ↦ by simp [h] at hα_pos
-  obtain ⟨-, h_summable, h_left, h_mean⟩ := siegel_weil_fourierCoeff h_card f hf hα hα_ne hP
+  obtain ⟨-, h_summable, h_left, h_mean⟩ :=
+    siegel_weil_fourierCoeff h_card f hf hα hα_ne fun _ ↦ rfl
   -- On the vectors of norm `α` the Gaussian is the constant `c`.
-  let c : ℂ := cexp (-∑ v : InfinitePlace E, (Φ v α).re)
+  let c : ℂ := gaussianNormFactor α
   have hc : c ≠ 0 := Complex.exp_ne_zero _
   have h_value (h : G E (1 : κ → ℤˣ)) (ξ : κ → E) :
       (if star ξ ⬝ᵥ ξ = α then Ψ (h⁻¹.adeleMatrix *ᵥ toAdele ∘ ξ) else 0) = c * σ h.2 ξ := by
@@ -702,8 +734,8 @@ private lemma integral_tsum_norm_eq_mul_normDensity [WeilData E] [DecidableEq κ
         ↑(h.2⁻¹ : Gf E κ) *ᵥ fun i : κ ↦ (ξ i : 𝔸f E) :=
       funext fun i ↦ by simp [mulVec, dotProduct, snd_sum]
     by_cases hξ : star ξ ⬝ᵥ ξ = α
-    · simp only [Ψ, star_adeleMatrix_mulVec_dotProduct, h_finite]
-      simp [hξ, c, σ]
+    · simp only [Ψ, gaussianWeight, star_adeleMatrix_mulVec_dotProduct, h_finite]
+      simp [hξ, c, gaussianNormFactor, σ]
     · simp [hξ, σ]
   have σ_summable (h : G E (1 : κ → ℤˣ)) : Summable fun ξ : κ → E ↦ (σ h.2 ξ : ℂ) := by
     simpa only [h_value, summable_mul_left_iff hc] using h_summable h
@@ -714,19 +746,10 @@ private lemma integral_tsum_norm_eq_mul_normDensity [WeilData E] [DecidableEq κ
     simpa only [← ofReal_inj, h_coe, h_value, tsum_mul_left, mul_right_inj' hc]
       using h_left γ₀ hγ₀ h
   refine ⟨fun h ↦ mod_cast σ_summable (1, h), sum_left, ?_⟩
-  let C : ℝ := ∏ v : InfinitePlace E, π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1)
-  -- `∫ gauss v` is `πⁿ` times Laplace's integral with `k = n - 1` at `(Φ v α).re`.
-  have h_real : ∫ z, P z ∂volume.prod volume = c * (C * normDensity Φ₀ α) := by
-    have h_gauss (v : InfinitePlace E) : ∫ t, gauss v t =
-        π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1) * cexp (-(Φ v α).re) :=
-      integral_fourierChar_mul_gaussian_pow (by omega) (hα_pos v).le
-    rw [normDensity, integral_prod_mul (fun z : InfinitePlace E → ℝ ↦ ∏ v, gauss v (z v)) F,
-      integral_fintype_prod_volume_eq_prod]
-    simp [h_gauss, c, C, prod_mul_distrib, ← Complex.exp_sum]
-    ring
   simp only [h_value, tsum_mul_left, integral_const_mul] at h_mean
   simp_rw [h_coe]
-  rwa [h_real, mul_left_comm _ c, mul_left_comm _ c, mul_right_inj' hc] at h_mean
+  rw [integral_gaussian_fourierCoeff_eq_mul_normDensity h_card Φ₀ hα_pos] at h_mean
+  rwa [mul_left_comm _ c, mul_left_comm _ c, mul_right_inj' hc] at h_mean
 
 open scoped Classical in
 /-- **Vectors of one norm.** Let `n = card κ ≥ 3`, let `K` be a level (an open subgroup of the

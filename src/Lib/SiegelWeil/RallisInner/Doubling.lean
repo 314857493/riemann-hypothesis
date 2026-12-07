@@ -652,12 +652,14 @@ lemma weilMatrixCoeff_mul {A : Set (FinPlace E)} (b : AutChar E) {f : 𝒮 (S.ho
 
 /-! ### An integral isotropic frame -/
 
+omit [DecidableEq m] in
 /-- If `2 n ≤ m` for the cardinalities of `n` and `m`, there is an `m × n` matrix `x` over the
 integral adeles `Ô E` with `xᴴ x = 0` (an integral isotropic frame), some `n` of whose rows form the
 identity matrix. -/
 lemma exists_integral_isotropic_frame (h_rank : 2 * card n ≤ card m) :
     ∃ x : Matrix m n (𝔸f E), (∀ (i : m) (j : n), x i j ∈ Ô E) ∧ xᴴ * x = 0 ∧
       ∃ u : n ↪ m, ∀ i : n, x (u i) = Pi.single i 1 := by
+  classical
   -- Pick `2 n` distinct rows; column `j` of `x` has `1` in row `ι (inl j)` and the integral element
   -- `ε = normNegOne` of norm `-1` in row `ι (inr j)`.
   obtain ⟨ι⟩ : Nonempty (n ⊕ n ↪ m) := Function.Embedding.nonempty_of_card_le (by grind [card_sum])

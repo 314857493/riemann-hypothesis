@@ -77,6 +77,34 @@ namespace New
 
 open Complex Submodule Set Polynomial AddChar IsIntegrallyClosed
 
+/-- A continuous `ℂ`-linear map `F : V →L[ℂ] W` between finite-dimensional complex spaces is
+bijective if `W` carries a lattice form `B'` on `L'` with nondegenerate Riemann form whose
+pull-back along `F` is also nondegenerate, and every vector in `W` with trivial Riemann phase on
+`F '' L` also has trivial Riemann phase on `L'`. -/
+private lemma bijective_of_riemannPhase_eq_one {V W : Type} [FinComplexSpace V] [FinComplexSpace W]
+    {L : Set V} {L' : Submodule ℤ W} [DiscreteTopology L'] [IsZLattice ℝ L'] {B' : LatticeForm L'}
+    (h_nondeg' : B'.riemannForm.Nondegenerate) {F : V →L[ℂ] W}
+    (h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate)
+    (h_dual : ∀ b : W, (∀ l ∈ L, B'.riemannPhase (F l) b = 1) →
+      ∀ l ∈ L', B'.riemannPhase l b = 1) :
+    Function.Bijective F := by
+  -- With `T b = B'.riemannForm (F ·) b`, the map `T ∘ F` is bijective since the pulled-back form
+  -- is nondegenerate, and `T` is injective: the real subspace `ker T` pairs integrally, hence
+  -- trivially, with `L'`, which spans, and `B'.riemannForm` is nondegenerate.
+  let T : W →ₗ[ℝ] V →ₗ[ℝ] ℝ := (B'.riemannForm ∘ₗ F.toLinearMap.restrictScalars ℝ).flip
+  have hTF : Function.Bijective (T ∘ F) := (BilinForm.toDual _ h_nondeg.flip).bijective
+  have hT : Function.Injective T := by
+    rw [← ker_eq_bot, eq_bot_iff, ← h_nondeg'.flip.ker_eq_bot]
+    refine le_ker_iff_comp_subtype_eq_zero.mpr
+      (flip_inj (ext_on (IsZLattice.span_top (L := L')) fun l hl ↦ ?_))
+    refine eq_zero_of_forall_fourierChar_eq_one _ fun ⟨b, hb⟩ ↦ ?_
+    have hb_dual : ∀ l ∈ L, B'.riemannPhase (F l) b = 1 := fun l _ ↦ by
+      have h0 : B'.riemannForm (F l) b = 0 := LinearMap.congr_fun (mem_ker.mp hb) l
+      rw [RealComplexForm.riemannPhase, h0, map_zero_eq_one]
+      rfl
+    exact h_dual b hb_dual l hl
+  exact .of_comp_left hTF hT
+
 variable {E : Type} [Field E] [CMBase E]
   {D : PEL E} {Z : Scheme} {τ : Z ⟶ Spec (CommRingCat.of (𝓞 E))} {X : ThetaFamily D Z τ}
   {O : Type} [CommRing O] [ValuativeArc O] (y : ThetaObject X (Spec ⟨O⟩))
@@ -261,25 +289,12 @@ lemma ThetaTori.PeriodMap.exists_uniformisation_of_isSeparatingFamily
       (hu.pull_translate (u.atGeneric_add b))
       (fun l' hl' ↦ by rw [hb l' hl', mul_one]; exact hχ' l' hl') l hl
     exact mul_left_cancel₀ (hu.isAppellHumbert.ne_zero hl) (h.trans (mul_one _).symm)
-  -- `F` is bijective: with `T b = B'.riemannForm (F ·) b`, the map `T ∘ F` is bijective since the
-  -- pulled-back form is nondegenerate, and `T` is injective: the real subspace `ker T` pairs
-  -- integrally, hence trivially, with `u.lattice`, which spans, and `B'.riemannForm` is
-  -- nondegenerate.
-  let T : (Fin d → ℂ) →ₗ[ℝ] V →ₗ[ℝ] ℝ := (B'.riemannForm ∘ₗ F.toLinearMap.restrictScalars ℝ).flip
+  -- `F` is bijective since the pulled-back Riemann form is nondegenerate and `h_dual` holds.
   have h_nondeg : (RealComplexForm.riemannForm (B'.pullForm F)).Nondegenerate := by
     simpa only [h_riem] using Y.isPosRiemann.nondegenerate (L := Y.periodLattice)
-  have hTF : Function.Bijective (T ∘ F) := (BilinForm.toDual _ h_nondeg.flip).bijective
-  have hT : Function.Injective T := by
-    rw [← ker_eq_bot, eq_bot_iff, ← h_pos.nondegenerate.flip.ker_eq_bot]
-    refine le_ker_iff_comp_subtype_eq_zero.mpr
-      (flip_inj (ext_on (IsZLattice.span_top (L := u.lattice)) fun l hl ↦ ?_))
-    refine eq_zero_of_forall_fourierChar_eq_one _ fun ⟨b, hb⟩ ↦ ?_
-    have hb_dual : ∀ l ∈ Y.periodLattice, B'.riemannPhase (F l) b = 1 := fun l _ ↦ by
-      have h0 : B'.riemannForm (F l) b = 0 := LinearMap.congr_fun (mem_ker.mp hb) l
-      rw [RealComplexForm.riemannPhase, h0, map_zero_eq_one]
-      rfl
-    exact h_dual b hb_dual l hl
-  let F_equiv : V ≃ₗ[ℂ] (Fin d → ℂ) := .ofBijective F.toLinearMap (.of_comp_left hTF hT)
+  let F_equiv : V ≃ₗ[ℂ] (Fin d → ℂ) :=
+    .ofBijective F.toLinearMap
+      (bijective_of_riemannPhase_eq_one h_pos.nondegenerate h_nondeg h_dual)
   have he : ⇑e = u.expMap ∘ F_equiv := (funext hF).symm
   -- If `e z = 0` then `F z ∈ u.lattice` pairs integrally with `F y` for `y` in the dual of
   -- `Y.periodLattice`; so `z` pairs integrally with that dual, and `z ∈ Y.periodLattice`.

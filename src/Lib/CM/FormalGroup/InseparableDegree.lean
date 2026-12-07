@@ -63,9 +63,11 @@ noncomputable def reducedOrder (f : ℂ_[p]⟦X⟧) : ℕ∞ :=
     Function.invFun (fun g ↦ subst (taylorVia ιₚ C.translatedY) (seriesToCp g)) f
   (expansion.map (residue (valRingCp p))).order
 
+/-- The Taylor series `taylorVia ιₚ C.translatedY` has constant coefficient zero. -/
 lemma constantCoeff_taylorVia_translatedY : constantCoeff (taylorVia ιₚ C.translatedY) = 0 :=
   C.isSeriesGenerator_translatedY.constantCoeff_eq_zero
 
+/-- The Taylor series `taylorVia ιₚ C.translatedY` has linear coefficient one. -/
 lemma coeff_one_taylorVia_translatedY : coeff 1 (taylorVia ιₚ C.translatedY) = 1 :=
   C.isSeriesGenerator_translatedY.coeff_one
 
@@ -190,6 +192,8 @@ lemma insepDegree_eq_one (hα_unit : ‖ιₚ α‖ = 1) : C.insepDegree α = 1 
   · simp [constantCoeff_rescale]
   · simp [coeff_rescale, hα_unit]
 
+/-- For `α` in the ring of integers `quadInt d`, the inseparable degree of `α ^ n` is the `n`-th
+power of the inseparable degree of `α`. -/
 lemma insepDegree_pow (n : ℕ) : C.insepDegree (α ^ n) = C.insepDegree α ^ n := by
   induction n with
   | zero => simpa using C.insepDegree_eq_one (one_mem _) (by simp)
@@ -366,7 +370,7 @@ lemma insepDegree_piPrime_le : C.insepDegree (p := p) (piPrime d p) ≤ primeNor
         C.insepDegree_mul hα (conj_mem_quadInt hα)]
     _ = C.insepDegree α := by rw [C.insepDegree_eq_one (conj_mem_quadInt hα) h_unit, mul_one]
     _ ≤ (p : ℕ∞) ^ h := by exact_mod_cast C.insepDegree_le hα hα₀ (by rw [h_norm, Nat.cast_pow])
-  have hpd : p ≠ d := by grind [chiK_cases d p]
+  have hpd : p ≠ d := ne_of_chiK_eq_one hp
   rw [show primeNorm d p = p by simp [primeNorm, hp], piPrime, ite_eq_right hpd]
   by_contra! h_lt
   exact (WithTop.pow_lt_pow_left h_lt h_ne).not_ge h_pow

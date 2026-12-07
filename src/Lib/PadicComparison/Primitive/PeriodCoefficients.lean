@@ -379,6 +379,22 @@ private lemma nonempty_completion_wittOfMaxIdeal_iso {p : ℕ} [ThePrime p] {S K
   exact ⟨isoOfAppBijective (whiskerRight u G) fun b ↦
     ⟨.of_comp (h_tau _ _ (huv b)).injective, .of_comp (h_tau _ _ (hvu b)).surjective⟩⟩
 
+/-- Bijectivity of the coefficient comparison along `β` and `α` passes along an isomorphism
+`W : F ≅ F'` of coefficient functors. -/
+private lemma CoeffCompBijective.of_iso {C C' : Type 1} [Category C] [Category C']
+    {p : ℕ} [ThePrime p] {N : AbFunctor C} {N' : AbFunctor C'} {φ : C' ⥤ C}
+    {α : N' ⟶ φ ⋙ N}
+    {K : Type} [CommRing K] {ψ : C ⥤ CommAlg OFlat} {ψ' : C' ⥤ CommAlg OFlat}
+    {β : φ ⋙ ψ ⟶ ψ'} {F F' : CommAlg OFlat ⥤ ModuleCat K} (W : F ≅ F')
+    (h : CoeffCompBijective β α F) : CoeffCompBijective β α F' := by
+  let γ {D : Type 1} [Category.{0} D] (χ : D ⥤ CommAlg OFlat) :
+      moduleCoeff (χ ⋙ F) ≅ moduleCoeff (χ ⋙ F') :=
+    isoWhiskerRight (isoWhiskerRight (χ.isoWhiskerLeft W) (forget₂ _ Ab)) uliftFunctor
+  refine (isBijective_iff_of_coeff_iso
+      (c := ofModuleHom φ (Φ := ψ ⋙ F) (whiskerRight β F)) (γ ψ).hom (γ ψ').hom ?_).mp h
+  ext A x
+  exact congrArg ULift.up (ConcreteCategory.congr_hom (W.hom.naturality (β.app A)).symm x.down)
+
 /-- Let `ψ`, `ψ'` be functors to `O♭`-algebras with perfect values on which `pFlat` is regular,
 compared by `β` along `φ`, and let `α : N' ⟶ φ ⋙ N`. Let `S` be an `A_inf`-algebra and `K` a flat
 `S`-algebra that form a `New.Variety.IsPeriodRingPair`. Suppose that the cohomology of `N` commutes
@@ -415,22 +431,12 @@ lemma CoeffCompBijective.periodAlg_of_almostCoeff {C C' : Type 1} [Category C] [
         asModules (wittFunctor (k := OFlat) ⋙ algBaseChange S ⋙ Q') ⋙ tensorWith K K :=
     (B.isoWhiskerLeft (isoWhiskerRight ι (tensorWith K K)) :)
   let V : P ⋙ G ≅ asModules (periodAlg S) ⋙ tensorWith K K := U ≪≫ κ (moduleCompletionIso S p)
-  -- Bijectivity passes along an isomorphism `W` of coefficient functors `F` and `F'`.
-  have h_iso {F F' : CommAlg OFlat ⥤ ModuleCat K} (W : F ≅ F') (h : CoeffCompBijective β α F) :
-      CoeffCompBijective β α F' := by
-    let γ {D : Type 1} [Category.{0} D] (χ : D ⥤ CommAlg OFlat) :
-        moduleCoeff (χ ⋙ F) ≅ moduleCoeff (χ ⋙ F') :=
-      isoWhiskerRight (isoWhiskerRight (χ.isoWhiskerLeft W) (forget₂ _ Ab)) uliftFunctor
-    refine (isBijective_iff_of_coeff_iso
-      (c := ofModuleHom φ (Φ := ψ ⋙ F) (whiskerRight β F)) (γ ψ).hom (γ ψ').hom ?_).mp h
-    ext A x
-    exact congrArg ULift.up (ConcreteCategory.congr_hom (W.hom.naturality (β.app A)).symm x.down)
   -- By `hN` and `hN'`, `K ⊗ –` carries bijectivity from the coefficients `F ⋙ Q` to
   -- `F ⋙ Q ⋙ tensorWith K K`.
   have h_tensor (F : CommAlg OFlat ⥤ ModuleCat S) (Q : ModuleCat S ⥤ ModuleCat S)
       (h : CoeffCompBijective β α (F ⋙ Q)) : CoeffCompBijective β α (F ⋙ Q ⋙ tensorWith K K) :=
     (IsBijective.baseChangeMap_bijective_iff h hN).mp (hN' _)
-  exact h_iso V (h_tensor P (moduleCompletion S p) h_cpl)
+  exact CoeffCompBijective.of_iso V (h_tensor P (moduleCompletion S p) h_cpl)
 
 end PeriodLifting
 
@@ -600,6 +606,28 @@ ring `R`, where `LC` denotes the locally constant `𝔽_p`-valued functions. It 
 def primitiveMap : genericTest ⋙ oFlatLocConst ⟶ tilt :=
   (baseChangeTranspose (genericTest ⋙ testIncl ⋙ locConstAlg) tilt).invFun locConstToTilt
 
+/-- The constant sequence `(e, e, …)` in the tilt `TiltRing c` of an idempotent `e : c.ProdRing`
+(which satisfies `e ^ p = e`). -/
+private abbrev PadicTest.constTiltOfIdempotent (c : PadicTest) {e : c.ProdRing}
+    (he : IsIdempotentElem e) : TiltRing c :=
+  ⟨fun _ ↦ e, fun _ ↦ congrArg _ (he.pow_eq (NeZero.ne p))⟩
+
+/-- If an idempotent `e : c.ProdRing` maps into the ideal `I` of `c.GenericRing`, then its constant
+sequence `c.constTiltOfIdempotent he` lies in `c.tiltNearZeros I`: it dies under every test map that
+makes `1 - e` a unit. -/
+private lemma PadicTest.constTiltOfIdempotent_mem_tiltNearZeros {e : c.ProdRing}
+    (he : IsIdempotentElem e) (he_mem : algebraMap c.ProdRing c.GenericRing e ∈ I) :
+    c.constTiltOfIdempotent he ∈ c.tiltNearZeros I := by
+  refine ⟨algebraMap c.ProdRing c.GenericRing e, he_mem, fun d' g hg ↦ ?_⟩
+  -- `1 - e` is idempotent, so its image is `1` where it is a unit, and then `g e = 0`.
+  have h_one : mapGeneric g (1 - algebraMap c.ProdRing c.GenericRing e) = 1 :=
+    hg.mul_eq_left.mp ((he.map (algebraMap c.ProdRing c.GenericRing)).one_sub.map _).eq
+  rw [_root_.map_sub, map_one, sub_eq_self, c.mapGeneric_algebraMap g e] at h_one
+  have h_kill : g.toRingHom e = 0 := d'.eq_zero_of_algebraMap_genericRing _ h_one
+  -- Every coordinate of `g♭ (c.constTiltOfIdempotent he)` is the class of `g e = 0`.
+  refine PreTilt.ext fun n ↦ ((PreTilt.coeff_map _ _ n).trans ?_).trans (map_zero _).symm
+  exact (ModP.map_mk p _ e).trans ((congrArg (Ideal.Quotient.mk _) h_kill).trans (map_zero _))
+
 /-- Let `f : c ⟶ d` be a map of `p`-adic tests and `I` an ideal of the generic ring `R[1/p]` of `c`.
 Suppose the map of tilts `f♭` kills the ideal `PadicTest.tiltNearZeros c I`, which consists of the
 elements `y` of the tilt `R♭` for which some `a ∈ I` has `g♭ y = 0` for every map of tests `g` out
@@ -623,21 +651,13 @@ lemma PadicTest.le_ker_of_tiltNearZeros_le_ker {d : PadicTest} (f : c ⟶ d)
   have h_dvd_image : ι r ∣ ι e * ι p ^ n := by simpa only [map_mul, map_pow] using map_dvd ι h_dvd
   have he_mem : ι e ∈ I := I.mem_of_dvd
     (hr.dvd'.trans ((algebraMap_pow_isUnit (p : c.ProdRing) n).dvd_mul_right.mp h_dvd_image)) ha
-  -- The constant sequence `ε = (e, e, …)` lies in the tilt, as `e ^ p = e`, and it dies wherever
-  -- `1 - e` is a unit.
-  let ε : TiltRing c := ⟨fun _ ↦ e, fun _ ↦ congrArg _ (he.pow_eq (NeZero.ne p))⟩
-  have hε : ε ∈ c.tiltNearZeros I := by
-    refine ⟨ι e, he_mem, fun d' g hg ↦ ?_⟩
-    -- `1 - e` is idempotent, so its image is `1` where it is a unit, and then `g e = 0`.
-    have h_one : mapGeneric g (1 - ι e) = 1 := hg.mul_eq_left.mp ((he.map ι).one_sub.map _).eq
-    rw [_root_.map_sub, map_one, sub_eq_self, c.mapGeneric_algebraMap g e] at h_one
-    have h_kill : g.toRingHom e = 0 := d'.eq_zero_of_algebraMap_genericRing _ h_one
-    -- Every coordinate of `g♭ ε` is the class of `g e = 0`.
-    refine PreTilt.ext fun n ↦ ((PreTilt.coeff_map _ ε n).trans ?_).trans (map_zero _).symm
-    exact (ModP.map_mk p _ e).trans ((congrArg (Ideal.Quotient.mk _) h_kill).trans (map_zero _))
-  -- So `f♭ ε = 0`, and its zeroth coordinate says that `f e` vanishes modulo `p`.
+  -- The constant sequence of `e` lies in `c.tiltNearZeros I`, so `f♭` kills it, and its zeroth
+  -- coordinate says that `f e` vanishes modulo `p`.
+  have hε : c.constTiltOfIdempotent he ∈ c.tiltNearZeros I :=
+    c.constTiltOfIdempotent_mem_tiltNearZeros I he he_mem
   have h_mod : f.toRingHom e ∈ Ideal.span {(p : d.ProdRing)} := eq_zero_iff_mem.mp <|
-    (ModP.map_mk p f.toRingHom e).symm.trans <| (PreTilt.coeff_map _ ε 0).symm.trans <|
+    (ModP.map_mk p f.toRingHom e).symm.trans <|
+      (PreTilt.coeff_map _ (c.constTiltOfIdempotent he) 0).symm.trans <|
       (congrArg (PreTilt.coeff 0) (hf hε)).trans (map_zero _)
   -- Then `f e` lies in the Jacobson radical, `1 - f e` is a unit, and `p ^ n ∣ (1 - f e) * f r`
   -- gives `p ^ n ∣ f r`.

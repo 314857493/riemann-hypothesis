@@ -2,6 +2,7 @@ module
 
 import Mathlib.Data.Rat.Cast.OfScientific
 import Std.Tactic.BVDecide.Normalize.BitVec
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.CycleBounds
 import TauCeti.NumberTheory.Padics.Complex.Basic
 import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.DivisorConstant
 public import New.UpperBound.Divisibility.MarkedPrimes
@@ -52,29 +53,9 @@ supersingularities, 2019; Liu–Truong–Xiao–Zhao, Slopes of modular forms an
 
 @[expose] public section
 
-open TauCeti.OneSidedBound (l₀)
-
 namespace New.Data
 
 open Finset ZMod Nat Columns Parameters RingHom Module Real IsLocalization AtPrime NumberField
-
-/-- Bound `(D.x₁ ^ T.frobExp) ^ (3 * D.ceilLogLifts T.p)` by `√D.b` when
-`T.frobExp ≤ D.ceilLogLifts T.p` and `0 < D.logX₁`. -/
-private lemma pow_frobExp_mul_ceilLogLifts_le_sqrt_b {P : Parameters} (D : Data P)
-    {N : ℕ} {W O : Type} [CommRing W] [IsLocalRing W] [CommRing O]
-    (T : FrobeniusCycle N W O) (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p)
-    (h_logX₁ : 0 < D.logX₁) :
-    (D.x₁ ^ T.frobExp) ^ (3 * D.ceilLogLifts T.p) ≤ √D.b := by
-  have : Fact T.p.Prime := ⟨T.prime⟩
-  have h_exp : T.frobExp * (3 * D.ceilLogLifts T.p) ≤ 3 * l₀ D.towerExp ^ 2 := by
-    grw [hfrobExp_le, (ceilLogLifts_le_l₀ : D.ceilLogLifts T.p ≤ l₀ D.towerExp), sq,
-      mul_left_comm]
-  calc (D.x₁ ^ T.frobExp) ^ (3 * D.ceilLogLifts T.p) = D.x₁ ^
-         (T.frobExp * (3 * D.ceilLogLifts T.p)) :=
-        (pow_mul _ _ _).symm
-    _ ≤ D.x₁ ^ (3 * l₀ D.towerExp ^ 2) := pow_le_pow_right₀ (one_le_exp h_logX₁.le) h_exp
-    _ ≤ √D.b := D.x₁_pow_le_sqrt_b
-
 
 /-- Let `T` be a Frobenius cycle with `N` letters: a cycle of `N` ring maps from a local ring `W`,
 each congruent modulo the prime `p = T.p` to the `P`-th power of the one before, with
@@ -90,42 +71,25 @@ theorem isLargeDegree_of_le_card {P : Parameters} (D : Data P) {N : ℕ} {W O : 
     (hfrobExp_le : T.frobExp ≤ D.ceilLogLifts T.p)
     (hN_le : N ≤ Fintype.card D.Φ) (hm_le : D.m ≤ T.frobExp * N) :
     T.IsLargeDegree D.k D.a (D.ceilLogLifts T.p) (1 / (D.m ^ 2 * D.f)) := by
-  have : Fact T.p.Prime := ⟨T.prime⟩
   have hq : T.q = T.p ^ (T.frobExp * N) := (pow_mul _ _ _).symm
-  have h_logX₁ : 0 < D.logX₁ := HasLogBound.pos D
-  refine
-    { block_pos := T.frobExp_pos.trans_le hfrobExp_le
-      two_mul_block_le := D.nat_le_of_hasLogBound
-      proportion_pos := one_div_pos.2 (HasLogBound.pos D)
-      proportion_le_one := D.le_of_hasLogBound
-      degree_pow_le := ?_
-      le_degree := ?_ }
-  · -- `q = p ^ (frobExp * N) ≥ 3 ^ m ≥ exp m ≥ exp (logB * 5)`
-    have h_three : 3 ^ D.m ≤ T.q := by
-      rw [hq]
-      exact (Nat.pow_le_pow_right (by norm_num) hm_le).trans (Nat.pow_le_pow_left (by lia) _)
-    rw [← Nat.cast_le (α := ℝ), Nat.cast_pow]
-    calc (D.a : ℝ) ^ 4 ≤ exp (D.logB * 5) := D.le_of_hasLogBound
-      _ ≤ exp 1 ^ D.m := (exp_le_exp.2 D.le_of_hasLogBound).trans_eq (exp_one_pow _).symm
-      _ ≤ 3 ^ D.m := by grw [exp_one_lt_three.le]
-      _ ≤ T.q := mod_cast h_three
-  · -- `log q ≤ frobExp N log x₁` and `T.P ^ (3 * ceilLogLifts p) ≤ √b`, since `p < x₁`.
-    -- The final bound compares magnitudes; it uses `hfrobExp_upper` and `hN_upper`.
-    have hfrobExp_upper : D.HasLogUpper T.frobExp (Real.log D.logX₁) :=
-      D.hasLogUpper_of_le hfrobExp_le
-    have hN_upper : D.HasLogUpper N (11 * D.logX + (Real.log D.logB / 5 + P.constantBound)) :=
-      D.hasLogUpper_of_le hN_le
-    have h_log : Real.log T.q ≤ T.frobExp * N * D.logX₁ := by
-      rw [hq, Nat.cast_pow, Real.log_pow, Nat.cast_mul]
-      gcongr
-      exact (log_le_iff_le_exp (by positivity)).2 hp.le
-    have h_pow : (D.x₁ ^ T.frobExp) ^ (3 * D.ceilLogLifts T.p) ≤ √D.b :=
-      D.pow_frobExp_mul_ceilLogLifts_le_sqrt_b T hfrobExp_le h_logX₁
-    calc ((N : ℝ) * D.k * Real.log T.q / (1 / (D.m ^ 2 * D.f))) ^ 5 *
-          (T.P : ℝ) ^ (3 * D.ceilLogLifts T.p)
-        ≤ ((N : ℝ) * D.k * (T.frobExp * N * D.logX₁) / (1 / (D.m ^ 2 * D.f))) ^ 5 * √D.b := by
-          grw [h_log, T.p.cast_pow, hp, h_pow]
-      _ ≤ (D.a : ℝ) := D.le_of_hasLogBound
+  have hsq : Real.exp (D.logX / 2) ^ 2 = D.x := by rw [sq, ← Real.exp_add, add_halves]
+  have hsmall : Real.log D.x₁ ^ 6 ≤ Real.log D.b := by
+    rw [Real.log_exp, Real.log_exp,
+      ← Real.log_le_log_iff (pow_pos (HasLogBound.pos D) 6) (HasLogBound.pos D)]
+    simpa only [Real.log_pow, Nat.cast_ofNat] using D.log_logX₁_le_log_logB
+  obtain ⟨h₁, h₂, ⟨h₃, h₄⟩, h₅, h₆⟩ := TauCeti.OneSidedBound.frobenius_cycle_degree_bounds
+    (x := D.x) (x₁ := D.x₁) (b := D.b) (m := D.m) (k := D.k) (f := D.f) (n := N)
+    (p := T.p) (e := T.frobExp)
+    D.le_of_hasLogBound (Real.exp_pos D.logB) hsmall
+    (by rw [Real.log_exp]; exact D.le_of_hasLogBound)
+    (hsq.symm.trans_le (pow_le_pow_left₀ (Real.exp_pos _).le D.m_mem.1 2))
+    ((pow_le_pow_left₀ (Nat.cast_nonneg _) D.m_mem.2 2).trans_eq
+      (by rw [mul_pow, hsq, show (2 : ℝ) ^ 2 = 4 by norm_num]))
+    D.le_of_hasLogBound D.le_of_hasLogBound D.le_of_hasLogBound
+    hN_le (by omega) hp.le hfrobExp_le hm_le
+  exact ⟨h₁, h₂, h₃, h₄,
+    by rw [← Nat.cast_le (α := ℝ), Nat.cast_pow, D.cast_a, hq, Nat.cast_pow]; exact h₅,
+    by simpa only [D.cast_a, hq, Nat.cast_pow, ceilLogLifts] using h₆⟩
 
 /-- For a Frobenius cycle with `N = ℓ + ℓ` letters, prime `p = T.p` and `P = p ^ T.frobExp`,
 where `r = D.ceilLogLifts p` is the least natural number with `D.m ≤ p ^ r`, the divisor constant
@@ -242,6 +206,8 @@ lemma coe_letterEmbedding (σ : D.Φ) (hσ : inducedPlace σ = l ∨ inducedPlac
     (x : l.valuationSubringAtPrime D.E) : (letterEmbedding σ hσ x : ℂ) = embeddingToward l σ x :=
   rfl
 
+/-- Since `‖ιₚ p‖ < 1`, `p` lies in the maximal ideal of `embValRing`, giving a
+nontrivial residue field of characteristic `p`. -/
 lemma not_isUnit_natCast_embValRing : ¬IsUnit (p : embValRing) := by
   rw [← mem_nonunits_iff, ← IsLocalRing.mem_maximalIdeal, Valuation.mem_maximalIdeal_iff]
   change ‖ιₚ (p : ℂ)‖ < 1

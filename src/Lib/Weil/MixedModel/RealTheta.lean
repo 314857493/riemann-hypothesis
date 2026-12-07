@@ -340,12 +340,13 @@ lemma realVac_realMatrix_mulVec (hA : IsOrthoIntegral A) (y : InfinitePlace E ×
   rw [realVac, realVac, star_mulVec_dotProduct, mulVec_mulVec,
     conjTranspose_realMatrix_mul_self A hA, one_mulVec]
 
-omit [WeilData E] in
+omit [DecidableEq n] [WeilData E] in
 /-- If `A` has orthonormal columns at the infinite places and as many rows as columns, then
 multiplication by `realMatrix A` preserves the measure `normalizedVolume`. -/
 lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : card n = card p) :
     MeasurePreserving (realMatrix A *ᵥ ·) (normalizedVolume (InfinitePlace E × p))
       (normalizedVolume (InfinitePlace E × n)) := by
+  classical
   -- `realMatrix A` is a unitary matrix, so it keeps the Gaussian and hence
   -- (`measurePreserving_equiv`) the measure.
   have h_orth := conjTranspose_realMatrix_mul_self A hA
@@ -357,10 +358,8 @@ lemma measurePreserving_realMatrix_mulVec (hA : IsOrthoIntegral A) (h_card : car
       left_inv y := by dsimp only; rw [mulVec_mulVec, h_orth, one_mulVec]
       right_inv y := by dsimp only; rw [mulVec_mulVec, h_orth', one_mulVec]
       map_add' := mulVec_add _
-      continuous_toFun := continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-        continuous_const.mul (continuous_apply j)
-      continuous_invFun := continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-        continuous_const.mul (continuous_apply j) }
+      continuous_toFun := continuous_const.matrix_mulVec continuous_id
+      continuous_invFun := continuous_const.matrix_mulVec continuous_id }
   exact measurePreserving_equiv (realHeisenberg 1) (realHeisenberg 1) (φ := φ)
     (realVac_realMatrix_mulVec A hA)
 
@@ -629,16 +628,12 @@ lemma IsAdapted.exists_apply_zero_omega_integrated_eq (hT : D.IsMixedLaw T) {g :
       continuous_const.mul ((continuous_apply j).comp continuous_realVec)
   have hχ_cont : Continuous χ := (adelicHeisenberg E 1).cont.comp₂ (h_vec _) (h_vec _)
   have ha_cont : Continuous a :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul (continuous_apply j)
+    continuous_const.matrix_mulVec continuous_id
   have hi_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦
       realMatrix (D.iCoord * g.adeleMatrix) *ᵥ y :=
-    continuous_pi fun i ↦ continuous_finsetSum Finset.univ fun j _ ↦
-      continuous_const.mul (continuous_apply j)
+    continuous_const.matrix_mulVec continuous_id
   have h_dot_cont : Continuous fun y : InfinitePlace E × n → ℂ ↦ star (a y) ⬝ᵥ a y :=
-    continuous_finsetSum Finset.univ fun i _ ↦
-      (Complex.continuous_conj.comp ((continuous_apply i).comp ha_cont)).mul
-        ((continuous_apply i).comp ha_cont)
+    ha_cont.star.dotProduct ha_cont
   have hK_cont : Continuous K :=
     (hχ_cont.mul h_dot_cont.neg.cexp).smul
       ((Heisenberg.IsVacuum.heisenbergRep (H := realHeisenberg (realSigns E s₀))).cont.comp

@@ -40,7 +40,7 @@ variable {E : Type} [Field E] [CMType E] {𝔰 : Shape}
 
 section
 
-variable [HasPrimitiveRoot5040 E] (S : Filling E 𝔰) (j : Fin (𝔰.ϱ + 2)) (c c' : S.Classes)
+variable [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) (j : Fin (𝔰.ϱ + 2)) (c c' : S.Classes)
   (γ γ' : S.G E)
 
 /-- The lattice `Λ ∩ X₀` of the class `c`, in rational coordinates: the vectors that
@@ -123,7 +123,7 @@ lemma HasCellRank.hasCellRank_cellRank {j : Fin (𝔰.ϱ + 2)} {γ : S.G E}
     (h : S.HasCellRank j γ) : S.HasCellRank (S.cellRank γ) γ :=
   Classical.epsilon_spec (p := fun i : Fin (𝔰.ϱ + 2) ↦ S.HasCellRank i γ) ⟨j, h⟩
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- For a subspace `V` of the definite space `X₀` and the lattice `Λ` of the class `c`, the real
 number `S.latticeDisc c V` is at least `1`. It is the square root of the generalised index

@@ -130,6 +130,26 @@ private lemma mul_schur_comm_of_mulVec_eq
     _ = ((schur κ g * T) *ᵥ ξ) k := by
       simp [h_expand, ← hT, ← mulVec_mulVec, mulVec.eq_1 (schur κ g), dotProduct]
 
+/-- If the Fock pairing of `toPoly n κ ξ` with `nablaBasis ℂ n κ k` equals `c * ξ k` for every
+`ξ` and `k`, then `c` is the hook number `hookNumber κ (rankAt n)`. -/
+private lemma hookNumber_eq_of_fockPairing_toPoly_nablaBasis {c : ℂ}
+    (hc : ∀ (ξ : WeylIndexFamily n κ → ℂ) (k : WeylIndexFamily n κ),
+      fockPairing ℂ (toPoly n κ ξ) (nablaBasis ℂ n κ k) = c * ξ k) :
+    (hookNumber κ (rankAt n) : ℂ) = c := by
+  -- The frame vector `v` has the polynomial `K` with `v(K) = 1` and `⟨K, K⟩` the hook number.
+  let w : (Σ τ : Φ, n τ) × ℕ → ℂ := permArray fun (τ : Φ) (i : n τ) ↦ (rowEquivFin n τ i : ℕ)
+  let v : WeylIndexFamily n κ → ℂ := weylEval n κ w
+  calc (hookNumber κ (rankAt n) : ℂ)
+    _ = fockPairing ℂ (toPoly n κ v) (nablaCombination κ (weylGramOver *ᵥ v)) := by
+      rw [nablaCombination_weylGramOver_mulVec, toPoly_weylEval,
+        fockPairing_weylKernel_permArray_self]
+    _ = (c • v) ⬝ᵥ weylGramOver *ᵥ v := by
+      simp [Fintype.linearCombination_apply, hc, dotProduct, mul_comm]
+    _ = c * eval w (weylKernel n κ w) := by
+      rw [← toPoly_weylEval, eval_toPoly]
+      simp [v]
+    _ = c := by rw [eval_weylKernel_permArray, mul_one]
+
 /-- The Gram matrix `weylGram n κ` has as entries the integer coefficients of the generic kernel
 `weylKernel` in the products b_i(x)·b_j(y), where b = `nablaBasis` are the basis minor products. It
 times the matrix of Fock pairings ⟨b_i,b_j⟩ = b_i(∂)b_j(0) equals the hook number
@@ -150,20 +170,9 @@ lemma weylGram_mul_fockPairing :
     mul_schur_comm_of_mulVec_eq hT g
   obtain ⟨c, hc⟩ : T ∈ Set.range (scalar (WeylIndexFamily n κ)) :=
     mem_range_scalar_of_commute_schur fun g _ ↦ h_comm g
-  -- The frame vector `v` has the polynomial `K` with `v(K) = 1` and `⟨K, K⟩` the hook number.
-  let w : (Σ τ : Φ, n τ) × ℕ → ℂ := permArray fun (τ : Φ) (i : n τ) ↦ (rowEquivFin n τ i : ℕ)
-  let v : WeylIndexFamily n κ → ℂ := weylEval n κ w
   have h_const : (hookNumber κ (rankAt n) : ℂ) = c :=
-    calc (hookNumber κ (rankAt n) : ℂ)
-      _ = fockPairing ℂ (toPoly n κ v) (nablaCombination κ (weylGramOver *ᵥ v)) := by
-        rw [nablaCombination_weylGramOver_mulVec, toPoly_weylEval,
-          fockPairing_weylKernel_permArray_self]
-      _ = (T *ᵥ v) ⬝ᵥ weylGramOver *ᵥ v := by
-        simp [Fintype.linearCombination_apply, hT, dotProduct, mul_comm]
-      _ = c * eval w (weylKernel n κ w) := by
-        rw [← toPoly_weylEval, eval_toPoly, ← hc]
-        simp [v]
-      _ = c := by rw [eval_weylKernel_permArray, mul_one]
+    hookNumber_eq_of_fockPairing_toPoly_nablaBasis fun ξ k ↦ by
+      rw [← hT, ← hc, scalar_apply, mulVec_diagonal]
   -- This is an identity of integer matrices; transpose it, using that `G` is symmetric.
   have h_int : Hᵀ * weylGram n κ = hookNumber κ (rankAt n) • 1 := by
     refine map_injective (Int.cast_injective (α := ℂ)) (hc.symm.trans ?_)

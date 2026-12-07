@@ -262,6 +262,42 @@ private lemma diagonalPeriodForm_conjForm_formRep_eq (D : Data P)
     _ = _ := by rw [← diagonalPeriodForm_formRep D ϑ (u * v).val
       (conjForm D.gridKernel_zero_true_eq_star y), formRep_block_one_eq_self D φ huv]
 
+/-- For a cusp kernel `e` on `V`, an open compact subgroup `K` of `Gf E n`, and a conjugate-linear
+family `L` of linear functionals on smooth forms, there is a `ℂ`-linear map
+`repr : W →ₗ[ℂ] levelSpace (V.formRep e) K` representing `L` on `K`-fixed forms: whenever `L w`
+takes the constant value `star c` on the `K`-orbit of `y`, `V.petersson y (repr w) = c`. -/
+private lemma exists_petersson_eq_of_const_on_level {E n : Type} [Field E] [CMType E]
+    [Fintype n] [DecidableEq n] {s : n → ℤˣ} (V : Space E n s) {e : GInf E s → ℂ}
+    (he_cusp : IsCuspKernel 0 e) (K : Subgroup (Gf E n)) [CompactSpace K]
+    (hK_open : IsOpen (K : Set (Gf E n))) {W : Type*} [AddCommGroup W] [Module ℂ W]
+    (L : W →ₛₗ[starRingEnd ℂ] V.Form e →ₗ[ℂ] ℂ) :
+    ∃ repr : W →ₗ[ℂ] levelSpace (V.formRep e) K,
+      ∀ (w : W) (y : V.Form e) (c : ℂ),
+        (∀ u ∈ K, L w (V.formRep e u y) = star c) → V.petersson y (repr w) = c := by
+  let ρ := V.formRep e
+  have : IsSmoothRep ρ := ⟨fun y ↦ by
+    obtain ⟨U, hU⟩ := y.property.exists_level
+    filter_upwards [U.mem_nhds_one] with k hk using Subtype.ext (funext (hU k hk))⟩
+  have : Module.Finite ℂ (levelSpace ρ K) := finite_levelSpace he_cusp ⟨K, hK_open⟩
+  let repr : W →ₗ[ℂ] levelSpace ρ K :=
+    LinearMap.applyₗ 1 ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
+      (LinearMap.lcomp ℂ _ (levelSpace ρ K).subtype).comp L
+  -- `repr w` is the value at `1` of the adjoint of the functional `L w` restricted to `K`-fixed
+  -- forms.
+  have h_repr (w : W) (y : levelSpace ρ K) : innerₛₗ ℂ (repr w).val y = L w y :=
+    (((L w).domRestrict (levelSpace ρ K)).adjoint_inner_left y 1).trans (by simp)
+  refine ⟨repr, fun w y c h_const ↦ star_injective ?_⟩
+  have h_petersson (u : Gf E n) (hu : u ∈ K) :
+      innerₛₗ ℂ (repr w).val (ρ u y) = star (V.petersson y (repr w)) := by
+    have h_fix : ρ u (repr w).val = (repr w).val :=
+      ((repr w).property ⟨u, hu⟩).trans (one_smul ℂ (repr w).val)
+    simpa [ρ, h_fix] using! inner_formRep u (repr w).val y
+  calc
+    _ = innerₛₗ ℂ (repr w).val (compactMean ρ K y) :=
+      (map_compactMean_of_const _ h_petersson).symm
+    _ = L w (compactMean ρ K y) := h_repr w ⟨_, compactMean_mem_levelSpace y⟩
+    _ = _ := map_compactMean_of_const _ h_const
+
 /-- The period with a form `φ` on `Ỹ^0_0`, as a functional of the forms `y` on `Y₀`, is a Petersson
 product. The chosen places are the prime divisors of `π_M = D.piM`, and `J_M = D.chosenLevel` is the
 group of integral points that reduce to `1` at them. The family `(D.levelPlaces ϑ).placeAt` adds the
@@ -283,44 +319,16 @@ lemma exists_petersson_eq_diagonalPeriodForm (D : Data P)
   -- finite-dimensional space of forms of level `J_M`. For `y` of level `𝔪₀`, translation by `J_M`
   -- changes neither side of the identity (`diagonalPeriodForm_conjForm_formRep_eq`), so `y` may be
   -- replaced by its mean over `J_M`.
-  let ρ := (D.gridSpace 0 false 0 0).formRep (D.gridKernel false 0 0 false)
   have he_cusp : IsCuspKernel 0 (D.gridKernel false 0 0 false) :=
     (isConjKernelPair_gridKernel ⟨D.m.zero_le, D.m.zero_le⟩ false).left
   have he_star : D.gridKernel false 0 0 true = star (D.gridKernel false 0 0 false) :=
     D.gridKernel_zero_true_eq_star
-  have : IsSmoothRep ρ := ⟨fun y ↦ by
-    obtain ⟨K, hK⟩ := y.property.exists_level
-    filter_upwards [K.mem_nhds_one] with k hk using Subtype.ext (funext (hK k hk))⟩
-  have : Module.Finite ℂ (levelSpace ρ D.chosenLevel) :=
-    finite_levelSpace he_cusp ⟨D.chosenLevel, isOpen_levelOf⟩
   let conjPeriod := (diagonalPeriodForm 1 zero_le g ∘ₛₗ conjForm he_star).flip.compr₂ₛₗ
     (starLinearEquiv ℂ).toLinearMap
-  have conjPeriod_apply (φ : D.GridForm true 0 0) (y) :
-      conjPeriod φ y = star (diagonalPeriodForm 1 zero_le g (conjForm he_star y) φ) := rfl
-  let periodRepr : D.gridLevelForms 0 →ₗ[ℂ] levelSpace ρ D.chosenLevel :=
-    LinearMap.applyₗ 1 ∘ₗ LinearMap.adjoint.toLinearMap ∘ₛₗ
-      conjPeriod.domRestrict₁₂ (D.gridLevelForms 0) (levelSpace ρ D.chosenLevel)
-  -- `periodRepr φ` is the value at `1` of the adjoint of the functional `conjPeriod φ`.
-  have h_repr (φ : D.gridLevelForms 0) (y : levelSpace ρ D.chosenLevel) :
-      innerₛₗ ℂ (periodRepr φ).val y = conjPeriod φ y :=
-    (((conjPeriod φ).domRestrict (levelSpace ρ D.chosenLevel)).adjoint_inner_left y 1).trans
-      (by simp)
-  refine ⟨periodRepr, fun φ ϑ y hy ↦ star_injective ?_⟩
-  have h_petersson (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
-      innerₛₗ ℂ (periodRepr φ).val (ρ u y) =
-        star ((D.gridSpace 0 false 0 0).petersson y (periodRepr φ)) := by
-    have h_fix : ρ u (periodRepr φ).val = (periodRepr φ).val :=
-      ((periodRepr φ).property ⟨u, hu⟩).trans (one_smul ℂ (periodRepr φ).val)
-    simpa [ρ, h_fix] using! inner_formRep u (periodRepr φ).val y
-  have h_period (u : Gf D.E (D.GridIndex false 0 0)) (hu : u ∈ D.chosenLevel) :
-      conjPeriod φ (ρ u y) = star (diagonalPeriodForm ϑ zero_le g (conjForm he_star y) φ) :=
-    (conjPeriod_apply φ (ρ u y)).trans
-      (congrArg star (diagonalPeriodForm_conjForm_formRep_eq D g φ ϑ hy hu))
-  calc
-    _ = innerₛₗ ℂ (periodRepr φ).val (compactMean ρ D.chosenLevel y) :=
-      (map_compactMean_of_const _ h_petersson).symm
-    _ = conjPeriod φ (compactMean ρ D.chosenLevel y) := h_repr φ ⟨_, compactMean_mem_levelSpace y⟩
-    _ = _ := map_compactMean_of_const _ h_period
+  obtain ⟨periodRepr, h_repr⟩ := exists_petersson_eq_of_const_on_level (D.gridSpace 0 false 0 0)
+    he_cusp D.chosenLevel isOpen_levelOf (conjPeriod.comp (D.gridLevelForms 0).subtype)
+  exact ⟨periodRepr, fun φ ϑ y hy ↦ h_repr φ y _ fun u hu ↦
+    congrArg star (diagonalPeriodForm_conjForm_formRep_eq D g φ ϑ hy hu)⟩
 
 /-- Put `m = D.m` and `𝔪 = gridModulus ϑ`. Let `S` be a tuple of matrices modulo `𝔪`, one for each
 pair of nodes, and `F` a form at the end `(z, 0, m)` of the first column. Let the family `g` of

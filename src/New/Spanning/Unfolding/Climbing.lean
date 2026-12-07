@@ -500,7 +500,7 @@ agreeing characters: for each `γ` in `T` the character `S.unipotentChar` takes 
 some rational `u`, `u'` in `besselU` with `u γ = γ u'`. Then `S.amplitudeSum side T c s c' = 0`.
 This is the sum of the amplitudes of the `γ` in `T` such that `h_c⁻¹ γ h_c'` is integral with
 reduction `s`, where `h_c`, `h_c'` represent the classes `c`, `c'`. -/
-lemma amplitudeSum_eq_zero_of_not_charsAgree [HasPrimitiveRoot5040 E]
+lemma amplitudeSum_eq_zero_of_not_charsAgree [HasEnoughRootsOfUnity E 5040]
     [S.IsAdmissible] {side : FullOrCut} {T : Set (S.G E)}
     (hT : S.IsStable T) (h_not_agree : ∀ γ ∈ T, ¬S.CharsAgree γ) (c : S.Classes) (s : S.ResidueGL)
     (c' : S.Classes) : S.amplitudeSum side T c s c' = 0 := by
@@ -793,7 +793,8 @@ lemma exists_lift_reduceAboveM_eq (w : (Σ i : Fin 2, S.chosenPlaces i) × Bool)
 
 end
 
-variable {E W : Type} {𝔰 : Shape} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {S : Filling E 𝔰}
+variable {E W : Type} {𝔰 : Shape} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040]
+  {S : Filling E 𝔰}
 
 /-- Let the coordinates `x` in the frame vanish from `a` on, and let the linear form `m` kill the
 frame vectors below `a`; both are integral, and so is `r`. Then some `u` in the stabilizer of the
@@ -844,6 +845,45 @@ lemma exists_eichler_mem_latticeStabilizer (a : Fin (𝔰.ϱ + 1)) (r : Ô E) (x
     Matrix.map_one _ (S.reduceAboveM w).map_zero (S.reduceAboveM w).map_one,
     map_vmv, map_vmv, h_mul, Matrix.vecMulVec_zero, sub_zero, h_frame, Matrix.smul_vecMulVec]
 
+/-- The lifted pairing `lift ∘ (m ᵥ* frameImage g) ⬝ᵥ cons 0 (init (lift ∘ z))` in `Ô E`. -/
+private abbrev liftedFramePairing {p : Σ i : Fin 2, S.chosenPlaces i}
+    (lift : ResField p.2.val → Ô E) (m : 𝔰.BesselIndex → ResField p.2.val)
+    (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField p.2.val))
+    (z : Fin (𝔰.ϱ + 1) → ResField p.2.val) : Ô E :=
+  lift ∘ (m ᵥ* frameImage g) ⬝ᵥ cons 0 (init (lift ∘ z))
+
+/-- Given a lift `lift : ResField p.2.val → Ô E` supported at `(p, b)` with `lift 0 = 0`, a vector
+`z` vanishing at `c ≥ a`, and a linear form `m ᵥ* frameImage g` vanishing at `c < a`, there is an
+Eichler element `u ∈ S.latticeStabilizer` in `besselU` whose `simpleRootSum` is
+`r * liftedFramePairing lift m g z`, whose action at `(p, b)` is
+`1 + reduceAboveM (p, b) r • vecMulVec (frameImage 1 *ᵥ z) (m ᵥ* g)`, and whose action at `(q, b)`
+for `q ≠ p` is `1`. -/
+private lemma exists_eichler_of_lift {p : Σ i : Fin 2, S.chosenPlaces i} {b : Bool}
+    {a : Fin (𝔰.ϱ + 1)} {lift : ResField p.2.val → Ô E}
+    (lift_zero : lift 0 = 0)
+    (h_lift : ∀ t : ResField p.2.val, S.reduceAboveM (p, b) (lift t) = t)
+    (h_lift_ne : ∀ w' ≠ (p, b), ∀ t : ResField p.2.val, S.reduceAboveM w' (lift t) = 0)
+    (r : Ô E) (m : 𝔰.BesselIndex → ResField p.2.val)
+    (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField p.2.val))
+    (z : Fin (𝔰.ϱ + 1) → ResField p.2.val) (hz : ∀ c ≥ a, z c = 0)
+    (hm_g : ∀ c < a, (m ᵥ* frameImage g) c = 0) :
+    ∃ u : S.latticeStabilizer, u.val ∈ besselU ∧
+      simpleRootSum u.val = r * liftedFramePairing lift m g z ∧
+      S.actionAt (S.reduction u) (p, b) =
+        1 + S.reduceAboveM (p, b) r • vecMulVec (frameImage 1 *ᵥ z) (m ᵥ* g) ∧
+      ∀ q ≠ p, S.actionAt (S.reduction u) (q, b) = 1 := by
+  have h_star (q : Σ i : Fin 2, S.chosenPlaces i) (t : ResField p.2.val) :
+      S.reduceAboveM (q, b) (star (lift t)) = 0 := by
+    rw [reduceAboveM_star, h_lift_ne (q, !b) (by simp) t]
+  obtain ⟨u, hu, hu_sum, hu_red⟩ := exists_eichler_mem_latticeStabilizer a r (lift ∘ z)
+    (lift ∘ (m ᵥ* g))
+    (fun c hc ↦ (congrArg lift (hz c hc)).trans lift_zero)
+    fun c hc ↦ (congrArg lift (hm_g c hc)).trans lift_zero
+  refine ⟨u, hu, hu_sum, ?_, fun q hq ↦ ?_⟩
+  · simp [actionAt_reduction, hu_red _ fun c ↦ h_star p (z c), comp_def, h_lift]
+  · simp [actionAt_reduction, hu_red _ fun c ↦ h_star q (z c), comp_def,
+      h_lift_ne (q, b) (by simpa using hq), ← Pi.zero_def]
+
 /-- Work modulo a place `w` above `M`. Let `k` stabilize the lattice, let its reduction agree, and
 write `γ` for `S.actionAt (S.reduction k) w`, the matrix of `k` modulo `w`. Suppose that
 `f x = γ f y` for the frame `f`, where the coordinates `x` and `y` vanish from `a` on, and let the
@@ -869,37 +909,19 @@ lemma vecMul_frameImage_dotProduct_cons_init_eq_of_agrees {k : S.latticeStabiliz
     exists_lift_reduceAboveM_eq (p, b)
   set γ : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField p.2.val) :=
     S.actionAt (S.reduction k) (p, b) with hγ
-  have h_star (q : Σ i : Fin 2, S.chosenPlaces i) (t : ResField p.2.val) :
-      S.reduceAboveM (q, b) (star (lift t)) = 0 := by
-    rw [reduceAboveM_star, h_lift_ne (q, !b) (by simp) t]
   -- `liftPairing 1 x` and `liftPairing γ y` lift the two sides to `Ô`; it suffices that `M` divides
   -- their difference.
-  let liftPairing (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField p.2.val))
-      (z : Fin (𝔰.ϱ + 1) → ResField p.2.val) : Ô E :=
-    lift ∘ (m ᵥ* frameImage g) ⬝ᵥ cons 0 (init (lift ∘ z))
+  let liftPairing := liftedFramePairing lift m
   suffices h_dvd : S.ideleM⁻¹ • (liftPairing 1 x - liftPairing γ y).val ∈ Ô E by
-    simpa [liftPairing, dotProduct, sum_univ_succ, init, h_lift, sub_eq_zero] using
-      (S.inv_ideleM_smul_mem_iff _).1 h_dvd (p, b)
+    simpa [liftPairing, liftedFramePairing, dotProduct, sum_univ_succ, init, h_lift,
+      sub_eq_zero] using (S.inv_ideleM_smul_mem_iff _).1 h_dvd (p, b)
   -- `Ô` is self-dual for `S.selfDualChar`, so we test against every `r ∈ Ô`.
   refine (S.forall_selfDualChar_mul_eq_one_iff _).1 fun r ↦ ?_
-  -- The Eichler map along `r` times the lift of `z` for the lift of the form `m g`.
-  have h_eichler (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex (ResField p.2.val))
-      (z : Fin (𝔰.ϱ + 1) → ResField p.2.val) (hz : ∀ c ≥ a, z c = 0)
-      (hm_g : ∀ c < a, (m ᵥ* frameImage g) c = 0) :
-      ∃ u : S.latticeStabilizer, u.val ∈ besselU ∧ simpleRootSum u.val = r * liftPairing g z ∧
-        S.actionAt (S.reduction u) (p, b) =
-          1 + S.reduceAboveM (p, b) r • vecMulVec (frameImage 1 *ᵥ z) (m ᵥ* g) ∧
-        ∀ q ≠ p, S.actionAt (S.reduction u) (q, b) = 1 := by
-    obtain ⟨u, hu, hu_sum, hu_red⟩ := exists_eichler_mem_latticeStabilizer a r (lift ∘ z)
-      (lift ∘ (m ᵥ* g))
-      (fun c hc ↦ (congrArg lift (hz c hc)).trans lift_zero)
-      fun c hc ↦ (congrArg lift (hm_g c hc)).trans lift_zero
-    refine ⟨u, hu, hu_sum, ?_, fun q hq ↦ ?_⟩
-    · simp [actionAt_reduction, hu_red _ fun c ↦ h_star p (z c), comp_def, h_lift]
-    · simp [actionAt_reduction, hu_red _ fun c ↦ h_star q (z c), comp_def,
-        h_lift_ne (q, b) (by simpa using hq), ← Pi.zero_def]
-  obtain ⟨u, hu, hu_sum, hu_at, hu_ne⟩ := h_eichler 1 x hx hm_frame
-  obtain ⟨u', hu', hu'_sum, hu'_at, hu'_ne⟩ := h_eichler γ y hy hm_image
+  -- The Eichler maps along `r` times the lifts of `x` and `y` for the forms `m` and `m γ`.
+  obtain ⟨u, hu, hu_sum, hu_at, hu_ne⟩ :=
+    exists_eichler_of_lift lift_zero h_lift h_lift_ne r m 1 x hx hm_frame
+  obtain ⟨u', hu', hu'_sum, hu'_at, hu'_ne⟩ :=
+    exists_eichler_of_lift lift_zero h_lift h_lift_ne r m γ y hy hm_image
   have h_red : S.reduction u * S.reduction k = S.reduction k * S.reduction u' := by
     refine eq_of_forall_actionAt_eq b fun q ↦ ?_
     obtain rfl | hq := eq_or_ne q p

@@ -398,6 +398,23 @@ lemma pairWeilTarget_apply (h : Gf E m) :
     pairWeilTarget S T a b h f = pairWeil S T a b ((1, 1), 1, h) f :=
   rfl
 
+omit [WeilData E] in
+/-- Evaluating the Hecke polynomial at `w̄` for `π.linHom 1` on a spherical linear map `L` at a
+`w`-spherical vector `v` moves the Hecke polynomial onto `v` at `w`. -/
+private lemma heckePolyOp_linHom_left_apply {n' : Type} [Fintype n'] [DecidableEq n']
+    {π : Representation ℂ (Gf E n') W} {L : W →ₗ[ℂ] Z} {v : W} (hw : w.IsSplit)
+    (hv : v ∈ sphericalAt π w) (hL : L ∈ sphericalAt (π.linHom 1) w) (X : ℂ) :
+    heckePolyOp (π.linHom 1) hw.star X L v = L (heckePolyOp π hw X v) :=
+  (heckePolyOp_adjoint hw .applyₗ hv hL (by simp) X).symm
+
+omit [WeilData E] in
+/-- Evaluating the Hecke polynomial at `w` for `Representation.linHom 1 ρ` on a linear map `L` at
+a vector `v` commutes with evaluation at `v`. -/
+private lemma heckePolyOp_linHom_right_apply {m' : Type} [Fintype m'] [DecidableEq m']
+    {ρ : Representation ℂ (Gf E m') Z} (L : W →ₗ[ℂ] Z) (v : W) (hw : w.IsSplit) (X : ℂ) :
+    heckePolyOp (Representation.linHom 1 ρ) hw X L v = heckePolyOp ρ hw X (L v) :=
+  map_heckePolyOp (.applyₗ v) X (by simp)
+
 section HeckeTransfer
 
 variable (hk : card m = card n + k) (ha : CharUnramifiedAt a.baseChange.finPart w)
@@ -518,19 +535,31 @@ lemma hecke_transfer_of_pairing {ρ : Representation ℂ (Gf E m) Z}
               (B f) :=
     hecke_transfer_of_equivariant hk ha hb hw hf B (π.linHom 1) (Representation.linHom 1 ρ) h_equiv
   refine ⟨fun g ↦ LinearMap.congr_fun (ρ_sph g) v, fun X ↦ ?_⟩
-  -- The adjoint of the Hecke polynomial of `π` at `w̄` is the one at `w`.
-  have h_adjoint (Y : ℂ) :
-      heckePolyOp (π.linHom 1) hw.star Y (B f) v = B f (heckePolyOp π hw Y v) :=
-    (heckePolyOp_adjoint hw .applyₗ hv π_sph (by simp) Y).symm
-  -- Evaluation at `v` commutes with the Hecke polynomial of `ρ`, which acts on the values only.
+  -- Evaluation at `v` commutes with the Hecke polynomial of `ρ`, and moves that of `π` from `w̄`
+  -- on `B f` to `w` on `v`.
   calc heckePolyOp ρ hw X (B f v)
       = heckePolyOp (Representation.linHom 1 ρ) hw X (B f) v :=
-        (map_heckePolyOp (LinearMap.applyₗ v) X (by simp)).symm
+        (heckePolyOp_linHom_right_apply (B f) v hw X).symm
     _ = qPochhammer w.q k (a.frobValue n w * X) •
           B f (heckePolyOp π hw (w.q ^ k * a.frobValue n w / b.frobValue m w * X) v) := by
-      rw [h_hecke, LinearMap.smul_apply, h_adjoint]
+      rw [h_hecke, LinearMap.smul_apply, heckePolyOp_linHom_left_apply hw hv π_sph]
 
 end HeckeTransfer
+
+/-- The bilinear lift operator `(pairThetaKer S T a b).swap.liftBilin` from data to maps on rapid
+functions of `T` is equivariant for `pairWeil S T a b` against the `linHom` actions of
+`finRightRep E s` on values and `T.rapidFunctions.toRepresentation` on arguments. -/
+private lemma liftBilin_swap_equivariant (f : 𝒮 (S.hom T)) (g : Gf E n) (h : Gf E m) :
+    (pairThetaKer S T a b).swap.liftBilin (pairWeil S T a b ((1, g), 1, h) f) =
+      Representation.linHom 1 (finRightRep E s) g
+        (T.rapidFunctions.toRepresentation.linHom 1 h
+          ((pairThetaKer S T a b).swap.liftBilin f)) := by
+  ext ⟨v, hv_aut, hv_rapid⟩ x
+  change lift (pairThetaKer S T a b).swap ((pairThetaKer S T a b).swap.ω ((1, h), (1, g)) f) v x =
+    lift (pairThetaKer S T a b).swap f (fun u : G E t ↦ v (u * (1, h⁻¹))) (x * (1, g))
+  rw [(pairThetaKer S T a b).swap.lift_equivariant (hv_aut.comp_mul_right (1, h⁻¹)) f (1, h) (1, g)
+    x]
+  simp [mul_assoc, Prod.mk_one_one]
 
 /-- Hecke transfer through the transposed theta lift, which sends functions on the group of T to
 functions on the group of S. Let w be split of norm q, S of rank n, T of rank m = n + k, and a, b
@@ -559,18 +588,9 @@ lemma lift_swap_heckePolyOp (hk : card m = card n + k) (hw : w.IsSplit)
   let ρ : Representation ℂ (Gf E m) T.rapidFunctions.toSubmodule :=
     T.rapidFunctions.toRepresentation
   lift y to T.rapidFunctions.toSubmodule using hy_rapid
-  -- The map `Θ.liftBilin` that sends a datum to the operator `y ↦ lift Θ f y` is equivariant.
-  have h_equiv (g : Gf E n) (h : Gf E m) :
-      Θ.liftBilin (pairWeil S T a b ((1, g), 1, h) f) =
-        Representation.linHom 1 (finRightRep E s) g (ρ.linHom 1 h (Θ.liftBilin f)) := by
-    ext ⟨v, hv_aut, hv_rapid⟩ x
-    change lift Θ (Θ.ω ((1, h), (1, g)) f) v x =
-      lift Θ f (fun u : G E t ↦ v (u * (1, h⁻¹))) (x * (1, g))
-    rw [Θ.lift_equivariant (hv_aut.comp_mul_right (1, h⁻¹)) f (1, h) (1, g) x]
-    simp [mul_assoc, Prod.mk_one_one]
   obtain ⟨h_source, h_target, h_transfer⟩ :=
     hecke_transfer_of_equivariant hk ha hb hw.star hf Θ.liftBilin
-      (Representation.linHom 1 (finRightRep E s)) (ρ.linHom 1) h_equiv
+      (Representation.linHom 1 (finRightRep E s)) (ρ.linHom 1) (liftBilin_swap_equivariant f)
   rw [sphericalAt, maxCompactAt, Gf.supportedOn_star] at h_source h_target
   have h_sph : Θ.liftBilin f y ∈ sphericalAt (finRightRep E s) w :=
     fun κ ↦ LinearMap.congr_fun (h_source κ) y
@@ -579,23 +599,16 @@ lemma lift_swap_heckePolyOp (hk : card m = card n + k) (hw : w.IsSplit)
   have hy_sph' : y ∈ sphericalAt ρ w := fun κ ↦ Subtype.ext (hy_sph κ)
   have h_coe : heckePolyOp (finRightRep E t) hw X y = ↑(heckePolyOp ρ hw X y) :=
     (map_heckePolyOp (Submodule.subtype _) X fun _ _ ↦ rfl).symm
-  -- Evaluation of an operator at a function is an invariant pairing.
-  have h_adjoint : Θ.liftBilin f (heckePolyOp ρ hw X y) =
-      heckePolyOp (ρ.linHom 1) hw.star X (Θ.liftBilin f) y :=
-    heckePolyOp_adjoint hw .applyₗ hy_sph' h_target (by simp) X
   have h_vacuum : heckePolyOp (ρ.linHom 1) hw.star X (Θ.liftBilin f) =
       qPochhammer w.q k (a.frobValue n (star w) * X) •
         heckePolyOp (Representation.linHom 1 (finRightRep E s)) hw X' (Θ.liftBilin f) := by
     simpa [X'] using h_transfer X
-  -- Evaluation at `y` commutes with the action of the group of `S` on the values.
-  have h_eval : heckePolyOp (Representation.linHom 1 (finRightRep E s)) hw X' (Θ.liftBilin f) y =
-      heckePolyOp (finRightRep E s) hw X' (Θ.liftBilin f y) :=
-    map_heckePolyOp (.applyₗ y) X' (by simp)
   rw [h_coe]
   change Θ.liftBilin f (heckePolyOp ρ hw X y) =
     qPochhammer w.q k (a.frobValue n (star w) * X) •
       heckePolyOp (finRightRep E s) hw X' (Θ.liftBilin f y)
-  rw [h_adjoint, h_vacuum, LinearMap.smul_apply, h_eval]
+  rw [← heckePolyOp_linHom_left_apply hw hy_sph' h_target X, h_vacuum, LinearMap.smul_apply,
+    heckePolyOp_linHom_right_apply]
 
 /-- Let S and T be hermitian spaces of ranks n and m = n + k, and let a, b be automorphic characters
 whose base changes are unramified at the split place w of norm q. Let f in 𝒮(Hom(S, T)) be fixed by
