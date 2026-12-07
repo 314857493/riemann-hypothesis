@@ -351,11 +351,10 @@ private lemma exists_naiveHeight_mul_le_mul_naiveHeight_pow {C' : CMLattice d} {
   -- The pull-backs of `σ'²` and `θ'` are sections of degrees `2 N` and `N`.
   have hσ_mem : (fun z : ℂ ↦ C'.σ (a * z) ^ 2) ∈ C.sections (2 * N) := by
     simpa [monomialSection] using C.comp_mul_mem_sections h (C'.monomialSection_mem (0, 1, 0))
-  have hθ_mem : (fun z : ℂ ↦ C'.θ (a * z)) ^ 1 ∈ C.sections (1 * N) := by
-    simpa only [pow_one] using C.comp_mul_mem_sections h C'.theta_mem
   obtain ⟨K₁, h₁⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) two_ne_zero
     (g := fun z : ℂ ↦ C'.σ (a * z)) hσ_mem
-  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_of_pow_mem_sections (p := p) one_ne_zero hθ_mem
+  obtain ⟨K₂, h₂⟩ := C.exists_norm_le_mul_naiveHeight_pow (p := p) (m := N)
+    (by simpa only [one_mul] using C.comp_mul_mem_sections h C'.theta_mem)
   refine ⟨max K₁ K₂, fun z ↦ ?_⟩
   rw [max_mul_of_nonneg _ _ (pow_pos (C.naiveHeight_pos z) N).le]
   exact max_le_max (h₁ z) (h₂ z)
