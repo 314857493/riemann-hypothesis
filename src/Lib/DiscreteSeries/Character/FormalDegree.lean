@@ -447,6 +447,7 @@ private lemma exists_smul_eq_orbitalNumerator [Nonempty n] {l : HCParam ε}
     ∃ c : ℂ, ‖c‖ = l.formalDegree * l.compactForm.lowestKType.kTypeNormSq ∧
       P = c • orbitalNumerator l ε := by
   have hgap : l.HasGap (500 * card n ^ 3 + 10 * card n ^ 5 : ℕ) := hg
+  -- The level of `γ` is `o ⬝ᵥ γ`, where `o i` is the number of entries of `l` above `l i`.
   let o : n → ℤ := (-l).compactForm.lowerCount Eq
   let Λ : HCParam (1 : n → ℤˣ) := l.compactForm.lowestKType
   obtain ⟨σ, norm_σ, orbital⟩ : ∃ σ : ℂ, ‖σ‖ = 1 ∧ ∀ x : n → Circle,
