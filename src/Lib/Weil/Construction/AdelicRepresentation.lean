@@ -984,6 +984,8 @@ since `ϱ 0` is the identity. The factor `ϱ 0` makes `V.θ f = f 0` hold by def
 `f x = V.rawTheta (ϱ x f)` is the theta function of `f`. -/
 def θ : 𝒮 V →L[ℂ] ℂ := V.rawTheta ∘L V.ϱ 0
 
+/-- Identifies `V.θ` with `V.rawTheta`, used in `hasSum_dataInner` and
+`CanonicalTheta.lean` (`exists_theta_omega_map`, `theta_omega_eq_of_mapsTo_ratVectors`). -/
 lemma theta_eq_rawTheta : V.θ = V.rawTheta := by
   ext
   simp [θ]
