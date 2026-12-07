@@ -149,6 +149,58 @@ lemma exists_isOperatorOfCost_zero_mem_deepElements (hk : k.IsUnramified) {N : �
       omega
   exact mem_sigma.2 ⟨mem_singleton_self 0, mem_biUnion.2 ⟨v, hv, hn⟩⟩
 
+/-- Dividing an element `y` of `S.extensionLattice.kisinLoc` by `k.frobE 0 ^ p ^ a`, via the
+action of `k.frobEUnit 0 ^ (-p ^ a)`. -/
+private noncomputable abbrev divFrobEZeroPow (a : ℕ) (y : S.extensionLattice.kisinLoc) :
+    S.extensionLattice.kisinLoc :=
+  ⟨k.frobEUnit 0 ^ (-p ^ a : ℤ) • (y : S.extensionLattice.Ambient),
+    frobEUnit_zpow_smul_mem_kisinLoc_iff.mpr y.prop⟩
+
+/-- If `y` has orders `c` raised by `1` at level `0` and lies in `invariantsMod` for `c` raised by
+`p ^ a` at level `0`, and no multiple of `p` lies strictly between `c 0 v` and `c 0 v + p ^ a`,
+then `divFrobEZeroPow a y` has orders `c`. -/
+private lemma divFrobEZeroPow_mem_withOrders {a : ℕ} {y : S.extensionLattice.kisinLoc}
+    (h_free : ∀ v : ℤ, ∀ n ∈ Ioo (c 0 v) (c 0 v + p ^ a), ¬(p : ℤ) ∣ n)
+    (hy_exp : (y : S.extensionLattice.Ambient) ∈
+      S.extensionLattice.withOrders i (raiseOrdersAt c 0))
+    (hy_inv : (y : S.extensionLattice.Ambient) ∈
+      invariantsMod (S.extensionLattice.withOrders i fun l v ↦
+        c l v + if 0 = l then (p ^ a : ℤ) else 0)) :
+    (divFrobEZeroPow a y : S.extensionLattice.Ambient) ∈ S.extensionLattice.withOrders i c := by
+  refine frobEUnit_zpow_smul_mem_withOrders 0 (-p ^ a)
+    (mem_withOrders_improvedOrders hy_exp hy_inv) fun l v _ ↦ ?_
+  -- `0` is not among the steps, so the depth of `y` gives it the same exponents.
+  have h_zero : 0 ∉ Ioo (c 0 v) (c 0 v + p ^ a) := fun h ↦ h_free v 0 h (dvd_zero _)
+  simp only [improvedOrders, raiseOrdersAt, mem_Ioo] at h_zero ⊢
+  obtain rfl | hl := eq_or_ne 0 l <;> omega
+
+/-- Writing `k.frobE 0 ^ p ^ a - k.frobE a = p * r`, the element `y - p • r • divFrobEZeroPow a y`
+equals `k.frobEUnit a ^ (1 : ℤ) • divFrobEZeroPow a y` in the ambient module. -/
+private lemma sub_nsmul_divFrobEZeroPow {a : ℕ} (y : S.extensionLattice.kisinLoc) {r : k.S}
+    (hr : k.frobE 0 ^ p ^ a - k.frobE a = p * r) :
+    (↑(y - p • r • divFrobEZeroPow a y) : S.extensionLattice.Ambient) =
+      k.frobEUnit a ^ (1 : ℤ) • (divFrobEZeroPow a y : S.extensionLattice.Ambient) := by
+  have hy_eq : (y : S.extensionLattice.Ambient) =
+      k.frobE 0 ^ p ^ a • (divFrobEZeroPow a y : S.extensionLattice.Ambient) := by
+    simp [smul_eq_val_smul, ← frobEUnit_pow_smul, ← zpow_natCast (k.frobEUnit 0)]
+  calc _ = (k.frobE a + p * r) • (divFrobEZeroPow a y : S.extensionLattice.Ambient) -
+        ((p : k.S) * r) • (divFrobEZeroPow a y : S.extensionLattice.Ambient) := by
+        rw [← eq_add_of_sub_eq' hr, ← hy_eq]
+        simp [smul_eq_val_smul, mul_smul, Nat.cast_smul_eq_nsmul, -map_smul]
+    _ = k.frobEUnit a ^ (1 : ℤ) • (divFrobEZeroPow a y : S.extensionLattice.Ambient) := by
+        simp [smul_eq_val_smul, add_smul, -map_smul]
+
+/-- Raising a single entry `(a, u)` of an order function `c` by `1` is bounded at every `(l, v)` by
+raising the entire level `a` by `1`. -/
+private lemma raiseOrder_le_add_ite (c : ℕ → ℤ → ℤ) (a : ℕ) (u : ℤ) (l : ℕ) (v : ℤ) :
+    raiseOrder c a u l v ≤ c l v + if a = l then 1 else 0 := by
+  refine Int.add_le_add_left ?_ _
+  split_ifs with h₁ h₂ h₂'
+  · exact le_rfl
+  · exact absurd h₁.1.symm h₂
+  · exact zero_le_one
+  · exact le_rfl
+
 /-- Division by `p`. Suppose the chart is unramified, and no multiple of `p` lies strictly between
 `c 0 v` and `c 0 v + p ^ a` for any `v`. Let `x` have depth `c`, and let `w` lie over `0` with
 orders `c` raised by `1` at the level `0`. If `p • x - w` has the depth `raiseOrder c a u` (`c` with
@@ -172,34 +224,19 @@ lemma exists_sub_mem_deepElements_of_smul_sub_mem (hk : k.IsUnramified) {a : ℕ
   obtain ⟨hAw_exp, hAw_ker⟩ := mem_locKisinPart_kerWithOrders_iff.1 hAw
   obtain ⟨-, hAw_inv⟩ :
       A w ∈ S.deepElements i fun l v ↦ c l v + if 0 = l then (p ^ a : ℤ) else 0 := h_raise w hw_deep
-  let w' : S.extensionLattice.kisinLoc :=
-    ⟨k.frobEUnit 0 ^ (-p ^ a : ℤ) • (A w : S.extensionLattice.Ambient),
-      frobEUnit_zpow_smul_mem_kisinLoc_iff.mpr (A w).prop⟩
-  have hw'_exp : (w' : S.extensionLattice.Ambient) ∈ S.extensionLattice.withOrders i c := by
-    refine frobEUnit_zpow_smul_mem_withOrders 0 (-p ^ a)
-      (mem_withOrders_improvedOrders hAw_exp hAw_inv) fun l v _ ↦ ?_
-    -- `0` is not among the steps, so the depth of `A w` gives it the same exponents.
-    have h_zero : 0 ∉ Ioo (c 0 v) (c 0 v + p ^ a) := fun h ↦ h_free v 0 h (dvd_zero _)
-    simp only [improvedOrders, raiseOrdersAt, mem_Ioo] at h_zero ⊢
-    obtain rfl | hl := eq_or_ne 0 l <;> omega
+  let w' : S.extensionLattice.kisinLoc := divFrobEZeroPow a (A w)
+  have hw'_exp : (w' : S.extensionLattice.Ambient) ∈ S.extensionLattice.withOrders i c :=
+    divFrobEZeroPow_mem_withOrders h_free hAw_exp hAw_inv
   obtain ⟨r, hr⟩ : ∃ r : k.S, k.frobE 0 ^ p ^ a - k.frobE a = p * r :=
     natCast_dvd_frobE_zero_pow_sub_frobE hk a
   let m : S.extensionLattice.kisinLoc := r • w' - (A x - p ^ 0 • x)
   have hm : m ∈ locKisinPart (S.kerWithOrders i c) :=
-    sub_mem ⟨smul_mem _ r.val hw'_exp, by simp [w', hAw_ker]⟩ (h_reach hx)
+    sub_mem ⟨smul_mem _ r.val hw'_exp, by simp [w', divFrobEZeroPow, hAw_ker]⟩ (h_reach hx)
   obtain ⟨h_const, h_inv⟩ : x - m ∈ S.deepElements i c :=
     sub_mem hx (locKisinPart_kerWithOrders_le_deepElements hm)
-  have hAw_eq : (A w : S.extensionLattice.Ambient) =
-      k.frobE 0 ^ p ^ a • (w' : S.extensionLattice.Ambient) := by
-    simp [w', smul_eq_val_smul, ← frobEUnit_pow_smul, ← zpow_natCast (k.frobEUnit 0)]
   have hAw_sub : (↑(A w - p • r • w') : S.extensionLattice.Ambient) =
       k.frobEUnit a ^ (1 : ℤ) • (w' : S.extensionLattice.Ambient) :=
-    calc _ = (k.frobE a + p * r) • (w' : S.extensionLattice.Ambient) -
-          ((p : k.S) * r) • (w' : S.extensionLattice.Ambient) := by
-          rw [← eq_add_of_sub_eq' hr, ← hAw_eq]
-          simp [smul_eq_val_smul, mul_smul, Nat.cast_smul_eq_nsmul, -map_smul]
-      _ = k.frobEUnit a ^ (1 : ℤ) • (w' : S.extensionLattice.Ambient) := by
-          simp [smul_eq_val_smul, add_smul, -map_smul]
+    sub_nsmul_divFrobEZeroPow (A w) hr
   have h_smul_eq : p • (x - m) = A ((p : ℤ_[p]) • x - w) + (A w - p • r • w') := by
     simp only [m, Nat.cast_smul_eq_nsmul, map_sub, map_nsmul, pow_zero, one_smul, smul_sub]
     abel
@@ -207,16 +244,10 @@ lemma exists_sub_mem_deepElements_of_smul_sub_mem (hk : k.IsUnramified) {a : ℕ
       invariantsMod (S.extensionLattice.withOrders i (raiseOrder c a u)) := by
     obtain ⟨-, h_deep_inv⟩ := h_reach.apply_mem_of_kerWithOrders_le
       locKisinPart_kerWithOrders_le_deepElements h_deep h_deep
-    have h_le (l : ℕ) (v : ℤ) : raiseOrder c a u l v ≤ c l v + if a = l then 1 else 0 := by
-      refine Int.add_le_add_left ?_ _
-      split_ifs with h₁ h₂ h₂'
-      · exact le_rfl
-      · exact absurd h₁.1.symm h₂
-      · exact zero_le_one
-      · exact le_rfl
     rw [h_smul_eq, Submodule.coe_add, hAw_sub]
     exact add_mem h_deep_inv (smul_sub_mem_withOrders
-      (frobEUnit_zpow_smul_mem_withOrders a 1 hw'_exp fun l v _ ↦ h_le l v))
+      (frobEUnit_zpow_smul_mem_withOrders a 1 hw'_exp fun l v _ ↦
+        raiseOrder_le_add_ite c a u l v))
   -- No `φ ^ l E` divides `p`, so the factor `p` can be cancelled.
   refine ⟨m, hm, mem_deepElements_iff_mem_range_and_invariantsMod.2 ⟨h_const, fun g ↦ ?_⟩⟩
   refine mem_withOrders_of_smul not_frobE_dvd_p (withOrders_le_kisinLocAinf (h_inv g)) ?_
