@@ -7,6 +7,7 @@ import TauCeti.LinearAlgebra.Matrix.Range
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ValuationPair
 import TauCeti.LinearAlgebra.Matrix.Defs
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
+import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import Lib.Adelic.Hecke.Basic
 public import Lib.General.Groups.BesselGroups
 public import TauCeti.RingTheory.Valuation.Pair
@@ -237,34 +238,23 @@ variable {A W W' F : Type*} [CommSemiring A] [AddCommMonoid W] [Module A W] [Add
 
 /-! ### Gelfand's trick -/
 
-/-- Let `O` be a valuation subring of a field `F`. A function `f` on `GL n F` that is left and right
-invariant under `K = GL n O` and supported on finitely many cosets `g K` takes the same value at `g`
-and at its transpose `invTransposeGL g⁻¹`. -/
-lemma IsHeckeFunction.apply_invTransposeGL_inv (hf : IsHeckeFunction (intGL n O.toSubring) f)
-    (g : GL n F) : f (invTransposeGL g⁻¹) = f g := by
-  obtain ⟨k, hk, hg⟩ := exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g
-  obtain ⟨-, hf_inv⟩ := hf
-  simp [hg, hf_inv, hk, -map_inv]
+/-- `IsHeckeFunction K f` implies Tau Ceti's `K.IsHeckeFunction f`. -/
+private lemma IsHeckeFunction.toTauCeti {K : Subgroup (GL n F)} (hf : IsHeckeFunction K f) :
+    K.IsHeckeFunction f :=
+  Subgroup.isHeckeFunction_iff.2 ⟨hf.1, fun g k hk ↦ (hf.2 g k hk).symm⟩
 
-/-- For a `GL n F`-invariant pairing `B` of representations `π`, `π'` and vectors `v`, `v'` fixed
-by `K = GL n O`, `B v (π' (invTransposeGL g) v') = B (π g v) v'`. -/
-private lemma pairing_invTransposeGL_right {σ : A →+* A}
-    {Z : Type*} [AddCommMonoid Z] [Module A Z] (B : W →ₛₗ[σ] W' →ₗ[A] Z) {v' : W'}
-    (hv : v ∈ levelSpace (A := A) π (intGL n O.toSubring))
-    (hB : ∀ (g : GL n F) (x : W) (y : W'), B (π g x) (π' g y) = B x y)
-    (hv' : v' ∈ levelSpace π' (intGL n O.toSubring)) (g : GL n F) :
-    B v (π' (invTransposeGL g) v') = B (π g v) v' := by
-  set K : Subgroup (GL n F) := intGL n O.toSubring
-  obtain ⟨k, hk, hg⟩ : ∃ k ∈ K, invTransposeGL g = invTransposeGL k * g⁻¹ * k := by
-    simpa using exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g⁻¹
-  have hk' : invTransposeGL k ∈ K := (invTransposeGL_mem_intGL k).2 hk
-  -- Move `invTransposeGL k` and `g⁻¹` to the left side of `B`; `k` fixes `v'` and
-  -- `(invTransposeGL k)⁻¹` fixes `v`.
-  have move (g : GL n F) (x : W) (y : W') : B x (π' g y) = B (π g⁻¹ x) y := by simp [← hB g⁻¹ x]
-  have fix_v : π (invTransposeGL k)⁻¹ v = v := by
-    simpa using mem_levelSpace.1 hv ⟨_, inv_mem hk'⟩
-  have fix_v' : π' k v' = v' := by simpa using mem_levelSpace.1 hv' ⟨k, hk⟩
-  simp only [hg, map_mul, mul_apply_eq_comp, fix_v', move, fix_v, inv_inv]
+/-- `heckeFun π K f v` agrees with Tau Ceti's `π.heckeOp K f v`. -/
+private lemma heckeFun_eq_heckeOp {K : Subgroup (GL n F)} (hf : HasFiniteCosets K f) :
+    heckeFun π K f v = π.heckeOp K f v := by
+  rw [heckeFun_eq_sum_toFinset hf, Representation.heckeOp_def]
+  exact (finsum_eq_sum_of_support_subset _ (s := hf.toFinset) fun q hq ↦
+    hf.mem_toFinset.2 fun h0 ↦ hq (by simp [h0])).symm
+
+/-- `invTransposeGL g⁻¹` lies in the double coset `K g K` for `K = GL n O`. -/
+private lemma exists_invTransposeGL_inv_mem_doubleCoset (g : GL n F) :
+    ∃ a ∈ intGL n O.toSubring, ∃ b ∈ intGL n O.toSubring, invTransposeGL g⁻¹ = a * g * b :=
+  let ⟨k, hk, h⟩ := exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) g
+  ⟨invTransposeGL k, (invTransposeGL_mem_intGL k).2 hk, k, hk, h⟩
 
 /-- The adjoint of `f` is `g ↦ σ (f g⁻¹)`. Let `O` be a valuation subring of a field `F` and
 `K = GL n O` in `GL n F`. Let `π`, `π'` be representations of `GL n F` over a commutative semiring
@@ -282,37 +272,11 @@ lemma IsHeckeFunction.heckeFun_adjoint (hf : IsHeckeFunction (intGL n O.toSubrin
     letI K : Subgroup (GL n F) := intGL n O.toSubring
     IsHeckeFunction K (fun g : GL n F ↦ σ (f g⁻¹)) ∧
       B (heckeFun π K f v) v' = B v (heckeFun π' K (fun g : GL n F ↦ σ (f g⁻¹)) v') := by
-  -- `invTransposeGL` permutes the cosets `g K` and sends `g` into `K g⁻¹ K`, so the
-  -- `invTransposeGL g` serve as representatives in the sum for the adjoint.
-  have hf_trans (g : GL n F) : f (invTransposeGL g)⁻¹ = f g := by
-    rw [← map_inv, hf.apply_invTransposeGL_inv]
-  obtain ⟨hf_fin, hf_inv⟩ := hf
-  set K : Subgroup (GL n F) := intGL n O.toSubring
-  obtain ⟨adjoint_finite, sum_eq⟩ : HasFiniteCosets K (fun g : GL n F ↦ σ (f g⁻¹)) ∧
-      heckeFun π' K (fun g : GL n F ↦ σ (f g⁻¹)) v' = ∑ q ∈ hf_fin.toFinset,
-        σ (f (invTransposeGL q.out)⁻¹) • π' (invTransposeGL q.out) v' :=
-    heckeFun_eq_sum_pullback (by simp [hf_inv]) hv' hf_fin.toFinset invTransposeGL
-      (fun g _ ↦ ⟨invTransposeGL.symm g, by simp⟩)
-      (fun a b ↦ by rw [← map_inv, ← map_mul, invTransposeGL_mem_intGL])
-      (by simp +contextual [hf_trans])
-  refine ⟨⟨adjoint_finite, fun g k hk ↦ by simp [hf_inv, hk]⟩, ?_⟩
-  simp [sum_eq, heckeFun_eq_sum_toFinset hf_fin, hf_trans, pairing_invTransposeGL_right B hv hB hv']
-
-/-- Let `K` be a subgroup of `GL n F`, let `f`, `f'` be left and right `K`-invariant and supported
-on finitely many cosets `g K`, and let `v` be fixed by `K` in the representation `π`. The operator
-of `f'` applied after the operator of `f` acts on `v` as the operator of the convolution
-`x ↦ ∑ f' q * f (q⁻¹ * x)`, here written as a sum over representatives `q` of all cosets. -/
-lemma IsHeckeFunction.heckeFun_heckeFun_eq_finsum {K : Subgroup (GL n F)} (hf : IsHeckeFunction K f)
-    (hf' : IsHeckeFunction K f') (hv : v ∈ levelSpace π K) :
-    heckeFun π K f' (heckeFun π K f v) =
-      heckeFun π K (fun x : GL n F ↦ ∑ᶠ q : GL n F ⧸ K, f' q.out * f (q.out⁻¹ * x)) v := by
-  obtain ⟨hf'_fin, -⟩ := hf'
-  obtain ⟨hf_fin, hf_inv⟩ := hf
-  have sum_eq (x : GL n F) : ∑ᶠ q : GL n F ⧸ K, f' q.out * f (q.out⁻¹ * x) =
-      ∑ q ∈ hf'_fin.toFinset, f' q.out * f (q.out⁻¹ * x) :=
-    finsum_eq_sum_of_support_subset _ fun q hq ↦ by simpa using left_ne_zero_of_mul hq
-  simp only [sum_eq]
-  exact heckeFun_heckeFun hf_fin (fun g k ↦ by simp [hf_inv]) hv hf'_fin
+  have hdual := hf.toTauCeti.dual σ invTransposeGL exists_invTransposeGL_inv_mem_doubleCoset
+  refine ⟨⟨hdual.finite_support, fun g k hk ↦ ⟨hdual.mul_right g hk, hdual.mul_left g hk⟩⟩, ?_⟩
+  rw [heckeFun_eq_heckeOp hf.1, heckeFun_eq_heckeOp hdual.finite_support]
+  exact hf.toTauCeti.heckeOp_adjoint invTransposeGL exists_invTransposeGL_inv_mem_doubleCoset B
+    (fun k hk ↦ by simpa using hv ⟨k, hk⟩) (fun k hk ↦ by simpa using hv' ⟨k, hk⟩) hB
 
 /-- Gelfand's trick. Let `O` be a valuation subring of a field `F`, `K = GL n O` in `GL n F`, and
 `π` a representation of `GL n F` over a commutative semiring `A` on `W`. For `f : GL n F → A`,
@@ -327,31 +291,9 @@ lemma IsHeckeFunction.heckeFun_comm (hf : IsHeckeFunction (intGL n O.toSubring) 
     (hv : v ∈ levelSpace (A := A) π (intGL n O.toSubring)) :
     letI T : (GL n F → A) → Module.End A W := heckeFun π (intGL n O.toSubring)
     T f (T f' v) = T f' (T f v) := by
-  set K : Subgroup (GL n F) := intGL n O.toSubring
-  -- Both composites are operators of convolutions; compare these at each `x`.
-  rw [hf'.heckeFun_heckeFun_eq_finsum hf hv, hf.heckeFun_heckeFun_eq_finsum hf' hv]
-  congr with x
-  obtain ⟨b, hb_mem, hb_eq⟩ : ∃ b ∈ K, invTransposeGL x⁻¹ = invTransposeGL b * x * b :=
-    exists_invTransposeGL_inv_eq (isValuationPair_valuationSubring O) x
-  have hb_mem' : invTransposeGL b ∈ K := (invTransposeGL_mem_intGL b).2 hb_mem
-  -- The bijection `e : q ↦ x * b * invTransposeGL q` of the coset space exchanges the two
-  -- convolutions term by term.
-  let e : GL n F ⧸ K ≃ GL n F ⧸ K :=
-    Quotient.congr (invTransposeGL.toEquiv.trans (.mulLeft (x * b))) fun g g' ↦ by
-      simp [leftRel_apply, K, ← invTransposeGL_mem_intGL (g⁻¹ * g'), mul_assoc]
-  have e_mk (g : GL n F) : e ↑g = ↑(x * b * invTransposeGL g) := rfl
-  refine .trans (finsum_congr fun q ↦ ?_) (finsum_comp_equiv e)
-  obtain ⟨k, hk⟩ : ∃ k : K, (e q).out = x * b * invTransposeGL q.out * k := by
-    simpa [← e_mk] using mk_out_eq_mul K (x * b * invTransposeGL q.out)
-  -- By invariance under the transpose the right sides are
-  -- `f' (invTransposeGL x⁻¹ * invTransposeGL q.out)` and `f (invTransposeGL q.out)⁻¹`.
-  have hf'_eq : f' (x * b * invTransposeGL q.out * k) = f' (q.out⁻¹ * x) := by
-    rw [← hf'.apply_invTransposeGL_inv (q.out⁻¹ * x), _root_.mul_inv_rev, map_mul, hb_eq]
-    simp [hf'.right, mul_assoc (invTransposeGL b), hb_mem']
-  have hf_eq : f ((x * b * invTransposeGL q.out * k)⁻¹ * x) = f q.out := by
-    rw [← hf.apply_invTransposeGL_inv q.out]
-    simp [mul_assoc, hf.right, hb_mem]
-  rw [hk, hf'_eq, hf_eq, mul_comm]
+  simp only [heckeFun_eq_heckeOp hf.1, heckeFun_eq_heckeOp hf'.1]
+  exact hf.toTauCeti.heckeOp_comm hf'.toTauCeti (fun k hk ↦ by simpa using hv ⟨k, hk⟩)
+    invTransposeGL exists_invTransposeGL_inv_mem_doubleCoset
 
 end New
 
