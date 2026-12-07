@@ -246,9 +246,9 @@ private lemma isLerayHirschBasis_of_isDomain_of_isCohomEquiv [InvertsPrime A ℓ
   have h_summand (i : I) (a : ZMod ℓ) :
       comp (TotalH.map (restrictAlong g) (e a)) (θ i).toTotalH =
         pullbackAlong α (a • pullbackAlong oneLocConst (θ i).toTotalH) := by
-    rw [← a.natCast_zmod_val]
-    simp only [← nsmul_one, map_nsmul, AddMonoidHom.smul_apply, h_one_apply, smul_assoc,
-      one_smul, pullbackAlong_pullbackAlong]
+    rw [← a.natCast_zmod_val, ← nsmul_one, map_nsmul, map_nsmul, map_nsmul,
+      AddMonoidHom.smul_apply, h_one_apply, smul_assoc, one_smul, map_nsmul,
+      pullbackAlong_pullbackAlong]
     -- the two sides now differ only in the instance of scalar multiplication by `ℕ`
     rfl
   -- Under these two bijections the Leray–Hirsch map is the linear combination of the pull-backs.
@@ -261,8 +261,9 @@ private lemma isLerayHirschBasis_of_isDomain_of_isCohomEquiv [InvertsPrime A ℓ
         pullbackAlong α (a • pullbackAlong oneLocConst (θ i).toTotalH) :=
     sum_congr fun i _ ↦ h_summand i (w i)
   -- `using!`: the restriction of `ℤ[h_k]` along `g` is `ℤ[h_k ∘ g]` by definition.
-  simpa [lerayHirsch, sum_mapRange_index, linearCombination, map_finsuppSum]
-    using! h_sum
+  simpa only [Functor.whiskeringLeft_obj_obj, lerayHirsch, mapRange.addEquiv_apply, coe_lsum,
+    AddMonoidHom.coe_toIntLinearMap, map_zero, implies_true, sum_mapRange_index, linearCombination,
+    LinearMap.coe_smulRight, LinearMap.id_coe, id_eq, map_finsuppSum] using! h_sum
 
 /-- A Leray–Hirsch basis over the special fibre. Here `A` is an absolutely integrally closed local
 domain in which `ℓ` is invertible (the instance `New.Variety.InvertsPrime A ℓ`), and `g` is a
