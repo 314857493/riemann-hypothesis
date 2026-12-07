@@ -119,6 +119,8 @@ def sectionMatrix (Z W : 𝔰.FrameMatrix) : Matrix 𝔰.BesselIndex 𝔰.Bessel
 
 lemma mem_openCell {Z : 𝔰.FrameMatrix} : Z ∈ 𝔰.openCell ↔ det Z ≠ 0 ∧ ‖invCorner Z‖ < 1 := Iff.rfl
 
+/-- For a shape `𝔰` and a frame matrix `Z : 𝔰.FrameMatrix`, the last diagonal entry of
+`(Zᴴ)⁻¹` is the conjugate of that of `Z⁻¹`. -/
 lemma invCorner_conjTranspose (Z : 𝔰.FrameMatrix) : invCorner Zᴴ = star (invCorner Z) := by
   simp [invCorner, ← conjTranspose_nonsing_inv]
 
@@ -155,6 +157,8 @@ lemma isOpen_openCell : IsOpen 𝔰.openCell := by
   rw [show 𝔰.openCell = gramDiscReal ⁻¹' Set.Ioi 0 from Set.ext fun _ ↦ mem_openCell_iff]
   exact isOpen_Ioi.preimage continuous_gramDiscReal
 
+/-- For a shape `𝔰` and a frame matrix `Z` in `Ω = 𝔰.openCell`, the number
+`ν(Z)² = 1 − |ξ(Z)|²` is strictly positive. -/
 lemma oneSubNormSqInvCorner_pos {Z : 𝔰.FrameMatrix} (hZ : Z ∈ 𝔰.openCell) :
     0 < oneSubNormSqInvCorner Z := by
   simpa [oneSubNormSqInvCorner] using (mem_openCell.1 hZ).2
