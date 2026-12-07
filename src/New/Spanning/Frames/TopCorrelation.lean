@@ -721,7 +721,10 @@ private lemma floorForm_top_eq_integral_unfoldedPairing {φ : T.G → ℂ}
   let ν : Measure (T.G × T.G) := F.groupMeasure.prod (F.partialGroupMeasure 0 𝔰.ϱ)
   let Φ : T.G × T.G × T.G → ℂ := fun z ↦ φ z.1⁻¹ * unfoldedPairing Z p q z.1 z.2
   let Ψ := topFloorIntegrand Z p q φ
-  obtain ⟨h_mp, h_ae⟩ := measurePreserving_unfoldedPairing_subst Z p q hφ_inv
+  obtain ⟨h_mp, h_ae⟩ :
+      MeasurePreserving unfoldedPairingSubstMap ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
+      (fun w ↦ Φ (unfoldedPairingSubstMap w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ :=
+    measurePreserving_unfoldedPairing_subst Z p q hφ_inv
   have hΨ_int : Integrable Ψ ((ηθ.prod ηθ).prod ν) :=
     (h_mp.integrable_comp_of_integrable h_int).congr h_ae
   -- The inner integral over `(k, τ)` and `(g, σ)` gives `F.formIntegrand`.
@@ -740,7 +743,7 @@ private lemma floorForm_top_eq_integral_unfoldedPairing {φ : T.G → ℂ}
       rw [floorForm, integral_prod_symm _ hΨ_int,
         integral_congr_ae (hΨ_int.prod_left_ae.mono h_inner)]
     _ = (F.headDensity 𝔰.ϱ p q).toReal * ∫ l, ∫ y, Φ (l, y) ∂M₂ ∂μ_top := by
-      rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← (show _ = μ_top.prod M₂ from h_mp.map_eq),
+      rw [← integral_congr_ae h_ae, ← integral_prod _ h_int, ← h_mp.map_eq,
         integral_map h_mp.measurable.aemeasurable (h_mp.map_eq.symm ▸ h_int.aestronglyMeasurable)]
 
 /-- Let `F` be a large lattice datum, and let the weight `φ x` be `P.ψ (ξ * θ)`, with `P.ψ` the
