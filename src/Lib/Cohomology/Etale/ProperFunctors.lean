@@ -3,6 +3,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 import Mathlib.CategoryTheory.Sites.LocalSite
 import TauCeti.Algebra.Homology.Ext.Basic
+import TauCeti.CategoryTheory.Subfunctor.MayerVietoris
 import TauCeti.AlgebraicGeometry.RationalPoint.Image
 public import Lib.Cohomology.Etale.EllAdicCohomology
 public import Lib.Cohomology.Etale.RelativeChains
@@ -134,8 +135,9 @@ lemma TestCohomology.mayer_vietoris_injective_of_sub_surjective (hUW : U ≤ W) 
   -- term by `biprodAddEquiv`; density lets `W` replace the union.
   have h_le : U.whisker testIncl ⊔ V.whisker testIncl ≤ W.whisker testIncl :=
     sup_le (fun A ↦ hUW (testIncl.obj A)) fun A ↦ hVW (testIncl.obj A)
-  obtain ⟨w, h_exact⟩ :=
-    mayer_vietoris_shortExact (U := U.whisker testIncl) (V := V.whisker testIncl)
+  have h_exact := (U.whisker testIncl).shortExact_mayerVietorisShortComplex (V.whisker testIncl)
+  change ShortComplex.ShortExact ⟨Limits.biprod.lift (freeAb.map _) (-freeAb.map _),
+    Limits.biprod.desc (freeAb.map _) (freeAb.map _), _⟩ at h_exact
   -- Surjectivity in the preceding degree makes the connecting map into degree `n` vanish.
   have h_inj : Injective ((contravariant h_exact (locConstCoeff Λ)).f n) := by
     refine h_exact.precomp_mk₀_g_injective (locConstCoeff Λ) fun m hm z ↦ ?_
@@ -155,8 +157,7 @@ lemma TestCohomology.mayer_vietoris_bijective (hUW : U ≤ W) (hVW : V ≤ W)
   have h_le : U.whisker testIncl ⊔ V.whisker testIncl ≤ W.whisker testIncl :=
     sup_le (fun A ↦ hUW (testIncl.obj A)) fun A ↦ hVW (testIncl.obj A)
   -- the short exact sequence `0 → ℤ[U ⊓ V] → ℤ[U] ⊞ ℤ[V] → ℤ[U ⊔ V] → 0` on test rings
-  obtain ⟨w, h_exact⟩ :=
-    mayer_vietoris_shortExact (U := U.whisker testIncl) (V := V.whisker testIncl)
+  have h_exact := (U.whisker testIncl).shortExact_mayerVietorisShortComplex (V.whisker testIncl)
   -- `U ⊓ V` is acyclic, so `U ⊔ V` has the cohomology of the middle term `ℤ[U] ⊞ ℤ[V]`
   have h_acyclic (m : ℕ)
       (x : H (freeAb.obj (U.whisker testIncl ⊓ V.whisker testIncl).toFunctor) (locConstCoeff Λ) m) :
