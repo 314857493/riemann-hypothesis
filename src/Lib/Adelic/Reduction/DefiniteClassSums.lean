@@ -250,6 +250,8 @@ lemma measureReal_eq_inv_stdLevelIndex (K : Subgroup (Gf E n)) [hK : IsLevel K] 
     measure_inter_eq_inv_relIndex isCompact_stdLevel hK.isOpen volume volume_stdLevel,
     ENNReal.toReal_inv, ENNReal.toReal_natCast]
 
+/-- Positivity of the finite real Haar volume of a level `K`, used in
+`TraceComparison.lean`, `DeepLevelVanishing.lean`, and `SpanningTheorem.lean`. -/
 lemma measureReal_pos_of_isLevel (K : Subgroup (Gf E n)) [hK : IsLevel K] :
     0 < volume.real (K : Set (Gf E n)) :=
   ENNReal.toReal_pos (hK.isOpen.measure_ne_zero _ ⟨1, K.one_mem⟩) hK.isCompact.measure_ne_top
