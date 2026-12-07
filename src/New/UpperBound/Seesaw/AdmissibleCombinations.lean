@@ -1032,36 +1032,39 @@ lemma New.Seesaw.isAdmissibleCombination_weil_vacElem {E n : Type} [Field E] [CM
     (h_size : p → ∀ σ : ℂ ≃+* ℂ, ‖σ c‖ ≤ 1) :
     IsAdmissibleCombination (fun y : n → 𝔸f E ↦ C • V.finHeisenbergOp y V.vacElem) A q d p 1
       (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) := by
-  -- Let `H` be the group of lattice vectors that `g` keeps in the lattice. Its index is
+  -- The group `stdLattice.keptBy g` of lattice vectors that `g` keeps in the lattice has index
   -- `‖finMultiplier g‖ ^ 2`, and `ω g vacElem` is a multiple of the sum of the translates of
-  -- `vacElem` by `g z`, over representatives `z` of the classes modulo `H`.
+  -- `vacElem` by `g z`, over representatives `z` of the classes modulo `stdLattice.keptBy g`.
   let M : Matrix n n (𝔸f E) := g
-  let L : AddSubgroup (n → 𝔸f E) := stdLattice E n
-  let H : AddSubgroup L := (L.comap M.mulVecLin).addSubgroupOf L
-  have h_index : ‖finMultiplier g‖ ^ 2 = H.index := norm_finMultiplier_sq g
-  have h_index_ne : H.index ≠ 0 := fun h_zero ↦ by
+  have h_index : ‖finMultiplier g‖ ^ 2 = (stdLattice.keptBy g).index := norm_finMultiplier_sq g
+  have h_index_ne : (stdLattice.keptBy g).index ≠ 0 := fun h_zero ↦ by
     simp only [h_zero, Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
       pow_eq_zero_iff, norm_eq_zero, finMultiplier_ne_zero] at h_index
-  let : Fintype (L ⧸ H) := fintypeOfIndexNeZero h_index_ne
+  let : Fintype (stdLattice E n ⧸ stdLattice.keptBy g) := fintypeOfIndexNeZero h_index_ne
   -- `ζ z` is the root of unity in the product of the translations by `g x` and `g z`.
-  let ζ (z : L ⧸ H) : ℂ :=
+  let ζ (z : stdLattice E n ⧸ stdLattice.keptBy g) : ℂ :=
     stdLattice.selfDualAddChar E (star stdLattice.traceOneAdele * star (M *ᵥ z.out) ⬝ᵥ M *ᵥ x)
   set a : ℂ := c / (‖finMultiplier g‖ : ℂ) ^ 2 with ha
   have h_sum : V.ω (1, g) (V.finHeisenbergOp x V.vacElem) =
-      ∑ z : L ⧸ H, a • ζ z • C • V.finHeisenbergOp (M *ᵥ (x + z.out)) V.vacElem := by
+      ∑ z : stdLattice E n ⧸ stdLattice.keptBy g,
+        a • ζ z • C • V.finHeisenbergOp (M *ᵥ (x + z.out)) V.vacElem := by
     rw [V.omega_finHeisenbergOp, V.omega_vacElem_sum, finsum_eq_sum_of_fintype, map_smul, map_sum,
       smul_sum]
     refine sum_congr rfl fun z _ ↦ ?_
     rw [V.finHeisenbergOp_finHeisenbergOp, mulVec_add, smul_comm (ζ z), smul_smul _ C,
       div_mul_eq_mul_div c, hcC]
   -- There are `‖finMultiplier g‖ ^ 2` terms, so the absolute sum of the coefficients is `‖σ c‖`.
-  have h_total (hp : p) (σ : ℂ ≃+* ℂ) : ∑ _z : L ⧸ H, ‖σ a‖ ≤ 1 := by
-    have h_card : ‖finMultiplier g‖ ^ 2 = Fintype.card (L ⧸ H) := by
-      rw [h_index, H.index_eq_card, Nat.card_eq_fintype_card]
+  have h_total (hp : p) (σ : ℂ ≃+* ℂ) :
+      ∑ _z : stdLattice E n ⧸ stdLattice.keptBy g, ‖σ a‖ ≤ 1 := by
+    have h_card :
+        ‖finMultiplier g‖ ^ 2 = Fintype.card (stdLattice E n ⧸ stdLattice.keptBy g) := by
+      rw [h_index, (stdLattice.keptBy g).index_eq_card, Nat.card_eq_fintype_card]
     simpa only [ha, ← ofReal_pow, h_card, ofReal_natCast, sum_norm_div_card] using h_size hp σ
   have h_comb : IsAdmissibleCombination
-      (fun z : L ⧸ H ↦ ζ z • C • V.finHeisenbergOp (M *ᵥ (x + z.out)) V.vacElem)
-      (univ : Finset (L ⧸ H)) q d p 1 (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) := by
+      (fun z : stdLattice E n ⧸ stdLattice.keptBy g ↦
+        ζ z • C • V.finHeisenbergOp (M *ᵥ (x + z.out)) V.vacElem)
+      (univ : Finset (stdLattice E n ⧸ stdLattice.keptBy g)) q d p 1
+      (V.ω (1, g) (V.finHeisenbergOp x V.vacElem)) := by
     simpa only [h_sum] using .of_sum (fun _ _ ↦ h_int) h_total
   exact h_comb.of_eq_isOfFinOrder_smul fun z _ ↦
     ⟨ζ z, isOfFinOrder_ψf _, M *ᵥ (x + z.out), h_mem _ z.out.property, rfl⟩
