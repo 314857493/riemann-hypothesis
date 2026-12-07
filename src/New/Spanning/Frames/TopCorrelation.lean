@@ -386,15 +386,14 @@ private lemma eventually_besselOrbitalIntegral_mul_eq_self :
       ∀ l ∈ T.floorGroup 𝔰.ϱ,
         besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ z.1 * (l * z.2)⁻¹) =
           besselOrbitalIntegral F.groupMeasure Z.besselVector (weylElem 𝔰.ϱ p * l⁻¹) := by
-  -- For heads of a gauge, the integrand of `besselOrbitalIntegral` vanishes off the compact set `C`
-  -- (`Gauge.hasMatrixSize_of_ne_zero`). For `z` near `(p, 1)` the argument changes, for all `y` in
-  -- `C`, by a right translation from `F.congruenceSubgroup`.
+  -- For heads of a gauge, the integrand of `besselOrbitalIntegral` vanishes off the compact set
+  -- `Γ.orbitalSupport` (`Gauge.hasMatrixSize_of_ne_zero`). For `z` near `(p, 1)` the argument
+  -- changes, for all `y` in `Γ.orbitalSupport`, by a right translation from `F.congruenceSubgroup`.
   obtain ⟨Γ, head_p, -⟩ := h.exists_gauge_isHead p p
-  let C : Set T.G := {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : GL 𝔰.BesselIndex A).val}
   have cong_open : IsOpen (F.congruenceSubgroup : Set T.G) := unitaryLevel_open_compact.1
-  have near_cong : ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), ∀ y ∈ C,
+  have near_cong : ∀ᶠ z : (ℕ → Aˣ) × T.G in nhds (p, 1), ∀ y ∈ Γ.orbitalSupport,
       y⁻¹ * weylElem 𝔰.ϱ p * z.2 * (weylElem 𝔰.ϱ z.1)⁻¹ * y ∈ F.congruenceSubgroup :=
-    Γ.isCompact_hasMatrixSize.eventually_forall_of_forall_eventually fun y _ ↦
+    Γ.isCompact_orbitalSupport.eventually_forall_of_forall_eventually fun y _ ↦
       -- At `(p, 1)` the product is `1`, which lies in the open group `F.congruenceSubgroup`.
       (cong_open.preimage (by fun_prop)).mem_nhds (by simp)
   filter_upwards [near_cong, continuousAt_fst head_p] with ⟨r, s⟩ h_cong head_r hs l hl
@@ -402,8 +401,9 @@ private lemma eventually_besselOrbitalIntegral_mul_eq_self :
       Z.besselVector ((weylElem 𝔰.ϱ r * (l * s)⁻¹)⁻¹ * y) =
         Z.besselVector ((weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y) := by
     by_contra h_ne
-    -- One of the two values is nonzero; with `Z.besselVector y ≠ 0` this puts `y` in `C`.
-    have hC : y ∈ C := by
+    -- One of the two values is nonzero; with `Z.besselVector y ≠ 0` this puts `y` in
+    -- `Γ.orbitalSupport`.
+    have hC : y ∈ Γ.orbitalSupport := by
       obtain h_r | h_p := Ne.ne_or_ne 0 h_ne
       · exact Γ.hasMatrixSize_of_ne_zero (isCut_besselVector Z) head_r (inv_mem (mul_mem hl hs)) hy
           h_r
@@ -445,23 +445,23 @@ vanishes for `l` in the floor group `T.floorGroup 𝔰.ϱ` outside some compact 
 lemma exists_isCompact_scaledOrbitalIntegral_support :
     ∃ C : Set T.G, IsCompact C ∧ ∀ l ∈ T.floorGroup 𝔰.ϱ,
       scaledOrbitalIntegral Z p l ≠ 0 → l ∈ C := by
-  -- If the integral at `l` is not zero, some `y` and `y' = l w⁻¹ y` lie in the compact set `S`,
-  -- where `w` is the Weyl element of `p`, and `l = y' y⁻¹ w`.
+  -- If the integral at `l` is not zero, some `y` and `y' = l w⁻¹ y` lie in the compact set
+  -- `Γ.orbitalSupport`, where `w` is the Weyl element of `p`, and `l = y' y⁻¹ w`.
   obtain ⟨Γ, hp⟩ : ∃ Γ : Gauge F, Γ.IsHead 𝔰.ϱ p :=
     (h.exists_gauge_isHead p p).imp fun Γ ⟨h_near, _⟩ ↦ h_near.self_of_nhds
   have h_cut : F.IsCut Z.besselVector := isCut_besselVector Z
-  let S : Set T.G := {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : GL 𝔰.BesselIndex A).val}
-  have hS : IsCompact S := Γ.isCompact_hasMatrixSize
-  refine ⟨(fun (y, y') ↦ y' * y⁻¹ * weylElem 𝔰.ϱ p) '' S ×ˢ S,
-    (hS.prod hS).image (by fun_prop), fun l hl h_ne ↦ ?_⟩
+  refine ⟨(fun (y, y') ↦ y' * y⁻¹ * weylElem 𝔰.ϱ p) '' Γ.orbitalSupport ×ˢ Γ.orbitalSupport,
+    (Γ.isCompact_orbitalSupport.prod Γ.isCompact_orbitalSupport).image (by fun_prop),
+    fun l hl h_ne ↦ ?_⟩
   obtain ⟨y, hy, hy'⟩ :=
     exists_ne_zero_of_besselOrbitalIntegral_ne_zero (right_ne_zero_of_smul h_ne)
-  have y_mem : y ∈ S := Γ.hasMatrixSize_of_ne_zero h_cut hp (inv_mem hl) hy hy'
+  have y_mem : y ∈ Γ.orbitalSupport := Γ.hasMatrixSize_of_ne_zero h_cut hp (inv_mem hl) hy hy'
   set y' : T.G := (weylElem 𝔰.ϱ p * l⁻¹)⁻¹ * y
   -- The two points change roles for the head `star p` and the link `l`.
   have h_back : (weylElem 𝔰.ϱ (star p) * l)⁻¹ * y' = y := by
     simp [y', mul_assoc, (weylElem_mul_left_comm hl).1]
-  have y'_mem : y' ∈ S := Γ.hasMatrixSize_of_ne_zero h_cut hp.star_head hl hy' (by rwa [h_back])
+  have y'_mem : y' ∈ Γ.orbitalSupport :=
+    Γ.hasMatrixSize_of_ne_zero h_cut hp.star_head hl hy' (by rwa [h_back])
   exact ⟨(y, y'), ⟨y_mem, y'_mem⟩, by simp [y']⟩
 
 /-- At a large lattice datum `F` and for `l` in the floor group G^(ϱ), the pairing of the scaled
@@ -492,8 +492,7 @@ integrals is nonzero at `(y₁, y₂)`, then the entries of `y₁` and `y₂` ha
 lemma hasMatrixSize_of_unfoldedPairing_ne_zero {Γ : Gauge F} (hp : Γ.IsHead 𝔰.ϱ p)
     (hq : Γ.IsHead 𝔰.ϱ q) {l y₁ y₂ : T.G} (hl : l ∈ T.floorGroup 𝔰.ϱ)
     (h_ne : unfoldedPairing Z p q l (y₁, y₂) ≠ 0) :
-    Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y₁ : GL 𝔰.BesselIndex A).val ∧
-      Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y₂ : GL 𝔰.BesselIndex A).val := by
+    y₁ ∈ Γ.orbitalSupport ∧ y₂ ∈ Γ.orbitalSupport := by
   -- Both inner products in the integrand are nonzero, hence so are all four vectors.
   have h_cut : F.IsCut Z.besselVector := isCut_besselVector Z
   refine ⟨Γ.hasMatrixSize_of_ne_zero h_cut hp (inv_mem hl) ?_ ?_,
@@ -542,23 +541,26 @@ lemma integrable_unfoldedPairing {i : ℕ} (hi : 𝔰.ϱ ≤ i) {l : T.G} (hl : 
       ∀ y : T.G × T.G, ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ≤ ‖B y‖ₑ * C :=
     (exists_lintegral_enorm_unfoldedPairing_le Z p q i).imp
       fun C ⟨hC, h_bd⟩ ↦ ⟨hC, fun (y₁, y₂) ↦ h_bd l y₁ y₂⟩
-  let S : Set T.G := {y : T.G | Γ.HasMatrixSize (60 * 𝔰.n ^ 2) (y : GL 𝔰.BesselIndex A).val}
-  have hS : IsCompact S := Γ.isCompact_hasMatrixSize
-  have h_supp : support (fun y : T.G × T.G ↦ ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i) ⊆ S ×ˢ S := by
+  have h_supp : support (fun y : T.G × T.G ↦ ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i) ⊆
+      Γ.orbitalSupport ×ˢ Γ.orbitalSupport := by
     rintro ⟨y₁, y₂⟩ hy
     obtain ⟨k, hk, h_ne⟩ : ∃ k ∈ T.floorGroup i, ‖Φ k (y₁, y₂)‖ₑ ≠ 0 :=
       exists_ne_zero_of_ae (ae_descConv_mem ae_floorMeasure_mem) hy
     exact hasMatrixSize_of_unfoldedPairing_ne_zero Z hp.self_of_nhds hq.self_of_nhds
       (mul_mem (floorGroup_anti hi hk) hl) (eNorm_ne_zero.1 h_ne)
-  have hB_int : IntegrableOn B (S ×ˢ S) M₂ := hB.continuousOn.integrableOn_compact (hS.prod hS)
+  have hB_int : IntegrableOn B (Γ.orbitalSupport ×ˢ Γ.orbitalSupport) M₂ :=
+    hB.continuousOn.integrableOn_compact
+      (Γ.isCompact_orbitalSupport.prod Γ.isCompact_orbitalSupport)
   refine ⟨hΦ.aestronglyMeasurable, ?_⟩
   calc ∫⁻ z, ‖uncurry Φ z‖ₑ ∂(F.quotientMeasureFrom i).prod M₂
     _ = ∫⁻ y, ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ∂M₂ :=
       lintegral_prod_symm _ hΦ.eNorm.aemeasurable
-    _ = ∫⁻ y in S ×ˢ S, ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ∂M₂ :=
+    _ = ∫⁻ y in Γ.orbitalSupport ×ˢ Γ.orbitalSupport,
+          ∫⁻ k, ‖Φ k y‖ₑ ∂F.quotientMeasureFrom i ∂M₂ :=
       (setLIntegral_eq_of_support_subset h_supp).symm
-    _ ≤ ∫⁻ y in S ×ˢ S, ‖B y‖ₑ * C ∂M₂ := lintegral_mono h_le
-    _ = (∫⁻ y in S ×ˢ S, ‖B y‖ₑ ∂M₂) * C := lintegral_mul_const' C _ hC.ne
+    _ ≤ ∫⁻ y in Γ.orbitalSupport ×ˢ Γ.orbitalSupport, ‖B y‖ₑ * C ∂M₂ := lintegral_mono h_le
+    _ = (∫⁻ y in Γ.orbitalSupport ×ˢ Γ.orbitalSupport, ‖B y‖ₑ ∂M₂) * C :=
+      lintegral_mul_const' C _ hC.ne
     _ < ∞ := ENNReal.mul_lt_top hB_int.hasFiniteIntegral hC
 
 /-- If `F` is a large lattice datum and `l` lies in `T.floorGroup 𝔰.ϱ`, the group fixing every basis
