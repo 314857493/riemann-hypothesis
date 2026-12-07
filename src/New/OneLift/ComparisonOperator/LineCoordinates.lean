@@ -539,17 +539,17 @@ private def splitDetColumns (j : D.LiftIndex) {h : ℕ} (h_le : h ≤ D.posRank 
     (finSumFinEquiv.trans (finCongr (Nat.add_sub_of_le h_le))).symm
   (firstCols.sumCongr (.refl _)).trans (.sumAssoc ..)
 
-/-- After clearing the variables in the positive columns past the first `h`, the trailing block
-consists of the remaining columns of `constantRows` stacked over `(0, z)`, with `φ` applied
-entrywise. -/
+/-- The trailing block selected by `colSplit` from the constant rows stacked over `(0, z)`,
+with `φ` applied entrywise. -/
 private def trailingDetColumns (j : D.LiftIndex) (i : D.RowChoice)
     (Y : Matrix D.FlatIndex D.FlatIndex D.E) (φ : ℂ →+* ℂ)
     (z : D.Φ × FirstFactorIndex j × AddedIndex j → ℂ) (τ : D.Φ) (l : DetIndex j τ) {h : ℕ}
-    (h_le : h ≤ D.posRank j) :
+    (colSplit : Fin (D.posRank j) ⊕ AddedIndex j ≃
+      Fin h ⊕ Fin (D.posRank j - h) ⊕ AddedIndex j) :
     Matrix (Fin (2 * D.m) ⊕ FirstFactorIndex j) (Fin (D.posRank j - h) ⊕ AddedIndex j) ℂ :=
   of fun a b ↦
     φ ((constantRows j i Y τ l).fromRows (fromCols 0 (of fun u c ↦ z (τ, u, c))) a
-      ((splitDetColumns j h_le).symm (.inr b)))
+      (colSplit.symm (.inr b)))
 
 /-- For a column `l` of height `h` at `τ`, evaluate the stacked determinant at `x` after
 specialising the added columns by `z` and applying `φ` to the coefficients. Clearing the variables
@@ -564,7 +564,7 @@ private lemma eval_map_inFirstCols_stackedDet (j : D.LiftIndex) (i : D.RowChoice
     (h_le : h ≤ D.posRank j) (h_rest : D.posRank j - h ≤ j)
     (x : (Σ _ : D.Φ, FirstFactorIndex j) × ℕ → ℂ) :
     let colSplit := splitDetColumns j h_le
-    let Z := trailingDetColumns j i Y φ z τ l h_le
+    let Z := trailingDetColumns j i Y φ z τ l colSplit
     eval x (MvPolynomial.map (φ.comp (eval z))
       (inFirstCols (stackedDet τ (constantRows j i Y τ l) (posEquiv j)))) =
     (((fromRows 0 (of fun u (c : Fin h) ↦ x (⟨τ, u⟩, c))).fromCols Z).submatrix id
@@ -628,7 +628,7 @@ lemma hasWeightNormSqLeIf_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
   have h_lt : h < card (FirstFactorIndex j) := by
     grind [card_sum, Fintype.card_fin, card_rowIndex, targetParameter_eq]
   let colSplit := splitDetColumns j h_le
-  let Z := trailingDetColumns j i Y φ z τ l h_le
+  let Z := trailingDetColumns j i Y φ z τ l colSplit
   have h_clear := eval_map_inFirstCols_stackedDet j i Y φ z τ l h_height h_le h_rest
   obtain ⟨ξ, h_eval, h_norm⟩ := exists_toPoly_eq_det_and_weylNormSq_le τ h_lt
     ((posEquiv j).trans colSplit) Z
@@ -636,8 +636,9 @@ lemma hasWeightNormSqLeIf_stackedDet (j : D.LiftIndex) (i : D.RowChoice)
   rintro ⟨hY_small, hz_small⟩
   have hZ : ∀ a b, ‖Z a b‖ ≤ D.M ^ 4 := by
     -- Each entry is `0`, `1`, an entry of `Y` or a value of `z`.
-    cases l <;> simp [Z, trailingDetColumns, splitDetColumns, apply_ite, hY_small, hz_small,
-      NeZero.one_le, one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply, ↓ ite_apply]
+    cases l <;> simp [Z, trailingDetColumns, colSplit, splitDetColumns, apply_ite, hY_small,
+      hz_small, NeZero.one_le, one_le_pow₀, ↓ constantRows, ↓ inclMatrix, Matrix.one_apply,
+      ↓ ite_apply]
   exact h_norm.trans (prod_sum_norm_sq_le_M_pow j h_rest hZ)
 
 /-- At the `j`-th lift, take the product of the determinants of the constant rows
