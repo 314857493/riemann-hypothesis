@@ -151,18 +151,13 @@ private lemma norm_trace_inv_one_add_smul_mul_sub_le (hP : IsStarProjection P)
   -- The resolvents `W = (1 + s X)⁻¹` and `V = (1 + s P X)⁻¹` are within `2 δ` of `1`.
   have hsX : ‖s • X‖ ≤ δ := norm_smul_le_of_le_one s hX hs_mem
   have hsPX : ‖s • (P * X)‖ ≤ δ := norm_smul_le_of_le_one s hPX hs_mem
-  have hW_mul : (1 + s • X) * (1 + s • X)⁻¹ = 1 :=
-    one_add_mul_inv_one_add (hsX.trans_lt (by linarith))
-  have hW_mul' : (1 + s • X)⁻¹ * (1 + s • X) = 1 :=
-    inv_one_add_mul_one_add (hsX.trans_lt (by linarith))
-  have hW : ‖(1 + s • X)⁻¹ - 1‖ ≤ 2 * δ :=
-    (norm_inv_one_add_sub_one_le (hsX.trans hδ)).trans (by linarith)
-  have hV_mul : (1 + s • (P * X)) * (1 + s • (P * X))⁻¹ = 1 :=
-    one_add_mul_inv_one_add (hsPX.trans_lt (by linarith))
-  have hV_mul' : (1 + s • (P * X))⁻¹ * (1 + s • (P * X)) = 1 :=
-    inv_one_add_mul_one_add (hsPX.trans_lt (by linarith))
-  have hV : ‖(1 + s • (P * X))⁻¹ - 1‖ ≤ 2 * δ :=
-    (norm_inv_one_add_sub_one_le (hsPX.trans hδ)).trans (by linarith)
+  have resolvent {A : Matrix n n ℂ} (hA : ‖A‖ ≤ δ) :
+      (1 + A) * (1 + A)⁻¹ = 1 ∧ (1 + A)⁻¹ * (1 + A) = 1 ∧ ‖(1 + A)⁻¹ - 1‖ ≤ 2 * δ := by
+    have hlt : ‖A‖ < 1 := hA.trans_lt (by linarith)
+    exact ⟨one_add_mul_inv_one_add hlt, inv_one_add_mul_one_add hlt,
+      (norm_inv_one_add_sub_one_le (hA.trans hδ)).trans (by linarith)⟩
+  obtain ⟨hW_mul, hW_mul', hW⟩ := resolvent hsX
+  obtain ⟨hV_mul, hV_mul', hV⟩ := resolvent hsPX
   -- Rewrite the integrand as four traces, each of a product with one factor of size `δ` and two
   -- of size `c`, then bound each trace.
   rw [trace_resolvent_sub_eq hP hQ h_comm hW_mul hW_mul' hV_mul hV_mul']
