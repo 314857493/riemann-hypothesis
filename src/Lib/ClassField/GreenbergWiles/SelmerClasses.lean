@@ -196,9 +196,11 @@ theorem card_localCocycles_eq {D : Subgroup Gal(Ω/K)} {L : Submodule R (D → M
 invariants. If `c · b · m ^ (#S + f) ≤ Y · ∏_{v ∈ S} l_v · b_v`, then
 `c · m ^ (f + 1) · ∏_{v ∈ S} h_v ≤ Y · h · ∏_{v ∈ S} l_v`. -/
 theorem mul_pow_le_of_le {ι : Type*} (S : Finset ι) {c b h m f Y : ℕ} {l bv hv : ι → ℕ}
-    (hb : b * h = m) (hbv : ∀ v ∈ S, bv v * hv v = m) (hm : 0 < m)
+    (hb : b * h = m) (hbv : ∀ v ∈ S, bv v * hv v = m)
     (h_le : c * b * m ^ (#S + f) ≤ Y * ∏ v ∈ S, l v * bv v) :
     c * m ^ (f + 1) * ∏ v ∈ S, hv v ≤ Y * h * ∏ v ∈ S, l v := by
+  rcases Nat.eq_zero_or_pos m with rfl | hm
+  · simp
   refine Nat.le_of_mul_le_mul_right ?_ (pow_pos hm #S)
   calc c * m ^ (f + 1) * (∏ v ∈ S, hv v) * m ^ #S
       = c * b * m ^ (#S + f) * (h * ∏ v ∈ S, hv v) := by
@@ -218,7 +220,7 @@ variable {S : Finset (FinPlace K)}
   (hA : ∀ v : FinPlace K, IsPlaceOver (A v) v)
   (L : ∀ v : FinPlace K, Submodule R (decompGroup Gal(Ω/K) (A v) → M))
   (hL : ∀ v ∈ S, (coboundaryMap (M.restrictTo (decompGroup Gal(Ω/K) (A v))).ρ).range ≤ L v)
-  (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m] [Finite M]
+  (hcM : ∀ {c : Gal(Ω/K)}, IsComplexConj c → M.ρ c = 1) {m : ℕ} [NeZero m]
 
 include hu hL hcM in
 /-- Convert a Selmer cocycle bound to a bound on classes by dividing out the global and local
@@ -234,7 +236,9 @@ private theorem card_mul_pow_le_of_cocycle_bound {P : Set (FinPlace K)} {Y : ℕ
     at h_cocycles
   exact mul_pow_le_of_le S (card_B1_mul_card_invariants M.continuous_orbit)
     (fun v _ ↦ card_B1_mul_card_invariants (M.restrictTo _).continuous_orbit)
-    Nat.card_pos h_cocycles
+    h_cocycles
+
+variable [Finite M]
 
 include hu hA hL hcM
 
