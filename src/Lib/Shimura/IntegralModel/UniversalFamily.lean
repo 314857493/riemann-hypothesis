@@ -303,6 +303,52 @@ lemma New.ThetaObject.TorusModel.pullSections_eq_smul_of_theta
     _ = (β • ω).val i (CommRingCat.of ℂ) (atGeneric v z) := by
         simp [H0_smul, atGeneric, ValuativeArc.genericPt_eq]
 
+/-- Pull-back of sections of `y.lineBundle` along multiplication `[c]`. -/
+private noncomputable abbrev nsmulPullSections :
+    y.lineBundle.H0 O →ₗ[O] (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O :=
+  pullSections (RingHom.id O) (by simp) rfl
+
+/-- If the pull-back of a section `w` along multiplication `[c]` equals `β • ω` with `β` a
+non-unit of `O`, then `w` vanishes modulo the maximal ideal on every translate of `expMap 0` by
+`expMap b`. -/
+private lemma New.ThetaObject.TorusModel.val_residue_translation_eq_zero_of_pullSections_eq_smul
+    (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O) (w : y.lineBundle.H0 O) {β : O}
+    (hβ : ¬IsUnit β) (h_eq : nsmulPullSections w = β • ω) (b : W) (i : D.dualTorsion) :
+    w.val i (CommRingCat.of (ResidueField O))
+      ((specMap (residue O) ≫ (a.uniformisation.expMap 0).left) ≫
+        (translation (a.uniformisation.expMap b)).left) = 0 := by
+  have hv (z : W) : c • v z = a.uniformisation.expMap z := by
+    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
+  -- the translate of `expMap 0 = 0` by `expMap b` is `[c]` of `v b`
+  have h_point : (a.uniformisation.expMap 0).left ≫ (translation (a.uniformisation.expMap b)).left =
+      (v b).left ≫ (c • 𝟙 y.groupScheme).left := by
+    simp [hv, ← Over.comp_left, comp_add, comp_nsmul]
+  -- `β` reduces to `0` in the residue field
+  have h_smul_zero :
+      (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left) = 0 := by
+    simp [H0_smul, (residue_eq_zero_iff β).mpr hβ]
+  rw [Category.assoc, h_point, ← Category.assoc, ← h_smul_zero, ← h_eq]
+  simp [nsmulPullSections]
+
+/-- If `w` has theta function `γ • f` with `γ ≠ 0` and `β ∈ O` maps to `γ⁻¹` in `ℂ`, then the
+pull-back of `β • w` along multiplication `[c]` equals `1 • ω`. -/
+private lemma New.ThetaObject.TorusModel.pullSections_smul_eq_one_smul_of_inv
+    (ω : (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O) {f : W → ℂ}
+    (hωf : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
+      ω.val i (CommRingCat.of ℂ) (atGeneric v z) = f z / a.θ z i)
+    (w : y.lineBundle.H0 O) {γ : ℂ} (hγ : γ ≠ 0) {β : O} (hβ : algebraMap O ℂ β = γ⁻¹)
+    (hw : ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 →
+      w.val i (CommRingCat.of ℂ) (atGeneric a.uniformisation.expMap z) = γ * f z / a.θ z i) :
+    nsmulPullSections (β • w) = (1 : O) • ω := by
+  have hw_one (i : D.dualTorsion) (z : W) (hz : a.θ z i ≠ 0) :
+      (β • w).val i (.of ℂ) (atGeneric a.uniformisation.expMap z) =
+        algebraMap O ℂ 1 * f z / a.θ z i :=
+    calc _ = algebraMap O ℂ β * (γ * f z / a.θ z i) := by
+          simp [← hw i z hz, H0_smul, atGeneric, ValuativeArc.genericPt_eq]
+      _ = algebraMap O ℂ 1 * f z / a.θ z i := by
+          rw [hβ, map_one, one_mul, ← mul_div_assoc, inv_mul_cancel_left₀ hγ]
+  exact a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (β • w) 1 hw_one
+
 /-- Let `O` be a valuation ring with fraction field `ℂ` (`ValuativeArc`), and `a` a model of `y`
 over `O` on a complex torus (uniformisation `expMap` with lattice `L`, line bundle
 `N = y.lineBundle`). Let `c ≠ 0`, `v z = expMap (z / c)`, and `Λ` the pull-back of sections along
@@ -322,10 +368,8 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
   -- `γ` or `γ⁻¹` is some `β` in `O`. If `γ = β`, then `Λ w = β • ω` by density, so `β` is no unit
   -- of `O`; if `γ⁻¹ = β`, then `Λ (β • w) = ω`. Either case is absurd.
   set Λ : y.lineBundle.H0 O →ₗ[O] (y.lineBundle.pull (c • 𝟙 y.groupScheme).left).H0 O :=
-    pullSections (RingHom.id O) (by simp) rfl
+    nsmulPullSections
   by_contra hω
-  have hv (z : W) : c • v z = a.uniformisation.expMap z := by
-    simp [hv_eq, ← cast_smul_eq_nsmul ℂ, hc0, ← map_nsmul]
   obtain ⟨f, hf, hωf⟩ : ∃ f ∈ Y.automorphyForm.thetaSpace (L := a.uniformisation.lattice) a.χ,
       ∀ (i : D.dualTorsion) (z : W), a.θ z i ≠ 0 → ω.val i (.of ℂ) (atGeneric v z) = f z / a.θ z
         i :=
@@ -357,28 +401,11 @@ lemma New.ThetaObject.TorusModel.mem_map_span_of_periodic
     have h_eq : Λ (w ()) = β • ω :=
       a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (w ()) β hw_β
     obtain ⟨b, -, _j, i, h_ne⟩ := h_orbit _ (specMap (residue O) ≫ (a.uniformisation.expMap 0).left)
-    refine h_ne ?_
-    -- the translate of the reduction of `expMap 0 = 0` by `expMap b` is `[c]` of that of `v b`
-    have h_point : (specMap (residue O) ≫ (a.uniformisation.expMap 0).left) ≫
-          (translation (a.uniformisation.expMap b)).left =
-        (specMap (residue O) ≫ (v b).left) ≫ (c • 𝟙 y.groupScheme).left := by
-      simp [hv, ← Over.comp_left, comp_add, comp_nsmul]
-    -- `β` reduces to `0` in the residue field
-    have h_smul_zero :
-        (β • ω).val i (CommRingCat.of (ResidueField O)) (specMap (residue O) ≫ (v b).left) = 0 := by
-      simp [H0_smul, (residue_eq_zero_iff β).mpr (h_nonunit (w ()) β h_eq)]
-    rw [h_point, ← h_smul_zero, ← h_eq]
-    simp [Λ]
+    exact h_ne (a.val_residue_translation_eq_zero_of_pullSections_eq_smul hc0 v hv_eq ω (w ())
+      (h_nonunit (w ()) β h_eq) h_eq b i)
   · -- `γ⁻¹ = β`: then `β • w` has theta function `1 • f`, so `1` would be no unit.
-    have hw_one (i : D.dualTorsion) (z : W) (hz : a.θ z i ≠ 0) :
-        (β • w () : y.lineBundle.H0 O).val i (.of ℂ) (atGeneric a.uniformisation.expMap z) =
-          algebraMap O ℂ 1 * f z / a.θ z i :=
-      calc _ = algebraMap O ℂ β * (γ * f z / a.θ z i) := by
-            simp [← hw () i z hz, H0_smul, atGeneric, ValuativeArc.genericPt_eq]
-        _ = algebraMap O ℂ 1 * f z / a.θ z i := by
-            rw [hβ, map_one, one_mul, ← mul_div_assoc, inv_mul_cancel_left₀ hγ]
     exact h_nonunit (β • w ()) 1
-      (a.pullSections_eq_smul_of_theta hc0 v hv_eq ω hωf (β • w ()) 1 hw_one) isUnit_one
+      (a.pullSections_smul_eq_one_smul_of_inv hc0 v hv_eq ω hωf (w ()) hγ hβ (hw ())) isUnit_one
 
 end
 

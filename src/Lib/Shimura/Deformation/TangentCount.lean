@@ -385,6 +385,45 @@ private lemma apply_eq_zero_of_apply_universal_eq_zero {B : Type} [CommRing B] [
     rw [← hψ, hf, h_zero, map_zero]
   simpa only [map_sub, LinearMap.sub_apply, hf (ofId k C), h_const, map_zero, sub_zero] using h_diff
 
+/-- Under `IsLocalParameter`, if `f₀ : placeTorsion x B →ₛₗ[x.baseHom] B` is natural at `u`, has
+vanishing dual-number component `(s (f₀ u)).snd = 0`, and has vanishing `τ ^ q ^ j`-coefficients for
+`j > 0` (`τ ^ q ^ j ≠ 0`), then in any factorisation `f₀ u = τ ^ i * g` with `τ ^ i ≠ 0` the
+cofactor `g` vanishes at the closed point (`(s g).fst = 0`). -/
+private lemma fst_eq_zero_of_eq_pow_mul_of_isLocalParameter (h_ker : RingHom.ker x.baseHom ≠ ⊥)
+    [IsAlgClosed k] {L : k →+ (specOver k (DualNumber k) ⟶ x.groupScheme)}
+    (hL_fst : ∀ m : k, specOver.map (fstHom k k k) ≫ L m = 0)
+    (hL_smul : ∀ (a : NumberField.RingOfIntegers E) (m : k),
+      a • L m = L (((algebraMap k k).comp x.baseHom) a * m))
+    {N : ℕ} {B : Type} [CommRing B] [Algebra k B] [IsLocalRing B] {u : placeTorsion x B}
+    {s : B →ₐ[k] TrivSqZeroExt k k} {τ : B} (hT : IsLocalParameter L N u s τ)
+    {γ : ℕ → Dual k B} (hγ : ∀ i : ℕ, τ ^ i ≠ 0 → ∀ b : B, γ i (τ ^ i * b) = (s b).fst)
+    (f₀ : placeTorsion x B →ₛₗ[x.baseHom] B)
+    (h_nat : ∀ ψ : B →ₐ[k] B, f₀ (placeTorsionMap ψ u) = ψ (f₀ u))
+    (h_snd : (s (f₀ u)).snd = 0)
+    (h_coeff_zero : ∀ j : ℕ, 0 < j →
+      τ ^ Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) ^ j ≠ 0 →
+      γ (Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom) ^ j) (f₀ u) = 0)
+    {i : ℕ} {g : B} (h_factor : f₀ u = τ ^ i * g) (hi : τ ^ i ≠ 0) :
+    (s g).fst = 0 := by
+  by_contra hg
+  -- On a lift `y` of `L a`, the `τ ^ i`-coefficient `φ y = γ i (f₀ y)` scales by `a ^ i`.
+  let φ : placeTorsion x B →ₛₗ[x.baseHom] k := γ i ∘ₛₗ f₀
+  have h_coeff (y : placeTorsion x B) (a : k) (hy : (placeTorsionMap s y).val = L a) :
+      φ y = a ^ i * (s g).fst :=
+    hT.coeff_lift_eq f₀ h_nat h_factor (hγ i hi) (hL_fst a) hy
+  -- `(s (f₀ u)).snd = 0` excludes a linear term.
+  have hi_ne : i ≠ 1 := by
+    rintro rfl
+    simp [h_factor, hT.fst_eq_zero, hT.snd_ne_zero, hg] at h_snd
+  -- Semilinearity of `φ` (with scalar `(s g).fst ≠ 0`) makes `a ↦ a ^ i` linear over the
+  -- residue field `𝓞 E ⧸ ker x.baseHom`, so `i` is a power of its cardinality.
+  obtain ⟨j, rfl⟩ :
+      i ∈ Submonoid.powers
+        (Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom)) :=
+    mem_powers_card_of_exists_lift_eq_pow_mul h_ker hL_smul hT.exists_lift φ hg h_coeff
+  have hj : 0 < j := j.pos_of_ne_zero fun hj_zero ↦ hi_ne (by simp [hj_zero])
+  exact hg (by rw [← hγ _ hi, ← h_factor, h_coeff_zero j hj hi])
+
 /-- Under `IsLocalParameter`, a semilinear map `f₀ : placeTorsion x B →ₛₗ[x.baseHom] B` natural at
 `u` whose value `f₀ u` has vanishing dual-number component `(s (f₀ u)).snd = 0` and vanishing
 `τ ^ q ^ j`-coefficients for `j > 0` (`τ ^ q ^ j ≠ 0`) satisfies `f₀ u = 0`. -/
@@ -405,25 +444,9 @@ private lemma apply_universal_eq_zero_of_isLocalParameter (h_ker : RingHom.ker x
     f₀ u = 0 := by
   -- The key step: `f₀ u` has no lowest term `τ ^ i * g` with `g` a unit.
   have h_lowest (i : ℕ) (g : B) (h_factor : f₀ u = τ ^ i * g) (hi : τ ^ i ≠ 0) :
-      (s g).fst = 0 := by
-    by_contra hg
-    -- On a lift `y` of `L a`, the `τ ^ i`-coefficient `φ y = γ i (f₀ y)` scales by `a ^ i`.
-    let φ : placeTorsion x B →ₛₗ[x.baseHom] k := γ i ∘ₛₗ f₀
-    have h_coeff (y : placeTorsion x B) (a : k) (hy : (placeTorsionMap s y).val = L a) :
-        φ y = a ^ i * (s g).fst :=
-      hT.coeff_lift_eq f₀ h_nat h_factor (hγ i hi) (hL_fst a) hy
-    -- `(s (f₀ u)).snd = 0` excludes a linear term.
-    have hi_ne : i ≠ 1 := by
-      rintro rfl
-      simp [h_factor, hT.fst_eq_zero, hT.snd_ne_zero, hg] at h_snd
-    -- Semilinearity of `φ` (with scalar `(s g).fst ≠ 0`) makes `a ↦ a ^ i` linear over the
-    -- residue field `𝓞 E ⧸ ker x.baseHom`, so `i` is a power of its cardinality.
-    obtain ⟨j, rfl⟩ :
-        i ∈ Submonoid.powers
-          (Nat.card (NumberField.RingOfIntegers E ⧸ RingHom.ker x.baseHom)) :=
-      mem_powers_card_of_exists_lift_eq_pow_mul h_ker hL_smul hT.exists_lift φ hg h_coeff
-    have hj : 0 < j := j.pos_of_ne_zero fun hj_zero ↦ hi_ne (by simp [hj_zero])
-    exact hg (by rw [← hγ _ hi, ← h_factor, h_coeff_zero j hj hi])
+      (s g).fst = 0 :=
+    fst_eq_zero_of_eq_pow_mul_of_isLocalParameter h_ker hL_fst hL_smul hT hγ f₀ h_nat h_snd
+      h_coeff_zero h_factor hi
   -- As `τ` is nilpotent and generates the maximal ideal, `f₀ u` vanishes.
   exact eq_zero_of_dvd_cofactor hT.pow_eq_zero fun i g hg hi ↦
     hT.dvd_of_fst_eq_zero g (h_lowest i g hg hi)

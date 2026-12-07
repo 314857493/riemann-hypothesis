@@ -357,6 +357,68 @@ lemma mem_termsOfLink_bigCell {σ : S.G E} {Λ : Submodule E (𝔰.MiddleIndex �
     exact mul_ne_zero (by simp [Finset.prod_eq_zero_iff]) hθ
   · rw [hΛ, link_weylElem_mul_eq_iff hσ hσ]
 
+/-- The big-cell term `u (w_p σ) u'⁻¹` associated to a `ϱ`-tuple `p` in `S.entrySet` completed by
+`t` and unipotent elements `u`, `u'` in `besselU`. -/
+private noncomputable abbrev bigCellTerm (σ : S.G E) (t : Eˣ)
+    (i : (Fin 𝔰.ϱ → S.entrySet) × (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) : S.G E :=
+  i.2.1.val * (weylElem 𝔰.ϱ (padTuple (fun a : Fin 𝔰.ϱ ↦ (i.1 a).val) t) * σ) * i.2.2.val⁻¹
+
+open Classical in
+/-- The cut amplitude `S.amplitude .cut c c'` restricted to the terms in
+`S.termsOfLink Λ ∩ S.termsOver c s c'`. -/
+private noncomputable abbrev linkOverAmplitude (c c' : S.Classes) (s : S.ResidueGL)
+    (Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)) :
+    S.G E → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord) :=
+  (S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c')
+
+/-- Every contributing term in `S.termsOfLink Λ ∩ S.termsOver c s c'` is a `bigCellTerm σ t`, so
+`linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t` has sum
+`S.amplitudeSum .cut (S.termsOfLink Λ) c s c'`. -/
+private lemma hasSum_amplitude_bigCell [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
+    {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
+    {σ : S.G E} {t : Eˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ) (ht : S.frameProducts σ 𝔰.top 𝔰.top = t)
+    (h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ))
+    (h_minors : ∀ γ ∈ S.termsOver c s c', ∀ l : Fin 𝔰.n,
+      leadingMinor (S.frameProducts γ) l.castSucc ≠ 0) :
+    HasSum (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t)
+      (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') := by
+  classical
+  -- Every contributing term is a value of `bigCellTerm σ t`: it lies in the big cell, and the link
+  -- fixes `σ`.
+  have hδ_onto (γ : S.G E) (hγ : γ ∈ S.termsOfLink Λ ∩ S.termsOver c s c')
+      (h_amp : S.amplitude .cut c c' γ ≠ 0) : γ ∈ range (bigCellTerm σ t) := by
+    obtain ⟨⟨-, hγ_link⟩, hγ_over⟩ := hγ
+    obtain ⟨u, hu, u', hu', p, τ, hτ, rfl⟩ := exists_big_cell_decomp (h_minors γ hγ_over)
+    obtain rfl : τ = σ := (link_weylElem_mul_eq_iff hτ hσ).1
+      ((link_inv_mul_mul_of_mem_besselU hu hu').symm.trans (hγ_link.trans h_link))
+    obtain ⟨hp, -⟩ := head_and_last_mem_entrySet (t := t) hσ ht hu hu' hγ_over h_amp
+    refine ⟨(fun a ↦ ⟨p a, hp a⟩, ⟨u, hu⟩⁻¹, ⟨u', hu'⟩⁻¹), ?_⟩
+    simp [bigCellTerm, ← weylElem_padTuple]
+  have h_zero (γ : S.G E) (hγ : γ ∉ range (bigCellTerm σ t)) :
+      linkOverAmplitude c c' s Λ γ = 0 :=
+    indicator_apply_eq_zero.2 fun h ↦ not_not.1 (mt (hδ_onto γ h) hγ)
+  rw [Injective.hasSum_iff (g := bigCellTerm σ t) (injective_bigCellTerm hσ t) h_zero]
+  exact hasSum_subtype_iff_indicator.1 (summable_amplitude _ c s c').hasSum
+
+/-- For each `ϱ`-tuple `p` in `S.entrySet`, summing `linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t`
+over the unipotent fibre `(u, u')` gives `S.cosetAmplitude` at
+`weylElem 𝔰.ϱ (padTuple p t) * σ`. -/
+private lemma tsum_amplitude_bigCell_eq_cosetAmplitude
+    {c c' : S.Classes} {s : S.ResidueGL} {Λ : Submodule E (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex → E)}
+    {σ : S.G E} {t : Eˣ} (hσ : σ ∈ floorGroup 𝔰.ϱ)
+    (hθ_norm : S.frameProducts σ 𝔰.top 𝔰.top * star (S.frameProducts σ 𝔰.top 𝔰.top) - S.N ^ 2 ≠ 0)
+    (h_link : Λ = link (weylElem 𝔰.ϱ 1 * σ)) (p : Fin 𝔰.ϱ → S.entrySet) :
+    ∑' q : (S.ratMiddle E).besselU × (S.ratMiddle E).besselU,
+      (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t) (p, q) =
+      S.cosetAmplitude .cut c s c'
+        (weylElem 𝔰.ϱ (padTuple (fun a : Fin 𝔰.ϱ ↦ (p a).val) t) * σ) := by
+  classical
+  refine tsum_congr fun ⟨u, u'⟩ ↦ ?_
+  have h_mem : bigCellTerm σ t (p, u, u') ∈ S.termsOfLink Λ :=
+    mem_termsOfLink_bigCell hσ hθ_norm h_link _ u.prop u'.prop
+  simp only [linkOverAmplitude, bigCellTerm, Function.comp_apply, indicator, mem_inter_iff, h_mem,
+    true_and]
+
 /-- A sum of amplitudes is a finite sum of orbit sums over 𝖴 × 𝖴, with 𝖴 = `besselU`. Let `S`
 satisfy the standing hypotheses `New.Filling.IsAdmissible`, and let the elements of the finite set
 𝒯 = `S.entrySet` be units off the set of places `T`. The terms over `(c, s, c')` are the rational
@@ -402,25 +464,9 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [
   have hθ_ne : θ ≠ 0 := fun h_zero ↦ by
     simpa [h_zero, (sq_nonneg _).not_gt] using hθ_gt Classical.ofNonempty
   let t : Eˣ := Units.mk0 θ hθ_ne
-  let δ (i : (Fin 𝔰.ϱ → S.entrySet) × (S.ratMiddle E).besselU × (S.ratMiddle E).besselU) : S.G E :=
-    i.2.1.val * (weylElem 𝔰.ϱ (padTuple (fun a ↦ (i.1 a).val) t) * σ) * i.2.2.val⁻¹
-  let a : S.G E → EuclideanSpace ℂ (S.BesselCoord × S.BesselCoord) :=
-    (S.termsOfLink Λ ∩ S.termsOver c s c').indicator (S.amplitude .cut c c')
-  -- Every contributing term is a value of δ: it lies in the big cell, and the link fixes σ.
-  have hδ_onto (γ : S.G E) (hγ : γ ∈ S.termsOfLink Λ ∩ S.termsOver c s c')
-      (h_amp : S.amplitude .cut c c' γ ≠ 0) : γ ∈ range δ := by
-    obtain ⟨⟨-, hγ_link⟩, hγ_over⟩ := hγ
-    obtain ⟨u, hu, u', hu', p, τ, hτ, rfl⟩ := exists_big_cell_decomp (h_minors γ hγ_over)
-    obtain rfl : τ = σ := (link_weylElem_mul_eq_iff hτ hσ).1
-      ((link_inv_mul_mul_of_mem_besselU hu hu').symm.trans (hγ_link.trans h_link))
-    obtain ⟨hp, -⟩ := head_and_last_mem_entrySet (t := t) hσ rfl hu hu' hγ_over h_amp
-    refine ⟨(fun a ↦ ⟨p a, hp a⟩, ⟨u, hu⟩⁻¹, ⟨u', hu'⟩⁻¹), ?_⟩
-    simp [δ, ← weylElem_padTuple]
-  have h_sum : HasSum (a ∘ δ) (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') := by
-    have h_zero (γ : S.G E) (hγ : γ ∉ range δ) : a γ = 0 :=
-      indicator_apply_eq_zero.2 fun h ↦ not_not.1 (mt (hδ_onto γ h) hγ)
-    rw [Injective.hasSum_iff (g := δ) (injective_bigCellTerm hσ t) h_zero]
-    exact hasSum_subtype_iff_indicator.1 (summable_amplitude _ c s c').hasSum
+  have h_sum : HasSum (linkOverAmplitude c c' s Λ ∘ bigCellTerm σ t)
+      (S.amplitudeSum .cut (S.termsOfLink Λ) c s c') :=
+    hasSum_amplitude_bigCell hσ rfl h_link h_minors
   obtain ⟨h_head₀, ht⟩ := head_and_last_mem_entrySet (t := t) hσ rfl hu₀ hu₀' hγ₀ h_amp₀
   have h_off : S.IsIntegralOff T (S.translateByClassReps c c' σ) :=
     (isIntegralOff_of_mem_termsOver hu₀ hu₀' hσ (fun a ↦ (h_entry_units _ (h_head₀ a)).2) hγ₀).2
@@ -429,13 +475,7 @@ lemma exists_amplitudeSum_eq_sum_cosetAmplitude [HasEnoughRootsOfUnity E 5040] [
     { mem_floorGroup := hσ, frameProducts_top_top := rfl,
       sq_lt_norm_sq := hθ_gt, reduction_eq := hk,
       link_eq := h_link, mem_entrySet := ht, isIntegralOff := h_off }, ?_⟩
-  have h_fiber (p : Fin 𝔰.ϱ → S.entrySet) : ∑' q, (a ∘ δ) (p, q) =
-      S.cosetAmplitude .cut c s c' (weylElem 𝔰.ϱ (padTuple (fun a ↦ (p a).val) t) * σ) := by
-    refine tsum_congr fun ⟨u, u'⟩ ↦ ?_
-    have h_mem : δ (p, u, u') ∈ S.termsOfLink Λ :=
-      mem_termsOfLink_bigCell hσ hθ_norm h_link _ u.prop u'.prop
-    simp only [a, δ, Function.comp_apply, indicator, mem_inter_iff, h_mem, true_and]
-  simp_rw [← h_fiber]
+  simp_rw [← tsum_amplitude_bigCell_eq_cosetAmplitude hσ hθ_norm h_link]
   exact (h_sum.prod_fiberwise fun p ↦ (h_sum.summable.prod_factor p).hasSum).unique
     (hasSum_fintype _)
 

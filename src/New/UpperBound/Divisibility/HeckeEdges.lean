@@ -153,6 +153,36 @@ lemma mem_parahoric_twoBlock_iff {W : Type} [CommRing W] [IsLocalRing W] {β : G
   rw [h_blocks, and_imp, IsLocalRing.residue_eq_zero_iff]
 
 /-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
+have `r` entries `p`. For `x` in `GL_k(W)`, every entry of `d⁻¹ x d` lies in `W` if and only if
+`x` is parahoric for the blocks of sizes `r` and `k - r`. -/
+private lemma conj_blockScaling_entries_mem_iff (q : n ≃ Fin k) (hp : l.valuation E p = exp (-1))
+    (x : GL (Fin k) (valuationRingAt l)) :
+    (∀ i j : n, ((blockScaling E q p r)⁻¹ * latticeGL q l x * blockScaling E q p r) i j ∈
+        (valuationRingAt l).toSubring) ↔
+      x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
+  set d : GL n E := blockScaling E q p r
+  -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
+  -- the diagonal blocks.
+  rw [mem_parahoric_twoBlock_iff]
+  refine q.forall₂_congr q fun {i j} ↦ ?_
+  have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
+      (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
+        if q j < r then exp (-1) else 1 := by
+    -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
+    simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
+      apply_ite (l.valuation E)]
+  change l.valuation E _ ≤ 1 ↔ _
+  rw [h_entry, Valuation.mem_maximalIdeal_iff]
+  have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
+  split_ifs with hi hj hj
+  · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
+  · -- the block that is divided by `p`
+    rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
+    simp [hi, not_lt.1 hj, ← exp_add]
+  · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
+  · simpa [hi] using h_int
+
+/-- Let `p` be a uniformizer at `l`, with valuation ring `W`, and let `d = diag(p, …, p, 1, …, 1)`
 have `r` entries `p`. For `β` in `GL_k(W)`, the conjugate `d⁻¹ β d` is integral at `l`, together
 with its inverse, exactly if `β` is parahoric for the blocks of sizes `r` and `k - r`, that is, if
 its entries at `(i, j)` with `i < r ≤ j` lie in the maximal ideal of `W`. -/
@@ -161,31 +191,10 @@ lemma conj_blockScaling_mem_localIntGL_iff (q : n ≃ Fin k) (hp : l.valuation E
     localGL l ((blockScaling E q p r)⁻¹ * latticeGL q l β * blockScaling E q p r) ∈ localIntGL n l ↔
       β ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
   set d : GL n E := blockScaling E q p r
-  have h_entries (x : GL (Fin k) (valuationRingAt l)) :
-      (∀ i j : n, (d⁻¹ * latticeGL q l x * d) i j ∈ (valuationRingAt l).toSubring) ↔
-        x ∈ parahoric (valuationRingAt l) (twoBlock k r) := by
-    -- Conjugation divides one off-diagonal block by `p`, multiplies the other by `p` and fixes
-    -- the diagonal blocks.
-    rw [mem_parahoric_twoBlock_iff]
-    refine q.forall₂_congr q fun {i j} ↦ ?_
-    have h_entry : l.valuation E ((d⁻¹ * latticeGL q l x * d) i j) =
-        (if q i < r then exp 1 else 1) * l.valuation E (x (q i) (q j)) *
-          if q j < r then exp (-1) else 1 := by
-      -- `-coe_units_inv`: the inverse stays that of a unit, so that `coe_blockScaling_inv` applies
-      simp [d, -coe_units_inv, coe_blockScaling, coe_blockScaling_inv, latticeGL_apply, hp,
-        apply_ite (l.valuation E)]
-    change l.valuation E _ ≤ 1 ↔ _
-    rw [h_entry, Valuation.mem_maximalIdeal_iff]
-    have h_int : l.valuation E (x (q i) (q j)) ≤ 1 := (x (q i) (q j)).property
-    split_ifs with hi hj hj
-    · simpa [mul_right_comm, ← exp_add, hj.not_ge] using h_int
-    · -- the block that is divided by `p`
-      rw [mul_one, ← le_inv_mul_iff₀ exp_pos, ← WithZero.exp_neg, ← lt_mul_exp_iff_le (by simp)]
-      simp [hi, not_lt.1 hj, ← exp_add]
-    · simpa [hi] using mul_le_one' h_int (exp_le_exp.2 (by norm_num : (-1 : ℤ) ≤ 0))
-    · simpa [hi] using h_int
   have h_inv : (d⁻¹ * latticeGL q l β * d)⁻¹ = d⁻¹ * latticeGL q l β⁻¹ * d := by simp [mul_assoc]
-  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv, h_entries, h_entries, inv_mem_iff, and_self]
+  rw [localGL_mem_localIntGL_iff, mem_intGL, h_inv,
+    conj_blockScaling_entries_mem_iff q hp, conj_blockScaling_entries_mem_iff q hp, inv_mem_iff,
+    and_self]
 
 /-- Let `p` be a uniformizer at `l` and let `d = diag(p, …, p, 1, …, 1)` have `r` entries `p`. If
 `gᵀ g'ᵀ⁻¹` is parahoric for the blocks of sizes `r` and `k - r`, then `d g⁻¹ g' d⁻¹` is integral
