@@ -174,6 +174,35 @@ lemma induceClassFn_mem_virtualChars {Z : Type*} [CommSemiring Z] [Algebra Z ℂ
 
 /-! ### Semidirect products: existence of roots, extension of characters -/
 
+/-- In the group algebra `k'[C]` of a finite commutative additive group `C` over a finite field
+extension `k'/k`, every basis element `single c 1` is the twisted norm of length `orderOf σ` of a
+unit under the coefficient action of `σ ∈ Gal(k'/k)`. -/
+private lemma exists_twistedNorm_eq_single {k k' C : Type*} [Field k] [Field k'] [Algebra k k']
+    [Finite k'] [AddCommGroup C] [Finite C] (σ : Gal(k'/k)) (c : C) :
+    ∃ z : k'[C]ˣ,
+      (↑((Units.map (mapAlgAut k C σ).toRingHom.toMonoidHom).twistedNorm (orderOf σ) z) : k'[C]) =
+        single c (1 : k') := by
+  let s : k'[C] →+* k'[C] := (mapAlgAut k C σ).toRingHom
+  have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
+    refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
+    -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
+    -- does not evaluate
+    ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]
+  -- `IsTameAtLevel.exists_prod_range_pow_apply_eq`: a σ-fixed unit of the finite ring `k'[C]` is
+  -- the norm of a unit
+  obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
+    (.inl (Module.finite_of_finite k'))
+    ((of k' C).toHomUnits (.ofAdd c)).isUnit (by simp [s]) (one_dvd _)
+  refine ⟨z, ?_⟩
+  let sU := Units.map s.toMonoidHom
+  have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
+    (fun _ ↦ rfl) (orderOf σ) z
+  calc
+    _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
+    _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
+      MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
+    _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+
 /-- Let `S` be an algebra over the finite field `k'`, let `σ ∈ Gal(k'/k)` act on `Sˣ` through a
 `σ`-semilinear ring endomorphism `τ`, and let `j` embed the finite group `G` onto the units fixed by
 `σ`. Then there is `r : G → Sˣ ⋊ Gal(k'/k)` such that (a) `r` is a root choice: each `r γ` lies over
@@ -206,26 +235,9 @@ theorem exists_isRootChoice {k k' S : Type*} [Field k] [Field k'] [Algebra k k']
       rw [hs_single]
       simp only [ev, lift_single, MonoidHom.coe_mk, OneHom.coe_mk, Algebra.smul_def,
         map_mul, hτ.eq, ← hβ, h_fix]
-  have h_tame : IsTameAtLevel s (orderOf σ) (algebraMap k' k'[C] 1) := by
-    refine (isTameAtLevel_gal σ).of_semiconj (algebraMap k' k'[C]) (by simp [s, Semiconj]) ?_
-    -- `mapAlgAut_apply` is left out: it turns `s` into `mapAlgEquiv k C σ`, whose power simp
-    -- does not evaluate
-    ext <;> simp [s, ← AlgEquiv.coe_pow, ← map_pow, -mapAlgAut_apply]
-  -- `IsTameAtLevel.exists_prod_range_pow_apply_eq`: a σ-fixed unit of the finite ring R is the norm
-  -- of a unit
-  obtain ⟨z, -, -, hz_norm⟩ := h_tame.exists_prod_range_pow_apply_eq
-    (.inl (Module.finite_of_finite k'))
-    ((of k' C).toHomUnits (.ofAdd 1)).isUnit (by simp [s]) (one_dvd _)
   -- The twisted norm of z is the generator of the cyclic group algebra.
   let sU := Units.map s.toMonoidHom
-  have h_norm : (↑(sU.twistedNorm (orderOf σ) z) : k'[C]) = single (1 : C) (1 : k') := by
-    have h := (Units.coeHom _).map_twistedNorm (τ := sU) (τ' := s.toMonoidHom)
-      (fun _ ↦ rfl) (orderOf σ) z
-    calc
-      _ = (s : k'[C] →* k'[C]).twistedNorm (orderOf σ) (z : k'[C]) := h
-      _ = ∏ i ∈ range (orderOf σ), (s ^ i) (z : k'[C]) :=
-        MonoidHom.twistedNorm_ringHom_eq_prod_pow s _ _
-      _ = _ := hz_norm.trans (by simp only [MonoidHom.coe_toHomUnits, of_apply, toAdd_ofAdd])
+  obtain ⟨z, h_norm⟩ := exists_twistedNorm_eq_single σ (1 : C)
   -- Evaluation commutes with the action, so it carries this norm to j γ.
   have h_root (γ : G) : (⟨z.map ↑(ev γ), σ⟩ : Sˣ ⋊[β] Gal(k'/k)) ^ orderOf σ = inl (j γ) := by
     let ψ := Units.map (ev γ).toMonoidHom
