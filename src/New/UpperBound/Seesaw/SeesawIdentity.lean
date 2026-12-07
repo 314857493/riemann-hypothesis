@@ -90,6 +90,26 @@ lemma lowerChain_eq_of_lowerChainUpTo_eq (hM : D.m = M) {ϑ : D.TameChar}
   subst hM
   exact (toAlgForm _ D.isHCParam_paramY).eq_symm_apply.1 h_lift
 
+/-- Relabelling `g : New.G D.E (D.signsY D.m)` along `D.lastIndexEquiv` expresses `F g` as the
+matrix coefficient of `ψ` at the block-embedded point `(g, 1)`, whenever `F` agrees with that
+coefficient on the image of `(D.lastGrading rfl).inclX`. -/
+private lemma apply_eq_algFormCoeff_blockEmb_of_lastGrading
+    (t : (WeylIndex (D.X D.m) D.columnCount → ℂ) →ₗ[ℂ] ℂ) {ψ : D.FormX D.m}
+    {F : New.G D.E (D.signsY D.m) → ℂ}
+    (hF : ∀ k : New.G D.E (1 : D.InitIndex D.m → ℤˣ), F ((D.lastGrading rfl).inclX k) =
+      algFormCoeff 1 t ψ (.blockEmb (e := .refl (D.InitIndex D.m ⊕ Unit)) Sum.elim_one_one.symm
+        (k, 1)))
+    (g : New.G D.E (D.signsY D.m)) :
+    F g = algFormCoeff 1 t ψ (New.G.blockEmb (s₂ := 1)
+      (e := D.lastIndexEquiv.sumCongr (.refl Unit)) (by simp [D.isStd_spaceY_last.signs_eq_one])
+      (g, 1)) := by
+  convert hF (.reindex D.lastIndexEquiv (by rw [D.isStd_spaceY_last.signs_eq_one]; rfl) g)
+  · -- `inclX` of the relabelled point is `g`: they have the same matrix in rational coordinates.
+    apply (D.spaceY _).isEmbedding_ratCoordMatrix.injective
+    -- '↓' rewrites `ratCoordMatrix` of `inclX` before its arguments are unfolded.
+    simp [← ext_iff, lastGrading, ↓ratCoordMatrix_inclX, ratCoordMatrix_eq, IsStd.point_eq_one]
+  · exact New.G.ext_adeleMatrix (by simp [← ext_iff, New.G.blockEmb])
+
 /-- Let `M = m`, the number of lifts. For every linear form `t` on the values of forms on `X_m`
 there is a constant `C` as follows. Let `x` be a form on `Y_m`, `ψ` one on `X_m` and `F` a function
 on `G_m = U(Y_m)`, whose signs at infinity are `D.signsY M`. The last grading `D.lastGrading hM`
@@ -129,13 +149,8 @@ lemma exists_integral_eq_mul_inner_restrictToFormY (hM : D.m = M)
   -- `F` at every point, after relabelling along `D.lastIndexEquiv`, and the Bessel subgroup is the
   -- whole group.
   have hF' (g : New.G D.E (D.signsY D.m)) : F g = algFormCoeff 1 t ψ (New.G.blockEmb (s₂ := 1)
-      (e := D.lastIndexEquiv.sumCongr (.refl Unit)) (by simp [hs]) (g, 1)) := by
-    convert hF (.reindex D.lastIndexEquiv (by rw [hs]; rfl) g)
-    · -- `inclX` of the relabelled point is `g`: they have the same matrix in rational coordinates.
-      apply (D.spaceY _).isEmbedding_ratCoordMatrix.injective
-      -- '↓' rewrites `ratCoordMatrix` of `inclX` before its arguments are unfolded.
-      simp [← ext_iff, lastGrading, ↓ratCoordMatrix_inclX, ratCoordMatrix_eq, IsStd.point_eq_one]
-    · exact New.G.ext_adeleMatrix (by simp [← ext_iff, New.G.blockEmb])
+      (e := D.lastIndexEquiv.sumCongr (.refl Unit)) (by simp [hs]) (g, 1)) :=
+    apply_eq_algFormCoeff_blockEmb_of_lastGrading t hF g
   have hΓ : (lastGrading rfl).ratBessel = (D.spaceY D.m).Γ :=
     inf_eq_left.2 fun g _ ↦ by simp [mem_besselGroup_iff, lastGrading]
   have h_left : ∫ g, F g * star (x.val g) ∂(D.spaceY D.m).quotMeasure = C * avg := by
