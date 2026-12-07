@@ -684,64 +684,37 @@ lemma IsSteep.exists_isStationary_conjTranspose_mul_mul_eq_one {B : ℝ} {l : HC
   -- The form takes the value `(-1) ^ M` at `v`, and `M` is even.
   exact ⟨v, i₀, hP, h_norm.trans hM.neg_one_pow, h_vec_le, h_isometry_le⟩
 
-/-- Given a stationary position `(v, i₀)` for `-l'` and `-l`, and a unitary matrix `w` in `U(ε ⊕ 1)`
-with columns `(i₀, v)` and `‖w‖ ^ 2 ≤ β`, the volume of `{g : U(ε) | ‖g - 1‖ ≤ 1}` is at most
-`β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2)` times the modulus of the integral over `U(ε)` of
-`l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹))`. -/
-private lemma IsStationary.volume_ball_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : ℝ}
-    {l : HCParam ε} {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {M L h : ℕ} {e : X ⊕ Fin M ≃ n}
-    {e' : X ⊕ Fin (M + 1) ≃ n ⊕ Unit} {v : Matrix (n ⊕ Unit) (Fin 1) ℂ}
-    {i₀ : Matrix (n ⊕ Unit) n ℂ} (hP : IsStationary (-l') (-l) e' e 0 v i₀)
-    (h_steep : IsSteep l B e) (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B)
-    (hl : l.HasLargeGap h) (hl' : l'.HasLargeGap h)
-    (hL : ∀ a : n, |l a| ≤ L) (hL' : ∀ a : n ⊕ Unit, |l' a| ≤ L) (hβ : 10 ^ 12 ≤ β)
-    (hn : card (n ⊕ Unit) + card n + L ≤ β)
-    (hh : 10 ^ 30 * ((card (n ⊕ Unit) + card n) ^ 2 * β.log) ^ 3 ≤ h)
-    (w : USign (Sum.elim ε (1 : Unit → ℤˣ)))
-    (hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)))
-    (hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β) :
-    volume.real {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ≤
-      β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
-        ‖∫ g : USign ε, l.dsCoeff g *
-          conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)))‖ := by
-  classical
-  have h_mem (i : n) : ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) :=
-    h_steep.lowestKType_neg_mem hl (by linarith) i
-  -- The first component of `j g = (w (g ⊕ 1) w⁻¹, g)` maps `U(ε)` onto the group of the position.
-  let j : USign ε →* USign (Sum.elim ε (1 : Unit → ℤˣ)) × USign ε :=
-    ((MulAut.conj w).toMonoidHom.comp (U.inl ε 1)).prod (MonoidHom.id (USign ε))
-  have h_proper : IsProperMap fun g : USign ε ↦ (j g).1 :=
-    (Homeomorph.smul (ConjAct.toConjAct w)).isProperMap.comp isProperMap_inl
-  have h_zero (x : X) : (-l).lowestKType (e (Sum.inl x)) = 0 := by simp [h_steep.weight_eq_zero]
-  have h_lowers (g : USign ε) :
-      LowersFlag 0 v (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) 0 :=
-    lowersFlag_conj_inl_sub_one hw g
-  have h_induces (g : USign ε) : InducesOn 0 v i₀
-      (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) (((j g).2 : Matrix n n ℂ) - 1) :=
-    inducesOn_conj_inl_sub_one hw g
-  let Large : Set (USign ε) := {g : USign ε |
-    ‖((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ≤ β + 1 ∧ ‖((j g).2 : Matrix n n ℂ)‖ ≤ β + 1}
-  have h_period : volume Large ≤ ENNReal.ofReal (β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
-      ‖∫ g : USign ε, (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g‖) :=
-    hP.period_lower_bound_of_surjective h_steep' hB h_steep.sign_inl h_zero
-      (fun i ↦ mod_cast (h_mem i).left) (fun i _ _ ↦ (h_mem i).right) hl'.neg hl.neg
-      (by simpa using hL') (by simpa using hL) hβ hn hh volume h_proper
-      (fun _ ↦ hP.exists_conj_inl_eq hw) h_lowers h_induces
-  -- The function `laplaceIntegrand` is the integrand of the pairing, and the ball `‖g - 1‖ ≤ 1`
-  -- lies in the set whose volume `h_period` bounds.
-  have h_integrand (g : USign ε) : (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g =
+/-- The homomorphism `g ↦ (w (g ⊕ 1) w⁻¹, g)` embedding `U(ε)` into `U(ε ⊕ 1) × U(ε)` along the
+conjugate of `U.inl ε 1` by `w`. -/
+private noncomputable abbrev conjInlHom (w : USign (Sum.elim ε (1 : Unit → ℤˣ))) :
+    USign ε →* USign (Sum.elim ε (1 : Unit → ℤˣ)) × USign ε :=
+  ((MulAut.conj w).toMonoidHom.comp (U.inl ε 1)).prod (MonoidHom.id (USign ε))
+
+/-- For `l` and `l'` with `HasLargeGap h`, the Laplace integrand of `(-l', -l)` along
+`conjInlHom w` is `l.dsCoeff g * conj (l'.dsCoeff (w (g ⊕ 1) w⁻¹))`. -/
+private lemma laplaceIntegrand_conjInlHom_eq (w : USign (Sum.elim ε (1 : Unit → ℤˣ)))
+    {l : HCParam ε} {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {h : ℕ}
+    (hl : l.HasLargeGap h) (hl' : l'.HasLargeGap h) (g : USign ε) :
+    (-l').laplaceIntegrand (-l) (conjInlHom w) (fun _ ↦ 0 - conj 0) g =
       l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1))) := by
-    rw [HCParam.laplaceIntegrand, dsCoeff_neg hl, dsCoeff_neg hl']
-    simp [j, mul_comm]
-  have h_ball : {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆ Large := fun g hg ↦
-    ⟨(norm_conj_inl_le w hg).trans (by linarith),
-      by
-        change ‖(g : Matrix n n ℂ)‖ ≤ β + 1
-        refine (norm_le_norm_add_norm_sub' _ 1).trans ?_
-        rw [norm_one]
-        exact add_le_add (by linarith) hg⟩
-  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
-  simpa only [h_integrand] using (measure_mono h_ball).trans h_period
+  rw [HCParam.laplaceIntegrand, dsCoeff_neg hl, dsCoeff_neg hl']
+  simp [conjInlHom, mul_comm]
+
+/-- If `1 ≤ β` and `‖w‖ ^ 2 ≤ β`, then the unit ball `{g | ‖g - 1‖ ≤ 1}` in `U(ε)` maps under
+`conjInlHom w` into the set where both components have operator norm at most `β + 1`. -/
+private lemma ball_subset_conjInlHom_norm_le [Nonempty n]
+    (w : USign (Sum.elim ε (1 : Unit → ℤˣ))) {β : ℝ} (hβ : 1 ≤ β)
+    (hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β) :
+    {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆
+      {g : USign ε |
+        ‖((conjInlHom w g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ≤ β + 1 ∧
+        ‖((conjInlHom w g).2 : Matrix n n ℂ)‖ ≤ β + 1} := fun g hg ↦
+  ⟨(norm_conj_inl_le w hg).trans (by linarith),
+    by
+      change ‖(g : Matrix n n ℂ)‖ ≤ β + 1
+      refine (norm_le_norm_add_norm_sub' _ 1).trans ?_
+      rw [norm_one]
+      exact add_le_add hβ hg⟩
 
 /-- **Restriction.** Let the parameter `l = 2 λ` of `U(ε)` be steep for `(X, M, B)` with `M` even
 and `B ≥ 1`, and let `l' = 2 λ'` be a parameter of `U(ε ⊕ 1)` with `-l'` steep for `(X, M + 1, B)`.
@@ -774,19 +747,48 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
             conj (l'.dsCoeff (y⁻¹ * U.inl ε 1 g * y : USign (Sum.elim ε 1)))‖ := by
   -- Take a stationary position `(v, i₀)` of `U(ε)` in `U(ε ⊕ 1)` for the parameters `-l'`, `-l`,
   -- put `w = (i₀, v)` and `y = w⁻¹`, and bound the period over its group `w U(ε) w⁻¹` from below.
+  classical
+  have h_mem (i : n) : ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) :=
+    h_steep.lowestKType_neg_mem hl (by linarith) i
   obtain ⟨v, i₀, hP, h_norm, h_vec_le, h_isometry_le⟩ :=
     h_steep.exists_isStationary_conjTranspose_mul_mul_eq_one hM h_steep' hB hl
   let w : USign (Sum.elim ε (1 : Unit → ℤˣ)) :=
     U.of IsHermitianInvolution.isUnit (fromCols i₀ (replicateCol Unit (v.col 0)))
       (hP.gram_fromCols h_norm)
+  have hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)) :=
+    rfl
   have hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β :=
     calc _ ≤ card (n ⊕ Unit) ^ 4 * ((6 * B) ^ (M + 1)) ^ 2 :=
           sq_norm_fromCols_le h_vec_le h_isometry_le
       _ ≤ β := le_of_eq_of_le (by ring) h_size
-  refine ⟨w⁻¹, by rwa [U.norm_inv], ?_⟩
-  simpa only [inv_inv] using
-    hP.volume_ball_le_mul_norm_integral_dsCoeff h_steep h_steep' hB hl hl' hL hL' hβ hn hh w rfl
-      hw_norm
+  -- The first component of `j g = (w (g ⊕ 1) w⁻¹, g)` maps `U(ε)` onto the group of the position.
+  let j := conjInlHom w
+  have h_proper : IsProperMap fun g : USign ε ↦ (j g).1 :=
+    (Homeomorph.smul (ConjAct.toConjAct w)).isProperMap.comp isProperMap_inl
+  have h_zero (x : X) : (-l).lowestKType (e (Sum.inl x)) = 0 := by simp [h_steep.weight_eq_zero]
+  have h_lowers (g : USign ε) :
+      LowersFlag 0 v (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) 0 :=
+    lowersFlag_conj_inl_sub_one hw g
+  have h_induces (g : USign ε) : InducesOn 0 v i₀
+      (((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) - 1) (((j g).2 : Matrix n n ℂ) - 1) :=
+    inducesOn_conj_inl_sub_one hw g
+  let Large : Set (USign ε) := {g : USign ε |
+    ‖((j g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ≤ β + 1 ∧ ‖((j g).2 : Matrix n n ℂ)‖ ≤ β + 1}
+  have h_period : volume Large ≤ ENNReal.ofReal (β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
+      ‖∫ g : USign ε, (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g‖) :=
+    hP.period_lower_bound_of_surjective h_steep' hB h_steep.sign_inl h_zero
+      (fun i ↦ mod_cast (h_mem i).left) (fun i _ _ ↦ (h_mem i).right) hl'.neg hl.neg
+      (by simpa using hL') (by simpa using hL) hβ hn hh volume h_proper
+      (fun _ ↦ hP.exists_conj_inl_eq hw) h_lowers h_induces
+  -- The function `laplaceIntegrand` is the integrand of the pairing, and the ball `‖g - 1‖ ≤ 1`
+  -- lies in the set whose volume `h_period` bounds.
+  have h_integrand (g : USign ε) : (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g =
+      l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1))) :=
+    laplaceIntegrand_conjInlHom_eq w hl hl' g
+  have h_ball : {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆ Large :=
+    ball_subset_conjInlHom_norm_le w (by linarith) hw_norm
+  refine ⟨w⁻¹, by rwa [U.norm_inv], ENNReal.toReal_le_of_le_ofReal (by positivity) ?_⟩
+  simpa only [h_integrand, inv_inv] using (measure_mono h_ball).trans h_period
 
 end New.DiscreteSeries
 
