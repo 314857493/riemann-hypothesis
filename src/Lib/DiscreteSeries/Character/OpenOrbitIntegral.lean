@@ -516,9 +516,10 @@ lemma kTypeNormSq_mul_kTypeChar_eq_integral (hg : l.HasGap h) (x : n → Circle)
         weightMinors (-l.compactForm.lowestKType) ((k : Matrix n n ℂ)ᴴ * signMatrix ε * k) /
           weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * (signMatrix ε * diagTorus ε x) * k)
         ∂haarK 1 := by
-  -- Write the minors in `kTypeChar` as Flensted-Jensen integrals `∫ Φ (y, k) dk / N`, then shear
-  -- `(y, k) = (v * u, u⁻¹)` and evaluate the inner integral by Schur orthogonality.
-  have Φ_int : Integrable (flenstedJensenIntegrand l x) ((haarK 1).prod (haarK 1)) :=
+  -- Write the minors in `kTypeChar` as Flensted-Jensen integrals
+  -- `∫ flenstedJensenIntegrand l x (y, k) dk / N`, then shear `(y, k) = (v * u, u⁻¹)` and evaluate
+  -- the inner integral by Schur orthogonality.
+  have h_int : Integrable (flenstedJensenIntegrand l x) ((haarK 1).prod (haarK 1)) :=
     integrable_of_compactSpace <| by
       unfold flenstedJensenIntegrand
       fun_prop (disch := simp (disch := simp [*, GeneralLinearGroup.det_ne_zero])
@@ -527,9 +528,9 @@ lemma kTypeNormSq_mul_kTypeChar_eq_integral (hg : l.HasGap h) (x : n → Circle)
   have swap :
       ∫ y, ∫ k, flenstedJensenIntegrand l x (y, k) ∂haarK 1 ∂haarK 1 =
         ∫ v, ∫ u, flenstedJensenIntegrand l x (v * u, u⁻¹) ∂haarK 1 ∂haarK 1 :=
-    (integral_integral (f := fun y k ↦ flenstedJensenIntegrand l x (y, k)) Φ_int).trans
+    (integral_integral (f := fun y k ↦ flenstedJensenIntegrand l x (y, k)) h_int).trans
       (((measurePreserving_mul_prod_inv (haarK 1) (haarK 1)).comp
-        Measure.measurePreserving_swap).fubini Φ_int).2.symm
+        Measure.measurePreserving_swap).fubini h_int).2.symm
   simp only [HCParam.kTypeChar, ContinuousMap.coe_mk,
     weightMinors_conj_diagTorusK_eq_integral_div hg x hA, integral_div, swap,
     integral_flenstedJensenIntegrand_shear hg x]
