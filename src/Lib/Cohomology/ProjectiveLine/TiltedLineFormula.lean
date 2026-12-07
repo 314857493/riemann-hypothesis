@@ -261,9 +261,8 @@ private lemma isLerayHirschBasis_of_isDomain_of_isCohomEquiv [InvertsPrime A ℓ
         pullbackAlong α (a • pullbackAlong oneLocConst (θ i).toTotalH) :=
     sum_congr fun i _ ↦ h_summand i (w i)
   -- `using!`: the restriction of `ℤ[h_k]` along `g` is `ℤ[h_k ∘ g]` by definition.
-  simpa only [Functor.whiskeringLeft_obj_obj, lerayHirsch, mapRange.addEquiv_apply, coe_lsum,
-    AddMonoidHom.coe_toIntLinearMap, map_zero, implies_true, sum_mapRange_index, linearCombination,
-    LinearMap.coe_smulRight, LinearMap.id_coe, id_eq, map_finsuppSum] using! h_sum
+  simpa [lerayHirsch, sum_mapRange_index, linearCombination, map_finsuppSum]
+    using! h_sum
 
 /-- A Leray–Hirsch basis over the special fibre. Here `A` is an absolutely integrally closed local
 domain in which `ℓ` is invertible (the instance `New.Variety.InvertsPrime A ℓ`), and `g` is a
