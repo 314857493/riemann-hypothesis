@@ -376,6 +376,8 @@ lemma ordRat_eq_one :
 
 end IsUniformizer
 
+/-- Obtains a uniformizer of `k` for `A` from `L.isDiscreteValuationRing` (an irreducible
+element of `A ∩ k`), used to normalize `ordRat` and compare local extensions. -/
 lemma IsLocalGalois.exists_isUniformizer (L : IsLocalGalois Γ k A) :
     ∃ π : kˣ, IsUniformizer A π.val := by
   have h_dvr : IsDiscreteValuationRing (valRingBelow k A) := L.isDiscreteValuationRing
