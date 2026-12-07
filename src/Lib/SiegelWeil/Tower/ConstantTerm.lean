@@ -306,6 +306,8 @@ lemma radicalElement_mem_radicalSubgroup (c : Matrix r Unit (𝔸 E)) (b : Matri
     X.radicalElement c b ∈ radicalSubgroup X :=
   (mem_radicalSubgroup_iff X _).2 ⟨c, b, rfl⟩
 
+/-- Closedness of `radicalSubgroup X` in `G E t'`, needed to equip the radical with its
+Haar measure and quotient structure. -/
 lemma isClosed_radicalSubgroup : IsClosed (radicalSubgroup X : Set (G E t')) :=
   (isClosedEmbedding_radicalPoint X).isClosed_range
 
