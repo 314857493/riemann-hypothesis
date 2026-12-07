@@ -591,11 +591,15 @@ lemma isCohomEquiv_gluing_generic (c : PadicTest) :
   -- `by exact` delays elaborating `θ` until the expected type is known.
   exact ((coeffCompBijective_id_iff_restrict (by exact θ)).1 h_lift).eqv
 
+/-- Base change of `O^♭`-algebras along the tilt of a `p`-adic test `c`. -/
+private abbrev tiltTensorLeft (c : PadicTest) : CommAlg OFlat ⥤ CommAlg OFlat :=
+  tensorLeft (tilt c)
+
 /-- The natural map splitting a map out of `(c j)^♭ ⊗ B b` into its two restrictions to `(c j)^♭`
 (via the full faithfulness of `tilt`) and to `B b`. -/
 private noncomputable def sigmaTiltPointsHom {ι : Type 1} (c : ι → PadicTest)
     (B : ULift.{1} Bool → CommAlg OFlat) :
-    (sigma fun j ↦ tiltPointsSum B (tensorLeft (tilt (c j)))) ⟶
+    (sigma fun j ↦ tiltPointsSum B (tiltTensorLeft (c j))) ⟶
       (sigma fun j ↦ reprBy (c j)) ⊗ tiltPointsSum B where
   app _ := ↾fun ⟨j, b, t⟩ ↦
     (⟨j, ⟨tilt.preimage (tensorInl ≫ t.down)⟩⟩, ⟨b, ⟨tensorInr ≫ t.down⟩⟩)
@@ -614,7 +618,7 @@ private lemma bijective_sigmaTiltPointsHom {ι : Type 1} (c : ι → PadicTest)
     Bijective ((sigmaTiltPointsHom c B).app d) := by
   -- The inverse sends a pair of maps to the induced map on the tensor product.
   let uInv : ((sigma fun j ↦ reprBy (c j)) ⊗ tiltPointsSum B).obj d →
-      (sigma fun j ↦ tiltPointsSum B (tensorLeft (tilt (c j)))).obj d :=
+      (sigma fun j ↦ tiltPointsSum B (tiltTensorLeft (c j))).obj d :=
     fun (⟨j, ⟨f⟩⟩, ⟨b, ⟨t⟩⟩) ↦ ⟨j, b, ⟨ofHom (productMap (tilt.map f).hom t.hom)⟩⟩
   refine bijective_iff_has_inverse.mpr ⟨uInv, fun ⟨j, b, ⟨t⟩⟩ ↦ ?_, fun ⟨⟨j, ⟨f⟩⟩, b, ⟨t⟩⟩ ↦ ?_⟩
   · -- An algebra map out of `(c j)^♭ ⊗ B b` is determined by its two restrictions.
@@ -638,21 +642,21 @@ private lemma bijective_sigmaTiltPointsHom {ι : Type 1} (c : ι → PadicTest)
 `ℤ[⊔ h_{c j}] ⊗ ℤ[⊔ Hom(B b, –^♭)]`. -/
 private noncomputable abbrev sigmaTiltPointsAbHom {ι : Type 1} (c : ι → PadicTest)
     (B : ULift.{1} Bool → CommAlg OFlat) :
-    freeAb (sigma fun j ↦ tiltPointsSum B (tensorLeft (tilt (c j)))) ⟶
+    freeAb (sigma fun j ↦ tiltPointsSum B (tiltTensorLeft (c j))) ⟶
       abTensor (freeAb (sigma fun j ↦ reprBy (c j))) (freeAb (tiltPointsSum B)) :=
   freeAb.map (sigmaTiltPointsHom c B) ≫ freeAb.prod _ _
 
-/-- On each summand `j`, `sigmaTiltPointsAbHom c` intertwines `gluing (tensorLeft (tilt (c j)))`
+/-- On each summand `j`, `sigmaTiltPointsAbHom c` intertwines `gluing (tiltTensorLeft (c j))`
 with `ℤ[⊔ h_{c k}] ⊗ gluing`, since `discToTorus` and `evalZero` leave the restriction to `(c j)^♭`
 unchanged. -/
 private lemma gluing_comp_sigmaTiltPointsAbHom {ι : Type 1} (c : ι → PadicTest) (j : ι) :
-    gluing (tensorLeft (tilt (c j))) ≫
-        freeAb.map (sigma.ι (fun k ↦ twoDiscs (tensorLeft (tilt (c k)))) j) ≫
+    gluing (tiltTensorLeft (c j)) ≫
+        freeAb.map (sigma.ι (fun k ↦ twoDiscs (tiltTensorLeft (c k))) j) ≫
         sigmaTiltPointsAbHom c (fun _ ↦ monoidAlg ℚ≥0) =
-      freeAb.map (sigma.ι (fun k ↦ tiltPointsSum pointOrTorus (tensorLeft (tilt (c k)))) j) ≫
+      freeAb.map (sigma.ι (fun k ↦ tiltPointsSum pointOrTorus (tiltTensorLeft (c k))) j) ≫
         sigmaTiltPointsAbHom c pointOrTorus ≫
         (abTensor (freeAb (sigma fun k ↦ reprBy (c k)))).map gluing := by
-  let ψ (k : ι) : CommAlg OFlat ⥤ CommAlg OFlat := tensorLeft (tilt (c k))
+  let ψ (k : ι) : CommAlg OFlat ⥤ CommAlg OFlat := tiltTensorLeft (c k)
   let summandMap (B : ULift.{1} Bool → CommAlg OFlat) :=
     freeAb.map (sigma.ι (fun k ↦ tiltPointsSum B (ψ k)) j) ≫ sigmaTiltPointsAbHom c B
   -- On any generator, restrict the algebra map to the two tensor factors.
@@ -716,7 +720,7 @@ lemma subsingleton_H_cokernel_gluing {F : AbFunctor PadicTest}
   have h_devissage := (Comparison.id F).devissage (abTensor.flip _) (abTensor.flip.map gluing)
   refine Comparison.IsBijective.eqv (h_devissage.allBijective_of_allBijective_sigma_reprBy
     (fun ι c n ↦ ?_) S)
-  let ψ (j : ι) : CommAlg OFlat ⥤ CommAlg OFlat := tensorLeft (tilt (c j))
+  let ψ (j : ι) : CommAlg OFlat ⥤ CommAlg OFlat := tiltTensorLeft (c j)
   -- So the cohomology of `ℤ[⊔ h_{c j}] ⊗ ℤ[⊔ Hom(B b, –^♭)]` is the product over `j` of that of
   -- the `ℤ[⊔ Hom((c j)^♭ ⊗ B b, –^♭)]`.
   let v (B : ULift.{1} Bool → CommAlg OFlat) :
