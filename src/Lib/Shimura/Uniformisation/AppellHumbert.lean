@@ -416,6 +416,48 @@ private lemma New.Uniformisation.isPosRiemann_of_hasThetaCoords
         smul_zero]
       exact h_line t)
 
+/-- If `σ` has no zero, `σ * Φ z` is analytic at every `z`, `Φ z z = 1` with `Φ z` nonzero near
+`z`, and `C x y * Φ (a - b) (x - y) * Φ (a + b) (x + y) / (Φ a x * Φ b y) ^ 2` is analytic at
+`(a, b)`, then `(x, y) ↦ (σ x * σ y) ^ 2 * C x y / σ (x - y) / σ (x + y)` is analytic at
+`(a, b)`. -/
+private lemma New.analyticAt_parallelogram_div {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
+    {Φ C : V → V → ℂ} {σ : V → ℂ} (Φ_self : ∀ z : V, Φ z z = 1)
+    (Φ_ne : ∀ z : V, ∀ᶠ w : V in nhds z, Φ z w ≠ 0) (σ_ne : ∀ z : V, σ z ≠ 0)
+    (σ_an : ∀ z : V, AnalyticAt ℂ (fun w : V ↦ σ w * Φ z w) z) {a b : V}
+    (C_an : AnalyticAt ℂ (fun ((x, y) : V × V) ↦
+      C x y * Φ (a - b) (x - y) * Φ (a + b) (x + y) / (Φ a x * Φ b y) ^ 2) (a, b)) :
+    AnalyticAt ℂ
+      (fun ((x, y) : V × V) ↦ (σ x * σ y) ^ 2 * C x y / σ (x - y) / σ (x + y)) (a, b) := by
+  -- The function is that of `C_an` times `(σ * Φ)²` at `x` and `y`, divided by `σ * Φ` at `x - y`
+  -- and `x + y`: the factors `Φ`, which are not zero near `(a, b)`, cancel.
+  have h_num : AnalyticAt ℂ
+      (fun (x, y) ↦ (σ x * Φ a x * (σ y * Φ b y)) ^ 2) (a, b) :=
+    (((σ_an a).comp_of_eq analyticAt_fst rfl).mul ((σ_an b).comp_of_eq analyticAt_snd rfl)).pow 2
+  have h_den : AnalyticAt ℂ (fun (x, y) ↦ σ (x - y) * Φ (a - b) (x - y) *
+      (σ (x + y) * Φ (a + b) (x + y))) (a, b) :=
+    ((σ_an (a - b)).comp_of_eq (analyticAt_fst.sub analyticAt_snd) rfl).mul
+      ((σ_an (a + b)).comp_of_eq (analyticAt_fst.add analyticAt_snd) rfl)
+  refine ((C_an.mul h_num).div h_den (by
+    dsimp only; rw [Φ_self, Φ_self, mul_one, mul_one]; exact mul_ne_zero (σ_ne _) (σ_ne _))).congr
+    ?_
+  filter_upwards [continuous_fst.continuousAt.eventually (Φ_ne a),
+    continuous_snd.continuousAt.eventually (Φ_ne b),
+    (continuous_fst.sub continuous_snd).continuousAt.eventually (Φ_ne (a - b)),
+    (continuous_fst.add continuous_snd).continuousAt.eventually (Φ_ne (a + b))]
+    with ⟨x, y⟩ hx hy hsub hadd
+  dsimp only [Pi.div_apply, Pi.mul_apply]
+  dsimp only [Pi.sub_apply, Pi.add_apply] at hx hy hsub hadd
+  rw [show (σ x * Φ a x * (σ y * Φ b y)) ^ 2 =
+      (σ x * σ y) ^ 2 * (Φ a x * Φ b y) ^ 2 by ring,
+    div_mul_eq_mul_div, ← mul_assoc,
+    mul_div_cancel_right₀ _ (pow_ne_zero 2 (mul_ne_zero hx hy)),
+    show σ (x - y) * Φ (a - b) (x - y) * (σ (x + y) * Φ (a + b) (x + y)) =
+      (σ (x - y) * σ (x + y)) * (Φ (a - b) (x - y) * Φ (a + b) (x + y)) by ring,
+    show C x y * Φ (a - b) (x - y) * Φ (a + b) (x + y) * (σ x * σ y) ^ 2 =
+      ((σ x * σ y) ^ 2 * C x y) *
+        (Φ (a - b) (x - y) * Φ (a + b) (x + y)) by ring,
+    mul_div_mul_right _ _ (mul_ne_zero hsub hadd), div_div]
+
 /-- Let `e : V → G` be additive and zero on the lattice `L`. Let `Φ x x = 1`, with `Φ (e z) ∘ e` not
 zero near `z` and `(Φ (e 0) / Φ (e z)) ∘ e` analytic at `z`. Let `C` have no zero, with `C 0 0 = 1`,
 and let `C (e x) (e y)`, times `Φ` at `x - y` and `x + y` over `Φ²` at `x` and `y`, be analytic at
@@ -449,37 +491,9 @@ private lemma New.exists_isAppellHumbert_of_analyticAt {V : Type} [FinComplexSpa
   have W_ne (u : V × V) : W u ≠ 0 :=
     div_ne_zero (div_ne_zero (mul_ne_zero (pow_ne_zero 2 (mul_ne_zero (σ_ne _) (σ_ne _)))
       (C_ne _ _)) (σ_ne _)) (σ_ne _)
-  have W_an : ∀ u : V × V, AnalyticAt ℂ W u := by
-    rintro ⟨a, b⟩
-    -- `W` is the function of `C_an` times `(σ * Φ)²` at `x` and `y`, divided by `σ * Φ` at `x - y`
-    -- and `x + y`: the factors `Φ`, which are not zero near `(a, b)`, cancel.
-    have h_num : AnalyticAt ℂ
-        (fun (x, y) ↦ (σ x * Φ (e a) (e x) * (σ y * Φ (e b) (e y))) ^ 2) (a, b) :=
-      (((σ_an a).comp_of_eq analyticAt_fst rfl).mul ((σ_an b).comp_of_eq analyticAt_snd rfl)).pow 2
-    have h_den : AnalyticAt ℂ (fun (x, y) ↦ σ (x - y) * Φ (e (a - b)) (e (x - y)) *
-        (σ (x + y) * Φ (e (a + b)) (e (x + y)))) (a, b) :=
-      ((σ_an (a - b)).comp_of_eq (analyticAt_fst.sub analyticAt_snd) rfl).mul
-        ((σ_an (a + b)).comp_of_eq (analyticAt_fst.add analyticAt_snd) rfl)
-    refine (((C_an a b).mul h_num).div h_den (by
-      dsimp only; rw [Φ_self, Φ_self, mul_one, mul_one]; exact mul_ne_zero (σ_ne _) (σ_ne _))).congr
-      ?_
-    filter_upwards [continuous_fst.continuousAt.eventually (Φ_ne a),
-      continuous_snd.continuousAt.eventually (Φ_ne b),
-      (continuous_fst.sub continuous_snd).continuousAt.eventually (Φ_ne (a - b)),
-      (continuous_fst.add continuous_snd).continuousAt.eventually (Φ_ne (a + b))]
-      with ⟨x, y⟩ hx hy hsub hadd
-    dsimp only [W, Pi.div_apply, Pi.mul_apply]
-    dsimp only [Pi.sub_apply, Pi.add_apply] at hx hy hsub hadd
-    rw [show (σ x * Φ (e a) (e x) * (σ y * Φ (e b) (e y))) ^ 2 =
-        (σ x * σ y) ^ 2 * (Φ (e a) (e x) * Φ (e b) (e y)) ^ 2 by ring,
-      div_mul_eq_mul_div, ← mul_assoc,
-      mul_div_cancel_right₀ _ (pow_ne_zero 2 (mul_ne_zero hx hy)),
-      show σ (x - y) * Φ (e (a - b)) (e (x - y)) * (σ (x + y) * Φ (e (a + b)) (e (x + y))) =
-        (σ (x - y) * σ (x + y)) * (Φ (e (a - b)) (e (x - y)) * Φ (e (a + b)) (e (x + y))) by ring,
-      show C (e x) (e y) * Φ (e (a - b)) (e (x - y)) * Φ (e (a + b)) (e (x + y)) * (σ x * σ y) ^ 2 =
-        ((σ x * σ y) ^ 2 * C (e x) (e y)) *
-          (Φ (e (a - b)) (e (x - y)) * Φ (e (a + b)) (e (x + y))) by ring,
-      mul_div_mul_right _ _ (mul_ne_zero hsub hadd), div_div]
+  have W_an : ∀ u : V × V, AnalyticAt ℂ W u := fun ⟨a, b⟩ ↦
+    analyticAt_parallelogram_div (Φ := fun z w : V ↦ Φ (e z) (e w))
+      (C := fun x y ↦ C (e x) (e y)) (fun _ ↦ Φ_self _) Φ_ne σ_ne σ_an (C_an a b)
   -- By `σ_double` and the parallelogram identity for `q`, the quotient `W (2x, 2y) / W (x, y) ^ 4`
   -- depends only on `e x` and `e y`.
   obtain ⟨T, hT⟩ : ∃ T : V × V →L[ℂ] V →L[ℂ] ℂ,
