@@ -272,6 +272,59 @@ lemma exists_integral_isThetaFunction_twelveTaylor_eq {P : Parameters} {p : ℕ}
   rw [D.twelveTaylor_eq_prod_of_isResolutionProduct hF]
   exact D.map_prod_subst_monomialSection_eq he
 
+/-- Expanding a periodic vector `F ∈ 𝒮 D.twelveSpace` with integral finite values by Fourier
+inversion and decomposing each translate of the vacuum into indicator data modulo `𝔪 = (D.piM)`
+writes `D.M ^ (D.f * 12) • F` as a finite combination of `D.indicatorDatum 𝔪 y₀` with coefficients
+`selfDualAddChar (z i y₀) * c i` where `‖ιₚ (c i * vac(finVec y))‖ ≤ 1` for every `y`. -/
+private lemma exists_smul_eq_sum_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prime]
+    [PadicPlace p] (D : Data P) {F : 𝒮 D.twelveSpace}
+    (hF_int : ∀ x : Fin 12 × Unit → 𝔸f D.E, ‖(ιₚ (F (finVec x)) : ℂ_[p])‖ ≤ 1)
+    (h_periods : IsThetaFunction
+      (star (algebraMap P.K D.E D.piMBar) • idealLattice D.E (Fin 12 × Unit)) (Space.entireTheta F))
+    {𝔪 : Modulus D.E} (h𝔪 : 𝔪.ideal = .span {D.piM}) :
+    ∃ (Y : Type) (_ : Fintype Y) (c : Y → ℂ)
+      (z : Y → Matrix (Fin 12) Unit 𝔪.ResidueRing → 𝔸f D.E),
+      (∀ (i : Y) (y : Fin 12 × Unit → 𝔸f D.E),
+        ‖(ιₚ (c i * D.twelveSpace.vacElem (finVec y)) : ℂ_[p])‖ ≤ 1) ∧
+      (D.M : ℂ) ^ (D.f * 12) • F =
+        ∑ x : Y × Matrix (Fin 12) Unit 𝔪.ResidueRing,
+          (stdLattice.selfDualAddChar D.E (z x.1 x.2) * c x.1) • D.indicatorDatum 𝔪 x.2 := by
+  -- Fourier inversion writes `M ^ (12 f) F = ∑ i, c i • ϱ(u i) vac` with `π̄_M u i` in `𝔞₀¹²`,
+  -- where `ϱ(u i)` is the translation by the finite part of the rational vector `u i`.
+  have h_integral : algebraMap D.E (𝔸f D.E) (algebraMap P.K D.E D.piMBar) ∈ Ô D.E :=
+    coe_mem_Ô (algebraMap (NumberField.RingOfIntegers P.K) _ D.piMBar)
+  have h_norm : algebraMap P.K D.E D.piMBar * star (algebraMap P.K D.E D.piMBar) = D.M := by
+    apply (New.Φ 1).injective
+    rw [map_mul, map_star_complex, phi_algebraMap, map_natCast]
+    exact D.piMBar_mul_conj
+  obtain ⟨Y, Γ, _, _, u, γ, c, hu, -, -, h_average, h_inversion⟩ :=
+    D.twelveSpace.exists_fourier_coefficients h_integral (NeZero.ne D.M) h_norm h_periods
+  -- Each translate of the vacuum is a sum of indicator data times roots of unity.
+  have h_translate (i : Y) : ∃ z : Matrix (Fin 12) Unit 𝔪.ResidueRing → 𝔸f D.E,
+      D.twelveSpace.ϱ (finVec (finiteImage (u i))) D.twelveSpace.vacElem =
+        ∑ y₀ : Matrix (Fin 12) Unit 𝔪.ResidueRing,
+          stdLattice.selfDualAddChar D.E (z y₀) • D.indicatorDatum 𝔪 y₀ := by
+    refine exists_rho_finVec_vacElem_eq_sum_modDatum _ _ h𝔪 fun k ↦ ?_
+    have hk := mem_idealLattice.1 (hu i) k
+    rw [map_smul, Pi.smul_apply, Algebra.smul_def] at hk
+    exact hk
+  choose z hz using h_translate
+  refine ⟨Y, inferInstance, c, z,
+    fun i y ↦ D.twelveSpace.norm_mul_vacElem_le_one_of_eq_sum hF_int (h_average i) y, ?_⟩
+  calc (D.M : ℂ) ^ (D.f * 12) • F
+      = (D.M : ℂ) ^ card (D.Φ × Fin 12 × Unit) • F := by
+        rw [Fintype.card_prod, Fintype.card_prod, Fintype.card_fin,
+          Fintype.card_unique (α := Unit), mul_one]
+    _ = ∑ i : Y, c i • ∑ y₀ : Matrix (Fin 12) Unit 𝔪.ResidueRing,
+          stdLattice.selfDualAddChar D.E (z i y₀) • D.indicatorDatum 𝔪 y₀ := by
+      rw [← h_inversion]
+      exact sum_congr rfl fun i _ ↦ by rw [hz i]
+    _ = _ := by
+      rw [sum_prod_type]
+      refine sum_congr rfl fun i _ ↦ ?_
+      rw [Finset.smul_sum]
+      exact sum_congr rfl fun y₀ _ ↦ by rw [smul_smul, mul_comm]
+
 /-- Let `D` be admissible data for the parameters `P`, with CM field `E = D.E` over `K = P.K`, and
 let `F` lie in `𝒮 D.twelveSpace`, the Heisenberg model of functions on the adelic `12 × 1` matrices
 over `E`. Let `F` have integral values at the adelic vectors `finVec x = (0, α x)`, for `x` over the
@@ -289,55 +342,24 @@ lemma exists_norm_le_norm_indicatorDatum {P : Parameters} {p : ℕ} [Fact p.Prim
     (y : Fin 12 × Unit → 𝔸f D.E) : ∃ y₀ : Matrix (Fin 12) Unit 𝔪.ResidueRing,
     ‖(ιₚ (D.M ^ (D.f * 12) * L F * D.twelveSpace.vacElem (finVec y)) : ℂ_[p])‖ ≤
       ‖(ιₚ (L (D.indicatorDatum 𝔪 y₀)) : ℂ_[p])‖ := by
-  -- Fourier inversion writes `M ^ (12 f) F = ∑ i, c i • ϱ(u i) vac` with `π̄_M u i` in `𝔞₀¹²`,
-  -- where `ϱ(u i)` is the translation by the finite part of the rational vector `u i`.
-  set v : ℂ := D.twelveSpace.vacElem (finVec y)
-  have h_integral : algebraMap D.E (𝔸f D.E) (algebraMap P.K D.E D.piMBar) ∈ Ô D.E :=
-    coe_mem_Ô (algebraMap (NumberField.RingOfIntegers P.K) _ D.piMBar)
-  have h_norm : algebraMap P.K D.E D.piMBar * star (algebraMap P.K D.E D.piMBar) = D.M := by
-    apply (New.Φ 1).injective
-    rw [map_mul, map_star_complex, phi_algebraMap, map_natCast]
-    exact D.piMBar_mul_conj
-  obtain ⟨Y, Γ, _, _, u, γ, c, hu, -, -, h_average, h_inversion⟩ :=
-    D.twelveSpace.exists_fourier_coefficients h_integral (NeZero.ne D.M) h_norm h_periods
-  -- The values of `c i • vac`, among them `c i * v`, are integral with those of `F`.
-  have hc (i : Y) : ‖(ιₚ (c i * v) : ℂ_[p])‖ ≤ 1 :=
-    D.twelveSpace.norm_mul_vacElem_le_one_of_eq_sum hF_int (h_average i) y
-  -- Each translate of the vacuum is a sum of indicator data times roots of unity.
-  have h_translate (i : Y) : ∃ z : Matrix (Fin 12) Unit 𝔪.ResidueRing → 𝔸f D.E,
-      D.twelveSpace.ϱ (finVec (finiteImage (u i))) D.twelveSpace.vacElem =
-        ∑ y₀ : Matrix (Fin 12) Unit 𝔪.ResidueRing,
-          stdLattice.selfDualAddChar D.E (z y₀) • D.indicatorDatum 𝔪 y₀ := by
-    refine exists_rho_finVec_vacElem_eq_sum_modDatum _ _ h𝔪 fun k ↦ ?_
-    have hk := mem_idealLattice.1 (hu i) k
-    rw [map_smul, Pi.smul_apply, Algebra.smul_def] at hk
-    exact hk
-  choose z hz using h_translate
-  have h_sum : D.M ^ (D.f * 12) * L F * v = ∑ x : Y × Matrix (Fin 12) Unit 𝔪.ResidueRing,
-      stdLattice.selfDualAddChar D.E (z x.1 x.2) * (c x.1 * v) * L (D.indicatorDatum 𝔪 x.2) :=
-    calc D.M ^ (D.f * 12) * L F * v
-        = L ((D.M : ℂ) ^ card (D.Φ × Fin 12 × Unit) • F) * v := by
-          rw [map_smul, smul_eq_mul, Fintype.card_prod, Fintype.card_prod, Fintype.card_fin,
-            Fintype.card_unique (α := Unit), mul_one]
-      _ = ∑ i : Y, c i * (∑ y₀ : Matrix (Fin 12) Unit 𝔪.ResidueRing,
-            stdLattice.selfDualAddChar D.E (z i y₀) * L (D.indicatorDatum 𝔪 y₀)) * v := by
-        rw [← h_inversion, map_sum L, Finset.sum_mul]
-        refine sum_congr rfl fun i _ ↦ ?_
-        rw [hz i, L.map_smul, smul_eq_mul, map_sum L]
-        congr 2
-        exact sum_congr rfl fun y₀ _ ↦ by rw [L.map_smul, smul_eq_mul]
-      _ = _ := by
-        rw [sum_prod_type]
-        refine sum_congr rfl fun i _ ↦ ?_
-        rw [Finset.mul_sum, Finset.sum_mul]
-        exact sum_congr rfl fun y₀ _ ↦ by ring
+  obtain ⟨Y, _, c, z, hc, hF_eq⟩ := exists_smul_eq_sum_indicatorDatum D hF_int h_periods h𝔪
+  have h_sum : D.M ^ (D.f * 12) * L F * D.twelveSpace.vacElem (finVec y) =
+      ∑ x : Y × Matrix (Fin 12) Unit 𝔪.ResidueRing,
+        stdLattice.selfDualAddChar D.E (z x.1 x.2) *
+          (c x.1 * D.twelveSpace.vacElem (finVec y)) * L (D.indicatorDatum 𝔪 x.2) := by
+    rw [show (D.M : ℂ) ^ (D.f * 12) * L F = L ((D.M : ℂ) ^ (D.f * 12) • F) by
+        rw [L.map_smul, smul_eq_mul],
+      hF_eq, map_sum, Finset.sum_mul]
+    refine sum_congr rfl fun x _ ↦ ?_
+    rw [L.map_smul, smul_eq_mul]
+    ring
   obtain ⟨y₀, h_max⟩ := Finite.exists_max fun y₁ : Matrix (Fin 12) Unit 𝔪.ResidueRing ↦
     ‖(ιₚ (L (D.indicatorDatum 𝔪 y₁)) : ℂ_[p])‖
   refine ⟨y₀, ?_⟩
   rw [h_sum, map_sum ιₚ]
   refine norm_sum_le_of_forall_le_of_nonneg (norm_nonneg _) fun x _ ↦ ?_
   rw [map_mul, map_mul, norm_mul, norm_mul, norm_map_selfDualAddChar, one_mul]
-  exact (mul_le_mul_of_nonneg_right (hc x.1) (norm_nonneg _)).trans
+  exact (mul_le_mul_of_nonneg_right (hc x.1 y) (norm_nonneg _)).trans
     (by rw [one_mul]; exact h_max x.2)
 
 /-- Reduction to the curve. Let `D` be admissible data for the parameters `P`, with CM field
