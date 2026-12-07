@@ -267,11 +267,9 @@ private lemma IsOrthogonalLift.classOf_listPair_orthogonal_toCols₂ [Fintype τ
     (hu : IsOrthogonalLift j γ v u)
     (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
       (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
-    (e : GL τ (𝔸f E)) :
+    (h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0) (e : GL τ (𝔸f E)) :
     (q * listPair j (S.translateByClassReps c c' γ))ᴴ * S.quotGram B *
       (classOf c q u.toCols₂ * e.val) = 0 := by
-  have h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0 :=
-    Matrix.ext fun x b ↦ congrFun₂ hu.toCols₁_mul_isotropicFramePair x _
   have h_perp_list : (listPair j γ)ᴴ * S.ratGram * u.toCols₂ = 0 :=
     Matrix.ext fun b x ↦ congrFun₂ (congrArg toCols₂ hu.orthogonal) _ x
   rw [← classCoord_mul_listPair, ← classOf, ← Matrix.mul_assoc,
@@ -324,6 +322,7 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fint
   -- of the isotropic lists `(e_a, z + z')`, `(γ e_a, γ z + z'')`, `a < j`, with that of the lifts
   -- of `v e`, which are orthogonal to these lists.
   intro F latticeIndex
+  -- The two lists consist of columns of the isotropic pair.
   have h_list : u.toCols₁ᴴ * S.ratGram * listPair j γ = 0 :=
     Matrix.ext fun x b ↦ congrFun₂ hu.toCols₁_mul_isotropicFramePair x _
   have hF : F = classOf c q (listPair j γ) := by rw [classOf, classCoord_mul_listPair]
@@ -348,8 +347,8 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fint
         genIndex (nᴴ * (S.quotGram B + N⁻¹ • (S.quotGram B * p * pᴴ * S.quotGram B)) * n).det *
           latticeIndex ^ 2 *
           genIndex N.val ^ card (Unit ⊕ Unit) = genIndex (finAdeleMatrix G).det :=
-    jacobi_perp_discriminant hJ₀ hF_int h_prim (hu.classOf_listPair_orthogonal_toCols₂ hq e) h_rank
-      p N hG_gram (.inr hG_ne)
+    jacobi_perp_discriminant hJ₀ hF_int h_prim (hu.classOf_listPair_orthogonal_toCols₂ hq h_list e)
+      h_rank p N hG_gram (.inr hG_ne)
   constructor
   · -- The map to the complement of the two lists is an isometry for `S.linkMetric`.
     have h_det : (finAdeleMatrix (vᴴ * S.linkMetric * v)).det =
