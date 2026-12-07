@@ -440,6 +440,12 @@ lemma integral_upIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₂ * ν₀ 
   exact integral_congr_ae (.of_forall fun h ↦ integral_prod_mul_of_kernel_eq_mul f₁ f₂
     (fun g₁ g₂ ↦ modKernel_single_sum_left A U₁ U₂ ν₀ hb x P₁ P₂ g₁ g₂ h))
 
+/-- The Fock vector on `(A', U₁ ⊕ U₂)` of the product of `P₁` and `P₂`, read by `renameRowsCols`
+in the variables of the two row blocks. -/
+abbrev rowSumPolyVector (P₁ : MvPolynomial (InfinitePlace E × n₁ × n) ℂ)
+    (P₂ : MvPolynomial (InfinitePlace E × n₂ × n) ℂ) : PairFock E s (s₁ ⊕ᵥ s₂) :=
+  polyVector _ (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂)
+
 /-- Let `b₂ = b₁ ν₀`, let `y` be a matrix modulo `𝔪` and let `P₁`, `P₂` be polynomials on the pairs
 `(A', U₁)`, `(A', U₂)` of spaces. Suppose `downIntegrand` is integrable for `y` and the Fock vector
 `polyVector` of `P₁ P₂`, with the characters `a₁ a₂` and `b₁`. Then its integral is the integral
@@ -448,13 +454,10 @@ the theta kernels `pairThetaKer A' Uᵢ bᵢ aᵢ`. -/
 lemma integral_downIntegrand {a₁ a₂ b₁ b₂ : AutChar E} (hb : b₁ * ν₀ = b₂)
     {y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing} {P₁ : MvPolynomial (InfinitePlace E × n₁ × n) ℂ}
     {P₂ : MvPolynomial (InfinitePlace E × n₂ × n) ℂ}
-    (h_int : Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁ * a₂) b₁ f₁ f₂ y
-        (polyVector (realSigns E (homSigns s (s₁ ⊕ᵥ s₂)))
-          (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂)))
+    (h_int : Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁ * a₂) b₁ f₁ f₂ y (rowSumPolyVector P₁ P₂))
       ((U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure)) :
     ∫ q : (G E s₁ × G E s₂) × G E s, downIntegrand A' U₁ U₂ ν₀ (a₁ * a₂) b₁ f₁ f₂ y
-        (polyVector (realSigns E (homSigns s (s₁ ⊕ᵥ s₂)))
-          (renameRowsCols Sum.inl id P₁ * renameRowsCols Sum.inr id P₂)) q
+        (rowSumPolyVector P₁ P₂) q
         ∂(U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure =
       ∫ h : G E s, lift (pairThetaKer A' U₁ b₁ a₁).swap
           (modDatum A' U₁ 𝔪 (Pi.single y.toRows₁ 1) (polyVector (realSigns E (homSigns s s₁)) P₁))
@@ -697,18 +700,17 @@ lemma integral_integral_sum_downIntegrand (h₁ : IsPairEdge b₁' a₁' (star e
     {f₂ : U₂.Form (star e₂)} (hf₁ : f₁.val ∈ U₁.rapidFunctions) (hf₂ : f₂.val ∈ U₂.rapidFunctions) :
     ∫ g : G E s₁ × G E s₂, ∫ h : G E s, ∑ y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing,
         Ψ' y • downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y
-          (polyVector (realSigns E (homSigns s (s₁ ⊕ᵥ s₂)))
-            (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')) (g, h)
+          (rowSumPolyVector P₁' P₂') (g, h)
         ∂A'.quotMeasure ∂U₁.quotMeasure.prod U₂.quotMeasure =
       ∑ y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing, Ψ' y • ∫ g : G E s₂, f₂ g *
         pairLift A' U₂ (b₂' i) (a₂' i) P₂' (Pi.single y.toRows₂ 1) e' e₂
           (pairTransposedLift A' U₁ (b₁' i) (a₁' i) P₁' (Pi.single y.toRows₁ 1) e₁ e' f₁) g
         ∂U₂.quotMeasure := by
-  let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
-    polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
+  have hv : IsSchwartzVector (rowSumPolyVector P₁' P₂' : PairFock E s (s₁ ⊕ᵥ s₂)) :=
+    isSchwartzVector_polyVector _
   have h_int (y : Matrix (n₁ ⊕ n₂) n 𝔪.ResidueRing) (hy : Ψ' y ≠ 0) :
-      Integrable (downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v)
+      Integrable
+        (downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) f₁ f₂ y (rowSumPolyVector P₁' P₂'))
         ((U₁.quotMeasure.prod U₂.quotMeasure).prod A'.quotMeasure) :=
     integrable_downIntegrand A' U₁ U₂ ν₀ (a₁' i * a₂' i) (b₁' i) h𝔪 hf₁ hf₂ (hΨ' y hy) hv
   refine integral_integral_sum_eq h_int fun y hy ↦ ?_
@@ -823,16 +825,13 @@ private lemma sum_rowLift_eq_div_smul_sum_columnLift
       thetaIntegral (U₁.sum U₂) A (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂)) (b₁ i)
           (modDatum (U₁.sum U₂) A (𝔪 i) Ψ w) (G.sum g) =
         c * ∫ h, pairTheta A' (U₁.sum U₂) (b₁' i) (rankTwist (ν i)⁻¹ (n₁ ⊕ n₂))
-          (modDatum A' (U₁.sum U₂) (𝔪 i) Ψ'
-            (polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')))
+          (modDatum A' (U₁.sum U₂) (𝔪 i) Ψ' (rowSumPolyVector P₁' P₂'))
           (h, G.sum g) ∂A'.quotMeasure) :
     ∑ y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing, Ψ' y • h_square.rowLift A' U₁ U₂ i y =
       (κ / c) •
         ∑ x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing, Ψ x • h_square.columnLift A U₁ U₂ i x := by
   let Θ := h_square.columnLift A U₁ U₂
   let Θ' := h_square.rowLift A' U₁ U₂
-  let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
-    polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
   -- Forms are determined by their pairings with the forms `f₂ = conj z` of type `ē₂`.
   refine LinearMap.ext fun f₁ ↦ ext_inner_left ℂ fun z ↦ ?_
   let f₂ : U₂.Form (star e₂) := conjForm rfl z
@@ -843,7 +842,7 @@ private lemma sum_rowLift_eq_div_smul_sum_columnLift
   let F (x : Matrix n' (n₁ ⊕ n₂) (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s' → ℂ :=
     upIntegrand A U₁ U₂ (ν₀ i) (a₁ i * a₂ i) (b₁ i) f₁ f₂ x w
   let F' (y : Matrix (n₁ ⊕ n₂) n (𝔪 i).ResidueRing) : (G E s₁ × G E s₂) × G E s → ℂ :=
-    downIntegrand A' U₁ U₂ (ν₀ i) (a₁' i * a₂' i) (b₁' i) f₁ f₂ y v
+    downIntegrand A' U₁ U₂ (ν₀ i) (a₁' i * a₂' i) (b₁' i) f₁ f₂ y (rowSumPolyVector P₁' P₂')
   -- The exchange identity at `g₁ ⊕ g₂`, expanded in point data and multiplied by
   -- `f₁ g₁ * f₂ g₂ * ν₀ (det g₂)`.
   have h_exch_at (g : G E s₁ × G E s₂) : ∫ h, ∑ x, Ψ x • F x (g, h) ∂A.quotMeasure =
@@ -931,10 +930,9 @@ theorem exists_sum_pairLift_comp_pairTransposedLift_eq_smul :
   have hν₀ (i : I) : b₂ i * ν₀ i = b₁ i := mul_div_cancel (b₂ i) (b₁ i)
   have hν₀' (i : I) : b₁' i * ν₀ i = b₂' i := by
     rw [← mul_div_assoc, mul_comm, hb, mul_div_cancel_left]
-  -- Apply the exchange identity to the Fock vector `v` of the product of `P₁'` and `P₂'`.
-  let v : PairFock E s (s₁ ⊕ᵥ s₂) :=
-    polyVector _ (renameRowsCols Sum.inl id P₁' * renameRowsCols Sum.inr id P₂')
-  have hv : IsSchwartzVector v := isSchwartzVector_polyVector _
+  -- Apply the exchange identity to the Fock vector `rowSumPolyVector P₁' P₂'`.
+  have hv : IsSchwartzVector (rowSumPolyVector P₁' P₂' : PairFock E s (s₁ ⊕ᵥ s₂)) :=
+    isSchwartzVector_polyVector _
   obtain ⟨C, hC, w, hw, h_exch⟩ :=
     exchange_identity (U₁.sum U₂) A A' σ h_signs h_rank h_few_neg hμ hv
   obtain ⟨κ, hκ⟩ := exists_integral_upIntegrand_eq_mul_integral_lift A U₁ U₂ h₁ h₂ hν₀ h𝔪 hw
