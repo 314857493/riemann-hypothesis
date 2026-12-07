@@ -646,6 +646,8 @@ lemma exists_isFrob_notMem (m : ℕ) [NeZero m] {U V : OpenSubgroup Gal(Ω/ℚ)}
     (h_frob.mem_ker_cyclotomicCharMod_iff (hA.valuation_natCast_eq_one_iff.2 hv)).1 hσ,
     A, σ, hA.valuation_q_lt_one, h_frob, not_or.1 hσ_not⟩
 
+/-- Constructs a `ClosurePlace` above any prime `r` via `IsAlgClosed.lift`, used in
+`exists_ne_zero_forall_isTrivialAbove` and `exists_detecting_points_component`. -/
 lemma exists_place_above (r : Primes) : ∃ A : ClosurePlace, A.valuation (r : Ω) < 1 :=
   have : Fact (r : ℕ).Prime := ⟨r.prop⟩
   ⟨_, valuation_comap_intQpBar_lt_one (IsAlgClosed.lift : Ω →ₐ[ℚ] PadicAlgCl r).toRingHom⟩
