@@ -495,6 +495,31 @@ theorem HCParam.HasGap.isKDominant_lowestKType_of_order (hl : l.HasGap h)
     (h_same : ∀ i j : n, ε i = ε j → o i < o j → l j < l i) : IsKDominant ε o l.lowestKType :=
   fun i j h_sign hij ↦ hl.isKDominant_lowestKType i j h_sign (neg_lt_neg (h_same i j h_sign hij))
 
+/-- Conjugating by `k ∈ maxCompactU ε` turns `x'` (with `x' - 1` in the lower-left block) and `x`
+(with `x - 1` in the upper-right block) into opposite unipotent Borel matrices for `l`, so they
+leave `weightMinors (-paramAddRho l) (kᴴ * a * k)` unchanged. -/
+private lemma weightMinors_conj_corner_mul_mul_corner (hl : l.HasGap h)
+    (h_cross : ∀ i j : n, ε i = 1 → ε j = -1 → l i < l j) {x' a x : Matrix n n ℂ}
+    (hx' : IsInCornerBlock ε (-1) (x' - 1)) (ha : a.det ≠ 0) (hx : IsInCornerBlock ε 1 (x - 1))
+    (k : maxCompactU ε) :
+    weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * (x' * a * x) * k) =
+      weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * a * k) := by
+  have h_dom : IsKDominant 1 l (-paramAddRho l) := hl.isKDominant_neg_paramAddRho
+  obtain ⟨h_left, h_left_char⟩ : IsBorelMatrix (-l) ((k : Matrix n n ℂ)ᴴ * x' * k) ∧
+      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x' * k) = 1 :=
+    (hx'.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.neg.injective
+      fun i j hi hj ↦ neg_lt_neg (h_cross j i hj hi)
+  obtain ⟨h_right, h_right_char⟩ : IsBorelMatrix l ((k : Matrix n n ℂ)ᴴ * x * k) ∧
+      ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x * k) = 1 :=
+    (hx.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.injective h_cross
+  have h_split : (k : Matrix n n ℂ)ᴴ * (x' * a * x) * k =
+      (k : Matrix n n ℂ)ᴴ * x' * k * ((k : Matrix n n ℂ)ᴴ * a * k) *
+        ((k : Matrix n n ℂ)ᴴ * x * k) := by
+    simp [← maxCompactU.coe_inv, mul_assoc]
+  rw [h_split, h_dom.weightMinors_mul_mul_of_isBorelMatrix hl.injective h_left
+    (by simp [ha, GeneralLinearGroup.det_ne_zero]) h_right, h_left_char, h_right_char,
+    one_mul, one_mul]
+
 /-- Let `l` be a parameter of some gap `h` (in particular with distinct entries) whose entries at
 the signs `1` lie below those at the signs `-1`. Let `a` be invertible, `x' - 1` in the lower left
 and `x - 1` in the upper right block. Then Flensted-Jensen's integral `l.flenstedJensen 1` (an
@@ -508,25 +533,7 @@ theorem flenstedJensen_corner_mul_mul_corner (hl : l.HasGap h)
   -- In the order of decreasing `l` the signs `-1` come first, so the conjugates of `x'` by `K` are
   -- upper and those of `x` are lower unipotent. They do not change the denominator of the
   -- integrand, a product of minors of weight `-(λ + ρ)`, which increases in that order.
-  have h_dom : IsKDominant 1 l (-paramAddRho l) := hl.isKDominant_neg_paramAddRho
-  have h_denom (k : maxCompactU ε) :
-      weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * (x' * a * x) * k) =
-        weightMinors (-paramAddRho l) ((k : Matrix n n ℂ)ᴴ * a * k) := by
-    obtain ⟨h_left, h_left_char⟩ : IsBorelMatrix (-l) ((k : Matrix n n ℂ)ᴴ * x' * k) ∧
-        ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x' * k) = 1 :=
-      (hx'.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.neg.injective
-        fun i j hi hj ↦ neg_lt_neg (h_cross j i hj hi)
-    obtain ⟨h_right, h_right_char⟩ : IsBorelMatrix l ((k : Matrix n n ℂ)ᴴ * x * k) ∧
-        ∀ w : n → ℤ, diagChar w ((k : Matrix n n ℂ)ᴴ * x * k) = 1 :=
-      (hx.conj_sub_one k).isBorelMatrix_and_diagChar_eq_one hl.injective h_cross
-    have h_split : (k : Matrix n n ℂ)ᴴ * (x' * a * x) * k =
-        (k : Matrix n n ℂ)ᴴ * x' * k * ((k : Matrix n n ℂ)ᴴ * a * k) *
-          ((k : Matrix n n ℂ)ᴴ * x * k) := by
-      simp [← maxCompactU.coe_inv, mul_assoc]
-    rw [h_split, h_dom.weightMinors_mul_mul_of_isBorelMatrix hl.injective h_left
-      (by simp [ha, GeneralLinearGroup.det_ne_zero]) h_right, h_left_char, h_right_char,
-      one_mul, one_mul]
-  simp only [flenstedJensen, h_denom]
+  simp only [flenstedJensen, weightMinors_conj_corner_mul_mul_corner hl h_cross hx' ha hx]
 
 /-- Let the order `o` put the signs `1` first, and let the parameter `l` decrease along `o` within
 each block. It has some gap `h`: its entries are distinct, of the parity of `n - 1`, and those of
