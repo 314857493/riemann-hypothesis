@@ -431,6 +431,70 @@ private lemma exists_hasHeckePolyAt_scaleRoots_eq {κ' : InfinitePlace E → ℕ
       simp [hb.heckeCoeff_toAlgebraic, frobValue, w.coe_q_eq_sq_sqrt, w.ne_bot,
         HeckeChar.atUniformizer, AutChar.spaceChar, zpow_add₀, zpow_sub₀, zpow_mul (_ : ℂ), field])
 
+/-- If an arrow `φ` for the theta kernel from `stdSpace E n` to `stdSpace E (Fin (card n + s))`
+is the vacuum at a finite place `w` (`projOn _ {w} φ = φ`), then the algebraic form attached to the
+theta lift of any form `y` by `φ` is spherical at `w`. -/
+private lemma toAlgForm_formLift_mem_sphericalAt {κ' : InfinitePlace E → ℕ → ℕ}
+    {s : ℕ} {b : AutChar E} {l : InfinitePlace E → n → ℤ}
+    {l' : InfinitePlace E → Fin (card n + s) → ℤ}
+    (hl' : IsHCParam (n := Fin (card n + s)) κ' 0 l') {w : FinPlace E}
+    {φ : 𝒮 ((stdSpace E n).hom (stdSpace E (Fin (card n + s))))}
+    (h_arr : IsArrow (pairThetaKer (stdSpace E n) (stdSpace E (Fin (card n + s))) 1 b)
+      (typeKernel l 1) (typeKernel l' 1) φ)
+    (h_vac : projOn _ {w} φ = φ) (y : (stdSpace E n).Form (typeKernel l 1)) :
+    (toAlgForm _ hl' (formLift (pairThetaKer (stdSpace E n) (stdSpace E (Fin (card n + s))) 1 b)
+        (typeKernel l 1) (typeKernel l' 1) φ y)).val ∈
+      sphericalAt
+        (rightRegular ℂ (Gf E (Fin (card n + s))) (WeylIndex (Fin (card n + s)) κ' → ℂ)) w := by
+  intro k
+  -- `k` acts on the lift through the datum, and it fixes the vacuum at `w`.
+  let y' : (stdSpace E (Fin (card n + s))).Form (typeKernel l' 1) :=
+    formLift (pairThetaKer (stdSpace E n) (stdSpace E (Fin (card n + s))) 1 b) (typeKernel l 1)
+      (typeKernel l' 1) φ y
+  have h_transl :
+      rightRegular ℂ (Gf E (Fin (card n + s))) (WeylIndex (Fin (card n + s)) κ' → ℂ)
+          (k : Gf E (Fin (card n + s))) (toAlgForm _ hl' y').val =
+        (toAlgForm _ hl' ((stdSpace E (Fin (card n + s))).formRep (typeKernel l' 1) k y')).val :=
+    congrArg Subtype.val (toAlgForm_formRep hl' k y').symm
+  rw [h_transl, h_arr.formRep_formLift 1, pairWeil_eq_smul_of_projOn_eq _ h_vac]
+  · simp [Prod.mk_one_one]
+  -- the two side conditions of `pairWeil_eq_smul_of_projOn_eq`
+  all_goals simp
+
+/-- If an arrow `φ` from `stdSpace E n` to `stdSpace E (Fin (card n + s))` with unramified
+character `b` (`hb : b.HasWeight c 1`) is the vacuum at a split place `w`, and the algebraic form
+attached to `y` is spherical at `w` with Hecke eigenvalues `t`, then the algebraic form attached to
+the theta lift of `y` by `φ` satisfies `HasHeckePolynomial` at `w` with the rescaled eigenvalue
+polynomial multiplied by `qPochhammer w.q s`. -/
+private lemma hasHeckePolynomial_toAlgForm_formLift {κ κ' : InfinitePlace E → ℕ → ℕ}
+    {e : InfinitePlace E → ℤ} {s : ℕ} {c : InfinitePlace E → ℤ} {b : AutChar E}
+    (hb : b.HasWeight c 1) {l : InfinitePlace E → n → ℤ}
+    {l' : InfinitePlace E → Fin (card n + s) → ℤ}
+    (hl : IsHCParam (n := n) κ e l) (hl' : IsHCParam (n := Fin (card n + s)) κ' 0 l')
+    {w : FinPlace E} (hw : star w ≠ w)
+    {φ : 𝒮 ((stdSpace E n).hom (stdSpace E (Fin (card n + s))))}
+    (h_arr : IsArrow (pairThetaKer (stdSpace E n) (stdSpace E (Fin (card n + s))) 1 b)
+      (typeKernel l 1) (typeKernel l' 1) φ)
+    (h_vac : projOn _ {w} φ = φ) (y : (stdSpace E n).Form (typeKernel l 1))
+    (h_sph : ((stdSpace E n).toAlgForm hl y).val ∈
+      sphericalAt (rightRegular ℂ (Gf E n) (WeylIndex n κ → ℂ)) w)
+    {t : ℕ → ℂ} (ht : ∀ i : ℕ,
+      heckeSplit (rightRegular ℂ (Gf E n) (WeylIndex n κ → ℂ)) hw i
+        ((stdSpace E n).toAlgForm hl y).val = t i • ((stdSpace E n).toAlgForm hl y).val) :
+    HasHeckePolynomial
+      (rightRegular ℂ (Gf E (Fin (card n + s))) (WeylIndex (Fin (card n + s)) κ' → ℂ)) hw
+      (fun X ↦ qPochhammer w.q s (frobValue 1 n w * X) *
+        heckePolyEval n w t (w.q ^ s * frobValue 1 n w / b.frobValue (Fin (card n + s)) w * X))
+      (toAlgForm _ hl' (formLift (pairThetaKer (stdSpace E n) (stdSpace E (Fin (card n + s))) 1 b)
+        (typeKernel l 1) (typeKernel l' 1) φ y)).val := by
+  -- The eigenvalue of the Hecke polynomial on `y` comes from the `t j`; on the lift it is
+  -- rescaled and multiplied by `qPochhammer`, the factor of the `s` new steps.
+  have hy_sph :
+      HasHeckePolynomial ((stdSpace E n).formRep (typeKernel l 1)) hw (heckePolyEval n w t) y :=
+    (hasHeckePolynomial_toAlgForm_iff _ hl).mp (hasHeckePolynomial_of_heckeSplit h_sph ht)
+  exact (hasHeckePolynomial_toAlgForm_iff _ hl').mpr <| hasHeckePolynomial_formLift (card_fin _)
+    (by simp [CharUnramifiedAt]) (hb.charUnramifiedAt rfl rfl) hw h_vac h_arr hy_sph
+
 /-- Theta lift by `s > n` steps. Let `f ≠ 0` be a form of rank `n ≥ 1` and weight `(κ, e)`, and let
 `b` be a character of `U(1)` of weight `c ≤ e` with trivial tame part (`b u = ∏ u_v^{c v}` for `u`
 with integral finite part). Let `κ' v h` be `κ v h` for `h < n`, `e v - c v` for `h = n` and `0` for
@@ -494,30 +558,9 @@ lemma exists_theta_lift_heckePoly [Nonempty n] {κ κ' : InfinitePlace E → ℕ
     simpa [funext_iff, LE.le] using h_sph
   have h_vac : projOn _ {w} (integrated _ v Ψ) = integrated _ v Ψ :=
     h_sharp.vacuum_off {w} v (Set.disjoint_singleton_right.mpr (hS w h_le))
-  refine ⟨fun k ↦ ?_, ?_⟩
-  · -- `k` acts on the lift through the datum, and it fixes the vacuum at `w`.
-    have h_transl :
-        rightRegular ℂ (Gf E (Fin (card n + s))) (WeylIndex (Fin (card n + s)) κ' → ℂ)
-            (k : Gf E (Fin (card n + s))) F =
-          (toAlgForm _ hl' ((stdSpace E (Fin (card n + s))).formRep (typeKernel l' 1) k y')).val :=
-      congrArg Subtype.val (toAlgForm_formRep hl' k y').symm
-    rw [h_transl, h_arr.formRep_formLift 1, pairWeil_eq_smul_of_projOn_eq _ h_vac]
-    · simp [F, y', Prod.mk_one_one]
-    -- the two side conditions of `pairWeil_eq_smul_of_projOn_eq`
-    all_goals simp
+  refine ⟨toAlgForm_formLift_mem_sphericalAt hl' h_arr h_vac y, ?_⟩
   rintro hw P ⟨-, t, rfl, ht⟩
-  -- The eigenvalue of the Hecke polynomial on `y` comes from the `t j`; on the lift it is
-  -- rescaled and multiplied by `qPochhammer`, the factor of the `s` new steps.
-  have hy_sph :
-      HasHeckePolynomial ((stdSpace E n).formRep (typeKernel l 1)) hw (heckePolyEval n w t) y :=
-    (hasHeckePolynomial_toAlgForm_iff _ hl).mp (hasHeckePolynomial_of_heckeSplit h_sph ht)
-  have hF_sph : HasHeckePolynomial
-      (rightRegular ℂ (Gf E (Fin (card n + s))) (WeylIndex (Fin (card n + s)) κ' → ℂ)) hw
-      (fun X ↦ qPochhammer w.q s (frobValue 1 n w * X) *
-        heckePolyEval n w t (w.q ^ s * frobValue 1 n w / b.frobValue (Fin (card n + s)) w * X))
-      F :=
-    (hasHeckePolynomial_toAlgForm_iff _ hl').mpr <| hasHeckePolynomial_formLift (card_fin _)
-      (by simp [CharUnramifiedAt]) (hb.charUnramifiedAt rfl rfl) hw h_vac h_arr hy_sph
-  exact exists_hasHeckePolyAt_scaleRoots_eq hb hw hF hF_sph
+  exact exists_hasHeckePolyAt_scaleRoots_eq hb hw hF
+    (hasHeckePolynomial_toAlgForm_formLift hb hl hl' hw h_arr h_vac y h_sph ht)
 
 end New
