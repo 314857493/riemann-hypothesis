@@ -719,10 +719,9 @@ private lemma floorForm_top_eq_integral_unfoldedPairing {φ : T.G → ℂ}
   let Ψ : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → ℂ := fun (((k, τ), (g, σ)), (x, y)) ↦
     let z : T.G := k * τ * (weylElem 𝔰.ϱ p)⁻¹ * y
     φ (σ * τ⁻¹) * ⟪W (g * σ * y), W (g * σ * y * x)⟫_ℂ * ⟪W (weylRatio 𝔰.ϱ p q * z * x), W z⟫_ℂ
-  let π : ((T.G × T.G) × (T.G × T.G)) × (T.G × T.G) → T.G × T.G × T.G :=
-    fun (((k, τ), (g, σ)), (x, y)) ↦ (k * τ * (g * σ)⁻¹, g * σ * y, g * σ * y * x)
-  obtain ⟨h_mp, h_ae⟩ : MeasurePreserving π ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
-      (fun w ↦ Φ (π w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ :=
+  obtain ⟨h_mp, h_ae⟩ :
+      MeasurePreserving unfoldedPairingSubstMap ((ηθ.prod ηθ).prod ν) (μ_top.prod M₂) ∧
+      (fun w ↦ Φ (unfoldedPairingSubstMap w)) =ᵐ[(ηθ.prod ηθ).prod ν] Ψ :=
     measurePreserving_unfoldedPairing_subst Z p q hφ_inv
   have hΨ_int : Integrable Ψ ((ηθ.prod ηθ).prod ν) :=
     (h_mp.integrable_comp_of_integrable h_int).congr h_ae
