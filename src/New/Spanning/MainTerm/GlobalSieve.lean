@@ -408,7 +408,7 @@ end ExtendToAdeles
 /-- If `g` is supported on `P`, equals `c * h` on `P` with `0 ≤ c` and `0 ≤ h`, and satisfies
 `h y ≤ b y * M` for `y ≠ 0` with `0 ≤ M`, where finite sums of `b` over nonzero elements of `P`
 are at most `ε`, then `∑ y ∈ Y, g y ≤ c * (ε * M + h 0)` for every finite set `Y`. -/
-private lemma sum_le_mul_add_of_support {α : Type*} [Zero α] [DecidableEq α]
+private lemma sum_le_mul_add_of_support {α : Type*} [Zero α]
     {P : α → Prop} [DecidablePred P] {g h b : α → ℝ} {c ε M : ℝ}
     (hc : 0 ≤ c) (hM : 0 ≤ M) (hh : ∀ y : α, 0 ≤ h y)
     (h_supp : ∀ y : α, g y ≠ 0 → P y) (h_eq : ∀ y : α, P y → g y = c * h y)
@@ -416,6 +416,7 @@ private lemma sum_le_mul_add_of_support {α : Type*} [Zero α] [DecidableEq α]
     (h_sum : ∀ X : Finset α, (∀ y ∈ X, y ≠ 0) → (∀ y ∈ X, P y) → ∑ y ∈ X, b y ≤ ε)
     (Y : Finset α) :
     ∑ y ∈ Y, g y ≤ c * (ε * M + h 0) := by
+  classical
   let X : Finset α := {y ∈ Y | P y}.erase 0
   have h_freq : ∑ y ∈ X, b y ≤ ε := h_sum X (fun y hy ↦ ne_of_mem_erase hy)
     fun y hy ↦ (mem_filter.1 (mem_of_mem_erase hy)).2
