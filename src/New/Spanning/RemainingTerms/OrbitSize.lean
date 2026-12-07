@@ -279,6 +279,49 @@ lemma pairingBoundConst_le_mul [S.IsAdmissible] :
     (mul_le_mul_of_nonneg_left (pow_le_tailScale h_exponent) (by positivity))
       (div_nonneg (sq_nonneg _) (mul_nonneg (mul_nonneg h_degree.le (by positivity)) (sq_nonneg _)))
 
+/-- For any `x : ℝ` with `x ^ 1000 ≤ S.b`, we have
+`x ^ (4 * (𝔰.k * numInfPlaces E)) ≤ S.tailScale`. -/
+private lemma pow_four_mul_le_tailScale {x : ℝ} (hxb : x ^ 1000 ≤ S.b) :
+    x ^ (4 * (𝔰.k * numInfPlaces E)) ≤ S.tailScale := by
+  have hτ : 1 ≤ S.tailScale := one_le_tailScale
+  refine le_of_pow_le_pow_left₀ (by norm_num : 250 ≠ 0) (by positivity) ?_
+  calc
+    _ = (x ^ 1000) ^ (𝔰.k * numInfPlaces E) := by
+      rw [← pow_mul, ← pow_mul]
+      congr 1
+      ring
+    _ ≤ S.tailScale ^ 4 := by
+      grw [hxb, tailScale_pow_four]
+    _ ≤ _ := pow_le_pow_right₀ hτ (by norm_num)
+
+/-- For any `x : ℝ` with `𝔰.k ≤ x` and `NumberField.rootDiscr E ≤ x`, the Siegel constant times
+`volÔ E ^ 𝔰.n` is at least `(x ^ (3 * (𝔰.k * numInfPlaces E)))⁻¹ / S.N ^ (𝔰.k * numInfPlaces E)`. -/
+private lemma inv_pow_div_le_siegelConst_mul_volÔ_pow {x : ℝ}
+    (h_k_le : (𝔰.k : ℝ) ≤ x) (h_rd_le : NumberField.rootDiscr E ≤ x) :
+    (x ^ (3 * (𝔰.k * numInfPlaces E)))⁻¹ / S.N ^ (𝔰.k * numInfPlaces E) ≤
+      S.siegelConst * volÔ E ^ 𝔰.n := by
+  have h_discr : (1 : ℝ) ≤ |(NumberField.discr E : ℝ)| :=
+    mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
+  have hx : 1 ≤ x := (TauCeti.NumberField.one_le_rootDiscr E).trans h_rd_le
+  have hN : (0 : ℝ) < S.N := Nat.cast_pos.2 S.N_prime.pos
+  have h_volume : (x ^ numInfPlaces E)⁻¹ ≤ volÔ E := by
+    have h_rd_pos : 0 < NumberField.rootDiscr E :=
+      zero_lt_one.trans_le (TauCeti.NumberField.one_le_rootDiscr E)
+    rw [volÔ_eq]
+    gcongr
+    exact (half_le_self h_rd_pos.le).trans h_rd_le
+  have h_factorial : ((𝔰.k - 1).factorial : ℝ) ≤ x ^ 𝔰.k := by
+    grw [Nat.factorial_le tsub_le_self, Nat.factorial_le_pow, Nat.cast_pow, h_k_le]
+  have h_root_discr : 1 ≤ √√|(NumberField.discr E : ℝ)| := by rwa [one_le_sqrt, one_le_sqrt]
+  have h_power : (x ^ numInfPlaces E)⁻¹ ^ 𝔰.k ≤ volÔ E ^ 𝔰.n := by
+    grw [← h_volume]
+    exact pow_le_pow_of_le_one (by positivity)
+      (inv_le_one_of_one_le₀ (one_le_pow₀ hx)) (by grind [S.thousand_mul_le_k])
+  grw [siegelConst, ← h_power, ← h_volume, h_factorial, ← h_root_discr,
+    ← one_le_pow₀ (one_le_two.trans two_le_pi)]
+  simp only [div_pow, inv_pow]
+  exact le_of_eq (by field)
+
 /-- For admissible data (`S.IsAdmissible`), `2 ^ (k f) n_p M ^ (2 ϱ f k) ≤ τ a_* vol(Ô) ^ n`, where
 `n = 𝔰.n = ϱ + 1`. Here `k` is the rank of `X₀`, `f` is the number of infinite places,
 `τ = tailScale = b ^ (k f / 4)` for the size parameter `b`, `M = p₀ p₁` is the level and
@@ -295,12 +338,9 @@ lemma two_pow_mul_pairCountScale_mul_le :
   set f : ℕ := numInfPlaces E with hf_eq
   set rd : ℝ := NumberField.rootDiscr E
   set x : ℝ := 200 * (f * 𝔰.k) * rd
-  have h_discr : (1 : ℝ) ≤ |(NumberField.discr E : ℝ)| :=
-    mod_cast Int.one_le_abs (NumberField.discr_ne_zero E)
   have h_rd : 1 ≤ rd := TauCeti.NumberField.one_le_rootDiscr E
   have hf : (1 : ℝ) ≤ f := Nat.one_le_cast.2 NeZero.one_le
   have hk : (1 : ℝ) ≤ 𝔰.k := Nat.one_le_cast.2 S.k_pos
-  have hN : (0 : ℝ) < S.N := Nat.cast_pos.2 S.N_prime.pos
   have hM : (1 : ℝ) ≤ S.M := Nat.one_le_cast.2 (one_le_two.trans two_le_M)
   have h_two : 2 ≤ x := by
     nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
@@ -308,32 +348,11 @@ lemma two_pow_mul_pairCountScale_mul_le :
     nlinarith only [mul_le_mul hf h_rd zero_le_one (by positivity), hk]
   have h_rd_le : rd ≤ x := by
     nlinarith only [mul_le_mul hf hk zero_le_one (by positivity), h_rd]
-  have hτ : 1 ≤ S.tailScale := one_le_tailScale
-  have h_tail : x ^ (4 * (𝔰.k * f)) ≤ S.tailScale := by
-    refine le_of_pow_le_pow_left₀ (by norm_num : 250 ≠ 0) (by positivity) ?_
-    calc
-      _ = (x ^ 1000) ^ (𝔰.k * f) := by
-        rw [← pow_mul, ← pow_mul]
-        congr 1
-        ring
-      _ ≤ S.tailScale ^ 4 := by grw [S.mul_rootDiscr_pow_le, tailScale_pow_four]
-      _ ≤ _ := pow_le_pow_right₀ hτ (by norm_num)
-  have h_siegel : (x ^ (3 * (𝔰.k * f)))⁻¹ / S.N ^ (𝔰.k * f) ≤ S.siegelConst * volÔ E ^ 𝔰.n := by
-    have h_volume : (x ^ f)⁻¹ ≤ volÔ E := by
-      rw [volÔ_eq]
-      gcongr
-      exact (half_le_self (by positivity)).trans h_rd_le
-    have h_factorial : ((𝔰.k - 1).factorial : ℝ) ≤ x ^ 𝔰.k := by
-      grw [Nat.factorial_le tsub_le_self, Nat.factorial_le_pow, Nat.cast_pow, h_k_le]
-    have h_root_discr : 1 ≤ √√|(NumberField.discr E : ℝ)| := by rwa [one_le_sqrt, one_le_sqrt]
-    have h_power : (x ^ f)⁻¹ ^ 𝔰.k ≤ volÔ E ^ 𝔰.n := by
-      grw [← h_volume]
-      exact pow_le_pow_of_le_one (by positivity)
-        (inv_le_one_of_one_le₀ (one_le_pow₀ (by linarith))) (by grind [S.thousand_mul_le_k])
-    grw [siegelConst, ← h_power, ← h_volume, h_factorial, ← h_root_discr,
-      ← one_le_pow₀ (one_le_two.trans two_le_pi), ← hf_eq]
-    simp only [div_pow, inv_pow]
-    exact le_of_eq (by field)
+  have h_tail : x ^ (4 * (𝔰.k * f)) ≤ S.tailScale :=
+    pow_four_mul_le_tailScale S.mul_rootDiscr_pow_le
+  have hτ : 0 ≤ S.tailScale := (pow_nonneg (by positivity) _).trans h_tail
+  have h_siegel : (x ^ (3 * (𝔰.k * f)))⁻¹ / S.N ^ (𝔰.k * f) ≤ S.siegelConst * volÔ E ^ 𝔰.n :=
+    inv_pow_div_le_siegelConst_mul_volÔ_pow h_k_le h_rd_le
   have h_order : (S.M : ℝ) ^ (2 * 𝔰.ϱ * f * 𝔰.k) ≤ S.unipotentOrder := by
     simpa [unipotentOrder] using pow_le_pow_right₀ hM (by lia : 2 * 𝔰.ϱ * f * 𝔰.k ≤ _)
   grw [scaledSiegelConst, mul_assoc _ S.siegelConst, ← h_siegel, ← h_order, ← h_tail, h_two,
