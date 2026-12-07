@@ -610,6 +610,28 @@ private lemma subgroupOf_comap_idelesPowAt_le_range_powMonoidHom [IsTotallyCompl
   exact mem_range_powMonoidHom_of_kummerChar_eq_zero h_fix
     (eq_zero_of_unramified_off S h_gen κu h_conj h_decomp h_inertia)
 
+/-- The Kummer 1-cocycle `Γ → ℤ/n` attached to an `S`-unit `u ∈ S.unit K`. -/
+private noncomputable abbrev kummerSUnitChar {S : Set (FinPlace K)} (u : S.unit K) :
+    Z1 (Representation.trivial ℤ Γ (ZMod n)) :=
+  kummerChar K h_fix (ofBase Γ Ω (Additive.ofMul (u : Kˣ)))
+
+/-- For a totally complex field `K` and a set `S` of places containing all places above `n`, the
+Kummer character of an `S`-unit `u`, composed with `artinMap Γ`, kills
+`principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S`. -/
+private lemma sup_le_ker_abelianLift_kummerSUnitChar [IsTotallyComplex K] {S : Set (FinPlace K)}
+    (hS : ∀ v : FinPlace K, ↑n ∈ v.asIdeal → v ∈ S) (u : S.unit K) :
+    principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S ≤
+      (abelianLift (ofZModCocycle n (kummerSUnitChar (Γ := Γ) (n := n) h_fix u))).ker.comap
+        (artinMap Γ) := by
+  refine sup_le_ker_abelianLift_artinMap S n _ (fun c hc ↦ ?_) (fun v _ g _ ↦ ?_)
+    fun v hv g hg ↦ ?_
+  · exact (hc.false_of_isTotallyComplex (K := K)).elim
+  · simp [← map_nsmul, ZMod.natCast_self]
+  · have h_unram : (kummerSUnitChar (Γ := Γ) (n := n) h_fix u).val g = 0 :=
+      kummerChar_ofBase_apply_eq_zero_of_mem_inertiaGroup h_fix (mt (hS v) hv)
+        (S.unit_valuation_eq_one K u hv) hg
+    simp [h_unram]
+
 /-- Let `K` be totally complex, and let `Γ`, the Galois group of `Ω/K` for the algebraic closure `Ω`
 of `ℚ`, fix the `n`-th roots of unity, so that the Kummer map `κ = kummerChar K h_fix` is defined.
 Let `S` be a finite set of finite places of `K` that contains the places above `n`, such that `Kˣ`
@@ -629,7 +651,7 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPl
   -- embeds `E / E ^ n` into the characters of the quotient by `G₀`; counting shows that it is
   -- onto, so an idele killed by all `κ u` is killed by all characters of the quotient.
   let κ (u : S.unit K) : Z1 (Representation.trivial ℤ Γ (ZMod n)) :=
-    kummerChar K h_fix (ofBase Γ Ω (Additive.ofMul (u : Kˣ)))
+    kummerSUnitChar (Γ := Γ) (n := n) h_fix u
   set G₀ : Subgroup (𝔸f K)ˣ := principalIdele.range ⊔ idelesPowAt S n ⊓ idelesUnitOff S
   let En : Subgroup (S.unit K) := (powMonoidHom n : S.unit K →* S.unit K).range
   have h_loc : ((idelesPowAt S n).comap principalIdele).subgroupOf (S.unit K) ≤ En :=
@@ -641,14 +663,8 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPl
   -- `κ u ∘ artinMap` kills `G₀`: there are no complex conjugations, `n` kills `κ u`, and `κ u` is
   -- unramified off `S`, where `n` and `u` are units.
   have h_kills (u : S.unit K) :
-      G₀ ≤ (abelianLift (ofZModCocycle n (κ u))).ker.comap (artinMap Γ) := by
-    refine sup_le_ker_abelianLift_artinMap S n _ (fun c hc ↦ ?_) (fun v _ g _ ↦ ?_)
-      fun v hv g hg ↦ ?_
-    · exact (hc.false_of_isTotallyComplex (K := K)).elim
-    · simp [← map_nsmul, ZMod.natCast_self]
-    · have h_unram : (κ u).val g = 0 := kummerChar_ofBase_apply_eq_zero_of_mem_inertiaGroup h_fix
-        (mt (hS v) hv) (S.unit_valuation_eq_one K u hv) hg
-      simp [h_unram]
+      G₀ ≤ (abelianLift (ofZModCocycle n (κ u))).ker.comap (artinMap Γ) :=
+    sup_le_ker_abelianLift_kummerSUnitChar h_fix hS u
   -- `f` sends the class of `u` to `κ u ∘ artinMap`; it is injective as `artinMap` is onto.
   let f (q : S.unit K ⧸ En) : Additive ((𝔸f K)ˣ ⧸ G₀) →+ QZ :=
     (lift G₀ ((abelianLift (ofZModCocycle n (κ q.out))).comp (artinMap Γ))
@@ -660,7 +676,8 @@ lemma mem_sup_of_kummerChar_artinMap_eq_one [IsTotallyComplex K] {S : Set (FinPl
     obtain ⟨y, hy⟩ : ∃ y : (𝔸f K)ˣ, artinMap Γ y = g := artinMap_surjective Γ g
     have h_val_eq : (κ p.out).val g = (κ q.out).val g := by
       simpa [f, hy, ofZMod_injective.eq_iff] using DFunLike.congr_fun hpq (.ofMul y)
-    calc (κ (p.out⁻¹ * q.out)).val g = -(κ p.out).val g + (κ q.out).val g := by simp [κ]
+    calc (κ (p.out⁻¹ * q.out)).val g = -(κ p.out).val g + (κ q.out).val g := by
+          simp [κ, kummerSUnitChar]
       _ = 0 := by rw [h_val_eq, neg_add_cancel]
   -- The quotient by `G₀` has `G₀.index ≤ En.index` characters, so `f` is onto.
   have hf_surj : Surjective f :=

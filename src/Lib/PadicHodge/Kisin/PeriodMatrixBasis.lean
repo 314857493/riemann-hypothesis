@@ -397,6 +397,25 @@ lemma exists_pow_mul_mem_amaxImage :
     simpa [map_p_pow_mul] using c.extendToBPlus_mem_amaxImage f _ (hn hWU hUy_int j)
   simpa [pow_add, mul_assoc] using hk h_eq h_hat_int i
 
+/-- If `U` is a period matrix with `φ(U) = v U F`, `U y = E ^ h x`, and `x'` satisfies
+`φ (x' i) = v * E ^ h * x i`, then any vector `a` with `U a = r x'` satisfies
+`F φ(a) = φ(r) y`. -/
+private lemma mulVec_frobEnd_eq_smul_of_mulVec_eq_smul {F : Matrix d d BPlus}
+    (hUF : U.map frobEnd = v • (U * F)) {x x' : d → Ainf} {y a : d → BPlus} {r : Ainf}
+    (hx' : ∀ i : d, frobEnd (x' i) = ((v : Ainf) * c.E.val ^ h) * x i)
+    (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x)
+    (ha : U *ᵥ a = r • ainfToBPlus ∘ x') :
+    F *ᵥ frobEnd ∘ a = frobEnd (ainfToBPlus r) • y := by
+  have h_map : U.map frobEnd *ᵥ frobEnd ∘ a =
+      frobEnd (ainfToBPlus r) • frobEnd ∘ ainfToBPlus ∘ x' := by
+    simpa [map_mulVec, funext_iff, smul_def (A := BPlus)] using congrArg (frobEnd ∘ ·) ha
+  have h_x' : frobEnd ∘ ainfToBPlus ∘ x' = ((v : Ainf) * c.E.val ^ h) • ainfToBPlus ∘ x :=
+    funext fun i ↦ by simp [hx', smul_def (A := BPlus)]
+  -- cancel `v` in `v U F φ(a) = φ(r) v E ^ h x = φ(r) v U y`
+  apply hU.mulVec_injective
+  simpa [hUF, h_x', hy, smul_mulVec, ← mulVec_mulVec, mulVec_smul, Units.smul_def,
+    smul_def (A := BPlus), mul_assoc, mul_left_comm, funext_iff] using h_map
+
 /-- Descent along Frobenius. Let `U` be a period matrix of height `h` with Frobenius factor `v` for
 the chart `c` (`IsPeriodMatrix`), and let `f` be a `c.S`-linear map of `A_inf`. Suppose
 `U y = E ^ h x` with `x` over `A_inf`, and `U (c.extendToBPlus f ∘ y) = E ^ h w`. Then there are
@@ -419,16 +438,9 @@ lemma exists_frobenius_preimage {x : d → Ainf} {y w : d → BPlus}
   let x' : d → Ainf := ψ ∘ (v • c.E.val ^ h • x)
   -- apply `φ` to `U a = r x'` and use `φ U = v U F`
   have h_frob {r : Ainf} {a : d → BPlus} (ha : U *ᵥ a = r • ainfToBPlus ∘ x') :
-      F *ᵥ frobEnd ∘ a = frobEnd (ainfToBPlus r) • y := by
-    have h_map : U.map frobEnd *ᵥ frobEnd ∘ a =
-        frobEnd (ainfToBPlus r) • frobEnd ∘ ainfToBPlus ∘ x' := by
-      simpa [map_mulVec, funext_iff, smul_def (A := BPlus)] using congrArg (frobEnd ∘ ·) ha
-    have h_x' : frobEnd ∘ ainfToBPlus ∘ x' = ((v : Ainf) * c.E.val ^ h) • ainfToBPlus ∘ x :=
-      funext fun i ↦ by simp [x', hψ, smul_def (A := BPlus), Units.smul_def, mul_assoc]
-    -- cancel `v` in `v U F φ(a) = φ(r) v E ^ h x = φ(r) v U y`
-    apply hU.mulVec_injective
-    simpa [hUF, h_x', hy, smul_mulVec, ← mulVec_mulVec, mulVec_smul, Units.smul_def,
-      smul_def (A := BPlus), mul_assoc, mul_left_comm, funext_iff] using h_map
+      F *ᵥ frobEnd ∘ a = frobEnd (ainfToBPlus r) • y :=
+    hU.mulVec_frobEnd_eq_smul_of_mulVec_eq_smul hUF
+      (fun i ↦ by simp [x', hψ, Units.smul_def, mul_assoc]) hy ha
   obtain ⟨y', hUy'⟩ : ∃ y' : d → BPlus, U *ᵥ y' = c.E.val ^ h • ainfToBPlus ∘ x' :=
     exists_mulVec_eq_smul_of_frobEnd hW hF' h_frob
   let f' : Ainf →ₗ[c.S] Ainf := frobeniusConj c f φ_inj hψ
