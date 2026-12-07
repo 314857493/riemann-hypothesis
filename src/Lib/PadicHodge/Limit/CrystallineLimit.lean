@@ -696,46 +696,59 @@ private lemma baseChange_mem_nsmulRange_and_eq_zero_of_eq_zero {T : AlgCat ℤ_[
     exact ⟨by simpa using add_mem hx.1 hy.1, fun l hl ↦ by simp [hx.2 l hl, hy.2 l hl]⟩
 
 omit [TopologicalSpace G] [CompactSpace G] in
-/-- An image `q.toLinearMap.baseChange Amax v` is invariant under `Δ` iff `q.toLinearMap.baseChange`
-annihilates `tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v` for every `g : Δ`. -/
+/-- Base change of an algebra map `q : ℤ_[p][G] →ₐ[ℤ_[p]] T` to `Amax`. -/
+private noncomputable abbrev groupRingBaseChange {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) :
+    Amax ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[Amax] Amax ⊗[ℤ_[p]] T :=
+  q.toLinearMap.baseChange Amax
+
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- The `Δ`-invariant periods in `Amax ⊗[ℤ_[p]] T` for the action induced by
+`q : ℤ_[p][G] →ₐ[ℤ_[p]] T` along `w`. -/
+private noncomputable abbrev groupRingFixedPeriods {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) :
+    Set (Amax ⊗[ℤ_[p]] T) :=
+  fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) Amax ⊤
+
+omit [TopologicalSpace G] [CompactSpace G] in
+/-- An image `groupRingBaseChange q v` lies in `groupRingFixedPeriods w q` iff
+`groupRingBaseChange q` annihilates
+`tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v` for every `g : Δ`. -/
 private lemma baseChange_mem_fixedPeriods_iff {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T)
     {v : Amax ⊗[ℤ_[p]] ℤ_[p][G]} :
-    q.toLinearMap.baseChange Amax v ∈
-        fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) Amax ⊤ ↔
-      ∀ g : Δ, q.toLinearMap.baseChange Amax
+    groupRingBaseChange q v ∈ groupRingFixedPeriods w q ↔
+      ∀ g : Δ, groupRingBaseChange q
         (tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v - v) = 0 :=
   forall_congr' fun g ↦ (tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g))
     (by simp) (OverGp.toGp g) v).congr_left.trans sub_mem_ker_iff.symm
 
 omit [TopologicalSpace G] [CompactSpace G] in
 /-- An element `z` of `Amax ⊗[ℤ_[p]] T` that is approximated modulo every `p ^ k` by images under
-`q` of elements invariant in `Amax ⊗[ℤ_[p]] T' k` is itself `Δ`-invariant, provided the kernel of
-`π k` maps into `p ^ k (Amax ⊗[ℤ_[p]] T)` under `q`. -/
+`groupRingBaseChange q` of elements invariant in `Amax ⊗[ℤ_[p]] T' k` lies in
+`groupRingFixedPeriods w q`, provided the kernel of `groupRingBaseChange (π k)` maps into
+`p ^ k (Amax ⊗[ℤ_[p]] T)` under `groupRingBaseChange q`. -/
 private lemma mem_fixedPeriods_of_forall_approx {T : AlgCat.{0} ℤ_[p]} [Free ℤ_[p] T]
-    [Module.Finite ℤ_[p] T]
-    (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) {T' : ℕ → AlgCat.{0} ℤ_[p]}
+    [Module.Finite ℤ_[p] T] (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) {T' : ℕ → AlgCat.{0} ℤ_[p]}
     (π : ∀ k : ℕ, ℤ_[p][G] →ₐ[ℤ_[p]] T' k)
     (hker : ∀ {k : ℕ} {v : Amax ⊗[ℤ_[p]] ℤ_[p][G]},
-      (π k).toLinearMap.baseChange Amax v = 0 →
-        q.toLinearMap.baseChange Amax v ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T))
+      groupRingBaseChange (π k) v = 0 →
+        groupRingBaseChange q v ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T))
     (z : Amax ⊗[ℤ_[p]] T)
     (hz : ∀ k : ℕ, ∃ v : Amax ⊗[ℤ_[p]] ℤ_[p][G],
-      (π k).toLinearMap.baseChange Amax v ∈
-        fixedPeriods (actionRep ℤ_[p] (T' k) ((π k).toMonoidHom.comp w)) Amax ⊤ ∧
-      q.toLinearMap.baseChange Amax v - z ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T)) :
-    z ∈ fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) Amax ⊤ := by
+      groupRingBaseChange (π k) v ∈ groupRingFixedPeriods w (π k) ∧
+      groupRingBaseChange q v - z ∈ nsmulRange (p ^ k) (Amax ⊗[ℤ_[p]] T)) :
+    z ∈ groupRingFixedPeriods w q := by
   have := HasUniqueDiv.of_isTorsionFree.{0, 0} Amax
-  let Q : Amax ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[Amax] Amax ⊗[ℤ_[p]] T := q.toLinearMap.baseChange Amax
   refine fun g ↦ eq_of_sub_eq_zero (eq_zero_of_forall_mem_nsmulRange fun k ↦ ?_)
   obtain ⟨v, hv, hvz⟩ := hz k
   let σ := tensorAction Amax (OverGp.toGp g) (actionRep ℤ_[p] T (q.toMonoidHom.comp w) g)
-  have h₁ : σ (Q v) - Q v ∈ nsmulRange (p ^ k) _ := by
+  have h₁ : σ (groupRingBaseChange q v) - groupRingBaseChange q v ∈ nsmulRange (p ^ k) _ := by
     -- `σ` is the action on `Amax ⊗ T` written through `q`.
-    rw [show σ (Q v) = Q (tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v) from
+    rw [show σ (groupRingBaseChange q v) =
+        groupRingBaseChange q (tensorAction Amax (OverGp.toGp g) (mulLeft ℤ_[p] (w g)) v) from
       tensorAction_periodTensorMap (g := mulLeft ℤ_[p] (w g)) (by simp) .., ← map_sub]
     exact hker ((baseChange_mem_fixedPeriods_iff w (π k)).mp hv g)
   -- `σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z)`
-  have h_tel : σ z - z = (σ (Q v) - Q v) - σ (Q v - z) + (Q v - z) := by
+  have h_tel : σ z - z = (σ (groupRingBaseChange q v) - groupRingBaseChange q v) -
+      σ (groupRingBaseChange q v - z) + (groupRingBaseChange q v - z) := by
     rw [map_sub]
     abel
   rw [h_tel]
@@ -775,7 +788,7 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
   have h_torsionFree := HasUniqueDiv.of_isTorsionFree.{0, 0} A
   -- The invariants of `A ⊗ T` form a `Λ`-module, as the group fixes `Λ`.
   let D {T : AlgCat ℤ_[p]} (q : ℤ_[p][G] →ₐ[ℤ_[p]] T) : Submodule Λ (A ⊗[ℤ_[p]] T) :=
-    { carrier := fixedPeriods (actionRep ℤ_[p] T (q.toMonoidHom.comp w)) A ⊤
+    { carrier := groupRingFixedPeriods w q
       add_mem' hx hy g := by
         change tensorAction A (OverGp.toGp g) _ (_ + _) = _ + _
         rw [map_add, hx g, hy g]
@@ -803,8 +816,8 @@ lemma isCrystalline_of_trace_limit [IsTopologicalGroup G]
     exists_finite_groupRing_quotient Δ fun s : Σ l : Set.Iic k, ι (η l.val) ↦ hX _ s.snd
   have hT'_free (k : ℕ) : Free ℤ_[p] (T' k) := (hT' k).free
   have hT'_finite (k : ℕ) : Module.Finite ℤ_[p] (T' k) := (hT' k).finite
-  let Q : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T := q.toLinearMap.baseChange A
-  let Q' (k : ℕ) : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T' k := (π k).toLinearMap.baseChange A
+  let Q : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T := groupRingBaseChange q
+  let Q' (k : ℕ) : A ⊗[ℤ_[p]] ℤ_[p][G] →ₗ[A] A ⊗[ℤ_[p]] T' k := groupRingBaseChange (π k)
   -- The kernel of `Q' k` dies in `(A ⊗ T) / p ^ k` and in `A ⊗ T' l` for `l ≤ k`.
   have hker {k : ℕ} {v : A ⊗[ℤ_[p]] ℤ_[p][G]} (hv : Q' k v = 0) :
       Q v ∈ nsmulRange (p ^ k) _ ∧ ∀ l ≤ k, Q' l v = 0 :=
