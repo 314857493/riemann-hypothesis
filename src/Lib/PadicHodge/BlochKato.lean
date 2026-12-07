@@ -700,6 +700,14 @@ lemma exists_padicInt_eq_pow_smul_of_frobEnd_eq {ι : Type} [Fintype ι] [Decida
     ← map_mul, map_pow, map_natCast]
   exact IsScalarTower.algebraMap_apply ℤ_[p] ℚ_[p] Bmax _
 
+variable (Γ) in
+omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
+/-- The map from functions `Γ → T` to functions `Γ → ι → Bmax` reading each value in the
+coordinates of a basis `ε` of `T`. -/
+abbrev coordIncl {ι : Type} [Fintype ι] (ε : Basis ι ℤ_[p] T) :
+    (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
+  ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+
 omit [Free ℤ_[p] T] [Module.Finite ℤ_[p] T] in
 /-- The side of the coboundaries in the rank count of `New.Period.crysCocycles.finrank_eq`. In the
 coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundary map on vectors over
@@ -707,8 +715,7 @@ coordinates of a basis `ε` of `T`, let `D y = (g ↦ g y - y)` be the coboundar
 coboundary `D y` comes from a function `Γ → T` form a module of rank `rk Z_f(T) + rk ker D`. -/
 lemma rank_comap_coboundary_eq {ι : Type} [Fintype ι] [DecidableEq ι] (ε : Basis ι ℤ_[p] T) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    let incl := coordIncl Γ ε
     Module.rank ℤ_[p] (incl.range.comap D) =
       Module.rank ℤ_[p] (crysCocycles ρ) + Module.rank ℤ_[p] D.ker := by
   intro D incl
@@ -892,8 +899,7 @@ lemma rank_comap_coboundary_eq_rank_comap_frob_sub_prod {ι : Type} [Fintype ι]
     (hN : ∀ (g : Γ) (y : ι → BdR), N (coordAction ρ ε g y) = toGp g • N y)
     (hP : ∀ b : ι → BdR, (∃ x : ι → BdRPlus, N ((↑) ∘ x) = b) ↔ ∀ i : ι, b i ∈ hodgeFil (-k i)) :
     let D : (ι → Bmax) →ₗ[ℤ_[p]] Γ → ι → Bmax := coboundaryMap (coordAction (B := Bmax) ρ ε)
-    let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-      ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+    let incl := coordIncl Γ ε
     let P : Submodule ℤ_[p] (ι → BdR) :=
       (N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] BdRPlus BdR).toLinearMap.compLeft ι).range
     let u : (ι → Bmax) →ₗ[ℤ_[p]] ι → BdR :=
@@ -993,8 +999,7 @@ lemma crysCocycles.finrank_eq (h : IsPotentiallyCrystalline ρ) {J : Multiset �
     N.toLinearMap ∘ₗ (toAlgHom ℤ_[p] Bmax BdR).toLinearMap.compLeft ι
   let w : (ι → localFieldOf Γ) →ₗ[ℤ_[p]] ι → BdR :=
     ((toAlgHom _ _ BdR).comp ((localFieldOf Γ).val.restrictScalars ℤ_[p])).toLinearMap.compLeft ι
-  let incl : (Γ → T) →ₗ[ℤ_[p]] Γ → ι → Bmax :=
-    ((Algebra.linearMap ℤ_[p] Bmax).compLeft ι ∘ₗ ε.equivFun.toLinearMap).compLeft Γ
+  let incl := coordIncl Γ ε
   let Φ : (ι → Bmax) →ₗ[ℤ_[p]] (ι → Bmax) × ((ι → BdR) ⧸ P) :=
     (actionRep ℤ_[p] (ι → Bmax) (.id FrobGal) ⟨.ofAdd 1, 1⟩ - 1).prod (P.mkQ ∘ₗ u)
   let A : Submodule ℤ_[p] (ι → Bmax) := incl.range.comap D
