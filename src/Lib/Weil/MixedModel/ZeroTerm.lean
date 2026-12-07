@@ -86,6 +86,34 @@ lemma isContPeriodic_along_k (y : n₀ → 𝔸 E) :
       _ = f z := V.isThetaFunctional_rawTheta.left _ (D.kAdelic_mulVec_mem_ratVectors hγ) _
   simpa [D.beta_eq_coords, add_left_comm, mulVec_add] using quasi (D.iAdelic *ᵥ y + D.kAdelic *ᵥ x)
 
+/-- If a continuous functional `ℓ : 𝒮 V →L[ℂ] ℂ` computes the quotient mean along `D.kAdelic` after
+`V.ω g` (`hℓ`) and shifts along `D.iAdelic` under `V.ϱ ((0 ⊕ᵥ y) ∘ e.symm)` (`h_shift`), then on
+product vectors `boxProd hs w v` it factors as `c w * V₀.rawTheta v` for a continuous functional
+`c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ`: for fixed `w`, `v ↦ ℓ (boxProd hs w v)` is rationally
+invariant on `V₀`, hence a scalar multiple of `V₀.rawTheta`. -/
+private lemma exists_clm_comp_boxProd_eq_mul_rawTheta {g : G E s} {e : (p ⊕ p) ⊕ n₀ ≃ n}
+    {hs : s ∘ e = hyperbolicSigns p ⊕ᵥ s₀} {ℓ : 𝒮 V →L[ℂ] ℂ}
+    (hℓ : ∀ f : 𝒮 V, ℓ f =
+      quotMean (New.ratVectors E p) fun b : p → 𝔸 E ↦ V.ω g f (D.iAdelic *ᵥ 0 + D.kAdelic *ᵥ b))
+    (h_shift : ∀ (y : n₀ → 𝔸 E) (f : 𝒮 V), ℓ (V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) f) =
+      quotMean (New.ratVectors E p) fun b : p → 𝔸 E ↦ V.ω g f (D.iAdelic *ᵥ y + D.kAdelic *ᵥ b))
+    (h_prod : ∀ (y : n₀ → 𝔸 E) (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀),
+      boxProd hs w (V₀.ϱ y v) = V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) (boxProd hs w v)) :
+    ∃ c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ,
+      ∀ (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀), ℓ (boxProd hs w v) = c w * V₀.rawTheta v := by
+  -- For rational γ the vector ιγ is rational, so v ↦ ℓ(w ⊠ v) is invariant.
+  have h_inv (w : 𝒮 (hyperbolicSpace E p)) : V₀.IsRatInvariant (ℓ ∘L boxProd hs (V₂ := V₀) w) := by
+    rintro _ ⟨γ, rfl⟩ (v : 𝒮 V₀)
+    change ℓ (boxProd hs w (V₀.ϱ (V₀.vecAtPoint γ) v)) = ℓ (boxProd hs w v)
+    rw [h_prod, h_shift, hℓ]
+    congr! 2 with b
+    simpa [D.beta_eq_coords, ← iAdelic.eq_1, ← V₀.ratMap_mulVec_vecAtPoint] using
+      V.apply_vecAtPoint_add _ (D.i *ᵥ γ) (D.kAdelic *ᵥ b)
+  -- An invariant functional is its value at a fixed vector u times θ, so c(w) = ℓ(w ⊠ u).
+  obtain ⟨u, hu⟩ := V₀.isThetaFunctional_rawTheta.exists_eq_apply_smul
+  refine ⟨ℓ ∘L (boxProd hs (V₁ := hyperbolicSpace E p) (V₂ := V₀)).flip u, fun w v ↦
+    DFunLike.congr_fun (hu _ (h_inv w)) v⟩
+
 /-- The mean of `f (ι y + k b)` over `b ∈ 𝔸^p / E^p`, as a function of `y`, defines a bounded
 linear map from `𝒮 V` to `𝒮 V₀`. -/
 lemma exists_zeroTerm :
@@ -110,20 +138,7 @@ lemma exists_zeroTerm :
   have h_prod (y : n₀ → 𝔸 E) (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀) :
       boxProd hs w (V₀.ϱ y v) = V.ϱ ((0 ⊕ᵥ y) ∘ e.symm) (boxProd hs w v) := by
     simp [← boxProd_rho]
-  -- For rational γ the vector ιγ is rational, so v ↦ ℓ(w ⊠ v) is invariant.
-  have h_inv (w : 𝒮 (hyperbolicSpace E p)) : V₀.IsRatInvariant (ℓ ∘L boxProd hs (V₂ := V₀) w) := by
-    rintro _ ⟨γ, rfl⟩ (v : 𝒮 V₀)
-    change ℓ (boxProd hs w (V₀.ϱ (V₀.vecAtPoint γ) v)) = ℓ (boxProd hs w v)
-    rw [h_prod, h_shift, hℓ]
-    congr! 2 with b
-    simpa [D.beta_eq_coords, ← iAdelic.eq_1, ← V₀.ratMap_mulVec_vecAtPoint] using
-      V.apply_vecAtPoint_add _ (D.i *ᵥ γ) (D.kAdelic *ᵥ b)
-  -- An invariant functional is its value at a fixed vector u times θ, so c(w) = ℓ(w ⊠ u).
-  obtain ⟨u, hu⟩ := V₀.isThetaFunctional_rawTheta.exists_eq_apply_smul
-  let c : 𝒮 (hyperbolicSpace E p) →L[ℂ] ℂ :=
-    ℓ ∘L (boxProd hs (V₁ := hyperbolicSpace E p) (V₂ := V₀)).flip u
-  have hc (w : 𝒮 (hyperbolicSpace E p)) (v : 𝒮 V₀) : ℓ (boxProd hs w v) = c w * V₀.rawTheta v :=
-    DFunLike.congr_fun (hu _ (h_inv w)) v
+  obtain ⟨c, hc⟩ := D.exists_clm_comp_boxProd_eq_mul_rawTheta hℓ h_shift h_prod
   -- `K z` is the image under c ⊠ 1 of ϱ(z) vac = ϱ(z₁) vac ⊠ ϱ(z₂) vac.
   let K (z : n → 𝔸 E) : 𝒮 V₀ :=
     c ((hyperbolicSpace E p).ϱ (z ∘ e ∘ .inl) (hyperbolicSpace E p).vacElem) • V₀.ϱ (z ∘ e ∘ .inr)
