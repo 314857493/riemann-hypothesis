@@ -5,7 +5,6 @@ public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
 public import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.Algebra.Module.StablyFree.Basic
 import Mathlib.Data.Finset.Finsupp
-import Mathlib.Data.Finsupp.PWO
 import Mathlib.FieldTheory.PurelyInseparable.Exponent
 import Mathlib.LinearAlgebra.Dimension.OrzechProperty
 import Mathlib.RingTheory.Coalgebra.IsFrobenius
@@ -22,11 +21,11 @@ public import Lib.Cohomology.Etale.Basic
 import TauCeti.RingTheory.MvPolynomial.RestrictSupport
 
 /-!
-# Multivariate polynomials: cost of vanishing, homogenization, Nullstellensatz, Hensel
+# Multivariate polynomials: homogenization, Nullstellensatz, Hensel
 
 This file collects lemmas on polynomials in several variables and on algebras of finite type. They
-cover generation by products of polynomials in two sets of variables, the cost of monomials of
-polynomials that vanish to high order, and homogenization along a linear form.
+cover generation by products of polynomials in two sets of variables and homogenization along a
+linear form.
 
 ## Main definitions and results
 
@@ -71,110 +70,6 @@ lemma New.mem_rename_range_mul {R ι κ κ' : Type*} [CommSemiring R] (p : κ �
     adjoin_range_X, Subalgebra.mem_toSubmodule, Algebra.mem_top]
 
 end PolynomialSpan
-
-/-!
-## Vanishing to order d and the cost of monomials
-
-Each variable `u` has the cost `1/κ_u`, and a monomial costs the sum of the costs of its variables.
--/
-
-section ZerosCostDegree
-
-open MvPolynomial Finset Finsupp Submodule Ideal
-
-/-- If `p` vanishes to order `d` at the point `w`, then after translating `w` to the origin the
-coefficients of `p` of degree below `d` are zero. -/
-lemma New.coeff_translate_eq_zero_of_mem_vanishingIdeal_pow {K ι : Type} [Field K]
-    {w : ι → K} {d : ℕ} {p : MvPolynomial ι K} (hp : p ∈ vanishingIdeal K {w} ^ d) {γ : ι →₀ ℕ}
-    (hγ : γ.degree < d) : (aeval (X + C ∘ w) p).coeff γ = 0 := by
-  let T : MvPolynomial ι K →ₐ[K] MvPolynomial ι K := aeval (X + C ∘ w)
-  have h_origin : vanishingIdeal K {w} ≤ (idealOfVars ι K).comap T := fun q hq ↦ by
-    have h_const : constantCoeff (T q) = 0 := by simpa [T, map_aeval] using hq
-    rw [Ideal.mem_comap, ← pow_one (idealOfVars ι K), mem_pow_idealOfVars_iff']
-    simpa [degree_eq_zero_iff, ← constantCoeff_eq] using h_const
-  have h_mem : T p ∈ idealOfVars ι K ^ d := le_comap_pow T d (pow_right_mono h_origin d hp)
-  exact (mem_pow_idealOfVars_iff' d _).1 h_mem γ hγ
-
-/-- If the polynomials `φ u` vanish at the point `w`, the product `∏ φ u ^ γ u` vanishes at `w` to
-every order `d ≤ |γ|`. -/
-lemma New.bind₁_monomial_mem_vanishingIdeal_pow {K ι : Type} [Field K] {w : ι → K}
-    {φ : ι → MvPolynomial ι K} (hφ : ∀ u : ι, eval w (φ u) = 0) {d : ℕ} {γ : ι →₀ ℕ}
-    (hγ : d ≤ γ.degree) : aeval (R := K) φ (monomial γ 1) ∈ vanishingIdeal K {w} ^ d := by
-  classical
-  have h_vars : idealOfVars ι K ≤ (vanishingIdeal K {w}).comap (aeval (R := K) φ) := by
-    simp [Ideal.span_le, hφ, Set.range_subset_iff, aeval_X]
-  have h_mem : monomial γ 1 ∈ idealOfVars ι K ^ d := (mem_pow_idealOfVars_iff d _).2 (by simpa)
-  exact le_comap_pow _ d (pow_right_mono h_vars d h_mem)
-
-/-- Chinese remainder theorem for jets: at finitely many distinct points `z t`, the coefficients
-of degree below `d` after translation to the origin can be prescribed arbitrarily. -/
-lemma New.exists_forall_coeff_translate_eq {K ι S : Type} [Field K] [Fintype S]
-    {z : S → ι → K} (hz_inj : z.Injective) {d : ℕ} {Γ : Finset (ι →₀ ℕ)}
-    (hΓ : ∀ γ ∈ Γ, γ.degree < d) (y : S × Γ → K) :
-    ∃ p : MvPolynomial ι K, ∀ (t : S) (γ : Γ), (aeval (X + C ∘ z t) p).coeff γ = y (t, γ) := by
-  classical
-  have h_ideal_inj : Function.Injective fun w : ι → K ↦ vanishingIdeal K {w} := fun w w' h_eq ↦ by
-    funext u
-    simpa [sub_eq_zero] using h_eq.ge (show X u - C (w' u) ∈ vanishingIdeal K {w'} by simp)
-  have h_coprime : Pairwise (Function.onFun IsCoprime fun t : S ↦ vanishingIdeal K {z t} ^ d) :=
-    fun t t' h_ne ↦ .pow (isCoprime_of_isMaximal ((h_ideal_inj.comp hz_inj).ne h_ne))
-  -- The polynomial `q t` has the prescribed jet at `z t`.
-  let q (t : S) : MvPolynomial ι K := aeval (X + C ∘ (-z t)) (∑ γ : Γ, monomial γ (y (t, γ)))
-  obtain ⟨p, hp⟩ := exists_forall_sub_mem_ideal h_coprime q
-  refine ⟨p, fun t γ ↦ ?_⟩
-  have h_jet : (aeval (X + C ∘ z t) (p - q t)).coeff γ = 0 :=
-    New.coeff_translate_eq_zero_of_mem_vanishingIdeal_pow (hp t) (hΓ γ γ.property)
-  simpa [q, comp_aeval_apply, coeff_sum, sub_eq_zero, aeval_X, aeval_X_left] using h_jet
-
-/-- Comparing exponents by a monotone real function is well founded (Dickson's lemma). -/
-lemma New.wellFounded_lt_of_monotone_finsupp {ι : Type} [Fintype ι] {c : (ι →₀ ℕ) → ℝ}
-    (hc : Monotone c) : WellFounded fun α β : ι →₀ ℕ ↦ c α < c β := by
-  let e : (fun α β : ι →₀ ℕ ↦ α ≤ β) →r fun α β : ι →₀ ℕ ↦ c α ≤ c β := ⟨id, fun h_le ↦ hc h_le⟩
-  have h_wqo : WellQuasiOrdered fun α β : ι →₀ ℕ ↦ c α ≤ c β :=
-    wellQuasiOrdered_le.of_surjective e Function.surjective_id
-  simpa only [lt_iff_le_not_ge] using h_wqo.wellFounded
-
-/-- Division by the polynomials `ψ u = X u ^ κ u - g u`, where the variable `u` costs `1 / κ u` and
-the monomials of `g u` cost less than `1`. If a submodule `N` contains the products
-`X ^ α * ψ ^ γ` with `α < κ` and `|γ| + cost α ≤ r`, then it contains all the products with
-`|γ| + cost α ≤ r`. -/
-lemma New.monomial_mul_bind₁_mem_of_weight_le {K ι : Type} [Field K] [Fintype ι] {κ : ι → ℕ}
-    (hκ : ∀ u : ι, 0 < κ u) {g : ι → MvPolynomial ι K}
-    (hg : ∀ u : ι, ∀ α ∈ (g u).support, weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α < 1)
-    {N : Submodule K (MvPolynomial ι K)} {r : ℝ}
-    (hN : ∀ α γ : ι →₀ ℕ, (∀ u : ι, α u < κ u) →
-      γ.degree + weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α ≤ r →
-      monomial α 1 * aeval (R := K) (fun u : ι ↦ X u ^ κ u - g u) (monomial γ 1) ∈ N)
-    (α γ : ι →₀ ℕ) (h_le : γ.degree + weight (fun u : ι ↦ (κ u : ℝ))⁻¹ α ≤ r) :
-    monomial α 1 * aeval (R := K) (fun u : ι ↦ X u ^ κ u - g u) (monomial γ 1) ∈ N := by
-  set cost : (ι →₀ ℕ) →+ ℝ := weight (fun u : ι ↦ (κ u : ℝ))⁻¹ with h_cost
-  have h_mono : Monotone cost := fun α β h_exp ↦ by
-    simp only [h_cost, weight_eq_sum, Pi.inv_apply]
-    gcongr with u
-    exact h_exp u
-  let b (α γ : ι →₀ ℕ) : MvPolynomial ι K :=
-    monomial α 1 * aeval (R := K) (fun u : ι ↦ X u ^ κ u - g u) (monomial γ 1)
-  change b α γ ∈ N
-  induction α using (New.wellFounded_lt_of_monotone_finsupp h_mono).induction generalizing γ with
-  | _ α ih => ?_
-  by_cases! hα : ∀ u : ι, α u < κ u
-  · exact hN α γ hα h_le
-  -- Otherwise `X ^ α = X ^ β * X u ^ κ u`, and `X u ^ κ u = ψ u + g u` lowers the cost.
-  obtain ⟨u, hu : κ u ≤ α u⟩ := hα
-  obtain ⟨β, rfl⟩ : ∃ β : ι →₀ ℕ, α = single u (κ u) + β := exists_add_of_le (single_le_iff.2 hu)
-  have cost_eq : cost (single u (κ u) + β) = 1 + cost β := by simp [h_cost, weight, hκ, ne_of_gt]
-  have h_split : b (single u (κ u) + β) γ = b β (single u 1 + γ) + g u * b β γ := by
-    simp only [b, monomial_single_add, map_mul, pow_one, aeval_X]
-    ring
-  rw [cost_eq] at ih h_le
-  rw [h_split]
-  refine add_mem (ih β (by simp) _ (by simpa [add_assoc, add_comm, add_left_comm] using h_le)) ?_
-  suffices g u ∈ N.comap (LinearMap.mulRight K (b β γ)) by simpa
-  refine MvPolynomial.mem_submodule_of_support fun δ hδ ↦ ?_
-  have h_lt : cost (δ + β) < 1 + cost β := by simpa using hg u δ hδ
-  simpa [b, ← mul_assoc] using ih (δ + β) h_lt γ (by linarith)
-
-end ZerosCostDegree
 
 /-! ## Homogenization with respect to a linear form -/
 
