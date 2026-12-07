@@ -399,13 +399,11 @@ lemma IsFlatRestriction.integral_lowerChainUpTo {g : GInf D.E (D.gridSigns true 
   -- Transpose to `Y₀`; against the transposed lift `y'Lift` of `y'`, of level `𝔪₀`, one may
   -- replace `r φ` by the restriction of `Θ^♭ φ`.
   let y'Lift : D.GridForm false 0 0 := transposedChain ϑ false 0 y'
-  let y'Lift_conj : (D.gridSpace 0 false 0 0).Form (D.gridKernel false 0 0 false) :=
-    conjForm (isConjKernelPair_gridKernel (by simp) true).2 y'Lift
   have h_restrict :
       ∫ x, y'Lift x * (r φ).val x ∂(D.spaceY 0).quotMeasure =
         diagonalPeriodForm ϑ zero_le g y'Lift (D.transposedChain 1 true 0 φ) := by
-    simpa [y'Lift_conj, petersson, periodPairing] using!
-      hr φ ϑ y'Lift_conj (D.conjForm_transposedChain_mem_levelSpace ϑ y')
+    simpa [y'Lift, petersson, periodPairing] using!
+      hr φ ϑ _ (D.conjForm_transposedChain_mem_levelSpace ϑ y')
   -- By transposition the left side is `∫ y'Lift x * r φ x`.
   refine Eq.trans ?_ h_restrict
   simpa [transposedChain_self, D.lowerChainUpTo_eq_weightedChain ϑ (r φ)] using!
