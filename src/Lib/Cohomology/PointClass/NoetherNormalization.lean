@@ -551,6 +551,37 @@ lemma IsCoordsWithUnit.ext (h : IsCoordsWithUnit L x v) (H : IsCoordsWithUnit L 
 
 variable [Finite ι]
 
+/-- The morphism of affine schemes induced by a `k`-algebra homomorphism `φ : A ⟶ of k F`. -/
+private noncomputable abbrev specOfAlgHom (φ : A ⟶ of k F) :
+    Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of A) :=
+  Spec.map (CommRingCat.ofHom φ.hom.toRingHom)
+
+/-- If `ξ` is an `F`-point of `Y` with homogeneous coordinates `g` via a morphism
+`j : Y.left ⟶ ProjSpace ι ⨯ Spec R` over `Spec R`, and `t` is an `A`-point of
+`ProjSpace ι ⨯ Spec R` over `Spec R` with homogeneous coordinates `v` (with unit entry `v i`),
+then `g i • φ ∘ v = g` with `g i` a unit implies `ξ.down.left ≫ j = specOfAlgHom φ ≫ t`. -/
+private lemma comp_eq_specMap_comp_of_isHomogeneousCoords
+    {j : Y.left ⟶ ProjSpace ι ⨯ Spec R} (hj : j ≫ Limits.prod.snd = Y.hom)
+    (hξ : (((hyperplaneBundle ι).pull Limits.prod.fst).pull j).IsHomogeneousCoords ξ.down.left g)
+    (φ : A ⟶ of k F) {t : Spec (CommRingCat.of A) ⟶ ProjSpace ι ⨯ Spec R}
+    (ht_over : t ≫ Limits.prod.snd = (Opposite.unop ((specAlg k R).obj A)).hom)
+    (ht : ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords t v)
+    (hv : IsUnit (v i)) (hgi_unit : IsUnit (g i)) (h_coord : g i • φ ∘ v = g) :
+    ξ.down.left ≫ j = specOfAlgHom φ ≫ t := by
+  have h_coords_image : LineBundle.IsHomogeneousCoords ((hyperplaneBundle ι).pull Limits.prod.fst)
+      (specOfAlgHom φ ≫ t) g :=
+    h_coord ▸ (ht.map (isLinearSystem_hyperplaneBundle.pull _) hv _).smul hgi_unit
+  refine isProjEmbedding_projSpace.eq_of_isHomogeneousCoords ?_ hξ h_coords_image
+    (LineBundle.exists_landsIn _ _)
+  let u := ((specAlg k R).map φ).unop
+  change (ξ.down.left ≫ j) ≫ Limits.prod.snd = (u.left ≫ t) ≫ Limits.prod.snd
+  calc
+    _ = ξ.down.left ≫ Y.hom :=
+      (assoc ..).trans (congrArg (ξ.down.left ≫ ·) hj)
+    _ = u.left ≫ (t ≫ Limits.prod.snd) :=
+      ξ.down.w.trans (u.w.symm.trans (congrArg (u.left ≫ ·) ht_over).symm)
+    _ = _ := (assoc ..).symm
+
 /-- Descent. Let ξ be a point over a field F with coordinates g, and φ : A → F injective. If
 g = g_i φ(v) for a vector v over A, then ξ comes from a point over A with coordinates v. -/
 lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ g) (φ : A ⟶ of k F)
@@ -569,22 +600,10 @@ lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ 
   have hv : IsUnit (v i) := by simp [hvi]
   obtain ⟨j, _, hj, rfl⟩ := hL.out.exists_isClosedImmersion
   obtain ⟨t, ht_over, ht⟩ := exists_isHomogeneousCoords (Opposite.unop ((specAlg k R).obj A)).hom hv
-  let q := Spec.map (CommRingCat.ofHom φ.hom.toRingHom)
+  let q := specOfAlgHom φ
   -- `ξ` and the image of `t` both have coordinates `g` and lie over the same point of `Spec R`.
-  have h_image : ξ.down.left ≫ j = q ≫ t := by
-    have h_coords_image : LineBundle.IsHomogeneousCoords ((hyperplaneBundle ι).pull Limits.prod.fst)
-        (q ≫ t) g :=
-      h_coord ▸ (ht.map (isLinearSystem_hyperplaneBundle.pull _) hv _).smul hgi_unit
-    refine isProjEmbedding_projSpace.eq_of_isHomogeneousCoords ?_ hξ.left h_coords_image
-      (LineBundle.exists_landsIn _ _)
-    let u := ((specAlg k R).map φ).unop
-    change (ξ.down.left ≫ j) ≫ Limits.prod.snd = (u.left ≫ t) ≫ Limits.prod.snd
-    calc
-      _ = ξ.down.left ≫ Y.hom :=
-        (assoc ..).trans (congrArg (ξ.down.left ≫ ·) hj)
-      _ = u.left ≫ (t ≫ Limits.prod.snd) :=
-        ξ.down.w.trans (u.w.symm.trans (congrArg (u.left ≫ ·) ht_over).symm)
-      _ = _ := (assoc ..).symm
+  have h_image : ξ.down.left ≫ j = q ≫ t :=
+    comp_eq_specMap_comp_of_isHomogeneousCoords hj hξ.left φ ht_over ht hv hgi_unit h_coord
   -- Schematic dominance of `q` implies that `t` and `q ≫ t` have the same kernel ideal sheaf.
   have : IsSchemeTheoreticallyDominant q := (isSchemeTheoreticallyDominant_SpecMap_iff _).mpr φ_inj
   have h_ker : j.ker ≤ t.ker := by
