@@ -983,6 +983,50 @@ lemma RealPlaceSizes.exists_rank_le_and_fixed_of_mulVec_eq_zero
     rintro g (rfl | rfl)
     exacts [hN _ hx, hN _ hxy]
 
+/-- Given an orthonormal matrix `O` annihilated by `v` whose columns map under `x⁻¹` and `(x * y)⁻¹`
+into the `+1`-eigenspace of `𝔰.J₁`, together with the integral bound `h_int`, the function
+`u ↦ (ENNReal.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹` is a common bound (`IsCommonBound`) for
+`hF.complexData.commonVectors x y v` with constant `L ^ 2`. -/
+private lemma RealPlaceSizes.isCommonBound_of_orthonormal {S : Size (𝔰.middleGram (1 : ℂ))}
+    (hS : ∀ j : ℕ, S.ofSize j = {c : ℂ | ‖c‖ ≤ L ^ j})
+    {x y : 𝔰.G₁} {v : Matrix (Fin 𝔰.ϱ) hF.complexData.FreeIndex ℂ}
+    {D : Finset hF.complexData.FreeIndex} (O : Matrix hF.complexData.FreeIndex D ℂ)
+    (hO : Oᴴ * O = 1) (hv : v * O = 0)
+    (h_fix : ∀ g ∈ ({x⁻¹, (x * y)⁻¹} : Set 𝔰.G₁), ∀ t : D → ℂ,
+      𝔰.J₁ *ᵥ g.val.val *ᵥ hF.complexData.orthonormalPart *ᵥ O *ᵥ t =
+        g.val.val *ᵥ hF.complexData.orthonormalPart *ᵥ O *ᵥ t)
+    (h_int : ∀ j : ℕ,
+      ∫⁻ u in {u | ∀ i, ‖u i‖ ≤ L ^ j},
+          (ENNReal.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹ ^ hF.complexData.volumeExponent ≤
+        (ENNReal.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1))) :
+    hF.complexData.IsCommonBound S (ENNReal.ofReal L ^ 2) (hF.complexData.commonVectors x y v)
+      (fun u ↦ (ENNReal.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹) := by
+  let q (u : hF.complexData.FreeIndex → ℂ) : ℝ := ‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖
+  have h_disc (u : hF.complexData.FreeIndex → ℂ) (hu : 0 < q u) : closedBall 0 (√(q u) / 2) ⊆
+      (fun w ↦ star u ⬝ᵥ w) '' hF.complexData.commonVectors x y v := by
+    rw [← abs_of_nonneg (sqrt_nonneg (q u))]
+    exact hF.closedBall_subset_image_commonVectors hO hv h_fix rfl (norm_pos_iff.1 hu)
+  change hF.complexData.IsCommonBound S (ENNReal.ofReal L ^ 2)
+    (hF.complexData.commonVectors x y v) (fun u ↦ (ENNReal.ofReal (q u / 36))⁻¹)
+  refine
+    { measurable := by fun_prop
+      inv_volume_le u := ?_
+      volume_le u := ?_
+      lintegral_le j := by simpa only [vecsOfSize, hS, mem_ofPred_eq] using h_int j }
+  · obtain h_zero | h_pos : 0 = q u ∨ 0 < q u := (norm_nonneg _).eq_or_lt
+    · simp [← h_zero]
+    · exact inv_volume_le_of_closedBall_subset h_pos (h_disc u h_pos)
+  · obtain h_zero | h_pos : 0 = q u ∨ 0 < q u := (norm_nonneg _).eq_or_lt
+    · simp [← h_zero]
+    refine volume_le_of_subset_closedBall h_pos fun c hc ↦ ?_
+    -- Test `c` on a common vector `w` whose product with `u` is `√(q u) / 2`.
+    obtain ⟨w, hw, hw_eq⟩ : ∃ w ∈ hF.complexData.commonVectors x y v, star u ⬝ᵥ w = √(q u) / 2 :=
+      h_disc u h_pos (by simp [abs_of_nonneg])
+    have h_test : ‖c‖ * (√(q u) / 2) ≤ 1 := by
+      simpa [hw_eq, abs_of_nonneg] using hF.norm_le_of_mem_productDifferences (hc w hw)
+    rw [mem_closedBall_zero_iff, le_div_iff₀ (sqrt_pos.2 h_pos)]
+    linarith
+
 /-- Let `L ≥ ρ`, and let `S` be the size in which size `j` means modulus at most `L ^ j`. Let
 `W = commonVectors x y v` be the set of the `w` with `v w = 0` and `|x⁻¹ w|² + |(x y)⁻¹ w|² < 1`.
 Then some measurable `φ` is a common bound for `W` with constant `L²`: `φ u` bounds the inverse area
@@ -1021,29 +1065,8 @@ lemma RealPlaceSizes.exists_isCommonBound (hρ : ρ ≤ L)
   have h_fix (g : 𝔰.G₁) (hg : g ∈ ({x⁻¹, (x * y)⁻¹} : Set 𝔰.G₁)) (t : D → ℂ) :
       𝔰.J₁ *ᵥ g.val.val *ᵥ e *ᵥ O *ᵥ t = g.val.val *ᵥ e *ᵥ O *ᵥ t :=
     (hC _ (h_ker t)).2 g hg
-  let q (u : hF.complexData.FreeIndex → ℂ) : ℝ := ‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖
-  have h_disc (u : hF.complexData.FreeIndex → ℂ) (hu : 0 < q u) : closedBall 0 (√(q u) / 2) ⊆
-      (fun w ↦ star u ⬝ᵥ w) '' hF.complexData.commonVectors x y v := by
-    rw [← abs_of_nonneg (sqrt_nonneg (q u))]
-    exact hF.closedBall_subset_image_commonVectors hO hv h_fix rfl (norm_pos_iff.1 hu)
-  refine ⟨fun u ↦ (ENNReal.ofReal (q u / 36))⁻¹,
-    { measurable := by fun_prop
-      inv_volume_le u := ?_
-      volume_le u := ?_
-      lintegral_le j := by simpa only [vecsOfSize, hS, mem_ofPred_eq, exponent_eq] using h_int j }⟩
-  · obtain h_zero | h_pos : 0 = q u ∨ 0 < q u := (norm_nonneg _).eq_or_lt
-    · simp [← h_zero]
-    · exact inv_volume_le_of_closedBall_subset h_pos (h_disc u h_pos)
-  · obtain h_zero | h_pos : 0 = q u ∨ 0 < q u := (norm_nonneg _).eq_or_lt
-    · simp [← h_zero]
-    refine volume_le_of_subset_closedBall h_pos fun c hc ↦ ?_
-    -- Test `c` on a common vector `w` whose product with `u` is `√(q u) / 2`.
-    obtain ⟨w, hw, hw_eq⟩ : ∃ w ∈ hF.complexData.commonVectors x y v, star u ⬝ᵥ w = √(q u) / 2 :=
-      h_disc u h_pos (by simp [abs_of_nonneg])
-    have h_test : ‖c‖ * (√(q u) / 2) ≤ 1 := by
-      simpa [hw_eq, abs_of_nonneg] using hF.norm_le_of_mem_productDifferences (hc w hw)
-    rw [mem_closedBall_zero_iff, le_div_iff₀ (sqrt_pos.2 h_pos)]
-    linarith
+  exact ⟨_, hF.isCommonBound_of_orthonormal hS O hO hv h_fix
+    (by simpa only [exponent_eq] using h_int)⟩
 
 /-- A vector of `𝔰.BesselIndex → ℂ` with entries of modulus at most `R` has squared Euclidean length
 at most `r R²`, where `r` is the rank. -/
