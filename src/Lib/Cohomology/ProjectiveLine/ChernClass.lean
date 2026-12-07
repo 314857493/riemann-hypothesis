@@ -2,6 +2,7 @@ module
 
 import Mathlib.Algebra.Order.Ring.Opposite
 import Mathlib.Algebra.Order.Star.Rat
+import all TauCeti.Algebra.Category.Ring.ProjectiveLine
 public import Lib.Cohomology.TorsionTheories
 public import Lib.Cohomology.LerayHirsch
 public import Lib.PadicComparison.HodgeTate.ExtCocycles
@@ -53,7 +54,7 @@ noncomputable section
 
 /-- For an additive map χ from ℚ and a nonzero natural number n, n times the map x ↦ χ(x / n) is
 χ. -/
-theorem AddMonoidHom.nsmul_comp_mulRight_inv_natCast {G : Type*} [AddCommGroup G] (χ : ℚ →+ G)
+theorem AddMonoidHom.nsmul_comp_mulRight_inv_natCast {G : Type*} [AddCommMonoid G] (χ : ℚ →+ G)
     (n : ℕ) [NeZero n] : n • χ.comp (AddMonoidHom.mulRight (n : ℚ)⁻¹) = χ := by
   ext
   simp [← map_nsmul, mul_left_comm]
@@ -137,10 +138,13 @@ def compatibleRootsOfUnity :
       exists_compatible_roots _
     exact ⟨(ℓ • χ).toMultiplicativeLeft, by simp [hχ], by simpa [← map_nsmul, hχ] using hζ⟩
 
+/-- The homomorphism `compatibleRootsOfUnity` takes the value `1` at `1`. -/
 lemma compatibleRootsOfUnity_ofAdd_one :
     (compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd 1) = 1 :=
   compatibleRootsOfUnity.property.left
 
+/-- Ensures that `compatibleRootsOfUnity` at `1 / ℓ` is a primitive `ℓ`-th root of
+unity over `A`. -/
 lemma isRoot_cyclotomic_compatibleRootsOfUnity :
     (cyclotomic ℓ A).IsRoot
       ((compatibleRootsOfUnity (A := A) (ℓ := ℓ)).val (Multiplicative.ofAdd (1 / ℓ))) :=
@@ -372,7 +376,11 @@ lemma TorsionCoeff.tateAction_comm :
 /-- The product with a class ξ in total Ext(P, 𝕋), 𝕋 the Tate module `New.Variety.tateModule`. For
 S with flat values it is the additive map y ↦ y · ξ from total Ext(S, M) to total Ext(S ⊗ P, M),
 where y · ξ is the Yoneda composite S ⊗ P → S ⊗ 𝕋 → M ⊗ 𝕋 → M of S ⊗ ξ, y ⊗ 𝕋 and
-`New.Variety.TorsionCoeff.tateAction`. -/
+`New.Variety.TorsionCoeff.tateAction`.
+
+`M.mulClass ξ y` is elaborated before it is compared with the type expected of it
+(`elab_without_expected_type`): only `y` determines `S`; see `New.Variety.TotalH.map`. -/
+@[elab_without_expected_type]
 def TorsionCoeff.mulClass [HasFlatValues S] (ξ : TotalH P (tateModule g)) :
     TotalH S M.functor →+ TotalH ((abTensor.obj S).obj P) M.functor :=
   (ξ.map (abTensor S)).comp.comp (mapThenComp (abTensor.flip (tateModule g)) M.tateAction.toTotalH)
@@ -418,21 +426,23 @@ lemma TorsionCoeff.mulClass_naturality [HasFlatValues S] (ξ : TotalH P (tateMod
     (congrArg _
       (map_comp_assoc (abTensor.flip.obj (tateModule (φ ⋙ g))) M'.tateAction.toTotalH).symm)
 
-/-- Let Θ be a theory along g (an ℓ-torsion coefficient F = Θ.functor with Zariski descent that
-behaves well on closed loci). Let J be a compatible family of ideals J_c of the rings g(c), and
-U = `relFreeAb J.topLocus` (ℤ modulo ℤ[V], V the locus where J is the unit ideal). Let ξ be a class
-in Ext²(U, 𝕋), 𝕋 the Tate module. If a, a' : S' → S, between functors with flat values, agree at
-every c with J_c = 0, then (a^*y) · ξ = (a' ⊗ U)^*(y · ξ) for every class y in total Ext(S, F). Here
-y · ξ in total Ext(S ⊗ U, F) is the Yoneda composite of S ⊗ ξ, y ⊗ 𝕋 and the action of 𝕋 on F. -/
-lemma Theory.mulClass_congr_of_eq_on_zeros [HasFlatValues S] [HasFlatValues S'] (Θ : Theory g)
-    (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2)
-    {a a' : S' ⟶ S} (h_agree : ∀ c : C, J.ideal c = ⊥ → a c = a' c) (y : TotalH S Θ.functor) :
-    Θ.mulClass ξ.toTotalH (pullbackAlong a y) =
-      pullbackAlong (abTensor.map a' (relFreeAb J.topLocus)) (Θ.mulClass ξ.toTotalH y) := by
-  -- The product z · ξ is z ⊗ U, then F ⊗ U → F_J ⊗ U, then one class v that depends only on ξ; here
-  -- F = `Θ.functor`, F_J = `J.zerosCoeff Θ.functor` and U = `relFreeAb J.topLocus`. So z · ξ
-  -- depends only on the image of z with coefficients F_J, and there the pull-backs along a and a'
-  -- agree.
+/-- Let `C` be a category, `A` a commutative ring in which a prime `ℓ` is invertible
+(`InvertsPrime A ℓ`), `g : C ⥤ TestOver A` a functor, and `Θ : Theory g` a theory along `g` (an
+`ℓ`-torsion coefficient `F = Θ.functor` with Zariski descent that behaves well on closed loci). Let
+`J` be a compatible family of ideals `J_c` of the rings `g(c)`, for `c` in `C`, and let
+`U = relFreeAb J.topLocus` (`ℤ` modulo `ℤ[V]`, where `V` is the locus where `J` is the unit ideal).
+For every class `ξ` in `Ext²(U, 𝕋)` (where `𝕋 = tateModule g` is the Tate module), there exists a
+class `v` in total `Ext(F_J ⊗ U, F)` (where `F_J = J.zerosCoeff F`) such that for every functor
+`N : AbFunctor C` with flat values and every class `z` in total `Ext(N, F)`, the product
+`Θ.mulClass ξ.toTotalH z` equals the Yoneda composite of `(J.toZerosCoeff F ∘ z) ⊗ U` with `v`. -/
+private lemma Theory.exists_mulClass_eq_comp_toZerosCoeff (Θ : Theory g)
+    (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2) :
+    ∃ v : TotalH ((abTensor.flip.obj (relFreeAb J.topLocus)).obj (J.zerosCoeff Θ.functor))
+        Θ.functor,
+      ∀ (N : AbFunctor C) [HasFlatValues N] (z : TotalH N Θ.functor),
+        Θ.mulClass ξ.toTotalH z =
+          TotalH.comp (.map (abTensor.flip.obj (relFreeAb J.topLocus))
+            (z.comp (.homClass (J.toZerosCoeff Θ.functor)))) v := by
   let Φ : AbFunctor C ⥤ AbFunctor C := abTensor.flip.obj (relFreeAb J.topLocus)
   -- By `exists_isTensorClass`, a class w from F ⊗ U to F ⊗ 𝕋 (𝕋 the Tate module) has
   -- z ∪ ξ = (z ⊗ U, then w).
@@ -472,11 +482,32 @@ lemma Theory.mulClass_congr_of_eq_on_zeros [HasFlatValues S] [HasFlatValues S'] 
   obtain ⟨v, hv⟩ : ∃ v : TotalH (Φ.obj (J.zerosCoeff Θ.functor)) Θ.functor,
       pullbackAlong (Φ.map (J.toZerosCoeff Θ.functor)) v = w.comp Θ.tateAction.toTotalH :=
     h_eqv.bijective_pullbackAlong.surjective (w.comp Θ.tateAction.toTotalH)
-  have h_dot (S : AbFunctor C) [HasFlatValues S] (z : TotalH S Θ.functor) :
-      Θ.mulClass ξ.toTotalH z =
-        TotalH.comp (.map Φ (z.comp (.homClass (J.toZerosCoeff Θ.functor)))) v := by
-    rw [map_comp_assoc, map_homClass, hv]
-    exact (TotalH.comp_assoc_of_sq (hw S z) _).symm
+  refine ⟨v, fun N _ z ↦ ?_⟩
+  rw [map_comp_assoc, map_homClass, hv]
+  exact (TotalH.comp_assoc_of_sq (hw N z) _).symm
+
+/-- Let Θ be a theory along g (an ℓ-torsion coefficient F = Θ.functor with Zariski descent that
+behaves well on closed loci). Let J be a compatible family of ideals J_c of the rings g(c), and
+U = `relFreeAb J.topLocus` (ℤ modulo ℤ[V], V the locus where J is the unit ideal). Let ξ be a class
+in Ext²(U, 𝕋), 𝕋 the Tate module. If a, a' : S' → S, between functors with flat values, agree at
+every c with J_c = 0, then (a^*y) · ξ = (a' ⊗ U)^*(y · ξ) for every class y in total Ext(S, F). Here
+y · ξ in total Ext(S ⊗ U, F) is the Yoneda composite of S ⊗ ξ, y ⊗ 𝕋 and the action of 𝕋 on F. -/
+lemma Theory.mulClass_congr_of_eq_on_zeros [HasFlatValues S] [HasFlatValues S'] (Θ : Theory g)
+    (J : IdealFamily (ringOf g)) (ξ : H (relFreeAb J.topLocus) (tateModule g) 2)
+    {a a' : S' ⟶ S} (h_agree : ∀ c : C, J.ideal c = ⊥ → a c = a' c) (y : TotalH S Θ.functor) :
+    Θ.mulClass ξ.toTotalH (pullbackAlong a y) =
+      pullbackAlong (abTensor.map a' (relFreeAb J.topLocus)) (Θ.mulClass ξ.toTotalH y) := by
+  -- The product z · ξ is z ⊗ U, then F ⊗ U → F_J ⊗ U, then one class v that depends only on ξ
+  -- (`Theory.exists_mulClass_eq_comp_toZerosCoeff`); here F = `Θ.functor`,
+  -- F_J = `J.zerosCoeff Θ.functor` and U = `relFreeAb J.topLocus`. So z · ξ depends only on the
+  -- image of z with coefficients F_J, and there the pull-backs along a and a' agree.
+  let Φ : AbFunctor C ⥤ AbFunctor C := abTensor.flip.obj (relFreeAb J.topLocus)
+  obtain ⟨v, h_dot⟩ :
+      ∃ v : TotalH (Φ.obj (J.zerosCoeff Θ.functor)) Θ.functor,
+        ∀ (N : AbFunctor C) [HasFlatValues N] (z : TotalH N Θ.functor),
+          Θ.mulClass ξ.toTotalH z =
+            TotalH.comp (.map Φ (z.comp (.homClass (J.toZerosCoeff Θ.functor)))) v :=
+    Θ.exists_mulClass_eq_comp_toZerosCoeff J ξ
   -- The inclusion of ker (a - a') is bijective where J = 0, a dense locus for F_J, and it
   -- equalizes a and a'.
   have h_ker : IsCohomEquiv (J.zerosCoeff Θ.functor) (kerComplex (a - a')).f :=
@@ -580,42 +611,16 @@ def unimodularRow : B × B := (1 + q.down.out.1 * q.down.out.2, q.down.out.2)
 
 /-- The row `(1 + u v, v)` of a pair `x = (u, v)` is a unit times the row of its point. -/
 lemma exists_unit_smul_unimodularRow (x : B × B) :
-    ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) = ε.val • unimodularRow ⟨⟦x⟧⟩ := by
-  -- The chosen representative `y` of the class of `x` has a row of determinant zero with that of
-  -- `x`. Writing `x = (u, v)` and `y = (u', v')`, the unit is `1 + (u - u') v`, with inverse
-  -- `1 + (u' - u) v'`.
-  let y : B × B := (⟦x⟧ : Quotient (projLineSetoid B)).out
-  have h_det : (1 + y.fst * y.snd) * x.snd = y.snd * (1 + x.fst * x.snd) :=
-    Quotient.mk_out (s := projLineSetoid B) x
-  have h_mul_inv : (1 + (x.fst - y.fst) * x.snd) * (1 + (y.fst - x.fst) * y.snd) = 1 := by
-    linear_combination (x.fst - y.fst) * h_det
-  have h_fst : 1 + x.fst * x.snd = (1 + (x.fst - y.fst) * x.snd) * (1 + y.fst * y.snd) := by
-    linear_combination y.fst * h_det
-  have h_snd : x.snd = (1 + (x.fst - y.fst) * x.snd) * y.snd := by
-    linear_combination h_det
-  have h_row : unimodularRow (⟨⟦x⟧⟩ : projLine B) = (1 + y.fst * y.snd, y.snd) := rfl
-  refine ⟨Units.mkOfMulEqOne _ _ h_mul_inv, ?_⟩
-  simp [h_row, ← h_fst, ← h_snd]
+    ∃ ε : Bˣ, (1 + x.fst * x.snd, x.snd) = ε.val • unimodularRow ⟨⟦x⟧⟩ :=
+  TauCeti.projLine.exists_unit_smul_unimodularRow (B := B) x
 
 /-- Unit multiples of chosen rows determine both the unit and the point. -/
 lemma eq_and_eq_of_smul_unimodularRow_eq {q q' : projLine.obj B} {a b : Bˣ}
     (h_smul : a.val • unimodularRow (B := B) q = b.val • unimodularRow q') :
     a = b ∧ q = q' := by
-  -- Compare the coordinates of the rows of the chosen representatives of `q` and `q'`.
-  obtain ⟨h_fst, h_snd⟩ :
-      a.val * (1 + q.down.out.fst * q.down.out.snd) =
-          b.val * (1 + q'.down.out.fst * q'.down.out.snd) ∧
-        a.val * q.down.out.snd = b.val * q'.down.out.snd := by
-    simpa only [unimodularRow, Prod.smul_mk, smul_eq_mul, Prod.mk.injEq] using h_smul
-  -- Cross-multiplying the two coordinates gives `a` times the relation that defines the line.
-  have h_rel : (1 + q.down.out.fst * q.down.out.snd) * q'.down.out.snd =
-      q.down.out.snd * (1 + q'.down.out.fst * q'.down.out.snd) := by
-    apply a.mul_right_inj.mp
-    linear_combination q'.down.out.snd * h_fst - (1 + q'.down.out.fst * q'.down.out.snd) * h_snd
-  obtain rfl : q = q' := ULift.down_injective (Quotient.out_equiv_out.mp h_rel)
-  -- The coordinates `1 + u v` and `v` of the row of a representative `(u, v)` generate the unit
-  -- ideal, so `a = b`.
-  exact ⟨Units.ext (by linear_combination h_fst - q.down.out.fst * h_snd), rfl⟩
+  obtain ⟨hab, hq⟩ := TauCeti.projLine.eq_and_eq_of_smul_unimodularRow_eq
+    (B := B) (q := q.down) (q' := q'.down) h_smul
+  exact ⟨hab, ULift.down_injective hq⟩
 
 /-- The unit by which `f` rescales the row of a point (`unimodularRow_map`), extended additively
 to the free abelian group on the points. -/
