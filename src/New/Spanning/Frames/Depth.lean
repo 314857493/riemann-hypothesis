@@ -360,6 +360,25 @@ private lemma lintegral_indicator_sectionPoint_pow_le {φ : (F.FreeIndex → A) 
   rw [one_mul, ← pow_add, ← pow_add]
   grw [pow_le_pow_right₀ Γ.one_le_loss h_exp]
 
+/-- For `n ∈ floorUnipotent a`, the inverse depth weight of length `a + 1` at
+`weylElem (a + 1) p * (n * ν * y)` splits off the inverse depth weight of length `a` at
+`weylElem a p * (ν * y)` times the near-at-`(a + 1)` indicator of
+`F.depth a _ x ^ F.volumeExponent`. -/
+private lemma invDepthWeight_succ_le_mul_indicator {y ν n : T.G} (hn : n ∈ floorUnipotent a) :
+    F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ≤
+      F.invDepthWeight a x (weylElem a p * (ν * y)) * {z : T.G | F.IsNear (a + 1) z}.indicator
+        (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) := by
+  rw [← mul_assoc]
+  set z : T.G := weylElem (a + 1) p * (n * ν) * y with hz
+  -- the weight of length `a` does not see the new Weyl and Heisenberg factors
+  have h_lower : F.invDepthWeight a x z = F.invDepthWeight a x (weylElem a p * (ν * y)) := by
+    simp [hz, weylElem_succ, weylElem_mul_left_comm, Subgroup.mem_inf.mp hn, mul_assoc]
+  rw [← h_lower]
+  obtain h_far | h_near := em' (F.IsNear (a + 1) z)
+  · simp [invDepthWeight, h_far]
+  · simp [invDepthWeight, h_near, h_near.anti a.val.le_succ, depthWeight_succ, ENNReal.mul_inv,
+      ENNReal.inv_pow]
+
 section FloorStep
 
 variable {y ν : T.G} (hp : Γ.IsHead (a + 1) p) (hx : x ∈ F.positions) (hy : y ∈ F.boxSet)
@@ -422,17 +441,8 @@ lemma lintegral_invDepthWeight_succ_le :
   have h_split (n : T.G) (hn : n ∈ floorUnipotent a) :
       F.invDepthWeight (a + 1) x (weylElem (a + 1) p * (n * ν * y)) ≤
         F.invDepthWeight a x (weylElem a p * (ν * y)) * {z : T.G | F.IsNear (a + 1) z}.indicator
-          (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) := by
-    rw [← mul_assoc]
-    set z : T.G := weylElem (a + 1) p * (n * ν) * y with hz
-    -- the weight of length `a` does not see the new Weyl and Heisenberg factors
-    have h_lower : F.invDepthWeight a x z = F.invDepthWeight a x (weylElem a p * (ν * y)) := by
-      simp [hz, weylElem_succ, weylElem_mul_left_comm, Subgroup.mem_inf.mp hn, mul_assoc]
-    rw [← h_lower]
-    obtain h_far | h_near := em' (F.IsNear (a + 1) z)
-    · simp [invDepthWeight, h_far]
-    · simp [invDepthWeight, h_near, h_near.anti a.val.le_succ, depthWeight_succ, ENNReal.mul_inv,
-        ENNReal.inv_pow]
+          (fun z : T.G ↦ F.depth a z x ^ F.volumeExponent) (weylElem (a + 1) p * (n * ν) * y) :=
+    invDepthWeight_succ_le_mul_indicator a hn
   grw [lintegral_le_of_ae_imp ae_mem_floorUnipotent h_split, lintegral_const_mul _ (by fun_prop),
     Γ.lintegral_depth_pow_section_le a hp hx hy hν]
 
