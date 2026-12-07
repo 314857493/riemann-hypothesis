@@ -515,12 +515,12 @@ lemma map_reducePiPrime_eq_iff {F G : (valRingCp p)⟦X⟧} :
 
 section
 
-open scoped Classical
-
 variable {Y : (valRingCp p)⟦X⟧}
-  (hY : ∀ n : ℕ, piPrimeInt d ∣ coeff n Y - if ∃ j : ℕ, n = primeNorm d p ^ j then 1 else 0)
+  (hY : open scoped Classical in
+    ∀ n : ℕ, piPrimeInt d ∣ coeff n Y - if ∃ j : ℕ, n = primeNorm d p ^ j then 1 else 0)
 include hY
 
+open scoped Classical in
 /-- Let `Y ≡ ∑_j z ^ q_p ^ j` modulo `π_p`, where `q_p = primeNorm d p` and `π_p = piPrimeInt d`.
 If the powers of `q_p` are the `p ^ i` with `i ∈ I`, then `Y` reduces to `∑_{i ∈ I} z ^ p ^ i`. -/
 lemma map_reducePiPrime_eq_primePowerSeries
