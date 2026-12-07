@@ -1,6 +1,5 @@
 module
 
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.LinearAlgebra.End.Restrict
 public import Lib.Adelic.Hecke.Basic
 
@@ -31,12 +30,6 @@ open MonoidAlgebra
 
 variable {R G M : Type*} [CommRing R] [Group G] [AddCommGroup M] [Module R M]
   (ρ : Representation R G M) (K : Subgroup G)
-
-/-- Pushing an element of `H`'s monoid algebra forward along `f : H →* G` and letting it act by `ρ`
-is letting it act by the restricted representation `ρ ∘ f`. -/
-lemma asAlgebraHom_mapDomain {H : Type*} [Monoid H] (f : H →* G) (a : R[H]) :
-    ρ.asAlgebraHom (mapDomain f a) = Representation.asAlgebraHom (ρ.comp f) a :=
-  lift_mapDomain ρ f a
 
 /-- The elements of the group algebra that map `K`-fixed vectors of `ρ` to `K`-fixed vectors. -/
 def levelAlgebra : Subalgebra R R[G] where
