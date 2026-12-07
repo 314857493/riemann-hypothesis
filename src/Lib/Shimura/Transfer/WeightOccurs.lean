@@ -682,7 +682,7 @@ private lemma natCast_toNat_add_weylEigenExponents {κ : Weight E} {m : ℕ} {σ
 open scoped Classical in
 /-- The symmetric polynomial in the eigenvalues at embedding `σ` for `exists_isCoefficientSystem`:
 the shifted Schur polynomial when `σ` extends `s₀`, and `(-X 0) ^ m` otherwise. -/
-private noncomputable def coeffSystemPoly [NeZero a] {d₀ : ℕ} [HasQuadSubfield d₀ E]
+private noncomputable def coeffSystemPoly [NeZero a] {d₀ : ℕ}
     (i : QuadField d₀ →+* E) (s₀ : QuadField d₀ →+* ℂ) (κ : Weight E) (m : ℕ)
     (σ : E →+* ℂ) : MvPolynomial (Fin a) ℤ :=
   if σ.comp i = s₀ then
