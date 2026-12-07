@@ -570,6 +570,8 @@ lemma freeBlock_mulVec (c : S.Classes) (a : Fin 𝔰.ϱ) (l : 𝔰.BesselIndex �
   obtain ⟨M, h_basis, -⟩ := exists_classBasis_eq_fromBlocks c
   exact transpose_toSquareBlockProp_mulVec h_basis a l j
 
+/-- Computes `genIndex (freeBlock c a).val.det` from `exists_classBasis_eq_fromBlocks`,
+supplying the determinant factor in the cutoff-integral volume computation. -/
 lemma genIndex_det_freeBlock (c : S.Classes) (a : Fin 𝔰.ϱ) :
     genIndex (freeBlock c a).val.det = 1 / S.N ^ numInfPlaces E := by
   obtain ⟨M, h_basis, h_index⟩ := exists_classBasis_eq_fromBlocks c
