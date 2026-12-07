@@ -551,11 +551,15 @@ lemma IsCoordsWithUnit.ext (h : IsCoordsWithUnit L x v) (H : IsCoordsWithUnit L 
 
 variable [Finite ι]
 
+/-- The morphism of affine schemes induced by a `k`-algebra homomorphism `φ : A ⟶ of k F`. -/
+private noncomputable abbrev specOfAlgHom (φ : A ⟶ of k F) :
+    Spec (CommRingCat.of F) ⟶ Spec (CommRingCat.of A) :=
+  Spec.map (CommRingCat.ofHom φ.hom.toRingHom)
+
 /-- If `ξ` is an `F`-point of `Y` with homogeneous coordinates `g` via a morphism
 `j : Y.left ⟶ ProjSpace ι ⨯ Spec R` over `Spec R`, and `t` is an `A`-point of
 `ProjSpace ι ⨯ Spec R` over `Spec R` with homogeneous coordinates `v` (with unit entry `v i`),
-then `g i • φ ∘ v = g` with `g i` a unit implies
-`ξ.down.left ≫ j = Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ t`. -/
+then `g i • φ ∘ v = g` with `g i` a unit implies `ξ.down.left ≫ j = specOfAlgHom φ ≫ t`. -/
 private lemma comp_eq_specMap_comp_of_isHomogeneousCoords
     {j : Y.left ⟶ ProjSpace ι ⨯ Spec R} (hj : j ≫ Limits.prod.snd = Y.hom)
     (hξ : (((hyperplaneBundle ι).pull Limits.prod.fst).pull j).IsHomogeneousCoords ξ.down.left g)
@@ -563,10 +567,9 @@ private lemma comp_eq_specMap_comp_of_isHomogeneousCoords
     (ht_over : t ≫ Limits.prod.snd = (Opposite.unop ((specAlg k R).obj A)).hom)
     (ht : ((hyperplaneBundle ι).pull Limits.prod.fst).IsHomogeneousCoords t v)
     (hv : IsUnit (v i)) (hgi_unit : IsUnit (g i)) (h_coord : g i • φ ∘ v = g) :
-    ξ.down.left ≫ j = Spec.map (CommRingCat.ofHom φ.hom.toRingHom) ≫ t := by
-  let q := Spec.map (CommRingCat.ofHom φ.hom.toRingHom)
+    ξ.down.left ≫ j = specOfAlgHom φ ≫ t := by
   have h_coords_image : LineBundle.IsHomogeneousCoords ((hyperplaneBundle ι).pull Limits.prod.fst)
-      (q ≫ t) g :=
+      (specOfAlgHom φ ≫ t) g :=
     h_coord ▸ (ht.map (isLinearSystem_hyperplaneBundle.pull _) hv _).smul hgi_unit
   refine isProjEmbedding_projSpace.eq_of_isHomogeneousCoords ?_ hξ h_coords_image
     (LineBundle.exists_landsIn _ _)
@@ -597,7 +600,7 @@ lemma IsCoordsWithUnit.exists_descend_of_injective (hξ : IsCoordsWithUnit L ξ 
   have hv : IsUnit (v i) := by simp [hvi]
   obtain ⟨j, _, hj, rfl⟩ := hL.out.exists_isClosedImmersion
   obtain ⟨t, ht_over, ht⟩ := exists_isHomogeneousCoords (Opposite.unop ((specAlg k R).obj A)).hom hv
-  let q := Spec.map (CommRingCat.ofHom φ.hom.toRingHom)
+  let q := specOfAlgHom φ
   -- `ξ` and the image of `t` both have coordinates `g` and lie over the same point of `Spec R`.
   have h_image : ξ.down.left ≫ j = q ≫ t :=
     comp_eq_specMap_comp_of_isHomogeneousCoords hj hξ.left φ ht_over ht hv hgi_unit h_coord
