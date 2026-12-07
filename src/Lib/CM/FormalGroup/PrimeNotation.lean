@@ -391,9 +391,8 @@ lemma QuadField.star_ne_of_chiK_eq_one {d p : ℕ} [PrimeSevenModEight d] [Fact 
   have h_sqrt : sqrtNegDInt d ∈ w.asIdeal := by
     simpa [star_betaK, sqrtNegDInt, two_mul, sub_sub_eq_add_sub] using
       w.sub_star_mem_of_prime_norm (hq ▸ Fact.out) h_star (betaK d)
-  have h_dvd : p ∣ d := (w.natCast_mem_iff_dvd hw).1
+  exact w.natCast_prime_notMem_of_ne hw (ne_of_chiK_eq_one hp)
     (by simpa only [sqrtNegDInt_sq, neg_mem_iff] using w.asIdeal.pow_mem_of_mem h_sqrt 2 two_pos)
-  exact ne_of_chiK_eq_one hp ((Nat.prime_dvd_prime_iff_eq Fact.out Fact.out).1 h_dvd)
 
 /-- Let `d ≡ 7 mod 8` and `p` be primes with Legendre symbol `chiK d p = (p / d) = 1`, and let
 `ιₚ : ℂ →+* ℂ_[p]` be the embedding given by a `p`-adic place. Then there are an exponent `h` and
