@@ -800,6 +800,66 @@ lemma sum_index_mul_defectBound_le (hr : 1 ≤ card r) (ht : t ≤ D.t) :
       push_cast
       ring
 
+/-- Splitting of `n → O` into the `t + 1` summand coordinate spaces along `ϵ`. -/
+private noncomputable def summandCoordEquiv (O : CoeffRing ℓ)
+    (ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n) :
+    (n → ↑O) ≃ₗ[O] ∀ i : Option (Fin t), SummandCoordIndex r i → ↑O :=
+  LinearEquiv.funCongrLeft O O ϵ ≪≫ₗ .piCurry O fun _ _ ↦ O
+
+omit [PadicIso ℓ] in
+/-- If `uπ` is block diagonal along `ϵ` with blocks `summandRep T i`, then `summandCoordEquiv O ϵ`
+intertwines `uπ g` with the local lattice action of `summandRep T i` at each place `v` above `ℓ`. -/
+private lemma summandCoordEquiv_mulVec {O : CoeffRing ℓ} {T : AbsGal D →* Matrix r r O}
+    {uπ : AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
+    (hπ : ∀ g : AbsGal D,
+      uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
+    (v : placesDividing D.E ℓ) (i : Option (Fin t))
+    (g : decompGroup (AbsGal D) (placeOver v.val)) (x : n → ↑O) :
+    summandCoordEquiv O ϵ (uπ g *ᵥ x) i =
+      (localLattice (summandRep T i) v).ρ g (summandCoordEquiv O ϵ x i) := by
+  simp [summandCoordEquiv, funext_iff, hπ, mulVec_apply_eq_sum, ← ϵ.sum_comp, Fintype.sum_sigma,
+    blockDiagonal'_apply', Sigma.curry]
+
+omit [PadicIso ℓ] in
+open Period Lift Function GaloisRep in
+/-- Each summand `localLattice (summandRep T i) v` embeds equivariantly in `localLattice uπ v`,
+so it inherits membership in any class `InClass F C U` containing `localLattice uπ v`. -/
+private lemma inClass_localLattice_summandRep {O : CoeffRing ℓ} {T : AbsGal D →* Matrix r r O}
+    {uπ : AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
+    (hπ : ∀ g : AbsGal D,
+      uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
+    {v : placesDividing D.E ℓ} {F : Filter (decompGroup (AbsGal D) (placeOver v.val))}
+    {C : decompGroup (AbsGal D) (placeOver v.val) → O[X] → Prop}
+    {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
+    (huπ : InClass F C U (localLattice uπ v)) (i : Option (Fin t)) :
+    InClass F C U (localLattice (summandRep T i) v) := by
+  refine InClass.of_jointly_injective (fun _ ↦ huπ)
+    (fun () ↦ (summandCoordEquiv O ϵ).symm ∘ₗ
+      .single O (fun j ↦ localLattice (summandRep T j) v) i) ?_ (by simp)
+  intro () g x
+  refine (summandCoordEquiv O ϵ).injective (funext fun j ↦ ?_)
+  rcases eq_or_ne j i with rfl | hji
+  · simp [summandCoordEquiv_mulVec hπ]
+  · simp [summandCoordEquiv_mulVec hπ, hji]
+
+omit [PadicIso ℓ] in
+open Period Lift Function GaloisRep in
+/-- Every Hodge–Tate jump of the block-diagonal local lattice `localLattice uπ v` is a jump of
+some summand `localLattice (summandRep T i) v`. -/
+private lemma exists_jump_localLattice_summandRep {O : CoeffRing ℓ} {T : AbsGal D →* Matrix r r O}
+    {uπ : AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
+    (hπ : ∀ g : AbsGal D,
+      uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
+    {v : placesDividing D.E ℓ}
+    (h_pcr : ∀ i : Option (Fin t),
+      IsPotentiallyCrystalline (localLattice (summandRep T i) v).ρ)
+    {γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]} {a : ℤ}
+    (h_jump : jump (localLattice uπ v).ρ γ a ≠ 0) :
+    ∃ i : Option (Fin t), jump (localLattice (summandRep T i) v).ρ γ a ≠ 0 :=
+  exists_jump_of_jointly_injective h_pcr
+    (fun i ↦ .proj i ∘ₗ (summandCoordEquiv O ϵ).toLinearMap) (summandCoordEquiv_mulVec hπ v)
+    (by simp [← funext_iff, ← Pi.zero_def]) h_jump
+
 section LiftSetting
 
 variable {V : DescentPair D.E r n}
@@ -849,16 +909,10 @@ lemma eventually_exists_inClass_sum_dualDefect_le
     normLength_dualDefect_le_of_isSummandClass h_summand.toIsMainSummandWeights
       (localChart ℓ D.E v).inducesPlace.2]
     with O h_place T _ u hπ hu_lat hT₀ hTT₀
-  -- `L v i`: the summands at `v`; `f`: the splitting of `u π` into its summands
+  -- `L v i`: the summands at `v`
   let G (v : placesDividing D.E ℓ) : Subgroup (AbsGal D) := decompGroup (AbsGal D) (placeOver v.val)
   let L (v : placesDividing D.E ℓ) (i : Option (Fin t)) : GalLattice O (G v) :=
     localLattice (summandRep T i) v
-  let f : (n → ↑O) ≃ₗ[O] ∀ i : Option (Fin t), SummandCoordIndex r i → ↑O :=
-    LinearEquiv.funCongrLeft O O ϵ ≪≫ₗ .piCurry O fun _ _ ↦ O
-  have hf (v : placesDividing D.E ℓ) (i : Option (Fin t)) (g : G v) (x : n → ↑O) :
-      f (u π g *ᵥ x) i = (L v i).ρ g (f x i) := by
-    simp [L, f, funext_iff, hπ, mulVec_apply_eq_sum, ← ϵ.sum_comp, Fintype.sum_sigma,
-      blockDiagonal'_apply', Sigma.curry]
   -- `σ v g`: the complex embeddings of `E` that belong to `v`. In the class at `v` the jumps are
   -- those of the representations of a type. Above `p₀ p₁` the lattices are potentially crystalline,
   -- and `C v s Q` says that `Q` kills `s` on every representation of the given type; elsewhere they
@@ -877,10 +931,8 @@ lemma eventually_exists_inClass_sum_dualDefect_le
       InClass (F v) (C v) (U v) (localLattice (u x) v) :=
     hasJumps_and_inClass_localLattice v (h_type x).toIsConjSelfDualOfLevel (h_type x) (hu_lat x)
   -- a summand embeds equivariantly in `u π`, so it belongs to the class
-  have hL (v : placesDividing D.E ℓ) (i : Option (Fin t)) : InClass (F v) (C v) (U v) (L v i) := by
-    refine InClass.of_jointly_injective (fun _ ↦ (hu v π).2)
-      (fun () ↦ f.symm ∘ₗ .single O (fun i ↦ L v i) i) ?_ (by simp)
-    simp [f.symm_apply_eq, funext_iff, hf, fun g ↦ Pi.apply_single fun i ↦ (L v i).ρ g]
+  have hL (v : placesDividing D.E ℓ) (i : Option (Fin t)) : InClass (F v) (C v) (U v) (L v i) :=
+    inClass_localLattice_summandRep hπ (hu v π).2 i
   -- every jump of `u π` is a jump of some summand
   have h_jump_from (v : placesDividing D.E ℓ) (γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) (a : ℤ) (ha : a ∈ U v γ) :
       ∃ i : Option (Fin t), jump (L v i).ρ γ a ≠ 0 := by
@@ -888,8 +940,7 @@ lemma eventually_exists_inClass_sum_dualDefect_le
       ⟨_, surjInv_eq coefficientEmbedding_surjective γ, by simpa [U] using ha⟩
     have h_jump : jump (localLattice (u π) v).ρ (coefficientEmbedding O g) a ≠ 0 :=
       ((hu v π).1 g a).trans_ne (by simpa using ha')
-    exact exists_jump_of_jointly_injective (fun i ↦ (hL v i).isPotentiallyCrystalline)
-      (fun i ↦ .proj i ∘ₗ f.toLinearMap) (hf v) (by simp [← funext_iff, ← Pi.zero_def]) h_jump
+    exact exists_jump_localLattice_summandRep hπ (fun i ↦ (hL v i).isPotentiallyCrystalline) h_jump
   have h_defect (i : Option (Fin t)) (v : placesDividing D.E ℓ) :
       O.normLength (dualDefect (InClass (F v) (C v) (U v)) (L v i).tateDual) ≤
       (localChart ℓ D.E v).toGp.range.index *
