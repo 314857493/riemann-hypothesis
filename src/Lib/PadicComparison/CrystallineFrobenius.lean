@@ -106,8 +106,8 @@ open CategoryTheory AlgebraicGeometry Ideal CommRingCat Finset Quotient Spec ULi
 /-- Let `φ` map `T` to a valuation ring, and let `x` be neither zero nor a unit. If the product of
 `n` ideals `𝔮 l` lies in `α` and `x ^ (n + 1)` divides `φ α`, then `x` divides `φ (𝔮 l)` for
 some `l`. -/
-lemma New.Variety.exists_factor_forall_dvd {T V J : Type*} [CommRing T] [CommRing V] [IsDomain V]
-    [ValuationRing V] [Fintype J] (φ : T →+* V) {α : Ideal T} {𝔮 : J → Ideal T}
+lemma New.Variety.exists_factor_forall_dvd {T V J : Type*} [CommSemiring T] [CommRing V]
+    [IsDomain V] [ValuationRing V] [Fintype J] (φ : T →+* V) {α : Ideal T} {𝔮 : J → Ideal T}
     (h𝔮 : ∏ l : J, 𝔮 l ≤ α) {x : V} (hx_ne : x ≠ 0) (hx_nonunit : ¬IsUnit x)
     (hα : ∀ r ∈ α, x ^ (Fintype.card J + 1) ∣ φ r) :
     ∃ l : J, ∀ r ∈ 𝔮 l, x ∣ φ r := by
@@ -211,6 +211,64 @@ lemma New.Variety.cancels_frobPow_comp_of_spec_map_comp_eq {p : ℕ} [ThePrime p
   exact (cancels_quotient_of_congruenceRelation h_cong t 𝔮 h𝔴 hp𝔮).mono fun _ _ ↦
     (Spec.map (ofHom (Ideal.Quotient.lift 𝔮 (ρ.comp β.hom) h_ρβ_eq_zero)) ≫= ·)
 
+/-- Let `τ` sort the factors of a product of rings `∀ i, A i` into finitely many classes. The
+indicator idempotents `fun i ↦ if τ i = l then 1 else 0` of the classes sum to `1`, so one of them
+lies outside any maximal ideal `m`. -/
+private lemma exists_ite_notMem_of_isMaximal {ι J : Type*} [Fintype J] [DecidableEq J]
+    {A : ι → Type*} [∀ i, CommRing (A i)] (τ : ι → J) (m : Ideal (∀ i, A i)) (hm : m.IsMaximal) :
+    ∃ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) ∉ m := by
+  by_contra! h_all_mem
+  have sum_ε : ∑ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) = 1 := funext fun i ↦ by simp
+  have h_sum_mem : ∑ l, (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) ∈ m :=
+    sum_mem fun l _ ↦ h_all_mem l
+  rw [sum_ε] at h_sum_mem
+  exact m.one_notMem h_sum_mem
+
+/-- In a product of rings `∀ i, A i`, let `z i` divide `x i` for every `i` with `τ i = l`. If a ring
+map `ρ` kills `z` and sends the indicator idempotent of `{i | τ i = l}` to a unit, then it kills
+`x`. -/
+private lemma map_eq_zero_of_dvd_of_isUnit_ite {ι J D : Type*} [DecidableEq J] {A : ι → Type*}
+    [∀ i, CommRing (A i)] [CommRing D] (ρ : (∀ i, A i) →+* D) {τ : ι → J} {l : J}
+    {z x : ∀ i, A i} (hunit : IsUnit (ρ fun i ↦ if τ i = l then 1 else 0)) (hz : ρ z = 0)
+    (h_dvd : ∀ i, τ i = l → z i ∣ x i) : ρ x = 0 := by
+  have dvd_mul : z ∣ (fun i ↦ if τ i = l then 1 else 0 : ∀ i, A i) * x := by
+    refine pi_dvd_iff.mpr fun i ↦ ?_
+    rw [Pi.mul_apply]
+    by_cases hi : τ i = l
+    · simpa [hi] using h_dvd i hi
+    · simp [hi]
+  have dvd_ρ : ρ z ∣ ρ x :=
+    hunit.dvd_mul_left.mp ((map_dvd ρ dvd_mul).trans (map_mul ..).dvd)
+  rwa [hz, zero_dvd_iff] at dvd_ρ
+
+/-- In a cell `c.Cell i` of a `p`-adic test `c`, let `β : T →+* c.ProdRing` commute with
+`f : R →+* T` and `c.structureMap`. If a product of ideals `∏ l, 𝔮 l` lies in `𝔴.map f`,
+`p ∈ 𝔴`, `p` divides a power of `z : OC`, and `z ^ (#J + 1)` divides the image of every element
+of `𝔴`, then on the `i`-th cell `c.structureMap z i` divides `β r i` for every `r` in some `𝔮 l`.
+-/
+private lemma New.Variety.exists_prime_forall_dvd_cell {p : ℕ} [ThePrime p] {R T : Type}
+    [CommRing R] [CommRing T] [Algebra R OC] {f : R →+* T} {𝔴 : Ideal R} (hp : (p : R) ∈ 𝔴)
+    {J : Type*} [Fintype J] {𝔮 : J → Ideal T} (prod_le : ∏ l : J, 𝔮 l ≤ 𝔴.map f)
+    {z : OC} {j : ℕ} (hj : (p : OC) ∣ z ^ j)
+    (hz : ∀ r ∈ 𝔴, z ^ (Fintype.card J + 1) ∣ algebraMap R OC r)
+    {c : PadicTest} (β : T →+* c.ProdRing)
+    (hβ_comm : ∀ r : R, β (f r) = c.structureMap (algebraMap R OC r)) (i : c.Index) :
+    ∃ l : J, ∀ r ∈ 𝔮 l, c.structureMap z i ∣ β r i := by
+  let σ : OC →+* c.Cell i := (evalRingHom _ i).comp c.structureMap
+  let φ : T →+* c.Cell i := (evalRingHom _ i).comp β
+  refine exists_factor_forall_dvd φ prod_le (fun hz0 ↦ ?_) (fun hz1 ↦ ?_) fun r hr ↦ ?_
+  · -- A power of `z` divides `p ≠ 0`.
+    simpa [σ, hz0, IsCell.p_ne_zero] using map_dvd σ (hz _ hp)
+  · -- The non-unit `p` divides a power of `z`.
+    have h_p_dvd : (p : c.Cell i) ∣ σ z ^ j := by simpa using map_dvd σ hj
+    exact mt (isUnit_of_dvd_unit h_p_dvd) out (hz1.pow j)
+  · -- It suffices to treat the generators of `𝔴.map f`, which come from `𝔴`.
+    have α_le : 𝔴.map f ≤ comap φ (span {σ z ^ (Fintype.card J + 1)}) := by
+      refine map_le_of_le_comap fun r hr ↦ mem_span_singleton.mpr ?_
+      rw [← map_pow]
+      exact (map_dvd σ (hz r hr)).trans (congrFun (hβ_comm r) i).symm.dvd
+    exact mem_span_singleton.mp (α_le hr)
+
 /-- Let R be a noetherian ring with a map to O_C, W and Y proper over R, `u i : W ⟶ Y` maps with
 integer weights `n i`, and p ∈ 𝔴. Suppose `∑ n i [u i(x) ∘ F^{a i}] = 0` as a formal sum of points
 whenever x is a point of W over a field of characteristic p that kills 𝔴, with F the p-th power map
@@ -239,12 +297,13 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
   -- `α = 𝔴 T` contains a product of primes `𝔮 l ⊇ α`. A point `β` of `T` in a test sends, on each
   -- factor, some `𝔮 l` into `(z)`; partition the factors by this `l`: where `z` dies, `β` factors
   -- through `T ⧸ 𝔮 l`.
-  obtain ⟨T, t, h_finiteType, lift_pt⟩ := exists_locallyOfFiniteType_forall_factors W.hom
+  have : CompactSpace W.left := QuasiCompact.compactSpace_of_compactSpace W.hom
+  obtain ⟨T, t, h_finiteType, lift_pt⟩ := exists_locallyOfFiniteType_forall_factors W.left
   have h_noetherian : IsNoetherianRing T :=
     isLocallyNoetherian_Spec.mp (LocallyOfFiniteType.isLocallyNoetherian (t ≫ W.hom))
   let α : Ideal T := 𝔴.map (preimage (t ≫ W.hom)).hom
   obtain ⟨J, h_fintype, 𝔮, h_prime, le_𝔮, prod_le⟩ := exists_primes_over_prod_le α
-  refine ⟨Fintype.card J, fun z j hj hz c x m _ ↦ ?_⟩
+  refine ⟨Fintype.card J, fun z j hj hz c x m hm ↦ ?_⟩
   obtain ⟨β, hβ⟩ : ∃ β, map β ≫ t = x.down.left := lift_pt _ c.isTest.isComparableRing _
   -- `β` is a map of `R`-algebras, as `x` is a point over `R`: both ring maps from `R` below give
   -- the structure map of the test to `Spec R`.
@@ -254,45 +313,17 @@ lemma New.Variety.exists_cancels_frobPow_locally {p : ℕ} [ThePrime p] {R : Typ
   have h_spec_preimage : Spec.map (preimage (t ≫ W.hom) ≫ β) = (Spec.map β ≫ t) ≫ W.hom := by simp
   have β_comm (r : R) : β ((preimage (t ≫ W.hom)).hom r) = c.structureMap (algebraMap R _ r) :=
     ConcreteCategory.congr_hom (map_injective (h_spec_preimage.trans h_over)) r
-  have exists_prime (i : c.Index) : ∃ l, ∀ r ∈ 𝔮 l, c.structureMap z i ∣ β r i := by
-    let σ : OC →+* c.Cell i := (evalRingHom _ i).comp c.structureMap
-    let φ : T →+* c.Cell i := (evalRingHom _ i).comp β.hom
-    refine exists_factor_forall_dvd φ prod_le (fun hz0 ↦ ?_) (fun hz1 ↦ ?_) fun r hr ↦ ?_
-    · -- A power of `z` divides `p ≠ 0`.
-      simpa [σ, hz0, IsCell.p_ne_zero] using map_dvd σ (hz _ hp)
-    · -- The non-unit `p` divides a power of `z`.
-      have h_p_dvd : (p : c.Cell i) ∣ σ z ^ j := by simpa using map_dvd σ hj
-      exact mt (isUnit_of_dvd_unit h_p_dvd) out (hz1.pow j)
-    · -- It suffices to treat the generators of `α`, which come from `𝔴`.
-      have α_le : α ≤ comap φ (span {σ z ^ (Fintype.card J + 1)}) := by
-        refine map_le_of_le_comap fun r hr ↦ mem_span_singleton.mpr ?_
-        rw [← map_pow]
-        exact (map_dvd σ (hz r hr)).trans (congrFun (β_comm r) i).symm.dvd
-      exact mem_span_singleton.mp (α_le hr)
-  choose τ hτ using exists_prime
+  choose τ hτ using exists_prime_forall_dvd_cell hp prod_le hj hz β.hom β_comm
   -- The idempotents `ε l` of the factors with `τ i = l` add up to `1`, so one is outside `m`.
   let ε (l : J) : c.ProdRing := fun i ↦ if τ i = l then 1 else 0
-  have sum_ε : ∑ l, ε l = 1 := funext fun i ↦ by simp [ε]
-  obtain ⟨l, hl⟩ : ∃ l, ε l ∉ m := by
-    by_contra! h_all_mem
-    have h_sum_mem : ∑ l, ε l ∈ m := sum_mem fun l _ ↦ h_all_mem l
-    rw [sum_ε] at h_sum_mem
-    exact m.one_notMem h_sum_mem
+  obtain ⟨l, hl⟩ : ∃ l, ε l ∉ m := exists_ite_notMem_of_isMaximal (A := c.Cell) τ m hm
   refine ⟨ε l, hl, fun D _ hpD ρ hunit hρ ↦ ?_⟩
   have hp𝔮 : (p : T ⧸ 𝔮 l) = 0 := by simpa using eq_zero_iff_mem.mpr (le_𝔮 l (mem_map_of_mem _ hp))
   -- `z` divides `ε l` times the image of `𝔮 l`; as `ρ (ε l)` is a unit and `ρ` kills `z`, it
   -- kills that image.
-  have h_ρβ_eq_zero (r : T) (hr : r ∈ 𝔮 l) : ρ.comp β.hom r = 0 := by
-    let b : c.ProdRing := β r
-    have dvd_ε_mul : c.structureMap z ∣ ε l * b := by
-      refine pi_dvd_iff.mpr fun i ↦ ?_
-      rw [Pi.mul_apply]
-      by_cases hi : τ i = l
-      · simpa [ε, hi, b] using hτ i r (by rwa [hi])
-      · simp [ε, hi]
-    have dvd_ρ : ρ (c.structureMap z) ∣ ρ b :=
-      hunit.dvd_mul_left.mp ((map_dvd ρ dvd_ε_mul).trans (map_mul ..).dvd)
-    rwa [hρ, zero_dvd_iff] at dvd_ρ
+  have h_ρβ_eq_zero (r : T) (hr : r ∈ 𝔮 l) : ρ.comp β.hom r = 0 :=
+    map_eq_zero_of_dvd_of_isUnit_ite (A := c.Cell) ρ (x := β r) hunit hρ
+      fun i hi ↦ hτ i r (by rwa [hi])
   -- Pull the relation over `T ⧸ 𝔮 l` back along `T ⧸ 𝔮 l → D`.
   exact cancels_frobPow_comp_of_spec_map_comp_eq h_cong t (𝔮 l) (le_𝔮 l) hp𝔮 β hβ hpD ρ h_ρβ_eq_zero
 
@@ -373,8 +404,9 @@ lemma exists_period_twist {p : ℕ} [ThePrime p] [hP : CrysPeriodAlgebra] (a : �
   obtain ⟨t, ht⟩ := exists_tensor_twist (ψ := PadicTest.twist σ) (Θ := tilt ⋙ wittFunctor) F h_smul
     ⟨fun c ↦ CommRingCat.ofHom (WittVector.map (iterateFrobenius c.TiltRing p a)),
       fun _ _ _ ↦ ext_apply fun _ ↦ WittVector.ext fun _ ↦ (map_pow ..).symm⟩
-    fun _ _ ↦ WittVector.ext fun _ ↦
-      (congrArg (fun x ↦ x ^ p ^ a) (tiltMap_comp ..)).trans (map_pow ..).symm
+    fun c _ ↦ WittVector.ext fun _ ↦ (congrArg (fun x ↦ x ^ p ^ a)
+      (RingHom.congr_fun (PreTilt.map_comp p c.structureMap (toRingHom (Gp p) OC σ)) _)).trans
+        (map_pow (PreTilt.map p c.structureMap) _ _).symm
   let τ :
       PadicTest.twist σ ⋙ (tilt ⋙ periodAlg Amax) ⋙ forget₂ .. ⟶
         (tilt ⋙ periodAlg Amax) ⋙ forget₂ .. :=
@@ -524,6 +556,27 @@ private lemma toRingHom_algebraMap_witt_eq {p : ℕ} [ThePrime p] {R : CommRingC
     _ = integersToPdQuotient ((μ.2 • b.untilt) ^ p ^ a) := congrArg _ (untilt_frobGal_smul μ b)
     _ = ℓ (w.coeff 0) := by rw [hb, h_inv, ← map_pow (algebraMap R OC), ← hℓ, map_pow, ha, hy]
 
+/-- Compose `d : X ⟶ T ⋙ Y` with `r : Y ⟶ G ⋙ Z` into `(T ⋙ G) ⋙ Z`, the form expected by
+`Comparison.pull_trans`. Stated for variable functors so the reassociation is checked once rather
+than unfolding through concrete `freeAb` expressions. -/
+private def twistComp {C D : Type 1} [Category.{0} C] [Category.{0} D] {T : C ⥤ C}
+    {X Y : AbFunctor C} {G : C ⥤ D} {Z : AbFunctor D}
+    (d : X ⟶ T ⋙ Y) (r : Y ⟶ G ⋙ Z) : X ⟶ (T ⋙ G) ⋙ Z :=
+  d ≫ T.whiskerLeft r
+
+/-- A naturality relation between maps of point functors gives the same relation between the
+corresponding maps of `freeAb` composed via `twistComp`. Stated for variable functors to avoid
+unfolding concrete `freeAb` expressions. -/
+private lemma twistComp_whiskerRight {C D : Type 1} [Category.{0} C] [Category.{0} D] {T : C ⥤ C}
+    {Y₀ Y₁ : C ⥤ Type 1} {G : C ⥤ D} {Y₂ : D ⥤ Type 1}
+    {d : Y₀ ⟶ T ⋙ Y₁} {r : Y₁ ⟶ G ⋙ Y₂} {r' : Y₀ ⟶ G ⋙ Y₂} {η : T ⋙ G ⟶ G}
+    (h : ∀ c, d.app c ≫ r.app (T.obj c) ≫ Y₂.map (η.app c) = r'.app c) :
+    twistComp (freeAbMap d) (freeAbMap r) ≫ Functor.whiskerRight η (freeAb Y₂) = freeAbMap r' :=
+  NatTrans.ext (funext fun c ↦ (Category.assoc ..).trans
+    (((AddCommGrpCat.free.map_comp ..).trans
+      (congrArg (_ ≫ ·) (AddCommGrpCat.free.map_comp ..))).symm.trans
+        (congrArg AddCommGrpCat.free.map (h c))))
+
 /-- The main step of `ellAdicCohom.isCrystalline_and_linearFrob_rel`, for a period map `J` and a
 subfunctor `V` of the points of `Y`. Let `C z` restrict on `V` to the pull-back of the crystalline
 class `z` along the reduction of points (`hC`), and let every pair `(a, toGp s)` with
@@ -581,26 +634,7 @@ private lemma map_J_tensorAction_eq_pull {p : ℕ} [ThePrime p] {R : CommRingCat
   let red (a : ℕ) (ha : ∀ z : k, z ^ p ^ a = z) :=
     freeAbMap (toCrysPoints V (frobPowHom πk h_teichmuller a ha))
   let Zcr := freeAb (pdReduction (teichReduction (p := p) πk) ⋙ V.toFunctor)
-  -- `twistComp` composes with the target in the form `(twist ⋙ G) ⋙ Z` used by `pull_trans`. The
-  -- reassociation is checked once for variable `G` and `Z`; unfolding it for the concrete functors
-  -- (through `freeAb`) is slow, in the elaborator and in the kernel.
-  let twistComp {X Y : AbFunctor PadicTest} {G : PadicTest ⥤ CrysTest (WittVector p k)}
-      {Z : AbFunctor (CrysTest (WittVector p k))} (d : X ⟶ PadicTest.twist (toGp s) ⋙ Y)
-      (r : Y ⟶ G ⋙ Z) : X ⟶ (PadicTest.twist (toGp s) ⋙ G) ⋙ Z :=
-    d ≫ (PadicTest.twist (toGp s)).whiskerLeft r
   let α : _ ⟶ (crysComparison.trans cmp).functor ⋙ Zcr := twistComp δ (red 0 pow_one)
-  -- A relation between maps of points gives the same relation between the maps of `freeAb`. Like
-  -- `twistComp`, this is stated for variable functors, here the functors of points.
-  have twistComp_whiskerRight {Y₀ Y₁ : PadicTest ⥤ Type 1}
-      {G : PadicTest ⥤ CrysTest (WittVector p k)} {Y₂ : CrysTest (WittVector p k) ⥤ Type 1}
-      {d : Y₀ ⟶ PadicTest.twist (toGp s) ⋙ Y₁} {r : Y₁ ⟶ G ⋙ Y₂} {r' : Y₀ ⟶ G ⋙ Y₂}
-      {η : PadicTest.twist (toGp s) ⋙ G ⟶ G}
-      (h : ∀ c, d.app c ≫ r.app ((PadicTest.twist (toGp s)).obj c) ≫ Y₂.map (η.app c) = r'.app c) :
-      twistComp (freeAbMap d) (freeAbMap r) ≫ Functor.whiskerRight η (freeAb Y₂) = freeAbMap r' :=
-    NatTrans.ext (funext fun c ↦ (Category.assoc ..).trans
-      (((AddCommGrpCat.free.map_comp ..).trans
-        (congrArg (_ ≫ ·) (AddCommGrpCat.free.map_comp ..))).symm.trans
-          (congrArg AddCommGrpCat.free.map (h c))))
   -- Moving the reduced points by `κ` is composing them with `Frob ^ a`.
   have h_points : α ≫ Functor.whiskerRight κ Zcr = red a ha :=
     twistComp_whiskerRight fun c ↦

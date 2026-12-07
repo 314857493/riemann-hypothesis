@@ -294,33 +294,14 @@ lemma isClosedEmbedding_radicalPoint : Topology.IsClosedEmbedding (radicalPoint 
         hermitianPart (-toAdele (j : E) • X.kCoord * g.adeleMatrix * X.lAdelic)))
     ?_ (by fun_prop) (by fun_prop [radicalPoint])
   rintro ⟨c, b, hb⟩
-  have h_mul : (X.radicalElement c b).adeleMatrix * X.lAdelic =
-      X.lAdelic - X.iAdelic * c -
-        X.kAdelic * (toAdele (2⁻¹ : E) •
-          (toAdele (j⁻¹ : E) • (b + bᴴ) + cᴴ * stdForm E t * c)) := by
-    rw [radicalElement, G.adeleMatrix_ofMatrix]
-    simp [Matrix.mul_assoc, Matrix.add_mul, Matrix.sub_mul]
-  refine Prod.ext (by
-    dsimp only
-    rw [radicalPoint, Matrix.mul_assoc, h_mul]
-    simp [Matrix.mul_sub, ← Matrix.mul_assoc]) ?_
-  have h_k : -toAdele (j : E) • X.kCoord * (radicalPoint X (c, ⟨b, hb⟩)).adeleMatrix * X.lAdelic =
-      b + toAdele (2⁻¹ : E) • toAdele (j : E) • (cᴴ * stdForm E t * c) := by
-    rw [radicalPoint, Matrix.mul_assoc, h_mul, smul_mul, _root_.neg_smul]
-    simp only [Matrix.mul_sub, ← Matrix.mul_assoc, coord_mul_frame,
-      Matrix.zero_mul, sub_zero, zero_sub, Matrix.one_mul, smul_neg, neg_neg, smul_add, smul_smul,
-      IsHermitian.eq hb]
-    rw [← map_mul, ← map_mul,
-      show (j : E) * (2⁻¹ * j⁻¹) = 2⁻¹ by field_simp [j_ne_zero (E := E)],
-      ← add_smul, ← map_add, show (2⁻¹ : E) + 2⁻¹ = 1 by norm_num, map_one, one_smul,
-      mul_comm (toAdele (j : E))]
+  refine Prod.ext (by simp [radicalPoint, radicalElement, Matrix.mul_assoc, Matrix.mul_add,
+      Matrix.add_mul, Matrix.mul_sub, G.adeleMatrix_ofMatrix]) (Subtype.ext ?_)
+  simp [radicalPoint, radicalElement, IsHermitian.eq hb, Matrix.mul_assoc, Matrix.mul_add,
+    Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, G.adeleMatrix_ofMatrix]
   -- The second summand is skew-hermitian, as `star j = -j`.
-  dsimp only
-  rw [h_k, hermitianPart_add, hermitianPart_selfAdjoint ⟨b, hb⟩]
-  suffices hermitianPart (toAdele (2⁻¹ : E) • toAdele (j : E) • (cᴴ * stdForm E t * c)) = 0 by
-    rw [this, add_zero]
-  ext : 1
-  simp [coe_hermitianPart, star_toAdele, star_j, conjTranspose_stdForm, Matrix.mul_assoc]
+  simp [coe_hermitianPart, IsHermitian.eq hb, Matrix.mul_assoc, star_toAdele, star_j,
+    conjTranspose_stdForm]
+  match_scalars <;> grind
 
 /-- The group law of the radical in coordinates: the columns add, and the hermitian scalars add
 with a correction, the hermitian part of the product of `j` (the chosen element of `E` with
@@ -354,6 +335,8 @@ lemma radicalElement_mem_radicalSubgroup (c : Matrix r Unit (𝔸 E)) (b : Matri
     X.radicalElement c b ∈ radicalSubgroup X :=
   (mem_radicalSubgroup_iff X _).2 ⟨c, b, rfl⟩
 
+/-- Closedness of `radicalSubgroup X` in `G E t'`, needed to equip the radical with its
+Haar measure and quotient structure. -/
 lemma isClosed_radicalSubgroup : IsClosed (radicalSubgroup X : Set (G E t')) :=
   (isClosedEmbedding_radicalPoint X).isClosed_range
 
@@ -496,7 +479,7 @@ lemma mem_lineStabilizer_iff (g : G E t') :
     simp only [Units.smul_def, LinearMap.map_smulₛₗ, funext_iff, Pi.smul_apply, smul_eq_mul]
     exact exists_congr fun _ ↦ forall_congr' fun _ ↦ by rw [mul_comm, eq_comm]
   simp only [lineStabilizer, Space.Γ, Subgroup.mem_map, MonoidHom.mem_range, h_rat]
-  exact ⟨fun ⟨γ, hγ, h⟩ ↦ ⟨⟨γ, h⟩, h ▸ hγ⟩, fun ⟨⟨γ, h⟩, hγ⟩ ↦ ⟨γ, h ▸ hγ, h⟩⟩
+  grind
 
 /-- The rational stabiliser of the line is discrete, as a subset of the rational points. -/
 instance : DiscreteTopology (lineStabilizer X) :=
@@ -505,12 +488,11 @@ instance : DiscreteTopology (lineStabilizer X) :=
 
 /-- The embedding `lineLevi X` of the Levi factor is continuous. -/
 lemma continuous_lineLevi : Continuous (lineLevi X) := by
-  have h_mat (p : (𝔸 E)ˣ × G E t) : (lineLevi X p).adeleMatrix =
-      X.kAdelic * diagonal (fun _ : Unit ↦ p.1⁻¹.val) * X.kCoord +
-        X.iAdelic * p.2.adeleMatrix * X.iCoord +
-        X.lAdelic * (diagonal fun _ : Unit ↦ p.1.val)ᴴ * X.lCoord := by
-    simp [lineLevi, Splitting.levi, G.adeleMatrix_ofMatrix]
-  simp only [G.continuous_iff, h_mat]
+  -- In block coordinates all three summands depend continuously on the Levi factor.
+  rw [G.continuous_iff]
+  change Continuous fun p : (𝔸 E)ˣ × G E t ↦
+    (X.levi (GeneralLinearGroup.scalar Unit p.1⁻¹, p.2)).adeleMatrix
+  simp [Splitting.adeleMatrix_levi]
   fun_prop
 
 end
@@ -591,17 +573,17 @@ lemma exists_integral_lineStabilizer :
         ∫ h : G E t', F h ∂(lineStabilizer X).quotMeasure volume = c * integral ν Θ := by
   -- Check the hypotheses of `integral_quotMeasure_iwasawa` for the radical, the Levi factor and
   -- its rational points `δ d`.
-  let δ : principalAdeleUnits E × V.Γ → (𝔸 E)ˣ × G E t :=
-    Prod.map (principalAdeleUnits E).subtype V.Γ.subtype
   have h_iwasawa (g : G E t') :
       ∃ (n : radicalSubgroup X) (m : (𝔸 E)ˣ × G E t) (κ : maxCompact E t'),
-        g = n * lineLevi X m * κ := by
-    obtain ⟨c, z, h_eq⟩ := exists_eq_radicalElement_mul_lineLevi_mul X g
-    exact ⟨⟨_, radicalElement_mem_radicalSubgroup X c z⟩, h_eq⟩
+        g = n * lineLevi X m * κ :=
+    let ⟨c, z, h_eq⟩ := exists_eq_radicalElement_mul_lineLevi_mul X g
+    ⟨⟨_, radicalElement_mem_radicalSubgroup X c z⟩, h_eq⟩
   have h_decomp (g : G E t') (hg : g ∈ lineStabilizer X) :
-      ∃ d : principalAdeleUnits E × V.Γ, g * lineLevi X (δ d) ∈ radicalSubgroup X := by
-    obtain ⟨u, hu, g₀, hg₀, h_rad⟩ := exists_radicalElement_eq_mul_lineLevi X hg
-    exact ⟨(⟨u, hu⟩, ⟨g₀, hg₀⟩), (mem_radicalSubgroup_iff X _).2 h_rad⟩
+      ∃ d : principalAdeleUnits E × V.Γ,
+        g * lineLevi X (Prod.map (principalAdeleUnits E).subtype V.Γ.subtype d) ∈
+          radicalSubgroup X :=
+    let ⟨u, hu, g₀, hg₀, h_rad⟩ := exists_radicalElement_eq_mul_lineLevi X hg
+    ⟨(⟨u, hu⟩, ⟨g₀, hg₀⟩), (mem_radicalSubgroup_iff X _).2 h_rad⟩
   obtain ⟨c, hc, h_unfold⟩ := integral_quotMeasure_iwasawa
     (fun m : (𝔸 E)ˣ × G E t ↦ ideleAbs m.1 ^ (Fintype.card r + 1)) (μ := volume)
     (ν := haar.prod volume) (κ := haar) (i := lineLevi X) (α := _) (hi := continuous_lineLevi X)
@@ -745,9 +727,6 @@ lemma exists_unfold_constant_term :
   obtain ⟨c, hc, h_iwasawa⟩ := exists_integral_lineStabilizer X
   refine ⟨c, hc, fun a b f g ↦ ?_⟩
   intro F Θ ν h_zero h_int
-  have h_countable : Countable (Submodule E (r' → E)) :=
-    Surjective.countable (f := fun S : Finset (r' → E) ↦ span E (S : Set (r' → E)))
-      IsNoetherian.noetherian
   let lines : Set (Submodule E (r' → E)) := {y | splittingLine X ∈ orbit (U V'.J) y}
   let Φ : G E t' → ℂ := lineSum A a b f g (splittingLine X)
   have h_radical (x : Matrix r Unit (𝔸 E)) (y : Matrix Unit Unit (𝔸 E)) (h : G E t') :
@@ -765,8 +744,7 @@ lemma exists_unfold_constant_term :
     exact h_iwasawa Φ (measurable_lineSum A a b f g _) h_radical
       (fixesLeft_map_stabilizer (lineSum_smul A a b f g) rfl) h_int
   obtain ⟨-, h_unfold, -⟩ := integral_tsum_orbit_of_lt_top_or_integrable (Γ := V'.Γ) (μ := volume)
-    (D := lines)
-    (S := lineStabilizer X) V'.ratEmbed_injective rfl (measurable_lineSum A a b f g)
+    (D := lines) (S := lineStabilizer X) V'.ratEmbed_injective rfl (measurable_lineSum A a b f g)
     (lineSum_smul A a b f g) rfl (fun _ ↦ .rfl) (.inr hΦ_int)
   calc ∫ h, ∑' x : r' → E, constTermAt A (replicateCol Unit x) (F h) ∂V'.quotMeasure
       = ∫ h, ∑' y : lines, lineSum A a b f g y h ∂V'.quotMeasure := by
