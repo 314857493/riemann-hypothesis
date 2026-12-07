@@ -140,6 +140,12 @@ lemma isFilteredColimit_iff_bijective {X : J ⥤ Ab.{2}} {c : Cocone X} :
   · -- surjectivity: both sides say that every element of `c.pt` comes from some stage
     simp only [Surjective, h_surj.exists, Sigma.exists, colimit.ι_desc_apply]
 
+/-- Send `N` on arrows of sets to the functor `t ↦ Extⁿ(N(t), F)` on arrows of set-valued
+functors, applying `N` to `t` pointwise. -/
+private abbrev arrowCohomology (F : AbFunctor C) (n : ℕ) :
+    (Arrow (Type 1) ⥤ Ab.{1})ᵒᵖ ⥤ (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2} :=
+  (toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙ cohomologyFunctor F n
+
 /-- For a category `C`, an abelian-group-valued coefficient functor `F : AbFunctor C`, a filtered
 small category `J`, a diagram `A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)`, and an object
 `t₀ : Arrow (C ⥤ Type 1)`, let `η` be a natural transformation from the colimit functor
@@ -152,20 +158,10 @@ private lemma bijectiveUpTo_of_shortExact {A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)}
     (η : ((whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim) ⟶
       (evaluation (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj ⟨t₀⟩)
     {S : ShortComplex (Arrow (Type 1) ⥤ Ab.{1})} {r : ℕ} (hS : S.ShortExact) :
-    BijectiveUpTo
-        (fun n : ℕ ↦
-          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
-            cohomologyFunctor F n).obj ⟨S.X₂⟩))) r →
-      BijectiveUpTo
-        (fun n : ℕ ↦
-          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
-            cohomologyFunctor F n).obj ⟨S.X₁⟩))) (r - 1) →
-      BijectiveUpTo
-        (fun n : ℕ ↦
-          ⇑(η.app (((toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙
-            cohomologyFunctor F n).obj ⟨S.X₃⟩))) r := by
-  let k (n : ℕ) : (Arrow (Type 1) ⥤ Ab.{1})ᵒᵖ ⥤ (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2} :=
-    (toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙ cohomologyFunctor F n
+    let k := arrowCohomology F
+    let φ (N : Arrow (Type 1) ⥤ Ab.{1}) (n : ℕ) := ⇑(η.app ((k n).obj ⟨N⟩))
+    BijectiveUpTo (φ S.X₂) r → BijectiveUpTo (φ S.X₁) (r - 1) → BijectiveUpTo (φ S.X₃) r := by
+  intro k φ
   let G : ((Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}) ⥤ Ab.{2} :=
     (whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim
   -- filtered colimits of groups are exact
@@ -233,8 +229,7 @@ lemma ContinuousUpTo.of_cech {A : Jᵒᵖ ⥤ Arrow (C ⥤ Type 1)} (a : Cone A)
   -- p the vertex, both N ↦ colim_j Extⁿ(N(p_j), F) and N ↦ Extⁿ(N(p), F) are δ-functors, so
   -- `cech_descent_step` applies to the canonical map `η` between them, for the universal arrow
   -- `leftToRight` (which read on p is p itself).
-  let k (n : ℕ) : (Arrow (Type 1) ⥤ Ab.{1})ᵒᵖ ⥤ (Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2} :=
-    (toArrowFunctor ⋙ whiskeringLeft C (Arrow (Type 1)) Ab.{1}).flip.op ⋙ cohomologyFunctor F n
+  let k := arrowCohomology F
   -- `G X` is the colimit of `X` over the system, and `η` maps it to the value at the vertex
   let G : ((Arrow (C ⥤ Type 1))ᵒᵖ ⥤ Ab.{2}) ⥤ Ab.{2} :=
     (whiskeringLeft J (Arrow (C ⥤ Type 1))ᵒᵖ Ab.{2}).obj A.rightOp ⋙ colim
