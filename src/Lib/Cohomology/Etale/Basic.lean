@@ -715,6 +715,7 @@ lemma push_comp : push N (β ≫ β') n x = push N β' n (push N β n x) := by s
 def mapHom (F M N : AbFunctor C) (n : ℕ) : (M ⟶ N) →+ H N F n →+ H M F n :=
   AddMonoidHom.mk' (fun α : M ⟶ N ↦ map F α n) (by simp [map, mk₀_add])
 
+/-- Pullback along `α : M ⟶ N` commutes with pushforward along `β : F ⟶ G` in `H^n`. -/
 lemma map_push : map G α n (push N β n x) = push M β n (map F α n x) := by simp [map, H.push]
 
 /-- For a ring R acting on F and α: M → N, the pull-back Ext^n(N,F) → Ext^n(M,F) as an R-linear
