@@ -317,46 +317,26 @@ private lemma polynomial_eq_sum_div_eval_one_smul {k : Type*} [Field k] [Infinit
   rw [hQeval t]
   simp [hΦ, hφ, eval_finsetSum, mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm]
 
-/-- Given a diagonal class `δ` satisfying the local-terms formula (`hδ`), an atlas `hW_atlas` of
-`W`, tangent polynomials `P` with `P(1) ≠ 0` on the coincidence set `S = univ.sigma s`, and
-coincidence sets `s i`, the scaled graph pullback of `δ` along `(u i, c)` at scale `t` is the sum
-over `w ∈ s i` of `(P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1` times `pointClass d w`. -/
-private lemma New.Variety.scaledGraphPullback_eq_sum_pointClass
-    (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W)) (c : W ⟶ Y)
-    {S : Set (Σ _ : b.support, PointsIn W (CommAlgCat.of k k))}
-    {P : (Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) → k[X]}
-    (hP : ∀ y ∈ S, IsTangentPoly d ((algPoints k (CommRingCat.of R)).map c)
-      ((algPoints k (CommRingCat.of R)).map (u y.fst)) y.snd (P y) ∧ (P y).eval 1 ≠ 0)
-    {s : b.support → Finset ((algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k))}
-    (hs : ∀ i : b.support, IsCoincidenceSet ((algPoints k (CommRingCat.of R)).map (u i))
-      ((algPoints k (CommRingCat.of R)).map c) (s i))
-    (hS : S = univ.sigma s)
-    {δ : HodgeH (freeAb.obj
-      (algPointsOf E (CommRingCat.of R) Y ⊗ algPointsOf E (CommRingCat.of R) Y)) d}
-    (hδ : ∀ (f g : algPointsOf k (CommRingCat.of R) W ⟶
-        restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y)
-      (s₀ : Finset ((algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k))) (t : k)
-      (r : (algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k) → k),
-      IsCoincidenceSet f g s₀ → (∀ w ∈ s₀, HasJacobianRatio f g d t (r w) w) →
-        H.map hodgeCoeff (freeAb.map (scaledGraph t f g)) d (HodgeH.baseChange δ) =
-          ∑ w ∈ s₀, r w • pointClass d w)
-    (i : b.support) (t : k) :
-    scaledGraphPullback (d := d) t (u i) c δ =
-      ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w := by
-  let D (f : W ⟶ Y) :
-      algPointsOf k (CommRingCat.of R) W ⟶ restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y :=
-    (algPoints k (CommRingCat.of R)).map f
-  -- A coincidence `y` has Jacobian ratio `P y t / P y 1`.
-  have h_ratio (y : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) (hy : y ∈ S) :
-      HasJacobianRatio (D (u y.fst)) (D c) d t ((P y).eval t / (P y).eval 1) y.snd :=
-    IsTangentPoly.hasJacobianRatio_eval_div (c := D c) (hP y hy).left hW_atlas.isChartCovered
-      (hP y hy).right t
-  have h_mem (w : (algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k)) (hw : w ∈ s i) :
-      (⟨i, w⟩ : Σ _ : b.support, PointsIn W (CommAlgCat.of k k)) ∈ S := by
-    rw [hS]
-    simpa using hw
-  exact hδ (D (u i)) (D c) (s i) t (fun w ↦ (P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) (hs i)
-    fun w hw ↦ h_ratio ⟨i, w⟩ (h_mem w hw)
+/-- Given an atlas `hW_atlas` of `W`, tangent polynomials `P` with `P(1) ≠ 0` on `s₀`, and a class
+`v` satisfying the local-terms formula along `(f, g)` (`h_local`), `v` equals the sum over
+`w ∈ s₀` of `(P w).eval t / (P w).eval 1` times `pointClass d w`. -/
+private lemma New.Variety.eq_sum_eval_div_eval_one_smul_pointClass
+    (hW_atlas : HasAtlas d (algPointsOf k (CommRingCat.of R) W))
+    {f g : algPointsOf k (CommRingCat.of R) W ⟶
+      restrictAlg E k ⋙ algPointsOf E (CommRingCat.of R) Y}
+    {s₀ : Finset ((algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k))}
+    {P : PointsIn W (CommAlgCat.of k k) → k[X]}
+    (hP : ∀ w ∈ s₀, IsTangentPoly d g f w (P w) ∧ (P w).eval 1 ≠ 0)
+    (t : k) {v : HodgeH (freeAb.obj (algPointsOf k (CommRingCat.of R) W)) d}
+    (h_local : ∀ r : (algPointsOf k (CommRingCat.of R) W).obj (CommAlgCat.of k k) → k,
+      (∀ w ∈ s₀, HasJacobianRatio f g d t (r w) w) → v = ∑ w ∈ s₀, r w • pointClass d w) :
+    v = ∑ w ∈ s₀, ((P w).eval t / (P w).eval 1) • pointClass d w := by
+  -- A coincidence `w` has Jacobian ratio `P w t / P w 1`.
+  have h_ratio (w : PointsIn W (CommAlgCat.of k k)) (hw : w ∈ s₀) :
+      HasJacobianRatio f g d t ((P w).eval t / (P w).eval 1) w :=
+    IsTangentPoly.hasJacobianRatio_eval_div (c := g) (hP w hw).left hW_atlas.isChartCovered
+      (hP w hw).right t
+  exact h_local (fun w ↦ (P w).eval t / (P w).eval 1) h_ratio
 
 /-- Half of the Atiyah–Bott formula. Let `Y` be proper and `W` projective over `R`, a subalgebra of
 `E`; let `R → E → k → ℚ̄_p` with `E`, `k` fields of characteristic 0 and `k` algebraically closed
@@ -401,9 +381,10 @@ lemma New.Variety.ellAdicCohom.woods_hole {p h : ℕ} [CharZero E] [IsAlgClosed 
   obtain ⟨s, hs, hS⟩ :=
     exists_coincidenceSet_of_isTangentPoly hW_atlas c (fun _ ↦ ULift.down_inj) hP
   have h_fix (i : b.support) (t : k) :
-      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w :=
-    scaledGraphPullback_eq_sum_pointClass hW_atlas c hP hs hS
-      (fun f g s₀ t r hs₀ hr ↦ (hδ f g s₀ t r hs₀ hr).right) i t
+      Φ t i δ = ∑ w ∈ s i, ((P ⟨i, w⟩).eval t / (P ⟨i, w⟩).eval 1) • pointClass d w := by
+    exact eq_sum_eval_div_eval_one_smul_pointClass hW_atlas (f := D (u i)) (g := D c)
+      (P := fun w ↦ P ⟨i, w⟩) (fun w hw ↦ hP ⟨i, w⟩ (by rw [hS]; simpa using hw)) t fun r hr ↦
+        (hδ (D (u i)) (D c) (s i) t r (hs i) hr).right
   obtain ⟨Q, hQ, hQeval⟩ :=
     exists_polynomial_scaledGraph_coeff_eq_zero hY_atlas h_null c φ δ
   -- The diagonal formula identifies the polynomial by its values at every scale.
