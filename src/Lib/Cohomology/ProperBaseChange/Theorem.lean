@@ -1128,20 +1128,28 @@ lemma isProperOver_projLinePow (ι : Type) :
       (unimodularRow (x i)).2 * (unimodularRow (y i)).1}, fun B' f ↦ ?_⟩
     rw [iSup_le_iff]
     refine funext_iff.trans (forall_congr' fun i ↦ ULift.up_inj.trans ?_)
-    rw [← (x i).down.out_eq, ← (y i).down.out_eq]
-    simp [Quotient.eq, projLineSetoid, unimodularRow, sub_eq_zero]
+    change (projLine.map f (x i)).down = (projLine.map f (y i)).down ↔ _
+    rw [map_eq_mk_map_out, map_eq_mk_map_out]
+    simpa [unimodularRow, sub_eq_zero] using!
+      (Quotient.eq.trans (TauCeti.projLineSetoid_r
+        ((x i).down.out.map f f) ((y i).down.out.map f f)))
   · -- Valuative criterion: each point of the line over `K` is `(1 + u v : v)` with `u, v` in `O`,
     -- since one of its two homogeneous coordinates is a multiple of the other by an element of `O`.
-    have h_point (a : K × K) : ∃ u v : O, (⟦(u, v)⟧ : Quotient (projLineSetoid K)) = ⟦a⟧ := by
+    have h_point (a : K × K) :
+        ∃ u v : O, (⟦(u, v)⟧ : Quotient (TauCeti.projLineSetoid K)) = ⟦a⟧ := by
       rcases le_total (O.valuation a.2) (O.valuation (1 + a.1 * a.2)) with h_le | h_le
       · obtain ⟨c, hc⟩ : ∃ c : O, (c : K) * (1 + a.1 * a.2) = a.2 :=
           (O.valuation_le_iff _ _).mp h_le
-        exact ⟨0, c, by simp [Quotient.eq, projLineSetoid, hc]⟩
+        exact ⟨0, c, by simp [Quotient.eq, TauCeti.projLineSetoid_r, hc]⟩
       · obtain ⟨c, hc⟩ : ∃ c : O, (c : K) * a.2 = 1 + a.1 * a.2 := (O.valuation_le_iff _ _).mp h_le
-        exact ⟨c - 1, 1, by simp [Quotient.eq, projLineSetoid, hc]⟩
+        exact ⟨c - 1, 1, by simp [Quotient.eq, TauCeti.projLineSetoid_r, hc]⟩
     choose u v huv using fun i : ι ↦ h_point (x i).down.out
     refine ⟨ofHom (FreeCommRing.lift (Sum.elim u v)), funext fun i ↦ congrArg ULift.up ?_⟩
-    simpa using huv i
+    change TauCeti.projLine.map (ofHom O.subtype)
+      (TauCeti.projLine.map (ofHom (FreeCommRing.lift (Sum.elim u v)))
+        ⟦(.of (.inl i), .of (.inr i))⟧) = (x i).down
+    rw [TauCeti.projLine_map_mk, TauCeti.projLine_map_mk]
+    simpa [CommRingCat.hom_ofHom, FreeCommRing.lift_of] using! (huv i).trans (x i).down.out_eq
 
 /-- For a test `c` over `A` and a prime `P` of `c`, the residue field of `c` at `P` as a test over
 `A`, together with the canonical map from `c` to it. -/
