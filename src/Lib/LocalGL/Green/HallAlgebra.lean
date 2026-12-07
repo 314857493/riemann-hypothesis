@@ -20,7 +20,6 @@ public import Lib.General.Groups.CharacterTheory
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Basic
 public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Mackey
 import TauCeti.LinearAlgebra.Charpoly.Quotient
-import TauCeti.LinearAlgebra.Quotient.Lift
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Adjunction
 
 /-!
