@@ -237,15 +237,20 @@ lemma abs_det_lowerLiePart (ho : o.Injective) (ε : n → ℤˣ) (hb : IsBorelMa
   choose d hd_pos hd using h_real
   rw [← det_toMatrix (stdBasis ℝ n n)]
   set T : Matrix (n × n) (n × n) ℝ := toMatrix (stdBasis ℝ n n) (stdBasis ℝ n n) _ with hT_def
-  -- Column `q` of `T` holds the coordinates of the image of `b * (J' * Y q) * b⁻¹`.
+  -- Column `q` of `T` holds the coordinates of the image of `Matrix.single q.1 q.2 1`.
+  have T_apply (p q : n × n) :
+      T p q = skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹
+        (b * (signMatrix ε' * skewOfReal (Matrix.single q.1 q.2 1)) * b⁻¹)) p.1 p.2 := by
+    simp [hT_def, toMatrix_apply, stdBasis, single_eq_of_single_single]
   -- The entries of `T` on and below its diagonal follow from `skewCoords_lowerLiePart_conj_single`.
-  have hT (p q : n × n) (hq : q ≤ p) :=
-    (show T p q = skewCoords (signMatrix ε * lowerLiePart ε 1 o 2⁻¹
-        (b * (signMatrix ε' * skewOfReal (Matrix.single q.1 q.2 1)) * b⁻¹)) p.1 p.2 by
-      simp [hT_def, toMatrix_apply, stdBasis, single_eq_of_single_single]).trans
-      (skewCoords_lowerLiePart_conj_single ho ε hb hd ε' p.1 p.2 q (Prod.Lex.monotone_fst _ _ hq))
+  have hT (i j : n) (q : n × n) (hq : q ≤ (i, j)) :
+      T (i, j) q =
+        (if o i < o j then (ε j : ℝ) * (ε' j * d j / d i) else ε i * (ε' i * d i / d j)) *
+          Matrix.single q.1 q.2 1 i j :=
+    (T_apply (i, j) q).trans
+      (skewCoords_lowerLiePart_conj_single ho ε hb hd ε' i j q (Prod.Lex.monotone_fst _ _ hq))
   have h_tri : T.IsUpperTriangular := fun p q (hq : q < p) ↦ by
-    rw [hT p q hq.le, single_apply_of_ne _ _ _ _ _ (Prod.ext_iff.not.1 hq.ne), mul_zero]
+    rw [hT p.1 p.2 q hq.le, single_apply_of_ne _ _ _ _ _ (Prod.ext_iff.not.1 hq.ne), mul_zero]
   have h_abs (i j : n) : |T (i, j) (i, j)| = if o i < o j then d j / d i else d i / d j := by
     simp [hT, apply_ite abs, abs_div, abs_mul, abs_unit_intCast, abs_of_pos (hd_pos _)]
   calc |T.det| = ∏ i : n, ∏ j : n, if o i < o j then d j / d i else d i / d j := by
