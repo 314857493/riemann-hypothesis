@@ -452,6 +452,40 @@ theorem Gauge.formMajorant_zero_sq_le_of_hasDeepVector (hk : F.IsCut W) (hx : x 
   rw [mul_pow, mul_pow, mul_assoc]
   grw [pow_le_pow_right₀ (one_le_pow₀ Γ.one_le_loss) (show 2 ≤ 3 by norm_num)]
 
+/-- If a double integral of `w σ τ * (f σ * conj (f' τ))` over `F.floorMeasure j` has nonzero
+`eNorm`, then there exist `σ, τ ∈ floorGroup j` where both `f σ` and `f' τ` are nonzero. -/
+private lemma exists_mem_floorGroup_ne_zero_of_eNorm_integral_ne_zero {j : Fin 𝔰.n}
+    {w : T.G → T.G → ℂ} {f f' : T.G → ℂ}
+    (h_ne : ‖∫ σ, ∫ τ, w σ τ * (f σ * conj (f' τ)) ∂F.floorMeasure j ∂F.floorMeasure j‖ₑ ≠ 0) :
+    ∃ σ ∈ floorGroup j, ∃ τ ∈ floorGroup j, f σ ≠ 0 ∧ f' τ ≠ 0 := by
+  by_contra! h_zero
+  refine eNorm_ne_zero.1 h_ne (integral_eq_zero_of_ae (ae_floorMeasure_mem.mono fun σ hσ ↦
+    integral_eq_zero_of_ae (ae_floorMeasure_mem.mono fun τ hτ ↦ ?_)))
+  exact mul_eq_zero_of_right _ (by simpa [or_iff_not_imp_left] using h_zero σ hσ τ hτ)
+
+/-- On pairs `(σ, τ)` whose `t`-translated orbit points lie in `Γ.vecsOfSize (60 * 𝔰.n ^ 2 + 6)`
+and `Γ.vecsOfSize (99 * 𝔰.n ^ 2 + 6)`, the Gram entry has size `200 * 𝔰.n ^ 2`, so any character
+agreement `hφ` replaces the frequency `η` by `ξ` on the translated orbit points. -/
+private lemma Gauge.psi_mul_splitGram_orbitPoint_eq {j : Fin 𝔰.n} {η : A}
+    (hφ : ∀ z ∈ Γ.ofSize (200 * 𝔰.n ^ 2), ψ (η * z) = ψ (ξ * z)) {t σ τ : T.G}
+    (hσ : t.val.val *ᵥ orbitPoint j σ ∈ Γ.vecsOfSize (60 * 𝔰.n ^ 2 + 6))
+    (hτ : t.val.val *ᵥ orbitPoint j τ ∈ Γ.vecsOfSize (99 * 𝔰.n ^ 2 + 6)) :
+    ψ (η * star (orbitPoint j σ) ⬝ᵥ T.splitGram *ᵥ orbitPoint j τ) =
+      ψ (ξ * star (t.val.val *ᵥ orbitPoint j σ) ⬝ᵥ
+        T.splitGram *ᵥ t.val.val *ᵥ orbitPoint j τ) := by
+  rw [← U.form_mulVec_mulVec t]
+  exact hφ _ (Γ.mem_ofSize_mono (Γ.dotProduct_mem_ofSize
+    (fun a _ ↦ Γ.neg_mem_iff_and_star_mem_iff.2.2 (hσ a))
+    (Size.HasMatrixSize.mulVec Γ.splitGram_and_inv_mem.1 hτ)))
+
+/-- The product of the two Plancherel loss factors is absorbed into `Γ.floorsConst`. -/
+private lemma Gauge.loss_pow_mul_loss_pow_le_floorsConst :
+    Γ.loss ^ (99 * 𝔰.n * (60 * 𝔰.n ^ 2 + 6 + 6)) *
+      Γ.loss ^ (99 * 𝔰.n * (99 * 𝔰.n ^ 2 + 12)) ≤ Γ.floorsConst := by
+  have h_cube : 𝔰.n ≤ 𝔰.n ^ 3 := Nat.le_self_pow three_ne_zero _
+  rw [← pow_add]
+  exact pow_le_pow_right₀ Γ.one_le_loss (by linarith)
+
 /-- Let `W` be a cut Bessel function, `p` a head of length j ≤ ϱ, `q` a second sequence of units,
 `x` a position and `F.groupMeasure` a Haar measure. Let ψ be the additive character of the place,
 and let ψ(ηz) = ψ(ξz) for the unit ξ and all numbers z of size 200 n² (n = `𝔰.n`) in the gauge
@@ -489,11 +523,8 @@ theorem Gauge.formIntegrandL1Norm_sq_le_of_char (hk : F.IsCut W) (hj : j ≤ �
   rw [h_form] at h_ne ⊢
   -- The double integral is not zero, so `g` and `(weylElem j p)⁻¹ * g` are near at `j`, and one
   -- `t` moves both to a bounded size.
-  obtain ⟨σ, hσ, τ, hτ, hfσ, hfτ⟩ : ∃ σ ∈ floorGroup j, ∃ τ ∈ floorGroup j, f σ ≠ 0 ∧ f' τ ≠ 0 := by
-    by_contra! h_zero
-    refine eNorm_ne_zero.1 h_ne (integral_eq_zero_of_ae (ae_floorMeasure_mem.mono fun σ hσ ↦
-      integral_eq_zero_of_ae (ae_floorMeasure_mem.mono fun τ hτ ↦ ?_)))
-    exact mul_eq_zero_of_right _ (by simpa [or_iff_not_imp_left] using h_zero σ hσ τ hτ)
+  obtain ⟨σ, hσ, τ, hτ, hfσ, hfτ⟩ :=
+    exists_mem_floorGroup_ne_zero_of_eNorm_integral_ne_zero h_ne
   obtain ⟨t, ht, h_size, h_size'⟩ := Γ.exists_hasMatrixSize_of_isNear hj hp
     ((ker₁.isNear_of_partialCorrelation_ne_zero hfσ).of_floorGroup_mul hσ)
     ((ker₂.isNear_of_partialCorrelation_ne_zero hfτ).of_floorGroup_mul hτ)
@@ -503,15 +534,6 @@ theorem Gauge.formIntegrandL1Norm_sq_le_of_char (hk : F.IsCut W) (hj : j ≤ �
     Γ.correlation_support ht h_size ker₁ (g * x)
   have h_supp' : ∀ᵐ τ ∂F.floorMeasure j, f' τ ≠ 0 → τ ∈ S' :=
     Γ.correlation_support ht h_size' ker₂ ((weylElem j p)⁻¹ * (g * x))
-  -- On the supports the Gram entry has size `200 * 𝔰.n ^ 2`, where `hφ` applies.
-  have h_char {σ τ : T.G} (hσ : σ ∈ S) (hτ : τ ∈ S') :
-      ψ (η * star (orbitPoint j σ) ⬝ᵥ T.splitGram *ᵥ orbitPoint j τ) =
-        ψ (ξ * star (t.val.val *ᵥ orbitPoint j σ) ⬝ᵥ
-          T.splitGram *ᵥ t.val.val *ᵥ orbitPoint j τ) := by
-    rw [← U.form_mulVec_mulVec t]
-    exact hφ _ (Γ.mem_ofSize_mono (Γ.dotProduct_mem_ofSize
-      (fun a _ ↦ Γ.neg_mem_iff_and_star_mem_iff.2.2 (hσ a))
-      (Size.HasMatrixSize.mulVec Γ.splitGram_and_inv_mem.1 hτ)))
   let G (v : 𝔰.BesselIndex → A) : ℂ :=
     ∫ τ, ψ ((-ξ).val * star (v + 0) ⬝ᵥ T.splitGram *ᵥ t *ᵥ orbitPoint j τ) * f' τ
       ∂F.floorMeasure j
@@ -529,13 +551,8 @@ theorem Gauge.formIntegrandL1Norm_sq_le_of_char (hk : F.IsCut W) (hj : j ≤ �
     · simp [hfσ]
     by_cases hfτ : f' τ = 0
     · simp [hfτ]
-    rw [h_char (hσ hfσ) (hτ hfτ)]
+    rw [Γ.psi_mul_splitGram_orbitPoint_eq hφ (hσ hfσ) (hτ hfτ)]
     simp [P.ψ.map_neg_eq_inv, inv_eq_conj, mul_left_comm _ (ψ _)]
-  have h_const : Γ.loss ^ (99 * 𝔰.n * (60 * 𝔰.n ^ 2 + 6 + 6)) *
-      Γ.loss ^ (99 * 𝔰.n * (99 * 𝔰.n ^ 2 + 12)) ≤ Γ.floorsConst := by
-    have h_cube : 𝔰.n ≤ 𝔰.n ^ 3 := Nat.le_self_pow three_ne_zero _
-    rw [← pow_add]
-    exact pow_le_pow_right₀ Γ.one_le_loss (by linarith)
   have h_bound : ∫⁻ σ in S, ‖G (t *ᵥ orbitPoint j σ)‖ₑ ^ 2 ∂F.floorMeasure j ≤
       Γ.floorsConst * (P.kernelBound / P.modulus ξ) ^ card F.FreeIndex *
         ∫⁻ τ, ‖f' τ‖ₑ ^ 2 ∂F.floorMeasure j := by
@@ -549,7 +566,7 @@ theorem Gauge.formIntegrandL1Norm_sq_le_of_char (hk : F.IsCut W) (hj : j ≤ �
           Γ.correlation_plancherel ht h_size' ker₂ ((weylElem j p)⁻¹ * (g * x)) (by simp) (-ξ) 0
             (.inr rfl)
       _ ≤ _ := by
-          grw [h_const]
+          grw [Γ.loss_pow_mul_loss_pow_le_floorsConst]
           simp
   have h_off : ∀ᵐ σ ∂F.floorMeasure j, σ ∉ S → f σ * conj (G (t *ᵥ orbitPoint j σ)) = 0 :=
     h_supp.mono fun σ hσ h_out ↦ mul_eq_zero_of_left (of_not_not (mt hσ h_out)) _
