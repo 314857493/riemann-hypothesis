@@ -418,6 +418,27 @@ lemma _root_.New.integral_selfDualAddChar_stdLattice (x : ι → 𝔸f E) :
   rw [setIntegral_char isOpen_stdLattice fun y y' ↦ by rw [dotProduct_add, map_add_eq_mul]]
   simp [h_triv, real_def]
 
+/-- For `z ∈ stdLattice E ι`, the integrand of the vacuum convolution identity for `finVac`
+simplifies to `(finVac (x - y) / β x y) * selfDualAddChar E (star x ⬝ᵥ z)`. -/
+private lemma finVac_mul_beta_mul_finVac_sub (y x : ι → 𝔸f E) {z : ι → 𝔸f E}
+    (hz : z ∈ stdLattice E ι) :
+    let H : Heisenberg (ι → 𝔸f E) := finHeisenberg E ι
+    finVac z * (H.β z y * (H.β (z + y) x * finVac (x - (z + y)))) =
+      finVac (x - y) / H.β x y * selfDualAddChar E (star x ⬝ᵥ z) := by
+  intro H
+  have h_even : finVac (-z) = finVac z := by simp [finVac, hz, neg_mem hz]
+  have h_sq : finVac z * finVac z = 1 := by rw [finVac_of_mem hz, semichar_mul_self hz]
+  have h_shift : finVac (x - (z + y)) = finVac (x - y) * finVac z * H.β (x - y) (-z) := by
+    rw [← h_even, finVac_add (x - y) (neg_mem hz), ← sub_eq_add_neg, sub_sub, add_comm y z]
+  have β_sq : H.β z x ^ 2 = selfDualAddChar E (star x ⬝ᵥ z) := by
+    simp [H, finHeisenberg, sq, ← map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half]
+  rw [h_shift, ← β_sq, H.add_left z y x, sub_eq_add_neg x y, add_left, beta_neg_right x z,
+    beta_neg_right (-y) z, beta_neg_right z y, div_eq_mul_inv,
+      inv_eq_of_mul_eq_one_right (beta_mul_beta x y)]
+  calc _ = finVac z * finVac z * (H.β z y * H.β y z) *
+        (finVac (x + -y) * H.β y x * H.β z x ^ 2) := by ring
+    _ = finVac (x + -y) * H.β y x * H.β z x ^ 2 := by simp [h_sq, beta_mul_beta]
+
 open scoped Classical in
 /-- The function `New.stdLattice.finVac` is a vacuum for the Heisenberg datum
 `New.stdLattice.finHeisenberg` with respect to the measure `New.latticeMeasure`. -/
@@ -440,17 +461,8 @@ instance isVacuum_finVac : (finHeisenberg E ι).IsVacuum (latticeMeasure E ι) f
   set H : Heisenberg (ι → 𝔸f E) := finHeisenberg E ι
   have integrand (z : ι → 𝔸f E) (hz : z ∈ stdLattice E ι) :
       finVac z * (H.β z y * (H.β (z + y) x * finVac (x - (z + y)))) =
-        finVac (x - y) / H.β x y * selfDualAddChar E (star x ⬝ᵥ z) := by
-    have h_shift : finVac (x - (z + y)) = finVac (x - y) * finVac z * H.β (x - y) (-z) := by
-      rw [← even z, finVac_add (x - y) (neg_mem hz), ← sub_eq_add_neg, sub_sub, add_comm y z]
-    have β_sq : H.β z x ^ 2 = selfDualAddChar E (star x ⬝ᵥ z) := by
-      simp [H, finHeisenberg, sq, ← map_add_eq_mul, ← two_mul, ← mul_assoc, two_mul_half]
-    rw [h_shift, ← β_sq, H.add_left z y x, sub_eq_add_neg x y, add_left, beta_neg_right x z,
-      beta_neg_right (-y) z, beta_neg_right z y, div_eq_mul_inv,
-        inv_eq_of_mul_eq_one_right (beta_mul_beta x y)]
-    calc _ = finVac z * finVac z * (H.β z y * H.β y z) *
-          (finVac (x + -y) * H.β y x * H.β z x ^ 2) := by ring
-      _ = finVac (x + -y) * H.β y x * H.β z x ^ 2 := by simp [vac_sq z hz, beta_mul_beta]
+        finVac (x - y) / H.β x y * selfDualAddChar E (star x ⬝ᵥ z) :=
+    finVac_mul_beta_mul_finVac_sub y x hz
   -- Off the lattice it vanishes, and the character integrates to `1` or `0` as `x` is in it or not.
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by simp [finVac_of_notMem hz],
     setIntegral_congr_fun isOpen_stdLattice.measurableSet integrand, integral_const_mul,
