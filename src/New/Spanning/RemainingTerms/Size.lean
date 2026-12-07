@@ -149,8 +149,7 @@ lemma sum_norm_amplitudeSum_sub_cut_le [HasEnoughRootsOfUnity E 5040] [S.IsAdmis
         (S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y)).toReal •
           S.besselKernel side γ y :=
     integrable_toReal_smul (by fun_prop) (by fun_prop)
-      ((le_tsum _ γ).trans_lt
-        ((le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top U c s)))
+      ((le_tsum _ γ).trans_lt (tsum_amplitudeMajorant_class_lt_top U c s c'))
   have h_block (c' : S.Classes) :
       ‖S.amplitudeSum .full U c s c' - S.amplitudeSum .cut U c s c'‖ₑ ≤
         ∑' γ : ↥(U ∩ S.termsOver c s c'),

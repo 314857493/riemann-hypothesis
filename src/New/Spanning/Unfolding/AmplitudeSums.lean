@@ -610,6 +610,13 @@ theorem tsum_amplitudeMajorant_lt_top (T : Set (S.G E)) (c : S.Classes) (s : S.R
     ((le_scaledBesselLengthProd_pow_mul y _ _).trans (pow_mul_prod_enorm_le_majorant hw y))
     ((le_scaledBesselLengthProd_pow_mul _ _ _).trans (pow_mul_prod_enorm_le_bound hw _)))
 
+/-- Let `S` be admissible. For a fixed class `c'`, the sum over the elements `γ` of `T` that are
+terms over `(c, s, c')` of the majorants `S.amplitudeMajorant side c c' γ` is finite. -/
+theorem tsum_amplitudeMajorant_class_lt_top (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL)
+    (c' : S.Classes) :
+    ∑' γ : ↥(T ∩ S.termsOver c s c'), S.amplitudeMajorant side c c' γ < ∞ :=
+  (le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)
+
 /-- Let `S` be admissible, let `d` run over all classes and `γ` over the elements of `T` that are
 terms over `(c, s, d)`. The kernel `besselKernel side γ y` is `W(y) ⊗ W(γ⁻¹ y)^*`. The sum of the
 integrals of `β_c(y) β_d(γ⁻¹ y)` times the norm of the difference between this kernel and the one
@@ -641,7 +648,7 @@ lemma summable_amplitude (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (c'
     Summable fun γ : ↥(T ∩ S.termsOver c s c') ↦ S.amplitude side c c' γ := by
   refine .of_eNorm (ne_of_lt ?_)
   grw [enorm_amplitude_le]
-  exact (le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)
+  exact tsum_amplitudeMajorant_class_lt_top T c s c'
 
 variable {T : Set (S.G E)}
 
@@ -792,7 +799,7 @@ lemma hasSum_amplitudeSum_of_cutoff (hT : S.IsStable T) (c : S.Classes) (s : S.R
       Integrable (fun p ↦ (β p).toReal • kernel side p) ρ :=
     integrable_toReal_smul hβ.1 (kernel_meas side).aestronglyMeasurable
       ((lintegral_le hβ (kernel_meas side).eNorm (by simp [kernel_smul])).trans_lt
-        ((le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)))
+        (tsum_amplitudeMajorant_class_lt_top T c s c'))
   -- Fubini: for every cutoff the integrals over `y` sum to that of the kernel over the quotient.
   have hasSum {β : X × Y → ℝ≥0∞} (hβ : IsCutoff (count : Measure Δ) β) :
       HasSum (fun γ : X ↦ ∫ y, (β (γ, y)).toReal • S.besselKernel side γ y)
