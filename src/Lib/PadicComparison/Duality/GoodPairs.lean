@@ -778,6 +778,45 @@ lemma isFiniteLerayHirsch_principal_open
     (D.isFiniteLerayHirsch_topPoints_multihomFamily e a
       (D.isFiniteLerayHirsch_zerosCoeff_ofMaximalIdeal L))
 
+/-- The immersion of the principal open `testUnitLocus x` of `Spec R[X]` into `(ℙ¹)^d` induced by
+`e : MvPolynomial (Fin d) A ≃ₐ[A] R[X]`. -/
+private noncomputable abbrev unitLocusToLines (e : MvPolynomial (Fin d) A ≃ₐ[A] R[X]) (x : R[X]) :
+    (testUnitLocus (A := A) x).toFunctor ⟶ ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d) :=
+  (testUnitLocus x).ι ≫ affineToLines e
+
+/-- The union in `(ℙ¹)^d` of the image of `testUnitLocus x` under `unitLocusToLines e` and
+`offClosedFiber`. -/
+private noncomputable abbrev principalOpenUnion (e : MvPolynomial (Fin d) A ≃ₐ[A] R[X])
+    (x : R[X]) : Subfunctor (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)) :=
+  Subfunctor.range (unitLocusToLines e x) ⊔ offClosedFiber (ringOf (𝟭 _) ⋙ projLinePow (Fin d))
+
+/-- For `g f : R[X]`, adjoining the image of `testUnitLocus g` to `principalOpenUnion e (g * f)`
+recovers `principalOpenUnion e g`, and pulling `principalOpenUnion e (g * f)` back along
+`unitLocusToLines e g` gives the pullback of `offClosedFiber ⊔ testUnitLocus f` to
+`testUnitLocus g`. -/
+private lemma range_sup_and_preimage_principalOpenUnion_mul
+    (e : MvPolynomial (Fin d) A ≃ₐ[A] R[X]) (g f : R[X]) :
+    Subfunctor.range (unitLocusToLines e g) ⊔ principalOpenUnion e (g * f) =
+        principalOpenUnion e g ∧
+      (principalOpenUnion e (g * f)).preimage (unitLocusToLines e g) =
+        (offClosedFiber (testSpec A R[X]) ⊔ testUnitLocus f).preimage
+          (testUnitLocus (A := A) g).ι := by
+  have h_range_le :
+      Subfunctor.range (unitLocusToLines e (g * f)) ≤ Subfunctor.range (unitLocusToLines e g) := by
+    simp only [unitLocusToLines, range_comp, range_ι, testUnitLocus_mul]
+    exact fun _ _ ⟨ψ, hψ, h_eq⟩ ↦ ⟨ψ, hψ.1, h_eq⟩
+  refine ⟨by simp only [principalOpenUnion, ← sup_assoc, sup_eq_left.2 h_range_le], ?_⟩
+  ext c ⟨ψ, hψg⟩
+  simp only [principalOpenUnion, unitLocusToLines, range_comp, range_ι, testUnitLocus_mul]
+  constructor
+  · rintro (⟨ψ', ⟨_, hψ'f⟩, h_eq⟩ | h)
+    · have hψ_eq : ψ' = ψ := injective_of_mono ((affineToLines e).app c) h_eq
+      exact .inr (hψ_eq ▸ hψ'f)
+    · exact .inl h
+  · rintro (h | hψf)
+    · exact .inr h
+    · exact .inl ⟨ψ, ⟨hψg, hψf⟩, rfl⟩
+
 /-- Assume `L`: the pair of the point and its part away from the special fibre is good for `D`.
 Let `e` present `R[X]` as the polynomial ring in `d` variables over `A`, and let `P = (f, g)` be
 a standard étale pair over `R`. In `Spec R[X][1 / g]`, let `U` be the union of the part where `f`
@@ -793,27 +832,15 @@ lemma isFiniteLerayHirsch_offClosedFiber_sup_testUnitLocus_preimage
   -- `isFiniteLerayHirsch_principal_open`, hence so is the first term of the short exact sequence
   -- `relFreeAb.shortExact_triple`, which is the pair of the statement.
   let j (x : R[X]) : (testUnitLocus (A := A) x).toFunctor ⟶
-      ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d) := (testUnitLocus x).ι ≫ affineToLines e
+      ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d) := unitLocusToLines e x
   let W (x : R[X]) : Subfunctor (ringOf (𝟭 (TestOver A)) ⋙ projLinePow (Fin d)) :=
-    Subfunctor.range (j x) ⊔ offClosedFiber (ringOf (𝟭 _) ⋙ projLinePow (Fin d))
-  have h_range_le : Subfunctor.range (j (P.g * P.f)) ≤ Subfunctor.range (j P.g) := by
-    simp only [j, range_comp, range_ι, testUnitLocus_mul]
-    exact fun _ _ ⟨ψ, hψ, h_eq⟩ ↦ ⟨ψ, hψ.1, h_eq⟩
-  have h_sup : Subfunctor.range (j P.g) ⊔ W (P.g * P.f) = W P.g := by
-    simp only [W, ← sup_assoc, sup_eq_left.2 h_range_le]
-  have h_pre : (W (P.g * P.f)).preimage (j P.g) =
-      (offClosedFiber (testSpec A R[X]) ⊔ testUnitLocus P.f).preimage
-        (testUnitLocus (A := A) P.g).ι := by
-    ext c ⟨ψ, hψg⟩
-    simp only [W, j, range_comp, range_ι, testUnitLocus_mul]
-    constructor
-    · rintro (⟨ψ', ⟨_, hψ'f⟩, h_eq⟩ | h)
-      · have hψ_eq : ψ' = ψ := injective_of_mono ((affineToLines e).app c) h_eq
-        exact .inr (hψ_eq ▸ hψ'f)
-      · exact .inl h
-    · rintro (h | hψf)
-      · exact .inr h
-      · exact .inl ⟨ψ, ⟨hψg, hψf⟩, rfl⟩
+    principalOpenUnion e x
+  obtain ⟨h_sup, h_pre⟩ :
+      Subfunctor.range (j P.g) ⊔ W (P.g * P.f) = W P.g ∧
+        (W (P.g * P.f)).preimage (j P.g) =
+          (offClosedFiber (testSpec A R[X]) ⊔ testUnitLocus P.f).preimage
+            (testUnitLocus (A := A) P.g).ι :=
+    range_sup_and_preimage_principalOpenUnion_mul e P.g P.f
   rw [← h_pre]
   -- Elaborated without the goal, whose unification with the result unfolds the cokernels.
   exact (D.isFiniteLerayHirsch_of_shortExact (relFreeAb.shortExact_triple (j P.g) (W (P.g * P.f))).2
