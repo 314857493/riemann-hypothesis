@@ -621,12 +621,16 @@ section
 variable {p : ℕ} [ThePrime p]
 
 open Period in
+/-- On the tilted point summand (`false`), `gluing` evaluates at `0` (`evalZero`) to
+embed `OFlat`-points into the first disc (`false`) of `twoDiscs`. -/
 lemma gluing_apply_point (c : PadicTest)
     (t : (PadicTest.tilt ⋙ reprBy (CommAlgCat.of OFlat OFlat)).obj c) :
     (gluing.app c).hom (.of (⟨⟨false⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) =
       .of (⟨⟨false⟩, ⟨evalZero _ ≫ t.down⟩⟩ : twoDiscs.obj c) := freeAb.desc_of ..
 
 open Period in
+/-- On the torus summand (`true`), `gluing` takes the difference of embeddings into the
+two discs (`-NNRat.coeHom` vs `NNRat.coeHom`), gluing them along `𝔾_m`. -/
 lemma gluing_apply_torus (c : PadicTest) (t : (PadicTest.tilt ⋙ reprBy (monoidAlg ℚ)).obj c) :
     (gluing.app c).hom (.of (⟨⟨true⟩, t⟩ : (tiltPointsSum pointOrTorus).obj c)) =
       .of (⟨⟨false⟩, ⟨discToTorus (-NNRat.coeHom) ≫ t.down⟩⟩ : twoDiscs.obj c) -
