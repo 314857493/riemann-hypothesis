@@ -117,6 +117,12 @@ lemma _root_.New.stdSpace_embFin (γ : U (stdSpace E n).J) :
     ((stdSpace E n).embFin γ).val = GeneralLinearGroup.map (algebraMap E (𝔸f E)) γ := by
   simp [coe_embFin]
 
+/-- The rational point `γ⁻¹` cancels the finite translation by `γ`: it sends `(1, embFin γ * g)` to
+the point with real part that of `γ⁻¹` and finite part `g`. -/
+lemma ratEmbed_inv_mul_embFin (γ : U V.J) (g : Gf E n) :
+    V.ratEmbed γ⁻¹ * (1, V.embFin γ * g) = ((V.ratEmbed γ⁻¹).1, g) := by
+  ext1 <;> simp [embFin]
+
 /-- The finite part `New.Space.embFin` of the embedding of rational points is injective. -/
 instance fact_embFin_injective : Fact (Injective V.embFin) :=
   ⟨by simp [Injective, Gf.val_ext_iff, coe_embFin, GeneralLinearGroup.ext_iff]⟩
