@@ -283,7 +283,7 @@ lemma integral_withDensity_mul_eq_mul {𝕜 : Type*} [RCLike 𝕜] {α : GInf E 
     integral_withDensity_eq_integral_smul hψ]
 
 omit [Fintype X] in
-/-- Given a level `A`, a left-invariant s-finite measure `η` on `Y.besselFin` giving
+/-- Given a level `A`, a left-invariant measure `η` on `Y.besselFin` giving
 `Y.besselFin ⊓ A` mass one, a measurable cutoff `β` on `G E ε` with unit `Y.besselGroup`-orbit
 integrals, a level `J`, and a finite cut `T ⊆ Gf E ι ⧸ J` stable under `Y.besselFin ⊓ A`, the
 product weight `w g = α g.1 * ψ g.2` built from `α g = ∫⁻ u, β (g, u) ∂η` and
