@@ -714,9 +714,7 @@ lemma finHeisenbergOp_mulVec_add_vacElem {g : Gf E n} {x y : n → 𝔸f E} (hx 
 operator ϱ_f(gx) applied to the vacuum of 𝒮(V), is the same for every representative `x` of `q` as
 for `q.out`. This vector is the term of `omega_vacElem_sum` at `q`. -/
 lemma finHeisenbergOp_mulVec_out_vacElem {g : Gf E n}
-    {q : stdLattice E n ⧸
-      ((stdLattice E n).comap (g : Matrix n n (𝔸f E)).mulVecLin).addSubgroupOf (stdLattice E n)}
-    {x : stdLattice E n} (hx : QuotientAddGroup.mk x = q) :
+    {q : stdLattice E n ⧸ keptBy g} {x : stdLattice E n} (hx : QuotientAddGroup.mk x = q) :
     V.finHeisenbergOp (g *ᵥ q.out.val) V.vacElem = V.finHeisenbergOp (g *ᵥ x.val) V.vacElem := by
   have h_mem : g *ᵥ (-x.val + q.out.val) ∈ stdLattice E n :=
     QuotientAddGroup.eq.mp (hx.trans q.out_eq'.symm)
@@ -733,10 +731,7 @@ compact and `g⁻¹ Λ` is open, and the terms do not depend on the representati
 lemma omega_vacElem_sum {g : Gf E n} :
     V.ω g V.vacElem =
       (finMultiplier g / ‖finMultiplier g‖ ^ 2) •
-        ∑ᶠ q : stdLattice E n ⧸
-            ((stdLattice E n).comap (g : Matrix n n (𝔸f E)).mulVecLin).addSubgroupOf
-              (stdLattice E n),
-          V.finHeisenbergOp (g *ᵥ q.out.val) V.vacElem := by
+        ∑ᶠ q : stdLattice E n ⧸ keptBy g, V.finHeisenbergOp (g *ᵥ q.out.val) V.vacElem := by
   -- By `omega_vacElem` the left side is a multiple of the mean of `F` over the lattice. `F` is
   -- constant on the cosets of `Λ ∩ g⁻¹ Λ`, so the mean is the sum over the cosets times the volume
   -- of `Λ ∩ g⁻¹ Λ`, which is `‖finMultiplier g‖⁻²`.

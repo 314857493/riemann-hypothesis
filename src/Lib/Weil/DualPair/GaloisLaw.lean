@@ -207,11 +207,9 @@ cosets of `Λ ∩ g⁻¹ Λ` in `Λ`. Hence it does not change the sum of the tr
 `g q` (`finHeisenbergOp` is the normalised finite Heisenberg operator), `q` running over these
 cosets; this sum is `ω(g) vacElem` up to a scalar (`New.Space.omega_vacElem_sum`). -/
 lemma Space.finsum_finHeisenbergOp_unit_smul (a : (Ô E)ˣ) (g : Gf E n) :
-    ∑ᶠ q : stdLattice E n ⧸
-        ((stdLattice E n).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E n),
+    ∑ᶠ q : stdLattice E n ⧸ keptBy g,
       V.finHeisenbergOp (a.val.val • g.val.val *ᵥ q.out.val) V.vacElem =
-    ∑ᶠ q : stdLattice E n ⧸
-        ((stdLattice E n).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E n),
+    ∑ᶠ q : stdLattice E n ⧸ keptBy g,
       V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
   let Λ := intVectors (Ô E) n
   let Λ' := (preimageLattice (Ô E) g.val.val).comap Λ.subtype
@@ -301,18 +299,18 @@ lemma exists_map_vacElem_of_unit :
 private lemma map_omega_vacElem_of_unit (g : Gf E n) :
     L (V.ω (1, g) V.vacElem) = multiplierRatio σ g • V.ω (1, g) (L V.vacElem) := by
   obtain ⟨c, hc⟩ := hL.exists_map_vacElem_of_unit
-  -- Expand `ω(g) vacElem` into translates over the finitely many cosets of `Λ'`; `L` multiplies
-  -- their sum by `c`, as `a` permutes the cosets.
-  let Λ : AddSubgroup (n → 𝔸f E) := stdLattice E n
-  let Λ' : AddSubgroup Λ := (Λ.comap g.val.val.mulVecLin).addSubgroupOf Λ
-  have h_finite : Finite (Λ ⧸ Λ') :=
+  -- Expand `ω(g) vacElem` into translates over the finitely many cosets of `keptBy g`; `L`
+  -- multiplies their sum by `c`, as `a` permutes the cosets.
+  have h_finite : Finite (stdLattice E n ⧸ keptBy g) :=
     Nat.finite_of_card_ne_zero (isCompact_stdLattice.relIndex_ne_zero_add
       (isOpen_stdLattice.preimage (f := g.val.val.mulVec) (by fun_prop)))
   have h_term (y : n → 𝔸f E) :
       L (V.finHeisenbergOp y V.vacElem) = c • V.finHeisenbergOp (a.val.val • y) V.vacElem := by
     rw [hL.map_finHeisenbergOp vacElem_mem_finitePart, hc, map_smul]
-  have h_sum : L (∑ᶠ q : Λ ⧸ Λ', V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem) =
-      c • ∑ᶠ q : Λ ⧸ Λ', V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
+  have h_sum :
+      L (∑ᶠ q : stdLattice E n ⧸ keptBy g, V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem) =
+        c • ∑ᶠ q : stdLattice E n ⧸ keptBy g,
+          V.finHeisenbergOp (g.val.val *ᵥ q.out.val) V.vacElem := by
     simp only [map_finsum L (Set.toFinite _), h_term]
     rw [← smul_finsum, finsum_finHeisenbergOp_unit_smul]
   rw [hc, map_smul, omega_vacElem_sum, map_smulₛₗ, h_sum, map_finMultiplier_div_norm_sq, mul_smul,
