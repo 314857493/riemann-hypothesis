@@ -244,7 +244,8 @@ lemma KummerChart.crysCocycles_le_cupOrthogonal_of_no_small_neg_jump [Topologica
   refine k.pow_smul_mem_cupOrthogonal_of_isScaledCupCoboundary ζ ho le_top le_rfl hL 0 ⟨x, hx⟩
     fun Y hY P c ↦ ?_
   have height_le (i : k.Letter) : (b i : ℤ) + (W + η : ℕ) ≤ ((p - 3) * a : ℕ) := by
-    grind [h_height i]
+    have := h_height i
+    omega
   have kills {S : k.PairingSide ⟨O, ζ⟩}
       (h_le : ∀ i, ∀ u ∈ S.jumpSet i, u ≤ ((p - 3) * a : ℕ)) (i : k.Letter) :
       S.KillsCokernel i 0 a :=
@@ -586,13 +587,14 @@ private lemma TameChart.isScaledCupCoboundary_of_isKilledBy (d : TameChart Γ)
   refine P.isScaledCupCoboundary_of_killsCokernel (a := 0) (κ := r ^ 2 * (N + 1) ^ 2)
     (fun i ↦ ?_) (fun i ↦ ?_) (fun i ↦ ?_) (fun _ ↦ h_gap) (by simp) h_window h_window'
     (.inl (by simp)) ?_ c x
-  · exact d.killsCokernel_of_isKilledBy h_killed tateDual_le hq'' he_le hp (cost_le (by nlinarith))
+  · exact d.killsCokernel_of_isKilledBy h_killed tateDual_le hq'' he_le hp
+      (cost_le ((hq''_deg.trans (Nat.mul_le_mul hq'_deg hq_deg)).trans (Nat.le_add_right _ _)))
   · exact d.killsCokernel_of_isKilledBy (hY.isKilledBy_of_isWeilPair hKq d.isWeilPair_tameGen)
       (fun i ↦ window_le (h_window i)) hq he_le hp (cost_le (by omega))
   · exact d.killsCokernel_of_isKilledBy (hL.isKilledBy_of_isWeilPair hKq' d.isWeilPair_tameGen)
       (fun i ↦ window_le (h_window' i)) hq' he_le hp (cost_le (by omega))
   · grw [d.differentBound_le_one]
-    lia
+    omega
 
 /-- Let `Γ → Gp p = Gal(ℚ̄_p / ℚ_p)` be a surjective open embedding. For each `s` in inertia let
 `K s` be a tame type: it holds for `X ^ e - 1`, with `e` the least common multiple of the

@@ -292,6 +292,8 @@ def IsOperatorOf (f : G → ℂ) : Prop :=
 
 variable {π K T}
 
+/-- Left `K`-invariance of the indicator of `K`, used in `CommutingHeckeFamilies.lean`
+and `StepMatchingPairs.lean` when verifying `leftTranslation` invariance. -/
 lemma indicator_subgroup_mul_left {k g : G} :
     k ∈ K → indicator K 1 (k * g) = (indicator K 1 g : ℂ) := by
   aesop (add simp [indicator, mul_mem_cancel_left])
