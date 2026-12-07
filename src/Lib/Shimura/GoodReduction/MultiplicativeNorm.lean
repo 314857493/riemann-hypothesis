@@ -812,8 +812,13 @@ lemma eventually_hasShiftBound
       exact mul_le_mul' ((le_sup hy).trans hC)
         (mul_le_iSup_of_hasShiftBound hφ hφ (by simpa using y.property))
 
-/-- A single operator `c ≠ 0` with `c^* B - 2 B > 0` and shift bound `1` on its kernel yields a
-degree-independent shift bound `(v |ker c|)⁻¹ ^ 2` at every torsion point `w` and every form `A`. -/
+/-- The shift-bound constant `(v |ker c|)⁻¹ ^ 2` associated with a nonzero element `c`. -/
+private noncomputable abbrev mulKernelShiftConst (v : Valuation ℂ ℝ≥0) (c : R) : ℝ≥0 :=
+  (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
+
+/-- A single operator `c ≠ 0` with right inverse `e` satisfying `B - e^*(B + B) > 0` and shift bound
+`1` on its kernel yields the degree-independent shift bound `h.mulKernelShiftConst v c` at every
+torsion point `w` and every form `A`. -/
 private lemma hasShiftBound_of_isPosRiemann_sub_two
     (h_frequently : ∃ᶠ e : V →L[ℂ] V in nhds 0, ∃ c : R, c ≠ 0 ∧ (∀ x : V, F c (e x) = x) ∧
       ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1)
@@ -821,13 +826,12 @@ private lemma hasShiftBound_of_isPosRiemann_sub_two
     (h_ker : ∀ (A : LatticeForm L) (y : torsionPoints L), F c y ∈ L → A.HasShiftBound v y 1)
     (h_pos : IsPosRiemann (B + -pullForm e (B + B)))
     (w : torsionPoints L) (A : LatticeForm L) :
-    A.HasShiftBound v w ((v (Nat.card (h.MulKernel c)))⁻¹ ^ 2) := by
-  let C : ℝ≥0 := (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
+    A.HasShiftBound v w (h.mulKernelShiftConst v c) := by
   obtain ⟨n, hn, hw⟩ := Submodule.mem_torsionPoints_iff.mp w.property
   -- It is enough to treat a degree `a • B` that exceeds `A`.
   obtain ⟨a, ha, h_exceeds⟩ := (h.isAmpleType.eventually_isPosRiemann_smul_sub A).exists
   have h_mul : IsHermitianAction L (a • B) F β := h.nsmul ha
-  suffices h_aB : (a • B).HasShiftBound v w C from
+  suffices h_aB : (a • B).HasShiftBound v w (h.mulKernelShiftConst v c) from
     .of_isPosRiemann_sub h_mul.isAmpleType h_exceeds fun f hf ↦
       h_aB _ (.of_mem_thetaSpace h_mul.isAmpleType hf)
   -- Apply `LatticeForm.HasShiftBound.of_doubling` to the group `W` of `y` with `n • y ∈ L`: if
@@ -884,12 +888,13 @@ lemma hasMultiplicativeNorm_of_frequently_hasShiftBound
     (h_frequently.and_eventually
       (h_tendsto.eventually h.isAmpleType.isPosRiemann.eventually_add_neg)).exists
   have hc_inst : NeZero c := ⟨hc_ne⟩
-  let C : ℝ≥0 := (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2
+  let C : ℝ≥0 := h.mulKernelShiftConst v c
+  have h_const (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w C :=
+    h.hasShiftBound_of_isPosRiemann_sub_two h_frequently hce h_ker h_pos w A
   -- A constant valid in all degrees improves to `1`, by `LatticeForm.HasShiftBound.of_doubling` for
   -- the family of all degrees.
   have h_one (w : torsionPoints L) (A : LatticeForm L) : A.HasShiftBound v w 1 := by
-    exact .of_doubling (fun A ↦ A) (fun _ ↦ w)
-      ⟨C, h.hasShiftBound_of_isPosRiemann_sub_two h_frequently hce h_ker h_pos w⟩
+    exact .of_doubling (fun A ↦ A) (fun _ ↦ w) ⟨C, h_const w⟩
       (fun D hD A ↦ by simpa using hD (A + A)) A
   -- One inequality is general; the other is `mul_le_iSup_of_hasShiftBound` with `w = 0`.
   intro A A' φ ψ hφ hψ
