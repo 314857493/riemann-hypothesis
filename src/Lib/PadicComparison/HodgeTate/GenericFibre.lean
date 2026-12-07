@@ -156,6 +156,8 @@ lemma ker_thetaGeneric_eq_span_xi :
     (WittVector.map (algebraMap OFlat c.TiltRing) xi))}
   simp [thetaGeneric, ker_map, map_span]
 
+/-- Packages surjectivity of `c.thickeningProj` and `ker c.thetaGeneric = (ξ)`, used in
+`mulMu_eq_mk_xi_mul_iff` and `exact_mulMu_proj` to prove exactness of `mulMu` and `proj`. -/
 lemma thickeningProj_surjective_and_ker_thetaGeneric :
     Surjective c.thickeningProj ∧
       ker c.thetaGeneric =
