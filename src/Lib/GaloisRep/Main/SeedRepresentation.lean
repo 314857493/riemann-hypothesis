@@ -495,9 +495,8 @@ private lemma New.GaloisRep.mem_or_star_mem_insert_filter_of_isSplitPrimeToDisc 
           star (u.below (QuadField d)) ∉ [w₀.below (QuadField d), w'.below (QuadField d)]} ∨
         star w ∈ insert w₁ {u ∈ S ∪ S.image star |
           star (u.below (QuadField d)) ∉ [w₀.below (QuadField d), w'.below (QuadField d)]} := by
-  have mem_below {n : ℕ} (w : FinPlace E) : ↑n ∈ w.1 ↔ ↑n ∈ (w.below (QuadField d)).1 := by simp
   grind [IsSplitPrimeToDisc.isSplit_and_prime_q, natCast_mem_placeOfEmb, below_star,
-    mem_star_place, star_natCast]
+    mem_star_place, star_natCast, FinPlace.natCast_mem_iff_mem_below]
 
 /-- Rational unitary matrices act on a form through its coefficient system. Let `f` be a form of
 weight `κ` on the unitary group, and let `ξ y` be the action of `ȳ` in weight `κ` for unitary `y`
@@ -601,9 +600,9 @@ private lemma New.GaloisRep.isSafe_and_mem_of_mem_iff {ℓ : ℕ} {E : Type} {d 
     (∀ᶠ w : FinPlace E in
       pure v ⊔ Filter.principal {w : FinPlace E | w' = w ∧ w' ∉ S ∧ star w' ∉ S}, IsSafe 𝔑 w) ∧
     𝔑 ∉ (star w₀).asIdeal ∧ 𝔑 ∈ w₁.asIdeal ∧ 𝔑 ∉ (star w₁).asIdeal := by
-  have mem_below {n : ℕ} (w : FinPlace E) : ↑n ∈ w.1 ↔ ↑n ∈ (w.below (QuadField d)).1 := by simp
   simp [IsSafe, h𝔑_mem, levelPlaces]
-  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast]
+  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast,
+    FinPlace.natCast_mem_iff_mem_below]
 
 /-- A place `u` of `E` is safe for `𝔑` (`IsSafe`) if the place below it satisfies
 `IsSplitPrimeToDisc`, neither that place nor its conjugate lies below `w₁` or below a place of `S`,
@@ -619,9 +618,9 @@ private lemma New.GaloisRep.isSafe_of_notMem_image_below {E : Type} {d : ℕ}
       star (u.below (QuadField d)) ∉ (insert w₁ S).image (FinPlace.below (QuadField d)) ∧
       ((N : ℕ) : 𝓞 (QuadField d)) ∉ (u.below (QuadField d)).asIdeal) :
     IsSafe 𝔑 u := by
-  have mem_below {n : ℕ} (w : FinPlace E) : ↑n ∈ w.1 ↔ ↑n ∈ (w.below (QuadField d)).1 := by simp
   simp [IsSafe, h𝔑_mem, levelPlaces]
-  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast]
+  grind -ring -linarith [star_star, below_star, mem_star_place, star_natCast,
+    FinPlace.natCast_mem_iff_mem_below]
 
 /-- A place `w` that is safe for `𝔑` (`IsSafe`) lies outside `S`, and so does its conjugate, and
 `𝔑` lies in `w₀`. Here `𝔑` lies exactly in the places that contain `N` and in those of
