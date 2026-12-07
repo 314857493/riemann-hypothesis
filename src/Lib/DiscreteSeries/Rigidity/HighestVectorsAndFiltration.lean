@@ -228,6 +228,41 @@ theorem HCParam.IsKHighest.filtration_le_of_word_mem (hx : l.IsKHighest ρ ν x)
       (mem_preimage ⊤ T _).2 fun c d _ ↦ h_words ((c, d) :: w) (by simpa)
     exact map_le_iff_le_comap.2 fun y hy ↦ (mem_preimage ⊤ T y).1 (h_le hy) a b trivial
 
+/-- The bound `(l ⬝ (ν + ν + l) + l.casimirKValue ν).toNat` on the length of a word whose value is
+a nonzero vector of `ρ.filtration ε x 0` (`HCParam.IsKHighest.length_le_of_word_ne_zero`). -/
+private def HCParam.wordLengthBound (l : HCParam ε) (ν : n → ℤ) : ℕ :=
+  (l ⬝ᵥ (ν + ν + l) + l.casimirKValue ν).toNat
+
+/-- Assume `New.IsUnitaryCasimirGe l ρ` (invariant inner product, Casimir lower bound) for a
+parameter `l` of some gap `g`, and let `x` be a `K`-highest vector of weight `ν`. Let `w` be a
+word with `l ⬝ wordWeight ν w + w.length ≤ l ⬝ ν` such that `y = ρ.word w x` is a nonzero vector of
+`ρ.filtration ε x 0`. Then `w.length ≤ l.wordLengthBound ν`. -/
+private lemma HCParam.IsKHighest.length_le_of_word_ne_zero (hx : l.IsKHighest ρ ν x)
+    [l.HasGap g] (hρ : IsUnitaryCasimirGe l ρ) {w : List (n × n)}
+    (y_mem : ρ.word w x ∈ ρ.filtration ε x 0)
+    (hw_pair : l ⬝ᵥ wordWeight ν w + w.length ≤ l ⬝ᵥ ν) (y_ne : ρ.word w x ≠ 0) :
+    w.length ≤ l.wordLengthBound ν := by
+  -- `ρ.casimirK ε` is the scalar `l.casimirKValue ν` on `y = ρ.word w x`, and
+  -- `⟪y, ρ.casimirK ε y⟫` is the sum of the `‖E b a y‖ ^ 2` over compact pairs, among them the
+  -- `‖E a a y‖ ^ 2`. So the weight `μ` of `y` has `|μ|² ≤ l.casimirKValue ν`.
+  have h_diag : ∑ a, (ε a * ε a).val * ‖ρ.E a a (ρ.word w x)‖ ^ 2 ≤
+      (inner ℂ (ρ.word w x) ((l.casimirKValue ν : ℂ) • ρ.word w x)).re := by
+    rw [← casimirK_eq_smul_of_mem_filtration y_mem hx.casimirK_eq_smul, hρ.inner_casimir,
+      Complex.ofReal_re]
+    exact sum_le_sum fun a _ ↦ single_le_sum
+      (f := fun b ↦ (ε a * ε b).val * ‖ρ.E b a (ρ.word w x)‖ ^ 2) (by simp_all) (by simp)
+  have h_wt : wordWeight ν w ⬝ᵥ wordWeight ν w ≤ l.casimirKValue ν := by
+    rify [dotProduct, ← sq]
+    simpa [hx.E_self_word_eq_smul, norm_smul, mul_pow, ← sum_mul, ← Complex.ofReal_pow,
+      y_ne] using h_diag
+  -- `0 ≤ |l + μ|² = |l|² + 2 l ⬝ μ + |μ|² ≤ |l|² + 2 (l ⬝ ν - w.length) + l.casimirKValue ν`,
+  -- so `2 * w.length ≤ l ⬝ (ν + ν + l) + l.casimirKValue ν`.
+  have h_sq : 0 ≤ l ⬝ᵥ l + 2 * (l ⬝ᵥ wordWeight ν w) + wordWeight ν w ⬝ᵥ wordWeight ν w := by
+    simpa [dotProduct_comm (wordWeight ν w) l, two_mul, add_assoc, star_trivial] using
+      dotProduct_self_star_nonneg (l + wordWeight ν w)
+  simp only [HCParam.wordLengthBound, dotProduct_add]
+  exact Int.ofNat_le.mp (by rw [Int.toNat_of_nonneg (by omega)]; omega)
+
 /-- Assume `New.IsUnitaryCasimirGe l ρ` (invariant inner product, Casimir lower bound). Let `l` be a
 parameter of some gap `g` (`|λ i - λ j| ≥ g` when `ε i ≠ ε j`, `l = 2λ`) and `x` a `K`-highest
 vector of any weight `ν`. Then each `M_s = ρ.filtration ε x s` is finite-dimensional. Here `M_0` is
@@ -253,31 +288,12 @@ theorem HCParam.IsKHighest.finite_filtration (hx : l.IsKHighest ρ ν x) [hg : l
       · obtain rfl : w = [] := by simpa using hw
         exact subset_span ⟨self_mem_filtration, [], by simp [wordWeight]⟩
     -- The words with a nonzero value have bounded length, so `G` is finite.
-    let N : ℕ := (l ⬝ᵥ (ν + ν + l) + l.casimirKValue ν).toNat
     have h_fin : G.Finite := by
-      refine (((List.finite_length_le _ N).image (ρ.word · x)).insert 0).subset ?_
+      refine (((List.finite_length_le _ (l.wordLengthBound ν)).image (ρ.word · x)).insert 0).subset
+        ?_
       rintro _ ⟨y_mem, w, (hw_pair : l ⬝ᵥ wordWeight ν w + w.length ≤ l ⬝ᵥ ν), rfl⟩
-      refine or_iff_not_imp_left.2 fun (y_ne : ρ.word w x ≠ 0) ↦ ⟨w, ?_, rfl⟩
-      -- `ρ.casimirK ε` is the scalar `l.casimirKValue ν` on `y = ρ.word w x`, and
-      -- `⟪y, ρ.casimirK ε y⟫` is the sum of the `‖E b a y‖ ^ 2` over compact pairs, among them the
-      -- `‖E a a y‖ ^ 2`. So the weight `μ` of `y` has `|μ|² ≤ l.casimirKValue ν`.
-      have h_diag : ∑ a, (ε a * ε a).val * ‖ρ.E a a (ρ.word w x)‖ ^ 2 ≤
-          (inner ℂ (ρ.word w x) ((l.casimirKValue ν : ℂ) • ρ.word w x)).re := by
-        rw [← casimirK_eq_smul_of_mem_filtration y_mem hx.casimirK_eq_smul, hρ.inner_casimir,
-          Complex.ofReal_re]
-        exact sum_le_sum fun a _ ↦ single_le_sum
-          (f := fun b ↦ (ε a * ε b).val * ‖ρ.E b a (ρ.word w x)‖ ^ 2) (by simp_all) (by simp)
-      have h_wt : wordWeight ν w ⬝ᵥ wordWeight ν w ≤ l.casimirKValue ν := by
-        rify [dotProduct, ← sq]
-        simpa [hx.E_self_word_eq_smul, norm_smul, mul_pow, ← sum_mul, ← Complex.ofReal_pow,
-          y_ne] using h_diag
-      -- `0 ≤ |l + μ|² = |l|² + 2 l ⬝ μ + |μ|² ≤ |l|² + 2 (l ⬝ ν - w.length) + l.casimirKValue ν`,
-      -- so `2 * w.length ≤ N`.
-      have h_sq : 0 ≤ l ⬝ᵥ l + 2 * (l ⬝ᵥ wordWeight ν w) + wordWeight ν w ⬝ᵥ wordWeight ν w := by
-        simpa [dotProduct_comm (wordWeight ν w) l, two_mul, add_assoc, star_trivial] using
-          dotProduct_self_star_nonneg (l + wordWeight ν w)
-      simp only [N, dotProduct_add]
-      exact Int.ofNat_le.mp (by rw [Int.toNat_of_nonneg (by omega)]; omega)
+      exact or_iff_not_imp_left.2 fun (y_ne : ρ.word w x ≠ 0) ↦
+        ⟨w, hx.length_le_of_word_ne_zero hρ y_mem hw_pair y_ne, rfl⟩
     exact .of_fg ((fg_span h_fin).of_le h_span)
 
 end HighestVectors
