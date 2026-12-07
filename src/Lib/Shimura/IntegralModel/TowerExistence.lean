@@ -196,16 +196,22 @@ lemma New.Variety.UniversalFamily.GraphClosure.congruenceRelation {E : Type} [Fi
   exact congrArg (Spec.map (ofHom ρ) ≫ ·) ((cancel_epi (Spec.map (ofHom ρ'))).mp hAB)
 
 
+/-- The directional specialisation of a universal jet `σ` along evaluation of differentials at
+`x`. -/
+private noncomputable def New.directionalJet {P : Type} [FinComplexSpace P] {X : Scheme}
+    (σ : Spec (of (TrivSqZeroExt ℂ (P →ₗ[ℂ] ℂ))) ⟶ X) (x : P) :
+    Spec (of (TrivSqZeroExt ℂ ℂ)) ⟶ X :=
+  specMap (TrivSqZeroExt.map (.applyₗ x)).toRingHom ≫ σ
+
 /-- Specialising a universal jet `σ` of `φ` at `w₀` along evaluation of differentials at `x` yields
 the jet of `φ` at `w₀` in the direction `x`. -/
 private lemma New.IsJet.comp_applyₗ {P : Type} [FinComplexSpace P] {X : Scheme}
     {φ : P → (Spec (of ℂ) ⟶ X)} {w₀ : P} {σ : Spec (of (TrivSqZeroExt ℂ (P →ₗ[ℂ] ℂ))) ⟶ X}
     (hσ : IsJet φ w₀ LinearMap.id σ) (x : P) :
-    IsJet φ w₀ (LinearMap.applyₗ x)
-      (specMap (TrivSqZeroExt.map (.applyₗ x)).toRingHom ≫ σ) := fun V s hV ↦ by
+    IsJet φ w₀ (LinearMap.applyₗ x) (directionalJet σ x) := fun V s hV ↦ by
   obtain ⟨hland, hval⟩ := hσ V s hV
   refine ⟨hland.comp _, ?_⟩
-  rw [PointFn.isRegularOn_ofSection s _ _ hland, hval]
+  rw [directionalJet, PointFn.isRegularOn_ofSection s _ _ hland, hval]
   change (TrivSqZeroExt.map (.applyₗ x)) (_ + _) = _
   simp only [map_add, TrivSqZeroExt.map_inl, TrivSqZeroExt.map_inr, LinearMap.id_apply,
     LinearMap.applyₗ_apply_apply]
@@ -260,7 +266,7 @@ lemma New.Variety.UniversalFamily.GraphClosure.isTangentPoly_localTerm_of_transl
   -- `τ x` is the jet `σ` in the direction `x`
   let τ (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       Spec (of (TrivSqZeroExt ℂ ℂ)) ⟶ C.scheme.left :=
-    specMap (TrivSqZeroExt.map (.applyₗ x)).toRingHom ≫ σ
+    directionalJet σ x
   -- followed by `c`, it is the jet of the family in the base (`hc`)
   have jet_c (x : BallBase D.Index × (Fin ν → BallFibre E D.Index)) :
       IsJet (fun q ↦ (U.datumPoint 1 (f.ballPoint a.markedPoint q)).left) 0 (LinearMap.applyₗ x)
