@@ -705,20 +705,26 @@ lemma GL.ext_schur_weylEval (e : ∀ τ : Φ, n τ ≃ Fin (rankAt n τ))
   rw [← schur_squarePart_mulVec e y]
   exact h_agree fun τ ↦ (h_unit τ).unit
 
+variable (n) in
+/-- The complex permutation array of the row enumerations `rowEquivFin n`; its evaluation vector
+`weylEval n κ (frameArray n)` is the frame vector. -/
+private noncomputable abbrev frameArray : (Σ τ : Φ, n τ) × ℕ → ℂ :=
+  permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)
+
 /-- If a complex matrix `T` commutes with `schur κ g` on the frame vector `v` for every tuple `g`,
 then every nonzero coordinate `i` of `T *ᵥ v` has the highest weight `diagramWeight (rankAt n) κ`
 at every `(τ, a)`. -/
 private lemma tableauWeight_eq_diagramWeight_of_commute_schur
     {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
     (h_comm : ∀ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
-      schur κ g *ᵥ T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) =
-        T *ᵥ schur κ g *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)))
+      schur κ g *ᵥ T *ᵥ weylEval n κ (frameArray n) =
+        T *ᵥ schur κ g *ᵥ weylEval n κ (frameArray n))
     {i : WeylIndexFamily n κ}
-    (hi : (T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))) i ≠ 0)
+    (hi : (T *ᵥ weylEval n κ (frameArray n)) i ≠ 0)
     (τ : Φ) (a : n τ) :
     tableauWeight i τ a = diagramWeight (rankAt n) κ (τ, rowEquivFin n τ a) := by
   classical
-  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))
+  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (frameArray n)
   -- The diagonal tuple `D` with `2` at `(τ, a)` and `1` elsewhere scales coordinate `i` by
   -- `2 ^ tableauWeight i τ a`, and `v`, hence `T v`, by `2` to the highest weight.
   let D (σ : Φ) : Matrix (n σ) (n σ) ℂ := diagonal fun b ↦ if σ = τ ∧ b ≍ a then 2 else 1
@@ -733,11 +739,10 @@ preserves the highest-weight line, so `T *ᵥ v = c • v` for some `c : ℂ`. -
 private lemma exists_mulVec_frame_eq_smul
     {T : Matrix (WeylIndexFamily n κ) (WeylIndexFamily n κ) ℂ}
     (h_comm : ∀ g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ,
-      schur κ g *ᵥ T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) =
-        T *ᵥ schur κ g *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))) :
-    ∃ c : ℂ, T *ᵥ weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) =
-      c • weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ)) := by
-  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))
+      schur κ g *ᵥ T *ᵥ weylEval n κ (frameArray n) =
+        T *ᵥ schur κ g *ᵥ weylEval n κ (frameArray n)) :
+    ∃ c : ℂ, T *ᵥ weylEval n κ (frameArray n) = c • weylEval n κ (frameArray n) := by
+  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (frameArray n)
   -- As the `b_i` are independent, a linear form `φ` on polynomials has the values `(T v)_i` on
   -- them. It sees only the highest weight, so on the `b_i` it is `c` times evaluation at the frame.
   obtain ⟨L, hL⟩ : ∃ L : MatrixPoly (Σ τ : Φ, n τ) ℂ →ₗ[ℂ] WeylIndexFamily n κ → ℂ,
@@ -746,7 +751,7 @@ private lemma exists_mulVec_frame_eq_smul
   let φ : MatrixPoly (Σ τ : Φ, n τ) ℂ →ₗ[ℂ] ℂ := dotProductBilin ℂ ℂ (T *ᵥ v) ∘ₗ L
   have hφ (i : WeylIndexFamily n κ) : φ (nablaBasis ℂ n κ i) = (T *ᵥ v) i := by
     simpa [φ] using congrArg (dotProduct (T *ᵥ v)) (LinearMap.congr_fun hL (Pi.single i 1))
-  refine ⟨φ (weylKernel n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))), ?_⟩
+  refine ⟨φ (weylKernel n κ (frameArray n)), ?_⟩
   ext i
   rw [← hφ]
   exact map_nablaBasis_eq_map_weylKernel_mul_weylEval (rowEquivFin n) i φ fun hi τ a ↦
@@ -763,7 +768,7 @@ lemma mem_range_scalar_of_commute_schur {T : Matrix (WeylIndexFamily n κ) (Weyl
     T ∈ Set.range (scalar (WeylIndexFamily n κ)) := by
   -- The frame vector `v` spans the highest weight space, which `T` preserves, so `T v = c • v`.
   -- The translates of `v` are then eigenvectors for the same `c`, and they span the whole space.
-  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (permArray fun τ i ↦ (rowEquivFin n τ i : ℕ))
+  let v : WeylIndexFamily n κ → ℂ := weylEval n κ (frameArray n)
   -- The entries of the commutator are polynomials in `g`, and unitary tuples are Zariski dense.
   have h_comm (g : ∀ τ : Φ, Matrix (n τ) (n τ) ℂ) :
       schur κ g *ᵥ T *ᵥ v = T *ᵥ schur κ g *ᵥ v := by
