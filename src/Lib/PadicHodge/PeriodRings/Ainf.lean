@@ -113,10 +113,17 @@ def OFlat : Type := PreTilt OC p
 /-- The ring A_inf of p-typical Witt vectors over the tilt O^♭ of the ring of integers of C_p. -/
 abbrev Ainf : Type := WittVector p OFlat
 
+section CFlatDeriving
+
+-- Use the injection into the fraction ring directly to derive faithful scalar action.
+attribute [local instance 2000] IsFractionRing.instFaithfulSMul
+
 /-- The fraction field C^♭ of the tilt O^♭ of the ring of integers of C_p. -/
 @[instance_reducible]
 def CFlat : Type := FractionRing OFlat
   deriving Field, Algebra OFlat, IsFractionRing OFlat, FaithfulSMul OFlat, CharP _ p
+
+end CFlatDeriving
 
 /-- The ring W(C^♭) of p-typical Witt vectors over the fraction field C^♭ of O^♭. -/
 @[instance_reducible]
