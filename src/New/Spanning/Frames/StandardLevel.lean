@@ -941,37 +941,44 @@ theorem ascConv_mconv_unitaryLevel_coset (hg : g.val ∈ integers ∧ star g.val
   rw [ascConv_mconv_unfolding, h_top, h.ascConv_unitaryLevel hg 𝔰.ϱ le_rfl]
   simp [unipotentBelow_eq_besselU]
 
+/-- For a large lattice datum `F` at a finite place and any floor `l : Fin 𝔰.n`, the
+`F.floorMeasure l`-mass of the `σ` with `σ * g` near at `l + 1` (`F.IsNear`) is at most
+`idealZeta P.integers m`, for every `g`: `F.FloorMassLe l (idealZeta P.integers m) 1`. -/
+private lemma floorMassLe_idealZeta (l : Fin 𝔰.n) :
+    F.FloorMassLe l (idealZeta P.integers m) 1 := by
+  -- Solve the equation in a block. The other coordinates are free in `P.integers`.
+  obtain ⟨q, _, h_dis, h_mass⟩ := h.exists_kernel_isDisintegration_coordinateBox_le
+  obtain ⟨blk', blk, h_inj⟩ : ∃ blk' blk : Fin F.blockRank → ι,
+      Function.Injective (F.freeIndex ⊕ᵥ (blk' ⊕ᵥ blk)) := h.gauge.exists_blocks
+  have h_blocks : Function.Injective (blk' ⊕ᵥ blk) := h_inj.comp inr_injective
+  have h_blk : Function.Injective blk := h_blocks.comp inr_injective
+  -- `mid` places the orthonormal indices among the indices of the hyperbolic form
+  let mid : ι → FloorPairs l (m + 1) ⊕ ι ⊕ FloorPairs l (m + 1) := inr ∘ inl
+  have h_mid : Function.Injective mid := inr_injective.comp inl_injective
+  refine h.gauge.floorMassLe_one_of_le l fun β ↦ ?_
+  have h_solved : IsSolvedIn (inr ∘ mid ∘ blk)
+      (quadricMeasure (hyperbolicGram (FloorPairs l (m + 1)) (1 : Matrix ι ι A)) β) P.integers
+      (idealZeta P.integers m) := by
+    refine h_dis.isSolvedIn_quadricMeasure (h_mass := fun b ↦ by simpa using h_mass b 1)
+      (hT := ?_) (h_inj := h_mid.comp h_blk) (h_orth := ?_) β
+    · simp [conjTranspose_hyperbolicGram]
+    · rintro i (k | k | k) <;> simp [mid, Matrix.one_apply]
+  have h_disjoint : Function.Injective ((inr ∘ mid ∘ blk') ⊕ᵥ (inr ∘ mid ∘ blk) :
+      Fin F.blockRank ⊕ Fin F.blockRank →
+        Fin 2 ⊕ FloorPairs l (m + 1) ⊕ ι ⊕ FloorPairs l (m + 1)) := by
+    simpa only [comp_elim] using inr_injective.comp (h_mid.comp h_blocks)
+  simpa [SemilocalField.volume_O, volume_coordinateBox, Size.vecsOfSize, -Sum.forall,
+    Set.univ_inter] using!
+    h_solved.setLIntegral_le isOpen_O.measurableSet h_disjoint measurable_one
+
 /-- For a large lattice datum `F` at a finite place, the box `F.boxSet`, which is the group of
 integral isometries, has `F.groupMeasure`-mass at most `1 + 2⁻¹ ^ n`, where `n = ϱ + 1`. -/
 theorem groupMeasure_boxSet_le : F.groupMeasure F.boxSet ≤ ENNReal.ofReal (1 + 2⁻¹ ^ 𝔰.n) := by
   -- Unfolding at level `1` bounds `F.groupMeasure F.boxSet` by the mass of the frames near the box,
   -- and each of the `𝔰.n` floors contributes at most `idealZeta P.integers m`: for the gauge of
   -- scale `1` every `ofSize j` is `P.integers`, of volume `1`.
-  have h_floor (l : Fin 𝔰.n) : F.FloorMassLe l (idealZeta P.integers m) 1 := by
-    -- Solve the equation in a block. The other coordinates are free in `P.integers`.
-    obtain ⟨q, _, h_dis, h_mass⟩ := h.exists_kernel_isDisintegration_coordinateBox_le
-    obtain ⟨blk', blk, h_inj⟩ : ∃ blk' blk : Fin F.blockRank → ι,
-        Function.Injective (F.freeIndex ⊕ᵥ (blk' ⊕ᵥ blk)) := h.gauge.exists_blocks
-    have h_blocks : Function.Injective (blk' ⊕ᵥ blk) := h_inj.comp inr_injective
-    have h_blk : Function.Injective blk := h_blocks.comp inr_injective
-    -- `mid` places the orthonormal indices among the indices of the hyperbolic form
-    let mid : ι → FloorPairs l (m + 1) ⊕ ι ⊕ FloorPairs l (m + 1) := inr ∘ inl
-    have h_mid : Function.Injective mid := inr_injective.comp inl_injective
-    refine h.gauge.floorMassLe_one_of_le l fun β ↦ ?_
-    have h_solved : IsSolvedIn (inr ∘ mid ∘ blk)
-        (quadricMeasure (hyperbolicGram (FloorPairs l (m + 1)) (1 : Matrix ι ι A)) β) P.integers
-        (idealZeta P.integers m) := by
-      refine h_dis.isSolvedIn_quadricMeasure (h_mass := fun b ↦ by simpa using h_mass b 1)
-        (hT := ?_) (h_inj := h_mid.comp h_blk) (h_orth := ?_) β
-      · simp [conjTranspose_hyperbolicGram]
-      · rintro i (k | k | k) <;> simp [mid, Matrix.one_apply]
-    have h_disjoint : Function.Injective ((inr ∘ mid ∘ blk') ⊕ᵥ (inr ∘ mid ∘ blk) :
-        Fin F.blockRank ⊕ Fin F.blockRank →
-          Fin 2 ⊕ FloorPairs l (m + 1) ⊕ ι ⊕ FloorPairs l (m + 1)) := by
-      simpa only [comp_elim] using inr_injective.comp (h_mid.comp h_blocks)
-    simpa [SemilocalField.volume_O, volume_coordinateBox, Size.vecsOfSize, -Sum.forall,
-      Set.univ_inter] using!
-      h_solved.setLIntegral_le isOpen_O.measurableSet h_disjoint measurable_one
+  have h_floor (l : Fin 𝔰.n) : F.FloorMassLe l (idealZeta P.integers m) 1 :=
+    h.floorMassLe_idealZeta l
   calc F.groupMeasure F.boxSet
     _ ≤ F.quotientMeasureFrom 0 {g : T.G | F.IsNear (𝔰.ϱ + 2) (g * 1)} := by
       simpa [h.boxSet_eq, floorModulus, IsNear, partialGroupMeasure_zero_eq] using
