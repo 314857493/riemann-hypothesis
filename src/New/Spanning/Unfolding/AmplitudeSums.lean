@@ -322,6 +322,22 @@ section Majorant
 
 variable {w : InfinitePlace E → 𝔰.G₁ → ℝ≥0∞} {a : InfinitePlace E → ℝ≥0∞}
 
+/-- The gain factor `b ^ (2 r³ f)` in `ℝ≥0∞` paid by cutting the Bessel kernel. -/
+private noncomputable abbrev cutGain : ℝ≥0∞ :=
+  .ofReal (S.b ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)))
+
+/-- The decay majorant
+`(∏ v, w v (y v)) * ((∏ v, a v) * (scaledBesselLengthProd (γ⁻¹ y)) ^ (-r³ f))`
+bounding the cut-error kernel at `(γ, y)`. -/
+private noncomputable abbrev cutMajorant (w : InfinitePlace E → 𝔰.G₁ → ℝ≥0∞)
+    (a : InfinitePlace E → ℝ≥0∞) (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) : ℝ≥0∞ :=
+  (∏ v, w v (y v)) * ((∏ v, a v) *
+    .ofReal ((S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y))⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E)))
+
+variable (hw : ∀ v : InfinitePlace E,
+  IsDecayMajorant S.b (numInfPlaces E) (S.besselSystem v).besselFn (w v) (a v))
+include hw
+
 /-- Let `hw` say that at each infinite place `v` the function `w v` is a decay majorant
 (`IsDecayMajorant`, with constants `S.b` and `a v`) of the Bessel functions
 `(S.besselSystem v).besselFn`. That is, `w v` bounds their norms times the scaled length
@@ -329,10 +345,7 @@ variable {w : InfinitePlace E → 𝔰.G₁ → ℝ≥0∞} {a : InfinitePlace E
 is the rank of `G₁` and `f = numInfPlaces E`. Then for every `y`, the product over `v` of the norms
 `‖besselFn side (y v)‖`, times `scaledBesselLengthProd y` to the power
 `r ^ 3 * f + 2 * (r ^ 3 * f)`, is at most the product over `v` of `w v (y v)`. -/
-lemma pow_mul_pow_mul_prod_enorm_le
-    (hw : ∀ v : InfinitePlace E,
-      IsDecayMajorant S.b (numInfPlaces E) (S.besselSystem v).besselFn (w v) (a v))
-    (y : InfinitePlace E → 𝔰.G₁) :
+lemma pow_mul_pow_mul_prod_enorm_le (y : InfinitePlace E → 𝔰.G₁) :
     ENNReal.ofReal (S.scaledBesselLengthProd y) ^ (𝔰.r ^ 3 * numInfPlaces E) *
       (ENNReal.ofReal (S.scaledBesselLengthProd y) ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)) *
         ∏ v : InfinitePlace E, ‖(S.besselSystem v).besselFn side (y v)‖ₑ) ≤
@@ -352,10 +365,7 @@ Bessel functions: it bounds their norm times the scaled length to the power `3 *
 `r` is the rank of `G₁` and `f` the number of infinite places. Then the product over the places of
 the norms, times the product `scaledBesselLengthProd` of the scaled lengths to the power
 `2 * (r ^ 3 * f)`, is at most the product of the `w v`. -/
-lemma pow_mul_prod_enorm_le_majorant
-    (hw : ∀ v : InfinitePlace E,
-      IsDecayMajorant S.b (numInfPlaces E) (S.besselSystem v).besselFn (w v) (a v))
-    (y : InfinitePlace E → 𝔰.G₁) :
+lemma pow_mul_prod_enorm_le_majorant (y : InfinitePlace E → 𝔰.G₁) :
     ENNReal.ofReal (S.scaledBesselLengthProd y) ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)) *
       ∏ v : InfinitePlace E, ‖(S.besselSystem v).besselFn side (y v)‖ₑ ≤
       ∏ v : InfinitePlace E, w v (y v) := by
@@ -368,10 +378,7 @@ to the power `3 * r ^ 3 * f`, where `r` is the rank of `G₁` and `f` the number
 Then the product of the norms, times the product `scaledBesselLengthProd` of the scaled lengths to
 the power `2 * (r ^ 3 * f)`, is at most the product of the `a v` times `scaledBesselLengthProd` to
 the power `-(r ^ 3 * f)`. -/
-lemma pow_mul_prod_enorm_le_bound
-    (hw : ∀ v : InfinitePlace E,
-      IsDecayMajorant S.b (numInfPlaces E) (S.besselSystem v).besselFn (w v) (a v))
-    (y : InfinitePlace E → 𝔰.G₁) :
+lemma pow_mul_prod_enorm_le_bound (y : InfinitePlace E → 𝔰.G₁) :
     ENNReal.ofReal (S.scaledBesselLengthProd y) ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)) *
         ∏ v : InfinitePlace E, ‖(S.besselSystem v).besselFn side (y v)‖ₑ ≤
       (∏ v : InfinitePlace E, a v) *
@@ -383,18 +390,6 @@ lemma pow_mul_prod_enorm_le_bound
       (pow_ne_top ofReal_ne_top)]
   exact (pow_mul_pow_mul_prod_enorm_le hw y).trans (prod_le_prod fun v _ ↦ (hw v).le_bound (y v))
 
-/-- The gain factor `b ^ (2 r³ f)` in `ℝ≥0∞` paid by cutting the Bessel kernel. -/
-private noncomputable abbrev cutGain : ℝ≥0∞ :=
-  .ofReal (S.b ^ (2 * (𝔰.r ^ 3 * numInfPlaces E)))
-
-/-- The decay majorant
-`(∏ v, w v (y v)) * ((∏ v, a v) * (scaledBesselLengthProd (γ⁻¹ y)) ^ (-r³ f))`
-bounding the cut-error kernel at `(γ, y)`. -/
-private noncomputable abbrev cutMajorant (w : InfinitePlace E → 𝔰.G₁ → ℝ≥0∞)
-    (a : InfinitePlace E → ℝ≥0∞) (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) : ℝ≥0∞ :=
-  (∏ v, w v (y v)) * ((∏ v, a v) *
-    .ofReal ((S.scaledBesselLengthProd ((S.ratToInf γ)⁻¹ * y))⁻¹ ^ (𝔰.r ^ 3 * numInfPlaces E)))
-
 /-- At each infinite place `v` there are a Bessel function W and its cut W♭, of bounded support
 modulo the Bessel subgroup. Let the function `w v`, bounded by the constant `a v`, be a decay
 majorant (`IsDecayMajorant`): it bounds the norms of W and W♭ times the scaled length
@@ -404,10 +399,7 @@ most `2 * b ^ (-(2 * (r ^ 3 * f)))` times the product of the `w v` at `y`, the p
 and the product of the scaled lengths of `γ⁻¹ y` (`scaledBesselLengthProd`) to the power
 `-(r ^ 3 * f)`. Here `b = S.b`, `n = ϱ + 1`, `r` is the rank of `G₁` and `f` the number of infinite
 places. -/
-lemma enorm_besselKernel_sub_cut_le
-    (hw : ∀ v : InfinitePlace E,
-      IsDecayMajorant S.b (numInfPlaces E) (S.besselSystem v).besselFn (w v) (a v))
-    (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) :
+lemma enorm_besselKernel_sub_cut_le (γ : S.G E) (y : InfinitePlace E → 𝔰.G₁) :
     ‖S.besselKernel side γ y - S.besselKernel .cut γ y‖ₑ ≤
       (ENNReal.ofReal (S.b ^ (2 * (𝔰.r ^ 3 * numInfPlaces E))))⁻¹ *
         (2 * ((∏ v : InfinitePlace E, w v (y v)) * ((∏ v : InfinitePlace E, a v) *
@@ -610,6 +602,13 @@ theorem tsum_amplitudeMajorant_lt_top (T : Set (S.G E)) (c : S.Classes) (s : S.R
     ((le_scaledBesselLengthProd_pow_mul y _ _).trans (pow_mul_prod_enorm_le_majorant hw y))
     ((le_scaledBesselLengthProd_pow_mul _ _ _).trans (pow_mul_prod_enorm_le_bound hw _)))
 
+/-- Let `S` be admissible. For a fixed class `c'`, the sum over the elements `γ` of `T` that are
+terms over `(c, s, c')` of the majorants `S.amplitudeMajorant side c c' γ` is finite. -/
+theorem tsum_amplitudeMajorant_class_lt_top (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL)
+    (c' : S.Classes) :
+    ∑' γ : ↥(T ∩ S.termsOver c s c'), S.amplitudeMajorant side c c' γ < ∞ :=
+  (le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)
+
 /-- Let `S` be admissible, let `d` run over all classes and `γ` over the elements of `T` that are
 terms over `(c, s, d)`. The kernel `besselKernel side γ y` is `W(y) ⊗ W(γ⁻¹ y)^*`. The sum of the
 integrals of `β_c(y) β_d(γ⁻¹ y)` times the norm of the difference between this kernel and the one
@@ -641,7 +640,7 @@ lemma summable_amplitude (T : Set (S.G E)) (c : S.Classes) (s : S.ResidueGL) (c'
     Summable fun γ : ↥(T ∩ S.termsOver c s c') ↦ S.amplitude side c c' γ := by
   refine .of_eNorm (ne_of_lt ?_)
   grw [enorm_amplitude_le]
-  exact (le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)
+  exact tsum_amplitudeMajorant_class_lt_top T c s c'
 
 variable {T : Set (S.G E)}
 
@@ -792,7 +791,7 @@ lemma hasSum_amplitudeSum_of_cutoff (hT : S.IsStable T) (c : S.Classes) (s : S.R
       Integrable (fun p ↦ (β p).toReal • kernel side p) ρ :=
     integrable_toReal_smul hβ.1 (kernel_meas side).aestronglyMeasurable
       ((lintegral_le hβ (kernel_meas side).eNorm (by simp [kernel_smul])).trans_lt
-        ((le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)))
+        (tsum_amplitudeMajorant_class_lt_top T c s c'))
   -- Fubini: for every cutoff the integrals over `y` sum to that of the kernel over the quotient.
   have hasSum {β : X × Y → ℝ≥0∞} (hβ : IsCutoff (count : Measure Δ) β) :
       HasSum (fun γ : X ↦ ∫ y, (β (γ, y)).toReal • S.besselKernel side γ y)

@@ -673,7 +673,7 @@ theorem amplitudeSum_apply_eq_integral_tsum [HasEnoughRootsOfUnity E 5040] {S : 
       ‖(S.classCutoff c y * S.classCutoff c' ((S.ratToInf γ)⁻¹ * y)).toReal •
         S.besselKernel .full γ y‖ₑ < ⊤ := by
     grw [enorm_toReal_smul_le]
-    exact (le_tsum _ c').trans_lt (tsum_amplitudeMajorant_lt_top T c s)
+    exact tsum_amplitudeMajorant_class_lt_top T c s c'
   simpa only [amplitudeSum, amplitude, PiLp.smul_apply] using
     tsum_integral_apply (by fun_prop) h_fin i
 

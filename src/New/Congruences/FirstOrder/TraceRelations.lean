@@ -812,14 +812,19 @@ private noncomputable def summandCoordEquiv (O : CoeffRing ℓ)
     (n → ↑O) ≃ₗ[O] ∀ i : Option (Fin t), SummandCoordIndex r i → ↑O :=
   LinearEquiv.funCongrLeft O O ϵ ≪≫ₗ .piCurry O fun _ _ ↦ O
 
+section BlockDiagonal
+
+variable {O : CoeffRing ℓ} {T : AbsGal D →* Matrix r r O}
+  {uπ : AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
+  (hπ : ∀ g : AbsGal D,
+    uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
+
+include hπ
+
 omit [PadicIso ℓ] in
 /-- If `uπ` is block diagonal along `ϵ` with blocks `summandRep T i`, then `summandCoordEquiv O ϵ`
 intertwines `uπ g` with the action on `summandLocalLattice T v i` at each place `v` above `ℓ`. -/
-private lemma summandCoordEquiv_mulVec {O : CoeffRing ℓ} {T : AbsGal D →* Matrix r r O}
-    {uπ : AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
-    (hπ : ∀ g : AbsGal D,
-      uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
-    (v : placesDividing D.E ℓ) (i : Option (Fin t))
+private lemma summandCoordEquiv_mulVec (v : placesDividing D.E ℓ) (i : Option (Fin t))
     (g : decompGroup (AbsGal D) (placeOver v.val)) (x : n → ↑O) :
     summandCoordEquiv O ϵ (uπ g *ᵥ x) i =
       (summandLocalLattice T v i).ρ g (summandCoordEquiv O ϵ x i) := by
@@ -830,11 +835,8 @@ omit [PadicIso ℓ] in
 open Period Lift Function GaloisRep in
 /-- Each summand `summandLocalLattice T v i` embeds equivariantly in `localLattice uπ v`,
 so it inherits membership in any class `InClass F C U` containing `localLattice uπ v`. -/
-private lemma inClass_localLattice_summandRep {O : CoeffRing ℓ} {T : AbsGal D →* Matrix r r O}
-    {uπ : AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
-    (hπ : ∀ g : AbsGal D,
-      uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
-    {v : placesDividing D.E ℓ} {F : Filter (decompGroup (AbsGal D) (placeOver v.val))}
+private lemma inClass_localLattice_summandRep {v : placesDividing D.E ℓ}
+    {F : Filter (decompGroup (AbsGal D) (placeOver v.val))}
     {C : decompGroup (AbsGal D) (placeOver v.val) → O[X] → Prop}
     {U : (O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]) → Finset ℤ}
     (huπ : InClass F C U (localLattice uπ v)) (i : Option (Fin t)) :
@@ -852,11 +854,7 @@ omit [PadicIso ℓ] in
 open Period Lift Function GaloisRep in
 /-- Every Hodge–Tate jump of the block-diagonal local lattice `localLattice uπ v` is a jump of
 some summand `summandLocalLattice T v i`. -/
-private lemma exists_jump_localLattice_summandRep {O : CoeffRing ℓ} {T : AbsGal D →* Matrix r r O}
-    {uπ : AbsGal D →* Matrix n n O} {ϵ : Sigma (SummandCoordIndex r (t := t)) ≃ n}
-    (hπ : ∀ g : AbsGal D,
-      uπ g = reindex ϵ ϵ (blockDiagonal' fun i : Option (Fin t) ↦ summandRep T i g))
-    {v : placesDividing D.E ℓ}
+private lemma exists_jump_localLattice_summandRep {v : placesDividing D.E ℓ}
     (h_pcr : ∀ i : Option (Fin t),
       IsPotentiallyCrystalline (summandLocalLattice T v i).ρ)
     {γ : O →ₐ[ℤ_[ℓ]] ℂ_[ℓ]} {a : ℤ}
@@ -865,6 +863,8 @@ private lemma exists_jump_localLattice_summandRep {O : CoeffRing ℓ} {T : AbsGa
   exists_jump_of_jointly_injective h_pcr
     (fun i ↦ .proj i ∘ₗ (summandCoordEquiv O ϵ).toLinearMap) (summandCoordEquiv_mulVec hπ v)
     (by simp [← funext_iff, ← Pi.zero_def]) h_jump
+
+end BlockDiagonal
 
 section LiftSetting
 

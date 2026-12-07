@@ -335,6 +335,11 @@ end
 
 variable {E ι : Type*} [Field E] [CMType E] [Fintype ι]
 
+/-- For `g` in the finite adelic unitary group `Gf E ι`, the subgroup `Λ ∩ g⁻¹ Λ` of the standard
+lattice `Λ = Ô^ι`: the lattice vectors `x` with `g x` in `Λ`. -/
+abbrev keptBy [DecidableEq ι] (g : Gf E ι) : AddSubgroup (stdLattice E ι) :=
+  ((stdLattice E ι).comap g.val.val.mulVecLin).addSubgroupOf (stdLattice E ι)
+
 /-- An element `g` of the finite unitary group `New.Gf` preserves the form `x* y`. -/
 @[simp]
 lemma star_mulVec_dotProduct_mulVec [DecidableEq ι] (g : Gf E ι) (x y : ι → 𝔸f E) :
@@ -981,9 +986,7 @@ lemma finMultiplier_ne_zero (g : Gf E ι) : finMultiplier g ≠ 0 := (chiFin.toH
 in GL_ι(𝔸_f)). Let Δ_f(g) = χ_f(det u), where u is the chosen matrix with uÔ^ι = Ô^ι ∩ g⁻¹Ô^ι,
 χ_f = υ|·|^(−1/2), and υ is the splitting character of the Weil data. Then |Δ_f(g)|² equals the
 index of Ô^ι ∩ g⁻¹Ô^ι in Ô^ι. -/
-lemma norm_finMultiplier_sq (g : Gf E ι) :
-    ‖finMultiplier g‖ ^ 2 =
-      ((stdLattice E ι).comap g.val.val.mulVecLin).relIndex (stdLattice E ι) :=
+lemma norm_finMultiplier_sq (g : Gf E ι) : ‖finMultiplier g‖ ^ 2 = (keptBy g).index :=
   norm_glMultiplier_sq g.val
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] in

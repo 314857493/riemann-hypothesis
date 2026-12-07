@@ -619,15 +619,22 @@ private lemma mem_span_pow_of_p_pow_mul_mem_amaxImage {m k : ℕ} {u : BPlus}
   change ainfToBPlus t = (IsScalarTower.toAlgHom Ainf Amax BPlus).toRingHom ((p : Amax) ^ m * a)
   rwa [map_mul, map_pow, map_natCast]
 
+section Spanning
+
+-- `Q` spans the solutions over `c.bicommutant`: every `x` over `A_inf` with `U y = E ^ h x` for
+-- some `y` over `c.bicommutant` is `Q s` with `s` over `c.S`
+variable {Q : Matrix d d Ainf}
+  (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
+    (∀ i : d, y i ∈ c.bicommutant) →
+    U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
+    ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
+include hQ
+
 /-- For each topological-basis coordinate `i` of the chart `c`, if `U y = E ^ h x` and `Q` spans
 the solutions over `c.bicommutant` (`hQ`), then after clearing denominators by `p ^ N` (where `N`
 is given by `hN`), the `i`-th coordinate vector `p ^ N • c.extendedCoord i ∘ y` maps under `U` to
 `E ^ h • Q s_i` for some `s_i` over `c.S`. -/
-private lemma exists_extendedCoord_span {Q : Matrix d d Ainf}
-    (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
-      (∀ i : d, y i ∈ c.bicommutant) →
-      U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
-      ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
+private lemma exists_extendedCoord_span
     {x : d → Ainf} {y : d → BPlus} (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x)
     {N : ℕ} (hN : ∀ {x : d → Ainf} {y w : d → BPlus} {f : Ainf →ₗ[c.S] Ainf},
       U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
@@ -660,11 +667,7 @@ with `U y = E ^ h x` for some `y` over `S_B = c.bicommutant` equals `Q s` with `
 `U y = E ^ h x` with `x` over `A_inf` and `y` over `BPlus`, and let `l Q = δ g` over `A_inf`. Then
 for some `N` and every `m`, some `z` has `l · (p ^ N x) - δ z` in the ideal `(p, ξ) ^ m` of
 `A_inf`. -/
-lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
-    (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
-      (∀ i : d, y i ∈ c.bicommutant) →
-      U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
-      ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
+lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow
     (x : d → Ainf) (y : d → BPlus) (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x) (δ : Ainf)
     (l g : d → Ainf) (hl : l ᵥ* Q = δ • g) :
     ∃ N : ℕ, ∀ m : ℕ, ∃ z : Ainf, l ⬝ᵥ p ^ N • x - δ * z ∈ span {(p : Ainf), xi} ^ m := by
@@ -707,11 +710,7 @@ lemma exists_dotProduct_pow_smul_sub_mul_mem_span_pow {Q : Matrix d d Ainf}
 `c.bicommutant` (`hQ`): every `x` over `A_inf` with `U y = E ^ h x` for some `y` over
 `c.bicommutant` is `Q s` with `s` over `c.S`. Let `U y = E ^ h x` with `y` over `B⁺` only. If `δ`,
 not divisible by `p`, divides the row `l Q` (`l Q = δ g`), then `δ` divides `l · x`. -/
-lemma dvd_dotProduct_of_spanning {Q : Matrix d d Ainf}
-    (hQ : ∀ (x : d → Ainf) (y : d → BPlus),
-      (∀ i : d, y i ∈ c.bicommutant) →
-      U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x →
-      ∃ s : d → c.S, Q *ᵥ (↑) ∘ s = x)
+lemma dvd_dotProduct_of_spanning
     (x : d → Ainf) (y : d → BPlus) (hy : U *ᵥ y = c.E.val ^ h • ainfToBPlus ∘ x) (δ : Ainf)
     (l g : d → Ainf) (hδ : ¬↑p ∣ δ) (hl : l ᵥ* Q = δ • g) :
     δ ∣ l ⬝ᵥ x := by
@@ -722,6 +721,8 @@ lemma dvd_dotProduct_of_spanning {Q : Matrix d d Ainf}
     prime_p.not_isUnit prime_xi.not_isUnit hδ h_approx
   rw [dotProduct_smul, nsmul_eq_mul, Nat.cast_pow] at h_dvd
   exact dvd_of_dvd_prime_pow_mul prime_p hδ h_dvd
+
+end Spanning
 
 /-- Every period matrix `U` has a basis `Q`, `Z` in the sense of `New.Lift.Chart.IsPeriodBasis`:
 the nonsingular `Q` over `A_inf` spans the `x` with `U y = E ^ h x` solvable over `c.bicommutant`,

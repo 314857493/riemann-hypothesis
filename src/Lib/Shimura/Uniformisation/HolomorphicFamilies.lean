@@ -910,6 +910,11 @@ lemma Uniformisation.holomorphicAt (z : V) : HolomorphicAt (atGeneric u.expMap) 
 
 namespace HasThetaCoords
 
+/-- The automorphy law of each theta coordinate `θ · i` at `z + l`, for `l` in `L`. -/
+lemma apply_add (h : HasThetaCoords L e N B χ θ) (i : ι) {l : V} (hl : l ∈ L) (z : V) :
+    θ (z + l) i = χ l * exp (B l z + B l l / 2) * θ z i :=
+  apply_add_of_mem_thetaSpace (h.mem_thetaSpace i) hl z
+
 /-- Let `N` have theta coordinates `θ` along `e`, let `F` be a complex linear map that sends `L'`
 into `L`, and let `f` send the point `e' z` to `e (F z)`. Then the pull-back of `N` along `f` has
 theta coordinates `θ ∘ F` along `e'`, of the type pulled back along `F`. -/
@@ -925,7 +930,7 @@ lemma pull (h : HasThetaCoords L e N B χ θ) {S' : AlgebraicGeometry.Scheme} {L
         simpa [riemannForm_def] using h.isAppellHumbert.semicharacter _ (hF l hl) _ (hF m hm) }
   mem_thetaSpace i :=
     ⟨(h.mem_thetaSpace i).1.comp F.differentiable,
-      fun l hl z ↦ by simpa using (h.mem_thetaSpace i).2 _ (hF l hl) (F z)⟩
+      fun l hl z ↦ by simpa using h.apply_add i (hF l hl) (F z)⟩
   hasFieldCoords z := show N.IsHomogeneousCoords (e' z ≫ f) (θ (F z)) by
     simpa only [he z] using h.hasFieldCoords (F z)
 
@@ -935,15 +940,13 @@ lemma pow (h : HasThetaCoords L e N B χ θ) (m : ℕ) :
     HasThetaCoords L e (N.pow m) (m • B) (χ ^ m) fun (z : V) (i : Fin m → ι) ↦
       ∏ a : Fin m, θ z (i a) := by
   have θ_diff (i : ι) : Differentiable ℂ fun z : V ↦ θ z i := (h.mem_thetaSpace i).1
-  have θ_add (i : ι) (l : V) (hl : l ∈ L) (z : V) :
-      θ (z + l) i = χ l * exp (B l z + B l l / 2) * θ z i := (h.mem_thetaSpace i).2 l hl z
   refine
     { isLinearSystem := by simp [IsLinearSystem.pi, LineBundle.pow, h.isLinearSystem]
       isAppellHumbert := h.isAppellHumbert.nsmul m
       mem_thetaSpace := fun i ↦ ⟨by fun_prop, ?_⟩
       hasFieldCoords := ?_ }
   · -- The rule under `L` of a product of `m` coordinates is the `m`-th power of the rule.
-    simp +contextual [θ_add, prod_mul_distrib, ← exp_nsmul, mul_div, mul_pow]
+    simp +contextual [h.apply_add, prod_mul_distrib, ← exp_nsmul, mul_div, mul_pow]
   · -- The monomials are homogeneous coordinates of the point in the power of `N`.
     simp +contextual [landsIn_iInf, LineBundle.pow, prod_eq_zero_iff, h.hasFieldCoords ..,
       IsHomogeneousCoords, prod_mul_distrib]
@@ -1026,24 +1029,20 @@ lemma exists_theta_of_isSection (h : HasThetaCoords L e N B χ θ)
   -- rule under `L` is the quotient of the rules for `θ` and `θ'`.
   obtain ⟨G, hG_diff, hG_eq⟩ := exists_section_ratio_holomorphic h.hasFieldCoords h'.hasFieldCoords
     (fun i ↦ (h.mem_thetaSpace i).1) (fun a ↦ (h'.mem_thetaSpace a).1) hw he
-  have θ_add (i : ι) (l : V) (hl : l ∈ L) (z : V) :
-      θ (z + l) i = χ l * exp (B l z + B l l / 2) * θ z i := (h.mem_thetaSpace i).2 l hl z
-  have θ'_add (a : κ) (l : V) (hl : l ∈ L) (z : V) :
-      θ' (z + l) a = χ' l * exp (B' l z + B' l l / 2) * θ' z a := (h'.mem_thetaSpace a).2 l hl z
   refine ⟨G, ⟨hG_diff, fun l hl z ↦ ?_⟩, fun i a z hi ha ↦ ?_⟩
   · -- Pick a chart `(i, a)` containing `e (z + l)`; it also has `θ z i ≠ 0` and `θ' z a ≠ 0`.
     obtain ⟨⟨i, a⟩, hq⟩ := (N.mul M.inv).exists_landsIn (e (z + l))
     have h_ne_add : θ (z + l) i ≠ 0 ∧ θ' (z + l) a ≠ 0 := by
       simpa [(h.hasFieldCoords (z + l) i).left, (h'.hasFieldCoords (z + l) a).left] using hq
     have h_ne : θ z i ≠ 0 ∧ θ' z a ≠ 0 := by
-      rw [θ_add i l hl, θ'_add a l hl] at h_ne_add
+      rw [h.apply_add i hl, h'.apply_add a hl] at h_ne_add
       exact h_ne_add.imp right_ne_zero_of_mul right_ne_zero_of_mul
     have h_factor : exp ((B + -B') l z + (B + -B') l l / 2) =
         exp (B l z + B l l / 2) / exp (B' l z + B' l l / 2) := by
       simp only [← exp_sub, _root_.add_apply, _root_.neg_apply]
       ring_nf
     rw [hG_eq i a (z + l) h_ne_add.1 h_ne_add.2, hG_eq i a z h_ne.1 h_ne.2, hL l hl,
-      θ_add i l hl, θ'_add a l hl, h_factor, Pi.mul_apply, Pi.inv_apply]
+      h.apply_add i hl, h'.apply_add a hl, h_factor, Pi.mul_apply, Pi.inv_apply]
     ring
   · simp [hG_eq i a z hi ha, hi, ha]
 

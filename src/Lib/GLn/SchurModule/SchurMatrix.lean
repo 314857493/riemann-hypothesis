@@ -915,6 +915,44 @@ lemma map_nablaBasis_eq_map_weylKernel_mul_weylEval
   have h_mem : (i τ).val k j s ∈ A := (sum_tableauWeight_le i τ A).2 h_ge k j s (by simp [A])
   exact h_le.not_gt (by simpa [A] using h_mem)
 
+/-- For one place with row type `m` (`1 < |m|`), a bijection `q : σ ≃ m`, and one-row column
+multiplicities `k` (`k 1 = a` and `k h = 0` for `1 < h < |m|`), any map `φ` sending each basis
+index `i` to a degree-`a` monomial in `σ` whose evaluation at the first-column variables
+`X (⟨(), q b⟩, 0)` equals `nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i` is surjective. -/
+private lemma surjective_of_nablaBasis_eq_monomial_one_row {a : ℕ} {m σ : Type} [Fintype m]
+    [Fintype σ] [DecidableEq σ] {k : ℕ → ℕ} (q : σ ≃ m) (h_card : 1 < Fintype.card m)
+    (h_k_eq : ∀ i : ℕ, i > 0 → i < Fintype.card m → k i = if i = 1 then a else 0)
+    (φ : WeylIndexFamily (fun _ : Unit ↦ m) (fun () ↦ k) → Monomials σ a)
+    (hφ : ∀ i, nablaBasis ℂ (fun _ ↦ m) (fun () ↦ k) i =
+      aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial (φ i) 1)) :
+    Function.Surjective φ := by
+  classical
+  rintro ⟨d, hd⟩
+  -- A monomial of degree `a` in the first column is semi-invariant of the right weight.
+  have h_mem : aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial d 1) ∈
+      nablaFamily ℂ (fun _ ↦ m) fun () ↦ k := by
+    -- Only columns of height `1` count, `k 1 = a` of them: the weight is `a` at `((), 0)`.
+    have h_wt : diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) =
+        Finsupp.single ((), 0) a := by
+      simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
+      rw [sum_eq_ite 1]
+      · simp [h_card, h_k_eq 1 one_pos h_card]
+      · intro h h_mem_range h_ne_one
+        rcases Nat.eq_zero_or_pos h with h_zero | h_pos
+        · simp [h_zero]
+        · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
+    simp_all [mem_nabla, monomial_eq, borelMul, mul_pow, prod_pow_eq_pow_sum,
+      prod_mul_distrib, mul_comm]
+  -- so it is a combination `Σ_i c_i b_i` of the basis vectors, which are the monomials `φ i`.
+  by_contra h_miss
+  -- Rename the first-column variables back to σ and take the coefficient of the missing monomial.
+  have h_coeff := congrArg
+    (fun g ↦ (rename (fun x : ((_ : Unit) × m) × ℕ ↦ q.symm x.1.snd) g).coeff d)
+    (sum_coords_nablaBasis h_mem)
+  have h_ne : ∀ i, (φ i : σ →₀ ℕ) ≠ d := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq⟩
+  -- With the coefficients computed, `h_coeff` reads `0 = 1`.
+  simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
+
 /-- Let `a` be a natural number, let `m` and `σ` be finite types with `1 < |m|` and a bijection
 `q : σ ≃ m`, and let `k` be column multiplicities with `k 1 = a` and `k h = 0` for `1 < h < |m|`
 whose diagram has `a` boxes. Then there is a bijection `φ` from the one-place basis indices
@@ -954,32 +992,8 @@ private lemma exists_equiv_nablaBasis_one_row {a : ℕ} {m σ : Type} [Fintype m
   -- Distinct basis vectors are distinct monomials.
   have h_inj : Function.Injective φ := fun i j h_eq ↦
     (linearIndependent_nablaBasis (R := ℂ)).injective (by rw [hφ, hφ, h_eq])
-  have h_surj : Function.Surjective φ := by
-    rintro ⟨d, hd⟩
-    -- A monomial of degree `a` in the first column is semi-invariant of the right weight.
-    have h_mem : aeval (R := ℂ) (fun b ↦ X (⟨(), q b⟩, 0)) (monomial d 1) ∈
-        nablaFamily ℂ (fun _ ↦ m) fun () ↦ k := by
-      -- Only columns of height `1` count, `k 1 = a` of them: the weight is `a` at `((), 0)`.
-      have h_wt : diagramWeight (rankAt fun _ : Unit ↦ m) (fun () ↦ k) =
-          Finsupp.single ((), 0) a := by
-        simp only [diagramWeight, Fintype.sum_unique, PUnit.default_eq_unit]
-        rw [sum_eq_ite 1]
-        · simp [h_card, h_k_eq 1 one_pos h_card]
-        · intro h h_mem_range h_ne_one
-          rcases Nat.eq_zero_or_pos h with h_zero | h_pos
-          · simp [h_zero]
-          · simp [h_k_eq h h_pos (mem_range.mp h_mem_range), h_ne_one]
-      simp_all [mem_nabla, monomial_eq, borelMul, mul_pow, prod_pow_eq_pow_sum,
-        prod_mul_distrib, mul_comm]
-    -- so it is a combination `Σ_i c_i b_i` of the basis vectors, which are the monomials `φ i`.
-    by_contra h_miss
-    -- Rename the first-column variables back to σ and take the coefficient of the missing monomial.
-    have h_coeff := congrArg
-      (fun g ↦ (rename (fun x : ((_ : Unit) × m) × ℕ ↦ q.symm x.1.snd) g).coeff d)
-      (sum_coords_nablaBasis h_mem)
-    have h_ne : ∀ i, (φ i : σ →₀ ℕ) ≠ d := fun i h_eq ↦ h_miss ⟨i, Subtype.ext h_eq⟩
-    -- With the coefficients computed, `h_coeff` reads `0 = 1`.
-    simp [hφ, rename_aeval, aeval_X_left_apply, h_ne] at h_coeff
+  have h_surj : Function.Surjective φ :=
+    surjective_of_nablaBasis_eq_monomial_one_row q h_card h_k_eq φ hφ
   have h_bij : Function.Bijective φ := ⟨h_inj, h_surj⟩
   exact ⟨.ofBijective φ h_bij, hφ⟩
 

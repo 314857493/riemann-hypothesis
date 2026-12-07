@@ -80,7 +80,7 @@ lemma mem_raises_neg_divisibilityBound (D : Data P) (hp_nonsplit : chiK P.d p �
   have h_exponent : D.divisibilityBound p j ∅ =
       predictedDivisibility P.d p (P.partner D.towerExp p) D.columnCount (D.n (j + 1)) -
         divisibilityLoss p D.f (D.n (j + 1)) (boxes D.columnCount (D.n (j + 1))) := by
-    simp [divisibilityBound, eraseHeightOne_empty]
+    simp [divisibilityBound, erasedDivisibilityBound_empty]
   simp_rw [h_exponent, ← card_X]
   exact mem_raises_predictedDivisibility hp_nonsplit norm_star_piMBar_le_one hφ
 

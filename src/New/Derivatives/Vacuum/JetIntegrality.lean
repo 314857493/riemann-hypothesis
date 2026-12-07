@@ -304,11 +304,10 @@ vacuum by the `g y`, where `y` runs over integral vectors modulo those that `g` 
 `finMultiplier` is the finite part of the scalar factor `weilMultiplier` in the definition of the
 Weil operators. -/
 lemma omega_finHeisenbergOp_intVacuum (g : Gf (P.E s) n) (x : n → 𝔸f (P.E s)) :
-    let L : AddSubgroup (n → 𝔸f (P.E s)) := stdLattice (P.E s) n
     let M : Matrix n n (𝔸f (P.E s)) := g
     V.ω (1, g) (V.finHeisenbergOp x (intVacuum V)) =
       (finMultiplier g⁻¹)⁻¹ • V.finHeisenbergOp (M *ᵥ x)
-        (∑ᶠ y : L ⧸ (L.comap M.mulVecLin).addSubgroupOf L,
+        (∑ᶠ y : stdLattice (P.E s) n ⧸ stdLattice.keptBy g,
           V.finHeisenbergOp (M *ᵥ y.out.val) (intVacuum V)) := by
   have h_coeff : finMultiplier g / (‖finMultiplier g‖ : ℂ) ^ 2 = (finMultiplier g⁻¹)⁻¹ := by
     rw [finMultiplier_inv, ← mul_conj', div_mul_cancel_left₀ (finMultiplier_ne_zero g)]
