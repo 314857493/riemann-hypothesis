@@ -420,6 +420,8 @@ lemma le_card_of_mem_basicDoubleCoset (hg : g ∈ basicDoubleCoset n w j) :
 /-- The space k_w^n over the finite residue field has finitely many subspaces. -/
 instance : Fintype (Submodule (ResField w) (n → ResField w)) := .ofFinite _
 
+/-- Transpose invariance of `basicDoubleCoset n w j`, used in `heckeGL_eq_sum` when
+twisting the representation by `invTransposeGL`. -/
 lemma transposeGL_mem_basicDoubleCoset :
     transposeGL g ∈ basicDoubleCoset n w j ↔ g ∈ basicDoubleCoset n w j := by
   simp only [basicDoubleCoset, Set.mem_ofPred_eq]
