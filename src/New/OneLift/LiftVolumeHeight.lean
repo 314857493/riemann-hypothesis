@@ -777,6 +777,53 @@ private lemma liftDeterminant_one_div_eq {j : D.LiftIndex} {C : ℂ} {d : ℕ} (
   rw [eq_div_of_mul_eq (hΔ_ne _) h_twist, eq_div_of_mul_eq (hΔ_ne _) h_trivial, inv_pow]
   field [hΔ_ne, pow_ne_zero d hρ, hC]
 
+/-- The archimedean height scale `f * m * b * (log b) ^ 2` appearing in the bound on conjugates of
+`det (liftCompression (comparisonOp j) 1)`. -/
+private noncomputable abbrev archimedeanHeightUnit (D : Data P) : ℝ :=
+  D.f * D.m * D.b * D.logB ^ 2
+
+/-- For a regular family `θ` with denominator bound `β` at lift index `j`, if
+`Δ 1 = (liftCompression (comparisonOp j) 1).det ≠ 0`, then the determinant ratio
+`ι ↦ Δ ((θ ι).powTwist j) / Δ 1` has height at most
+`d * (3 * D.archimedeanHeightUnit) + d * (D.r * D.denominatorBudget)`, where
+`d = finrank ℂ (D.goodForms (D.spaceW j))`. -/
+private lemma heightLe_det_liftCompression_ratio {θ : PrimePadicIso → D.MFoldTwist}
+    (hθ : D.IsRegularFamily θ) {j : D.LiftIndex} {β : ℕ → ℝ} (hβ : D.IsDenominatorBound θ j β)
+    (hU : IsComparisonOperator j (comparisonOp j))
+    (hΔ_ne : (liftCompression (comparisonOp j) 1).det ≠ 0) :
+    let d : ℕ := finrank ℂ (D.goodForms (D.spaceW j))
+    HeightLe (fun ι : PrimePadicIso ↦
+        (liftCompression (comparisonOp j) ((θ ι).powTwist j)).det /
+          (liftCompression (comparisonOp j) 1).det)
+      (d * (3 * D.archimedeanHeightUnit) + d * (D.r * D.denominatorBudget)) := by
+  intro d
+  obtain ⟨hβ_sum, hβ_denom⟩ := hβ
+  let Δ (ϑ : D.Twist) : ℂ := (liftCompression (comparisonOp j) ϑ).det
+  have h_arch (σ : ℂ ≃+* ℂ) : ‖σ (Δ 1)‖ ≤ exp (d * (3 * D.archimedeanHeightUnit)) :=
+    hU.norm_map_det_liftCompression_le σ
+  have h_padic (ι : PrimePadicIso) :
+      ‖ι.iso (Δ ((θ ι).powTwist j))‖ ≤ exp (d * (D.r * β ι.prime)) :=
+    hU.norm_padic_det_liftCompression_le ((θ ι).powTwist j) ι (hθ.coprime ι)
+      (hβ_denom ι).clearsProjection
+  -- Take `Δ 1` as the denominator; its conjugates and the norms of `Δ ξ` at `ι` bound the height.
+  refine .of_mul_le (e := fun l : ℕ ↦ d * (D.r * β l)) hΔ_ne h_arch (fun ι ↦ ?_) fun T hT ↦ ?_
+  · simpa only [mul_div_cancel₀ _ hΔ_ne] using h_padic ι
+  · grw [← mul_sum, ← mul_sum, hβ_sum T hT]
+
+/-- The per-dimension height contributions from `liftCompression` and `heckeValueProd` add up to at
+most `D.k * (D.logB * D.denominatorBudget - D.directionAmount)`. -/
+private lemma liftDeterminant_height_budget_le (D : Data P) :
+    3 * D.archimedeanHeightUnit + D.r * D.denominatorBudget +
+      (10 * D.m * D.x₁ + D.k * D.mainPairHeightBound) ≤
+        D.k * (D.logB * D.denominatorBudget - D.directionAmount) := by
+  -- Comparing all the terms at once is slow, so first bound the main-pair height.
+  have h_main : D.mainPairHeightBound ≤ 6 * D.denominatorBudget - D.directionAmount := by
+    unfold mainPairHeightBound
+    linarith only [(D.le_of_hasLogBound : D.f * D.m / D.k * D.b + 3 * D.x ^ 34 ≤
+      D.denominatorBudget), (D.le_of_hasLogBound : D.x₁ ≤ D.denominatorBudget)]
+  grw [h_main]
+  simpa [archimedeanHeightUnit, mul_sub, add_sub] using D.le_of_hasLogBound
+
 /-- The cost of one lift: for a family of twists `ξ_ι = θ ι` as in `IsRegularFamily`, the ratio
 `Z_j (1) / Z_j (ξ_ι ^ j)` has height at most `d k (log b · denominatorBudget - directionAmount)`.
 Here `d = D.targetDim` is the dimension of the good forms, `k = D.k = D.r + 1 - D.m`,
@@ -790,8 +837,7 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
       (D.targetDim * (D.k * (D.logB * D.denominatorBudget - D.directionAmount))) := by
   -- The ratio is `det (pr U_ξ) / det (pr U_1)` times the `d`-th power of the inverse ratio of
   -- Hecke values.
-  obtain ⟨β, hβ_sum, hβ_denom⟩ : ∃ β : ℕ → ℝ, D.IsDenominatorBound θ j β :=
-    hθ.exists_denominator_bound j
+  obtain ⟨β, hβ⟩ : ∃ β : ℕ → ℝ, D.IsDenominatorBound θ j β := hθ.exists_denominator_bound j
   rw [D.targetDim_eq_finrank_goodForms_spaceW j]
   have hU : IsComparisonOperator j (comparisonOp j) := isComparisonOperator_comparisonOp j
   set d : ℕ := finrank ℂ (D.goodForms (D.spaceW j))
@@ -799,38 +845,18 @@ lemma heightLe_liftDeterminant_ratio {θ : PrimePadicIso → D.MFoldTwist} (hθ 
       (D.goodLift ϑ j).normDet ^ 2 * (liftCompression (comparisonOp j) ϑ).det =
         C * (heckeValueProd j ϑ / heckeValueProd j 1) ^ d :=
     hU.exists_normDet_sq_mul_det_eq
-  set A : ℝ := D.f * D.m * D.b * D.logB ^ 2
   let Δ (ϑ : D.Twist) : ℂ := (liftCompression (comparisonOp j) ϑ).det
   have h_ratio := heckeValueProd_div_ne_zero j
   have hΔ_ne (ϑ : D.Twist) : Δ ϑ ≠ 0 :=
     right_ne_zero_of_mul ((h_cancel ϑ).trans_ne (mul_ne_zero hC (pow_ne_zero d (h_ratio ϑ))))
-  have h_arch (σ : ℂ ≃+* ℂ) : ‖σ (Δ 1)‖ ≤ exp (d * (3 * A)) := hU.norm_map_det_liftCompression_le σ
-  have h_padic (ι : PrimePadicIso) :
-      ‖ι.iso (Δ ((θ ι).powTwist j))‖ ≤ exp (d * (D.r * β ι.prime)) :=
-    hU.norm_padic_det_liftCompression_le ((θ ι).powTwist j) ι (hθ.coprime ι)
-      (hβ_denom ι).clearsProjection
-  -- Take `Δ 1` as the denominator; its conjugates and the norms of `Δ ξ` at `ι` bound the height.
   have h_height : HeightLe (fun ι : PrimePadicIso ↦ Δ ((θ ι).powTwist j) / Δ 1)
-      (d * (3 * A) + d * (D.r * D.denominatorBudget)) := by
-    refine .of_mul_le (e := fun l : ℕ ↦ d * (D.r * β l)) (hΔ_ne 1) h_arch (fun ι ↦ ?_)
-      fun T hT ↦ ?_
-    · simpa only [mul_div_cancel₀ _ (hΔ_ne 1)] using h_padic ι
-    · grw [← mul_sum, ← mul_sum, hβ_sum T hT]
+      (d * (3 * D.archimedeanHeightUnit) + d * (D.r * D.denominatorBudget)) :=
+    heightLe_det_liftCompression_ratio hθ hβ hU (hΔ_ne 1)
   have h_values := heightLe_inv_heckeValueProd_div_of_mainPair hθ j
     (heightLe_inv_ratio_mainPairHeightBound hθ j)
   refine (h_height.mul (h_values.pow d)).mono ?_ fun ι ↦ ?_
-  · have h_bound : 3 * A + D.r * D.denominatorBudget +
-      (10 * D.m * D.x₁ + D.k * D.mainPairHeightBound) ≤
-        D.k * (D.logB * D.denominatorBudget - D.directionAmount) := by
-      -- Comparing all the terms at once is slow, so first bound the main-pair height.
-      have h_main : D.mainPairHeightBound ≤ 6 * D.denominatorBudget - D.directionAmount := by
-        unfold mainPairHeightBound
-        linarith only [(D.le_of_hasLogBound : D.f * D.m / D.k * D.b + 3 * D.x ^ 34 ≤
-          D.denominatorBudget), (D.le_of_hasLogBound : D.x₁ ≤ D.denominatorBudget)]
-      grw [h_main]
-      simpa [A, mul_sub, add_sub] using D.le_of_hasLogBound
-    rw [← mul_add, ← mul_add]
-    gcongr
+  · rw [← mul_add, ← mul_add]
+    exact mul_le_mul_of_nonneg_left D.liftDeterminant_height_budget_le (Nat.cast_nonneg d)
   · rw [liftDeterminant_one_div_eq hC h_cancel h_ratio hΔ_ne (θ ι), Pi.mul_apply, Pi.pow_apply]
 
 end New.Data
