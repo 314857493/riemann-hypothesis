@@ -684,6 +684,38 @@ lemma IsSteep.exists_isStationary_conjTranspose_mul_mul_eq_one {B : ℝ} {l : HC
   -- The form takes the value `(-1) ^ M` at `v`, and `M` is even.
   exact ⟨v, i₀, hP, h_norm.trans hM.neg_one_pow, h_vec_le, h_isometry_le⟩
 
+/-- The homomorphism `g ↦ (w (g ⊕ 1) w⁻¹, g)` embedding `U(ε)` into `U(ε ⊕ 1) × U(ε)` along the
+conjugate of `U.inl ε 1` by `w`. -/
+private noncomputable abbrev conjInlHom (w : USign (Sum.elim ε (1 : Unit → ℤˣ))) :
+    USign ε →* USign (Sum.elim ε (1 : Unit → ℤˣ)) × USign ε :=
+  ((MulAut.conj w).toMonoidHom.comp (U.inl ε 1)).prod (MonoidHom.id (USign ε))
+
+/-- For `l` and `l'` with `HasLargeGap h`, the Laplace integrand of `(-l', -l)` along
+`conjInlHom w` is `l.dsCoeff g * conj (l'.dsCoeff (w (g ⊕ 1) w⁻¹))`. -/
+private lemma laplaceIntegrand_conjInlHom_eq (w : USign (Sum.elim ε (1 : Unit → ℤˣ)))
+    {l : HCParam ε} {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {h : ℕ}
+    (hl : l.HasLargeGap h) (hl' : l'.HasLargeGap h) (g : USign ε) :
+    (-l').laplaceIntegrand (-l) (conjInlHom w) (fun _ ↦ 0 - conj 0) g =
+      l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1))) := by
+  rw [HCParam.laplaceIntegrand, dsCoeff_neg hl, dsCoeff_neg hl']
+  simp [conjInlHom, mul_comm]
+
+/-- If `1 ≤ β` and `‖w‖ ^ 2 ≤ β`, then the unit ball `{g | ‖g - 1‖ ≤ 1}` in `U(ε)` maps under
+`conjInlHom w` into the set where both components have operator norm at most `β + 1`. -/
+private lemma ball_subset_conjInlHom_norm_le [Nonempty n]
+    (w : USign (Sum.elim ε (1 : Unit → ℤˣ))) {β : ℝ} (hβ : 1 ≤ β)
+    (hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β) :
+    {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆
+      {g : USign ε |
+        ‖((conjInlHom w g).1 : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ≤ β + 1 ∧
+        ‖((conjInlHom w g).2 : Matrix n n ℂ)‖ ≤ β + 1} := fun g hg ↦
+  ⟨(norm_conj_inl_le w hg).trans (by linarith),
+    by
+      change ‖(g : Matrix n n ℂ)‖ ≤ β + 1
+      refine (norm_le_norm_add_norm_sub' _ 1).trans ?_
+      rw [norm_one]
+      exact add_le_add hβ hg⟩
+
 /-- **Restriction.** Let the parameter `l = 2 λ` of `U(ε)` be steep for `(X, M, B)` with `M` even
 and `B ≥ 1`, and let `l' = 2 λ'` be a parameter of `U(ε ⊕ 1)` with `-l'` steep for `(X, M + 1, B)`.
 With `n = card n`, let `HasLargeGap h` hold for both: the entries of `l` (resp. `l'`) are distinct
@@ -730,8 +762,7 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
           sq_norm_fromCols_le h_vec_le h_isometry_le
       _ ≤ β := le_of_eq_of_le (by ring) h_size
   -- The first component of `j g = (w (g ⊕ 1) w⁻¹, g)` maps `U(ε)` onto the group of the position.
-  let j : USign ε →* USign (Sum.elim ε (1 : Unit → ℤˣ)) × USign ε :=
-    ((MulAut.conj w).toMonoidHom.comp (U.inl ε 1)).prod (MonoidHom.id (USign ε))
+  let j := conjInlHom w
   have h_proper : IsProperMap fun g : USign ε ↦ (j g).1 :=
     (Homeomorph.smul (ConjAct.toConjAct w)).isProperMap.comp isProperMap_inl
   have h_zero (x : X) : (-l).lowestKType (e (Sum.inl x)) = 0 := by simp [h_steep.weight_eq_zero]
@@ -752,16 +783,10 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
   -- The function `laplaceIntegrand` is the integrand of the pairing, and the ball `‖g - 1‖ ≤ 1`
   -- lies in the set whose volume `h_period` bounds.
   have h_integrand (g : USign ε) : (-l').laplaceIntegrand (-l) j (fun _ ↦ 0 - conj 0) g =
-      l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1))) := by
-    rw [HCParam.laplaceIntegrand, dsCoeff_neg hl, dsCoeff_neg hl']
-    simp [j, mul_comm]
-  have h_ball : {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆ Large := fun g hg ↦
-    ⟨(norm_conj_inl_le w hg).trans (by linarith),
-      by
-        change ‖(g : Matrix n n ℂ)‖ ≤ β + 1
-        refine (norm_le_norm_add_norm_sub' _ 1).trans ?_
-        rw [norm_one]
-        exact add_le_add (by linarith) hg⟩
+      l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1))) :=
+    laplaceIntegrand_conjInlHom_eq w hl hl' g
+  have h_ball : {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ⊆ Large :=
+    ball_subset_conjInlHom_norm_le w (by linarith) hw_norm
   refine ⟨w⁻¹, by rwa [U.norm_inv], ENNReal.toReal_le_of_le_ofReal (by positivity) ?_⟩
   simpa only [h_integrand, inv_inv] using (measure_mono h_ball).trans h_period
 
