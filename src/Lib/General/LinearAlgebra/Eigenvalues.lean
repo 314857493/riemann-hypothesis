@@ -518,8 +518,9 @@ private lemma exists_pow_sub_smul_mul_eq_zero_trace_ne_zero [IsAlgClosed K]
 finite-dimensional spaces `V` and `V'` over an algebraically closed field `K`, and let
 `s : End K V'`, `k : I → J`, `j : I → I'`, `b : J`, `i : I'`, and `θ : I → K`. Suppose that `A b`
 has non-zero trace on the joint generalised `θ`-eigenspace of the `A (k a)` for
-`a : I`, and let `Q` be a set of pairs of operators containing `(A b, A' i)` that is stable under left multiplication by the pairs `(A (k a), A' (j a))` for all
-`a : I` and satisfies `tr (t.2 * s) = c * tr t.1` for all `t ∈ Q`, where `c ≠ 0`. Then there is
+`a : I`, and let `Q` be a set of pairs of operators containing `(A b, A' i)` that is stable under
+left multiplication by the pairs `(A (k a), A' (j a))` for all `a : I` and
+satisfies `tr (t.2 * s) = c * tr t.1` for all `t ∈ Q`, where `c ≠ 0`. Then there is
 `y : End K V'` commuting with `A'` such that `y * A' i ≠ 0`, the range of `y` lies in
 `maxGenEigenspace (A' (j a)) (θ a)` for every `a : I`, and it lies in
 `maxGenEigenspace (A' a - A' a') 0` for all `a a' : I'` with `s * A' a = A' a' * s`. -/
@@ -637,7 +638,8 @@ non-zero trace on the part in `p` of the joint generalised `θ`-eigenspace of th
 be a set of pairs of operators on `p` and `V'` that contains `(B b | p, A' i)` and is stable under
 left multiplication by the `(B (k a) | p, A' (j a))`. Suppose that `tr (t.2 * s) = c * tr t.1` for
 all `t` in `Q`, where `c ≠ 0`. Then `A'` has a common eigenvector in the image of `A' i` whose
-system of eigenvalues `Θ` satisfies `Θ ∘ j = θ`, and `Θ a = Θ a'` whenever `s * A' a = A' a' * s`. -/
+system of eigenvalues `Θ` satisfies `Θ ∘ j = θ`, and `Θ a = Θ a'` whenever
+`s * A' a = A' a' * s`. -/
 lemma exists_eigenvector_of_trace_identity [IsAlgClosed K] {p : Submodule K V}
     [FiniteDimensional K p] [FiniteDimensional K V'] {J : Sort*} {B : J → End K V}
     {A' : I' → End K V'} (hB_maps : ∀ a : J, ∀ v ∈ p, B a v ∈ p)
