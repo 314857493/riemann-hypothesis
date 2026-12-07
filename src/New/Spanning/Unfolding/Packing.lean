@@ -279,7 +279,72 @@ lemma norm_Φ_sub_mul_norm_basisScale_div_le {γ γ' : S.G E}
   · rw [h_triangular x h_lt.le, ite_eq_right hx.symm, mul_zero]
   · rw [Matrix.sub_apply, h_later x h_gt, sub_self, map_zero, zero_mul, zero_mul]
 
+/-- Distance between the `a`-th frame vectors of `g⁻¹ z` and `z` at the infinite place `v`. -/
+private noncomputable abbrev frameVectorDist (g : S.G E)
+    (z : NumberField.InfinitePlace E → 𝔰.G₁) (v : NumberField.InfinitePlace E)
+    (a : Fin (𝔰.ϱ + 1)) : ℝ :=
+  ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector ((S.ratToInf 1 v)⁻¹ * z v) a‖
+
+/-- An integral function on `termsOver` whose change from `1` to `g` is bounded at every infinite
+place by `S.N * (S.frameBoxRadius * R)` times a frame-vector displacement less than
+`(S.N * (S.frameBoxRadius * R))⁻¹` agrees at `g` and `1`. -/
+private lemma eq_one_of_isIntegral_and_norm_sub_le {g : S.G E} {d : S.Classes}
+    {r : S.ResidueGL} {d' : S.Classes} (hg : g ∈ S.termsOver d r d')
+    {z : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ} (hρ : 0 < S.frameBoxRadius * R)
+    (h_close : ∀ (v : NumberField.InfinitePlace E) (a : Fin (𝔰.ϱ + 1)),
+      ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector (z v) a‖ <
+        (S.N * (S.frameBoxRadius * R))⁻¹)
+    {f : S.G E → E}
+    (h_int : ∀ {c : S.Classes} {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E},
+      γ ∈ S.termsOver c s c' → IsIntegral ℤ (f γ))
+    (a : Fin (𝔰.ϱ + 1))
+    (h_le : ∀ v : NumberField.InfinitePlace E,
+      ‖Φ v (f g - f 1)‖ ≤ S.N * (S.frameBoxRadius * R) * frameVectorDist g z v a) :
+    f g = f 1 := by
+  have hNρ : 0 < S.N * (S.frameBoxRadius * R) := mul_pos (mod_cast S.N_prime.pos) hρ
+  -- The change is an algebraic integer of norm `< 1` at all infinite places, hence zero.
+  have h_sub : IsIntegral ℤ (f g - f 1) := (h_int hg).sub (h_int (S.classUnipotent d).one_mem.2)
+  refine sub_eq_zero.1 (eq_zero_of_forall_norm_lt_one h_sub fun v ↦ (h_le v).trans_lt ?_)
+  rw [← lt_div_iff₀' hNρ]
+  simpa [frameVectorDist] using h_close v a
+
 variable [S.IsAdmissible]
+
+/-- If `g` and `1` agree on the lower rows of `frameImage` and on the entries
+`(inl x, besselFrame b)` for `x > a`, and `besselLength (z v) ≤ S.b ^ (6 * 𝔰.n + 2) * R`, then
+the `(inl a, besselFrame b)` difference at `v` is at most
+`S.N * (S.frameBoxRadius * R) * frameVectorDist g z v b`. -/
+private lemma norm_Φ_inl_besselFrame_sub_le {g : S.G E}
+    {z : NumberField.InfinitePlace E → 𝔰.G₁} {R : ℝ} (hR : 1 ≤ R)
+    (hρ : 0 < S.frameBoxRadius * R)
+    (h_lower : (frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂ =
+      (frameImage (1 : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E)).toRows₂)
+    {a : Fin 𝔰.ϱ} {b : Fin (𝔰.ϱ + 1)}
+    (h_later : ∀ x : Fin 𝔰.ϱ, a < x →
+      g.val (Sum.inl x) (𝔰.besselFrame b) = (1 : S.G E).val (Sum.inl x) (𝔰.besselFrame b))
+    {v : NumberField.InfinitePlace E} (h_size : besselLength (z v) ≤ S.b ^ (6 * 𝔰.n + 2) * R) :
+    ‖Φ v (g.val (Sum.inl a) (𝔰.besselFrame b) -
+        (1 : S.G E).val (Sum.inl a) (𝔰.besselFrame b))‖ ≤
+      S.N * (S.frameBoxRadius * R) * frameVectorDist g z v b := by
+  have hb_one : 1 ≤ S.b := S.one_le_b
+  obtain ⟨w, hw, hw_norm⟩ : ∃ w ∈ besselU,
+      ‖((w * z v : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ S.b ^ (6 * 𝔰.n + 2) * R :=
+    RealPlace.exists_norm_le_of_besselLength_le h_size
+  have h_exp : S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) ≤ S.frameBoxRadius := by
+    rw [frameBoxRadius, ← pow_add]
+    gcongr
+    linarith only [S.ten_pow_five_le_varrho]
+  set ε : ℝ := ‖Φ v (g.val (Sum.inl a) (𝔰.besselFrame b) -
+    (1 : S.G E).val (Sum.inl a) (𝔰.besselFrame b))‖
+  calc ε ≤ ε * (S.b ^ (23 * 𝔰.ϱ) *
+        ‖S.basisScale v (𝔰.besselFrame b) / S.basisScale v (𝔰.besselFrame a.castSucc)‖) :=
+        le_mul_of_one_le_right (norm_nonneg _) (one_le_pow_mul_norm_basisScale_div v _ b)
+    _ ≤ S.b ^ (23 * 𝔰.ϱ) * (S.b ^ (6 * 𝔰.n + 2) * R * frameVectorDist g z v b) := by
+        grw [mul_left_comm, norm_Φ_sub_mul_norm_basisScale_div_le h_lower h_later hw (z v),
+          hw_norm]
+    _ = S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) * R * frameVectorDist g z v b := by ring
+    _ ≤ S.N * (S.frameBoxRadius * R) * frameVectorDist g z v b := by
+        grw [h_exp, ← S.N_prime.one_le, Nat.cast_one, one_mul]
 
 /-- **Rigidity of frames.** Let `E` be a CM field and `S` admissible filling data over `E`
 (`IsAdmissible`), with parameters `b = S.b` and `N = S.N`, a prime. Let `g` be a term over some
@@ -303,23 +368,9 @@ lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.R
   have hρ : 0 < S.frameBoxRadius * R := by
     rw [frameBoxRadius]
     positivity
-  have hNρ : 0 < S.N * (S.frameBoxRadius * R) := mul_pos (mod_cast S.N_prime.pos) hρ
-  let δ (v : NumberField.InfinitePlace E) (a : Fin (𝔰.ϱ + 1)) : ℝ :=
-    ‖frameVector ((S.ratToInf g v)⁻¹ * z v) a - frameVector ((S.ratToInf 1 v)⁻¹ * z v) a‖
-  -- An integral function whose change from `1` to `g` is at most `N ρ` times the move `δ` of a
-  -- frame vector does not change: the change is an algebraic integer of norm `< 1` at all places.
-  have h_rigid {f : S.G E → E}
-      (h_int : ∀ {c : S.Classes} {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E},
-        γ ∈ S.termsOver c s c' → IsIntegral ℤ (f γ))
-      (a : Fin (𝔰.ϱ + 1))
-      (h_le : ∀ v : NumberField.InfinitePlace E,
-        ‖Φ v (f g - f 1)‖ ≤ S.N * (S.frameBoxRadius * R) * δ v a) : f g = f 1 := by
-    have h_sub : IsIntegral ℤ (f g - f 1) := (h_int hg).sub (h_int (S.classUnipotent d).one_mem.2)
-    refine sub_eq_zero.1 (eq_zero_of_forall_norm_lt_one h_sub fun v ↦ (h_le v).trans_lt ?_)
-    rw [← lt_div_iff₀' hNρ]
-    simpa [δ] using h_close v a
   have h_gram (a b : Fin (𝔰.ϱ + 1)) : S.frameProducts g b a = S.frameProducts 1 b a := by
-    refine h_rigid (fun hγ ↦ isIntegral_frameProducts hγ b a) a fun v ↦ ?_
+    refine eq_one_of_isIntegral_and_norm_sub_le hg hρ h_close
+      (fun hγ ↦ isIntegral_frameProducts hγ b a) a fun v ↦ ?_
     grw [norm_Φ_frameProducts_sub_le g 1 (z v), h_box v b, ← mul_assoc]
   have h_lower (i : 𝔰.MiddleIndex ⊕ Fin 𝔰.ϱ) (b : Fin (𝔰.ϱ + 1)) :
       frameImage (g : Matrix 𝔰.BesselIndex 𝔰.BesselIndex E) (Sum.inr i) b =
@@ -328,26 +379,10 @@ lemma frameImage_eq_frameImage_one_of_close {g : S.G E} {d : S.Classes} {r : S.R
   -- The coordinates along the `e_a` remain: downward induction on `a`.
   refine Matrix.ext (Sum.forall.2 ⟨fun a b ↦ ?_, h_lower⟩)
   induction a using WellFoundedGT.induction with | ind a ih => ?_
-  refine h_rigid (f := fun γ ↦ γ.val (Sum.inl a) (𝔰.besselFrame b))
-    (fun hγ ↦ termsOver.isIntegral_inl_besselFrame hγ a b) b fun v ↦ ?_
-  obtain ⟨w, hw, hw_norm⟩ : ∃ w ∈ besselU,
-      ‖((w * z v : 𝔰.G₁) : Matrix 𝔰.BesselIndex 𝔰.BesselIndex ℂ)‖ ≤ S.b ^ (6 * 𝔰.n + 2) * R :=
-    RealPlace.exists_norm_le_of_besselLength_le (h_size v)
-  have h_exp : S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) ≤ S.frameBoxRadius := by
-    rw [frameBoxRadius, ← pow_add]
-    gcongr
-    linarith only [S.ten_pow_five_le_varrho]
-  set ε : ℝ := ‖Φ v (g.val (Sum.inl a) (𝔰.besselFrame b) -
-    (1 : S.G E).val (Sum.inl a) (𝔰.besselFrame b))‖
-  calc ε ≤ ε * (S.b ^ (23 * 𝔰.ϱ) *
-        ‖S.basisScale v (𝔰.besselFrame b) / S.basisScale v (𝔰.besselFrame a.castSucc)‖) :=
-        le_mul_of_one_le_right (norm_nonneg _) (one_le_pow_mul_norm_basisScale_div v _ b)
-    _ ≤ S.b ^ (23 * 𝔰.ϱ) * (S.b ^ (6 * 𝔰.n + 2) * R * δ v b) := by
-        grw [mul_left_comm, norm_Φ_sub_mul_norm_basisScale_div_le (Matrix.ext h_lower) ih hw (z v),
-          hw_norm]
-    _ = S.b ^ (23 * 𝔰.ϱ) * S.b ^ (6 * 𝔰.n + 2) * R * δ v b := by ring
-    _ ≤ S.N * (S.frameBoxRadius * R) * δ v b := by
-        grw [h_exp, ← S.N_prime.one_le, Nat.cast_one, one_mul]
+  exact eq_one_of_isIntegral_and_norm_sub_le hg hρ h_close
+    (f := fun γ ↦ γ.val (Sum.inl a) (𝔰.besselFrame b))
+    (fun hγ ↦ termsOver.isIntegral_inl_besselFrame hγ a b) b fun v ↦
+      norm_Φ_inl_besselFrame_sub_le hR hρ (Matrix.ext h_lower) ih (h_size v)
 
 /-- For `R ≥ 1` and `ρ = S.frameBoxRadius * R`, the packing ratio
 `1 + 2 * (ρ + ρ) / (S.N * ρ)⁻¹` is at most `S.b ^ (6 * 𝔰.n ^ 2) * R ^ 2`. -/
