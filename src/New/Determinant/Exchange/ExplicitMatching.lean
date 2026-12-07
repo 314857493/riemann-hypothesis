@@ -303,6 +303,44 @@ end Blocks
 
 variable [NumberField E]
 
+/-- The `a`-block columns inside `n` selected by the bijections `j : m ⊕ l ≃ n` and
+`e : p ⊕ a ≃ m`. -/
+private abbrev frameTorusCols (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m) : a → n :=
+  j ∘ inl ∘ e ∘ inr
+
+/-- Scaling by `s` the variables of `P` whose column lies outside `frameTorusCols j e`. -/
+private noncomputable abbrev scaledFramePoly (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
+    (P : MvPolynomial (InfinitePlace E × a × n) ℂ) (s : ℂ) :
+    MvPolynomial (InfinitePlace E × a × n) ℂ :=
+  aeval (fun (τ, i, k) ↦ s ^ extend (frameTorusCols j e) 0 1 k • X (R := ℂ) (τ, i, k)) P
+
+omit [DecidableEq p] in
+/-- The circle mean of `ℓ` applied to `polyVector _ P` under the frame-torus action equals
+`ℓ (polyVector _ (scaledFramePoly j e P 0))`: the torus scales the variables outside
+`frameTorusCols j e` by `z`, giving a polynomial in `z` whose circle mean is its value at `0`. -/
+private lemma circleAverage_frameTorus_polyVector (j : m ⊕ l ≃ n) (e : p ⊕ a ≃ m)
+    {ι : InfinitePlace E → Type} [∀ τ : InfinitePlace E, Fintype (ι τ)] {γ : InfinitePlace E → ℤ}
+    (hγ : γ = fun τ : InfinitePlace E ↦ (Fintype.card l - Fintype.card (ι τ) : ℤ))
+    (P : MvPolynomial (InfinitePlace E × a × n) ℂ)
+    (ℓ : PairFock E (blockSigns j) (1 : a → ℤˣ) →L[ℂ] ℂ) :
+    (2 * π)⁻¹ • ∫ θ : ℝ in 0..2 * π,
+        ℓ ((∏ τ : InfinitePlace E,
+            (diagTorus 1 (const a (Circle.exp θ)⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •
+          realPairWeil γ 0 (posBlockEmb j (frameTorus E e (Circle.exp θ)),
+            fun _ ↦ diagTorus 1 (const a (Circle.exp θ)⁻¹)) (polyVector _ P)) =
+      ℓ (polyVector _ (scaledFramePoly j e P 0)) := by
+  let scaled (s : ℂ) : ℂ := ℓ (polyVector _ (scaledFramePoly j e P s))
+  have h_torus (z : Circle) :
+      ℓ ((∏ τ : InfinitePlace E, (diagTorus 1 (const a z⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •
+        realPairWeil γ 0 (posBlockEmb j (frameTorus E e z), fun _ ↦ diagTorus 1 (const a z⁻¹))
+          (polyVector _ P)) = scaled z := by
+    simpa only [scaled, scaledFramePoly, frameTorusCols] using
+      congrArg ℓ (frameTorus_polyVector_eq j e hγ P z)
+  have h_diff : Differentiable ℂ scaled :=
+    differentiable_apply_bind₁_pow_smul (ℓ.toLinearMap ∘ₗ polyVector _) _ P
+  change _ = scaled 0
+  simp [h_torus, ← h_diff.diffContOnCl.circleAverage (c := 0) (R := 1), circleAverage, circleMap]
+
 /-- Given bijections `j : m ⊕ l ≃ n` and `e : p ⊕ a ≃ m`, finite index types `ι τ` at each infinite
 place `τ` of `E`, `γ τ = card l - card (ι τ)`, and a polynomial
 `P : MvPolynomial (InfinitePlace E × a × n) ℂ`, there is `κ : ℂ` such that for every continuous
@@ -326,52 +364,35 @@ private lemma exists_mul_eq_circle_mean_polyVector (j : m ⊕ l ≃ n) (e : p �
               (diagTorus 1 (const a (Circle.exp θ)⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •
             realPairWeil γ 0 (posBlockEmb j (frameTorus E e (Circle.exp θ)),
               fun _ ↦ diagTorus 1 (const a (Circle.exp θ)⁻¹)) (polyVector _ P)) := by
-  let cols : a → n := j ∘ inl ∘ e ∘ inr
-  -- `P₀` is `P` with variables outside the columns `cols` set to zero. Averaged over U(`a`) with
-  -- the weight `∏ τ, det (u τ) ^ (-card (ι τ))`, it is `κ` times `∏ τ, det ^ card (ι τ)`.
+  -- `P₀` is `P` with variables outside the columns `frameTorusCols j e` set to zero. Averaged over
+  -- U(`a`) with the weight `∏ τ, det (u τ) ^ (-card (ι τ))`, it is `κ` times
+  -- `∏ τ, det ^ card (ι τ)`.
   let P₀ : MvPolynomial (InfinitePlace E × a × a) ℂ :=
-    aeval (fun (τ, i, k) ↦ extend cols (fun k' ↦ X (τ, i, k')) 0 k) P
+    aeval (fun (τ, i, k) ↦ extend (frameTorusCols j e) (fun k' ↦ X (τ, i, k')) 0 k) P
   obtain ⟨κ, hκ⟩ := exists_forall_eq_mul_map_det_pow (fun τ ↦ card (ι τ)) P₀
   refine ⟨κ, fun ℓ hℓ ↦ ?_⟩
-  -- The torus scales the variables outside the columns `cols` by `z`; the result is polynomial in
-  -- `z`, so its circle mean is the value `scaled 0`.
-  let scaled (s : ℂ) : ℂ :=
-    ℓ (polyVector _ (aeval (fun (τ, i, k) ↦ s ^ extend cols 0 1 k • X (R := ℂ) (τ, i, k)) P))
-  have h_torus (z : Circle) :
-      ℓ ((∏ τ : InfinitePlace E, (diagTorus 1 (const a z⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •
-        realPairWeil γ 0 (posBlockEmb j (frameTorus E e z), fun _ ↦ diagTorus 1 (const a z⁻¹))
-          (polyVector _ P)) = scaled z := by
-    simpa only [scaled, cols] using congrArg ℓ (frameTorus_polyVector_eq j e hγ P z)
-  have h_diff : Differentiable ℂ scaled :=
-    differentiable_apply_bind₁_pow_smul (ℓ.toLinearMap ∘ₗ polyVector _) _ P
-  have mean_eq :
-      (2 * π)⁻¹ • ∫ θ : ℝ in 0..2 * π,
-          ℓ ((∏ τ : InfinitePlace E,
-              (diagTorus 1 (const a (Circle.exp θ)⁻¹) : Matrix a a ℂ).det ^ card (ι τ)) •
-            realPairWeil γ 0 (posBlockEmb j (frameTorus E e (Circle.exp θ)),
-              fun _ ↦ diagTorus 1 (const a (Circle.exp θ)⁻¹)) (polyVector _ P)) =
-        scaled 0 := by
-    simp [h_torus, ← h_diff.diffContOnCl.circleAverage (c := 0) (R := 1), circleAverage, circleMap]
-  -- `evalCols` reads a polynomial in square matrices in the columns `cols` and applies `ℓ`. As `ℓ`
-  -- is invariant, its value at the translate of `P₀` by `u` is `scaled 0` times powers of `det u`.
+  -- `evalCols` reads a polynomial in square matrices in the columns `frameTorusCols j e` and
+  -- applies `ℓ`. As `ℓ` is invariant, its value at the translate of `P₀` by `u` is the `s = 0`
+  -- value times powers of `det u`.
   let evalCols : MvPolynomial (InfinitePlace E × a × a) ℂ →ₗ[ℂ] ℂ :=
-    ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ (renameRowsCols id cols).toLinearMap
-  have h_average : scaled 0 = κ * evalCols (∏ τ, variableMinor τ id id ^ card (ι τ)) := by
-    refine hκ evalCols (scaled 0) fun u ↦ ?_
-    unfold scaled
+    ℓ.toLinearMap ∘ₗ polyVector _ ∘ₗ (renameRowsCols id (frameTorusCols j e)).toLinearMap
+  have h_average : ℓ (polyVector _ (scaledFramePoly j e P 0)) =
+      κ * evalCols (∏ τ, variableMinor τ id id ^ card (ι τ)) := by
+    refine hκ evalCols (ℓ (polyVector _ (scaledFramePoly j e P 0))) fun u ↦ ?_
     rw [← hℓ u]
     have h_det : ∏ τ, (u τ : Matrix a a ℂ).det ^ card (ι τ) ≠ 0 :=
       prod_ne_zero_iff.2 fun τ _ ↦ pow_ne_zero _ (GeneralLinearGroup.det_ne_zero _)
     simp [hγ, field, rename_eq_aeval, evalCols, P₀, principalMinor_of_forall,
       DiscreteSeries.principalMinor_of_forall_not, ↓comp_aeval_apply,
       ↓realPairWeil_polyVector, ↓prod_pair, ↓Nat.card_eq_fintype_card, Matrix.one_apply]
-    -- Both substitutions keep the columns `cols`, mixed by `u`, and kill the other variables.
+    -- Both substitutions keep the columns `frameTorusCols j e`, mixed by `u`, and kill the other
+    -- variables.
     congr
-    simp [reindex_equiv j, reindex_equiv e, cols, extend, ↓_root_.funext_iff]
+    simp [reindex_equiv j, reindex_equiv e, frameTorusCols, extend, ↓_root_.funext_iff]
   -- For the standard frame, `det (standardFrame e; x)` is the minor of `x` in the columns
   -- `e ∘ inr`.
-  rw [mean_eq]
-  simpa [stackedDet_standardFrame, stackedDetProd, det_apply', evalCols, cols,
+  rw [circleAverage_frameTorus_polyVector j e hγ P ℓ]
+  simpa [stackedDet_standardFrame, stackedDetProd, det_apply', evalCols, frameTorusCols,
     ↓variableMinor] using h_average.symm
 
 /-- Let `γ τ = card l - card (ι τ)` and let `y` lie in `PairFock`, the Fock space of the pair
