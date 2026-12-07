@@ -173,6 +173,8 @@ lemma homSource_lAdelic : (D.homSource T).lAdelic = ↑T.x⁻¹ ⊗ₖ D.kCoord�
   simp [lAdelic, hom, homSource, Matrix.mul_assoc, map_kronecker, transpose_map, map_J,
     ← mul_kronecker_mul, ← transpose_mul, kCoord]
 
+/-- Kronecker-product formula for `(D.homSource T).iAdelic`, used in
+`zeroTerm_isometrySplitting`, `homSlice_rho`, and `AdaptedSplitting.lean`. -/
 lemma homSource_iAdelic : (D.homSource T).iAdelic = 1 ⊗ₖ D.iCoordᵀ := by
   simp [iAdelic, ratMap, hom, homSource, Matrix.mul_assoc, map_kronecker, transpose_map, map_J_inv,
     map_J, ← mul_kronecker_mul, ← transpose_mul, iCoord]
