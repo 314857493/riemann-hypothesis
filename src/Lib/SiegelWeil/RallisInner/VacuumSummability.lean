@@ -144,26 +144,22 @@ lemma summable_norm_vacuumCoeff_univ :
     Summable fun q : Gf E n ⧸ localLevel n Set.univ ↦
       ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ := by
   classical
-  -- The vacuum datum on `Hom(S, T)` for the definite spaces, paired with the constant `1`.
-  let S : Space E n 1 := stdSpace E n
-  let T : Space E m 1 := stdSpace E m
-  let f : 𝒮 (S.hom T) := (S.hom T).vacElem
-  have h_coeff : Integrable fun g : G E (1 : n → ℤˣ) ↦ weilMatrixCoeff 1 f f g :=
-    integrable_weilMatrixCoeff_vacElem h_rank
+  -- The vacuum matrix coefficient for the definite spaces, paired with the constant `1`.
+  have h_coeff : Integrable (vacMatrixCoeff E n m) := integrable_weilMatrixCoeff_vacElem h_rank
   have h_sum := hasSum_setIntegral_cosetRep_mul h_coeff.norm
   -- On `integralFinSubgroup` the vacuum coefficient comes out of the modulus.
-  have hf_vac : projOn (S.hom T) Set.univ f = f := projOn_vacElem _
   set I : ℝ :=
     ∫ g in (integralFinSubgroup (E := E) (n := n) : Set (G E (1 : n → ℤˣ))),
-      ‖weilMatrixCoeff 1 f f g‖
+      ‖vacMatrixCoeff E n m g‖
   have h_terms (q : Gf E n ⧸ localLevel n Set.univ) :
       ∫ g in (integralFinSubgroup (E := E) (n := n) : Set (G E (1 : n → ℤˣ))),
-          ‖weilMatrixCoeff 1 f f (((cosetRep q).val : G E 1) * g)‖ =
+          ‖vacMatrixCoeff E n m (((cosetRep q).val : G E 1) * g)‖ =
         ‖vacuumCoeff (card m) 1 (cosetRep q).val‖ * I := by
     rw [← integral_const_mul]
     refine setIntegral_congr_fun isOpen_integralFinSubgroup.measurableSet
       fun g (hg : g.2 ∈ localLevel n Set.univ) ↦ ?_
-    simp only [weilMatrixCoeff_mul 1 hf_vac (by simp [Gf.mem_supportedOn]) hg, norm_mul]
+    simp only [vacMatrixCoeff,
+      weilMatrixCoeff_mul 1 (projOn_vacElem _) (by simp [Gf.mem_supportedOn]) hg, norm_mul]
   have h_pos : 0 < I := integral_norm_weilMatrixCoeff_localLevel_pos h_coeff
   exact (summable_mul_right_iff h_pos.ne').1 (h_sum.congr_fun fun q ↦ (h_terms q).symm).summable
 
