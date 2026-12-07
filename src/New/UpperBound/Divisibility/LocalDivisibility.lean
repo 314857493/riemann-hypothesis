@@ -119,17 +119,18 @@ lemma smul {c : ℝ} {φ : AlgForm (E := E) n κ e} (hφ : GaugeLe d c φ) (a : 
   rw [Submodule.coe_smul, Pi.smul_apply, weylGauge_smul]
   exact mul_le_mul_of_nonneg_left (hφ g) (norm_nonneg _)
 
+/-- Multiplying by `p ^ j` lowers the exponent of a `p`-adic gauge bound by `j`. -/
+lemma zpow_smul {r : ℝ} {φ : AlgForm (E := E) n κ e} (hφ : GaugeLe d (p ^ r) φ) (j : ℤ) :
+    GaugeLe d (p ^ (r - j)) ((p : ℂ) ^ j • φ) := by
+  simpa [rpow_sub (show 0 < (p : ℝ) by exact_mod_cast hp.out.pos), norm_p_eq_inv,
+    div_eq_mul_inv, mul_comm] using hφ.smul ((p : ℂ) ^ j)
+
 /-- Let `p ^ r` bound, for a fixed adelic point `d` and every `g`, the `p`-adic gauge of the value
 `φ g` at `g * d` (`New.GaugeLe`), and let `β` be an integer with `β ≤ -r`. Then `p ^ (-β) • φ` has
 these gauges at most `1`. -/
 lemma zpow_neg_smul {r : ℝ} {β : ℤ} {φ : AlgForm (E := E) n κ e} (hφ : GaugeLe d (p ^ r) φ)
     (hβ : β ≤ -r) : GaugeLe d 1 ((p : ℂ) ^ (-β) • φ) := by
-  have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
-  have h_norm : ‖ιₚ ((p : ℂ) ^ (-β))‖ = p ^ (β : ℝ) := by simp [norm_p_eq_inv]
-  have h_smul : GaugeLe d (p ^ (β + r)) ((p : ℂ) ^ (-β) • φ) := by
-    rw [rpow_add hp_pos, ← h_norm]
-    exact hφ.smul _
-  simpa using h_smul.rpow_mono (r' := 0) (by linarith)
+  simpa using (hφ.zpow_smul (-β)).rpow_mono (r' := 0) (by push_cast; linarith)
 
 end New.GaugeLe
 
@@ -250,22 +251,15 @@ lemma gaugeLe_restrictedChain_collisionSum (hp_small : D.IsSmallNonsplit p) :
 lemma gaugeLe_pow_collisionExponent_smul (hp_small : D.IsSmallNonsplit p) :
     GaugeLe 1 (p ^ (D.loss p - D.gain p))
       (restrictedChain ϑ Ψ ((p : ℂ) ^ D.collisionExponent p • v)) := by
-  have hp_pos : (0 : ℝ) < p := mod_cast hp.out.pos
   -- Every collision `(τ, e)` has `e ≥ 1`, so `j_p` pays for the collisions of all `m` lifts.
   have h_paid : D.m * D.collisionSum p ∅ ≤ D.collisionExponent p := by
     have h_sum : D.collisionSum p ∅ ≤ 2 * D.f * D.a / p ^ 1 :=
       collisionSum_le fun h_coll ↦ (mem_positivePartnerExponents.1 h_coll.1).1
     rw [collisionExponent]
     grw [h_sum, pow_one, ← Nat.le_ceil]
-  have h_norm : ‖ιₚ ((p : ℂ) ^ D.collisionExponent p)‖ = p ^ (-D.collisionExponent p : ℝ) := by
-    simp [norm_p_eq_inv, rpow_neg]
-  have h_gauge :
-      GaugeLe 1 (p ^ (-D.collisionExponent p + (D.m * D.collisionSum p ∅ + D.loss p - D.gain p)))
-        ((p : ℂ) ^ D.collisionExponent p • restrictedChain ϑ Ψ v) := by
-    rw [rpow_add hp_pos, ← h_norm]
-    exact (hΨ.gaugeLe_restrictedChain_collisionSum hQ hv hp_small).smul _
-  rw [map_smul]
-  exact h_gauge.rpow_mono (by linarith)
+  have h_gauge := (hΨ.gaugeLe_restrictedChain_collisionSum hQ hv hp_small).zpow_smul
+    (D.collisionExponent p)
+  simpa [map_smul] using h_gauge.rpow_mono (r' := D.loss p - D.gain p) (by push_cast; linarith)
 
 omit hΨ hQ hv in
 /-- For a marked set `Λ` of primes above `p` and each lift `j < D.m`, the transfer and low-column
