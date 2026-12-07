@@ -684,51 +684,29 @@ lemma IsSteep.exists_isStationary_conjTranspose_mul_mul_eq_one {B : ℝ} {l : HC
   -- The form takes the value `(-1) ^ M` at `v`, and `M` is even.
   exact ⟨v, i₀, hP, h_norm.trans hM.neg_one_pow, h_vec_le, h_isometry_le⟩
 
-/-- **Restriction.** Let the parameter `l = 2 λ` of `U(ε)` be steep for `(X, M, B)` with `M` even
-and `B ≥ 1`, and let `l' = 2 λ'` be a parameter of `U(ε ⊕ 1)` with `-l'` steep for `(X, M + 1, B)`.
-With `n = card n`, let `HasLargeGap h` hold for both: the entries of `l` (resp. `l'`) are distinct
-and of the parity of `n - 1` (resp. `n`), and two entries of `λ` (resp. `λ'`) at coordinates of
-opposite sign differ by at least `500 n³ + h` (resp. `500 (n + 1)³ + h`). Let the entries of `l`,
-`l'` be bounded by `L`, let `β ≥ 10¹²` bound `2 n + 1 + L` and `(n + 1)⁴ (6 B) ^ (2 M + 2)`, and let
-`h ≥ 10³⁰ ((2 n + 1)² log β)³`.
-
-Let `c_l`, `c_l'` be the discrete series coefficients `HCParam.dsCoeff`, given by Flensted-Jensen's
-integral over the maximal compact subgroup, divided by the squared norm of the lowest `K`-type. The
-measure `volume` on `U(ε)` is the Haar measure `haarU` made from Lebesgue measure by a Cayley chart,
-with the compact dual normalisation. Then some `y` in `U(ε ⊕ 1)` with `‖y‖² ≤ β` has:
-`β ^ (20 (2 n + 1)²)` times the modulus of the integral over `U(ε)` of
-`c_l g * conj (c_l' (y⁻¹ (g ⊕ 1) y))` is at least the volume of `{g | ‖g - 1‖ ≤ 1}`. -/
-theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : ℝ} {l : HCParam ε}
-    {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {M L h : ℕ} {e : X ⊕ Fin M ≃ n}
-    {e' : X ⊕ Fin (M + 1) ≃ n ⊕ Unit} (hM : Even M)
+/-- Given a stationary position `(v, i₀)` for `-l'` and `-l`, and a unitary matrix `w` in `U(ε ⊕ 1)`
+with columns `(i₀, v)` and `‖w‖ ^ 2 ≤ β`, the volume of `{g : U(ε) | ‖g - 1‖ ≤ 1}` is at most
+`β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2)` times the modulus of the integral over `U(ε)` of
+`l.dsCoeff g * conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹))`. -/
+private lemma IsStationary.volume_ball_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : ℝ}
+    {l : HCParam ε} {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {M L h : ℕ} {e : X ⊕ Fin M ≃ n}
+    {e' : X ⊕ Fin (M + 1) ≃ n ⊕ Unit} {v : Matrix (n ⊕ Unit) (Fin 1) ℂ}
+    {i₀ : Matrix (n ⊕ Unit) n ℂ} (hP : IsStationary (-l') (-l) e' e 0 v i₀)
     (h_steep : IsSteep l B e) (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B)
     (hl : l.HasLargeGap h) (hl' : l'.HasLargeGap h)
     (hL : ∀ a : n, |l a| ≤ L) (hL' : ∀ a : n ⊕ Unit, |l' a| ≤ L) (hβ : 10 ^ 12 ≤ β)
     (hn : card (n ⊕ Unit) + card n + L ≤ β)
-    (h_size : card (n ⊕ Unit) ^ 4 * (6 * B) ^ (2 * M + 2) ≤ β)
-    (hh : 10 ^ 30 * ((card (n ⊕ Unit) + card n) ^ 2 * β.log) ^ 3 ≤ h) :
-    ∃ y : USign (Sum.elim ε (1 : Unit → ℤˣ)),
-      ‖(y : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β ∧
-      volume.real {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ≤
-        β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
-          ‖∫ g : USign ε, l.dsCoeff g *
-            conj (l'.dsCoeff (y⁻¹ * U.inl ε 1 g * y : USign (Sum.elim ε 1)))‖ := by
-  -- Take a stationary position `(v, i₀)` of `U(ε)` in `U(ε ⊕ 1)` for the parameters `-l'`, `-l`,
-  -- put `w = (i₀, v)` and `y = w⁻¹`, and bound the period over its group `w U(ε) w⁻¹` from below.
+    (hh : 10 ^ 30 * ((card (n ⊕ Unit) + card n) ^ 2 * β.log) ^ 3 ≤ h)
+    (w : USign (Sum.elim ε (1 : Unit → ℤˣ)))
+    (hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)))
+    (hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β) :
+    volume.real {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ≤
+      β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
+        ‖∫ g : USign ε, l.dsCoeff g *
+          conj (l'.dsCoeff (w * U.inl ε 1 g * w⁻¹ : USign (Sum.elim ε 1)))‖ := by
   classical
   have h_mem (i : n) : ((-l).lowestKType i : ℝ) ∈ Set.Icc 0 (3 * B) :=
     h_steep.lowestKType_neg_mem hl (by linarith) i
-  obtain ⟨v, i₀, hP, h_norm, h_vec_le, h_isometry_le⟩ :=
-    h_steep.exists_isStationary_conjTranspose_mul_mul_eq_one hM h_steep' hB hl
-  let w : USign (Sum.elim ε (1 : Unit → ℤˣ)) :=
-    U.of IsHermitianInvolution.isUnit (fromCols i₀ (replicateCol Unit (v.col 0)))
-      (hP.gram_fromCols h_norm)
-  have hw : (w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ) = fromCols i₀ (replicateCol Unit (v.col 0)) :=
-    rfl
-  have hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β :=
-    calc _ ≤ card (n ⊕ Unit) ^ 4 * ((6 * B) ^ (M + 1)) ^ 2 :=
-          sq_norm_fromCols_le h_vec_le h_isometry_le
-      _ ≤ β := le_of_eq_of_le (by ring) h_size
   -- The first component of `j g = (w (g ⊕ 1) w⁻¹, g)` maps `U(ε)` onto the group of the position.
   let j : USign ε →* USign (Sum.elim ε (1 : Unit → ℤˣ)) × USign ε :=
     ((MulAut.conj w).toMonoidHom.comp (U.inl ε 1)).prod (MonoidHom.id (USign ε))
@@ -762,8 +740,53 @@ theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : 
         refine (norm_le_norm_add_norm_sub' _ 1).trans ?_
         rw [norm_one]
         exact add_le_add (by linarith) hg⟩
-  refine ⟨w⁻¹, by rwa [U.norm_inv], ENNReal.toReal_le_of_le_ofReal (by positivity) ?_⟩
-  simpa only [h_integrand, inv_inv] using (measure_mono h_ball).trans h_period
+  refine ENNReal.toReal_le_of_le_ofReal (by positivity) ?_
+  simpa only [h_integrand] using (measure_mono h_ball).trans h_period
+
+/-- **Restriction.** Let the parameter `l = 2 λ` of `U(ε)` be steep for `(X, M, B)` with `M` even
+and `B ≥ 1`, and let `l' = 2 λ'` be a parameter of `U(ε ⊕ 1)` with `-l'` steep for `(X, M + 1, B)`.
+With `n = card n`, let `HasLargeGap h` hold for both: the entries of `l` (resp. `l'`) are distinct
+and of the parity of `n - 1` (resp. `n`), and two entries of `λ` (resp. `λ'`) at coordinates of
+opposite sign differ by at least `500 n³ + h` (resp. `500 (n + 1)³ + h`). Let the entries of `l`,
+`l'` be bounded by `L`, let `β ≥ 10¹²` bound `2 n + 1 + L` and `(n + 1)⁴ (6 B) ^ (2 M + 2)`, and let
+`h ≥ 10³⁰ ((2 n + 1)² log β)³`.
+
+Let `c_l`, `c_l'` be the discrete series coefficients `HCParam.dsCoeff`, given by Flensted-Jensen's
+integral over the maximal compact subgroup, divided by the squared norm of the lowest `K`-type. The
+measure `volume` on `U(ε)` is the Haar measure `haarU` made from Lebesgue measure by a Cayley chart,
+with the compact dual normalisation. Then some `y` in `U(ε ⊕ 1)` with `‖y‖² ≤ β` has:
+`β ^ (20 (2 n + 1)²)` times the modulus of the integral over `U(ε)` of
+`c_l g * conj (c_l' (y⁻¹ (g ⊕ 1) y))` is at least the volume of `{g | ‖g - 1‖ ≤ 1}`. -/
+theorem IsSteep.exists_volume_le_mul_norm_integral_dsCoeff [Nonempty n] {B β : ℝ} {l : HCParam ε}
+    {l' : HCParam (Sum.elim ε (1 : Unit → ℤˣ))} {M L h : ℕ} {e : X ⊕ Fin M ≃ n}
+    {e' : X ⊕ Fin (M + 1) ≃ n ⊕ Unit} (hM : Even M)
+    (h_steep : IsSteep l B e) (h_steep' : IsSteep (-l') B e') (hB : 1 ≤ B)
+    (hl : l.HasLargeGap h) (hl' : l'.HasLargeGap h)
+    (hL : ∀ a : n, |l a| ≤ L) (hL' : ∀ a : n ⊕ Unit, |l' a| ≤ L) (hβ : 10 ^ 12 ≤ β)
+    (hn : card (n ⊕ Unit) + card n + L ≤ β)
+    (h_size : card (n ⊕ Unit) ^ 4 * (6 * B) ^ (2 * M + 2) ≤ β)
+    (hh : 10 ^ 30 * ((card (n ⊕ Unit) + card n) ^ 2 * β.log) ^ 3 ≤ h) :
+    ∃ y : USign (Sum.elim ε (1 : Unit → ℤˣ)),
+      ‖(y : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β ∧
+      volume.real {g : USign ε | ‖(g : Matrix n n ℂ) - 1‖ ≤ 1} ≤
+        β ^ (20 * (card (n ⊕ Unit) + card n) ^ 2) *
+          ‖∫ g : USign ε, l.dsCoeff g *
+            conj (l'.dsCoeff (y⁻¹ * U.inl ε 1 g * y : USign (Sum.elim ε 1)))‖ := by
+  -- Take a stationary position `(v, i₀)` of `U(ε)` in `U(ε ⊕ 1)` for the parameters `-l'`, `-l`,
+  -- put `w = (i₀, v)` and `y = w⁻¹`, and bound the period over its group `w U(ε) w⁻¹` from below.
+  obtain ⟨v, i₀, hP, h_norm, h_vec_le, h_isometry_le⟩ :=
+    h_steep.exists_isStationary_conjTranspose_mul_mul_eq_one hM h_steep' hB hl
+  let w : USign (Sum.elim ε (1 : Unit → ℤˣ)) :=
+    U.of IsHermitianInvolution.isUnit (fromCols i₀ (replicateCol Unit (v.col 0)))
+      (hP.gram_fromCols h_norm)
+  have hw_norm : ‖(w : Matrix (n ⊕ Unit) (n ⊕ Unit) ℂ)‖ ^ 2 ≤ β :=
+    calc _ ≤ card (n ⊕ Unit) ^ 4 * ((6 * B) ^ (M + 1)) ^ 2 :=
+          sq_norm_fromCols_le h_vec_le h_isometry_le
+      _ ≤ β := le_of_eq_of_le (by ring) h_size
+  refine ⟨w⁻¹, by rwa [U.norm_inv], ?_⟩
+  simpa only [inv_inv] using
+    hP.volume_ball_le_mul_norm_integral_dsCoeff h_steep h_steep' hB hl hl' hL hL' hβ hn hh w rfl
+      hw_norm
 
 end New.DiscreteSeries
 
