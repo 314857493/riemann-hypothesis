@@ -944,33 +944,21 @@ private lemma New.exists_isMatchingRoots (hσ : σ ≠ 1) {μ : (𝔸f E)ˣ →*
         isRootQuotient_conj (mul_inv_cancel_right (y⁻¹ * e ν) y) hr
     exact hz_match _ hν_C _ _ (charpoly_conj y ν) hr_conj
 
-/-- The bijection of moves in `New.twisted_trace_identity`. Let `m` send a pair `(y, γ)` over `E`
-to the pair `((B (j γ))⁻¹ * y, (A (j γ))⁻¹)` over `E'`. For a pair `(x, δ)` over `E'` with
-`φ (x⁻¹ * e δ * σ x) ≠ 0` there are a pair `z` over `E` and a map `J` on rational points such that,
-for every pair `p` over `E`, `J` takes the moves from `p` to `z` bijectively onto the moves from
-`(x, δ)` to `m p` (onto `∅` if `j p.2` is not good). A move over `E'` from `(x₀, γ)` to `(x₁, γ₁)`
-is a rational `a` with `x₁⁻¹ * a * x₀ ∈ K` and `a⁻¹ * γ₁ * τ a = γ`; `hK_split` says that every
-`s ∈ K` of twisted norm one splits in `K`. -/
-private lemma New.IsMatchingRoots.exists_bijOn_of_ne_zero [IsGalois E E']
+/-- For a pair `(x, δ)` over `E'` with `φ (x⁻¹ * e δ * σ x) ≠ 0`, splitting the cocycle `A ν * δ`
+(where `ν` is the twisted norm of `δ`) first in `K` via `hK_split` and then rationally via the
+Hasse principle produces `k ∈ K`, `g` over `E'`, and a descended pair `(y, γ)` over `E` with
+`ω g = (A ν * δ)⁻¹ * g`, `baseChangeGf y = e g⁻¹ * B ν * x * k`, and `j γ = g⁻¹ * ν * g`. -/
+private lemma New.IsMatchingRoots.exists_descent_of_ne_zero [IsGalois E E']
     (hK_split : ∀ s ∈ K,
       twistedNorm (galoisGf σ) (finrank E E') s = 1 → ∃ t ∈ K, galoisGf σ t = s⁻¹ * t)
     (H : New.IsBaseChangeMaps σ j ω e) (R : New.IsMatchingRoots σ K f φ j ω e Good A B)
-    (τ : U (1 : Matrix n n E') ≃* U (1 : Matrix n n E'))
-    (hτ : ∀ g : U (1 : Matrix n n E'), τ g = ω g)
-    (m : Gf E n × U (1 : Matrix n n E) → Gf E' n × U (1 : Matrix n n E'))
-    (hm : ∀ p : Gf E n × U (1 : Matrix n n E),
-      m p = ((B (j p.snd))⁻¹ * baseChangeGf p.fst, (A (j p.snd))⁻¹))
     {x : Gf E' n} {δ : U (1 : Matrix n n E')} (hφ : φ (x⁻¹ * e δ * galoisGf σ x) ≠ 0) :
-    ∃ (z : Gf E n × U (1 : Matrix n n E)) (J : U (1 : Matrix n n E) → U (1 : Matrix n n E')),
-      ∀ p : Gf E n × U (1 : Matrix n n E),
-        Set.BijOn J
-          {a : U (1 : Matrix n n E) |
-            z.fst⁻¹ * (stdSpace E n).embFin a * p.fst ∈ K.comap baseChangeGf ∧
-              a⁻¹ * z.snd * a = p.snd}
-          {g ∈ {g : U (1 : Matrix n n E') |
-            (m p).fst⁻¹ * e g * x ∈ K ∧ g⁻¹ * (m p).snd * τ g = δ} | Good (j p.snd)} := by
+    let ν : U (1 : Matrix n n E') := twistedNorm ω (finrank E E') δ
+    ∃ (k : Gf E' n) (g : U (1 : Matrix n n E')) (y : Gf E n) (γ : U (1 : Matrix n n E)),
+      k ∈ K ∧ ω g = (A ν * δ)⁻¹ * g ∧ baseChangeGf y = e g⁻¹ * B ν * x * k ∧
+        j γ = g⁻¹ * ν * g := by
   -- The twisted norm `ν` of `δ` is good, and the cocycle `A ν * δ` has twisted norm one.
-  set ν : U (1 : Matrix n n E') := twistedNorm ω (finrank E E') δ with hν_def
+  intro ν
   have hν : SemiconjBy δ (ω ν) ν := H.semiconjBy_twistedNorm δ
   have hν_good : Good ν := R.good_twistedNorm x δ hφ
   have norm_one : twistedNorm ω (finrank E E') (A ν * δ) = 1 := H.e_injective <| by
@@ -1002,6 +990,36 @@ private lemma New.IsMatchingRoots.exists_bijOn_of_ne_zero [IsGalois E E']
     rw [map_mul, map_mul, map_inv, hg, eq_inv_mul_of_mul_eq hν]
     calc _ = g⁻¹ * A ν * (ν * (A ν)⁻¹) * g := by group
       _ = g⁻¹ * ν * g := by rw [← (R.commute_inv hν_good).eq]; group
+  exact ⟨k, g, y, γ, hk, hg, hy, hγ⟩
+
+/-- The bijection of moves in `New.twisted_trace_identity`. Let `m` send a pair `(y, γ)` over `E`
+to the pair `((B (j γ))⁻¹ * y, (A (j γ))⁻¹)` over `E'`. For a pair `(x, δ)` over `E'` with
+`φ (x⁻¹ * e δ * σ x) ≠ 0` there are a pair `z` over `E` and a map `J` on rational points such that,
+for every pair `p` over `E`, `J` takes the moves from `p` to `z` bijectively onto the moves from
+`(x, δ)` to `m p` (onto `∅` if `j p.2` is not good). A move over `E'` from `(x₀, γ)` to `(x₁, γ₁)`
+is a rational `a` with `x₁⁻¹ * a * x₀ ∈ K` and `a⁻¹ * γ₁ * τ a = γ`; `hK_split` says that every
+`s ∈ K` of twisted norm one splits in `K`. -/
+private lemma New.IsMatchingRoots.exists_bijOn_of_ne_zero [IsGalois E E']
+    (hK_split : ∀ s ∈ K,
+      twistedNorm (galoisGf σ) (finrank E E') s = 1 → ∃ t ∈ K, galoisGf σ t = s⁻¹ * t)
+    (H : New.IsBaseChangeMaps σ j ω e) (R : New.IsMatchingRoots σ K f φ j ω e Good A B)
+    (τ : U (1 : Matrix n n E') ≃* U (1 : Matrix n n E'))
+    (hτ : ∀ g : U (1 : Matrix n n E'), τ g = ω g)
+    (m : Gf E n × U (1 : Matrix n n E) → Gf E' n × U (1 : Matrix n n E'))
+    (hm : ∀ p : Gf E n × U (1 : Matrix n n E),
+      m p = ((B (j p.snd))⁻¹ * baseChangeGf p.fst, (A (j p.snd))⁻¹))
+    {x : Gf E' n} {δ : U (1 : Matrix n n E')} (hφ : φ (x⁻¹ * e δ * galoisGf σ x) ≠ 0) :
+    ∃ (z : Gf E n × U (1 : Matrix n n E)) (J : U (1 : Matrix n n E) → U (1 : Matrix n n E')),
+      ∀ p : Gf E n × U (1 : Matrix n n E),
+        Set.BijOn J
+          {a : U (1 : Matrix n n E) |
+            z.fst⁻¹ * (stdSpace E n).embFin a * p.fst ∈ K.comap baseChangeGf ∧
+              a⁻¹ * z.snd * a = p.snd}
+          {g ∈ {g : U (1 : Matrix n n E') |
+            (m p).fst⁻¹ * e g * x ∈ K ∧ g⁻¹ * (m p).snd * τ g = δ} | Good (j p.snd)} := by
+  obtain ⟨k, g, y, γ, hk, hg, hy, hγ⟩ := R.exists_descent_of_ne_zero hK_split H hφ
+  set ν : U (1 : Matrix n n E') := twistedNorm ω (finrank E E') δ with hν_def
+  have hν_good : Good ν := R.good_twistedNorm x δ hφ
   -- `a ↦ (g * j a)⁻¹` matches the moves from `p` to `(y, γ)` with those from `(x, δ)` to `m p`.
   refine ⟨(y, γ), fun a ↦ (g * j a)⁻¹, fun p ↦
     ⟨fun a ⟨ha_mem, ha_conj⟩ ↦ ?_, ?_, fun a ⟨⟨ha_mem, ha_conj⟩, hp_good⟩ ↦ ?_⟩⟩
