@@ -114,6 +114,48 @@ lemma exists_triangleGLCard_eq_mul_levelIndex (D : Data P) (j : ℕ) :
         prod_eq_zero_iff, IsDedekindDomain.HeightOneSpectrum.ne_bot]
   rw [h_index, h_ratio, div_pow, div_mul_comm, ← h_share, div_mul_cancel₀ _ (by simp)]
 
+/-- The embedding `x ↦ diag(x, (1, flipScalar ^ j))` of `G(Y^j_j)` into `G(Ỹ^j_j)`, reindexed by
+`D.gridDiagEquiv j`. -/
+private noncomputable abbrev diagonalPeriodEmb {D : Data P} (ϑ : D.MFoldTwist) {j : ℕ}
+    (hj : j ≤ D.m) (x : New.G D.E (D.gridSigns false 0 j j)) :
+    New.G D.E (D.gridSigns true 0 j j) :=
+  .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)
+    (.sum (x, 1, (gridModulus ϑ).flipScalar ^ j))
+
+/-- The integrand `x ↦ y x * φ (diagonalPeriodEmb ϑ hj x * (g, 1))` of `diagonalPeriodForm`. -/
+private noncomputable abbrev diagonalPeriodIntegrand {D : Data P} (ϑ : D.MFoldTwist) {j : ℕ}
+    (hj : j ≤ D.m) (g : GInf D.E (D.gridSigns true 0 j j))
+    (y : D.GridForm false j j) (φ : D.GridForm true j j)
+    (x : New.G D.E (D.gridSigns false 0 j j)) : ℂ :=
+  y.val x * φ.val (diagonalPeriodEmb ϑ hj x * (g, 1))
+
+/-- The integrand `diagonalPeriodIntegrand ϑ hj g y φ` of `diagonalPeriodForm` is left-invariant
+under the rational points `(D.gridSpace 0 false j j).Γ`. -/
+private lemma fixesLeft_diagonalPeriodIntegrand (D : Data P) (ϑ : D.MFoldTwist) {j : ℕ}
+    (hj : j ≤ D.m) (g : GInf D.E (D.gridSigns true 0 j j))
+    (y : D.GridForm false j j) (φ : D.GridForm true j j) :
+    (D.gridSpace 0 false j j).Γ.FixesLeft (diagonalPeriodIntegrand ϑ hj g y φ) := by
+  intro γ hγ x
+  let γ' : New.G D.E (D.gridSigns true 0 j j) :=
+    .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj) (.sum (γ, 1))
+  -- Membership in `Γ` is rationality; the block sum with `1` keeps it.
+  have hγ' : γ' ∈ (D.gridSpace 0 true j j).Γ := by
+    simp only [γ', gridSpace_diag hj, mem_Gamma_iff_range, Space.reindex, Space.sum, ← map_inv,
+      reindex_equiv (D.gridDiagEquiv j)] at hγ ⊢
+    simpa [-coe_units_inv, -RingHom.mem_range, fromBlocks_multiply] using hγ
+  have h_mul : diagonalPeriodEmb ϑ hj (γ * x) = γ' * diagonalPeriodEmb ϑ hj x := by
+    have h_pair : (γ * x, ((1, (gridModulus ϑ).flipScalar ^ j) :
+          G D.E (fun _ : Unit ↦ (-1) ^ j))) =
+        (γ, 1) * (x, (1, (gridModulus ϑ).flipScalar ^ j)) :=
+      Prod.ext rfl (one_mul _).symm
+    exact (congrArg (G.reindex (D.gridDiagEquiv j)
+        (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj))
+      ((congrArg G.sum h_pair).trans (G.sum.map_mul _ _))).trans
+      ((G.reindex (D.gridDiagEquiv j)
+        (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)).map_mul _ _)
+  simp only [diagonalPeriodIntegrand, h_mul, mul_assoc, y.property.rat_mul _ hγ,
+    φ.property.rat_mul _ hγ']
+
 /-- The period of a conjugate form `y` on `Y^j_j` (grid `false`) and a form `φ` on `Ỹ^j_j` (grid
 `true`) at the real point `g` does not change when `y` is translated by a finite adelic point `u` of
 the unitary group and `φ` by the block matrix `diag(u, 1)`. -/
@@ -127,46 +169,27 @@ lemma diagonalPeriodForm_formRep (D : Data P) (ϑ : D.MFoldTwist) {j : ℕ} {hj 
       diagonalPeriodForm ϑ hj g y φ := by
   -- Both periods are integrals of `F`, the left one translated by `u`; `F` is invariant under the
   -- rational points, so its integral does not change.
-  let ι (x : New.G D.E (D.gridSigns false 0 j j)) : New.G D.E (D.gridSigns true 0 j j) :=
-    .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)
-      (.sum (x, 1, (gridModulus ϑ).flipScalar ^ j))
-  let F (x : New.G D.E (D.gridSigns false 0 j j)) : ℂ := y.val x * φ.val (ι x * (g, 1))
-  have h_rat : (gridSpace 0 false j j).Γ.FixesLeft F := fun γ hγ x ↦ by
-    let γ' : New.G D.E (D.gridSigns true 0 j j) :=
-      .reindex (D.gridDiagEquiv j) (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj) (.sum (γ, 1))
-    -- Membership in `Γ` is rationality; the block sum with `1` keeps it.
-    have hγ' : γ' ∈ (gridSpace 0 true j j).Γ := by
-      simp only [γ', gridSpace_diag hj, mem_Gamma_iff_range, Space.reindex, Space.sum, ← map_inv,
-        reindex_equiv (D.gridDiagEquiv j)] at hγ ⊢
-      simpa [-coe_units_inv, -RingHom.mem_range, fromBlocks_multiply] using hγ
-    have h_mul : ι (γ * x) = γ' * ι x := by
-      have h_pair : (γ * x, ((1, (gridModulus ϑ).flipScalar ^ j) :
-            G D.E (fun _ : Unit ↦ (-1) ^ j))) =
-          (γ, 1) * (x, (1, (gridModulus ϑ).flipScalar ^ j)) :=
-        Prod.ext rfl (one_mul _).symm
-      exact (congrArg (G.reindex (D.gridDiagEquiv j)
-          (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj))
-        ((congrArg G.sum h_pair).trans (G.sum.map_mul _ _))).trans
-        ((G.reindex (D.gridDiagEquiv j)
-          (D.sumElim_gridSigns_comp_gridDiagEquiv_symm hj)).map_mul _ _)
-    simp only [F, h_mul, mul_assoc, y.property.rat_mul _ hγ, φ.property.rat_mul _ hγ']
+  let F : New.G D.E (D.gridSigns false 0 j j) → ℂ := diagonalPeriodIntegrand ϑ hj g y φ
+  have h_rat : (gridSpace 0 false j j).Γ.FixesLeft F :=
+    fixesLeft_diagonalPeriodIntegrand D ϑ hj g y φ
   have h_cont : Continuous F :=
     y.property.continuous.mul (φ.property.continuous.comp
       (((G.continuous_reindex _ _).comp
         (G.isClosedEmbedding_sum.continuous.comp
           (continuous_id.prodMk continuous_const))).mul_const _))
   have h_int (y : D.GridForm false j j) (φ : D.GridForm true j j) : diagonalPeriodForm ϑ hj g y φ =
-      ∫ x, y.val x * φ.val (ι x * (g, 1)) ∂(D.gridSpace 0 false j j).quotMeasure := by
-    simp [periodPairing, ι]
-  have h_mul (x) : ι (x * (1, u)) = ι x * (1, U.block (D.gridDiagEquiv j) (u, 1)) := by
+      ∫ x, diagonalPeriodIntegrand ϑ hj g y φ x ∂(D.gridSpace 0 false j j).quotMeasure := by
+    simp [periodPairing, diagonalPeriodIntegrand, diagonalPeriodEmb]
+  have h_mul (x) : diagonalPeriodEmb ϑ hj (x * (1, u)) =
+      diagonalPeriodEmb ϑ hj x * (1, U.block (D.gridDiagEquiv j) (u, 1)) := by
     refine Prod.ext ?_ ?_
-    · simp [ι, Prod.mul_def]
+    · simp [diagonalPeriodEmb, Prod.mul_def]
       rfl
     · refine .trans ?_ ((U.block _).map_mul (x.2, (gridModulus ϑ).flipScalar Unit ^ j) (u, 1))
       simp
       rfl
   rw [h_int, h_int, ← (integral_comp_mul_right u h_rat h_cont).1]
-  simp only [F, h_mul] -- before `Prod.mul_def` takes the product in `h_mul` apart
+  simp only [F, diagonalPeriodIntegrand, h_mul]
   simp [Prod.mul_def]
 
 /-- Let `𝔟` be `D.gridLevelGen = D.piM ^ D.natB`. A form `φ` in `D.gridLevelForms 0`, that is of
