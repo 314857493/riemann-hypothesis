@@ -113,21 +113,17 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
         have hmem := (mem_finsuppAntidiag'.mp (β s).property).1
         simpa [exponentOf, Finsupp.sum_fintype] using hmem⟩
       invFun := fun γ ↦ fun s ↦
-        ⟨Finsupp.ofSupportFinite (fun b : Fin k ↦ γ.val (b, s)) <| by
-            refine (γ.val.support.finite_toSet.image Prod.fst).subset ?_
-            intro b hb
-            rw [Function.mem_support] at hb
-            exact ⟨(b, s), by simpa using hb⟩,
+        ⟨Finsupp.equivFunOnFinite.symm (fun b : Fin k ↦ γ.val (b, s)),
           by
             rw [mem_finsuppAntidiag']
             refine ⟨?_, by simp⟩
-            simpa [Finsupp.sum_fintype, Finsupp.ofSupportFinite_coe] using γ.property s⟩
+            simpa [Finsupp.sum_fintype] using γ.property s⟩
       left_inv := fun β ↦ by
         ext s b
-        simp [exponentOf, Finsupp.ofSupportFinite_coe]
+        simp [exponentOf]
       right_inv := fun γ ↦ by
         ext x
-        simp [exponentOf, Finsupp.ofSupportFinite_coe] }
+        simp [exponentOf] }
   have hcoe (β : Exponents N k n) : (e β).val = exponentOf β := rfl
   -- The coefficient of the form at `β` is the coefficient of its polynomial at `x ^ β`.
   have hcoeff (H : Exponents N k n → K) (β : Exponents N k n) :
@@ -148,13 +144,8 @@ theorem exists_le_weight_of_mem_deepForms [CharP K T.p] {n r τ : ℕ}
     · rw [TauCeti.FrobeniusCycle.coeff_formToMvPolynomial_eq_zero (H ∘ e.symm) hα]
       simp only [polyOfCoeffs, LinearMap.coe_sum, LinearMap.coe_comp, Finset.sum_apply, coeff_sum]
       refine Finset.sum_eq_zero fun β _ ↦ ?_
-      by_cases hαβ : exponentOf β = α
-      · exfalso
-        apply hα
-        intro s
-        rw [← hαβ]
-        simpa [exponentOf, Finsupp.sum_fintype] using (mem_finsuppAntidiag'.mp (β s).property).1
-      · simp [coeff_monomial, hαβ]
+      have hne : exponentOf β ≠ α := fun h ↦ hα (h ▸ (e β).property)
+      simp [coeff_monomial, hne]
   -- The two descriptions of the letter matrices agree, so the polynomial actions agree.
   have hLetter (s : ZMod N) (g : GL (Fin k) W) :
       cycle.letterMatrix s g = T.letterMatrix s g := by
