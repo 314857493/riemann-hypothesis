@@ -295,6 +295,9 @@ D.chiM) ^ j` of U(1)(𝔸), with `υ = WeilData.upsilonU1`, form a geometric pro
 noncomputable def quotientRatio (i j : ℕ) (ϑ : D.MFoldTwist) : ℝ :=
   D.lRatioProd (D.untwistedLiftChar j / D.untwistedLiftChar i) D.t (ϑ.pow (j - i))
 
+/-- Rewrites `D.quotientRatio i (i + n)` as the `lRatioProd` of `D.quotientPair n`,
+used in `isRamifiedRatio_quotientRatio` to prove `D.quotientRatio i j` is a ramified
+ratio. -/
 lemma quotientRatio_add_eq_lRatioProd (n : D.LiftIndex) (i : ℕ) (ϑ : D.MFoldTwist) :
     D.quotientRatio i (i + n) ϑ =
       D.lRatioProd (D.quotientPair n).character (D.quotientPair n).z (ϑ.pow n) := by
