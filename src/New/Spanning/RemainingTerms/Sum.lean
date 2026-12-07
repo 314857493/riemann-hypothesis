@@ -249,7 +249,7 @@ lemma cube_add_one_le_tailScale {E : Type} [Field E] [CMType E] {𝔰 : Shape} (
 /-- Weight assigned to a near pair `q` at corank `l` when bounding the sum of products of term
 sizes against budget `B`: `(B / (τ ^ (l + 2) * pairCountScale)) * pairDiscriminant(q) ^ (-k)`. -/
 private noncomputable abbrev corankPairWeight {E : Type} [Field E] [CMType E] {𝔰 : Shape}
-    (S : Filling E 𝔰) [HasEnoughRootsOfUnity E 5040] (B : ℝ) (l : ℕ) (c c' : S.Classes)
+    (S : Filling E 𝔰) (B : ℝ) (l : ℕ) (c c' : S.Classes)
     (q : S.G E × S.G E) : ℝ≥0∞ :=
   .ofReal (B / (S.tailScale ^ (l + 2) * S.pairCountScale)) *
     .ofReal (S.pairDiscriminant c c' q.1 q.2 ^ 𝔰.k)⁻¹
