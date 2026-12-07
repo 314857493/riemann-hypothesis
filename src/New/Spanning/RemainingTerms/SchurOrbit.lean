@@ -402,8 +402,8 @@ translate of `p₀` by `l` if `l` has columns in `Λ ∩ X₀` and, modulo `A`, 
 at most `bound` over every subset `B` of the orbit of `γ` that consists of translates of one of its
 points, then the sum over the orbit is at most `isotropicRowsIndex ^ k * bound`, as the orbit falls
 into at most `isotropicRowsIndex ^ k` such sets. -/
-lemma tsum_orbit_le_of_isLatticeTranslate [HasPrimitiveRoot5040 E] (h_over : γ ∈ S.termsOver c s c')
-    (h_rank : S.HasCellRank j γ) (w : S.G E → ℝ≥0∞) (bound : ℝ≥0∞)
+lemma tsum_orbit_le_of_isLatticeTranslate [HasEnoughRootsOfUnity E 5040]
+    (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (w : S.G E → ℝ≥0∞) (bound : ℝ≥0∞)
     (h_coset : ∀ B : Set (S.G E), B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c') →
       ∀ p₀ ∈ B, ∀ l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E,
         (∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p)) → ∑' p : B, w p ≤ bound) :
@@ -469,7 +469,7 @@ by packing, for `γ` over the block `(c, s, c')` and any exponent `i`, the sum o
 places of the powers `-(k + i)` of the ratios of the volumes (`volumeRatio`). -/
 lemma tsum_schurWeight_fibre_le {B : Set (S.G E)}
     (hB : B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) {p₀ : S.G E}
-    [S.IsAdmissible] [HasPrimitiveRoot5040 E] {l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E}
+    [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] {l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E}
     (hl : ∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p))
     {y : NumberField.InfinitePlace E → 𝔰.G₁} (h_over : γ ∈ S.termsOver c s c')
     (q : Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E) {i : ℕ} {C : ℝ≥0∞}
@@ -567,7 +567,7 @@ boxed. There is a measurable `φ` whose integral is at most the product of the e
 `kernelBound j γ v`, which bound the integrals of its local factors, such that for every `x` the sum
 over `B` of the weights `schurWeight` at `u * eichlerShift j x * y` is at most `S.tailScale` times
 the sum of `φ` over the translate by `x` of the lattice `(Λ ∩ X₀) ^ i` (`columnLattice`). -/
-lemma exists_tsum_schurWeight_le [S.IsAdmissible] [HasPrimitiveRoot5040 E] {B : Set (S.G E)}
+lemma exists_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] {B : Set (S.G E)}
     (hB : B ⊆ doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c')) {p₀ : S.G E}
     (hp₀ : p₀ ∈ B) {l : S.G E → Matrix 𝔰.κ (Fin (min 𝔰.ϱ j)) E}
     (hl : ∀ p ∈ B, IsLatticeTranslate c γ p₀ p (l p)) {u y : NumberField.InfinitePlace E → 𝔰.G₁}
@@ -792,7 +792,7 @@ private noncomputable def schurOrbitBound (c c' : S.Classes) (j : Fin (𝔰.ϱ +
 /-- Averaging the orbit sum of `schurWeight` over Eichler shifts with parameter in a fundamental
 domain `D` of the column lattice (with `volume D ≥ 1`) is at most
 `volume D * schurOrbitBound c c' j γ`. -/
-private lemma lintegral_tsum_schurWeight_le [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+private lemma lintegral_tsum_schurWeight_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ)
     {D : Set (NumberField.InfinitePlace E → Fin (min 𝔰.ϱ j) → 𝔰.κ → ℂ)}
     (hD : MeasureTheory.IsAddFundamentalDomain (S.columnLattice (Fin (min 𝔰.ϱ j)) c) D)
@@ -829,7 +829,7 @@ infinite places. Let `Λ` be the lattice of `c` and `A` the span of the isotropi
 `isotropicRowsIndex` is the index, in the lattice of the rows of products of `Λ ∩ A` with the frame
 of `translateByClassReps c c' γ = h_c⁻¹ γ h_c'`, of the part that comes from the `e_a` with
 `a < j`. -/
-lemma tsum_schurIntegral_le [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+lemma tsum_schurIntegral_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (hj : j ≠ 0) :
     ∑' δ : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
         S.schurIntegral c c' δ (min 𝔰.ϱ j) ≤
@@ -887,7 +887,7 @@ Here `i = min ϱ j`, `V` is `unipotentCovolume`, the common covolume of the
 unipotent groups of the classes, `d` is the number of Bessel coordinates, `τ = tailScale`, `f` is
 the number of infinite places, and the gauge `minorGauge` is `N ^ f * minorNorm` divided by the two
 indices `isotropicRowsIndex` of the term. -/
-theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+theorem sq_tsum_amplitudeMajorant_doubleCoset_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (hj : j ≠ 0) :
     (∑' δ : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),
       S.amplitudeMajorant .cut c c' δ) ^ 2 ≤
@@ -966,7 +966,7 @@ add up to at most `unipotentCovolume` times `orbitBound`, which is
 `α² √(D_j / (n_p (M ^ (2 i f) x) ^ k))` at the gauge `x = maxGauge`. Here `i = min ϱ j`,
 `k = dim X₀`, `D_j` is the second moment `cellRankSecondMoment j`, `n_p = pairCountScale` and
 `α = tailScale`. -/
-lemma tsum_amplitudeMajorant_orbit_le [S.IsAdmissible] [HasPrimitiveRoot5040 E]
+lemma tsum_amplitudeMajorant_orbit_le [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040]
     (h_over : γ ∈ S.termsOver c s c') (h_rank : S.HasCellRank j γ) (hj : j ≠ 0)
     (h_disc_le : S.termDiscNorm γ ≤ S.N ^ numInfPlaces E * S.minorNorm j γ) :
     ∑' δ : doubleCoset γ (S.classUnipotent₀ c) (S.classUnipotent₀ c'),

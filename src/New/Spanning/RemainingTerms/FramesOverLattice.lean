@@ -223,7 +223,7 @@ order `j`, the same shared vectors and the same part in the anisotropic space `X
 the frames of `h_c⁻¹ γ h_c'` and `h_c⁻¹ γ' h_c''` are congruent modulo `d = S.frameModulus j Z`,
 then some `u ∈ S.classUnipotent₀ c`, a move for `c`, carries the frame of `γ` to the frame of
 `γ'`. -/
-private lemma exists_frameImage_mul_eq_of_sub_mem [HasPrimitiveRoot5040 E] {γ γ' : S.G E}
+private lemma exists_frameImage_mul_eq_of_sub_mem [HasEnoughRootsOfUnity E 5040] {γ γ' : S.G E}
     {c' c'' : S.Classes}
     (hγ : S.frameProducts γ = Z) (hγ' : S.frameProducts γ' = Z)
     (hZ_int : ∀ a b : Fin (𝔰.ϱ + 1), IsIntegral ℤ (Z a b)) (h_minor : leadingMinor Z j ≠ 0)
@@ -262,7 +262,8 @@ which lie in the spans of both frames) and that their frames have one part in th
 `X₀` after the moves `u`, unipotent elements of level `M` that fix the standard frame. Let
 `d = M det (Y Yᴴ)`. Then there are at most `[d] ^ (n ϱ)` terms, where `[d]` is the generalised
 index and `n = ϱ + 1`. -/
-lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasPrimitiveRoot5040 E] (hB : S.IsFrameSet c B)
+lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasEnoughRootsOfUnity E 5040]
+    (hB : S.IsFrameSet c B)
     (h_cellRank : ∀ p ∈ B, S.HasCellRank j p.2) (hZ : ∀ p ∈ B, S.frameProducts p.2 = Z)
     (h_shared : ∀ p ∈ B, ∀ q ∈ B, S.sharedVectors j p.2 = S.sharedVectors j q.2)
     {u : S.Classes × S.G E → S.G E} (hu : ∀ p ∈ B, u p ∈ S.classUnipotent₀ c)
@@ -311,7 +312,7 @@ lemma IsFrameSet.encard_le_of_sharedVectors_eq [HasPrimitiveRoot5040 E] (hB : S.
     _ = ENNReal.ofReal ((genIndex d.val ^ 𝔰.n) ^ 𝔰.ϱ) := by
         rw [submoduleIndex_smul_intVectors hd_int, Fintype.card_fin, Fintype.card_fin, mul_one]
 
-variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+variable [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
 
 /-- **The part in the isotropic space.** Let `E` be a CM field with a primitive 5040-th root of
 unity and `S` admissible filling data over `E`. Let `B` be a frame set for the class `c`: near terms
@@ -340,7 +341,7 @@ lemma IsFrameSet.encard_le_of_framePartX₀_eq (hB : S.IsFrameSet c B)
     (fun p hp ↦ hZ p (hD hp)) h_shared (fun p hp ↦ hu p (hD hp))
     (fun p hp q hq ↦ h_part p (hD hp) q (hD hq)) hd
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- If every entry of a matrix `Z` is integral over `ℤ`, then `S.M * leadingMinor Z j` lies in the
 ring `Ô E` of integral finite adeles. -/
 private lemma mul_leadingMinor_mem_intAdeles {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) E}
@@ -350,7 +351,7 @@ private lemma mul_leadingMinor_mem_intAdeles {Z : Matrix (Fin (𝔰.ϱ + 1)) (Fi
   exact mul_mem (natCast_mem ((Ô E).comap (algebraMap E (𝔸f E))) S.M)
     (isIntMatrix_paddedLeading hZ_int).det_mem
 
-omit [HasPrimitiveRoot5040 E] [S.IsAdmissible] in
+omit [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible] in
 /-- If two terms `g₁`, `g₂` in `termsOver` have the same `frameProducts` and their `X₀`-parts have
 the same inner products with `y`, then each column of `framePartX₀ g₁ - framePartX₀ g₂` lies in
 `S.complementLattice c y`. -/
@@ -593,8 +594,8 @@ on, the flags of the standard frame and of `γ`'s frame share vectors, and the l
 `j` of their matrix of products is nonzero. Third, `γ` has label `t`, the position of its reduction
 in its coset of `S.reducedImage besselS`, the image in `S.ResidueGL` of the integral points of the
 Bessel group. -/
-theorem encard_setOf_isNearTermAt_and_le_termLattice_le [HasPrimitiveRoot5040 E] [S.IsAdmissible]
-    {c : S.Classes} {r l : ℕ}
+theorem encard_setOf_isNearTermAt_and_le_termLattice_le [HasEnoughRootsOfUnity E 5040]
+    [S.IsAdmissible] {c : S.Classes} {r l : ℕ}
     (t : S.reducedImage besselS)
     (h_rank : r + l = 𝔰.k) {L : Submodule (Ô E) (𝔰.κ → 𝔸f E)} (hL : IsLatticeOfRank r L)
     (h_le_classLattice : L ≤ S.classLatticeX₀ c)

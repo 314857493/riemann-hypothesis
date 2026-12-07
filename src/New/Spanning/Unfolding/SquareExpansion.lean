@@ -449,7 +449,7 @@ lemma besselKernel_mul_mul_inv {side : FullOrCut} {σ τ : S.G E}
 
 section Admissible
 
-variable [HasPrimitiveRoot5040 E] [S.IsAdmissible]
+variable [HasEnoughRootsOfUnity E 5040] [S.IsAdmissible]
 
 open scoped Classical in
 /-- Let `E` contain a primitive `5040`-th root of unity and let the filling `S` be admissible
@@ -686,7 +686,8 @@ and of the terms in the Bessel subgroup, divided by `unipotentCovolume`, `R̄₀
 the Bessel subgroup, `p_i = levelPrime i`, `b` is the parameter `S.b` of the filling and
 `𝒟_id = identitySecondMoment = #R̄₀ D_X`, with `D_X = sourceDim` the number of pairs of a class and
 a coordinate. -/
-theorem secondMoment_compl_besselS_le [HasPrimitiveRoot5040 E] [hS : S.IsAdmissible] (i : Fin 2) :
+theorem secondMoment_compl_besselS_le [HasEnoughRootsOfUnity E 5040] [hS : S.IsAdmissible]
+    (i : Fin 2) :
     secondMoment (S.amplitudeSum .full (S.ratMiddle E).besselSᶜ)
       {s : S.ResidueGL | ∃ t ∈ S.reducedImage besselS, s i = t i} ≤ (S.b ^ 12)⁻¹ *
         S.identitySecondMoment := by

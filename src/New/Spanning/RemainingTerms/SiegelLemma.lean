@@ -46,10 +46,10 @@ Notions from other files:
 
 Known result: Siegel's lemma over number fields (Bombieri–Vaaler). It is stated for lattices in the
 genus of the standard hermitian lattice over a stably unramified CM field
-(`New.HasPrimitiveRoot5040`: `E` contains a primitive `5040`-th root of unity). A subspace is cut
-out by lattice vectors; a power of the product of their norms is bounded by an explicit constant,
-depending on the degree, the codimension and the root discriminant, times its discriminant. Source:
-E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
+(`HasEnoughRootsOfUnity E 5040`: `E` contains a primitive `5040`-th root of unity). A subspace is
+cut out by lattice vectors; a power of the product of their norms is bounded by an explicit
+constant, depending on the degree, the codimension and the root discriminant, times its
+discriminant. Source: E. Bombieri, J. Vaaler, On Siegel's lemma, Invent. Math. 73 (1983).
 -/
 
 @[expose] public section
@@ -215,7 +215,7 @@ lemma det_gram_ne_zero {x : Matrix κ (Fin r) E} (hx : HasLeftInv x) : (xᴴ * x
 
 section
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field with a primitive 5040th root of unity. The generalised index of the Gram
 determinant of the adelic basis `finAdeleMatrix x * a.val` is positive when the columns of `x` are
@@ -282,7 +282,7 @@ lemma exists_integral_sublatticeBasis_factor (hLH : L * H = 1) {V : Submodule E 
   rw [hA, ← Matrix.mul_assoc] at h_int
   simpa only [← Matrix.mul_assoc, hl, Matrix.one_mul] using hl_int.mul h_int
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `E` be a CM field containing a primitive `5040`-th root of unity, and let the finite adelic
 matrix `H` have a left inverse `L`. Let `m = sublatticeBasis hLH V` be the chosen `Ô`-basis of the
@@ -415,7 +415,7 @@ lemma ker_conjTranspose_mul_transpose {t s : ℕ} {x : Matrix κ (Fin t) E} {y :
 
 /-- In a finite adelic unitary translate of the standard lattice, complementary orthogonal
 subspaces cut out saturated lattices of equal discriminant. -/
-lemma sublatticeDiscriminant_eq_of_orthogonal [HasPrimitiveRoot5040 E] (u : Gf E κ)
+lemma sublatticeDiscriminant_eq_of_orthogonal [HasEnoughRootsOfUnity E 5040] (u : Gf E κ)
     {V W : Submodule E (κ → E)} (hdim : finrank E V + finrank E W = card κ)
     (hVW : ∀ v ∈ V, ∀ w ∈ W, star v ⬝ᵥ w = 0) :
     sublatticeDiscriminant u.val.val_inv V = sublatticeDiscriminant u.val.val_inv W := by
@@ -569,7 +569,7 @@ lemma exists_det_ne_zero_prod_frameLength_le {s : ℕ} (r : InfinitePlace E → 
 
 end Steps
 
-variable {E : Type} [Field E] [CMType E] [HasPrimitiveRoot5040 E] {κ : Type} [Fintype κ]
+variable {E : Type} [Field E] [CMType E] [HasEnoughRootsOfUnity E 5040] {κ : Type} [Fintype κ]
   [DecidableEq κ]
 
 /-- A form of Siegel's lemma (compare Bombieri–Vaaler). A subspace `T` of `E^κ` of codimension `s`
@@ -679,7 +679,7 @@ lemma exists_inv_sublatticeDiscriminant_pow_le_prod (u : Gf E κ) {T : Submodule
         (by rwa [div_mul_eq_mul_div, one_le_div (by positivity)])
     _ = _ := by simp [P, field, prod_pow, prod_mul_distrib]
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- The nonzero vectors of the moved lattice have norms and mutual distances at least one.
 For `f` infinite places, `k = #κ` and `n = f (k + 1)`, the exponent `2 n` exceeds the real dimension
 `2 f k` by at least two. Their inverse norm powers are summable with sum at most `5 ^ (2 n)`. -/

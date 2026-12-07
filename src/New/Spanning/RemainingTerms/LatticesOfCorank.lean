@@ -239,7 +239,7 @@ chosen representative of the class `c` be `η u y` with `η` rational and `y` in
 `(disc L) ^ (-k)`, `k = #κ`, over the lattices `L` of rank `r` and discriminant at most
 `S.discriminantBound` in `Λ ∩ X₀` is at most the same sum over those in `u Ô ^ κ` on which the form
 "row `𝔰.k₀` of `y⁻¹ u⁻¹`" vanishes modulo `S.piN`. -/
-lemma tsum_discriminant_inv_le_of_out_eq [HasPrimitiveRoot5040 E] {c : S.Classes}
+lemma tsum_discriminant_inv_le_of_out_eq [HasEnoughRootsOfUnity E 5040] {c : S.Classes}
     {η : U (stdSpace E 𝔰.κ).J} {u : Gf E 𝔰.κ} {y : stdLevel E 𝔰.κ}
     (hc : c.out = (stdSpace E 𝔰.κ).embFin η * u * y) (r : ℕ) :
     ∑' L : S.BoundedDiscSublattice r (S.classLatticeX₀ c),
@@ -299,7 +299,7 @@ lemma exists_mk_out_eq_embFin_mul [S.IsAdmissible] (u : Gf E 𝔰.κ) (φ : S.La
 
 /-- The generalised index of `S.piN` is `N ^ f`, where `N = π π̄` and `f` is the number of
 infinite places of `E`. -/
-lemma genIndex_piN_eq_pow [HasPrimitiveRoot5040 E] (S : Filling E 𝔰) :
+lemma genIndex_piN_eq_pow [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) :
     genIndex S.piN.val = S.N ^ numInfPlaces E := by
   have h_sq : genIndex S.piN.val ^ 2 = (S.N ^ numInfPlaces E) ^ 2 := by
     rw [← genIndex_natCast, ← S.piN_mul_star, map_mul, genIndex_star, sq]
@@ -340,7 +340,7 @@ lemma sub_mem_smul_intVectors_of_values {π : Type} [Fintype π] [DecidableEq π
 
 section
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-- **Few forms vanish on a sublattice.** Let the CM field `E` contain a primitive 5040th root of
 unity. Let `m` be a basis of a primitive sublattice of rank `r` and corank `l` in `Ô ^ π`, and let
@@ -538,7 +538,7 @@ subspace `V`. Moreover, the sum of `(disc L) ^ (-k)` over the `φ` whose form va
 natural number `μ`. Here `subspaceDiscWeight u l V` is `d ^ (-k-1)` if `V` has codimension `l`, with
 `d` the discriminant of that lattice of `V`, and `0` otherwise. `N` is the prime of `S`, `H` is
 `discriminantBound` and `f` is the number of infinite places. -/
-lemma exists_sum_discWeightIfRowVanishes_le [HasPrimitiveRoot5040 E]
+lemma exists_sum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
     [Fintype S.LatticeStabilizerCoset] (u : Gf E 𝔰.κ)
     {y : S.LatticeStabilizerCoset → stdLevel E 𝔰.κ}
     (hy : ∀ φ : S.LatticeStabilizerCoset, (y φ : S.LatticeStabilizerCoset) = φ)
@@ -620,7 +620,7 @@ over the pairs of a coset `φ` and a lattice `L` of rank `r` in `u Ô ^ κ` with
 (200 f k rd) ^ (f (k + 1) l) 2 ^ k`. Here `N` is the prime of `S`, `H` is `discriminantBound`, `ϱ`
 is the number of hyperbolic planes of `𝔰`, `f` is the number of infinite places and `rd` is the root
 discriminant of `E`. -/
-lemma sum_tsum_discWeightIfRowVanishes_le [HasPrimitiveRoot5040 E]
+lemma sum_tsum_discWeightIfRowVanishes_le [HasEnoughRootsOfUnity E 5040]
     [Fintype S.LatticeStabilizerCoset] (u : Gf E 𝔰.κ)
     {y : S.LatticeStabilizerCoset → stdLevel E 𝔰.κ}
     (hy : ∀ φ : S.LatticeStabilizerCoset, (y φ : S.LatticeStabilizerCoset) = φ)
@@ -784,7 +784,7 @@ lattice `classLatticeX₀ c` consists of the adelic vectors `v` such that `g⁻�
 entry `k₀` divisible by `π̄`. Take the sum of `(disc L) ^ (-k)` over all `c` and all lattices `L` of
 rank `r` in that lattice with `disc L ≤ discriminantBound = b ^ ((ϱ + 1) ^ 3 f)`. This sum is at
 most `tailScale ^ (l + 1)` times the number of classes divided by `N ^ (k f)`. -/
-theorem sum_discriminant_inv_le [HasPrimitiveRoot5040 E] {S : Filling E 𝔰} [S.IsAdmissible]
+theorem sum_discriminant_inv_le [HasEnoughRootsOfUnity E 5040] {S : Filling E 𝔰} [S.IsAdmissible]
     {r l : ℕ} (h_rank : r + l = 𝔰.k) :
     ∑ c : S.Classes, ∑' L : {L : Submodule (Ô E) (𝔰.κ → 𝔸f E) // IsLatticeOfRank r L ∧
         L ≤ S.classLatticeX₀ c ∧ discriminant r L ≤ S.discriminantBound},

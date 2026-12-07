@@ -395,8 +395,8 @@ end New
 ## Constructions on hermitian spaces with a point
 
 Negation of spaces and the standard spaces need an element of norm `-1` in the integral finite
-adeles (`New.Weil.normNegOne`), which exists under the hypothesis `New.HasPrimitiveRoot5040`: the
-field contains a primitive root of unity of order `5040`.
+adeles (`New.Weil.normNegOne`), which exists under the hypothesis `HasEnoughRootsOfUnity E 5040`:
+the field contains a primitive root of unity of order `5040`.
 -/
 
 section SpaceOperations
@@ -556,7 +556,7 @@ lemma G.adeleMatrix_reindex :
 
 end
 
-variable [HasPrimitiveRoot5040 E]
+variable [HasEnoughRootsOfUnity E 5040]
 
 /-! ### The standard spaces -/
 
@@ -566,7 +566,8 @@ variable (E)
 
 /-- The idele that is 1 at the infinite places and whose finite part is the unit
 ε = `New.Weil.normNegOne` of Ô, with ε̄ε = −1. -/
-def normNegOneIdele (E : Type*) [Field E] [NumberField E] [IsCMField E] [HasPrimitiveRoot5040 E] :
+def normNegOneIdele (E : Type*) [Field E] [NumberField E] [IsCMField E]
+    [HasEnoughRootsOfUnity E 5040] :
     (𝔸 E)ˣ := normNegOne.map (MonoidHom.prod 1 (Ô E).subtype.toMonoidHom)
 
 /-- If `E` contains a primitive root of unity of order 5040, the standard space with matrix

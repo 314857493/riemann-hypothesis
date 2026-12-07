@@ -21,7 +21,7 @@ import Lib.GaloisRep.Hilbert90.UnitaryGroups
 For invertible such `J`, Witt's theorem says that left invertible matrices with equal Gram matrices
 differ by an element of `New.U J`. It is proved over a field with nontrivial involution using
 quasi-reflections. Let `E` be a CM field that contains a primitive root of unity of order 5040
-(`New.HasPrimitiveRoot5040 E`). Over its integral finite adeles `New.Ô E`, invertible hermitian
+(`HasEnoughRootsOfUnity E 5040`). Over its integral finite adeles `New.Ô E`, invertible hermitian
 matrices have orthonormal bases, units fixed by conjugation are norms, and Witt's theorem is proved
 for the standard hermitian form and primitive matrices, with an integral unitary matrix. For the
 split form `T.splitGram` with `ϱ` hyperbolic planes and middle block `T`, the file then studies the
@@ -223,7 +223,7 @@ end New
 ## Orthonormal bases over Ô
 
 A consequence of `E` containing a primitive root of unity of order `7! = 5040`
-(`New.HasPrimitiveRoot5040`), for the ring `New.Ô` of integral finite adeles of a CM field `E`,
+(`HasEnoughRootsOfUnity E 5040`), for the ring `New.Ô` of integral finite adeles of a CM field `E`,
 deduced from `New.exists_orthonormal_frame_Ô`.
 
 * `New.exists_orthonormal_Ô`: a hermitian matrix invertible over `Ô` is `Ô`-congruent to `1`.
@@ -234,7 +234,7 @@ section OrthonormalAdelic
 open Matrix NumberField New
 
 variable {E : Type _} {n : Type _} [Field E] [NumberField E] [Fintype n]
-variable [IsCMField E] [HasPrimitiveRoot5040 E]
+variable [IsCMField E] [HasEnoughRootsOfUnity E 5040]
 
 /-- Let the CM field `E` contain a primitive root of unity of order 5040, and let `Ô E` be its ring
 of integral finite adeles. A hermitian matrix `b` with entries in the finite adeles `𝔸f E`, lying in
@@ -370,7 +370,7 @@ inverses over `Ô E` and `Xᴴ X = Yᴴ Y` satisfy `g X = Y` for some `g` in `st
 
 An integral variant of Witt's extension theorem for hermitian forms. It treats only the standard
 form, not a general invertible hermitian matrix. -/
-lemma witt_Ô [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E)}
+lemma witt_Ô [HasEnoughRootsOfUnity E 5040] {X Y : Matrix n k (𝔸f E)}
     (hX : IsPrimitiveMatrix (Ô E) X) (hY : IsPrimitiveMatrix (Ô E) Y) (h_gram : Xᴴ * X = Yᴴ * Y) :
     ∃ g ∈ stdLevel E n, (g : Matrix n n (𝔸f E)) * X = Y := by
   -- Over `Ô E`, find an invertible `a` with `a * X = Y` and `aᴴ * Y = X`. Then `aᴴ * a` fixes `X`,
@@ -397,7 +397,7 @@ field `E` that contains a primitive root of unity of order 5040: if the matrices
 the finite adeles `𝔸f E` have entries in `Ô E` and Gram matrix `1` for the hermitian form with
 matrix `1`, then `g * X = Y` for some `g` in `stdLevel E n`, the group of `g` in `GL_n(Ô E)` with
 `gᴴ g = 1`. -/
-lemma witt_Ô_of_orthonormal [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E)}
+lemma witt_Ô_of_orthonormal [HasEnoughRootsOfUnity E 5040] {X Y : Matrix n k (𝔸f E)}
     (hX_gram : Xᴴ * (1 : Matrix n n (𝔸f E)) * X = 1)
     (hY_gram : Yᴴ * (1 : Matrix n n (𝔸f E)) * Y = 1)
     (hX_int : IsIntMatrix (Ô E) X) (hY_int : IsIntMatrix (Ô E) Y) :
@@ -410,7 +410,7 @@ lemma witt_Ô_of_orthonormal [HasPrimitiveRoot5040 E] {X Y : Matrix n k (𝔸f E
 
 omit [DecidableEq k] in
 /-- Integral columns of a finite adelic unitary matrix extend to an integral unitary matrix. -/
-lemma exists_stdLevel_eq_columns [HasPrimitiveRoot5040 E] (g : Gf E n) (f : k ↪ n)
+lemma exists_stdLevel_eq_columns [HasEnoughRootsOfUnity E 5040] (g : Gf E n) (f : k ↪ n)
     (h : ∀ i j, g.val.val i (f j) ∈ Ô E) :
     ∃ d ∈ stdLevel E n, ∀ i j, d.val.val i (f j) = g.val.val i (f j) := by
   classical

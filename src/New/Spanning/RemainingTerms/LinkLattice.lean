@@ -265,7 +265,8 @@ lattice in the integral vectors of their span. Then the squared discriminant `S.
 the lattice with basis `v e` times `latticeIndex ^ 2` is the square of `S.minorNorm j γ`, the
 normalized norm of the leading minor of order `j` of the frame products of `γ`, and `F` spans the
 classes of all `e_i` and `k e_i`. -/
-lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ] [DecidableEq τ]
+lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasEnoughRootsOfUnity E 5040] [Fintype τ]
+    [DecidableEq τ]
     (hu : IsOrthogonalLift j γ v u) (hq : IsQuotientBasis (Ô E) (S.latticeMiddle (𝔸f E)).splitGram
       (S.classCoord c * finAdeleMatrix u.toCols₁ * a.val) B q)
     (hj : S.HasCellRank j γ) (hk : IsIntMatrix (Ô E) (framePair (S.translateByClassReps c c' γ)))
@@ -344,7 +345,7 @@ lemma IsOrthogonalLift.linkDiscSq_mul_sq_eq [HasPrimitiveRoot5040 E] [Fintype τ
 
 end Classes
 
-/-- For a CM field `E` containing a primitive 5040th root of unity (`HasPrimitiveRoot5040 E`),
+/-- For a CM field `E` containing a primitive 5040th root of unity (`HasEnoughRootsOfUnity E 5040`),
 filling data `S : Filling E 𝔰`, class `c : S.Classes`, cell rank `j : Fin (𝔰.ϱ + 2)`, rational
 element `γ : S.G E`, finite type `τ`, left-invertible matrix
 `v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E`, and an orthogonal lift
@@ -362,7 +363,7 @@ integral over `Ô E`, `(B, q)` is a quotient basis (`IsQuotientBasis`) for
 `(S.latticeMiddle (𝔸f E)).splitGram` and `ι₀ a`, `classOf c q u.toCols₂ * e.val` is primitive over
 `Ô E`, and `finAdeleMatrix v * e.val` has integral lifts (`HasIntegralLifts c γ`). -/
 private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
-    [Fintype τ] [HasPrimitiveRoot5040 E] [DecidableEq τ]
+    [Fintype τ] [HasEnoughRootsOfUnity E 5040] [DecidableEq τ]
     {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     {u : Matrix 𝔰.BesselIndex (IndexNotBelow j ⊕ τ) E}
     (hu : IsOrthogonalLift j γ v u) (hv : HasLeftInv v) :
@@ -431,7 +432,7 @@ discriminant `linkDiscSq` of their lattice, times `w ^ 2`, is at most the square
 `S.minorNorm j γ`, which is `Nm (S.subframeMinor j γ) / N ^ (2 f)` for `-N` the norm of the last
 frame vector and `f` the number of infinite places. Moreover `w ≠ 0`, that is, the three indices are
 finite. -/
-lemma exists_lifts_linkDiscSq_le [Fintype τ] [HasPrimitiveRoot5040 E] [DecidableEq τ]
+lemma exists_lifts_linkDiscSq_le [Fintype τ] [HasEnoughRootsOfUnity E 5040] [DecidableEq τ]
     {t : S.ResidueGL} (hγ : γ ∈ S.termsOver c t c')
     (hj : S.HasCellRank j γ) {v : Matrix (𝔰.MiddleIndex ⊕ 𝔰.MiddleIndex) τ E}
     (hv : HasLeftInv v) (hL : colSpan v = link γ) :
@@ -493,7 +494,7 @@ lemma exists_lifts_linkDiscSq_le [Fintype τ] [HasPrimitiveRoot5040 E] [Decidabl
 
 section IndicesPos
 
-variable [HasPrimitiveRoot5040 E] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
+variable [HasEnoughRootsOfUnity E 5040] {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c')
   (hj : S.HasCellRank j γ)
 include hγ hj
 
@@ -649,7 +650,7 @@ end Index
 `Λ` the lattice of `c`, `A` the span of the `e_a` and `I = A ∩ γ A`. The index of `M L` in `L`
 divides `M ^ (2 i f)`, where `M = S.M` is the level (`S.ideleM` as a finite idele), `i = min ϱ j`
 and `f` is the number of infinite places. -/
-lemma submoduleIndex_ideleM_smul_isotropicRows_dvd [HasPrimitiveRoot5040 E]
+lemma submoduleIndex_ideleM_smul_isotropicRows_dvd [HasEnoughRootsOfUnity E 5040]
     {s : S.ResidueGL} (hγ : γ ∈ S.termsOver c s c') (hj : S.HasCellRank j γ) :
     let P : Matrix (Fin (𝔰.ϱ + 1)) (Fin 𝔰.ϱ) (𝔸f E) :=
       (isotropicRows ((S.latticeMiddle (𝔸f E)).frameGram (S.translateByClassReps c c' γ)))ᴴ
@@ -785,7 +786,7 @@ lemma hasLevelLifts_of_col_mem (hj : S.HasCellRank j γ) {ρ : Type} [Fintype ρ
     fromCols_mul_fromRows]
     simp
 
-variable [Fintype τ] [DecidableEq τ] [HasPrimitiveRoot5040 E]
+variable [Fintype τ] [DecidableEq τ] [HasEnoughRootsOfUnity E 5040]
 
 /-- Let `γ` be a term of cell rank `j` from `c'` to `c`, put `k = S.translateByClassReps c c' γ`,
 and let `m` have integral entries. Column `a` of `P` holds the products of `e_a` with the frame

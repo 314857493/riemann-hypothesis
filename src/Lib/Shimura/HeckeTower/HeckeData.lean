@@ -516,10 +516,10 @@ variable {E : Type} [Field.{0} E] [NumberField E] [IsCMField E]
 
 /-- A CM field that contains a primitive `5040`-th root of unity has degree at least `3` over `ℚ`,
 hence at least two infinite places. -/
-instance [h : HasPrimitiveRoot5040 E] : Nontrivial (InfinitePlace E) := by
+instance [HasEnoughRootsOfUnity E 5040] : Nontrivial (InfinitePlace E) := by
   -- A primitive root of unity of order `5040` makes the degree of `E` at least `3`, and the
   -- degree is twice the number of infinite places.
-  obtain ⟨ζ, hζ⟩ := h.exists_primitive_root
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot E 5040
   have h_deg : 3 ≤ Module.finrank ℚ E :=
     (show 3 ≤ Nat.totient 5040 * Nat.totient 1 by decide +kernel).trans
       (totient_mul_totient_le_finrank _ 1 rfl .one hζ)

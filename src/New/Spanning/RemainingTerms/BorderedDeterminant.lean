@@ -81,7 +81,7 @@ index `genIndex δ` of a finite adele `δ`. This is the inverse of the factor by
 by `δ` scales Haar measure if `δ` is a unit, and `0` otherwise. If `0 ≤ x ≤ [det(vᴴ aᴴ Q b v')]`,
 then `x² ≤ [det v]² · |Nm det(aᴴ Q a)| · |Nm det(bᴴ Q b)| · [det v']²`. -/
 lemma liouville_gram [Fintype σ] [Fintype τ]
-    [DecidableEq σ] [HasPrimitiveRoot5040 E] {Q : Matrix τ τ E}
+    [DecidableEq σ] [HasEnoughRootsOfUnity E 5040] {Q : Matrix τ τ E}
     (hQ : ∀ w : NumberField.InfinitePlace E, (Q.map (Φ w)).PosDef) (a b : Matrix τ σ E)
     (v v' : GL σ (𝔸f E)) (h_det : (aᴴ * Q * b).det ≠ 0) {x : ℝ} (hx : 0 ≤ x)
     (h_index :
@@ -381,8 +381,8 @@ variable {E : Type} [Field E] [CMType E] {𝔰 : Shape}
 
 section
 
-variable [HasPrimitiveRoot5040 E] (S : Filling E 𝔰) {R : Type*} (j : Fin (𝔰.ϱ + 2)) (c : S.Classes)
-  (Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R) (k : S.GFin)
+variable [HasEnoughRootsOfUnity E 5040] (S : Filling E 𝔰) {R : Type*} (j : Fin (𝔰.ϱ + 2))
+  (c : S.Classes) (Z : Matrix (Fin (𝔰.ϱ + 1)) (Fin (𝔰.ϱ + 1)) R) (k : S.GFin)
 
 /-! ### Rows of the matrix of products -/
 
@@ -486,7 +486,7 @@ def IsNearTermAt (c : S.Classes) (t : S.reducedImage besselS) (p : S.Classes × 
   (S.IsNearRepresentative c p.1 p.2 ∧ ∃ j : Fin (𝔰.ϱ + 2), S.HasCellRank j p.2) ∧
     ∃ s : S.ResidueGL, p.2 ∈ S.termsOver c s p.1 ∧ (Subgroup.groupEquivQuotientProdSubgroup s).2 = t
 
-omit [HasPrimitiveRoot5040 E] in
+omit [HasEnoughRootsOfUnity E 5040] in
 /-- At the top rank `j = ϱ + 1` all isotropic vectors of the frame are counted, so the index
 `isotropicRowsIndex` is `1`. -/
 lemma isotropicRowsIndex_top : S.isotropicRowsIndex ⊤ k = 1 :=
