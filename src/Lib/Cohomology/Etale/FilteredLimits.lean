@@ -966,6 +966,30 @@ private lemma reprMap_envelope_eq_post_comp {J : Type} [SmallCategory J] [IsConn
   simp only [← reprFunctor.map_comp_assoc, ← op_comp, Category.assoc, ι_post,
     ← θ.naturality, Functor.id_map]
 
+/-- The first projection `cech.proj f k 0` from the `k`-th Čech fibre power of a relatively affine
+morphism `f` is again relatively affine. -/
+private lemma isRelAffine_cech_proj {X Z : CommRingCat ⥤ Type 1} {f : X ⟶ Z}
+    (hf : IsRelAffine f) (k : ℕ) :
+    IsRelAffine (cech.proj f k 0) := by
+  induction k with
+  | zero => exact .of_isIso ..
+  | succ k hk => exact (hk.comp hf).baseChange isPullback_cech.flip
+
+/-- The `m`-th Čech fibre-power functor preserves a cone `a` in `Arrow (CommRingCat ⥤ Type 1)`
+whenever its left and right projections are limit cones. -/
+private noncomputable def isLimit_cechFunctor_mapCone {J : Type} [SmallCategory J]
+    {F : Jᵒᵖ ⥤ Arrow (CommRingCat ⥤ Type 1)} (a : Cone F) (m : ℕ)
+    (hL : IsLimit (Arrow.leftFunc.mapCone a)) (hR : IsLimit (Arrow.rightFunc.mapCone a)) :
+    IsLimit ((cechFunctor m).mapCone a) := by
+  -- fibre powers commute with limits, pointwise
+  letI : (cech (D := Arrow (Type 1)) Arrow.leftToRight m).IsCorepresentable :=
+    isCorepresentable_cech m
+  refine evaluationJointlyReflectsLimits _ fun A ↦ ?_
+  let v : (CommRingCat ⥤ Type 1) ⥤ Type 1 := (evaluation _ (Type 1)).obj A
+  exact isLimitOfPreserves (cech (D := Arrow (Type 1)) Arrow.leftToRight m)
+    (fstSndJointlyReflectLimit (c := v.mapArrow.mapCone a)
+      (isLimitOfPreserves v hL) (isLimitOfPreserves v hR))
+
 /-- Let `q : h_T → Y` be relatively affine: its pull-back along every point h_A → Y is
 representable. Suppose the image of `q` on test rings is cohomologically dense in `Y` for the
 coefficient functor of locally constant functions Spec A → Λ (`HasCohomDenseImage`). Then, for every
@@ -1026,19 +1050,10 @@ lemma IsCohomContinuous.of_hasCohomDenseImage {T : CommRingCat} {q : reprBy T �
             naturality _ _ f := (D.map f).w.trans (Category.comp_id _).symm }
       refine ih (D := Over.lift _ toY) (c := raiseCone ((cechFunctor m).mapCone a)) ?_ fun j ↦ ?_
       · -- fibre powers commute with limits, pointwise
-        letI : (cech (D := Arrow (Type 1)) Arrow.leftToRight m).IsCorepresentable :=
-          isCorepresentable_cech m
-        refine evaluationJointlyReflectsLimits _ fun A ↦ ?_
-        let v : (CommRingCat ⥤ Type 1) ⥤ Type 1 := (evaluation _ (Type 1)).obj A
-        exact isLimitOfPreserves (cech (D := Arrow (Type 1)) Arrow.leftToRight m)
-          (fstSndJointlyReflectLimit (c := v.mapArrow.mapCone a)
-          (isLimitOfPreserves (uliftCoyoneda ⋙ v) (isColimit _).op) (isLimitOfPreserves v hc))
+        exact isLimit_cechFunctor_mapCone a m
+          (isLimitOfPreserves uliftCoyoneda (isColimit _).op) hc
       · -- the projections of the fibre powers are affine, by induction on `m`
-        have h_pr (k : ℕ) : IsRelAffine (cech.proj (p.app j) k 0) := by
-          induction k with
-          | zero => exact .of_isIso ..
-          | succ k hk => exact (hk.comp (hp j)).baseChange isPullback_cech.flip
-        exact (h_pr m).comp ((hp j).comp (hD j))
+        exact (isRelAffine_cech_proj (hp j) m).comp ((hp j).comp (hD j))
 
 end New.Variety
 
