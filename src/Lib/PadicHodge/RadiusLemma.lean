@@ -500,6 +500,51 @@ private lemma tau_mul_z_dvd_sub_one_apply (ht_fixes : c.FixesThetaZ t)
   simpa [mul_sub, ← mul_assoc, hZ', hG, smul_def (A := BPlus), apply_ite, Matrix.one_apply,
     Subalgebra.algebraMap_def, -isUnit_map_iff] using h_dvd
 
+/-- Given `ev₀ : S⟦X⟧ →ₐ[S] Amax` and its composition `ev : S⟦X⟧ →ₐ[S] BPlus` satisfying
+`z ^ (p ^ l) = p ^ 2 * ev X`, a matrix `B` over `BPlus` fixed by every `g` fixing Λ, and a unit
+`V'` over `S⟦X⟧` with `φ ^ l (B) * φ ^ l (Z) = ev (V')`, construct `V` invertible over `Amax` and
+`C` over `BPlus` with `IsRadiusFactorization c Z l b V C`. Here `φ ^ l (E) = p * ev ε` for a unit
+`ε` of `S⟦X⟧`; we write `V' = ε ^ b • V` and set `C = (p ^ b * φ ^ l (B))⁻¹`. -/
+private lemma exists_isRadiusFactorization_of_map_eq {Z B : Matrix d d BPlus} {l : ℕ} (b : ℕ)
+    {ev₀ : c.S⟦X⟧ →ₐ[c.S] Amax} {ev : c.S⟦X⟧ →ₐ[c.S] BPlus}
+    (h_ev : ∀ G : c.S⟦X⟧, ev G = algebraMap Amax BPlus (ev₀ G))
+    (hX : ainfToBPlus c.z ^ p ^ l = p ^ 2 * ev X)
+    (hB_fix : ∀ g : Gp p, FixesLambda c.f g → ∀ i j : d, g • B i j = B i j)
+    (V' : (Matrix d d c.S⟦X⟧)ˣ)
+    (hBZ_frob : B.map (frobEnd ^ l) * Z.map (frobEnd ^ l) = ev.mapMatrix V') :
+    ∃ (V : (Matrix d d Amax)ˣ) (C : Matrix d d BPlus), IsRadiusFactorization c Z l b V C := by
+  obtain ⟨r, hr⟩ := c.z_dvd_E_sub_p
+  obtain ⟨ε, hε⟩ : IsUnit (1 + X * C (p * (c.φ ^ l) r)) := by simp [isUnit_iff_constantCoeff]
+  -- Apply `φ ^ l` to `E = p + z * r`.
+  have h_pa : ainfToBPlus (c.frobE l) = p * ev ε := by
+    rw [frobE, eq_add_of_sub_eq' hr, RingHom.map_add, RingHom.map_mul, map_natCast (c.φ ^ l)]
+    simp [hε, hX, ← frobEnd_pow_ainfToBPlus, C_eq_algebraMap,
+      Subalgebra.algebraMap_def, mul_add, pow_two, mul_assoc, mul_left_comm, -RingHom.coe_pow]
+  have h_unit : IsUnit (B.map (frobEnd ^ l) * Z.map (frobEnd ^ l)) := by
+    rw [hBZ_frob]
+    exact V'.isUnit.map _
+  obtain ⟨D, hD_eq⟩ : IsUnit ((isUnit_p.pow b).unit • B.map (frobEnd ^ l)) :=
+    (isUnit_of_mul_isUnit_left h_unit).smul _
+  obtain ⟨V, rfl⟩ : ∃ V : (Matrix d d c.S⟦X⟧)ˣ, ε ^ b • V = V' := MulAction.surjective _ V'
+  refine ⟨V.map ev₀.mapMatrix.toMonoidHom, ↑D⁻¹, ⟨fun g hg ↦ ?_, ?_, fun A δ hA x ↦ ?_⟩⟩
+  · -- `g` fixes `D`, hence `D⁻¹`: it fixes the entries of `B` and commutes with `φ`
+    suffices h_map_D :
+        D.map (MulSemiringAction.toRingHom (Gp p) BPlus g).mapMatrix.toMonoidHom = D from
+      congrArg (fun U ↦ (U⁻¹).val) h_map_D
+    ext
+    simp [hD_eq, hB_fix g hg, RingHom.coe_pow, Commute.iterate_right (smul_frobEnd g) l _]
+  · -- multiply by `D = p ^ b φ ^ l (B)`, use `hBZ_frob`; `h_pa` accounts for `(p * ev ε) ^ b`
+    rw [← mul_smul_comm, D.eq_inv_mul_iff_mul_eq, hD_eq, smul_mul_assoc, ← RingHom.coe_pow,
+      hBZ_frob]
+    ext
+    simp [h_pa, h_ev, mul_pow, mul_assoc, smul_def (A := BPlus), Units.smul_def]
+  · have h_map : (V.map ev₀.mapMatrix.toMonoidHom).val.map (algebraMap Amax BPlus) =
+        V.val.map ev := by
+      ext i j
+      exact (h_ev (V.val i j)).symm
+    rw [h_map]
+    exact pow_smul_mem_span_of_unit (NeZero.pos _) h_ev hX V hA x
+
 /-- Radius lemma. Let t fix the image of Λ = W(F_{p^f}) in A_inf and θ(z), with z the chart
 coordinate (`c.FixesThetaZ`), and let tz = [ε]z. Let Z be a matrix over S_B (`c.bicommutant`) with
 Z′Z = E^h and tZ = ZG for some G over A_inf, and let 3e ≤ p^l and b ∈ ℕ. Then there are V invertible
@@ -522,7 +567,6 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
   have hz : ainfToBPlus c.z ∣ ev X := by
     simpa [hX, (isUnit_p.pow 2).dvd_mul_left, -isUnit_map_iff] using
       dvd_pow_self (ainfToBPlus c.z) (NeZero.ne (p ^ l))
-  obtain ⟨r, hr⟩ := c.z_dvd_E_sub_p
   obtain ⟨B, W, hB_fix, hW_mem, hW⟩ := exists_mul_eq_one_add_z_smul hZ hZ'
   have hBZ : t • (B * Z) = B * Z * G.map ainfToBPlus := by
     rw [Matrix.mul_assoc, ← hG]
@@ -532,36 +576,12 @@ lemma radius_lemma (ht_fixes : c.FixesThetaZ t)
     (tau_mul_z_dvd_sub_one_apply ht_fixes hZ hZ' hG) hW_mem hW i j
   obtain ⟨V', hV'⟩ : IsUnit (1 + (X : c.S⟦X⟧) • of F) := by
     simp [isUnit_iff_isUnit_det, det_one_add_smul X, isUnit_iff_constantCoeff, -smul_of]
-  obtain ⟨ε, hε⟩ : IsUnit (1 + X * C (p * (c.φ ^ l) r)) := by simp [isUnit_iff_constantCoeff]
   -- Apply `φ ^ l` to `hW`: `φ ^ l (z) • φ ^ l (W) = ev X • ev F` by `hX` and `hF`.
   have hBZ_frob : B.map (frobEnd ^ l) * Z.map (frobEnd ^ l) = ev.mapMatrix V' := by
     rw [← Matrix.map_mul]
     ext i j
     simp [hW, hV', hX, hF, Matrix.one_apply, mul_assoc, mul_left_comm, -algebraMap_smul,
       -RingHom.coe_pow, -map_smul]
-  -- Apply `φ ^ l` to `E = p + z * r`.
-  have h_pa : ainfToBPlus (c.frobE l) = p * ev ε := by
-    rw [frobE, eq_add_of_sub_eq' hr, RingHom.map_add, RingHom.map_mul, map_natCast (c.φ ^ l)]
-    simp [hε, hX, ← frobEnd_pow_ainfToBPlus, C_eq_algebraMap,
-      Subalgebra.algebraMap_def, mul_add, pow_two, mul_assoc, mul_left_comm, -RingHom.coe_pow]
-  have h_unit : IsUnit (B.map (frobEnd ^ l) * Z.map (frobEnd ^ l)) := by
-    rw [hBZ_frob]
-    exact V'.isUnit.map _
-  obtain ⟨D, hD_eq⟩ : IsUnit ((isUnit_p.pow b).unit • B.map (frobEnd ^ l)) :=
-    (isUnit_of_mul_isUnit_left h_unit).smul _
-  obtain ⟨V, rfl⟩ : ∃ V : (Matrix d d c.S⟦X⟧)ˣ, ε ^ b • V = V' := MulAction.surjective _ V'
-  refine ⟨V.map ev₀.mapMatrix.toMonoidHom, ↑D⁻¹, ⟨fun g hg ↦ ?_, ?_, fun A δ hA x ↦
-    pow_smul_mem_span_of_unit (NeZero.pos _) (fun _ ↦ rfl) hX V hA x⟩⟩
-  · -- `g` fixes `D`, hence `D⁻¹`: it fixes the entries of `B` and commutes with `φ`
-    suffices h_map_D :
-        D.map (MulSemiringAction.toRingHom (Gp p) BPlus g).mapMatrix.toMonoidHom = D from
-      congrArg (fun U ↦ (U⁻¹).val) h_map_D
-    ext
-    simp [hD_eq, hB_fix g hg, RingHom.coe_pow, Commute.iterate_right (smul_frobEnd g) l _]
-  · -- multiply by `D = p ^ b φ ^ l (B)`, use `hBZ_frob`; `h_pa` accounts for `(p * ev ε) ^ b`
-    rw [← mul_smul_comm, D.eq_inv_mul_iff_mul_eq, hD_eq, smul_mul_assoc, ← RingHom.coe_pow,
-      hBZ_frob]
-    ext
-    simp [h_pa, ev, mul_pow, mul_assoc, smul_def (A := BPlus), Units.smul_def]
+  exact exists_isRadiusFactorization_of_map_eq b (fun _ ↦ rfl) hX hB_fix V' hBZ_frob
 
 end New.Lift.Chart
