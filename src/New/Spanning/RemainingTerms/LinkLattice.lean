@@ -425,7 +425,8 @@ private lemma IsOrthogonalLift.exists_quotientBasis_and_hasIntegralLifts
   have h_inv : HasLeftInv (classOf c q u.toCols₂) := by
     apply HasLeftInv.of_mul (Y := finAdeleMatrix (linkMatrix γ) * (classBasis c).val * B)
     rw [Matrix.mul_assoc, Matrix.mul_assoc, h_rep, ← Matrix.mul_assoc _ _ w']
-    simpa [classCoord, Matrix.mul_assoc, ← h_image, Matrix.map_mul] using hv.map (algebraMap E (𝔸f E))
+    simpa [classCoord, Matrix.mul_assoc, ← h_image, Matrix.map_mul] using
+      hv.map (algebraMap E (𝔸f E))
   obtain ⟨e, -, h_prim⟩ : ∃ e : GL τ (𝔸f E),
       preimageLattice (Ô E) (classOf c q u.toCols₂) = colLattice (Ô E) e.val ∧
         IsPrimitiveMatrix (Ô E) (classOf c q u.toCols₂ * e.val) :=
