@@ -380,14 +380,6 @@ theorem enorm_integral_besselKernel_le [S.IsAdmissible] {γ : S.G E} (h_near : S
   gcongr with z
   exact φ_enorm_le z
 
-/-- The chosen representative of the double coset `U⁰_c γ U⁰_c'` is of the form `u * γ * v` with
-`u ∈ U⁰_c` and `v ∈ U⁰_c'`. -/
-private lemma exists_doubleCoset_out_eq (c c' : S.Classes) (γ : S.G E) :
-    ∃ u ∈ S.classUnipotent₀ c, ∃ v ∈ S.classUnipotent₀ c',
-      (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out = u * γ * v :=
-  (DoubleCoset.eq ..).1
-    (DoubleCoset.out_eq' (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ)).symm
-
 /-- Let `U_c` be the unipotent group of the class `c` and `U⁰_c` its subgroup fixing the frame. An
 archimedean point `y` is reduced if the entries above the diagonal of the matrix `S.ratTriangle y`
 lie in a fixed set of representatives modulo `M 𝓞_E`, and boxed if moreover its size `besselLength`
@@ -412,7 +404,8 @@ lemma exists_isNearRepresentative_of_besselKernel_ne_zero [S.IsAdmissible]
   have h_near : S.IsNear (γ * u⁻¹) :=
     ⟨y, mem_boxedPoints_of_reducedIndicator_ne_zero h_reduced fun v ↦ (h_cut v).1,
       by simpa [mul_assoc] using u_box⟩
-  obtain ⟨a, ha, b, ⟨hb_unip, hb_fix⟩, out_eq⟩ := exists_doubleCoset_out_eq c c' (γ * u⁻¹)
+  obtain ⟨a, ha, b, ⟨hb_unip, hb_fix⟩, out_eq⟩ :=
+    DoubleCoset.mk_out_eq_mul (S.classUnipotent₀ c) (S.classUnipotent₀ c') (γ * u⁻¹)
   refine ⟨a * (γ * u⁻¹) * b,
     ⟨h_near.mul_of_mem_besselU0 ha.2 hb_fix, by simp [← out_eq]⟩, ?_⟩
   exact ((DoubleCoset.eq ..).2 ⟨a, ha, u⁻¹ * b, mul_mem (inv_mem hu) hb_unip, by group⟩).symm
@@ -581,7 +574,8 @@ private lemma doubleCoset_out_mem_inter_termsOver (hT : S.IsStable T) {c : S.Cla
     {s : S.ResidueGL} {c' : S.Classes} {γ : S.G E} (hγ : γ ∈ T ∩ S.termsOver c s c') :
     (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out ∈
       T ∩ S.termsOver c s c' := by
-  obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' γ
+  obtain ⟨u, hu, v, hv, h_eq⟩ :=
+    DoubleCoset.mk_out_eq_mul (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ
   obtain ⟨hγT, hγ_over⟩ := hγ
   -- An element of `U⁰_c` lies in the unipotent group and over the block `(c, 1, c)`.
   obtain ⟨⟨hu_mem, hu_over⟩, -⟩ := hu
@@ -597,7 +591,8 @@ private lemma isNearRepresentative_doubleCoset_out {c c' : S.Classes} {γ : S.G 
     (hγ : S.IsNear γ) :
     S.IsNearRepresentative c c'
       (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ).out := by
-  obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' γ
+  obtain ⟨u, hu, v, hv, h_eq⟩ :=
+    DoubleCoset.mk_out_eq_mul (S.classUnipotent₀ c) (S.classUnipotent₀ c') γ
   exact ⟨h_eq ▸ hγ.mul_of_mem_besselU0 hu.2 hv.2, by simp⟩
 
 omit [S.IsAdmissible] [HasEnoughRootsOfUnity E 5040] in
@@ -635,12 +630,8 @@ private lemma tsum_amplitudeMajorant_fibre_le (hT : S.IsStable T) {j : Fin (𝔰
   have fibre_sub : Subtype.val '' (doubleCosetRep hT ⁻¹' {doubleCosetRep hT γ}) ⊆
       doubleCoset (doubleCosetRep hT γ : S.G E) (S.classUnipotent₀ c) (S.classUnipotent₀ c') := by
     rintro _ ⟨x, hx, rfl⟩
-    have hx' : (doubleCosetRep hT γ : S.G E) =
-        (DoubleCoset.mk (S.classUnipotent₀ c) (S.classUnipotent₀ c') x.val).out :=
-      congrArg Subtype.val hx.symm
-    obtain ⟨u, hu, v, hv, h_eq⟩ := exists_doubleCoset_out_eq c c' x.val
-    rw [hx', h_eq, doubleCoset_eq_of_mem (mem_doubleCoset.2 ⟨u, hu, v, hv, rfl⟩)]
-    exact mem_doubleCoset_self ..
+    rw [← congrArg Subtype.val (show doubleCosetRep hT x = doubleCosetRep hT γ from hx)]
+    exact (DoubleCoset.mem_quotToDoubleCoset_iff _ _).2 rfl
   rw [ite_eq_left h_nearRep]
   calc
     _ ≤ ∑' x : doubleCoset (doubleCosetRep hT γ : S.G E)
