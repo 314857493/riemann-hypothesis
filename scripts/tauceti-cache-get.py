@@ -13,11 +13,12 @@ Mathlib's cache and before the project's, does four things:
    compile every imported Tau Ceti module from source;
 2. downloads Tau Ceti's input-to-output mappings for the pinned revision
    (`lake cache get --mappings-only`; about 135 MB the first time);
-3. runs `lake build` on the Tau Ceti modules that `src` needs: those imported anywhere under
-   `src`, together with every Tau Ceti module they import in turn, publicly or not. Lake restores
-   a cached module without the modules it imports only privately, but a later
-   `lake build --no-build` checks those too, so they are fetched explicitly. This downloads and
-   unpacks exactly the oleans needed, without compiling.
+3. runs `lake build` on the Tau Ceti modules that `src` needs (on Windows in batches of 50, to
+   stay under its command-line limit): those imported anywhere under `src`, together with every
+   Tau Ceti module they import in turn, publicly or not. Lake restores a cached module without the
+   modules it imports only privately, but a later `lake build --no-build` checks those too, so
+   they are fetched explicitly. This downloads and unpacks exactly the oleans needed, without
+   compiling. If a batch fails, the later batches still run.
 
 It only reads from Tau Ceti's cache; it never uploads. It verifies nothing about proofs.
 """
@@ -31,6 +32,9 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 # An import line may end in a comment, such as `-- shake: keep`.
 IMPORT = re.compile(r"^\s*(?:(?:public|private|meta)\s+)*import\s+(?:all\s+)?(TauCeti(?:\.[\w']+)+)\s*(?:--.*)?$")
+# Windows limits a command line to 32,767 characters, which a few hundred Tau Ceti module names
+# exceed, so there `lake build` gets them in batches. Elsewhere one call takes them all.
+BATCH_SIZE = 50 if os.name == "nt" else None
 
 
 def say(message):
@@ -127,11 +131,17 @@ def main():
     if not modules:
         say("no Tau Ceti module is imported under src; nothing more to fetch")
         return 0
-    say(f"fetching oleans for those {len(modules)} Tau Ceti module(s)")
-    code = run_lake(["-q", "build", *modules], env)
-    if code:
-        say("fetching Tau Ceti oleans failed")
-    return code
+    size = BATCH_SIZE or len(modules)
+    failed = 0
+    for start in range(0, len(modules), size):
+        batch = modules[start:start + size]
+        which = f"Tau Ceti modules {start + 1}-{start + len(batch)} of {len(modules)}"
+        say(f"fetching oleans for {which}")
+        code = run_lake(["-q", "build", *batch], env)
+        if code:
+            say(f"fetching oleans for {which} failed")
+            failed = failed or code
+    return failed
 
 
 if __name__ == "__main__":

@@ -3,15 +3,15 @@ module
 public import Mathlib.Algebra.Group.Ideal
 public import Mathlib.RingTheory.Henselian
 public import Mathlib.RingTheory.MvPolynomial.IrreducibleQuadratic
-import Mathlib.Algebra.Order.Group.Ideal
 import Mathlib.AlgebraicGeometry.Modules.Sheaf
-import Mathlib.Data.Finsupp.PWO
 import Mathlib.RingTheory.Etale.Weakly
 import Mathlib.RingTheory.TotallySplit
 public import Lib.General.Geometry.GeometricPoints
 import Lib.General.Algebra.MultivariatePolynomials
 import Lib.General.LinearAlgebra.MatrixPolynomials
 public import TauCeti.RingTheory.MvPolynomial.Finrank
+import TauCeti.Data.Finsupp.UpperSet
+import TauCeti.LinearAlgebra.LinearIndependent.Evaluation
 
 /-!
 # Flat families of ideals cut out by points and the flat closure of theta points
@@ -74,7 +74,7 @@ them shows that the standard monomials span, and ranks give freeness.
 
 section CutOutIdeals
 
-open AddSemigroupIdeal Finsupp Set
+open Finsupp Set
 
 variable {ι κ J A k K : Type} [CommRing A] [Field k] (φ : A →+* k) {d : ℕ}
   (T : Ideal (MvPolynomial J A)) [IsLocalHom φ]
@@ -101,33 +101,11 @@ def thetaRanks {G : Type*} [AddGroup G] (T : AddSubgroup G) (r j : ℕ) : ℕ :=
 variables `J` with counts `σ`. -/
 lemma eventually_isCutDegree (J : Type) [Finite J] (r : ℕ) (σ : ℕ → ℕ) :
     ∀ᶠ d : ℕ in Filter.atTop, IsCutDegree J d r σ := by
-  -- Noetherian induction on a subideal `N` of `M`: either `N` already leaves few monomials in
-  -- every degree `r ^ i`, or it leaves too many in one such degree, and then `M` contains one of
-  -- these finitely many monomials, so a larger subideal.
-  let Few (M : AddSemigroupIdeal (J →₀ ℕ)) (i : ℕ) : Prop :=
-    (degree ⁻¹' {r ^ i} \ M.carrier).ncard ≤ σ i
-  suffices h_above : ∀ N : AddSemigroupIdeal (J →₀ ℕ), ∀ᶠ d : ℕ in Filter.atTop,
-      ∀ M ≥ N, (∀ i ≤ d, Few M i) → ∀ i : ℕ, Few M i from
-    (h_above ⊥).mono fun d h_bot M ↦ h_bot M bot_le
-  intro N
-  induction N using WellFoundedGT.induction with | ind N ih => ?_
-  by_cases h_few : ∀ i : ℕ, Few N i
-  · exact .of_forall fun d M hNM _ i ↦ (ncard_le_ncard (sdiff_le_sdiff_left hNM)).trans (h_few i)
-  obtain ⟨i, h_many⟩ := not_forall.mp h_few
-  -- Adding a monomial of degree `r ^ i` outside `N` gives a larger ideal.
-  have h_lt (m : J →₀ ℕ) (hm : m ∈ degree ⁻¹' {r ^ i} \ N.carrier) : N < N ⊔ closure {m} :=
-    left_lt_sup.mpr fun h_le ↦ hm.2 (closure_le.mp h_le (mem_singleton m))
-  -- One `d` serves for all the finitely many ideals `N ⊔ closure {m}`.
-  have h_larger : ∀ᶠ d : ℕ in Filter.atTop, ∀ m ∈ degree ⁻¹' {r ^ i} \ N.carrier,
-      ∀ M ≥ N ⊔ closure {m}, (∀ i ≤ d, Few M i) → ∀ i : ℕ, Few M i :=
-    (finite_of_degree_eq _).sdiff.eventually_all.mpr fun m hm ↦ ih _ (h_lt m hm)
-  filter_upwards [h_larger, Filter.mem_atTop i] with d h_cut hd M hNM hM
-  -- `M` leaves out fewer monomials of degree `r ^ i` than `N`, so contains one outside `N`.
-  obtain ⟨m, hm, hmM⟩ :
-      ∃ m ∈ degree ⁻¹' {r ^ i} \ N.carrier, m ∉ degree ⁻¹' {r ^ i} \ M.carrier :=
-    not_subset.mp fun h_sub ↦ h_many ((ncard_le_ncard h_sub).trans (hM i hd))
-  have hm_mem : m ∈ M := not_not.mp fun hm_not ↦ hmM ⟨hm.1, hm_not⟩
-  exact h_cut m hm M (sup_le hNM (closure_le.mpr (singleton_subset_iff.mpr hm_mem))) hM
+  filter_upwards [TauCeti.eventually_isDegreeBound (σ := J) r σ] with d hd M
+  apply TauCeti.isDegreeBound_iff_ncard.mp hd M.carrier
+  intro a b hab ha
+  obtain ⟨c, rfl⟩ := le_iff_exists_add'.mp hab
+  exact M.add_mem c ha
 
 open MvPolynomial Module Submodule Ideal.Quotient Matrix LinearMap Finite
 
@@ -256,7 +234,7 @@ lemma IsCutOut.minors_eq_zero_iff {r i j n : ℕ} {σ : ℕ → ℕ} {c : J} {p 
     simp_rw [← map_smul (mkₐ k I)]
     rw [← map_sum, mkₐ_eq_mk, eq_zero_iff_mem, hI.mem_iff_vanish j hj _ h_form]
     simp [funext_iff]
-  refine (New.det_eval_eq_zero_iff_not_linearIndependent
+  refine (TauCeti.det_eval_eq_zero_iff_not_linearIndependent
     (v := fun b x ↦ eval (p x) (monomial (μ b) 1))).trans ?_
   simp only [Fintype.linearIndependent_iff, h_rel]
 
@@ -404,6 +382,75 @@ private lemma flat_of_exists_restrictSupport_of_eq_zero {S : ℕ → Set (J →�
   have hx_sum (l : Fin len) : x l = ∑ i, a l i • mk T (y i) := by simp [← hsx, hy_s]
   exact ⟨n, a, mk T ∘ y, hx_sum, hy_b⟩
 
+omit [IsLocalHom φ] in
+/-- Let `T₀ ≤ T` be an ideal whose reduction along `φ` lies in `I₀`, and let `S j` be finite sets of
+exponents such that every polynomial over `A` of total degree at most `j` is congruent modulo `T₀`
+to one supported on `S j`, every polynomial over `k` of total degree at most `j` is congruent modulo
+`T.map (map φ)` to one supported on `S j`, no nonzero polynomial over `A` supported on `S j` lies in
+`T`, and `#(S j)` is at most the `k`-dimension of the image of `restrictSupport k (S j)` modulo
+`I₀`. Then `I₀ = T.map (MvPolynomial.map φ)`. -/
+private lemma eq_map_of_exists_restrictSupport {T₀ : Ideal (MvPolynomial J A)}
+    {I₀ : Ideal (MvPolynomial J k)} {S : ℕ → Set (J →₀ ℕ)} (h_fin : ∀ j : ℕ, Finite (S j))
+    (hT₀_le : T₀ ≤ T) (h_reduce₀ : ∀ f ∈ T₀, MvPolynomial.map φ f ∈ I₀)
+    (h_span_T₀ : ∀ (j : ℕ) (x : MvPolynomial J A), x.totalDegree ≤ j →
+      ∃ s ∈ restrictSupport A (S j), mkₐ A T₀ s = mkₐ A T₀ x)
+    (h_span_map : ∀ (j : ℕ) (x : MvPolynomial J k), x.totalDegree ≤ j →
+      ∃ s ∈ restrictSupport k (S j), mkₐ k (T.map (map φ)) s = mkₐ k (T.map (map φ)) x)
+    (h_free : ∀ (j : ℕ) (s : MvPolynomial J A), s ∈ restrictSupport A (S j) → s ∈ T → s = 0)
+    (h_card_le : ∀ j : ℕ, (S j).ncard ≤ finrank k (imageMod I₀ (restrictSupport k (S j)))) :
+    I₀ = T.map (MvPolynomial.map φ) := by
+  -- An `f ∈ T` has remainder `0` modulo `T₀`, so lies in `T₀`, and its reduction lies in `I₀`.
+  have h_le : T.map (map φ) ≤ I₀ := by
+    refine T.map_le_of_le_comap fun f hf ↦ ?_
+    obtain ⟨s, hs, hsf⟩ := h_span_T₀ f.totalDegree f f.totalDegree.le_refl
+    have hs0 : s = 0 :=
+      h_free _ s hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
+    rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+    exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
+  refine h_le.antisymm' fun f hf ↦ ?_
+  -- The remainder of `f ∈ I₀` modulo the image of `T` lies in `I₀`, so is zero.
+  obtain ⟨s, hs, hsf⟩ := h_span_map f.totalDegree f f.totalDegree.le_refl
+  have hs0 : s = 0 :=
+    eq_zero_of_ncard_le_finrank (h_card_le _) hs
+      ((sub_mem_iff_left _ hf).mp (h_le (Ideal.Quotient.eq.mp hsf)))
+  rwa [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+
+/-- The standard monomials of total degree `d`: exponents of degree `d` outside the monomial ideal
+of leading exponents of `T₀` along `φ` for the monomial order `o`. -/
+private def standardExponents (T₀ : Ideal (MvPolynomial J A)) (o : MonomialOrder J) (d : ℕ) :
+    Set (J →₀ ℕ) :=
+  degree ⁻¹' {d} \ (leadingExponents φ T₀ o).carrier
+
+/-- If `X c - 1 ∈ T₀` and `1 < r`, then along any ring homomorphism `ρ : A →+* R` sending `T₀`
+into an ideal `N`, every polynomial over `R` of total degree at most `j` is congruent modulo `N`
+to a polynomial supported on `standardExponents φ T₀ o (r ^ j)`. -/
+private lemma exists_restrictSupport_standardExponents [Finite J] {T₀ : Ideal (MvPolynomial J A)}
+    (o : MonomialOrder J) {r : ℕ} (hr : 1 < r) {c : J} (h_chart : X c - 1 ∈ T₀)
+    {R : Type} [CommRing R] {ρ : A →+* R} {N : Ideal (MvPolynomial J R)}
+    (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) {j : ℕ} {x : MvPolynomial J R}
+    (hx : x.totalDegree ≤ j) :
+    ∃ s ∈ restrictSupport R (standardExponents φ T₀ o (r ^ j)), mkₐ R N s = mkₐ R N x := by
+  have h_one : mkₐ R N (X c) = 1 := Ideal.Quotient.eq.mpr (by simpa using hN _ h_chart)
+  obtain ⟨G, hG, hGx⟩ :=
+    exists_homogenization (isHomogeneous_X R c) x (hx.trans (Nat.lt_pow_self hr).le)
+  exact (imageMod_homogeneousSubmodule_eq φ T₀ o (fun _ hm ↦ hm) ρ hN).le ⟨G, hG, hGx _ h_one⟩
+
+/-- If the maps `ψ n : A →+* K` have no common nonzero kernel element, `T` consists of the
+polynomials mapping into each `I n`, and a finite set `S` of exponents has `#S` at most the
+`K`-dimension of its image modulo every `I n`, then no nonzero polynomial over `A` supported on
+`S` lies in `T`. -/
+private lemma eq_zero_of_mem_restrictSupport_of_forall_map_mem [Field K] {ψ : κ → A →+* K}
+    (hψ : ∀ a : A, (∀ n : κ, ψ n a = 0) → a = 0) {I : κ → Ideal (MvPolynomial J K)}
+    (hT : ∀ f : MvPolynomial J A, f ∈ T ↔ ∀ n : κ, MvPolynomial.map (ψ n) f ∈ I n)
+    {S : Set (J →₀ ℕ)} [Finite S]
+    (h_rank : ∀ n : κ, S.ncard ≤ finrank K (imageMod (I n) (restrictSupport K S)))
+    {s : MvPolynomial J A} (hs : s ∈ restrictSupport A S) (hsT : s ∈ T) : s = 0 := by
+  refine s.ext 0 fun m ↦ hψ (s.coeff m) fun n ↦ ?_
+  have h_map : MvPolynomial.map (ψ n) s = 0 :=
+    eq_zero_of_ncard_le_finrank (h_rank n)
+      (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
+  simp [← coeff_map, h_map]
+
 /-- Let `φ : A → k` be a local homomorphism to a field, let the maps `ψ n : A → K` have no common
 nonzero kernel element, let `1 < r`, and let `i` be a degree bound for the counts `σ`
 (`IsCutDegree J i r σ`). Assume that `I₀` is cut out (`IsCutOut`) in the chart `c` by the points
@@ -430,66 +477,46 @@ lemma eq_map_and_flat_of_isCutOut [Finite J]
     exact ⟨MonomialOrder.lex⟩
   let T₀ : Ideal (MvPolynomial J A) := T ⊓ I₀.comap (map φ)
   have hT₀_le : T₀ ≤ T := inf_le_left
-  have h_reduce₀ (f : MvPolynomial J A) (hf : f ∈ T₀) : map φ f ∈ I₀ :=
+  have h_reduce₀ (f : MvPolynomial J A) (hf : f ∈ T₀) : MvPolynomial.map φ f ∈ I₀ :=
     Ideal.mem_comap.mp (Ideal.mem_inf.mp hf).2
-  let lead : AddSemigroupIdeal (J →₀ ℕ) := leadingExponents φ T₀ o
-  let std (d : ℕ) : Set (J →₀ ℕ) := degree ⁻¹' {d} \ lead.carrier
-  have h_fin (d : ℕ) : Finite (std d) := (finite_of_degree_eq d).sdiff
+  have h_fin (d : ℕ) : Finite (standardExponents φ T₀ o d) := (finite_of_degree_eq d).sdiff
   have h_div {d : ℕ} {R : Type} [CommRing R] (ρ : A →+* R) {N : Ideal (MvPolynomial J R)}
-      (hN : ∀ f ∈ T₀, map ρ f ∈ N) :
-      imageMod N (homogeneousSubmodule J R d) = imageMod N (restrictSupport R (std d)) :=
+      (hN : ∀ f ∈ T₀, MvPolynomial.map ρ f ∈ N) :
+      imageMod N (homogeneousSubmodule J R d) =
+        imageMod N (restrictSupport R (standardExponents φ T₀ o d)) :=
     imageMod_homogeneousSubmodule_eq φ T₀ o (fun _ hm ↦ hm) ρ hN
-  have h_rank₀ (j : ℕ) : σ j = finrank k (imageMod I₀ (restrictSupport k (std (r ^ j)))) := by
+  have h_rank₀ (j : ℕ) :
+      σ j = finrank k (imageMod I₀ (restrictSupport k (standardExponents φ T₀ o (r ^ j)))) := by
     rw [← h_div φ h_reduce₀, hI₀.rank]
   have h_rank (n : κ) (j : ℕ) :
-      σ j = finrank K (imageMod (I n) (restrictSupport K (std (r ^ j)))) := by
+      σ j = finrank K (imageMod (I n) (restrictSupport K (standardExponents φ T₀ o (r ^ j)))) := by
     rw [← h_div (ψ n) fun f hf ↦ (hT f).mp (hT₀_le hf) n, (hI n).rank]
   -- Key step: at most `σ j` monomials of degree `r ^ j` are standard. By `h_degree`, `j ≤ i`
   -- suffices, and then the cofactor forms lie in `T₀`.
-  have h_card : ∀ j : ℕ, (std (r ^ j)).ncard ≤ σ j := by
-    refine h_degree lead fun j hj ↦ ?_
-    exact hI₀.ncard_diff_leadingExponents_le φ T₀ o hj h_reduce₀ fun a μ hμ ↦
-      ⟨(hT _).mpr fun n ↦ (hI n).map_cofactorForm_mem hj a hμ, hI₀.map_cofactorForm_mem hj a hμ⟩
+  have h_card : ∀ j : ℕ, (standardExponents φ T₀ o (r ^ j)).ncard ≤ σ j :=
+    h_degree (leadingExponents φ T₀ o) fun j hj ↦
+      hI₀.ncard_diff_leadingExponents_le φ T₀ o hj h_reduce₀ fun a μ hμ ↦
+        ⟨(hT _).mpr fun n ↦ (hI n).map_cofactorForm_mem hj a hμ, hI₀.map_cofactorForm_mem hj a hμ⟩
   have h_chart : X c - 1 ∈ T₀ := by simp [T₀, hT, (hI _).X_sub_one_mem, hI₀.X_sub_one_mem]
-  -- Spanning: along any `ρ : A →+* R` and modulo any `N` containing the image of `T₀`, a
-  -- polynomial is homogenised by `X c`, which is `1` modulo `N`, and then divided.
-  have h_span {R : Type} [CommRing R] {ρ : A →+* R} {N : Ideal (MvPolynomial J R)} {j : ℕ}
-      {x : MvPolynomial J R} (hN : ∀ f ∈ T₀, map ρ f ∈ N) (hx : x.totalDegree ≤ j) :
-      ∃ s ∈ restrictSupport R (std (r ^ j)), mkₐ R N s = mkₐ R N x := by
-    have h_one : mkₐ R N (X c) = 1 := Ideal.Quotient.eq.mpr (by simpa using hN _ h_chart)
-    obtain ⟨G, hG, hGx⟩ :=
-      exists_homogenization (isHomogeneous_X R c) x (hx.trans (Nat.lt_pow_self hr).le)
-    exact (h_div ρ hN).le ⟨G, hG, hGx _ h_one⟩
-  -- Independence over `A`: the standard monomials are independent modulo each `I n`, so the
-  -- coefficients of a relation modulo `T` are killed by every `ψ n`.
-  have h_free {j : ℕ} {s : MvPolynomial J A} (hs : s ∈ restrictSupport A (std (r ^ j)))
-      (hsT : s ∈ T) : s = 0 := by
-    refine s.ext 0 fun m ↦ hψ (s.coeff m) fun n ↦ ?_
-    have h_map : map (ψ n) s = 0 := eq_zero_of_ncard_le_finrank ((h_card j).trans_eq (h_rank n j))
-      (fun _ h ↦ hs (support_map_subset _ _ h)) ((hT s).mp hsT n)
-    simp [← coeff_map, h_map]
-  -- An `f ∈ T` has remainder `0` modulo `T₀`, so lies in `T₀`, and its reduction lies in `I₀`.
-  have h_le : T.map (map φ) ≤ I₀ := by
-    refine T.map_le_of_le_comap fun f hf ↦ ?_
-    obtain ⟨s, hs, hsf⟩ :=
-      h_span (ρ := RingHom.id A) (N := T₀) (by simp [MvPolynomial.map_id]) f.totalDegree.le_refl
-    have hs0 : s = 0 :=
-      h_free hs ((T.sub_mem_iff_left hf).mp (hT₀_le (Ideal.Quotient.eq.mp hsf)))
-    rw [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
-    exact Ideal.mem_comap.mpr (h_reduce₀ f hsf)
-  refine ⟨h_le.antisymm' fun f hf ↦ ?_, ?_⟩
-  · -- The remainder of `f ∈ I₀` modulo the image of `T` lies in `I₀`, so is zero.
-    obtain ⟨s, hs, hsf⟩ :=
-      h_span (N := T.map (map φ)) (fun g hg ↦ T.mem_map_of_mem (map φ) (hT₀_le hg))
-        f.totalDegree.le_refl
-    have hs0 : s = 0 := eq_zero_of_ncard_le_finrank ((h_card _).trans_eq (h_rank₀ _)) hs
-      ((sub_mem_iff_left _ hf).mp (h_le (Ideal.Quotient.eq.mp hsf)))
-    rwa [hs0, map_zero, eq_comm, mkₐ_eq_mk, eq_zero_iff_mem] at hsf
+  have h_free {j : ℕ} {s : MvPolynomial J A}
+      (hs : s ∈ restrictSupport A (standardExponents φ T₀ o (r ^ j))) (hsT : s ∈ T) : s = 0 :=
+    eq_zero_of_mem_restrictSupport_of_forall_map_mem T hψ hT
+      (fun n ↦ (h_card j).trans_eq (h_rank n j)) hs hsT
+  refine ⟨?_, ?_⟩
+  · exact eq_map_of_exists_restrictSupport φ T (S := fun j ↦ standardExponents φ T₀ o (r ^ j))
+      (fun _ ↦ h_fin _) hT₀_le h_reduce₀
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (ρ := RingHom.id A)
+        (N := T₀) (by simp [MvPolynomial.map_id]) hx)
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (N := T.map (map φ))
+        (fun g hg ↦ T.mem_map_of_mem (map φ) (hT₀_le hg)) hx)
+      (fun _ _ hs hsT ↦ h_free hs hsT)
+      fun j ↦ (h_card j).trans_eq (h_rank₀ j)
   · -- The standard monomials of the degrees `r ^ j` span modulo `T` and are independent.
-    exact flat_of_exists_restrictSupport_of_eq_zero T (S := fun j ↦ std (r ^ j))
-      (fun j x hx ↦ h_span (ρ := RingHom.id A)
+    exact flat_of_exists_restrictSupport_of_eq_zero T
+      (S := fun j ↦ standardExponents φ T₀ o (r ^ j))
+      (fun _ _ hx ↦ exists_restrictSupport_standardExponents φ o hr h_chart (ρ := RingHom.id A)
         (fun f hf ↦ by simpa [MvPolynomial.map_id] using hT₀_le hf) hx)
-      (fun j s hs hsT ↦ h_free hs hsT)
+      (fun _ _ hs hsT ↦ h_free hs hsT)
 
 end CutOutIdeals
 
@@ -583,13 +610,14 @@ section Charts
 
 variable {J : Type} {X : Scheme} {R : CommRingCat} {L : LineBundle X J} {s : X ⟶ Spec R}
   {u : ∀ c : J, MvPolynomial J R →+* Γ(X, L.opens c)}
+  (hu : ∀ c : J, IsChartPresentation L s c (u c))
+include hu
 
-private abbrev chartPresentationCover (hu : ∀ c : J, IsChartPresentation L s c (u c)) :
-    X.OpenCover :=
+private abbrev chartPresentationCover : X.OpenCover :=
   (AffineOpenCover.ofIsOpenCover _ (cover L) fun c ↦ (hu c).isAffineOpen).openCover
 
 /-- `X` is flat over `Spec R` if the ring of each chart is a flat `R`-module. -/
-lemma flat_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u c))
+lemma flat_of_isChartPresentation
     (h_flat : ∀ c : J, Module.Flat R (MvPolynomial J R ⧸ ker (u c))) : Flat s := by
   refine HasRingHomProperty.instIsZariskiLocalAtSource.of_openCover
     (chartPresentationCover hu) fun c ↦ ?_
@@ -601,7 +629,7 @@ lemma flat_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u 
   rwa [(hu c).specMap_comp_C] at h_spec
 
 /-- `X` is reduced if the ideal of each chart is radical. -/
-lemma isReduced_of_isChartPresentation (hu : ∀ c : J, IsChartPresentation L s c (u c))
+lemma isReduced_of_isChartPresentation
     (h_rad : ∀ c : J, (ker (u c)).IsRadical) : IsReduced X := by
   let charts := chartPresentationCover hu
   have h_chart (c : charts.I₀) : IsReduced (charts.X c) :=
@@ -679,6 +707,33 @@ lemma IsChartPresentation.ker_le_ker_iff {J B : Type} [CommRing B] {A S : Scheme
       simpa [y', hy_coord, ← hom_eval₂, lift_snd, lift_fst] using hu.ofSection_eq h_in f
     simp [mem_ker, ← h_value, mem_ker.1 hf]
 
+/-- Let `A` be reduced, `z : A ⟶ S`, and let `u` present the chart `c` of the pullback of the line
+bundle `N` to the base change of `A` to the local ring of `S` at `p`. Let the complex points `x` be
+dense in `A`, with finitely many images in `S`. Then a polynomial `f` over the local ring lies in
+the kernel of `u` exactly when `u f` vanishes at every lift of a point `x w` to the base change
+that lies in the chart. -/
+lemma IsChartPresentation.mem_ker_iff_forall_lift {J V : Type} {A S : Scheme} [IsReduced A]
+    {N : LineBundle A J} {z : A ⟶ S} {p : S} {c : J}
+    {u : MvPolynomial J (S.presheaf.stalk p) →+*
+      Γ(pullback z (S.fromSpecStalk p), (N.pull (fst z (S.fromSpecStalk p))).opens c)}
+    (hu : IsChartPresentation (N.pull (fst z (S.fromSpecStalk p))) (snd z (S.fromSpecStalk p)) c u)
+    {x : V → (Spec (CommRingCat.of ℂ) ⟶ A)} (h_dense : IsDenseFamily x)
+    (h_finite : (Set.range (x · ≫ z)).Finite) (f : MvPolynomial J (S.presheaf.stalk p)) :
+    f ∈ ker u ↔ ∀ (w : V) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
+      (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z),
+      LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) →
+        ofSection (u f) (CommRingCat.of ℂ) (lift (x w) (Spec.map ψ) hψ.symm) = 0 := by
+  constructor
+  · intro hf w ψ hψ _
+    simp [mem_ker.1 hf]
+  · -- `u f` and `0` agree at the lifts, so they agree at the point `fromSpec` of the chart.
+    intro h_pts
+    have h_at_fromSpec :
+        ofSection (u f) _ (Spec.map (𝟙 _) ≫ hu.isAffineOpen.fromSpec) = 0 :=
+      (isSeparatingFamily_stalk h_dense h_finite p).pointFn_ext (g := 0) (isRegularOn_ofSection _)
+        (by simp [IsRegularOn]) (fun ⟨w, ψ, hψ⟩ ↦ h_pts w ψ hψ) _ _ (landsIn_fromSpec _ _)
+    rwa [ofSection_map_fromSpec] at h_at_fromSpec
+
 /-- Let `A` and `S` be reduced schemes with `z : A ⟶ S`, and let `u` present the chart `c` of the
 pullback of the line bundle `N` to the base change of `A` to the local ring of `S` at `p`. Let the
 complex points `x (a, v)` be dense in `A`, lie over the complex points `ξ a` of `S` (finitely many
@@ -703,21 +758,6 @@ lemma IsChartPresentation.mem_ker_stalk_iff {J W ι : Type} [Finite ι] {A S : S
           ⨅ v ∈ {v ∈ Set.range (θ a) | v c ≠ 0}, ker (MvPolynomial.eval (v · / v c)) := by
   have h_finite : (Set.range (x · ≫ z)).Finite :=
     (Set.finite_range ξ).subset (Set.range_subset_iff.2 fun w ↦ ⟨w.1, (h_over w).symm⟩)
-  -- The lifts of the `x w` to the base change separate functions.
-  have h_vanish : f ∈ ker u ↔ ∀ (w : ι × W) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
-      (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z),
-      LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) →
-        ofSection (u f) (CommRingCat.of ℂ) (lift (x w) (Spec.map ψ) hψ.symm) = 0 := by
-    constructor
-    · intro hf w ψ hψ _
-      simp [mem_ker.1 hf]
-    · -- `u f` and `0` agree at the lifts, so they agree at the point `fromSpec` of the chart.
-      intro h_pts
-      have h_at_fromSpec :
-          ofSection (u f) _ (Spec.map (𝟙 _) ≫ hu.isAffineOpen.fromSpec) = 0 :=
-        (isSeparatingFamily_stalk h_dense h_finite p).pointFn_ext (g := 0) (isRegularOn_ofSection _)
-          (by simp [IsRegularOn]) (fun ⟨w, ψ, hψ⟩ ↦ h_pts w ψ hψ) _ _ (landsIn_fromSpec _ _)
-      rwa [ofSection_map_fromSpec] at h_at_fromSpec
   -- At a lift of `x w` in the chart, the value of `u f` is `eval (θ · / θ c)` of the image of `f`.
   have h_value (w : ι × W) (ψ : S.presheaf.stalk p ⟶ CommRingCat.of ℂ)
       (hψ : Spec.map ψ ≫ S.fromSpecStalk p = x w ≫ z)
@@ -732,7 +772,8 @@ lemma IsChartPresentation.mem_ker_stalk_iff {J W ι : Type} [Finite ι] {A S : S
       LandsIn (lift (x w) (Spec.map ψ) hψ.symm) ((N.pull (fst z (S.fromSpecStalk p))).opens c) ↔
         θ w.1 w.2 c ≠ 0 := by
     simp [(h_coords w c).1]
-  rw [h_vanish]
+  -- The lifts of the `x w` to the base change separate functions.
+  rw [hu.mem_ker_iff_forall_lift h_dense h_finite]
   simp only [Submodule.mem_iInf, Set.mem_ofPred_eq, and_imp, Set.forall_mem_range, mem_ker]
   constructor
   · intro h_pts a ψ hψ v hv
@@ -756,12 +797,10 @@ lemma flat_stalkMap_of_flat_snd {A S : Scheme} {z : A ⟶ S} {p : S}
     infer_instance
   -- `a` comes from a point `y` of the base change, and `fst z s` is bijective on stalks.
   obtain ⟨y, rfl⟩ : a ∈ Set.range (fst z s) :=
-    (Pullback.range_fst z s).ge (range_fromSpecStalk.ge ha)
-  have h_bij : Function.Bijective ((fst z s).stalkMap y) :=
-    ⟨stalkMap_injective_of_flat _ y, Hom.stalkMap_surjective _ y⟩
+    (Pullback.range_fst z s).ge ((range_fromSpecStalk (x := p)).ge ha)
   have h_stalk : ((fst z s ≫ z).stalkMap y).hom.Flat := stalkMap _ y
   rw [Hom.stalkMap_comp] at h_stalk
-  exact (comp_iff_of_bijective_left h_bij).1 h_stalk
+  exact (comp_iff_of_bijective_left (stalkMap_bijective_of_flat (fst z s) y)).1 h_stalk
 
 /-- Complex points `ξ w` of `S` and nonzero vectors `θ w` give points of `ℙ^J × S`. Their reduced
 closure `A` is projective over `S`, with dense points `x w` over `ξ w` with coordinates `θ w`. -/
