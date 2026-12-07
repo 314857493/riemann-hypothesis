@@ -379,6 +379,91 @@ lemma testColumn_injective (hq : q.HasEmptyRow (Fin (2 * p.z - 20))) {j : ℕ} (
   simp only [testColumn] at h_eq
   exact inclMatrix_mulVecLin_injective _ _ (funext fun k ↦ congrFun h_eq (.inr k))
 
+/-- The `residueBlockDatum` of `lValueData hq.hasLiftRank ϑ`, read modulo an ideal `I` contained
+in `(lValueData hq.hasLiftRank ϑ).levelModulus 2`. -/
+private noncomputable abbrev blockResidueDatum {m : ℕ} (hq : q.HasEmptyRow (Fin m))
+    (ϑ : D.TameChar) {I : Ideal (NumberField.RingOfIntegers D.E)}
+    (h_le : I ≤ ((lValueData hq.hasLiftRank ϑ).levelModulus 2).ideal)
+    (T : Matrix (Fin m) Unit (NumberField.RingOfIntegers D.E ⧸ I)) : ℂ :=
+  (lValueData hq.hasLiftRank ϑ).descentPair.residueBlockDatum fun w ↦
+    (T.map (Ideal.Quotient.factor h_le)).map (levelResidueAt w)
+
+open Ideal.Quotient LevelPlaces in
+/-- For a main pair `p` and flat pairs `q₂`, `q₃`, `q` on the last three blocks of
+`RankOneIndex p.z`, the datum `pointFormDatum` of the point form with `testColumn` and `twistRow`
+modulo `𝔪 = (lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2` factors as the product of
+the indicator of `x₀` on the `Fin 12` block and `blockResidueDatum` on the three remaining
+blocks. -/
+private lemma pointFormDatum_testColumn_eq_mul (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
+    (hq₂ : q₂.HasEmptyRow (Fin 4)) (hq₃ : q₃.HasEmptyRow (Fin 4)) {j : ℕ}
+    (hp : p.IsMainPair j) (ϑ : D.Twist)
+    (x₀ : Matrix (Fin 12) Unit ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ResidueRing)
+    (h_first : ((lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2).ideal ≤
+      ((lValueData hp.hasLiftRank ϑ).levelModulus 1 false).ideal)
+    (h_untwisted : ((lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2).ideal ≤
+      ((D.levelPlaces TameChar.one).levelModulus 2).ideal)
+    (T : Matrix (RankOneIndex p.z) Unit
+      ((lValueData hp.hasLiftRank ϑ).descentPair.levelModulus 2).ResidueRing) :
+    pointFormDatum (O := (lValueData hp.hasLiftRank ϑ).descentPair) (testColumn hq hp ϑ x₀)
+        (twistRow p.z) (fun i ↦ T.map (levelResidueAt i)) =
+      Pi.single (M := fun _ ↦ ℂ) x₀ 1
+          ((T.submatrix (.inl ∘ .inl) id).map (Ideal.Quotient.factor h_first)) *
+        (blockResidueDatum hq₂ ϑ le_rfl (T.submatrix ((.inl ∘ .inr) ∘ .inl) id) *
+          blockResidueDatum hq₃ .one h_untwisted (T.submatrix ((.inl ∘ .inr) ∘ .inr) id)) *
+        blockResidueDatum hq .one h_untwisted (T.submatrix .inr id) := by
+  classical
+  let X : LValueData D.E (RankOneIndex p.z) := lValueData hp.hasLiftRank ϑ
+  let 𝔪 : Modulus D.E := X.descentPair.levelModulus 2
+  have h_not_chosen (i : (D.levelPlaces ϑ).TwistIndex) :
+      ¬D.IsChosen ((D.levelPlaces ϑ).twistPlace i) :=
+    (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl i.property)).2.1
+  have : IsEmpty (D.levelPlaces TameChar.one).TwistIndex := ⟨nofun⟩
+  obtain ⟨T, rfl⟩ : ∃ T' : Matrix (RankOneIndex p.z) Unit (NumberField.RingOfIntegers D.E),
+      T'.map (Ideal.Quotient.mk 𝔪.ideal) = T :=
+    mk_surjective.comp_left.comp_left T
+  -- Both sides are the same product over the twist places under a condition, block by block.
+  simp only [pointFormDatum, DescentPair.residueBlockDatum, blockResidueDatum, Pi.single_apply,
+    twistRow, univ_eq_empty, Finset.prod_empty, mul_ite, mul_one, mul_zero, ite_mul,
+    one_mul, zero_mul, ← ite_and]
+  refine ite_congr ?_ (fun _ ↦ ?_) (fun _ ↦ rfl)
+  · refine propext ?_
+    rw [Modulus.matrix_eq_iff_map_modulusResidue_eq X.isConjApart_chosenPlace.injective
+      X.ideal_levelModulus_one_false]
+    have h_test_eq (i : (k : Fin 2) × D.ChosenPlace k) :
+        (T.map (Ideal.Quotient.mk 𝔪.ideal)).map
+            (levelResidueAt (S := X.toLevelPlaces) (.inl i)) =
+          testColumn hq hp ϑ x₀ i ↔
+          (((T.submatrix (.inl ∘ .inl) id).map (algebraMap _ (ResField (D.chosenPlace i))) =
+                x₀.map (modulusResidue (X.levelModulus 1 false)
+                  (Modulus.mem_places_of_ideal_eq_prod X.ideal_levelModulus_one_false i)) ∧
+              ((T.submatrix ((.inl ∘ .inr) ∘ .inl) id).map
+                  (algebraMap _ (ResField (D.chosenPlace i))) =
+                inclMatrix _ arbitraryIndexEmbedding ∧
+              (T.submatrix ((.inl ∘ .inr) ∘ .inr) id).map
+                  (algebraMap _ (ResField (D.chosenPlace i))) =
+                inclMatrix _ arbitraryIndexEmbedding)) ∧
+            (T.submatrix .inr id).map (algebraMap _ (ResField (D.chosenPlace i))) =
+              inclMatrix _ (lValueData hq.hasLiftRank .one).descentPair.incl) := by
+      simp only [← Matrix.ext_iff, testColumn, Matrix.map_apply, Matrix.submatrix_apply, id_eq,
+        Function.comp_apply, Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr, Sum.forall]
+      exact and_congr (and_congr Matrix.ext_iff .rfl) .rfl
+    refine ⟨fun h ↦ ?_, fun ⟨h1, ⟨h3, h2⟩, h0⟩ i ↦ ?_⟩
+    · exact ⟨fun i ↦ ((h_test_eq i).1 (h i)).2,
+        ⟨fun i ↦ ((h_test_eq i).1 (h i)).1.2.2, fun i ↦ ((h_test_eq i).1 (h i)).1.2.1⟩,
+        fun i ↦ ((h_test_eq i).1 (h i)).1.1⟩
+    · exact (h_test_eq i).2 ⟨⟨h0 i, h2 i, h3 i⟩, h1 i⟩
+  · refine Finset.prod_congr rfl fun i _ ↦ ?_
+    have h_tw : ((T.map (Ideal.Quotient.mk 𝔪.ideal)).map (levelResidueAt (.inr i))).submatrix
+        (arbitraryIndexEmbedding.trans (.trans .inl (.trans .inr .inl))) id =
+        ((((T.map (Ideal.Quotient.mk 𝔪.ideal)).submatrix ((.inl ∘ .inr) ∘ .inl) id).map
+          (Ideal.Quotient.factor le_rfl)).map (levelResidueAt (.inr i))).submatrix
+          arbitraryIndexEmbedding id := by
+      ext a b; rfl
+    rw [h_tw]
+    congr 1
+    simp [tamePart_eq_one, h_not_chosen]
+    rfl
+
 open MvPolynomial Ideal.Quotient Selmer Nat LevelPlaces in
 /-- Seesaw factorisation at one point. Let `X` be the lift data of a main pair `p`, with point
 `z = p.z`, at the twist `ϑ`; its `2 z` indices form blocks of sizes `12`, `4`, `4`, `2 z - 20`. Let
@@ -419,8 +504,6 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
         (lValueData hq₃.hasLiftRank u).kernelForm g h₃ i₃ *
         (lValueData hq.hasLiftRank u).kernelForm g h₁ i₁) := by
   intro X u
-  have h_not_chosen (i : X.TwistIndex) : ¬D.IsChosen (X.twistPlace i) :=
-    (D.normQ_mem_and_notMem_of_mem_Q ϑ (.inl i.property)).2.1
   have h_no_twist : IsEmpty (D.levelPlaces u).TwistIndex := ⟨nofun⟩
   -- Read the data of the four blocks modulo the same `𝔪`.
   let 𝔪 : Modulus D.E := X.descentPair.levelModulus 2
@@ -429,71 +512,16 @@ theorem inner_pointForm_kernelForm (hq : q.HasEmptyRow (Fin (2 * p.z - 20)))
   have h_untwisted : 𝔪.ideal ≤ ((D.levelPlaces u).levelModulus 2).ideal := by
     simp +instances [𝔪, New.LevelPlaces.levelModulus, levelPlaces, X, ↓prod_of_isEmpty,
       Ideal.mul_le_left.trans]
-  let Ψ₀ (T : Matrix (Fin 12) Unit 𝔪.ResidueRing) : ℂ :=
-    Pi.single (M := fun _ ↦ ℂ) x₀ 1 (T.map (Ideal.Quotient.factor h_first))
-  let Ψ₂ (T : Matrix (Fin 4) Unit 𝔪.ResidueRing) : ℂ :=
-    (lValueData hq₂.hasLiftRank ϑ).descentPair.residueBlockDatum fun w ↦
-      (T.map (Ideal.Quotient.factor le_rfl)).map (levelResidueAt w)
-  let Ψ₃ (T : Matrix (Fin 4) Unit 𝔪.ResidueRing) : ℂ :=
-    (lValueData hq₃.hasLiftRank u).descentPair.residueBlockDatum fun w ↦
-      (T.map (Ideal.Quotient.factor h_untwisted)).map (levelResidueAt w)
-  let Ψ₁ (T : Matrix (Fin (2 * p.z - 20)) Unit 𝔪.ResidueRing) : ℂ :=
-    (lValueData hq.hasLiftRank u).descentPair.residueBlockDatum fun w ↦
-      (T.map (Ideal.Quotient.factor h_untwisted)).map (levelResidueAt w)
   -- The datum of the point form is the product of the data of the four blocks.
   have h_datum (T : Matrix (RankOneIndex p.z) Unit 𝔪.ResidueRing) :
       pointFormDatum (O := X.descentPair) (testColumn hq hp ϑ x₀) (twistRow p.z)
           (fun i ↦ T.map (levelResidueAt i)) =
-        Ψ₀ (T.submatrix (.inl ∘ .inl) id) *
-          (Ψ₂ (T.submatrix ((.inl ∘ .inr) ∘ .inl) id) *
-            Ψ₃ (T.submatrix ((.inl ∘ .inr) ∘ .inr) id)) *
-          Ψ₁ (T.submatrix .inr id) := by
-    classical
-    obtain ⟨T, rfl⟩ : ∃ T' : Matrix (RankOneIndex p.z) Unit (NumberField.RingOfIntegers D.E),
-        T'.map (Ideal.Quotient.mk 𝔪.ideal) = T :=
-      mk_surjective.comp_left.comp_left T
-    -- Both sides are the same product over the twist places under a condition, block by block.
-    simp only [pointFormDatum, DescentPair.residueBlockDatum, Ψ₀, Ψ₁, Ψ₂, Ψ₃, Pi.single_apply,
-      twistRow, univ_eq_empty, Finset.prod_empty, mul_ite, mul_one, mul_zero, ite_mul,
-      one_mul, zero_mul, ← ite_and]
-    refine ite_congr ?_ (fun _ ↦ ?_) (fun _ ↦ rfl)
-    · refine propext ?_
-      rw [Modulus.matrix_eq_iff_map_modulusResidue_eq X.isConjApart_chosenPlace.injective
-        X.ideal_levelModulus_one_false]
-      have h_test_eq (i : (k : Fin 2) × D.ChosenPlace k) :
-          (T.map (Ideal.Quotient.mk 𝔪.ideal)).map
-              (levelResidueAt (S := X.toLevelPlaces) (.inl i)) =
-            testColumn hq hp ϑ x₀ i ↔
-            (((T.submatrix (.inl ∘ .inl) id).map (algebraMap _ (ResField (D.chosenPlace i))) =
-                  x₀.map (modulusResidue (X.levelModulus 1 false)
-                    (Modulus.mem_places_of_ideal_eq_prod X.ideal_levelModulus_one_false i)) ∧
-                ((T.submatrix ((.inl ∘ .inr) ∘ .inl) id).map
-                    (algebraMap _ (ResField (D.chosenPlace i))) =
-                  inclMatrix _ arbitraryIndexEmbedding ∧
-                (T.submatrix ((.inl ∘ .inr) ∘ .inr) id).map
-                    (algebraMap _ (ResField (D.chosenPlace i))) =
-                  inclMatrix _ arbitraryIndexEmbedding)) ∧
-              (T.submatrix .inr id).map (algebraMap _ (ResField (D.chosenPlace i))) =
-                inclMatrix _ (lValueData hq.hasLiftRank .one).descentPair.incl) := by
-        simp only [← Matrix.ext_iff, testColumn, Matrix.map_apply, Matrix.submatrix_apply, id_eq,
-          Function.comp_apply, Matrix.fromRows_apply_inl, Matrix.fromRows_apply_inr, Sum.forall]
-        exact and_congr (and_congr Matrix.ext_iff .rfl) .rfl
-      refine ⟨fun h ↦ ?_, fun ⟨h1, ⟨h3, h2⟩, h0⟩ i ↦ ?_⟩
-      · exact ⟨fun i ↦ ((h_test_eq i).1 (h i)).2,
-          ⟨fun i ↦ ((h_test_eq i).1 (h i)).1.2.2, fun i ↦ ((h_test_eq i).1 (h i)).1.2.1⟩,
-          fun i ↦ ((h_test_eq i).1 (h i)).1.1⟩
-      · exact (h_test_eq i).2 ⟨⟨h0 i, h2 i, h3 i⟩, h1 i⟩
-    · refine Finset.prod_congr rfl fun i _ ↦ ?_
-      have h_tw : ((T.map (Ideal.Quotient.mk 𝔪.ideal)).map (levelResidueAt (.inr i))).submatrix
-          (arbitraryIndexEmbedding.trans (.trans .inl (.trans .inr .inl))) id =
-          ((((T.map (Ideal.Quotient.mk 𝔪.ideal)).submatrix ((.inl ∘ .inr) ∘ .inl) id).map
-            (Ideal.Quotient.factor le_rfl)).map (levelResidueAt (.inr i))).submatrix
-            arbitraryIndexEmbedding id := by
-        ext a b; rfl
-      rw [h_tw]
-      congr 1
-      simp [X, tamePart_eq_one, h_not_chosen]
-      rfl
+        Pi.single (M := fun _ ↦ ℂ) x₀ 1
+            ((T.submatrix (.inl ∘ .inl) id).map (Ideal.Quotient.factor h_first)) *
+          (blockResidueDatum hq₂ ϑ le_rfl (T.submatrix ((.inl ∘ .inr) ∘ .inl) id) *
+            blockResidueDatum hq₃ u h_untwisted (T.submatrix ((.inl ∘ .inr) ∘ .inr) id)) *
+          blockResidueDatum hq u h_untwisted (T.submatrix .inr id) :=
+    pointFormDatum_testColumn_eq_mul hq hq₂ hq₃ hp ϑ x₀ h_first h_untwisted T
   rw [innerSLFlip_apply_apply, ← inner_conj_symm, ← X.normalizedDescent_eq_inner_kernelForm 1,
     normalizedDescent_pointForm, show X.descentPair.fockPoly (star ((↑) ∘ c)) = _ from h_pol,
     ← modKernelBilin_apply]
