@@ -205,6 +205,37 @@ lemma Core.exists_form_pos_and_unit {K : Matrix n n E} (z : Matrix n Unit (𝔸 
       Matrix.mul_assoc, Matrix.mul_add, Matrix.add_mul] using mem_iInter₂.1 h_mem.2 w hw
 
 omit [DecidableEq n] in
+/-- The scalar `(xᴴ * (K * y)) () ()` of a matrix `K` evaluated on column vectors `x` and `y`. -/
+private abbrev Core.hermEntry {R : Type*} [CommRing R] [StarRing R] (K : Matrix n n R)
+    (x y : Matrix n Unit R) : R :=
+  (xᴴ * (K * y)) () ()
+
+omit [DecidableEq n] in
+/-- Expanding `Core.hermEntry K` on a linear combination `a • u + b • v`. -/
+private lemma Core.hermEntry_smul_add_smul {R : Type*} [CommRing R] [StarRing R]
+    (K : Matrix n n R)
+    (u v : Matrix n Unit R) (a b : R) :
+    Core.hermEntry K (a • u + b • v) (a • u + b • v) =
+      star a * a * Core.hermEntry K u u + star a * b * Core.hermEntry K u v +
+        star b * a * Core.hermEntry K v u + star b * b * Core.hermEntry K v v := by
+  simp [Core.hermEntry, Matrix.add_mul, Matrix.mul_add]
+  ring
+
+/-- Given elements `p, q, r, s` fixed by `star` with `p * r + q * s = 0` and an element `i` with
+`i * i = -1` and `star i = -i`, the elements `α = p + q * i` and `β = r * i - s` satisfy
+`star α * α = p * p + q * q`, `star β * β = r * r + s * s`, and `star β * α = star α * β`. -/
+private lemma Core.exists_pair_norm_eq_sum_sq {R : Type*} [CommRing R] [StarRing R]
+    {i p q r s : R} (hi_sq : i * i = -1) (hi_star : star i = -i)
+    (hp : star p = p) (hq : star q = q) (hr : star r = r) (hs : star s = s)
+    (h_im : p * r + q * s = 0) :
+    ∃ α β : R, star α * α = p * p + q * q ∧ star β * β = r * r + s * s ∧
+      star β * α = star α * β := by
+  refine ⟨p + q * i, r * i - s, ?_⟩
+  simp only [star_add, star_sub, star_mul', hp, hq, hr, hs, hi_star]
+  exact ⟨by linear_combination -(q * q) * hi_sq, by linear_combination -(r * r) * hi_sq,
+    by linear_combination -(2 * i) * h_im⟩
+
+omit [DecidableEq n] in
 /-- Hasse principle for representing `1`: let `E` satisfy `HasEnoughRootsOfUnity E 5040` and let `K`
 be a hermitian matrix over `E`, possibly degenerate. If `zᴴ K z = 1` for an adelic vector `z`, then
 `wᴴ K w = 1` for a vector `w` over `E`. -/
@@ -212,7 +243,7 @@ lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
     (K : Matrix n n E) (hK : Kᴴ = K) (z : Matrix n Unit (𝔸 E))
     (hz : zᴴ * K.map toAdele * z = 1) : ∃ w : Matrix n Unit E, wᴴ * K * w = 1 := by
   let N (u : Matrix n Unit E) : maximalRealSubfield E :=
-    ⟨(uᴴ * (K * u)) () (), mem_maximalRealSubfield_iff_star_eq.2
+    ⟨Core.hermEntry K u u, mem_maximalRealSubfield_iff_star_eq.2
       (IsHermitian.star_dotProduct_mulVec_comm hK _ _)⟩
   -- First `u` with `N u` positive at infinity, then `v` with `N v` a unit at the finitely many
   -- places where `N u` is not, and at their conjugates.
@@ -243,13 +274,12 @@ lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
   -- Let `α = p + i q` and `β = i (r + i s)`. The vector `(α / N u) u + β (v - (B / N u) u)` has
   -- norm `(ᾱ α + μ β̄ β) / N u = 1`. The cross terms cancel because `ᾱ β` is real (as
   -- `p r + q s = 0`) and `uᴴ K (v - (B / N u) u)` is skew.
-  let form (x y : Matrix n Unit E) : E := (xᴴ * (K * y)) () ()
+  let form (x y : Matrix n Unit E) : E := Core.hermEntry K x y
   have h_expand (a b : E) : form (a • u + b • v) (a • u + b • v) =
-      star a * a * N u + star a * b * form u v + star b * a * form v u + star b * b * N v := by
-    simp [form, N, Matrix.add_mul, Matrix.mul_add]
-    ring
+      star a * a * N u + star a * b * form u v + star b * a * form v u + star b * b * N v :=
+    Core.hermEntry_smul_add_smul K u v a b
   have hB : form u v + form v u = 2 * B := by
-    simp [form, B, N, Matrix.add_mul, Matrix.mul_add]
+    simp [form, Core.hermEntry, B, N, Matrix.add_mul, Matrix.mul_add]
     ring
   have hI_sq : (i : E) * i = -1 := by simpa using congrArg (algebraMap (𝓞 E) E) hi_sq
   have hI_star : star (i : E) = -i := congrArg (algebraMap (𝓞 E) E) hi_star
@@ -259,11 +289,9 @@ lemma Core.exists_form_eq_one [HasEnoughRootsOfUnity E 5040]
     congrArg Subtype.val h_re
   have h_im_coe : (p * r + q * s : E) = 0 := congrArg Subtype.val h_im
   obtain ⟨α, β, hα, hβ, h_cross⟩ : ∃ α β : E, star α * α = p * p + q * q ∧
-      star β * β = r * r + s * s ∧ star β * α = star α * β := by
-    refine ⟨p + q * i, r * i - s, ?_⟩
-    simp only [star_add, star_sub, star_mul', h_real, hI_star]
-    exact ⟨by linear_combination -(q * q : E) * hI_sq, by linear_combination -(r * r : E) * hI_sq,
-      by linear_combination -(2 * i : E) * h_im_coe⟩
+      star β * β = r * r + s * s ∧ star β * α = star α * β :=
+    Core.exists_pair_norm_eq_sum_sq hI_sq hI_star (h_real p) (h_real q) (h_real r) (h_real s)
+      h_im_coe
   let w : Matrix n Unit E := ((α - β * B) / N u) • u + β • v
   have h_norm : form w w = 1 := by
     simp only [w, h_expand, star_div₀, star_sub, star_mul', h_real]
