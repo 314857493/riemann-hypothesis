@@ -982,10 +982,6 @@ lemma hasGoodReduction_one :
   -- is 1 unless the function is zero; a product of nonzero entire functions is nonzero.
   -- `@` names the theta functions, which are implicit arguments of `LatticeForm.sizes`.
   rintro B C _ _ @⟨_, f, -, hf, -⟩ @⟨_, f', -, hf', -⟩
-  -- A nonzero entire function has theta norm `1`.
-  have h_norm_one : ∀ (B : LatticeForm x.periodLattice) (f : V → ℂ), Differentiable ℂ f →
-      f ≠ 0 → B.thetaNorm 1 f = 1 :=
-    fun B _ hf hf_ne ↦ thetaNorm_one_eq_one x B hf hf_ne
   -- The three sup norms are `0` or `1`.
   rw [← sizeAt_mul]
   change (B + C).thetaNorm 1 (f * f') = B.thetaNorm 1 f * C.thetaNorm 1 f'
@@ -995,8 +991,8 @@ lemma hasGoodReduction_one :
   · simp [hf'_zero, thetaNorm_zero]
   have h_prod_ne : f * f' ≠ 0 := fun h_prod ↦
     hf'_zero (eq_zero_of_differentiable_of_mul_eq_zero hf hf' h_prod hf_zero)
-  rw [h_norm_one (B + C) (f * f') (hf.mul hf') h_prod_ne, h_norm_one B f hf hf_zero,
-    h_norm_one C f' hf' hf'_zero, mul_one]
+  rw [thetaNorm_one_eq_one x (B + C) (hf.mul hf') h_prod_ne, thetaNorm_one_eq_one x B hf hf_zero,
+    thetaNorm_one_eq_one x C hf' hf'_zero, mul_one]
 
 /-- For a valuation `v` on `ℂ`, every theta coordinate `θ_i` has the theta norm of `θ_0`. The theta
 norm of f is the supremum, over torsion points a, of the size v(exp(-B(a, a)/2)·f(a)). -/

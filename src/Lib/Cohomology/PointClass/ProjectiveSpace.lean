@@ -553,7 +553,7 @@ lemma New.Variety.injective_H_map_of_comp_eq_nsmul {C : Type 1} [Category C] (k 
 over `projSpace.mk (x.val.snd ∘ f ∘ X) x.property.right`. -/
 private lemma New.Variety.CutsOutLocus.mem_subfunctor_of_galoisCover {k ι F G : Type} [Field k]
     [Field F] {R : CommRingCat}
-    [Algebra R.carrier k] [Finite ι] [Algebra k F] {g : ι → CommAlgCat.of k F} {d : ℕ}
+    [Algebra R.carrier k] [Algebra k F] {g : ι → CommAlgCat.of k F} {d : ℕ}
     {Y : Over (AlgebraicGeometry.Spec R)} {Λ : Fin (d + 1) → ↥(homogeneousSubmodule ι k 1)}
     {L : LineBundle Y.left ι} [Fact (L.IsProjEmbedding Y.hom)] {B : CommAlg k}
     {f : MvPolynomial (Fin (d + 1)) k →ₐ[k] B}
