@@ -507,6 +507,7 @@ lemma sigma_neg (z : ℂ) : L.σ (-z) = -L.σ z := by
   obtain ⟨-, -, h_deriv⟩ := (exists_odd_mem_thetaSpace_deriv_eq_one (L := L)).choose_spec
   exact h_deriv
 
+/-- The sigma function `L.σ` is not identically zero. -/
 lemma _root_.PeriodPair.sigma_ne_zero : L.σ ≠ 0 :=
   fun h_zero ↦ by simpa [h_zero] using deriv_sigma_zero (L := L)
 
