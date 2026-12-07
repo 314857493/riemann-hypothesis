@@ -674,6 +674,7 @@ theorem isTestForm_trivialLiftClassSum_pointForm {l : ℕ} [Fact l.Prime]
   -- descent kill.
   -- Expanding `trivialLift` over `U(1)` gives a sum of periods, and these vanish.
   obtain ⟨⟨⟨y₀, h_good⟩, h_hecke⟩, h_theta⟩ := hy
+  -- `y` is killed by the hyperplane sums, since a main pair is ramified at the chosen places
   let := Classical.decEq X.descentPair.ChosenIndex
   have h_reflect : X.descentPair.HyperplaneSumsAnnihilate y := by
     have h_chosen (i : X.descentPair.ChosenIndex) :
